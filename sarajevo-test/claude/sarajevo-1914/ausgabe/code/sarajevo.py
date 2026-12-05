@@ -81,6 +81,21 @@ def load(path):
     return feats
 
 
+def bridge_span(pts, extra_m=7.0):
+    """Brueckenweg an beiden Enden verlaengert: der Fluss ist als Band fester Breite gezeichnet und sonst breiter als die Bruecke."""
+    out = list(pts)
+    for a, b in ((0, 1), (-1, -2)):
+        dx, dy = (out[a][0] - out[b][0]) * MX, (out[a][1] - out[b][1]) * MY
+        n = math.hypot(dx, dy) or 1.0
+        out[a] = (out[a][0] + dx / n * extra_m / MX, out[a][1] + dy / n * extra_m / MY)
+    return out
+
+
+def shifted(voice, by, after=0.0):
+    """Sprechzeiten nach einem Schnitt in der Tonspur: alles nach 'after' rueckt um 'by' Sekunden vor."""
+    return [(a - by if a > after else a, b - by if a > after else b) for a, b in voice]
+
+
 def _inside(pt, poly):
     x, y = pt
     c = False
@@ -125,7 +140,7 @@ class Raster:
         for k, e, pts, no in feats:
             parts = e.split("|")
             if k == "h" and len(parts) > 1 and parts[1] == "B":
-                d.line(P(pts), fill=BRIDGE, width=wpx(widths.get(parts[0], 5) + 1))
+                d.line(P(bridge_span(pts)), fill=BRIDGE, width=wpx(widths.get(parts[0], 5) + 2))
         for k, e, pts, no in feats:
             if k == "b" and len(pts) > 2 and no not in skip:
                 d.polygon(P(pts), fill=WORSHIP if e else BUILD)
@@ -918,24 +933,34 @@ class Scene:
         for ci, (a0, a1, text) in enumerate(self.CAPTIONS):
             if a0 - 0.05 <= t <= a1 + 0.05:
                 al = smooth(a0, a0 + self.CAP_FADE, t) * (1 - smooth(a1 - self.CAP_FADE, a1, t))
+                if al < 0.02:
+                    continue
+                base, d = f.img, None
+                lay = Image.new("RGBA", (W, 220), (0, 0, 0, 0))     # eigene Ebene: nur so blendet der Text wirklich weich ein und aus
+                d = ImageDraw.Draw(lay)
+                OY = H - 220
                 lines = text.split("\n")
-                y = H - 122 - (len(lines) - 1) * 26
+                y = 220 - 122 - (len(lines) - 1) * 26
                 wi = 0
                 for ln in lines:
-                    d.text((W / 2 + 2, y + 2), ln, font=cap, fill=(0, 0, 0, int(210 * al)), anchor="mm")
+                    d.text((W / 2 + 2, y + 2), ln, font=cap, fill=(0, 0, 0, 210), anchor="mm")
                     if self.WORDT is None:
-                        d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, int(255 * al)), anchor="mm")
+                        d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, 255), anchor="mm")
                     else:                                    # gesprochene Woerter hell, kommende gedaempft
                         x = W / 2 - d.textlength(ln, font=cap) / 2
                         for wd in ln.split(" "):
                             k = smooth(self.WORDT[ci][wi] - 0.12, self.WORDT[ci][wi] + 0.06, t)
                             colr = tuple(int(u + (v - u) * k) for u, v in zip((150, 160, 182), (250, 251, 255)))
-                            d.text((x, y), wd, font=cap, fill=colr + (int(255 * al),), anchor="lm")
+                            d.text((x, y), wd, font=cap, fill=colr + (255,), anchor="lm")
                             x += d.textlength(wd + " ", font=cap)
                             wi += 1
-                    if al > 0.02 and collect is not None:
-                        collect["texts"].append(("Untertitel", d.textbbox((W / 2, y), ln, font=cap, anchor="mm")))
+                    if collect is not None:
+                        bb = d.textbbox((W / 2, y), ln, font=cap, anchor="mm")
+                        collect["texts"].append(("Untertitel", (bb[0], bb[1] + OY, bb[2], bb[3] + OY)))
                     y += 52
+                if al < 0.999:
+                    lay.putalpha(lay.getchannel("A").point(lambda v: int(v * al)))
+                f.img.alpha_composite(lay, (0, OY))
         out = f.img.convert("RGB")
         if self.FADE_IN > 0 and t < self.FADE_IN:
             out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, smooth(0.0, self.FADE_IN, t))

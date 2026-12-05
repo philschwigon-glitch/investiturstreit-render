@@ -2,6 +2,7 @@
 """Cold Open, Aufnahme "F5" (erste Minute). Aufruf siehe sarajevo.py."""
 import math
 from sarajevo import *
+from modell import inset, lerp5
 
 FOTO = os.path.join(ROOT, "quellen", "Postkarte Appel-Quai 28-06-1914 (Commons).jpg")
 CITIES = [("VIENNA", 16.37, 48.21), ("BELGRADE", 20.46, 44.82), ("ROME", 12.50, 41.90), ("PARIS", 2.35, 48.86),
@@ -26,7 +27,7 @@ class ColdOpen(Scene):
     out = "ausgabe/cold-open.mp4"
     GEO = True
     DETAIL = (1960, 2260, 330, 480)             # scharfer Ausschnitt um die Maenner 1 bis 3 fuer die Nahaufnahme
-    WORDS = "woerter-f5.json"
+    WORDS = "woerter-f5-gekuerzt.json"
     SCRIPT = [
         ("See this line?", False),                                                              # 0
         ("That's a street.", False),                                                            # 1
@@ -50,10 +51,10 @@ class ColdOpen(Scene):
         ("One street, one hour.", True),                                                        # 19
     ]
     # Sprachaufnahme "F5 Zwischenstand" (audio/), Zeiten aus audio/zeiten-f5-automatisch.txt und woerter-f5.json
-    AUDIO0, LENGTH = 0.0, 56.0
-    VOICE = [(0.00, 0.90), (1.46, 2.40), (2.78, 6.00), (6.46, 9.90), (10.64, 11.30), (11.82, 18.50), (19.32, 21.90),
+    AUDIO0, LENGTH = 0.0, 55.45
+    VOICE = shifted([(0.00, 0.90), (1.46, 2.40), (2.78, 6.00), (6.46, 9.90), (10.64, 11.30), (11.82, 18.50), (19.32, 21.90),
              (22.36, 25.30), (25.68, 28.90), (29.28, 30.40), (31.04, 31.70), (32.16, 34.20), (34.52, 36.10), (37.22, 42.60),
-             (42.66, 45.20), (45.86, 47.70), (48.18, 49.40), (49.78, 51.90), (52.56, 53.50), (53.92, 55.80)]
+             (42.66, 45.20), (45.86, 47.70), (48.18, 49.40), (49.78, 51.90), (52.56, 53.50), (53.92, 55.80)], 0.55, 36.6)      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
 
     # ---------------------------------------------------------------- Zeitplan (Sekunden der Aufnahme)
     def timing(self):
@@ -65,7 +66,9 @@ class ColdOpen(Scene):
         self.T_CROWD = (7.2, 9.6)                   # Zuschauer am Strassenrand
         self.T_MAN = [w - 0.08 for w in WT[5]]      # "One ... six": jeder Punkt auf sein Zahlwort
         self.MEN_POP, self.MEN_RING = 0.4, 1.1
-        self.T_NEAR = (C[6] - 0.05, E[6] + 0.3)     # Schnitt in die Menge (Maenner 1 bis 3), dann zurueck
+        self.T_NEAR = (C[6] - 0.05, E[7] + 0.1)     # Schnitt in die Menge (Maenner 1 bis 4), bis "in his coat"
+        self.T_FLY = (WT[5][0] - 0.9, WT[5][5] + 1.25)       # 3D-Einblendung: Flug die Strasse entlang beim Zaehlen
+        self.T_STREET = (C[6] + 0.1, E[7])          # 3D-Einblendung: die Maenner in der Menge
         self.T_PULSE = (C[7] + 0.2, E[7])           # "a bomb or a pistol": alle sechs pulsieren
         self.T_MEASURE = (C[8] + 0.2, C[8] + 1.7)   # Messlinie vom ersten zum letzten Mann
         self.T_M_LABEL, self.T_M_LABEL2 = WT[8][7] - 0.1, C[9]      # "less than half a kilometre", "a five-minute walk"
@@ -84,8 +87,8 @@ class ColdOpen(Scene):
         self.T_TITLE = (WT[19][0] - 0.05, WT[19][2] - 0.05)         # "One street", "one hour"
         sx, sy = SARAJEVO
         self.CAM = [(0.0, sx, sy, 1160), (self.T_OUT, sx, sy, 1110), (self.T_EU, sx, sy, 4.6e6), (self.T_IN, sx, sy, 4.4e6),
-                    (self.T_BACK, sx, sy, 1096), (self.T_NEAR[0], 2296, 456, 1050),
-                    (self.T_NEAR[0], 2120, 411, 170), (self.T_NEAR[1], 2122, 411, 146),
+                    (self.T_BACK, sx, sy, 1096), (self.T_FLY[0], 2296, 486, 1050), (self.T_NEAR[0], 2296, 486, 1050),
+                    (self.T_NEAR[0], 2160, 420, 176), (self.T_NEAR[1], 2162, 420, 160),
                     (self.T_NEAR[1], 2296, 456, 1050), (self.T_WEST, 2300, 457, 1070),
                     (self.T_WEST, 1800, 368, 420), (self.T_GO, 1810, 369, 400),
                     (self.T_STOP - 0.2, 2190, 432, 1000), (self.T_W_OUT, 2188, 432, 990),
@@ -257,6 +260,17 @@ class ColdOpen(Scene):
         a = window(t, *self.T_PHOTO, 0.3)
         if a > 0.01:
             self.photo(f, a, t)
+        # 3D-Einblendungen (Modell): Flug beim Zaehlen, dann die Maenner in der Menge
+        a = window(t, *self.T_FLY, 0.3)
+        if a > 0.01:
+            ux = float(np.interp(t + 0.2, [self.T_MAN[0] - 0.9] + self.T_MAN + [self.T_MAN[5] + 1.2], [2060.0] + [m[0] for m in MEN] + [2716.0]))
+            inset(f, "Modell Flug", (96, 150, 780, 470), a, (ux, f.world.quay_y(ux), 62.0, 24.0, 22.0), "ON THE QUAY",
+                  men=[(i, smooth(tm, tm + 0.3, t)) for i, tm in enumerate(self.T_MAN) if t >= tm])
+        a = window(t, *self.T_STREET, 0.3)
+        if a > 0.01:
+            u = (t - self.T_STREET[0]) / (self.T_STREET[1] - self.T_STREET[0])
+            inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 409, 110.0, 5.0, 50.0), (2110, 409, 19.0, 42.0, 10.0), u), "IN THE CROWD",
+                  men=[(i, 1.0) for i in range(4)])
         # zweite Europa-Ansicht: vier Reiche, dann Tote je Land (Schaetzungen, Grenzen von 1914)
         wa = self.europe(t) * (1 - smooth(self.T_W_IN, self.T_W_IN + 0.25, t)) if t >= self.T_W_OUT else 0.0
         if wa > 0.01:

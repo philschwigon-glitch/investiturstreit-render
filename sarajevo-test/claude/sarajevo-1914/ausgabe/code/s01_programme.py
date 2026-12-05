@@ -2,6 +2,7 @@
 """Kapitel 1 (Aufnahme F5, 56,0 bis 125,2 s): Orientierung, das Paar, Bosnien 1908, die Route, die Sicherheit.
 Aufruf siehe sarajevo.py."""
 from sarajevo import *
+from modell import inset, lerp5
 
 VIEW = lonlat(17.5, 45.3)            # Mitte der Regionalansicht (Wien oben, Sarajevo unten)
 VIEW_W = 1.85e6
@@ -15,7 +16,7 @@ class Programme(Scene):
     GEO = True
     DETAIL = (1960, 2260, 330, 480)
     REGIONS = ("AUSTRIA-HUNGARY", "BOSNIA")
-    WORDS = "woerter-f5.json"
+    WORDS = "woerter-f5-gekuerzt.json"
     SCRIPT = [
         ("Okay, let's get our bearings.", True),                                                # 0
         ("The street's called the Appel Quay.", True),                                          # 1
@@ -46,12 +47,12 @@ class Programme(Scene):
         ("But there's not one soldier on this road.", True),                                    # 26
     ]
     # Sprachaufnahme "F5 Zwischenstand" (audio/)
-    AUDIO0, LENGTH = 56.0, 69.2
-    VOICE = [(56.22, 57.90), (58.54, 60.20), (60.86, 61.90), (62.36, 64.90), (65.62, 66.70), (67.14, 69.70), (70.12, 71.10),
+    AUDIO0, LENGTH = 55.45, 69.2
+    VOICE = shifted([(56.22, 57.90), (58.54, 60.20), (60.86, 61.90), (62.36, 64.90), (65.62, 66.70), (67.14, 69.70), (70.12, 71.10),
              (71.74, 73.10), (73.72, 78.60), (78.92, 81.30), (81.60, 83.70), (84.00, 86.40), (86.56, 89.00), (89.58, 90.70),
              (91.38, 92.30), (92.92, 96.30), (96.76, 98.90), (99.38, 103.50), (104.14, 105.10), (105.44, 108.20),
              (108.52, 110.10), (110.54, 111.60), (111.90, 114.70), (115.54, 116.00), (116.16, 118.80), (119.20, 122.10),
-             (122.50, 124.90)]
+             (122.50, 124.90)], 0.55, 36.6)      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
 
     # ---------------------------------------------------------------- Zeitplan (Sekunden der Szene)
     def timing(self):
@@ -88,13 +89,17 @@ class Programme(Scene):
         w = self.world_hint
         cx, cy = w
         vx, vy = VIEW
-        self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2120, 470, 1650), (C[5] - 0.2, 2140, 474, 1620),
-                    (E[5] + 0.2, 2690, 585, 760), (self.T_CAR, 2700, 587, 735),
+        self.T_M_RIVER = (C[2] - 0.1, C[5] - 0.2)           # 3D-Einblendung: Fluss, dann Stadtseite
+        self.T_M_HALL = (C[5] + 1.0, self.T_CAR - 0.2)      # 3D-Einblendung: Rathaus, die Kamera kreist
+        self.T_M_POLICE = (C[24] + 0.1, C[25] - 0.1)        # 3D-Einblendung: ein Polizist in der Menge
+        self.BOX = (1030, 206, 810, 520)
+        self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2700, 500, 1650), (C[5] - 0.2, 2710, 502, 1640),
+                    (E[5] + 0.2, 2990, 600, 760), (self.T_CAR, 3000, 601, 740),
                     (self.T_CAR, cx + 6, cy - 2, 380), (self.T_VIENNA[0], cx + 2, cy, 350),
                     (self.T_VIENNA[1], vx, vy, VIEW_W), (self.T_HERE[0], vx, vy, VIEW_W * 0.97),
                     (self.T_HERE[1], cx, cy, 340), (self.T_BOSNIA[0], cx, cy, 330),
                     (self.T_BOSNIA[1], vx, vy, VIEW_W * 0.93), (self.T_HOME[0], vx, vy, VIEW_W * 0.88),
-                    (self.T_HOME[1], 2200, 470, 1500), (C[20], 2250, 500, 1700), (C[24], 2250, 500, 1680),
+                    (self.T_HOME[1], 2200, 470, 1500), (C[20], 2250, 500, 1700), (C[23], 2250, 500, 1680), (C[24] + 0.1, 2680, 520, 1700), (C[25] - 0.1, 2684, 520, 1690),
                     (C[25] + 0.9, 1950, 530, 2350), (C[26], 1960, 530, 2300), (self.DUR, 2300, 470, 1300)]
 
     world_hint = (2038.3, 385.0)        # Ort des Erzherzog-Wagens (dritter Wagen der stehenden Kolonne), aus der Mittellinie gerechnet
@@ -247,15 +252,15 @@ class Programme(Scene):
         fa = self.far(t)
         city = fa < 0.01
         if city and not self.near(t):
-            x, y = f.quay(1900)
+            x, y = f.quay(2520)
             label(f, "Appel Quay", x, y - 46, "APPEL QUAY", "Inter-Bold.otf", 26, TEXT_WARM, window(t, *self.T_QUAY, 0.4), 7)
-            x, y = f.quay(1700)
+            x, y = f.quay(2290)
             label(f, "Miljacka", x, y + 52, "Miljacka", "Inter-MediumItalic.otf", 24, (140, 184, 226), window(t, *self.T_RIVER, 0.4), 3)
             label(f, "Fluss", x, y + 82, "shallow · in summer barely a stream", "Inter-Medium.otf", 18, (120, 160, 200), window(t, self.T_SHALLOW, self.T_RIVER[1], 0.4), 0.5)
-            x, y = f.scr(2060, 560)
+            x, y = f.scr(2300, 640)
             label(f, "Stadt", x, y, "C I T Y", "Inter-Bold.otf", 26, TEXT_DIM, window(t, *self.T_CITY, 0.4), 6)
             x, y = f.scr(*TOWN_HALL)
-            label(f, "Town Hall", x, y - 32 - 6 * f.z, "TOWN HALL", "Inter-SemiBold.otf", 22, TEXT, smooth(self.T_HALL_NAME, self.T_HALL_NAME + 0.4, t), 3) if (t < self.T_CAR or t > self.T_HOME[1]) else None
+            label(f, "Town Hall", x, y - 32 - 6 * f.z, "TOWN HALL", "Inter-SemiBold.otf", 22, TEXT, smooth(self.T_HALL_NAME, self.T_HALL_NAME + 0.4, t), 3) if (t < self.T_CAR or t > self.T_HOME[1]) and not (self.T_M_POLICE[0] - 0.6 < t < self.T_M_POLICE[1] + 0.3) else None
         # Regionalansicht: Wien / Bosnien
         if fa > 0.01:
             chk = f.cw > 1.55e6
@@ -277,6 +282,24 @@ class Programme(Scene):
                 a = fa * smooth(self.T_ANNEX, self.T_ANNEX + 0.4, t)
                 l2 = "Many Bosnian Serbs want them out" if t >= self.T_SERBS else "Austria-Hungary annexes Bosnia"
                 card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)
+        # 3D-Einblendungen (Modell)
+        qy = f.world.quay_y
+        a = window(t, *self.T_M_RIVER, 0.35)
+        if a > 0.01:
+            u = smooth(self.C[4] - 0.7, self.C[4] + 1.1, t)
+            dr = (t - self.T_M_RIVER[0]) * 1.2                 # langsame Fahrt
+            inset(f, "Modell Fluss", self.BOX, a, lerp5((2215 + dr, qy(2215) - 24, 88.0, 68.0, 15.0), (2240, qy(2240) + 42, 150.0, -14.0, 30.0), u),
+                  "THE CITY SIDE" if t >= self.C[4] else "THE MILJACKA")
+        a = window(t, *self.T_M_HALL, 0.35)
+        if a > 0.01:
+            u = (t - self.T_M_HALL[0]) / (self.T_M_HALL[1] - self.T_M_HALL[0])
+            inset(f, "Modell Rathaus", self.BOX, a, lerp5((2838, 612, 330.0, -55.0, 62.0), (2838, 612, 135.0, 40.0, 23.0), u), "TOWN HALL", mark=True)
+        a = window(t, *self.T_M_POLICE, 0.3)
+        if a > 0.01:
+            u = (t - self.T_M_POLICE[0]) / (self.T_M_POLICE[1] - self.T_M_POLICE[0])
+            px = self.POLICE[2][0]
+            inset(f, "Modell Polizei", self.BOX, a, lerp5((px, qy(px), 52.0, -28.0, 28.0), (px + 2, qy(px) - 3, 14.0, 32.0, 9.0), u), "CITY POLICE",
+                  note="Model · position of the policeman assumed", police=[(ux, 5.6 if off > 0 else -5.4) for ux, off in self.POLICE])
         # Tafeln in der Stadt
         a = window(t, *self.T_FF, 0.3)
         if a > 0.01:
@@ -291,7 +314,7 @@ class Programme(Scene):
         card(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         a = window(t, self.T_POLICE + 0.5, self.T_ARMY[0], 0.4)
         if city:
-            x, y = f.quay(self.POLICE[2][0], self.POLICE[2][1] / MY)
+            x, y = f.quay(self.POLICE[4][0], self.POLICE[4][1] / MY)
             label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
         a = window(t, *self.T_ARMY, 0.4)
         card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("in the hills nearby, fresh off manoeuvres", fm, TEXT, 0.5)], a)
