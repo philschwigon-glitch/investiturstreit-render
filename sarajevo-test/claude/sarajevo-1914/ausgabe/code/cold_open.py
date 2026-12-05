@@ -3,7 +3,9 @@
 
 Aufruf (aus dem Projektordner sarajevo-1914):
   python3 ausgabe/code/cold_open.py stills data/sarajevo-osm.txt ausgabe 5.5 30 51   -> PNG-Standbilder
+  python3 ausgabe/code/cold_open.py check  data/sarajevo-osm.txt                       -> Pruefung Texte/Punkte/Rand
   python3 ausgabe/code/cold_open.py video  data/sarajevo-osm.txt ausgabe/cold-open.mp4
+Alle Zeitpunkte stehen im Abschnitt "Zeitplan" (fuer den Schnitt auf die Sprachaufnahme).
 Benoetigt: Pillow, numpy, ffmpeg, Schrift Inter (Pfad in INTER).
 """
 import math, os, subprocess, sys, time
@@ -116,15 +118,30 @@ def build_world(feats):
     lit.paste(Image.new("RGB", (WW, WH), WARM), (0, 0), mask)
 
     # Mittellinie der Uferstrasse: y als Funktion von x (die Strasse laeuft monoton nach Osten)
-    pts = sorted({p for seg in quay for p in seg})
-    qx = np.array([p[0] for p in pts], dtype=float)
-    qy = np.array([p[1] for p in pts], dtype=float)
-    return base, lit, mask, (qx, qy)
+    # Bei zwei Fahrspuren: Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x.
+    segs = [(a, b) for pts in quay for a, b in zip(pts, pts[1:]) if a[0] != b[0]]
+    x_lo = min(min(a[0], b[0]) for a, b in segs)
+    x_hi = max(max(a[0], b[0]) for a, b in segs)
+    qx = np.arange(x_lo, x_hi + 0.5, 1.0)
+    qy = np.full(len(qx), np.nan)
+    for j, x in enumerate(qx):
+        ys = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in segs
+              if min(a[0], b[0]) <= x <= max(a[0], b[0])]
+        if ys:
+            qy[j] = (min(ys) + max(ys)) / 2
+    ok = ~np.isnan(qy)
+    qy = np.interp(qx, qx[ok], qy[ok])
+    qs = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(qx) * MX, np.diff(qy) * MY))])  # Meter entlang der Strasse
+    return base, lit, mask, (qx, qy, qs)
 
 
 # ---------------------------------------------------------------- Zeitplan
-WPS = 2.6          # Woerter je Sekunde (156 pro Minute)
-LEAD, PAUSE, TAIL = 0.7, 0.4, 0.9
+# ALLE Zeitpunkte des Films stehen in diesem Abschnitt (Sekunden).
+# Fuer den Schnitt auf die Sprachaufnahme: CAPTION_TIMES mit (Start, Ende) je Untertitel fuellen;
+# alle Bildereignisse haengen an den Untertitel-Starts C[n] und ziehen automatisch mit.
+WPS = 2.6          # Platzhalter-Tempo: Woerter je Sekunde (156 pro Minute)
+LEAD, PAUSE, TAIL = 0.7, 0.4, 0.9      # Vorlauf, Pause zwischen Absaetzen, Nachlauf
+CAPTION_TIMES = None                   # z. B. [(0.7, 6.1), (6.5, 10.3), ...] aus der Aufnahme
 # (Text, Absatzende?)
 SCRIPT = [
     ("This is one street in Sarajevo. The date is June 28th, 1914. A Sunday.", True),
@@ -142,25 +159,39 @@ SCRIPT = [
 ]
 CAPTIONS = []
 _t = LEAD
-for _text, _end in SCRIPT:
+for _i, (_text, _end) in enumerate(SCRIPT):
+    if CAPTION_TIMES:
+        CAPTIONS.append((CAPTION_TIMES[_i][0], CAPTION_TIMES[_i][1], _text))
+        _t = CAPTION_TIMES[_i][1] + PAUSE
+        continue
     _dur = len(_text.split()) / WPS
     CAPTIONS.append((_t, _t + _dur, _text))
     _t += _dur + (PAUSE if _end else 0.0)
 DUR = math.ceil((_t - PAUSE + TAIL) * FPS) / FPS
-C = [c[0] for c in CAPTIONS]          # Startzeiten
-T_MEN, MEN_DT = C[1] + 0.2, 0.75      # "Six men ..."
-T_CAR = C[4] - 0.4                    # "And one car ..."
-T_PULSE_MEN, T_PULSE_CAR = C[7], C[8]
-T_PULL, PULL_DUR = C[10] - 0.5, 6.5   # "You can only see it from above."
+C = [c[0] for c in CAPTIONS]          # Startzeiten der Untertitel
+CAP_FADE = 0.25                       # Ein-/Ausblenden der Untertitel
+FADE_IN = 0.9                         # Aufblende aus Schwarz
+T_LIGHT0, T_LIGHT1 = 0.9, 4.6         # Uferstrasse leuchtet von West nach Ost auf
+T_HUD0, T_HUD1 = 1.0, 2.2             # Uhr, Datum und Kartenhinweis blenden ein
+T_MEN, MEN_DT = C[1] + 0.2, 0.75      # "Six men ...": erster Punkt, Abstand zwischen den Punkten
+MEN_POP, MEN_RING = 0.45, 1.2         # Dauer Aufploppen, Dauer Ankunftsring
+T_CAR = C[4] - 0.4                    # "And one car ...": Kolonne faehrt ins Bild
+CAR_TAU, CAR_IN_M, CAR_CREEP = 3.2, 128.0, 0.9   # Abbremsen (s), Einfahrtsweg (m), danach Schritttempo (m/s)
+T_PULSE_MEN, PULSE_MEN_LEN = C[7], 2.0           # "Not for the six men."
+T_PULSE_CAR, PULSE_CAR_LEN = C[8], 2.7           # "Not for the man in the car."
+T_PULL, PULL_DUR = C[10] - 0.5, 6.5   # "You can only see it from above.": Kamera faehrt hinaus
 
 # Standorte nach CLAUDE.md / code/render_real.py: (x, Versatz zur Mittellinie in y-Einheiten; + = Nordseite)
 MEN = [(2138, 8), (2160, 8), (2168, -7), (2222, 8), (2396, -7), (2552, 8)]
-CAR_GAP = 13                          # Einheiten zwischen den Wagen (rund 10 m)
+CAR_GAP_M = 10.4                      # Meter zwischen den Wagen
+ARCHDUKE = 2                          # dritter Wagen (Index ab 0, vom Kopf der Kolonne gezaehlt)
 
-CAM_A = (2322.0, 462.0, 985.0)        # Anfang: Mitte x, Mitte y, Bildbreite in x-Einheiten
-CAM_B = (2302.0, 452.0, 865.0)        # nahe Einstellung (wie Referenzbild)
+# Kamera: Mitte x, Mitte y, Bildbreite in x-Einheiten (1 Einheit = 0,803 m)
+CAM_A = (2318.0, 464.0, 1195.0)       # Anfang: 960 m Bildbreite
+CAM_B = (2300.0, 457.0, 1096.0)       # nahe Einstellung: 880 m Bildbreite (PLAN.md G: rund 900 m)
 CAM_C = (1850.0, 545.0, 2400.0)       # Totale: ganze Uferstrasse
 REF_W = 880.0
+MARGIN = 40                           # Mindestabstand von Texten zum Bildrand (Pruefung)
 
 
 def smooth(a, b, t):
@@ -197,9 +228,10 @@ def camera(t):
     return cx, cy, math.exp(lw)
 
 
-def car_head(t):
-    a = t - T_CAR
-    return 1836 + 160 * (1 - math.exp(-max(a, 0) / 3.2)) + 1.1 * a
+def car_head_m(t):
+    """Weg des ersten Wagens in Metern ab dem linken Bildrand zum Zeitpunkt T_CAR."""
+    a = max(t - T_CAR, 0.0)
+    return -12.0 + CAR_IN_M * (1 - math.exp(-a / CAR_TAU)) + CAR_CREEP * a
 
 
 # ------------------------------------------------------------------ Zeichnen
@@ -269,9 +301,12 @@ def spaced(d, xy, text, fnt, fill, spacing=0.0, anchor="l"):
         x -= total / 2
     elif anchor == "r":
         x -= total
+    x_start = x
     for c, w in zip(text, ws):
         d.text((x, y), c, font=fnt, fill=fill)
         x += w + spacing
+    bb = d.textbbox((0, y), text, font=fnt)
+    return (x_start, bb[1], x_start + total, bb[3])
 
 
 _vig = None
@@ -295,7 +330,8 @@ G = {}  # Welt, wird vor dem Fork gefuellt
 
 
 def render_frame(t):
-    base, lit, mask, (qx, qy) = G["world"]
+    base, lit, mask, (qx, qy, qs) = G["world"]
+    col = G.get("collect")
     cx, cy, cw = camera(t)
     s = W / (cw * MX)                      # Bildpixel je Meter
     ch_m = H / s
@@ -304,14 +340,16 @@ def render_frame(t):
     box = (bx0, by0, bx0 + W / s * PPM, by0 + H / s * PPM)
 
     # Uferstrasse leuchtet von West nach Ost auf
-    T0, T1 = 0.9, 4.6
+    T0, T1 = T_LIGHT0, T_LIGHT1
     if t >= T1:
         frame = lit.resize((W, H), Image.LANCZOS, box=box)
     else:
         frame = base.resize((W, H), Image.LANCZOS, box=box)
         if t > T0:
             m = np.asarray(mask.resize((W, H), Image.LANCZOS, box=box), dtype=np.float32)
-            head = 1760 + (2990 - 1760) * smooth(T0, T1, t)          # x-Einheiten
+            ca, cb = camera(T0), camera(T1)
+            h0, h1 = ca[0] - ca[2] / 2 - 20, cb[0] + cb[2] / 2 + 130
+            head = h0 + (h1 - h0) * smooth(T0, T1, t)                # x-Einheiten
             ux = cx + (np.arange(W) - W / 2) / s / MX
             ramp = np.clip((head - ux) / 110.0, 0, 1)
             ramp = ramp * ramp * (3 - 2 * ramp)
@@ -328,14 +366,18 @@ def render_frame(t):
     z = (REF_W / cw) ** 0.72               # Punktgroesse folgt dem Zoom nur gedaempft
 
     # ---- Wagenkolonne: sechs Punkte, der dritte groesser mit Ring
-    head = car_head(t)
-    pc = smooth(T_PULSE_CAR, T_PULSE_CAR + 0.3, t) * (1 - smooth(T_PULSE_CAR + 2.2, T_PULSE_CAR + 2.7, t))
+    cc = camera(T_CAR)
+    s_edge = float(np.interp(cc[0] - cc[2] / 2, qx, qs))             # linker Bildrand bei T_CAR, als Bogenlaenge
+    head = s_edge + car_head_m(t)
+    pc = smooth(T_PULSE_CAR, T_PULSE_CAR + 0.3, t) * (1 - smooth(T_PULSE_CAR + PULSE_CAR_LEN - 0.5, T_PULSE_CAR + PULSE_CAR_LEN, t))
     for i in range(6):
-        ux = head - i * CAR_GAP
-        x, y = quay(ux)
+        sm = head - i * CAR_GAP_M
+        x, y = scr(float(np.interp(sm, qs, qx)), float(np.interp(sm, qs, qy)))
         if x < -40 or t < T_CAR:
             continue
-        the_car = i == 2
+        the_car = i == ARCHDUKE
+        if col is not None:
+            col["dots"].append(("Wagen %d" % (i + 1), x, y, (16.5 if the_car else 7.8) * z))
         r = (7.5 if the_car else 5.6) * z
         glow_dot(frame, x, y, 24 * z, CAR, 70)
         disc(frame, x, y, r + 2.2 * z, INK)
@@ -347,7 +389,7 @@ def render_frame(t):
                 ring(frame, x, y, (14.5 + 44 * ph) * z, 2.0, (255, 255, 255), 200 * (1 - ph) * pc)
 
     # ---- die sechs Maenner
-    pm = smooth(T_PULSE_MEN, T_PULSE_MEN + 0.3, t) * (1 - smooth(T_PULSE_MEN + 1.6, T_PULSE_MEN + 2.0, t))
+    pm = smooth(T_PULSE_MEN, T_PULSE_MEN + 0.3, t) * (1 - smooth(T_PULSE_MEN + PULSE_MEN_LEN - 0.4, T_PULSE_MEN + PULSE_MEN_LEN, t))
     fs = 17 * z
     na = min(1.0, max(0.0, (fs - 8.5) / 2.5))           # Ziffern blenden aus, wenn sie zu klein wuerden
     for i, (ux, off) in enumerate(MEN):
@@ -356,11 +398,13 @@ def render_frame(t):
             continue
         x, y = quay(ux, off)
         age = t - ta
-        k = ease_out_back(age / 0.45)
+        k = ease_out_back(age / MEN_POP)
         r = 14.5 * z * k
+        if col is not None:
+            col["dots"].append(("Punkt %d" % (i + 1), x, y, 17 * z))
         glow_dot(frame, x, y, 44 * z, AMBER, 70 * min(1.0, age / 0.4))
-        if age < 1.2:
-            ring(frame, x, y, r + 62 * z * (age / 1.2), 2.2, AMBER, 200 * (1 - age / 1.2))
+        if age < MEN_RING:
+            ring(frame, x, y, r + 62 * z * (age / MEN_RING), 2.2, AMBER, 200 * (1 - age / MEN_RING))
         if pm > 0:
             ph = ((t - T_PULSE_MEN) * 1.2 - i * 0.08) % 1.0
             ring(frame, x, y, r + 42 * z * ph, 2.2, AMBER, 190 * (1 - ph) * pm)
@@ -378,28 +422,37 @@ def render_frame(t):
     d = ImageDraw.Draw(frame)
 
     # ---- feste Elemente
-    ha = smooth(1.0, 2.2, t)
+    def note(name, box):
+        if col is not None:
+            col["texts"].append((name, box))
+
+    ha = smooth(T_HUD0, T_HUD1, t)
     if ha > 0:
         a = int(255 * ha)
-        d.text((W - 84, 60), "10:00", font=font("InterDisplay-Bold.otf", 76), fill=(255, 240, 214, a), anchor="ra")
-        spaced(d, (W - 86, 148), "SARAJEVO · 28 JUNE 1914", font("Inter-SemiBold.otf", 21), (198, 208, 226, int(0.92 * a)), 3, "r")
-        d.text((84, H - 50), "Map data © OpenStreetMap contributors", font=font("Inter-Medium.otf", 16),
-               fill=(150, 160, 180, int(0.75 * a)), anchor="ls")
+        fc, fd, fo = font("InterDisplay-Bold.otf", 76), font("Inter-SemiBold.otf", 21), font("Inter-Medium.otf", 16)
+        d.text((W - 84, 60), "10:00", font=fc, fill=(255, 240, 214, a), anchor="ra")
+        note("Uhr", d.textbbox((W - 84, 60), "10:00", font=fc, anchor="ra"))
+        note("Datum", spaced(d, (W - 86, 148), "SARAJEVO · 28 JUNE 1914", fd, (198, 208, 226, int(0.92 * a)), 3, "r"))
+        osm = "Map data © OpenStreetMap contributors"
+        d.text((84, H - 50), osm, font=fo, fill=(150, 160, 180, int(0.75 * a)), anchor="ls")
+        note("Kartenhinweis", d.textbbox((84, H - 50), osm, font=fo, anchor="ls"))
 
     # ---- Untertitel
     cap = font("Inter-Medium.otf", 38)
     for a0, a1, text in CAPTIONS:
         if a0 - 0.05 <= t <= a1 + 0.05:
-            al = smooth(a0, a0 + 0.25, t) * (1 - smooth(a1 - 0.25, a1, t))
+            al = smooth(a0, a0 + CAP_FADE, t) * (1 - smooth(a1 - CAP_FADE, a1, t))
             lines = text.split("\n")
             y = H - 122 - (len(lines) - 1) * 26
             for ln in lines:
                 d.text((W / 2 + 2, y + 2), ln, font=cap, fill=(0, 0, 0, int(210 * al)), anchor="mm")
                 d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, int(255 * al)), anchor="mm")
+                if al > 0.02:
+                    note("Untertitel", d.textbbox((W / 2, y), ln, font=cap, anchor="mm"))
                 y += 52
 
     out = frame.convert("RGB")
-    f = smooth(0.0, 0.9, t)
+    f = smooth(0.0, FADE_IN, t)
     if f < 1:
         out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, f)
     return out
@@ -407,6 +460,28 @@ def render_frame(t):
 
 def _bytes(i):
     return render_frame(i / FPS).tobytes()
+
+
+def _check(i):
+    """Prueft ein Bild: Texte im Bild (mit Rand), Texte ueberdecken keine Punkte und einander nicht."""
+    t = i / FPS
+    G["collect"] = {"texts": [], "dots": []}
+    render_frame(t)
+    col, bad = G["collect"], []
+    for name, (x0, y0, x1, y1) in col["texts"]:
+        if x0 < MARGIN or y0 < MARGIN / 2 or x1 > W - MARGIN or y1 > H - MARGIN / 2:
+            bad.append(f"{t:6.2f} s  {name}: zu nah am Bildrand oder abgeschnitten")
+        for dn, x, y, r in col["dots"]:
+            nx, ny = min(max(x, x0), x1), min(max(y, y0), y1)
+            if (nx - x) ** 2 + (ny - y) ** 2 < (r + 6) ** 2:
+                bad.append(f"{t:6.2f} s  {name} ueberdeckt {dn}")
+    tx = col["texts"]
+    for a in range(len(tx)):
+        for b in range(a + 1, len(tx)):
+            (n1, (a0, b0, a1, b1)), (n2, (c0, d0, c1, d1)) = tx[a], tx[b]
+            if n1 != n2 and a0 < c1 and c0 < a1 and b0 < d1 and d0 < b1:
+                bad.append(f"{t:6.2f} s  {n1} ueberdeckt {n2}")
+    return bad
 
 
 def main():
@@ -425,6 +500,14 @@ def main():
             render_frame(t).save(fn)
             print("gespeichert", fn)
         return
+    if mode == "check":
+        n = int(round(DUR * FPS))
+        with Pool(os.cpu_count()) as pool:
+            res = [b for bad in pool.imap(_check, range(0, n, 3), chunksize=8) for b in bad]
+        print(f"Pruefung: {len(range(0, n, 3))} Bilder, {len(res)} Verstoesse")
+        for b in res[:30]:
+            print("  " + b)
+        sys.exit(1 if res else 0)
     out = sys.argv[3]
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
