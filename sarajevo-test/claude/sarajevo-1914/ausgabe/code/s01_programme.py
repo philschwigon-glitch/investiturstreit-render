@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Kapitel 1: The Programme. Aufruf siehe sarajevo.py."""
+from sarajevo import *
+
+
+class Programme(Scene):
+    name = "s01-the-programme"
+    out = "ausgabe/kapitel/k1-the-programme.mp4"
+    SCRIPT = [
+        ("Ten o'clock. This street is the Appel Quay.", False),                                                   # 0
+        ("It runs along a shallow river through the middle of Sarajevo,\nand this morning it is lined with flags and crowds.", True),  # 1
+        ("They are waiting for Archduke Franz Ferdinand,\nnext in line to the throne of Austria-Hungary, and his wife, Sophie.", True),  # 2
+        ("Two things about this couple.", True),                                                                  # 3
+        ("First, today is an anniversary.", False),                                                               # 4
+        ("Fourteen years ago to the day, Franz Ferdinand signed away\nhis children's right to the throne.", False),  # 5
+        ("That was the price of marrying Sophie,\na woman the court thought beneath him.", False),                # 6
+        ("In Vienna she may not sit at his side on state occasions.\nHere, today, she can.", True),               # 7
+        ("Second, plenty of people in this city want him dead.", False),                                          # 8
+        ("Austria-Hungary annexed Bosnia six years ago. Many Bosnian Serbs want out.", False),                    # 9
+        ("And June 28th happens to be the most charged day in the Serbian calendar.", True),                      # 10
+        ("The route has been announced in advance.", False),                                                      # 11
+        ("Along the quay to the Town Hall.", False),                                                              # 12
+        ("Then back along the quay, and a right turn at the Latin Bridge,\ninto Franz Joseph Street.", True),     # 13
+        ("Guarding all of this: the city police.", False),                                                        # 14
+        ("No soldiers, although tens of thousands of them\nare camped just outside town.", True),                 # 15
+    ]
+
+    # ---------------------------------------------------------------- Zeitplan
+    def timing(self):
+        C, E = self.C, self.E
+        self.T_QUAY = C[0] + 0.9            # Beschriftung "APPEL QUAY"
+        self.T_RIVER = C[1] + 0.6           # "Miljacka"
+        self.T_CROWD = C[1] + 3.2           # Zuschauer am Strassenrand
+        self.T_PLACES = C[2]                # "TOWN HALL" und "STATION"
+        self.T_COUPLE0, self.T_COUPLE1 = C[3] - 0.2, E[7] + 0.3     # Tafel: zwei Punkte in einem Wagen
+        self.T_OUT0, self.T_OUT1 = C[12], E[12] - 0.3               # Hinweg wird gezeichnet
+        self.T_BACK0, self.T_BACK1 = C[13] + 0.2, E[13] - 0.8       # Rueckweg mit Rechtsabbieger
+        self.T_ROUTE_OFF = E[13] + 0.5      # Route verblasst wieder (kurz und ohne Betonung)
+        # Kamera: (Zeit, Mitte x, Mitte y, Bildbreite in Einheiten)
+        self.CAM = [(0.0, 1850, 545, 2480), (C[1] + 5.0, 2130, 500, 1860), (C[10], 2160, 498, 1820),
+                    (C[12] + 1.0, 2230, 505, 1700), (self.DUR, 2250, 505, 1660)]
+
+    def camera(self, t):
+        return cam_path(self.CAM, t)
+
+    def crowd(self, t):
+        return smooth(self.T_CROWD, self.T_CROWD + 3.0, t)
+
+    # ---------------------------------------------------------------- Bild
+    def route_out(self, w):
+        xs = list(range(1300, QUAY_EAST + 1, 15))
+        return [(x, w.quay_y(x) - 6.0 / MY) for x in xs]
+
+    def route_back(self, w):
+        xs = list(range(QUAY_EAST, 2400, -15)) + [2394]
+        back = [(x, w.quay_y(x) + 6.0 / MY) for x in xs]
+        fj = [(2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
+        return back + fj
+
+    def draw(self, f):
+        t = f.t
+        ra = 1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.2, t)
+        if t > self.T_OUT0 and ra > 0:
+            for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
+                f.line(self.route_out(f.world), colr, wd, 0.95 * ra, arrow=True, until=smooth(self.T_OUT0, self.T_OUT1, t))
+        if t > self.T_BACK0 and ra > 0:
+            for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
+                f.line(self.route_back(f.world), colr, wd, 0.95 * ra, arrow=True, until=smooth(self.T_BACK0, self.T_BACK1, t))
+
+    def draw_top(self, f):
+        t, w = f.t, f.world
+        # Strassenname und Fluss
+        a = smooth(self.T_QUAY, self.T_QUAY + 1.0, t)
+        x, y = f.quay(1900)
+        label(f, "Appel Quay", x, y - 44, "APPEL QUAY", "Inter-Bold.otf", 26, TEXT_WARM, a, 7)
+        a = smooth(self.T_RIVER, self.T_RIVER + 1.0, t)
+        x, y = f.quay(1700)
+        label(f, "Miljacka", x, y + 52, "Miljacka", "Inter-MediumItalic.otf", 23, (140, 184, 226), a, 3)
+        # Rathaus und Bahnhof
+        a = smooth(self.T_PLACES, self.T_PLACES + 1.0, t)
+        x, y = f.scr(*TOWN_HALL)
+        k = 6 * f.z
+        f.patch(x, y, k + 2, lambda d, px, py, q: d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=TEXT + (int(235 * a),)))
+        label(f, "Town Hall", x, y - 30, "TOWN HALL", "Inter-SemiBold.otf", 21, TEXT, a, 3)
+        x, y = f.quay(f.cx - f.cw / 2 + 40)
+        label(f, "Station", 84, y - 40, "←  STATION", "Inter-SemiBold.otf", 21, TEXT, a, 3, "l")
+        # Bruecke und Strasse, nur solange die Route zu sehen ist
+        a = smooth(self.T_BACK0 + 1.2, self.T_BACK0 + 2.0, t) * (1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.2, t))
+        x, y = f.scr(2400, 448)
+        label(f, "Latin Bridge", x + 16, y + 14, "Latin Bridge", "Inter-Medium.otf", 18, TEXT_DIM, a, 1, "l")
+        x, y = f.scr(2250, 528)
+        label(f, "Franz Joseph Street", x, y - 22, "Franz Joseph Street", "Inter-Medium.otf", 18, TEXT_DIM, a, 1)
+        # Tafel: das Paar in einem Wagen
+        a = window(t, self.T_COUPLE0, self.T_COUPLE1, 0.5)
+        if a > 0.01:
+            cx, top = 330, 250
+            box = card(f, "Paar-Tafel", cx, top, [(" " * 44, font("Inter-Medium.otf", 20), TEXT, 0)] * 4 +
+                       [("FRANZ FERDINAND      SOPHIE", font("Inter-SemiBold.otf", 17), TEXT, 2)], a)
+            lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+            d = ImageDraw.Draw(lay)
+            mx, my = (box[0] + box[2]), (top + 70) * 2
+            d.rounded_rectangle([mx - 150, my - 74, mx + 150, my + 74], radius=30, outline=TEXT_DIM + (int(200 * a),), width=4)
+            for dx in (-52, 52):
+                d.ellipse([mx + dx - 30, my - 30, mx + dx + 30, my + 30], fill=INK + (int(255 * a),))
+                d.ellipse([mx + dx - 25, my - 25, mx + dx + 25, my + 25], fill=CAR + (int(255 * a),))
+            f.img.alpha_composite(lay.reduce(2))
+
+
+if __name__ == "__main__":
+    main(Programme())

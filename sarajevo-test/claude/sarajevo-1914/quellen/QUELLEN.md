@@ -1,11 +1,12 @@
 # Quellen für den Abgleich mit 1914
 
-Abgerufen am 5. Dezember 2026 von Wikimedia Commons. Beide Dateien sind dort als gemeinfrei ausgewiesen.
+Abgerufen am 5. Dezember 2026 von Wikimedia Commons. Alle drei Dateien sind dort als gemeinfrei ausgewiesen.
 
 | Datei | Herkunft | Wofür brauchbar |
 | --- | --- | --- |
 | `Lageplan 1914 amtlich (Bogicevic 1954).jpg` | Commons „1914 Sarajevo assassination map.jpg“ (hier 3840 px, Original 4999 px). „Službeno rekonstruisana situacija prilikom prvog i drugog atentata 28 VI 1914“, Drž. arhiv NR BiH, Sarajevo, IV-15-2; Scan aus V. Bogićević, Sarajevski atentat, 1954. | Maßstäblicher Plan der Uferstraße zwischen Ćumurija- und Lateinerbrücke mit eingezeichneten Standorten, Maßen (Fahrbahn 11,25 m, Mast 33,50 m vor der Brücke), Blockkanten und dem Geschäft Schiller. |
 | `Baedeker Sarajevo 1905 (1280px).jpg` | Commons „Sarajevo 1905.jpg“ (Original nur 1170 px), aus Baedeker, Austria-Hungary, 1905, Maßstab 1:23 500. | Nur für Blöcke, Brücken und Straßennamen. Für eine Prüfung einzelner Gebäude zu grob. |
+| `Walnys Plan von Sarajevo 1912 (3840px).jpg` | Commons, „Walnys Plan von Sarajevo“, Neuauflage 1912, Maßstab 1:10 000 (hier 3840 px, Original 12 234 px). | Bebaute Flächen (rot) im Jahr 1912, rund 2 m je Pixel. Grundlage für `data/gebaeude-1912.txt` (Verfahren: `ausgabe/code/abgleich_walny.py`, eingepasst über vier Brücken, Restfehler 0,5 bis 2,8 m). Trägt Blöcke, keine einzelnen Häuser. |
 
 Nur angesehen, nicht gespeichert (urheberrechtlich geschützt): Karte des National WWI Museum auf theworldwar.org, Seite „June 28, 1914“.
 
@@ -17,5 +18,6 @@ Nur angesehen, nicht gespeichert (urheberrechtlich geschützt): Karte des Nation
 
 ## Noch offen
 
-- Stadtplan 1913/14 im GeoPortOst (für die Prüfung einzelner Gebäude): Seite ist erreichbar, Plan noch nicht gesucht.
+- Stadtplan 1913 im GeoPortOst (BV042770243) für die Prüfung einzelner Gebäude: Die Seite verlangt einen Bot-Schutz-Nachweis (Anubis); das wurde bewusst nicht umgangen. Bitte von Hand herunterladen und in `quellen/` legen.
+- Walnys Plan in voller Auflösung (12 234 px): Commons liefert das Original hier nicht aus (Abrufgrenze). Ebenfalls von Hand herunterladen.
 - Gordon Martel (OUPblog) als zweite Beschreibung der Standorte.

@@ -23,7 +23,8 @@ Ziel ist ein englischsprachiges YouTube-Video von 11 bis 12 Minuten, erzählt ko
 | `referenz/` | Der bestätigte Look als Bilder und der stumme Entwurf als Video |
 | `PLAN.md` | Ziel, Gesamtplan und vereinbarte Lösungen; gilt zusammen mit dieser Datei |
 | `quellen/` | Historische Pläne (gemeinfrei) und `QUELLEN.md` |
-| `ausgabe/` | Cold Open (Video, Standbilder, Bericht, Code), Abgleich mit 1914 in `ausgabe/abgleich-1914/` |
+| `ausgabe/` | Cold Open (Video, Standbilder, Bericht), Kapitel 1 bis 6 in `ausgabe/kapitel/`, Code in `ausgabe/code/`, Abgleich mit 1914 in `ausgabe/abgleich-1914/` |
+| `data/gebaeude-1912.txt` | Ergebnis der Gebäudeprüfung gegen Walnys Plan von 1912; „unbebaut“ wird nicht gezeichnet |
 
 Faktencheck und Quellen stehen im Claude-Dokument „Sarajevo 1914, Mapped – Skript Video 1“.
 
@@ -80,17 +81,38 @@ Der Plan ist maßstäblich und wurde über Ćumurija-Brücke, Hadži-Ristić-Str
 
 - y ergibt sich aus der Mittellinie der Uferstraße; der seitliche Versatz (+8 / −7 Einheiten) ist Zeichenkonvention, keine Messung.
 - Der Plan zeigt außerdem Ilić (x 2149, Nordseite, neben Popović), den Einschlag der Bombe (x 2116) und den Wagen beim Halt (x 2388). Ilić gehört nicht zu den sechs im Skript.
-- Die Werte stehen in `ausgabe/code/cold_open.py` (`MEN`) und in `code/render_real.py` (`men`). Die früheren Schätzwerte bleiben als `MEN_ALT` zum Vergleich.
+- Die Werte stehen in `ausgabe/code/sarajevo.py` (`MEN`, `CAR_HALT`, `PRINCIP_SHOT`) und in `code/render_real.py` (`men`). Die Fassung mit den früheren Schätzwerten liegt als Video in `ausgabe/abgleich-1914/`.
+- An der Ecke gilt für die Nahaufnahme: Wagen beim Halt x 2388, y 483,5 (Plan Nr. 8); Princip in der Richtung laut Plan (Nr. 7), aber im Abstand laut Skript (rund 1,5 m zwischen den Rändern der Punkte). Das weicht rund 1 m vom Planwert ab; der Plan löst das nicht genauer auf.
 - Die Karte des National WWI Museum ist nur schematisch und weicht ab (Nr. 1 und 2 auf der Flussseite, Grabež an der Kaiserbrücke). Sie gilt nicht.
 - Die Männer standen auf rund 490 m (Nr. 1 bis 6), die ersten vier auf nur rund 45 m.
 
 ## Offene Punkte
 
-- **Abgleich mit 1914:** Die Daten zeigen das heutige Sarajevo. Im Streifen von rund 150 m beidseits der Uferstraße jedes Gebäude gegen einen historischen Plan prüfen (gemeinfrei: Baedeker-Karte „Sarajevo 1905“ auf Wikimedia Commons; genauer: Stadtplan 1913/14 im GeoPortOst Regensburg). Weiter draußen bleibt die heutige Bebauung als Hintergrund.
+- **Abgleich mit 1914:** Teilweise erledigt. Im Streifen von rund 150 m beidseits der Uferstraße wurden die 817 heutigen Gebäude gegen „Walnys Plan von Sarajevo“ (Neuauflage 1912, 1:10 000, Wikimedia Commons, gemeinfrei) geprüft: 482 bebaut, 180 unklar, 155 unbebaut (diese werden weggelassen). Der Scan hat nur rund 2 m je Pixel; er trägt Blöcke, keine einzelnen Häuser, und seither verschwundene Gebäude fehlen weiter. Für mehr braucht es das Original in voller Auflösung (Commons, 12 234 px) oder den Stadtplan 1913 aus dem GeoPortOst; beide ließen sich von hier nicht laden (Abrufgrenze, Bot-Schutz). Weiter draußen bleibt die heutige Bebauung als Hintergrund.
 - **Standorte:** Erledigt, siehe oben. Offen bleibt nur eine zweite Quelle für Mehmedbašić und Grabež (Gordon Martel).
 - **Vier ungeprüfte Aussagen im Skript:** mehr als 16 Millionen Tote; Sophies Rang am Wiener Hof; Tankosić als Waffenlieferant; frühere Krisen ohne großen Krieg.
 - **Stimme:** Noch nicht aufgenommen. Die Animation wird auf die fertige Aufnahme geschnitten, nicht umgekehrt. Zuerst nur den Cold Open einsprechen (etwa 45 Sekunden) und Tempo, Ton und Akzent prüfen.
 - **Musik, Geräusche, Thumbnail:** offen.
+
+## Stand der Animation (5. Dezember 2026)
+
+Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `sarajevo.py`. Aufruf im Projektordner: `python3 ausgabe/code/s03_six_chances.py times|sheet|stills|check|video`.
+
+| Szene | Datei | Video | Länge (Platzhalter-Tempo) |
+| --- | --- | --- | --- |
+| Cold Open | `s00_cold_open.py` | `ausgabe/cold-open.mp4` | 51,7 s |
+| 1 The Programme | `s01_programme.py` | `ausgabe/kapitel/k1-the-programme.mp4` | 77,1 s |
+| 2 Six Men | `s02_six_men.py` | `ausgabe/kapitel/k2-six-men.mp4` | 103,7 s |
+| 3 Six Chances | `s03_six_chances.py` | `ausgabe/kapitel/k3-six-chances.mp4` | 67,2 s |
+| 4 The Safe Route | `s04_safe_route.py` | `ausgabe/kapitel/k4-the-safe-route.mp4` | 93,4 s |
+| 5 Five Feet | `s05_five_feet.py` | `ausgabe/kapitel/k5-five-feet.mp4` | 122,0 s |
+| 6 The Wrong Turn? | `s06_wrong_turn.py` | `ausgabe/kapitel/k6-the-wrong-turn.mp4` | 83,8 s |
+| 7 Thirty-Seven Days | fehlt | | braucht Grenzen Europas von 1914 |
+
+- Untertitel sind Platzhalter (156 Wörter je Minute). Für die Sprachaufnahme in jeder Szene `CAPTION_TIMES = [(Start, Ende), …]` eintragen; alle Bildereignisse hängen an diesen Zeiten (Abschnitt „Zeitplan“ jeder Datei).
+- Jede Szene besteht die automatische Prüfung (`check`: Texte im Bild, überdecken weder Punkte noch einander). In Echtzeit angesehen wurde noch keine.
+- Nicht aus den Quellen, sondern Darstellung: die Zuschauerpunkte am Straßenrand; drei Wagen auf der Rückfahrt (die drei, die in Kapitel 3 am Rathaus ankommen); die Abfahrt des Wagens über die Lateinerbrücke zum Konak (allgemein bekannt, aber weder im Skript noch im Lageplan; in den Faktencheck aufnehmen); die Uhr mit Vorsatz („AFTER 10:00“, „ABOUT 10:20“, „ABOUT 10:45“, „BEFORE 11:00“, „BY 11:30“), weil die Quellen keine Minuten hergeben; der Name „Schiller's Delicatessen“ (aus dem Lageplan).
+- Widerspruch in den Vorgaben: Oben steht, die Namen der Attentäter stünden nur im Bild. `SKRIPT.md` nennt Princip und Grabež aber im Sprechertext. Die Untertitel folgen dem Skript wörtlich.
 
 ## Arbeitsweise
 

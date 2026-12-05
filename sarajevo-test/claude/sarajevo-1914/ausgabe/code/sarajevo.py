@@ -26,6 +26,7 @@ WORSHIP, WORSHIP_LINE = (44, 57, 80), (72, 90, 120)
 RIVER, RIVER_EDGE, BRIDGE, GREEN = (20, 44, 70), (40, 72, 106), (78, 90, 110), (14, 28, 32)
 STREET = (19, 27, 41)
 WARM, AMBER, INK, CAR = (255, 222, 168), (255, 184, 70), (14, 18, 28), (236, 240, 248)
+ROUTE = (150, 205, 255)                                # Routenlinien
 GREY = (92, 102, 122)                                  # Punkt, der seine Chance verpasst hat
 TEXT, TEXT_DIM, TEXT_WARM = (226, 232, 244), (198, 208, 226), (255, 236, 205)
 
@@ -49,6 +50,10 @@ ARCHDUKE = 2                                           # dritter Wagen (Index ab
 LATIN_CORNER = (2385, 482)                             # Uferstrasse x Franz-Joseph-Strasse (heute Zelenih beretki)
 FJ_STREET = [(2385, 482), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2083, 508), (1917, 489)]
 TOWN_HALL = (2838, 612)
+CAR_HALT = (2388, 483.5)                               # Wagen beim Halt laut amtlichem Lageplan (Nr. 8)
+# Princip beim Schuss: Richtung laut Lageplan (Nr. 7: x 2384, y 486), Abstand laut Skript ("five feet", Rand zu Rand
+# der Punkte). Der Plan allein loest das nicht auf (Restfehler 1 bis 2 m); die Abweichung zum Planwert ist rund 1 m.
+PRINCIP_SHOT = (2385.0, 485.4)
 QUAY_EAST = 2850                                       # x, an dem die Kolonne vor dem Rathaus haelt
 
 
@@ -85,19 +90,14 @@ def _inside(pt, poly):
     return c
 
 
-class World:
-    """Statische Karte (dunkel und mit leuchtender Uferstrasse) und die Mittellinie der Uferstrasse."""
+class Raster:
+    """Gerasterte Karte eines Ausschnitts: dunkel (base), mit leuchtender Uferstrasse (lit), Leuchtmaske (mask)."""
 
-    def __init__(self, path=DATA, skip_path=SKIP_1912):
-        feats = load(path)
-        skip = set()
-        if skip_path and os.path.exists(skip_path):
-            for ln in open(skip_path, encoding="utf-8"):
-                p = ln.strip().split(";")
-                if len(p) > 1 and p[1] == "unbebaut":
-                    skip.add(int(p[0]))
-        gone = [pts for k, e, pts, no in feats if k == "b" and no in skip]
-        self.removed = len(gone)
+    def __init__(self, feats, skip, gone, quay, ux0, ux1, uy0, uy1, ppu, outline):
+        self.ux0, self.ux1, self.uy0, self.uy1, self.ppu = ux0, ux1, uy0, uy1, ppu
+        PPM = self.ppm = ppu / MX                           # Rasterpixel je Meter
+        WW, WH = self.ww, self.wh = int((ux1 - ux0) * ppu), int((uy1 - uy0) * MY * PPM)
+        wx, wy = self.wx, self.wy
         im = Image.new("RGB", (WW * SS, WH * SS), BG)
         d = ImageDraw.Draw(im)
         P = lambda pts: [(wx(x) * SS, wy(y) * SS) for x, y in pts]
@@ -129,15 +129,14 @@ class World:
         for k, e, pts, no in feats:
             if k == "b" and len(pts) > 2 and no not in skip:
                 d.polygon(P(pts), fill=WORSHIP if e else BUILD)
-                d.line(P(pts), fill=WORSHIP_LINE if e else BUILD_LINE, width=SS, joint="curve")
+                d.line(P(pts), fill=WORSHIP_LINE if e else BUILD_LINE, width=outline * SS, joint="curve")
         for k, e, pts, no in feats:
             if k == "bi" and len(pts) > 2 and not any(_inside(pts[0], g) for g in gone):
                 d.polygon(P(pts), fill=COURT)
-                d.line(P(pts), fill=BUILD_LINE, width=SS, joint="curve")
+                d.line(P(pts), fill=BUILD_LINE, width=outline * SS, joint="curve")
         self.base = im.resize((WW, WH), Image.LANCZOS)
         del im, d
 
-        quay = [pts for k, e, pts, no in feats if k == "h" and e.endswith("Obala Kulina bana")]
         core = Image.new("L", (WW * SS, WH * SS), 0)
         dc = ImageDraw.Draw(core)
         for pts in quay:
@@ -156,6 +155,55 @@ class World:
         self.lit = self.base.copy()
         self.lit.paste(Image.new("RGB", (WW, WH), WARM), (0, 0), self.mask)
 
+    def wx(self, ux):
+        return (ux - self.ux0) * self.ppu
+
+    def wy(self, uy):
+        return (self.uy1 - uy) * MY * self.ppm
+
+    def box(self, f):
+        """Ausschnitt des Rasters, den das Bild f zeigt."""
+        bx0 = self.wx(f.cx) - (W / 2) / f.s * self.ppm
+        by0 = self.wy(f.cy) - (H / 2) / f.s * self.ppm
+        return (bx0, by0, bx0 + W / f.s * self.ppm, by0 + H / f.s * self.ppm)
+
+    def covers(self, box):
+        return box[0] >= 0 and box[1] >= 0 and box[2] <= self.ww and box[3] <= self.wh
+
+    def build_crowd(self, world):
+        m = Image.new("L", (self.ww * 2, self.wh * 2), 0)
+        d = ImageDraw.Draw(m)
+        for ux, off, rm, val in world.crowd_points():
+            if not self.ux0 - 5 < ux < self.ux1 + 5:
+                continue
+            x, y = self.wx(ux) * 2, self.wy(world.quay_y(ux) + off / MY) * 2
+            r = rm * self.ppm * 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=val)
+        self.crowd = m.resize((self.ww, self.wh), Image.LANCZOS)
+
+
+DETAIL_BOX = (2185, 2585, 380, 590)                    # hochaufgeloester Ausschnitt um die Lateinerbruecke (Kapitel 5 und 6)
+DETAIL_PPU = 16.0
+DETAIL_W = (240.0, 300.0)                              # Bildbreite: darunter nur Detailraster, darueber nur Hauptraster
+
+
+class World:
+    """Statische Karte (dunkel und mit leuchtender Uferstrasse) und die Mittellinie der Uferstrasse."""
+
+    def __init__(self, path=DATA, skip_path=SKIP_1912, detail=False):
+        feats = load(path)
+        skip = set()
+        if skip_path and os.path.exists(skip_path):
+            for ln in open(skip_path, encoding="utf-8"):
+                p = ln.strip().split(";")
+                if len(p) > 1 and p[1] == "unbebaut":
+                    skip.add(int(p[0]))
+        gone = [pts for k, e, pts, no in feats if k == "b" and no in skip]
+        self.removed = len(gone)
+        quay = [pts for k, e, pts, no in feats if k == "h" and e.endswith("Obala Kulina bana")]
+        self.main = Raster(feats, skip, gone, quay, UX0, UX1, UY0, UY1, 2.4, 1)
+        self.detail = Raster(feats, skip, gone, quay, *DETAIL_BOX, DETAIL_PPU, 2) if detail else None
+
         self._quay_segs = quay
         # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x
         segs = [(a, b) for pts in quay for a, b in zip(pts, pts[1:]) if a[0] != b[0]]
@@ -172,18 +220,16 @@ class World:
         self.qx, self.qy = qx, np.interp(qx, qx[ok], qy[ok])
         self.qs = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(self.qx) * MX, np.diff(self.qy) * MY))])
 
-    def build_crowd(self, x0=1500, x1=2880, n=2400, seed=1914):
-        """Zuschauer am Strassenrand als feine Punkte (nur Andeutung, keine Daten). Eigene Maske in Weltgroesse."""
-        rnd = np.random.default_rng(seed)
-        m = Image.new("L", (WW * 2, WH * 2), 0)
-        d = ImageDraw.Draw(m)
-        for _ in range(n):
-            ux = rnd.uniform(x0, x1)
-            off = rnd.uniform(6.6, 9.4) if rnd.random() < 0.6 else -rnd.uniform(6.4, 8.2)     # Meter; + Nord, - Fluss
-            x, y = wx(ux) * 2, wy(self.quay_y(ux) + off / MY) * 2
-            r = rnd.uniform(0.55, 0.95) * PPM * 2
-            d.ellipse([x - r, y - r, x + r, y + r], fill=int(rnd.uniform(120, 230)))
-        self.crowd = m.resize((WW, WH), Image.LANCZOS)
+    def crowd_points(self, x0=1500, x1=2880, n=2400, seed=1914):
+        """Zuschauer am Strassenrand als feine Punkte (nur Andeutung, keine Daten): (x, Versatz m, Radius m, Helligkeit)."""
+        if not hasattr(self, "_crowd"):
+            rnd = np.random.default_rng(seed)
+            self._crowd = []
+            for _ in range(n):
+                ux = rnd.uniform(x0, x1)
+                off = rnd.uniform(6.6, 9.4) if rnd.random() < 0.6 else -rnd.uniform(6.4, 8.2)     # Meter; + Nord, - Fluss
+                self._crowd.append((ux, off, rnd.uniform(0.55, 0.95), int(rnd.uniform(120, 230))))
+        return self._crowd
 
     def quay_y(self, ux):
         return float(np.interp(ux, self.qx, self.qy))
@@ -236,6 +282,24 @@ def cam_path(keys, t):
 _fonts = {}
 
 
+class Path:
+    """Linienzug in Dateneinheiten, nach Metern parametrisiert."""
+
+    def __init__(self, pts):
+        self.x = np.array([p[0] for p in pts], dtype=float)
+        self.y = np.array([p[1] for p in pts], dtype=float)
+        self.s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(self.x) * MX, np.diff(self.y) * MY))])
+        self.len = float(self.s[-1])
+
+    def at(self, d):
+        return float(np.interp(d, self.s, self.x)), float(np.interp(d, self.s, self.y))
+
+
+def keys(table, t, blur=0.6):
+    """Wert aus Stuetzpunkten [(t, wert)], ueber +-blur Sekunden geglaettet (kein Rucken an den Stuetzpunkten)."""
+    return float(np.mean(np.interp(np.linspace(t - blur, t + blur, 9), [p[0] for p in table], [p[1] for p in table])))
+
+
 def font(name, size):
     key = (name, int(size))
     if key not in _fonts:
@@ -284,28 +348,42 @@ class Frame:
         return self.scr(ux, uy + off_m / MY)
 
     # -- Karte
-    def map(self):
+    def _map(self, r):
         w, sc = self.world, self.scene
-        bx0 = wx(self.cx) - (W / 2) / self.s * PPM
-        by0 = wy(self.cy) - (H / 2) / self.s * PPM
-        box = (bx0, by0, bx0 + W / self.s * PPM, by0 + H / self.s * PPM)
+        box = r.box(self)
         head = sc.light(self.t)                            # None = ganz hell, sonst x bis zu dem die Strasse leuchtet
         if head is None:
-            fr = w.lit.resize((W, H), Image.LANCZOS, box=box)
+            fr = r.lit.resize((W, H), Image.LANCZOS, box=box)
         else:
-            fr = w.base.resize((W, H), Image.LANCZOS, box=box)
+            fr = r.base.resize((W, H), Image.LANCZOS, box=box)
             if head > -1e8:
-                m = np.asarray(w.mask.resize((W, H), Image.LANCZOS, box=box), dtype=np.float32)
+                m = np.asarray(r.mask.resize((W, H), Image.LANCZOS, box=box), dtype=np.float32)
                 ux = self.cx + (np.arange(W) - W / 2) / self.s / MX
                 ramp = np.clip((head - ux) / 110.0, 0, 1)
                 ramp = ramp * ramp * (3 - 2 * ramp)
                 fr.paste(Image.new("RGB", (W, H), WARM), (0, 0), Image.fromarray((m * ramp[None, :]).astype(np.uint8), "L"))
+        g = sc.glow(self.t)
+        if g < 0.999:
+            fr = Image.blend(r.base.resize((W, H), Image.LANCZOS, box=box), fr, g)
         ca = sc.crowd(self.t)
         if ca > 0.01:
-            if not hasattr(w, "crowd"):
-                w.build_crowd()
-            m = w.crowd.resize((W, H), Image.LANCZOS, box=box).point(lambda v: int(v * 0.5 * ca))
+            if not hasattr(r, "crowd"):
+                r.build_crowd(w)
+            m = r.crowd.resize((W, H), Image.LANCZOS, box=box).point(lambda v: int(v * 0.5 * ca))
             fr.paste(Image.new("RGB", (W, H), (214, 222, 236)), (0, 0), m)
+        return fr
+
+    def map(self):
+        w = self.world
+        k = 0.0
+        if w.detail is not None and self.cw < DETAIL_W[1] and w.detail.covers(w.detail.box(self)):
+            k = 1 - smooth(DETAIL_W[0], DETAIL_W[1], self.cw)
+        if k >= 1:
+            fr = self._map(w.detail)
+        elif k <= 0:
+            fr = self._map(w.main)
+        else:
+            fr = Image.blend(self._map(w.main), self._map(w.detail), k)
         self.img = fr.convert("RGBA")
 
     # -- Flaechige Elemente, subpixelgenau
@@ -505,6 +583,36 @@ def card(f, name, cx, top, lines, alpha=1.0, pad=(18, 12), fill=(10, 15, 25), bo
     return box
 
 
+def label(f, name, x, y, text, fname, size, fill, alpha=1.0, spacing=0.0, anchor="m", check=True):
+    """Beschriftung, die mit der Karte wandert: subpixelgenau (3-fach ueberabgetastet), damit sie nicht ruckelt.
+    x, y = Bildposition der Mitte (anchor m), linken (l) oder rechten (r) Kante; y = vertikale Mitte."""
+    if alpha <= 0.01:
+        return None
+    Q = 3
+    fnt = font(fname, round(size * Q))
+    ws = [fnt.getlength(c) for c in text]
+    total = (sum(ws) + spacing * Q * (len(text) - 1)) / Q
+    x0 = x - total / 2 if anchor == "m" else (x - total if anchor == "r" else x)
+    hh = size * 1.3
+    ix, iy = math.floor(x0) - 3, math.floor(y - hh / 2) - 3
+    wd, ht = int(total) + 8, int(hh) + 8
+    big = Image.new("RGBA", (wd * Q, ht * Q), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    for dx, dy, colr in ((1.5, 1.5, (4, 7, 13, int(210 * alpha))), (0, 0, fill + (int(255 * alpha),))):
+        xx = (x0 - ix + dx) * Q
+        for c, w_ in zip(text, ws):
+            d.text((xx, (y - iy + dy) * Q), c, font=fnt, fill=colr, anchor="lm")
+            xx += w_ + spacing * Q
+    small = big.reduce(Q)
+    bx0, by0, bx1, by1 = max(ix, 0), max(iy, 0), min(ix + wd, W), min(iy + ht, H)
+    if bx1 > bx0 and by1 > by0:
+        f.img.alpha_composite(small.crop((bx0 - ix, by0 - iy, bx1 - ix, by1 - iy)), (bx0, by0))
+    box = (x0, y - size * 0.42, x0 + total, y + size * 0.42)
+    if check and f.col is not None and alpha > 0.05:
+        f.col["texts"].append((name, box))
+    return box
+
+
 class Scene:
     """Basisklasse. Eine Szene legt Text, Zeitplan, Kamera und Zeichnung fest."""
     name = "szene"
@@ -516,6 +624,7 @@ class Scene:
     FADE_IN = 0.0             # Aufblende aus Schwarz (nur Cold Open)
     SCRIPT = []               # [(Text, Absatzende?)], \n fuer zweizeilige Untertitel
     CAPTION_TIMES = None      # [(Start, Ende)] aus der Sprachaufnahme; ersetzt das Platzhalter-Tempo
+    DETAIL = False            # hochaufgeloesten Ausschnitt um die Lateinerbruecke laden (Nahaufnahmen)
     HOLD = {}                 # {Untertitel-Index: zusaetzliche Sekunden Pause danach} fuer Bildereignisse ohne Text
 
     def __init__(self):
@@ -542,6 +651,10 @@ class Scene:
 
     def light(self, t):
         return None
+
+    def glow(self, t):
+        """Staerke des Leuchtens der Uferstrasse (1 = voll). In Nahaufnahmen gedaempft, sonst fuellt es das Bild."""
+        return 1.0
 
     def crowd(self, t):
         """Deckkraft der Zuschauer am Strassenrand (0 = keine)."""
@@ -634,7 +747,7 @@ def _check(i):
 def main(scene):
     mode = sys.argv[1] if len(sys.argv) > 1 else "video"
     t0 = time.time()
-    world = World()
+    world = World(detail=scene.DETAIL)
     G["scene"], G["world"] = scene, world
     print(f"{scene.name}: Karte in {time.time() - t0:.1f} s ({world.removed} Gebaeude nach Plan 1912 weggelassen), Dauer {scene.DUR:.2f} s", flush=True)
     if mode == "times":

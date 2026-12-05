@@ -13,12 +13,12 @@ Ergänzung zur Übergabe. Im ersten Paket fehlten das Ziel, der Gesamtplan und d
 
 1. Look festlegen. Erledigt: Look A2.
 2. Echte Kartendaten beschaffen. Erledigt: OpenStreetMap.
-3. Karte mit dem Stand von 1914 abgleichen. Offen.
+3. Karte mit dem Stand von 1914 abgleichen. Teilweise erledigt am 5. Dezember 2026: Blockprüfung gegen Walnys Plan von 1912, 155 Gebäude weggelassen. Offen: Prüfung einzelner Häuser mit einem höher aufgelösten Plan.
 4. Standorte der sechs Männer gegenprüfen. Erledigt am 5. Dezember 2026: amtlicher Lageplan von 1914, Werte in `CLAUDE.md`.
 5. Vier ungeprüfte Aussagen im Skript nachschlagen. Offen.
 6. Der Inhaber spricht den Cold Open zur Probe ein, etwa 45 Sekunden. Offen.
 7. Cold Open endgültig auf die Aufnahme schneiden.
-8. Kapitel 1 bis 7 nacheinander bauen, je Szene eine Videodatei.
+8. Kapitel 1 bis 7 nacheinander bauen, je Szene eine Videodatei. Kapitel 1 bis 6 gebaut am 5. Dezember 2026 (Platzhalter-Untertitel). Offen: Kapitel 7 (braucht Grenzen Europas von 1914).
 9. Musik, Geräusche, Titel, Thumbnail und Beschreibung mit Quellen.
 10. Danach Video 2 (Titanic), dann Georg Elser und Apollo 11.
 
