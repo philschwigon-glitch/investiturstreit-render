@@ -138,7 +138,8 @@ def main():
         circle(x, y, r, fill=(236, 240, 248))
         if i == 2:
             circle(x, y, 15, outline=(236, 240, 248), width=2 * SS)
-    men = [(2138, 8), (2160, 8), (2168, -7), (2222, 8), (2396, -7), (2552, 8)]
+    # nach dem amtlichen Lageplan von 1914, siehe CLAUDE.md und ausgabe/code/abgleich_1914.py
+    men = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
     nf = F("Inter-Bold.otf", 17)
     for i, (ux, off) in enumerate(men):
         x, y = proj(ux, quay_y(ux) + off)

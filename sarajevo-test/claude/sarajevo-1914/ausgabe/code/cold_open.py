@@ -181,15 +181,17 @@ T_PULSE_MEN, PULSE_MEN_LEN = C[7], 2.0           # "Not for the six men."
 T_PULSE_CAR, PULSE_CAR_LEN = C[8], 2.7           # "Not for the man in the car."
 T_PULL, PULL_DUR = C[10] - 0.5, 6.5   # "You can only see it from above.": Kamera faehrt hinaus
 
-# Standorte nach CLAUDE.md / code/render_real.py: (x, Versatz zur Mittellinie in y-Einheiten; + = Nordseite)
-MEN = [(2138, 8), (2160, 8), (2168, -7), (2222, 8), (2396, -7), (2552, 8)]
-# Variante "--standorte=plan": x-Werte aus dem amtlichen Lageplan von 1914 (siehe abgleich_1914.py).
-# Nr. 2 bis 5 sind im Plan eingezeichnet (Einpassung auf 1-2 m). Nr. 1 und 6 stehen nur in der Anmerkung des Plans:
-# Mehmedbasic "links von der Kanzlei Dimovic", Grabez "zwischen Rathaus und Kaiserbruecke" (hier Mitte, +-70 m).
-MEN_PLAN = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
-if "--standorte=plan" in sys.argv:
-    sys.argv.remove("--standorte=plan")
-    MEN = MEN_PLAN
+# Standorte (x, Versatz zur Mittellinie in y-Einheiten; + = Nordseite, - = Flussseite).
+# Quelle: amtlicher Lageplan von 1914 (Drz. arhiv NR BiH IV-15-2, aus Bogicevic 1954), eingepasst mit abgleich_1914.py.
+# Nr. 2 bis 5 sind im Plan eingezeichnet. Nr. 1 und 6 stehen nur in der Anmerkung des Plans:
+# Mehmedbasic "links von der Kanzlei Dimovic", Grabez "zwischen Rathaus und Kaiserbruecke" (hier Mitte, +-70 m, Seite unbekannt).
+# Der Versatz ist Zeichenkonvention (Punkt neben der Leuchtlinie), keine gemessene Entfernung.
+MEN = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
+# Vergleich "--standorte=alt": Werte der ersten Uebergabe (aus schriftlichen Berichten geschaetzt).
+MEN_ALT = [(2138, 8), (2160, 8), (2168, -7), (2222, 8), (2396, -7), (2552, 8)]
+if "--standorte=alt" in sys.argv:
+    sys.argv.remove("--standorte=alt")
+    MEN = MEN_ALT
 CAR_GAP_M = 10.4                      # Meter zwischen den Wagen
 ARCHDUKE = 2                          # dritter Wagen (Index ab 0, vom Kopf der Kolonne gezaehlt)
 

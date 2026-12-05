@@ -14,7 +14,7 @@ Ergänzung zur Übergabe. Im ersten Paket fehlten das Ziel, der Gesamtplan und d
 1. Look festlegen. Erledigt: Look A2.
 2. Echte Kartendaten beschaffen. Erledigt: OpenStreetMap.
 3. Karte mit dem Stand von 1914 abgleichen. Offen.
-4. Standorte der sechs Männer gegenprüfen. Offen.
+4. Standorte der sechs Männer gegenprüfen. Erledigt am 5. Dezember 2026: amtlicher Lageplan von 1914, Werte in `CLAUDE.md`.
 5. Vier ungeprüfte Aussagen im Skript nachschlagen. Offen.
 6. Der Inhaber spricht den Cold Open zur Probe ein, etwa 45 Sekunden. Offen.
 7. Cold Open endgültig auf die Aufnahme schneiden.
