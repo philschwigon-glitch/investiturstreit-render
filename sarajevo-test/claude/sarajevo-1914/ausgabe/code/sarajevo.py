@@ -289,7 +289,7 @@ class World:
         box = detail if isinstance(detail, tuple) else DETAIL_BOX
         self.detail = Raster(feats, skip, gone, quay, *box, DETAIL_PPU, 2) if detail else None
         # Einordnung: Balkan (fein) vor Europa (grob); das erste Raster, das den Bildausschnitt deckt, wird benutzt
-        self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330), GeoRaster("E", (-13, 28, 56, 64), 80, regions)] if geo else []
+        self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330, regions), GeoRaster("E", (-13, 28, 56, 64), 80, regions)] if geo else []
 
         self._quay_segs = quay
         # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x

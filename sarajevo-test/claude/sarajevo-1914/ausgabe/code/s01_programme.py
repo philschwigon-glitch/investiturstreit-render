@@ -1,149 +1,302 @@
 #!/usr/bin/env python3
-"""Kapitel 1: The Programme. Aufruf siehe sarajevo.py."""
+"""Kapitel 1 (Aufnahme F5, 56,0 bis 125,2 s): Orientierung, das Paar, Bosnien 1908, die Route, die Sicherheit.
+Aufruf siehe sarajevo.py."""
 from sarajevo import *
+
+VIEW = lonlat(17.5, 45.3)            # Mitte der Regionalansicht (Wien oben, Sarajevo unten)
+VIEW_W = 1.85e6
+AH_FILL, BOSNIA_FILL, FLASH = (104, 76, 42), (176, 124, 58), (255, 206, 130)
+CAR_STOP_M = 22.0                    # wie im Cold Open: die Kolonne steht kurz vor dem ersten Mann
 
 
 class Programme(Scene):
     name = "s01-the-programme"
     out = "ausgabe/kapitel/k1-the-programme.mp4"
+    GEO = True
+    DETAIL = (1960, 2260, 330, 480)
+    REGIONS = ("AUSTRIA-HUNGARY", "BOSNIA")
+    WORDS = "woerter-f5.json"
     SCRIPT = [
-        ("Ten o'clock. This street is the Appel Quay.", False),                                                   # 0
-        ("It runs along a shallow river through the middle of Sarajevo,", False),                                 # 1
-        ("and this morning it is lined with flags and crowds.", True),                                            # 2
-        ("They are waiting for Archduke Franz Ferdinand,\nnext in line to the throne of Austria-Hungary,", False),  # 3
-        ("and his wife, Sophie.", True),                                                                          # 4
-        ("Two things about this couple.", True),                                                                  # 5
-        ("First, today is an anniversary.", False),                                                               # 6
-        ("Fourteen years ago to the day, Franz Ferdinand signed away\nhis children's right to the throne.", False),  # 7
-        ("That was the price of marrying Sophie,\na woman the court thought beneath him.", False),                # 8
-        ("In Vienna, she may not sit at his side on state occasions.", False),                                    # 9
-        ("Here, today, she can.", True),                                                                          # 10
-        ("Second, plenty of people in this city want him dead.", False),                                          # 11
-        ("Austria-Hungary annexed Bosnia almost six years ago.\nMany Bosnian Serbs want out.", False),            # 12
-        ("And June 28th happens to be the most charged day in the Serbian calendar.", True),                      # 13
-        ("The route has been announced in advance.", False),                                                      # 14
-        ("Along the quay to the Town Hall,", False),                                                              # 15
-        ("then back along the quay, and a right turn at the Latin Bridge,\ninto Franz Joseph Street.", True),     # 16
-        ("Guarding all of this: the city police.", False),                                                        # 17
-        ("The army has just finished manoeuvres in the hills nearby.", False),                                    # 18
-        ("No soldiers line the route.", True),                                                                    # 19
+        ("Okay, let's get our bearings.", True),                                                # 0
+        ("The street's called the Appel Quay.", True),                                          # 1
+        ("River on this side.", True),                                                          # 2
+        ("It's shallow. In summer, it's barely a stream.", True),                               # 3
+        ("City on that side.", True),                                                           # 4
+        ("And down here at the far end, this building.", True),                                 # 5
+        ("That's the Town Hall.", True),                                                        # 6
+        ("That's where the car is headed.", True),                                              # 7
+        ("In the car, Archduke Franz Ferdinand,\nthe next emperor of Austria-Hungary.", True),  # 8
+        ("And right beside him, his wife, Sophie,", False),                                     # 9
+        ("which is actually a big deal for them.", True),                                       # 10
+        ("Back in Vienna, the court looks down on her,", False),                                # 11
+        ("and she's not allowed to sit next to him at official events.", True),                 # 12
+        ("Here she is.", True),                                                                 # 13
+        ("Here's the problem.", True),                                                          # 14
+        ("Austria-Hungary took over this country\nnot even six years ago.", True),              # 15
+        ("A lot of Bosnian Serbs want them out.", True),                                        # 16
+        ("And today, of all days,\nis the biggest date in the Serbian calendar.", True),        # 17
+        ("Now, the route.", True),                                                              # 18
+        ("It was announced ahead of time, so anybody could know it.", True),                    # 19
+        ("Along the quay to the Town Hall.", True),                                             # 20
+        ("Then back the same way,", False),                                                     # 21
+        ("and off to the right at this bridge into the old town.", True),                       # 22
+        ("Security?", True),                                                                    # 23
+        ("The city police, spread thin along the street.", True),                               # 24
+        ("The army's just up there in the hills, fresh off manoeuvres.", True),                 # 25
+        ("But there's not one soldier on this road.", True),                                    # 26
     ]
-    # Sprachaufnahme "Fassung 4" (audio/)
-    AUDIO0, LENGTH = 63.7, 81.7
-    VOICE = [(64.46, 68.20), (68.70, 71.48), (71.68, 74.84), (75.96, 80.86), (80.86, 82.38), (83.50, 84.78), (86.16, 87.72),
-             (88.98, 94.36), (95.42, 99.20), (100.04, 103.46), (104.64, 106.62), (108.34, 111.66), (112.88, 118.02),
-             (118.88, 123.48), (124.46, 126.26), (127.32, 129.00), (129.44, 134.74), (135.52, 137.80), (138.86, 141.72),
-             (142.84, 144.54)]
+    # Sprachaufnahme "F5 Zwischenstand" (audio/)
+    AUDIO0, LENGTH = 56.0, 69.2
+    VOICE = [(56.22, 57.90), (58.54, 60.20), (60.86, 61.90), (62.36, 64.90), (65.62, 66.70), (67.14, 69.70), (70.12, 71.10),
+             (71.74, 73.10), (73.72, 78.60), (78.92, 81.30), (81.60, 83.70), (84.00, 86.40), (86.56, 89.00), (89.58, 90.70),
+             (91.38, 92.30), (92.92, 96.30), (96.76, 98.90), (99.38, 103.50), (104.14, 105.10), (105.44, 108.20),
+             (108.52, 110.10), (110.54, 111.60), (111.90, 114.70), (115.54, 116.00), (116.16, 118.80), (119.20, 122.10),
+             (122.50, 124.90)]
 
-    # ---------------------------------------------------------------- Zeitplan
+    # ---------------------------------------------------------------- Zeitplan (Sekunden der Szene)
     def timing(self):
-        C, E = self.C, self.E
-        self.T_QUAY = C[0] + 2.0            # Beschriftung "APPEL QUAY"
-        self.T_RIVER = C[1] + 0.6           # "Miljacka"
-        self.T_CROWD = C[2] + 0.5           # Zuschauer am Strassenrand
-        self.T_PLACES = C[3]                # "TOWN HALL" und "STATION"
-        self.T_COUPLE0, self.T_COUPLE1 = C[5] - 0.2, E[10] + 0.3    # Tafel: zwei Punkte in einem Wagen
-        self.T_OUT0, self.T_OUT1 = C[15], E[15]                     # Hinweg wird gezeichnet
-        self.T_BACK0, self.T_BACK1 = C[16] + 0.2, E[16] - 0.8       # Rueckweg mit Rechtsabbieger
-        self.T_1908 = (C[12] - 0.1, E[12] + 0.2)                    # Tafel "1908"
-        self.T_DAY = (C[13] + 0.2, E[13] + 0.4)                     # Tafel "28 JUNE"
-        self.T_POLICE = C[17] + 0.6                                 # wenige Polizisten entlang der Strecke (Andeutung)
-        self.T_CORDON = C[19] - 0.1                                 # wo ein Spalier stuende: blitzt auf und bleibt leer
-        self.T_ROUTE_OFF = E[16] + 0.5      # Route verblasst wieder (kurz und ohne Betonung)
-        # Kamera: (Zeit, Mitte x, Mitte y, Bildbreite in Einheiten)
-        self.CAM = [(0.0, 1850, 545, 2530), (C[1] + 5.0, 2130, 500, 1860), (C[13], 2160, 498, 1820),
-                    (C[15] + 1.0, 2230, 505, 1700), (self.DUR, 2250, 505, 1660)]
+        C, E, WT = self.C, self.E, self.WORDT
+        self.T_TITLE_OFF = 0.8                              # "ONE STREET. ONE HOUR." aus dem Cold Open verblasst
+        self.T_QUAY = (C[1] + 0.4, C[5])                    # "APPEL QUAY"
+        self.T_RIVER = (C[2] + 0.1, C[5])                   # "Miljacka", dazu "shallow"
+        self.T_SHALLOW = C[3] + 0.1
+        self.T_CITY = (C[4] + 0.1, C[5])                    # "CITY"
+        self.T_HALL = C[5] + 1.6                            # Rathaus: Ring, dann Name bei "Town Hall"
+        self.T_HALL_NAME = C[6] + 0.3
+        self.T_HEADED = (C[7], E[7] + 0.2)                  # gestrichelte Linie vom Wagen zum Rathaus
+        self.T_CAR = C[8] - 0.1                             # Schnitt: nah an den Wagen
+        self.T_FF = (C[8] + 0.2, C[11] - 0.4)               # Tafel Franz Ferdinand, ab C[9] mit Sophie
+        self.T_SOPHIE = WT[9][6] - 0.1
+        self.T_VIENNA = (C[11] - 0.45, C[11] + 0.55)        # hinaus: Wien und Sarajevo
+        self.T_COURT = (C[12], C[13] - 0.6)                 # Tafel: am Hof nicht neben ihm
+        self.T_HERE = (C[13] - 0.55, C[13] + 0.45)          # zurueck an den Wagen: "Here she is."
+        self.T_PAIR = (C[13] + 0.3, C[15] - 0.5)
+        self.T_BOSNIA = (C[15] - 0.45, C[15] + 0.55)        # hinaus: Oesterreich-Ungarn, Bosnien leuchtet auf
+        self.T_ANNEX = WT[15][1] - 0.05                     # "took over"
+        self.T_SERBS = C[16]
+        self.T_HOME = (C[17] - 0.35, C[17] + 0.75)          # zurueck in die Stadt
+        self.T_DAY = (C[17] + 0.6, E[17] + 0.3)             # Tafel "28 JUNE"
+        self.T_ROUTE = (C[18], E[22] + 0.6)                 # Tafel "THE ROUTE"
+        self.T_OUT = (C[20], E[20])                         # Hinweg
+        self.T_BACK = (C[21], E[21] + 0.2)                  # Rueckweg
+        self.T_TURN = (C[22] + 0.1, E[22] - 0.6)            # rechts ab an der Bruecke
+        self.T_ROUTE_OFF = E[22] + 0.5
+        self.T_POLICE = C[24] + 0.1
+        self.T_ARMY = (C[25], C[26] - 0.1)
+        self.T_CORDON = C[26] + 0.1
+        self.T_NOSOLDIER = (C[26] + 0.3, self.DUR + 1)
+        w = self.world_hint
+        cx, cy = w
+        vx, vy = VIEW
+        self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2120, 470, 1650), (C[5] - 0.2, 2140, 474, 1620),
+                    (E[5] + 0.2, 2690, 585, 760), (self.T_CAR, 2700, 587, 735),
+                    (self.T_CAR, cx + 6, cy - 2, 380), (self.T_VIENNA[0], cx + 2, cy, 350),
+                    (self.T_VIENNA[1], vx, vy, VIEW_W), (self.T_HERE[0], vx, vy, VIEW_W * 0.97),
+                    (self.T_HERE[1], cx, cy, 340), (self.T_BOSNIA[0], cx, cy, 330),
+                    (self.T_BOSNIA[1], vx, vy, VIEW_W * 0.93), (self.T_HOME[0], vx, vy, VIEW_W * 0.88),
+                    (self.T_HOME[1], 2200, 470, 1500), (C[20], 2250, 500, 1700), (C[24], 2250, 500, 1680),
+                    (C[25] + 0.9, 1950, 530, 2350), (C[26], 1960, 530, 2300), (self.DUR, 2300, 470, 1300)]
+
+    world_hint = (2038.3, 385.0)        # Ort des Erzherzog-Wagens (dritter Wagen der stehenden Kolonne), aus der Mittellinie gerechnet
 
     def camera(self, t):
         return cam_path(self.CAM, t)
 
+    def far(self, t):
+        """0 = Stadt, 1 = Regionalansicht."""
+        return smooth(math.log(1.5e5), math.log(8e5), math.log(self.camera(t)[2]))
+
+    def near(self, t):
+        return self.camera(t)[2] < 500
+
+    def glow(self, t):
+        return 0.45 if self.near(t) else 1.0
+
     def crowd(self, t):
-        return smooth(self.T_CROWD, self.T_CROWD + 3.0, t)
+        return 0.7 if self.near(t) else 1.0
+
+    def clock(self, t):
+        return "", "10:00", 1.0
+
+    def regions(self, t):
+        fa = self.far(t)
+        if fa < 0.01:
+            return []
+        out = [("AUSTRIA-HUNGARY", AH_FILL, 0.9 * fa)]
+        if t > self.T_BOSNIA[0]:
+            a = smooth(self.T_ANNEX, self.T_ANNEX + 0.3, t)
+            fl = a * (1 - smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 1.2, t))
+            out.append(("BOSNIA", tuple(int(u + (v - u) * fl) for u, v in zip(BOSNIA_FILL, FLASH)), a * fa))
+        return out
+
+    def borders(self, t):
+        return self.far(t)
+
+    def credit(self, t):
+        if self.camera(t)[2] > 3400:
+            return "Borders of 1914: CShapes 2.0 via historical-world-geojson (CC BY 4.0) · Coastlines: GSHHG", self.far(t)
+        return None
 
     # ---------------------------------------------------------------- Bild
     def route_out(self, w):
-        xs = list(range(1300, QUAY_EAST + 1, 15))
-        return [(x, w.quay_y(x) - 6.0 / MY) for x in xs]
+        return [(x, w.quay_y(x) - 6.0 / MY) for x in range(2090, QUAY_EAST + 1, 15)]
 
     def route_back(self, w):
-        xs = list(range(QUAY_EAST, 2400, -15)) + [2394]
-        back = [(x, w.quay_y(x) + 6.0 / MY) for x in xs]
-        fj = [(2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
-        return back + fj
+        return [(x, w.quay_y(x) + 6.0 / MY) for x in list(range(QUAY_EAST, 2400, -15)) + [2394]]
 
+    TURN = [(2394, 492), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
     POLICE = [(x, 7.5 if i % 2 else -7.0) for i, x in enumerate(range(1560, 2860, 185))]    # Lage frei gewaehlt
 
     def draw(self, f):
-        t = f.t
-        # Spalier, das es nicht gab: hohle Ringe laufen von West nach Ost durch und verschwinden
+        t, w = f.t, f.world
+        city = 1 - smooth(math.log(6000), math.log(40000), math.log(f.cw))      # Punkte und Wagen nur in der Stadt
+        if self.near(t):
+            f.z = min(f.z, 2.6)
+        # Sarajevo als Punkt in der Regionalansicht
+        pa = 1 - city
+        if pa > 0.01:
+            x, y = f.scr(2300, 457)
+            f.glow(x, y, 46, WARM, 150 * pa)
+            f.disc(x, y, 8.5, INK, 255 * pa)
+            f.disc(x, y, 6, WARM, 255 * pa)
+            fa = self.far(t)
+            if t < self.T_HERE[1]:
+                vx, vy = f.scr(*lonlat(16.37, 48.21))
+                u = smooth(self.T_VIENNA[1] - 0.1, self.T_VIENNA[1] + 0.7, t)
+                if u > 0:
+                    f.line([lonlat(16.37, 48.21), (2300, 457)], TEXT_DIM, 2.0, 0.8 * fa, dash=(10, 8), until=u)
+                    f.flush_lines()
+                f.disc(vx, vy, 8.5, INK, 255 * fa)
+                f.disc(vx, vy, 6, TEXT, 255 * fa)
+        if city < 0.02:
+            return
+        # Spalier, das es nicht gibt: hohle Ringe laufen von West nach Ost durch und verschwinden
         if t > self.T_CORDON:
-            for j, ux in enumerate(range(1500, 2860, 16)):
-                k = t - self.T_CORDON - (ux - 1500) / 1360 * 1.4
-                a = window(k, 0.0, 1.5, 0.35)
+            for ux in range(1500, 2860, 16):
+                a = window(t - self.T_CORDON - (ux - 1500) / 1360 * 1.2, 0.0, 1.3, 0.3)
                 if a > 0.02:
                     for off in (9.5, -8.5):
                         x, y = f.quay(ux, off / MY)
                         f.ring(x, y, 3.2 * f.z, 1.4, (190, 205, 235), 200 * a)
         for j, (ux, off) in enumerate(self.POLICE):
-            a = smooth(self.T_POLICE + 0.22 * j, self.T_POLICE + 0.22 * j + 0.4, t)
+            a = smooth(self.T_POLICE + 0.16 * j, self.T_POLICE + 0.16 * j + 0.35, t)
             if a > 0.01:
                 x, y = f.quay(ux, off / MY)
                 k = 5.0 * f.z
                 f.patch(x, y, k + 3, lambda d, px, py, q: (d.rectangle([px - (k + 2) * q, py - (k + 2) * q, px + (k + 2) * q, py + (k + 2) * q], fill=INK + (int(255 * a),)),
                                                          d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=(150, 190, 255, int(255 * a)))))
-        ra = 1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.2, t)
-        if t > self.T_OUT0 and ra > 0:
-            for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
-                f.line(self.route_out(f.world), colr, wd, 0.95 * ra, arrow=True, until=smooth(self.T_OUT0, self.T_OUT1, t))
-        if t > self.T_BACK0 and ra > 0:
-            for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
-                f.line(self.route_back(f.world), colr, wd, 0.95 * ra, arrow=True, until=smooth(self.T_BACK0, self.T_BACK1, t))
+        # Route: hin, zurueck, rechts ab; verblasst wieder
+        ra = 1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.0, t)
+        if ra > 0:
+            for pts, (t0, t1), arrow in ((self.route_out(w), self.T_OUT, True), (self.route_back(w), self.T_BACK, False), (self.TURN, self.T_TURN, True)):
+                if t > t0:
+                    for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
+                        f.line(pts, colr, wd, 0.95 * ra, arrow=arrow, until=smooth(t0, t1, t))
+        # "where the car is headed": gestrichelt vom Wagen zum Rathaus
+        a = window(t, *self.T_HEADED, 0.3)
+        if a > 0.01:
+            f.line(self.route_out(w), TEXT, 2.5, 0.9 * a, dash=(12, 9), arrow=True, until=smooth(self.T_HEADED[0], self.T_HEADED[0] + 1.1, t))
+        f.flush_lines()
+        # Rathaus
+        a = smooth(self.T_HALL, self.T_HALL + 0.4, t)
+        if a > 0.01:
+            x, y = f.scr(*TOWN_HALL)
+            age = t - self.T_HALL
+            if 0 <= age < 1.4:
+                ph = (age / 0.7) % 1.0
+                f.ring(x, y, (16 + 46 * ph) * f.z, 2.2, (255, 255, 255), 210 * (1 - ph))
+            k = 6 * f.z
+            f.patch(x, y, k + 2, lambda d, px, py, q: d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=TEXT + (int(235 * a),)))
+        # Kolonne steht vor dem ersten Mann
+        pos = f.motorcade(w.s_of_x(MEN[0][0]) - CAR_STOP_M)
+        for j, (t0, _) in enumerate((self.T_FF, self.T_PAIR)):
+            age = t - t0
+            if 0 <= age < 1.6:
+                ph = (age / 0.8) % 1.0
+                f.ring(pos[ARCHDUKE][0], pos[ARCHDUKE][1], (14.5 + 40 * ph) * f.z, 2.0, (255, 255, 255), 210 * (1 - ph))
+        for i, (ux, off) in enumerate(MEN):
+            x, y = f.quay(ux, off)
+            f.man(i, x, y, 1.0, halo=1.0)
+
+    def pair(self, f, a, t, sophie, apart=False, title="FRANZ FERDINAND      SOPHIE"):
+        """Tafel: zwei Punkte in einem Wagen (nebeneinander) oder getrennt (am Hof)."""
+        cx, top = 330, 250
+        box = card(f, "Paar-Tafel", cx, top, [(" " * 44, font("Inter-Medium.otf", 20), TEXT, 0)] * 4 + [(title, font("Inter-SemiBold.otf", 17), TEXT, 2)], a)
+        lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        mx, my = (box[0] + box[2]), (top + 70) * 2
+        if not apart:
+            d.rounded_rectangle([mx - 150, my - 74, mx + 150, my + 74], radius=30, outline=TEXT_DIM + (int(200 * a),), width=4)
+        gap = 150 if apart else 52
+        for dx, al in ((-gap, a), (gap, a * sophie)):
+            if al > 0.02:
+                d.ellipse([mx + dx - 30, my - 30, mx + dx + 30, my + 30], fill=INK + (int(255 * al),))
+                d.ellipse([mx + dx - 25, my - 25, mx + dx + 25, my + 25], fill=CAR + (int(255 * al),))
+        if apart:
+            d.line([(mx, my - 60), (mx, my + 60)], fill=TEXT_DIM + (int(220 * a),), width=4)
+        f.img.alpha_composite(lay.reduce(2))
 
     def draw_top(self, f):
-        t, w = f.t, f.world
-        # Strassenname und Fluss
-        a = smooth(self.T_QUAY, self.T_QUAY + 1.0, t)
-        x, y = f.quay(1900)
-        label(f, "Appel Quay", x, y - 44, "APPEL QUAY", "Inter-Bold.otf", 26, TEXT_WARM, a, 7)
-        a = smooth(self.T_RIVER, self.T_RIVER + 1.0, t)
-        x, y = f.quay(1700)
-        label(f, "Miljacka", x, y + 52, "Miljacka", "Inter-MediumItalic.otf", 23, (140, 184, 226), a, 3)
-        # Rathaus und Bahnhof
-        a = smooth(self.T_PLACES, self.T_PLACES + 1.0, t)
-        x, y = f.scr(*TOWN_HALL)
-        k = 6 * f.z
-        f.patch(x, y, k + 2, lambda d, px, py, q: d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=TEXT + (int(235 * a),)))
-        label(f, "Town Hall", x, y - 30, "TOWN HALL", "Inter-SemiBold.otf", 21, TEXT, a, 3)
-        x, y = f.quay(f.cx - f.cw / 2 + 40)
-        label(f, "Station", 84, y - 40, "←  STATION", "Inter-SemiBold.otf", 21, TEXT, a, 3, "l")
-        # Bruecke und Strasse, nur solange die Route zu sehen ist
-        a = smooth(self.T_BACK0 + 1.2, self.T_BACK0 + 2.0, t) * (1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.2, t))
-        x, y = f.scr(2400, 448)
-        label(f, "Latin Bridge", x + 16, y + 14, "Latin Bridge", "Inter-Medium.otf", 18, TEXT_DIM, a, 1, "l")
-        x, y = f.scr(2250, 528)
-        label(f, "Franz Joseph Street", x, y - 22, "Franz Joseph Street", "Inter-Medium.otf", 18, TEXT_DIM, a, 1)
-        fb, fm = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21)
-        a = window(t, *self.T_1908, 0.4)
-        card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), ("Austria-Hungary annexes Bosnia", fm, TEXT, 0.5)], a)
-        a = window(t, *self.T_DAY, 0.4)
-        card(f, "Tafel Tag", 330, 250, [("28 JUNE", fb, TEXT_WARM, 2), ("the most charged day", fm, TEXT, 0.5), ("in the Serbian calendar", fm, TEXT, 0.5)], a)
-        a = window(t, self.T_POLICE + 0.8, self.DUR + 1, 0.5)
-        x, y = f.quay(self.POLICE[2][0], self.POLICE[2][1] / MY)
-        label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
-        # Tafel: das Paar in einem Wagen
-        a = window(t, self.T_COUPLE0, self.T_COUPLE1, 0.5)
+        t = f.t
+        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
+        for j, tx in enumerate(("ONE STREET.", "ONE HOUR.")):
+            a = 1 - smooth(self.T_TITLE_OFF, self.T_TITLE_OFF + 0.6, t)
+            if a > 0.01:
+                f.text("Titel %d" % j, (96, 210 + j * 84), tx, font("InterDisplay-Bold.otf", 66), TEXT_WARM, a, 4, "l")
+        counter(f, [(AMBER, 1.0)] * 6, 1.0)
+        fa = self.far(t)
+        city = fa < 0.01
+        if city and not self.near(t):
+            x, y = f.quay(1900)
+            label(f, "Appel Quay", x, y - 46, "APPEL QUAY", "Inter-Bold.otf", 26, TEXT_WARM, window(t, *self.T_QUAY, 0.4), 7)
+            x, y = f.quay(1700)
+            label(f, "Miljacka", x, y + 52, "Miljacka", "Inter-MediumItalic.otf", 24, (140, 184, 226), window(t, *self.T_RIVER, 0.4), 3)
+            label(f, "Fluss", x, y + 82, "shallow · in summer barely a stream", "Inter-Medium.otf", 18, (120, 160, 200), window(t, self.T_SHALLOW, self.T_RIVER[1], 0.4), 0.5)
+            x, y = f.scr(2060, 560)
+            label(f, "Stadt", x, y, "C I T Y", "Inter-Bold.otf", 26, TEXT_DIM, window(t, *self.T_CITY, 0.4), 6)
+            x, y = f.scr(*TOWN_HALL)
+            label(f, "Town Hall", x, y - 32 - 6 * f.z, "TOWN HALL", "Inter-SemiBold.otf", 22, TEXT, smooth(self.T_HALL_NAME, self.T_HALL_NAME + 0.4, t), 3) if (t < self.T_CAR or t > self.T_HOME[1]) else None
+        # Regionalansicht: Wien / Bosnien
+        if fa > 0.01:
+            chk = f.cw > 1.55e6
+            x, y = f.scr(2300, 457)
+            label(f, "Sarajevo", x, y + 38, "SARAJEVO", "Inter-Bold.otf", 26, TEXT_WARM, fa, 5, check=chk)
+            x, y = f.scr(*lonlat(18.6, 47.05))
+            label(f, "Reich", x, y, "A U S T R I A - H U N G A R Y", "Inter-SemiBold.otf", 22, (222, 196, 150), fa * 0.9, 4, check=chk)
+            if t < self.T_HERE[1]:
+                x, y = f.scr(*lonlat(16.37, 48.21))
+                label(f, "Wien", x, y - 30, "VIENNA", "Inter-Bold.otf", 26, TEXT, fa, 5, check=chk)
+                a = window(t, *self.T_COURT, 0.3)
+                if a > 0.01:
+                    self.pair(f, a, t, 1.0, apart=True, title="AT COURT: NOT AT HIS SIDE")
+            else:
+                x, y = f.scr(*lonlat(17.2, 44.55))
+                label(f, "Bosnien", x, y, "BOSNIA", "Inter-Bold.otf", 24, TEXT_WARM, fa * smooth(self.T_ANNEX, self.T_ANNEX + 0.3, t), 5, check=chk)
+                x, y = f.scr(*lonlat(21.0, 43.9))
+                label(f, "Serbien", x, y, "SERBIA", "Inter-SemiBold.otf", 20, TEXT_DIM, fa * smooth(self.T_SERBS, self.T_SERBS + 0.4, t), 4, check=chk)
+                a = fa * smooth(self.T_ANNEX, self.T_ANNEX + 0.4, t)
+                l2 = "Many Bosnian Serbs want them out" if t >= self.T_SERBS else "Austria-Hungary annexes Bosnia"
+                card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)
+        # Tafeln in der Stadt
+        a = window(t, *self.T_FF, 0.3)
         if a > 0.01:
-            cx, top = 330, 250
-            box = card(f, "Paar-Tafel", cx, top, [(" " * 44, font("Inter-Medium.otf", 20), TEXT, 0)] * 4 +
-                       [("FRANZ FERDINAND      SOPHIE", font("Inter-SemiBold.otf", 17), TEXT, 2)], a)
-            lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
-            d = ImageDraw.Draw(lay)
-            mx, my = (box[0] + box[2]), (top + 70) * 2
-            d.rounded_rectangle([mx - 150, my - 74, mx + 150, my + 74], radius=30, outline=TEXT_DIM + (int(200 * a),), width=4)
-            for dx in (-52, 52):
-                d.ellipse([mx + dx - 30, my - 30, mx + dx + 30, my + 30], fill=INK + (int(255 * a),))
-                d.ellipse([mx + dx - 25, my - 25, mx + dx + 25, my + 25], fill=CAR + (int(255 * a),))
-            f.img.alpha_composite(lay.reduce(2))
+            self.pair(f, a, t, smooth(self.T_SOPHIE, self.T_SOPHIE + 0.3, t), title="FRANZ FERDINAND      SOPHIE" if t >= self.T_SOPHIE else "ARCHDUKE FRANZ FERDINAND")
+        a = window(t, *self.T_PAIR, 0.3)
+        if a > 0.01:
+            self.pair(f, a, t, 1.0, title="HERE: SIDE BY SIDE")
+        a = window(t, *self.T_DAY, 0.4)
+        card(f, "Tafel Tag", 330, 250, [("28 JUNE", fb, TEXT_WARM, 2), ("the biggest date", fm, TEXT, 0.5), ("in the Serbian calendar", fm, TEXT, 0.5)], a)
+        a = window(t, *self.T_ROUTE, 0.4)
+        l2 = "announced ahead of time" if t >= self.C[19] else " " * 30
+        card(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        a = window(t, self.T_POLICE + 0.5, self.T_ARMY[0], 0.4)
+        if city:
+            x, y = f.quay(self.POLICE[2][0], self.POLICE[2][1] / MY)
+            label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
+        a = window(t, *self.T_ARMY, 0.4)
+        card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("in the hills nearby, fresh off manoeuvres", fm, TEXT, 0.5)], a)
+        a = window(t, *self.T_NOSOLDIER, 0.4)
+        card(f, "Tafel Soldaten", 330, 250, [("ON THIS ROAD", fs, TEXT_WARM, 3), ("not one soldier", fm, TEXT, 0.5)], a)
 
 
 if __name__ == "__main__":
