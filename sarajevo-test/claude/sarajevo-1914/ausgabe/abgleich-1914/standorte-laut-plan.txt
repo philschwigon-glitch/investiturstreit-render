@@ -1,0 +1,19 @@
+Massstab des Plans: 10.49 px je Meter; Restfehler der Passpunkte: Cumurija-Bruecke 1.1 m, Hadzi-Ristica-Strasse 2.1 m, Lateinerbruecke 1.0 m
+
+Standort laut Plan | x | y | Versatz zur Mittellinie (m, + = Nordseite)
+Cabrinovic (Nr. 1: Mast, an dem er die Bombe anschlug, und sein Standort) | 2123 | 406 | -3.2
+Bombe (Nr. 2: Einschlag hinter dem Wagen) | 2116 | 408 | +1.1
+Cubrilovic (Nr. 3) | 2105 | 408 | +4.6
+Popovic (Nr. 4) | 2145 | 420 | +4.8
+Ilic (Nr. 5) | 2149 | 422 | +4.9
+Princip beim Bombenwurf (Nr. 6) | 2374 | 475 | -5.3
+Princip beim Schuss (Nr. 7) | 2384 | 486 | +4.1
+Wagen beim Halt (Nr. 8) | 2388 | 483 | +0.9
+
+Bisheriger Standort | x | Abstand zum Planwert (m)
+1 Mehmedbasic | 2138 | im Plan nicht eingezeichnet (nur Anmerkung)
+2 Cubrilovic | 2160 | 50
+3 Cabrinovic | 2168 | 38
+4 Popovic | 2222 | 69
+5 Princip | 2396 | 18
+6 Grabez | 2552 | im Plan nicht eingezeichnet (nur Anmerkung)

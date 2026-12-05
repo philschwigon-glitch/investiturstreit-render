@@ -183,6 +183,13 @@ T_PULL, PULL_DUR = C[10] - 0.5, 6.5   # "You can only see it from above.": Kamer
 
 # Standorte nach CLAUDE.md / code/render_real.py: (x, Versatz zur Mittellinie in y-Einheiten; + = Nordseite)
 MEN = [(2138, 8), (2160, 8), (2168, -7), (2222, 8), (2396, -7), (2552, 8)]
+# Variante "--standorte=plan": x-Werte aus dem amtlichen Lageplan von 1914 (siehe abgleich_1914.py).
+# Nr. 2 bis 5 sind im Plan eingezeichnet (Einpassung auf 1-2 m). Nr. 1 und 6 stehen nur in der Anmerkung des Plans:
+# Mehmedbasic "links von der Kanzlei Dimovic", Grabez "zwischen Rathaus und Kaiserbruecke" (hier Mitte, +-70 m).
+MEN_PLAN = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
+if "--standorte=plan" in sys.argv:
+    sys.argv.remove("--standorte=plan")
+    MEN = MEN_PLAN
 CAR_GAP_M = 10.4                      # Meter zwischen den Wagen
 ARCHDUKE = 2                          # dritter Wagen (Index ab 0, vom Kopf der Kolonne gezaehlt)
 
