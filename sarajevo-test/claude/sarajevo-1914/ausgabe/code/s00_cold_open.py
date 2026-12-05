@@ -37,6 +37,10 @@ class ColdOpen(Scene):
         self.MEN_POP, self.MEN_RING = 0.45, 1.2         # Dauer Aufploppen, Dauer Ankunftsring
         self.T_CAR = C[5] - 0.4                         # "And one car ...": Kolonne faehrt ins Bild
         self.CAR_TAU, self.CAR_IN_M, self.CAR_CREEP = 3.2, 128.0, 0.9   # Abbremsen (s), Einfahrtsweg (m), Schritttempo (m/s)
+        self.T_STOP, self.CAR_STOP_M = C[7] + 1.2, 22.0   # "almost nothing ... goes to plan": die Kolonne steht vor dem ersten Mann
+        w6 = self.WORDT[6] if self.WORDT else None
+        self.T_EMP = w6[13] if w6 else C[6] + 4.0        # "four empires": vier Namen erscheinen und erloeschen
+        self.T_EMP_OFF = self.E[6] + 0.2
         self.T_PULSE_MEN, self.PULSE_MEN_LEN = C[8], 2.0                # "Not for the six men."
         self.T_PULSE_CAR, self.PULSE_CAR_LEN = C[9], 2.7                # "Not for the man in the car."
         self.T_PULL, self.PULL_DUR = C[11] - 0.5, 6.5   # "You can only see it from above.": Kamera faehrt hinaus
@@ -77,7 +81,10 @@ class ColdOpen(Scene):
         if t >= self.T_CAR:
             cc = self.camera(self.T_CAR)
             a = t - self.T_CAR
-            head = f.world.s_of_x(cc[0] - cc[2] / 2) - 12.0 + self.CAR_IN_M * (1 - math.exp(-a / self.CAR_TAU)) + self.CAR_CREEP * a
+            s0 = f.world.s_of_x(cc[0] - cc[2] / 2) - 12.0
+            s1 = f.world.s_of_x(MEN[0][0]) - self.CAR_STOP_M        # haelt kurz vor dem ersten Mann
+            u = min(1.0, a / (self.T_STOP - self.T_CAR))
+            head = s0 + (s1 - s0) * (1 - (1 - u) ** 3)
             pos = f.motorcade(head)
             pc = window(t, self.T_PULSE_CAR, self.T_PULSE_CAR + self.PULSE_CAR_LEN, 0.4)
             if pc > 0:
@@ -99,6 +106,16 @@ class ColdOpen(Scene):
                 ph = ((t - self.T_PULSE_MEN) * 1.2 - i * 0.08) % 1.0
                 f.ring(x, y, r + 42 * z * ph, 2.2, AMBER, 190 * (1 - ph) * pm)
             f.man(i, x, y, k, halo=min(1.0, age / 0.4))
+
+    def draw_top(self, f):
+        t = f.t
+        a = window(t, self.T_EMP - 0.2, self.T_EMP_OFF, 0.4)
+        if a > 0.01:
+            names = ["AUSTRIA-HUNGARY", "GERMANY", "RUSSIA", "OTTOMAN EMPIRE"]
+            for i, (nm, x) in enumerate(zip(names, (300, 700, 1010, 1360))):
+                out = smooth(self.T_EMP + 1.3 + 0.55 * i, self.T_EMP + 1.9 + 0.55 * i, t)       # erlischt
+                colr = tuple(int(u + (v - u) * out) for u, v in zip(TEXT_WARM, GREY))
+                label(f, "Reich %d" % i, x, 222, nm, "Inter-Bold.otf", 26, colr, a * (1 - 0.45 * out), 5)
 
 
 if __name__ == "__main__":

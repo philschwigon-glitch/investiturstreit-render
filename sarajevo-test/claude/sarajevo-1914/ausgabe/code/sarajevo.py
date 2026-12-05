@@ -269,10 +269,13 @@ def window(t, a, b, fade=0.3):
 
 
 def cam_path(keys, t):
-    """Kamera aus Schluesselbildern [(t, cx, cy, breite)], weich (Smootherstep) und im Zoom logarithmisch."""
+    """Kamera aus Schluesselbildern [(t, cx, cy, breite)], weich (Smootherstep) und im Zoom logarithmisch.
+    Zwei Schluesselbilder mit derselben Zeit ergeben einen harten Schnitt."""
     if t <= keys[0][0]:
         return keys[0][1:]
     for (t0, x0, y0, w0), (t1, x1, y1, w1) in zip(keys, keys[1:]):
+        if t1 <= t0:                                       # zwei Schluesselbilder zur selben Zeit = harter Schnitt
+            continue
         if t <= t1:
             k = smoother((t - t0) / (t1 - t0))
             return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, math.exp(math.log(w0) + (math.log(w1) - math.log(w0)) * k)
@@ -449,8 +452,9 @@ class Frame:
                        fill=INK + (int(255 * na),), anchor="mm")
         self.patch(x, y, r + 3 * z, fn)
 
-    def car(self, i, x, y, alpha=1.0):
-        """Wagen i der Kolonne (0 = erster). Der dritte ist groesser und traegt einen Ring."""
+    def car(self, i, x, y, alpha=1.0, ang=None):
+        """Wagen i der Kolonne (0 = erster). Der dritte ist groesser und traegt einen Ring.
+        ang = Fahrtrichtung im Bild (Bogenmass): dann laengliche Form statt Punkt."""
         if x < -40 or x > W + 40 or alpha <= 0.01:
             return
         z = self.z
@@ -458,17 +462,36 @@ class Frame:
         r = (7.5 if the_car else 5.6) * z
         self.note_dot("Wagen %d" % (i + 1), x, y, (16.5 if the_car else 7.8) * z)
         self.glow(x, y, 24 * z, CAR, 70 * alpha)
-        self.disc(x, y, r + 2.2 * z, INK, 255 * alpha)
-        self.disc(x, y, r, CAR, 255 * alpha)
+        if ang is None:
+            self.disc(x, y, r + 2.2 * z, INK, 255 * alpha)
+            self.disc(x, y, r, CAR, 255 * alpha)
+        else:
+            hl, rw = 0.95 * r, 0.78 * r                      # halbe Laenge bis zur Kappenmitte, halbe Breite
+            ux, uy = math.cos(ang), math.sin(ang)
+
+            def fn(d, a, b, k):
+                for rr, colr in ((rw + 2.2 * z, INK), (rw, CAR)):
+                    p0, p1 = (a - ux * hl * k, b - uy * hl * k), (a + ux * hl * k, b + uy * hl * k)
+                    d.line([p0, p1], fill=colr + (int(255 * alpha),), width=max(1, int(round(2 * rr * k))))
+                    for q in (p0, p1):
+                        d.ellipse([q[0] - rr * k, q[1] - rr * k, q[0] + rr * k, q[1] + rr * k], fill=colr + (int(255 * alpha),))
+            self.patch(x, y, hl + rw + 3 * z, fn)
         if the_car:
             self.ring(x, y, 14.5 * z, 2.0 * z, CAR, 245 * alpha)
+
+    def quay_angle(self, s_m):
+        """Richtung der Uferstrasse im Bild bei Bogenlaenge s_m."""
+        x0, y0 = self.along(s_m - 2.0)
+        x1, y1 = self.along(s_m + 2.0)
+        return math.atan2(y1 - y0, x1 - x0)
 
     def motorcade(self, head_s, alpha=1.0, n=6, reverse=False):
         """Kolonne entlang der Uferstrasse; head_s = Bogenlaenge des ersten Wagens. reverse = Fahrt nach Westen."""
         out = []
         for i in range(n):
-            x, y = self.along(head_s + (i if reverse else -i) * CAR_GAP_M)
-            self.car(i, x, y, alpha)
+            s = head_s + (i if reverse else -i) * CAR_GAP_M
+            x, y = self.along(s)
+            self.car(i, x, y, alpha, self.quay_angle(s))
             out.append((x, y))
         return out
 
@@ -583,6 +606,26 @@ def card(f, name, cx, top, lines, alpha=1.0, pad=(18, 12), fill=(10, 15, 25), bo
     return box
 
 
+def counter(f, states, alpha=1.0, title="", title_alpha=0.0):
+    """Sechs kleine Punkte oben links: states = [(Farbe, Deckkraft)] je Mann. Zeigt, wie viele Chancen offen sind."""
+    if alpha <= 0.01:
+        return
+    x0, y0, dx, r = 96, 96, 34, 10
+    lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for i, (colr, a) in enumerate(states):
+        cx, cy = (x0 + i * dx) * 2, y0 * 2
+        d.ellipse([cx - 2 * r - 5, cy - 2 * r - 5, cx + 2 * r + 5, cy + 2 * r + 5], fill=INK + (int(255 * alpha * min(1, a * 3)),))
+        d.ellipse([cx - 2 * r, cy - 2 * r, cx + 2 * r, cy + 2 * r], outline=GREY + (int(255 * alpha),), width=3)
+        if a > 0.01:
+            d.ellipse([cx - 2 * r, cy - 2 * r, cx + 2 * r, cy + 2 * r], fill=colr + (int(255 * alpha * a),))
+    f.img.alpha_composite(lay.reduce(2))
+    if f.col is not None:
+        f.col["texts"].append(("Zaehler", (x0 - r - 3, y0 - r - 3, x0 + 5 * dx + r + 3, y0 + r + 3)))
+    if title and title_alpha > 0.01:
+        f.text("Zaehler-Titel", (x0 - r, y0 + 26), title, font("Inter-SemiBold.otf", 19), TEXT_DIM, alpha * title_alpha, 3, "l")
+
+
 def label(f, name, x, y, text, fname, size, fill, alpha=1.0, spacing=0.0, anchor="m", check=True):
     """Beschriftung, die mit der Karte wandert: subpixelgenau (3-fach ueberabgetastet), damit sie nicht ruckelt.
     x, y = Bildposition der Mitte (anchor m), linken (l) oder rechten (r) Kante; y = vertikale Mitte."""
@@ -646,6 +689,16 @@ class Scene:
             dur = len(text.split()) / self.WPS
             self.CAPTIONS.append((t, t + dur, text))
             t += dur + (self.PAUSE if end else 0.0) + self.HOLD.get(i, 0.0)
+        self.WORDT = None
+        wf = os.path.join(ROOT, "audio", "woerter-fassung4.json")
+        if self.VOICE and os.path.exists(wf):               # Sprechzeit jedes Worts (szenenbezogen) fuer die Hervorhebung
+            import json
+            allw = json.load(open(wf, encoding="utf-8"))
+            self.WORDT = []
+            for (a, b), (_, _, text) in zip(self.VOICE, self.CAPTIONS):
+                ww = [w[0] for w in allw if a - 0.05 <= w[0] <= b + 0.05] or [a]
+                n = len(text.split())
+                self.WORDT.append([ww[round(j * (len(ww) - 1) / max(1, n - 1))] - self.AUDIO0 for j in range(n)])
         self.DUR = math.ceil((t - self.PAUSE + self.TAIL) * FPS) / FPS
         if self.LENGTH:
             self.DUR = round(self.LENGTH * FPS) / FPS
@@ -707,14 +760,24 @@ class Scene:
                 collect["texts"].append(("Kartenhinweis", d.textbbox((84, H - 50), osm, font=fo, anchor="ls")))
         d = ImageDraw.Draw(f.img)
         cap = font("Inter-Medium.otf", 38)
-        for a0, a1, text in self.CAPTIONS:
+        for ci, (a0, a1, text) in enumerate(self.CAPTIONS):
             if a0 - 0.05 <= t <= a1 + 0.05:
                 al = smooth(a0, a0 + self.CAP_FADE, t) * (1 - smooth(a1 - self.CAP_FADE, a1, t))
                 lines = text.split("\n")
                 y = H - 122 - (len(lines) - 1) * 26
+                wi = 0
                 for ln in lines:
                     d.text((W / 2 + 2, y + 2), ln, font=cap, fill=(0, 0, 0, int(210 * al)), anchor="mm")
-                    d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, int(255 * al)), anchor="mm")
+                    if self.WORDT is None:
+                        d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, int(255 * al)), anchor="mm")
+                    else:                                    # gesprochene Woerter hell, kommende gedaempft
+                        x = W / 2 - d.textlength(ln, font=cap) / 2
+                        for wd in ln.split(" "):
+                            k = smooth(self.WORDT[ci][wi] - 0.12, self.WORDT[ci][wi] + 0.06, t)
+                            colr = tuple(int(u + (v - u) * k) for u, v in zip((150, 160, 182), (250, 251, 255)))
+                            d.text((x, y), wd, font=cap, fill=colr + (int(255 * al),), anchor="lm")
+                            x += d.textlength(wd + " ", font=cap)
+                            wi += 1
                     if al > 0.02 and collect is not None:
                         collect["texts"].append(("Untertitel", d.textbbox((W / 2, y), ln, font=cap, anchor="mm")))
                     y += 52

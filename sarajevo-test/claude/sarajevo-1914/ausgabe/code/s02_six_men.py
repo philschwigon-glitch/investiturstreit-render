@@ -72,9 +72,18 @@ class SixMen(Scene):
         self.T_SEAT = [C[23] + 0.2, C[23] + 0.2, C[25] + 0.2, C[26] + 0.2]   # Paar, Potiorek, Lojka
         self.T_AFTER = C[22]                                    # Uhr: "AFTER 10:00"
         # Kamera: nahe Einstellung (PLAN.md G), wandert mit der Reihenfolge nach Osten und wieder zurueck
-        self.CAM = [(0.0, 2250, 505, 1660), (C[2] - 0.5, 2180, 440, 900), (C[10] + 1.0, 2190, 442, 900),
-                    (C[11] + 2.5, 2330, 470, 900), (C[15], 2340, 472, 880), (C[16] + 2.0, 2470, 500, 1000),
-                    (C[18] + 1.0, 2390, 480, 1096), (C[20] + 2.5, 2360, 470, 1140), (C[22] + 3.0, 2260, 450, 1096),
+        # Karte Princip: der Text der zweiten Zeile wechselt mit jedem Satz
+        self.PRINCIP_LINES = [(C[11] + 1.5, "19 · son of poor farmers"), (C[13], "1912 · volunteers for war · sent home"),
+                              (C[14], "“Too small. Too weak.”"), (C[15], "“People took me for a weakling.”")]
+        self.T_COUNT_TITLE = C[21]                              # Zaehler bekommt den Titel "SIX CHANCES"
+        # Kamera mit harten Schnitten: Totale -> nah an Nr. 1 bis 4 -> nah an Princip -> nah an Grabez -> alle sechs
+        self.CAM = [(0.0, 2250, 505, 1660), (C[2] - 0.6, 2200, 470, 1500),
+                    (C[2] - 0.6, 2108, 408, 400), (C[8], 2114, 409, 380), (E[10] + 0.5, 2122, 411, 400),
+                    (E[10] + 0.5, 2330, 468, 900), (C[11] + 1.0, 2345, 472, 860),
+                    (C[11] + 1.0, 2372, 484, 400), (E[15] + 0.4, 2374, 486, 330),
+                    (E[15] + 0.4, 2560, 520, 1000), (C[16] + 1.6, 2590, 528, 960),
+                    (C[16] + 1.6, 2696, 556, 420), (E[16] + 0.6, 2700, 557, 390),
+                    (E[16] + 0.6, 2390, 480, 1096), (C[20] + 2.5, 2360, 470, 1140), (C[22] + 3.0, 2260, 450, 1096),
                     (self.DUR, 2250, 448, 1070)]
 
     def camera(self, t):
@@ -114,6 +123,9 @@ class SixMen(Scene):
 
     def draw_top(self, f):
         t = f.t
+        # Zaehler oben links: fuellt sich mit jedem vorgestellten Mann
+        counter(f, [(AMBER, smooth(tm, tm + 0.5, t)) for tm in self.T_MAN], smooth(self.T_MAN[0] - 0.4, self.T_MAN[0], t),
+                "SIX CHANCES", smooth(self.T_COUNT_TITLE, self.T_COUNT_TITLE + 0.6, t))
         fr, fn = font("Inter-Bold.otf", 21), font("Inter-Medium.otf", 21)
         for i, (t0, t1) in enumerate(self.T_TAG):
             a = window(t, t0, t1, 0.35)
@@ -121,7 +133,10 @@ class SixMen(Scene):
                 x, y = f.quay(*MEN[i])
                 below = MEN[i][1] < 0 and i != 4            # Flussseite: Tafel unter dem Punkt (Princip: oben, mehr Platz)
                 top = y + 34 * f.z + 8 if below else y - 34 * f.z - 8 - 88
-                card(f, "Tafel %d" % (i + 1), x, top, [(TAGS[i][0], fr, TEXT_WARM, 3), (TAGS[i][1], fn, TEXT, 0.5)], a)
+                line2 = TAGS[i][1]
+                if i == 4:
+                    line2 = [tx for tt, tx in self.PRINCIP_LINES if t >= tt][-1] if t >= self.PRINCIP_LINES[0][0] else line2
+                card(f, "Tafel %d" % (i + 1), x, top, [(TAGS[i][0], fr, TEXT_WARM, 3), (line2, fn, TEXT, 0.5)], a)
         # Belgrad - Sarajevo: nur zwei Orte in richtiger Lage zueinander, keine Grenzen (dafuer fehlen Daten)
         a = window(t, self.T_BELGRADE0, self.T_BELGRADE1, 0.6)
         if a > 0.01:

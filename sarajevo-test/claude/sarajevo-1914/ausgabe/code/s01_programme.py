@@ -45,6 +45,10 @@ class Programme(Scene):
         self.T_COUPLE0, self.T_COUPLE1 = C[5] - 0.2, E[10] + 0.3    # Tafel: zwei Punkte in einem Wagen
         self.T_OUT0, self.T_OUT1 = C[15], E[15]                     # Hinweg wird gezeichnet
         self.T_BACK0, self.T_BACK1 = C[16] + 0.2, E[16] - 0.8       # Rueckweg mit Rechtsabbieger
+        self.T_1908 = (C[12] - 0.1, E[12] + 0.2)                    # Tafel "1908"
+        self.T_DAY = (C[13] + 0.2, E[13] + 0.4)                     # Tafel "28 JUNE"
+        self.T_POLICE = C[17] + 0.6                                 # wenige Polizisten entlang der Strecke (Andeutung)
+        self.T_CORDON = C[19] - 0.1                                 # wo ein Spalier stuende: blitzt auf und bleibt leer
         self.T_ROUTE_OFF = E[16] + 0.5      # Route verblasst wieder (kurz und ohne Betonung)
         # Kamera: (Zeit, Mitte x, Mitte y, Bildbreite in Einheiten)
         self.CAM = [(0.0, 1850, 545, 2530), (C[1] + 5.0, 2130, 500, 1860), (C[13], 2160, 498, 1820),
@@ -67,8 +71,26 @@ class Programme(Scene):
         fj = [(2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
         return back + fj
 
+    POLICE = [(x, 7.5 if i % 2 else -7.0) for i, x in enumerate(range(1560, 2860, 185))]    # Lage frei gewaehlt
+
     def draw(self, f):
         t = f.t
+        # Spalier, das es nicht gab: hohle Ringe laufen von West nach Ost durch und verschwinden
+        if t > self.T_CORDON:
+            for j, ux in enumerate(range(1500, 2860, 16)):
+                k = t - self.T_CORDON - (ux - 1500) / 1360 * 1.4
+                a = window(k, 0.0, 1.5, 0.35)
+                if a > 0.02:
+                    for off in (9.5, -8.5):
+                        x, y = f.quay(ux, off / MY)
+                        f.ring(x, y, 3.2 * f.z, 1.4, (190, 205, 235), 200 * a)
+        for j, (ux, off) in enumerate(self.POLICE):
+            a = smooth(self.T_POLICE + 0.22 * j, self.T_POLICE + 0.22 * j + 0.4, t)
+            if a > 0.01:
+                x, y = f.quay(ux, off / MY)
+                k = 5.0 * f.z
+                f.patch(x, y, k + 3, lambda d, px, py, q: (d.rectangle([px - (k + 2) * q, py - (k + 2) * q, px + (k + 2) * q, py + (k + 2) * q], fill=INK + (int(255 * a),)),
+                                                         d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=(150, 190, 255, int(255 * a)))))
         ra = 1 - smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.2, t)
         if t > self.T_OUT0 and ra > 0:
             for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
@@ -100,6 +122,14 @@ class Programme(Scene):
         label(f, "Latin Bridge", x + 16, y + 14, "Latin Bridge", "Inter-Medium.otf", 18, TEXT_DIM, a, 1, "l")
         x, y = f.scr(2250, 528)
         label(f, "Franz Joseph Street", x, y - 22, "Franz Joseph Street", "Inter-Medium.otf", 18, TEXT_DIM, a, 1)
+        fb, fm = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21)
+        a = window(t, *self.T_1908, 0.4)
+        card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), ("Austria-Hungary annexes Bosnia", fm, TEXT, 0.5)], a)
+        a = window(t, *self.T_DAY, 0.4)
+        card(f, "Tafel Tag", 330, 250, [("28 JUNE", fb, TEXT_WARM, 2), ("the most charged day", fm, TEXT, 0.5), ("in the Serbian calendar", fm, TEXT, 0.5)], a)
+        a = window(t, self.T_POLICE + 0.8, self.DUR + 1, 0.5)
+        x, y = f.quay(self.POLICE[2][0], self.POLICE[2][1] / MY)
+        label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
         # Tafel: das Paar in einem Wagen
         a = window(t, self.T_COUPLE0, self.T_COUPLE1, 0.5)
         if a > 0.01:
