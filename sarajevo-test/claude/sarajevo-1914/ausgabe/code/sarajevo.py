@@ -624,11 +624,19 @@ class Scene:
     FADE_IN = 0.0             # Aufblende aus Schwarz (nur Cold Open)
     SCRIPT = []               # [(Text, Absatzende?)], \n fuer zweizeilige Untertitel
     CAPTION_TIMES = None      # [(Start, Ende)] aus der Sprachaufnahme; ersetzt das Platzhalter-Tempo
+    # Sprachaufnahme: VOICE = [(Start, Ende)] je Untertitel in Sekunden der Gesamtaufnahme, AUDIO0 = Beginn der Szene
+    # in der Aufnahme, LENGTH = Laenge der Szene. Daraus entstehen CAPTION_TIMES; DUR ist dann genau LENGTH.
+    VOICE, AUDIO0, LENGTH = None, 0.0, None
     DETAIL = False            # hochaufgeloesten Ausschnitt um die Lateinerbruecke laden (Nahaufnahmen)
     HOLD = {}                 # {Untertitel-Index: zusaetzliche Sekunden Pause danach} fuer Bildereignisse ohne Text
 
     def __init__(self):
         self.CAPTIONS = []
+        if self.VOICE:
+            v = self.VOICE
+            self.CAPTION_TIMES = [(max(0.0, a - self.AUDIO0 - 0.1),
+                                   min(b - self.AUDIO0 + 0.35, (v[i + 1][0] - self.AUDIO0 - 0.14) if i + 1 < len(v) else 1e9))
+                                  for i, (a, b) in enumerate(v)]
         t = self.LEAD
         for i, (text, end) in enumerate(self.SCRIPT):
             if self.CAPTION_TIMES:
@@ -639,6 +647,8 @@ class Scene:
             self.CAPTIONS.append((t, t + dur, text))
             t += dur + (self.PAUSE if end else 0.0) + self.HOLD.get(i, 0.0)
         self.DUR = math.ceil((t - self.PAUSE + self.TAIL) * FPS) / FPS
+        if self.LENGTH:
+            self.DUR = round(self.LENGTH * FPS) / FPS
         self.C = [c[0] for c in self.CAPTIONS]     # Startzeiten
         self.E = [c[1] for c in self.CAPTIONS]     # Endzeiten
         self.timing()

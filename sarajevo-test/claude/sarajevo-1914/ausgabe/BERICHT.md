@@ -1,10 +1,10 @@
 # Bericht: Cold Open
 - **Technik:** Python (Pillow, numpy) + ffmpeg/libx264 (CRF 16). Die Karte wird einmal groß gerastert (8688×4229 px) und je Bild mit Lanczos subpixelgenau auf den Kameraausschnitt gerechnet; Punkte 4-fach überabgetastet. Quelle: `code/sarajevo.py` (gemeinsamer Baustein) und `code/s00_cold_open.py` (Szene); die Kapitel 1 bis 6 liegen als `code/s01…s06` und `kapitel/` daneben.
 - **Erneut erzeugen** (im Ordner `sarajevo-1914`): `python3 ausgabe/code/s00_cold_open.py video`; davor `check` (Prüfung), `times` (Zeitplan) und `stills --dir=ausgabe name=sekunde`.
-- **Ergebnis:** 1920×1080, 30 B/s, H.264, ohne Tonspur, 51,7 s (1551 Bilder), 29 MB.
+- **Ergebnis:** 1920×1080, 30 B/s, H.264, ohne Tonspur, 63,7 s (1911 Bilder), auf die Sprachaufnahme „Fassung 4“ geschnitten; mit Ton liegt der Anfang bis Ende Kapitel 2 in `vertont/`.
 - **Daten:** Karte ausschließlich aus `data/sarajevo-osm.txt`; Uferstraße = alle Wege „Obala Kulina bana“ (x 811 bis 2880). Farben nach Look A2, Erzherzog im dritten Wagen.
 - **Standorte, Quelle:** amtlicher Lageplan von 1914 („Službeno rekonstruisana situacija … 28 VI 1914“, Drž. arhiv NR BiH IV-15-2, Scan aus Bogićević 1954, Wikimedia Commons, gemeinfrei), auf 1–2 m eingepasst (`code/abgleich_1914.py`). Nr. 2–5 sind eingezeichnet; Mehmedbašić und Grabež stehen nur in der Anmerkung (Grabež „zwischen Rathaus und Kaiserbrücke“, gezeichnet in der Mitte, ±70 m, Seite unbekannt). Damit weicht das Video von den Werten der ersten `CLAUDE.md` ab; die alte Fassung liegt in `abgleich-1914/`.
-- **Abweichung Länge/Tempo:** 51,7 s statt 45–50 s. 124 Wörter ergäben bei exakt 150 W/min plus Pausen rund 54 s; gewählt 156 W/min, 0,4 s Pause zwischen Absätzen. Platzhalter bis zur Sprachaufnahme.
+- **Abweichung Länge/Tempo:** 63,7 s statt 45–50 s, weil die Aufnahme so lang ist (rund 120 Wörter je Minute mit Pausen). Untertitel folgen dem gesprochenen Text („some sixteen million“).
 - **Abweichung Anfang:** Aufblende auf die dunkle Stadt, dann leuchtet die Straße von West nach Ost auf (0,9–4,6 s), wie in der Aufgabe; das Skript will die Linie schon im ersten Bild.
 - **Zusätze, nicht verlangt:** kurzes Pulsieren der sechs Punkte bei „Not for the six men“ und des Wagens bei „Not for the man in the car“; Gotteshäuser etwas heller wie im Referenzbild.
 - **Weggelassen:** Beschriftungen „APPEL QUAY“/„Miljacka“, Titelkarte, Tramgleise. Kein Pfeil, keine Ecke, keine Brücke hervorgehoben oder beschriftet; Punkt 5 sieht aus wie die anderen.

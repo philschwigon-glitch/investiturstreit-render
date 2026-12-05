@@ -9,32 +9,37 @@ class ColdOpen(Scene):
     out = "ausgabe/cold-open.mp4"
     FADE_IN = 0.9
     SCRIPT = [
-        ("This is one street in Sarajevo. The date is June 28th, 1914. A Sunday.", True),
-        ("Six men are standing in the crowd along this street.", False),
-        ("Each of them has a bomb or a pistol.", False),
-        ("Each has a capsule of cyanide in his pocket.", True),
-        ("And one car is about to drive past all six.", True),
-        ("What happens on this street in the next hour will bring down four empires\nand cost more than sixteen million lives.", True),
-        ("But almost nothing about it goes to plan.", False),
-        ("Not for the six men.", False),
-        ("Not for the man in the car.", False),
-        ("And the ending most of us were taught\nleaves out its most important detail.", True),
-        ("You can only see it from above.", True),
-        ("So let's watch. One street, one hour, minute by minute.", True),
+        ("This is one street in Sarajevo.", False),                                                          # 0
+        ("The date is June 28th, 1914. A Sunday.", True),                                                    # 1
+        ("Six men are standing in the crowd along this street.", False),                                     # 2
+        ("Each of them has a bomb or a pistol.", False),                                                     # 3
+        ("Each has a capsule of cyanide in his pocket.", True),                                              # 4
+        ("And one car is about to drive past all six.", True),                                               # 5
+        ("What happens on this street in the next hour will bring down four empires\nand cost some sixteen million lives.", True),  # 6
+        ("But almost nothing about it goes to plan.", False),                                                # 7
+        ("Not for the six men.", False),                                                                     # 8
+        ("Not for the man in the car.", False),                                                              # 9
+        ("And the ending most of us were taught\nleaves out its most important detail.", True),              # 10
+        ("You can only see it from above.", True),                                                           # 11
+        ("So let's watch. One street, one hour, minute by minute.", True),                                   # 12
     ]
+    # Sprachaufnahme "Fassung 4" (audio/), Zeiten aus audio/zeiten-fassung4-automatisch.txt
+    AUDIO0, LENGTH = 0.0, 63.7
+    VOICE = [(0.00, 3.22), (3.96, 9.18), (10.30, 13.02), (14.06, 16.44), (17.50, 20.48), (21.38, 25.34), (26.98, 36.50),
+             (38.34, 40.84), (41.82, 43.30), (44.12, 45.66), (46.60, 51.72), (53.26, 55.88), (57.14, 62.84)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
         C = self.C
         self.T_LIGHT0, self.T_LIGHT1 = 0.9, 4.6         # Uferstrasse leuchtet von West nach Ost auf
         self.T_HUD0, self.T_HUD1 = 1.0, 2.2             # Uhr, Datum und Kartenhinweis blenden ein
-        self.T_MEN, self.MEN_DT = C[1] + 0.2, 0.75      # "Six men ...": erster Punkt, Abstand zwischen den Punkten
+        self.T_MEN, self.MEN_DT = C[2] + 0.2, 0.75      # "Six men ...": erster Punkt, Abstand zwischen den Punkten
         self.MEN_POP, self.MEN_RING = 0.45, 1.2         # Dauer Aufploppen, Dauer Ankunftsring
-        self.T_CAR = C[4] - 0.4                         # "And one car ...": Kolonne faehrt ins Bild
+        self.T_CAR = C[5] - 0.4                         # "And one car ...": Kolonne faehrt ins Bild
         self.CAR_TAU, self.CAR_IN_M, self.CAR_CREEP = 3.2, 128.0, 0.9   # Abbremsen (s), Einfahrtsweg (m), Schritttempo (m/s)
-        self.T_PULSE_MEN, self.PULSE_MEN_LEN = C[7], 2.0                # "Not for the six men."
-        self.T_PULSE_CAR, self.PULSE_CAR_LEN = C[8], 2.7                # "Not for the man in the car."
-        self.T_PULL, self.PULL_DUR = C[10] - 0.5, 6.5   # "You can only see it from above.": Kamera faehrt hinaus
+        self.T_PULSE_MEN, self.PULSE_MEN_LEN = C[8], 2.0                # "Not for the six men."
+        self.T_PULSE_CAR, self.PULSE_CAR_LEN = C[9], 2.7                # "Not for the man in the car."
+        self.T_PULL, self.PULL_DUR = C[11] - 0.5, 6.5   # "You can only see it from above.": Kamera faehrt hinaus
         # Kamera: Mitte x, Mitte y, Bildbreite in x-Einheiten (1 Einheit = 0,803 m)
         self.CAM_A = (2318.0, 464.0, 1195.0)            # Anfang: 960 m Bildbreite
         self.CAM_B = (2300.0, 457.0, 1096.0)            # nahe Einstellung: 880 m Bildbreite

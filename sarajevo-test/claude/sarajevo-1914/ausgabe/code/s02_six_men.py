@@ -5,7 +5,7 @@ from sarajevo import *
 
 # Tafeln: nur was das Skript nennt (Rolle, Name, Alter, Waffe). Namen stehen nur im Bild.
 TAGS = [
-    ("THE CARPENTER", "Muhamed Mehmedbašić · 27 · bomb"),
+    ("THE CARPENTER", "Muhamed Mehmedbašić · late twenties · bomb"),
     ("THE SCHOOLBOY", "Vaso Čubrilović · 17 · bomb and pistol"),
     ("THE TYPESETTER", "Nedeljko Čabrinović · 19 · bomb"),
     ("A STUDENT", "Cvjetko Popović · 18"),
@@ -18,50 +18,63 @@ class SixMen(Scene):
     name = "s02-six-men"
     out = "ausgabe/kapitel/k2-six-men.mp4"
     SCRIPT = [
-        ("And in that crowd are six men who have read the programme very carefully.", True),                # 0
-        ("Here they are, in the order the car will reach them.", True),                                     # 1
-        ("The carpenter. Muhamed Mehmedbašić is twenty-seven,\nthe only grown man among them. He has a bomb.", True),   # 2
-        ("Beside him, the schoolboy. Vaso Čubrilović is seventeen. A bomb and a pistol.", True),            # 3
-        ("Across the road, by the river, the typesetter.\nNedeljko Čabrinović, nineteen, with a bomb.", True),          # 4
-        ("Further along, another student, eighteen years old.", True),                                      # 5
-        ("Then Gavrilo Princip.", True),                                                                    # 6
-        ("Princip is nineteen, the son of poor farmers.", False),                                           # 7
-        ("Two years ago he tried to volunteer for the war against the Turks,\nand was sent home.", False),  # 8
-        ("Too small, they told him. Too weak. He never got over it.", False),                               # 9
-        ("Wherever he went, he said later, \"people took me for a weakling.\"", True),                      # 10
-        ("And at the far end, the sixth: Trifko Grabež.", True),                                            # 11
-        ("Every one of them carries a capsule of cyanide, to swallow when it is done.", True),              # 12
-        ("Their weapons came from across the border,\nfrom Serbian officers in a secret society called the Black Hand.", False),  # 13
-        ("One of those officers, as it happens,\nis the very man who once sent Princip home as too weak.", True),       # 14
-        ("From above, it looks like a perfect trap. Six chances on a single line.", True),                  # 15
-        ("A few minutes past ten, six cars turn onto the quay.", True),                                     # 16
-        ("The Archduke and Sophie sit side by side in an open car, roof folded down.", False),              # 17
-        ("He is wearing a plumed helmet.", False),                                                          # 18
-        ("With them rides the governor of Bosnia, General Potiorek.", False),                               # 19
-        ("At the wheel is a driver named Leopold Lojka.", True),                                            # 20
+        ("And in that crowd are six men\nwho have read the programme very carefully.", True),               # 0
+        ("Here they are, roughly in the order the car will reach them.", True),                             # 1
+        ("The carpenter.", False),                                                                          # 2
+        ("Muhamed Mehmedbašić is in his late twenties,\nthe only grown man among them.", False),            # 3
+        ("He has a bomb.", True),                                                                           # 4
+        ("Beside him, the schoolboy.", False),                                                              # 5
+        ("Vaso Čubrilović is seventeen.", False),                                                           # 6
+        ("A bomb and a pistol.", True),                                                                     # 7
+        ("Across the road, by the river, the typesetter.", False),                                          # 8
+        ("Nedeljko Čabrinović, nineteen, with a bomb.", True),                                              # 9
+        ("Further along, another student, eighteen years old.", True),                                      # 10
+        ("Then, Gavrilo Princip.", True),                                                                   # 11
+        ("Princip is nineteen, the son of poor farmers.", False),                                           # 12
+        ("Two years ago, he tried to volunteer for the war against the Turks,\nand was sent home.", False),  # 13
+        ("Too small, they told him. Too weak.", False),                                                     # 14
+        ("Wherever he went, he will later say,\n\"people took me for a weakling.\"", True),                 # 15
+        ("And at the far end, the sixth: Trifko Grabež.", True),                                            # 16
+        ("Every one of them carries a capsule of cyanide,\nto swallow when it is done.", True),             # 17
+        ("Their weapons came from across the border,\nfrom Serbian officers in a secret society called the Black Hand.", False),  # 18
+        ("One of those officers, as it happens,\nis the very man who once sent Princip home as too weak.", True),       # 19
+        ("From above, it looks like a perfect trap.", False),                                               # 20
+        ("Six chances on a single line.", True),                                                            # 21
+        ("A few minutes past ten, six cars turn onto the quay.", True),                                     # 22
+        ("The Archduke and Sophie sit side by side in an open car,\nroof folded down.", False),             # 23
+        ("He is wearing a plumed helmet.", False),                                                          # 24
+        ("With them rides the governor of Bosnia, General Potiorek.", False),                               # 25
+        ("At the wheel is a driver named Leopold Lojka.", True),                                            # 26
     ]
+    # Sprachaufnahme "Fassung 4" (audio/)
+    AUDIO0, LENGTH = 145.4, 124.8
+    VOICE = [(146.30, 152.10), (153.14, 156.60), (157.34, 158.06), (158.86, 164.08), (164.88, 165.86), (167.00, 168.70),
+             (169.96, 171.80), (172.92, 174.60), (175.92, 178.56), (179.68, 183.08), (184.26, 187.66), (189.50, 191.82),
+             (192.80, 195.86), (196.98, 201.96), (202.92, 205.78), (207.62, 212.00), (213.84, 217.36), (218.26, 223.16),
+             (224.26, 230.18), (231.22, 237.44), (240.52, 243.22), (244.50, 246.72), (248.16, 252.34), (253.36, 258.30),
+             (259.36, 261.08), (262.16, 265.22), (266.08, 269.46)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
         C, E = self.C, self.E
         # Jeder Punkt erscheint mit seinem Satz; seine Tafel steht, solange von ihm die Rede ist.
-        self.T_MAN = [C[2], C[3], C[4], C[5], C[6], C[11]]
-        self.T_TAG = [(C[2] + 0.3, E[2]), (C[3] + 0.3, E[3]), (C[4] + 0.3, E[4]), (C[5] + 0.3, E[5]),
-                      (C[6] + 0.3, E[10]), (C[11] + 0.3, E[11])]
+        self.T_MAN = [C[2], C[5] + 0.8, C[8] + 1.8, C[10], C[11] + 1.2, C[16] + 1.8]
+        self.T_TAG = [(C[2] + 0.3, E[4]), (C[5] + 1.1, E[7]), (C[8] + 2.1, E[9]), (C[10] + 0.3, E[10]),
+                      (C[11] + 1.5, E[15]), (C[16] + 2.1, E[16] + 0.5)]
         self.MEN_POP, self.MEN_RING = 0.45, 1.2
-        self.T_BIG0, self.T_BIG1 = C[6] + 0.2, E[10]            # Princip groesser hervorgehoben
-        self.T_PULSE0, self.T_PULSE1 = C[12], E[12]             # "Every one of them ...": alle sechs pulsieren
-        self.T_BELGRADE0, self.T_BELGRADE1 = C[13] - 0.2, E[14] + 0.2   # feine Linie Belgrad - Sarajevo
-        self.T_TRAP0, self.T_TRAP1 = C[15] + 1.8, E[15]         # "Six chances on a single line"
-        self.T_CAR = C[16] - 0.3                                # Kolonne faehrt von Westen ein
+        self.T_BIG0, self.T_BIG1 = C[11] + 1.4, E[15]           # Princip groesser hervorgehoben
+        self.T_PULSE0, self.T_PULSE1 = C[17], E[17]             # "Every one of them ...": alle sechs pulsieren
+        self.T_BELGRADE0, self.T_BELGRADE1 = C[18] - 0.2, E[19] + 0.2   # feine Linie Belgrad - Sarajevo
+        self.T_TRAP0, self.T_TRAP1 = C[21], E[21] + 0.4         # "Six chances on a single line"
+        self.T_CAR = C[22] - 0.3                                # Kolonne faehrt von Westen ein
         self.CAR_TAU, self.CAR_IN_M, self.CAR_CREEP = 3.2, 120.0, 0.8
-        self.T_SEATS0, self.T_SEATS1 = C[17] - 0.2, E[20] + 0.3  # Tafel: wer im Wagen sitzt
-        self.T_SEAT = [C[17] + 0.2, C[17] + 0.2, C[19] + 0.2, C[20] + 0.2]   # Paar, Potiorek, Lojka
-        self.T_AFTER = C[16]                                    # Uhr: "AFTER 10:00"
+        self.T_SEATS0, self.T_SEATS1 = C[23] - 0.2, E[26] + 0.3  # Tafel: wer im Wagen sitzt
+        self.T_SEAT = [C[23] + 0.2, C[23] + 0.2, C[25] + 0.2, C[26] + 0.2]   # Paar, Potiorek, Lojka
+        self.T_AFTER = C[22]                                    # Uhr: "AFTER 10:00"
         # Kamera: nahe Einstellung (PLAN.md G), wandert mit der Reihenfolge nach Osten und wieder zurueck
-        self.CAM = [(0.0, 2250, 505, 1660), (C[2] - 0.5, 2180, 440, 900), (C[5] + 1.0, 2190, 442, 900),
-                    (C[6] + 2.5, 2330, 470, 900), (C[10], 2340, 472, 880), (C[11] + 2.0, 2470, 500, 1000),
-                    (C[13] + 1.0, 2390, 480, 1096), (C[15] + 2.5, 2360, 470, 1140), (C[16] + 3.0, 2260, 450, 1096),
+        self.CAM = [(0.0, 2250, 505, 1660), (C[2] - 0.5, 2180, 440, 900), (C[10] + 1.0, 2190, 442, 900),
+                    (C[11] + 2.5, 2330, 470, 900), (C[15], 2340, 472, 880), (C[16] + 2.0, 2470, 500, 1000),
+                    (C[18] + 1.0, 2390, 480, 1096), (C[20] + 2.5, 2360, 470, 1140), (C[22] + 3.0, 2260, 450, 1096),
                     (self.DUR, 2250, 448, 1070)]
 
     def camera(self, t):

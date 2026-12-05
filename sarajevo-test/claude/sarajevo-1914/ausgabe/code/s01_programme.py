@@ -8,37 +8,47 @@ class Programme(Scene):
     out = "ausgabe/kapitel/k1-the-programme.mp4"
     SCRIPT = [
         ("Ten o'clock. This street is the Appel Quay.", False),                                                   # 0
-        ("It runs along a shallow river through the middle of Sarajevo,\nand this morning it is lined with flags and crowds.", True),  # 1
-        ("They are waiting for Archduke Franz Ferdinand,\nnext in line to the throne of Austria-Hungary, and his wife, Sophie.", True),  # 2
-        ("Two things about this couple.", True),                                                                  # 3
-        ("First, today is an anniversary.", False),                                                               # 4
-        ("Fourteen years ago to the day, Franz Ferdinand signed away\nhis children's right to the throne.", False),  # 5
-        ("That was the price of marrying Sophie,\na woman the court thought beneath him.", False),                # 6
-        ("In Vienna she may not sit at his side on state occasions.\nHere, today, she can.", True),               # 7
-        ("Second, plenty of people in this city want him dead.", False),                                          # 8
-        ("Austria-Hungary annexed Bosnia six years ago. Many Bosnian Serbs want out.", False),                    # 9
-        ("And June 28th happens to be the most charged day in the Serbian calendar.", True),                      # 10
-        ("The route has been announced in advance.", False),                                                      # 11
-        ("Along the quay to the Town Hall.", False),                                                              # 12
-        ("Then back along the quay, and a right turn at the Latin Bridge,\ninto Franz Joseph Street.", True),     # 13
-        ("Guarding all of this: the city police.", False),                                                        # 14
-        ("No soldiers, although tens of thousands of them\nare camped just outside town.", True),                 # 15
+        ("It runs along a shallow river through the middle of Sarajevo,", False),                                 # 1
+        ("and this morning it is lined with flags and crowds.", True),                                            # 2
+        ("They are waiting for Archduke Franz Ferdinand,\nnext in line to the throne of Austria-Hungary,", False),  # 3
+        ("and his wife, Sophie.", True),                                                                          # 4
+        ("Two things about this couple.", True),                                                                  # 5
+        ("First, today is an anniversary.", False),                                                               # 6
+        ("Fourteen years ago to the day, Franz Ferdinand signed away\nhis children's right to the throne.", False),  # 7
+        ("That was the price of marrying Sophie,\na woman the court thought beneath him.", False),                # 8
+        ("In Vienna, she may not sit at his side on state occasions.", False),                                    # 9
+        ("Here, today, she can.", True),                                                                          # 10
+        ("Second, plenty of people in this city want him dead.", False),                                          # 11
+        ("Austria-Hungary annexed Bosnia almost six years ago.\nMany Bosnian Serbs want out.", False),            # 12
+        ("And June 28th happens to be the most charged day in the Serbian calendar.", True),                      # 13
+        ("The route has been announced in advance.", False),                                                      # 14
+        ("Along the quay to the Town Hall,", False),                                                              # 15
+        ("then back along the quay, and a right turn at the Latin Bridge,\ninto Franz Joseph Street.", True),     # 16
+        ("Guarding all of this: the city police.", False),                                                        # 17
+        ("The army has just finished manoeuvres in the hills nearby.", False),                                    # 18
+        ("No soldiers line the route.", True),                                                                    # 19
     ]
+    # Sprachaufnahme "Fassung 4" (audio/)
+    AUDIO0, LENGTH = 63.7, 81.7
+    VOICE = [(64.46, 68.20), (68.70, 71.48), (71.68, 74.84), (75.96, 80.86), (80.86, 82.38), (83.50, 84.78), (86.16, 87.72),
+             (88.98, 94.36), (95.42, 99.20), (100.04, 103.46), (104.64, 106.62), (108.34, 111.66), (112.88, 118.02),
+             (118.88, 123.48), (124.46, 126.26), (127.32, 129.00), (129.44, 134.74), (135.52, 137.80), (138.86, 141.72),
+             (142.84, 144.54)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
         C, E = self.C, self.E
-        self.T_QUAY = C[0] + 0.9            # Beschriftung "APPEL QUAY"
+        self.T_QUAY = C[0] + 2.0            # Beschriftung "APPEL QUAY"
         self.T_RIVER = C[1] + 0.6           # "Miljacka"
-        self.T_CROWD = C[1] + 3.2           # Zuschauer am Strassenrand
-        self.T_PLACES = C[2]                # "TOWN HALL" und "STATION"
-        self.T_COUPLE0, self.T_COUPLE1 = C[3] - 0.2, E[7] + 0.3     # Tafel: zwei Punkte in einem Wagen
-        self.T_OUT0, self.T_OUT1 = C[12], E[12] - 0.3               # Hinweg wird gezeichnet
-        self.T_BACK0, self.T_BACK1 = C[13] + 0.2, E[13] - 0.8       # Rueckweg mit Rechtsabbieger
-        self.T_ROUTE_OFF = E[13] + 0.5      # Route verblasst wieder (kurz und ohne Betonung)
+        self.T_CROWD = C[2] + 0.5           # Zuschauer am Strassenrand
+        self.T_PLACES = C[3]                # "TOWN HALL" und "STATION"
+        self.T_COUPLE0, self.T_COUPLE1 = C[5] - 0.2, E[10] + 0.3    # Tafel: zwei Punkte in einem Wagen
+        self.T_OUT0, self.T_OUT1 = C[15], E[15]                     # Hinweg wird gezeichnet
+        self.T_BACK0, self.T_BACK1 = C[16] + 0.2, E[16] - 0.8       # Rueckweg mit Rechtsabbieger
+        self.T_ROUTE_OFF = E[16] + 0.5      # Route verblasst wieder (kurz und ohne Betonung)
         # Kamera: (Zeit, Mitte x, Mitte y, Bildbreite in Einheiten)
-        self.CAM = [(0.0, 1850, 545, 2480), (C[1] + 5.0, 2130, 500, 1860), (C[10], 2160, 498, 1820),
-                    (C[12] + 1.0, 2230, 505, 1700), (self.DUR, 2250, 505, 1660)]
+        self.CAM = [(0.0, 1850, 545, 2530), (C[1] + 5.0, 2130, 500, 1860), (C[13], 2160, 498, 1820),
+                    (C[15] + 1.0, 2230, 505, 1700), (self.DUR, 2250, 505, 1660)]
 
     def camera(self, t):
         return cam_path(self.CAM, t)

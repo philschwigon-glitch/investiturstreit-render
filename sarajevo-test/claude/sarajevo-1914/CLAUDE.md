@@ -100,16 +100,17 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 
 | Szene | Datei | Video | Länge (Platzhalter-Tempo) |
 | --- | --- | --- | --- |
-| Cold Open | `s00_cold_open.py` | `ausgabe/cold-open.mp4` | 51,7 s |
-| 1 The Programme | `s01_programme.py` | `ausgabe/kapitel/k1-the-programme.mp4` | 77,1 s |
-| 2 Six Men | `s02_six_men.py` | `ausgabe/kapitel/k2-six-men.mp4` | 103,7 s |
+| Cold Open | `s00_cold_open.py` | `ausgabe/cold-open.mp4` | 63,7 s, auf die Aufnahme geschnitten |
+| 1 The Programme | `s01_programme.py` | `ausgabe/kapitel/k1-the-programme.mp4` | 81,7 s, auf die Aufnahme geschnitten |
+| 2 Six Men | `s02_six_men.py` | `ausgabe/kapitel/k2-six-men.mp4` | 124,8 s, auf die Aufnahme geschnitten |
 | 3 Six Chances | `s03_six_chances.py` | `ausgabe/kapitel/k3-six-chances.mp4` | 67,2 s |
 | 4 The Safe Route | `s04_safe_route.py` | `ausgabe/kapitel/k4-the-safe-route.mp4` | 93,4 s |
 | 5 Five Feet | `s05_five_feet.py` | `ausgabe/kapitel/k5-five-feet.mp4` | 122,0 s |
 | 6 The Wrong Turn? | `s06_wrong_turn.py` | `ausgabe/kapitel/k6-the-wrong-turn.mp4` | 83,8 s |
 | 7 Thirty-Seven Days | fehlt | | braucht Grenzen Europas von 1914 |
 
-- Untertitel sind Platzhalter (156 Wörter je Minute). Für die Sprachaufnahme in jeder Szene `CAPTION_TIMES = [(Start, Ende), …]` eintragen; alle Bildereignisse hängen an diesen Zeiten (Abschnitt „Zeitplan“ jeder Datei).
+- **Sprachaufnahme:** `audio/Sarajevo 1914 Fassung 4 komplett.mp3` (14:15 min), Zeitstempel je Satz in `audio/zeiten-fassung4-automatisch.txt` (automatisch erkannt mit faster-whisper `small.en`; Namen dort falsch geschrieben, Zeiten brauchbar). Cold Open, Kapitel 1 und 2 sind darauf geschnitten: je Szene `AUDIO0`, `LENGTH` und `VOICE` (Zeiten der Gesamtaufnahme). Zusammengefügt mit Ton: `ausgabe/vertont/` (die große Datei ohne Neukodierung ist über 100 MB und nicht im Repository, nur die Vorschau). Der gesprochene Text ist Fassung 4 und weicht von `SKRIPT.md` (Fassung 2) ab; die Untertitel folgen der Aufnahme. Kapitel 3 bis 6 stehen noch auf Fassung 2.
+- Untertitel der Kapitel 3 bis 6 sind Platzhalter (156 Wörter je Minute). Für die Sprachaufnahme in jeder Szene `CAPTION_TIMES = [(Start, Ende), …]` eintragen; alle Bildereignisse hängen an diesen Zeiten (Abschnitt „Zeitplan“ jeder Datei).
 - Jede Szene besteht die automatische Prüfung (`check`: Texte im Bild, überdecken weder Punkte noch einander). In Echtzeit angesehen wurde noch keine.
 - Nicht aus den Quellen, sondern Darstellung: die Zuschauerpunkte am Straßenrand; drei Wagen auf der Rückfahrt (die drei, die in Kapitel 3 am Rathaus ankommen); die Abfahrt des Wagens über die Lateinerbrücke zum Konak (allgemein bekannt, aber weder im Skript noch im Lageplan; in den Faktencheck aufnehmen); die Uhr mit Vorsatz („AFTER 10:00“, „ABOUT 10:20“, „ABOUT 10:45“, „BEFORE 11:00“, „BY 11:30“), weil die Quellen keine Minuten hergeben; der Name „Schiller's Delicatessen“ (aus dem Lageplan).
 - Widerspruch in den Vorgaben: Oben steht, die Namen der Attentäter stünden nur im Bild. `SKRIPT.md` nennt Princip und Grabež aber im Sprechertext. Die Untertitel folgen dem Skript wörtlich.
