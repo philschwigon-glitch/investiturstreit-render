@@ -182,6 +182,70 @@ class Raster:
         self.crowd = m.resize((self.ww, self.wh), Image.LANCZOS)
 
 
+SEA, LAND_FAR, COAST_LINE = (7, 13, 25), (27, 37, 55), (70, 98, 136)   # Europa-Ansicht; nah an der Stadt hat Land die Farbe des Kartengrunds
+COAST = os.path.join(ROOT, "data", "europa-kueste.txt")
+LON0, LAT0 = 18.4050, 43.8530                          # Ursprung der Dateneinheiten
+
+
+def lonlat(lon, lat):
+    """Laenge/Breite -> Dateneinheiten (dieselbe Projektion wie die Stadtkarte)."""
+    return (lon - LON0) * 1e5, (lat - LAT0) * 1e5
+
+
+class GeoRaster:
+    """Kuestenlinien (GSHHG) fuer die Einordnung: Europa oder Balkan, in Dateneinheiten."""
+
+    def __init__(self, tag, box, px_per_deg):
+        (lo0, la0, lo1, la1) = box
+        self.ux0, self.uy1 = lonlat(lo0, la1)
+        self.ppu = px_per_deg / 1e5
+        self.ppm = self.ppu / MX
+        self.ww, self.wh = int((lo1 - lo0) * px_per_deg), int((la1 - la0) * 1e5 * MY * self.ppm)
+        land = Image.new("L", (self.ww * 2, self.wh * 2), 0)
+        edge = Image.new("L", (self.ww * 2, self.wh * 2), 0)
+        d, de = ImageDraw.Draw(land), ImageDraw.Draw(edge)
+        for kind, fill in (("L", 255), ("S", 0)):
+            for ln in open(COAST, encoding="utf-8"):
+                if not ln.startswith(tag + kind + ";"):
+                    continue
+                v = [float(a) for a in ln.split(";")[1].split(",")]
+                pts = [((lonlat(v[i], 0)[0] - self.ux0) * self.ppu * 2, (self.uy1 - lonlat(0, v[i + 1])[1]) * MY * self.ppm * 2) for i in range(0, len(v), 2)]
+                if len(pts) > 2:
+                    d.polygon(pts, fill=fill)
+                    de.line(pts + pts[:1], fill=255, width=3)
+        self.land = land.resize((self.ww, self.wh), Image.LANCZOS)
+        self.edge = edge.resize((self.ww, self.wh), Image.LANCZOS)
+
+    def wx(self, ux):
+        return (ux - self.ux0) * self.ppu
+
+    def wy(self, uy):
+        return (self.uy1 - uy) * MY * self.ppm
+
+    box = Raster.box
+    covers = Raster.covers
+
+
+def sample(img, box, fill):
+    """Wie Image.resize(box=...), aber der Ausschnitt darf ueber den Bildrand hinausragen (dort: fill)."""
+    x0, y0, x1, y1 = box
+    ix0, iy0, ix1, iy1 = max(x0, 0.0), max(y0, 0.0), min(x1, float(img.width)), min(y1, float(img.height))
+    out = Image.new(img.mode, (W, H), fill)
+    if ix1 - ix0 < 0.01 or iy1 - iy0 < 0.01:
+        return out
+    sx, sy = W / (x1 - x0), H / (y1 - y0)
+    px0, py0, px1, py1 = (ix0 - x0) * sx, (iy0 - y0) * sy, (ix1 - x0) * sx, (iy1 - y0) * sy
+    a, b, c, e = int(math.floor(px0)), int(math.floor(py0)), int(math.ceil(px1)), int(math.ceil(py1))
+    if c <= a or e <= b:
+        return out
+    # Ausschnitt so erweitern, dass er genau auf das ganzzahlige Zielrechteck faellt
+    bx0, by0, bx1, by1 = x0 + a / sx, y0 + b / sy, x0 + c / sx, y0 + e / sy
+    if bx0 < 0 or by0 < 0 or bx1 > img.width or by1 > img.height:
+        bx0, by0, bx1, by1 = ix0, iy0, ix1, iy1
+    out.paste(img.resize((c - a, e - b), Image.LANCZOS, box=(bx0, by0, bx1, by1)), (a, b))
+    return out
+
+
 DETAIL_BOX = (2185, 2585, 380, 590)                    # hochaufgeloester Ausschnitt um die Lateinerbruecke (Kapitel 5 und 6)
 DETAIL_PPU = 16.0
 DETAIL_W = (240.0, 300.0)                              # Bildbreite: darunter nur Detailraster, darueber nur Hauptraster
@@ -190,7 +254,7 @@ DETAIL_W = (240.0, 300.0)                              # Bildbreite: darunter nu
 class World:
     """Statische Karte (dunkel und mit leuchtender Uferstrasse) und die Mittellinie der Uferstrasse."""
 
-    def __init__(self, path=DATA, skip_path=SKIP_1912, detail=False):
+    def __init__(self, path=DATA, skip_path=SKIP_1912, detail=False, geo=False):
         feats = load(path)
         skip = set()
         if skip_path and os.path.exists(skip_path):
@@ -202,7 +266,10 @@ class World:
         self.removed = len(gone)
         quay = [pts for k, e, pts, no in feats if k == "h" and e.endswith("Obala Kulina bana")]
         self.main = Raster(feats, skip, gone, quay, UX0, UX1, UY0, UY1, 2.4, 1)
-        self.detail = Raster(feats, skip, gone, quay, *DETAIL_BOX, DETAIL_PPU, 2) if detail else None
+        box = detail if isinstance(detail, tuple) else DETAIL_BOX
+        self.detail = Raster(feats, skip, gone, quay, *box, DETAIL_PPU, 2) if detail else None
+        # Einordnung: Balkan (fein) vor Europa (grob); das erste Raster, das den Bildausschnitt deckt, wird benutzt
+        self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330), GeoRaster("E", (-13, 32, 46, 64), 80)] if geo else []
 
         self._quay_segs = quay
         # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x
@@ -376,8 +443,36 @@ class Frame:
             fr.paste(Image.new("RGB", (W, H), (214, 222, 236)), (0, 0), m)
         return fr
 
-    def map(self):
+    def _geo(self):
+        """Ansicht weit ueber der Stadt: Kuesten, darauf die Stadtkarte als kleiner werdender Ausschnitt."""
         w = self.world
+        g = next((g for g in w.geo if g.covers(g.box(self))), w.geo[-1])
+        k = smooth(math.log(4000), math.log(120000), math.log(self.cw))          # Land hebt sich erst in der Ferne ab
+        land = tuple(int(a + (b - a) * k) for a, b in zip(BG, LAND_FAR))
+        fr = Image.new("RGB", (W, H), SEA)
+        fr.paste(Image.new("RGB", (W, H), land), (0, 0), sample(g.land, g.box(self), 0))
+        fr.paste(Image.new("RGB", (W, H), COAST_LINE), (0, 0), sample(g.edge, g.box(self), 0).point(lambda v: int(v * 0.8)))
+        r = w.main
+        x0, y0 = self.scr(UX0, UY1)
+        x1, y1 = self.scr(UX1, UY0)
+        a = 1 - smooth(math.log(3000), math.log(40000), math.log(self.cw))
+        if a > 0.01 and x1 - x0 >= 2 and y1 - y0 >= 2:
+            fr2 = sample(r.lit, r.box(self), BG)
+            m = Image.new("L", (W, H), 0)                    # weicher Rand, damit kein Rechteck stehen bleibt
+            e = min(x1 - x0, y1 - y0) * 0.16
+            if x0 > 0 or y0 > 0 or x1 < W or y1 < H:
+                ImageDraw.Draw(m).rectangle([x0 + e, y0 + e, x1 - e, y1 - e], fill=int(255 * a))
+                m = m.filter(ImageFilter.GaussianBlur(max(1.0, e * 0.6)))
+            else:
+                m = Image.new("L", (W, H), int(255 * a))
+            fr.paste(fr2, (0, 0), m)
+        return fr
+
+    def map(self):
+        w, sc = self.world, self.scene
+        if w.geo and not w.main.covers(w.main.box(self)):
+            self.img = self._geo().convert("RGBA")
+            return
         k = 0.0
         if w.detail is not None and self.cw < DETAIL_W[1] and w.detail.covers(w.detail.box(self)):
             k = 1 - smooth(DETAIL_W[0], DETAIL_W[1], self.cw)
@@ -387,6 +482,12 @@ class Frame:
             fr = self._map(w.main)
         else:
             fr = Image.blend(self._map(w.main), self._map(w.detail), k)
+        c = sc.city(self.t)
+        if c < 0.999:                                       # Stadt ausgeblendet: nur die leuchtende Linie auf dunklem Grund
+            r = w.detail if k >= 1 else w.main
+            only = Image.new("RGB", (W, H), BG)
+            only.paste(Image.new("RGB", (W, H), WARM), (0, 0), r.mask.resize((W, H), Image.LANCZOS, box=r.box(self)))
+            fr = Image.blend(only, fr, c)
         self.img = fr.convert("RGBA")
 
     # -- Flaechige Elemente, subpixelgenau
@@ -670,6 +771,8 @@ class Scene:
     # Sprachaufnahme: VOICE = [(Start, Ende)] je Untertitel in Sekunden der Gesamtaufnahme, AUDIO0 = Beginn der Szene
     # in der Aufnahme, LENGTH = Laenge der Szene. Daraus entstehen CAPTION_TIMES; DUR ist dann genau LENGTH.
     VOICE, AUDIO0, LENGTH = None, 0.0, None
+    GEO = False               # Kuestenlinien Europas laden (Zoom hinaus zur Einordnung)
+    WORDS = "woerter-fassung4.json"   # Wortzeiten der Aufnahme in audio/
     DETAIL = False            # hochaufgeloesten Ausschnitt um die Lateinerbruecke laden (Nahaufnahmen)
     HOLD = {}                 # {Untertitel-Index: zusaetzliche Sekunden Pause danach} fuer Bildereignisse ohne Text
 
@@ -690,7 +793,7 @@ class Scene:
             self.CAPTIONS.append((t, t + dur, text))
             t += dur + (self.PAUSE if end else 0.0) + self.HOLD.get(i, 0.0)
         self.WORDT = None
-        wf = os.path.join(ROOT, "audio", "woerter-fassung4.json")
+        wf = os.path.join(ROOT, "audio", self.WORDS)
         if self.VOICE and os.path.exists(wf):               # Sprechzeit jedes Worts (szenenbezogen) fuer die Hervorhebung
             import json
             allw = json.load(open(wf, encoding="utf-8"))
@@ -713,6 +816,14 @@ class Scene:
         return 2300.0, 457.0, 1096.0
 
     def light(self, t):
+        return None
+
+    def city(self, t):
+        """Sichtbarkeit der Stadt (0 = nur die leuchtende Linie auf dunklem Grund)."""
+        return 1.0
+
+    def credit(self, t):
+        """(Text, Deckkraft) des Datenhinweises unten links; None = wie die Uhr."""
         return None
 
     def glow(self, t):
@@ -753,9 +864,12 @@ class Scene:
             if pre:
                 f.text("Uhr-Vorsatz", (bb[0] - 16, 104), pre, font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r")
             f.text("Datum", (W - 86, 148), "SARAJEVO · 28 JUNE 1914", font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r", shadow=False)
+        cr = self.credit(t)
+        osm, oa = cr if cr else ("Map data © OpenStreetMap contributors", ha)
+        if oa > 0.01:
+            d = ImageDraw.Draw(f.img)
             fo = font("Inter-Medium.otf", 16)
-            osm = "Map data © OpenStreetMap contributors"
-            d.text((84, H - 50), osm, font=fo, fill=(150, 160, 180, int(190 * ha)), anchor="ls")
+            d.text((84, H - 50), osm, font=fo, fill=(150, 160, 180, int(190 * oa)), anchor="ls")
             if collect is not None:
                 collect["texts"].append(("Kartenhinweis", d.textbbox((84, H - 50), osm, font=fo, anchor="ls")))
         d = ImageDraw.Draw(f.img)
@@ -820,7 +934,7 @@ def _check(i):
 def main(scene):
     mode = sys.argv[1] if len(sys.argv) > 1 else "video"
     t0 = time.time()
-    world = World(detail=scene.DETAIL)
+    world = World(detail=scene.DETAIL, geo=scene.GEO)
     G["scene"], G["world"] = scene, world
     print(f"{scene.name}: Karte in {time.time() - t0:.1f} s ({world.removed} Gebaeude nach Plan 1912 weggelassen), Dauer {scene.DUR:.2f} s", flush=True)
     if mode == "times":

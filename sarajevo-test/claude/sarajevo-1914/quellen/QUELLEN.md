@@ -16,6 +16,11 @@ Nur angesehen, nicht gespeichert (urheberrechtlich geschützt): Karte des Nation
 - Nur als Anmerkung: Mehmedbašić „links von der Kanzlei des Anwalts Dimović bei der Österreichisch-ungarischen Bank“, Grabež „zwischen Rathaus und Kaiserbrücke“.
 - Umgerechnete Werte: `ausgabe/abgleich-1914/standorte-laut-plan.txt`, Verfahren: `ausgabe/code/abgleich_1914.py`.
 
+## Bild und Küstenlinien (Cold Open, Aufnahme F5)
+
+- `Postkarte Appel-Quai 28-06-1914 (Commons).jpg`: Wikimedia Commons, „Franz Ferdinand & Sophie in Sarajevo Streets.jpg“, Postkarte von 1914, Fotograf unbekannt, gemeinfrei. Die Karte trägt den Aufdruck „Letzte Aufnahme des Thronfolgerpaares einige Sekunden vor dem Attentate. 28./VI. 1914.“; sie zeigt also die Rückfahrt, nicht 10:00 Uhr. Im Video steht sie nur als Ortsbild („APPEL QUAY · 28 JUNE 1914“), der Aufdruck ist abgeschnitten, damit nichts vorweggenommen wird. Auflösung nur 997×652 px.
+- `data/europa-kueste.txt`: Küstenlinien aus GSHHG (Wessel & Smith, LGPL), über das Python-Paket basemap ausgelesen. Im Bild steht „Coastlines: GSHHG“; gehört auch in die Videobeschreibung. Grenzen von 1914 sind nicht enthalten: Städte und „AUSTRIA-HUNGARY“ sind nur als Schrift gesetzt.
+
 ## Noch offen
 
 - Stadtplan 1913 im GeoPortOst (BV042770243) für die Prüfung einzelner Gebäude: Die Seite verlangt einen Bot-Schutz-Nachweis (Anubis); das wurde bewusst nicht umgangen. Bitte von Hand herunterladen und in `quellen/` legen.
