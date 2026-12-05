@@ -1,0 +1,690 @@
+#!/usr/bin/env python3
+"""Gemeinsamer Baustein fuer alle Szenen von "Sarajevo 1914": Karte (Look A2), Kamera, Punkte, Linien,
+Beschriftungen, Untertitel, Uhr, automatische Pruefung und Rendern.
+
+Eine Szene ist eine Unterklasse von Scene in einer eigenen Datei (s00_cold_open.py, s01_..., ...).
+Aufruf jeder Szenendatei, im Ordner sarajevo-1914:
+  python3 ausgabe/code/sXX_name.py stills 5.5 name=27      -> PNG-Standbilder nach ausgabe/standbilder/
+  python3 ausgabe/code/sXX_name.py check                   -> Pruefung: Texte im Bild, keine Ueberdeckung
+  python3 ausgabe/code/sXX_name.py video                   -> MP4 (Pfad steht in der Szene)
+Benoetigt: Pillow, numpy, ffmpeg, Schrift Inter (Pfad in INTER).
+"""
+import math, os, subprocess, sys, time
+from multiprocessing import Pool
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+W, H, FPS = 1920, 1080, 30
+INTER = "/usr/share/fonts/opentype/inter/"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # Ordner sarajevo-1914
+DATA = os.path.join(ROOT, "data", "sarajevo-osm.txt")
+SKIP_1912 = os.path.join(ROOT, "data", "gebaeude-1912.txt")   # aus abgleich_walny.py; "unbebaut" wird nicht gezeichnet
+
+# ---- Look A2
+BG, BUILD, BUILD_LINE, COURT = (10, 15, 25), (30, 40, 58), (52, 66, 90), (13, 19, 31)
+WORSHIP, WORSHIP_LINE = (44, 57, 80), (72, 90, 120)
+RIVER, RIVER_EDGE, BRIDGE, GREEN = (20, 44, 70), (40, 72, 106), (78, 90, 110), (14, 28, 32)
+STREET = (19, 27, 41)
+WARM, AMBER, INK, CAR = (255, 222, 168), (255, 184, 70), (14, 18, 28), (236, 240, 248)
+GREY = (92, 102, 122)                                  # Punkt, der seine Chance verpasst hat
+TEXT, TEXT_DIM, TEXT_WARM = (226, 232, 244), (198, 208, 226), (255, 236, 205)
+
+# ---- Welt: Dateneinheiten (1e-5 Grad) -> Meter -> Weltpixel
+MX = 111320 * math.cos(math.radians(43.858)) * 1e-5   # m je x-Einheit
+MY = 110950 * 1e-5                                     # m je y-Einheit
+UX0, UX1, UY0, UY1 = -60, 3560, -60, 1215              # gerasterter Ausschnitt
+PPM = 2.4 / MX                                         # Weltpixel je Meter
+WW, WH = int((UX1 - UX0) * MX * PPM), int((UY1 - UY0) * MY * PPM)
+SS = 2
+REF_W = 880.0                                          # Bildbreite (Einheiten), bei der Punkte ihre Nenngroesse haben
+MARGIN = 40                                            # Mindestabstand von Texten zum Bildrand (Pruefung)
+
+# Standorte (x, Versatz zur Mittellinie in y-Einheiten; + = Nordseite, - = Flussseite), siehe CLAUDE.md.
+# Quelle: amtlicher Lageplan von 1914 (Drz. arhiv NR BiH IV-15-2), eingepasst mit abgleich_1914.py.
+MEN = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
+PRINCIP_CORNER = (2384, 9)                             # nach der Bombe: Ecke Franz-Joseph-Strasse, Nordseite
+CAR_GAP_M = 10.4                                       # Meter zwischen den Wagen
+ARCHDUKE = 2                                           # dritter Wagen (Index ab 0, vom Kopf der Kolonne)
+# Orte in Dateneinheiten
+LATIN_CORNER = (2385, 482)                             # Uferstrasse x Franz-Joseph-Strasse (heute Zelenih beretki)
+FJ_STREET = [(2385, 482), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2083, 508), (1917, 489)]
+TOWN_HALL = (2838, 612)
+QUAY_EAST = 2850                                       # x, an dem die Kolonne vor dem Rathaus haelt
+
+
+def wx(ux):
+    return (ux - UX0) * MX * PPM
+
+
+def wy(uy):
+    return (UY1 - uy) * MY * PPM
+
+
+def load(path):
+    feats = []
+    for no, ln in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
+        if not ln.strip():
+            continue
+        k, extra, c = ln.split(";", 2)
+        nums = list(map(int, c.split(",")))
+        pts, x, y = [], 0, 0
+        for i in range(0, len(nums), 2):
+            x += nums[i]
+            y += nums[i + 1]
+            pts.append((x, y))
+        feats.append((k, extra, pts, no))
+    return feats
+
+
+def _inside(pt, poly):
+    x, y = pt
+    c = False
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (x1 - x0) * (y - y0) / (y1 - y0):
+            c = not c
+    return c
+
+
+class World:
+    """Statische Karte (dunkel und mit leuchtender Uferstrasse) und die Mittellinie der Uferstrasse."""
+
+    def __init__(self, path=DATA, skip_path=SKIP_1912):
+        feats = load(path)
+        skip = set()
+        if skip_path and os.path.exists(skip_path):
+            for ln in open(skip_path, encoding="utf-8"):
+                p = ln.strip().split(";")
+                if len(p) > 1 and p[1] == "unbebaut":
+                    skip.add(int(p[0]))
+        gone = [pts for k, e, pts, no in feats if k == "b" and no in skip]
+        self.removed = len(gone)
+        im = Image.new("RGB", (WW * SS, WH * SS), BG)
+        d = ImageDraw.Draw(im)
+        P = lambda pts: [(wx(x) * SS, wy(y) * SS) for x, y in pts]
+        wpx = lambda m: max(1, int(round(m * PPM * SS)))
+        for k, e, pts, no in feats:
+            if k == "g" and len(pts) > 2:
+                d.polygon(P(pts), fill=GREEN)
+        for k, e, pts, no in feats:
+            if k == "gi" and len(pts) > 2:
+                d.polygon(P(pts), fill=BG)
+        widths = {"primary": 11, "secondary": 10, "tertiary": 8, "residential": 6, "living_street": 5,
+                  "pedestrian": 5, "unclassified": 6, "secondary_link": 6, "tertiary_link": 6}
+        for k, e, pts, no in feats:
+            if k == "h":
+                d.line(P(pts), fill=STREET, width=wpx(widths.get(e.split("|")[0], 5)), joint="curve")
+        for k, e, pts, no in feats:
+            if k == "w" and e.startswith("river"):
+                d.line(P(pts), fill=RIVER_EDGE, width=wpx(31), joint="curve")
+                d.line(P(pts), fill=RIVER, width=wpx(28), joint="curve")
+            elif k == "w" and e.startswith("stream"):
+                d.line(P(pts), fill=RIVER, width=wpx(3), joint="curve")
+        for k, e, pts, no in feats:
+            if k == "W" and len(pts) > 2:
+                d.polygon(P(pts), fill=RIVER)
+        for k, e, pts, no in feats:
+            parts = e.split("|")
+            if k == "h" and len(parts) > 1 and parts[1] == "B":
+                d.line(P(pts), fill=BRIDGE, width=wpx(widths.get(parts[0], 5) + 1))
+        for k, e, pts, no in feats:
+            if k == "b" and len(pts) > 2 and no not in skip:
+                d.polygon(P(pts), fill=WORSHIP if e else BUILD)
+                d.line(P(pts), fill=WORSHIP_LINE if e else BUILD_LINE, width=SS, joint="curve")
+        for k, e, pts, no in feats:
+            if k == "bi" and len(pts) > 2 and not any(_inside(pts[0], g) for g in gone):
+                d.polygon(P(pts), fill=COURT)
+                d.line(P(pts), fill=BUILD_LINE, width=SS, joint="curve")
+        self.base = im.resize((WW, WH), Image.LANCZOS)
+        del im, d
+
+        quay = [pts for k, e, pts, no in feats if k == "h" and e.endswith("Obala Kulina bana")]
+        core = Image.new("L", (WW * SS, WH * SS), 0)
+        dc = ImageDraw.Draw(core)
+        for pts in quay:
+            dc.line(P(pts), fill=255, width=wpx(5), joint="curve")
+            for p in P(pts):
+                r = wpx(5) / 2
+                dc.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=255)
+        core = core.resize((WW, WH), Image.LANCZOS)
+        halo = Image.new("L", (WW, WH), 0)
+        dh = ImageDraw.Draw(halo)
+        for pts in quay:
+            dh.line([(wx(x), wy(y)) for x, y in pts], fill=255, width=int(22 * PPM), joint="curve")
+        halo = halo.filter(ImageFilter.GaussianBlur(13 * PPM / 1.36))
+        m = np.maximum(np.asarray(core, dtype=np.float32), np.asarray(halo, dtype=np.float32) * 0.6)
+        self.mask = Image.fromarray(m.astype(np.uint8), "L")
+        self.lit = self.base.copy()
+        self.lit.paste(Image.new("RGB", (WW, WH), WARM), (0, 0), self.mask)
+
+        self._quay_segs = quay
+        # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x
+        segs = [(a, b) for pts in quay for a, b in zip(pts, pts[1:]) if a[0] != b[0]]
+        x_lo = min(min(a[0], b[0]) for a, b in segs)
+        x_hi = max(max(a[0], b[0]) for a, b in segs)
+        qx = np.arange(x_lo, x_hi + 0.5, 1.0)
+        qy = np.full(len(qx), np.nan)
+        for j, x in enumerate(qx):
+            ys = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in segs
+                  if min(a[0], b[0]) <= x <= max(a[0], b[0])]
+            if ys:
+                qy[j] = (min(ys) + max(ys)) / 2
+        ok = ~np.isnan(qy)
+        self.qx, self.qy = qx, np.interp(qx, qx[ok], qy[ok])
+        self.qs = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(self.qx) * MX, np.diff(self.qy) * MY))])
+
+    def build_crowd(self, x0=1500, x1=2880, n=2400, seed=1914):
+        """Zuschauer am Strassenrand als feine Punkte (nur Andeutung, keine Daten). Eigene Maske in Weltgroesse."""
+        rnd = np.random.default_rng(seed)
+        m = Image.new("L", (WW * 2, WH * 2), 0)
+        d = ImageDraw.Draw(m)
+        for _ in range(n):
+            ux = rnd.uniform(x0, x1)
+            off = rnd.uniform(6.6, 9.4) if rnd.random() < 0.6 else -rnd.uniform(6.4, 8.2)     # Meter; + Nord, - Fluss
+            x, y = wx(ux) * 2, wy(self.quay_y(ux) + off / MY) * 2
+            r = rnd.uniform(0.55, 0.95) * PPM * 2
+            d.ellipse([x - r, y - r, x + r, y + r], fill=int(rnd.uniform(120, 230)))
+        self.crowd = m.resize((WW, WH), Image.LANCZOS)
+
+    def quay_y(self, ux):
+        return float(np.interp(ux, self.qx, self.qy))
+
+    def s_of_x(self, ux):
+        """Bogenlaenge (Meter ab dem Westende der Uferstrasse) zu einem x."""
+        return float(np.interp(ux, self.qx, self.qs))
+
+    def along(self, s):
+        """Punkt auf der Mittellinie bei Bogenlaenge s (Meter)."""
+        return float(np.interp(s, self.qs, self.qx)), float(np.interp(s, self.qs, self.qy))
+
+
+# ------------------------------------------------------------------ Hilfen
+def smooth(a, b, t):
+    if t <= a:
+        return 0.0
+    if t >= b:
+        return 1.0
+    x = (t - a) / (b - a)
+    return x * x * (3 - 2 * x)
+
+
+def smoother(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * x * (x * (x * 6 - 15) + 10)
+
+
+def ease_out_back(x):
+    x = max(0.0, min(1.0, x))
+    return 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2
+
+
+def window(t, a, b, fade=0.3):
+    """1 zwischen a und b, mit weichem Ein- und Ausblenden."""
+    return smooth(a, a + fade, t) * (1 - smooth(b - fade, b, t))
+
+
+def cam_path(keys, t):
+    """Kamera aus Schluesselbildern [(t, cx, cy, breite)], weich (Smootherstep) und im Zoom logarithmisch."""
+    if t <= keys[0][0]:
+        return keys[0][1:]
+    for (t0, x0, y0, w0), (t1, x1, y1, w1) in zip(keys, keys[1:]):
+        if t <= t1:
+            k = smoother((t - t0) / (t1 - t0))
+            return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, math.exp(math.log(w0) + (math.log(w1) - math.log(w0)) * k)
+    return keys[-1][1:]
+
+
+_fonts = {}
+
+
+def font(name, size):
+    key = (name, int(size))
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(INTER + name, int(size))
+    return _fonts[key]
+
+
+K = 4  # Ueberabtastung der beweglichen Elemente (Subpixel-genau, kein Ruckeln)
+_vig = None
+
+
+def vignette():
+    global _vig
+    if _vig is None:
+        yy, xx = np.mgrid[0:H, 0:W]
+        dd = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+        a = np.clip((dd - 0.62) / 0.8, 0, 1) ** 1.6 * 180
+        band = np.clip((yy - (H - 240)) / 240, 0, 1) ** 1.3 * 150      # dunkler Streifen fuer Untertitel
+        arr = np.zeros((H, W, 4), dtype=np.uint8)
+        arr[..., :3] = (4, 7, 13)
+        arr[..., 3] = np.clip(a + band, 0, 235).astype(np.uint8)
+        _vig = Image.fromarray(arr, "RGBA")
+    return _vig
+
+
+class Frame:
+    """Ein Bild in Arbeit: Projektion und Zeichenbefehle. Alle Positionen in Dateneinheiten."""
+
+    def __init__(self, scene, world, t, collect=None):
+        self.scene, self.world, self.t, self.col = scene, world, t, collect
+        self.cx, self.cy, self.cw = scene.camera(t)
+        self.s = W / (self.cw * MX)                        # Bildpixel je Meter
+        self.z = (REF_W / self.cw) ** 0.72                 # Punktgroesse folgt dem Zoom nur gedaempft
+        self.img = None
+        self.over = None
+
+    # -- Projektion
+    def scr(self, ux, uy):
+        return W / 2 + (ux - self.cx) * MX * self.s, H / 2 - (uy - self.cy) * MY * self.s
+
+    def quay(self, ux, off=0.0):
+        return self.scr(ux, self.world.quay_y(ux) + off)
+
+    def along(self, s_m, off_m=0.0):
+        ux, uy = self.world.along(s_m)
+        return self.scr(ux, uy + off_m / MY)
+
+    # -- Karte
+    def map(self):
+        w, sc = self.world, self.scene
+        bx0 = wx(self.cx) - (W / 2) / self.s * PPM
+        by0 = wy(self.cy) - (H / 2) / self.s * PPM
+        box = (bx0, by0, bx0 + W / self.s * PPM, by0 + H / self.s * PPM)
+        head = sc.light(self.t)                            # None = ganz hell, sonst x bis zu dem die Strasse leuchtet
+        if head is None:
+            fr = w.lit.resize((W, H), Image.LANCZOS, box=box)
+        else:
+            fr = w.base.resize((W, H), Image.LANCZOS, box=box)
+            if head > -1e8:
+                m = np.asarray(w.mask.resize((W, H), Image.LANCZOS, box=box), dtype=np.float32)
+                ux = self.cx + (np.arange(W) - W / 2) / self.s / MX
+                ramp = np.clip((head - ux) / 110.0, 0, 1)
+                ramp = ramp * ramp * (3 - 2 * ramp)
+                fr.paste(Image.new("RGB", (W, H), WARM), (0, 0), Image.fromarray((m * ramp[None, :]).astype(np.uint8), "L"))
+        ca = sc.crowd(self.t)
+        if ca > 0.01:
+            if not hasattr(w, "crowd"):
+                w.build_crowd()
+            m = w.crowd.resize((W, H), Image.LANCZOS, box=box).point(lambda v: int(v * 0.5 * ca))
+            fr.paste(Image.new("RGB", (W, H), (214, 222, 236)), (0, 0), m)
+        self.img = fr.convert("RGBA")
+
+    # -- Flaechige Elemente, subpixelgenau
+    def patch(self, cx, cy, half, fn):
+        half = int(math.ceil(half)) + 2
+        ix, iy = int(math.floor(cx)) - half, int(math.floor(cy)) - half
+        n = 2 * half + 1
+        x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + n, W), min(iy + n, H)
+        if x1 <= x0 or y1 <= y0:
+            return
+        big = Image.new("RGBA", (n * K, n * K), (0, 0, 0, 0))
+        fn(ImageDraw.Draw(big), (cx - ix) * K, (cy - iy) * K, K)
+        self.img.alpha_composite(big.reduce(K).crop((x0 - ix, y0 - iy, x1 - ix, y1 - iy)), (x0, y0))
+
+    def disc(self, x, y, r, fill, alpha=255):
+        self.patch(x, y, r, lambda d, a, b, k: d.ellipse([a - r * k, b - r * k, a + r * k, b + r * k], fill=fill + (int(alpha),)))
+
+    def ring(self, x, y, r, width, color, alpha):
+        if alpha < 2 or r < 1:
+            return
+        wd = max(1, int(round(width * K)))
+        self.patch(x, y, r + width, lambda d, a, b, k: d.ellipse([a - r * k, b - r * k, a + r * k, b + r * k],
+                                                                  outline=color + (int(alpha),), width=wd))
+
+    def glow(self, x, y, r, color, alpha):
+        if alpha < 1:
+            return
+        r = max(3.0, r)
+        n = int(math.ceil(r)) + 1
+        ix, iy = int(math.floor(x)), int(math.floor(y))
+        x0, y0 = ix - n, iy - n
+        bx0, by0, bx1, by1 = max(x0, 0), max(y0, 0), min(x0 + 2 * n + 1, W), min(y0 + 2 * n + 1, H)
+        if bx1 <= bx0 or by1 <= by0:
+            return
+        yy, xx = np.mgrid[-n:n + 1, -n:n + 1].astype(np.float32)
+        dd = np.sqrt((xx - (x - ix)) ** 2 + (yy - (y - iy)) ** 2) / r
+        arr = np.zeros((2 * n + 1, 2 * n + 1, 4), dtype=np.uint8)
+        arr[..., :3] = color
+        arr[..., 3] = (np.clip(1 - dd, 0, 1) ** 2.2 * alpha).astype(np.uint8)
+        self.img.alpha_composite(Image.fromarray(arr, "RGBA").crop((bx0 - x0, by0 - y0, bx1 - x0, by1 - y0)), (bx0, by0))
+
+    def note_dot(self, name, x, y, r):
+        if self.col is not None and -r < x < W + r and -r < y < H + r:
+            self.col["dots"].append((name, x, y, r))
+
+    def man(self, i, x, y, k=1.0, color=AMBER, alpha=1.0, halo=1.0, number=True, scale=1.0):
+        """Nummerierter Punkt eines Attentaeters. k = Aufplopp-Faktor, scale = Hervorhebung."""
+        z = self.z * scale
+        r = 14.5 * z * k
+        if r < 0.5 or alpha <= 0.01:
+            return
+        self.note_dot("Punkt %d" % (i + 1), x, y, 17 * z)
+        self.glow(x, y, 44 * z, color, 70 * halo * alpha)
+        fs = 17 * z
+        na = min(1.0, max(0.0, (fs - 8.5) / 2.5)) * alpha if number else 0.0
+
+        def fn(d, a, b, kk):
+            ro = r + 2.5 * z
+            d.ellipse([a - ro * kk, b - ro * kk, a + ro * kk, b + ro * kk], fill=INK + (int(255 * alpha),))
+            d.ellipse([a - r * kk, b - r * kk, a + r * kk, b + r * kk], fill=color + (int(255 * alpha),))
+            if k > 0.6 and na > 0:
+                d.text((a, b + 0.5 * kk), str(i + 1), font=font("Inter-Bold.otf", max(8, int(round(fs * kk)))),
+                       fill=INK + (int(255 * na),), anchor="mm")
+        self.patch(x, y, r + 3 * z, fn)
+
+    def car(self, i, x, y, alpha=1.0):
+        """Wagen i der Kolonne (0 = erster). Der dritte ist groesser und traegt einen Ring."""
+        if x < -40 or x > W + 40 or alpha <= 0.01:
+            return
+        z = self.z
+        the_car = i == ARCHDUKE
+        r = (7.5 if the_car else 5.6) * z
+        self.note_dot("Wagen %d" % (i + 1), x, y, (16.5 if the_car else 7.8) * z)
+        self.glow(x, y, 24 * z, CAR, 70 * alpha)
+        self.disc(x, y, r + 2.2 * z, INK, 255 * alpha)
+        self.disc(x, y, r, CAR, 255 * alpha)
+        if the_car:
+            self.ring(x, y, 14.5 * z, 2.0 * z, CAR, 245 * alpha)
+
+    def motorcade(self, head_s, alpha=1.0, n=6, reverse=False):
+        """Kolonne entlang der Uferstrasse; head_s = Bogenlaenge des ersten Wagens. reverse = Fahrt nach Westen."""
+        out = []
+        for i in range(n):
+            x, y = self.along(head_s + (i if reverse else -i) * CAR_GAP_M)
+            self.car(i, x, y, alpha)
+            out.append((x, y))
+        return out
+
+    # -- Linien (Route usw.) auf einer 2-fach ueberabgetasteten Ebene
+    def line(self, pts_units, color, width=4.0, alpha=1.0, dash=None, arrow=False, until=1.0):
+        """Linienzug in Dateneinheiten. dash = (Strich, Luecke) in Bildpixeln. until = gezeichneter Anteil (0..1)."""
+        if alpha <= 0.01 or until <= 0:
+            return
+        if self.over is None:
+            self.over = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(self.over)
+        p = [self.scr(*u) for u in pts_units]
+        seg = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(p, p[1:])]
+        total = sum(seg) * until
+        col = color + (int(255 * alpha),)
+        wd = max(1, int(round(width * 2)))
+
+        def piece(s0, s1):
+            pts, acc = [], 0.0
+            for (a, b), L in zip(zip(p, p[1:]), seg):
+                if L <= 0:
+                    continue
+                lo, hi = max(s0, acc), min(s1, acc + L)
+                if lo < hi:
+                    for s in (lo, hi):
+                        k = (s - acc) / L
+                        q = ((a[0] + (b[0] - a[0]) * k) * 2, (a[1] + (b[1] - a[1]) * k) * 2)
+                        if not pts or pts[-1] != q:
+                            pts.append(q)
+                acc += L
+            if len(pts) > 1:
+                d.line(pts, fill=col, width=wd, joint="curve")
+                for q in (pts[0], pts[-1]):
+                    d.ellipse([q[0] - wd / 2, q[1] - wd / 2, q[0] + wd / 2, q[1] + wd / 2], fill=col)
+            return pts
+        end = total - (width * 2.2 if arrow else 0)
+        if dash:
+            s = 0.0
+            last = None
+            while s < end:
+                last = piece(s, min(s + dash[0], end)) or last
+                s += dash[0] + dash[1]
+        else:
+            last = piece(0.0, max(end, 0.01))
+        if arrow and total > width * 3:
+            tip = piece(total - 0.02, total)                 # nur fuer die Richtung
+            a = piece(total - width * 3.2, total - width * 3.1)
+            if tip and a:
+                tx, ty = tip[-1]
+                ax, ay = a[0]
+                L = math.hypot(tx - ax, ty - ay) or 1
+                nx, ny = (ty - ay) / L, -(tx - ax) / L
+                hw = width * 2 * 1.5
+                d.polygon([(tx, ty), (ax + nx * hw, ay + ny * hw), (ax - nx * hw, ay - ny * hw)], fill=col)
+
+    def flush_lines(self):
+        if self.over is not None:
+            self.img.alpha_composite(self.over.reduce(2))
+            self.over = None
+
+    # -- Text
+    def text(self, name, xy, text, fnt, fill, alpha=1.0, spacing=0.0, anchor="l", shadow=True, check=True):
+        """Text mit Laufweite; xy = linke/mittlere/rechte Grundposition (oben). Wird fuer die Pruefung vermerkt."""
+        if alpha <= 0.01:
+            return None
+        d = ImageDraw.Draw(self.img)
+        ws = [d.textlength(c, font=fnt) for c in text]
+        total = sum(ws) + spacing * (len(text) - 1)
+        x, y = xy
+        if anchor == "m":
+            x -= total / 2
+        elif anchor == "r":
+            x -= total
+        x, y = round(x), round(y)
+        bb = d.textbbox((0, y), text, font=fnt)
+        box = (x, bb[1], x + total, bb[3])
+        a = int(255 * alpha)
+        xx = x
+        for c, w in zip(text, ws):
+            if shadow:
+                d.text((xx + 1.5, y + 1.5), c, font=fnt, fill=(4, 7, 13, int(200 * alpha)))
+            d.text((xx, y), c, font=fnt, fill=fill + (a,))
+            xx += w + spacing
+        if check and self.col is not None and alpha > 0.05:
+            self.col["texts"].append((name, box))
+        return box
+
+
+def card(f, name, cx, top, lines, alpha=1.0, pad=(18, 12), fill=(10, 15, 25), border=(52, 66, 90)):
+    """Kleine Tafel mit zentrierten Zeilen [(Text, Schrift, Farbe, Laufweite)]. cx = Mitte, top = Oberkante."""
+    if alpha <= 0.01:
+        return None
+    d = ImageDraw.Draw(f.img)
+    sizes = []
+    for text, fnt, colr, sp in lines:
+        wtot = sum(d.textlength(c, font=fnt) for c in text) + sp * (len(text) - 1)
+        asc, desc = fnt.getmetrics()
+        sizes.append((wtot, asc + desc))
+    wd = max(s[0] for s in sizes) + 2 * pad[0]
+    ht = sum(s[1] for s in sizes) + 6 * (len(lines) - 1) + 2 * pad[1]
+    x0 = min(max(cx - wd / 2, MARGIN + 4), W - MARGIN - 4 - wd)
+    box = (round(x0), round(top), round(x0 + wd), round(top + ht))
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).rounded_rectangle(box, radius=10, fill=fill + (int(225 * alpha),), outline=border + (int(255 * alpha),), width=2)
+    f.img.alpha_composite(lay)
+    y = top + pad[1]
+    for (text, fnt, colr, sp), (wtot, hh) in zip(lines, sizes):
+        f.text(name + "#z", ((box[0] + box[2]) / 2, y), text, fnt, colr, alpha, sp, "m", shadow=False, check=False)
+        y += hh + 6
+    if f.col is not None and alpha > 0.05:
+        f.col["texts"].append((name, box))
+    return box
+
+
+class Scene:
+    """Basisklasse. Eine Szene legt Text, Zeitplan, Kamera und Zeichnung fest."""
+    name = "szene"
+    out = "ausgabe/szene.mp4"
+    # Zeitplan: ALLE Zeitpunkte einer Szene stehen in ihrer Datei im Abschnitt "Zeitplan".
+    WPS = 2.6                 # Platzhalter-Tempo: Woerter je Sekunde (156 pro Minute)
+    LEAD, PAUSE, TAIL = 0.7, 0.4, 0.9
+    CAP_FADE = 0.25
+    FADE_IN = 0.0             # Aufblende aus Schwarz (nur Cold Open)
+    SCRIPT = []               # [(Text, Absatzende?)], \n fuer zweizeilige Untertitel
+    CAPTION_TIMES = None      # [(Start, Ende)] aus der Sprachaufnahme; ersetzt das Platzhalter-Tempo
+    HOLD = {}                 # {Untertitel-Index: zusaetzliche Sekunden Pause danach} fuer Bildereignisse ohne Text
+
+    def __init__(self):
+        self.CAPTIONS = []
+        t = self.LEAD
+        for i, (text, end) in enumerate(self.SCRIPT):
+            if self.CAPTION_TIMES:
+                self.CAPTIONS.append((self.CAPTION_TIMES[i][0], self.CAPTION_TIMES[i][1], text))
+                t = self.CAPTION_TIMES[i][1] + self.PAUSE
+                continue
+            dur = len(text.split()) / self.WPS
+            self.CAPTIONS.append((t, t + dur, text))
+            t += dur + (self.PAUSE if end else 0.0) + self.HOLD.get(i, 0.0)
+        self.DUR = math.ceil((t - self.PAUSE + self.TAIL) * FPS) / FPS
+        self.C = [c[0] for c in self.CAPTIONS]     # Startzeiten
+        self.E = [c[1] for c in self.CAPTIONS]     # Endzeiten
+        self.timing()
+
+    def timing(self):
+        """Hier legt die Szene ihre Bildereignisse fest, bezogen auf self.C / self.E."""
+
+    def camera(self, t):
+        return 2300.0, 457.0, 1096.0
+
+    def light(self, t):
+        return None
+
+    def crowd(self, t):
+        """Deckkraft der Zuschauer am Strassenrand (0 = keine)."""
+        return 0.0
+
+    def clock(self, t):
+        """(Vorsatz, Uhrzeit, Deckkraft). Vorsatz z. B. "AFTER" fuer ungefaehre Zeiten."""
+        return "", "10:00", 1.0
+
+    def draw(self, f):
+        """Elemente auf der Karte (unter der Vignette)."""
+
+    def draw_top(self, f):
+        """Beschriftungen ueber der Vignette."""
+
+    # -- ein Bild
+    def render(self, world, t, collect=None):
+        f = Frame(self, world, t, collect)
+        f.map()
+        self.draw(f)
+        f.flush_lines()
+        f.img.alpha_composite(vignette())
+        self.draw_top(f)
+        f.flush_lines()
+        pre, clk, ha = self.clock(t)
+        if ha > 0.01:
+            d = ImageDraw.Draw(f.img)
+            fc = font("InterDisplay-Bold.otf", 76)
+            d.text((W - 84, 60), clk, font=fc, fill=(255, 240, 214, int(255 * ha)), anchor="ra")
+            bb = d.textbbox((W - 84, 60), clk, font=fc, anchor="ra")
+            if collect is not None:
+                collect["texts"].append(("Uhr", bb))
+            if pre:
+                f.text("Uhr-Vorsatz", (bb[0] - 16, 104), pre, font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r")
+            f.text("Datum", (W - 86, 148), "SARAJEVO · 28 JUNE 1914", font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r", shadow=False)
+            fo = font("Inter-Medium.otf", 16)
+            osm = "Map data © OpenStreetMap contributors"
+            d.text((84, H - 50), osm, font=fo, fill=(150, 160, 180, int(190 * ha)), anchor="ls")
+            if collect is not None:
+                collect["texts"].append(("Kartenhinweis", d.textbbox((84, H - 50), osm, font=fo, anchor="ls")))
+        d = ImageDraw.Draw(f.img)
+        cap = font("Inter-Medium.otf", 38)
+        for a0, a1, text in self.CAPTIONS:
+            if a0 - 0.05 <= t <= a1 + 0.05:
+                al = smooth(a0, a0 + self.CAP_FADE, t) * (1 - smooth(a1 - self.CAP_FADE, a1, t))
+                lines = text.split("\n")
+                y = H - 122 - (len(lines) - 1) * 26
+                for ln in lines:
+                    d.text((W / 2 + 2, y + 2), ln, font=cap, fill=(0, 0, 0, int(210 * al)), anchor="mm")
+                    d.text((W / 2, y), ln, font=cap, fill=(246, 248, 252, int(255 * al)), anchor="mm")
+                    if al > 0.02 and collect is not None:
+                        collect["texts"].append(("Untertitel", d.textbbox((W / 2, y), ln, font=cap, anchor="mm")))
+                    y += 52
+        out = f.img.convert("RGB")
+        if self.FADE_IN > 0 and t < self.FADE_IN:
+            out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, smooth(0.0, self.FADE_IN, t))
+        return out
+
+
+# ------------------------------------------------------------------ Rendern
+G = {}
+
+
+def _bytes(i):
+    return G["scene"].render(G["world"], i / FPS).tobytes()
+
+
+def _check(i):
+    """Prueft ein Bild: Texte im Bild (mit Rand), Texte ueberdecken keine Punkte und einander nicht."""
+    t = i / FPS
+    col = {"texts": [], "dots": []}
+    G["scene"].render(G["world"], t, col)
+    bad = []
+    for name, (x0, y0, x1, y1) in col["texts"]:
+        if x0 < MARGIN or y0 < MARGIN / 2 or x1 > W - MARGIN or y1 > H - MARGIN / 2:
+            bad.append(f"{t:6.2f} s  {name}: zu nah am Bildrand oder abgeschnitten")
+        for dn, x, y, r in col["dots"]:
+            nx, ny = min(max(x, x0), x1), min(max(y, y0), y1)
+            if (nx - x) ** 2 + (ny - y) ** 2 < (r + 4) ** 2:
+                bad.append(f"{t:6.2f} s  {name} ueberdeckt {dn}")
+    tx = col["texts"]
+    for a in range(len(tx)):
+        for b in range(a + 1, len(tx)):
+            (n1, (a0, b0, a1, b1)), (n2, (c0, d0, c1, d1)) = tx[a], tx[b]
+            if n1.split("#")[0] != n2.split("#")[0] and a0 < c1 and c0 < a1 and b0 < d1 and d0 < b1:
+                bad.append(f"{t:6.2f} s  {n1} ueberdeckt {n2}")
+    return bad
+
+
+def main(scene):
+    mode = sys.argv[1] if len(sys.argv) > 1 else "video"
+    t0 = time.time()
+    world = World()
+    G["scene"], G["world"] = scene, world
+    print(f"{scene.name}: Karte in {time.time() - t0:.1f} s ({world.removed} Gebaeude nach Plan 1912 weggelassen), Dauer {scene.DUR:.2f} s", flush=True)
+    if mode == "times":
+        for i, (a0, a1, text) in enumerate(scene.CAPTIONS):
+            print(f"  {i:2d} {a0:6.2f}-{a1:6.2f}  {text.splitlines()[0][:70]}")
+        return
+    if mode == "stills":
+        outdir = os.path.join(ROOT, "ausgabe", "standbilder")
+        args = sys.argv[2:]
+        if args and args[0].startswith("--dir="):
+            outdir = os.path.join(ROOT, args.pop(0)[6:])
+        os.makedirs(outdir, exist_ok=True)
+        for a in args:
+            nm, _, sec = a.rpartition("=")
+            fn = os.path.join(outdir, (nm or f"{scene.name}_{float(sec):05.1f}".replace(".", "_")) + ".png")
+            scene.render(world, float(sec)).save(fn)
+            print("gespeichert", os.path.relpath(fn, ROOT))
+        return
+    if mode == "sheet":
+        ims = [scene.render(world, float(a)).resize((960, 540), Image.LANCZOS) for a in sys.argv[3:]]
+        cols = 2
+        sh = Image.new("RGB", (960 * cols, 540 * ((len(ims) + 1) // 2)))
+        for i, im in enumerate(ims):
+            sh.paste(im, ((i % cols) * 960, (i // cols) * 540))
+        sh.save(sys.argv[2])
+        return
+    n = int(round(scene.DUR * FPS))
+    if mode == "check":
+        with Pool(os.cpu_count()) as pool:
+            res = [b for bad in pool.imap(_check, range(0, n, 3), chunksize=8) for b in bad]
+        print(f"Pruefung {scene.name}: {len(range(0, n, 3))} Bilder, {len(res)} Verstoesse")
+        seen = set()
+        for b in res:
+            key = b[9:]
+            if key not in seen:
+                seen.add(key)
+                print("  " + b)
+        sys.exit(1 if res else 0)
+    out = os.path.join(ROOT, scene.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+           "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
+           "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    with Pool(os.cpu_count()) as pool:
+        for i, b in enumerate(pool.imap(_bytes, range(n), chunksize=8)):
+            p.stdin.write(b)
+            if i % 300 == 0:
+                print(f"  Bild {i}/{n}  {time.time() - t0:.0f} s", flush=True)
+    p.stdin.close()
+    if p.wait() != 0:
+        sys.exit("ffmpeg fehlgeschlagen")
+    print(f"fertig {scene.out}, {n} Bilder, {time.time() - t0:.0f} s gesamt")
