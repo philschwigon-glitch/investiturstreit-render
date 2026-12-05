@@ -12,7 +12,7 @@ Benoetigt: Pillow, numpy, ffmpeg, Schrift Inter (Pfad in INTER).
 import math, os, subprocess, sys, time
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 30
 INTER = "/usr/share/fonts/opentype/inter/"
@@ -184,6 +184,8 @@ class Raster:
 
 SEA, LAND_FAR, COAST_LINE = (7, 13, 25), (27, 37, 55), (70, 98, 136)   # Europa-Ansicht; nah an der Stadt hat Land die Farbe des Kartengrunds
 COAST = os.path.join(ROOT, "data", "europa-kueste.txt")
+BORDERS_1914 = os.path.join(ROOT, "data", "grenzen-1914.txt")     # Staaten von 1914: Name;Laenge,Breite,... je Flaeche
+BORDER_LINE = (58, 76, 106)
 LON0, LAT0 = 18.4050, 43.8530                          # Ursprung der Dateneinheiten
 
 
@@ -195,7 +197,7 @@ def lonlat(lon, lat):
 class GeoRaster:
     """Kuestenlinien (GSHHG) fuer die Einordnung: Europa oder Balkan, in Dateneinheiten."""
 
-    def __init__(self, tag, box, px_per_deg):
+    def __init__(self, tag, box, px_per_deg, regions=()):
         (lo0, la0, lo1, la1) = box
         self.ux0, self.uy1 = lonlat(lo0, la1)
         self.ppu = px_per_deg / 1e5
@@ -215,6 +217,24 @@ class GeoRaster:
                     de.line(pts + pts[:1], fill=255, width=3)
         self.land = land.resize((self.ww, self.wh), Image.LANCZOS)
         self.edge = edge.resize((self.ww, self.wh), Image.LANCZOS)
+        self.regions, self.border = {}, None
+        if regions and os.path.exists(BORDERS_1914):          # Staaten von 1914, an der Kueste auf GSHHG beschnitten
+            masks = {n: Image.new("L", (self.ww * 2, self.wh * 2), 0) for n in regions}
+            bl = Image.new("L", (self.ww * 2, self.wh * 2), 0)
+            for ln in open(BORDERS_1914, encoding="utf-8"):
+                if ln.startswith("#") or ";" not in ln:
+                    continue
+                name, co = ln.strip().split(";")[:2]
+                v = [float(a) for a in co.split(",")]
+                pts = [((lonlat(v[i], 0)[0] - self.ux0) * self.ppu * 2, (self.uy1 - lonlat(0, v[i + 1])[1]) * MY * self.ppm * 2) for i in range(0, len(v), 2)]
+                if len(pts) < 3:
+                    continue
+                if name in masks:
+                    ImageDraw.Draw(masks[name]).polygon(pts, fill=255)
+                ImageDraw.Draw(bl).line(pts + pts[:1], fill=255, width=3)
+            for n, m in masks.items():
+                self.regions[n] = ImageChops.multiply(m.resize((self.ww, self.wh), Image.LANCZOS).filter(ImageFilter.MaxFilter(5)), self.land)   # 2 px weiter: Kuestensaum
+            self.border = ImageChops.multiply(bl.resize((self.ww, self.wh), Image.LANCZOS), self.land)
 
     def wx(self, ux):
         return (ux - self.ux0) * self.ppu
@@ -254,7 +274,7 @@ DETAIL_W = (240.0, 300.0)                              # Bildbreite: darunter nu
 class World:
     """Statische Karte (dunkel und mit leuchtender Uferstrasse) und die Mittellinie der Uferstrasse."""
 
-    def __init__(self, path=DATA, skip_path=SKIP_1912, detail=False, geo=False):
+    def __init__(self, path=DATA, skip_path=SKIP_1912, detail=False, geo=False, regions=()):
         feats = load(path)
         skip = set()
         if skip_path and os.path.exists(skip_path):
@@ -269,7 +289,7 @@ class World:
         box = detail if isinstance(detail, tuple) else DETAIL_BOX
         self.detail = Raster(feats, skip, gone, quay, *box, DETAIL_PPU, 2) if detail else None
         # Einordnung: Balkan (fein) vor Europa (grob); das erste Raster, das den Bildausschnitt deckt, wird benutzt
-        self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330), GeoRaster("E", (-13, 32, 46, 64), 80)] if geo else []
+        self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330), GeoRaster("E", (-13, 28, 56, 64), 80, regions)] if geo else []
 
         self._quay_segs = quay
         # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x
@@ -345,7 +365,10 @@ def cam_path(keys, t):
             continue
         if t <= t1:
             k = smoother((t - t0) / (t1 - t0))
-            return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, math.exp(math.log(w0) + (math.log(w1) - math.log(w0)) * k)
+            wd = math.exp(math.log(w0) + (math.log(w1) - math.log(w0)) * k)
+            if max(w0, w1) > 8 * min(w0, w1):              # grosser Zoom: Mitte wandert mit der Bildbreite, das nahe Ziel bleibt im Bild
+                k = (wd - w0) / (w1 - w0)
+            return x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, wd
     return keys[-1][1:]
 
 
@@ -451,6 +474,14 @@ class Frame:
         land = tuple(int(a + (b - a) * k) for a, b in zip(BG, LAND_FAR))
         fr = Image.new("RGB", (W, H), SEA)
         fr.paste(Image.new("RGB", (W, H), land), (0, 0), sample(g.land, g.box(self), 0))
+        if g.border is not None:
+            sc = self.scene
+            for name, colr, a in sc.regions(self.t):
+                if a > 0.01 and name in g.regions:
+                    fr.paste(Image.new("RGB", (W, H), colr), (0, 0), sample(g.regions[name], g.box(self), 0).point(lambda v, a=a: int(v * a)))
+            b = sc.borders(self.t)
+            if b > 0.01:
+                fr.paste(Image.new("RGB", (W, H), BORDER_LINE), (0, 0), sample(g.border, g.box(self), 0).point(lambda v: int(v * b)))
         fr.paste(Image.new("RGB", (W, H), COAST_LINE), (0, 0), sample(g.edge, g.box(self), 0).point(lambda v: int(v * 0.8)))
         r = w.main
         x0, y0 = self.scr(UX0, UY1)
@@ -826,6 +857,16 @@ class Scene:
         """(Text, Deckkraft) des Datenhinweises unten links; None = wie die Uhr."""
         return None
 
+    REGIONS = ()              # Namen aus data/grenzen-1914.txt, die als Flaechen gebraucht werden
+
+    def regions(self, t):
+        """[(Name, Farbe, Deckkraft)]: Staaten von 1914, die in der Europa-Ansicht gefuellt werden."""
+        return []
+
+    def borders(self, t):
+        """Deckkraft der Grenzlinien von 1914 in der Europa-Ansicht."""
+        return 0.0
+
     def glow(self, t):
         """Staerke des Leuchtens der Uferstrasse (1 = voll). In Nahaufnahmen gedaempft, sonst fuellt es das Bild."""
         return 1.0
@@ -934,7 +975,7 @@ def _check(i):
 def main(scene):
     mode = sys.argv[1] if len(sys.argv) > 1 else "video"
     t0 = time.time()
-    world = World(detail=scene.DETAIL, geo=scene.GEO)
+    world = World(detail=scene.DETAIL, geo=scene.GEO, regions=scene.REGIONS)
     G["scene"], G["world"] = scene, world
     print(f"{scene.name}: Karte in {time.time() - t0:.1f} s ({world.removed} Gebaeude nach Plan 1912 weggelassen), Dauer {scene.DUR:.2f} s", flush=True)
     if mode == "times":

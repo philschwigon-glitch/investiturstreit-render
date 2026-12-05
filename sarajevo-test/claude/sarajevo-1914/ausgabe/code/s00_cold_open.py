@@ -9,6 +9,18 @@ CITIES = [("VIENNA", 16.37, 48.21), ("BELGRADE", 20.46, 44.82), ("ROME", 12.50, 
 SARAJEVO = (2300.0, 457.0)          # Bildmitte der nahen Einstellung; die Europa-Ansicht bleibt darauf zentriert
 
 
+EUROPE = lonlat(21.0, 46.5)                      # Mitte der zweiten Europa-Ansicht
+EMPIRE_FILL = [(112, 80, 42), (92, 82, 58), (104, 70, 54), (120, 96, 50)]      # je Reich leicht anders, damit sie sich trennen
+EMPIRE_FLASH = (255, 200, 120)
+BORDER_CREDIT = "CShapes 2.0 via historical-world-geojson (CC BY 4.0)"
+# Tote 1914-1918, Soldaten und Zivilisten, in Millionen (von, bis, Nachkommastellen); Quelle siehe quellen/QUELLEN.md
+DEATHS = [("AUSTRIA-HUNGARY", 18.6, 48.0, 1.8, 2.1, 1, True), ("GERMANY", 10.4, 51.4, 2.2, 2.8, 1, True),
+          ("RUSSIA", 38.0, 54.0, 2.8, 3.4, 1, True), ("OTTOMAN EMPIRE", 38.5, 38.9, 2.8, 3.3, 1, True),
+          ("FRANCE", 2.4, 47.2, 1.7, 1.7, 1, False), ("UNITED KINGDOM", -1.8, 53.2, 0.9, 1.0, 1, False),
+          ("ITALY", 12.3, 43.3, 1.1, 1.3, 1, False), ("SERBIA", 21.0, 43.6, 0.75, 1.25, 2, False),
+          ("ROMANIA", 26.0, 45.3, 0.6, 0.7, 1, False)]
+
+
 class ColdOpen(Scene):
     name = "s00-cold-open"
     out = "ausgabe/cold-open.mp4"
@@ -63,8 +75,11 @@ class ColdOpen(Scene):
         self.T_PHOTO = (C[11] - 0.1, C[12] - 0.15)  # Postkarte von 1914: der Wagen auf dem Appel-Quai
         self.T_GO, self.T_STOP = C[12] - 0.2, C[12] + 3.6           # "past all six": faehrt los, haelt vor dem ersten Mann
         self.CAR_START_X, self.CAR_STOP_M = 1700.0, 22.0
-        self.T_EMP = WT[13][14] - 0.35              # "four empires"
-        self.T_EMP_OFF = E[14] + 0.1
+        self.T_EMP = WT[13][14] - 0.35              # "four empires": hinaus auf Europa, die vier Reiche leuchten nacheinander auf
+        self.T_W_OUT, self.T_W_IN, self.T_W_BACK = self.T_EMP - 0.95, E[14] + 0.4, E[14] + 1.55
+        self.EMP_STEP = 0.3
+        self.T_DEAD = C[14] + 0.1                   # "sixteen million": Zahlen je Land steigen
+        self.DEAD_STEP, self.DEAD_RISE = 0.1, 1.5
         self.T_PULL = C[17] - 0.3                   # "from up here": Kamera steigt in die Totale
         self.T_TITLE = (WT[19][0] - 0.05, WT[19][2] - 0.05)         # "One street", "one hour"
         sx, sy = SARAJEVO
@@ -73,7 +88,9 @@ class ColdOpen(Scene):
                     (self.T_NEAR[0], 2120, 411, 170), (self.T_NEAR[1], 2122, 411, 146),
                     (self.T_NEAR[1], 2296, 456, 1050), (self.T_WEST, 2300, 457, 1070),
                     (self.T_WEST, 1800, 368, 420), (self.T_GO, 1810, 369, 400),
-                    (self.T_STOP - 0.2, 2190, 432, 1000), (self.T_PULL, 2170, 428, 900),
+                    (self.T_STOP - 0.2, 2190, 432, 1000), (self.T_W_OUT, 2188, 432, 990),
+                    (self.T_EMP + 0.1, EUROPE[0], EUROPE[1], 6.6e6), (self.T_W_IN, EUROPE[0], EUROPE[1], 6.4e6),
+                    (self.T_W_BACK, 2182, 430, 960), (self.T_PULL, 2170, 428, 900),
                     (self.T_PULL + 5.2, 1850, 545, 2400), (self.DUR, 1850, 545, 2450)]
 
     def camera(self, t):
@@ -98,8 +115,27 @@ class ColdOpen(Scene):
         """0 = Stadt, 1 = ganz Europa (fuer Beschriftungen)."""
         return smooth(math.log(2e5), math.log(1.5e6), math.log(self.camera(t)[2]))
 
+    REGIONS = ("AUSTRIA-HUNGARY", "GERMANY", "RUSSIA", "OTTOMAN")
+
+    def regions(self, t):
+        if t < self.T_W_OUT:
+            return []
+        dim = smooth(self.T_DEAD - 0.3, self.T_DEAD + 0.6, t)          # nach dem Aufleuchten: gedaempft unter den Zahlen
+        out = []
+        for i, n in enumerate(self.REGIONS):
+            a = smooth(self.T_EMP + i * self.EMP_STEP, self.T_EMP + i * self.EMP_STEP + 0.3, t)
+            flash = a * (1 - smooth(self.T_EMP + i * self.EMP_STEP + 0.3, self.T_EMP + i * self.EMP_STEP + 0.9, t))
+            c = tuple(int(u + (v - u) * flash) for u, v in zip(EMPIRE_FILL[i], EMPIRE_FLASH))
+            out.append((n, c, a * (0.92 - 0.14 * dim) * self.europe(t)))
+        return out
+
+    def borders(self, t):
+        return 0.0 if t < self.T_W_OUT else self.europe(t)
+
     def credit(self, t):
         if self.camera(t)[2] > 3400:
+            if t > self.T_W_OUT:
+                return "Borders of 1914: " + BORDER_CREDIT + " · Coastlines: GSHHG · Deaths: estimates, see description", self.europe(t)
             return "Coastlines: GSHHG", self.europe(t)
         return "Map data © OpenStreetMap contributors", self.city(t)
 
@@ -120,7 +156,7 @@ class ColdOpen(Scene):
             f.glow(x, y, 46, WARM, 150 * pa)
             f.disc(x, y, 8.5, INK, 255 * pa)
             f.disc(x, y, 6, WARM, 255 * pa)
-            ea = self.europe(t)
+            ea = self.europe(t) if t < self.T_W_OUT else 0.0
             for nm, lo, la in CITIES:
                 cx, cy = f.scr(*lonlat(lo, la))
                 f.disc(cx, cy, 4, GREY, 255 * ea)
@@ -196,7 +232,7 @@ class ColdOpen(Scene):
     def draw_top(self, f):
         t = f.t
         # Europa: Staedte zur Einordnung
-        ea = self.europe(t)
+        ea = self.europe(t) if t < self.T_W_OUT else 0.0
         if ea > 0.01:
             x, y = f.scr(2300, 457)
             la = ea * smooth(self.T_EU - 0.15, self.T_EU + 0.2, t)
@@ -221,12 +257,31 @@ class ColdOpen(Scene):
         a = window(t, *self.T_PHOTO, 0.3)
         if a > 0.01:
             self.photo(f, a, t)
-        a = window(t, self.T_EMP - 0.2, self.T_EMP_OFF, 0.4)
-        if a > 0.01:
-            for i, (nm, x) in enumerate(zip(["AUSTRIA-HUNGARY", "GERMANY", "RUSSIA", "OTTOMAN EMPIRE"], (300, 700, 1010, 1360))):
-                out = smooth(self.T_EMP + 1.3 + 0.55 * i, self.T_EMP + 1.9 + 0.55 * i, t)       # erlischt
-                colr = tuple(int(u + (v - u) * out) for u, v in zip(TEXT_WARM, GREY))
-                label(f, "Reich %d" % i, x, 222, nm, "Inter-Bold.otf", 26, colr, a * (1 - 0.45 * out), 5)
+        # zweite Europa-Ansicht: vier Reiche, dann Tote je Land (Schaetzungen, Grenzen von 1914)
+        wa = self.europe(t) * (1 - smooth(self.T_W_IN, self.T_W_IN + 0.25, t)) if t >= self.T_W_OUT else 0.0
+        if wa > 0.01:
+            chk = f.cw > 6.2e6
+            d = ImageDraw.Draw(f.img)
+            ei = 0
+            for j, (nm, lo, la, lo_m, hi_m, dec, emp) in enumerate(DEATHS):
+                cx, cy = f.scr(*lonlat(lo, la))
+                if emp:
+                    na = wa * smooth(self.T_EMP + ei * self.EMP_STEP, self.T_EMP + ei * self.EMP_STEP + 0.3, t)
+                    ei += 1
+                else:
+                    na = wa * smooth(self.T_DEAD + j * self.DEAD_STEP - 0.1, self.T_DEAD + j * self.DEAD_STEP + 0.2, t)
+                label(f, "Land " + nm, cx, cy, nm, "Inter-Bold.otf", 21 if emp else 17, TEXT_WARM if emp else TEXT_DIM, na, 3.5 if emp else 2.5, check=chk)
+                k = 1 - (1 - max(0.0, min(1.0, (t - self.T_DEAD - j * self.DEAD_STEP) / self.DEAD_RISE))) ** 3
+                if k > 0:
+                    fm = "%%.%df" % dec
+                    txt = (fm % (lo_m * k) if lo_m == hi_m else (fm + "–" + fm) % (lo_m * k, hi_m * k)) + " M"
+                    label(f, "Tote " + nm, cx, cy + (36 if emp else 30), txt, "InterDisplay-Bold.otf", 38 if emp else 30, TEXT, wa, 0.5, check=chk)
+                    bw = font("InterDisplay-Bold.otf", 38 if emp else 30).getlength(txt) / 2
+                    bx, by = cx - bw - 18, cy + (55 if emp else 45)
+                    d.rectangle([bx, by - hi_m * k * 14, bx + 8, by], fill=(AMBER if emp else GREY) + (int(255 * wa),))
+            ta = wa * smooth(self.T_DEAD, self.T_DEAD + 0.4, t)
+            label(f, "Tote Titel", W / 2 - 60, 100, "DEATHS 1914–1918 · SOLDIERS AND CIVILIANS", "Inter-Bold.otf", 24, TEXT_WARM, ta, 4, check=chk)
+            label(f, "Tote Titel 2", W / 2 - 60, 134, "Estimates within the borders of 1914. All countries together: 15 to 22 million.", "Inter-Medium.otf", 19, TEXT_DIM, ta, 0.5, check=chk)
         for j, (tx, tt) in enumerate(zip(("ONE STREET.", "ONE HOUR."), self.T_TITLE)):
             a = smooth(tt, tt + 0.35, t)
             if a > 0.01:
