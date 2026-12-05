@@ -1,5 +1,4 @@
 # Bericht: Cold Open
-
 - **Technik:** Python (Pillow, numpy) + ffmpeg/libx264 (CRF 16). Die Karte wird einmal groß gerastert (8688×4229 px) und je Bild mit Lanczos subpixelgenau auf den Kameraausschnitt gerechnet; Punkte 4-fach überabgetastet. Quelle: `code/cold_open.py`.
 - **Erneut erzeugen** (im Ordner `sarajevo-1914`): `python3 ausgabe/code/cold_open.py video data/sarajevo-osm.txt ausgabe/cold-open.mp4`; davor `check …` (Prüfung) und `stills … ausgabe name=sekunde`.
 - **Ergebnis:** 1920×1080, 30 B/s, H.264, ohne Tonspur, 51,7 s (1551 Bilder), 29 MB.
