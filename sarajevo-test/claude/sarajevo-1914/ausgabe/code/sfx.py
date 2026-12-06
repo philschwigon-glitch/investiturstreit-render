@@ -114,7 +114,7 @@ def events():
         if mod == "s01_programme":          # "Look at the map": Zoom hinaus auf die drei Laender
             ev = [e for e in ev if not (e[1] in ("card", "move") and abs(e[0] - sc.T_BOSNIA[0]) < 1.6)]
             ev.append((sc.T_BOSNIA[0], "zoomout", "T_BOSNIA"))
-        ev = sorted(e for e in ev if 0.3 <= e[0] < sc.DUR - 0.3)
+        ev = sorted(e for e in ev if (0.3 <= e[0] or e[1] == "shimmer") and e[0] < sc.DUR - 0.3)
         shots = [e[0] for e in ev if e[1] == "shot"]
         if shots:                           # nach den Schuessen 4 s nichts ausser dem Nachhall
             ev = [e for e in ev if e[1] == "shot" or not (shots[0] - 1.0 < e[0] < shots[-1] + 4.0)]
