@@ -374,7 +374,7 @@ class ThirtySevenDays(Scene):
                 else:
                     nm = smooth(self.T_NOMATTER, self.T_NOMATTER + 0.3, t)
                     l2 = "it doesn't matter" if nm > 0.5 else "the investigator's answer"
-                    lines, a = [("NO PROOF", fb, mix((130, 226, 170), (120, 128, 146), nm), 2), (l2, fm, mix(TEXT, RED, nm), 0.5)], window(t, self.T_NOPROOF, self.DAYS[0][0] + 0.2, 0.3)
+                    lines, a = [("NO PROOF", fb, mix((130, 226, 170), (120, 128, 146), nm), 2), (l2, fm, mix(TEXT, RED, nm), 0.5)], window(t, self.T_NOPROOF, self.DAYS[0][0] - 0.3, 0.25)
                 if lines:
                     card(f, "Tafel Nah", CX, TOP, lines, reg * a)
                 self.voices(f, reg * window(t, *self.T_MEN, 0.3), t, C[6], 0.0, False, 0.0, "wanted to crush Serbia for years" if t < C[7] else "now they've got their reason")
@@ -409,7 +409,7 @@ class ThirtySevenDays(Scene):
                    (self.ST["FRENCH REPUBLIC"][4], 3.4, 45.6, "RUSSIA'S PARTNER"), (self.ST[UK_][4], -1.6, 54.3, "BELGIUM'S PROTECTOR")]
             for j, (t0, lo, la, txt) in enumerate(fr_):
                 self.geo_label(f, "Freund %d" % j, lo, la, txt, 17, FLASH, wideeu * window(t, t0 + 0.2, t0 + 4.5, 0.3), 2)
-            a = fa * window(t, self.DAYS[0][0], self.T_37 - 0.1, 0.3)
+            a = fa * window(t, self.DAYS[0][0] + 0.05, self.T_37 - 0.1, 0.3)
             if a > 0.01:
                 i = max(j for j, d in enumerate(self.DAYS) if t >= d[0])
                 cur = self.DAYS[i]
