@@ -149,3 +149,12 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
   Investigation, 2B Suspense Pulse Ambient; 3 Countdown Suspense Pulse (Versatz 30,5 s, Höhepunkt auf dem ersten Schuss
   536,67 s, harter Schnitt); 4 Slow Sad Ominous Cinematic Piano ab 542 s; 5A Epic Strings Trailer (ab 675,5 s), 5B Dramatic Tension.
 - Erst nach der Entscheidung des Nutzers in den Film mischen.
+
+## Musik eingebaut (6.12.2026)
+- Wahl des Nutzers: 1C, 2B, 3+4, 5B; alles leiser, Abschnitt 5 früher. Fassung `ausgabe/vertont/f5c-komplett-musik.mp4`
+  (Bild aus `f5c-komplett.mp4` kopiert, Ton neu). Befehl:
+  `python3 ausgabe/code/musikprobe.py $S/sfx_neu.wav $S/ton_musik.wav 0 831.3 scifi.mp3:0.5:291:0:-37:2:4 pulse.mp3:288:469.5:0:-37:3:4
+  countdown.wav:467.2:536.67:30.5:-35:3:0 slowsad.mp3:542:656:0:-35:2.5:6 dramatic.mp3:652:831.3:5:-37:3:5`, dann
+  `ffmpeg -i f5c-komplett.mp4 -i ton_musik.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k`.
+- Die Envato-Musikdateien liegen NICHT im Repo (Repo ist öffentlich, Weitergabe der Rohdateien nicht erlaubt); bei Bedarf neu aus Drive laden.
+- 14 Epidemic-Töne für diese Fassung neu heruntergeladen.

@@ -55,3 +55,10 @@ Offen: Lizenzangabe und Aufnahmedatum jeder Vorlage auf der Commons-Seite nachse
 
 - Weitere KI-Bilder (Higgsfield, GPT Image 2.6; das Foto des Paares diente nur als Anhalt für Ähnlichkeit und Kleidung): `bilder/paar-im-wagen.png` (neu: vier Personen, Fahrer und Offizier vorn), `bilder/im-wagen-nach-den-schuessen.png` (erfundene Szene nach den Schüssen, ohne Blut; Haltung der Personen nicht belegt), `bilder/portraet-franz-ferdinand.png`, `bilder/wagen-am-kai.png` (ersetzt im Cold Open die Postkarte von 1914; die Postkarte liegt weiter in `quellen/`, wird aber nicht mehr gezeigt).
 - Geräusche in `audio/geraeusche/`: Aufnahmen aus der Epidemic-Sound-Bibliothek, über das Higgsfield-Konto des Nutzers geladen, vom Nutzer aus je drei Vorschlägen gewählt: „Whoosh, Airy, Clean, Crisp“, „Pops, Wobble, Bloop“, „Crayon, Draw Straight Line“, „Vintage Car, Drive Past“, „Deep Rumble, Muffled, Short“, „Bomb, Small, Detonation 03“, „Person Dive In Water 02“, „Pistol, Gunshot, Exterior 03“, „Paper, Envelope, Slide“; zweite Runde: „Magic, Spell, Riser, Soft, Chimes, Airy“, „Whoosh, Deep, Crisp, Cinematic 01“, „Boom, Hit, Impact, Pulse Signal, Suspense“, „Pencil, Draw Line On Paper 01“, „Whoosh, Airy, Tonal, Bass“.
+
+## Musik (Envato Elements, vom Nutzer lizenziert und heruntergeladen)
+- 0:00–4:51 Suspenses Sci-Fi Documentary
+- 4:48–7:49 Suspense Pulse Ambient – ReformeSound, https://elements.envato.com/suspense-pulse-ambient-5WJY34M
+- 7:47–8:57 Countdown Suspense Pulse – Gorlindar, https://elements.envato.com/countdown-suspense-pulse-BNXMBMP
+- 9:02–10:56 Slow Sad Ominous Cinematic Piano – FlossieWood, https://elements.envato.com/slow-sad-ominous-cinematic-piano-KDG5P9H
+- 10:52–13:51 Dramatic Tension – StudioKolomna, https://elements.envato.com/dramatic-tension-UQB2N8G
