@@ -6,7 +6,8 @@ from modell import inset, lerp5
 
 VIEW = lonlat(17.5, 45.3)            # Mitte der Regionalansicht (Wien oben, Sarajevo unten)
 VIEW_W = 1.85e6
-AH_FILL, BOSNIA_FILL, FLASH = (104, 76, 42), (176, 124, 58), (255, 206, 130)
+AH_FILL, BOSNIA_FILL, FLASH = (104, 76, 42), (136, 100, 52), (255, 206, 130)
+BOSNIA_BEFORE = (136, 56, 50)          # vor 1908: besetzt (seit 1878), noch nicht Teil des Reichs
 CAR_STOP_M = 22.0                    # wie im Cold Open: die Kolonne steht kurz vor dem ersten Mann
 
 
@@ -73,7 +74,7 @@ class Programme(Scene):
         self.T_HERE = (C[13] - 0.55, C[13] + 0.45)          # zurueck an den Wagen: "Here she is."
         self.T_PAIR = (C[13] + 0.3, C[15] - 0.5)
         self.T_BOSNIA = (C[15] - 0.45, C[15] + 0.55)        # hinaus: Oesterreich-Ungarn, Bosnien leuchtet auf
-        self.T_ANNEX = WT[15][1] - 0.05                     # "took over"
+        self.T_ANNEX = WT[15][5] - 0.25                     # erst rot (besetzt), bei "not even six years ago" die Uebernahme
         self.T_SERBS = C[16]
         self.T_HOME = (C[17] - 0.35, C[17] + 0.75)          # zurueck in die Stadt
         self.T_DAY = (C[17] + 0.6, E[17] + 0.3)             # Tafel "28 JUNE"
@@ -93,14 +94,15 @@ class Programme(Scene):
         self.T_M_HALL = (C[5] + 1.0, self.T_CAR - 0.2)      # 3D-Einblendung: Rathaus, die Kamera kreist
         self.T_M_POLICE = (C[24] + 0.1, C[25] - 0.1)        # 3D-Einblendung: ein Polizist in der Menge
         self.BOX = (1030, 206, 810, 520)
+        self.LBOX = (96, 206, 810, 520)                     # Wagen-Einblendung links, die Karte rechts
         self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2700, 500, 1650), (C[5] - 0.2, 2710, 502, 1640),
                     (E[5] + 0.2, 2990, 600, 760), (self.T_CAR, 3000, 601, 740),
-                    (self.T_CAR, cx + 6, cy - 2, 380), (self.T_VIENNA[0], cx + 2, cy, 350),
+                    (self.T_CAR, cx - 72, cy + 6, 380), (self.T_VIENNA[0], cx - 70, cy + 6, 360),
                     (self.T_VIENNA[1], vx, vy, VIEW_W), (self.T_HERE[0], vx, vy, VIEW_W * 0.97),
-                    (self.T_HERE[1], cx, cy, 340), (self.T_BOSNIA[0], cx, cy, 330),
+                    (self.T_HERE[1], cx - 70, cy + 6, 360), (self.T_BOSNIA[0], cx - 70, cy + 6, 350),
                     (self.T_BOSNIA[1], vx, vy, VIEW_W * 0.93), (self.T_HOME[0], vx, vy, VIEW_W * 0.88),
                     (self.T_HOME[1], 2200, 470, 1500), (C[20], 2250, 500, 1700), (C[23], 2250, 500, 1680), (C[24] + 0.1, 2680, 520, 1700), (C[25] - 0.1, 2684, 520, 1690),
-                    (C[25] + 0.9, 1950, 530, 2350), (C[26], 1960, 530, 2300), (self.DUR, 2300, 470, 1300)]
+                    (C[25] + 0.9, 2150, 430, 2500), (self.DUR - 1.5, 2160, 432, 2440), (self.DUR, 2300, 470, 1300)]
 
     world_hint = (2038.3, 385.0)        # Ort des Erzherzog-Wagens (dritter Wagen der stehenden Kolonne), aus der Mittellinie gerechnet
 
@@ -129,9 +131,10 @@ class Programme(Scene):
             return []
         out = [("AUSTRIA-HUNGARY", AH_FILL, 0.9 * fa)]
         if t > self.T_BOSNIA[0]:
-            a = smooth(self.T_ANNEX, self.T_ANNEX + 0.3, t)
-            fl = a * (1 - smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 1.2, t))
-            out.append(("BOSNIA", tuple(int(u + (v - u) * fl) for u, v in zip(BOSNIA_FILL, FLASH)), a * fa))
+            k = smooth(self.T_ANNEX + 0.5, self.T_ANNEX + 1.5, t)              # rot -> Farbe des Reichs
+            fl = smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 0.9, t) * (1 - smooth(self.T_ANNEX + 1.1, self.T_ANNEX + 2.0, t))
+            col = tuple(int(u + (v - u) * k) for u, v in zip(BOSNIA_BEFORE, BOSNIA_FILL))
+            out.append(("BOSNIA", tuple(int(u + (v - u) * 0.6 * fl) for u, v in zip(col, FLASH)), fa))
         return out
 
     def borders(self, t):
@@ -150,6 +153,7 @@ class Programme(Scene):
         return [(x, w.quay_y(x) + 6.0 / MY) for x in list(range(QUAY_EAST, 2400, -15)) + [2394]]
 
     TURN = [(2394, 492), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
+    ARMY_AT = (1420, 185)                # Platz des Zeichens im Bild (Suedwesten); die Lager lagen ausserhalb der Karte
     POLICE = [(x, 7.5 if i % 2 else -7.0) for i, x in enumerate(range(1560, 2860, 185))]    # Lage frei gewaehlt
 
     def draw(self, f):
@@ -173,6 +177,15 @@ class Programme(Scene):
                     f.flush_lines()
                 f.disc(vx, vy, 8.5, INK, 255 * fa)
                 f.disc(vx, vy, 6, TEXT, 255 * fa)
+        # "took over": Pfeile aus dem Reich nach Bosnien hinein (Zeichen fuer die Uebernahme, keine Truppenbewegung von 1908)
+        if pa > 0.01 and t > self.T_BOSNIA[1] - 0.2 and t < self.T_HOME[0] + 0.3:
+            u = smooth(self.T_ANNEX, self.T_ANNEX + 1.1, t)
+            aa = self.far(t) * (1 - smooth(self.T_ANNEX + 1.6, self.T_ANNEX + 2.4, t))
+            if u > 0 and aa > 0.01:
+                for a0, a1 in (((17.9, 45.75), (17.9, 44.75)), ((16.6, 45.9), (17.0, 44.85)), ((19.3, 45.6), (18.75, 44.7)), ((15.9, 43.75), (16.9, 44.05))):
+                    for colr, wd in ((INK, 9.0), (FLASH, 4.5)):
+                        f.line([lonlat(*a0), lonlat(*a1)], colr, wd, aa, arrow=True, until=u)
+                f.flush_lines()
         if city < 0.02:
             return
         # Spalier, das es nicht gibt: hohle Ringe laufen von West nach Ost durch und verschwinden
@@ -183,6 +196,13 @@ class Programme(Scene):
                     for off in (9.5, -8.5):
                         x, y = f.quay(ux, off / MY)
                         f.ring(x, y, 3.2 * f.z, 1.4, (190, 205, 235), 200 * a)
+        aa = window(t, self.T_ARMY[0] + 0.5, self.DUR - 1.6, 0.4)
+        if aa > 0.01:                                           # die Armee: Bloecke draussen im Suedwesten, Pfeil aus dem Bild
+            for j in range(40):
+                a = aa * smooth(self.T_ARMY[0] + 0.5 + 0.02 * j, self.T_ARMY[0] + 0.8 + 0.02 * j, t)
+                x, y = f.scr(*self.ARMY_AT)
+                x, y = x + (j % 10 - 4.5) * 17, y + (j // 10 - 1.5) * 17
+                f.patch(x, y, 9, lambda d, px, py, q, a=a: d.rectangle([px - 5 * q, py - 5 * q, px + 5 * q, py + 5 * q], fill=(170, 184, 150, int(235 * a)), outline=INK + (int(255 * a),)))
         for j, (ux, off) in enumerate(self.POLICE):
             a = smooth(self.T_POLICE + 0.16 * j, self.T_POLICE + 0.16 * j + 0.35, t)
             if a > 0.01:
@@ -275,38 +295,46 @@ class Programme(Scene):
                 if a > 0.01:
                     self.pair(f, a, t, 1.0, apart=True, title="AT COURT: NOT AT HIS SIDE")
             else:
-                x, y = f.scr(*lonlat(17.2, 44.55))
-                label(f, "Bosnien", x, y, "BOSNIA", "Inter-Bold.otf", 24, TEXT_WARM, fa * smooth(self.T_ANNEX, self.T_ANNEX + 0.3, t), 5, check=chk)
+                x, y = f.scr(*lonlat(17.75, 44.25))
+                label(f, "Bosnien", x, y, "BOSNIA", "Inter-Bold.otf", 24, TEXT_WARM, fa, 5, check=chk)
+                label(f, "Bosnien 2", x, y + 30, "occupied since 1878" if t < self.T_ANNEX + 0.9 else "annexed 1908", "Inter-Medium.otf", 17, TEXT, fa * 0.9, 1, check=chk)
                 x, y = f.scr(*lonlat(21.0, 43.9))
                 label(f, "Serbien", x, y, "SERBIA", "Inter-SemiBold.otf", 20, TEXT_DIM, fa * smooth(self.T_SERBS, self.T_SERBS + 0.4, t), 4, check=chk)
-                a = fa * smooth(self.T_ANNEX, self.T_ANNEX + 0.4, t)
-                l2 = "Many Bosnian Serbs want them out" if t >= self.T_SERBS else "Austria-Hungary annexes Bosnia"
-                card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)
+                a = fa * smooth(self.T_BOSNIA[1] - 0.2, self.T_BOSNIA[1] + 0.2, t)
+                if t < self.T_ANNEX + 0.6:
+                    card(f, "Tafel 1908", 330, 250, [("1878", fb, TEXT_WARM, 2), ("Austria-Hungary occupies Bosnia", fm, TEXT, 0.5)], a * (1 - smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 0.6, t)))
+                else:
+                    l2 = "Many Bosnian Serbs want them out" if t >= self.T_SERBS else "Austria-Hungary annexes Bosnia"
+                    card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a * smooth(self.T_ANNEX + 0.6, self.T_ANNEX + 0.9, t))
         # 3D-Einblendungen (Modell)
         qy = f.world.quay_y
         a = window(t, *self.T_M_RIVER, 0.35)
         if a > 0.01:
             u = smooth(self.C[4] - 0.7, self.C[4] + 1.1, t)
-            dr = (t - self.T_M_RIVER[0]) * 1.2                 # langsame Fahrt
-            inset(f, "Modell Fluss", self.BOX, a, lerp5((2215 + dr, qy(2215) - 24, 88.0, 68.0, 15.0), (2240, qy(2240) + 42, 150.0, -14.0, 30.0), u),
+            dr = (t - self.T_M_RIVER[0]) * 1.5                 # langsame Fahrt
+            inset(f, "Modell Fluss", self.BOX, a, lerp5((2225 + dr, qy(2225) - 16, 74.0, 62.0, 17.0), (2250, qy(2250) + 16, 120.0, -12.0, 26.0), u),
                   "THE CITY SIDE" if t >= self.C[4] else "THE MILJACKA")
         a = window(t, *self.T_M_HALL, 0.35)
         if a > 0.01:
             u = (t - self.T_M_HALL[0]) / (self.T_M_HALL[1] - self.T_M_HALL[0])
-            inset(f, "Modell Rathaus", self.BOX, a, lerp5((2838, 612, 330.0, -55.0, 62.0), (2838, 612, 135.0, 40.0, 23.0), u), "TOWN HALL", mark=True)
+            inset(f, "Modell Rathaus", self.BOX, a, lerp5((2838, 612, 300.0, -55.0, 58.0), (2838, 612, 128.0, 40.0, 22.0), u), "TOWN HALL", mark=True)
         a = window(t, *self.T_M_POLICE, 0.3)
         if a > 0.01:
             u = (t - self.T_M_POLICE[0]) / (self.T_M_POLICE[1] - self.T_M_POLICE[0])
-            px = self.POLICE[2][0]
-            inset(f, "Modell Polizei", self.BOX, a, lerp5((px, qy(px), 52.0, -28.0, 28.0), (px + 2, qy(px) - 3, 14.0, 32.0, 9.0), u), "CITY POLICE",
-                  note="Model · position of the policeman assumed", police=[(ux, 5.6 if off > 0 else -5.4) for ux, off in self.POLICE])
+            px = self.POLICE[3][0]
+            inset(f, "Modell Polizei", self.BOX, a, lerp5((px - 6, qy(px) + 4, 40.0, -22.0, 24.0), (px, qy(px) + 5, 13.0, 16.0, 11.0), u), "CITY POLICE",
+                  note="Model · position of the policeman assumed", police=[(ux, 5.6) for ux, off in self.POLICE])
+        for name, (t0, t1) in (("Modell Paar", self.T_FF), ("Modell Paar 2", self.T_PAIR)):
+            a = window(t, t0 + 0.2, t1, 0.3)
+            if a > 0.01:
+                w = f.world
+                ax, ay = w.along(w.s_of_x(MEN[0][0]) - CAR_STOP_M - ARCHDUKE * CAR_GAP_M)
+                u = (t - t0) / (t1 - t0)
+                title = "HERE: SIDE BY SIDE" if name != "Modell Paar" else "FRANZ FERDINAND AND SOPHIE" if t >= self.C[9] + 0.2 else "ARCHDUKE FRANZ FERDINAND"
+                inset(f, name, self.LBOX, a, (ax + 1.0, ay, 12.5 - 1.5 * u, 30.0 - 44.0 * smoother(u), 13.0), title,
+                      note="Model · drawing after a photograph, 28 June 1914", cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
+                      portrait=("bilder/paar-im-wagen.png", "Sophie · Franz Ferdinand", smooth(self.C[9] + 0.2, self.C[9] + 0.7, t) if name == "Modell Paar" else 1.0, 1.33, 0.5))
         # Tafeln in der Stadt
-        a = window(t, *self.T_FF, 0.3)
-        if a > 0.01:
-            self.pair(f, a, t, smooth(self.T_SOPHIE, self.T_SOPHIE + 0.3, t), title="FRANZ FERDINAND      SOPHIE" if t >= self.T_SOPHIE else "ARCHDUKE FRANZ FERDINAND")
-        a = window(t, *self.T_PAIR, 0.3)
-        if a > 0.01:
-            self.pair(f, a, t, 1.0, title="HERE: SIDE BY SIDE")
         a = window(t, *self.T_DAY, 0.4)
         card(f, "Tafel Tag", 330, 250, [("28 JUNE", fb, TEXT_WARM, 2), ("the biggest date", fm, TEXT, 0.5), ("in the Serbian calendar", fm, TEXT, 0.5)], a)
         a = window(t, *self.T_ROUTE, 0.4)
@@ -317,7 +345,13 @@ class Programme(Scene):
             x, y = f.quay(self.POLICE[4][0], self.POLICE[4][1] / MY)
             label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
         a = window(t, *self.T_ARMY, 0.4)
-        card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("in the hills nearby, fresh off manoeuvres", fm, TEXT, 0.5)], a)
+        card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("in the hills outside the city", fm, TEXT, 0.5), ("manoeuvres ended the day before", fm, TEXT, 0.5)], a)
+        aa = window(t, self.T_ARMY[0] + 0.5, self.DUR - 1.6, 0.4)
+        if aa > 0.01 and city:
+            x, y = f.scr(*self.ARMY_AT)
+            label(f, "Armee", x, y - 60, "THE ARMY · outside the city", "Inter-SemiBold.otf", 20, (196, 208, 176), aa, 2)
+            x2, y2 = f.quay(1760)
+            label(f, "Keine Soldaten", x2, y2 - 60, "NO SOLDIERS HERE", "Inter-Bold.otf", 22, (190, 205, 235), window(t, self.T_CORDON + 0.2, self.DUR - 1.6, 0.3), 4)
         a = window(t, *self.T_NOSOLDIER, 0.4)
         card(f, "Tafel Soldaten", 330, 250, [("ON THIS ROAD", fs, TEXT_WARM, 3), ("not one soldier", fm, TEXT, 0.5)], a)
 

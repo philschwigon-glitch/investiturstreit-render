@@ -33,3 +33,18 @@ Nur angesehen, nicht gespeichert (urheberrechtlich geschützt): Karte des Nation
 - Stadtplan 1913 im GeoPortOst (BV042770243) für die Prüfung einzelner Gebäude: Die Seite verlangt einen Bot-Schutz-Nachweis (Anubis); das wurde bewusst nicht umgangen. Bitte von Hand herunterladen und in `quellen/` legen.
 - Walnys Plan in voller Auflösung (12 234 px): Commons liefert das Original hier nicht aus (Abrufgrenze). Ebenfalls von Hand herunterladen.
 - Gordon Martel (OUPblog) als zweite Beschreibung der Standorte.
+
+## Porträts und das Paar im Wagen (Zeichnungen nach Fotografien)
+
+Die Bilder in `bilder/` wurden am 5. Dezember 2026 bei Higgsfield (Modell GPT Image 2.6) aus gemeinfreien Fotografien von Wikimedia Commons nachgezeichnet (Kreidestrich auf Dunkelblau, Kleidung der Attentäter in Bernstein). Sie sind Zeichnungen einer KI nach dem Foto, keine Originale; im Video steht „drawn after a photograph“. Bei der Veröffentlichung auf YouTube die Angabe zu verändertem oder künstlich erzeugtem Inhalt prüfen.
+
+| Datei | Vorlage auf Commons |
+| --- | --- |
+| `portraet-1-mehmedbasic.png` | `Muhamed Mehmedbašić, 1917.png` (Foto von 1917, drei Jahre nach dem Attentat, in Uniform) |
+| `portraet-2-cubrilovic.png` | `Vaso Čubrilović.jpg` (Aufnahmedatum nicht geprüft) |
+| `portraet-3-cabrinovic.png` | `Nedeljko Cabrinovic.jpg` (Aufnahmedatum nicht geprüft) |
+| `portraet-4-popovic.png` | `Cvjetko Popović.jpg` (Aufnahmedatum nicht geprüft) |
+| `portraet-5-princip.png` | `Gavrilo Princip, cell, headshot, bw (cropped).jpg` (in der Zelle, laut Wikipedia 4. Juli 1914) |
+| `paar-im-wagen.png` | `Ferdinand d\`Este s manželkou a doprovodem v den atentátu v Sarajevu, 28. 6. 1914.jpg` |
+
+Offen: Lizenzangabe und Aufnahmedatum jeder Vorlage auf der Commons-Seite nachsehen (von hier wegen der Abrufgrenze nicht möglich) und in die Videobeschreibung aufnehmen.

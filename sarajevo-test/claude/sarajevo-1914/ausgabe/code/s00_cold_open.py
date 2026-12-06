@@ -75,7 +75,8 @@ class ColdOpen(Scene):
         self.T_WALK = (WT[8][7], E[9] + 0.3)        # ein Punkt geht die Strecke ab
         self.T_M_OFF = C[10] - 0.25
         self.T_WEST = C[10] - 0.1                   # Schnitt: "And over here" - die Kolonne wartet im Westen
-        self.T_PHOTO = (C[11] - 0.1, C[12] - 0.15)  # Postkarte von 1914: der Wagen auf dem Appel-Quai
+        self.T_PHOTO = (C[11] + 0.5, C[12] + 0.6)   # Postkarte von 1914, klein in der Wagen-Einblendung
+        self.T_M_CAR = (C[10] + 0.15, C[12] + 0.75)  # 3D-Einblendung: der Wagen steht, faehrt dann los; die Kamera faehrt mit
         self.T_GO, self.T_STOP = C[12] - 0.2, C[12] + 3.6           # "past all six": faehrt los, haelt vor dem ersten Mann
         self.CAR_START_X, self.CAR_STOP_M = 1700.0, 22.0
         self.T_EMP = WT[13][14] - 0.35              # "four empires": hinaus auf Europa, die vier Reiche leuchten nacheinander auf
@@ -257,19 +258,25 @@ class ColdOpen(Scene):
             x, y = f.quay(2400, 34.0 / MY)
             label(f, "Mass", x - 30, y - 62, "LESS THAN 500 M", "Inter-Bold.otf", 26, TEXT, ma * smooth(self.T_M_LABEL, self.T_M_LABEL + 0.3, t), 4)
             label(f, "Mass 2", x - 30, y - 30, "A FIVE-MINUTE WALK", "Inter-SemiBold.otf", 20, TEXT_DIM, ma * smooth(self.T_M_LABEL2, self.T_M_LABEL2 + 0.3, t), 3)
-        a = window(t, *self.T_PHOTO, 0.3)
+        a = window(t, *self.T_M_CAR, 0.3)
         if a > 0.01:
-            self.photo(f, a, t)
+            w = f.world
+            s0, s1 = w.s_of_x(self.CAR_START_X), w.s_of_x(MEN[0][0]) - self.CAR_STOP_M
+            head = s0 + (s1 - s0) * smoother((t - self.T_GO) / (self.T_STOP - self.T_GO))
+            ax, ay = w.along(head - ARCHDUKE * CAR_GAP_M)
+            u = (t - self.T_M_CAR[0]) / (self.T_M_CAR[1] - self.T_M_CAR[0])
+            inset(f, "Modell Wagen", (W - 96 - 800, 204, 800, 560), a, (ax + 1.5, ay, 15.5 + 5.0 * u, 62.0 - 52.0 * smoother(u), 13.0 + 3.0 * u), "THE ARCHDUKE'S CAR",
+                  note="Model · car and figures simplified", cars=head, portrait=(FOTO, "Postcard, 1914", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (10, 22, 836, 640)))
         # 3D-Einblendungen (Modell): Flug beim Zaehlen, dann die Maenner in der Menge
         a = window(t, *self.T_FLY, 0.3)
         if a > 0.01:
             ux = float(np.interp(t + 0.2, [self.T_MAN[0] - 0.9] + self.T_MAN + [self.T_MAN[5] + 1.2], [2060.0] + [m[0] for m in MEN] + [2716.0]))
-            inset(f, "Modell Flug", (96, 150, 780, 470), a, (ux, f.world.quay_y(ux), 62.0, 24.0, 22.0), "ON THE QUAY",
+            inset(f, "Modell Flug", (96, 150, 780, 470), a, (ux, f.world.quay_y(ux) - 5, 64.0, 24.0, 21.0), "ON THE QUAY",
                   men=[(i, smooth(tm, tm + 0.3, t)) for i, tm in enumerate(self.T_MAN) if t >= tm])
         a = window(t, *self.T_STREET, 0.3)
         if a > 0.01:
             u = (t - self.T_STREET[0]) / (self.T_STREET[1] - self.T_STREET[0])
-            inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 409, 110.0, 5.0, 50.0), (2110, 409, 19.0, 42.0, 10.0), u), "IN THE CROWD",
+            inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0), u), "IN THE CROWD",
                   men=[(i, 1.0) for i in range(4)])
         # zweite Europa-Ansicht: vier Reiche, dann Tote je Land (Schaetzungen, Grenzen von 1914)
         wa = self.europe(t) * (1 - smooth(self.T_W_IN, self.T_W_IN + 0.25, t)) if t >= self.T_W_OUT else 0.0

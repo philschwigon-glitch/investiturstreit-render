@@ -2,11 +2,14 @@
 """Kapitel 2, erster Teil (Aufnahme F5, 125,2 bis 185,0 s): die Maenner 1 bis 5. Die Aufnahme endet hier.
 Aufruf siehe sarajevo.py."""
 from sarajevo import *
-from modell import inset, lerp5
+from modell import inset, lerp5, picture, man_xy
 
 CAR_STOP_M = 22.0
 # Tafeln: Rolle wie gesprochen; Namen stehen nur im Bild. Zweite Zeile waechst mit jedem Satz.
 TITLES = ["THE CARPENTER", "THE SCHOOLBOY", "THE TYPESETTER", "A STUDENT", "GAVRILO PRINCIP"]
+NAMES = ["Mehmedbašić", "Čubrilović", "Čabrinović", "Popović", "Princip"]
+# Portraets: bei Higgsfield aus gemeinfreien Fotografien nachgezeichnet (siehe quellen/QUELLEN.md)
+PORTRAITS = ["bilder/portraet-1-mehmedbasic.png", "bilder/portraet-2-cubrilovic.png", "bilder/portraet-3-cabrinovic.png", "bilder/portraet-4-popovic.png", "bilder/portraet-5-princip.png"]
 
 
 class SixMen(Scene):
@@ -67,12 +70,13 @@ class SixMen(Scene):
         self.T_FIVE = self.T_MAN[4]                         # Schnitt: nah an Nr. 5
         self.T_BIG = (C[14], self.DUR + 1)
         self.T_M14 = (C[4] - 0.2, C[13] - 0.4)              # 3D-Einblendung: Nr. 1 bis 4 in der Menge, die Kamera wandert mit
-        self.T_M5 = (self.T_FIVE + 0.7, self.DUR + 1)       # 3D-Einblendung: Nr. 5
+        self.T_M5 = (self.T_FIVE + 0.5, self.DUR + 1)       # 3D-Einblendung: Nr. 5
+        self.T_FACE = (C[16] + 1.6, self.DUR + 1)            # sein Gesicht gross, ab "sign up as a volunteer"
         self.BOX = (1030, 206, 810, 520)
         # keine harten Schnitte: die Kamera faehrt hinein, wieder hinaus und zu Nr. 5
         self.CAM = [(0.0, 2300, 470, 1300), (C[2], 2330, 472, 1240), (self.T_NEAR - 0.6, 2350, 474, 1210),
                     (self.T_NEAR + 0.5, 2215, 380, 410), (C[11], 2220, 381, 395), (self.T_WIDE - 0.3, 2224, 382, 395),
-                    (self.T_WIDE + 0.9, 2262, 452, 720), (self.T_FIVE - 0.5, 2272, 455, 690),
+                    (self.T_WIDE + 0.9, 2262, 472, 720), (self.T_FIVE - 0.5, 2272, 474, 690),
                     (self.T_FIVE + 0.8, 2452, 488, 400), (self.DUR, 2448, 490, 330)]
 
     def camera(self, t):
@@ -148,22 +152,47 @@ class SixMen(Scene):
             if a > 0.01:                                    # feste Stelle unten links; der Ring zeigt, wer gemeint ist
                 line2 = [tx for tt, tx in self.LINES[i] if t >= tt][-1]
                 card(f, "Tafel %d" % (i + 1), 470, 742, [("NO. %d · " % (i + 1) + TITLES[i], fr, TEXT_WARM, 3), (line2, fn, TEXT, 0.5)], a)
-        # 3D-Einblendungen (Modell): der jeweilige Mann in der Menge
+        # 3D-Einblendungen (Modell): der jeweilige Mann mittig in der Menge, unten rechts sein Portraet
         qy = f.world.quay_y
         a = window(t, *self.T_M14, 0.35)
         if a > 0.01:
             cur = max([i for i in range(4) if t >= self.T_MAN[i]] or [0])
-            xs = [MEN[0][0]] * 2 + [v for i in range(1, 4) for v in (MEN[i][0], MEN[i][0])]
-            ts = [0.0, self.T_MAN[1] - 0.5] + [v for i in range(1, 4) for v in (self.T_MAN[i] + 0.5, (self.T_MAN[i + 1] - 0.5) if i < 3 else self.DUR)]
-            ux = float(np.interp(t, ts, xs))
-            u = (t - self.T_M14[0]) / (self.T_M14[1] - self.T_M14[0])
-            inset(f, "Modell Maenner", self.BOX, a, (ux, qy(ux), 17.0 - 3 * u, 18.0 + 30 * u, 10.0), "IN THE CROWD",
-                  note="Model · figures and building heights assumed", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)])
+            # Einstellung je Mann: Stadtseite von Sueden gesehen (Haeuser dahinter), Flussseite von Norden (Fluss dahinter)
+            shots = [man_xy(f.world, i) + (15.0, 14.0 if MEN[i][1] > 0 else 168.0, 11.0) for i in range(4)]
+            k, prev = 1.0, cur
+            if cur > 0:
+                k = smoother((t - self.T_MAN[cur]) / 0.9)
+                prev = cur - 1
+            cam5 = tuple(p + (c - p) * k for p, c in zip(shots[prev], shots[cur]))
+            push = 1.0 - 0.1 * smooth(self.T_MAN[cur], self.T_MAN[cur] + 4.0, t)       # langsam naeher
+            cam5 = (cam5[0], cam5[1], cam5[2] * push + 9.0 * math.sin(math.pi * min(1.0, k)) * (cur > 0), cam5[3], cam5[4])
+            pa = smooth(self.T_MAN[cur] + 0.5, self.T_MAN[cur] + 0.9, t)
+            inset(f, "Modell Maenner", self.BOX, a, cam5, "NO. %d IN THE CROWD" % (cur + 1),
+                  note="Model · portrait after a photograph", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
+                  portrait=(PORTRAITS[cur], NAMES[cur], pa))
         a = window(t, *self.T_M5, 0.35)
         if a > 0.01:
-            u = (t - self.T_M5[0]) / (self.DUR - self.T_M5[0])
-            inset(f, "Modell Nr. 5", self.BOX, a, lerp5((2374, qy(2374), 62.0, -40.0, 30.0), (2374, qy(2374), 13.5, 28.0, 9.0), min(1.0, u * 1.6)), "IN THE CROWD",
-                  note="Model · figures and building heights assumed", men=[(4, 1.0)])
+            u = smooth(self.T_M5[0], self.C[14] + 1.6, t)
+            mx, my = man_xy(f.world, 4)
+            cam5 = lerp5((2388, qy(2388) - 14, 70.0, 214.0, 30.0), (mx + 3, my, 21.0, 222.0, 13.0), u)     # erst Bruecke und Fluss, dann zu ihm
+            cam5 = (cam5[0], cam5[1], cam5[2] - 2.0 * smooth(self.C[15], self.DUR, t), cam5[3] - 6.0 * smooth(self.C[15], self.DUR, t), cam5[4])
+            inset(f, "Modell Nr. 5", self.BOX, a, cam5, "NO. 5 · BY THE LATIN BRIDGE",
+                  note="Model · portrait after a photograph", men=[(4, 1.0)],
+                  portrait=(PORTRAITS[4], "Gavrilo Princip", smooth(self.C[14] + 0.4, self.C[14] + 0.9, t) * (1 - smooth(self.T_FACE[0] - 0.2, self.T_FACE[0] + 0.3, t))))
+        a = window(t, *self.T_FACE, 0.4)
+        if a > 0.01:                                        # "sent him home", "too small, too weak": sein Gesicht gross
+            pw, ph = 336, 420
+            bx, by = 110, 262
+            zf = 1.0 + 0.05 * (t - self.T_FACE[0]) / (self.DUR - self.T_FACE[0])
+            pic = picture(PORTRAITS[4], (int(pw * zf), int(ph * zf))).crop((int(pw * (zf - 1) / 2), int(ph * (zf - 1) / 3), int(pw * (zf - 1) / 2) + pw, int(ph * (zf - 1) / 3) + ph)).convert("RGBA")
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(lay).rectangle([bx - 8, by - 8, bx + pw + 8, by + ph + 40], fill=(8, 12, 20, int(244 * a)), outline=AMBER + (int(255 * a),), width=2)
+            f.img.alpha_composite(lay)
+            pic.putalpha(int(255 * a))
+            f.img.alpha_composite(pic, (bx, by))
+            if f.col is not None:
+                f.col["texts"].append(("Gesicht", (bx - 8, by - 8, bx + pw + 8, by + ph + 40)))
+            f.text("Gesicht#a", (bx + pw / 2, by + ph + 20), "Drawn after a photograph, July 1914", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
         if self.near(t) and t < self.T_WIDE:
             x, y = f.scr(2175, 396)
             label(f, "Bruecke 1", x + 30, y + 150, "ĆUMURIJA BRIDGE", "Inter-SemiBold.otf", 20, TEXT, window(t, *self.T_BRIDGE1, 0.3), 3, "l")
