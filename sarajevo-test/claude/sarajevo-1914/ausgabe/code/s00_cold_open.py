@@ -306,7 +306,7 @@ class ColdOpen(Scene):
                     d.rectangle([bx, by - hi_m * k * 14, bx + 8, by], fill=(AMBER if emp else GREY) + (int(255 * wa),))
             ta = wa * smooth(self.T_DEAD, self.T_DEAD + 0.4, t)
             label(f, "Tote Titel", W / 2 - 60, 100, "DEATHS 1914–1918 · SOLDIERS AND CIVILIANS", "Inter-Bold.otf", 24, TEXT_WARM, ta, 4, check=chk)
-            label(f, "Tote Titel 2", W / 2 - 60, 134, "Estimates within the borders of 1914. All countries together: 15 to 22 million.", "Inter-Medium.otf", 19, TEXT_DIM, ta, 0.5, check=chk)
+            label(f, "Tote Titel 2", W / 2 - 60, 134, "Borders of 1914 · estimates for all countries together range from 15 to 22 million", "Inter-Medium.otf", 22, TEXT, ta, 0.5, check=chk)
         for j, (tx, tt) in enumerate(zip(("ONE STREET.", "ONE HOUR."), self.T_TITLE)):
             a = smooth(tt, tt + 0.35, t)
             if a > 0.01:

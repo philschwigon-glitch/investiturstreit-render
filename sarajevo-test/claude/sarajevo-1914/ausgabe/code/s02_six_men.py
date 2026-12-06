@@ -58,7 +58,7 @@ class SixMen(Scene):
             [(0, "Vaso Čubrilović · 17"), (C[8], "Vaso Čubrilović · 17 · bomb and pistol")],
             [(0, "Nedeljko Čabrinović · 19"), (C[10], "Nedeljko Čabrinović · 19 · bomb")],
             [(0, "Cvjetko Popović · 18")],
-            [(0, "19"), (C[15], "19 · a farmer's son"), (C[16], "1912 · volunteers as a soldier · sent home"),
+            [(0, "19"), (C[15], "19 · a farmer's son"), (C[16], "1912 · volunteers · sent home"),
              (C[17], "“Too small. Too weak.”"), (C[18] + 1.0, "“People took me for a weakling.”")],
         ]
         self.T_WIDE = C[13] - 0.05                          # Schnitt: von Nr. 4 zu Nr. 5, Messlinie
@@ -171,12 +171,12 @@ class SixMen(Scene):
             x, y = f.scr(2150, f.world.quay_y(2150) - 5.5 / MY)
             label(f, "Drei Bruecke", x + 150, y + 150, "ABOUT 40 M TO THE FIRST BRIDGE", "Inter-SemiBold.otf", 18, TEXT, p3, 2, check=False)
         counter(f, [(AMBER, 1.0)] * 6, 1.0)
-        fr, fn = font("Inter-Bold.otf", 21), font("Inter-Medium.otf", 21)
+        fr, fn = font("Inter-Bold.otf", 28), font("Inter-SemiBold.otf", 32)
         for i, (t0, t1) in enumerate(self.T_TAG):
             a = window(t, t0, t1, 0.25)
             if a > 0.01:                                    # feste Stelle unten links; der Ring zeigt, wer gemeint ist
                 line2 = [tx for tt, tx in self.LINES[i] if t >= tt][-1]
-                card(f, "Tafel %d" % (i + 1), 470, 742, [("NO. %d · " % (i + 1) + TITLES[i], fr, TEXT_WARM, 3), (line2, fn, TEXT, 0.5)], a)
+                card(f, "Tafel %d" % (i + 1), 480, 738, [("NO. %d · " % (i + 1) + TITLES[i], fr, TEXT_WARM, 3), (line2, fn, (255, 255, 255), 0.5)], a, pad=(24, 16))
         # 3D-Einblendungen (Modell): der jeweilige Mann mittig in der Menge, unten rechts sein Portraet
         qy = f.world.quay_y
         a = window(t, *self.T_M14, 0.35)

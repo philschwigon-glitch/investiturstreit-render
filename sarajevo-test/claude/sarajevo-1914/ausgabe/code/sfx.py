@@ -22,13 +22,29 @@ KIND = [(r"^EXP$", "bomb"), (r"^SHOT$", "shots"), (r"^JUMP$", "splash"),
 # Gewaehlte Aufnahmen (Epidemic Sound ueber Higgsfield): Datei, Spitzenpegel in dB wie in der Hoerprobe, laengste Dauer in s.
 # "dot" 5 dB leiser als in der Hoerprobe (Wunsch).
 PICK = {"move": ("whoosh_crisp", -19, 1.6), "dot": ("pop_bloop", -26, 1.0), "draw": ("crayon", -23, 1.2), "pass": ("vintage_car", -19, 3.5),
-        "thud": ("boom_muffled", -18, 2.0), "bomb": ("bomb", -11, 4.0), "splash": ("splash", -15, 3.0), "shot": ("shot_a", -9, 1.8),
+        "thud": ("boom_muffled", -18, 2.0), "bomb": ("bomb", -6, 4.5), "splash": ("splash", -15, 3.0), "shot": ("shot_a", -5, 1.8),
         "card": ("paper_slide", -24, 1.0),
         # zweite Runde, nur fuer einzelne Stellen: Linie am Anfang, Zoom bei 0:03/0:05, die sechs Punkte, Messlinie, Zoom auf die Karte bei 1:56
-        "shimmer": ("shimmer", -22, 3.5), "move2": ("whoosh_cinematic", -19, 2.2), "dot2": ("pulse_dark", -21, 1.3),
+        "shimmer": ("shimmer", -22, 4.5), "move2": ("whoosh_cinematic", -19, 2.2), "dot2": ("pulse_dark", -21, 1.3),
         "draw2": ("pencil_line", -22, 3.0), "zoomout": ("whoosh_tonal", -19, 4.0)}
 GAP = {"move": 4.0, "dot": 0.45, "dot2": 0.45, "draw": 1.1, "pass": 4.0, "thud": 1.1, "card": 2.0}      # Mindestabstand zum vorigen gleichen Geraeusch
 _cache = {}
+
+
+def room(x, echoes, tail, wet):
+    """Fruehe Rueckwuerfe [(Sekunden, Staerke)] und ein Nachhall aus abklingendem Rauschen (gefaltet)."""
+    n = len(x) + int((tail + 0.4) * SR)
+    y = np.zeros(n); y[:len(x)] = x
+    for dt, g in echoes:
+        i = int(dt * SR); y[i:i + len(x)] += g * x
+    t = np.arange(int(tail * SR)) / SR
+    ir = np.random.default_rng(28).standard_normal(len(t)) * np.exp(-t / (tail / 5.0))
+    k = 6
+    c = np.cumsum(np.concatenate([np.zeros(k), ir]))
+    ir = (c[k:] - c[:-k]) / k               # etwas dumpfer
+    m = 1 << int(np.ceil(np.log2(n + len(ir))))
+    rev = np.fft.irfft(np.fft.rfft(y, m) * np.fft.rfft(ir, m), m)[:n]
+    return y + wet * rev / (np.abs(rev).max() or 1.0)
 
 
 def sound(kind):
@@ -45,6 +61,20 @@ def sound(kind):
             x = x[:int(maxlen * SR)]
             n = int(0.5 * SR)
             x[-n:] *= np.linspace(1, 0, n)
+        x = x / np.abs(x).max()
+        if kind == "shot":                  # Raumklang: Rueckwurf von den Hauswaenden einer Strasse, dann Nachhall
+            x = room(x, [(0.055, 0.42), (0.105, 0.30), (0.19, 0.20), (0.33, 0.12)], 1.5, 0.30)
+        if kind == "bomb":                  # tiefes Grollen darunter, etwas Nachhall
+            r = np.random.default_rng(1914).standard_normal(int(4.0 * SR))
+            for k in (40, 90, 200):         # mehrfach geglaettet: nur die Tiefen bleiben
+                c = np.cumsum(np.concatenate([np.zeros(k), r]))
+                r = (c[k:] - c[:-k]) / k
+            tt = np.arange(len(r)) / SR
+            r = r / np.abs(r).max() * np.minimum(1.0, tt / 0.04) * np.exp(-tt / 1.1)
+            x = room(x, [(0.08, 0.3), (0.17, 0.2)], 1.8, 0.25)
+            n = max(len(x), len(r))
+            y = np.zeros(n); y[:len(x)] += x; y[:len(r)] += 0.8 * r
+            x = y
         _cache[kind] = x / np.abs(x).max() * 10 ** (db / 20)
     return _cache[kind]
 
@@ -78,6 +108,9 @@ def events():
             ev = [e for e in ev if not (e[1] == "card" and abs(e[0] - sc.T_BOSNIA[0]) < 1.6)]
             ev.append((sc.T_BOSNIA[0], "zoomout", "T_BOSNIA"))
         ev = sorted(e for e in ev if 0.3 <= e[0] < sc.DUR - 0.3)
+        shots = [e[0] for e in ev if e[1] == "shot"]
+        if shots:                           # nach den Schuessen 4 s nichts ausser dem Nachhall
+            ev = [e for e in ev if e[1] == "shot" or not (shots[0] - 1.0 < e[0] < shots[-1] + 4.0)]
         last = {}
         for t, kind, name in ev:            # nichts haeufen: jedes Geraeusch braucht Abstand zu seinesgleichen
             if t - last.get(kind, -99) < GAP.get(kind, 0):

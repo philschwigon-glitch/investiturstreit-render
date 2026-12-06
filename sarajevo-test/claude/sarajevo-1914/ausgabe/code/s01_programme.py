@@ -119,7 +119,7 @@ class Programme(Scene):
         self.LBOX = (96, 206, 810, 520)                     # Wagen-Einblendung links, die Karte rechts
         self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2700, 500, 1650), (C[5] - 0.2, 2710, 502, 1640),
                     (E[5] + 0.2, 2990, 600, 760), (self.T_CAR, 3000, 601, 740),
-                    (self.T_CAR, cx - 72, cy + 6, 380), (self.T_VIENNA[0], cx - 70, cy + 6, 360),
+                    (self.T_CAR, cx - 72, cy + 6, 380), (self.T_VIENNA[0], cx - 50, cy + 4, 292),      # langsame Fahrt auf den Wagen zu
                     (self.T_VIENNA[1], vx, vy, VIEW_W), (self.T_HERE[0], vx, vy, VIEW_W * 0.97),
                     (self.T_HERE[1], cx - 70, cy + 6, 360), (self.T_BOSNIA[0], cx - 70, cy + 6, 350),
                     (self.T_BOSNIA[1], vx, vy, VIEW_W * 0.93), (self.T_HOME[0], vx, vy, VIEW_W * 0.88),
@@ -582,16 +582,32 @@ class Programme(Scene):
         Cc, WTt = self.C, self.WORDT
         CX, TOP = 1500, 760
         if self.T_FF[0] < t < self.T_FF[1] + 0.4:
+            fm2 = font("Inter-Medium.otf", 28)              # groesser: am Handy lesbar
             if t < Cc[11]:
-                card(f, "Tafel S", CX, TOP, [("SIDE BY SIDE", fb, TEXT_WARM, 2), ("and that's unusual", fm, TEXT, 0.5)], window(t, Cc[10], Cc[11], 0.3))
+                card(f, "Tafel S", CX, TOP, [("SIDE BY SIDE", fb, TEXT_WARM, 2), ("and that's unusual", fm2, TEXT, 0.5)], window(t, Cc[10], Cc[11], 0.3))
             elif t < Cc[13]:
                 l2 = "not good enough for a future emperor" if t >= Cc[12] + 0.6 else " " * 44
-                card(f, "Tafel S", CX, TOP, [("SOPHIE", fb, self.SOPHIE, 2), ("a countess, but not royal", fm, TEXT, 0.5), (l2, fm, TEXT_WARM, 0.5)], window(t, Cc[11], Cc[13], 0.3))
+                card(f, "Tafel S", CX, TOP, [("SOPHIE", fb, self.SOPHIE, 2), ("a countess, but not royal", fm2, TEXT, 0.5), (l2, fm2, TEXT_WARM, 0.5)], window(t, Cc[11], Cc[13], 0.3))
             elif t < Cc[14]:
                 card(f, "Tafel S", CX, TOP, [("HE MARRIED HER", fb, TEXT_WARM, 2), ("ANYWAY", fb, TEXT_WARM, 2)], window(t, Cc[13], Cc[14], 0.3))
             else:
                 l2 = "×  their children can never inherit" if t >= Cc[15] + 0.2 else " " * 44
-                card(f, "Tafel S", CX, TOP, [("THE PRICE", fs, RED, 3), ("×  she will never be empress", fm, TEXT, 0.5), (l2, fm, TEXT, 0.5)], window(t, Cc[14], self.T_FF[1], 0.3))
+                pa = window(t, Cc[14], self.T_FF[1], 0.3)
+                card(f, "Tafel S", CX, TOP, [("THE PRICE", font("Inter-Bold.otf", 30), RED, 3), ("×  she will never be empress", fm2, TEXT, 0.5), (l2, fm2, TEXT, 0.5)], pa)
+                if pa > 0.01:                               # Sinnbild: eine Krone, die durchgestrichen wird
+                    k1 = ease_out_back(min(1.0, max(0.0, (t - Cc[14] - 0.15) / 0.45)))
+                    k2 = smooth(Cc[14] + 0.9, Cc[14] + 1.35, t)
+
+                    def crown(d, px, py, q):
+                        w_, h_ = 54 * q * k1, 34 * q * k1
+                        pts = [(px - w_, py + h_), (px - w_, py - h_ * 0.5), (px - w_ * 0.5, py + h_ * 0.15), (px, py - h_), (px + w_ * 0.5, py + h_ * 0.15),
+                               (px + w_, py - h_ * 0.5), (px + w_, py + h_)]
+                        d.polygon(pts, fill=(60, 48, 20, int(200 * pa)), outline=AMBER + (int(255 * pa),))
+                        d.line(pts + [pts[0]], fill=AMBER + (int(255 * pa),), width=max(1, int(3 * q)), joint="curve")
+                        if k2 > 0:
+                            x0, y0, x1, y1 = px - 70 * q, py + 46 * q, px + 70 * q, py - 46 * q
+                            d.line([(x0, y0), (x0 + (x1 - x0) * k2, y0 + (y1 - y0) * k2)], fill=RED + (int(255 * pa),), width=max(1, int(7 * q)))
+                    f.patch(CX, TOP - 62, 76, crown)
         if self.T_PAIR[0] < t < self.T_PAIR[1] + 0.4:
             if t < Cc[18]:
                 card(f, "Tafel S", CX, TOP, [("AN ARMY VISIT", fb, TEXT_WARM, 2), ("the court's rules don't apply", fm, TEXT, 0.5)], window(t, Cc[17] + 0.8, Cc[18], 0.3))

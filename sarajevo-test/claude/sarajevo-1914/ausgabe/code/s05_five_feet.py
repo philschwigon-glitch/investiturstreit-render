@@ -335,6 +335,12 @@ class FiveFeet(Scene):
         a = window(t, C[10] + 0.4, C[13] - 0.2, 0.35)
         if a > 0.01:
             self.seats(f, a)
+        a = window(t, 1.2, C[5] - 0.1, 0.35)
+        if a > 0.01:                                            # kleines Fenster waehrend der Rueckfahrt: Nr. 5 wartet an der Ecke
+            qy = w.quay_y
+            A5, B5 = (2378, qy(2378), 34.0, 14.0, 26.0), (2382, qy(2382) + 2, 22.0, 2.0, 18.0)
+            inset(f, "Modell Warten", (1250, 640, 590, 360), a, lerp5(A5, B5, smoother((t - 1.2) / (C[5] - 1.3))), "NO. 5 · ON THE CORNER",
+                  note="Model · heights and figures assumed", cut=sweep(A5, B5), men=[(4, 1.0, 0.0, self.princip(t))])
         a = window(t, C[5] + 0.3, C[15] - 0.3, 0.35)
         if a > 0.01:                                            # 3D-Einblendung: die Ecke, waehrend die Wagen abbiegen
             self.paths(w)
