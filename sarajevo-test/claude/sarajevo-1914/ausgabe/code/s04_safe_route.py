@@ -2,6 +2,7 @@
 """Kapitel 4 (Aufnahme F5 komplett, 305,1 bis 388,2 s): Rathaus, die geplante und die neue Route, Princip wechselt
 die Strassenseite. Aufruf siehe sarajevo.py."""
 from sarajevo import *
+NEWR = (112, 232, 170)            # neue Route: gruen, hebt sich von der blauen angekuendigten ab
 from modell import inset, lerp5, sweep, picture
 
 RED = (232, 72, 60)
@@ -92,12 +93,12 @@ class SafeRoute(Scene):
 
     # ---------------------------------------------------------------- Bild
     def route_quay(self, w):
-        return [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]]
+        return [(x, w.quay_y(x) + 2.6 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]]
 
-    TURN = [(2394, 490), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
+    TURN = [(2394, 485.5), (2383, 493), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
 
     def route_new(self, w):
-        return [(x, w.quay_y(x) - 8.5 / MY) for x in range(QUAY_EAST - 30, 1700, -15)]
+        return [(x, w.quay_y(x) - 1.2 / MY) for x in range(QUAY_EAST - 30, 1700, -15)]
 
     def princip(self, w, t):
         k = smoother((t - self.T_CROSS[0]) / (self.T_CROSS[1] - self.T_CROSS[0]))
@@ -120,7 +121,7 @@ class SafeRoute(Scene):
                 f.line(pts, PLAN, 6.0, oa, until=u, dash=(12, 10) if dash > 0.5 else None, arrow=pts is self.TURN and dash < 0.5)
         na = max(1 - off, back)
         if t > self.T_NEW[0] and na > 0.01:
-            for colr, wd in ((INK, 9.0), (ROUTE, 5.0)):
+            for colr, wd in ((INK, 9.0), (NEWR, 5.0)):
                 f.line(self.route_new(w), colr, wd, na, arrow=True, until=smooth(self.T_NEW[0], self.T_NEW[1] - 0.8, t))
         f.flush_lines()
         xa = window(t, self.T_X, self.T_ROUTE_OFF, 0.25)
@@ -143,10 +144,10 @@ class SafeRoute(Scene):
         u = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
         if 0 <= u <= 1:
             gx = 2560 - (2560 - 2322) * u
-            x, y = f.scr(gx, w.quay_y(gx) - 8.5 / MY)
+            x, y = f.scr(gx, w.quay_y(gx) - 1.2 / MY)
             ga = window(u, 0, 1, 0.12)
             for k in range(5):                                  # Fahrtstreifen
-                xx, yy = f.scr(gx + 5 * k, w.quay_y(gx + 5 * k) - 8.5 / MY)
+                xx, yy = f.scr(gx + 5 * k, w.quay_y(gx + 5 * k) - 1.2 / MY)
                 f.disc(xx, yy, (7.5 - k) * z, CAR, 150 * ga * (1 - k / 5))
             f.ring(x, y, 14.5 * z, 2.0 * z, CAR, 245 * ga)
         # die sechs Maenner: grau aus Kapitel 3
@@ -269,7 +270,7 @@ class SafeRoute(Scene):
                 l3 = "the Archduke wants to see the wounded" if C[12] <= t < C[13] else "wide road · high speed" if t >= C[14] else " " * 30
                 card(f, "Tafel Neu", 330, 250, [("NEW PLAN" if t < C[13] else "A GOOD PLAN", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5), (l3, fm, TEXT, 0.5)], (1 - off) * smooth(self.T_DASH, self.T_DASH + 0.3, t))
             x, y = f.quay(1800, -8.5 / MY)
-            label(f, "Spital", x, y - 34, "TO THE HOSPITAL", "Inter-Bold.otf", 22, ROUTE, (1 - off) * smooth(self.T_HOSP, self.T_HOSP + 0.3, t), 4, check=chk)
+            label(f, "Spital", x, y - 34, "TO THE HOSPITAL", "Inter-Bold.otf", 22, NEWR, (1 - off) * smooth(self.T_HOSP, self.T_HOSP + 0.3, t), 4, check=chk)
         SBOX = (1150, 545, 660, 320)
         a = window(t, C[10] + 0.6, C[15] - 0.2, 0.35)
         if a > 0.01:                                            # 3D-Einblendung: die breite Uferstrasse, ein Wagen in voller Fahrt
@@ -312,7 +313,7 @@ class SafeRoute(Scene):
         if not self.near(t) and t > C[23]:
             a = smooth(C[23] + 0.8, C[23] + 1.2, t) * (1 - smooth(C[26] - 0.6, C[26], t))
             x, y = f.quay(2500, -8.5 / MY)
-            label(f, "Route neu", x, y - 34, "NEW ROUTE: STRAIGHT ON", "Inter-Bold.otf", 21, ROUTE, a, 4, check=False)
+            label(f, "Route neu", x, y - 34, "NEW ROUTE: STRAIGHT ON", "Inter-Bold.otf", 21, NEWR, a, 4, check=False)
         # Abfahrt
         a = smooth(C[26] + 1.0, C[26] + 1.4, t)
         card(f, "Tafel Abfahrt", 330, 250, [("ABOUT 10:45", fb, TEXT_WARM, 2), ("back in the car", fm, TEXT, 0.5), ("“the worst is behind them”" if t >= self.WORDT[27][7] else " " * 28, fm, TEXT, 0.5)], a)

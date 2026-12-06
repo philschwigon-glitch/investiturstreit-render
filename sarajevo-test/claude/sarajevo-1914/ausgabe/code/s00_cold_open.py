@@ -4,7 +4,7 @@ import math
 from sarajevo import *
 from modell import inset, lerp5, sweep, man_xy
 
-FOTO = os.path.join(ROOT, "quellen", "Postkarte Appel-Quai 28-06-1914 (Commons).jpg")
+FOTO = os.path.join(ROOT, "bilder", "wagen-am-kai.png")       # KI-Zeichnung (bis F5c: Postkarte von 1914)
 CITIES = [("VIENNA", 16.37, 48.21), ("BELGRADE", 20.46, 44.82), ("ROME", 12.50, 41.90), ("PARIS", 2.35, 48.86),
           ("LONDON", -0.13, 51.51), ("CONSTANTINOPLE", 28.98, 41.01)]
 SARAJEVO = (2300.0, 457.0)          # Bildmitte der nahen Einstellung; die Europa-Ansicht bleibt darauf zentriert
@@ -207,10 +207,7 @@ class ColdOpen(Scene):
     def photo(self, f, a, t):
         """Postkarte als Einschub: leicht eingefaerbt, langsam naeher, mit Quellenzeile."""
         if not hasattr(self, "_foto"):
-            im = Image.open(FOTO).convert("L").crop((10, 22, 836, 640))      # ohne den gedruckten Titel am rechten Rand
-            lo, hi = np.array((16, 24, 40), dtype=np.float32), np.array((238, 226, 204), dtype=np.float32)
-            g = (np.asarray(im, dtype=np.float32) / 255.0) ** 1.05
-            self._foto = Image.fromarray((lo + (hi - lo) * g[..., None]).astype(np.uint8), "RGB")
+            self._foto = Image.open(FOTO).convert("RGB").crop((60, 0, 980, 688))
         im = self._foto
         bw, bh = 800, 598
         bx, by = W - 96 - bw, 204
@@ -229,7 +226,7 @@ class ColdOpen(Scene):
         if f.col is not None:
             f.col["texts"].append(("Foto", (bx - 12, by - 12, bx + bw + 12, by + bh + 56)))
         f.text("Foto#a", (bx, by + bh + 12), "APPEL QUAY · 28 JUNE 1914", font("Inter-SemiBold.otf", 19), TEXT, a, 3, "l", shadow=False, check=False)
-        f.text("Foto#b", (bx + bw, by + bh + 14), "Postcard, 1914. Photographer unknown.", font("Inter-Medium.otf", 16), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
+        f.text("Foto#b", (bx + bw, by + bh + 14), "AI illustration · not a photograph", font("Inter-Medium.otf", 16), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
 
     def draw_top(self, f):
         t = f.t
@@ -265,7 +262,7 @@ class ColdOpen(Scene):
             u = (t - self.T_M_CAR[0]) / (self.T_M_CAR[1] - self.T_M_CAR[0])
             inset(f, "Modell Wagen", (W - 96 - 800, 204, 800, 560), a, (ax + 1.5, ay, 15.5 + 5.0 * u, 62.0 - 52.0 * smoother(u), 13.0 + 3.0 * u), "THE ARCHDUKE'S CAR",
                   cut=sweep(w.along(s0 - ARCHDUKE * CAR_GAP_M) + (15.5, 62.0, 13.0), w.along(s1 - ARCHDUKE * CAR_GAP_M) + (20.5, 10.0, 16.0)),
-                  note="Model · car and figures simplified", cars=head, portrait=(FOTO, "Postcard, 1914", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (10, 22, 836, 640)))
+                  note="Model · car and figures simplified", cars=head, portrait=(FOTO, "AI illustration", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (60, 0, 980, 688)))
         # 3D-Einblendungen (Modell): Flug beim Zaehlen, dann die Maenner in der Menge
         a = window(t, *self.T_FLY, 0.3)
         if a > 0.01:

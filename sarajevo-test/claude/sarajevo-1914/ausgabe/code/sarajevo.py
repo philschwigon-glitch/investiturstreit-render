@@ -681,11 +681,18 @@ class Frame:
             return pts
         end = total - (width * 2.2 if arrow else 0)
         if dash:
-            s = 0.0
+            # Striche haengen an der Karte, nicht am Bildschirm (kein Wandern beim Zoomen), und laufen langsam in Fahrtrichtung.
+            ulen = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts_units, pts_units[1:])) or 1.0
+            k = sum(seg) / ulen                                   # Bildpixel je Karteneinheit
+            per_u = 16.0 * 2 ** round(math.log2(max(1e-9, (dash[0] + dash[1]) / k / 16.0)))
+            per = per_u * k
+            on = per * dash[0] / (dash[0] + dash[1])
+            s = ((self.t * 0.45) % 1.0) * per - per
             last = None
             while s < end:
-                last = piece(s, min(s + dash[0], end)) or last
-                s += dash[0] + dash[1]
+                if s + on > 0:
+                    last = piece(max(s, 0.0), min(s + on, end)) or last
+                s += per
         else:
             last = piece(0.0, max(end, 0.01))
         if arrow and total > width * 3:

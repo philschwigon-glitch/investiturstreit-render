@@ -2,13 +2,14 @@
 """Kapitel 5 (Aufnahme F5 komplett, 388,2 bis 502,8 s): der erste Wagen biegt ab, der Wagen haelt, fuenf Fuss,
 die Schuesse, die Fahrt zum Konak. Aufruf siehe sarajevo.py."""
 from sarajevo import *
+NEWR = (112, 232, 170)            # neue Route: gruen, hebt sich von der blauen angekuendigten ab
 from modell import inset, lerp5, sweep
 
 Z_MAX = 2.6          # Obergrenze der Punktgroesse: in der Nahaufnahme sind die Punkte rund 1,7 m breit
 RED = (232, 72, 60)
 SOPHIE = (244, 214, 170)
 PLAN = (96, 170, 255)
-TURN = [(2394, 490), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
+TURN = [(2394, 485.5), (2383, 493), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
 
 
 class FiveFeet(Scene):
@@ -165,11 +166,11 @@ class FiveFeet(Scene):
         ra = 1 - smooth(self.T_ROUTES_OFF, self.T_ROUTES_OFF + 0.8, t)
         if ra > 0:
             pulse = window(t, C[0] + 1.2, C[1] + 1.6, 0.4) * (0.5 + 0.5 * math.sin((t - C[0]) * 7.0))
-            route = [(x, w.quay_y(x) - 8.5 / MY) for x in range(2860, 1900, -15)]
+            route = [(x, w.quay_y(x) - 1.2 / MY) for x in range(2860, 1900, -15)]
             f.line(route, INK, 9.0 + 3 * pulse, 0.9 * ra, arrow=True)
-            f.line(route, ROUTE, 5.0 + 3 * pulse, ra, arrow=True)
+            f.line(route, NEWR, 5.0 + 3 * pulse, ra, arrow=True)
             fl = window(t, C[5] + 0.2, C[5] + 2.4, 0.3)
-            old = [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
+            old = [(x, w.quay_y(x) + 2.6 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
             f.line(old, INK, 9.0 + 4 * fl, 0.9 * ra)
             f.line(old, PLAN, 4.0 + 3 * fl, ra * (0.75 + 0.25 * fl), dash=(12, 10))
             f.flush_lines()
@@ -249,7 +250,7 @@ class FiveFeet(Scene):
         if la > 0.01:
             pts = [(2402, 441), (2407, 428), (2420, 414), (2445, 404)]
             f.line(pts, INK, 7.0, 0.8 * la)
-            f.line(pts, ROUTE, 3.5, la, arrow=True, dash=(10, 8))
+            f.line(pts, NEWR, 3.5, la, arrow=True, dash=(10, 8))
             f.flush_lines()
 
     def seats(self, f, a):
@@ -269,7 +270,7 @@ class FiveFeet(Scene):
         d.line([*P(250, 152), *P(250, 308)], fill=TEXT_DIM + (A(120),), width=2 * Q)
         know = smooth(self.WORDT[11][4] - 0.1, self.WORDT[11][4] + 0.3, t)
         nobody = smooth(C[12] + 0.1, C[12] + 0.5, t)
-        seats = [(170, 266, CAR, "d"), (170, 196, (150, 160, 180), "h"), (330, 196, (150, 160, 180), "p"), (330, 266, (150, 160, 180), "p"),
+        seats = [(170, 266, CAR, "d"), (170, 196, (150, 160, 180), "h"), (330, 231, (150, 160, 180), "p"),
                  (450, 196, CAR, "p"), (450, 266, SOPHIE, "p")]
         for sx, sy, colr, kind in seats:
             cx, cy = P(sx, sy)
@@ -289,7 +290,7 @@ class FiveFeet(Scene):
         if nobody > 0.01:
             d.text(P(170, 344), "THE DRIVER", font=fl, fill=RED + (A(255 * nobody),), anchor="mm")
             d.text(P(170, 370), "NOBODY TOLD HIM", font=fl, fill=RED + (A(255 * nobody),), anchor="mm")
-        d.text(P(bw / 2, 404), "Seating simplified · route changed at the Town Hall", font=fs_, fill=TEXT_DIM + (A(),), anchor="mm")
+        d.text(P(bw / 2, 404), "Driver and an officer in front · governor, archduke, Sophie behind", font=fs_, fill=TEXT_DIM + (A(),), anchor="mm")
         f.img.alpha_composite(lay.reduce(Q))
         if f.col is not None:
             f.col["texts"].append(("Sitz-Tafel", (x0, y0, x0 + bw, y0 + bh)))
@@ -305,7 +306,7 @@ class FiveFeet(Scene):
         if ra > 0.01 and t < C[6]:
             a = ra * smooth(C[0] + 1.0, C[0] + 1.4, t) * (1 - smooth(C[4] - 0.4, C[4], t))
             x, y = f.quay(2500, -8.5 / MY)
-            label(f, "Route neu", x, y + 40, "NEW ROUTE · STRAIGHT ON", "Inter-Bold.otf", 22, ROUTE, a, 4, check=wide)
+            label(f, "Route neu", x, y + 40, "NEW ROUTE · STRAIGHT ON", "Inter-Bold.otf", 22, NEWR, a, 4, check=wide)
             x, y = f.scr(2290, 531)
             label(f, "Route alt", x + 30, y - 34, "OLD ROUTE", "Inter-Bold.otf", 20, PLAN, a * 0.8, 4, check=wide)
         a = window(t, C[0] + 0.6, C[2] - 0.2, 0.3)
@@ -400,13 +401,13 @@ class FiveFeet(Scene):
         la = window(t, self.T_LEAVE + 2.0, C[31] - 0.6, 0.4)
         if la > 0.01:
             x, y = f.scr(2445, 404)
-            label(f, "Konak", x + 16, y, "TO THE RESIDENCE (KONAK)", "Inter-SemiBold.otf", 20, ROUTE, la, 3, "l", check=False)
+            label(f, "Konak", x + 16, y, "TO THE RESIDENCE (KONAK)", "Inter-SemiBold.otf", 20, NEWR, la, 3, "l", check=False)
         # Verletzungen, die Worte
         a = window(t, C[25] + 0.2, C[30] - 0.3, 0.35)
         if a > 0.01:
             from modell import picture
             pw, ph = 360, 240
-            pic = picture("bilder/paar-im-wagen.png", (pw, ph)).convert("RGBA")
+            pic = picture("bilder/im-wagen-nach-den-schuessen.png", (pw, ph)).convert("RGBA")
             fr = Image.new("RGBA", (pw + 8, ph + 8), (8, 12, 20, 255))
             fr.paste(pic, (4, 4))
             ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=(52, 66, 90, 255), width=2)

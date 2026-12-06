@@ -200,7 +200,10 @@ class SixMen(Scene):
             pw, ph = 336, 420
             bx, by = 110, 262
             zf = 1.0 + 0.05 * (t - self.T_FACE[0]) / (self.DUR - self.T_FACE[0])
-            pic = picture(PORTRAITS[4], (int(pw * zf), int(ph * zf))).crop((int(pw * (zf - 1) / 2), int(ph * (zf - 1) / 3), int(pw * (zf - 1) / 2) + pw, int(ph * (zf - 1) / 3) + ph)).convert("RGBA")
+            big = picture(PORTRAITS[4], (pw * 2, ph * 2))
+            cw_, ch_ = big.width / zf, big.height / zf
+            x0_, y0_ = (big.width - cw_) / 2, (big.height - ch_) / 3
+            pic = big.resize((pw, ph), Image.LANCZOS, box=(x0_, y0_, x0_ + cw_, y0_ + ch_)).convert("RGBA")
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(lay).rectangle([bx - 8, by - 8, bx + pw + 8, by + ph + 40], fill=(8, 12, 20, int(244 * a)), outline=AMBER + (int(255 * a),), width=2)
             f.img.alpha_composite(lay)

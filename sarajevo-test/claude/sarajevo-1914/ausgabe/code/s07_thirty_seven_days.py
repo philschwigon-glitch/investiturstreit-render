@@ -269,12 +269,12 @@ class ThirtySevenDays(Scene):
             return
         # Schluss an der Ecke: die angekuendigte Route
         f.z = z = min(f.z, 1.3)
-        rb = [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
+        rb = [(x, w.quay_y(x) + 2.6 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:-1]
         f.line(rb, INK, 10.0, 0.9 * city)
-        f.line(rb, PLAN, 5.0, city, dash=(12, 10))
-        u = smooth(self.WORDT[31][5] - 0.2, self.WORDT[31][5] + 1.6, t)
-        if u > 0:                                               # "the right turn": die Linie wird fest
-            f.line(rb, PLAN, 7.5, city, until=0.55 + 0.33 * u, arrow=True)
+        u = smooth(self.WORDT[46][5] - 0.2, self.WORDT[46][5] + 1.6, t)
+        f.line(rb, PLAN, 5.0, city * (1 - u), dash=(12, 10))
+        if u > 0:                                               # "the right turn": die ganze Linie wird fest, von Anfang bis zur Pfeilspitze
+            f.line(rb, PLAN, 7.5, city * min(1.0, u * 3), until=0.3 + 0.7 * u, arrow=True)
         f.flush_lines()
         t0 = C[47] + 0.2                                          # Schlusseffekt: Laternen gehen entlang der Uferstrasse an
         if t > t0:
@@ -286,7 +286,7 @@ class ThirtySevenDays(Scene):
                         f.glow(x, y, 26 * z, (255, 226, 170), 190 * on)
                         f.disc(x, y, 2.6 * z, (255, 244, 220), 255 * on)
         x, y = f.scr(2386.5, 486.5)
-        for t0 in (self.WORDT[31][5] + 0.4, C[47] + 0.3):
+        for t0 in (self.WORDT[46][5] + 0.4, C[47] + 0.3):
             age = t - t0
             if 0 <= age < 1.5:
                 f.ring(x, y, 30 + 150 * age / 1.5, 3.0, PLAN, 230 * city * (1 - age / 1.5))
@@ -479,14 +479,14 @@ class ThirtySevenDays(Scene):
                 self.voices(f, a, t, C[38] + 0.6, smooth(C[39] + 0.2, C[39] + 0.6, t), t >= WT[41][3] - 0.2, smooth(WT[43][1] - 0.1, WT[43][1] + 0.5, t), sub, big=True)
             a = wideeu * window(t, WT[41][3] - 0.2, C[44] - 0.2, 0.35)
             if a > 0.01:
-                pw, ph = 330, 220
-                pic = picture("bilder/paar-im-wagen.png", (pw, ph)).convert("RGBA")
+                pw, ph = 232, 290
+                pic = picture("bilder/portraet-franz-ferdinand.png", (pw, ph)).convert("RGBA")
                 fr = Image.new("RGBA", (pw + 8, ph + 8), (8, 12, 20, 255))
                 fr.paste(pic, (4, 4))
                 ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=(52, 66, 90, 255), width=2)
                 fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
-                f.img.alpha_composite(fr, (100, 470))
-                f.text("Paar Hinweis", (100 + 169, 470 + 240), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=True, check=False)
+                f.img.alpha_composite(fr, (200, 440))
+                f.text("Paar Hinweis", (200 + 120, 440 + 312), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=True, check=False)
         if city > 0.01:
             nx = 1 - smooth(self.T_NEXT, self.T_NEXT + 0.8, t)
             a = city * nx * smooth(C[46] + 0.2, C[46] + 0.5, t)

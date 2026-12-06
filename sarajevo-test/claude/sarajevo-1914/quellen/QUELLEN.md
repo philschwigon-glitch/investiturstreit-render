@@ -50,3 +50,8 @@ Erste Fassung (ersetzt): Die Bilder in `bilder/` wurden am 5. Dezember 2026 bei 
 | `paar-im-wagen.png` | `Ferdinand d\`Este s manželkou a doprovodem v den atentátu v Sarajevu, 28. 6. 1914.jpg` |
 
 Offen: Lizenzangabe und Aufnahmedatum jeder Vorlage auf der Commons-Seite nachsehen (von hier wegen der Abrufgrenze nicht möglich) und in die Videobeschreibung aufnehmen.
+
+## Nachtrag 6. Dezember 2026 (zweite Rückmeldung zu F5c)
+
+- Weitere KI-Bilder (Higgsfield, GPT Image 2.6; das Foto des Paares diente nur als Anhalt für Ähnlichkeit und Kleidung): `bilder/paar-im-wagen.png` (neu: vier Personen, Fahrer und Offizier vorn), `bilder/im-wagen-nach-den-schuessen.png` (erfundene Szene nach den Schüssen, ohne Blut; Haltung der Personen nicht belegt), `bilder/portraet-franz-ferdinand.png`, `bilder/wagen-am-kai.png` (ersetzt im Cold Open die Postkarte von 1914; die Postkarte liegt weiter in `quellen/`, wird aber nicht mehr gezeigt).
+- Geräusche in `audio/geraeusche/`: Aufnahmen aus der Epidemic-Sound-Bibliothek, über das Higgsfield-Konto des Nutzers geladen (Whoosh, Pop, Pistolenschuss „Gunshot, Exterior 03“, kleine Explosion, Sprung ins Wasser, tiefer Schlag). Laut Higgsfield gilt ein Download für eine Tonspur in einem Video; für jede neu ausgelieferte Fassung neu laden. Nutzungsbedingungen vor der Veröffentlichung prüfen. Das Linien-Rauschen ist weiter synthetisch (`ausgabe/code/sfx.py`).

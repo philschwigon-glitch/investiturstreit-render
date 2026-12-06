@@ -209,7 +209,7 @@ class SixMen2(Scene):
                 if k3 > 0.01:
                     f.disc(x, y, 15, INK, 255 * fa * k3)
                     f.disc(x, y, 12.5, AMBER, 255 * fa * k3)
-                    f.text("Drei#%d" % j, (x, y + 1), str(n), font("Inter-Bold.otf", 17), INK, fa * k3, anchor="m", shadow=False, check=False)
+                    f.patch(x, y, 14, lambda d, px, py, q, n=n: d.text((px, py), str(n), font=font("Inter-Bold.otf", int(17 * q)), fill=INK + (int(255 * fa * k3),), anchor="mm"))
         if city < 0.01:
             return
         # Zyankali

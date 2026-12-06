@@ -2,6 +2,7 @@
 """Kapitel 6 (Aufnahme F5 komplett, 502,8 bis 582,55 s): kein Sandwich, die gestrichelte Linie war die angekuendigte
 Route, die Ecke stand im Programm. Aufruf siehe sarajevo.py."""
 from sarajevo import *
+NEWR = (112, 232, 170)            # neue Route: gruen, hebt sich von der blauen angekuendigten ab
 from s05_five_feet import FiveFeet, Z_MAX, PLAN, RED, TURN
 from modell import inset, lerp5, sweep
 
@@ -71,7 +72,7 @@ class WrongTurn(Scene):
 
     # ---------------------------------------------------------------- Bild
     def route_back(self, w):
-        return [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
+        return [(x, w.quay_y(x) + 2.6 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
 
     def draw(self, f):
         t, w, C = f.t, f.world, self.C
@@ -89,10 +90,10 @@ class WrongTurn(Scene):
         rb = self.route_back(w)
         two = smooth(self.T_TWO, self.T_TWO + 0.6, t)
         if two > 0.01:                                             # die neue Route: durchgezogen, geradeaus
-            new = [(x, w.quay_y(x) - 8.5 / MY) for x in range(2860, 1900, -15)]
+            new = [(x, w.quay_y(x) - 1.2 / MY) for x in range(2860, 1900, -15)]
             hot = window(t, C[23], C[24], 0.3)
             f.line(new, INK, (9.0 + 3 * hot) * g, 0.9 * two, arrow=True)
-            f.line(new, ROUTE, (5.0 + 3 * hot) * g, two, arrow=True)
+            f.line(new, NEWR, (5.0 + 3 * hot) * g, two, arrow=True)
             if hot > 0.01:                                         # "The new one": laeuft noch einmal hell durch, mit einem Wagen, der geradeaus weiterfaehrt
                 u = smooth(C[23] + 0.1, C[23] + 1.9, t)
                 f.line(new, (255, 246, 220), 8.0 * g, hot, until=max(0.02, u))
@@ -249,15 +250,15 @@ class WrongTurn(Scene):
         two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t)
         if two > 0.01:
             x, y = f.quay(2640, -8.5 / MY)
-            label(f, "Route neu", x, y + 40, "NEW ROUTE", "Inter-Bold.otf", 22, ROUTE, two, 4, check=False)
+            label(f, "Route neu", x, y + 40, "NEW ROUTE", "Inter-Bold.otf", 22, NEWR, two, 4, check=False)
             x, y = f.scr(2262, 528)
             label(f, "Route alt", x, y + 36, "ANNOUNCED ROUTE", "Inter-Bold.otf", 22, PLAN, two, 4, check=False)
             if t < C[23]:
                 lines = [("TWO LINES", fb, TEXT_WARM, 2), ("on this map that morning", fm, TEXT, 0.5)]
             elif t < C[24]:
-                lines = [("THE NEW ONE", fb, ROUTE, 2), ("would have saved him", fm, TEXT, 0.5)]
+                lines = [("THE NEW ONE", fb, NEWR, 2), ("would have saved him", fm, TEXT, 0.5)]
             else:
-                lines = [("THE NEW ONE", fb, ROUTE, 2), ("never made it", fm, TEXT, 0.5), ("to the front seat", fm, TEXT, 0.5)]
+                lines = [("THE NEW ONE", fb, NEWR, 2), ("never made it", fm, TEXT, 0.5), ("to the front seat", fm, TEXT, 0.5)]
             card(f, "Tafel Zwei", 350, 250, lines, two)
 
 
