@@ -1109,7 +1109,7 @@ def main(scene):
            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "slow"),
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    with Pool(os.cpu_count()) as pool:
+    with Pool(int(os.environ.get("WORKERS", os.cpu_count()))) as pool:
         for i, b in enumerate(pool.imap(_bytes, range(n), chunksize=8)):
             p.stdin.write(b)
             if i % 300 == 0:
