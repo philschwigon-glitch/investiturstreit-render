@@ -2,7 +2,7 @@
 Aufruf: python3 ausgabe/code/musikprobe.py SFX.wav OUT.mp3 START ENDE  SPUR [SPUR ...]
 SPUR = datei:filmstart:filmende:versatz:lufs:ein:aus  (Zeiten in Filmsekunden, versatz = Stelle im Stueck,
 ein/aus = Blenden in s; aus=0 heisst harter Schnitt). Zu kurze Stuecke laufen mit 4 s Ueberblendung weiter."""
-import subprocess, sys
+import os, subprocess, sys
 import numpy as np
 SR = 44100
 VOICE = "audio/Sarajevo F5c komplett.mp3"
@@ -37,7 +37,13 @@ def bed(path, offset, n, level):
 def mix(sfx, a, b, tracks):
     n = int((b - a) * SR)
     y = np.zeros((n, 2), dtype=np.float32)
-    for src in (load(VOICE, a, b), load(sfx, a, b)):
+    voice = load(VOICE, a, b)
+    if os.environ.get("STIMME_ENDE"):                    # Stimme endet hier (0,4 s Ausblende), z. B. vor dem Ausblick
+        e = int((float(os.environ["STIMME_ENDE"]) - a) * SR)
+        k = int(0.4 * SR)
+        voice[e - k:e] *= np.linspace(1, 0, k)[:, None]
+        voice[e:] = 0
+    for src in (voice, load(sfx, a, b)):
         y[:min(n, len(src))] += src[:n]
     for path, t0, t1, off, level, fin, fout in tracks:
         i0, i1 = int((t0 - a) * SR), int((t1 - a) * SR)

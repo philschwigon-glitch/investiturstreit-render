@@ -709,7 +709,7 @@ def _vig(size):
         w_, h_ = size
         yy, xx = np.mgrid[0:h_, 0:w_]
         r = np.hypot((xx - w_ / 2) / (w_ / 2), (yy - h_ / 2) / (h_ / 2))
-        _vigs[size] = Image.fromarray((255 * (1 - 0.42 * np.clip((r - 0.62) / 0.8, 0, 1) ** 1.6)).astype(np.uint8), "L")
+        _vigs[size] = from_logical((255 * (1 - 0.42 * np.clip((r - 0.62) / 0.8, 0, 1) ** 1.6)).astype(np.uint8), "L")
     return _vigs[size]
 
 

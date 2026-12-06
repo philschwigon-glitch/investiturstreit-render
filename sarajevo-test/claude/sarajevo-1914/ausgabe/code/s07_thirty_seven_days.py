@@ -84,7 +84,8 @@ class ThirtySevenDays(Scene):
         ("The biggest ship in the world is in trouble,", False),                                     # 49
         ("and help is a lot closer than anyone on board will ever find out.", True),                 # 50
     ]
-    AUDIO0, LENGTH = 659.80, 171.50
+    AUDIO0, LENGTH = 659.80, 163.50          # Ausblick auf das naechste Video (ab 819,5 s) ist herausgeschnitten
+    FADE_OUT = 1.6
     VOICE = [(660.22, 662.82), (663.14, 665.52), (666.24, 672.24), (672.24, 675.34), (675.96, 676.62), (677.22, 680.44), (680.98, 683.58), (684.34, 685.86), (686.80, 689.30), (690.08, 692.52), (692.88, 695.14), (695.84, 696.62), (697.92, 703.62), (704.30, 707.40), (707.92, 710.08), (710.82, 711.54), (712.64, 715.86), (716.80, 718.90), (719.80, 723.84), (724.30, 727.46), (728.18, 730.44), (731.10, 732.74), (733.48, 736.18), (736.84, 738.88), (739.44, 740.94), (741.52, 743.90), (744.32, 747.30), (747.90, 750.10), (751.06, 753.02), (754.82, 758.98), (760.48, 761.54), (762.18, 764.90), (765.48, 767.72), (768.30, 771.56), (772.28, 775.58), (776.30, 778.26), (778.98, 781.20), (781.92, 787.16), (787.54, 792.80), (792.80, 794.84), (795.22, 798.28), (798.90, 800.80), (801.46, 804.04), (804.30, 807.10), (807.86, 811.58), (812.04, 812.94), (813.56, 816.64), (817.12, 818.76), (819.52, 823.66), (824.32, 826.34), (826.76, 830.82)]
 
     # ---------------------------------------------------------------- Zeitplan
@@ -114,7 +115,7 @@ class ThirtySevenDays(Scene):
         self.T_37 = C[29]
         self.T_PRISON = WT[33][4] - 0.3                            # "up here"
         self.T_CITY = (C[44] + 0.6, C[45] + 0.7)                   # zurueck an die Ecke
-        self.T_NEXT = C[48] - 0.6                                  # Ausblick
+        self.T_NEXT = 1e9                                          # Ausblick: entfaellt (Stand 6.12.2026)
         self.DAYS = [(C[11] + 0.9, "28 JUNE", "the shots in Sarajevo", 0), (C[12], "23 JULY", "Vienna's demands to Serbia · 48 hours", 25),
                      (C[16], "28 JULY", "Austria-Hungary declares war on Serbia" if False else "one month after the shots", 30), (C[21], "30 JULY", "Russia mobilises", 32),
                      (C[23], "1 AUGUST", "Germany declares war on Russia", 34), (C[25], "3 AUGUST", "Germany declares war on France", 36),

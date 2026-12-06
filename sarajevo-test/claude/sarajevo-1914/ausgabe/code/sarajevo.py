@@ -12,7 +12,20 @@ Benoetigt: Pillow, numpy, ffmpeg, Schrift Inter (Pfad in INTER).
 import math, os, subprocess, sys, time
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import ImageFont
+QS = int(os.environ.get("SCALE", "1"))                # 2 = 3840x2160: alles wird nativ doppelt so fein gezeichnet (siehe gross.py)
+if QS > 1:
+    import gross
+    gross.Q = QS
+    from gross import Image, ImageChops, ImageDraw, ImageFilter
+else:
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+
+def from_logical(arr, mode):
+    """Bild aus einem Feld in logischer Groesse (weiche Verlaeufe)."""
+    return Image.fromarray(arr, mode, logical=True) if QS > 1 else Image.fromarray(arr, mode)
+
 
 W, H, FPS = 1920, 1080, 30
 INTER = "/usr/share/fonts/opentype/inter/"
@@ -309,6 +322,7 @@ class World:
         self.geo = [GeoRaster("B", (12, 39.5, 25, 48.5), 330, regions), GeoRaster("E", (-13, 28, 56, 64), 80, regions)] if geo else []
 
         self._quay_segs = quay
+        self._river = [pts for k, e, pts, no in feats if k == "w" and e.startswith("river")]
         # Mittellinie: bei zwei Fahrspuren die Mitte zwischen der noerdlichsten und der suedlichsten Spur an jedem x
         segs = [(a, b) for pts in quay for a, b in zip(pts, pts[1:]) if a[0] != b[0]]
         x_lo = min(min(a[0], b[0]) for a, b in segs)
@@ -335,8 +349,26 @@ class World:
                 rm, val = rnd.uniform(0.55, 0.95), int(rnd.uniform(120, 230))
                 if off > 0 and any(a - 0.5 <= ux <= b + 0.5 for a, b in MOUTHS):
                     continue
+                if off < 0:                              # Flussseite: niemand steht im Wasser (Flussband 31 m breit)
+                    room = self.river_gap(ux) - rm - 0.4     # so weit von der Strassenmitte ist noch Ufer
+                    if room < 3.2:                           # kein Platz neben der Fahrbahn: hier steht niemand
+                        continue
+                    off = -(room - (-off - 6.4) / 1.8 * min(1.2, room - 3.2))
                 self._crowd.append((ux, off, rm, val))
         return self._crowd
+
+    def river_gap(self, ux):
+        """Abstand (Meter) von der Mittellinie der Uferstrasse bis zum Rand des gezeichneten Flusses, suedlich von x."""
+        px, py = ux * MX, self.quay_y(ux) * MY
+        best = 1e9
+        for pts in self._river:
+            q = np.array(pts, dtype=float) * (MX, MY)
+            a, b = q[:-1], q[1:]
+            ab = b - a
+            t = np.clip(((px - a[:, 0]) * ab[:, 0] + (py - a[:, 1]) * ab[:, 1]) / np.maximum((ab ** 2).sum(axis=1), 1e-9), 0, 1)
+            c = a + ab * t[:, None]
+            best = min(best, float(np.hypot(c[:, 0] - px, c[:, 1] - py).min()))
+        return best - 15.5
 
     def quay_y(self, ux):
         return float(np.interp(ux, self.qx, self.qy))
@@ -434,7 +466,7 @@ def vignette():
         arr = np.zeros((H, W, 4), dtype=np.uint8)
         arr[..., :3] = (4, 7, 13)
         arr[..., 3] = np.clip(a + band, 0, 235).astype(np.uint8)
-        _vig = Image.fromarray(arr, "RGBA")
+        _vig = from_logical(arr, "RGBA")
     return _vig
 
 
@@ -471,7 +503,7 @@ class Frame:
             fr = r.base.resize((W, H), Image.LANCZOS, box=box)
             if head > -1e8:
                 m = np.asarray(r.mask.resize((W, H), Image.LANCZOS, box=box), dtype=np.float32)
-                ux = self.cx + (np.arange(W) - W / 2) / self.s / MX
+                ux = self.cx + (np.arange(m.shape[1]) * (W / m.shape[1]) - W / 2) / self.s / MX
                 ramp = np.clip((head - ux) / 110.0, 0, 1)
                 ramp = ramp * ramp * (3 - 2 * ramp)
                 fr.paste(Image.new("RGB", (W, H), WARM), (0, 0), Image.fromarray((m * ramp[None, :]).astype(np.uint8), "L"))
@@ -541,8 +573,9 @@ class Frame:
             u = sc.line_in(self.t) if hasattr(sc, "line_in") else 1.0
             if u < 0.999:                                   # die Linie zieht sich von links nach rechts ins Bild (weiche Kante)
                 edge = 320.0
-                ramp = np.clip(((W + edge) * u - np.arange(W)) / edge, 0.0, 1.0)
-                m = Image.fromarray((np.asarray(m, dtype=np.float32) * ramp[None, :]).astype(np.uint8))
+                ma = np.asarray(m, dtype=np.float32)
+                ramp = np.clip(((W + edge) * u - np.arange(ma.shape[1]) * (W / ma.shape[1])) / edge, 0.0, 1.0)
+                m = Image.fromarray((ma * ramp[None, :]).astype(np.uint8))
             only.paste(Image.new("RGB", (W, H), WARM), (0, 0), m)
             fr = Image.blend(only, fr, c)
         self.img = fr.convert("RGBA")
@@ -573,10 +606,12 @@ class Frame:
         if alpha < 1:
             return
         r = max(3.0, r)
+        q = QS                                              # in echten Pixeln rechnen
+        x, y, r, WP, HP = x * q, y * q, r * q, W * q, H * q
         n = int(math.ceil(r)) + 1
         ix, iy = int(math.floor(x)), int(math.floor(y))
         x0, y0 = ix - n, iy - n
-        bx0, by0, bx1, by1 = max(x0, 0), max(y0, 0), min(x0 + 2 * n + 1, W), min(y0 + 2 * n + 1, H)
+        bx0, by0, bx1, by1 = max(x0, 0), max(y0, 0), min(x0 + 2 * n + 1, WP), min(y0 + 2 * n + 1, HP)
         if bx1 <= bx0 or by1 <= by0:
             return
         yy, xx = np.mgrid[-n:n + 1, -n:n + 1].astype(np.float32)
@@ -584,7 +619,7 @@ class Frame:
         arr = np.zeros((2 * n + 1, 2 * n + 1, 4), dtype=np.uint8)
         arr[..., :3] = color
         arr[..., 3] = (np.clip(1 - dd, 0, 1) ** 2.2 * alpha).astype(np.uint8)
-        self.img.alpha_composite(Image.fromarray(arr, "RGBA").crop((bx0 - x0, by0 - y0, bx1 - x0, by1 - y0)), (bx0, by0))
+        self.img.alpha_composite(Image.fromarray(arr, "RGBA").crop(tuple(v if q == 1 else v / q for v in (bx0 - x0, by0 - y0, bx1 - x0, by1 - y0))), (bx0, by0) if q == 1 else (bx0 / q, by0 / q))
 
     def note_dot(self, name, x, y, r):
         if self.col is not None and -r < x < W + r and -r < y < H + r:
@@ -837,6 +872,7 @@ class Scene:
     LEAD, PAUSE, TAIL = 0.7, 0.4, 0.9
     CAP_FADE = 0.25
     FADE_IN = 0.0             # Aufblende aus Schwarz (nur Cold Open)
+    FADE_OUT = 0.0            # Abblende nach Schwarz am Ende (nur letzte Szene)
     SCRIPT = []               # [(Text, Absatzende?)], \n fuer zweizeilige Untertitel
     CAPTION_TIMES = None      # [(Start, Ende)] aus der Sprachaufnahme; ersetzt das Platzhalter-Tempo
     # Sprachaufnahme: VOICE = [(Start, Ende)] je Untertitel in Sekunden der Gesamtaufnahme, AUDIO0 = Beginn der Szene
@@ -990,6 +1026,8 @@ class Scene:
         out = f.img.convert("RGB")
         if self.FADE_IN > 0 and t < self.FADE_IN:
             out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, smooth(0.0, self.FADE_IN, t))
+        if self.FADE_OUT > 0 and t > self.DUR - self.FADE_OUT:
+            out = Image.blend(out, Image.new("RGB", (W, H), (0, 0, 0)), smooth(self.DUR - self.FADE_OUT, self.DUR - 0.1, t))
         return out
 
 
@@ -1065,10 +1103,10 @@ def main(scene):
                 seen.add(key)
                 print("  " + b)
         sys.exit(1 if res else 0)
-    out = os.path.join(ROOT, scene.out)
+    out = os.path.join(ROOT, os.environ.get("OUTDIR", "") , os.path.basename(scene.out)) if os.environ.get("OUTDIR") else os.path.join(ROOT, scene.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-           "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W * QS}x{H * QS}",
+           "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "slow"),
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     with Pool(os.cpu_count()) as pool:
