@@ -7,6 +7,7 @@ from modell import inset, lerp5, sweep
 VIEW = lonlat(17.5, 45.3)            # Mitte der Regionalansicht (Wien oben, Sarajevo unten)
 VIEW_W = 1.85e6
 AH_FILL, BOSNIA_FILL, FLASH = (104, 76, 42), (136, 100, 52), (255, 206, 130)
+SERBIA_FILL = (74, 96, 84)
 BOSNIA_BEFORE = (136, 56, 50)          # vor 1908: besetzt (seit 1878), noch nicht Teil des Reichs
 TARCIN = lonlat(18.10, 43.79)         # Manoevergebiet bei Tarčin, rund 27 km westsuedwestlich (Lage ungefaehr, Faktencheck offen)
 ARMY_VIEW = lonlat(18.26, 43.83)
@@ -20,8 +21,8 @@ class Programme(Scene):
     out = "ausgabe/kapitel/k1-the-programme.mp4"
     GEO = True
     DETAIL = (1960, 2260, 330, 480)
-    REGIONS = ("AUSTRIA-HUNGARY", "BOSNIA")
-    WORDS = "woerter-f5-gekuerzt.json"
+    REGIONS = ("AUSTRIA-HUNGARY", "BOSNIA", "KINGDOM OF SERBIA")
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("Okay, let's get our bearings.", True),                                                # 0
         ("The street's called the Appel Quay.", True),                                          # 1
@@ -32,15 +33,27 @@ class Programme(Scene):
         ("That's the Town Hall.", True),                                                        # 6
         ("That's where the car is headed.", True),                                              # 7
         ("In the car, Archduke Franz Ferdinand,\nthe next emperor of Austria-Hungary.", True),  # 8
-        ("And right beside him, his wife, Sophie,", False),                                     # 9
-        ("which is actually a big deal for them.", True),                                       # 10
-        ("Back in Vienna, the court looks down on her,", False),                                # 11
-        ("and she's not allowed to sit next to him at official events.", True),                 # 12
-        ("Here she is.", True),                                                                 # 13
-        ("Here's the problem.", True),                                                          # 14
-        ("Austria-Hungary took over this country\nnot even six years ago.", True),              # 15
-        ("A lot of Bosnian Serbs want them out.", True),                                        # 16
-        ("And today, of all days,\nis the biggest date in the Serbian calendar.", True),        # 17
+        ("And right beside him, his wife, Sophie.", True),                                      # 9
+        ("And that's unusual.", True),                                                          # 10
+        ("Sophie's a countess, but she's not royal,", False),                                   # 11
+        ("and in his family, that's not good enough for a future emperor.", True),              # 12
+        ("He married her anyway.", True),                                                       # 13
+        ("The price: she'll never be empress.", True),                                          # 14
+        ("Their children can never inherit the throne.", True),                                 # 15
+        ("And at court in Vienna,\nshe isn't even allowed to sit next to him.", True),          # 16
+        ("But this is an army visit,\nand on army visits, those rules don't apply.", True),     # 17
+        ("So today, for once, she gets to ride\nright beside him, in an open car.", True),      # 18
+        ("Now, why would anyone want to kill him?", True),                                      # 19
+        ("Look at the map.", True),                                                             # 20
+        ("This big country here, that's Austria-Hungary, an old empire.", True),                # 21
+        ("This small one next door, that's Serbia, a young kingdom.", True),                    # 22
+        ("And in between, right where we are: Bosnia.", True),                                  # 23
+        ("A lot of Serbs live in Bosnia, and Serbia would love to have it.", True),             # 24
+        ("But not even six years ago,\nAustria-Hungary officially took it for itself.", True),  # 25
+        ("So these two neighbours can't stand each other,", False),                             # 26
+        ("and plenty of young Serbs here in Bosnia want the empire gone.", True),               # 27
+        ("And today, of all days,\nis Serbia's great national day of remembrance.", True),      # 28
+        ("It's about the worst day an Austrian prince\ncould pick for a parade.", True),        # 29
         ("Now, the route.", True),                                                              # 18
         ("It was announced ahead of time, so anybody could know it.", True),                    # 19
         ("Along the quay to the Town Hall.", True),                                             # 20
@@ -52,12 +65,8 @@ class Programme(Scene):
         ("But there's not one soldier on this road.", True),                                    # 26
     ]
     # Sprachaufnahme "F5 Zwischenstand" (audio/)
-    AUDIO0, LENGTH = 55.45, 69.2
-    VOICE = shifted([(56.22, 57.90), (58.54, 60.20), (60.86, 61.90), (62.36, 64.90), (65.62, 66.70), (67.14, 69.70), (70.12, 71.10),
-             (71.74, 73.10), (73.72, 78.60), (78.92, 81.30), (81.60, 83.70), (84.00, 86.40), (86.56, 89.00), (89.58, 90.70),
-             (91.38, 92.30), (92.92, 96.30), (96.76, 98.90), (99.38, 103.50), (104.14, 105.10), (105.44, 108.20),
-             (108.52, 110.10), (110.54, 111.60), (111.90, 114.70), (115.54, 116.00), (116.16, 118.80), (119.20, 122.10),
-             (122.50, 124.90)], 0.55, 36.6)      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
+    AUDIO0, LENGTH = 55.40, 124.90
+    VOICE = [(55.60, 57.20), (57.92, 58.94), (60.18, 61.42), (61.92, 64.50), (65.36, 66.52), (66.98, 69.50), (69.96, 71.14), (71.76, 73.14), (73.82, 78.84), (78.84, 81.56), (82.36, 83.56), (84.28, 86.64), (87.14, 90.08), (90.80, 91.68), (92.32, 94.60), (95.02, 97.10), (97.52, 101.06), (101.72, 106.02), (106.02, 111.60), (112.54, 115.14), (115.68, 116.34), (116.84, 121.26), (121.86, 125.46), (126.02, 128.48), (129.24, 133.72), (134.08, 138.74), (139.42, 142.30), (142.80, 146.68), (147.52, 152.24), (152.96, 156.60), (157.26, 158.38), (159.04, 161.82), (162.22, 163.94), (164.48, 165.72), (165.98, 168.96), (169.50, 170.02), (170.68, 173.38), (173.92, 176.40), (177.40, 179.86)]      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
 
     # ---------------------------------------------------------------- Zeitplan (Sekunden der Szene)
     def timing(self):
@@ -71,32 +80,41 @@ class Programme(Scene):
         self.T_HALL_NAME = C[6] + 0.3
         self.T_HEADED = (C[7], E[7] + 0.2)                  # gestrichelte Linie vom Wagen zum Rathaus
         self.T_CAR = C[8] - 0.1                             # Schnitt: nah an den Wagen
-        self.T_FF = (C[8] + 0.2, C[11] - 0.4)               # Tafel Franz Ferdinand, ab C[9] mit Sophie
+        self.T_FF = (C[8] + 0.2, C[16] - 0.4)               # Wagen-Tafel, ab C[9] mit Sophie; bleibt ueber den ganzen Sophie-Absatz
         self.T_SOPHIE = WT[9][6] - 0.1
-        self.T_VIENNA = (C[11] - 0.45, C[11] + 0.55)        # hinaus: Wien und Sarajevo
-        self.T_COURT = (C[11] + 1.1, C[13] - 0.45)                 # Tafel: am Hof nicht neben ihm
-        self.T_HERE = (C[13] - 0.55, C[13] + 0.45)          # zurueck an den Wagen: "Here she is."
-        self.T_PAIR = (C[13] + 0.3, C[15] - 0.5)
-        self.T_BOSNIA = (C[15] - 0.45, C[15] + 0.55)        # hinaus: Oesterreich-Ungarn, Bosnien leuchtet auf
-        self.T_ANNEX = WT[15][5] - 0.25                     # erst rot (besetzt), bei "not even six years ago" die Uebernahme
-        self.T_SERBS = C[16]
-        self.T_HOME = (C[17] - 0.35, C[17] + 0.75)          # zurueck in die Stadt
-        self.T_DAY = (C[17] + 0.6, E[17] + 0.3)             # Tafel "28 JUNE"
-        self.T_ROUTE = (C[18], E[22] + 0.6)                 # Tafel "THE ROUTE"
-        self.T_OUT = (C[20], E[20])                         # Hinweg
-        self.T_BACK = (C[21], E[21] + 0.2)                  # Rueckweg
-        self.T_TURN = (C[22] + 0.1, E[22] - 0.6)            # rechts ab an der Bruecke
-        self.T_ROUTE_OFF = E[22] + 0.5
-        self.T_POLICE = C[24] + 0.1
-        self.T_ARMY = (C[25], C[26] - 0.1)
-        self.T_CORDON = C[26] + 0.1
-        self.T_NOSOLDIER = (C[26] + 0.3, self.DUR + 1)
+        self.T_VIENNA = (C[16] - 0.45, C[16] + 0.55)        # hinaus: Wien und Sarajevo
+        self.T_COURT = (C[16] + 0.9, C[17] - 0.45)          # Tafel: am Hof nicht neben ihm
+        self.T_CROSS = WT[16][6] - 0.2                      # "isn't even allowed": ihr Platz wird gestrichen
+        self.T_HERE = (C[17] - 0.55, C[17] + 0.45)          # zurueck an den Wagen: "But this is an army visit"
+        self.T_PAIR = (C[17] + 0.3, C[20] - 0.5)
+        self.T_WHY = (C[19] + 0.1, C[20] - 0.3)             # "why would anyone want to kill him?"
+        self.T_BOSNIA = (C[20] - 0.45, C[20] + 0.9)         # hinaus: drei Laender
+        self.T_AH = WT[21][4] - 0.2                         # "Austria-Hungary"
+        self.T_SERBIA = WT[22][6] - 0.2                     # "Serbia"
+        self.T_BOS = WT[23][-1] - 0.3                       # "Bosnia"
+        self.T_LIVE = C[24] + 0.2                           # "A lot of Serbs live in Bosnia"
+        self.T_WANT = WT[24][8] - 0.1                       # "Serbia would love to have it"
+        self.T_TL = C[25] - 0.3                             # Zeitleiste
+        self.T_ANNEX = WT[25][4] - 0.25                     # erst rot (besetzt), bei "six years ago" die Uebernahme
+        self.T_ENEMY = (C[26] + 0.2, C[27] - 0.1)           # "can't stand each other"
+        self.T_SERBS = C[27]
+        self.T_HOME = (C[28] - 0.35, C[28] + 0.75)          # zurueck in die Stadt
+        self.T_DAY = (C[28] + 0.6, E[29] + 0.3)             # Tafel "28 JUNE"
+        self.T_ROUTE = (C[30], E[34] + 0.6)                 # Tafel "THE ROUTE"
+        self.T_OUT = (C[32], E[32])                         # Hinweg
+        self.T_BACK = (C[33], E[33] + 0.2)                  # Rueckweg
+        self.T_TURN = (C[34] + 0.1, E[34] - 0.6)            # rechts ab an der Bruecke
+        self.T_ROUTE_OFF = E[34] + 0.5
+        self.T_POLICE = C[36] + 0.1
+        self.T_ARMY = (C[37], C[38] - 0.1)
+        self.T_CORDON = C[38] + 0.1
+        self.T_NOSOLDIER = (C[38] + 0.3, self.DUR + 1)
         w = self.world_hint
         cx, cy = w
         vx, vy = VIEW
         self.T_M_RIVER = (C[2] - 0.1, C[5] - 0.2)           # 3D-Einblendung: Fluss, dann Stadtseite
         self.T_M_HALL = (C[5] + 1.0, self.T_CAR - 0.2)      # 3D-Einblendung: Rathaus, die Kamera kreist
-        self.T_M_POLICE = (C[24] + 0.1, C[25] - 0.1)        # 3D-Einblendung: ein Polizist in der Menge
+        self.T_M_POLICE = (C[36] + 0.1, C[37] - 0.1)        # 3D-Einblendung: ein Polizist in der Menge
         self.BOX = (1030, 206, 810, 520)
         self.LBOX = (96, 206, 810, 520)                     # Wagen-Einblendung links, die Karte rechts
         self.CAM = [(0.0, 1850, 545, 2450), (C[1] + 2.4, 2700, 500, 1650), (C[5] - 0.2, 2710, 502, 1640),
@@ -105,9 +123,9 @@ class Programme(Scene):
                     (self.T_VIENNA[1], vx, vy, VIEW_W), (self.T_HERE[0], vx, vy, VIEW_W * 0.97),
                     (self.T_HERE[1], cx - 70, cy + 6, 360), (self.T_BOSNIA[0], cx - 70, cy + 6, 350),
                     (self.T_BOSNIA[1], vx, vy, VIEW_W * 0.93), (self.T_HOME[0], vx, vy, VIEW_W * 0.88),
-                    (self.T_HOME[1], 2200, 470, 1500), (C[20], 2250, 500, 1700), (C[23], 2250, 500, 1680), (C[24] + 0.1, 2680, 520, 1700), (C[25] - 0.1, 2684, 520, 1690),
-                    (C[25] + 0.9, ARMY_VIEW[0], ARMY_VIEW[1], ARMY_W), (C[26] - 0.35, ARMY_VIEW[0], ARMY_VIEW[1], ARMY_W * 0.96),
-                    (C[26] + 0.75, 2160, 432, 2440), (self.DUR - 1.2, 2170, 434, 2400), (self.DUR, 2300, 470, 1300)]
+                    (self.T_HOME[1], 2200, 470, 1500), (C[32], 2250, 500, 1700), (C[35], 2250, 500, 1680), (C[36] + 0.1, 2680, 520, 1700), (C[37] - 0.1, 2684, 520, 1690),
+                    (C[37] + 0.9, ARMY_VIEW[0], ARMY_VIEW[1], ARMY_W), (C[38] - 0.35, ARMY_VIEW[0], ARMY_VIEW[1], ARMY_W * 0.96),
+                    (C[38] + 0.75, 2160, 432, 2440), (self.DUR - 1.2, 2170, 434, 2400), (self.DUR, 2300, 470, 1300)]
 
     world_hint = (2038.3, 385.0)        # Ort des Erzherzog-Wagens (dritter Wagen der stehenden Kolonne), aus der Mittellinie gerechnet
 
@@ -134,12 +152,15 @@ class Programme(Scene):
         fa = self.far(t)
         if fa < 0.01:
             return []
-        out = [("AUSTRIA-HUNGARY", AH_FILL, 0.9 * fa)]
+        fl = window(t, self.T_AH, self.T_AH + 1.4, 0.3)
+        out = [("AUSTRIA-HUNGARY", tuple(int(u + (v - u) * 0.35 * fl) for u, v in zip(AH_FILL, FLASH)), 0.9 * fa)]
         if t > self.T_BOSNIA[0]:
             k = smooth(self.T_ANNEX + 0.5, self.T_ANNEX + 1.5, t)              # rot -> Farbe des Reichs
-            fl = smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 0.9, t) * (1 - smooth(self.T_ANNEX + 1.1, self.T_ANNEX + 2.0, t))
+            fl = smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 0.9, t) * (1 - smooth(self.T_ANNEX + 1.1, self.T_ANNEX + 2.0, t)) + window(t, self.T_BOS, self.T_BOS + 1.4, 0.3)
             col = tuple(int(u + (v - u) * k) for u, v in zip(BOSNIA_BEFORE, BOSNIA_FILL))
-            out.append(("BOSNIA", tuple(int(u + (v - u) * 0.6 * fl) for u, v in zip(col, FLASH)), fa))
+            out.append(("BOSNIA", tuple(int(u + (v - u) * 0.6 * min(1.0, fl)) for u, v in zip(col, FLASH)), fa * (0.22 + 0.78 * smooth(self.T_BOS, self.T_BOS + 0.5, t))))
+            fs_ = window(t, self.T_SERBIA, self.T_SERBIA + 1.4, 0.3)
+            out.append(("KINGDOM OF SERBIA", tuple(int(u + (v - u) * 0.45 * fs_) for u, v in zip(SERBIA_FILL, (190, 230, 200))), 0.95 * fa * (0.35 + 0.65 * smooth(self.T_SERBIA - 0.3, self.T_SERBIA + 0.3, t))))
         return out
 
     def borders(self, t):
@@ -263,6 +284,48 @@ class Programme(Scene):
             ang, rr = j * 2.4, 12 + (j * 37 % 46)
             f.disc(x + rr * math.cos(ang) * k, y + rr * math.sin(ang) * k, 4.2, RED, 235 * a * smooth(0.0, 0.3, t - self.T_ARMY[0] - 0.9 - 0.02 * j))
 
+    def three(self, f, fa, t, chk):
+        """Drei Laender: Unterzeilen, Serben in Bosnien (Punkte: nur Andeutung, keine Zaehlung), Serbiens Wunsch, Feindschaft."""
+        C = self.C
+        fm, fs, fb = font("Inter-Medium.otf", 19), font("Inter-Bold.otf", 21), font("InterDisplay-Bold.otf", 46)
+        x, y = f.scr(*lonlat(18.6, 47.05))
+        label(f, "Reich 2", x, y + 32, "an old empire", "Inter-Medium.otf", 19, TEXT, fa * smooth(self.T_AH + 0.9, self.T_AH + 1.3, t), 1, check=chk)
+        x, y = f.scr(*lonlat(21.0, 43.9))
+        label(f, "Serbien 2", x, y + 30, "a young kingdom", "Inter-Medium.otf", 18, TEXT, fa * smooth(self.T_SERBIA + 1.0, self.T_SERBIA + 1.4, t), 1, check=chk)
+        ka = fa * smooth(self.T_LIVE, self.T_LIVE + 0.3, t)
+        if ka > 0.01:                                       # Serben in Bosnien: Punkte in Serbiens Farbe
+            import random
+            rnd = random.Random(7)
+            for q in range(46):
+                lo, la = rnd.uniform(16.2, 19.3), rnd.uniform(43.3, 45.0)
+                if (lo - 17.7) ** 2 / 2.6 + (la - 44.2) ** 2 / 0.75 > 1:
+                    continue
+                px, py = f.scr(*lonlat(lo, la))
+                k = smooth(self.T_LIVE + 0.03 * q, self.T_LIVE + 0.03 * q + 0.25, t)
+                f.disc(px, py, 5.5 * k, INK, 220 * ka)
+                f.disc(px, py, 3.8 * k, (170, 226, 190), 255 * ka)
+        wa = fa * window(t, self.T_WANT, C[25] - 0.2, 0.3)
+        if wa > 0.01:                                       # "would love to have it": Pfeil aus Serbien
+            u = smooth(self.T_WANT, self.T_WANT + 0.9, t)
+            for colr, wd in ((INK, 9.0), ((170, 226, 190), 4.5)):
+                f.line([lonlat(20.4, 43.9), lonlat(18.9, 44.1)], colr, wd, wa, arrow=True, until=u, dash=(12, 8) if colr != INK else None)
+            f.flush_lines()
+        if t < self.T_TL:
+            if t >= self.T_LIVE:
+                l1, l2 = ("MANY SERBS LIVE IN BOSNIA", "Serbia would love to have it") if t >= self.T_WANT else ("MANY SERBS LIVE IN BOSNIA", " " * 30)
+                card(f, "Tafel Drei", 330, 250, [(l1, fs, (170, 226, 190), 3), (l2, fm, TEXT, 0.5), ("dots: illustration, not a count", font("Inter-Medium.otf", 15), TEXT_DIM, 0.5)], fa * window(t, self.T_LIVE, self.T_TL, 0.3))
+            else:
+                card(f, "Tafel Drei", 330, 250, [("THREE COUNTRIES", fb, TEXT_WARM, 2), ("an empire, a kingdom, and Bosnia in between", fm, TEXT, 0.5)], fa * window(t, self.T_BOSNIA[1] - 0.3, self.T_LIVE, 0.3))
+        ea = fa * window(t, *self.T_ENEMY, 0.3)
+        if ea > 0.01:                                       # "can't stand each other": zwei Pfeile gegeneinander an der Grenze
+            ph = 0.5 + 0.5 * math.sin((t - self.T_ENEMY[0]) * 9.0)
+            for a0, a1, colr in (((19.2, 45.6), (20.3, 44.9), FLASH), ((21.3, 44.3), (20.5, 44.8), (170, 226, 190))):
+                f.line([lonlat(*a0), lonlat(*a1)], INK, 10.0, ea, arrow=True)
+                f.line([lonlat(*a0), lonlat(*a1)], colr, 5.0 + 1.5 * ph, ea, arrow=True)
+            f.flush_lines()
+            x, y = f.scr(*lonlat(22.6, 46.4))
+            label(f, "Feinde", x, y, "NEIGHBOURS · ENEMIES", "Inter-Bold.otf", 22, RED, ea, 3, check=False)
+
     def timeline(self, f, a, t):
         """Zeitleiste 1878 (besetzt) - 1908 (annektiert) - 1914, Klammer "not even 6 years"."""
         if a <= 0.01:
@@ -275,7 +338,7 @@ class Programme(Scene):
         ax0, ax1, my = (X0 + 70) * 2, (X1 - 70) * 2, (Y0 + 118) * 2
         xof = lambda yr: ax0 + (ax1 - ax0) * (yr - 1878) / 36.0
         k8 = smooth(self.T_ANNEX + 0.2, self.T_ANNEX + 0.7, t)                  # 1908 erscheint
-        grow = smooth(self.T_BOSNIA[1], self.T_BOSNIA[1] + 0.8, t)
+        grow = smooth(self.T_TL + 0.2, self.T_TL + 1.0, t)
         d.line([ax0, my, ax0 + (ax1 - ax0) * grow, my], fill=(96, 110, 138, A), width=5)
         fy, fsm, fbr = font("InterDisplay-Bold.otf", 60), font("Inter-Medium.otf", 34), font("Inter-Bold.otf", 36)
         def stop(yr, col, word, k, anchor):
@@ -295,7 +358,7 @@ class Programme(Scene):
         if t < self.T_SERBS:
             head = "AUSTRIA-HUNGARY  AND  BOSNIA"
         else:
-            head = "MANY  BOSNIAN  SERBS  WANT  THEM  OUT"
+            head = "YOUNG  BOSNIAN  SERBS  WANT  THE  EMPIRE  GONE"
         d.text(((X0 + X1), (Y0 + 30) * 2), head, font=font("Inter-Bold.otf", 36), fill=TEXT + (A,), anchor="mm")
         f.img.alpha_composite(lay.reduce(2))
         if f.col is not None and a > 0.05:
@@ -327,7 +390,7 @@ class Programme(Scene):
         A = int(255 * a)
         d.rounded_rectangle([X0 * 2, Y0 * 2, X1 * 2, Y1 * 2], radius=20, fill=(10, 15, 25, int(235 * a)), outline=(52, 66, 90, A), width=4)
         d.text(((X0 + X1), (Y0 + 34) * 2), "VIENNA  ·  OFFICIAL  EVENTS", font=font("Inter-Bold.otf", 44), fill=TEXT_WARM + (A,), anchor="mm")
-        u = smoother((t - self.C[12] - 0.5) / 0.9)             # "not allowed to sit next to him": sie muss weg
+        u = smoother((t - self.T_CROSS) / 0.9)             # "not allowed to sit next to him": sie muss weg
         cx, cy = (X0 + 270) * 2, (Y0 + 150) * 2
         Z = 1.7
         big = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
@@ -421,12 +484,14 @@ class Programme(Scene):
                     self.court(f, a, t)
             else:
                 x, y = f.scr(*lonlat(17.75, 44.25))
-                label(f, "Bosnien", x, y, "BOSNIA", "Inter-Bold.otf", 24, TEXT_WARM, fa, 5, check=chk)
-                label(f, "Bosnien 2", x, y + 30, "occupied since 1878" if t < self.T_ANNEX + 0.9 else "annexed 1908", "Inter-Medium.otf", 17, TEXT, fa * 0.9, 1, check=chk)
+                fa_b = fa * smooth(self.T_BOS, self.T_BOS + 0.4, t)
+                label(f, "Bosnien", x, y, "BOSNIA", "Inter-Bold.otf", 24, TEXT_WARM, fa_b, 5, check=chk)
+                label(f, "Bosnien 2", x, y + 30, "occupied since 1878" if t < self.T_ANNEX + 0.9 else "annexed 1908", "Inter-Medium.otf", 17, TEXT, fa_b * 0.9, 1, check=chk)
                 x, y = f.scr(*lonlat(21.0, 43.9))
-                label(f, "Serbien", x, y, "SERBIA", "Inter-SemiBold.otf", 20, TEXT_DIM, fa * smooth(self.T_SERBS, self.T_SERBS + 0.4, t), 4, check=chk)
-                a = fa * smooth(self.T_BOSNIA[1] - 0.2, self.T_BOSNIA[1] + 0.2, t)
+                label(f, "Serbien", x, y, "SERBIA", "Inter-Bold.otf", 24, (200, 226, 208), fa * smooth(self.T_SERBIA, self.T_SERBIA + 0.4, t), 4, check=chk)
+                a = fa * smooth(self.T_TL, self.T_TL + 0.4, t)
                 self.timeline(f, a, t)
+                self.three(f, fa, t, chk)
         # 3D-Einblendungen (Modell)
         qy = f.world.quay_y
         a = window(t, *self.T_M_RIVER, 0.35)
@@ -457,15 +522,38 @@ class Programme(Scene):
                 title = "HERE: SIDE BY SIDE" if name != "Modell Paar" else "FRANZ FERDINAND AND SOPHIE" if t >= self.C[9] + 0.2 else "ARCHDUKE FRANZ FERDINAND"
                 inset(f, name, self.LBOX, a, (ax + 1.0, ay, 12.5 - 1.5 * u, 30.0 - 44.0 * smoother(u), 13.0), title,
                       cut=sweep((ax + 1.0, ay, 12.5, 30.0, 13.0), (ax + 1.0, ay, 11.0, -14.0, 13.0)),
-                      note="Model · drawing after a photograph, 28 June 1914", cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
+                      note="Model · drawing: AI illustration, not a photograph", cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
                       portrait=("bilder/paar-im-wagen.png", "Sophie · Franz Ferdinand", smooth(self.C[9] + 0.2, self.C[9] + 0.7, t) if name == "Modell Paar" else 1.0, 1.33, 0.5))
                 if name == "Modell Paar 2":
                     self.today(f, a * smooth(t0 + 0.5, t0 + 0.9, t))
         # Tafeln in der Stadt
+        Cc, WTt = self.C, self.WORDT
+        CX, TOP = 1500, 760
+        if self.T_FF[0] < t < self.T_FF[1] + 0.4:
+            if t < Cc[11]:
+                card(f, "Tafel S", CX, TOP, [("SIDE BY SIDE", fb, TEXT_WARM, 2), ("and that's unusual", fm, TEXT, 0.5)], window(t, Cc[10], Cc[11], 0.3))
+            elif t < Cc[13]:
+                l2 = "not good enough for a future emperor" if t >= Cc[12] + 0.6 else " " * 44
+                card(f, "Tafel S", CX, TOP, [("SOPHIE", fb, self.SOPHIE, 2), ("a countess, but not royal", fm, TEXT, 0.5), (l2, fm, TEXT_WARM, 0.5)], window(t, Cc[11], Cc[13], 0.3))
+            elif t < Cc[14]:
+                card(f, "Tafel S", CX, TOP, [("HE MARRIED HER", fb, TEXT_WARM, 2), ("ANYWAY", fb, TEXT_WARM, 2)], window(t, Cc[13], Cc[14], 0.3))
+            else:
+                l2 = "×  their children can never inherit" if t >= Cc[15] + 0.2 else " " * 44
+                card(f, "Tafel S", CX, TOP, [("THE PRICE", fs, RED, 3), ("×  she will never be empress", fm, TEXT, 0.5), (l2, fm, TEXT, 0.5)], window(t, Cc[14], self.T_FF[1], 0.3))
+        if self.T_PAIR[0] < t < self.T_PAIR[1] + 0.4:
+            if t < Cc[18]:
+                card(f, "Tafel S", CX, TOP, [("AN ARMY VISIT", fb, TEXT_WARM, 2), ("the court's rules don't apply", fm, TEXT, 0.5)], window(t, Cc[17] + 0.8, Cc[18], 0.3))
+            elif t < self.T_WHY[0]:
+                card(f, "Tafel S", CX, TOP, [("TODAY, FOR ONCE", fs, TEXT_WARM, 3), ("she rides right beside him,", fm, TEXT, 0.5), ("in an open car", fm, TEXT, 0.5)], window(t, Cc[18], self.T_WHY[0], 0.3))
+            else:
+                card(f, "Tafel S", CX, TOP, [("WHY WOULD ANYONE", fb, RED, 2), ("WANT TO KILL HIM?", fb, RED, 2)], window(t, *self.T_WHY, 0.3))
         a = window(t, *self.T_DAY, 0.4)
-        card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("St Vitus Day: anniversary of the", fm, TEXT, 0.5), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
+        if t < self.C[29]:
+            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("St Vitus Day: anniversary of the", fm, TEXT, 0.5), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
+        else:
+            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("about the worst day", fm, RED, 0.5), ("for an Austrian prince's parade", fm, RED, 0.5)], a)
         a = window(t, *self.T_ROUTE, 0.4)
-        l2 = "announced ahead of time" if t >= self.C[19] else " " * 30
+        l2 = "announced ahead of time" if t >= self.C[31] else " " * 30
         card(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         a = window(t, self.T_POLICE + 0.5, self.T_ARMY[0], 0.4)
         if city:

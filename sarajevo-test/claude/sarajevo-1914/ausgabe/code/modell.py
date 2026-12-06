@@ -120,6 +120,8 @@ class Model:
         for _ in range(2600):                                    # zweite Reihe, nur im Modell
             pts.append((rnd.uniform(1500, 2880), rnd.uniform(6.0, 10.6) if rnd.random() < 0.6 else -rnd.uniform(5.9, 8.8)))
         for ux, off in pts:
+            if off > 0 and any(a - 0.5 <= ux <= b + 0.5 for a, b in MOUTHS):
+                continue
             off = self.free(ux, off)
             if off is None:
                 continue
@@ -299,12 +301,14 @@ class Model:
             d.polygon([(x - 0.13 * s, hy - 0.05 * s), (x + 0.13 * s, hy - 0.05 * s), (x + 0.11 * s, hy - 0.17 * s), (x - 0.11 * s, hy - 0.17 * s)], fill=tuple(int(c * 0.6) for c in coat))
 
     # ------------------------------------------------------------------ Wagen (offener Tourenwagen, einfache Form)
-    def car(self, d, cam, x, y, ang, archduke, SSA):
+    def car(self, d, cam, x, y, ang, archduke, SSA, dmg=0.0):
         ca, sa = math.cos(ang), math.sin(ang)
 
         def W(lx, ly, lz):
             return (x + ca * lx - sa * ly, y + sa * lx + ca * ly, lz)
         body, trim = ((66, 78, 100), WARM) if archduke else ((52, 62, 82), (120, 132, 156))
+        if dmg > 0:                                              # beschaedigt: russgeschwaerzt
+            body, trim = _mix(body, (24, 22, 24), 0.8 * dmg), _mix(trim, (60, 50, 44), dmg)
         C = cam[0]
         parts = []                                               # (Entfernung, Zeichenfunktion)
 
@@ -475,7 +479,7 @@ class Model:
         return self._hidden[key]
 
     # ------------------------------------------------------------------ Bild
-    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, cut=None, sparks=(), SSA=2):
+    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, cut=None, sparks=(), SSA=2, blast=None, wreck=None):
         """men auch (Index, hervorgehoben, grau 0..1, (ux, uy) oder None); cars auch Liste von Bogenlaengen;
         sparks = [(ux, uy, Hoehe m, Radius m, Farbe, Deckkraft)] leuchtende Punkte (Bombe, Explosion). size = (Breite, Hoehe). men = [(Index, hervorgehoben 0..1)], cars = Bogenlaenge des ersten Wagens, police = [(ux, off_m)]."""
         Wd, Hd = size[0] * SSA, size[1] * SSA
@@ -530,14 +534,20 @@ class Model:
             near = np.nonzero((np.abs(self.crowd_xy[:, 0] - T[0]) < R * 0.8) & (np.abs(self.crowd_xy[:, 1] - T[1]) < R * 0.8))[0]
             for i in near:
                 x, y, ci, kind, hh = self.crowd[i]
-                items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, COATS[ci], kind, hh, None)))
+                tag = None
+                if blast is not None:                            # Explosion: wer nah steht, liegt danach am Boden (Darstellung, keine Quelle)
+                    bxm, bym = _m(blast[0], blast[1])
+                    db = math.hypot(x - bxm, y - bym)
+                    if db < 13.0 and (i * 7919) % 100 < 100 * (1 - db / 13.0) ** 0.6:
+                        tag = ("f", min(1.0, blast[2]), (x - bxm) / max(0.5, db))
+                items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, COATS[ci], kind, hh, tag)))
         for ux, off in police:
             x, y = self.side(ux, off)
             items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, POLICE_BLUE, "c", 1.78, "p")))
         for mm in men:
             i, hl = mm[0], mm[1]
             x, y = _m(*mm[3]) if len(mm) > 3 and mm[3] is not None else self.man_at(i)
-            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0)))
+            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0, mm[4] if len(mm) > 4 else 0.0)))
         if cars is not None:
             for j, sj in enumerate(cars if isinstance(cars, (list, tuple)) else [cars - j * CAR_GAP_M for j in range(6)]):
                 if isinstance(sj, (list, tuple)):                # frei gesetzter Wagen: (ux, uy, Richtung im Bogenmass, Erzherzog?)
@@ -562,6 +572,21 @@ class Model:
                 sx, sy = float(p[0][0]), float(p[0][1])
                 if sx < -s or sx > Wd + s or sy < -0.2 * s or sy > Hd + 1.2 * s or s < 2.5:
                     continue
+                if isinstance(tag, tuple):                       # gestuerzt: kippt und liegt
+                    k = tag[1]
+                    coat = self.fog(coat, depth, cam)
+                    if k < 0.999:
+                        bw_, bh_ = int(2.6 * s) + 4, int(1.3 * s) + 4
+                        tmp = Image.new("RGBA", (bw_, bh_), (0, 0, 0, 0))
+                        self.figure(ImageDraw.Draw(tmp), bw_ / 2, bh_ - 2, s, coat, fk)
+                        tmp = tmp.rotate(-82.0 * k * (1 if tag[2] >= 0 else -1), center=(bw_ / 2, bh_ - 2), resample=Image.BICUBIC)
+                        im.paste(tmp, (int(sx - bw_ / 2), int(sy - bh_ + 2)), tmp)
+                    else:
+                        sg = 1 if tag[2] >= 0 else -1
+                        d.ellipse([sx - 0.5 * s, sy - 0.02 * s, sx + 0.5 * s, sy + 0.1 * s], fill=(8, 11, 18))
+                        d.rounded_rectangle([sx - 0.42 * s, sy - 0.2 * s, sx + 0.42 * s, sy + 0.02 * s], radius=0.09 * s, fill=coat)
+                        d.ellipse([sx + sg * 0.42 * s - 0.11 * s, sy - 0.22 * s, sx + sg * 0.42 * s + 0.11 * s, sy], fill=(214, 190, 164))
+                    continue
                 if tag is None:
                     coat = self.fog(coat if crowd >= 1 else _mix(GROUND, coat, crowd), depth, cam)
                     vis = smooth(0.38 * dist, 0.62 * dist, depth)     # nah an der Kamera: weich ausblenden, kein Umschalten
@@ -579,14 +604,15 @@ class Model:
                     r = max(5.0 * SSA, 0.11 * s)
                     d.polygon([(sx, sy - 1.16 * s), (sx - r, sy - 1.16 * s - 1.5 * r), (sx + r, sy - 1.16 * s - 1.5 * r)], fill=POLICE_BLUE, outline=INK)
             elif kind == "m":
-                i, x, y, hl, gr = v
+                i, x, y, hl, gr, zm = v
                 body = _mix(AMBER, (104, 112, 130), gr)
-                p, z = self.proj(cam, [[x, y, 0.0]])
+                p, z = self.proj(cam, [[x, y, zm]])
                 if z[0] < 1.6:
                     continue
                 s = cam[4] / float(z[0]) * 1.78
                 sx, sy = float(p[0][0]), float(p[0][1])
-                d.ellipse([sx - 0.34 * s, sy - 0.09 * s, sx + 0.34 * s, sy + 0.09 * s], fill=(92, 64, 22))
+                if abs(zm) < 0.05:
+                    d.ellipse([sx - 0.34 * s, sy - 0.09 * s, sx + 0.34 * s, sy + 0.09 * s], fill=(92, 64, 22))
                 self.figure(d, sx, sy, s, body, "c" if i % 2 else "h", outline=INK)
                 if hl > 0.01:                                    # Nummer ueber dem Kopf
                     r = max(11.0 * SSA, 0.20 * s) * (0.6 + 0.4 * hl)
@@ -597,7 +623,7 @@ class Model:
                     d.text((sx, by + r * 0.04), str(i + 1), font=font("Inter-Bold.otf", max(8, int(r * 1.25))), fill=INK, anchor="mm")
             else:
                 j, x, y, ang = v
-                self.car(d, cam, x, y, ang, j == ARCHDUKE, SSA)
+                self.car(d, cam, x, y, ang + (0.10 * wreck[1] if wreck and wreck[0] == j else 0.0), j == ARCHDUKE, SSA, dmg=wreck[1] if wreck and wreck[0] == j else 0.0)
         if sparks:
             lay = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
             dl = ImageDraw.Draw(lay)

@@ -2,7 +2,7 @@
 """Kapitel 4 (Aufnahme F5 komplett, 305,1 bis 388,2 s): Rathaus, die geplante und die neue Route, Princip wechselt
 die Strassenseite. Aufruf siehe sarajevo.py."""
 from sarajevo import *
-from modell import inset, lerp5, sweep
+from modell import inset, lerp5, sweep, picture
 
 RED = (232, 72, 60)
 SOPHIE = (244, 214, 170)
@@ -13,7 +13,7 @@ class SafeRoute(Scene):
     name = "s04-the-safe-route"
     out = "ausgabe/kapitel/k4-the-safe-route.mp4"
     DETAIL = True
-    WORDS = "woerter-f5-komplett-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("So, the Town Hall.", True),                                                               # 0
         ("The mayor starts reading out his welcome speech\nlike nothing's happened,", False),       # 1
@@ -44,12 +44,8 @@ class SafeRoute(Scene):
         ("Quarter to eleven. They get back in the car,", False),                                    # 26
         ("and as far as anyone in it knows, the worst is behind them.", True),                      # 27
     ]
-    AUDIO0, LENGTH = 304.55, 83.1
-    VOICE = shifted([(305.7, 307.58), (308.2, 311.36), (311.66, 313.78), (314.34, 318.08), (318.96, 322.66), (323.34, 326.6),
-                     (327.32, 328.58), (329.02, 331.94), (331.94, 334.78), (335.46, 337.04), (337.46, 340.1), (340.46, 342.52),
-                     (342.86, 345.34), (345.9, 347.92), (348.5, 350.02), (350.56, 353.78), (354.74, 356.08), (356.82, 357.72),
-                     (358.34, 360.28), (360.84, 362.18), (363.04, 366.08), (366.7, 368.52), (369.04, 371.8), (372.42, 374.18),
-                     (374.52, 377.44), (377.72, 380.74), (381.76, 384.16), (384.62, 387.82)], 0.55, 36.6)
+    AUDIO0, LENGTH = 383.70, 83.50
+    VOICE = [(384.16, 386.00), (386.68, 389.94), (390.26, 392.42), (392.94, 396.62), (397.42, 401.34), (402.00, 405.34), (406.00, 407.28), (407.68, 410.70), (411.24, 413.56), (414.18, 415.90), (416.30, 418.94), (419.36, 421.38), (421.38, 424.20), (424.80, 426.80), (427.32, 428.90), (429.36, 432.68), (433.46, 434.94), (435.64, 436.60), (437.16, 439.14), (439.86, 441.02), (441.86, 444.94), (445.52, 447.38), (447.90, 450.66), (451.38, 453.08), (453.44, 456.30), (456.58, 459.62), (460.64, 463.04), (463.46, 466.76)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
@@ -193,91 +189,55 @@ class SafeRoute(Scene):
         f.man(4, x, y, color=colr, halo=0.15 + 0.85 * g)
 
     def inside(self, f):
-        """Schematische Innenansicht: Buergermeister, Franz Ferdinand, Sophie. Rede bricht ab, Zitat, sie beugt sich zu ihm."""
+        """Bilderbuch im Rathaus: fuenf Zeichnungen nacheinander (KI-Zeichnung nach der Beschreibung der Szene, keine Quelle)."""
         t, C, WT = f.t, self.C, self.WORDT
         a = window(t, C[1] - 0.2, C[6] - 0.5, 0.35)
         if a <= 0.01:
             return
         x0, y0, bw, bh = 96, 206, 810, 520
-        Q = 2
-        lay = Image.new("RGBA", (W * Q, H * Q), (0, 0, 0, 0))
+        calm = WT[4][6] - 0.2
+        cuts = [C[1] - 0.2, C[2] - 0.1, C[4] - 0.1, calm, C[5] - 0.1, C[6] + 1.0]
+        strips = [("“…a welcome speech, like nothing's happened”", None), None, ("Sophie says something quietly", None),
+                  ("…and he calms down", None), ("HOW DO WE GET HIM OUT OF HERE?", None)]
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        A = lambda v=255: int(v * a)
-        P = lambda x, y: ((x0 + x) * Q, (y0 + y) * Q)
-        d.rectangle([*P(-10, -10), *P(bw + 10, bh + 46)], fill=(8, 12, 20, A(244)), outline=(52, 66, 90, A()), width=2 * Q)
-        d.rectangle([*P(0, 0), *P(bw, bh)], fill=(14, 20, 33, A()))
-        for i in range(9):                                   # Parkett und Saeulen: nur Andeutung eines Saals
-            d.line([*P(i * 101, 392), *P(i * 101 - 60, bh)], fill=(24, 32, 50, A()), width=Q)
-        d.line([*P(0, 392), *P(bw, 392)], fill=(34, 44, 66, A()), width=2 * Q)
-        for cx in (40, 770):
-            d.rectangle([*P(cx - 14, 60), *P(cx + 14, 392)], fill=(20, 28, 44, A()), outline=(34, 44, 66, A()), width=Q)
-        fl, fn_, fq, fbig = (font("Inter-Bold.otf", 19 * Q), font("Inter-Medium.otf", 17 * Q), font("Inter-SemiBold.otf", 29 * Q),
-                             font("InterDisplay-Bold.otf", 50 * Q))
-
-        def dot(x, y, r, colr, ring=None):
-            cx, cy = P(x, y)
-            d.ellipse([cx - (r + 4) * Q, cy - (r + 4) * Q, cx + (r + 4) * Q, cy + (r + 4) * Q], fill=INK + (A(),))
-            d.ellipse([cx - r * Q, cy - r * Q, cx + r * Q, cy + r * Q], fill=colr + (A(),))
-            if ring:
-                rr = r + 9
-                d.ellipse([cx - rr * Q, cy - rr * Q, cx + rr * Q, cy + rr * Q], outline=ring, width=3 * Q)
-
-        def bubble(x, y, w_, h_, tipx, al, fill=(22, 30, 48), line=(70, 88, 120)):
-            d.rounded_rectangle([*P(x, y), *P(x + w_, y + h_)], radius=16 * Q, fill=fill + (int(245 * al * a),), outline=line + (int(255 * al * a),), width=2 * Q)
-            d.polygon([P(tipx - 14, y + h_ - 1), P(tipx + 14, y + h_ - 1), P(tipx, y + h_ + 22)], fill=fill + (int(245 * al * a),))
-            d.line([P(tipx - 14, y + h_), P(tipx, y + h_ + 22), P(tipx + 14, y + h_)], fill=line + (int(255 * al * a),), width=2 * Q)
-
-        angry = smooth(C[2], C[2] + 0.4, t) * (1 - smooth(WT[4][6] - 0.2, WT[4][6] + 0.8, t))
-        lean = smoother((t - C[4] - 0.1) / 1.0)
-        ask = smooth(C[5] + 1.5, C[5] + 1.9, t)
-        MX_, FX, SX = 170, 560, 668 - 50 * lean
-        for i in range(7):                                   # Wuerdentraeger hinter dem Buergermeister
-            dot(60 + i * 36 - (18 if i % 2 else 0), 425 + (26 if i % 2 else 0), 9, (70, 80, 100))
-        dot(MX_, 350, 20, (176, 190, 214))
-        ring = RED + (A(255 * angry),) if angry > 0.02 else None
-        dot(FX, 350, 22, CAR, ring)
-        dot(SX, 352, 19, SOPHIE)
-        for x, name, colr in ((MX_, "THE MAYOR", TEXT), (FX - 14, "FRANZ FERDINAND", TEXT), (700, "SOPHIE", SOPHIE)):
-            d.text(P(x, 404), name, font=fl, fill=colr + (A(),), anchor="mm")
-        # Rede des Buergermeisters: Zeilen laufen, dann bricht sie ab
-        sp = (1 - ask) * (1 - 0.55 * smooth(C[2] + 0.2, C[2] + 0.7, t))
-        if sp > 0.01:
-            bubble(60, 150, 280, 132, MX_, sp)
-            d.text(P(200, 172), "WELCOME SPEECH", font=font("Inter-Bold.otf", 15 * Q), fill=TEXT_DIM + (int(255 * sp * a),), anchor="mm")
-            n = min(1.0, (t - C[1]) / max(0.1, C[2] - C[1])) * 4
-            for i in range(4):
-                k = min(1.0, max(0.0, n - i))
-                if k > 0:
-                    d.line([*P(84, 198 + i * 20), *P(84 + (232 if i < 3 else 150) * k, 198 + i * 20)], fill=(150, 162, 186, int(255 * sp * a)), width=5 * Q)
-            cut = smooth(C[2] + 0.1, C[2] + 0.45, t)
-            if cut > 0:
-                d.line([*P(70, 272), *P(70 + 260 * cut, 272 - 112 * cut)], fill=RED + (int(255 * (1 - ask) * a),), width=6 * Q)
-        # Zitat
-        qa = smooth(C[3] - 0.1, C[3] + 0.3, t) * (1 - smooth(C[5] + 1.1, C[5] + 1.5, t))
-        if qa > 0.01:
-            bubble(330, 40, 456, 200, FX, qa, fill=(34, 24, 26), line=RED)
-            w3 = WT[3]
-            l1, l2 = "“I come here as your guest,", "and you greet me with bombs?”"
-            d.text(P(558, 92), l1, font=fq, fill=TEXT + (int(255 * qa * a),), anchor="mm")
-            d.text(P(558, 136), l2, font=fq, fill=TEXT_WARM + (int(255 * qa * a * smooth(w3[9] - 0.15, w3[9] + 0.15, t)),), anchor="mm")
-            d.text(P(558, 200), "roughly, as reported", font=fn_, fill=TEXT_DIM + (int(255 * qa * a),), anchor="mm")
-        elif t < C[3]:
-            ca = smooth(C[2] + 0.3, C[2] + 0.6, t)
-            if ca > 0.01:
-                d.text(P(FX, 280), "cuts him off", font=fn_, fill=TEXT_WARM + (int(255 * ca * a),), anchor="mm")
-        # Sophie
-        sa = window(t, C[4] + 0.6, C[5] + 1.3, 0.3)
-        if sa > 0.01:
-            calm = t >= WT[4][6] - 0.1
-            d.text(P(690, 300), "he calms down" if calm else "says something quietly", font=fn_, fill=SOPHIE + (int(255 * sa * a),), anchor="mm")
-        if ask > 0.01:
-            d.text(P(bw / 2, 150), "HOW DO WE GET HIM", font=fbig, fill=TEXT_WARM + (int(255 * ask * a),), anchor="mm")
-            d.text(P(bw / 2, 214), "OUT OF HERE?", font=fbig, fill=TEXT_WARM + (int(255 * ask * a),), anchor="mm")
-        f.img.alpha_composite(lay.reduce(Q))
+        d.rectangle([x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 46], fill=(8, 12, 20, int(244 * a)), outline=(52, 66, 90, int(255 * a)), width=2)
+        for i in range(5):
+            k = smooth(cuts[i], cuts[i] + 0.45, t)
+            if k <= 0.01 or t > cuts[i + 1] + 0.5:
+                continue
+            u = (t - cuts[i]) / max(0.1, cuts[i + 1] - cuts[i])          # langsames Heranfahren je Bild
+            zf = 1.0 + 0.07 * min(1.3, max(0.0, u))
+            im = picture("bilder/rathaus-%d.png" % (i + 1), (int(bw * 1.1), int(bh * 1.1)))
+            cw_, ch_ = im.width / zf * (1 / 1.1) * 1.1 / 1.1, im.height / zf / 1.1
+            cx, cy = im.width / 2, im.height / 2 - 6 * u
+            im = im.resize((bw, bh), Image.BICUBIC, box=(cx - cw_ / 2, cy - ch_ / 2, cx + cw_ / 2, cy + ch_ / 2)).convert("RGBA")
+            im.putalpha(int(255 * a * k))
+            lay.alpha_composite(im, (x0, y0))
+        f.img.alpha_composite(lay)
+        fq, fn_, fbig = font("Inter-SemiBold.otf", 29), font("Inter-Medium.otf", 19), font("InterDisplay-Bold.otf", 40)
+        def strip(lines, al, big=False):
+            if al <= 0.01:
+                return
+            hh = 34 + 40 * len(lines)
+            lay2 = Image.new("RGBA", (bw, hh), (8, 12, 20, int(225 * al * a)))
+            f.img.alpha_composite(lay2, (x0, y0 + bh - hh))
+            for j, (txt, fnt, colr) in enumerate(lines):
+                f.text("Bilderbuch#%d" % j, (x0 + bw / 2, y0 + bh - hh + 16 + 40 * j), txt, fnt, colr, al * a, 0.5, "m", shadow=False, check=False)
+        # Zitat ueber Bild 2
+        qa = window(t, C[3] - 0.1, C[4] - 0.2, 0.3)
+        said = smooth(WT[3][7] - 0.1, WT[3][7] + 0.2, t)
+        strip([("“I come here as your guest,", fq, TEXT), ("and you greet me with bombs?”", fq, tuple(int(120 + (v - 120) * said) for v in TEXT_WARM)),
+               ("roughly, as reported", fn_, TEXT_DIM)], qa)
+        strip([("“Like nothing's happened.”", fq, TEXT)], window(t, C[1] + 1.6, C[2] - 0.2, 0.3))
+        strip([("FRANZ FERDINAND CUTS HIM OFF", fq, RED)], window(t, C[2] + 0.4, C[3] - 0.2, 0.3))
+        strip([("Sophie leans in, says something quietly", fq, SOPHIE)], window(t, C[4] + 0.5, calm - 0.1, 0.3))
+        strip([("…and he calms down", fq, SOPHIE)], window(t, calm + 0.2, C[5] - 0.2, 0.3))
+        strip([("HOW DO WE GET HIM OUT OF HERE?", fbig, TEXT_WARM)], window(t, C[5] + 1.2, C[6] - 0.5, 0.3))
         if f.col is not None:
             f.col["texts"].append(("Innenansicht", (x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 46)))
         f.text("Innenansicht#a", (x0, y0 + bh + 11), "INSIDE THE TOWN HALL", font("Inter-SemiBold.otf", 19), TEXT, a, 3, "l", shadow=False, check=False)
-        f.text("Innenansicht#b", (x0 + bw, y0 + bh + 13), "Schematic · positions assumed", font("Inter-Medium.otf", 15), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
+        f.text("Innenansicht#b", (x0 + bw, y0 + bh + 13), "Illustration · AI-drawn, not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
 
     def draw_top(self, f):
         t, C, w, z = f.t, self.C, f.world, f.z

@@ -10,7 +10,7 @@ class WrongTurn(Scene):
     name = "s06-wrong-turn"
     out = "ausgabe/kapitel/k6-the-wrong-turn.mp4"
     DETAIL = True
-    WORDS = "woerter-f5-komplett-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("And that's where the story usually ends.", True),                                          # 0
         ("But you've been looking at this map the whole time.", True),                               # 1
@@ -33,17 +33,13 @@ class WrongTurn(Scene):
         ("at the one place on this whole map\nwhere the car was always going to slow down and turn.", True),  # 18
         ("Did he pick it on purpose? We don't know.", True),                                         # 19
         ("But this corner didn't end up on the route by accident.", True),                           # 20
-        ("It was in the programme.", True),                                                          # 21
+        ("It was part of the plan from the start.", True),                                                    # 21
         ("There were two lines on this map that morning.", True),                                    # 22
         ("The new one would have saved him.", True),                                                 # 23
         ("It just never made it to the front seat.", True),                                          # 24
     ]
-    AUDIO0, LENGTH = 502.25, 79.8
-    VOICE = shifted([(502.94, 505.26), (505.84, 508.18), (508.64, 510.36), (511.52, 515.14), (515.66, 519.86), (519.86, 522.66),
-                     (523.42, 525.5), (526.08, 528.8), (529.18, 531.7), (532.48, 534.88), (535.44, 538.12), (538.64, 540.12),
-                     (540.66, 543.5), (544.2, 545.88), (546.82, 548.88), (549.44, 552.62), (553.1, 556.32), (556.96, 558.9),
-                     (559.24, 564.7), (565.4, 567.74), (568.26, 571.08), (571.66, 572.48), (573.98, 576.34), (577.0, 578.72),
-                     (579.32, 581.34)], 0.55, 36.6)
+    AUDIO0, LENGTH = 581.30, 78.50
+    VOICE = [(581.78, 584.12), (584.64, 587.08), (587.58, 589.28), (590.52, 594.02), (594.60, 598.76), (598.76, 601.60), (602.46, 604.40), (605.12, 607.72), (608.10, 610.62), (611.44, 613.78), (614.38, 616.92), (617.42, 618.94), (619.36, 622.24), (622.98, 624.88), (625.92, 627.76), (628.30, 631.32), (631.80, 635.16), (635.70, 637.46), (637.72, 642.66), (643.54, 645.78), (646.28, 648.84), (649.32, 651.22), (652.28, 654.58), (655.14, 656.70), (657.24, 659.26)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
@@ -97,9 +93,18 @@ class WrongTurn(Scene):
             hot = window(t, C[23], C[24], 0.3)
             f.line(new, INK, (9.0 + 3 * hot) * g, 0.9 * two, arrow=True)
             f.line(new, ROUTE, (5.0 + 3 * hot) * g, two, arrow=True)
+            if hot > 0.01:                                         # "The new one": laeuft noch einmal hell durch, mit einem Wagen, der geradeaus weiterfaehrt
+                u = smooth(C[23] + 0.1, C[23] + 1.9, t)
+                f.line(new, (255, 246, 220), 8.0 * g, hot, until=max(0.02, u))
+                f.flush_lines()
+                k = int(u * (len(new) - 1))
+                hx, hy = f.scr(*new[k])
+                f.glow(hx, hy, 60 * g, (255, 236, 190), 220 * hot)
+                f.disc(hx, hy, 9 * g, INK, 255 * hot)
+                f.disc(hx, hy, 6.5 * g, (255, 255, 255), 255 * hot)
         if da > 0.01:
             f.line(rb, INK, (9.0 + 4 * fl) * g, 0.9 * da)
-            f.line(rb, PLAN, (4.0 + 3 * fl) * g, da * (0.8 + 0.2 * min(1.0, fl)), dash=(12, 10))
+            f.line(rb, PLAN, (4.0 + 3 * fl) * g, da * (0.8 + 0.2 * min(1.0, fl)) * (1 - 0.6 * window(t, C[23], C[24], 0.3)), dash=(12, 10))
             u = smooth(*self.T_DRAW, t)
             if 0 < u and t < C[14]:                                # sie laeuft noch einmal durch, diesmal durchgezogen
                 a = 1 - smooth(C[14] - 0.8, C[14], t)
@@ -239,7 +244,7 @@ class WrongTurn(Scene):
         if t < C[21]:
             card(f, "Tafel Zufall", 350, 250, [("NOT BY ACCIDENT", fb, TEXT_WARM, 2), ("this corner was on the route", fm, TEXT, 0.5)], a)
         else:
-            card(f, "Tafel Zufall", 350, 250, [("IT WAS IN", fb, PLAN, 2), ("THE PROGRAMME", fb, PLAN, 2)], a)
+            card(f, "Tafel Zufall", 350, 250, [("PART OF THE PLAN", fb, PLAN, 2), ("FROM THE START", fb, PLAN, 2)], a)
         # zwei Linien
         two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t)
         if two > 0.01:

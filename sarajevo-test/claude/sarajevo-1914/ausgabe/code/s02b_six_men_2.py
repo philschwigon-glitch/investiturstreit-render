@@ -17,45 +17,56 @@ class SixMen2(Scene):
     out = "ausgabe/kapitel/k2b-six-men-2.mp4"
     GEO = True
     REGIONS = ("AUSTRIA-HUNGARY", "KINGDOM OF SERBIA")
-    WORDS = "woerter-f5-komplett-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("And number six, further down toward the Town Hall.", True),                                   # 0
-        ("The guns and the bombs came from across the border,\nfrom here, Belgrade,", False),           # 1
-        ("from officers in a secret group called the Black Hand,", True),                               # 2
-        ("and each of the six has a little capsule of cyanide on him,\nfor afterwards.", True),         # 3
-        ("Now look at this map from their side.", True),                                                # 4
-        ("One road.", True),                                                                            # 5
-        ("River on one side, buildings on the other.", True),                                           # 6
-        ("No way around.", True),                                                                       # 7
-        ("The car has to pass every single one of them.", True),                                        # 8
-        ("That's six tries.", True),                                                                    # 9
+        ("So where do six young men get bombs and pistols?", True),                                     # 1
+        ("Follow this line: across the border, into Serbia,", False),                                   # 2
+        ("all the way to the capital, Belgrade.", True),                                                # 3
+        ("That's where three of them were handed the weapons\nand shown how to use them,", False),      # 4
+        ("by men from a secret group called the Black Hand,", False),                                   # 5
+        ("a group led by officers of the Serbian army.", True),                                         # 6
+        ("Then they were smuggled back across the border.", True),                                      # 7
+        ("Remember that line. It matters later.", True),                                                # 8
+        ("One more thing:", False),                                                                     # 9
+        ("each of the six has a little capsule of cyanide on him,\nfor afterwards.", True),             # 10
+        ("Now look at this map from their side.", True),                                                # 11
+        ("One road.", True),                                                                            # 12
+        ("River on one side, buildings on the other.", True),                                           # 13
+        ("No way around.", True),                                                                       # 14
+        ("The car has to pass every single one of them.", True),                                        # 15
+        ("That's six tries.", True),                                                                    # 16
     ]
-    AUDIO0, LENGTH = 184.45, 29.3
-    VOICE = shifted([(185.16, 187.98), (188.58, 192.48), (192.68, 195.86), (196.36, 200.7), (201.48, 203.24), (203.82, 204.46),
-                     (205.02, 207.36), (207.88, 208.74), (209.3, 212.16), (212.64, 213.7)], 0.55, 36.6)
+    AUDIO0, LENGTH = 239.80, 49.30
+    VOICE = [(240.42, 243.16), (244.04, 247.00), (247.92, 251.14), (251.52, 253.46), (254.14, 257.58), (257.78, 260.58), (261.04, 263.48), (264.14, 266.34), (267.00, 269.42), (270.30, 270.92), (271.46, 275.42), (276.12, 278.14), (278.76, 279.46), (280.08, 282.52), (283.04, 283.94), (284.48, 287.14), (287.62, 288.72)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
         C, E, WT = self.C, self.E, self.WORDT
         self.T_SIX = C[0] + 0.5                             # Nr. 6 hervorgehoben
-        self.T_M6 = (C[0] + 0.9, C[1] - 0.25)               # 3D-Einblendung Nr. 6
-        self.T_OUT = (C[1] - 0.1, C[1] + 1.0)               # hinaus: Serbien und Bosnien
-        self.T_BORDER = WT[1][8] - 0.2                      # "across the border": Grenze blitzt
-        self.T_BELGRADE = WT[1][-1] - 0.25                  # "Belgrade"
-        self.T_FLOW = (self.T_BELGRADE + 0.4, C[2] + 1.3)         # Waffen wandern nach Sarajevo
-        self.T_HAND = (C[2] + 1.6, C[3] - 0.3)              # Tafel "THE BLACK HAND"
-        self.T_BACK = (C[3] - 0.35, C[3] + 0.6)             # zurueck in die Stadt
-        self.T_CAPS = WT[3][7] - 0.1                        # "capsule": je Mann eine Kapsel
-        self.T_ROAD = C[5]                                  # "One road": die Strasse leuchtet auf
-        self.T_RIVER = WT[6][0]                             # "River on one side"
-        self.T_BUILD = WT[6][4] - 0.1                       # "buildings on the other"
-        self.T_NOWAY = C[7]
-        self.T_PASS = (C[8] + 0.2, E[8] + 0.2)              # ein Ring laeuft an allen sechs vorbei
-        self.T_TRIES = C[9]
+        self.T_M6 = (C[0] + 0.9, C[1] + 0.3)                # 3D-Einblendung Nr. 6
+        self.T_OUT = (C[1] + 0.5, C[1] + 2.2)               # hinaus: Serbien und Bosnien
+        self.T_LINE = (C[2] + 0.3, C[3] + 1.2)              # "Follow this line": Sarajevo -> Belgrad
+        self.T_BORDER = WT[2][5] - 0.2                      # "border": Grenze blitzt
+        self.T_SERBIA = WT[2][-1] - 0.2                     # "Serbia": Flaeche leuchtet
+        self.T_BELGRADE = WT[3][-1] - 0.25                  # "Belgrade"
+        self.T_THREE = C[4] + 0.2                           # drei der sechs in Belgrad
+        self.T_HAND = (C[5] + 0.2, C[7] - 0.2)              # Tafel "THE BLACK HAND"
+        self.T_OFF = C[6] + 0.3                             # "led by officers of the Serbian army"
+        self.T_FLOW = (C[7] + 0.2, E[7] + 0.4)              # zurueck ueber die Grenze: Belgrad -> Sarajevo
+        self.T_REM = (C[8], C[9] - 0.2)                     # "Remember that line"
+        self.T_BACK = (C[9] - 0.2, C[9] + 1.0)              # zurueck in die Stadt
+        self.T_CAPS = WT[10][7] - 0.1                       # "capsule": je Mann eine Kapsel
+        self.T_ROAD = C[12]                                 # "One road": die Strasse leuchtet auf
+        self.T_RIVER = WT[13][0]                            # "River on one side"
+        self.T_BUILD = WT[13][4] - 0.1                      # "buildings on the other"
+        self.T_NOWAY = C[14]
+        self.T_PASS = (C[15] + 0.2, E[15] + 0.2)            # ein Ring laeuft an allen sechs vorbei
+        self.T_TRIES = C[16]
         rx, ry = REGION
         self.CAM = [(0.0, 2448, 490, 330), (C[0] + 1.3, 2835, 560, 520), (self.T_OUT[0], 2835, 560, 500),
-                    (self.T_OUT[1], rx, ry, REGION_W), (self.T_BACK[0], rx, ry, REGION_W * 0.95),
-                    (self.T_BACK[1], 2330, 470, 1350), (C[4] - 0.2, 2330, 470, 1320), (C[4] + 0.9, 2500, 440, 1240),
+                    (self.T_OUT[1], rx, ry, REGION_W * 1.06), (self.T_BACK[0], rx, ry, REGION_W * 0.94),
+                    (self.T_BACK[1], 2330, 470, 1350), (C[11] - 0.2, 2330, 470, 1320), (C[11] + 0.9, 2500, 440, 1240),
                     (self.DUR, 2506, 441, 1215)]
 
     def camera(self, t):
@@ -103,9 +114,14 @@ class SixMen2(Scene):
         if fa > 0.01:                                       # Regionalansicht: Belgrad -> Sarajevo
             sx, sy = f.scr(2300, 457)
             bx, by = f.scr(*BELGRADE)
-            u = smooth(*self.T_FLOW, t)
-            f.line([BELGRADE, (2300, 457)], INK, 7.0, 0.8 * fa, until=u)
-            f.line([BELGRADE, (2300, 457)], RED, 3.5, fa, until=u, arrow=True)
+            u1 = smooth(*self.T_LINE, t)                   # Sarajevo -> Belgrad
+            u2 = smooth(*self.T_FLOW, t)                    # Waffen und Maenner zurueck
+            rem = window(t, *self.T_REM, 0.3)
+            pw = 1 + 0.6 * rem * (0.5 + 0.5 * math.sin((t - self.T_REM[0]) * 7.0))
+            f.line([(2300, 457), BELGRADE], INK, 7.0 * pw, 0.8 * fa, until=u1)
+            f.line([(2300, 457), BELGRADE], (236, 240, 248), 3.0 * pw, fa * (1 - 0.75 * smooth(self.T_FLOW[0], self.T_FLOW[1], t)), until=u1, dash=(14, 10))
+            if u2 > 0:
+                f.line([BELGRADE, (2300, 457)], RED, 3.8 * pw, fa, until=u2, arrow=True)
             f.flush_lines()
             for (x, y), colr, a in (((sx, sy), WARM, 1.0), ((bx, by), (236, 240, 248), smooth(self.T_BELGRADE, self.T_BELGRADE + 0.3, t))):
                 f.glow(x, y, 46, colr, 150 * fa * a)
@@ -171,14 +187,33 @@ class SixMen2(Scene):
             x, y = f.scr(*lonlat(17.6, 45.55))
             label(f, "Reich", x, y, "A U S T R I A - H U N G A R Y", "Inter-SemiBold.otf", 22, (222, 196, 150), fa * 0.8, 4, check=chk)
             a = fa * smooth(self.T_FLOW[0] + 0.3, self.T_FLOW[0] + 0.7, t)
-            if t < self.T_HAND[0]:
-                card(f, "Tafel Waffen", 330, 250, [("FROM BELGRADE", fs, TEXT_WARM, 3), ("pistols and bombs,", fm, TEXT, 0.5), ("smuggled across the border", fm, TEXT, 0.5)], a * (1 - smooth(self.T_HAND[0] - 0.3, self.T_HAND[0], t)))
+            if t < self.T_THREE:
+                card(f, "Tafel Waffen", 330, 250, [("WHERE FROM?", fb, TEXT_WARM, 2), ("six young men, bombs and pistols", fm, TEXT, 0.5)], fa * window(t, self.T_OUT[1] - 0.4, self.T_THREE, 0.3))
+            elif t < self.T_HAND[0]:
+                card(f, "Tafel Waffen", 330, 250, [("IN BELGRADE", fs, TEXT_WARM, 3), ("three of the six get the weapons", fm, TEXT, 0.5), ("and are shown how to use them", fm, TEXT, 0.5)], fa * window(t, self.T_THREE, self.T_HAND[0], 0.3))
+            elif t < self.T_FLOW[0]:
+                k = smooth(self.T_OFF, self.T_OFF + 0.3, t)
+                card(f, "Tafel Waffen", 330, 250, [("THE BLACK HAND", fb, TEXT_WARM, 2), ("a secret group", fm, TEXT, 0.5), ("led by officers of the Serbian army", fm, tuple(int(110 + (v - 110) * k) for v in TEXT_WARM), 0.5)], fa * window(t, self.T_HAND[0], self.T_FLOW[0], 0.3))
+            elif t < self.T_REM[0]:
+                card(f, "Tafel Waffen", 330, 250, [("SMUGGLED BACK", fb, RED, 2), ("men and weapons, across the border", fm, TEXT, 0.5)], fa * window(t, self.T_FLOW[0], self.T_REM[0], 0.3))
             else:
-                card(f, "Tafel Waffen", 330, 250, [("THE BLACK HAND", fb, TEXT_WARM, 2), ("a secret group of Serbian officers", fm, TEXT, 0.5)], fa * window(t, *self.T_HAND, 0.3))
+                card(f, "Tafel Waffen", 330, 250, [("REMEMBER THIS LINE", fb, TEXT_WARM, 2), ("Belgrade → Sarajevo", fm, TEXT, 0.5)], fa * window(t, self.T_REM[0], self.T_BACK[0] + 0.3, 0.3))
+            # drei der sechs (Nr. 3, 5, 6) in Belgrad, dann zurueck
+            bx, by = f.scr(*BELGRADE)
+            sx, sy = f.scr(2300, 457)
+            k3 = smooth(self.T_THREE, self.T_THREE + 0.4, t) * (1 - smooth(self.T_REM[0] - 0.3, self.T_REM[0], t))
+            u2 = smoother(smooth(*self.T_FLOW, t))
+            for j, n in enumerate((3, 5, 6)):
+                x = bx + (sx - bx) * u2 + (j - 1) * 34 * (1 - u2) + 0
+                y = by + (sy - by) * u2 + 44 * (1 - u2)
+                if k3 > 0.01:
+                    f.disc(x, y, 15, INK, 255 * fa * k3)
+                    f.disc(x, y, 12.5, AMBER, 255 * fa * k3)
+                    f.text("Drei#%d" % j, (x, y + 1), str(n), font("Inter-Bold.otf", 17), INK, fa * k3, anchor="m", shadow=False, check=False)
         if city < 0.01:
             return
         # Zyankali
-        a = city * window(t, self.T_CAPS + 0.3, C[4] - 0.3, 0.3)
+        a = city * window(t, self.T_CAPS + 0.3, C[11] - 0.3, 0.3)
         card(f, "Tafel Zyankali", 330, 250, [("CYANIDE", fb, TEXT_WARM, 2), ("one capsule each,", fm, TEXT, 0.5), ("for afterwards", fm, TEXT, 0.5), (" ", fb, TEXT, 0)], a)
         if a > 0.01:                                        # sechs Kapseln, eine je Mann
             lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
@@ -200,10 +235,10 @@ class SixMen2(Scene):
             x, y = f.quay(2500, 62.0 / MY)
             label(f, "Haeuser", x, y, "BUILDINGS", "Inter-Bold.otf", 24, TEXT, a * smooth(self.T_BUILD, self.T_BUILD + 0.3, t), 6)
             card(f, "Tafel Kein Weg", 330, 250, [("NO WAY AROUND", fb, TEXT_WARM, 2), ("the car has to pass all six", fm, TEXT, 0.5)], a * smooth(self.T_NOWAY, self.T_NOWAY + 0.3, t))
-        a = city * smooth(C[4] + 0.9, C[4] + 1.3, t)
+        a = city * smooth(C[11] + 0.9, C[11] + 1.3, t)
         if a > 0.01:                                        # Blick von der Strasse: so sehen es die Maenner
             x = 2135
-            u = smoother((t - C[4] - 0.9) / (self.DUR - C[4] - 0.9))
+            u = smoother((t - C[11] - 0.9) / (self.DUR - C[11] - 0.9))
             A5, B5 = (x, w.quay_y(x), 56.0, -90.0, 4.5), (x, w.quay_y(x), 92.0, -90.0, 9.0)
             inset(f, "Modell Strasse", (1150, 470, 680, 380), a, lerp5(A5, B5, u), "FROM THEIR SIDE", note="Model · heights and figures assumed",
                   cut=sweep(A5, B5), men=[(i, 1.0) for i in range(4)], cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M)

@@ -13,7 +13,7 @@ class SixChances(Scene):
     name = "s03-six-chances"
     out = "ausgabe/kapitel/k3-six-chances.mp4"
     DETAIL = (1960, 2460, 330, 560)
-    WORDS = "woerter-f5-komplett-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("A few minutes after ten, here they come.", True),                                         # 0
         ("Six cars.", True),                                                                        # 1
@@ -50,13 +50,8 @@ class SixChances(Scene):
         ("The plan's dead.", True),                                                                 # 32
         ("It's not even half past ten.", True),                                                     # 33
     ]
-    AUDIO0, LENGTH = 213.75, 90.8
-    VOICE = shifted([(214.5, 217.14), (217.7, 218.4), (218.4, 220.5), (220.74, 222.0), (222.4, 224.18), (224.74, 227.68), (228.0, 230.8),
-                     (231.58, 232.14), (232.66, 233.88), (234.32, 235.92), (236.8, 238.62), (239.34, 242.34), (242.96, 245.04),
-                     (245.68, 250.5), (251.22, 252.82), (253.18, 255.7), (256.02, 257.0), (257.58, 260.54), (260.8, 264.42),
-                     (264.84, 266.82), (267.36, 270.84), (271.34, 274.8), (275.04, 275.62), (276.16, 277.64), (278.14, 280.76),
-                     (281.42, 283.34), (283.66, 284.9), (285.46, 288.24), (288.88, 290.02), (291.02, 291.8), (292.58, 295.34),
-                     (295.84, 300.72), (301.28, 302.4), (303.02, 304.6)], 0.55, 36.6)
+    AUDIO0, LENGTH = 289.10, 94.60
+    VOICE = [(289.52, 292.04), (292.68, 293.40), (294.04, 295.50), (295.68, 297.08), (297.50, 299.26), (300.04, 302.14), (303.16, 305.86), (306.72, 307.40), (308.10, 309.64), (310.30, 312.08), (312.94, 314.82), (315.60, 318.62), (319.54, 321.86), (322.94, 327.44), (328.20, 329.96), (330.32, 332.78), (333.30, 334.16), (334.72, 337.78), (338.10, 341.84), (342.24, 344.14), (344.66, 347.98), (348.50, 351.86), (352.14, 352.68), (353.20, 354.78), (355.34, 358.02), (358.74, 361.04), (361.64, 362.90), (363.64, 366.78), (367.54, 368.72), (369.54, 370.30), (371.18, 373.98), (374.46, 379.40), (379.98, 380.94), (381.62, 383.12)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
@@ -87,8 +82,8 @@ class SixChances(Scene):
         self.T_M_CAR = (C[2] + 0.2, C[7] - 0.5)
         self.LBOX = (96, 206, 810, 520)
         self.T_M_ONE = (C[9] + 0.1, C[13] - 0.2)
-        self.T_M_BOMB = (C[13] + 0.3, C[21] - 0.3)
-        self.T_M_RIVER = (C[21] + 1.4, C[25] - 0.2)
+        self.T_M_BOMB = (C[13] + 0.3, C[21] - 0.1)
+        self.T_M_RIVER = (C[21] + 0.2, C[25] - 0.2)
         self.T_M_HALL = (C[31] + 1.1, self.DUR + 1)
         self.BOX = (1030, 206, 810, 520)
         self.CAM = [(0.0, 1900, 372, 1000), (C[2], 1790, 366, 900), (C[6], 1830, 368, 900), (C[7] - 0.45, 1840, 368, 900), (C[7] + 0.6, 2158, 393, 420),
@@ -199,6 +194,21 @@ class SixChances(Scene):
                 a2 = age - k0
                 if 0 < a2 < 1.3:
                     f.ring(bx, by, (10 + 120 * a2 / 1.3) * z, 3.0, (255, 236, 205), 230 * (1 - a2 / 1.3))
+        if age >= 0.25 and t < self.T_GO + 6:                 # Verletzte am Strassenrand (Lage frei, nur Andeutung): mehr als ein Dutzend
+            ha = min(1.0, (age - 0.25) / 0.5) * (1 - smooth(self.T_GO + 4, self.T_GO + 6, t))
+            for q in range(14):
+                hx = BOMB_X + 13 * math.sin(q * 2.399) * (0.35 + 0.65 * ((q * 37) % 10) / 10)
+                ho = (7.6 if q % 3 else -7.0) + 1.2 * math.cos(q * 1.3)
+                x, y = f.quay(hx, ho / MY) if abs(ho) > 3 else f.quay(hx, ho)
+                f.disc(x, y, 3.4 * z, INK, 255 * ha)
+                f.disc(x, y, 2.4 * z, RED, 255 * ha)
+        ju = (t - self.T_JUMP[0]) / (self.T_JUMP[1] - self.T_JUMP[0])
+        if 1.0 <= ju < 2.6:                                   # Aufspritzen im Fluss
+            x, y = f.quay(MEN[2][0], MEN[2][1] - 17.0 / MY)
+            for k0 in (0.0, 0.5):
+                k2 = (ju - 1.0 - k0) / 1.1
+                if 0 < k2 < 1:
+                    f.ring(x, y, (8 + 30 * k2) * z, 2.4, (190, 220, 255), 230 * (1 - k2))
         age = t - C[22]
         if 0 <= age < 1.8:                                   # "Right here": Ring im Fluss
             x, y = f.quay(MEN[2][0], MEN[2][1] - 17.0 / MY)
@@ -273,8 +283,23 @@ class SixChances(Scene):
             A5, B5 = (2119, qy(2119) + 1, 30.0, 16.0, 24.0), (2119, qy(2119) + 1, 24.0, 4.0, 20.0)
             u = (t - self.T_M_BOMB[0]) / (self.T_M_BOMB[1] - self.T_M_BOMB[0])
             title = "NO. 3 THROWS" if t < C[14] else "THE BOMB: A 12-SECOND DELAY" if t < self.T_EXP else "UNDER THE CAR BEHIND"
+            bl = wr = None
+            if age >= 0:                                      # nach der Explosion: Rauch, Splitter, Gestuerzte, der Wagen dahinter beschaedigt
+                kk = min(1.0, age / 0.45)
+                bl = (BOMB_X, qy(BOMB_X) + 1.5, kk)
+                wr = (ARCHDUKE + 1, kk)
+                for q in range(7):
+                    ph = ((age * 0.33 + q / 7.0) % 1.0)
+                    sp.append((BOMB_X + 1.5 * math.sin(q * 2.4), qy(BOMB_X) + 1.5 + 0.8 * math.cos(q * 1.7), 0.8 + 5.5 * ph, 0.7 + 1.5 * ph,
+                               (70, 74, 86), 0.55 * (1 - ph) * min(1.0, age / 0.3)))
+                if age < 0.9:
+                    for q in range(10):
+                        an = q * 0.628
+                        sp.append((BOMB_X + 7.0 * age * math.cos(an), qy(BOMB_X) + 1.5 + 5.0 * age * math.sin(an), 0.3 + 4.0 * age - 5.0 * age * age,
+                                   0.12, (255, 200, 120), 1 - age / 0.9))
+            title = title if age < 1.2 else "PEOPLE DOWN · THE CAR BEHIND IS HIT"
             inset(f, "Modell Bombe", self.BOX, a, lerp5(A5, B5, u), title, note="Model · path of the bomb simplified", cut=sweep(A5, B5),
-                  cars=ss, men=[(i, 1.0 if i == 2 else 0.0, self.grey(i, t)) for i in range(4)], sparks=sp)
+                  cars=ss, men=[(i, 1.0 if i == 2 else 0.0, self.grey(i, t)) for i in range(4)], sparks=sp, blast=bl, wreck=wr)
         if self.T_THROW <= t < self.T_EXP + 0.4:              # Zuender: zaehlt erzaehlerisch von 12 auf 0
             k = (t - self.T_THROW) / (self.T_EXP - self.T_THROW)
             n = max(0, math.ceil(12 * (1 - k)))
@@ -291,8 +316,18 @@ class SixChances(Scene):
             j = smooth(*self.T_JUMP, t) - smooth(*self.T_OUT, t)
             ph = (t * 1.1) % 1.0
             sp = [(MEN[2][0], qy(MEN[2][0]) + self.man3(w, t), -3.6, 0.5 + 1.6 * ph, (220, 236, 255), 0.8 * j * (1 - ph))] if j > 0.05 else []
-            inset(f, "Modell Fluss", self.BOX, a, lerp5(A5, B5, u), "THE MILJACKA · A FEW INCHES DEEP", note="Model · wall height assumed",
-                  cut=sweep(A5, B5), cars=ss, sparks=sp)
+            ju = (t - self.T_JUMP[0]) / (self.T_JUMP[1] - self.T_JUMP[0])
+            ou = smooth(*self.T_OUT, t)
+            zj = (1.6 * math.sin(math.pi * min(1.0, max(0.0, ju) / 0.45)) if ju < 0.45 else -3.7 * min(1.0, (ju - 0.45) / 0.55)) if ju > 0 else 0.0
+            zj *= (1 - ou)
+            if 0.95 <= ju < 2.2:                               # Aufspritzen beim Aufkommen
+                k2 = (ju - 0.95) / 1.25
+                for q in range(8):
+                    an = q * 0.785
+                    sp.append((MEN[2][0] + 2.2 * k2 * math.cos(an), qy(MEN[2][0]) + self.man3(w, t) + 1.6 * k2 * math.sin(an), -3.5 + 2.2 * k2 - 2.6 * k2 * k2,
+                               0.16, (220, 236, 255), 1 - k2))
+            inset(f, "Modell Fluss", self.BOX, a, lerp5(A5, B5, u), "NO. 3 JUMPS INTO THE RIVER" if t < C[23] else "THE MILJACKA · A FEW INCHES DEEP", note="Model · wall height assumed",
+                  cut=sweep(A5, B5), cars=ss, sparks=sp, men=[(2, 1.0, self.grey(2, t), (MEN[2][0], qy(MEN[2][0]) + self.man3(w, t)), zj)], wreck=(ARCHDUKE + 1, 1.0))
         a = window(t, C[21] + 0.3, C[25] - 0.2, 0.3)
         l2 = ("jumps into the river" if t < C[23] else "the cyanide only makes him sick" if t < self.T_OUT[0] else "dragged out and arrested")
         card(f, "Tafel Nr. 3", 330, 250, [("NO. 3", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)

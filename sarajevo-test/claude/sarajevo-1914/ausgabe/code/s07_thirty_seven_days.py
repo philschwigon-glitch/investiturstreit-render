@@ -7,10 +7,13 @@ from s05_five_feet import PLAN, RED, TURN
 
 EU = lonlat(11.0, 49.5)
 EU_W = 5.4e6
+BK = lonlat(17.8, 46.0)                      # naehere Ansicht: Wien, Belgrad, Sarajevo
+BK_W = 2.3e6
 TH = lonlat(14.15, 50.51)                    # Theresienstadt (Terezin)
 SARAJEVO = (2300, 457)
 CITY = {"VIENNA": (16.37, 48.21), "BELGRADE": (20.46, 44.82), "BERLIN": (13.40, 52.52), "PARIS": (2.35, 48.86), "LONDON": (-0.13, 51.51),
-        "ST PETERSBURG": (28.5, 57.3)}
+        "ST PETERSBURG": (28.5, 57.3), "BRUSSELS": (4.35, 50.85)}
+UK_ = "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND"
 CENTRAL, ENTENTE, NEUTRAL = (150, 86, 54), (48, 104, 132), (72, 88, 92)
 HOT = {CENTRAL: (214, 112, 60), ENTENTE: (70, 150, 190), NEUTRAL: (70, 150, 190)}
 FLASH = (255, 226, 170)
@@ -27,80 +30,103 @@ class ThirtySevenDays(Scene):
     GEO = True
     DETAIL = True
     REGIONS = ("GERMANY", "AUSTRIA-HUNGARY", "FRENCH REPUBLIC", "RUSSIA", "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND", "KINGDOM OF SERBIA", "BELGIUM")
-    WORDS = "woerter-f5-komplett-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("Now let's pull back. Way back.", True),                                                    # 0
         ("From this corner to the whole of Europe.", True),                                          # 1
-        ("Here's why one corner in Sarajevo matters.", True),                                        # 2
-        ("Europe split into two teams.", True),                                                      # 3
-        ("Germany and Austria-Hungary, here.", True),                                                # 4
-        ("And over here, France and Russia, with Britain leaning their way.", True),                 # 5
-        ("And everybody's promised to back up their partner.", True),                                # 6
-        ("So watch what happens.", True),                                                            # 7
-        ("July 23rd. Vienna, determined to punish Serbia,", False),                                  # 8
-        ("sends Belgrade an ultimatum. Forty-eight hours.", True),                                   # 9
-        ("July 28th. One month to the day after the shots.", True),                                  # 10
-        ("Austria-Hungary declares war on Serbia.", True),                                           # 11
-        ("Russia mobilizes to back Serbia.", True),                                                  # 12
-        ("Germany declares war on Russia. Then on France.", True),                                   # 13
-        ("German troops march into Belgium.", True),                                                 # 14
-        ("And on August 4th, Britain's in.", True),                                                  # 15
-        ("Thirty-seven days. From one street corner to the whole map.", True),                       # 16
-        ("Princip doesn't hang.", True),                                                             # 17
-        ("He's twenty-seven days short of his twentieth birthday,", False),                          # 18
-        ("and that makes him too young for the death penalty.", True),                               # 19
-        ("He gets twenty years, up here, in a fortress prison.", True),                              # 20
-        ("He dies there of tuberculosis in April 1918,", False),                                     # 21
-        ("about six months before the war ends.", True),                                             # 22
-        ("Now, would the war have happened anyway?", True),                                          # 23
-        ("Plenty of people say yes. Europe was a powder keg\nand any spark would have done it.", True),   # 24
-        ("Maybe. But Europe had already been through crisis after crisis\nwithout blowing up.", True),    # 25
-        ("And the man in that car was one of the loudest voices in Vienna\nagainst a war with Serbia.", True),  # 26
-        ("So those two shots didn't just give the war party their excuse.", True),                   # 27
-        ("They took out one of the people most likely to say no.", True),                            # 28
-        ("So next time somebody tells you World War One started with a wrong turn,", False),         # 29
-        ("think of this map.", True),                                                                # 30
-        ("It wasn't a wrong turn. It was the right turn.", True),                                    # 31
-        ("The one nobody cancelled.", True),                                                         # 32
-        ("Next time, a different map. The North Atlantic, 1912.", True),                             # 33
-        ("The biggest ship in the world is in trouble,", False),                                     # 34
-        ("and help is a lot closer than anyone on board will ever find out.", True),                 # 35
+        ("So the heir to the throne of Austria-Hungary\nhas just been shot dead by Bosnian Serbs,", False),   # 2
+        ("with weapons that came from here: Serbia.", True),                                         # 3
+        ("Remember the line?", True),                                                                # 4
+        ("For the men who run Austria-Hungary, that's all they need.", True),                        # 5
+        ("Some of them have wanted to crush Serbia for years.", True),                               # 6
+        ("Now they've got their reason.", True),                                                     # 7
+        ("Did Serbia's government actually order the killing?", True),                               # 8
+        ("Vienna sends its own investigator to find out.", True),                                    # 9
+        ("His answer: there's no proof of that.", True),                                             # 10
+        ("It doesn't matter.", True),                                                                # 11
+        ("July 23rd. Vienna sends Serbia a list of demands,\nwith forty-eight hours to say yes.", True),      # 12
+        ("And the list is written so that no country could accept all of it.", True),                # 13
+        ("Serbia accepts almost everything.", True),                                                 # 14
+        ("Not enough.", True),                                                                       # 15
+        ("July 28th. One month to the day after the shots.", True),                                  # 16
+        ("Austria-Hungary declares war on Serbia.", True),                                           # 17
+        ("And that could have been it.\nOne big country against one small one.", True),              # 18
+        ("But look at the map. Nobody here is on their own.", True),                                 # 19
+        ("Serbia has a big friend: Russia.", True),                                                  # 20
+        ("So Russia gets its army ready.", True),                                                    # 21
+        ("Austria-Hungary has a big friend too: Germany.", True),                                    # 22
+        ("So Germany declares war on Russia.", True),                                                # 23
+        ("Russia's partner is France.", True),                                                       # 24
+        ("So Germany declares war on France as well.", True),                                        # 25
+        ("And to get there, it marches straight through little Belgium.", True),                     # 26
+        ("And Belgium has a protector: Britain.", True),                                             # 27
+        ("August 4th. Britain's in.", True),                                                         # 28
+        ("Thirty-seven days. From one street corner to the whole map.", True),                       # 29
+        ("Princip doesn't hang.", True),                                                             # 30
+        ("He's twenty-seven days short of his twentieth birthday,", False),                          # 31
+        ("and that makes him too young for the death penalty.", True),                               # 32
+        ("He gets twenty years, up here, in a fortress prison.", True),                              # 33
+        ("He dies there of tuberculosis in April 1918,", False),                                     # 34
+        ("about six months before the war ends.", True),                                             # 35
+        ("Now, would the war have happened anyway?", True),                                          # 36
+        ("Plenty of people say yes. Europe was a powder keg\nand any spark would have done it.", True),   # 37
+        ("Maybe. But remember those men in Vienna\nwho wanted to crush Serbia for years?", True),    # 38
+        ("One man kept telling them no.", True),                                                     # 39
+        ("He was sure a war with Serbia would drag in Russia.", True),                               # 40
+        ("That man was Franz Ferdinand.", True),                                                     # 41
+        ("So those two shots didn't just give them their reason.", True),                            # 42
+        ("They removed the man most likely to stop them.", True),                                    # 43
+        ("So next time somebody tells you World War One started with a wrong turn,", False),         # 44
+        ("think of this map.", True),                                                                # 45
+        ("It wasn't a wrong turn. It was the right turn.", True),                                    # 46
+        ("The one nobody cancelled.", True),                                                         # 47
+        ("Next time, a different map. The North Atlantic, 1912.", True),                             # 48
+        ("The biggest ship in the world is in trouble,", False),                                     # 49
+        ("and help is a lot closer than anyone on board will ever find out.", True),                 # 50
     ]
-    AUDIO0, LENGTH = 582.05, 130.5
-    VOICE = shifted([(582.76, 584.98), (585.44, 587.84), (588.5, 591.18), (591.98, 593.84), (594.36, 596.4), (596.92, 600.44),
-                     (601.0, 603.56), (604.2, 605.42), (606.2, 610.3), (610.76, 613.8), (614.84, 618.24), (618.8, 621.36),
-                     (621.92, 623.96), (624.58, 627.3), (628.22, 629.64), (630.14, 632.56), (633.78, 638.52), (639.78, 640.88),
-                     (641.5, 644.3), (644.54, 647.02), (647.72, 650.84), (651.4, 654.6), (655.26, 657.2), (658.14, 660.14),
-                     (660.94, 666.02), (666.2, 671.72), (672.16, 677.12), (677.82, 681.16), (681.86, 684.98), (686.52, 690.46),
-                     (691.2, 692.04), (692.96, 696.38), (697.12, 698.78), (700.52, 704.76), (705.66, 707.72), (708.2, 712.3)], 0.55, 36.6)
+    AUDIO0, LENGTH = 659.80, 171.50
+    VOICE = [(660.22, 662.82), (663.14, 665.52), (666.24, 672.24), (672.24, 675.34), (675.96, 676.62), (677.22, 680.44), (680.98, 683.58), (684.34, 685.86), (686.80, 689.30), (690.08, 692.52), (692.88, 695.14), (695.84, 696.62), (697.92, 703.62), (704.30, 707.40), (707.92, 710.08), (710.82, 711.54), (712.64, 715.86), (716.80, 718.90), (719.80, 723.84), (724.30, 727.46), (728.18, 730.44), (731.10, 732.74), (733.48, 736.18), (736.84, 738.88), (739.44, 740.94), (741.52, 743.90), (744.32, 747.30), (747.90, 750.10), (751.06, 753.02), (754.82, 758.98), (760.48, 761.54), (762.18, 764.90), (765.48, 767.72), (768.30, 771.56), (772.28, 775.58), (776.30, 778.26), (778.98, 781.20), (781.92, 787.16), (787.54, 792.80), (792.80, 794.84), (795.22, 798.28), (798.90, 800.80), (801.46, 804.04), (804.30, 807.10), (807.86, 811.58), (812.04, 812.94), (813.56, 816.64), (817.12, 818.76), (819.52, 823.66), (824.32, 826.34), (826.76, 830.82)]
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
         C, E, WT = self.C, self.E, self.WORDT
-        UK = "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND"
-        # Staat: (Lager, sichtbar ab, im Krieg ab, "neigt nur zu")
-        self.ST = {"GERMANY": (CENTRAL, WT[4][0] - 0.1, C[13] + 0.2, False), "AUSTRIA-HUNGARY": (CENTRAL, WT[4][2] - 0.1, C[11] + 0.3, False),
-                   "FRENCH REPUBLIC": (ENTENTE, WT[5][3] - 0.1, WT[13][7] - 0.1, False), "RUSSIA": (ENTENTE, WT[5][5] - 0.1, C[12] + 0.2, False),
-                   UK: (ENTENTE, WT[5][7] - 0.1, WT[15][3] - 0.1, True), "KINGDOM OF SERBIA": (NEUTRAL, C[8] + 1.2, C[11] + 0.6, False),
-                   "BELGIUM": (NEUTRAL, C[14] - 0.2, C[14] + 0.9, False)}
-        self.T_LINK = C[6] + 0.3                                   # Buendnislinien
-        self.T_ULT = (WT[9][0] - 0.1, WT[9][0] + 1.2)              # Ultimatum: Pfeil Wien -> Belgrad
-        self.T_WAR = C[11] + 0.3
-        self.T_DE_RU, self.T_DE_FR = C[13] + 0.3, WT[13][6] - 0.2
-        self.T_BE = C[14] + 0.2
-        self.T_37 = C[16]
-        self.T_PRISON = WT[20][4] - 0.3                            # "up here"
-        self.T_CITY = (C[29] + 0.6, C[30] + 0.7)                   # zurueck an die Ecke
-        self.T_NEXT = C[33] - 0.6                                  # Ausblick
-        self.DAYS = [(C[7] + 0.2, "28 JUNE", "the shots in Sarajevo", 0), (C[8], "23 JULY", "Vienna's ultimatum to Serbia · 48 hours", 25),
-                     (C[10], "28 JULY", "Austria-Hungary declares war on Serbia", 30), (C[12], "30 JULY", "Russia mobilises", 32),
-                     (C[13], "1 AUGUST", "Germany declares war on Russia", 34), (self.T_DE_FR, "3 AUGUST", "Germany declares war on France", 36),
-                     (C[14], "4 AUGUST", "German troops enter Belgium", 37), (C[15], "4 AUGUST", "Britain declares war on Germany", 37)]
+        UK = UK_
+        # Staat: (Lager, sichtbar ab, im Krieg ab, erst blass, beim Namen genannt ab)
+        tA = C[19] + 0.5
+        self.ST = {"AUSTRIA-HUNGARY": (CENTRAL, C[1] + 0.8, C[17] + 0.3, False, WT[2][8] - 0.2), "KINGDOM OF SERBIA": (NEUTRAL, C[1] + 0.8, C[17] + 0.6, False, WT[3][-1] - 0.2),
+                   "RUSSIA": (ENTENTE, tA, C[21] + 0.3, True, WT[20][-1] - 0.2), "GERMANY": (CENTRAL, tA + 0.15, C[23] + 0.3, True, WT[22][-1] - 0.2),
+                   "FRENCH REPUBLIC": (ENTENTE, tA + 0.3, C[25] + 0.3, True, WT[24][-1] - 0.2), "BELGIUM": (NEUTRAL, tA + 0.45, C[26] + 1.4, True, WT[26][-1] - 0.3),
+                   UK: (ENTENTE, tA + 0.6, WT[28][2] - 0.1, True, WT[27][-1] - 0.2)}
+        self.T_GUN = (C[3] + 0.2, C[3] + 1.6)                      # die Waffenlinie Belgrad -> Sarajevo
+        self.T_REM = (C[4], C[5] - 0.2)
+        self.T_VIENNA = C[5] + 0.3
+        self.T_MEN = (C[6] + 0.1, C[8] - 0.2)                      # Tafel: die Maenner in Wien
+        self.T_INV = (C[9] + 0.3, C[10] - 0.1)                     # der Ermittler reist nach Sarajevo
+        self.T_NOPROOF = WT[10][2] - 0.1
+        self.T_NOMATTER = C[11] + 0.1
+        self.T_ULT = (WT[12][3] - 0.1, WT[12][3] + 1.2)            # Forderungen: Pfeil Wien -> Belgrad
+        self.T_REPLY = (C[14] + 0.2, C[14] + 1.3)                  # Serbiens Antwort
+        self.T_NOTENOUGH = C[15] + 0.1
+        self.T_WAR = C[17] + 0.3
+        self.T_ALONE = (C[18] + 0.2, C[19] - 0.1)
+        self.T_RU, self.T_DE_RU, self.T_DE_FR = C[21] + 0.3, C[23] + 0.3, C[25] + 0.3
+        self.T_BE = WT[26][5] - 0.2
+        self.T_37 = C[29]
+        self.T_PRISON = WT[33][4] - 0.3                            # "up here"
+        self.T_CITY = (C[44] + 0.6, C[45] + 0.7)                   # zurueck an die Ecke
+        self.T_NEXT = C[48] - 0.6                                  # Ausblick
+        self.DAYS = [(C[11] + 0.9, "28 JUNE", "the shots in Sarajevo", 0), (C[12], "23 JULY", "Vienna's demands to Serbia · 48 hours", 25),
+                     (C[16], "28 JULY", "Austria-Hungary declares war on Serbia" if False else "one month after the shots", 30), (C[21], "30 JULY", "Russia mobilises", 32),
+                     (C[23], "1 AUGUST", "Germany declares war on Russia", 34), (C[25], "3 AUGUST", "Germany declares war on France", 36),
+                     (self.T_BE, "4 AUGUST", "German troops enter Belgium", 37), (WT[28][2] - 0.1, "4 AUGUST", "Britain declares war on Germany", 37)]
+        bx, by = BK
         ex, ey = EU
-        self.CAM = [(0.0, 2462, 506, 620), (C[0] + 0.2, 2462, 506, 620), (C[1] + 1.9, ex, ey, EU_W * 1.05), (self.T_PRISON - 0.2, ex, ey, EU_W * 0.95),
-                    (self.T_PRISON + 1.5, TH[0] + 1.0e5, TH[1] - 1.6e5, 3.0e6), (C[23] - 0.4, TH[0] + 1.0e5, TH[1] - 1.6e5, 2.94e6),
-                    (C[23] + 1.2, ex, ey, EU_W * 1.03), (self.T_CITY[0], ex, ey, EU_W * 0.95), (self.T_CITY[1], 2440, 502, 700),
-                    (C[31] + 1.2, 2405, 495, 380), (self.DUR, 2400, 494, 350)]
+        ex, ey = EU
+        self.CAM = [(0.0, 2462, 506, 620), (C[0] + 0.2, 2462, 506, 620), (C[1] + 1.9, ex, ey, EU_W * 1.05), (C[2] + 0.4, ex, ey, EU_W),
+                    (C[2] + 2.4, bx, by, BK_W), (C[18] + 0.4, bx, by, BK_W * 0.93), (C[19] + 1.4, ex, ey, EU_W * 1.04), (self.T_PRISON - 0.2, ex, ey, EU_W * 0.95),
+                    (self.T_PRISON + 1.5, TH[0] + 1.0e5, TH[1] - 1.6e5, 3.0e6), (C[36] - 0.4, TH[0] + 1.0e5, TH[1] - 1.6e5, 2.94e6),
+                    (C[36] + 1.2, ex, ey, EU_W * 1.03), (self.T_CITY[0], ex, ey, EU_W * 0.95), (self.T_CITY[1], 2440, 502, 700),
+                    (C[46] + 1.2, 2405, 495, 380), (self.DUR, 2400, 494, 350)]
 
     def camera(self, t):
         return cam_path(self.CAM, t)
@@ -125,22 +151,25 @@ class ThirtySevenDays(Scene):
 
     def dim(self, t):
         C = self.C
-        return 1 - 0.5 * window(t, C[17] - 0.2, C[29], 0.6)
+        return 1 - 0.5 * window(t, C[30] - 0.2, C[44], 0.6)
 
     def regions(self, t):
         fa = self.far(t)
         if fa < 0.01:
             return []
         out = []
-        for name, (team, t_in, t_war, lean) in self.ST.items():
+        for name, (team, t_in, t_war, pale, t_name) in self.ST.items():
             a = smooth(t_in, t_in + 0.4, t)
             if a <= 0:
                 continue
             war = smooth(t_war, t_war + 0.3, t)
-            fl = a * (1 - smooth(t_in + 0.3, t_in + 1.1, t)) + war * (1 - smooth(t_war + 0.3, t_war + 1.3, t))
+            named = smooth(t_name, t_name + 0.3, t)
+            fl = named * (1 - smooth(t_name + 0.4, t_name + 1.3, t)) + war * (1 - smooth(t_war + 0.3, t_war + 1.3, t))
+            if name == "RUSSIA":                                 # "would drag in Russia"
+                fl += window(t, self.WORDT[40][-1] - 0.3, self.WORDT[40][-1] + 1.0, 0.25)
             side = ENTENTE if team == NEUTRAL and war > 0.5 else team
             colr = mix(mix(side, HOT[team], 0.45 * war), FLASH, 0.55 * min(1.0, fl))
-            al = (0.5 + 0.4 * war) if lean else 0.9
+            al = (0.4 + 0.5 * named) if pale else 0.9
             out.append((name, colr, a * al * self.dim(t) * fa))
         return out
 
@@ -162,29 +191,58 @@ class ThirtySevenDays(Scene):
         city = 1 - smooth(math.log(6000), math.log(40000), math.log(f.cw))
         if fa > 0.01:
             dm = self.dim(t)
-            # Buendnisse: Linien zwischen den Hauptstaedten
-            la = fa * smooth(self.T_LINK, self.T_LINK + 0.5, t) * (1 - smooth(self.T_ULT[0] - 1.0, self.T_ULT[0], t))
-            if la > 0.01:
-                for a, b, colr, dash in (("BERLIN", "VIENNA", HOT[CENTRAL], None), ("PARIS", "ST PETERSBURG", HOT[ENTENTE], None), ("PARIS", "LONDON", HOT[ENTENTE], (8, 8))):
-                    f.line([lonlat(*CITY[a]), lonlat(*CITY[b])], INK, 8.0, 0.7 * la)
-                    f.line([lonlat(*CITY[a]), lonlat(*CITY[b])], colr, 4.0, la, dash=dash)
-            ev = fa * (1 - smooth(C[17] - 0.6, C[17], t))
+            ev = fa * (1 - smooth(C[30] - 0.6, C[30], t))
             if ev > 0.01:
+                # die Waffenlinie aus Kapitel 2: Belgrad -> Sarajevo
+                ga = ev * (1 - 0.65 * smooth(C[8] - 0.3, C[8] + 0.3, t)) * (1 - smooth(C[19], C[19] + 1.0, t))
+                u = smooth(*self.T_GUN, t)
+                if u > 0 and ga > 0.01:
+                    rem = window(t, *self.T_REM, 0.3)
+                    pw = 1 + 0.7 * rem * (0.5 + 0.5 * math.sin((t - self.T_REM[0]) * 7.0))
+                    BG = lonlat(*CITY["BELGRADE"])
+                    f.line([BG, SARAJEVO], INK, 8.0 * pw, 0.8 * ga, until=u)
+                    f.line([BG, SARAJEVO], RED, 4.0 * pw, ga, until=u, arrow=True)
+                # Freunde: Linien zwischen den Hauptstaedten, sobald der Partner genannt ist
+                for a_, b_, t0, colr in (("BELGRADE", "ST PETERSBURG", self.ST["RUSSIA"][4], HOT[ENTENTE]), ("VIENNA", "BERLIN", self.ST["GERMANY"][4], HOT[CENTRAL]),
+                                         ("ST PETERSBURG", "PARIS", self.ST["FRENCH REPUBLIC"][4], HOT[ENTENTE]), ("BRUSSELS", "LONDON", self.ST[UK_][4], HOT[ENTENTE])):
+                    la = ev * smooth(t0, t0 + 0.6, t)
+                    if la > 0.01:
+                        f.line([lonlat(*CITY[a_]), lonlat(*CITY[b_])], INK, 7.0, 0.6 * la, until=smooth(t0, t0 + 0.8, t))
+                        f.line([lonlat(*CITY[a_]), lonlat(*CITY[b_])], colr, 3.0, 0.85 * la, dash=(8, 8), until=smooth(t0, t0 + 0.8, t))
                 war = smooth(self.T_WAR, self.T_WAR + 0.3, t)
                 self.arrow(f, CITY["VIENNA"], CITY["BELGRADE"], self.T_ULT[0], 1.2, mix((240, 240, 240), RED, war), ev, 4.0 + 2 * war, None if war > 0.5 else (10, 8))
-                self.arrow(f, (27.5, 53.0), (22.6, 50.2), C[12] + 0.3, 0.8, HOT[ENTENTE], ev, 5.0, (10, 8))          # Russland macht mobil
+                ra = ev * (1 - smooth(self.T_WAR - 0.4, self.T_WAR, t))
+                if ra > 0.01:                                    # Serbiens Antwort: fast alles angenommen, dann "not enough"
+                    no = smooth(self.T_NOTENOUGH, self.T_NOTENOUGH + 0.3, t)
+                    self.arrow(f, (20.1, 45.25), (16.9, 48.45), self.T_REPLY[0], 1.1, mix((130, 226, 170), RED, no), ra, 4.0, (10, 8))
+                self.arrow(f, (27.5, 53.0), (22.6, 50.2), self.T_RU, 0.8, HOT[ENTENTE], ev, 5.0, (10, 8))          # Russland macht mobil
                 self.arrow(f, CITY["BERLIN"], (21.5, 52.6), self.T_DE_RU, 0.7, RED, ev, 6.0)
                 self.arrow(f, (9.0, 50.6), (4.4, 49.0), self.T_DE_FR, 0.6, RED, ev, 6.0)
                 self.arrow(f, (6.6, 50.9), (4.3, 50.75), self.T_BE, 0.6, RED, ev, 6.0)
             f.flush_lines()
+            iu = (t - self.T_INV[0]) / (self.T_INV[1] - self.T_INV[0])
+            if 0 <= iu <= 1.6 and t < C[11] + 0.5:               # der Ermittler: ein Punkt reist von Wien nach Sarajevo
+                k = smoother(min(1.0, iu))
+                vx, vy = f.scr(*lonlat(*CITY["VIENNA"]))
+                sx, sy = f.scr(*SARAJEVO)
+                ia = fa * window(t, self.T_INV[0], C[11] + 0.5, 0.3)
+                x, y = vx + (sx - vx) * k, vy + (sy - vy) * k - 16 * k
+                f.disc(x, y, 11, INK, 255 * ia)
+                f.disc(x, y, 8, (236, 240, 248), 255 * ia)
             for name, (lo, la_) in CITY.items():
                 if name in ("ST PETERSBURG",):
                     continue
-                t0 = {"VIENNA": C[8] + 0.6, "BELGRADE": C[9], "BERLIN": self.T_LINK, "PARIS": self.T_LINK, "LONDON": self.T_LINK}[name]
-                a = fa * smooth(t0, t0 + 0.3, t) * (1 - smooth(C[17] - 0.6, C[17], t))
+                t0 = {"VIENNA": self.T_VIENNA - 0.6, "BELGRADE": C[3] + 0.1, "BERLIN": self.ST["GERMANY"][4], "PARIS": self.ST["FRENCH REPUBLIC"][4], "LONDON": self.ST[UK_][4],
+                      "BRUSSELS": self.ST[UK_][4]}[name]
+                a = fa * smooth(t0, t0 + 0.3, t) * (1 - smooth(C[30] - 0.6, C[30], t))
                 x, y = f.scr(*lonlat(lo, la_))
                 f.disc(x, y, 7.5, INK, 255 * a)
                 f.disc(x, y, 5, (236, 240, 248), 255 * a)
+                if name == "VIENNA":
+                    for t1 in (self.T_VIENNA, self.T_MEN[0] + 0.2):
+                        age = t - t1
+                        if 0 <= age < 1.4:
+                            f.ring(x, y, 12 + 50 * age / 1.4, 2.6, (255, 255, 255), 230 * a * (1 - age / 1.4))
             # Sarajevo
             x, y = f.scr(*SARAJEVO)
             f.glow(x, y, 44, WARM, 150 * fa)
@@ -197,7 +255,7 @@ class ThirtySevenDays(Scene):
                     k = age / (2.4 if big else 1.6)
                     f.ring(x, y, 14 + (1500 if big else 70) * k, 3.0, WARM, 230 * fa * (1 - k))
             # Theresienstadt
-            pa = fa * smooth(self.T_PRISON, self.T_PRISON + 0.3, t) * (1 - smooth(C[23] - 0.4, C[23] + 0.4, t))
+            pa = fa * smooth(self.T_PRISON, self.T_PRISON + 0.3, t) * (1 - smooth(C[36] - 0.4, C[36] + 0.4, t))
             if pa > 0.01:
                 x, y = f.scr(*TH)
                 age = t - self.T_PRISON
@@ -218,7 +276,7 @@ class ThirtySevenDays(Scene):
         if u > 0:                                               # "the right turn": die Linie wird fest
             f.line(rb, PLAN, 7.5, city, until=0.55 + 0.33 * u, arrow=True)
         f.flush_lines()
-        t0 = C[32] + 0.2                                          # Schlusseffekt: Laternen gehen entlang der Uferstrasse an
+        t0 = C[47] + 0.2                                          # Schlusseffekt: Laternen gehen entlang der Uferstrasse an
         if t > t0:
             for lx in range(1960, 2860, 34):
                 on = smooth(0.0, 0.5, t - t0 - abs(lx - 2386) / 260.0) * city
@@ -228,12 +286,48 @@ class ThirtySevenDays(Scene):
                         f.glow(x, y, 26 * z, (255, 226, 170), 190 * on)
                         f.disc(x, y, 2.6 * z, (255, 244, 220), 255 * on)
         x, y = f.scr(2386.5, 486.5)
-        for t0 in (self.WORDT[31][5] + 0.4, C[32] + 0.3):
+        for t0 in (self.WORDT[31][5] + 0.4, C[47] + 0.3):
             age = t - t0
             if 0 <= age < 1.5:
                 f.ring(x, y, 30 + 150 * age / 1.5, 3.0, PLAN, 230 * city * (1 - age / 1.5))
         f.man(4, *f.scr(PRINCIP_SHOT[0] - 1.5, PRINCIP_SHOT[1] + 2.5), alpha=city)
         f.car(ARCHDUKE, *f.scr(CAR_HALT[0] + 2, CAR_HALT[1] - 0.5), city)
+
+    def voices(self, f, a, t, t0, against, named, gone, sub, big=False):
+        """Tafel: die Maenner in Wien, die den Krieg wollen (rote Punkte), und einer dagegen. Vereinfacht, keine Zaehlung."""
+        if a <= 0.01:
+            return
+        bx, by = (470, 500) if big else (120, 560)
+        bw, bh = 520, 230
+        lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        A = lambda v=255: int(v * a)
+        d.rounded_rectangle([bx * 2, by * 2, (bx + bw) * 2, (by + bh) * 2], radius=20, fill=(10, 15, 25, A(232)), outline=(52, 66, 90, A()), width=4)
+        for k_ in range(6):
+            cx, cy = (bx + 50 + k_ * 42) * 2, (by + 84) * 2
+            pop = smooth(t0 + 0.08 * k_, t0 + 0.08 * k_ + 0.3, t)
+            r = 15 * 2 * pop * (1 + 0.10 * math.sin(t * 5 + k_))
+            d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (A(),))
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=RED + (A(),))
+        if against > 0.01:
+            cx, cy = (bx + 420) * 2, (by + 84) * 2
+            r = 24 * 2 * against
+            al = A(255 * (1 - 0.75 * gone))
+            d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (al,))
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(236, 240, 248, al))
+            if gone > 0.01:
+                q = r + 10
+                for sg in (1, -1):
+                    d.line([cx - q * gone, cy - sg * q * gone, cx + q * gone, cy + sg * q * gone], fill=RED + (A(),), width=10)
+        f.img.alpha_composite(lay.reduce(2))
+        f18 = font("Inter-Bold.otf", 19)
+        f.text("Stimmen#a", (bx + 155, by + 26), "VIENNA · FOR WAR WITH SERBIA", f18, RED, a, 2, "m", shadow=False, check=False)
+        if against > 0.01:
+            f.text("Stimmen#b", (bx + 420, by + 26), "AGAINST", f18, TEXT, a * against, 2, "m", shadow=False, check=False)
+        if named:
+            f.text("Stimmen#c", (bx + 420, by + 124), "Franz Ferdinand", font("Inter-SemiBold.otf", 19), TEXT_WARM, a, 0.5, "m", shadow=False, check=False)
+        f.text("Stimmen#e", (bx + bw / 2, by + 158), sub, font("Inter-SemiBold.otf", 22), TEXT, a, 0.5, "m", shadow=False, check=False)
+        f.text("Stimmen#d", (bx + bw / 2, by + 196), "Simplified · not a count of real people", font("Inter-Medium.otf", 16), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
 
     def geo_label(self, f, name, lo, la, text, size, colr, a, sp=4, bold=True, anchor="m"):
         x, y = f.scr(*lonlat(lo, la))
@@ -248,35 +342,74 @@ class ThirtySevenDays(Scene):
         wideeu = fa * (1.0 if f.cw > 3.6e6 else 0.0)
         CX, TOP = 340, 640                                      # Tafeln ueber dem Golf von Biskaya
         if fa > 0.01:
-            UK = "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND"
+            UK = UK_
             dm = 0.45 + 0.55 * (self.dim(t) * 2 - 1)
             x, y = f.scr(*SARAJEVO)
             label(f, "Sarajevo", x - 16, y + 4, "SARAJEVO", "Inter-Bold.otf", 22, TEXT_WARM, fa * (1.0 if y < 880 else 0.0), 4, "r", check=False)
             for name, lo, la, text in (("GERMANY", 10.3, 51.3, "GERMANY"), ("AUSTRIA-HUNGARY", 17.6, 47.3, "AUSTRIA-HUNGARY"), ("FRENCH REPUBLIC", 3.4, 46.7, "FRANCE"),
                                        ("RUSSIA", 31.5, 54.5, "RUSSIA"), (UK, -1.6, 53.0, "BRITAIN"), ("KINGDOM OF SERBIA", 21.1, 43.9, "SERBIA"), ("BELGIUM", 4.6, 50.6, "BELGIUM")):
-                team, t_in, t_war, lean = self.ST[name]
-                a = fa * smooth(t_in + 0.1, t_in + 0.5, t) * dm
+                team, t_in, t_war, pale, t_name = self.ST[name]
+                a = fa * smooth(t_name, t_name + 0.4, t) * dm
                 small = name in ("KINGDOM OF SERBIA", "BELGIUM")
-                self.geo_label(f, "Land " + text, lo, la, text, 17 if small else 26, (238, 240, 246), a, 2 if small else 5)
-                if lean and t < t_war:
-                    self.geo_label(f, "Land neigt", lo, la - 0.75, "leaning", 17, (190, 214, 230), a, 1, False)
-            ca = wideeu * (1 - smooth(C[17] - 0.6, C[17], t))
-            for name, t0, dx, dy, anc in (("VIENNA", C[8] + 0.6, -12, -4, "r"), ("BELGRADE", C[9], 14, -18, "l")):
+                self.geo_label(f, "Land " + text, lo, la, text, (17 if small else 26) if f.cw > 3.6e6 else 28, (238, 240, 246), a, 2 if small else 5)
+            reg = fa * (1.0 if t < C[19] + 0.4 else 0.0) * smooth(C[2] + 1.6, C[2] + 2.2, t)       # nahe Ansicht: Wien, Belgrad, Sarajevo
+            ca = fa * (1 - smooth(C[30] - 0.6, C[30], t))
+            for name, t0, dx, dy, anc in (("VIENNA", self.T_VIENNA - 0.6, -14, -4, "r"), ("BELGRADE", C[3] + 0.1, 14, -18, "l")):
                 x, y = f.scr(*lonlat(*CITY[name]))
-                label(f, "Stadt " + name, x + dx, y + dy, name, "Inter-SemiBold.otf", 17, TEXT, ca * smooth(t0, t0 + 0.3, t), 2, anc, check=False)
-            # Tafeln
-            a = wideeu * window(t, C[3] + 0.1, C[7], 0.3)
-            if a > 0.01:
+                label(f, "Stadt " + name, x + dx, y + dy, name, "Inter-SemiBold.otf", 22 if f.cw < 3.6e6 else 17, TEXT, ca * smooth(t0, t0 + 0.3, t), 2, anc, check=False)
+            # Tafeln der nahen Ansicht
+            if reg > 0.01 and t < self.DAYS[0][0] + 0.3:
                 if t < C[4]:
-                    lines = [("TWO TEAMS", fb, TEXT_WARM, 2), (" " * 34, fm, TEXT, 0.5)]
+                    l2 = "with weapons from Serbia" if t >= C[3] + 0.2 else " " * 30
+                    lines, a = [("THE HEIR IS DEAD", fb, TEXT_WARM, 2), ("shot by Bosnian Serbs", fm, TEXT, 0.5), (l2, fm, RED, 0.5)], window(t, C[2] + 1.8, C[4], 0.3)
                 elif t < C[5]:
-                    lines = [("TWO TEAMS", fb, TEXT_WARM, 2), ("Germany + Austria-Hungary", fm, HOT[CENTRAL], 0.5)]
-                elif t < C[6]:
-                    lines = [("TWO TEAMS", fb, TEXT_WARM, 2), ("Germany + Austria-Hungary", fm, HOT[CENTRAL], 0.5), ("France + Russia · Britain leaning", fm, HOT[ENTENTE], 0.5)]
+                    lines, a = [("REMEMBER THE LINE?", fb, RED, 2), ("Belgrade → Sarajevo", fm, TEXT, 0.5)], window(t, C[4], C[5], 0.3)
+                elif t < self.T_MEN[0]:
+                    lines, a = [("VIENNA", fb, TEXT_WARM, 2), ("that's all they need", fm, TEXT, 0.5)], window(t, C[5] + 0.3, self.T_MEN[0], 0.3)
+                elif t < C[8]:
+                    lines, a = [], 0.0
+                elif t < C[10]:
+                    l2 = "Vienna sends its own investigator" if t >= C[9] + 0.2 else " " * 36
+                    lines, a = [("DID SERBIA'S GOVERNMENT", fs, TEXT_WARM, 3), ("ORDER THE KILLING?", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], window(t, C[8] + 0.2, C[10], 0.3)
                 else:
-                    lines = [("A PROMISE", fb, TEXT_WARM, 2), ("each backs up its partner", fm, TEXT, 0.5)]
-                card(f, "Tafel Lager", CX, TOP, lines, a)
-            a = wideeu * window(t, self.DAYS[0][0], self.T_37 - 0.1, 0.3)
+                    nm = smooth(self.T_NOMATTER, self.T_NOMATTER + 0.3, t)
+                    l2 = "it doesn't matter" if nm > 0.5 else "the investigator's answer"
+                    lines, a = [("NO PROOF", fb, mix((130, 226, 170), (120, 128, 146), nm), 2), (l2, fm, mix(TEXT, RED, nm), 0.5)], window(t, self.T_NOPROOF, self.DAYS[0][0] + 0.2, 0.3)
+                if lines:
+                    card(f, "Tafel Nah", CX, TOP, lines, reg * a)
+                self.voices(f, reg * window(t, *self.T_MEN, 0.3), t, C[6], 0.0, False, 0.0, "wanted to crush Serbia for years" if t < C[7] else "now they've got their reason")
+            if reg > 0.01:
+                x, y = f.scr(*lonlat(18.2, 44.9))
+                label(f, "Linie", x + 150, y + 62, "THE LINE FROM BELGRADE", "Inter-Bold.otf", 20, RED, reg * window(t, C[4] + 0.2, C[8] - 0.3, 0.3), 3, "l", check=False)
+                iu = (t - self.T_INV[0]) / (self.T_INV[1] - self.T_INV[0])
+                if 0 <= iu and t < C[11] + 0.5:
+                    k = smoother(min(1.0, iu))
+                    vx, vy = f.scr(*lonlat(*CITY["VIENNA"]))
+                    sx, sy = f.scr(*SARAJEVO)
+                    label(f, "Ermittler", vx + (sx - vx) * k - 20, vy + (sy - vy) * k - 16 * k - 4, "INVESTIGATOR", "Inter-Bold.otf", 18, TEXT, reg * window(t, self.T_INV[0], C[11] + 0.5, 0.3), 2, "r", check=False)
+                x, y = f.scr(*lonlat(18.4, 46.6))
+                a = reg * window(t, self.T_ULT[0] + 0.6, C[18], 0.3)
+                hrs = int(round(48 * (1 - smooth(self.T_ULT[0] + 1.2, self.T_NOTENOUGH, t))))
+                if t < C[13]:
+                    txt, colr = "A LIST OF DEMANDS · %02d HOURS LEFT" % hrs, TEXT
+                elif t < C[14]:
+                    txt, colr = "WRITTEN TO BE REFUSED · %02d HOURS LEFT" % hrs, TEXT_WARM
+                elif t < self.T_NOTENOUGH:
+                    txt, colr = "SERBIA ACCEPTS ALMOST EVERYTHING", (130, 226, 170)
+                elif t < self.T_WAR:
+                    txt, colr = "NOT ENOUGH", RED
+                else:
+                    txt, colr = "WAR", RED
+                label(f, "Ultimatum", x + 40, y - 10, txt, "Inter-Bold.otf", 24, colr, a, 3, "l", check=False)
+                a = reg * window(t, *self.T_ALONE, 0.3)
+                card(f, "Tafel Allein", 960, 190, [("THAT COULD HAVE BEEN IT", fb, TEXT_WARM, 2), ("one big country against one small one" if t >= self.WORDT[18][6] - 0.2 else " " * 40, fm, TEXT, 0.5)], a)
+            a = wideeu * window(t, C[19] + 1.2, C[20], 0.3)
+            card(f, "Tafel Niemand", CX, TOP - 240, [("NOBODY HERE", fb, TEXT_WARM, 2), ("IS ON THEIR OWN", fb, TEXT_WARM, 2)], a)
+            fr_ = [(self.ST["RUSSIA"][4], 30.0, 56.2, "SERBIA'S BIG FRIEND"), (self.ST["GERMANY"][4], 10.3, 52.6, "AUSTRIA-HUNGARY'S BIG FRIEND"),
+                   (self.ST["FRENCH REPUBLIC"][4], 3.4, 45.6, "RUSSIA'S PARTNER"), (self.ST[UK_][4], -1.6, 54.3, "BELGIUM'S PROTECTOR")]
+            for j, (t0, lo, la, txt) in enumerate(fr_):
+                self.geo_label(f, "Freund %d" % j, lo, la, txt, 17, FLASH, wideeu * window(t, t0 + 0.2, t0 + 4.5, 0.3), 2)
+            a = fa * window(t, self.DAYS[0][0], self.T_37 - 0.1, 0.3)
             if a > 0.01:
                 i = max(j for j, d in enumerate(self.DAYS) if t >= d[0])
                 cur = self.DAYS[i]
@@ -284,7 +417,10 @@ class ThirtySevenDays(Scene):
                 if i + 1 < len(self.DAYS):                      # die Tage laufen bis zum naechsten Ereignis weiter
                     nx_ = self.DAYS[i + 1]
                     day = cur[3] + (nx_[3] - cur[3]) * smooth(max(cur[0] + 0.6, nx_[0] - 2.4), nx_[0], t) * 0.999
-                box = card(f, "Tafel Tag", CX, TOP - 40, [("1914", fs, TEXT_DIM, 4), (cur[1], fxl, TEXT_WARM, 2), (cur[2], fm, TEXT, 0.5),
+                sub = cur[2]
+                if i == 2 and t >= C[17]:
+                    sub = "Austria-Hungary declares war on Serbia"
+                box = card(f, "Tafel Tag", CX, TOP - 40, [("1914", fs, TEXT_DIM, 4), (cur[1], fxl, TEXT_WARM, 2), (sub, fm, TEXT, 0.5),
                                                          ("DAY %d" % int(day), fb, TEXT, 2), (" " * 46, fm, TEXT, 0)], a)
                 lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
                 d = ImageDraw.Draw(lay)
@@ -296,18 +432,14 @@ class ThirtySevenDays(Scene):
                         xx = x0 + (x1 - x0) * dd / 37.0
                         d.ellipse([xx - 6, y - 6, xx + 6, y + 6], fill=TEXT_WARM + (int(255 * a),))
                 f.img.alpha_composite(lay)
-            x, y = f.scr(*lonlat(18.6, 46.2))
-            a = wideeu * window(t, self.T_ULT[0] + 0.6, C[12], 0.3)
-            hrs = int(round(48 * (1 - smooth(self.T_ULT[0] + 1.2, self.T_WAR - 0.2, t))))
-            label(f, "Ultimatum", x + 26, y, ("ULTIMATUM · %02d HOURS LEFT" % hrs) if t < self.T_WAR else "WAR", "Inter-Bold.otf", 22, TEXT if t < self.T_WAR else RED, a, 3, "l", check=False)
-            a = wideeu * window(t, C[12] + 0.5, C[17] - 0.6, 0.3)
-            self.geo_label(f, "Mobil", 31.5, 53.0, "MOBILISES", 18, HOT[ENTENTE], a * (1 - smooth(C[13], C[13] + 0.4, t)), 3)
-            a = wideeu * window(t, self.T_37 + 0.1, C[17] - 0.4, 0.35)
+            a = wideeu * window(t, self.T_RU + 0.3, C[30] - 0.6, 0.3)
+            self.geo_label(f, "Mobil", 31.5, 53.0, "MOBILISES", 18, HOT[ENTENTE], a * (1 - smooth(C[23], C[23] + 0.4, t)), 3)
+            a = wideeu * window(t, self.T_37 + 0.1, C[30] - 0.4, 0.35)
             if a > 0.01:
                 card(f, "Tafel 37", 960, 330, [("37 DAYS", font("InterDisplay-Bold.otf", 110), TEXT_WARM, 3),
-                                              ("28 June – 4 August 1914" if t < WT[16][2] else "from one street corner to the whole map", fq, TEXT, 0.5)], a, pad=(36, 22))
+                                              ("28 June – 4 August 1914" if t < WT[29][2] else "from one street corner to the whole map", fq, TEXT, 0.5)], a, pad=(36, 22))
             # Princip
-            a = fa * window(t, C[17] + 0.1, C[23] - 0.3, 0.35)
+            a = fa * window(t, C[30] + 0.1, C[36] - 0.3, 0.35)
             if a > 0.01:
                 pw, ph = 220, 275
                 pic = picture("bilder/portraet-5-princip.png", (pw, ph)).convert("RGBA")
@@ -316,76 +448,36 @@ class ThirtySevenDays(Scene):
                 ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=AMBER + (255,), width=2)
                 fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
                 f.img.alpha_composite(fr, (100, 560))
-                if t < C[18]:
+                if t < C[31]:
                     lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("does not hang", fq, TEXT, 0.5), (" " * 40, fm, TEXT, 0.5)]
-                elif t < C[20]:
-                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("27 days short of 20", fq, TEXT, 0.5), ("too young for the death penalty" if t >= C[19] else " " * 40, fm, TEXT, 0.5)]
-                elif t < C[21]:
+                elif t < C[33]:
+                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("27 days short of 20", fq, TEXT, 0.5), ("too young for the death penalty" if t >= C[32] else " " * 40, fm, TEXT, 0.5)]
+                elif t < C[34]:
                     lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("20 YEARS", fb, TEXT_WARM, 2), ("in a fortress prison", fm, TEXT, 0.5)]
                 else:
                     lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("dies of tuberculosis · April 1918", fq, TEXT, 0.5),
-                             ("about six months before the war ends" if t >= C[22] else " " * 40, fm, TEXT, 0.5)]
+                             ("about six months before the war ends" if t >= C[35] else " " * 40, fm, TEXT, 0.5)]
                 card(f, "Tafel Princip", 580, 600, lines, a)
-            pa = fa * smooth(self.T_PRISON + 0.3, self.T_PRISON + 0.7, t) * (1 - smooth(C[23] - 0.4, C[23], t))
+            pa = fa * smooth(self.T_PRISON + 0.3, self.T_PRISON + 0.7, t) * (1 - smooth(C[36] - 0.4, C[36], t))
             if pa > 0.01:
                 x, y = f.scr(*TH)
                 label(f, "Festung", x + 22, y - 12, "THERESIENSTADT", "Inter-Bold.otf", 22, AMBER, pa, 3, "l", check=False)
                 label(f, "Festung 2", x + 22, y + 14, "fortress prison, Bohemia", "Inter-Medium.otf", 18, TEXT, pa, 0.5, "l", check=False)
             # Gegenfrage
-            a = wideeu * window(t, C[23] + 0.3, C[26] - 0.2, 0.3)
+            a = wideeu * window(t, C[36] + 0.3, C[38] - 0.2, 0.3)
             if a > 0.01:
-                if t < C[24]:
+                if t < C[37]:
                     lines = [("WOULD THE WAR HAVE", fb, TEXT_WARM, 2), ("HAPPENED ANYWAY?", fb, TEXT_WARM, 2)]
-                elif t < C[25]:
-                    lines = [("“A POWDER KEG”", fb, TEXT_WARM, 2), ("any spark would have done it" if t >= WT[24][9] - 0.2 else " " * 30, fm, TEXT, 0.5)]
                 else:
-                    cr = [("1905", "Morocco"), ("1908", "Bosnia"), ("1911", "Morocco again"), ("1912–13", "Balkan wars")]
-                    n = sum(1 for j in range(4) if t >= WT[25][7] - 0.4 + 0.5 * j)
-                    lines = [("CRISIS AFTER CRISIS", fs, TEXT_WARM, 3)] + [(("%s · %s" % cr[j]) if j < n else " " * 26, fm, TEXT, 0.5) for j in range(4)]
-                    lines.append(("no great war" if t >= WT[25][-2] - 0.2 else " " * 14, fs, (120, 220, 160), 2))
-                card(f, "Tafel Frage", CX, TOP - (40 if t >= C[25] else 0), lines, a)
-            for j, (lo, la_, lab) in enumerate(((18.2, 44.6, "1908"), (22.2, 41.6, "1912–13"))):
-                t0 = WT[25][7] - 0.4 + 0.5 * (1 if j == 0 else 3)
-                ka = wideeu * window(t, t0, C[26] - 0.2, 0.3)
-                if ka > 0.01:
-                    x, y = f.scr(*lonlat(lo, la_))
-                    age = t - t0
-                    if age < 1.2:
-                        f.ring(x, y, 10 + 60 * age / 1.2, 3.0, FLASH, 230 * ka * (1 - age / 1.2))
-                    f.disc(x, y, 9, INK, 255 * ka)
-                    f.disc(x, y, 6.5, mix(FLASH, (120, 130, 150), smooth(0.6, 1.6, age)), 255 * ka)
-                    label(f, "Krise %d" % j, x + 16, y - 16, lab + " · no great war", "Inter-SemiBold.otf", 18, TEXT, ka * smooth(0.3, 0.7, age), 1, "l", check=False)
-            a = wideeu * window(t, C[26] + 0.2, C[29] - 0.2, 0.35)
-            if a > 0.01:                                        # Stimmen in Wien: fuer den Krieg, dagegen
-                bx, by = 470, 520
-                lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
-                d = ImageDraw.Draw(lay)
-                A = lambda v=255: int(v * a)
-                d.rounded_rectangle([bx * 2, by * 2, (bx + 470) * 2, (by + 200) * 2], radius=20, fill=(10, 15, 25, A(232)), outline=(52, 66, 90, A()), width=4)
-                gone = smooth(C[28] + 0.3, C[28] + 0.9, t)
-                for k_ in range(6):
-                    cx, cy = (bx + 44 + k_ * 40) * 2, (by + 78) * 2
-                    pu = 1 + 0.12 * math.sin(t * 5 + k_) * smooth(C[27], C[27] + 0.5, t)
-                    r = 15 * 2 * pu
-                    d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (A(),))
-                    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=RED + (A(),))
-                for k_, big in ((0, True), (1, False)):
-                    cx, cy = (bx + 350 + k_ * 62) * 2, (by + 78) * 2
-                    r = (24 if big else 15) * 2
-                    al = A(255 * (1 - 0.75 * gone)) if big else A()
-                    d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (al,))
-                    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(236, 240, 248, al))
-                    if big and gone > 0.01:
-                        q = r + 10
-                        for sg in (1, -1):
-                            d.line([cx - q * gone, cy - sg * q * gone, cx + q * gone, cy + sg * q * gone], fill=RED + (A(),), width=10)
-                f.img.alpha_composite(lay.reduce(2))
-                f18 = font("Inter-Bold.otf", 19)
-                f.text("Stimmen#a", (bx + 144, by + 26), "VIENNA · FOR WAR", f18, RED, a, 2, "m", shadow=False, check=False)
-                f.text("Stimmen#b", (bx + 380, by + 26), "AGAINST", f18, TEXT, a, 2, "m", shadow=False, check=False)
-                f.text("Stimmen#c", (bx + 350, by + 130), "Franz Ferdinand", font("Inter-SemiBold.otf", 19), TEXT_WARM, a, 0.5, "m", shadow=False, check=False)
-                f.text("Stimmen#d", (bx + 235, by + 168), "Simplified · not a count of real people", font("Inter-Medium.otf", 16), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
-            a = wideeu * window(t, C[26] + 0.2, C[29] - 0.2, 0.35)
+                    lines = [("“A POWDER KEG”", fb, TEXT_WARM, 2), ("any spark would have done it" if t >= WT[37][9] - 0.2 else " " * 30, fm, TEXT, 0.5)]
+                card(f, "Tafel Frage", CX, TOP, lines, a)
+            a = wideeu * window(t, C[38] + 0.6, C[44] - 0.2, 0.35)
+            if a > 0.01:                                        # die Maenner in Wien, und der eine, der Nein sagte
+                sub = ("wanted to crush Serbia for years" if t < C[39] else "one man kept telling them no" if t < C[40]
+                       else "“a war with Serbia would drag in Russia”" if t < C[41] else "that man was Franz Ferdinand" if t < C[42]
+                       else "the two shots gave them their reason" if t < C[43] else "and removed the man most likely to stop them")
+                self.voices(f, a, t, C[38] + 0.6, smooth(C[39] + 0.2, C[39] + 0.6, t), t >= WT[41][3] - 0.2, smooth(WT[43][1] - 0.1, WT[43][1] + 0.5, t), sub, big=True)
+            a = wideeu * window(t, WT[41][3] - 0.2, C[44] - 0.2, 0.35)
             if a > 0.01:
                 pw, ph = 330, 220
                 pic = picture("bilder/paar-im-wagen.png", (pw, ph)).convert("RGBA")
@@ -393,21 +485,15 @@ class ThirtySevenDays(Scene):
                 fr.paste(pic, (4, 4))
                 ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=(52, 66, 90, 255), width=2)
                 fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
-                f.img.alpha_composite(fr, (100, 500))
-                if t < C[27]:
-                    lines = [("FRANZ FERDINAND", fs, TEXT_WARM, 3), ("one of the loudest voices in Vienna", fm, TEXT, 0.5), ("against a war with Serbia" if t >= WT[26][-5] - 0.2 else " " * 26, fm, TEXT, 0.5)]
-                elif t < C[28]:
-                    lines = [("THE TWO SHOTS", fs, TEXT_WARM, 3), ("gave the war party its excuse", fm, TEXT, 0.5), (" " * 26, fm, TEXT, 0.5)]
-                else:
-                    lines = [("THE TWO SHOTS", fs, TEXT_WARM, 3), ("gave the war party its excuse", fm, TEXT, 0.5), ("and removed a man likely to say no", fm, TEXT_WARM, 0.5)]
-                card(f, "Tafel FF", 265, 740, lines, a)
+                f.img.alpha_composite(fr, (100, 470))
+                f.text("Paar Hinweis", (100 + 169, 470 + 240), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=True, check=False)
         if city > 0.01:
             nx = 1 - smooth(self.T_NEXT, self.T_NEXT + 0.8, t)
-            a = city * nx * smooth(C[31] + 0.2, C[31] + 0.5, t)
+            a = city * nx * smooth(C[46] + 0.2, C[46] + 0.5, t)
             if a > 0.01:
-                if t < WT[31][5] - 0.2:
+                if t < WT[46][5] - 0.2:
                     lines = [("NOT A WRONG TURN", fb, TEXT_WARM, 2), (" " * 30, fm, TEXT, 0.5)]
-                elif t < C[32]:
+                elif t < C[47]:
                     lines = [("THE RIGHT TURN", fb, PLAN, 2), (" " * 30, fm, TEXT, 0.5)]
                 else:
                     lines = [("THE RIGHT TURN", fb, PLAN, 2), ("the one nobody cancelled", fq, TEXT, 0.5)]
@@ -422,28 +508,28 @@ class ThirtySevenDays(Scene):
             for j in range(1, 7):
                 d.line([0, j * 165 - 30, W, j * 165 - 70], fill=(22, 36, 58, int(255 * nx)), width=1)
             f.img.alpha_composite(lay)
-            a = nx * smooth(C[33] + 0.1, C[33] + 0.5, t)
+            a = nx * smooth(C[48] + 0.1, C[48] + 0.5, t)
             label(f, "Ausblick 1", 960, 250, "NEXT TIME", "Inter-Bold.otf", 24, TEXT_DIM, a, 8, check=False)
-            a = nx * smooth(WT[33][5] - 0.2, WT[33][5] + 0.3, t)
+            a = nx * smooth(WT[48][5] - 0.2, WT[48][5] + 0.3, t)
             label(f, "Ausblick 2", 960, 318, "THE NORTH ATLANTIC · 1912", "InterDisplay-Bold.otf", 62, TEXT_WARM, a, 4, check=False)
-            sa = nx * smooth(C[34] + 0.4, C[34] + 0.9, t)
+            sa = nx * smooth(C[49] + 0.4, C[49] + 0.9, t)
             if sa > 0.01:                                       # das Schiff
-                sx, sy = 880 + 4.0 * (t - C[34]), 610 - 1.2 * (t - C[34])
+                sx, sy = 880 + 4.0 * (t - C[49]), 610 - 1.2 * (t - C[49])
                 for k0 in range(3):
-                    age = (t - C[34] - 0.6 - 0.9 * k0) % 2.7
-                    if t - C[34] - 0.6 - 0.9 * k0 >= 0:
+                    age = (t - C[49] - 0.6 - 0.9 * k0) % 2.7
+                    if t - C[49] - 0.6 - 0.9 * k0 >= 0:
                         f.ring(sx, sy, 16 + 60 * age / 2.7 * 2, 2.4, (255, 255, 255), 200 * sa * max(0.0, 1 - age / 1.35))
                 f.glow(sx, sy, 40, (236, 240, 248), 120 * sa)
                 f.disc(sx, sy, 11, INK, 255 * sa)
                 f.disc(sx, sy, 8, (236, 240, 248), 255 * sa)
-            ha = nx * smooth(WT[35][5] - 0.3, WT[35][5] + 0.8, t)
+            ha = nx * smooth(WT[50][5] - 0.3, WT[50][5] + 0.8, t)
             if ha > 0.01:                                       # ... und ein zweiter Punkt, nicht weit weg
                 hx, hy = 1120, 520
                 lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
                 d = ImageDraw.Draw(lay)
                 n = 9
                 for i in range(n):
-                    sx, sy = 880 + 4.0 * (t - C[34]), 610 - 1.2 * (t - C[34])
+                    sx, sy = 880 + 4.0 * (t - C[49]), 610 - 1.2 * (t - C[49])
                     x0, y0 = sx + (hx - sx) * (i + 0.15) / n, sy + (hy - sy) * (i + 0.15) / n
                     x1, y1 = sx + (hx - sx) * (i + 0.6) / n, sy + (hy - sy) * (i + 0.6) / n
                     if 0 < i < n - 1:

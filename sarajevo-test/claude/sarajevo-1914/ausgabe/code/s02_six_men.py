@@ -16,10 +16,10 @@ class SixMen(Scene):
     name = "s02-six-men"
     out = "ausgabe/kapitel/k2-six-men.mp4"
     DETAIL = (1960, 2460, 330, 560)
-    WORDS = "woerter-f5-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("So, who are these six dots?", True),                                                  # 0
-        ("They've read that programme too.", True),                                             # 1
+        ("They know that route too.", True),                                             # 1
         ("Let's go down the line, the same way the car will.", True),                           # 2
         ("Right here, by the first bridge, three of them bunched up.", True),                   # 3
         ("Number one, on the city side.", True),                                                # 4
@@ -39,11 +39,8 @@ class SixMen(Scene):
         ("He'll say later that wherever he went,\npeople took him for a weakling.", True),      # 18
     ]
     # Sprachaufnahme "F5 Zwischenstand" (audio/); sie endet bei 185 s mitten im Kapitel
-    AUDIO0, LENGTH = 124.65, 59.8
-    VOICE = shifted([(125.40, 127.50), (128.22, 129.60), (130.42, 132.90), (133.52, 137.20), (137.66, 139.40), (139.82, 143.10),
-             (143.50, 144.50), (145.32, 148.90), (149.46, 150.90), (151.58, 156.30), (156.88, 157.60), (158.38, 160.20),
-             (160.74, 162.30), (163.10, 168.30), (168.98, 171.60), (172.12, 173.10), (173.72, 177.80), (178.34, 180.00),
-             (180.78, 184.60)], 0.55, 36.6)      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
+    AUDIO0, LENGTH = 180.30, 59.50
+    VOICE = [(180.76, 182.68), (183.34, 184.42), (185.20, 187.30), (188.12, 191.38), (192.08, 193.60), (194.02, 197.10), (197.68, 198.48), (199.52, 203.04), (203.50, 204.78), (205.60, 210.22), (210.68, 211.48), (212.18, 214.12), (214.58, 216.24), (217.26, 222.62), (223.38, 226.26), (226.78, 227.58), (228.48, 232.62), (233.18, 234.96), (235.82, 239.58)]
 
     # ---------------------------------------------------------------- Zeitplan (Sekunden der Szene)
     def timing(self):
@@ -141,10 +138,28 @@ class SixMen(Scene):
                     ph = (age / 0.9) % 1.0
                     f.ring(x, y, r + 60 * z * ph, 2.6, (255, 255, 255), 230 * (1 - ph))
                 f.ring(x, y, r + 5 * z, 2.2, (255, 255, 255), 230 * min(1.0, age / 0.3))
-            f.man(i, x, y, 1.0, halo=1.0, scale=sc)
+            dim = 0.0
+            if i == 3:                                      # "three of them": Nr. 4 tritt zurueck, bis sie an der Reihe ist
+                dim = 0.75 * smooth(self.T_THREE[0], self.T_THREE[0] + 0.4, t) * (1 - smooth(self.T_MAN[3] - 0.3, self.T_MAN[3], t))
+            f.man(i, x, y, 1.0, color=tuple(int(u_ + (v_ - u_) * dim) for u_, v_ in zip(AMBER, GREY)), halo=1.0 - dim, scale=sc)
+        if p3 > 0.01:                                       # Klammer um die drei
+            pts = [f.quay(MEN[0][0] - 14, 2), f.quay(MEN[2][0] + 14, 2)]
+            (x0, y0), (x1, y1) = pts
+            ang = math.atan2(y1 - y0, x1 - x0)
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            L, hh = math.hypot(x1 - x0, y1 - y0), 30 * z
+            cap = Image.new("RGBA", (int(L + 2 * hh) + 8, int(2 * hh) + 8), (0, 0, 0, 0))
+            ImageDraw.Draw(cap).rounded_rectangle([4, 4, cap.width - 4, cap.height - 4], radius=hh, outline=(255, 255, 255, int(235 * p3)), width=3)
+            cap = cap.rotate(-math.degrees(ang), expand=True, resample=Image.BICUBIC)
+            lay.alpha_composite(cap, (int((x0 + x1) / 2 - cap.width / 2), int((y0 + y1) / 2 - cap.height / 2)))
+            f.img.alpha_composite(lay)
 
     def draw_top(self, f):
         t = f.t
+        p3 = window(t, *self.T_THREE, 0.2)
+        if p3 > 0.01:
+            x, y = f.quay(MEN[1][0], 2)
+            label(f, "Drei", x - 70, y - 62 * f.z / 2.6 - 78, "THREE · WITHIN 30 M", "Inter-Bold.otf", 22, TEXT, p3, 3, check=False)
         counter(f, [(AMBER, 1.0)] * 6, 1.0)
         fr, fn = font("Inter-Bold.otf", 21), font("Inter-Medium.otf", 21)
         for i, (t0, t1) in enumerate(self.T_TAG):
@@ -168,7 +183,7 @@ class SixMen(Scene):
             cam5 = (cam5[0], cam5[1], cam5[2] * push + 9.0 * math.sin(math.pi * min(1.0, k)) * (cur > 0), cam5[3], cam5[4])
             pa = smooth(self.T_MAN[cur] + 0.5, self.T_MAN[cur] + 0.9, t)
             inset(f, "Modell Maenner", self.BOX, a, cam5, "NO. %d IN THE CROWD" % (cur + 1), cut=shots,
-                  note="Model · portrait after a photograph", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
+                  note="Model · portrait: AI illustration", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
                   portrait=(PORTRAITS[cur], NAMES[cur], pa))
         a = window(t, *self.T_M5, 0.35)
         if a > 0.01:
@@ -178,7 +193,7 @@ class SixMen(Scene):
             cam5 = (cam5[0], cam5[1], cam5[2] - 2.0 * smooth(self.C[15], self.DUR, t), cam5[3] + 8.0 * smooth(self.C[15], self.DUR, t), cam5[4])
             inset(f, "Modell Nr. 5", self.BOX, a, cam5, "NO. 5 · BY THE LATIN BRIDGE",
                   cut=sweep((2390, qy(2390) - 16, 74.0, -34.0, 32.0), (mx + 3, my, 20.0, -22.0, 17.0)),
-                  note="Model · portrait after a photograph", men=[(4, 1.0)],
+                  note="Model · portrait: AI illustration", men=[(4, 1.0)],
                   portrait=(PORTRAITS[4], "Gavrilo Princip", smooth(self.C[14] + 0.4, self.C[14] + 0.9, t) * (1 - smooth(self.T_FACE[0] - 0.2, self.T_FACE[0] + 0.3, t))))
         a = window(t, *self.T_FACE, 0.4)
         if a > 0.01:                                        # "sent him home", "too small, too weak": sein Gesicht gross
@@ -193,7 +208,7 @@ class SixMen(Scene):
             f.img.alpha_composite(pic, (bx, by))
             if f.col is not None:
                 f.col["texts"].append(("Gesicht", (bx - 8, by - 8, bx + pw + 8, by + ph + 40)))
-            f.text("Gesicht#a", (bx + pw / 2, by + ph + 20), "Drawn after a photograph, July 1914", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
+            f.text("Gesicht#a", (bx + pw / 2, by + ph + 20), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
         if self.near(t) and t < self.T_WIDE:
             x, y = f.scr(2175, 396)
             label(f, "Bruecke 1", x + 30, y + 150, "ĆUMURIJA BRIDGE", "Inter-SemiBold.otf", 20, TEXT, window(t, *self.T_BRIDGE1, 0.3), 3, "l")

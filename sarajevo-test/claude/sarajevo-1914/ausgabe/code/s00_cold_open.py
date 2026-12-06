@@ -27,7 +27,7 @@ class ColdOpen(Scene):
     out = "ausgabe/cold-open.mp4"
     GEO = True
     DETAIL = (1960, 2260, 330, 480)             # scharfer Ausschnitt um die Maenner 1 bis 3 fuer die Nahaufnahme
-    WORDS = "woerter-f5-gekuerzt.json"
+    WORDS = "woerter-f5c.json"
     SCRIPT = [
         ("See this line?", False),                                                              # 0
         ("That's a street.", False),                                                            # 1
@@ -51,10 +51,8 @@ class ColdOpen(Scene):
         ("One street, one hour.", True),                                                        # 19
     ]
     # Sprachaufnahme "F5 Zwischenstand" (audio/), Zeiten aus audio/zeiten-f5-automatisch.txt und woerter-f5.json
-    AUDIO0, LENGTH = 0.0, 55.45
-    VOICE = shifted([(0.00, 0.90), (1.46, 2.40), (2.78, 6.00), (6.46, 9.90), (10.64, 11.30), (11.82, 18.50), (19.32, 21.90),
-             (22.36, 25.30), (25.68, 28.90), (29.28, 30.40), (31.04, 31.70), (32.16, 34.20), (34.52, 36.10), (37.22, 42.60),
-             (42.66, 45.20), (45.86, 47.70), (48.18, 49.40), (49.78, 51.90), (52.56, 53.50), (53.92, 55.80)], 0.55, 36.6)      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
+    AUDIO0, LENGTH = 0.00, 55.40
+    VOICE = [(0.00, 0.72), (1.48, 2.12), (2.80, 5.80), (6.48, 9.70), (10.64, 11.06), (11.86, 18.48), (19.32, 21.86), (22.34, 25.14), (25.70, 28.40), (29.30, 30.26), (31.04, 31.68), (32.18, 34.12), (34.60, 35.88), (36.64, 42.02), (42.02, 44.68), (45.26, 47.06), (47.56, 48.68), (49.20, 51.22), (51.87, 52.74), (53.26, 55.04)]      # Tonspur: Pause nach "past all six of them" um 0,55 s gekuerzt
 
     # ---------------------------------------------------------------- Zeitplan (Sekunden der Aufnahme)
     def timing(self):

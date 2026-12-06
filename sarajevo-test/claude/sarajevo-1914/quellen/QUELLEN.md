@@ -36,7 +36,9 @@ Nur angesehen, nicht gespeichert (urheberrechtlich geschützt): Karte des Nation
 
 ## Porträts und das Paar im Wagen (Zeichnungen nach Fotografien)
 
-Die Bilder in `bilder/` wurden am 5. Dezember 2026 bei Higgsfield (Modell GPT Image 2.6) aus gemeinfreien Fotografien von Wikimedia Commons nachgezeichnet (Kreidestrich auf Dunkelblau, Kleidung der Attentäter in Bernstein). Sie sind Zeichnungen einer KI nach dem Foto, keine Originale; im Video steht „drawn after a photograph“. Bei der Veröffentlichung auf YouTube die Angabe zu verändertem oder künstlich erzeugtem Inhalt prüfen.
+**Stand 6. Dezember 2026 (Fassung F5c):** Alle sechs Bilder wurden neu erzeugt (Higgsfield, GPT Image 2.6), diesmal bewusst **nicht als Nachzeichnung**: andere Kopfhaltung (Dreiviertelansicht), anderer Bildausschnitt, das Paar in einem Wagen von schräg vorn. Die unten genannten Fotografien dienten nur als Anhalt für die Ähnlichkeit. Im Video steht dazu „AI illustration · not a photograph“. Neu sind außerdem fünf Bilderbuch-Bilder zur Szene im Rathaus (`rathaus-1.png` bis `rathaus-5.png`): frei erfundene KI-Illustrationen der Szene, wie das Skript sie beschreibt, ohne Bildvorlage; Aussehen des Saals, des Bürgermeisters und der Kleidung sind nicht belegt. Rechtlich nicht geprüft; bei YouTube die Angabe zu künstlich erzeugtem Inhalt setzen.
+
+Erste Fassung (ersetzt): Die Bilder in `bilder/` wurden am 5. Dezember 2026 bei Higgsfield (Modell GPT Image 2.6) aus gemeinfreien Fotografien von Wikimedia Commons nachgezeichnet (Kreidestrich auf Dunkelblau, Kleidung der Attentäter in Bernstein). Sie sind Zeichnungen einer KI nach dem Foto, keine Originale; im Video steht „drawn after a photograph“. Bei der Veröffentlichung auf YouTube die Angabe zu verändertem oder künstlich erzeugtem Inhalt prüfen.
 
 | Datei | Vorlage auf Commons |
 | --- | --- |
