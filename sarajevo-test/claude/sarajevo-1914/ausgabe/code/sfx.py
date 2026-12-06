@@ -25,9 +25,9 @@ PICK = {"move": ("whoosh_crisp", -19, 1.6), "dot": ("pop_bloop", -26, 1.0), "dra
         "thud": ("boom_muffled", -18, 2.0), "bomb": ("bomb", -6, 4.5), "splash": ("splash", -15, 3.0), "shot": ("shot_a", -5, 1.8),
         "card": ("paper_slide", -24, 1.0),
         # zweite Runde, nur fuer einzelne Stellen: Linie am Anfang, Zoom bei 0:03/0:05, die sechs Punkte, Messlinie, Zoom auf die Karte bei 1:56
-        "shimmer": ("shimmer", -22, 4.5), "move2": ("whoosh_cinematic", -19, 2.2), "dot2": ("pulse_dark", -21, 1.3),
+        "shimmer": ("shimmer", -22, 1.5), "move2": ("whoosh_cinematic", -19, 2.2), "dot2": ("pulse_dark", -21, 1.3),
         "draw2": ("pencil_line", -22, 3.0), "zoomout": ("whoosh_tonal", -19, 4.0)}
-GAP = {"move": 4.0, "dot": 0.45, "dot2": 0.45, "draw": 1.1, "pass": 4.0, "thud": 1.1, "card": 2.0}      # Mindestabstand zum vorigen gleichen Geraeusch
+GAP = {"move": 3.0, "dot": 0.45, "dot2": 0.45, "draw": 1.1, "pass": 4.0, "thud": 1.1, "card": 2.0}      # Mindestabstand zum vorigen gleichen Geraeusch
 _cache = {}
 
 
@@ -100,12 +100,19 @@ def events():
             elif vals:
                 ev.append((vals[0], kind, name))
         ev += [(x, "card", "Tafel") for x in CARDS.get(mod, [])]
+        # Gleiches klingt gleich: jede Kamerabewegung (kamera.tsv) und jede gezogene Linie (linien.tsv), die noch keinen Ton hat
+        for x in CAMS.get(mod, []):
+            if not any(abs(x - e[0]) < 1.5 and e[1] in ("move", "pass") for e in ev):
+                ev.append((x, "move", "Kamera"))
+        for x in LINES.get(mod, []):
+            if not any(abs(x - e[0]) < 1.3 and e[1] in ("draw", "pass") for e in ev):
+                ev.append((x, "draw", "Linie"))
         if mod == "s00_cold_open":          # Anfang nach der zweiten Auswahl
-            ev = [e for e in ev if not (e[1] == "move" and e[0] < 7.0)]
+            ev = [e for e in ev if not (e[1] == "move" and e[0] < 7.0) and not (e[1] == "draw" and e[0] < 2.0)]
             ev = [(t, {"dot": "dot2", "draw": "draw2"}.get(k, k), n) for t, k, n in ev]
-            ev += [(0.35, "shimmer", "Linie"), (sc.T_OUT, "move2", "T_OUT"), (sc.T_IN, "move2", "T_IN")]
+            ev += [(0.12, "shimmer", "Linie"), (sc.T_OUT, "move2", "T_OUT"), (sc.T_IN, "move2", "T_IN")]
         if mod == "s01_programme":          # "Look at the map": Zoom hinaus auf die drei Laender
-            ev = [e for e in ev if not (e[1] == "card" and abs(e[0] - sc.T_BOSNIA[0]) < 1.6)]
+            ev = [e for e in ev if not (e[1] in ("card", "move") and abs(e[0] - sc.T_BOSNIA[0]) < 1.6)]
             ev.append((sc.T_BOSNIA[0], "zoomout", "T_BOSNIA"))
         ev = sorted(e for e in ev if 0.3 <= e[0] < sc.DUR - 0.3)
         shots = [e[0] for e in ev if e[1] == "shot"]
@@ -122,9 +129,9 @@ def events():
     return out
 
 
-def cards():
+def cards(name="tafeln.tsv"):
     out = {}
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tafeln.tsv")
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
     if os.path.exists(p):
         for line in open(p):
             mod, t = line.split("\t")
@@ -132,7 +139,7 @@ def cards():
     return out
 
 
-CARDS = cards()
+CARDS, CAMS, LINES = cards(), cards("kamera.tsv"), cards("linien.tsv")
 
 
 def track(total=831.3):

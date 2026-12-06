@@ -658,6 +658,9 @@ class Frame:
         """Linienzug in Dateneinheiten. dash = (Strich, Luecke) in Bildpixeln. until = gezeichneter Anteil (0..1)."""
         if alpha <= 0.01 or until <= 0:
             return
+        if os.environ.get("LINELOG") and 0.03 < until < 0.97 and alpha > 0.3:      # fuer die Geraeuschspur: wann eine Linie gezogen wird
+            with open(os.environ["LINELOG"], "a") as fh:
+                fh.write("%.3f\t%.3f\n" % (self.t, until))
         if self.over is None:
             self.over = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
         d = ImageDraw.Draw(self.over)
