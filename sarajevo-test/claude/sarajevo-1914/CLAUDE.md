@@ -158,6 +158,7 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
   `ffmpeg -i f5c-komplett.mp4 -i ton_musik.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k`.
 - Die Envato-Musikdateien liegen NICHT im Repo (Repo ist öffentlich, Weitergabe der Rohdateien nicht erlaubt); bei Bedarf neu aus Drive laden.
 - 14 Epidemic-Töne für diese Fassung neu heruntergeladen.
+- Musik am 6.12. nochmals 3 dB leiser: jetzt -40 LUFS (Abschnitte 1, 2, 5) und -38 (3, 4).
 - Fehler behoben: Ton 10G (shimmer bei 0,12 s) wurde vom Filter `0.3 <= t` in `sfx.py` verworfen und fehlte in allen Fassungen
   bis dahin. Jetzt in `f5c-komplett-musik.mp4` enthalten (Töne dafür erneut heruntergeladen). `f5c-komplett.mp4` (ohne Musik)
   hat ihn weiterhin NICHT. Lehre: nach jedem Einbau das Ereignis in der Liste (`sfx.py OUT.wav liste`) und im Pegel prüfen.
