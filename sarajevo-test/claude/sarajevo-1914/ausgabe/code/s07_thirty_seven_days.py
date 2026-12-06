@@ -97,9 +97,9 @@ class ThirtySevenDays(Scene):
                      (C[13], "1 AUGUST", "Germany declares war on Russia", 34), (self.T_DE_FR, "3 AUGUST", "Germany declares war on France", 36),
                      (C[14], "4 AUGUST", "German troops enter Belgium", 37), (C[15], "4 AUGUST", "Britain declares war on Germany", 37)]
         ex, ey = EU
-        self.CAM = [(0.0, 2462, 506, 620), (C[0] + 0.2, 2462, 506, 620), (C[1] + 1.9, ex, ey, EU_W), (self.T_PRISON - 0.2, ex, ey, EU_W * 0.98),
+        self.CAM = [(0.0, 2462, 506, 620), (C[0] + 0.2, 2462, 506, 620), (C[1] + 1.9, ex, ey, EU_W * 1.05), (self.T_PRISON - 0.2, ex, ey, EU_W * 0.95),
                     (self.T_PRISON + 1.5, TH[0] + 1.0e5, TH[1] - 1.6e5, 3.0e6), (C[23] - 0.4, TH[0] + 1.0e5, TH[1] - 1.6e5, 2.94e6),
-                    (C[23] + 1.2, ex, ey, EU_W), (self.T_CITY[0], ex, ey, EU_W * 0.98), (self.T_CITY[1], 2440, 502, 700),
+                    (C[23] + 1.2, ex, ey, EU_W * 1.03), (self.T_CITY[0], ex, ey, EU_W * 0.95), (self.T_CITY[1], 2440, 502, 700),
                     (C[31] + 1.2, 2405, 495, 380), (self.DUR, 2400, 494, 350)]
 
     def camera(self, t):
@@ -218,6 +218,15 @@ class ThirtySevenDays(Scene):
         if u > 0:                                               # "the right turn": die Linie wird fest
             f.line(rb, PLAN, 7.5, city, until=0.55 + 0.33 * u, arrow=True)
         f.flush_lines()
+        t0 = C[32] + 0.2                                          # Schlusseffekt: Laternen gehen entlang der Uferstrasse an
+        if t > t0:
+            for lx in range(1960, 2860, 34):
+                on = smooth(0.0, 0.5, t - t0 - abs(lx - 2386) / 260.0) * city
+                if on > 0.01:
+                    for off in (-11.5, 11.5):
+                        x, y = f.quay(lx + (8 if off > 0 else 0), off / MY)
+                        f.glow(x, y, 26 * z, (255, 226, 170), 190 * on)
+                        f.disc(x, y, 2.6 * z, (255, 244, 220), 255 * on)
         x, y = f.scr(2386.5, 486.5)
         for t0 in (self.WORDT[31][5] + 0.4, C[32] + 0.3):
             age = t - t0
@@ -232,18 +241,18 @@ class ThirtySevenDays(Scene):
 
     def draw_top(self, f):
         t, C, E, WT, w = f.t, self.C, self.E, self.WORDT, f.world
-        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
-        fq, fxl = font("Inter-SemiBold.otf", 28), font("InterDisplay-Bold.otf", 64)
+        fb, fm, fs = font("InterDisplay-Bold.otf", 50), font("Inter-Medium.otf", 25), font("Inter-Bold.otf", 23)
+        fq, fxl = font("Inter-SemiBold.otf", 30), font("InterDisplay-Bold.otf", 72)
         fa = self.far(t)
         city = 1 - smooth(math.log(6000), math.log(40000), math.log(f.cw))
-        wideeu = fa * (1.0 if f.cw > 3.5e6 else 0.0)
-        CX, TOP = 330, 650                                      # Tafeln ueber dem Golf von Biskaya
+        wideeu = fa * (1.0 if f.cw > 3.6e6 else 0.0)
+        CX, TOP = 340, 640                                      # Tafeln ueber dem Golf von Biskaya
         if fa > 0.01:
             UK = "UNITED KINGDOM OF GREAT BRITAIN AND IRELAND"
             dm = 0.45 + 0.55 * (self.dim(t) * 2 - 1)
             x, y = f.scr(*SARAJEVO)
             label(f, "Sarajevo", x - 16, y + 4, "SARAJEVO", "Inter-Bold.otf", 22, TEXT_WARM, fa * (1.0 if y < 880 else 0.0), 4, "r", check=False)
-            for name, lo, la, text in (("GERMANY", 10.3, 51.3, "GERMANY"), ("AUSTRIA-HUNGARY", 17.6, 47.3, "AUSTRIA-HUNGARY"), ("FRENCH REPUBLIC", 2.4, 46.9, "FRANCE"),
+            for name, lo, la, text in (("GERMANY", 10.3, 51.3, "GERMANY"), ("AUSTRIA-HUNGARY", 17.6, 47.3, "AUSTRIA-HUNGARY"), ("FRENCH REPUBLIC", 3.4, 46.7, "FRANCE"),
                                        ("RUSSIA", 31.5, 54.5, "RUSSIA"), (UK, -1.6, 53.0, "BRITAIN"), ("KINGDOM OF SERBIA", 21.1, 43.9, "SERBIA"), ("BELGIUM", 4.6, 50.6, "BELGIUM")):
                 team, t_in, t_war, lean = self.ST[name]
                 a = fa * smooth(t_in + 0.1, t_in + 0.5, t) * dm
@@ -269,12 +278,28 @@ class ThirtySevenDays(Scene):
                 card(f, "Tafel Lager", CX, TOP, lines, a)
             a = wideeu * window(t, self.DAYS[0][0], self.T_37 - 0.1, 0.3)
             if a > 0.01:
-                cur = [d for d in self.DAYS if t >= d[0]][-1]
-                card(f, "Tafel Tag", CX, TOP - 20, [("1914", fs, TEXT_DIM, 4), (cur[1], fxl, TEXT_WARM, 2), (cur[2], fm, TEXT, 0.5),
-                                                    ("DAY %d" % cur[3] if cur[3] else "DAY 0", fs, TEXT_DIM, 3)], a)
+                i = max(j for j, d in enumerate(self.DAYS) if t >= d[0])
+                cur = self.DAYS[i]
+                day = cur[3]
+                if i + 1 < len(self.DAYS):                      # die Tage laufen bis zum naechsten Ereignis weiter
+                    nx_ = self.DAYS[i + 1]
+                    day = cur[3] + (nx_[3] - cur[3]) * smooth(max(cur[0] + 0.6, nx_[0] - 2.4), nx_[0], t) * 0.999
+                box = card(f, "Tafel Tag", CX, TOP - 40, [("1914", fs, TEXT_DIM, 4), (cur[1], fxl, TEXT_WARM, 2), (cur[2], fm, TEXT, 0.5),
+                                                         ("DAY %d" % int(day), fb, TEXT, 2), (" " * 46, fm, TEXT, 0)], a)
+                lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                d = ImageDraw.Draw(lay)
+                x0, x1, y = box[0] + 24, box[2] - 24, box[3] - 26
+                d.line([x0, y, x1, y], fill=(52, 66, 90, int(255 * a)), width=6)
+                d.line([x0, y, x0 + (x1 - x0) * day / 37.0, y], fill=TEXT_WARM + (int(255 * a),), width=6)
+                for dd in (0, 25, 30, 32, 34, 36, 37):
+                    if dd <= day:
+                        xx = x0 + (x1 - x0) * dd / 37.0
+                        d.ellipse([xx - 6, y - 6, xx + 6, y + 6], fill=TEXT_WARM + (int(255 * a),))
+                f.img.alpha_composite(lay)
             x, y = f.scr(*lonlat(18.6, 46.2))
             a = wideeu * window(t, self.T_ULT[0] + 0.6, C[12], 0.3)
-            label(f, "Ultimatum", x + 26, y, "ULTIMATUM · 48 HOURS" if t < self.T_WAR else "WAR", "Inter-Bold.otf", 19, TEXT if t < self.T_WAR else RED, a, 3, "l", check=False)
+            hrs = int(round(48 * (1 - smooth(self.T_ULT[0] + 1.2, self.T_WAR - 0.2, t))))
+            label(f, "Ultimatum", x + 26, y, ("ULTIMATUM · %02d HOURS LEFT" % hrs) if t < self.T_WAR else "WAR", "Inter-Bold.otf", 22, TEXT if t < self.T_WAR else RED, a, 3, "l", check=False)
             a = wideeu * window(t, C[12] + 0.5, C[17] - 0.6, 0.3)
             self.geo_label(f, "Mobil", 31.5, 53.0, "MOBILISES", 18, HOT[ENTENTE], a * (1 - smooth(C[13], C[13] + 0.4, t)), 3)
             a = wideeu * window(t, self.T_37 + 0.1, C[17] - 0.4, 0.35)
@@ -319,6 +344,47 @@ class ThirtySevenDays(Scene):
                     lines = [("CRISIS AFTER CRISIS", fs, TEXT_WARM, 3)] + [(("%s · %s" % cr[j]) if j < n else " " * 26, fm, TEXT, 0.5) for j in range(4)]
                     lines.append(("no great war" if t >= WT[25][-2] - 0.2 else " " * 14, fs, (120, 220, 160), 2))
                 card(f, "Tafel Frage", CX, TOP - (40 if t >= C[25] else 0), lines, a)
+            for j, (lo, la_, lab) in enumerate(((18.2, 44.6, "1908"), (22.2, 41.6, "1912–13"))):
+                t0 = WT[25][7] - 0.4 + 0.5 * (1 if j == 0 else 3)
+                ka = wideeu * window(t, t0, C[26] - 0.2, 0.3)
+                if ka > 0.01:
+                    x, y = f.scr(*lonlat(lo, la_))
+                    age = t - t0
+                    if age < 1.2:
+                        f.ring(x, y, 10 + 60 * age / 1.2, 3.0, FLASH, 230 * ka * (1 - age / 1.2))
+                    f.disc(x, y, 9, INK, 255 * ka)
+                    f.disc(x, y, 6.5, mix(FLASH, (120, 130, 150), smooth(0.6, 1.6, age)), 255 * ka)
+                    label(f, "Krise %d" % j, x + 16, y - 16, lab + " · no great war", "Inter-SemiBold.otf", 18, TEXT, ka * smooth(0.3, 0.7, age), 1, "l", check=False)
+            a = wideeu * window(t, C[26] + 0.2, C[29] - 0.2, 0.35)
+            if a > 0.01:                                        # Stimmen in Wien: fuer den Krieg, dagegen
+                bx, by = 470, 520
+                lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+                d = ImageDraw.Draw(lay)
+                A = lambda v=255: int(v * a)
+                d.rounded_rectangle([bx * 2, by * 2, (bx + 470) * 2, (by + 200) * 2], radius=20, fill=(10, 15, 25, A(232)), outline=(52, 66, 90, A()), width=4)
+                gone = smooth(C[28] + 0.3, C[28] + 0.9, t)
+                for k_ in range(6):
+                    cx, cy = (bx + 44 + k_ * 40) * 2, (by + 78) * 2
+                    pu = 1 + 0.12 * math.sin(t * 5 + k_) * smooth(C[27], C[27] + 0.5, t)
+                    r = 15 * 2 * pu
+                    d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (A(),))
+                    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=RED + (A(),))
+                for k_, big in ((0, True), (1, False)):
+                    cx, cy = (bx + 350 + k_ * 62) * 2, (by + 78) * 2
+                    r = (24 if big else 15) * 2
+                    al = A(255 * (1 - 0.75 * gone)) if big else A()
+                    d.ellipse([cx - r - 6, cy - r - 6, cx + r + 6, cy + r + 6], fill=INK + (al,))
+                    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(236, 240, 248, al))
+                    if big and gone > 0.01:
+                        q = r + 10
+                        for sg in (1, -1):
+                            d.line([cx - q * gone, cy - sg * q * gone, cx + q * gone, cy + sg * q * gone], fill=RED + (A(),), width=10)
+                f.img.alpha_composite(lay.reduce(2))
+                f18 = font("Inter-Bold.otf", 19)
+                f.text("Stimmen#a", (bx + 144, by + 26), "VIENNA · FOR WAR", f18, RED, a, 2, "m", shadow=False, check=False)
+                f.text("Stimmen#b", (bx + 380, by + 26), "AGAINST", f18, TEXT, a, 2, "m", shadow=False, check=False)
+                f.text("Stimmen#c", (bx + 350, by + 130), "Franz Ferdinand", font("Inter-SemiBold.otf", 19), TEXT_WARM, a, 0.5, "m", shadow=False, check=False)
+                f.text("Stimmen#d", (bx + 235, by + 168), "Simplified · not a count of real people", font("Inter-Medium.otf", 16), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
             a = wideeu * window(t, C[26] + 0.2, C[29] - 0.2, 0.35)
             if a > 0.01:
                 pw, ph = 330, 220
@@ -362,7 +428,7 @@ class ThirtySevenDays(Scene):
             label(f, "Ausblick 2", 960, 318, "THE NORTH ATLANTIC · 1912", "InterDisplay-Bold.otf", 62, TEXT_WARM, a, 4, check=False)
             sa = nx * smooth(C[34] + 0.4, C[34] + 0.9, t)
             if sa > 0.01:                                       # das Schiff
-                sx, sy = 880, 610
+                sx, sy = 880 + 4.0 * (t - C[34]), 610 - 1.2 * (t - C[34])
                 for k0 in range(3):
                     age = (t - C[34] - 0.6 - 0.9 * k0) % 2.7
                     if t - C[34] - 0.6 - 0.9 * k0 >= 0:
@@ -377,8 +443,9 @@ class ThirtySevenDays(Scene):
                 d = ImageDraw.Draw(lay)
                 n = 9
                 for i in range(n):
-                    x0, y0 = 880 + (hx - 880) * (i + 0.15) / n, 610 + (hy - 610) * (i + 0.15) / n
-                    x1, y1 = 880 + (hx - 880) * (i + 0.6) / n, 610 + (hy - 610) * (i + 0.6) / n
+                    sx, sy = 880 + 4.0 * (t - C[34]), 610 - 1.2 * (t - C[34])
+                    x0, y0 = sx + (hx - sx) * (i + 0.15) / n, sy + (hy - sy) * (i + 0.15) / n
+                    x1, y1 = sx + (hx - sx) * (i + 0.6) / n, sy + (hy - sy) * (i + 0.6) / n
                     if 0 < i < n - 1:
                         d.line([x0, y0, x1, y1], fill=TEXT_DIM + (int(220 * ha),), width=3)
                 f.img.alpha_composite(lay)

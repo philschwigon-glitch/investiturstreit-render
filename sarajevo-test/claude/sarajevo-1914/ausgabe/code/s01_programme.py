@@ -214,7 +214,7 @@ class Programme(Scene):
         if ra > 0:
             for pts, (t0, t1), arrow in ((self.route_out(w), self.T_OUT, True), (self.route_back(w), self.T_BACK, False), (self.TURN, self.T_TURN, True)):
                 if t > t0:
-                    for colr, wd in ((INK, 7.0), (ROUTE, 3.0)):
+                    for colr, wd in ((INK, 12.0), ((96, 170, 255), 6.0)):       # kraeftig, damit die Route auf der hellen Strasse steht
                         f.line(pts, colr, wd, 0.95 * ra, arrow=arrow, until=smooth(t0, t1, t))
         # "where the car is headed": gestrichelt vom Wagen zum Rathaus
         a = window(t, *self.T_HEADED, 0.3)

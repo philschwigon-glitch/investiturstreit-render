@@ -731,6 +731,7 @@ def card(f, name, cx, top, lines, alpha=1.0, pad=(18, 12), fill=(10, 15, 25), bo
     """Kleine Tafel mit zentrierten Zeilen [(Text, Schrift, Farbe, Laufweite)]. cx = Mitte, top = Oberkante."""
     if alpha <= 0.01:
         return None
+    top = top + 12 * (1 - alpha) ** 2                       # gleitet beim Einblenden leicht nach oben
     d = ImageDraw.Draw(f.img)
     sizes = []
     for text, fnt, colr, sp in lines:

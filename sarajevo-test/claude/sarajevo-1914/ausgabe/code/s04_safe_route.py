@@ -310,6 +310,16 @@ class SafeRoute(Scene):
                 card(f, "Tafel Neu", 330, 250, [("NEW PLAN" if t < C[13] else "A GOOD PLAN", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5), (l3, fm, TEXT, 0.5)], (1 - off) * smooth(self.T_DASH, self.T_DASH + 0.3, t))
             x, y = f.quay(1800, -8.5 / MY)
             label(f, "Spital", x, y - 34, "TO THE HOSPITAL", "Inter-Bold.otf", 22, ROUTE, (1 - off) * smooth(self.T_HOSP, self.T_HOSP + 0.3, t), 4, check=chk)
+        SBOX = (1150, 545, 660, 320)
+        a = window(t, C[10] + 0.6, C[15] - 0.2, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: die breite Uferstrasse, ein Wagen in voller Fahrt
+            x = 2500
+            A5, B5 = (x, w.quay_y(x), 44.0, -90.0, 6.0), (x - 30, w.quay_y(x - 30), 58.0, -90.0, 8.0)
+            u = (t - C[10]) / (C[15] - C[10])
+            ph = ((t - C[10]) / 2.6) % 1.0
+            s0, s1 = w.s_of_x(2640), w.s_of_x(2330)
+            inset(f, "Modell Quai", SBOX, a, lerp5(A5, B5, u), "THE QUAY: WIDE AND FAST", note="Model · heights assumed",
+                  cut=sweep(A5, B5), cars=[s0 + (s1 - s0) * ph + (i - ARCHDUKE) * CAR_GAP_M * -1 for i in range(3)])
         a = window(t, self.T_THREE, self.T_ROUTE_OFF, 0.3)
         if a > 0.01:
             x, y = f.quay(2540, -52.0 / MY)
@@ -329,8 +339,12 @@ class SafeRoute(Scene):
             k = smoother((t - self.T_CROSS[0]) / (self.T_CROSS[1] - self.T_CROSS[0]))
             A5, B5 = (2378, w.quay_y(2378), 34.0, 14.0, 26.0), (2382, w.quay_y(2382) + 2, 24.0, 6.0, 20.0)
             title = "NO. 5 · ON THE RIVERSIDE" if t < self.T_CROSS[0] else "NO. 5 · CROSSES THE ROAD" if t < self.T_CORNER else "NO. 5 · ON THE CORNER"
+            gu = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
+            gc = [w.s_of_x(2412 - 56 * gu)] if 0 <= gu <= 1 else None      # der Wagen auf der neuen Route: rast an der Ecke vorbei
+            if gc:
+                title = "THE CAR GOES STRAIGHT PAST"
             inset(f, "Modell Ecke", (96, 206, 810, 520), a, lerp5(A5, B5, k), title, note="Model · heights and figures assumed", cut=sweep(A5, B5),
-                  men=[(4, 1.0, 0.0, (ux, uy))])
+                  men=[(4, 1.0, 0.0, (ux, uy))], cars=gc)
         a = window(t, self.T_FIVE + 1.2, C[26] - 0.5, 0.3)
         l2 = ("started on the riverside" if t < C[21] else "crosses the road. That's all." if t < C[22] else "stops outside Schiller's delicatessen" if t < C[23]
               else "the new route goes straight past him" if t < C[25] else "flat out · no chance · same as before")

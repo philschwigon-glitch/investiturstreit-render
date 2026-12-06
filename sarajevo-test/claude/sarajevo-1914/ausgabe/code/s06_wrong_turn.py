@@ -3,6 +3,7 @@
 Route, die Ecke stand im Programm. Aufruf siehe sarajevo.py."""
 from sarajevo import *
 from s05_five_feet import FiveFeet, Z_MAX, PLAN, RED, TURN
+from modell import inset, lerp5, sweep
 
 
 class WrongTurn(Scene):
@@ -104,6 +105,11 @@ class WrongTurn(Scene):
                 a = 1 - smooth(C[14] - 0.8, C[14], t)
                 f.line(rb, PLAN, 6.5 * g, a, until=u * 0.86, arrow=True)
         f.flush_lines()
+        if C[10] <= t < C[12] + 0.3:                               # ein Punkt laeuft die angekuendigte Route ab
+            ph = ((t - C[10]) / 2.6) % 1.0
+            x, y = f.scr(*self.SLOW.at(self.SLOW.len * 0.86 * ph))
+            f.glow(x, y, 30, PLAN, 200 * window(ph, 0, 1, 0.12))
+            f.disc(x, y, 7, (236, 244, 255), 255 * window(ph, 0, 1, 0.12))
         for i in range(ARCHDUKE):
             (ux, uy), nx = self.CARS[i]
             x, y = f.scr(ux, uy)
@@ -144,30 +150,53 @@ class WrongTurn(Scene):
         a = smooth(t_in, t_in + 0.3, t) * (1 - smooth(t_out - 0.3, t_out, t))
         if a <= 0.01:
             return
-        fs, fq, fm = font("Inter-Bold.otf", 21), font("Inter-SemiBold.otf", 26), font("Inter-Medium.otf", 21)
+        fs, fq, fm = font("Inter-Bold.otf", 23), font("Inter-SemiBold.otf", 31), font("Inter-Medium.otf", 25)
         k = smooth(t_strike, t_strike + 0.35, t)
         dim = 1 - 0.5 * k
         box = card(f, name, 350, top, [(head, fs, tuple(int(c * dim) for c in TEXT_WARM), 3), (quote, fq, tuple(int(c * dim) for c in TEXT), 0.5),
                                        (verdict if k > 0.5 else " " * len(verdict), fm, (120, 220, 160), 0.5)], a)
         if k > 0.01 and box:
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            y = box[1] + 62
+            y = box[1] + 68
             ImageDraw.Draw(lay).line([box[0] + 14, y, box[0] + 14 + (box[2] - box[0] - 28) * k, y], fill=RED + (int(255 * a),), width=4)
             f.img.alpha_composite(lay)
 
     def draw_top(self, f):
         t, C, E, WT, w = f.t, self.C, self.E, self.WORDT, f.world
-        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
+        fb, fm, fs = font("InterDisplay-Bold.otf", 50), font("Inter-Medium.otf", 25), font("Inter-Bold.otf", 23)
         fq = font("Inter-SemiBold.otf", 28)
         a = window(t, C[0] + 0.3, C[3] - 0.2, 0.3)
         l2 = "you've been looking at this map the whole time" if C[1] <= t < C[2] else "maybe you've noticed something" if t >= C[2] else " " * 44
-        card(f, "Tafel Ende", 350, 250, [("WHERE THE STORY USUALLY ENDS", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Ende", 390, 250, [("WHERE THE STORY USUALLY ENDS", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        BOX = (1090, 204, 740, 460)
+        a = window(t, C[3] + 0.5, C[9] - 0.2, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: die Ecke, langsam umkreist
+            tg = (2386.8, 484.8)
+            A5, B5 = tg + (30.0, -50.0, 26.0), tg + (20.0, 30.0, 20.0)
+            u = (t - C[3]) / (C[9] - C[3])
+            title = "“THE DRIVER GOT LOST”?" if t < C[4] else "“JUST BUYING A SANDWICH”?" if t < C[6] else "NO SANDWICH IN ANY 1914 ACCOUNT"
+            inset(f, "Modell Ecke", BOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
+                  men=[(4, 1.0, 0.0, PRINCIP_SHOT)], cars=[(CAR_HALT[0], CAR_HALT[1], self.five.HALT_ANG, True)])
+        a = window(t, C[16] + 0.3, C[19] - 0.2, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: hier muss jeder Wagen langsam werden und abbiegen
+            P = self.five.P_TURN
+            A5, B5 = (2389.0, 487.0, 44.0, -40.0, 30.0), (2388.0, 487.0, 34.0, -18.0, 24.0)
+            u = (t - C[16]) / (C[19] - C[16])
+            cars = []
+            v = (t - self.T_SLOW[0]) / (self.T_SLOW[1] - self.T_SLOW[0])
+            if v >= 0:
+                d = self.five.D_CORNER - 62 + 82 * (1 - (1 - min(1.0, v)) ** 2.4)
+                (x0, y0), (x1, y1) = P.at(d), P.at(d + 1.5)
+                cars = [(x0, y0, math.atan2((y1 - y0) * MY, (x1 - x0) * MX), True)]
+            title = "NOT SOME RANDOM SPOT" if t < C[17] else "ON THE ANNOUNCED ROUTE" if v < 0 else "EVERY CAR HAS TO SLOW DOWN HERE"
+            inset(f, "Modell Langsam", BOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
+                  men=[(4, 1.0, 0.0, PRINCIP_SHOT)], cars=cars)
         # die zwei Behauptungen
         self.claim(f, "Behauptung 1", 236, "THE USUAL STORY · 1", "“The driver got lost.”", C[3] + 0.3, C[14] + 0.2, "No: he drove the announced route", C[16] - 0.2)
-        self.claim(f, "Behauptung 2", 372, "THE USUAL STORY · 2", "“Princip was just buying a sandwich.”", WT[4][-3] - 0.3, C[6] + 0.4, "No witness from 1914 mentions one", C[9] - 0.2)
+        self.claim(f, "Behauptung 2", 388, "THE USUAL STORY · 2", "“Princip was just buying a sandwich.”", WT[4][-3] - 0.3, C[6] + 0.4, "No witness from 1914 mentions one", C[9] - 0.2)
         a = window(t, C[8] + 0.2, C[9] - 0.2, 0.3)
         if a > 0.01:                                            # 1914 ... rund 90 Jahre spaeter
-            box = card(f, "Tafel 90", 350, 516, [(" " * 60, fm, TEXT, 0), ("the sandwich first turns up about 90 years later", fm, TEXT, 0.5)], a)
+            box = card(f, "Tafel 90", 350, 546, [(" " * 60, fm, TEXT, 0), ("the sandwich first turns up about 90 years later", fm, TEXT, 0.5)], a)
             lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             d = ImageDraw.Draw(lay)
             x0, x1, y = box[0] + 60, box[2] - 60, box[1] + 30
@@ -182,7 +211,7 @@ class WrongTurn(Scene):
         a = window(t, C[10] + 0.2, C[13] - 0.1, 0.3)
         if a > 0.01:
             l2 = "published before the visit" if t < C[11] else "the one anybody could know" if t < C[12] else "back along the quay, right at this bridge"
-            card(f, "Tafel Programm", 350, 372, [("THE DASHED LINE", fb, PLAN, 2), ("= THE ANNOUNCED ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+            card(f, "Tafel Programm", 350, 392, [("THE DASHED LINE", fb, PLAN, 2), ("= THE ANNOUNCED ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         if wide:
             a = window(t, C[9] + 1.8, C[12] + 0.6, 0.3)
             x, y = f.scr(*TOWN_HALL)
@@ -193,7 +222,7 @@ class WrongTurn(Scene):
             x, y = f.scr(2394.5, 462)
             label(f, "Latin Bridge", x + 26, y + 18, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
         a = window(t, self.T_PULSE, C[14] - 0.2, 0.3)
-        card(f, "Tafel Ecke", 350, 372, [("RIGHT HERE", fb, PLAN, 2), ("at this corner", fm, TEXT, 0.5)], a)
+        card(f, "Tafel Ecke", 350, 392, [("RIGHT HERE", fb, PLAN, 2), ("at this corner", fm, TEXT, 0.5)], a)
         # Princip
         a = window(t, C[16] + 0.3, C[19] - 0.2, 0.3)
         if a > 0.01:
@@ -203,7 +232,7 @@ class WrongTurn(Scene):
                 lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), (" " * 30, fm, TEXT, 0.5)]
             else:
                 lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), ("at the one place where every car", fm, TEXT, 0.5), ("has to slow down and turn", fm, TEXT, 0.5)]
-            card(f, "Tafel Princip", 380, 236, lines, a)
+            card(f, "Tafel Princip", 330, 236, lines, a)
         a = window(t, C[19] + 0.2, C[20] - 0.2, 0.3)
         card(f, "Tafel Absicht", 350, 250, [("ON PURPOSE?", fb, TEXT_WARM, 2), ("We don't know." if t >= WT[19][5] - 0.2 else " " * 16, fq, TEXT, 0.5)], a)
         a = window(t, C[20] + 0.3, C[22] - 0.2, 0.3)

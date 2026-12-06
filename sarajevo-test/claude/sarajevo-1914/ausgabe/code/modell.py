@@ -410,6 +410,10 @@ class Model:
                     self.poly(d, cam, [(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col)
             else:
                 self.poly(d, cam, [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], h), (a[0], a[1], h)], self.fog(_mix(WALL_DARK, WALL_LIT, k), depth, cam))
+                if detail:                                       # Sockel und Gesims: gliedern die Fassade (angenommen)
+                    base = _mix(WALL_DARK, WALL_LIT, k)
+                    self.poly(d, cam, [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], 0.9), (a[0], a[1], 0.9)], self.fog(tuple(int(c * 0.74) for c in base), depth, cam))
+                    self.poly(d, cam, [(a[0], a[1], h - 0.55), (b[0], b[1], h - 0.55), (b[0], b[1], h), (a[0], a[1], h)], self.fog(tuple(min(255, int(c * 1.22)) for c in base), depth, cam))
             if detail and L > 3.2:                               # Fenster (angenommen, gleichmaessig)
                 ux, uy = (b - a) / L
                 if hall:
@@ -484,6 +488,9 @@ class Model:
         hz, _ = self.proj(cam, [C + np.array([cam[3][0], cam[3][1], 0.0]) * 5000.0])      # Horizont: darueber Himmel
         if hz[0][1] > 0:
             d.rectangle([0, 0, Wd, hz[0][1]], fill=SKY)
+            hy, band = float(hz[0][1]), 0.22 * Hd                # Dunst am Horizont
+            for k in range(24):
+                d.rectangle([0, hy - band * (k + 1) / 24, Wd, hy - band * k / 24], fill=_mix((30, 42, 68), SKY, (k / 24) ** 0.7))
         self.quads(d, cam, self.roads, ROAD, T, R)
         self.quads(d, cam, self.pave, PAVE, T, R)
         # Flussbett: durch die Oeffnung auf Strassenhoehe sieht man Mauer und Wasser
@@ -643,6 +650,7 @@ def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures a
     if alpha <= 0.01:
         return
     x, y, bw, bh = box
+    y = int(round(y + 14 * (1 - alpha) ** 2))                # gleitet beim Einblenden leicht nach oben
     im = model(f.world).render((bw, bh), (cam5[0], cam5[1]), cam5[2], cam5[3], cam5[4], **opts).convert("RGBA")
     if portrait and portrait[2] > 0.01:
         asp, sc = (portrait[3] if len(portrait) > 3 else 0.8), (portrait[4] if len(portrait) > 4 else 0.46)
@@ -655,6 +663,7 @@ def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures a
         dd.text(((pw + 8) / 2, ph + 18), portrait[1], font=font("Inter-SemiBold.otf", 14), fill=TEXT, anchor="mm")
         fr.putalpha(fr.getchannel("A").point(lambda v: int(v * portrait[2])))
         im.alpha_composite(fr, (bw - pw - 8 - 14, bh - ph - 34 - 14))
+    im = Image.composite(im, Image.new("RGBA", (bw, bh), (4, 7, 14, 255)), _vig((bw, bh)))        # dunkler Rand: lenkt den Blick in die Mitte
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(lay).rectangle([x - 10, y - 10, x + bw + 10, y + bh + 46], fill=(8, 12, 20, int(244 * alpha)), outline=BUILD_LINE + (int(255 * alpha),), width=2)
     f.img.alpha_composite(lay)
@@ -664,6 +673,18 @@ def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures a
         f.col["texts"].append((name, (x - 10, y - 10, x + bw + 10, y + bh + 46)))
     f.text(name + "#a", (x, y + bh + 11), title, font("Inter-SemiBold.otf", 19), TEXT, alpha, 3, "l", shadow=False, check=False)
     f.text(name + "#b", (x + bw, y + bh + 13), note, font("Inter-Medium.otf", 15), TEXT_DIM, alpha * 0.9, 0.5, "r", shadow=False, check=False)
+
+
+_vigs = {}
+
+
+def _vig(size):
+    if size not in _vigs:
+        w_, h_ = size
+        yy, xx = np.mgrid[0:h_, 0:w_]
+        r = np.hypot((xx - w_ / 2) / (w_ / 2), (yy - h_ / 2) / (h_ / 2))
+        _vigs[size] = Image.fromarray((255 * (1 - 0.42 * np.clip((r - 0.62) / 0.8, 0, 1) ** 1.6)).astype(np.uint8), "L")
+    return _vigs[size]
 
 
 def sweep(a, b, n=5):

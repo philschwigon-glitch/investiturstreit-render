@@ -76,7 +76,7 @@ class FiveFeet(Scene):
         self.T_RUN = (C[28], C[30] + 1.0)                          # die Uhr laeuft bis 11:30
         self.T_CROWD = C[33] + 0.2                                 # die Menge faellt ueber ihn her
         self.T_ROUTES_OFF = C[15] - 0.2
-        self.LBOX = (1180, 204, 640, 400)                          # 3D-Einblendung in der Nahaufnahme
+        self.LBOX = (1100, 204, 720, 450)                          # 3D-Einblendung in der Nahaufnahme
         self.CAM = [(0.0, 2640, 552, 900), (C[2], 2620, 546, 900), (self.T_100, 2500, 514, 640), (self.T_TURN, 2410, 494, 440),
                     (self.T_FRZ, 2392, 490, 300), (C[13], 2390, 489, 270), (C[14] + 1.0, 2388, 487, 180), (C[15], 2388, 487, 170),
                     (C[15] + 2.4, 2386.5, 484.8, 48), (C[23] - 0.3, 2386.5, 484.8, 48),
@@ -194,16 +194,22 @@ class FiveFeet(Scene):
         # "went past him so fast": ein Schemen rast die Uferstrasse entlang
         u = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
         if 0 <= u <= 1:
-            gx = 2362 + 52 * u                                       # 10:10 fuhr er nach Osten
+            gx = 2377 + 37 * u                                       # 10:10 fuhr er nach Osten
             ga = window(u, 0, 1, 0.15)
             for k in range(7):
-                xx, yy = f.scr(gx - 2.2 * k, w.quay_y(gx - 2.2 * k) - 2.0)
+                xx, yy = f.scr(gx - 1.2 * k, w.quay_y(gx - 1.2 * k) - 1.0)
                 f.disc(xx, yy, (7.5 - 0.8 * k) * z, CAR, 130 * ga * (1 - k / 7))
-            x, y = f.scr(gx, w.quay_y(gx) - 2.0)
+            x, y = f.scr(gx, w.quay_y(gx) - 1.0)
             f.ring(x, y, 14.5 * z, 2.0 * z, CAR, 200 * ga)
         px, py = f.scr(*self.princip(t))
         f.man(4, px, py)
         ax, ay = car(ARCHDUKE, al)
+        for t0, (qx, qy), colr in ((self.WORDT[16][3] - 0.2, (ax, ay), (255, 255, 255)), (self.WORDT[16][-1] - 0.4, (px, py), AMBER),
+                                   (self.C[19] + 0.4, (ax, ay), (255, 255, 255))):
+            for k0 in (0.0, 0.7):
+                age = t - t0 - k0
+                if 0 <= age < 1.3:
+                    f.ring(qx, qy, (22 + 60 * age / 1.3) * z, 3.0, colr, 230 * (1 - age / 1.3))
         # Halt: Ring um den Wagen
         age = t - self.WORDT[14][3]
         if 0 <= age < 1.6 and t > self.T_GO:
@@ -239,7 +245,7 @@ class FiveFeet(Scene):
             p0 = (cx + dx / L * rc / MX, cy + dy / L * rc / MY)
             p1 = (ux - dx / L * rp / MX, uy - dy / L * rp / MY)
             nx, ny = -dy / L, dx / L
-            f.line([p0, p1], TEXT, 3.0, a)
+            f.line([p0, p1], TEXT, 3.0, a, until=smooth(self.T_MEASURE[0], self.T_MEASURE[0] + 0.7, t))
             for q in (p0, p1):
                 f.line([(q[0] - nx * 0.45 / MX, q[1] - ny * 0.45 / MY), (q[0] + nx * 0.45 / MX, q[1] + ny * 0.45 / MY)], TEXT, 3.0, a)
             f.flush_lines()
@@ -295,8 +301,8 @@ class FiveFeet(Scene):
 
     def draw_top(self, f):
         t, C, E, WT, w = f.t, self.C, self.E, self.WORDT, f.world
-        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
-        fq, fxl = font("Inter-SemiBold.otf", 30), font("InterDisplay-Bold.otf", 64)
+        fb, fm, fs = font("InterDisplay-Bold.otf", 50), font("Inter-Medium.otf", 26), font("Inter-Bold.otf", 24)
+        fq, fxl = font("Inter-SemiBold.otf", 32), font("InterDisplay-Bold.otf", 72)
         counter(f, [(AMBER if i == 4 else GREY, 1.0 if i == 4 else 0.0) for i in range(6)], 1.0)
         ra = 1 - smooth(self.T_ROUTES_OFF, self.T_ROUTES_OFF + 0.8, t)
         wide = f.cw > 600
@@ -308,39 +314,58 @@ class FiveFeet(Scene):
             x, y = f.scr(2290, 531)
             label(f, "Route alt", x + 30, y - 34, "OLD ROUTE", "Inter-Bold.otf", 20, PLAN, a * 0.8, 4, check=wide)
         a = window(t, C[0] + 0.6, C[2] - 0.2, 0.3)
-        card(f, "Tafel Linie", 330, 250, [("WATCH THE SOLID LINE", fs, TEXT_WARM, 3), ("the new route: straight on" if t >= C[1] else " " * 28, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Linie", 360, 250, [("WATCH THE SOLID LINE", fs, TEXT_WARM, 3), ("the new route: straight on" if t >= C[1] else " " * 28, fm, TEXT, 0.5)], a)
         # Entfernung bis zur Bruecke
         a = window(t, C[2] + 1.6, C[4] + 0.2, 0.3)
         if a > 0.01:
             self.paths(w)
             m = max(0.0, self.D_CORNER - self.lead(t))
-            card(f, "Tafel Meter", 330, 250, [("TO THE SECOND BRIDGE", fs, TEXT_WARM, 3), ("%d M" % (round(m / 10) * 10), fxl, TEXT, 2)], a)
+            card(f, "Tafel Meter", 360, 250, [("TO THE SECOND BRIDGE", fs, TEXT_WARM, 3), ("%d M" % (round(m / 10) * 10), fxl, TEXT, 2)], a)
             x, y = f.scr(2394.5, 462)
             label(f, "Latin Bridge", x + 30, y + 10, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l", check=False)
         a = window(t, C[4] + 0.3, C[6] - 0.2, 0.3)
         if t < C[5]:
-            card(f, "Tafel Abbiegen", 330, 250, [("THE FIRST CAR", fb, TEXT_WARM, 2), ("TURNS RIGHT", fb, TEXT_WARM, 2)], a)
+            card(f, "Tafel Abbiegen", 360, 250, [("THE FIRST CAR", fb, TEXT_WARM, 2), ("TURNS RIGHT", fb, TEXT_WARM, 2)], a)
         else:
-            card(f, "Tafel Abbiegen", 330, 250, [("ONTO THE DASHED LINE", fb, PLAN, 2), ("the old route", fm, TEXT, 0.5)], a)
+            card(f, "Tafel Abbiegen", 360, 250, [("ONTO THE DASHED LINE", fb, PLAN, 2), ("the old route", fm, TEXT, 0.5)], a)
         a = window(t, C[6] + 0.3, C[8] - 0.2, 0.3)
-        card(f, "Tafel Fahrer", 330, 250, [("THE ARCHDUKE'S DRIVER", fs, TEXT_WARM, 3), ("follows the car in front" if t >= C[7] else "does what any driver would do", fm, TEXT, 0.5)], a)
+        card(f, "Tafel Fahrer", 360, 250, [("THE ARCHDUKE'S DRIVER", fs, TEXT_WARM, 3), ("follows the car in front" if t >= C[7] else "does what any driver would do", fm, TEXT, 0.5)], a)
         a = window(t, C[8] + 0.3, C[10] - 0.2, 0.3)
         if t < C[9]:
-            card(f, "Tafel Potiorek", 330, 250, [("GENERAL POTIOREK", fs, TEXT_WARM, 3), ("in the back seat, sees it at once", fm, TEXT, 0.5)], a)
+            card(f, "Tafel Potiorek", 360, 250, [("GENERAL POTIOREK", fs, TEXT_WARM, 3), ("in the back seat, sees it at once", fm, TEXT, 0.5)], a)
         else:
             card(f, "Tafel Potiorek", 350, 250, [("“WRONG WAY!”", fxl, RED, 2), ("“We're supposed to stay on the quay!”" if t >= WT[9][2] - 0.1 else " " * 40, fq, TEXT, 0.5),
                                                  ("General Potiorek · roughly, as reported", fm, TEXT_DIM, 0.5)], a)
         a = window(t, C[10] + 0.4, C[13] - 0.2, 0.35)
         if a > 0.01:
             self.seats(f, a)
+        a = window(t, C[5] + 0.3, C[15] - 0.3, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: die Ecke, waehrend die Wagen abbiegen
+            self.paths(w)
+            cars, _ = self.cars(t)
+            mc = []
+            for i, ((ux, uy), nx) in enumerate(cars):
+                ang = math.atan2((nx[1] - uy) * MY, (nx[0] - ux) * MX) if nx is not None else self.HALT_ANG
+                mc.append((ux, uy, ang, i == ARCHDUKE))
+            ax_, ay_ = cars[ARCHDUKE][0]
+            A5, B5, D5 = (2388.0, 489.0, 52.0, -38.0, 30.0), (2394.0, 485.5, 24.0, -62.0, 20.0), (2388.5, 485.0, 30.0, -20.0, 26.0)
+            u1 = smoother((t - C[8]) / (C[9] + 0.6 - C[8]))
+            u2 = smoother((t - C[13]) / 2.4)
+            drift = (t - C[5]) * 0.6
+            c5 = lerp5(lerp5(A5, B5, u1), D5, u2)
+            c5 = (c5[0], c5[1], c5[2], c5[3] + drift * (1 - u1), c5[4])
+            title = ("THE FIRST CARS TURN RIGHT" if t < C[6] else "THE ARCHDUKE'S CAR FOLLOWS" if t < C[8] else "POTIOREK: “WRONG WAY!”" if t < C[10]
+                     else "THE DRIVER WAS NEVER TOLD" if t < C[13] else "THE CAR STOPS")
+            inset(f, "Modell Abbiegen", (1090, 204, 740, 460), a, c5, title, note="Model · figures and cars assumed",
+                  cut=sweep(A5, B5) + sweep(B5, D5), men=[(4, 1.0, 0.0, self.princip(t))], cars=mc)
         a = window(t, C[13] + 0.2, C[15] - 0.2, 0.3)
-        card(f, "Tafel Bremse", 330, 250, [("LOJKA BRAKES", fb, TEXT_WARM, 2), ("the car stops, to back out" if t >= C[14] else " " * 26, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Bremse", 360, 250, [("LOJKA BRAKES", fb, TEXT_WARM, 2), ("the car stops, to back out" if t >= C[14] else " " * 26, fm, TEXT, 0.5)], a)
         # Nahaufnahme
         close = f.cw < 60
         if close:
             a = window(t, WT[16][3] - 0.2, C[17] - 0.2, 0.3)
             x, y = f.scr(*CAR_HALT)
-            label(f, "Der Wagen", x + 70, y + 86, "THE CAR", "Inter-Bold.otf", 26, TEXT, a, 4, "l", check=False)
+            label(f, "Der Wagen", x, y + 110, "THE CAR", "Inter-Bold.otf", 28, TEXT, a, 4, check=False)
             a = window(t, WT[16][-1] - 0.3, C[17] - 0.2, 0.3)
             x, y = f.scr(*self.princip(t))
             label(f, "Princip", x - 70, y - 86, "PRINCIP", "Inter-Bold.otf", 26, AMBER, a, 4, "r", check=False)
@@ -352,31 +377,31 @@ class FiveFeet(Scene):
                 label(f, "Mass", x - 52, y + 182, "ABOUT 1.5 M", "Inter-SemiBold.otf", 24, TEXT, a * smooth(WT[17][6] - 0.2, WT[17][6] + 0.2, t), 3, "r", check=False)
         a = window(t, C[18] + 0.2, C[20] - 0.2, 0.3)
         if t < C[19]:
-            card(f, "Tafel 45", 330, 250, [("45 MINUTES AGO", fs, TEXT_DIM, 3), ("flat out, straight past him", fm, TEXT, 0.5), ("not one shot" if t >= WT[18][-5] - 0.2 else " " * 14, fm, TEXT, 0.5)], a)
+            card(f, "Tafel 45", 360, 250, [("45 MINUTES AGO", fs, TEXT_DIM, 3), ("flat out, straight past him", fm, TEXT, 0.5), ("not one shot" if t >= WT[18][-5] - 0.2 else " " * 14, fm, TEXT, 0.5)], a)
         else:
-            card(f, "Tafel 45", 330, 250, [("NOW", fb, TEXT_WARM, 2), ("standing still,", fm, TEXT, 0.5), ("right in front of him", fm, TEXT, 0.5)], a)
+            card(f, "Tafel 45", 360, 250, [("NOW", fb, TEXT_WARM, 2), ("standing still,", fm, TEXT, 0.5), ("right in front of him", fm, TEXT, 0.5)], a)
         a = window(t, C[20] + 0.2, C[23] - 0.3, 0.3)
         l1, l2 = (("HE STEPS UP", "" if t < self.T_SHOT[0] else "one shot" if t < self.T_SHOT[1] else "two shots") if t < C[21]
                   else ("HAS HE MISSED?", "both still sitting up straight" if t >= C[22] else ""))
-        card(f, "Tafel Schuss", 330, 250, [(l1, fb, TEXT_WARM, 2), (l2 or " " * 30, fm, TEXT, 0.5)], a)
-        a = window(t, C[19] + 0.3, C[23] - 0.3, 0.35)
-        if a > 0.01:                                            # 3D-Einblendung: Wagen und Princip an der Ecke
+        card(f, "Tafel Schuss", 360, 250, [(l1, fb, TEXT_WARM, 2), (l2 or " " * 30, fm, TEXT, 0.5)], a)
+        a = window(t, C[16] + 0.3, C[23] - 0.3, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: Wagen und Princip an der Ecke, die Kamera kreist langsam
             self.paths(w)
             tg = (2386.8, 484.4)
-            A5, B5 = tg + (19.0, 28.0, 24.0), tg + (15.0, 46.0, 20.0)
-            u = smoother((t - C[19]) / (C[23] - C[19]))
+            A5, B5 = tg + (24.0, -6.0, 28.0), tg + (14.0, 52.0, 19.0)
+            u = (t - C[16]) / (C[23] - C[16])
             sp = []
             ux, uy = self.princip(t)
             for ts in self.T_SHOT:
                 age = t - ts
                 if 0 <= age < 0.4:
                     sp.append((ux + (CAR_HALT[0] - ux) * 0.3, uy + (CAR_HALT[1] - uy) * 0.3, 1.3, 0.35 + 1.2 * age, (255, 244, 214), 1 - age / 0.4))
-            title = "STANDING STILL · 5 FEET" if t < C[20] else "HE STEPS UP" if t < self.T_SHOT[0] else "TWO SHOTS" if t < C[21] else "STILL SITTING UP STRAIGHT"
+            title = "THE CAR · AND PRINCIP" if t < C[17] else "FIVE FEET APART" if t < C[18] else "45 MINUTES AGO HE HAD NO CHANCE" if t < C[19] else "STANDING STILL · 5 FEET" if t < C[20] else "HE STEPS UP" if t < self.T_SHOT[0] else "TWO SHOTS" if t < C[21] else "STILL SITTING UP STRAIGHT"
             inset(f, "Modell Ecke", self.LBOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
                   men=[(4, 1.0, 0.0, (ux, uy))], cars=[(CAR_HALT[0], CAR_HALT[1], self.HALT_ANG, True)], sparks=sp)
         # Abfahrt
         a = window(t, C[23] + 0.2, C[25] - 0.2, 0.3)
-        card(f, "Tafel Konak", 330, 250, [("TO THE GOVERNOR'S RESIDENCE", fs, TEXT_WARM, 3), ("a few hundred metres away" if t >= C[24] else " " * 26, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Konak", 360, 250, [("TO THE GOVERNOR'S RESIDENCE", fs, TEXT_WARM, 3), ("a few hundred metres away" if t >= C[24] else " " * 26, fm, TEXT, 0.5)], a)
         la = window(t, self.T_LEAVE + 2.0, C[31] - 0.6, 0.4)
         if la > 0.01:
             x, y = f.scr(2445, 404)
@@ -397,8 +422,8 @@ class FiveFeet(Scene):
             card(f, "Tafel Wunden", 330, 462, [("SOPHIE", fs, SOPHIE, 3), ("hit in the stomach", fm, TEXT, 0.5),
                                                ("FRANZ FERDINAND" if t >= WT[25][7] - 0.2 else " ", fs, TEXT_WARM, 3), ("hit in the neck" if t >= WT[25][7] - 0.2 else " " * 20, fm, TEXT, 0.5)], a)
         a = window(t, C[27] - 0.1, C[28] - 0.2, 0.3)
-        card(f, "Tafel Worte", 1400, 330, [("“Don't die.", fb, TEXT, 1), ("Stay alive for the children.”" if t >= WT[27][2] - 0.15 else " " * 30, fb, TEXT, 1),
-                                           ("Franz Ferdinand to Sophie · as recalled by Count Harrach, who rode with them", fm, TEXT_DIM, 0.5)], a, pad=(26, 18))
+        card(f, "Tafel Worte", 1440, 330, [("“Don't die.", fb, TEXT, 1), ("Stay alive for the children.”" if t >= WT[27][2] - 0.15 else " " * 30, fb, TEXT, 1),
+                                           ("to Sophie · as Count Harrach recalled it", fm, TEXT_DIM, 0.5)], a, pad=(26, 18))
         if C[28] + 1.0 <= t < C[30]:                            # "It's nothing", immer leiser
             t0, t1 = C[28] + 1.0, E[29]
             for j in range(6):
@@ -412,7 +437,7 @@ class FiveFeet(Scene):
         a = smooth(C[31] + 1.2, C[31] + 1.6, t)
         if a > 0.01:
             l2 = "tries to kill himself" if t < C[32] else "the pistol: fails" if t < WT[32][2] - 0.1 else "the pistol, the cyanide: neither works" if t < C[33] else "the crowd is on top of him"
-            card(f, "Tafel Ende", 330, 250, [("BACK ON THE CORNER" if t < C[33] else "SEIZED", fs if t < C[33] else fb, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+            card(f, "Tafel Ende", 360, 250, [("BACK ON THE CORNER" if t < C[33] else "SEIZED", fs if t < C[33] else fb, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
 
 
 if __name__ == "__main__":
