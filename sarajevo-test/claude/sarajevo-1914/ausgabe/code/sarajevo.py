@@ -537,7 +537,13 @@ class Frame:
         if c < 0.999:                                       # Stadt ausgeblendet: nur die leuchtende Linie auf dunklem Grund
             r = w.detail if k >= 1 else w.main
             only = Image.new("RGB", (W, H), BG)
-            only.paste(Image.new("RGB", (W, H), WARM), (0, 0), r.mask.resize((W, H), Image.LANCZOS, box=r.box(self)))
+            m = r.mask.resize((W, H), Image.LANCZOS, box=r.box(self))
+            u = sc.line_in(self.t) if hasattr(sc, "line_in") else 1.0
+            if u < 0.999:                                   # die Linie zieht sich von links nach rechts ins Bild (weiche Kante)
+                edge = 320.0
+                ramp = np.clip(((W + edge) * u - np.arange(W)) / edge, 0.0, 1.0)
+                m = Image.fromarray((np.asarray(m, dtype=np.float32) * ramp[None, :]).astype(np.uint8))
+            only.paste(Image.new("RGB", (W, H), WARM), (0, 0), m)
             fr = Image.blend(only, fr, c)
         self.img = fr.convert("RGBA")
 
