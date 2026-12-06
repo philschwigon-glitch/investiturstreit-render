@@ -263,6 +263,44 @@ class Programme(Scene):
             ang, rr = j * 2.4, 12 + (j * 37 % 46)
             f.disc(x + rr * math.cos(ang) * k, y + rr * math.sin(ang) * k, 4.2, RED, 235 * a * smooth(0.0, 0.3, t - self.T_ARMY[0] - 0.9 - 0.02 * j))
 
+    def timeline(self, f, a, t):
+        """Zeitleiste 1878 (besetzt) - 1908 (annektiert) - 1914, Klammer "not even 6 years"."""
+        if a <= 0.01:
+            return
+        X0, Y0, X1, Y1 = 60, 226, 720, 452
+        lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        A = int(255 * a)
+        d.rounded_rectangle([X0 * 2, Y0 * 2, X1 * 2, Y1 * 2], radius=20, fill=(10, 15, 25, int(235 * a)), outline=(52, 66, 90, A), width=4)
+        ax0, ax1, my = (X0 + 70) * 2, (X1 - 70) * 2, (Y0 + 118) * 2
+        xof = lambda yr: ax0 + (ax1 - ax0) * (yr - 1878) / 36.0
+        k8 = smooth(self.T_ANNEX + 0.2, self.T_ANNEX + 0.7, t)                  # 1908 erscheint
+        grow = smooth(self.T_BOSNIA[1], self.T_BOSNIA[1] + 0.8, t)
+        d.line([ax0, my, ax0 + (ax1 - ax0) * grow, my], fill=(96, 110, 138, A), width=5)
+        fy, fsm, fbr = font("InterDisplay-Bold.otf", 60), font("Inter-Medium.otf", 34), font("Inter-Bold.otf", 36)
+        def stop(yr, col, word, k, anchor):
+            x = xof(yr)
+            d.ellipse([x - 15, my - 15, x + 15, my + 15], fill=col + (int(A * k),))
+            d.text((x, my + 58), str(yr), font=fy, fill=TEXT_WARM + (int(A * k),), anchor=anchor + "m")
+            if word:
+                d.text((x, my + 112), word, font=fsm, fill=TEXT + (int(A * k),), anchor=anchor + "m")
+        stop(1878, (200, 84, 72), "occupied", 1.0, "l")
+        stop(1908, AMBER, "annexed", k8, "r")
+        stop(1914, CAR, "today", grow, "l")
+        if k8 > 0.01:                                                           # Klammer 1908-1914
+            xa, xb, yb = xof(1908), xof(1914), my - 44
+            K = int(A * k8)
+            d.line([xa, yb + 16, xa, yb, xb, yb, xb, yb + 16], fill=AMBER + (K,), width=4)
+            d.text(((xa + xb) / 2, yb - 40), "not even 6 years", font=fbr, fill=AMBER + (K,), anchor="mm")
+        if t < self.T_SERBS:
+            head = "AUSTRIA-HUNGARY  AND  BOSNIA"
+        else:
+            head = "MANY  BOSNIAN  SERBS  WANT  THEM  OUT"
+        d.text(((X0 + X1), (Y0 + 30) * 2), head, font=font("Inter-Bold.otf", 36), fill=TEXT + (A,), anchor="mm")
+        f.img.alpha_composite(lay.reduce(2))
+        if f.col is not None and a > 0.05:
+            f.col["texts"].append(("Zeitleiste", (X0, Y0, X1, Y1)))
+
     def court(self, f, a, t):
         """Tafel: Rangfolge am Wiener Hof. Franz Ferdinand vorn, Sophie rueckt ans Ende der Reihe."""
         X0, Y0, X1, Y1 = 90, 236, 850, 566
@@ -355,11 +393,7 @@ class Programme(Scene):
                 x, y = f.scr(*lonlat(21.0, 43.9))
                 label(f, "Serbien", x, y, "SERBIA", "Inter-SemiBold.otf", 20, TEXT_DIM, fa * smooth(self.T_SERBS, self.T_SERBS + 0.4, t), 4, check=chk)
                 a = fa * smooth(self.T_BOSNIA[1] - 0.2, self.T_BOSNIA[1] + 0.2, t)
-                if t < self.T_ANNEX + 0.6:
-                    card(f, "Tafel 1908", 330, 250, [("1878", fb, TEXT_WARM, 2), ("Austria-Hungary occupies Bosnia", fm, TEXT, 0.5)], a * (1 - smooth(self.T_ANNEX + 0.3, self.T_ANNEX + 0.6, t)))
-                else:
-                    l2 = "Many Bosnian Serbs want them out" if t >= self.T_SERBS else "Austria-Hungary annexes Bosnia"
-                    card(f, "Tafel 1908", 330, 250, [("1908", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a * smooth(self.T_ANNEX + 0.6, self.T_ANNEX + 0.9, t))
+                self.timeline(f, a, t)
         # 3D-Einblendungen (Modell)
         qy = f.world.quay_y
         a = window(t, *self.T_M_RIVER, 0.35)
@@ -394,7 +428,7 @@ class Programme(Scene):
                       portrait=("bilder/paar-im-wagen.png", "Sophie · Franz Ferdinand", smooth(self.C[9] + 0.2, self.C[9] + 0.7, t) if name == "Modell Paar" else 1.0, 1.33, 0.5))
         # Tafeln in der Stadt
         a = window(t, *self.T_DAY, 0.4)
-        card(f, "Tafel Tag", 330, 250, [("28 JUNE", fb, TEXT_WARM, 2), ("the biggest date", fm, TEXT, 0.5), ("in the Serbian calendar", fm, TEXT, 0.5)], a)
+        card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("St Vitus Day: anniversary of the", fm, TEXT, 0.5), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
         a = window(t, *self.T_ROUTE, 0.4)
         l2 = "announced ahead of time" if t >= self.C[19] else " " * 30
         card(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
