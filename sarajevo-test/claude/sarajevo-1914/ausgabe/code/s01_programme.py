@@ -301,39 +301,72 @@ class Programme(Scene):
         if f.col is not None and a > 0.05:
             f.col["texts"].append(("Zeitleiste", (X0, Y0, X1, Y1)))
 
+    SOPHIE = (244, 214, 170)
+
+    def seats(self, d, cx, cy, A, her=1.0, cross=0.0):
+        """Zwei Plaetze nebeneinander (doppelte Aufloesung): links er, rechts ihr Platz; her = wie weit sie dort sitzt, cross = durchgestrichen."""
+        for k, x in enumerate((cx - 78, cx + 78)):
+            d.rounded_rectangle([x - 62, cy - 70, x + 62, cy + 62], radius=18, fill=(40, 50, 70, A), outline=(96, 110, 138, A), width=4)
+            d.rounded_rectangle([x - 62, cy - 86, x + 62, cy - 58], radius=12, fill=(96, 110, 138, A))      # Lehne
+        d.ellipse([cx - 78 - 40, cy - 40, cx - 78 + 40, cy + 40], fill=INK + (A,))
+        d.ellipse([cx - 78 - 34, cy - 34, cx - 78 + 34, cy + 34], fill=CAR + (A,))
+        if her > 0.01:
+            K = int(A * her)
+            d.ellipse([cx + 78 - 40, cy - 40, cx + 78 + 40, cy + 40], fill=INK + (K,))
+            d.ellipse([cx + 78 - 34, cy - 34, cx + 78 + 34, cy + 34], fill=self.SOPHIE + (K,))
+        if cross > 0.01:
+            K = int(A * cross)
+            for sg in (1, -1):
+                d.line([cx + 78 - 50, cy - 50 * sg, cx + 78 + 50, cy + 50 * sg], fill=RED + (K,), width=11)
+
     def court(self, f, a, t):
-        """Tafel: Rangfolge am Wiener Hof. Franz Ferdinand vorn, Sophie rueckt ans Ende der Reihe."""
+        """Tafel: offizielle Anlaesse in Wien. Ihr Platz neben ihm ist gestrichen, sie sitzt abseits."""
         X0, Y0, X1, Y1 = 90, 236, 850, 566
         lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
         A = int(255 * a)
         d.rounded_rectangle([X0 * 2, Y0 * 2, X1 * 2, Y1 * 2], radius=20, fill=(10, 15, 25, int(235 * a)), outline=(52, 66, 90, A), width=4)
-        d.text(((X0 + X1), (Y0 + 34) * 2), "VIENNA  ·  A  COURT  PROCESSION", font=font("Inter-Bold.otf", 44), fill=TEXT_WARM + (A,), anchor="mm")
-        n = 11
-        x0, x1, my = (X0 + 70) * 2, (X1 - 70) * 2, (Y0 + 168) * 2
-        xs = [x0 + (x1 - x0) * i / (n - 1) for i in range(n)]
-        u = smoother((t - self.T_COURT[0] - 1.0) / 1.3)         # Sophie wandert von seiner Seite ans Ende
-        fnt, fsm = font("Inter-SemiBold.otf", 38), font("Inter-Medium.otf", 34)
-        d.line([xs[0] - 60, my + 46, xs[-1] + 60, my + 46], fill=(52, 66, 90, A), width=3)
-        d.polygon([(xs[0] - 90, my + 46), (xs[0] - 58, my + 30), (xs[0] - 58, my + 62)], fill=(52, 66, 90, A))      # Richtung des Zuges
-        for i in range(2, n - 1):                              # Erzherzoge und Erzherzoginnen dazwischen
-            k = smooth(0.15 + 0.05 * i, 0.4 + 0.05 * i, u + 0.25)
-            d.ellipse([xs[i] - 24, my - 24, xs[i] + 24, my + 24], fill=(int(10 + 86 * k), int(15 + 95 * k), int(25 + 113 * k), int(235 * a)))
-        d.ellipse([xs[0] - 38, my - 38, xs[0] + 38, my + 38], fill=INK + (A,))
-        d.ellipse([xs[0] - 32, my - 32, xs[0] + 32, my + 32], fill=CAR + (A,))
-        sxp = xs[1] + 14 + (xs[-1] - xs[1] - 14) * u
-        syp = my - 120 * math.sin(math.pi * u)
-        d.ellipse([sxp - 38, syp - 38, sxp + 38, syp + 38], fill=INK + (A,))
-        d.ellipse([sxp - 32, syp - 32, sxp + 32, syp + 32], fill=(244, 214, 170, A))
-        d.text((xs[0] - 36, my - 84), "FRANZ FERDINAND", font=fnt, fill=TEXT + (A,), anchor="lm")
-        d.text((sxp + 36 if u > 0.5 else sxp, my + 96), "SOPHIE", font=fnt, fill=(244, 214, 170, A), anchor="rm" if u > 0.5 else "mm")
-        k = smooth(0.55, 0.9, u)
-        if k > 0.01:
-            d.text(((xs[2] + xs[-2]) / 2, my + 96), "every archduke and archduchess", font=fsm, fill=TEXT_DIM + (int(A * k),), anchor="mm")
-            d.text(((X0 + X1), (Y1 - 34) * 2), "She walks last. Never at his side.", font=font("Inter-SemiBold.otf", 42), fill=TEXT + (int(A * k),), anchor="mm")
+        d.text(((X0 + X1), (Y0 + 34) * 2), "VIENNA  ·  OFFICIAL  EVENTS", font=font("Inter-Bold.otf", 44), fill=TEXT_WARM + (A,), anchor="mm")
+        u = smoother((t - self.C[12] - 0.5) / 0.9)             # "not allowed to sit next to him": sie muss weg
+        cx, cy = (X0 + 270) * 2, (Y0 + 150) * 2
+        Z = 1.7
+        big = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
+        self.seats(ImageDraw.Draw(big), 200, 104, A, her=0.0, cross=smooth(0.5, 1.0, u))
+        lay.alpha_composite(big.resize((int(400 * Z), int(200 * Z)), Image.LANCZOS), (int(cx - 200 * Z), int(cy - 104 * Z)))
+        fnt = font("Inter-SemiBold.otf", 36)
+        d.text((cx - 78 * Z + 60, cy + 150), "FRANZ FERDINAND", font=fnt, fill=TEXT + (A,), anchor="rm")
+        sx0 = cx + 78 * Z
+        sx = sx0 + ((X1 - 120) * 2 - sx0) * u                  # Sophie rueckt an den Rand
+        sy = cy - 110 * math.sin(math.pi * u)
+        d.ellipse([sx - 68, sy - 68, sx + 68, sy + 68], fill=INK + (A,))
+        d.ellipse([sx - 58, sy - 58, sx + 58, sy + 58], fill=self.SOPHIE + (A,))
+        d.text((sx, cy + 150), "SOPHIE", font=fnt, fill=self.SOPHIE + (A,), anchor="mm")
+        if u < 0.5:
+            line, colr, k = "Born a countess, not a royal", TEXT, 1 - smooth(0.2, 0.5, u)
+        else:
+            line, colr, k = "Not allowed to sit at his side", TEXT, smooth(0.5, 0.9, u)
+        d.text(((X0 + X1), (Y1 - 36) * 2), line, font=font("Inter-SemiBold.otf", 42), fill=colr + (int(A * k),), anchor="mm")
         f.img.alpha_composite(lay.reduce(2))
         if f.col is not None and a > 0.05:
             f.col["texts"].append(("Hof-Tafel", (X0, Y0, X1, Y1)))
+
+    def today(self, f, a):
+        """Kleine Tafel unter dem Wagen: dieselben zwei Plaetze, heute beide besetzt."""
+        if a <= 0.01:
+            return
+        X0, Y0, X1, Y1 = 86, 786, 916, 892
+        lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        A = int(255 * a)
+        d.rounded_rectangle([X0 * 2, Y0 * 2, X1 * 2, Y1 * 2], radius=20, fill=(10, 15, 25, int(235 * a)), outline=(52, 66, 90, A), width=4)
+        big = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
+        self.seats(ImageDraw.Draw(big), 200, 104, A)
+        lay.alpha_composite(big.resize((300, 150), Image.LANCZOS), ((X0 + 20) * 2, (Y0 + 16) * 2))
+        d.text(((X0 + 190) * 2, (Y0 + 34) * 2), "SARAJEVO  ·  TODAY", font=font("Inter-Bold.otf", 40), fill=TEXT_WARM + (A,), anchor="lm")
+        d.text(((X0 + 190) * 2, (Y0 + 72) * 2), "Here she sits right beside him", font=font("Inter-Medium.otf", 36), fill=TEXT + (A,), anchor="lm")
+        f.img.alpha_composite(lay.reduce(2))
+        if f.col is not None and a > 0.05:
+            f.col["texts"].append(("Heute-Tafel", (X0, Y0, X1, Y1)))
 
     def pair(self, f, a, t, sophie, apart=False, title="FRANZ FERDINAND      SOPHIE"):
         """Tafel: zwei Punkte in einem Wagen (nebeneinander) oder getrennt (am Hof)."""
@@ -426,6 +459,8 @@ class Programme(Scene):
                       cut=sweep((ax + 1.0, ay, 12.5, 30.0, 13.0), (ax + 1.0, ay, 11.0, -14.0, 13.0)),
                       note="Model · drawing after a photograph, 28 June 1914", cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
                       portrait=("bilder/paar-im-wagen.png", "Sophie · Franz Ferdinand", smooth(self.C[9] + 0.2, self.C[9] + 0.7, t) if name == "Modell Paar" else 1.0, 1.33, 0.5))
+                if name == "Modell Paar 2":
+                    self.today(f, a * smooth(t0 + 0.5, t0 + 0.9, t))
         # Tafeln in der Stadt
         a = window(t, *self.T_DAY, 0.4)
         card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("St Vitus Day: anniversary of the", fm, TEXT, 0.5), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
