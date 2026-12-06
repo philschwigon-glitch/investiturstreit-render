@@ -159,7 +159,7 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - Die Envato-Musikdateien liegen NICHT im Repo (Repo ist öffentlich, Weitergabe der Rohdateien nicht erlaubt); bei Bedarf neu aus Drive laden.
 - 14 Epidemic-Töne für diese Fassung neu heruntergeladen.
 - Musik am 6.12. nochmals 3 dB leiser: jetzt -40 LUFS (Abschnitte 1, 2, 5) und -38 (3, 4).
-- Einsatz Abschnitt 5 auf Wunsch zurück wie in der Probe: slowsad 542–659,8 (aus 4 s), dramatic ab 659,8 ohne Versatz.
+- Einsatz Abschnitt 5 auf Wunsch zurück wie in der Probe: slowsad 542–659,8 (aus 4 s), dramatic ab 659,8 ohne Versatz, dazu weitere 3 dB leiser (-43 LUFS).
 - Fehler behoben: Ton 10G (shimmer bei 0,12 s) wurde vom Filter `0.3 <= t` in `sfx.py` verworfen und fehlte in allen Fassungen
   bis dahin. Jetzt in `f5c-komplett-musik.mp4` enthalten (Töne dafür erneut heruntergeladen). `f5c-komplett.mp4` (ohne Musik)
   hat ihn weiterhin NICHT. Lehre: nach jedem Einbau das Ereignis in der Liste (`sfx.py OUT.wav liste`) und im Pegel prüfen.
