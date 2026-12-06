@@ -1,80 +1,106 @@
 #!/usr/bin/env python3
-"""Kapitel 5: Five Feet. Aufruf siehe sarajevo.py."""
-import math
+"""Kapitel 5 (Aufnahme F5 komplett, 388,2 bis 502,8 s): der erste Wagen biegt ab, der Wagen haelt, fuenf Fuss,
+die Schuesse, die Fahrt zum Konak. Aufruf siehe sarajevo.py."""
 from sarajevo import *
+from modell import inset, lerp5, sweep
 
 Z_MAX = 2.6          # Obergrenze der Punktgroesse: in der Nahaufnahme sind die Punkte rund 1,7 m breit
-GAP_M = 1.5          # Abstand Wagen - Princip laut Skript, Rand zu Rand
+RED = (232, 72, 60)
+SOPHIE = (244, 214, 170)
+PLAN = (96, 170, 255)
+TURN = [(2394, 490), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
 
 
 class FiveFeet(Scene):
     name = "s05-five-feet"
     out = "ausgabe/kapitel/k5-five-feet.mp4"
     DETAIL = True
+    WORDS = "woerter-f5-komplett-gekuerzt.json"
     SCRIPT = [
-        ("The cars roll west along the quay. Ahead of them is the Latin Bridge.", False),                               # 0
-        ("All they have to do is keep going straight.", True),                                                          # 1
-        ("The leading car turns right.", True),                                                                         # 2
-        ("It swings off the quay, into Franz Joseph Street.", False),                                                   # 3
-        ("And the Archduke's driver, Lojka, follows it.", True),                                                        # 4
-        ("In the back seat, General Potiorek sees it at once.", False),                                                 # 5
-        ("He shouts: this is the wrong way,\nwe are meant to stay on the quay!", True),                                 # 6
-        ("And only now does it become clear what was forgotten at the Town Hall.", False),                              # 7
-        ("The new route was agreed among the men in the back seats.", True),                                            # 8
-        ("Nobody told the drivers.", True),                                                                             # 9
-        ("Lojka brakes. The big open car comes to a stop,\nready to back out onto the quay.", True),                    # 10
-        ("It has stopped outside a delicatessen. Five feet from Gavrilo Princip.", True),                               # 11
-        ("An hour ago, this car drove past six armed men at speed,\nand every one of them failed.", False),             # 12
-        ("Now it is standing still, in front of the one who stayed.", True),                                            # 13
-        ("Princip steps forward and fires twice.", True),                                                               # 14
-        ("And for a moment, it looks as though he has missed too.", False),                                             # 15
-        ("Franz Ferdinand and Sophie are still sitting upright.", False),                                               # 16
-        ("Potiorek orders Lojka to make for the governor's residence,\nand the car pulls away.", True),                 # 17
-        ("But Sophie has been hit in the abdomen, and Franz Ferdinand in the neck.", False),                            # 18
-        ("A count who is riding with them hears the Archduke\nbeg his wife not to die, to live for their children.", False),  # 19
-        ("And then, again and again, fainter each time: it is nothing.", True),                                         # 20
-        ("By half past eleven, both of them are dead.", True),                                                          # 21
-        ("At the corner, Princip swallows his cyanide.\nIt fails him, just as it failed the typesetter.", False),       # 22
-        ("He raises the pistol to his own head,\nand the crowd is on him before he can fire.", True),                   # 23
+        ("Okay. Keep your eye on the solid line.", True),                                        # 0
+        ("That's the new route. Straight on.", True),                                            # 1
+        ("The cars come back down the quay, second bridge coming up.", True),                    # 2
+        ("Two hundred metres. One hundred.", True),                                              # 3
+        ("And the first car turns right.", True),                                                # 4
+        ("Onto the dashed line. The old route.", True),                                          # 5
+        ("And the Archduke's driver does what any driver would do.", True),                      # 6
+        ("He follows the car in front.", True),                                                  # 7
+        ("Potiorek sees it straight away. He yells at the driver:", True),                       # 8
+        ("“Wrong way! We're supposed to stay on the quay!”", True),                              # 9
+        ("And that's when you see what went wrong back at the Town Hall.", True),                # 10
+        ("They redrew the route. The passengers all knew.", True),                               # 11
+        ("Nobody told the drivers.", True),                                                      # 12
+        ("So Lojka hits the brakes.", True),                                                     # 13
+        ("The car stops, right here, so he can back it out.", True),                             # 14
+        ("Now zoom in. All the way in.", True),                                                  # 15
+        ("This is the car. And this dot here? That's Princip.", True),                           # 16
+        ("Look at the gap. Five feet. A metre and a half.", True),                               # 17
+        ("Forty-five minutes ago, this car went past him so fast\nhe never got a shot off.", True),   # 18
+        ("Now it's standing still, right in front of him.", True),                               # 19
+        ("He steps up and fires. Twice.", True),                                                 # 20
+        ("And for a second it looks like he's missed.", True),                                   # 21
+        ("They're both still sitting up straight.", True),                                       # 22
+        ("Potiorek tells the driver to head for his residence.", True),                          # 23
+        ("It's only a few hundred metres away. The car backs out and goes.", True),              # 24
+        ("But Sophie's been hit in the stomach. And he's been hit in the neck.", True),          # 25
+        ("The Count riding with them hears him say to her,", True),                              # 26
+        ("“Don't die. Stay alive for the children.”", True),                                     # 27
+        ("And then, over and over, quieter every time:", True),                                  # 28
+        ("“It's nothing. It's nothing.”", True),                                                 # 29
+        ("By half past eleven, they're both dead.", True),                                       # 30
+        ("Back on the corner, Princip tries to kill himself.", True),                            # 31
+        ("The pistol, the cyanide, neither works.", True),                                       # 32
+        ("And then the crowd's on top of him.", True),                                           # 33
     ]
-    HOLD = {2: 1.0, 9: 0.6, 14: 2.4, 21: 1.2}
+    AUDIO0, LENGTH = 387.65, 114.6
+    VOICE = shifted([(388.56, 391.38), (391.92, 393.68), (394.22, 397.28), (397.78, 399.68), (400.54, 402.94), (403.68, 406.22),
+                     (406.94, 409.74), (410.14, 411.58), (412.46, 415.42), (415.42, 418.3), (418.82, 422.0), (422.64, 425.76),
+                     (426.5, 427.84), (428.82, 430.24), (430.72, 433.46), (434.24, 436.62), (437.32, 441.94), (442.56, 446.26),
+                     (447.28, 452.3), (452.88, 455.84), (456.64, 459.56), (460.64, 462.4), (462.94, 464.4), (465.26, 467.4),
+                     (467.76, 471.4), (471.94, 475.8), (476.52, 478.68), (479.14, 481.58), (482.34, 486.04), (486.66, 488.58),
+                     (489.78, 492.32), (493.5, 496.1), (496.1, 499.5), (500.12, 502.0)], 0.55, 36.6)
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
-        C, E = self.C, self.E
-        self.T_TURN = C[2] + 0.3                    # der erste Wagen erreicht die Ecke
-        self.T_FRZ = E[4] - 0.2                     # Standbild
-        self.T_GO = C[10]                           # das Bild laeuft weiter, Lojka bremst
-        self.T_MEASURE0, self.T_MEASURE1 = C[11] + 2.2, E[13] + 0.2      # Einblendung "about 1.5 m"
-        self.T_STEP = C[14] + 0.2                   # Princip tritt vor
-        self.T_SHOT = (E[14] + 0.5, E[14] + 1.1)    # zwei Lichtblitze
-        self.T_LEAVE = C[17] + 3.2                  # der Wagen setzt zurueck und faehrt davon
-        self.T_RUN0, self.T_RUN1 = C[18], C[21] + 0.3                    # die Uhr laeuft bis 11:30
-        self.T_CROWD = C[23] + 1.6                  # die Menge faellt ueber ihn her
-        self.T_LABELS_OFF = C[10]
-        # Kamera: (Zeit, Mitte x, Mitte y, Bildbreite in Einheiten)
-        self.CAM = [(0.0, 2600, 544, 760), (C[1], 2480, 510, 620), (self.T_TURN, 2396, 492, 420),
-                    (self.T_FRZ, 2388, 490, 290), (C[9], 2388, 489, 250), (C[10] + 2.0, 2387, 487, 150),
-                    (C[11] + 1.8, 2386.5, 484.8, 48), (self.T_SHOT[1] + 1.2, 2386.5, 484.8, 48),
-                    (C[17], 2388, 482, 110), (self.T_LEAVE + 4.5, 2394, 468, 280), (C[21] + 1.5, 2394, 468, 290),
-                    (C[22] + 2.0, 2385.5, 485.5, 100), (self.DUR, 2385.5, 485.5, 84)]
-        # Wege
+        C, E, WT = self.C, self.E, self.WORDT
+        self.T_200, self.T_100 = WT[3][0], WT[3][3]                # "Two hundred" / "One hundred"
+        self.T_TURN = C[4] + 0.5                                   # der erste Wagen erreicht die Ecke
+        self.T_FRZ = C[7] + 1.0                                    # der Wagen des Erzherzogs ist an der Ecke: Bild haelt
+        self.T_GO = C[13]                                          # Lojka bremst, der Wagen rollt aus
+        self.T_ZOOM = C[15]
+        self.T_MEASURE = (C[17] + 0.2, C[20] - 0.2)                # Massangabe
+        self.T_GHOST = (WT[18][5] - 0.2, WT[18][5] + 0.9)          # "went past him": ein Schemen rast vorbei
+        self.T_STEP = C[20] + 0.1                                  # Princip tritt vor
+        self.T_SHOT = (WT[20][4] - 0.25, WT[20][5] - 0.05)         # zwei Lichtblitze: "fires", "Twice"
+        self.T_LEAVE = WT[24][7] - 0.3                             # "The car backs out and goes"
+        self.T_RUN = (C[28], C[30] + 1.0)                          # die Uhr laeuft bis 11:30
+        self.T_CROWD = C[33] + 0.2                                 # die Menge faellt ueber ihn her
+        self.T_ROUTES_OFF = C[15] - 0.2
+        self.LBOX = (1180, 204, 640, 400)                          # 3D-Einblendung in der Nahaufnahme
+        self.CAM = [(0.0, 2640, 552, 900), (C[2], 2620, 546, 900), (self.T_100, 2500, 514, 640), (self.T_TURN, 2410, 494, 440),
+                    (self.T_FRZ, 2392, 490, 300), (C[13], 2390, 489, 270), (C[14] + 1.0, 2388, 487, 180), (C[15], 2388, 487, 170),
+                    (C[15] + 2.4, 2386.5, 484.8, 48), (C[23] - 0.3, 2386.5, 484.8, 48),
+                    (C[23] + 1.5, 2388, 482, 120), (self.T_LEAVE + 4.0, 2394, 466, 300), (C[31] - 0.3, 2394, 466, 300),
+                    (C[31] + 1.6, 2385.5, 485.5, 100), (self.DUR, 2385.5, 485.5, 84)]
         self.w = None
 
     def paths(self, w):
         if self.w is not w:
             self.w = w
+            C = self.C
             quay = [(x, w.quay_y(x)) for x in range(2860, 2395, -4)]
             self.P_TURN = Path(quay + [(2390.5, 484.0), (2389.0, 490.0), (2381.5, 509.0), (2374.5, 528.0), (2366, 533), (2328, 532), (2260, 528)])
             self.P_ARCH = Path(quay + [CAR_HALT])
-            self.D_CORNER = float(np.interp(-2396, -self.P_TURN.x[:len(quay)], self.P_TURN.s[:len(quay)]))
             d = lambda x: float(np.interp(-x, -self.P_TURN.x[:len(quay)], self.P_TURN.s[:len(quay)]))
-            self.D_FRZ = d(2398.5) + ARCHDUKE * CAR_GAP_M        # erster Wagen beim Standbild
-            self.LEAD = [(-2.0, d(2700) - 60), (0.0, d(2700)), (self.C[1], d(2540)), (self.T_TURN, self.D_CORNER),
-                         (self.T_FRZ, self.D_FRZ), (self.T_FRZ + 9, self.D_FRZ)]
+            self.D_CORNER = d(2396)
+            self.D_FRZ = d(2398.5) + ARCHDUKE * CAR_GAP_M        # erster Wagen, wenn der dritte an der Ecke ist
+            self.LEAD = [(-2.0, d(2828) - 6), (0.0, d(2828)), (C[2], self.D_CORNER - 318), (self.T_200, self.D_CORNER - 200),
+                         (self.T_100, self.D_CORNER - 100), (self.T_TURN, self.D_CORNER), (self.T_FRZ, self.D_FRZ), (self.T_FRZ + 99, self.D_FRZ)]
             rx = 2393.5
-            self.P_LEAVE = Path([CAR_HALT, (rx, w.quay_y(rx)), (2388.0, 478.3), (2400, 448), (2405.5, 435)])
+            self.P_LEAVE = Path([CAR_HALT, (rx, w.quay_y(rx)), (2388.0, 478.3), (2400, 448), (2405.5, 435), (2412, 420)])
             self.D_BACK = self.P_LEAVE.s[1]
+            a, b = self.P_ARCH.at(self.P_ARCH.len - 5), CAR_HALT
+            self.HALT_ANG = math.atan2((b[1] - a[1]) * MY, (b[0] - a[0]) * MX) - 0.22      # Modell: leicht nach rechts eingeschlagen
 
     def camera(self, t):
         return cam_path(self.CAM, t)
@@ -89,36 +115,44 @@ class FiveFeet(Scene):
         """Punktgroesse: nahe der Ecke so klein, dass Wagen und Princip sich nicht ueberdecken."""
         z = min(f.z, Z_MAX)
         k = smooth(self.T_GO, self.T_GO + 1.5, f.t) * (1 - smooth(self.T_LEAVE + 1.5, self.T_LEAVE + 3.0, f.t))
+        k = max(k, smooth(self.C[31] - 0.3, self.C[31] + 1.0, f.t))
+        k0 = smooth(self.T_TURN - 2.0, self.T_TURN - 0.5, f.t) * (1 - smooth(self.T_LEAVE + 1.5, self.T_LEAVE + 3.0, f.t)) * smooth(100, 170, f.cw)
+        z = min(z, 1.3 + (z - 1.3) * (1 - k0))                 # an der Ecke schon vorher kleiner: Wagen und Nr. 5 getrennt
         return z + (min(z, max(0.098 * f.s, 0.8)) - z) * k
 
     def clock(self, t):
-        a = min(1.0, abs(t - self.T_GO) / 0.4) * min(1.0, abs(t - self.T_RUN0) / 0.4)
-        if t < self.T_GO:
+        a = min(1.0, abs(t - self.T_ZOOM) / 0.4) * min(1.0, abs(t - self.T_RUN[0]) / 0.4)
+        if t < self.T_ZOOM:
             return "ABOUT", "10:45", a
-        if t < self.T_RUN0:
+        if t < self.T_RUN[0]:
             return "BEFORE", "11:00", a
-        m = int(round(655 + 35 * min(1.0, (t - self.T_RUN0) / (self.T_RUN1 - self.T_RUN0))))
+        m = int(round(655 + 35 * min(1.0, (t - self.T_RUN[0]) / (self.T_RUN[1] - self.T_RUN[0]))))
         return ("BY" if m >= 690 else ""), "%d:%02d" % (m // 60, m % 60), a
 
     # ---------------------------------------------------------------- Bild
+    def lead(self, t):
+        return keys(self.LEAD, min(t, self.T_FRZ + 1), 0.5)
+
     def cars(self, t):
-        """Positionen der drei Wagen (Dateneinheiten) und Deckkraft des Wagens des Erzherzogs."""
-        tau = min(t, self.T_FRZ)
+        """Positionen und Fahrtrichtung (Dateneinheiten je Meter) der drei Wagen, Deckkraft des Wagens des Erzherzogs."""
         after = smooth(0.0, 2.0, t - self.T_GO)
-        lead = keys(self.LEAD, tau, 0.5) if t < self.T_FRZ - 0.5 else self.D_FRZ - (self.D_FRZ - keys(self.LEAD, self.T_FRZ - 0.5, 0.5)) * (1 - smooth(self.T_FRZ - 0.5, self.T_FRZ, t)) ** 2
+        lead = self.lead(t)
         out = []
         for i in range(3):
             d = lead - i * CAR_GAP_M
             if i < ARCHDUKE:
-                out.append(self.P_TURN.at(d + 14.0 * after))
+                d += 14.0 * after
+                out.append((self.P_TURN.at(d), self.P_TURN.at(d + 1.5)))
             else:
-                out.append(self.P_ARCH.at(d + (self.P_ARCH.len - (self.D_FRZ - ARCHDUKE * CAR_GAP_M)) * after))
+                d += (self.P_ARCH.len - (self.D_FRZ - ARCHDUKE * CAR_GAP_M)) * after
+                d = min(d, self.P_ARCH.len)
+                out.append((self.P_ARCH.at(d), self.P_ARCH.at(d + 1.5) if d + 1.5 < self.P_ARCH.len else None))
         al = 1.0
         if t > self.T_LEAVE:
             k = t - self.T_LEAVE
-            d = self.D_BACK * smooth(0.0, 1.6, k) + (self.P_LEAVE.len - self.D_BACK) * smooth(1.9, 6.0, k) ** 1.4
-            out[ARCHDUKE] = self.P_LEAVE.at(d)
-            al = 1 - smooth(5.0, 6.0, k)
+            d = self.D_BACK * smooth(0.0, 1.6, k) + (self.P_LEAVE.len - self.D_BACK) * smooth(1.9, 6.5, k) ** 1.4
+            out[ARCHDUKE] = (self.P_LEAVE.at(d), self.P_LEAVE.at(d + 1.5) if d > self.D_BACK + 0.5 else None)
+            al = 1 - smooth(3.6, 4.8, k)
         return out, al
 
     def princip(self, t):
@@ -128,28 +162,57 @@ class FiveFeet(Scene):
         return PRINCIP_SHOT[0] + dx / L * k / MX, PRINCIP_SHOT[1] + dy / L * k / MY
 
     def draw(self, f):
-        t, w = f.t, f.world
+        t, w, C = f.t, f.world, self.C
         self.paths(w)
         f.z = self.zoom(f)
         z = f.z
-        # neue Route: geradeaus, durchgezogen
-        ra = 1 - smooth(self.T_LABELS_OFF, self.T_LABELS_OFF + 1.0, t)
+        # neue Route durchgezogen, alte gestrichelt
+        ra = 1 - smooth(self.T_ROUTES_OFF, self.T_ROUTES_OFF + 0.8, t)
         if ra > 0:
-            route = [(x, w.quay_y(x) - 8.5 / MY) for x in range(2860, 2000, -15)]
-            for colr, wd in ((INK, 9.0), (ROUTE, 5.0)):
-                f.line(route, colr, wd, 0.9 * ra, arrow=True)
+            pulse = window(t, C[0] + 1.2, C[1] + 1.6, 0.4) * (0.5 + 0.5 * math.sin((t - C[0]) * 7.0))
+            route = [(x, w.quay_y(x) - 8.5 / MY) for x in range(2860, 1900, -15)]
+            f.line(route, INK, 9.0 + 3 * pulse, 0.9 * ra, arrow=True)
+            f.line(route, ROUTE, 5.0 + 3 * pulse, ra, arrow=True)
+            fl = window(t, C[5] + 0.2, C[5] + 2.4, 0.3)
+            old = [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
+            f.line(old, INK, 9.0 + 4 * fl, 0.9 * ra)
+            f.line(old, PLAN, 4.0 + 3 * fl, ra * (0.75 + 0.25 * fl), dash=(12, 10))
             f.flush_lines()
         cars, al = self.cars(t)
+
+        def car(i, a=1.0):
+            (ux, uy), nx = cars[i]
+            x, y = f.scr(ux, uy)
+            ang = None
+            if nx is not None and f.cw > 110:
+                x2, y2 = f.scr(*nx)
+                ang = math.atan2(y2 - y, x2 - x)
+            f.car(i, x, y, a, ang)
+            return x, y
         for i in range(ARCHDUKE):
-            f.car(i, *f.scr(*cars[i]))
-        # die Menge, die ueber Princip herfaellt (Andeutung)
+            car(i)
+        # "went past him so fast": ein Schemen rast die Uferstrasse entlang
+        u = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
+        if 0 <= u <= 1:
+            gx = 2362 + 52 * u                                       # 10:10 fuhr er nach Osten
+            ga = window(u, 0, 1, 0.15)
+            for k in range(7):
+                xx, yy = f.scr(gx - 2.2 * k, w.quay_y(gx - 2.2 * k) - 2.0)
+                f.disc(xx, yy, (7.5 - 0.8 * k) * z, CAR, 130 * ga * (1 - k / 7))
+            x, y = f.scr(gx, w.quay_y(gx) - 2.0)
+            f.ring(x, y, 14.5 * z, 2.0 * z, CAR, 200 * ga)
         px, py = f.scr(*self.princip(t))
         f.man(4, px, py)
-        ax, ay = f.scr(*cars[ARCHDUKE])
-        f.car(ARCHDUKE, ax, ay, al)
+        ax, ay = car(ARCHDUKE, al)
+        # Halt: Ring um den Wagen
+        age = t - self.WORDT[14][3]
+        if 0 <= age < 1.6 and t > self.T_GO:
+            ph = (age / 0.8) % 1.0
+            f.ring(ax, ay, (18 + 46 * ph) * z, 2.6, (255, 255, 255), 230 * (1 - ph))
+        # die Menge, die ueber Princip herfaellt (Andeutung)
         k = smooth(self.T_CROWD, self.T_CROWD + 1.1, t)
-        if t > self.C[22]:
-            a0 = smooth(self.C[22], self.C[22] + 1.5, t)
+        if t > C[31]:
+            a0 = smooth(C[31] + 1.0, C[31] + 2.2, t)
             for j in range(11):
                 ang = j * 2 * math.pi / 11 + 0.3
                 r0 = (5.5 + 2.5 * math.sin(j * 2.4)) * f.s               # Bildpixel
@@ -166,7 +229,7 @@ class FiveFeet(Scene):
                 f.glow(mx, my, 150, (255, 255, 255), 255 * (1 - age / 0.45) ** 2)
                 f.ring(mx, my, 30 + 260 * age / 0.45, 3.0, (255, 246, 226), 200 * (1 - age / 0.45))
         # Massangabe
-        a = window(t, self.T_MEASURE0, self.T_MEASURE1, 0.5)
+        a = window(t, *self.T_MEASURE, 0.4)
         if a > 0.01:
             ux, uy = self.princip(t)
             cx, cy = CAR_HALT
@@ -179,24 +242,177 @@ class FiveFeet(Scene):
             f.line([p0, p1], TEXT, 3.0, a)
             for q in (p0, p1):
                 f.line([(q[0] - nx * 0.45 / MX, q[1] - ny * 0.45 / MY), (q[0] + nx * 0.45 / MX, q[1] + ny * 0.45 / MY)], TEXT, 3.0, a)
+            f.flush_lines()
+        # Abfahrt: Pfeil ueber die Bruecke
+        la = window(t, self.T_LEAVE + 1.4, C[31] - 0.6, 0.4)
+        if la > 0.01:
+            pts = [(2402, 441), (2407, 428), (2420, 414), (2445, 404)]
+            f.line(pts, INK, 7.0, 0.8 * la)
+            f.line(pts, ROUTE, 3.5, la, arrow=True, dash=(10, 8))
+            f.flush_lines()
+
+    def seats(self, f, a):
+        """Tafel: Wagen von oben. Hinten wussten alle von der neuen Route, vorn der Fahrer nicht."""
+        t, C = f.t, self.C
+        x0, y0, bw, bh = 86, 236, 600, 430
+        Q = 2
+        lay = Image.new("RGBA", (W * Q, H * Q), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        A = lambda v=255: int(v * a)
+        P = lambda x, y: ((x0 + x) * Q, (y0 + y) * Q)
+        d.rounded_rectangle([*P(0, 0), *P(bw, bh)], radius=12 * Q, fill=(10, 15, 25, A(236)), outline=(52, 66, 90, A()), width=2 * Q)
+        fh, fl, fs_ = font("InterDisplay-Bold.otf", 34 * Q), font("Inter-Bold.otf", 19 * Q), font("Inter-Medium.otf", 18 * Q)
+        d.text(P(bw / 2, 44), "WHO KNEW THE NEW ROUTE?", font=fh, fill=TEXT_WARM + (A(),), anchor="mm")
+        # Wagen von oben, Front links
+        d.rounded_rectangle([*P(70, 150), *P(530, 310)], radius=54 * Q, outline=TEXT_DIM + (A(210),), width=4 * Q)
+        d.line([*P(250, 152), *P(250, 308)], fill=TEXT_DIM + (A(120),), width=2 * Q)
+        know = smooth(self.WORDT[11][4] - 0.1, self.WORDT[11][4] + 0.3, t)
+        nobody = smooth(C[12] + 0.1, C[12] + 0.5, t)
+        seats = [(170, 266, CAR, "d"), (170, 196, (150, 160, 180), "h"), (330, 196, (150, 160, 180), "p"), (330, 266, (150, 160, 180), "p"),
+                 (450, 196, CAR, "p"), (450, 266, SOPHIE, "p")]
+        for sx, sy, colr, kind in seats:
+            cx, cy = P(sx, sy)
+            r = 24 * Q
+            d.ellipse([cx - r - 4 * Q, cy - r - 4 * Q, cx + r + 4 * Q, cy + r + 4 * Q], fill=INK + (A(),))
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=colr + (A(),))
+            if kind == "p" and know > 0.01:                      # Haken
+                d.line([cx - 12 * Q, cy, cx - 3 * Q, cy + 10 * Q, cx + 13 * Q, cy - 10 * Q], fill=(30, 120, 70, A(255 * know)), width=6 * Q, joint="curve")
+            if kind == "d" and nobody > 0.01:
+                rr = r + 9 * Q
+                d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=RED + (A(255 * nobody),), width=4 * Q)
+                d.text((cx, cy), "?", font=fh, fill=RED + (A(255 * nobody),), anchor="mm")
+        d.text(P(170, 126), "FRONT", font=fl, fill=TEXT_DIM + (A(),), anchor="mm")
+        d.text(P(390, 126), "PASSENGERS", font=fl, fill=TEXT_DIM + (A(),), anchor="mm")
+        if know > 0.01:
+            d.text(P(390, 344), "ALL KNEW", font=fl, fill=(120, 220, 160, A(255 * know)), anchor="mm")
+        if nobody > 0.01:
+            d.text(P(170, 344), "THE DRIVER", font=fl, fill=RED + (A(255 * nobody),), anchor="mm")
+            d.text(P(170, 370), "NOBODY TOLD HIM", font=fl, fill=RED + (A(255 * nobody),), anchor="mm")
+        d.text(P(bw / 2, 404), "Seating simplified · route changed at the Town Hall", font=fs_, fill=TEXT_DIM + (A(),), anchor="mm")
+        f.img.alpha_composite(lay.reduce(Q))
+        if f.col is not None:
+            f.col["texts"].append(("Sitz-Tafel", (x0, y0, x0 + bw, y0 + bh)))
 
     def draw_top(self, f):
-        t = f.t
-        a = window(t, self.C[0] + 2.0, self.T_LABELS_OFF - 0.3, 0.6)
-        x, y = f.scr(2394.5, 462)
-        label(f, "Latin Bridge", x + 26 * f.z, y, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
-        a = window(t, self.C[3] + 0.4, self.T_LABELS_OFF + 0.6, 0.6)
-        x, y = f.scr(2379, 509)
-        label(f, "Franz Joseph Street", x + 30 * f.z, y - 10, "FRANZ JOSEPH STREET", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
-        a = window(t, self.C[11] + 0.6, self.T_SHOT[1] + 1.0, 0.6)
-        x, y = f.scr(2395.5, 490.5)
-        label(f, "Delicatessen", x, y, "SCHILLER'S DELICATESSEN", "Inter-SemiBold.otf", 20, TEXT_DIM, a, 3)
-        a = window(t, self.T_MEASURE0 + 0.3, self.T_MEASURE1, 0.5)
+        t, C, E, WT, w = f.t, self.C, self.E, self.WORDT, f.world
+        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
+        fq, fxl = font("Inter-SemiBold.otf", 30), font("InterDisplay-Bold.otf", 64)
+        counter(f, [(AMBER if i == 4 else GREY, 1.0 if i == 4 else 0.0) for i in range(6)], 1.0)
+        ra = 1 - smooth(self.T_ROUTES_OFF, self.T_ROUTES_OFF + 0.8, t)
+        wide = f.cw > 600
+        # Routen
+        if ra > 0.01 and t < C[6]:
+            a = ra * smooth(C[0] + 1.0, C[0] + 1.4, t) * (1 - smooth(C[4] - 0.4, C[4], t))
+            x, y = f.quay(2500, -8.5 / MY)
+            label(f, "Route neu", x, y + 40, "NEW ROUTE · STRAIGHT ON", "Inter-Bold.otf", 22, ROUTE, a, 4, check=wide)
+            x, y = f.scr(2290, 531)
+            label(f, "Route alt", x + 30, y - 34, "OLD ROUTE", "Inter-Bold.otf", 20, PLAN, a * 0.8, 4, check=wide)
+        a = window(t, C[0] + 0.6, C[2] - 0.2, 0.3)
+        card(f, "Tafel Linie", 330, 250, [("WATCH THE SOLID LINE", fs, TEXT_WARM, 3), ("the new route: straight on" if t >= C[1] else " " * 28, fm, TEXT, 0.5)], a)
+        # Entfernung bis zur Bruecke
+        a = window(t, C[2] + 1.6, C[4] + 0.2, 0.3)
         if a > 0.01:
+            self.paths(w)
+            m = max(0.0, self.D_CORNER - self.lead(t))
+            card(f, "Tafel Meter", 330, 250, [("TO THE SECOND BRIDGE", fs, TEXT_WARM, 3), ("%d M" % (round(m / 10) * 10), fxl, TEXT, 2)], a)
+            x, y = f.scr(2394.5, 462)
+            label(f, "Latin Bridge", x + 30, y + 10, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l", check=False)
+        a = window(t, C[4] + 0.3, C[6] - 0.2, 0.3)
+        if t < C[5]:
+            card(f, "Tafel Abbiegen", 330, 250, [("THE FIRST CAR", fb, TEXT_WARM, 2), ("TURNS RIGHT", fb, TEXT_WARM, 2)], a)
+        else:
+            card(f, "Tafel Abbiegen", 330, 250, [("ONTO THE DASHED LINE", fb, PLAN, 2), ("the old route", fm, TEXT, 0.5)], a)
+        a = window(t, C[6] + 0.3, C[8] - 0.2, 0.3)
+        card(f, "Tafel Fahrer", 330, 250, [("THE ARCHDUKE'S DRIVER", fs, TEXT_WARM, 3), ("follows the car in front" if t >= C[7] else "does what any driver would do", fm, TEXT, 0.5)], a)
+        a = window(t, C[8] + 0.3, C[10] - 0.2, 0.3)
+        if t < C[9]:
+            card(f, "Tafel Potiorek", 330, 250, [("GENERAL POTIOREK", fs, TEXT_WARM, 3), ("in the back seat, sees it at once", fm, TEXT, 0.5)], a)
+        else:
+            card(f, "Tafel Potiorek", 350, 250, [("“WRONG WAY!”", fxl, RED, 2), ("“We're supposed to stay on the quay!”" if t >= WT[9][2] - 0.1 else " " * 40, fq, TEXT, 0.5),
+                                                 ("General Potiorek · roughly, as reported", fm, TEXT_DIM, 0.5)], a)
+        a = window(t, C[10] + 0.4, C[13] - 0.2, 0.35)
+        if a > 0.01:
+            self.seats(f, a)
+        a = window(t, C[13] + 0.2, C[15] - 0.2, 0.3)
+        card(f, "Tafel Bremse", 330, 250, [("LOJKA BRAKES", fb, TEXT_WARM, 2), ("the car stops, to back out" if t >= C[14] else " " * 26, fm, TEXT, 0.5)], a)
+        # Nahaufnahme
+        close = f.cw < 60
+        if close:
+            a = window(t, WT[16][3] - 0.2, C[17] - 0.2, 0.3)
+            x, y = f.scr(*CAR_HALT)
+            label(f, "Der Wagen", x + 70, y + 86, "THE CAR", "Inter-Bold.otf", 26, TEXT, a, 4, "l", check=False)
+            a = window(t, WT[16][-1] - 0.3, C[17] - 0.2, 0.3)
+            x, y = f.scr(*self.princip(t))
+            label(f, "Princip", x - 70, y - 86, "PRINCIP", "Inter-Bold.otf", 26, AMBER, a, 4, "r", check=False)
+            a = window(t, self.T_MEASURE[0] + 0.3, self.T_MEASURE[1], 0.4)
+            if a > 0.01:
+                ux, uy = self.princip(t)
+                x, y = f.scr((ux + CAR_HALT[0]) / 2, (uy + CAR_HALT[1]) / 2)
+                label(f, "Mass Fuss", x - 50, y + 130, "5 FEET", "InterDisplay-Bold.otf", 60, TEXT_WARM, a, 3, "r", check=False)
+                label(f, "Mass", x - 52, y + 182, "ABOUT 1.5 M", "Inter-SemiBold.otf", 24, TEXT, a * smooth(WT[17][6] - 0.2, WT[17][6] + 0.2, t), 3, "r", check=False)
+        a = window(t, C[18] + 0.2, C[20] - 0.2, 0.3)
+        if t < C[19]:
+            card(f, "Tafel 45", 330, 250, [("45 MINUTES AGO", fs, TEXT_DIM, 3), ("flat out, straight past him", fm, TEXT, 0.5), ("not one shot" if t >= WT[18][-5] - 0.2 else " " * 14, fm, TEXT, 0.5)], a)
+        else:
+            card(f, "Tafel 45", 330, 250, [("NOW", fb, TEXT_WARM, 2), ("standing still,", fm, TEXT, 0.5), ("right in front of him", fm, TEXT, 0.5)], a)
+        a = window(t, C[20] + 0.2, C[23] - 0.3, 0.3)
+        l1, l2 = (("HE STEPS UP", "" if t < self.T_SHOT[0] else "one shot" if t < self.T_SHOT[1] else "two shots") if t < C[21]
+                  else ("HAS HE MISSED?", "both still sitting up straight" if t >= C[22] else ""))
+        card(f, "Tafel Schuss", 330, 250, [(l1, fb, TEXT_WARM, 2), (l2 or " " * 30, fm, TEXT, 0.5)], a)
+        a = window(t, C[19] + 0.3, C[23] - 0.3, 0.35)
+        if a > 0.01:                                            # 3D-Einblendung: Wagen und Princip an der Ecke
+            self.paths(w)
+            tg = (2386.8, 484.4)
+            A5, B5 = tg + (19.0, 28.0, 24.0), tg + (15.0, 46.0, 20.0)
+            u = smoother((t - C[19]) / (C[23] - C[19]))
+            sp = []
             ux, uy = self.princip(t)
-            x, y = f.scr((ux + CAR_HALT[0]) / 2, (uy + CAR_HALT[1]) / 2)
-            label(f, "Mass", x + 34, y - 62, "ABOUT 1.5 M", "Inter-Bold.otf", 26, TEXT, a, 3, "l")
-            label(f, "Mass Fuss", x + 34, y - 30, "5 FEET", "Inter-SemiBold.otf", 20, TEXT_DIM, a, 3, "l")
+            for ts in self.T_SHOT:
+                age = t - ts
+                if 0 <= age < 0.4:
+                    sp.append((ux + (CAR_HALT[0] - ux) * 0.3, uy + (CAR_HALT[1] - uy) * 0.3, 1.3, 0.35 + 1.2 * age, (255, 244, 214), 1 - age / 0.4))
+            title = "STANDING STILL · 5 FEET" if t < C[20] else "HE STEPS UP" if t < self.T_SHOT[0] else "TWO SHOTS" if t < C[21] else "STILL SITTING UP STRAIGHT"
+            inset(f, "Modell Ecke", self.LBOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
+                  men=[(4, 1.0, 0.0, (ux, uy))], cars=[(CAR_HALT[0], CAR_HALT[1], self.HALT_ANG, True)], sparks=sp)
+        # Abfahrt
+        a = window(t, C[23] + 0.2, C[25] - 0.2, 0.3)
+        card(f, "Tafel Konak", 330, 250, [("TO THE GOVERNOR'S RESIDENCE", fs, TEXT_WARM, 3), ("a few hundred metres away" if t >= C[24] else " " * 26, fm, TEXT, 0.5)], a)
+        la = window(t, self.T_LEAVE + 2.0, C[31] - 0.6, 0.4)
+        if la > 0.01:
+            x, y = f.scr(2445, 404)
+            label(f, "Konak", x + 16, y, "TO THE RESIDENCE (KONAK)", "Inter-SemiBold.otf", 20, ROUTE, la, 3, "l", check=False)
+        # Verletzungen, die Worte
+        a = window(t, C[25] + 0.2, C[30] - 0.3, 0.35)
+        if a > 0.01:
+            from modell import picture
+            pw, ph = 360, 240
+            pic = picture("bilder/paar-im-wagen.png", (pw, ph)).convert("RGBA")
+            fr = Image.new("RGBA", (pw + 8, ph + 8), (8, 12, 20, 255))
+            fr.paste(pic, (4, 4))
+            ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=(52, 66, 90, 255), width=2)
+            fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
+            f.img.alpha_composite(fr, (146, 196))
+            if f.col is not None:
+                f.col["texts"].append(("Bild Paar", (146, 196, 146 + pw + 8, 196 + ph + 8)))
+            card(f, "Tafel Wunden", 330, 462, [("SOPHIE", fs, SOPHIE, 3), ("hit in the stomach", fm, TEXT, 0.5),
+                                               ("FRANZ FERDINAND" if t >= WT[25][7] - 0.2 else " ", fs, TEXT_WARM, 3), ("hit in the neck" if t >= WT[25][7] - 0.2 else " " * 20, fm, TEXT, 0.5)], a)
+        a = window(t, C[27] - 0.1, C[28] - 0.2, 0.3)
+        card(f, "Tafel Worte", 1400, 330, [("“Don't die.", fb, TEXT, 1), ("Stay alive for the children.”" if t >= WT[27][2] - 0.15 else " " * 30, fb, TEXT, 1),
+                                           ("Franz Ferdinand to Sophie · as recalled by Count Harrach, who rode with them", fm, TEXT_DIM, 0.5)], a, pad=(26, 18))
+        if C[28] + 1.0 <= t < C[30]:                            # "It's nothing", immer leiser
+            t0, t1 = C[28] + 1.0, E[29]
+            for j in range(6):
+                tj = t0 + (t1 - t0) * j / 6.0
+                k = smooth(tj, tj + 0.35, t) * (1 - smooth(C[30] - 0.5, C[30] - 0.1, t))
+                if k > 0.01:
+                    label(f, "Nichts %d" % j, 1400, 300 + j * 62 - j * j * 3, "“It's nothing.”", "Inter-SemiBold.otf", 44 - 5 * j, TEXT, k * (1.0 - 0.15 * j), 1, check=False)
+        a = window(t, C[30] + 0.2, C[31] - 0.3, 0.35)
+        card(f, "Tafel Tot", 1400, 330, [("BY 11:30", fxl, TEXT_WARM, 2), ("both of them are dead", fq, TEXT, 0.5)], a, pad=(26, 18))
+        # Princip an der Ecke
+        a = smooth(C[31] + 1.2, C[31] + 1.6, t)
+        if a > 0.01:
+            l2 = "tries to kill himself" if t < C[32] else "the pistol: fails" if t < WT[32][2] - 0.1 else "the pistol, the cyanide: neither works" if t < C[33] else "the crowd is on top of him"
+            card(f, "Tafel Ende", 330, 250, [("BACK ON THE CORNER" if t < C[33] else "SEIZED", fs if t < C[33] else fb, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
 
 
 if __name__ == "__main__":

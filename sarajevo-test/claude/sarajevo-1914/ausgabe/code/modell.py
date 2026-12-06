@@ -533,6 +533,10 @@ class Model:
             items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0)))
         if cars is not None:
             for j, sj in enumerate(cars if isinstance(cars, (list, tuple)) else [cars - j * CAR_GAP_M for j in range(6)]):
+                if isinstance(sj, (list, tuple)):                # frei gesetzter Wagen: (ux, uy, Richtung im Bogenmass, Erzherzog?)
+                    x, y = _m(sj[0], sj[1])
+                    items.append((math.hypot(x - C[0], y - C[1]), "a", (ARCHDUKE if sj[3] else -1, x, y, sj[2])))
+                    continue
                 ux, uy = self.w.along(sj)
                 ux2, uy2 = self.w.along(sj + 1.0)
                 x, y = _m(ux, uy)

@@ -1,46 +1,62 @@
 #!/usr/bin/env python3
-"""Kapitel 6: The Wrong Turn? Aufruf siehe sarajevo.py."""
-import math
+"""Kapitel 6 (Aufnahme F5 komplett, 502,8 bis 582,55 s): kein Sandwich, die gestrichelte Linie war die angekuendigte
+Route, die Ecke stand im Programm. Aufruf siehe sarajevo.py."""
 from sarajevo import *
-from s05_five_feet import FiveFeet, Z_MAX
+from s05_five_feet import FiveFeet, Z_MAX, PLAN, RED, TURN
 
 
 class WrongTurn(Scene):
     name = "s06-wrong-turn"
     out = "ausgabe/kapitel/k6-the-wrong-turn.mp4"
     DETAIL = True
+    WORDS = "woerter-f5-komplett-gekuerzt.json"
     SCRIPT = [
-        ("That is the story as it is usually told. A lost driver. A wrong turn.", False),                               # 0
-        ("In the most popular version, Princip has only wandered to that corner\nto buy himself a sandwich,", False),   # 1
-        ("and history happens to drive up to his lunch.", True),                                                        # 2
-        ("Let's check that against the street.", True),                                                                 # 3
-        ("The sandwich first. It appears in no account from 1914.", False),                                             # 4
-        ("Not one witness mentions it. The story turns up about ninety years later.", True),                            # 5
-        ("Now the turn. Go back to the programme\nthat was announced before the visit.", False),                        # 6
-        ("Along the quay to the Town Hall. Back along the quay.", False),                                               # 7
-        ("Then right at the Latin Bridge, into Franz Joseph Street.", True),                                            # 8
-        ("That is this corner.", True),                                                                                 # 9
-        ("The drivers didn't get lost.\nThey drove the only route they had ever been given.", True),                    # 10
-        ("And Princip wasn't standing at some random spot in the city.", False),                                        # 11
-        ("He was standing on the announced route, at the one place\nwhere the cars were always going to slow down and turn.", True),  # 12
-        ("Did he choose that corner on purpose? We don't know. He never said so.", False),                              # 13
-        ("But chance didn't put that corner on the route. The programme did.", True),                                   # 14
-        ("The plan to save the Archduke was a good one.", False),                                                       # 15
-        ("It just never reached the front seat.", True),                                                                # 16
+        ("And that's where the story usually ends.", True),                                          # 0
+        ("But you've been looking at this map the whole time.", True),                               # 1
+        ("So maybe you've noticed something.", True),                                                # 2
+        ("Everybody calls this the wrong turn. The driver got lost.", True),                         # 3
+        ("And there's that famous bit where Princip only wandered over here\nto buy a sandwich,", False),   # 4
+        ("and history just happened to pull up in front of him.", True),                             # 5
+        ("First, there's no sandwich.", True),                                                       # 6
+        ("Nobody who was there in 1914 mentions one.", True),                                        # 7
+        ("That story turns up about ninety years later.", True),                                     # 8
+        ("And second, look at the dashed line.", True),                                              # 9
+        ("That's the route that was announced before the visit.", True),                             # 10
+        ("The one anybody could know.", True),                                                       # 11
+        ("Back along the quay and right at this bridge.", True),                                     # 12
+        ("Right here, at this corner.", True),                                                       # 13
+        ("So the driver wasn't lost.", True),                                                        # 14
+        ("He was on the only route anyone had ever given him.", True),                               # 15
+        ("And Princip? He's not standing in some random spot.", True),                               # 16
+        ("He's standing on the announced route,", False),                                            # 17
+        ("at the one place on this whole map\nwhere the car was always going to slow down and turn.", True),  # 18
+        ("Did he pick it on purpose? We don't know.", True),                                         # 19
+        ("But this corner didn't end up on the route by accident.", True),                           # 20
+        ("It was in the programme.", True),                                                          # 21
+        ("There were two lines on this map that morning.", True),                                    # 22
+        ("The new one would have saved him.", True),                                                 # 23
+        ("It just never made it to the front seat.", True),                                          # 24
     ]
-    HOLD = {9: 1.0}
-    TAIL = 2.0
+    AUDIO0, LENGTH = 502.25, 79.8
+    VOICE = shifted([(502.94, 505.26), (505.84, 508.18), (508.64, 510.36), (511.52, 515.14), (515.66, 519.86), (519.86, 522.66),
+                     (523.42, 525.5), (526.08, 528.8), (529.18, 531.7), (532.48, 534.88), (535.44, 538.12), (538.64, 540.12),
+                     (540.66, 543.5), (544.2, 545.88), (546.82, 548.88), (549.44, 552.62), (553.1, 556.32), (556.96, 558.9),
+                     (559.24, 564.7), (565.4, 567.74), (568.26, 571.08), (571.66, 572.48), (573.98, 576.34), (577.0, 578.72),
+                     (579.32, 581.34)], 0.55, 36.6)
 
     # ---------------------------------------------------------------- Zeitplan
     def timing(self):
-        C, E = self.C, self.E
-        self.T_OUT0, self.T_OUT1 = C[7] + 0.2, C[7] + 2.2          # angekuendigte Route: Hinweg
-        self.T_BACK0, self.T_BACK1 = C[7] + 2.5, C[8] + 3.0        # Rueckweg mit Rechtsabbieger
-        self.T_PULSE = C[9] + 0.3                                  # "That is this corner."
-        self.T_PANEL = C[15] + 0.3                                 # Tafel: neue Route hinten, alte vorn
-        self.CAM = [(0.0, 2387.5, 486, 130), (C[3], 2387.5, 487, 170), (C[6], 2388, 488, 200),
-                    (C[7] + 0.6, 2590, 545, 1050), (E[7] + 0.4, 2590, 545, 1050), (C[8] + 2.8, 2392, 494, 400),
-                    (C[9] + 1.2, 2386, 491, 160), (C[15], 2380, 491, 170), (self.DUR, 2380, 491, 176)]
+        C, E, WT = self.C, self.E, self.WORDT
+        self.T_BACK = (C[0] + 1.6, C[0] + 2.8)                     # der Moment des Halts wird wieder aufgebaut
+        self.T_DASH = C[9] + 0.5                                   # "look at the dashed line"
+        self.T_DRAW = (C[12] + 0.1, E[12] + 0.2)                   # die angekuendigte Route laeuft noch einmal durch
+        self.T_PULSE = WT[13][1] - 0.1                             # "Right here"
+        self.T_SLOW = (C[18] + 1.6, E[18] + 0.3)                   # ein Wagen-Umriss wird langsamer und biegt ab
+        self.T_TWO = C[22] + 0.2                                   # beide Linien
+        self.CAM = [(0.0, 2385.5, 485.5, 84), (C[0] + 0.8, 2385.5, 485.5, 86), (C[0] + 3.2, 2388, 489, 210), (C[9], 2389, 490, 225),
+                    (C[9] + 1.6, 2590, 545, 1050), (C[12] + 0.4, 2590, 545, 1050), (E[12] + 0.2, 2440, 506, 560),
+                    (C[13] + 1.3, 2388, 491, 190), (C[18], 2390, 491, 210), (C[18] + 1.4, 2420, 498, 380), (C[19], 2400, 494, 300),
+                    (C[22], 2396, 492, 290), (C[22] + 1.6, 2470, 508, 640), (self.DUR, 2462, 506, 620)]
         self.five = FiveFeet()
         self.w = None
 
@@ -54,86 +70,161 @@ class WrongTurn(Scene):
         return 0.3 + 0.7 * smooth(60, 260, self.camera(t)[2])
 
     def clock(self, t):
-        return "BEFORE", "11:00", 1.0
+        return "BY", "11:30", 1 - smooth(self.C[0] + 1.0, self.C[0] + 1.8, t)
 
     # ---------------------------------------------------------------- Bild
-    def route_out(self, w):
-        return [(x, w.quay_y(x) - 6.0 / MY) for x in range(1900, QUAY_EAST + 1, 15)]
-
     def route_back(self, w):
-        xs = list(range(QUAY_EAST, 2400, -15)) + [2394]
-        return [(x, w.quay_y(x) + 6.0 / MY) for x in xs] + [(2382, 492), (2377.5, 505), (2374, 516)]
+        return [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]] + TURN[1:]
 
     def draw(self, f):
-        t, w = f.t, f.world
+        t, w, C = f.t, f.world, self.C
         if self.w is not w:
             self.w = w
             self.five.paths(w)
             self.CARS, _ = self.five.cars(self.five.T_LEAVE - 0.1)          # eingefroren: der Stand vor der Abfahrt
-        f.z = z = min(f.z, Z_MAX, max(0.098 * f.s, 0.8))
+            self.SLOW = Path(self.route_back(w))
+        f.z = z = min(f.z, Z_MAX, max(0.098 * f.s, 1.3 if f.cw > 170 else 0.8))
+        back = smooth(*self.T_BACK, t)
         g = 1 + 0.9 * (1 - smooth(230, 700, f.cw))                 # in der Nahaufnahme kraeftigere Linien
-        if t > self.T_OUT0:
-            for colr, wd in ((INK, 8.0 * g), (ROUTE, 4.0 * g)):
-                f.line(self.route_out(w), colr, wd, 0.95, until=smooth(self.T_OUT0, self.T_OUT1, t))
-        if t > self.T_BACK0:
-            for colr, wd in ((INK, 9.0 * g), (ROUTE, 5.0 * g)):
-                f.line(self.route_back(w), colr, wd, 1.0, arrow=True, until=smooth(self.T_BACK0, self.T_BACK1, t))
+        # die gestrichelte, angekuendigte Route
+        da = smooth(C[1], C[1] + 1.0, t)
+        fl = window(t, self.T_DASH, self.T_DASH + 2.2, 0.3) + window(t, C[17], C[17] + 1.8, 0.3) + window(t, C[21], C[21] + 1.6, 0.3)
+        rb = self.route_back(w)
+        two = smooth(self.T_TWO, self.T_TWO + 0.6, t)
+        if two > 0.01:                                             # die neue Route: durchgezogen, geradeaus
+            new = [(x, w.quay_y(x) - 8.5 / MY) for x in range(2860, 1900, -15)]
+            hot = window(t, C[23], C[24], 0.3)
+            f.line(new, INK, (9.0 + 3 * hot) * g, 0.9 * two, arrow=True)
+            f.line(new, ROUTE, (5.0 + 3 * hot) * g, two, arrow=True)
+        if da > 0.01:
+            f.line(rb, INK, (9.0 + 4 * fl) * g, 0.9 * da)
+            f.line(rb, PLAN, (4.0 + 3 * fl) * g, da * (0.8 + 0.2 * min(1.0, fl)), dash=(12, 10))
+            u = smooth(*self.T_DRAW, t)
+            if 0 < u and t < C[14]:                                # sie laeuft noch einmal durch, diesmal durchgezogen
+                a = 1 - smooth(C[14] - 0.8, C[14], t)
+                f.line(rb, PLAN, 6.5 * g, a, until=u * 0.86, arrow=True)
         f.flush_lines()
         for i in range(ARCHDUKE):
-            f.car(i, *f.scr(*self.CARS[i]))
+            (ux, uy), nx = self.CARS[i]
+            x, y = f.scr(ux, uy)
+            x2, y2 = f.scr(*nx)
+            f.car(i, x, y, 1.0, math.atan2(y2 - y, x2 - x))
+        # Wagen-Umriss: wird langsamer und biegt ab
+        u = (t - self.T_SLOW[0]) / (self.T_SLOW[1] - self.T_SLOW[0])
+        if 0 <= u <= 1:
+            P = self.SLOW
+            d0 = float(np.interp(-2470, -P.x[:30], P.s[:30]))
+            d1 = float(np.interp(-2380, -P.x[::-1][:6][::-1], P.s[::-1][:6][::-1])) if False else d0 + 86
+            d = d0 + (d1 - d0) * (1 - (1 - u) ** 2.6)              # schnell heran, dann immer langsamer
+            ga = window(u, 0, 1, 0.1)
+            x, y = f.scr(*P.at(d))
+            sp = (1 - u) ** 1.6
+            for k in range(1, 6):
+                xx, yy = f.scr(*P.at(d - 3.0 * k * sp))
+                f.disc(xx, yy, (7.5 - k) * z, CAR, 150 * ga * (1 - k / 6) * sp)
+            f.ring(x, y, 14.5 * z, 2.0 * z, CAR, 245 * ga)
         px, py = f.scr(*PRINCIP_SHOT)
+        if t < self.T_BACK[0]:                                     # wie am Ende von Kapitel 5: die Menge um ihn
+            for j in range(11):
+                ang = j * 2 * math.pi / 11 + 0.3
+                r = 31 * z + (4 * z if j % 2 else 0)
+                a0 = 1 - smooth(self.T_BACK[0] - 0.8, self.T_BACK[0], t)
+                f.disc(px + r * math.cos(ang), py + r * math.sin(ang) * 0.92, 8.5 * z, INK, 255 * a0)
+                f.disc(px + r * math.cos(ang), py + r * math.sin(ang) * 0.92, 6.5 * z, (214, 222, 236), 255 * a0)
         f.man(4, px, py)
-        f.car(ARCHDUKE, *f.scr(*CAR_HALT))
-        for k0 in (0.0, 0.9):
-            age = t - self.T_PULSE - k0
+        f.car(ARCHDUKE, *f.scr(*CAR_HALT), back)
+        for t0, colr in ((self.T_PULSE, PLAN), (self.T_PULSE + 0.9, PLAN), (C[16] + 0.4, AMBER), (C[17] + 0.3, AMBER), (C[20] + 0.6, PLAN)):
+            age = t - t0
             if 0 <= age < 1.5:
-                x, y = f.scr(2386.5, 486.5)
-                f.ring(x, y, (30 + 150 * age / 1.5), 3.0, ROUTE, 230 * (1 - age / 1.5))
+                x, y = (px, py) if colr == AMBER else f.scr(2386.5, 486.5)
+                f.ring(x, y, (30 + 150 * age / 1.5), 3.0, colr, 230 * (1 - age / 1.5))
+
+    def claim(self, f, name, top, head, quote, t_in, t_strike, verdict, t_out):
+        t = f.t
+        a = smooth(t_in, t_in + 0.3, t) * (1 - smooth(t_out - 0.3, t_out, t))
+        if a <= 0.01:
+            return
+        fs, fq, fm = font("Inter-Bold.otf", 21), font("Inter-SemiBold.otf", 26), font("Inter-Medium.otf", 21)
+        k = smooth(t_strike, t_strike + 0.35, t)
+        dim = 1 - 0.5 * k
+        box = card(f, name, 350, top, [(head, fs, tuple(int(c * dim) for c in TEXT_WARM), 3), (quote, fq, tuple(int(c * dim) for c in TEXT), 0.5),
+                                       (verdict if k > 0.5 else " " * len(verdict), fm, (120, 220, 160), 0.5)], a)
+        if k > 0.01 and box:
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            y = box[1] + 62
+            ImageDraw.Draw(lay).line([box[0] + 14, y, box[0] + 14 + (box[2] - box[0] - 28) * k, y], fill=RED + (int(255 * a),), width=4)
+            f.img.alpha_composite(lay)
 
     def draw_top(self, f):
-        t, C, E = f.t, self.C, self.E
-        a = window(t, C[7] + 0.8, C[8] + 1.2, 0.6)
-        x, y = f.scr(*TOWN_HALL)
-        k = 6 * f.z
-        if a > 0.01:
-            f.patch(x, y, k + 2, lambda d, px, py, q: d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=TEXT + (int(235 * a),)))
-        label(f, "Town Hall", x, y - 30, "TOWN HALL", "Inter-SemiBold.otf", 21, TEXT, a, 3)
-        x, y = f.quay(2600)
-        label(f, "Programm", x - 40, y - 70, "THE ANNOUNCED PROGRAMME", "Inter-SemiBold.otf", 21, ROUTE, a, 3)
-        a = window(t, C[8] + 0.4, C[8] + 2.6, 0.5)
-        x, y = f.scr(2394.5, 462)
-        label(f, "Latin Bridge", x + 30, y, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
-        a = smooth(C[8] + 2.6, C[8] + 3.4, t)
-        x, y = f.scr(2379, 509)
-        label(f, "Franz Joseph Street", x + 90, y - 46, "FRANZ JOSEPH STREET", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
-        # Tafel: die neue Route ueber den Ruecksitzen, die alte ueber dem Fahrer
-        a = smooth(self.T_PANEL, self.T_PANEL + 0.7, t)
-        if a > 0.01:
-            cx, top = 390, 330
-            box = card(f, "Sitz-Tafel", cx, top, [(" " * 98, font("Inter-Medium.otf", 20), TEXT, 0)] * 10, a)
-            mx = (box[0] + box[2]) / 2
-            fs = font("Inter-SemiBold.otf", 17)
-            f.text("Sitz-Tafel#a", (mx - 135, top + 20), "ANNOUNCED ROUTE", fs, TEXT, a, 2, "m", shadow=False, check=False)
-            f.text("Sitz-Tafel#b", (mx + 135, top + 20), "NEW ROUTE", fs, TEXT, a, 2, "m", shadow=False, check=False)
-            f.text("Sitz-Tafel#c", (mx - 135, top + 252), "DRIVER", fs, TEXT_DIM, a, 2, "m", shadow=False, check=False)
-            f.text("Sitz-Tafel#d", (mx + 135, top + 252), "BACK SEATS", fs, TEXT_DIM, a, 2, "m", shadow=False, check=False)
-            lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
+        t, C, E, WT, w = f.t, self.C, self.E, self.WORDT, f.world
+        fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
+        fq = font("Inter-SemiBold.otf", 28)
+        a = window(t, C[0] + 0.3, C[3] - 0.2, 0.3)
+        l2 = "you've been looking at this map the whole time" if C[1] <= t < C[2] else "maybe you've noticed something" if t >= C[2] else " " * 44
+        card(f, "Tafel Ende", 350, 250, [("WHERE THE STORY USUALLY ENDS", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        # die zwei Behauptungen
+        self.claim(f, "Behauptung 1", 236, "THE USUAL STORY · 1", "“The driver got lost.”", C[3] + 0.3, C[14] + 0.2, "No: he drove the announced route", C[16] - 0.2)
+        self.claim(f, "Behauptung 2", 372, "THE USUAL STORY · 2", "“Princip was just buying a sandwich.”", WT[4][-3] - 0.3, C[6] + 0.4, "No witness from 1914 mentions one", C[9] - 0.2)
+        a = window(t, C[8] + 0.2, C[9] - 0.2, 0.3)
+        if a > 0.01:                                            # 1914 ... rund 90 Jahre spaeter
+            box = card(f, "Tafel 90", 350, 516, [(" " * 60, fm, TEXT, 0), ("the sandwich first turns up about 90 years later", fm, TEXT, 0.5)], a)
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             d = ImageDraw.Draw(lay)
-            A = int(255 * a)
-            q = lambda x, y: ((mx + x) * 2, (top + y) * 2)
-            # links: Route mit Rechtsabbieger (Fahrt nach Westen = nach links, rechts abbiegen = nach oben)
-            d.line([q(-85, 86), q(-150, 86), q(-150, 58)], fill=ROUTE + (A,), width=8, joint="curve")
-            d.polygon([q(-150, 46), q(-160, 62), q(-140, 62)], fill=ROUTE + (A,))
-            # rechts: geradeaus
-            d.line([q(190, 78), q(96, 78)], fill=ROUTE + (A,), width=8)
-            d.polygon([q(80, 78), q(98, 68), q(98, 88)], fill=ROUTE + (A,))
-            # Wagen von oben, Front links
-            d.rounded_rectangle([*q(-185, 118), *q(185, 232)], radius=44, outline=TEXT_DIM + (int(200 * a),), width=4)
-            for sx, sy in ((-135, 196), (135, 154), (135, 196)):
-                x, y = q(sx, sy)
-                d.ellipse([x - 26, y - 26, x + 26, y + 26], fill=INK + (A,))
-                d.ellipse([x - 21, y - 21, x + 21, y + 21], fill=CAR + (A,))
-            f.img.alpha_composite(lay.reduce(2))
+            x0, x1, y = box[0] + 60, box[2] - 60, box[1] + 30
+            u = smooth(C[8] + 0.4, C[8] + 1.6, t)
+            d.line([x0, y, x0 + (x1 - x0) * u, y], fill=TEXT_DIM + (int(255 * a),), width=3)
+            for x, lab, on in ((x0, "1914", 1.0), (x1, "+ 90 years", smooth(0.9, 1.0, u))):
+                d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=TEXT_WARM + (int(255 * a * on),))
+            f.img.alpha_composite(lay)
+            f.text("Tafel 90#a", (x0, y - 22), "1914", font("Inter-Bold.otf", 17), TEXT_WARM, a, 1, "m", shadow=False, check=False)
+        # die angekuendigte Route
+        wide = f.cw > 900
+        a = window(t, C[10] + 0.2, C[13] - 0.1, 0.3)
+        if a > 0.01:
+            l2 = "published before the visit" if t < C[11] else "the one anybody could know" if t < C[12] else "back along the quay, right at this bridge"
+            card(f, "Tafel Programm", 350, 372, [("THE DASHED LINE", fb, PLAN, 2), ("= THE ANNOUNCED ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        if wide:
+            a = window(t, C[9] + 1.8, C[12] + 0.6, 0.3)
+            x, y = f.scr(*TOWN_HALL)
+            k = 6 * f.z
+            if a > 0.01:
+                f.patch(x, y, k + 2, lambda d, px, py, q: d.rectangle([px - k * q, py - k * q, px + k * q, py + k * q], fill=TEXT + (int(235 * a),)))
+            label(f, "Town Hall", x, y - 30, "TOWN HALL", "Inter-SemiBold.otf", 21, TEXT, a, 3)
+            x, y = f.scr(2394.5, 462)
+            label(f, "Latin Bridge", x + 26, y + 18, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
+        a = window(t, self.T_PULSE, C[14] - 0.2, 0.3)
+        card(f, "Tafel Ecke", 350, 372, [("RIGHT HERE", fb, PLAN, 2), ("at this corner", fm, TEXT, 0.5)], a)
+        # Princip
+        a = window(t, C[16] + 0.3, C[19] - 0.2, 0.3)
+        if a > 0.01:
+            if t < C[17]:
+                lines = [("AND PRINCIP?", fb, AMBER, 2), ("not some random spot", fm, TEXT, 0.5)]
+            elif t < C[18]:
+                lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), (" " * 30, fm, TEXT, 0.5)]
+            else:
+                lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), ("at the one place where every car", fm, TEXT, 0.5), ("has to slow down and turn", fm, TEXT, 0.5)]
+            card(f, "Tafel Princip", 380, 236, lines, a)
+        a = window(t, C[19] + 0.2, C[20] - 0.2, 0.3)
+        card(f, "Tafel Absicht", 350, 250, [("ON PURPOSE?", fb, TEXT_WARM, 2), ("We don't know." if t >= WT[19][5] - 0.2 else " " * 16, fq, TEXT, 0.5)], a)
+        a = window(t, C[20] + 0.3, C[22] - 0.2, 0.3)
+        if t < C[21]:
+            card(f, "Tafel Zufall", 350, 250, [("NOT BY ACCIDENT", fb, TEXT_WARM, 2), ("this corner was on the route", fm, TEXT, 0.5)], a)
+        else:
+            card(f, "Tafel Zufall", 350, 250, [("IT WAS IN", fb, PLAN, 2), ("THE PROGRAMME", fb, PLAN, 2)], a)
+        # zwei Linien
+        two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t)
+        if two > 0.01:
+            x, y = f.quay(2640, -8.5 / MY)
+            label(f, "Route neu", x, y + 40, "NEW ROUTE", "Inter-Bold.otf", 22, ROUTE, two, 4, check=False)
+            x, y = f.scr(2262, 528)
+            label(f, "Route alt", x, y + 36, "ANNOUNCED ROUTE", "Inter-Bold.otf", 22, PLAN, two, 4, check=False)
+            if t < C[23]:
+                lines = [("TWO LINES", fb, TEXT_WARM, 2), ("on this map that morning", fm, TEXT, 0.5)]
+            elif t < C[24]:
+                lines = [("THE NEW ONE", fb, ROUTE, 2), ("would have saved him", fm, TEXT, 0.5)]
+            else:
+                lines = [("THE NEW ONE", fb, ROUTE, 2), ("never made it", fm, TEXT, 0.5), ("to the front seat", fm, TEXT, 0.5)]
+            card(f, "Tafel Zwei", 350, 250, lines, two)
 
 
 if __name__ == "__main__":

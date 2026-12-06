@@ -6,6 +6,7 @@ from modell import inset, lerp5, sweep
 
 RED = (232, 72, 60)
 SOPHIE = (244, 214, 170)
+PLAN = (96, 170, 255)                # geplante Route: kraeftiger als ROUTE, damit sie auf der hellen Strasse steht
 
 
 class SafeRoute(Scene):
@@ -61,7 +62,7 @@ class SafeRoute(Scene):
         self.T_NEW = (WT[10][3] - 0.1, E[11])                    # neue Route, geradeaus
         self.T_HOSP = WT[11][-1] - 0.3
         self.T_THREE = C[15] + 0.2                               # Nr. 4, 5, 6 blitzen auf
-        self.T_ROUTE_OFF = C[16] - 0.3                           # Routen verblassen (die neue bleibt schwach)
+        self.T_ROUTE_OFF = C[16] - 1.0                           # Routen verblassen (die neue bleibt schwach)
         self.T_ARREST = C[17] + 0.1
         self.T_SCATTER = C[18] + 0.5
         self.T_FIVE = C[19] + 0.3
@@ -73,7 +74,7 @@ class SafeRoute(Scene):
         self.T_GO = C[27] + 2.0                                  # die Kolonne setzt sich in Bewegung
         self.BOX = (1030, 206, 810, 520)
         self.CAM = [(0.0, 2970, 598, 780), (C[6] - 0.15, 2975, 599, 760), (C[6] + 0.9, 2590, 545, 1000), (C[9], 2590, 545, 1000),
-                    (C[10] + 1.2, 2360, 478, 1500), (C[16], 2350, 476, 1480), (C[19], 2330, 474, 1300),
+                    (C[10] + 1.2, 2360, 478, 1500), (C[16] - 0.4, 2350, 476, 1480), (C[16] + 0.8, 2400, 468, 880), (C[17] - 0.25, 2400, 468, 870), (C[17] + 0.8, 2116, 384, 330), (C[19] - 0.1, 2116, 386, 320),
                     (C[19] + 1.3, 2335, 480, 300), (C[23], 2338, 481, 290), (C[23] + 1.2, 2330, 478, 520), (C[26] - 0.4, 2330, 478, 520),
                     (C[26] + 1.0, 2960, 596, 800), (self.DUR, 2950, 594, 780)]
 
@@ -95,7 +96,7 @@ class SafeRoute(Scene):
 
     # ---------------------------------------------------------------- Bild
     def route_quay(self, w):
-        return [(x, w.quay_y(x) + 6.0 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]]
+        return [(x, w.quay_y(x) + 7.5 / MY) for x in list(range(QUAY_EAST - 30, 2400, -15)) + [2394]]
 
     TURN = [(2394, 490), (2380, 496), (2376, 509), (2369, 531), (2363, 533), (2328, 532), (2214, 525), (2150, 517)]
 
@@ -119,8 +120,8 @@ class SafeRoute(Scene):
         if t > self.T_OLD[0] and off < 1:
             oa = (1 - off) * (1 - 0.45 * dash)
             for pts, u in ((self.route_quay(w), smooth(*self.T_OLD, t)), (self.TURN, smooth(*self.T_TURN, t))):
-                f.line(pts, INK, 7.0, 0.85 * oa, until=u)
-                f.line(pts, ROUTE, 3.0, oa, until=u, dash=(12, 10) if dash > 0.5 else None, arrow=pts is self.TURN and dash < 0.5)
+                f.line(pts, INK, 12.0, 0.95 * oa, until=u)
+                f.line(pts, PLAN, 6.0, oa, until=u, dash=(12, 10) if dash > 0.5 else None, arrow=pts is self.TURN and dash < 0.5)
         na = max(1 - off, back)
         if t > self.T_NEW[0] and na > 0.01:
             for colr, wd in ((INK, 9.0), (ROUTE, 5.0)):
@@ -156,14 +157,26 @@ class SafeRoute(Scene):
         for i, (ux, off_) in enumerate(MEN):
             if i == 4:
                 continue
-            t0 = self.T_ARREST + 0.9 if i == 2 else self.T_SCATTER + 0.25 * (i if i < 2 else i - 1)
-            a = 1 - smooth(t0, t0 + 0.9, t)
-            x, y = f.quay(ux, off_)
+            DRIFT = {0: (-16, 22), 1: (6, 26), 3: (14, 22), 5: (-30, 26)}
+            if i == 2:                                          # festgenommen: roter Ring bleibt, dann wird er weggefuehrt
+                k = smooth(self.T_ARREST + 1.2, C[19] - 0.3, t)
+                a = 1 - smooth(C[19] - 0.9, C[19] - 0.2, t)
+                x, y = f.scr(ux - 26 * k, w.quay_y(ux - 26 * k) + off_)
+                ra = smooth(self.T_ARREST, self.T_ARREST + 0.25, t) * a
+                if ra > 0.01:
+                    f.ring(x, y, 21 * z, 3.0, RED, 240 * ra)
+                    for sg in (-1, 1):                          # zwei Polizisten links und rechts
+                        f.disc(x + sg * 30 * z, y - 4 * z, 8.5 * z, INK, 255 * ra)
+                        f.disc(x + sg * 30 * z, y - 4 * z, 6.5 * z, (120, 160, 230), 255 * ra)
+            else:                                               # die anderen treiben in die Menge ab
+                t0 = self.T_SCATTER + 0.2 * (i if i < 2 else i - 1)
+                k = smoother((t - t0) / 2.2)
+                a = 1 - smooth(t0 + 0.8, t0 + 2.2, t)
+                dx, dy = DRIFT[i]
+                x, y = f.scr(ux + dx * k, w.quay_y(ux) + off_ + dy * k)
             tt = t - self.T_THREE - 0.15 * (i - 3)
             if i in (3, 5) and 0 <= tt < 1.0:
                 f.ring(x, y, (16 + 40 * tt) * z, 2.4, (255, 255, 255), 230 * (1 - tt))
-            if i == 2 and 0 <= t - self.T_ARREST < 0.9:
-                f.ring(x, y, (16 + 40 * (t - self.T_ARREST) / 0.9) * z, 2.4, RED, 230 * (1 - (t - self.T_ARREST) / 0.9))
             f.man(i, x, y, color=GREY, alpha=a, halo=0.15)
         sa = window(t, self.T_START, C[23], 0.3)
         if sa > 0.01:                                           # sein alter Platz: leerer Ring
@@ -179,6 +192,93 @@ class SafeRoute(Scene):
         colr = tuple(int(a + (b - a) * g) for a, b in zip(GREY, AMBER))
         f.man(4, x, y, color=colr, halo=0.15 + 0.85 * g)
 
+    def inside(self, f):
+        """Schematische Innenansicht: Buergermeister, Franz Ferdinand, Sophie. Rede bricht ab, Zitat, sie beugt sich zu ihm."""
+        t, C, WT = f.t, self.C, self.WORDT
+        a = window(t, C[1] - 0.2, C[6] - 0.5, 0.35)
+        if a <= 0.01:
+            return
+        x0, y0, bw, bh = 96, 206, 810, 520
+        Q = 2
+        lay = Image.new("RGBA", (W * Q, H * Q), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        A = lambda v=255: int(v * a)
+        P = lambda x, y: ((x0 + x) * Q, (y0 + y) * Q)
+        d.rectangle([*P(-10, -10), *P(bw + 10, bh + 46)], fill=(8, 12, 20, A(244)), outline=(52, 66, 90, A()), width=2 * Q)
+        d.rectangle([*P(0, 0), *P(bw, bh)], fill=(14, 20, 33, A()))
+        for i in range(9):                                   # Parkett und Saeulen: nur Andeutung eines Saals
+            d.line([*P(i * 101, 392), *P(i * 101 - 60, bh)], fill=(24, 32, 50, A()), width=Q)
+        d.line([*P(0, 392), *P(bw, 392)], fill=(34, 44, 66, A()), width=2 * Q)
+        for cx in (40, 770):
+            d.rectangle([*P(cx - 14, 60), *P(cx + 14, 392)], fill=(20, 28, 44, A()), outline=(34, 44, 66, A()), width=Q)
+        fl, fn_, fq, fbig = (font("Inter-Bold.otf", 19 * Q), font("Inter-Medium.otf", 17 * Q), font("Inter-SemiBold.otf", 29 * Q),
+                             font("InterDisplay-Bold.otf", 50 * Q))
+
+        def dot(x, y, r, colr, ring=None):
+            cx, cy = P(x, y)
+            d.ellipse([cx - (r + 4) * Q, cy - (r + 4) * Q, cx + (r + 4) * Q, cy + (r + 4) * Q], fill=INK + (A(),))
+            d.ellipse([cx - r * Q, cy - r * Q, cx + r * Q, cy + r * Q], fill=colr + (A(),))
+            if ring:
+                rr = r + 9
+                d.ellipse([cx - rr * Q, cy - rr * Q, cx + rr * Q, cy + rr * Q], outline=ring, width=3 * Q)
+
+        def bubble(x, y, w_, h_, tipx, al, fill=(22, 30, 48), line=(70, 88, 120)):
+            d.rounded_rectangle([*P(x, y), *P(x + w_, y + h_)], radius=16 * Q, fill=fill + (int(245 * al * a),), outline=line + (int(255 * al * a),), width=2 * Q)
+            d.polygon([P(tipx - 14, y + h_ - 1), P(tipx + 14, y + h_ - 1), P(tipx, y + h_ + 22)], fill=fill + (int(245 * al * a),))
+            d.line([P(tipx - 14, y + h_), P(tipx, y + h_ + 22), P(tipx + 14, y + h_)], fill=line + (int(255 * al * a),), width=2 * Q)
+
+        angry = smooth(C[2], C[2] + 0.4, t) * (1 - smooth(WT[4][6] - 0.2, WT[4][6] + 0.8, t))
+        lean = smoother((t - C[4] - 0.1) / 1.0)
+        ask = smooth(C[5] + 1.5, C[5] + 1.9, t)
+        MX_, FX, SX = 170, 560, 668 - 50 * lean
+        for i in range(7):                                   # Wuerdentraeger hinter dem Buergermeister
+            dot(60 + i * 36 - (18 if i % 2 else 0), 425 + (26 if i % 2 else 0), 9, (70, 80, 100))
+        dot(MX_, 350, 20, (176, 190, 214))
+        ring = RED + (A(255 * angry),) if angry > 0.02 else None
+        dot(FX, 350, 22, CAR, ring)
+        dot(SX, 352, 19, SOPHIE)
+        for x, name, colr in ((MX_, "THE MAYOR", TEXT), (FX - 14, "FRANZ FERDINAND", TEXT), (700, "SOPHIE", SOPHIE)):
+            d.text(P(x, 404), name, font=fl, fill=colr + (A(),), anchor="mm")
+        # Rede des Buergermeisters: Zeilen laufen, dann bricht sie ab
+        sp = (1 - ask) * (1 - 0.55 * smooth(C[2] + 0.2, C[2] + 0.7, t))
+        if sp > 0.01:
+            bubble(60, 150, 280, 132, MX_, sp)
+            d.text(P(200, 172), "WELCOME SPEECH", font=font("Inter-Bold.otf", 15 * Q), fill=TEXT_DIM + (int(255 * sp * a),), anchor="mm")
+            n = min(1.0, (t - C[1]) / max(0.1, C[2] - C[1])) * 4
+            for i in range(4):
+                k = min(1.0, max(0.0, n - i))
+                if k > 0:
+                    d.line([*P(84, 198 + i * 20), *P(84 + (232 if i < 3 else 150) * k, 198 + i * 20)], fill=(150, 162, 186, int(255 * sp * a)), width=5 * Q)
+            cut = smooth(C[2] + 0.1, C[2] + 0.45, t)
+            if cut > 0:
+                d.line([*P(70, 272), *P(70 + 260 * cut, 272 - 112 * cut)], fill=RED + (int(255 * (1 - ask) * a),), width=6 * Q)
+        # Zitat
+        qa = smooth(C[3] - 0.1, C[3] + 0.3, t) * (1 - smooth(C[5] + 1.1, C[5] + 1.5, t))
+        if qa > 0.01:
+            bubble(330, 40, 456, 200, FX, qa, fill=(34, 24, 26), line=RED)
+            w3 = WT[3]
+            l1, l2 = "“I come here as your guest,", "and you greet me with bombs?”"
+            d.text(P(558, 92), l1, font=fq, fill=TEXT + (int(255 * qa * a),), anchor="mm")
+            d.text(P(558, 136), l2, font=fq, fill=TEXT_WARM + (int(255 * qa * a * smooth(w3[9] - 0.15, w3[9] + 0.15, t)),), anchor="mm")
+            d.text(P(558, 200), "roughly, as reported", font=fn_, fill=TEXT_DIM + (int(255 * qa * a),), anchor="mm")
+        elif t < C[3]:
+            ca = smooth(C[2] + 0.3, C[2] + 0.6, t)
+            if ca > 0.01:
+                d.text(P(FX, 280), "cuts him off", font=fn_, fill=TEXT_WARM + (int(255 * ca * a),), anchor="mm")
+        # Sophie
+        sa = window(t, C[4] + 0.6, C[5] + 1.3, 0.3)
+        if sa > 0.01:
+            calm = t >= WT[4][6] - 0.1
+            d.text(P(690, 300), "he calms down" if calm else "says something quietly", font=fn_, fill=SOPHIE + (int(255 * sa * a),), anchor="mm")
+        if ask > 0.01:
+            d.text(P(bw / 2, 150), "HOW DO WE GET HIM", font=fbig, fill=TEXT_WARM + (int(255 * ask * a),), anchor="mm")
+            d.text(P(bw / 2, 214), "OUT OF HERE?", font=fbig, fill=TEXT_WARM + (int(255 * ask * a),), anchor="mm")
+        f.img.alpha_composite(lay.reduce(Q))
+        if f.col is not None:
+            f.col["texts"].append(("Innenansicht", (x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 46)))
+        f.text("Innenansicht#a", (x0, y0 + bh + 11), "INSIDE THE TOWN HALL", font("Inter-SemiBold.otf", 19), TEXT, a, 3, "l", shadow=False, check=False)
+        f.text("Innenansicht#b", (x0 + bw, y0 + bh + 13), "Schematic · positions assumed", font("Inter-Medium.otf", 15), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
+
     def draw_top(self, f):
         t, C, w, z = f.t, self.C, f.world, f.z
         fb, fm, fs = font("InterDisplay-Bold.otf", 46), font("Inter-Medium.otf", 21), font("Inter-Bold.otf", 21)
@@ -189,20 +289,9 @@ class SafeRoute(Scene):
         a = window(t, *self.T_M_HALL, 0.35) if t > 0.4 else 1.0
         if a > 0.01:
             A5, B5 = (2842, 606, 96.0, 44.0, 20.0), (2838, 610, 120.0, 8.0, 30.0)
-            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, t / self.T_M_HALL[1]), "INSIDE THE TOWN HALL", mark=True, cut=sweep(A5, B5),
+            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, t / self.T_M_HALL[1]), "THE TOWN HALL", mark=True, cut=sweep(A5, B5),
                   cars=[w.s_of_x(QUAY_EAST - 8) + (ARCHDUKE - i) * CAR_GAP_M for i in range(3)])
-        a = window(t, C[1], C[2] - 0.1, 0.3)
-        card(f, "Tafel Rede", 330, 250, [("THE MAYOR", fs, TEXT_WARM, 3), ("reads his welcome speech", fm, TEXT, 0.5), ("as if nothing had happened", fm, TEXT, 0.5)], a)
-        a = window(t, C[2], C[4] - 0.1, 0.3)
-        if t < C[3] + 0.6:
-            card(f, "Tafel Zitat", 330, 250, [("FRANZ FERDINAND", fs, TEXT_WARM, 3), ("cuts him off", fm, TEXT, 0.5)], a)
-        else:
-            card(f, "Tafel Zitat", 330, 250, [("“I come here as your guest,", fq, TEXT, 0.5), ("and you greet me with bombs?”", fq, TEXT, 0.5), ("Franz Ferdinand · roughly, as reported", fm, TEXT_DIM, 0.5)], a)
-        a = window(t, C[4], C[5] - 0.1, 0.3)
-        if a > 0.01:
-            card(f, "Tafel Sophie", 330, 250, [("SOPHIE", fs, SOPHIE, 3), ("says something quietly.", fm, TEXT, 0.5), ("He calms down." if t >= self.WORDT[4][6] - 0.1 else " " * 16, fm, TEXT, 0.5)], a)
-        a = window(t, C[5] + 1.6, C[6] - 0.1, 0.3)
-        card(f, "Tafel Frage", 330, 250, [("HOW DO WE GET HIM", fb, TEXT_WARM, 2), ("OUT OF HERE?", fb, TEXT_WARM, 2)], a)
+        self.inside(f)
         # Routen
         off = smooth(self.T_ROUTE_OFF, self.T_ROUTE_OFF + 1.0, t)
         dash = smooth(self.T_DASH, self.T_DASH + 0.7, t)
@@ -210,7 +299,7 @@ class SafeRoute(Scene):
             a = (1 - off) * smooth(self.T_OLD[0] + 0.3, self.T_OLD[0] + 0.7, t)
             chk = f.cw < 1020 or f.cw > 1460
             x, y = f.quay(2640, 6.0 / MY)
-            label(f, "Route alt", x + 20, y + 84, "PLANNED ROUTE", "Inter-Bold.otf", 22, ROUTE, a * (1 - 0.5 * dash), 4, check=chk)
+            label(f, "Route alt", x + 20, y + 84, "PLANNED ROUTE", "Inter-Bold.otf", 22, PLAN, a * (1 - 0.5 * dash), 4, check=chk)
             x, y = f.scr(2290, 531)
             label(f, "Altstadt", x, y - 36, "INTO THE OLD TOWN", "Inter-SemiBold.otf", 20, TEXT, a * smooth(self.T_TURN[0] + 0.4, self.T_TURN[0] + 0.8, t) * (1 - 0.5 * dash), 3, check=chk)
             if t < self.T_DASH:
@@ -242,7 +331,7 @@ class SafeRoute(Scene):
             title = "NO. 5 · ON THE RIVERSIDE" if t < self.T_CROSS[0] else "NO. 5 · CROSSES THE ROAD" if t < self.T_CORNER else "NO. 5 · ON THE CORNER"
             inset(f, "Modell Ecke", (96, 206, 810, 520), a, lerp5(A5, B5, k), title, note="Model · heights and figures assumed", cut=sweep(A5, B5),
                   men=[(4, 1.0, 0.0, (ux, uy))])
-        a = window(t, self.T_FIVE + 0.3, C[26] - 0.5, 0.3)
+        a = window(t, self.T_FIVE + 1.2, C[26] - 0.5, 0.3)
         l2 = ("started on the riverside" if t < C[21] else "crosses the road. That's all." if t < C[22] else "stops outside Schiller's delicatessen" if t < C[23]
               else "the new route goes straight past him" if t < C[25] else "flat out · no chance · same as before")
         card(f, "Tafel Nr. 5", 1500, 250, [("NO. 5 · GAVRILO PRINCIP", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)

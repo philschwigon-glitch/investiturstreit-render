@@ -55,8 +55,8 @@ class SixMen2(Scene):
         rx, ry = REGION
         self.CAM = [(0.0, 2448, 490, 330), (C[0] + 1.3, 2835, 560, 520), (self.T_OUT[0], 2835, 560, 500),
                     (self.T_OUT[1], rx, ry, REGION_W), (self.T_BACK[0], rx, ry, REGION_W * 0.95),
-                    (self.T_BACK[1], 2330, 470, 1350), (C[4], 2330, 470, 1320), (C[5], 2380, 480, 1240),
-                    (self.DUR, 2390, 482, 1200)]
+                    (self.T_BACK[1], 2330, 470, 1350), (C[4] - 0.2, 2330, 470, 1320), (C[4] + 0.9, 2500, 440, 1240),
+                    (self.DUR, 2506, 441, 1215)]
 
     def camera(self, t):
         return cam_path(self.CAM, t)
@@ -193,13 +193,20 @@ class SixMen2(Scene):
         # die Karte aus ihrer Sicht
         a = city * smooth(self.T_ROAD, self.T_ROAD + 0.3, t) * (1 - smooth(self.T_TRIES - 0.3, self.T_TRIES, t))
         if a > 0.01:
-            x, y = f.quay(1900, 46.0 / MY)
+            x, y = f.quay(2290, 50.0 / MY)
             label(f, "Eine Strasse", x, y, "ONE ROAD", "Inter-Bold.otf", 26, TEXT_WARM, a, 5)
             x, y = f.quay(2560, -44.0 / MY)
             label(f, "Fluss", x, y, "RIVER", "Inter-Bold.otf", 24, (150, 196, 240), a * smooth(self.T_RIVER, self.T_RIVER + 0.3, t), 6)
             x, y = f.quay(2500, 62.0 / MY)
             label(f, "Haeuser", x, y, "BUILDINGS", "Inter-Bold.otf", 24, TEXT, a * smooth(self.T_BUILD, self.T_BUILD + 0.3, t), 6)
             card(f, "Tafel Kein Weg", 330, 250, [("NO WAY AROUND", fb, TEXT_WARM, 2), ("the car has to pass all six", fm, TEXT, 0.5)], a * smooth(self.T_NOWAY, self.T_NOWAY + 0.3, t))
+        a = city * smooth(C[4] + 0.9, C[4] + 1.3, t)
+        if a > 0.01:                                        # Blick von der Strasse: so sehen es die Maenner
+            x = 2135
+            u = smoother((t - C[4] - 0.9) / (self.DUR - C[4] - 0.9))
+            A5, B5 = (x, w.quay_y(x), 56.0, -90.0, 4.5), (x, w.quay_y(x), 92.0, -90.0, 9.0)
+            inset(f, "Modell Strasse", (1150, 470, 680, 380), a, lerp5(A5, B5, u), "FROM THEIR SIDE", note="Model · heights and figures assumed",
+                  cut=sweep(A5, B5), men=[(i, 1.0) for i in range(4)], cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M)
         a = city * tries
         card(f, "Tafel Versuche", 330, 250, [("SIX TRIES", fb, TEXT_WARM, 2), ("one for each man on the quay", fm, TEXT, 0.5)], a)
 
