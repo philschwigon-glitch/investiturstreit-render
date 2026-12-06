@@ -2,7 +2,7 @@
 """Kapitel 2, erster Teil (Aufnahme F5, 125,2 bis 185,0 s): die Maenner 1 bis 5. Die Aufnahme endet hier.
 Aufruf siehe sarajevo.py."""
 from sarajevo import *
-from modell import inset, lerp5, picture, man_xy
+from modell import inset, lerp5, sweep, picture, man_xy
 
 CAR_STOP_M = 22.0
 # Tafeln: Rolle wie gesprochen; Namen stehen nur im Bild. Zweite Zeile waechst mit jedem Satz.
@@ -158,7 +158,7 @@ class SixMen(Scene):
         if a > 0.01:
             cur = max([i for i in range(4) if t >= self.T_MAN[i]] or [0])
             # Einstellung je Mann: Stadtseite von Sueden gesehen (Haeuser dahinter), Flussseite von Norden (Fluss dahinter)
-            shots = [man_xy(f.world, i) + (15.0, 14.0 if MEN[i][1] > 0 else 168.0, 11.0) for i in range(4)]
+            shots = [man_xy(f.world, i) + ((15.0, 14.0, 11.0) if MEN[i][1] > 0 else (17.0, 22.0, 17.0)) for i in range(4)]     # immer vom Fluss aus gesehen
             k, prev = 1.0, cur
             if cur > 0:
                 k = smoother((t - self.T_MAN[cur]) / 0.9)
@@ -167,16 +167,17 @@ class SixMen(Scene):
             push = 1.0 - 0.1 * smooth(self.T_MAN[cur], self.T_MAN[cur] + 4.0, t)       # langsam naeher
             cam5 = (cam5[0], cam5[1], cam5[2] * push + 9.0 * math.sin(math.pi * min(1.0, k)) * (cur > 0), cam5[3], cam5[4])
             pa = smooth(self.T_MAN[cur] + 0.5, self.T_MAN[cur] + 0.9, t)
-            inset(f, "Modell Maenner", self.BOX, a, cam5, "NO. %d IN THE CROWD" % (cur + 1),
+            inset(f, "Modell Maenner", self.BOX, a, cam5, "NO. %d IN THE CROWD" % (cur + 1), cut=shots,
                   note="Model · portrait after a photograph", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
                   portrait=(PORTRAITS[cur], NAMES[cur], pa))
         a = window(t, *self.T_M5, 0.35)
         if a > 0.01:
             u = smooth(self.T_M5[0], self.C[14] + 1.6, t)
             mx, my = man_xy(f.world, 4)
-            cam5 = lerp5((2388, qy(2388) - 14, 70.0, 214.0, 30.0), (mx + 3, my, 21.0, 222.0, 13.0), u)     # erst Bruecke und Fluss, dann zu ihm
-            cam5 = (cam5[0], cam5[1], cam5[2] - 2.0 * smooth(self.C[15], self.DUR, t), cam5[3] - 6.0 * smooth(self.C[15], self.DUR, t), cam5[4])
+            cam5 = lerp5((2390, qy(2390) - 16, 74.0, -34.0, 32.0), (mx + 3, my, 22.0, -30.0, 17.0), u)     # erst Bruecke und Fluss, dann zu ihm
+            cam5 = (cam5[0], cam5[1], cam5[2] - 2.0 * smooth(self.C[15], self.DUR, t), cam5[3] + 8.0 * smooth(self.C[15], self.DUR, t), cam5[4])
             inset(f, "Modell Nr. 5", self.BOX, a, cam5, "NO. 5 · BY THE LATIN BRIDGE",
+                  cut=sweep((2390, qy(2390) - 16, 74.0, -34.0, 32.0), (mx + 3, my, 20.0, -22.0, 17.0)),
                   note="Model · portrait after a photograph", men=[(4, 1.0)],
                   portrait=(PORTRAITS[4], "Gavrilo Princip", smooth(self.C[14] + 0.4, self.C[14] + 0.9, t) * (1 - smooth(self.T_FACE[0] - 0.2, self.T_FACE[0] + 0.3, t))))
         a = window(t, *self.T_FACE, 0.4)

@@ -110,17 +110,50 @@ class Model:
         self.edges = np.concatenate([_strip(north, 0.35, 0.0, -0.35), _strip(south, 0.35, 0.0, -0.35)])    # Mauerkronen
         self.bridges = [(_strip(L, wd / 2, 0.3), _strip(L, wd / 2, 0.3)) for L, wd in bridges]
         self.bridge_lines = bridges
+        # Haeuser nahe der Uferstrasse: niemand steht in einer Wand
+        qmin, qmax = self.quay.min(axis=0) - 40, self.quay.max(axis=0) + 40
+        self._near = [(P, P.min(axis=0), P.max(axis=0)) for P, c, h, k, rad, no in self.build
+                      if qmin[0] < c[0] < qmax[0] and qmin[1] < c[1] < qmax[1] and float(np.min(np.hypot(self.quay[:, 0] - c[0], self.quay[:, 1] - c[1]))) < rad + 16]
         rnd = random.Random(1914)
         self.crowd = []
-        for ux, off, rm, val in world.crowd_points():
-            x, y = self.side(ux, off)
-            self.crowd.append((x, y, rnd.randrange(len(COATS)), rnd.choice("hhhhccffswwk"), rnd.uniform(1.55, 1.82)))
+        pts = [(ux, off) for ux, off, rm, val in world.crowd_points()]
         for _ in range(2600):                                    # zweite Reihe, nur im Modell
-            ux = rnd.uniform(1500, 2880)
-            off = rnd.uniform(6.0, 10.6) if rnd.random() < 0.6 else -rnd.uniform(5.9, 8.8)
+            pts.append((rnd.uniform(1500, 2880), rnd.uniform(6.0, 10.6) if rnd.random() < 0.6 else -rnd.uniform(5.9, 8.8)))
+        for ux, off in pts:
+            off = self.free(ux, off)
+            if off is None:
+                continue
             x, y = self.side(ux, off)
             self.crowd.append((x, y, rnd.randrange(len(COATS)), rnd.choice("hhhhccffswwk"), rnd.uniform(1.55, 1.82)))
         self.crowd_xy = np.array([(c[0], c[1]) for c in self.crowd])
+        self._hidden = {}
+
+    def blocked(self, x, y, pad=0.0):
+        for P, lo, hi in self._near:
+            if lo[0] - pad <= x <= hi[0] + pad and lo[1] - pad <= y <= hi[1] + pad:
+                X, Y = P[:, 0], P[:, 1]
+                X2, Y2 = np.roll(X, -1), np.roll(Y, -1)
+                cut = ((Y > y) != (Y2 > y)) & (x < (X2 - X) * (y - Y) / (Y2 - Y + 1e-12) + X)
+                if int(cut.sum()) % 2:
+                    return True
+        return False
+
+    def free(self, ux, off):
+        """Seitlicher Abstand, bei dem die Figur noch vor der Fassade steht (None: kein Platz)."""
+        sgn = 1.0 if off > 0 else -1.0
+        ok, a = None, 5.4
+        while a <= abs(off) + 1.2:
+            if self.blocked(*self.side(ux, sgn * a)):
+                break
+            ok = a
+            a += 0.4
+        if ok is None or ok - 0.9 < 5.4:
+            return None if ok is None or ok < 6.4 else sgn * 5.5
+        return sgn * min(abs(off), ok - 0.9)
+
+    def man_at(self, i):
+        off = self.free(MEN[i][0], MEN[i][1] * MY * 0.92)
+        return self.side(MEN[i][0], off if off is not None else (5.6 if MEN[i][1] > 0 else -5.6))
 
     def side(self, ux, off_m):
         """Punkt neben der Mittellinie der Uferstrasse (off_m in Metern, + Nord), in Modellmetern."""
@@ -307,18 +340,25 @@ class Model:
                     self.bust(d, float(p[0][0]), float(p[0][1]), cam[4] / float(z[0]), coat, hat)
             parts.append((math.hypot(px - C[0], py - C[1]) - 0.1, fn))
 
-        # Schatten
+        # Reihenfolge fest: Schatten, Raeder hinten, Karosserie, dann Lehne, Insassen und Scheibe von hinten nach vorn,
+        # die kameranahe Bordwand noch einmal davor (die Insassen sitzen im Wagen), zuletzt die Raeder vorn
         self.poly(d, cam, [W(-2.7, -1.0, 0.03), W(2.4, -1.0, 0.03), W(2.4, 1.0, 0.03), W(-2.7, 1.0, 0.03)], (10, 12, 18))
+        side = 1.0 if (-sa) * (C[0] - x) + ca * (C[1] - y) > 0 else -1.0        # Kamera links (+) oder rechts (-) vom Wagen
+        for lx in (-1.55, 1.6):
+            wheel(lx, -0.98 * side)
+        for _, fn in parts:
+            fn()
+        parts.clear()
         box(-2.3, 1.1, -0.85, 0.85, 0.42, 1.12, body, trim)      # Wanne
         box(1.1, 2.3, -0.62, 0.62, 0.42, 1.22, body, trim)       # Motorhaube
         box(2.3, 2.42, -0.5, 0.5, 0.5, 1.2, (168, 136, 72))      # Kuehler (Messing)
         box(-2.72, -2.3, -0.8, 0.8, 0.9, 1.34, (34, 40, 54))     # zurueckgeklapptes Verdeck
-        box(-0.55, -0.4, -0.8, 0.8, 1.12, 1.42, (40, 46, 60))    # Lehne vorn
-        for lx in (-1.55, 1.6):
-            for ly in (-0.98, 0.98):
-                wheel(lx, ly)
+        for _, fn in sorted(parts, key=lambda p: -p[0]):
+            fn()
+        parts.clear()
         dark = [(58, 64, 80), (70, 74, 86)]
-        person(0.15, 0.4, dark[0], "cap")                        # Fahrer (rechts gelenkt: angenommen)
+        box(-0.6, -0.45, -0.8, 0.8, 1.12, 1.42, (40, 46, 60))    # Lehne vorn
+        person(0.15, 0.4, dark[0], "cap")                        # Fahrer und Beifahrer
         person(0.15, -0.4, dark[1], "cap")
         if archduke:
             person(-1.6, 0.4, (96, 136, 190), "plume")           # Franz Ferdinand: blauer Rock, gruene Federn
@@ -326,13 +366,23 @@ class Model:
         else:
             person(-1.6, 0.4, dark[1], "cap")
             person(-1.6, -0.4, dark[0], "cap")
+
+        def screen():
+            fr = [W(1.08, -0.8, 1.12), W(1.08, -0.8, 1.86), W(1.08, 0.8, 1.86), W(1.08, 0.8, 1.12)]
+            p, z = self.proj(cam, fr)
+            if z.min() > NEAR + 0.5:
+                d.line([tuple(q) for q in p], fill=(168, 136, 72), width=max(1, int(cam[4] / float(z.mean()) * 0.05)))
+        px, py, _ = W(1.08, 0, 0)
+        parts.append((math.hypot(px - C[0], py - C[1]), screen))
         for _, fn in sorted(parts, key=lambda p: -p[0]):
             fn()
-        # Windschutzscheibe (Rahmen)
-        fr = [W(1.08, -0.8, 1.12), W(1.08, -0.8, 1.86), W(1.08, 0.8, 1.86), W(1.08, 0.8, 1.12)]
-        p, z = self.proj(cam, fr)
-        if z.min() > NEAR + 0.5:
-            d.line([tuple(q) for q in p], fill=(168, 136, 72), width=max(1, int(cam[4] / float(z.mean()) * 0.05)))
+        k = 0.62 + 0.38 * max(0.0, (-sa * side) * 0.55 - (ca * side) * 0.83)
+        self.poly(d, cam, [W(-2.3, 0.85 * side, 0.8), W(1.1, 0.85 * side, 0.8), W(1.1, 0.85 * side, 1.14), W(-2.3, 0.85 * side, 1.14)], tuple(int(c * k) for c in body), trim, SSA)
+        parts.clear()
+        for lx in (-1.55, 1.6):
+            wheel(lx, 0.98 * side)
+        for _, fn in parts:
+            fn()
 
     # ------------------------------------------------------------------ Haeuser
     def house(self, d, cam, P, h, kind, mark, SSA, depth):
@@ -402,8 +452,26 @@ class Model:
         else:
             self.poly(d, cam, roof, self.fog((56, 64, 86) if kind == 1 else ROOF, depth, cam), self.fog(ROOF_LINE, depth, cam), SSA)
 
+    def hidden(self, cut):
+        """Haeuser zwischen Kamera und Ziel fuer die Einstellungen cut = [(ux, uy, Abstand, Azimut, Hoehe), ...].
+        Die Auswahl gilt fuer die ganze Kamerafahrt, damit beim Zoomen kein Haus verschwindet."""
+        key = tuple(tuple(round(float(v), 1) for v in c) for c in cut)
+        if key not in self._hidden:
+            out = set()
+            for c5 in cut:
+                C = self.cam((c5[0], c5[1]), c5[2], c5[3], c5[4], (100, 100))[0]
+                T = np.array(_m(c5[0], c5[1]))
+                span = float(np.hypot(T[0] - C[0], T[1] - C[1]))
+                axis = (T - C[:2]) / max(span, 1e-6)
+                for P, c, h, kind, rad, no in self.build:
+                    al = float((c - C[:2]) @ axis)
+                    if kind != 2 and -rad < al < span - 4.0 and abs(float((c - C[:2]) @ (-axis[1], axis[0]))) < rad + 5.0 + 0.16 * max(al, 0.0):
+                        out.add(no)
+            self._hidden[key] = out
+        return self._hidden[key]
+
     # ------------------------------------------------------------------ Bild
-    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, SSA=2):
+    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, cut=None, SSA=2):
         """size = (Breite, Hoehe). men = [(Index, hervorgehoben 0..1)], cars = Bogenlaenge des ersten Wagens, police = [(ux, off_m)]."""
         Wd, Hd = size[0] * SSA, size[1] * SSA
         cam = self.cam(target, dist, az, el, (Wd, Hd))
@@ -444,26 +512,22 @@ class Model:
         d = ImageDraw.Draw(im)
         self.quads(d, cam, self.lane, _mix((112, 104, 92), WARM, 0.22 + 0.5 * glow), T, R)
         items = []
-        span = float(np.hypot(T[0] - C[0], T[1] - C[1]))
-        axis = (T - C[:2]) / max(span, 1e-6)
+        hidden = self.hidden(cut) if cut is not None else ()
         for P, c, h, kind, rad, no in self.build:
             if abs(c[0] - T[0]) < R + rad and abs(c[1] - T[1]) < R + rad:
-                al = float((c - C[:2]) @ axis)                   # Haeuser, die den Blick aufs Ziel verstellen, weglassen
-                if al < span - 4.0 and abs(float((c - C[:2]) @ (-axis[1], axis[0]))) < rad + 5.0 + 0.16 * max(al, 0.0) and kind != 2:
+                if no in hidden:                                 # verstellt den Blick aufs Ziel (fuer die ganze Einstellung fest)
                     continue
                 items.append((float(np.hypot(c[0] - C[0], c[1] - C[1])), "b", (P, h, kind)))
         if crowd > 0.01:
             near = np.nonzero((np.abs(self.crowd_xy[:, 0] - T[0]) < R * 0.8) & (np.abs(self.crowd_xy[:, 1] - T[1]) < R * 0.8))[0]
             for i in near:
                 x, y, ci, kind, hh = self.crowd[i]
-                if math.hypot(x - C[0], y - C[1]) < 0.55 * dist:  # nicht direkt vor der Linse
-                    continue
                 items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, COATS[ci], kind, hh, None)))
         for ux, off in police:
             x, y = self.side(ux, off)
             items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, POLICE_BLUE, "c", 1.78, "p")))
         for i, hl in men:
-            x, y = self.side(MEN[i][0], MEN[i][1] * MY * 0.92)
+            x, y = self.man_at(i)
             items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl)))
         if cars is not None:
             for j in range(6):
@@ -487,6 +551,15 @@ class Model:
                     continue
                 if tag is None:
                     coat = self.fog(coat if crowd >= 1 else _mix(GROUND, coat, crowd), depth, cam)
+                    vis = smooth(0.38 * dist, 0.62 * dist, depth)     # nah an der Kamera: weich ausblenden, kein Umschalten
+                    if vis < 0.03:
+                        continue
+                    if vis < 0.97:
+                        bw_, bh_ = int(0.5 * s) + 4, int(1.12 * s) + 4
+                        tmp = Image.new("RGBA", (bw_, bh_), (0, 0, 0, 0))
+                        self.figure(ImageDraw.Draw(tmp), bw_ / 2, bh_ - 2, s, coat, fk)
+                        im.paste(tmp, (int(sx - bw_ / 2), int(sy - bh_ + 2)), tmp.getchannel("A").point(lambda v: int(v * vis)))
+                        continue
                 d.ellipse([sx - 0.2 * s, sy - 0.05 * s, sx + 0.2 * s, sy + 0.05 * s], fill=(8, 11, 18))
                 self.figure(d, sx, sy, s, coat, fk, outline=INK if tag else None)
                 if tag:                                          # Polizist: Zeiger ueber dem Kopf
@@ -516,7 +589,7 @@ class Model:
 
 def man_xy(world, i):
     """Standort eines Mannes im Modell, in Karteneinheiten (fuer die Kamera)."""
-    x, y = model(world).side(MEN[i][0], MEN[i][1] * MY * 0.92)
+    x, y = model(world).man_at(i)
     return x / MX + 2300.0, y / MY + 457.0
 
 
@@ -569,6 +642,11 @@ def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures a
         f.col["texts"].append((name, (x - 10, y - 10, x + bw + 10, y + bh + 46)))
     f.text(name + "#a", (x, y + bh + 11), title, font("Inter-SemiBold.otf", 19), TEXT, alpha, 3, "l", shadow=False, check=False)
     f.text(name + "#b", (x + bw, y + bh + 13), note, font("Inter-Medium.otf", 15), TEXT_DIM, alpha * 0.9, 0.5, "r", shadow=False, check=False)
+
+
+def sweep(a, b, n=5):
+    """Feste Liste von Einstellungen zwischen a und b (fuer cut=): gilt fuer die ganze Fahrt."""
+    return [lerp5(a, b, i / (n - 1)) for i in range(n)]
 
 
 _models = {}

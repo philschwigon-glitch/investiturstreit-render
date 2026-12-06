@@ -2,7 +2,7 @@
 """Cold Open, Aufnahme "F5" (erste Minute). Aufruf siehe sarajevo.py."""
 import math
 from sarajevo import *
-from modell import inset, lerp5
+from modell import inset, lerp5, sweep, man_xy
 
 FOTO = os.path.join(ROOT, "quellen", "Postkarte Appel-Quai 28-06-1914 (Commons).jpg")
 CITIES = [("VIENNA", 16.37, 48.21), ("BELGRADE", 20.46, 44.82), ("ROME", 12.50, 41.90), ("PARIS", 2.35, 48.86),
@@ -266,17 +266,23 @@ class ColdOpen(Scene):
             ax, ay = w.along(head - ARCHDUKE * CAR_GAP_M)
             u = (t - self.T_M_CAR[0]) / (self.T_M_CAR[1] - self.T_M_CAR[0])
             inset(f, "Modell Wagen", (W - 96 - 800, 204, 800, 560), a, (ax + 1.5, ay, 15.5 + 5.0 * u, 62.0 - 52.0 * smoother(u), 13.0 + 3.0 * u), "THE ARCHDUKE'S CAR",
+                  cut=sweep(w.along(s0 - ARCHDUKE * CAR_GAP_M) + (15.5, 62.0, 13.0), w.along(s1 - ARCHDUKE * CAR_GAP_M) + (20.5, 10.0, 16.0)),
                   note="Model · car and figures simplified", cars=head, portrait=(FOTO, "Postcard, 1914", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (10, 22, 836, 640)))
         # 3D-Einblendungen (Modell): Flug beim Zaehlen, dann die Maenner in der Menge
         a = window(t, *self.T_FLY, 0.3)
         if a > 0.01:
-            ux = float(np.interp(t + 0.2, [self.T_MAN[0] - 0.9] + self.T_MAN + [self.T_MAN[5] + 1.2], [2060.0] + [m[0] for m in MEN] + [2716.0]))
-            inset(f, "Modell Flug", (96, 150, 780, 470), a, (ux, f.world.quay_y(ux) - 5, 64.0, 24.0, 21.0), "ON THE QUAY",
-                  men=[(i, smooth(tm, tm + 0.3, t)) for i, tm in enumerate(self.T_MAN) if t >= tm])
-        a = window(t, *self.T_STREET, 0.3)
+            pts = [(2062.0, f.world.quay_y(2062.0))] + [man_xy(f.world, i) for i in range(6)]      # Kamera springt von Mann zu Mann und haelt
+            cur = max([i + 1 for i, tm in enumerate(self.T_MAN) if t >= tm - 0.5] or [0])
+            k = smoother((t - (self.T_MAN[cur - 1] - 0.5)) / 0.55) if cur else 1.0
+            px, py = (pts[max(cur - 1, 0)][j] + (pts[cur][j] - pts[max(cur - 1, 0)][j]) * k for j in (0, 1))
+            inset(f, "Modell Flug", (96, 150, 780, 470), a, (px, py, 40.0 + 14.0 * math.sin(math.pi * k) * (cur > 4), 20.0, 20.0), "ON THE QUAY",
+                  cut=[p + (40.0, 20.0, 20.0) for p in pts],
+                  men=[(i, smooth(tm, tm + 0.3, t)) for i, tm in enumerate(self.T_MAN) if t >= tm - 0.1])
+        a = smooth(self.T_STREET[0], self.T_STREET[0] + 0.3, t) if t < self.T_NEAR[1] else 0.0     # bleibt bis zum Schnitt zurueck
         if a > 0.01:
-            u = (t - self.T_STREET[0]) / (self.T_STREET[1] - self.T_STREET[0])
+            u = min(1.0, (t - self.T_STREET[0]) / (self.T_STREET[1] - 0.6 - self.T_STREET[0]))
             inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0), u), "IN THE CROWD",
+                  cut=sweep((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0)),
                   men=[(i, 1.0) for i in range(4)])
         # zweite Europa-Ansicht: vier Reiche, dann Tote je Land (Schaetzungen, Grenzen von 1914)
         wa = self.europe(t) * (1 - smooth(self.T_W_IN, self.T_W_IN + 0.25, t)) if t >= self.T_W_OUT else 0.0
