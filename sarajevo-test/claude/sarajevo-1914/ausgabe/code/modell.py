@@ -471,8 +471,9 @@ class Model:
         return self._hidden[key]
 
     # ------------------------------------------------------------------ Bild
-    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, cut=None, SSA=2):
-        """size = (Breite, Hoehe). men = [(Index, hervorgehoben 0..1)], cars = Bogenlaenge des ersten Wagens, police = [(ux, off_m)]."""
+    def render(self, size, target, dist, az, el, men=(), cars=None, police=(), crowd=1.0, glow=1.0, mark=False, cut=None, sparks=(), SSA=2):
+        """men auch (Index, hervorgehoben, grau 0..1, (ux, uy) oder None); cars auch Liste von Bogenlaengen;
+        sparks = [(ux, uy, Hoehe m, Radius m, Farbe, Deckkraft)] leuchtende Punkte (Bombe, Explosion). size = (Breite, Hoehe). men = [(Index, hervorgehoben 0..1)], cars = Bogenlaenge des ersten Wagens, police = [(ux, off_m)]."""
         Wd, Hd = size[0] * SSA, size[1] * SSA
         cam = self.cam(target, dist, az, el, (Wd, Hd))
         C = cam[0]
@@ -526,13 +527,14 @@ class Model:
         for ux, off in police:
             x, y = self.side(ux, off)
             items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, POLICE_BLUE, "c", 1.78, "p")))
-        for i, hl in men:
-            x, y = self.man_at(i)
-            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl)))
+        for mm in men:
+            i, hl = mm[0], mm[1]
+            x, y = _m(*mm[3]) if len(mm) > 3 and mm[3] is not None else self.man_at(i)
+            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0)))
         if cars is not None:
-            for j in range(6):
-                ux, uy = self.w.along(cars - j * CAR_GAP_M)
-                ux2, uy2 = self.w.along(cars - j * CAR_GAP_M + 1.0)
+            for j, sj in enumerate(cars if isinstance(cars, (list, tuple)) else [cars - j * CAR_GAP_M for j in range(6)]):
+                ux, uy = self.w.along(sj)
+                ux2, uy2 = self.w.along(sj + 1.0)
                 x, y = _m(ux, uy)
                 x2, y2 = _m(ux2, uy2)
                 items.append((math.hypot(x - C[0], y - C[1]), "a", (j, x, y, math.atan2(y2 - y, x2 - x))))
@@ -566,24 +568,40 @@ class Model:
                     r = max(5.0 * SSA, 0.11 * s)
                     d.polygon([(sx, sy - 1.16 * s), (sx - r, sy - 1.16 * s - 1.5 * r), (sx + r, sy - 1.16 * s - 1.5 * r)], fill=POLICE_BLUE, outline=INK)
             elif kind == "m":
-                i, x, y, hl = v
+                i, x, y, hl, gr = v
+                body = _mix(AMBER, (104, 112, 130), gr)
                 p, z = self.proj(cam, [[x, y, 0.0]])
                 if z[0] < 1.6:
                     continue
                 s = cam[4] / float(z[0]) * 1.78
                 sx, sy = float(p[0][0]), float(p[0][1])
                 d.ellipse([sx - 0.34 * s, sy - 0.09 * s, sx + 0.34 * s, sy + 0.09 * s], fill=(92, 64, 22))
-                self.figure(d, sx, sy, s, AMBER, "c" if i % 2 else "h", outline=INK)
+                self.figure(d, sx, sy, s, body, "c" if i % 2 else "h", outline=INK)
                 if hl > 0.01:                                    # Nummer ueber dem Kopf
                     r = max(11.0 * SSA, 0.20 * s) * (0.6 + 0.4 * hl)
                     by = sy - 1.42 * s - r
                     d.line([(sx, sy - 1.08 * s), (sx, by + r)], fill=AMBER, width=max(2, int(0.03 * s)))
                     d.ellipse([sx - r - 2 * SSA, by - r - 2 * SSA, sx + r + 2 * SSA, by + r + 2 * SSA], fill=INK)
-                    d.ellipse([sx - r, by - r, sx + r, by + r], fill=AMBER)
+                    d.ellipse([sx - r, by - r, sx + r, by + r], fill=body)
                     d.text((sx, by + r * 0.04), str(i + 1), font=font("Inter-Bold.otf", max(8, int(r * 1.25))), fill=INK, anchor="mm")
             else:
                 j, x, y, ang = v
                 self.car(d, cam, x, y, ang, j == ARCHDUKE, SSA)
+        if sparks:
+            lay = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
+            dl = ImageDraw.Draw(lay)
+            for ux, uy, hm, rm, colr, al in sparks:
+                x, y = _m(ux, uy)
+                p, z = self.proj(cam, [[x, y, hm]])
+                if z[0] < 1.0 or al <= 0.01:
+                    continue
+                r = cam[4] / float(z[0]) * rm
+                sx, sy = float(p[0][0]), float(p[0][1])
+                for k in range(6, 0, -1):                        # weicher Schein, heller Kern
+                    rr = r * (1 + 0.5 * k)
+                    dl.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=colr + (int(255 * al * 0.10),))
+                dl.ellipse([sx - r, sy - r, sx + r, sy + r], fill=colr + (int(255 * al),))
+            im = Image.alpha_composite(im.convert("RGBA"), lay).convert("RGB")
         return im.resize(size, Image.LANCZOS)
 
 
