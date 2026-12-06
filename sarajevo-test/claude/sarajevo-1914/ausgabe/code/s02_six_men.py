@@ -140,8 +140,16 @@ class SixMen(Scene):
                 f.ring(x, y, r + 5 * z, 2.2, (255, 255, 255), 230 * min(1.0, age / 0.3))
             dim = 0.0
             if i == 3:                                      # "three of them": Nr. 4 tritt zurueck, bis sie an der Reihe ist
-                dim = 0.75 * smooth(self.T_THREE[0], self.T_THREE[0] + 0.4, t) * (1 - smooth(self.T_MAN[3] - 0.3, self.T_MAN[3], t))
-            f.man(i, x, y, 1.0, color=tuple(int(u_ + (v_ - u_) * dim) for u_, v_ in zip(AMBER, GREY)), halo=1.0 - dim, scale=sc)
+                # Nr. 4 erscheint erst, wenn von ihr die Rede ist: bis dahin stehen nur die drei im Bild
+                if self.T_NEAR <= t < self.T_MAN[3] - 0.35:
+                    continue
+                dim = 0.0
+            f.man(i, x, y, 1.0, color=AMBER, alpha=smooth(self.T_MAN[3] - 0.35, self.T_MAN[3], t) if i == 3 and t >= self.T_NEAR else 1.0, scale=sc)
+        if p3 > 0.01:                                       # Abstand der drei zur ersten Bruecke
+            m0, m1 = (MEN[2][0] + 9, w.quay_y(MEN[2][0] + 9) - 5.5 / MY), (2172, w.quay_y(2172) - 5.5 / MY)
+            f.line([m0, m1], INK, 6.0, 0.8 * p3)
+            f.line([m0, m1], TEXT, 2.5, p3, dash=(7, 6))
+            f.flush_lines()
         if p3 > 0.01:                                       # Klammer um die drei
             pts = [f.quay(MEN[0][0] - 14, 2), f.quay(MEN[2][0] + 14, 2)]
             (x0, y0), (x1, y1) = pts
@@ -160,6 +168,8 @@ class SixMen(Scene):
         if p3 > 0.01:
             x, y = f.quay(MEN[1][0], 2)
             label(f, "Drei", x - 70, y - 62 * f.z / 2.6 - 78, "THREE · WITHIN 30 M", "Inter-Bold.otf", 22, TEXT, p3, 3, check=False)
+            x, y = f.scr(2150, f.world.quay_y(2150) - 5.5 / MY)
+            label(f, "Drei Bruecke", x + 150, y + 150, "ABOUT 40 M TO THE FIRST BRIDGE", "Inter-SemiBold.otf", 18, TEXT, p3, 2, check=False)
         counter(f, [(AMBER, 1.0)] * 6, 1.0)
         fr, fn = font("Inter-Bold.otf", 21), font("Inter-Medium.otf", 21)
         for i, (t0, t1) in enumerate(self.T_TAG):

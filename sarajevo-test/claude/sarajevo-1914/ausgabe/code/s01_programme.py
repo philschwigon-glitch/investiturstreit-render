@@ -266,7 +266,7 @@ class Programme(Scene):
     def army_mark(self, f):
         """Umgebungsansicht: roter Kreis um das Manoevergebiet, Linie zur Stadt."""
         t = f.t
-        a = smooth(math.log(9000), math.log(30000), math.log(f.cw)) * window(t, self.T_ARMY[0] + 0.4, self.C[26] + 0.5, 0.3)
+        a = smooth(math.log(9000), math.log(30000), math.log(f.cw)) * window(t, self.T_ARMY[0] + 0.4, self.C[38] + 0.5, 0.3)
         if a < 0.01:
             return
         x, y = f.scr(*TARCIN)
@@ -277,12 +277,64 @@ class Programme(Scene):
         f.disc(sx, sy, 8.5, INK, 255 * a)
         f.disc(sx, sy, 6, WARM, 255 * a)
         k = ease_out_back(min(1.0, max(0.0, (t - self.T_ARMY[0] - 0.7) / 0.5)))
-        ph = ((t - self.T_ARMY[0]) / 1.1) % 1.0
-        f.ring(x, y, 70 * k + 60 * ph, 2.5, RED, 200 * a * (1 - ph))
-        f.ring(x, y, 70 * k, 5.0, RED, 255 * a)
-        for j in range(24):                                     # Truppen als Punkte im Kreis
-            ang, rr = j * 2.4, 12 + (j * 37 % 46)
-            f.disc(x + rr * math.cos(ang) * k, y + rr * math.sin(ang) * k, 4.2, RED, 235 * a * smooth(0.0, 0.3, t - self.T_ARMY[0] - 0.9 - 0.02 * j))
+        ta = t - self.T_ARMY[0]
+        # Huegel: schematische Kuppen (nur Andeutung des Berglands, keine vermessenen Gipfel)
+        for j in range(60):
+            u, v = (j * 0.7548777 + 0.31) % 1.0, (j * 0.5698403 + 0.11) % 1.0
+            hx, hy = x - 380 + 1560 * u, y - 520 + 760 * v
+            px_, py_ = sx - x, sy - y
+            w_ = max(0.0, min(1.0, ((hx - x) * px_ + (hy - y) * py_) / (px_ * px_ + py_ * py_)))
+            if (math.hypot(hx - x - w_ * px_, hy - y - w_ * py_) < 60 or math.hypot(hx - x, hy - y) < 160 or abs(hx - x) < 240 and 0 < hy - y < 220
+                    or abs(hx - sx) < 300 and abs(hy - sy + 20) < 70 or hx < 620 and hy < 420 or hx > 1380 and hy < 150):
+                continue
+            ha = a * smooth(0.0, 0.5, ta - 0.5 - 0.03 * j)
+            if ha < 0.02:
+                continue
+            hw = 30 + 22 * ((j * 7) % 5) / 4
+
+            def hill(d, px, py, q, hw=hw, ha=ha):
+                col = (150, 168, 200, int(120 * ha))
+                d.line([(px - hw * q, py + 0.42 * hw * q), (px - 0.12 * hw * q, py - 0.42 * hw * q), (px + 0.2 * hw * q, py - 0.12 * hw * q),
+                        (px + 0.5 * hw * q, py - 0.3 * hw * q), (px + hw * q, py + 0.42 * hw * q)], fill=col, width=max(1, int(2 * q)), joint="curve")
+            f.patch(hx, hy, hw + 4, hill)
+        ph = (ta / 1.1) % 1.0
+        R = 104
+        f.ring(x, y, R * k + 60 * ph, 2.5, RED, 200 * a * (1 - ph))
+        f.disc(x, y, R * k, (60, 22, 24), 150 * a)
+        f.ring(x, y, R * k, 4.0, RED, 255 * a)
+
+        def camp(d, px, py, q):
+            # Soldaten in Reih und Glied (Figuren), dazu Zelte: Sinnbild, keine Zaehlung
+            n = 0
+            for row in range(4):
+                for col in range(7):
+                    fa = a * smooth(0.0, 0.25, ta - 0.9 - 0.025 * n)
+                    n += 1
+                    cx, cy = px + (col - 3) * 19 * q * k, py + (row - 1.0) * 27 * q * k - 6 * q
+                    if math.hypot(cx - px, cy - py + 6 * q) > (R - 22) * q or fa < 0.02:
+                        continue
+                    c = RED + (int(245 * fa),)
+                    d.ellipse([cx - 3.6 * q, cy - 11 * q, cx + 3.6 * q, cy - 3.8 * q], fill=c)
+                    d.rounded_rectangle([cx - 4.6 * q, cy - 2.6 * q, cx + 4.6 * q, cy + 10 * q], radius=2.6 * q, fill=c)
+                    d.line([(cx + 6.5 * q, cy + 9 * q), (cx + 6.5 * q, cy - 13 * q)], fill=(255, 190, 180, int(230 * fa)), width=max(1, int(1.5 * q)))
+            ta2 = a * smooth(0.0, 0.3, ta - 1.5)
+            for tx in (-52, -22, 8, 38):
+                bx, by = px + (tx + 7) * q, py + 74 * q
+                d.polygon([(bx - 13 * q, by + 9 * q), (bx, by - 10 * q), (bx + 13 * q, by + 9 * q)], outline=(255, 205, 195, int(235 * ta2)), fill=(120, 40, 40, int(200 * ta2)))
+        f.patch(x, y, R + 4, camp)
+        # Entfernung auf der Linie
+        da = a * smooth(self.T_ARMY[0] + 1.6, self.T_ARMY[0] + 2.0, t)
+        if da > 0.02:
+            mx, my = (x + sx) / 2 + 30, (y + sy) / 2 + 8
+            ang = math.degrees(math.atan2(sy - y, sx - x))
+            fd = font("Inter-Bold.otf", 24)
+            tw = int(fd.getlength("ABOUT 25 KM")) + 36
+            pill = Image.new("RGBA", (tw, 44), (0, 0, 0, 0))
+            dd = ImageDraw.Draw(pill)
+            dd.rounded_rectangle([0, 0, tw - 1, 43], radius=22, fill=(16, 23, 38, int(245 * da)), outline=(150, 168, 200, int(220 * da)), width=2)
+            dd.text((tw / 2, 22), "ABOUT 25 KM", font=fd, fill=TEXT + (int(255 * da),), anchor="mm")
+            pill = pill.rotate(-ang, expand=True, resample=Image.BICUBIC)
+            f.img.alpha_composite(pill, (int(mx - pill.width / 2), int(my - pill.height / 2)))
 
     def three(self, f, fa, t, chk):
         """Drei Laender: Unterzeilen, Serben in Bosnien (Punkte: nur Andeutung, keine Zaehlung), Serbiens Wunsch, Feindschaft."""
@@ -561,14 +613,14 @@ class Programme(Scene):
             label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
         a = window(t, *self.T_ARMY, 0.4)
         card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("out in the hills, not in the city", fm, TEXT, 0.5), ("manoeuvres ended the day before", fm, TEXT, 0.5)], a)
-        aa = smooth(math.log(9000), math.log(30000), math.log(f.cw)) * window(t, self.T_ARMY[0] + 0.9, self.C[26] + 0.3, 0.3)
+        aa = smooth(math.log(9000), math.log(30000), math.log(f.cw)) * window(t, self.T_ARMY[0] + 0.9, self.C[38] + 0.3, 0.3)
         if aa > 0.01:
             chk = f.cw > 0.9 * ARMY_W
             x, y = f.scr(*TARCIN)
-            label(f, "Armee", x, y + 104, "THE ARMY", "Inter-Bold.otf", 26, RED, aa, 5, check=chk)
-            label(f, "Armee 2", x, y + 136, "manoeuvres near Tarčin · about 25 km away", "Inter-Medium.otf", 19, TEXT, aa, 0.5, check=chk)
+            label(f, "Armee", x, y + 138, "THE ARMY", "Inter-Bold.otf", 26, RED, aa, 5, check=chk)
+            label(f, "Armee 2", x, y + 170, "on manoeuvres in the hills near Tarčin", "Inter-Medium.otf", 19, TEXT, aa, 0.5, check=chk)
             x, y = f.scr(2300, 457)
-            label(f, "Sarajevo 2", x, y - 34, "SARAJEVO", "Inter-Bold.otf", 24, TEXT_WARM, aa, 5, check=chk)
+            label(f, "Sarajevo 2", x, y - 34, "SARAJEVO · THE MOTORCADE", "Inter-Bold.otf", 24, TEXT_WARM, aa, 5, check=chk)
         if city:
             x2, y2 = f.quay(1760)
             label(f, "Keine Soldaten", x2, y2 - 60, "NO SOLDIERS HERE", "Inter-Bold.otf", 22, (190, 205, 235), window(t, self.T_CORDON + 0.2, self.DUR - 1.6, 0.3), 4)

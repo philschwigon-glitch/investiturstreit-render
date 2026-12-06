@@ -743,6 +743,9 @@ def card(f, name, cx, top, lines, alpha=1.0, pad=(18, 12), fill=(10, 15, 25), bo
     """Kleine Tafel mit zentrierten Zeilen [(Text, Schrift, Farbe, Laufweite)]. cx = Mitte, top = Oberkante."""
     if alpha <= 0.01:
         return None
+    if os.environ.get("CARDLOG"):                           # fuer die Geraeuschspur: wann welche Tafel zu sehen ist
+        with open(os.environ["CARDLOG"], "a") as fh:
+            fh.write("%s\t%.3f\t%.3f\n" % (name, f.t, alpha))
     top = top + 12 * (1 - alpha) ** 2                       # gleitet beim Einblenden leicht nach oben
     d = ImageDraw.Draw(f.img)
     sizes = []

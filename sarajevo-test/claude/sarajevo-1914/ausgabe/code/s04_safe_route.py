@@ -66,7 +66,7 @@ class SafeRoute(Scene):
         self.T_START = WT[20][3] - 0.1                           # "here": sein alter Platz
         self.T_CROSS = (C[21] + 0.2, C[21] + 1.6)                # er wechselt die Strassenseite
         self.T_CORNER = WT[22][4] - 0.1
-        self.T_GHOST = (C[24] + 0.3, C[25] + 1.4)                # ein Wagen-Umriss faehrt die neue Route entlang
+        self.T_GHOST = (C[24] + 0.3, C[26] - 1.0)                # ein Wagen-Umriss faehrt die neue Route entlang
         self.T_CLOCK = C[26] + 0.1
         self.T_GO = C[27] + 2.0                                  # die Kolonne setzt sich in Bewegung
         self.BOX = (1030, 206, 810, 520)
@@ -143,7 +143,7 @@ class SafeRoute(Scene):
         # Wagen-Umriss auf der neuen Route: so wuerde er an der Ecke vorbeifahren
         u = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
         if 0 <= u <= 1:
-            gx = 2560 - (2560 - 2322) * u
+            gx = 2480 - (2480 - 2330) * u
             x, y = f.scr(gx, w.quay_y(gx) - 1.2 / MY)
             ga = window(u, 0, 1, 0.12)
             for k in range(5):                                  # Fahrtstreifen
@@ -301,7 +301,10 @@ class SafeRoute(Scene):
             A5, B5 = (2378, w.quay_y(2378), 34.0, 14.0, 26.0), (2382, w.quay_y(2382) + 2, 24.0, 6.0, 20.0)
             title = "NO. 5 · ON THE RIVERSIDE" if t < self.T_CROSS[0] else "NO. 5 · CROSSES THE ROAD" if t < self.T_CORNER else "NO. 5 · ON THE CORNER"
             gu = (t - self.T_GHOST[0]) / (self.T_GHOST[1] - self.T_GHOST[0])
-            gc = [w.s_of_x(2412 - 56 * gu)] if 0 <= gu <= 1 else None      # der Wagen auf der neuen Route: rast an der Ecke vorbei
+            gc = None
+            gx = 2480 - (2480 - 2330) * gu                                # dieselbe Fahrt wie der Kreis auf der Karte
+            if 0 <= gu <= 1 and 2340 < gx < 2440:                         # der Wagen auf der neuen Route: rast nach Westen an der Ecke vorbei
+                gc = [(gx, w.quay_y(gx) - 1.2 / MY, math.atan2((w.quay_y(gx - 2) - w.quay_y(gx)) * MY, -2 * MX), True)]
             if gc:
                 title = "THE CAR GOES STRAIGHT PAST"
             inset(f, "Modell Ecke", (96, 206, 810, 520), a, lerp5(A5, B5, k), title, note="Model · heights and figures assumed", cut=sweep(A5, B5),

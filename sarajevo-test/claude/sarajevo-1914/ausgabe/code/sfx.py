@@ -1,7 +1,7 @@
-"""Leise Geraeuschspur ("ASMR-artig") zu den Bildereignissen, rein synthetisch (numpy), ohne fremde Aufnahmen.
+"""Leise Geraeuschspur zu den Bildereignissen, nach der Auswahl aus der Hoerprobe (ausgabe/vertont/geraeusch-auswahl.html).
 
-Die Zeiten kommen aus den T_-Angaben der Szenen: jedes Bildereignis bekommt ein sehr leises Geraeusch.
-Aufruf:  python3 ausgabe/code/sfx.py AUSGABE.wav [A|B|C] [liste]
+Die Zeiten kommen aus den T_-Angaben der Szenen; die Texttafeln aus tafeln.tsv (Szene, Sekunde: wann eine Tafel erscheint).
+Aufruf:  python3 ausgabe/code/sfx.py AUSGABE.wav [liste]
 """
 import importlib, os, re, sys, wave
 import numpy as np
@@ -15,46 +15,35 @@ SCENES = [("s00_cold_open", "ColdOpen"), ("s01_programme", "Programme"), ("s02_s
 # Welches Bildereignis welches Geraeusch bekommt. Alles, was hier nicht steht (vor allem Texttafeln), bleibt still.
 KIND = [(r"^EXP$", "bomb"), (r"^SHOT$", "shots"), (r"^JUMP$", "splash"),
         (r"^(MAN|4|5|6|ONE|TWO|FIVE|SIX|THREE|PAIR|MEN|STEP)$", "dot"),                       # Punkte und Figuren erscheinen
-        (r"^(OUT|IN|EU|W_OUT|W_IN|W_BACK|PULL|FLY|NEAR|WIDE|ZOOM|CITY|BACK|NEXT|BIG|FACE|PHOTO|VIENNA|PRISON|37|TITLE)$", "move"),   # Kamera, Schnitt, grosses Bild
-        (r"^(GO|GHOST|LEAVE|THROW|TURN|ARRIVE|SCATTER|RUN)$", "pass"),                         # etwas faehrt oder fliegt vorbei
+        (r"^(OUT|IN|EU|W_OUT|W_IN|W_BACK|PULL|FLY|NEAR|WIDE|ZOOM|CITY|BACK|NEXT|BIG|FACE|PHOTO|VIENNA|PRISON|37|TITLE|THROW)$", "move"),   # Kamera, Schnitt, Wurf
+        (r"^(GO|GHOST|LEAVE|TURN|ARRIVE)$", "pass"),                                           # der Wagen faehrt
         (r"^(TL|ANNEX|LINE|FLOW|ROUTE|MEASURE|GUN|ULT|REPLY|INV|RU|DE_RU|DE_FR|BE|WAR|NEW|OLD|CROSS|DRAW|TWO_LINES|DASH|REM)$", "draw"),   # Linie, Pfeil
         (r"^(HIT|ROAD|FAIL|NOTENOUGH|NOMATTER|X|FRZ|CROWD|ARREST|DEAD)$", "thud")]
-VARIANT = {"A": {"dot": ("pop_bubbly", 0.5), "move": ("whoosh_soft_short", 0.30), "pass": ("whoosh_airy", 0.30), "shot": ("shot_a", 0.42)},
-           "B": {"dot": ("pop_glass", 0.4), "move": ("whoosh_light", 1.0), "pass": ("whoosh_light", 1.0), "shot": ("shot_b", 1.0)},
-           "C": {"dot": ("pop_select", 0.5), "move": ("whoosh_light", 0.7), "pass": ("whoosh_light", 0.7), "shot": ("shot_b", 0.6)}}
-FIXED = {"bomb": ("bomb", 1.6), "splash": ("splash", 0.55)}
-rng = np.random.default_rng(1914)
+# Gewaehlte Aufnahmen (Epidemic Sound ueber Higgsfield): Datei, Spitzenpegel in dB wie in der Hoerprobe, laengste Dauer in s.
+# "dot" 5 dB leiser als in der Hoerprobe (Wunsch).
+PICK = {"move": ("whoosh_crisp", -19, 1.6), "dot": ("pop_bloop", -26, 1.0), "draw": ("crayon", -23, 1.2), "pass": ("vintage_car", -19, 3.5),
+        "thud": ("boom_muffled", -18, 2.0), "bomb": ("bomb", -11, 4.0), "splash": ("splash", -15, 3.0), "shot": ("shot_a", -9, 1.8),
+        "card": ("paper_slide", -24, 1.0)}
+GAP = {"move": 4.0, "dot": 0.45, "draw": 1.1, "pass": 4.0, "thud": 1.1, "card": 2.0}      # Mindestabstand zum vorigen gleichen Geraeusch
 _cache = {}
 
 
-def clip(name):
-    """Eine Aufnahme als Mono-Signal (ffmpeg dekodiert)."""
-    if name not in _cache:
+def sound(kind):
+    """Eine Aufnahme als Mono-Signal: Stille am Anfang weg, gekuerzt, auf den Spitzenpegel gebracht (wie in der Hoerprobe)."""
+    if kind not in _cache:
         import subprocess
+        name, db, maxlen = PICK[kind]
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(SND, name + ".mp3"), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
                              capture_output=True, check=True).stdout
         x = np.frombuffer(raw, dtype="<i2").astype(np.float64) / 32768.0
-        n = min(len(x), int(0.05 * SR))
-        x[-n:] *= np.linspace(1, 0, n)
-        _cache[name] = x
-    return _cache[name]
-
-
-def lowpass(x, k):
-    c = np.cumsum(x)
-    return (c[k:] - c[:-k]) / k
-
-
-def sound(kind, var="A"):
-    if kind == "draw":                      # Linie oder Pfeil wird gezogen: leises Rauschen, das ansteigt und ausklingt (kam gut an)
-        n = int(0.75 * SR)
-        x = lowpass(rng.standard_normal(n + 24), 12)[:n] - lowpass(rng.standard_normal(n + 400), 200)[:n] * 0.3
-        t = np.arange(n) / n
-        return 0.060 * x * np.sin(np.pi * t) ** 2
-    if kind == "thud":                      # dumpfer, sehr leiser Schlag
-        return 0.055 * clip("boom_deep")[:int(1.2 * SR)] * np.exp(-np.arange(int(1.2 * SR))[:len(clip("boom_deep"))][:int(1.2 * SR)] / (0.35 * SR))
-    name, gain = FIXED[kind] if kind in FIXED else VARIANT[var][kind]
-    return gain * clip(name)
+        nz = np.nonzero(np.abs(x) > 0.02 * np.abs(x).max())[0]
+        x = x[max(0, nz[0] - 200):].copy()
+        if len(x) > maxlen * SR:
+            x = x[:int(maxlen * SR)]
+            n = int(0.5 * SR)
+            x[-n:] *= np.linspace(1, 0, n)
+        _cache[kind] = x / np.abs(x).max() * 10 ** (db / 20)
+    return _cache[kind]
 
 
 def events():
@@ -77,31 +66,45 @@ def events():
                 ev += [(x, kind, name) for x in vals]
             elif vals:
                 ev.append((vals[0], kind, name))
+        ev += [(x, "card", "Tafel") for x in CARDS.get(mod, [])]
         ev = sorted(e for e in ev if 0.3 <= e[0] < sc.DUR - 0.3)
-        last = -9
-        for t, kind, name in ev:            # nichts haeufen: leise Tafeltoene brauchen Abstand
-            if kind in ("dot", "thud", "draw", "move", "pass") and t - last < (0.45 if kind == "dot" else 1.7 if kind == "move" else 1.1):
+        last = {}
+        for t, kind, name in ev:            # nichts haeufen: jedes Geraeusch braucht Abstand zu seinesgleichen
+            if t - last.get(kind, -99) < GAP.get(kind, 0):
                 continue
-            last = t
+            if kind == "card" and any(abs(t - t2) < 0.6 for t2, k2, _ in ev if k2 != "card"):
+                continue                    # eine Tafel, die zusammen mit einem anderen Ereignis kommt, bleibt still
+            last[kind] = t
             out.append((sc.AUDIO0 + t, kind, mod.split("_")[0] + " " + name))
     return out
 
 
-def track(var="A", total=831.3):
+def cards():
+    out = {}
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tafeln.tsv")
+    if os.path.exists(p):
+        for line in open(p):
+            mod, t = line.split("\t")
+            out.setdefault(mod, []).append(float(t))
+    return out
+
+
+CARDS = cards()
+
+
+def track(total=831.3):
     ev = events()
-    buf = np.zeros(int((total + 4) * SR))
+    buf = np.zeros(int((total + 6) * SR))
     for t, kind, name in ev:
-        s = sound(kind, var)
-        i = int(t * SR) - (int(0.12 * SR) if kind in ("move", "pass") else 0)       # Whoosh beginnt kurz vor dem Bildereignis
-        i = max(0, i)
+        s = sound(kind)
+        i = max(0, int(t * SR) - (int(0.12 * SR) if kind == "move" else 0))       # Whoosh beginnt kurz vor dem Bildereignis
         buf[i:i + len(s)] += s[:len(buf) - i]
     return np.clip(buf, -0.9, 0.9), ev
 
 
 def main():
-    var = sys.argv[2] if len(sys.argv) > 2 else "A"
-    buf, ev = track(var)
-    if len(sys.argv) > 3:
+    buf, ev = track()
+    if len(sys.argv) > 2:
         for t, kind, name in ev:
             print("%7.2f  %-6s %s" % (t, kind, name))
     pcm = (buf * 32767).astype("<i2")
