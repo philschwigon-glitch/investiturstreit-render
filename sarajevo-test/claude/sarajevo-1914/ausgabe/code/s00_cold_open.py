@@ -102,7 +102,7 @@ class ColdOpen(Scene):
         return smooth(*self.T_CITY, t)
 
     def line_in(self, t):
-        return smoother(t / 1.25)                   # die Linie erscheint langsam (Wunsch), fertig kurz vor "That's a street"
+        return smoother(t / 0.7)                    # die Linie zieht sich zuegig ins Bild (Wunsch: schneller)
 
     def near(self, t):
         return self.T_NEAR[0] <= t < self.T_NEAR[1]
