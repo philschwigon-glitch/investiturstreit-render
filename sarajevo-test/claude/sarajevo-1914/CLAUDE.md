@@ -138,3 +138,14 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - Eine Datei pro Szene, 1920×1080, 30 Bilder pro Sekunde, gleiche Encoder-Einstellungen; am Ende ohne Neukodierung zusammenfügen.
 - `python3 code/render_real.py data/sarajevo-osm.txt bild.jpg` erzeugt das Referenzbild (benötigt Pillow, numpy und die Schrift Inter; der Schriftpfad steht oben in der Datei).
 - `code/render.py` und `code/styles.py` zeichnen eine erfundene Stadt. Sie dienen nur als Vorlage für Zeitplan, Kamerafahrt und Untertitel.
+
+## Musikproben (Stand 6.12.2026 abends)
+- Nutzer hat neun Envato-Stücke als Zips in Google Drive gelegt (Ordner-ID `1DKZgJCBjKlbbY_GprlJZ6rcoEuwqj7Zk`); Download per
+  `curl -L 'https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t'` (Hosts in der Umgebung erlaubt).
+  Der Drive-Connector selbst taugt nur zum Auflisten (liefert Inhalte als Base64 in den Kontext). Musik liegt nicht im Repo.
+- Hörproben nur Ton mit `ausgabe/code/musikprobe.py` (Musik -33 LUFS, Stimme -14,3 LUFS; Abschnitt 3+4 mit -31), als Seite
+  mit eigenen mp3-Dateien: https://claude.ai/artifact/EPCDAfuMYYotFnREnNRUcf
+- Zur Wahl: 1A Intimate Documentary Piano, 1B Dark Documentary Underscore, 1C Suspenses Sci-Fi Documentary; 2A Tension
+  Investigation, 2B Suspense Pulse Ambient; 3 Countdown Suspense Pulse (Versatz 30,5 s, Höhepunkt auf dem ersten Schuss
+  536,67 s, harter Schnitt); 4 Slow Sad Ominous Cinematic Piano ab 542 s; 5A Epic Strings Trailer (ab 675,5 s), 5B Dramatic Tension.
+- Erst nach der Entscheidung des Nutzers in den Film mischen.

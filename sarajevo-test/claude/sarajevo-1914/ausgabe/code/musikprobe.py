@@ -1,15 +1,63 @@
-"""Hoerproben: Stimme + Geraeusche + Musik fuer einen Abschnitt, nur Ton.
-Aufruf: python3 ausgabe/code/musikprobe.py SFX.wav MUSIK.mp3 START ENDE OUT.mp3 [dB]
-Musik wird bei Bedarf wiederholt, 2 s ein- und 3 s ausgeblendet."""
+"""Hoerproben nur Ton: Stimme + Geraeusche + Musik fuer einen Filmausschnitt.
+Aufruf: python3 ausgabe/code/musikprobe.py SFX.wav OUT.mp3 START ENDE  SPUR [SPUR ...]
+SPUR = datei:filmstart:filmende:versatz:lufs:ein:aus  (Zeiten in Filmsekunden, versatz = Stelle im Stueck,
+ein/aus = Blenden in s; aus=0 heisst harter Schnitt). Zu kurze Stuecke laufen mit 4 s Ueberblendung weiter."""
 import subprocess, sys
-sfx, mus, a, b, out = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]
-db = float(sys.argv[6]) if len(sys.argv) > 6 else -24.0
-d = b - a
-fc = (f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,aresample=44100,apad[v];"
-      f"[1:a]atrim={a}:{b},asetpts=PTS-STARTPTS,aresample=44100,apad[s];"
-      f"[2:a]aresample=44100,loudnorm=I=-16:TP=-2:LRA=9,volume={db + 16}dB,"
-      f"afade=t=in:d=2,afade=t=out:st={d - 3}:d=3[m];"
-      f"[v][s][m]amix=inputs=3:duration=shortest:normalize=0[o]")
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", "audio/Sarajevo F5c komplett.mp3", "-i", sfx,
-                "-stream_loop", "-1", "-i", mus, "-filter_complex", fc, "-map", "[o]", "-t", str(d),
-                "-c:a", "libmp3lame", "-b:a", "128k", out], check=True)
+import numpy as np
+SR = 44100
+VOICE = "audio/Sarajevo F5c komplett.mp3"
+
+def load(path, a=None, b=None):
+    cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(a), "-t", str(b - a)] if a is not None else []) + \
+          ["-i", path, "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"]
+    return np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, dtype=np.float32).reshape(-1, 2).copy()
+
+def lufs(path):
+    out = subprocess.run(["ffmpeg", "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float([l for l in out.splitlines() if l.strip().startswith("I:")][-1].split()[1])
+
+def bed(path, offset, n, level):
+    x = load(path) * 10 ** ((level - lufs(path)) / 20)
+    env = np.abs(x).max(axis=1)
+    live = np.nonzero(env > 10 ** (-50 / 20))[0]
+    x = x[live[0]:live[-1] + 1]
+    X = int(4 * SR)
+    out = np.zeros((n + len(x), 2), dtype=np.float32)
+    seg, pos = x[int(offset * SR):], 0
+    while pos < n:
+        s = seg.copy()
+        if pos:
+            s[:X] *= np.linspace(0, 1, X)[:, None]
+        s[-X:] *= np.linspace(1, 0, X)[:, None] if pos + len(s) < n + X else 1
+        out[pos:pos + len(s)] += s[:len(out) - pos]
+        pos += len(s) - X
+        seg = x
+    return out[:n]
+
+def mix(sfx, a, b, tracks):
+    n = int((b - a) * SR)
+    y = np.zeros((n, 2), dtype=np.float32)
+    for src in (load(VOICE, a, b), load(sfx, a, b)):
+        y[:min(n, len(src))] += src[:n]
+    for path, t0, t1, off, level, fin, fout in tracks:
+        i0, i1 = int((t0 - a) * SR), int((t1 - a) * SR)
+        m = bed(path, off, i1 - i0, level)
+        if fin:
+            k = int(fin * SR); m[:k] *= np.linspace(0, 1, k)[:, None]
+        if fout:
+            k = int(fout * SR); m[-k:] *= np.linspace(1, 0, k)[:, None]
+        else:
+            k = int(0.02 * SR); m[-k:] *= np.linspace(1, 0, k)[:, None]
+        y[i0:i1] += m
+    return np.clip(y, -1, 1)
+
+if __name__ == "__main__":
+    sfx, out, a, b = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
+    tr = []
+    for s in sys.argv[5:]:
+        p = s.rsplit(":", 6)
+        tr.append((p[0],) + tuple(float(v) for v in p[1:]))
+    y = mix(sfx, a, b, tr)
+    codec = ["-c:a", "pcm_s16le"] if out.endswith(".wav") else ["-c:a", "libmp3lame", "-b:a", "112k"]
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-"] + codec + [out],
+                   input=y.tobytes(), check=True)
