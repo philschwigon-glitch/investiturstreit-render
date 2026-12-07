@@ -7,6 +7,7 @@ import moderngl
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
+import innen
 
 A0 = 276.4                      # Beginn in der Aufnahme
 X_ZONE0, X_ZONE1 = 560.0, 330.0 # Sperrgebiet (steht fuer 5 km)
@@ -15,6 +16,31 @@ X_TOWER, X_DOG, X_SAND = 262.0, 225.0, 180.0
 X_MINE0, X_MINE1 = 131.0, 108.0   # Minenfeld: 23 m breit, drei Reihen, zwischen zwei Zaeunen
 X_LAST = 60.0                   # letzter Zaun mit Selbstschussanlagen
 YW = 900.0                      # halbe Laenge des gezeigten Grenzabschnitts (laeuft durch das ganze Bild)
+KY = math.pi / YW               # Grundfrequenz in y: alles, was sich wiederholt, ist in y periodisch (keine Kachelnaht)
+GX, GY = X_LAST + 16.0, -8.0    # Posten, der anlegt
+RX, RY = X_LAST + 0.42, 2.0     # der Mann am letzten Zaun
+T_RUN, T_ARR, T_SHOT = 328.9, 330.2, 332.5      # er laeuft los / erreicht den Zaun / Schuss ("allowed to shoot")
+TREE = (0.085, 0.17, 0.145)
+
+def patches(x, y):
+    """Muster aus Feldern und Waldstuecken im Sperrgebiet (in y periodisch)."""
+    return np.sin(x / 90.0 + 1.3) * np.cos(y * 4 * KY) + 0.5 * np.sin(x / 40.0 + y * 7 * KY)
+
+def skirt():
+    """Fernes Land beiderseits des Modells (x ausserhalb des Baumbereichs): Wald als bucklige dunkle Flaeche, Felder flach.
+    Damit laufen Wald und Land in der Aufsicht und zum Horizont weiter; in y periodisch wie alles andere."""
+    g = Geo(); rng = np.random.default_rng(8)
+    for x0, x1, st in ((-9000.0, -690.0, 30.0), (1140.0, 10000.0, 30.0)):
+        xs = np.arange(x0, x1 + 0.1, st); ys = np.linspace(-YW, YW, 61); X, Y = np.meshgrid(xs, ys)
+        F = np.ones_like(X) if x0 < 0 else np.clip((patches(X, Y) - 0.15) * 5.0 + 0.5, 0, 1)
+        h = rng.normal(0, 1, X.shape); h[-1] = h[0]; c = rng.normal(0, 1, X.shape); c[-1] = c[0]
+        Z = F * (10.0 + 2.5 * h) - 0.7 * (1 - F)
+        C = F[..., None] * np.array(TREE) * 0.80 * (1 + 0.22 * c[..., None]) + (1 - F[..., None]) * np.array((0.27, 0.36, 0.31)) * (1 + 0.05 * c[..., None])
+        P = np.stack([X, Y, Z], -1); N = np.zeros_like(P); N[..., 2] = 1.0
+        q = lambda A: np.stack([A[:-1, :-1], A[:-1, 1:], A[1:, 1:], A[1:, :-1]], 2).reshape(-1, 4, A.shape[-1])
+        T_ = lambda A: np.concatenate([A[:, [0, 1, 2]], A[:, [0, 2, 3]]], 0)
+        g.tris(T_(q(P)), T_(q(C.astype(np.float32))), 0.0, T_(q(N)))
+    return g
 
 def ground():
     g = Geo(); rng = np.random.default_rng(5)
@@ -59,23 +85,57 @@ def tower(g, x, y, h=10.0):
     g.box((x - 0.25, y - 0.25, h + 2.5), (x + 0.25, y + 0.25, h + 3.0), (0.30, 0.30, 0.32))   # Scheinwerfer
 
 def dog_geo(ph=0.0):
-    """Schaeferhund (Blick +x), ph = Laufphase (Beine schwingen)."""
-    g = Geo(); tan = (0.52, 0.38, 0.22); blk = (0.12, 0.10, 0.09)
-    def part(c0, c1, col, ang=0.0, piv=(0, 0, 0)):
-        b = Geo(); b.box(c0, c1, col); d = b.data(); P = d[:, :3] - np.array(piv, np.float32); N = d[:, 3:6].copy()
-        ca, sa = math.cos(ang), math.sin(ang); R_ = np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]], np.float32)
-        d[:, :3] = P @ R_.T + np.array(piv, np.float32); d[:, 3:6] = N @ R_.T
-        g.p.append(d[:, :3]); g.n.append(d[:, 3:6]); g.c.append(d[:, 6:9]); g.e.append(d[:, 9])
-    part((-0.10, -0.15, 0.42), (0.42, 0.15, 0.78), tan); part((-0.50, -0.13, 0.40), (-0.08, 0.13, 0.70), tan, 0.16, (-0.1, 0, 0.55))      # Brust, Kruppe (abfallend)
-    part((-0.46, -0.155, 0.62), (0.40, 0.155, 0.80), blk)                                                                         # Sattel
-    part((0.30, -0.10, 0.62), (0.52, 0.10, 1.02), tan, 0.55, (0.36, 0, 0.70))                                                      # Hals
-    part((0.50, -0.105, 0.86), (0.78, 0.105, 1.08), tan); part((0.76, -0.06, 0.86), (1.00, 0.06, 0.98), blk)                       # Kopf, Schnauze
-    part((0.52, -0.10, 1.08), (0.60, -0.04, 1.22), blk); part((0.52, 0.04, 1.08), (0.60, 0.10, 1.22), blk)                         # Ohren
-    part((-0.86, -0.04, 0.50), (-0.46, 0.04, 0.60), blk, -0.7, (-0.48, 0, 0.56))                                                   # Rute
-    sw = 0.55 * math.sin(ph)
-    for lx, ly, a in ((0.30, -0.13, sw), (0.30, 0.07, -sw), (-0.40, -0.13, -sw), (-0.40, 0.07, sw)):
-        part((lx - 0.045, ly, 0.0), (lx + 0.045, ly + 0.07, 0.46), tan, a, (lx, ly, 0.46))
+    """Schaeferhund im Trab (Blick +x, Pfoten auf z=0), ph = Laufphase. Rundes Modell aus Kegelstuempfen und Kugeln."""
+    g = Geo(); tan = (0.56, 0.40, 0.22); dk = (0.10, 0.085, 0.075); lt = (0.66, 0.52, 0.32)
+    L = innen.limb; bob = 0.018 * math.sin(2 * ph); B = np.array([0, 0, bob])
+    def ball(c, r, col, seg=12): innen.add(g, Geo().sphere((0, 0, 0), 1.0, col, 0.0, seg, 8), innen.tr(*(np.array(c) + B)) @ innen.sc(*r))
+    ball((0.17, 0, 0.60), (0.25, 0.150, 0.185), tan); ball((-0.24, 0, 0.565), (0.25, 0.135, 0.165), tan)                  # Brust, Kruppe
+    L(g, np.array([-0.30, 0, 0.555]) + B, np.array([0.22, 0, 0.585]) + B, 0.150, 0.165, lt, 12)                         # Bauch
+    ball((-0.06, 0, 0.665), (0.40, 0.142, 0.105), dk)                                                                  # Sattel
+    L(g, np.array([0.30, 0, 0.66]) + B, np.array([0.50, 0, 0.885]) + B, 0.125, 0.085, tan, 10)                          # Hals
+    hd = np.array([0.555, 0, 0.935 + 0.012 * math.sin(2 * ph + 1.0)]) + B
+    ball(hd - B, (0.115, 0.092, 0.098), tan); L(g, hd + (0.05, 0, -0.02), hd + (0.275, 0, -0.065), 0.058, 0.036, dk, 8)    # Kopf, Fang
+    ball(hd - B + (0.285, 0, -0.062), (0.030, 0.030, 0.028), (0.03, 0.03, 0.03), 8)                                    # Nase
+    L(g, hd + (0.07, 0, -0.075), hd + (0.235, 0, -0.115), 0.036, 0.022, dk, 6)                                          # Unterkiefer (hechelt)
+    L(g, hd + (0.12, 0, -0.095), hd + (0.215, 0.012, -0.135), 0.020, 0.012, (0.80, 0.36, 0.34), 6)                      # Zunge
+    for sy in (-1, 1):
+        L(g, hd + (-0.035, sy * 0.058, 0.060), hd + (-0.050, sy * 0.078, 0.215), 0.042, 0.006, dk, 6)                   # Stehohren
+        ball(hd - B + (0.075, sy * 0.062, 0.030), (0.013, 0.010, 0.013), (0.02, 0.02, 0.02), 6)
+    L(g, np.array([0.335, 0, 0.74]) + B, np.array([0.39, 0, 0.80]) + B, 0.112, 0.100, (0.34, 0.20, 0.12), 10)           # Halsband
+    w = 0.10 * math.sin(2 * ph); t0 = np.array([-0.46, 0, 0.60]) + B                                                    # Rute (buschig, schwingt)
+    t1 = t0 + (-0.17, w * 0.5, -0.13); t2 = t1 + (-0.15, w, -0.10); t3 = t2 + (-0.10, w * 0.6, 0.02)
+    L(g, t0, t1, 0.050, 0.058, tan, 8); L(g, t1, t2, 0.058, 0.050, dk, 8); L(g, t2, t3, 0.050, 0.012, dk, 8)
+    for lx, ly, off, front in ((0.25, -0.085, 0.0, 1), (0.25, 0.085, math.pi, 1), (-0.33, -0.085, math.pi, 0), (-0.33, 0.085, 0.0, 0)):   # Trab: diagonale Paare
+        a = 0.52 * math.sin(ph + off); lift = max(0.0, math.cos(ph + off))                # Schwung, angehobene Pfote in der Vorfuehrphase
+        hip = np.array([lx, ly, 0.50 if front else 0.52]) + B; up = 0.25 if front else 0.24; lo = 0.50 - up + 0.02
+        if front: knee = hip + (math.sin(a) * up, 0, -math.cos(a) * up); b_ = a - 0.9 * lift
+        else: knee = hip + (math.sin(a + 0.35) * up, 0, -math.cos(a + 0.35) * up); b_ = a - 0.45 - 0.7 * lift
+        paw = knee + (math.sin(b_) * lo, 0, -math.cos(b_) * lo); paw[2] = max(paw[2], 0.035)
+        L(g, hip, knee, 0.062 if front else 0.075, 0.040, tan, 8); L(g, knee, paw, 0.038, 0.028, lt, 8)
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, lt, 0.0, 8, 6), innen.tr(paw[0] + 0.02, paw[1], paw[2]) @ innen.sc(0.055, 0.036, 0.034))
     return g
+
+def guard_fig(u=None, turn=0.0):
+    """Grenzposten (allgemeine Figur, Blick +x). u = None: steht, Gewehr umgehaengt. u = 0..1: Gewehr vor dem Koerper -> im Anschlag.
+    Gibt (Netz, Muendung, Schussrichtung) in Figurkoordinaten zurueck."""
+    coat, legs = (0.33, 0.37, 0.30), (0.30, 0.34, 0.28); metal = (0.16, 0.16, 0.18); wood = (0.36, 0.22, 0.12)
+    if u is None: kw = dict(arms=((0.06, 0.12), (0.10, 0.9)), turn=turn)
+    else:
+        m = lambda a, b: a + (b - a) * u
+        kw = dict(arms=((m(0.95, 1.36), m(1.05, 0.22)), (m(0.35, 0.72), m(1.50, 1.55))), spread=m(-0.30, -0.50), turn=m(0.0, 0.30) + turn, lean=m(0.0, 0.10), nod=m(0.0, 0.06), step=m(0.0, 0.45))
+    g = innen.figur(h=1.78, coat=coat, legs=legs, hair=(0.25, 0.22, 0.18), **kw); hands, head = g.hands, g.head
+    hx = innen.tr(*head) @ innen.rz(kw.get("turn", 0.0))
+    innen.add(g, Geo().revolve([(0.0, 0.085), (0.128, 0.085), (0.150, 0.150), (0.0, 0.165)], 12, (0.30, 0.34, 0.27)), hx)      # Schirmmuetze
+    innen.add(g, Geo().box((0.06, -0.09, 0.082), (0.19, 0.09, 0.097), (0.07, 0.07, 0.07)), hx)
+    g.box((-0.125, -0.20, 0.985), (0.125, 0.20, 1.035), (0.12, 0.10, 0.08))                                                 # Koppel
+    if u is None:                                                                                                         # Gewehr auf dem Ruecken
+        innen.limb(g, (-0.17, -0.14, 0.82), (-0.15, 0.10, 1.74), 0.016, 0.014, metal, 6); innen.limb(g, (-0.17, -0.14, 0.82), (-0.165, -0.07, 1.10), 0.034, 0.024, wood, 6)
+        return g, None, None
+    L_, R_ = np.array(hands[0]), np.array(hands[1]); d = L_ - R_; d[2] *= (1 - u); d[2] += 0.02 * u; d /= np.linalg.norm(d)
+    butt = R_ - d * 0.32; muz = L_ + d * 0.46
+    innen.limb(g, butt, R_ + d * 0.10, 0.040, 0.026, wood, 8); innen.limb(g, R_ + d * 0.05, L_ + d * 0.12, 0.026, 0.022, wood, 8); innen.limb(g, R_, muz, 0.013, 0.011, metal, 6)
+    innen.limb(g, R_ + d * 0.14 + (0, 0, -0.02), R_ + d * 0.22 + (0, 0, -0.26), 0.022, 0.020, metal, 6)                      # Magazin
+    return g, muz, d
 
 def house(g, x, y, w, d, h, col):
     g.box((x - w / 2, y - d / 2, 0), (x + w / 2, y + d / 2, h), col)

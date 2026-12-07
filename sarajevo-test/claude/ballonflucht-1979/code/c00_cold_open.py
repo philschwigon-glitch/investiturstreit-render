@@ -1,4 +1,5 @@
-"""Cold Open (0:00-1:08) – Probe im neuen 3D-Baustein. Zeiten aus der Mitschrift der Aufnahme."""
+"""Cold Open (0:00-1:08). Zeiten: Wortanfaenge der Aufnahme (faster-whisper small.en, Wortzeiten; Abgleich mit quellen/transkript.srt).
+Fassung 3: Figuren mit Haltung (innen.cast), Umland (Staedte, Strassen, durchgehende Grenze), jede Einblendung auf dem Wort."""
 import math, sys, os
 import moderngl
 import numpy as np
@@ -6,6 +7,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 from welt import Welt, ZIEL
 import modelle as mo
+import innen as I
+from umland import Umland
+
+def crew():
+    """Acht Figuren auf der Plattform (allgemeine Modelle, Stellung angenommen) -> vier Netze: Vaeter, Muetter, drei Kinder, Juengster."""
+    z = 0.16; out = lambda x, y: math.atan2(y, x)
+    def at(g, f, x, y, ang, dz=0.0, fx=0.0, fy=0.0):
+        c, s_ = math.cos(ang), math.sin(ang); I.put(g, f, x + c * fx - s_ * fy, y + s_ * fx + c * fy, z + dz, ang)
+    fa, mu, ki, ba = Geo(), Geo(), Geo(), Geo()
+    r = 0.66; C = lambda deg, rad=r: (rad * math.cos(math.radians(deg - 90)), rad * math.sin(math.radians(deg - 90)))   # -90: Mutter mit Kind zur Kamera (11-14 s)
+    # Vater 1 (hintere Ecke): zur Mitte gewandt, eine Hand am Brenner, Blick nach oben in die Huelle
+    x, y = C(135); at(fa, I.cast("peter", arms=((0.25, 0.5), (2.05, 0.55)), nod=-0.45), x, y, out(-x, -y))
+    # Vater 2 (Seite): nach aussen, eine Hand an der Leine, schaut zum Waldrand
+    x, y = C(-90, 0.56); at(fa, I.cast("guenter", arms=((1.0, 0.75), (0.3, 0.5)), turn=0.6), x, y, out(x, y))
+    # Mutter 1 traegt den Zweijaehrigen, Kopf zu ihm geneigt
+    x, y = C(45, 0.60); a = out(x, y); at(mu, I.cast("doris", arms=((0.95, 1.45), (0.95, 1.45)), nod=0.35, lean=0.06), x, y, a)
+    at(ba, I.cast("baby", sit=True, seat=0.0, arms=((1.5, 0.5), (1.5, 0.5)), nod=0.2, lean=0.15), x, y, a + math.pi, dz=0.92, fx=-0.30, fy=0.03)
+    # Mutter 2: Arm um den Fuenfjaehrigen, zu ihm hinuntergebeugt
+    x, y = C(-45); at(mu, I.cast("petra", arms=((0.75, 0.5), (0.3, 0.5)), spread=0.35, nod=0.45, lean=0.12, turn=0.5), x, y, out(x, y))
+    x, y = C(-4, 0.60); at(ki, I.cast("sohn", arms=((0.2, 0.3), (1.3, 0.6)), nod=0.1), x, y, out(x, y))
+    # die beiden Grossen: Haende an der Waescheleine
+    x, y = C(90, 0.58); at(ki, I.cast("frank", arms=((1.0, 0.75), (1.0, 0.75)), lean=0.08, turn=-0.4), x, y, out(x, y))
+    x, y = C(-135, 0.70); at(ki, I.cast("andreas", arms=((1.2, 0.6), (1.2, 0.6)), lean=0.1, turn=-0.45, nod=-0.1), x, y, out(x, y))
+    return fa, mu, ki, ba
 
 class ColdOpen:
     name, out, DUR = "c00-cold-open", "probe-cold-open.mp4", 68.2
@@ -24,7 +49,7 @@ class ColdOpen:
         C = w.countries(0.0); self.c_east, self.c_west, self.c_rest, self.c_berlin = R.mesh(C["ost"]), R.mesh(C["west"]), R.mesh(C["rest"]), R.mesh(C["berlin"])
         self.inner = R.lines(w.inner_border(0.0))
         envs, self.envcol = mo.envelope(); self.env = [R.mesh(e) for e in envs]
-        self.platform = R.mesh(mo.platform()); self.people = [R.mesh(mo.people(i)) for i in ((0, 1), (2, 3), (4, 5, 6), (7,))]; self.flame = R.mesh(mo.flame())
+        self.platform = R.mesh(mo.platform()); self.people = [R.mesh(g) for g in crew()]; self.flame = R.mesh(mo.flame())
         up = lambda L: [l + np.array([0, 0, h0], np.float32) for l in L]
         self.rails, self.ropes = R.lines(up(mo.rails())), R.lines(up(mo.ropes()))
         L, wins, box, self.BH = mo.building(); self.b_lines, self.b_wins, self.b_box = R.lines(L), R.lines(wins), R.mesh(box)
@@ -32,11 +57,31 @@ class ColdOpen:
         self.M0 = np.eye(4); self.M0[2, 3] = h0                       # Modelle auf Gelaendehoehe am Startplatz
         self.MB = np.eye(4); self.MB[:3, 3] = (17.0, -6.0, h0)        # Vergleichshaus neben dem Ballon
         self.pc = mo.panel_centers()
+        # Grenze ohne Ende: wo die genaue Linie (OSM, Thueringen/Bayern) aufhoert, setzt die grobe (Natural Earth) fort – nie beide uebereinander
+        from scipy.spatial import cKDTree
+        B = np.asarray(w.border()); tree = cKDTree(B[:, :2]); rest = []
+        for L in w.inner_border(0.0):
+            L = np.asarray(L, np.float64); far_ = tree.query(L[:, :2])[0] > 2500.0; i = 0
+            while i < len(L):
+                if not far_[i]: i += 1; continue
+                j = i
+                while j < len(L) and far_[j]: j += 1
+                seg = L[max(i - 1, 0):min(j + 1, len(L))].copy(); seg[:, 2] = w.height(seg[:, 0], seg[:, 1]) + 30.0
+                if len(seg) > 1: rest.append(seg.astype(np.float32))
+                i = j
+        self.border_rest = R.lines(rest)
+        P = B; self.bpic = tuple(float(v) for v in P[np.argmin(np.abs(P[:, 0] - 3600.0) + 1e3 * (np.abs(P[:, 1] + 9000) > 4000))])
+        self.um = Umland(R, w, terrain=False)                      # Staedte, Strassen, durchgehende Grenze (Gelaende ist schon da)
 
     # Zeitplan (Sekunden der Aufnahme)
-    T = dict(people=5.0, fathers=8.0, mothers=9.2, children=10.3, youngest=11.6, plate=14.2, line=16.0, above=18.2, tall=19.0,
-             made=22.4, umbrella=24.9, tent=27.2, sheets=28.0, south=29.5, border=31.3, fences=32.6, mines=33.5, soldiers=34.2,
-             cross=38.5, strange=43.0, german=44.6, other=45.9, also=48.3, sees=50.2, over=52.5, light=54.6, why=57.9, g2g=60.5, back=63.2)
+    # Wortanfaenge: eight 5.14 | fathers 8.26 (two 7.94) | mothers 9.36 (two 9.22) | four 10.38 | youngest 11.86 | steel 15.08 | clothesline 16.30 |
+    # above 18.26 | eight-story 20.58 | made 22.56 | in secret 23.98 | at night 24.90 | umbrella 26.16 | tent 27.38 | bedsheets 28.26 | south 30.28 |
+    # border 31.60 | fences 32.62 | mines 33.62 | soldiers 34.68 | cross. 37.36 | crossing 38.80 | German 44.82 | also 48.54 | Germany 49.06 |
+    # light 55.84 | Why 57.92 | children's 59.48 | Germany 60.92 | Germany 62.00 | one 65.94 | two 67.32
+    T = dict(people=5.05, fathers=7.9, mothers=9.15, children=10.3, youngest=11.65, plate=15.0, line=16.2, above=18.2, tall=20.45,
+             made=22.4, secret=23.9, night=24.85, umbrella=26.1, tent=27.2, sheets=28.0, south=29.5, border=31.5, fences=32.55, mines=33.55, soldiers=34.5,
+             gone=38.3, cross=38.7, strange=43.0, german=44.7, other=45.9, also=48.5, sees=50.2, over=52.5, light=55.75, why=57.9, cut=60.45,
+             g1=60.85, g2=61.95, back=63.2, one=65.85, two=67.25)
 
     def ground(self, d, a=1.0):
         """Gelaende zeichnen; der Wald (nur am Startplatz erfasst) blendet in der Fernsicht aus."""
@@ -50,13 +95,14 @@ class ColdOpen:
     def cam(self, t):
         h = self.h0
         K = [(0.0, (0, 0, h + 12, 2400, 20, 26)), (5.2, (0, 0, h + 9, 130, -8, 12)),
-             (7.6, (0, 0, h + 1.25, 8.6, -30, 8)), (14.0, (0, 0, h + 1.15, 8.0, -85, 11)),
+             (7.6, (0, 0, h + 1.3, 6.6, -30, 7)), (14.0, (0, 0, h + 1.2, 6.2, -85, 10)),
              (18.0, (0, 0, h + 0.9, 5.6, -120, 14)), (19.2, (0, 0, h + 0.9, 5.6, -124, 12)),
              (22.2, (5, -2, h + 13.5, 82, -160, 3)), (29.2, (2, 0, h + 16.5, 60, -235, -3)),
              (32.8, (0, -700, h + 20, 1700, -180, 12)), (38.3, (0, -3600, h, 7000, -172, 21)),
              (44.6, (0, -40000, 0, 560000, 0, 80)), (49.9, (-40000, 60000, 0, 1000000, 0, 86)),
              (50.2, (-40000, 60000, 0, 1000000, 0, 86)), (50.2, (0, 0, h + 9, 50, 320, 5)),
-             (57.6, (0, 0, h + 12.5, 64, 295, 2)), (60.3, (0, -6500, h, 24000, 360, 52)), (63.4, (0, -7000, h, 26000, 360, 56)),
+             (57.3, (0, 0, h + 12.0, 62, 296, 2)), (59.6, (0, 0, h + 1.15, 5.9, 280, 8)), (60.45, (0, 0, h + 1.15, 5.6, 273, 8)),
+             (60.45, (0, -6500, h, 24000, 360, 52)), (63.4, (0, -7000, h, 26000, 360, 56)),
              (66.0, (-40000, 60000, 0, 950000, 360, 86)), (68.2, (-40000, 60000, 0, 1020000, 360, 87))]
         return campath(K, t)
 
@@ -64,8 +110,12 @@ class ColdOpen:
         R, T, h0, M0 = self.R, self.T, self.h0, self.M0
         cam = self.cam(t); d = cam.dist
         fire = ramp(t, T["light"], T["light"] + 0.5) * (0.86 + 0.14 * math.sin(t * 23.0) * math.sin(t * 7.3))
+        fire *= 1.0 - 0.72 * ramp(t, 57.6, 59.5) * (t < T["cut"])   # Nahaufnahme der Kinder: Blende zu (sonst ueberstrahlt)
         far = ramp(math.log10(d), 4.85, 5.45)                    # 0 = Gelaende, 1 = Europakarte
         zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far); self.zs = zs   # Relief in der Fernsicht ueberhoeht
+        # Grenze: erscheint auf "border"; am Schluss ("go back to the moment one country became two") erst weg, auf "two" wieder da
+        split = 1.0 if t < T["back"] else ramp(t, T["two"], T["two"] + 0.5)
+        bord = ramp(t, T["border"] - 0.1, T["border"] + 0.5) if t < T["back"] else (1 - ramp(t, 64.0, 65.0)) + split
         R.hide = 14.0 * (1 - ramp(d, 1800.0, 3000.0)) if d < 8000 else 0.0                       # Schneise zur Kamera von Anfang an (kein Aufspringen)
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
@@ -83,10 +133,19 @@ class ColdOpen:
         # Europakarte (flach, unbeleuchtet) blendet ueber das Gelaende
         if far > 0.0:
             R.ctx.disable(moderngl.DEPTH_TEST)
-            ge = pulse(t, T["german"], T["german"] + 2.6, 0.3, 0.9) + pulse(t, 65.8, 68.2, 0.4, 0.1) * 0.4; gw = pulse(t, T["also"], T["also"] + 1.7, 0.3, 0.9) + pulse(t, 65.8, 68.2, 0.4, 0.1) * 0.4
-            for m, c in ((self.c_rest, (0.085, 0.115, 0.17)), (self.c_west, tuple(x * (1 + 0.45 * gw) for x in (0.16, 0.34, 0.50))), (self.c_east, tuple(x * (1 + 0.3 * ge) for x in (0.62, 0.26, 0.20))), (self.c_berlin, (0.30, 0.30, 0.36))):
+            ge = pulse(t, T["german"], T["german"] + 2.6, 0.3, 0.9) + ramp(t, T["two"], T["two"] + 0.5) * 0.4; gw = pulse(t, T["also"], T["also"] + 1.7, 0.3, 0.9) + ramp(t, T["two"], T["two"] + 0.5) * 0.4
+            one = (0.27, 0.33, 0.42)                                 # "one country": beide Teile in einer Farbe, bis "became two"
+            U = lambda c: tuple(mix(one[i], c[i], split) for i in range(3))
+            for m, c in ((self.c_rest, (0.085, 0.115, 0.17)), (self.c_west, U(tuple(x * (1 + 0.45 * gw) for x in (0.16, 0.34, 0.50)))), (self.c_east, U(tuple(x * (1 + 0.3 * ge) for x in (0.62, 0.26, 0.20)))), (self.c_berlin, U((0.30, 0.30, 0.36)))):
                 R.draw(m, lit=0, tint=(*c, 1), zs=1, alpha=min(far, 0.9999) if far < 1 else 1.0)
             R.ctx.enable(moderngl.DEPTH_TEST)
+        # Umland: Staedte als Lichter, Strassen, Grenze durchgehend (nicht in den Naheinstellungen am Ballon)
+        if d > 600:
+            self.um.draw(cam, 1.0, ta=t, tint=0.0, roads=0.8, lights=1.0 - 0.7 * far, border=0.0, outline=0.0)
+            pu = 0.85 + 0.15 * math.sin(t * 3.0)
+            if far < 1 and bord > 0:
+                R.line(self.border, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False); R.line(self.border_rest, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False)
+            if far > 0 and bord > 0: R.line(self.inner, RED, 3.4, bord * far, 2.2, depth=False)
         # Ballon und Plattform
         if d < 30000:
             G = lambda a, b, k=1.0: tuple(c * k * pulse(t, a, b, 0.25, 0.7) for c in (1.0, 0.62, 0.18))
@@ -94,23 +153,23 @@ class ColdOpen:
             R.draw(self.platform, M0, glow=G(T["plate"], T["line"] - 0.1, 0.45))
             R.draw(self.people[0], M0, glow=G(T["fathers"], T["mothers"] + 0.1, 0.55))
             R.draw(self.people[1], M0, glow=G(T["mothers"], T["children"] + 0.1, 0.55))
-            kids = max(pulse(t, T["children"], T["youngest"] + 0.1, 0.25, 0.7), 0.0)
+            kids = max(pulse(t, T["children"], T["youngest"] + 0.1, 0.25, 0.7), 0.8 * pulse(t, 59.3, T["cut"] + 0.2, 0.3, 0.1))   # auch auf "their children's lives"
             R.draw(self.people[2], M0, glow=tuple(c * 0.55 * kids for c in (1.0, 0.62, 0.18)))
             R.draw(self.people[3], M0, glow=tuple(c * 0.55 * max(kids, pulse(t, T["youngest"], e_end, 0.25, 0.7)) for c in (1.0, 0.62, 0.18)))
             rl = pulse(t, T["line"], T["above"], 0.25, 0.7)
             R.line(self.rails, (0.85 + 0.15 * rl, 0.85 - 0.2 * rl, 0.80 - 0.55 * rl), 0.02 + 0.006 * rl, 1.0, 0.7 + 0.9 * rl, meters=True)
             R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True)
             for k, key in enumerate(("umbrella", "tent", "sheets")):
-                gl = pulse(t, T[key], T[key] + 2.2 if key != "sheets" else T["south"] + 0.3, 0.25, 0.9)
+                gl = pulse(t, T[key], {"umbrella": T["tent"] + 0.5, "tent": T[key] + 2.2, "sheets": T["south"] + 0.3}[key], 0.25, 0.9)
                 R.draw(self.env[k], M0, emis=0.10 + 1.5 * fire + 1.1 * gl, tint=(0, 0, 0, 0.55 * max(0.0, pulse(t, T["umbrella"], T["south"] + 0.3, 0.3, 0.6) - gl) * (1 - fire)))
             if fire > 0.01:
                 Mf = M0.copy(); Mf[2, 2] = 0.6 + 0.4 * fire + 0.08 * math.sin(t * 31)
                 Mf[2, 3] = h0 + 2.30 * (1 - Mf[2, 2])
                 R.draw(self.flame, Mf, emis=3.0 * fire, lit=0)
         # Vergleichshaus (Drahtmodell)
-        gb = pulse(t, T["tall"] - 0.3, T["made"] + 0.6, 0.8, 0.8)
+        gb = pulse(t, T["tall"], T["made"] + 1.3, 0.5, 0.8)
         if gb > 0:
-            up = ramp(t, T["tall"] - 0.3, T["tall"] + 1.6)
+            up = ramp(t, T["tall"], T["tall"] + 1.3)
             Mb = self.MB.copy(); Mb[2, 2] = max(up, 0.001)
             R.draw(self.b_box, Mb, alpha=0.10 * gb, lit=0)
             R.lprog["VP"].write((cam.VP @ Mb).T.astype("f4").tobytes())
@@ -118,74 +177,99 @@ class ColdOpen:
             R.line(self.b_wins, (0.55, 0.72, 1.0), 1.4, 0.7 * gb, 1.2)
             R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
         # Grenze
-        gr = ramp(t, T["border"] - 0.4, T["border"] + 1.2)
-        if gr > 0 and far < 1:
-            pls = 0.75 + 0.25 * math.sin(t * 3.0)
-            R.line(self.border, RED, 3.2, (1 - far), 2.4 * pls, to=1.0, frm=0.0, depth=False)
-        wy = pulse(t, T['g2g'] - 0.6, 66.0, 0.3, 1.2)
-        if wy > 0:
-            R.line(self.way, AMBER, 4.0, wy, 2.0, to=ramp(t, T['g2g'] - 0.5, T['g2g'] + 1.6), dash=260.0, depth=False)
-            R.line(self.border, RED, 3.2, (1 - far) * wy, 2.2, depth=False)
-        if far > 0:
-            R.line(self.inner, RED, 3.4, far, 2.2, depth=False)
+        # der Weg ueber die Grenze: auf "crossing" und noch einmal auf "from Germany to Germany"
+        wy = pulse(t, T["cross"], 42.6, 0.3, 0.8) * (1 - far)
+        if wy > 0: R.line(self.way, AMBER, 4.0, wy, 2.0, to=ramp(t, T["cross"], T["cross"] + 2.2), dash=260.0, depth=False)
+        wy = pulse(t, T["cut"], 64.6, 0.3, 0.8)
+        if wy > 0: R.line(self.way, AMBER, 4.0, wy, 2.0, to=ramp(t, T["g1"] - 0.1, T["g2"] + 0.3), dash=260.0, depth=False)
 
         # ---- Schrift
         o = Overlay(cam); P = lambda p: (p[0], p[1], p[2] + h0)
-        a = pulse(t, 1.6, 5.6, 0.8, 0.6)
-        o.text((96, 92), "A FOREST IN GERMANY", "Inter-Bold.otf", 34, TEXT, a, "l", 3.0)
-        o.text((96, 136), "THE MIDDLE OF THE NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
+        o.text((96, 92), "THE MIDDLE OF THE NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, pulse(t, 0.3, 4.9, 0.6, 0.4), "l", 3.0)
+        o.text((96, 124), "A FOREST IN GERMANY", "Inter-Bold.otf", 34, TEXT, pulse(t, 1.9, 4.9, 0.5, 0.4), "l", 3.0)
         # acht Menschen
         e_end = T["plate"] - 0.3
         for i, (key, txt, col) in enumerate((("fathers", "2 FATHERS", TEXT), ("mothers", "2 MOTHERS", TEXT), ("children", "4 CHILDREN", TEXT), ("youngest", "THE YOUNGEST IS 2", AMBER))):
             o.text((98, 176 + 40 * i), txt, "Inter-Bold.otf", 27, col, pulse(t, T[key], e_end), "l", 3.0)
-        a = pulse(t, T["people"] + 0.4, e_end, 0.5, 0.5)
+        a = pulse(t, T["people"], e_end, 0.4, 0.5)
         o.text((96, 92), "8 PEOPLE", "InterDisplay-Bold.otf", 64, TEXT, a, "l", 1.0)
         # Plattform
         o.tag(P((0.7, -0.7, 0.13)), "STEEL PLATE", pulse(t, T["plate"], T["above"] - 0.2), 160, 60, 26, sub="1.4 × 1.4 m")
         o.tag(P((-0.7, 0.2, 1.08)), "CLOTHESLINE", pulse(t, T["line"], T["above"] - 0.2), -170, -70, 26, sub="the only railing")
         # Hoehe
-        a = pulse(t, T["tall"] + 0.9, T["made"] + 0.4)
+        a = pulse(t, T["tall"] + 0.1, T["made"] + 1.1)
         if a > 0:
-            top, bot = cam.px(P((-12.5, 0, mo.MOUTH_Z + mo.ENV_H))), cam.px(P((-12.5, 0, 0)))
+            top, bot = cam.px(P((-15.0, 0, mo.MOUTH_Z + mo.ENV_H))), cam.px(P((-15.0, 0, 0)))
             if top and bot:
                 o.line([(top[0], top[1]), (bot[0], bot[1])], TEXT, 2.0, a); o.line([(top[0] - 10, top[1]), (top[0] + 10, top[1])], TEXT, 2.0, a); o.line([(bot[0] - 10, bot[1]), (bot[0] + 10, bot[1])], TEXT, 2.0, a)
                 o.text((top[0] - 24, (top[1] + bot[1]) / 2 - 30), "25 M", "InterDisplay-Bold.otf", 46, TEXT, a, "r", 1.0)
             q = cam.px((self.MB[0, 3] + 14, self.MB[1, 3], h0 + self.BH))
-            if q: o.text((q[0] + 20, q[1] - 6), "8 STOREYS", "Inter-Bold.otf", 26, (150, 190, 255), a, "l", 2.0)
+            if q: o.text((q[0] - 60, q[1] - 44), "8 STOREYS", "Inter-Bold.otf", 26, (150, 190, 255), a, "l", 2.0)
         # Stoffe
         for i, (key, txt) in enumerate((("umbrella", "UMBRELLA FABRIC"), ("tent", "TENT CLOTH"), ("sheets", "BED SHEETS"))):
-            o.text((98, 204 + 40 * i), txt, "Inter-Bold.otf", 27, AMBER if pulse(t, T[key], T[key] + 2.0) > 0.5 else TEXT, pulse(t, T[key], T["south"] - 0.1), "l", 3.0)
+            o.text((98, 204 + 40 * i), txt, "Inter-Bold.otf", 27, AMBER if pulse(t, T[key], {"umbrella": T["tent"] + 0.3, "tent": T[key] + 2.0, "sheets": T["south"]}[key]) > 0.5 else TEXT, pulse(t, T[key], T["south"] - 0.1), "l", 3.0)
         a = pulse(t, T["made"], T["south"] - 0.1)
         o.text((96, 92), "HOME-MADE", "InterDisplay-Bold.otf", 56, TEXT, a, "l", 1.0)
-        o.text((96, 158), "IN SECRET · AT NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
+        o.text((96, 158), "IN SECRET", "Inter-SemiBold.otf", 21, TEXT_DIM, min(a, ramp(t, T["secret"], T["secret"] + 0.3)), "l", 3.0)
+        o.text((232, 158), "· AT NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, min(a, ramp(t, T["night"], T["night"] + 0.3)), "l", 3.0)
         # Grenze
-        a = pulse(t, T["border"], T["cross"] + 3.4)
+        a = pulse(t, T["border"], 40.8)
         bp = (143, -8926, 617.0 * self.zs)
         o.tag(bp, "THE BORDER", a, 150, -90, 34, RED, sub="about 10 km south")
-        o.tag((0, 0, (h0 + 30) * self.zs), "THE CLEARING", pulse(t, T["south"] + 1.2, T["cross"] + 3.4), -150, -70, 24)
-        o.picture("grenzposten", t, T["fences"] - 0.2, T["cross"] + 3.6, "l", 680, 120, "FENCES · MINES" if t < T["soldiers"] else "SOLDIERS WITH ORDERS TO SHOOT")
+        q = cam.px(bp)
+        if q and a > 0:                                              # Woerter einzeln unter dem Schild, im Takt
+            x = q[0] + 172
+            for key, txt, dx in (("fences", "FENCES", 0), ("mines", "·  MINES", 104), ("soldiers", "·  SOLDIERS", 212)):
+                o.text((x + dx, q[1] - 90 + 44), txt, "Inter-Bold.otf", 19, TEXT, min(a, ramp(t, T[key], T[key] + 0.3)), "l", 2.0)
+        q = cam.px((0, 0, (h0 + 30) * self.zs))                      # nicht in die Fusszeile laufen
+        if q: o.tag((0, 0, (h0 + 30) * self.zs), "THE CLEARING", pulse(t, T["south"] + 0.6, 40.8) * (1 - ramp(q[1], H - 170, H - 120)), -150, -70, 24)
+        # Bild klein an der Grenzlinie (Fuehrungslinie zum Grenzpunkt), weg vor "and crossing"
+        self.pic_at(o, "grenzposten", t, T["soldiers"], T["gone"], (self.bpic[0], self.bpic[1], self.bpic[2] * self.zs), 400, "ORDERS TO SHOOT", T["soldiers"] + 0.9)
         # Deutschland / Deutschland
         if far > 0.5:
-            a1 = pulse(t, T["german"], 50.0) if t < 55 else ramp(t, 65.6, 66.4)
-            a2 = pulse(t, T["also"], 50.0) if t < 55 else ramp(t, 65.6, 66.4)
-            q = cam.px((75000, 170000, 0)); q2 = cam.px((-210000, -30000, 0))
+            a1 = pulse(t, T["german"], 50.0) if t < 55 else 0.0
+            a2 = pulse(t, T["also"] + 0.45, 50.0) if t < 55 else 0.0
+            q = cam.px((75000, 170000, 0)); q2 = cam.px((-185000, 75000, 0))
             if q: o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a1, "m", 5.0)
             if q2: o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a2, "m", 5.0)
-            o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
-        a = pulse(t, T["why"] + 0.3, T["g2g"] - 0.6)
-        o.text((W / 2, 880), "WHY RISK YOUR CHILDREN'S LIVES?", "Inter-Bold.otf", 34, TEXT, a, "m", 3.0)
-        a = pulse(t, T["g2g"] + 0.2, 64.6, 0.5, 0.6)
+            la = far * (pulse(t, T["german"] - 0.4, 50.0) if t < 55 else ramp(t, 66.0, 66.6))
+            for nm in ("Berlin", "Hamburg", "München", "Frankfurt", "Köln", "Leipzig", "Dresden", "Nürnberg", "Hannover", "Stuttgart"):   # Namen ueber dem Lichterhaufen, nicht darauf
+                x, y, z, pop, side = self.um.towns[nm]; q = cam.px((x, y, 0.0))
+                if nm == "Stuttgart" and t > 60: continue                 # Platz fuer die Schlusszeile
+                if q and 70 < q[0] < W - 70 and 90 < q[1] < H - 70: o.text((q[0], q[1] - 30 - 0.42 * math.sqrt(pop) * 1.0e6 / d), nm.upper(), "Inter-Bold.otf", 19, TEXT, la, "m", 2.0)
+            o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately · towns: lights symbolic", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
+        if T["cut"] <= t < 64.8: self.um.labels(o, cam, pulse(t, T["cut"], 64.2, 0.3, 0.5) * 0.85, size=20)
+        a = pulse(t, T["g1"], 64.0, 0.3, 0.6)
         q = cam.px((7500, -2500, 560 * self.zs)); q2 = cam.px((7500, -12500, 560 * self.zs))
         if q and q2 and far < 0.5:
             hot = lambda t0: tuple(int(mix(TEXT[i], AMBER[i], pulse(t, t0, t0 + 1.0, 0.2, 0.8))) for i in range(3))
-            o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2g"] + 0.2), a, "l", 5.0)
-            o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2g"] + 1.3), pulse(t, T["g2g"] + 1.3, 64.6, 0.5, 0.6), "l", 5.0)
-        a = ramp(t, 66.0, 66.8)
-        o.text((W / 2, 900), "ONE COUNTRY  →  TWO", "InterDisplay-Bold.otf", 48, TEXT, a, "m", 2.0)
+            o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g1"]), a, "l", 5.0)
+            o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2"]), pulse(t, T["g2"], 64.0, 0.3, 0.6), "l", 5.0)
+            q = cam.px((0, 0, (h0 + 30) * self.zs))
+            if q: o.dot((q[0], q[1]), 5.0, AMBER, pulse(t, T["cut"], 64.0, 0.3, 0.6))
+        o.text((W / 2 - 40, 900), "ONE COUNTRY", "InterDisplay-Bold.otf", 48, TEXT, ramp(t, T["one"], T["one"] + 0.4), "r", 2.0)
+        o.text((W / 2 - 10, 900), "→  TWO", "InterDisplay-Bold.otf", 48, TEXT, ramp(t, T["two"], T["two"] + 0.3), "l", 2.0)
         if far < 0.5 and t > 5:
-            o.note("Model · terrain: Mapzen terrain tiles · forest, roads: © OpenStreetMap contributors (today) · figures and colours assumed", pulse(t, 5.5, 44.0) if t < 50 else pulse(t, 50.4, 60.0))
+            o.note("Model · terrain: Mapzen terrain tiles · forest, roads: © OpenStreetMap contributors (today) · figures and colours assumed", pulse(t, 5.5, 44.0) if t < 50 else pulse(t, 50.4, 64.6))
         fade = min(ramp(t, 0.0, 1.2), 1.0)
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+    def pic_at(self, o, name, t, t0, t1, p3, width, caption, tc):
+        """Kleines Bild knapp unter einem Weltpunkt (hier: an der Grenzlinie), mit feiner Fuehrungslinie; verdeckt wenig."""
+        a = pulse(t, t0, t1, 0.35, 0.35); q = o.cam.px(p3)
+        if a <= 0 or q is None: return
+        if name not in Overlay._pics: Overlay._pics[name] = Image.open(os.path.join(ROOT, "bilder", name + ".png")).convert("RGB")
+        im = Overlay._pics[name]; w = width; h = int(round(w * im.size[1] / im.size[0]))
+        x0 = min(max(q[0] - w * 0.5, 60), W - 60 - w); y0 = min(q[1] + 46 + (1 - a) ** 2 * 24, H - h - 90)
+        o.line([(q[0], q[1]), (q[0], y0 - 6)], TEXT, 1.6, a * 0.85); o.dot((q[0], q[1]), 4.5, TEXT, a)
+        z = 1.0 - 0.05 * min(1.0, max(0.0, (t - t0) / max(t1 - t0, 0.1))); cw, ch = im.size[0] * z, im.size[1] * z; cx, cy = (im.size[0] - cw) / 2, (im.size[1] - ch) / 2
+        sm = im.resize((w * QS, h * QS), Image.LANCZOS, box=(cx, cy, cx + cw, cy + ch)).convert("RGBA")
+        mask = Image.new("L", sm.size, 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, sm.size[0] - 1, sm.size[1] - 1), 6 * QS, fill=int(255 * a)); sm.putalpha(mask)
+        lay = o._layer(); dr = ImageDraw.Draw(lay); m = 4 * QS; X0, Y0 = int(x0 * QS), int(y0 * QS)
+        dr.rounded_rectangle((X0 - m, Y0 - m, X0 + sm.size[0] + m, Y0 + sm.size[1] + m), 9 * QS, fill=(8, 12, 22, int(245 * a)), outline=(120, 140, 175, int(255 * a)), width=max(1, QS * 2))
+        lay.alpha_composite(sm, (X0, Y0)); o.im.alpha_composite(lay); o.used = True
+        o.text((x0, y0 + h + 14), caption, "Inter-Bold.otf", 18, TEXT, min(a, ramp(t, tc, tc + 0.3)), "l", 2.0)
+        o.text((x0 + w, y0 + h + 40), "AI illustration · not a photograph", "Inter-Medium.otf", 12, TEXT_DIM, a * 0.9, "r", 0.5)
 
 if __name__ == "__main__":
     run(ColdOpen())
