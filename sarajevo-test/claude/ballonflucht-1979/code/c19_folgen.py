@@ -91,7 +91,7 @@ class Folgen:
         g, self.an2 = orte.dachkammer(); self.attic = R.mesh(g)
         g, self.an = orte.wohnzimmer(); fam, _ = orte.familie_am_tisch(self.an, ("peter", "doris", "frank", "andreas"))
         for f in fam.values(): I.add(g, f)
-        self.living = R.mesh(g); g = Geo(); I.put(g, man(arms=((0.3, 1.2), (0.3, 1.2))), 8.3, 4.4, -0.3, math.pi + 0.35); self.spy = R.mesh(g)
+        self.living = R.mesh(g); g = Geo(); I.put(g, man(arms=((0.3, 1.2), (0.3, 1.2))), 6.7, 2.7, -0.3, math.pi + 0.15); self.spy = R.mesh(g)
         # ---- die acht (wie am Ende von c18)
         g = Geo()
         for key, x, y, a, kw in (("petra", 6.3, -2.4, -0.7, dict(arms=((1.0, 1.2), (1.0, 1.2)))), ("doris", 7.4, -3.4, -1.0, dict(arms=((0.9, 0.6), (0.2, 0.3)))), ("frank", 5.4, -3.3, -0.9, {}), ("andreas", 6.7, -4.3, -1.3, {}), ("sohn", 6.9, -2.95, -0.9, {}),
