@@ -382,10 +382,13 @@ class Renderer:
             self.ms.depth_mask = False
         else:
             ctx.disable(moderngl.BLEND); self.ms.depth_mask = depth_write
-        if n > 0: vao.render(instances=n)
-        elif count is not None:
-            if count > 0: vao.render(vertices=int(count))
-        else: vao.render()
+        M0 = np.eye(4) if M is None else M
+        for Tm in [None] + list(getattr(self, "tiles", [])):                 # tiles: Wiederholungen (z. B. Grenze ohne Ende)
+            if Tm is not None: p["M"].write((Tm @ M0).T.astype("f4").tobytes())
+            if n > 0: vao.render(instances=n)
+            elif count is not None:
+                if count > 0: vao.render(vertices=int(count))
+            else: vao.render()
         self.ms.depth_mask = True
 
     def line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False):
@@ -400,6 +403,9 @@ class Renderer:
         else: ctx.disable(moderngl.DEPTH_TEST)
         self.ms.depth_mask = False
         vao.render(instances=n)
+        if getattr(self, "tiles", None) and to >= 1.0 and frm <= 0.0:
+            for Tm in self.tiles: lp["VP"].write((self.cam.VP @ Tm).T.astype("f4").tobytes()); vao.render(instances=n)
+            lp["VP"].write(self.cam.VP.T.astype("f4").tobytes())
         self.ms.depth_mask = True; ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
 
     def end(self, overlay=None, bloom=1.0, thr=0.75, vig=0.55, fade=1.0):

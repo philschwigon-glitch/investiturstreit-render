@@ -62,6 +62,37 @@ Rueckmeldung 1 des Nutzers (0:00–7:25, eingebaut in c00, c01, c04, c05; auf de
   durchs ganze Bild. Noch neu zu rendern: c16–c19 (nutzen `co.ground`).
 - `data/ostgebiete.json`: Gebiete oestlich von Oder und Neisse (historical-basemaps 1920, Sued-Ostpreussen von Hand, ungefaehr).
 
+Rueckmeldung 2 des Nutzers (8.12., gilt fuer ALLES, vor allem 7:26 bis Schluss – Massstab ist das Sarajevo-Video):
+1. Die Grenze endet nie: in der Laenge immer bis zum Horizont. Das Modell aus `c04` wird dafuer aneinandergereiht
+   (`R.tiles`, setzt `draw3d` selbst und loescht es am Ende wieder). Nie eine Einstellung, in der ein Zaun „aufhoert“.
+2. Die Karte ist ein Ganzes: nie nur Poessneck als Insel/Viereck im Leeren. `umland.Umland(R, w)` liefert weites Gelaende ohne
+   Wald (`ground()`), Nachbarstaedte als Lichter, Strassen, durchgehende Grenze, Umriss und Toenung Ost/West (`draw(cam, ta=…)`)
+   und Namen (`labels(o, cam, big=("Pößneck",))`). Bei Gera/Leipzig so weit aufziehen, dass man die Grenze und Deutschland sieht.
+   OSM-Haeuser/Wald von Poessneck nur in der Nahsicht und weich ausgeblendet (kein Viereck).
+3. Die Menschen zeigen: statt Symbolbuehne oder leerem Schauplatz eingefrorene Nahszenen wie bei Sarajevo – Wohnzimmer, Esstisch,
+   Dachkammer mit Naehmaschine, Auto, Lichtung. Baukasten `innen.py` (Zimmer, Moebel, `figur()`/`cast()` mit Haltung: sitzen, knien,
+   Arme, Kopf), gemeinsame Kulissen in `orte.py` (`wohnzimmer()`, `dachkammer()`, `familie_am_tisch()`, `gespann()`, Hauspunkte
+   `HAUS_S`, `HAUS_W` – willkuerlich gewaehlt, im Bild kennzeichnen). Vorstellen der Personen in der Alltagsszene (aufleuchten lassen).
+4. Wege werden gefahren: `Umland.route(a, b)` (Strassennetz OSM heute) + `umland.along(L, s)` + `umland.place(...)`; Auto mit
+   Scheinwerfern (`innen.beams()`), Kamera faehrt mit. Dazu ab und zu ein gezeichnetes Bild (angespannte Gesichter im Wagen).
+5. Spannung inszenieren (Schatten im Steinbruch, Flucht, Verbrennen im Ofen, misstrauische Blicke beim Einkaufen) – als Nahszene
+   und/oder Bild, nicht als Textzeile. Der Zuschauer soll mit der Familie mitfiebern.
+6. Qualitaet: kein Flimmern (keine deckungsgleichen Flaechen, duenne Linien in der Ferne ausblenden), mehr Detail an Ballon,
+   Steinbruch, Lichtung, Naehszene. Text oben links sparsam; nie ueber hellen Flaechen.
+7. Stadtmodell Poessneck = OSM heute (nicht 1979): im Bild als „street layout: today's map“ kennzeichnen, bis eine Karte von damals
+   eingearbeitet ist. Figuren und Bilder ohne Portraetaehnlichkeit (reale, teils lebende Personen).
+Einzelpunkte: 7:26 „two families live in this town“ -> in die Stadt zoomen, zwei Haeuser beleuchten, in eines hinein: alle sitzen
+zusammen (Essen/Wohnzimmer), dort vorstellen. 9:28 Schwester legt die Zeitschrift hin, alle starren nachdenklich darauf, daneben
+laufen die Ballonbilder. „technical books“: Buecher/Rechnen im Wohnzimmer, von dort in die Rechnung (9:53) hinein. 10:15 Einkauf:
+Nahaufnahme, beobachtet werden. 10:32 Gera: mehr Staedte, Grenze, Karte; „back in Poessneck“: Auto faehrt zurueck. 10:43 Naehen: zu Hause,
+detailreich, DDR-Stil. 10:58 Poessneck von oben mit Umland. 11:13 Fahrt zur Lichtung, Familien sichtbar, Ballon auspacken. 11:20
+Steinbruch schoener. 11:24 Schatten: Spannung. „race off“: Flucht zeigen. „burns what's left“: Peter zu Hause am Ofen. „start over“:
+Menschen beim Testen. 12:23 Leipzig: Grenze Deutschlands und mehr Staedte. „sailing club“: Einkauf als Bild. 12:32 detaillierter, zu Hause,
+er ist zu sehen. 13:02 Flimmern beseitigen. Jede Fahrt Poessneck -> Lichtung: Strassen sichtbar, Auto faehrt, Bild der Insassen.
+
+Baukasten (neu): `umland.py`, `innen.py`, `orte.py`; Daten `data/strassen-umland.json` (OSM-Korridore Poessneck–Startplatz,
+Poessneck–Gera), `data/strassen-fern.json` (Natural Earth). `code/t_kit.py` = Pruefszene fuer den Baukasten.
+
 Merker:
 - `mo.person(g, x, y, …)` schaut in Richtung (x, y) vom Ursprung; fuer freie Aufstellung `person(sub, 0.001, 0, …)` (Blick +x)
   und danach `mo._put(g, sub, x, y, 0, winkel)`.

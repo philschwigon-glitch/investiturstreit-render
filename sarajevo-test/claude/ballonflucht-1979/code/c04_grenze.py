@@ -18,14 +18,12 @@ YW = 900.0                      # halbe Laenge des gezeigten Grenzabschnitts (la
 
 def ground():
     g = Geo(); rng = np.random.default_rng(5)
-    xs = np.arange(-900, 1300.1, 6.0); ys = np.arange(-YW - 700, YW + 700.1, 6.0)
+    xs = np.arange(-900, 1300.1, 6.0); ys = np.arange(-YW, YW + 0.1, 6.0)
     X, Y = np.meshgrid(xs, ys)
     from scipy.ndimage import gaussian_filter
-    Z = gaussian_filter(rng.normal(0, 1, X.shape), 6) * 5.0
-    flat = np.clip((np.abs(Y) - YW) / 120.0, 0, 1)                       # im Streifen eben, aussen huegelig
-    Z = Z * (0.15 + 0.85 * flat) + flat * 6.0
+    Z = gaussian_filter(rng.normal(0, 1, X.shape), 6, mode=("wrap", "nearest")) * 5.0 * 0.15; Z[-1] = Z[0]      # in y periodisch: der Abschnitt wird aneinandergereiht (Grenze ohne Ende)
     C = np.zeros(X.shape + (3,), np.float32); C[:] = (0.27, 0.36, 0.31)
-    nz = gaussian_filter(rng.normal(0, 1, X.shape), 1.0)
+    nz = gaussian_filter(rng.normal(0, 1, X.shape), 1.0, mode=("wrap", "nearest")); nz[-1] = nz[0]
     C *= (1 + 0.12 * nz[..., None])
     def band(x0, x1, col, k=1.0):
         m = (X <= max(x0, x1)) & (X >= min(x0, x1)) & (np.abs(Y) < YW + 20)
@@ -103,7 +101,7 @@ class Grenze:
         inst = []; south = []
         from scipy.ndimage import map_coordinates
         for _ in range(70000):
-            x, y = rng.uniform(-700, 1150), rng.uniform(-900, 1150)
+            x, y = rng.uniform(-700, 1150), rng.uniform(-YW, YW)
             if -34 < x < X_ZONE1 + 15: continue                               # der Streifen ist gerodet, auf ganzer Laenge
             nz_ = math.sin(x / 90.0 + 1.3) * math.cos(y / 70.0) + 0.5 * math.sin((x + y) / 40.0)
             if x > X_ZONE1 and nz_ < 0.15: continue                           # Sperrgebiet: Felder und Waldstuecke
@@ -237,10 +235,14 @@ class Grenze:
                     ((X_LAST + 15, -8, 2.2), 14.0, tuple(c + 14.0 * self.flash(t) for c in (0.5, 0.42, 0.3)))]
         R.hide = hide
         R.begin(cam, fog=0.9 / max(d * 13, 1400.0), sky=1.0)
+        R.tiles = [np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]]) for k in ((-1, 1) if d < 50 else (-1, 1, -2, 2) if d < 300 else (-1, 1, -2, 2, -3, 3, -4, 4))]
         AM = (1.0, 0.62, 0.18); T2 = T["every"]
         G = lambda a, b, k=0.5, fin=0.0: tuple(c * k * max(pulse(t, a, b, 0.3, 0.8), pulse(t, T2 + fin, T2 + fin + 2.2, 0.3, 1.2)) for c in AM)
         R.draw(self.ground); R.draw(self.trees)
+        tl = R.tiles; R.tiles = []
         if top > 0.02: R.draw(self.trees_s, alpha=min(1.0, top * 1.6))
+        for Tm in tl: R.draw(self.trees_s, Tm)
+        R.tiles = tl
         R.draw(self.village, glow=G(T["zone"], T["zone"] + 2.5, 0.22, 99)); R.draw(self.markers)
         R.draw(self.p_sig, glow=G(T["fence"], T["touch"], 0.6, 0.0)); R.draw(self.p_mid, glow=G(T["mines"], T["mines"] + 2, 0.4, 1.2)); R.draw(self.p_last, glow=G(T["cones"], T["cones"] + 2.5, 0.6, 0.4))
         R.draw(self.towers, glow=G(T["towers"], T["dogs"] + 0.3, 0.45, 0.2)); R.draw(self.dogs, glow=G(T["dogs"] + 0.2, T["sand"], 0.5, 0.2))
@@ -286,6 +288,7 @@ class Grenze:
         if path: R.line(self.path, AMBER, 2.6, 0.9, 1.6, to=prog, dash=3.0, lift=0.0)
         inw = ramp(t, T["every"], T["every"] + 1.5)
         if path: R.line(self.arrows, (1.0, 0.86, 0.6), 3.0, inw, 2.2, to=1.0, depth=False)
+        R.tiles = []
 
     def schrift(self, tt, t, cam):
         R, T = self.R, self.T
