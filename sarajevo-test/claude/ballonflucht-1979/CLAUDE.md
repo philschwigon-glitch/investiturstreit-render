@@ -29,8 +29,19 @@ Szenen (Zeiten = Sekunden der Aufnahme; jede Datei rendert ihren Abschnitt, Ton 
 - `c07_hoch.py` 529,6–590,8: Grenzmodell aus c04, Einzelner am Signalzaun, „UP“, Hubschrauber-Skizze, Zeitschrift (Ballonfest).
 - `c08_rechnung.py` 590,8–640,4: Ballon als Plan (Modell auf 20 m verkleinert), drei Tennisplaetze, Poessneck→Gera
   (40 km Luftlinie, Text „50 km“ = Strasse), Stoffbahn 850 m.
-- Naechster Abschnitt ab 640,6: Naehen, erster Versuch im Wald (30 km suedlich), Steinbruch, Stoff zu durchlaessig,
-  Neuanfang mit Taft aus Leipzig (160 km), Scheck mit Namen.
+- `c09_erster.py` 640,4–756,8: Naehen, erster Versuch, Stoff zu durchlaessig, Taft aus Leipzig.
+- `c10_zweiter.py` 756,8–862,2: zweiter Ballon, Streit, Wetzels steigen aus, Gasflasche auf dem Kopf, Ballon fuer vier.
+- `c11_juli.py` 862,2–923,3: Flug am 4. Juli, Wolke, Landung „180 m short“.
+- `c12_drinnen.py` 923,3–993,0: Familie im Grenzmodell (c04), Rueckweg.
+- `c13_fund.py` 993,0–1064,6: Heimweg, Ballonfund, Stasi-Kreise, Peter geht zu Guenter.
+- `c14_spuren.py` 1064,6–1150,8: drei Spuren (Leipzig, Tabletten, Zeitungsseite), laufen auf Poessneck zu.
+- `c15_dritter.py` 1150,8–1260,6: dritter Ballon, 1.250 m², Einkaeufe (Punkte sinnbildlich), Wind, 15. September.
+- `c16_start.py` 1260,6–1338,5: Fahrt, Start, viertes Seil, Brandloch (Welt aus c00).
+- `c17_flug.py` 1338,5–1437,5: Flug, Scheinwerfer, Gas aus, Absturz bei `welt.ZIEL`.
+- `c18_seite.py` 1437,5–1569,0: welche Seite?, Felder, Typenschild, Polizeiwagen (allgemeines Modell), Karte 18 km / 28 min.
+- `c19_folgen.py` 1569,0–1687,7: Verhaftungen, neue Regeln, Zutraeger, Tote (Lichtpunkte), Haeftlinge, 1989, Schlusswort.
+Damit ist die ganze Aufnahme abgedeckt. Offen: Rueckmeldungen einarbeiten, Uebergaenge, Ton, 4K.
+Abweichungen Text/Karte: Leipzig „160 km“ (Luftlinie rund 90/117), Gera „50 km“ (40), Flugstrecke Luftlinie 17,8 km („18 km“).
 
 Daten/Quellen neu: `data/zonen.json` (Zonen aus Natural-Earth-Laendern; Baden-Wuerttemberg von Hand geteilt, „approximate“),
 `data/berlin.json` (Sektoren aus LOR-Ortsteilen, Geoportal Berlin / tsb-opendata), `data/osm-poessneck.json`,
@@ -43,6 +54,9 @@ Merker:
   und danach `mo._put(g, sub, x, y, 0, winkel)`.
 - Linien haben keine Modellmatrix (Hoehe einrechnen). `Renderer.instances(mesh, inst)` setzt Exemplare je Bild neu
   (Lichtpunkte, Fenster). `draw(..., count=n)` zeichnet nur die ersten n Ecken (wachsende Waende, `welt.ribbon`).
+- `R.hide` (Schnitt um die Sichtlinie) blendet auch instanzierte Netze aus: fuer Markierungen `R.hide = 0` setzen.
+  `R.instances` fasst hoechstens so viele Exemplare, wie das Netz beim Anlegen bekam. Linien mit Modellmatrix:
+  `R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes())`, danach mit `cam.VP` zuruecksetzen.
 - Ein Renderprozess nutzt die 4 Kerne fast aus; mehrere zugleich bremsen sich. 1080p: 0,15–0,4 s je Bild.
 - Wunsch des Nutzers: Hervorheben durch Aufleuchten am Modell statt Text mit Strich; Striche nur bei Einzelteilen.
   Mehr Kamerafahrten/Umkreisungen und Modelle als bei Sarajevo. Nicht auf Rueckmeldung warten, weiterarbeiten.
