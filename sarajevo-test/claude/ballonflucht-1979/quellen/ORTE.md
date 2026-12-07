@@ -15,3 +15,15 @@ thewallmuseum.com/en/?p=1039 · bundesarchiv.de/themen-entdecken/online-entdecke
 ZDFinfo „Ballonflucht aus der DDR – Aufbruch in die Freiheit"
 
 Aufnahme: `audio/Ballonflucht komplett.mp3` (28:08 min). Gesprochen wird „fourteen hundred kilometers" (Transkript: „14").
+
+## Grenzanlagen (Abgleich 7.12.2026)
+Quelle: en.wikipedia.org „Fortifications of the inner German border“ (Stand um 1980; stützt sich u. a. auf Rottman, Ritter),
+Berliner Zeitung „Die Hunde der Grenzer“ (Hundelaufanlage: 5 m Leine an 100 m Drahtseil).
+- Reihenfolge von Ost nach West: Sperrzone 5 km (nicht eingezäunt, Schilder, Kontrollpunkte) → Signalzaun (2 m, Stacheldraht
+  oben/Mitte/unten, Alarm bei Zug oder Schnitt, etwa 500 m vor der Grenze) → Schutzstreifen mit Türmen (BT-9: 2 × 2 m, 9 m),
+  Bunkern, Hundelaufanlagen (nur an gefährdeten Abschnitten; 1970er: 315 Anlagen, 460 Hunde) → Kolonnenweg → Kontrollstreifen
+  K6 (6 m, geeggt) → Kfz-Sperrgraben → Grenzzaun (Streckmetall, 3,2 m) mit SM-70 auf der Ostseite alle rund 10 m ODER
+  Doppelzaun mit Minenfeld (23 m breit, drei Reihen) → vorgelagertes Hoheitsgebiet → Grenzsäulen (alle rund 150 m).
+- 1976: SM-70 an 248 km, Erdminen an 491 km; rund 1,3 Mio. Minen bis in die 1980er. Beides zusammen an einer Stelle ist eine
+  Zusammenschau (steht so im Bild).
+- Nicht belegt, angenommen: Höhe des Laufseils, Hundehütte, Lage der Posten.
