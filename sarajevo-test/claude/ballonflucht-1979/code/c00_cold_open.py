@@ -116,7 +116,7 @@ class ColdOpen:
         # Grenze: erscheint auf "border"; am Schluss ("go back to the moment one country became two") erst weg, auf "two" wieder da
         split = 1.0 if t < T["back"] else ramp(t, T["two"], T["two"] + 0.5)
         bord = ramp(t, T["border"] - 0.1, T["border"] + 0.5) if t < T["back"] else (1 - ramp(t, 64.0, 65.0)) + split
-        R.hide = 14.0 * (1 - ramp(d, 1800.0, 3000.0)) if d < 8000 else 0.0                       # Schneise zur Kamera von Anfang an (kein Aufspringen)
+        R.hide = 14.0 * (1 - ramp(d, 400.0, 1300.0)) if d < 8000 else 0.0                         # Schneise zur Kamera von Anfang an (kein Aufspringen)
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
                     ((0, 0, h0 + 2.6), 9.0, tuple(c * fire * 2.0 for c in (1.0, 0.7, 0.4)))]
