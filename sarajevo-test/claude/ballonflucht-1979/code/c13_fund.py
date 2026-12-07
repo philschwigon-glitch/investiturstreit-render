@@ -112,7 +112,7 @@ class Fund:
         S = self.w1 if u2 <= 0 else self.w2; p, _ = umland.along(S, (u1 if u2 <= 0 else u2) * umland.length(S)); return p, u1, u2
 
     def drive(self, ta):
-        u = ta - C_DRIVE; tot = umland.length(self.dr); s = 30.0 + 15.0 * min(u, 1.7) + (tot - 80.0 - 55.5) * ramp(ta, C_DRIVE + 1.5, C_HOME - 0.1)
+        u = ta - C_DRIVE; tot = umland.length(self.dr); s = 30.0 + 15.0 * min(u, 2.8) + (tot - 80.0 - 72.0) * ramp(ta, C_DRIVE + 2.6, C_HOME - 0.1)
         p, ang = umland.along(self.dr, s); return np.asarray(p), ang
 
     def cam(self, ta):
@@ -121,7 +121,7 @@ class Fund:
             zl = K.z(L[0], L[1]); a, b = self.w1[-1], self.w2[len(self.w2) // 2]
             return campath([(A0, (L[0], L[1] + 1800, zl, 6200, 8, 30)), (999.3, (a[0], a[1] - 1800, zl, 9500, 2, 34)), (C_DRIVE, (b[0], b[1] + 500, zl, 22000, -4, 42))], ta)
         if ta < C_HOME:
-            p, ang = self.drive(ta); u = ta - C_DRIVE; k = ramp(u, 1.3, 2.6); d = math.exp(np.interp(u, [0, 1.4, 2.7, 4.0], np.log([12.5, 15.0, 9000.0, 15000.0])))
+            p, ang = self.drive(ta); u = ta - C_DRIVE; k = ramp(u, 2.5, 3.5); d = math.exp(np.interp(u, [0, 2.6, 3.5, 4.0], np.log([12.5, 17.0, 9000.0, 15000.0])))
             azc = 90 - math.degrees(ang) + 20; az = 4 + (((azc - 4 + 180) % 360) - 180) * (1 - k)
             return Cam((p[0], p[1], p[2] + 1.0), d, az, mix(9, 42, k))
         an, ga = self.an, self.gan
@@ -169,7 +169,7 @@ class Fund:
         if ta < C_HOME:                                                               # ---- Heimfahrt: erst nah am Wagen, dann als Lichtpunkt auf der Karte
             p, ang = self.drive(ta); sc_ = max(1.0, d / 150.0); M = umland.place(p[0], p[1], p[2], ang, sc_); f = np.array([math.cos(ang), math.sin(ang), 0.0])
             R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.75)); R.hide = 0.0; R.lights = [((p[0] + f[0] * 10, p[1] + f[1] * 10, p[2] + 1.6), 24.0, (1.3, 1.15, 0.85))] if d < 400 else []
-            R.begin(cam); K.ground(); K.town(cam, 0.3, (ramp(d, 300, 3000), 0.0)); near = 1 - ramp(d, 150, 900)
+            R.begin(cam, fog=0.9 / max(d * 14, 9000.0)); K.ground(); K.town(cam, 0.3, (ramp(d, 300, 3000), 0.0)); near = 1 - ramp(d, 150, 900)
             if near > 0: R.draw(self.road); R.draw(self.alley)
             U.draw(cam, ta=ta, roads=ramp(d, 120, 700))
             R.line(self.L_dr, AMBER, 3.0, 0.8 * ramp(d, 1500, 6000), 1.6, depth=False)

@@ -87,7 +87,7 @@ class Drinnen:
              (C_BEHIND, look((FX - 6.5, FY + 2.2, 1.9), (FX + 20, FY - 7, 1.3))), (950.4, look((FX - 6.5, FY + 3.2, 2.6), (FX + 40, FY - 30, 3.5))),
              (953.4, look((FX - 5, FY + 6, 5.0), (X_SIG + 10, FY - 30, 1.0))), (C_BACK, look((FX + 20, FY + 30, 30.0), (X_ZONE1 + 120, FY - 150, 0.0))),
              (C_BACK, look((209.6, FY - 2.6, 1.25), (205.0, FY + 0.4, 1.05))), (966.0, look((213.6, FY - 3.6, 1.2), (208.6, FY + 2.2, 1.05))), (C_MINE, look((219.6, FY - 4.4, 1.4), (213.4, FY + 3.6, 1.0))),
-             (C_MINE, look((215.9, FY - 0.55, 0.25), (214.4, FY, 0.27), 36)), (C_WIRE, look((217.7, FY - 0.75, 0.25), (216.3, FY, 0.27), 36)),
+             (C_MINE, look((221.2, FY - 2.2, 0.45), (213.8, FY + 0.2, 0.85))), (C_WIRE, look((222.6, FY - 2.8, 0.45), (215.7, FY + 0.2, 0.85))),
              (C_WIRE, look((X_SIG + 9.0, FY + 9.0, 1.6), (X_SIG - 3, FY - 2.2, 1.3), 21)), (C_NEAR, look((X_SIG + 7.6, FY + 10.4, 1.8), (X_SIG - 3, FY - 3.0, 1.3), 21)),
              (C_NEAR, look((324.6, FY - 2.4, 0.95), (334, FY + 3.4, 1.15))), (C_GLOW, look((324.9, FY - 3.2, 1.05), (334, FY + 2.2, 1.15))),
              (C_GLOW, look((X_TOWER - 10, 114, 1.5), (X_TOWER + 4, 128, 4.6))), (A1, look((X_TOWER - 9, 115.5, 1.5), (X_TOWER + 5, 129.5, 5.4)))]
@@ -146,7 +146,7 @@ class Drinnen:
         elif ta < C_GLOW: R.draw(self.hide, I.place(px, FY, 0, 0.5), glow=(0.05, 0.06, 0.09))
         if C_MINE - 0.3 <= ta < C_WIRE:                                                # wo liegt eine Mine? rote Flecken flackern auf (niemand weiss es)
             q = self.maybe_p; a = np.clip(np.sin(ta * q[:, 3] + q[:, 2]), 0, 1) ** 2 * P(C_MINE, C_WIRE, 0.3, 0.3)
-            D = np.stack([px + 1.6 + q[:, 0], FY + q[:, 1], np.full(14, 0.10), 0.16 * (a > 0.03), a * 1.0, a * 0.16, a * 0.10], 1).astype(np.float32)
+            D = np.stack([px + 1.6 + q[:, 0], FY + q[:, 1], np.full(14, 0.10), 0.24 * (a > 0.03), a * 1.0, a * 0.16, a * 0.10], 1).astype(np.float32)
             R.draw(R.instances(self.maybe, D), emis=2.6, lit=0)
         if C_NEAR <= ta < C_GLOW:                                                      # Streife mit Handlampe
             M = I.place(GX, gy, 0, -math.pi / 2); R.draw(self.patrol[int(ta * 2.6) % 2], M)
