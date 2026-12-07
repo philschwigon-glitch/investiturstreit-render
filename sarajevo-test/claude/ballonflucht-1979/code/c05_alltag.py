@@ -343,6 +343,7 @@ class Alltag:
         ax = P_(421.9, 438.4, 0.6, 0.6)
         if ax > 0:
             x0, x1, yy = 330, 1590, 930; xx = lambda yr: x0 + (x1 - x0) * (yr - 1961) / 28.0
+            o.plate((x0 - 80, yy - 105, x1 + 210, yy + 75), ax * 0.82)
             o.line([(x0, yy), (x1, yy)], (120, 132, 152), 3.0, ax * 0.8)
             gr = ramp(ta, 429.9, 432.0); xn = xx(1961 + 18 * gr)
             o.line([(x0, yy), (xn, yy)], RED, 7.0, ax * ramp(ta, 429.8, 430.2))
