@@ -46,7 +46,7 @@ def free(x, y, r0=30.0):
     """Baumfreie Flaeche: runde Lichtung und eine Wiese, die sich nach Sueden oeffnet (dort steht die Kamera in der Totalen)."""
     return math.hypot(x, y) < r0 or (-110 < y < 0 and abs(x) < 24 + 0.16 * abs(y))
 
-def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free):
+def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free, dense=None):
     """Boden als EIN Netz (Polargitter – keine deckungsgleichen Flaechen, kein Flimmern) und Baeume als Exemplare."""
     rs = list(np.arange(0, 150, 5.0)) + [150, 175, 200, 250, 300, 400, 600, 1000, 2500, 9000]; seg = 72
     cols = np.zeros((len(rs) - 1, seg, 3), np.float32)
@@ -56,9 +56,10 @@ def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free):
             k = 0.92 + 0.16 * rng.uniform()
             cols[i, j] = np.array((0.17, 0.25, 0.20) if is_free(x, y, 31.0) else (0.085, 0.12, 0.105)) * k
     ground = R.mesh(Geo().revolve([(r, 0.0) for r in rs], seg, cols, smooth=False))
-    inst = []
-    while len(inst) < n:
-        a, r = rng.uniform(0, 2 * math.pi), rmax * math.sqrt(rng.uniform(0.008, 1)); x, y = r * math.cos(a), r * math.sin(a)
+    inst = []; n2, r2 = dense if dense else (0, 1.0)                               # dense = (Anzahl, Radius): dichter Wald um die Mitte
+    while len(inst) < n + n2:
+        rm = r2 if len(inst) < n2 else rmax
+        a, r = rng.uniform(0, 2 * math.pi), rm * math.sqrt(rng.uniform(0.008, 1)); x, y = r * math.cos(a), r * math.sin(a)
         if is_free(x, y): continue
         inst.append([x, y, 0, rng.uniform(13, 19), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
     return ground, R.mesh(tree_geo(), np.array(inst, np.float32))

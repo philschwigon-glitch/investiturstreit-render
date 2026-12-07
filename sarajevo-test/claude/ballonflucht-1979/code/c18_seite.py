@@ -1,240 +1,292 @@
-"""Auf welcher Seite? (23:57-26:09 der Aufnahme): alle acht leben, die Maenner gehen los; was auf dem Spiel steht
-(Osten: Gefaengnis, Kinder weg / Westen: frei); Hinweise (kleine Felder, Markenname, Polizeiwagen: ein Audi);
-"Are we in the West?" – "Of course. Where else?"; die Karte zieht zurueck: 18 km, 28 Minuten.
-Buehnenbilder sind Sinnbilder (Figuren, Felder, Landmaschine, Strasse und Wagen sind allgemeine Modelle)."""
+"""Auf welcher Seite? (23:57-26:09 der Aufnahme), Fassung 2: die acht im Wald am Landeplatz, die Maenner gehen los; was auf dem
+Spiel steht (Grenze mit Suchscheinwerfern, die Huelle in den Baeumen, die Muetter mit den Kindern; Karte beider Staaten);
+Hinweise als Nahszenen mit den beiden Maennern (kleine Felder, Typenschild, Polizeiwagen); "Are we in the West?";
+die Karte zieht zurueck (18 km, 28 Minuten); Erleichterung im Wald.
+Die Karte verraet die Seite erst ab 26:50 (wie im Text). Wald, Felder, Hof, Strasse, Wagen und Figuren sind allgemeine Modelle
+(keine Portraets, kein bestimmtes Fabrikat) und im Bild so gekennzeichnet."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
-from welt import LL, ZIEL
 import modelle as mo
-from c00_cold_open import ColdOpen
-from c09_erster import tree_geo
-from c10_zweiter import fig
+import innen as I
+import f_gemein as F
+from f_gemein import AM, RD, NAILA, LOB
 
 A0, A1 = 1437.5, 1569.0
-C_STAKE, C_LINE, C_FIELD, C_MACH, C_ROAD, C_MAP = 1449.5, 1485.8, 1492.0, 1503.3, 1517.5, 1550.0
-CUTS = (C_STAKE, C_LINE, C_FIELD, C_MACH, C_ROAD, C_MAP)
-AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
-NAILA = LL(11.7077, 50.3299)
-XF, XM, XR = 600.0, 1400.0, 2000.0
-S = -math.pi / 2
+C_HIDE, C_EAST, C_BACK, C_KIDS, C_WEST, C_FIELD, C_SMALL, C_BIG, C_GOOD = 1445.5, 1449.6, 1459.8, 1466.4, 1473.8, 1485.8, 1492.0, 1496.0, 1500.6
+C_FARM, C_ROAD, C_RUN, C_MAP, C_JOY = 1503.3, 1517.5, 1538.8, 1550.1, 1565.4
+SOFT = (C_EAST, C_BACK, C_WEST, C_FIELD, C_FARM, C_ROAD, C_MAP, C_JOY)   # Ortswechsel: kurze Abblende; sonst harte Schnitte
+BLUE = (150, 195, 255)
 
 class Seite:
     name, out, DUR = "c18-seite", "probe-seite.mp4", A1 - A0
 
     def __init__(self):
-        self.co = co = ColdOpen(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(91)
-        zx, zy, _ = LL(*ZIEL); self.Z = np.array([zx, zy]); self.zh = zh = float(w.height(zx, zy)[0]); self.L = float(np.hypot(zx, zy))
-        s = np.linspace(0, self.L, 200); xs, ys = zx * s / self.L, zy * s / self.L; self.L_track = R.lines(np.stack([xs, ys, w.height(xs, ys) + 60.0], 1))
-        self.nh = float(w.height(NAILA[0], NAILA[1])[0])
-        self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((8, 7), np.float32))
-        # Absturzstelle
-        self.patch = R.mesh(w.terrain(zx - 1500, zx + 1500, zy - 1500, zy + 1500, 25.0))
-        tg = tree_geo(); inst = []
-        for _ in range(5200):
-            a, r = rng.uniform(0, 2 * math.pi), 420 * math.sqrt(rng.uniform(0, 1)); x, y = r * math.cos(a), r * math.sin(a)
-            if math.hypot(x + 3, y) < 12 or (0 < x < 26 and -12 < y < 4): continue
-            inst.append([zx + x, zy + y, float(w.height(zx + x, zy + y)[0]), rng.uniform(13, 20), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        # Strasse: Baeume beiderseits
-        for _ in range(900):
-            x, y = rng.uniform(XR - 160, XR + 260), rng.uniform(9, 70) * rng.choice([-1, 1])
-            inst.append([x, y, 0.0, rng.uniform(13, 20), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        self.trees = R.mesh(tg, np.array(inst, np.float32))
-        P = [(0, 5.0, -3.0), (3, 6.2, -1.6), (1, 7.6, -3.4), (2, 8.6, -1.8), (4, 4.2, -5.0), (5, 6.6, -5.4), (6, 8.0, -5.2)]
-        g = Geo()
-        for i, dx, dy in P:
-            if i not in (0, 1): fig(g, i, zx + dx, zy + dy, S)
-        fig(g, 7, zx + 8.6 + 0.0, zy - 1.8 - 0.2, S, True)
-        d = g.data(); d[:, 2] += zh; self.stay = R.mesh(d)
-        g = Geo(); fig(g, 0, zx + 5.0, zy - 3.0, S); fig(g, 1, zx + 7.6, zy - 3.4, S); d = g.data(); d[:, 2] += zh; self.men_c = R.mesh(d)
-        g = Geo(); fig(g, 1, zx + 7.6, zy - 3.4, S); d = g.data(); d[:, 2] += zh; self.guenter_c = R.mesh(d)
-        # Buehne: die acht
-        g = Geo(); g.quads([[(-60000, -60000, -0.01), (60000, -60000, -0.01), (60000, 60000, -0.01), (-60000, 60000, -0.01)]], (0.11, 0.13, 0.17)); self.floor = R.mesh(g)
-        ring = lambda cx, rs: [np.array([[cx + r * math.cos(a), r * math.sin(a), 0.01] for a in np.linspace(0, 2 * math.pi, 129)], np.float32) for r in rs]
-        self.rings = R.lines(ring(0.0, (2.5, 5.0, 7.5)) + ring(XM, (3.0, 6.0)))
-        g = Geo(); fig(g, 0, -1.6, 0.0, S); fig(g, 3, -0.6, 0.15, S); fig(g, 1, 0.6, 0.0, S); fig(g, 2, 1.6, 0.15, S); self.parents = R.mesh(g)
-        g = Geo(); fig(g, 4, -2.2, -1.2, S); fig(g, 5, -0.8, -1.3, S); fig(g, 6, 0.7, -1.3, S); fig(g, 7, 1.7, -1.25, S); self.kids = R.mesh(g)
-        bars = []
-        for x in np.arange(-2.4, 2.41, 0.4): bars += [np.array([[x, -0.55, 0], [x, -0.55, 2.3]], np.float32), np.array([[x, 0.8, 0], [x, 0.8, 2.3]], np.float32)]
-        for y in np.arange(-0.55, 0.81, 0.45): bars += [np.array([[-2.4, y, 0], [-2.4, y, 2.3]], np.float32), np.array([[2.4, y, 0], [2.4, y, 2.3]], np.float32)]
-        bars += [np.array([[-2.4, -0.55, z], [2.4, -0.55, z], [2.4, 0.8, z], [-2.4, 0.8, z], [-2.4, -0.55, z]], np.float32) for z in (0.02, 2.3)]
-        self.bars = R.lines(bars)
-        # Felder: links riesig (Osten), rechts klein
-        g = Geo(); z = 0.02
-        g.quads([[(XF - 640, -260, z), (XF - 20, -260, z), (XF - 20, 260, z), (XF - 640, 260, z)]], (0.30, 0.34, 0.20))
-        x = XF + 20.0
-        while x < XF + 640:
-            wd = rng.uniform(35, 80); y = -260.0
-            while y < 260:
-                ln = rng.uniform(70, 160); c = np.array([(0.30, 0.36, 0.20), (0.42, 0.40, 0.22), (0.22, 0.34, 0.22), (0.36, 0.30, 0.20), (0.48, 0.46, 0.28)][rng.integers(5)]) * rng.uniform(0.85, 1.1)
-                g.quads([[(x, y, z), (min(x + wd, XF + 640) - 2, y, z), (min(x + wd, XF + 640) - 2, min(y + ln, 260) - 2, z), (x, min(y + ln, 260) - 2, z)]], c); y += ln
+        self.co, self.um = co, um = F.welt(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(91)
+        self.li = F.Lichter(R, w, um); self.zl = zl = F.Ziel(R, w, co); self.Z = zl.Z; self.zh = zl.zh; self.L = float(np.hypot(*self.Z)); self.dirv = self.Z / self.L
+        s = np.linspace(0, self.L, 200); xs, ys = self.dirv[0] * s, self.dirv[1] * s; self.L_track = R.lines(np.stack([xs, ys, w.height(xs, ys) + 60.0], 1))
+        self.nh = float(w.height(NAILA[0], NAILA[1])[0]); self.lobh = float(w.height(LOB[0], LOB[1])[0])
+        self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((24, 7), np.float32))
+        B = w.border(); i0 = int(np.argmin(np.hypot(B[:, 0] - self.dirv[0] * 8900, B[:, 1] - self.dirv[1] * 8900))); self.bx = B[i0]
+        self.lamps = [B[i0 + k * 30 + 11] for k in range(-9, 10) if 0 <= i0 + k * 30 + 11 < len(B)]; self.cone = [R.mesh(g) for g in F.kegel()]
+        # ---- Landeplatz: Frauen und Kinder (kauern), die beiden Maenner; lokale Koordinaten um den Landeplatz
+        g = Geo(); k = Geo()
+        I.put(g, I.cast("petra", kneel=True, arms=((1.0, 1.3), (1.0, 1.3)), lean=0.25, nod=0.4), 6.6, -2.2, 0, 2.6); I.put(k, I.cast("baby", sit=True, seat=0.0, arms=((1.2, 0.6), (1.2, 0.6))), 6.36, -2.06, 0.40, 2.6)
+        I.put(g, I.cast("doris", kneel=True, arms=((1.2, 0.9), (0.5, 0.9)), lean=0.3, nod=0.2, turn=-0.6), 7.5, -3.3, 0, 2.2); I.put(k, I.cast("sohn", kneel=True, arms=((0.8, 1.7), (0.8, 1.7)), lean=0.4, nod=0.5), 7.0, -2.85, 0, 2.4)
+        I.put(k, I.cast("frank", kneel=True, arms=((0.5, 0.6), (1.2, 0.5)), lean=0.2, turn=0.7), 5.6, -3.6, 0, 1.2); I.put(k, I.cast("andreas", sit=True, seat=0.0, arms=((1.1, 1.3), (1.1, 1.3)), lean=0.3, nod=0.3), 6.2, -4.3, 0, 1.9)
+        self.women, self.kids = R.mesh(g), R.mesh(k)
+        g = Geo(); I.put(g, I.cast("guenter", sit=True, seat=0.0, arms=((1.15, 0.25), (1.15, 0.25)), lean=0.45, nod=0.5), 3.6, -4.9, 0, 0.5); self.guenter0 = R.mesh(g)
+        g = Geo(); I.put(g, I.cast("peter", kneel=True, arms=((1.2, 0.5), (0.4, 0.5)), lean=0.2, nod=0.3), 4.6, -5.3, 0, 2.7); self.peter0 = R.mesh(g)
+        g = Geo()                                                                          # Wiedersehen: alle stehen, Arme offen
+        for key, x, y, a, kw in (("petra", 6.3, -2.4, -0.7, dict(arms=((1.5, 0.5), (1.5, 0.5)), spread=0.5)), ("doris", 7.4, -3.4, -1.0, dict(arms=((1.6, 0.6), (1.6, 0.6)), spread=0.4)),
+                                 ("frank", 5.6, -3.2, -0.9, dict(arms=((2.6, 0.2), (2.6, 0.2)), spread=0.5)), ("andreas", 6.6, -4.4, -1.4, dict(arms=((2.4, 0.3), (2.4, 0.3)), spread=0.6, step=0.5)),
+                                 ("sohn", 6.9, -3.0, -0.9, dict(arms=((2.2, 0.3), (2.2, 0.3)), spread=0.5)), ("baby", 6.05, -2.75, -0.7, dict(arms=((1.6, 0.3), (1.6, 0.3))))):
+            I.put(g, I.cast(key, nod=-0.15, **kw), x, y, 0, a)
+        self.joy = R.mesh(g)
+        g = Geo(); I.put(g, I.cast("peter", arms=((1.5, 0.6), (1.5, 0.6)), spread=0.35, step=0.5, lean=0.1), 6.0, -5.4, 0, 1.25); I.put(g, I.cast("guenter", arms=((1.5, 0.6), (1.5, 0.6)), spread=0.35, step=0.4, lean=0.1), 7.3, -5.0, 0, 1.75); self.joy_men = R.mesh(g)
+        self.go = {k_: F.gang(R, k_, lean=0.22, nod=-0.05) for k_ in ("peter", "guenter")}; self.run = {k_: F.gang(R, k_, run=True, lean=0.3) for k_ in ("peter", "guenter")}
+        self.duck = {k_: R.mesh(I.cast(k_, kneel=True, arms=((1.0, 0.6), (0.5, 0.8)), lean=0.3, turn=t_)) for k_, t_ in (("peter", 0.15), ("guenter", -0.1))}
+        self.plate_look = R.mesh(I.cast("peter", kneel=True, arms=((1.45, 0.3), (0.5, 0.6)), lean=0.25, nod=0.1)); self.guard = R.mesh(I.cast("guenter", arms=((0.3, 0.5), (0.2, 0.3)), turn=1.1, step=0.2))
+        # ---- Buehnen (allgemeine Modelle): Feldflur, Grossfeld, Hof, Strasse
+        base = lambda: Geo().quads([[(-9000, -9000, -0.02), (9000, -9000, -0.02), (9000, 9000, -0.02), (-9000, 9000, -0.02)]], (0.10, 0.135, 0.125))
+        tg = F.tree_geo()
+        g = base(); cols = [(0.20, 0.26, 0.16), (0.30, 0.29, 0.17), (0.15, 0.24, 0.17), (0.25, 0.22, 0.15), (0.34, 0.33, 0.21), (0.17, 0.21, 0.13)]; x = -620.0; edges = []
+        while x < 620:
+            wd = rng.uniform(22, 55); y = -420.0 + rng.uniform(0, 40)
+            while y < 60:
+                ln = rng.uniform(70, 170); y1 = min(y + ln, 62.0); c = np.array(cols[rng.integers(6)]) * rng.uniform(0.85, 1.12)
+                g.quads([[(x + 0.8, y + 0.8, 0.0), (x + wd - 0.8, y + 0.8, 0.0), (x + wd - 0.8, y1 - 0.8, 0.0), (x + 0.8, y1 - 0.8, 0.0)]], c)
+                edges.append(np.array([[x, y, 0.08], [x + wd, y, 0.08], [x + wd, y1, 0.08], [x, y1, 0.08], [x, y, 0.08]], np.float32)); y += ln
             x += wd
-        self.fields = R.mesh(g)
-        self.furrow = R.lines([np.array([[XF - 640, y, 0.06], [XF - 20, y, 0.06]], np.float32) for y in np.arange(-250, 251, 12.5)])
-        self.lineN = R.lines([np.array([[XF + 20, 90, 0.4], [XF + 640, 60, 0.4]], np.float32)]); self.lineS = R.lines([np.array([[XF + 20, -110, 0.4], [XF + 640, -70, 0.4]], np.float32)])
-        # Landmaschine (allgemeines Modell eines Anhaengers mit Typenschild)
-        g = Geo(); c = (0.22, 0.36, 0.26)
-        g.box((XM - 2.2, -1.0, 0.9), (XM + 2.2, 1.0, 1.05), (0.3, 0.3, 0.32)); g.box((XM - 2.2, -1.0, 1.05), (XM + 2.2, -0.94, 1.9), c); g.box((XM - 2.2, 0.94, 1.05), (XM + 2.2, 1.0, 1.9), c)
-        g.box((XM - 2.2, -1.0, 1.05), (XM - 2.14, 1.0, 1.9), c); g.box((XM + 2.14, -1.0, 1.05), (XM + 2.2, 1.0, 1.9), c); g.box((XM + 2.2, -0.05, 0.9), (XM + 3.6, 0.05, 1.0), (0.3, 0.3, 0.32))
+        self.fields = R.mesh(g); self.edges = R.lines(edges)
+        inst = [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(-900, 900, 5200), 70 + 520 * rng.uniform(0, 1, 5200) ** 1.5)] + [F.tree_inst(rng, x_, y_, 0.0, 6, 11) for x_, y_ in zip(rng.uniform(-900, 900, 260), rng.uniform(-900, -440, 260))]
+        self.f_trees = R.mesh(tg, np.array(inst, np.float32))
+        self.line_a = R.lines([np.array([[26.0, -4000, 0.3], [26.0, 4000, 0.3]], np.float32)]); self.line_b = R.lines([np.array([[-24.0, -4000, 0.3], [-24.0, 4000, 0.3]], np.float32)])
+        g = base(); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, 7000, 0.0), (-7000, 7000, 0.0)]], (0.23, 0.25, 0.15)); self.big = R.mesh(g)
+        self.furrow = R.lines([np.array([[-7000, y, 0.05], [7000, y, 0.05]], np.float32) for y in np.arange(-1500, 3000, 9.0)])
+        g = Geo(); dk = (0.32, 0.12, 0.10); g.box((-2.0, -0.9, 0.55), (1.6, 0.9, 1.9), (0.58, 0.16, 0.13)); g.box((1.6, -0.8, 0.55), (2.6, 0.8, 1.35), dk); g.box((0.2, -0.85, 1.9), (1.5, 0.85, 2.9), (0.10, 0.14, 0.20)); g.box((0.1, -0.9, 2.9), (1.6, 0.9, 3.0), dk)
+        for sx, r in ((-1.0, 0.85), (2.0, 0.5)):
+            for sy in (-1, 1): I.add(g, I.wheel(r, 0.4), I.tr(sx, sy * 1.15, r))
+        self.tractor = R.mesh(g)
+        # Hof: Scheune, Wohnhaus, Haenger mit Typenschild (ohne lesbaren Namen)
+        g = base(); g.quads([[(-30, -22, 0.0), (30, -22, 0.0), (30, 22, 0.0), (-30, 22, 0.0)]], (0.22, 0.21, 0.19))
+        I.put(g, I.house(16.0, 10.0, 5.0, (0.36, 0.27, 0.19), (0.24, 0.15, 0.13), lit=()), -3.0, 11.0); I.put(g, I.house(9.0, 8.0, 5.6, lit=()), 17.0, 9.0)
+        g.box((-6.0, 5.9, 0.0), (0.0, 6.0, 3.6), (0.26, 0.19, 0.13)); c = (0.22, 0.36, 0.26)
+        g.box((-2.2, -1.0, 0.9), (2.2, 1.0, 1.05), (0.3, 0.3, 0.32)); g.box((-2.2, -1.0, 1.05), (2.2, -0.94, 1.9), c); g.box((-2.2, 0.94, 1.05), (2.2, 1.0, 1.9), c); g.box((-2.2, -1.0, 1.05), (-2.14, 1.0, 1.9), c); g.box((2.14, -1.0, 1.05), (2.2, 1.0, 1.9), c)
+        I.limb(g, (2.2, 0, 0.95), (3.7, 0, 0.6), 0.04, 0.04, (0.3, 0.3, 0.32), 6)
         for sx in (-1.0, 1.0):
-            for sy in (-1.18, 1.0): g.box((XM + sx - 0.45, sy, 0.0), (XM + sx + 0.45, sy + 0.18, 0.9), (0.06, 0.06, 0.07))
-        self.machine = R.mesh(g)
-        g = Geo(); g.box((XM - 0.55, -1.02, 1.32), (XM + 0.55, -1.0, 1.62), (0.92, 0.88, 0.70), 0.6)
-        for k in range(2): g.box((XM - 0.42, -1.03, 1.52 - 0.12 * k), (XM + 0.42 - 0.25 * k, -1.02, 1.57 - 0.12 * k), (0.15, 0.15, 0.17))
+            for sy in (-1, 1): I.add(g, I.wheel(0.45, 0.2), I.tr(sx, sy * 1.12, 0.45))
+        I.limb(g, (8.0, 4.5, 0), (8.0, 4.5, 4.6), 0.07, 0.05, (0.3, 0.31, 0.33), 6); g.sphere((8.0, 4.5, 4.7), 0.16, (1.0, 0.85, 0.55), 1.6, 8, 6)
+        for _ in range(5): I.put(g, F.bush(rng, 1.1), rng.uniform(-22, -9), rng.uniform(-9, 3))
+        self.farm = R.mesh(g)
+        g = Geo(); g.box((-0.5, -1.02, 1.30), (0.5, -1.0, 1.62), (0.92, 0.88, 0.70), 0.5)
+        for k_ in range(2): g.box((-0.38, -1.03, 1.50 - 0.12 * k_), (0.38 - 0.25 * k_, -1.025, 1.55 - 0.12 * k_), (0.15, 0.15, 0.17))
         self.plate = R.mesh(g)
-        # Strasse, Wagen, die zwei Maenner
-        g = Geo(); g.quads([[(XR - 200, -3.2, 0.02), (XR + 300, -3.2, 0.02), (XR + 300, 3.2, 0.02), (XR - 200, 3.2, 0.02)]], (0.17, 0.17, 0.19)); self.road = R.mesh(g)
-        self.mid = R.lines([np.array([[XR - 200, 0, 0.05], [XR + 300, 0, 0.05]], np.float32)])
-        g = Geo(); wh = (0.90, 0.90, 0.88); gr = (0.16, 0.42, 0.26)
-        g.box((-2.2, -0.82, 0.30), (2.2, 0.82, 0.88), wh); g.box((-2.2, -0.83, 0.30), (-0.9, 0.83, 0.89), gr); g.box((0.1, -0.83, 0.30), (1.1, 0.83, 0.86), gr)
-        g.box((-0.2, -0.74, 0.88), (1.6, 0.74, 1.38), (0.12, 0.16, 0.22)); g.box((-0.25, -0.76, 1.38), (1.65, 0.76, 1.44), wh)
-        for sx in (-1.4, 1.4):
-            for sy in (-0.84, 0.72): g.box((sx - 0.31, sy, 0.0), (sx + 0.31, sy + 0.12, 0.62), (0.06, 0.06, 0.07))
-        self.car = R.mesh(g)
-        g = Geo(); g.box((0.55, -0.12, 1.44), (0.85, 0.12, 1.60), (0.25, 0.45, 1.0), 2.0); self.beacon = R.mesh(g)
-        g = Geo()
-        for sy in (-0.6, 0.6): g.box((-2.22, sy - 0.14, 0.60), (-2.20, sy + 0.14, 0.76), (1.0, 0.95, 0.75), 3.0)
-        self.lamps = R.mesh(g)
-        g = Geo(); fig(g, 0, 0.0, 0.0, 0.2); fig(g, 1, 0.9, -0.5, 0.35); self.men = R.mesh(g)
+        # Strasse
+        g = base(); g.quads([[(-2500, -3.1, 0.0), (2500, -3.1, 0.0), (2500, 3.1, 0.0), (-2500, 3.1, 0.0)]], (0.19, 0.19, 0.21))
+        for x_ in np.arange(-400, 900, 9.0): g.box((x_, -0.06, 0.0), (x_ + 4.0, 0.06, 0.012), (0.62, 0.62, 0.58))
+        for x_ in np.arange(-300, 800, 25.0): g.box((x_ - 0.05, 3.9, 0), (x_ + 0.05, 4.0, 0.9), (0.75, 0.75, 0.72)); g.box((x_ - 0.06, 3.88, 0.6), (x_ + 0.06, 3.9, 0.85), (0.9, 0.2, 0.15), 0.4)
+        for bx_, by_, s_ in ((11.6, -4.7, 1.0), (12.6, -5.5, 1.1), (13.4, -6.4, 0.9), (3.0, -6.6, 1.1), (-3.0, -5.4, 1.2), (19.0, -6.2, 1.3), (24.0, -5.5, 1.0)): I.put(g, F.bush(rng, s_), bx_, by_)
+        self.road = R.mesh(g)
+        inst = [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(-700, 1200, 4200), -(9.5 + 400 * rng.uniform(0, 1, 4200) ** 1.6))] + [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(140, 1200, 1500), 8 + 300 * rng.uniform(0, 1, 1500) ** 1.5)]
+        self.r_trees = R.mesh(tg, np.array(inst, np.float32))
+        g = I.car((0.88, 0.88, 0.84), people=2); gr = (0.14, 0.40, 0.25)
+        g.box((-1.25, -0.795, 0.42), (0.75, 0.795, 0.84), gr); g.box((1.0, -0.76, 0.80), (2.02, 0.76, 0.875), gr); self.car = R.mesh(g)
+        self.beacon = R.mesh(Geo().revolve([(0.09, 1.40), (0.09, 1.55), (0.0, 1.58)], 10, (0.25, 0.45, 1.0), 2.0, center=(-0.3, 0, 0))); self.beams = R.mesh(I.beams(34.0))
+        self.officer = R.mesh(I.figur(1.80, coat=(0.20, 0.36, 0.26), legs=(0.16, 0.20, 0.17), hair=(0.85, 0.85, 0.80), arms=((0.9, 0.9), (0.2, 0.3))))
 
+    # ---------------------------------------------------------------------------------------- Wege
     def carx(self, ta):
-        return XR + 8.0 + 170.0 * (1 - ramp(ta, 1518.0, 1541.5)) ** 1.6
+        return 16.0 + 260.0 * (1 - ramp(ta, 1518.0, 1541.6)) ** 2.0
+
+    def men_site(self, ta):
+        """Die beiden Maenner am Landeplatz (lokal): Ort, Richtung, Weg."""
+        u = ramp(ta, 1447.4, 1451.0) if ta < C_EAST else 1.0
+        if C_BACK <= ta < C_KIDS: u = 1.0 + 0.5 * (ta - C_BACK) / (C_KIDS - C_BACK)
+        s = 26.0 * u; a = -0.32
+        return [(4.4 + s * math.cos(a) + dx, -5.6 + s * math.sin(a) + dy, a, s + ph) for dx, dy, ph in ((0, 0, 0.0), (-1.5, 0.7, 0.6))]
 
     def cam(self, ta):
-        zx, zy = self.Z; zh = self.zh; cx = self.carx(ta)
-        K = [(A0, (zx + 4, zy - 2, zh + 5, 46, 20, 16)), (1444.0, (zx + 6.5, zy - 3, zh + 1.3, 15, 6, 9)), (C_STAKE, (zx + 6.5, zy - 3.5, zh + 1.3, 13, -10, 8)),
-             (C_STAKE, (0, -0.4, 1.1, 12.5, 10, 10)), (1462.0, (0, -0.4, 1.1, 11.0, -4, 8)), (1473.6, (0, -1.4, 1.1, 13.5, -12, 12)), (C_LINE, (0, -0.6, 1.1, 11.0, 8, 8)),
-             (C_LINE, (XF + 330, -10, 0, 560, 0, 58)), (C_FIELD, (XF + 330, -10, 0, 520, 4, 54)),
-             (C_FIELD, (XF + 250, 0, 0, 1150, 0, 50)), (1498.0, (XF - 100, 0, 0, 1250, 0, 52)), (C_MACH, (XF + 200, 0, 0, 1050, 6, 46)),
-             (C_MACH, (XM, 0, 1.2, 13, -30, 12)), (1509.8, (XM, -0.6, 1.4, 6.5, -6, 6)), (C_ROAD, (XM, -0.4, 1.4, 7.5, 8, 7)),
-             (C_ROAD, (XR + 30, 0, 1.5, 52, 100, 6)), (1529.2, (XR + 12, -1, 1.2, 30, 108, 5)), (1538.8, (XR + 10, 0, 1.0, 17, 60, 8)), (1545.0, (XR + 5, 0, 1.1, 13, 30, 9)), (C_MAP, (XR + 4.5, 0, 1.1, 12, 18, 10)),
-             (C_MAP, (zx, zy, zh, 2600, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 15000, 0, 40)), (1562.8, (zx * 0.6, zy * 0.55, zh, 32000, 0, 46)), (A1, (zx * 0.55, zy * 0.5, zh, 35000, 4, 48))]
+        zx, zy = self.Z; zh = self.zh; az = math.degrees(math.atan2(self.dirv[0], self.dirv[1])); cx = self.carx(ta)
+        K = [(A0, (zx - 2, zy - 1, zh + 9, 62, 24, 9)), (1443.0, (zx + 5.6, zy - 3.6, zh + 1.0, 12.5, 18, 9)), (C_HIDE, (zx + 5.4, zy - 3.8, zh + 1.0, 11.0, 6, 8)),
+             (C_HIDE, (zx + 6.4, zy - 3.2, zh + 0.9, 9.0, -40, 10)), (C_EAST, (zx + 9.5, zy - 4.5, zh + 1.0, 15.0, -60, 12)),
+             (C_EAST, (self.bx[0] + 2600, self.bx[1] + 300, 900, 5200, az + 62, 9)), (C_BACK, (self.bx[0] + 800, self.bx[1], 900, 4300, az + 80, 8)),
+             (C_BACK, (zx + 24, zy - 11, zh + 3.5, 42, -72, 11)), (C_KIDS, (zx + 30, zy - 13, zh + 3.5, 38, -66, 12)),
+             (C_KIDS, (zx + 6.5, zy - 3.1, zh + 0.75, 6.4, -30, 8)), (C_WEST, (zx + 6.5, zy - 3.1, zh + 0.75, 5.4, -52, 9)),
+             (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (C_FIELD, (-60000, 70000, 0, 690000, 0, 86)),
+             (C_FIELD, (-4, 0, 1.1, 15, 28, 6)), (C_SMALL, (3, 0, 1.1, 13, 8, 8)),
+             (C_SMALL, (14, -40, 0, 70, 6, 24)), (C_BIG, (20, -110, 0, 330, 0, 36)),
+             (C_BIG, (0, 40, 0, 120, 14, 12)), (C_GOOD, (0, 70, 0, 170, 4, 15)),
+             (C_GOOD, (30, -120, 0, 340, -4, 38)), (C_FARM, (34, -110, 0, 300, -10, 34)),
+             (C_FARM, (1.0, -1.0, 1.3, 19, 22, 11)), (1509.6, (0.1, -1.4, 1.35, 5.2, 4, 5)), (1512.6, (0.2, -1.4, 1.35, 5.6, -8, 6)), (C_ROAD, (2.0, -1.0, 1.4, 17, -34, 12)),
+             (C_ROAD, (18, -3.4, 1.3, 16.5, 84, 7)), (1529.3, (17, -3.2, 1.2, 14.0, 80, 6)), (C_RUN, (15, -2.8, 1.2, 12.5, 74, 7)),
+             (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (C_MAP, (13.2, -0.5, 1.2, 12, 4, 8)),
+             (C_MAP, (zx, zy, zh, 4200, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 17000, 0, 40)), (1562.2, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (C_JOY, (-10000, 30000, 0, 250000, 0, 62)),
+             (C_JOY, (zx + 6.4, zy - 4.0, zh + 1.1, 11.5, 150, 8)), (A1, (zx + 6.4, zy - 4.0, zh + 1.1, 9.5, 136, 9))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
+    def beams_border(self, ta, cam):
+        R = self.R
+        for i, Lp in enumerate(self.lamps):
+            a = i * 1.3 + ta * (0.35 + 0.05 * (i % 5)); tl = 0.75 + 0.45 * math.sin(a * 0.8 + i)
+            dv = np.array([math.sin(tl) * math.cos(a), math.sin(tl) * math.sin(a), math.cos(tl)]); Mb = np.eye(4); ex = np.cross(dv, [0, 0, 1.0]); ex /= np.linalg.norm(ex); ey = np.cross(dv, ex)
+            Mb[:3, 0], Mb[:3, 1], Mb[:3, 2], Mb[:3, 3] = ex, ey, dv, (Lp[0], Lp[1], Lp[2])
+            for k, cm in enumerate(self.cone): R.draw(cm, Mb, alpha=(0.34, 0.20, 0.09)[k], lit=0, emis=1.0)
+        R.draw(R.instances(self.mark, np.array([[Lp[0], Lp[1], Lp[2] + 10, 26.0, 1.0, 0.95, 0.8] for Lp in self.lamps], np.float32)), emis=2.0, lit=0)
+
+    # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):
-        R, co = self.R, self.co; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
-        def head(s, a, sub=None, col=TEXT, size=48):
-            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
-            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=200):
-            o.text((X + 2, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=32, y=940):
-            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
-        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.4, c + 0.4, 0.4, 0.4) for c in CUTS])
+        R, co, um, zl = self.R, self.co, self.um, self.zl; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
-        real = ta < C_STAKE or ta >= C_MAP
-        if real:                                                                      # ---- wirkliches Gelaende
-            zs = 1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)
-            R.hide = 12.0 if d < 200 else 0.0
-            R.lights = [((zx + 6, zy - 8, zh + 5), 26.0, (0.8, 0.78, 0.7))] if ta < C_STAKE else []
-            R.begin(cam, zs=zs, z0=0.0)
-            if ta < C_STAKE:
-                R.draw(co.t_wide); R.draw(self.patch); R.draw(self.trees)
-                M = np.eye(4); M[:3, 3] = (zx, zy, zh)
-                Me = M @ np.diag([1.0, 1.0, 0.14, 1.0]); Me[2, 3] = zh + mo.MOUTH_Z * 0.86 - 2.6; Me[0, 2] = -0.5; Me[0, 3] = zx - 7.0
-                hd = R.hide; R.hide = 0.0
-                for e in co.env: R.draw(e, Me, emis=0.45)
-                R.draw(co.platform, M)
-                R.draw(self.stay, glow=G(1437.8, 1441.6, 0.4) if ta < 1445 else G(1445.6, 1447.6, 0.4))
-                walk = ramp(ta, 1447.7, C_STAKE + 0.5); Mw = np.eye(4); Mw[0, 3] = 6.0 * walk; Mw[1, 3] = 14.0 * walk
-                R.draw(self.men_c, Mw, glow=G(1437.8, 1441.6, 0.4) if ta < 1445 else G(1447.7, C_STAKE, 0.45))
-                if 1439.6 < ta < 1445.4: R.ctx.depth_func = "<="; R.draw(self.guenter_c, glow=G(1439.6, 1445.2, 0.5, RD)); R.ctx.depth_func = "<"
-                R.hide = hd
-                head("ALL EIGHT ARE ALIVE", P(A0 + 0.4, 1445.4), "GÜNTER HAS HURT HIS LEG · HE CAN STILL WALK" if ta > 1439.6 else None, TEXT, 48)
-                low("BUT WHICH SIDE ARE THEY ON?", P(1443.2, 1445.4, 0.3, 0.3), AMBER, 40)
-                head("THE WOMEN AND CHILDREN HIDE", P(1445.6, C_STAKE - 0.4), "THE TWO MEN SET OFF" if ta > 1447.7 else None, TEXT, 46)
-                o.note("Terrain: Mapzen terrain tiles · forest and figures are schematic", P(A0 + 0.6, C_STAKE - 0.5, 0.4, 0.4))
+        def head(s, a, sub=None, col=TEXT, size=44):
+            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
+            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
+        def low(s, a, col=TEXT, size=32, y=950):
+            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
+        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.3, c + 0.3, 0.3, 0.3) for c in SOFT])
+        R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.lights = []
+        Lm = lambda x, y, z, a: zl.M @ I.place(x, y, z, a)
+        site = ta < C_EAST or C_BACK <= ta < C_WEST or ta >= C_JOY
+
+        if site:                                                                      # ---- Landeplatz im Wald
+            joy = ta >= C_JOY
+            R.hide = 9.0
+            R.lights = [((zx + 5, zy - 7, zh + 4.5), 20.0, (0.50, 0.56, 0.75) if not joy else (1.0, 0.78, 0.5)), ((zx + 7, zy - 1, zh + 3.0), 9.0, (0.30, 0.34, 0.46)), ((zx + 34, zy - 16, zh + 4.0), 16.0, (0.45, 0.50, 0.68))]
+            R.begin(cam, fog=0.9 / 2600.0)
+            zl.ground(); zl.wrack(emis=0.42, glow=G(C_BACK + 0.2, 1462.6, 0.22))
+            if joy:
+                R.draw(self.joy, zl.M, glow=tuple(c * 0.12 for c in AM))
+                u = ramp(ta, C_JOY - 0.2, C_JOY + 1.6)
+                if u < 1:
+                    for k_, (dx, dy) in (("peter", (0, 0)), ("guenter", (1.3, 0.4))):
+                        s = 9.0 * (1 - u); R.draw(F.schritt(self.run[k_], 9.0 * u + dx, 2.2), Lm(6.0 + dx + s * 0.95, -5.4 + dy - s * 0.3, 0, math.pi - 0.3))
+                else: R.draw(self.joy_men, zl.M)
+                o.picture("f-umarmung", ta, C_JOY + 0.5, A1 + 0.5, "r", 640, 250)
+                low("THEY RUN BACK INTO THE FOREST · SHOUTING IT TO THE OTHERS", P(C_JOY + 0.3, A1, 0.3, 0.3), AMBER, 28, 985)
             else:
-                co.ground(d)
-                R.draw(self.patch)
-                R.draw(co.houses)
-                R.line(co.border, RED, 3.6, 1.0, 2.4, depth=False)
-                R.line(self.L_track, AMBER, 3.2, P(1556.0, A1 + 1), 1.8, to=ramp(ta, 1556.4, 1561.4), frm=0.0, dash=300.0, depth=False)
-                R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 110.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0, zs=1.0)
-                head("NOW THE MAP CAN FINALLY PULL BACK", P(C_MAP + 0.4, 1556.6), "THE RED LINE IS BEHIND THEM · BY SEVERAL KILOMETRES" if ta > 1553.0 else None, TEXT, 46)
-                head("18 KM · 28 MINUTES", P(1559.6, A1), "AFTER A YEAR AND A HALF" if ta > 1562.9 else None, AMBER, 56)
-                low("THE MEN RUN BACK INTO THE FOREST, SHOUTING IT TO THE OTHERS", P(1565.4, A1, 0.3, 0.3), TEXT, 30)
-                o.tag((zx, zy, (zh + 30) * zs), "WHERE THEY LANDED", P(C_MAP + 0.6, A1), -150, 50, 26, AMBER)
-                o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(1556.8, A1), 130, 40, 30, (150, 195, 255), sub="a small town in Bavaria")
-                o.tag((143, -8926, 617.0 * zs), "THE BORDER", P(1553.0, A1), 160, -40, 28, RED)
-                o.tag((0, 0, (co.h0 + 30) * zs), "THE CLEARING", P(1558.0, A1), -150, -40, 24)
-                o.note("Terrain: Mapzen terrain tiles · track = straight line between launch and landing site", P(C_MAP + 0.6, A1 - 0.3, 0.4, 0.3))
+                R.draw(self.women, zl.M, glow=G(1445.6, 1447.5, 0.4)); R.draw(self.kids, zl.M, glow=tuple(max(a_, b_) for a_, b_ in zip(G(1445.6, 1447.5, 0.4), G(1468.8, C_WEST, 0.45, RD))))
+                if ta < 1447.4:
+                    R.draw(self.guenter0, zl.M, glow=G(1439.6, 1442.4, 0.5, RD)); R.draw(self.peter0, zl.M)
+                elif not (C_KIDS <= ta):
+                    for k_, (u_, v_, a_, s_) in zip(("peter", "guenter"), self.men_site(ta)):
+                        R.draw(F.schritt(self.go[k_], s_), Lm(u_, v_, float(zl.h(u_, v_)[0]) - zh, a_), glow=G(1447.7, C_EAST, 0.3))
+                if ta < C_HIDE:
+                    head("ALL EIGHT ARE ALIVE", P(A0 + 0.4, C_HIDE - 0.1), "GÜNTER HAS HURT HIS LEG · HE CAN STILL WALK" if ta > 1439.6 else None, TEXT, 48)
+                    low("BUT WHICH SIDE ARE THEY ON?", P(1443.2, C_HIDE - 0.1, 0.3, 0.3), AMBER, 38)
+                elif ta < C_EAST: low("THE WOMEN AND CHILDREN HIDE · THE TWO MEN SET OFF", P(C_HIDE + 0.2, C_EAST - 0.3), TEXT, 30)
+                elif ta < C_KIDS: low("THE BALLOON IS HANGING IN THE TREES · RIGHT BEHIND THEM", P(C_BACK + 0.2, C_KIDS - 0.2), RED, 30)
+                else:
+                    o.picture("zelle", ta, C_KIDS + 0.2, 1470.4, "r", 560, 240, "PRISON FOR THE PARENTS")
+                    low("AND THE CHILDREN GET TAKEN AWAY", P(1468.8, C_WEST - 0.3), RED, 32, 930); low("INTO A STATE HOME · OR TO ANOTHER FAMILY", P(1470.6, C_WEST - 0.3), TEXT, 26, 980)
+            o.note("Forest, clearing and figures are generic models (positions assumed) – not portraits", P(A0 + 0.6, C_EAST - 0.4, 0.4, 0.4) if ta < C_EAST else P(C_BACK + 0.4, C_WEST - 0.4, 0.4, 0.4) if ta < C_WEST else P(C_JOY + 0.4, A1 - 0.3, 0.4, 0.3))
             return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
-        # ---------------------------------------------------------------- Buehnenbilder
-        R.env.update(sunDir=(0.3, -0.6, 0.74), sunCol=(0.52, 0.58, 0.76), skyCol=(0.17, 0.20, 0.28), gndCol=(0.05, 0.055, 0.07), stars=1.0 if ta >= C_ROAD else 0.0)
-        R.hide = 0.0
-        if ta < C_LINE:                                                               # ---- was auf dem Spiel steht
-            west = ramp(ta, 1473.7, 1475.0)
-            R.lights = [((-2.6, -3.0, 4.2), 11.0, tuple(mix(a_, b_, west) for a_, b_ in zip((1.1, 0.7, 0.6), (1.3, 1.1, 0.8)))), ((2.6, -3.0, 4.2), 11.0, tuple(mix(a_, b_, west) for a_, b_ in zip((1.1, 0.7, 0.6), (1.3, 1.1, 0.8)))), ((0, 4.0, 3.0), 12.0, (0.3, 0.3, 0.45))]
-            R.begin(cam, fog=0.012, sky=0.5)
-            R.draw(self.floor); R.line(self.rings, (0.45, 0.52, 0.66), 1.4, 0.5, 0.6)
-            cage = P(1466.4, 1473.6, 0.6, 0.5); away = ramp(ta, 1468.8, 1472.4) * (1 - ramp(ta, 1473.4, 1474.4))
-            R.draw(self.parents, glow=tuple(max(a_, b_) for a_, b_ in zip(tuple(0.35 * cage * c for c in RD), G(1476.8, C_LINE, 0.4))))
-            Mk = np.eye(4); Mk[1, 3] = -3.6 * away; Mk[0, 3] = 2.5 * away
-            R.draw(self.kids, Mk, glow=tuple(max(a_, b_) for a_, b_ in zip(G(1468.8, 1473.5, 0.4, RD), G(1476.8, C_LINE, 0.4))))
-            R.line(self.bars, RED, 2.4, cage, 2.0)
-            head("THINK ABOUT WHAT'S AT STAKE HERE", P(C_STAKE + 0.3, 1451.9), None, TEXT, 46)
-            head("IF THIS IS STILL THE EAST", P(1452.0, 1473.5), "THE ALARM WENT OUT HALF AN HOUR AGO" if ta > 1453.8 else None, RED, 48)
-            for i, (tt, s) in enumerate(((1456.5, "SOLDIERS ALONG THIS BORDER ARE LOOKING FOR A BALLOON"), (1459.9, "AND THAT BALLOON IS HANGING IN THE TREES RIGHT BEHIND THEM"), (1462.3, "ANY MINUTE, SOMEONE COULD COME AROUND THE CORNER"),
-                                      (1466.4, "THEN IT'S PRISON FOR THE PARENTS"), (1468.8, "AND THE CHILDREN GET TAKEN AWAY"))):
-                item(i, s, P(tt, 1473.5), RED if i >= 3 else TEXT)
-            low("A STATE HOME, OR ANOTHER FAMILY", P(1470.6, 1473.5, 0.3, 0.3), RED, 34)
-            head("IF THIS IS THE WEST", P(1473.9, C_LINE - 0.4), "THEY'RE FREE", AMBER, 48)
-            for i, (tt, s) in enumerate(((1476.8, "WEST GERMANY DOESN'T SEND ANYBODY BACK TO EAST GERMANY"), (1480.5, "THEY AREN'T FOREIGNERS · THEY'RE SIMPLY GERMANS"), (1483.0, "CITIZENS FROM THE MOMENT THEY ARRIVE"))):
-                item(i, s, P(tt, C_LINE - 0.4), AMBER if i == 2 else TEXT)
-            o.note("Model figures – symbols, not portraits", P(C_STAKE + 0.6, C_LINE - 0.5, 0.4, 0.4))
-        elif ta < C_MACH:                                                             # ---- Felder
-            R.lights = []
-            R.begin(cam, fog=0.0002, sky=0.5)
-            R.draw(self.floor); R.draw(self.fields, emis=1.0);
-            if ta < C_FIELD:
-                fl = (math.sin((ta - C_LINE) * 2.6) > 0)
-                R.line(self.lineN, RED, 4.0, 0.9 if fl else 0.12, 2.4, dash=14.0, depth=False); R.line(self.lineS, RED, 4.0, 0.12 if fl else 0.9, 2.4, dash=14.0, depth=False)
-                R.draw(R.instances(self.mark, np.array([[XF + 330, -10, 3, 6.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
-                head("EVERYTHING DEPENDS ON ONE THING", P(C_LINE + 0.3, C_FIELD - 0.3), "WHICH SIDE OF A LINE THIS FIELD IS ON", TEXT, 46)
-                low("AND THEY CAN'T SEE THE LINE", P(1490.0, C_FIELD - 0.3, 0.3, 0.3), RED, 38)
-                o.tag((XF + 330, -10, 3), "THE TWO MEN", P(C_LINE + 0.5, C_FIELD - 0.3), 110, -60, 24, AMBER)
+        if C_EAST <= ta < C_BACK:                                                     # ---- wenn das noch der Osten ist: die Grenze sucht
+            R.begin(cam, fog=0.9 / 60000.0)
+            co.ground(9000.0); um.draw(F.fern(13000.0), ta=ta, tint=0.0, outline=0.0, roads=0.5, lights=0.0); self.li.draw(22.0, ta)
+            self.beams_border(ta, cam)
+            head("IF THIS IS STILL THE EAST", P(1452.0, C_BACK - 0.3), "THE ALARM WENT OUT HALF AN HOUR AGO" if ta > 1453.8 else None, RED, 46)
+            low("SOLDIERS ALONG THIS BORDER ARE LOOKING FOR A BALLOON", P(1456.5, C_BACK - 0.3), TEXT, 30)
+            o.note("Position, number and reach of the searchlights are assumed", P(C_EAST + 0.5, C_BACK - 0.4, 0.4, 0.4))
+            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+        if C_WEST <= ta < C_FIELD:                                                    # ---- wenn es der Westen ist: zwei Staaten, ein Volk
+            R.begin(cam, sky=0.0)
+            um.draw(cam, ta=ta, tint=1.0, roads=0.0, lights=0.6)
+            gw = P(1476.8, 1480.6, 0.4, 1.0); gb = P(1480.5, C_FIELD, 0.5, 0.4)
+            R.ctx.disable(__import__("moderngl").DEPTH_TEST)
+            if gw > 0: R.draw(um.c["west"], lit=0, tint=(0.35, 0.60, 0.95, 1), alpha=0.45 * gw, depth_write=False)
+            if gb > 0:
+                for k_ in ("west", "ost"): R.draw(um.c[k_], lit=0, tint=(1.0, 0.70, 0.30, 1), alpha=0.30 * gb, depth_write=False)
+            R.ctx.enable(__import__("moderngl").DEPTH_TEST); R.line(um.inner, RED, 3.2, 1.0, 2.2, depth=False)
+            for p_, s_, c_ in (((-215000, -40000, 0), "WEST GERMANY", BLUE), ((85000, 175000, 0), "EAST GERMANY", (255, 170, 150))):
+                q = cam.px(p_)
+                if q: o.text((q[0], q[1]), s_, "Inter-Bold.otf", 26, c_, P(C_WEST + 0.4, C_FIELD - 0.3), "m", 4.0)
+            head("IF THIS IS THE WEST", P(C_WEST + 0.2, C_FIELD - 0.3), "THEY'RE FREE" if ta > 1475.2 else None, AMBER, 48)
+            low("WEST GERMANY DOESN'T SEND ANYBODY BACK", P(1476.8, 1480.4), TEXT, 30); low("THEY AREN'T FOREIGNERS · THEY'RE SIMPLY GERMANS", P(1480.5, 1484.0), TEXT, 30)
+            low("CITIZENS FROM THE MOMENT THEY ARRIVE", P(1484.1, C_FIELD - 0.3), AMBER, 30)
+            o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", P(C_WEST + 0.5, C_FIELD - 0.4, 0.4, 0.4))
+            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+        if ta >= C_MAP:                                                               # ---- die Karte zieht zurueck
+            far = ramp(math.log10(d), 4.85, 5.45); zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far)
+            R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far)
+            co.ground(d, 1.0); um.draw(cam, ta=ta, tint=0.5); self.li.draw(float(np.clip(d * 0.0022, 10.0, 110.0)), ta, a=1 - ramp(math.log10(d), 4.6, 4.9))
+            R.line(self.L_track, AMBER, 3.2, P(1556.0, A1 + 1), 1.8, to=ramp(ta, 1556.4, 1561.0), dash=300.0, depth=False)
+            R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 110.0, 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 160.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0, zs=1.0)
+            um.labels(o, cam, 0.9, skip=("Naila",), big=("Pößneck",) if d > 30000 else ())
+            if d < 40000: self.li.labels(o, cam, 0.8, zs)
+            head("NOW THE MAP CAN FINALLY PULL BACK", P(C_MAP + 0.3, 1559.4), "THE RED LINE IS BEHIND THEM · BY SEVERAL KILOMETRES" if ta > 1553.0 else None, TEXT, 44)
+            head("18 KM · 28 MINUTES", P(1559.6, C_JOY - 0.2), "AFTER A YEAR AND A HALF" if ta > 1562.9 else None, AMBER, 56)
+            o.tag((zx, zy, (zh + 30) * zs), "WHERE THEY LANDED", P(C_MAP + 0.5, 1562.0), -150, 60, 26, AMBER)
+            o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(1556.8, C_JOY - 0.2), 130, 50, 30, BLUE, sub="a small town in Bavaria")
+            o.tag((self.bx[0], self.bx[1], (self.bx[2] + 30) * zs), "THE BORDER", P(1553.0, 1562.0), 170, -40, 28, RED)
+            o.tag((0, 0, (co.h0 + 30) * zs), "THE CLEARING", P(1557.6, 1563.0), -150, -40, 24)
+            if far > 0.2:
+                for p_, s_, c_ in (((-150000, -60000, 0), "WEST GERMANY", BLUE), ((60000, 120000, 0), "EAST GERMANY", (255, 170, 150))):
+                    q = cam.px(p_)
+                    if q: o.text((q[0], q[1]), s_, "Inter-Bold.otf", 24, c_, ramp(far, 0.2, 0.6) * P(1562.0, C_JOY - 0.2), "m", 4.0)
+            o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site · East / West from today's state borders", P(C_MAP + 0.5, C_JOY - 0.3, 0.4, 0.3))
+            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+        # ---------------------------------------------------------------- Buehnen: Feld, Hof, Strasse
+        if ta < C_FARM:
+            east = C_BIG <= ta < C_GOOD
+            R.lights = [((-8.0 + 1.3 * (ta - C_FIELD) + 2, -6, 5.0), 18.0, (0.55, 0.62, 0.85))] if ta < C_SMALL else []
+            R.begin(cam, fog=0.9 / (2200.0 if d < 100 else 5200.0))
+            if east:
+                R.draw(self.big); R.line(self.furrow, (0.13, 0.15, 0.09), 1.6, 0.9, 0.6, meters=True); R.draw(self.tractor, I.place(-14, 31, 0, 0.0)); R.draw(self.tractor, I.place(60, 148, 0, 0.0))
+                head("IN THE EAST, FIELDS ARE ENORMOUS", P(C_BIG + 0.2, C_GOOD - 0.2), "THE FARMS BELONG TO THE STATE" if ta > 1498.2 else None, RED, 44)
             else:
-                R.line(self.furrow, (0.20, 0.24, 0.14), 1.2, 0.8, 0.5)
-                head("SO THEY LOOK FOR CLUES", P(C_FIELD + 0.3, C_MACH - 0.4), "THE FIELDS HERE ARE SMALL" if ta > 1493.6 else None, TEXT, 46)
-                q = cam.px((XF - 330, 280, 0)); a = P(1496.0, C_MACH - 0.4)
-                if q: o.text((q[0], q[1] - 70), "IN THE EAST", "Inter-Bold.otf", 28, RED, a, "m", 4.0); o.text((q[0], q[1] - 34), "enormous fields · the farms belong to the state", "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 0.5)
-                q = cam.px((XF + 330, 280, 0)); a = P(1493.8, C_MACH - 0.4)
-                if q: o.text((q[0], q[1] - 70), "HERE", "Inter-Bold.otf", 28, AMBER, a, "m", 4.0); o.text((q[0], q[1] - 34), "small fields", "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 0.5)
-                low("SMALL FIELDS: THAT'S A GOOD SIGN", P(1500.7, C_MACH - 0.4, 0.3, 0.4), AMBER, 36)
-            o.note("Schematic field patterns (not the real fields)", P(C_LINE + 0.6, C_MACH - 0.5, 0.4, 0.4))
-        elif ta < C_ROAD:                                                             # ---- Landmaschine
-            R.lights = [((XM - 1.5, -4.0, 3.0), 11.0, (1.3, 1.15, 0.9))]
-            R.begin(cam, fog=0.006, sky=0.5)
-            R.draw(self.floor); R.line(self.rings, (0.45, 0.52, 0.66), 1.4, 0.45, 0.6)
-            R.draw(self.machine); R.draw(self.plate, glow=G(1506.4, 1513.6, 0.35))
-            head("THEY COME TO A FARM", P(C_MACH + 0.3, 1513.8), "ON THE MACHINERY: A BRAND NAME THAT DOESN'T EXIST IN THE EAST" if ta > 1506.0 else None, TEXT, 46)
-            low("ANOTHER GOOD SIGN", P(1509.9, 1513.8, 0.3, 0.3), AMBER, 38)
-            head("BUT A SIGN ISN'T PROOF", P(1512.0, C_ROAD - 0.4) if ta > 1513.8 else 0.0, "AND A WRONG GUESS HERE COSTS THEM EVERYTHING", RED, 46)
-            o.note("Generic model of a farm trailer with a nameplate", P(C_MACH + 0.6, C_ROAD - 0.5, 0.4, 0.4))
-        else:                                                                         # ---- Strasse, Scheinwerfer, Polizeiwagen
-            cx = self.carx(ta); seen = ramp(ta, 1529.4, 1531.4); run_ = ramp(ta, 1540.6, 1543.6)
-            R.lights = [((cx - 7.0, 0, 1.2), 34.0, (1.8, 1.7, 1.4)), ((XR + 2, -4, 3.5), 9.0, (1.0, 0.95, 0.85))]
-            R.hide = 9.0
-            R.begin(cam, fog=0.006, sky=1.0)
-            R.draw(self.floor); R.draw(self.road); R.line(self.mid, (0.8, 0.8, 0.75), 0.12, 0.7, 0.6, meters=True, dash=6.0)
-            R.draw(self.trees)
-            Mc = np.eye(4); Mc[0, 3] = cx
-            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.92 * (1 - seen)), glow=G(1538.9, 1542.4, 0.25)); R.draw(self.lamps, Mc, emis=1.0, lit=0)
-            if seen > 0: R.draw(self.beacon, Mc, emis=seen)
-            Mm = np.eye(4); Mm[0, 3] = XR + 0.5; Mm[1, 3] = mix(-7.5, -1.2, run_)
-            R.draw(self.men, Mm, glow=G(1520.9, 1526.2, 0.3))
-            head("THEN, ON THE ROAD: HEADLIGHTS", P(C_ROAD + 0.3, 1529.0), "A CAR, COMING TOWARD THEM" if ta > 1520.9 else None, TEXT, 46)
-            item(0, "HIDE · OR STEP OUT?", P(1523.4, 1529.0), AMBER); item(1, "IF IT'S THE WRONG CAR, IT'S OVER", P(1526.4, 1529.0), RED)
-            head("IT'S A POLICE CAR", P(1531.0, 1538.6), "IN THE EAST, THE POLICE DRIVE CARS THAT ARE MADE IN THE EAST" if ta > 1533.0 else None, TEXT, 46)
-            head("THIS ONE IS AN AUDI", P(1538.9, 1544.8), "THEY RUN OUT INTO THE ROAD" if ta > 1540.6 else None, AMBER, 50)
-            o.text((W / 2, 880), "“ARE WE IN THE WEST?”", "InterDisplay-Bold.otf", 56, TEXT, P(1545.1, C_MAP - 0.3), "m", 2.0)
-            o.text((W / 2, 960), "“OF COURSE. WHERE ELSE?”", "InterDisplay-Bold.otf", 56, AMBER, P(1548.0, C_MAP - 0.3), "m", 2.0)
-            o.note("Symbolic scene: road, figures and car are generic models (not a model of the real patrol car)", P(C_ROAD + 0.6, C_MAP - 0.5, 0.4, 0.4))
-        return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
+                R.draw(self.fields); R.draw(self.f_trees)
+                good = P(C_GOOD, C_FARM, 0.4, 0.3); R.line(self.edges, AMBER, 2.0, max(P(1493.8, C_BIG, 0.6, 0.2), good) * 0.9, 1.6, depth=False)
+                x = -8.0 + 1.3 * (ta - C_FIELD) if ta < C_GOOD else 16.0 + 1.3 * (ta - C_GOOD)
+                for k_, (dx, dy) in (("peter", (0, 0)), ("guenter", (-1.6, 0.9))):
+                    R.draw(F.schritt(self.go[k_], x + dx * 0.4), I.place(x + dx, dy, 0, 0.0), glow=tuple(c * (0.25 if d > 40 else 0.0) for c in AM))
+                if d > 40: R.draw(R.instances(self.mark, np.array([[x, 0.4, 3.2, d / 150.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
+                if ta < C_SMALL:
+                    fl = math.sin((ta - C_FIELD) * 2.4) > 0; a = P(1486.6, C_SMALL - 0.2)
+                    R.line(self.line_a, RED, 3.6, a * (0.95 if fl else 0.10), 2.4, dash=1.2); R.line(self.line_b, RED, 3.6, a * (0.10 if fl else 0.95), 2.4, dash=1.2)
+                    low("WHICH SIDE OF THE LINE IS THIS FIELD ON?", P(1486.6, 1489.9), TEXT, 32); low("AND THEY CAN'T SEE THE LINE", P(1490.0, C_SMALL - 0.2, 0.3, 0.3), RED, 34)
+                elif ta < C_BIG: head("THEY LOOK FOR CLUES", P(C_SMALL + 0.2, C_BIG - 0.2), "THE FIELDS HERE ARE SMALL" if ta > 1493.6 else None, TEXT, 44)
+                else: head("SMALL FIELDS", P(C_GOOD + 0.2, C_FARM - 0.3), "THAT'S A GOOD SIGN", AMBER, 44)
+            o.note("Generic model of fields and figures – not the real fields", P(C_FIELD + 0.5, C_FARM - 0.4, 0.4, 0.4))
+        elif ta < C_ROAD:
+            R.lights = [((8.0, 4.5, 4.4), 17.0, (0.9, 0.72, 0.46)), ((0.0, -3.5, 2.2), 7.0, (0.55, 0.55, 0.62))]
+            R.begin(cam, fog=0.9 / 1500.0)
+            R.draw(self.farm); R.draw(self.plate, glow=G(1506.4, 1513.6, 0.4))
+            R.draw(self.plate_look, I.place(-0.75, -2.0, 0, math.pi / 2 + 0.3), glow=G(1506.4, 1509.6, 0.12)); R.draw(self.guard, I.place(1.9, -3.2, 0, -1.9))
+            head("THEY COME TO A FARM", P(C_FARM + 0.3, 1509.6), "ON THE MACHINERY: A BRAND NAME THAT DOESN'T EXIST IN THE EAST" if ta > 1506.2 else None, TEXT, 44)
+            low("ANOTHER GOOD SIGN", P(1509.9, 1512.2, 0.3, 0.3), AMBER, 36); low("BUT A SIGN ISN'T PROOF", P(1512.3, C_ROAD - 0.3), RED, 36, 930); low("A WRONG GUESS HERE COSTS THEM EVERYTHING", P(1514.0, C_ROAD - 0.3), TEXT, 26, 982)
+            o.note("Generic farmyard, trailer and nameplate (the brand is not shown) · figures: generic models", P(C_FARM + 0.5, C_ROAD - 0.4, 0.4, 0.4))
+        else:
+            cx = self.carx(ta); seen = ramp(ta, 1529.3, 1531.6); run_ = ramp(ta, 1540.6, 1543.4)
+            R.hide = 7.0 if ta < C_RUN else 0.0
+            R.lights = [((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, tuple(c * seen for c in (0.7, 0.72, 0.8)))]
+            R.begin(cam, fog=0.9 / 1400.0)
+            R.draw(self.road); R.draw(self.r_trees)
+            Mc = I.place(cx, 0.9, 0, math.pi)
+            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.9 * (1 - seen)), glow=G(1538.9, 1541.5, 0.22)); R.draw(self.beacon, Mc, emis=0.3 + 0.7 * seen, lit=0)
+            if ta >= 1543.0: R.draw(self.officer, I.place(cx - 0.3, -0.75, 0, math.pi + 0.5))
+            for k_, (x0, y0, x1, y1) in (("peter", (9.3, -5.3, 11.6, -1.2)), ("guenter", (10.5, -6.2, 12.5, -2.5))):
+                if run_ <= 0: R.draw(self.duck[k_], I.place(x0, y0, 0, 0.35), glow=G(1520.9, 1526.2, 0.2))
+                else:
+                    x, y = mix(x0, x1, run_), mix(y0, y1, run_); m = self.run[k_] if run_ < 1 else [self.go[k_][0]]
+                    R.draw(F.schritt(m, 6.0 * run_, 2.0), I.place(x, y, 0, math.atan2(y1 - y0, x1 - x0) if run_ < 1 else 0.25))
+            R.draw(self.beams, Mc, alpha=0.11, lit=0)
+            if ta < C_RUN:
+                o.picture("f-scheinwerfer", ta, 1521.4, 1529.0, "l", 600, 250)
+                head("ON THE ROAD: HEADLIGHTS", P(C_ROAD + 0.3, 1521.2), None, TEXT, 44)
+                low("HIDE · OR STEP OUT?", P(1523.4, 1526.3), AMBER, 34); low("IF IT'S THE WRONG CAR, IT'S OVER", P(1526.4, 1529.1), RED, 34)
+                head("IT'S A POLICE CAR", P(1531.0, C_RUN - 0.1), "IN THE EAST, THE POLICE DRIVE CARS THAT ARE MADE IN THE EAST" if ta > 1533.0 else None, TEXT, 44)
+            else:
+                head("THIS ONE IS AN AUDI", P(C_RUN + 0.1, 1544.9), "THEY RUN OUT INTO THE ROAD" if ta > 1540.6 else None, AMBER, 48)
+                o.text((W / 2, 880), "“ARE WE IN THE WEST?”", "InterDisplay-Bold.otf", 52, TEXT, P(1545.1, C_MAP - 0.3), "m", 2.0)
+                o.text((W / 2, 956), "“OF COURSE. WHERE ELSE?”", "InterDisplay-Bold.otf", 52, AMBER, P(1548.0, C_MAP - 0.3), "m", 2.0)
+            o.note("Generic models: road, figures and patrol car (not a model of the real car) · dialogue as narrated", P(C_ROAD + 0.5, C_MAP - 0.4, 0.4, 0.4))
+        return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
 if __name__ == "__main__":
     run(Seite())

@@ -91,7 +91,7 @@ class Fund:
         for x, sc_ in ((-19, 1.15), (20, 1.3), (-38, 1.2), (41, 1.1)): I.put(g, I.house(col=(0.44, 0.42, 0.38), lit=()), x, 1.5, 0, 0, sc_)
         for x, y, s_ in ((-8, -3, 7), (9.5, -2, 9), (-11, 6, 12), (13, 7, 11)): I.put(g, tree_geo(), x, y, 0, 0, s_)
         g.revolve([(0.07, 0.0), (0.05, 4.6)], 8, (0.3, 0.3, 0.32), center=(5.5, -10.9, 0)); g.sphere((5.5, -10.9, 4.75), 0.22, (1.0, 0.85, 0.55), 3.0, 8, 6)
-        g.box((-0.60, -5.13, 0.0), (0.60, -5.08, 2.60), (1.0, 0.78, 0.50), 1.3); self.street = R.mesh(g)                   # offene, erleuchtete Tuer
+        g.box((-0.60, -5.13, 0.0), (0.60, -5.08, 2.60), (0.9, 0.68, 0.42), 0.35); self.street = R.mesh(g)                   # offene, erleuchtete Tuer
         g = Geo(); I.put(g, I.cast("guenter", arms=((0.1, 0.2), (0.7, 0.9))), -0.1, -5.45, 0, -math.pi / 2); I.put(g, I.cast("peter", arms=((0.25, 0.5), (0.25, 0.5)), nod=0.15, lean=0.06), 0.25, -7.1, 0, math.pi / 2 + 0.15); self.visit = R.mesh(g)
         g = Geo(); I.put(g, coat_man(arms=((0.2, 0.3), (1.7, 0.4))), -0.25, -6.0, 0, math.pi / 2); I.put(g, coat_man((0.30, 0.31, 0.34), arms=((0.2, 0.4), (0.2, 0.4))), 0.75, -7.0, 0, math.pi / 2 - 0.2)
         I.put(g, I.car((0.22, 0.24, 0.27), people=1), -5.0, -12.6, 0, 0.0); self.knock = R.mesh(g); self.knock_M = I.place(-5.0, -12.6, 0, 0.0)
@@ -127,12 +127,12 @@ class Fund:
         an, ga = self.an, self.gan
         Kk = [(C_HOME, (*an["mitte"], 9.6, -24, 20)), (C_HEAP, (*an["mitte"], 8.6, -44, 17)),
               (C_HEAP, look((23, -17, 5.5), (0, 0, 1.0))), (1018.5, look((17, -18, 3.4), (0, 0, 1.0))), (1021.7, look((15, -19, 2.8), (2, 0, 1.0))), (1026.5, look((18, -14, 2.2), (6, -1.5, 1.2))), (C_COPS, look((17, -12, 2.0), (6, -1.5, 1.2))),
-              (C_COPS, look((-12.5, -13.5, 2.3), (-3.2, -3, 1.1))), (C_KNOW, look((-10.5, -14, 2.0), (-3.0, -3, 1.1))),
-              (C_KNOW, (L[0], L[1] + 4000, 500, 26000, 0, 44)), (1035.0, (L[0] + 10000, L[1] + 40000, 0, 240000, 0, 56)), (C_GO, (px + 20000, py + 70000, 0, 640000, 0, 64)),
-              (C_GO, (hs[0] + 60, hs[1] + 40, hs[2], 520, 28, 34)), (C_DOOR, (hw[0] - 60, hw[1] - 20, hw[2], 330, 52, 30)),
+              (C_COPS, look((-9.0, -15.5, 2.6), (0.5, -3, 1.0))), (C_KNOW, look((-7.5, -15.5, 2.3), (0.8, -3, 1.0))),
+              (C_KNOW, (L[0], L[1] + 4000, 500, 26000, 0, 44)), (1035.0, (L[0] + 10000, L[1] + 40000, 0, 240000, 0, 56)), (C_GO, (60000, 150000, 0, 780000, 0, 68)),
+              (C_GO, (hs[0] + 40, hs[1] + 60, hs[2], 620, 24, 36)), (C_DOOR, (hw[0] - 40, hw[1] - 10, hw[2], 360, 50, 30)),
               (C_DOOR, look((4.2, -12.6, 1.75), (0, -5.6, 1.55))), (C_ROOM, look((3.3, -11.0, 1.7), (0, -5.6, 1.5))),
               (C_ROOM, (*ga["mitte"], 8.4, -26, 19)), (C_IF, (*ga["mitte"], 7.4, -44, 16)),
-              (C_IF, look((7.5, -15.0, 1.9), (-0.6, -6.2, 1.6))), (C_ROOM2, look((6.0, -13.6, 1.8), (-0.4, -6.2, 1.5))),
+              (C_IF, look((5.0, -12.2, 1.8), (0.0, -6.4, 1.5))), (C_ROOM2, look((4.2, -11.4, 1.75), (0.1, -6.4, 1.45))),
               (C_ROOM2, (2.5, 1.8, 1.15, 6.2, -50, 13)), (C_35, (2.4, 1.8, 1.15, 5.4, -62, 11)),
               (C_35, (px, py - 300, hp, 2600, 176, 34)), (1060.4, (px, py - 9000, hp, 34000, 180, 30)), (A1, (px, py - 15000, hp, 50000, 184, 36))]
         return campath(Kk, ta)
@@ -188,10 +188,10 @@ class Fund:
             cops = ta >= C_COPS; day = ramp(ta, 1021.6, 1022.8) if not cops else 0.0
             lapse = pulse(ta, 1018.7, 1021.6, 0.2, 0.2) * (0.5 - 0.5 * math.cos((ta - 1018.7) / 2.9 * 2 * math.pi * 4))        # Tage vergehen (vier Wechsel als Sinnbild)
             R.env.update(envmix(NIGHT_ENV, DAY_ENV, max(day, 0.85 * lapse))); R.env["sunDir"] = (0.3, -0.6, 0.74)
-            if cops: R.lights = [((-3.0, -2.6, 1.6), 9.0, (1.7, 1.45, 1.0)), ((-1.4, -2.4, 1.5), 8.0, (1.5, 1.3, 0.9)), ((-11.0, -4.7, 1.5), 20.0, (1.1, 1.0, 0.8))]
+            if cops: R.lights = [((-3.0, -2.6, 1.6), 7.0, (0.8, 0.68, 0.46)), ((-1.4, -2.4, 1.5), 6.0, (0.7, 0.6, 0.42)), ((-11.0, -4.7, 1.5), 18.0, (0.55, 0.5, 0.4))]
             else: R.lights = [((2, -5, 8.0), 34.0, tuple((0.55 + 0.3 * day) * q for q in (0.85, 0.95, 1.1)))]
             R.hide = 12.0; R.begin(cam, fog=0.004); R.draw(self.wood); R.draw(self.trees); R.hide = 0.0
-            R.draw(self.heap, emis=1.0, glow=G(1014.1, 1018.4, 0.22))
+            R.draw(self.heap, glow=G(1014.1, 1018.4, 0.16))
             hu = ramp(ta, 1021.8, 1026.2)
             if not cops and hu > 0:
                 x, y = mix(31.0, 10.8, hu), mix(-10.0, -3.4, hu); M = I.place(x, y, 0, math.atan2(6.6, -20.2))
@@ -221,7 +221,8 @@ class Fund:
             for i, c in enumerate(self.circ):
                 t0 = C_KNOW + 0.7 + 1.25 * i; a = pulse(ta, t0, C_GO, 0.6, 0.4); R.line(c, RED, 2.8, 0.85 * a, 1.9, to=ramp(ta, t0, t0 + 1.6), dash=d / 60.0, depth=False)
             K.dots([[L3[0], L3[1], L3[2], d / 110.0, 1.0, 0.35, 0.25]]); U.labels(o, cam, 0.85)
-            head("SOMEWHERE IN THIS COUNTRY", P(C_KNOW + 0.3, C_GO - 0.3), "SOMEBODY WHO CAN BUILD A BALLOON" + (" · WHO ALMOST MADE IT" if ta > 1036.0 else "") + (" · AND WHO WILL TRY AGAIN" if ta > 1037.6 else "") if ta > 1033.6 else None, RED)
+            o.plate((70, 74, 1130, 176), P(C_KNOW + 0.3, C_GO - 0.3) * 0.85)
+            head("SOMEWHERE IN THIS COUNTRY", P(C_KNOW + 0.3, C_GO - 0.3), "SOMEBODY WHO CAN BUILD A BALLOON" + (" · WHO ALMOST MADE IT" if ta > 1036.0 else "") + (" · AND WHO WILL TRY AGAIN" if ta > 1037.6 else "") if ta > 1033.6 else None, TEXT)
             o.tag(L3, "THE BALLOON", P(C_KNOW + 0.5, 1036.0), 110, 60, 24, RED)
             o.note("Circles are symbolic – a search that could start anywhere · towns and roads: today's map", P(C_KNOW + 0.6, C_GO - 0.4, 0.4, 0.4))
             return end()
@@ -235,7 +236,7 @@ class Fund:
             return end()
         if ta < C_ROOM or C_IF <= ta < C_ROOM2:                                       # ---- an der Haustuer / wer als Naechster klingeln koennte
             iff = ta >= C_IF; R.env.update(NIGHT_ENV); R.hide = 0.0
-            R.lights = [((0.0, -6.6, 2.3), 8.0, (1.3, 1.0, 0.65)), ((5.5, -10.9, 4.4), 13.0, (0.9, 0.78, 0.55)), ((3.0, -12.6, 1.0), 12.0, (1.0, 0.9, 0.7) if iff else (0, 0, 0))]
+            R.lights = [((0.6, -7.4, 2.4), 8.0, (0.75, 0.6, 0.42)), ((5.5, -10.9, 4.4), 13.0, (0.9, 0.78, 0.55)), ((3.0, -12.6, 1.0), 12.0, (1.0, 0.9, 0.7) if iff else (0, 0, 0))]
             R.begin(cam, fog=0.004); R.draw(self.street)
             if iff:
                 R.draw(self.knock, glow=tuple(c * (0.16 + 0.05 * math.sin(ta * 4)) for c in RD)); R.draw(self.beam, self.knock_M, alpha=0.12, lit=0)
