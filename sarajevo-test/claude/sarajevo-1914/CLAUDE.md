@@ -163,3 +163,19 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - Fehler behoben: Ton 10G (shimmer bei 0,12 s) wurde vom Filter `0.3 <= t` in `sfx.py` verworfen und fehlte in allen Fassungen
   bis dahin. Jetzt in `f5c-komplett-musik.mp4` enthalten (Töne dafür erneut heruntergeladen). `f5c-komplett.mp4` (ohne Musik)
   hat ihn weiterhin NICHT. Lehre: nach jedem Einbau das Ereignis in der Liste (`sfx.py OUT.wav liste`) und im Pegel prüfen.
+
+## Schluss gekürzt und 4K (7.12.2026)
+- **Ausblick entfällt:** Der Film endet nach „The one nobody cancelled." (818,76 s). `s07`: `LENGTH = 163.50`, `FADE_OUT = 1.6`
+  (Abblende), `T_NEXT = 1e9`; Stimme mit `STIMME_ENDE=819.4` in `musikprobe.py` ausgeblendet, Musik klingt bis 823,3 s aus.
+  Film jetzt 823,3 s (24 699 Bilder). Untertitel ohne Ausblick: `ausgabe/vertont/sarajevo-1914-final.srt`.
+- **4K nativ:** `SCALE=2` lädt die Zwischenschicht `ausgabe/code/gross.py` (Pillow-Hüllen, alle Maße ×2); die Szenen rechnen
+  weiter in 1920×1080. Weitere Schalter: `CRF`, `PRESET`, `OUTDIR` (relativ zum Projektordner), `WORKERS`.
+  Aufruf: `SCALE=2 CRF=15 PRESET=medium WORKERS=4 OUTDIR=… python3 ausgabe/code/sXX.py video`.
+  Geprüft an 108 Bildpaaren gegen 1080p. Tempo rund 2,5 Bilder/s mit 4 Prozessen.
+  **Speicher:** `s07` braucht 7,4 GB je Karte und bricht mit 4 und mit 2 Prozessen ab (16 GB) → `WORKERS=1` (rund 1,3 Bilder/s).
+  Nach jedem Rendern die Bildzahl mit ffprobe prüfen (ein Abbruch liefert trotzdem eine abspielbare, zu kurze Datei).
+- **Zwei Fassungen** in `ausgabe/4k/` (nicht im Repo, je rund 0,9 GB): `sarajevo-1914-4k.mp4` (Musik −40/−40/−38/−38/−43 LUFS)
+  und `sarajevo-1914-4k-musik-leiser.mp4` (jeder Abschnitt 5 dB leiser). Gleiches Bild, nur der Ton unterscheidet sich.
+- **Zuschauerpunkte am Fluss:** standen im Wasser. Jetzt nur noch, wo zwischen Fahrbahn und Flussrand mindestens 3,2 m bleiben,
+  als eine Reihe am Ufer (`World.river_gap`). Nur in den 4K-Fassungen und im neu gerenderten Kapitel 7 (1080p) enthalten.
+- Vast.ai wurde nicht benutzt (kein Zugang von hier, reine CPU-Arbeit); gerendert wurde in dieser Sitzung.
