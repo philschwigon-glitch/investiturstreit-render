@@ -54,7 +54,7 @@ def boden(x0, x1, y0, y1, step, col, rng, amp=0.2, var=0.14, z=0.0):
     return Geo().quads(Q, np.clip(C, 0, 1).astype(np.float32))
 
 def rock(g, x, y, z, r, rng, col=(0.36, 0.35, 0.34)):
-    s = Geo().sphere((0, 0, 0), 1.0, tuple(c * rng.uniform(0.75, 1.1) for c in col), 0.0, 6, 4)
+    f_ = rng.uniform(0.75, 1.1); s = Geo().sphere((0, 0, 0), 1.0, tuple(c * f_ for c in col), 0.0, 6, 4)
     I.add(g, s, I.tr(x, y, z + r * 0.3) @ I.rz(rng.uniform(0, 3)) @ I.sc(r * rng.uniform(0.8, 1.4), r * rng.uniform(0.7, 1.2), r * rng.uniform(0.45, 0.8)))
 
 def lump(col, n=7, r=0.5, seed=1, cols=None):
@@ -165,7 +165,7 @@ class Erster:
         # ---- Steinbruch
         g = boden(-150, 150, -150, 150, 3.0, (0.23, 0.23, 0.22), rng, 0.10, 0.12); rk = (0.36, 0.35, 0.34)
         def block(x0, x1, y0, y1, z0, z1):
-            c = tuple(v * rng.uniform(0.82, 1.1) for v in rk); g.box((x0, y0, z0), (x1, y1, z1), c)
+            f_ = rng.uniform(0.82, 1.1); c = tuple(v * f_ for v in rk); g.box((x0, y0, z0), (x1, y1, z1), c)
             for z in np.arange(z0 + rng.uniform(0.8, 2.0), z1 - 0.3, rng.uniform(1.6, 2.6)): g.box((x0 - 0.06, y0 - 0.07, z), (x1 + 0.06, y0 + 0.5, z + rng.uniform(0.12, 0.3)), tuple(v * 0.72 for v in c))
         x = -60.0
         while x < 60:                                                                         # Nordwand in drei Stufen, in der Mitte die hohe Wand
@@ -178,7 +178,7 @@ class Erster:
         while y < 16:                                                                         # Ostwand
             wd = rng.uniform(4.5, 8.0)
             for tier, (xf, z0, z1) in enumerate(((36, 0, 8.5), (41.5, 8.5, 16.5), (47, 16.5, 24))):
-                c = tuple(v * rng.uniform(0.82, 1.1) for v in rk); xx = xf + rng.uniform(-0.9, 0.9); g.box((xx, y, z0 - (1 if tier else 0)), (110, y + wd, z1 + rng.uniform(-0.8, 0.8)), c)
+                f_ = rng.uniform(0.82, 1.1); c = tuple(v * f_ for v in rk); xx = xf + rng.uniform(-0.9, 0.9); g.box((xx, y, z0 - (1 if tier else 0)), (110, y + wd, z1 + rng.uniform(-0.8, 0.8)), c)
                 for z in np.arange(z0 + 1.2, z1 - 0.3, 2.2): g.box((xx - 0.07, y - 0.05, z), (xx + 0.5, y + wd + 0.05, z + 0.2), tuple(v * 0.72 for v in c))
             y += wd
         for _ in range(520):                                                                  # Geroell am Wandfuss, Bloecke
@@ -195,15 +195,15 @@ class Erster:
         inst = []
         while len(inst) < 1300:
             x, y = rng.uniform(-150, 150), rng.uniform(-150, 150)
-            if -58 < x < 36 and -34 < y < 16: continue
+            if -34 < x < 36 and y < 16: continue
             z = 24.0 if (y >= 30 and -60 < x < 60) or (x >= 50 and -34 < y < 16) else 0.0
-            if z == 0 and ((y >= 15 and -62 < x < 62) or (x >= 35 and -36 < y < 18)): continue
+            if z == 0 and ((y >= 15 and -62 < x < 62) or (x >= 35 and y < 18)): continue
             inst.append(tree_row(rng, x, y, z))
         self.quarry = R.mesh(g); self.quarry_trees = R.mesh(tg, np.array(inst, np.float32))
-        self.ropes = R.lines([np.array([[sx * 5.5, 14.4, 21.0], [sx * 7.5, 17.0, 24.6]], np.float32) for sx in (-1, 1)] + [np.array([[0, 14.4, 22.6], [0, 17.0, 24.6]], np.float32)])
+        self.ropes = R.lines([np.array([[sx * 5.5, 14.4, 21.0], [sx * 7.5, 17.0, 24.6]], np.float32) for sx in (-0.5, 0.5)] + [np.array([[0, 14.4, 22.6], [0, 17.0, 24.6]], np.float32)])
         g = Geo(); I.add(g, fig(I.cast("peter", arms=((2.3, 0.3), (2.3, 0.3)), nod=-0.3), -2.4, 11.4, 1.2, 0.1)); I.add(g, fig(I.cast("guenter", kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15), 1.5, 11.6, 2.4, 0.1)); self.q_men = R.mesh(g)
-        g = Geo(); f = I.cast("peter", arms=((0.15, 0.2), (1.25, 0.25)), turn=0.25, step=0.3); I.add(g, fig(f, -9.0, -3.0, math.pi - 0.1, 0.1)); I.add(g, fig(I.cast("guenter", kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15, turn=1.2), 1.5, 11.6, 2.4, 0.1)); self.q_men2 = R.mesh(g)
-        self.torch_p = (-9.55, -2.75, 1.42)
+        g = Geo(); f = I.cast("peter", arms=((0.15, 0.2), (1.25, 0.25)), turn=0.25, step=0.3); I.add(g, fig(f, -12.0, -5.2, math.pi - 0.05, 0.1)); I.add(g, fig(I.cast("guenter", kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15, turn=1.2), 1.5, 11.6, 2.4, 0.1)); self.q_men2 = R.mesh(g)
+        self.torch_p = (-12.55, -4.95, 1.42)
         g = Geo(); g.tris([[(0, 0, 0), (27, -2.4, -1.1), (27, 2.4, -1.1)], [(0, 0, 0), (27, -2.4, 0.9), (27, 2.4, 0.9)]], (0.95, 0.95, 0.85), 1.0); self.torch = R.mesh(g)
         g = Geo(); I.add(g, fig(I.figur(h=1.82, coat=(0.035, 0.035, 0.04), legs=(0.03, 0.03, 0.035), hair=(0.03, 0.03, 0.03)), -36.5, -7.0, 0.1, 0.1)); self.shadow = R.mesh(g); self.shadow_p = (-36.5, -7.0, 1.2)
         # ---- Waldweg (Flucht)
@@ -234,15 +234,15 @@ class Erster:
             f.box((tx - 0.15, y - 0.15, tz + 0.255), (tx + 0.15, y + 0.15, tz + 0.262), col)
             f.revolve([(0.0, 0.0), (0.035, 0.0), (0.035, 0.012), (0.012, 0.012), (0.012, 0.09), (0.0, 0.09)], 8, (0.86, 0.84, 0.76), center=(tx, y, tz)); self.frames.append(R.mesh(f))
         self.cflame = R.mesh(flamme(0.06, 0.012)); self.dph = rng.uniform(0, 1, (3, 110)); self.dxy = rng.uniform(-1, 1, (3, 110, 2))
-        g = Geo(); I.add(g, fig(I.cast("peter", kneel=True, arms=((1.25, 0.35), (1.0, 0.6)), lean=0.22, nod=0.15), 4.32, 3.52, 0.42)); I.put(g, I.cloth(0.5, 0.35, CLOTH, 0.03, 3, 8, 5), 4.55, 3.74, 0.42, 0.5); self.stove_man = R.mesh(g)
-        self.pile = R.mesh(lump(CLOTH, 14, 0.8, 12, STOFF1)); self.pile_p = (3.6, 3.55)
+        g = Geo(); I.add(g, fig(I.cast("peter", kneel=True, arms=((1.25, 0.35), (1.0, 0.6)), lean=0.22, nod=0.15), 4.22, 4.12, -0.36)); I.put(g, I.cloth(0.5, 0.35, CLOTH, 0.03, 3, 8, 5), 4.50, 4.0, 0.42, -0.36); self.stove_man = R.mesh(g)
+        self.pile = R.mesh(lump(CLOTH, 14, 0.6, 12, STOFF1)); self.pile_p = (4.3, 3.12)
         # ---- Laden in Leipzig, Scheck
         g, la = laden(TAFT, 7); self.la = la; self.shop = R.mesh(g); vx, vy, va = la["verk"]; k1, k2 = la["kunden"]; tx_, ty_, tz_ = la["theke"]
         g = Geo(); I.put(g, verkaeuferin(arms=((0.85, 0.9), (0.85, 0.9)), lean=0.10, nod=0.22, hair=(0.46, 0.32, 0.18)), vx - 0.2, vy - 0.25, 0, va)
-        I.put(g, I.cast("guenter", arms=((0.15, 0.2), (0.7, 1.0)), nod=0.1, turn=0.2), k2[0] + 0.25, k2[1], 0, k2[2]); I.add(g, stapel(TAFT, 4, 1.3, 0.11, 5), I.tr(2.85, ty_, tz_)); self.shop_a = R.mesh(g)
+        I.put(g, I.cast("guenter", arms=((0.15, 0.2), (0.7, 1.0)), nod=0.1, turn=0.2), k2[0] + 0.25, k2[1], 0, k2[2]); I.add(g, stapel(TAFT, 4, 1.3, 0.11, 5), I.tr(2.6, ty_ + 0.1, tz_)); self.shop_a = R.mesh(g)
         g = Geo(); I.put(g, I.cast("peter", arms=((0.8, 0.8), (0.15, 0.2)), nod=0.08, turn=-0.15), k1[0], k1[1], 0, k1[2]); self.peter_a = R.mesh(g)
-        g = Geo(); I.put(g, I.cast("peter", arms=((0.2, 0.3), (1.05, 0.55)), lean=0.32, nod=0.35), k1[0] + 0.15, k1[1] + 0.05, 0, k1[2]); self.peter_b = R.mesh(g)
-        cx, cy, cz = k1[0] + 0.02, 3.70, tz_ + 0.002; self.chk_p = (cx, cy, cz); g = Geo(); g.box((cx - 0.11, cy - 0.05, cz), (cx + 0.11, cy + 0.05, cz + 0.002), (0.80, 0.86, 0.78), 0.15)
+        g = Geo(); I.put(g, I.cast("peter", arms=((0.2, 0.3), (1.05, 0.55)), lean=0.32, nod=0.35), 3.60, k1[1] - 0.05, 0, k1[2]); self.peter_b = R.mesh(g)
+        cx, cy, cz = 3.62, 3.535, tz_ + 0.002; self.chk_p = (cx, cy, cz); g = Geo(); g.box((cx - 0.11, cy - 0.05, cz), (cx + 0.11, cy + 0.05, cz + 0.002), (0.80, 0.86, 0.78), 0.15)
         for dy, x0, x1 in ((0.025, -0.095, 0.02), (0.005, -0.095, 0.06), (-0.015, -0.095, 0.0)): g.box((cx + x0, cy + dy - 0.0015, cz + 0.002), (cx + x1, cy + dy + 0.0015, cz + 0.0026), (0.25, 0.28, 0.34))
         g.box((cx + 0.045, cy + 0.018, cz + 0.002), (cx + 0.10, cy + 0.04, cz + 0.0026), (0.60, 0.66, 0.70)); I.limb(g, (cx + 0.10, cy - 0.06, cz + 0.035), (cx + 0.055, cy - 0.032, cz + 0.004), 0.004, 0.002, (0.1, 0.1, 0.14), 6); self.cheque = R.mesh(g)
         g = Geo(); g.box((cx + 0.0, cy - 0.04, cz + 0.002), (cx + 0.095, cy - 0.027, cz + 0.003), (0.80, 0.10, 0.08), 1.0); self.sign = R.mesh(g)
@@ -259,7 +259,13 @@ class Erster:
         k = self.k; px, py, hp = orte.PN[0], orte.PN[1], k.hp; an, an2, la = self.an, self.an2, self.la
         if C_FLEE <= ta < C_LOST:
             x = self.flee_x(ta); u = ramp(ta, 690.6, 693.0); bx = self.flee_x(690.4) - 7.0
-            return Cam((mix(x + 3.0, bx, u), mix(-3.2, -1.0, u), 1.6), mix(17.0, 15.0, u), 84 + 5 * math.sin((ta - C_FLEE) * 0.8) - 150 * 0 - 30 * u, 9 + 3 * u)
+            return Cam((mix(x + 3.0, bx, u), mix(-3.2, -1.0, u), 1.6), mix(12.5, 14.0, u), 84 + 5 * math.sin((ta - C_FLEE) * 0.8) - 150 * 0 - 30 * u, 9 + 3 * u)
+        if ta < C_SEW:                                                               # Kamera folgt dem Wagen bis vor das Haus
+            u = ease((ta - A0) / (C_SEW - A0)); p = U.along(self.Lb, Rechnung.s_back(ta, self.Lgt))[0]
+            return Cam((p[0], p[1], hp), math.exp(mix(math.log(42000), math.log(3200), u)), mix(8, -6, u), mix(42, 36, u))
+        if C_MAP <= ta < C_CLEAR:
+            u = ease((ta - 659.2) / 4.4); v = ease((ta - 662.8) / 3.6); p = U.along(self.Ls, self.s_sued(ta))[0]
+            return Cam((p[0], p[1] - 5000 * v, hp), math.exp(mix(math.log(4800), math.log(34000), u)), mix(152, 178, u), mix(38, 33, u))
         cb = U.along(self.Lb, Rechnung.s_back(A0, self.Lgt))[0]; c1 = U.along(self.Ls, self.s_sued(661.2))[0]; sp = self.spot3
         mx, my = px + 30000, py + 150000; m2 = an2["mitte"]; lx, ly, lz = la["mitte"]; tx = an["tisch"][0]
         K = [(A0, (cb[0], cb[1], hp, 42000, 8, 42)), (C_SEW, (px + 200, py, hp, 3000, -6, 36)),
@@ -270,14 +276,14 @@ class Erster:
              (C_MAP, (px + 300, py, hp, 4800, 152, 38)), (661.2, (c1[0], c1[1], hp, 9000, 170, 33)), (663.6, (px, (py + sp[1]) / 2 - 4000, hp, 54000, 180, 37)), (C_CLEAR, (sp[0], sp[1] - 3500, hp, 27000, 176, 31)),
              (C_CLEAR, (-4, 0, 1.5, 40, -32, 20)), (670.6, (-8.4, 0.4, 1.2, 12.5, 14, 10)), (C_QUARRY, (-5, 0, 1.5, 27, 32, 14)),
              (C_QUARRY, (0, 8, 9, 80, -16, 9)), (C_SHADOW, (0, 10, 9.5, 56, 8, 7)),
-             (C_SHADOW, (-20, -1.0, 1.9, 27, -74, 5)), (C_FLEE, (-27, -2.6, 1.9, 17, -79, 4)),
+             (C_SHADOW, (-22, -4.4, 1.9, 24, -80, 6)), (C_FLEE, (-28, -5.6, 1.9, 15, -84, 5)),
              (C_LOST, (-30, 0, 1.5, 13, -70, 12)), (C_ROOM, (-37, 0, 1.9, 23, -86, 6)),
              (C_ROOM, (tx, 1.75, 0.98, 4.4, -38, 23)), (C_STOVE, (tx, 1.58, 1.0, 2.3, -54, 20)),
              (C_STOVE, (4.3, 3.5, 0.65, 4.3, 44, 17)), (713.2, (4.6, 3.75, 0.6, 2.9, 58, 12)), (C_TEST, (4.5, 3.7, 0.65, 3.6, 68, 15)),
              (C_TEST, (tx, 2.0, 1.0, 4.8, -34, 25)), (727.0, (tx, 2.0, 1.0, 3.1, -50, 22)), (C_MAP2, (tx, 2.2, 1.0, 2.5, -62, 20)),
              (C_MAP2, (px, py, hp, 30000, 0, 50)), (741.6, (mx, my, 0, 720000, 0, 68)), (743.6, (mx, my, 0, 720000, 0, 68)), (747.4, (px + 22000, py + 26000, 0, 250000, 4, 60)), (C_SAIL, (px + 22000, py + 26000, 0, 240000, 6, 60)),
              (C_SAIL, (lx + 1.9, ly - 0.1, lz + 0.1, 8.2, -42, 16)), (C_CHECK, (lx + 1.7, ly + 0.3, lz + 0.2, 6.8, -32, 13)),
-             (C_CHECK, (self.chk_p[0], 3.55, 1.05, 3.4, -32, 26)), (755.6, (self.chk_p[0], self.chk_p[1], 0.95, 0.95, -18, 58)), (A1, (self.chk_p[0], self.chk_p[1], 0.95, 0.85, -14, 60))]
+             (C_CHECK, (self.chk_p[0], 3.55, 1.05, 3.4, -60, 26)), (755.6, (self.chk_p[0], self.chk_p[1], 0.95, 1.0, -82, 52)), (A1, (self.chk_p[0], self.chk_p[1], 0.95, 0.9, -86, 54))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
     def innen(self, cam, lamp, power=9.0, extra=()):
@@ -352,15 +358,15 @@ class Erster:
             sweep = math.atan2(self.shadow_p[1] - self.torch_p[1], self.shadow_p[0] - self.torch_p[0]) + 0.34 * math.cos((ta - C_SHADOW) * 1.45) * (1 - ramp(ta, 685.2, 686.0)) if sh else 0.0
             hit = max(0.0, 1 - abs(sweep - math.atan2(self.shadow_p[1] - self.torch_p[1], self.shadow_p[0] - self.torch_p[0])) / 0.16) if sh else 0.0
             L = [((0, 12.2, 3.0), 46.0, tuple(2.0 * qb_ * c for c in FIRE)), ((3.4, 9.6, 1.0), 12.0, (1.0, 0.8, 0.5))]
-            if sh: tp = self.torch_p; L.append(((tp[0] + 22 * math.cos(sweep), tp[1] + 22 * math.sin(sweep), 2.0), 13.0, (0.75, 0.75, 0.66)))
-            self.aussen(cam, L, 0.0 if sh else 9.0, 0.0022 if not sh else 0.006, 0.55 if sh else 1.0)
+            if sh: tp = self.torch_p; L.append(((tp[0] + 22 * math.cos(sweep), tp[1] + 22 * math.sin(sweep), 2.0), 26.0, (0.85, 0.85, 0.74)))
+            self.aussen(cam, L, 0.0, 0.0015 if not sh else 0.004, 1.3 if sh else 2.0)
             R.draw(self.quarry); R.draw(self.quarry_trees); R.hide = 0.0
-            hang = ramp(ta, C_QUARRY - 0.5, 678.6); hgt = SC * (0.2 + 0.8 * hang); M = np.diag([SC, 0.16 * SC, hgt, 1.0]); M[1, 3] = 14.3; M[2, 3] = 23.2 - (mo.MOUTH_Z + mo.ENV_H) * hgt
+            hang = ramp(ta, C_QUARRY - 0.5, 678.6); hgt = SC * (0.2 + 0.8 * hang); M = np.diag([0.5 * SC, 0.14 * SC, hgt, 1.0]); M[1, 3] = 14.3; M[2, 3] = 23.2 - (mo.MOUTH_Z + mo.ENV_H) * hgt
             R.draw(self.penv, M, emis=0.4 + 1.1 * qb_); R.line(self.ropes, (0.7, 0.66, 0.56), 0.05, 0.9, 0.8, meters=True)
             if qb_ > 0.02: R.draw(self.flame, I.tr(0, 12.4, 2.4) @ I.sc(1.5, 1.5, 1.6 + 0.3 * flick), emis=3.0 * qb_, lit=0)
             if not sh: R.draw(self.q_men)
             else:
-                R.draw(self.q_men2); tp = self.torch_p; R.draw(self.torch, I.tr(*tp) @ I.rz(sweep), alpha=0.07, lit=0, depth_write=False)
+                R.draw(self.q_men2); tp = self.torch_p; R.draw(self.torch, I.tr(*tp) @ I.rz(sweep), alpha=0.045, lit=0, depth_write=False)
                 R.draw(self.shadow, glow=tuple(c * (0.02 + 0.10 * hit) for c in (0.8, 0.85, 1.0)))
                 o.picture("b-schatten", ta, 683.6, C_FLEE - 0.2, "r", 600, 150)
             cap("One more try – hanging down a rock face", pulse(ta, 676.2, C_SHADOW - 0.25, 0.3, 0.3), TEXT, 960)
@@ -369,7 +375,7 @@ class Erster:
             lost = ta >= C_LOST; x = self.flee_x(min(ta, C_LOST)); z = self.RZ; M = U.place(x, 0, z, 0.0)
             L = [((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66)), ((x - 7.5, 0, 1.0), 7.0, (0.9, 0.12, 0.08))]
             if lost: L = [((-27.5, 0.2, 1.3), 10.0, (0.85, 0.78, 0.6)), ((x - 7.5, 0, 1.0), 9.0, (0.9, 0.12, 0.08))]
-            self.aussen(cam, L, 4.5, 0.010 if not lost else 0.014, 0.7); R.draw(self.road); R.draw(self.road_trees); R.hide = 0.0
+            self.aussen(cam, L, 4.5, 0.008 if not lost else 0.012, 1.3); R.draw(self.road); R.draw(self.road_trees); R.hide = 0.0
             if not lost or True: R.draw(self.rig, M); R.draw(self.beam, M, alpha=0.14, lit=0, depth_write=False)
             sl = ramp(ta, 690.4, 691.5); torn = ramp(ta, 691.2, 692.8); bx0 = x - 4.15; bx1 = self.flee_x(690.4) - 7.0
             if torn < 1:
@@ -403,10 +409,8 @@ class Erster:
                 R.draw(R.instances(self.dots, np.concatenate(D)), emis=0.8, lit=0)
                 if not tight: cap("Too porous – the hot air goes straight through", pulse(ta, 704.3, C_STOVE - 0.25, 0.3, 0.3), TEXT, 960)
                 else:
-                    P3 = lambda i: (self.fx, self.fy[i], self.fz + 0.02)
-                    o.tag(P3(0), "THE FIRST FABRIC", pulse(ta, 723.2, C_MAP2 - 0.3) * three, -150, -210, 20, TEXT_DIM, sub="lets the air through")
-                    o.tag(P3(1), "UMBRELLA FABRIC", pulse(ta, 726.9, C_MAP2 - 0.3), -40, -290, 22, TEXT, sub="best" if ta < 729.4 else "best · too expensive")
-                    o.tag(P3(2), "TAFFETA", pulse(ta, 730.4, C_MAP2 - 0.3), 110, -250, 26, AMBER, sub="thin, tight, synthetic" if ta > 733.0 else None)
+                    cap("Umbrella fabric would be best" if ta < 729.4 else "Umbrella fabric would be best – too expensive", pulse(ta, 726.9, 730.2, 0.3, 0.3), TEXT, 960)
+                    cap("Taffeta – thin, tight, synthetic" if ta > 733.0 else "Taffeta", pulse(ta, 730.5, C_MAP2 - 0.25, 0.3, 0.3), AMBER, 960)
                     cap("This time they test first", pulse(ta, 719.6, 723.6, 0.3, 0.3), TEXT, 960)
             o.note(NOTE_IN + " · test set-up and fabric colours are symbolic", pulse(ta, C_ROOM + 0.4, C_MAP2 - 0.4))
         elif ta < C_SAIL:                                                            # ---- Karte: nach Leipzig
@@ -416,9 +420,9 @@ class Erster:
             k.um.labels(o, cam, big=("Leipzig",) if ta > 739.0 else (), skip=("Pößneck", "Gera", "Halle", "Naumburg", "Altenburg", "Jena", "Neustadt (Orla)", "Kahla", "Triptis", "Ziegenrück"))
             k.um.labels(o, cam, only=("Pößneck",), big=("Pößneck",))
             q = cam.px((orte.LEIPZIG[0], orte.LEIPZIG[1], 120.0 * zs))
-            if q: o.text((q[0] + 26, q[1] + 2), "160 km north (as told)", "Inter-SemiBold.otf", 20, TEXT, pulse(ta, 740.3, C_SAIL - 0.3), "l", 0.5)
+            if q: o.text((q[0] + 44, q[1] + 6), "160 km north (as told)", "Inter-SemiBold.otf", 20, TEXT, pulse(ta, 740.3, C_SAIL - 0.3), "l", 0.5)
             q = cam.px(((orte.PN[0] + k.bp[0]) / 2, (orte.PN[1] + k.bp[1]) / 2, 400.0 * zs))
-            if q: o.text((q[0] - 18, q[1] - 12), "the border they want to reach: about 35 km", "Inter-SemiBold.otf", 20, RED, pulse(ta, 744.4, C_SAIL - 0.3), "r", 0.5)
+            if q: o.text((q[0] - 18, q[1] - 12), "the border they want to reach: about 35 km", "Inter-SemiBold.otf", 20, TEXT, pulse(ta, 744.4, C_SAIL - 0.3), "r", 0.5)
             far = ramp(d, 300000, 500000) * pulse(ta, 739.6, 746.0, 0.6, 0.6)
             for nm, lo, la_, col in (("EAST GERMANY", 12.9, 52.75, (236, 170, 160)), ("WEST GERMANY", 9.1, 51.0, (170, 200, 235))):
                 q = cam.px(LL(lo, la_))
@@ -432,7 +436,7 @@ class Erster:
                 o.picture("b-segelclub", ta, 749.0, C_CHECK - 0.2, "r", 640, 150)
                 o.text((W / 2 - 330, 950), "“We're a sailing club. We need cloth for sails.”", "Inter-SemiBold.otf", 32, TEXT, pulse(ta, 749.2, C_CHECK - 0.25, 0.3, 0.3), "m", 0.5)
             if chk:
-                cap("A cheque – with their name on it", pulse(ta, 754.2, A1, 0.3, 0.3), RED, 960)
+                cap("A cheque – with their name on it", pulse(ta, 754.2, A1, 0.3, 0.3), TEXT, 960)
             o.note("Leipzig store, counter, cheque and figures are generic models", pulse(ta, C_SAIL + 0.4, A1 - 0.3))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
 

@@ -1,187 +1,312 @@
-"""Die Folgen (26:09-28:08 der Aufnahme): Verhaftungen, neue Regeln, Zutraeger im Westen; die Toten an den Grenzen;
-politische Haeftlinge; 1989; Schlusswort. Buehnenbilder und Lichtpunkte sind Sinnbilder.
-Zahlen wie im Text: mind. 327 (innerdeutsche Grenze; Studie Forschungsverbund SED-Staat, FU Berlin 2017),
-mind. 140 (Berliner Mauer; ZZF Potsdam / Stiftung Berliner Mauer), ueber 200 (Ostsee, Grenzen anderer Ostblockstaaten)."""
+"""Die Folgen (26:09-28:08 der Aufnahme), Fassung 2: Verhaftung vor dem Haus, Zellen; neue Regeln (Laden mit Gasflaschen und
+Stoffballen, gesperrter Flugplatz), die Grenze ohne Ende, die leere Dachkammer; Zutraeger ueber die Grenze, das beobachtete
+Wohnzimmer im Westen, Schweiz; die Toten als Lichter auf der ganzen Karte; Zelle und Zellenfenster (1 Fenster = 100 Menschen);
+1989: Strasse voller Menschen, die Grenze oeffnet sich, ein Land, zurueck nach Poessneck; Schlusswort an der Lichtung.
+Zahlen wie im Text: mind. 327 (innerdeutsche Grenze; Studie Forschungsverbund SED-Staat, FU Berlin 2017), mind. 140
+(Berliner Mauer; ZZF Potsdam / Stiftung Berliner Mauer), ueber 200 (Ostsee, Grenzen anderer Ostblockstaaten), rund 200.000.
+Alle Nahszenen sind allgemeine Modelle (keine echten Orte, keine Portraets); Lage der Lichter auf der Karte: Sinnbild."""
 import math, sys, os
 import numpy as np
+import moderngl
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
-from welt import LL, ZIEL
+from prep import proj
 import modelle as mo
-from c00_cold_open import ColdOpen
-from c09_erster import sewing
-from c10_zweiter import fig
+import innen as I
+import orte
+import c04_grenze
+import f_gemein as F
+from f_gemein import AM, RD, NAILA
 
 A0, A1 = 1569.0, 1687.7
-C_RULE, C_INF, C_NUM, C_89, C_END = 1582.3, 1600.9, 1611.0, 1647.0, 1672.2
-CUTS = (C_RULE, C_INF, C_NUM, C_89, C_END)
-AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
-NAILA = LL(11.7077, 50.3299)
-XB, XD, XE = 400.0, 800.0, 1600.0
-S = -math.pi / 2
+C_CELL, C_RULE, C_AIR, C_LOCK, C_SEW, C_INF, C_HOME, C_SWISS, C_EIGHT, C_NUM, C_PRIS, C_BLOCK = 1575.6, 1582.3, 1590.5, 1593.8, 1597.4, 1600.9, 1605.4, 1607.8, 1611.0, 1615.5, 1637.2, 1640.2
+C_89, C_OPEN, C_ONE, C_PN, C_END = 1647.0, 1660.5, 1665.3, 1668.6, 1672.2
+SOFT = (C_RULE, C_LOCK, C_INF, C_EIGHT, C_NUM, C_PRIS, C_89, C_OPEN, C_ONE, C_END)       # Ortswechsel: kurze Abblende; sonst harte Schnitte
+BLUE = (150, 195, 255); SWISS = tuple(float(v) for v in proj(8.2, 46.8))
 
-def grid(n, cols, cx, cy, sp):
-    i = np.arange(n); rows = math.ceil(n / cols)
-    return np.stack([cx + (i % cols - (cols - 1) / 2) * sp, cy - (i // cols - (rows - 1) / 2) * sp], 1)
+def haeuser(g, rng, xs, hmin=5.0, hmax=7.6, lit_p=0.3, y0=10.4):
+    cols = [(0.56, 0.52, 0.44), (0.50, 0.50, 0.47), (0.60, 0.50, 0.40), (0.47, 0.50, 0.50), (0.60, 0.57, 0.46)]
+    for x in xs:
+        for sy in (-1, 1):
+            lit = tuple((int(c), int(f)) for c in range(3) for f in range(2) if rng.uniform() < lit_p)
+            I.put(g, I.house(rng.uniform(9.5, 12.5), 8.0, rng.uniform(hmin, hmax), tuple(np.array(cols[rng.integers(5)]) * rng.uniform(0.85, 1.05)), lit=lit), x + rng.uniform(-1, 1), sy * y0, 0, 0 if sy > 0 else math.pi)
+
+def strasse(rng, xs, **kw):
+    g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.10, 0.13, 0.13)); g.quads([[(-600, -3.4, 0.03), (600, -3.4, 0.03), (600, 3.4, 0.03), (-600, 3.4, 0.03)]], (0.21, 0.22, 0.24))
+    for sy in (-1, 1): g.quads([[(-600, sy * 3.4, 0.05), (600, sy * 3.4, 0.05), (600, sy * 5.2, 0.05), (-600, sy * 5.2, 0.05)][::sy]], (0.30, 0.30, 0.31))
+    haeuser(g, rng, xs, **kw); return g
+
+def laterne(g, x, y):
+    I.limb(g, (x, y, 0), (x, y, 5.2), 0.07, 0.05, (0.3, 0.31, 0.33), 6); g.sphere((x, y - 0.2 * np.sign(y), 5.3), 0.14, (1.0, 0.85, 0.55), 1.6, 8, 6)
 
 class Folgen:
     name, out, DUR = "c19-folgen", "probe-folgen.mp4", A1 - A0
 
     def __init__(self):
-        self.co = co = ColdOpen(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(19)
-        zx, zy, _ = LL(*ZIEL); self.Z = np.array([zx, zy]); self.zh = float(w.height(zx, zy)[0]); self.nh = float(w.height(NAILA[0], NAILA[1])[0])
+        self.co, self.um = co, um = F.welt(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(19)
+        alt = c04_grenze.Renderer; c04_grenze.Renderer = lambda: R
+        try: self.gr = c04_grenze.Grenze()
+        finally: c04_grenze.Renderer = alt
+        self.zl = zl = F.Ziel(R, w, co, line=False); self.Z = zl.Z; self.zh = zl.zh; self.nh = float(w.height(NAILA[0], NAILA[1])[0])
         self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 8, 5), np.zeros((8, 7), np.float32)); self.many = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 6, 4), np.zeros((7000, 7), np.float32))
-        g = Geo(); g.quads([[(-60000, -60000, -0.01), (60000, -60000, -0.01), (60000, 60000, -0.01), (-60000, 60000, -0.01)]], (0.11, 0.13, 0.17)); self.floor = R.mesh(g)
-        ring = lambda cx, rs: [np.array([[cx + r * math.cos(a), r * math.sin(a), 0.01] for a in np.linspace(0, 2 * math.pi, 129)], np.float32) for r in rs]
-        self.rings = R.lines(ring(0.0, (2.5, 5.0, 7.5)) + ring(XB, (4.0, 8.0)))
-        # Verhaftungen
-        g = Geo(); fig(g, 1, -2.2, 0.0, S); self.brother = R.mesh(g)
-        g = Geo(); fig(g, 3, 1.4, 0.0, S); fig(g, 0, 2.5, 0.0, S); self.sister = R.mesh(g)
-        def cage(x0, x1):
-            b = []
-            for x in np.arange(x0, x1 + 0.01, 0.4): b += [np.array([[x, -0.6, 0], [x, -0.6, 2.3]], np.float32), np.array([[x, 0.7, 0], [x, 0.7, 2.3]], np.float32)]
-            for y in np.arange(-0.6, 0.71, 0.43): b += [np.array([[x0, y, 0], [x0, y, 2.3]], np.float32), np.array([[x1, y, 0], [x1, y, 2.3]], np.float32)]
-            b += [np.array([[x0, -0.6, z], [x1, -0.6, z], [x1, 0.7, z], [x0, 0.7, z], [x0, -0.6, z]], np.float32) for z in (0.02, 2.3)]
-            return R.lines(b)
-        self.cage1 = cage(-3.0, -1.4); self.cage2 = cage(0.6, 3.3)
-        # neue Regeln
-        st = (0.55, 0.20, 0.16)
-        g = Geo().revolve([(0.0, 0.0), (0.16, 0.0), (0.16, 1.0), (0.06, 1.15), (0.06, 1.27), (0.0, 1.27)], 20, st, center=(XB - 4.6, 0, 0))
-        g.revolve([(0.0, 0.0), (0.16, 0.0), (0.16, 1.0), (0.06, 1.15), (0.06, 1.27), (0.0, 1.27)], 20, st, center=(XB - 4.0, 0.3, 0)); self.bottles = R.mesh(g)
-        g = Geo(); g.box((XB - 0.9, -0.2, 0.0), (XB + 0.9, 0.2, 0.4), (0.62, 0.50, 0.30)); g.quads([[(XB - 0.9, -0.2, 0.02), (XB + 0.9, -0.2, 0.02), (XB + 0.9, -2.2, 0.02), (XB - 0.9, -2.2, 0.02)]], (0.70, 0.56, 0.34)); self.roll = R.mesh(g)
-        g = Geo(); g.quads([[(XB + 3.0, -0.5, 0.02), (XB + 8.5, -0.5, 0.02), (XB + 8.5, 0.5, 0.02), (XB + 3.0, 0.5, 0.02)]], (0.26, 0.27, 0.30))
-        px = XB + 4.6; g.box((px - 0.7, -0.07, 0.25), (px + 0.7, 0.07, 0.45), (0.8, 0.8, 0.78)); g.box((px - 0.05, -0.9, 0.42), (px + 0.3, 0.9, 0.46), (0.8, 0.8, 0.78)); g.box((px - 0.7, -0.3, 0.42), (px - 0.5, 0.3, 0.45), (0.8, 0.8, 0.78)); g.box((px - 0.7, -0.02, 0.45), (px - 0.5, 0.02, 0.75), (0.8, 0.8, 0.78))
-        self.field = R.mesh(g)
-        self.cross = R.lines([np.array([[XB + 3.0, -1.2, 0.9], [XB + 8.5, 1.2, 0.9]], np.float32), np.array([[XB + 3.0, 1.2, 0.9], [XB + 8.5, -1.2, 0.9]], np.float32)])
-        d = sewing(); d = d.data() if hasattr(d, "data") else np.array(d); d = d.copy(); d[:, 0] += XB; d[:, 1] -= 4.0; self.sew = R.mesh(d)
-        # die Toten
-        self.g1 = grid(327, 33, XD - 15.0, 0.0, 0.5); self.g2 = grid(140, 14, XD + 1.5, 0.0, 0.5); self.g3 = grid(200, 20, XD + 14.0, 0.0, 0.5)
-        self.pris = grid(2000, 100, XD, 0.0, 0.42)
-        # 1989
-        n = 7000; self.cx = rng.uniform(XE - 70, XE + 26, n); self.cy = rng.uniform(-30, 30, n); self.cv = rng.uniform(5, 13, n); self.cp = rng.uniform(0, 6.28, n)
-        self.order = rng.permutation(n)
-        self.wall = R.lines([np.array([[XE + 30, -60, 0.4], [XE + 30, 60, 0.4]], np.float32)])
+        man = lambda **kw: I.figur(1.78, coat=(0.17, 0.18, 0.22), legs=(0.13, 0.13, 0.16), hair=(0.20, 0.17, 0.14), **kw)
+        # ---- Verhaftung: Strasse bei Nacht (kein bestimmter Ort)
+        g = strasse(rng, [k * 13.5 for k in range(-9, 12)], lit_p=0.12); laterne(g, 7.0, 4.2); laterne(g, -30.0, 4.2); laterne(g, 44.0, 4.2)
+        I.put(g, I.car((0.10, 0.11, 0.13), people=1), 10.2, 2.3, 0, 0.0); self.town = R.mesh(g)
+        g = Geo(); I.put(g, I.figur(1.76, coat=(0.74, 0.74, 0.70), legs=(0.20, 0.20, 0.24), hair=(0.26, 0.20, 0.14), arms=((0.5, 0.4), (0.5, 0.4)), step=0.6, nod=0.35, turn=0.5), 4.6, 4.4, 0.05, 0.12); self.brother = R.mesh(g); self.brother_head = (4.6, 4.4, 2.0)
+        g = Geo(); I.put(g, man(arms=((0.2, 0.3), (1.0, 0.9)), step=0.6), 4.9, 5.0, 0.05, 0.12); I.put(g, man(arms=((1.0, 0.9), (0.2, 0.3)), step=-0.5, turn=-0.5), 4.4, 3.75, 0.05, 0.12); self.agents = R.mesh(g)
+        # ---- Zellen
+        g = Geo(); wall = (0.40, 0.41, 0.42)
+        for k in range(2):
+            x0 = k * 2.7; I.put(g, I.room(2.5, 3.3, 2.6, wall=wall, floor=(0.27, 0.26, 0.25), open_=("s", "e") if k else ("s",), pattern=None), x0, 0)
+            g.box((x0 + 0.08, 0.7, 0.0), (x0 + 0.85, 2.7, 0.42), (0.30, 0.31, 0.34)); g.box((x0 + 0.08, 0.7, 0.42), (x0 + 0.85, 2.7, 0.50), (0.46, 0.45, 0.40))
+            g.box((x0 + 0.95, 3.27, 1.75), (x0 + 1.55, 3.29, 2.2), (0.10, 0.14, 0.24), 0.5)
+            for b in np.arange(x0 + 1.02, x0 + 1.55, 0.13): g.box((b, 3.24, 1.75), (b + 0.025, 3.27, 2.2), (0.12, 0.12, 0.13))
+        g.box((2.5, 0, 0), (2.7, 3.3, 2.6), wall); self.cells = R.mesh(g)
+        g = Geo(); I.put(g, I.figur(1.66, coat=(0.44, 0.45, 0.50), legs=(0.3, 0.3, 0.33), hair=(0.30, 0.22, 0.14), skirt=1, sit=True, seat=0.50, arms=((0.9, 1.2), (0.9, 1.2)), lean=0.5, nod=0.6), 0.62, 1.7, 0, 0.0)
+        I.put(g, I.figur(1.78, coat=(0.44, 0.45, 0.50), legs=(0.3, 0.3, 0.33), hair=(0.18, 0.15, 0.12), sit=True, seat=0.50, arms=((1.0, 0.5), (1.0, 0.5)), lean=0.6, nod=0.5), 3.32, 1.5, 0, 0.0); self.inmates = R.mesh(g)
+        # ---- Laden: Gasflaschen, Stoffballen, Verkaeuferin mit Buch, Kunde, ein Mann an der Tuer
+        g = I.room(6.4, 4.6, 2.7, wall=(0.60, 0.58, 0.48), pattern=None, door=("w", 1.2)); g.box((1.2, 2.5, 0), (5.4, 3.1, 0.95), I.WOOD); g.box((1.15, 2.45, 0.95), (5.45, 3.15, 1.0), I.WOOD_L)
+        for z in (0.5, 1.15, 1.8): g.box((0.4, 4.3, z), (6.0, 4.58, z + 0.04), I.WOOD_D)
+        self.shop = R.mesh(g); g = Geo()
+        for k in range(5): I.put(g, I.gas_bottle(1.0), 0.55 + k * 0.38, 3.75 + 0.18 * (k % 2), 0)
+        self.bottles = R.mesh(g); g = Geo(); fc = [(0.70, 0.22, 0.18), (0.20, 0.36, 0.62), (0.86, 0.62, 0.18), (0.80, 0.78, 0.70), (0.22, 0.48, 0.34), (0.55, 0.24, 0.42)]
+        for j, z in enumerate((1.19, 1.84)):
+            for k in range(9): I.limb(g, (2.6 + k * 0.36, 4.50, z + 0.13), (2.6 + k * 0.36, 4.50 - 0.001, z + 0.13), 0.0, 0.0, fc[0]) if False else I.add(g, Geo().revolve([(0.0, 0.0), (0.13, 0.0), (0.13, 0.30), (0.0, 0.30)], 10, tuple(np.array(fc[(k + j * 2) % 6]) * rng.uniform(0.9, 1.1))), I.tr(2.75 + k * 0.34, 4.44, z + 0.13) @ I.ry(math.pi / 2) @ I.tr(0, 0, -0.15))
+        I.put(g, I.cloth(1.5, 0.8, fc[1], 0.02, 3), 3.4, 2.8, 1.0); self.rolls = R.mesh(g)
+        g = Geo(); I.put(g, I.book(open_=True), 2.0, 2.8, 1.0, 0.2); self.ledger = R.mesh(g)
+        g = Geo(); I.put(g, I.figur(1.66, coat=(0.80, 0.80, 0.84), legs=(0.2, 0.2, 0.22), hair=(0.36, 0.26, 0.14), skirt=1, arms=((1.1, 0.7), (0.3, 0.3)), nod=0.4, lean=0.15), 2.05, 3.5, 0, -math.pi / 2)
+        I.put(g, I.figur(1.74, coat=(0.40, 0.33, 0.24), legs=(0.2, 0.2, 0.22), hair=(0.3, 0.24, 0.16), arms=((1.2, 0.5), (0.2, 0.3)), turn=-0.2), 3.3, 1.9, 0, math.pi / 2); self.people = R.mesh(g)
+        g = Geo(); I.put(g, man(arms=((0.3, 1.2), (0.3, 1.2)), turn=0.35), 0.75, 1.3, 0, 0.35); self.watcher = R.mesh(g)
+        # ---- Flugplatz
+        g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.11, 0.16, 0.13)); g.quads([[(-900, 14, 0.02), (900, 14, 0.02), (900, 34, 0.02), (-900, 34, 0.02)]], (0.15, 0.20, 0.15))
+        g.box((14, 40, 0), (34, 54, 5.5), (0.42, 0.44, 0.46)); g.box((15, 39.9, 0), (33, 40, 4.6), (0.20, 0.21, 0.24)); wh = (0.82, 0.82, 0.78)
+        I.limb(g, (-3.4, 9, 1.0), (3.2, 9, 1.35), 0.22, 0.52, wh, 10); I.limb(g, (3.2, 9, 1.35), (4.3, 9, 1.3), 0.52, 0.2, wh, 10); g.box((1.4, 3.6, 1.82), (2.9, 14.4, 1.94), wh); g.box((-3.5, 7.4, 1.0), (-2.7, 10.6, 1.08), wh); g.box((-3.5, 8.95, 1.0), (-2.6, 9.05, 2.2), wh)
+        for sy in (-1, 1): I.add(g, I.wheel(0.25, 0.12), I.tr(2.0, 9 + sy * 1.1, 0.25)); I.limb(g, (2.0, 9 + sy * 1.1, 0.25), (2.2, 9 + sy * 0.4, 1.0), 0.03, 0.03, (0.3, 0.3, 0.3), 5)
+        for x in np.arange(-300, 301, 4.0): g.box((x - 0.05, -0.05, 0), (x + 0.05, 0.05, 1.5), (0.5, 0.52, 0.55))
+        g.box((-1.2, -0.12, 1.1), (1.2, -0.08, 2.0), (0.86, 0.84, 0.78), 0.3); self.air = R.mesh(g)
+        self.air_x = R.lines([np.array([[-1.0, -0.14, 1.2], [1.0, -0.14, 1.9]], np.float32), np.array([[-1.0, -0.14, 1.9], [1.0, -0.14, 1.2]], np.float32)])
+        self.air_f = R.lines([np.array([[-300, 0, z], [300, 0, z]], np.float32) for z in (0.5, 1.0, 1.45)]); g = Geo(); I.put(g, man(arms=((1.3, 0.3), (0.2, 0.3)), step=0.3), 2.2, -0.8, 0, math.pi / 2 + 0.5); self.air_man = R.mesh(g)
+        # ---- Dachkammer, Wohnzimmer im Westen (dieselben Kulissen wie zu Hause: Sinnbild)
+        g, self.an2 = orte.dachkammer(); self.attic = R.mesh(g)
+        g, self.an = orte.wohnzimmer(); fam, _ = orte.familie_am_tisch(self.an, ("peter", "doris", "frank", "andreas"))
+        for f in fam.values(): I.add(g, f)
+        self.living = R.mesh(g); g = Geo(); I.put(g, man(arms=((0.3, 1.2), (0.3, 1.2))), 8.3, 4.4, -0.3, math.pi + 0.35); self.spy = R.mesh(g)
+        # ---- die acht (wie am Ende von c18)
+        g = Geo()
+        for key, x, y, a, kw in (("petra", 6.3, -2.4, -0.7, dict(arms=((1.0, 1.2), (1.0, 1.2)))), ("doris", 7.4, -3.4, -1.0, dict(arms=((0.9, 0.6), (0.2, 0.3)))), ("frank", 5.4, -3.3, -0.9, {}), ("andreas", 6.7, -4.3, -1.3, {}), ("sohn", 6.9, -2.95, -0.9, {}),
+                                 ("peter", 8.2, -4.4, -1.6, dict(arms=((0.2, 0.3), (0.9, 0.5)))), ("guenter", 4.9, -4.6, -0.6, {})):
+            I.put(g, I.cast(key, **kw), x, y, 0, a)
+        I.put(g, I.cast("baby", sit=True, seat=0.0, arms=((1.2, 0.6), (1.2, 0.6))), 6.48, -2.55, 0.86, -0.7); self.eight = R.mesh(g)
+        # ---- die Toten: Lichter auf der Karte (Lage sinnbildlich, Anzahl wie im Text)
+        Lb = [np.asarray(l)[:, :2] for l in w.inner_border(0.0)]; seg = np.concatenate([np.concatenate([l[:-1], l[1:]], 1) for l in Lb]); ln = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
+        pick = rng.choice(len(seg), 327, p=ln / ln.sum()); u = rng.uniform(0, 1, (327, 1)); self.d1 = seg[pick, :2] * (1 - u) + seg[pick, 2:] * u + rng.normal(0, 5000, (327, 2))
+        self.d1 = self.d1[np.argsort(-self.d1[:, 1])]; bx, by = proj(13.30, 52.50); a = rng.uniform(0, 6.28, 140); r = rng.uniform(12000, 24000, 140); self.d2 = np.stack([bx + r * np.cos(a), by + r * np.sin(a)], 1)
+        lo = rng.uniform(10.9, 13.9, 130); la = np.where(lo < 12.4, rng.uniform(54.42, 54.95, 130), rng.uniform(54.72, 55.05, 130)); x, y = proj(lo, la); sea = np.stack([x, y], 1)
+        cz = np.array([proj(*p) for p in ((12.15, 50.28), (12.55, 49.85), (13.0, 49.3), (13.85, 48.78), (14.7, 48.6), (15.5, 48.95), (16.9, 48.65), (17.1, 48.0), (16.5, 47.4))], float); k = rng.integers(0, len(cz) - 1, 70); u = rng.uniform(0, 1, (70, 1))
+        self.d3 = np.concatenate([sea, cz[k] * (1 - u) + cz[k + 1] * u + rng.normal(0, 6000, (70, 2))]); self.ber = (float(bx), float(by)); self.sea = (float(np.mean(x)), float(np.mean(y)))
+        # ---- Zellenfenster: 2000 Fenster = rund 200.000 Menschen
+        g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.09, 0.10, 0.11)); P = []
+        for b in range(4):
+            y0 = b * 46.0; g.box((-112, y0, 0), (112, y0 + 12, 17.5), (0.30, 0.30, 0.31)); g.box((-113, y0 - 0.5, 17.5), (113, y0 + 12.5, 18.2), (0.20, 0.20, 0.21))
+            for fl in range(5):
+                for c in range(100): P.append((-110 + c * 2.2 + 1.1, y0 - 0.12, 2.6 + fl * 3.1))
+        g.box((-130, -40, 0), (-129.6, 190, 5.0), (0.26, 0.26, 0.27)); g.box((129.6, -40, 0), (130, 190, 5.0), (0.26, 0.26, 0.27)); g.box((-130, -40.4, 0), (130, -40, 5.0), (0.26, 0.26, 0.27))
+        self.block = R.mesh(g); self.wp = np.array(P, np.float32); self.wo = rng.permutation(2000)
+        self.win = R.mesh(Geo().box((-1, -0.1, -1), (1, 0.1, 1), (1, 1, 1), 1.0), np.zeros((2000, 7), np.float32))
+        # ---- 1989: Strasse voller Menschen (allgemeine Stadt), Grenzuebergang
+        g = strasse(rng, [k * 13.5 for k in range(-14, 30)], hmin=11.0, hmax=15.0, lit_p=0.45, y0=13.0)
+        for x in range(-150, 380, 36): laterne(g, float(x), 6.0); laterne(g, float(x) + 18, -6.0)
+        self.city = R.mesh(g); n = 6000; self.cx = rng.uniform(-170, 380, n); self.cy = rng.uniform(-6.6, 6.6, n); self.cs = rng.uniform(1.5, 1.85, n); self.cp = rng.uniform(0, 6.28, n)
+        self.ct = rng.uniform(0.16, 0.42, (n, 1)) * np.array([[1.0, 1.0, 1.15]]) * rng.uniform(0.8, 1.2, (n, 3)); self.order = np.argsort(self.cx + rng.normal(0, 60, n))[::-1]
+        self.crowd = R.mesh(F.crowd_geo(), np.zeros((n, 7), np.float32))
+        g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.11, 0.15, 0.13)); g.quads([[(-2500, -4.5, 0.03), (2500, -4.5, 0.03), (2500, 4.5, 0.03), (-2500, 4.5, 0.03)]], (0.21, 0.22, 0.24))
+        g.quads([[(2, -3000, 0.02), (60, -3000, 0.02), (60, 3000, 0.02), (2, 3000, 0.02)]], (0.20, 0.21, 0.18)); cw = (0.62, 0.62, 0.60)
+        for sy in (-1, 1): g.box((-0.12, min(sy * 5.5, sy * 3000), 0), (0.12, max(sy * 5.5, sy * 3000), 3.4), cw); I.limb(g, (0, sy * 5.5, 3.5), (0, sy * 3000, 3.5), 0.2, 0.2, (0.5, 0.5, 0.5), 8); g.box((-0.3, sy * 5.5 - 0.3, 0), (0.3, sy * 5.5 + 0.3, 3.8), (0.4, 0.4, 0.42))
+        for y in np.arange(-2400, 2401, 300.0): c04_grenze.tower(g, 26.0, y + 40.0)
+        for y in np.arange(-1200, 1201, 40.0):
+            if abs(y) > 10: I.limb(g, (40, y, 0), (40, y, 7), 0.08, 0.06, (0.3, 0.3, 0.32), 5); g.sphere((40, y, 7.1), 0.25, (1.0, 0.9, 0.7), 2.0, 6, 4)
+        g.box((6, 6, 0), (14, 11, 3.2), (0.52, 0.52, 0.50)); g.box((7, 5.95, 1.2), (13, 6.0, 2.4), (1.0, 0.85, 0.55), 1.2); self.gate = R.mesh(g)
+        g = Geo(); g.box((-0.08, 0.0, -0.08), (0.08, 9.6, 0.08), (0.9, 0.9, 0.88))
+        for k in range(0, 9, 2): g.box((-0.085, k * 1.0 + 0.2, -0.085), (0.085, k * 1.0 + 1.2, 0.085), (0.85, 0.15, 0.12), 0.4)
+        self.boom = R.mesh(g); n = 2600; self.gx = rng.uniform(3.5, 150, n) ** 1.0; self.gy = rng.uniform(-4.2, 4.2, n) * (1 + self.gx / 60.0).clip(1, 2.2); self.gv = rng.uniform(1.6, 3.6, n); self.gs = rng.uniform(1.5, 1.85, n)
+        self.gt = rng.uniform(0.2, 0.5, (n, 1)) * rng.uniform(0.8, 1.2, (n, 3)); self.crowd2 = R.mesh(F.crowd_geo(), np.zeros((n, 7), np.float32))
+        # ---- Schluss
+        ad, ki = F.gruppe_plattform(); self.adults, self.kids8 = R.mesh(ad), R.mesh(ki); self.rails, self.ropes = R.lines(mo.rails()), R.lines(mo.ropes())
+        self.swiss = R.lines([np.stack([np.linspace(NAILA[0], SWISS[0], 60), np.linspace(NAILA[1], SWISS[1], 60), np.zeros(60)], 1)])
 
     def cam(self, ta):
-        zx, zy = self.Z; h0 = self.co.h0
-        K = [(A0, (0, -0.3, 1.1, 13, 12, 10)), (1575.6, (-0.5, -0.3, 1.1, 11, 0, 8)), (C_RULE, (0.6, -0.3, 1.1, 11.5, -12, 9)),
-             (C_RULE, (XB - 4.3, 0, 0.6, 6.5, 20, 12)), (1587.4, (XB - 4.0, 0, 0.6, 6.0, 8, 12)), (1587.9, (XB, -0.8, 0.3, 7.5, 0, 26)), (1590.4, (XB, -0.8, 0.3, 7.0, -8, 24)), (1590.9, (XB + 5.6, 0, 0.3, 9.5, -14, 24)),
-             (1593.8, (XB + 5.4, 0, 0.3, 9.0, -22, 22)), (1595.0, (XB + 1.0, -1.0, 0.5, 24, -10, 30)), (1597.6, (XB, -3.0, 0.6, 12, -4, 20)), (C_INF, (XB, -4.0, 0.7, 4.6, 14, 12)),
-             (C_INF, (zx * 0.7, zy * 0.50, 600, 30000, 0, 46)), (C_NUM, (zx * 0.8, zy * 0.58, 600, 25000, 6, 44)),
-             (C_NUM, (XD - 15, 0, 0, 30, 8, 40)), (1621.4, (XD - 14, 0, 0, 27, 0, 42)), (1622.0, (XD - 5, 0, 0, 40, 0, 46)), (1627.0, (XD, 0, 0, 46, -4, 46)), (1637.0, (XD, 0, 0, 44, 4, 42)), (1637.6, (XD, 0, 0, 58, 0, 50)), (C_89, (XD, 0, 0, 52, -8, 46)),
-             (C_89, (XE - 20, 0, 0, 120, 20, 30)), (1660.4, (XE - 10, 0, 0, 105, 6, 34)), (C_END, (XE + 30, 0, 0, 140, -6, 38)),
-             (C_END, (0, 0, h0 + 13, 62, 30, 6)), (A1, (0, 0, h0 + 14, 74, 78, 9))]
+        zx, zy = self.Z; zh = self.zh; h0 = self.co.h0; a2 = self.an2; an = self.an; PN = orte.PN
+        K = [(A0, (6, 3.5, 2.5, 30, 84, 6)), (1572.6, (4.6, 4.2, 1.4, 12, 62, 6)), (C_CELL, (4.6, 4.3, 1.4, 10, 48, 6)),
+             (C_CELL, (2.6, 1.6, 1.2, 9.5, 12, 20)), (C_RULE, (2.6, 1.6, 1.2, 8.0, -8, 16)),
+             (C_RULE, (3.2, 2.6, 1.2, 10.5, -30, 20)), (1585.2, (1.8, 3.3, 1.0, 6.2, -22, 16)), (1587.4, (1.8, 3.3, 1.0, 5.8, -14, 15)), (1587.5, (3.4, 3.2, 1.25, 7.0, -10, 14)), (C_AIR, (3.0, 3.0, 1.25, 7.4, -32, 15)),
+             (C_AIR, (2, 5, 1.6, 24, 24, 9)), (C_LOCK, (1.5, 4.5, 1.5, 19, 10, 8)),
+             (C_LOCK, (150, -200, 4, 330, 6, 13)), (C_SEW, (150, 60, 4, 300, 2, 15)),
+             (C_SEW, (*a2["mitte"], 7.6, -26, 20)), (C_INF, (*a2["maschine"], 4.6, -44, 16)),
+             (C_INF, (zx * 0.8, zy * 0.42, 600, 30000, 0, 46)), (C_HOME, (zx * 0.9, zy * 0.62, 600, 21000, 4, 44)),
+             (C_HOME, (an["mitte"][0] + 0.9, an["mitte"][1] - 0.3, 1.0, 10.0, -52, 16)), (C_SWISS, (an["mitte"][0] + 1.1, an["mitte"][1] - 0.3, 1.0, 9.2, -60, 15)),
+             (C_SWISS, (-150000, -260000, 0, 900000, 0, 86)), (C_EIGHT, (-170000, -290000, 0, 840000, 0, 86)),
+             (C_EIGHT, (zx + 6.5, zy - 3.6, zh + 1.1, 8.5, -36, 7)), (C_NUM, (zx + 6.5, zy - 3.6, zh + 1.2, 11.5, -58, 10)),
+             (C_NUM, (-40000, 130000, 0, 880000, 0, 84)), (1623.4, (10000, 190000, 0, 1050000, 0, 85)), (C_PRIS, (20000, 150000, 0, 1150000, 0, 86)),
+             (C_PRIS, (0.7, 1.6, 1.1, 6.4, 10, 14)), (C_BLOCK, (0.7, 1.6, 1.1, 5.4, -4, 12)),
+             (C_BLOCK, (-40, 6, 9, 60, 24, 6)), (C_89, (0, 70, 9, 330, 12, 22)),
+             (C_89, (-40, 0, 6, 60, 82, 12)), (1655.0, (40, 0, 7, 120, 86, 17)), (C_OPEN, (110, 0, 8, 190, 90, 22)),
+             (C_OPEN, (6, 0, 3.5, 58, 78, 12)), (C_ONE, (2, 0, 3.0, 44, 96, 10)),
+             (C_ONE, (-60000, 100000, 0, 1000000, 0, 86)), (C_PN, (-40000, 60000, 0, 900000, 0, 86)),
+             (C_PN, (PN[0], PN[1], 300, 120000, 0, 60)), (C_END, (PN[0], PN[1], 300, 13000, 0, 46)),
+             (C_END, (0, 0, h0 + 13, 62, 30, 6)), (1680.0, (0, 0, h0 + 14, 70, 58, 8)), (A1, (0, 0, h0 + 26, 96, 84, 6))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
+    def karte(self, cam, ta, east=(0.26, 0.11, 0.10), west=(0.07, 0.14, 0.25), border=1.0, lights=0.5):
+        R, um = self.R, self.um
+        R.begin(cam, sky=0.0); R.ctx.disable(moderngl.DEPTH_TEST)
+        for k, c in (("rest", (0.035, 0.045, 0.07)), ("west", west), ("ost", east), ("berlin", (0.16, 0.16, 0.19))): R.draw(um.c[k], lit=0, tint=(*c, 1), depth_write=False)
+        R.ctx.enable(moderngl.DEPTH_TEST)
+        R.line(um.outline, (0.62, 0.70, 0.82), 1.6, 0.5, 0.6, depth=False); R.line(um.inner, RED, 3.2, border, 2.2, depth=False)
+        if lights > 0: um.draw(cam, ta=ta, tint=0.0, roads=0.0, border=0.0, outline=0.0, lights=lights)
+
+    # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):
-        R, co = self.R, self.co; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z
-        def head(s, a, sub=None, col=TEXT, size=48):
-            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
-            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=200):
-            o.text((X + 2, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=32, y=940):
-            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
-        def over(p, s, a, col, sub=None, dy=-70):
-            q = cam.px(p)
-            if q:
-                o.text((q[0], q[1] + dy), s, "InterDisplay-Bold.otf", 32, col, a, "m", 2.0)
-                if sub: o.text((q[0], q[1] + dy + 38), sub, "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 0.5)
-        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 1.6, A1 - 0.1)] + [1 - pulse(ta, c - 0.4, c + 0.4, 0.4, 0.4) for c in CUTS])
+        R, co, um, zl = self.R, self.co, self.um, self.zl; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
-        dots = lambda xy, n, col, sz, z=0.25, em=1.5: R.draw(R.instances(self.many, np.concatenate([xy[:n], np.full((n, 1), z), np.full((n, 1), sz), np.tile(col, (n, 1))], 1).astype(np.float32)), emis=em, lit=0) if n > 0 else None
-        if C_INF <= ta < C_NUM:                                                       # ---- Karte: Zutraeger im Westen
-            zs = 2.0; R.hide = 0.0; R.lights = []
-            R.begin(cam, zs=zs, z0=0.0)
-            co.ground(d)
-            R.draw(co.houses); R.line(co.border, RED, 3.6, 1.0, 2.4, depth=False)
-            D = []
-            for k, (sx, sy, t0) in enumerate(((-9000, 6000, 1603.4), (2000, 9000, 1603.9), (9000, 3000, 1604.4))):
-                u = ease(ramp(ta, t0, t0 + 3.4)); ex, ey = NAILA[0] + (k - 1) * 1300, NAILA[1] + 900 + 500 * (k % 2)
-                D.append([mix(sx, ex, u), mix(sy, ey, u), 900 * zs, d / 150.0, *RD])
-            if ta > 1603.3: R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=1.6, lit=0, zs=1.0)
-            R.draw(R.instances(self.mark, np.array([[NAILA[0], NAILA[1], (self.nh + 30) * zs, d / 130.0, 0.6, 0.78, 1.0]], np.float32)), emis=1.4, lit=0, zs=1.0)
-            head("AND THE STASI DON'T LET GO", P(C_INF + 0.4, C_NUM - 0.4), "INFORMERS ARE SENT ACROSS THE BORDER · TO WATCH BOTH FAMILIES IN THE WEST" if ta > 1603.4 else None, RED, 48)
-            low("THE STRELZYKS EVENTUALLY MOVE ON TO SWITZERLAND", P(1607.9, C_NUM - 0.4, 0.3, 0.4), TEXT, 32, 985)
-            o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(C_INF + 0.5, C_NUM - 0.4), 130, 50, 30, (150, 195, 255))
-            o.tag((143, -8926, 617.0 * zs), "THE BORDER", P(C_INF + 0.5, C_NUM - 0.4), -170, -30, 28, RED)
-            o.note("Symbolic: number, routes and destinations of the informers are not shown as they were", P(C_INF + 0.6, C_NUM - 0.5, 0.4, 0.4))
-            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
-        if ta >= C_END:                                                               # ---- Schluss: die Lichtung
-            h0 = co.h0; R.hide = 0.0
-            R.lights = [((0, 0, h0 + 4.5), 120.0, (1.6, 0.9, 0.36))]
-            R.begin(cam, zs=1.0, z0=0.0)
-            co.ground(d)
-            R.draw(co.trees)
-            M = np.eye(4); M[2, 3] = h0
-            for e in co.env: R.draw(e, M, emis=0.5)
-            R.draw(co.platform, M)
-            head("DECADES LATER, GÜNTER WETZEL IS ASKED: WOULD HE DO IT AGAIN?", P(C_END + 0.4, A1 - 1.2), None, TEXT, 40)
-            low("HE'S GLAD THEY MADE THAT CHOICE", P(1676.8, A1 - 1.2), AMBER, 30, 840); low("BUT KNOWING WHAT HE KNOWS TODAY, HE WOULDN'T", P(1679.6, A1 - 1.2), TEXT, 30, 884)
-            low("IT WAS FAR TOO DANGEROUS", P(1682.6, A1 - 1.2), RED, 30, 928); low("HE JUST DIDN'T SEE IT BACK THEN", P(1685.4, A1 - 1.2), TEXT, 30, 972)
-            o.note("Paraphrased from the narration, not a verbatim quote · balloon model at the launch clearing", P(C_END + 0.6, A1 - 1.4, 0.4, 0.4))
-            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
-        # ---------------------------------------------------------------- Buehnenbilder
-        R.env.update(sunDir=(0.3, -0.6, 0.74), sunCol=(0.52, 0.58, 0.76), skyCol=(0.17, 0.20, 0.28), gndCol=(0.05, 0.055, 0.07), stars=0.0)
-        R.hide = 0.0
-        if ta < C_RULE:
-            R.lights = [((-2.6, -3.0, 4.2), 11.0, (1.1, 0.8, 0.7)), ((2.6, -3.0, 4.2), 11.0, (1.1, 0.8, 0.7)), ((0, 4.0, 3.0), 12.0, (0.3, 0.3, 0.45))]
-            R.begin(cam, fog=0.012, sky=0.5)
-            R.draw(self.floor); R.line(self.rings, (0.45, 0.52, 0.66), 1.4, 0.5, 0.6)
-            c1 = ramp(ta, 1573.6, 1574.6); c2 = ramp(ta, 1577.1, 1578.1)
-            R.draw(self.brother, glow=tuple(0.35 * c1 * c for c in RD)); R.draw(self.sister, glow=tuple(0.35 * c2 * c for c in RD))
-            R.line(self.cage1, RED, 2.4, c1, 2.0); R.line(self.cage2, RED, 2.4, c2, 2.0)
-            head("EAST GERMANY REACTS WITHIN HOURS", P(A0 + 0.4, C_RULE - 0.4), None, RED, 48)
-            over((-2.6, 0, 2.5), "PETER'S BROTHER", P(1573.6, C_RULE - 0.4), TEXT, "arrested three hours after the landing")
-            over((2.3, 0, 2.5), "HIS SISTER AND HER HUSBAND", P(1575.7, C_RULE - 0.4), TEXT, "sentenced to 2½ years in prison" if ta > 1577.1 else None)
-            low("THEY KNEW NOTHING ABOUT IT", P(1580.1, C_RULE - 0.4, 0.3, 0.3), AMBER, 38)
-            o.note("Model figures – symbols, not portraits", P(A0 + 0.6, C_RULE - 0.5, 0.4, 0.4))
-        elif ta < C_INF:
-            R.lights = [((XB - 4.3, -3.0, 3.0), 9.0, (1.2, 1.05, 0.85)), ((XB, -4.5, 3.2), 9.0, (1.2, 1.05, 0.85)), ((XB + 5.6, -3.5, 3.5), 10.0, (1.2, 1.05, 0.85))]
-            R.begin(cam, fog=0.008, sky=0.5)
-            R.draw(self.floor); R.line(self.rings, (0.45, 0.52, 0.66), 1.4, 0.4, 0.6)
-            R.draw(self.bottles, glow=G(1585.2, 1587.5, 0.4)); R.draw(self.roll, glow=G(1587.6, 1590.5, 0.35)); R.draw(self.field, glow=G(1590.8, 1592.0, 0.3))
-            R.line(self.cross, RED, 4.0, ramp(ta, 1592.0, 1592.8), 2.2, depth=False)
-            if ta > 1597.2: R.draw(self.sew, glow=G(1597.6, C_INF, 0.3))
-            head("THEN THE STATE CHANGES ITS RULES", P(C_RULE + 0.3, 1593.8), None, TEXT, 46)
-            item(0, "GAS BOTTLES HAVE TO BE REGISTERED", P(1585.2, 1593.8)); item(1, "ANYONE WHO BUYS A LOT OF FABRIC GETS CHECKED", P(1587.5, 1593.8)); item(2, "SMALL AIRFIELDS NEAR THE BORDER ARE SHUT DOWN", P(1590.6, 1593.8))
-            head("A WHOLE COUNTRY LOCKS ITSELF A LITTLE TIGHTER", P(1594.0, C_INF - 0.4), "BECAUSE OF TWO FAMILIES AND A SEWING MACHINE" if ta > 1597.5 else None, AMBER, 44)
-            o.note("Generic models (gas bottles, roll of fabric, airstrip, sewing machine)", P(C_RULE + 0.6, C_INF - 0.5, 0.4, 0.4))
-        elif ta < C_89:
-            R.lights = []
-            R.begin(cam, fog=0.002, sky=0.5)
-            R.draw(self.floor)
-            pr = ta >= 1637.3; dim = 1.0
-            if not pr:
-                n1 = int(327 * ramp(ta, 1615.7, 1620.2)); n2 = int(140 * ramp(ta, 1621.6, 1623.4)); n3 = int(200 * ramp(ta, 1623.6, 1627.0))
-                dots(self.g1, n1, AM, 0.11); dots(self.g2, n2, AM, 0.11); dots(self.g3, n3, AM, 0.11)
-                head("THESE EIGHT MADE IT", P(C_NUM + 0.3, 1631.2), "MOST PEOPLE WHO TRIED DIDN'T" if ta > 1612.8 else None, TEXT, 48)
-                over((XD - 15, 3.4, 0), "AT LEAST 327", P(1616.6, 1637.0), AMBER, "die along the inner German border")
-                over((XD + 1.5, 3.4, 0), "AT LEAST 140", P(1621.6, 1637.0), AMBER, "at the Berlin Wall")
-                over((XD + 14, 3.4, 0), "MORE THAN 200", P(1623.6, 1637.0), AMBER, "in the Baltic Sea or at other Eastern borders")
-                head("THE YOUNGEST VICTIM IS SIX MONTHS OLD", P(1631.4, 1637.0), "THE OLDEST IS 81" if ta > 1634.4 else None, TEXT, 46)
-                o.note("One light = one person · figures as narrated (at least 327: FU Berlin study 2017; at least 140: ZZF Potsdam / Berlin Wall Foundation)", P(C_NUM + 0.6, 1637.0, 0.4, 0.3))
-            else:
-                dots(self.pris, int(2000 * ramp(ta, 1637.4, 1642.0)), (1.0, 0.35, 0.25), 0.10)
-                head("AROUND 200,000 PEOPLE GO TO PRISON", P(1637.3, C_89 - 0.4), "FOR POLITICAL REASONS · IN THOSE 40 YEARS" if ta > 1640.2 else None, RED, 48)
-                low("MANY OF THEM ONLY BECAUSE THEY WANTED TO LEAVE", P(1643.2, C_89 - 0.4, 0.3, 0.4), TEXT, 34)
-                o.note("One light = 100 people · estimate as narrated", P(1637.6, C_89 - 0.5, 0.4, 0.4))
-        else:
-            R.lights = []
-            R.begin(cam, fog=0.001, sky=0.5)
-            R.draw(self.floor)
-            n = int(7000 * (0.06 + 0.94 * ramp(ta, 1651.9, 1659.0))); idx = self.order[:n]; go = max(0.0, ta - 1662.6)
-            x = self.cx[idx] + 0.6 * np.sin(ta * 0.9 + self.cp[idx]) + self.cv[idx] * go * ramp(ta, 1662.6, 1664.5); y = self.cy[idx] + 0.6 * np.cos(ta * 0.7 + self.cp[idx])
-            dots(np.stack([x, y], 1), n, AM, 0.22, 0.6, 0.8)
-            R.line(self.wall, RED, 5.0, 1.0 - ramp(ta, 1661.0, 1663.4), 2.6, depth=False)
-            head("TEN YEARS AFTER THAT NIGHT", P(C_89 + 0.3, 1660.4), "THE THING NOBODY EXPECTED HAPPENS" if ta > 1649.0 else None, TEXT, 48)
-            item(0, "PEOPLE IN EAST GERMANY TAKE TO THE STREETS", P(1651.9, 1660.4)); item(1, "HUNDREDS OF THOUSANDS OF THEM", P(1655.1, 1660.4), AMBER); item(2, "AND THIS TIME, NO TANKS COME", P(1657.5, 1660.4))
-            head("9 NOVEMBER 1989", P(1660.6, C_END - 0.4), "THE BORDER OPENS" if ta > 1663.4 else None, AMBER, 56)
-            item(0, "A YEAR LATER, THERE'S ONE GERMANY AGAIN", P(1665.3, C_END - 0.4), TEXT, 210); item(1, "THE STRELZYKS MOVE BACK HOME TO PÖSSNECK", P(1668.7, C_END - 0.4), AMBER, 210)
-            if ta < 1663.0: over((XE + 30, 40, 0), "THE BORDER", P(C_89 + 0.6, 1662.0), RED, None, -40)
-            o.note("Symbolic: lights stand for the demonstrators (not to scale)", P(C_89 + 0.6, C_END - 0.5, 0.4, 0.4))
-        return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
+        def head(s, a, sub=None, col=TEXT, size=44):
+            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
+            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
+        def low(s, a, col=TEXT, size=32, y=950):
+            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
+        def over(p, s, a, col, sub=None, dy=-60):
+            q = cam.px(p)
+            if q:
+                o.text((q[0], q[1] + dy), s, "InterDisplay-Bold.otf", 34, col, a, "m", 1.5)
+                if sub: o.text((q[0], q[1] + dy + 42), sub, "Inter-SemiBold.otf", 19, TEXT, a, "m", 1.0)
+        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 2.2, A1 - 0.1)] + [1 - pulse(ta, c - 0.3, c + 0.3, 0.3, 0.3) for c in SOFT])
+        dots = lambda xy, n, col, sz, z=0.0, em=1.5: R.draw(R.instances(self.many, np.concatenate([xy[:n], np.full((n, 1), z), np.full((n, 1), sz), np.tile(col, (n, 1))], 1).astype(np.float32)), emis=em, lit=0) if n > 0 else None
+        R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.lights = []
+        end = lambda **kw: R.end(o.im if o.used else None, bloom=1.0, fade=fade, **kw)
+
+        if ta < C_CELL:                                                               # ---- Verhaftung
+            R.lights = [((7.0, 4.0, 5.0), 17.0, (1.0, 0.8, 0.5)), ((-30, 4, 5), 15.0, (1.0, 0.8, 0.5)), ((44, 4, 5), 15.0, (1.0, 0.8, 0.5)), ((3.5, 2.5, 2.0), 6.0, (0.45, 0.45, 0.55))]
+            R.begin(cam, fog=0.004); R.draw(self.town); R.draw(self.brother, glow=G(1573.6, C_CELL, 0.3)); R.draw(self.agents)
+            head("EAST GERMANY REACTS WITHIN HOURS", P(A0 + 0.4, C_CELL - 0.1), "THREE HOURS AFTER THE LANDING" if ta > 1571.9 else None, RED, 46)
+            o.tag(self.brother_head, "PETER'S BROTHER", P(1573.6, C_CELL - 0.1), -120, -70, 26, TEXT, sub="arrested")
+            o.picture("f-verhaftung", ta, 1572.2, C_CELL, "r", 600, 300)
+            o.note("Generic street, car and figures – not the real place or people", P(A0 + 0.5, C_CELL - 0.2, 0.4, 0.3))
+        elif ta < C_RULE:                                                             # ---- Zellen
+            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.62, 0.66, 0.80)), ((3.9, 1.2, 2.2), 5.5, (0.62, 0.66, 0.80))]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates, glow=G(1577.1, 1580.0, 0.18, RD))
+            head("HIS SISTER AND HER HUSBAND", P(C_CELL + 0.1, C_RULE - 0.3), "SENTENCED TO 2½ YEARS IN PRISON" if ta > 1577.1 else None, TEXT, 44)
+            low("THEY KNEW NOTHING ABOUT IT", P(1580.1, C_RULE - 0.3, 0.3, 0.3), AMBER, 36)
+            o.note("Generic cells and figures – not the real place or people", P(C_CELL + 0.3, C_RULE - 0.4, 0.4, 0.4))
+        elif ta < C_AIR:                                                              # ---- Laden
+            R.lights = [((3.2, 2.2, 2.3), 9.5, orte.WARM)]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.shop); R.draw(self.bottles, glow=G(1585.2, 1587.5, 0.4)); R.draw(self.ledger, glow=G(1585.6, 1587.5, 0.5)); R.draw(self.rolls, glow=G(1587.5, C_AIR, 0.3))
+            R.draw(self.people); R.draw(self.watcher, glow=G(1588.6, C_AIR, 0.45, RD))
+            head("THEN THE STATE CHANGES ITS RULES", P(C_RULE + 0.3, C_AIR - 0.2), None, TEXT, 44)
+            low("GAS BOTTLES HAVE TO BE REGISTERED", P(1585.2, 1587.4), TEXT, 30); low("ANYONE WHO BUYS A LOT OF FABRIC GETS CHECKED", P(1587.5, C_AIR - 0.2), TEXT, 30)
+            o.note("Generic shop and figures", P(C_RULE + 0.4, C_AIR - 0.3, 0.4, 0.3))
+        elif ta < C_LOCK:                                                             # ---- Flugplatz
+            R.lights = [((2, -3, 4), 16.0, (0.55, 0.6, 0.8))]
+            R.begin(cam, fog=0.9 / 1500.0); R.draw(self.air); R.draw(self.air_man); R.line(self.air_f, (0.62, 0.66, 0.72), 1.4, 0.8, 0.6); R.line(self.air_x, RED, 0.09, ramp(ta, 1591.6, 1592.2), 2.4, meters=True)
+            head("THEN THE STATE CHANGES ITS RULES", P(C_AIR, C_LOCK - 0.2), None, TEXT, 44); low("SMALL AIRFIELDS NEAR THE BORDER ARE SHUT DOWN", P(C_AIR + 0.2, C_LOCK - 0.2), TEXT, 30)
+            o.note("Generic airfield", P(C_AIR + 0.3, C_LOCK - 0.3, 0.4, 0.3))
+        elif ta < C_SEW:                                                              # ---- die Grenze, ohne Ende
+            self.gr.draw3d(352.0, cam, path=False); R.env.update(F.MOON)
+            head("A WHOLE COUNTRY LOCKS ITSELF A LITTLE TIGHTER", P(C_LOCK + 0.2, C_SEW - 0.2), None, AMBER, 42)
+            o.note("Schematic model of the border strip (not to scale)", P(C_LOCK + 0.3, C_SEW - 0.3, 0.4, 0.3))
+        elif ta < C_INF:                                                              # ---- Dachkammer
+            R.lights = [(self.an2["lampe"], 8.0, orte.WARM)]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.attic)
+            low("BECAUSE OF TWO FAMILIES AND A SEWING MACHINE", P(C_SEW + 0.2, C_INF - 0.3), TEXT, 32)
+            o.note("Interior is a generic model – not the real room", P(C_SEW + 0.3, C_INF - 0.3, 0.4, 0.3))
+        elif ta < C_HOME:                                                             # ---- Karte: Zutraeger ueber die Grenze
+            zs = 2.0; R.begin(cam, zs=zs, z0=0.0); co.ground(d); um.draw(cam, ta=ta, tint=0.0); D = []
+            for k, (sx, sy) in enumerate(((-9000, 6000), (2000, 9000), (9000, 3000))):
+                u = ease(ramp(ta, 1602.6 + 0.4 * k, 1605.2 + 0.2 * k)); ex, ey = NAILA[0] + (k - 1) * 1300, NAILA[1] + 900 + 500 * (k % 2); D.append([mix(sx, ex, u), mix(sy, ey, u), 900 * zs, d / 150.0, *RD])
+            R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=1.6, lit=0, zs=1.0, alpha=ramp(ta, 1602.4, 1603.0))
+            um.labels(o, cam, 0.8, skip=("Naila",))
+            head("AND THE STASI DON'T LET GO", P(C_INF + 0.3, C_HOME - 0.2), "INFORMERS ARE SENT ACROSS THE BORDER" if ta > 1603.4 else None, RED, 46)
+            o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(C_INF + 0.5, C_HOME - 0.2), 130, 50, 30, BLUE)
+            o.note("Symbolic: number and routes of the informers are not shown as they were · roads: today's map", P(C_INF + 0.5, C_HOME - 0.3, 0.4, 0.3))
+        elif ta < C_SWISS:                                                            # ---- Wohnzimmer im Westen, beobachtet
+            R.lights = [(self.an["lampe"], 9.0, orte.WARM)]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.living); R.draw(self.spy, glow=tuple(c * 0.55 for c in RD))
+            low("TO WATCH BOTH FAMILIES IN THE WEST", P(C_HOME + 0.1, C_SWISS - 0.2, 0.2, 0.3), RED, 32)
+            o.note("Symbolic scene · interior and figures are generic models – not the real rooms or people", P(C_HOME + 0.2, C_SWISS - 0.2, 0.3, 0.3))
+        elif ta < C_EIGHT:                                                            # ---- Schweiz
+            self.karte(cam, ta); R.line(self.swiss, AMBER, 3.4, 1.0, 2.0, to=ramp(ta, C_SWISS + 0.3, C_SWISS + 1.8), dash=16000.0, depth=False)
+            R.draw(R.instances(self.mark, np.array([[NAILA[0], NAILA[1], 0, d / 150.0, 1.0, 0.85, 0.5], [SWISS[0], SWISS[1], 0, d / 150.0 * ramp(ta, C_SWISS + 1.6, C_SWISS + 2.0), 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
+            over((SWISS[0], SWISS[1], 0), "SWITZERLAND", P(C_SWISS + 0.8, C_EIGHT - 0.2), TEXT, None, 34); over((NAILA[0], NAILA[1], 0), "NAILA", P(C_SWISS + 0.2, C_EIGHT - 0.2), BLUE, None, -64)
+            low("THE STRELZYKS EVENTUALLY MOVE ON TO SWITZERLAND", P(C_SWISS + 0.2, C_EIGHT - 0.2), TEXT, 30, 990)
+            o.note("Symbolic line · East / West Germany from today's state borders (Natural Earth)", P(C_SWISS + 0.3, C_EIGHT - 0.3, 0.4, 0.3))
+        elif ta < C_NUM:                                                              # ---- die acht
+            R.hide = 9.0; R.lights = [((zx + 11, zy - 8, zh + 4.5), 20.0, (1.0, 0.80, 0.55)), ((zx + 8, zy - 1, zh + 3.0), 9.0, (0.4, 0.4, 0.5))]
+            R.begin(cam, fog=0.9 / 2600.0); zl.ground(); zl.wrack(emis=0.42); R.draw(self.eight, zl.M, glow=tuple(c * 0.10 for c in AM))
+            head("THESE EIGHT MADE IT", P(C_EIGHT + 0.2, C_NUM - 0.2), "MOST PEOPLE WHO TRIED DIDN'T" if ta > 1612.8 else None, TEXT, 48)
+            o.note("Generic models – not portraits", P(C_EIGHT + 0.3, C_NUM - 0.3, 0.4, 0.3))
+        elif ta < C_PRIS:                                                             # ---- die Toten auf der ganzen Karte
+            self.karte(cam, ta, lights=0.0); sz = d / 300.0
+            dots(self.d1, int(327 * ramp(ta, 1615.7, 1621.0)), AM, sz); dots(self.d2, int(140 * ramp(ta, 1621.6, 1623.4)), AM, sz); dots(self.d3, int(200 * ramp(ta, 1623.6, 1629.6)), AM, sz)
+            over((-235000, 60000, 0), "AT LEAST 327", P(1616.6, C_PRIS - 0.3), AMBER, "along this border", 0)
+            over((self.ber[0] + 200000, self.ber[1] + 30000, 0), "AT LEAST 140", P(1621.6, C_PRIS - 0.3), AMBER, "at the Berlin Wall", 0)
+            over((self.sea[0] + 345000, self.sea[1] - 10000, 0), "MORE THAN 200", P(1623.6, C_PRIS - 0.3), AMBER, "in the Baltic Sea · at other Eastern borders", 0)
+            low("THE YOUNGEST VICTIM IS SIX MONTHS OLD", P(1631.4, C_PRIS - 0.3), TEXT, 32, 925); low("THE OLDEST IS 81", P(1634.4, C_PRIS - 0.3), TEXT, 32, 975)
+            o.note("One light = one person, positions symbolic · figures as narrated (at least 327: FU Berlin study 2017; at least 140: ZZF Potsdam / Berlin Wall Foundation)", P(C_NUM + 0.5, C_PRIS - 0.3, 0.4, 0.3))
+        elif ta < C_BLOCK:                                                            # ---- eine Zelle
+            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.62, 0.66, 0.80)), ((3.9, 1.2, 2.2), 5.5, (0.3, 0.32, 0.4))]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates)
+            head("AROUND 200,000 PEOPLE GO TO PRISON", P(C_PRIS + 0.2, C_89 - 0.3), None, RED, 46)
+            o.note("Generic cells and figures", P(C_PRIS + 0.3, C_BLOCK - 0.1, 0.4, 0.2))
+        elif ta < C_89:                                                               # ---- Zellenfenster
+            R.begin(cam, fog=0.9 / 2500.0); R.draw(self.block); n = int(2000 * ramp(ta, C_BLOCK - 0.2, 1644.6)); idx = self.wo[:max(n, 1)]; Pw = self.wp[idx]
+            R.draw(R.instances(self.win, np.concatenate([Pw, np.full((len(Pw), 1), 0.42), np.tile((1.0, 0.72, 0.38), (len(Pw), 1))], 1).astype(np.float32)), emis=1.6, lit=0)
+            head("AROUND 200,000 PEOPLE GO TO PRISON", P(C_PRIS + 0.2, C_89 - 0.3), "FOR POLITICAL REASONS · IN THOSE 40 YEARS", RED, 46)
+            low("MANY OF THEM ONLY BECAUSE THEY WANTED TO LEAVE", P(1643.2, C_89 - 0.3, 0.3, 0.4), TEXT, 32)
+            o.note("Symbolic: one lit window = 100 people · estimate as narrated", P(C_BLOCK + 0.3, C_89 - 0.4, 0.4, 0.4))
+        elif ta < C_OPEN:                                                             # ---- 1989: die Strasse
+            R.lights = [((cam.target[0], 0, 9), 60.0, (0.8, 0.62, 0.4))]
+            R.begin(cam, fog=0.9 / 900.0); R.draw(self.city)
+            n = int(6000 * (0.03 + 0.97 * ramp(ta, 1651.5, 1658.6))); idx = self.order[:n]; x = self.cx[idx] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[idx]); y = self.cy[idx]
+            R.draw(R.instances(self.crowd, np.concatenate([np.stack([x, y, np.full(n, 0.03), self.cs[idx]], 1), self.ct[idx]], 1).astype(np.float32)))
+            m = idx[::3]; dots(np.stack([self.cx[m] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[m]) + 0.18, self.cy[m]], 1), len(m), (1.0, 0.72, 0.3), 0.07, 1.25, 2.2)
+            head("TEN YEARS AFTER THAT NIGHT", P(C_89 + 0.2, C_OPEN - 0.2), "PEOPLE IN EAST GERMANY TAKE TO THE STREETS" if ta > 1651.9 else None, TEXT, 46)
+            low("HUNDREDS OF THOUSANDS OF THEM", P(1655.1, 1657.4), AMBER, 32); low("AND THIS TIME, NO TANKS COME", P(1657.5, C_OPEN - 0.2), TEXT, 32)
+            o.note("Generic city street · the crowd is symbolic (not to scale)", P(C_89 + 0.4, C_OPEN - 0.3, 0.4, 0.3))
+        elif ta < C_ONE:                                                              # ---- die Grenze oeffnet sich
+            op = ramp(ta, 1662.6, 1664.2); R.lights = [((10, 0, 7), 40.0, (0.9, 0.8, 0.6)), ((40, 0, 7), 40.0, (0.8, 0.7, 0.5))]
+            R.begin(cam, fog=0.9 / 2600.0); R.draw(self.gate); R.draw(self.boom, I.tr(0.6, -5.2, 1.05) @ I.rx(1.45 * op))
+            go = np.maximum(ta - 1663.2, 0.0); x = self.gx - self.gv * go * 2.2; y = self.gy * np.clip((np.abs(x) + 3) / 14.0, 0.75, 1.0) if True else self.gy
+            y = np.where(np.abs(x) < 6, np.clip(y, -4.0, 4.0), y)
+            R.draw(R.instances(self.crowd2, np.concatenate([np.stack([x, y, np.full(len(x), 0.03), self.gs], 1), self.gt], 1).astype(np.float32)))
+            dots(np.stack([x[::3] + 0.18, y[::3]], 1), len(x[::3]), (1.0, 0.72, 0.3), 0.07, 1.25, 2.2)
+            head("9 NOVEMBER 1989", P(C_OPEN + 0.2, C_ONE - 0.2), "THE BORDER OPENS" if ta > 1663.4 else None, AMBER, 56)
+            o.note("Generic model of a border crossing · the crowd is symbolic", P(C_OPEN + 0.3, C_ONE - 0.3, 0.4, 0.3))
+        elif ta < C_PN:                                                               # ---- ein Land
+            u = ramp(ta, C_ONE + 0.4, C_ONE + 2.2); one = (0.13, 0.17, 0.24); mx = lambda c: tuple(mix(a_, b_, u) for a_, b_ in zip(c, one))
+            self.karte(cam, ta, east=mx((0.26, 0.11, 0.10)), west=mx((0.07, 0.14, 0.25)), border=1 - u, lights=0.8)
+            over((-60000, 110000, 0), "GERMANY", u * P(C_ONE, C_PN - 0.2), TEXT, None, 0)
+            low("A YEAR LATER, THERE'S ONE GERMANY AGAIN", P(C_ONE + 0.2, C_PN - 0.2), TEXT, 32)
+            o.note("Outline from today's state borders (Natural Earth)", P(C_ONE + 0.3, C_PN - 0.3, 0.4, 0.3))
+        elif ta < C_END:                                                              # ---- zurueck nach Poessneck
+            far = ramp(math.log10(d), 4.85, 5.45); zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far)
+            R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far); co.ground(d); um.draw(cam, ta=ta, tint=0.0, border=0.0)
+            um.labels(o, cam, 0.9, big=("Pößneck",))
+            low("THE STRELZYKS MOVE BACK HOME TO PÖSSNECK", P(C_PN + 0.2, C_END - 0.2), AMBER, 32)
+            o.note("Terrain: Mapzen terrain tiles · roads: today's map", P(C_PN + 0.3, C_END - 0.3, 0.4, 0.3))
+        else:                                                                         # ---- Schluss: die Lichtung, der Ballon steigt
+            h0 = co.h0; up = 30.0 * ramp(ta, 1679.0, A1 + 4.0) ** 1.6; flick = 0.86 + 0.14 * math.sin(ta * 23.0) * math.sin(ta * 7.3); fire = 0.75 * flick
+            R.hide = 14.0; R.lights = [((0, 0, h0 + up + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((0, 0, h0 + up + 2.6), 9.0, tuple(c * fire for c in (1.0, 0.7, 0.4)))]
+            R.begin(cam); co.ground(d); R.draw(co.trees); R.hide = 0.0
+            M = np.eye(4); M[2, 3] = h0 + up
+            for e in co.env: R.draw(e, M, emis=0.10 + 0.9 * fire)
+            R.draw(co.platform, M); R.draw(self.adults, M); R.draw(self.kids8, M)
+            Mf = M.copy(); fz = 0.6 + 0.4 * fire; Mf[2, 2] = fz; Mf[2, 3] = h0 + up + 2.30 * (1 - fz); R.draw(co.flame, Mf, emis=3.0 * fire, lit=0)
+            R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes()); R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True); R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True); R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
+            head("DECADES LATER", P(C_END + 0.3, A1 - 1.6, 0.6, 0.8), "GÜNTER WETZEL IS ASKED IF HE'D DO IT AGAIN", TEXT, 40)
+            low("HE'S GLAD THEY MADE THAT CHOICE", P(1676.8, 1681.8, 0.6, 0.6), TEXT, 30); low("BUT KNOWING WHAT HE KNOWS TODAY, HE WOULDN'T", P(1679.6 + 2.3, 1685.2, 0.6, 0.6) if False else P(1682.0, 1685.2, 0.6, 0.6), TEXT, 30)
+            low("IT WAS FAR TOO DANGEROUS · HE JUST DIDN'T SEE IT BACK THEN", P(1685.4, A1 - 1.2, 0.6, 0.8), AMBER, 28)
+            o.note("Paraphrased from the narration, not a verbatim quote · model at the launch clearing, figures generic", P(C_END + 0.5, A1 - 1.6, 0.4, 0.6))
+        return end()
 
 if __name__ == "__main__":
     run(Folgen())

@@ -62,7 +62,7 @@ class Seite:
         self.fields = R.mesh(g); self.edges = R.lines(edges)
         inst = [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(-900, 900, 5200), 70 + 520 * rng.uniform(0, 1, 5200) ** 1.5)] + [F.tree_inst(rng, x_, y_, 0.0, 6, 11) for x_, y_ in zip(rng.uniform(-900, 900, 260), rng.uniform(-900, -440, 260))]
         self.f_trees = R.mesh(tg, np.array(inst, np.float32))
-        self.line_a = R.lines([np.array([[26.0, -4000, 0.3], [26.0, 4000, 0.3]], np.float32)]); self.line_b = R.lines([np.array([[-24.0, -4000, 0.3], [-24.0, 4000, 0.3]], np.float32)])
+        self.line_a = R.lines([np.array([[5.0, -4000, 0.3], [5.0, 4000, 0.3]], np.float32)]); self.line_b = R.lines([np.array([[-13.0, -4000, 0.3], [-13.0, 4000, 0.3]], np.float32)])
         g = base(); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, 7000, 0.0), (-7000, 7000, 0.0)]], (0.23, 0.25, 0.15)); self.big = R.mesh(g)
         self.furrow = R.lines([np.array([[-7000, y, 0.05], [7000, y, 0.05]], np.float32) for y in np.arange(-1500, 3000, 9.0)])
         g = Geo(); dk = (0.32, 0.12, 0.10); g.box((-2.0, -0.9, 0.55), (1.6, 0.9, 1.9), (0.58, 0.16, 0.13)); g.box((1.6, -0.8, 0.55), (2.6, 0.8, 1.35), dk); g.box((0.2, -0.85, 1.9), (1.5, 0.85, 2.9), (0.10, 0.14, 0.20)); g.box((0.1, -0.9, 2.9), (1.6, 0.9, 3.0), dk)
@@ -115,7 +115,7 @@ class Seite:
              (C_BACK, (zx + 24, zy - 11, zh + 5.5, 36, -72, 8)), (C_KIDS, (zx + 30, zy - 13, zh + 5.0, 32, -66, 9)),
              (C_KIDS, (zx + 6.5, zy - 3.1, zh + 0.75, 6.4, -30, 8)), (C_WEST, (zx + 6.5, zy - 3.1, zh + 0.75, 5.4, -52, 9)),
              (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (C_FIELD, (-60000, 70000, 0, 690000, 0, 86)),
-             (C_FIELD, (-4, 0, 1.1, 15, 28, 6)), (C_SMALL, (3, 0, 1.1, 13, 8, 8)),
+             (C_FIELD, (-4, 0, 1.1, 21, 30, 9)), (C_SMALL, (0, 0, 1.1, 18, 14, 10)),
              (C_SMALL, (14, -40, 0, 70, 6, 24)), (C_BIG, (20, -110, 0, 330, 0, 36)),
              (C_BIG, (0, 40, 0, 120, 14, 12)), (C_GOOD, (0, 70, 0, 170, 4, 15)),
              (C_GOOD, (30, -120, 0, 340, -4, 38)), (C_FARM, (34, -110, 0, 300, -10, 34)),
@@ -213,7 +213,7 @@ class Seite:
         if ta >= C_MAP:                                                               # ---- die Karte zieht zurueck
             far = ramp(math.log10(d), 4.85, 5.45); zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far)
             R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far)
-            co.ground(d, 1.0); um.draw(cam, ta=ta, tint=0.5); self.li.draw(float(np.clip(d * 0.0022, 10.0, 110.0)), ta, a=1 - ramp(math.log10(d), 4.6, 4.9))
+            co.ground(d, 1.0); um.draw(cam, ta=ta, tint=0.3); self.li.draw(float(np.clip(d * 0.0022, 10.0, 110.0)), ta, a=1 - ramp(math.log10(d), 4.6, 4.9))
             R.line(self.L_track, AMBER, 3.2, P(1556.0, A1 + 1), 1.8, to=ramp(ta, 1556.4, 1561.0), dash=300.0, depth=False)
             R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 110.0, 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 160.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0, zs=1.0)
             um.labels(o, cam, 0.9, skip=("Naila",), big=("Pößneck",) if d > 30000 else ())
