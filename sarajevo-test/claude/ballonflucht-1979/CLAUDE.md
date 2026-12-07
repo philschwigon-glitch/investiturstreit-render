@@ -90,6 +90,17 @@ Steinbruch schoener. 11:24 Schatten: Spannung. „race off“: Flucht zeigen. �
 Menschen beim Testen. 12:23 Leipzig: Grenze Deutschlands und mehr Staedte. „sailing club“: Einkauf als Bild. 12:32 detaillierter, zu Hause,
 er ist zu sehen. 13:02 Flimmern beseitigen. Jede Fahrt Poessneck -> Lichtung: Strassen sichtbar, Auto faehrt, Bild der Insassen.
 
+Rueckmeldung 3 des Nutzers (8.12., erster Abschnitt 0:00–7:26 = „die entscheidendsten Minuten“, eingebaut in c00, c01, c04, c05):
+- Jede Einblendung aufs Wort (Wortzeiten per faster-whisper als Kommentar ueber `T` in c00); Bilder klein und am Ort, nie zu lange.
+- c01: kein Jahreszaehler oben rechts; Abwanderung nach 1952 = von Rot in die blaue Insel West-Berlin (vergroessert, gekennzeichnet),
+  von dort Flugboegen nach Hamburg/Hannover/Frankfurt. Schluss: Sturz auf die Grenze -> c04 beginnt als Hineinzoomen.
+- c04: Grenze/Wald in jeder Einstellung bis in den Dunst (nahe + vereinfachte ferne Kacheln, Muster in y periodisch); Posten legt an,
+  Schuss, Mann faellt vom Zaun (kein Blut); Schaeferhund mit Trab/Laufleine; ein Mann geht den Weg durch die Anlage ab.
+- Begriffe des Nutzers: „erster Abschnitt“ = 0:00–7:26, „zweiter Abschnitt“ = 7:26–Schluss.
+Stand zweiter Abschnitt: c06–c19 nach Rueckmeldung 2 neu geschrieben (Nahszenen, Umland, Fahrten). Hilfsmodule `a_heim.py` (c06/c07),
+`d_gemein.py` (c12–c14), `f_gemein.py` (c17–c19); c09 importiert aus c08, c11 aus c10. Bilder je Block `bilder/a-…` bis `f-…`.
+Bekannte Schwaechen: c10 dunkle Einstellung ~13:52, c09 Steinbruch-Huelle grob, c16 Brandloch grob, c17 Absturz schlicht.
+
 Baukasten (neu): `umland.py`, `innen.py`, `orte.py`; Daten `data/strassen-umland.json` (OSM-Korridore Poessneck–Startplatz,
 Poessneck–Gera), `data/strassen-fern.json` (Natural Earth). `code/t_kit.py` = Pruefszene fuer den Baukasten.
 
