@@ -191,7 +191,12 @@ class Grenze:
         return campath(K, t)
 
     def frame(self, tt):
-        t = tt + A0; R, T = self.R, self.T; cam = self.cam(t); d = cam.dist
+        t = tt + A0; cam = self.cam(t); self.draw3d(t, cam)
+        return self.schrift(tt, t, cam)
+
+    def draw3d(self, t, cam, path=True, hide=0.0):
+        """Zeichnet das Modell zum Zeitpunkt t der Aufnahme (auch von anderen Szenen aus nutzbar)."""
+        R, T = self.R, self.T; d = cam.dist
         top = 1.0 - ramp(t, A0 + 0.6, A0 + 2.6)
         alarm = pulse(t, T["alarm"], T["towers"] + 0.3, 0.15, 0.6) * (0.55 + 0.45 * math.sin(t * 16))
         boom = pulse(t, T["fire"] + 1.6, T["fire"] + 2.6, 0.06, 0.8)
@@ -199,7 +204,7 @@ class Grenze:
         R.lights = [((X_TOWER, self.tower_y[1], 13.0), 60.0, (1.6 * alarm, 0.25 * alarm, 0.2 * alarm)),
                     ((X_ZONE0 - 40, -20, 8), 70.0, (0.55, 0.42, 0.26)), ((X_LAST + 1, -20, 1.6), 30.0, (2.6 * boom, 1.6 * boom, 0.8 * boom)),
                     ((X_LAST + 16, -8, 3.0), 12.0, (0.5, 0.42, 0.3))]
-        R.hide = 0.0
+        R.hide = hide
         R.begin(cam, fog=0.9 / max(d * 13, 1400.0), sky=1.0)
         AM = (1.0, 0.62, 0.18); T2 = T["every"]
         G = lambda a, b, k=0.5, fin=0.0: tuple(c * k * max(pulse(t, a, b, 0.3, 0.8), pulse(t, T2 + fin, T2 + fin + 2.2, 0.3, 1.2)) for c in AM)
@@ -227,11 +232,12 @@ class Grenze:
         # gedachter Weg von Ost nach West
         prog = np.interp(t, [T["east"], T["zone"], T["strip"], T["fence"], T["towers"], T["mines"], T["cones"], T["guards"], T["faces"]],
                          [0.0, 0.10, 0.38, 0.43, 0.50, 0.66, 0.80, 0.86, 0.90])
-        R.line(self.path, AMBER, 2.6, 0.9, 1.6, to=prog, dash=3.0, lift=0.0)
+        if path: R.line(self.path, AMBER, 2.6, 0.9, 1.6, to=prog, dash=3.0, lift=0.0)
         inw = ramp(t, T["every"], T["every"] + 1.5)
-        R.line(self.arrows, (1.0, 0.86, 0.6), 3.0, inw, 2.2, to=1.0, depth=False)
+        if path: R.line(self.arrows, (1.0, 0.86, 0.6), 3.0, inw, 2.2, to=1.0, depth=False)
 
-        # ---- Schrift
+    def schrift(self, tt, t, cam):
+        R, T = self.R, self.T
         o = Overlay(cam)
         o.text((96, 80), "THE BORDER", "InterDisplay-Bold.otf", 56, TEXT, pulse(t, A0 + 0.3, T["zone"] - 0.3), "l", 1.0)
         o.text((96, 146), "FROM EAST TO WEST", "Inter-SemiBold.otf", 22, AMBER, pulse(t, T["east"], T["zone"] - 0.3), "l", 3.0)
