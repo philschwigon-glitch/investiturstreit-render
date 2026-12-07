@@ -18,19 +18,19 @@ YW = 150.0                      # halbe Breite des Streifens
 
 def ground():
     g = Geo(); rng = np.random.default_rng(5)
-    xs = np.arange(-260, 700.1, 6.0); ys = np.arange(-YW - 240, YW + 240.1, 6.0)
+    xs = np.arange(-900, 1300.1, 6.0); ys = np.arange(-YW - 700, YW + 700.1, 6.0)
     X, Y = np.meshgrid(xs, ys)
     from scipy.ndimage import gaussian_filter
     Z = gaussian_filter(rng.normal(0, 1, X.shape), 6) * 5.0
     flat = np.clip((np.abs(Y) - YW) / 120.0, 0, 1)                       # im Streifen eben, aussen huegelig
     Z = Z * (0.15 + 0.85 * flat) + flat * 6.0
-    C = np.zeros(X.shape + (3,), np.float32); C[:] = (0.20, 0.28, 0.25)
+    C = np.zeros(X.shape + (3,), np.float32); C[:] = (0.27, 0.36, 0.31)
     nz = gaussian_filter(rng.normal(0, 1, X.shape), 1.0)
     C *= (1 + 0.12 * nz[..., None])
     def band(x0, x1, col, k=1.0):
         m = (X <= max(x0, x1)) & (X >= min(x0, x1)) & (np.abs(Y) < YW + 20)
         C[m] = C[m] * (1 - k) + np.array(col) * k
-    band(X_SAND + 7, X_SAND - 7, (0.62, 0.58, 0.46))                     # geharkter Sand
+    band(X_SAND + 7, X_SAND - 7, (0.44, 0.42, 0.34))                     # geharkter Sand
     band(X_SAND + 22, X_SAND + 12, (0.34, 0.34, 0.36))                   # Fahrweg (Betonplatten)
     band(X_MINE0, X_MINE1, (0.25, 0.24, 0.22), 0.6)                      # Minenstreifen
     band(X_LAST - 4, 0, (0.17, 0.24, 0.21), 0.5)
@@ -91,9 +91,10 @@ class Grenze:
         tg.revolve([(0.03, 0.0), (0.03, 0.22)], 5, (0.16, 0.13, 0.11), smooth=False)
         tg.revolve([(0.24, 0.18), (0.10, 0.55), (0.0, 0.62)], 7, col, smooth=False); tg.revolve([(0.17, 0.5), (0.0, 1.0)], 7, tuple(c * 1.12 for c in col), smooth=False)
         inst = []
-        for _ in range(9000):
-            x, y = rng.uniform(-250, 690), rng.uniform(-YW - 230, YW + 230)
-            if abs(y) < YW + 12 and x < X_ZONE1 + 15: continue                 # Streifen ist gerodet
+        for _ in range(26000):
+            x, y = rng.uniform(-600, 1000), rng.uniform(-YW - 230, YW + 520)
+            if y < YW + 12 and x < X_ZONE1 + 15: continue                      # Streifen ist gerodet; Kameraseite (Sueden) frei
+            if y < -110: continue
             if x > X_ZONE1 and abs(y) < 95 and X_ZONE1 + 20 < x < X_ZONE0 - 10: continue   # Dorf
             if -30 < x < 0 and abs(y) < YW: continue
             from scipy.ndimage import map_coordinates
@@ -118,9 +119,9 @@ class Grenze:
         self.f_sig, self.f_last, self.f_mid = R.lines(l1), R.lines(l2), R.lines(l3)
         self.alarm_wire = R.lines([np.array([[X_SIG - 0.12, -YW, z], [X_SIG - 0.12, YW, z]], np.float32) for z in (0.6, 1.2, 1.8, 2.3)])
         # Tuerme, Hunde, Laufleinen
-        g = Geo(); self.tower_y = [-90.0, 30.0, 150.0 - 20]
+        g = Geo(); self.tower_y = [-100.0, 10.0, 120.0]
         for y in self.tower_y: tower(g, X_TOWER, y)
-        self.dog_y = [-60.0, -5.0, 62.0]
+        self.dog_y = [-58.0, -8.0, 44.0]
         for y in self.dog_y:
             dog(g, X_DOG, y, math.pi / 2)
             for yy in (y - 22, y + 22): g.box((X_DOG - 0.06, yy - 0.06, 0), (X_DOG + 0.06, yy + 0.06, 2.0), (0.5, 0.5, 0.5))
@@ -173,14 +174,14 @@ class Grenze:
 
     def cam(self, t):
         T = self.T; a = A0
-        K = [(a, (150, 0, 0, 1500, 0, 89.4)), (279.4, (300, 0, 2, 560, 0, 20)),
-             (283.6, (X_ZONE0 - 60, 0, 3, 230, 28, 14)), (293.8, (X_ZONE1 + 60, 0, 3, 200, 14, 13)),
-             (297.2, (X_SIG + 20, 0, 3, 260, -24, 16)), (301.0, (X_SIG + 4, -8, 1.6, 42, -52, 9)),
-             (305.0, (X_SIG - 14, -40, 4, 120, -62, 12)), (309.6, (X_DOG, -30, 3, 110, -30, 13)),
-             (313.6, (X_SAND, -12, 1, 46, 12, 17)), (317.2, ((X_MINE0 + X_MINE1) / 2, 0, 0, 130, 32, 34)),
-             (320.8, ((X_MINE0 + X_MINE1) / 2 - 15, 0, 0, 120, 44, 26)), (324.4, (X_LAST + 2, -20, 1.8, 26, 62, 7)),
-             (328.6, (X_LAST + 3, -4, 1.8, 30, 80, 8)), (332.8, (X_LAST + 14, -8, 1.6, 34, 112, 9)),
-             (337.4, (240, 0, 6, 640, 0, 9)), (A0 + 70.6, (220, 0, 6, 610, 0, 10))]
+        K = [(a, (280, 0, 0, 1100, 0, 89.4)), (279.4, (290, 0, 2, 520, 0, 22)),
+             (283.6, (X_ZONE0 - 70, -10, 3, 170, 30, 15)), (293.8, (X_ZONE1 + 70, -10, 3, 170, 8, 14)),
+             (297.2, (X_SIG - 60, 0, 3, 330, -10, 17)), (301.0, (X_SIG + 4, -8, 1.6, 42, -52, 9)),
+             (305.0, (X_TOWER, 0, 6, 95, -50, 10)), (309.6, (X_DOG, -8, 1.2, 26, -35, 10)),
+             (313.6, (X_SAND, -12, 0.5, 40, 15, 20)), (317.2, ((X_MINE0 + X_MINE1) / 2, -40, 0, 120, 30, 30)),
+             (320.8, ((X_MINE0 + X_MINE1) / 2 - 15, 0, 0, 120, 44, 26)), (324.4, (X_LAST + 2, -20, 1.8, 26, -62, 7)),
+             (328.6, (X_LAST + 3, -14, 1.8, 24, -82, 8)), (332.8, (X_LAST + 14, -8, 1.4, 20, -55, 8)),
+             (337.4, (250, 0, 4, 430, 0, 16)), (A0 + 70.6, (235, 0, 4, 400, 0, 18))]
         return campath(K, t)
 
     def frame(self, tt):
@@ -188,7 +189,7 @@ class Grenze:
         top = 1.0 - ramp(t, A0 + 0.6, A0 + 2.6)
         alarm = pulse(t, T["alarm"], T["towers"] + 0.3, 0.15, 0.6) * (0.55 + 0.45 * math.sin(t * 16))
         boom = pulse(t, T["fire"] + 1.6, T["fire"] + 2.6, 0.06, 0.8)
-        R.env["stars"] = 1.0
+        R.env.update(stars=1.0, sunCol=(0.50, 0.62, 0.90), skyCol=(0.17, 0.22, 0.34), sunDir=(0.35, -0.55, 0.75))
         R.lights = [((X_TOWER, self.tower_y[1], 13.0), 60.0, (1.6 * alarm, 0.25 * alarm, 0.2 * alarm)),
                     ((X_ZONE0 - 40, -20, 8), 70.0, (0.55, 0.42, 0.26)), ((X_LAST + 1, -20, 1.6), 30.0, (2.6 * boom, 1.6 * boom, 0.8 * boom)),
                     ((X_LAST + 16, -8, 3.0), 12.0, (0.5, 0.42, 0.3))]

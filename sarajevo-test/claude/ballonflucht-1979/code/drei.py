@@ -197,6 +197,7 @@ FS = """#version 330
 uniform vec3 eye; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 skyCol; uniform vec3 gndCol;
 uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis; uniform float lit;
 uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
+uniform vec3 addc;                             // Aufleuchten (wird addiert, mit Randbetonung)
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
 out vec4 f;
@@ -211,13 +212,15 @@ void main(){
   vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
   float dist = length(vp - eye);
+  float rim = 1.0 - abs(dot(N, normalize(eye - vp)));
+  col += addc * (0.55 + 0.9 * rim * rim);
   float fg = 1.0 - exp(-dist * fogD);
   col = mix(col, fogCol, fg * lit);
   f = vec4(col, alpha);
 }"""
 # Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
 LVS = """#version 330
-uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float zs; uniform float z0; uniform float lift;
+uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float fscale; uniform float zs; uniform float z0; uniform float lift;
 in vec2 q; in vec3 a; in vec3 b; in float s0; in float s1;
 out float vs; out float vside;
 void main(){
@@ -232,7 +235,7 @@ void main(){
   vec2 d = sb - sa; float l = max(length(d), 1e-5); d /= l; vec2 nrm = vec2(-d.y, d.x);
   vec4 pc = mix(pa, pb, q.x);
   float wpx = width;
-  if (meters) wpx = max(width * VP[1][1] * res.y * 0.5 / max(pc.w, 1e-4), 0.75);
+  if (meters) wpx = max(width * fscale * res.y * 0.5 / max(pc.w, 1e-4), 1.1);
   vec2 off = (nrm * q.y * wpx * 0.5 + d * (q.x * 2.0 - 1.0) * wpx * 0.5) / (res * 0.5);
   gl_Position = vec4(pc.xy + off * pc.w, pc.z, pc.w);
   vs = mix(s0, s1, q.x); vside = q.y;
@@ -359,12 +362,12 @@ class Renderer:
         L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
         p["pl"].write(np.array([[*l[0], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         lp = self.lprog
-        lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["zs"].value = zs; lp["z0"].value = z0
+        lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
-    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True):
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0)):
         vao, n = mesh; p = self.prog; ctx = self.ctx
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
-        p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint)
+        p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
         if alpha < 0.999:
             ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)

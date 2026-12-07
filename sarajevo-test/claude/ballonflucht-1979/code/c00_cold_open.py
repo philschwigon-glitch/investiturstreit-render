@@ -22,10 +22,12 @@ class ColdOpen:
         self.border = R.lines(w.border())
         C = w.countries(0.0); self.c_east, self.c_west, self.c_rest, self.c_berlin = R.mesh(C["ost"]), R.mesh(C["west"]), R.mesh(C["rest"]), R.mesh(C["berlin"])
         self.inner = R.lines(w.inner_border(0.0))
-        env, self.envcol = mo.envelope(); self.env = R.mesh(env)
-        self.platform = R.mesh(mo.platform()); self.people = R.mesh(mo.people()); self.flame = R.mesh(mo.flame())
-        self.rails, self.ropes = R.lines(mo.rails()), R.lines(mo.ropes())
+        envs, self.envcol = mo.envelope(); self.env = [R.mesh(e) for e in envs]
+        self.platform = R.mesh(mo.platform()); self.people = [R.mesh(mo.people(i)) for i in ((0, 1), (2, 3), (4, 5, 6), (7,))]; self.flame = R.mesh(mo.flame())
+        up = lambda L: [l + np.array([0, 0, h0], np.float32) for l in L]
+        self.rails, self.ropes = R.lines(up(mo.rails())), R.lines(up(mo.ropes()))
         L, wins, box, self.BH = mo.building(); self.b_lines, self.b_wins, self.b_box = R.lines(L), R.lines(wins), R.mesh(box)
+        self.way = R.lines(w.drape([list(p) for p in zip(*__import__('welt').inv(np.zeros(60), np.linspace(-300, -13500, 60)))], 60.0))
         self.M0 = np.eye(4); self.M0[2, 3] = h0                       # Modelle auf Gelaendehoehe am Startplatz
         self.MB = np.eye(4); self.MB[:3, 3] = (17.0, -6.0, h0)        # Vergleichshaus neben dem Ballon
         self.pc = mo.panel_centers()
@@ -44,8 +46,8 @@ class ColdOpen:
              (32.8, (0, -700, h + 20, 1700, -180, 12)), (38.3, (0, -3600, h, 7000, -172, 21)),
              (44.6, (0, -40000, 0, 560000, 0, 80)), (49.9, (-40000, 60000, 0, 1000000, 0, 86)),
              (50.2, (-40000, 60000, 0, 1000000, 0, 86)), (50.2, (0, 0, h + 9, 50, 320, 5)),
-             (57.6, (0, 0, h + 12.5, 64, 295, 2)), (60.8, (0, 0, h, 5000, 345, 46)),
-             (64.8, (-40000, 60000, 0, 950000, 360, 86)), (68.2, (-40000, 60000, 0, 1050000, 360, 87))]
+             (57.6, (0, 0, h + 12.5, 64, 295, 2)), (60.3, (0, -6500, h, 24000, 360, 52)), (63.4, (0, -7000, h, 26000, 360, 56)),
+             (66.0, (-40000, 60000, 0, 950000, 360, 86)), (68.2, (-40000, 60000, 0, 1020000, 360, 87))]
         return campath(K, t)
 
     def frame(self, t):
@@ -53,7 +55,7 @@ class ColdOpen:
         cam = self.cam(t); d = cam.dist
         fire = ramp(t, T["light"], T["light"] + 0.5) * (0.86 + 0.14 * math.sin(t * 23.0) * math.sin(t * 7.3))
         far = ramp(math.log10(d), 4.85, 5.45)                    # 0 = Gelaende, 1 = Europakarte
-        zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far)   # Relief in der Fernsicht ueberhoeht
+        zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far); self.zs = zs   # Relief in der Fernsicht ueberhoeht
         R.hide = 14.0 if d < 400 else 0.0
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
@@ -76,10 +78,20 @@ class ColdOpen:
             R.ctx.enable(moderngl.DEPTH_TEST)
         # Ballon und Plattform
         if d < 30000:
-            R.draw(self.platform, M0); R.draw(self.people, M0)
-            R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True)
+            G = lambda a, b, k=1.0: tuple(c * k * pulse(t, a, b, 0.25, 0.7) for c in (1.0, 0.62, 0.18))
+            e_end = T["plate"] - 0.2
+            R.draw(self.platform, M0, glow=G(T["plate"], T["line"] - 0.1, 0.45))
+            R.draw(self.people[0], M0, glow=G(T["fathers"], T["mothers"] + 0.1, 0.55))
+            R.draw(self.people[1], M0, glow=G(T["mothers"], T["children"] + 0.1, 0.55))
+            kids = max(pulse(t, T["children"], T["youngest"] + 0.1, 0.25, 0.7), 0.0)
+            R.draw(self.people[2], M0, glow=tuple(c * 0.55 * kids for c in (1.0, 0.62, 0.18)))
+            R.draw(self.people[3], M0, glow=tuple(c * 0.55 * max(kids, pulse(t, T["youngest"], e_end, 0.25, 0.7)) for c in (1.0, 0.62, 0.18)))
+            rl = pulse(t, T["line"], T["above"], 0.25, 0.7)
+            R.line(self.rails, (0.85 + 0.15 * rl, 0.85 - 0.2 * rl, 0.80 - 0.55 * rl), 0.02 + 0.006 * rl, 1.0, 0.7 + 0.9 * rl, meters=True)
             R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True)
-            R.draw(self.env, M0, emis=0.10 + 1.5 * fire)
+            for k, key in enumerate(("umbrella", "tent", "sheets")):
+                gl = pulse(t, T[key], T[key] + 2.2 if key != "sheets" else T["south"] + 0.3, 0.25, 0.9)
+                R.draw(self.env[k], M0, emis=0.10 + 1.5 * fire + 1.1 * gl, tint=(0, 0, 0, 0.55 * max(0.0, pulse(t, T["umbrella"], T["south"] + 0.3, 0.3, 0.6) - gl) * (1 - fire)))
             if fire > 0.01:
                 Mf = M0.copy(); Mf[2, 2] = 0.6 + 0.4 * fire + 0.08 * math.sin(t * 31)
                 Mf[2, 3] = h0 + 2.30 * (1 - Mf[2, 2])
@@ -99,6 +111,10 @@ class ColdOpen:
         if gr > 0 and far < 1:
             pls = 0.75 + 0.25 * math.sin(t * 3.0)
             R.line(self.border, RED, 3.2, (1 - far), 2.4 * pls, to=1.0, frm=0.0, depth=False)
+        wy = pulse(t, T['g2g'] - 0.6, 66.0, 0.3, 1.2)
+        if wy > 0:
+            R.line(self.way, AMBER, 4.0, wy, 2.0, to=ramp(t, T['g2g'] - 0.5, T['g2g'] + 1.6), dash=260.0, depth=False)
+            R.line(self.border, RED, 3.2, (1 - far) * wy, 2.2, depth=False)
         if far > 0:
             R.line(self.inner, RED, 3.4, far, 2.2, depth=False)
 
@@ -109,10 +125,8 @@ class ColdOpen:
         o.text((96, 136), "THE MIDDLE OF THE NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
         # acht Menschen
         e_end = T["plate"] - 0.3
-        o.tag(P(mo.head(1)), "2 FATHERS", pulse(t, T["fathers"], e_end), -150, -110, 26)
-        o.tag(P(mo.head(2)), "2 MOTHERS", pulse(t, T["mothers"], e_end), -170, 20, 26)
-        o.tag(P(mo.head(5)), "4 CHILDREN", pulse(t, T["children"], e_end), 150, -120, 26)
-        o.tag(P(mo.head(7)), "THE YOUNGEST: 2 YEARS OLD", pulse(t, T["youngest"], e_end), 170, 40, 26, AMBER)
+        for i, (key, txt, col) in enumerate((("fathers", "2 FATHERS", TEXT), ("mothers", "2 MOTHERS", TEXT), ("children", "4 CHILDREN", TEXT), ("youngest", "THE YOUNGEST IS 2", AMBER))):
+            o.text((98, 176 + 40 * i), txt, "Inter-Bold.otf", 27, col, pulse(t, T[key], e_end), "l", 3.0)
         a = pulse(t, T["people"] + 0.4, e_end, 0.5, 0.5)
         o.text((96, 92), "8 PEOPLE", "InterDisplay-Bold.otf", 64, TEXT, a, "l", 1.0)
         # Plattform
@@ -128,29 +142,34 @@ class ColdOpen:
             q = cam.px((self.MB[0, 3] + 14, self.MB[1, 3], h0 + self.BH))
             if q: o.text((q[0] + 20, q[1] - 6), "8 STOREYS", "Inter-Bold.otf", 26, (150, 190, 255), a, "l", 2.0)
         # Stoffe
-        for key, txt, (r, g), dx, dy in (("umbrella", "UMBRELLA FABRIC", (22, 40), 120, -70), ("tent", "TENT CLOTH", (17, 37), 150, 10), ("sheets", "BED SHEETS", (12, 41), 130, 80)):
-            o.tag(P(self.pc[r, g]), txt, pulse(t, T[key], T["south"] - 0.1), dx, dy, 26)
+        for i, (key, txt) in enumerate((("umbrella", "UMBRELLA FABRIC"), ("tent", "TENT CLOTH"), ("sheets", "BED SHEETS"))):
+            o.text((98, 204 + 40 * i), txt, "Inter-Bold.otf", 27, AMBER if pulse(t, T[key], T[key] + 2.0) > 0.5 else TEXT, pulse(t, T[key], T["south"] - 0.1), "l", 3.0)
         a = pulse(t, T["made"], T["south"] - 0.1)
         o.text((96, 92), "HOME-MADE", "InterDisplay-Bold.otf", 56, TEXT, a, "l", 1.0)
         o.text((96, 158), "IN SECRET · AT NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
         # Grenze
         a = pulse(t, T["border"], T["cross"] + 3.4)
-        bp = (0, -8930, h0 * 0 + 617)
+        bp = (143, -8926, 617.0 * self.zs)
         o.tag(bp, "THE BORDER", a, 150, -90, 34, RED, sub="about 10 km south")
-        o.tag((0, 0, h0 + 30), "THE CLEARING", pulse(t, T["south"] + 1.2, T["cross"] + 3.4), -150, -70, 24)
+        o.tag((0, 0, (h0 + 30) * self.zs), "THE CLEARING", pulse(t, T["south"] + 1.2, T["cross"] + 3.4), -150, -70, 24)
         for key, txt, y in (("fences", "FENCES", 0), ("mines", "MINES", 1), ("soldiers", "SOLDIERS · ORDERS TO SHOOT", 2)):
             o.text((96, 92 + 46 * y), txt, "Inter-Bold.otf", 32, TEXT if y < 2 else RED, pulse(t, T[key], T["cross"] + 3.4), "l", 3.0)
         # Deutschland / Deutschland
         if far > 0.5:
-            a1 = pulse(t, T["german"], 50.0) if t < 55 else ramp(t, T["g2g"] + 1.2, T["g2g"] + 2.0)
-            a2 = pulse(t, T["also"], 50.0) if t < 55 else ramp(t, T["g2g"] + 1.8, T["g2g"] + 2.6)
+            a1 = pulse(t, T["german"], 50.0) if t < 55 else ramp(t, 65.6, 66.4)
+            a2 = pulse(t, T["also"], 50.0) if t < 55 else ramp(t, 65.6, 66.4)
             q = cam.px((75000, 170000, 0)); q2 = cam.px((-210000, -30000, 0))
             if q: o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a1, "m", 5.0)
             if q2: o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a2, "m", 5.0)
             o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
-        a = pulse(t, T["why"] + 0.3, T["g2g"] - 0.2)
+        a = pulse(t, T["why"] + 0.3, T["g2g"] - 0.6)
         o.text((W / 2, 880), "WHY RISK YOUR CHILDREN'S LIVES?", "Inter-Bold.otf", 34, TEXT, a, "m", 3.0)
-        a = ramp(t, T["back"], T["back"] + 0.8)
+        a = pulse(t, T["g2g"] + 0.2, 64.6, 0.5, 0.6)
+        q = cam.px((7500, -2500, 560 * self.zs)); q2 = cam.px((7500, -12500, 560 * self.zs))
+        if q and q2 and far < 0.5:
+            o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 34, TEXT, a, "l", 5.0)
+            o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 34, TEXT, pulse(t, T["g2g"] + 1.3, 64.6, 0.5, 0.6), "l", 5.0)
+        a = ramp(t, 66.0, 66.8)
         o.text((W / 2, 900), "ONE COUNTRY  →  TWO", "InterDisplay-Bold.otf", 48, TEXT, a, "m", 2.0)
         if far < 0.5 and t > 5:
             o.note("Model · terrain: Mapzen terrain tiles · forest, roads: © OpenStreetMap contributors (today) · figures and colours assumed", pulse(t, 5.5, 44.0) if t < 50 else pulse(t, 50.4, 60.0))

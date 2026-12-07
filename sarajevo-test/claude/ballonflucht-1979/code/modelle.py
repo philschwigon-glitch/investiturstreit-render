@@ -32,20 +32,26 @@ def profile(n=34, fill=1.0):
     return np.array(pts)
 
 def envelope(seed=7, gores=44):
-    """Huelle aus senkrechten Bahnen; je Bahn wechselt die Farbe in Abschnitten (Flickwerk)."""
+    """Huelle aus senkrechten Bahnen; je Bahn wechselt die Farbe in Abschnitten (Flickwerk). Jeder Abschnitt gehoert
+    zu einer von drei Stoffgruppen (0 Schirmstoff, 1 Zeltstoff, 2 Bettlaken; Zuordnung angenommen).
+    Gibt drei Netze (je Gruppe) und die Farben zurueck."""
     prof = profile(); rings = len(prof) - 1
     rng = np.random.default_rng(seed)
-    col = np.zeros((rings, gores, 3), np.float32)
+    col = np.zeros((rings, gores, 3), np.float32); grp = np.zeros((rings, gores), int)
     for g in range(gores):
         r = 0
         while r < rings:
             ln = int(rng.integers(5, rings)) if rng.uniform() < 0.7 else int(rng.integers(2, 6))
-            c = PALETTE[rng.integers(len(PALETTE))] * rng.uniform(0.85, 1.08)
-            col[r:r + ln, g] = c; r += ln
-    col[:, ::1] *= (0.93 + 0.07 * (np.arange(gores) % 2))[None, :, None]       # Naehte leicht absetzen
-    emi = np.repeat((np.clip(1.25 - (prof[:-1, 1] - MOUTH_Z) / ENV_H, 0.25, 1.0))[:, None], gores, 1)   # innen beleuchtet: unten heller
-    g = Geo().revolve(prof, gores, col, emi)
-    return g, col
+            k = int(rng.integers(len(PALETTE)))
+            col[r:r + ln, g] = PALETTE[k] * rng.uniform(0.85, 1.08); grp[r:r + ln, g] = (0, 1, 0, 2, 1, 0, 1, 0, 1, 2, 1, 2)[k]; r += ln
+    col *= (0.93 + 0.07 * (np.arange(gores) % 2))[None, :, None]
+    emi = np.repeat((np.clip(1.25 - (prof[:-1, 1] - MOUTH_Z) / ENV_H, 0.25, 1.0))[:, None], gores, 1)
+    full = Geo().revolve(prof, gores, col, emi); d = full.data()
+    n = rings * gores; quad_grp = grp.reshape(-1)                      # Dreiecke: erst n, dann nochmal n (je Viereck zwei)
+    tri_grp = np.concatenate([quad_grp, quad_grp]); out = []
+    for k in range(3):
+        out.append(d[np.repeat(tri_grp == k, 3)])
+    return out, col
 
 def panel_centers(prof=None, gores=44):
     prof = profile() if prof is None else prof
@@ -105,26 +111,37 @@ def _put(g, sub, x, y, z, ang, sx=1.0):
     g.p.append(P); g.n.append(N); g.c.append(d[:, 6:9]); g.e.append(d[:, 9])
 
 def person(g, x, y, h, coat, legs, hair, skirt=0, z=0.16, carried=False):
-    s = h / 1.75; ang = math.atan2(y, x) + math.pi / 2          # schaut nach aussen (Koerper quer zur Blickrichtung)
-    b = Geo()
+    s = h / 1.75; ang = math.atan2(y, x) + math.pi / 2          # schaut nach aussen
+    b = Geo(); S1, S2 = 18, 14; dark = tuple(c * 0.72 for c in coat)
     if carried:
-        b.revolve([(0.10 * s, 0.50 * s), (0.15 * s, 0.80 * s), (0.17 * s, 1.20 * s), (0.13 * s, 1.42 * s), (0.06 * s, 1.50 * s)], 10, coat)
+        b.revolve([(0.09 * s, 0.52 * s), (0.15 * s, 0.70 * s), (0.175 * s, 1.00 * s), (0.17 * s, 1.26 * s), (0.12 * s, 1.42 * s), (0.06 * s, 1.49 * s)], S1, coat)
+        for side in (-1, 1): b.revolve([(0.05 * s, 0.86 * s), (0.06 * s, 1.34 * s), (0.035 * s, 1.42 * s)], 8, dark, center=(0.05 * s, side * 0.20 * s, 0))
     else:
-        for side in (-1, 1):                                     # Beine
-            b.revolve([(0.075 * s, 0.0), (0.085 * s, 0.06 * s), (0.075 * s, 0.45 * s), (0.095 * s, 0.86 * s)], 8, legs, center=(0, side * 0.10 * s, 0))
-            b.revolve([(0.09 * s, 0.0), (0.085 * s, 0.07 * s)], 8, (0.10, 0.09, 0.09), center=(0.03 * s, side * 0.10 * s, 0), cap=True)
-        if skirt: b.revolve([(0.24 * s, 0.50 * s), (0.19 * s, 0.92 * s)], 12, tuple(c * 0.8 for c in coat))
-        b.revolve([(0.185 * s, 0.82 * s), (0.20 * s, 1.00 * s), (0.215 * s, 1.30 * s), (0.20 * s, 1.42 * s), (0.07 * s, 1.50 * s)], 12, coat)
-        for side in (-1, 1):                                     # Arme
-            b.revolve([(0.045 * s, 0.80 * s), (0.055 * s, 0.90 * s), (0.065 * s, 1.36 * s), (0.04 * s, 1.44 * s)], 8, tuple(c * 0.9 for c in coat), center=(0, side * 0.25 * s, 0))
-            b.sphere((0, side * 0.25 * s, 0.78 * s), 0.05 * s, SKIN, seg=6, rings=4)
-    b.revolve([(0.055 * s, 1.47 * s), (0.055 * s, 1.56 * s)], 8, SKIN)
-    hr = 0.115 * s + 0.012
-    b.sphere((0, 0, 1.64 * s), hr, SKIN, seg=12, rings=8)
-    th = np.linspace(0.05, math.pi / 2, 5)
-    b.revolve([((hr + 0.008) * math.cos(a), (hr + 0.008) * math.sin(a)) for a in th], 12, hair, center=(-0.012, 0, 1.645 * s))
-    if skirt: b.revolve([(hr + 0.012, -0.10), (hr + 0.01, 0.02)], 12, hair, center=(-0.03, 0, 1.63 * s))
-    _put(g, b, x, y, z, ang - math.pi / 2, 0.62)
+        for side in (-1, 1):                                     # Beine, Schuhe
+            b.revolve([(0.072 * s, 0.05 * s), (0.070 * s, 0.30 * s), (0.082 * s, 0.50 * s), (0.098 * s, 0.88 * s)], 10, legs, center=(0, side * 0.105 * s, 0))
+            sh = Geo().revolve([(0.0, 0.0), (0.085 * s, 0.0), (0.09 * s, 0.035 * s), (0.07 * s, 0.075 * s), (0.0, 0.085 * s)], 10, (0.09, 0.08, 0.08))
+            d = sh.data(); d[:, 0] *= 1.6; d[:, 0] += 0.04 * s; d[:, 1] += side * 0.105 * s
+            b.p.append(d[:, :3]); b.n.append(d[:, 3:6]); b.c.append(d[:, 6:9]); b.e.append(d[:, 9])
+        if skirt: b.revolve([(0.25 * s, 0.46 * s), (0.235 * s, 0.60 * s), (0.20 * s, 0.94 * s)], S1, dark)
+        # Rumpf mit Schultern, Kragen
+        b.revolve([(0.19 * s, 0.80 * s), (0.185 * s, 0.98 * s), (0.20 * s, 1.16 * s), (0.225 * s, 1.34 * s), (0.215 * s, 1.41 * s), (0.15 * s, 1.465 * s), (0.075 * s, 1.50 * s)], S1, coat)
+        b.revolve([(0.085 * s, 1.47 * s), (0.092 * s, 1.515 * s), (0.07 * s, 1.535 * s)], 12, dark)
+        for side in (-1, 1):                                     # Arme, Haende
+            b.revolve([(0.042 * s, 0.84 * s), (0.050 * s, 0.94 * s), (0.058 * s, 1.20 * s), (0.068 * s, 1.37 * s), (0.045 * s, 1.44 * s)], 10, dark, center=(0, side * 0.265 * s, 0))
+            b.sphere((0, side * 0.265 * s, 0.80 * s), 0.047 * s, SKIN, seg=8, rings=6)
+    # Hals, Kopf (leicht eifoermig), Haar als deutlich groessere Kappe (kein Flimmern durch gleiche Tiefe)
+    b.revolve([(0.052 * s, 1.47 * s), (0.050 * s, 1.58 * s)], 10, tuple(c * 0.92 for c in SKIN))
+    hr = 0.108 * s + 0.014; hz = 1.665 * s
+    th = np.linspace(-math.pi / 2, math.pi / 2, 13)
+    b.revolve([(max(1e-4, hr * math.cos(a) * (0.94 + 0.06 * math.sin(a))), hr * 1.12 * math.sin(a)) for a in th], S2 + 4, SKIN, center=(0, 0, hz))
+    hk = hr + 0.022
+    th = np.linspace(0.02 if not skirt else -0.55, math.pi / 2, 9)
+    cap = Geo().revolve([(max(1e-4, hk * math.cos(a)), hk * 1.12 * math.sin(a)) for a in th], S2 + 4, hair)
+    d = cap.data(); d[:, 0] -= 0.030 * s; d[:, 2] += hz + 0.012
+    if skirt:                                                   # langes Haar: vorn offen lassen
+        keep = ~((d[:, 0] > 0.035 * s) & (d[:, 2] < hz + 0.05)); tri = keep.reshape(-1, 3).all(1); d = d[np.repeat(tri, 3)]
+    b.p.append(d[:, :3]); b.n.append(d[:, 3:6]); b.c.append(d[:, 6:9]); b.e.append(d[:, 9])
+    _put(g, b, x, y, z, ang - math.pi / 2, 0.66)
 
 def people(idx=None):
     g = Geo()
@@ -136,7 +153,7 @@ def people(idx=None):
 
 def head(i):
     x, y, h = PEOPLE[i][:3]
-    return (x, y, 0.16 + h * 1.64 / 1.75 + 0.18 + (0.62 if i == 7 else 0))
+    return (x, y, 0.16 + h * 1.665 / 1.75 + 0.20 + (0.62 if i == 7 else 0))
 
 def flame(h=2.6):
     g = Geo()
