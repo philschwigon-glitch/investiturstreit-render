@@ -22,8 +22,9 @@ Szenen (Zeiten = Sekunden der Aufnahme; jede Datei rendert ihren Abschnitt, Ton 
   (bis 1952 ueber die Grenze, danach ueber West-Berlin und die drei Luftkorridore), Saeulen je Jahr, 1953 (Staedte, Panzer),
   Mauer um West-Berlin (Ring 160 km, 44 km zu Ost-Berlin – passt zu 155/43 km), innerdeutsche Grenze als wachsende Wand.
 - `c04_grenze.py` 276,4–347: Grenze im Querschnitt; `draw3d(t, cam)` ist von anderen Szenen aus nutzbar (c07).
-- `c05_alltag.py` 346,6–445,9: Wohnsiedlung bei Nacht (Sinnbild), Fenster = Menschen, rote Fenster = Zutraeger (Anteil nur
-  Sinnbild), Zeitachse 1961–1979–1989, Kinder hinter dem Zaun.
+- `c05_alltag.py` 346,6–445,9: Fassung 2 – ganze Modellstadt bei Nacht (Altstadt, Neubauviertel mit schaltbaren Fenstern,
+  Fabrik, Kindergarten, Stasi-Dienststelle, Gefaengnis, Grenze am Horizont; Sinnbild, im Bild so gekennzeichnet),
+  rote Fenster = Zutraeger (Anteil nur Sinnbild), 200.000 als 2000 Lichter, Zeitachse 1961–1979–1989, Kinder vor dem Zaun.
 - `c06_poessneck.py` 445,9–529,6: Zoom nach Poessneck (OSM heute), Grenze 32,4 km Luftlinie suedlich („about 35 km“),
   danach Buehne mit den acht Figuren (Namen nur der im Text genannten Personen).
 - `c07_hoch.py` 529,6–590,8: Grenzmodell aus c04, Einzelner am Signalzaun, „UP“, Hubschrauber-Skizze, Zeitschrift (Ballonfest).
@@ -48,6 +49,18 @@ Daten/Quellen neu: `data/zonen.json` (Zonen aus Natural-Earth-Laendern; Baden-Wu
 `quellen/transkript.srt` (Mitschrift mit Zeiten). Jahreszahlen der Zuzuege (Notaufnahmeverfahren) in `c01` aus dem
 Gedaechtnis; die im Text genannten Werte (129.000, fast 200.000, 331.000, 2,7 Mio.) stimmen damit ueberein, die uebrigen
 Saeulen sind noch gegen eine Quelle zu pruefen (Heidemeyer 1994 / Bundesministerium fuer gesamtdeutsche Fragen).
+
+Rueckmeldung 1 des Nutzers (0:00–7:25, eingebaut in c00, c01, c04, c05; auf den Rest noch zu uebertragen):
+- Statt Textlisten ab und zu gezeichnete Bilder einblenden: `Overlay.picture(name, t, t0, t1, where, width, y, caption)` laedt
+  `bilder/<name>.png` (Higgsfield `gpt_image_2_6`, 3:2; Stil: „Fine white chalk and engraving-style line illustration with dense
+  cross-hatching on a very dark navy blue background, monochrome pale blue-white lines, one single accent colour amber-orange,
+  no text, no lettering, no frame“; Karikaturen mit „Editorial cartoon with slightly exaggerated proportions“). Im Bild steht
+  immer „AI illustration · not a photograph“. Keine Portraets lebender Personen, keine Anachronismen (Fernsehturm 1953!).
+- Genau im Takt des Sprechers einblenden (Zonen einzeln), Gebiete am Boden aufleuchten lassen, Menschen als Figuren (nicht als
+  Geldpunkte), Saeulen mit Abstand, kein stoerender Text oben links, wenn eine Szene es zeigen kann.
+- Wald nie als Quadrat/Ausschnitt: `co.ground(d)` in c00 blendet den Wald mit der Entfernung aus; Grenzstreifen in c04 laeuft
+  durchs ganze Bild. Noch neu zu rendern: c16–c19 (nutzen `co.ground`).
+- `data/ostgebiete.json`: Gebiete oestlich von Oder und Neisse (historical-basemaps 1920, Sued-Ostpreussen von Hand, ungefaehr).
 
 Merker:
 - `mo.person(g, x, y, …)` schaut in Richtung (x, y) vom Ursprung; fuer freie Aufstellung `person(sub, 0.001, 0, …)` (Blick +x)

@@ -1,204 +1,361 @@
-"""Alltag und Staatssicherheit (5:47-7:26 der Aufnahme): eine Wohnsiedlung bei Nacht als Modell.
-Die Siedlung ist ein Sinnbild (kein bestimmter Ort); Zahlen stehen nur dort, wo der Sprecher sie nennt."""
+"""Alltag und Staatssicherheit (5:47-7:26 der Aufnahme), Fassung 2: eine ganze Stadt bei Nacht als Modell –
+Altstadt, Neubauviertel, Fabrik, Kindergarten, Dienststelle der Staatssicherheit, Gefaengnis, die Grenze am Horizont.
+Die Stadt ist ein Sinnbild (kein bestimmter Ort, Entfernungen gestaucht); Zahlen stehen nur dort, wo der Sprecher sie nennt."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
+from c04_grenze import tower
 
 A0, A1 = 346.6, 445.9
-FH = 2.8                                             # Geschosshoehe
-BLD = [(0.0, 52.0, 84.0, 11), (-62.0, -8.0, 54.0, 5), (64.0, -4.0, 54.0, 5)]     # Mitte x, y, Laenge, Geschosse
+FH = 2.8
+EST = (430.0, 0.0)                                   # Neubauviertel
+BLOCKS = [(EST[0] + dx, dy, L, n) for dy, row in ((150, ((-75, 96, 5), (60, 84, 6))), (75, ((-90, 72, 5), (30, 108, 5))), (-5, ((-70, 108, 6), (70, 72, 5))),
+                                                     (-85, ((-85, 84, 5), (45, 96, 6))), (-160, ((-60, 108, 5), (75, 60, 5)))) for dx, L, n in row] + \
+         [(EST[0] + 190, 110, 36, 11), (EST[0] + 190, -40, 36, 11), (EST[0] + 190, -150, 36, 11)]
 DEPTH = 12.0
-KG = (0.0, -62.0)                                    # Kindergarten
-FENCE_Y = -150.0
+KG = (EST[0] - 10, -238.0)                           # Kindergarten am Suedrand
+FAB = (-470.0, 20.0)                                 # Fabrik
+STASI = (150.0, 215.0)
+JAIL = (-170.0, 360.0)
+FENCE_Y = -1100.0
 WARMC = np.array((1.0, 0.76, 0.42)); DARKC = np.array((0.045, 0.06, 0.10)); REDC = np.array((1.0, 0.16, 0.12))
+AM = (1.0, 0.62, 0.18)
+STREETS = [((-330, 0), (640, 0), 9), ((0, -300), (0, 300), 8), ((-200, 110), (640, 110), 6), ((-200, -110), (640, -110), 6), ((-110, -200), (-110, 300), 6),
+           ((110, -200), (110, 300), 6), ((300, -260), (300, 200), 7), ((560, -220), (560, 200), 6), ((-330, -60), (-330, 120), 7), ((300, -200), (640, -200), 6),
+           ((-170, 300), (150, 300), 6), ((0, -300), (0, -1000), 6)]
 
-def scenery():
-    g = Geo(); rng = np.random.default_rng(4)
-    g.quads([[(-500, -500, 0), (500, -500, 0), (500, 500, 0), (-500, 500, 0)]], (0.16, 0.22, 0.20))
-    for x0, y0, x1, y1 in ((-140, -34, 140, -28), (-4, -140, 4, 44), (-100, 30, 100, 34), (-140, -124, 140, -116)):       # Wege, Strasse
-        g.quads([[(x0, y0, 0.05), (x1, y0, 0.05), (x1, y1, 0.05), (x0, y1, 0.05)]], (0.27, 0.28, 0.30))
-    for cx, cy, L, n in BLD:
+def gable(g, x, y, w, d, h, col, roof, rot=False):
+    if rot: w, d = d, w
+    g.box((x - w / 2, y - d / 2, 0), (x + w / 2, y + d / 2, h), col)
+    if not rot:
+        r = h + w * 0.42; P = np.array([[x - w / 2, y - d / 2, h], [x + w / 2, y - d / 2, h], [x + w / 2, y + d / 2, h], [x - w / 2, y + d / 2, h], [x, y - d / 2, r], [x, y + d / 2, r]])
+        g.quads([P[[0, 4, 5, 3]], P[[1, 2, 5, 4]]], roof); g.tris([P[[0, 1, 4]], P[[2, 3, 5]]], col)
+    else:
+        r = h + d * 0.42; P = np.array([[x - w / 2, y - d / 2, h], [x + w / 2, y - d / 2, h], [x + w / 2, y + d / 2, h], [x - w / 2, y + d / 2, h], [x - w / 2, y, r], [x + w / 2, y, r]])
+        g.quads([P[[0, 1, 5, 4]], P[[2, 3, 4, 5]]], roof); g.tris([P[[1, 2, 5]], P[[3, 0, 4]]], col)
+
+def on_street(x, y, m=0.0):
+    for (x0, y0), (x1, y1), w in STREETS:
+        if min(x0, x1) - w / 2 - m < x < max(x0, x1) + w / 2 + m and min(y0, y1) - w / 2 - m < y < max(y0, y1) + w / 2 + m: return True
+    return False
+
+def town(rng):
+    g = Geo(); small = []; lamps = []
+    g.quads([[(-4000, -4000, 0), (4000, -4000, 0), (4000, 4000, 0), (-4000, 4000, 0)]], (0.13, 0.19, 0.17))
+    for _ in range(260):                                                                   # Felder rings um die Stadt
+        x, y = rng.uniform(-2600, 2600), rng.uniform(-1900, 2200); w, d = rng.uniform(90, 260), rng.uniform(70, 200)
+        if -700 < x < 800 and -330 < y < 470: continue
+        c = np.array([(0.15, 0.22, 0.17), (0.19, 0.22, 0.15), (0.12, 0.18, 0.16), (0.21, 0.21, 0.14)][rng.integers(4)]) * rng.uniform(0.85, 1.1)
+        g.quads([[(x, y, 0.02), (x + w, y, 0.02), (x + w, y + d, 0.02), (x, y + d, 0.02)]], c)
+    for (x0, y0), (x1, y1), w in STREETS:
+        if x0 == x1: g.quads([[(x0 - w / 2, y0, 0.06), (x0 + w / 2, y0, 0.06), (x0 + w / 2, y1, 0.06), (x0 - w / 2, y1, 0.06)]], (0.25, 0.26, 0.28))
+        else: g.quads([[(x0, y0 - w / 2, 0.06), (x1, y0 - w / 2, 0.06), (x1, y0 + w / 2, 0.06), (x0, y0 + w / 2, 0.06)]], (0.25, 0.26, 0.28))
+        L = math.hypot(x1 - x0, y1 - y0)
+        for s in np.arange(15, L - 5, 38.0):
+            if y1 < -320: continue
+            px, py = x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L; ox, oy = (w / 2 + 1.2, 0) if x0 == x1 else (0, w / 2 + 1.2)
+            g.box((px + ox - 0.09, py + oy - 0.09, 0), (px + ox + 0.09, py + oy + 0.09, 6.0), (0.33, 0.34, 0.36)); lamps.append((px + ox, py + oy, 6.2))
+    # Marktplatz, Rathaus, Kirche
+    g.quads([[(-34, -34, 0.07), (34, -34, 0.07), (34, 34, 0.07), (-34, 34, 0.07)]], (0.30, 0.29, 0.27))
+    g.box((-16, 40, 0), (16, 58, 13), (0.56, 0.52, 0.44)); gable(g, 0, 49, 19, 34, 13.0, (0.56, 0.52, 0.44), (0.34, 0.18, 0.15), True)
+    g.box((-4, 36, 0), (4, 44, 26), (0.58, 0.54, 0.46)); g.revolve([(5.6, 26.0), (0.0, 38.0)], 4, (0.22, 0.30, 0.28), smooth=False, center=(0, 40, 0)); g.box((-1.6, 35.9, 20), (1.6, 36.0, 23.2), (1.0, 0.9, 0.6), 1.6)
+    g.box((-78, 52, 0), (-48, 68, 15), (0.50, 0.48, 0.45)); gable(g, -63, 60, 16, 30, 15.0, (0.50, 0.48, 0.45), (0.26, 0.17, 0.15), True)
+    g.box((-90, 54, 0), (-78, 66, 30), (0.50, 0.48, 0.45)); g.revolve([(8.4, 30.0), (0.0, 56.0)], 4, (0.20, 0.27, 0.26), smooth=False, center=(-84, 60, 0))
+    # Altstadt: Giebelhaeuser entlang der Strassen
+    tones = [(0.58, 0.52, 0.42), (0.52, 0.50, 0.46), (0.60, 0.47, 0.38), (0.48, 0.50, 0.50), (0.62, 0.58, 0.46)]; roofs = [(0.34, 0.17, 0.14), (0.28, 0.16, 0.14), (0.22, 0.20, 0.20)]
+    for (x0, y0), (x1, y1), w in STREETS[:6] + STREETS[10:11]:
+        L = math.hypot(x1 - x0, y1 - y0); vert = x0 == x1
+        for side in (-1, 1):
+            s = 8.0
+            while s < L - 8:
+                hw = rng.uniform(9, 14); hd = rng.uniform(9, 13); px, py = x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L
+                cx, cy = (px + side * (w / 2 + 3.5 + hd / 2), py) if vert else (px, py + side * (w / 2 + 3.5 + hd / 2))
+                s += hw + rng.uniform(1.0, 5.0)
+                if cx > 235 or cx < -215 or abs(cy) > 290 or (abs(cx) < 40 and abs(cy) < 40) or on_street(cx, cy, 5.5): continue
+                if (-95 < cx < -40 and 44 < cy < 76) or (abs(cx) < 22 and 30 < cy < 64) or (abs(cx - STASI[0]) < 48 and abs(cy - STASI[1]) < 34) or (abs(cx - JAIL[0]) < 75 and abs(cy - JAIL[1]) < 60): continue
+                h = rng.uniform(6, 10.5); col = tuple(np.array(tones[rng.integers(5)]) * rng.uniform(0.85, 1.08))
+                gable(g, cx, cy, hw, hd, h, col, roofs[rng.integers(3)], rot=not vert)
+                if rng.uniform() < 0.62: small.append((cx + (side * -(hd / 2 + 0.06) if vert else rng.uniform(-hw / 4, hw / 4)), cy + (rng.uniform(-hw / 4, hw / 4) if vert else side * -(hd / 2 + 0.06)), rng.uniform(1.6, h - 1.2), vert))
+    # Neubauviertel
+    for cx, cy, L, n in BLOCKS:
         h = n * FH
-        g.box((cx - L / 2, cy - DEPTH / 2, 0), (cx + L / 2, cy + DEPTH / 2, h), (0.43, 0.44, 0.46))
-        g.box((cx - L / 2 - 0.3, cy - DEPTH / 2 - 0.3, h), (cx + L / 2 + 0.3, cy + DEPTH / 2 + 0.3, h + 0.5), (0.30, 0.31, 0.33))
-        for k in range(1, n):                                                       # Plattenfugen
-            g.box((cx - L / 2 - 0.04, cy - DEPTH / 2 - 0.04, k * FH - 0.06), (cx + L / 2 + 0.04, cy + DEPTH / 2 + 0.04, k * FH + 0.06), (0.33, 0.34, 0.36))
-        for x in np.arange(cx - L / 2 + 6, cx + L / 2 - 1, 12.0):                   # Hauseingaenge
-            g.box((x - 1.0, cy - DEPTH / 2 - 0.9, 0), (x + 1.0, cy - DEPTH / 2, 2.5), (0.30, 0.31, 0.34))
+        g.box((cx - L / 2, cy - DEPTH / 2, 0), (cx + L / 2, cy + DEPTH / 2, h), (0.43, 0.44, 0.46)); g.box((cx - L / 2 - 0.3, cy - DEPTH / 2 - 0.3, h), (cx + L / 2 + 0.3, cy + DEPTH / 2 + 0.3, h + 0.5), (0.30, 0.31, 0.33))
+        for k in range(1, n): g.box((cx - L / 2 - 0.04, cy - DEPTH / 2 - 0.04, k * FH - 0.06), (cx + L / 2 + 0.04, cy + DEPTH / 2 + 0.04, k * FH + 0.06), (0.33, 0.34, 0.36))
+        for x in np.arange(cx - L / 2 + 6, cx + L / 2 - 1, 12.0):
+            g.box((x - 1.0, cy - DEPTH / 2 - 0.9, 0), (x + 1.0, cy - DEPTH / 2, 2.5), (0.30, 0.31, 0.34)); g.box((x - 0.5, cy + DEPTH / 2 - 2, h + 0.5), (x + 0.5, cy + DEPTH / 2 - 1, h + 1.6), (0.36, 0.36, 0.38))
+        g.quads([[(cx - L / 2, cy - DEPTH / 2 - 5, 0.07), (cx + L / 2, cy - DEPTH / 2 - 5, 0.07), (cx + L / 2, cy - DEPTH / 2 - 3, 0.07), (cx - L / 2, cy - DEPTH / 2 - 3, 0.07)]], (0.27, 0.28, 0.30))
+    # Kindergarten mit Spielplatz
     kx, ky = KG
-    g.box((kx - 15, ky - 6, 0), (kx + 15, ky + 6, 3.4), (0.50, 0.47, 0.40)); g.box((kx - 15.4, ky - 6.4, 3.4), (kx + 15.4, ky + 6.4, 3.8), (0.30, 0.30, 0.32))
-    for x in np.arange(kx - 13, kx + 13.1, 3.25): g.box((x - 0.8, ky - 6.06, 1.1), (x + 0.8, ky - 6.0, 2.5), (0.85, 0.66, 0.40), 0.35)
-    g.quads([[(kx - 16, ky - 20, 0.06), (kx + 16, ky - 20, 0.06), (kx + 16, ky - 6, 0.06), (kx - 16, ky - 6, 0.06)]], (0.36, 0.33, 0.26))  # Hof (Sand)
-    g.box((kx + 9, ky - 16, 0), (kx + 12, ky - 13, 0.35), (0.46, 0.42, 0.30))                                                  # Sandkasten
-    for sx in (kx - 12.0, kx - 9.6):                                                                                             # Schaukel
-        g.box((sx - 0.06, ky - 15.0, 0), (sx + 0.06, ky - 14.88, 2.2), (0.6, 0.25, 0.2))
-    g.box((kx - 12.06, ky - 15.0, 2.14), (kx - 9.54, ky - 14.88, 2.26), (0.6, 0.25, 0.2))
-    for x, y in [(-90, -30), (-30, -30), (30, -30), (90, -30), (-60, -120), (0, -120), (60, -120), (0, 30)]:                   # Laternen
-        g.box((x - 0.08, y - 0.08, 0), (x + 0.08, y + 0.08, 5.2), (0.35, 0.36, 0.38)); g.sphere((x, y, 5.3), 0.32, (1.0, 0.86, 0.60), 2.6, 8, 6)
-    for i in range(9):                                                                                                           # geparkte Autos (Kaesten)
-        x = -110 + i * 13 + rng.uniform(-2, 2); c = tuple(rng.uniform(0.75, 1.1) * np.array(((0.55, 0.58, 0.50), (0.42, 0.50, 0.58), (0.62, 0.56, 0.44))[i % 3]))
-        if abs(x) < 8: continue
-        g.box((x - 1.7, -114.6, 0.25), (x + 1.7, -113.2, 0.80), c); g.box((x - 0.9, -114.5, 0.80), (x + 0.8, -113.3, 1.30), tuple(v * 0.8 for v in c))
-    return g
+    g.box((kx - 17, ky - 6, 0), (kx + 17, ky + 6, 3.6), (0.54, 0.50, 0.42)); g.box((kx - 17.5, ky - 6.5, 3.6), (kx + 17.5, ky + 6.5, 4.0), (0.30, 0.30, 0.32))
+    for x in np.arange(kx - 15, kx + 15.1, 3.0): g.box((x - 0.95, ky - 6.07, 1.0), (x + 0.95, ky - 6.0, 2.7), (1.0, 0.80, 0.48), 0.9)
+    g.quads([[(kx - 22, ky - 30, 0.07), (kx + 22, ky - 30, 0.07), (kx + 22, ky - 6, 0.07), (kx - 22, ky - 6, 0.07)]], (0.34, 0.31, 0.25))
+    g.box((kx + 9, ky - 20, 0), (kx + 14, ky - 15, 0.35), (0.50, 0.46, 0.32))
+    for sx in (kx - 13.0, kx - 9.4): g.box((sx - 0.07, ky - 18.0, 0), (sx + 0.07, ky - 17.86, 2.4), (0.65, 0.26, 0.2))
+    g.box((kx - 13.07, ky - 18.0, 2.33), (kx - 9.33, ky - 17.86, 2.47), (0.65, 0.26, 0.2))
+    for k in range(4): g.box((kx - 2 + k * 0.9, ky - 21.0, 0), (kx - 1.9 + k * 0.9, ky - 20.9, 1.8), (0.3, 0.45, 0.6))                 # Klettergeruest
+    g.box((kx - 2, ky - 21.0, 1.7), (kx + 0.8, ky - 20.9, 1.8), (0.3, 0.45, 0.6))
+    # Fabrik: Hallen mit Sheddach, Verwaltungsbau, Schornsteine, Mauer mit Tor
+    fx, fy = FAB; brick = (0.40, 0.27, 0.22)
+    for i in range(3):
+        hx = fx - 60 + i * 0; hy = fy - 95 + i * 80
+        g.box((fx - 90, hy - 30, 0), (fx + 30, hy + 30, 11), brick)
+        for k in range(8):
+            x0 = fx - 90 + k * 15.0; P = np.array([[x0, hy - 30, 11], [x0 + 15, hy - 30, 11], [x0 + 15, hy + 30, 11], [x0, hy + 30, 11], [x0, hy - 30, 16], [x0, hy + 30, 16]])
+            g.quads([P[[1, 2, 5, 4]]], (0.24, 0.25, 0.27)); g.quads([P[[0, 4, 5, 3]]], (0.95, 0.80, 0.50), 0.55); g.tris([P[[0, 1, 4]], P[[2, 3, 5]]], brick)
+    g.box((fx + 44, fy - 30, 0), (fx + 62, fy + 30, 16), (0.46, 0.44, 0.42))
+    for cx_, cy_, h_ in ((fx - 110, fy - 60, 62), (fx - 112, fy + 30, 48), (fx - 104, fy + 100, 48)):
+        g.revolve([(3.2, 0.0), (2.0, h_), (2.3, h_ + 0.8), (1.6, h_ + 0.8)], 12, (0.44, 0.30, 0.25), center=(cx_, cy_, 0)); g.revolve([(2.4, h_ * 0.86), (2.3, h_ * 0.9)], 12, (0.8, 0.2, 0.15), 0.6, center=(cx_, cy_, 0))
+    for y0, y1 in ((fy - 140, fy - 8), (fy + 8, fy + 150)): g.box((fx + 100, y0, 0), (fx + 100.5, y1, 2.6), (0.42, 0.42, 0.43))
+    g.box((fx + 99, fy - 9, 0), (fx + 101.5, fy - 7, 4.2), (0.42, 0.42, 0.43)); g.box((fx + 99, fy + 7, 0), (fx + 101.5, fy + 9, 4.2), (0.42, 0.42, 0.43)); g.box((fx + 99.5, fy - 9, 4.2), (fx + 101, fy + 9, 5.4), (0.75, 0.20, 0.16), 0.5)
+    # Dienststelle der Staatssicherheit: dunkler Riegel mit Antennenmast
+    sx_, sy_ = STASI; dk = (0.30, 0.31, 0.34)
+    g.box((sx_ - 36, sy_ - 9, 0), (sx_ + 36, sy_ + 9, 17), dk); g.box((sx_ + 18, sy_ - 28, 0), (sx_ + 36, sy_ - 9, 17), dk); g.box((sx_ - 36.4, sy_ - 9.4, 17), (sx_ + 36.4, sy_ + 9.4, 17.6), (0.2, 0.2, 0.22))
+    g.box((sx_ - 0.25, sy_ - 0.25, 17.6), (sx_ + 0.25, sy_ + 0.25, 38), (0.5, 0.5, 0.52))
+    for z in (26, 31, 36): g.box((sx_ - 2.4, sy_ - 0.08, z), (sx_ + 2.4, sy_ + 0.08, z + 0.16), (0.5, 0.5, 0.52))
+    for k in range(5):
+        for x in np.arange(sx_ - 33, sx_ + 33.1, 3.3): g.box((x - 0.9, sy_ - 9.06, 2.0 + k * 3.1), (x + 0.9, sy_ - 9.0, 3.6 + k * 3.1), (0.72, 0.82, 1.0) if int(x * 3 + k * 7) % 3 else (0.05, 0.06, 0.09), 0.9 if int(x * 3 + k * 7) % 3 else 0.0)
+    g.sphere((sx_, sy_, 38.4), 0.5, (1.0, 0.15, 0.1), 3.0, 8, 6)
+    for x0, x1 in ((sx_ - 44, sx_ + 44),): g.box((x0, sy_ - 36, 0), (x1, sy_ - 35.6, 3.0), (0.38, 0.38, 0.40))
+    # Gefaengnis: Mauer, Zellenbau, Ecktuerme
+    jx, jy = JAIL; wl = (0.40, 0.39, 0.38)
+    for a, b in (((jx - 62, jy - 46), (jx + 62, jy - 45)), ((jx - 62, jy + 45), (jx + 62, jy + 46)), ((jx - 62, jy - 46), (jx - 61, jy + 46)), ((jx + 61, jy - 46), (jx + 62, jy + 46))): g.box((*a, 0), (*b, 6.0), wl)
+    g.box((jx - 40, jy - 8, 0), (jx + 40, jy + 8, 13), (0.44, 0.40, 0.36)); g.box((jx - 8, jy - 30, 0), (jx + 8, jy + 30, 13), (0.44, 0.40, 0.36)); gable(g, jx, jy, 17, 82, 13.0, (0.44, 0.40, 0.36), (0.22, 0.20, 0.20), True)
+    for k in range(4):
+        for x in np.arange(jx - 37, jx + 37.1, 4.2):
+            if abs(x - jx) < 9: continue
+            g.box((x - 0.5, jy - 8.06, 2.2 + k * 2.9), (x + 0.5, jy - 8.0, 3.1 + k * 2.9), (0.9, 0.75, 0.5) if (int(x * 7 + k) % 5 == 0) else (0.06, 0.07, 0.10), 0.8 if (int(x * 7 + k) % 5 == 0) else 0.0)
+    for cx_, cy_ in ((jx - 61.5, jy - 45.5), (jx + 61.5, jy - 45.5), (jx - 61.5, jy + 45.5), (jx + 61.5, jy + 45.5)): tower(g, cx_, cy_, 7.0)
+    return g, np.array(small, np.float32), np.array(lamps, np.float32)
 
 def windows():
-    """Fenster der Suedseiten: Ort (x, y, z), Haus, Geschoss, Achse."""
     W_ = []
-    for b, (cx, cy, L, n) in enumerate(BLD):
-        xs = np.arange(cx - L / 2 + 2.0, cx + L / 2 - 1.0, 3.0)
+    for b, (cx, cy, L, n) in enumerate(BLOCKS):
         for k in range(n):
-            for j, x in enumerate(xs): W_.append((x, cy - DEPTH / 2 - 0.07, k * FH + 1.65, b, k, j))
+            for j, x in enumerate(np.arange(cx - L / 2 + 2.0, cx + L / 2 - 1.0, 3.0)): W_.append((x, cy - DEPTH / 2 - 0.07, k * FH + 1.65, b, k, j))
     return np.array(W_, np.float32)
 
-def trees(rng):
-    tg = Geo(); col = (0.10, 0.20, 0.15)
-    tg.revolve([(0.04, 0.0), (0.04, 0.35)], 5, (0.16, 0.13, 0.11), smooth=False)
-    tg.sphere((0, 0, 0.66), 0.36, col, 0.0, 8, 5)
-    inst = []
-    for _ in range(420):
-        x, y = rng.uniform(-260, 260), rng.uniform(-135, 260)
-        if any(abs(x - cx) < L / 2 + 5 and abs(y - cy) < DEPTH / 2 + 7 for cx, cy, L, n in BLD): continue
-        if abs(x - KG[0]) < 20 and abs(y - KG[1] + 6) < 20: continue
-        if abs(x) < 7 or abs(y + 31) < 6 or abs(y + 120) < 8 or abs(y - 32) < 5: continue
-        if abs(x) < 150 and -110 < y < 30 and rng.uniform() < 0.72: continue
-        inst.append([x, y, 0, rng.uniform(7, 12), *(rng.uniform(0.7, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.1)]))])
-    return tg, np.array(inst, np.float32)
+def car(axis):
+    g = Geo(); c = (1, 1, 1)
+    if axis == 0:
+        g.box((-1.75, -0.72, 0.22), (1.75, 0.72, 0.80), c); g.box((-0.95, -0.66, 0.80), (0.75, 0.66, 1.32), (0.75, 0.75, 0.78)); g.box((1.74, -0.6, 0.5), (1.78, 0.6, 0.66), (1.0, 0.9, 0.6), 3.0); g.box((-1.78, -0.6, 0.5), (-1.74, 0.6, 0.64), (1.0, 0.1, 0.05), 1.5)
+    else:
+        g.box((-0.72, -1.75, 0.22), (0.72, 1.75, 0.80), c); g.box((-0.66, -0.95, 0.80), (0.66, 0.75, 1.32), (0.75, 0.75, 0.78)); g.box((-0.6, 1.74, 0.5), (0.6, 1.78, 0.66), (1.0, 0.9, 0.6), 3.0); g.box((-0.6, -1.78, 0.5), (0.6, -1.74, 0.64), (1.0, 0.1, 0.05), 1.5)
+    return g
 
-def kids(n, y, x0, dx, glow_idx):
-    a, b = Geo(), Geo(); rng = np.random.default_rng(2)
-    coats = [(0.30, 0.44, 0.64), (0.74, 0.34, 0.30), (0.62, 0.46, 0.20), (0.30, 0.50, 0.36), (0.55, 0.40, 0.60)]
-    for i in range(n):
-        g = a if i in glow_idx else b; sub = Geo()
-        mo.person(sub, 0.001, 0.0, rng.uniform(1.02, 1.18), coats[i % 5], (0.18, 0.18, 0.22), (0.30, 0.22, 0.13), int(i % 3 == 1), z=0)
-        mo._put(g, sub, x0 + i * dx, y + rng.uniform(-0.3, 0.3), 0.0, -math.pi / 2)        # schauen nach Sueden (zur Kamera)
-    return a, b
+def figure(x, y, ang, h=1.76, coat=(0.36, 0.38, 0.46), skirt=0):
+    g = Geo(); sub = Geo(); mo.person(sub, 0.001, 0.0, h, coat, (0.2, 0.2, 0.24), (0.25, 0.2, 0.14), skirt, z=0); mo._put(g, sub, x, y, 0, ang); return g
 
 class Alltag:
     name, out, DUR = "c05-alltag", "probe-alltag.mp4", A1 - A0
 
     def __init__(self):
         self.R = R = Renderer(); rng = np.random.default_rng(9); self.rng = rng
-        self.scene = R.mesh(scenery())
-        tg, inst = trees(rng); self.trees = R.mesh(tg, inst)
+        g, small, lamps = town(rng); self.town = R.mesh(g); self.lamp_p = lamps
+        self.lamps = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 8, 5), np.concatenate([lamps, np.full((len(lamps), 1), 0.42), np.tile((1.0, 0.84, 0.56), (len(lamps), 1))], 1).astype(np.float32))
+        # Fenster der Altstadt (klein, fest), Fenster der Bloecke (einzeln schaltbar)
+        sv = small[small[:, 3] > 0.5]; sh = small[small[:, 3] < 0.5]
+        mk = lambda P, geo: R.mesh(geo, np.concatenate([P[:, :3], np.full((len(P), 1), 1.0), np.tile((1.0, 0.78, 0.45), (len(P), 1)) * rng.uniform(0.6, 1.1, (len(P), 1))], 1).astype(np.float32))
+        self.sm_v = mk(sv, Geo().box((-0.05, -0.6, -0.6), (0.05, 0.6, 0.6), (1, 1, 1))); self.sm_h = mk(sh, Geo().box((-0.6, -0.05, -0.6), (0.6, 0.05, 0.6), (1, 1, 1)))
         self.win = windows(); n = len(self.win)
         self.wmesh = R.mesh(Geo().box((-0.75, -0.06, -0.7), (0.75, 0.06, 0.7), (1, 1, 1)), np.zeros((n, 7), np.float32))
         self.r1, self.r2, self.wv = rng.uniform(0, 1, n), rng.uniform(0, 1, n), rng.uniform(0.75, 1.1, n)
         self.wtone = np.stack([np.ones(n), rng.uniform(0.92, 1.05, n), rng.uniform(0.75, 1.15, n)], 1)
-        # "du" und drei Fenster daneben
-        f = lambda b, k, j: int(np.where((self.win[:, 3] == b) & (self.win[:, 4] == k) & (self.win[:, 5] == j))[0][0])
-        self.you = f(1, 2, 8); self.near = [f(1, 2, 7), f(1, 3, 8), f(1, 2, 10)]
-        ka, kb = kids(10, KG[1] - 10.5, KG[0] - 6.3, 1.4, set(range(9))); self.kids9, self.kid1 = R.mesh(ka), R.mesh(kb)
-        # Zaun im Vordergrund (Sinnbild der Grenze) und zwei Kinder dahinter
+        # Baeume
+        tg = Geo(); col = (0.10, 0.20, 0.15); tg.revolve([(0.04, 0.0), (0.04, 0.35)], 5, (0.16, 0.13, 0.11), smooth=False); tg.sphere((0, 0, 0.66), 0.36, col, 0.0, 8, 5)
+        inst = []
+        for _ in range(5200):
+            x, y = rng.uniform(-900, 900), rng.uniform(-520, 620)
+            if on_street(x, y, 3.0) or (abs(x) < 36 and abs(y) < 36): continue
+            if any(abs(x - cx) < L / 2 + 4 and abs(y - cy) < DEPTH / 2 + 7 for cx, cy, L, _ in BLOCKS): continue
+            if -230 < x < 240 and abs(y) < 295 and rng.uniform() < 0.9: continue
+            if abs(x - FAB[0] + 20) < 135 and abs(y - FAB[1]) < 160: continue
+            if (abs(x - KG[0]) < 24 and abs(y - KG[1] + 10) < 24) or (abs(x - JAIL[0]) < 66 and abs(y - JAIL[1]) < 50) or (abs(x - STASI[0]) < 46 and abs(y - STASI[1] + 8) < 30): continue
+            if (x < -240 or x > 660 or abs(y) > 300) and rng.uniform() < 0.55: continue
+            if abs(x - KG[0]) < 60 and y < KG[1] - 28: continue
+            inst.append([x, y, 0, rng.uniform(7, 13), *(rng.uniform(0.7, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.1)]))])
+        self.trees = R.mesh(tg, np.array(inst, np.float32)); print("Fenster", n, "Baeume", len(inst), flush=True)
+        # Autos (laufen auf den Strassen), Rauch, Menschen
+        self.car_x, self.car_y = R.mesh(car(0), np.zeros((40, 7), np.float32)), R.mesh(car(1), np.zeros((40, 7), np.float32))
+        self.cars = [(i, rng.uniform(0, 1), rng.uniform(5, 9) * rng.choice([-1, 1]), np.array([(0.62, 0.64, 0.56), (0.45, 0.55, 0.66), (0.70, 0.62, 0.46), (0.5, 0.3, 0.26)][rng.integers(4)]) * rng.uniform(0.8, 1.1)) for i in list(range(11)) * 3]
+        self.smoke = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 0.0, 8, 5), np.zeros((90, 7), np.float32))
+        from c01_teilung import pawn
+        self.pawns = R.mesh(pawn(), np.zeros((2600, 7), np.float32))
+        fx, fy = FAB; m = 150
+        self.work = (rng.uniform(0, 1, m), rng.uniform(-2.6, 2.6, m), rng.uniform(0.8, 1.3, m))
+        kx, ky = KG; self.kidpos = np.stack([kx + rng.uniform(-16, 16, 30), ky - rng.uniform(9, 26, 30)], 1); self.kidph = rng.uniform(0, 6.28, 30)
+        # „du“ und die drei daneben
+        px, py = EST[0] - 6, -30.0
+        self.you = R.mesh(figure(px, py, math.pi / 2, 1.78, (0.50, 0.44, 0.30)))
+        self.three = [R.mesh(figure(px - 3.6, py + 1.6, 0.3, 1.80, (0.30, 0.36, 0.48))), R.mesh(figure(px + 1.9, py + 3.0, -1.9, 1.66, (0.48, 0.30, 0.34), 1)), R.mesh(figure(px + 5.0, py + 1.0, 2.9, 1.74, (0.30, 0.42, 0.36)))]
+        self.pp = [(px, py), (px - 3.6, py + 1.6), (px + 1.9, py + 3.0), (px + 5.0, py + 1.0)]
+        # Linien von der Dienststelle zu den Haeusern
+        top = np.array([STASI[0], STASI[1], 38.0]); T = []
+        for _ in range(46):
+            a, r = rng.uniform(0, 6.28), rng.uniform(120, 620); q = np.array([STASI[0] + r * math.cos(a) * 1.15, STASI[1] - 100 + r * math.sin(a) * 0.6, rng.uniform(4, 12)])
+            u = np.linspace(0, 1, 16)[:, None]; L = top + (q - top) * u; L[:, 2] += 40 * 4 * u[:, 0] * (1 - u[:, 0]); T.append(L.astype(np.float32))
+        self.threads = R.lines(T)
+        # Gefangene als Lichter (200.000 = 2000 Lichter)
+        i = np.arange(2000); self.pris = np.stack([JAIL[0] - 62 + (i % 80) * 1.57, JAIL[1] + 70 + (i // 80) * 1.57], 1)
+        # Grenze am Horizont
         g = Geo(); L = []
-        for x in np.arange(-120, 120.1, 3.0): g.box((x - 0.06, FENCE_Y - 0.06, 0), (x + 0.06, FENCE_Y + 0.06, 3.2), (0.50, 0.52, 0.55))
-        for z in np.linspace(0.2, 3.1, 13): L.append(np.array([[-120, FENCE_Y, z], [120, FENCE_Y, z]], np.float32))
-        for x in np.arange(-120, 120.1, 0.5): L.append(np.array([[x, FENCE_Y, 0.1], [x, FENCE_Y, 3.1]], np.float32))
-        self.fposts, self.fwire = R.mesh(g), R.lines(L)
+        for x in np.arange(-1800, 1800.1, 5.0): g.box((x - 0.08, FENCE_Y - 0.08, 0), (x + 0.08, FENCE_Y + 0.08, 3.2), (0.50, 0.52, 0.55))
+        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-1800, FENCE_Y, z], [1800, FENCE_Y, z]], np.float32))
+        for x in np.arange(-1500, 1500.1, 300.0): tower(g, x + 40, FENCE_Y + 30, 9.0)
+        g.quads([[(-1800, FENCE_Y - 26, 0.05), (1800, FENCE_Y - 26, 0.05), (1800, FENCE_Y - 4, 0.05), (-1800, FENCE_Y - 4, 0.05)]], (0.42, 0.39, 0.31))
+        for x in np.arange(-1800, 1800.1, 5.0): g.box((x - 0.08, FENCE_Y - 30.08, 0), (x + 0.08, FENCE_Y - 29.92, 3.2), (0.50, 0.52, 0.55))
+        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-1800, FENCE_Y - 30, z], [1800, FENCE_Y - 30, z]], np.float32))
+        for x in np.arange(-1775, 1800, 50.0): g.box((x - 0.1, FENCE_Y + 13.9, 0), (x + 0.1, FENCE_Y + 14.1, 8.0), (0.4, 0.4, 0.42)); g.sphere((x, FENCE_Y + 14, 8.2), 0.45, (1.0, 0.92, 0.7), 3.0, 8, 5)
+        self.fposts, self.fwire = R.mesh(g), R.lines(L); self.fglow = R.lines([np.array([[-1800, FENCE_Y, 3.3], [1800, FENCE_Y, 3.3]], np.float32)])
+        self.way = R.lines([np.array([[0, y, 1.0] for y in np.arange(-300, FENCE_Y, -10.0)], np.float32)])
         g = Geo()
-        for i, (x, h, c, sk) in enumerate(((-1.6, 1.30, (0.62, 0.46, 0.20), 0), (-0.5, 1.02, (0.30, 0.44, 0.64), 0), (0.9, 1.16, (0.74, 0.34, 0.30), 1))):
-            sub = Geo(); mo.person(sub, 0.001, 0.0, h, c, (0.18, 0.18, 0.22), (0.30, 0.22, 0.13), sk, z=0)
-            mo._put(g, sub, x + 1.8, FENCE_Y + 3.0 + 0.4 * i, 0.0, -math.pi / 2)
+        for i, (dx, h, c, sk) in enumerate(((-1.5, 1.30, (0.62, 0.46, 0.20), 0), (-0.4, 1.02, (0.30, 0.44, 0.64), 0), (0.9, 1.16, (0.74, 0.34, 0.30), 1))):
+            sub = Geo(); mo.person(sub, 0.001, 0.0, h, c, (0.18, 0.18, 0.22), (0.30, 0.22, 0.13), sk, z=0); mo._put(g, sub, kx + dx, ky - 45.0 - 0.4 * i, 0.0, math.pi / 2)
         self.fkids = R.mesh(g)
 
     def cam(self, ta):
-        wx, wy, wz = self.win[self.you][:3]; kx, ky = KG
-        K = [(A0, (0, 0, 10, 340, 22, 30)), (353.2, (0, 10, 14, 235, 6, 15)), (355.6, (0, 10, 14, 228, 2, 14)),
-             (359.4, (kx, ky - 10.5, 0.8, 17, -24, 15)), (362.6, (kx, ky - 10.5, 0.8, 15, -4, 13)),
-             (367.6, (0, 20, 14, 215, -14, 13)), (376.8, (0, 26, 15, 205, 8, 11)),
-             (384.4, (wx, wy, wz, 62, 14, 5)), (391.8, (wx, wy, wz, 44, -8, 3)),
-             (396.0, (0, 20, 14, 225, -10, 13)), (418.4, (0, 20, 14, 262, 10, 18)),
-             (422.2, (0, FENCE_Y, 2.2, 46, 0, 4)), (438.4, (1.4, FENCE_Y + 1.5, 1.3, 22, -8, 3)), (A1, (1.4, FENCE_Y + 2.6, 0.95, 9.5, -14, 2.5))]
+        kx, ky = KG; fx, fy = FAB; px, py = self.pp[0]; jx, jy = JAIL
+        K = [(A0, (150, 0, 20, 1150, 34, 28)), (353.2, (300, 0, 15, 640, 14, 19)), (355.4, (fx + 150, fy, 6, 260, -84, 16)), (357.3, (fx + 118, fy, 4, 120, -78, 11)),
+             (358.3, (EST[0] - 60, -40, 8, 190, 8, 12)), (359.3, (EST[0] - 50, -60, 8, 180, 4, 12)), (359.9, (kx, ky - 12, 1.5, 44, -22, 13)), (362.5, (kx, ky - 13, 1.5, 34, -2, 11)),
+             (365.0, (EST[0], -10, 12, 380, -34, 24)), (370.8, (EST[0], -10, 12, 330, 14, 19)),
+             (372.4, (EST[0] - 70, -5, 8, 120, 6, 7)), (376.8, (EST[0] - 70, -5, 8, 96, -6, 6)),
+             (378.6, (STASI[0], STASI[1], 12, 190, 24, 13)), (380.6, (STASI[0], STASI[1], 14, 170, 34, 12)), (384.6, (260, 60, 10, 820, 24, 36)),
+             (386.2, (EST[0] - 70, -5, 8, 150, 4, 9)), (387.7, (px + 0.6, py + 1.2, 1.2, 11.5, -12, 16)), (391.8, (px + 0.6, py + 1.2, 1.2, 10.0, 12, 14)),
+             (393.6, (px, py, 2, 130, 0, 42)), (397.4, (px, py, 2, 170, 12, 44)),
+             (398.8, (jx, jy, 6, 210, 150, 22)), (402.6, (jx, jy, 6, 180, 172, 20)), (404.0, (jx, jy + 60, 0, 240, 180, 44)), (407.6, (jx, jy + 62, 0, 215, 186, 40)),
+             (409.6, (0, -420, 10, 1000, 180, 15)), (418.4, (0, -520, 10, 880, 176, 13)),
+             (421.0, (90, FENCE_Y + 6, 3, 75, 24, 6)), (434.6, (-60, FENCE_Y + 6, 3, 60, -22, 5)),
+             (438.6, (kx, ky - 70, 2.0, 120, 180, 9)), (440.4, (kx - 0.3, ky - 44.5, 1.1, 9.5, 174, 5)), (A1, (kx - 0.3, ky - 45.0, 0.95, 6.0, 186, 3.5))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
     def frame(self, t):
-        R = self.R; ta = t + A0; cam = self.cam(ta); n = len(self.win)
+        R = self.R; ta = t + A0; cam = self.cam(ta); n = len(self.win); d = cam.dist; kx, ky = KG; fx, fy = FAB
         R.env.update(sunDir=(0.35, -0.55, 0.75), sunCol=(0.60, 0.72, 1.0), skyCol=(0.21, 0.26, 0.40), gndCol=(0.05, 0.06, 0.09), stars=1.0)
-        R.lights = [((-30, -30, 5.3), 34.0, (0.9, 0.72, 0.45)), ((30, -30, 5.3), 34.0, (0.9, 0.72, 0.45)), ((0, -74, 3.0), 26.0, (0.9, 0.70, 0.42)), ((0, FENCE_Y + 4, 3.0), 16.0, (0.55, 0.45, 0.32))]
+        G = lambda a, b, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b, 0.3, 0.8) for c in col)
+        L = sorted(self.lamp_p, key=lambda p: (p[0] - cam.target[0]) ** 2 + (p[1] - cam.target[1]) ** 2)[:3]
+        R.lights = [((float(p[0]), float(p[1]), float(p[2])), 38.0, (0.9, 0.72, 0.45)) for p in L] + [((kx, ky - 14, 3.0), 30.0, (0.9, 0.70, 0.42))]
+        tx, ty = cam.target[0], cam.target[1]
+        if math.hypot(tx - JAIL[0], ty - JAIL[1]) < 120: R.lights = [((JAIL[0] + a, JAIL[1] + b_, 16.0), 120.0, (0.95, 0.85, 0.65)) for a, b_ in ((-50, -36), (50, -36), (-50, 36), (50, 36))]
+        elif math.hypot(tx - STASI[0], ty - STASI[1]) < 60: R.lights = [((STASI[0] + a, STASI[1] + b_, 14.0), 110.0, (0.75, 0.82, 1.0)) for a, b_ in ((-40, -45), (40, -45), (0, 40))]
+        elif abs(ty - FENCE_Y) < 60: R.lights = [((tx + a, FENCE_Y + 14, 9.0), 90.0, (0.95, 0.88, 0.7)) for a in (-80, -25, 30, 85)]
+        if ta > 438.0: R.lights = [((kx, ky - 40.0, 4.0), 30.0, (0.95, 0.75, 0.48)), ((kx, ky - 14, 3.0), 30.0, (0.9, 0.70, 0.42))]
         R.hide = 0.0
-        R.begin(cam, fog=0.9 / max(cam.dist * 10, 1500.0))
-        R.draw(self.scene); R.draw(self.trees)
-        # ---- Fenster
-        frac = 0.22 + 0.50 * ramp(ta, 347.0, 354.0)
-        lit = self.r1 < frac
-        equal = pulse(ta, 367.9, 371.0, 0.6, 0.8)                                 # "no rich and no poor": alle gleich
-        quiet = ramp(ta, 373.3, 376.4) * (1 - 0.0)                                # "keep your mouth shut": gedaempft
-        bright = (self.wv * (1 - equal) + 0.95 * equal) * (1.25 - 0.62 * quiet)
-        tone = self.wtone * (1 - equal) + equal
+        R.begin(cam, fog=0.9 / max(d * 9, 1800.0))
+        R.draw(self.town); R.draw(self.trees); R.draw(self.lamps, emis=2.4, lit=0)
+        R.draw(self.sm_v, emis=1.1, lit=0); R.draw(self.sm_h, emis=1.1, lit=0)
+        # ---- Fenster der Bloecke
+        frac = 0.25 + 0.50 * ramp(ta, 347.0, 354.0); lit = self.r1 < frac
+        equal = pulse(ta, 367.9, 371.0, 0.6, 0.8); quiet = ramp(ta, 373.3, 376.4)
+        bright = (self.wv * (1 - equal) + 0.95 * equal) * (1.25 - 0.66 * quiet); tone = self.wtone * (1 - equal) + equal
         C = np.where(lit[:, None], WARMC[None] * tone * bright[:, None] * 1.25, DARKC[None])
-        inf = self.r2 < 0.075 * ramp(ta, 380.8, 388.0)                             # Zutraeger: Anteil ist ein Sinnbild, keine Zahl
-        infk = np.clip((0.075 * ramp(ta, 380.8, 388.0) - self.r2) * 60, 0, 1)[:, None] * (1 - ramp(ta, 416.5, 418.5))
-        C = C * (1 - infk) + (REDC[None] * 1.7) * infk
-        you = pulse(ta, 383.6, 418.0, 0.6, 1.0); gone = ramp(ta, 398.8, 400.2)
-        C[self.you] = C[self.you] * (1 - you) + (np.array((1.0, 0.70, 0.25)) * 2.2 * (1 - gone) + DARKC * gone) * you
-        for i, tt in zip(self.near, (385.4, 387.9, 388.9)):
-            u = ramp(ta, tt, tt + 0.5) * (1 - ramp(ta, 416.5, 418.5)); C[i] = C[i] * (1 - u) + REDC * 2.0 * u
-        inst = np.concatenate([self.win[:, :3], np.ones((n, 1), np.float32), C.astype(np.float32)], 1)
-        R.draw(R.instances(self.wmesh, inst), lit=0, emis=0.0)
-        # ---- Kinder
-        kg = pulse(ta, 359.6, 362.6, 0.4, 0.6)
-        R.draw(self.kids9, glow=tuple(0.5 * kg * c for c in (1.0, 0.62, 0.18))); R.draw(self.kid1)
-        # ---- Zaun
-        fz = ramp(ta, 418.6, 420.6)
-        if fz > 0:
-            R.draw(self.fkids, glow=tuple(0.45 * pulse(ta, 439.9, A1 + 2, 0.5, 0.5) * c for c in (1.0, 0.62, 0.18)))
-            R.draw(self.fposts)
-            R.line(self.fwire, (0.70, 0.74, 0.80), 1.5, 0.9 * fz, 0.8)
+        inf = self.r2 < 0.075 * ramp(ta, 381.2, 388.0)                              # Zutraeger: Anteil ist ein Sinnbild, keine Zahl
+        C = np.where(inf[:, None], REDC[None] * (1.5 + 0.4 * np.sin(ta * 3.0 + self.r1[:, None] * 20)), C)
+        rent = pulse(ta, 357.7, 359.5, 0.3, 0.5)
+        if rent > 0: C = C * (1 + 0.8 * rent)
+        R.draw(R.instances(self.wmesh, np.concatenate([self.win[:, :3], np.ones((n, 1), np.float32), C.astype(np.float32)], 1)), emis=1.0, lit=0)
+        # ---- Autos
+        cx_, cy_ = [], []
+        for i, ph, v, col in self.cars:
+            (x0, y0), (x1, y1), w = STREETS[i]; Ls = math.hypot(x1 - x0, y1 - y0)
+            if y1 < -320: continue
+            s = (ph * Ls + abs(v) * ta) % Ls; s = s if v > 0 else Ls - s; off = (w / 4) * (1 if v > 0 else -1)
+            if x0 == x1: cy_.append([x0 + off, y0 + s * np.sign(y1 - y0), 0, 1.0 if v * (y1 - y0) > 0 else -1.0, *col])
+            else: cx_.append([x0 + s * np.sign(x1 - x0), y0 - off, 0, 1.0 if v * (x1 - x0) > 0 else -1.0, *col])
+        if cx_: R.draw(R.instances(self.car_x, np.array(cx_, np.float32)))
+        if cy_: R.draw(R.instances(self.car_y, np.array(cy_, np.float32)))
+        # ---- Rauch der Schornsteine
+        S = []
+        for k, (sx, sy, h) in enumerate(((fx - 110, fy - 60, 62), (fx - 112, fy + 30, 48), (fx - 104, fy + 100, 48))):
+            for j in range(30):
+                u = ((ta * 0.05 + j / 30.0 + k * 0.37) % 1.0); S.append([sx + 46 * u ** 1.3 + 3 * math.sin(j * 2.1 + ta * 0.4), sy + 10 * u + 3 * math.cos(j * 1.3), h + 4 + 34 * u ** 0.7, 2.2 + 7.5 * u, *(np.array((0.34, 0.36, 0.42)) * (1 - 0.6 * u))])
+        R.draw(R.instances(self.smoke, np.array(S, np.float32)), emis=0.0, alpha=0.5)
+        # ---- Menschen: Schichtwechsel am Fabriktor, Kinder am Kindergarten
+        P = []
+        ph, off, sp = self.work; wk = pulse(ta, 352.0, 362.0, 1.5, 1.5)
+        if wk > 0:
+            u = (ph + ta * 0.035 * sp) % 1.0; x = fx + 60 + 190 * u; y = fy + off + 24 * np.clip((u - 0.55) * 2.2, 0, 1) * np.sign(off)
+            P.append(np.stack([x, y, np.zeros_like(x), np.full_like(x, 0.95 * wk), *(np.tile(c, len(x)) for c in (0.80, 0.82, 0.90))], 1))
+        kd = pulse(ta, 357.0, 366.0, 1.0, 1.5)
+        if kd > 0:
+            x = self.kidpos[:, 0] + 1.2 * np.sin(ta * 0.9 + self.kidph); y = self.kidpos[:, 1] + 1.2 * np.cos(ta * 0.7 + self.kidph * 1.3)
+            P.append(np.stack([x, y, np.zeros_like(x), np.full_like(x, 0.56 * kd), np.full_like(x, 1.0), 0.70 + 0.25 * np.sin(self.kidph), 0.45 + 0.3 * np.cos(self.kidph)], 1))
+        if P: R.draw(R.instances(self.pawns, np.concatenate(P).astype(np.float32)), emis=0.35)
+        # ---- du und die drei
+        if 385.5 < ta < 393.2:
+            R.draw(self.you, glow=G(387.2, 392.0, 0.45))
+            for k, (a, b_) in enumerate(((385.9, 387.8), (387.8, 389.0), (389.0, 390.4))):
+                R.draw(self.three[k], glow=tuple(max(x, y) for x, y in zip(G(a + 0.1, b_ + 0.2, 0.22, (1.0, 0.16, 0.12)), G(390.5, 392.2, 0.12, (1.0, 0.16, 0.12)))))
+        # ---- Staatssicherheit: Linien in die Stadt
+        th = pulse(ta, 380.6, 392.6, 0.4, 1.0)
+        if th > 0: R.line(self.threads, RED, 2.0, 0.8 * th, 2.0, to=ramp(ta, 380.8, 385.6), depth=False)
+        # ---- Gefangene
+        npz = int(2000 * ramp(ta, 404.3, 407.2)); pa = pulse(ta, 404.0, 409.0, 0.3, 0.8)
+        if npz > 0 and pa > 0:
+            R.draw(R.instances(self.pawns, np.concatenate([self.pris[:npz], np.full((npz, 1), 0.0), np.full((npz, 1), 0.55 * pa), np.tile((1.0, 0.30, 0.22), (npz, 1))], 1).astype(np.float32)), emis=1.2, lit=0)
+        # ---- Grenze
+        R.draw(self.fposts); R.line(self.fwire, (0.62, 0.66, 0.72), 1.2, 0.7, 0.5)
+        fg = max(pulse(ta, 408.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
+        R.line(self.fglow, RED, 3.4, fg, 2.6 * (0.8 + 0.2 * math.sin(ta * 3.0)), depth=False)
+        wy = pulse(ta, 409.8, 418.6, 0.4, 0.6)
+        if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 410.0, 413.4), dash=22.0, depth=False)
+        if ta > 438.0: R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
 
-        # ============================ Schrift
+        # ================================================= Schrift
         o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=56):
+        def head(s, a, sub=None, col=TEXT, size=50):
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=196):
-            o.text((X + 2, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        head("DID EVERYBODY WANT OUT?", pulse(ta, 347.2, 353.2), "NO" if ta > 350.6 else None)
-        head("A PLACE YOU CAN LIVE", pulse(ta, 353.5, 371.0), None)
-        for i, (tt, s) in enumerate(((355.7, "EVERYBODY HAS A JOB"), (357.4, "RENT COSTS NEXT TO NOTHING"), (359.6, "9 OUT OF 10 CHILDREN: A PLACE IN KINDERGARTEN"))):
-            item(i, s, pulse(ta, tt, 367.8), AMBER if i == 2 and ta < 362.8 else TEXT, 176)
-        item(0, "SOME TRULY BELIEVE IN THE IDEA:", pulse(ta, 364.8, 371.0), TEXT_DIM, 176)
-        item(1, "NO RICH AND NO POOR", pulse(ta, 367.9, 371.0), TEXT, 176)
-        head("THE PRICE", pulse(ta, 371.2, 377.0), "KEEP YOUR MOUTH SHUT" if ta > 373.3 else None, AMBER)
-        head("THE STASI", pulse(ta, 377.3, 391.8), "SECRET POLICE", RED)
-        item(0, "TENS OF THOUSANDS OF OFFICERS", pulse(ta, 380.9, 391.8)); item(1, "FAR MORE SECRET INFORMERS", pulse(ta, 383.4, 391.8), RED)
-        wp = lambda i, dz=0.0: tuple(self.win[i][:3] + np.array([0, -0.1, dz]))
-        o.tag(wp(self.you), "YOU", pulse(ta, 384.2, 392.0), -90, 70, 26, AMBER)
-        for i, tt, s, dx, dy in zip(self.near, (385.4, 387.9, 388.9), ("YOUR COLLEAGUE?", "YOUR NEIGHBOUR?", "YOUR BEST FRIEND?"), (-120, -60, 120), (-40, -110, -60)):
-            o.tag(wp(i), s, pulse(ta, tt, 392.0), dx, dy, 24, RED)
-        o.text((W / 2, 930), "YOU NEVER KNOW", "Inter-Bold.otf", 34, TEXT, pulse(ta, 390.4, 392.2, 0.3, 0.4), "m", 4.0)
-        head("SAY THE WRONG THING", pulse(ta, 392.2, 402.6), None)
-        for i, (tt, s, c) in enumerate(((393.6, "NO UNIVERSITY", TEXT), (395.4, "NO GOOD JOB", TEXT), (398.9, "SAY IT OUT LOUD: PRISON, UP TO 10 YEARS", RED))):
-            item(i, s, pulse(ta, tt, 402.6), c, 176)
-        a = pulse(ta, 402.9, 411.0); num = int(round(200000 * ramp(ta, 404.4, 406.6) / 1000.0)) * 1000
-        head(("AROUND " if num >= 200000 else "") + f"{num:,}", a, "LOCKED UP FOR POLITICAL REASONS · OVER FOUR DECADES", TEXT, 72)
-        head("YOU CAN'T SIMPLY LEAVE", pulse(ta, 409.4, 418.4), None)
-        for i, (tt, s) in enumerate(((411.4, "LEAVING WITHOUT PERMISSION: A CRIME"), (413.9, "TRYING TO: A CRIME"), (415.6, "PREPARING TO: A CRIME"))):
-            item(i, s, pulse(ta, tt, 418.4), RED if i == 2 else TEXT, 176)
-        # Zeitachse 1961 - 1979 - 1989
-        a = pulse(ta, 421.6, A1 + 2, 0.6, 0.5)
-        if a > 0:
-            x0, x1, y = 420.0, 1500.0, 170.0; xs = lambda yr: x0 + (x1 - x0) * (yr - 1961) / 28.0
-            know = pulse(ta, 421.9, 426.4, 0.5, 0.9)                                # "we know": Stueck nach 1979 sichtbar, dann nicht mehr
-            o.line([(x0, y), (xs(1979), y)], TEXT, 3.0, a)
-            for i in range(14):                                                    # Zukunft: gestrichelt
-                xa = xs(1979) + (x1 - xs(1979)) * i / 14.0; o.line([(xa + 4, y), (xa + (x1 - xs(1979)) / 14.0 - 8, y)], TEXT_DIM, 2.0, a * (0.25 + 0.75 * know))
-            for yr, col, al in ((1961, TEXT, 1.0), (1979, AMBER, 1.0), (1989, TEXT, know)):
-                o.dot((xs(yr), y), 8 if yr == 1979 else 6, col, a * al); o.text((xs(yr), y - 54), str(yr), "InterDisplay-Bold.otf", 34, col, a * al, "m", 1.0)
-            o.text((xs(1961), y + 22), "THE WALL GOES UP", "Inter-SemiBold.otf", 17, TEXT_DIM, a, "m", 2.0)
-            o.text((xs(1989), y + 22), "THE BORDER COMES DOWN", "Inter-SemiBold.otf", 17, TEXT_DIM, a * know, "m", 2.0)
-            o.text((xs(1989), y + 22), "?", "InterDisplay-Bold.otf", 34, TEXT_DIM, a * ramp(ta, 426.4, 427.2), "m", 1.0)
-            o.text((xs(1979), y + 22), "NOW", "Inter-SemiBold.otf", 17, AMBER, a * ramp(ta, 425.5, 426.2), "m", 2.0)
-            b = a * ramp(ta, 429.8, 430.6)
-            o.line([(x0, y + 62), (x0, y + 74), (xs(1979), y + 74), (xs(1979), y + 62)], AMBER, 2.0, b)
-            o.text(((x0 + xs(1979)) / 2, y + 84), "18 YEARS", "Inter-Bold.otf", 26, AMBER, b, "m", 3.0)
-        o.text((W / 2, 940), "EVERY YEAR IT GETS TIGHTER", "Inter-Bold.otf", 32, TEXT, pulse(ta, 432.1, 434.7, 0.3, 0.4), "m", 3.0)
-        o.text((W / 2, 940), "NOBODY EXPECTS IT TO OPEN AGAIN", "Inter-Bold.otf", 32, TEXT, pulse(ta, 434.9, 438.5, 0.3, 0.4), "m", 3.0)
-        o.text((W / 2, 940), "YOUR CHILDREN WILL GROW UP BEHIND THAT FENCE", "Inter-Bold.otf", 32, TEXT, pulse(ta, 439.9, 445.7, 0.3, 0.4), "m", 3.0)
-        o.text((W / 2, 988), "AND THEIR CHILDREN TOO", "Inter-SemiBold.otf", 24, AMBER, pulse(ta, 443.3, 445.7, 0.3, 0.4), "m", 3.0)
-        o.note("Model housing estate – a symbol, not a real place · share of red windows is illustrative, not a statistic", pulse(ta, 347.5, 418.0))
-        fade = min(ramp(t, 0, 0.6), 1 - ramp(t, self.DUR - 0.4, self.DUR))
-        return R.end(o.im if o.used else None, bloom=1.0, thr=0.8, fade=fade)
+        def low(s, a, col=TEXT, size=34, y=950):
+            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
+        P_ = lambda a, b_, fi=0.35, fo=0.45: pulse(ta, a, b_, fi, fo)
+        head("DID EVERYBODY WANT OUT?", P_(347.0, 353.3), "THAT ISN'T TRUE" if ta > 350.6 else None)
+        head("A PLACE YOU CAN LIVE", P_(353.5, 362.5), None)
+        o.tag((fx + 100, fy, 5.4), "A JOB FOR EVERYONE", P_(355.7, 357.6), 150, -110, 30, AMBER, sub="shift change at the factory gate")
+        low("RENT COSTS NEXT TO NOTHING", P_(357.7, 359.4), AMBER)
+        o.picture("kindergarten", ta, 359.7, 362.6, "r", 620, 190, "KINDERGARTEN FOR 9 OUT OF 10 CHILDREN")
+        head("PLENTY OF PEOPLE SETTLE IN", P_(362.7, 370.8), "SOME TRULY BELIEVE IN THE IDEA" if ta > 364.6 else None)
+        low("A COUNTRY WITH NO RICH AND NO POOR", P_(367.9, 370.8), AMBER, 38)
+        head("BUT IT COMES AT A PRICE", P_(371.1, 376.7), "KEEP YOUR MOUTH SHUT" if ta > 373.3 else None, RED)
+        o.picture("kueche", ta, 373.2, 376.9, "r", 660, 180)
+        head("THE STASI", P_(377.2, 384.6), "THE STATE'S SECRET POLICE", RED, 56)
+        o.picture("abhoeren", ta, 379.4, 384.2, "r", 600, 190, "TENS OF THOUSANDS OF OFFICERS")
+        head("AND FAR MORE SECRET INFORMERS", P_(384.7, 391.7), "RED WINDOW = INFORMER (SHARE IS SYMBOLIC)" if ta < 387.6 else None, RED, 46)
+        for k, (lab, a, b_) in enumerate((("YOUR COLLEAGUE", 386.0, 387.8), ("YOUR NEIGHBOUR", 387.8, 389.0), ("YOUR BEST FRIEND", 389.0, 390.4))):
+            q = cam.px((self.pp[k + 1][0], self.pp[k + 1][1], 2.15))
+            if q: o.text((q[0], q[1] - 34), lab, "Inter-Bold.otf", 26, RED, P_(a + 0.2, 391.7), "m", 2.0)
+        q = cam.px((self.pp[0][0], self.pp[0][1], 2.15))
+        if q: o.text((q[0], q[1] - 34), "YOU", "Inter-Bold.otf", 26, AMBER, P_(387.4, 391.7), "m", 2.0)
+        low("YOU NEVER KNOW", P_(390.5, 391.8, 0.2, 0.3), TEXT, 40)
+        head("SAY THE WRONG THING", P_(392.1, 397.4), "NO UNIVERSITY · NO GOOD JOB", TEXT, 48)
+        o.picture("universitaet", ta, 392.3, 397.5, "r", 640, 190)
+        head("SAY IT OUT LOUD", P_(397.6, 402.7), "PRISON · UP TO 10 YEARS" if ta > 398.8 else None, RED, 48)
+        o.picture("zelle", ta, 399.2, 402.7, "r", 600, 190)
+        head("AROUND 200,000", P_(402.9, 407.6), "LOCKED UP FOR POLITICAL REASONS · OVER FOUR DECADES · ONE LIGHT = 100 PEOPLE", RED, 60)
+        head("AND YOU CAN'T SIMPLY LEAVE", P_(407.8, 418.4), None, TEXT, 48)
+        for i, (tt, s_) in enumerate(((411.3, "LEAVING WITHOUT PERMISSION"), (413.8, "TRYING TO LEAVE"), (415.8, "EVEN PREPARING TO LEAVE"))):
+            a = P_(tt, 418.4)
+            o.text((X + 2, 176 + 46 * i), s_, "Inter-Bold.otf", 29, TEXT, a, "l", 3.0); o.text((X + 560, 176 + 46 * i), "= A CRIME", "Inter-Bold.otf", 29, RED, a, "l", 3.0)
+        o.tag((0, FENCE_Y, 3.3), "THE BORDER", P_(409.4, 418.4), 170, -70, 30, RED)
+        # Zeitachse 1961 – 1979 – 1989
+        ax = P_(419.0, 438.4, 0.6, 0.6)
+        if ax > 0:
+            x0, x1, yy = 330, 1590, 930; xx = lambda yr: x0 + (x1 - x0) * (yr - 1961) / 28.0
+            o.line([(x0, yy), (x1, yy)], (120, 132, 152), 3.0, ax * 0.8)
+            gr = ramp(ta, 429.6, 432.0); xn = xx(1961 + 18 * gr)
+            o.line([(x0, yy), (xn, yy)], RED, 7.0, ax * ramp(ta, 429.4, 429.8))
+            for yr, lab, t0, col in ((1961, "1961", 419.2, TEXT), (1979, "1979 · NOW", 425.5, AMBER), (1989, "1989", 421.9, TEXT_DIM)):
+                a = ax * ramp(ta, t0, t0 + 0.5); o.line([(xx(yr), yy - 14), (xx(yr), yy + 14)], col, 3.0, a); o.text((xx(yr), yy + 26), lab, "Inter-Bold.otf", 26, col, a, "m", 2.0)
+            o.text((xx(1989), yy - 62), "WE KNOW: IT COMES DOWN", "Inter-Bold.otf", 22, TEXT_DIM, ax * P_(421.9, 438.4), "m", 2.0)
+            o.text((xx(1984), yy - 30), "THEY DON'T  ?  ?  ?", "Inter-Bold.otf", 22, AMBER, ax * P_(425.6, 438.4), "m", 2.0)
+            o.text((xx(1970), yy - 34), "18 YEARS", "Inter-Bold.otf", 26, RED, ax * P_(430.0, 438.4), "m", 2.0)
+        head("EASY TO FORGET TODAY", P_(419.0, 429.6), "IN 1979 NOBODY KNOWS HOW THIS ENDS" if ta > 425.5 else None, TEXT, 48)
+        head("EVERY YEAR IT GETS TIGHTER", P_(432.0, 438.4), "NOBODY EXPECTS IT TO OPEN AGAIN. EVER." if ta > 434.8 else None, RED, 48)
+        low("YOUR CHILDREN WILL GROW UP BEHIND THAT FENCE", P_(440.0, 445.6), TEXT, 36, 150)
+        low("AND THEIR CHILDREN TOO", P_(443.3, 445.6), AMBER, 36, 204)
+        o.note("Symbolic model town – not a real place; distances compressed (the border was not in sight of most towns)", P_(347.2, 445.4, 0.6, 0.4))
+        fade = min(ramp(t, 0, 0.6), 1 - ramp(ta, A1 - 0.5, A1))
+        return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
 
 if __name__ == "__main__":
     run(Alltag())
