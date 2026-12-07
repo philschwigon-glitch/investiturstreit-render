@@ -188,7 +188,7 @@ class Teilung:
             if i < 4: return 217.2 + 0.5 * (i - 2)
             if i == 4: return 218.4
             return 221.6 + 0.42 * (i - 5)
-        bv = pulse(ta, 167.2, 239.0, 0.8, 1.2); self.bartop = []
+        bv = pulse(ta, 167.2, 183.6, 0.8, 1.2) + pulse(ta, 216.8, 239.0, 0.8, 1.2); self.bartop = []
         if bv > 0:
             for i, (p, yr, v) in enumerate(self.bars):
                 u = ramp(ta, bar_t(i), bar_t(i) + 1.3)

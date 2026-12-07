@@ -29,9 +29,11 @@ class Dem:
         return map_coordinates(self.h, [row, col], order=1, mode="nearest")
 
 class Welt:
-    def __init__(self):
+    AREAS = {"start": (-2700.0, -3200.0, 3200.0, 3600.0), "poessneck": (-2600.0, 21300.0, 3850.0, 25800.0)}
+
+    def __init__(self, area="start"):
         self.dems = [Dem("start"), Dem("ziel"), Dem("region"), Dem("weit")]
-        self.osm = json.load(open(f"{ROOT}/data/osm-start.json"))
+        self.osm = json.load(open(f"{ROOT}/data/osm-{area}.json")); self.area = area
         self._wald()
         self.h0 = float(self.height(0, 0)[0])
 
@@ -46,7 +48,7 @@ class Welt:
 
     # Wald als Raster (4 m) im Bereich der geladenen OSM-Daten
     def _wald(self):
-        self.wx0, self.wy0, self.wx1, self.wy1, self.wres = -2700.0, -3200.0, 3200.0, 3600.0, 4.0
+        (self.wx0, self.wy0, self.wx1, self.wy1), self.wres = self.AREAS[self.area], 4.0
         w, h = int((self.wx1 - self.wx0) / self.wres), int((self.wy1 - self.wy0) / self.wres)
         im = Image.new("L", (w, h), 0); d = ImageDraw.Draw(im)
         def P(g):

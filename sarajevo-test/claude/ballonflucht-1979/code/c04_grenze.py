@@ -157,7 +157,7 @@ class Grenze:
         g = Geo()
         parts = []
         for gx, gy in ((X_LAST + 16, -8), (X_LAST + 17.2, -6.4)):          # Blick nach Osten, ins eigene Land
-            g = Geo(); mo.person(g, 0.0, -0.001, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0)
+            g = Geo(); mo.person(g, 0.001, 0.0, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0)
             d = g.data(); d[:, 0] += gx; d[:, 1] += gy; parts.append(d)
         self.guards = R.mesh(np.concatenate(parts))
         self.rifles = R.lines([np.array([[X_LAST + 16 - 0.25, -8 + 0.1, 1.0], [X_LAST + 16 - 0.05, -8 - 0.25, 1.75]], np.float32)])
