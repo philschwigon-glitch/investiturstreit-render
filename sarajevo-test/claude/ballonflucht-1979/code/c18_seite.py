@@ -165,7 +165,7 @@ class Seite:
                     for k_, (dx, dy) in (("peter", (0, 0)), ("guenter", (1.3, 0.4))):
                         s = 9.0 * (1 - u); R.draw(F.schritt(self.run[k_], 9.0 * u + dx, 2.2), Lm(6.0 + dx + s * 0.95, -5.4 + dy - s * 0.3, 0, math.pi - 0.3))
                 else: R.draw(self.joy_men, zl.M)
-                o.picture("f-umarmung", ta, C_JOY + 0.5, A1 + 0.5, "r", 640, 250)
+                pass                                                     # Bild f-umarmung weggelassen (zeigt nicht die acht: sechs Personen, ein Maedchen)
                 low("THEY RUN BACK INTO THE FOREST · SHOUTING IT TO THE OTHERS", P(C_JOY + 0.3, A1, 0.3, 0.3), AMBER, 28, 985)
             else:
                 R.draw(self.women, zl.M, glow=G(1445.6, 1447.5, 0.4)); R.draw(self.kids, zl.M, glow=tuple(max(a_, b_) for a_, b_ in zip(G(1445.6, 1447.5, 0.4), G(1468.8, C_WEST, 0.45, RD))))
