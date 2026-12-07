@@ -24,18 +24,22 @@ TREE = (0.085, 0.17, 0.145)
 
 def patches(x, y):
     """Muster aus Feldern und Waldstuecken im Sperrgebiet (in y periodisch)."""
-    return np.sin(x / 90.0 + 1.3) * np.cos(y * 4 * KY) + 0.5 * np.sin(x / 40.0 + y * 7 * KY)
+    return (np.sin(x / 90.0 + 1.3) * np.cos(y * 4 * KY) + 0.5 * np.sin(x / 40.0 + y * 7 * KY)
+            + 0.55 * np.sin(x / 233.0 + 0.7) * np.cos(y * KY + 1.0) + 0.35 * np.sin(x / 317.0 - y * 2 * KY + 2.0) + 0.3 * np.cos(x / 151.0 + y * 3 * KY))
 
-def skirt():
+XW, XE = -3300.0, 3900.0         # bis hierher stehen in der Weitsicht einfache Baeume, dahinter nur noch die bucklige Flaeche
+
+def skirt(parts, painted=True):
     """Fernes Land beiderseits des Modells (x ausserhalb des Baumbereichs): Wald als bucklige dunkle Flaeche, Felder flach.
     Damit laufen Wald und Land in der Aufsicht und zum Horizont weiter; in y periodisch wie alles andere."""
     g = Geo(); rng = np.random.default_rng(8)
-    for x0, x1, st in ((-9000.0, -690.0, 30.0), (1140.0, 10000.0, 30.0)):
+    for x0, x1, st in parts:
         xs = np.arange(x0, x1 + 0.1, st); ys = np.linspace(-YW, YW, 61); X, Y = np.meshgrid(xs, ys)
         F = np.ones_like(X) if x0 < 0 else np.clip((patches(X, Y) - 0.15) * 5.0 + 0.5, 0, 1)
+        if not painted: F = F * 0
         h = rng.normal(0, 1, X.shape); h[-1] = h[0]; c = rng.normal(0, 1, X.shape); c[-1] = c[0]
         Z = F * (10.0 + 2.5 * h) - 0.7 * (1 - F)
-        C = F[..., None] * np.array(TREE) * 0.80 * (1 + 0.22 * c[..., None]) + (1 - F[..., None]) * np.array((0.27, 0.36, 0.31)) * (1 + 0.05 * c[..., None])
+        C = F[..., None] * np.array(TREE) * 0.62 * (1 + 0.35 * c[..., None]) + (1 - F[..., None]) * np.array((0.27, 0.36, 0.31)) * (1 + 0.05 * c[..., None])
         P = np.stack([X, Y, Z], -1); N = np.zeros_like(P); N[..., 2] = 1.0
         q = lambda A: np.stack([A[:-1, :-1], A[:-1, 1:], A[1:, 1:], A[1:, :-1]], 2).reshape(-1, 4, A.shape[-1])
         T_ = lambda A: np.concatenate([A[:, [0, 1, 2]], A[:, [0, 2, 3]]], 0)
@@ -86,7 +90,7 @@ def tower(g, x, y, h=10.0):
 
 def dog_geo(ph=0.0):
     """Schaeferhund im Trab (Blick +x, Pfoten auf z=0), ph = Laufphase. Rundes Modell aus Kegelstuempfen und Kugeln."""
-    g = Geo(); tan = (0.56, 0.40, 0.22); dk = (0.10, 0.085, 0.075); lt = (0.66, 0.52, 0.32)
+    g = Geo(); tan = (0.74, 0.53, 0.29); dk = (0.13, 0.11, 0.10); lt = (0.84, 0.68, 0.44)
     L = innen.limb; bob = 0.018 * math.sin(2 * ph); B = np.array([0, 0, bob])
     def ball(c, r, col, seg=12): innen.add(g, Geo().sphere((0, 0, 0), 1.0, col, 0.0, seg, 8), innen.tr(*(np.array(c) + B)) @ innen.sc(*r))
     ball((0.17, 0, 0.60), (0.25, 0.150, 0.185), tan); ball((-0.24, 0, 0.565), (0.25, 0.135, 0.165), tan)                  # Brust, Kruppe
@@ -122,7 +126,7 @@ def guard_fig(u=None, turn=0.0):
     if u is None: kw = dict(arms=((0.06, 0.12), (0.10, 0.9)), turn=turn)
     else:
         m = lambda a, b: a + (b - a) * u
-        kw = dict(arms=((m(0.95, 1.36), m(1.05, 0.22)), (m(0.35, 0.72), m(1.50, 1.55))), spread=m(-0.30, -0.50), turn=m(0.0, 0.30) + turn, lean=m(0.0, 0.10), nod=m(0.0, 0.06), step=m(0.0, 0.45))
+        kw = dict(arms=((m(0.95, 1.75), m(1.05, 0.05)), (m(0.35, -0.30), m(1.50, 2.60))), spread=m(-0.30, -0.62), turn=m(0.0, 0.16) + turn, lean=m(0.0, 0.10), nod=m(0.0, 0.10), step=m(0.0, 0.45))
     g = innen.figur(h=1.78, coat=coat, legs=legs, hair=(0.25, 0.22, 0.18), **kw); hands, head = g.hands, g.head
     hx = innen.tr(*head) @ innen.rz(kw.get("turn", 0.0))
     innen.add(g, Geo().revolve([(0.0, 0.085), (0.128, 0.085), (0.150, 0.150), (0.0, 0.165)], 12, (0.30, 0.34, 0.27)), hx)      # Schirmmuetze
@@ -131,7 +135,7 @@ def guard_fig(u=None, turn=0.0):
     if u is None:                                                                                                         # Gewehr auf dem Ruecken
         innen.limb(g, (-0.17, -0.14, 0.82), (-0.15, 0.10, 1.74), 0.016, 0.014, metal, 6); innen.limb(g, (-0.17, -0.14, 0.82), (-0.165, -0.07, 1.10), 0.034, 0.024, wood, 6)
         return g, None, None
-    L_, R_ = np.array(hands[0]), np.array(hands[1]); d = L_ - R_; d[2] *= (1 - u); d[2] += 0.02 * u; d /= np.linalg.norm(d)
+    L_, R_ = np.array(hands[0]), np.array(hands[1]); R_ = R_ + (0, 0, (L_[2] - R_[2]) * 0.8 * u); d = L_ - R_; d /= np.linalg.norm(d)      # im Anschlag liegt die Waffe waagrecht, die Hand am Griff darunter
     butt = R_ - d * 0.32; muz = L_ + d * 0.46
     innen.limb(g, butt, R_ + d * 0.10, 0.040, 0.026, wood, 8); innen.limb(g, R_ + d * 0.05, L_ + d * 0.12, 0.026, 0.022, wood, 8); innen.limb(g, R_, muz, 0.013, 0.011, metal, 6)
     innen.limb(g, R_ + d * 0.14 + (0, 0, -0.02), R_ + d * 0.22 + (0, 0, -0.26), 0.022, 0.020, metal, 6)                      # Magazin
@@ -146,31 +150,38 @@ def house(g, x, y, w, d, h, col):
 class Grenze:
     name, out, DUR = "c04-grenze", "probe-grenze.mp4", 70.6
 
+    # Zeiten der Aufnahme (quellen/transkript.srt); nichts leuchtet vor dem Wort auf
     T = dict(tip=276.4, east=279.8, zone=284.0, pass_=287.8, stranger=290.7, strip=294.4, fence=297.7, touch=301.1, alarm=302.3,
-             towers=305.5, dogs=306.9, sand=310.0, mines=314.0, million=317.0, cones=321.2, fire=324.8, guards=329.0, shoot=331.0,
-             faces=333.5, notout=337.8, every=340.5, inward=343.5)
+             towers=305.5, dogs=306.9, sand=310.0, mines=314.0, million=317.0, cones=321.2, fire=324.8, guards=329.0, shoot=330.8,
+             shot=T_SHOT, faces=333.5, which=335.7, notout=337.8, every=340.5, inward=342.9)
 
     def __init__(self):
         self.R = R = Renderer(); rng = np.random.default_rng(11)
-        g, (xs, ys, Z) = ground(); self.ground = R.mesh(g)
+        g, (xs, ys, Z) = ground(); self.ground = R.mesh(g); inner = ((XW, -690.0, 30.0), (1140.0, XE, 30.0))
+        self.skirt_out = R.mesh(skirt(((-9000.0, XW, 30.0), (XE, 10000.0, 30.0)))); self.skirt_in = R.mesh(skirt(inner)); self.skirt_flat = R.mesh(skirt(inner, False))
         self.gz = lambda x, y: 0.0
         # Wald an den Raendern
-        tg = Geo(); col = (0.085, 0.17, 0.145)
+        tg = Geo(); col = TREE
         tg.revolve([(0.03, 0.0), (0.03, 0.22)], 5, (0.16, 0.13, 0.11), smooth=False)
         tg.revolve([(0.24, 0.18), (0.10, 0.55), (0.0, 0.62)], 7, col, smooth=False); tg.revolve([(0.17, 0.5), (0.0, 1.0)], 7, tuple(c * 1.12 for c in col), smooth=False)
+        tl = Geo(); tl.revolve([(0.23, 0.16), (0.0, 1.0)], 4, tuple(c * 1.04 for c in col), smooth=False)      # ferne Kacheln: einfacher Kegel
         inst = []; south = []
         from scipy.ndimage import map_coordinates
         for _ in range(70000):
             x, y = rng.uniform(-700, 1150), rng.uniform(-YW, YW)
             if -34 < x < X_ZONE1 + 15: continue                               # der Streifen ist gerodet, auf ganzer Laenge
-            nz_ = math.sin(x / 90.0 + 1.3) * math.cos(y / 70.0) + 0.5 * math.sin((x + y) / 40.0)
+            nz_ = float(patches(x, y))
             if x > X_ZONE1 and nz_ < 0.15: continue                           # Sperrgebiet: Felder und Waldstuecke
             if ((x - 445) / 150.0) ** 2 + (y / 125.0) ** 2 < 1.0 + 0.25 * nz_: continue   # Dorf
             south.append(y < -110)
             z = map_coordinates(Z, [[(y - ys[0]) / 6.0], [(x - xs[0]) / 6.0]], order=1)[0]
             inst.append([x, y, z, rng.uniform(11, 19), *(rng.uniform(0.75, 1.25) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        inst = np.array(inst, np.float32); south = np.array(south[:len(inst)], bool) if len(south) == len(inst) else None
+        inst = np.array(inst, np.float32); south = np.array(south, bool)
+        xi = np.concatenate([rng.uniform(XW, -700, 105000), rng.uniform(1150, XE, 112000)]); yi = rng.uniform(-YW, YW, len(xi)); keep = (xi < 0) | (patches(xi, yi) >= 0.15)
+        xi, yi = xi[keep], yi[keep]; n_ = len(xi)
+        self.trees_x = R.mesh(tl, np.stack([xi, yi, np.zeros(n_), rng.uniform(11, 19, n_), rng.uniform(0.7, 1.2, n_), rng.uniform(0.75, 1.25, n_), rng.uniform(0.7, 1.3, n_)], 1))
         self.trees = R.mesh(tg, inst[~south]); self.trees_s = R.mesh(tg, inst[south])       # Suedseite nur in der Aufsicht (sonst vor der Kamera)
+        self.trees_lo = R.mesh(tl, inst)
         # Dorf im Sperrgebiet, Schlagbaum
         g = Geo()
         for i in range(16):
@@ -183,25 +194,27 @@ class Grenze:
         self.road = R.lines([np.array([[700, -7, 0.3], [X_ZONE1 + 30, -7, 0.3]], np.float32)])
         # Zaeune
         g1, l1 = fence(X_SIG, 2.0); g2, l2 = fence(X_LAST, 3.2); g3, l3 = fence(X_MINE0 + 3, 2.2, step=4.0); g4, l4 = fence(X_MINE1 - 3, 2.2, step=4.0)
-        self.posts = R.mesh(Geo.__new__(Geo)) if False else None
         gg = Geo(); gg.p, gg.n, gg.c, gg.e = g3.p + g4.p, g3.n + g4.n, g3.c + g4.c, g3.e + g4.e
         self.p_sig, self.p_last, self.p_mid = R.mesh(g1), R.mesh(g2), R.mesh(gg)
         self.f_sig, self.f_last, self.f_mid = R.lines(l1), R.lines(l2), R.lines(l3 + l4)
         self.alarm_wire = R.lines([np.array([[X_SIG - 0.12, -YW, z], [X_SIG - 0.12, YW, z]], np.float32) for z in (0.25, 1.0, 1.95)])
-        # Tuerme, Hunde, Laufleinen
+        # Tuerme, Hunde an der Laufanlage: 100 m Drahtseil, 5 m Leine (Berliner Zeitung; Hoehe des Seils angenommen)
         g = Geo(); self.tower_y = [-100.0, 10.0, 120.0, -380.0, 400.0, -660.0, 680.0]
         for y in self.tower_y: tower(g, X_TOWER, y, 9.0)
         self.towers = R.mesh(g); g = Geo()
-        self.dog_y = [-75.0, 55.0, -335.0, 315.0, -595.0, 575.0]
-        self.dog_m = [R.mesh(dog_geo(ph)) for ph in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
-        self.leash = R.lines([np.array([[0.36, 0, 0.92], [-2.6, 0, 0.82]], np.float32)])
+        self.dog_y = [-75.0, 55.0, -335.0, 315.0, -595.0, 575.0]; self.ND = 12; self.ZC = 1.25
+        self.dog_m = [R.mesh(dog_geo(ph)) for ph in np.linspace(0, 2 * math.pi, self.ND, endpoint=False)]
+        self.leash = R.lines([np.array([[u, 0, -0.16 * 4 * u * (1 - u)] for u in np.linspace(0, 1, 9)], np.float32)])     # Einheitsstrecke mit Durchhang
+        ring = Geo(); ring.revolve([(0.045, -0.012), (0.060, 0.0), (0.045, 0.012)], 8, (0.75, 0.75, 0.78), 0.3, smooth=False); self.ring = R.mesh(ring)
         for y in self.dog_y:
-            for yy in (y - 50, y + 50): g.box((X_DOG - 0.06, yy - 0.06, 0), (X_DOG + 0.06, yy + 0.06, 0.9), (0.5, 0.5, 0.5))
+            for yy in (y - 50, y + 50): g.box((X_DOG - 0.07, yy - 0.07, 0), (X_DOG + 0.07, yy + 0.07, self.ZC + 0.10), (0.5, 0.5, 0.5))
             g.box((X_DOG + 3.0, y - 12.7, 0), (X_DOG + 4.2, y - 11.3, 0.9), (0.36, 0.30, 0.24))        # Huette
+            g.quads([[(X_DOG + 2.9, y - 12.8, 0.9), (X_DOG + 4.3, y - 12.8, 0.9), (X_DOG + 4.3, y - 12.0, 1.25), (X_DOG + 2.9, y - 12.0, 1.25)],
+                     [(X_DOG + 2.9, y - 12.0, 1.25), (X_DOG + 4.3, y - 12.0, 1.25), (X_DOG + 4.3, y - 11.2, 0.9), (X_DOG + 2.9, y - 11.2, 0.9)]], (0.20, 0.17, 0.15))
+            g.box((X_DOG + 2.98, y - 12.25, 0.05), (X_DOG + 3.0, y - 11.75, 0.62), (0.05, 0.04, 0.04))
         self.dogs = R.mesh(g)
-        # Laufanlage: 100 m Drahtseil, 5 m Leine (Berliner Zeitung; Hoehe des Seils angenommen)
-        self.dog_lines = R.lines([np.array([[X_DOG, y - 50, 0.8], [X_DOG, y + 50, 0.8]], np.float32) for y in self.dog_y])
-        # Fussspuren im Sand, Flaechen zum Aufleuchten (Sperrgebiet, Streifen), Fluechtender am letzten Zaun, zielender Posten
+        self.dog_lines = R.lines([np.array([[X_DOG, y - 50, self.ZC], [X_DOG, y + 50, self.ZC]], np.float32) for y in self.dog_y])
+        # Fussspuren im Sand, Flaechen zum Aufleuchten (Sperrgebiet, Streifen)
         g = Geo(); self.n_steps = 9
         for k in range(self.n_steps):
             x = X_SAND + 3.2 - k * 0.8; y = -12.0 + (0.16 if k % 2 else -0.16)
@@ -209,13 +222,40 @@ class Grenze:
         self.steps = R.mesh(g)
         q = lambda x0, x1: Geo().quads([[(x0, -YW, 0.6), (x1, -YW, 0.6), (x1, YW, 0.6), (x0, YW, 0.6)]], (1, 1, 1))
         self.q_zone, self.q_strip = R.mesh(q(X_ZONE1, X_ZONE0)), R.mesh(q(0.0, X_SIG))
-        g = Geo(); sub = Geo(); mo.person(sub, 0.001, 0.0, 1.74, (0.30, 0.32, 0.42), (0.25, 0.25, 0.28), (0.20, 0.16, 0.12), 0, z=0); mo._put(g, sub, X_LAST + 1.0, -2.0, 0.7, math.pi); self.runner = R.mesh(g)
-        self.runner_arms = R.lines([np.array([[X_LAST + 0.85, -2.2, 2.1], [X_LAST + 0.3, -2.25, 2.95]], np.float32), np.array([[X_LAST + 0.85, -1.8, 2.1], [X_LAST + 0.3, -1.75, 2.85]], np.float32)])
-        gx, gy = X_LAST + 16.0, -8.0; ang = math.atan2(-2.0 - gy, X_LAST + 1.1 - gx)
-        g = Geo(); sub = Geo(); mo.person(sub, 0.001, 0.0, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0); mo._put(g, sub, gx, gy, 0, ang); self.guard_aim = R.mesh(g)
-        e = np.array([math.cos(ang), math.sin(ang), 0.0]); p0 = np.array([gx, gy, 1.45]) + e * 0.15
-        self.rifle_aim = R.lines([np.stack([p0 - e * 0.25, p0 + e * 0.95]).astype(np.float32)]); self.muzzle = p0 + e * 0.95
-        self.shot_line = R.lines([np.stack([self.muzzle, self.muzzle + e * 14.3]).astype(np.float32)])
+        # gedachter Weg von Ost nach West: endet am letzten Zaun; ein Mann (allgemeine Figur) geht ihn
+        from scipy.interpolate import PchipInterpolator
+        ys_ = lambda x: -30.0 + 6 * np.sin(x / 40.0)
+        kx = [RX - 2.0, RX, 80.0, 100.0, 120.0, 180.0, 225.0, 262.0, 300.0, 340.0, 344.0, 348.0]; ky = [RY, RY, RY - 1.5, 0.0, -6.0, -12.0, -13.0, -16.0, -22.0, ys_(340.0), ys_(344.0), ys_(348.0)]
+        pc = PchipInterpolator(kx, ky); self.py = lambda x: float(pc(x)) if x < 344.0 else float(ys_(x))
+        px = np.concatenate([np.arange(X_ZONE0 + 30, RX + 0.3, -2.0), [RX + 0.3]]); P = np.array([[x, self.py(x), 0.5] for x in px], np.float32)
+        self.path = R.lines([P]); cs = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        self.pfrac = lambda x: float(np.interp(-x, -px, cs / cs[-1]))
+        # Stationen des Mannes: (Zeit, x)
+        T_ = self.T
+        self.man_k = np.array([(T_["east"], X_ZONE0 + 30), (T_["zone"], X_ZONE0 + 4), (T_["pass_"], X_ZONE0 - 6), (T_["stranger"], 470.0), (T_["strip"], X_ZONE1 + 2), (T_["fence"], X_SIG + 6),
+                               (T_["touch"] - 0.5, X_SIG + 0.85), (T_["alarm"], X_SIG + 0.85), (T_["alarm"] + 1.4, X_SIG - 0.9), (T_["towers"], X_TOWER + 6), (T_["dogs"], X_TOWER - 8), (T_["sand"], X_SAND + 7),
+                               (T_["sand"] + 0.9, X_SAND + 3.6), (T_["sand"] + 3.0, X_SAND - 3.4), (T_["mines"], X_MINE0 + 7), (T_["million"], X_MINE0 - 3), (T_["cones"] - 0.3, X_MINE1 + 2), (T_["cones"] + 0.6, 100.0),
+                               (T_RUN - 2.3, 100.0), (T_ARR - 0.25, RX + 1.6), (T_ARR, RX)], float)
+        RC = dict(h=1.74, coat=(0.30, 0.32, 0.42), legs=(0.25, 0.25, 0.28), hair=(0.20, 0.16, 0.12)); F = lambda **kw: R.mesh(innen.figur(**RC, **kw))
+        self.walk_m = [F(step=s, lean=0.08, arms=((-0.5 * s, 0.25), (0.5 * s, 0.25))) for s in (1.0, 0.35, -1.0, -0.35)]
+        self.run_m = [F(step=s, lean=0.32, arms=((-0.8 * s + 0.2, 1.3), (0.8 * s + 0.2, 1.3))) for s in (1.0, 0.35, -1.0, -0.35)]
+        self.climb_m = [F(step=s, lean=0.05, arms=a) for s, a in ((0.9, ((2.95, 0.10), (2.30, 0.60))), (-0.9, ((2.30, 0.60), (2.95, 0.10))))]
+        self.touch_m = F(arms=((1.35, 0.15), (0.10, 0.2)), lean=0.06, nod=0.15); self.kneel_m = F(kneel=True, lean=0.25, arms=((0.5, 0.6), (0.3, 0.9)))
+        self.fall_m = F(step=0.7, arms=((2.5, 0.5), (1.9, 0.9)), spread=0.9, nod=-0.35); self.lie_m = F(step=0.3, arms=((0.6, 0.5), (0.25, 0.3)), spread=0.75, turn=0.5)
+        # Posten: stehen (Blick nach Osten, ins eigene Land); einer legt an
+        psi = math.atan2(RY - GY, RX - GX); self.aim_m = []
+        for u in np.linspace(0, 1, 6):
+            g, muz, dv = guard_fig(float(u)); self.aim_m.append(R.mesh(g))
+        self.g_ang = psi - math.atan2(dv[1], dv[0]); self.GM = innen.place(GX, GY, 0.0, self.g_ang)
+        self.muzzle = (self.GM @ np.append(muz, 1.0))[:3]; hit = np.array([RX + 0.1, RY, 1.25 + 1.18]); e = hit - self.muzzle; self.shot_len = float(np.linalg.norm(e)); e /= self.shot_len
+        self.shot_line = R.lines([np.stack([self.muzzle, hit]).astype(np.float32)])
+        fl = [np.stack([self.muzzle, self.muzzle + e * 0.5])]
+        for a_, b_ in ((0.55, 0.0), (-0.55, 0.0), (0.0, 0.55), (0.0, -0.55)):
+            v = e + a_ * np.array([-e[1], e[0], 0.0]) + b_ * np.array([0, 0, 1.0]); fl.append(np.stack([self.muzzle, self.muzzle + v / np.linalg.norm(v) * 0.24]))
+        self.flash_lines = R.lines([f.astype(np.float32) for f in fl])
+        G2 = (X_LAST + 17.4, -9.6)
+        self.guard0 = R.mesh(innen.put(Geo(), guard_fig(None)[0], GX, GY, 0.0, 0.0)); self.guards = R.mesh(innen.put(Geo(), guard_fig(None, turn=-0.3)[0], G2[0], G2[1], 0.0, 0.25))
+        self.guard_w = R.mesh(innen.put(Geo(), guard_fig(None, turn=0.25)[0], G2[0], G2[1], 0.0, math.atan2(RY - G2[1], RX - G2[0]) - 0.25))      # der zweite sieht hin
         self.rake = R.lines([np.array([[X_SAND + dx, -YW, 0.12], [X_SAND + dx, YW, 0.12]], np.float32) for dx in np.arange(-3, 3.1, 0.75)])
         # Minen
         g = Geo(); self.mines = []
@@ -237,117 +277,184 @@ class Grenze:
                 shots.append(np.array([[X_LAST + 0.22, y + 0.36, z], [X_LAST + 0.5, y + 11.0, z + 0.25]], np.float32))
                 shots.append(np.array([[X_LAST + 0.22, y + 0.36, z], [X_LAST + 0.2, y + 11.0, z - 0.2]], np.float32))
         self.cones, self.cone_wires, self.shots = R.mesh(g), R.lines(wires), R.lines(shots)
-        # Posten
-        g = Geo()
-        parts = []
-        for gx, gy in ((X_LAST + 16, -8), (X_LAST + 17.2, -6.4)):          # Blick nach Osten, ins eigene Land
-            g = Geo(); mo.person(g, 0.001, 0.0, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0)
-            d = g.data(); d[:, 0] += gx; d[:, 1] += gy; parts.append(d)
-        self.guards = R.mesh(parts[1]); self.guard0 = R.mesh(parts[0])
-        self.rifles = R.lines([np.array([[X_LAST + 16 - 0.25, -8 + 0.1, 1.0], [X_LAST + 16 - 0.05, -8 - 0.25, 1.75]], np.float32)])
         # Grenzlinie und Grenzpfaehle
-        self.border = R.lines([np.array([[0, -YW - 230, 0.6], [0, YW + 230, 0.6]], np.float32)])
+        self.border = R.lines([np.array([[0, -YW, 0.6], [0, YW, 0.6]], np.float32)])
         g = Geo()
-        for y in np.arange(-YW, YW + 1, 150.0):
+        for y in np.arange(-YW, YW - 1, 150.0):
             for k in range(6):
                 c = ((0.1, 0.1, 0.1), (0.75, 0.15, 0.12), (0.85, 0.70, 0.15))[k % 3]
                 g.box((3.0 - 0.09, y - 0.09, k * 0.3), (3.0 + 0.09, y + 0.09, k * 0.3 + 0.3), c)
         self.markers = R.mesh(g)
-        # Weg des Fluechtenden (gedacht) und Pfeile "nach innen"
-        self.path = R.lines([np.array([[x, -30.0 + 6 * math.sin(x / 40.0), 0.5] for x in np.arange(X_ZONE0 + 30, -40, -4.0)], np.float32)])
-        arr = []
-        for x in (X_SIG, X_TOWER, X_DOG, X_SAND, (X_MINE0 + X_MINE1) / 2 + 6, X_LAST):
-            arr.append(np.array([[x + 2, 0, 16], [x + 26, 0, 16]], np.float32))
-            arr.append(np.array([[x + 19, 0, 19.5], [x + 26, 0, 16], [x + 19, 0, 12.5]], np.float32))
-        self.arrows = R.lines(arr)
+        # Pfeile "nach innen": erst die Zaeune, dann die Minen, dann der Rest (im Takt: "every fence, every mine points inward")
+        self.arrows = []
+        for x, k in ((X_SIG, 0), (X_LAST, 0), ((X_MINE0 + X_MINE1) / 2 + 6, 1), (X_TOWER, 2), (X_DOG, 2), (X_SAND, 2)):
+            self.arrows.append((k, R.lines([np.array([[x + 2, 0, 16], [x + 26, 0, 16]], np.float32), np.array([[x + 19, 0, 19.5], [x + 26, 0, 16], [x + 19, 0, 12.5]], np.float32)])))
         self.beam = None
+
+    # --------------------------------------------------------------------------------------------- Bewegtes
+    def dog(self, k, t):
+        """Hund k an seiner Laufanlage: Ort, Blickwinkel, Laufphase, Ring am Seil."""
+        ph = t * 0.55 + k * 1.7; y0 = self.dog_y[k]
+        x, y = X_DOG + 2.0 * math.cos(ph), y0 + 11.0 * math.sin(ph); ang = math.atan2(11.0 * math.cos(ph), -2.0 * math.sin(ph))
+        n = math.floor((ph + math.pi / 2) / math.pi); s = 11.0 * (2 * n + (-1) ** n * math.sin(ph))          # gelaufene Strecke
+        return x, y, ang, int(s / 1.5 * self.ND) % self.ND, (X_DOG, y0 + 10.4 * math.sin(ph - 0.10), self.ZC)
+
+    def man(self, t):
+        """Der Mann auf dem Weg: (Netz, Matrix, x) oder None. Geht, fasst an den Draht, steigt ueber Zaeune, kauert, rennt, klettert, faellt."""
+        T = self.T
+        if t < T["east"] or t > A0 + self.DUR + 0.5: return None
+        place, tr, rz, ry = innen.place, innen.tr, innen.rz, innen.ry
+        if t >= T_SHOT:                                                       # getroffen: kippt nach hinten vom Zaun, bleibt liegen
+            v = (t - T_SHOT) / 0.9
+            if v >= 1.0: return self.lie_m, tr(RX + 1.25, RY, 0.17) @ rz(math.pi + 0.25) @ ry(-math.pi / 2), RX
+            th = (math.pi / 2) * ease(min(1.0, v * 1.2)); z = self.ZCL * (1 - min(1.0, v / 0.75) ** 2)
+            return self.fall_m, tr(RX + 0.15 + 1.1 * min(1.0, v * 1.1), RY, z + 0.17 * math.sin(th)) @ rz(math.pi + 0.25 * v) @ ry(-th), RX
+        if t >= T_ARR:                                                        # klettert, Griff um Griff
+            k = (t - T_ARR) / (T_SHOT - T_ARR) * 5.0; z = self.ZCL * (math.floor(k) + ease(min(1.0, (k % 1.0) * 1.5))) / 5.0
+            return self.climb_m[int(k) % 2], place(RX, RY, z, math.pi), RX
+        x = float(np.interp(t, self.man_k[:, 0], self.man_k[:, 1])); x1 = float(np.interp(t + 0.05, self.man_k[:, 0], self.man_k[:, 1]))
+        y = self.py(x); ang = math.atan2(self.py(x - 1.0) - y, -1.0)
+        z = sum(h * math.exp(-((x - xf) / 0.45) ** 2) for xf, h in ((X_SIG, 2.05), (X_MINE0 + 3, 2.25), (X_MINE1 - 3, 2.25)))
+        if z > 0.2: m = self.climb_m[int(t * 5) % 2]
+        elif abs(x1 - x) < 1e-4: m = self.touch_m if x > 200 else self.kneel_m
+        elif t >= T_RUN - 2.3: m = self.run_m[int(t * 12) % 4]
+        else: m = self.walk_m[int(t * 7) % 4]
+        return m, place(x, y, z, ang), x
+
+    ZCL = 1.25                                                                 # so hoch kommt er am letzten Zaun
 
     def cam(self, t):
         T = self.T; a = A0
-        K = [(a, (280, 0, 0, 1100, 0, 89.4)), (279.4, (290, 0, 2, 520, 0, 22)),
+        if t < a + 3.0:                                                        # von hoch oben (wie die Karte davor) hinunter auf den Streifen, dann kippen
+            u = (t - a) / 3.0; dd = math.exp(mix(math.log(5200.0), math.log(520.0), ease(min(1.0, u * 1.25))))
+            return Cam((mix(280.0, 290.0, ease(u)), 0, 2 * ease(u)), dd, 0, mix(89.4, 22.0, ramp(u, 0.30, 1.0)), 38.0)
+        m = (X_MINE0 + X_MINE1) / 2; u = np.array([RX - GX, RY - GY]); u /= np.linalg.norm(u); az_u = math.degrees(math.atan2(u[0], u[1]))
+        r_ = np.array([u[1], -u[0]]); a_ = math.radians(26.5); dv = u * math.cos(a_) - r_ * math.sin(a_)       # seitlich hinter dem Posten: Gewehr im Profil, der Mann am Zaun in der Tiefe
+        tg0 = np.array([GX, GY]) + 3.6 * r_ - 3.6 * u + 12.0 * dv; tg1 = tg0 + 0.9 * dv
+        K = [(a + 3.0, (290, 0, 2, 520, 0, 22)),
              (283.6, (X_ZONE0 - 70, -10, 3, 170, 30, 15)), (293.8, (X_ZONE1 + 70, -10, 3, 170, 8, 14)),
-             (297.2, (X_SIG - 60, 0, 3, 330, -10, 17)), (301.0, (X_SIG + 4, -8, 1.6, 42, -52, 9)),
-             (304.6, (X_TOWER, 4, 6, 64, -50, 9)), (306.5, (X_TOWER, 8, 7, 56, -40, 8)), (308.0, (X_DOG - 3, -75, 0.7, 11, 62, 9)), (310.0, (X_DOG - 3, -75, 0.7, 9.5, 70, 8)),
-             (311.4, (X_SAND - 3, -10, 0.3, 15, 28, 24)), (313.6, (X_SAND - 3, -10, 0.3, 13, 16, 22)), (317.2, ((X_MINE0 + X_MINE1) / 2, -40, 0, 75, 30, 26)),
-             (320.8, ((X_MINE0 + X_MINE1) / 2 - 10, -20, 0, 80, 44, 22)), (324.4, (X_LAST + 2, -20, 1.8, 26, -62, 7)),
-             (328.6, (X_LAST + 3, -14, 1.8, 24, -82, 8)), (330.2, (X_LAST + 9.5, -5, 1.5, 17, -10, 6)), (333.2, (X_LAST + 10.0, -5, 1.5, 16.5, -6, 6)),
-             (337.4, (250, 20, 4, 470, 0, 19)), (A0 + 70.6, (225, 20, 4, 430, 0, 23))]
-        c = campath(K, t); w = pulse(t, 307.0, 310.8, 0.9, 0.6)
+             (297.2, (X_SIG - 60, 0, 3, 330, -10, 17)), (300.6, (X_SIG + 3, -19, 1.5, 30, -50, 8)), (302.6, (X_SIG + 2, -18, 1.6, 34, -52, 9)),
+             (304.8, (X_TOWER, 4, 6, 64, -50, 9)), (306.5, (X_TOWER, 8, 7, 56, -40, 8)), (307.7, (X_DOG - 1.2, -75, 0.7, 8.6, 62, 8)), (310.0, (X_DOG - 1.2, -75, 0.7, 7.6, 70, 7)),
+             (311.4, (X_SAND - 2, -11, 0.5, 15, 28, 24)), (313.6, (X_SAND - 3, -11, 0.5, 13, 16, 22)), (315.6, (m, -34, 0, 70, 30, 26)),
+             (320.8, (m - 10, -16, 0, 78, 44, 22)), (324.4, (X_LAST + 2, -20, 1.8, 26, -62, 7)),
+             (328.4, (X_LAST + 3, -14, 1.8, 24, -82, 8)), (329.5, (RX + 5.5, RY - 0.6, 1.6, 12.5, -68, 5)), (330.4, (RX + 1.6, RY - 0.2, 1.7, 9.5, -64, 5)), (330.8, (RX + 1.5, RY - 0.1, 1.9, 9.2, -63, 5)),
+             (330.8, (*tg0, 1.62, 12.0, az_u - 26.5, 0.6)), (333.6, (*tg1, 1.62, 12.0, az_u - 26.5, 0.6)),      # harter Schnitt: ueber die Schulter des Postens
+             (337.6, (250, 20, 4, 470, 0, 19)), (A0 + 70.6, (225, 20, 4, 430, 0, 23))]
+        c = campath(K, t); w = pulse(t, 306.8, 310.8, 0.9, 0.6)
         if w <= 0: return c
-        return Cam(c.target + np.array([0, w * 11.0 * math.sin(t * 0.55), 0.0]), c.dist, c.az, c.el, c.fov)     # folgt dem Hund
+        x, y, *_ = self.dog(0, t)
+        return Cam(c.target + np.array([0, w * (y - self.dog_y[0]), 0.0]), c.dist, c.az, c.el, c.fov)     # folgt dem Hund
 
     def frame(self, tt):
         t = tt + A0; cam = self.cam(t); self.draw3d(t, cam)
         return self.schrift(tt, t, cam)
 
     def flash(self, t):
-        return pulse(t, self.T["shoot"] + 1.0, self.T["shoot"] + 1.08, 0.02, 0.3)
+        return pulse(t, T_SHOT, T_SHOT + 0.10, 0.02, 0.3)
 
     def draw3d(self, t, cam, path=True, hide=0.0):
-        """Zeichnet das Modell zum Zeitpunkt t der Aufnahme (auch von anderen Szenen aus nutzbar)."""
+        """Zeichnet das Modell zum Zeitpunkt t der Aufnahme (auch von anderen Szenen aus nutzbar; t > 348 = Ruhezustand).
+        Der Abschnitt (2 x YW lang) wird in y aneinandergereiht: nah mit allem, fern vereinfacht, bis der Dunst alles schluckt."""
         R, T = self.R, self.T; d = cam.dist
-        top = 1.0 - ramp(t, A0 + 0.6, A0 + 2.6)
+        top = 1.0 - ramp(t, A0 + 1.3, A0 + 2.7)
         alarm = pulse(t, T["alarm"], T["towers"] + 0.3, 0.15, 0.6) * (0.55 + 0.45 * math.sin(t * 16))
-        boom = pulse(t, T["fire"] + 1.6, T["fire"] + 2.6, 0.06, 0.8)
+        boom = pulse(t, T["fire"] + 1.6, T["fire"] + 2.6, 0.06, 0.8); fl = self.flash(t)
+        mn = self.man(t); chase = pulse(t, T_RUN - 1.0, A0 + self.DUR, 0.8, 0.5)
         R.env.update(stars=1.0, sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), sunDir=(0.35, -0.55, 0.75))
         R.lights = [((X_TOWER, self.tower_y[1], 13.0), 60.0, (1.6 * alarm, 0.25 * alarm, 0.2 * alarm)),
-                    ((X_ZONE0 - 40, -20, 8), 70.0, (0.55, 0.42, 0.26)), ((X_LAST + 1, -20, 1.6), 30.0, (2.6 * boom, 1.6 * boom, 0.8 * boom)),
-                    ((X_LAST + 15, -8, 2.2), 14.0, tuple(c + 14.0 * self.flash(t) for c in (0.5, 0.42, 0.3)))]
+                    ((X_ZONE0 - 40, -20, 8), 70.0, (0.55, 0.42, 0.26)),
+                    ((X_LAST + 1, -20, 1.6), 30.0, (2.6 * boom, 1.6 * boom, 0.8 * boom)) if boom > 0 or chase <= 0 else ((RX + 2.5, RY - 1.0, 3.2), 13.0, tuple(c * chase for c in (0.62, 0.66, 0.80))),
+                    ((GX - 1.0, GY + 0.6, 2.2), 14.0, tuple(c + 16.0 * fl for c in (0.5, 0.42, 0.3)))]
         R.hide = hide
-        R.begin(cam, fog=0.9 / max(d * 13, 1400.0), sky=1.0)
-        R.tiles = [np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]]) for k in ((-1, 1) if d < 50 else (-1, 1, -2, 2) if d < 300 else (-1, 1, -2, 2, -3, 3, -4, 4))]
+        fogD = 0.9 / max(d * 10, 1400.0)
+        R.begin(cam, fog=fogD, sky=1.0)
+        # Kacheln: nn volle je Seite, dann vereinfachte, so weit man sehen kann (Dunst, Sichtweite, Blick nach unten)
+        nn = 1 if d < 50 else 2 if d < 300 else 3
+        ymax = min(4.2 / fogD, cam.far); dep = cam.el - cam.fov * 0.58
+        if dep > 2.0: ymax = min(ymax, abs(cam.target[1]) + d + cam.eye[2] / math.tan(math.radians(dep)) * 1.5)
+        nf = int(min(14, max(nn, math.ceil(ymax / (2 * YW) - 0.5))))
+        tm = lambda k: np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]])
+        near = [tm(s * k) for k in range(1, nn + 1) for s in (-1, 1)]; far = [tm(s * k) for k in range(nn + 1, nf + 1) for s in (-1, 1)]; every = near + far
+        def tiles_only(mesh, **kw):                                           # nur die Wiederholungen, nicht der mittlere Abschnitt
+            R.tiles = []
+            for Tm in every: R.draw(mesh, Tm, **kw)
+            R.tiles = every
         AM = (1.0, 0.62, 0.18); T2 = T["every"]
         G = lambda a, b, k=0.5, fin=0.0: tuple(c * k * max(pulse(t, a, b, 0.3, 0.8), pulse(t, T2 + fin, T2 + fin + 2.2, 0.3, 1.2)) for c in AM)
-        R.draw(self.ground); R.draw(self.trees)
-        tl = R.tiles; R.tiles = []
+        wide = d >= 300.0                                                     # Weitsicht: auch seitlich einzelne Baeume statt der Flaeche
+        R.tiles = every; R.draw(self.ground); R.draw(self.skirt_out)
+        if wide:
+            R.tiles = near; R.draw(self.skirt_flat); R.draw(self.trees_x); R.tiles = []
+            for Tm in far: R.draw(self.skirt_in, Tm)
+        else: R.draw(self.skirt_in)
+        R.tiles = near; R.draw(self.trees)
+        R.tiles = []
         if top > 0.02: R.draw(self.trees_s, alpha=min(1.0, top * 1.6))
-        for Tm in tl: R.draw(self.trees_s, Tm)
-        R.tiles = tl
+        for Tm in near: R.draw(self.trees_s, Tm)
+        for Tm in far: R.draw(self.trees_lo, Tm)
+        R.tiles = every
         R.draw(self.village, glow=G(T["zone"], T["zone"] + 2.5, 0.22, 99)); R.draw(self.markers)
-        R.draw(self.p_sig, glow=G(T["fence"], T["touch"], 0.6, 0.0)); R.draw(self.p_mid, glow=G(T["mines"], T["mines"] + 2, 0.4, 1.2)); R.draw(self.p_last, glow=G(T["cones"], T["cones"] + 2.5, 0.6, 0.4))
-        R.draw(self.towers, glow=G(T["towers"], T["dogs"] + 0.3, 0.45, 0.2)); R.draw(self.dogs, glow=G(T["dogs"] + 0.2, T["sand"], 0.5, 0.2))
-        R.draw(self.guards, glow=G(T["guards"] + 1.6, T["faces"], 0.4, 99))
-        aim = t >= T["guards"] + 1.3 and t < T["faces"] + 3.0
-        R.draw(self.guard_aim if aim else self.guard0, glow=G(T["guards"] + 1.6, T["faces"], 0.4, 99))
-        if T["guards"] - 0.4 < t < T["faces"] + 3.0:
-            R.draw(self.runner, glow=tuple(c * 0.5 for c in AM)); R.line(self.runner_arms, (0.30, 0.32, 0.42), 0.09, 1.0, 0.8, meters=True)
-        if aim:
-            R.line(self.rifle_aim, (0.55, 0.55, 0.58), 0.07, 1.0, 1.0, meters=True); R.line(self.shot_line, (1.0, 0.85, 0.5), 3.4, self.flash(t), 4.0, add=True)
-        # Hunde laufen an ihrer Laufleine hin und her
-        for k, y in enumerate(self.dog_y):
-            ph = t * 0.55 + k * 1.7; yy = y + 11.0 * math.sin(ph); fw = 1.0 if math.cos(ph) >= 0 else -1.0
-            M = np.eye(4); M[:2, 0] = (0, fw); M[:2, 1] = (-fw, 0); M[:3, 3] = (X_DOG, yy, 0.0)
-            R.draw(self.dog_m[int(t * 9 + k * 3) % 8], M, glow=G(T["dogs"] + 0.2, T["sand"], 0.10, 0.2))
-            R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes()); R.line(self.leash, (0.8, 0.8, 0.8), 1.4, 0.9, 0.7); R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
+        R.draw(self.p_sig, glow=G(T["fence"], T["touch"], 0.6, 0.0)); R.draw(self.p_mid, glow=G(T["mines"], T["mines"] + 2, 0.4, 1.2)); R.draw(self.p_last, glow=G(T["cones"], T["cones"] + 2.5, 0.6, 0.0))
+        R.draw(self.towers, glow=G(T["towers"], T["dogs"] + 0.3, 0.45, 2.0)); R.draw(self.dogs, glow=G(T["dogs"] + 0.2, T["sand"], 0.5, 2.0))
+        # Posten: stehen; einer legt an, schiesst (nur im mittleren Abschnitt, nur waehrend der Szene)
+        act = T_RUN + 0.3 <= t < T["faces"] + 3.6; gl = G(T["shoot"], T["faces"], 0.22, 99)
+        if act:
+            tiles_only(self.guard0); tiles_only(self.guards); R.tiles = []
+            ua = ramp(t, T["shoot"] + 0.15, T["shoot"] + 0.95) * (1 - ramp(t, T["faces"] + 1.6, T["faces"] + 2.6))
+            kick = innen.tr(*(-0.07 * pulse(t, T_SHOT, T_SHOT + 0.16, 0.03, 0.12) * np.array([math.cos(self.g_ang + 0.4), math.sin(self.g_ang + 0.4), 0.0])))
+            R.draw(self.aim_m[int(round(ua * (len(self.aim_m) - 1)))], kick @ self.GM, glow=gl); R.draw(self.guard_w, glow=gl)
+        else: R.draw(self.guard0); R.draw(self.guards)
+        R.tiles = []
+        if mn is not None:
+            m_, M_, mx = mn; far_ = float(np.linalg.norm(M_[:3, 3] - cam.eye)); k = min(2.4, max(1.0, far_ / 45.0)) if t < T_RUN - 2.3 else 1.0
+            R.draw(m_, M_ @ innen.sc(k, k, k), glow=tuple(c * (0.42 if t < T_SHOT else mix(0.42, 0.12, ramp(t, T_SHOT, T_SHOT + 1.5))) for c in AM))
+        if act and t >= T_SHOT:
+            dt = t - T_SHOT                                                  # Muendungsfeuer, Leuchtspur (laeuft in 0,1 s hinueber, glimmt nach)
+            R.line(self.flash_lines, (1.0, 0.86, 0.55), 0.045, fl, 4.5, meters=True, add=True)
+            R.line(self.shot_line, (1.0, 0.90, 0.60), 0.045, 1.0 if dt < 0.13 else 0.0, 3.6, meters=True, add=True, frm=max(0.0, dt / 0.10 - 0.30), to=min(0.999, dt / 0.10 + 0.02))
+            R.line(self.shot_line, (1.0, 0.70, 0.35), 2.2, 0.55 * (1 - ramp(dt, 0.05, 0.7)), 2.5, add=True, to=min(0.999, dt / 0.10 + 0.02))
+        # Hunde laufen an ihrer Laufanlage hin und her: Leine vom Halsband zum Ring am Drahtseil
+        R.tiles = near
+        for k in range(len(self.dog_y)):
+            x, y, ang, idx, rg = self.dog(k, t)
+            M = innen.place(x, y, 0.0, ang); R.draw(self.dog_m[idx], M, glow=G(T["dogs"] + 0.2, T["sand"], 0.10, 2.0)); R.draw(self.ring, innen.tr(*rg) @ innen.rx(math.pi / 2))
+            col = (M @ np.array([0.36, 0, 0.80, 1.0]))[:3]; L = np.eye(4); L[:3, 0] = col - np.array(rg); L[:3, 3] = rg
+            for Tm in [np.eye(4)] + near:
+                R.lprog["VP"].write((cam.VP @ Tm @ L).T.astype("f4").tobytes()); R.tiles = []; R.line(self.leash, (0.80, 0.80, 0.82), 0.022, 0.95, 0.75, meters=True); R.tiles = near
+            R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
         # Flaechen leuchten kurz auf: Sperrgebiet, 500-Meter-Streifen
+        R.tiles = every
         az_ = max(pulse(t, T["zone"] + 0.2, T["zone"] + 2.6, 0.4, 0.9), pulse(t, T["stranger"] - 0.2, T["stranger"] + 2.4, 0.4, 0.9)); as_ = pulse(t, T["strip"], T["strip"] + 2.8, 0.4, 0.9)
         if az_ > 0: R.draw(self.q_zone, lit=0, tint=(1.0, 0.62, 0.18, 1), alpha=0.17 * az_)
         if as_ > 0: R.draw(self.q_strip, lit=0, tint=(1.0, 0.35, 0.22, 1), alpha=0.20 * as_)
-        ns = int(self.n_steps * ramp(t, T["sand"] + 0.9, T["sand"] + 3.0))
-        if ns > 0: R.draw(self.steps, count=ns * 36, glow=tuple(c * 0.9 for c in AM))
+        R.tiles = []
+        ns = int(np.clip((X_SAND + 3.7 - mn[2]) / 0.8, 0, self.n_steps)) if mn is not None else 0          # Spuren entstehen hinter ihm
+        if ns > 0: R.draw(self.steps, count=ns * 36, glow=tuple(c * 0.9 * (1 - 0.6 * ramp(t, T["mines"], T["mines"] + 2)) for c in AM))
+        R.tiles = near
         R.line(self.road, (0.50, 0.47, 0.40), 5.0, 0.6, 0.5, meters=True)
         thin = 1.0 if d < 300 else 1.4
-        hl = lambda a, b: 1.0 + 2.2 * pulse(t, a, b, 0.4, 0.8)
+        hl = lambda a, b: 1.0 + 1.5 * pulse(t, a, b, 0.4, 0.8)
+        R.tiles = every
         R.line(self.f_sig, (0.62, 0.66, 0.72), thin, 0.75, 0.5 * hl(T["fence"], T["towers"]))
         R.line(self.f_mid, (0.62, 0.66, 0.72), thin, 0.5, 0.5)
         R.line(self.f_last, (0.62, 0.66, 0.72), thin, 0.75, 0.5 * hl(T["cones"], T["guards"]))
         w = pulse(t, T["fence"] + 1.6, T["towers"] + 0.5, 0.5, 0.6)
         R.line(self.alarm_wire, AMBER, 2.0, 0.9 * w, 1.4 + 2.5 * alarm)
         R.line(self.dog_lines, (0.8, 0.8, 0.8), 1.2, 0.8, 0.6 * hl(T["dogs"], T["sand"]))
+        R.tiles = near
         R.line(self.rake, (0.80, 0.76, 0.62), 0.05, 0.5, 0.35, meters=True)
-        mp = ramp(t, T["mines"] - 0.3, T["mines"] + 1.2) * (1 - 0.75 * ramp(t, T["cones"], T["cones"] + 1.5))
+        mp = ramp(t, T["mines"] - 0.1, T["mines"] + 1.2) * (1 - 0.75 * ramp(t, T["cones"], T["cones"] + 1.5))
         R.draw(self.mine_mesh, emis=mp * (1.6 + 0.8 * math.sin(t * 4.0)), tint=(0.25, 0.24, 0.22, 1 - min(1.0, mp * 1.5)))
-        R.draw(self.cones, emis=1.0 + 4.0 * pulse(t, T["cones"], T["guards"], 0.4, 0.6))
-        R.line(self.cone_wires, AMBER, 1.4, pulse(t, T["cones"] + 2.6, T["guards"], 0.5, 0.5), 1.6)
+        R.draw(self.cones, emis=1.0 + 4.0 * pulse(t, T["cones"] + 1.4, T["guards"], 0.4, 0.6))
+        R.line(self.cone_wires, AMBER, 1.4, pulse(t, T["fire"], T["guards"], 0.5, 0.5), 1.6)
         R.line(self.shots, (1.0, 0.75, 0.4), 1.6, boom, 3.0, add=True)
-        if not aim: R.line(self.rifles, (0.2, 0.2, 0.2), 0.05, 1.0, 1.0, meters=True)
+        R.tiles = every
         R.line(self.border, RED, 3.2, 1.0, 2.2 * (0.8 + 0.2 * math.sin(t * 3.0)), depth=top < 0.5)
-        # gedachter Weg von Ost nach West
-        prog = np.interp(t, [T["east"], T["zone"], T["strip"], T["fence"], T["towers"], T["mines"], T["cones"], T["guards"], T["faces"]],
-                         [0.0, 0.10, 0.38, 0.43, 0.50, 0.66, 0.80, 0.86, 0.90])
-        if path: R.line(self.path, AMBER, 2.6, 0.9, 1.6, to=prog, dash=3.0, lift=0.0)
-        inw = ramp(t, T["every"], T["every"] + 1.5)
-        if path: R.line(self.arrows, (1.0, 0.86, 0.6), 3.0, inw, 2.2, to=1.0, depth=False)
+        R.tiles = []
+        # gedachter Weg von Ost nach West (bis zu dem Mann)
+        if path and mn is not None: R.line(self.path, AMBER, 2.6, 0.9, 1.6, to=min(0.999, self.pfrac(mn[2])), dash=3.0, lift=0.0)
+        if path:
+            for k, ln in self.arrows: R.line(ln, (1.0, 0.86, 0.6), 3.0, ramp(t, (T["every"], 341.7, T["inward"] - 0.4)[k], (T["every"], 341.7, T["inward"] - 0.4)[k] + 0.7), 2.2, depth=False)
         R.tiles = []
 
     def schrift(self, tt, t, cam):
@@ -355,47 +462,46 @@ class Grenze:
         o = Overlay(cam)
         o.text((96, 80), "THE BORDER", "InterDisplay-Bold.otf", 56, TEXT, pulse(t, A0 + 0.3, T["zone"] - 0.3), "l", 1.0)
         o.text((96, 146), "FROM EAST TO WEST", "Inter-SemiBold.otf", 22, AMBER, pulse(t, T["east"], T["zone"] - 0.3), "l", 3.0)
-        a = pulse(t, A0 + 2.4, T["zone"] - 0.3)
-        o.tag((X_ZONE0 + 60, 60, 0), "EAST GERMANY", a, 60, -120, 28, sub="you start here")
+        a = pulse(t, A0 + 0.5, T["zone"] - 0.3)
+        o.tag((X_ZONE0 + 60, 60, 0), "EAST GERMANY", a, 60, -120, 28, sub="you start here" if t >= T["east"] else None)
         o.tag((-60, 60, 0), "WEST GERMANY", a, -60, -120, 28)
-        def head(big, small, t0, t1, col=TEXT):
+        def head(big, small, t0, t1, col=TEXT, ts=None):
             a = pulse(t, t0, t1, 0.4, 0.4)
             o.text((96, 80), big, "InterDisplay-Bold.otf", 54, col, a, "l", 1.0)
-            if small: o.text((96, 146), small, "Inter-SemiBold.otf", 22, TEXT_DIM, a, "l", 2.5)
-        head("RESTRICTED ZONE", "5 KM DEEP", T["zone"], T["strip"] - 0.2)
-        o.tag((X_ZONE0 - 2, -6, 1.3), "SPECIAL PASS ONLY", pulse(t, T["pass_"], T["strip"] - 0.2), -120, -110, 26)
-        o.tag((X_ZONE1 + 110, 30, 7), "STRANGERS ARE REPORTED", pulse(t, T["stranger"], T["strip"] - 0.2), 110, -120, 26, AMBER)
-        head("THE STRIP", "500 M WIDE", T["strip"], T["fence"] - 0.1)
-        head("SIGNAL FENCE", "A WIRE RUNS ALONG IT", T["fence"], T["towers"] - 0.2)
-        o.tag((X_SIG - 0.12, -6, 1.8), "TOUCH THE WIRE …", pulse(t, T["touch"], T["towers"] - 0.2), -130, -90, 26, AMBER)
+            if small: o.text((96, 146), small, "Inter-SemiBold.otf", 22, TEXT_DIM, min(a, ramp(t, ts or t0, (ts or t0) + 0.4)), "l", 2.5)
+        head("RESTRICTED ZONE", "5 KM DEEP", T["zone"], T["strip"] - 0.2, ts=285.6)
+        o.tag((X_ZONE0 - 2, -6, 1.3), "SPECIAL PASS ONLY", pulse(t, T["pass_"] + 0.9, T["strip"] - 0.2), -120, -110, 26)
+        o.tag((X_ZONE1 + 110, 30, 7), "STRANGERS ARE REPORTED", pulse(t, T["stranger"] + 0.3, T["strip"] - 0.2), 110, -120, 26, AMBER)
+        head("THE STRIP", "500 M WIDE", T["strip"], T["fence"] - 0.1, ts=295.5)
+        head("SIGNAL FENCE", "A WIRE RUNS ALONG IT", T["fence"] + 0.5, T["towers"] - 0.2, ts=299.3)
+        o.tag((X_SIG - 0.12, self.py(X_SIG) + 0.3, 1.3), "TOUCH THE WIRE …", pulse(t, T["touch"], T["towers"] - 0.2), -130, -90, 26, AMBER)
         o.tag((X_TOWER, self.tower_y[1], 13.0), "… ALARM IN THE TOWER", pulse(t, T["alarm"], T["towers"] + 0.2), 110, -70, 26, RED)
-        head("WATCHTOWERS", None, T["towers"], T["dogs"] - 0.05)
-        head("DOGS", "5 M LEASH · 100 M CABLE", T["dogs"], T["sand"] - 0.1)
-        head("RAKED SAND", "SHOWS EVERY FOOTPRINT", T["sand"], T["mines"] - 0.2)
+        head("WATCHTOWERS", None, T["towers"] + 0.4, T["dogs"] - 0.05)
+        head("DOGS", "5 M LEASH · 100 M CABLE", T["dogs"], T["sand"] - 0.1, ts=307.7)
+        head("RAKED SAND", "SHOWS EVERY FOOTPRINT", T["sand"] + 0.3, T["mines"] - 0.2, ts=311.7)
         o.picture("hund", t, T["dogs"] + 0.3, T["sand"] - 0.05, "l", 540, 200)
-        o.picture("spuren", t, T["sand"] + 0.1, T["mines"] - 0.2, "l", 540, 200)
+        o.picture("spuren", t, T["sand"] + 1.6, T["mines"] - 0.2, "l", 540, 200)
         head("MINES", None, T["mines"], T["cones"] - 0.2, RED)
-        n = int(1_000_000 * ramp(t, T["million"] - 0.4, T["million"] + 2.6))
-        a = pulse(t, T["million"] - 0.4, T["cones"] - 0.2)
+        n = int(1_000_000 * ramp(t, T["million"], T["million"] + 2.4))
+        a = pulse(t, T["million"], T["cones"] - 0.2)
         o.text((96, 146), ("MORE THAN " if n >= 1_000_000 else "") + f"{n:,}", "InterDisplay-Bold.otf", 40, TEXT, a, "l", 1.0)
-        o.text((96, 196), "BURIED ALONG THIS BORDER", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 2.5)
-        head("THE LAST FENCE", "SMALL METAL CONES", T["cones"], T["guards"] - 0.2)
-        o.tag((X_LAST + 0.22, -18, 1.7), "TRIP WIRE", pulse(t, T["fire"] - 1.0, T["guards"] - 0.2), 120, -80, 26, AMBER)
-        o.tag((X_LAST + 0.3, -24 + 0.2, 1.6), "SHRAPNEL FROM THE SIDE", pulse(t, T["fire"] + 1.6, T["guards"] - 0.2), -110, 90, 26, RED)
-        head("GUARDS", "ALLOWED TO SHOOT", T["guards"], T["faces"] - 0.2, RED)
-        a = ramp(t, T["faces"] + 2.4, T["faces"] + 3.2)
+        o.text((96, 196), "BURIED ALONG THIS BORDER", "Inter-SemiBold.otf", 20, TEXT_DIM, min(a, ramp(t, 319.7, 320.1)), "l", 2.5)
+        head("THE LAST FENCE", "SMALL METAL CONES", T["cones"] + 0.3, T["guards"] - 0.2, ts=322.9)
+        o.tag((X_LAST + 0.22, -18, 1.7), "TRIP WIRE", pulse(t, T["fire"], T["guards"] - 0.2), 120, -80, 26, AMBER)
+        o.tag((X_LAST + 0.3, -24 + 0.2, 1.6), "SHRAPNEL FROM THE SIDE", pulse(t, T["fire"] + 1.6, T["guards"] - 0.2), 110, 100, 26, RED)
+        head("GUARDS", "ALLOWED TO SHOOT", T["shoot"], T["faces"] - 0.1, RED, ts=331.6)
+        a = ramp(t, T["faces"] + 3.4, T["faces"] + 4.2)
         o.tag((X_ZONE0 + 40, 0, 12), "EAST GERMANY", a, 0, -90, 28, dot=False)
         o.tag((-110, 0, 12), "WEST GERMANY", a, 0, -90, 28, dot=False)
-        o.text((W / 2, 150), "WHICH WAY DOES IT FACE?", "InterDisplay-Bold.otf", 52, TEXT, pulse(t, T["faces"] + 0.3, T["every"] - 0.2), "m", 1.0)
-        o.text((W / 2, 150), "EVERYTHING POINTS INWARD", "InterDisplay-Bold.otf", 52, AMBER, ramp(t, T["every"] + 0.6, T["every"] + 1.4), "m", 1.0)
-        o.text((W / 2, 216), "AT THE COUNTRY'S OWN PEOPLE", "Inter-SemiBold.otf", 24, TEXT, ramp(t, T["inward"], T["inward"] + 0.6), "m", 3.0)
-        a = ramp(t, T["inward"] + 0.3, T["inward"] + 1.2)
-        if a > 0:
-            for i, (x, s_) in enumerate(((X_ZONE1 + 115, "RESTRICTED ZONE"), (X_SIG, "SIGNAL FENCE"), (X_TOWER, "TOWERS"), (X_DOG, "DOGS"), (X_SAND, "SAND"),
-                                         ((X_MINE0 + X_MINE1) / 2, "MINES"), (X_LAST, "LAST FENCE"), (0, "BORDER"))):
-                q = cam.px((x, 0, 30))
-                if q: o.text((q[0], q[1] - 30 - 30 * (i % 2)), s_, "Inter-Bold.otf", 17, RED if x == 0 else TEXT, a, "m", 2.0)
-        o.note("Schematic composite · not to scale · minefields and fence-mounted devices were usually on different stretches", ramp(t, A0 + 2.0, A0 + 3.0))
+        o.text((W / 2, 150), "WHICH WAY DOES IT FACE?", "InterDisplay-Bold.otf", 52, TEXT, pulse(t, T["which"], T["every"] - 0.2), "m", 1.0)
+        o.text((W / 2, 150), "EVERYTHING POINTS INWARD", "InterDisplay-Bold.otf", 52, AMBER, ramp(t, T["inward"], T["inward"] + 0.6), "m", 1.0)
+        o.text((W / 2, 216), "AT THE COUNTRY'S OWN PEOPLE", "Inter-SemiBold.otf", 24, TEXT, ramp(t, 344.3, 344.9), "m", 3.0)
+        if t >= T["every"]:
+            for i, (x, s_, k) in enumerate(((X_ZONE1 + 115, "RESTRICTED ZONE", 2), (X_SIG, "SIGNAL FENCE", 0), (X_TOWER, "TOWERS", 2), (X_DOG, "DOGS", 2), (X_SAND, "SAND", 2),
+                                            ((X_MINE0 + X_MINE1) / 2, "MINES", 1), (X_LAST, "LAST FENCE", 0), (0, "BORDER", 2))):
+                t0 = (T["every"], 341.7, T["inward"] - 0.4)[k]; q = cam.px((x, 0, 30))
+                if q: o.text((q[0], q[1] - 30 - 30 * (i % 2)), s_, "Inter-Bold.otf", 17, RED if x == 0 else TEXT, ramp(t, t0, t0 + 0.7), "m", 2.0)
+        o.note("Schematic composite · not to scale · minefields and fence-mounted devices were usually on different stretches · figures are generic models", ramp(t, A0 + 2.0, A0 + 3.0))
         return R.end(o.im if o.used else None, bloom=1.0, fade=min(ramp(tt, 0, 0.6), 1 - ramp(tt, self.DUR - 0.5, self.DUR)))
 
 if __name__ == "__main__":

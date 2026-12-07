@@ -43,7 +43,7 @@ def on_street(x, y, m=0.0):
 
 def town(rng):
     g = Geo(); small = []; lamps = []
-    g.quads([[(-4000, -4000, 0), (4000, -4000, 0), (4000, 4000, 0), (-4000, 4000, 0)]], (0.13, 0.19, 0.17))
+    g.quads([[(-16000, -16000, 0), (16000, -16000, 0), (16000, 16000, 0), (-16000, 16000, 0)]], (0.13, 0.19, 0.17))
     for _ in range(260):                                                                   # Felder rings um die Stadt
         x, y = rng.uniform(-2600, 2600), rng.uniform(-1900, 2200); w, d = rng.uniform(90, 260), rng.uniform(70, 200)
         if -700 < x < 800 and -330 < y < 470: continue
@@ -199,15 +199,15 @@ class Alltag:
         # Gefangene als Lichter (200.000 = 2000 Lichter)
         i = np.arange(2000); self.pris = np.stack([JAIL[0] - 62 + (i % 80) * 1.57, JAIL[1] + 70 + (i // 80) * 1.57], 1)
         # Grenze am Horizont
-        g = Geo(); L = []
-        for x in np.arange(-1800, 1800.1, 5.0): g.box((x - 0.08, FENCE_Y - 0.08, 0), (x + 0.08, FENCE_Y + 0.08, 3.2), (0.50, 0.52, 0.55))
-        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-1800, FENCE_Y, z], [1800, FENCE_Y, z]], np.float32))
-        for x in np.arange(-1500, 1500.1, 300.0): tower(g, x + 40, FENCE_Y + 30, 9.0)
-        g.quads([[(-1800, FENCE_Y - 26, 0.05), (1800, FENCE_Y - 26, 0.05), (1800, FENCE_Y - 4, 0.05), (-1800, FENCE_Y - 4, 0.05)]], (0.42, 0.39, 0.31))
-        for x in np.arange(-1800, 1800.1, 5.0): g.box((x - 0.08, FENCE_Y - 30.08, 0), (x + 0.08, FENCE_Y - 29.92, 3.2), (0.50, 0.52, 0.55))
-        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-1800, FENCE_Y - 30, z], [1800, FENCE_Y - 30, z]], np.float32))
-        for x in np.arange(-1775, 1800, 50.0): g.box((x - 0.1, FENCE_Y + 13.9, 0), (x + 0.1, FENCE_Y + 14.1, 8.0), (0.4, 0.4, 0.42)); g.sphere((x, FENCE_Y + 14, 8.2), 0.45, (1.0, 0.92, 0.7), 3.0, 8, 5)
-        self.fposts, self.fwire = R.mesh(g), R.lines(L); self.fglow = R.lines([np.array([[-1800, FENCE_Y, 3.3], [1800, FENCE_Y, 3.3]], np.float32)])
+        g = Geo(); L = []; FX = 7000.0                                              # die Grenze endet nicht: laeuft beiderseits in den Dunst
+        for x in np.arange(-FX, FX + 0.1, 5.0): g.box((x - 0.08, FENCE_Y - 0.08, 0), (x + 0.08, FENCE_Y + 0.08, 3.2), (0.50, 0.52, 0.55))
+        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-FX, FENCE_Y, z], [FX, FENCE_Y, z]], np.float32))
+        for x in np.arange(-6900, 6900.1, 300.0): tower(g, x + 40, FENCE_Y + 30, 9.0)
+        g.quads([[(-FX, FENCE_Y - 26, 0.05), (FX, FENCE_Y - 26, 0.05), (FX, FENCE_Y - 4, 0.05), (-FX, FENCE_Y - 4, 0.05)]], (0.42, 0.39, 0.31))
+        for x in np.arange(-FX, FX + 0.1, 5.0): g.box((x - 0.08, FENCE_Y - 30.08, 0), (x + 0.08, FENCE_Y - 29.92, 3.2), (0.50, 0.52, 0.55))
+        for z in np.linspace(0.2, 3.1, 11): L.append(np.array([[-FX, FENCE_Y - 30, z], [FX, FENCE_Y - 30, z]], np.float32))
+        for x in np.arange(-4975, 5000, 50.0): g.box((x - 0.1, FENCE_Y + 13.9, 0), (x + 0.1, FENCE_Y + 14.1, 8.0), (0.4, 0.4, 0.42)); g.sphere((x, FENCE_Y + 14, 8.2), 0.45, (1.0, 0.92, 0.7), 3.0, 8, 5)
+        self.fposts, self.fwire = R.mesh(g), R.lines(L); self.fglow = R.lines([np.array([[-FX, FENCE_Y, 3.3], [FX, FENCE_Y, 3.3]], np.float32)])
         self.way = R.lines([np.array([[0, y, 1.0] for y in np.arange(-300, FENCE_Y, -10.0)], np.float32)])
         g = Geo()
         for i, (dx, h, c, sk) in enumerate(((-1.5, 1.30, (0.62, 0.46, 0.20), 0), (-0.4, 1.02, (0.30, 0.44, 0.64), 0), (0.9, 1.16, (0.74, 0.34, 0.30), 1))):
@@ -223,8 +223,8 @@ class Alltag:
              (378.6, (STASI[0], STASI[1], 12, 190, 24, 13)), (380.6, (STASI[0], STASI[1], 14, 170, 34, 12)), (384.6, (260, 60, 10, 820, 24, 36)),
              (386.2, (EST[0] - 70, -5, 8, 150, 4, 9)), (387.7, (px + 0.6, py + 1.2, 1.2, 11.5, -12, 16)), (391.8, (px + 0.6, py + 1.2, 1.2, 10.0, 12, 14)),
              (393.6, (px, py, 2, 130, 0, 42)), (397.4, (px, py, 2, 170, 12, 44)),
-             (398.8, (jx, jy, 6, 210, 150, 22)), (402.6, (jx, jy, 6, 180, 172, 20)), (404.0, (jx, jy + 60, 0, 240, 180, 44)), (407.6, (jx, jy + 62, 0, 215, 186, 40)),
-             (409.6, (0, -420, 10, 1000, 180, 15)), (418.4, (0, -520, 10, 880, 176, 13)),
+             (398.8, (jx, jy, 6, 210, 150, 22)), (402.6, (jx, jy, 6, 180, 172, 20)), (404.0, (jx, jy + 60, 0, 240, 180, 44)), (408.9, (jx, jy + 62, 0, 215, 186, 40)),
+             (410.8, (0, -420, 10, 1000, 180, 15)), (418.4, (0, -520, 10, 880, 176, 13)),
              (421.0, (90, FENCE_Y + 6, 3, 75, 24, 6)), (434.6, (-60, FENCE_Y + 6, 3, 60, -22, 5)),
              (438.6, (kx, ky - 70, 2.0, 120, 180, 9)), (440.4, (kx - 0.3, ky - 44.5, 1.1, 9.5, 174, 5)), (A1, (kx - 0.3, ky - 45.0, 0.95, 6.0, 186, 3.5))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
@@ -249,7 +249,7 @@ class Alltag:
         equal = pulse(ta, 367.9, 371.0, 0.6, 0.8); quiet = ramp(ta, 373.3, 376.4)
         bright = (self.wv * (1 - equal) + 0.95 * equal) * (1.25 - 0.66 * quiet); tone = self.wtone * (1 - equal) + equal
         C = np.where(lit[:, None], WARMC[None] * tone * bright[:, None] * 1.25, DARKC[None])
-        inf = self.r2 < 0.075 * ramp(ta, 381.2, 388.0)                              # Zutraeger: Anteil ist ein Sinnbild, keine Zahl
+        inf = self.r2 < 0.075 * ramp(ta, 384.5, 389.0)                              # Zutraeger: Anteil ist ein Sinnbild, keine Zahl
         C = np.where(inf[:, None], REDC[None] * (1.5 + 0.4 * np.sin(ta * 3.0 + self.r1[:, None] * 20)), C)
         rent = pulse(ta, 357.7, 359.5, 0.3, 0.5)
         if rent > 0: C = C * (1 + 0.8 * rent)
@@ -284,21 +284,21 @@ class Alltag:
         # ---- du und die drei
         if 385.5 < ta < 393.2:
             R.draw(self.you, glow=G(387.2, 392.0, 0.45))
-            for k, (a, b_) in enumerate(((385.9, 387.8), (387.8, 389.0), (389.0, 390.4))):
+            for k, (a, b_) in enumerate(((386.7, 387.8), (387.8, 389.0), (389.0, 390.4))):
                 R.draw(self.three[k], glow=tuple(max(x, y) for x, y in zip(G(a + 0.1, b_ + 0.2, 0.22, (1.0, 0.16, 0.12)), G(390.5, 392.2, 0.12, (1.0, 0.16, 0.12)))))
         # ---- Staatssicherheit: Linien in die Stadt
         th = pulse(ta, 380.6, 392.6, 0.4, 1.0)
         if th > 0: R.line(self.threads, RED, 2.0, 0.8 * th, 2.0, to=ramp(ta, 380.8, 385.6), depth=False)
         # ---- Gefangene
-        npz = int(2000 * ramp(ta, 404.3, 407.2)); pa = pulse(ta, 404.0, 409.0, 0.3, 0.8)
+        npz = int(2000 * ramp(ta, 405.3, 408.0)); pa = pulse(ta, 405.0, 410.2, 0.3, 0.8)
         if npz > 0 and pa > 0:
             R.draw(R.instances(self.pawns, np.concatenate([self.pris[:npz], np.full((npz, 1), 0.0), np.full((npz, 1), 0.55 * pa), np.tile((1.0, 0.30, 0.22), (npz, 1))], 1).astype(np.float32)), emis=1.2, lit=0)
         # ---- Grenze
         R.draw(self.fposts); R.line(self.fwire, (0.62, 0.66, 0.72), 1.2, 0.7, 0.5)
-        fg = max(pulse(ta, 408.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
+        fg = max(pulse(ta, 409.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
         R.line(self.fglow, RED, 3.4, fg, 2.6 * (0.8 + 0.2 * math.sin(ta * 3.0)), depth=False)
-        wy = pulse(ta, 409.8, 418.6, 0.4, 0.6)
-        if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 410.0, 413.4), dash=22.0, depth=False)
+        wy = pulse(ta, 410.8, 418.6, 0.4, 0.6)
+        if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 411.0, 414.0), dash=22.0, depth=False)
         if ta > 438.0: R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
 
         # ================================================= Schrift
@@ -309,47 +309,49 @@ class Alltag:
         def low(s, a, col=TEXT, size=34, y=950):
             o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
         P_ = lambda a, b_, fi=0.35, fo=0.45: pulse(ta, a, b_, fi, fo)
-        head("DID EVERYBODY WANT OUT?", P_(347.0, 353.3), "THAT ISN'T TRUE" if ta > 350.6 else None)
-        head("A PLACE YOU CAN LIVE", P_(353.5, 362.5), None)
+        head("DID EVERYBODY WANT OUT?", P_(348.6, 353.3), "THAT ISN'T TRUE" if ta > 350.6 else None)
+        head("A PLACE YOU CAN LIVE", P_(354.2, 362.5), None)
         o.tag((fx + 100, fy, 5.4), "A JOB FOR EVERYONE", P_(355.7, 357.6), 150, -110, 30, AMBER, sub="shift change at the factory gate")
         low("RENT COSTS NEXT TO NOTHING", P_(357.7, 359.4), AMBER)
         o.picture("kindergarten", ta, 359.7, 362.6, "r", 620, 190, "KINDERGARTEN FOR 9 OUT OF 10 CHILDREN")
         head("PLENTY OF PEOPLE SETTLE IN", P_(362.7, 370.8), "SOME TRULY BELIEVE IN THE IDEA" if ta > 364.6 else None)
         low("A COUNTRY WITH NO RICH AND NO POOR", P_(367.9, 370.8), AMBER, 38)
-        head("BUT IT COMES AT A PRICE", P_(371.1, 376.7), "KEEP YOUR MOUTH SHUT" if ta > 373.3 else None, RED)
-        o.picture("kueche", ta, 373.2, 376.9, "r", 660, 180)
-        head("THE STASI", P_(377.2, 384.6), "THE STATE'S SECRET POLICE", RED, 56)
-        o.picture("abhoeren", ta, 379.4, 384.2, "r", 600, 190, "TENS OF THOUSANDS OF OFFICERS")
+        head("BUT IT COMES AT A PRICE", P_(371.1, 376.7), "KEEP YOUR MOUTH SHUT" if ta > 374.3 else None, RED)
+        o.picture("kueche", ta, 374.3, 376.9, "r", 660, 180)
+        head("A SECRET POLICE", P_(377.9, 379.5, 0.35, 0.25), None, RED, 56)
+        head("THE STASI", P_(379.6, 384.6), "THE STATE'S SECRET POLICE", RED, 56)
+        o.picture("abhoeren", ta, 380.8, 384.4, "r", 600, 190, "TENS OF THOUSANDS OF OFFICERS")
         head("AND FAR MORE SECRET INFORMERS", P_(384.7, 391.7), "RED WINDOW = INFORMER (SHARE IS SYMBOLIC)" if ta < 387.6 else None, RED, 46)
-        for k, (lab, a, b_) in enumerate((("YOUR COLLEAGUE", 386.0, 387.8), ("YOUR NEIGHBOUR", 387.8, 389.0), ("YOUR BEST FRIEND", 389.0, 390.4))):
+        for k, (lab, a, b_) in enumerate((("YOUR COLLEAGUE", 386.7, 387.8), ("YOUR NEIGHBOUR", 387.8, 389.0), ("YOUR BEST FRIEND", 389.0, 390.4))):
             q = cam.px((self.pp[k + 1][0], self.pp[k + 1][1], 2.15))
             if q: o.text((q[0], q[1] - 34), lab, "Inter-Bold.otf", 26, RED, P_(a + 0.2, 391.7), "m", 2.0)
         q = cam.px((self.pp[0][0], self.pp[0][1], 2.15))
         if q: o.text((q[0], q[1] - 34), "YOU", "Inter-Bold.otf", 26, AMBER, P_(387.4, 391.7), "m", 2.0)
         low("YOU NEVER KNOW", P_(390.5, 391.8, 0.2, 0.3), TEXT, 40)
-        head("SAY THE WRONG THING", P_(392.1, 397.4), "NO UNIVERSITY · NO GOOD JOB", TEXT, 48)
-        o.picture("universitaet", ta, 392.3, 397.5, "r", 640, 190)
-        head("SAY IT OUT LOUD", P_(397.6, 402.7), "PRISON · UP TO 10 YEARS" if ta > 398.8 else None, RED, 48)
-        o.picture("zelle", ta, 399.2, 402.7, "r", 600, 190)
-        head("AROUND 200,000", P_(402.9, 407.6), "LOCKED UP FOR POLITICAL REASONS · OVER FOUR DECADES · ONE LIGHT = 100 PEOPLE", RED, 60)
-        head("AND YOU CAN'T SIMPLY LEAVE", P_(407.8, 418.4), None, TEXT, 48)
+        head("SAY THE WRONG THING", P_(392.1, 397.4), None if ta < 393.6 else "NO UNIVERSITY" if ta < 395.7 else "NO UNIVERSITY · NO GOOD JOB", TEXT, 48)
+        o.picture("universitaet", ta, 393.6, 397.5, "r", 640, 190)
+        head("SAY IT OUT LOUD", P_(397.6, 402.7), None if ta < 399.5 else "PRISON" if ta < 400.9 else "PRISON · UP TO 10 YEARS", RED, 48)
+        o.picture("zelle", ta, 399.5, 402.7, "r", 600, 190)
+        head("OVER FOUR DECADES", P_(402.9, 405.2, 0.35, 0.25), None, TEXT, 48)
+        head("AROUND 200,000", P_(405.3, 409.1), "LOCKED UP · ONE LIGHT = 100 PEOPLE" if ta < 407.7 else "LOCKED UP FOR POLITICAL REASONS · ONE LIGHT = 100 PEOPLE", RED, 60)
+        head("AND YOU CAN'T SIMPLY LEAVE", P_(409.3, 418.4), None, TEXT, 48)
         for i, (tt, s_) in enumerate(((411.3, "LEAVING WITHOUT PERMISSION"), (413.8, "TRYING TO LEAVE"), (415.8, "EVEN PREPARING TO LEAVE"))):
             a = P_(tt, 418.4)
             o.text((X + 2, 176 + 46 * i), s_, "Inter-Bold.otf", 29, TEXT, a, "l", 3.0); o.text((X + 560, 176 + 46 * i), "= A CRIME", "Inter-Bold.otf", 29, RED, a, "l", 3.0)
-        o.tag((0, FENCE_Y, 3.3), "THE BORDER", P_(409.4, 418.4), 170, -70, 30, RED)
+        o.tag((0, FENCE_Y, 3.3), "THE BORDER", P_(410.8, 418.4), 170, -70, 30, RED)
         # Zeitachse 1961 – 1979 – 1989
-        ax = P_(419.0, 438.4, 0.6, 0.6)
+        ax = P_(421.9, 438.4, 0.6, 0.6)
         if ax > 0:
             x0, x1, yy = 330, 1590, 930; xx = lambda yr: x0 + (x1 - x0) * (yr - 1961) / 28.0
             o.line([(x0, yy), (x1, yy)], (120, 132, 152), 3.0, ax * 0.8)
-            gr = ramp(ta, 429.6, 432.0); xn = xx(1961 + 18 * gr)
-            o.line([(x0, yy), (xn, yy)], RED, 7.0, ax * ramp(ta, 429.4, 429.8))
-            for yr, lab, t0, col in ((1961, "1961", 419.2, TEXT), (1979, "1979 · NOW", 425.5, AMBER), (1989, "1989", 421.9, TEXT_DIM)):
+            gr = ramp(ta, 429.9, 432.0); xn = xx(1961 + 18 * gr)
+            o.line([(x0, yy), (xn, yy)], RED, 7.0, ax * ramp(ta, 429.8, 430.2))
+            for yr, lab, t0, col in ((1961, "1961", 429.8, TEXT), (1979, "1979 · NOW", 428.5, AMBER), (1989, "1989", 424.2, TEXT_DIM)):
                 a = ax * ramp(ta, t0, t0 + 0.5); o.line([(xx(yr), yy - 14), (xx(yr), yy + 14)], col, 3.0, a); o.text((xx(yr), yy + 26), lab, "Inter-Bold.otf", 26, col, a, "m", 2.0)
-            o.text((xx(1989), yy - 62), "WE KNOW: IT COMES DOWN", "Inter-Bold.otf", 22, TEXT_DIM, ax * P_(421.9, 438.4), "m", 2.0)
-            o.text((xx(1984), yy - 30), "THEY DON'T  ?  ?  ?", "Inter-Bold.otf", 22, AMBER, ax * P_(425.6, 438.4), "m", 2.0)
-            o.text((xx(1970), yy - 34), "18 YEARS", "Inter-Bold.otf", 26, RED, ax * P_(430.0, 438.4), "m", 2.0)
-        head("EASY TO FORGET TODAY", P_(419.0, 429.6), "IN 1979 NOBODY KNOWS HOW THIS ENDS" if ta > 425.5 else None, TEXT, 48)
+            o.text((xx(1989), yy - 62), "WE KNOW: IT COMES DOWN", "Inter-Bold.otf", 22, TEXT_DIM, ax * P_(422.6, 438.4), "m", 2.0)
+            o.text((xx(1984), yy - 30), "THEY DON'T  ?  ?  ?", "Inter-Bold.otf", 22, AMBER, ax * P_(426.6, 438.4), "m", 2.0)
+            o.text((xx(1970), yy - 34), "18 YEARS", "Inter-Bold.otf", 26, RED, ax * P_(430.8, 438.4), "m", 2.0)
+        head("EASY TO FORGET TODAY", P_(420.0, 429.6), "IN 1979 NOBODY KNOWS HOW THIS ENDS" if ta > 428.5 else None, TEXT, 48)
         head("EVERY YEAR IT GETS TIGHTER", P_(432.0, 438.4), "NOBODY EXPECTS IT TO OPEN AGAIN. EVER." if ta > 434.8 else None, RED, 48)
         low("YOUR CHILDREN WILL GROW UP BEHIND THAT FENCE", P_(440.0, 445.6), TEXT, 36, 150)
         low("AND THEIR CHILDREN TOO", P_(443.3, 445.6), AMBER, 36, 204)
