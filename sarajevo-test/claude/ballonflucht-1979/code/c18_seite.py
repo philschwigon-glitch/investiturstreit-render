@@ -112,7 +112,7 @@ class Seite:
         K = [(A0, (zx - 2, zy - 1, zh + 9, 62, 24, 9)), (1443.0, (zx + 5.6, zy - 3.6, zh + 1.0, 12.5, 18, 9)), (C_HIDE, (zx + 5.4, zy - 3.8, zh + 1.0, 11.0, 6, 8)),
              (C_HIDE, (zx + 6.4, zy - 3.2, zh + 0.9, 9.0, -40, 10)), (C_EAST, (zx + 9.5, zy - 4.5, zh + 1.0, 15.0, -60, 12)),
              (C_EAST, (self.bx[0] + 2600, self.bx[1] + 300, 900, 5200, az + 62, 9)), (C_BACK, (self.bx[0] + 800, self.bx[1], 900, 4300, az + 80, 8)),
-             (C_BACK, (zx + 24, zy - 11, zh + 3.5, 42, -72, 11)), (C_KIDS, (zx + 30, zy - 13, zh + 3.5, 38, -66, 12)),
+             (C_BACK, (zx + 24, zy - 11, zh + 5.5, 36, -72, 8)), (C_KIDS, (zx + 30, zy - 13, zh + 5.0, 32, -66, 9)),
              (C_KIDS, (zx + 6.5, zy - 3.1, zh + 0.75, 6.4, -30, 8)), (C_WEST, (zx + 6.5, zy - 3.1, zh + 0.75, 5.4, -52, 9)),
              (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (C_FIELD, (-60000, 70000, 0, 690000, 0, 86)),
              (C_FIELD, (-4, 0, 1.1, 15, 28, 6)), (C_SMALL, (3, 0, 1.1, 13, 8, 8)),
@@ -122,7 +122,7 @@ class Seite:
              (C_FARM, (1.0, -1.0, 1.3, 19, 22, 11)), (1509.6, (0.1, -1.4, 1.35, 5.2, 4, 5)), (1512.6, (0.2, -1.4, 1.35, 5.6, -8, 6)), (C_ROAD, (2.0, -1.0, 1.4, 17, -34, 12)),
              (C_ROAD, (18, -3.4, 1.3, 16.5, 84, 7)), (1529.3, (17, -3.2, 1.2, 14.0, 80, 6)), (C_RUN, (15, -2.8, 1.2, 12.5, 74, 7)),
              (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (C_MAP, (13.2, -0.5, 1.2, 12, 4, 8)),
-             (C_MAP, (zx, zy, zh, 4200, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 17000, 0, 40)), (1562.2, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (C_JOY, (-10000, 30000, 0, 250000, 0, 62)),
+             (C_MAP, (zx, zy, zh, 4200, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 17000, 0, 40)), (1562.2, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (C_JOY, (-5000, 22000, 0, 150000, 0, 58)),
              (C_JOY, (zx + 6.4, zy - 4.0, zh + 1.1, 11.5, 150, 8)), (A1, (zx + 6.4, zy - 4.0, zh + 1.1, 9.5, 136, 9))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
@@ -279,7 +279,7 @@ class Seite:
             if ta < C_RUN:
                 o.picture("f-scheinwerfer", ta, 1521.4, 1529.0, "l", 600, 250)
                 head("ON THE ROAD: HEADLIGHTS", P(C_ROAD + 0.3, 1521.2), None, TEXT, 44)
-                low("HIDE · OR STEP OUT?", P(1523.4, 1526.3), AMBER, 34); low("IF IT'S THE WRONG CAR, IT'S OVER", P(1526.4, 1529.1), RED, 34)
+                head("HIDE · OR STEP OUT?", P(1523.4, 1529.1), "IF IT'S THE WRONG CAR, IT'S OVER" if ta > 1526.4 else None, AMBER, 44)
                 head("IT'S A POLICE CAR", P(1531.0, C_RUN - 0.1), "IN THE EAST, THE POLICE DRIVE CARS THAT ARE MADE IN THE EAST" if ta > 1533.0 else None, TEXT, 44)
             else:
                 head("THIS ONE IS AN AUDI", P(C_RUN + 0.1, 1544.9), "THEY RUN OUT INTO THE ROAD" if ta > 1540.6 else None, AMBER, 48)

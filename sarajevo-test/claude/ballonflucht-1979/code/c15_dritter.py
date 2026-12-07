@@ -376,7 +376,7 @@ class Dritter:
             if n > 0: D += np.concatenate([self.buy[sel, :2], np.full((n, 1), 800.0), (size * pop)[:, None], self.bcol[sel]], 1).tolist()
             R.ctx.disable(moderngl.DEPTH_TEST); R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=0.8, lit=0, zs=1.0); R.ctx.enable(moderngl.DEPTH_TEST)
         # der Wagen (vergroessert, damit er auf der Karte zu sehen ist)
-        ca = 1 - ramp(ld, 4.25, 4.6)
+        ca = 1 - ramp(ld, 4.6, 5.0)
         if ca > 0 and ta < 1177.5:
             p, ang = self.carpos(ta); s = max(d / 95.0, 1.0); M = umland.place(p[0], p[1], p[2] * zs + 0.4 * s, ang, s)
             R.lights = []; R.draw(self.car, M, zs=1.0, alpha=min(ca, 0.9999) if ca < 1 else 1.0, emis=1.6, glow=(0.20, 0.20, 0.18)); R.draw(self.beam, M, zs=1.0, alpha=0.11 * ca, lit=0, depth_write=False)
