@@ -172,7 +172,7 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
   weiter in 1920×1080. Weitere Schalter: `CRF`, `PRESET`, `OUTDIR` (relativ zum Projektordner), `WORKERS`.
   Aufruf: `SCALE=2 CRF=15 PRESET=medium WORKERS=4 OUTDIR=… python3 ausgabe/code/sXX.py video`.
   Geprüft an 108 Bildpaaren gegen 1080p. Tempo rund 2,5 Bilder/s mit 4 Prozessen.
-  **Speicher:** `s07` braucht 7,4 GB je Karte und bricht mit 4 und mit 2 Prozessen ab (16 GB) → `WORKERS=1` (rund 1,3 Bilder/s).
+  **Speicher:** `s07` braucht 7,4 GB je Karte und bricht mit 4 und mit 2 Prozessen ab (16 GB) auch mit `WORKERS=1` (Spitze um Bild 2950) → `WORKERS=0` rendert im selben Prozess (nur eine Kartenkopie); `FIRST=n` beginnt bei Bild n (an einem Schlüsselbild der abgebrochenen Datei ansetzen, Teile ohne Neukodierung verketten).
   Nach jedem Rendern die Bildzahl mit ffprobe prüfen (ein Abbruch liefert trotzdem eine abspielbare, zu kurze Datei).
 - **Zwei Fassungen** in `ausgabe/4k/` (nicht im Repo, je rund 0,9 GB): `sarajevo-1914-4k.mp4` (Musik −40/−40/−38/−38/−43 LUFS)
   und `sarajevo-1914-4k-musik-leiser.mp4` (jeder Abschnitt 5 dB leiser). Gleiches Bild, nur der Ton unterscheidet sich.
