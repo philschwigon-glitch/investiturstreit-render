@@ -94,6 +94,57 @@ def deutschland():
     json.dump(out, open(f"{ROOT}/data/deutschland-ne.json", "w"), separators=(",", ":"))
     print("deutschland", {k: len(v) for k, v in out.items()})
 
+def zonen():
+    """Besatzungszonen 1945 aus heutigen Bundeslaendern (Natural Earth), Baden-Wuerttemberg entlang einer von Hand
+    gesetzten Linie geteilt (ungefaehrer Verlauf der Zonengrenze suedlich der Autobahn Karlsruhe-Stuttgart-Ulm).
+    Abweichungen: Kreis Lindau (franz.), Bremen als US-Enklave ist enthalten, Amt Neuhaus, Gebietstausche.
+    Berlin: vier Sektoren aus den heutigen Ortsteilen (Geoportal Berlin / LOR-Ortsteile)."""
+    from shapely.geometry import shape, Polygon, mapping
+    from shapely.ops import unary_union
+    Z = {"us": {"Bayern", "Hessen", "Bremen"}, "uk": {"Schleswig-Holstein", "Hamburg", "Niedersachsen", "Nordrhein-Westfalen"},
+         "fr": {"Rheinland-Pfalz", "Saarland"}, "su": OST}
+    d = json.load(open(f"{ROH}/ne_10m_admin_1_states_provinces.geojson")); parts = {k: [] for k in Z}
+    line = [(8.10, 48.93), (8.45, 48.83), (8.60, 48.80), (8.85, 48.72), (8.92, 48.58), (9.15, 48.58), (9.45, 48.55), (9.70, 48.50), (9.85, 48.42), (10.00, 48.36), (10.05, 48.30)]
+    north = Polygon([(5, 48.93)] + line + [(12, 48.30), (12, 56), (5, 56)])
+    for f in d["features"]:
+        if f["properties"].get("iso_a2") != "DE": continue
+        nm = f["properties"]["name"]; g = shape(f["geometry"]).buffer(0)
+        if nm == "Baden-Württemberg": parts["us"].append(g.intersection(north)); parts["fr"].append(g.difference(north)); continue
+        if nm == "Berlin": continue
+        if nm == "Brandenburg": g = Polygon(max(g.geoms, key=lambda q: q.area).exterior) if g.geom_type == "MultiPolygon" else Polygon(g.exterior)
+        for k, names in Z.items():
+            if nm in names: parts[k].append(g)
+    def dump(g, nd=5):
+        polys = [g] if g.geom_type == "Polygon" else [q for q in g.geoms if q.geom_type == "Polygon"]
+        return [[[[round(x, nd), round(y, nd)] for x, y in r.coords] for r in [q.exterior, *q.interiors]] for q in polys if q.area > 1e-7]
+    out = {k: dump(unary_union([q.buffer(1e-4) for q in v]).buffer(-1e-4)) for k, v in parts.items()}
+    from shapely.ops import linemerge
+    U0 = {k: unary_union([q.buffer(1e-4) for q in v]).buffer(-1e-4) for k, v in parts.items()}
+    west0 = unary_union([U0[k].buffer(2e-4) for k in ("us", "uk", "fr")])
+    gl = west0.boundary.intersection(U0["su"].buffer(3e-3)); gl = linemerge(gl) if gl.geom_type != "LineString" else gl
+    gls = [gl] if gl.geom_type == "LineString" else list(gl.geoms)
+    gls = sorted([[[round(x, 5), round(y, 5)] for x, y in g.coords] for g in gls if g.length > 0.02], key=lambda L: -max(p[1] for p in L))
+    out["grenze"] = [L if L[0][1] > L[-1][1] else L[::-1] for L in gls]; print("grenze innen", [len(L) for L in out["grenze"]])
+    json.dump(out, open(f"{ROOT}/data/zonen.json", "w"), separators=(",", ":")); print("zonen", {k: len(v) for k, v in out.items()})
+    S = {"su": {"Pankow", "Lichtenberg", "Marzahn-Hellersdorf", "Treptow-Köpenick", "Mitte", "Friedrichshain"},
+         "fr": {"Reinickendorf", "Wedding", "Gesundbrunnen"},
+         "uk": {"Charlottenburg-Wilmersdorf", "Spandau", "Tiergarten", "Moabit", "Hansaviertel"},
+         "us": {"Steglitz-Zehlendorf", "Tempelhof-Schöneberg", "Neukölln", "Kreuzberg"}}
+    b = json.load(open(f"{ROH}/lor_ortsteile.geojson")); sp = {k: [] for k in S}
+    for f in b["features"]:
+        ot, bz = f["properties"]["OTEIL"], f["properties"]["BEZIRK"]
+        hit = [k for k, v in S.items() if ot in v] if bz in ("Mitte", "Friedrichshain-Kreuzberg") else [k for k, v in S.items() if bz in v]
+        assert len(hit) == 1, (ot, bz, hit)
+        sp[hit[0]].append(shape(f["geometry"]).buffer(0))
+    U = {k: unary_union([q.buffer(2e-5) for q in v]).buffer(-2e-5).simplify(3e-5) for k, v in sp.items()}
+    out = {k: dump(g, 6) for k, g in U.items()}
+    west = unary_union([U[k].buffer(3e-5) for k in ("us", "uk", "fr")]).buffer(-3e-5); west = max(west.geoms, key=lambda q: q.area) if west.geom_type == "MultiPolygon" else west
+    ring = list(west.exterior.coords); east = U["su"].buffer(2e-4)
+    from shapely.geometry import Point
+    out["mauer"] = [[round(x, 6), round(y, 6), int(east.contains(Point(x, y)))] for x, y in ring]
+    json.dump(out, open(f"{ROOT}/data/berlin.json", "w"), separators=(",", ":")); print("berlin", {k: len(v) for k, v in out.items()})
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "zonen": zonen(); sys.exit()
     deutschland(); dem(8, "weit")
     dem(11, "region"); dem(13, "start"); dem(13, "ziel"); grenze(); laender()

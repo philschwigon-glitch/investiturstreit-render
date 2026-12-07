@@ -30,7 +30,8 @@ def ground():
     def band(x0, x1, col, k=1.0):
         m = (X <= max(x0, x1)) & (X >= min(x0, x1)) & (np.abs(Y) < YW + 20)
         C[m] = C[m] * (1 - k) + np.array(col) * k
-    band(X_SAND + 3, X_SAND - 3, (0.44, 0.42, 0.34))                     # geharkter Sand
+    band(X_SIG, X_LAST, (0.30, 0.39, 0.32), 0.55)                         # gerodeter Streifen
+    band(X_SAND + 3, X_SAND - 3, (0.56, 0.53, 0.42))                     # geharkter Sand
     band(X_SAND + 16, X_SAND + 10, (0.34, 0.34, 0.36))                   # Fahrweg (Betonplatten)
     band(X_MINE0, X_MINE1, (0.25, 0.24, 0.22), 0.6)                      # Minenstreifen
     band(X_LAST - 4, 0, (0.17, 0.24, 0.21), 0.5)
@@ -114,19 +115,20 @@ class Grenze:
         # Zaeune
         g1, l1 = fence(X_SIG, 2.0); g2, l2 = fence(X_LAST, 3.2); g3, l3 = fence(X_MINE0 + 3, 2.2, step=4.0); g4, l4 = fence(X_MINE1 - 3, 2.2, step=4.0)
         self.posts = R.mesh(Geo.__new__(Geo)) if False else None
-        gg = Geo(); gg.p, gg.n, gg.c, gg.e = g1.p + g2.p + g3.p + g4.p, g1.n + g2.n + g3.n + g4.n, g1.c + g2.c + g3.c + g4.c, g1.e + g2.e + g3.e + g4.e
-        self.posts = R.mesh(gg)
+        gg = Geo(); gg.p, gg.n, gg.c, gg.e = g3.p + g4.p, g3.n + g4.n, g3.c + g4.c, g3.e + g4.e
+        self.p_sig, self.p_last, self.p_mid = R.mesh(g1), R.mesh(g2), R.mesh(gg)
         self.f_sig, self.f_last, self.f_mid = R.lines(l1), R.lines(l2), R.lines(l3 + l4)
         self.alarm_wire = R.lines([np.array([[X_SIG - 0.12, -YW, z], [X_SIG - 0.12, YW, z]], np.float32) for z in (0.25, 1.0, 1.95)])
         # Tuerme, Hunde, Laufleinen
         g = Geo(); self.tower_y = [-100.0, 10.0, 120.0]
         for y in self.tower_y: tower(g, X_TOWER, y, 9.0)
+        self.towers = R.mesh(g); g = Geo()
         self.dog_y = [-75.0, 55.0]
         for y in self.dog_y:
             dog(g, X_DOG, y, math.pi / 2)
             for yy in (y - 50, y + 50): g.box((X_DOG - 0.06, yy - 0.06, 0), (X_DOG + 0.06, yy + 0.06, 0.9), (0.5, 0.5, 0.5))
             g.box((X_DOG + 3.0, y - 12.7, 0), (X_DOG + 4.2, y - 11.3, 0.9), (0.36, 0.30, 0.24))        # Huette
-        self.things = R.mesh(g)
+        self.dogs = R.mesh(g)
         # Laufanlage: 100 m Drahtseil, 5 m Leine (Berliner Zeitung; Hoehe des Seils angenommen)
         self.dog_lines = R.lines([np.array([[X_DOG, y - 50, 0.8], [X_DOG, y + 50, 0.8]], np.float32) for y in self.dog_y] +
                                  [np.array([[X_DOG, y - 4.0, 0.8], [X_DOG, y + 0.4, 0.75]], np.float32) for y in self.dog_y])
@@ -155,7 +157,7 @@ class Grenze:
         g = Geo()
         parts = []
         for gx, gy in ((X_LAST + 16, -8), (X_LAST + 17.2, -6.4)):          # Blick nach Osten, ins eigene Land
-            g = Geo(); mo.person(g, 0.001, 0.0, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0)
+            g = Geo(); mo.person(g, 0.0, -0.001, 1.78, (0.33, 0.37, 0.30), (0.30, 0.34, 0.28), (0.25, 0.28, 0.22), 0, z=0)
             d = g.data(); d[:, 0] += gx; d[:, 1] += gy; parts.append(d)
         self.guards = R.mesh(np.concatenate(parts))
         self.rifles = R.lines([np.array([[X_LAST + 16 - 0.25, -8 + 0.1, 1.0], [X_LAST + 16 - 0.05, -8 - 0.25, 1.75]], np.float32)])
@@ -181,11 +183,11 @@ class Grenze:
         K = [(a, (280, 0, 0, 1100, 0, 89.4)), (279.4, (290, 0, 2, 520, 0, 22)),
              (283.6, (X_ZONE0 - 70, -10, 3, 170, 30, 15)), (293.8, (X_ZONE1 + 70, -10, 3, 170, 8, 14)),
              (297.2, (X_SIG - 60, 0, 3, 330, -10, 17)), (301.0, (X_SIG + 4, -8, 1.6, 42, -52, 9)),
-             (305.0, (X_TOWER, 0, 6, 95, -50, 10)), (309.6, (X_DOG, -75, 1.0, 24, -35, 10)),
+             (304.6, (X_TOWER, 4, 6, 64, -50, 9)), (306.5, (X_TOWER, 8, 7, 56, -40, 8)), (308.0, (X_DOG, -75, 0.8, 13, 38, 9)), (310.0, (X_DOG, -74, 0.8, 11, 52, 8)),
              (313.6, (X_SAND, -12, 0.5, 40, 15, 20)), (317.2, ((X_MINE0 + X_MINE1) / 2, -40, 0, 75, 30, 26)),
              (320.8, ((X_MINE0 + X_MINE1) / 2 - 10, -20, 0, 80, 44, 22)), (324.4, (X_LAST + 2, -20, 1.8, 26, -62, 7)),
              (328.6, (X_LAST + 3, -14, 1.8, 24, -82, 8)), (332.8, (X_LAST + 14, -8, 1.4, 20, -55, 8)),
-             (337.4, (250, 0, 4, 430, 0, 16)), (A0 + 70.6, (235, 0, 4, 400, 0, 18))]
+             (337.4, (250, 20, 4, 470, 0, 19)), (A0 + 70.6, (225, 20, 4, 430, 0, 23))]
         return campath(K, t)
 
     def frame(self, tt):
@@ -193,13 +195,18 @@ class Grenze:
         top = 1.0 - ramp(t, A0 + 0.6, A0 + 2.6)
         alarm = pulse(t, T["alarm"], T["towers"] + 0.3, 0.15, 0.6) * (0.55 + 0.45 * math.sin(t * 16))
         boom = pulse(t, T["fire"] + 1.6, T["fire"] + 2.6, 0.06, 0.8)
-        R.env.update(stars=1.0, sunCol=(0.50, 0.62, 0.90), skyCol=(0.17, 0.22, 0.34), sunDir=(0.35, -0.55, 0.75))
+        R.env.update(stars=1.0, sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), sunDir=(0.35, -0.55, 0.75))
         R.lights = [((X_TOWER, self.tower_y[1], 13.0), 60.0, (1.6 * alarm, 0.25 * alarm, 0.2 * alarm)),
                     ((X_ZONE0 - 40, -20, 8), 70.0, (0.55, 0.42, 0.26)), ((X_LAST + 1, -20, 1.6), 30.0, (2.6 * boom, 1.6 * boom, 0.8 * boom)),
                     ((X_LAST + 16, -8, 3.0), 12.0, (0.5, 0.42, 0.3))]
         R.hide = 0.0
-        R.begin(cam, fog=0.9 / max(d * 9, 900.0), sky=1.0)
-        R.draw(self.ground); R.draw(self.trees); R.draw(self.village); R.draw(self.posts); R.draw(self.things); R.draw(self.markers); R.draw(self.guards)
+        R.begin(cam, fog=0.9 / max(d * 13, 1400.0), sky=1.0)
+        AM = (1.0, 0.62, 0.18); T2 = T["every"]
+        G = lambda a, b, k=0.5, fin=0.0: tuple(c * k * max(pulse(t, a, b, 0.3, 0.8), pulse(t, T2 + fin, T2 + fin + 2.2, 0.3, 1.2)) for c in AM)
+        R.draw(self.ground); R.draw(self.trees); R.draw(self.village, glow=G(T["zone"], T["zone"] + 2.5, 0.22, 99)); R.draw(self.markers)
+        R.draw(self.p_sig, glow=G(T["fence"], T["touch"], 0.6, 0.0)); R.draw(self.p_mid, glow=G(T["mines"], T["mines"] + 2, 0.4, 1.2)); R.draw(self.p_last, glow=G(T["cones"], T["cones"] + 2.5, 0.6, 0.4))
+        R.draw(self.towers, glow=G(T["towers"], T["dogs"] + 0.3, 0.45, 0.2)); R.draw(self.dogs, glow=G(T["dogs"] + 0.2, T["sand"], 0.5, 0.2))
+        R.draw(self.guards, glow=G(T["guards"] + 1.6, T["faces"], 0.4, 99))
         R.line(self.road, (0.50, 0.47, 0.40), 5.0, 0.6, 0.5, meters=True)
         thin = 1.0 if d < 300 else 1.4
         hl = lambda a, b: 1.0 + 2.2 * pulse(t, a, b, 0.4, 0.8)
@@ -260,6 +267,12 @@ class Grenze:
         o.text((W / 2, 150), "WHICH WAY DOES IT FACE?", "InterDisplay-Bold.otf", 52, TEXT, pulse(t, T["faces"] + 0.3, T["every"] - 0.2), "m", 1.0)
         o.text((W / 2, 150), "EVERYTHING POINTS INWARD", "InterDisplay-Bold.otf", 52, AMBER, ramp(t, T["every"] + 0.6, T["every"] + 1.4), "m", 1.0)
         o.text((W / 2, 216), "AT THE COUNTRY'S OWN PEOPLE", "Inter-SemiBold.otf", 24, TEXT, ramp(t, T["inward"], T["inward"] + 0.6), "m", 3.0)
+        a = ramp(t, T["inward"] + 0.3, T["inward"] + 1.2)
+        if a > 0:
+            for i, (x, s_) in enumerate(((X_ZONE1 + 115, "RESTRICTED ZONE"), (X_SIG, "SIGNAL FENCE"), (X_TOWER, "TOWERS"), (X_DOG, "DOGS"), (X_SAND, "SAND"),
+                                         ((X_MINE0 + X_MINE1) / 2, "MINES"), (X_LAST, "LAST FENCE"), (0, "BORDER"))):
+                q = cam.px((x, 0, 30))
+                if q: o.text((q[0], q[1] - 30 - 30 * (i % 2)), s_, "Inter-Bold.otf", 17, RED if x == 0 else TEXT, a, "m", 2.0)
         o.note("Schematic composite · not to scale · minefields and fence-mounted devices were usually on different stretches", ramp(t, A0 + 2.0, A0 + 3.0))
         return R.end(o.im if o.used else None, bloom=1.0, fade=min(ramp(tt, 0, 0.6), 1 - ramp(tt, self.DUR - 0.5, self.DUR)))
 

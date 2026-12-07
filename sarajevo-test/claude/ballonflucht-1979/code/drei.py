@@ -317,7 +317,7 @@ class Renderer:
         self.lquad = ctx.buffer(np.array([0, -1, 1, -1, 0, 1, 1, -1, 1, 1, 0, 1], "f4").tobytes())
         self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
                         fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
-        self.lights = []; self.hide = 0.0
+        self.lights = []; self.hide = 0.0; self._ib = {}
 
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
@@ -326,8 +326,16 @@ class Renderer:
         n = 0
         if instances is not None:
             inst = np.asarray(instances, np.float32); n = len(inst)
-            spec.append((self.ctx.buffer(inst.tobytes()), "4f 3f/i", "inst", "tint"))
+            ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
+            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n)
+            return (vao, n)
         return (self.ctx.vertex_array(self.prog, spec), n)
+
+    def instances(self, mesh, inst):
+        """Exemplare eines Netzes neu setzen (hoechstens so viele wie beim Anlegen)."""
+        ib, cap = self._ib[id(mesh[0])]; inst = np.asarray(inst, np.float32)[:cap]
+        if len(inst): ib.write(inst.tobytes())
+        return (mesh[0], len(inst))
 
     def lines(self, P, closed=False):
         """Linienzug oder Liste von Linienzuegen -> Linienobjekt (Abschnitte mit Bogenlaenge)."""
@@ -364,7 +372,7 @@ class Renderer:
         lp = self.lprog
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
-    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0)):
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None):
         vao, n = mesh; p = self.prog; ctx = self.ctx
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
@@ -375,6 +383,8 @@ class Renderer:
         else:
             ctx.disable(moderngl.BLEND); self.ms.depth_mask = depth_write
         if n > 0: vao.render(instances=n)
+        elif count is not None:
+            if count > 0: vao.render(vertices=int(count))
         else: vao.render()
         self.ms.depth_mask = True
 

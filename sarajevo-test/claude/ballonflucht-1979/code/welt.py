@@ -184,3 +184,46 @@ class Welt:
                     cur = []
             if len(cur) > 1: lines.append(np.array(cur))
         return [np.concatenate([l, np.full((len(l), 1), z)], 1) for l in lines]
+
+    # ---------------------------------------------------------------------------------------------------
+    # Kartenplatten (Kapitel 1): Flaechen als Bloecke mit Seitenwaenden
+    def slab(self, polys, z0, z1):
+        g = Geo(); rings = []
+        for poly in polys:
+            vs, ends = [], []
+            for ring in poly:
+                x, y = proj([p[0] for p in ring[:-1]], [p[1] for p in ring[:-1]])
+                vs.append(np.stack([x, y], 1)); ends.append(sum(len(v) for v in vs))
+            v = np.concatenate(vs).astype(np.float64)
+            tri = earcut.triangulate_float64(v, np.array(ends, np.uint32))
+            if len(tri) < 3: continue
+            P = np.concatenate([v[tri], np.full((len(tri), 1), z1)], 1).reshape(-1, 3, 3)
+            g.tris(P, (1.0, 1.0, 1.0), 0.0, np.broadcast_to(np.array([0, 0, 1.0], np.float32), P.shape))
+            for r in vs:
+                a = np.concatenate([r, np.full((len(r), 1), z0)], 1); b = a.copy(); b[:, 2] = z1
+                g.quads(np.stack([a, np.roll(a, -1, 0), np.roll(b, -1, 0), b], 1), (0.62, 0.62, 0.62))
+                rings.append(np.concatenate([np.concatenate([r, r[:1]]), np.full((len(r) + 1, 1), z1)], 1))
+        return g, rings
+
+    def zones(self, z0=0.0, z1=7000.0):
+        d = json.load(open(f"{ROOT}/data/zonen.json"))
+        out = {k: self.slab(d[k], z0, z1) for k in ("us", "uk", "fr", "su")}
+        gr = []
+        for L in d["grenze"]:
+            x, y = proj([p[0] for p in L], [p[1] for p in L]); gr.append(np.stack([x, y, np.full(len(x), z1)], 1))
+        return out, gr
+
+    def berlin(self, z0=7000.0, z1=7900.0):
+        d = json.load(open(f"{ROOT}/data/berlin.json"))
+        out = {k: self.slab(d[k], z0, z1) for k in ("us", "uk", "fr", "su")}
+        m = np.array(d["mauer"]); x, y = proj(m[:, 0], m[:, 1])
+        return out, np.stack([x, y, np.full(len(x), z1)], 1), m[:, 2].astype(bool)
+
+def ribbon(L, h=1.0):
+    """Band entlang eines Linienzugs (je Abschnitt zwei Dreiecke hintereinander, damit es stueckweise wachsen kann)."""
+    L = np.asarray(L, np.float32); a, b = L[:-1], L[1:]; ta, tb = a.copy(), b.copy(); ta[:, 2] += h; tb[:, 2] += h
+    T = np.stack([a, b, tb, a, tb, ta], 1).reshape(-1, 3, 3)
+    return Geo().tris(T, (1.0, 1.0, 1.0), 1.0)
+
+def LL(lon, lat, z=0.0):
+    x, y = proj(lon, lat); return (float(x), float(y), z)
