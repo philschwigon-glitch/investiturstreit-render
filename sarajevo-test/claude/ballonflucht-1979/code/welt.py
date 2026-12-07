@@ -69,10 +69,10 @@ class Welt:
         return v
 
     # ---------------------------------------------------------------------------------------------------
-    def terrain(self, x0, x1, y0, y1, step, hole=None, canopy=0.0, tree_r=0.0, skirt=0.0):
+    def terrain(self, x0, x1, y0, y1, step, hole=None, canopy=0.0, tree_r=0.0, skirt=0.0, forest=True):
         xs = np.arange(x0, x1 + step * 0.5, step); ys = np.arange(y0, y1 + step * 0.5, step)
         X, Y = np.meshgrid(xs, ys); Z = self.height(X, Y)
-        F = self.forest(X, Y, soft=True)
+        F = self.forest(X, Y, soft=True) if forest else np.zeros_like(X)
         rr = np.hypot(X, Y)
         if canopy:
             Z = Z + canopy * F * np.clip((rr - tree_r) / 60.0, 0, 1)

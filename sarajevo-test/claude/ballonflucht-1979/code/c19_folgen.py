@@ -94,7 +94,7 @@ class Folgen:
         if C_INF <= ta < C_NUM:                                                       # ---- Karte: Zutraeger im Westen
             zs = 2.0; R.hide = 0.0; R.lights = []
             R.begin(cam, zs=zs, z0=0.0)
-            for m in (co.t_wide, co.t_far, co.t_mid, co.t_near): R.draw(m)
+            co.ground(d)
             R.draw(co.houses); R.line(co.border, RED, 3.6, 1.0, 2.4, depth=False)
             D = []
             for k, (sx, sy, t0) in enumerate(((-9000, 6000, 1603.4), (2000, 9000, 1603.9), (9000, 3000, 1604.4))):
@@ -112,7 +112,7 @@ class Folgen:
             h0 = co.h0; R.hide = 0.0
             R.lights = [((0, 0, h0 + 4.5), 120.0, (1.6, 0.9, 0.36))]
             R.begin(cam, zs=1.0, z0=0.0)
-            for m in (co.t_wide, co.t_far, co.t_mid, co.t_near): R.draw(m)
+            co.ground(d)
             R.draw(co.trees)
             M = np.eye(4); M[2, 3] = h0
             for e in co.env: R.draw(e, M, emis=0.5)

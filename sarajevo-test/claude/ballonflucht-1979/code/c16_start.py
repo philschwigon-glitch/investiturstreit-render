@@ -92,7 +92,7 @@ class Start:
                     ((0, 0, h0 + 2.6 + lift), 9.0, tuple(c * fire * 1.2 for c in (1.0, 0.7, 0.4))), ((2.4, -3.2, h0 + 6.0 + lift), 30.0, tuple(c * burn * 2.4 * flick for c in (1.0, 0.45, 0.15)))]
         if ta < C_RISE: R.lights[3] = ((16.0, -12.0, h0 + 5.0), 22.0, (0.9, 0.85, 0.75))
         R.begin(cam, zs=zs, z0=0.0)
-        for m in (co.t_wide, co.t_far, co.t_mid, co.t_near): R.draw(m)
+        co.ground(d)
         if d < 45000:
             R.draw(co.houses); R.line(co.roads_big, (0.50, 0.47, 0.40), 5.0, 0.55, 0.5, meters=True)
             if d < 9000: R.line(co.roads_small, (0.40, 0.38, 0.33), 2.4, 0.4, 0.5, meters=True)

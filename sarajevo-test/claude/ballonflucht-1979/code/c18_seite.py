@@ -147,7 +147,7 @@ class Seite:
                 head("THE WOMEN AND CHILDREN HIDE", P(1445.6, C_STAKE - 0.4), "THE TWO MEN SET OFF" if ta > 1447.7 else None, TEXT, 46)
                 o.note("Terrain: Mapzen terrain tiles · forest and figures are schematic", P(A0 + 0.6, C_STAKE - 0.5, 0.4, 0.4))
             else:
-                for m in (co.t_wide, co.t_far, co.t_mid, co.t_near): R.draw(m)
+                co.ground(d)
                 R.draw(self.patch)
                 R.draw(co.houses)
                 R.line(co.border, RED, 3.6, 1.0, 2.4, depth=False)

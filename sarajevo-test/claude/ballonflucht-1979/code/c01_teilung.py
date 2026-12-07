@@ -1,10 +1,10 @@
 """Kapitel 1 (1:08-4:36): 1945, vier Zonen, Berlin, zwei Staaten, Abwanderung, 1953, Mauerbau, die lange Grenze.
 Zeiten im Code sind Sekunden der Aufnahme (ta); die Szene beginnt bei A0."""
-import math, sys, os
+import math, sys, os, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
-from welt import Welt, LL, ribbon
+from welt import Welt, LL, ribbon, ROOT
 
 A0 = 68.2
 H = 7000.0                                   # Dicke der Kartenplatten
@@ -28,12 +28,52 @@ BERLIN, WBERLIN, MOSCOW = (13.40, 52.52), (13.30, 52.50), (37.62, 55.75)
 YEARS = [(1949, 129245), (1950, 197788), (1951, 165648), (1952, 182393), (1953, 331390), (1954, 184198), (1955, 252870),
          (1956, 279189), (1957, 261622), (1958, 204092), (1959, 143917), (1960, 199188), (1961, 155402)]
 
+PICS = [(76.5, 80.5), (100.3, 107.6), (109.7, 115.4), (134.1, 140.5), (149.3, 157.3), (161.0, 167.4), (181.2, 201.1), (210.8, 217.1)]
+
 def tank():
     g = Geo(); c = (0.30, 0.35, 0.27)
     g.box((-0.5, -0.27, 0.0), (0.5, -0.13, 0.16), (0.16, 0.18, 0.16)); g.box((-0.5, 0.13, 0.0), (0.5, 0.27, 0.16), (0.16, 0.18, 0.16))
     g.box((-0.46, -0.22, 0.08), (0.46, 0.22, 0.24), c)
     g.revolve([(0.17, 0.24), (0.15, 0.36), (0.05, 0.38)], 10, tuple(x * 1.1 for x in c), cap=True)
     g.box((0.10, -0.025, 0.28), (0.78, 0.025, 0.33), tuple(x * 0.9 for x in c))
+    g.box((0.30, -0.20, 0.22), (0.50, 0.20, 0.27), tuple(x * 0.85 for x in c)); g.box((-0.50, -0.20, 0.20), (-0.34, 0.20, 0.30), tuple(x * 0.8 for x in c))
+    for sy in (-0.275, 0.268):
+        for k in range(5): g.box((-0.42 + k * 0.2, sy, 0.02), (-0.30 + k * 0.2, sy + 0.007, 0.14), (0.28, 0.31, 0.27))
+    g.box((-0.06, -0.06, 0.381), (0.06, 0.06, 0.385), (1.0, 0.16, 0.12), 1.4)
+    return g
+
+def pawn():
+    """Spielfigur fuer Menschen (damit sie sich von den Geldpunkten unterscheiden)."""
+    g = Geo().revolve([(0.0, 0.0), (0.55, 0.0), (0.20, 1.45), (0.0, 1.5)], 8, (1, 1, 1), 1.0)
+    g.sphere((0, 0, 1.85), 0.42, (1, 1, 1), 1.0, 8, 5)
+    return g
+
+def arrow():
+    """Flacher Pfeil von x = 0 bis 1 (Breite 1), wird je Pfeil skaliert."""
+    g = Geo(); n = np.broadcast_to(np.array([0, 0, 1.0], np.float32), (3, 3, 3))
+    P = np.array([[(0, -0.28, 0), (0.72, -0.28, 0), (0.72, 0.28, 0)], [(0, -0.28, 0), (0.72, 0.28, 0), (0, 0.28, 0)], [(0.72, -0.62, 0), (1.0, 0, 0), (0.72, 0.62, 0)]], np.float32)
+    g.tris(P, (1, 1, 1), 1.0, n); return g
+
+def icon(kind):
+    """Sinnbilder fuer Fabrik, Hof, Laden und das Parteihaus (Einheit etwa 1)."""
+    g = Geo(); w = (0.86, 0.82, 0.74)
+    if kind == "fabrik":
+        g.box((-0.5, -0.3, 0), (0.5, 0.3, 0.42), w)
+        for k in range(3): g.box((-0.5 + k * 0.33, -0.3, 0.42), (-0.5 + k * 0.33 + 0.17, 0.3, 0.62), w)
+        g.revolve([(0.09, 0.0), (0.07, 1.25)], 8, (0.75, 0.70, 0.64), center=(0.36, 0.0, 0), cap=True)
+    elif kind == "hof":
+        g.box((-0.45, -0.28, 0), (0.45, 0.28, 0.38), w); P = []
+        for y0, y1 in ((-0.28, 0.28),):
+            P += [[(-0.5, -0.32, 0.38), (0.5, -0.32, 0.38), (0.5, 0, 0.75)], [(-0.5, -0.32, 0.38), (0.5, 0, 0.75), (-0.5, 0, 0.75)], [(0.5, 0.32, 0.38), (-0.5, 0.32, 0.38), (-0.5, 0, 0.75)], [(0.5, 0.32, 0.38), (-0.5, 0, 0.75), (0.5, 0, 0.75)]]
+        P = np.array(P, np.float32); N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True)
+        g.tris(P, (0.70, 0.62, 0.52), 0.0, np.repeat(N[:, None], 3, 1))
+        g.revolve([(0.16, 0.0), (0.16, 0.7), (0.0, 0.88)], 10, w, center=(0.72, 0.0, 0))
+    elif kind == "laden":
+        g.box((-0.4, -0.3, 0), (0.4, 0.3, 0.5), w); g.box((-0.46, -0.48, 0.5), (0.46, 0.34, 0.56), (0.70, 0.62, 0.52))
+        g.box((-0.3, -0.31, 0.12), (0.3, -0.30, 0.42), (1.0, 0.85, 0.5), 1.6)
+    else:
+        g.box((-0.5, -0.4, 0), (0.5, 0.4, 0.9), w); g.box((-0.22, -0.22, 0.9), (0.22, 0.22, 1.9), w)
+        g.revolve([(0.03, 1.9), (0.03, 2.5)], 6, w, cap=True)
     return g
 
 def train(n=5):
@@ -96,13 +136,25 @@ class Teilung:
         self.f3 = (s3, e3, rng.uniform(0, 1, m), rng.uniform(0.16, 0.22, m), np.full(m, 38e3))
         m = 160; e4 = Wc[rng.integers(0, len(Wc), m)] + jit(m, 25e3); s4 = np.stack([np.full(m, -1250e3), rng.uniform(-150e3, 420e3, m), np.full(m, H)], 1)
         self.f4 = (s4, e4, rng.uniform(0, 1, m), rng.uniform(0.20, 0.28, m), np.full(m, 110e3))
-        self.bars = [(np.array([-470e3, -170e3 + 46e3 * i, 0.0]), yr, v) for i, (yr, v) in enumerate(YEARS)]
+        self.bars = [(np.array([-470e3, -300e3 + 66e3 * i, 0.0]), yr, v) for i, (yr, v) in enumerate(YEARS)]
+        og, _ = w.slab(json.load(open(f"{ROOT}/data/ostgebiete.json")), 0.0, H); self.ostg = R.mesh(og)
+        self.pawn = Geo(); self.pawn = pawn(); self.pawns = R.mesh(self.pawn, np.zeros((900, 7), np.float32))
+        self.arrow = R.mesh(arrow())
+        AL, SU_ = (0.52, 0.70, 0.98), (0.98, 0.34, 0.26)
+        self.arrows = [(P((4.3, 52.3), H + 2500), P((9.6, 53.4), H + 2500), AL, 69.2), (P((4.2, 50.3), H + 2500), P((11.9, 51.4), H + 2500), AL, 69.5), (P((4.6, 48.7), H + 2500), P((11.2, 48.3), H + 2500), AL, 69.8),
+                       (P((20.6, 53.9), H + 2500), P((14.9, 53.4), H + 2500), SU_, 69.4), (P((20.4, 52.3), H + 2500), P((14.0, 52.5), H + 2500), SU_, 69.2), (P((19.8, 50.6), H + 2500), P((14.3, 51.1), H + 2500), SU_, 69.7)]
+        self.ic = {k: R.mesh(icon(k)) for k in ("fabrik", "hof", "laden", "partei")}
+        IC = [("fabrik", (12.37, 51.34)), ("fabrik", (12.92, 50.83)), ("fabrik", (11.63, 52.13)), ("fabrik", (14.33, 51.76)), ("hof", (12.3, 53.6)), ("hof", (13.6, 53.3)), ("hof", (11.2, 51.6)), ("hof", (13.3, 51.9)),
+              ("laden", (13.74, 51.05)), ("laden", (11.03, 50.98)), ("laden", (12.10, 54.09)), ("laden", (11.97, 51.48))]
+        self.icons = [(k, P(c, H + 300)) for k, c in IC]; self.pparty = P((13.40, 52.52), H + 900)
+        self.rays = [R.lines(np.linspace(self.pparty + np.array([0, 0, 52e3]), q + np.array([0, 0, 9e3]), 12)) for _, q in self.icons]
+        self.crowd = [(c + np.array([rng.normal(0, 9e3), rng.normal(0, 9e3), 600.0]), i) for i, c in enumerate(E) for _ in range(9)]
         self.zl = dict(us=P((10.9, 49.35), H), uk=P((8.7, 52.55), H), fr=P((7.45, 49.85), H), su=P((12.55, 51.55), H))
 
     def cam(self, ta):
         gx, gy = G0; bx, by = self.pb[:2]; W_ = (-300e3, -40e3); E_ = (-70e3, 165e3); tr = (self.rail_a + self.rail_b) / 2
         BV = (-170e3, 110e3, 90e3, 1380e3)
-        K = [(68.2, (-40e3, 60e3, 0, 1020e3, 0, 87)), (73.0, (gx, gy, 0, 1320e3, -8, 64)), (80.2, (gx, gy, 0, 1300e3, 8, 57)),
+        K = [(68.2, (-40e3, 60e3, 0, 1020e3, 0, 87)), (70.4, (gx + 90e3, gy + 20e3, 0, 1600e3, -4, 70)), (76.0, (gx + 90e3, gy + 10e3, 0, 1500e3, 4, 62)), (80.2, (gx + 40e3, gy, 0, 1380e3, 8, 57)),
              (87.4, (gx, gy, 0, 1260e3, -6, 54)), (91.0, (bx - 8e3, by, H, 120e3, 18, 50)), (95.4, (bx - 8e3, by, H, 100e3, 50, 46)),
              (98.4, (gx, gy, 0, 1320e3, 10, 60)), (104.0, (gx, gy, 0, 1300e3, 4, 58)), (107.5, (*W_, 0, 1040e3, 18, 52)), (119.2, (*W_, 0, 1000e3, 36, 49)),
              (123.0, (*E_, 0, 700e3, -24, 48)), (130.6, (*E_, 0, 670e3, -40, 46)), (132.6, (760e3, 330e3, 0, 2500e3, -6, 66)), (133.9, (760e3, 330e3, 0, 2550e3, -4, 66)),
@@ -112,7 +164,10 @@ class Teilung:
              (204.6, (*E_, 0, 720e3, -8, 52)), (216.6, (*E_, 0, 680e3, 12, 49)), (219.0, (*BV, -90, 40)), (237.6, (BV[0], BV[1], BV[2], 1320e3, -74, 41)),
              (240.4, (gx, gy, 0, 1320e3, -6, 62)), (249.4, (gx, gy, 0, 1280e3, 4, 60)), (253.4, (bx - 6e3, by - 2e3, H, 96e3, 12, 52)), (260.8, (bx - 6e3, by - 2e3, H, 84e3, 46, 44)),
              (264.4, (gx, gy, 0, 1340e3, 6, 62)), (273.6, (gx + 20e3, gy, 0, 1280e3, -8, 56)), (276.4, (-40e3, 40e3, 0, 560e3, -16, 34))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+        c = campath([(t - A0, v) for t, v in K], ta - A0)
+        sh = max(pulse(ta, a - 0.7, b + 0.2, 1.0, 1.0) for a, b in PICS)        # Karte rueckt nach links, solange rechts ein Bild steht
+        if sh <= 0: return c
+        a = math.radians(c.az); return Cam(c.target + np.array([math.cos(a), -math.sin(a), 0.0]) * 0.25 * c.dist * sh, c.dist, c.az, c.el, c.fov)
 
     def flow(self, f, tt, dens, size, col, out):
         s, e, ph, sp, arc = f; n = int(len(s) * min(1.0, max(0.0, dens)))
@@ -128,20 +183,31 @@ class Teilung:
         R.begin(cam, sky=0.55)
         R.draw(self.rest, lit=0, tint=(*RESTC, 1))
         # ---- Zonen: Farbe und Anheben beim Nennen
-        tz = dict(us=81.3, uk=82.9, fr=84.0, su=85.6)
+        tz = dict(us=81.1, uk=82.5, fr=83.4, su=85.2)
         two = ramp(ta, 140.6, 142.6)                                          # zwei Staaten: die drei Westzonen werden eine Flaeche
-        gw = pulse(ta, 106.0, 119.6, 0.8, 0.8); ge = pulse(ta, 119.6, 133.6, 0.8, 0.8)
+        gw = pulse(ta, 106.0, 119.6, 0.8, 0.8); ge = pulse(ta, 119.6, 133.6, 0.8, 0.8); eb = pulse(ta, 123.1, 125.8, 0.2, 0.5) * (0.5 + 0.5 * math.sin(ta * 9.0))
         for k in ("su", "uk", "us", "fr"):
-            u = ramp(ta, tz[k], tz[k] + 0.9); lift = 9000.0 * pulse(ta, tz[k], tz[k] + 1.9, 0.5, 0.9)
+            u = ramp(ta, tz[k], tz[k] + 0.4); lift = 9000.0 * pulse(ta, tz[k], tz[k] + 1.6, 0.3, 0.8)
             c = np.array(GREY) * (1 - u) + np.array(COL[k]) * u
             if k != "su": c = c * (1 - two) + np.array(WESTC) * two
             g = (gw if k != "su" else ge) * 0.10
             if k != "su" and ge > 0: c = c * (1 - 0.45 * ge)
             if k == "su" and gw > 0: c = c * (1 - 0.45 * gw)
+            if k == "su": c = c * (1 + 0.38 * eb)
             M = np.eye(4); M[2, 3] = lift
             R.draw(self.zone[k], M, tint=(*c, 1), glow=(g, g * 0.8, g * 0.6))
             a = 0.55 * (1 - two if k != "su" else 1.0) * ramp(ta, 80.4, 81.2)
             R.line(self.zring[k], (0.04, 0.05, 0.08), 1.6, a, 1.0, lift=lift + 120)
+        # ---- Gebiete oestlich von Oder und Neisse: 1945 noch Teil Deutschlands, dann unter polnische/sowjetische Verwaltung
+        og = ramp(ta, 78.8, 80.6); c = np.array(GREY) * (1 - og) + np.array((0.13, 0.16, 0.22)) * og
+        M = np.eye(4); M[2, 2] = 1 - 0.97 * og; R.draw(self.ostg, M, tint=(*c, 1))
+        # ---- 1945: die Armeen der Sieger ruecken von beiden Seiten vor (Pfeile sinnbildlich)
+        aa = pulse(ta, 69.0, 76.4, 0.4, 0.8)
+        if aa > 0:
+            for p0, p1, col, t0 in self.arrows:
+                u = ease(ramp(ta, t0, t0 + 2.6)); v = (p1 - p0)[:2]; L = float(np.hypot(*v)); e = v / L
+                M = np.eye(4); M[:2, 0] = e * L * max(u, 0.02); M[:2, 1] = np.array([-e[1], e[0]]) * 95e3; M[:3, 3] = p0
+                R.draw(self.arrow, M, lit=0, tint=(*col, 1), alpha=0.82 * aa, emis=0.0)
         # ---- Berlin: vier Sektoren
         tb = dict(us=91.9, uk=92.4, fr=92.9, su=91.9)
         if d < 700e3 or True:
@@ -158,10 +224,27 @@ class Teilung:
         if gr > 0:
             opn = pulse(ta, 157.0, 165.5, 0.6, 0.8)
             R.line(self.gline, (1.0, 0.86, 0.80), 2.6, gr * (1 - 0.5 * ramp(ta, 262, 266)), 1.0, dash=7000.0, depth=False)
+        cl = pulse(ta, 201.0, 266.9, 2.0, 0.3)
+        if cl > 0: R.line(self.gline, RED, 3.2, 0.9 * cl, 1.8, depth=False)
         if shut > 0:
             R.line(self.gline, RED, 4.5, 1.0, 2.6, to=shut, depth=False)
             M = np.eye(4); M[2, 2] = 16000.0 * ramp(ta, 267.5, 275.0); M[2, 3] = H * (1 - M[2, 2])
             R.draw(self.gwall, M, alpha=0.5, emis=1.3, lit=0, tint=(1.0, 0.30, 0.24, 1), count=int(self.gn * shut) // 6 * 6)
+        # ---- Ost: eine Partei entscheidet; Fabriken, Hoefe, Laeden gehen an den Staat (Sinnbilder, Orte frei gewaehlt)
+        pa = pulse(ta, 122.9, 133.8, 0.5, 0.8)
+        if pa > 0:
+            bl = 0.5 + 0.5 * math.sin(ta * 5.0)
+            M = np.diag([30e3 * pa, 30e3 * pa, 30e3 * pa, 1.0]); M[:3, 3] = self.pparty
+            R.draw(self.ic["partei"], M, tint=(0.80, 0.20, 0.16, 1), glow=tuple(x * (0.25 + 0.25 * bl) for x in (1.0, 0.3, 0.2)))
+            tk = dict(fabrik=125.8, hof=126.5, laden=127.2)
+            for i, (k, q) in enumerate(self.icons):
+                u = ease(ramp(ta, tk[k] + 0.08 * (i % 4), tk[k] + 0.5 + 0.08 * (i % 4))) * pa
+                if u <= 0: continue
+                st = ramp(ta, 128.2 + 0.2 * i, 128.7 + 0.2 * i)
+                c = mix(np.array((0.92, 0.84, 0.66)), np.array((0.86, 0.22, 0.17)), st)
+                M = np.diag([31e3 * u, 31e3 * u, 31e3 * u, 1.0]); M[:3, 3] = q
+                R.draw(self.ic[k], M, tint=(*c, 1), glow=tuple(x * 0.25 * pulse(ta, 128.2 + 0.2 * i, 129.4 + 0.2 * i, 0.2, 0.6) for x in (1.0, 0.3, 0.2)))
+                if st > 0: R.line(self.rays[i], RED, 2.2, 0.75 * pa, 1.8, to=st, depth=False)
         # ---- Moskau
         a = pulse(ta, 131.0, 135.6, 0.3, 1.2)
         if a > 0: R.line(self.moscow, RED, 3.4, a, 2.4, to=ramp(ta, 131.2, 133.2), depth=False)
@@ -195,7 +278,7 @@ class Teilung:
                 if u <= 0: continue
                 hot = pulse(ta, bar_t(i), bar_t(i) + 3.5, 0.2, 1.5) if i in (0, 1, 4) else 0.0
                 h = v / 331390.0 * 290e3 * u * bv; c = mix(np.array((0.90, 0.80, 0.60)), np.array((1.0, 0.62, 0.20)), hot)
-                M = np.diag([34e3, 34e3, max(h, 1.0), 1.0]); M[:3, 3] = p
+                M = np.diag([38e3, 38e3, max(h, 1.0), 1.0]); M[:3, 3] = p
                 R.draw(self.bar, M, tint=(*c, 1), emis=0.0, glow=tuple((0.10 + 0.22 * hot) * x for x in (1.0, 0.72, 0.36)))
                 self.bartop.append((i, p + np.array([0, 0, h]), u))
         # ---- Mauer in Berlin
@@ -218,10 +301,15 @@ class Teilung:
             n = len(self.E); on = np.clip((ta - 204.8) * 9.0 - np.arange(n), 0, 1); fl = 0.8 + 0.2 * np.sin(ta * 7 + np.arange(n) * 1.7)
             marks.append(np.concatenate([self.E + np.array([0, 0, 600.0]), (6800.0 * up * on * fl)[:, None], np.broadcast_to(np.array((1.0, 0.70, 0.22), np.float32), (n, 3))], 1))
         self.flow(self.f4, ta, pulse(ta, 115.3, 120.4, 1.0, 1.0), sz * 1.1, (1.0, 0.78, 0.30), dots)
-        self.flow(self.f1, ta, pulse(ta, 158.5, 204.0, 3.0, 3.0) * (0.45 + 0.55 * ramp(ta, 172.0, 176.0)), sz, WARM, dots)
+        ppl = []
+        self.flow(self.f1, ta, pulse(ta, 158.5, 204.0, 3.0, 3.0) * (0.45 + 0.55 * ramp(ta, 172.0, 176.0)), sz * 1.25, (1.0, 0.96, 0.88), ppl)
         late = pulse(ta, 201.0, 251.5, 3.0, 1.6) * (1 - 0.75 * pulse(ta, 210.0, 216.5, 0.8, 0.8))
-        self.flow(self.f2, ta, late * (0.45 + 0.25 * ramp(ta, 221.5, 226.0)), sz, WARM, dots)
-        self.flow(self.f3, ta, late * 0.8, sz, WARM, dots)
+        self.flow(self.f2, ta, late * (0.45 + 0.25 * ramp(ta, 221.5, 226.0)), sz * 1.25, (1.0, 0.96, 0.88), ppl)
+        self.flow(self.f3, ta, late * 0.8, sz * 1.25, (1.0, 0.96, 0.88), ppl)
+        if up > 0:                                                            # Menschenmengen 1953, weichen vor den Panzern zurueck
+            sc = ramp(ta, 211.0, 214.0); C = np.array([c + (c - self.E[i]) * 1.6 * sc for c, i in self.crowd]); n = len(C)
+            ppl.append(np.concatenate([C, np.full((n, 1), sz * 0.75 * up * (1 - 0.6 * sc)), np.broadcast_to(np.array((1.0, 0.78, 0.36), np.float32), (n, 3))], 1))
+        if ppl: R.draw(R.instances(self.pawns, np.concatenate(ppl)[:900]), emis=0.55, lit=0)
         if marks: R.draw(R.instances(self.marks, np.concatenate(marks)), emis=1.1, lit=0)
         if dots: R.draw(R.instances(self.dots, np.concatenate(dots)), emis=0.45, lit=0)
 
@@ -249,7 +337,13 @@ class Teilung:
         if yr: o.text((W - 96, 78), yr, "InterDisplay-Bold.otf", 76, AMBER if yr in ("1953",) and ta < 221 else TEXT, ya, "r", 2.0)
         # 1945
         head("THE WAR IS OVER", pulse(ta, 69.6, 76.2), "GERMANY STARTED IT · GERMANY LOST IT" if ta > 73.0 else None)
+        a = pulse(ta, 70.2, 76.2)
+        at(P((6.2, 51.3), H + 2500), "WESTERN ALLIES", a, 22, (160, 200, 255)); at(P((18.6, 51.7), H + 2500), "RED ARMY", a, 22, (255, 140, 120))
+        o.tag(self.pb + np.array([0, 0, 3000.0]), "BERLIN", pulse(ta, 71.3, 76.2), 60, -150, 30, AMBER, sub="30 April: Hitler kills himself in his bunker")
+        o.text((W / 2, 950), "8 MAY 1945 · GERMANY SURRENDERS", "Inter-Bold.otf", 32, TEXT, pulse(ta, 73.6, 76.2), "m", 3.0)
         head("A COUNTRY IN RUINS", pulse(ta, 76.5, 80.3))
+        o.picture("truemmer", ta, 76.5, 80.5, "r", 700, 170)
+        at(P((17.0, 52.9), 2000.0), "EAST OF THE ODER AND NEISSE", pulse(ta, 79.6, 87.4), 22, TEXT, sub="placed under Polish and Soviet administration")
         head("FOUR WINNERS", pulse(ta, 80.5, 87.5), "FOUR OCCUPATION ZONES")
         names = dict(us="AMERICAN", uk="BRITISH", fr="FRENCH", su="SOVIET")
         for k in names:
@@ -262,15 +356,21 @@ class Teilung:
                 at(self.pb + np.array([off[0], off[1], 900.0]), names[k], a * (1.0 if ta > tb[k] else 0.0), 19)
         o.text((W / 2, 900), "“THIS IS ONLY TEMPORARY”", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 93.9, 97.0), "m", 2.0)
         head("THEY AGREE ON ONE THING", pulse(ta, 97.2, 104.0), "HITLER HAD TO GO" if ta > 100.4 else None)
+        o.picture("hitler-weg", ta, 100.3, 104.1, "r", 700, 170)
+        head("ON EVERYTHING ELSE", pulse(ta, 104.2, 106.1), "THEY WANT THE OPPOSITE", AMBER)
+        o.picture("gegenteil", ta, 104.2, 107.6, "r", 700, 170)
         # West / Ost
         head("THE WEST", pulse(ta, 106.2, 119.4), "A GERMANY LIKE THEIR OWN COUNTRIES", (140, 190, 255))
-        for i, (tt, s) in enumerate(((109.8, "FREE ELECTIONS"), (111.0, "SEVERAL PARTIES"), (112.3, "PRIVATE SHOPS AND COMPANIES"), (115.5, "AMERICAN MONEY TO REBUILD"))):
-            item(i, s, pulse(ta, tt, 119.4), AMBER if i == 3 else TEXT, 196)
+        o.picture("westen", ta, 109.7, 115.4, "r", 700, 170, "FREE ELECTIONS · SEVERAL PARTIES" if ta < 112.2 else "SHOPS AND COMPANIES IN PRIVATE HANDS")
+        o.text((W / 2, 950), "AMERICAN MONEY TO GET THE PLACE BACK ON ITS FEET", "Inter-Bold.otf", 30, AMBER, pulse(ta, 115.6, 119.4), "m", 3.0)
         head("THE EAST", pulse(ta, 119.8, 133.7), "A GERMANY BUILT LIKE THE SOVIET UNION", (255, 130, 110))
-        for i, (tt, s) in enumerate(((123.1, "ONE PARTY DECIDES EVERYTHING"), (125.9, "FACTORIES"), (126.6, "FARMS"), (127.3, "SHOPS"), (128.3, "→ ALL GO TO THE STATE"))):
-            item(i, s, pulse(ta, tt, 133.7), RED if i == 4 else TEXT, 196)
+        o.tag(self.pparty + np.array([0, 0, 60e3]), "ONE PARTY", pulse(ta, 123.2, 133.6), 150, -50, 32, RED, sub="decides everything")
+        for k, lab, tt in ((0, "FACTORIES", 125.9), (4, "FARMS", 126.6), (8, "SHOPS", 127.3)):
+            at(self.icons[k][1] + np.array([0, 0, 62e3]), lab, pulse(ta, tt, 133.6), 28, AMBER if ta < 128.2 + 0.2 * k else RED)
+        o.text((W / 2, 950), "PIECE BY PIECE, THEY ALL GO TO THE STATE", "Inter-Bold.otf", 32, RED, pulse(ta, 128.1, 131.0), "m", 3.0)
         o.tag(self.pm, "MOSCOW", pulse(ta, 131.2, 135.2), -90, -70, 30, RED, sub="where the big decisions are made")
-        head("FOUR YEARS OF ARGUMENT", pulse(ta, 134.0, 140.4), "THEN THEY GIVE UP" if ta > 136.7 else None)
+        head("FOUR YEARS OF ARGUMENT", pulse(ta, 134.0, 140.4), "THEN THEY GIVE UP" if ta > 136.7 else "THE FOUR WINNERS CANNOT AGREE")
+        o.picture("streit", ta, 134.1, 140.5, "r", 700, 170)
         head("TWO GERMAN STATES", pulse(ta, 140.7, 157.2), None)
         a = pulse(ta, 142.9, 157.3)
         at(P((8.1, 50.3), H), "WEST GERMANY", a, 30, sub="Federal Republic of Germany")
@@ -282,9 +382,9 @@ class Teilung:
             f = font("Inter-Medium.otf", 20); wd = sum(f.getlength(s) for s, _ in parts) / QS; x = q[0] - wd / 2
             for s, c in parts:
                 o.text((x, q[1] + 24), s, "Inter-Medium.otf", 20, c, a, "l", 0.0); x += f.getlength(s) / QS
-        o.text((W / 2, 900), "THE ONLY DEMOCRATIC THING IS THE NAME", "Inter-Bold.otf", 32, TEXT, pulse(ta, 149.4, 152.6), "m", 3.0)
-        o.text((W / 2, 900), "PEOPLE VOTE · THE RESULT IS SETTLED BEFORE THEY DO", "Inter-Bold.otf", 32, TEXT, pulse(ta, 152.8, 157.3), "m", 3.0)
+        o.picture("scheinwahl", ta, 149.3, 157.3, "r", 700, 170, "THE ONLY DEMOCRATIC THING IS THE NAME" if ta < 152.7 else "THE RESULT IS SETTLED BEFORE THEY VOTE")
         head("THE BORDER IS STILL OPEN", pulse(ta, 157.6, 164.5), "GET ON A TRAIN AND GO" if ta > 161.0 else None)
+        o.picture("bahnsteig", ta, 161.0, 167.4, "r", 640, 190, "PEOPLE ARE LEAVING")
         # Zahlen
         head("EAST → WEST", pulse(ta, 165.0, 180.7), "PEOPLE MOVING, PER YEAR")
         head("1953: 331,000 LEAVE", pulse(ta, 217.4, 221.3), None, AMBER)
@@ -292,21 +392,21 @@ class Teilung:
         for i, top, u in getattr(self, "bartop", []):
             p, yr_, v = self.bars[i]; qb = cam.px(p + np.array([30e3, 0, 0])); qt = cam.px(top)
             lab = {0: "129,000", 1: "ALMOST 200,000", 4: "331,000"}.get(i)
-            if qb: o.text((qb[0], qb[1] + 8), str(yr_) if (i in (0, 1, 4) and ta < 225) or (ta >= 225 and i % 2 == 0) else "", "Inter-Bold.otf", 20, TEXT_DIM, u * bv, "m", 0.5)
+            if qb: o.text((qb[0], qb[1] + 8), str(yr_), "Inter-Bold.otf", 19, TEXT_DIM, u * bv, "m", 0.5)
+            if qt and i in (0, 1, 4, 7, 10, 12) and not (lab and ta < {0: 173.4, 1: 180.7, 4: 225.6}.get(i, 0)): o.text((qt[0], qt[1] - 26), "%d,000" % round(v / 1000), "Inter-SemiBold.otf", 15, TEXT, u * bv * 0.9, "m", 0.3)
             if qt and lab: o.text((qt[0], qt[1] - 44), lab, "Inter-Bold.otf", 27, AMBER, u * bv * pulse(ta, bar_t(i) + 0.4, {0: 173.4, 1: 180.7, 4: 225.6}[i], 0.4, 0.5), "m", 1.0)
-        item(0, "EVERY SINGLE YEAR:", pulse(ta, 176.6, 180.7), TEXT_DIM, 196)
-        item(1, "A WHOLE CITY'S WORTH OF PEOPLE", pulse(ta, 178.3, 180.7), TEXT, 196)
+        o.text((W / 2, 950), "EVERY SINGLE YEAR: A WHOLE CITY'S WORTH OF PEOPLE", "Inter-Bold.otf", 32, TEXT, pulse(ta, 176.6, 180.7), "m", 3.0)
         # Gruende
         head("WHY?", pulse(ta, 180.9, 201.0), None)
-        for i, (tt, s) in enumerate(((181.6, "FARMS TAKEN FROM FARMERS"), (185.0, "WORKSHOPS TAKEN FROM CRAFTSMEN"), (187.5, "FAITH OR OPINION CAN MEAN TROUBLE"), (191.3, "NOT ENOUGH FOOD IN THE SHOPS"))):
-            item(i, s, pulse(ta, tt, 201.0), TEXT, 176)
-        a = pulse(ta, 194.5, 201.0); o.text((X + 2, 176 + 42 * 4 + 24), "ACROSS THE BORDER", "Inter-SemiBold.otf", 21, (140, 190, 255), a, "l", 3.0)
-        for i, (tt, s) in enumerate(((197.9, "FULL SHELVES"), (199.4, "RISING WAGES"))):
-            item(i, s, pulse(ta, tt, 201.0), (190, 220, 255), 176 + 42 * 4 + 62)
+        o.picture("enteignung", ta, 181.2, 187.4, "r", 700, 170, "FARMS TAKEN FROM FARMERS" if ta < 185.0 else "WORKSHOPS TAKEN FROM CRAFTSMEN")
+        o.picture("glaube", ta, 187.4, 191.2, "r", 700, 170, "FAITH OR OPINION CAN MEAN TROUBLE")
+        o.picture("schlange", ta, 191.2, 196.3, "r", 700, 170, "NOT ENOUGH FOOD IN THE SHOPS")
+        o.picture("schaufenster", ta, 196.3, 201.1, "r", 700, 170, "ACROSS THE BORDER: FULL SHELVES · RISING WAGES")
         # 1953
         head("PEOPLE HAVE HAD ENOUGH", pulse(ta, 201.6, 210.4), "PROTESTS IN HUNDREDS OF TOWNS" if ta > 205.2 else None)
         o.text((W / 2, 900), "THEY WANT FREE ELECTIONS", "Inter-Bold.otf", 34, AMBER, pulse(ta, 208.4, 210.6), "m", 3.0)
         head("THE ANSWER: SOVIET TANKS", pulse(ta, 210.7, 217.1), "THE UPRISING IS CRUSHED" if ta > 213.2 else None, RED)
+        o.picture("juni-1953", ta, 210.8, 217.1, "r", 640, 190, "17 JUNE 1953")
         # 1961
         a = pulse(ta, 225.9, 233.6)
         if a > 0:
@@ -318,6 +418,10 @@ class Teilung:
         o.text((W - 96, 378), "DOCTORS · TEACHERS · ENGINEERS", "Inter-SemiBold.otf", 22, TEXT_DIM, pulse(ta, 230.6, 233.6), "r", 3.0)
         o.text((W - 96, 222), "NEAR THE END:", "Inter-SemiBold.otf", 22, TEXT_DIM, pulse(ta, 233.9, 237.7), "r", 3.0)
         o.text((W - 96, 256), "CLOSE TO 1,000 PEOPLE A DAY", "Inter-Bold.otf", 32, AMBER, pulse(ta, 233.9, 237.7), "r", 3.0)
+        o.text((W - 96, 300), "SUMMER 1961 · THE 1961 BAR ENDS ON 13 AUGUST", "Inter-SemiBold.otf", 19, TEXT_DIM, pulse(ta, 234.4, 237.7), "r", 2.0)
+        a = pulse(ta, 221.8, 249.2)
+        o.tag(self.grenze[len(self.grenze) // 2], "INNER BORDER", a, -150, 40, 22, RED, sub="closed since 1952")
+        o.tag(self.pwb + np.array([0, 0, 2000.0]), "WEST BERLIN", a, 110, 70, 24, AMBER, sub="the last open door · from here by plane to the West")
         head("TWO OPTIONS", pulse(ta, 238.2, 249.3), "FOR A STATE PEOPLE ARE RUNNING AWAY FROM")
         item(0, "1   BECOME A PLACE THEY WANT TO STAY", pulse(ta, 240.6, 249.3), TEXT, 196)
         item(1, "2   LOCK THEM IN", pulse(ta, 244.8, 249.3), RED, 196)
@@ -330,7 +434,8 @@ class Teilung:
         o.tag(self.grenze[0] + np.array([0, 15e3, 0]), "BALTIC SEA", pulse(ta, 269.4, 276.4, 0.4, 0.1), 110, -70, 26)
         o.tag(self.grenze[-1] + np.array([-25e3, -40e3, 0]), "BAVARIA", pulse(ta, 272.6, 276.4, 0.4, 0.1), -110, 70, 26)
         # Quellenzeilen
-        o.note("Zones drawn from today's state borders (Natural Earth); south-west zone line approximate · lands east of the Oder–Neisse line not shown", pulse(ta, 80.6, 87.4) + pulse(ta, 97.2, 133.0))
+        o.note("Zones from today's state borders (Natural Earth); south-west zone line approximate · eastern territories: 1920 borders (historical-basemaps), East Prussia approximate · arrows symbolic", pulse(ta, 69.2, 87.4))
+        o.note("Zones drawn from today's state borders (Natural Earth); south-west zone line approximate · icons are symbols, places chosen freely", pulse(ta, 97.2, 133.0))
         o.note("Sectors drawn from today's Berlin districts (Geoportal Berlin)", pulse(ta, 88.5, 96.6) + pulse(ta, 252.0, 261.0))
         o.note("Train schematic · border line from today's state borders", pulse(ta, 158.0, 164.6))
         o.note("Registered arrivals from East Germany per year (West German emergency reception procedure); 1961 up to 13 August", pulse(ta, 168.0, 180.6) + pulse(ta, 217.4, 237.6))

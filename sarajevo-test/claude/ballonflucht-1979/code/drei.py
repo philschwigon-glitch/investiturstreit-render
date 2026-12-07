@@ -485,6 +485,28 @@ class Overlay:
         self.text((ox, ty - size * 0.62), s, fnt, size, fill, alpha, anchor, spacing)
         if sub: self.text((ox, ty + size * 0.55), sub, "Inter-Medium.otf", size * 0.66, TEXT_DIM, alpha, anchor, 0.5)
 
+    _pics = {}
+    def picture(self, name, t, t0, t1, where="r", width=700, y=170, caption=None, credit="AI illustration · not a photograph"):
+        """Bild aus bilder/ einblenden (gleitet herein, langsamer Zoom). where: 'r' rechts, 'l' links, 'c' Mitte."""
+        a = pulse(t, t0, t1, 0.45, 0.45)
+        if a <= 0: return
+        if name not in Overlay._pics:
+            Overlay._pics[name] = Image.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bilder", name + ".png")).convert("RGB")
+        im = Overlay._pics[name]; w = width; h = int(round(w * im.size[1] / im.size[0]))
+        sl = (1 - a) ** 2 * 60
+        x0 = {"r": W - 96 - w + sl, "l": 96 - sl, "c": (W - w) / 2}[where]; y0 = y + (sl if where == "c" else 0)
+        z = 1.0 - 0.07 * min(1.0, max(0.0, (t - t0) / max(t1 - t0, 0.1))); cw, ch = im.size[0] * z, im.size[1] * z
+        cx, cy = (im.size[0] - cw) / 2, (im.size[1] - ch) / 2
+        sm = im.resize((w * QS, h * QS), Image.LANCZOS, box=(cx, cy, cx + cw, cy + ch)).convert("RGBA")
+        mask = Image.new("L", sm.size, 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, sm.size[0] - 1, sm.size[1] - 1), 8 * QS, fill=int(255 * a))
+        sm.putalpha(mask)
+        lay = self._layer(); d = ImageDraw.Draw(lay); m = 6 * QS; X0, Y0 = int(x0 * QS), int(y0 * QS)
+        d.rounded_rectangle((X0 - m - 6 * QS, Y0 - m + 10 * QS, X0 + sm.size[0] + m + 6 * QS, Y0 + sm.size[1] + m + 18 * QS), 14 * QS, fill=(2, 4, 9, int(120 * a)))
+        d.rounded_rectangle((X0 - m, Y0 - m, X0 + sm.size[0] + m, Y0 + sm.size[1] + m), 12 * QS, fill=(8, 12, 22, int(245 * a)), outline=(120, 140, 175, int(255 * a)), width=max(1, QS * 2))
+        lay.alpha_composite(sm, (X0, Y0)); self.im.alpha_composite(lay); self.used = True
+        if caption: self.text((x0, y0 + h + 22), caption, "Inter-Bold.otf", 24, TEXT, a, "l", 2.5)
+        if credit: self.text((x0 + w, y0 + h + (26 if not caption else 58)), credit, "Inter-Medium.otf", 14, TEXT_DIM, a * 0.9, "r", 0.5)
+
     def note(self, s, alpha=1.0):
         """Kleine Quellen-/Modellzeile unten links."""
         self.text((40, H - 44), s, "Inter-Medium.otf", 16, TEXT_DIM, alpha * 0.85, "l", 0.3, shadow=False)

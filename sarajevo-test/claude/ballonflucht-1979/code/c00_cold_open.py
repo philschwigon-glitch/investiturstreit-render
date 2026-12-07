@@ -14,7 +14,8 @@ class ColdOpen:
         self.R = R = Renderer(); self.w = w = Welt(); self.h0 = h0 = w.h0
         self.t_near = R.mesh(w.terrain(-900, 900, -900, 900, 10.0, canopy=15.0, tree_r=740.0, skirt=4.0))
         self.t_mid = R.mesh(w.terrain(-3000, 3000, -3000, 3000, 30.0, hole=(-880, 880, -880, 880), canopy=15.0, skirt=6.0))
-        self.t_far = R.mesh(w.terrain(-36000, 36000, -34000, 30000, 150.0, hole=(-2960, 2960, -2960, 2960)))
+        self.t_far = R.mesh(w.terrain(-36000, 36000, -34000, 30000, 150.0, hole=(-2960, 2960, -2960, 2960), forest=False))
+        self.t_fill = R.mesh(w.terrain(-3000, 3000, -3000, 3000, 60.0, forest=False))   # ohne Wald: Fernsicht (kein Wald-Viereck)
         self.t_wide = R.mesh(w.terrain(-230000, 230000, -230000, 230000, 1000.0, hole=(-35500, 35500, -33500, 29500)))
         tg, inst = w.trees(760.0); self.trees = R.mesh(tg, inst); print("Baeume", len(inst), flush=True)
         big, small = w.roads(); self.roads_big, self.roads_small = R.lines(big), R.lines(small)
@@ -37,6 +38,15 @@ class ColdOpen:
              made=22.4, umbrella=24.9, tent=27.2, sheets=28.0, south=29.5, border=31.3, fences=32.6, mines=33.5, soldiers=34.2,
              cross=38.5, strange=43.0, german=44.6, other=45.9, also=48.3, sees=50.2, over=52.5, light=54.6, why=57.9, g2g=60.5, back=63.2)
 
+    def ground(self, d, a=1.0):
+        """Gelaende zeichnen; der Wald (nur am Startplatz erfasst) blendet in der Fernsicht aus."""
+        R = self.R; fa = ramp(d, 4500.0, 8500.0)
+        R.draw(self.t_wide, alpha=a); R.draw(self.t_far, alpha=a)
+        if fa > 0:
+            M = np.eye(4); M[2, 3] = -4.0; R.draw(self.t_fill, M, alpha=a)
+        if fa < 1:
+            R.draw(self.t_mid, alpha=a * (1 - fa)); R.draw(self.t_near, alpha=a * (1 - fa))
+
     def cam(self, t):
         h = self.h0
         K = [(0.0, (0, 0, h + 12, 2400, 20, 26)), (5.2, (0, 0, h + 9, 130, -8, 12)),
@@ -56,7 +66,7 @@ class ColdOpen:
         fire = ramp(t, T["light"], T["light"] + 0.5) * (0.86 + 0.14 * math.sin(t * 23.0) * math.sin(t * 7.3))
         far = ramp(math.log10(d), 4.85, 5.45)                    # 0 = Gelaende, 1 = Europakarte
         zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far); self.zs = zs   # Relief in der Fernsicht ueberhoeht
-        R.hide = 14.0 if d < 400 else 0.0
+        R.hide = 14.0 * (1 - ramp(d, 1800.0, 3000.0)) if d < 8000 else 0.0                       # Schneise zur Kamera von Anfang an (kein Aufspringen)
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
                     ((0, 0, h0 + 2.6), 9.0, tuple(c * fire * 2.0 for c in (1.0, 0.7, 0.4)))]
@@ -64,16 +74,17 @@ class ColdOpen:
         # Europakarte (flach, unbeleuchtet)
         if far < 1.0:
             a = 1.0 - far
-            for m in (self.t_wide, self.t_far, self.t_mid, self.t_near): R.draw(m, alpha=a)
+            self.ground(d, a)
             if d < 30000:
                 R.draw(self.houses, alpha=a)
                 R.line(self.roads_big, (0.50, 0.47, 0.40), 5.0, 0.55 * a, 0.5, meters=True)
                 R.line(self.roads_small, (0.40, 0.38, 0.33), 2.4, 0.4 * a, 0.5, meters=True)
-            if d < 6000: R.draw(self.trees)
+            if d < 6000: R.draw(self.trees, alpha=1 - ramp(d, 4500.0, 6000.0))
         # Europakarte (flach, unbeleuchtet) blendet ueber das Gelaende
         if far > 0.0:
             R.ctx.disable(moderngl.DEPTH_TEST)
-            for m, c in ((self.c_rest, (0.085, 0.115, 0.17)), (self.c_west, (0.16, 0.34, 0.50)), (self.c_east, (0.62, 0.26, 0.20)), (self.c_berlin, (0.30, 0.30, 0.36))):
+            ge = pulse(t, T["german"], T["german"] + 2.6, 0.3, 0.9) + pulse(t, 65.8, 68.2, 0.4, 0.1) * 0.4; gw = pulse(t, T["also"], T["also"] + 1.7, 0.3, 0.9) + pulse(t, 65.8, 68.2, 0.4, 0.1) * 0.4
+            for m, c in ((self.c_rest, (0.085, 0.115, 0.17)), (self.c_west, tuple(x * (1 + 0.45 * gw) for x in (0.16, 0.34, 0.50))), (self.c_east, tuple(x * (1 + 0.3 * ge) for x in (0.62, 0.26, 0.20))), (self.c_berlin, (0.30, 0.30, 0.36))):
                 R.draw(m, lit=0, tint=(*c, 1), zs=1, alpha=min(far, 0.9999) if far < 1 else 1.0)
             R.ctx.enable(moderngl.DEPTH_TEST)
         # Ballon und Plattform
@@ -152,8 +163,7 @@ class ColdOpen:
         bp = (143, -8926, 617.0 * self.zs)
         o.tag(bp, "THE BORDER", a, 150, -90, 34, RED, sub="about 10 km south")
         o.tag((0, 0, (h0 + 30) * self.zs), "THE CLEARING", pulse(t, T["south"] + 1.2, T["cross"] + 3.4), -150, -70, 24)
-        for key, txt, y in (("fences", "FENCES", 0), ("mines", "MINES", 1), ("soldiers", "SOLDIERS · ORDERS TO SHOOT", 2)):
-            o.text((96, 92 + 46 * y), txt, "Inter-Bold.otf", 32, TEXT if y < 2 else RED, pulse(t, T[key], T["cross"] + 3.4), "l", 3.0)
+        o.picture("grenzposten", t, T["fences"] - 0.2, T["cross"] + 3.6, "l", 680, 120, "FENCES · MINES" if t < T["soldiers"] else "SOLDIERS WITH ORDERS TO SHOOT")
         # Deutschland / Deutschland
         if far > 0.5:
             a1 = pulse(t, T["german"], 50.0) if t < 55 else ramp(t, 65.6, 66.4)
@@ -167,8 +177,9 @@ class ColdOpen:
         a = pulse(t, T["g2g"] + 0.2, 64.6, 0.5, 0.6)
         q = cam.px((7500, -2500, 560 * self.zs)); q2 = cam.px((7500, -12500, 560 * self.zs))
         if q and q2 and far < 0.5:
-            o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 34, TEXT, a, "l", 5.0)
-            o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 34, TEXT, pulse(t, T["g2g"] + 1.3, 64.6, 0.5, 0.6), "l", 5.0)
+            hot = lambda t0: tuple(int(mix(TEXT[i], AMBER[i], pulse(t, t0, t0 + 1.0, 0.2, 0.8))) for i in range(3))
+            o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2g"] + 0.2), a, "l", 5.0)
+            o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2g"] + 1.3), pulse(t, T["g2g"] + 1.3, 64.6, 0.5, 0.6), "l", 5.0)
         a = ramp(t, 66.0, 66.8)
         o.text((W / 2, 900), "ONE COUNTRY  →  TWO", "InterDisplay-Bold.otf", 48, TEXT, a, "m", 2.0)
         if far < 0.5 and t > 5:

@@ -108,7 +108,7 @@ class Flug:
         R.env.update(stars=1.0 - 0.8 * dark)
         R.begin(cam, zs=zs, z0=0.0, fog=(0.9 / max(d * 14, 600.0)) + 0.004 * dark if not is_map else None, sky=1.0 - 0.7 * dark)
         if ta < C_CRASH:
-            for m in (co.t_wide, co.t_far, co.t_mid, co.t_near): R.draw(m)
+            co.ground(d)
             if d < 45000 and (is_map or ta < C_MAP): R.draw(co.houses)
             if ta < C_MAP and d < 6000: R.draw(co.trees)
         else:
