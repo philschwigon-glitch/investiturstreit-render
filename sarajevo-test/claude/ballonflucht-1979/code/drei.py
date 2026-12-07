@@ -1,0 +1,505 @@
+"""3D-Baustein fuer "Ballonflucht 1979": echtes OpenGL (Mesa llvmpipe, ohne Grafikkarte) ueber moderngl.
+
+Einheiten: Meter. x Ost, y Nord, z oben. Ursprung: Startplatz vom September (siehe prep.py).
+Ein Bild entsteht in drei Schritten: Szene in einen Gleitkomma-Puffer (4x MSAA), Leuchten (Bloom) und
+Tonwert im Grafikspeicher, darueber eine Pillow-Ebene fuer Schrift (Inter), die an 3D-Punkten haengen kann.
+"""
+import math, os, subprocess, sys, time
+import numpy as np
+import moderngl
+from PIL import Image, ImageDraw, ImageFont
+
+W, H, FPS = 1920, 1080, 30
+QS = int(os.environ.get("SCALE", "1"))            # 2 = 3840x2160
+INTER = "/usr/share/fonts/opentype/inter/"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+NIGHT = (0.030, 0.045, 0.085)                     # Himmel/Nebel, nahe am Sarajevo-Hintergrund #0A0F19
+AMBER = (255, 184, 70)
+TEXT = (236, 240, 248)
+TEXT_DIM = (150, 164, 188)
+RED = (255, 84, 70)
+
+_fonts = {}
+def font(name, size):
+    key = (name, int(round(size * QS)))
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(INTER + name, key[1])
+    return _fonts[key]
+
+def ease(u):
+    u = min(1.0, max(0.0, u))
+    return u * u * u * (u * (6 * u - 15) + 10)
+
+def ramp(t, a, b):
+    return ease((t - a) / (b - a)) if b > a else float(t >= a)
+
+def pulse(t, a, b, fi=0.4, fo=0.4):
+    """0 -> 1 ab a, 1 -> 0 bis b."""
+    return min(ramp(t, a, a + fi), 1 - ramp(t, b - fo, b))
+
+def mix(a, b, u):
+    return a + (b - a) * u
+
+# ---------------------------------------------------------------------------------------------------------
+# Matrizen
+def perspective(fovy, aspect, near, far):
+    f = 1 / math.tan(math.radians(fovy) / 2)
+    M = np.zeros((4, 4))
+    M[0, 0] = f / aspect; M[1, 1] = f
+    M[2, 2] = (far + near) / (near - far); M[2, 3] = 2 * far * near / (near - far); M[3, 2] = -1
+    return M
+
+def lookat(eye, target, up=(0, 0, 1)):
+    eye, target = np.asarray(eye, float), np.asarray(target, float)
+    f = target - eye; f /= np.linalg.norm(f)
+    s = np.cross(f, up)
+    if np.linalg.norm(s) < 1e-6: s = np.array([1.0, 0, 0])
+    s /= np.linalg.norm(s); u = np.cross(s, f)
+    M = np.eye(4); M[0, :3] = s; M[1, :3] = u; M[2, :3] = -f
+    M[:3, 3] = -M[:3, :3] @ eye
+    return M
+
+class Cam:
+    """Kamera: Ziel, Abstand, Azimut (0 = Blick nach Norden, 90 = nach Osten), Hoehenwinkel, Bildwinkel."""
+    def __init__(self, target, dist, az, el, fov=38.0):
+        self.target = np.asarray(target, float); self.dist, self.az, self.el, self.fov = dist, az, el, fov
+        a, e = math.radians(az), math.radians(el)
+        d = np.array([math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)])   # Blickrichtung
+        self.eye = self.target - d * dist
+        self.near = max(0.15, dist * 0.02); self.far = max(dist * 60, 4000.0)
+        self.V = lookat(self.eye, self.target, (0, 0, 1) if el < 89.5 else (math.sin(a), math.cos(a), 0))
+        self.P = perspective(fov, W / H, self.near, self.far)
+        self.VP = self.P @ self.V
+
+    def px(self, p):
+        """Weltpunkt -> Bildpunkt in logischen Pixeln (1920x1080) und Tiefe (>0 = vor der Kamera)."""
+        q = self.VP @ np.array([p[0], p[1], p[2], 1.0])
+        if q[3] <= 1e-6: return None
+        return ((q[0] / q[3] + 1) / 2 * W, (1 - q[1] / q[3]) / 2 * H, q[3])
+
+def campath(keys, t):
+    """keys: [(zeit, (tx, ty, tz, abstand, az, el[, fov]))]; weiche Fahrt zwischen den Schluesselbildern,
+    Abstand logarithmisch. Zwei Schluessel zur selben Zeit = harter Schnitt."""
+    if t <= keys[0][0]: v = keys[0][1]
+    elif t >= keys[-1][0]: v = keys[-1][1]
+    else:
+        for (t0, a), (t1, b) in zip(keys, keys[1:]):
+            if t0 <= t < t1:
+                u = ease((t - t0) / (t1 - t0))
+                a = list(a) + [38.0] * (7 - len(a)); b = list(b) + [38.0] * (7 - len(b))
+                v = [mix(x, y, u) for x, y in zip(a, b)]
+                v[3] = math.exp(mix(math.log(a[3]), math.log(b[3]), u))
+                break
+    v = list(v) + [38.0] * (7 - len(v))
+    return Cam(v[:3], v[3], v[4], v[5], v[6])
+
+# ---------------------------------------------------------------------------------------------------------
+# Netze: Felder (n,3) Ort, (n,3) Normale, (n,3) Farbe 0..1, (n,) Eigenleuchten
+class Geo:
+    def __init__(self):
+        self.p, self.n, self.c, self.e = [], [], [], []
+
+    def tris(self, P, col, emi=0.0, N=None):
+        """P: (k,3,3) Dreiecke. col: (3,) oder (k,3) oder (k,3,3)."""
+        P = np.asarray(P, np.float32).reshape(-1, 3, 3)
+        if N is None:
+            nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+            nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+            N = np.repeat(nn[:, None], 3, 1)
+        col = np.asarray(col, np.float32)
+        if col.ndim == 1: col = np.broadcast_to(col, P.shape)
+        elif col.ndim == 2: col = np.repeat(col[:, None], 3, 1)
+        emi = np.asarray(emi, np.float32)
+        if emi.ndim == 0: emi = np.broadcast_to(emi, P.shape[:2])
+        elif emi.ndim == 1: emi = np.repeat(emi[:, None], 3, 1)
+        self.p.append(P.reshape(-1, 3)); self.n.append(np.asarray(N, np.float32).reshape(-1, 3))
+        self.c.append(col.reshape(-1, 3)); self.e.append(emi.reshape(-1))
+        return self
+
+    def quads(self, Q, col, emi=0.0):
+        Q = np.asarray(Q, np.float32).reshape(-1, 4, 3)
+        T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0)
+        c = np.asarray(col, np.float32)
+        if c.ndim == 2: c = np.concatenate([c, c], 0)
+        e = np.asarray(emi, np.float32)
+        if e.ndim == 1: e = np.concatenate([e, e], 0)
+        return self.tris(T, c, e)
+
+    def box(self, c0, c1, col, emi=0.0):
+        x0, y0, z0 = c0; x1, y1, z1 = c1
+        v = np.array([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]])
+        f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+        return self.quads(v[f], col, emi)
+
+    def revolve(self, prof, seg, col, emi=0.0, center=(0, 0, 0), smooth=True, cap=False):
+        """Rotationskoerper: prof = [(radius, z), ...] von unten nach oben."""
+        prof = np.asarray(prof, float); a = np.linspace(0, 2 * math.pi, seg + 1)
+        ca, sa = np.cos(a), np.sin(a)
+        P = np.stack([prof[:, None, 0] * ca[None], prof[:, None, 0] * sa[None], np.repeat(prof[:, None, 1], seg + 1, 1)], -1) + np.asarray(center)
+        Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
+        col = np.asarray(col, np.float32)
+        if col.ndim == 3: col = col.reshape(-1, 3)                 # (ringe-1, seg, 3)
+        emi_a = np.asarray(emi, np.float32)
+        if emi_a.ndim == 2: emi_a = emi_a.reshape(-1)
+        if smooth:
+            dr = np.gradient(prof[:, 0]); dz = np.gradient(prof[:, 1])
+            nr, nz = dz, -dr; ln = np.maximum(np.hypot(nr, nz), 1e-9); nr, nz = nr / ln, nz / ln
+            N = np.stack([nr[:, None] * ca[None], nr[:, None] * sa[None], np.repeat(nz[:, None], seg + 1, 1)], -1)
+            NQ = np.stack([N[:-1, :-1], N[:-1, 1:], N[1:, 1:], N[1:, :-1]], 2).reshape(-1, 4, 3)
+            T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0); NT = np.concatenate([NQ[:, [0, 1, 2]], NQ[:, [0, 2, 3]]], 0)
+            c = np.concatenate([col, col], 0) if col.ndim == 2 else col
+            e = np.concatenate([emi_a, emi_a], 0) if emi_a.ndim == 1 else emi_a
+            self.tris(T, c, e, NT)
+        else:
+            self.quads(Q, col, emi_a)
+        if cap:
+            r, z = prof[-1]; cx, cy, cz = center
+            top = np.array([[[cx, cy, cz + z], [cx + r * ca[i], cy + r * sa[i], cz + z], [cx + r * ca[i + 1], cy + r * sa[i + 1], cz + z]] for i in range(seg)])
+            self.tris(top, col if np.asarray(col).ndim == 1 else np.asarray(col).reshape(-1, 3)[-1], 0.0)
+        return self
+
+    def sphere(self, c, r, col, emi=0.0, seg=12, rings=8):
+        th = np.linspace(-math.pi / 2, math.pi / 2, rings + 1)
+        return self.revolve([(max(1e-4, r * math.cos(x)), r * math.sin(x)) for x in th], seg, col, emi, c)
+
+    def data(self):
+        if not self.p: return np.zeros((0, 10), np.float32)
+        return np.concatenate([np.concatenate(self.p), np.concatenate(self.n), np.concatenate(self.c), np.concatenate(self.e)[:, None]], 1).astype(np.float32)
+
+# ---------------------------------------------------------------------------------------------------------
+VS = """#version 330
+uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0;
+in vec3 p; in vec3 n; in vec3 c; in float e;
+in vec4 inst;          // je Exemplar: Ort xyz, Groesse (0 = kein Exemplar)
+in vec3 tint;
+uniform bool instanced; uniform vec3 hideA; uniform vec3 hideB; uniform float hideR;
+out vec3 vp; out vec3 vn; out vec3 vc; out float ve;
+void main(){
+  vec3 q = p; vec3 col = c;
+  if (instanced) {
+    float k = 1.0;
+    if (hideR > 0.0) {                                   // Exemplare nahe der Sichtlinie Kamera -> Ziel schrumpfen
+      vec2 ab = hideB.xy - hideA.xy; vec2 ap = inst.xy - hideA.xy;
+      float u = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+      float dl = length(ap - ab * u);
+      k = smoothstep(hideR * 0.55, hideR, dl);
+      k = max(k, smoothstep(0.80, 1.0, u) * 0.0);
+    }
+    q = p * inst.w * k + inst.xyz; col = c * tint;
+  }
+  vec4 w = M * vec4(q, 1.0);
+  w.z = z0 + (w.z - z0) * zs;
+  vp = w.xyz; vn = mat3(M) * n; vc = col; ve = e;
+  gl_Position = VP * w;
+}"""
+FS = """#version 330
+uniform vec3 eye; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 skyCol; uniform vec3 gndCol;
+uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis; uniform float lit;
+uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
+uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
+in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
+out vec4 f;
+void main(){
+  vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
+  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0);
+  for (int i = 0; i < 4; i++) {
+    vec3 d = pl[i].xyz - vp; float r = length(d);
+    float a = clamp(1.0 - r / pl[i].w, 0.0, 1.0);
+    L += plc[i] * a * a * (0.35 + 0.65 * max(dot(N, d / max(r, 1e-4)), 0.0));
+  }
+  vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
+  vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
+  float dist = length(vp - eye);
+  float fg = 1.0 - exp(-dist * fogD);
+  col = mix(col, fogCol, fg * lit);
+  f = vec4(col, alpha);
+}"""
+# Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
+LVS = """#version 330
+uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float zs; uniform float z0; uniform float lift;
+in vec2 q; in vec3 a; in vec3 b; in float s0; in float s1;
+out float vs; out float vside;
+void main(){
+  vec3 A = a, B = b; A.z = z0 + (A.z - z0) * zs + lift; B.z = z0 + (B.z - z0) * zs + lift;
+  vec4 pa = VP * vec4(A, 1.0), pb = VP * vec4(B, 1.0);
+  // an der Nahebene kappen
+  float nearw = 0.001;
+  if (pa.w < nearw && pb.w < nearw) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (pa.w < nearw) pa = mix(pb, pa, (pb.w - nearw) / (pb.w - pa.w));
+  if (pb.w < nearw) pb = mix(pa, pb, (pa.w - nearw) / (pa.w - pb.w));
+  vec2 sa = pa.xy / pa.w * res * 0.5, sb = pb.xy / pb.w * res * 0.5;
+  vec2 d = sb - sa; float l = max(length(d), 1e-5); d /= l; vec2 nrm = vec2(-d.y, d.x);
+  vec4 pc = mix(pa, pb, q.x);
+  float wpx = width;
+  if (meters) wpx = max(width * VP[1][1] * res.y * 0.5 / max(pc.w, 1e-4), 0.75);
+  vec2 off = (nrm * q.y * wpx * 0.5 + d * (q.x * 2.0 - 1.0) * wpx * 0.5) / (res * 0.5);
+  gl_Position = vec4(pc.xy + off * pc.w, pc.z, pc.w);
+  vs = mix(s0, s1, q.x); vside = q.y;
+}"""
+LFS = """#version 330
+uniform vec3 col; uniform float alpha; uniform float emis; uniform float s_to; uniform float dash; uniform float s_from;
+in float vs; in float vside;
+out vec4 f;
+void main(){
+  if (vs > s_to || vs < s_from) discard;
+  if (dash > 0.0 && mod(vs, dash * 2.0) > dash) discard;
+  float edge = 1.0 - smoothstep(0.55, 1.0, abs(vside));
+  f = vec4(col * emis, alpha * edge);
+}"""
+SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
+SKY_FS = """#version 330
+uniform mat4 iVP; uniform vec3 eye; uniform vec3 fogCol; uniform vec3 zenith; uniform float stars; uniform float amount;
+in vec2 uv; out vec4 f;
+float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+void main(){
+  vec4 w = iVP * vec4(uv, 1.0, 1.0); vec3 d = normalize(w.xyz / w.w - eye);
+  float h = clamp(d.z, 0.0, 1.0);
+  vec3 col = mix(fogCol, zenith, pow(h, 0.6));
+  vec3 g = floor(d * 260.0); float s = hash(g);
+  vec3 c = (g + 0.5) / 260.0; float tw = smoothstep(0.004, 0.0, length(d - normalize(c)) - 0.0005);
+  col += vec3(0.75, 0.82, 1.0) * step(0.9975, s) * tw * stars * smoothstep(0.03, 0.25, d.z) * (0.4 + 0.6 * hash(g + 3.0));
+  f = vec4(col * amount, 1.0);
+}"""
+POST_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q * 0.5 + 0.5; gl_Position = vec4(q, 0.0, 1.0); }"
+BRIGHT_FS = """#version 330
+uniform sampler2D tex; uniform float thr; in vec2 uv; out vec4 f;
+void main(){ vec3 c = texture(tex, uv).rgb; float l = max(c.r, max(c.g, c.b)); f = vec4(c * smoothstep(thr, thr * 2.0, l), 1.0); }"""
+BLUR_FS = """#version 330
+uniform sampler2D tex; uniform vec2 dir; in vec2 uv; out vec4 f;
+void main(){
+  vec3 c = texture(tex, uv).rgb * 0.227027;
+  c += (texture(tex, uv + dir * 1.3846).rgb + texture(tex, uv - dir * 1.3846).rgb) * 0.316216;
+  c += (texture(tex, uv + dir * 3.2308).rgb + texture(tex, uv - dir * 3.2308).rgb) * 0.070270;
+  f = vec4(c, 1.0);
+}"""
+FINAL_FS = """#version 330
+uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over;
+uniform float bloom; uniform float vig; uniform float fade; uniform bool flip;
+in vec2 uv; out vec4 f;
+void main(){
+  vec3 c = texture(tex, uv).rgb + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
+  c = c / (1.0 + 0.35 * max(c - 0.6, 0.0));                 // sanfte Schulter
+  vec2 d = uv - 0.5; c *= 1.0 - vig * dot(d, d) * 1.6;
+  c *= fade;
+  vec4 o = texture(over, vec2(uv.x, 1.0 - uv.y));           // Schriftebene, vormultipliziert
+  c = c * (1.0 - o.a) + o.rgb * fade;
+  f = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 1.0)), 1.0);
+}"""
+
+class Renderer:
+    def __init__(self):
+        self.ctx = ctx = moderngl.create_standalone_context(backend="egl")
+        self.w, self.h = W * QS, H * QS
+        self.prog = ctx.program(vertex_shader=VS, fragment_shader=FS)
+        self.lprog = ctx.program(vertex_shader=LVS, fragment_shader=LFS)
+        self.sky = ctx.program(vertex_shader=SKY_VS, fragment_shader=SKY_FS)
+        quad = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1], "f4").tobytes())
+        self.skyvao = ctx.vertex_array(self.sky, [(quad, "2f", "q")])
+        self.ms = ctx.framebuffer(ctx.renderbuffer((self.w, self.h), 4, samples=4, dtype="f2"), ctx.depth_renderbuffer((self.w, self.h), samples=4))
+        self.hdr_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.hdr = ctx.framebuffer(self.hdr_t)
+        self.hdr_t.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        def target(div):
+            t = ctx.texture((self.w // div, self.h // div), 4, dtype="f2"); t.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            t.repeat_x = t.repeat_y = False
+            return t, ctx.framebuffer(t)
+        self.b = [target(4), target(4), target(16), target(16)]
+        mk = lambda fs: ctx.program(vertex_shader=POST_VS, fragment_shader=fs)
+        self.p_bright, self.p_blur, self.p_final = mk(BRIGHT_FS), mk(BLUR_FS), mk(FINAL_FS)
+        self.v_bright = ctx.vertex_array(self.p_bright, [(quad, "2f", "q")])
+        self.v_blur = ctx.vertex_array(self.p_blur, [(quad, "2f", "q")])
+        self.v_final = ctx.vertex_array(self.p_final, [(quad, "2f", "q")])
+        self.out_t = ctx.texture((self.w, self.h), 4); self.out = ctx.framebuffer(self.out_t)
+        self.over = ctx.texture((self.w, self.h), 4); self.over.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self.lquad = ctx.buffer(np.array([0, -1, 1, -1, 0, 1, 1, -1, 1, 1, 0, 1], "f4").tobytes())
+        self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
+                        fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
+        self.lights = []; self.hide = 0.0
+
+    def mesh(self, geo, instances=None):
+        d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
+        vbo = self.ctx.buffer(d.tobytes())
+        spec = [(vbo, "3f 3f 3f 1f", "p", "n", "c", "e")]
+        n = 0
+        if instances is not None:
+            inst = np.asarray(instances, np.float32); n = len(inst)
+            spec.append((self.ctx.buffer(inst.tobytes()), "4f 3f/i", "inst", "tint"))
+        return (self.ctx.vertex_array(self.prog, spec), n)
+
+    def lines(self, P, closed=False):
+        """Linienzug oder Liste von Linienzuegen -> Linienobjekt (Abschnitte mit Bogenlaenge)."""
+        segs = []
+        for L in (P if isinstance(P, list) and len(P) and np.ndim(P[0]) == 2 else [P]):
+            L = np.asarray(L, np.float32)
+            if closed: L = np.concatenate([L, L[:1]])
+            if len(L) < 2: continue
+            s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))])
+            segs.append(np.concatenate([L[:-1], L[1:], s[:-1, None], s[1:, None]], 1))
+        d = np.concatenate(segs).astype(np.float32)
+        vao = self.ctx.vertex_array(self.lprog, [(self.lquad, "2f", "q"), (self.ctx.buffer(d.tobytes()), "3f 3f 1f 1f/i", "a", "b", "s0", "s1")])
+        return (vao, len(d), float(d[:, 7].max()))
+
+    # -----------------------------------------------------------------------------------------------------
+    def begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0):
+        ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
+        self.ms.use(); self.ms.clear(0, 0, 0, 1)
+        ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
+        e = self.env
+        self.ms.depth_mask = False
+        self.sky["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); self.sky["eye"].value = tuple(cam.eye)
+        self.sky["fogCol"].value = e["fogCol"]; self.sky["zenith"].value = e["zenith"]; self.sky["stars"].value = e["stars"]; self.sky["amount"].value = sky
+        self.skyvao.render()
+        self.ms.depth_mask = True
+        p = self.prog
+        p["VP"].write(cam.VP.T.astype("f4").tobytes()); p["eye"].value = tuple(cam.eye)
+        sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd)
+        p["sunDir"].value = tuple(sd); p["sunCol"].value = e["sunCol"]; p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
+        p["fogCol"].value = e["fogCol"]; p["fogD"].value = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
+        p["zs"].value = zs; p["z0"].value = z0
+        L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
+        p["pl"].write(np.array([[*l[0], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
+        lp = self.lprog
+        lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["zs"].value = zs; lp["z0"].value = z0
+
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True):
+        vao, n = mesh; p = self.prog; ctx = self.ctx
+        p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
+        p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint)
+        p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
+        if alpha < 0.999:
+            ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+            self.ms.depth_mask = False
+        else:
+            ctx.disable(moderngl.BLEND); self.ms.depth_mask = depth_write
+        if n > 0: vao.render(instances=n)
+        else: vao.render()
+        self.ms.depth_mask = True
+
+    def line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False):
+        vao, n, total = ln; lp = self.lprog; ctx = self.ctx
+        if alpha <= 0.002 or to <= frm: return
+        lp["col"].value = tuple(c / 255 for c in col) if max(col) > 1.5 else tuple(col)
+        lp["width"].value = width * (1 if meters else QS); lp["meters"].value = meters; lp["alpha"].value = alpha; lp["emis"].value = emis
+        lp["s_to"].value = total * to + 1e-3; lp["s_from"].value = total * frm - 1e-3; lp["dash"].value = dash; lp["lift"].value = lift
+        ctx.enable(moderngl.BLEND)
+        ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE, moderngl.ONE, moderngl.ONE) if add else (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+        if depth: ctx.enable(moderngl.DEPTH_TEST)
+        else: ctx.disable(moderngl.DEPTH_TEST)
+        self.ms.depth_mask = False
+        vao.render(instances=n)
+        self.ms.depth_mask = True; ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
+
+    def end(self, overlay=None, bloom=1.0, thr=0.75, vig=0.55, fade=1.0):
+        ctx = self.ctx
+        ctx.copy_framebuffer(self.hdr, self.ms)
+        ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
+        (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b
+        f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
+        def blur(src, tmp_f, tmp_t, dst_f, size, k=1.0):
+            self.p_blur["tex"].value = 0
+            tmp_f.use(); src.use(0); self.p_blur["dir"].value = (k / size[0], 0); self.v_blur.render()
+            dst_f.use(); tmp_t.use(0); self.p_blur["dir"].value = (0, k / size[1]); self.v_blur.render()
+        blur(t0, f1, t1, f0, t0.size); blur(t0, f1, t1, f0, t0.size, 2.0)
+        f2.use(); t0.use(0); self.p_blur["dir"].value = (0, 0); self.v_blur.render()
+        blur(t2, f3, t3, f2, t2.size); blur(t2, f3, t3, f2, t2.size, 2.0)
+        if overlay is None: self.over.write(bytes(self.w * self.h * 4))
+        else:
+            a = np.asarray(overlay, np.uint8)
+            pm = a.astype(np.uint16); pm[..., :3] = pm[..., :3] * pm[..., 3:4] // 255
+            self.over.write(pm.astype(np.uint8).tobytes())
+        self.out.use(); self.hdr_t.use(0); t0.use(1); t2.use(2); self.over.use(3)
+        pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
+        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade
+        self.v_final.render()
+        raw = self.out.read(components=3)
+        return np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)[::-1]
+
+# ---------------------------------------------------------------------------------------------------------
+# Schriftebene: logische Koordinaten 1920x1080
+class Overlay:
+    def __init__(self, cam=None):
+        self.im = Image.new("RGBA", (W * QS, H * QS), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.im); self.cam = cam; self.used = False
+
+    def _layer(self):
+        return Image.new("RGBA", self.im.size, (0, 0, 0, 0))
+
+    def text(self, xy, s, fnt="Inter-Bold.otf", size=30, fill=TEXT, alpha=1.0, anchor="l", spacing=0.0, shadow=True):
+        if alpha <= 0.004 or not s: return (0, 0, 0, 0)
+        f = font(fnt, size); x, y = xy[0] * QS, xy[1] * QS; sp = spacing * QS
+        wd = sum(f.getlength(ch) for ch in s) + sp * (len(s) - 1) if sp else f.getlength(s)
+        if anchor == "m": x -= wd / 2
+        elif anchor == "r": x -= wd
+        lay = self._layer(); d = ImageDraw.Draw(lay)
+        def put(dx, dy, col):
+            if sp:
+                cx = x
+                for ch in s:
+                    d.text((cx + dx, y + dy), ch, font=f, fill=col); cx += f.getlength(ch) + sp
+            else: d.text((x + dx, y + dy), s, font=f, fill=col)
+        if shadow: put(0, 2 * QS, (4, 7, 14, int(200 * alpha)))
+        put(0, 0, (*fill, int(255 * alpha)))
+        self.im.alpha_composite(lay); self.used = True
+        asc = f.getbbox("H")
+        return (x / QS, (y + asc[1]) / QS, (x + wd) / QS, (y + asc[3]) / QS)
+
+    def plate(self, box, alpha=1.0, fill=(10, 15, 25), border=(52, 66, 90), radius=6):
+        if alpha <= 0.004: return
+        lay = self._layer(); d = ImageDraw.Draw(lay)
+        d.rounded_rectangle([v * QS for v in box], radius * QS, fill=(*fill, int(225 * alpha)), outline=(*border, int(255 * alpha)), width=max(1, QS))
+        self.im.alpha_composite(lay); self.used = True
+
+    def line(self, pts, fill=TEXT, width=2.0, alpha=1.0):
+        if alpha <= 0.004: return
+        lay = self._layer(); d = ImageDraw.Draw(lay)
+        d.line([(x * QS, y * QS) for x, y in pts], fill=(*fill, int(255 * alpha)), width=max(1, int(round(width * QS))))
+        self.im.alpha_composite(lay); self.used = True
+
+    def dot(self, xy, r, fill=TEXT, alpha=1.0, outline=None):
+        if alpha <= 0.004: return
+        lay = self._layer(); d = ImageDraw.Draw(lay); x, y = xy[0] * QS, xy[1] * QS; r *= QS
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(*fill, int(255 * alpha)), outline=None if outline is None else (*outline, int(255 * alpha)), width=max(1, QS * 2))
+        self.im.alpha_composite(lay); self.used = True
+
+    def tag(self, p3, s, alpha=1.0, dx=70, dy=-60, size=26, fill=TEXT, sub=None, fnt="Inter-Bold.otf", spacing=1.5, dot=True):
+        """Beschriftung an einem Weltpunkt: Punkt, Fuehrungslinie, Text (und kleine zweite Zeile)."""
+        if alpha <= 0.004: return
+        q = self.cam.px(p3)
+        if q is None: return
+        x, y = q[0], q[1]; tx, ty = x + dx, y + dy
+        self.line([(x, y), (tx, ty), (tx + (14 if dx >= 0 else -14), ty)], fill, 1.6, alpha * 0.8)
+        if dot: self.dot((x, y), 4.5, fill, alpha)
+        anchor = "l" if dx >= 0 else "r"; ox = tx + (22 if dx >= 0 else -22)
+        self.text((ox, ty - size * 0.62), s, fnt, size, fill, alpha, anchor, spacing)
+        if sub: self.text((ox, ty + size * 0.55), sub, "Inter-Medium.otf", size * 0.66, TEXT_DIM, alpha, anchor, 0.5)
+
+    def note(self, s, alpha=1.0):
+        """Kleine Quellen-/Modellzeile unten links."""
+        self.text((40, H - 44), s, "Inter-Medium.otf", 16, TEXT_DIM, alpha * 0.85, "l", 0.3, shadow=False)
+
+# ---------------------------------------------------------------------------------------------------------
+def run(scene):
+    """scene: Objekt mit name, DUR, out und frame(t) -> RGB-Feld. Aufruf: still OUT t | sheet OUT t1 t2 ... | video [t0 t1]"""
+    mode = sys.argv[1] if len(sys.argv) > 1 else "video"
+    if mode == "still":
+        Image.fromarray(scene.frame(float(sys.argv[3]))).save(sys.argv[2], quality=93); return
+    if mode == "sheet":
+        ts = [float(x) for x in sys.argv[3:]]; cols = min(4, len(ts)); rows = -(-len(ts) // cols); tw = 1920 // cols if cols > 2 else 960; th = tw * 9 // 16
+        sheet = Image.new("RGB", (tw * cols, th * rows))
+        for i, t in enumerate(ts):
+            im = Image.fromarray(scene.frame(t)).resize((tw, th), Image.LANCZOS)
+            ImageDraw.Draw(im).text((8, 6), f"{t:.2f}", fill=(255, 255, 0))
+            sheet.paste(im, (i % cols * tw, i // cols * th))
+        sheet.save(sys.argv[2], quality=90); return
+    t0 = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0; t1 = float(sys.argv[3]) if len(sys.argv) > 3 else scene.DUR
+    out = os.path.join(os.environ.get("OUTDIR", os.path.join(ROOT, "ausgabe")), scene.out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W * QS}x{H * QS}", "-r", str(FPS), "-i", "-",
+           "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "medium"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE); st = time.time()
+    i0, i1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    for i in range(i0, i1):
+        p.stdin.write(np.ascontiguousarray(scene.frame(i / FPS)).tobytes())
+        if (i - i0) % 150 == 0: print(f"  Bild {i - i0}/{i1 - i0}  {time.time() - st:.0f} s", flush=True)
+    p.stdin.close()
+    if p.wait() != 0: sys.exit("ffmpeg fehlgeschlagen")
+    print(f"fertig {out}, {i1 - i0} Bilder, {time.time() - st:.0f} s")
