@@ -139,8 +139,8 @@ class Erster:
         for _ in range(500):
             x, y = rng.uniform(-160, 160), rng.uniform(16, 110); inst.append(tree_row(rng, x, y))
         self.street = R.mesh(g); self.street_trees = R.mesh(tg, np.array(inst, np.float32))
-        g = Geo(); g.box((0.0, -0.10, 6.50), (0.86, -0.07, 7.50), (1.0, 0.80, 0.46), 2.6); g.box((0.42, -0.11, 6.50), (0.45, -0.10, 7.50), (0.3, 0.26, 0.2)); self.attic_win = R.mesh(g)
-        g = Geo(); I.put(g, lump(CLOTH, 9, 0.95, 4, STOFF1), -6.2, -8.0, 0.82)                      # Buendel auf dem Haenger, die beiden heben an
+        g = Geo(); g.box((-0.5, -0.36, 6.45), (0.5, -0.33, 7.55), (1.0, 0.80, 0.46), 2.6); g.box((-0.02, -0.38, 6.45), (0.02, -0.36, 7.55), (0.3, 0.26, 0.2)); g.box((-0.5, -0.38, 6.98), (0.5, -0.36, 7.02), (0.3, 0.26, 0.2)); self.attic_win = R.mesh(g)
+        g = Geo(); I.put(g, lump(CLOTH, 9, 0.72, 4, STOFF1), -6.2, -8.0, 0.95)                      # Buendel auf dem Haenger, die beiden heben an
         I.add(g, fig(I.cast("peter", arms=((1.25, 0.5), (1.25, 0.5)), lean=0.18, step=0.3), -6.3, -9.25, math.pi / 2)); I.add(g, fig(I.cast("guenter", arms=((1.3, 0.4), (1.3, 0.4)), lean=0.15, step=-0.3), -6.0, -6.75, -math.pi / 2)); self.load = R.mesh(g)
         # ---- Lichtung
         cr = lambda th: 30 + 5 * math.sin(3 * th + 1) + 3 * math.sin(5 * th)
@@ -266,9 +266,9 @@ class Erster:
              (C_SEW, (m2[0], m2[1], m2[2], 7.6, -28, 21)), (C_NIGHT, (2.2, 1.8, 0.85, 3.7, -64, 15)),
              (C_NIGHT, (0, 2, 4.4, 50, -14, 7)), (C_SEW2, (0.4, 0, 6.6, 19, -3, 3)),
              (C_SEW2, (2.7, 1.9, 0.9, 6.6, -74, 25)), (C_LOAD, (2.6, 1.9, 0.9, 6.0, -38, 19)),
-             (C_LOAD, (-5.0, -7.5, 1.2, 17, -38, 13)), (C_MAP, (-5.6, -7.8, 1.2, 12.5, -22, 10)),
+             (C_LOAD, (-5.0, -7.6, 1.2, 13, -40, 13)), (C_MAP, (-5.6, -7.8, 1.2, 9.5, -24, 10)),
              (C_MAP, (px + 300, py, hp, 4800, 152, 38)), (661.2, (c1[0], c1[1], hp, 9000, 170, 33)), (663.6, (px, (py + sp[1]) / 2 - 4000, hp, 54000, 180, 37)), (C_CLEAR, (sp[0], sp[1] - 3500, hp, 27000, 176, 31)),
-             (C_CLEAR, (-3, 0, 1.5, 56, -32, 23)), (670.6, (-7, 0.5, 1.3, 23, 8, 12)), (C_QUARRY, (-1, 0, 1.5, 38, 28, 16)),
+             (C_CLEAR, (-4, 0, 1.5, 40, -32, 20)), (670.6, (-8.4, 0.4, 1.2, 12.5, 14, 10)), (C_QUARRY, (-5, 0, 1.5, 27, 32, 14)),
              (C_QUARRY, (0, 8, 9, 80, -16, 9)), (C_SHADOW, (0, 10, 9.5, 56, 8, 7)),
              (C_SHADOW, (-20, -1.0, 1.9, 27, -74, 5)), (C_FLEE, (-27, -2.6, 1.9, 17, -79, 4)),
              (C_LOST, (-30, 0, 1.5, 13, -70, 12)), (C_ROOM, (-37, 0, 1.9, 23, -86, 6)),
@@ -311,16 +311,16 @@ class Erster:
             self.innen(cam, an2["lampe"], 8.5); R.draw(self.attic, glow=(0, 0, 0)); R.draw(self.pedal, glow=G(645.2, 646.6, 0.6))
             a = ta * 7.0; M = I.tr(2.56, 1.9, 0.36) @ I.rx(a); R.draw(self.wheel, M)
             if ta >= C_SEW2:
-                s = 0.35 + 0.85 * ramp(ta, C_SEW2, 655.0); R.draw(self.heap, I.tr(3.55, 2.55, 0.0) @ I.sc(s, s, s), glow=G(654.4, C_LOAD, 0.18))
+                s = 0.30 + 0.62 * ramp(ta, C_SEW2, 655.0); R.draw(self.heap, I.tr(3.6, 2.75, 0.0) @ I.sc(s, s, s), glow=G(654.4, C_LOAD, 0.18))
                 cap("Strip after strip · for two weeks", pulse(ta, 649.6, 654.2, 0.3, 0.3)); cap("End of April: the shell is finished", pulse(ta, 654.5, C_LOAD - 0.25, 0.3, 0.3), AMBER)
             else:
-                o.tag(self.mach_p, "A 40-YEAR-OLD SEWING MACHINE", pulse(ta, 642.6, C_NIGHT - 0.3), -160, -150, 24, sub="with a foot pedal" if ta > 645.3 else None)
+                cap("A 40-year-old sewing machine" if ta < 645.3 else "A 40-year-old sewing machine – with a foot pedal", pulse(ta, 642.7, C_NIGHT - 0.25, 0.3, 0.3), TEXT, 960)
             o.note("Attic, sewing machine and figure are generic models – not the real room or person · fabric colour assumed", pulse(ta, (C_SEW if ta < C_NIGHT else C_SEW2) + 0.4, (C_NIGHT if ta < C_NIGHT else C_LOAD) - 0.4))
         elif ta < C_MAP:                                              # ---- Strasse bei Nacht / Verladen
             load = ta >= C_LOAD
             L = [(self.lamps[1], 16.0, (0.9, 0.74, 0.5)), (self.lamps[2], 16.0, (0.9, 0.74, 0.5)), (self.lamps[0], 16.0, (0.9, 0.74, 0.5))]
             if load: L = [((-6.5, -5.2, 2.4), 9.0, (0.8, 0.66, 0.46)), ((3.5, -8.0, 0.8), 14.0, (0.8, 0.76, 0.6)), (self.lamps[1], 16.0, (0.9, 0.74, 0.5))]
-            self.aussen(cam, L, 0.0, 0.003); R.draw(self.street); R.draw(self.street_trees)
+            self.aussen(cam, L, 0.0, 0.003, 1.5); R.draw(self.street); R.draw(self.street_trees)
             if not load: R.draw(self.attic_win, emis=0.9 + 0.1 * flick)
             else:
                 M = U.place(-2.1, -8.0, 0.03, 0.0); R.draw(self.rig, M); R.draw(self.beam, M, alpha=0.12, lit=0, depth_write=False); R.draw(self.load)
@@ -339,8 +339,8 @@ class Erster:
             o.note("Roads: today's map (© OpenStreetMap contributors) · route and test site are not documented – shown 10 km from the border, as told", pulse(ta, C_MAP + 0.4, C_CLEAR - 0.4))
         elif ta < C_QUARRY:                                                          # ---- Lichtung: wie ein nasses Zelt
             burn = pulse(ta, 669.4, C_QUARRY, 0.5, 0.3) * flick
-            self.aussen(cam, [((-11.0, -1.6, 1.0), 13.0, (1.0, 0.8, 0.5)), ((-7.4, 0, 1.3), 34.0, tuple(1.8 * burn * c for c in FIRE)), ((-13, -9, 1.5), 22.0, (0.7, 0.68, 0.56))], 9.0, 0.003)
-            R.draw(self.clearing); R.draw(self.clear_trees); R.draw(self.rig, self.clear_car); R.hide = 0.0; R.draw(self.beam, self.clear_car, alpha=0.10, lit=0, depth_write=False)
+            self.aussen(cam, [((-11.0, -1.6, 1.0), 13.0, (1.0, 0.8, 0.5)), ((-7.4, 0, 1.3), 34.0, tuple(1.8 * burn * c for c in FIRE)), ((-13, -9, 1.5), 22.0, (0.7, 0.68, 0.56))], 9.0, 0.003, 1.5)
+            R.draw(self.clearing); R.draw(self.clear_trees); R.draw(self.rig, self.clear_car); R.hide = 0.0; R.draw(self.beam, self.clear_car, alpha=0.05, lit=0, depth_write=False)
             lay = ramp(ta, C_CLEAR - 0.5, 668.6); puff = 0.05 + 0.09 * pulse(ta, 669.8, 674.6, 1.6, 1.8) * (0.8 + 0.2 * math.sin(ta * 2.2))
             M = np.zeros((4, 4)); M[3, 3] = 1; L_ = SC * (0.25 + 0.75 * lay); M[0, 2] = L_; M[1, 1] = SC; M[2, 0] = -puff * SC; M[0, 3] = -7.0 - mo.MOUTH_Z * L_; M[2, 3] = 10.0 * puff * SC + 0.22
             R.draw(self.penv, M, emis=0.4 + 1.2 * burn)
