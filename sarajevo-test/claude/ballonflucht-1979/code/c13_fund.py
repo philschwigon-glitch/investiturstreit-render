@@ -1,181 +1,269 @@
-"""Der Weg zurueck und der Fund (16:33-17:45 der Aufnahme): neun Stunden fuer 5,5 km, 14 km zum Auto, zu Hause,
-der Ballon bleibt im Wald liegen, 20. Juli: ein Jaeger findet ihn, die Stasi weiss Bescheid, Peter geht zu Guenter,
-35 km nach Sueden. Lande- und Startplatz sowie der Weg sind nur ungefaehr eingetragen."""
+"""Der Weg zurueck und der Fund (16:33-17:45 der Aufnahme): neun Stunden fuer 5,5 km, 14 km zu Fuss zum Auto, Heimfahrt,
+zu Hause; der Ballon bleibt im Wald liegen, 20. Juli: ein Jaeger findet ihn und meldet es, die Stasi sucht im ganzen Land;
+Peter geht durch die Stadt zu Guenter; 35 km nach Sueden.
+Landeplatz, Parkplatz und Wege sind nur ungefaehr eingetragen (Strassen: OSM heute); Wald, Haeuser, Zimmer und Figuren sind
+allgemeine Modelle; die zwei Haeuser in Poessneck sind willkuerlich gewaehlt. Alles im Bild so gekennzeichnet."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
-from c06_poessneck import Poessneck, PN
-from c09_erster import tree_geo
-from c10_zweiter import taff_envelope, fig, SC
+import innen as I, orte, umland
+from d_gemein import Karte, look, tree_geo, officer, coat_man, hat, heap, cone_mesh, cone_M, home_group
 
 A0, A1 = 993.0, 1064.6
-C_HEAP, C_KNOW, C_MEN, C_35 = 1012.3, 1030.0, 1039.5, 1057.2
-CUTS = (C_HEAP, C_KNOW, C_MEN, C_35)
-AM = (1.0, 0.62, 0.18)
-XD = 1200.0
+C_DRIVE, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35 = 1004.0, 1008.0, 1012.3, 1028.0, 1031.4, 1039.5, 1043.4, 1045.4, 1049.2, 1054.0, 1057.2
+CUTS = (C_DRIVE, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35)
+AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
+TAFF = (0.62, 0.30, 0.22)                       # Taft (Farbe angenommen, wie in c10)
+NIGHT_ENV = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), gndCol=(0.05, 0.06, 0.09), fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
+DAWN_ENV = dict(sunDir=(0.75, 0.25, 0.42), sunCol=(1.05, 0.86, 0.70), skyCol=(0.38, 0.40, 0.48), gndCol=(0.07, 0.07, 0.09), fogCol=(0.16, 0.15, 0.19), zenith=(0.04, 0.06, 0.13), stars=0.0)
+DAY_ENV = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.86, 0.84, 0.76), skyCol=(0.38, 0.42, 0.47), gndCol=(0.07, 0.08, 0.08), fogCol=(0.10, 0.13, 0.17), zenith=(0.05, 0.08, 0.14), stars=0.0)
+IN_ENV = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.35, 0.40, 0.55), skyCol=(0.20, 0.22, 0.30), gndCol=(0.05, 0.05, 0.07), fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
+envmix = lambda a, b, u: {k: (tuple(mix(x, y, u) for x, y in zip(a[k], b[k])) if isinstance(a[k], tuple) else mix(a[k], b[k], u)) for k in a}
 
 class Fund:
     name, out, DUR = "c13-fund", "probe-fund.mp4", A1 - A0
 
     def __init__(self):
-        self.p = p = Poessneck(); self.R = R = p.R; rng = np.random.default_rng(51); w = p.w
-        px, py = PN[0], PN[1]; by = float(p.bp[1])
-        self.land = np.array([px + 500.0, by + 400.0]); self.zone = self.land + np.array([-300.0, 5500.0]); self.car = np.array([px - 200.0, by + 15000.0])
-        def path(a, b, n, wig):
-            u = np.linspace(0, 1, n); x = a[0] + (b[0] - a[0]) * u + wig * np.sin(u * 9.0) * np.sin(math.pi * u); y = a[1] + (b[1] - a[1]) * u
-            return np.stack([x, y, w.height(x, y) + 70.0], 1)
-        self.s1 = path(self.land, self.zone, 80, 260.0); self.s2 = path(self.zone, self.car, 120, 700.0); self.s3 = path(self.car, (px, py), 120, 500.0)
-        self.L1, self.L2, self.L3 = R.lines(self.s1), R.lines(self.s2), R.lines(self.s3)
-        self.L_border = R.lines(w.border())
-        self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((6, 7), np.float32))
-        C = []
-        for r in (25e3, 60e3, 110e3, 170e3):
-            a = np.linspace(0, 2 * math.pi, 181); x = self.land[0] + r * np.cos(a); y = self.land[1] + r * np.sin(a); C.append(np.stack([x, y, w.height(x, y) + 400.0], 1))
-        self.circ = [R.lines(c) for c in C]
-        # Wald mit dem liegengebliebenen Ballon
-        g = Geo(); g.quads([[(-60000, -60000, -0.5), (60000, -60000, -0.5), (60000, 60000, -0.5), (-60000, 60000, -0.5)]], (0.11, 0.13, 0.17)); self.floor = R.mesh(g)
+        self.K = K = Karte(); self.R = R = K.R; self.U = U = K.U; rng = np.random.default_rng(51); px, py = orte.PN[0], orte.PN[1]
+        B = U.border_pts; i = int(np.argmin(np.abs(B[:, 0] - (px + 500.0)) + 1e9 * (B[:, 1] > py))); self.land = np.array([B[i][0], B[i][1] + 180.0]); zone = self.land + np.array([-300.0, 5500.0])
+        # Wege: querfeldein aus dem Sperrgebiet (ungefaehr), dann ueber Strassen (OSM heute): 14 km zu Fuss bis zum Auto, von dort nach Hause
+        Rt = U.route(zone, orte.HAUS_S); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Rt[:, :2], axis=0), axis=1))]); j = int(np.searchsorted(d, 14000.0))
+        u = np.linspace(0, 1, 90)[:, None]; w1 = self.land + (Rt[0, :2] - self.land) * u; w1[:, 0] += 240.0 * np.sin(u[:, 0] * 9.0) * np.sin(math.pi * u[:, 0])
+        self.w1, self.w2, self.dr = K.on(w1, 25.0), K.on(Rt[:j + 1], 25.0), K.on(Rt[j:], 0.13); self.car_p = self.dr[0]
+        self.L_w1, self.L_w2, self.L_dr = R.lines(self.w1), R.lines(self.w2), R.lines(self.dr + np.array([0, 0, 25.0], np.float32))
+        print("Fussweg Strasse %.1f km, Fahrt %.1f km" % (umland.length(self.w2) / 1000, umland.length(self.dr) / 1000), flush=True)
+        self.road = R.mesh(K.ribbon(self.dr[:70])); self.car = R.mesh(orte.gespann(people=4)); self.beam = R.mesh(I.beams())
         tg = tree_geo(); inst = []
-        for _ in range(1500):
-            a, r = rng.uniform(0, 2 * math.pi), 135 * math.sqrt(rng.uniform(0, 1)); x, y = r * math.cos(a), r * math.sin(a)
-            if math.hypot(x + 4, y) < 15 or (-4 < x < 30 and -12 < y < 2): continue
-            inst.append([XD + x, y, 0, rng.uniform(13, 20), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
+        for k in range(4, 66):                                                        # Baeume am Strassenrand (Sinnbild; damit die Fahrt Tiefe bekommt)
+            for _ in range(5):
+                p = self.dr[k]; t_ = self.dr[k + 1] - p; n = np.array([-t_[1], t_[0]]) / max(np.hypot(t_[0], t_[1]), 1e-6); o_ = rng.choice([-1, 1]) * rng.uniform(9, 70)
+                x, y = p[0] + n[0] * o_ + rng.uniform(-6, 6), p[1] + n[1] * o_ + rng.uniform(-6, 6); inst.append([x, y, K.z(x, y), rng.uniform(11, 19), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
+        self.alley = R.mesh(tg, np.array(inst, np.float32))
+        self.tw = K.on(U.route(orte.HAUS_S, orte.HAUS_W, step=6.0), 3.0); self.L_tw = R.lines(self.tw)
+        C = []
+        for r in (25e3, 60e3, 110e3, 170e3, 250e3):
+            a = np.linspace(0, 2 * math.pi, 241); x = self.land[0] + r * np.cos(a); y = self.land[1] + r * np.sin(a); C.append(np.stack([x, y, K.w.height(x, y) + 400.0], 1))
+        self.circ = [R.lines(c) for c in C]
+        ys = np.linspace(py - 500, K.bp[1], 160); xs = np.full(160, px); self.L_south = R.lines(np.stack([xs, ys, K.w.height(xs, ys) + 60.0], 1))
+        self.cone = R.mesh(cone_mesh())
+        # ---- Wald mit dem liegengebliebenen Ballon (Buehne um den Ursprung, eben)
+        g = Geo(); g.quads([[(-900, -900, -0.02), (900, -900, -0.02), (900, 900, -0.02), (-900, 900, -0.02)]], (0.10, 0.15, 0.13))
+        for _ in range(260):
+            a, r = rng.uniform(0, 6.28), 19 * math.sqrt(rng.uniform(0, 1)); x, y, s = r * math.cos(a), r * math.sin(a), rng.uniform(0.5, 1.6)
+            g.quads([[(x - s, y - s * 0.6, 0.0), (x + s, y - s * 0.6, 0.0), (x + s, y + s * 0.6, 0.0), (x - s, y + s * 0.6, 0.0)]], tuple(rng.uniform(0.85, 1.25) * np.array((0.15, 0.22, 0.16))))
+        for _ in range(90):                                                           # Stubben und Buesche
+            a, r = rng.uniform(0, 6.28), rng.uniform(10, 24); x, y = r * math.cos(a), r * math.sin(a)
+            if rng.uniform() < 0.4: g.revolve([(0.22, 0.0), (0.18, rng.uniform(0.25, 0.5))], 8, (0.30, 0.22, 0.15), center=(x, y, 0), cap=True)
+            else: I.add(g, Geo().sphere((0, 0, 0), 1.0, (0.10, 0.20, 0.13), 0.0, 8, 5), I.tr(x, y, 0.25) @ I.sc(rng.uniform(0.5, 1.0), rng.uniform(0.5, 1.0), rng.uniform(0.35, 0.6)))
+        st = [tuple(np.array(TAFF) * a * np.array(b)) for a, b in ((0.86, (1, 1, 1)), (1.0, (1, 1, 1)), (0.86, (1, 1.25, 1)), (1.0, (1, 1.25, 1)))]
+        self.heap = R.mesh(heap(stripes=st)); pf = Geo(); I.add(pf, mo.platform(), I.tr(8.6, -1.6, 0) @ I.rz(0.4) @ I.ry(0.10)); I.add(pf, I.gas_bottle(), I.tr(9.6, 0.4, 0.16) @ I.rz(1.1) @ I.ry(math.pi / 2)); I.add(g, pf); self.wood = R.mesh(g)
+        inst = []
+        for _ in range(2600):
+            a, r = rng.uniform(0, 2 * math.pi), 17 + 190 * math.sqrt(rng.uniform(0, 1)); x, y = r * math.cos(a), r * math.sin(a)
+            inst.append([x, y, 0, rng.uniform(13, 21), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
         self.trees = R.mesh(tg, np.array(inst, np.float32))
-        g = Geo(); g.revolve([(0.0, 0.0), (140.0, 0.0)], 48, (0.15, 0.22, 0.19), center=(XD, 0, 0.05), smooth=False); self.ground = R.mesh(g)
-        self.env = R.mesh(taff_envelope()); self.platform = R.mesh(mo.platform())
-        sub = Geo(); mo.person(sub, 0.001, 0.0, 1.78, (0.20, 0.30, 0.20), (0.22, 0.20, 0.16), (0.30, 0.34, 0.24), 0, z=0.0)
-        g = Geo(); mo._put(g, sub, 0.0, 0.0, 0.0, math.pi); self.hunter = R.mesh(g)
-        # Buehne: zwei Maenner
-        g = Geo(); fig(g, 0, 0.0, 0.0, 0.0); self.peter = R.mesh(g)
-        g = Geo(); fig(g, 1, 1.0, 0.0, math.pi); self.guenter = R.mesh(g)
+        def hunter(**kw):
+            f = hat(I.figur(1.78, coat=(0.22, 0.32, 0.22), legs=(0.26, 0.22, 0.16), hair=(0.4, 0.4, 0.38), **kw), (0.20, 0.27, 0.18))
+            I.limb(f, (-0.14, -0.14, 0.75), (-0.10, -0.10, 1.85), 0.022, 0.016, (0.16, 0.12, 0.09), 6); return f
+        self.hunter = [R.mesh(hunter(step=s_, arms=((0.2 + 0.25 * s_, 0.3), (0.2 - 0.25 * s_, 0.3)))) for s_ in (0.8, -0.8)]
+        self.hunter_stop = R.mesh(hunter(arms=((0.5, 1.2), (0.25, 0.5)), nod=0.3, lean=0.1))
+        g = Geo(); self.torch = []
+        def putf(f, x, y, ang, hand=None):
+            M = I.place(x, y, 0, ang); I.add(g, f, M)
+            if hand is not None: self.torch.append((M @ np.append(f.hands[hand], 1.0))[:3])
+        aim = lambda x, y, tx, ty: math.atan2(ty - y, tx - x)
+        putf(officer(kneel=True, lean=0.45, nod=0.2, arms=((1.0, 0.4), (1.1, 0.3))), -3.2, -5.3, aim(-3.2, -5.3, -2.0, -2.5))
+        putf(officer(arms=((0.2, 0.3), (0.95, 0.5)), nod=0.25), -6.3, -5.6, aim(-6.3, -5.6, -3, -1.5), 1); putf(officer(arms=((0.9, 0.5), (0.2, 0.3)), nod=0.3, lean=0.1), -0.6, -6.4, aim(-0.6, -6.4, -1.5, -2), 0)
+        putf(coat_man(arms=((0.75, 1.3), (0.8, 1.2)), nod=0.35), -8.0, -8.0, aim(-8.0, -8.0, -3, -3)); g.box((-7.72, -7.78, 1.16), (-7.52, -7.60, 1.19), (0.9, 0.88, 0.8), 0.3)
+        I.put(g, I.car((0.30, 0.34, 0.28), people=0), -19.0, -5.5, 0, 0.1); self.cops = R.mesh(g); self.car_M = I.place(-19.0, -5.5, 0, 0.1)
+        # ---- zu Hause am Morgen (Wohnzimmer der ersten Familie)
+        g, self.an = orte.wohnzimmer(); F = home_group(self.an)
+        for f in F.values(): I.add(g, f)
+        self.room = R.mesh(g)
+        # ---- vor Guenters Haustuer (allgemeines Haus, Front nach -y)
+        g = Geo(); g.quads([[(-80, -80, 0), (80, -80, 0), (80, 80, 0), (-80, 80, 0)]], (0.12, 0.15, 0.14)); g.quads([[(-80, -16.5, 0.01), (80, -16.5, 0.01), (80, -10.5, 0.01), (-80, -10.5, 0.01)]], (0.20, 0.20, 0.22))
+        g.quads([[(-0.8, -10.5, 0.02), (0.8, -10.5, 0.02), (0.8, -5.1, 0.02), (-0.8, -5.1, 0.02)]], (0.34, 0.32, 0.29)); I.put(g, I.house(lit=((0, 0), (2, 1))), 0, 0, 0, 0, 1.25)
+        for x in np.arange(-13, 13.1, 1.3):                                           # Gartenzaun
+            if abs(x) > 1.1: g.box((x - 0.04, -10.3, 0), (x + 0.04, -10.22, 0.95), (0.42, 0.36, 0.28))
+        for x0, x1 in ((-13, -1.1), (1.1, 13)): g.box((x0, -10.29, 0.60), (x1, -10.25, 0.68), (0.42, 0.36, 0.28))
+        for x, sc_ in ((-19, 1.15), (20, 1.3), (-38, 1.2), (41, 1.1)): I.put(g, I.house(col=(0.44, 0.42, 0.38), lit=()), x, 1.5, 0, 0, sc_)
+        for x, y, s_ in ((-8, -3, 7), (9.5, -2, 9), (-11, 6, 12), (13, 7, 11)): I.put(g, tree_geo(), x, y, 0, 0, s_)
+        g.revolve([(0.07, 0.0), (0.05, 4.6)], 8, (0.3, 0.3, 0.32), center=(5.5, -10.9, 0)); g.sphere((5.5, -10.9, 4.75), 0.22, (1.0, 0.85, 0.55), 3.0, 8, 6)
+        g.box((-0.60, -5.13, 0.0), (0.60, -5.08, 2.60), (1.0, 0.78, 0.50), 1.3); self.street = R.mesh(g)                   # offene, erleuchtete Tuer
+        g = Geo(); I.put(g, I.cast("guenter", arms=((0.1, 0.2), (0.7, 0.9))), -0.1, -5.45, 0, -math.pi / 2); I.put(g, I.cast("peter", arms=((0.25, 0.5), (0.25, 0.5)), nod=0.15, lean=0.06), 0.25, -7.1, 0, math.pi / 2 + 0.15); self.visit = R.mesh(g)
+        g = Geo(); I.put(g, coat_man(arms=((0.2, 0.3), (1.7, 0.4))), -0.25, -6.0, 0, math.pi / 2); I.put(g, coat_man((0.30, 0.31, 0.34), arms=((0.2, 0.4), (0.2, 0.4))), 0.75, -7.0, 0, math.pi / 2 - 0.2)
+        I.put(g, I.car((0.22, 0.24, 0.27), people=1), -5.0, -12.6, 0, 0.0); self.knock = R.mesh(g); self.knock_M = I.place(-5.0, -12.6, 0, 0.0)
+        # ---- Guenters Wohnzimmer (allgemeines Zimmer; anders als das der ersten Familie)
+        w_, d_ = 5.0, 4.0; g = I.room(w_, d_, wall=(0.50, 0.56, 0.50), pattern=(0.40, 0.47, 0.40), window=("n", 3.7, 1.2), door=("w", 3.1))
+        I.put(g, I.rug(2.6, 1.9, (0.30, 0.34, 0.44)), 2.6, 1.8); I.put(g, I.table(1.3, 0.85, 0.75, I.WOOD_L, cloth=(0.78, 0.74, 0.58)), 2.6, 1.8, 0, math.pi / 2)
+        I.put(g, I.chair(), 1.95, 1.8, 0, 0.0); I.put(g, I.chair(), 3.25, 1.8, 0, math.pi); I.put(g, I.lamp_ceiling(col=(0.95, 0.80, 0.42)), 2.6, 1.8); I.put(g, I.wall_unit(2.2, 1.7, tv=False), 1.5, d_ - 0.02, 0, -math.pi / 2)
+        I.put(g, I.stove(), 4.6, 3.5, 0, math.pi); I.put(g, I.bottle(), 2.55, 1.55, 0.76); I.put(g, I.plate_set(), 2.75, 2.1, 0.76)
+        I.put(g, I.cast("guenter", sit=True, arms=((1.0, 0.8), (1.0, 0.8)), lean=0.22, nod=0.2), 2.01, 1.8, 0, 0.0); I.put(g, I.cast("peter", sit=True, arms=((1.05, 0.7), (0.9, 1.0)), lean=0.34, nod=0.05), 3.19, 1.8, 0, math.pi)
+        I.put(g, I.cast("petra", arms=((0.5, 1.6), (0.6, 1.5)), nod=0.2, turn=-0.3), 0.75, 2.85, 0, -0.5); self.groom = R.mesh(g)
+        g = Geo(); I.put(g, I.table(1.1, 0.6, 0.72, I.WOOD_D), 0.5, 1.0, 0, math.pi / 2); I.put(g, I.sewing_machine(), 0.5, 1.0, 0.72, 0.0); I.put(g, I.cloth(1.5, 0.5, TAFF, 0.03, 4), 0.42, 0.25, 0.723, math.pi / 2)
+        self.machine = R.mesh(g); self.gan = dict(mitte=(2.5, 1.9, 1.0), lampe=(2.6, 1.8, 1.75), guenter=(2.05, 1.8, 1.35), maschine=(0.5, 1.0, 0.95))
+
+    # ------------------------------------------------------------------------------------------------ Hilfen
+    def walk(self, ta):
+        """Lichtpunkt der Familie: (Ort, Anteil Weg 1, Anteil Weg 2)."""
+        u1, u2 = ramp(ta, 993.4, 999.2), ramp(ta, 999.5, 1003.7)
+        S = self.w1 if u2 <= 0 else self.w2; p, _ = umland.along(S, (u1 if u2 <= 0 else u2) * umland.length(S)); return p, u1, u2
+
+    def drive(self, ta):
+        u = ta - C_DRIVE; tot = umland.length(self.dr); s = 30.0 + 15.0 * min(u, 1.7) + (tot - 80.0 - 55.5) * ramp(ta, C_DRIVE + 1.5, C_HOME - 0.1)
+        p, ang = umland.along(self.dr, s); return np.asarray(p), ang
 
     def cam(self, ta):
-        px, py, hp = PN[0], PN[1], self.p.hp; by = float(self.p.bp[1])
-        K = [(A0, (px, by + 3500, hp, 15000, 184, 42)), (999.0, (px, by + 6500, hp, 24000, 182, 40)), (1004.0, (px, by + 13000, hp, 36000, 180, 40)), (C_HEAP, (px, py - 2500, hp, 15000, 176, 30)),
-             (C_HEAP, (XD - 2, 0, 2, 44, 30, 20)), (1021.6, (XD - 2, -1, 2, 36, 52, 16)), (C_KNOW, (XD + 2, -2, 1.4, 22, 70, 12)),
-             (C_KNOW, (px, by + 10000, hp, 60000, 180, 50)), (C_MEN, (px, by + 40000, hp, 330000, 180, 58)),
-             (C_MEN, (-1.0, 0, 1.2, 10.5, -16, 8)), (1045.4, (0.0, 0, 1.25, 7.2, -4, 6)), (1054.0, (0.6, 0, 1.3, 6.0, 12, 6)), (C_35, (0.4, 0, 1.3, 6.6, 18, 7)),
-             (C_35, (px, py - 8000, hp, 30000, 178, 28)), (A1, (px, py - 15000, hp, 48000, 186, 36))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+        K = self.K; px, py, hp = orte.PN[0], orte.PN[1], K.hp; L = self.land; hs, hw = K.H["s"], K.H["w"]
+        if ta < C_DRIVE:
+            zl = K.z(L[0], L[1]); a, b = self.w1[-1], self.w2[len(self.w2) // 2]
+            return campath([(A0, (L[0], L[1] + 1800, zl, 6200, 8, 30)), (999.3, (a[0], a[1] - 1800, zl, 9500, 2, 34)), (C_DRIVE, (b[0], b[1] + 500, zl, 22000, -4, 42))], ta)
+        if ta < C_HOME:
+            p, ang = self.drive(ta); u = ta - C_DRIVE; k = ramp(u, 1.3, 2.6); d = math.exp(np.interp(u, [0, 1.4, 2.7, 4.0], np.log([12.5, 15.0, 9000.0, 15000.0])))
+            azc = 90 - math.degrees(ang) + 20; az = 4 + (((azc - 4 + 180) % 360) - 180) * (1 - k)
+            return Cam((p[0], p[1], p[2] + 1.0), d, az, mix(9, 42, k))
+        an, ga = self.an, self.gan
+        Kk = [(C_HOME, (*an["mitte"], 9.6, -24, 20)), (C_HEAP, (*an["mitte"], 8.6, -44, 17)),
+              (C_HEAP, look((23, -17, 5.5), (0, 0, 1.0))), (1018.5, look((17, -18, 3.4), (0, 0, 1.0))), (1021.7, look((15, -19, 2.8), (2, 0, 1.0))), (1026.5, look((18, -14, 2.2), (6, -1.5, 1.2))), (C_COPS, look((17, -12, 2.0), (6, -1.5, 1.2))),
+              (C_COPS, look((-12.5, -13.5, 2.3), (-3.2, -3, 1.1))), (C_KNOW, look((-10.5, -14, 2.0), (-3.0, -3, 1.1))),
+              (C_KNOW, (L[0], L[1] + 4000, 500, 26000, 0, 44)), (1035.0, (L[0] + 10000, L[1] + 40000, 0, 240000, 0, 56)), (C_GO, (px + 20000, py + 70000, 0, 640000, 0, 64)),
+              (C_GO, (hs[0] + 60, hs[1] + 40, hs[2], 520, 28, 34)), (C_DOOR, (hw[0] - 60, hw[1] - 20, hw[2], 330, 52, 30)),
+              (C_DOOR, look((4.2, -12.6, 1.75), (0, -5.6, 1.55))), (C_ROOM, look((3.3, -11.0, 1.7), (0, -5.6, 1.5))),
+              (C_ROOM, (*ga["mitte"], 8.4, -26, 19)), (C_IF, (*ga["mitte"], 7.4, -44, 16)),
+              (C_IF, look((7.5, -15.0, 1.9), (-0.6, -6.2, 1.6))), (C_ROOM2, look((6.0, -13.6, 1.8), (-0.4, -6.2, 1.5))),
+              (C_ROOM2, (2.5, 1.8, 1.15, 6.2, -50, 13)), (C_35, (2.4, 1.8, 1.15, 5.4, -62, 11)),
+              (C_35, (px, py - 300, hp, 2600, 176, 34)), (1060.4, (px, py - 9000, hp, 34000, 180, 30)), (A1, (px, py - 15000, hp, 50000, 184, 36))]
+        return campath(Kk, ta)
 
+    def karte(self, cam, ta, env=NIGHT_ENV, homes=(0.0, 0.0), **kw):
+        R = self.R; R.env.update(env); R.hide = 0.0; R.lights = []; R.begin(cam); self.K.ground(); self.K.town(cam, 0.22, homes); self.U.draw(cam, ta=ta, **kw)
+
+    # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        R, p = self.R, self.p; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=48):
+        R, K, U = self.R, self.K, self.U; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
+        def head(s, a, sub=None, col=TEXT, size=44):
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=200):
-            o.text((X + 2, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=32, y=940):
+        def low(s, a, col=TEXT, size=32, y=952):
             o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
-        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.4, c + 0.4, 0.4, 0.4) for c in CUTS])
+        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.28, c + 0.28, 0.28, 0.28) for c in CUTS])
         P = lambda a, b, fi=0.3, fo=0.5: pulse(ta, a, b, fi, fo)
-        G = lambda a, b, k=0.5: tuple(c * k * pulse(ta, a, b, 0.3, 0.8) for c in AM)
-        is_map = ta < C_HEAP or C_KNOW <= ta < C_MEN or ta >= C_35
-        if is_map:
-            zs = 1.0 + 1.2 * ramp(math.log10(d), 3.9, 4.4) + 3.0 * ramp(math.log10(d), 4.9, 5.3)
-            dawn = ramp(ta, 1004.0, 1011.0) if ta < C_HEAP else 0.0
-            R.env.update(sunDir=(-0.35, 0.45, 0.82), sunCol=tuple(mix(a_, b_, dawn) for a_, b_ in zip((0.66, 0.78, 1.05), (1.05, 0.92, 0.80))), skyCol=tuple(mix(a_, b_, dawn) for a_, b_ in zip((0.22, 0.27, 0.40), (0.34, 0.36, 0.44))), gndCol=(0.05, 0.06, 0.09), stars=1.0 - dawn)
-            R.hide = 0.0; R.lights = []
-            R.begin(cam, zs=zs, z0=0.0)
-            for m in (p.t_wide, p.t_mid, p.t_near): R.draw(m)
-            R.draw(p.houses, glow=tuple(0.3 * c for c in (1.0, 0.78, 0.46)))
-            if d < 60000: R.line(p.roads_big, (0.62, 0.58, 0.48), 7.0, 0.5, 0.6, meters=True)
-            R.line(self.L_border, RED, 3.4, 1.0, 2.4, depth=False)
-            pz = lambda P3, up=40.0: (P3[0], P3[1], (P3[2] + up) * zs)
-            def dot(P3, size, col=(1.0, 0.85, 0.5), em=1.5):
-                R.draw(R.instances(self.mark, np.array([[P3[0], P3[1], P3[2] * zs + 40, size, *col]], np.float32)), emis=em, lit=0, zs=1.0)
-            def along(S, u):
-                k = min(max(u, 0.0), 1.0) * (len(S) - 1); j = min(int(k), len(S) - 2); return S[j] + (S[j + 1] - S[j]) * (k - j)
-            if ta < C_HEAP:
-                u1, u2, u3 = ramp(ta, 993.4, 998.8), ramp(ta, 999.6, 1003.6), ramp(ta, 1004.2, 1010.5)
-                R.line(self.L1, RED, 3.4, 1.0, 2.2, to=u1, dash=160.0, depth=False)
-                R.line(self.L2, AMBER, 3.2, 1.0, 1.8, to=u2, dash=300.0, depth=False)
-                R.line(self.L3, (0.85, 0.88, 0.95), 2.8, 0.9, 1.4, to=u3, depth=False)
-                pos = along(self.s1, u1) if u2 <= 0 else along(self.s2, u2) if u3 <= 0 else along(self.s3, u3)
-                dot(pos, d / 110.0); dot(self.s1[0], d / 170.0, (1.0, 0.4, 0.3), 1.0)
-                head("IT TAKES THEM NINE HOURS TO GET OUT", P(A0 + 0.4, 999.3), "NINE HOURS FOR FIVE AND A HALF KILOMETRES" if ta > 996.1 else None, TEXT, 46)
-                head("THEN ANOTHER 14 KM ON FOOT", P(999.6, 1003.9), "TO WHERE THEY LEFT THE CAR", TEXT, 46)
-                head("THEY GET HOME", P(1004.1, C_HEAP - 0.4), "JUST IN TIME TO CALL IN SICK" if ta > 1004.9 else None, TEXT, 46)
-                item(0, "AT THE FACTORY · AND AT SCHOOL", P(1006.6, C_HEAP - 0.4)); item(1, "AS IF IT HAD BEEN A PERFECTLY ORDINARY NIGHT", P(1009.4, C_HEAP - 0.4), AMBER)
-                o.tag(pz(self.s1[0]), "WHERE THEY CAME DOWN", P(A0 + 0.5, 1003.8), -190, 110, 24, TEXT, sub="180 m from the border")
-                o.tag(pz(self.s1[-1]), "OUT OF THE RESTRICTED ZONE", P(997.4, 1003.8), 140, -20, 24, TEXT)
-                o.tag(pz(self.s2[-1]), "THE CAR", P(1002.4, 1008.0), -130, -30, 24, AMBER)
-                o.tag(pz((PN[0], PN[1], p.hp)), "PÖSSNECK", P(1006.0, C_HEAP - 0.4), 130, 40, 28)
-                o.tag(pz(p.bp), "THE BORDER", P(A0 + 0.5, 1003.8), 190, 60, 24, RED)
-                o.note("Terrain: Mapzen terrain tiles · landing site, parking place and route on foot are only approximate (not documented precisely)", P(A0 + 0.6, C_HEAP - 0.5, 0.4, 0.4))
-            elif ta < C_MEN:
-                for i, c in enumerate(self.circ):
-                    a = pulse(ta, C_KNOW + 1.0 + 1.6 * i, C_MEN, 0.8, 0.4); R.line(c, RED, 2.6, 0.8 * a, 1.8, to=ramp(ta, C_KNOW + 1.0 + 1.6 * i, C_KNOW + 3.0 + 1.6 * i), dash=d / 60.0, depth=False)
-                dot(self.s1[0], d / 120.0, (1.0, 0.4, 0.3), 1.6)
-                head("NOW THE SECRET POLICE KNOW", P(C_KNOW + 0.4, C_MEN - 0.4), None, RED, 50)
-                for i, (tt, s) in enumerate(((1030.4, "SOMEWHERE IN THIS COUNTRY"), (1033.6, "THERE'S SOMEBODY WHO CAN BUILD A BALLOON"), (1036.0, "WHO ALMOST MADE IT"), (1037.6, "AND WHO WILL TRY AGAIN"))):
-                    item(i, s, P(tt, C_MEN - 0.4), AMBER if i == 3 else TEXT, 176)
-                o.tag(pz(self.s1[0]), "THE BALLOON", P(C_KNOW + 0.5, C_MEN - 0.4), 130, 60, 24, RED)
-                o.note("Circles are symbolic – a search that can start anywhere", P(C_KNOW + 0.6, C_MEN - 0.5, 0.4, 0.4))
+        G = lambda a, b, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b, 0.3, 0.8) for c in col)
+        end = lambda bloom=1.0, thr=0.85: R.end(o.im if o.used else None, bloom=bloom, thr=thr, fade=fade)
+        px, py = orte.PN[0], orte.PN[1]; L3 = (self.land[0], self.land[1], K.z(*self.land) + 30.0)
+
+        if ta < C_DRIVE:                                                              # ---- zu Fuss: aus dem Sperrgebiet, dann 14 km zum Auto
+            dawn = ramp(ta, 998.0, C_DRIVE); p, u1, u2 = self.walk(ta); self.karte(cam, ta, envmix(NIGHT_ENV, DAWN_ENV, 0.6 * dawn))
+            R.line(self.L_w1, RED, 3.4, 1.0, 2.2, to=u1, dash=130.0, depth=False); R.line(self.L_w2, AMBER, 3.4, 1.0, 1.9, to=u2, depth=False)
+            cp = self.car_p; K.dots([[L3[0], L3[1], L3[2], d / 150.0, 1.0, 0.35, 0.25], [p[0], p[1], p[2] + 10, d / 105.0, 1.0, 0.85, 0.5], [cp[0], cp[1], cp[2] + 30, d / 150.0 * ramp(ta, 1001.6, 1002.4), 1.0, 0.95, 0.8]])
+            U.labels(o, cam, 0.9, big=("Pößneck",))
+            o.tag(L3, "WHERE THEY CAME DOWN", P(A0 + 0.5, 999.0), 120, 70, 24, RED, sub="180 m from the border")
+            h = int(9 * u1 + 0.001)
+            if u2 <= 0: o.tag((p[0], p[1], p[2] + 10), "%d HOUR%s" % (h, "" if h == 1 else "S"), P(A0 + 0.8, 999.4), -90, -60, 30, AMBER, sub="5.5 km to get out of the restricted zone" if ta > 996.1 else None)
+            else: o.tag((p[0], p[1], p[2] + 10), "ANOTHER 14 KM ON FOOT", P(999.5, C_DRIVE - 0.3), -90, -60, 28, AMBER)
+            o.tag((cp[0], cp[1], cp[2] + 30), "THE CAR", P(1001.8, C_DRIVE - 0.3), 90, -50, 26, TEXT)
+            o.note("Landing site, route on foot and parking place are approximate (not documented precisely) · roads and towns: today's map", P(A0 + 0.6, C_DRIVE - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_HOME:                                                               # ---- Heimfahrt: erst nah am Wagen, dann als Lichtpunkt auf der Karte
+            p, ang = self.drive(ta); sc_ = max(1.0, d / 150.0); M = umland.place(p[0], p[1], p[2], ang, sc_); f = np.array([math.cos(ang), math.sin(ang), 0.0])
+            R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.75)); R.hide = 0.0; R.lights = [((p[0] + f[0] * 10, p[1] + f[1] * 10, p[2] + 1.6), 24.0, (1.3, 1.15, 0.85))] if d < 400 else []
+            R.begin(cam); K.ground(); K.town(cam, 0.3, (ramp(d, 300, 3000), 0.0)); near = 1 - ramp(d, 150, 900)
+            if near > 0: R.draw(self.road); R.draw(self.alley)
+            U.draw(cam, ta=ta, roads=ramp(d, 120, 700))
+            R.line(self.L_dr, AMBER, 3.0, 0.8 * ramp(d, 1500, 6000), 1.6, depth=False)
+            R.draw(self.car, M, emis=1.0 + 2.0 * ramp(d, 300, 3000)); R.draw(self.beam, M, alpha=0.13, lit=0)
+            if d > 2500: U.labels(o, cam, ramp(d, 2500, 6000), big=("Pößneck",))
+            head("THEY GET HOME", P(C_DRIVE + 0.3, C_HOME - 0.3), "JUST IN TIME TO CALL IN SICK" if ta > 1004.9 else None)
+            o.note("Car and trailer: generic models · route and parking place approximate · roads: today's map", P(C_DRIVE + 0.4, C_HOME - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_HEAP:                                                               # ---- zu Hause, frueh am Morgen
+            R.env.update(IN_ENV); R.hide = 0.0; R.lights = [(self.an["lampe"], 9.0, orte.WARM), ((4.3, 3.6, 1.6), 5.0, (0.45, 0.50, 0.62))]; R.begin(cam, fog=0.0); R.draw(self.room)
+            head("CALLING IN SICK", P(C_HOME + 0.3, C_HEAP - 0.3), "AT THE FACTORY · AND AT SCHOOL")
+            low("AS IF IT HAD BEEN A PERFECTLY ORDINARY NIGHT", P(1009.4, C_HEAP - 0.3), AMBER, 30)
+            o.note("Interior and figures are generic models – not the real rooms or people", P(C_HOME + 0.4, C_HEAP - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_KNOW:                                                               # ---- der Ballon bleibt im Wald liegen; Jaeger; Uniformierte
+            cops = ta >= C_COPS; day = ramp(ta, 1021.6, 1022.8) if not cops else 0.0
+            lapse = pulse(ta, 1018.7, 1021.6, 0.2, 0.2) * (0.5 - 0.5 * math.cos((ta - 1018.7) / 2.9 * 2 * math.pi * 4))        # Tage vergehen (vier Wechsel als Sinnbild)
+            R.env.update(envmix(NIGHT_ENV, DAY_ENV, max(day, 0.85 * lapse))); R.env["sunDir"] = (0.3, -0.6, 0.74)
+            if cops: R.lights = [((-3.0, -2.6, 1.6), 9.0, (1.7, 1.45, 1.0)), ((-1.4, -2.4, 1.5), 8.0, (1.5, 1.3, 0.9)), ((-11.0, -4.7, 1.5), 20.0, (1.1, 1.0, 0.8))]
+            else: R.lights = [((2, -5, 8.0), 34.0, tuple((0.55 + 0.3 * day) * q for q in (0.85, 0.95, 1.1)))]
+            R.hide = 12.0; R.begin(cam, fog=0.004); R.draw(self.wood); R.draw(self.trees); R.hide = 0.0
+            R.draw(self.heap, emis=1.0, glow=G(1014.1, 1018.4, 0.22))
+            hu = ramp(ta, 1021.8, 1026.2)
+            if not cops and hu > 0:
+                x, y = mix(31.0, 10.8, hu), mix(-10.0, -3.4, hu); M = I.place(x, y, 0, math.atan2(6.6, -20.2))
+                R.draw(self.hunter_stop if hu >= 1 else self.hunter[int(ta * 2.6) % 2], M, glow=G(1021.8, 1027.8, 0.3))
+            if cops:
+                R.draw(self.cops); R.draw(self.beam, self.car_M, alpha=0.11, lit=0)
+                for h_, tgt in zip(self.torch, ((-3.0, -2.4, 0.9), (-1.4, -2.2, 0.8))): R.draw(self.cone, cone_M(h_, tgt, 0.75), alpha=0.13, lit=0)
+                o.picture("d-fund", ta, C_COPS + 0.5, C_KNOW - 0.2, "r", 600, 190)
+                head("HE REPORTS IT", P(C_COPS + 0.3, 1030.0), None, TEXT); head("NOW THE SECRET POLICE KNOW", P(1030.1, C_KNOW - 0.3), None, RED)
             else:
-                R.line(p.way, AMBER, 3.6, 1.0, 2.0, to=ramp(ta, 1060.6, 1063.4), dash=900.0, depth=False)
-                head("FOR BOTH FAMILIES", P(C_35 + 0.4, A1), "THERE'S ONLY ONE SAFE PLACE LEFT", TEXT, 48)
-                o.tag(pz((PN[0], PN[1], p.hp)), "PÖSSNECK", P(C_35 + 0.5, A1), 130, 40, 28)
-                o.tag(pz(p.bp), "THE BORDER", P(1060.8, A1), -170, 70, 28, RED)
-                mid = cam.px((PN[0], (PN[1] + p.bp[1]) / 2, 500 * zs))
-                if mid: o.text((mid[0] + 26, mid[1] - 30), "35 KM SOUTH", "InterDisplay-Bold.otf", 44, AMBER, P(1061.4, A1), "l", 1.0)
-                q = cam.px((p.bp[0] + 6000, p.bp[1] - 20000, 550 * zs))
-                if q: o.text((q[0], q[1]), "THE WEST", "Inter-Bold.otf", 30, (150, 195, 255), P(1062.4, A1), "m", 5.0)
-                o.note("Terrain: Mapzen terrain tiles · straight-line distance to the border is about %d km" % round(p.dist_km), P(C_35 + 0.6, A1 - 0.3, 0.4, 0.3))
-            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
-
-        if ta < C_KNOW:                                                               # ---- der Ballon bleibt liegen
-            R.env.update(sunDir=(0.3, -0.6, 0.74), sunCol=(0.55, 0.62, 0.80), skyCol=(0.18, 0.21, 0.30), gndCol=(0.05, 0.055, 0.07), stars=1.0)
-            day = ramp(ta, 1021.6, 1023.0)
-            R.lights = [((XD - 4, -6, 9.0), 40.0, tuple((0.5 + 0.7 * day) * q for q in (1.1, 1.0, 0.85)))]
-            R.hide = 12.0
-            R.begin(cam, fog=0.004, sky=1.0)
-            R.draw(self.floor); R.draw(self.ground); R.draw(self.trees)
-            M = np.diag([SC * 1.05, SC * 0.9, SC * 0.10, 1.0]); M[0, 3] = XD - 7.0; M[2, 3] = mo.MOUTH_Z * (1 - SC * 0.10) - 2.9; M[0, 2] = -0.5 * SC
-            R.draw(self.env, M, emis=0.45, glow=G(1014.1, 1018.4, 0.25))
-            Mp = np.eye(4); Mp[0, 3] = XD; R.draw(self.platform, Mp)
-            hu = ramp(ta, 1021.8, 1026.4)
-            if hu > 0:
-                Mh = np.eye(4); Mh[0, 3] = XD + mix(34.0, 5.5, hu); Mh[1, 3] = mix(-9.0, -3.0, hu)
-                R.draw(self.hunter, Mh, alpha=0.999 * min(1.0, hu * 5) + 0.0005 if hu < 0.2 else 1.0, glow=G(1021.8, 1027.8, 0.45))
-            head("BACK IN THAT FOREST", P(C_HEAP + 0.4, 1018.5), "180 METRES FROM THE BORDER LIES A BALLOON" if ta > 1014.1 else None, TEXT, 46)
-            head("FOR MORE THAN TWO WEEKS", P(1018.7, 1021.6), "NOTHING HAPPENS", TEXT, 46)
-            head("20 JULY 1979", P(1021.8, C_KNOW - 0.4), "A HUNTER IN THE BORDER ZONE STUMBLES OVER A HUGE HEAP OF FABRIC" if ta > 1023.4 else None, TEXT, 46)
-            low("HE REPORTS IT", P(1028.0, C_KNOW - 0.4, 0.3, 0.4), RED, 40)
-            # Kalender Juli 1979 (1. Juli = Sonntag)
-            a = P(1018.6, C_KNOW - 0.4, 0.4, 0.4)
-            if a > 0:
-                cx, cy, cw, ch = W - 96 - 7 * 62, 96, 62, 50; today = 4 + int(16 * ramp(ta, 1018.9, 1021.7) + 0.001)
-                o.plate((cx - 18, cy - 54, cx + 7 * cw + 6, cy + 6 * ch + 22), a * 0.9)
-                o.text((cx, cy - 40), "JULY 1979", "Inter-Bold.otf", 22, TEXT, a, "l", 4.0)
-                for i, wd in enumerate("MTWTFSS"): o.text((cx + i * cw + cw / 2 - 8, cy), wd, "Inter-SemiBold.otf", 15, TEXT_DIM, a, "m", 0.0)
-                for day_ in range(1, 32):
-                    col = (day_ + 5) % 7; row = (day_ + 5) // 7 - (0 if True else 0); x = cx + col * cw + cw / 2 - 8; y = cy + 30 + (row - 0) * ch
-                    c = RED if day_ == 4 else AMBER if (day_ == 20 and today >= 20) else TEXT if 4 < day_ <= today else TEXT_DIM
-                    o.text((x, y), str(day_), "Inter-Bold.otf" if day_ in (4, 20) else "Inter-Medium.otf", 22, c, a * (1.0 if day_ <= today else 0.55), "m", 0.0)
-            o.note("Symbolic scene: forest, heap of fabric and figure are generic models", P(C_HEAP + 0.6, C_KNOW - 0.5, 0.4, 0.4))
-            return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
-
-        # ---------------------------------------------------------------- Buehne: Peter geht zu Guenter
-        R.env.update(sunDir=(0.3, -0.6, 0.74), sunCol=(0.50, 0.56, 0.74), skyCol=(0.16, 0.19, 0.27), gndCol=(0.05, 0.055, 0.07), stars=0.0)
-        R.lights = [((-2.6, -3.0, 4.2), 11.0, (1.25, 0.98, 0.70)), ((2.6, -3.0, 4.2), 11.0, (1.25, 0.98, 0.70)), ((0, 4.0, 3.0), 12.0, (0.3, 0.3, 0.45))]
-        R.hide = 0.0
-        R.begin(cam, fog=0.012, sky=0.5)
-        R.draw(p.floor); R.line(p.rings, (0.45, 0.52, 0.66), 1.4, 0.5, 0.6)
-        walk = ramp(ta, C_MEN + 0.3, 1045.0); Mq = np.eye(4); Mq[0, 3] = mix(-5.6, -1.0, walk)
-        R.draw(self.peter, Mq, glow=G(C_MEN + 0.2, 1043.0, 0.4))
-        red = P(1049.3, C_35, 0.5, 0.5)
-        R.draw(self.guenter, glow=tuple(max(a_, b_) for a_, b_ in zip(G(1043.0, 1049.2, 0.45), (0.5 * red, 0.10 * red, 0.07 * red))))
-        for key, x, s in (("p", Mq[0, 3], "PETER"), ("g", 1.0, "GÜNTER")):
-            q = cam.px((x, 0, 2.05))
-            if q: o.text((q[0], q[1] - 30), s, "Inter-Bold.otf", 21, TEXT, P(C_MEN + 0.6, C_35 - 0.4), "m", 2.5)
-        head("PETER DOESN'T WAIT FOR THEM", P(C_MEN + 0.4, 1045.3), "HE GOES TO SEE THE ONE MAN HE HASN'T SPOKEN TO IN MONTHS" if ta > 1041.4 else None, TEXT, 46)
-        head("GÜNTER WETZEL QUIT", P(1045.5, 1053.9), "BUT HE SEWED THOSE BALLOONS" if ta > 1047.0 else None, TEXT, 46)
-        item(0, "IF THEY ARREST PETER, THEY'LL SOON BE RINGING GÜNTER'S DOORBELL TOO", P(1049.3, 1053.9))
-        head("QUITTING DOESN'T PROTECT HIM ANYMORE", P(1054.1, C_35 - 0.4), None, RED, 46)
-        o.note("Model figures – symbols, not portraits", P(C_MEN + 0.6, C_35 - 0.5, 0.4, 0.4))
-        return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
+                head("BACK IN THAT FOREST", P(C_HEAP + 0.4, 1018.5), "180 METRES FROM THE BORDER LIES A BALLOON" if ta > 1014.1 else None)
+                head("FOR MORE THAN TWO WEEKS", P(1018.7, 1021.6), "NOTHING HAPPENS")
+                head("20 JULY 1979", P(1021.8, C_COPS - 0.3), "A HUNTER IN THE BORDER ZONE STUMBLES OVER A HUGE HEAP OF FABRIC" if ta > 1023.4 else None)
+                a = P(1018.6, C_COPS - 0.3, 0.4, 0.4)                                    # Kalender Juli 1979 (1. Juli = Sonntag)
+                if a > 0:
+                    cx, cy, cw, ch = W - 96 - 7 * 62, 96, 62, 50; today = 4 + int(16 * ramp(ta, 1018.9, 1021.7) + 0.001)
+                    o.plate((cx - 18, cy - 54, cx + 7 * cw + 6, cy + 6 * ch + 22), a * 0.9); o.text((cx, cy - 40), "JULY 1979", "Inter-Bold.otf", 22, TEXT, a, "l", 4.0)
+                    for i, wd in enumerate("MTWTFSS"): o.text((cx + i * cw + cw / 2 - 8, cy), wd, "Inter-SemiBold.otf", 15, TEXT_DIM, a, "m", 0.0)
+                    for day_ in range(1, 32):
+                        col = (day_ + 5) % 7; row = (day_ + 5) // 7; x = cx + col * cw + cw / 2 - 8; y = cy + 30 + row * ch
+                        c = RED if day_ == 4 else AMBER if (day_ == 20 and today >= 20) else TEXT if 4 < day_ <= today else TEXT_DIM
+                        o.text((x, y), str(day_), "Inter-Bold.otf" if day_ in (4, 20) else "Inter-Medium.otf", 22, c, a * (1.0 if day_ <= today else 0.55), "m", 0.0)
+            o.note("Symbolic scene: forest, heap of fabric, vehicle and figures are generic models – not the real place or people", P(C_HEAP + 0.6, C_KNOW - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_GO:                                                                 # ---- die Suche: Kreise ueber das ganze Land
+            self.karte(cam, ta, tint=0.2)
+            for i, c in enumerate(self.circ):
+                t0 = C_KNOW + 0.7 + 1.25 * i; a = pulse(ta, t0, C_GO, 0.6, 0.4); R.line(c, RED, 2.8, 0.85 * a, 1.9, to=ramp(ta, t0, t0 + 1.6), dash=d / 60.0, depth=False)
+            K.dots([[L3[0], L3[1], L3[2], d / 110.0, 1.0, 0.35, 0.25]]); U.labels(o, cam, 0.85)
+            head("SOMEWHERE IN THIS COUNTRY", P(C_KNOW + 0.3, C_GO - 0.3), "SOMEBODY WHO CAN BUILD A BALLOON" + (" · WHO ALMOST MADE IT" if ta > 1036.0 else "") + (" · AND WHO WILL TRY AGAIN" if ta > 1037.6 else "") if ta > 1033.6 else None, RED)
+            o.tag(L3, "THE BALLOON", P(C_KNOW + 0.5, 1036.0), 110, 60, 24, RED)
+            o.note("Circles are symbolic – a search that could start anywhere · towns and roads: today's map", P(C_KNOW + 0.6, C_GO - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_DOOR:                                                               # ---- Peter geht durch die Stadt zu Guenter
+            u = ramp(ta, C_GO + 0.3, C_DOOR - 0.2); self.karte(cam, ta, homes=(1.0 - 0.5 * u, 0.4 + 0.6 * u))
+            R.line(self.L_tw, AMBER, 3.2, 1.0, 1.9, to=u, dash=14.0, depth=False); p, _ = umland.along(self.tw, u * umland.length(self.tw)); K.dots([[p[0], p[1], p[2] + 2, d / 95.0, 1.0, 0.85, 0.5]])
+            hs, hw = K.H["s"], K.H["w"]
+            o.tag((hs[0], hs[1], hs[2] + 12), "PETER'S HOUSE", P(C_GO + 0.3, C_DOOR - 0.3), -70, -70, 24, TEXT); o.tag((hw[0], hw[1], hw[2] + 12), "GÜNTER'S HOUSE", P(C_GO + 1.4, C_DOOR - 0.3), 70, -70, 24, AMBER)
+            head("PETER DOESN'T WAIT FOR THEM", P(C_GO + 0.3, C_DOOR - 0.3), "HE GOES TO SEE THE ONE MAN HE HASN'T SPOKEN TO IN MONTHS" if ta > 1041.4 else None)
+            o.note("Pößneck: street layout and buildings from today's map · the two houses are chosen at random – not the real addresses", P(C_GO + 0.4, C_DOOR - 0.4, 0.4, 0.4))
+            return end()
+        if ta < C_ROOM or C_IF <= ta < C_ROOM2:                                       # ---- an der Haustuer / wer als Naechster klingeln koennte
+            iff = ta >= C_IF; R.env.update(NIGHT_ENV); R.hide = 0.0
+            R.lights = [((0.0, -6.6, 2.3), 8.0, (1.3, 1.0, 0.65)), ((5.5, -10.9, 4.4), 13.0, (0.9, 0.78, 0.55)), ((3.0, -12.6, 1.0), 12.0, (1.0, 0.9, 0.7) if iff else (0, 0, 0))]
+            R.begin(cam, fog=0.004); R.draw(self.street)
+            if iff:
+                R.draw(self.knock, glow=tuple(c * (0.16 + 0.05 * math.sin(ta * 4)) for c in RD)); R.draw(self.beam, self.knock_M, alpha=0.12, lit=0)
+                head("IF THEY ARREST PETER …", P(C_IF + 0.3, C_ROOM2 - 0.3), "… IT WON'T BE LONG BEFORE THEY RING GÜNTER'S DOORBELL TOO" if ta > 1050.6 else None, RED)
+                o.note("Imagined scene · house, car and figures are generic models – not the real address or people", P(C_IF + 0.4, C_ROOM2 - 0.4, 0.4, 0.4))
+            else:
+                R.draw(self.visit); o.note("House and figures are generic models – not the real address or people", P(C_DOOR + 0.3, C_ROOM - 0.3, 0.3, 0.3))
+            return end()
+        if ta < C_35:                                                                 # ---- in Guenters Wohnzimmer
+            ga = self.gan; R.env.update(IN_ENV); R.hide = 0.0; R.lights = [(ga["lampe"], 9.0, orte.WARM), ((0.9, 0.6, 1.5), 3.5, tuple(0.8 * P(1047.0, C_IF) * c for c in orte.WARM))]
+            R.begin(cam, fog=0.0); R.draw(self.groom); R.draw(self.machine, glow=G(1047.0, C_IF, 0.3))
+            if ta < C_IF:
+                head("GÜNTER WETZEL QUIT", P(C_ROOM + 0.2, C_IF - 0.3), "BUT HE SEWED THOSE BALLOONS" if ta > 1047.0 else None)
+                for key, pt, dx in (("PETER", (3.19, 1.8, 1.55), 60), ("GÜNTER", (2.01, 1.8, 1.52), -60)): o.tag(pt, key, P(C_ROOM + 0.5, C_IF - 0.3), dx, -80, 22, TEXT, dot=False)
+            else: head("QUITTING DOESN'T PROTECT HIM ANYMORE", P(C_ROOM2 + 0.2, C_35 - 0.3), None, RED)
+            o.note("Interior and figures are generic models – not the real rooms or people", P(C_ROOM + 0.4, C_35 - 0.4, 0.4, 0.4))
+            return end()
+        # ---------------------------------------------------------------- 35 km nach Sueden
+        self.karte(cam, ta, homes=(1.0, 1.0)); R.line(self.L_south, AMBER, 3.6, 1.0, 2.0, to=ramp(ta, 1060.6, 1063.4), dash=900.0, depth=False)
+        U.labels(o, cam, 0.85 * ramp(d, 3000, 9000), big=("Pößneck",))
+        head("FOR BOTH FAMILIES", P(C_35 + 0.4, A1), "THERE'S ONLY ONE SAFE PLACE LEFT")
+        bp = K.bp; mid = cam.px((px, (py + bp[1]) / 2, 500))
+        if mid: o.text((mid[0] + 26, mid[1] - 30), "35 KM SOUTH", "InterDisplay-Bold.otf", 44, AMBER, P(1061.4, A1), "l", 1.0)
+        o.tag((bp[0], bp[1], bp[2] + 40), "THE BORDER", P(1060.8, A1), -170, 70, 28, RED)
+        q = cam.px((bp[0] + 6000, bp[1] - 20000, 550))
+        if q: o.text((q[0], q[1]), "THE WEST", "Inter-Bold.otf", 30, (150, 195, 255), P(1062.4, A1), "m", 5.0)
+        o.note("Straight-line distance to the border is about %d km · towns and roads: today's map · houses chosen at random – not the real addresses" % round(K.dist_km), P(C_35 + 0.6, A1 - 0.3, 0.4, 0.3))
+        return end(1.0, 0.75)
 
 if __name__ == "__main__":
     run(Fund())

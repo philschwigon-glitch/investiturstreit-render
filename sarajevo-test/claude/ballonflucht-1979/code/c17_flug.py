@@ -1,210 +1,236 @@
-"""Der Flug in der Nacht zum 16. September 1979 (22:18-23:57 der Aufnahme): 2000 m in neun Minuten, minus 8 Grad,
-Lobenstein, Suchscheinwerfer an der Grenze, das Loch reisst weiter, die Flamme geht aus, das Gas ist leer, Absturz.
-Flugweg = gerade Linie Startplatz-Landeplatz (der wirkliche Weg ist nicht belegt); Hoehenverlauf zwischen den genannten
-Werten, Standorte der Scheinwerfer und der Stromleitung: angenommen."""
+"""Der Flug in der Nacht zum 16. September 1979 (22:18-23:57 der Aufnahme), Fassung 2: die acht auf der Plattform aus der
+Naehe (Erwachsene an den Seilen, Kinder kauern bei den Gasflaschen), die Karte als Ganzes (Orte als Lichter, Grenze ohne Ende),
+der Nachtwaechter in Lobenstein, Suchscheinwerfer voraus, das Loch, das Streichholz, das Gas ist leer, Sturz in die Baeume.
+Angenommen und im Bild gekennzeichnet: Flugweg = gerade Linie Startplatz-Landeplatz, Hoehenverlauf zwischen den genannten
+Werten, Standorte/Reichweite der Scheinwerfer, Haltung der Menschen, Strassenbild in Lobenstein, Wald und Verlauf der Stromleitung."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
-from welt import LL, ZIEL
 import modelle as mo
-from c00_cold_open import ColdOpen
-from c09_erster import tree_geo
+import innen as I
+import f_gemein as F
+from f_gemein import AM, RD, LOB
 
 A0, A1 = 1338.5, 1437.5
-C_CLOSE, C_MAP, C_LIGHT, C_HOLE, C_FALL, C_CRASH = 1345.4, 1351.8, 1372.4, 1400.7, 1413.1, 1430.3
-CUTS = (C_CLOSE, C_MAP, C_LIGHT, C_HOLE, C_FALL, C_CRASH)
-AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
-LOB = LL(11.640, 50.452)
+C_NEAR, C_MAP, C_WATCH, C_LIGHT, C_OVER, C_SIDE, C_UNDER = 1342.6, 1349.6, 1365.4, 1372.4, 1379.1, 1388.5, 1397.2
+C_HOLE, C_MATCH, C_FALL, C_DOWN, C_JULY, C_CRASH, C_LINE = 1400.7, 1405.5, 1413.1, 1417.5, 1422.0, 1430.3, 1434.1
+SOFT = (C_MAP, C_WATCH, C_LIGHT, C_HOLE, C_FALL, C_CRASH)                 # Ortswechsel: kurze Abblende; die uebrigen Schnitte sind hart
 KM_BORDER = 8.9
+WX, WY = 2850.0, 260.0                                                  # Lobenstein-Bild: Ballon vom Waechter aus (m), 2000 m hoch
 
 class Flug:
     name, out, DUR = "c17-flug", "probe-flug.mp4", A1 - A0
 
     def __init__(self):
-        self.co = co = ColdOpen(); self.R = R = co.R; self.h0 = co.h0; w = co.w; rng = np.random.default_rng(81)
-        zx, zy, _ = LL(*ZIEL); self.Z = np.array([zx, zy]); self.L = float(np.hypot(zx, zy)); self.dirv = self.Z / self.L; print("Start -> Landeplatz: %.1f km" % (self.L / 1000), flush=True)
-        self.zh = float(w.height(zx, zy)[0])
-        s = np.linspace(0, self.L, 200); xs, ys = self.dirv[0] * s, self.dirv[1] * s; self.track = np.stack([xs, ys, w.height(xs, ys) + 60.0], 1); self.L_track = R.lines(self.track)
-        self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((8, 7), np.float32))
+        self.co, self.um = co, um = F.welt(); self.R = R = co.R; self.h0 = co.h0; w = co.w; rng = np.random.default_rng(81)
+        self.li = F.Lichter(R, w, um); self.zl = zl = F.Ziel(R, w, co); self.Z = zl.Z; self.zh = zl.zh
+        self.L = float(np.hypot(*self.Z)); self.dirv = self.Z / self.L; self.azf = math.degrees(math.atan2(self.dirv[0], self.dirv[1]))
+        self.s_lob = float(np.dot(LOB[:2], self.dirv)) / 1000.0; print("Start -> Landeplatz %.1f km, Lobenstein bei km %.1f, %d Baeume" % (self.L / 1000, self.s_lob, zl.n_trees), flush=True)
+        s = np.linspace(0, self.L, 200); xs, ys = self.dirv[0] * s, self.dirv[1] * s; self.L_track = R.lines(np.stack([xs, ys, w.height(xs, ys) + 60.0], 1))
+        self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((90, 7), np.float32))
         self.lobh = float(w.height(LOB[0], LOB[1])[0])
-        self.rings = [R.lines(np.array([[LOB[0] + r * math.cos(a), LOB[1] + r * math.sin(a), self.lobh + 80.0] for a in np.linspace(0, 2 * math.pi, 65)], np.float32)) for r in (500, 1000, 1600)]
-        # Scheinwerfer entlang der Grenze (Standorte angenommen: Punkte der Grenzlinie beiderseits der Flugbahn)
+        ad, ki = F.gruppe_plattform(); self.adults, self.kids = R.mesh(ad), R.mesh(ki)
+        self.rails, self.ropes = R.lines(mo.rails()), R.lines(mo.ropes())
+        # Scheinwerfer entlang der Grenze (Standorte angenommen)
         B = w.border(); i0 = int(np.argmin(np.hypot(B[:, 0] - self.dirv[0] * 8900, B[:, 1] - self.dirv[1] * 8900))); self.bx = B[i0]
-        self.lamps = [B[min(max(i0 + k, 0), len(B) - 1)] for k in (-70, -40, -14, 12, 38, 66)]
-        self.beam = R.lines([np.array([[0, 0, 0], [0, 0, 1.0]], np.float32)])
-        self.report = R.lines(np.stack([np.linspace(LOB[0], self.bx[0], 60), np.linspace(LOB[1], self.bx[1], 60), w.height(np.linspace(LOB[0], self.bx[0], 60), np.linspace(LOB[1], self.bx[1], 60)) + 120.0], 1))
-        # Landeplatz: feines Gelaende, Wald, Stromleitung
-        self.patch = R.mesh(w.terrain(zx - 1500, zx + 1500, zy - 1500, zy + 1500, 25.0))
-        tg = tree_geo(); inst = []
-        for _ in range(5200):
-            a, r = rng.uniform(0, 2 * math.pi), 420 * math.sqrt(rng.uniform(0, 1)); x, y = r * math.cos(a), r * math.sin(a)
-            if math.hypot(x, y) < 9 or (y < -60 and abs(x - 300 * 0 - 0) > 1e9): continue
-            if abs(x - 300.0) < 28: continue                                            # Schneise unter der Leitung
-            inst.append([zx + x, zy + y, float(w.height(zx + x, zy + y)[0]), rng.uniform(13, 20), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        self.ztrees = R.mesh(tg, np.array(inst, np.float32))
-        P = []; self.py = (-260.0, 0.0, 260.0)
-        for yy in self.py:
-            x0, y0 = zx + 300.0, zy + yy; g0 = float(w.height(x0, y0)[0])
-            P += [np.array([[x0 - 4, y0, g0], [x0 - 1, y0, g0 + 34], [x0 + 1, y0, g0 + 34], [x0 + 4, y0, g0]], np.float32), np.array([[x0 - 9, y0, g0 + 26], [x0 + 9, y0, g0 + 26]], np.float32), np.array([[x0 - 6, y0, g0 + 31], [x0 + 6, y0, g0 + 31]], np.float32)]
-        for dx, hz in ((-9, 26), (9, 26), (-6, 31), (6, 31)):
-            pts = []
-            for yy in np.linspace(-400, 400, 80):
-                near = min(self.py, key=lambda q: abs(q - yy)); sag = 5.0 * (1 - (abs(yy - near) / 130.0 - 1) ** 2) if abs(yy - near) < 260 else 0
-                pts.append([zx + 300.0 + dx, zy + yy, float(w.height(zx + 300.0, zy + yy)[0]) + hz - max(sag, 0) * 0.0 - 4.0 * math.sin(math.pi * ((yy + 400) % 260) / 260.0)])
-            P.append(np.array(pts, np.float32))
-        self.pylons = R.lines(P)
-        self.l300 = R.lines(np.array([[zx + x, zy, self.zh + 22.0] for x in np.linspace(0, 300, 40)], np.float32))
-        self.vap = rng.uniform(0, 1, (120, 3))
+        self.lamps = [B[i0 + k * 30 + 11] for k in range(-9, 10) if 0 <= i0 + k * 30 + 11 < len(B)]
+        self.cone = [R.mesh(g) for g in F.kegel()]
+        self.l300 = R.lines(np.array([[self.Z[0] + x, self.Z[1], self.zh + 24.0] for x in np.linspace(0, 300, 40)], np.float32))
+        self.vap = rng.uniform(0, 1, (80, 3))
+        # Lobenstein: Strassenbild (allgemeine Haeuser, kein bestimmter Ort in der Stadt)
+        g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.10, 0.13, 0.13)); g.quads([[(-400, -3.4, 0.03), (400, -3.4, 0.03), (400, 3.4, 0.03), (-400, 3.4, 0.03)]], (0.21, 0.22, 0.24))
+        for sy in (-1, 1): g.quads([[(-400, sy * 3.4, 0.05), (400, sy * 3.4, 0.05), (400, sy * 5.2, 0.05), (-400, sy * 5.2, 0.05)][::sy]], (0.30, 0.30, 0.31))
+        cols = [(0.56, 0.52, 0.44), (0.50, 0.50, 0.47), (0.60, 0.50, 0.40), (0.47, 0.50, 0.50), (0.60, 0.57, 0.46)]; self.wl = []
+        for k in range(-9, 16):
+            for sy in (-1, 1):
+                x = k * 13.5 + rng.uniform(-1, 1) + (4 if sy < 0 else 0); wd = rng.uniform(8.5, 11.5); h = rng.uniform(5.0, 7.6)
+                lit = ((int(rng.integers(3)), 1),) if rng.uniform() < 0.3 else ()
+                I.put(g, I.house(wd, 8.0, h, tuple(np.array(cols[rng.integers(5)]) * rng.uniform(0.85, 1.05)), lit=lit), x, sy * 10.4, 0, 0 if sy > 0 else math.pi)
+        for x in (-22.0, 14.0, 50.0, 86.0, 122.0):
+            I.limb(g, (x, 4.2, 0), (x, 4.2, 5.2), 0.07, 0.05, (0.3, 0.31, 0.33), 6); I.limb(g, (x, 4.2, 5.2), (x, 3.0, 5.4), 0.04, 0.04, (0.3, 0.31, 0.33), 6); g.sphere((x, 3.0, 5.3), 0.14, (1.0, 0.85, 0.55), 1.6, 8, 6); self.wl.append((x, 3.0, 5.0))
+        self.town = R.mesh(g); wa = math.atan2(WY, WX)
+        g = Geo(); f = I.figur(1.78, coat=(0.22, 0.24, 0.30), legs=(0.14, 0.15, 0.18), hair=(0.30, 0.30, 0.32), arms=((0.15, 0.3), (2.25, 0.12)), nod=-0.55, step=0.2); I.put(g, f, 11.0, 1.4, 0.05, wa + 0.12)
+        g.box((11.0 - 0.07, 1.4 + 0.30, 0.62), (11.0 + 0.07, 1.4 + 0.44, 0.86), (1.0, 0.8, 0.45), 3.0); self.watch = R.mesh(g); self.watch_head = (11.0, 1.4, 2.0)
 
+    # ---------------------------------------------------------------------------------------- Flugbahn
     def km(self, ta):
-        return float(np.interp(ta, [A0, C_MAP, 1361.7, C_LIGHT, 1393.0, 1397.3, C_HOLE, C_FALL, C_CRASH], [0.0, 0.9, 2.9, 4.0, 8.4, 9.3, 10.0, 12.0, self.L / 1000]))
+        sl = self.s_lob
+        return float(np.interp(ta, [A0, C_MAP, 1357.6, 1360.8, 1365.4, C_LIGHT, 1393.0, 1397.3, C_HOLE, C_FALL, C_CRASH, 1432.4], [0.0, 0.5, 0.9, 2.9, sl - 0.2, sl + 0.3, 8.3, 9.4, 10.2, 12.6, self.L / 1000 - 0.03, self.L / 1000]))
 
     def alt(self, ta):
-        return float(np.interp(ta, [A0, 1342.5, C_FALL, 1432.6], [26.0, 2000.0, 2000.0, 0.0]))
+        return float(np.interp(ta, [A0, 1342.5, C_FALL, C_CRASH, 1432.4], [26.0, 2000.0, 2000.0, 55.0, 0.0]))
 
     def pos(self, ta):
-        s = self.km(ta) * 1000.0; x, y = self.dirv * s; g = float(self.co.w.height(x, y)[0]); return np.array([x, y, g + self.alt(ta)]), g
+        s = self.km(ta) * 1000.0; x, y = self.dirv * s; g = float(self.co.w.height(x, y)[0]) if s < self.L - 40 else float(self.zl.h(x - self.Z[0], y - self.Z[1])[0])
+        return np.array([x, y, g + self.alt(ta)]), g
 
     def cam(self, ta):
-        b, g = self.pos(ta); mid = self.dirv * 4500.0; h = self.h0
-        if ta < C_CLOSE: K = [(A0, (b[0], b[1], b[2] + 13, 70, 4, 2)), (C_CLOSE, (b[0], b[1], b[2] + 12, 120, 30, -8))]
-        elif ta < C_MAP: K = [(C_CLOSE, (b[0], b[1], b[2] + 1.2, 8.5, -60, 9)), (C_MAP, (b[0], b[1], b[2] + 1.2, 7.4, -104, 8))]
-        elif ta < C_LIGHT: K = [(C_MAP, (mid[0], mid[1], h, 17000, 186, 40)), (1362.0, (mid[0], mid[1] - 500, h, 15000, 180, 36)), (C_LIGHT, (LOB[0], LOB[1] - 2500, h, 13000, 174, 34))]
-        elif ta < C_HOLE: K = [(C_LIGHT, (b[0], b[1], b[2] + 10, 300, 190, 8)), (1388.0, (b[0], b[1], b[2] + 10, 270, 184, 11)), (1395.0, (b[0], b[1], b[2] - 40, 420, 150, 30)), (C_HOLE, (b[0], b[1], b[2] - 50, 460, 120, 36))]
-        elif ta < C_FALL: K = [(C_HOLE, (b[0], b[1], b[2] + 9, 40, -70, -6)), (1407.0, (b[0], b[1], b[2] + 6, 28, -44, -4)), (C_FALL, (b[0], b[1], b[2] + 5, 30, -20, -2))]
-        elif ta < C_CRASH: K = [(C_FALL, (b[0], b[1], b[2] + 12, 80, -30, -6)), (1424.0, (b[0], b[1], b[2] + 12, 70, 0, 2)), (C_CRASH, (b[0], b[1], b[2] + 12, 74, 20, -8))]
-        else: K = [(C_CRASH, (b[0], b[1], b[2] + 8, 80, 24, 10)), (1433.4, (b[0], b[1], b[2] + 8, 70, 34, 13)), (1434.2, (self.Z[0] + 150, self.Z[1], self.zh + 14, 380, 6, 20)), (A1, (self.Z[0] + 150, self.Z[1], self.zh + 14, 340, 14, 17))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+        b, g = self.pos(ta); az = self.azf; Z = self.Z; zh = self.zh; B = lambda dz, *v: (b[0], b[1], b[2] + dz, *v)
+        if ta < C_NEAR: K = [(A0, B(13, 70, 4, 2)), (C_NEAR, B(12, 115, 30, -7))]
+        elif ta < C_MAP: K = [(C_NEAR, B(1.25, 8.6, -52, 9)), (C_MAP, B(1.25, 7.0, -108, 8))]
+        elif ta < C_WATCH:
+            m = self.dirv * 7000.0; K = [(C_MAP, (m[0], m[1], self.h0, 27000, az + 6, 42)), (1361.6, (m[0], m[1], self.h0, 24000, az, 40)), (C_WATCH, (LOB[0], LOB[1], self.lobh, 8500, az - 6, 38))]
+        elif ta < C_LIGHT:
+            a = math.degrees(math.atan2(WX, WY)); K = [(C_WATCH, (19.0, 1.8, 5.2, 17.0, a - 6, -13, 54)), (C_LIGHT, (19.0, 1.8, 5.8, 15.0, a + 3, -15, 54))]
+        elif ta < C_OVER: K = [(C_LIGHT, B(10, 300, az + 10, 9)), (C_OVER, B(10, 250, az + 2, 11))]
+        elif ta < C_SIDE: K = [(C_OVER, B(0.4, 9.0, az - 22, 15, 50)), (C_SIDE, B(0.4, 7.8, az + 10, 17, 50))]
+        elif ta < C_UNDER:
+            m = (b[:2] + self.bx[:2]) / 2; K = [(C_SIDE, (m[0], m[1], g + 1150, 5600, az + 84, 4)), (C_UNDER, (self.bx[0], self.bx[1], g + 1100, 5000, az + 70, 6))]
+        elif ta < C_HOLE: K = [(C_UNDER, B(0, 3400, az + 190, -31, 46)), (C_HOLE, B(0, 3300, az + 198, -32, 46))]
+        elif ta < C_MATCH: K = [(C_HOLE, B(9, 40, -70, -6)), (C_MATCH, B(6.5, 27, -46, -5))]
+        elif ta < C_FALL: K = [(C_MATCH, B(1.7, 6.6, 152, 4)), (C_FALL, B(1.7, 5.8, 118, 7))]
+        elif ta < C_DOWN: K = [(C_FALL, B(8, 170, az + 200, -24)), (C_DOWN, B(8, 70, az + 186, -30))]
+        elif ta < C_JULY: K = [(C_DOWN, B(1.0, 9.5, az + 150, 30, 46)), (C_JULY, B(1.0, 8.5, az + 172, 36, 46))]
+        elif ta < C_CRASH: K = [(C_JULY, B(1.45, 5.6, 40, 5)), (C_CRASH, B(1.45, 5.0, 96, 8))]
+        elif ta < C_LINE: K = [(C_CRASH, (Z[0], Z[1] + 8, zh + 34, 105, 24, 2)), (1432.6, (Z[0] - 2, Z[1] + 2, zh + 13, 80, 34, 5)), (C_LINE, (Z[0] - 3, Z[1], zh + 9, 66, 40, 8))]
+        else: K = [(C_LINE, (Z[0] + 120, Z[1], zh + 16, 470, 6, 17)), (A1, (Z[0] + 125, Z[1], zh + 16, 410, 14, 14))]
+        c = campath([(t - A0, v) for t, v in K], ta - A0)
+        if c.dist < 600 and not (C_WATCH <= ta < C_LIGHT):                           # Nahaufnahmen in der Hoehe: das Land tief unten bleibt sichtbar
+            c.near = max(c.near, 0.4); c.far = 70000.0; c.P = perspective(c.fov, W / H, c.near, c.far); c.VP = c.P @ c.V
+        return c
 
+    # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):
-        R, co = self.R, self.co; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
+        R, co, um, zl = self.R, self.co, self.um, self.zl; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
         b, gnd = self.pos(ta); alt = self.alt(ta)
-        def head(s, a, sub=None, col=TEXT, size=48):
+        P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
+        def head(s, a, sub=None, col=TEXT, size=44):
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=200):
-            o.text((X + 2, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=32, y=940):
+        def low(s, a, col=TEXT, size=32, y=950):
             o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
-        def meter(a, col=AMBER, note=None, val=None):
-            o.text((W - 96, 150), val or "%s M" % format(int(round(alt / 10.0) * 10), ","), "InterDisplay-Bold.otf", 76, col, a, "r", 1.0)
+        def meter(a, col=AMBER, note=None):
+            o.text((W - 96, 150), "%s M" % format(int(round(alt / 10.0) * 10), ","), "InterDisplay-Bold.otf", 76, col, a, "r", 1.0)
             o.text((W - 98, 104), "ALTITUDE", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "r", 4.0)
             if note: o.text((W - 98, 246), note, "Inter-SemiBold.otf", 19, col, a, "r", 2.5)
-        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.4, c + 0.4, 0.4, 0.4) for c in CUTS])
-        P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
-        G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
+        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.3, c + 0.3, 0.3, 0.3) for c in SOFT])
         flick = 0.86 + 0.14 * math.sin(ta * 23.0) * math.sin(ta * 7.3)
         on = 1.0
-        for a_, b_ in ((1402.8, 1406.2), (1407.4, 1408.6), (1409.6, 9999.0)):
-            if a_ <= ta < b_: on = 0.0
-        if 1406.2 <= ta < 1407.4 or 1408.6 <= ta < 1409.6: on = 0.6
-        fire = on * flick; hole = 0.45 + 0.55 * ramp(ta, 1400.7, 1402.8)
-        is_map = C_MAP <= ta < C_LIGHT
+        if ta >= 1402.8: on = 0.0
+        if 1406.3 <= ta < 1407.5 or 1408.4 <= ta < 1409.7: on = 0.62
+        fire = on * flick; hole = 0.45 + 0.55 * ramp(ta, C_HOLE, 1402.8)
+        R.env.update(F.MOON); R.tiles = []
+
+        if C_WATCH <= ta < C_LIGHT:                                                   # ---- Lobenstein: der Nachtwaechter
+            R.hide = 0.0; R.lights = [(p, 15.0, (1.0, 0.8, 0.5)) for p in self.wl[:3]] + [((10.0, 0.6, 2.6), 6.0, (0.6, 0.5, 0.36))]
+            R.begin(cam, fog=0.004)
+            R.draw(self.town); R.draw(self.watch, glow=tuple(c * 0.35 * P(1366.6, 1370.2, 0.3, 0.8) for c in AM))
+            pb_ = np.array([11.0 + WX, 1.4 + WY, 2000.0]); S = 2.0; M = np.diag([S, S, S, 1.0]); M[:3, 3] = pb_
+            for e in co.env: R.draw(e, M, emis=2.2 * flick, lit=0)
+            R.draw(co.flame, M, emis=4.0 * flick, lit=0)
+            o.tag(tuple(pb_ + np.array([0, 0, 30.0])), "A LIGHT IN THE SKY", P(C_WATCH + 0.5, C_LIGHT - 0.4), -130, 50, 24, AMBER, dot=False)
+            o.tag(self.watch_head, "NIGHT WATCHMAN", P(1366.6, C_LIGHT - 0.4), 110, -30, 24, TEXT, sub="Lobenstein")
+            low("HE REPORTS AN “UNIDENTIFIED FLYING OBJECT”", P(1367.6, C_LIGHT - 0.4), TEXT, 30, 930); low("DRIFTING TOWARD THE BORDER", P(1370.3, C_LIGHT - 0.4), RED, 30, 978)
+            o.note("Lobenstein: generic houses and figure – not the real street or person · balloon drawn at twice its size", P(C_WATCH + 0.5, C_LIGHT - 0.4, 0.4, 0.4))
+            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+        is_map = C_MAP <= ta < C_WATCH
         zs = 1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)
-        dark = ramp(ta, C_FALL, C_FALL + 3.0) * (1 - ramp(ta, 1428.5, C_CRASH + 0.5)) if ta >= C_FALL else 0.0
-        R.hide = 12.0 if ta >= C_CRASH and d < 200 else 0.0
-        R.lights = [((b[0], b[1], b[2] + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((b[0], b[1], b[2] + 2.6), 9.0, tuple(c * (0.25 + fire) * 1.2 for c in (1.0, 0.7, 0.4)))]
-        R.env.update(stars=1.0 - 0.8 * dark)
-        R.begin(cam, zs=zs, z0=0.0, fog=(0.9 / max(d * 14, 600.0)) + 0.004 * dark if not is_map else None, sky=1.0 - 0.7 * dark)
-        if ta < C_CRASH:
-            co.ground(d)
-            if d < 45000 and (is_map or ta < C_MAP): R.draw(co.houses)
-            if ta < C_MAP and d < 6000: R.draw(co.trees)
+        dark = ramp(ta, 1409.7, 1412.5)
+        R.hide = 11.0 if ta >= C_CRASH else 0.0
+        R.lights = [((b[0], b[1], b[2] + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((b[0], b[1], b[2] + 2.5), 9.0, tuple(c * (fire * 1.0 + 0.10 * dark) for c in (1.0, 0.7, 0.4))),
+                    ((b[0] - 3, b[1] - 4, b[2] + 4.0), 14.0, tuple(c * 0.55 * dark for c in (0.55, 0.65, 0.95)))]
+        R.begin(cam, zs=zs, z0=0.0, fog=None if is_map else 0.9 / max(d * 14, 9000.0) if ta < C_CRASH else 0.9 / 5200.0)
+        if ta < C_FALL:
+            de = max(d, 4500.0 + alt * 2.2); co.ground(de)                            # der Wald am Startplatz blendet mit der Hoehe aus
+            if de < 6000: R.draw(co.trees, alpha=1 - ramp(de, 4500.0, 6000.0))
+            if d < 45000: R.draw(co.houses)
         else:
-            R.draw(co.t_wide); R.draw(self.patch); R.draw(self.ztrees)
-            R.line(self.pylons, (0.75, 0.80, 0.90), 1.6, P(1434.0, A1, 0.5, 0.3), 1.4, depth=False)
-            R.line(self.l300, AMBER, 2.6, P(1434.4, A1), 1.8, to=ramp(ta, 1434.4, 1435.6), dash=12.0, depth=False)
+            zl.ground()
         hd = R.hide; R.hide = 0.0
+        um.draw(cam if is_map else F.fern(13000.0), ta=ta, tint=0.0, outline=0.0, roads=1.0 if is_map else 0.5, border=1.0 if (is_map or C_LIGHT <= ta < C_HOLE) else 0.0, lights=0.0)
+        self.li.draw(float(np.clip(d * 0.0022, 14.0, 90.0)) if is_map else float(np.clip(alt * 0.011 + 2.5, 3.0, 24.0)) * (1.4 if C_SIDE <= ta < C_HOLE else 1.0), ta)
+
         if is_map:                                                                    # ---- Karte: der Punkt kriecht auf die rote Linie zu
             u = self.km(ta) * 1000 / self.L
-            R.line(co.border, RED, 3.4, 1.0, 2.4 * (0.8 + 0.2 * math.sin(ta * 3)), depth=False)
-            R.line(self.L_track, AMBER, 2.6, 0.9, 1.4, to=u, depth=False); R.line(self.L_track, (0.8, 0.8, 0.85), 1.6, 0.35, 0.8, frm=u, to=KM_BORDER * 1000 / self.L, dash=220.0, depth=False)
-            S = d / 650.0; M = np.diag([S, S, S, 1.0]); M[:3, 3] = (b[0], b[1], gnd * zs + 2000.0 - mo.MOUTH_Z * S)
-            for e in co.env: R.draw(e, M, emis=1.2, zs=1.0)
-            R.draw(R.instances(self.mark, np.array([[b[0], b[1], gnd * zs + 40, d / 130.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.4, lit=0, zs=1.0)
-            lob = P(1362.0, C_LIGHT - 0.3)
-            for i, rg in enumerate(self.rings): R.line(rg, AMBER, 2.2, lob * (0.4 + 0.6 * ((ta * 0.8 - i * 0.3) % 1.0)), 1.6, depth=False)
-            R.line(self.report, RED, 3.0, P(1366.6, C_LIGHT - 0.3), 2.0, to=ramp(ta, 1367.0, 1371.0), dash=240.0, depth=False)
-            head("THE WIND PUSHES THEM SOUTH", P(C_MAP + 0.4, 1361.8), "30 KILOMETRES AN HOUR", TEXT, 46)
-            togo = max(KM_BORDER - self.km(ta), 0.0)
-            o.text((W - 96, 150), "%.1f KM" % togo, "InterDisplay-Bold.otf", 76, AMBER, P(1356.8, C_LIGHT - 0.4), "r", 1.0); o.text((W - 98, 104), "TO THE BORDER", "Inter-SemiBold.otf", 20, TEXT_DIM, P(1356.8, C_LIGHT - 0.4), "r", 4.0)
-            head("DOWN BELOW, SOMEBODY SEES THEM", P(1362.0, C_LIGHT - 0.4), "A NIGHT WATCHMAN REPORTS AN UNIDENTIFIED FLYING OBJECT" if ta > 1366.6 else None, RED, 44)
-            item(0, "DRIFTING TOWARD THE BORDER", P(1370.3, C_LIGHT - 0.4), RED)
-            o.tag((LOB[0], LOB[1], (self.lobh + 60) * zs), "LOBENSTEIN", P(1362.4, C_LIGHT - 0.4), -150, 40, 28)
-            o.tag((self.bx[0], self.bx[1], (self.bx[2] + 40) * zs), "THE BORDER", P(C_MAP + 0.6, C_LIGHT - 0.4), 170, -50, 28, RED)
-            o.note("Terrain: Mapzen terrain tiles · track = straight line between launch and landing site (real track not documented) · balloon not to scale", P(C_MAP + 0.6, C_LIGHT - 0.5, 0.4, 0.4))
+            R.line(self.L_track, AMBER, 2.8, 0.9, 1.5, to=u, depth=False); R.line(self.L_track, (0.8, 0.8, 0.85), 1.6, 0.4, 0.8, frm=u, to=KM_BORDER * 1000 / self.L, dash=260.0, depth=False)
+            S = d / 620.0; M = np.diag([S, S, S, 1.0]); M[:3, 3] = (b[0], b[1], gnd * zs + 2000.0 - mo.MOUTH_Z * S)
+            for e in co.env: R.draw(e, M, emis=1.3, zs=1.0)
+            R.draw(R.instances(self.mark, np.array([[b[0], b[1], gnd * zs + 40, d / 150.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.4, lit=0, zs=1.0)
+            lob = P(1362.0, C_WATCH)
+            if lob > 0: R.draw(R.instances(self.mark, np.array([[LOB[0], LOB[1], (self.lobh + 30) * zs, d / 26.0 * (0.8 + 0.2 * math.sin(ta * 5)), 1.0, 0.7, 0.3]], np.float32)), emis=1.0, lit=0, alpha=0.22 * lob, zs=1.0)
+            um.labels(o, cam, 0.9, big=("Lobenstein",) if ta > 1362.0 else ()); self.li.labels(o, cam, 0.9, zs)
+            head("THE WIND PUSHES THEM SOUTH", P(C_MAP + 0.3, 1361.8), "30 KM/H" if ta > 1351.8 else None)
+            head("DOWN BELOW, SOMEBODY SEES THEM", P(1362.0, C_WATCH - 0.3))
+            togo = max(KM_BORDER - self.km(ta), 0.0); a = P(1354.8, C_WATCH - 0.3)
+            o.text((W - 96, 150), "%.1f KM" % togo, "InterDisplay-Bold.otf", 76, AMBER, a, "r", 1.0); o.text((W - 98, 104), "TO THE BORDER", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "r", 4.0)
+            o.tag((self.bx[0], self.bx[1], (self.bx[2] + 40) * zs), "THE BORDER", P(C_MAP + 0.6, 1362.0), 170, -50, 28, RED)
+            o.tag((0, 0, (self.h0 + 30) * zs), "THE CLEARING", P(C_MAP + 0.6, 1359.0), 130, 60, 22)
+            o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site (real track not documented) · balloon not to scale", P(C_MAP + 0.6, C_WATCH - 0.4, 0.4, 0.4))
             R.hide = hd
             return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
-        # ---- Ballon in wahrer Groesse
-        crash = ramp(ta, 1432.4, 1433.8)
+
+        # ---- Ballon in wahrer Groesse, Menschen auf der Plattform
+        crash = ramp(ta, 1432.4, 1433.9)
         M = np.eye(4); M[:3, 3] = b
-        hgt = 1.0 - 0.86 * crash; Me = M @ np.diag([1.0, 1.0, hgt, 1.0]); Me[2, 3] = b[2] + mo.MOUTH_Z * (1 - hgt); Me[0, 2] = -0.5 * crash
-        R.draw(co.platform, M)
-        kids = max(P(1345.6, C_MAP), 0.0) * 0.5
-        R.draw(co.people[0], M); R.draw(co.people[1], M); R.draw(co.people[2], M, glow=tuple(c * kids for c in AM)); R.draw(co.people[3], M, glow=tuple(c * kids for c in AM))
-        for e in co.env: R.draw(e, Me, emis=0.10 + 0.75 * fire + 0.30 * (ta >= C_FALL), tint=(0.05, 0.06, 0.10, 0.12 * dark))
-        if fire > 0.01:
-            fz = 0.6 + 0.4 * fire; Mf = M.copy(); Mf[2, 2] = fz; Mf[2, 3] = b[2] + 2.30 * (1 - fz); R.draw(co.flame, Mf, emis=3.0 * fire, lit=0)
-        pb = (Me @ np.array([2.0, -2.65, mo.MOUTH_Z + 3.0, 1.0]))[:3]
-        D = [[pb[0], pb[1], pb[2], 1.1 * hole * (1 - crash), 0.02, 0.02, 0.03]]
-        if 1402.6 < ta < 1413.0:                                                      # ausstroemende Luft (Sinnbild)
-            for v in self.vap[:60]:
-                u = (v[0] + ta * 0.9) % 1.0; D.append([pb[0] + 0.6 * u * 4 + 0.4 * (v[1] - 0.5), pb[1] - 0.8 * u * 4 + 0.4 * (v[2] - 0.5), pb[2] + 1.5 * u, 0.07 * math.sin(math.pi * u), 0.7, 0.78, 0.9])
-        if len(D) > 8: self.mark2 = getattr(self, "mark2", None) or R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 8, 5), np.zeros((80, 7), np.float32))
-        R.draw(R.instances(self.mark2 if len(D) > 8 else self.mark, np.array(D, np.float32)), emis=0.6, lit=0)
-        if 1405.6 <= ta < 1409.6 and on < 0.1:                                        # Streichholz
-            R.draw(R.instances(self.mark, np.array([[b[0] + 0.2, b[1] - 0.3, b[2] + 1.9, 0.05, 3.0, 2.2, 1.0]], np.float32)), emis=2.0, lit=0)
-        R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes())
-        R.line(co.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True)
-        R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
-        if C_LIGHT <= ta < C_HOLE:                                                    # ---- Suchscheinwerfer
-            R.line(co.border, RED, 3.4, 1.0, 2.4, depth=False)
-            sw = ramp(ta, 1375.1, 1376.2)
-            for i, Lp in enumerate(self.lamps):
-                a = (i * 1.3 + ta * (0.35 + 0.06 * i)); tl = 0.5 + 0.35 * math.sin(a * 0.8 + i); az = a
-                dirv = np.array([math.sin(tl) * math.cos(az), math.sin(tl) * math.sin(az), math.cos(tl)]); ln = 1500.0
-                Mb = np.eye(4); ex = np.cross(dirv, [0, 0, 1.0]); ex /= np.linalg.norm(ex); ey = np.cross(dirv, ex)
-                Mb[:3, 0], Mb[:3, 1], Mb[:3, 2], Mb[:3, 3] = ex, ey, dirv * ln, (Lp[0], Lp[1], Lp[2])
-                R.lprog["VP"].write((cam.VP @ Mb).T.astype("f4").tobytes())
-                R.line(self.beam, (1.0, 0.95, 0.75), 46.0, 0.30 * sw, 1.6, meters=True, add=True); R.line(self.beam, (1.0, 0.97, 0.85), 14.0, 0.6 * sw, 2.4, meters=True, add=True)
+        if crash > 0: zl.wrack(emis=0.30, fall=crash)
+        else:
+            slack = 0.10 * ramp(ta, C_FALL, C_FALL + 4.0); Me = M @ np.diag([1 - slack, 1 - slack, 1.0, 1.0])
+            R.draw(co.platform, M)
+            for e in co.env: R.draw(e, Me, emis=0.10 + 0.75 * fire + 0.16 * dark)
+            R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes())
+            R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True); R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True)
             R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
+        Mp = M if crash <= 0 else zl.M @ I.tr(0.3, 0.2, -0.04) @ I.ry(0.16 * crash)
+        kg = max(P(1345.6, C_MAP, 0.3, 0.6), 0.0) * 0.5
+        R.draw(self.adults, Mp, glow=tuple(c * 0.4 * P(C_OVER + 0.2, 1382.0, 0.4, 1.0) for c in AM)); R.draw(self.kids, Mp, glow=tuple(c * kg for c in AM))
+        if fire > 0.01 and crash <= 0:
+            fz = 0.6 + 0.4 * fire; Mf = M.copy(); Mf[2, 2] = fz; Mf[2, 3] = b[2] + 2.30 * (1 - fz); R.draw(co.flame, Mf, emis=3.0 * fire, lit=0)
+        if crash <= 0:
+            pb = b + np.array([2.0, -2.65, mo.MOUTH_Z + 3.0]); D = [[pb[0], pb[1], pb[2], 1.15 * hole, 0.02, 0.02, 0.03]]
+            if 1402.6 < ta < C_FALL:                                                  # ausstroemende Luft (Sinnbild)
+                for v in self.vap:
+                    u = (v[0] + ta * 0.9) % 1.0; D.append([pb[0] + 0.6 * u * 4 + 0.4 * (v[1] - 0.5), pb[1] - 0.8 * u * 4 + 0.4 * (v[2] - 0.5), pb[2] + 1.5 * u, 0.07 * math.sin(math.pi * u), 0.7, 0.78, 0.9])
+            if (1405.7 <= ta < 1406.4 or 1407.9 <= ta < 1408.5):                     # Streichholz am Brenner
+                D.append([b[0] + 0.16, b[1] + 0.16, b[2] + 2.2, 0.045, 3.0, 2.2, 1.0])
+            R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=1.0, lit=0)
+        if C_LIGHT <= ta < C_HOLE:                                                    # ---- Suchscheinwerfer (Standorte angenommen)
+            sw = ramp(ta, 1375.1, 1376.3)
+            for i, Lp in enumerate(self.lamps):
+                a = i * 1.3 + ta * (0.35 + 0.05 * (i % 5)); tl = 0.5 + 0.35 * math.sin(a * 0.8 + i)
+                dv = np.array([math.sin(tl) * math.cos(a), math.sin(tl) * math.sin(a), math.cos(tl)]); ln = 1500.0
+                Mb = np.eye(4); ex = np.cross(dv, [0, 0, 1.0]); ex /= np.linalg.norm(ex); ey = np.cross(dv, ex)
+                Mb[:3, 0], Mb[:3, 1], Mb[:3, 2], Mb[:3, 3] = ex, ey, dv, (Lp[0], Lp[1], Lp[2])
+                for k, cm in enumerate(self.cone): R.draw(cm, Mb, alpha=sw * (0.34, 0.20, 0.09)[k], lit=0, emis=1.0)
             if sw > 0: R.draw(R.instances(self.mark, np.array([[Lp[0], Lp[1], Lp[2] + 10, 26.0, 1.0, 0.95, 0.8] for Lp in self.lamps], np.float32)), emis=2.0 * sw, lit=0)
+        if ta >= C_LINE:
+            zl.leitung(P(C_LINE, A1 + 1, 0.4, 0.3)); R.line(self.l300, AMBER, 2.6, P(1434.4, A1 + 1), 1.8, to=ramp(ta, 1434.4, 1435.6), dash=12.0, depth=False)
         R.hide = hd
+
         # ---- Schrift
         if ta < C_MAP:
-            head("THEY CLIMB", P(A0 + 0.5, C_CLOSE - 0.3), "2,000 METRES IN NINE MINUTES", TEXT, 48)
-            meter(P(A0 + 0.6, C_MAP - 0.4)); o.text((W - 98, 246), "−8 °C", "InterDisplay-Bold.otf", 44, (150, 195, 255), P(1342.6, C_MAP - 0.4), "r", 1.0)
-            head("UP HERE IT'S MINUS 8 DEGREES", P(C_CLOSE + 0.3, C_MAP - 0.4), "THE CHILDREN HUDDLE IN THE MIDDLE · BETWEEN THE GAS BOTTLES", TEXT, 44)
+            head("THEY CLIMB", P(A0 + 0.5, C_NEAR - 0.2), "2,000 METRES IN NINE MINUTES", TEXT, 48)
+            meter(P(A0 + 0.6, C_MAP - 0.3)); o.text((W - 98, 246), "−8 °C", "InterDisplay-Bold.otf", 44, (150, 195, 255), P(C_NEAR, C_MAP - 0.3), "r", 1.0)
+            o.picture("f-plattform", ta, 1343.6, C_MAP - 0.1, "r", 560, 330)
+            o.note("Figures: generic models, positions assumed – not portraits", P(C_NEAR + 0.3, C_MAP - 0.3, 0.4, 0.4))
         elif ta < C_HOLE:
-            head("ALONG THE BORDER AHEAD OF THEM", P(C_LIGHT + 0.4, 1379.0), "SEARCHLIGHTS SWITCH ON" if ta > 1375.1 else None, RED, 46)
-            head("LOOK WHERE THE DANGER IS NOW", P(1379.1, 1388.4), "NOT BEHIND THEM ANYMORE · IN FRONT" if ta > 1380.5 else None, TEXT, 46)
-            item(0, "AND THE WIND IS CARRYING THE BALLOON STRAIGHT TOWARD THEM", P(1382.2, 1388.4), RED)
-            head("YOU CAN'T STEER A BALLOON", P(1385.4, 1392.8) * ramp(ta, 1388.5, 1388.9) if ta > 1388.4 else 0.0, "YOU CAN'T TURN IT AROUND", TEXT, 46)
-            head("THEY PASS UNDERNEATH", P(1393.0, C_HOLE - 0.4), "THE BALLOON IS TOO HIGH · THE LIGHTS CAN'T REACH IT" if ta > 1397.3 else None, AMBER, 46)
-            meter(P(C_LIGHT + 0.6, C_HOLE - 0.4))
-            o.tag((self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_LIGHT + 0.6, 1392.0), 150, 70, 26, RED)
-            o.note("Terrain: Mapzen terrain tiles · position and reach of the searchlights are assumed", P(C_LIGHT + 0.6, C_HOLE - 0.5, 0.4, 0.4))
+            if ta < C_OVER: o.tag((self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_LIGHT + 0.5, C_OVER - 0.2), 150, 80, 28, RED, sub="searchlights switch on" if ta > 1375.1 else None)
+            low("NOT BEHIND THEM ANYMORE · IN FRONT", P(1380.5, 1385.2), RED, 32); low("YOU CAN'T STEER A BALLOON", P(1385.4, C_SIDE + 3.6), TEXT, 32)
+            low("TOO HIGH · THE LIGHTS CAN'T REACH IT", P(C_UNDER + 0.2, C_HOLE - 0.3), AMBER, 32)
+            if C_SIDE <= ta: o.tag(tuple(b + np.array([0, 0, 30.0])), "THE BALLOON", P(C_SIDE + 0.3, C_HOLE - 0.3), -110, -50, 24, AMBER, dot=False)
+            meter(P(C_LIGHT + 0.6, C_HOLE - 0.3))
+            o.note("Position, number and reach of the searchlights are assumed · figures: generic models", P(C_LIGHT + 0.6, C_HOLE - 0.4, 0.4, 0.4))
         elif ta < C_FALL:
-            head("THEN THE HOLE TEARS WIDER", P(C_HOLE + 0.3, 1405.4), "THE AIR RUSHING OUT BLOWS OUT THE FLAME" if ta > 1402.8 else None, RED, 46)
-            head("THEY RELIGHT IT WITH A MATCH", P(1405.6, 1410.9), "IT GOES OUT · THEY LIGHT IT AGAIN · IT GOES OUT AGAIN" if ta > 1407.2 else None, TEXT, 46)
-            head("THEN THE GAS RUNS OUT", P(1411.0, C_FALL - 0.2), None, RED, 50)
-            meter(P(C_HOLE + 0.5, C_FALL - 0.3))
-            o.note("Symbolic: position and size of the hole are assumed", P(C_HOLE + 0.6, C_FALL - 0.5, 0.4, 0.4))
+            head("THE HOLE TEARS WIDER", P(C_HOLE + 0.2, C_MATCH - 0.2), "THE AIR RUSHING OUT BLOWS OUT THE FLAME" if ta > 1402.8 else None, RED)
+            low("THEN THE GAS RUNS OUT", P(1411.0, C_FALL - 0.2), RED, 36, 1000)
+            meter(P(C_HOLE + 0.5, C_FALL - 0.2))
+            o.note("Position and size of the hole are assumed · figures: generic models", P(C_HOLE + 0.5, C_FALL - 0.4, 0.4, 0.4))
         elif ta < C_CRASH:
-            meter(P(C_FALL + 0.3, C_CRASH - 0.3), RED, "FALLING")
-            head("THE BALLOON IS FALLING", P(C_FALL + 0.3, 1421.8), "NOBODY ON THAT PLATFORM CAN TELL WHICH SIDE OF THE LINE IS UNDERNEATH THEM" if ta > 1415.6 else None, TEXT, 44)
-            head("THEY'VE BEEN HERE BEFORE", P(1422.0, C_CRASH - 0.4), "IN JULY", TEXT, 48)
+            meter(P(C_FALL + 0.3, C_CRASH - 0.2), RED, "FALLING")
+            low("WHICH SIDE OF THE LINE IS UNDERNEATH THEM?", P(1419.0, C_JULY - 0.2), TEXT, 32)
+            head("THEY'VE BEEN HERE BEFORE", P(C_JULY + 0.1, C_CRASH - 0.3), "IN JULY")
             for i, (tt, s) in enumerate(((1424.9, "THE DARKNESS"), (1425.9, "THE SINKING"), (1427.2, "AND THEN: A BAKERY BAG FROM THE EAST"))):
-                item(i, s, P(tt, C_CRASH - 0.4), RED if i == 2 else TEXT)
-            o.note("Altitude between the stated values is assumed", P(C_FALL + 0.6, C_CRASH - 0.5, 0.4, 0.4))
+                o.text((X + 2, 196 + 42 * i), s, "Inter-Bold.otf", 27, RED if i == 2 else TEXT, P(tt, C_CRASH - 0.3), "l", 3.0)
+            o.note("Altitude between the stated values is assumed · figures: generic models", P(C_FALL + 0.5, C_CRASH - 0.4, 0.4, 0.4))
         else:
-            head("AFTER 28 MINUTES", P(C_CRASH + 0.3, A1), "THEY CRASH INTO THE TREES", TEXT, 48)
-            q = cam.px((self.Z[0] + 150, self.Z[1], self.zh + 26)); a = P(1434.6, A1)
-            if q: o.text((q[0], q[1] - 46), "300 M", "InterDisplay-Bold.otf", 40, AMBER, a, "m", 1.0)
-            o.tag((self.Z[0] + 300, self.Z[1], self.zh + 34), "HIGH-VOLTAGE POWER LINE", P(1434.4, A1), -120, -110, 24, TEXT)
-            o.tag((self.Z[0], self.Z[1], self.zh + 4), "THE BALLOON", P(1434.4, A1), 60, -90, 24, AMBER)
-            o.note("Terrain: Mapzen terrain tiles · forest, direction and shape of the power line are schematic", P(C_CRASH + 0.6, A1 - 0.3, 0.4, 0.3))
+            head("AFTER 28 MINUTES", P(C_CRASH + 0.2, A1), "THEY CRASH INTO THE TREES" if ta > 1431.6 else None, TEXT, 48)
+            q = cam.px((self.Z[0] + 150, self.Z[1], self.zh + 28)); a = P(1434.6, A1)
+            if q and ta >= C_LINE: o.text((q[0], q[1] - 50), "300 M", "InterDisplay-Bold.otf", 40, AMBER, a, "m", 1.0)
+            if ta >= C_LINE:
+                o.tag((self.Z[0] + 300, self.Z[1], self.zh + 34), "HIGH-VOLTAGE POWER LINE", P(1434.4, A1), -60, -130, 24, TEXT)
+                o.tag((self.Z[0] - 8, self.Z[1], self.zh + 16), "THE BALLOON", P(1434.4, A1), 50, -110, 24, AMBER)
+            o.note("Forest, clearing and course of the power line are schematic · figures: generic models", P(C_CRASH + 0.5, A1 - 0.3, 0.4, 0.3))
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
 if __name__ == "__main__":

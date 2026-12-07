@@ -1,157 +1,194 @@
 """Poessneck und die zwei Familien (7:26-8:50 der Aufnahme).
-Teil 1: von der Deutschlandkarte in das Gelaende um Poessneck, Blick nach Sueden zur Grenze.
-Teil 2: die acht Personen als Modellfiguren auf einer dunklen Buehne (Sinnbilder, keine Portraets)."""
-import math, sys, os, json
+Teil 1: von der Deutschlandkarte ins Umland von Poessneck (Nachbarstaedte, Strassen, Grenze durchgehend), Blick nach Sueden.
+Teil 2: zurueck in die Stadt, zwei Haeuser von oben beleuchtet (willkuerlich gewaehlt), hinein in eines davon.
+Teil 3: Wohnzimmer – die vier Erwachsenen am Tisch, die Kinder im Raum; dort werden alle vorgestellt (aufleuchten, Name am Kopf).
+Teil 4: von aussen – das Haus unter Nachbarn ("if a neighbor overhears")."""
+import math, sys, os
 import moderngl
 import numpy as np
+import mapbox_earcut as earcut
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
-from welt import Welt, LL
-import modelle as mo
+from welt import Welt
+from prep import proj
+from umland import Umland
+import innen as I, orte
+from a_heim import Heim, label, AM
 
 A0, A1 = 445.9, 529.6
-CUT = 473.5                                    # Wechsel auf die Buehne
-PN = LL(11.5936, 50.6944)                      # Poessneck, Markt
-AM = (1.0, 0.62, 0.18)
-# Buehne: (Schluessel, x, y, Index in mo.PEOPLE)
-CAST = [("peter", -3.0, 0.0, 0), ("doris", -1.9, 0.15, 3), ("frank", -3.9, 0.35, 4), ("andreas", -1.0, 0.45, 5),
-        ("guenter", 1.9, 0.0, 1), ("petra", 3.0, 0.15, 2), ("sohn", 1.0, 0.45, 6), ("baby", 3.32, -0.12, 7)]
+CUT = 476.6                                    # Schnitt ins Wohnzimmer
+OUT = 525.9                                    # Schnitt nach draussen
+PN = orte.PN
+NEAR = (-3600.0, 4800.0, 19900.0, 27100.0)     # feines Gelaende (25 m)
+
+def houses(w, rings, hgt=7.5, roof=(0.30, 0.25, 0.25), wall=(0.36, 0.36, 0.40)):
+    """Wie welt.houses, aber fuer eine Auswahl von Grundrissen (projizierte Ringe)."""
+    g = Geo()
+    for x, y in rings:
+        z = float(w.height(x.mean(), y.mean())[0]); v = np.stack([x, y], 1).astype(np.float64)
+        try: tri = earcut.triangulate_float64(v, np.array([len(v)], np.uint32))
+        except Exception: continue
+        if len(tri) < 3: continue
+        g.tris(np.concatenate([v[tri], np.full((len(tri), 1), z + hgt)], 1).reshape(-1, 3, 3), roof)
+        a = np.concatenate([v, np.full((len(v), 1), z - 2.0)], 1); b = a.copy(); b[:, 2] = z + hgt
+        g.quads(np.stack([a, np.roll(a, -1, 0), np.roll(b, -1, 0), b], 1), wall)
+    return g
 
 class Poessneck:
     name, out, DUR = "c06-poessneck", "probe-poessneck.mp4", A1 - A0
 
     def __init__(self):
         self.R = R = Renderer(); self.w = w = Welt("poessneck"); px, py = PN[0], PN[1]; self.hp = float(w.height(px, py)[0])
-        cx, cy = 600.0, 23500.0
-        self.t_near = R.mesh(w.terrain(cx - 4200, cx + 4200, cy - 3600, cy + 3600, 25.0, canopy=14.0, skirt=8.0))
-        self.t_mid = R.mesh(w.terrain(-36000, 36000, -34000, 42000, 150.0, hole=(cx - 4150, cx + 4150, cy - 3550, cy + 3550)))
-        self.t_wide = R.mesh(w.terrain(-230000, 230000, -230000, 230000, 1000.0, hole=(-35500, 35500, -33500, 41500)))
+        # feines Gelaende: Wald nur dort, wo OSM-Daten vorliegen, zum Rand der Daten weich ausgeblendet (kein Viereck)
+        x0, x1, y0, y1 = NEAR
+        a = w.terrain(x0, x1, y0, y1, 25.0, forest=True).data(); b = w.terrain(x0, x1, y0, y1, 25.0, forest=False).data()
+        ax0, ay0, ax1, ay1 = w.AREAS["poessneck"]; X, Y = a[:, 0], a[:, 1]; s = lambda u: np.clip(u / 900.0, 0, 1) ** 2 * (3 - 2 * np.clip(u / 900.0, 0, 1))
+        k = (s(X - ax0) * s(ax1 - X) * s(Y - ay0) * s(ay1 - Y))[:, None]; a[:, 6:9] = b[:, 6:9] * (1 - k) + a[:, 6:9] * k
+        self.t_near = R.mesh(a)
+        self.U = U = Umland(R, w, hole=(x0 + 30, x1 - 30, y0 + 30, y1 - 30))
         big, small = w.roads(); self.roads_big, self.roads_small = R.lines(big), R.lines(small)
-        self.houses = R.mesh(w.houses(7.5))
-        self.border = R.lines(w.border())
-        C = w.countries(0.0); self.c_east, self.c_west, self.c_rest, self.c_berlin = R.mesh(C["ost"]), R.mesh(C["west"]), R.mesh(C["rest"]), R.mesh(C["berlin"])
-        self.inner = R.lines(w.inner_border(0.0))
+        # Haeuser (OSM heute): Rest / grosse Hallen ("a few factories") / Nachbarn des ersten Hauses; die zwei Grundrisse an den Hauspunkten entfallen
+        rest, fab, nb = [], [], []; self.H = {}
+        for k_, P in (("s", orte.HAUS_S), ("w", orte.HAUS_W)): self.H[k_] = (P[0], P[1], float(w.height(P[0], P[1])[0]))
+        for ring in w.osm["haeuser"]:
+            if len(ring) < 4: continue
+            x, y = proj([p[0] for p in ring[:-1]], [p[1] for p in ring[:-1]]); cx, cy = x.mean(), y.mean()
+            ar = 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y)))
+            ds = math.hypot(cx - orte.HAUS_S[0], cy - orte.HAUS_S[1]); dw = math.hypot(cx - orte.HAUS_W[0], cy - orte.HAUS_W[1])
+            if ds < 9.0 or dw < 8.0: continue
+            (fab if ar > 2500 else nb if ds < 95.0 else rest).append((x, y))
+        self.houses, self.fab, self.nb = R.mesh(houses(w, rest)), R.mesh(houses(w, fab, 11.0)), R.mesh(houses(w, nb))
+        self.fab_pt = max(((x.mean(), y.mean()) for x, y in fab), key=lambda p: -math.hypot(p[0] - px, p[1] - py)); print("Hallen:", len(fab), "Nachbarn:", len(nb), flush=True)
+        g = Geo()
+        for k_, ang in (("s", 0.35), ("w", -0.6)):
+            x, y, z = self.H[k_]; I.put(g, I.house(lit=((0, 0), (2, 0), (1, 1))), x, y, z - 0.3, ang, 1.25)
+        self.home = R.mesh(g)
+        g = Geo()                                                                 # Lichtkegel von oben
+        for k_ in "sw":
+            x, y, z = self.H[k_]; g.revolve([(46.0, 0.0), (5.0, 330.0)], 24, (1.0, 0.80, 0.45), 1.0, center=(x, y, z + 1.0))
+        self.cones = R.mesh(g)
         # Luftlinie Poessneck -> Grenze genau nach Sueden
-        B = w.border(); i = int(np.argmin(np.abs(B[:, 0] - px) + 1e9 * (B[:, 1] > py))); self.bp = B[i]
+        B = U.border_pts; i = int(np.argmin(np.abs(B[:, 0] - px) + 1e9 * (B[:, 1] > py))); self.bp = B[i]
         self.dist_km = float(py - self.bp[1]) / 1000.0; print("Poessneck -> Grenze (Sueden): %.1f km" % self.dist_km, flush=True)
         ys = np.linspace(py - 500, self.bp[1], 160); xs = np.full(160, px)
         self.way = R.lines(np.stack([xs, ys, w.height(xs, ys) + 60.0], 1))
-        # Buehne
-        g = Geo(); g.revolve([(0.0, 0.0), (7.5, 0.0), (7.5, -0.4)], 64, (0.13, 0.15, 0.19), smooth=False)
-        self.floor = R.mesh(g)
-        self.rings = R.lines([np.array([[r * math.cos(a), r * math.sin(a), 0.02] for a in np.linspace(0, 2 * math.pi, 97)], np.float32) for r in (2.5, 5.0, 7.45)])
-        self.cast = {}; self.pos = {}
-        for key, x, y, i in CAST:
-            p = mo.PEOPLE[i]; sub = Geo(); g = Geo()
-            if i == 7: mo.person(sub, 0.001, 0.0, *p[2:6], 0, z=0.62, carried=True)
-            else: mo.person(sub, 0.001, 0.0, *p[2:7], z=0.0)
-            mo._put(g, sub, x, y, 0.0, -math.pi / 2)                      # Blick nach Sueden (zur Kamera)
-            self.cast[key] = R.mesh(g); self.pos[key] = (x, y, (0.62 if i == 7 else 0) + p[2] + 0.22)
-        self.link = R.lines([np.array([[-3.0, -0.35, 1.25], [1.9, -0.35, 1.25]], np.float32)])
+        self.heim = Heim(R, poses=("alltag", "leise"))
 
     def cam(self, ta):
-        px, py, hp = PN[0], PN[1], self.hp
-        K = [(A0, (-40e3, 60e3, 0, 1000e3, 0, 86)), (450.6, (px, py, hp, 4600, 12, 36)), (456.0, (px, py, hp, 3400, 44, 27)),
-             (459.4, (px, py - 6000, hp, 26000, 178, 26)), (467.4, (px, py - 15000, hp, 46000, 184, 34)), (CUT, (px, py - 16000, hp, 50000, 186, 36)),
-             (CUT, (0, 0.2, 1.05, 11.5, -14, 7)), (476.0, (0, 0.2, 1.05, 10.5, -10, 6)), (478.6, (-2.5, 0.2, 1.1, 7.6, -16, 5)), (485.4, (-2.5, 0.2, 1.05, 7.2, 4, 5)),
-             (488.0, (2.3, 0.2, 1.05, 7.4, -4, 5)), (496.0, (2.3, 0.2, 1.0, 7.0, 14, 5)), (499.0, (-0.5, 0.1, 1.2, 9.5, 6, 6)), (507.8, (-0.5, 0.1, 1.2, 8.6, -8, 5)),
-             (512.0, (0, 0.2, 1.05, 10.6, -4, 8)), (520.0, (0, 0.2, 1.05, 10.0, 8, 7)), (A1, (0, 0.2, 1.05, 12.5, 20, 11))]
+        px, py, hp = PN[0], PN[1], self.hp; sx, sy, sz = self.H["s"]; mx, my = (sx + self.H["w"][0]) / 2, (sy + self.H["w"][1]) / 2
+        K = [(A0, (-40e3, 60e3, 0, 1000e3, 0, 86)), (450.8, (px, py, hp, 9000, 12, 40)), (456.0, (px, py, hp, 4200, 44, 30)),
+             (459.4, (px, py - 6000, hp, 26000, 178, 26)), (467.4, (px, py - 15000, hp, 46000, 184, 34)), (469.2, (px, py - 15500, hp, 47000, 185, 35)),
+             (473.3, (mx, my, hp, 2500, 338, 52)), (474.7, (mx, my, hp, 2300, 334, 50)), (475.9, (sx, sy, sz + 4, 240, 326, 30)), (CUT, (sx, sy, sz + 4, 60, 322, 22)),
+             # Wohnzimmer
+             (CUT, (2.9, 2.0, 1.0, 10.5, -38, 22)), (478.2, (3.4, 1.9, 1.05, 6.4, -44, 16)), (482.2, (3.5, 1.95, 1.05, 5.6, -50, 14)), (484.8, (3.5, 1.95, 1.05, 5.5, -50, 14)),
+             (486.0, (2.7, 1.8, 0.95, 6.8, -46, 17)), (486.8, (2.7, 1.8, 0.95, 6.8, -45, 17)),
+             (488.2, (4.4, 1.9, 1.05, 5.4, 34, 14)), (491.8, (4.4, 2.0, 1.05, 5.0, 27, 13)), (493.4, (1.6, 1.4, 0.7, 5.4, -44, 22)), (496.0, (1.4, 1.4, 0.75, 4.6, -52, 19)),
+             (497.4, (4.05, 1.75, 1.05, 5.2, 2, 10)), (500.6, (4.05, 1.75, 1.05, 4.7, -6, 9)),
+             (500.6, (4.05, 1.7, 1.08, 3.6, 4, 7)), (507.9, (4.05, 1.7, 1.08, 3.2, -4, 6)),
+             (507.9, (3.9, 2.0, 1.0, 7.0, -30, 26)), (513.0, (3.9, 2.0, 1.0, 6.6, -40, 24)), (517.0, (3.4, 2.0, 1.0, 7.4, -48, 22)), (520.1, (2.8, 2.0, 1.0, 10.0, -42, 24)),
+             (523.6, (4.5, 3.1, 1.0, 9.6, -34, 25)), (OUT, (4.7, 3.3, 1.0, 10.0, -30, 27)),
+             # draussen
+             (OUT, (sx, sy, sz + 4, 105, 330, 30)), (A1, (sx, sy, sz + 4, 150, 344, 36))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
-    def frame(self, t):
-        R = self.R; ta = t + A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=56):
-            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
-            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def item(i, s, a, col=TEXT, y0=196, x=X + 2):
-            o.text((x, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
-        fade = min(ramp(t, 0, 0.5), 1 - pulse(ta, CUT - 0.45, CUT + 0.45, 0.45, 0.45), 1 - ramp(ta, A1 - 0.4, A1))
-        if ta < CUT:
-            far = ramp(math.log10(d), 4.85, 5.45); zs = (1.0 + 1.2 * ramp(math.log10(d), 3.9, 4.4)) * (1.0 - 0.999 * far)
-            R.env.update(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), gndCol=(0.05, 0.06, 0.09), stars=1.0)
-            R.hide = 0.0; R.lights = []
-            R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far)
-            if far < 1.0:
-                a = 1.0 - far
-                for m in (self.t_wide, self.t_mid, self.t_near): R.draw(m, alpha=a)
-                if d < 60000:
-                    tw = pulse(ta, 449.0, 458.0, 1.0, 1.5)
-                    R.draw(self.houses, alpha=a, glow=tuple((0.10 + 0.34 * tw) * c for c in (1.0, 0.78, 0.46)))
-                    R.line(self.roads_big, (0.62, 0.58, 0.48), 7.0, 0.6 * a, 0.6, meters=True)
-                    if d < 12000: R.line(self.roads_small, (0.46, 0.44, 0.38), 3.0, 0.4 * a, 0.5, meters=True)
-            if far > 0.0:
-                R.ctx.disable(moderngl.DEPTH_TEST)
-                for m, c in ((self.c_rest, (0.085, 0.115, 0.17)), (self.c_west, (0.16, 0.34, 0.50)), (self.c_east, (0.62, 0.26, 0.20)), (self.c_berlin, (0.30, 0.30, 0.36))):
-                    R.draw(m, lit=0, tint=(*c, 1), zs=1, alpha=min(far, 0.9999) if far < 1 else 1.0)
-                R.ctx.enable(moderngl.DEPTH_TEST)
-                R.line(self.inner, RED, 3.4, far, 2.2, depth=False)
-            gr = ramp(ta, 456.6, 458.6)
-            if gr > 0 and far < 1: R.line(self.border, RED, 3.4, gr * (1 - far), 2.4 * (0.8 + 0.2 * math.sin(ta * 3.0)), depth=False)
-            wy = ramp(ta, 459.4, 462.4)
-            if wy > 0: R.line(self.way, AMBER, 3.6, 1.0, 2.0, to=wy, dash=700.0, depth=False)
-            # Schrift
-            head("EAST GERMANY", pulse(ta, A0 + 0.3, 448.4), "THE SOUTH")
-            pt = (PN[0], PN[1], (self.hp + 40) * zs)
-            o.tag(pt, "PÖSSNECK", pulse(ta, 448.8, CUT - 0.5), 130, -110, 34, sub="a small town · about 20,000 people" if ta > 451.2 else "a small town")
-            o.text((X, Y), "A FEW FACTORIES · HILLS AND FOREST", "Inter-SemiBold.otf", 22, TEXT_DIM, pulse(ta, 452.6, 456.2), "l", 3.0)
-            bp = (self.bp[0], self.bp[1], self.bp[2] * zs)
-            o.tag(bp, "THE BORDER", pulse(ta, 457.6, CUT - 0.5), -170, 70, 32, RED)
-            mid = cam.px((PN[0], (PN[1] + self.bp[1]) / 2, 500 * zs)); a = pulse(ta, 460.0, CUT - 0.5)
-            if mid:
-                o.text((mid[0] + 26, mid[1] - 30), "ABOUT 35 KM", "InterDisplay-Bold.otf", 40, AMBER, a, "l", 1.0)
-                o.text((mid[0] + 28, mid[1] + 22), "20 MILES · HALF AN HOUR BY CAR", "Inter-SemiBold.otf", 20, TEXT, a * ramp(ta, 462.2, 462.9), "l", 2.5)
-            q = cam.px((self.bp[0] + 6000, self.bp[1] - 20000, 550 * zs))
-            if q:
-                o.text((q[0], q[1]), "BAVARIA", "Inter-Bold.otf", 32, (150, 195, 255), pulse(ta, 465.0, CUT - 0.5), "m", 5.0)
-                o.text((q[0], q[1] + 44), "THE WEST", "Inter-SemiBold.otf", 21, TEXT_DIM, pulse(ta, 466.6, CUT - 0.5), "m", 4.0)
-            o.text((W / 2, 950), "SO CLOSE · AND AS FAR OUT OF REACH AS THE MOON", "Inter-Bold.otf", 30, TEXT, pulse(ta, 467.8, CUT - 0.4), "m", 3.0)
-            o.note("Terrain: Mapzen terrain tiles · town, roads, forest: © OpenStreetMap contributors (today's state) · straight-line distance to the border is about %d km" % round(self.dist_km), pulse(ta, 449.5, CUT - 0.5))
-            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
-
-        # ---------------------------------------------------------------- Buehne
-        dark = ramp(ta, 520.1, 522.5)
-        R.env.update(sunDir=(0.3, -0.6, 0.74), sunCol=tuple(c * (1 - 0.35 * dark) for c in (0.50, 0.56, 0.74)), skyCol=(0.16, 0.19, 0.27), gndCol=(0.05, 0.055, 0.07), stars=0.0)
-        k = 1 - 0.38 * dark
-        R.lights = [((-2.6, -3.0, 4.2), 11.0, (1.25 * k, 0.98 * k, 0.70 * k)), ((2.6, -3.0, 4.2), 11.0, (1.25 * k, 0.98 * k, 0.70 * k)),
-                    ((0, 4.0, 3.0), 12.0, (0.25 + 0.9 * dark, 0.30 * (1 - dark) + 0.08, 0.45 * (1 - dark) + 0.06))]
+    # ------------------------------------------------------------------------------------------------ Karte / Stadt
+    def karte(self, t, ta, cam, o, fade, aussen=False):
+        R, U = self.R, self.U; d = cam.dist; ld = math.log10(max(d, 1.0)); far = ramp(ld, 4.85, 5.45)
+        R.env.update(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), gndCol=(0.05, 0.06, 0.09), stars=1.0, fogCol=NIGHT, zenith=(0.012, 0.02, 0.05))
         R.hide = 0.0
-        R.begin(cam, fog=0.012, sky=0.5)
-        R.draw(self.floor); R.line(self.rings, (0.45, 0.52, 0.66), 1.4, 0.5, 0.6)
-        G = lambda a, b, kk=0.5: pulse(ta, a, b, 0.3, 0.8) * kk
-        gl = dict(peter=G(476.0, 482.1), doris=G(482.2, 484.6), frank=G(484.4, 485.9), andreas=G(484.9, 486.4),
-                  guenter=G(485.9, 489.4), petra=G(490.6, 492.6), sohn=G(492.6, 496.0), baby=max(G(492.6, 494.2, 0.3), G(494.2, 496.2)))
-        men = G(496.3, 507.9, 0.45); all8 = G(513.0, 520.0, 0.45)
-        for key in self.cast:
-            g = max(gl[key], men if key in ("peter", "guenter") else 0.0, all8)
-            R.draw(self.cast[key], glow=tuple(g * c for c in AM))
-        R.line(self.link, AMBER, 2.2, pulse(ta, 496.5, 507.9, 0.5, 0.8), 1.8, to=ramp(ta, 496.5, 498.0), depth=False)
+        hl = max(pulse(ta, 473.6, CUT + 1, 0.7, 0.4), 1.0 if aussen else 0.0)                 # die zwei Haeuser
+        red = ramp(ta, 526.2, 527.4) if aussen else 0.0; dim = ramp(ta, 527.9, 529.2) if aussen else 0.0
+        R.lights = [((self.H[k][0], self.H[k][1], self.H[k][2] + 26.0), 90.0, tuple(c * 2.2 * hl * (1 - 0.6 * dim) for c in orte.WARM)) for k in "sw"] if hl > 0 else []
+        R.begin(cam, sky=1.0 - far)
+        U.ground(); R.draw(self.t_near)
+        na = 1 - ramp(ld, 4.25, 4.6)                                                         # Stadtmodell nur in der Nahsicht
+        if na > 0:
+            tw = pulse(ta, 449.0, 458.0, 1.0, 1.5) if not aussen else 0.0
+            gl = tuple((0.10 + 0.30 * tw) * c for c in (1.0, 0.78, 0.46))
+            R.draw(self.houses, alpha=na, glow=gl if not aussen else tuple(c * (0.05 + 0.10 * red) for c in (1.0, 0.25, 0.18)))
+            fg = pulse(ta, 452.5, 455.0, 0.4, 1.0) if not aussen else 0.0
+            R.draw(self.fab, alpha=na, glow=tuple(max(g_, 0.75 * fg * c) for g_, c in zip(gl, AM)) if not aussen else (0, 0, 0))
+            R.draw(self.nb, alpha=na, glow=gl if not aussen else tuple(c * (0.06 + 0.40 * red * (0.8 + 0.2 * math.sin(ta * 5.0))) for c in (1.0, 0.22, 0.15)))
+            R.line(self.roads_big, (0.62, 0.58, 0.48), 7.0, 0.6 * na, 0.6, meters=True)
+            if d < 12000: R.line(self.roads_small, (0.46, 0.44, 0.38), 3.0, 0.4 * na * (1 - ramp(d, 7000, 12000)), 0.5, meters=True)
+            if hl > 0 or aussen:
+                R.draw(self.home, glow=tuple(c * (0.25 + 0.35 * hl) * (1 - 0.7 * dim) for c in AM), emis=1.0 - 0.8 * dim)
+                ca = hl * (1 - ramp(ld, 3.5, 3.9) * 0.0) * (0.5 if aussen else 1.0)
+                if not aussen: R.draw(self.cones, lit=0, alpha=0.13 * ca * ramp(d, 150, 900), depth_write=False)
+        gr = ramp(ta, 456.4, 458.4)
+        U.draw(cam, ta=ta, border=gr if ta < 470 else 1.0, lights=1.0)
+        wy = ramp(ta, 459.6, 462.4) * (1 - ramp(ta, 469.4, 470.6))
+        if wy > 0 and not aussen: R.line(self.way, AMBER, 3.6, 1 - ramp(ta, 469.4, 470.6), 2.0, to=ramp(ta, 459.6, 462.4), dash=700.0, depth=False)
+        if aussen:
+            o.text((W / 2, 150), "IF A NEIGHBOUR OVERHEARS", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 526.3, A1, 0.4, 0.3), "m", 2.0)
+            o.text((W / 2, 212), "IT'S OVER", "InterDisplay-Bold.otf", 46, RED, pulse(ta, 528.0, A1, 0.3, 0.3), "m", 2.0)
+            o.note("Houses chosen at random – not the real addresses · buildings and street layout: today's map (© OpenStreetMap contributors) · red glow is symbolic", pulse(ta, OUT + 0.4, A1 - 0.3))
+            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
         # Schrift
-        head("TWO FAMILIES", pulse(ta, CUT + 0.5, 476.0), "IN THIS TOWN")
-        def name(key, s, t0, t1=520.0, sub=None, col=TEXT):
-            q = cam.px(self.pos[key]); a = pulse(ta, t0, t1, 0.4, 0.6)
-            if q is None or a <= 0: return
-            o.text((q[0], q[1] - 34), s, "Inter-Bold.otf", 22, col, a, "m", 2.5)
-            if sub: o.text((q[0], q[1] - 58), sub, "Inter-Medium.otf", 15, TEXT_DIM, a, "m", 1.0)
-        name("peter", "PETER", 476.2); name("doris", "DORIS", 482.3); name("frank", "FRANK", 484.5); name("andreas", "ANDREAS", 485.0)
-        name("guenter", "GÜNTER", 486.0); name("petra", "PETRA", 490.8)
-        a = pulse(ta, 476.2, 485.6)
-        head("PETER STRELZYK", a, None, TEXT, 48)
-        for i, (tt, s) in enumerate(((476.6, "MID-30s"), (478.6, "ELECTRICIAN"), (479.6, "FORMER AIR FORCE AIRCRAFT MECHANIC"), (482.3, "WIFE DORIS · TWO SONS"))):
-            item(i, s, pulse(ta, tt, 485.6), TEXT, 168)
-        a = pulse(ta, 486.0, 496.2)
-        head("GÜNTER WETZEL", a, None, TEXT, 48)
-        for i, (tt, s) in enumerate(((487.4, "EARLY 20s"), (489.5, "BRICKLAYER"), (490.8, "WIFE PETRA · TWO SONS"), (494.3, "THE YOUNGER ONE IS STILL A BABY"))):
-            item(i, s, pulse(ta, tt, 496.2), AMBER if i == 3 else TEXT, 168)
-        head("THE SAME FACTORY", pulse(ta, 496.5, 500.5), "FRIENDS FOR YEARS" if ta > 498.7 else None)
-        head("THE SAME THOUGHT", pulse(ta, 500.7, 508.0), "ONE YOU DON'T SAY OUT LOUD IN THIS COUNTRY" if ta > 505.2 else None)
-        o.text((W / 2, 930), "“WE WANT OUT”", "InterDisplay-Bold.otf", 54, AMBER, pulse(ta, 508.3, 513.0, 0.3, 0.5), "m", 2.0)
-        head("7 MARCH 1978", pulse(ta, 510.6, 520.0), "THEY DECIDE: WE'RE GOING" if ta > 514.6 else None)
-        o.text((W / 2, 930), "ALL EIGHT OF US", "InterDisplay-Bold.otf", 54, TEXT, pulse(ta, 517.0, 520.0, 0.3, 0.4), "m", 2.0)
-        head("FROM THAT EVENING: CRIMINALS", pulse(ta, 520.3, A1), None, RED, 50)
-        for i, (tt, s) in enumerate(((521.8, "ONE OF THEM LETS SOMETHING SLIP"), (523.9, "A CHILD SAYS SOMETHING AT SCHOOL"), (526.3, "A NEIGHBOUR OVERHEARS"), (527.9, "→ IT'S OVER"))):
-            item(i, s, pulse(ta, tt, A1), RED if i == 3 else TEXT, 168)
-        o.note("Model figures – symbols, not portraits; clothing and colours assumed", pulse(ta, CUT + 0.6, A1 - 0.3))
-        return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
+        o.text((96, 92), "EAST GERMANY", "InterDisplay-Bold.otf", 56, TEXT, pulse(ta, A0 + 0.3, 448.4), "l", 1.0)
+        o.text((96, 162), "THE SOUTH", "Inter-SemiBold.otf", 21, TEXT_DIM, pulse(ta, A0 + 0.3, 448.4), "l", 3.0)
+        la = ramp(ld, 3.95, 4.2) * pulse(ta, 449.5, 472.6, 0.8, 0.8)
+        if la > 0: U.labels(o, cam, a=la, skip=("Pößneck",))
+        o.tag((PN[0], PN[1], self.hp + 40), "PÖSSNECK", pulse(ta, 448.8, 472.4), 130, -110, 34, sub="a small town · 20,000 people" if ta > 451.2 else "a small town")
+        if 452.0 < ta < 456.4: o.tag((self.fab_pt[0], self.fab_pt[1], self.hp + 20), "A FEW FACTORIES", pulse(ta, 452.6, 456.0), -120, 90, 22, AMBER)
+        o.text((W / 2, 968), "HILLS AND FOREST ALL AROUND", "Inter-SemiBold.otf", 22, TEXT_DIM, pulse(ta, 454.0, 456.4), "m", 3.0)
+        o.tag(tuple(self.bp), "THE BORDER", pulse(ta, 457.6, 471.6), -170, 70, 32, RED)
+        mid = cam.px((PN[0], (PN[1] + self.bp[1]) / 2, 500)); a = pulse(ta, 460.0, 469.8)
+        if mid:
+            o.text((mid[0] + 26, mid[1] - 30), "ABOUT 35 KM", "InterDisplay-Bold.otf", 40, AMBER, a, "l", 1.0)
+            o.text((mid[0] + 28, mid[1] + 22), "20 MILES · HALF AN HOUR BY CAR", "Inter-SemiBold.otf", 20, TEXT, a * ramp(ta, 462.2, 462.9), "l", 2.5)
+        q = cam.px((self.bp[0] + 6000, self.bp[1] - 22000, 550))
+        if q:
+            o.text((q[0], q[1]), "BAVARIA", "Inter-Bold.otf", 32, (150, 195, 255), pulse(ta, 465.0, 471.0), "m", 5.0)
+            o.text((q[0], q[1] + 44), "THE WEST", "Inter-SemiBold.otf", 21, TEXT_DIM, pulse(ta, 467.6, 471.0), "m", 4.0)
+        o.text((W / 2, 985), "SO CLOSE · AND AS FAR OUT OF REACH AS THE MOON", "Inter-Bold.otf", 30, TEXT, pulse(ta, 468.6, 472.6), "m", 3.0)
+        o.text((W / 2, 130), "TWO FAMILIES LIVE IN THIS TOWN", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 473.7, CUT - 0.5, 0.4, 0.4), "m", 2.0)
+        for k in "sw":
+            x, y, z = self.H[k]; q = cam.px((x, y, z + 6))
+            if q and d > 300: o.dot((q[0], q[1]), 7, AMBER, pulse(ta, 473.8, CUT - 0.3) * 0.9, outline=(255, 255, 255))
+        nt = "Terrain: Mapzen terrain tiles · towns, roads, forest: © OpenStreetMap contributors / Natural Earth (today's map) · straight-line distance to the border about %d km" % round(self.dist_km)
+        o.note(nt if ta < 472.8 else "The two houses are chosen at random – not the real addresses · buildings and street layout: today's map (© OpenStreetMap contributors)", pulse(ta, 449.5, 472.8) if ta < 472.8 else pulse(ta, 473.2, CUT - 0.2))
+        return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+    # ------------------------------------------------------------------------------------------------ Bild
+    def frame(self, t):
+        R = self.R; ta = t + A0; cam = self.cam(ta); o = Overlay(cam); hm = self.heim
+        fade = min(ramp(t, 0, 0.5), 1 - pulse(ta, CUT - 0.3, CUT + 0.3, 0.3, 0.3), 1 - pulse(ta, OUT - 0.3, OUT + 0.3, 0.3, 0.3), 1 - ramp(ta, A1 - 0.4, A1))
+        if ta < CUT: return self.karte(t, ta, cam, o, fade)
+        if ta >= OUT: return self.karte(t, ta, cam, o, fade, aussen=True)
+        # -------------------------------------------------------------- Wohnzimmer
+        cold = ramp(ta, 520.1, 522.6)
+        hm.light(1.0 - 0.12 * cold, 0.7 * cold); R.begin(cam, fog=0.0)
+        G = lambda a, b, k=0.42: pulse(ta, a, b, 0.35, 0.9) * k
+        men = max(G(496.3, 500.6), G(500.6, 507.9, 0.30)); four = G(513.0, 517.0, 0.36); all8 = G(517.0, 520.0, 0.40)
+        gl = dict(peter=G(476.9, 482.1), doris=G(482.2, 485.2), frank=G(485.2, 487.0, 0.5), andreas=G(485.8, 487.2, 0.5), guenter=G(487.2, 490.6), petra=G(490.8, 492.6),
+                  sohn=G(492.8, 496.2, 0.5), baby=max(G(492.8, 494.2, 0.3), G(494.2, 496.3, 0.55)))
+        for k in gl: gl[k] = max(gl[k], all8, men if k in ("peter", "guenter") else 0.0, four if k in ("peter", "doris", "guenter", "petra") else 0.0)
+        pose = "leise" if 500.6 <= ta < 520.1 else "alltag"
+        hm.draw(pose, gl)
+        # Namen am Kopf, im Takt des Sprechers
+        P = lambda a, b: pulse(ta, a, b, 0.35, 0.5); r = lambda a: ramp(ta, a, a + 0.4)
+        label(o, cam, hm.head("peter"), [("PETER STRELZYK", 26, TEXT, 1), ("mid-30s", 18, TEXT_DIM, r(477.2)), ("electrician", 18, TEXT_DIM, r(478.6)), ("former air force aircraft mechanic", 18, TEXT_DIM, r(479.6))], P(476.9, 484.9))
+        label(o, cam, hm.head("doris"), [("DORIS", 24, TEXT, 1), ("his wife", 17, TEXT_DIM, 1)], P(482.4, 485.6), dy=30, dx=120)
+        label(o, cam, hm.head("frank"), [("FRANK", 22, TEXT, 1)], P(485.3, 487.2))
+        label(o, cam, hm.head("andreas"), [("ANDREAS", 22, TEXT, 1)], P(485.9, 487.2), dy=60, dx=-95)
+        label(o, cam, hm.head("guenter"), [("GÜNTER WETZEL", 26, TEXT, 1), ("early 20s", 18, TEXT_DIM, r(488.0)), ("bricklayer", 18, TEXT_DIM, r(489.5))], P(487.4, 493.0))
+        label(o, cam, hm.head("petra"), [("PETRA", 24, TEXT, 1), ("his wife", 17, TEXT_DIM, 1)], P(490.9, 493.0), dy=110, dx=150)
+        label(o, cam, hm.head("sohn"), [("THEIR TWO SONS", 20, TEXT, 1)], P(493.3, 496.2), dy=50, dx=-130)
+        label(o, cam, hm.head("baby"), [("STILL A BABY", 20, AMBER, 1)], P(494.4, 496.2))
+        label(o, cam, hm.head("peter", pose), [("PETER", 22, TEXT, 1)], P(497.2, 507.6)); label(o, cam, hm.head("guenter", pose), [("GÜNTER", 22, TEXT, 1)], P(497.2, 507.6))
+        low = lambda s, a, col=TEXT, size=40, y=952: o.text((W / 2, y), s, "InterDisplay-Bold.otf", size, col, a, "m", 2.0)
+        low("THE SAME FACTORY · FRIENDS FOR YEARS" if ta > 498.7 else "THE SAME FACTORY", P(496.6, 500.5), TEXT, 34)
+        low("THE SAME THOUGHT", P(502.6, 507.8), TEXT, 40, 936)
+        o.text((W / 2, 992), "ONE YOU DON'T SAY OUT LOUD IN THIS COUNTRY", "Inter-SemiBold.otf", 22, TEXT_DIM, P(505.3, 507.8), "m", 3.0)
+        low("“WE WANT OUT”", P(508.3, 512.8), AMBER, 54, 930)
+        o.text((W / 2, 96), "7 MARCH 1978", "InterDisplay-Bold.otf", 50, TEXT, P(510.9, 520.0), "m", 2.0)
+        low("“WE'RE GOING”", P(514.8, 517.0), AMBER, 54, 930); low("ALL EIGHT OF US", P(517.2, 520.0), TEXT, 54, 930)
+        o.text((W / 2, 96), "FROM THAT EVENING ON: CRIMINALS", "InterDisplay-Bold.otf", 46, RED, P(520.4, OUT - 0.2), "m", 2.0)
+        low("IF ONE OF THEM LETS SOMETHING SLIP …", P(521.8, 523.7), TEXT, 30, 960)
+        o.picture("a-schule", ta, 523.7, OUT - 0.1, "r", 640, 250, "IF A CHILD SAYS SOMETHING AT SCHOOL")
+        o.note("Staged scene: interior and figures are generic models – not the real rooms or people; seating, clothing and who sat where are assumed", pulse(ta, CUT + 0.5, OUT - 0.3))
+        return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
 if __name__ == "__main__":
     run(Poessneck())
