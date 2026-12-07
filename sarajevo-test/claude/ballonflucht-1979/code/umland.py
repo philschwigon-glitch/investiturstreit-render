@@ -73,7 +73,7 @@ class Umland:
         far = ramp(ld, 4.5, 5.0); full = ramp(ld, 5.15, 5.6)
         if tint > 0 and far > 0:
             R.ctx.disable(moderngl.DEPTH_TEST)
-            for k, c in (("rest", (0.02, 0.03, 0.05)), ("west", (0.10, 0.30, 0.55)), ("ost", (0.70, 0.22, 0.16)), ("berlin", (0.30, 0.30, 0.36))):
+            for k, c in (("rest", (0.02, 0.03, 0.05)), ("west", (0.08, 0.22, 0.40)), ("ost", (0.52, 0.17, 0.13)), ("berlin", (0.30, 0.30, 0.36))):
                 R.draw(self.c[k], lit=0, tint=(*c, 1), zs=1, alpha=min(a * far * ((0.55 if k == "rest" else tint) * (1 - full) + full), 0.9999), depth_write=False)
             R.ctx.enable(moderngl.DEPTH_TEST)
         if roads > 0:
