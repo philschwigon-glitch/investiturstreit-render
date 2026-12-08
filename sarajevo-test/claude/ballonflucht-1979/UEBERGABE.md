@@ -160,3 +160,4 @@ Auswahl vorlegen; eine Datei je Szene, gleiche Encoder-Einstellungen, am Ende zu
   am Rand des verminten Streifens (en.wikipedia „East Germany balloon escape“, nach Dornberg, Popular Mechanics 2/1980; Stasi-Mediathek
   zum Fund am 20. Juli) – im Modell 180 m vor dem letzten Zaun, zwischen Turmlinie und Hundelauf. Signalzaun/Stolperdraehte am Ort unbelegt.
 - Block b (c08, c09): fertig, committet. Beim ersten Versuch sind die vier Erwachsenen gezeigt (wer dabei war, ist nicht belegt – im Bild gekennzeichnet).
+- Block e (c15, c16): fertig, committet (c16 importiert c15 fuer die Ueberblendung am Anfang).
