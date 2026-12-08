@@ -201,13 +201,23 @@ uniform vec3 addc;                             // Aufleuchten (wird addiert, mit
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
+uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunOn; uniform float sunSoft;   // Sonnenschatten (Aussenszenen), siehe Renderer.sonne()
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
 out vec4 f;
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
-  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0);
+  float sunSh = 1.0;
+  if (sunOn > 0.0) {                                        // Schattenkarte der Sonne (orthografisch): 12 weiche Proben
+    float nl0 = dot(N, sunDir);
+    vec4 s = sunVP * vec4(vp + N * (0.10 + 0.25 * (1.0 - clamp(nl0, 0.0, 1.0))), 1.0); vec3 u = s.xyz * 0.5 + 0.5;
+    if (u.x > 0.001 && u.x < 0.999 && u.y > 0.001 && u.y < 0.999 && u.z < 1.0) {
+      float acc = 0.0; for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - 0.0006));
+      sunSh = mix(1.0, acc / 12.0, sunOn);
+    }
+  }
+  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) * (0.82 + 0.18 * sunSh) + sunCol * max(dot(N, sunDir), 0.0) * sunSh;
   float sh0 = 1.0; float rimI = 0.0;
   if (inn > 0.0) {
     L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
@@ -278,6 +288,7 @@ void main(){
   f = vec4(col * emis, alpha * edge);
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
+SHI_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; in vec4 inst; void main(){ gl_Position = VP * (M * vec4(p * inst.w + inst.xyz, 1.0)); }"
 SH_FS = "#version 330\nvoid main(){}"
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
@@ -349,6 +360,33 @@ class Renderer:
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
+        self.prog["sunTex"].value = 6; self.prog["sunOn"].value = 0.0; self._sun = None
+
+    def sonne(self, meshes, mitte=(0, 0, 0), radius=420.0, size=8192, soft=1.6, tiefe=None):
+        """Sonnenschatten fuer Aussenszenen: orthografische Schattenkarte entlang env['sunDir'] ueber einen Kreis (mitte, radius).
+        meshes = Liste von Netzen oder (Netz, M); auch Exemplar-Netze werfen Schatten. Einmal aufrufen, solange Sonne und Netze
+        stehen (oder je Bild fuer Bewegtes). soft = Unschaerfe in Texeln. sonne(None) schaltet ab."""
+        if meshes is None: self._sun = None; return
+        ctx = self.ctx
+        if not hasattr(self, "sprog"): self.sprog = ctx.program(vertex_shader=SH_VS, fragment_shader=SH_FS)
+        if not hasattr(self, "siprog"): self.siprog = ctx.program(vertex_shader=SHI_VS, fragment_shader=SH_FS); self._sivao = {}
+        if getattr(self, "_sunfbo", None) is None or self._sunfbo[2] != size:
+            t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
+            self._sunfbo = (t, ctx.framebuffer(depth_attachment=t), size)
+        t, fb, _ = self._sunfbo; sd = np.asarray(self.env["sunDir"], float); sd = sd / np.linalg.norm(sd); c = np.asarray(mitte, float); tiefe = tiefe or radius * 4.0
+        V = lookat(c + sd * tiefe / 2, c, (0, 0, 1)); P = np.eye(4); P[0, 0] = P[1, 1] = 1.0 / radius; P[2, 2] = -2.0 / tiefe; P[2, 3] = -1.0; VP = P @ V
+        fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
+        for m in meshes:
+            mesh, M = m if (isinstance(m, tuple) and len(m) == 2 and isinstance(m[1], np.ndarray)) else (m, None)
+            key = id(mesh[0]); Mb = (np.eye(4) if M is None else M).T.astype("f4").tobytes()
+            if key not in self._vbo: continue
+            if mesh[1] > 0:
+                if key not in self._sivao: self._sivao[key] = ctx.vertex_array(self.siprog, [(self._vbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x/i", "inst")])
+                self.siprog["VP"].write(VP.T.astype("f4").tobytes()); self.siprog["M"].write(Mb); self._sivao[key].render(instances=mesh[1])
+            else:
+                if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
+                self.sprog["VP"].write(VP.T.astype("f4").tobytes()); self.sprog["M"].write(Mb); self._svao[key].render()
+        self._sun = (VP, soft / size)
 
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
@@ -358,7 +396,7 @@ class Renderer:
         if instances is not None:
             inst = np.asarray(instances, np.float32); n = len(inst)
             ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
-            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n)
+            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n); self._vbo[id(vao)] = vbo
             return (vao, n)
         vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
         return (vao, n)
@@ -422,6 +460,9 @@ class Renderer:
         if inn > 0 and self._sh is not None:
             self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
         else: self.prog["shOn"].value = 0.0
+        if self._sun is not None:
+            self.prog["sunVP"].write((self._sun[0] @ Tp).T.astype("f4").tobytes()); self.prog["sunSoft"].value = self._sun[1]; self.prog["sunOn"].value = 1.0; self._sunfbo[0].use(6)
+        else: self.prog["sunOn"].value = 0.0
         self.ms.use(); self.ms.clear(0, 0, 0, 1)
         ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
         e = self.env

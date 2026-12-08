@@ -84,7 +84,7 @@ def pflaster(seed=2, feld=1.5):
     g = Geo(); rng = np.random.default_rng(seed); xs = np.arange(-165, 165, feld); ys = np.arange(-252, 252, feld); X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2)
     ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2); X, Y = X[ok], Y[ok]; h = feld / 2
     ton = np.array(PFLASTER) * rng.uniform(0.93, 1.05, (len(X), 1)) * np.where(rng.random((len(X), 1)) < 0.10, np.array([[1.0, 0.96, 0.91]]), 1.0)
-    ton = ton * np.where(in_halle(X, Y), 0.60, 1.0)[:, None]
+    pass
     Q = np.stack([np.stack([X - h, Y - h, 0 * X], 1), np.stack([X + h, Y - h, 0 * X], 1), np.stack([X + h, Y + h, 0 * X], 1), np.stack([X - h, Y + h, 0 * X], 1)], 1)
     g.quads(Q, ton); return g
 
@@ -348,19 +348,21 @@ if __name__ == "__main__":
     class S:
         name, out, DUR = "t-tempel2", "t-tempel2.mp4", 10.0
         def __init__(self):
-            self.R = R = Renderer(); self.M = []
+            self.R = R = Renderer(); self.M = []; import stadt2; self.st = stadt2.Stadt(R)
             self.M.append(R.mesh(B.gelaende(-900, 1100, -1100, 900, 10.0))); self.M.append(R.mesh(B.gelaende(-3200, 3400, -3200, 3000, 50.0, loch=(-900, 1100, -1100, 900), glatt=2)))
             g = B.umfassung(); I.add(g, pflaster()); I.add(g, hallen()); I.add(g, schaechte()); I.add(g, suedtreppe()); I.add(g, robinson()); I.add(g, antonia()[0])
             I.add(g, bezirk(), H_M); I.add(g, schranke()[0], H_M); self.M.append(R.mesh(g)); self.saeulen = R.mesh(saeule(), saeulen())
             print("Dreiecke Tempelberg:", len(g.data()) // 3, "Saeulen:", len(saeulen()))
             ox, oy = L.OST; nx, ny = L.NORD; s = np.array([ox * 0.92 + nx * 0.08, oy * 0.92 + ny * 0.08, 0.38]); s /= np.linalg.norm(s)
+            self.sd = s
             R.env.update(dict(sunDir=tuple(s), sunCol=(1.02, 0.88, 0.70), skyCol=(0.44, 0.52, 0.64), gndCol=(0.46, 0.41, 0.33), fogCol=(0.64, 0.70, 0.78), zenith=(0.22, 0.36, 0.60), stars=0.0))
         def frame(self, t):
             R = self.R; hx, hy, _ = rahmen(ALTAR_X, 0)
-            cams = [von((520, -700, 380), (0, -30, 10)), von((300, -70, 80), (hx - 30, hy, 28), 36), von((-110, -345, -8), (-55, -248, -6), 55), von((-265, -360, 2), (-160, -215, -6), 50),
-                    von((-95, -150, 1.7), (hx - 45, hy, 30), 55), von((hx + 120, hy - 6, 26), (hx - 20, hy, 24), 32), von((-100, 120, 60), (-110, 262, 22), 45), von((-120, -190, 1.7), (-40, -230, 9), 55)]
+            if not hasattr(self, "_s"): R.sonne([self.M[2], self.saeulen] + self.st.schatten, (-250, -150, 0), 900.0); self._s = 1
+            cams = [von((700, -1500, 800), (-250, -200, 0)), von((-1500, -700, 520), (-200, -100, 0)), von((900, 150, 110), (0, 0, 20), 36), von((-640, -230, 60), (hx - 60, hy, 20), 40),
+                    von((-95, -150, 1.7), (hx - 45, hy, 30), 55), von((-250, -900, 60), (-100, -260, 0), 40), von((-100, 120, 60), (-110, 262, 22), 45), von((-120, -190, 1.7), (-40, -230, 9), 55)]
             cam = cams[int(t) % len(cams)]; R.begin(cam, fog=0.9 / 9000.0)
             for m in self.M: R.draw(m)
-            R.draw(self.saeulen)
+            R.draw(self.saeulen); self.st.draw()
             return R.end(None, bloom=0.4)
     run(S())
