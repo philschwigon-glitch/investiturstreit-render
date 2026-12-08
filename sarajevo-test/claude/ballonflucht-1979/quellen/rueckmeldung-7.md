@@ -10,6 +10,8 @@ Vorgabe: erst das gesamte Feedback abwarten, dann alles auf einmal umbauen.
 - 6:51: Die Felder in der Ferne flimmern.
 - 3:47 (c01): Es wird nicht klar, dass auf den weißen Linien Flugzeuge unterwegs sind. In früheren Fassungen gab es weiße Flieger
   auf den Linien – wieder so herstellen.
+  Klarstellung des Nutzers: Erst laufen die Menschen hinüber (nach West-Berlin, bleibt wie es ist); später geht es von West-Berlin
+  nur noch per Flugzeug weiter – also weiße Flieger nur auf den Bögen von West-Berlin nach Westdeutschland.
 - 5:49–7:26: kaum Fortschritt in der Szenerie und in den Details des damaligen Alltagslebens. Die Welt historisch genauer machen,
   mit kleinen, feinen Details; diesen Abschnitt deutlich aufwerten – auf dem Vorhandenen aufbauen, aber besser.
 
