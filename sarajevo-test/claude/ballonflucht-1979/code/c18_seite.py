@@ -148,7 +148,9 @@ class Seite:
         for bx_, by_, s_ in ((11.6, -4.7, 1.0), (12.6, -5.5, 1.1), (13.4, -6.4, 0.9), (3.0, -6.6, 1.1), (-3.0, -5.4, 1.2), (19.0, -6.2, 1.3), (24.0, -5.5, 1.0)): I.put(g, F.bush(rng, s_), bx_, by_)
         self.road = R.mesh(g)
         inst = [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(-700, 1200, 4200), -(9.5 + 400 * rng.uniform(0, 1, 4200) ** 1.6))] + [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(140, 1200, 1500), 8 + 300 * rng.uniform(0, 1, 1500) ** 1.5)]
-        self.r_trees = R.mesh(tg, np.array(inst, np.float32))
+        inst = np.array(inst, np.float32)                                              # feste Sichtschneise statt R.hide (Rueckmeldung 7: Baeume bleiben stehen): Kamera der Strassen-Einstellungen einmal abtasten
+        import welt as _welt; inst = inst[_welt.freihalten(inst, _welt.sichtachsen(self.cam, C_ROAD + 0.01, X(C_MAP) - 0.01, 0.1), radius=7.0)]
+        self.r_trees = R.mesh(tg, inst)
         g = I.car((0.88, 0.88, 0.84), people=2); gr = (0.14, 0.40, 0.25)
         g.box((-1.25, -0.795, 0.42), (0.75, 0.795, 0.84), gr); g.box((1.0, -0.76, 0.80), (2.02, 0.76, 0.875), gr); self.car = R.mesh(g)
         self.beacon = R.mesh(Geo().revolve([(0.09, 1.40), (0.09, 1.55), (0.0, 1.58)], 10, (0.25, 0.45, 1.0), 2.0, center=(-0.3, 0, 0))); self.beams = R.mesh(I.beams(34.0))
@@ -352,7 +354,7 @@ class Seite:
             o.note("Generic farmyard, trailer and nameplate (the brand is not shown) · figures: generic models", P(C_FARM + 0.5, C_ROAD + 1, 0.4, 0.4))
         else:
             cx = self.carx(ta); seen = ramp(ta, 1529.3, 1531.6); run_ = ramp(ta, 1540.6, 1543.4)
-            R.hide = 7.0 if ta < C_RUN else 0.0
+            R.hide = 0.0
             R.lights = [((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, tuple(c * seen for c in (0.7, 0.72, 0.8)))]
             bl = 0.0
             if ta >= C_RUN:                                                           # Blaulicht dreht sich: Streulicht auf Asphalt, Bueschen und Figuren (ab "this one is an Audi"; die Einstellung davor bleibt unveraendert)
@@ -387,6 +389,8 @@ class Seite:
                 o.picture("f-scheinwerfer", ta, 1521.4, 1529.0, "l", 600, 250)
             else:
                 o.tag((cx - 1.2, 0.9, 1.5), "AUDI", P(C_RUN + 0.3, 1544.6), 60, -90, 26, AMBER, sub="a West German make")
+                import blase                                                          # erzaehlter Wortwechsel als Sprechblasen mit Symbol (Rueckmeldung 7): "are we in the West?" 1545,1 -> Frage; "of course – where else?" 1548,0 -> Haken
+                blase.wechsel(o, cam, ta, [(1545.1, 1547.7, (11.6, -1.2, 1.98), "frage", "l"), (1548.0, 1549.55, (cx - 1.425, -1.075, 2.02), "haken", "r")])
             o.note("Generic models: road, figures and patrol car (not a model of the real car)", P(C_ROAD + 0.5, C_MAP + 1, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 

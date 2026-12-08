@@ -198,7 +198,7 @@ class Folgen:
         g = Geo(); g.quads([[(-400, -400, 0), (400, -400, 0), (400, 400, 0), (-400, 400, 0)]], (0.035, 0.04, 0.055)); self.fig_boden = R.mesh(g)
         g = Geo(); mx_, my_, ma = -1.05, 0.0, -math.pi / 2 + 0.22                      # Mutter mit dem Saeugling auf dem Arm, Blick gesenkt
         I.put(g, I.figur(1.66, coat=(0.50, 0.44, 0.40), legs=(0.20, 0.20, 0.24), hair=(0.30, 0.22, 0.14), skirt=1, style="dutt", reach=((0.30, 0.13, 1.13), (0.31, -0.10, 1.02)), lean=0.05, nod=0.55, turn=0.12), mx_, my_, 0, ma)
-        I.put(g, I.cast("baby", h=0.66, sit=True, seat=0.0, legs_fwd=0.18, lean=0.22, nod=0.25, reach=((0.17, 0.08, 0.36), (0.17, -0.07, 0.36))), mx_ + 0.245 * math.cos(ma), my_ + 0.245 * math.sin(ma), 1.02, ma + math.pi)
+        I.put(g, I.cast("baby", h=0.66, sit=True, seat=0.0, legs_fwd=0.18, lean=0.22, nod=0.25, arms=((0.75, 1.1), (0.75, 1.1))), mx_ + 0.245 * math.cos(ma), my_ + 0.245 * math.sin(ma), 1.02, ma + math.pi)
         self.fig_jung = R.mesh(g); self.fig_jung_p = (mx_ + 0.2 * math.cos(ma), my_ + 0.2 * math.sin(ma), 1.30)
         g = Geo(); ox_, oy_, oa = 1.05, 0.15, -math.pi / 2 - 0.25                      # alter Mensch am Stock, leicht gebeugt
         f = I.figur(1.68, coat=(0.30, 0.31, 0.33), legs=(0.17, 0.17, 0.19), hair=(0.80, 0.80, 0.80), style="kurz", reach=(None, (0.27, -0.23, 0.90)), arms=((0.12, 0.25), (0.3, 0.3)), lean=0.24, nod=0.18, step=0.18)

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 from welt import Welt, LL
 import modelle as mo, innen as I, orte, umland, zeit as Z
+import blase
 from umland import Umland
 
 A0, A1 = 1150.8, 1260.6
@@ -315,7 +316,9 @@ class Dritter:
             orte.licht(R, an, [self.shop, self.shop2, (gm, Mg)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop); R.draw(self.shop2); R.draw(gm, Mg)
         else:
             orte.licht(R, an, [self.shop, self.shop1]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop, glow=G(1167.4, 1169.6, 0.05)); R.draw(self.shop1)
-        o.note("Shop and figures are generic models – not a real shop or real people", P((C_SHOP2 if zwei else C_SHOP) + 0.3, (C_SEW if zwei else C_MAP) + 0.3, 0.4, 0.4))
+            # Wortwechsel als Sinnbild (Rueckmeldung 7): er fragt nach Zeltstoff, sie nickt – was gesagt wurde, ist nicht ueberliefert (steht in der Fussnote)
+            blase.wechsel(o, cam, ta, [(1166.1, 1168.0, (2.85, 1.52, 1.84), "zelt", "l"), (1167.7, C_MAP - 0.25, (2.75, 2.92, 1.74), "haken", "r")], gross=0.9)
+        o.note("Shop and figures are generic models – not a real shop or real people · what was said is not documented", P((C_SHOP2 if zwei else C_SHOP) + 0.3, (C_SEW if zwei else C_MAP) + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
     # ---- Karte: das Land (mit dem Bild vom Einkauf)
