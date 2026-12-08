@@ -57,7 +57,7 @@ def haengende_huelle(sw, n_s=46, n_t=72):
     """Die Huelle haengt schlaff an der Felswand (Scheitel oben bei z=22.6, Oeffnung unten bei z=3.2, Achse x=0, y=0);
     sw = 0..1: die heisse Luft blaeht den unteren Teil etwas auf, die Falten gehen dort auf. Ein glattes Netz, Bahnen als Tonwerte."""
     s = np.linspace(0, 1, n_s); z = 22.6 - 19.4 * s; th = np.linspace(0, 2 * math.pi, n_t, endpoint=False); bell = np.exp(-((s - 0.70) / 0.22) ** 2)
-    r0 = 0.20 + 1.20 * s ** 0.75 + 0.85 * sw * bell; r0[-4:] *= np.linspace(0.97, 0.86, 4); f = 0.30 * (1 - 0.7 * sw * bell)
+    r0 = 0.45 + 2.15 * s ** 0.70 + 0.95 * sw * bell; r0[-4:] *= np.linspace(0.97, 0.86, 4); f = 0.30 * (1 - 0.7 * sw * bell)
     r = r0[:, None] * (1 + f[:, None] * np.cos(9 * th[None, :] + 2.2 * np.sin(3.1 * s)[:, None]) + 0.07 * np.cos(4 * th[None, :] + 1 + 5 * s[:, None])) / (1 + f[:, None])
     dx = 0.25 * np.sin(2.4 * s)[:, None] * s[:, None]                                    # haengt nicht ganz gerade
     P = np.stack([r * np.cos(th)[None, :] + dx, r * np.sin(th)[None, :] * 0.85, np.repeat(z[:, None], n_t, 1)], -1)
@@ -258,23 +258,23 @@ class Erster:
             if not (0.25 < max(hq(x, y + 2.5), hq(x + 2.5, y)) and z < 1.2) or (abs(x) < 3.5 and y > 11): continue
             rock(g, x, y, z - 0.05, rng.uniform(0.2, 0.9), rng); n += 1
         for _ in range(46): x, y = rng.uniform(-45, 30), rng.uniform(-30, 9); rock(g, x, y, hq(x, y) - 0.05, rng.uniform(0.2, 1.1), rng)
-        self.HY = 13.6; zp = hq(0, 13.0)
-        I.put(g, mo.platform(), 0.0, 13.0, zp + 0.05); I.put(g, I.crate(), 3.4, 9.6, hq(3.4, 9.6), 0.3); g.sphere((3.4, 9.6, hq(3.4, 9.6) + 0.54), 0.09, (1.0, 0.85, 0.55), 3.0, 10, 8); I.put(g, I.gas_bottle(), -2.4, 12.6, hq(-2.4, 12.6))
+        self.HY = 12.7; zp = hq(0, 12.3)
+        I.put(g, mo.platform(), 0.0, 12.3, zp + 0.05); I.put(g, I.crate(), 3.4, 9.6, hq(3.4, 9.6), 0.3); g.sphere((3.4, 9.6, hq(3.4, 9.6) + 0.54), 0.09, (1.0, 0.85, 0.55), 3.0, 10, 8); I.put(g, I.gas_bottle(), -3.4, 12.9, hq(-3.4, 12.9))
         self.quarry = R.mesh(g); inst = []
         while len(inst) < 1500:
             x, y = rng.uniform(-150, 150), rng.uniform(-150, 150); z = hq(x, y) if (-94 < x < 94 and -68 < y < 82) else (24.0 if (y > 30 or x > 50) and y > -40 else 0.0)
-            if (-36 < x < 38 and -36 < y < 18) or (0.6 < z < 22.8): continue
+            if (-36 < x < 38 and -36 < y < 18) or (0.6 < z < 22.8) or (abs(x) < 16 + 0.42 * (18 - y) and -120 < y < 18): continue     # auch die Sichtschneise der Kamera bleibt frei
             inst.append(tree_row(rng, x, y, z - 0.2))
         self.quarry_trees = R.mesh(tg, np.array(inst, np.float32))
         zt = hq(0, 19.5); self.ropes = R.lines([np.array([[0, self.HY, 22.5], [sx * 3.2, 18.6, hq(sx * 3.2, 19.5) + 0.3]], np.float32) for sx in (-1, 0, 1)])
         self.hang = [R.mesh(haengende_huelle(sw)) for sw in np.linspace(0, 1, 13)]
-        g = Geo(); QP = dict(peter=(-2.9, 10.2), guenter=(1.75, 12.0), doris=(-5.6, 7.6), petra=(4.6, 8.2)); zq = lambda key: hq(*QP[key])
+        g = Geo(); QP = dict(peter=(-3.7, 9.3), guenter=(2.6, 10.6), doris=(-6.4, 6.6), petra=(5.4, 7.2)); zq = lambda key: hq(*QP[key])
         steh(g, "peter", *QP["peter"], 1.05, zq("peter"), arms=((2.2, 0.4), (2.2, 0.4)), nod=-0.3)                       # greift nach oben in die Huelle
         steh(g, "guenter", *QP["guenter"], 2.6, zq("guenter"), kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15)   # am Brenner
         steh(g, "doris", *QP["doris"], 0.9, zq("doris"), arms=((0.2, 0.3), (0.2, 0.3)), nod=-0.25); steh(g, "petra", *QP["petra"], 2.2, zq("petra"), arms=((0.3, 1.4), (0.3, 1.4)), nod=-0.25)
         self.q_all = R.mesh(g); self.q_sh = [(*QP[k_], zq(k_), 0.38) for k_ in VIER]
         # der Schatten: Peter mit der Lampe am Rand, die anderen erstarren
-        SP = dict(peter=(-12.0, -5.2), guenter=(1.75, 12.0), doris=(-5.0, 0.5), petra=(-2.5, -3.0)); self.SP = SP; zs_ = lambda key: hq(*SP[key]); g = Geo()
+        SP = dict(peter=(-12.0, -5.2), guenter=(2.6, 10.6), doris=(-5.0, 0.5), petra=(-2.5, -3.0)); self.SP = SP; zs_ = lambda key: hq(*SP[key]); g = Geo()
         fp = steh(g, "peter", *SP["peter"], math.pi - 0.05, zs_("peter"), arms=((0.15, 0.2), (1.25, 0.25)), turn=0.25, step=0.3)
         hd = fp.hands[1]; c_, s_ = math.cos(math.pi - 0.05), math.sin(math.pi - 0.05); self.torch_p = (SP["peter"][0] + hd[0] * c_ - hd[1] * s_, SP["peter"][1] + hd[0] * s_ + hd[1] * c_, zs_("peter") + hd[2])
         steh(g, "guenter", *SP["guenter"], 2.6, zs_("guenter"), kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15, turn=1.2)
@@ -326,7 +326,7 @@ class Erster:
         # ---- die drei Stoffe gross nebeneinander (Planraum)
         g = Geo(); g.quads([[(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)]], (0.075, 0.10, 0.155)); self.floor = R.mesh(g)
         self.grid = R.lines([np.array([[x, -12, 0.01], [x, 12, 0.01]], np.float32) for x in np.arange(-12, 12.1, 0.5)] + [np.array([[-12, y, 0.01], [12, y, 0.01]], np.float32) for y in np.arange(-12, 12.1, 0.5)])
-        self.SX = (-1.75, 0.0, 1.75); self.SZ = 1.05; self.swatch = []
+        self.SX = (-1.55, 0.0, 1.55); self.SZ = 1.05; self.swatch = []
         for col in (CLOTH, (0.17, 0.19, 0.26), TAFT[0]):
             f = Geo(); I.put(f, I.cloth(1.1, 1.1, col, 0.012, 3, 14, 14), -0.55, 0.0, self.SZ - 0.02)
             for sx in (-1, 1):
@@ -341,13 +341,13 @@ class Erster:
         cx, cy, cz = 3.66, 3.555, tz_; self.chk_p = (cx, cy, cz + 0.006); X0 = 3.62; self.peter_x = X0; self.peter_seq = []
         s = I.CAST["peter"]["h"] / 1.75
         for u in np.linspace(0, 1, 11):                                                        # Peter beugt sich vor und unterschreibt (weiche Folge von Haltungen)
-            r_hang = np.array((0.06, -0.27 * s, 0.84 * s)); r_chk = np.array(I.lokal((cx + 0.085, cy - 0.035, cz + 0.075), X0, k1[1], 0, k1[2])); v = ease(u)
+            r_hang = np.array((0.06, -0.27 * s, 0.84 * s)); r_chk = np.array(I.lokal((cx + 0.060, cy - 0.070, cz + 0.085), X0, k1[1], 0, k1[2])); v = ease(u)
             g = Geo(); f = I.cast("peter", reach=(I.lokal((X0 - 0.30, 3.56, th_), X0, k1[1], 0, k1[2]), tuple(r_hang * (1 - v) + r_chk * v + np.array((0.10 * math.sin(math.pi * v), 0, 0.10 * math.sin(math.pi * v))))), lean=0.05 + 0.27 * v, nod=0.08 + 0.30 * v, turn=-0.15 * (1 - v))
             I.put(g, f, X0, k1[1], 0, k1[2]); self.peter_seq.append(R.mesh(g))
         g = Geo(); g.box((cx - 0.11, cy - 0.05, cz), (cx + 0.11, cy + 0.05, cz + 0.006), (0.80, 0.86, 0.78), 0.15)
-        I.capsule(g, (cx + 0.115, cy - 0.075, cz + 0.075), (cx + 0.088, cy - 0.036, cz + 0.012), 0.005, 0.003, (0.1, 0.1, 0.14), 8); self.cheque = R.mesh(g); zl = cz + 0.012
-        self.chk_lines = R.lines([np.array([[cx + x0, cy + dy, zl], [cx + x1, cy + dy, zl]], np.float32) for dy, x0, x1 in ((0.028, -0.095, 0.02), (0.008, -0.095, 0.06), (-0.012, -0.095, -0.01), (0.036, 0.05, 0.10), (0.022, 0.05, 0.10))])
-        uu = np.linspace(0, 1, 90); self.sign = R.lines(np.stack([cx + 0.005 + 0.09 * uu, cy - 0.034 + 0.007 * np.sin(uu * 38) * (0.4 + 0.6 * np.sin(uu * 7.0) ** 2) + 0.004 * uu, np.full(90, zl)], 1))   # Unterschrift: nur ein Schnoerkel, kein lesbarer Name
+        I.capsule(g, (cx + 0.040, cy - 0.062, cz + 0.085), (cx + 0.004, cy - 0.030, cz + 0.012), 0.005, 0.003, (0.1, 0.1, 0.14), 8); self.cheque = R.mesh(g); zl = cz + 0.012
+        self.chk_lines = R.lines([np.array([[cx + x0, cy + dy, zl], [cx + x1, cy + dy, zl]], np.float32) for dy, x0, x1 in ((0.030, -0.095, 0.02), (0.012, -0.095, 0.04), (0.036, 0.05, 0.10), (0.022, 0.05, 0.10), (-0.040, -0.095, 0.0))])
+        uu = np.linspace(0, 1, 90); self.sign = R.lines(np.stack([cx - 0.090 + 0.088 * uu, cy - 0.026 + 0.008 * np.sin(uu * 38) * (0.4 + 0.6 * np.sin(uu * 7.0) ** 2) + 0.004 * uu, np.full(90, zl)], 1))   # Unterschrift: nur ein Schnoerkel, kein lesbarer Name
 
     # ------------------------------------------------------------------ Bewegungen
     @staticmethod
@@ -382,15 +382,15 @@ class Erster:
                  verladen=[(C_LOAD - 0.25, (-4.6, -7.4, 1.2, 14, -42, 13)), (C_MAP + 0.25, (-5.2, -7.6, 1.2, 10.5, -26, 10))],
                  karte=[(C_KARTE - 0.25, (px, (py + sp[1]) / 2 - 3000, hp, 56000, 180, 38)), (C_CLEAR + 0.25, (sp[0], sp[1] - 3500, hp, 30000, 176, 32))],
                  lichtung=[(C_CLEAR - 0.25, (-1, 0, 1.5, 42, -32, 21)), (670.8, (-7.6, 0.3, 1.1, 13.5, 16, 12)), (C_QUARRY + 0.25, (-3, 0, 1.5, 28, 34, 15))],
-                 bruch=[(C_QUARRY - 0.25, (0, 8, 9, 82, -16, 9)), (C_SHADOW + 0.25, (0, 10, 9.5, 54, 8, 7))],
+                 bruch=[(C_QUARRY - 0.25, (0, 8, 9.5, 78, -16, 9)), (C_SHADOW + 0.25, (0, 10, 8.0, 44, 9, 6))],
                  schatten=[(C_SHADOW - 0.25, (-18, -2.0, 1.8, 27, -70, 7)), (C_FLEE + 0.25, (-22, -3.4, 1.8, 20, -76, 6))],
                  verloren=[(C_LOST - 0.25, (self.BX - 1, 0, 1.3, 19, -80, 9)), (C_ROOM + 0.25, (self.BX - 5, 0, 1.6, 14, -86, 6))],
                  zimmer=[(C_ROOM - 0.25, (tx, 1.75, 0.98, 4.6, -38, 23)), (C_STOVE + 0.25, (tx, 1.58, 1.0, 2.5, -54, 20))],
                  ofen=[(C_STOVE - 0.25, (4.3, 3.5, 0.65, 4.3, 44, 17)), (713.2, (4.6, 3.75, 0.6, 3.0, 58, 12)), (C_TEST + 0.25, (4.5, 3.7, 0.65, 3.6, 68, 15))],
                  test=[(C_TEST - 0.25, (tx, 2.0, 1.0, 4.9, -34, 25)), (C_STOFF + 0.25, (tx, 2.0, 1.0, 3.2, -50, 22))],
-                 stoffe=[(C_STOFF - 0.25, (0, 0, 0.95, 7.4, 0, 16)), (C_MAP2 + 0.25, (0.25, 0, 0.95, 6.4, 6, 13))],
+                 stoffe=[(C_STOFF - 0.25, (0, 0, 0.72, 5.3, 0, 14)), (C_MAP2 + 0.25, (0.15, 0, 0.72, 4.7, 4, 12))],
                  leipzig=[(C_MAP2 - 0.25, (px + 8000, py + 30000, 0, 150000, 0, 56)), (741.6, (mx, my, 0, 640000, 0, 66)), (743.4, (mx, my, 0, 640000, 0, 66)), (747.6, (px + 22000, py + 26000, 0, 250000, 4, 60)), (C_SAIL + 0.25, (px + 22000, py + 26000, 0, 242000, 5, 60))],
-                 segel=[(C_SAIL - 0.25, (lx + 1.9, ly - 0.1, lz + 0.1, 8.2, -42, 16)), (752.2, (lx + 0.9, ly + 0.2, lz + 0.15, 6.2, -34, 14)), (754.6, (cp[0], cp[1], cp[2] + 0.06, 1.7, -66, 40)), (A1, (cp[0], cp[1], cp[2], 1.05, -80, 52))])[name]
+                 segel=[(C_SAIL - 0.25, (lx + 1.9, ly - 0.1, lz + 0.1, 8.2, -42, 16)), (752.2, (lx + 0.9, ly + 0.2, lz + 0.15, 6.2, -34, 14)), (754.6, (cp[0] - 0.02, cp[1], cp[2] + 0.04, 1.5, -26, 56)), (A1, (cp[0] - 0.03, cp[1], cp[2], 0.85, -18, 68))])[name]
         return campath(K, ta)
 
     def innen(self, cam, an, netze, kraft=1.0, extra=None):
@@ -458,8 +458,8 @@ class Erster:
             R.draw(self.clearing); I.schatten(R, cam, self.clear_sh, 0.5, hub=0.10); R.draw(self.clear_trees); R.hide = 0.0
             R.draw(self.rig0, self.clear_car); R.draw(self.beam, self.clear_car, alpha=0.05, lit=0, depth_write=False); R.draw(self.clear_people)
             lay = ramp(ta, C_CLEAR - 0.6, 668.8); puff = pulse(ta, 669.9, C_QUARRY + 0.4, 1.8, 1.0) * (0.75 + 0.25 * math.sin(ta * 1.9))
-            R.draw(self.lieg, I.tr(-7.0, 0, 0.10) @ I.sc(0.30 + 0.70 * lay, 1, 1), emis=0.5 + 1.0 * burn)
-            if puff > 0.01: R.draw(self.blase, I.tr(-4.3, 0, 0.14) @ I.sc(2.7 * (0.75 + 0.25 * puff), 1.15 + 0.35 * puff, 0.02 + 1.05 * puff), emis=0.5 + 1.6 * burn)
+            R.draw(self.lieg, I.tr(-7.0, 0, 0.10) @ I.sc(0.30 + 0.70 * lay, 1, 1), emis=0.15 + 0.9 * burn)
+            if puff > 0.01: R.draw(self.blase, I.tr(-4.3, 0, 0.14) @ I.sc(2.7 * (0.75 + 0.25 * puff), 1.15 + 0.35 * puff, 0.02 + 1.05 * puff), emis=0.15 + 1.5 * burn)
             if burn > 0.02: R.draw(self.flame, I.tr(-8.45, 0, 1.03) @ I.ry(math.pi / 2) @ I.sc(1.5, 1.5, 1.2 + 0.25 * flick), emis=3.0 * burn, lit=0)
             o.note("Symbolic scene: clearing, burner and figures are generic models · shape and colour of the first balloon assumed · " + NOTE_WER, pulse(ta, C_CLEAR + 0.3, C_QUARRY - 0.2))
         elif name in ("bruch", "schatten"):                                          # ---- Steinbruch, dann der Schatten
@@ -471,7 +471,7 @@ class Erster:
             R.draw(self.quarry_floor); I.schatten(R, cam, self.qf_sh if sh else self.q_sh, 0.5, hub=0.12); R.draw(self.quarry); R.draw(self.quarry_trees)
             sw = pulse(ta, 678.6, C_FLEE + 0.3, 2.4, 0.3) * (0.8 + 0.2 * math.sin(ta * 1.6))
             R.draw(self.hang[int(round(sw * 12))], I.tr(0, self.HY, 0), emis=0.35 + 2.2 * qb_); R.line(self.ropes, (0.7, 0.66, 0.56), 0.05, 0.9, 0.8, meters=True)
-            if qb_ > 0.02: R.draw(self.flame, I.tr(0, 13.0, hq(0, 13.0) + 1.25) @ I.sc(1.4, 1.4, 1.5 + 0.3 * flick), emis=3.0 * qb_, lit=0)
+            if qb_ > 0.02: R.draw(self.flame, I.tr(0, 12.3, hq(0, 12.3) + 1.25) @ I.sc(1.4, 1.4, 1.5 + 0.3 * flick), emis=3.0 * qb_, lit=0)
             if not sh: R.draw(self.q_all)
             else:
                 R.draw(self.q_freeze); R.draw(self.rig0, U.place(self.CAR_Q[0], self.CAR_Q[1], hq(*self.CAR_Q[:2]), self.CAR_Q[2]))
@@ -504,7 +504,7 @@ class Erster:
                 s_ = 1 - 0.5 * torn; R.draw(self.bundle, I.tr(mix(bx0, bx1, sl), 0.3 * sl, mix(z + 0.82, z + 0.05, sl)) @ I.sc(1.0, 1.0, s_), alpha=1.0 if torn <= 0 else 0.999 * (1 - torn) + 0.0005)
             if torn > 0:
                 for j, sg in enumerate((-1, 1)):
-                    R.draw(self.torn[j], I.tr(bx1 + sg * (0.4 + 1.5 * torn) + (-4.6 if sg < 0 else 0), 0.4 * sg, z + 0.03) @ I.rz(0.12 * sg), alpha=min(0.9999, torn) if torn < 1 else 1.0, glow=G(691.4, 693.8, 0.12))
+                    R.draw(self.torn[j], I.tr(bx1 + sg * (0.4 + 1.5 * torn) + (-4.6 if sg < 0 else 0), 0.4 * sg, z + 0.08) @ I.rz(0.12 * sg), alpha=min(0.9999, torn) if torn < 1 else 1.0, glow=G(691.4, 693.8, 0.12))
             if lost: R.draw(self.lost)
             o.note("Symbolic scene: forest road, car and figures are generic models · " + NOTE_WER, pulse(ta, C_ROAD + 0.2, C_ROOM - 0.2))
         elif name in ("zimmer", "ofen", "test"):                                     # ---- Wohnzimmer: der Stoff, der Ofen, die Proben
@@ -538,15 +538,15 @@ class Erster:
                 q = cam.px((x, -0.62, 0.0))
                 if not q: continue
                 hot = j == 2 and wahl > 0; dimm = 1.0 - 0.45 * aus[j]
-                o.text((q[0], q[1] + 34), nm, "Inter-Bold.otf", 30, AMBER if hot else col if j < 2 else TEXT, ramp(ta, t1, t1 + 0.5) * dimm, "m", 2.5)
-                o.text((q[0], q[1] + 76), sub, "Inter-SemiBold.otf", 21, AMBER if j == 2 else TEXT_DIM, ramp(ta, t0, t0 + 0.5), "m", 1.0)
+                o.text((q[0], q[1] + 30), nm, "Inter-Bold.otf", 36, AMBER if hot else col if j < 2 else TEXT, ramp(ta, t1, t1 + 0.5) * dimm, "m", 2.5)
+                o.text((q[0], q[1] + 80), sub, "Inter-SemiBold.otf", 24, AMBER if j == 2 else TEXT_DIM, ramp(ta, t0, t0 + 0.5), "m", 1.0)
             o.note("Symbolic test set-up · fabric colours assumed", pulse(ta, C_STOFF + 0.3, C_MAP2 - 0.2))
         elif name == "leipzig":                                                      # ---- Karte: nach Leipzig (ohne Lichter, wenige Namen)
             k.draw(cam, ta, glow=0.2, tint=0.16); zs = k.zs(cam); self.lpz.draw(cam, ta, a=ramp(ta, C_MAP2 - 0.2, C_MAP2 + 0.4), fern=True)
             R.line(self.Lbord, (1.0, 0.95, 0.82), 2.6, ramp(ta, 743.6, 744.2), 1.6, to=ramp(ta, 743.8, 745.4), dash=3500.0, depth=False)
             k.um.labels(o, cam, only=("Pößneck", "Leipzig", "Berlin"), big=("Pößneck", "Leipzig"), zs=zs)
             q = cam.px((orte.LEIPZIG[0], orte.LEIPZIG[1], 120.0 * zs))
-            if q: o.text((q[0] + 46, q[1] - 20), "160 KM", "Inter-Bold.otf", 24, TEXT, pulse(ta, 740.4, C_SAIL + 0.2), "l", 2.0)
+            if q: o.text((q[0] + 96, q[1] - 31), "160 KM", "Inter-Bold.otf", 24, TEXT, pulse(ta, 740.4, C_SAIL + 0.2), "l", 2.0)
             q = cam.px(((orte.PN[0] + k.bp[0]) / 2, (orte.PN[1] + k.bp[1]) / 2, 400.0 * zs))
             if q: o.text((q[0] - 18, q[1] - 12), "35 KM TO THE BORDER", "Inter-Bold.otf", 22, TEXT, pulse(ta, 744.6, C_SAIL + 0.2), "r", 2.0)
             o.note("Route drawn approximately along today's motorway · straight-line distance Pößneck–Leipzig is about %d km; “160 km” is the figure given in the narration · borders: today's federal states" % round(self.d_lpz), pulse(ta, C_MAP2 + 0.3, C_SAIL - 0.2))

@@ -260,7 +260,7 @@ class Juli(Schnitte):
     # ------------------------------------------------------------------------------------------------ 909.4: die Baeckertuete
     def tuete(self, ta, kniet):
         bx, by_ = BAG; L = math.hypot(self.p1[0] - self.p0[0], self.p1[1] - self.p0[1])
-        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.4, (bx - 0.4, by_ - 0.3, 0.45, 3.4, -52, 19)), (C_180 + 0.3, (bx - 0.3, by_ - 0.25, 0.4, 3.0, -60, 21))]
+        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.6, (bx - 0.18, by_ - 0.02, 0.24, 2.3, -52, 24)), (C_180 + 0.3, (bx - 0.14, by_, 0.2, 2.0, -58, 26))]
         cam = campath(K, ta); o = Overlay(cam); lamp = 0.5 + 0.5 * ramp(ta, 910.6, 912.0)
         peter = (self.peter_k, self.p1[0], self.p1[1], None) if kniet else self.creep(ta, C_KNEEL, L)
         self.wald(ta, cam, peter, fog=0.006, tuete=ramp(ta, 910.6, 911.6),
