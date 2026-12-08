@@ -1,11 +1,15 @@
 """Baukasten fuer Nahszenen: Zimmer im Stil der DDR der 1970er (aufgeschnitten wie ein Puppenhaus), Moebel, Naehmaschine,
-Ofen, Figuren mit Haltung (sitzen, stehen, Arme), Auto mit Haenger. Alles allgemeine Modelle – keine Portraets, keine
-bestimmten Fabrikate. Masse in Metern; Modelle stehen im Ursprung, Blick/Front nach +x; versetzen mit put() oder place()."""
+Ofen, Figuren mit Haltung (sitzen, stehen, gehen, greifen), Auto mit Haenger. Alles allgemeine Modelle – keine Portraets, keine
+bestimmten Fabrikate. Masse in Metern; Modelle stehen im Ursprung, Blick/Front nach +x; versetzen mit put() oder place().
+
+Stil (Rueckmeldung 5, Vorbilder quellen/vorbild/*.webp): Holzspielzeug – glatte Eikoepfe ohne Gesicht mit Haarkappe, Pullover mit
+Rollkragen und Buendchen, runde Glieder, Kugelhaende. Bauregel gegen Flimmern: nie zwei sichtbare Flaechen in derselben Ebene
+(Teile durchdringen sich um >= 1 cm oder stossen stumpf aneinander), keine duennen dunklen Fugen, Kanten gefast (rbox)."""
 import math
 import numpy as np
-from drei import Geo
+from drei import Geo, ease
 
-SKIN = (0.82, 0.64, 0.52)
+SKIN = (0.86, 0.69, 0.53)
 WOOD = (0.42, 0.28, 0.17); WOOD_D = (0.30, 0.19, 0.12); WOOD_L = (0.60, 0.45, 0.28)
 CREAM = (0.78, 0.72, 0.60); OLIVE = (0.42, 0.44, 0.24); ORANGE = (0.80, 0.42, 0.14); BROWN = (0.36, 0.24, 0.16); MUSTARD = (0.74, 0.58, 0.20)
 
@@ -21,6 +25,9 @@ def sc(x, y, z):
     return np.diag([x, y, z, 1.0])
 def place(x, y, z=0.0, ang=0.0, s=1.0):
     return tr(x, y, z) @ rz(ang) @ sc(s, s, s)
+def lokal(p, x, y, z=0.0, ang=0.0, s=1.0):
+    """Weltpunkt p in die Koordinaten einer Figur umrechnen, die mit put(g, f, x, y, z, ang, s) aufgestellt wird (fuer reach=)."""
+    return tuple((np.linalg.inv(place(x, y, z, ang, s)) @ np.array([p[0], p[1], p[2], 1.0]))[:3])
 
 def add(g, sub, M=None):
     """Teilnetz mit Matrix M in g einfuegen."""
@@ -29,268 +36,617 @@ def add(g, sub, M=None):
     P = d[:, :3]; N = d[:, 3:6]
     if M is not None:
         A = M[:3, :3]; P = P @ A.T + M[:3, 3]; N = N @ np.linalg.inv(A); N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        if np.linalg.det(A) < 0: P = P.reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3); N = N.reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3); d = d.reshape(-1, 3, 10)[:, ::-1].reshape(-1, 10)
     g.p.append(P.astype(np.float32)); g.n.append(N.astype(np.float32)); g.c.append(d[:, 6:9]); g.e.append(d[:, 9]); return g
 
 def put(g, sub, x, y, z=0.0, ang=0.0, s=1.0):
     return add(g, sub, place(x, y, z, ang, s))
 
-def limb(g, p0, p1, r0, r1, col, seg=10, emi=0.0):
-    """Kegelstumpf von p0 nach p1."""
+def _axis(p0, p1):
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float); v = p1 - p0; L = float(np.linalg.norm(v))
-    if L < 1e-6: return
-    sub = Geo().revolve([(r0, 0.0), (r1, L)], seg, col, emi, cap=True) if "cap" in Geo.revolve.__code__.co_varnames else Geo().revolve([(0.0, 0.0), (r0, 0.0), (r1, L), (0.0, L)], seg, col, emi)
+    if L < 1e-6: return None, 0.0
     z = v / L; a = np.array([0, 1.0, 0]) if abs(z[1]) < 0.9 else np.array([1.0, 0, 0]); x = np.cross(a, z); x /= np.linalg.norm(x); y = np.cross(z, x)
-    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, p0; add(g, sub, M)
+    M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, p0; return M, L
+
+def limb(g, p0, p1, r0, r1, col, seg=12, emi=0.0):
+    """Kegelstumpf von p0 nach p1 (beide Enden flach geschlossen)."""
+    M, L = _axis(p0, p1)
+    if M is None: return
+    sub = Geo().revolve([(r0, 0.0), (r1, L)], seg, col, emi, cap=True)
+    a = np.linspace(0, 2 * math.pi, seg + 1); sub.tris([[(0, 0, 0), (r0 * math.cos(a[i + 1]), r0 * math.sin(a[i + 1]), 0), (r0 * math.cos(a[i]), r0 * math.sin(a[i]), 0)] for i in range(seg)], col, emi)
+    add(g, sub, M)
+
+def capsule(g, p0, p1, r0, r1, col, seg=16, emi=0.0, ends=(True, True)):
+    """Runder Stab von p0 nach p1 mit Halbkugeln an den Enden (Arme, Beine, Polster)."""
+    M, L = _axis(p0, p1)
+    if M is None: return
+    prof = []
+    if ends[0]: prof += [(max(1e-4, r0 * math.cos(t)), -r0 * math.sin(t)) for t in np.linspace(math.pi / 2, 0.0, 5)[:-1]]
+    prof += [(r0, 0.0), (r1, L)]
+    if ends[1]: prof += [(max(1e-4, r1 * math.cos(t)), L + r1 * math.sin(t)) for t in np.linspace(0.0, math.pi / 2, 5)[1:]]
+    add(g, Geo().revolve(prof, seg, col, emi), M)
+
+def _tris_n(g, P, N, col, emi=0.0):
+    """Dreiecke mit vorgegebenen (glatten) Normalen; Umlaufsinn wird an die Normalen angepasst."""
+    P = np.asarray(P, np.float32).reshape(-1, 3, 3); N = np.asarray(N, np.float32).reshape(-1, 3, 3)
+    gn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); bad = (gn * N.sum(1)).sum(1) < 0
+    P[bad] = P[bad][:, ::-1]; N[bad] = N[bad][:, ::-1]
+    col = np.asarray(col, np.float32)
+    if col.ndim == 3: col = col.copy(); col[bad] = col[bad][:, ::-1]
+    return g.tris(P, col, emi, N)
+
+def rbox(g, c0, c1, col, r=0.015, emi=0.0):
+    """Quader mit gefasten, weich schattierten Kanten (26 Flaechen). r = Breite der Fase."""
+    c0, c1 = np.minimum(c0, c1).astype(float), np.maximum(c0, c1).astype(float); ctr = (c0 + c1) / 2; hf = (c1 - c0) / 2; r = float(min(r, hf.min() * 0.49))
+    E = np.eye(3); P, N = [], []
+    def pt(a, sa, sb, sc_):                       # Punkt auf der Flaeche a (Vorzeichen sa), Ecke (sb, sc_) der beiden anderen Achsen
+        b, c = (a + 1) % 3, (a + 2) % 3; v = np.zeros(3); v[a] = sa * hf[a]; v[b] = sb * (hf[b] - r); v[c] = sc_ * (hf[c] - r); return ctr + v
+    def quad(q, n):
+        for i in ((0, 1, 2), (0, 2, 3)): P.append([q[j] for j in i]); N.append([n[j] for j in i])
+    for a in range(3):
+        for sa in (-1, 1):
+            n = sa * E[a]; quad([pt(a, sa, -1, -1), pt(a, sa, 1, -1), pt(a, sa, 1, 1), pt(a, sa, -1, 1)], [n] * 4)
+    for a in range(3):                            # Kanten zwischen Flaeche a und Flaeche b, entlang c
+        b, c = (a + 1) % 3, (a + 2) % 3
+        for sa in (-1, 1):
+            for sb in (-1, 1):
+                def pa(s3): return pt(a, sa, sb, s3)
+                def pb(s3):
+                    v = np.zeros(3); v[b] = sb * hf[b]; v[a] = sa * (hf[a] - r); v[c] = s3 * (hf[c] - r); return ctr + v
+                quad([pa(-1), pa(1), pb(1), pb(-1)], [sa * E[a], sa * E[a], sb * E[b], sb * E[b]])
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                s = (sx, sy, sz); q = []
+                for a in range(3):
+                    v = np.array([s[k] * (hf[k] - r) for k in range(3)]); v[a] = s[a] * hf[a]; q.append(ctr + v)
+                P.append(q); N.append([s[a] * E[a] for a in range(3)])
+    _tris_n(g, P, N, col, emi); return g
+
+def gitter(g, P, col, emi=0.0, wrap=True, out=None, flip=False):
+    """Glatt schattiertes Netz aus einem Punktraster P[m, n, 3] (m Schnitte, n Punkte je Schnitt; wrap = Schnitte sind Ringe).
+    col: eine Farbe oder je Feld (m-1, n', 3). Normalen zeigen vom Schwerpunkt (oder von out) weg."""
+    P = np.asarray(P, float); m, n = P.shape[:2]
+    du = (np.roll(P, -1, 1) - np.roll(P, 1, 1)) if wrap else np.gradient(P, axis=1); dv = np.gradient(P, axis=0)
+    N = np.cross(du, dv); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    c = P.reshape(-1, 3).mean(0) if out is None else np.asarray(out, float)
+    if ((N * (P - c)).sum(-1).sum() < 0) != flip: N = -N
+    j1 = (np.arange(n) + 1) % n if wrap else np.arange(1, n); j0 = np.arange(n) if wrap else np.arange(n - 1)
+    Q = np.stack([P[:-1][:, j0], P[:-1][:, j1], P[1:][:, j1], P[1:][:, j0]], 2).reshape(-1, 4, 3); NQ = np.stack([N[:-1][:, j0], N[:-1][:, j1], N[1:][:, j1], N[1:][:, j0]], 2).reshape(-1, 4, 3)
+    col = np.asarray(col, np.float32); T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0); NT = np.concatenate([NQ[:, [0, 1, 2]], NQ[:, [0, 2, 3]]], 0)
+    if col.ndim == 3: col = col.reshape(-1, 3); col = np.concatenate([col, col], 0)
+    e = np.asarray(emi, np.float32)
+    if e.ndim >= 1: e = e.reshape(-1); e = np.concatenate([e, e], 0)
+    _tris_n(g, T, NT, col, e); return g
+
+def _chaikin(prof, it=2):
+    p = np.asarray(prof, float)
+    for _ in range(it):
+        q = [p[0]]
+        for a, b in zip(p[:-1], p[1:]): q += [0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b]
+        q.append(p[-1]); p = np.array(q)
+    return p
 
 # ------------------------------------------------------------------------------------------------ Figuren
+_ARMS0 = ((0.08, 0.15), (0.08, 0.15))
+# Gangarten wie in c04: Schrittlaenge (m bei 1,75 m Groesse), Standanteil, Fusshub, Rumpfneigung, Armschwung, Ellbogen, Versatz
+GAITS = dict(walk=(0.72, 0.60, 0.10, 0.05, 0.45, 0.30, 0.04), schleichen=(0.46, 0.68, 0.07, 0.16, 0.20, 0.55, 0.02), jog=(1.15, 0.38, 0.30, 0.15, 0.80, 1.30, -0.05), fast=(1.90, 0.24, 0.46, 0.26, 1.00, 1.50, -0.14))
+
+def _ik(a, c, l1, l2, pole):
+    """Zwei Glieder von a nach c; gibt das Gelenk und das (ggf. herangezogene) Ende zurueck. pole = wohin das Gelenk ausweicht."""
+    a, c = np.asarray(a, float), np.asarray(c, float); v = c - a; d = float(np.linalg.norm(v)); mx = (l1 + l2) * 0.998; mn = abs(l1 - l2) + 0.02
+    if d < 1e-6: v = np.array([0, 0, -1.0]); d = 1.0
+    e = v / d; d2 = min(max(d, mn), mx); c = a + e * d2
+    x = (l1 * l1 - l2 * l2 + d2 * d2) / (2 * d2); h = math.sqrt(max(l1 * l1 - x * x, 0.0))
+    p = np.asarray(pole, float); p = p - e * float(p @ e); n = float(np.linalg.norm(p)); p = p / n if n > 1e-6 else np.array([0, 0, -1.0])
+    return a + e * x + p * h, c
+
+def _hair(Hd, hr, s, hair, style):
+    """Haarkappe: Kugelkappe um eine nach hinten geneigte Achse (sauberer Rand = Pony vorn, Nacken hinten) + Zusaetze je Frisur."""
+    g = Geo()
+    def kappe(tilt, lo, side=0.0, k=1.075, zs=1.0, off=(0, 0, 0), col=hair, seg=32):
+        th = np.linspace(math.radians(lo), math.pi / 2, 14); prof = [(max(1e-4, math.cos(t)) * (0.985 if i == 0 else 1.0), math.sin(t)) for i, t in enumerate(th)]
+        cap = Geo().revolve(prof, seg, col); add(g, cap, Hd @ tr(*off) @ sc(hr * 0.96 * k, hr * 0.92 * k, hr * 1.12 * k * zs) @ rx(side) @ ry(-math.radians(tilt)))
+    dk = tuple(c * 0.86 for c in hair)
+    if style == "flaum": kappe(28, 32, k=1.035)
+    elif style == "topf": kappe(25, 1)
+    elif style == "scheitel": kappe(35, -3, side=0.20); kappe(16, 38, side=-0.55, k=1.115)
+    elif style in ("lang", "bob", "dutt", "zopf"):
+        kappe(33, -2)
+        if style == "lang": kappe(100, 8, k=1.10, zs=1.55, off=(-0.012 * s, 0, -0.38 * hr))
+        if style == "bob": kappe(96, 14, k=1.12, zs=1.22, off=(-0.010 * s, 0, -0.20 * hr))
+        if style == "dutt": add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 16, 10), Hd @ tr(-hr * 0.80, 0, hr * 0.78) @ sc(hr * 0.42, hr * 0.42, hr * 0.38))
+        if style == "zopf": capsule(g, (Hd @ np.array([-hr * 0.95, 0, hr * 0.1, 1]))[:3], (Hd @ np.array([-hr * 1.25, 0, -hr * 1.7, 1]))[:3], hr * 0.26, hr * 0.14, dk, 12)
+    else: kappe(32, -6)                                              # "kurz"
+    return g
+
 def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 0.20, 0.14), skirt=0, sit=False, seat=0.46,
-          arms=((0.08, 0.15), (0.08, 0.15)), lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0):
-    """Figur im Ursprung, Blick nach +x, Fuesse auf z=0.
+          arms=_ARMS0, lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0,
+          reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43):
+    """Figur im Ursprung, Blick nach +x, Fuesse auf z=0. Rueckgabe: Geo mit .hands (links, rechts) und .head (Kopfmitte).
     arms: je Arm (links = +y, rechts = -y) (Schulterwinkel, Ellbogenbeuge) im Bogenmass; 0 = haengt, 1.57 = waagrecht nach vorn.
-    lean = Rumpf nach vorn geneigt, nod = Kopf gesenkt, turn = Kopf gedreht (+ = nach links), spread = Arme seitlich abgespreizt,
-    sit: sitzt auf Hoehe seat (Oberschenkel waagrecht nach vorn); kneel: kniet; step = Schrittweite (gehend, -1..1)."""
-    s = h / 1.75; g = Geo(); dark = tuple(c * 0.72 for c in coat); long_hair = skirt if long_hair is None else long_hair
+    lean = Rumpf nach vorn geneigt (negativ = zurueckgelehnt), nod = Kopf gesenkt, turn = Kopf gedreht (+ = nach links),
+    spread = Arme seitlich abgespreizt, sit: sitzt auf Hoehe seat (Oberschenkel waagrecht nach vorn); kneel: kniet;
+    step = Schrittweite (eingefrorener Schritt, -1..1).
+    NEU (alles optional):
+    reach = (links, rechts): je Hand ein Zielpunkt (x, y, z) in Figurkoordinaten oder None – der Arm greift per Zwei-Gelenk-Rechnung
+            dorthin (Ellbogen nach unten/aussen); zu weite Ziele werden herangezogen. Weltpunkt umrechnen mit lokal(p, x, y, z, ang).
+    walk  = Phase des Gehzyklus in Umlaeufen (1.0 = zwei Schritte); Fuesse gefuehrt (Stand/Schwung), Knie beugen, Arme gegenlaeufig,
+            Koerper hebt und senkt sich. tempo = "walk" | "schleichen" | "jog" | "fast" (oder eigenes Tupel wie GAITS). Siehe gang().
+    style = Frisur: "kurz", "scheitel", "topf", "lang", "bob", "dutt", "zopf", "flaum" (Vorgabe: nach skirt/long_hair/Groesse).
+    skin, shoes = Farben; collar = Rollkragen; legs_fwd = wie weit die Oberschenkel beim Sitzen nach vorn reichen (m bei 1,75)."""
+    s = h / 1.75; dark = tuple(c * 0.72 for c in coat); long_hair = skirt if long_hair is None else long_hair
+    if style is None: style = "lang" if long_hair else ("flaum" if h < 0.95 else "topf" if h < 1.45 else "kurz")
     hip_z = (seat + 0.09 * s) if sit else (0.50 * s if kneel else 0.88 * s)
-    for side in (-1, 1):
-        hy = side * 0.105 * s; hipp = np.array([0.0, hy, hip_z])
-        if sit:
-            knee = hipp + np.array([0.43 * s, 0, -0.02 * s]); foot = np.array([knee[0] + 0.03 * s, hy, 0.07 * s])
+    gt = None
+    if walk is not None and not sit and not kneel:
+        gt = GAITS[tempo] if isinstance(tempo, str) else tuple(tempo); Ls, duty, lift, glean, amp, elbow = gt[:6]; off = (gt[6] if len(gt) > 6 else 0.04) * s; Ls *= s; lift *= s
+        ph = 2 * math.pi * walk; sweep = duty * 2 * Ls; half = sweep / 2
+        def foot(u):
+            if u < duty: return half + off - sweep * u / duty, 0.0
+            v = (u - duty) / (1 - duty); return -half + off + sweep * ease(v), lift * math.sin(math.pi * v) * (1.25 - 0.5 * v)
+        F = [foot((walk + k * 0.5) % 1.0) for k in (0, 1)]
+        hip_z = 0.895 * s + (0.022 + 0.05 * (duty < 0.5)) * s * math.cos(2 * (ph - math.pi * duty)) - 0.012 * s * (duty < 0.5); lean = lean + glean
+        if arms is _ARMS0: arms = tuple((-amp * (F[k][0] - off) / half + 0.08, elbow) for k in (0, 1))
+    lg = Geo(); r_hip, r_knee, r_ank = 0.086 * s, 0.076 * s, 0.062 * s
+    for k, side in enumerate((1, -1)) if gt else enumerate((-1, 1)):
+        hy = side * 0.100 * s; hipp = np.array([0.0, hy, hip_z])
+        if gt:
+            foot_ = np.array([F[k][0], hy, F[k][1] + 0.07 * s]); knee, foot_ = _ik(hipp, foot_, 0.42 * s, 0.42 * s, (1.0, 0, 0.25))
+        elif sit:
+            knee = hipp + np.array([legs_fwd * s, 0, -0.02 * s]); foot_ = np.array([knee[0] + 0.03 * s, hy, 0.07 * s])
         elif kneel:
-            knee = np.array([0.30 * s, hy, 0.06 * s]) if side > 0 else np.array([0.16 * s, hy, 0.46 * s]); foot = np.array([-0.12 * s, hy, 0.06 * s]) if side > 0 else np.array([0.20 * s, hy, 0.07 * s])
+            knee = np.array([0.30 * s, hy, 0.06 * s]) if side > 0 else np.array([0.16 * s, hy, 0.46 * s]); foot_ = np.array([-0.12 * s, hy, 0.06 * s]) if side > 0 else np.array([0.20 * s, hy, 0.07 * s])
         else:
-            a = side * step * 0.38; knee = hipp + np.array([math.sin(a) * 0.42 * s, 0, -math.cos(a) * 0.42 * s]); foot = knee + np.array([math.sin(a * 0.5 - (0.25 * abs(step) if side * step < 0 else 0)) * 0.42 * s, 0, 0]); foot[2] = 0.07 * s + (0.06 * s * abs(step) if side * step < 0 else 0)
-        limb(g, hipp, knee, 0.098 * s, 0.078 * s, legs); limb(g, knee, foot, 0.078 * s, 0.062 * s, legs); g.sphere(tuple(knee), 0.078 * s, legs, 0.0, 8, 6)
-        sh = Geo().sphere((0, 0, 0), 1.0, (0.09, 0.08, 0.08), 0.0, 8, 6); add(g, sh, tr(foot[0] + 0.05 * s, hy, foot[2] - 0.02 * s) @ sc(0.14 * s, 0.065 * s, 0.055 * s))
+            a = side * step * 0.38; knee = hipp + np.array([math.sin(a) * 0.42 * s, 0, -math.cos(a) * 0.42 * s]); foot_ = knee + np.array([math.sin(a * 0.5 - (0.25 * abs(step) if side * step < 0 else 0)) * 0.42 * s, 0, 0]); foot_[2] = 0.07 * s + (0.06 * s * abs(step) if side * step < 0 else 0)
+        capsule(lg, hipp, knee, r_hip, r_knee, legs, 16); capsule(lg, knee, foot_, r_knee, r_ank, legs, 16)
+        sd = foot_ - knee; pitch = 0.0
+        if gt and F[k][1] > 0: pitch = min(0.5, 2.5 * F[k][1] / max(s, 1e-6))
+        add(lg, Geo().sphere((0, 0, 0), 1.0, shoes, 0.0, 16, 10), tr(foot_[0], hy, foot_[2] - 0.012 * s) @ ry(pitch) @ tr(0.05 * s, 0, 0) @ sc(0.135 * s, 0.070 * s, 0.058 * s))
+    g = Geo(); d = lg.data().reshape(-1, 3, 10)                                      # die ersten 8 Teilnetze sind die Beine (c04 verlaesst sich darauf)
+    for part in np.array_split(d, 8): add(g, part.reshape(-1, 10))
     T = tr(0, 0, hip_z) @ ry(lean)                                                    # Rumpf (im Hueftgelenk geneigt)
-    body = Geo()
-    if skirt and not sit: body.revolve([(0.25 * s, -0.40 * s), (0.235 * s, -0.26 * s), (0.20 * s, 0.06 * s)], 16, dark)
-    if skirt and sit: add(g, Geo().box((-0.05 * s, -0.20 * s, hip_z - 0.10 * s), (0.42 * s, 0.20 * s, hip_z + 0.07 * s), dark))
-    body.revolve([(0.0, -0.10 * s), (0.17 * s, -0.09 * s), (0.19 * s, -0.02 * s), (0.185 * s, 0.10 * s), (0.20 * s, 0.28 * s), (0.225 * s, 0.46 * s), (0.215 * s, 0.53 * s), (0.15 * s, 0.585 * s), (0.075 * s, 0.62 * s)], 16, coat)
-    body.revolve([(0.085 * s, 0.59 * s), (0.092 * s, 0.635 * s), (0.07 * s, 0.655 * s)], 12, dark)
-    body.revolve([(0.052 * s, 0.59 * s), (0.050 * s, 0.70 * s)], 10, tuple(c * 0.92 for c in SKIN))
+    body = Geo(); seg = 28
+    if skirt and not sit: body.revolve(_chaikin([(0.255 * s, -0.40 * s), (0.25 * s, -0.37 * s), (0.235 * s, -0.26 * s), (0.20 * s, 0.06 * s)], 1), seg, dark)
+    if skirt and sit: rbox(g, (-0.06 * s, -0.205 * s, hip_z - 0.105 * s), ((legs_fwd - 0.01) * s, 0.205 * s, hip_z + 0.075 * s), dark, 0.05 * s)
+    prof = _chaikin([(1e-4, -0.084 * s), (0.10 * s, -0.083 * s), (0.170 * s, -0.070 * s), (0.192 * s, -0.02 * s), (0.187 * s, 0.10 * s), (0.20 * s, 0.28 * s), (0.225 * s, 0.44 * s), (0.222 * s, 0.52 * s), (0.17 * s, 0.582 * s), (0.075 * s, 0.615 * s)], 2)
+    cols = np.array([legs if (a[1] + b[1]) / 2 < -0.050 * s else coat for a, b in zip(prof[:-1], prof[1:])], np.float32)
+    body.revolve(prof, seg, np.repeat(cols[:, None], seg, 1))
+    body.revolve(_chaikin([(0.184 * s, -0.062 * s), (0.203 * s, -0.052 * s), (0.206 * s, -0.022 * s), (0.196 * s, -0.002 * s), (0.180 * s, 0.002 * s)], 2), seg, tuple(c * 0.86 for c in coat))   # Buendchen
     add(g, body, T @ sc(0.66, 1, 1))
-    hands = []
+    neck = Geo()
+    if collar: neck.revolve(_chaikin([(0.050 * s, 0.575 * s), (0.086 * s, 0.590 * s), (0.094 * s, 0.622 * s), (0.086 * s, 0.652 * s), (0.050 * s, 0.660 * s)], 2), 20, tuple(min(1.0, c * 1.06) for c in coat))
+    hr = 0.070 * s + 0.052 if s < 1 else 0.108 * s + 0.014                             # Kinder: groesserer Kopf im Verhaeltnis
+    zc = 0.648 * s + hr * 1.12; neck.revolve([(0.050 * s, 0.58 * s), (0.048 * s, zc - hr * 0.6)], 16, tuple(c * 0.93 for c in skin))
+    add(g, neck, T @ sc(0.84, 1, 1))
+    hands = []; l1, l2 = 0.30 * s, 0.27 * s
     for k, side in enumerate((1, -1)):
-        sp, eb = arms[k]; sh_ = np.array([0.0, side * 0.245 * s, 0.50 * s]); out = side * spread
-        d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)
-        el = sh_ + d1 * 0.30 * s; ha = el + d2 * 0.27 * s; arm = Geo()
-        limb(arm, sh_, el, 0.066 * s, 0.054 * s, dark); limb(arm, el, ha, 0.054 * s, 0.042 * s, dark); arm.sphere(tuple(el), 0.054 * s, dark, 0.0, 8, 6); arm.sphere(tuple(sh_), 0.068 * s, dark, 0.0, 8, 6)
-        arm.sphere(tuple(ha + d2 * 0.03 * s), 0.047 * s, SKIN, 0.0, 8, 6); add(g, arm, T)
-        hands.append((T @ np.append(ha + d2 * 0.05 * s, 1.0))[:3])
-    hr = 0.108 * s + 0.014; Hd = T @ tr(0, 0, 0.785 * s) @ rz(turn) @ ry(nod)
-    add(g, Geo().sphere((0, 0, 0), 1.0, SKIN, 0.0, 16, 10), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
-    cap = Geo().sphere((0, 0, 0), 1.0, hair, 0.0, 16, 10); d = cap.data(); keep = ~((d[:, 0] > 0.25) & (d[:, 2] < 0.30)); tri = keep.reshape(-1, 3).all(1); d = d[np.repeat(tri, 3)]
-    add(g, d, Hd @ tr(-0.016 * s, 0, 0.012 * s) @ sc(hr * 1.10, hr * 1.06, hr * 1.22))
-    if long_hair: add(g, Geo().sphere((0, 0, 0), 1.0, hair, 0.0, 12, 8), Hd @ tr(-0.07 * s, 0, -0.10 * s) @ sc(hr * 0.62, hr * 1.02, hr * 1.25))
-    add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c * 0.9 for c in SKIN), 0.0, 6, 4), Hd @ tr(hr * 0.95, 0, -0.01 * s) @ sc(0.02 * s, 0.016 * s, 0.024 * s))     # Nase
-    g.hands = hands; g.head = (Hd @ np.array([0, 0, 0, 1.0]))[:3]
+        sh_ = np.array([0.0, side * 0.245 * s, 0.50 * s]); out = side * spread; arm = Geo(); tgt = reach[k] if reach is not None else None
+        if tgt is not None:
+            S = (T @ np.append(sh_, 1.0))[:3]; el, hc = _ik(S, np.asarray(tgt, float), l1, l2 + 0.03 * s, (-0.35, side * 0.75, -1.0)); d2 = hc - el; d2 /= np.linalg.norm(d2); ha = hc - d2 * 0.03 * s; sh_w = S; Ta = None
+        else:
+            sp, eb = arms[k]
+            d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)
+            el = sh_ + d1 * l1; ha = el + d2 * l2; sh_w = sh_; Ta = T
+        capsule(arm, sh_w, el, 0.068 * s, 0.058 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.058 * s, 0.050 * s, coat, 16)
+        capsule(arm, ha - d2 * 0.055 * s, ha - d2 * 0.015 * s, 0.057 * s, 0.057 * s, tuple(c * 0.86 for c in coat), 16)                    # Buendchen am Handgelenk
+        arm.sphere(tuple(ha + d2 * 0.03 * s), 0.052 * s, skin, 0.0, 16, 10); add(g, arm, Ta)
+        hp = ha + d2 * 0.05 * s; hands.append(hp if Ta is None else (Ta @ np.append(hp, 1.0))[:3])
+    Hd = T @ tr(0, 0, zc) @ rz(turn) @ ry(nod)
+    add(g, Geo().sphere((0, 0, 0), 1.0, skin, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
+    add(g, _hair(Hd, hr, s, hair, style))
+    g.hands = hands; g.head = (Hd @ np.array([0, 0, 0, 1.0]))[:3]; g.hr = hr
     return g
 
 # Besetzung (allgemeine Figuren; Groessen und Farben wie in modelle.PEOPLE): Schluessel -> Argumente fuer figur()
-CAST = dict(peter=dict(h=1.80, coat=(0.30, 0.36, 0.50), legs=(0.16, 0.17, 0.22), hair=(0.22, 0.17, 0.12)),
-            doris=dict(h=1.66, coat=(0.62, 0.34, 0.30), legs=(0.20, 0.18, 0.20), hair=(0.34, 0.22, 0.12), skirt=1),
-            guenter=dict(h=1.76, coat=(0.34, 0.44, 0.34), legs=(0.20, 0.20, 0.22), hair=(0.16, 0.13, 0.10)),
-            petra=dict(h=1.64, coat=(0.66, 0.56, 0.30), legs=(0.20, 0.18, 0.20), hair=(0.20, 0.14, 0.10), skirt=1),
-            frank=dict(h=1.62, coat=(0.62, 0.46, 0.20), legs=(0.18, 0.20, 0.30), hair=(0.30, 0.22, 0.13)),
-            andreas=dict(h=1.36, coat=(0.30, 0.44, 0.64), legs=(0.18, 0.18, 0.24), hair=(0.34, 0.25, 0.14)),
-            sohn=dict(h=1.08, coat=(0.74, 0.34, 0.30), legs=(0.18, 0.20, 0.30), hair=(0.40, 0.30, 0.16)),
-            baby=dict(h=0.80, coat=(0.80, 0.78, 0.66), legs=(0.70, 0.68, 0.58), hair=(0.45, 0.35, 0.20)))
+CAST = dict(peter=dict(h=1.80, coat=(0.30, 0.36, 0.50), legs=(0.16, 0.17, 0.22), hair=(0.22, 0.17, 0.12), style="kurz"),
+            doris=dict(h=1.66, coat=(0.62, 0.34, 0.30), legs=(0.20, 0.18, 0.20), hair=(0.34, 0.22, 0.12), skirt=1, style="bob"),
+            guenter=dict(h=1.76, coat=(0.34, 0.44, 0.34), legs=(0.20, 0.20, 0.22), hair=(0.16, 0.13, 0.10), style="scheitel"),
+            petra=dict(h=1.64, coat=(0.66, 0.56, 0.30), legs=(0.20, 0.18, 0.20), hair=(0.20, 0.14, 0.10), skirt=1, style="lang"),
+            frank=dict(h=1.62, coat=(0.62, 0.46, 0.20), legs=(0.18, 0.20, 0.30), hair=(0.30, 0.22, 0.13), style="scheitel"),
+            andreas=dict(h=1.36, coat=(0.30, 0.44, 0.64), legs=(0.18, 0.18, 0.24), hair=(0.34, 0.25, 0.14), style="topf"),
+            sohn=dict(h=1.08, coat=(0.74, 0.34, 0.30), legs=(0.18, 0.20, 0.30), hair=(0.40, 0.30, 0.16), style="topf"),
+            baby=dict(h=0.80, coat=(0.80, 0.78, 0.66), legs=(0.70, 0.68, 0.58), hair=(0.45, 0.35, 0.20), style="flaum", shoes=(0.70, 0.68, 0.58)))
 
 def cast(key, **kw):
     a = dict(CAST[key]); a.update(kw); return figur(**a)
 
+def zyklus(key=None, tempo="walk", h=None):
+    """Weg in Metern, den eine Figur in einem Gehzyklus (zwei Schritte) zuruecklegt – damit die Fuesse nicht rutschen."""
+    hh = h if h is not None else (CAST[key]["h"] if key in CAST else 1.75); gt = GAITS[tempo] if isinstance(tempo, str) else tempo
+    return 2 * gt[0] * hh / 1.75
+
+def gang(key, weg, tempo="walk", **kw):
+    """Gehende Figur: key = Name aus CAST (oder None fuer figur(**kw)), weg = bisher zurueckgelegter Weg in Metern (daraus die
+    Phase; Fuesse rutschen nicht). Beispiel je Bild: f = I.gang("peter", v * t); I.put(g, f, x0 + v * t, y0, 0, 0.0).
+    Fuer lange Wege besser gangphasen() einmal vorab und je Bild nur das passende Netz zeichnen."""
+    a = dict(CAST[key]) if key is not None else {}; a.update(kw); return figur(walk=weg / zyklus(key, tempo, a.get("h")), tempo=tempo, **a)
+
+def gangphasen(key, n=16, tempo="walk", **kw):
+    """(Zykluslaenge in m, [n Netze (Geo) ueber einen Zyklus]). Im Bild: ms[int(weg / zyk * n) % n] an den Ort setzen."""
+    a = dict(CAST[key]) if key is not None else {}; a.update(kw); zy = zyklus(key, tempo, a.get("h"))
+    return zy, [figur(walk=i / n, tempo=tempo, **a) for i in range(n)]
+
 # ------------------------------------------------------------------------------------------------ Zimmer
 def room(w=5.2, d=4.2, h=2.55, wall=(0.62, 0.56, 0.42), floor=(0.36, 0.25, 0.16), open_=("s", "e"), pattern=(0.52, 0.44, 0.28), window=None, door=None, base=0.35):
-    """Zimmer von (0,0) bis (w,d). open_: weggelassene Waende ('s' = y=0, 'n' = y=d, 'w' = x=0, 'e' = x=w) fuer den Einblick.
-    pattern = Tapetenmuster (Rauten) oder None. window = (wand, mitte, breite) mit Vorhang und Nachtblau; door = (wand, mitte)."""
-    g = Geo(); t = 0.12
-    g.box((-t, -t, -base), (w + t, d + t, 0.0), (0.16, 0.15, 0.15))
-    for i in range(int(w / 0.14) + 1):                                             # Dielen
-        x0 = i * 0.14; g.box((x0, 0, 0.0), (min(x0 + 0.13, w), d, 0.012), tuple(c * (0.9 + 0.2 * ((i * 7) % 5) / 5) for c in floor))
+    """Zimmer von (0,0) bis (w,d), Boden auf z=0. open_: weggelassene Waende ('s' = y=0, 'n' = y=d, 'w' = x=0, 'e' = x=w) fuer den Einblick.
+    pattern = Tapetenmuster (Rauten, in die Wandflaeche eingelassen – keine aufgelegten Flaechen) oder None.
+    window = (wand, mitte, breite) mit Vorhang und Nachtblau; door = (wand, mitte). Waende 10 cm dick, Dielen ohne Fugen."""
+    g = Geo(); t = 0.10; rng = np.random.default_rng(int(w * 100 + d * 10)); bc = (0.16, 0.15, 0.15)
+    x0, x1, y0, y1 = -t, w + t, -t, d + t
+    g.quads([[(x0, y0, -base), (x1, y0, -base), (x1, y0, 0), (x0, y0, 0)], [(x1, y0, -base), (x1, y1, -base), (x1, y1, 0), (x1, y0, 0)], [(x1, y1, -base), (x0, y1, -base), (x0, y1, 0), (x1, y1, 0)], [(x0, y1, -base), (x0, y0, -base), (x0, y0, 0), (x0, y1, 0)]], bc)
+    bw = 0.14; nb = int(math.ceil((x1 - x0) / bw)); Q, C = [], []                        # Dielen: eine Ebene, je Brett 2-3 Stuecke, nur Tonwerte
+    for i in range(nb):
+        a = x0 + i * bw; b = min(a + bw, x1); cuts = [y0] + sorted(rng.uniform(y0 + 0.5, y1 - 0.5, 2 if (y1 - y0) > 3 else 1).tolist()) + [y1]
+        for c0, c1 in zip(cuts[:-1], cuts[1:]):
+            if c1 - c0 < 0.05: continue
+            Q.append([(a, c0, 0), (b, c0, 0), (b, c1, 0), (a, c1, 0)]); C.append(np.array(floor) * (0.90 + 0.20 * rng.uniform()) * np.array([1.0, 1.0 - 0.04 * rng.uniform(), 1.0]))
+    g.quads(Q, np.array(C, np.float32))
     def wallq(side):
         if side == "n": P0, U, n_ = np.array([0, d, 0.0]), np.array([1.0, 0, 0]), np.array([0, -1.0, 0]); L = w
         elif side == "s": P0, U, n_ = np.array([w, 0, 0.0]), np.array([-1.0, 0, 0]), np.array([0, 1.0, 0]); L = w
         elif side == "w": P0, U, n_ = np.array([0, 0, 0.0]), np.array([0, 1.0, 0]), np.array([1.0, 0, 0]); L = d
         else: P0, U, n_ = np.array([w, d, 0.0]), np.array([0, -1.0, 0]), np.array([-1.0, 0, 0]); L = d
         return P0, U, n_, L
+    Z = np.array([0, 0, 1.0]); wd = tuple(c * 0.62 for c in wall)
     for side in "nswe":
         if side in open_: continue
-        P0, U, n_, L = wallq(side); Z = np.array([0, 0, 1.0])
+        P0, U, n_, L = wallq(side)
+        def pt(u, z, off=0.0): return P0 + U * u + n_ * off + Z * z
         def rect(u0, u1, z0, z1, col, off=0.0, emi=0.0):
-            a = P0 + U * u0 + n_ * off; b = P0 + U * u1 + n_ * off; g.quads([[a + Z * z0, b + Z * z0, b + Z * z1, a + Z * z1]], col, emi)
-        rect(0, L, 0, h, wall); g.box(tuple(np.minimum(P0, P0 + U * L) - np.abs(n_) * t + np.array([0, 0, 0.0])), tuple(np.maximum(P0, P0 + U * L) + np.array([0, 0, h])), tuple(c * 0.55 for c in wall)) if False else None
-        rect(0, L, 0, 0.09, WOOD_D, 0.012)
-        if pattern is not None:
-            for i in range(int(L / 0.36)):
-                for j in range(int((h - 0.3) / 0.36)):
-                    u = 0.18 + i * 0.36 + (0.18 if j % 2 else 0); z = 0.34 + j * 0.36
-                    if u > L - 0.1: continue
-                    a = P0 + U * u + n_ * 0.006; g.quads([[a + Z * (z - 0.07), a + U * 0.05 + Z * z, a + Z * (z + 0.07), a - U * 0.05 + Z * z]], pattern)
+            g.quads([[pt(u0, z0, off), pt(u1, z0, off), pt(u1, z1, off), pt(u0, z1, off)]], col, emi)
+        def slab(u0, u1, z0, z1, off, col, emi=0.0, th=None):                             # Platte vor der Wand: Vorderseite + Raender
+            b = 0.0 if th is None else off - th
+            rect(u0, u1, z0, z1, col, off, emi); dk = tuple(c * 0.8 for c in col)
+            g.quads([[pt(u0, z1, b), pt(u1, z1, b), pt(u1, z1, off), pt(u0, z1, off)], [pt(u0, z0, b), pt(u1, z0, b), pt(u1, z0, off), pt(u0, z0, off)],
+                     [pt(u0, z0, b), pt(u0, z1, b), pt(u0, z1, off), pt(u0, z0, off)], [pt(u1, z0, b), pt(u1, z1, b), pt(u1, z1, off), pt(u1, z0, off)]], dk, emi)
+        # Wandkoerper: Aussenseite, Oberkante, Stirnseiten (die Innenseite ist die Tapete). Die Ecken ueberlappen nicht:
+        nbs = {"n": ("w", "e"), "s": ("e", "w"), "w": ("s", "n"), "e": ("n", "s")}[side]; ua = 0.0 if nbs[0] in open_ else -t; ub = L if nbs[1] in open_ else L + t
+        g.quads([[pt(ua, 0.0, -t), pt(ub, 0.0, -t), pt(ub, h, -t), pt(ua, h, -t)]], wd)
+        ta, tb = (ua, ub) if side in "ns" else (0.0, L)
+        g.quads([[pt(ta, h, 0), pt(tb, h, 0), pt(tb, h, -t), pt(ta, h, -t)]], tuple(c * 0.8 for c in wall))
+        for u, nb_ in ((0.0, nbs[0]), (L, nbs[1])):
+            if nb_ in open_: g.quads([[pt(u, 0, 0), pt(u, h, 0), pt(u, h, -t), pt(u, 0, -t)]], tuple(c * 0.8 for c in wall))
+        # Tapete: Raster ohne T-Stoesse; Rauten liegen IN der Wandebene (Zelle = Raute + 8 Dreiecke drumherum)
+        if pattern is None: rect(0, L, 0, h, wall)
+        else:
+            cu, cz, zb = 0.18, 0.30, 0.20; nu = max(1, int(L / cu)); nz = max(1, int((h - zb - 0.05) / cz)); us = [0.0] + [(L - nu * cu) / 2 + i * cu for i in range(nu + 1)] + [L]; zs = [0.0] + [zb + j * cz for j in range(nz + 1)] + [h]
+            us[1] = max(us[1], 1e-4); T_, TC = [], []
+            for i in range(len(us) - 1):
+                for j in range(len(zs) - 1):
+                    a0, a1, b0, b1 = us[i], us[i + 1], zs[j], zs[j + 1]
+                    if a1 - a0 < 1e-6 or b1 - b0 < 1e-6: continue
+                    c = [pt(a0, b0), pt(a1, b0), pt(a1, b1), pt(a0, b1)]
+                    if 1 <= i <= nu and 1 <= j <= nz and (i + j) % 2 == 0:
+                        mu, mz = (a0 + a1) / 2, (b0 + b1) / 2; B, R_, T2, L_ = pt(mu, mz - 0.075), pt(mu + 0.052, mz), pt(mu, mz + 0.075), pt(mu - 0.052, mz)
+                        T_ += [[B, R_, T2], [B, T2, L_]]; TC += [pattern, pattern]
+                        T_ += [[c[0], c[1], B], [c[1], R_, B], [c[1], c[2], R_], [c[2], T2, R_], [c[2], c[3], T2], [c[3], L_, T2], [c[3], c[0], L_], [c[0], B, L_]]; TC += [wall] * 8
+                    else: T_ += [[c[0], c[1], c[2]], [c[0], c[2], c[3]]]; TC += [wall, wall]
+            g.tris(T_, np.array(TC, np.float32))
+        slab(0, L, 0, 0.09, 0.018, WOOD_D)                                               # Fussleiste
         if window and window[0] == side:
-            c, ww = window[1], window[2]; rect(c - ww / 2 - 0.06, c + ww / 2 + 0.06, 0.84, 2.12, (0.82, 0.80, 0.74), 0.014); rect(c - ww / 2, c + ww / 2, 0.90, 2.06, (0.05, 0.08, 0.16), 0.02, 0.15)
-            rect(c - 0.02, c + 0.02, 0.90, 2.06, (0.82, 0.80, 0.74), 0.03); rect(c - ww / 2, c + ww / 2, 1.50, 1.54, (0.82, 0.80, 0.74), 0.03)
-            for k in (-1, 1):
-                for f in range(5):
-                    u0 = c + k * (ww / 2 + 0.16) - 0.16 + f * 0.064; rect(u0, u0 + 0.066, 0.70, 2.22, tuple(x * (0.85 + 0.25 * (f % 2)) for x in (0.70, 0.52, 0.22)), 0.05 + 0.02 * (f % 2))
-            rect(c - ww / 2 - 0.4, c + ww / 2 + 0.4, 2.22, 2.27, WOOD_D, 0.08)
+            c, ww = window[1], window[2]; fr = (0.82, 0.80, 0.74)
+            slab(c - ww / 2 - 0.07, c + ww / 2 + 0.07, 0.83, 2.13, 0.03, fr); slab(c - ww / 2, c + ww / 2, 0.90, 2.06, 0.042, (0.05, 0.08, 0.16), 0.15, th=0.012)
+            slab(c - 0.03, c + 0.03, 0.90, 2.06, 0.056, fr, th=0.014); slab(c - ww / 2, c - 0.03, 1.49, 1.55, 0.056, fr, th=0.014); slab(c + 0.03, c + ww / 2, 1.49, 1.55, 0.056, fr, th=0.014)
+            slab(c - ww / 2 + 0.01, c + ww / 2 - 0.01, 0.79, 0.83, 0.075, fr)                                          # Fensterbank
+            for k in (-1, 1):                                                                                          # Vorhang in weichen Falten
+                uc = c + k * (ww / 2 + 0.17); n = 25; uu = np.linspace(uc - 0.17, uc + 0.17, n); of = 0.085 + 0.028 * np.sin(np.linspace(0, 5 * 2 * math.pi, n))
+                P = np.array([[pt(u, 0.66, o) for u, o in zip(uu, of)], [pt(u, 2.23, o) for u, o in zip(uu, of * 0.9 + 0.008)]])
+                gitter(g, P, (0.74, 0.56, 0.22), wrap=False, out=pt(uc, 1.4, -1.0))
+            limb(g, pt(c - ww / 2 - 0.42, 2.25, 0.09), pt(c + ww / 2 + 0.42, 2.25, 0.09), 0.018, 0.018, WOOD_D, 8)
         if door and door[0] == side:
-            c = door[1]; rect(c - 0.50, c + 0.50, 0, 2.06, WOOD_D, 0.012); rect(c - 0.43, c + 0.43, 0, 2.0, (0.70, 0.66, 0.56), 0.02); rect(c + 0.30, c + 0.36, 0.98, 1.04, (0.25, 0.25, 0.27), 0.04)
+            c = door[1]; slab(c - 0.52, c + 0.52, 0, 2.07, 0.03, WOOD_D); slab(c - 0.44, c + 0.44, 0.0, 2.0, 0.045, (0.72, 0.68, 0.58), th=0.012)
+            g.sphere(tuple(pt(c + 0.33, 1.02, 0.075)), 0.03, (0.25, 0.25, 0.27), 0.0, 10, 6)
     return g
 
 def table(w=1.4, d=0.85, h=0.74, col=WOOD, cloth=None):
-    g = Geo(); g.box((-w / 2, -d / 2, h - 0.04), (w / 2, d / 2, h), col)
+    """Tisch, Platte bis z=h. Mit cloth liegt die Decke als geschlossene Haube ueber der (dann etwas tieferen) Platte; Oberkante h+0.008."""
+    g = Geo(); dk = tuple(c * 0.8 for c in col); top = h - (0.014 if cloth else 0.0)
+    rbox(g, (-w / 2, -d / 2, top - 0.04), (w / 2, d / 2, top), col, 0.012)
+    lx, ly = w / 2 - 0.08, d / 2 - 0.08
     for sx in (-1, 1):
-        for sy in (-1, 1): g.box((sx * (w / 2 - 0.08) - 0.03, sy * (d / 2 - 0.08) - 0.03, 0), (sx * (w / 2 - 0.08) + 0.03, sy * (d / 2 - 0.08) + 0.03, h - 0.04), tuple(c * 0.8 for c in col))
-    if cloth: g.box((-w / 2 - 0.03, -d / 2 - 0.03, h), (w / 2 + 0.03, d / 2 + 0.03, h + 0.008), cloth); g.box((-w / 2 - 0.035, -d / 2 - 0.035, h - 0.16), (w / 2 + 0.035, -d / 2 - 0.03, h), cloth); g.box((-w / 2 - 0.035, d / 2 + 0.03, h - 0.16), (w / 2 + 0.035, d / 2 + 0.035, h), cloth)
+        for sy in (-1, 1): rbox(g, (sx * lx - 0.03, sy * ly - 0.03, 0), (sx * lx + 0.03, sy * ly + 0.03, top - 0.03), dk, 0.008)
+    if h > 0.3 and lx > 0.08 and ly > 0.08:                                                # Zargen
+        for sy in (-1, 1): g.box((-lx + 0.02, sy * ly - 0.012, top - 0.095), (lx - 0.02, sy * ly + 0.012, top - 0.03), dk)
+        for sx in (-1, 1): g.box((sx * lx - 0.012, -ly + 0.02, top - 0.095), (sx * lx + 0.012, ly - 0.02, top - 0.03), dk)
+    if cloth:
+        a, b, z1, z0 = w / 2 + 0.03, d / 2 + 0.03, h + 0.008, h - 0.15; e = 0.012; c2 = tuple(c * 0.9 for c in cloth)
+        g.quads([[(-a, -b, z1), (a, -b, z1), (a, b, z1), (-a, b, z1)]], cloth)
+        g.quads([[(-a, -b, z1), (a, -b, z1), (a + e, -b - e, z0), (-a - e, -b - e, z0)], [(a, -b, z1), (a, b, z1), (a + e, b + e, z0), (a + e, -b - e, z0)],
+                 [(a, b, z1), (-a, b, z1), (-a - e, b + e, z0), (a + e, b + e, z0)], [(-a, b, z1), (-a, -b, z1), (-a - e, -b - e, z0), (-a - e, b + e, z0)]], c2)
     return g
 
 def chair(col=WOOD_L, seat=0.46):
-    g = Geo(); g.box((-0.21, -0.21, seat - 0.04), (0.21, 0.21, seat), col)
+    g = Geo(); dk = tuple(c * 0.8 for c in col)
+    rbox(g, (-0.21, -0.21, seat - 0.04), (0.21, 0.21, seat), col, 0.012)
     for sx in (-1, 1):
-        for sy in (-1, 1): g.box((sx * 0.18 - 0.02, sy * 0.18 - 0.02, 0), (sx * 0.18 + 0.02, sy * 0.18 + 0.02, seat - 0.04 if sx > 0 else 0.92), tuple(c * 0.8 for c in col))
-    g.box((-0.205, -0.20, 0.66), (-0.165, 0.20, 0.90), col); return g
+        for sy in (-1, 1): rbox(g, (sx * 0.175 - 0.02, sy * 0.175 - 0.02, 0), (sx * 0.175 + 0.02, sy * 0.175 + 0.02, seat - 0.03 if sx > 0 else 0.92), dk, 0.006)
+    for z0, z1 in ((0.60, 0.68), (0.76, 0.90)): rbox(g, (-0.187, -0.165, z0), (-0.163, 0.165, z1), col, 0.006)
+    for sy in (-1, 1): g.box((-0.165, sy * 0.175 - 0.011, 0.17), (0.165, sy * 0.175 + 0.011, 0.20), dk)
+    return g
 
 def sofa(w=1.9, col=OLIVE):
-    g = Geo(); dk = tuple(c * 0.75 for c in col)
-    g.box((-0.42, -w / 2, 0.10), (0.40, w / 2, 0.42), col); g.box((-0.48, -w / 2, 0.10), (-0.28, w / 2, 0.86), dk)
-    for sy in (-1, 1): g.box((-0.48, sy * w / 2 - (0.16 if sy > 0 else 0), 0.10), (0.40, sy * w / 2 + (0.16 if sy < 0 else 0), 0.60), dk)
-    n = max(2, int(w / 0.62))
-    for i in range(n): y0 = -w / 2 + 0.03 + i * (w - 0.06) / n; g.box((-0.26, y0, 0.42), (0.40, y0 + (w - 0.06) / n - 0.03, 0.47), tuple(c * 1.08 for c in col))
-    for sx in (-0.40, 0.32):
-        for sy in (-1, 1): g.box((sx, sy * (w / 2 - 0.1) - 0.03, 0), (sx + 0.06, sy * (w / 2 - 0.1) + 0.03, 0.10), WOOD_D)
+    """Sofa, Rueckenlehne bei -x, Sitzflaeche auf 0,47 m; Teile durchdringen sich, keine deckungsgleichen Flaechen."""
+    g = Geo(); dk = tuple(c * 0.78 for c in col); li = tuple(min(1.0, c * 1.07) for c in col); iw = w / 2 - 0.15
+    g.box((-0.44, -w / 2 + 0.03, 0.115), (0.375, w / 2 - 0.03, 0.30), tuple(c * 0.6 for c in col))               # Kasten
+    for sy in (-1, 1): rbox(g, (-0.48, sy * (w / 2 - 0.16), 0.10), (0.40, sy * w / 2, 0.60), dk, 0.035)           # Armlehnen
+    rbox(g, (-0.47, -iw - 0.01, 0.12), (-0.27, iw + 0.01, 0.86), dk, 0.035)                                      # Rueckenlehne
+    n = max(1, int(round(2 * iw / 0.60)))
+    for i in range(n):
+        ya = -iw + i * 2 * iw / n; yb = ya + 2 * iw / n
+        rbox(g, (-0.29, ya, 0.29), (0.415, yb, 0.47), li, 0.03); rbox(g, (-0.30, ya + 0.004, 0.455), (-0.15, yb - 0.004, 0.80), col, 0.035)
+    for sx in (-0.38, 0.32):
+        for sy in (-1, 1): g.revolve([(0.022, 0.0), (0.032, 0.12)], 10, WOOD_D, center=(sx, sy * (w / 2 - 0.09), 0))
     return g
 
 def armchair(col=ORANGE):
-    return sofa(0.78, col)
+    return sofa(0.80, col)
+
+BUCH = ((0.62, 0.40, 0.16), (0.24, 0.36, 0.34), (0.56, 0.22, 0.16), (0.70, 0.62, 0.44), (0.30, 0.38, 0.22), (0.66, 0.50, 0.20), (0.36, 0.26, 0.30), (0.22, 0.30, 0.44))
 
 def wall_unit(w=3.2, h=1.9, tv=True, col=WOOD):
-    """Schrankwand mit Faechern, Buechern, Glaesern und Fernseher; Rueckseite bei x=0, Front nach +x."""
-    g = Geo(); dk = tuple(c * 0.7 for c in col); dep = 0.42; n = max(3, int(round(w / 0.8))); cw = w / n; rng = np.random.default_rng(5)
-    g.box((0, -w / 2, 0), (0.03, w / 2, h), dk); g.box((0, -w / 2, 0), (dep, w / 2, 0.08), dk); g.box((0, -w / 2, h - 0.03), (dep, w / 2, h), col)
-    for i in range(n + 1): y = -w / 2 + i * cw; g.box((0, y - 0.015, 0), (dep, y + 0.015, h), col)
+    """Schrankwand mit Faechern, Buechern, Dosen und Fernseher; Rueckseite bei x=0, Front nach +x."""
+    g = Geo(); dk = tuple(c * 0.7 for c in col); li = tuple(c * 1.12 for c in col); dep = 0.42; n = max(3, int(round(w / 0.8))); cw = w / n; rng = np.random.default_rng(5)
+    g.box((0.0, -w / 2 + 0.01, 0.02), (0.03, w / 2 - 0.01, h - 0.01), dk); g.box((0.03, -w / 2 + 0.012, 0.0), (dep - 0.03, w / 2 - 0.012, 0.085), dk)
+    rbox(g, (0.0, -w / 2 - 0.012, h - 0.03), (dep + 0.012, w / 2 + 0.012, h), li, 0.008)
+    for i in range(n + 1): y = -w / 2 + i * cw; y = min(max(y, -w / 2 + 0.016), w / 2 - 0.016); g.box((0.02, y - 0.016, 0.01), (dep, y + 0.016, h - 0.012), col)
     for i in range(n):
-        y0 = -w / 2 + i * cw + 0.015; y1 = y0 + cw - 0.03
-        g.box((dep - 0.02, y0, 0.08), (dep, y1, 0.66), col); g.box((dep, (y0 + y1) / 2 - 0.05, 0.36), (dep + 0.015, (y0 + y1) / 2 + 0.05, 0.38), (0.75, 0.70, 0.5))
-        for z in (0.66, 1.10, 1.50): g.box((0, y0, z - 0.012), (dep, y1, z + 0.012), col)
+        y0 = -w / 2 + i * cw + 0.016; y1 = y0 + cw - 0.032
+        if i == 0: y0 += 0.016
+        if i == n - 1: y1 -= 0.016
+        g.box((dep - 0.036, y0 - 0.006, 0.075), (dep - 0.012, y1 + 0.006, 0.655), li); g.sphere((dep - 0.008, (y0 + y1) / 2 + (0.05 if i % 2 else -0.05), 0.42), 0.018, (0.75, 0.70, 0.5), 0.0, 10, 6)
+        for z in (0.66, 1.10, 1.50): g.box((0.025, y0 - 0.006, z - 0.012), (dep - 0.014, y1 + 0.006, z + 0.012), col)
         if tv and i == n // 2:
-            g.box((0.06, y0 + 0.06, 0.70), (0.40, y1 - 0.06, 1.08), (0.20, 0.17, 0.14)); g.box((0.40, y0 + 0.10, 0.74), (0.405, y1 - 0.20, 1.04), (0.55, 0.66, 0.80), 0.9); g.box((0.40, y1 - 0.17, 0.80), (0.41, y1 - 0.09, 0.84), (0.6, 0.6, 0.6))
+            rbox(g, (0.06, y0 + 0.06, 0.668), (0.39, y1 - 0.06, 1.06), (0.20, 0.17, 0.14), 0.02); rbox(g, (0.37, y0 + 0.10, 0.72), (0.402, y1 - 0.20, 1.02), (0.50, 0.60, 0.72), 0.012, 0.55)
+            for zk in (0.80, 0.90): g.sphere((0.392, y1 - 0.13, zk), 0.02, (0.6, 0.6, 0.6), 0.0, 10, 6)
         else:
-            for z in (0.68, 1.12, 1.52):
-                kind = rng.integers(3); y = y0 + 0.03
-                if z > 1.5 and h - z < 0.3: continue
-                while y < y1 - 0.06 and kind < 2:
-                    bw = rng.uniform(0.025, 0.05); bh = rng.uniform(0.20, 0.30); g.box((0.10, y, z), (0.32, y + bw, z + bh), tuple(rng.uniform(0.25, 0.75, 3) * np.array((1.0, 0.8, 0.6)))); y += bw + 0.004
-                    if rng.uniform() < 0.12: y += 0.12
-                if kind == 2:
-                    for k in range(3): g.revolve([(0.0, 0.0), (0.035, 0.0), (0.04, 0.11), (0.0, 0.11)], 8, (0.75, 0.82, 0.85), 0.15, center=(0.22, y0 + 0.12 + k * 0.14, z))
+            for z in (0.672, 1.112, 1.512):
+                kind = rng.integers(4); y = y0 + rng.uniform(0.0, 0.05)
+                if h - z < 0.3: continue
+                if kind < 3:
+                    stop = y1 - (rng.uniform(0.10, 0.25) if kind == 2 else 0.0)
+                    while y < stop - 0.06:
+                        bw = rng.uniform(0.028, 0.055); bh = rng.uniform(0.20, 0.30); c = np.array(BUCH[rng.integers(len(BUCH))]) * rng.uniform(0.85, 1.1)
+                        g.box((0.10, y, z - 0.004), (rng.uniform(0.29, 0.34), y + bw, z + bh), tuple(c)); y += bw
+                else:
+                    for k in range(3):
+                        yc = y0 + 0.12 + k * 0.15
+                        if yc > y1 - 0.08: break
+                        g.revolve([(1e-4, -0.004), (0.045, -0.004), (0.048, 0.11), (0.050, 0.112), (0.050, 0.135), (1e-4, 0.14)], 14, (0.84, 0.80, 0.70), center=(0.22, yc, z))
     return g
 
 def lamp_ceiling(z=2.55, col=(1.0, 0.72, 0.36), drop=0.55):
-    g = Geo(); g.box((-0.008, -0.008, z - drop), (0.008, 0.008, z), (0.15, 0.15, 0.15)); g.revolve([(0.05, z - drop), (0.24, z - drop - 0.20), (0.22, z - drop - 0.21), (0.04, z - drop - 0.02)], 16, col, 0.9)
-    g.sphere((0, 0, z - drop - 0.14), 0.06, (1.0, 0.92, 0.7), 4.0, 8, 6); return g
+    """Haengelampe mit Kegelschirm; Lichtpunkt fuer R.lights etwa 0,25 m unter dem Schirmansatz."""
+    g = Geo(); zt = z - drop; limb(g, (0, 0, zt + 0.02), (0, 0, z), 0.011, 0.011, (0.15, 0.15, 0.15), 8)
+    g.revolve([(0.03, zt - 0.005), (0.035, zt + 0.05), (1e-4, zt + 0.06)], 12, (0.2, 0.18, 0.15))
+    g.revolve(_chaikin([(0.045, zt), (0.15, zt - 0.10), (0.26, zt - 0.205)], 1), 28, col, 0.9); g.revolve(_chaikin([(0.245, zt - 0.205), (0.14, zt - 0.115), (0.03, zt - 0.02)], 1), 28, tuple(min(1.0, c * 1.1) for c in col), 1.3)
+    g.sphere((0, 0, zt - 0.14), 0.055, (1.0, 0.92, 0.7), 4.0, 12, 8); return g
 
 def lamp_floor(col=(1.0, 0.74, 0.40)):
-    g = Geo(); g.revolve([(0.0, 0.0), (0.16, 0.0), (0.14, 0.03), (0.015, 0.04), (0.015, 1.35)], 12, (0.3, 0.25, 0.2)); g.revolve([(0.22, 1.30), (0.13, 1.62)], 16, col, 0.9); g.sphere((0, 0, 1.44), 0.06, (1.0, 0.92, 0.7), 4.0, 8, 6); return g
+    """Stehlampe, 1,62 m; Lichtpunkt bei z = 1,40."""
+    g = Geo(); g.revolve(_chaikin([(1e-4, 0.0), (0.17, 0.0), (0.17, 0.02), (0.12, 0.04), (0.02, 0.05)], 1), 20, (0.3, 0.25, 0.2)); limb(g, (0, 0, 0.04), (0, 0, 1.36), 0.016, 0.016, (0.3, 0.25, 0.2), 10)
+    g.revolve([(0.225, 1.30), (0.14, 1.62)], 28, col, 0.9); g.revolve([(0.21, 1.305), (0.125, 1.61)], 28, tuple(min(1.0, c * 1.1) for c in col), 1.3); g.sphere((0, 0, 1.44), 0.055, (1.0, 0.92, 0.7), 4.0, 12, 8); return g
 
 def rug(w=2.4, d=1.6, col=(0.50, 0.22, 0.16)):
-    g = Geo(); g.box((-w / 2, -d / 2, 0.012), (w / 2, d / 2, 0.022), col); g.box((-w / 2 + 0.15, -d / 2 + 0.15, 0.022), (w / 2 - 0.15, d / 2 - 0.15, 0.026), tuple(c * 1.25 for c in col))
-    g.box((-w / 2 + 0.4, -d / 2 + 0.4, 0.026), (w / 2 - 0.4, d / 2 - 0.4, 0.029), (0.66, 0.52, 0.30)); return g
+    """Teppich, 1,2 cm hoch, auf z=0 legen. Drei Farbzonen als EINE Flaeche (Ringe), nichts liegt uebereinander."""
+    g = Geo(); z = 0.012; zones = [(0.0, col), (0.15, tuple(c * 1.25 for c in col)), (min(0.4, w / 4, d / 4), (0.66, 0.52, 0.30))]
+    def R(i): return [(-w / 2 + i, -d / 2 + i, z), (w / 2 - i, -d / 2 + i, z), (w / 2 - i, d / 2 - i, z), (-w / 2 + i, d / 2 - i, z)]
+    for (i0, c), nxt in zip(zones, zones[1:] + [None]):
+        a = R(i0)
+        if nxt is None: g.quads([a], c)
+        else:
+            b = R(nxt[0]); g.quads([[a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]] for k in range(4)], c)
+    a = R(0.0); g.quads([[(a[k][0], a[k][1], 0.0), (a[(k + 1) % 4][0], a[(k + 1) % 4][1], 0.0), a[(k + 1) % 4], a[k]] for k in range(4)], tuple(c * 0.7 for c in col)); return g
+
+def _kacheln(g, P0, U, V, n_, nu, nv, a, b, col, lift=0.010, bev=0.014):
+    """Kachelfeld: je Kachel eine erhabene Flaeche mit Fase (keine duennen Fugenstriche)."""
+    P0, U, V, n_ = (np.asarray(x, float) for x in (P0, U, V, n_)); Q, Qb = [], []
+    for i in range(nu):
+        for j in range(nv):
+            o = P0 + U * i * a + V * j * b; c = [o, o + U * a, o + U * a + V * b, o + V * b]
+            k = [o + U * bev + V * bev + n_ * lift, o + U * (a - bev) + V * bev + n_ * lift, o + U * (a - bev) + V * (b - bev) + n_ * lift, o + U * bev + V * (b - bev) + n_ * lift]
+            Q.append(k); Qb += [[c[m], c[(m + 1) % 4], k[(m + 1) % 4], k[m]] for m in range(4)]
+    g.quads(Q, col); g.quads(Qb, tuple(x * 0.82 for x in col))
 
 def stove():
     """Kachelofen mit offener Feuertuer (Front nach +x)."""
-    g = Geo(); til = (0.36, 0.42, 0.32)
-    g.box((-0.35, -0.45, 0), (0.35, 0.45, 0.12), (0.2, 0.2, 0.2)); g.box((-0.33, -0.42, 0.12), (0.33, 0.42, 1.55), til); g.box((-0.36, -0.45, 1.55), (0.36, 0.45, 1.62), tuple(c * 0.8 for c in til)); g.box((-0.28, -0.36, 1.62), (0.28, 0.36, 1.95), til)
-    for z in np.arange(0.36, 1.5, 0.24): g.box((0.33, -0.42, z), (0.336, 0.42, z + 0.012), tuple(c * 0.6 for c in til))
-    for y in np.arange(-0.21, 0.3, 0.21): g.box((0.33, y, 0.12), (0.336, y + 0.012, 1.55), tuple(c * 0.6 for c in til))
-    g.box((0.33, -0.16, 0.30), (0.345, 0.16, 0.56), (0.08, 0.07, 0.07)); g.box((0.335, -0.13, 0.33), (0.35, 0.13, 0.53), (1.0, 0.50, 0.12), 2.5)
-    g.box((0.34, 0.16, 0.30), (0.56, 0.18, 0.56), (0.14, 0.13, 0.13)); g.revolve([(0.07, 1.95), (0.07, 2.55)], 10, (0.2, 0.2, 0.22), center=(-0.1, 0, 0)); return g
+    g = Geo(); til = (0.36, 0.42, 0.32); dk = tuple(c * 0.75 for c in til)
+    rbox(g, (-0.36, -0.46, 0), (0.36, 0.46, 0.125), (0.2, 0.2, 0.2), 0.015); g.box((-0.33, -0.42, 0.11), (0.32, 0.42, 1.55), dk)
+    _kacheln(g, (0.32, -0.42, 0.12), (0, 1, 0), (0, 0, 1), (1, 0, 0), 4, 6, 0.21, 0.2383, til)
+    for sy in (-1, 1): _kacheln(g, (-0.33, sy * 0.42, 0.12), (1, 0, 0), (0, 0, 1), (0, sy, 0), 3, 6, 0.65 / 3, 0.2383, til)
+    rbox(g, (-0.36, -0.455, 1.54), (0.355, 0.455, 1.625), dk, 0.02); g.box((-0.28, -0.35, 1.61), (0.27, 0.35, 1.95), dk)
+    _kacheln(g, (0.27, -0.35, 1.625), (0, 1, 0), (0, 0, 1), (1, 0, 0), 4, 1, 0.175, 0.315, til)
+    for sy in (-1, 1): _kacheln(g, (-0.28, sy * 0.35, 1.625), (1, 0, 0), (0, 0, 1), (0, sy, 0), 2, 1, 0.275, 0.315, til)
+    rbox(g, (-0.29, -0.36, 1.93), (0.28, 0.36, 1.975), dk, 0.012)
+    rbox(g, (0.30, -0.17, 0.29), (0.365, 0.17, 0.57), (0.08, 0.07, 0.07), 0.01); g.box((0.34, -0.13, 0.33), (0.378, 0.13, 0.53), (1.0, 0.50, 0.12), 2.5)
+    g.box((0.35, 0.17, 0.30), (0.58, 0.195, 0.56), (0.14, 0.13, 0.13)); limb(g, (-0.1, 0, 1.96), (-0.1, 0, 2.55), 0.07, 0.07, (0.2, 0.2, 0.22), 14); return g
 
 def sewing_machine():
     """Alte Naehmaschine mit Handrad (auf einen Tisch stellen: z = Tischhoehe)."""
     g = Geo(); bl = (0.07, 0.07, 0.08); gold = (0.75, 0.58, 0.22)
-    g.box((-0.20, -0.09, 0), (0.20, 0.09, 0.03), bl); g.box((0.10, -0.06, 0.03), (0.19, 0.06, 0.26), bl); g.box((-0.19, -0.045, 0.19), (0.19, 0.045, 0.27), bl); g.box((-0.19, -0.04, 0.09), (-0.12, 0.04, 0.27), bl)
-    g.box((-0.158, -0.004, 0.035), (-0.152, 0.004, 0.10), (0.8, 0.8, 0.82), 0.3); g.box((-0.17, -0.02, 0.03), (-0.14, 0.02, 0.036), (0.7, 0.7, 0.72))
-    wheel = Geo().revolve([(0.0, -0.015), (0.075, -0.015), (0.075, 0.015), (0.0, 0.015)], 16, (0.5, 0.5, 0.52)); add(g, wheel, tr(0.215, 0, 0.21) @ ry(math.pi / 2))
-    g.box((-0.10, -0.046, 0.215), (0.08, -0.045, 0.245), gold, 0.2); g.revolve([(0.012, 0.27), (0.012, 0.33)], 6, (0.8, 0.8, 0.8), center=(0.02, 0, 0)); g.revolve([(0.022, 0.30), (0.022, 0.34)], 8, (0.85, 0.80, 0.70), center=(0.02, 0, 0)); return g
+    rbox(g, (-0.20, -0.09, 0), (0.20, 0.09, 0.03), bl, 0.008); rbox(g, (0.10, -0.06, 0.02), (0.185, 0.06, 0.255), bl, 0.02); rbox(g, (-0.195, -0.045, 0.19), (0.19, 0.045, 0.27), bl, 0.022); rbox(g, (-0.19, -0.04, 0.09), (-0.12, 0.04, 0.26), bl, 0.015)
+    limb(g, (-0.155, 0, 0.035), (-0.155, 0, 0.10), 0.004, 0.004, (0.8, 0.8, 0.82), 6, 0.3); g.box((-0.175, -0.022, 0.028), (-0.135, 0.022, 0.037), (0.7, 0.7, 0.72))
+    wheel_ = Geo().revolve([(1e-4, -0.015), (0.06, -0.015), (0.075, -0.008), (0.075, 0.008), (0.06, 0.015), (1e-4, 0.015)], 20, (0.5, 0.5, 0.52)); add(g, wheel_, tr(0.212, 0, 0.21) @ ry(math.pi / 2))
+    for sy in (-1, 1): g.box((-0.10, sy * 0.040, 0.215), (0.08, sy * 0.052, 0.245), gold, 0.2)
+    limb(g, (0.02, 0, 0.265), (0.02, 0, 0.33), 0.010, 0.010, (0.8, 0.8, 0.8), 8); limb(g, (0.02, 0, 0.30), (0.02, 0, 0.34), 0.022, 0.022, (0.85, 0.80, 0.70), 12); return g
 
 def cloth(w=3.0, d=1.2, col=(0.70, 0.66, 0.56), amp=0.05, seed=1, nx=26, ny=12, stripes=None):
-    """Stoffbahn mit Falten, liegt von x=0..w, y=-d/2..d/2 auf z=0 (stripes = Liste von Farben laengs)."""
-    rng = np.random.default_rng(seed); X, Y = np.meshgrid(np.linspace(0, w, nx), np.linspace(-d / 2, d / 2, ny))
+    """Stoffbahn mit Falten (glatt schattiert), liegt von x=0..w, y=-d/2..d/2 auf z=0 (stripes = Liste von Farben laengs)."""
+    rng = np.random.default_rng(seed); nx, ny = nx * 2 - 1, ny * 2 - 1; X, Y = np.meshgrid(np.linspace(0, w, nx), np.linspace(-d / 2, d / 2, ny))
     Z = amp * (np.sin(X * 5.1 + rng.uniform(0, 6)) * np.cos(Y * 4.3 + rng.uniform(0, 6)) + 0.6 * np.sin(X * 11.0 + Y * 6.0)) + amp * 1.6
     P = np.stack([X, Y, Z], -1); g = Geo()
-    for j in range(ny - 1):
-        c = col if stripes is None else stripes[j % len(stripes)]
-        Q = np.stack([P[j, :-1], P[j, 1:], P[j + 1, 1:], P[j + 1, :-1]], 1); g.quads(Q, c)
-    return g
+    if stripes is None: C = col
+    else: C = np.array([[stripes[(j // 2) % len(stripes)]] * (nx - 1) for j in range(ny - 1)], np.float32)
+    gitter(g, P, C, wrap=False, out=(w / 2, 0, -100.0)); return g
 
 def book(col=(0.45, 0.20, 0.16), w=0.16, d=0.23, t=0.035, open_=False):
     g = Geo()
-    if not open_: g.box((-w / 2, -d / 2, 0), (w / 2, d / 2, t), col); g.box((-w / 2 + 0.006, -d / 2 + 0.004, 0.004), (w / 2 + 0.002, d / 2 - 0.004, t - 0.004), (0.86, 0.83, 0.74))
+    if not open_:
+        e = min(0.006, t * 0.2); g.box((-w / 2, -d / 2, 0), (w / 2, d / 2, e), col); g.box((-w / 2, -d / 2, t - e), (w / 2, d / 2, t), col); g.box((-w / 2, -d / 2, 0), (-w / 2 + e, d / 2, t), col)
+        g.box((-w / 2 + e * 0.5, -d / 2 + 0.006, e * 0.5), (w / 2 - 0.006, d / 2 - 0.006, t - e * 0.5), (0.86, 0.83, 0.74))
     else:
         g.box((-w, -d / 2, 0), (w, d / 2, 0.012), col)
-        for k in (-1, 1): g.quads([[(0, -d / 2 + 0.006, 0.03), (k * (w - 0.008), -d / 2 + 0.006, 0.016), (k * (w - 0.008), d / 2 - 0.006, 0.016), (0, d / 2 - 0.006, 0.03)][::k]], (0.90, 0.87, 0.78), 0.12)
+        for k in (-1, 1): g.quads([[(0, -d / 2 + 0.006, 0.03), (k * (w - 0.008), -d / 2 + 0.006, 0.018), (k * (w - 0.008), d / 2 - 0.006, 0.018), (0, d / 2 - 0.006, 0.03)][::k]], (0.90, 0.87, 0.78), 0.12)
     return g
 
 def paper(w=0.21, d=0.30, col=(0.90, 0.88, 0.80), emi=0.15):
-    return Geo().box((-w / 2, -d / 2, 0), (w / 2, d / 2, 0.003), col, emi)
+    return Geo().box((-w / 2, -d / 2, 0), (w / 2, d / 2, 0.004), col, emi)
 
 def plate_set():
-    g = Geo(); g.revolve([(0.0, 0.0), (0.11, 0.0), (0.13, 0.018), (0.0, 0.012)], 14, (0.88, 0.86, 0.80)); g.revolve([(0.0, 0.0), (0.035, 0.0), (0.04, 0.09), (0.0, 0.085)], 10, (0.80, 0.84, 0.86), 0.1, center=(0.10, 0.17, 0)); return g
+    g = Geo(); g.revolve(_chaikin([(1e-4, 0.006), (0.07, 0.006), (0.125, 0.022), (0.13, 0.020), (0.075, 0.0), (1e-4, 0.0)], 1), 24, (0.88, 0.86, 0.80)); g.revolve([(1e-4, 0.0), (0.033, 0.0), (0.040, 0.085), (0.036, 0.085), (0.030, 0.012), (1e-4, 0.012)], 16, (0.84, 0.80, 0.70), 0.05, center=(0.10, 0.17, 0)); return g
 
 def bottle(col=(0.25, 0.40, 0.22)):
-    return Geo().revolve([(0.0, 0.0), (0.035, 0.0), (0.035, 0.17), (0.013, 0.23), (0.013, 0.29), (0.0, 0.29)], 10, col, 0.1)
+    return Geo().revolve(_chaikin([(1e-4, 0.0), (0.035, 0.0), (0.035, 0.16), (0.014, 0.225), (0.013, 0.285), (1e-4, 0.29)], 2), 16, col, 0.1)
 
 def crate(w=0.6, d=0.4, h=0.35, col=WOOD_L):
     g = Geo(); g.box((-w / 2, -d / 2, 0), (w / 2, d / 2, h), col)
-    for z in (0.08, h - 0.08): g.box((-w / 2 - 0.006, -d / 2 - 0.006, z - 0.03), (w / 2 + 0.006, d / 2 + 0.006, z + 0.03), tuple(c * 0.7 for c in col))
+    for z in (0.08, h - 0.08): g.box((-w / 2 - 0.012, -d / 2 - 0.012, z - 0.03), (w / 2 + 0.012, d / 2 + 0.012, z + 0.03), tuple(c * 0.7 for c in col))
     return g
 
 def gas_bottle(h=1.0, col=(0.62, 0.20, 0.14)):
-    g = Geo(); r = 0.15; g.revolve([(0.0, 0.0), (r, 0.0), (r, h * 0.82), (r * 0.7, h * 0.92), (0.04, h * 0.95), (0.04, h), (0.0, h)], 14, col); g.revolve([(r + 0.01, 0.02), (r + 0.01, 0.06)], 14, (0.2, 0.2, 0.2)); return g
+    g = Geo(); r = 0.15; g.revolve(_chaikin([(1e-4, 0.0), (r, 0.0), (r, h * 0.80), (r * 0.72, h * 0.92), (0.04, h * 0.95), (0.04, h), (1e-4, h)], 2), 24, col); g.revolve([(r + 0.012, 0.02), (r + 0.012, 0.07)], 24, (0.2, 0.2, 0.2)); return g
+
+def bausteine(seed=3):
+    """Ein Haeufchen bunter Holzbausteine (Kinderspielzeug), um den Ursprung auf z=0."""
+    g = Geo(); rng = np.random.default_rng(seed); cols = ((0.72, 0.22, 0.16), (0.24, 0.42, 0.26), (0.80, 0.62, 0.18), (0.22, 0.34, 0.58), (0.80, 0.42, 0.14))
+    for k, (x, y, z) in enumerate(((0, 0, 0), (0.09, 0.02, 0), (0.04, 0.10, 0), (0.045, 0.01, 0.07), (-0.11, 0.08, 0), (0.17, -0.09, 0))):
+        sub = rbox(Geo(), (-0.035, -0.035, 0), (0.035, 0.035, 0.07), cols[k % 5], 0.006); add(g, sub, tr(x, y, z) @ rz(rng.uniform(0, 1.5)))
+    return g
+
+def bild(w=0.7, h=0.5, col=(0.34, 0.40, 0.36), frame=WOOD_D):
+    """Wandbild: Rueckseite bei x=0, Front nach +x, Mitte im Ursprung."""
+    g = Geo(); rbox(g, (0.0, -w / 2, -h / 2), (0.03, w / 2, h / 2), frame, 0.008); g.box((0.01, -w / 2 + 0.05, -h / 2 + 0.05), (0.042, w / 2 - 0.05, h / 2 - 0.05), col, 0.08); return g
+
+def pflanze(h=0.9):
+    """Zimmerpflanze im Topf."""
+    g = Geo(); g.revolve(_chaikin([(1e-4, 0.0), (0.11, 0.0), (0.15, 0.26), (0.16, 0.27), (0.13, 0.28), (1e-4, 0.25)], 1), 18, (0.55, 0.30, 0.18)); rng = np.random.default_rng(2)
+    for k in range(9):
+        a = k * 2.4; t = rng.uniform(0.35, 0.9); tip = np.array([math.cos(a) * t * 0.38, math.sin(a) * t * 0.38, 0.27 + (h - 0.27) * (1.1 - t * 0.6)])
+        sub = Geo().sphere((0, 0, 0), 1.0, tuple(np.array((0.20, 0.36, 0.18)) * rng.uniform(0.8, 1.15)), 0.0, 10, 6); M, L = _axis((0, 0, 0.25), tip); add(g, sub, M @ tr(0, 0, L * 0.6) @ sc(0.07, 0.02, L * 0.45))
+    return g
 
 # ------------------------------------------------------------------------------------------------ Haus von aussen
-def house(w=9.0, d=8.0, h=5.6, col=(0.56, 0.52, 0.44), roof=(0.30, 0.17, 0.14), lit=((0, 0), (1, 1)), garage=False):
-    """Einfamilienhaus (Front nach -y). lit = erleuchtete Fenster als (Spalte, Geschoss)."""
-    g = Geo(); g.box((-w / 2, -d / 2, 0), (w / 2, d / 2, h), col); r = h + w * 0.40
-    P = np.array([[-w / 2 - 0.3, -d / 2 - 0.3, h], [w / 2 + 0.3, -d / 2 - 0.3, h], [w / 2 + 0.3, d / 2 + 0.3, h], [-w / 2 - 0.3, d / 2 + 0.3, h], [0, -d / 2 - 0.3, r], [0, d / 2 + 0.3, r]])
-    g.quads([P[[0, 4, 5, 3]], P[[1, 2, 5, 4]]], roof); g.tris([P[[0, 1, 4]], P[[2, 3, 5]]], tuple(c * 0.9 for c in col))
-    g.box((w / 4 - 0.3, -0.3, h + 1.0), (w / 4 + 0.3, 0.3, r + 0.5), (0.36, 0.24, 0.20))
+def house(w=9.0, d=8.0, h=5.6, col=(0.56, 0.52, 0.44), roof=(0.30, 0.17, 0.14), lit=((0, 0), (1, 1)), garage=False, detail=True):
+    """Einfamilienhaus (Front nach -y, Giebel vorn und hinten). lit = erleuchtete Fenster der Front als (Spalte, Geschoss).
+    detail=False: ohne Sprossen, Seitenfenster, Sockel (fuer Fernsichten, in denen Feines nur flimmern wuerde).
+    Dach als Platte mit Ueberstand, Giebel in der Wandebene, Fenster als vorstehende Kaesten – keine deckungsgleichen Flaechen."""
+    g = Geo(); ov = 0.35; k = 0.40 * w / (w / 2 + ov); r = h + 0.40 * w; hw = h + ov * k - 0.03; fr = (0.80, 0.78, 0.72); dkw = tuple(c * 0.9 for c in col)
+    g.quads([[(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, -d / 2, hw), (-w / 2, -d / 2, hw)], [(w / 2, -d / 2, 0), (w / 2, d / 2, 0), (w / 2, d / 2, hw), (w / 2, -d / 2, hw)],
+             [(w / 2, d / 2, 0), (-w / 2, d / 2, 0), (-w / 2, d / 2, hw), (w / 2, d / 2, hw)], [(-w / 2, d / 2, 0), (-w / 2, -d / 2, 0), (-w / 2, -d / 2, hw), (-w / 2, d / 2, hw)]], col)
+    zt = r - 0.03 - 0.0; g.tris([[(-w / 2, -d / 2, hw), (w / 2, -d / 2, hw), (0, -d / 2, zt)], [(w / 2, d / 2, hw), (-w / 2, d / 2, hw), (0, d / 2, zt)]], dkw)
+    th = 0.16; ye = d / 2 + ov; xe = w / 2 + ov                                              # Dachplatte: oben, unten, Raender
+    for sx in (-1, 1):
+        a0, a1 = np.array([sx * xe, -ye, h]), np.array([0.0, -ye, r]); b0, b1 = np.array([sx * xe, ye, h]), np.array([0.0, ye, r]); dn = np.array([0, 0, -th])
+        g.quads([[a0, a1, b1, b0]], roof); g.quads([[a0 + dn, a1 + dn, b1 + dn, b0 + dn]], tuple(c * 0.6 for c in roof))
+        g.quads([[a0, b0, b0 + dn, a0 + dn], [a0, a1, a1 + dn, a0 + dn], [b0, b1, b1 + dn, b0 + dn]], tuple(c * 0.75 for c in roof))
+    cx = w / 4; zc = h + (xe - cx) * k; g.box((cx - 0.32, -0.32, zc - 0.6), (cx + 0.32, 0.32, r + 0.55), (0.36, 0.24, 0.20)); g.box((cx - 0.38, -0.38, r + 0.55), (cx + 0.38, 0.38, r + 0.67), (0.26, 0.18, 0.16))
+    if detail: g.box((-w / 2 - 0.04, -d / 2 - 0.04, 0.0), (w / 2 + 0.04, d / 2 + 0.04, 0.45), tuple(c * 0.62 for c in col))   # Sockel
+    def fenster(P0, U, n_, x, z, ww=1.1, hh=1.3, on=False):
+        """Fenster als Kasten: Rahmen 5 cm vor der Wand, Glas 2 cm davor, Sprossen 2 cm davor."""
+        P0, U, n_ = np.asarray(P0, float), np.asarray(U, float), np.asarray(n_, float); Z = np.array([0, 0, 1.0])
+        def bx(u0, u1, z0, z1, o0, o1, c, e=0.0):
+            a = P0 + U * u0 + Z * z0 + n_ * o0; b = P0 + U * u1 + Z * z1 + n_ * o1; g.box(tuple(np.minimum(a, b)), tuple(np.maximum(a, b)), c, e)
+        bx(x - ww / 2 - 0.08, x + ww / 2 + 0.08, z - 0.08, z + hh + 0.08, -0.05, 0.05, fr)
+        bx(x - ww / 2, x + ww / 2, z, z + hh, -0.02, 0.07, (1.0, 0.78, 0.44) if on else (0.05, 0.07, 0.11), 1.35 if on else 0.0)
+        if detail: bx(x - 0.04, x + 0.04, z, z + hh, 0.0, 0.09, fr); bx(x - ww / 2, x + ww / 2, z + hh * 0.60, z + hh * 0.60 + 0.07, 0.0, 0.088, fr)
+    F0, FU, Fn = (0, -d / 2, 0), (1, 0, 0), (0, -1, 0)
     for fl in range(2):
         for c in range(3):
             x = -w / 2 + (c + 0.5) * w / 3; z = 1.0 + fl * 2.7
-            if fl == 0 and c == 1: g.box((x - 0.5, -d / 2 - 0.05, 0), (x + 0.5, -d / 2, 2.1), WOOD_D); continue
-            on = (c, fl) in lit; g.box((x - 0.62, -d / 2 - 0.04, z - 0.06), (x + 0.62, -d / 2, z + 1.36), (0.80, 0.78, 0.72))
-            g.box((x - 0.55, -d / 2 - 0.06, z), (x + 0.55, -d / 2 - 0.04, z + 1.3), (1.0, 0.78, 0.44) if on else (0.05, 0.07, 0.11), 1.6 if on else 0.0); g.box((x - 0.02, -d / 2 - 0.07, z), (x + 0.02, -d / 2 - 0.05, z + 1.3), (0.80, 0.78, 0.72))
-    g.box((-0.02, -d / 2 - 0.06, h + 0.9), (0.9 - 0.02, -d / 2 - 0.04, h + 1.9), (0.05, 0.07, 0.11))                    # Dachfenster im Giebel
-    if garage: g.box((w / 2, -d / 2 + 1.0, 0), (w / 2 + 3.4, d / 2 - 1.0, 2.5), tuple(c * 0.85 for c in col)); g.box((w / 2 + 0.3, -d / 2 + 0.94, 0), (w / 2 + 3.1, -d / 2 + 1.0, 2.1), WOOD_D)
+            if z + 1.4 > hw: continue
+            if fl == 0 and c == 1:
+                g.box((x - 0.60, -d / 2 - 0.05, 0), (x + 0.60, -d / 2 + 0.05, 2.18), fr); g.box((x - 0.50, -d / 2 - 0.075, 0.0), (x + 0.50, -d / 2, 2.1), WOOD_D)
+                if detail: g.box((x - 0.75, -d / 2 - 0.55, 0), (x + 0.75, -d / 2 - 0.03, 0.16), (0.42, 0.40, 0.38)); g.sphere((x + 0.36, -d / 2 - 0.095, 1.05), 0.04, (0.7, 0.66, 0.5), 0.0, 8, 6)
+                continue
+            fenster(F0, FU, Fn, x, z, on=(c, fl) in lit)
+    if r - h > 2.6: fenster(F0, FU, Fn, 0.0, h + 0.75, 0.9, 1.0)                                  # Giebelfenster
+    if detail:
+        for sx in (-1, 1):
+            for fl in range(2):
+                for yy in (-d / 4, d / 4):
+                    if sx > 0 and garage and fl == 0: continue
+                    if 1.0 + fl * 2.7 + 1.4 < hw: fenster((sx * w / 2, 0, 0), (0, 1, 0), (sx, 0, 0), yy, 1.0 + fl * 2.7)
+        for fl in range(2):
+            for c in range(3):
+                if 1.0 + fl * 2.7 + 1.4 < hw: fenster((0, d / 2, 0), (1, 0, 0), (0, 1, 0), -w / 2 + (c + 0.5) * w / 3, 1.0 + fl * 2.7)
+    if garage:
+        gc = tuple(c * 0.85 for c in col); g.box((w / 2 - 0.05, -d / 2 + 1.0, 0), (w / 2 + 3.4, d / 2 - 1.0, 2.5), gc); g.box((w / 2 - 0.02, -d / 2 + 0.85, 2.48), (w / 2 + 3.55, d / 2 - 0.85, 2.62), tuple(c * 0.55 for c in col))
+        g.box((w / 2 + 0.3, -d / 2 + 0.93, 0), (w / 2 + 3.1, -d / 2 + 1.05, 2.1), WOOD_D)
     return g
 
 # ------------------------------------------------------------------------------------------------ Auto, Haenger
 def wheel(r=0.29, wd=0.17):
-    g = Geo(); sub = Geo().revolve([(0.0, -wd / 2), (r, -wd / 2), (r, wd / 2), (0.0, wd / 2)], 14, (0.06, 0.06, 0.07)); sub.revolve([(0.0, wd / 2), (r * 0.55, wd / 2 + 0.01), (0.0, wd / 2 + 0.012)], 10, (0.62, 0.62, 0.64))
-    sub.revolve([(0.0, -wd / 2 - 0.012), (r * 0.55, -wd / 2 - 0.01), (0.0, -wd / 2)], 10, (0.62, 0.62, 0.64)); add(g, sub, rx(math.pi / 2)); return g
+    """Rad um die y-Achse, Mitte im Ursprung: Reifen mit runden Schultern, Felge, Radkappe (beidseitig)."""
+    g = Geo(); t = (0.06, 0.06, 0.07); ch = (0.62, 0.62, 0.64); e = min(wd * 0.3, r * 0.2)
+    prof = _chaikin([(r * 0.60, -wd / 2), (r - e, -wd / 2), (r, -wd / 2 + e), (r, wd / 2 - e), (r - e, wd / 2), (r * 0.60, wd / 2)], 2); sub = Geo().revolve(prof, 24, t)
+    sub.revolve(_chaikin([(1e-4, wd / 2 + 0.012), (r * 0.30, wd / 2 + 0.010), (r * 0.56, wd / 2 - 0.012), (r * 0.62, wd / 2 - 0.02)], 1), 20, ch)
+    sub.revolve(_chaikin([(r * 0.62, -wd / 2 + 0.02), (r * 0.56, -wd / 2 + 0.012), (r * 0.30, -wd / 2 - 0.010), (1e-4, -wd / 2 - 0.012)], 1), 20, ch)
+    add(g, sub, rx(math.pi / 2)); return g
+
+def _ring(x, hw, z0, z1, n=32, p=3.6):
+    t = np.linspace(0, 2 * math.pi, n, endpoint=False); c, s_ = np.cos(t), np.sin(t); q = 2.0 / p
+    return np.stack([np.full(n, x), hw * np.sign(c) * np.abs(c) ** q, (z0 + z1) / 2 + (z1 - z0) / 2 * np.sign(s_) * np.abs(s_) ** q], 1)
+
+def _bogen(g, c, r, rt, col, a0=-0.25, a1=math.pi + 0.25, n=18, m=8, axis="y", side=1):
+    """Halbring (Radlauf, Schutzblech): Rohr mit Radius rt entlang eines Bogens mit Radius r um c in der xz-Ebene."""
+    A = np.linspace(a0, a1, n); B = np.linspace(0, 2 * math.pi, m, endpoint=False); c = np.asarray(c, float)
+    P = np.array([[c + np.array([math.cos(a) * (r + rt * math.cos(b)), side * rt * math.sin(b), math.sin(a) * (r + rt * math.cos(b))]) for b in B] for a in A])
+    gitter(g, P, col, wrap=True, out=c + np.array([0, 0, r * 0.3])); return g
 
 def car(col=(0.36, 0.52, 0.62), lights=True, people=2):
-    """Kleine Limousine der 1970er (allgemeines Modell, kein bestimmtes Fabrikat); Front nach +x, Raeder auf z=0."""
-    g = Geo(); L, Wd = 4.1, 1.56; dk = tuple(c * 0.75 for c in col); gl = (0.10, 0.14, 0.20)
-    def hull(xs, z0, z1, w0, w1, c, emi=0.0):
-        x0, x1 = xs; P = np.array([[x0, -w0 / 2, z0], [x1, -w0 / 2, z0], [x1, w0 / 2, z0], [x0, w0 / 2, z0], [x0 + (x1 - x0) * 0.0, -w1 / 2, z1], [x1, -w1 / 2, z1], [x1, w1 / 2, z1], [x0, w1 / 2, z1]])
-        g.quads([P[[0, 1, 5, 4]], P[[1, 2, 6, 5]], P[[2, 3, 7, 6]], P[[3, 0, 4, 7]], P[[4, 5, 6, 7]], P[[3, 2, 1, 0]]], c, emi)
-    hull((-L / 2, L / 2), 0.26, 0.86, Wd, Wd - 0.06, col)                                   # Unterbau
-    hull((L / 2 - 0.02, L / 2 + 0.06), 0.30, 0.50, Wd - 0.1, Wd - 0.1, (0.7, 0.7, 0.72)); hull((-L / 2 - 0.06, -L / 2 + 0.02), 0.30, 0.50, Wd - 0.1, Wd - 0.1, (0.7, 0.7, 0.72))
-    # Kabine: Trapez, Glas rundum
-    x0, x1, xt0, xt1 = -1.25, 0.72, -0.95, 0.38; z0, z1 = 0.86, 1.40; w0, w1 = Wd - 0.08, Wd - 0.34
-    P = np.array([[x0, -w0 / 2, z0], [x1, -w0 / 2, z0], [x1, w0 / 2, z0], [x0, w0 / 2, z0], [xt0, -w1 / 2, z1], [xt1, -w1 / 2, z1], [xt1, w1 / 2, z1], [xt0, w1 / 2, z1]])
-    g.quads([P[[0, 1, 5, 4]], P[[1, 2, 6, 5]], P[[2, 3, 7, 6]], P[[3, 0, 4, 7]]], gl, 0.05); g.quads([P[[4, 5, 6, 7]]], col)
-    for a, b in ((0, 4), (1, 5), (2, 6), (3, 7)): limb(g, P[a], P[b], 0.035, 0.035, dk, 6)
-    for sy in (-1, 1): limb(g, (-0.22, sy * w0 / 2, z0), (-0.26, sy * w1 / 2, z1), 0.03, 0.03, dk, 6)
-    for i in range(people):                                                               # Koepfe hinter dem Glas
-        sy = (0.34, -0.34, 0.30, -0.30)[i]; x = 0.0 if i < 2 else -0.75; g.sphere((x, sy, 1.20), 0.11, SKIN, 0.0, 10, 6); g.box((x - 0.14, sy - 0.2, 0.86), (x + 0.10, sy + 0.2, 1.08), (0.30, 0.32, 0.40))
+    """Kleine Limousine der 1970er (allgemeines Modell, kein bestimmtes Fabrikat). FRONT = +x (Scheinwerfer bei x = +2,06,
+    Ruecklichter rot bei x = -2,06), Fahrerseite +y, Raeder auf z=0, Ursprung = Wagenmitte. Mit people > 0 sind die Seiten- und
+    die Frontscheibe offen, damit man die Insassen (hoechstens 4) sieht; mit people = 0 ist rundum dunkles Glas."""
+    g = Geo(); Wd = 1.56; dk = tuple(c * 0.72 for c in col); gl = (0.09, 0.12, 0.17); ch = (0.70, 0.70, 0.72); hw = Wd / 2
+    st = [(-2.05, 0.60, 0.42, 0.74), (-2.02, 0.70, 0.34, 0.81), (-1.85, 0.765, 0.28, 0.85), (-1.20, 0.78, 0.26, 0.86), (0.75, 0.78, 0.26, 0.86), (1.55, 0.77, 0.27, 0.83), (1.97, 0.71, 0.33, 0.78), (2.05, 0.60, 0.42, 0.70)]
+    P = np.array([_ring(*a) for a in st]); gitter(g, P, col, wrap=True)
+    for i in (0, -1): c = P[i].mean(0); g.tris([[c, P[i][j], P[i][(j + 1) % 32]] for j in range(32)], col)
+    # Kabine: Ringe; Dach und Saeulen in Wagenfarbe, Scheiben dunkel (oder offen)
+    cs = [(0.84, 0.715, 0.70, 0.875), (0.40, 0.64, 0.70, 1.40), (-0.22, 0.64, 0.70, 1.40), (-0.30, 0.64, 0.70, 1.40), (-0.92, 0.64, 0.70, 1.40), (-1.34, 0.715, 0.70, 0.875)]
+    C = np.array([_ring(*a) for a in cs]); n = 32; tq = (np.arange(n) + 0.5) / n * 2 * math.pi
+    Q, QC = [], []; open_ = people > 0
+    for i in range(len(cs) - 1):
+        for j in range(n):
+            sn, cn = math.sin(tq[j]), math.cos(tq[j])
+            if sn < 0.05: continue                                                       # untere Haelfte steckt im Wagenkoerper
+            pillar = abs(abs(cn) - 0.72) < 0.10 and sn > 0; roofq = sn > 0.69; belt = sn < 0.30
+            if i in (0, 4): kind = "col" if (pillar or (sn > 0.97 and False)) else ("glass" if not belt else "col")
+            elif i == 2: kind = "col"
+            else: kind = "col" if (roofq or belt) else "glass"
+            if i in (0, 4) and roofq and not pillar: kind = "glass"
+            if kind == "glass" and open_ and i != 4: continue
+            Q.append((i, j)); QC.append(col if kind == "col" else gl)
+    du = np.roll(C, -1, 1) - np.roll(C, 1, 1); dv = np.gradient(C, axis=0); Nn = np.cross(du, dv); Nn /= np.maximum(np.linalg.norm(Nn, axis=2, keepdims=True), 1e-9)
+    if (Nn * (C - C.reshape(-1, 3).mean(0))).sum() < 0: Nn = -Nn
+    Tp, Tn, Tc = [], [], []
+    for (i, j), c in zip(Q, QC):
+        j1 = (j + 1) % n; q = [(i, j), (i, j1), (i + 1, j1), (i + 1, j)]
+        for tri in ((0, 1, 2), (0, 2, 3)): Tp.append([C[q[k]] for k in tri]); Tn.append([Nn[q[k]] for k in tri]); Tc.append(c)
+    _tris_n(g, Tp, Tn, np.array(Tc, np.float32))
+    if open_:                                                                           # Innenraum: dunkle Wanne, Sitze, Insassen
+        g.box((-1.20, -0.60, 0.80), (0.70, 0.60, 0.872), (0.10, 0.10, 0.11))
+        for x in (0.05, -0.80): rbox(g, (x - 0.30, -0.58, 0.86), (x - 0.16, 0.58, 1.20), (0.20, 0.17, 0.15), 0.04)
+        coats = ((0.30, 0.36, 0.50), (0.62, 0.34, 0.30), (0.62, 0.46, 0.20), (0.30, 0.44, 0.64)); hairs = ((0.22, 0.17, 0.12), (0.34, 0.22, 0.12), (0.30, 0.22, 0.13), (0.34, 0.25, 0.14))
+        for i in range(min(people, 4)):
+            sy = (0.32, -0.32, 0.30, -0.30)[i]; x = 0.02 if i < 2 else -0.82; hr = 0.105 if i < 2 else 0.095
+            add(g, Geo().sphere((0, 0, 0), 1.0, coats[i], 0.0, 16, 10), tr(x, sy, 0.92) @ sc(0.13, 0.20, 0.20))
+            Hd = tr(x + 0.02, sy, 1.17 if i < 2 else 1.13); add(g, Geo().sphere((0, 0, 0), 1.0, SKIN, 0.0, 20, 12), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.1)); add(g, _hair(Hd, hr, 1.0, hairs[i], "bob" if i == 1 else "kurz"))
+        limb(g, (0.42, 0.32, 0.98), (0.36, 0.32, 1.02), 0.15, 0.15, (0.08, 0.08, 0.09), 14)   # Lenkrad (Fahrer links = +y)
     for sx in (-1.22, 1.28):
-        for sy in (-1, 1): add(g, wheel(), tr(sx, sy * (Wd / 2 - 0.06), 0.29))
-    if lights:
         for sy in (-1, 1):
-            g.sphere((L / 2 + 0.01, sy * 0.56, 0.62), 0.09, (1.0, 0.93, 0.70), 5.0, 8, 6); g.box((-L / 2 - 0.02, sy * 0.60 - 0.09, 0.56), (-L / 2, sy * 0.60 + 0.09, 0.68), (1.0, 0.12, 0.08), 2.2)
+            add(g, wheel(), tr(sx, sy * (hw - 0.06), 0.29)); _bogen(g, (sx, sy * (hw - 0.012), 0.29), 0.345, 0.032, dk, side=sy)
+            ang = np.linspace(-0.25, math.pi + 0.25, 19); c0 = np.array([sx, sy * (hw + 0.004), 0.29])                    # dunkler Radkasten (Faecher)
+            g.tris([[c0, c0 + 0.35 * np.array([math.cos(a), 0, math.sin(a)]), c0 + 0.35 * np.array([math.cos(b), 0, math.sin(b)])] for a, b in zip(ang[:-1], ang[1:])], (0.05, 0.05, 0.06))
+    for sx in (-1, 1): rbox(g, (sx * 2.01 - 0.07, -0.75, 0.33), (sx * 2.01 + 0.07, 0.75, 0.445), ch, 0.03)               # Stossstangen
+    rbox(g, (1.96, -0.40, 0.50), (2.055, 0.40, 0.70), (0.10, 0.10, 0.11), 0.015)                                         # Kuehlergrill
+    for z in (0.55, 0.60, 0.65): g.box((2.05, -0.38, z - 0.012), (2.066, 0.38, z + 0.012), ch)
+    rbox(g, (-2.10, -0.22, 0.46), (-2.07, 0.22, 0.56), (0.86, 0.84, 0.76), 0.006, 0.1)                                   # Kennzeichen hinten
+    e_h, e_r = (5.0, 2.2) if lights else (0.0, 0.0)
+    for sy in (-1, 1):
+        add(g, Geo().sphere((0, 0, 0), 1.0, ch, 0.0, 16, 8), tr(1.97, sy * 0.56, 0.62) @ sc(0.07, 0.115, 0.115))
+        add(g, Geo().sphere((0, 0, 0), 1.0, (1.0, 0.93, 0.70) if lights else (0.80, 0.80, 0.74), e_h, 16, 8), tr(2.0, sy * 0.56, 0.62) @ sc(0.065, 0.09, 0.09))
+        rbox(g, (-2.075, sy * 0.60 - 0.11, 0.55), (-1.98, sy * 0.60 + 0.11, 0.69), (1.0, 0.12, 0.08) if lights else (0.50, 0.08, 0.06), 0.02, e_r)
+        rbox(g, (0.52, sy * 0.80 - 0.05, 0.86), (0.58, sy * 0.80 + 0.05, 0.93), dk, 0.015)                               # Aussenspiegel
     return g
 
 def beams(L=28.0):
@@ -301,16 +657,31 @@ def beams(L=28.0):
     return g
 
 def trailer(tarp=(0.34, 0.36, 0.30), load=0.55):
-    """Einachsiger Haenger mit Plane (Kupplung bei x=+1.9; an das Autoheck x=-2.1 setzen)."""
-    g = Geo(); g.box((-1.1, -0.72, 0.42), (1.1, 0.72, 0.80), (0.30, 0.31, 0.33)); P = np.array([[-1.12, -0.74, 0.80], [1.12, -0.74, 0.80], [1.12, 0.74, 0.80], [-1.12, 0.74, 0.80], [-0.9, -0.5, 0.80 + load], [0.9, -0.5, 0.80 + load], [0.9, 0.5, 0.80 + load], [-0.9, 0.5, 0.80 + load]])
-    g.quads([P[[0, 1, 5, 4]], P[[1, 2, 6, 5]], P[[2, 3, 7, 6]], P[[3, 0, 4, 7]], P[[4, 5, 6, 7]]], tarp)
-    limb(g, (1.1, 0, 0.46), (1.9, 0, 0.46), 0.03, 0.03, (0.2, 0.2, 0.22), 6)
-    for sy in (-1, 1): add(g, wheel(0.27, 0.15), tr(-0.1, sy * 0.80, 0.27)); g.box((-1.12, sy * 0.55 - 0.07, 0.50), (-1.10, sy * 0.55 + 0.07, 0.60), (1.0, 0.12, 0.08), 1.8)
+    """Einachsiger Haenger mit Plane. Deichsel/Kupplung bei x=+1.9 (= vorn, Fahrtrichtung +x), Ruecklichter bei x=-1.12;
+    an das Autoheck setzen: put(g, trailer(), -2.1 - 1.95, 0)."""
+    g = Geo(); bc = (0.30, 0.31, 0.33); rbox(g, (-1.1, -0.72, 0.42), (1.1, 0.72, 0.80), bc, 0.02)
+    def rr(z, a, b, n=28, p=5.0):
+        t = np.linspace(0, 2 * math.pi, n, endpoint=False); c, s_ = np.cos(t), np.sin(t); q = 2.0 / p; return np.stack([a * np.sign(c) * np.abs(c) ** q, b * np.sign(s_) * np.abs(s_) ** q, np.full(n, z)], 1)
+    P = np.array([rr(0.78, 1.125, 0.745), rr(0.80 + load * 0.45, 1.10, 0.72), rr(0.80 + load * 0.86, 1.02, 0.62), rr(0.80 + load, 0.80, 0.42)]); gitter(g, P, tarp, wrap=True)
+    c = P[-1].mean(0); g.tris([[c, P[-1][j], P[-1][(j + 1) % 28]] for j in range(28)], tarp)
+    limb(g, (1.08, 0.45, 0.46), (1.82, 0, 0.46), 0.028, 0.028, (0.2, 0.2, 0.22), 8); limb(g, (1.08, -0.45, 0.46), (1.82, 0, 0.46), 0.028, 0.028, (0.2, 0.2, 0.22), 8); limb(g, (1.75, 0, 0.46), (1.92, 0, 0.46), 0.04, 0.04, (0.2, 0.2, 0.22), 10)
+    limb(g, (1.45, 0, 0.44), (1.45, 0, 0.12), 0.02, 0.02, (0.2, 0.2, 0.22), 6)                                             # Stuetzrad-Stange
+    for sy in (-1, 1):
+        add(g, wheel(0.27, 0.15), tr(-0.1, sy * 0.82, 0.27)); _bogen(g, (-0.1, sy * 0.82, 0.27), 0.33, 0.035, bc, a0=0.1, a1=math.pi - 0.1, side=sy)
+        P2 = np.array([[(-0.1 + math.cos(a) * 0.33, sy * (0.82 + o), 0.27 + math.sin(a) * 0.33) for o in (-0.10, 0.10)] for a in np.linspace(0.1, math.pi - 0.1, 14)]); gitter(g, P2, bc, wrap=False, out=(-0.1, sy * 0.82, 0.27))
+        rbox(g, (-1.135, sy * 0.55 - 0.08, 0.49), (-1.08, sy * 0.55 + 0.08, 0.61), (1.0, 0.12, 0.08), 0.015, 1.8)
     return g
 
 def motorbike(col=(0.5, 0.12, 0.10)):
-    g = Geo()
-    for sx in (-0.68, 0.68): add(g, wheel(0.30, 0.09), tr(sx, 0, 0.30))
-    limb(g, (-0.68, 0, 0.30), (0.0, 0, 0.45), 0.04, 0.05, (0.2, 0.2, 0.22), 6); limb(g, (0.68, 0, 0.30), (0.42, 0, 0.95), 0.03, 0.03, (0.6, 0.6, 0.62), 6)
-    g.box((-0.15, -0.14, 0.62), (0.38, 0.14, 0.84), col); g.box((-0.62, -0.13, 0.70), (-0.12, 0.13, 0.80), (0.10, 0.10, 0.11)); g.box((-0.1, -0.12, 0.30), (0.25, 0.12, 0.60), (0.35, 0.35, 0.37))
-    limb(g, (0.42, -0.30, 0.98), (0.42, 0.30, 0.98), 0.016, 0.016, (0.6, 0.6, 0.62), 6); g.sphere((0.52, 0, 0.86), 0.085, (1.0, 0.93, 0.70), 5.0, 8, 6); return g
+    """Kleines Motorrad/Moped, Front nach +x (Scheinwerfer bei x = +0,55), Sitz bei x = -0,62..-0,12 auf 0,80 m."""
+    g = Geo(); st = (0.2, 0.2, 0.22); ch = (0.6, 0.6, 0.62)
+    for sx in (-0.68, 0.68): add(g, wheel(0.30, 0.09), tr(sx, 0, 0.30)); _bogen(g, (sx, 0, 0.30), 0.335, 0.03, col, a0=0.5 if sx > 0 else 0.3, a1=2.5 if sx > 0 else 2.9, m=6)
+    limb(g, (-0.68, 0, 0.30), (0.0, 0, 0.45), 0.035, 0.045, st, 8); limb(g, (0.0, 0, 0.45), (0.30, 0, 0.74), 0.035, 0.035, st, 8); limb(g, (-0.55, 0, 0.70), (-0.68, 0, 0.30), 0.02, 0.02, st, 6)
+    for sy in (-1, 1): limb(g, (0.68, sy * 0.07, 0.30), (0.42, sy * 0.07, 0.95), 0.022, 0.022, ch, 8)                       # Gabel
+    add(g, Geo().sphere((0, 0, 0), 1.0, col, 0.0, 20, 12), tr(0.12, 0, 0.74) @ sc(0.30, 0.15, 0.13))                         # Tank
+    rbox(g, (-0.62, -0.13, 0.70), (-0.12, 0.13, 0.80), (0.10, 0.10, 0.11), 0.04); rbox(g, (-0.12, -0.12, 0.30), (0.26, 0.12, 0.60), (0.35, 0.35, 0.37), 0.04)
+    capsule(g, (-0.05, -0.15, 0.32), (-0.72, -0.15, 0.36), 0.035, 0.045, ch, 10)                                             # Auspuff
+    limb(g, (0.42, -0.30, 0.98), (0.42, 0.30, 0.98), 0.016, 0.016, ch, 8)
+    for sy in (-1, 1): capsule(g, (0.42, sy * 0.24, 0.98), (0.42, sy * 0.33, 0.98), 0.024, 0.024, (0.08, 0.08, 0.09), 8)
+    add(g, Geo().sphere((0, 0, 0), 1.0, ch, 0.0, 14, 8), tr(0.47, 0, 0.86) @ sc(0.09, 0.095, 0.095)); add(g, Geo().sphere((0, 0, 0), 1.0, (1.0, 0.93, 0.70), 5.0, 14, 8), tr(0.50, 0, 0.86) @ sc(0.07, 0.078, 0.078))
+    rbox(g, (-0.70, -0.04, 0.66), (-0.63, 0.04, 0.72), (1.0, 0.12, 0.08), 0.01, 1.5); return g

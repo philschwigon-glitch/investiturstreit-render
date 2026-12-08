@@ -199,15 +199,42 @@ uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis
 uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
 uniform vec3 addc;                             // Aufleuchten (wird addiert, mit Randbetonung)
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
+uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
+uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
+const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
+                             vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
 out vec4 f;
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
   vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0);
+  float sh0 = 1.0; float rimI = 0.0;
+  if (inn > 0.0) {
+    L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
+    rimI = 1.0 - abs(dot(N, normalize(eye - vp))); rimI = rimI * rimI * rimI;
+    if (shOn > 0.0) {                                      // Schattenkarte des Lichts 0: 12 weiche Proben, Tiefe folgt der Empfaengerflaeche
+      vec3 ld0 = normalize(pl[0].xyz - vp);
+      vec4 s = shVP * vec4(vp + N * 0.022 + ld0 * 0.012, 1.0);
+      vec3 u = s.xyz / max(s.w, 1e-4) * 0.5 + 0.5; vec3 ux = dFdx(u), uy = dFdy(u);
+      if (s.w > 0.05 && u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
+        float det = ux.x * uy.y - ux.y * uy.x; vec2 dz = vec2(0.0);
+        if (abs(det) > 1e-12) dz = vec2(uy.y * ux.z - ux.y * uy.z, ux.x * uy.z - uy.x * ux.z) / det;
+        float rad = shSoft / s.w; float acc = 0.0;
+        for (int k = 0; k < 12; k++) { vec2 o = PD[k] * rad; acc += texture(shTex, vec3(u.xy + o, u.z + clamp(dot(o, dz), -0.02, 0.02))); }
+        sh0 = mix(1.0, acc / 12.0, shOn);
+      }
+    }
+  }
   for (int i = 0; i < 4; i++) {
     vec3 d = pl[i].xyz - vp; float r = length(d);
-    float a = clamp(1.0 - r / pl[i].w, 0.0, 1.0);
-    L += plc[i] * a * a * (0.35 + 0.65 * max(dot(N, d / max(r, 1e-4)), 0.0));
+    float a = clamp(1.0 - r / pl[i].w, 0.0, 1.0); float nl = dot(N, d / max(r, 1e-4));
+    float k = a * a * (0.35 + 0.65 * max(nl, 0.0));
+    if (inn > 0.0) {                                       // Innenlicht: weicherer Abfall, umgreifendes Licht, Schatten, Randaufhellung
+      float sh = (i == 0) ? sh0 : 1.0; float wrap = clamp((nl + 0.25) / 1.25, 0.0, 1.0);
+      float kn = a * (0.28 + 0.72 * a) * (0.10 + (0.20 + 0.10 * rimI) * (0.4 + 0.6 * sh) + 0.74 * wrap * sh);
+      k = mix(k, kn, inn);
+    }
+    L += plc[i] * k;
   }
   vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
@@ -250,6 +277,8 @@ void main(){
   float edge = 1.0 - smoothstep(0.55, 1.0, abs(vside));
   f = vec4(col * emis, alpha * edge);
 }"""
+SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
+SH_FS = "#version 330\nvoid main(){}"
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
 uniform mat4 iVP; uniform vec3 eye; uniform vec3 fogCol; uniform vec3 zenith; uniform float stars; uniform float amount;
@@ -318,6 +347,8 @@ class Renderer:
         self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
                         fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
         self.lights = []; self.hide = 0.0; self._ib = {}
+        self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
+        self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
 
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
@@ -329,7 +360,32 @@ class Renderer:
             ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
             vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n)
             return (vao, n)
-        return (self.ctx.vertex_array(self.prog, spec), n)
+        vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
+        return (vao, n)
+
+    def shadow(self, pos=None, meshes=(), dir=(0, 0, -1), fov=150.0, soft=0.05, far=30.0, size=2048):
+        """Schattenkarte fuer das Punktlicht R.lights[0] (Innenszenen). VOR begin(cam, innen=True) aufrufen, je Bild oder einmal,
+        solange sich Licht und Netze nicht aendern. pos = Ort des Lichts (None = Schatten aus), meshes = Liste von Netzen oder
+        (Netz, M) – nur diese werfen Schatten (keine Exemplar-Netze). dir = Hauptrichtung (Vorgabe: nach unten, Deckenlampe),
+        fov = Oeffnung in Grad (was ausserhalb liegt, bleibt ohne Schatten), soft = Weichheit (Unschaerferadius in m in 1 m Abstand).
+        Ohne innen=True in begin() hat die Karte keine Wirkung; Aussenszenen bleiben unveraendert."""
+        if pos is None: self._sh = None; return
+        ctx = self.ctx
+        if self._shfbo is None or self._shfbo[2] != size:
+            if not hasattr(self, "sprog"): self.sprog = ctx.program(vertex_shader=SH_VS, fragment_shader=SH_FS)
+            t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
+            self._shfbo = (t, ctx.framebuffer(depth_attachment=t), size)
+        t, fb, _ = self._shfbo; pos = np.asarray(pos, float); d = np.asarray(dir, float); d = d / np.linalg.norm(d)
+        V = lookat(pos, pos + d, (0, 1, 0) if abs(d[1]) < 0.9 else (0, 0, 1)); P = perspective(fov, 1.0, 0.08, far); VP = P @ V
+        fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
+        self.sprog["VP"].write(VP.T.astype("f4").tobytes())
+        for m in meshes:
+            mesh, M = m if (isinstance(m, tuple) and len(m) == 2 and isinstance(m[1], np.ndarray)) else (m, None)
+            key = id(mesh[0])
+            if key not in self._vbo: continue
+            if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
+            self.sprog["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes()); self._svao[key].render()
+        self._sh = (VP, soft / (2.0 * math.tan(math.radians(fov) / 2)))
 
     def instances(self, mesh, inst):
         """Exemplare eines Netzes neu setzen (hoechstens so viele wie beim Anlegen)."""
@@ -351,8 +407,14 @@ class Renderer:
         return (vao, len(d), float(d[:, 7].max()))
 
     # -----------------------------------------------------------------------------------------------------
-    def begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0):
+    def begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0, innen=False):
+        """innen: False/0 = Licht wie bisher. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
+        R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber."""
         ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
+        inn = float(innen); self.prog["inn"].value = inn
+        if inn > 0 and self._sh is not None:
+            self.prog["shVP"].write(self._sh[0].T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
+        else: self.prog["shOn"].value = 0.0
         self.ms.use(); self.ms.clear(0, 0, 0, 1)
         ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
         e = self.env
