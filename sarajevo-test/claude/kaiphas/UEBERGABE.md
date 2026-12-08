@@ -5,40 +5,30 @@ Zuerst lesen: diese Datei, dann `CLAUDE.md` (Regeln), `quellen/rueckmeldung-1.md
 Repo `philschwigon-glitch/investiturstreit-render`, Branch `claude/kaiphas-video`, Ordner `sarajevo-test/claude/kaiphas`.
 Nach jedem Schritt committen und pushen, KEIN Pull Request.
 
-## 1. Stand
-- Erstes Prüfvideo (Fassung 1, alte Kulisse) liegt in `ausgabe/kaiphas-abschnitt1.mp4`. Rückmeldung 1: „schöne Basis“, aber
-  historisch viel genauer, Tempel/Stadt/Figuren deutlich besser, „Meisterwerk“, die 1:27 maximal aufwerten.
-- Neue Kulisse steht und ist gepusht: echtes Gelände (`data/hoehen-jerusalem.npz`, heutiger Boden!), Plattform nach
-  OSM-Umriss, Tempelberg `tempel2.py`, Stadt `stadt2.py`, Sonnenschatten, Figuren `antike.py`, Gesamtkulisse `hof2.Hof2`.
-- `code/c00_hof.py` = Fassung 2 auf der neuen Kulisse, 14 Einstellungen, auf Standbildern geprüft, **aber auf die ALTE
-  Tonspur getaktet** (0–87,3 s). Es wurde davon KEIN Video fertig gerendert (zwei Läufe abgebrochen, weil erst die
-  Wortzeiten, dann die Tonspur wechselten). `code/alt_c00_hof_fassung1.py` = alte Fassung, nur zum Nachschlagen.
-- Neue Tonspur v2 liegt als `audio/Kaiphas_komplett.mp3` (29:36,1), Wortzeiten v2 als `quellen/worte.tsv`
-  (Spracherkennung, wortgenau). Abschnitt 0:00–1:04 neu gesprochen; ab 1:04 alles 2,13 s früher als bisher; 0:00–0:36
-  kein fester Versatz. **Alle Zeiten in `szenenplan.md`, `faktencheck.md`, `werkzeug/schnittfassung.py` (TEIL: hof 0–87,3)
-  und im Kopf von c00 gehören noch zur alten Tonspur.**
-- Letzter Commit vor dieser Datei: `b882cba` (c00 Fassung 2, Rückmeldung 2).
+## 0. Anspruch (Rückmeldung 4, gilt für jede Entscheidung)
+Philipp will **ein echtes Meisterwerk von Animationsvideo, das die Zuschauer richtig packt, nicht nur eine bessere Version von
+Ballonflucht**. Jede Entscheidung daran messen: Kamera, Licht, Bewegung, Timing auf die Sprache, Details, die man beim zweiten
+Hinsehen entdeckt. Genauigkeit vor Effekt bleibt die Regel.
+Look (entschieden): stilisierter Animationsfilm – schlanke, elegante, gesichtslose Figuren, große ruhige Stofffalten, warmes
+Gegenlicht, Dunst, malerischer Himmel. Das Zielbild wird nicht eingebaut. Auf dem Tempelberg barfuß, Fransen nur angedeutet.
 
-## 2. Sofort zu tun in c00 (Rückmeldung 3)
-1. Szene endet neu bei **85,2 s** (nächster Satz „Caiaphas knows“ 85,42). `A1`, `TEIL` in `schnittfassung.py` anpassen.
-2. Einblendungen und Schnitte auf v2 legen. Wortanfänge v2: court 3,74 | packed 4,62 | pilgrims 6,80 | Egypt 9,48 |
-   Syria 10,42 | Rome 11,44 | four 12,64 | Passover 13,78 | edge 15,42 | Caiaphas 19,72 | high priest 21,24 |
-   looking up 26,94/27,38 | roofs 28,56 | all around 29,98 | soldiers 31,88 | armed 33,32 | Romans 34,54 | you can tell 36,04 |
-   robes 38,62 | sacred vestments 39,74/40,14 | aren't kept 41,44 | locked 43,96 | Roman fortress 44,78/45,18 | seven 47,44 |
-   festival 48,68 | collect 50,02 | after 51,14 | hands back 52,22/52,64 | belongs 55,56 | Rome 56,22 | takes 57,48 |
-   taxes 57,86 | Rome decides 58,78 | high priest 60,12 | Rome decides 61,34 | dressed 63,16 | city 64,80 | Passover 68,28 |
-   festival 69,82 | freed 71,76 | slavery 72,88 | Egypt 73,70 | 100,000 74,92 | singing 77,98 | freedom 78,82 |
-   soldiers 80,36 | above 83,68 | heads 84,20.
-3. Einstellung 5 (bisher 36,55–42,67: Kaiphas nah, Ornat erscheint durchscheinend neben ihm) **ersetzen**: Der Satz heißt
-   jetzt „just from his robes“. Keine Kleidung an Kaiphas zeigen, sondern die **Übergabe der Gewänder in der Burg
-   Antonia** (Kammer/Truhe im Turm, römischer Offizier, Priester, Siegel prüfen – Josephus Ant. 18,90–95; Ant. 15,403 f.).
-   Dafür fehlt noch ein Innenraum (neu bauen, z. B. mit `innen.py`; Einrichtung = Annahme, klein kennzeichnen). `A.hoherpriester()`
-   liefert den Ornat mit benannten Teilen (`.teile`) – als Gewand auf Ständer/in der Truhe nutzbar, nicht am Mann.
-   Kaiphas bleibt überall in weißem Leinen (`A.kaiphas`).
-4. Achtung Datum: An diesem Montag (4 Tage vor dem Fest) waren die Gewänder nach der 7-Tage-Regel schon herausgegeben;
-   die Leiste in Einstellung 7 zeigt das („THIS MONDAY“). Die Übergabe also als Vorgang/Regel zeigen, nicht als „jetzt“.
-5. Rendern, `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`, committen, pushen, senden, auf
-   Rückmeldung warten.
+## 1. Stand (9.12.2026)
+- **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
+  `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton). Wartet auf Rückmeldung.
+- Look-Vergleich alt/neu an gleicher Kamera: `ausgabe/look-ab-kaiphas.jpg`, `ausgabe/look-ab-menge.jpg`.
+- Neu: `code/gestalt.py` (Figuren), `code/kammer.py` (Kammer der Gewänder in der Antonia), Renderer `drei.py` stark erweitert.
+- Annahmen gesammelt in `quellen/entscheidungen.md`. Rückmeldung 4 wörtlich in `quellen/rueckmeldung-4.md`.
+- Zeiten in `szenenplan.md` und `faktencheck.md` gehören noch zur alten Tonspur (ab 1:04 jeweils −2,13 s).
+
+## 2. Einstellungen in c00 (Wortzeiten v2 stehen im Kopf von `c00_hof.py`)
+1a 0–3,5 Berg von Südwesten · 1b –6,6 in der Menge, Blick zum Heiligtum · 2 –15,1 Südtreppe, Herkunftskarte, Wochenleiste ·
+3 –26,7 Kaiphas von hinten im Gegenlicht · 4a –29,9 über seine Schulter, Zoom auf die Dachkante der Königlichen Halle ·
+4b –33,2 Totale mit roter Dachlinie · 4c –36,0 auf dem Dach · 5a –38,5 Kaiphas in weißem Leinen · 5b –41,4 Ornat in der Kammer,
+Teile benannt · 5c –44,65 Priester und Schatzmeister gehen, Tür fällt zu · 5d –47,2 Antonia von außen · 6 –53,55 Leiste
+„7 Tage vorher / Fest / Tag danach“ mit Weg · 7 –58,7 Karte Rom · 8 –61,1 Kaiphas, „appointed by Rome's governor“ ·
+9 –63,95 verschlossene Kammer · 10 –74,7 Stadt, Wochenleiste, Ägypten · 11 –80,0 Menge im Gegenlicht, „≈ 100,000“ ·
+12a –82,9 in der Menge · 12b –85,2 vom Dach über die Schulter eines Postens.
+Kaiphas trägt überall weißes Leinen; der Ornat erscheint nur als Gewand in der Kammer (Regel, nicht „jetzt“).
 
 ## 3. Regeln (gelten immer)
 - Genauigkeit vor Effekt. Angenommenes klein im Bild kennzeichnen. Drei Stufen: belegt / erschlossen / angenommen.
@@ -57,10 +47,19 @@ Abschnitt bauen → Kontrollbilder (`sheet`) kritisch prüfen → 720p-Prüfvide
 Rückmeldung wörtlich sichern → erst dann weiter. Geplant: zwei Prüfvideos fürs Ganze, dann Ton-Auswahl, dann 4K.
 
 ## 5. Technik
-- `code/drei.py`: Renderer (moderngl, EGL/llvmpipe). `Cam`, `Geo`, `R.mesh(geo, instanzen[x,y,z,s,r,g,b])`, `R.begin/draw/line/lines/end`,
-  `Overlay` (text, plate, line, dot, note), `R.sonne(meshes, mitte, radius, size, soft)` = Schattenkarte (sunTex, Einheit 6, PCF),
-  `R.hide` (blendet Instanzen vor der Kamera aus), `R.env`. Aufruf: `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`,
-  `OUTDIR` = Zielordner. Endshader derzeit ohne Gamma/Tonwertkurve (`pow(c, 1.0/1.0)`).
+- `code/drei.py`: Renderer (moderngl, EGL/llvmpipe). Farben der Netze sRGB, im Shader linearisiert; Licht linear; am Ende ACES +
+  sRGB (`R.look['belichtung']`, Hof: 0,55). Zwei Sonnen-Schattenkarten (`R.sonne(..., stufe=0` fern / `1` nah, `soft` in Metern),
+  16-fach gedrehtes PCF; SSAO halbe Auflösung; Höhennebel (`fog` in `R.begin`, `look['fogH']`, `look['fogZ']`); gemeinsame
+  Himmels-/Dunstfunktion `ATMO` (Horizont `env['fogCol']`, `zenith`, `hazeCol`, `hazeAmt`, Wolken `wolken`); Lichtstrahlen aus der
+  Schattenkarte (`look['vol']`, Farbe `env['volCol']`); Stoff-Randlicht `stoff`; Filmkorn. `R.time` vor jedem Bild setzen
+  (Wiegen der Menge im Vertex-Shader, `draw(..., sway=)`). Instanzen haben 8 Werte (x, y, z, Maß, r, g, b, Drehung).
+  Gute Endwerte außen: `R.end(bloom=0.22, thr=1.5, vig=0.30)`. Achtung: Nebel färbt zur Sonne hin rötlich – innen `fog=0`.
+- `code/gestalt.py`: Figuren als Drehkörper mit wenigen großen Falten, drei Feinheiten (`fein` 0/1/2), `pilger`, `priester`,
+  `kaiphas`, `soldat`, `menge_netz`; Gehphasen über `walk=k/12`. `antike.py` ist damit abgelöst (nur noch `alt_*` nutzt es).
+- `code/hof2.py`: `Hof2` – vor jedem Bild `h.setze_blick(b); h.vorbereiten(cam, t)`, dann `R.begin`, `h.draw`. Menge in Gruppen,
+  je Bild nach Entfernung auf drei Feinheiten verteilt; Läufer in der Gasse x ≈ −130…−125; Posten auf Wehrgang.
+- `code/kammer.py`: `Kammer(R).draw(cam, t, auf, raus)` … `R.end` … `fertig()` (stellt Hof-Licht wieder her).
+- Tempo: 2–3 s je Bild einzeln; vier Prozesse parallel über Zeitabschnitte, dann `ffmpeg concat`. 85 s ≈ gut 1 Stunde.
 - `code/innen.py`: `figur`, `put/place/rz/ry`, `gangphasen(key, n=16, tempo)` (Gehphasen – in Hof2 für Läufer genutzt, Menge steht).
 - `code/lage.py` (Rahmen: Meter, y entlang Westmauer, z=0 = 738 m; Ecken SW/SO/NO/NW), `berg.py` (Gelände, Umfassung, Quader),
   `tempel2.py` (Elle 0,525; Hallen, Königliche Halle, innerer Bezirk, Schranke, Südtreppe, Robinson-Bogen, Antonia [Größe angenommen]),
@@ -83,26 +82,27 @@ Rückmeldung 2:
 3. Pilgerstraße vom Siloah-Teich (ca. 600 m, 8 m breit, Läden, Stufen kurz/lang; „dated by coins, debated“), Wilson-Bogen als
    Brücke (13 m Spannweite, 15 m breit, Scheitel 735 m), Barclay-Tor (4 m über der Straße), Warren-Tor, Ladenstraße Westmauer,
    Mikwen, Osttor, Baustelle Südwest – **offen**. Altarrauch – **vorhanden**.
-4. Look: ACES + sRGB als A/B am selben Standbild, Höhennebel mit Sonnendunst statt cremiger Flecken, Lichtstrahlen aus sunTex,
-   SSAO – **offen** (als Nächstes nach c00-Umtaktung sinnvoll, weil es jedes Bild hebt).
+4. Look: ACES + sRGB, Höhennebel mit Sonnendunst, Lichtstrahlen, SSAO, weiche Schatten – **umgesetzt** (A/B in `ausgabe/`). Tilt-Shift/Schärfentiefe
+   ist eingebaut (`look['dof']`), aber nicht benutzt.
 5. Menge lebendig: 16 Phasengruppen, Gewichtsverlagerung im Vertex-Shader, Kopfdrehen, Blick zu Altar/Treppe, Silhouetten
-   (Frau mit Kopftuch, Kind, Mann im Mantel, Priester), kleine Gruppen – **offen** (Silhouetten Frau/Mantel/Kind gibt es schon in `antike.py`).
-Rückmeldung 3: Roben-Satz neu, Übergabe in der Antonia statt Kleidung an Kaiphas – **offen, siehe Abschnitt 2**. Tonspur/Wortzeiten v2 – **übernommen**.
+   (Frau mit Kopftuch, Kind, Mann im Mantel, Priester), kleine Gruppen – **teils umgesetzt**: Gruppen, sieben Silhouetten, Wiegen und Kopfdrehen im
+   Shader, Läufer und Treppenpilger gehen. Offen: die Masse geht nicht, niemand blickt gezielt zu Altar/Treppe.
+Rückmeldung 3: Roben-Satz neu, Übergabe in der Antonia statt Kleidung an Kaiphas – **umgesetzt** (Kammer, Einstellungen 5b/5c/9). Tonspur/Wortzeiten v2 – **übernommen**.
 Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A“) ist durch Rückmeldung 3 **überholt**.
 
 ## 7. Bekannte Schwächen (ehrlich)
-- Gelände modern und nur ~30 m aufgelöst; innerer Bezirk noch blockhaft (keine Säulengänge im Frauenhof, Kammern, Ornament);
-  Fassadenpilaster sind Deutung; Antonia-Größe angenommen.
-- Figuren stilisiert, gesichtslos; Mantel wirkt noch aufgesetzt; Menge steht starr; Pilger auf der Südtreppe stehen als Block.
-- Posten auf dem Dach: im Rotglühen wirken die Schilde rot und rund – prüfen (sollen lederbraun, oval sein).
-- Quellenstellen der Recherche sind überwiegend noch nicht am Wortlaut geprüft (geprüft: Gewänder, `quellen/wortlaut-gewaender.md`).
-  `quellen/entscheidungen.md` ist noch nicht geschrieben. `CLAUDE.md` beschreibt bei „Technik/Stand“ noch Fassung 1.
-- Offene Entscheidungen für den Nutzer in `faktencheck.md` Abschnitt A (16 Abweichungen, z. B. Tiberius/Capri 2.300 km).
+- Gelände modern und nur ~30 m aufgelöst; innerer Bezirk noch blockhaft; Fassadenpilaster sind Deutung; Antonia-Größe angenommen.
+- Dunst zur Sonne hin wirkt in Gegenlicht-Totalen noch rosa statt golden; Totalen (Anfang, Stadt) sind flau.
+- Die Masse der Menge steht (wiegt nur); Pilger auf der Südtreppe sind aus der Ferne Punkte.
+- Kaiphas-Nahaufnahmen (5a, 8) sind frontal beleuchtet, Weiß vor hellem Stein – wenig Kontrast.
+- Kammer: Ornat-Ständer schlicht, Schulterstücke des Efod grob; die Tür schließt, ohne dass eine Hand sie sichtbar führt.
+- Posten sind von unten klein; im Rotglühen wirken die Schilde rot.
+- Quellenstellen überwiegend noch nicht am Wortlaut geprüft (geprüft: Gewänder, `quellen/wortlaut-gewaender.md`).
+- Offene Entscheidungen für den Nutzer in `faktencheck.md` Abschnitt A.
 
 ## 8. Nächste Schritte
-1. c00 auf v2 umtakten, Roben-Einstellung als Übergabe in der Antonia bauen, 720p-Prüfvideo, senden, warten.
-2. Look-A/B (ACES, Dunst, SSAO) an einem Standbild zeigen und entscheiden lassen.
-3. Menge beleben; fehlende Bauten (Pilgerstraße, Wilson-Bogen, Tore, Läden); antikes Talprofil.
-4. `vast-lauf.sh` anpassen, billiger Schreibtest, eigene Maschine mieten, danach löschen.
-5. Liste der Higgsfield-Bilder vorschlagen (jedes einzeln freigeben lassen). `CLAUDE.md`, `szenenplan.md`, `entscheidungen.md` nachziehen.
-6. Dann c01–c16 (Zeiten v2), zwei Prüfvideos, Ton-Auswahl, 4K.
+1. Rückmeldung zum Prüfvideo abwarten, wörtlich nach `quellen/rueckmeldung-5.md`.
+2. Dunstfarbe im Gegenlicht, Kontrast der Nahaufnahmen, gehende Menge; fehlende Bauten (Pilgerstraße, Wilson-Bogen, Tore, Läden).
+3. `vast-lauf.sh` anpassen, eigene Maschine mieten (danach löschen) – lohnt ab c01, weil ein Bild hier 2–3 s kostet.
+4. Liste der Higgsfield-Bilder vorschlagen (jedes einzeln freigeben lassen). `szenenplan.md` auf v2-Zeiten ziehen.
+5. Dann c01–c16, zwei Prüfvideos, Ton-Auswahl, 4K.
