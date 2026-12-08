@@ -80,6 +80,8 @@ Rückmeldung wörtlich sichern → erst dann weiter. Geplant: zwei Prüfvideos f
      dann `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`.
   Die Maschine pusht mit einem Deploy-Schlüssel, der dort aus der Vast-Kontovariable `RENDER_DEPLOY_SEED` entsteht
   (`werkzeug/vast-schluessel.py`); nie Schlüsselmaterial ins Repo oder Protokoll. Der Ergebnis-Branch wird bei jedem Lauf überschrieben.
+  Getestet am 9.12.2026 auf zwei Karten (RTX 5080 voller Lauf; RTX 4080 Kurzlauf 8 s in 8 Stücken, alle Pushes ok, Zusammenhängen ok).
+  Einrichten der Maschine (apt, pip, Klon) dauert 2–4 Minuten, das Rendern selbst rund 1,5 s je Videosekunde.
   Ein Prozess braucht rund 3 GB RAM – `PAR` danach wählen. Stücke über 95 MB werden auf der Maschine nachkodiert (4K: mehr `TEILE`).
 - `code/innen.py`: `figur`, `put/place/rz/ry`, `gangphasen(key, n=16, tempo)` (Gehphasen – in Hof2 für Läufer genutzt, Menge steht).
 - `code/lage.py` (Rahmen: Meter, y entlang Westmauer, z=0 = 738 m; Ecken SW/SO/NO/NW), `berg.py` (Gelände, Umfassung, Quader),
@@ -121,7 +123,10 @@ Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A
 - Offene Entscheidungen für den Nutzer in `faktencheck.md` Abschnitt A.
 
 ## 8. Nächste Schritte
-1. Rückmeldung zum Prüfvideo abwarten, wörtlich nach `quellen/rueckmeldung-5.md`.
+1. **Angekündigt (9.12.2026):** Philipp hat die 1:25 gesehen; eine genaue Regieanweisung mit Shot-Tabelle folgt. Angekündigte Punkte:
+   neuer Einstieg durchs Stadttor mit Drohnenflug zum Tempel; Figuren versinken im Boden / tauchen auf; Flackern; nicht alle
+   Figuren bewegen sich; Schwenks statt neuer Ausschnitte; Szene ab 1:13 neu. Bis dahin den Stand NICHT weiter polieren.
+   Regieanweisung wörtlich nach `quellen/rueckmeldung-6.md`.
 2. Dunstfarbe im Gegenlicht, Kontrast der Nahaufnahmen, gehende Menge; fehlende Bauten (Pilgerstraße, Wilson-Bogen, Tore, Läden).
 3. Renders ab jetzt über Vast (Abschnitt 5).
 4. Liste der Higgsfield-Bilder vorschlagen (jedes einzeln freigeben lassen). `szenenplan.md` auf v2-Zeiten ziehen.
