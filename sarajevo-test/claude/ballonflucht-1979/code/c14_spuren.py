@@ -53,7 +53,7 @@ class Spuren:
         # ---- Schlinge: das Suchgebiet als gestrichelter Ring (Einheitskreis, leicht unrund), per Matrix gesetzt; vier Zustaende (Mitte x, y, Radius) – Sinnbild
         th = np.linspace(0, 2 * math.pi, 361); rr = 1 + 0.05 * np.sin(3 * th + 0.7) + 0.03 * np.sin(5 * th + 2.0)
         self.L_loop = R.lines(np.stack([rr * np.cos(th), rr * np.sin(th), np.zeros(361)], 1))
-        self.S_key = [(px + 22000.0, py + 22000.0, 78000.0), (px + 9000.0, py + 6000.0, 40000.0), (px, py, 11000.0), (hs[0], hs[1], 900.0)]
+        self.S_key = [(px + 20000.0, py + 20000.0, 70000.0), (px + 9000.0, py + 6000.0, 40000.0), (px, py, 11000.0), (hs[0], hs[1], 900.0)]
         # ---- Dachkammer: Guenter an der Naehmaschine (allgemeines Modell, wie in c09/c15; Stoff neutral – die bunten Bahnen kommen erst in c15)
         g, an2 = orte.dachkammer(); self.an2 = an2; self.attic = R.mesh(g); x, y, a = an2["stuhl"]; mx, my, mz = an2["maschine"]
         hnd = (I.lokal((mx - 0.30, my - 0.22, 0.85), x, y, 0, a), I.lokal((mx + 0.28, my - 0.24, 0.85), x, y, 0, a))
@@ -185,15 +185,15 @@ class Spuren:
         Kk = [(A0, (3.0, 2.0, 1.0, 8.6, -24, 20)), (C_OFF, (3.1, 2.0, 1.0, 7.8, -40, 18)),
               (C_OFF, (3.0, 2.3, 1.0, 8.6, -24, 22)), (C_SEWA, (3.0, 2.3, 1.0, 7.4, -36, 19)),
               (C_SEWA, (m2[0], m2[1], 1.0, 6.6, -30, 19)), (C_NOOSE1, (m2[0] - 0.1, m2[1] + 0.1, 0.95, 5.2, -48, 15)),
-              (C_NOOSE1, (px + 20000, py + 22000, 0, 255000, 0, 56)), (C_FAB, (px + 20000, py + 22000, 0, 240000, 0, 55)),
+              (C_NOOSE1, (px + 20000, py + 20000, 0, 205000, 0, 56)), (C_FAB, (px + 20000, py + 20000, 0, 195000, 0, 55)),
               (C_FAB, dk(-0.6, 0.0, 1.5, -30, 34)), (C_MAP, dk(-0.62, 0.0, 0.95, -14, 40)),
               (C_MAP, (L[0], L[1] + 3000, 500, 20000, 0, 42)), (1083.9, (L[0], L[1] + 8000, 300, 42000, 0, 46)), (1088.6, (mx, my + 5000, 0, 330000, 0, 58)), (C_SHOP, (mx, my + 9000, 0, 345000, 3, 60)),
               (C_SHOP, look((XS - 2.5, -1.7, 1.95), (XS + 0.15, 0.25, 1.08), 34)), (1092.3, look((XS - 0.40, 0.50, 1.40), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)), (C_PILL, look((XS - 0.34, 0.50, 1.34), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)),
               (C_PILL, dk(-0.3, -0.03, 1.3, -34, 32)), (C_REG, dk(-0.31, -0.03, 0.62, -10, 40)),
-              (C_REG, (px + 20000, py + 22000, 0, 240000, 0, 55)), (C_GRID, (px + 14000, py + 12000, 0, 170000, 0, 54)),
+              (C_REG, (px + 20000, py + 20000, 0, 195000, 0, 55)), (C_GRID, (px + 14000, py + 12000, 0, 165000, 0, 54)),
               (C_GRID, (XG - 10, 0, 0, 40, -14, 33)), (C_OBJ, (XG + 16, 3, 0, 50, 4, 40)),
               (C_OBJ, dk(0.21, -0.03, 1.25, -26, 30)), (1117.6, dk(0.21, -0.03, 0.88, 8, 36)), (1121.2, dk(0.21, 0.0, 1.22, 4, 60)), (C_NOOSE3, dk(0.21, 0.0, 1.15, 0, 62)),   # eine Fahrt: von den Fundstuecken hinauf auf die Zeitungsseite
-              (C_NOOSE3, (px + 14000, py + 12000, 0, 170000, 0, 54)), (C_SEWB, (px + 3000, py + 2500, 0, 82000, 0, 52)),
+              (C_NOOSE3, (px + 14000, py + 12000, 0, 165000, 0, 54)), (C_SEWB, (px + 3000, py + 2500, 0, 82000, 0, 52)),
               (C_SEWB, (ma[0] - 0.1, ma[1] - 0.45, 1.05, 4.6, -64, 13)), (C_HOME, (ma[0] - 0.1, ma[1] - 0.5, 1.10, 3.7, -54, 11)),
               (C_HOME, (3.5, 1.9, 1.05, 7.2, -30, 17)), (C_READ, (3.6, 1.8, 1.08, 5.6, -46, 15)),
               (C_READ, look((self.PM[0, 3] - 0.50, self.PM[1, 3] - 0.56, 1.78), zc, 30)), (C_BURN, look((self.PM[0, 3] - 0.38, self.PM[1, 3] - 0.52, 1.70), zc, 30)),
@@ -352,7 +352,7 @@ class Spuren:
             for i, (tt, s_) in enumerate(((1114.8, "BAROMETER"), (1116.2, "POCKET KNIFE"), (1117.2, "PLIERS"))): o.tag(W3(self.ox[i], -0.035), s_, P(tt, C_PAPER - 0.6), (-70, 0, 70)[i] or 1, -110 - 30 * (i == 1), 22, TEXT)
             Z.zeitstrahl(o, ta, C_PAPER + 0.1, 1123.7, [Z.M("flug2", C_PAPER + 0.1), Z.M("fund", C_PAPER + 0.1), Z.M("zeitung", C_PAPER + 0.3, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 15), jetzt=Z.D["zeitung"])
         o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_NOOSE3 - 0.2, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
-        im = end().astype(np.float32)                                                 # leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
+        R.shadow(None); im = R.end(o.im if o.used else None, bloom=0.45, thr=0.93, fade=fade).astype(np.float32)   # wenig Ueberstrahlung (das Papier soll Papier bleiben); leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
         return np.clip(im * np.array([0.90, 0.98, 1.07], np.float32), 0, 255).astype(np.uint8)
 
 if __name__ == "__main__":

@@ -21,14 +21,43 @@ import orte
 import c04_grenze
 import zeit as Z
 import f_gemein as F
+import schnitt as SN
 from f_gemein import AM, RD, NAILA
 
 A0, A1 = 1569.0, 1687.7
-C_CELL, C_RULE, C_AIR, C_LOCK, C_SEW, C_INF, C_HOME, C_SWISS, C_EIGHT, C_NUM, C_PRIS, C_BLOCK = 1575.6, 1582.3, 1590.5, 1593.8, 1597.4, 1603.3, 1605.4, 1607.8, 1611.0, 1615.5, 1637.2, 1640.2
+C_CELL, C_RULE, C_AIR, C_LOCK, C_SEW, C_INF, C_HOME, C_SWISS, C_EIGHT, C_NUM, C_PRIS, C_BLOCK = 1575.6, 1582.3, 1590.5, 1593.8, 1597.4, 1603.3, 1605.4, 1607.8, 1611.0, 1615.5, 1637.25, 1640.2
 C_89, C_OPEN, C_ONE, C_PN, C_END = 1647.0, 1660.5, 1665.3, 1668.6, 1672.2
-CUTS = (C_CELL, (C_RULE, 0.35), (1587.45, 0.2), C_AIR, (C_LOCK, 0.35), (C_SEW, 0.35), (C_INF, 0.3), (C_HOME, 0.3), (C_SWISS, 0.3), (C_EIGHT, 0.4), (C_NUM, 0.4), (C_PRIS, 0.4), C_BLOCK, (C_89, 0.4), (C_OPEN, 0.4), (C_ONE, 0.4), (C_PN, 0.35), (C_END, 0.45))
+CUTS = (C_CELL, (C_RULE, 0.35), (1587.45, 0.2), C_AIR, (C_LOCK, 0.35), (C_SEW, 0.35), (C_INF, 0.3), (C_HOME, 0.3), (C_SWISS, 0.3), (C_EIGHT, 0.4), (C_NUM, 0.4), (C_PRIS, 0.3), C_BLOCK, (C_89, 0.4), (C_OPEN, 0.4), (C_ONE, 0.4), (C_PN, 0.35), (C_END, 0.45))
 WEST = (NAILA[0] - 900.0, NAILA[1] - 700.0)                                       # das Haus im Westen auf der Karte (Lage nur ungefaehr: bei Naila)
 BLUE = (150, 195, 255); SWISS = tuple(float(v) for v in proj(8.2, 46.8))
+# ---- Schnittplan (Rueckmeldung 6): Pause "opfer" (Stille nach der Karte mit den Toten) und "abspann" (ruhiges Schlussbild fuer die
+# Endkarten). tc = durchlaufende Zeit (A0 + Szenenzeit, Pausen eingerechnet), X(ta) rechnet Aufnahmezeit in tc um.
+P_OPF, D_OPF = SN.pause("opfer"); P_AB, D_AB = SN.pause("abspann")
+X = lambda ta: A0 + SN.szenenzeit(A0, ta)
+CUTS_C = tuple((X(c[0]), c[1]) if isinstance(c, tuple) else X(c) for c in CUTS)
+XF = 0.7                                                                          # Ueberblendung aus dem letzten Bild von c18 (kein harter Schnitt)
+# Die Lichter erscheinen im Takt der gesprochenen Zahlen (Sprechpausen der Aufnahme: "at least 327 people die" 1616,8-1619,85;
+# "at least 140" 1621,66-1623,13; "and more than 200 others drown in the Baltic Sea" ab 1623,71; "or die at the borders of other ..." ab 1627,2)
+T_327, T_140, T_200, T_OTH = (1617.3, 1619.7), (1621.8, 1623.1), (1624.3, 1626.9), (1627.6, 1630.4)
+
+def vorbild(modul, klasse):
+    """Letztes Bild der vorigen Szene (eigener Prozess: GL vertraegt nur eine Welt je Prozess) als RGB-Feld."""
+    import subprocess, tempfile, importlib
+    from PIL import Image
+    m = importlib.import_module(modul); f = os.path.join(tempfile.mkdtemp(), modul + "-ende.png")
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), modul + ".py"), "still", f, "%.4f" % (getattr(m, klasse).DUR - 1 / 30.0)], check=True, stdout=subprocess.DEVNULL)
+    return np.asarray(Image.open(f).convert("RGB"), np.float32)
+
+def mondlicht(x0):
+    """Kuehler Mondlichtstreifen durchs Gitterfenster einer Zelle (Fenster x0+0,95..1,55 an der Rueckwand, z 1,75..2,2): helle Streifen am
+    Boden mit den Schatten der Staebe und blasse Lichtbahnen vom Fenster dorthin. Rueckgabe: (Boden, Bahnen) als Geo, Lichtort."""
+    ba = Geo(); bo = Geo(); dx0, dx1, y0, y1 = 0.385, 0.48, 1.52, 1.07; col = (0.62, 0.74, 1.0)
+    for a, b in ((0.95, 1.01), (1.055, 1.14), (1.185, 1.27), (1.315, 1.40), (1.445, 1.53)):
+        bo.quads([[(x0 + a + dx0, y0, 0.012), (x0 + b + dx0, y0, 0.012), (x0 + b + dx1, y1, 0.012), (x0 + a + dx1, y1, 0.012)]], col, 1.0)
+        ba.quads([[(x0 + a, 3.23, 2.2), (x0 + b, 3.23, 2.2), (x0 + b + dx1, y1, 0.03), (x0 + a + dx1, y1, 0.03)]], col, 1.0)
+        ba.quads([[(x0 + a, 3.23, 1.75), (x0 + b, 3.23, 1.75), (x0 + b + dx0, y0, 0.03), (x0 + a + dx0, y0, 0.03)]], col, 1.0)
+    bo.quads([[(x0 + 0.95, 3.262, 1.75), (x0 + 1.55, 3.262, 1.75), (x0 + 1.55, 3.262, 2.2), (x0 + 0.95, 3.262, 2.2)]], (0.50, 0.62, 0.95), 1.0)     # die Scheibe leuchtet kuehl (2 mm vor der alten Flaeche, hinter den Staeben)
+    return bo, ba, (x0 + 1.25 + 0.43, 1.3, 0.5)
 
 def haeuser(g, rng, xs, hmin=5.0, hmax=7.6, lit_p=0.3, y0=10.4):
     cols = [(0.56, 0.52, 0.44), (0.50, 0.50, 0.47), (0.60, 0.50, 0.40), (0.47, 0.50, 0.50), (0.60, 0.57, 0.46)]
@@ -46,7 +75,7 @@ def laterne(g, x, y):
     I.limb(g, (x, y, 0), (x, y, 5.2), 0.07, 0.05, (0.3, 0.31, 0.33), 6); g.sphere((x, y - 0.2 * np.sign(y), 5.3), 0.14, (1.0, 0.85, 0.55), 1.6, 8, 6)
 
 class Folgen:
-    name, out, DUR = "c19-folgen", "probe-folgen.mp4", A1 - A0
+    name, out, DUR = "c19-folgen", "probe-folgen.mp4", SN.dauer(A0, A1)
 
     def __init__(self):
         self.co, self.um = co, um = F.welt(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(19)
@@ -69,6 +98,8 @@ class Folgen:
             g.box((x0 + 0.95, 3.27, 1.75), (x0 + 1.55, 3.29, 2.2), (0.10, 0.14, 0.24), 0.5)
             for b in np.arange(x0 + 1.02, x0 + 1.55, 0.13): g.box((b, 3.24, 1.75), (b + 0.025, 3.27, 2.2), (0.12, 0.12, 0.13))
         g.box((2.5, 0, 0), (2.7, 3.3, 2.6), wall); self.cells = R.mesh(g)
+        self.mond = []
+        for x0 in (0.0, 2.7): bo, ba, lp = mondlicht(x0); self.mond.append((R.mesh(bo), R.mesh(ba), lp))
         g = Geo(); I.put(g, I.figur(1.66, coat=(0.44, 0.45, 0.50), legs=(0.3, 0.3, 0.33), hair=(0.30, 0.22, 0.14), skirt=1, sit=True, seat=0.50, arms=((0.9, 1.2), (0.9, 1.2)), lean=0.5, nod=0.6), 0.62, 1.7, 0, 0.0)
         I.put(g, I.figur(1.78, coat=(0.44, 0.45, 0.50), legs=(0.3, 0.3, 0.33), hair=(0.18, 0.15, 0.12), sit=True, seat=0.50, arms=((1.0, 0.5), (1.0, 0.5)), lean=0.6, nod=0.5), 3.32, 1.5, 0, 0.0); self.inmates = R.mesh(g)
         # ---- Laden: Gasflaschen, Stoffballen, Verkaeuferin mit Buch, Kunde, ein Mann an der Tuer
@@ -215,8 +246,18 @@ class Folgen:
              (C_OPEN, (6, 0, 3.5, 58, 78, 12)), (C_ONE, (2, 0, 3.0, 44, 96, 10)),
              (C_ONE, (-60000, 100000, 0, 1000000, 0, 86)), (C_PN, (-40000, 60000, 0, 900000, 0, 86)),
              (C_PN, (PN[0], PN[1], 300, 120000, 0, 60)), (C_END, (PN[0], PN[1], 300, 13000, 0, 46)),
-             (C_END, (0, 0, h0 + 13, 62, 30, 6)), (1680.0, (0, 0, h0 + 14, 70, 58, 8)), (A1, (0, 0, h0 + 26, 96, 84, 6))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+             (C_END, (0, 0, h0 + 13, 62, 30, 6)), (1680.0, (0, 0, h0 + 14, 70, 58, 8)), (P_AB, (0, 0, h0 + 26, 96, 84, 6))]
+        XA = X(P_AB)
+        if ta > XA:                                                                   # Abspann (ta ist hier tc): ruhig weiter – der Ballon rueckt ins linke Drittel, rechts und in der Mitte bleibt Nachthimmel frei
+            ps = min(ta - XA, D_AB); u = ease(ps / 9.0); dist = mix(96.0, 150.0, u); az = 84.0 + 0.9 * ps; a = math.radians(az); sx = 0.335 * dist * u
+            return Cam((math.cos(a) * sx, -math.sin(a) * sx, h0 + 26.0 + 0.6 * (self.up(P_AB + ps) - self.up(P_AB)) + 8.0 * u), dist, az, mix(6.0, 2.0, u))
+        return campath([(X(t) - A0, v) for t, v in K], ta - A0)                       # Schluessel in Aufnahmezeit -> durchlaufende Zeit; Aufruf mit tc
+
+    def up(self, tc):
+        """Hoehe des Ballons im Schlussbild; im Abspann steigt er ruhig weiter (4,7 m/s beim Uebergang, dann 1,5 m/s)."""
+        f = lambda t: 30.0 * ramp(t, 1679.0, 1691.7) ** 1.6
+        if tc <= P_AB: return f(tc)
+        t = tc - P_AB; v0 = (f(P_AB) - f(P_AB - 0.05)) / 0.05; return f(P_AB) + 1.5 * t + (v0 - 1.5) * 3.0 * (1 - math.exp(-t / 3.0))
 
     def karte(self, cam, ta, east=(0.26, 0.11, 0.10), west=(0.07, 0.14, 0.25), border=1.0, bloc=0.0):
         """Flache Karte ohne Lichter: Blau/Rot, Umriss, EINE Grenzlinie. bloc > 0: Ostblockstaaten getoent, Laendergrenzen duenn."""
@@ -232,10 +273,16 @@ class Folgen:
 
     # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):
-        return F.blende(self.bild, t + A0, CUTS)
+        img = F.blende(self.bild, t + A0, CUTS_C)
+        if t < XF:                                                                    # Anfang: das letzte Bild von c18 (die acht in den Armen) blendet in die Strasse ueber
+            if getattr(self, "_vor", None) is None: self._vor = vorbild("c18_seite", "Seite")
+            u = ease(t / XF); img = (self._vor * (1 - u) + np.asarray(img, np.float32) * u + 0.5).astype(np.uint8)
+        return img
 
-    def bild(self, ta):
-        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
+    def bild(self, tc):
+        ta, ps, pn = SN.zeit(A0, tc - A0, A1)                                         # ta = Aufnahmezeit (steht in den Pausen), tc laeuft durch
+        tl = ta + ps                                                                  # laeuft in der Pause weiter (Flackern, Schimmern, Steigen)
+        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(tc); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
         def head(s, a, sub=None, col=TEXT, size=44):
@@ -246,8 +293,21 @@ class Folgen:
             if q:
                 o.text((q[0], q[1] + dy), s, "InterDisplay-Bold.otf", size, col, a, "m", 1.5)
                 if sub: o.text((q[0], q[1] + dy + size + 8), sub, "Inter-SemiBold.otf", 19, TEXT, a, "m", 1.0)
-        fade = 1 - ramp(ta, A1 - 2.2, A1 - 0.1)
+        fade = (1 - ramp(ps, D_AB - 1.3, D_AB - 0.1)) if pn == "abspann" else (0.0 if ta > P_AB else 1.0)   # erst am Ende des Abspanns ins Schwarz
         dots = lambda xy, n, col, sz, z=0.0, em=1.5: R.draw(R.instances(self.many, np.concatenate([xy[:n], np.full((n, 1), z), np.full((n, 1), sz), np.tile(col, (n, 1))], 1).astype(np.float32)), emis=em, lit=0) if n > 0 else None
+        def lichter(xy, zeit, sz, col=AM, em=1.5):                                      # Lichter, die nacheinander aufleuchten (kurzes Aufblitzen), danach ruhig schimmern
+            n = len(xy)
+            if n == 0: return
+            k = np.arange(n); age = tl - (zeit[0] + (zeit[1] - zeit[0]) * k / max(n - 1, 1)); m = age > 0
+            if not m.any(): return
+            s_ = sz * (1.0 + 0.9 * np.exp(-age[m] / 0.22)) * (1.0 + 0.10 * np.sin(tl * 1.7 + k[m] * 2.4)); q = int(m.sum())
+            R.draw(R.instances(self.many, np.concatenate([xy[m], np.zeros((q, 1)), s_[:, None], np.tile(col, (q, 1))], 1).astype(np.float32)), emis=em, lit=0)
+        def kerzen(x, y):                                                             # Kerzen in der Menge: jede flackert fuer sich (ruhig, 2-4 Hz), kein gemeinsames Pulsieren
+            n = len(x); k = np.arange(n); f = 0.80 + 0.14 * np.sin(tl * (11.0 + 5.0 * np.sin(k * 1.3)) + k * 2.1) + 0.08 * np.sin(tl * 23.0 + k * 0.7)
+            R.draw(R.instances(self.many, np.concatenate([np.stack([x, y, np.full(n, 1.25), 0.075 * f], 1), np.stack([np.full(n, 1.0), 0.66 + 0.10 * f, 0.22 + 0.12 * f], 1)], 1).astype(np.float32)), emis=2.4, lit=0)
+            R.draw(R.instances(self.many, np.concatenate([np.stack([x, y, np.full(n, 1.22), 0.20 * f], 1), np.tile((1.0, 0.62, 0.22), (n, 1))], 1).astype(np.float32)), emis=0.9, lit=0, alpha=0.16, depth_write=False)
+        def mond(k_):                                                                 # Mondlichtstreifen in Zelle k_
+            bo, ba, _ = self.mond[k_]; R.draw(bo, emis=0.75, lit=0, alpha=0.50, depth_write=False); R.draw(ba, emis=0.8, lit=0, alpha=0.07, depth_write=False)
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.lights = []; R.off = None; R.shadow(None)
         end = lambda **kw: R.end(o.im if o.used else None, bloom=1.0, fade=fade, **kw)
 
@@ -264,8 +324,8 @@ class Folgen:
             o.text((W - 96, 110), "3 HOURS", "InterDisplay-Bold.otf", 60, AMBER, P(1571.9, C_CELL + 1), "r", 1.0); o.text((W - 98, 182), "AFTER THE LANDING", "Inter-SemiBold.otf", 20, TEXT_DIM, P(1571.9, C_CELL + 1), "r", 4.0)
             o.note("Generic street, car and figures – not the real place or people", P(A0 + 0.5, C_CELL + 1, 0.4, 0.3))
         elif ta < C_RULE:                                                             # ---- Zellen
-            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.72, 0.76, 0.90)), ((3.9, 1.2, 2.2), 5.5, (0.72, 0.76, 0.90)), ((2.6, -1.5, 1.8), 7.0, (0.30, 0.30, 0.36))]
-            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates, glow=G(1577.1, 1580.0, 0.10, RD))
+            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.46, 0.49, 0.60)), ((3.9, 1.2, 2.2), 5.5, (0.46, 0.49, 0.60)), (self.mond[0][2], 3.2, (0.50, 0.66, 1.10)), (self.mond[1][2], 3.2, (0.50, 0.66, 1.10))]   # dunkler, dazu kuehles Mondlicht (Rueckmeldung 6, Punkt 34)
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates, glow=G(1577.1, 1580.0, 0.10, RD)); mond(0); mond(1)
             head("2½ YEARS IN PRISON", P(1577.1, C_RULE + 1), "PETER'S SISTER AND HER HUSBAND", TEXT, 40)
             o.note("Generic cells and figures – not the real place or people", P(C_CELL + 0.3, C_RULE + 1, 0.4, 0.4))
         elif ta < C_AIR:                                                              # ---- Laden
@@ -300,8 +360,8 @@ class Folgen:
             o.note("Symbolic: number and routes of the informers are not shown as they were · roads: today's map", P(C_INF + 0.3, C_HOME + 1, 0.3, 0.3))
         elif ta < C_SWISS:                                                            # ---- ein anderes Haus im Westen, beobachtet
             R.env.update(sunCol=(0.50, 0.56, 0.78), skyCol=(0.22, 0.26, 0.38))
-            R.lights = [((-3.4, -1.6, 2.6), 6.5, tuple(c * 0.75 for c in orte.WARM)), ((0.4, -1.8, 2.4), 5.0, tuple(c * 0.5 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 13.0, (0.55, 0.45, 0.30)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]
-            R.begin(cam, fog=0.9 / 900.0); R.draw(self.west); R.draw(self.west_fam); R.draw(self.spy, glow=tuple(c * 0.16 for c in RD))
+            R.lights = [((-2.6, -3.6, 2.3), 8.0, tuple(c * 1.25 for c in orte.WARM)), ((0.2, -3.4, 2.0), 6.0, tuple(c * 0.8 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 13.0, (0.55, 0.45, 0.30)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]   # Terrassenlicht von vorn: die Familie ist nicht mehr nur Silhouette
+            R.begin(cam, fog=0.9 / 900.0); R.draw(self.west); R.draw(self.west_fam, glow=(0.05, 0.04, 0.03)); R.draw(self.spy, glow=tuple(c * 0.16 for c in RD))
             o.note("Generic house, garden and figures – not the families' real home in the West", P(C_HOME + 0.2, C_SWISS + 1, 0.3, 0.3))
         elif ta < C_EIGHT:                                                            # ---- Schweiz
             self.karte(cam, ta, border=0.8); R.line(self.swiss, AMBER, 3.4, 1.0, 2.0, to=ramp(ta, C_SWISS + 0.3, C_SWISS + 1.8), dash=16000.0, depth=False)
@@ -318,20 +378,19 @@ class Folgen:
             o.note("Generic models – not portraits", P(C_EIGHT + 0.3, C_NUM + 1, 0.4, 0.3))
         elif ta < C_PRIS:                                                             # ---- die Toten auf der ganzen Karte
             bl = ramp(ta, 1626.4, 1628.2); self.karte(cam, ta, border=0.75, bloc=bl); sz = d / 300.0 * (1 - 0.35 * bl)
-            dots(self.d1, int(327 * ramp(ta, 1615.7, 1621.0)), AM, sz); dots(self.d2, int(140 * ramp(ta, 1621.6, 1623.4)), AM, sz); dots(self.d3, int(self.n3 * ramp(ta, 1623.6, 1627.0)), AM, sz)
-            dots(self.d4, int(self.n4 * ramp(ta, 1627.6, 1630.4)), AM, sz * 1.15)
+            lichter(self.d1, T_327, sz); lichter(self.d2, T_140, sz); lichter(self.d3, T_200, sz); lichter(self.d4, T_OTH, sz * 1.15)   # im Takt der Zahlen (Rueckmeldung 6, Punkt 13)
             sm = 1 - 0.25 * bl
-            over((-235000 - 330000 * bl, 60000 + 60000 * bl, 0), "AT LEAST 327", P(1616.6, C_PRIS + 1), AMBER, "inner German border" if bl < 0.5 else None, 0, int(34 * sm))
-            over((self.ber[0] + 200000 + 330000 * bl, self.ber[1] + 30000 + 150000 * bl, 0), "AT LEAST 140", P(1621.6, C_PRIS + 1), AMBER, "Berlin Wall" if bl < 0.5 else None, 0, int(34 * sm))
-            over((self.sea[0] + 345000 + 260000 * bl, self.sea[1] - 10000 + 120000 * bl, 0), "MORE THAN 200", P(1623.6, C_PRIS + 1), AMBER, "Baltic Sea · other Eastern Bloc borders", 0, int(34 * sm))
+            over((-235000 - 330000 * bl, 60000 + 60000 * bl, 0), "AT LEAST 327", P(T_327[0] - 0.2, C_PRIS + 1), AMBER, "inner German border" if bl < 0.5 else None, 0, int(34 * sm))
+            over((self.ber[0] + 200000 + 330000 * bl, self.ber[1] + 30000 + 150000 * bl, 0), "AT LEAST 140", P(T_140[0] - 0.15, C_PRIS + 1), AMBER, "Berlin Wall" if bl < 0.5 else None, 0, int(34 * sm))
+            over((self.sea[0] + 345000 + 260000 * bl, self.sea[1] - 10000 + 120000 * bl, 0), "MORE THAN 200", P(T_200[0] - 0.3, C_PRIS + 1), AMBER, "Baltic Sea · other Eastern Bloc borders", 0, int(34 * sm))
             for n, p_ in self.lname.items():
                 q = cam.px((p_[0], p_[1], 0))
                 if q: o.text((q[0], q[1]), n, "Inter-SemiBold.otf", 15, (255, 170, 150) if n in ("CZECHOSLOVAKIA", "HUNGARY", "BULGARIA", "POLAND", "ROMANIA") else TEXT_DIM, bl * 0.8 * P(1627.4, C_PRIS + 1), "m", 3.0)
             o.text((W / 2, 968), "YOUNGEST VICTIM: 6 MONTHS", "Inter-Bold.otf", 26, TEXT, P(1631.4, C_PRIS + 1), "r", 2.5); o.text((W / 2 + 40, 968), "OLDEST: 81", "Inter-Bold.otf", 26, TEXT, P(1634.4, C_PRIS + 1), "l", 2.5)
             o.note("One light = one person, positions symbolic · figures as narrated (at least 327: FU Berlin study 2017; at least 140: ZZF Potsdam / Berlin Wall Foundation) · country borders of 1960, coarse", P(C_NUM + 0.5, C_PRIS + 1, 0.4, 0.3))
         elif ta < C_BLOCK:                                                            # ---- eine Zelle
-            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.72, 0.76, 0.90)), ((3.9, 1.2, 2.2), 5.5, (0.36, 0.38, 0.48)), ((2.6, -1.5, 1.8), 7.0, (0.30, 0.30, 0.36))]
-            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates)
+            R.lights = [((1.2, 1.2, 2.2), 5.5, (0.50, 0.53, 0.64)), ((3.9, 1.2, 2.2), 5.5, (0.30, 0.32, 0.40)), (self.mond[0][2], 3.2, (0.50, 0.66, 1.10)), (self.mond[1][2], 3.2, (0.40, 0.53, 0.90))]
+            R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates); mond(0); mond(1)
             head("≈ 200,000", P(C_PRIS + 0.2, C_89 + 1), "POLITICAL PRISONERS · 1949–1989", RED, 56)
             o.note("Generic cells and figures", P(C_PRIS + 0.3, C_BLOCK + 1, 0.4, 0.2))
         elif ta < C_89:                                                               # ---- Zellenfenster
@@ -344,7 +403,7 @@ class Folgen:
             R.begin(cam, fog=0.9 / 900.0); R.draw(self.city)
             n = int(6000 * (0.03 + 0.97 * ramp(ta, 1651.5, 1658.6))); idx = self.order[:n]; x = self.cx[idx] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[idx]); y = self.cy[idx]
             R.draw(R.instances(self.crowd, np.concatenate([np.stack([x, y, np.full(n, 0.03), self.cs[idx]], 1), self.ct[idx]], 1).astype(np.float32)))
-            m = idx[::3]; dots(np.stack([self.cx[m] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[m]) + 0.18, self.cy[m]], 1), len(m), (1.0, 0.72, 0.3), 0.07, 1.25, 2.2)
+            m = idx[::3]; kerzen(self.cx[m] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[m]) + 0.18, self.cy[m])
             Z.zeitstrahl(o, ta, C_89 + 0.1, 1652.6, [Z.M("mauer", C_89 + 0.2), Z.M("flucht", C_89 + 0.3)], jetzt=(Z.D["flucht"], 1989.75, 1647.4, 1650.6, "1989"), von=1958.0, bis=1993.0)
             head("EAST GERMANY · AUTUMN 1989", P(1652.2, C_OPEN + 1), None, TEXT, 34)
             o.note("Generic city street · the crowd is symbolic (not to scale)", P(1652.8, C_OPEN + 1, 0.4, 0.3))
@@ -354,7 +413,7 @@ class Folgen:
             go = np.maximum(ta - 1663.2, 0.0); x = self.gx - self.gv * go * 2.2; y = self.gy * np.clip((np.abs(x) + 3) / 14.0, 0.75, 1.0)
             y = np.where(np.abs(x) < 6, np.clip(y, -4.0, 4.0), y)
             R.draw(R.instances(self.crowd2, np.concatenate([np.stack([x, y, np.full(len(x), 0.03), self.gs], 1), self.gt], 1).astype(np.float32)))
-            dots(np.stack([x[::3] + 0.18, y[::3]], 1), len(x[::3]), (1.0, 0.72, 0.3), 0.07, 1.25, 2.2)
+            kerzen(x[::3] + 0.18, y[::3])
         elif ta < C_PN:                                                               # ---- ein Land
             u = ramp(ta, C_ONE + 1.0, C_ONE + 2.6); one = (0.13, 0.17, 0.24); mx = lambda c: tuple(mix(a_, b_, u) for a_, b_ in zip(c, one))
             self.karte(cam, ta, east=mx((0.26, 0.11, 0.10)), west=mx((0.07, 0.14, 0.25)), border=1 - u)
@@ -366,7 +425,7 @@ class Folgen:
             um.labels(o, cam, 0.9 * P(C_PN + 0.3, C_END + 1), only=(), big=("Pößneck",), zs=zs)
             o.note("Terrain: Mapzen terrain tiles · roads: today's map", P(C_PN + 0.3, C_END + 1, 0.4, 0.3))
         else:                                                                         # ---- Schluss: die Lichtung, der Ballon steigt
-            h0 = co.h0; up = 30.0 * ramp(ta, 1679.0, A1 + 4.0) ** 1.6; flick = 0.86 + 0.14 * math.sin(ta * 23.0) * math.sin(ta * 7.3); fire = 0.75 * flick
+            h0 = co.h0; up = self.up(tl if ta <= P_AB else P_AB + D_AB); flick = 0.86 + 0.14 * math.sin(tl * 23.0) * math.sin(tl * 7.3); fire = 0.75 * flick
             R.hide = 14.0; R.lights = [((0, 0, h0 + up + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((0, 0, h0 + up + 2.6), 9.0, tuple(c * fire for c in (1.0, 0.7, 0.4)))]
             R.begin(cam); co.ground(d); R.draw(co.trees); R.hide = 0.0
             M = np.eye(4); M[2, 3] = h0 + up

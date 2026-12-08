@@ -614,12 +614,12 @@ class Zweiter(Schnitte):
         # Punkt 30: die Stichflamme wirft Licht – Hauptlicht in Flammenhoehe (reicht bis zu den Baeumen), dazu ein tiefes Streulicht
         # zwischen Brenner und Peter (Boden, Gesicht, Schultern). Alles mit `big` (Groesse der Flamme) und dem Flackern gekoppelt.
         R.lights = [((BX, -0.3, 2.2 + 2.2 * big), 6.0 + 60.0 * big, tuple((0.5 + 3.0 * big) * fl * c for c in WF)), ((-2.2, -3.2, 3.2), 13.0, (1.05, 0.90, 0.66)), ((0, -30, 30), 90.0, (0.62, 0.68, 0.86)),
-                    (((BX + pp[0]) / 2, pp[1] * 0.5 - 0.5, 1.5), 7.0, tuple(0.50 * big * fl * c for c in WF))]
+                    (((BX + pp[0]) / 2, pp[1] * 0.5 - 0.5, 1.5), 7.0, tuple(0.28 * big * fl * c for c in WF))]
         R.begin(cam, fog=0.0042, sky=1.0); gw = lambda k_: tuple(k_ * big * fl * c for c in WF)
-        R.draw(self.ground, glow=gw(0.020)); R.draw(self.trees, glow=gw(0.050)); R.draw(self.props, glow=gw(0.015))
+        R.draw(self.ground, glow=gw(0.020)); R.draw(self.trees, glow=gw(0.050)); R.draw(self.props)
         c_, s_ = math.cos(self.car_cl[2]), math.sin(self.car_cl[2])
         I.schatten(R, cam, [(pp[0], pp[1], 0.0, 0.45), (0.0, 0.0, 0.0, 0.45), (BX, 0.0, 0.0, 0.3), (self.car_cl[0] - 2.0 * c_, self.car_cl[1] - 2.0 * s_, 0.0, 4.6, 1.15, self.car_cl[2])], 0.5)
-        R.draw(self.stand_m, glow=gw(0.02)); R.draw(peter, glow=tuple(max(a_, b_) for a_, b_ in zip(self.G(ta, C_RIG + 0.3, 838.4, 0.14), gw(0.05))))
+        R.draw(self.stand_m, glow=gw(0.02)); R.draw(peter, glow=tuple(max(a_, b_) for a_, b_ in zip(self.G(ta, C_RIG + 0.3, 838.4, 0.14), gw(0.02))))
         moving = 0.02 < th < math.pi - 0.02; Mb = roty(th, self.bc)
         V = (Mb @ np.array([0.0, 0.0, 1.60, 1.0]))[:3]; B = np.array([BX, 0.0, 0.25]); C = (V + B) / 2 + np.array([0.12, 0.0, mix(0.9, -0.25, th / math.pi)])
         u = np.linspace(0, 1, 110)[:, None]; Hh = (1 - u) ** 2 * V + 2 * u * (1 - u) * C + u ** 2 * B                                     # Schlauch folgt dem Ventil
