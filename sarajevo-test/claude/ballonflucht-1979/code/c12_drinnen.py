@@ -85,6 +85,21 @@ class Drinnen:
             if ((x - self.HP[0]) / 8.0) ** 2 + ((y - self.HP[1]) / 5.5) ** 2 < 1.0: continue
             inst.append([x, y, 0.0, rng.uniform(4.0, 9.5), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
         self.copse = R.mesh(tree_geo(), np.array(inst, np.float32))
+        # Kleinzeug im gerodeten Streifen (Rueckmeldung 6, Punkt 33: leere Boeden): Grasbueschel und Steine beiderseits des Wegs – der Weg der Familie
+        # (Band um FY), die Turmlinie und der Platz der Huelle bleiben frei, damit nichts durch Fuesse oder Bauteile geht
+        g = Geo(); r3 = np.random.default_rng(78); n = 0
+        while n < 640:
+            x, y = r3.uniform(FX - 7.0, X_SIG - 1.2), FY + r3.uniform(-9.0, 6.5)
+            if abs(y - FY - 0.15) < 1.75 or abs(x - X_TOWER) < 2.5 or ((x - self.HP[0]) / 8.0) ** 2 + ((y - self.HP[1]) / 5.5) ** 2 < 1.0: continue
+            n += 1
+            if n % 5 == 0:
+                rx = r3.uniform(0.03, 0.08); c = np.array((0.25, 0.25, 0.24)) * r3.uniform(0.75, 1.15)
+                I.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 9, 6), I.tr(x, y, 0.2 * rx) @ I.rz(r3.uniform(0, 3.14)) @ I.sc(rx, rx * r3.uniform(0.6, 0.9), rx * r3.uniform(0.4, 0.6))); continue
+            s_ = r3.uniform(0.10, 0.24); gc = np.array((0.13, 0.25, 0.15)) * r3.uniform(0.8, 1.25)
+            for _ in range(int(r3.integers(5, 9))):
+                a = r3.uniform(0, 6.283); t_ = r3.uniform(0.15, 0.6); hh = s_ * r3.uniform(0.55, 1.0); b0 = (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), 0.0)
+                I.limb(g, b0, (b0[0] + hh * t_ * math.cos(a), b0[1] + hh * t_ * math.sin(a), hh), 0.009, 0.0015, tuple(gc * r3.uniform(0.85, 1.15)), 4)
+        self.klein = R.mesh(g)
 
     def fam(self, ta):
         """Ort der Familie auf dem Rueckweg (Sinnbild)."""
@@ -164,6 +179,7 @@ class Drinnen:
         # Landeplatz: Huelle und junger Wald (nur solange man dort ist)
         if ta < C_WIRE:
             R.draw(self.copse); R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
+            if near: R.draw(self.klein)
         # Familie (weiche Bodenschatten, damit sie auf dem Boden stehen)
         hl = lambda *ab: tuple(c * 0.24 * max(P(a, b) for a, b in ab) for c in AM)
         if ta < C_GLOW:

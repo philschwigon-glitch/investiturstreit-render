@@ -521,10 +521,10 @@ class Erster:
             if name == "ofen":
                 fire = 0.8 + 0.2 * math.sin(ta * 17) * math.sin(ta * 5.1); s = 1.0 - 0.62 * ramp(ta, 713.6, C_TEST - 0.3); Mp = I.tr(self.pile_p[0], self.pile_p[1], 0.0) @ I.sc(s, s, s)
                 R.env.update(**ROOM_ENV); R.hide = 0.0; orte.licht(R, an, [self.room, self.stove_man, (self.pile, Mp)], 0.55)
-                R.lights = R.lights[:2] + [((4.28, 4.00, 0.92), 2.0, tuple(1.5 * fire * c for c in FIRE)),        # Punkt 30: nahes warmes Licht vor Gesicht und Schultern (statt der schwachen Eckaufhellung)
-                                           ((4.50, 3.95, 0.50), 6.2, tuple(3.6 * fire * c for c in FIRE))]         # das Feuer selbst: staerker und weiter als bisher
+                R.lights = R.lights[:2] + [((4.28, 4.00, 0.92), 2.0, tuple(0.7 * fire * c for c in FIRE)),        # Punkt 30: nahes warmes Licht vor Gesicht und Schultern (statt der schwachen Eckaufhellung)
+                                           ((4.50, 3.95, 0.50), 5.6, tuple(2.6 * fire * c for c in FIRE))]         # das Feuer selbst: staerker und weiter als bisher
                 R.begin(cam, fog=0.0, innen=True)
-                R.draw(self.room); R.draw(self.stove_man, glow=tuple(0.10 * fire * c for c in FIRE)); R.draw(self.pile, Mp, glow=G(708.4, 711.2, 0.16))
+                R.draw(self.room); R.draw(self.stove_man, glow=tuple(0.05 * fire * c for c in FIRE)); R.draw(self.pile, Mp, glow=G(708.4, 711.2, 0.16))
             else:
                 self.innen(cam, an, [self.room] + self.room_people + self.frames[:1 if name == "zimmer" else 3]); R.draw(self.room)
                 for m in self.room_people: R.draw(m)
@@ -569,8 +569,8 @@ class Erster:
             if q: o.text((q[0] - 18, q[1] - 12), "35 KM TO THE BORDER", "Inter-Bold.otf", 22, TEXT, pulse(ta, 743.5, C_SAIL + 0.2, 0.25), "r", 2.0)
             for i_, t0 in enumerate(T_VIER):
                 q = cam.px((self.vier_m[i_][0], self.vier_m[i_][1], 400.0 * zs))
-                if q: o.text((q[0] - 16, q[1] - 12), "%d ×" % (i_ + 1), "Inter-Bold.otf", 21, AM if i_ % 2 == 0 else TEXT, pulse(ta, t0 + 0.2, C_SAIL + 0.2, 0.2), "r", 1.0)
-            o.note("Route drawn approximately along today's motorway · straight-line distance Pößneck–Leipzig is about %d km; “160 km” is the figure given in the narration · the four segments are each 35/160 of the drawn route, not map distances · borders: today's federal states" % round(self.d_lpz), pulse(ta, C_MAP2 + 0.3, C_SAIL - 0.2))
+                if q: o.text((q[0] + 16, q[1] - 12), "%d ×" % (i_ + 1), "Inter-Bold.otf", 21, AMBER if i_ % 2 == 0 else TEXT, pulse(ta, t0 + 0.2, C_SAIL + 0.2, 0.2), "l", 1.0)
+            o.note("Route approximate · straight line Pößneck–Leipzig about %d km; “160 km” is the narration's figure · segments: each 35/160 of the drawn route, not to map scale · borders: today's federal states" % round(self.d_lpz), pulse(ta, C_MAP2 + 0.3, C_SAIL - 0.2))
         else:                                                                        # ---- Leipzig: "Segelclub", der Scheck (eine Kamerafahrt)
             v = ramp(ta, 752.3, 753.9) * 10.0; j = int(min(v, 9.999)); pm = self.peter_seq[int(round(v))]
             self.innen(cam, la, [self.shop, self.shop_a, pm, self.cheque]); R.draw(self.shop); R.draw(self.shop_a, glow=G(749.0, 752.4, 0.10)); R.draw(pm)

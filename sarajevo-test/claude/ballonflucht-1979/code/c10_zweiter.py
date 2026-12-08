@@ -14,6 +14,7 @@ import modelle as mo
 import types
 import innen as I, orte, umland, zeit as Z
 import f_gemein as F
+from c06_poessneck import Leben, plus
 
 A0, A1 = 756.8, 862.2
 C_DRIVE, C_CLEAR, C_MAP, C_WATCH, C_ROOM, C_SKY, C_OUT, C_STOVE, C_TOWN, C_TWO, C_RIG, C_WHY, C_JET, C_FOUR = \
@@ -242,10 +243,13 @@ class Zweiter(Schnitte):
         I.put(g, I.paper(0.42, 0.60), tx - 0.05, ty + 0.1, tz + 0.012, 0.2); I.put(g, I.book(open_=True), tx + 0.2, ty - 0.45, tz + 0.012, 1.2); I.put(g, I.book((0.2, 0.3, 0.45)), tx - 0.2, ty - 0.5, tz + 0.012, 0.4)
         I.put(g, I.bottle(), tx + 0.25, ty + 0.5, tz + 0.012); I.put(g, I.plate_set(), tx - 0.25, ty + 0.48, tz + 0.012)
         self.room = R.mesh(g); st = an["stuehle"]; so = an["sofa"]; se = an["sessel"]; self.fig = {}; self.kopf = {}
+        self.leben = Leben(R)                                                                 # Mikrobewegungen (Punkt 27) in den Wohnzimmer-Einstellungen
         def F(name, key, x, y, ang, z=0.0, extra=None, **kw):
-            g = Geo(); self.kopf[name] = stand(g, key, x, y, ang, z, **kw)
-            if extra: extra(g, x, y, ang)
-            self.fig[name] = R.mesh(g)
+            def bau(d):
+                g = Geo(); h = stand(g, key, x, y, ang, z, **plus(kw, d))
+                if extra: extra(g, x, y, ang)
+                return g, h
+            g, self.kopf[name] = bau({}); self.fig[name] = R.mesh(g); self.leben.add(self.fig[name], lambda d: bau(d)[0])
         hz_ = lambda key: 0.46 + 0.09 * I.CAST[key]["h"] / 1.75
         schoss = lambda key, d=0.0: ((0.24 + d, 0.11, hz_(key) + 0.12), (0.24 + d, -0.11, hz_(key) + 0.12))                 # Haende im Schoss
         tisch = lambda: ((0.40, 0.13, tz + 0.05), (0.40, -0.13, tz + 0.05))                                               # Haende auf der Tischplatte
@@ -504,6 +508,7 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ Wohnzimmer
     def zimmer(self, ta, K, figs, kraft=1.0, extra=(), note=(0, 0), names=()):
         R = self.R; cam = campath(K, ta); o = Overlay(cam); R.env.update(**ROOM_ENV); f = self.fig
+        self.leben.update(ta, [f[n] for n, _ in figs])
         orte.licht(R, self.an, [self.room] + [f[n] for n, _ in figs] + list(extra), kraft=kraft); R.begin(cam, fog=0.0, innen=True); R.draw(self.room)
         for n, gl in figs: R.draw(f[n], glow=gl)
         for m in extra: R.draw(m)
@@ -605,12 +610,16 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ Peter allein: die Gasflasche
     def rig(self, ta, K, th, big, cut, peter, glow_b=(0, 0, 0), flow=False):
         R = self.R; cam = campath(K, ta); o = Overlay(cam); fl = flick(ta); R.env.update(**NIGHT_ENV); R.shadow(None)
-        R.lights = [((BX, -0.3, 2.2), 6.0 + 26.0 * big, tuple((0.5 + 2.3 * big) * fl * c for c in (1.0, 0.56, 0.22))), ((-2.2, -3.2, 3.2), 13.0, (1.05, 0.90, 0.66)), ((0, -30, 30), 90.0, (0.62, 0.68, 0.86))]
-        R.begin(cam, fog=0.0042, sky=1.0)
-        R.draw(self.ground); R.draw(self.trees); R.draw(self.props)
-        pp = self.pk if peter is self.peter_k else self.pj; c_, s_ = math.cos(self.car_cl[2]), math.sin(self.car_cl[2])
+        pp = self.pk if peter is self.peter_k else self.pj; WF = (1.0, 0.56, 0.22)
+        # Punkt 30: die Stichflamme wirft Licht – Hauptlicht in Flammenhoehe (reicht bis zu den Baeumen), dazu ein tiefes Streulicht
+        # zwischen Brenner und Peter (Boden, Gesicht, Schultern). Alles mit `big` (Groesse der Flamme) und dem Flackern gekoppelt.
+        R.lights = [((BX, -0.3, 2.2 + 2.2 * big), 6.0 + 60.0 * big, tuple((0.5 + 3.0 * big) * fl * c for c in WF)), ((-2.2, -3.2, 3.2), 13.0, (1.05, 0.90, 0.66)), ((0, -30, 30), 90.0, (0.62, 0.68, 0.86)),
+                    (((BX + pp[0]) / 2, pp[1] * 0.5 - 0.5, 1.5), 7.0, tuple(0.50 * big * fl * c for c in WF))]
+        R.begin(cam, fog=0.0042, sky=1.0); gw = lambda k_: tuple(k_ * big * fl * c for c in WF)
+        R.draw(self.ground, glow=gw(0.020)); R.draw(self.trees, glow=gw(0.050)); R.draw(self.props, glow=gw(0.015))
+        c_, s_ = math.cos(self.car_cl[2]), math.sin(self.car_cl[2])
         I.schatten(R, cam, [(pp[0], pp[1], 0.0, 0.45), (0.0, 0.0, 0.0, 0.45), (BX, 0.0, 0.0, 0.3), (self.car_cl[0] - 2.0 * c_, self.car_cl[1] - 2.0 * s_, 0.0, 4.6, 1.15, self.car_cl[2])], 0.5)
-        R.draw(self.stand_m); R.draw(peter, glow=self.G(ta, C_RIG + 0.3, 838.4, 0.14))
+        R.draw(self.stand_m, glow=gw(0.02)); R.draw(peter, glow=tuple(max(a_, b_) for a_, b_ in zip(self.G(ta, C_RIG + 0.3, 838.4, 0.14), gw(0.05))))
         moving = 0.02 < th < math.pi - 0.02; Mb = roty(th, self.bc)
         V = (Mb @ np.array([0.0, 0.0, 1.60, 1.0]))[:3]; B = np.array([BX, 0.0, 0.25]); C = (V + B) / 2 + np.array([0.12, 0.0, mix(0.9, -0.25, th / math.pi)])
         u = np.linspace(0, 1, 110)[:, None]; Hh = (1 - u) ** 2 * V + 2 * u * (1 - u) * C + u ** 2 * B                                     # Schlauch folgt dem Ventil
@@ -639,8 +648,8 @@ class Zweiter(Schnitte):
 
     def k_flasche(self, ta):
         K = [(C_RIG - 0.3, (0.2, 0.0, 0.9, 12.0, -40, 12)), (838.4, (0.3, 0, 0.95, 7.0, -26, 10)), (843.0, (0.45, 0, 1.0, 5.2, -14, 9)), (C_WHY + 0.3, (0.5, 0, 1.1, 5.8, -6, 8))]
-        th = math.pi * ease(ramp(ta, 843.0, 844.4)); o, cam, _ = self.rig(ta, K, th, ramp(ta, 844.3, 845.0), 0.0, self.peter_k, self.G(ta, 843.0, 845.6, 0.25))
-        return self.fin(o)
+        th = math.pi * ease(ramp(ta, 843.0, 844.4)); big = ramp(ta, 844.3, 845.0); o, cam, _ = self.rig(ta, K, th, big, 0.0, self.peter_k, self.G(ta, 843.0, 845.6, 0.25))
+        return self.fin(o, 0.85 - 0.05 * big, 1.0 + 0.25 * big)
 
     def k_warum(self, ta):
         K = [(C_WHY - 0.3, (0.35, 0, 0.95, 3.6, -8, 6)), (850.0, (0.35, 0, 0.95, 3.4, 2, 6)), (C_JET + 0.3, (0.55, 0, 1.0, 4.4, 8, 6))]
@@ -653,7 +662,7 @@ class Zweiter(Schnitte):
     def k_strahl(self, ta):
         K = [(C_JET - 0.3, (0.5, 0, 1.5, 7.5, -30, 6)), (C_FOUR + 0.3, (0.4, 0, 2.4, 13.0, -18, 3))]
         o, cam, _ = self.rig(ta, K, math.pi, 1.0, 0.0, self.peter_j)
-        return self.fin(o)
+        return self.fin(o, 0.80, 1.25)
 
     # ------------------------------------------------------------------------------------------------ der Ballon traegt – aber nur vier
     def k_vier(self, ta):

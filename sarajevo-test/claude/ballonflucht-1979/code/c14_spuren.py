@@ -334,7 +334,7 @@ class Spuren:
         close = ta >= C_FAB; M = self.M_d; Mo = self.M_o
         # Licht der Jaeger: kuehl und blaeulich (Neonroehre, Tischlampe kaltweiss) – die Wohnzimmer und die Dachkammer bleiben warm (orte.licht)
         R.env.update(OFF_ENV)
-        R.lights = [((3.0, 2.0, 1.75), 11.0, (0.30, 0.44, 0.66)), ((5.6, 0.4, 2.3), 10.0, (0.13, 0.21, 0.36)), ((2.1, 2.5, 2.35), 9.0, (0.10, 0.16, 0.28)), ((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.10, 0.17, 0.26))]
+        R.lights = [((3.0, 2.0, 1.75), 11.0, (0.24, 0.34, 0.50)), ((5.6, 0.4, 2.3), 10.0, (0.11, 0.17, 0.29)), ((2.1, 2.5, 2.35), 9.0, (0.08, 0.13, 0.22)), ((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.08, 0.13, 0.20))]
         R.shadow((3.0, 2.0, 1.75), [self.office, (self.fab, M), (self.pill, M), (self.baro, Mo), (self.knife, Mo), (self.pliers, Mo)], soft=0.05)
         R.begin(cam, fog=0.0, innen=True); R.draw(self.office)
         R.draw(self.fab, M, glow=G(1076.6, C_MAP, 0.22)); R.draw(self.pill, M, glow=G(1096.4, C_GRID, 0.16))
@@ -353,7 +353,7 @@ class Spuren:
             Z.zeitstrahl(o, ta, C_PAPER + 0.1, 1123.7, [Z.M("flug2", C_PAPER + 0.1), Z.M("fund", C_PAPER + 0.1), Z.M("zeitung", C_PAPER + 0.3, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 15), jetzt=Z.D["zeitung"])
         o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_NOOSE3 - 0.2, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
         im = end().astype(np.float32)                                                 # leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
-        return np.clip(im * np.array([0.88, 0.97, 1.10], np.float32), 0, 255).astype(np.uint8)
+        return np.clip(im * np.array([0.90, 0.98, 1.07], np.float32), 0, 255).astype(np.uint8)
 
 if __name__ == "__main__":
     run(Spuren())
