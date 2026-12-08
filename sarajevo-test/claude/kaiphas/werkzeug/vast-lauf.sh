@@ -16,7 +16,7 @@ mkdir -p /root/.ssh && chmod 700 /root/.ssh && python3 repo/$P/werkzeug/vast-sch
 unset RENDER_DEPLOY_SEED
 echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts
 export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
-schieben() { ( flock 9; cd $W/erg && git add -A && git commit -q -m "$1" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push ok: $1" || echo "FEHLER Push $1" ) 9> $W/sperre; }
+schieben() { ( flock 9; [ -z "${2:-}" ] || cp $2 $W/erg/$3; [ -z "${4:-}" ] || cp $4 $W/erg/$5; cd $W/erg && git add -A && git commit -q -m "$1" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push ok: $1" || echo "FEHLER Push $1" ) 9> $W/sperre; }
 mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $SZ $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt); schieben "Renderlauf begonnen"
 cd $W/repo/$P; python3 -c "import moderngl; c = moderngl.create_standalone_context(backend='egl'); print('GL', c.info['GL_RENDERER'], '|', c.info['GL_VERSION'])" 2>&1 | tail -2
 t=$(date +%s); python3 -X faulthandler code/$SZ.py sheet $W/erg/probe.jpg ${PROBE:-1} > $W/probe.log 2>&1; rc=$?
@@ -29,7 +29,7 @@ eine() {
   f=$(ls $o/*.mp4 2>/dev/null | head -1)
   if [ $rc -ne 0 ] || [ -z "$f" ]; then echo "FEHLER Stueck $i rc $rc"; tail -5 $o/log.txt; return; fi
   if [ $(stat -c %s "$f") -gt 95000000 ]; then ffmpeg -nostdin -y -loglevel error -i "$f" -c:v libx264 -crf 22 -preset fast -pix_fmt yuv420p -movflags +faststart "$f.k.mp4" && mv "$f.k.mp4" "$f"; fi
-  cp "$f" $W/erg/$SZ-$(printf %02d $i).mp4; cp $o/log.txt $W/erg/$SZ-$(printf %02d $i).log; schieben "$SZ Stueck $i"
+  k=$SZ-$(printf %02d $i); schieben "$SZ Stueck $i" "$f" $k.mp4 $o/log.txt $k.log      # Kopieren erst in der Sperre, sonst nimmt ein fremder Commit die Datei mit
   echo "FERTIG Stueck $i ($a-$b s) $(tail -1 $o/log.txt) | $(( $(date +%s) - t )) s"
 }
 export -f eine schieben; export W P REPO Z SZ N D GIT_SSH_COMMAND

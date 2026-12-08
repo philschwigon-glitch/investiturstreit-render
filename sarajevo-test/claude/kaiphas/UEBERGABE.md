@@ -14,7 +14,7 @@ Gegenlicht, Dunst, malerischer Himmel. Das Zielbild wird nicht eingebaut. Auf de
 
 ## 1. Stand (9.12.2026)
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
-  `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton). Wartet auf Rückmeldung.
+  `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton, auf Vast gerendert). Wartet auf Rückmeldung.
 - Look-Vergleich alt/neu an gleicher Kamera: `ausgabe/look-ab-kaiphas.jpg`, `ausgabe/look-ab-menge.jpg`.
 - Neu: `code/gestalt.py` (Figuren), `code/kammer.py` (Kammer der Gewänder in der Antonia), Renderer `drei.py` stark erweitert.
 - Annahmen gesammelt in `quellen/entscheidungen.md`. Rückmeldung 4 wörtlich in `quellen/rueckmeldung-4.md`.
@@ -59,7 +59,20 @@ Rückmeldung wörtlich sichern → erst dann weiter. Geplant: zwei Prüfvideos f
 - `code/hof2.py`: `Hof2` – vor jedem Bild `h.setze_blick(b); h.vorbereiten(cam, t)`, dann `R.begin`, `h.draw`. Menge in Gruppen,
   je Bild nach Entfernung auf drei Feinheiten verteilt; Läufer in der Gasse x ≈ −130…−125; Posten auf Wehrgang.
 - `code/kammer.py`: `Kammer(R).draw(cam, t, auf, raus)` … `R.end` … `fertig()` (stellt Hof-Licht wieder her).
-- Tempo: 2–3 s je Bild einzeln; vier Prozesse parallel über Zeitabschnitte, dann `ffmpeg concat`. 85 s ≈ gut 1 Stunde.
+- **Ab jetzt laufen alle größeren Renders über Vast** (Vorgabe Philipp, 9.12.2026). Hier im Container nur Standbilder und
+  Kontrollblätter (2–10 s je Bild; c00 hätte hier rund 100 Minuten gebraucht, auf Vast 130 Sekunden für rund 0,03 $).
+  Ablauf, ohne Fernzugang:
+  1. Stand committen und pushen (die Maschine klont den Branch; `STAND` = Commit).
+  2. Angebot suchen (`/api/v0/bundles/`, eine NVIDIA-Karte, ≥ 16 Kerne, ≥ 30 GB RAM; bewährt: RTX 5080, 20 Kerne, 0,25 $/h).
+  3. `bash werkzeug/vast-miete.sh ANGEBOT https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/COMMIT/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh '{"SZENE":"c00_hof","DAUER":"85.2","TEILE":"12","PAR":"10","PROBE":"23 40.5","STAND":"COMMIT"}' LABEL 24 1200`
+  4. `bash werkzeug/vast-protokoll.sh VERTRAG 30` bis „ALLES“/„ENDE“ (zuerst kommt eine Probe aus Standbildern; Shaderfehler stehen dann im Protokoll).
+  5. **Sofort zerstören**: `curl -X DELETE -H "Authorization: Bearer dummy" https://console.vast.ai/api/v0/instances/VERTRAG/`, danach
+     `/api/v0/instances/` lesen und prüfen, dass die Liste leer ist.
+  6. `bash werkzeug/vast-holen.sh c00_hof RENDERORDNER` (holt die Stücke vom Branch `vast-ergebnis-kaiphas`, hängt sie zusammen),
+     dann `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`.
+  Die Maschine pusht mit einem Deploy-Schlüssel, der dort aus der Vast-Kontovariable `RENDER_DEPLOY_SEED` entsteht
+  (`werkzeug/vast-schluessel.py`); nie Schlüsselmaterial ins Repo oder Protokoll. Der Ergebnis-Branch wird bei jedem Lauf überschrieben.
+  Ein Prozess braucht rund 3 GB RAM – `PAR` danach wählen. Stücke über 95 MB werden auf der Maschine nachkodiert (4K: mehr `TEILE`).
 - `code/innen.py`: `figur`, `put/place/rz/ry`, `gangphasen(key, n=16, tempo)` (Gehphasen – in Hof2 für Läufer genutzt, Menge steht).
 - `code/lage.py` (Rahmen: Meter, y entlang Westmauer, z=0 = 738 m; Ecken SW/SO/NO/NW), `berg.py` (Gelände, Umfassung, Quader),
   `tempel2.py` (Elle 0,525; Hallen, Königliche Halle, innerer Bezirk, Schranke, Südtreppe, Robinson-Bogen, Antonia [Größe angenommen]),
@@ -67,8 +80,7 @@ Rückmeldung wörtlich sichern → erst dann weiter. Geplant: zwei Prüfvideos f
   `KAIPHAS`, `TAG`, `NOTE`), `karte.py`, `woche.py`.
 - Tempo hier im Container: rund 1,5 s je Bild einzeln, 4 Prozesse parallel ≈ 3 s je Bild je Prozess (87 s ≈ 35 min).
   Container pausiert, wenn die Sitzung ruht → aktiv warten. `sleep`-Ketten sind gesperrt → until-Schleifen.
-- Vast: `werkzeug/vast-miete.sh`, `werkzeug/vast-lauf.sh` (noch unangepasste Kopie aus `../ballonflucht-1979`, dort auch
-  `werkzeug/vast-schluessel.py`). API über Proxy mit hinterlegtem Secret (kein eigener Authorization-Header); `/api/v1/instances/`
+- Vast-API über Proxy mit hinterlegtem Secret (kein eigener Authorization-Header); `/api/v1/instances/`
   lesen, Kontoantwort nie ausgeben. Guthaben zuletzt rund 6 $.
 - Commit: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, Push `git -c push.negotiate=true push -q origin claude/kaiphas-video`.
 - Szenenplan c00–c16 in `quellen/szenenplan.md` (Zeiten alte Tonspur: ab 1:04 jeweils −2,13 s; c00 endet neu 85,2 s).
@@ -103,6 +115,6 @@ Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A
 ## 8. Nächste Schritte
 1. Rückmeldung zum Prüfvideo abwarten, wörtlich nach `quellen/rueckmeldung-5.md`.
 2. Dunstfarbe im Gegenlicht, Kontrast der Nahaufnahmen, gehende Menge; fehlende Bauten (Pilgerstraße, Wilson-Bogen, Tore, Läden).
-3. `vast-lauf.sh` anpassen, eigene Maschine mieten (danach löschen) – lohnt ab c01, weil ein Bild hier 2–3 s kostet.
+3. Renders ab jetzt über Vast (Abschnitt 5).
 4. Liste der Higgsfield-Bilder vorschlagen (jedes einzeln freigeben lassen). `szenenplan.md` auf v2-Zeiten ziehen.
 5. Dann c01–c16, zwei Prüfvideos, Ton-Auswahl, 4K.
