@@ -193,7 +193,7 @@ class Fund:
             else:
                 head("180 M FROM THE BORDER", P(1014.1, 1018.2, 0.4, 0.5))
             Z.zeitstrahl(o, ta, 1018.5, C_KNOW - 0.3, [Z.M("flug2", 1018.6), Z.M("fund", 1021.8, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 1),
-                         jetzt=(Z.D["flug2"], Z.D["fund"], 1018.8, 1021.7, "NOW"))
+                         jetzt=(Z.D["flug2"], Z.D["fund"], 1018.8, 1021.7))
             o.note("Symbolic scene: forest, heap of fabric, vehicle and figures are generic models – not the real place or people", P(C_HEAP + 0.6, C_KNOW - 0.4, 0.4, 0.4))
             return end()
         if ta < C_GO:                                                                 # ---- die Suche: Kreise ueber das ganze Land

@@ -222,7 +222,7 @@ class Teilung:
             a = 0.55 * (1 - two if k != "su" else 1.0) * ramp(ta, 80.4, 81.2)
             R.line(self.zring[k], (0.04, 0.05, 0.08), 1.6, a, 1.0, lift=lift + 120)
         # ---- Gebiete oestlich von Oder und Neisse: 1945 noch Teil Deutschlands, dann unter polnische/sowjetische Verwaltung
-        og = max(ramp(ta, 78.8, 80.6), tr0); c = np.array(GREY) * (1 - og) + np.array((0.13, 0.16, 0.22) if tr0 <= 0 else (0.10, 0.125, 0.18)) * og
+        og = max(ramp(ta, 78.8, 80.6), tr0); c = np.array(GREY) * (1 - og) + np.array((0.36, 0.25, 0.16) if tr0 <= 0 else (0.145, 0.13, 0.135)) * og
         M = np.eye(4); M[2, 2] = 1 - 0.97 * og; R.draw(self.ostg, M, tint=(*c, 1))
         # ---- 1945: die Armeen der Sieger ruecken von beiden Seiten vor (Pfeile sinnbildlich)
         aa = pulse(ta, 69.6, 76.4, 0.6, 0.8)
@@ -378,7 +378,7 @@ class Teilung:
         at(P((6.2, 51.3), H + 2500), "WESTERN ALLIES", a, 22, (160, 200, 255)); at(P((18.6, 51.7), H + 2500), "RED ARMY", a, 22, (255, 140, 120))
         o.text((W / 2, 960), "8 MAY 1945 · GERMANY SURRENDERS", "Inter-SemiBold.otf", 24, TEXT_DIM, pulse(ta, 74.6, 76.2, 0.6), "m", 3.0)
         o.picture("truemmer", ta, 76.5, 78.7, "r", 700, 170)
-        at(P((17.0, 52.9), 2000.0), "EAST OF THE ODER AND NEISSE", pulse(ta, 79.6, 87.4, 0.8), 18, TEXT_DIM, sub="under Polish and Soviet administration")
+        at(P((17.0, 52.9), 2000.0), "EAST OF THE ODER AND NEISSE", pulse(ta, 79.6, 87.4, 0.8), 22, TEXT, sub="under Polish and Soviet administration")
         names = dict(us="AMERICAN", uk="BRITISH", fr="FRENCH", su="SOVIET")
         for k in names:
             a = pulse(ta, tz[k] + 0.2, 87.6) + pulse(ta, 97.0, 104.2) * 0.9

@@ -585,7 +585,7 @@ class Overlay:
 
     def note(self, s, alpha=1.0):
         """Kleine Quellen-/Modellzeile unten links."""
-        self.text((40, H - 44), s, "Inter-Medium.otf", 16, TEXT_DIM, alpha * 0.85, "l", 0.3, shadow=False)
+        self.text((40, H - 48), s, "Inter-Medium.otf", 20, TEXT, alpha * 0.55, "l", 0.3, shadow=True)
 
 # ---------------------------------------------------------------------------------------------------------
 def run(scene):
