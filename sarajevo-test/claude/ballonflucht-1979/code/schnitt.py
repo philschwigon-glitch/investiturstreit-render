@@ -22,6 +22,10 @@ PAUSEN = [
     (1636.85, 1.6, "opfer"),     # c19: Stille nach der Karte mit den Toten (nach "the oldest is 81")
     (1687.6, 18.0, "abspann"),   # c19: Abspann fuer die Endkarten (der Sprecher endet bei 1687,39)
 ]
+# STUMM (ta0, ta1): dieser Teil des Sprechertons wird stumm (25-ms-Blenden), Bild und Zeit bleiben. Fuer Sprecher-Schnittfehler.
+STUMM = [
+    (293.40, 294.38),   # Rueckmeldung 6 Punkt 14: abgeschnittenes erstes "Then" (80 ms bei 293,9) vor "then a strip" – nach Pegelverlauf bestimmt, nicht gehoert
+]
 STREICH = [
     # (ta0, ta1) – erst nach Freigabe der Streichliste durch den Nutzer eintragen
 ]

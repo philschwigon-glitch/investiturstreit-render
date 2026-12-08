@@ -22,7 +22,10 @@ TEIL = {1: [("cold-open", 0.0, 68.2), ("teilung", 68.2, 276.4), ("grenze", 276.4
 
 def sprecher():
     p = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", AUFNAHME, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True)
-    return np.frombuffer(p.stdout, np.float32).copy()
+    vo = np.frombuffer(p.stdout, np.float32).copy(); n = int(0.025 * SR)
+    for a, b in getattr(SN, "STUMM", []):                                     # Schnittfehler stumm schalten, weich ein- und ausgeblendet
+        i, j = int(a * SR), int(b * SR); r = np.linspace(1, 0, n, dtype=np.float32); vo[i:i + n] *= r; vo[i + n:j - n] = 0; vo[j - n:j] *= r[::-1]
+    return vo
 
 
 def szenenton(vo, A0, A1):
