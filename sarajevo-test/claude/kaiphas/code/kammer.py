@@ -157,28 +157,31 @@ class Kammer:
         self.ornat = R.mesh(og); self.teile = {k: (self.M_o @ np.append(v, 1.0))[:3] for k, v in og.teile.items()}
         lg, fl = lampe(); self.M_l = I.place(-2.75, -1.55, 0, 0.6); self.lampe = R.mesh(lg); self.fl_p = (self.M_l @ np.append(fl, 1.0))[:3]; self.flamme = R.mesh(flamme())
         self.siegel = R.mesh(siegel()); self.draussen = R.mesh(Geo().box((RX + 9.0, -12, -6), (RX + 9.3, 12, 14), (1.0, 0.95, 0.86)))   # heller Hof vor dem Gang (wirft keinen Schatten)
-        # Burghauptmann (Hilfstruppen, ohne Schild und Lanze) an der Tuer; ein Priester und ein Schatzmeister treten vor die Gewaender
-        self.offizier = R.mesh(G.soldat(schild=False, speer=False, arme=((0.05, 0.25, 0.05), (0.35, 1.0, 0.08)), turn=0.5, phase=0.3)); self.M_off = I.place(2.55, -0.85, 0, 2.6)
-        self.priester = [R.mesh(G.priester(walk=k / 12, phase=1.3)) for k in range(12)]; self.priester_steht = R.mesh(G.priester(arme=((0.55, 0.75, 0.05), (0.55, 0.75, 0.05)), nod=0.12, phase=1.3))
-        self.schatz = R.mesh(G.gestalt(h=1.70, art="umhang", tunika=G.NATUR[4], mantel=(0.40, 0.30, 0.22), saum=0.08, kopf="haar", haar=G.HAAR[3], phase=4.1, turn=-0.3, nod=0.05)); self.M_sch = I.place(0.2, 1.0, 0, math.pi - 0.45)
+        # Burghauptmann (Hilfstruppen, ohne Schild und Lanze) im Gang vor der Tuer; ein Priester und ein Schatzmeister gehen hinaus
+        self.offizier = R.mesh(G.soldat(schild=False, speer=False, arme=((0.05, 0.25, 0.05), (0.30, 0.9, 0.08)), turn=-0.4, phase=0.3)); self.M_off = I.place(RX + 2.7, TUER_Y + 0.8, 0, math.pi + 0.25)
+        self.priester = [R.mesh(G.priester(walk=k / 12, phase=1.3)) for k in range(12)]
+        self.schatz = [R.mesh(G.gestalt(h=1.70, art="umhang", tunika=G.NATUR[4], mantel=(0.40, 0.30, 0.22), saum=0.08, kopf="haar", haar=G.HAAR[3], phase=4.1, walk=k / 12)) for k in range(12)]
 
-    def draw(self, cam, t, auf=1.0, gang=1.0, fog=0.035, glut=0.0):
-        """t = Zeit in der Einstellung; gang 0..1 = der Priester geht von der Tuer vor den Staender; glut = rotes Aufleuchten (Rom)."""
-        R = self.R; env0 = dict(R.env); lk0 = dict(R.look)
-        R.env.update(sunDir=self.SONNE, skyCol=(0.11, 0.10, 0.10), gndCol=(0.20, 0.15, 0.10), fogCol=(0.05, 0.045, 0.04), zenith=(0.05, 0.045, 0.04), hazeAmt=0.0, wolken=0.0, sunCol=(5.0, 3.8, 2.4), volCol=(2.0, 1.8, 1.5))
-        R.look.update(fogH=0.0, fogZ=0.0, stoff=0.0, vol=0.8, vol_weit=14.0, ao_r=0.30)
+    def draw(self, cam, t, auf=1.0, raus=None, fog=0.0):
+        """t = Zeit (Flackern der Lampe). auf = 1 Tuer offen, 0 zu. raus = None: niemand im Raum; sonst Sekunden, seit Priester und
+        Schatzmeister zur Tuer gehen (1,3 m/s, hintereinander), der Burghauptmann wartet im Gang."""
+        R = self.R; env0 = dict(R.env); lk0 = dict(R.look); zu = 1.0 - ease(auf)
+        R.env.update(sunDir=self.SONNE, skyCol=(0.20, 0.19, 0.19), gndCol=tuple(c * (1 - 0.8 * zu) for c in (0.20, 0.15, 0.10)), fogCol=(0.05, 0.045, 0.04), zenith=(0.05, 0.045, 0.04), hazeAmt=0.0, wolken=0.0,
+                     sunCol=(5.0, 3.8, 2.4), volCol=(2.0, 1.8, 1.5))
+        R.env["skyCol"] = tuple(c * (1 - 0.85 * zu) for c in R.env["skyCol"])
+        R.look.update(fogH=0.0, fogZ=0.0, stoff=0.0, vol=0.8 * ease(auf), vol_weit=14.0, ao_r=0.30)
         Mt = I.tr(RX, TUER_Y - TUER_B / 2, 0) @ I.rz(-1.95 * ease(auf))
-        x0, x1 = 1.9, STAENDER[0] + 1.25; weg = (x0 - x1); u = ease(gang) if gang < 1 else 1.0; px = x0 - weg * (0.5 - 0.5 * math.cos(math.pi * min(1.0, gang)))
-        if gang >= 0.999: pm = self.priester_steht
-        else: pm = self.priester[int(((x0 - px) / (4 * 0.30)) * 12) % 12]
-        Mp = I.place(px, STAENDER[1] + 0.25, 0, math.pi)
-        netze = [self.raum, (self.tuer, Mt), (self.ornat, self.M_o), (self.lampe, self.M_l), (self.offizier, self.M_off), (pm, Mp), (self.schatz, self.M_sch)]
-        R.sonne(None, stufe=0); R.sonne(netze, (0.0, 0.0, 1.5), 6.5, size=4096, soft=0.035, stufe=1, tiefe=40.0)
+        netze = [self.raum, (self.tuer, Mt), (self.ornat, self.M_o), (self.lampe, self.M_l)]
+        if raus is not None:
+            netze.append((self.offizier, self.M_off))
+            for k, (liste, x0, dy, zyk) in enumerate(((self.priester, 1.75, -0.12, 1.22), (self.schatz, 0.75, -0.2, 1.19))):
+                x = x0 + 1.3 * raus; netze.append((liste[int((x / zyk) * 12) % 12], I.place(x, TUER_Y + dy, 0, 0.0)))
+        R.sonne(None, stufe=0); R.sonne(netze, (0.5, 0.0, 1.5), 7.5, size=4096, soft=0.035, stufe=1, tiefe=40.0)
         fl = 1.0 + 0.10 * math.sin(t * 9.0) + 0.06 * math.sin(t * 23.0 + 1.0)
-        R.lights = [(tuple(self.fl_p), 6.5, (1.9 * fl, 1.05 * fl, 0.42 * fl))]
+        R.lights = [(tuple(self.fl_p), 7.5, (1.0 * fl, 0.56 * fl, 0.22 * fl))]
         R.begin(cam, fog=fog, sky=0.0)
         for m in netze:
-            if isinstance(m, tuple) and len(m) == 2 and isinstance(m[1], np.ndarray): R.draw(m[0], m[1], korn=0.16 if m[0] is self.tuer else None, glow=tuple(c * glut for c in (1.0, 0.2, 0.12)) if m[0] is self.offizier else (0, 0, 0))
+            if isinstance(m, tuple) and len(m) == 2 and isinstance(m[1], np.ndarray): R.draw(m[0], m[1], korn=0.16 if m[0] is self.tuer else None)
             else: R.draw(m, korn=0.22)
         R.draw(self.draussen, emis=1.5, lit=0.0, korn=0.0)
         R.draw(self.siegel, I.place(1.0, -RY + 0.185, 0.66, 0.0))
@@ -195,8 +198,8 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import hof2 as H
     R = Renderer(); R.look.update(belichtung=0.55); k = Kammer(R); ims = []
-    for eye, ziel, fov, auf, gang in (((1.6, 1.9, 1.5), (-1.9, -0.3, 1.15), 42, 1.0, 0.3), ((-0.3, 0.75, 1.35), (-1.9, -0.25, 1.22), 34, 1.0, 1.0), ((-3.0, 1.9, 1.7), (2.5, 0.0, 1.0), 50, 0.45, 1.0), ((1.6, 1.9, 1.5), (-1.9, -0.3, 1.15), 42, 0.0, 1.0)):
-        cam = H.cam_von(eye, ziel, fov); k.draw(cam, 1.0, auf=auf, gang=gang); ims.append(Image.fromarray(R.end(None, bloom=0.3, thr=1.4, vig=0.45)).resize((960, 540), Image.LANCZOS)); k.fertig()
+    for eye, ziel, fov, auf, raus in (((0.6, 1.2, 1.45), (-1.9, -0.25, 1.05), 40, 1.0, None), ((-3.1, 1.6, 1.75), (2.6, 0.3, 1.0), 52, 1.0, 0.3), ((-3.1, 1.6, 1.75), (2.6, 0.3, 1.0), 52, 0.5, 1.9), ((0.9, 1.4, 1.5), (-1.9, -0.25, 1.1), 38, 0.0, None)):
+        cam = H.cam_von(eye, ziel, fov); k.draw(cam, 1.0, auf=auf, raus=raus); ims.append(Image.fromarray(R.end(None, bloom=0.2, thr=1.5, vig=0.45)).resize((960, 540), Image.LANCZOS)); k.fertig()
     sh = Image.new("RGB", (1920, 1080))
     for i, im in enumerate(ims): sh.paste(im, (i % 2 * 960, i // 2 * 540))
     sh.save(sys.argv[1], quality=92)

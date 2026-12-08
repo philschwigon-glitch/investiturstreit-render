@@ -30,8 +30,7 @@ def sonne(hoehe_grad=15.0, nord=0.08):
 
 
 # Licht linear: tiefe warme Morgensonne, kuehles Himmelslicht in den Schatten, pfirsichfarbener Horizont, Dunst leuchtet zur Sonne hin
-TAG = dict(sunDir=sonne(), sunCol=(2.8, 2.2, 1.45), volCol=(2.3, 2.0, 1.45), skyCol=(0.34, 0.42, 0.62), gndCol=(0.30, 0.24, 0.19), fogCol=(0.70, 0.68, 0.67), zenith=(0.10, 0.25, 0.62),
-           hazeCol=(1.25, 1.02, 0.70), hazeAmt=0.7, wolken=1.0, wolkeCol=(1.15, 0.92, 0.80), stars=0.0)
+TAG = dict(sunDir=sonne(), sunCol=(2.8, 2.2, 1.45), volCol=(2.1, 1.85, 1.15), skyCol=(0.34, 0.42, 0.62), gndCol=(0.30, 0.24, 0.19), fogCol=(0.74, 0.71, 0.62), zenith=(0.10, 0.25, 0.62), hazeCol=(1.20, 1.02, 0.56), hazeAmt=0.7, wolken=1.0, wolkeCol=(1.12, 0.98, 0.80), stars=0.0)
 _W4 = (0.0, math.pi / 2, math.pi, -math.pi / 2)
 
 
@@ -95,7 +94,7 @@ class Hof2:
                 aa = rng.uniform(0, 6.28, k); rr = r * np.sqrt(rng.uniform(0.15, 1.0, k)) if k > 1 else np.zeros(1)
                 P += list(zip(cx + rr * np.cos(aa), cy + rr * np.sin(aa))); grp += [ng] * k; ng += 1
         P = np.array(P); grp = np.array(grp); x, y = P[:, 0], P[:, 1]; dS = (x - sa[0]) * sn[0] + (y - sa[1]) * sn[1]
-        ok = T.hof_frei(x, y, 0.8) & ~self._gasse(x, y) & (np.hypot(x - kx, y - ky) > 2.0) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0))
+        ok = T.hof_frei(x, y, 0.8) & ~self._gasse(x, y) & (np.hypot(x - kx, y - ky) > 3.3) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0))
         P = P[ok]; grp = grp[ok]; keep = np.ones(len(P), bool)
         for a, b in cKDTree(P).query_pairs(0.50): keep[b] = False
         P = P[keep][:menge]; grp = grp[keep][:menge]; n = len(P); self.menge_p = P; self.n_menge = n
@@ -156,7 +155,8 @@ class Hof2:
         fi = np.array(fi, np.float32); self.innen_volk = [R.mesh(G.menge_netz("umhang", 0), fi[::2]), R.mesh(G.menge_netz("frau", 0), fi[1::2])]
         self.fest = R.mesh(fest)
         # ---- Posten auf den Daechern (ein Netz, gedreht je Standplatz)
-        PP = T.dachposten(); self.posten_p = PP
+        PP = [(x, y, z + 0.75, w) for x, y, z, w in T.dachposten()]; self.posten_p = PP      # Wehrgang hinter der Bruestung (ANNAHME), damit die Posten ueber die Bruestung sehen
+        self.bank = R.mesh(Geo().box((-0.8, -4.2, -0.75), (0.8, 4.2, 0.0), (0.88, 0.85, 0.78)), np.array([(x, y, z, 1.0, 1, 1, 1, w2) for x, y, z, w2 in PP], np.float32))
         self.posten = [R.mesh(G.soldat(fein=1), np.array([(x, y, z, 1.0, 1, 1, 1, w2) for x, y, z, w2 in PP], np.float32))]
         self.posten_nah = R.mesh(G.soldat(fein=2))
         # ---- Kaiphas: steht am Rand, Blick in den Hof; "blick" 0..1 hebt den Kopf zu den Daechern
@@ -170,7 +170,7 @@ class Hof2:
         self.zyk = [4 * 0.30 * (float(np.random.default_rng(1000 + 40 + i).uniform(1.05, 1.32) if i == 5 else 1.66) / 1.72) for i in range(6)]
         for j in range(laeufer):
             r2 = np.random.default_rng(100 + j); nord = j % 2 == 0
-            self.laeufer.append(dict(typ=j % 6, x=-134.6 + 1.6 * (j % 3) + r2.uniform(-0.3, 0.3), y0=r2.uniform(-190, 60), v=r2.uniform(0.80, 1.10) * (0.8 if j % 6 == 5 else 1.0), dir=1 if nord else -1))
+            self.laeufer.append(dict(typ=j % 6, x=-130.2 + 1.7 * (j % 3) + r2.uniform(-0.3, 0.3), y0=r2.uniform(-190, 60), v=r2.uniform(0.80, 1.10) * (0.8 if j % 6 == 5 else 1.0), dir=1 if nord else -1))
         self.LY0, self.LY1 = -196.0, 70.0
         # ---- Rauch vom Altar: aufsteigende, groesser und duenner werdende Ballen
         self.rauch = R.mesh(Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.58), 0.0, 14, 9)); self.altar = T.rahmen(T.ALTAR_X, 0.0, T.Z_PRI + 9 * T.E)
@@ -181,7 +181,7 @@ class Hof2:
 
     @staticmethod
     def _gasse(x, y):
-        return (x > -137.5) & (x < -129.5) & (y > -200) & (y < 74)
+        return (x > -132.5) & (x < -124.5) & (y > -200) & (y < 74)
 
     def _stufen(self, cam):
         """Menge je Bild auf drei Feinheiten verteilen (nach Abstand zur Kamera), was hinter der Kamera steht, entfaellt."""
@@ -229,7 +229,8 @@ class Hof2:
         for st in self._st:
             for m in st: R.draw(m, sway=1.0)
         R.hide = 0.0
-        gp = tuple(c * 0.9 * glut_posten for c in ROT)
+        gp = tuple(c * 0.22 * glut_posten for c in ROT)
+        R.draw(self.bank)
         for m in self.posten: R.draw(m, glow=gp, tint=(*ROT, 0.30 * glut_posten), sway=0.35)
         if kaiphas: R.draw(self.kaiphas[self._k], glow=tuple(c * 0.55 * glut_kaiphas for c in BERN))
         for m, M in self._lf: R.draw(m, M)
