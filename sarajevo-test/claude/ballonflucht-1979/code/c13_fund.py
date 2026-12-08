@@ -1,5 +1,6 @@
 """Der Weg zurueck und der Fund (16:33-17:45 der Aufnahme): neun Stunden fuer 5,5 km, 14 km zu Fuss zum Auto, Heimfahrt,
-zu Hause; der Ballon bleibt im Wald liegen, 20. Juli: ein Jaeger findet ihn und meldet es, die Stasi sucht im ganzen Land;
+der Morgen in Poessneck von oben (Krankmeldung im Betrieb und in der Schule als Anruf-Boegen; Betrieb und Schule sind angenommene
+Gebaeude); der Ballon bleibt im Wald liegen, 20. Juli: ein Jaeger findet ihn und meldet es, die Stasi sucht im ganzen Land;
 Peter geht durch die Stadt zu Guenter; 35 km nach Sueden.
 Landeplatz, Parkplatz und Wege sind nur ungefaehr eingetragen (Strassen: OSM heute); Wald, Haeuser, Zimmer und Figuren sind
 allgemeine Modelle; die zwei Haeuser in Poessneck sind willkuerlich gewaehlt. Alles im Bild so gekennzeichnet."""
@@ -10,15 +11,17 @@ from drei import *
 import modelle as mo
 import innen as I, orte, umland
 import zeit as Z
-from d_gemein import Karte, look, tree_geo, officer, coat_man, hat, heap, cone_mesh, cone_M, blende, waldboden
+import welt, blase
+from prep import proj
+from d_gemein import osm_houses, Karte, look, tree_geo, officer, coat_man, hat, heap, cone_mesh, cone_M, blende, waldboden
 
 A0, A1 = 993.0, 1064.6
-C_DRIVE, C_MAP2, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35 = 1004.0, 1006.0, 1008.0, 1012.3, 1028.0, 1031.4, 1039.5, 1043.4, 1045.4, 1049.2, 1054.0, 1057.2
-CUTS = (C_DRIVE, C_MAP2, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35)
+C_DRIVE, C_MAP2, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35 = 1004.0, 1006.0, 1012.3, 1028.0, 1031.4, 1039.5, 1043.4, 1045.4, 1049.2, 1054.0, 1057.2
+CUTS = (C_DRIVE, C_MAP2, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
 SU = (1.0, 0.40, 0.64)                          # Fahndung (Suchkreise): wie in c14 – gestrichelt, kuehles Rosenrot, NICHT das Rot der Grenzlinie (Regel: eine rote Grenzlinie)
 NL, T_LEB = 24, 4.8                             # Mikrobewegung (Rueckmeldung 6, Punkt 27): 24 Haltungen je Atemzug
-NAH_VOR = float(os.environ.get('VOR', 0.70))        # Stelle der Nahsicht auf der Heimfahrt (Anteil der Strecke)
+NAH_VOR = float(os.environ.get('VOR', 0.40))        # Stelle der Nahsicht auf der Heimfahrt (Anteil der Strecke)
 TAFF = (0.62, 0.30, 0.22)                       # Taft (Farbe angenommen, wie in c10)
 NIGHT_ENV = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), gndCol=(0.05, 0.06, 0.09), fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
 DAWN_ENV = dict(sunDir=(0.75, 0.25, 0.42), sunCol=(1.05, 0.86, 0.70), skyCol=(0.38, 0.40, 0.48), gndCol=(0.07, 0.07, 0.09), fogCol=(0.16, 0.15, 0.19), zenith=(0.04, 0.06, 0.13), stars=0.0)
@@ -31,17 +34,47 @@ class Fund:
 
     def __init__(self):
         self.K = K = Karte(); self.R = R = K.R; self.U = U = K.U; rng = np.random.default_rng(51); px, py = orte.PN[0], orte.PN[1]
-        B = U.border_pts; i = int(np.argmin(np.abs(B[:, 0] - (px + 500.0)) + 1e9 * (B[:, 1] > py))); self.land = np.array([B[i][0], B[i][1] + 180.0]); zone = self.land + np.array([-300.0, 5500.0])
-        # Wege: querfeldein aus dem Sperrgebiet (ungefaehr), dann ueber Strassen (OSM heute): 14 km zu Fuss bis zum Auto, von dort nach Hause
-        Rt = U.route(zone, orte.HAUS_S); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Rt[:, :2], axis=0), axis=1))]); j = int(np.searchsorted(d, 14000.0))
-        u = np.linspace(0, 1, 90)[:, None]; w1 = self.land + (Rt[0, :2] - self.land) * u; w1[:, 0] += 240.0 * np.sin(u[:, 0] * 9.0) * np.sin(math.pi * u[:, 0])
-        self.w1, self.w2, self.dr = K.on(w1, 25.0), K.on(Rt[:j + 1], 25.0), K.on(Rt[j:], 0.13); self.car_p = self.dr[0]; tg = tree_geo()
+        # Landestelle wie in c11: der Grenzpunkt suedlich des dort gezeigten Startplatzes, 180 m davor (Angabe der Familie; kein belegter Punkt)
+        B = U.border_pts; i = int(np.argmin(np.abs(B[:, 0]) + 1e9 * (B[:, 1] > 0))); self.land = np.array([B[i][0], B[i][1] + 180.0])
+        # Weg zu Fuss (Rueckmeldung 7: keine Strassen, keine Umwege): ueberliefert sind nur die Laengen – 5,5 km in neun Stunden aus dem
+        # Sperrgebiet, dann 14 km bis zum Wagen. Gezeichnet wird EINE ruhige, leicht geschwungene Linie querfeldein nach Norden mit genau
+        # diesen Laengen (Verlauf und Abstellplatz angenommen, steht im Bild). Der Abstellplatz liegt auf dem naechsten Strassenpunkt.
+        def fuss(ziel=None, lang=19500.0):
+            sb = np.linspace(0, 21000.0, 1400); kx = 330.0 * np.sin(sb / 2500.0 + 0.5) * np.clip(sb / 1500.0, 0, 1) + 130.0 * np.sin(sb / 870.0 + 2.0) * np.clip(sb / 800.0, 0, 1)
+            P = np.stack([self.land[0] + 0.018 * sb + kx, self.land[1] + sb], 1); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+            u = np.linspace(0, lang, 520); P = np.stack([np.interp(u, d, P[:, 0]), np.interp(u, d, P[:, 1])], 1)
+            if ziel is not None: P += (np.asarray(ziel[:2]) - P[-1]) * (np.clip((u - (lang - 3000.0)) / 3000.0, 0, 1) ** 2 * (3 - 2 * np.clip((u - (lang - 3000.0)) / 3000.0, 0, 1)))[:, None]
+            return P, np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        P0, _ = fuss(); Rt = U.route(P0[-1], orte.HAUS_S); best = None
+        for lang in np.arange(18300.0, 20300.0, 25.0):                                # Laenge so waehlen, dass der Weg nach dem Einschwenken auf den Abstellplatz 5,5 + 14 km misst
+            P, d = fuss(Rt[0], lang)
+            if best is None or abs(d[-1] - 19500.0) < abs(best[1][-1] - 19500.0): best = (P, d)
+        P, d = best; j = int(np.searchsorted(d, 5500.0))
+        self.w1, self.w2, self.dr = K.on(P[:j + 1], 25.0), K.on(P[j:], 25.0), K.on(Rt, 0.13); self.car_p = self.dr[0]; tg = tree_geo()
         self.L_w1, self.L_w2 = R.lines(self.w1), R.lines(self.w2)
-        print("Fussweg Strasse %.1f km, Fahrt %.1f km" % (umland.length(self.w2) / 1000, umland.length(self.dr) / 1000), flush=True)
-        # Heimfahrt (Regel F): der Wagen ist schon unterwegs, faehrt auf der Strasse; erst nah (echtes Tempo), dann auf der Karte bis vors Haus
-        Ld = Rt[j:]; self.nah = umland.Fahrt(U, None, None, t0=C_DRIVE, t1=C_MAP2 + 0.5, vor=NAH_VOR, kmh=65, L=Ld, people=4)
-        self.fahrt = umland.Fahrt(U, None, None, t0=C_MAP2 - 0.5, t1=C_HOME - 0.15, vor=0.66, bis=1.0, L=Ld, people=4); self.beam = R.mesh(I.beams())
+        print("Fussweg %.2f + %.2f km (Luftlinie Landestelle-Wagen %.1f km), Fahrt %.1f km" % (d[j] / 1000, (d[-1] - d[j]) / 1000, math.hypot(*(P[-1] - P[0])) / 1000, umland.length(self.dr) / 1000), flush=True)
+        # Heimfahrt (Regel F): der Wagen ist schon unterwegs, faehrt auf der Strasse (nah, echtes Tempo). Baeume bleiben stehen: feste Sichtschneise statt R.hide
+        self.nah = umland.Fahrt(U, None, None, t0=C_DRIVE, t1=C_MAP2 + 0.5, vor=NAH_VOR, kmh=60, L=Rt, people=4); self.beam = R.mesh(I.beams())
+        self.nah.sichtfrei(camfn=self.cam_nah)
         self.tw = K.on(U.route(orte.HAUS_S, orte.HAUS_W, step=6.0), 3.0); self.L_tw = R.lines(self.tw)
+        # ---- der Morgen von oben: Betrieb und Schule (NICHT belegt – zwei grosse Gebaeude der heutigen Karte, willkuerlich gewaehlt, im Bild "assumed")
+        w = K.w; hs = K.H["s"]; cand = []
+        for ring in w.osm["haeuser"]:
+            if len(ring) < 4: continue
+            x, y = proj([q[0] for q in ring[:-1]], [q[1] for q in ring[:-1]]); ar = 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))); cx, cy = float(x.mean()), float(y.mean())
+            cand.append((ar, cx, cy, x, y))
+        def waehle(r0, r1, a0, a1, kein=None):
+            ok = [c for c in cand if r0 < math.hypot(c[1] - hs[0], c[2] - hs[1]) < r1 and a0 < c[0] < a1 and (kein is None or abs((math.atan2(c[2] - hs[1], c[1] - hs[0]) - kein + math.pi) % (2 * math.pi) - math.pi) > 1.2)]
+            return max(ok, key=lambda c: c[0])
+        self.ziele = []
+        wk = waehle(450.0, 1100.0, 1500.0, 1e9); wa = math.atan2(wk[2] - hs[1], wk[1] - hs[0]); sk = waehle(280.0, 900.0, 500.0, 2600.0, wa)
+        for key, (ar, cx, cy, x, y) in (("WORK", wk), ("SCHOOL", sk)):
+            z = float(w.height(cx, cy)[0]); xx, yy = cx + (x - cx) * 1.03, cy + (y - cy) * 1.03                 # Leuchtkopie: etwas groesser und hoeher als das Haus der Karte (keine deckungsgleichen Flaechen)
+            m = R.mesh(osm_houses(w, [(xx, yy)], hgt=8.3, roof=(0.42, 0.36, 0.30), wall=(0.52, 0.50, 0.46)))
+            a = np.array([hs[0], hs[1], hs[2] + 9.0]); b = np.array([cx, cy, z + 10.0]); u = np.linspace(0, 1, 60)[:, None]; arc = a + (b - a) * u; arc[:, 2] += 0.30 * float(np.linalg.norm(b - a)) * 4 * u[:, 0] * (1 - u[:, 0])
+            self.ziele.append(dict(name=key, p=(cx, cy, z + 10.0), mesh=m, arc=arc, line=R.lines(arc.astype(np.float32))))
+        print("Betrieb (angenommen) %.0f m2, %.0f m vom Haus; Schule (angenommen) %.0f m2, %.0f m" % (wk[0], math.hypot(wk[1] - hs[0], wk[2] - hs[1]), sk[0], math.hypot(sk[1] - hs[0], sk[2] - hs[1])), flush=True)
+        mx = np.mean([hs[:2]] + [q["p"][:2] for q in self.ziele], 0); self.morgen = (float(mx[0]), float(mx[1]), float(hs[2])); self.morgen_r = max(math.hypot(q["p"][0] - mx[0], q["p"][1] - mx[1]) for q in self.ziele + [dict(p=hs)])
         C = []
         for r in (25e3, 60e3, 110e3, 170e3, 250e3):
             a = np.linspace(0, 2 * math.pi, 241); x = self.land[0] + r * np.cos(a); y = self.land[1] + r * np.sin(a); C.append(np.stack([x, y, K.w.height(x, y) + 400.0], 1))
@@ -59,8 +92,13 @@ class Fund:
         inst = []
         for _ in range(2600):
             a, r = rng.uniform(0, 2 * math.pi), 17 + 190 * math.sqrt(rng.uniform(0, 1)); x, y = r * math.cos(a), r * math.sin(a)
+            if math.hypot(x + 19.0, y + 5.5) < 5.5 or (-27.0 < x < -8.0 and abs(y + 5.5 - 0.1 * (x + 19.0)) < 3.2): continue      # Wagen der Uniformierten und seine Zufahrt: kein Baum im Blech
             inst.append([x, y, 0, rng.uniform(13, 21), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        self.trees = R.mesh(tg, np.array(inst, np.float32))
+        # Rueckmeldung 7: Baeume duerfen nie verschwinden – statt R.hide werden die Baeume, die einer der Kameras dieser Einstellungen im Weg
+        # stuenden, EINMAL weggelassen (feste Schneise); alle anderen bleiben, wo sie sind
+        self.gan = dict(mitte=(2.5, 1.9, 1.0))                                        # (vorlaeufig, fuer cam(); wird unten vollstaendig gesetzt)
+        inst = np.array(inst, np.float32); cams = welt.sichtachsen(self.cam, C_HEAP, C_KNOW - 0.01, 0.1)
+        inst = inst[welt.freihalten(inst, cams, radius=9.0, kopf=40.0, ueber=6.0)]; self.trees = R.mesh(tg, inst)
         def hunter(**kw):
             f = I.figur(1.78, coat=(0.22, 0.32, 0.22), legs=(0.26, 0.22, 0.16), hair=(0.4, 0.4, 0.38), **kw); f = hat(f, (0.20, 0.27, 0.18))
             I.limb(f, (-0.14, -0.14, 0.75), (-0.10, -0.10, 1.85), 0.022, 0.016, (0.16, 0.12, 0.09), 6); return f
@@ -75,11 +113,7 @@ class Fund:
         putf(officer(arms=((0.2, 0.3), (0.95, 0.5)), nod=0.25), -6.3, -5.6, aim(-6.3, -5.6, -3, -1.5), 1); putf(officer(arms=((0.9, 0.5), (0.2, 0.3)), nod=0.3, lean=0.1), -0.6, -6.4, aim(-0.6, -6.4, -1.5, -2), 0)
         putf(coat_man(arms=((0.75, 1.3), (0.8, 1.2)), nod=0.35), -8.0, -8.0, aim(-8.0, -8.0, -3, -3)); g.box((-7.72, -7.78, 1.16), (-7.52, -7.60, 1.19), (0.9, 0.88, 0.8), 0.3)
         I.put(g, I.car((0.30, 0.34, 0.28), people=0), -19.0, -5.5, 0, 0.1); self.cops = R.mesh(g); self.car_M = I.place(-19.0, -5.5, 0, 0.1)
-        # ---- zu Hause am Morgen (Wohnzimmer der ersten Familie)
-        g, self.an = orte.wohnzimmer(gedeck=True); self.room = R.mesh(g); sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / NL + ph))
-        Fa = [orte.familie_am_tisch(self.an, ("peter", "frank", "doris", "andreas"), lean=0.12 + 0.018 * sw(i), nod=0.22 + 0.05 * sw(i, 0.15))[0] for i in range(NL)]; self.fam = []
-        for i in range(NL):                                                           # jede Figur mit eigener Phase; Haende bleiben per reach liegen
-            g = Geo(); [I.add(g, Fa[(i + 7 * k) % NL][key]) for k, key in enumerate(("peter", "frank", "doris", "andreas"))]; self.fam.append(R.mesh(g))
+        sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / NL + ph))
         # ---- vor Guenters Haustuer (allgemeines Haus, Front nach -y)
         g = Geo(); g.quads([[(-80, -80, 0), (80, -80, 0), (80, 80, 0), (-80, 80, 0)]], (0.12, 0.15, 0.14)); g.quads([[(-80, -16.5, 0.01), (80, -16.5, 0.01), (80, -10.5, 0.01), (-80, -10.5, 0.01)]], (0.20, 0.20, 0.22))
         g.quads([[(-0.8, -10.5, 0.02), (0.8, -10.5, 0.02), (0.8, -5.1, 0.02), (-0.8, -5.1, 0.02)]], (0.34, 0.32, 0.29)); I.put(g, I.house(lit=((0, 0), (2, 1))), 0, 0, 0, 0, 1.25)
@@ -116,25 +150,27 @@ class Fund:
 
     def cam(self, ta):
         K = self.K; px, py, hp = orte.PN[0], orte.PN[1], K.hp; L = self.land; hs, hw = K.H["s"], K.H["w"]
-        if ta < C_DRIVE:
-            zl = K.z(L[0], L[1]); a, b = self.w1[-1], self.w2[len(self.w2) // 2]
-            return campath([(A0, (L[0], L[1] + 1800, zl, 6200, 8, 30)), (999.3, (a[0], a[1] - 1800, zl, 9500, 2, 34)), (C_DRIVE, (b[0], b[1] + 500, zl, 22000, -4, 42))], ta)
-        if ta < C_MAP2: return self.nah.cam(ta, dist=mix(46.0, 58.0, ramp(ta, C_DRIVE, C_MAP2)), el=15.0, seite=28.0)
-        if ta < C_HOME:
-            p, _ = self.fahrt.pos(ta); u = ease(ramp(ta, C_MAP2 - 0.5, C_HOME)); tx, ty = mix(p[0], hs[0], 0.35 + 0.65 * u), mix(p[1], hs[1], 0.35 + 0.65 * u)
-            return Cam((tx, ty, hs[2]), math.exp(mix(math.log(8500.0), math.log(1500.0), u)), 8.0 - 6.0 * u, mix(50.0, 42.0, u), 36)
-        an, ga = self.an, self.gan
-        Kk = [(C_HOME, (3.1, 2.0, 1.0, 8.0, -26, 19)), (C_HEAP, (3.2, 2.0, 1.0, 7.2, -40, 17)),
-              (C_HEAP, look((23, -17, 5.5), (0, 0, 1.0))), (1018.5, look((17, -18, 3.4), (0, 0, 1.0))), (1021.7, look((15, -19, 2.8), (2, 0, 1.0))), (1026.5, look((18, -14, 2.2), (6, -1.5, 1.2))), (C_COPS, look((17, -12, 2.0), (6, -1.5, 1.2))),
+        if ta < C_DRIVE:                                                              # der ganze Fussweg kommt ruhig ins Bild (ein Zug, kein Schwenk)
+            zl = K.z(L[0], L[1]); a = self.w1[-1]; b = self.w2[int(len(self.w2) * 0.42)]
+            return campath([(A0, (L[0], L[1] + 2100, zl, 6800, 4, 32)), (999.3, (a[0], a[1] + 400, zl, 13500, 2, 38)), (C_DRIVE, (b[0], b[1] + 300, zl, 30000, 0, 46))], ta)
+        if ta < C_MAP2: return self.cam_nah(ta)
+        if ta < C_HEAP:                                                               # der Morgen von oben: fast stehendes Bild (kein Zoom, kein Schwenk – Rueckmeldung 7: "da wird einem eher schlecht")
+            u = ramp(ta, C_MAP2 - 0.5, C_HEAP); mx = self.morgen
+            return Cam((mx[0], mx[1] + 60.0, mx[2]), mix(3.9, 3.6, u) * max(self.morgen_r, 420.0), 3.0 - 2.0 * u, 52.0, 36)
+        ga = self.gan
+        Kk = [(C_HEAP, look((23, -17, 5.5), (0, 0, 1.0))), (1018.5, look((17, -18, 3.4), (0, 0, 1.0))), (1021.7, look((15, -19, 2.8), (2, 0, 1.0))), (1026.5, look((18, -14, 2.2), (6, -1.5, 1.2))), (C_COPS, look((17, -12, 2.0), (6, -1.5, 1.2))),
               (C_COPS, look((-9.0, -15.5, 2.6), (0.5, -3, 1.0))), (C_KNOW, look((-7.5, -15.5, 2.3), (0.8, -3, 1.0))),
-              (C_KNOW, (L[0], L[1] + 4000, 500, 26000, 0, 44)), (1035.0, (L[0] + 10000, L[1] + 40000, 0, 240000, 0, 56)), (C_GO, (60000, 150000, 0, 780000, 0, 68)),
-              (C_GO, (hs[0] + 40, hs[1] + 60, hs[2], 620, 24, 36)), (C_DOOR, (hw[0] - 40, hw[1] - 10, hw[2], 360, 50, 30)),
+              (C_KNOW, (L[0], L[1] + 4000, 500, 30000, 0, 46)), (C_GO, (60000, 150000, 0, 780000, 0, 68)),                      # EIN ruhiger Zug hinaus (vorher zwei Abschnitte mit Tempowechsel)
+              (C_GO, ((hs[0] + hw[0]) / 2, (hs[1] + hw[1]) / 2 - 40, hs[2], 2150, 18, 48)), (C_DOOR, ((hs[0] + hw[0]) / 2 + 30, (hs[1] + hw[1]) / 2 - 10, hw[2], 1900, 22, 46)),   # beide Haeuser in EINEM ruhigen Bild (vorher Flug von Haus zu Haus)
               (C_DOOR, look((4.2, -12.6, 1.75), (0, -5.6, 1.55))), (C_ROOM, look((3.3, -11.0, 1.7), (0, -5.6, 1.5))),
               (C_ROOM, (*ga["mitte"], 6.8, -26, 19)), (C_IF, (*ga["mitte"], 6.0, -44, 16)),
               (C_IF, look((5.0, -12.2, 1.8), (0.0, -6.4, 1.5))), (C_ROOM2, look((4.2, -11.4, 1.75), (0.1, -6.4, 1.45))),
               (C_ROOM2, (2.5, 1.8, 1.15, 6.2, -50, 13)), (C_35, (2.4, 1.8, 1.15, 5.4, -62, 11)),
-              (C_35, (px, py - 300, hp, 2600, 176, 34)), (1060.4, (px, py - 9000, hp, 34000, 180, 30)), (A1, (px, py - 15000, hp, 50000, 184, 36))]
+              (C_35, (px, py - 3500, hp, 13000, 178, 34)), (A1, (px, py - 15000, hp, 50000, 182, 37))]                         # ruhiger Zug nach Sueden (vorher Zoom um das 13-Fache in 3 s)
         return campath(Kk, ta)
+
+    def cam_nah(self, ta):
+        return self.nah.cam(ta, dist=mix(46.0, 54.0, ramp(ta, C_DRIVE, C_MAP2)), el=15.0, seite=28.0)
 
     def karte(self, cam, ta, env=NIGHT_ENV, homes=(0.0, 0.0), **kw):
         R = self.R; R.env.update(env); R.hide = 0.0; R.lights = []; R.begin(cam); self.K.ground(); self.K.town(cam, 0.22, homes); self.U.draw(cam, ta=ta, **kw)
@@ -155,39 +191,48 @@ class Fund:
 
         if ta < C_DRIVE:                                                              # ---- zu Fuss: aus dem Sperrgebiet, dann 14 km zum Auto
             dawn = ramp(ta, 998.0, C_DRIVE); p, u1, u2 = self.walk(ta); self.karte(cam, ta, envmix(NIGHT_ENV, DAWN_ENV, 0.6 * dawn))
-            R.line(self.L_w1, AMBER, 3.4, 1.0, 1.9, to=u1, dash=130.0, depth=False)                # gestrichelt = querfeldein durchs Sperrgebiet (nicht rot: rot ist nur die Grenzlinie); R.line(self.L_w2, AMBER, 3.4, 1.0, 1.9, to=u2, depth=False)
+            R.line(self.L_w1, AMBER, 3.4, 1.0, 1.9, to=u1, dash=130.0, depth=False)                # gestrichelt = angenommener Weg querfeldein (nicht rot: rot ist nur die Grenzlinie)
+            if u2 > 0: R.line(self.L_w2, AMBER, 3.4, 0.9, 1.7, to=u2, dash=130.0, depth=False)
             cp = self.car_p; K.dots([[L3[0], L3[1], L3[2], d / 150.0, 1.0, 0.35, 0.25], [p[0], p[1], p[2] + 10, d / 105.0, 1.0, 0.85, 0.5], [cp[0], cp[1], cp[2] + 30, d / 150.0 * ramp(ta, 1001.6, 1002.4), 1.0, 0.95, 0.8]])
             U.labels(o, cam, 0.9, big=("Pößneck",))
             o.tag(L3, "LANDING SITE", P(A0 + 0.5, 999.0), 120, 70, 22, RED, sub="180 m from the border")
-            h = int(9 * u1 + 0.001)
+            h = int(9 * u1 + 0.001); e1 = self.w1[-1]
             if u2 <= 0: o.tag((p[0], p[1], p[2] + 10), "%d HOUR%s" % (h, "" if h == 1 else "S"), P(A0 + 0.8, 999.4) * (h >= 1), -90, -60, 30, AMBER, sub="5.5 km" if ta > 996.1 else None)
-            else: o.tag((p[0], p[1], p[2] + 10), "14 KM ON FOOT", P(999.5, C_DRIVE - 0.3), -90, -60, 28, AMBER)
+            else:
+                o.tag((e1[0], e1[1], e1[2] + 10), "9 HOURS", 0.75 * P(999.3, C_DRIVE - 0.3), -90, 40, 22, AMBER, sub="5.5 km")
+                o.tag((p[0], p[1], p[2] + 10), "14 KM ON FOOT", P(999.5, C_DRIVE - 0.3), -90, -60, 28, AMBER)
             o.tag((cp[0], cp[1], cp[2] + 30), "THE CAR", P(1001.8, C_DRIVE - 0.3), 90, -50, 26, TEXT)
-            o.note("Landing site, route on foot and parking place are approximate (not documented precisely) · roads and towns: today's map", P(A0 + 0.6, C_DRIVE - 0.4, 0.4, 0.4))
+            o.note("Only the distances are reported (5.5 km, then 14 km) · landing site, route on foot and parking place are assumed · towns: today's map", P(A0 + 0.6, C_DRIVE - 0.4, 0.4, 0.4))
             return end()
         if ta < C_MAP2:                                                               # ---- Heimfahrt, nah: der Wagen ist laengst unterwegs, Morgengrauen
-            R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.8)); R.hide = 12.0; R.lights = [self.nah.licht(ta, 0.8)]
+            R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.8)); R.hide = 0.0; R.lights = [self.nah.licht(ta, 0.8)]   # Baeume: feste Sichtschneise (self.nah.sichtfrei), nichts schrumpft mehr
             R.begin(cam); U.ground(); U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
             o.note("Car and trailer: generic models · route and parking place approximate · roads, villages, forest: today's map (© OpenStreetMap contributors) · houses and trees schematic", P(C_DRIVE + 0.4, C_MAP2 - 0.3, 0.4, 0.3))
             return end()
-        if ta < C_HOME:                                                               # ---- Heimfahrt auf der Karte: die letzten Kilometer bis vors Haus
-            R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.8)); R.hide = 0.0; R.lights = []
-            R.begin(cam); K.ground(); K.town(cam, 0.3, (ramp(ta, C_MAP2 + 0.6, C_HOME - 0.3), 0.0)); U.draw(cam, ta=ta); self.fahrt.draw(cam, ta, rest=0.6, gross=0.5)
-            U.labels(o, cam, 0.9 * (1 - ramp(ta, C_HOME - 0.8, C_HOME - 0.3)), only=("Pößneck",), big=("Pößneck",))
-            o.note("Route approximate · roads: today's map (© OpenStreetMap contributors) · the house is chosen at random – not the real address", P(C_MAP2 + 0.3, C_HOME - 0.3, 0.3, 0.3))
+        if ta < C_HEAP:                                                               # ---- der Morgen von oben: zu Hause; Krankmeldung im Betrieb und in der Schule (Anruf-Boegen)
+            hs = K.H["s"]; self.karte(cam, ta, envmix(DAWN_ENV, DAY_ENV, 0.6), homes=(ramp(ta, C_MAP2 - 0.2, C_MAP2 + 0.5), 0.0)); bl = []
+            for q, t0 in zip(self.ziele, (1006.7, 1008.1)):
+                gl = pulse(ta, t0 + 0.5, C_HEAP, 0.5, 0.4) * (0.55 + 0.45 * pulse(ta, t0 + 0.5, t0 + 2.2, 0.5, 1.0))               # das Gebaeude leuchtet auf und glimmt nach
+                R.draw(q["mesh"], glow=tuple(0.55 * gl * c for c in AM), emis=1.0 + 0.8 * gl)
+                u = ramp(ta, t0, t0 + 0.9); R.line(q["line"], AMBER, 3.0, 0.85 * pulse(ta, t0, C_HEAP - 0.3, 0.2, 0.4), 1.8, to=u, depth=False)
+                if u >= 1:                                                            # das Gespraech laeuft: ein Lichtpunkt wandert auf dem Bogen hin und her
+                    v = 0.5 - 0.5 * math.cos((ta - t0 - 0.9) * 2.4); k = v * (len(q["arc"]) - 1); i = min(int(k), len(q["arc"]) - 2); pt = q["arc"][i] + (q["arc"][i + 1] - q["arc"][i]) * (k - i)
+                    bl.append([pt[0], pt[1], pt[2], d / 270.0, 1.0, 0.85, 0.5])
+                o.tag(q["p"], q["name"], P(t0 + 0.6, C_HEAP - 0.3), 80 if q["p"][0] > hs[0] else -80, -64, 24, AMBER, sub="location assumed")
+                blase.zeichne(o, cam, (q["p"][0], q["p"][1], q["p"][2] + 26.0), "haken", pulse(ta, t0 + 1.7, t0 + 3.5, 0.25, 0.3), seite="r" if q["p"][0] > hs[0] else "l", gross=0.9)
+            K.dots(bl)
+            blase.zeichne(o, cam, (hs[0], hs[1], hs[2] + 34.0), "telefon", pulse(ta, 1006.5, 1010.4, 0.25, 0.3), seite="l", gross=1.0)
+            o.tag((hs[0], hs[1], hs[2] + 12), "HOME", P(C_MAP2 + 0.3, C_HEAP - 0.3), -20, 76, 22, TEXT)
+            head("PÖSSNECK · THE SAME MORNING", P(C_MAP2 + 0.3, C_HEAP - 0.4))
+            o.note("Pößneck: street layout and buildings from today's map · home, workplace and school are picked at random – not the real addresses · how they called in sick is not documented", P(C_MAP2 + 0.4, C_HEAP - 0.4, 0.4, 0.4))
             return end()
-        if ta < C_HEAP:                                                               # ---- zu Hause, frueh am Morgen: alle vier am Tisch
-            R.env.update(IN_ENV); R.hide = 0.0; fm = self.fam[int((ta - C_HOME) / T_LEB * NL) % NL]; orte.licht(R, self.an, [self.room, fm]); R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(fm)
-            head("PÖSSNECK · THE SAME MORNING", P(C_HOME + 0.3, C_HEAP - 0.4))
-            o.note("Interior and figures are generic models – not the real rooms or people", P(C_HOME + 0.4, C_HEAP - 0.4, 0.4, 0.4))
-            R.shadow(None); return end()
         if ta < C_KNOW:                                                               # ---- der Ballon bleibt im Wald liegen; Jaeger; Uniformierte
             cops = ta >= C_COPS; day = ramp(ta, 1021.6, 1022.8) if not cops else 0.0
             lapse = pulse(ta, 1018.7, 1021.6, 0.2, 0.2) * (0.5 - 0.5 * math.cos((ta - 1018.7) / 2.9 * 2 * math.pi * 4))        # Tage vergehen (vier Wechsel als Sinnbild)
             R.env.update(envmix(NIGHT_ENV, DAY_ENV, max(day, 0.85 * lapse))); R.env["sunDir"] = (0.3, -0.6, 0.74)
             if cops: R.lights = [((-3.0, -2.6, 1.6), 7.0, (0.8, 0.68, 0.46)), ((-1.4, -2.4, 1.5), 6.0, (0.7, 0.6, 0.42)), ((-11.0, -4.7, 1.5), 18.0, (0.55, 0.5, 0.4))]
             else: R.lights = [((2, -5, 8.0), 34.0, tuple((0.55 + 0.3 * day) * q for q in (0.85, 0.95, 1.1)))]
-            R.hide = 12.0; R.begin(cam, fog=0.004); R.draw(self.wood); R.draw(self.trees); R.hide = 0.0; SH = []
+            R.hide = 0.0; R.begin(cam, fog=0.004); R.draw(self.wood); R.draw(self.trees); SH = []      # Baeume: feste Schneisen (siehe __init__), nichts wird mehr ausgeblendet
             R.draw(self.heap, glow=G(1014.1, 1018.4, 0.16))
             hu = ramp(ta, 1021.8, 1026.2)
             if not cops and hu > 0:
@@ -200,8 +245,8 @@ class Fund:
                 for h_, tgt in zip(self.torch, ((-3.0, -2.4, 0.9), (-1.4, -2.2, 0.8))): R.draw(self.cone, cone_M(h_, tgt, 0.75), alpha=0.13, lit=0)
             else:
                 head("180 M FROM THE BORDER", P(1014.1, 1018.2, 0.4, 0.5))
-            Z.zeitstrahl(o, ta, 1018.5, C_KNOW - 0.3, [Z.M("flug2", 1018.6), Z.M("fund", 1021.8, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 1),
-                         jetzt=(Z.D["flug2"], Z.D["fund"], 1018.8, 1021.7))
+            Z.zeitstrahl(o, ta, 1018.5, C_KNOW - 0.3, [Z.M("flug2", 1018.6, sub="180 M SHORT", kurz=True), Z.M("fund", 1021.8, AMBER, sub="BALLOON FOUND", kurz=True)], von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1],
+                         jetzt=(Z.D["flug2"], Z.D["fund"], 1018.8, 1021.7), spannen=[(Z.D["flug2"], Z.D["fund"], "MORE THAN TWO WEEKS", 1019.2)])
             o.note("Symbolic scene: forest, heap of fabric, vehicle and figures are generic models – not the real place or people", P(C_HEAP + 0.6, C_KNOW - 0.4, 0.4, 0.4))
             return end()
         if ta < C_GO:                                                                 # ---- die Suche: Kreise ueber das ganze Land

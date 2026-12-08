@@ -229,3 +229,37 @@ def ribbon(L, h=1.0):
 
 def LL(lon, lat, z=0.0):
     x, y = proj(lon, lat); return (float(x), float(y), z)
+
+# ---------------------------------------------------------------------------------------------------------
+# Feste Sichtschneisen statt R.hide (Rueckmeldung 7, Block 2: "Baeume verschwinden / versinken im Boden").
+# R.hide liess Exemplare nahe der Sichtlinie Kamera -> Ziel je Bild schrumpfen: bei jedem Schwenk und jeder Fahrt tauchten Baeume
+# ab und wieder auf. Stattdessen werden EINMAL beim Bau alle Baeume entfernt, die irgendwann in der Einstellung im Weg stuenden;
+# danach bleibt jeder Baum an seinem Ort (R.hide = 0).
+def sichtachsen(camfn, t0, t1, dt=0.1, bis=None):
+    """Kameras einer Einstellung abtasten -> Liste von Cam. camfn(t) -> Cam; bis = nur Kameras mit Abstand <= bis (m)."""
+    out = []
+    for t in np.arange(t0, t1 + dt * 0.5, dt):
+        c = camfn(float(t))
+        if c is not None and (bis is None or c.dist <= bis): out.append(c)
+    return out
+
+def freihalten(inst, cams, radius=14.0, kopf=3.0, ueber=0.0):
+    """Welche Exemplare duerfen bleiben? inst: (n, >=4) = x, y, z (Fuss), Hoehe; cams: Liste von Cam oder (Auge, Ziel)-Paaren.
+    Ein Exemplar faellt weg, wenn es waagrecht naeher als radius an einer Sichtlinie Auge -> Ziel steht UND die Sichtlinie dort
+    nicht hoeher als kopf Meter ueber seinem Wipfel verlaeuft (Kameras hoch ueber dem Wald lassen ihn also stehen).
+    ueber = Verlaengerung der Sichtlinie hinter das Ziel in Metern (falls auch der Hintergrund frei sein soll).
+    -> Wahrheitsfeld (True = bleibt)."""
+    inst = np.asarray(inst, np.float64); keep = np.ones(len(inst), bool)
+    if not len(inst): return keep
+    x, y, top = inst[:, 0], inst[:, 1], inst[:, 2] + inst[:, 3] + kopf
+    for c in cams:
+        a, b = (np.asarray(c.eye, float), np.asarray(c.target, float)) if hasattr(c, "eye") else (np.asarray(c[0], float), np.asarray(c[1], float))
+        if ueber: n = np.linalg.norm(b - a); b = b + (b - a) / max(n, 1e-6) * ueber
+        lo = np.minimum(a[:2], b[:2]) - radius; hi = np.maximum(a[:2], b[:2]) + radius
+        m = keep & (x > lo[0]) & (x < hi[0]) & (y > lo[1]) & (y < hi[1])
+        if not m.any(): continue
+        ab = b[:2] - a[:2]; apx, apy = x[m] - a[0], y[m] - a[1]
+        u = np.clip((apx * ab[0] + apy * ab[1]) / max(float(ab @ ab), 1e-6), 0.0, 1.0)
+        dl = np.hypot(apx - ab[0] * u, apy - ab[1] * u); zl = a[2] + (b[2] - a[2]) * u
+        weg = (dl < radius) & (zl < top[m]); idx = np.nonzero(m)[0]; keep[idx[weg]] = False
+    return keep

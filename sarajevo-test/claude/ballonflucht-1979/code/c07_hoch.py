@@ -17,6 +17,7 @@ from drei import *
 import innen as I, orte
 import c04_grenze as c4
 from c04_grenze import Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_LAST, X_MINE0, X_MINE1
+import a_heim, blase
 from a_heim import Heim, label, blende, blatt, AM, HEFT, BLATT, TZ, ADULTS, KIDS
 from c06_poessneck import heim_leben
 
@@ -29,6 +30,12 @@ RY = -36.0; RX0, RX1 = X_SIG + 10.6, X_SIG + 0.85   # der Einzelne: laeuft von R
 T_AN, T_ALARM = 547.9, 548.1                   # er erreicht den Draht / "most of them are caught"
 FOTO = (-0.195, 0.105, -0.070, 0.130)          # Foto auf der Doppelseite (lokal, m): 30 x 20 cm (3:2), laeuft ueber den Falz; Heft 42 x 29 cm
 FALZ = (0.0 - FOTO[0]) / (FOTO[1] - FOTO[0])   # wo der Falz das Foto kreuzt (Anteil der Breite)
+# Einstellung A ("the first question is the hardest one · how do you get four children across that border", 529,9–536,2): ganz dezentes,
+# langsames Nachdenken, nicht bei allen und nicht gleichzeitig (Rueckmeldung 7) – Peter stuetzt den Kopf in die Haende, Guenter legt
+# die Stirn in eine Hand und reibt sie, Doris senkt den Blick, Petra bleibt, wie sie ist. (Beginn, Haltung, Dauer des Wechsels)
+PLAN_A = dict(peter=[(0.0, "alltag", 0.0), (531.6, "gruebeln", 2.8)], guenter=[(0.0, "alltag", 0.0), (533.0, "gruebeln", 2.6)],
+              doris=[(0.0, "alltag", 0.0), (532.4, "gruebeln", 3.2)], petra=[(0.0, "alltag", 0.0)])
+GEST_A = {("gruebeln", "guenter"): lambda ta: 0.014 * math.sin(2 * math.pi * (ta - 535.6) / 2.9) * ramp(ta, 535.6, 536.4)}
 PAPIER = 0.90                                  # Helligkeit des Fotopapiers im "weissen" Durchgang
 
 def heft_offen():
@@ -126,7 +133,7 @@ class Hoch:
         for k_ in range(9): x = rng.uniform(-1500, 1500); y = rng.uniform(1500, 4500); gg.revolve([(rng.uniform(250, 500), -80), (rng.uniform(120, 200), rng.uniform(-20, 40)), (0, rng.uniform(-10, 50))], 9, (0.46, 0.30, 0.24), center=(x, y, 0), smooth=False)
         self.desert = R.mesh(gg)
         self.K = dict(
-            A=[(A0, (2.9, 2.0, 1.0, 10.0, -42, 24)), (532.6, (2.2, 1.6, 0.8, 6.4, -46, 21)), (TB + XF, (1.9, 1.5, 0.75, 5.6, -50, 20))],
+            A=[(A0, (2.9, 2.0, 1.0, 10.0, -42, 24)), (532.6, (2.7, 1.8, 0.85, 7.3, -44, 22)), (TB + XF, (2.6, 1.75, 0.8, 6.5, -47, 21))],      # ruhig heran; Kinder UND Tisch bleiben im Bild (die Eltern gruebeln)
             B=[(TB - XF, (X_ZONE1 + 60, FY, 3, 170, 264, 11)), (538.8, (210, FY, 0, 420, 298, 27)), (TC + XF, (170, FY + 10, 0, 360, 248, 24))],
             C=[(TC - XF, (X_SIG + 5.5, RY + 0.5, 1.3, 19, -50, 9)), (T_AN, (X_SIG + 2.5, RY + 0.3, 1.3, 13, -56, 8)), (TD + XF, (X_SIG + 2.2, RY + 0.3, 1.35, 11.5, -60, 8))],
             D=[(TD - XF, (FX - 5.0, FY + 1.7, 1.0, 14.5, 260, 17)), (TE, (FX - 5.0, FY + 1.7, 1.0, 13.0, 268, 15)), (558.2, (FX - 30, FY, 30, 130, 274, 1)), (TF + XF, (FX - 110, FY - 40, 80, 330, 284, -6))],
@@ -240,7 +247,9 @@ class Hoch:
         R, hm = self.R, self.heim
         cam = self.kam(ta, s); o = Overlay(cam)
         if leben:                                                                      # Mikrobewegungen (Punkt 27): Atmen, Nicken, Kopfdrehen
-            ps = {"F": "skizze", "H": "heft", "I": "heft", "K": "heft"}.get(s, "alltag"); self.leben.update(ta, [hm._mesh(ps, k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
+            ps = {"F": "skizze", "H": "heft", "I": "heft", "K": "heft"}.get(s, "alltag")
+            self.leben.regie = (lambda key, x, y, a, t_: a_heim.verlauf(PLAN_A[key], key, x, y, a, t_, GEST_A)) if s == "A" else None
+            self.leben.update(ta, [hm._mesh(ps, k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
         P = lambda a, b, fi=0.35, fo=0.5: pulse(ta, a, b, fi, fo)
         room_note = "Staged scene: interior and figures are generic models – not the real rooms or people; who was present is assumed"
         if s == "A":                                                                   # die vier Kinder
@@ -286,6 +295,8 @@ class Hoch:
                     a1 = pulse(ta, 581.5, TK + XF, 0.5, 0.4); a2 = pulse(ta, 582.6, TK + XF, 0.5, 0.4); t1, t2 = auf(0.045, 0.14), auf(0.955, 0.62)
                     o.line([c1, (t1[0] + 112, t1[1] + 34)], TEXT, 2.0, a1); o.dot(c1, 4, TEXT, a1); o.text(t1, "CLOTH", "Inter-Bold.otf", 30, TEXT, a1, "l", 2.5)
                     o.line([c2, (t2[0] - 150, t2[1] + 34)], TEXT, 2.0, a2); o.dot(c2, 4, TEXT, a2); o.text(t2, "HOT AIR", "Inter-Bold.otf", 30, TEXT, a2, "r", 2.5)
+            if s == "K":                                                               # kleiner Wortwechsel als Symbol (Rueckmeldung 7): "a balloon?" – "how hard can it be"
+                blase.wechsel(o, cam, ta, [(586.0, 588.5, hm.head("peter", "heft"), "ballon", "l"), (588.3, 590.5, hm.head("guenter", "heft"), "haken", "r")])
             o.note(room_note + " · magazine photo: generic balloon models – not the magazine's real pages", P(TH + 0.4, A1 - 0.4))
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 

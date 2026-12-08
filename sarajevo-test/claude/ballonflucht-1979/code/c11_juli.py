@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
 import innen as I, orte, umland, zeit as Z
+import welt
 from c00_cold_open import ColdOpen
 from c10_zweiter import taff_envelope, forest_stage, balloon_ropes, stand, zu, street_geo, flick, crew4, Schnitte, SC, NIGHT_ENV, MAP_ENV, TAFF, TAFF2
 from d_gemein import heap
@@ -66,7 +67,10 @@ class Juli(Schnitte):
         stand(g, "frank", -0.55, 0.42, -math.pi / 2, 0.16, kneel=True, arms=((1.3, 0.4), (1.3, 0.4)), nod=-0.3, turn=-0.6)
         self.crew = R.mesh(g)
         # ---- Landewald (Buehne): Boden als ein Netz, Baeume weit hinaus; Wolke als weiche Ballen (fern und nah)
-        self.ground, self.trees = forest_stage(R, rng, n=9500, rmax=560.0, is_free=land_free, dense=(1100, 70.0))
+        # Rueckmeldung 7: kein Baum darf verschwinden – statt R.hide werden die Baeume in den Sichtlinien der Boden-Einstellungen EINMAL weggelassen
+        self.p0 = (2.6, -1.6)
+        cams = welt.sichtachsen(self.cam_wolke, C_LAND, C_BAG + 0.3, 0.1) + welt.sichtachsen(self.cam_schleicht, C_BAG - 0.3, C_FIND + 0.3, 0.1) + welt.sichtachsen(self.cam_tuete, C_FIND - 0.3, C_180 + 0.3, 0.1)
+        self.ground, self.trees = forest_stage(R, rng, n=9500, rmax=560.0, is_free=land_free, dense=(1100, 70.0), cams=cams, radius=5.0)
         self.NB = 230; self.blob = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 0.0, 14, 9), np.zeros((self.NB, 7), np.float32))
         a = rng.uniform(0, 2 * math.pi, self.NB); r = np.where(np.arange(self.NB) < 150, rng.uniform(95, 330, self.NB), rng.uniform(55, 110, self.NB))
         self.bxy = np.stack([r * np.cos(a), r * np.sin(a)], 1); self.boff = rng.uniform(0, 700, self.NB); self.bs = np.where(np.arange(self.NB) < 150, rng.uniform(26, 70, self.NB), rng.uniform(9, 22, self.NB))
@@ -163,7 +167,7 @@ class Juli(Schnitte):
 
     def over(self, o):
         ta = self.ta
-        Z.zeitstrahl(o, ta, 862.6, 868.2, [Z.M("idee", 862.6), Z.M("ballon1", 862.6), Z.M("juni79", 862.6, TEXT_DIM)], von=Z.dez(1978, 1), bis=Z.dez(1979, 10, 1), jetzt=(Z.D["flug2"], "4 JULY 1979"))
+        Z.geschichte(o, ta, 862.6, 868.2, bisher=[("idee", "THE DECISION", 862.6), ("ballon1", "BALLOON 1 IS SEWN", 862.6)], jetzt=("flug2", "FLIGHT WITH BALLOON 2"), oben=["idee"], spannen=[(Z.D["ballon1"] + 0.04, Z.D["juni79"] - 0.04, "≈ BALLOON 2 · MONTHS OF TESTS", 862.6)])
 
     def frame(self, t):
         self.ta = t + A0; return Schnitte.frame(self, t)
@@ -247,7 +251,7 @@ class Juli(Schnitte):
         if lights is None:
             lights = [((0, 0, h + 3.2), 70.0, tuple(2.4 * burn * fl * q for q in (1.0, 0.56, 0.22))), ((0, -30, h + 30), 90.0, (0.5, 0.55, 0.7))]
             if ta >= 902.0: lights.append(((4.0, -1.0, 2.8), 10.0, tuple(ramp(ta, 902.0, 903.4) * q for q in (0.50, 0.55, 0.68))))
-        R.lights = lights; R.hide = 5.0 if ta >= C_LAND else 0.0
+        R.lights = lights; R.hide = 0.0                                                 # Baeume: feste Schneisen (forest_stage(cams=…)), nichts wird ausgeblendet
         R.begin(cam, fog=fog if fog is not None else (0.0022 + 0.012 * cloud), sky=1.0 - 0.8 * cloud)
         R.draw(self.ground); R.draw(self.trees); R.draw(self.floor)
         ak = 1.0 - ramp(d, 13.0, 21.0)                                                  # Kleinzeug nur in der Nahsicht
@@ -285,10 +289,13 @@ class Juli(Schnitte):
                 R.draw(self.bag, glow=tuple(q * (0.05 + 0.12 * tuete) for q in AM)); R.hide = hd
 
     # ------------------------------------------------------------------------------------------------ 883.5: Wolke, Absturz, Landung
-    def k_wolke(self, ta):
+    def cam_wolke(self, ta):
         K = [(C_CLOUD - 0.3, (0, 0, 9, 60, -30, -6)), (886.0, (0, 0, 8, 42, -16, -2)), (893.4, (0, 0, 3.0, 20, 4, 2)), (896.0, (0, 0, 1.5, 7.5, 16, 6)), (898.6, (0, 0, 1.6, 9.0, 24, 8)), (C_LAND, (0, 0, 9, 60, 24, 4)), (902.2, (0, 0, 7, 52, 26, 12)),
              (904.4, (3.2, 0.6, 1.2, 13, 34, 16)), (C_BAG + 0.3, (3.4, 0.6, 1.1, 8.5, 46, 12))]
-        cam = self.camk(K, ta, True); o = Overlay(cam); h = self.alt(ta)
+        return self.camk(K, ta, True)
+
+    def k_wolke(self, ta):
+        cam = self.cam_wolke(ta); o = Overlay(cam); h = self.alt(ta)
         self.wald(ta, cam, (self.peter_s, self.p0[0], self.p0[1], None))
         self.meter(o, ta, pulse(ta, C_CLOUD, 903.0, 0.3, 0.6), RED if (ta > 889.9 and h > 1) else AMBER)
         o.note("Symbolic scene · altitude between the stated values (1,000 m, 2,000 m, ground) is assumed · forest and figures are generic models", pulse(ta, C_CLOUD + 0.5, C_BAG - 0.4))
@@ -300,18 +307,25 @@ class Juli(Schnitte):
         s = s0 + V_CREEP * (ta - t0); x = self.p0[0] + s * math.cos(self.pang); y = self.p0[1] + s * math.sin(self.pang)
         return (self.peter_w[int(max(s, 0.0) / self.zy * 12) % 12], x, y, I.place(x, y, 0.0, self.pang))
 
+    def cam_schleicht(self, ta):
+        return campath([(C_BAG - 0.3, (5.2, -2.4, 0.9, 11.0, 34, 12)), (C_FIND + 0.3, (6.4, -3.0, 0.9, 10.0, 26, 13))], ta)
+
     def k_schleicht(self, ta):
-        cam = campath([(C_BAG - 0.3, (5.2, -2.4, 0.9, 11.0, 34, 12)), (C_FIND + 0.3, (6.4, -3.0, 0.9, 10.0, 26, 13))], ta); o = Overlay(cam)
+        cam = self.cam_schleicht(ta); o = Overlay(cam)
         self.wald(ta, cam, self.creep(ta, C_BAG, 0.0) if ta > C_BAG else (self.peter_s, self.p0[0], self.p0[1], None),
                   lights=[((5.0, -3.0, 3.2), 13.0, (0.62, 0.68, 0.84)), ((0, -30, 30), 90.0, (0.5, 0.55, 0.7)), ((2.0, 5.0, 3.0), 10.0, (0.25, 0.27, 0.34))], fog=0.006)
         o.note("Symbolic scene: forest and figures are generic models", pulse(ta, C_BAG + 0.5, C_FIND - 0.3))
         return self.fin(o)
 
     # ------------------------------------------------------------------------------------------------ 909.4: die Baeckertuete
+    def cam_tuete(self, ta):
+        bx, by_ = BAG
+        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.6, (bx - 0.05, by_ - 0.04, 0.14, 2.0, -52, 24)), (C_180 + 0.3, (bx, by_ - 0.04, 0.12, 1.7, -58, 26))]
+        return campath(K, ta)
+
     def tuete(self, ta, kniet):
         bx, by_ = BAG; L = math.hypot(self.p1[0] - self.p0[0], self.p1[1] - self.p0[1])
-        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.6, (bx - 0.05, by_ - 0.04, 0.14, 2.0, -52, 24)), (C_180 + 0.3, (bx, by_ - 0.04, 0.12, 1.7, -58, 26))]
-        cam = campath(K, ta); o = Overlay(cam); lamp = 0.5 + 0.5 * ramp(ta, 910.6, 912.0)
+        cam = self.cam_tuete(ta); o = Overlay(cam); lamp = 0.5 + 0.5 * ramp(ta, 910.6, 912.0)
         peter = (self.peter_k, self.p1[0], self.p1[1], None) if kniet else self.creep(ta, C_KNEEL, L)
         self.wald(ta, cam, peter, fog=0.006, tuete=ramp(ta, 910.6, 911.6),
                   lights=[((bx - 0.4, by_ - 0.9, 1.3), 6.0, tuple(lamp * q for q in (1.15, 1.08, 0.95))), ((bx - 3.0, by_ + 2.0, 3.5), 14.0, (0.50, 0.55, 0.70)), ((0, -30, 30), 90.0, (0.5, 0.55, 0.7))])

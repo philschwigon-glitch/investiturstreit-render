@@ -6,6 +6,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 from welt import Welt, ZIEL
+import welt
 import modelle as mo
 import innen as I
 from umland import Umland
@@ -42,7 +43,11 @@ class ColdOpen:
         self.t_far = R.mesh(w.terrain(-36000, 36000, -34000, 30000, 150.0, hole=(-2960, 2960, -2960, 2960), forest=False))
         self.t_fill = R.mesh(w.terrain(-3000, 3000, -3000, 3000, 60.0, forest=False))   # ohne Wald: Fernsicht (kein Wald-Viereck)
         self.t_wide = R.mesh(w.terrain(-230000, 230000, -230000, 230000, 1000.0, hole=(-35500, 35500, -33500, 29500)))
-        tg, inst = w.trees(760.0); self.trees = R.mesh(tg, inst); print("Baeume", len(inst), flush=True)
+        tg, inst = w.trees(760.0); self.tree_inst = inst; self.trees = R.mesh(tg, inst); print("Baeume", len(inst), flush=True)
+        # Feste Sichtschneisen statt R.hide (Rueckmeldung 7): alle Baeume, die in einer Einstellung dieser Szene zwischen Kamera und
+        # Ballon stuenden, fehlen von Anfang an – danach bleibt jeder Baum an seinem Ort. Andere Szenen (c16, c19) rufen lichten() mit
+        # ihren eigenen Kameras auf.
+        self.lichten(welt.sichtachsen(self.cam, 0.0, self.DUR, 0.1, bis=1500.0))
         big, small = w.roads(); self.roads_big, self.roads_small = R.lines(big), R.lines(small)
         self.houses = R.mesh(w.houses())
         self.border = R.lines(w.border())
@@ -83,6 +88,13 @@ class ColdOpen:
              gone=38.3, cross=38.7, strange=43.0, german=44.7, other=45.9, also=48.5, sees=50.2, over=52.5, light=55.75, why=57.9, cut=60.45,
              g1=60.85, g2=61.95, back=63.2, one=65.85, two=67.25)
 
+    def lichten(self, cams, radius=14.0, kopf=3.0, ueber=0.0):
+        """Baeume, die einer der Kameras (Liste von Cam, z. B. welt.sichtachsen(camfn, t0, t1)) die Sicht auf ihr Ziel naehmen,
+        dauerhaft entfernen (statt R.hide). Einmal im __init__ der Szene aufrufen; danach R.hide = 0 lassen."""
+        keep = welt.freihalten(self.tree_inst, cams, radius, kopf, ueber); n = int((~keep).sum())
+        if n: self.tree_inst = self.tree_inst[keep]; self.trees = self.R.instances(self.trees, self.tree_inst)
+        print("Sichtschneisen: %d Baeume entfernt, %d bleiben" % (n, len(self.tree_inst)), flush=True); return n
+
     def ground(self, d, a=1.0):
         """Gelaende zeichnen; der Wald (nur am Startplatz erfasst) blendet in der Fernsicht aus."""
         R = self.R; fa = ramp(d, 4500.0, 8500.0)
@@ -117,7 +129,7 @@ class ColdOpen:
         # Grenze: erscheint auf "border"; am Schluss ("go back to the moment one country became two") erst weg, auf "two" wieder da
         split = 1.0 if t < T["back"] else ramp(t, T["two"], T["two"] + 0.5)
         bord = ramp(t, T["border"] - 0.1, T["border"] + 0.5) if t < T["back"] else (1 - ramp(t, 64.0, 65.0)) + split
-        R.hide = 14.0 * (1 - ramp(d, 150.0, 520.0)) * (1 - pulse(t, 29.3, 46.0, 1.2, 0.1)) if d < 8000 else 0.0                         # Schneise zur Kamera von Anfang an (kein Aufspringen)
+        R.hide = 0.0                                             # kein Schrumpfen von Baeumen mehr: feste Sichtschneisen (lichten() im __init__)
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
                     ((0, 0, h0 + 2.6), 9.0, tuple(c * fire * 2.0 for c in (1.0, 0.7, 0.4)))]

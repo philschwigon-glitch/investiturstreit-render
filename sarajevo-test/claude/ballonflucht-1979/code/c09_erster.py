@@ -13,10 +13,12 @@ from welt import LL
 import modelle as mo
 import innen as I, orte, umland as U
 import zeit as Z
+import welt, blase
 from c08_rechnung import Karte, Rechnung, laden, ballen, stapel, verkaeuferin, schnitt, sitz, STOFF1, NOTE_IN, NOTE_MAP, ROOM_ENV, T_HOME
 
 A0, A1 = 640.4, 756.8
 C_SEW, C_NIGHT, C_SEW2, C_LOAD, C_MAP, C_KARTE, C_CLEAR, C_QUARRY, C_SHADOW, C_FLEE, C_ROAD, C_LOST = 642.2, 646.5, 649.3, 656.2, 658.7, 662.5, 666.8, 675.8, 682.6, 686.8, 689.5, 694.0
+C_ZAUN = 697.6                                  # Rueckmeldung 7 (4:09-4:16): statt noch einmal Wald zwei Alltagsszenen, in denen sie beobachtet werden (C_LOST: Gardine, C_ZAUN: Gartenzaun)
 C_ROOM, C_STOVE, C_TEST, C_STOFF, C_MAP2, C_SAIL = 701.9, 708.2, 718.0, 726.8, 736.2, 748.8
 VIER = ("peter", "guenter", "doris", "petra")
 NOTE_WER = "who took part in the first test is not documented – shown: the four adults"
@@ -147,8 +149,8 @@ def fig(f, x, y, ang, z=0.0):
 class Erster:
     name, out, DUR = "c09-erster", "probe-erster.mp4", A1 - A0
     A0 = A0
-    T = [A0, C_SEW, C_NIGHT, C_SEW2, C_LOAD, C_MAP, C_KARTE, C_CLEAR, C_QUARRY, C_SHADOW, C_FLEE, C_ROAD, C_LOST, C_ROOM, C_STOVE, C_TEST, C_STOFF, C_MAP2, C_SAIL]
-    NAMEN = ("rueck", "naehen", "nacht", "naehen2", "verladen", "fahrt", "karte", "lichtung", "bruch", "schatten", "rennen", "weg", "verloren", "zimmer", "ofen", "test", "stoffe", "leipzig", "segel")
+    T = [A0, C_SEW, C_NIGHT, C_SEW2, C_LOAD, C_MAP, C_KARTE, C_CLEAR, C_QUARRY, C_SHADOW, C_FLEE, C_ROAD, C_LOST, C_ZAUN, C_ROOM, C_STOVE, C_TEST, C_STOFF, C_MAP2, C_SAIL]
+    NAMEN = ("rueck", "naehen", "nacht", "naehen2", "verladen", "fahrt", "karte", "lichtung", "bruch", "schatten", "rennen", "weg", "gardine", "zaun", "zimmer", "ofen", "test", "stoffe", "leipzig", "segel")
     CAR_Q = (-3.0, -13.0, math.pi)                  # Gespann im Steinbruch (Front nach Westen)
     CAM_W = (-36.0, -6.5, 1.9)                      # fester Kamerastandort am Waldweg
     BX = -41.0                                      # hier bleibt die Huelle auf dem Waldweg liegen
@@ -161,6 +163,7 @@ class Erster:
         self.rueck = Rechnung.rueckfahrt(um)
         bp = k.bp; spot = (px, bp[1] + 10000.0)
         self.nah = U.Fahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.30")), kmh=60, haenger=True, people=4)
+        self.nah.sichtfrei(dist=float(os.environ.get("DIST", "38")), el=float(os.environ.get("EL", "13")), seite=float(os.environ.get("SEITE", "30")))   # feste Sichtschneise statt R.hide (kein Baum schrumpft mehr)
         self.fern = U.Fahrt(um, orte.HAUS_W, spot, t0=C_KARTE - 0.3, t1=665.2, vor=0.45, bis=1.0, mesh=self.nah.mesh)
         self.spot3 = sp = self.fern.P[-1].astype(float); n = 60; xs = np.linspace(sp[0], bp[0], n); ys = np.linspace(sp[1], bp[1], n); self.L10 = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 40.0], 1))
         ys = np.linspace(py, bp[1], 80); xs = np.linspace(px, bp[0], 80); self.Lbord = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 200.0], 1)); self.bkm = float(np.hypot(px - bp[0], py - bp[1]) / 1000)
@@ -241,7 +244,7 @@ class Erster:
             inst.append(tree_row(rng, x, y, 0, 13 if r > cr(th) + 8 else 7, 21 if r > cr(th) + 8 else 13))
         for _ in range(60):
             th = rng.uniform(0, 6.3); r = cr(th) - rng.uniform(1, 7); inst.append(tree_row(rng, r * math.cos(th), r * math.sin(th), 0, 1.0, 2.6))
-        self.clear_trees = R.mesh(tg, np.array(inst, np.float32))
+        self.ti_clear = np.array(inst, np.float32); self.clear_trees = R.mesh(tg, self.ti_clear)
         for th, r in ((0.4, 24), (2.2, 24), (4.9, 23), (5.6, 22)):                                    # Baumstuempfe, Holzstapel
             g.revolve([(1e-4, 0.0), (0.32, 0.0), (0.28, 0.45), (1e-4, 0.46)], 10, (0.30, 0.22, 0.15), center=(r * math.cos(th), r * math.sin(th), 0.05))
         for row in range(3):
@@ -252,11 +255,11 @@ class Erster:
         self.clearing = R.mesh(g); self.clear_car = U.place(-21.0, -13.5, 0.08, 0.52)
         hw = lambda xl: float(huelle_breite(xl)); g = Geo(); Z0 = 0.08
         steh(g, "peter", -9.75, -0.95, 0.55, Z0, kneel=True, welt=((-9.22, -0.06, 1.16), (-9.05, -0.30, 1.02)), lean=0.2, nod=0.2)        # am Brenner
-        steh(g, "guenter", -7.1, hw(0.3) + 0.62, -math.pi / 2, Z0, welt=((-6.85, hw(0.3) + 0.10, 0.55), (-7.35, hw(0.3) + 0.10, 0.55)), lean=0.45, nod=0.1)   # haelt den Rand der Oeffnung
+        steh(g, "guenter", -6.6, -hw(0.3) - 0.62, math.pi / 2, Z0, welt=((-6.85, -hw(0.3) - 0.10, 0.55), (-6.35, -hw(0.3) - 0.10, 0.55)), lean=0.45, nod=0.1)   # haelt den Rand der Oeffnung – auf der Kameraseite (Rueckmeldung 7, 3:49: hinter der Flamme war er nicht zu sehen)
         steh(g, "doris", -1.5, -hw(5.5) - 0.62, math.pi / 2, Z0, welt=((-1.75, -hw(5.5) - 0.12, 0.50), (-1.25, -hw(5.5) - 0.12, 0.50)), lean=0.48, nod=0.1)   # zieht die Bahn glatt
         steh(g, "petra", 3.6, hw(10.6) + 0.85, -1.9, Z0, arms=((0.2, 0.3), (0.5, 1.5)), nod=0.15, turn=0.3)                                 # schaut zu, Hand am Mund
         self.clear_people = R.mesh(g)
-        self.clear_sh = [(-9.75, -0.95, Z0, 0.45), (-7.1, hw(0.3) + 0.62, Z0, 0.38), (-1.5, -hw(5.5) - 0.62, Z0, 0.38), (3.6, hw(10.6) + 0.85, Z0, 0.36), (-21.0 - 2.0 * math.cos(0.52), -13.5 - 2.0 * math.sin(0.52), Z0, 4.6, 1.15, 0.52)]
+        self.clear_sh = [(-9.75, -0.95, Z0, 0.45), (-6.6, -hw(0.3) - 0.62, Z0, 0.38), (-1.5, -hw(5.5) - 0.62, Z0, 0.38), (3.6, hw(10.6) + 0.85, Z0, 0.36), (-21.0 - 2.0 * math.cos(0.52), -13.5 - 2.0 * math.sin(0.52), Z0, 4.6, 1.15, 0.52)]
         self.lieg = R.mesh(liegende_huelle()); self.blase = R.mesh(luftblase())
         # ---- Steinbruch (ein Hoehenfeld) und die haengende Huelle
         xs, ys, Zq = bruch_hoehe(rng); self.quarry_floor = R.mesh(bruch_netz(xs, ys, Zq, rng))
@@ -278,16 +281,16 @@ class Erster:
         self.quarry_trees = R.mesh(tg, np.array(inst, np.float32))
         zt = hq(0, 19.5); self.ropes = R.lines([np.array([[0, self.HY, 22.5], [sx * 3.2, 18.6, hq(sx * 3.2, 19.5) + 0.3]], np.float32) for sx in (-1, 0, 1)])
         self.hang = [R.mesh(haengende_huelle(sw)) for sw in np.linspace(0, 1, 13)]
-        g = Geo(); QP = dict(peter=(-3.7, 9.3), guenter=(2.6, 10.6), doris=(-6.4, 6.6), petra=(5.4, 7.2)); zq = lambda key: hq(*QP[key])
+        g = Geo(); QP = dict(peter=(-3.7, 9.3), guenter=(2.6, 10.6), doris=(-7.4, 4.6), petra=(6.6, 5.2)); zq = lambda key: hq(*QP[key])
         steh(g, "peter", *QP["peter"], 1.05, zq("peter"), arms=((2.2, 0.4), (2.2, 0.4)), nod=-0.3)                       # greift nach oben in die Huelle
         steh(g, "guenter", *QP["guenter"], 2.6, zq("guenter"), kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15)   # am Brenner
         steh(g, "doris", *QP["doris"], 0.9, zq("doris"), arms=((0.2, 0.3), (0.2, 0.3)), nod=-0.25); steh(g, "petra", *QP["petra"], 2.2, zq("petra"), arms=((0.3, 1.4), (0.3, 1.4)), nod=-0.25)
         self.q_all = R.mesh(g); self.q_sh = [(*QP[k_], zq(k_), 0.38) for k_ in VIER]
         # der Schatten: Peter mit der Lampe am Rand, die anderen erstarren
-        SP = dict(peter=(-12.0, -5.2), guenter=(2.6, 10.6), doris=(-5.0, 0.5), petra=(-2.5, -3.0)); self.SP = SP; zs_ = lambda key: hq(*SP[key]); g = Geo()
+        SP = dict(peter=(-12.0, -5.2), guenter=(-8.6, 4.4), doris=(-5.0, 0.5), petra=(-2.5, -3.0)); self.SP = SP; zs_ = lambda key: hq(*SP[key]); g = Geo()
         fp = steh(g, "peter", *SP["peter"], math.pi - 0.05, zs_("peter"), arms=((0.15, 0.2), (1.25, 0.25)), turn=0.25, step=0.3)
         hd = fp.hands[1]; c_, s_ = math.cos(math.pi - 0.05), math.sin(math.pi - 0.05); self.torch_p = (SP["peter"][0] + hd[0] * c_ - hd[1] * s_, SP["peter"][1] + hd[0] * s_ + hd[1] * c_, zs_("peter") + hd[2])
-        steh(g, "guenter", *SP["guenter"], 2.6, zs_("guenter"), kneel=True, arms=((1.2, 0.5), (1.0, 0.6)), lean=0.15, turn=1.2)
+        steh(g, "guenter", *SP["guenter"], math.pi + 0.35, zs_("guenter"), arms=((0.25, 0.3), (0.15, 0.2)), lean=0.06, turn=-0.2, step=0.2)
         steh(g, "doris", *SP["doris"], math.pi - 0.3, zs_("doris"), arms=((0.3, 1.5), (0.3, 1.5)), turn=0.2); steh(g, "petra", *SP["petra"], math.pi + 0.2, zs_("petra"), arms=((0.2, 0.3), (0.5, 1.6)), turn=-0.2)
         self.q_freeze = R.mesh(g); self.qf_sh = [(*SP[k_], zs_(k_), 0.38) for k_ in VIER]
         g = Geo(); g.tris([[(0, 0, 0), (27, -2.4, -1.1), (27, 2.4, -1.1)], [(0, 0, 0), (27, -2.4, 0.9), (27, 2.4, 0.9)]], (0.95, 0.95, 0.85), 1.0); self.torch = R.mesh(g)
@@ -301,7 +304,7 @@ class Erster:
             if key == "guenter":
                 for s_ in gs: I.add(s_, lump(CLOTH, 7, 0.42, 6, STOFF1), I.tr(0.46, 0, 1.02))
             self.gait[key] = (zy, [R.mesh(x) for x in gs])
-        cx, cy, ca = self.CAR_Q; self.RUN = [("peter", SP["peter"], (-5.9, -12.3), 4.6), ("doris", SP["doris"], (-3.9, -11.5), 4.4), ("petra", SP["petra"], (-2.3, -11.4), 3.6), ("guenter", (1.2, 9.5), (1.3, -11.2), 6.4)]
+        cx, cy, ca = self.CAR_Q; self.RUN = [("peter", SP["peter"], (-5.9, -12.3), 4.6), ("doris", SP["doris"], (-3.9, -11.5), 4.4), ("petra", SP["petra"], (-2.3, -11.4), 3.6), ("guenter", SP["guenter"], (1.3, -11.2), 5.6)]
         # ---- Waldweg (Flucht)
         g = boden(-320, 320, -90, 90, 3.0, (0.11, 0.15, 0.12), rng, 0.10, 0.14)
         g.box((-320, -2.7, -1.0), (320, 2.7, 0.55), (0.20, 0.19, 0.17))
@@ -312,13 +315,62 @@ class Erster:
             x, y = rng.uniform(-300, 300), rng.uniform(-85, 85)
             if abs(y) < 5.2: continue
             inst.append(tree_row(rng, x, y, 0.3))
-        self.road = R.mesh(g); self.road_trees = R.mesh(tg, np.array(inst, np.float32)); self.RZ = RZ = 0.58
+        self.ti_road = np.array(inst, np.float32); self.road = R.mesh(g); self.road_trees = R.mesh(tg, self.ti_road); self.RZ = RZ = 0.58
         self.bundle = R.mesh(lump(CLOTH, 9, 0.95, 4, STOFF1))
         self.torn = [R.mesh(I.cloth(4.6, 2.3, STOFF1[i], 0.10, 11 + i, 22, 10, stripes=STOFF1)) for i in range(2)]
         bx = self.BX; g = Geo(); LP = [("peter", bx - 3.0, -1.5, math.pi + 0.15), ("guenter", bx + 1.2, 1.55, -2.0), ("doris", bx - 1.2, 1.75, math.pi - 0.3), ("petra", bx + 2.6, -1.7, 2.3)]
         steh(g, *LP[0], RZ, arms=((0.1, 0.2), (0.1, 0.2)), turn=0.15); steh(g, *LP[1], RZ, kneel=True, arms=((1.0, 0.6), (0.8, 0.8)), lean=0.2, nod=0.3)
         steh(g, *LP[2], RZ, arms=((0.3, 1.5), (0.3, 1.5)), turn=0.1); steh(g, *LP[3], RZ, arms=((0.2, 0.3), (0.2, 0.3)), nod=0.35)
         self.lost = R.mesh(g); self.lost_sh = [(x, y, RZ, 0.38) for _, x, y, _ in LP]
+        # ---- Alltag danach (Rueckmeldung 7, 4:09-4:16): "they can't be sure that nobody saw them" – zwei ruhige Nahszenen, in denen
+        # sie beobachtet werden. 1) Abends auf der Strasse: Peter geht am Nachbarhaus vorbei, hinter der Gardine steht jemand.
+        # 2) Im Garten: Petra haengt Waesche auf, das Nachbarpaar schaut ueber den Zaun. Allgemeine Modelle, im Bild gekennzeichnet.
+        wx, wz0, ww_, wh_ = 24.0 - 8.2 / 2 + 0.5 * 8.2 / 3, 1.0, 1.1, 1.3; self.win_p = (wx, -0.1, wz0 + wh_ + 0.25); fr = (0.80, 0.78, 0.72)   # Erdgeschossfenster links am Haus bei x=24 (Front y=0)
+        g = Geo(); g.box((wx - ww_ / 2 + 0.01, -0.100, wz0 + 0.01), (wx + ww_ / 2 - 0.01, -0.094, wz0 + wh_ - 0.01), (1.0, 0.80, 0.50), 1.15)             # erleuchtete Scheibe
+        dk = (0.02, 0.02, 0.025); sx_ = wx + 0.225                                                                                              # Gestalt: Kopf und Schultern, dunkel vor dem Licht
+        hd = Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 14, 10); I.add(g, hd, I.tr(sx_, -0.107, wz0 + 1.02) @ I.sc(0.105, 0.005, 0.125))
+        g.box((sx_ - 0.045, -0.112, wz0 + 0.84), (sx_ + 0.045, -0.102, wz0 + 0.93), dk)
+        sh_ = Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 16, 8); I.add(g, sh_, I.tr(sx_, -0.107, wz0 + 0.52) @ I.sc(0.20, 0.005, 0.30)); g.box((sx_ - 0.20, -0.112, wz0 + 0.012), (sx_ + 0.20, -0.102, wz0 + 0.52), dk)
+        vor = (0.86, 0.84, 0.76)                                                                                                               # Gardine links (fest), Fensterkreuz
+        g.box((wx - ww_ / 2 + 0.01, -0.125, wz0 + 0.01), (wx - ww_ / 2 + 0.30, -0.115, wz0 + wh_ - 0.01), vor, 0.55)
+        g.box((wx - 0.04, -0.145, wz0), (wx + 0.04, -0.130, wz0 + wh_), fr); g.box((wx - ww_ / 2, -0.143, wz0 + wh_ * 0.60), (wx + ww_ / 2, -0.130, wz0 + wh_ * 0.60 + 0.07), fr)
+        self.watch = R.mesh(g)
+        g = Geo(); n_ = 15; uu = np.linspace(0.0, 0.52, n_); of = -0.120 - 0.004 * np.sin(np.linspace(0, 4 * 2 * math.pi, n_))                 # Gardine rechts: wird ein Stueck zur Seite gezogen
+        I.gitter(g, np.array([[(wx + 0.03 + u, o_, wz0 + 0.01) for u, o_ in zip(uu, of)], [(wx + 0.03 + u, o_, wz0 + wh_ - 0.01) for u, o_ in zip(uu, of)]]), vor, 0.55, wrap=False, out=(wx, 5.0, 1.5)); self.gardine = R.mesh(g)
+        self.pass_ = []                                                                                                                        # Peter geht vorbei, der Kopf wendet sich allmaehlich zum Fenster
+        for tn in np.linspace(0.05, 0.60, 6):
+            zy, gs = I.gangphasen("peter", 24, "walk", turn=float(tn), nod=0.04); self.pass_.append([R.mesh(x) for x in gs])
+        self.pass_zy = zy
+        # Garten: Zaun laengs x bei y=3, Waescheleine bei y=0.2, Nachbarhaus dahinter
+        g = boden(-60, 60, -40, 70, 2.5, (0.12, 0.17, 0.13), rng, 0.03, 0.12); lat = (0.36, 0.33, 0.27)
+        for x in np.arange(-16.0, 16.01, 2.0): g.box((x - 0.05, 2.95, 0), (x + 0.05, 3.05, 1.12), (0.30, 0.27, 0.22))
+        for z_ in (0.30, 0.82): g.box((-16.0, 3.05, z_), (16.0, 3.09, z_ + 0.07), (0.32, 0.29, 0.24))
+        for x in np.arange(-15.9, 15.95, 0.16): g.box((x, 3.09, 0.08), (x + 0.09, 3.115, 1.02 + 0.03 * math.sin(x * 7.0)), tuple(c * (0.92 + 0.12 * math.sin(x * 3.1)) for c in lat))
+        I.put(g, I.house(9.0, 8.0, 5.6, (0.54, 0.50, 0.43), (0.28, 0.17, 0.14), lit=((2, 0),)), 7.5, 12.5); I.put(g, I.house(8.2, 8.0, 5.0, (0.50, 0.50, 0.47), (0.22, 0.20, 0.20), lit=((2, 1),)), -17.0, 13.5)
+        g.box((6.9, 3.0, 0.0), (8.1, 8.5, 0.04), (0.30, 0.29, 0.27))                                                                           # Gartenweg der Nachbarn
+        for px_ in (-2.7, 2.7):                                                                                                                # Waeschepfaehle (T-Form) und zwei Leinen
+            I.capsule(g, (px_, 0.2, 0.0), (px_, 0.2, 1.86), 0.035, 0.03, (0.34, 0.35, 0.37), 10); I.capsule(g, (px_, -0.12, 1.84), (px_, 0.52, 1.84), 0.022, 0.022, (0.34, 0.35, 0.37), 8)
+        for ly in (0.2, 0.5): I.capsule(g, (-2.7, ly, 1.82), (2.7, ly, 1.82), 0.006, 0.006, (0.80, 0.78, 0.70), 6, ends=(False, False))
+        def tuch(x0, x1, y_, z1, col, seed):                                                                                                   # haengendes Waeschestueck mit weichen Falten
+            r2 = np.random.default_rng(seed); nx_ = 13; xs_ = np.linspace(x0, x1, nx_); zs_2 = np.linspace(1.815, z1, 7); ph = r2.uniform(0, 6)
+            P = np.array([[(x_, y_ + 0.035 * (1.815 - z_) * math.sin(x_ * 9.0 + ph), z_) for x_ in xs_] for z_ in zs_2]); I.gitter(g, P, tuple(c_ * 0.72 for c_ in col), 0.0, wrap=False, out=((x0 + x1) / 2, -30.0, 1.2))
+        tuch(-2.35, -0.95, 0.2, 0.62, (0.80, 0.79, 0.74), 1); tuch(-0.80, -0.22, 0.2, 1.05, (0.62, 0.68, 0.76), 2); tuch(-2.2, -1.3, 0.5, 0.95, (0.74, 0.66, 0.50), 3); tuch(-1.1, -0.5, 0.5, 1.2, (0.80, 0.79, 0.74), 4)
+        tuch(0.12, 0.66, 0.2, 1.12, (0.72, 0.42, 0.34), 5)                                                                                     # das Stueck, das sie gerade anklammert
+        I.put(g, I.crate(0.62, 0.42, 0.30, (0.62, 0.50, 0.32)), 1.45, -0.75, 0.0, 0.3); I.put(g, lump((0.80, 0.79, 0.74), 5, 0.26, 7, [(0.80, 0.79, 0.74), (0.62, 0.68, 0.76), (0.74, 0.66, 0.50)]), 1.45, -0.75, 0.22)
+        self.hof = R.mesh(g); inst = []
+        for _ in range(420):
+            x, y = rng.uniform(-90, 90), rng.uniform(24, 110); inst.append(tree_row(rng, x, y))
+        for x, y in ((-9.5, 9.5), (15.5, 8.0), (-28.0, 6.0), (22.0, 16.0)): inst.append(tree_row(rng, x, y, 0, 6, 9))
+        self.hof_trees = R.mesh(tg, np.array(inst, np.float32))
+        g = Geo(); NB = [(3.25, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 3.25)), (4.45, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 4.45))]   # beide sind Petra zugewandt
+        steh(g, "petra", 0.40, -0.32, math.pi / 2, welt=((0.16, 0.2, 1.80), (0.62, 0.2, 1.80)), turn=-0.70, nod=0.05)                        # Arme an der Leine, Kopf ueber die Schulter zu den Nachbarn
+        steh(g, "sohn", 1.05, 0.0, math.pi - 0.5, turn=0.0, nod=-0.30, arms=((0.3, 0.3), (0.2, 0.2)))                                       # der Fuenfjaehrige schaut zur Mutter hoch
+        self.hof_fam = R.mesh(g); g = Geo()
+        x_, y_, a_ = NB[0]; I.put(g, I.figur(h=1.60, coat=(0.36, 0.30, 0.30), hair=(0.60, 0.58, 0.56), skirt=1, style="dutt", nod=0.03, lean=0.06,
+                                             reach=(I.lokal((x_ + 0.02, 3.14, 1.16), x_, y_, 0, a_), I.lokal((x_ - 0.30, 3.14, 1.16), x_, y_, 0, a_))), x_, y_, 0.0, a_)                 # Nachbarin: Haende auf dem Zaun
+        x_, y_, a_ = NB[1]; I.put(g, I.figur(h=1.76, coat=(0.28, 0.30, 0.30), hair=(0.30, 0.28, 0.26), nod=0.05, lean=0.04,
+                                             reach=(None, I.lokal((x_ - 0.34, 3.14, 1.16), x_, y_, 0, a_))), x_, y_, 0.0, a_)                                                            # Nachbar: eine Hand auf dem Zaun
+        self.hof_nb = R.mesh(g); self.hof_sh = [(0.40, -0.32, 0.03, 0.36), (1.05, 0.0, 0.03, 0.26), (3.25, 3.50, 0.03, 0.36), (4.45, 3.50, 0.03, 0.38)]
         # ---- Wohnzimmer: Proben am Tisch (alle vier lehnen sich zurueck, Haende im Schoss), Ofen
         g, an = orte.wohnzimmer(); self.an = an; tx, ty = an["tisch"][:2]; tz = 0.76
         F, _ = orte.familie_am_tisch(an, haende="schoss", nod=0.18); self.room = R.mesh(g); self.room_people = [R.mesh(f) for f in F.values()]
@@ -347,6 +399,7 @@ class Erster:
         g, la = laden(TAFT, 7); self.la = la; self.shop = R.mesh(g); vx, vy, va = la["verk"]; k1, k2 = la["kunden"]; tx_, ty_, tz_ = la["theke"]; th_ = tz_ + 0.05
         g = Geo(); pv = (vx - 0.2, vy - 0.25, va)
         f = verkaeuferin(reach=(I.lokal((pv[0] + 0.30, 4.10, th_), pv[0], pv[1], 0, va), I.lokal((pv[0] - 0.30, 4.10, th_), pv[0], pv[1], 0, va)), lean=0.10, nod=0.22, hair=(0.46, 0.32, 0.18)); I.put(g, f, pv[0], pv[1], 0, va)
+        self.kopf_v = (pv[0], pv[1] - 0.16, 1.76); self.kopf_k = (k2[0] + 0.25, k2[1] - 0.09, 1.86)                       # Scheitelpunkte fuer die Sprechblasen (Guenter spricht)
         steh(g, "guenter", k2[0] + 0.25, k2[1] - 0.12, k2[2], arms=((0.15, 0.2), (0.7, 1.0)), nod=0.1, turn=0.2); I.add(g, stapel(TAFT, 4, 1.3, 0.11, 5), I.tr(2.6, ty_ + 0.1, tz_)); self.shop_a = R.mesh(g)
         cx, cy, cz = 3.66, 3.555, tz_; self.chk_p = (cx, cy, cz + 0.006); X0 = 3.62; self.peter_x = X0; self.peter_seq = []
         s = I.CAST["peter"]["h"] / 1.75
@@ -357,6 +410,11 @@ class Erster:
         g = Geo(); g.box((cx - 0.11, cy - 0.05, cz), (cx + 0.11, cy + 0.05, cz + 0.006), (0.80, 0.86, 0.78), 0.15)
         I.capsule(g, (cx + 0.040, cy - 0.062, cz + 0.085), (cx + 0.004, cy - 0.030, cz + 0.012), 0.005, 0.003, (0.1, 0.1, 0.14), 8); self.cheque = R.mesh(g); zl = cz + 0.012
         self.chk_lines = R.lines([np.array([[cx + x0, cy + dy, zl], [cx + x1, cy + dy, zl]], np.float32) for dy, x0, x1 in ((0.030, -0.095, 0.02), (0.012, -0.095, 0.04), (0.036, 0.05, 0.10), (0.022, 0.05, 0.10), (-0.040, -0.095, 0.0))])
+        # Feste Sichtschneisen statt R.hide (Rueckmeldung 7): Baeume, die in einer Einstellung zwischen Kamera und Ziel stuenden, fehlen von
+        # Anfang an – kein Baum schrumpft oder versinkt mehr, wenn die Kamera schwenkt oder der Wagen vorbeifaehrt.
+        for name_, key_, mesh_, rad_ in (("lichtung", "ti_clear", "clear_trees", 9.0), ("weg", "ti_road", "road_trees", 4.5)):
+            i_ = self.NAMEN.index(name_); keep = welt.freihalten(getattr(self, key_), welt.sichtachsen(lambda t, n=name_: self.cam_shot(n, t), self.T[i_] - 0.3, self.T[i_ + 1] + 0.3, 0.05), rad_)
+            setattr(self, mesh_, R.instances(getattr(self, mesh_), getattr(self, key_)[keep])); print("Sichtschneise %s: %d Baeume entfernt" % (name_, int((~keep).sum())), flush=True)
         uu = np.linspace(0, 1, 90); self.sign = R.lines(np.stack([cx - 0.090 + 0.088 * uu, cy - 0.026 + 0.008 * np.sin(uu * 38) * (0.4 + 0.6 * np.sin(uu * 7.0) ** 2) + 0.004 * uu, np.full(90, zl)], 1))   # Unterschrift: nur ein Schnoerkel, kein lesbarer Name
 
     # ------------------------------------------------------------------ Bewegungen
@@ -392,9 +450,10 @@ class Erster:
                  verladen=[(C_LOAD - 0.25, (-4.6, -7.4, 1.2, 14, -42, 13)), (C_MAP + 0.25, (-5.2, -7.6, 1.2, 10.5, -26, 10))],
                  karte=[(C_KARTE - 0.25, (px, (py + sp[1]) / 2 - 3000, hp, 56000, 180, 38)), (C_CLEAR + 0.25, (sp[0], sp[1] - 3500, hp, 30000, 176, 32))],
                  lichtung=[(C_CLEAR - 0.25, (-1, 0, 1.5, 42, -32, 21)), (670.8, (-7.6, 0.3, 1.1, 13.5, 16, 12)), (C_QUARRY + 0.25, (-3, 0, 1.5, 28, 34, 15))],
-                 bruch=[(C_QUARRY - 0.25, (0, 8, 9.5, 78, -16, 9)), (C_SHADOW + 0.25, (0, 10, 7.0, 38, 9, 6))],
-                 schatten=[(C_SHADOW - 0.25, (-18, -2.0, 1.8, 27, -70, 7)), (C_FLEE + 0.25, (-22, -3.4, 1.8, 20, -76, 6))],
-                 verloren=[(C_LOST - 0.25, (self.BX - 1, 0, 1.3, 19, -80, 9)), (C_ROOM + 0.25, (self.BX - 5, 0, 1.6, 14, -86, 6))],
+                 bruch=[(C_QUARRY - 0.25, (0, 8, 8.5, 58, -14, 8)), (C_SHADOW + 0.25, (0, 9.5, 6.4, 33, 7, 6))],          # naeher als bisher: alle vier sind als Menschen zu erkennen
+                 schatten=[(C_SHADOW - 0.25, (-13, -1.5, 1.8, 30, -70, 7)), (C_FLEE + 0.25, (-14, -2.0, 1.8, 27.5, -72, 6.5))],  # ruhiger, weiter Ausschnitt: alle vier bleiben im Bild
+                 gardine=[(C_LOST - 0.25, (17.7, -2.6, 1.75, 10.5, 12, 5)), (C_ZAUN + 0.25, (18.3, -2.2, 1.8, 8.6, 17, 5))],
+                 zaun=[(C_ZAUN - 0.25, (2.3, 1.9, 1.3, 7.8, 24, 15)), (C_ROOM + 0.25, (2.6, 2.2, 1.35, 6.6, 29, 14))],
                  zimmer=[(C_ROOM - 0.25, (tx, 1.75, 0.98, 4.6, -38, 23)), (C_STOVE + 0.25, (tx, 1.58, 1.0, 2.5, -54, 20))],
                  ofen=[(C_STOVE - 0.25, (4.3, 3.5, 0.65, 4.3, 44, 17)), (713.2, (4.6, 3.75, 0.6, 3.0, 58, 12)), (C_TEST + 0.25, (4.5, 3.7, 0.65, 3.6, 68, 15))],
                  test=[(C_TEST - 0.25, (tx, 2.0, 1.0, 4.9, -34, 25)), (C_STOFF + 0.25, (tx, 2.0, 1.0, 3.2, -50, 22))],
@@ -435,7 +494,7 @@ class Erster:
             R.draw(self.pedal, glow=G(645.2, 646.8, 0.6)); R.draw(self.wheel, Mw)
             if two:
                 R.draw(self.heap, Mh, glow=G(654.4, C_LOAD, 0.16))
-                Z.zeitstrahl(o, ta, 650.4, C_LOAD + 0.1, [(Z.D["mauer"], "1961", 650.8, TEXT_DIM), Z.M("idee", 651.6), Z.M("ballon1", 653.0, AMBER)], von=1960.5, bis=1979.9)
+                Z.geschichte(o, ta, 650.4, C_LOAD + 0.1, bisher=[("idee", "THE DECISION", 650.8)], jetzt="ballon1")      # Monate 1978–79 statt Jahrzehnte: sieben Wochen nach dem Entschluss
             else:
                 mp = self.mach_p; o.tag((mp[0], mp[1], mp[2] + 0.28), "SEWING MACHINE · 40 YEARS OLD", pulse(ta, 643.6, C_NIGHT), 90, -110, 22)
                 o.tag((2.2, 1.68, 0.05), "FOOT PEDAL", pulse(ta, 645.3, C_NIGHT), 110, 60, 22, AMBER)
@@ -450,7 +509,7 @@ class Erster:
             M = U.place(-2.1, -8.0, 0.06, 0.0); R.draw(self.rig0, M); R.draw(self.beam, M, alpha=0.10, lit=0, depth_write=False); R.draw(self.load)
             o.note("Generic street and houses – not the real address · figures are generic models · " + NOTE_WER, pulse(ta, C_LOAD + 0.3, C_MAP - 0.2))
         elif name == "fahrt":                                                        # ---- unterwegs nach Sueden (echtes Tempo)
-            k.draw(cam, ta, hide=12.0, lights=[self.nah.licht(ta)]); self.nah.draw(cam, ta); R.hide = 0.0
+            k.draw(cam, ta, hide=0.0, lights=[self.nah.licht(ta)]); self.nah.draw(cam, ta)
             o.note(NOTE_MAP.replace("villages:", "villages, forest:"), pulse(ta, C_MAP, C_KARTE))
         elif name == "karte":                                                        # ---- Uebersicht: die Lichtung, 10 km vor der Grenze
             k.draw(cam, ta, glow=0.2); zs = k.zs(cam); self.fern.draw(cam, ta, fern=True); sp = self.spot3
@@ -464,9 +523,9 @@ class Erster:
             o.note(NOTE_MAP + " · test site not documented – shown 10 km from the border, as told", pulse(ta, C_KARTE, C_CLEAR))
         elif name == "lichtung":                                                     # ---- Lichtung: die Huelle bleibt liegen
             burn = pulse(ta, 669.4, C_QUARRY + 0.3, 0.5, 0.3) * flick
-            self.aussen(cam, [((-11.0, -1.9, 1.0), 13.0, (1.0, 0.8, 0.5)), ((-7.4, 0, 1.3), 34.0, tuple(1.8 * burn * c for c in FIRE)), ((-13, -9, 1.5), 22.0, (0.7, 0.68, 0.56)), ((4, 6, 5.0), 30.0, (0.30, 0.34, 0.44))], 9.0, 0.003, 1.9)
-            R.draw(self.clearing); I.schatten(R, cam, self.clear_sh, 0.5, hub=0.10); R.draw(self.clear_trees); R.hide = 0.0
-            R.draw(self.rig0, self.clear_car); R.draw(self.beam, self.clear_car, alpha=0.05, lit=0, depth_write=False); R.draw(self.clear_people)
+            self.aussen(cam, [((-11.0, -1.9, 1.0), 13.0, (1.0, 0.8, 0.5)), ((-7.4, 0, 1.3), 34.0, tuple(1.8 * burn * c for c in FIRE)), ((-13, -9, 1.5), 22.0, (0.7, 0.68, 0.56)), ((4, 6, 5.0), 30.0, (0.30, 0.34, 0.44))], 0.0, 0.003, 1.9)
+            R.draw(self.clearing); I.schatten(R, cam, self.clear_sh, 0.5, hub=0.10); R.draw(self.clear_trees)
+            R.draw(self.rig0, self.clear_car); R.draw(self.beam, self.clear_car, alpha=0.05, lit=0, depth_write=False); R.draw(self.clear_people, glow=G(667.0, 669.2, 0.07))
             lay = ramp(ta, C_CLEAR - 0.6, 668.8); puff = pulse(ta, 669.9, C_QUARRY + 0.4, 1.8, 1.0) * (0.75 + 0.25 * math.sin(ta * 1.9))
             R.draw(self.lieg, I.tr(-7.0, 0, 0.10) @ I.sc(0.30 + 0.70 * lay, 1, 1), emis=0.15 + 0.9 * burn)
             if puff > 0.01: R.draw(self.blase, I.tr(-4.3, 0, 0.14) @ I.sc(2.7 * (0.75 + 0.25 * puff), 1.15 + 0.35 * puff, 0.02 + 1.05 * puff), emis=0.15 + 1.5 * burn)
@@ -478,13 +537,15 @@ class Erster:
             L = [((0, 12.4, 3.4), 46.0, tuple(2.0 * qb_ * c for c in FIRE)), ((3.4, 9.6, 1.0), 13.0, (1.0, 0.8, 0.5)), ((0, -6, 14.0), 60.0, (0.30, 0.34, 0.46))]
             if sh: L.append(((tp[0] + 22 * math.cos(sweep), tp[1] + 22 * math.sin(sweep), 2.0), 26.0, (0.85, 0.85, 0.74)))
             self.aussen(cam, L, 0.0, 0.0015 if not sh else 0.003, 1.9 if sh else 2.2)
-            R.draw(self.quarry_floor); I.schatten(R, cam, self.qf_sh if sh else self.q_sh, 0.5, hub=0.12); R.draw(self.quarry); R.draw(self.quarry_trees)
+            Mq = U.place(self.CAR_Q[0], self.CAR_Q[1], hq(*self.CAR_Q[:2]), self.CAR_Q[2])
+            R.draw(self.quarry_floor); I.schatten(R, cam, (self.qf_sh if sh else self.q_sh) + [(self.CAR_Q[0] + 2.0, self.CAR_Q[1], hq(*self.CAR_Q[:2]), 4.6, 1.15, self.CAR_Q[2])], 0.5, hub=0.12); R.draw(self.quarry); R.draw(self.quarry_trees)
             sw = pulse(ta, 678.6, C_FLEE + 0.3, 2.4, 0.3) * (0.8 + 0.2 * math.sin(ta * 1.6))
             R.draw(self.hang[int(round(sw * 12))], I.tr(0, self.HY, 0), emis=0.35 + 2.2 * qb_); R.line(self.ropes, (0.7, 0.66, 0.56), 0.05, 0.9, 0.8, meters=True)
             if qb_ > 0.02: R.draw(self.flame, I.tr(0, 12.3, hq(0, 12.3) + 1.25) @ I.sc(1.4, 1.4, 1.5 + 0.3 * flick), emis=3.0 * qb_, lit=0)
-            if not sh: R.draw(self.q_all)
+            R.draw(self.rig0, Mq)                                                    # der Wagen mit Haenger steht von Anfang an im Bruch
+            if not sh: R.draw(self.q_all, glow=G(676.0, 678.4, 0.08))
             else:
-                R.draw(self.q_freeze); R.draw(self.rig0, U.place(self.CAR_Q[0], self.CAR_Q[1], hq(*self.CAR_Q[:2]), self.CAR_Q[2]))
+                R.draw(self.q_freeze)
                 R.draw(self.torch, I.tr(*tp) @ I.rz(sweep), alpha=0.045, lit=0, depth_write=False)
                 zy, ms = self.shadow; weg = 0.55 * (ta - C_SHADOW + 0.3); sx, sy = self.shadow_p[0] + 0.3, self.shadow_p[1] - 1.6 + weg
                 R.draw(ms[int(weg / zy * 12) % 12], I.place(sx, sy, hq(sx, sy), math.pi / 2), glow=tuple(c * (0.02 + 0.10 * hit) for c in (0.8, 0.85, 1.0)))
@@ -497,17 +558,17 @@ class Erster:
             R.draw(self.quarry); R.draw(self.quarry_trees); R.draw(self.rig0, Mc); R.draw(self.beam, Mc, alpha=0.12, lit=0, depth_write=False)
             for m, M, _ in run: R.draw(m, M)
             o.note("Symbolic scene: quarry and figures are generic models · " + NOTE_WER, pulse(ta, C_FLEE + 0.2, C_ROAD - 0.1))
-        elif name in ("weg", "verloren"):                                            # ---- Waldweg: die Huelle rutscht vom Haenger und reisst
-            lost = name == "verloren"; z = self.RZ; bx1 = self.BX
+        elif name == "weg":                                                          # ---- Waldweg: die Huelle rutscht vom Haenger und reisst
+            lost = False; z = self.RZ; bx1 = self.BX
             if not lost:
                 x = self.car_x(ta); M = U.place(x, 0, z, 0.0)
                 L = [((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66)), ((x - 7.5, 0, 1.0), 8.0, (0.9, 0.12, 0.08)), ((bx1, -2, 6.0), 22.0, (0.34, 0.38, 0.50))]
-                self.aussen(cam, L, 4.5, 0.006, 1.9); R.draw(self.road); R.draw(self.road_trees); R.hide = 0.0
+                self.aussen(cam, L, 0.0, 0.006, 1.9); R.draw(self.road); R.draw(self.road_trees)
                 R.draw(self.rig4, M); R.draw(self.beam, M, alpha=0.14, lit=0, depth_write=False)
             else:
                 x = bx1 + 13.0; M = U.place(x, 0, z, 0.0)
                 L = [((bx1 - 1, 0.2, 1.6), 11.0, (0.85, 0.78, 0.6)), ((x - 7.0, 0, 1.0), 10.0, (0.9, 0.14, 0.09)), ((bx1, -2, 6.0), 24.0, (0.34, 0.38, 0.50)), ((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66))]
-                self.aussen(cam, L, 4.5, 0.008, 1.9); R.draw(self.road); I.schatten(R, cam, self.lost_sh, 0.45, hub=0.05); R.draw(self.road_trees); R.hide = 0.0
+                self.aussen(cam, L, 0.0, 0.008, 1.9); R.draw(self.road); I.schatten(R, cam, self.lost_sh, 0.45, hub=0.05); R.draw(self.road_trees); R.hide = 0.0
                 R.draw(self.rig0, M); R.draw(self.beam, M, alpha=0.10, lit=0, depth_write=False)
             sl = ramp(ta, 690.4, 691.4); torn = ramp(ta, 691.3, 692.1) if not lost else 1.0; bx0 = self.car_x(ta) - 4.15
             if torn < 1:
@@ -517,6 +578,19 @@ class Erster:
                     R.draw(self.torn[j], I.tr(bx1 + sg * (0.4 + 1.5 * torn) + (-4.6 if sg < 0 else 0), 0.4 * sg, z + 0.08) @ I.rz(0.12 * sg), alpha=min(0.9999, torn) if torn < 1 else 1.0, glow=G(691.4, 693.8, 0.12))
             if lost: R.draw(self.lost)
             o.note("Symbolic scene: forest road, car and figures are generic models · " + NOTE_WER, pulse(ta, C_ROAD + 0.2, C_ROOM - 0.2))
+        elif name == "gardine":                                                      # ---- Alltag: abends auf der Strasse, hinter der Gardine steht jemand
+            L = [((17.5, -7.0, 3.2), 11.0, (0.62, 0.66, 0.80)), (self.lamps[2], 18.0, (0.9, 0.74, 0.5)), (self.lamps[1], 18.0, (0.9, 0.74, 0.5))]
+            self.aussen(cam, L, 0.0, 0.003, 1.7); R.draw(self.street); R.draw(self.street_trees)
+            zug = 1.0 - 0.72 * ease(ramp(ta, 694.5, 695.6)); xr = self.win_p[0] + 0.55                                    # die Gardine wird zur Seite gerafft (bleibt im Rahmen)
+            R.draw(self.watch, emis=0.9); R.draw(self.gardine, I.tr(xr, 0, 0) @ I.sc(zug, 1, 1) @ I.tr(-xr, 0, 0), emis=0.85)
+            weg = 1.15 * (ta - (C_LOST - 0.3)); x = 14.2 + weg; tn = ramp(ta, 694.9, 696.4) * (len(self.pass_) - 1)
+            I.schatten(R, cam, [(x, -4.2, 0.17, 0.36)], 0.45, hub=0.03); R.draw(self.pass_[int(round(tn))][int(weg / self.pass_zy * 24) % 24], I.place(x, -4.2, 0.16, 0.0))
+            o.note("Symbolic everyday scene: generic street, houses and figures – not real places or people", pulse(ta, C_LOST + 0.3, C_ZAUN - 0.2))
+        elif name == "zaun":                                                         # ---- Alltag: Waesche aufhaengen, die Nachbarn schauen ueber den Zaun
+            L = [((0.5, -5.5, 2.6), 12.0, (0.95, 0.76, 0.52)), ((3.8, 1.5, 3.4), 9.0, (0.50, 0.55, 0.70)), ((7.0, 7.0, 2.2), 9.0, (0.8, 0.62, 0.40))]
+            self.aussen(cam, L, 0.0, 0.004, 1.9); R.draw(self.hof); I.schatten(R, cam, self.hof_sh, 0.45, hub=0.04); R.draw(self.hof_trees)
+            R.draw(self.hof_fam); R.draw(self.hof_nb, glow=tuple(0.05 * pulse(ta, 698.6, 701.4, 0.6, 0.6) * c for c in (0.8, 0.85, 1.0)))
+            o.note("Symbolic everyday scene: generic garden and figures – not real places or people", pulse(ta, C_ZAUN + 0.3, C_ROOM - 0.2))
         elif name in ("zimmer", "ofen", "test"):                                     # ---- Wohnzimmer: der Stoff, der Ofen, die Proben
             if name == "ofen":
                 fire = 0.8 + 0.2 * math.sin(ta * 17) * math.sin(ta * 5.1); s = 1.0 - 0.62 * ramp(ta, 713.6, C_TEST - 0.3); Mp = I.tr(self.pile_p[0], self.pile_p[1], 0.0) @ I.sc(s, s, s)
@@ -579,6 +653,8 @@ class Erster:
             sg = ramp(ta, 754.3, 755.9); hot = ramp(ta, 755.6, 756.4)
             R.line(self.sign, tuple(mix(a_, b_, hot) for a_, b_ in zip((0.10, 0.12, 0.30), (1.0, 0.25, 0.12))), 0.0028, near, 0.8 + 2.4 * hot, meters=True, to=sg)
             o.picture("b-segelclub", ta, 749.1, 752.3, "r", 560, 130)
+            # Wortwechsel als Sprechblasen mit Symbol: "they're a sailing club and they need cloth for sails" -> Segelboot; die Verkaeuferin nimmt es hin -> Haken
+            blase.wechsel(o, cam, ta, [(749.2, 751.6, self.kopf_k, "segel", "l"), (751.0, 752.5, self.kopf_v, "haken", "r")], gross=1.2)
             o.note("Leipzig store, counter, cheque and figures are generic models · the signature is a scribble, not a real name", pulse(ta, C_SAIL + 0.3, A1 - 0.3))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=self.fade)
 

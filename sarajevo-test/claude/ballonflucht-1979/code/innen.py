@@ -162,7 +162,7 @@ def _hair(Hd, hr, s, hair, style):
 
 def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 0.20, 0.14), skirt=0, sit=False, seat=0.46,
           arms=_ARMS0, lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0,
-          reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43):
+          reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43, beine=None, pole=None):
     """Figur im Ursprung, Blick nach +x, Fuesse auf z=0. Rueckgabe: Geo mit .hands (links, rechts) und .head (Kopfmitte).
     arms: je Arm (links = +y, rechts = -y) (Schulterwinkel, Ellbogenbeuge) im Bogenmass; 0 = haengt, 1.57 = waagrecht nach vorn.
     lean = Rumpf nach vorn geneigt (negativ = zurueckgelehnt), nod = Kopf gesenkt, turn = Kopf gedreht (+ = nach links),
@@ -174,7 +174,16 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     walk  = Phase des Gehzyklus in Umlaeufen (1.0 = zwei Schritte); Fuesse gefuehrt (Stand/Schwung), Knie beugen, Arme gegenlaeufig,
             Koerper hebt und senkt sich. tempo = "walk" | "schleichen" | "jog" | "fast" (oder eigenes Tupel wie GAITS). Siehe gang().
     style = Frisur: "kurz", "scheitel", "topf", "lang", "bob", "dutt", "zopf", "flaum" (Vorgabe: nach skirt/long_hair/Groesse).
-    skin, shoes = Farben; collar = Rollkragen; legs_fwd = wie weit die Oberschenkel beim Sitzen nach vorn reichen (m bei 1,75)."""
+    skin, shoes = Farben; collar = Rollkragen; legs_fwd = wie weit die Oberschenkel beim Sitzen nach vorn reichen (m bei 1,75).
+    pole  = (links, rechts): wohin der Ellbogen bei reach= ausweicht (Vorgabe: nach unten/aussen); z. B. (1, 0.3, -0.4) = nach vorn
+            unten, wenn die Hand am Kopf liegt und der Ellbogen sich auf den Tisch stuetzt.
+    beine = nur beim Sitzen: ((kx, kz), (fx, fz)) = Knie und Knoechel relativ zur Huefte (m bei 1,75; x nach vorn, z nach oben), z. B.
+            ausgestreckt auf dem Polster ((0.40, -0.02), (0.80, -0.02)) oder angezogen am Boden ((0.26, 0.28), (0.50, -0.02)); ein
+            drittes Feld dreht den Schuh (0 = Spitze vorn, -1.2 = Spitze oben, pi = Spitze hinten): Fersensitz mit seat=0.16*h/1.75
+            und beine=((0.40, -0.19), (0.02, -0.19), math.pi).
+    Koerperlogik (Rueckmeldung 7, "Beine im Sofa"): KINDER, deren Beine von der Sitzhoehe aus den Boden nicht erreichen, bekommen ohne
+    beine= von selbst eine Haltung, die kein Polster durchdringt – Kleine (< 1,22 m) strecken die Beine waagrecht auf der Sitzflaeche
+    aus, Groessere lassen die Unterschenkel schraeg nach vorn haengen. Frueher lief der Unterschenkel senkrecht durch das Sofa."""
     s = h / 1.75; dark = tuple(c * 0.72 for c in coat); long_hair = skirt if long_hair is None else long_hair
     if style is None: style = "lang" if long_hair else ("flaum" if h < 0.95 else "topf" if h < 1.45 else "kurz")
     hip_z = (seat + 0.09 * s) if sit else (0.50 * s if kneel else 0.88 * s)
@@ -194,13 +203,19 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         if gt:
             foot_ = np.array([F[k][0], hy, F[k][1] + 0.07 * s]); knee, foot_ = _ik(hipp, foot_, 0.42 * s, 0.42 * s, (1.0, 0, 0.25))
         elif sit:
-            knee = hipp + np.array([legs_fwd * s, 0, -0.02 * s]); foot_ = np.array([knee[0] + 0.03 * s, hy, 0.07 * s])
+            knee = hipp + np.array([legs_fwd * s, 0, -0.02 * s]); foot_ = np.array([knee[0] + 0.03 * s, hy, 0.07 * s]); zehen = 0.0
+            if beine is not None:
+                (kx, kz), (fx, fz) = beine[:2]; knee = hipp + np.array([kx * s, 0, kz * s]); foot_ = hipp + np.array([fx * s, 0, fz * s])
+                zehen = beine[2] if len(beine) > 2 else -1.2 if abs(foot_[0] - knee[0]) > abs(foot_[2] - knee[2]) else 0.0
+            elif s < 0.85 and knee[2] - 0.07 * s > 1.25 * 0.42 * s:                        # Kinderbeine reichen nicht bis zum Boden
+                if s < 0.70: foot_ = knee + np.array([0.40 * s, 0, 0.0]); zehen = -1.2      # ausgestreckt auf der Sitzflaeche
+                else: foot_ = knee + np.array([0.33 * s, 0, -0.26 * s]); zehen = -0.45      # Unterschenkel haengen schraeg nach vorn
         elif kneel:
             knee = np.array([0.30 * s, hy, 0.06 * s]) if side > 0 else np.array([0.16 * s, hy, 0.46 * s]); foot_ = np.array([-0.12 * s, hy, 0.06 * s]) if side > 0 else np.array([0.20 * s, hy, 0.07 * s])
         else:
             a = side * step * 0.38; knee = hipp + np.array([math.sin(a) * 0.42 * s, 0, -math.cos(a) * 0.42 * s]); foot_ = knee + np.array([math.sin(a * 0.5 - (0.25 * abs(step) if side * step < 0 else 0)) * 0.42 * s, 0, 0]); foot_[2] = 0.07 * s + (0.06 * s * abs(step) if side * step < 0 else 0)
         capsule(lg, hipp, knee, r_hip, r_knee, legs, 16); capsule(lg, knee, foot_, r_knee, r_ank, legs, 16)
-        sd = foot_ - knee; pitch = 0.0
+        sd = foot_ - knee; pitch = zehen if sit and not gt else 0.0
         if gt and F[k][1] > 0: pitch = min(0.5, 2.5 * F[k][1] / max(s, 1e-6))
         add(lg, Geo().sphere((0, 0, 0), 1.0, shoes, 0.0, 16, 10), tr(foot_[0], hy, foot_[2] - 0.012 * s) @ ry(pitch) @ tr(0.05 * s, 0, 0) @ sc(0.135 * s, 0.070 * s, 0.058 * s))
     g = Geo(); d = lg.data().reshape(-1, 3, 10)                                      # die ersten 8 Teilnetze sind die Beine (c04 verlaesst sich darauf)
@@ -223,7 +238,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     for k, side in enumerate((1, -1)):
         sh_ = np.array([0.0, side * 0.245 * s, 0.50 * s]); out = side * spread; arm = Geo(); tgt = reach[k] if reach is not None else None
         if tgt is not None:
-            S = (T @ np.append(sh_, 1.0))[:3]; el, hc = _ik(S, np.asarray(tgt, float), l1, l2 + 0.03 * s, (-0.35, side * 0.75, -1.0)); d2 = hc - el; d2 /= np.linalg.norm(d2); ha = hc - d2 * 0.03 * s; sh_w = S; Ta = None
+            S = (T @ np.append(sh_, 1.0))[:3]; el, hc = _ik(S, np.asarray(tgt, float), l1, l2 + 0.03 * s, pole[k] if pole is not None and pole[k] is not None else (-0.35, side * 0.75, -1.0)); d2 = hc - el; d2 /= np.linalg.norm(d2); ha = hc - d2 * 0.03 * s; sh_w = S; Ta = None
         else:
             sp, eb = arms[k]
             d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)

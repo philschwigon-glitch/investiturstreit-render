@@ -11,6 +11,7 @@ from drei import *
 from welt import Welt
 import modelle as mo
 import innen as I, orte, umland as U
+import blase
 from c06_poessneck import Leben, plus
 
 A0, A1 = 590.8, 640.4
@@ -97,13 +98,36 @@ def stapel(farben, n=4, L=1.3, r=0.11, seed=2):
             I.add(g, b, I.tr(rng.uniform(-0.03, 0.03), y, z) @ I.rz(math.pi / 2))
     return g
 
-def laden(farben=BUNT, seed=3):
+TUER_Y, TUER_B, TUER_H = 1.6, 1.5, 2.10        # Ladentuer in der Westwand: Mitte, lichte Breite (zwei Fluegel), lichte Hoehe
+
+def laden(farben=BUNT, seed=3, tuer="zu"):
     """Stoffabteilung eines Kaufhauses (allgemeines Modell), 9 x 6,4 m, offen nach Sueden und Osten. Theke laengs x.
+    tuer = "zu" | "auf": zweifluegelige Tuer in der Westwand als ECHTE Oeffnung (Rueckmeldung 7: niemand geht durch eine Wand);
+    "auf" = beide Fluegel nach aussen aufgeschlagen, dahinter der Flur.
     Rueckgabe: (Geo, Anker). Anker: 'verk' (x, y, winkel) hinter der Theke, 'kunden' [(x, y, winkel)], 'gaffer', 'theke' (Mitte, Hoehe),
     'kasse', 'lampe', 'mitte', 'tuer'."""
-    w, d, h = 9.0, 6.4, 3.1; rng = np.random.default_rng(seed)
-    g = I.room(w, d, h, wall=(0.58, 0.58, 0.50), floor=(0.33, 0.31, 0.27), pattern=None, door=("w", 1.6))
+    w, d, h = 9.0, 6.4, 3.1; rng = np.random.default_rng(seed); wall = (0.58, 0.58, 0.50)
+    g = I.room(w, d, h, wall=wall, floor=(0.33, 0.31, 0.27), pattern=None, open_=("s", "e", "w"))
     wd = I.WOOD; dk = I.WOOD_D
+    # Westwand mit Tueroeffnung (Wand 10 cm dick), Zarge, zwei Fluegel, Flur dahinter
+    y0_, y1_ = TUER_Y - TUER_B / 2, TUER_Y + TUER_B / 2; wdk = tuple(c * 0.8 for c in wall)
+    for a_, b_ in ((0.0, y0_), (y1_, d)):
+        g.box((-0.10, a_, 0.0), (0.0, b_, h), wall); g.box((0.0, a_ + (0.07 if a_ > 0 else 0.0), 0.0), (0.018, b_ - (0.07 if a_ == 0 else 0.0), 0.09), dk)      # Wandstuecke, Fussleiste
+    g.box((-0.10, y0_, TUER_H), (0.0, y1_, h), wall)                                                              # Sturz
+    for yy in (y0_ - 0.07, y1_): g.box((-0.10, yy, 0.0), (0.03, yy + 0.07, TUER_H + 0.07), dk)                    # Zarge
+    g.box((-0.10, y0_ - 0.07, TUER_H), (0.03, y1_ + 0.07, TUER_H + 0.07), dk)
+    blatt = (0.72, 0.68, 0.58); glas = (0.10, 0.13, 0.20); bw_ = TUER_B / 2
+    def fluegel(M):
+        f = Geo(); f.box((0.0, -0.02, 0.01), (bw_ - 0.01, 0.02, TUER_H - 0.01), blatt)                            # Blatt entlang +x ab der Angel
+        f.box((0.10, -0.026, 1.05), (bw_ - 0.11, 0.026, TUER_H - 0.14), glas); f.box((0.10, -0.026, 0.14), (bw_ - 0.11, 0.026, 0.92), tuple(c * 0.9 for c in blatt))
+        f.box((bw_ - 0.09, -0.06, 0.98), (bw_ - 0.05, 0.06, 1.10), (0.25, 0.25, 0.27)); I.add(g, f, M)
+    if tuer == "auf":                                                                                             # nach aussen (in den Flur) aufgeschlagen, 96 Grad
+        fluegel(I.tr(-0.07, y0_, 0) @ I.rz(math.pi / 2 + math.radians(96))); fluegel(I.tr(-0.07, y1_, 0) @ I.rz(-math.pi / 2 - math.radians(96)))
+    else:
+        fluegel(I.tr(-0.05, y0_, 0) @ I.rz(math.pi / 2)); fluegel(I.tr(-0.05, y1_, 0) @ I.rz(-math.pi / 2))
+    g.box((-4.2, y0_ - 1.6, -0.3), (-0.10, y1_ + 1.6, 0.0), (0.26, 0.25, 0.22), 0.10)                             # Flur: Boden, Rueckwand, Seitenwaende (schwach eigenhell: kein schwarzes Loch)
+    g.box((-4.3, y0_ - 1.6, 0.0), (-4.2, y1_ + 1.6, h), (0.40, 0.40, 0.36), 0.14)
+    for yy in (y0_ - 1.7, y1_ + 1.6): g.box((-4.2, yy, 0.0), (-0.10, yy + 0.1, h), (0.40, 0.40, 0.36), 0.12)
     # Regal an der Nordwand mit Ballen
     y0 = d - 0.52; xs = np.arange(0.5, 8.6, 1.32); zb = (0.12, 0.78, 1.44, 2.10)
     g.box((0.5, y0, 0), (xs[-1], d, 0.12), dk); g.box((0.5, y0, 2.74), (xs[-1], d, 2.80), wd)
@@ -242,7 +266,7 @@ class Rechnung:
         zt = (mo.MOUTH_Z + mo.ENV_H) * SC + mo.MOUTH_Z * (1 - SC)
         self.dim = R.lines([np.array([[-11.5, 0, 0.05], [-11.5, 0, zt]], np.float32), np.array([[-12.3, 0, 0.05], [-10.7, 0, 0.05]], np.float32), np.array([[-12.3, 0, zt], [-10.7, 0, zt]], np.float32)]); self.zt = zt
         # ---- Laden
-        g, la = laden(); self.la = la
+        g, la = laden(); self.la = la; self.shop_auf = R.mesh(laden(tuer="auf")[0])                    # "raus": dieselbe Kulisse mit offener Tuer
         self.shop = R.mesh(g); self.pile = R.mesh(stapel(STOFF1, 5, 1.35, 0.115)); self.pile_small = R.mesh(stapel(STOFF1, 3, 1.3, 0.11))
         def fig(f, pos, turn=0.0):
             s = Geo(); I.put(s, f, pos[0], pos[1], 0, pos[2] + turn); return s
@@ -257,11 +281,15 @@ class Rechnung:
         I.add(g, fig(verkaeuferin(hair=(0.50, 0.34, 0.20), turn=0.5, arms=((0.3, 1.2), (0.3, 1.2))), g3)); self.stare = R.mesh(g)
         pv = (vx, vy - 0.25, va); g = Geo()                                                                          # Gera: sie rollt den Stoff aus, beide Haende auf der Theke
         I.add(g, fig(verkaeuferin(reach=(hand((vx + 0.30, 4.10, th_), pv), hand((vx - 0.30, 4.10, th_), pv)), lean=0.10, nod=0.22), pv)); self.v2 = R.mesh(g)
+        self.v2n = [self.v2]                                                                                         # Nicken (Kopf senkt sich etwas, Haende bleiben auf der Theke)
+        for nd in (0.27, 0.33, 0.39, 0.44):
+            g = Geo(); I.add(g, fig(verkaeuferin(reach=(hand((vx + 0.30, 4.10, th_), pv), hand((vx - 0.30, 4.10, th_), pv)), lean=0.10 + (nd - 0.22) * 0.15, nod=nd), pv)); self.v2n.append(R.mesh(g))
+        self.kopf_v = (pv[0], pv[1] - 0.16, 1.66 + 0.10); self.kopf_k = (k1[0], k1[1] + 0.03, 1.80 + 0.10); self.kopf_v1 = (vx + 0.1, vy - 0.30, 1.66 + 0.10)   # Scheitelpunkte fuer die Sprechblasen
         g = Geo(); I.add(g, fig(I.cast("peter", reach=(hand((k1[0] - 0.16, 3.62, th_), k1), None), arms=((0.2, 0.2), (0.15, 0.2)), nod=0.08, turn=-0.15), k1))
         I.add(g, fig(I.cast("guenter", arms=((0.15, 0.2), (0.7, 1.0)), nod=0.1, turn=0.2), (k2[0], k2[1] - 0.12, k2[2]))); self.c2 = R.mesh(g)
         self.walk = {}                                                                             # hinaus: beide GEHEN mit Ballen auf den Armen zur Tuer
         for key in ("peter", "guenter"):
-            zy, gs = I.gangphasen(key, 12, "walk", arms=((0.75, 1.15), (0.75, 1.15)), lean=0.04)
+            zy, gs = I.gangphasen(key, 24, "walk", arms=((0.75, 1.15), (0.75, 1.15)), lean=0.04)
             for s_ in gs:
                 for j, (bx, bz, br) in enumerate(((0.34, 1.26, 0.10), (0.40, 1.45, 0.09))): I.add(s_, ballen(STOFF1[j], br, 0.9), I.tr(bx, 0, bz))
             self.walk[key] = (zy, [R.mesh(s_) for s_ in gs])
@@ -270,10 +298,11 @@ class Rechnung:
             for sy in (-0.42, 0.42): I.add(cart, I.wheel(0.11, 0.05), I.tr(sx, sy, 0.11))
         for sy in (-0.3, 0.3): I.capsule(cart, (0.7, sy, 0.22), (0.95, sy, 0.95), 0.015, 0.015, (0.3, 0.3, 0.32), 8)
         I.capsule(cart, (0.95, -0.3, 0.95), (0.95, 0.3, 0.95), 0.015, 0.015, (0.3, 0.3, 0.32), 8)
-        I.add(cart, stapel(STOFF1, 4, 1.2, 0.11, 6), I.tr(0, 0, 0.22)); I.put(g, cart, 1.35, 0.85, 0, 0.35); self.cart = R.mesh(g); self.cart_p = (1.35, 0.85, 1.1)
+        I.add(cart, stapel(STOFF1, 4, 1.2, 0.11, 6), I.tr(0, 0, 0.22)); I.put(g, cart, 1.55, 0.50, 0, 0.30); self.cart = R.mesh(g); self.cart_p = (1.55, 0.50, 1.1)     # steht neben dem Weg zur Tuer, nicht darin
         # ---- Fahrten (umland.Fahrt): nah in echtem Tempo (Wagen ist schon unterwegs), dann Uebersicht, dann Rueckfahrt
         self.nah = U.Fahrt(um, orte.PN, orte.GERA, t0=C_NAH - 0.3, t1=C_FERN + 0.3, vor=float(os.environ.get("VOR", "0.118")), kmh=70, haenger=False)
         self.fern = U.Fahrt(um, orte.PN, orte.GERA, t0=C_FERN - 0.3, t1=C_GERA, vor=0.42, bis=1.0, haenger=False, mesh=self.nah.mesh)
+        self.nah.sichtfrei(dist=float(os.environ.get("DIST", "40")), el=float(os.environ.get("EL", "14")), seite=float(os.environ.get("SEITE", "28")))   # feste Sichtschneise statt R.hide: kein Baum schrumpft mehr, wenn der Wagen vorbeifaehrt
         self.rueck = Rechnung.rueckfahrt(um); self.hg = float(um.hz(orte.GERA[0], orte.GERA[1])[0])
         print("Poessneck -> Gera ueber die Strasse: %.1f km" % (self.fern.len / 1000), flush=True)
 
@@ -349,13 +378,14 @@ class Rechnung:
             self.innen(cam, la, [self.shop, (self.pile, Mp), self.v1, self.c1, self.stare]); R.draw(self.shop)
             R.draw(self.pile, Mp, glow=G(C_SHOP + 0.3, C_TOWN, 0.20))
             R.draw(self.v1, glow=G(614.2, C_TOWN, 0.14)); R.draw(self.c1); R.draw(self.stare, glow=G(615.2, C_TOWN, 0.12))
+            blase.zeichne(o, cam, self.kopf_v1, "frage", pulse(ta, 614.7, 617.3, 0.25, 0.3), "r", 1.2)                       # "…any shop assistant will wonder what somebody needs that much for"
             o.note("Shop, counter and figures are generic models", pulse(ta, C_SHOP + 0.3, C_TOWN - 0.2))
         elif name == "stadt":                                                   # ---------------- Poessneck: jeder kennt jeden
             know = pulse(ta, 620.9, 623.6, 0.8, 0.8); k.draw(cam, ta, glow=0.16 + 0.55 * know); zs = k.zs(cam)
             o.tag((orte.PN[0], orte.PN[1], (k.hp + 30) * zs), "PÖSSNECK", pulse(ta, C_TOWN + 0.3, C_NAH), -130, -110, 32, AMBER)
             o.note(NOTE_MAP + " · street layout of Pößneck: today's map", pulse(ta, C_TOWN + 0.3, C_NAH - 0.1))
         elif name == "nah":                                                     # ---------------- unterwegs nach Gera (echtes Tempo)
-            k.draw(cam, ta, hide=12.0, lights=[self.nah.licht(ta)]); self.nah.draw(cam, ta); R.hide = 0.0
+            k.draw(cam, ta, hide=0.0, lights=[self.nah.licht(ta)]); self.nah.draw(cam, ta)
             o.note(NOTE_MAP, pulse(ta, C_NAH, C_FERN))
         elif name == "fern":                                                    # ---------------- Uebersicht: Poessneck -> Gera
             k.draw(cam, ta, glow=0.2); zs = k.zs(cam); self.fern.draw(cam, ta, fern=True)
@@ -368,14 +398,19 @@ class Rechnung:
         elif name == "gera":                                                    # ---------------- Kaufhaus in Gera
             tx_, ty_, tz_ = la["theke"]; Mp = U.place(2.85, ty_, tz_, 0.0)
             self.innen(cam, la, [self.shop, (self.pile, Mp), self.v2, self.c2]); R.draw(self.shop)
-            R.draw(self.pile, Mp, glow=G(630.0, C_OUT, 0.12)); R.draw(self.v2, glow=G(634.8, C_OUT, 0.24)); R.draw(self.c2, glow=G(631.0, 634.4, 0.12))
+            nick = pulse(ta, 635.0, 635.9, 0.35, 0.45); vm = self.v2n[int(round(nick * (len(self.v2n) - 1)))]                  # "the assistant believes them": ein einzelnes, ruhiges Nicken
+            R.draw(self.pile, Mp, glow=G(630.0, C_OUT, 0.12)); R.draw(vm, glow=G(634.8, C_OUT, 0.24)); R.draw(self.c2, glow=G(631.0, 634.4, 0.12))
+            # Wortwechsel als Sprechblasen mit Symbol (Rueckmeldung 7, 3:06): "…from a camping club … lining for tents" -> Zelt; "the assistant believes them" -> Haken
+            blase.wechsel(o, cam, ta, [(631.15, 634.5, self.kopf_k, "zelt", "l"), (634.95, 636.35, self.kopf_v, "haken", "r")], gross=1.2)
             o.text((96, 92), "GERA · DEPARTMENT STORE", "Inter-Bold.otf", 24, TEXT, pulse(ta, C_GERA + 0.3, 633.0), "l", 3.0)
             o.note("Shop, counter and figures are generic models – not the real store or people", pulse(ta, C_GERA + 0.3, C_OUT - 0.2))
         elif name == "raus":                                                    # ---------------- hinaus mit 850 Metern
             tx_, ty_, tz_ = la["theke"]; Mp = U.place(2.85, ty_, tz_, 0.0); weg = 0.4 + 1.15 * (ta - C_OUT + 0.3); Mw = []
-            for key, x0, y0 in (("peter", 3.3, 2.05), ("guenter", 4.9, 2.4)):
-                zy, ms = self.walk[key]; Mw.append((ms[int(weg / zy * 12) % 12], I.place(x0 - weg, y0, 0.0, math.pi)))
-            self.innen(cam, la, [self.shop, (self.pile_small, Mp), self.v2, self.cart] + Mw); R.draw(self.shop)
+            # Rueckmeldung 7 (3:12): beide gehen hintereinander MITTIG durch die offene Tuer (lichte Breite 1,5 m, Ballen 0,9 m) – nichts streift
+            bahn = lambda x: TUER_Y + 0.5 * ease(min(max((x - 1.4) / 3.2, 0.0), 1.0))
+            for key, x0 in (("peter", 3.15), ("guenter", 4.85)):
+                zy, ms = self.walk[key]; x = x0 - weg; Mw.append((ms[int(weg / zy * 24) % 24], I.place(x, bahn(x), 0.0, math.atan2(bahn(x - 0.25) - bahn(x + 0.25), -0.5))))
+            self.innen(cam, la, [self.shop_auf, (self.pile_small, Mp), self.v2, self.cart] + Mw); R.draw(self.shop_auf)
             R.draw(self.pile_small, Mp); R.draw(self.v2); R.draw(self.cart, glow=G(C_OUT + 0.2, C_BACK, 0.16))
             for m, M in Mw: R.draw(m, M, glow=G(C_OUT + 0.2, C_BACK, 0.10))
             o.tag(self.cart_p, "850 m OF FABRIC", pulse(ta, 637.4, C_BACK), -200, -60, 30, AMBER)

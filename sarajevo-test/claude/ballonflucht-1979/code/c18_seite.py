@@ -252,7 +252,7 @@ class Seite:
         if site:                                                                      # ---- Landeplatz: Lichtung im Wald (Mondlicht, hell genug)
             joy = ta >= C_JOY
             R.env.update(sunCol=(0.56, 0.64, 0.86), skyCol=(0.25, 0.29, 0.41), gndCol=(0.08, 0.09, 0.12))
-            R.hide = 9.0 if d > 20 else 0.0
+            R.hide = 0.0                                                              # kein Schrumpfen von Baeumen: feste Schneisen (f_gemein.SCHNEISEN)
             R.lights = [(W3(5, -8, 6.0), 30.0, (0.50, 0.56, 0.76) if not joy else (0.95, 0.80, 0.60)), (W3(7, 0, 3.5), 12.0, (0.30, 0.34, 0.46)), (W3(30, -14, 5.0), 22.0, (0.42, 0.47, 0.64)), (W3(-9, 3, 9.0), 30.0, (0.36, 0.40, 0.52))]
             F.begin(R, cam, fog=0.9 / 2600.0)
             zl.ground(); zl.wrack(emis=0.16, glow=G(C_BACK + 0.2, 1462.6, 0.20), cam=cam)
@@ -318,7 +318,7 @@ class Seite:
             o.tag((0, 0, (co.h0 + 30) * zs), "LAUNCH SITE", P(1557.6, C_JOY + 1) * dim * 0.7, -140, -36, 20, TEXT_DIM)
             a_ = P(1559.6, C_JOY + 1); o.text((W - 96, 150), "18 KM", "InterDisplay-Bold.otf", 76, AMBER, a_, "r", 1.0); o.text((W - 98, 104), "FLIGHT", "Inter-SemiBold.otf", 20, TEXT_DIM, a_, "r", 4.0)
             o.text((W - 98, 246), "28 MINUTES", "InterDisplay-Bold.otf", 40, AMBER, P(1561.2, C_JOY + 1), "r", 1.0)
-            Z.zeitstrahl(o, ta, 1562.6, C_JOY + 1, [Z.M("idee", 1562.8), Z.M("flucht", 1563.2, AMBER)], von=1978.0, bis=1980.0, balken=(Z.D["idee"], Z.D["flucht"], 1563.2, 1564.6, "1½ YEARS"))
+            Z.zeitstrahl(o, ta, 1562.6, C_JOY + 1, [Z.M("idee", 1562.8), Z.M("flucht", 1563.2, AMBER, sub="ACROSS THE BORDER")], von=Z.FENSTER["lang"][0], bis=Z.FENSTER["lang"][1], balken=(Z.D["idee"], Z.D["flucht"], 1563.2, 1564.6, "1½ YEARS"))
             if zt < 0.5: o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site · East / West from today's state borders", P(C_MAP + 0.5, 1562.4, 0.4, 0.3))
             return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
@@ -368,7 +368,8 @@ class Seite:
                 ow = 1.5 * ease(ramp(ta, 1543.0, 1544.6)); oa = ramp(ta, 1542.8, 1543.3)   # der Polizist steigt aus und kommt zwei Schritte entgegen
                 if oa > 0: R.draw(self.off_geh.netz(ow) if ow < 1.49 else self.officer, I.place(cx - 0.3 - 0.75 * ow, -0.55 - 0.35 * ow, 0, math.pi + 0.45), alpha=oa)
                 yes = ease(ramp(ta, 1548.0, 1549.2))
-                hug = ps if pn == "ankunft" else (D_ANK if ta > P_ANK else None)
+                hug = None if tc < P_ANK else min(tc - P_ANK, D_ANK)                  # nach durchlaufender Zeit: frueher sprang das Bild am Ende der Pause (tc = P_ANK + D_ANK
+                                                                                      # genau auf einem Bild: ta == P_ANK, ps == 0, keine Pause) fuer EIN Bild in die alte Haltung zurueck
                 if hug is not None:                                                   # Pause "ankunft": sie fallen sich in die Arme und sinken auf die Knie
                     gs, sch = umarmung(hug); I.schatten(R, cam, [(x_, y_, 0.0, 0.46) for x_, y_ in sch], 0.4)
                     for k_, g_ in gs.items(): R.draw(F.frisch(R, "m" + k_, g_))

@@ -29,7 +29,8 @@ from f_gemein import AM, RD, NAILA
 A0, A1 = 1569.0, 1687.7
 C_CELL, C_RULE, C_AIR, C_LOCK, C_SEW, C_INF, C_HOME, C_SWISS, C_EIGHT, C_NUM, C_PRIS, C_BLOCK = 1575.6, 1582.3, 1590.5, 1593.8, 1597.4, 1603.3, 1605.4, 1607.8, 1611.0, 1615.5, 1637.25, 1640.2
 C_89, C_OPEN, C_ONE, C_PN, C_END = 1647.0, 1660.5, 1665.3, 1668.6, 1672.2
-CUTS = (C_CELL, (C_RULE, 0.35), (1587.45, 0.2), C_AIR, (C_LOCK, 0.35), (C_SEW, 0.35), (C_INF, 0.3), (C_HOME, 0.3), (C_SWISS, 0.3), (C_EIGHT, 0.4), (C_NUM, 0.4), (C_PRIS, 0.3), C_BLOCK, (C_89, 0.4), (C_OPEN, 0.4), (C_ONE, 0.4), (C_PN, 0.35), (C_END, 0.45))
+C_FIG, T_OLD = 1631.25, 1634.4                                                    # "the youngest victim is 6 months old" 1631,4-1634,27; "the oldest is 81" 1634,43-1636,73 (Mitschrift)
+CUTS = (C_CELL, (C_RULE, 0.35), C_AIR, (C_LOCK, 0.35), (C_SEW, 0.35), (C_INF, 0.3), (C_HOME, 0.3), (C_SWISS, 0.3), (C_EIGHT, 0.4), (C_NUM, 0.4), (C_FIG, 0.5), (C_PRIS, 0.3), C_BLOCK, (C_89, 0.4), (C_OPEN, 0.4), (C_ONE, 0.4), (C_PN, 0.35), (C_END, 0.45))
 WEST = (NAILA[0] - 900.0, NAILA[1] - 700.0)                                       # das Haus im Westen auf der Karte (Lage nur ungefaehr: bei Naila)
 BLUE = (150, 195, 255); SWISS = tuple(float(v) for v in proj(8.2, 46.8))
 # ---- Schnittplan (Rueckmeldung 6): Pause "opfer" (Stille nach der Karte mit den Toten) und "abspann" (ruhiges Schlussbild fuer die
@@ -40,7 +41,7 @@ CUTS_C = tuple((X(c[0]), c[1]) if isinstance(c, tuple) else X(c) for c in CUTS)
 XF = 0.7                                                                          # Ueberblendung aus dem letzten Bild von c18 (kein harter Schnitt)
 # Die Lichter erscheinen im Takt der gesprochenen Zahlen (Sprechpausen der Aufnahme: "at least 327 people die" 1616,8-1619,85;
 # "at least 140" 1621,66-1623,13; "and more than 200 others drown in the Baltic Sea" ab 1623,71; "or die at the borders of other ..." ab 1627,2)
-T_327, T_140, T_200, T_OTH = (1617.3, 1619.7), (1621.8, 1623.1), (1624.3, 1626.9), (1627.6, 1630.4)
+T_327, T_140, T_200, T_OTH = (1617.3, 1619.7), (1621.8, 1623.1), (1624.3, 1626.9), (1627.7, 1630.2)
 
 def vorbild(modul, klasse):
     """Letztes Bild der vorigen Szene (eigener Prozess: GL vertraegt nur eine Welt je Prozess) als RGB-Feld."""
@@ -99,7 +100,8 @@ class Folgen:
             g.box((x0 + 0.08, 0.7, 0.0), (x0 + 0.85, 2.7, 0.42), (0.30, 0.31, 0.34)); g.box((x0 + 0.08, 0.7, 0.42), (x0 + 0.85, 2.7, 0.50), (0.46, 0.45, 0.40))
             g.box((x0 + 0.95, 3.27, 1.75), (x0 + 1.55, 3.29, 2.2), (0.10, 0.14, 0.24), 0.5)
             for b in np.arange(x0 + 1.02, x0 + 1.55, 0.13): g.box((b, 3.24, 1.75), (b + 0.025, 3.27, 2.2), (0.12, 0.12, 0.13))
-        g.box((2.5, 0, 0), (2.7, 3.3, 2.6), wall); self.cells = R.mesh(g)
+        self.cells = R.mesh(g)                                                           # KEIN Fuellkasten zwischen den Zellen: die beiden 10-cm-Waende (2,5-2,6 und 2,6-2,7) fuellen die Luecke schon; der Kasten
+                                                                                      # lag deckungsgleich auf ihren Flaechen -> die Mittelwand flimmerte (Rueckmeldung 7, 19:08 / 20:10)
         self.mond = []
         for x0 in (0.0, 2.7): bo, ba, lp = mondlicht(x0); self.mond.append((R.mesh(bo), R.mesh(ba), lp))
         g = Geo(); I.put(g, I.figur(1.66, coat=(0.44, 0.45, 0.50), legs=(0.3, 0.3, 0.33), hair=(0.30, 0.22, 0.14), skirt=1, sit=True, seat=0.50, arms=((0.9, 1.2), (0.9, 1.2)), lean=0.5, nod=0.6), 0.62, 1.7, 0, 0.0)
@@ -181,6 +183,28 @@ class Folgen:
                 pk = near[rng.integers(0, len(near), n_)] + rng.normal(0, 7000, (n_, 2)); self.d4.append(pk[np.argsort(pk[:, 0])]); self.d4_mid[(a_, b_)] = near.mean(0)
         self.d4 = np.concatenate(self.d4) if self.d4 else np.zeros((0, 2)); self.n4 = len(self.d4); self.n3 = 200 - self.n4; self.d3 = self.d3[:self.n3]
         self.lname = {n: tuple(float(v) for v in proj(*ll)) for n, ll in (("CZECHOSLOVAKIA", (17.6, 49.35)), ("HUNGARY", (19.6, 47.1)), ("BULGARIA", (25.3, 42.75)), ("POLAND", (19.5, 52.2)), ("ROMANIA", (25.0, 45.9)), ("AUSTRIA", (14.3, 47.45)), ("GREECE", (22.3, 39.9)), ("TURKEY", (29.5, 40.3)), ("YUGOSLAVIA", (19.0, 44.2)))}
+        # Fluchtwege (Rueckmeldung 7, 19:58): duenne Linien von der DDR DURCH die CSSR, Ungarn und Bulgarien zu DEREN Grenze nach Westen/Sueden –
+        # dort starben die Menschen (nicht an der Grenze DDR-Polen). Verlauf schematisch ueber Prag, Bratislava, Budapest, Sofia.
+        def weg(*ll, ziel=None):
+            P = [np.array(proj(lo, la), float) for lo, la in ll] + ([np.asarray(ziel, float)] if ziel is not None else []); P = np.array(P)
+            for _ in range(3): Q = 0.75 * P[:-1] + 0.25 * P[1:]; R_ = 0.25 * P[:-1] + 0.75 * P[1:]; P = np.concatenate([P[:1], np.stack([Q, R_], 1).reshape(-1, 2), P[-1:]])
+            return np.concatenate([P, np.zeros((len(P), 1))], 1).astype(np.float32)
+        dd, prag, brat, buda, sofia = (13.6, 51.3), (14.42, 50.08), (17.11, 48.15), (19.05, 47.50), (23.32, 42.70); mid = self.d4_mid
+        self.wege = []
+        for key, pts, zeit in ((("Czechoslovakia", "Austria"), (dd, prag), (1627.3, 1628.3)), (("Hungary", "Austria"), (dd, prag, brat), (1627.3, 1629.0)),
+                               (("Bulgaria", "Greece"), (dd, prag, brat, buda, (21.2, 45.75), (22.9, 44.0), sofia), (1627.3, 1630.0)), (("Bulgaria", "Turkey"), (dd, prag, brat, buda, (21.2, 45.75), (22.9, 44.0), sofia, (24.75, 42.15)), (1627.3, 1630.3))):
+            if key in mid: self.wege.append((R.lines([weg(*pts, ziel=mid[key])]), zeit))
+        # ---- "the youngest victim is 6 months old, the oldest is 81": zwei stille Figuren im Dunkel (allgemeine Modelle, keine Abbilder)
+        g = Geo(); g.quads([[(-400, -400, 0), (400, -400, 0), (400, 400, 0), (-400, 400, 0)]], (0.035, 0.04, 0.055)); self.fig_boden = R.mesh(g)
+        g = Geo(); mx_, my_, ma = -1.05, 0.0, -math.pi / 2 + 0.22                      # Mutter mit dem Saeugling auf dem Arm, Blick gesenkt
+        I.put(g, I.figur(1.66, coat=(0.50, 0.44, 0.40), legs=(0.20, 0.20, 0.24), hair=(0.30, 0.22, 0.14), skirt=1, style="dutt", reach=((0.30, 0.13, 1.13), (0.31, -0.10, 1.02)), lean=0.05, nod=0.55, turn=0.12), mx_, my_, 0, ma)
+        I.put(g, I.cast("baby", h=0.66, sit=True, seat=0.0, legs_fwd=0.18, lean=0.22, nod=0.25, reach=((0.17, 0.08, 0.36), (0.17, -0.07, 0.36))), mx_ + 0.245 * math.cos(ma), my_ + 0.245 * math.sin(ma), 1.02, ma + math.pi)
+        self.fig_jung = R.mesh(g); self.fig_jung_p = (mx_ + 0.2 * math.cos(ma), my_ + 0.2 * math.sin(ma), 1.30)
+        g = Geo(); ox_, oy_, oa = 1.05, 0.15, -math.pi / 2 - 0.25                      # alter Mensch am Stock, leicht gebeugt
+        f = I.figur(1.68, coat=(0.30, 0.31, 0.33), legs=(0.17, 0.17, 0.19), hair=(0.80, 0.80, 0.80), style="kurz", reach=(None, (0.27, -0.23, 0.90)), arms=((0.12, 0.25), (0.3, 0.3)), lean=0.24, nod=0.18, step=0.18)
+        hx, hy, hz = f.hands[1]; I.limb(f, (hx + 0.015, hy, hz + 0.05), (hx + 0.10, hy - 0.02, 0.0), 0.014, 0.011, (0.36, 0.25, 0.15), 8); f.sphere((hx + 0.012, hy, hz + 0.055), 0.026, (0.36, 0.25, 0.15), 0.0, 8, 6)
+        I.put(g, f, ox_, oy_, 0, oa); self.fig_alt = R.mesh(g); self.fig_alt_p = (ox_, oy_, 1.62)
+        rf = np.random.default_rng(81); a = rf.uniform(0, 6.283, 420); r = 4.5 + 70.0 * rf.uniform(0, 1, 420) ** 1.5; self.fig_l = np.stack([r * np.cos(a), r * np.sin(a) + 8.0], 1); self.fig_l = self.fig_l[self.fig_l[:, 1] > 1.6]; self.fig_ph = rf.uniform(0, 6.28, 420)   # nur HINTER den beiden: der Vordergrund bleibt ruhig
         # ---- Zellenfenster: 2000 Fenster = rund 200.000 Menschen
         g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.09, 0.10, 0.11)); P = []
         for b in range(4):
@@ -210,6 +234,12 @@ class Folgen:
         # ---- Schluss
         ad, ki = F.gruppe_plattform(); self.adults, self.kids8 = R.mesh(ad), R.mesh(ki); self.rails, self.ropes = R.lines(mo.rails()), R.lines(mo.ropes())
         self.swiss = R.lines([np.stack([np.linspace(NAILA[0], SWISS[0], 60), np.linspace(NAILA[1], SWISS[1], 60), np.zeros(60)], 1)])
+        # Schlussbild: feste Sichtschneisen statt R.hide (Rueckmeldung 7: "Baeume mal da, mal weg") – die Kamera des Schlusses und des Abspanns
+        # einmal abtasten; Baeume, die irgendwann vor dem Ballon stuenden, fehlen von Anfang an, alle anderen bleiben stehen.
+        def ballonblick(tc, dz=2.0):                                                  # Sichtlinie Auge -> BALLON (im Abspann zielt die Kamera neben den Ballon); dz: Korb (2 m) oder Huelle (14 m)
+            ta_, ps_, _ = SN.zeit(A0, tc - A0, A1); return (self.cam(tc).eye, (0.0, 0.0, co.h0 + self.up(min(ta_ + ps_, P_AB + D_AB)) + dz))
+        ts_ = np.arange(X(C_END) + 0.01, X(P_AB) + D_AB - 0.05, 0.1)
+        co.lichten([ballonblick(float(t)) for t in ts_] + [ballonblick(float(t), 14.0) for t in ts_[::3]], 14.0)
 
     @staticmethod
     def hut(f, col=(0.13, 0.13, 0.15)):
@@ -233,7 +263,7 @@ class Folgen:
         zx, zy = self.Z; zh = self.zh; h0 = self.co.h0; a2 = self.an2; PN = orte.PN
         K = [(A0, (6, 3.5, 2.5, 30, 84, 6)), (1572.6, (4.6, 4.2, 1.4, 12, 62, 6)), (C_CELL, (4.6, 4.3, 1.4, 10, 48, 6)),
              (C_CELL, (2.6, 1.6, 1.2, 9.5, 12, 20)), (C_RULE, (2.6, 1.6, 1.2, 8.0, -8, 16)),
-             (C_RULE, (3.2, 2.6, 1.2, 10.5, -30, 20)), (1585.2, (1.8, 3.3, 1.0, 6.2, -22, 16)), (1587.4, (1.8, 3.3, 1.0, 5.8, -14, 15)), (1587.5, (3.4, 3.2, 1.25, 7.0, -10, 14)), (C_AIR, (3.0, 3.0, 1.25, 7.4, -32, 15)),
+             (C_RULE, (3.2, 2.6, 1.2, 10.5, -30, 20)), (1585.2, (2.0, 3.3, 1.05, 6.6, -22, 16)), (1587.0, (2.0, 3.3, 1.05, 6.4, -21, 16)), (1588.9, (3.25, 3.1, 1.15, 7.7, -19, 15)), (C_AIR, (3.3, 3.1, 1.15, 7.9, -18, 15)),   # EINE Einstellung: von den Gasflaschen am Regal entlang zum Stoff (frueher Schnitt mit Seitenwechsel)
              (C_AIR, (2, 5, 1.6, 24, 24, 9)), (C_LOCK, (1.5, 4.5, 1.5, 19, 10, 8)),
              (C_LOCK, (150, -200, 4, 330, 6, 13)), (C_SEW, (150, 60, 4, 300, 2, 15)),
              (C_SEW, (a2["mitte"][0] + 0.5, a2["mitte"][1], 1.0, 8.0, -24, 20)), (C_INF, (a2["maschine"][0] + 0.5, a2["maschine"][1] - 0.3, 0.95, 5.6, -40, 16)),
@@ -241,7 +271,8 @@ class Folgen:
              (C_HOME, (-1.6, -3.4, 1.5, 15.5, 9, 7)), (C_SWISS, (-1.8, -3.2, 1.5, 13.5, 4, 6)),
              (C_SWISS, (-150000, -260000, 0, 900000, 0, 86)), (C_EIGHT, (-170000, -290000, 0, 840000, 0, 86)),
              (C_EIGHT, (zx + 7.2, zy - 4.4, zh + 1.1, 5.6, -74, 7)), (C_NUM, (zx + 7.0, zy - 4.3, zh + 1.3, 9.0, -92, 11)),
-             (C_NUM, (-40000, 130000, 0, 880000, 0, 84)), (1623.4, (10000, 190000, 0, 1050000, 0, 85)), (1626.4, (10000, 190000, 0, 1060000, 0, 85)), (1629.6, (430000, -190000, 0, 2550000, 0, 86)), (C_PRIS, (440000, -200000, 0, 2650000, 0, 86)),
+             (C_NUM, (-40000, 130000, 0, 880000, 0, 84)), (1623.4, (10000, 190000, 0, 1050000, 0, 85)), (1626.4, (10000, 190000, 0, 1060000, 0, 85)), (1629.6, (430000, -190000, 0, 2550000, 0, 86)), (C_FIG, (438000, -198000, 0, 2600000, 0, 86)),
+             (C_FIG, (0.0, 0.0, 1.02, 5.9, 6, 8)), (C_PRIS, (0.0, 0.0, 1.02, 5.2, 1, 7)),
              (C_PRIS, (0.7, 1.6, 1.1, 6.4, 10, 14)), (C_BLOCK, (0.7, 1.6, 1.1, 5.4, -4, 12)),
              (C_BLOCK, (-40, 6, 9, 60, 24, 6)), (C_89, (0, 70, 9, 330, 12, 22)),
              (C_89, (-40, 0, 6, 60, 82, 12)), (1655.0, (40, 0, 7, 120, 86, 17)), (C_OPEN, (110, 0, 8, 190, 90, 22)),
@@ -302,7 +333,7 @@ class Folgen:
             if n == 0: return
             k = np.arange(n); age = tl - (zeit[0] + (zeit[1] - zeit[0]) * k / max(n - 1, 1)); m = age > 0
             if not m.any(): return
-            s_ = sz * (1.0 + 0.9 * np.exp(-age[m] / 0.22)) * (1.0 + 0.10 * np.sin(tl * 1.7 + k[m] * 2.4)); q = int(m.sum())
+            s_ = sz * (1.0 + 0.9 * np.exp(-age[m] / 0.22)) * (1.0 + 0.10 * np.sin(tc * 1.7 + k[m] * 2.4)); q = int(m.sum())
             R.draw(R.instances(self.many, np.concatenate([xy[m], np.zeros((q, 1)), s_[:, None], np.tile(col, (q, 1))], 1).astype(np.float32)), emis=em, lit=0)
         def kerzen(x, y):                                                             # Kerzen in der Menge: jede flackert fuer sich (ruhig, 2-4 Hz), kein gemeinsames Pulsieren
             n = len(x); k = np.arange(n); f = 0.80 + 0.14 * np.sin(tl * (11.0 + 5.0 * np.sin(k * 1.3)) + k * 2.1) + 0.08 * np.sin(tl * 23.0 + k * 0.7)
@@ -378,8 +409,22 @@ class Folgen:
             I.schatten(R, cam, [(zx + F.G_ORT[0] + 0.3, zy + F.G_ORT[1] - 0.3, zh, 1.1, 1.5, F.G_WINKEL)], 0.45)
             R.draw(self.eight, zl.M, glow=tuple(c * 0.05 for c in AM))
             o.note("Generic models – not portraits", P(C_EIGHT + 0.3, C_NUM + 1, 0.4, 0.3))
+        elif C_FIG <= ta < C_PRIS:                                                    # ---- der juengste und der aelteste Tote: zwei stille Figuren, ringsum die Lichter
+            la = ease(ramp(tl, T_OLD - 0.1, T_OLD + 1.2)); lj = ease(ramp(tl, C_FIG, C_FIG + 0.9))
+            R.env.update(sunCol=(0.10, 0.11, 0.15), skyCol=(0.05, 0.06, 0.09), gndCol=(0.02, 0.02, 0.03))
+            R.lights = [((-1.9, -2.6, 2.9), 8.0, tuple(c * 1.7 * lj for c in (0.80, 0.84, 1.0))), ((2.3, -2.4, 2.9), 8.0, tuple(c * (0.10 + 1.6 * la) for c in (0.80, 0.84, 1.0))),
+                        ((-1.0, -0.5, 1.35), 1.6, tuple(c * 0.55 * lj for c in (1.0, 0.72, 0.40)))]
+            R.begin(cam, fog=0.9 / 90.0, sky=0.0); R.draw(self.fig_boden)
+            n = len(self.fig_l); sz_ = 0.042 * (1.0 + 0.12 * np.sin(tc * 1.3 + self.fig_ph[:n]))
+            R.draw(R.instances(self.many, np.concatenate([self.fig_l, np.full((n, 1), 0.06), sz_[:, None], np.tile((1.0, 0.72, 0.36), (n, 1))], 1).astype(np.float32)), emis=1.1, lit=0)
+            I.schatten(R, cam, [(-1.05, 0.0, 0.0, 0.40)], 0.5 * lj); I.schatten(R, cam, [(1.05, 0.15, 0.0, 0.40)], 0.5 * la)
+            R.draw(self.fig_jung); R.draw(self.fig_alt)
+            pa = lambda a_: a_ * (1 - ramp(tc, C_PRIS + D_OPF - 0.4, C_PRIS + D_OPF))
+            over(self.fig_jung_p, "6 MONTHS", pa(ramp(tl, C_FIG + 0.9, C_FIG + 1.5)), TEXT, None, -190, 32); over(self.fig_alt_p, "81 YEARS", pa(ramp(tl, T_OLD + 0.5, T_OLD + 1.1)), TEXT, None, -130, 32)
+            o.note("Generic figures – not portraits of the victims", pa(ramp(tl, C_FIG + 0.6, C_FIG + 1.0)))
         elif ta < C_PRIS:                                                             # ---- die Toten auf der ganzen Karte
             bl = ramp(ta, 1626.4, 1628.2); self.karte(cam, ta, border=0.75, bloc=bl); sz = d / 300.0 * (1 - 0.35 * bl)
+            for ln_, (w0, w1) in self.wege: R.line(ln_, (0.96, 0.90, 0.76), 1.7, 0.62 * P(w0, C_PRIS + 1, 0.2, 0.3), 0.55, to=ease(ramp(ta, w0, w1)), depth=False)   # Fluchtwege: duenn, blass, NICHT rot, kein Leuchten
             lichter(self.d1, T_327, sz); lichter(self.d2, T_140, sz); lichter(self.d3, T_200, sz); lichter(self.d4, T_OTH, sz * 1.15)   # im Takt der Zahlen (Rueckmeldung 6, Punkt 13)
             sm = 1 - 0.25 * bl
             over((-235000 - 330000 * bl, 60000 + 60000 * bl, 0), "AT LEAST 327", P(T_327[0] - 0.2, C_PRIS + 1), AMBER, "inner German border" if bl < 0.5 else None, 0, int(34 * sm))
@@ -387,9 +432,10 @@ class Folgen:
             over((self.sea[0] + 345000 + 260000 * bl, self.sea[1] - 10000 + 120000 * bl, 0), "MORE THAN 200", P(T_200[0] - 0.3, C_PRIS + 1), AMBER, "Baltic Sea · other Eastern Bloc borders", 0, int(34 * sm))
             for n, p_ in self.lname.items():
                 q = cam.px((p_[0], p_[1], 0))
-                if q: o.text((q[0], q[1]), n, "Inter-SemiBold.otf", 15, (255, 170, 150) if n in ("CZECHOSLOVAKIA", "HUNGARY", "BULGARIA", "POLAND", "ROMANIA") else TEXT_DIM, bl * 0.8 * P(1627.4, C_PRIS + 1), "m", 3.0)
-            o.text((W / 2, 968), "YOUNGEST VICTIM: 6 MONTHS", "Inter-Bold.otf", 26, TEXT, P(1631.4, C_PRIS + 1), "r", 2.5); o.text((W / 2 + 40, 968), "OLDEST: 81", "Inter-Bold.otf", 26, TEXT, P(1634.4, C_PRIS + 1), "l", 2.5)
-            o.note("One light = one person, positions symbolic · figures as narrated (at least 327: FU Berlin study 2017; at least 140: ZZF Potsdam / Berlin Wall Foundation) · country borders of 1960, coarse", P(C_NUM + 0.5, C_PRIS + 1, 0.4, 0.3))
+                if not q: continue
+                if n in ("CZECHOSLOVAKIA", "HUNGARY", "BULGARIA"): o.text((q[0], q[1]), n, "Inter-Bold.otf", 19, (255, 196, 176), bl * 0.95 * P(1627.4, C_PRIS + 1), "m", 3.0)    # die Laender, DURCH die geflohen wurde
+                else: o.text((q[0], q[1]), n, "Inter-SemiBold.otf", 13, TEXT_DIM, bl * 0.55 * P(1627.4, C_PRIS + 1), "m", 3.0)
+            o.note("One light = one person, positions and escape routes symbolic · figures as narrated (at least 327: FU Berlin study 2017; at least 140: ZZF Potsdam / Berlin Wall Foundation) · country borders of 1960, coarse", P(C_NUM + 0.5, C_PRIS + 1, 0.4, 0.3))
         elif ta < C_BLOCK:                                                            # ---- eine Zelle
             R.lights = [((1.2, 1.2, 2.2), 5.5, (0.50, 0.53, 0.64)), ((3.9, 1.2, 2.2), 5.5, (0.30, 0.32, 0.40)), (self.mond[0][2], 3.2, (0.50, 0.66, 1.10)), (self.mond[1][2], 3.2, (0.40, 0.53, 0.90))]
             R.begin(cam, fog=0.0, sky=0.0); R.draw(self.cells); R.draw(self.inmates); mond(0); mond(1)
@@ -428,7 +474,7 @@ class Folgen:
             o.note("Terrain: Mapzen terrain tiles · roads: today's map", P(C_PN + 0.3, C_END + 1, 0.4, 0.3))
         else:                                                                         # ---- Schluss: die Lichtung, der Ballon steigt
             h0 = co.h0; up = self.up(tl if ta <= P_AB else P_AB + D_AB); flick = 0.86 + 0.14 * math.sin(tl * 23.0) * math.sin(tl * 7.3); fire = 0.75 * flick
-            R.hide = 14.0; R.lights = [((0, 0, h0 + up + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((0, 0, h0 + up + 2.6), 9.0, tuple(c * fire for c in (1.0, 0.7, 0.4)))]
+            R.hide = 0.0; R.lights = [((0, 0, h0 + up + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))), ((0, 0, h0 + up + 2.6), 9.0, tuple(c * fire for c in (1.0, 0.7, 0.4)))]
             R.begin(cam); co.ground(d); R.draw(co.trees); R.hide = 0.0
             M = np.eye(4); M[2, 3] = h0 + up
             for e in co.env: R.draw(e, M, emis=0.10 + 0.9 * fire)

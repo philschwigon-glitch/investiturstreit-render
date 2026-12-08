@@ -89,23 +89,12 @@ def bush(rng, r=0.8, col=(0.07, 0.15, 0.12)):
 # ------------------------------------------------------------------------------------------------ Figuren
 SEIL = [(sx * 0.70 + (mo.MOUTH_R * math.cos(math.atan2(sy, sx)) - sx * 0.70) * 0.16, sy * 0.70 + (mo.MOUTH_R * math.sin(math.atan2(sy, sx)) - sy * 0.70) * 0.16) for sx, sy in ((-1, -1), (1, 1), (-1, 1), (1, -1))]
 
-def gruppe_plattform(duck=0.0):
-    """Acht Menschen auf der Plattform (1,4 m): die Erwachsenen an den Ecken, je eine Hand am Eckseil (reach=), die andere bei
-    einem Kind; die Kinder kauern in der Mitte bei den Gasflaschen. duck = 0..1: alle ducken sich (Sturz). Haltung und Platz
-    angenommen. Rueckgabe: (Erwachsene, Kinder) als Geo in Koordinaten der Plattform."""
-    z = 0.16; ad = Geo(); ki = Geo(); q = math.pi / 4; d = duck
-    def seil(x, y, a, k, h=1.42):                                                    # Griff am Eckseil k in Figurkoordinaten
-        u = (h - 1.12) / (mo.MOUTH_Z - 1.12); sx, sy = ((-1, -1), (1, 1), (-1, 1), (1, -1))[k]; an = math.atan2(sy, sx)
-        return I.lokal((sx * 0.70 + (mo.MOUTH_R * math.cos(an) - sx * 0.70) * u, sy * 0.70 + (mo.MOUTH_R * math.sin(an) - sy * 0.70) * u, h + z), x, y, z, a)
-    # Vaeter stehen (Blick zur Mitte/nach vorn), Muetter knien und halten die Kleinen
-    x, y, a = -0.46, -0.46, q; I.put(ad, I.cast("peter", reach=(seil(x, y, a, 0, 1.55 - 0.25 * d), (0.30, -0.16, 1.02 - 0.1 * d)), lean=0.10 + 0.25 * d, nod=0.25 + 0.2 * d, turn=-0.5), x, y, z, a)
-    x, y, a = 0.46, 0.46, q + math.pi; I.put(ad, I.cast("guenter", reach=(seil(x, y, a, 1, 1.50 - 0.25 * d), (0.32, -0.12, 1.18 - 0.1 * d)), lean=0.08 + 0.25 * d, nod=-0.35 + 0.6 * d), x, y, z, a)
-    x, y, a = -0.50, 0.48, -q; I.put(ad, I.cast("doris", kneel=True, reach=((0.26, 0.20, 0.62), seil(x, y, a, 2, 1.20)), lean=0.18 + 0.2 * d, nod=0.3 + 0.2 * d, turn=0.4), x, y, z, a)
-    x, y, a = 0.50, -0.50, 3 * q; I.put(ad, I.cast("petra", kneel=True, reach=((0.30, 0.10, 0.80), (0.30, -0.12, 0.66)), lean=0.25 + 0.2 * d, nod=0.45), x, y, z, a)
-    I.put(ki, I.cast("baby", reach=((0.16, 0.10, 0.48), (0.16, -0.10, 0.48)), sit=True, seat=0.0, nod=0.3, legs_fwd=0.30), 0.30, -0.30, z + 0.30, 3 * q + math.pi)
-    I.put(ki, I.cast("frank", kneel=True, arms=((1.5, 0.7), (0.7, 1.5)), lean=0.35 + 0.2 * d, nod=0.4), -0.56, 0.02, z, 0.0)
-    I.put(ki, I.cast("andreas", kneel=True, arms=((0.8, 1.7), (0.8, 1.7)), lean=0.55, nod=0.6), 0.02, -0.56, z, math.pi / 2)
-    I.put(ki, I.cast("sohn", kneel=True, arms=((0.8, 1.7), (0.8, 1.7)), lean=0.5, nod=0.6), 0.04, 0.56, z, -math.pi / 2)
+def gruppe_plattform(duck=0.0, **kw):
+    """Acht Menschen auf der Plattform (1,4 m): gemeinsame Aufstellung aus modelle.gruppe() – alle INNERHALB der Waescheleine, die
+    Erwachsenen in den Ecken, die Kinder an den Seitenmitten bei den Gasflaschen. duck = 0..1: sie ziehen die Koepfe ein (Sturz).
+    Haltung und Platz angenommen. Rueckgabe: (Erwachsene, Kinder) als Geo in Koordinaten der Plattform."""
+    G = mo.gruppe(duck=duck, **kw); ad = Geo(); ki = Geo()
+    for k, g in G.items(): I.add(ad if k in ("peter", "guenter", "doris", "petra") else ki, g)
     return ad, ki
 
 def gang(R, key, n=4, run=False, **kw):
@@ -221,6 +210,9 @@ class Grenznah:
 
 # ------------------------------------------------------------------------------------------------ Landeplatz
 LICHTUNG = (9.0, -7.0, 17.0, 14.0)                                                   # Luecke im Wald: Mitte (u, v), Halbachsen
+# Feste Schneisen statt R.hide (Rueckmeldung 7: Baeume duerfen nie schrumpfen/verschwinden): (Anfang (u, v), Richtung, halbe Breite am Anfang,
+# Zuwachs je Meter, Laenge). 1: nach SSW – Blickachse der Kamera beim Sturz (c17) und am Anfang von c18; 2: nach Osten – dort gehen die Maenner los (c18).
+SCHNEISEN = (((-3.75, -9.27), (-0.375, -0.927), 9.0, 0.10, 100.0), ((18.0, -8.0), (0.997, -0.07), 10.0, 0.05, 80.0))
 TUCH_D = np.array([-0.976, 0.217])                                                   # Richtung, in der die Huelle ueber den Kronen liegt
 
 class Ziel:
@@ -234,9 +226,10 @@ class Ziel:
         inst = []
         for _ in range(26000):
             a, r = rng.uniform(0, 2 * math.pi), 950 * rng.uniform(0, 1) ** 0.62; u, v = r * math.cos(a), r * math.sin(a)
-            if s.wald(u, v)[0] < 0.5 or rng.uniform() > 1.15 - r / 950: continue
+            if s.wald(u, v, False)[0] < 0.5 or rng.uniform() > 1.15 - r / 950: continue
             inst.append(tree_inst(rng, zx + u, zy + v, float(s.h(u, v)[0])))
-        s.inst = np.array(inst, np.float32); s.trees = R.mesh(tree_geo(), s.inst); s.n_trees = len(inst)
+        s.inst = np.array(inst, np.float32); s.inst = s.inst[s.schneise(s.inst[:, 0] - zx, s.inst[:, 1] - zy, rand=0.0) >= 1.0]   # Schneisen: diese Baeume gibt es nie (statisch)
+        s.trees = R.mesh(tree_geo(), s.inst); s.n_trees = len(inst)
         s.M = np.eye(4); s.M[:3, 3] = (zx, zy, s.zh)
         g = Geo()
         for bx, by, bs in ((4.4, -1.5, 1.2), (5.7, -0.8, 1.4), (7.0, -0.6, 1.1), (8.3, -1.0, 1.3), (9.3, -1.9, 1.0), (-3.5, -6.5, 1.3), (16.0, 2.5, 1.5), (20.0, -15.0, 1.4), (2.0, -17.0, 1.6), (13.0, -19.0, 1.2)): I.put(g, bush(rng, bs, (0.085, 0.17, 0.13)), bx, by)
@@ -252,13 +245,23 @@ class Ziel:
                 W_.append(np.stack([np.full(len(vv), zx + 300.0 + dx), zy + vv, g0 + hz - sag], 1).astype(np.float32))
             s.wires = R.lines(W_)
 
-    def wald(s, u, v):
+    def schneise(s, u, v, rand=4.0):
+        """1 = Wald bleibt, 0 = in einer der festen Schneisen (SCHNEISEN); rand = weicher Rand in Metern (fuer die Bodenfarbe)."""
+        u, v = np.atleast_1d(np.asarray(u, float)), np.atleast_1d(np.asarray(v, float)); m = np.ones(u.shape)
+        for k, ((u0, v0), (dx, dy), w0, zu, ln) in enumerate(SCHNEISEN):
+            al = (u - u0) * dx + (v - v0) * dy; lat = np.abs((u - u0) * dy - (v - v0) * dx)
+            hw = (w0 + zu * al + 1.6 * np.sin(al / 8.0 + 1.3 * k) + 0.9 * np.sin(al / 3.1 + 2.0 * k)) * np.clip((ln - al) / 18.0, 0, 1)
+            m = np.minimum(m, np.where(al > -2.0, np.clip((lat - hw) / max(rand, 1e-3) + 1.0, 0, 1), 1.0))
+        return m
+
+    def wald(s, u, v, schneisen=True):
         u, v = np.atleast_1d(np.asarray(u, float)), np.atleast_1d(np.asarray(v, float)); r = np.hypot(u, v)
         f = 0.5 * np.sin(u / 210 + 0.7) * np.cos(v / 170 - 0.4) + 0.35 * np.sin((u - v) / 120 + 2.0) + 1.3 * np.exp(-(r / 330) ** 2) - 0.22
         f = np.clip(f / 0.3 + 0.5, 0, 1) * (1 - np.clip((r - 2200) / 1000, 0, 1))
         f = f * np.clip((np.abs(u - 300.0) - 16) / 14, 0, 1)                                 # Schneise unter der Leitung
         cu, cv, ra, rb = LICHTUNG; q = np.hypot((u - cu) / ra, (v - cv) / rb) + 0.07 * np.sin(np.arctan2(v - cv, u - cu) * 5.0 + 1.0)
-        return f * np.clip((q - 1.0) / 0.12, 0, 1)                                           # Lichtung am Landeplatz
+        f = f * np.clip((q - 1.0) / 0.12, 0, 1)                                              # Lichtung am Landeplatz
+        return f * s.schneise(u, v) if schneisen else f
 
     def h(s, u, v):
         u, v = np.atleast_1d(np.asarray(u, float)), np.atleast_1d(np.asarray(v, float)); k = np.exp(-(np.hypot(u, v) / 30.0) ** 2)

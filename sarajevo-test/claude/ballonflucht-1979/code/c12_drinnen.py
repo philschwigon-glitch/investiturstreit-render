@@ -6,23 +6,30 @@ Standort (Rueckmeldung 5, geprueft): Ueberliefert ist die Landung rund 180 m vor
 Mechanics 2/1980); danach neun Stunden bis aus dem Schutzstreifen, dann 5 km Sperrgebiet. Das Transkript sagt dasselbe:
 Minen und letzter Zaun (180 m) VOR ihnen, Tuerme und Signaldraht HINTER ihnen. Im Modell also: hinter Signalzaun und
 Turmlinie, vor Hundelauf, Spurenstreifen und Minen – 180 Modellmeter vor dem letzten Zaun. Wie es am Landeplatz wirklich
-aussah, ist nicht belegt: Weg, Haltungen, Scheinwerfer, Streife und das Waeldchen sind Sinnbilder (im Bild gekennzeichnet)."""
+aussah, ist nicht belegt: Weg, Haltungen, Scheinwerfer, Streife und der Wald sind Sinnbilder (im Bild gekennzeichnet).
+Rueckmeldung 7 (Block 2): Der Schutzstreifen ist hier teils bewaldet (Waldstuecke zwischen Kolonnenweg und Turmlinie, in y periodisch
+bis in den Dunst); die Familie steht in einer Bucht am Waldrand. Blick nach Sueden: die Kamera hebt sich ueber die Wipfel, erst dann
+sieht man Minen und letzten Zaun. Begegnung mit der Streife: die vier liegen flach hinter einem bewachsenen Feldrain, die Posten gehen
+vorbei, die Handlampe streift den Rain; erst danach hebt der Vater den Kopf ("by one account" – inszeniert, so gekennzeichnet)."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import innen as I
 from d_gemein import blende, heap, tree_geo
-from c04_grenze import Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
+from c04_grenze import TREE, Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
 
 A0, A1 = 923.3, 993.0
-C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 984.7
+C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 986.3
 CUTS = (C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
 FX, FY = X_LAST + 180.0, 200.0                   # Standort der Familie im Modell: 180 m vor dem letzten Zaun = zwischen Hundelauf (225) und Turmlinie (262); in y zwischen zwei Tuermen
 V_SN = 0.7                                       # Schleichtempo auf dem Rueckweg (m/s)
 TAFF = (0.62, 0.30, 0.22)
-GX = 335.6                                        # Weg der Streife (x), wenige Meter vor dem Versteck
+SX, SY = 309.8, 136.0                             # Versteck (Sinnbild): Kamm eines bewachsenen Feldrains knapp ausserhalb des Signalzauns; die Familie liegt dahinter (+x)
+GX = SX - 4.3                                     # Weg der Streife (x), wenige Meter vor dem Versteck
+T_PAST = 984.9                                    # die Streife ist vorbei: erst jetzt hebt der Vater den Kopf
+WX0, WX1 = 204.0, 252.0                           # Wald im Schutzstreifen (Sinnbild): zwischen Kolonnenweg und Turmlinie, wo keine Hundelaufanlage steht
 TW2 = (X_TOWER, 400.0, 12.3)
 TW = (X_TOWER, 120.0, 12.3)                      # Scheinwerfer des naechsten Turms
 UNI = dict(coat=(0.36, 0.40, 0.32), legs=(0.30, 0.34, 0.28), hair=(0.20, 0.20, 0.18))
@@ -64,13 +71,11 @@ class Drinnen:
             zy, gs = I.gangphasen(key, 12, "schleichen", lean=0.34, nod=-0.25); self.sneak[key] = (zy, [R.mesh(f) for f in gs])
         self.wire = grp((dict(step=0.5, lean=0.50, nod=-0.35, arms=((1.15, 0.25), (0.2, 0.6))), dict(step=-0.3, lean=0.6, nod=-0.4, turn=-0.9, arms=((0.3, 0.7), (0.4, 0.6))),
                          dict(step=0.2, lean=0.45, nod=-0.3, arms=((0.6, 1.0), (0.6, 1.0))), dict(step=-0.2, lean=0.45, nod=-0.2, turn=-0.5)))
-        k = lambda le, nd, tu: dict(kneel=True, lean=le, nod=nd, turn=tu, arms=((0.7, 1.0), (0.7, 1.0)))
-        self.hide = grp((k(0.55, -0.25, 0.35), k(0.65, -0.3, 0.5), k(0.6, -0.1, 0.2), k(0.7, 0.1, 0.0)))
         # Streife: zwei Posten im Gehzyklus, der vordere haelt die Handlampe ruhig vor sich; zwei am Turm, einer zeigt zum Himmel
         self.pat_zy = I.zyklus(None, "walk", 1.78); self.patrol = []; lamp = (0.36, -0.20, 1.12)
-        for i in range(12):
-            m = Geo(); a = guard(walk=i / 12, reach=(None, lamp)); self.torch = np.asarray(a.hands[1], float).copy()
-            I.put(m, a, 0, 0); I.put(m, guard(walk=(i / 12 + 0.37) % 1.0), -1.5, 0.8); self.patrol.append(R.mesh(m))
+        for i in range(24):
+            m = Geo(); a = guard(walk=i / 24, reach=(None, lamp)); self.torch = np.asarray(a.hands[1], float).copy()
+            I.put(m, a, 0, 0); I.put(m, guard(walk=(i / 24 + 0.37) % 1.0), -1.5, 0.8); self.patrol.append(R.mesh(m))
         m = Geo(); I.put(m, guard(arms=((0.1, 0.2), (2.35, 0.1)), nod=-0.45), 0, 0); I.put(m, guard(nod=-0.5, arms=((0.3, 1.2), (0.1, 0.2))), -0.3, 1.3, 0, -0.15); self.watch = R.mesh(m)
         c = Geo().revolve([(0.0, 0.0), (1.0, 1.0)], 20, (1.0, 0.95, 0.76), 0.0, smooth=False); m = Geo(); I.add(m, c, I.ry(math.pi / 2)); self.cone_m = R.mesh(m)
         self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((4, 7), np.float32))
@@ -80,11 +85,70 @@ class Drinnen:
         # Landeplatz (Sinnbild): die zusammengefallene Huelle und junger Wald auf der Nordostseite – "they come down in a forest"
         st = [tuple(np.array(TAFF) * a * np.array(b)) for a, b in ((0.86, (1, 1, 1)), (1.0, (1, 1, 1)), (0.86, (1, 1.25, 1)), (1.0, (1, 1.25, 1)))]
         self.HP = (FX + 2.0, FY + 12.5); self.heap = R.mesh(heap(12.0, 7.5, 1.3, stripes=st)); inst = []
-        while len(inst) < 150:
-            x, y = rng.uniform(FX - 16, FX + 20), FY + 8.0 + 34.0 * rng.uniform() ** 1.5
-            if ((x - self.HP[0]) / 8.0) ** 2 + ((y - self.HP[1]) / 5.5) ** 2 < 1.0: continue
-            inst.append([x, y, 0.0, rng.uniform(4.0, 9.5), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        self.copse = R.mesh(tree_geo(), np.array(inst, np.float32))
+        # Wald im Schutzstreifen (Rueckmeldung 7: "Mischung aus Wald und Grenze", in sich rundes Bild): Waldstuecke zwischen Kolonnenweg und
+        # Turmlinie ueberall dort, wo keine Hundelaufanlage steht – in y periodisch wie das ganze Modell, laeuft also mit der Grenze bis in den
+        # Dunst. Die Familie steht in einer Bucht am Waldrand (Landestelle, Huelle), nach Norden offen zur Turmlinie, nach Sueden liegt der
+        # Wald zwischen ihr und Minen/letztem Zaun. Nicht belegt – Sinnbild (steht im Bild).
+        dq = np.array(self.g.dog_y)
+        def wald_ok(x, y):
+            if not (WX0 + 2.5 + 2.5 * math.sin(y * 0.21) < x < WX1 - 2.5 + 2.5 * math.sin(y * 0.17 + 1.0)): return False
+            if np.min(np.abs((y - dq + YW) % (2 * YW) - YW)) < 58.0 + 3.0 * math.sin(x * 0.4): return False
+            if 100.0 < y < FY - 9.0 + 2.0 * math.sin(x * 0.5): return False                     # offene Ecke suedlich der Landestelle (nur Aufwuchs): freier Blick zur Turmlinie
+            if FY - 12.0 < y < FY + 18.0 + 1.5 * math.sin(x * 0.5) and x > FX - 7.0 + 1.5 * math.sin(y * 0.6): return False   # Bucht: Landestelle, Weg hinaus
+            return True
+        while len(inst) < 6400:
+            x, y = rng.uniform(WX0, WX1), rng.uniform(-YW, YW)
+            if not wald_ok(x, y): continue
+            nah_ = math.hypot(x - FX, y - FY) < 60.0
+            inst.append([x, y, 0.0, rng.uniform(5.5, 9.5) if nah_ else rng.uniform(7.0, 12.5), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
+        for _ in range(46):                                                                   # Aufwuchs in der offenen Ecke: junge Baeume, lichter werdend
+            x, y = rng.uniform(WX0 + 3, WX1 - 3), FY - 10.0 - 58.0 * rng.uniform() ** 1.6
+            inst.append([x, y, 0.0, rng.uniform(1.6, 3.6), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
+        inst = np.array(inst, np.float32); self.forst = R.mesh(tree_geo(), inst)
+        tl = Geo(); tl.revolve([(0.23, 0.16), (0.0, 1.0)], 4, tuple(c * 1.04 for c in TREE), smooth=False); self.forst_lo = R.mesh(tl, inst)   # ferne Kacheln: einfacher Kegel (wie c04)
+        self.TM = lambda k: np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]])
+        # Versteck (Rueckmeldung 7, 8:58): ein niedriger, bewachsener Feldrain; dahinter liegen die vier flach am Boden, die Kinder zwischen den
+        # Eltern, je ein Arm ueber dem Kind. Die Streife geht davor vorbei, die Handlampe streift den Rain. Alles Sinnbild ("by one account").
+        g = Geo(); r4 = np.random.default_rng(31)
+        ys = np.linspace(-46, 46, 185); xs = np.linspace(-2.6, 2.6, 21); Xb, Yb = np.meshgrid(xs, ys)
+        hb = (0.50 + 0.09 * np.sin(Yb * 0.45) + 0.05 * np.sin(Yb * 1.3 + 1.0)) * np.clip((46 - np.abs(Yb)) / 12.0, 0, 1) ** 0.7
+        self.rain_x = lambda y: SX + 0.5 * math.sin((y - SY) * 0.12)
+        Pb = np.stack([Xb + SX + 0.5 * np.sin(Yb * 0.12), Yb + SY, hb * np.exp(-(Xb / 0.85) ** 2) - 0.03], -1)
+        cb = np.array((0.20, 0.27, 0.19)) * (1 + 0.16 * r4.normal(0, 1, (len(ys) - 1, len(xs) - 1, 1))); I.gitter(g, Pb, cb.astype(np.float32), wrap=False, out=(SX, SY, -50.0))
+        def busch(x, y, z, rx, ry_, rz_, col=(0.085, 0.17, 0.115)):
+            for k in range(3):
+                c = tuple(np.array(col) * r4.uniform(0.8, 1.25)); I.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 10, 7), I.tr(x + r4.uniform(-0.3, 0.3) * rx, y + r4.uniform(-0.45, 0.45) * ry_, z + rz_ * r4.uniform(0.45, 0.7)) @ I.sc(rx * r4.uniform(0.6, 1.0), ry_ * r4.uniform(0.6, 1.0), rz_ * r4.uniform(0.6, 1.0)))
+        y = -44.0
+        while y < 44.0:
+            y += r4.uniform(0.9, 2.2); dy = y - 0.1
+            if abs(dy) < 2.6: continue                                                        # Luecke vor der Familie: dort nur Gras – man sieht die Streife ueber den Rain hinweg
+            xx = self.rain_x(SY + y) + r4.uniform(-0.35, 0.25); busch(xx, SY + y, 0.22, r4.uniform(0.4, 0.7), r4.uniform(0.5, 0.9), r4.uniform(0.40, 0.95))
+            if abs(dy) > 6.0 and r4.uniform() < 0.22: I.put(g, tree_geo(), xx + 0.3, SY + y + 0.4, 0.2, 0, r4.uniform(3.0, 6.5))
+        busch(SX + 0.1, SY + 3.2, 0.25, 0.6, 0.8, 0.95); busch(SX - 0.1, SY - 3.1, 0.25, 0.6, 0.7, 0.85)
+        self.F_Y = dict(peter=1.02, frank=0.42, andreas=-0.22, doris=-0.84)                   # Lage in y (ab SY): Eltern aussen, Kinder dazwischen
+        n = 0
+        while n < 420:                                                                        # Gras auf dem Rain und davor/dahinter (nichts unter den Liegenden, nichts auf dem Weg der Streife)
+            y = SY + r4.uniform(-9.0, 9.0); x = self.rain_x(y) + r4.uniform(-3.0, 6.5); dx = x - self.rain_x(y)
+            if (0.75 < dx < 3.3 and abs(y - SY - 0.1) < 1.55) or abs(x - GX - 0.4) < 1.3: continue
+            n += 1; z0 = float(np.interp(y - SY, ys, 0.50 + 0.09 * np.sin(ys * 0.45) + 0.05 * np.sin(ys * 1.3 + 1.0))) * math.exp(-(dx / 0.85) ** 2) - 0.03
+            s_ = r4.uniform(0.12, 0.30) * (1.5 if abs(dx) < 0.8 else 1.0); gc = np.array((0.12, 0.23, 0.14)) * r4.uniform(0.8, 1.25)
+            for _ in range(int(r4.integers(5, 9))):
+                a = r4.uniform(0, 6.283); t_ = r4.uniform(0.15, 0.6); hh = s_ * r4.uniform(0.55, 1.0); b0 = (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), z0)
+                I.limb(g, b0, (b0[0] + hh * t_ * math.cos(a), b0[1] + hh * t_ * math.sin(a), z0 + hh), 0.009, 0.0015, tuple(gc * r4.uniform(0.85, 1.15)), 4)
+        self.rain = R.mesh(g)
+        def liegt(m, key, x_kopf, y, **kw):                                                   # flach auf dem Bauch, Kopf nach -x (zum Rain): stehende Figur um 90 Grad nach vorn gekippt
+            f = I.cast(key, **kw); s_ = I.CAST[key]["h"] / 1.75; q = Geo(); I.add(q, f, I.tr(0, 0, 0.145 * s_) @ I.ry(math.pi / 2)); I.put(m, q, x_kopf + float(f.head[2]), y, 0.0, math.pi)
+        hz = lambda key: float(I.cast(key).head[2])
+        xk = SX + 1.22; FYh = self.F_Y; self.lieg = []
+        m = Geo()
+        liegt(m, "frank", xk + 0.10, SY + FYh["frank"], nod=-0.05, turn=0.9, reach=((0.08, 0.20, hz("frank") - 0.10), (0.08, -0.20, hz("frank") - 0.06)))
+        liegt(m, "andreas", xk + 0.16, SY + FYh["andreas"], nod=0.0, turn=-1.0, reach=((0.06, 0.17, hz("andreas") - 0.08), (0.06, -0.17, hz("andreas") - 0.05)))
+        liegt(m, "doris", xk, SY + FYh["doris"], nod=-0.12, turn=-0.75, reach=((0.085, 0.22, hz("doris") - 0.10), (-0.127, -0.52, hz("doris") - 0.40)))     # rechter Arm ueber dem Juengeren
+        self.lieg3 = R.mesh(m); NP = 15
+        for i in range(NP):                                                                   # der Vater: reglos, Blick knapp ueber den Rain; danach hebt er langsam den Kopf und sieht der Streife nach
+            u = i / (NP - 1.0); u = u * u * (3 - 2 * u); m = Geo()
+            liegt(m, "peter", xk - 0.08, SY + FYh["peter"], nod=-0.42 - 0.38 * u, turn=0.85 * u, reach=((-0.156, 0.50, hz("peter") - 0.42), (0.095, -0.22, hz("peter") - 0.09)))   # linker Arm ueber dem Aelteren
+            self.lieg.append(R.mesh(m))
         # Kleinzeug im gerodeten Streifen (Rueckmeldung 6, Punkt 33: leere Boeden): Grasbueschel und Steine beiderseits des Wegs – der Weg der Familie
         # (Band um FY), die Turmlinie und der Platz der Huelle bleiben frei, damit nichts durch Fuesse oder Bauteile geht
         g = Geo(); r3 = np.random.default_rng(78); n = 0
@@ -106,25 +170,34 @@ class Drinnen:
         if ta < C_BACK: return FX
         if ta < C_WIRE: return FX + 6.0 + V_SN * (ta - C_BACK)
         if ta < C_NEAR: return X_SIG - 3.6
-        return 330.0
+        return SX + 2.2
 
     def spot(self, ta):
         """Bodenpunkt des Suchscheinwerfers."""
         if ta < C_BACK: return np.array([FX + 28 + 26 * math.sin(ta * 0.35), 150 + 22 * math.sin(ta * 0.23 + 1), 0.0])
         if ta < C_WIRE:
             u = (ta - C_BACK) / (C_MINE - C_BACK); px = self.fam(ta); return np.array([px - 11 + 4 * math.sin(u * 3), FY + 26 - 34 * u, 0.0])
-        return np.array([262 + 26 * math.sin(ta * 0.5), 185 + 12 * math.sin(ta * 0.31), 0.0])
+        if ta < C_NEAR: return np.array([262 + 26 * math.sin(ta * 0.5), 185 + 12 * math.sin(ta * 0.31), 0.0])
+        return np.array([280 + 13 * math.sin(ta * 0.33), 132 + 24 * math.sin(ta * 0.21 + 0.5), 0.0])                      # waehrend sie im Versteck liegen: der Turm sucht den Streifen hinter der Streife ab
+
+    def streife(self, ta):
+        """Streife am Versteck: (y des vorderen Postens, Zielpunkt der Handlampe, Anteil des Schwenks zum Rain)."""
+        gy = SY + 3.6 - 1.38 * (ta - 980.0); w = pulse(ta, 981.0, 983.9, 0.7, 0.7); u = ramp(ta, 981.0, 983.9)
+        vor = np.array([GX - 0.3, gy - 6.0, 0.0]); rain = np.array([SX - 0.1, SY + 3.6 - 6.4 * ease(u), 0.42])
+        return gy, vor * (1 - w) + rain * w, w
 
     def cam(self, ta):
         px = self.fam(ta); p0, p1, p2, p3 = (self.fam(c) for c in (C_BACK, C_MINE - 1e-3, C_MINE, C_WIRE - 1e-3))
-        K = [(A0, (270, FY, 4, 470, 0, 19)), (930.5, (FX - 6, FY, 3, 230, -5, 15)), (C_AHEAD, (FX - 8, FY, 3, 205, -9, 14)),
-             (C_AHEAD, look((FX + 4.2, FY + 1.0, 1.9), (FX - 30, FY - 1, 1.6))), (940.5, look((FX + 5.5, FY + 1.4, 2.5), (FX - 40, FY - 1.5, 1.0))), (C_BEHIND, look((FX + 7, FY + 2, 3.4), (FX - 60, FY - 2, 0.3))),
-             (C_BEHIND, look((FX - 6.5, FY + 2.2, 1.9), (FX + 20, FY - 7, 1.3))), (950.4, look((FX - 6.5, FY + 3.2, 2.6), (FX + 40, FY - 30, 3.5))),
-             (953.4, look((FX - 5, FY + 6, 5.0), (X_SIG + 10, FY - 30, 1.0))), (C_BACK, look((FX + 14, FY + 26, 26.0), (X_ZONE1 + 120, FY - 150, 0.0))),
+        K = [(A0, (215, FY + 30, 4, 470, 0, 19)), (930.5, (196, FY + 16, 3, 270, -4, 17)), (C_AHEAD, (194, FY + 14, 3, 248, -7, 16)),
+             # Blick nach Sueden: aus Augenhoehe hinter ihnen (Wald vor ihnen), dann hebt sich die Kamera ruhig ueber die Wipfel – Minen und letzter Zaun kommen ins Bild
+             (C_AHEAD, look((FX + 4.6, FY + 1.2, 1.9), (FX - 30, FY - 1, 1.7))), (938.4, look((FX + 5.6, FY + 1.5, 2.6), (FX - 40, FY - 1.5, 1.4))), (942.6, look((FX + 10.5, FY + 2.2, 16.5), (FX - 78, FY - 2, 0.0))), (C_BEHIND, look((FX + 11.5, FY + 2.4, 20.0), (FX - 84, FY - 2, 0.0))),
+             (C_BEHIND, look((FX - 5.4, FY + 2.6, 1.9), (FX + 26, FY - 40, 2.5))), (950.6, look((FX - 5.4, FY + 3.4, 2.6), (X_TOWER + 8, 132, 6.0))),
+             (953.6, look((FX - 4.6, FY + 6, 5.0), (X_SIG + 10, FY - 46, 1.0))), (C_BACK, look((FX + 14, FY + 22, 24.0), (X_ZONE1 + 120, FY - 150, 0.0))),
              (C_BACK, look((p0 + 6.4, FY - 3.4, 1.25), (p0 + 1.0, FY + 0.4, 1.05))), (C_MINE, look((p1 + 7.6, FY - 4.6, 1.4), (p1 + 1.4, FY + 0.8, 1.0))),     # faehrt seitlich vor ihnen her
              (C_MINE, look((p2 + 7.6, FY - 2.0, 0.45), (p2 + 0.4, FY + 0.2, 0.85))), (C_WIRE, look((p3 + 7.6, FY - 2.6, 0.45), (p3 + 0.4, FY + 0.2, 0.85))),
              (C_WIRE, look((X_SIG + 9.0, FY + 9.0, 1.6), (X_SIG - 3, FY - 2.2, 1.3), 21)), (C_NEAR, look((X_SIG + 7.6, FY + 10.4, 1.8), (X_SIG - 3, FY - 3.0, 1.3), 21)),
-             (C_NEAR, look((324.6, FY - 2.4, 0.95), (334, FY + 3.4, 1.15))), (C_GLOW, look((324.9, FY - 3.2, 1.05), (334, FY + 2.2, 1.15))),
+             # Versteck: tief hinter den Liegenden, Blick ueber den Rain auf den Weg der Streife; fast unbewegt
+             (C_NEAR, look((SX + 6.6, SY + 2.9, 0.80), (SX - 4.3, SY - 0.5, 1.05))), (C_GLOW, look((SX + 6.2, SY + 2.5, 0.84), (SX - 4.3, SY - 0.9, 1.05))),
              (C_GLOW, look((X_TOWER - 10, 114, 1.5), (X_TOWER + 4, 128, 4.6))), (A1, look((X_TOWER - 9, 115.5, 1.5), (X_TOWER + 5, 129.5, 5.4)))]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
@@ -150,9 +223,9 @@ class Drinnen:
         px = self.fam(ta); S = self.spot(ta); near = ta >= C_AHEAD
         # Licht: Suchscheinwerfer am Boden, schwaches Mondlicht bei der Familie, Handlampe der Streife
         sl = 1.0 if ta < C_NEAR else 0.6
-        L = [((S[0], S[1], 5.0), 34.0, tuple(c * 1.7 * sl for c in (1.0, 0.95, 0.78))), ((px + 1.5, FY - 2.5, 3.2), 11.0, (0.40, 0.48, 0.68) if near else (0.30, 0.36, 0.52))]
-        gy = FY + 9.0 - 1.4 * (ta - C_NEAR)                                            # Streife geht nach Sueden an ihnen vorbei
-        if C_NEAR <= ta < C_GLOW: L.append(((GX, gy - 4.0, 1.6), 9.0, (1.7, 1.5, 1.1)))
+        L = [((S[0], S[1], 5.0), 34.0, tuple(c * 1.7 * sl for c in (1.0, 0.95, 0.78))), ((px + 1.5, FY - 2.5, 3.2), 11.0, (0.40, 0.48, 0.68) if near else (0.30, 0.36, 0.52)) if not (C_NEAR <= ta < C_GLOW) else ((SX + 3.6, SY + 1.5, 2.2), 7.5, (0.25, 0.31, 0.47))]
+        gy, lt, lw = self.streife(ta)                                                  # Streife geht vor dem Rain vorbei; die Handlampe streift ihn
+        if C_NEAR <= ta < C_GLOW: L.append(((lt[0] - 0.6, lt[1] + 0.5, lt[2] + 1.1), 6.5, (1.5, 1.32, 0.95)))
         if ta >= C_GLOW: L.append(((X_TOWER - 5.5, 124.5, 2.6), 13.0, (1.0, 0.88, 0.66)))
         if C_BEHIND <= ta < C_BACK: L.append(((445.0, 0.0, 14.0), 120.0, tuple(c * (0.25 + 0.75 * P(952.8, C_BACK)) for c in (0.95, 0.72, 0.45))))
         b0 = R.begin
@@ -177,14 +250,18 @@ class Drinnen:
         again(g.village, 0.35 * P(952.8, 958.0))
         if C_AHEAD <= ta < C_BEHIND: R.line(self.l180, AMBER, 3.0, P(938.8, C_BEHIND), 2.0, to=ramp(ta, 938.8, 941.4), dash=4.0, depth=False)
         # Landeplatz: Huelle und junger Wald (nur solange man dort ist)
-        if ta < C_WIRE:
-            R.draw(self.copse); R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
-            if near: R.draw(self.klein)
+        weit = ta < C_AHEAD or C_BEHIND - 3.0 < ta < C_BACK                             # Weitsicht: Waldstuecke bis in den Dunst (vereinfacht), sonst nur die naechsten Abschnitte
+        R.tiles = [self.TM(k) for k in (-2, -1, 1, 2)]; R.draw(self.forst); R.tiles = []
+        for k in range(3, 13 if weit else 5):
+            for sg in (-1, 1): R.draw(self.forst_lo, self.TM(sg * k))
+        if ta < C_GLOW: R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
+        if near and ta < C_WIRE: R.draw(self.klein)
+        if C_NEAR - 0.5 <= ta < C_GLOW + 0.5: R.draw(self.rain)
         # Familie (weiche Bodenschatten, damit sie auf dem Boden stehen)
         hl = lambda *ab: tuple(c * 0.24 * max(P(a, b) for a, b in ab) for c in AM)
         if ta < C_GLOW:
-            rot = math.pi if ta < C_BEHIND else 0.5 if ta >= C_NEAR else 0.0; cr, sr = math.cos(rot), math.sin(rot)
-            I.schatten(R, cam, [(px + x * cr - y * sr, FY + x * sr + y * cr, 0.0, 0.40 if key != "andreas" else 0.30) for key, x, y in (self.LAY_S if ta < C_BACK else self.LAY)], 0.45)
+            rot = math.pi if ta < C_BEHIND else 0.0; cr, sr = math.cos(rot), math.sin(rot)
+            if ta < C_NEAR: I.schatten(R, cam, [(px + x * cr - y * sr, FY + x * sr + y * cr, 0.0, 0.40 if key != "andreas" else 0.30) for key, x, y in (self.LAY_S if ta < C_BACK else self.LAY)], 0.45)
         st = self.stand[int(t / self.T_LEB * self.N_LEB) % self.N_LEB]
         if ta < C_BEHIND: R.draw(st, I.place(FX, FY, 0, math.pi), glow=hl((926.9, 930.7), (935.1, 938.6)))
         elif ta < C_BACK: R.draw(st, I.place(FX, FY, 0, 0.0), glow=hl((946.8, 948.6)))
@@ -193,14 +270,16 @@ class Drinnen:
             for i, (key, x, y) in enumerate(self.LAY):
                 zy, ms = self.sneak[key]; R.draw(ms[int((weg / zy + 0.31 * i) * 12) % 12], I.place(px + x, FY + y, 0, 0.0), glow=hl((966.0, 969.4)) if key in ("frank", "andreas") else (0, 0, 0))
         elif ta < C_NEAR: R.draw(self.wire, I.place(px, FY, 0, 0.0))
-        else: R.draw(self.hide, I.place(px, FY, 0, 0.5), glow=(0.05, 0.06, 0.09))
+        elif ta < C_GLOW:                                                              # im Versteck: reglos, bis die Streife vorbei ist; dann hebt der Vater den Kopf
+            R.draw(self.lieg3, glow=(0.03, 0.035, 0.05)); R.draw(self.lieg[int(round(ramp(ta, T_PAST + 0.1, T_PAST + 1.2) * (len(self.lieg) - 1)))], glow=(0.03, 0.035, 0.05))
         if C_MINE - 0.3 <= ta < C_WIRE:                                                # wo liegt eine Mine? rote Flecken flackern auf (niemand weiss es)
             q = self.maybe_p; a = np.clip(np.sin(ta * q[:, 3] + q[:, 2]), 0, 1) ** 2 * P(C_MINE, C_WIRE, 0.3, 0.3)
             D = np.stack([px + 1.6 + q[:, 0], FY + q[:, 1], np.full(14, 0.10), 0.24 * (a > 0.25), a * 1.0, a * 0.16, a * 0.10], 1).astype(np.float32)
             R.draw(R.instances(self.maybe, D), emis=2.6, lit=0)
         if C_NEAR <= ta < C_GLOW:                                                      # Streife mit Handlampe
-            M = I.place(GX, gy, 0, -math.pi / 2); R.draw(self.patrol[int((FY + 9.0 - gy) / self.pat_zy * 12) % 12], M)
-            h = (M @ np.append(self.torch, 1.0))[:3]; self.cone(h, (GX - 0.5, gy - 6.0, 0.0), 0.9, 0.12)
+            M = I.place(GX, gy, 0, -math.pi / 2); I.schatten(R, cam, [(GX, gy, 0.0, 0.40), (GX + 0.8, gy + 1.5, 0.0, 0.40)], 0.4)
+            R.draw(self.patrol[int((SY + 30.0 - gy) / self.pat_zy * 24) % 24], M)
+            h = (M @ np.append(self.torch, 1.0))[:3]; self.weich(h, lt, 0.95, 0.26)
         if ta >= C_GLOW:
             R.draw(self.watch, I.place(X_TOWER - 3.0, 127.0, 0, 0.75))
             a = pulse(ta, 986.6, 992.6, 1.2, 1.6) * (0.8 + 0.2 * math.sin(ta * 9) * math.sin(ta * 3.1))
@@ -229,8 +308,8 @@ class Drinnen:
             o.tag((X_ZONE1 + 110, 30, 7), "RESTRICTED ZONE · 5 KM", P(952.8, C_BACK - 0.4), -120, -110, 24, TEXT)
         elif C_WIRE <= ta < C_NEAR:
             o.tag((X_SIG, FY + 3.0, 1.9), "ALARM WIRE", P(C_WIRE + 0.3, C_NEAR - 0.3), 70, -80, 22, AMBER)
-        o.note("Schematic border model from earlier · not to scale · position as told: mines and last fence ahead, towers and alarm wire behind · the real layout at the landing site is not documented – trees, route, searchlight and patrol are illustrative"
-               + (" · the close encounter: by one account" if C_NEAR <= ta < C_GLOW else ""), P(A0 + 0.6, A1 - 0.3, 0.4, 0.4))
+        o.note("Schematic border model from earlier · not to scale · position as told: 180 m from the last fence, mines ahead, towers and alarm wire behind · the real layout at the landing site is not documented – woods, route, searchlight and patrol are illustrative"
+               + (" · the close encounter and the hiding place: by one account, staged" if C_NEAR <= ta < C_GLOW else ""), P(A0 + 0.6, A1 - 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
 
 if __name__ == "__main__":

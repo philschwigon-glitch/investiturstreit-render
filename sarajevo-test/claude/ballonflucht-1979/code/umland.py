@@ -138,7 +138,7 @@ class Umland:
                     if j - i > 1: fern.append(L[i:j])
                     i = j
         self.fern = R.lines(fern) if fern else None
-        self._graph = None; self.detail = False
+        self._graph = None; self.detail = False; self._inst = {}
         if detail:
             try: self._detail()
             except Exception as e: print("umland: Detail entfaellt (%s)" % e, flush=True)
@@ -281,7 +281,7 @@ class Umland:
             s = rng.uniform(13, 21, len(x)); tint = rng.uniform(0.75, 1.25, (len(x), 1)) * np.stack([rng.uniform(0.9, 1.1, len(x)), np.ones(len(x)), rng.uniform(0.9, 1.15, len(x))], 1)
             tg = Geo(); col = (0.085, 0.17, 0.145); tg.revolve([(0.03, 0.0), (0.03, 0.22)], 5, (0.16, 0.13, 0.11), smooth=False); tg.revolve([(0.24, 0.18), (0.10, 0.55), (0.0, 0.62)], 6, col, smooth=False)
             tg.revolve([(0.17, 0.5), (0.0, 1.0)], 6, tuple(c * 1.12 for c in col), smooth=False)
-            self.baeume = R.mesh(tg, np.concatenate([x[:, None], y[:, None], self.hz(x, y)[:, None], s[:, None], tint], 1).astype(np.float32))
+            self._inst["baeume"] = np.concatenate([x[:, None], y[:, None], self.hz(x, y)[:, None], s[:, None], tint], 1).astype(np.float32); self.baeume = R.mesh(tg, self._inst["baeume"])
         A = []; m = (rp[:, 3] >= 2) & (rp[:, 3] <= 4) & (rp[:, 0] > fx0) & (rp[:, 0] < fx1) & (rp[:, 1] > fy0) & (rp[:, 1] < fy1); Q = rp[m]
         if len(Q):
             ph = np.sin(Q[:, 0] * 0.0021 + 1.3) * np.sin(Q[:, 1] * 0.0017) + 0.35 * np.sin(Q[:, 0] * 0.011 + Q[:, 1] * 0.007)     # nur streckenweise Baumreihen
@@ -294,7 +294,7 @@ class Umland:
         if A:
             A = np.array(A); s = rng.uniform(8.5, 12.5, len(A)); tint = rng.uniform(0.8, 1.2, (len(A), 1)) * np.ones((1, 3))
             tg = Geo(); tg.revolve([(0.035, 0.0), (0.03, 0.45)], 5, (0.17, 0.14, 0.11), smooth=False); tg.sphere((0, 0, 0.68), 0.36, (0.10, 0.19, 0.13), 0.0, 7, 5)
-            self.allee = R.mesh(tg, np.concatenate([A, self.hz(A[:, 0], A[:, 1])[:, None], s[:, None], tint], 1).astype(np.float32))
+            self._inst["allee"] = np.concatenate([A, self.hz(A[:, 0], A[:, 1])[:, None], s[:, None], tint], 1).astype(np.float32); self.allee = R.mesh(tg, self._inst["allee"])
         # Waldrand als Baumwand: dichte Reihe dicht an der Strasse (zusaetzlich zu den lockeren Baeumen dahinter)
         self.rand = None; sp = 11.0; xs, ys = np.arange(fx0, fx1, sp), np.arange(fy0, fy1, sp); X, Y = np.meshgrid(xs, ys); X = (X + rng.uniform(-0.4, 0.4, X.shape) * sp).ravel(); Y = (Y + rng.uniform(-0.4, 0.4, Y.shape) * sp).ravel()
         dd = D[np.clip(((Y - fy0) / res).astype(int), 0, ny - 1), np.clip(((X - fx0) / res).astype(int), 0, nx - 1)]; m = (dd > 8.0) & (dd < 42.0); X, Y, dd = X[m], Y[m], dd[m]
@@ -303,7 +303,7 @@ class Umland:
         if len(X):
             s = rng.uniform(12, 19, len(X)); tint = rng.uniform(0.7, 1.2, (len(X), 1)) * np.stack([rng.uniform(0.9, 1.1, len(X)), np.ones(len(X)), rng.uniform(0.9, 1.15, len(X))], 1)
             tg = Geo(); col = (0.085, 0.17, 0.145); tg.revolve([(0.03, 0.0), (0.03, 0.2)], 4, (0.16, 0.13, 0.11), smooth=False); tg.revolve([(0.25, 0.16), (0.0, 1.0)], 6, col, smooth=False)
-            self.rand = R.mesh(tg, np.concatenate([X[:, None], Y[:, None], self.hz(X, Y)[:, None], s[:, None], tint], 1).astype(np.float32))
+            self._inst["rand"] = np.concatenate([X[:, None], Y[:, None], self.hz(X, Y)[:, None], s[:, None], tint], 1).astype(np.float32); self.rand = R.mesh(tg, self._inst["rand"])
         # Felder (zwei Toene in Streifen), Leitpfosten, Zaunpfaehle, Strommasten – nur Nahsicht, schematisch
         self.felder = self.pfosten = self.masten = None; Q = rp[(rp[:, 3] >= 1) & (rp[:, 3] <= 4) & (rp[:, 0] > fx0 + 400) & (rp[:, 0] < fx1 - 400) & (rp[:, 1] > fy0 + 400) & (rp[:, 1] < fy1 - 400)]
         gf = Geo(); occ = np.zeros((ny, nx), bool); PF = []; MA = []; up = np.array([0, 0, 1.0], np.float32); dq = dorf.query(Q[:, :2])[0] if (dorf is not None and len(Q)) else np.full(len(Q), 1e9)
@@ -336,10 +336,24 @@ class Umland:
             self.pfosten = R.mesh(tg, np.concatenate([PF[:, :2], self.hz(PF[:, 0], PF[:, 1])[:, None] + 0.3, PF[:, 2:3], PF[:, 3:6]], 1).astype(np.float32))
         if MA:
             MA = np.array(MA); tg = Geo(); c = (0.20, 0.16, 0.12); tg.revolve([(0.016, 0.0), (0.011, 1.0)], 5, c, smooth=False); tg.box((-0.13, -0.008, 0.90), (0.13, 0.008, 0.915), c); tg.box((-0.008, -0.13, 0.90), (0.008, 0.13, 0.915), c)
-            self.masten = R.mesh(tg, np.concatenate([MA, self.hz(MA[:, 0], MA[:, 1])[:, None], np.full((len(MA), 1), 8.5), np.ones((len(MA), 3))], 1).astype(np.float32))
+            self._inst["masten"] = np.concatenate([MA, self.hz(MA[:, 0], MA[:, 1])[:, None], np.full((len(MA), 1), 8.5), np.ones((len(MA), 3))], 1).astype(np.float32); self.masten = R.mesh(tg, self._inst["masten"])
         print("umland: Felder %d Dreiecke, Pfosten %d, Masten %d, Waldrand %d" % (sum(len(q) for q in gf.p) // 3, len(PF), len(MA), len(X)), flush=True)
         self.detail = True
         print("umland: Doerfer %d, Baeume %d + %d" % (len(self.doerfer), nb, len(A)), flush=True)
+
+    def lichten(self, cams, radius=12.0, kopf=3.0, ueber=0.0):
+        """Feste Sichtschneise statt R.hide (Rueckmeldung 7: kein Baum darf schrumpfen, verschwinden oder im Boden versinken):
+        Baeume, Baumreihen, Waldrand und Masten, die einer der Kameras die Sicht auf ihr Ziel naehmen, werden EINMAL entfernt.
+        cams = Liste von Cam, z. B. welt.sichtachsen(lambda t: fahrt.cam(t, dist=40, el=14, seite=28), t0, t1) – oder kurz
+        fahrt.sichtfrei(dist=40, el=14, seite=28). Im __init__ der Szene aufrufen; beim Zeichnen bleibt R.hide = 0."""
+        import welt; n = 0
+        for key in ("baeume", "allee", "rand", "masten"):
+            inst = self._inst.get(key)
+            if inst is None or not len(inst): continue
+            keep = welt.freihalten(inst, cams, radius, kopf, ueber)
+            if keep.all(): continue
+            n += int((~keep).sum()); self._inst[key] = inst[keep]; setattr(self, key, self.R.instances(getattr(self, key), self._inst[key]))
+        print("umland: Sichtschneise, %d Baeume/Masten entfernt" % n, flush=True); return n
 
     # ------------------------------------------------------------------ zeichnen
     def ground(self, a=1.0):
@@ -496,8 +510,9 @@ class Fahrt:
         p, ang = self.fahrt.pos(ta)          # fuer eigene Zutaten (Schild, Bild der Insassen, Lichtpunkt R.lights)
     Hinweise: vor = Anteil der Strecke, der beim Einsetzen (t0) schon gefahren ist; bis = Anteil am Ende (1 = Ankunft, bremst weich).
     kmh statt bis: echte Geschwindigkeit (Nahsicht) – der Wagen faehrt dann von vor aus (t1 - t0) Sekunden lang mit kmh.
-    Rueckfahrt: Fahrt(U, b, a, …). Eigenes Modell: mesh=R.mesh(orte.gespann(haenger=False)). Baeume zwischen Kamera und Wagen
-    blendet R.hide = 12.0 aus (vor R.begin setzen, danach wieder 0)."""
+    Rueckfahrt: Fahrt(U, b, a, …). Eigenes Modell: mesh=R.mesh(orte.gespann(haenger=False)). Baeume zwischen Kamera und Wagen:
+    NICHT mehr R.hide (Baeume schrumpften im Bild) – einmal im __init__ self.nah.sichtfrei(dist=…, el=…, seite=…) mit denselben
+    Werten wie spaeter cam(…) aufrufen: die Baeume in der Sichtachse der mitfahrenden Kamera fehlen dann von Anfang an."""
     def __init__(self, um, a, b, t0, t1, vor=0.25, bis=1.0, kmh=None, mesh=None, haenger=True, people=2, L=None, anfahren=None, bremsen=None):
         self.um = um; R = um.R; self.t0, self.t1 = float(t0), float(t1); self.haenger = bool(haenger)
         L = np.asarray(um.route(a[:2], b[:2]) if L is None else L, np.float64); x, y = L[:, 0], L[:, 1]
@@ -552,6 +567,12 @@ class Fahrt:
         o = (self.P[-1] - self.P[0])[:2]; o /= max(np.linalg.norm(o), 1e-6); v = v * 0.65 + o * 0.35
         az = 90.0 - math.degrees(math.atan2(v[1], v[0])) + seite; zs, z0 = getattr(self.um.R, "zs", 1.0), getattr(self.um.R, "z0", 0.0)
         return Cam((p[0], p[1], z0 + (p[2] - z0) * zs + hoehe), dist, az, el, fov)
+
+    def sichtfrei(self, radius=12.0, vor=1.0, nach=1.0, dt=0.1, camfn=None, **kw):
+        """Sichtschneise fuer die mitfahrende Kamera dieser Fahrt (statt R.hide): kw wie bei cam(…) (dist, el, seite, fov, hoehe)
+        oder camfn(ta) -> Cam fuer eine eigene Kamera. vor/nach = Sekunden vor t0 / nach t1 (Ueberblendungen)."""
+        import welt; f = camfn or (lambda t: self.cam(t, **kw))
+        return self.um.lichten(welt.sichtachsen(f, self.t0 - vor, self.t1 + nach, dt), radius)
 
     def cam_fern(self, ta, el=52.0, az=0.0, rand=1.0, mit=0.25, fov=38.0):
         """Uebersicht: ganze Strecke im Bild, die Kamera wandert nur leicht mit dem Wagen mit (mit = Anteil)."""

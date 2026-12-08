@@ -13,6 +13,7 @@ from welt import Welt
 import modelle as mo
 import types
 import innen as I, orte, umland, zeit as Z
+import blase
 import f_gemein as F
 from c06_poessneck import Leben, plus
 
@@ -52,8 +53,9 @@ def free(x, y, r0=30.0):
     """Baumfreie Flaeche: runde Lichtung und eine Wiese, die sich nach Sueden oeffnet (dort steht die Kamera in der Totalen)."""
     return math.hypot(x, y) < r0 or (-110 < y < 0 and abs(x) < 24 + 0.16 * abs(y))
 
-def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free, dense=None):
-    """Boden als EIN Netz (Polargitter – keine deckungsgleichen Flaechen, kein Flimmern) und Baeume als Exemplare."""
+def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free, dense=None, cams=None, radius=5.0):
+    """Boden als EIN Netz (Polargitter – keine deckungsgleichen Flaechen, kein Flimmern) und Baeume als Exemplare.
+    cams = Kameras (welt.sichtachsen), deren Sichtlinie frei bleiben muss: diese Baeume werden beim Bau weggelassen (statt R.hide)."""
     rs = list(np.arange(0, 150, 5.0)) + [150, 175, 200, 250, 300, 400, 600, 1000, 2500, 9000]; seg = 72
     cols = np.zeros((len(rs) - 1, seg, 3), np.float32)
     for i in range(len(rs) - 1):
@@ -68,7 +70,10 @@ def forest_stage(R, rng, n=4200, rmax=300.0, is_free=free, dense=None):
         a, r = rng.uniform(0, 2 * math.pi), rm * math.sqrt(rng.uniform(0.008, 1)); x, y = r * math.cos(a), r * math.sin(a)
         if is_free(x, y): continue
         inst.append([x, y, 0, rng.uniform(13, 19), *(rng.uniform(0.75, 1.2) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-    return ground, R.mesh(tree_geo(), np.array(inst, np.float32))
+    inst = np.array(inst, np.float32)
+    if cams:
+        import welt; inst = inst[welt.freihalten(inst, cams, radius=radius, kopf=60.0, ueber=4.0)]
+    return ground, R.mesh(tree_geo(), inst)
 
 def balloon_ropes(sc=SC):
     """Seile von den Eckpfosten der Plattform zum Rand der Oeffnung (je Ecke zwei), dazu die Waescheleine."""
@@ -116,6 +121,27 @@ def crew4(z=0.16):
     return out
 
 WATCH = (2.0, -23.0, 4.35)                                       # Fenster des Nachbarn gegenueber (Mitte)
+WX0_, WX1_, WZ0_, WZ1_, WHALB_ = 2.45, 3.55, 3.7, 5.0, 0.60      # Fenster in Hauskoordinaten (x, z), Hoehe der Scheibengardine
+W_ZU, W_AUF = WX1_ - 0.25, WX0_ + 0.39                   # Gestalt: ganz hinter der zugezogenen Gardine / im Spalt (eine Schulter bleibt hinter der Gardine)
+W_T = (796.2, 797.0, 798.0, 798.75)                              # tritt in den Spalt (0,8 s), sieht hinunter, zieht sich wieder zurueck (0,75 s)
+
+def watcher_fig():
+    """Schattenriss am Nachbarfenster (Rueckmeldung 7: nur ein Teil des Oberkoerpers, ein glaubwuerdiger Kopf): flach, dunkel, Mitte bei x = 0 in
+    Hauskoordinaten; mit watcher_M(ta) zeichnen. Kopf leicht geneigt (er sieht auf die Strasse hinunter), Hals, abfallende Schultern."""
+    g = Geo(); dk = (0.035, 0.03, 0.035); y = -4.0 - 0.125; zs = WZ0_ + WHALB_ + 0.10          # Schulterhoehe: knapp ueber der Scheibengardine
+    kopf = I.tr(0.012, y, zs + 0.335) @ I.ry(0.16)
+    I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 28, 16), kopf @ I.sc(0.098, 0.010, 0.122))                 # Schaedel
+    I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 20, 12), kopf @ I.tr(0.0, 0.0, -0.062) @ I.sc(0.082, 0.010, 0.088))   # Kiefer/Kinn (schmaler)
+    for sg in (-1, 1): I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 10, 8), kopf @ I.tr(sg * 0.098, 0.0, -0.012) @ I.sc(0.016, 0.008, 0.030))   # Ohren
+    I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 16, 10), I.tr(0.0, y, zs + 0.13) @ I.sc(0.052, 0.010, 0.13))          # Hals
+    I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 28, 14), I.tr(0.0, y, zs - 0.10) @ I.sc(0.235, 0.010, 0.17))          # Schultern (fallen zu den Seiten ab)
+    I.add(g, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 28, 14), I.tr(0.0, y, zs - 0.36) @ I.sc(0.215, 0.010, 0.30))          # Rumpf (hinter der Scheibengardine)
+    return g
+
+def watcher_M(ta):
+    """Die Gestalt gleitet ruhig aus der Deckung der Gardine in den Spalt, bleibt, und zieht sich wieder zurueck (nie ruckartig)."""
+    u = ease(ramp(ta, W_T[0], W_T[1])) * (1 - ease(ramp(ta, W_T[2], W_T[3]))); x = mix(W_ZU, W_AUF, u) + 0.012 * math.sin((ta - W_T[1]) * 1.9) * u
+    return I.place(5.0, -27.0, 0.0, math.pi) @ I.tr(x, 0.0, -0.02 * (1 - u))
 
 def street_geo(door_open=True, lit=((0, 0),), watcher=False):
     """Haus der ersten Familie von der Strasse aus (allgemeines Modell): Gartenweg, Lattenzaun, Laterne, Nachbarhaeuser, Haeuser
@@ -141,17 +167,19 @@ def street_geo(door_open=True, lit=((0, 0),), watcher=False):
         if abs(x - 5.0) < 0.9: continue
         g.box((x - 0.05, -21.66, 0.0), (x + 0.05, -21.60, 0.9), (0.40, 0.36, 0.30))
     if watcher:                                                                                   # Fenster des Nachbarn (Hauskoordinaten: Front y = -4, nach aussen = -y)
-        w_ = Geo(); x0, x1, z0, z1, yw = 2.45, 3.55, 3.7, 5.0, -4.0; dk = (0.02, 0.02, 0.03); fr = (0.80, 0.78, 0.72)
-        for k in range(5):                                                                        # Gardine links, zugezogen (Tonwerte als Falten)
-            c = (0.62, 0.40, 0.20) if k % 2 == 0 else (0.50, 0.31, 0.15); w_.box((x1 - 0.50 + 0.10 * k, yw - 0.105, z0), (x1 - 0.40 + 0.10 * k, yw - 0.085, z1), c, 0.55)
-        for k in range(2):                                                                        # rechts: zur Seite gezogen
-            c = (0.62, 0.40, 0.20) if k % 2 == 0 else (0.50, 0.31, 0.15); w_.box((x0 + 0.08 * k, yw - 0.105, z0), (x0 + 0.08 + 0.08 * k, yw - 0.085, z1), c, 0.55)
-        cx = x0 + 0.38                                                                            # Gestalt hinter der Scheibe (flach, dunkel)
-        I.add(w_, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 20, 12), I.tr(cx, yw - 0.125, 4.74) @ I.sc(0.115, 0.022, 0.135))
-        I.add(w_, Geo().sphere((0, 0, 0), 1.0, dk, 0.0, 20, 12), I.tr(cx, yw - 0.125, 4.16) @ I.sc(0.25, 0.022, 0.46))
-        I.limb(w_, (cx - 0.18, yw - 0.125, 4.42), (x0 + 0.14, yw - 0.125, 4.70), 0.035, 0.03, dk, 8)   # Hand an der Gardine
-        w_.box((x0 - 0.10, yw - 0.20, z0 - 0.10), (x1 + 0.10, yw - 0.03, z0 - 0.03), fr)          # Fensterbank
-        w_.box(((x0 + x1) / 2 - 0.035, yw - 0.19, z0), ((x0 + x1) / 2 + 0.035, yw - 0.16, z1), fr); w_.box((x0, yw - 0.185, z0 + 0.78), (x1, yw - 0.165, z0 + 0.85), fr)   # Sprossen davor
+        w_ = Geo(); x0, x1, z0, z1, yw = WX0_, WX1_, WZ0_, WZ1_, -4.0; fr = (0.80, 0.78, 0.72)
+        # Schichten von innen nach aussen: Gestalt (watcher_fig, eigenes Netz) – Gardinen – Sprossen. Die Gestalt kann so HINTER der zugezogenen
+        # Gardine stehen und in den Spalt treten; die halbhohe Scheibengardine verdeckt den Oberkoerper (man sieht nur Kopf und Schulteransatz).
+        for k in range(5):                                                                        # Gardine, zugezogen (Tonwerte als Falten)
+            c = (0.62, 0.40, 0.20) if k % 2 == 0 else (0.50, 0.31, 0.15); w_.box((x1 - 0.50 + 0.10 * k, yw - 0.165, z0), (x1 - 0.40 + 0.10 * k, yw - 0.148, z1), c, 0.55)
+        for k in range(2):                                                                        # andere Seite: zur Seite gezogen
+            c = (0.62, 0.40, 0.20) if k % 2 == 0 else (0.50, 0.31, 0.15); w_.box((x0 + 0.08 * k, yw - 0.165, z0), (x0 + 0.08 + 0.08 * k, yw - 0.148, z1), c, 0.55)
+        n_ = 6; xa, xb = x0 + 0.16, x1 - 0.50
+        for k in range(n_):                                                                       # Scheibengardine im Spalt (halbe Hoehe), hell
+            c = (0.74, 0.66, 0.50) if k % 2 == 0 else (0.64, 0.56, 0.42); w_.box((xa + (xb - xa) * k / n_, yw - 0.162, z0), (xa + (xb - xa) * (k + 1) / n_, yw - 0.150, z0 + WHALB_), c, 0.5)
+        w_.box((xa, yw - 0.168, z0 + WHALB_ - 0.012), (xb, yw - 0.146, z0 + WHALB_ + 0.012), (0.50, 0.42, 0.30), 0.3)          # Gardinenstange
+        w_.box((x0 - 0.10, yw - 0.22, z0 - 0.10), (x1 + 0.10, yw - 0.03, z0 - 0.03), fr)          # Fensterbank
+        w_.box(((x0 + x1) / 2 - 0.035, yw - 0.200, z0), ((x0 + x1) / 2 + 0.035, yw - 0.172, z1), fr); w_.box((x0, yw - 0.196, z0 + 0.78), (x1, yw - 0.176, z0 + 0.85), fr)   # Sprossen davor
         I.put(g, w_, 5.0, -27.0, 0, math.pi)
     tg = tree_geo()
     for x, y, s in ((-7.5, -8.0, 9.0), (9.5, -6.5, 7.0), (-25, 6, 14), (25, 9, 15), (4, 14, 16), (-9, 13, 15), (-6.0, -29.5, 9.0), (14.5, -26, 11), (-24, -30, 14), (10, -36, 15), (-4, -37, 16)): I.put(g, tg, x, y, 0, 0, s)
@@ -200,6 +228,7 @@ class Zweiter(Schnitte):
         self.U = U = umland.Umland(R, w); self.hp = float(U.hz(px, py)[0])
         self.stadt = R.mesh(Welt.houses(types.SimpleNamespace(osm=w.osm, height=U.hz)))
         self.nah = umland.Fahrt(U, orte.HAUS_S, orte.START, C_DRIVE, C_CLEAR, vor=0.465, kmh=70, people=4)
+        self.nah.sichtfrei(dist=44, el=16, seite=32)                                   # Rueckmeldung 7: Baeume bleiben stehen – feste Sichtschneise statt R.hide
         L = np.asarray(U.route(orte.HAUS_S, orte.START), np.float64); dd = np.concatenate([[0], np.cumsum(np.hypot(np.diff(L[:, 0]), np.diff(L[:, 1])))])
         L = L[dd <= 0.62 * dd[-1]]; self.Lk = L                                    # Ort der Versuche unbekannt: nur die Richtung (62 % des Wegs zum spaeteren Startplatz)
         self.hin = umland.Fahrt(U, None, None, C_MAP - 0.3, 792.05, vor=0.22, bis=1.0, L=L, people=4)
@@ -296,7 +325,7 @@ class Zweiter(Schnitte):
         x, y = self.n_pts[1]; mit_baby(g, x, y, 2.9, nod=0.2); x, y = self.n_pts[2]; stand(g, "sohn", x, y, 3.0, arms=((0.2, 0.3), (0.2, 0.3)), nod=0.3)
         x, y = self.n_pts[3]; stand(g, "frank", x, y, -1.45, lean=0.12, reach=((0.36, 0.14, 0.98), (0.36, -0.14, 0.98)))  # ziehen die Plane ueber den Haenger
         x, y = self.n_pts[4]; stand(g, "andreas", x, y, -1.7, reach=((0.30, 0.12, 0.95), (0.30, -0.12, 0.95)))
-        self.street_n = R.mesh(g)
+        self.street_n = R.mesh(g); self.watcher = R.mesh(watcher_fig())
         g = Geo(); I.capsule(g, (-1.05, 0.37, 0.0), (1.05, 0.37, 0.0), 0.20, 0.20, TAFF, 16); self.sack = R.mesh(g)        # das zusammengerollte Buendel auf den Schultern
 
         # ---- Lichtung (Versuche), Ballon, Zubehoer
@@ -385,7 +414,7 @@ class Zweiter(Schnitte):
 
     def over(self, o):
         ta = self.ta
-        Z.zeitstrahl(o, ta, 834.7, 840.6, [Z.M("idee", 835.0), Z.M("ballon1", 835.5)], von=Z.dez(1978, 1), bis=Z.dez(1979, 10, 1), jetzt=(Z.D["juni79"], "JUNE 1979"))
+        Z.geschichte(o, ta, 834.7, 840.6, bisher=[("idee", "THE DECISION", 835.0), ("ballon1", "BALLOON 1 IS SEWN", 835.4)], jetzt=("juni79", "PETER FINDS THE MISTAKE"), oben=["idee"], spannen=[(Z.D["ballon1"] + 0.04, Z.D["juni79"] - 0.04, "≈ BALLOON 2 · MONTHS OF TESTS", 835.9)])
 
     def frame(self, t):
         self.ta = t + A0; return Schnitte.frame(self, t)
@@ -416,7 +445,7 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ Fahrt hinaus (nah)
     def k_fahrt(self, ta):
         R = self.R; cam = self.nah.cam(ta, dist=44, el=16, seite=32); o = Overlay(cam)
-        R.env.update(**MAP_ENV); R.shadow(None); R.hide = 12.0; R.lights = [self.nah.licht(ta)]
+        R.env.update(**MAP_ENV); R.shadow(None); R.hide = 0.0; R.lights = [self.nah.licht(ta)]
         R.begin(cam); self.U.ground(); self.U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
         o.note("Roads, villages, forest: today's map (© OpenStreetMap contributors) · houses, trees and car schematic · the route actually driven is not documented", pulse(ta, C_DRIVE + 0.3, C_CLEAR - 0.3))
         return self.fin(o, thr=0.75)
@@ -496,7 +525,7 @@ class Zweiter(Schnitte):
         K = [(C_WATCH - 0.3, (1.4, -14.6, 1.7, 9.4, 180, 8)), (796.0, (1.5, -15.5, 2.0, 9.4, 181, 6)), (798.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.15, 7.0, 181, -9)), (C_ROOM + 0.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.1, 6.4, 181, -10))]
         cam = campath(K, ta); o.cam = cam; R.env.update(**NIGHT_ENV); R.shadow(None)
         R.lights = [((WATCH[0], WATCH[1] + 0.8, WATCH[2]), 9.0, (1.2, 0.92, 0.55)), ((7.5, -14.3, 4.4), 17.0, (0.62, 0.58, 0.46)), ((-2, -12, 6), 30.0, (0.26, 0.29, 0.38))]
-        R.begin(cam, fog=0.004); R.draw(self.street_n)
+        R.begin(cam, fog=0.004); R.draw(self.street_n); R.draw(self.watcher, watcher_M(ta), lit=0)
         v = 0.55; x1 = 1.9 - v * (ta - C_WATCH); pts = list(self.n_pts) + [(x1, -13.75), (x1 + 1.35, -13.75)]
         I.schatten(R, cam, [(x, y, 0.06, 0.36) for x, y in pts] + [(5.6, -15.0, 0.06, 4.6, 1.15, 0.0)], 0.5)
         for name, x in (("guenter_t", x1), ("peter_t", x1 + 1.35)):                    # die beiden Maenner tragen das Buendel zum Haus (auf der linken Schulter)
@@ -506,7 +535,7 @@ class Zweiter(Schnitte):
         return self.fin(o)
 
     # ------------------------------------------------------------------------------------------------ Wohnzimmer
-    def zimmer(self, ta, K, figs, kraft=1.0, extra=(), note=(0, 0), names=()):
+    def zimmer(self, ta, K, figs, kraft=1.0, extra=(), note=(0, 0), names=(), blasen=()):
         R = self.R; cam = campath(K, ta); o = Overlay(cam); R.env.update(**ROOM_ENV); f = self.fig
         self.leben.update(ta, [f[n] for n, _ in figs])
         orte.licht(R, self.an, [self.room] + [f[n] for n, _ in figs] + list(extra), kraft=kraft); R.begin(cam, fog=0.0, innen=True); R.draw(self.room)
@@ -515,6 +544,7 @@ class Zweiter(Schnitte):
         for n, s, a in names:
             p = cam.px(self.kopf[n])
             if p and a > 0: o.text((p[0], p[1] - 84), s, "Inter-Bold.otf", 27, TEXT, a, "m", 2.5)
+        blase.wechsel(o, cam, ta, [(t0, t1, self.kopf[n], sym, seite) for t0, t1, n, sym, seite in blasen])       # Wortwechsel als Symbol-Blasen (Rueckmeldung 7)
         o.note("Interior and figures are generic models – not the real rooms or people", pulse(ta, note[0] + 0.4, note[1] - 0.4))
         return self.fin(o)
 
@@ -526,10 +556,12 @@ class Zweiter(Schnitte):
     def k_streit_b(self, ta):
         Z0 = (0, 0, 0); G = self.G; zeigt = ta >= 808.3
         K = [(T_ARGUE - 0.3, (3.75, 3.0, 1.25, 6.0, -80, 12)), (807.6, (3.75, 3.0, 1.3, 5.0, -72, 11)), (809.6, (2.5, 2.2, 1.0, 7.2, -66, 15)), (C_SKY + 0.3, (2.3, 2.1, 0.98, 6.6, -62, 14))]
-        a = pulse(ta, T_ARGUE + 0.4, 807.6)
+        a = pulse(ta, T_ARGUE + 0.4, 805.1, 0.3, 0.4)                                # Namen nur kurz – danach gehoert der Platz ueber den Koepfen den Sprechblasen
         figs = [("peter_b", G(ta, T_ARGUE + 0.2, 804.8, 0.22)), ("guenter_b2" if zeigt else "guenter_b", tuple(max(x, y) for x, y in zip(G(ta, T_ARGUE + 0.2, 804.8, 0.22), G(ta, 804.8, 808.2, 0.30)))),
                 ("doris", Z0), ("petra", G(ta, 808.3, C_SKY, 0.34)), ("sohn", G(ta, 809.3, C_SKY, 0.34)), ("frank", Z0), ("andreas", Z0)]
-        return self.zimmer(ta, K, figs, note=(T_ARGUE, C_SKY), names=(("peter_b", "PETER", a), ("guenter_b", "GÜNTER", a)))
+        # der Streit als Wortwechsel: Peter beharrt auf seinem Ballon – Guenter zweifelt (Fragezeichen), dann sein Nein (im Takt: "no longer believes … is safe")
+        bl = ((805.3, 807.5, "peter_b", "ballon", "r"), (806.1, 808.0, "guenter_b", "frage", "l"), (809.7, C_SKY - 0.15, "guenter_b", "nein", "l"))
+        return self.zimmer(ta, K, figs, note=(T_ARGUE, C_SKY), names=(("peter_b", "PETER", a), ("guenter_b", "GÜNTER", a)), blasen=bl)
 
     def k_zwei(self, ta):
         m = self.an["mitte"]; Z0 = (0, 0, 0)

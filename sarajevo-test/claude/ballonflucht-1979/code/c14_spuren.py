@@ -318,7 +318,7 @@ class Spuren:
                 il = int((ta - A0) / T_LEB * N_LEB) % N_LEB; f1, f2 = self.fam1[il], self.fam2[il]
                 orte.licht(R, an, [self.wz, f1, f2]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
                 R.draw(f1); R.draw(f2, glow=G(A0 + 0.5, C_OFF, 0.30))
-                Z.zeitstrahl(o, ta, A0 + 0.5, C_OFF - 0.3, [Z.M("flug2", A0 + 0.5), Z.M("fund", A0 + 0.5), Z.M("juli_e", A0 + 0.9, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 1), jetzt=Z.D["juli_e"])
+                pass                                                                    # kein Zeitstrahl mehr (Rueckmeldung 7): 2,6 s reichen nicht, um drei Marken zu lesen; der Strahl stand eben in c13 und kommt bei der Zeitung (1119) wieder
             elif not burn:
                 pf = self.paper_fam[N_LEB if ta >= C_READ else int((ta - C_HOME) / T_LEB * N_LEB) % N_LEB]
                 orte.licht(R, an, [self.wz, pf, (self.zeitung, self.ZM)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
@@ -350,7 +350,7 @@ class Spuren:
         elif C_OBJ <= ta < C_HOME:
             num("TRAIL 3 OF 3", P(C_OBJ + 0.3, C_HOME - 0.3))
             for i, (tt, s_) in enumerate(((1114.8, "BAROMETER"), (1116.2, "POCKET KNIFE"), (1117.2, "PLIERS"))): o.tag(W3(self.ox[i], -0.035), s_, P(tt, C_PAPER - 0.6), (-70, 0, 70)[i] or 1, -110 - 30 * (i == 1), 22, TEXT)
-            Z.zeitstrahl(o, ta, C_PAPER + 0.1, 1123.7, [Z.M("flug2", C_PAPER + 0.1), Z.M("fund", C_PAPER + 0.1), Z.M("zeitung", C_PAPER + 0.3, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 15), jetzt=Z.D["zeitung"])
+            Z.geschichte(o, ta, C_PAPER + 0.1, 1123.7, bisher=[("flug2", "180 M SHORT", C_PAPER + 0.1), ("fund", "BALLOON FOUND", C_PAPER + 0.1)], jetzt=("zeitung", "THE FINDS IN THE NEWSPAPER"), fenster="sommer")
         o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_NOOSE3 - 0.2, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
         R.shadow(None); im = R.end(o.im if o.used else None, bloom=0.45, thr=0.93, fade=fade).astype(np.float32)   # wenig Ueberstrahlung (das Papier soll Papier bleiben); leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
         return np.clip(im * np.array([0.90, 0.98, 1.07], np.float32), 0, 255).astype(np.uint8)

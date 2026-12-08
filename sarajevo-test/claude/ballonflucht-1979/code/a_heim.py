@@ -11,11 +11,23 @@ ADULTS = ("peter", "doris", "guenter", "petra"); KIDS = ("frank", "andreas", "so
 TZ = 0.76                                                # Oberkante Tischtuch
 HEFT = (4.05, 2.40)                                      # wo die Zeitschrift auf dem Tisch liegt (Nordende, vor dem Besuch)
 BLATT = (4.05, 1.70)                                     # Skizzenblatt zwischen den beiden Maennern
-NG, T_GESTE = 32, 1.7                                    # Phasen und Dauer eines Umlaufs der Gesten ("rede")
+NG, T_GESTE = 1, 1.7                                     # (frueher: Umlauf wilder Gesten; Rueckmeldung 7: fast still – siehe pose("rede") und verlauf())
 
 def _T(side, dx=0.39, dy=0.14, dz=0.0): return (dx, side * dy, TZ + 0.047 + dz)            # Hand auf der Tischplatte (Figurkoordinaten)
 def _S(key, side):                                                                          # Hand im Schoss
     s = I.CAST[key]["h"] / 1.75; return (0.24 * s, side * 0.11 * s, 0.46 + 0.09 * s + 0.115 * s)
+
+def _K(side, dx=0.33, dy=0.24):                                                             # Hand ruht nahe der Tischkante vor der Schulter, neben dem Teller
+    """Ersetzt am Esstisch die Hand im Schoss: dort verschwand der Unterarm im herabhaengenden Tischtuch (Durchdringung)."""
+    return (dx, side * dy, TZ + 0.047)
+
+GR_P, GR_G = (0.56, 0.30), (0.46, 0.30)                  # "gruebeln": Rumpfneigung und Kopfsenken von Peter und Guenter
+_KOPF = {}
+def _am_kopf(key, lean, nod, off):
+    """Punkt am Kopf (Figurkoordinaten) fuer eine Hand: off = Versatz im Kopfsystem (x vorn, y links, z oben)."""
+    k = (key, round(lean, 3), round(nod, 3))
+    if k not in _KOPF: _KOPF[k] = np.array(I.cast(key, sit=True, lean=lean, nod=nod).head, float)
+    return tuple(_KOPF[k] + I.ry(lean + nod)[:3, :3] @ np.asarray(off, float))
 
 def _world(x, y, z, a, p):
     return (I.place(x, y, z, a) @ np.array([p[0], p[1], p[2], 1.0]))[:3]
@@ -29,33 +41,88 @@ def pose(name, key, x, y, a, u=0.0):
     """Haltung eines Erwachsenen am Tisch -> Argumente fuer I.cast. u = Phase 0..1 (nur "rede")."""
     mann = key in ("peter", "guenter"); L = lambda p: I.lokal(p, x, y, 0, a); mitte = (4.05, 2.0)
     if name == "alltag":
-        return dict(peter=dict(lean=0.10, nod=0.05, turn=-0.12, reach=(_T(1), _S(key, -1))), doris=dict(lean=0.05, nod=0.08, turn=-0.35, reach=(_S(key, 1), _T(-1))),
-                    guenter=dict(lean=0.12, nod=0.05, turn=0.12, reach=(_S(key, 1), _T(-1))), petra=dict(lean=0.04, nod=0.10, turn=0.35, reach=(_T(1), _S(key, -1))))[key]
+        return dict(peter=dict(lean=0.10, nod=0.05, turn=-0.12, reach=(_T(1), _K(-1))), doris=dict(lean=0.05, nod=0.08, turn=-0.35, reach=(_K(1), _T(-1))),
+                    guenter=dict(lean=0.12, nod=0.05, turn=0.12, reach=(_K(1, 0.35, 0.23), _T(-1, 0.37, 0.19))), petra=dict(lean=0.04, nod=0.10, turn=0.35, reach=(_K(1, 0.31), _T(-1, 0.36, 0.15))))[key]
     if name == "leise":                                  # die Koepfe zusammen, Haende weit auseinander an der eigenen Tischkante
         if mann: return dict(lean=0.30, nod=0.02, turn=0.0, reach=(_T(1, 0.36, 0.20), _T(-1, 0.36, 0.20)))
-        return dict(lean=0.10, nod=0.06, turn=_zu(x, y, a, (4.05, 1.65)) * 0.8, reach=(_S(key, 1), _S(key, -1)))
-    if name == "rede":                                   # lebhaftes Reden: beide Haende in der Luft, jede in ihrem eigenen Takt
-        w = 2 * math.pi * u; s_, c_ = math.sin, math.cos
-        if key == "peter":
-            return dict(lean=0.20 + 0.05 * s_(w), nod=-0.06 + 0.05 * s_(2 * w), turn=0.10 * s_(w + 1.0),
-                        reach=((0.40 + 0.05 * c_(2 * w), 0.30 + 0.08 * s_(w), 1.02 + 0.12 * s_(2 * w + 0.6)), (0.46 + 0.06 * s_(w), -0.34 - 0.10 * c_(w), 1.24 + 0.14 * s_(w + 0.4))))
-        if key == "guenter":
-            return dict(lean=0.18 + 0.05 * s_(w + 2.2), nod=-0.04 + 0.06 * s_(w + 0.5), turn=0.08 * s_(2 * w),
-                        reach=((0.44 + 0.05 * s_(w + 2.0), 0.36 + 0.10 * c_(w + 2.0), 1.22 + 0.15 * s_(w + 3.3)), (0.38 + 0.05 * c_(2 * w + 1.0), -0.32 - 0.06 * s_(w), 1.00 + 0.13 * s_(2 * w + 2.4))))
-        return dict(lean=0.12, nod=0.02, turn=_zu(x, y, a, (4.05, 1.65)) * 0.85, reach=(_T(1, 0.36, 0.13), _T(-1, 0.36, 0.13)) if key == "doris" else (_S(key, 1), _T(-1, 0.36, 0.15)))
+        return dict(lean=0.10, nod=0.06, turn=_zu(x, y, a, (4.05, 1.65)) * 0.8, reach=(_K(1, 0.31), _T(-1, 0.34, 0.16)))
+    if name == "rede":                                   # "we want out": fast still (Rueckmeldung 7). u = Staerke EINER kleinen Geste 0..1:
+        if key == "peter":                               # Peter nickt einmal langsam
+            return dict(lean=0.16 + 0.02 * u, nod=0.02 + 0.20 * u, turn=0.0, reach=(_T(1, 0.36, 0.19), _T(-1, 0.34, 0.22)))
+        if key == "guenter":                             # Guenter hebt die Unterarme leicht an (Haende 6 cm ueber dem Tisch, etwas auseinander)
+            return dict(lean=0.14 - 0.02 * u, nod=0.03, turn=0.0, reach=(_T(1, 0.35 + 0.02 * u, 0.20 + 0.03 * u, 0.065 * u), _T(-1, 0.36 + 0.02 * u, 0.21 + 0.03 * u, 0.055 * u)))
+        return dict(lean=0.12, nod=0.02 + 0.10 * u, turn=_zu(x, y, a, (4.05, 1.65)) * 0.85, reach=(_K(1, 0.31), _T(-1, 0.36, 0.15)) if key == "doris" else (_K(1), _T(-1, 0.34, 0.17)))
+    if name == "gruebeln":                               # "how do you get four children across that border": angestrengtes Nachdenken, nicht bei allen
+        if key == "peter":                               # stuetzt den Kopf in beide Haende, die Ellbogen auf dem Tisch
+            ln, nd = GR_P; return dict(lean=ln, nod=nd, turn=0.0, dx=-0.07, pole=((1.0, 0.35, -0.5), (1.0, -0.35, -0.5)),
+                                       reach=(_am_kopf(key, ln, nd, (0.07, 0.165, 0.01)), _am_kopf(key, ln, nd, (0.07, -0.165, 0.01))))
+        if key == "guenter":                             # stuetzt die Stirn auf eine Hand und reibt sie langsam (u = Versatz der Hand in m), die andere bleibt auf dem Tisch
+            ln, nd = GR_G; return dict(lean=ln, nod=nd, turn=0.0, dx=-0.05, pole=(None, (1.0, -0.5, -0.6)), reach=(_K(1, 0.35, 0.23), _am_kopf(key, ln, nd, (0.170, -0.015 + u, 0.03))))
+        if key == "doris": return dict(lean=0.08, nod=0.26, turn=-0.10, reach=(_K(1), _T(-1)))                # schaut vor sich auf den Tisch
+        return dict(lean=0.04, nod=0.10, turn=0.35, reach=(_K(1, 0.31), _T(-1, 0.36, 0.15)))                  # Petra bleibt, wie sie sitzt (schaut zu den Kindern)
     if name == "heft":                                   # alle schauen auf die Zeitschrift
         tn = _zu(x, y, a, HEFT)
-        if mann: return dict(lean=0.24, nod=0.34, turn=tn, reach=(_T(1, 0.34, 0.17), _S(key, -1)) if key == "peter" else (_S(key, 1), _T(-1, 0.34, 0.17)))
-        return dict(lean=0.20, nod=0.42, turn=tn, reach=(_S(key, 1), _S(key, -1)))
+        if mann: return dict(lean=0.24, nod=0.34, turn=tn, reach=(_T(1, 0.34, 0.18), _K(-1)) if key == "peter" else (_K(1), _T(-1, 0.34, 0.20)))
+        return dict(lean=0.20, nod=0.42, turn=tn, reach=(_K(1, 0.31), _T(-1, 0.35, 0.15)))
     if name == "skizze":                                 # ueber das Blatt gebeugt: einer zeichnet, einer zeigt
         tn = _zu(x, y, a, BLATT)
         if key == "peter": return dict(lean=0.30, nod=0.36, turn=tn, reach=(_T(1, 0.34, 0.22), L((BLATT[0] - 0.09, BLATT[1] - 0.03, TZ + 0.058))))
         if key == "guenter": return dict(lean=0.22, nod=0.38, turn=tn, reach=(_T(1, 0.33, 0.21), _T(-1, 0.33, 0.21)))      # Haende an der eigenen Tischkante (kein Haendchenhalten)
-        return dict(lean=0.06, nod=0.10, turn=_zu(x, y, a, BLATT) * 0.7, reach=(_S(key, 1), _S(key, -1)))
+        return dict(lean=0.06, nod=0.10, turn=_zu(x, y, a, BLATT) * 0.7, reach=(_K(1, 0.31), _T(-1, 0.35, 0.15)))
     raise KeyError(name)
 
-def sitzend(key, x, y, a, z=0.0, **kw):
-    """Figur auf einem Platz (x, y, Blickwinkel a) -> (Geo, Kopfpunkt in Weltkoordinaten)."""
+_POLE = lambda side: (-0.35, side * 0.75, -1.0)           # Vorgabe von innen.figur fuer den Ellbogen
+
+def misch(ka, kb, u):
+    """Zwei Haltungen weich mischen (u = 0..1, schon geglaettet): Zahlen linear (auch dx = Rutschen auf dem Stuhl), Ellbogenrichtung
+    linear, Haende auf geradem Weg mit kleinem Bogen nach oben (damit eine Hand, die ueber den Tisch wandert, nicht durch Teller
+    oder Tasse schleift)."""
+    if u <= 0.0: return ka
+    if u >= 1.0: return kb
+    k = {}
+    for n in set(ka) | set(kb):
+        if n == "reach":
+            r = []
+            for pa, pb in zip(ka[n], kb[n]):
+                pa, pb = np.asarray(pa, float), np.asarray(pb, float); d = float(np.linalg.norm(pb - pa)); q = pa + (pb - pa) * u
+                q[2] += min(0.05, 0.5 * d) * math.sin(math.pi * u); r.append(tuple(q))
+            k[n] = tuple(r)
+        elif n == "pole":
+            pa, pb = ka.get(n) or (None, None), kb.get(n) or (None, None)
+            k[n] = tuple(tuple(np.asarray(a_ or _POLE(sd), float) * (1 - u) + np.asarray(b_ or _POLE(sd), float) * u) for a_, b_, sd in zip(pa, pb, (1, -1)))
+        else: k[n] = ka.get(n, 0.0) + (kb.get(n, 0.0) - ka.get(n, 0.0)) * u
+    return k
+
+def verlauf(plan, key, x, y, a, ta, gest=None):
+    """Haltung eines Erwachsenen am Tisch zur Zeit ta. plan = [(ta_beginn, name, dauer_des_wechsels), …] (aufsteigend; der erste
+    Eintrag gilt von Anfang an). gest = {(name, key): funktion(ta) -> u} fuer pose(…, u). Wechsel sind langsame, weiche Bewegungen
+    – nie ein Sprung (Rueckmeldung 7: kein Zucken in eine andere Haltung)."""
+    gest = gest or {}; P = lambda nm: pose(nm, key, x, y, a, gest[(nm, key)](ta) if (nm, key) in gest else 0.0)
+    kw = P(plan[0][1])
+    for t0, nm, dur in plan[1:]:
+        if ta <= t0: break
+        kw = misch(kw, P(nm), ease((ta - t0) / dur) if dur > 0 else 1.0)
+    return kw
+
+def glocke(ta, t0, t1, halt=0.0):
+    """Eine einzelne langsame Geste: 0 -> 1 -> 0 zwischen t0 und t1 (weich), dazwischen `halt` s gehalten."""
+    r = (t1 - t0 - halt) / 2
+    return min(ramp(ta, t0, t0 + r), 1 - ramp(ta, t1 - r, t1)) if r > 0 else 0.0
+
+def kinder(an):
+    """Plaetze und Haltungen der vier Kinder im Wohnzimmer: name -> (x, y, winkel, z, Argumente fuer I.cast). Koerperlogik: der Kleine
+    sitzt hinten AUF dem Sofapolster, die Beine liegen ausgestreckt auf der Sitzflaeche (innen.figur macht das bei Kleinkindern von
+    selbst); der Junge am Boden sitzt mit angezogenen Knien auf dem Teppich (frueher: Beinstummel im Teppich)."""
+    tz = an["teppich"][2]; x2, y2, a2 = an["sofa"][2]; x1, y1, a1 = an["sofa"][1]
+    return dict(frank=(x2, y2, a2, 0.0, dict(sit=True, seat=0.47, reach=(_S("frank", 1), _S("frank", -1)), nod=0.08, turn=-0.30, lean=0.02)),
+                baby=(x1 - 0.09, y1 - 0.1, a1, 0.0, dict(sit=True, seat=0.474, legs_fwd=0.36, arms=((0.75, 0.75), (0.6, 0.95)), nod=0.15, turn=0.5)),
+                andreas=(2.50, 2.10, -math.pi / 2, tz, dict(sit=True, seat=0.16 * 0.777, beine=((0.40, -0.19), (0.02, -0.19), math.pi), arms=((0.7, 0.8), (0.9, 0.5)), nod=0.35, lean=0.15)),   # Fersensitz (das alte Knien sah aus wie Sitzen in der Luft)
+                sohn=(2.52, 0.92, math.pi / 2, tz, dict(sit=True, seat=0.0, beine=((0.27, 0.27), (0.52, -0.02)), arms=((0.9, 0.6), (1.0, 0.4)), nod=0.35, lean=0.2)))
+
+def sitzend(key, x, y, a, z=0.0, dx=0.0, **kw):
+    """Figur auf einem Platz (x, y, Blickwinkel a) -> (Geo, Kopfpunkt in Weltkoordinaten). dx = auf dem Stuhl nach vorn (+) /
+    hinten (-) gerutscht (wer sich weit ueber den Tisch beugt, rutscht zurueck – sonst steckt der Bauch in der Tischkante)."""
+    x, y = x + dx * math.cos(a), y + dx * math.sin(a)
     f = I.cast(key, **kw); g = Geo(); I.put(g, f, x, y, z, a)
     return g, _world(x, y, z, a, f.head)
 
@@ -105,14 +172,9 @@ class Heim:
         for ps in poses:
             for key in ADULTS:
                 x, y, a = self.platz[key]
-                if ps == "rede" and key in ("peter", "guenter"):                         # Gesten als Umlauf vorab
-                    for i in range(NG): reg((ps, key, i), sitzend(key, x, y, a, sit=True, **pose(ps, key, x, y, a, i / NG)))
-                    self.kopf[(ps, key)] = self.kopf[(ps, key, 0)]
-                else: reg((ps, key), sitzend(key, x, y, a, sit=True, **pose(ps, key, x, y, a)))
-        x, y, a = an["sofa"][2]; reg("frank", sitzend("frank", x, y, a, sit=True, seat=0.47, reach=(_S("frank", 1), _S("frank", -1)), nod=0.08, turn=-0.30, lean=0.02))
-        x, y, a = an["sofa"][1]; reg("baby", sitzend("baby", x + 0.12, y - 0.1, a, z=0.30, sit=True, seat=0.17, legs_fwd=0.30, arms=((0.9, 0.6), (0.7, 0.9)), nod=0.15, turn=0.5))
-        reg("andreas", sitzend("andreas", 2.50, 2.06, -math.pi / 2, kneel=True, arms=((0.7, 0.8), (0.9, 0.5)), nod=0.35, lean=0.15))
-        reg("sohn", sitzend("sohn", 2.52, 0.98, math.pi / 2, sit=True, seat=0.0, arms=((0.9, 0.6), (1.0, 0.4)), nod=0.35, lean=0.2))
+                reg((ps, key), sitzend(key, x, y, a, sit=True, **pose(ps, key, x, y, a)))
+        self.kinder = kinder(an)
+        for key, (x, y, a, z, kw) in self.kinder.items(): reg(key, sitzend(key, x, y, a, z=z, **kw))
         if besuch:                                                                     # Verwandte aus dem Westen: an der Tuer / am Tisch
             kw = dict(h=1.68, coat=(0.22, 0.46, 0.56), legs=(0.22, 0.20, 0.22), hair=(0.52, 0.40, 0.22), skirt=1, style="dutt")
             bx, by, ba = 0.95, 3.35, -0.50                                              # in der Tuer, das Heft in der Hand
@@ -126,8 +188,8 @@ class Heim:
         self._now = []
 
     def geste(self, key, ta):
-        """Netz der laufenden Geste (Pose "rede") zur Zeit ta."""
-        return self.fig[("rede", key, int((ta / T_GESTE) % 1.0 * NG) % NG)]
+        """Frueher: Netz der laufenden (wilden) Geste. Jetzt ruht die Haltung "rede"; kleine Gesten laufen ueber verlauf() + c06.Leben."""
+        return self.fig[("rede", key)]
 
     def _mesh(self, pose_, key):
         m = self.fig.get((pose_, key)) or self.fig.get(("alltag", key))

@@ -376,7 +376,7 @@ class Dritter:
             o.tag(self.kg, "GÜNTER", P(C_SEW + 0.4, 1196.6), -150, -80, 24, TEXT)
             o.text((W / 2, 948), "MORE THAN 6 KM OF THREAD", "Inter-Bold.otf", 30, AMBER, P(1200.9, 1203.6), "m", 3.0)
             # Zeitstrahl: wo sind wir? Nach dem Fund (20. Juli) und der Zeitungsseite (Mitte August); die Jetzt-Marke wandert in den Spaetsommer
-            Z.zeitstrahl(o, ta, 1193.0, 1200.4, [Z.M("flug2", 1193.3), Z.M("fund", 1193.8), Z.M("zeitung", 1194.3)], jetzt=(Z.D["juli_e"], Z.dez(1979, 9, 8), 1194.6, 1199.6, "AUGUST – SEPTEMBER 1979"), von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 10, 15))
+            Z.zeitstrahl(o, ta, 1193.0, 1200.4, [Z.M("fund", 1193.3, sub="BALLOON FOUND", kurz=True), Z.M("zeitung", 1193.8, sub="IN THE NEWSPAPER", kurz=True)], jetzt=(Z.D["juli_e"], Z.dez(1979, 9, 8), 1194.6, 1199.6, "AUGUST – SEPTEMBER"), jetzt_sub="BALLOON 3 IS SEWN", von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1])
         if not (1192.8 < ta < 1200.8): o.note("Attic, sewing machine and figure are generic models – not the real room or person · fabric colours assumed", P((C_LAST if last else 1200.8) - 0.3, (C_PACK if last else C_BAL) + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
@@ -445,7 +445,7 @@ class Dritter:
         self._rauch(ta, wind)
         q = cam.px((0, 150, 24)); a = wind * P(1239.8, 1243.4)
         if q and a > 0: o.text((min(max(q[0], 140), W - 140), max(q[1] - 40, 70)), "NORTH", "Inter-Bold.otf", 22, AMBER, a, "m", 4.0)
-        Z.zeitstrahl(o, ta, 1236.2, 1243.2, [Z.M("fund", 1236.2), Z.M("zeitung", 1236.2)], jetzt=(Z.D["zeitung"] + 0.065, Z.D["gewitter"], 1236.3, 1237.6, "15 SEPTEMBER 1979"), von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 10, 15))
+        Z.zeitstrahl(o, ta, 1236.2, 1243.2, [Z.M("fund", 1236.2, sub="BALLOON FOUND", kurz=True), Z.M("zeitung", 1236.2, sub="IN THE NEWSPAPER", kurz=True)], jetzt=(Z.D["zeitung"] + 0.065, Z.D["gewitter"], 1236.3, 1237.6, "15 SEPTEMBER"), jetzt_sub="WIND FROM THE NORTH", von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1])
         if ta > 1243.4: o.note("House and figures are generic models · storm and wind streaks are schematic", P(1243.4, C_LAST + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 

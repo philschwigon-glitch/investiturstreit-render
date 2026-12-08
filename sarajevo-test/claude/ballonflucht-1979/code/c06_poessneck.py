@@ -1,12 +1,13 @@
 """Poessneck und die zwei Familien (7:26-8:50 der Aufnahme).
 Teil 1: beginnt OHNE Aufblende auf der hohen Deutschlandkarte mit gluehender Grenzlinie (Anschluss an das Schlussbild von c05,
         Rueckmeldung 6 Punkt 39), von dort ins Umland von Poessneck (Nachbarstaedte, Strassen, Grenze durchgehend), Blick nach Sueden.
-        "as far out of reach as the moon": schneller Riss nach draussen (Punkt 19) – 1,2 s Erde mit gluehendem Grenzpunkt und Mond
-        (35 km gegen 384.400 km, Groessen massstaeblich, Abstand nicht), dann zackig zurueck nach Poessneck.
+        "as far out of reach as the moon": die Karte blendet weich in ein ruhiges Bild von Erde (gluehender Grenzpunkt) und Mond
+        und weich zurueck auf die Stadt – ohne Zahlen, ohne Riss (Rueckmeldung 7: Vergleich, keine Rechnung; nichts Hastiges).
 Teil 2: zurueck in die Stadt, zwei Haeuser von oben beleuchtet (willkuerlich gewaehlt), auf eines zu; das Haus blendet weich
         in das Zimmer ueber (gleiche Blickrichtung, die Waende loesen sich auf).
 Teil 3: Wohnzimmer – die vier Erwachsenen am Tisch, die Kinder im Raum; dort werden alle vorgestellt (aufleuchten, Name am Kopf).
-        Kein nacherzaehlender Text: die zwei Maenner stecken die Koepfe zusammen, reden dann mit den Haenden; Zeitstrahl 7 March 1978.
+        Kein nacherzaehlender Text: die zwei Maenner stecken die Koepfe zusammen; bei "we want out" fast still (einer hebt leicht die
+        Unterarme, einer nickt einmal); Zeitstrahl der Mauer mit 7 March 1978.
 Teil 4: von aussen – das Haus unter Nachbarn ("if a neighbor overhears"): Nachbarhaeuser faerben sich rot, das Licht geht aus."""
 import math, sys, os, json
 import moderngl
@@ -27,14 +28,22 @@ A0, A1 = 445.9, 529.6
 CUT = 476.6                                    # Mitte der Ueberblendung Haus -> Wohnzimmer
 OUT = 525.9                                    # Mitte der Ueberblendung Wohnzimmer -> draussen
 XF = 0.45                                      # halbe Dauer der Ueberblendungen
+KCUT, KXF = 456.7, 0.5                         # Karte: weiche Ueberblendung Stadt -> Blick nach Sueden (Mitte, halbe Dauer)
+ZCUTS, ZXF = (487.3, 492.9, 496.5), 0.45       # Wohnzimmer: weiche Ueberblendungen zwischen den vier Einstellungen (Mitte, halbe Dauer)
 PN = orte.PN
 NEAR = (-3600.0, 4800.0, 19900.0, 27100.0)     # feines Gelaende (25 m)
 HANG = {"s": 0.35, "w": -0.6}                  # Drehung der zwei Haeuser
-# Riss zur Erde und zurueck ("…as far out of reach as the moon", Sprecher 470,83–473,12; "moon" faellt in die Standzeit)
-M_AUF, M_DA, M_AB, M_ZU = 471.40, 471.90, 473.12, 473.62     # Riss beginnt / Erde steht / Riss zurueck beginnt / wieder ueber der Stadt
+# Erde und Mond ("…as far out of reach as the moon", Sprecher 470,83–473,12). Rueckmeldung 7: kein Riss mehr (zu hastig) und keine
+# Kilometerzahlen (der Satz ist ein Vergleich, keine Rechnung) – die Karte blendet weich in das Bild von Erde und Mond und weich zurueck.
+M_EIN0, M_EIN1, M_AUS0, M_AUS1 = 470.75, 471.65, 473.10, 474.00     # Ueberblendung hinein (Beginn, Ende) / heraus (Beginn, Ende)
 RE, RM = 6371.0, 1737.0                         # Erde, Mond (km) – Groessen massstaeblich
 GRENZE_LL = (11.59, 50.40)                      # der Grenzpunkt suedlich von Poessneck (Laenge, Breite)
 MOND_AB = 21000.0                               # Abstand Erde–Mond im Bild (km) – NICHT massstaeblich (waere 384.400)
+
+# Wohnzimmer: Haltungen am Tisch (Beginn, Name, Dauer des weichen Wechsels) und die wenigen einzelnen Gesten
+PLAN = [(0.0, "alltag", 0.0), (500.4, "leise", 2.0), (508.0, "rede", 2.2), (520.2, "alltag", 2.6)]
+GEST = {("rede", "guenter"): lambda ta: a_heim.glocke(ta, 509.3, 512.5, 0.7), ("rede", "peter"): lambda ta: a_heim.glocke(ta, 514.5, 516.9, 0.1),
+        ("rede", "petra"): lambda ta: 0.7 * a_heim.glocke(ta, 517.6, 519.6, 0.0)}
 
 # ------------------------------------------------------------------------------------------------ Mikrobewegungen (Punkt 27)
 def plus(kw, d):
@@ -48,40 +57,41 @@ class Leben:
     Jede Figur hat ihr eigenes Netz; je Bild wird nur ihr Eckenpuffer neu geschrieben (innen.cast kostet ~13 ms, die Zahl der
     Ecken bleibt gleich) – kein neues Netz, kein Vorrat an Phasen. Haende mit reach= bleiben an ihrem Ort (Tisch, Schoss).
         L = Leben(R); L.add(netz, lambda d: Geo der Figur mit plus(kw, d)); je Bild VOR Licht/Schatten: L.update(ta, [netze])
-    Perioden und Phasen sind je Figur verschieden (nichts schwingt im Gleichtakt)."""
-    def __init__(self, R): self.R = R; self.it = {}
+    Perioden und Phasen sind je Figur verschieden (nichts schwingt im Gleichtakt). Rueckmeldung 7 ("Gesten zu wild", gilt ueberall):
+    Ausschlaege gegenueber frueher etwa halbiert (Kopfdrehen hoechstens ~2,5 Grad, Nicken ~1,2 Grad), langsame Perioden 8–14 s.
+    regie: None oder funktion(key, x, y, a, ta) -> Haltung; damit fuehrt eine Szene die Erwachsenen am Tisch weich von einer
+    Haltung in die naechste (a_heim.verlauf) – siehe heim_leben()."""
+    def __init__(self, R): self.R = R; self.it = {}; self.ta = 0.0; self.regie = None
 
     def add(self, mesh, bau, stark=1.0):
         self.it[id(mesh[0])] = (mesh, bau, stark, len(self.it)); return mesh
 
     def update(self, ta, meshes, ruhe=1.0):
-        w = 2 * math.pi
+        w = 2 * math.pi; self.ta = ta
         for m in meshes:
             it = self.it.get(id(m[0]))
             if it is None: continue
-            mesh, bau, k, i = it; ph = i * 2.399; k *= ruhe; T = 3.9 + 0.23 * (i % 4)
-            d = dict(lean=k * 0.011 * math.sin(w * ta / T + ph),
-                     nod=k * (0.030 * math.sin(w * ta / 7.7 + 1.7 * ph) + 0.012 * math.sin(w * ta / T + ph + 0.6)),
-                     turn=k * (0.070 * math.sin(w * ta / 9.4 + 2.3 * ph) + 0.028 * math.sin(w * ta / 4.3 + ph)))
+            mesh, bau, k, i = it; ph = i * 2.399; k *= ruhe; T = 4.3 + 0.37 * (i % 5); T2 = 8.3 + 0.9 * ((3 * i) % 5); T3 = 10.1 + 1.1 * ((2 * i) % 5)
+            d = dict(lean=k * 0.008 * math.sin(w * ta / T + ph),
+                     nod=k * (0.016 * math.sin(w * ta / T2 + 1.7 * ph) + 0.006 * math.sin(w * ta / T + ph + 0.6)),
+                     turn=k * (0.034 * math.sin(w * ta / T3 + 2.3 * ph) + 0.010 * math.sin(w * ta / (T + 1.9) + ph)))
             data = bau(d).data(); vbo = self.R._vbo.get(id(mesh[0]))
             if vbo is not None and data.nbytes == vbo.size: vbo.write(data.tobytes())
 
 def heim_leben(R, hm, poses):
-    """Leben fuer die Figuren aus a_heim.Heim (gleiche Haltungen wie dort; die laufenden Gesten "rede" der Maenner bleiben)."""
-    L = Leben(R); an = hm.an; S = a_heim._S
+    """Leben fuer die Figuren aus a_heim.Heim (gleiche Haltungen wie dort). Ist L.regie gesetzt, bestimmt sie die Haltung der
+    Erwachsenen (weiche Wechsel, einzelne kleine Gesten); sonst gilt die feste Haltung des Netzes."""
+    L = Leben(R)
     for ps in poses:
         for key in ADULTS:
             if (ps, key) not in hm.fig: continue
             x, y, a = hm.platz[key]; kw = dict(sit=True, **a_heim.pose(ps, key, x, y, a))
-            L.add(hm.fig[(ps, key)], lambda d, key=key, x=x, y=y, a=a, kw=kw: sitzend(key, x, y, a, **plus(kw, d))[0])
-    x, y, a = an["sofa"][2]; kw = dict(sit=True, seat=0.47, reach=(S("frank", 1), S("frank", -1)), nod=0.08, turn=-0.30, lean=0.02)
-    L.add(hm.fig["frank"], lambda d, x=x, y=y, a=a, kw=kw: sitzend("frank", x, y, a, **plus(kw, d))[0], 1.1)
-    x, y, a = an["sofa"][1]; kw = dict(sit=True, seat=0.17, legs_fwd=0.30, arms=((0.9, 0.6), (0.7, 0.9)), nod=0.15, turn=0.5)
-    L.add(hm.fig["baby"], lambda d, x=x, y=y, a=a, kw=kw: sitzend("baby", x + 0.12, y - 0.1, a, z=0.30, **plus(kw, d))[0], 1.5)
-    kw = dict(kneel=True, arms=((0.7, 0.8), (0.9, 0.5)), nod=0.35, lean=0.15)
-    L.add(hm.fig["andreas"], lambda d, kw=kw: sitzend("andreas", 2.50, 2.06, -math.pi / 2, **plus(kw, d))[0], 1.2)
-    kw = dict(sit=True, seat=0.0, arms=((0.9, 0.6), (1.0, 0.4)), nod=0.35, lean=0.2)
-    L.add(hm.fig["sohn"], lambda d, kw=kw: sitzend("sohn", 2.52, 0.98, math.pi / 2, **plus(kw, d))[0], 1.3)
+            def bau(d, key=key, x=x, y=y, a=a, kw=kw):
+                k = dict(sit=True, **L.regie(key, x, y, a, L.ta)) if L.regie else kw
+                return sitzend(key, x, y, a, **plus(k, d))[0]
+            L.add(hm.fig[(ps, key)], bau, 0.8)
+    for key, (x, y, a, z, kw) in hm.kinder.items():
+        L.add(hm.fig[key], lambda d, key=key, x=x, y=y, a=a, z=z, kw=kw: sitzend(key, x, y, a, z=z, **plus(kw, d))[0], dict(frank=0.9, baby=1.3, andreas=1.0, sohn=1.1)[key])
     return L
 
 # ------------------------------------------------------------------------------------------------ Erde und Mond (Punkt 19)
@@ -179,26 +189,34 @@ class Poessneck:
         """Kamera auf das erste Haus aus derselben Richtung wie die Zimmerkamera (Zimmer und Haus sind um HANG['s'] gedreht)."""
         sx, sy, sz = self.H["s"]; return (sx, sy, sz + dz, d, -38.0 + math.degrees(HANG["s"]) * 0.0 + 360.0, el)
 
-    def cam_karte(self, ta):
+    def cam_karte(self, ta, teil=None):
+        """Kartenkamera. teil 0 = Anflug auf die Stadt, teil 1 = Blick nach Sueden zur Grenze; dazwischen wird bei KCUT weich
+        ueberblendet ("now look south") statt in 3,4 s um 134 Grad herumzuschwenken (Rueckmeldung 7: nichts Hastiges)."""
         px, py, hp = PN[0], PN[1], self.hp; sx, sy, sz = self.H["s"]; mx, my = (sx + self.H["w"][0]) / 2, (sy + self.H["w"][1]) / 2
-        if ta < (CUT + OUT) / 2:
-            K = [(A0, (self.bp[0], self.bp[1], 0, 45e3, 0, 88)), (A0 + 1.7, (-40e3, 60e3, 0, 1000e3, 0, 86)), (450.8,    # Anschluss an c05: weiter steigen, von der Grenze bis ueber Deutschland
-                  (px, py, hp, 9000, 12, 40)), (456.0, (px, py, hp, 4200, 44, 30)),
-                 (459.4, (px, py - 6000, hp, 26000, 178, 26)), (467.4, (px, py - 15000, hp, 46000, 184, 34)), (M_AUF, (px, py - 15500, hp, 47000, 185, 35)),
-                 (M_AUF + 0.34, (px, py - 9000, 0, 1.2e6, 181, 86)), (M_AB + 0.14, (px, py - 9000, 0, 1.2e6, 181, 86)),      # Riss nach draussen (die Erde uebernimmt: raum())
-                 (M_AB + 0.14, (mx, my, 0, 1.2e6, 338, 86)), (M_ZU, (mx, my, hp, 2500, 338, 52)),                               # harter Schnitt im Verborgenen, Riss zurueck auf die Stadt
-                 (474.6, (mx, my, hp, 2350, 335, 50)), (476.0, (sx, sy, sz + 4, 230, 324, 30)), (CUT + XF, self._haus(24.0))]
-        else:
+        if ta >= (CUT + OUT) / 2:
             K = [(OUT - XF, self._haus(24.0)), (527.4, (sx, sy, sz + 4, 100, 330, 30)), (A1, (sx, sy, sz + 4, 135, 338, 34))]
+        elif (ta < KCUT if teil is None else teil == 0):
+            K = [(A0, (self.bp[0], self.bp[1], 0, 45e3, 0, 88)), (A0 + 1.7, (-40e3, 60e3, 0, 1000e3, 0, 86)),                    # Anschluss an c05: weiter steigen, von der Grenze bis ueber Deutschland
+                 (451.5, (px, py, hp, 9000, 12, 40)), (458.0, (px, py, hp, 4300, 46, 30))]                                         # "let's zoom in … to a small town called Poessneck"
+        else:
+            K = [(455.4, (px, py - 5400, hp, 24000, 177, 26.5)), (460.0, (px, py - 6000, hp, 26000, 178, 26)), (467.4, (px, py - 15000, hp, 46000, 184, 34)),
+                 (M_EIN1 + 0.1, (px, py - 15600, hp, 47200, 185.2, 35.2)),                                                         # ruhig weiter, waehrend Erde und Mond einblenden
+                 (M_EIN1 + 0.1, (mx, my, hp, 2620, 339.5, 52.5)),                                                                  # Wechsel des Kartenbilds im Verborgenen (Erde/Mond decken voll)
+                 (473.5, (mx, my, hp, 2560, 338.5, 52)), (CUT - XF, self._haus(34.0)), (CUT + XF, self._haus(24.0))]               # EINE weiche Fahrt auf das Haus (frueher zwei Stuecke mit Halt dazwischen); am Haus angekommen, bevor das Zimmer einblendet
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
-    def cam_zimmer(self, ta):
-        K = [(CUT - XF, (2.8, 2.2, 1.2, 12.0, -38, 22)), (478.2, (3.4, 1.9, 1.05, 6.4, -44, 16)), (482.2, (3.5, 1.95, 1.05, 5.6, -50, 14)), (484.8, (3.5, 1.95, 1.05, 5.5, -50, 14)),
-             (486.0, (2.7, 1.8, 0.95, 6.8, -46, 17)), (486.8, (2.7, 1.8, 0.95, 6.8, -45, 17)),
-             (488.2, (4.4, 1.9, 1.05, 5.4, 34, 14)), (491.8, (4.4, 2.0, 1.05, 5.0, 27, 13)), (493.4, (1.6, 1.4, 0.7, 5.4, -44, 22)), (496.0, (1.4, 1.4, 0.75, 4.6, -52, 19)),
-             (497.6, (4.05, 1.75, 1.05, 5.2, 2, 10)), (500.6, (4.05, 1.75, 1.05, 4.7, -6, 9)), (507.6, (4.05, 1.7, 1.08, 3.4, -4, 7)),
-             (509.2, (4.0, 1.9, 1.12, 4.7, -20, 15)), (513.0, (4.0, 1.9, 1.12, 4.3, -30, 14)), (517.0, (3.4, 2.0, 1.0, 7.0, -46, 21)), (520.1, (2.9, 2.0, 1.0, 8.6, -42, 23)),
-             (523.6, (3.1, 2.1, 1.0, 8.2, -37, 23)), (OUT + XF, (2.8, 2.2, 1.2, 12.0, -38, 22))]
+    def cam_zimmer(self, ta, seg=None):
+        """Vier ruhige Einstellungen im Zimmer; dazwischen weiche Ueberblendungen (ZCUTS) statt der frueheren schnellen Schwenks um
+        den Tisch (bis 56 Grad/s – Rueckmeldung 7: nichts Hastiges, niemandem soll schlecht werden). Alle Kameras stehen suedlich
+        des Tisches: Peter bleibt links, Guenter rechts (kein Achsensprung)."""
+        seg = sum(ta >= c for c in ZCUTS) if seg is None else seg
+        K = ([(CUT - XF, (2.8, 2.2, 1.2, 12.0, -38, 22)), (478.6, (3.4, 1.9, 1.05, 6.4, -44, 16)), (482.4, (3.5, 1.95, 1.05, 5.6, -50, 14)), (484.6, (3.5, 1.95, 1.05, 5.5, -50, 14)),
+              (487.8, (2.8, 1.8, 0.95, 6.7, -46, 17))],                                                            # 0: Peter, Doris, dann zurueck auf Frank und Andreas
+             [(486.8, (4.4, 1.9, 1.05, 5.5, 35, 14)), (493.4, (4.4, 2.0, 1.05, 4.9, 26, 13))],                    # 1: Guenter und Petra
+             [(492.4, (1.7, 1.4, 0.7, 5.5, -43, 22)), (497.0, (1.4, 1.4, 0.75, 4.6, -52, 19))],                   # 2: ihre zwei Soehne
+             [(496.0, (4.05, 1.75, 1.05, 5.3, 3, 10)), (500.6, (4.05, 1.75, 1.05, 4.7, -6, 9)), (507.4, (4.05, 1.7, 1.08, 3.5, -4, 7)),       # 3: die zwei Maenner, dann alle acht
+              (510.0, (4.0, 1.9, 1.12, 4.7, -20, 15)), (513.0, (4.0, 1.9, 1.12, 4.3, -30, 14)), (517.4, (3.4, 2.0, 1.0, 7.0, -46, 21)), (520.4, (2.9, 2.0, 1.0, 8.6, -42, 23)),
+              (523.6, (3.1, 2.1, 1.0, 8.2, -37, 23)), (OUT + XF, (2.8, 2.2, 1.2, 12.0, -38, 22))])[seg]
         return campath([(t - A0, v) for t, v in K], ta - A0)
 
     def cam(self, ta):
@@ -207,36 +225,25 @@ class Poessneck:
     # ------------------------------------------------------------------------------------------------ Erde – Mond
     def raum_a(self, ta):
         """Anteil des Erdbilds an der Ueberblendung (0 = Karte, 1 = Erde)."""
-        return ramp(ta, M_AUF + 0.18, M_AUF + 0.32) * (1 - ramp(ta, M_AB + 0.18, M_AB + 0.32))
+        return ramp(ta, M_EIN0, M_EIN1) * (1 - ramp(ta, M_AUS0, M_AUS1))
 
     def raum(self, ta):
-        """'…as far out of reach as the moon': die Kamera reisst vom Grenzpunkt weg, bis Erde und Mond im Bild stehen (1,2 s), und
-        stuerzt zurueck. Groessen von Erde und Mond massstaeblich, ihr Abstand nicht (im Bild so gekennzeichnet)."""
-        R = self.R; cl = lambda u: min(1.0, max(0.0, u))
-        u = (1 - (1 - cl((ta - (M_AUF + 0.16)) / 0.34)) ** 3) * (1 - cl((ta - M_AB) / 0.34) ** 3)      # hinaus: schnell los, hart abgebremst; zurueck: beschleunigt
+        """'…as far out of reach as the moon': Erde (mit dem winzigen gluehenden Grenzpunkt) und Mond stehen ruhig im Bild, die Kamera
+        zieht nur ganz langsam zurueck. Kein Text, keine Zahlen – ein Vergleich, keine Rechnung. Groessen von Erde und Mond
+        massstaeblich, ihr Abstand nicht (Fusszeile)."""
+        R = self.R
         lo, la = math.radians(GRENZE_LL[0]), math.radians(36.0); n = np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)])
         az, el = 270.0 - GRENZE_LL[0], 36.0; c0 = Cam((0, 0, 0), 1.0, az, el); s_, u_ = c0.V[0, :3], c0.V[1, :3]                 # Bildachsen rechts / oben
-        D = 34000.0 * (1.0 + 0.035 * cl((ta - M_DA) / (M_AB - M_DA)))                                                            # in der Standzeit zieht die Kamera ganz leicht weiter
+        D = 34000.0 * (0.90 + 0.10 * ease((ta - M_EIN0) / (M_AUS1 - M_EIN0)))                                                    # ganz langsames Zurueckziehen (10 % in 3 s)
         mitte = s_ * (MOND_AB * 0.47) + u_ * 900.0; mond = s_ * MOND_AB + u_ * 2600.0
-        tg = self.gp * (1 - u) + mitte * u; cam = Cam(tg, math.exp(mix(math.log(1800.0), math.log(D), u)), az, el); o = Overlay(cam)
+        cam = Cam(mitte, D, az, el); o = Overlay(cam)
         R.env.update(sunDir=tuple(n * 0.55 - s_ * 0.62 + u_ * 0.56), sunCol=(1.05, 1.0, 0.92), skyCol=(0.10, 0.13, 0.20), gndCol=(0.05, 0.07, 0.12), stars=0.0, fogCol=(0.012, 0.018, 0.036), zenith=(0.012, 0.018, 0.036))
         R.shadow(None); R.hide = 0.0; R.lights = []
         R.begin(cam, fog=0.0, sky=1.0)
         R.draw(self.erde, glow=(0.012, 0.030, 0.070)); R.draw(self.mondm, I.tr(*mond), glow=(0.02, 0.02, 0.02))
-        rp = cam.dist * 0.0034; pu = 0.9 + 0.1 * math.sin(ta * 9.0)                                                              # der Grenzpunkt: winzig, glueht
-        R.draw(self.gdot, I.tr(*(self.gp * 1.004)) @ I.sc(rp, rp, rp), lit=0, emis=3.6 * pu)
-        a = ramp(ta, M_DA - 0.10, M_DA + 0.02) * (1 - ramp(ta, M_AB - 0.04, M_AB + 0.08))
-        if a > 0.004:
-            q = cam.px(self.gp); e = cam.px((0, 0, 0)); m = cam.px(mond); re = RE / cam.dist * cam.P[1, 1] * H / 2; rm = RM / cam.dist * cam.P[1, 1] * H / 2
-            if q:
-                tx, ty = q[0] - 150, q[1] - 150; o.line([(q[0] - 7, q[1] - 7), (tx + 16, ty + 16), (tx, ty + 16)], RED, 2.0, a * 0.9)
-                o.text((tx - 12, ty - 22), "35 KM", "InterDisplay-Bold.otf", 46, AMBER, a, "r", 1.0); o.text((tx - 12, ty + 32), "TO THE BORDER", "Inter-SemiBold.otf", 19, TEXT_DIM, a, "r", 2.5)
-            if e and m:
-                x0, x1, y = e[0] + re + 26, m[0] - rm - 26, (e[1] + m[1]) / 2; n_ = 26
-                for i in range(n_): o.line([(x0 + (x1 - x0) * i / n_, y), (x0 + (x1 - x0) * (i + 0.55) / n_, y)], (200, 208, 224), 2.0, a * 0.8)
-                o.text(((x0 + x1) / 2, y - 104), "384,400 KM", "InterDisplay-Bold.otf", 46, TEXT, a, "m", 1.0); o.text(((x0 + x1) / 2, y - 44), "TO THE MOON", "Inter-SemiBold.otf", 19, TEXT_DIM, a, "m", 2.5)
-                o.text(((x0 + x1) / 2, y + 16), "distance not to scale", "Inter-Medium.otf", 17, TEXT_DIM, a, "m", 0.5)
-            o.note("Earth and Moon: sizes to scale, distance not to scale · land outlines: Natural Earth", a)
+        rp = cam.dist * 0.0034                                                                                                   # der Grenzpunkt: winzig, glueht ruhig
+        R.draw(self.gdot, I.tr(*(self.gp * 1.004)) @ I.sc(rp, rp, rp), lit=0, emis=3.4)
+        o.note("Earth and Moon: sizes to scale, distance not to scale · land outlines: Natural Earth", pulse(ta, M_EIN0 + 0.3, M_AUS1 - 0.3, 0.5, 0.5))
         return R.end(o.im if o.used else None, bloom=1.25, thr=0.8, vig=0.45)
 
     # ------------------------------------------------------------------------------------------------ Karte / Stadt
@@ -293,9 +300,12 @@ class Poessneck:
     def zimmer(self, ta, cam, fade=1.0):
         R, hm = self.R, self.heim; o = Overlay(cam)
         cold = ramp(ta, 520.1, 522.6)                                                         # "from that evening on they're criminals": das Licht wird kuehl
-        pose = "leise" if 500.3 <= ta < 508.1 else "rede" if 508.1 <= ta < 520.3 else "alltag"
-        self.leben.update(ta, [hm._mesh(pose, k) for k in ADULTS if not (pose == "rede" and k in ("peter", "guenter"))] + [hm.fig[k] for k in KIDS])
-        hm.begin(cam, pose, subst={k: hm.geste(k, ta) for k in ("peter", "guenter")} if pose == "rede" else None, cold=cold)
+        # Haltungen der vier am Tisch: weiche Wechsel (kein Sprung), bei "we want out" fast still – Guenter hebt einmal leicht die
+        # Unterarme ("we want out", 508,2–511,7), Peter nickt einmal langsam ("…and they decide: we're going", 514,6–516,9), Petra nickt
+        # kaum merklich bei "all eight of us" (Rueckmeldung 7: Gesten dezent, nie im Gleichtakt)
+        self.leben.regie = lambda key, x, y, a, t_: a_heim.verlauf(PLAN, key, x, y, a, t_, GEST)
+        self.leben.update(ta, [hm._mesh("alltag", k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
+        hm.begin(cam, "alltag", cold=cold)
         G = lambda a, b, k=0.42: pulse(ta, a, b, 0.35, 0.9) * k
         men = max(G(496.3, 500.6), G(500.6, 507.9, 0.26)); four = G(513.0, 517.0, 0.30); all8 = G(517.0, 520.0, 0.40)
         kind = G(523.7, OUT, 0.42)                                                            # "if a child says something at school"
@@ -312,16 +322,14 @@ class Poessneck:
         label(o, cam, hm.head("guenter"), [("GÜNTER WETZEL", 26, TEXT, 1), ("early 20s", 18, TEXT_DIM, r(488.0)), ("bricklayer", 18, TEXT_DIM, r(489.5))], P(487.4, 493.0))
         label(o, cam, hm.head("petra"), [("PETRA", 24, TEXT, 1), ("his wife", 17, TEXT_DIM, 1)], P(490.9, 493.0), dy=110, dx=150)
         label(o, cam, hm.head("peter", "leise"), [("PETER", 22, TEXT, 1)], P(497.0, 500.2)); label(o, cam, hm.head("guenter", "leise"), [("GÜNTER", 22, TEXT, 1)], P(497.0, 500.2))
-        Z.zeitstrahl(o, ta, 510.2, 519.9, [Z.M("mauer", 510.4, TEXT_DIM)], jetzt=(Z.D["idee"], Z.TXT["idee"]), von=1961, bis=1980)
+        # Zeitstrahl der Mauer (wie c05): wann sie gebaut wurde, wann sie aufgeht (das weiss der Zuschauer seit c05) – und wo dazwischen dieser Abend liegt
+        Z.zeitstrahl(o, ta, 510.2, 519.9, [Z.M("mauer", 510.5), Z.M("mauerfall", 510.9, TEXT_DIM)], jetzt=(Z.D["idee"], Z.TXT["idee"]), jetzt_sub="THE DECISION: WE'RE GOING", von=1958.0, bis=1993.0)
         o.picture("a-schule", ta, 523.8, OUT - 0.2, "r", 560, 230)
         o.note("Staged scene: interior and figures are generic models – not the real rooms or people; seating, clothing and who sat where are assumed", pulse(ta, CUT + 0.5, 509.8) + pulse(ta, 520.4, OUT - 0.3))
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        ta = t + A0
-        if M_AUF <= ta < M_DA or M_AB <= ta < M_ZU + 0.1:                                     # Riss: fuenf Teilbilder je Bild (Bewegungsunschaerfe statt Ruckeln)
-            return (sum(self.bild(t + dt).astype(np.float32) for dt in (-0.013, -0.0065, 0.0, 0.0065, 0.013)) / 5.0 + 0.5).astype(np.uint8)
         return self.bild(t)
 
     def bild(self, t):
@@ -329,9 +337,13 @@ class Poessneck:
         s = self.raum_a(ta)
         if s >= 0.999: return self.raum(ta)
         if s > 0.001: return blende(self.karte(ta, self.cam_karte(ta)), self.raum(ta), s)
+        if abs(ta - KCUT) < KXF: return blende(self.karte(ta, self.cam_karte(ta, 0)), self.karte(ta, self.cam_karte(ta, 1)), ease(ramp(ta, KCUT - KXF, KCUT + KXF)))
         if ta <= CUT - XF: return self.karte(ta, self.cam_karte(ta), fade)
         if ta < CUT + XF: return blende(self.karte(ta, self.cam_karte(ta)), self.zimmer(ta, self.cam_zimmer(ta)), ease(ramp(ta, CUT - XF, CUT + XF)))
-        if ta <= OUT - XF: return self.zimmer(ta, self.cam_zimmer(ta), fade)
+        if ta <= OUT - XF:
+            for i, c in enumerate(ZCUTS):
+                if abs(ta - c) < ZXF: return blende(self.zimmer(ta, self.cam_zimmer(ta, i), fade), self.zimmer(ta, self.cam_zimmer(ta, i + 1), fade), ease(ramp(ta, c - ZXF, c + ZXF)))
+            return self.zimmer(ta, self.cam_zimmer(ta), fade)
         if ta < OUT + XF: return blende(self.zimmer(ta, self.cam_zimmer(ta)), self.karte(ta, self.cam_karte(ta), aussen=True), ease(ramp(ta, OUT - XF, OUT + XF)))
         return self.karte(ta, self.cam_karte(ta), fade, aussen=True)
 

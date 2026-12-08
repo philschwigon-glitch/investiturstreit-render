@@ -76,22 +76,13 @@ def fig(g, key, x, y, ang, z=0.0, **kw):
     f = I.cast(key, **kw); I.put(g, f, x, y, z, ang); return (x, y, z + float(f.head[2]) + 0.24)
 
 def crew8():
-    """Acht Figuren auf der Plattform wie im Cold Open (allgemeine Modelle, Stellung angenommen), Frank getrennt: er kniet an der Ecke
-    des haltenden Seils. -> (Geo der sieben, Geo Frank, Kopfpunkt Frank). Alle Koepfe und Haende bleiben unter 2,4 m (Oeffnung: 3,4 m)."""
-    z = 0.16; out = lambda x, y: math.atan2(y, x); g, fr = Geo(), Geo()
-    def at(g_, f, x, y, ang, dz=0.0, fx=0.0, fy=0.0):
-        c, s_ = math.cos(ang), math.sin(ang); I.put(g_, f, x + c * fx - s_ * fy, y + s_ * fx + c * fy, z + dz, ang)
-    C = lambda deg, rad=0.66: (rad * math.cos(math.radians(deg - 90)), rad * math.sin(math.radians(deg - 90)))
-    x, y = C(135); at(g, I.cast("peter", arms=((0.25, 0.5), (1.9, 0.6)), nod=-0.45), x, y, out(-x, -y))
-    x, y = C(-90, 0.56); at(g, I.cast("guenter", arms=((1.0, 0.75), (0.3, 0.5)), turn=0.6), x, y, out(x, y))
-    x, y = C(92, 0.58); a = out(x, y); at(g, I.cast("doris", arms=((0.95, 1.45), (0.95, 1.45)), nod=0.35, lean=0.06), x, y, a)
-    at(g, I.cast("baby", sit=True, seat=0.0, arms=((1.5, 0.5), (1.5, 0.5)), nod=0.2, lean=0.15, legs_fwd=0.30), x, y, a + math.pi, dz=0.92, fx=-0.30, fy=0.03)
-    x, y = C(-45); at(g, I.cast("petra", arms=((0.75, 0.5), (0.3, 0.5)), spread=0.35, nod=0.45, lean=0.12, turn=0.5), x, y, out(x, y))
-    x, y = C(-4, 0.60); at(g, I.cast("sohn", arms=((0.2, 0.3), (1.3, 0.6)), nod=0.1), x, y, out(x, y))
-    x, y = C(-135, 0.70); at(g, I.cast("andreas", arms=((1.2, 0.6), (1.2, 0.6)), lean=0.1, turn=-0.45, nod=-0.1), x, y, out(x, y))
-    x, y = 0.36, -0.40; a = out(CORN[HOLD][0] - x, CORN[HOLD][1] - y)
-    f = I.cast("frank", lean=0.22, nod=0.3, reach=(I.lokal((CORN[HOLD][0] - 0.02, CORN[HOLD][1] + 0.10, 0.80), x, y, 0, a), I.lokal((CORN[HOLD][0] - 0.10, CORN[HOLD][1] + 0.02, 0.92), x, y, 0, a)))
-    at(fr, f, x, y, a); return g, fr, (x, y, z + float(f.head[2]) + 0.24)
+    """Acht Figuren auf der Plattform: gemeinsame Aufstellung aus modelle.gruppe() (alle INNERHALB der Waescheleine; Rueckmeldung 7),
+    Frank getrennt: er kniet an der Ecke des haltenden Seils. -> (Geo der sieben, Geo Frank, Kopfpunkt Frank).
+    Alle Koepfe und Haende bleiben unter 2,4 m (Oeffnung: 3,4 m). Allgemeine Modelle, Stellung angenommen."""
+    G = mo.gruppe(frank="seil"); g = Geo(); fr = G.pop("frank")
+    for x in G.values(): I.add(g, x)
+    P = fr.data()[:, :3]; top = P[np.argmax(P[:, 2])]
+    return g, fr, (0.41, -0.45, float(top[2]) + 0.14)
 
 def brandfleck():
     """Das Brandloch als Flaechen auf der Huelle (im Modellraum der Huelle, um BURN): Loch (dunkel, man sieht ins Innere), verkohlter
@@ -198,6 +189,16 @@ class Start:
                                                                 (1320.4, sh(0, 0, h + 11, 72, -72, 4)), (1322.6, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.4, 20, -58, -8)), (1327.8, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.6, 17, -42, -6)),
                                                                 (1330.6, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 6.0, 15.5, -28, -4)), (1334.6, sh(0, 0, h + 9, 44, -10, 3)), (A1, sh(0, 0, h + 13, 70, 4, 2))]))]
 
+        # Feste Sichtschneisen statt R.hide (Rueckmeldung 7, Block 2): die Kameras aller Lichtungs-Einstellungen einmal abtasten und die
+        # Baeume, die im Weg stuenden, von Anfang an weglassen – kein Baum schrumpft oder versinkt mehr, wenn die Kamera schwenkt.
+        self._probe = True; S = self.SHOTS
+        for (t0, fn), t1 in zip(S[3:], [q[0] for q in S[4:]] + [A1]):
+            cams = [fn(float(t)) for t in np.arange(t0 - XF, t1 + XF + 0.05, 0.1)]; brenn = t0 == C_BURN
+            co.lichten([c for c in cams if c.dist < 1500 and not (brenn and c.dist > 26.0)], 14.0)
+            if brenn: co.lichten([c for c in cams if c.dist > 26.0], 27.0)             # beim Aufrichten breiter: kein Baum im Vordergrund schneidet die schwenkende Huelle
+        self._probe = False
+        self.nah.sichtfrei(dist=42, el=14, seite=26)                                    # Nahfahrt: Baeume in der Sichtachse der mitfahrenden Kamera fehlen von Anfang an
+
     def lift(self, ta):
         return 26.0 * ramp(ta, 1334.8, A1 + 2.0) ** 2 + 1.2 * ramp(ta, 1325.2, 1327.0)
 
@@ -254,7 +255,7 @@ class Start:
     # ---- Nahfahrt: Wagen mit Haenger, das Moped dahinter, auf Nebenstrassen durch den Wald
     def s_nah(self, ta):
         R, U, n = self.R, self.U, self.nah; R.tiles = []; R.shadow(None); R.zs, R.z0 = 1.0, 0.0; cam = n.cam(ta, dist=42, el=14, seite=26); self._cam = cam; o = Overlay(cam)
-        R.hide = 12.0; R.lights = [n.licht(ta)]; self._welt(cam, ta, 1.0); n.draw(cam, ta); R.hide = 0.0
+        R.hide = 0.0; R.lights = [n.licht(ta)]; self._welt(cam, ta, 1.0); n.draw(cam, ta)
         s = n.s(ta) - 17.0; p = n.at(s); ang = n.richtung(s); sv = float(np.interp(s, n.d, n.spur_m)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv
         zb = float(np.asarray(U.hz(np.array([p[0]]), np.array([p[1]]))).ravel()[0]) + 0.97                       # Reifen auf dem Strassenband, leichtes Federn
         I.schatten(R, cam, [(p[0], p[1], zb, 1.3, 0.6, ang)], 0.55, hub=0.03); R.draw(self.moped, I.place(p[0], p[1], zb + 0.02 + 0.008 * math.sin(8.1 * ta), ang))
@@ -277,6 +278,7 @@ class Start:
         R, co, h0, hz = self.R, self.co, self.h0, self.hz; R_, cam, o, P = self._start(ta, K)
         lift = self.lift(ta)
         if lift > 0: cam = Cam((cam.target[0], cam.target[1], cam.target[2] + lift), cam.dist, cam.az, cam.el); self._cam = cam; o = Overlay(cam)
+        if getattr(self, "_probe", False): return cam                                   # nur die Kamera (fuer die Sichtschneisen im __init__)
         d = cam.dist; G = lambda a, b, k=0.5, col=AM: tuple(c * k * max(pulse(ta, a, b, 0.3, 0.8), 0.0) for c in col)
         R.env.update(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065), stars=1.0)
         flick = 0.95 + 0.05 * math.sin(ta * 9.0) * math.sin(ta * 3.1)             # ruhiges Flackern (kein Flimmern des ganzen Bildes)
@@ -286,8 +288,7 @@ class Start:
         tilt = math.radians(20.0) * ramp(ta, C_TILT + 0.1, 1320.4) * (1 - ramp(ta, 1324.7, 1326.0))
         burn = ramp(ta, 1320.4, 1322.6) * (1 - ramp(ta, 1328.4, 1330.6)); hole = ramp(ta, 1321.0, 1330.0)
         zs = 1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)
-        R.hide = 14.0 * ramp(d, 12.0, 26.0) if d < 400 else 0.0                      # Schneise durch den Wald
-        if tab == "brenn": R.hide = max(R.hide, 27.0 * ramp(d, 26.0, 46.0))             # beim Aufrichten breiter: kein Baum im Vordergrund schneidet die schwenkende Huelle (Rueckmeldung 6, Punkt 25)
+        R.hide = 0.0                                                                 # feste Sichtschneisen (co.lichten im __init__) statt Schrumpfen je Bild
         cx, cy, ca = CAR; arrive = ramp(ta, C_CLEAR - 0.9, 1273.2) if tab == "an" else 1.0; lamps = 1 - ramp(ta, 1273.5, 1274.0) if tab == "an" else 0.0
         back = 30.0 * (1 - arrive); px_, py_ = cx - back * math.cos(ca), cy - back * math.sin(ca); mx, my = MOPED[0] - back * math.cos(ca), MOPED[1] - back * math.sin(ca)
         Mc = self.T @ umland.place(px_, py_, hz(px_, py_), ca); Mm = self.T @ umland.place(mx, my, hz(mx, my), ca)

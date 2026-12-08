@@ -25,6 +25,8 @@ PAUSEN = [
 # STUMM (ta0, ta1): dieser Teil des Sprechertons wird stumm (25-ms-Blenden), Bild und Zeit bleiben. Fuer Sprecher-Schnittfehler.
 STUMM = [
     (293.40, 294.38),   # Rueckmeldung 6 Punkt 14: abgeschnittenes erstes "Then" (80 ms bei 293,9) vor "then a strip" – nach Pegelverlauf bestimmt, nicht gehoert
+    (1582.05, 1582.30),  # Rueckmeldung 7 Block 2 (19:11): abgeschnittenes erstes "then" (44 ms bei 1582,121-1582,165, Spitze -11 dBFS, davor Raumstille
+                        # ab 1581,54, danach digitale Null bis 1582,66 = Beginn von "then the state changes its rules") – nach Pegelverlauf, nicht gehoert
 ]
 STREICH = [
     # (ta0, ta1) – erst nach Freigabe der Streichliste durch den Nutzer eintragen
