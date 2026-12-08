@@ -140,7 +140,7 @@ class ColdOpen:
                 R.draw(m, lit=0, tint=(*c, 1), zs=1, alpha=min(far, 0.9999) if far < 1 else 1.0)
             R.ctx.enable(moderngl.DEPTH_TEST)
         # Umland: Staedte als Lichter, Strassen, Grenze durchgehend (nicht in den Naheinstellungen am Ballon)
-        if d > 600:
+        if d > 600 and t > 29.0:                                     # nicht im Anflug am Anfang (Strassen am Horizont)
             self.um.draw(cam, 1.0, ta=t, tint=0.0, roads=0.8, lights=1.0 - far, border=0.0, outline=0.0)
             pu = 0.85 + 0.15 * math.sin(t * 3.0)
             if far < 1 and bord > 0:
