@@ -1,0 +1,5 @@
+# Rückmeldung 3 (wörtlich)
+
+Kurzes Update: Der Roben-Satz ist korrigiert (just from his robes, weil der Hohepriester die Gewänder laut Josephus nur beim Opfern trug). Dafür wurde der Abschnitt 0:00 bis 1:04 neu eingesprochen, die neue Tonspur ist Kaiphas_komplett_v2.mp3 (anbei, bitte audio/Kaiphas_komplett.mp3 damit ersetzen). Ab 1:04 ist alles identisch, nur 2,13 s früher. Am Anfang (0:00 bis 0:36) sind die Pausen etwas kürzer, dort also keinen festen Versatz nehmen. Anbei worte-scribe-v2.tsv mit den passenden Wortzeiten, bitte statt der vorigen worte.tsv verwenden. Cue 16 lautet jetzt just from his robes. Für c00 heißt das: Die Einblendungen auf die neuen Zeiten legen, und bei den Roben keine Kleidung von Kaiphas zeigen, sondern die Übergabe der Gewänder in der Burg Antonia.
+
+Noch etwas: Dein Speicher für diese Sitzung ist fast voll. Bitte schreib, bevor er automatisch komprimiert, eine Übergabedatei sarajevo-test/claude/kaiphas/UEBERGABE.md und committe sie auf claude/kaiphas-video. [...] Sag Bescheid, wenn sie steht, dann starten wir eine neue Sitzung, die als Erstes diese Datei liest.
