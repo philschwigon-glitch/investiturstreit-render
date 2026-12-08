@@ -55,9 +55,9 @@ class Spuren:
         I.put(g, I.cast("doris", arms=((0.5, 1.9), (0.2, 0.3)), lean=0.12, nod=0.4, turn=0.2), x - 0.55, y + 0.60, 0, a - 0.25)
         so = an["sofa"]; I.put(g, I.cast("frank", sit=True, seat=0.47, reach=((0.24, 0.11, 0.67), (0.24, -0.11, 0.67)), lean=0.12, turn=-0.5), so[1][0], so[1][1] - 0.25, 0, so[1][2])
         I.put(g, I.cast("andreas", sit=True, seat=0.47, reach=((0.20, 0.09, 0.64), (0.20, -0.09, 0.64)), lean=0.05, turn=-0.6), so[2][0], so[2][1] + 0.05, 0, so[2][2]); self.paper_fam = R.mesh(g)
-        self.zeitung = R.mesh(druck(PW, PH, lambda U, V: zeitung_ton(U, V, True), 124, 92, woelb=fold))
+        self.zeitung = R.mesh(druck(PW, PH, lambda U, V: zeitung_ton(U, V, True), 186, 138, woelb=fold))
         hl = lambda U, V: zeitung_ton(0.212 + (U - 0.5) * 0.258, 0.445 + (V - 0.5) * 0.41, True)
-        self.z_baro = R.mesh(I.add(Geo(), druck(0.258 * PW, 0.41 * PH, hl, 32, 38), I.tr((0.212 - 0.5) * PW, (0.445 - 0.5) * PH, 0.03 * (1 - 0.576) - 0.006)))
+        self.z_baro = R.mesh(I.add(Geo(), druck(0.258 * PW, 0.41 * PH, hl, 96, 114), I.tr((0.212 - 0.5) * PW, (0.445 - 0.5) * PH, 0.03 * (1 - 0.576) - 0.006)))
         g = Geo(); I.put(g, I.cast("peter", kneel=True, lean=0.30, nod=0.2, reach=((0.40, 0.20, 0.46), (0.47, -0.04, 0.52))), 4.25, 3.9, 0, 0.0); I.put(g, I.cast("doris", arms=((0.5, 1.7), (0.5, 1.7)), nod=0.3), 3.6, 3.1, 0, 0.6)
         g.box((4.42, 3.42, 0.0), (4.64, 3.72, 0.05), (0.88, 0.86, 0.78)); I.put(g, I.paper(), 4.56, 3.60, 0.06, 0.5)            # Papierstapel (ein Block + ein Blatt, 1 cm Luft)
         I.put(g, I.cloth(0.7, 0.4, TAFF, 0.04, 6), 4.3, 4.15, 0.0, 0.3); self.burn = R.mesh(g)
@@ -71,12 +71,12 @@ class Spuren:
         pins = [(2.5 + rng.uniform(0.15, 1.55), 0.95 + rng.uniform(0.15, 1.05)) for _ in range(12)]
         for x, z in pins: g.sphere((x, 4.56, z), 0.028, (0.9, 0.25, 0.2), 1.0, 8, 6)                                   # nur Nadeln (duenne Faeden flimmerten)
         g.revolve([(0.0, 0.0), (0.09, 0.0), (0.08, 0.02), (0.012, 0.03), (0.012, 0.30)], 10, (0.2, 0.2, 0.22), center=(DX + 0.72, DY + 0.30, DZ)); g.revolve([(0.13, 0.26), (0.05, 0.36)], 12, (0.25, 0.36, 0.30), 0.3, center=(DX + 0.66, DY + 0.26, DZ)); g.sphere((DX + 0.66, DY + 0.26, DZ + 0.27), 0.035, (1.0, 0.9, 0.65), 4.0, 8, 6)
-        g.box((DX + 0.45, DY - 0.36, DZ), (DX + 0.70, DY - 0.16, DZ + 0.09), (0.10, 0.10, 0.11)); g.box((DX + 0.43, DY - 0.30, DZ + 0.09), (DX + 0.72, DY - 0.22, DZ + 0.13), (0.10, 0.10, 0.11))    # Telefon
+        g.box((DX - 0.56, DY + 0.16, DZ), (DX - 0.31, DY + 0.36, DZ + 0.09), (0.10, 0.10, 0.11)); g.box((DX - 0.58, DY + 0.22, DZ + 0.09), (DX - 0.29, DY + 0.30, DZ + 0.13), (0.10, 0.10, 0.11))    # Telefon
         g.box((DX - 0.83, DY + 0.12, DZ), (DX - 0.61, DY + 0.42, DZ + 0.035), (0.86, 0.84, 0.76))                       # Aktenstapel als ein Block
         I.put(g, I.chair(I.WOOD_D), DX, DY + 0.75, 0, -math.pi / 2); I.put(g, I.lamp_ceiling(col=(0.80, 0.82, 0.74)), 3.0, 2.0)
         suit = lambda c, **kw: I.figur(1.78, coat=c, legs=(0.18, 0.18, 0.20), hair=(0.18, 0.15, 0.12), **kw)
         I.put(g, suit((0.30, 0.31, 0.34), sit=True, reach=((0.34, 0.17, DZ + 0.05), (0.34, -0.17, DZ + 0.05)), lean=0.14, nod=0.35), DX, DY + 0.70, 0, -math.pi / 2)
-        I.put(g, suit((0.36, 0.33, 0.28), reach=(I.lokal((DX - 0.52, DY + 0.36, DZ + 0.05), DX - 0.95, DY + 0.80, 0, -0.9), None), arms=((0.2, 0.3), (0.2, 0.3)), lean=0.22, nod=0.3), DX - 0.95, DY + 0.80, 0, -0.9); I.put(g, coat_man(arms=((0.2, 0.3), (0.2, 0.3)), turn=0.4), 1.3, 2.9, 0, -0.3)
+        I.put(g, suit((0.36, 0.33, 0.28), reach=(I.lokal((DX - 0.72, DY + 0.30, DZ + 0.085), DX - 0.95, DY + 0.80, 0, -0.9), None), arms=((0.2, 0.3), (0.2, 0.3)), lean=0.22, nod=0.3), DX - 0.95, DY + 0.80, 0, -0.9); I.put(g, coat_man(arms=((0.2, 0.3), (0.2, 0.3)), turn=0.4), 1.3, 2.9, 0, -0.3)
         self.office = R.mesh(g)
         # Fundstuecke auf dem Schreibtisch (Ursprung = Tischmitte auf der Platte)
         self.M_d = I.tr(DX, DY - 0.12, DZ); self.fab = R.mesh(I.put(Geo(), I.cloth(0.34, 0.24, TAFF, 0.012, 7, 14, 8), -0.78, 0.0, 0.0))
@@ -132,7 +132,7 @@ class Spuren:
         for k in range(25): I.limb(g, (sx[k], sy[k], CH + 0.0095), (sx[k + 1], sy[k + 1], CH + 0.0095), 0.0011, 0.0011, (0.10, 0.12, 0.34), 5)
         self.strokes = R.mesh(g)
         # ---- Rezepte (Sinnbild)
-        g = Geo(); g.quads([[(XG - 900, -900, -0.01), (XG + 900, -900, -0.01), (XG + 900, 900, -0.01), (XG - 900, 900, -0.01)]], (0.11, 0.13, 0.17)); self.floor = R.mesh(g)
+        g = Geo(); g.quads([[(XG - 900, -900, -0.01), (XG + 900, -900, -0.01), (XG + 900, 900, -0.01), (XG - 900, 900, -0.01)]], (0.10, 0.13, 0.22)); self.floor = R.mesh(g)
         g = I.add(Geo(), druck(0.84, 0.56, lambda U, V: felder(U, V, (0.80, 0.82, 0.86), [(0.10, 0.70, 0.62, 0.82, (0.35, 0.38, 0.45)), (0.10, 0.44, 0.86, 0.52, (0.45, 0.48, 0.55))]), 7, 9), I.tr(0, 0, 0.03))   # Karte = eine Flaeche
         ix, iy = np.meshgrid(np.arange(NX), np.arange(NY)); self.cx = (XG - NX / 2 + ix.ravel() + 0.5).astype(np.float32); self.cy = ((iy.ravel() - NY / 2 + 0.5) * 0.7).astype(np.float32)
         self.cards = R.mesh(g, np.zeros((NX * NY, 7), np.float32)); self.jit = rng.uniform(0.85, 1.05, NX * NY).astype(np.float32)
@@ -154,13 +154,13 @@ class Spuren:
               (C_OFF, (3.0, 2.3, 1.0, 8.6, -24, 22)), (C_FAB, (3.0, 2.3, 1.0, 7.0, -44, 18)),
               (C_FAB, dk(-0.6, 0.0, 1.5, -30, 34)), (C_MAP, dk(-0.62, 0.0, 0.95, -14, 40)),
               (C_MAP, (L[0], L[1] + 3000, 500, 20000, 0, 42)), (1083.9, (L[0], L[1] + 8000, 300, 42000, 0, 46)), (1088.6, (mx, my + 5000, 0, 330000, 0, 58)), (C_SHOP, (mx, my + 9000, 0, 345000, 3, 60)),
-              (C_SHOP, look((XS + 2.3, -2.9, 1.75), (XS + 0.1, 0.25, 1.12), 34)), (1092.3, look((XS - 0.34, -0.20, 1.42), (cq[0] - 0.01, cq[1] - 0.01, CH), 34)), (C_PILL, look((XS - 0.30, -0.16, 1.36), (cq[0] - 0.01, cq[1] - 0.01, CH), 34)),
+              (C_SHOP, look((XS - 2.5, -1.7, 1.95), (XS + 0.15, 0.25, 1.08), 34)), (1092.3, look((XS - 0.40, 0.50, 1.40), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)), (C_PILL, look((XS - 0.34, 0.50, 1.34), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)),
               (C_PILL, dk(-0.3, -0.03, 1.3, -34, 32)), (C_GRID, dk(-0.31, -0.03, 0.62, -10, 40)),
-              (C_GRID, (XG - 20, 0, 0, 34, -24, 30)), (1108.0, (XG + 4, 0, 0, 70, 6, 44)), (C_OBJ, (XG + 24, 4, 0, 30, 14, 36)),
+              (C_GRID, (XG - 16, 0, 0, 40, -20, 32)), (C_OBJ, (XG + 16, 3, 0, 50, 4, 40)),
               (C_OBJ, dk(0.21, -0.03, 1.25, -26, 30)), (1117.6, dk(0.21, -0.03, 0.88, 8, 36)), (1121.2, dk(0.21, 0.0, 1.22, 4, 60)), (C_HOME, dk(0.21, 0.0, 1.10, -4, 64)),   # eine Fahrt: von den Fundstuecken hinauf auf die Zeitungsseite
               (C_HOME, (3.5, 1.9, 1.05, 7.2, -30, 17)), (C_READ, (3.6, 1.8, 1.08, 5.6, -46, 15)),
-              (C_READ, look((self.PM[0, 3] - 0.52, self.PM[1, 3] - 0.42, 1.74), zc, 30)), (C_BURN, look((self.PM[0, 3] - 0.40, self.PM[1, 3] - 0.38, 1.66), zc, 30)),
-              (C_BURN, (4.4, 3.5, 0.8, 5.6, -10, 20)), (C_CAR, (4.5, 3.6, 0.75, 4.6, -26, 16)),
+              (C_READ, look((self.PM[0, 3] - 0.50, self.PM[1, 3] - 0.56, 1.78), zc, 30)), (C_BURN, look((self.PM[0, 3] - 0.38, self.PM[1, 3] - 0.52, 1.70), zc, 30)),
+              (C_BURN, (4.5, 3.6, 0.7, 5.6, -12, 30)), (C_CAR, (4.6, 3.7, 0.65, 4.6, -26, 25)),
               (C_CAR, look((15.5, -20.5, 2.6), (7.0, -11.5, 1.2))), (C_END, look((14.5, -20.0, 2.3), (7.6, -11.8, 1.2))),
               (C_END, (px + 20000, py + 30000, 0, 230000, 0, 54)), (1147.2, (hs[0], hs[1], hs[2], 5000, 10, 40)), (1149.6, (hs[0], hs[1], hs[2], 500, 22, 31)), (A1, (hs[0], hs[1], hs[2], 460, 24, 30))]
         return campath(Kk, ta)
@@ -249,7 +249,7 @@ class Spuren:
         # ---------------------------------------------------------------- Dienstzimmer / Schreibtisch
         close = ta >= C_FAB; M = self.M_d; Mo = self.M_o
         orte.licht(R, dict(lampe=(3.0, 2.0, 1.75), groesse=(6.0, 4.6)), [self.office, (self.fab, M), (self.pill, M), (self.baro, Mo), (self.knife, Mo), (self.pliers, Mo)], kraft=0.9)
-        R.lights = R.lights[:3] + [((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.42, 0.34, 0.22))]
+        R.lights = R.lights[:3] + [((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.22, 0.18, 0.12))]
         R.begin(cam, fog=0.0, innen=True); R.draw(self.office)
         R.draw(self.fab, M, glow=G(1076.6, C_MAP, 0.22)); R.draw(self.pill, M, glow=G(1096.4, C_GRID, 0.16))
         pg = ramp(ta, 1118.3, 1119.5)

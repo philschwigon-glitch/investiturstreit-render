@@ -49,8 +49,8 @@ def pose(name, key, x, y, a, u=0.0):
         return dict(lean=0.20, nod=0.42, turn=tn, reach=(_S(key, 1), _S(key, -1)))
     if name == "skizze":                                 # ueber das Blatt gebeugt: einer zeichnet, einer zeigt
         tn = _zu(x, y, a, BLATT)
-        if key == "peter": return dict(lean=0.30, nod=0.36, turn=tn, reach=(_T(1, 0.36, 0.20), L((BLATT[0] - 0.06, BLATT[1] - 0.06, TZ + 0.06))))
-        if key == "guenter": return dict(lean=0.28, nod=0.36, turn=tn, reach=(L((BLATT[0] + 0.10, BLATT[1] + 0.02, TZ + 0.06)), _T(-1, 0.36, 0.20)))
+        if key == "peter": return dict(lean=0.30, nod=0.36, turn=tn, reach=(_T(1, 0.34, 0.22), L((BLATT[0] - 0.09, BLATT[1] - 0.03, TZ + 0.058))))
+        if key == "guenter": return dict(lean=0.22, nod=0.38, turn=tn, reach=(_T(1, 0.33, 0.21), _T(-1, 0.33, 0.21)))      # Haende an der eigenen Tischkante (kein Haendchenhalten)
         return dict(lean=0.06, nod=0.10, turn=_zu(x, y, a, BLATT) * 0.7, reach=(_S(key, 1), _S(key, -1)))
     raise KeyError(name)
 

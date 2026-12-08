@@ -122,7 +122,7 @@ class Fund:
               (C_KNOW, (L[0], L[1] + 4000, 500, 26000, 0, 44)), (1035.0, (L[0] + 10000, L[1] + 40000, 0, 240000, 0, 56)), (C_GO, (60000, 150000, 0, 780000, 0, 68)),
               (C_GO, (hs[0] + 40, hs[1] + 60, hs[2], 620, 24, 36)), (C_DOOR, (hw[0] - 40, hw[1] - 10, hw[2], 360, 50, 30)),
               (C_DOOR, look((4.2, -12.6, 1.75), (0, -5.6, 1.55))), (C_ROOM, look((3.3, -11.0, 1.7), (0, -5.6, 1.5))),
-              (C_ROOM, (*ga["mitte"], 8.4, -26, 19)), (C_IF, (*ga["mitte"], 7.4, -44, 16)),
+              (C_ROOM, (*ga["mitte"], 6.8, -26, 19)), (C_IF, (*ga["mitte"], 6.0, -44, 16)),
               (C_IF, look((5.0, -12.2, 1.8), (0.0, -6.4, 1.5))), (C_ROOM2, look((4.2, -11.4, 1.75), (0.1, -6.4, 1.45))),
               (C_ROOM2, (2.5, 1.8, 1.15, 6.2, -50, 13)), (C_35, (2.4, 1.8, 1.15, 5.4, -62, 11)),
               (C_35, (px, py - 300, hp, 2600, 176, 34)), (1060.4, (px, py - 9000, hp, 34000, 180, 30)), (A1, (px, py - 15000, hp, 50000, 184, 36))]
@@ -152,7 +152,7 @@ class Fund:
             U.labels(o, cam, 0.9, big=("Pößneck",))
             o.tag(L3, "LANDING SITE", P(A0 + 0.5, 999.0), 120, 70, 22, RED, sub="180 m from the border")
             h = int(9 * u1 + 0.001)
-            if u2 <= 0: o.tag((p[0], p[1], p[2] + 10), "%d HOUR%s" % (h, "" if h == 1 else "S"), P(A0 + 0.8, 999.4), -90, -60, 30, AMBER, sub="5.5 km" if ta > 996.1 else None)
+            if u2 <= 0: o.tag((p[0], p[1], p[2] + 10), "%d HOUR%s" % (h, "" if h == 1 else "S"), P(A0 + 0.8, 999.4) * (h >= 1), -90, -60, 30, AMBER, sub="5.5 km" if ta > 996.1 else None)
             else: o.tag((p[0], p[1], p[2] + 10), "14 KM ON FOOT", P(999.5, C_DRIVE - 0.3), -90, -60, 28, AMBER)
             o.tag((cp[0], cp[1], cp[2] + 30), "THE CAR", P(1001.8, C_DRIVE - 0.3), 90, -50, 26, TEXT)
             o.note("Landing site, route on foot and parking place are approximate (not documented precisely) · roads and towns: today's map", P(A0 + 0.6, C_DRIVE - 0.4, 0.4, 0.4))

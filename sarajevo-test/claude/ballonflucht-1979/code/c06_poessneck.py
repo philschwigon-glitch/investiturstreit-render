@@ -154,7 +154,7 @@ class Poessneck:
         gr = ramp(ta, 456.4, 458.4)
         U.draw(cam, ta=ta, border=gr if ta < 470 else 1.0, lights=0)
         if na > 0 and (hl > 0 or aussen):
-            R.draw(self.home[d < 75.0], glow=tuple(c * (0.25 + 0.35 * hl) * (1 - 0.8 * aus) for c in AM), emis=1.0 - 0.9 * aus)
+            R.draw(self.home[d < (45.0 if aussen else 75.0)], glow=tuple(c * (0.25 + 0.35 * hl) * (1 - 0.8 * aus) for c in AM), emis=1.0 - 0.9 * aus)
             if not aussen: R.draw(self.cones, lit=0, alpha=0.13 * hl * ramp(d, 700, 1800), depth_write=False)
         wy = ramp(ta, 459.6, 462.4) * (1 - ramp(ta, 470.0, 471.0))
         if wy > 0 and not aussen: R.line(self.way, AMBER, 3.6, 1 - ramp(ta, 470.0, 471.0), 2.0, to=ramp(ta, 459.6, 462.4), dash=700.0, depth=False)

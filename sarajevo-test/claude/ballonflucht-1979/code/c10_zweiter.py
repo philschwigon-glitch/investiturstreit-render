@@ -197,7 +197,7 @@ class Zweiter(Schnitte):
         # ---- Karte: Umland (Strassen, Doerfer, Wald, eine Grenzlinie), Haeuser von Poessneck auf dem gezeichneten Gelaende
         self.U = U = umland.Umland(R, w); self.hp = float(U.hz(px, py)[0])
         self.stadt = R.mesh(Welt.houses(types.SimpleNamespace(osm=w.osm, height=U.hz)))
-        self.nah = umland.Fahrt(U, orte.HAUS_S, orte.START, C_DRIVE, C_CLEAR, vor=0.205, kmh=70, people=4)
+        self.nah = umland.Fahrt(U, orte.HAUS_S, orte.START, C_DRIVE, C_CLEAR, vor=0.465, kmh=70, people=4)
         L = np.asarray(U.route(orte.HAUS_S, orte.START), np.float64); dd = np.concatenate([[0], np.cumsum(np.hypot(np.diff(L[:, 0]), np.diff(L[:, 1])))])
         L = L[dd <= 0.62 * dd[-1]]; self.Lk = L                                    # Ort der Versuche unbekannt: nur die Richtung (62 % des Wegs zum spaeteren Startplatz)
         self.hin = umland.Fahrt(U, None, None, C_MAP - 0.3, 792.05, vor=0.22, bis=1.0, L=L, people=4)
@@ -281,18 +281,18 @@ class Zweiter(Schnitte):
         g = street_geo(); stand(g, "peter", 0.0, -4.55, -math.pi / 2, arms=((0.1, 0.2), (0.1, 0.2)), nod=0.15); self.street = R.mesh(g)
         self.zy = {}; self.walk = {}
         for name, key, tempo, kw in (("guenter", "guenter", "walk", {}), ("sohn", "sohn", "walk", {}), ("petra", "petra", "walk", dict(reach=BABY_ARM)),
-                                     ("peter_t", "peter", "walk", dict(reach=(None, (0.10, -0.33, 1.66)))), ("guenter_t", "guenter", "walk", dict(reach=(None, (0.10, -0.33, 1.62))))):
+                                     ("peter_t", "peter", "walk", dict(reach=((0.10, 0.33, 1.66), None))), ("guenter_t", "guenter", "walk", dict(reach=((0.10, 0.33, 1.62), None)))):
             zy, gs = I.gangphasen(key, 12, tempo, **kw)
             if name == "petra": [baby_lokal(q) for q in gs]
             self.zy[name] = zy; self.walk[name] = [R.mesh(q) for q in gs]
-        g = street_geo(door_open=False, lit=(), watcher=True); I.put(g, orte.gespann(people=0), 3.2, -15.0, 0.05, 0.0)
-        self.n_pts = [(-1.15, -12.15), (4.5, -13.75), (5.15, -13.55), (-2.3, -13.75), (-0.2, -13.7)]
+        g = street_geo(door_open=False, lit=(), watcher=True); I.put(g, orte.gespann(people=0), 7.6, -15.0, 0.05, 0.0)
+        self.n_pts = [(-1.15, -12.15), (8.9, -13.6), (9.5, -13.35), (3.4, -13.8), (4.5, -13.85)]
         x, y = self.n_pts[0]; stand(g, "doris", x, y, -0.4, turn=-1.2, reach=(None, (0.36, -0.12, 1.0)))                 # am Tor, schaut die Strasse hinunter
-        x, y = self.n_pts[1]; mit_baby(g, x, y, 2.4, nod=0.2); x, y = self.n_pts[2]; stand(g, "sohn", x, y, 2.6, arms=((0.2, 0.3), (0.2, 0.3)), nod=0.3)
-        x, y = self.n_pts[3]; stand(g, "frank", x, y, -1.15, lean=0.12, reach=((0.36, 0.14, 0.98), (0.36, -0.14, 0.98)))  # ziehen die Plane ueber den Haenger
+        x, y = self.n_pts[1]; mit_baby(g, x, y, 2.9, nod=0.2); x, y = self.n_pts[2]; stand(g, "sohn", x, y, 3.0, arms=((0.2, 0.3), (0.2, 0.3)), nod=0.3)
+        x, y = self.n_pts[3]; stand(g, "frank", x, y, -1.45, lean=0.12, reach=((0.36, 0.14, 0.98), (0.36, -0.14, 0.98)))  # ziehen die Plane ueber den Haenger
         x, y = self.n_pts[4]; stand(g, "andreas", x, y, -1.7, reach=((0.30, 0.12, 0.95), (0.30, -0.12, 0.95)))
         self.street_n = R.mesh(g)
-        g = Geo(); I.capsule(g, (0.37, -1.05, 0.0), (0.37, 1.05, 0.0), 0.20, 0.20, TAFF, 16); self.sack = R.mesh(g)        # das zusammengerollte Buendel auf den Schultern
+        g = Geo(); I.capsule(g, (-1.05, 0.37, 0.0), (1.05, 0.37, 0.0), 0.20, 0.20, TAFF, 16); self.sack = R.mesh(g)        # das zusammengerollte Buendel auf den Schultern
 
         # ---- Lichtung (Versuche), Ballon, Zubehoer
         self.ground, self.trees = forest_stage(R, rng)
@@ -352,21 +352,22 @@ class Zweiter(Schnitte):
         g.revolve([(0.14, 0.84), (0.175, 0.84), (0.175, 0.96), (0.14, 0.96)], 24, st_, smooth=False)                                  # Schelle (dreht mit)
         self.bottle = R.mesh(g)
         g = Geo(); g.revolve([(1e-3, 0.47), (0.135, 0.47), (0.135, 1.0), (1e-3, 1.0)], 20, (0.16, 0.36, 0.72), 0.5, smooth=False); self.liquid = R.mesh(g)
+        g = Geo(); g.revolve([(1e-3, 0.90), (0.135, 0.90), (0.135, 1.27), (0.10, 1.365), (0.035, 1.41), (1e-3, 1.41)], 20, (0.16, 0.36, 0.72), 0.5, smooth=False); self.liquid2 = R.mesh(g)   # auf dem Kopf: Fluessigkeit am Ventil
         g = Geo()
         for sy in (-1, 1):                                                                                                           # zwei Boecke, Achse, Kurbel
             for sx in (-1, 1): I.limb(g, (sx * 0.30, sy * 0.28, 0.0), (0.0, sy * 0.28, 0.93), 0.022, 0.022, st_, 8)
             I.limb(g, (0.0, sy * 0.165, 0.9), (0.0, sy * 0.36, 0.9), 0.018, 0.018, (0.5, 0.5, 0.52), 8)
         I.limb(g, (-0.30, -0.28, 0.25), (-0.30, 0.28, 0.25), 0.016, 0.016, st_, 6); I.limb(g, (0.30, -0.28, 0.25), (0.30, 0.28, 0.25), 0.016, 0.016, st_, 6)
-        I.limb(g, (0.0, 0.36, 0.9), (0.0, 0.40, 0.9), 0.05, 0.05, (0.2, 0.2, 0.22), 12)                                               # Kurbelgriff
+        I.limb(g, (0.0, -0.36, 0.9), (0.0, -0.41, 0.9), 0.05, 0.05, (0.2, 0.2, 0.22), 12)                                               # Kurbelgriff
         g.revolve([(0.09, 0.0), (0.09, 1.3), (0.12, 1.36), (0.12, 1.45)], 16, (0.26, 0.27, 0.30), center=(BX, 0, 0))                  # Brennerrohr
         g.revolve([(1e-3, 0.0), (0.26, 0.0), (0.26, 0.04), (1e-3, 0.04)], 16, (0.2, 0.2, 0.22), center=(BX, 0, 0), smooth=False)
-        I.put(g, I.gas_bottle(), 2.4, 1.5, 0); I.put(g, I.gas_bottle(), 2.82, 1.4, 0); I.put(g, I.crate(0.6, 0.4, 0.3), -1.5, -1.3, 0, 0.5)
+        I.put(g, I.gas_bottle(), 2.4, 1.5, 0); I.put(g, I.gas_bottle(), 2.82, 1.4, 0); I.put(g, I.crate(0.6, 0.4, 0.3), -2.7, 1.7, 0, 0.5)
         self.stand_m = R.mesh(g)
         self.dots = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 8, 5), np.zeros((400, 7), np.float32)); self.vap = rng.uniform(0, 1, (60, 4))
-        self.pk = (-0.58, 0.74); a = math.atan2(0.40 - self.pk[1], 0.0 - self.pk[0])
-        g = Geo(); stand(g, "peter", self.pk[0], self.pk[1], a, kneel=True, lean=0.16, nod=0.15, reach=(None, zu((-0.03, 0.45, 0.93), self.pk[0], self.pk[1], a)), arms=((0.7, 0.9), (0.7, 0.9)))
+        self.pk = (-0.64, -0.50); a = math.atan2(-0.44 - self.pk[1], 0.0 - self.pk[0])
+        g = Geo(); stand(g, "peter", self.pk[0], self.pk[1], a, kneel=True, lean=0.16, nod=0.15, reach=(zu((-0.03, -0.44, 0.95), self.pk[0], self.pk[1], a), None), arms=((0.7, 0.9), (0.7, 0.9)))
         self.peter_k = R.mesh(g)                                                             # kniet an der Kurbel
-        self.pj = (-1.9, 1.2); g = Geo(); stand(g, "peter", self.pj[0], self.pj[1], -0.45, lean=-0.14, step=-0.5, reach=((0.30, 0.10, 1.66), None), arms=((0.3, 0.4), (0.5, 0.9)))
+        self.pj = (-1.9, -0.9); g = Geo(); stand(g, "peter", self.pj[0], self.pj[1], 0.3, lean=-0.14, step=-0.5, reach=((0.30, 0.10, 1.66), None), arms=((0.3, 0.4), (0.5, 0.9)))
         self.peter_j = R.mesh(g)                                                             # weicht vor der Flamme zurueck, Arm vor dem Gesicht
 
     # ------------------------------------------------------------------------------------------------ Hilfen
@@ -391,7 +392,7 @@ class Zweiter(Schnitte):
              (764.5, (m2[0] + 0.25, m2[1] - 0.3, 0.9, 6.2, -36, 19)), (C_DRIVE + 0.4, (m2[0] + 0.25, m2[1] - 0.3, 0.9, 5.9, -40, 18))]
         cam = campath(K, ta); o.cam = cam; R.env.update(**ROOM_ENV)
         wk = ramp(ta, 763.5, 765.3); s = 0.26 + 0.34 * ease(wk)
-        Mb = I.tr(3.25, 0.85, 0.62 * s) @ I.sc(1.15 * s, 0.95 * s, 0.62 * s)
+        Mb = I.tr(3.25, 0.85, 0.40 * s) @ I.sc(1.25 * s, 1.0 * s, 0.42 * s)
         Mn = np.eye(4); Mn[:3, 3] = (self.p_needle[0], self.p_needle[1], self.p_needle[2] + 0.02 * (1 + math.sin(ta * 55.0)))
         orte.licht(R, self.an2, [self.attic, self.motor, (self.bundle, Mb)]); R.begin(cam, fog=0.0, innen=True)
         R.draw(self.attic); R.draw(self.motor, glow=self.G(ta, 760.4, 763.2, 0.6)); R.draw(self.needle, Mn); R.draw(self.bundle, Mb, glow=tuple(0.10 * wk * (1 - ramp(ta, 765.3, 765.8)) * c for c in AM))
@@ -409,7 +410,7 @@ class Zweiter(Schnitte):
 
     # ------------------------------------------------------------------------------------------------ Fahrt hinaus (nah)
     def k_fahrt(self, ta):
-        R = self.R; cam = self.nah.cam(ta, dist=64, el=17, seite=32); o = Overlay(cam)
+        R = self.R; cam = self.nah.cam(ta, dist=56, el=17, seite=32); o = Overlay(cam)
         R.env.update(**MAP_ENV); R.shadow(None); R.hide = 12.0; R.lights = [self.nah.licht(ta)]
         R.begin(cam); self.U.ground(); self.U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
         o.note("Roads, villages, forest: today's map (© OpenStreetMap contributors) · houses, trees and car schematic · the route actually driven is not documented", pulse(ta, C_DRIVE + 0.3, C_CLEAR - 0.3))
@@ -428,7 +429,7 @@ class Zweiter(Schnitte):
             env["fogCol"] = tuple(mix(a, b, 0.5 * day) for a, b in zip(NIGHT, (0.36, 0.33, 0.40))); env["zenith"] = tuple(mix(a, b, 0.5 * day) for a, b in zip(SKY0["zenith"], (0.10, 0.14, 0.26)))
             env["stars"] = 1 - day; env["skyCol"] = tuple(c * (1 + 0.8 * day) for c in NIGHT_ENV["skyCol"])
             herbst = float(np.interp(q, [0.5, 1.4, 2.2, 5.5], [0, 1, 0, 0])); schnee = float(np.interp(q, [1.9, 2.5, 3.3, 4.0], [0, 1, 1, 0])); arr = (k + (1 if f > 0.5 else 0)) % 3 if q > 0.5 else 0
-            up = 0.22 + 0.78 * math.sin(math.pi * min(max(f, 0.0), 1.0)) ** 0.7
+            up = 0.40 + 0.60 * math.sin(math.pi * min(max(f, 0.0), 1.0)) ** 0.7
         else: up = ramp(ta, 765.6, 771.6) if ta < TL0 else 1.0
         R.env.update(**env)
         jet = 0.38 + 0.12 * ramp(ta, 785.2, 789.5); b = jet * fl * ramp(ta, 767.2, 769.0) * (ramp(up, 0.3, 0.6) if tl else 1.0)
@@ -437,7 +438,7 @@ class Zweiter(Schnitte):
         if tl:                                                                       # Mond zieht je Nacht einmal ueber den Himmel (im Blickfeld, ueber den Baeumen)
             az = math.radians(cam.az + mix(-17.0, 17.0, f)); el = math.radians(5.0 + 13.0 * math.sin(math.pi * f)); r = 3000.0
             p = cam.eye + r * np.array([math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)])
-            R.draw(self.moon, I.place(p[0], p[1], p[2], 0.0, 42.0), lit=0, emis=1.5, alpha=min(0.999, 4 * f * (1 - f) + 0.1) * ramp(ta, TL0, TL0 + 0.3) * (1 - ramp(ta, TL1 - 0.2, TL1 + 0.2)), depth_write=False)
+            R.draw(self.moon, I.place(p[0], p[1], p[2], 0.0, 42.0), lit=0, emis=1.5, alpha=min(0.999, max(0.0, 7 * f * (1 - f) - 0.25)) * ramp(ta, TL0, TL0 + 0.3) * (1 - ramp(ta, TL1 - 0.2, TL1 + 0.2)), depth_write=False)
         tg = (0.34, 0.25, 0.10, 0.38 * herbst) if herbst > schnee else (0.62, 0.68, 0.80, 0.80 * schnee)
         tt = (0.42, 0.28, 0.08, 0.40 * herbst) if herbst > schnee else (0.70, 0.76, 0.88, 0.42 * schnee)
         R.draw(self.ground, tint=tg); R.draw(self.trees, tint=tt); R.draw(self.props)
@@ -487,15 +488,15 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ Strasse: der Nachbar am Fenster (Sinnbild)
     def k_nachbar(self, ta):
         R = self.R; o = Overlay()
-        K = [(C_WATCH - 0.3, (0.8, -15.5, 1.7, 13.0, 176, 7)), (796.2, (1.0, -16.5, 2.0, 12.0, 178, 5)), (798.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.15, 7.0, 181, -9)), (C_ROOM + 0.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.1, 6.4, 181, -10))]
+        K = [(C_WATCH - 0.3, (1.4, -14.6, 1.7, 9.4, 180, 8)), (796.0, (1.5, -15.5, 2.0, 9.4, 181, 6)), (798.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.15, 7.0, 181, -9)), (C_ROOM + 0.3, (WATCH[0] - 0.1, WATCH[1], WATCH[2] - 0.1, 6.4, 181, -10))]
         cam = campath(K, ta); o.cam = cam; R.env.update(**NIGHT_ENV); R.shadow(None)
         R.lights = [((WATCH[0], WATCH[1] + 0.8, WATCH[2]), 9.0, (1.2, 0.92, 0.55)), ((7.5, -14.3, 4.4), 17.0, (0.62, 0.58, 0.46)), ((-2, -12, 6), 30.0, (0.26, 0.29, 0.38))]
         R.begin(cam, fog=0.004); R.draw(self.street_n)
-        v = 0.8; y1 = -12.3 + v * (ta - C_WATCH); pts = list(self.n_pts) + [(0.0, y1), (0.0, y1 + 1.35)]
-        I.schatten(R, cam, [(x, y, 0.04, 0.36) for x, y in pts] + [(1.2, -15.0, 0.06, 4.6, 1.15, 0.0)], 0.5)
-        for name, y in (("peter_t", y1), ("guenter_t", y1 + 1.35)):                    # die beiden Maenner tragen das Buendel ins Haus
-            weg = v * (ta - C_WATCH + 2.0); R.draw(self.walk[name][int(weg / self.zy[name] * 12) % 12], I.place(0.0, y, 0.035, math.pi / 2))
-        R.draw(self.sack, I.place(0.0, y1 + 0.67, 1.60, 0.0) @ I.rx(0.03))
+        v = 0.55; x1 = 1.9 - v * (ta - C_WATCH); pts = list(self.n_pts) + [(x1, -13.75), (x1 + 1.35, -13.75)]
+        I.schatten(R, cam, [(x, y, 0.06, 0.36) for x, y in pts] + [(5.6, -15.0, 0.06, 4.6, 1.15, 0.0)], 0.5)
+        for name, x in (("guenter_t", x1), ("peter_t", x1 + 1.35)):                    # die beiden Maenner tragen das Buendel zum Haus (auf der linken Schulter)
+            weg = v * (ta - C_WATCH + 3.0); R.draw(self.walk[name][int(weg / self.zy[name] * 12) % 12], I.place(x, -13.75, 0.05, math.pi))
+        R.draw(self.sack, I.place(x1 + 0.67, -13.75, 1.64, math.pi))
         o.note("Symbolic scene – no such observer is documented · house, street and figures are generic models", pulse(ta, C_WATCH + 0.4, C_ROOM - 0.4))
         return self.fin(o)
 
@@ -518,7 +519,7 @@ class Zweiter(Schnitte):
 
     def k_streit_b(self, ta):
         Z0 = (0, 0, 0); G = self.G; zeigt = ta >= 808.3
-        K = [(T_ARGUE - 0.3, (3.75, 3.0, 1.25, 5.8, -52, 13)), (807.6, (3.75, 3.0, 1.3, 4.8, -40, 11)), (809.4, (1.6, 1.9, 1.0, 6.4, -60, 15)), (C_SKY + 0.3, (1.4, 1.8, 0.98, 5.6, -56, 14))]
+        K = [(T_ARGUE - 0.3, (3.75, 3.0, 1.25, 6.0, -80, 12)), (807.6, (3.75, 3.0, 1.3, 5.0, -72, 11)), (809.6, (2.5, 2.2, 1.0, 7.2, -66, 15)), (C_SKY + 0.3, (2.3, 2.1, 0.98, 6.6, -62, 14))]
         a = pulse(ta, T_ARGUE + 0.4, 807.6)
         figs = [("peter_b", G(ta, T_ARGUE + 0.2, 804.8, 0.22)), ("guenter_b2" if zeigt else "guenter_b", tuple(max(x, y) for x, y in zip(G(ta, T_ARGUE + 0.2, 804.8, 0.22), G(ta, 804.8, 808.2, 0.30)))),
                 ("doris", Z0), ("petra", G(ta, 808.3, C_SKY, 0.34)), ("sohn", G(ta, 809.3, C_SKY, 0.34)), ("frank", Z0), ("andreas", Z0)]
@@ -546,8 +547,9 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ 2000 m auf einer Stahlplatte
     def k_hoch(self, ta):
         R = self.R; px, py, hp = orte.PN[0], orte.PN[1], self.hp; fl = flick(ta); o = Overlay()
-        K = [(C_SKY - 0.3, (px, py, hp + HZ + 1.0, 6.5, 142, -8)), (813.9, (px, py, hp + HZ + 0.9, 7.6, 156, 8)), (817.3, (px, py, hp + HZ * 0.52, 3600, 174, 3)), (C_OUT + 0.3, (px, py, hp + HZ * 0.50, 3800, 177, 3))]
-        cam = campath(K, ta); o.cam = cam; d = cam.dist
+        u = ease(ramp(ta, 813.9, 817.4)); v = ramp(ta, C_SKY - 0.3, 813.9)             # erst nah an der Platte, dann zieht die Kamera zurueck – der Ballon bleibt im Bild
+        d = math.exp(mix(math.log(mix(6.5, 7.6, v)), math.log(3800.0), u))
+        cam = Cam((px, py, hp + HZ + 1.0 - min(HZ * 0.5, d * 0.27) * u), d, mix(mix(142, 156, v), 177, u), mix(mix(-8, 8, v), 3, u)); o.cam = cam
         R.env.update(**MAP_ENV); R.shadow(None); R.lights = [((px, py - 3, hp + HZ + 3.5), 12.0, (1.3, 1.1, 0.85))]
         R.begin(cam, fog=0.00002)
         self.U.ground(); self.U.draw(cam, ta=ta, roads=ramp(d, 200.0, 1500.0), orte=ramp(d, 200.0, 1500.0), natur=0.0)
@@ -556,6 +558,8 @@ class Zweiter(Schnitte):
         R.line(self.ropes_hi, (0.8, 0.8, 0.78), 1.4, 0.8 * (1 - ramp(d, 30.0, 200.0)), 0.4)
         M = np.diag([SC, SC, SC, 1.0]); M[:3, 3] = (px, py, mo.MOUTH_Z * (1 - SC) + hp + HZ)
         R.draw(self.env, M, emis=0.55)
+        fa = ramp(d, 300.0, 1500.0)
+        if fa > 0: R.draw(R.instances(self.dot, np.array([[px, py, hp + HZ + 10.0, d * 0.0045, 1.0, 0.72, 0.36]], np.float32)), emis=1.5, lit=0, alpha=min(0.999, fa))
         Mf = np.diag([0.8, 0.8, 0.5, 1.0]); Mf[:3, 3] = (px, py, hp + HZ + 2.30 * 0.5); R.draw(self.flame, Mf, emis=2.4 * fl, lit=0)
         far = ramp(ta, 814.6, 816.6)
         R.line(self.L_2000, AMBER, 2.4, far, 1.8, dash=40.0, depth=False); R.line(self.L_tick, AMBER, 2.0, far * ramp(d, 600.0, 2000.0), 1.4, depth=False)
@@ -565,7 +569,7 @@ class Zweiter(Schnitte):
         if p: o.text((p[0] + 34, p[1] - 22), "2,000 M", "InterDisplay-Bold.otf", 54, AMBER, a, "l", 1.0)
         for z in (500, 1000, 1500):
             p = cam.px((px + 60, py, hp + z))
-            if p: o.text((p[0] + 22, p[1] - 11), "%s M" % format(z, ","), "Inter-SemiBold.otf", 19, TEXT_DIM, a * ramp(d, 1500.0, 3000.0), "l", 1.5)
+            if p: o.text((p[0] + 44, p[1] - 11), "%s M" % format(z, ","), "Inter-SemiBold.otf", 19, TEXT_DIM, a * ramp(d, 1500.0, 3000.0), "l", 1.5)
         o.tag((px, py, hp), "PÖSSNECK", pulse(ta, 816.2, C_OUT, 0.4, 0.3), -130, -40, 22, TEXT_DIM)
         o.note("Platform size and clothes-line railing: from the literature · figures are generic models · position over the town is symbolic · roads: today's map", pulse(ta, C_SKY + 0.4, C_OUT - 0.4))
         return self.fin(o)
@@ -588,7 +592,7 @@ class Zweiter(Schnitte):
         R = self.R; px, py, hp = orte.PN[0], orte.PN[1], self.hp; hs = self.hs
         cam = campath([(C_TOWN - 0.3, (px + 250, py - 250, hp, 2500, 20, 42)), (C_TWO + 0.3, (px + 250, py - 250, hp, 3000, 30, 45))], ta); o = Overlay(cam)
         R.env.update(**MAP_ENV); R.shadow(None); R.lights = []
-        R.begin(cam); self.U.ground(); R.draw(self.stadt, glow=(0.03, 0.025, 0.015)); self.U.draw(cam, ta=ta)
+        R.begin(cam); self.U.ground(); R.draw(self.stadt, glow=(0.03, 0.025, 0.015)); self.U.draw(cam, ta=ta, natur=0.0)
         cut = ramp(ta, 825.3, 826.9)
         R.line(self.L_apart, AMBER, 2.4, 0.9 * (1 - cut), 1.4, dash=60.0, depth=False)
         R.draw(R.instances(self.dot, np.array([[h[0], h[1], h[2] + 16, 24.0, 1.0, 0.80, 0.48] for h in hs], np.float32)), emis=1.7, lit=0)
@@ -600,7 +604,7 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ Peter allein: die Gasflasche
     def rig(self, ta, K, th, big, cut, peter, glow_b=(0, 0, 0), flow=False):
         R = self.R; cam = campath(K, ta); o = Overlay(cam); fl = flick(ta); R.env.update(**NIGHT_ENV); R.shadow(None)
-        R.lights = [((BX, -0.3, 2.2), 6.0 + 26.0 * big, tuple((0.5 + 2.3 * big) * fl * c for c in (1.0, 0.56, 0.22))), ((-1.4, -2.6, 2.8), 12.0, (1.25, 1.05, 0.78)), ((0, -30, 30), 90.0, (0.62, 0.68, 0.86))]
+        R.lights = [((BX, -0.3, 2.2), 6.0 + 26.0 * big, tuple((0.5 + 2.3 * big) * fl * c for c in (1.0, 0.56, 0.22))), ((-2.2, -3.2, 3.2), 13.0, (1.05, 0.90, 0.66)), ((0, -30, 30), 90.0, (0.62, 0.68, 0.86))]
         R.begin(cam, fog=0.0042, sky=1.0)
         R.draw(self.ground); R.draw(self.trees); R.draw(self.props)
         pp = self.pk if peter is self.peter_k else self.pj; c_, s_ = math.cos(self.car_cl[2]), math.sin(self.car_cl[2])
@@ -618,7 +622,7 @@ class Zweiter(Schnitte):
                 D.append([P3[0], P3[1], P3[2], 0.028 if dn else 0.020, *((0.30, 0.62, 1.0) if dn else (0.85, 0.9, 1.0))])
             R.draw(R.instances(self.dots, np.array(D, np.float32)), emis=1.6 if dn else 0.7, lit=0)
         if cut > 0:
-            if not moving: R.draw(self.liquid, Mb if th > 1.5 else None, emis=0.8, alpha=min(0.999, cut))
+            if not moving: R.draw(self.liquid2 if th > 1.5 else self.liquid, Mb if th > 1.5 else None, emis=0.8, alpha=min(0.999, cut))
             if th < 0.02:
                 D = []
                 for i in range(60):
@@ -642,7 +646,7 @@ class Zweiter(Schnitte):
         th = math.pi * ease(ramp(ta, 850.2, 852.6)); o, cam, moving = self.rig(ta, K, th, ramp(ta, 852.8, 854.0), ramp(ta, C_WHY, C_WHY + 0.8), self.peter_k, flow=True)
         still = 0.0 if moving else 1.0; blau = (120, 180, 255)
         o.tag((0.10, 0, 1.18), "VAPOUR", pulse(ta, 847.7, 850.1) * still, 150, -90, 22, TEXT)
-        o.tag((-0.08, 0, 0.72) if th < 1.5 else (0.08, 0, 1.08), "LIQUID GAS", pulse(ta, 846.4, 850.1) if th < 1.5 else pulse(ta, 852.6, C_JET), -150, 130, 22, blau)
+        o.tag((0.08, 0, 0.66) if th < 1.5 else (0.08, 0, 1.12), "LIQUID GAS", pulse(ta, 846.4, 850.1) if th < 1.5 else pulse(ta, 852.6, C_JET), 150, 150, 22, blau)
         return self.fin(o)
 
     def k_strahl(self, ta):

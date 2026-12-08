@@ -183,21 +183,41 @@ def acht(u=1.0, weg=G_ORT, winkel=G_WINKEL, wer=None):
 class Trupps:
     """Suchtrupps zu Fuss entlang der Grenze (Sinnbild, stark vergroessert): kleine Figuren in Gruppen auf der Ostseite, jede mit
     einer Taschenlampe (Lichtpunkt). Zahl, Ort und Weg angenommen. B = Grenzlinie (n, 3), ost = Punkt auf der Ostseite."""
-    def __init__(s, R, B, i0, ost=(0.0, 0.0), n=34, seed=5):
+    def __init__(s, R, B, i0, ost=(0.0, 0.0), n=46, seed=5):
         rng = np.random.default_rng(seed); s.R = R; P = []
         for k in range(n):
-            i = int(np.clip(i0 + (k - n / 2) * 13 + rng.integers(-4, 5), 2, len(B) - 3)); p = B[i]; t = B[i + 2] - B[i - 2]; t = t[:2] / max(np.hypot(*t[:2]), 1e-6); nr = np.array([-t[1], t[0]])
+            i = int(np.clip(i0 + (k - n / 2) * 9 + rng.integers(-3, 4), 2, len(B) - 3)); p = B[i]; t = B[i + 2] - B[i - 2]; t = t[:2] / max(np.hypot(*t[:2]), 1e-6); nr = np.array([-t[1], t[0]])
             if np.dot(nr, np.asarray(ost) - p[:2]) < 0: nr = -nr
-            c = p[:2] + nr * rng.uniform(70, 260); ri = rng.choice((-1.0, 1.0))
-            for m in range(int(rng.integers(3, 7))): P.append([*(c + t * (m * 34.0 + rng.uniform(-8, 8)) + nr * rng.uniform(-22, 22)), p[2], *(t * ri), rng.uniform(0, 6.28)])
+            c = p[:2] + nr * rng.uniform(110, 330); ri = rng.choice((-1.0, 1.0))
+            for m in range(int(rng.integers(3, 7))): P.append([*(c + t * (m * 52.0 + rng.uniform(-10, 10)) + nr * rng.uniform(-30, 30)), p[2], *(t * ri), rng.uniform(0, 6.28)])
         s.P = np.array(P); s.n = len(P)
         s.fig = R.mesh(crowd_geo(), np.zeros((s.n, 7), np.float32)); s.lamp = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 8, 5), np.zeros((s.n, 7), np.float32))
     def draw(s, ta, gross=38.0, a=1.0):
-        P = s.P; R = s.R; w = 9.0 * ta; x = P[:, 0] + P[:, 3] * w; y = P[:, 1] + P[:, 4] * w; sw = np.sin(ta * 1.1 + P[:, 5])
+        P = s.P; R = s.R; w = 9.0 * (ta % 60.0 - 30.0); x = P[:, 0] + P[:, 3] * w; y = P[:, 1] + P[:, 4] * w; sw = np.sin(ta * 1.1 + P[:, 5])
         A = np.concatenate([np.stack([x, y, P[:, 2], np.full(s.n, gross)], 1), np.tile((0.60, 0.64, 0.50), (s.n, 1))], 1).astype(np.float32)
         Lx = x + (P[:, 3] * 1.1 - P[:, 4] * 0.7 * sw) * gross; Ly = y + (P[:, 4] * 1.1 + P[:, 3] * 0.7 * sw) * gross
         Lm = np.concatenate([np.stack([Lx, Ly, P[:, 2] + 0.10 * gross, np.full(s.n, gross * 0.16)], 1), np.tile((1.0, 0.86, 0.55), (s.n, 1))], 1).astype(np.float32)
         hd = R.hide; R.hide = 0.0; R.draw(R.instances(s.fig, A), lit=0.25, emis=0.0, alpha=a, glow=(0.10 * a, 0.11 * a, 0.09 * a)); R.draw(R.instances(s.lamp, Lm), emis=1.7, lit=0, alpha=a); R.hide = hd
+
+class Grenznah:
+    """EINE Grenzlinie fuer flache Schraegsichten: dieselbe Linie wie auf der Karte, aber mit der Entfernung von 'mitte' in Stufen
+    blasser bis in den Dunst – sonst stapeln sich am Horizont die fernen Schleifen der Linie zu mehreren roten Strichen."""
+    def __init__(s, R, um, mitte, stufen=((0, 7000, 1.0), (7000, 11000, 0.62), (11000, 16000, 0.34), (16000, 23000, 0.16), (23000, 32000, 0.07))):
+        s.R = R; s.b = []
+        for r0, r1, a in stufen:
+            L = []
+            for P in um.grenze_pts:
+                P = np.asarray(P, np.float32); d = np.hypot(P[:, 0] - mitte[0], P[:, 1] - mitte[1]); m = (d >= r0) & (d < r1); i = 0
+                while i < len(P):
+                    if not m[i]: i += 1; continue
+                    j = i
+                    while j < len(P) and m[j]: j += 1
+                    seg = P[max(i - 1, 0):min(j + 1, len(P))]
+                    if len(seg) > 1: L.append(seg)
+                    i = j
+            if L: s.b.append((R.lines(L), a))
+    def draw(s, a=1.0, breit=3.2, emis=2.2):
+        for ln, k in s.b: s.R.line(ln, RED, breit, a * k, emis, depth=False)
 
 # ------------------------------------------------------------------------------------------------ Landeplatz
 LICHTUNG = (9.0, -7.0, 17.0, 14.0)                                                   # Luecke im Wald: Mitte (u, v), Halbachsen
@@ -290,7 +310,7 @@ class Tuch:
         T = zl.inst; du = T[:, 0] - zl.Z[0]; dv = T[:, 1] - zl.Z[1]; m = (du > -52) & (du < 26) & (np.abs(dv) < 34)
         for tu, tv, tz, ts in zip(du[m], dv[m], T[m, 2] - zl.zh, T[m, 3]):
             d = np.hypot(U - tu, V - tv); H = np.maximum(H, np.where(d < 0.25 * ts, tz + ts - d * 3.3, 0.0))
-        C = gaussian_filter(maximum_filter(H, size=int(5.0 / st)), 2.2 / st); C = gaussian_filter(np.maximum(C * 0.93, H * 0.9), 0.5 / st)
+        C = gaussian_filter(maximum_filter(H, size=int(3.5 / st)), 2.0 / st); C = gaussian_filter(np.maximum(C * 0.88, H * 0.88), 0.6 / st)
         from scipy.interpolate import RegularGridInterpolator
         f = RegularGridInterpolator((gv, gu), C, bounds_error=False, fill_value=0.0)
         D = TUCH_D; Nn = np.array([-D[1], D[0]]); i = np.arange(len(prof))[:, None]; aj = a[None]
