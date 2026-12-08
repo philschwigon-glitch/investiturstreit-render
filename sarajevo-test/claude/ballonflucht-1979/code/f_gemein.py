@@ -333,7 +333,7 @@ class Tuch:
 
     def form(s, u, P0=None):
         """Punkte des Tuchs: u = 0 stehende Huelle P0 (Vorgabe: ueber der Plattform), u = 1 Endlage; der Scheitel faellt zuletzt."""
-        P0 = s.P0 if P0 is None else P0; e = ease(np.clip(u * 1.7 - 0.7 * s.sl, 0, 1))[:, None, None]
+        P0 = s.P0 if P0 is None else P0; e = np.clip(u * 1.7 - 0.7 * s.sl, 0, 1); e = (e * e * (3 - 2 * e))[:, None, None]
         P = P0 * (1 - e) + s.P1 * e; P[..., 2] += 2.2 * np.sin(math.pi * e[..., 0]) * s.sl[:, None]
         return P
 

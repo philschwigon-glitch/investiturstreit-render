@@ -73,7 +73,7 @@ class Flug:
         return float(np.interp(ta, [A0, C_MAP, 1357.6, 1360.8, 1365.4, C_LIGHT, 1393.0, 1397.3, C_HOLE, C_FALL, C_CRASH, T_TD], [0.0, 0.5, 0.9, 2.9, sl - 0.2, sl + 0.3, 8.3, 9.4, 10.2, 12.6, self.L / 1000 - 0.022, self.L / 1000]))
 
     def alt(self, ta):
-        return float(np.interp(ta, [A0, 1342.5, C_FALL, 1426.0, C_CRASH, 1431.8, T_TD], [0, 0, 2000.0, 300.0, 48.0, 14.0, 0.0])) if ta >= C_NEAR else 12.2 + 5.9 * (ta - A0) + (1987.8 - 5.9 * 4.0) * ((ta - A0) / 4.0) ** 3
+        return float(np.interp(ta, [A0, 1342.5, C_FALL, 1426.0, C_CRASH, 1431.8, T_TD], [2000.0, 2000.0, 2000.0, 300.0, 48.0, 14.0, 0.0])) if ta >= C_NEAR else 12.2 + 5.9 * (ta - A0) + (1987.8 - 5.9 * 4.0) * ((ta - A0) / 4.0) ** 3
 
     def pos(self, ta):
         s = self.km(ta) * 1000.0; x, y = self.dirv * s; g = float(self.co.w.height(x, y)[0]) if s < self.L - 40 else float(self.zl.h(x - self.Z[0], y - self.Z[1])[0])
@@ -163,7 +163,7 @@ class Flug:
             for e in co.env: R.draw(e, M, emis=1.3, zs=1.0)
             R.draw(R.instances(self.mark, np.array([[b[0], b[1], gnd * zs + 40, d / 150.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.4, lit=0, zs=1.0)
             lob = P(1362.0, C_WATCH + 1)
-            if lob > 0: R.draw(R.instances(self.mark, np.array([[LOB[0], LOB[1], (self.lobh + 30) * zs, d / 60.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.0, lit=0, alpha=0.5 * lob, zs=1.0)
+            if lob > 0: R.draw(R.instances(self.mark, np.array([[LOB[0], LOB[1], (self.lobh + 30) * zs, d / 130.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.2, lit=0, alpha=0.8 * lob, zs=1.0)
             um.labels(o, cam, 0.9 * lob, only=("Lobenstein",), big=("Lobenstein",), zs=zs)
             if ta < 1354.8: zahl("30 KM/H", "WIND FROM THE NORTH", P(1351.8, 1354.6, 0.3, 0.3))
             togo = max(KM_BORDER - self.km(ta), 0.0); zahl("%.1f KM" % togo, "TO THE BORDER", P(1354.8, C_WATCH + 1))

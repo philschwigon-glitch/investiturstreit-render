@@ -161,3 +161,7 @@ Auswahl vorlegen; eine Datei je Szene, gleiche Encoder-Einstellungen, am Ende zu
   zum Fund am 20. Juli) – im Modell 180 m vor dem letzten Zaun, zwischen Turmlinie und Hundelauf. Signalzaun/Stolperdraehte am Ort unbelegt.
 - Block b (c08, c09): fertig, committet. Beim ersten Versuch sind die vier Erwachsenen gezeigt (wer dabei war, ist nicht belegt – im Bild gekennzeichnet).
 - Block e (c15, c16): fertig, committet (c16 importiert c15 fuer die Ueberblendung am Anfang).
+- Block c (c10, c11): fertig, im Repo (Dateien stecken in Commit 4049f7d). Boegen geprueft. Offene Maengel: c10 Strasse in der nahen
+  Fahrt sehr hell, Figuren im Zeitraffer klein, Namen PETER/GÜNTER im Streit sehr klein, STEEL PLATE schwach lesbar; c11 `R.hide`
+  schneidet beim Landeschwenk (ta 902–904) Baeume weg, zusammengefallene Huelle nur flache Scheibe, Baeckertuete sieht wie ein Brotlaib
+  aus. Nachbar am Fenster (c10) ist Sinnbild, im Bild so gekennzeichnet.
