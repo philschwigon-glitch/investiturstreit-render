@@ -937,12 +937,14 @@ class Alltag:
         ax = P_(421.9, 438.4, 0.6, 0.6)
         if ax > 0:
             x0, x1, yy = 330, 1590, 930; xx = lambda yr: x0 + (x1 - x0) * (yr - 1961) / 28.0
-            o.plate((x0 - 80, yy - 105, x1 + 210, yy + 75), ax * 0.82)
+            o.plate((x0 - 110, yy - 105, x1 + 210, yy + 96), ax * 0.82)
             o.line([(x0, yy), (x1, yy)], (120, 132, 152), 3.0, ax * 0.8)
             gr = ramp(ta, 429.9, 432.0); xn = xx(1961 + 18 * gr)
             o.line([(x0, yy), (xn, yy)], RED, 7.0, ax * ramp(ta, 429.8, 430.2))
             for yr, lab, t0, col in ((1961, "1961", 429.8, TEXT), (1979, "1979 · NOW", 428.5, AMBER), (1989, "1989", 424.2, TEXT_DIM)):
                 a = ax * ramp(ta, t0, t0 + 0.5); o.line([(xx(yr), yy - 14), (xx(yr), yy + 14)], col, 3.0, a); o.text((xx(yr), yy + 26), lab, "Inter-Bold.otf", 26, col, a, "m", 2.0)
+                sub = {1961: "THE WALL IS BUILT", 1989: "THE WALL OPENS"}.get(yr)                # die Ereignisse benennen (Rueckmeldung 7: Zahlen allein erklaeren nichts)
+                if sub: o.text((xx(yr), yy + 62), sub, "Inter-Bold.otf", 17, TEXT_DIM, a, "m", 2.0)
             o.text((xx(1989), yy - 62), "WE KNOW: IT COMES DOWN", "Inter-Bold.otf", 22, TEXT_DIM, ax * P_(422.6, 438.4), "m", 2.0)
             o.text((xx(1984), yy - 30), "THEY DON'T  ?  ?  ?", "Inter-Bold.otf", 22, AMBER, ax * P_(426.6, 438.4), "m", 2.0)
             o.text((xx(1970), yy - 34), "18 YEARS", "Inter-Bold.otf", 26, RED, ax * P_(430.8, 438.4), "m", 2.0)

@@ -70,3 +70,5 @@ Wortlaut des Nutzers (Diktat, leicht geglaettet):
   Bulgarien ist etwas gesetzt. Stimmt das historisch? Pruefen und optimieren.
 - kurz vor 20:10 „the youngest is six months, the oldest 81“: eine junge und eine alte Person zeigen.
 - Schlussszene (Ballon steigt noch einmal auf): wieder Baeume, die mal da sind und mal weg. Muessen bleiben, wo sie sind.
+
+Nachtrag des Nutzers: Was aus Block 2 allgemein gilt, auch auf den ersten Abschnitt (Block 1) anwenden – vor dem Rendern bedenken.
