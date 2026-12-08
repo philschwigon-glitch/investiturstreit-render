@@ -86,6 +86,10 @@ def haeuser(seed=5):
     xs = np.arange(-900, 300, 10.5); ys = np.arange(-950, 420, 10.5); X, Y = np.meshgrid(xs, ys); X = X + rng.uniform(-1.6, 1.6, X.shape); Y = Y + rng.uniform(-1.6, 1.6, Y.shape)
     s_, n_ = drin(X, Y, STADT_S), drin(X, Y, STADT_N); pal = drin(X, Y, np.array(PALAST)); frei = ~L.in_plattform(X, Y, -24.0) & ~pal
     for P in (SILOAH, BETHESDA): frei &= ~drin(X, Y, np.array(P))
+    (ax, ay), (bx, by) = L.SW, L.SO; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
+    frei &= ~((((X - ax) * u[1] - (Y - ay) * u[0]) < 100.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) > -12.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) < lg + 12.0) & (Y < ay + 20))   # Vorplatz der Suedtreppen bleibt frei
+    (ax, ay), (bx, by) = L.SW, L.NW; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
+    frei &= ~((-((X - ax) * (-u[1]) + (Y - ay) * u[0]) < 30.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) > -60.0) & (X < ax + 5))                                                # Talstrasse vor der Westmauer
     ix = (np.arange(len(xs))[None, :] % 7 == 3) | (np.arange(len(ys))[:, None] % 9 == 4)                           # Gassenraster (schematisch)
     ok = (s_ | n_) & frei & ~ix & (rng.random(X.shape) < 0.93); X, Y = X[ok], Y[ok]; Z = _z(X, Y)
     ober = X < -330                                                                                               # Westhuegel = Oberstadt: groessere Hofhaeuser
