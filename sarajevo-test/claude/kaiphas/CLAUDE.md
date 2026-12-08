@@ -6,6 +6,10 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 ## Regeln (vom Nutzer, gelten immer)
 - Anspruch: ein Meisterwerk, das die Zuschauer packt – jede Entscheidung (Kamera, Licht, Bewegung, Timing, Details) daran messen.
 - Look: stilisierter Animationsfilm, gesichtslose schlanke Figuren, große ruhige Falten, warmes Gegenlicht, Dunst, gemalter Himmel.
+- Leitplanke: Referenzbild nur für Licht, Farbe, Material – nicht für Detailgrad. Stil des Kanals (Ballonflucht, Sarajevo) halten:
+  vereinfachte 3D-Kartenwelt, klare Formen, lesbar aus der Distanz; keine detaillierten Gesichter, keine fotorealistischen Texturen.
+  Qualität über Licht, Schatten, Farbe, Kamera, Bewegung, Timing. Im Zweifel näher an Ballonflucht.
+- Größere Renders laufen über Vast (Ablauf in `UEBERGABE.md` Abschnitt 5); Maschine danach sofort zerstören.
 - Auf dem Tempelberg sind alle barfuß (Mischna Berakhot 9,5). Fransen nur angedeutet.
 - Kaiphas trägt weißes Leinen; der Ornat erscheint nur als Gewand (Kammer in der Antonia), nie an ihm.
 - Genauigkeit vor Effekt. Angenommenes klein im Bild kennzeichnen.
@@ -21,4 +25,4 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 4).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 5).

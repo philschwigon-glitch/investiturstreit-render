@@ -12,6 +12,14 @@ Hinsehen entdeckt. Genauigkeit vor Effekt bleibt die Regel.
 Look (entschieden): stilisierter Animationsfilm – schlanke, elegante, gesichtslose Figuren, große ruhige Stofffalten, warmes
 Gegenlicht, Dunst, malerischer Himmel. Das Zielbild wird nicht eingebaut. Auf dem Tempelberg barfuß, Fransen nur angedeutet.
 
+**Leitplanke zum Look (Rückmeldung 5):** Das Referenzbild ist nur Richtung für Licht, Farben und Material, NICHT für den
+Detailgrad. Das Video muss zum Kanal passen, also zum Stil von Ballonflucht und Sarajevo: stilisierte, vereinfachte 3D-Kartenwelt,
+klare Formen, lesbar aus der Distanz.
+- Gesichter stark vereinfacht: höchstens angedeutete Augen/Nase oder gar keine Züge; keine realistischen Haut- oder Faltendetails.
+- Hintergrund und Gelände ruhig und stilisiert, keine fotorealistischen Texturen, kein Detail-Overload; wenige saubere Formen mit gutem Licht.
+- Qualität über Licht, Schatten, Farbe, Kamera, Bewegung und Timing – nicht über mehr Detail oder Realismus.
+- Im Zweifel näher am Ballonflucht-Stil bleiben als am Referenzbild.
+
 ## 1. Stand (9.12.2026)
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
   `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton, auf Vast gerendert). Wartet auf Rückmeldung.
