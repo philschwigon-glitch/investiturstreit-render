@@ -159,3 +159,4 @@ Auswahl vorlegen; eine Datei je Szene, gleiche Encoder-Einstellungen, am Ende zu
 - Block d (c12, c13, c14, `d_gemein.py`): fertig, committet. Historische Pruefung Landeplatz 4. Juli 1979: rund 180 m vor der Grenze,
   am Rand des verminten Streifens (en.wikipedia „East Germany balloon escape“, nach Dornberg, Popular Mechanics 2/1980; Stasi-Mediathek
   zum Fund am 20. Juli) – im Modell 180 m vor dem letzten Zaun, zwischen Turmlinie und Hundelauf. Signalzaun/Stolperdraehte am Ort unbelegt.
+- Block b (c08, c09): fertig, committet. Beim ersten Versuch sind die vier Erwachsenen gezeigt (wer dabei war, ist nicht belegt – im Bild gekennzeichnet).

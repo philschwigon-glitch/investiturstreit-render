@@ -215,7 +215,7 @@ class Juli(Schnitte):
             hd = R.hide; R.hide = min(12.0, d * 0.25); R.draw(R.instances(self.blob, D), emis=0.0); R.hide = hd
         if ta < C_BAG + 0.4:                                                          # Ballon
             hgt = SC * (1 - 0.88 * ramp(ta, 901.8, 904.6)); sag = 1 - 0.07 * wet
-            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[0, 3] = -7.0 * landed; M[1, 3] = 6.0 * landed; M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * ramp(ta, 901.8, 904.6); M[0, 2] = -0.30 * landed * SC; M[1, 2] = 0.30 * landed * SC
+            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[0, 3] = -4.5 * landed; M[1, 3] = 6.0 * landed; M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * ramp(ta, 901.8, 904.6); M[0, 2] = -0.30 * landed * SC; M[1, 2] = 0.30 * landed * SC
             hd = R.hide; R.hide = 0.0
             R.draw(self.env, M, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
             Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
