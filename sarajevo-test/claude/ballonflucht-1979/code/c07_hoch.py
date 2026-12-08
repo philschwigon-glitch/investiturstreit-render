@@ -2,8 +2,11 @@
 A  Wohnzimmer: die vier Kinder leuchten auf.   B  Grenzmodell aus c04 (ohne Ende, draw3d reiht es aneinander): Sperrgebiet, Draht, Hunde, Minen.
 C  Einer allein LAEUFT zum Signalzaun, Alarm (+ Bild).   D  beide Familien vor dem Streifen, das Kleinkind auf dem Arm (+ Bild).
 E  die Linie steigt ueber die Grenze.          F  Wohnzimmer: die zwei Maenner und die Hubschrauber-Skizze (Motor rot, durchgestrichen).
-G-K Wohnzimmer: Besuch aus dem Westen, die Zeitschrift liegt auf dem Tisch, alle schauen darauf; daneben die Heftseite
-    (bunte Ballons als Modell), dann ein Ballon gross: Huelle und heisse Luft. Alles Sinnbilder, im Bild so gekennzeichnet.
+G-K Wohnzimmer: Besuch aus dem Westen, die Zeitschrift liegt aufgeschlagen auf dem Tisch, alle schauen darauf; die Kamera geht
+    von oben auf das Heft: das Ballonfoto (bunte Ballons als Modell) ist die Doppelseite selbst (Rueckmeldung 6, Punkt 36 – kein
+    weisses Rechteck mehr daneben), dann ein Ballon gross: Huelle und heisse Luft. Alles Sinnbilder, im Bild so gekennzeichnet.
+    Das Foto liegt wirklich im Raum: das Bild wird zweimal gerechnet (Fotoflaeche weiss / schwarz), die Differenz ist Licht und
+    Sichtbarkeit der Seite je Bildpunkt (Lampenlicht, Schatten, Haende davor) und wird mit dem entzerrten Foto multipliziert.
 Kein nacherzaehlender Text (nur Benennungen); alle Schnitte sind weiche Ueberblendungen."""
 import math, sys, os
 import moderngl
@@ -14,15 +17,50 @@ from drei import *
 import innen as I, orte
 import c04_grenze as c4
 from c04_grenze import Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_LAST, X_MINE0, X_MINE1
-from a_heim import Heim, label, blende, blatt, AM, HEFT, BLATT, TZ
+from a_heim import Heim, label, blende, blatt, AM, HEFT, BLATT, TZ, ADULTS, KIDS
+from c06_poessneck import heim_leben
 
 A0, A1 = 529.6, 590.8
 TB, TC, TD, TE, TF, TG, TH, TI, TJ, TK = 536.4, 545.0, 551.1, 555.2, 561.3, 567.0, 570.4, 572.8, 581.2, 585.3   # Einstellungen
 XF = 0.4                                       # halbe Dauer der Ueberblendungen
+H0, H1 = 571.8, 573.6                          # Fahrt aus der Totalen von oben auf das aufgeschlagene Heft
 FX, FY = X_SIG + 15.0, -30.0                   # wo die Familien stehen (im Sperrgebiet, vor dem Signalzaun)
 RY = -36.0; RX0, RX1 = X_SIG + 10.6, X_SIG + 0.85   # der Einzelne: laeuft von RX0 bis an den Signalzaun
 T_AN, T_ALARM = 547.9, 548.1                   # er erreicht den Draht / "most of them are caught"
-INSET = (1090, 200, 1824, 690)                 # Heftseite im Bild (3:2)
+FOTO = (-0.195, 0.105, -0.070, 0.130)          # Foto auf der Doppelseite (lokal, m): 30 x 20 cm (3:2), laeuft ueber den Falz; Heft 42 x 29 cm
+FALZ = (0.0 - FOTO[0]) / (FOTO[1] - FOTO[0])   # wo der Falz das Foto kreuzt (Anteil der Breite)
+PAPIER = 0.90                                  # Helligkeit des Fotopapiers im "weissen" Durchgang
+
+def heft_offen():
+    """Aufgeschlagene Illustrierte, 42 x 29 cm, EIN Koerper (1 cm ueber dem Tischtuch, Unterkante im Tisch). Die Oberseite ist eine
+    einzige Flaeche aus 5-mm-Feldern: Papier, Ueberschrift und Textspalten als Tonwerte (Sinnbild – keine echte Seite); die Felder
+    des Fotos (FOTO) bleiben frei – dort liegt die Fotoflaeche als eigenes Netz (buendig, nichts deckungsgleich). Lokal: x = Breite
+    (linke/rechte Seite), +y = Oberkante. Rueckgabe: (Koerper, Fotoflaeche, Ecken des Fotos: oben links, oben rechts, unten rechts, unten links)."""
+    w, d, z1, z0 = 0.21, 0.145, 0.010, -0.012; nx, ny = 84, 58; pap = np.array((0.86, 0.84, 0.78), np.float32); txt = (0.66, 0.64, 0.60)
+    C = np.tile(pap, (ny, nx, 1)); X, Y = np.meshgrid((np.arange(nx) + 0.5) * 0.5 - 21.0, (np.arange(ny) + 0.5) * 0.5 - 14.5)      # Feldmitten in cm
+    def rect(x0, x1, y0, y1, col): C[(X > x0) & (X < x1) & (Y > y0) & (Y < y1)] = col
+    def zeilen(x0, x1, y0, y1, kurz=0.6):                                                # Textspalte: Zeilen im 1-cm-Takt, die letzte kuerzer
+        for k, y in enumerate(np.arange(y1 - 0.5, y0 - 0.01, -1.0)): rect(x0, x1 if y - 1.0 >= y0 else x0 + (x1 - x0) * kurz, y, y + 0.5, txt)
+    rect(-0.5, 0.5, -15, 15, (0.76, 0.74, 0.69))                                         # Falz
+    rect(11.5, 19.5, 11.5, 13.0, (0.20, 0.20, 0.23)); rect(11.5, 17.0, 10.0, 11.0, (0.20, 0.20, 0.23))    # Ueberschrift (zwei Balken)
+    zeilen(11.5, 19.5, -12.5, 9.0); rect(-19.5, -6.0, -8.5, -8.0, (0.50, 0.49, 0.47))    # rechte Spalte; Bildunterschrift
+    for x0, x1 in ((-19.5, -11.0), (-10.0, -1.5), (1.5, 10.5)): zeilen(x0, x1, -12.5, -9.5, 0.5 + 0.2 * (x0 > 0))
+    fx0, fx1, fy0, fy1 = FOTO; frei = ~((X > fx0 * 100) & (X < fx1 * 100) & (Y > fy0 * 100) & (Y < fy1 * 100))
+    xs = np.linspace(-w, w, nx + 1); ys = np.linspace(-d, d, ny + 1); g = Geo()
+    Q = np.array([[(xs[i], ys[j], z1), (xs[i + 1], ys[j], z1), (xs[i + 1], ys[j + 1], z1), (xs[i], ys[j + 1], z1)] for j in range(ny) for i in range(nx)], np.float32)
+    g.quads(Q[frei.reshape(-1)], C.reshape(-1, 3)[frei.reshape(-1)], 0.12)
+    rim = (0.66, 0.64, 0.58)
+    g.quads([[(-w, -d, z0), (w, -d, z0), (w, -d, z1), (-w, -d, z1)], [(w, -d, z0), (w, d, z0), (w, d, z1), (w, -d, z1)],
+             [(w, d, z0), (-w, d, z0), (-w, d, z1), (w, d, z1)], [(-w, d, z0), (-w, -d, z0), (-w, -d, z1), (-w, d, z1)]], rim, 0.1)
+    f = Geo(); E = [(fx0, fy1, z1), (fx1, fy1, z1), (fx1, fy0, z1), (fx0, fy0, z1)]; f.quads([[E[3], E[2], E[1], E[0]]], (1.0, 1.0, 1.0))
+    return g, f, E
+
+def homographie(src, dst):
+    """3x3-Abbildung, die die vier Punkte src auf dst legt."""
+    A = []; b = []
+    for (x, y), (u, v) in zip(src, dst):
+        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.append(u); A.append([0, 0, 0, x, y, 1, -v * x, -v * y]); b.append(v)
+    h = np.linalg.solve(np.array(A, float), np.array(b, float)); return np.append(h, 1.0).reshape(3, 3)
 
 def balloon(cols, seed):
     """Einfacher Heissluftballon mit senkrechten Farbbahnen (Sinnbild fuer das Ballonfest), Brennerflamme unter der Oeffnung."""
@@ -51,7 +89,10 @@ class Hoch:
 
     def __init__(self):
         self.g = g = Grenze(); self.R = R = g.R
-        self.heim = Heim(R, poses=("alltag", "skizze", "heft"), besuch=True)
+        self.heim = Heim(R, poses=("alltag", "skizze", "heft"), besuch=True); self.leben = heim_leben(R, self.heim, ("alltag", "skizze", "heft"))
+        gb, gf, E = heft_offen(); M = I.place(HEFT[0], HEFT[1], TZ, math.pi / 2)        # Oberkante der Seiten zeigt nach Westen: die Kamera schaut von Osten darauf
+        g1 = Geo(); I.add(g1, gb, M); g2 = Geo(); I.add(g2, gf, M); self.heft, self.foto = R.mesh(g1), R.mesh(g2)
+        self.foto_e = [tuple((M @ np.array([*e, 1.0]))[:3]) for e in E]; self.foto_m = tuple(np.mean(self.foto_e, 0))
         # beide Familien vor dem Streifen (Blick nach Westen), Figuren wie im Zimmer; die Mutter traegt den Kleinen auf dem Arm
         self.fam = {}; self.fam_pos = []
         for key, (dx, dy, tn) in zip(("peter", "doris", "frank", "andreas", "guenter", "petra", "sohn"),
@@ -91,13 +132,17 @@ class Hoch:
             D=[(TD - XF, (FX - 5.0, FY + 1.7, 1.0, 14.5, 260, 17)), (TE, (FX - 5.0, FY + 1.7, 1.0, 13.0, 268, 15)), (558.2, (FX - 30, FY, 30, 130, 274, 1)), (TF + XF, (FX - 110, FY - 40, 80, 330, 284, -6))],
             F=[(TF - XF, (4.05, 1.7, 1.30, 5.8, 5, 9)), (TG + XF, (4.05, 1.7, 1.32, 5.1, -4, 8))],
             G=[(TG - XF, (2.4, 2.6, 1.1, 8.4, -58, 20)), (TH + XF, (1.9, 2.9, 1.15, 6.6, -62, 17))],
-            H=[(TH - XF, (4.1, 2.4, 1.0, 5.0, -36, 24)), (TI, (4.6, 2.6, 0.95, 4.6, -34, 30)), (TK + XF, (5.1, 2.95, 0.9, 4.6, -26, 38))],
+            H=[(TH - XF, (4.1, 2.4, 1.0, 5.0, -36, 24)), (H0, (4.25, 2.45, 0.95, 4.5, -40, 27)), (H1, (*self.foto_m, 0.70, -90, 72)),      # H0..H1: Fahrt von oben auf das Heft (kam())
+               (TJ, (*self.foto_m, 0.64, -90, 73)), (TK + XF, (*self.foto_m, 0.60, -90, 74))],
             K=[(TK - XF, (4.05, 2.1, 1.05, 5.2, 7, 13)), (A1, (4.05, 2.1, 1.05, 4.3, -5, 10))])
 
     def seg(self, ta):
         return self.SEG[sum(ta >= c for c in self.CUTS)]
 
     def kam(self, ta, s):
+        if s == "H" and H0 <= ta < H1:                                                 # erst steigen und drehen, dann senken: kein Kopf der Sitzenden kommt der Kamera im Bild nahe
+            a, b = self.K["H"][1][1], self.K["H"][2][1]; u = (ta - H0) / (H1 - H0); e = ease(u); ue = ease(min(1.0, u * 1.9)); ud = ease(u) ** 1.6
+            return Cam([mix(p, q, e) for p, q in zip(a[:3], b[:3])], math.exp(mix(math.log(a[3]), math.log(b[3]), ud)), mix(a[4], b[4], ue), mix(a[5], b[5], ue))
         return campath([(t - A0, v) for t, v in self.K[s]], ta - A0)
 
     def cam(self, ta):
@@ -120,12 +165,29 @@ class Hoch:
             x, y, z = self.bpos[i]; M = np.eye(4); M[:3, 3] = (x + 6 * math.sin(ta * 0.21 + self.bph[i]) + (ta - TI) * 1.2, y, z + 4.0 * math.sin(ta * 0.33 + self.bph[i] * 2) + (ta - TI) * 0.5)
             R.draw(m, M, emis=1.0)
         a = R.end(None, bloom=0.5, thr=1.1, vig=0.2)
-        x0, y0, x1, y1 = INSET; w, h = (x1 - x0) * QS, (y1 - y0) * QS
-        im = Image.fromarray(np.ascontiguousarray(a)); ch = im.size[1] * 0.86; cw = ch * w / h; cx, cy = im.size[0] / 2, im.size[1] / 2
-        def px(p, sl=0.0):
+        im = Image.fromarray(np.ascontiguousarray(a)); ch = im.size[1] * 0.86; cw = ch * 1.5; cx, cy = im.size[0] / 2, im.size[1] / 2
+        def uv(p):
             q = cam.px(p)
-            return None if q is None else (x0 + sl + (q[0] - (W - cw / QS) / 2) * (x1 - x0) / (cw / QS), y0 + (q[1] - (H - ch / QS) / 2) * (y1 - y0) / (ch / QS))
-        return im.resize((w, h), Image.LANCZOS, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)), px
+            return None if q is None else ((q[0] * QS - (cx - cw / 2)) / cw, (q[1] * QS - (cy - ch / 2)) / ch)
+        return im.crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2))), uv
+
+    def foto_h(self, cam, size):
+        """Abbildung Fotopunkt (Bildpunkte des Fotos, Groesse size) -> Bildschirm (physische Bildpunkte); None, wenn eine Ecke hinter der Kamera liegt."""
+        E = [cam.px(e) for e in self.foto_e]
+        if any(e is None for e in E): return None
+        w, h = size; return homographie([(0, 0), (w, 0), (w, h), (0, h)], [(e[0] * QS, e[1] * QS) for e in E])
+
+    def heft_bild(self, ta, fade):
+        """Einstellung H: das Foto liegt als Doppelseite im Heft auf dem Tisch (siehe Kopf der Datei)."""
+        page = self.seite(ta); im, _ = page
+        A = self.zimmer(ta, "H", fade, papier=PAPIER, page=page).astype(np.float32); B = self.zimmer(ta, "H", fade, papier=0.0, page=page, leben=False).astype(np.float32)
+        Hm = self.foto_h(self.kam(ta, "H"), im.size)
+        if Hm is None: return B.astype(np.uint8)
+        f = np.asarray(im, np.float32) / 255.0; u = np.linspace(0, 1, f.shape[1])[None, :, None]
+        f = f * (1 - 0.42 * np.exp(-((u - FALZ) / 0.004) ** 2)) * (1 - 0.10 * np.exp(-((u - FALZ) / 0.035) ** 2))      # der Falz laeuft durch das Foto
+        c = np.linalg.inv(Hm); c = (c / c[2, 2]).reshape(-1)[:8]
+        wp = np.asarray(Image.fromarray((np.clip(f, 0, 1) * 255).astype(np.uint8)).transform((A.shape[1], A.shape[0]), Image.PERSPECTIVE, tuple(c), Image.BICUBIC), np.float32) / 255.0
+        return np.clip(B + (A - B) * wp / PAPIER + 0.5, 0, 255).astype(np.uint8)
 
     # ------------------------------------------------------------------------------------------------ Grenzmodell (B, C, D)
     def grenze(self, ta, s, fade):
@@ -177,10 +239,11 @@ class Hoch:
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
     # ------------------------------------------------------------------------------------------------ Wohnzimmer (A, F, G, H, K)
-    def zimmer(self, ta, s, fade):
+    def zimmer(self, ta, s, fade, papier=0.0, page=None, leben=True):
         R, hm = self.R, self.heim
-        page = self.seite(ta) if s == "H" and ta >= TI - 0.1 else None
         cam = self.kam(ta, s); o = Overlay(cam)
+        if leben:                                                                      # Mikrobewegungen (Punkt 27): Atmen, Nicken, Kopfdrehen
+            ps = {"F": "skizze", "H": "heft", "K": "heft"}.get(s, "alltag"); self.leben.update(ta, [hm._mesh(ps, k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
         P = lambda a, b, fi=0.35, fo=0.5: pulse(ta, a, b, fi, fo)
         room_note = "Staged scene: interior and figures are generic models – not the real rooms or people; who was present is assumed"
         if s == "A":                                                                   # die vier Kinder
@@ -208,27 +271,29 @@ class Hoch:
             o.note(room_note, P(TG - 0.2, TH + 0.2))
         else:                                                                          # H: das Heft liegt auf dem Tisch, alle schauen darauf; K: die zwei Maenner
             mk = pulse(ta, TK, A1, 0.5, 0.5) * 0.34
-            hm.begin(cam, "heft", extra=("besuch_tisch",), netze=[hm.heft])
+            hm.begin(cam, "heft", extra=("besuch_tisch",), netze=[self.heft])
             hm.draw(dict(besuch_tisch=pulse(ta, TH, TI, 0.3, 0.8) * 0.36, peter=mk, guenter=mk))
-            R.draw(hm.heft, glow=tuple(c * (0.04 + 0.16 * pulse(ta, TH, TI + 1.0, 0.3, 1.5)) for c in (1.0, 0.85, 0.6)))
-            if page is not None:                                                       # die Heftseite daneben (nur Benennung der Teile, kein Satz)
-                im, px = page; a = pulse(ta, TI, TK + XF, 0.5, 0.4); x0, y0, x1, y1 = INSET; sl = (1 - a) ** 2 * 50
-                q = cam.px((HEFT[0], HEFT[1], TZ + 0.02))
-                if q: o.line([(q[0], q[1]), (x0 + sl - 8, y1 - 60)], (236, 240, 248), 1.6, 0.6 * a); o.dot((q[0], q[1]), 4, (236, 240, 248), a)
-                o.plate((x0 + sl - 9, y0 - 9, x1 + sl + 9, y1 + 9), a, (232, 228, 214), (255, 255, 255), 4)
-                im = im.convert("RGBA"); im.putalpha(int(255 * a)); o.im.alpha_composite(im, (int((x0 + sl) * QS), y0 * QS)); o.used = True
-                p0 = self.b0(ta); c1 = px((p0[0] - 6.0, 0.0, p0[2] + 9.5), sl); c2 = px((p0[0], 0.0, p0[2] - 0.2), sl)
+            R.draw(self.heft, glow=tuple(c * (0.04 + 0.16 * pulse(ta, TH, TI + 0.4, 0.3, 1.0)) for c in (1.0, 0.85, 0.6)))
+            R.draw(self.foto, tint=(papier, papier, papier, 1.0), emis=0.0)             # Fotoflaeche: weiss bzw. schwarz (heft_bild rechnet beide)
+            Hm = self.foto_h(cam, page[0].size) if page is not None else None
+            if Hm is not None:                                                         # nur Benennung der Teile am Ballon, kein Satz
+                p0 = self.b0(ta)
+                def sp(p):
+                    q = page[1](p)
+                    if q is None: return None
+                    v = Hm @ np.array([q[0] * page[0].size[0], q[1] * page[0].size[1], 1.0]); return (v[0] / v[2] / QS, v[1] / v[2] / QS)
+                c1 = sp((p0[0] - 6.0, 0.0, p0[2] + 9.5)); c2 = sp((p0[0], 0.0, p0[2] - 0.2))
+                def auf(u, v):                                                         # Ort auf dem Foto (Anteile) -> Bildschirm: die Woerter stehen IM Foto (Himmel), nie auf dem hellen Tischtuch
+                    q = Hm @ np.array([u * page[0].size[0], v * page[0].size[1], 1.0]); return (q[0] / q[2] / QS, q[1] / q[2] / QS)
                 if c1 and c2:
-                    a1 = a * ramp(ta, 581.5, 582.1); a2 = a * ramp(ta, 582.6, 583.2)
-                    t1, t2 = (x0 + sl + 34, y0 + 150), (x1 + sl - 34, y1 - 120)
-                    o.line([c1, (t1[0] + 104, t1[1] + 14)], TEXT, 2.0, a1); o.dot(c1, 4, TEXT, a1); o.text(t1, "CLOTH", "Inter-Bold.otf", 26, TEXT, a1, "l", 2.5)
-                    o.line([c2, (t2[0] - 138, t2[1] + 14)], TEXT, 2.0, a2); o.dot(c2, 4, TEXT, a2); o.text(t2, "HOT AIR", "Inter-Bold.otf", 26, TEXT, a2, "r", 2.5)
-                o.text((x1 + sl, y0 - 34), "balloons: generic models – not the magazine's photographs", "Inter-Medium.otf", 14, TEXT_DIM, a * 0.9, "r", 0.5)
-            o.note(room_note, P(TH + 0.4, A1 - 0.4))
+                    a1 = pulse(ta, 581.5, TK + XF, 0.5, 0.4); a2 = pulse(ta, 582.6, TK + XF, 0.5, 0.4); t1, t2 = auf(0.045, 0.14), auf(0.955, 0.62)
+                    o.line([c1, (t1[0] + 112, t1[1] + 34)], TEXT, 2.0, a1); o.dot(c1, 4, TEXT, a1); o.text(t1, "CLOTH", "Inter-Bold.otf", 30, TEXT, a1, "l", 2.5)
+                    o.line([c2, (t2[0] - 150, t2[1] + 34)], TEXT, 2.0, a2); o.dot(c2, 4, TEXT, a2); o.text(t2, "HOT AIR", "Inter-Bold.otf", 30, TEXT, a2, "r", 2.5)
+            o.note(room_note + " · magazine photo: generic balloon models – not the magazine's real pages", P(TH + 0.4, A1 - 0.4))
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
     def shot(self, ta, s, fade=1.0):
-        return self.grenze(ta, s, fade) if s in "BCD" else self.zimmer(ta, s, fade)
+        return self.grenze(ta, s, fade) if s in "BCD" else self.heft_bild(ta, fade) if s == "H" else self.zimmer(ta, s, fade)
 
     def frame(self, t):
         ta = t + A0; fade = min(ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.3, A1))

@@ -11,7 +11,8 @@ from drei import *
 import modelle as mo
 import innen as I, orte, umland, zeit as Z
 from c00_cold_open import ColdOpen
-from c10_zweiter import taff_envelope, forest_stage, balloon_ropes, stand, zu, street_geo, flick, crew4, Schnitte, SC, NIGHT_ENV, MAP_ENV
+from c10_zweiter import taff_envelope, forest_stage, balloon_ropes, stand, zu, street_geo, flick, crew4, Schnitte, SC, NIGHT_ENV, MAP_ENV, TAFF, TAFF2
+from d_gemein import heap
 
 A0, A1 = 862.2, 923.3
 C_DRIVE, C_SITE, C_UP, C_MAP, C_CLOUD, C_LAND, C_BAG, C_FIND, C_KNEEL, C_180 = 864.8, 868.6, 873.2, 878.9, 883.5, 899.4, 907.0, 909.4, 910.9, 918.6
@@ -20,8 +21,11 @@ BAG = (15.0, -7.0)
 B180 = -180.0                                   # Grenze im Landewald: 180 m suedlich (Angabe der Familie)
 V_CREEP = 0.7                                   # Peter schleicht: 0,7 m/s
 
+HP = (2.5, 8.5); HPA = math.atan2(HP[1], HP[0])   # Fallrichtung der Huelle
+#                                # hier bleibt die zusammengefallene Huelle liegen (hinter der Familie, im Bild; Lage angenommen)
+
 def land_free(x, y, r0=0.0):
-    return math.hypot(x, y) < 11 or (0 < x < 22 and -11 < y < 3)
+    return math.hypot(x, y) < 11 or (0 < x < 22 and -11 < y < 3) or math.hypot(x - HP[0], y - HP[1]) < 8.0
 
 class Juli(Schnitte):
     name, out, DUR = "c11-juli", "probe-juli.mp4", A1 - A0
@@ -66,11 +70,11 @@ class Juli(Schnitte):
         self.NB = 230; self.blob = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 0.0, 14, 9), np.zeros((self.NB, 7), np.float32))
         a = rng.uniform(0, 2 * math.pi, self.NB); r = np.where(np.arange(self.NB) < 150, rng.uniform(95, 330, self.NB), rng.uniform(55, 110, self.NB))
         self.bxy = np.stack([r * np.cos(a), r * np.sin(a)], 1); self.boff = rng.uniform(0, 700, self.NB); self.bs = np.where(np.arange(self.NB) < 150, rng.uniform(26, 70, self.NB), rng.uniform(9, 22, self.NB))
-        self.f_pts = [(3.4, 1.6), (3.75, 0.95), (4.6, 2.3)]
+        self.f_pts = [(3.4, 1.6), (3.75, 0.95), (4.38, 1.42)]
         self.fam = []                                                               # nach der Landung: alle vier leben (einzeln, leuchten nacheinander auf)
         for key, (x, y), a, kw in (("doris", self.f_pts[0], -1.2, dict(kneel=True, lean=0.15, nod=0.2, reach=((0.36, 0.14, 0.62), (0.36, -0.14, 0.62)))),
                                    ("andreas", self.f_pts[1], 1.9, dict(sit=True, seat=0.02, arms=((0.6, 1.2), (0.6, 1.2)), nod=0.4)),
-                                   ("frank", self.f_pts[2], -2.2, dict(arms=((0.2, 0.3), (0.2, 0.3)), turn=-0.9))):
+                                   ("frank", self.f_pts[2], -2.5, dict(kneel=True, lean=0.28, nod=0.25, turn=0.5, arms=((0.7, 1.1), (0.7, 1.1))))):   # Rueckmeldung 6, Punkt 27: der Aeltere kauert dicht bei Mutter und Bruder (vorher stand er abseits)
             g = Geo(); stand(g, key, x, y, a, **kw); self.fam.append(R.mesh(g))
         self.p0 = (2.6, -1.6); self.p1 = (BAG[0] - 0.75, BAG[1] + 0.25); self.pang = math.atan2(self.p1[1] - self.p0[1], self.p1[0] - self.p0[0])
         g = Geo(); stand(g, "peter", self.p0[0], self.p0[1], self.pang, arms=((0.2, 0.3), (0.2, 0.3)), turn=0.3, nod=-0.1); self.peter_s = R.mesh(g)
@@ -97,9 +101,42 @@ class Juli(Schnitte):
             if math.hypot(x, y) < 2.2 or math.hypot(x - BAG[0], y - BAG[1]) < 0.9 or min(math.hypot(x - a, y - b) for a, b in self.f_pts + [self.p0]) < 0.8: continue
             ux, uy = x - self.p0[0], y - self.p0[1]; along = ux * math.cos(self.pang) + uy * math.sin(self.pang); quer = abs(-ux * math.sin(self.pang) + uy * math.cos(self.pang))
             if -1 < along < 15 and quer < 0.8: continue                                 # Peters Weg bleibt frei
+            if math.hypot(x - HP[0], y - HP[1]) < 6.4: continue        # nichts steckt im Stoffhaufen
             g.revolve([(1e-3, 0.0), (s, 0.10 * s), (0.6 * s, 0.5 * s), (1e-3, 0.3 * s)], 6, (0.10, 0.22, 0.15) if rng.uniform() < 0.7 else (0.16, 0.20, 0.13), center=(x, y, 0), smooth=False)
         I.limb(g, (9.0, -9.5, 0.22), (13.5, -10.6, 0.2), 0.22, 0.18, (0.20, 0.15, 0.11), 8)
         self.floor = R.mesh(g)
+        # ---- die zusammengefallene Huelle als Stoffhaufen (wie in c12/c13), in den Farben des zweiten Ballons
+        st = [tuple(np.array(c) * k) for c, k in ((TAFF, 0.9), (TAFF2, 0.9), (TAFF, 1.0), (TAFF2, 1.0))]; self.heap = R.mesh(heap(10.5, 7.0, 1.5, stripes=st, seed=8))
+        # ---- Kleinzeug am Boden (Rueckmeldung 6, Punkt 33): Grasbueschel, Steine, Laub, Zweige – dicht um die Tuete, lockerer auf der Lichtung.
+        # Nichts liegt unter der Tuete, auf Peters Weg oder unter den Figuren; nur in der Nahsicht gezeichnet (in der Ferne waeren es flimmernde Punkte).
+        g = Geo(); r3 = np.random.default_rng(77); ca, sa = math.cos(self.pang), math.sin(self.pang); Lw = math.hypot(self.p1[0] - self.p0[0], self.p1[1] - self.p0[1])
+        def frei(x, y):
+            if math.hypot(x - BAG[0], y - BAG[1]) < 0.36 or math.hypot(x, y) < 1.7 or not land_free(x, y): return False
+            if math.hypot(x - HP[0], y - HP[1]) < 6.2: return False
+            if min(math.hypot(x - a, y - b) for a, b in self.f_pts + [self.p0, self.p1]) < 0.8: return False
+            ux, uy = x - self.p0[0], y - self.p0[1]; return not (-0.6 < ux * ca + uy * sa < Lw + 0.5 and abs(-ux * sa + uy * ca) < 0.45)
+        def ort(nah):
+            while True:
+                if nah: a, r = r3.uniform(0, 6.283), 4.2 * math.sqrt(r3.uniform()); x, y = BAG[0] + r * math.cos(a), BAG[1] + r * math.sin(a)
+                else: x, y = r3.uniform(-8, 24), r3.uniform(-12, 9)
+                if frei(x, y): return x, y
+        for i in range(210):                                                          # Grasbueschel: fuenf bis acht duenne Halme
+            x, y = ort(i < 80); s_ = r3.uniform(0.10, 0.24); gc = np.array((0.11, 0.23, 0.13)) * r3.uniform(0.8, 1.25)
+            for _ in range(int(r3.integers(5, 9))):
+                a = r3.uniform(0, 6.283); t = r3.uniform(0.15, 0.6); hh = s_ * r3.uniform(0.55, 1.0); b0 = (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), 0.0)
+                I.limb(g, b0, (b0[0] + hh * t * math.cos(a), b0[1] + hh * t * math.sin(a), hh), 0.009, 0.0015, tuple(gc * r3.uniform(0.85, 1.15)), 4)
+        for i in range(90):                                                           # Steine: flache Brocken, halb im Boden
+            x, y = ort(i < 34); rx = r3.uniform(0.03, 0.08); c = np.array((0.25, 0.25, 0.24)) * r3.uniform(0.75, 1.15)
+            I.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 9, 6), I.tr(x, y, 0.2 * rx) @ I.rz(r3.uniform(0, 3.14)) @ I.sc(rx, rx * r3.uniform(0.6, 0.9), rx * r3.uniform(0.4, 0.6)))
+        LC = ((0.30, 0.20, 0.10), (0.36, 0.27, 0.10), (0.22, 0.16, 0.09), (0.28, 0.14, 0.08))
+        for i in range(420):                                                          # Laub: kleine Blaetter, eine Spitze leicht angehoben (nichts liegt deckungsgleich auf dem Boden)
+            x, y = ort(i < 190); a = r3.uniform(0, 6.283); l = r3.uniform(0.05, 0.085); w_ = l * r3.uniform(0.5, 0.7); c, s2 = math.cos(a), math.sin(a); z1 = r3.uniform(0.012, 0.035)
+            q = [(-l / 2, 0, 0.006), (0, -w_ / 2, 0.006 + 0.3 * z1), (l / 2, 0, 0.006 + z1), (0, w_ / 2, 0.006 + 0.5 * z1)]
+            g.quads([[(x + u * c - v * s2, y + u * s2 + v * c, z) for u, v, z in q]], tuple(np.array(LC[int(r3.integers(4))]) * r3.uniform(0.8, 1.1)))
+        for i in range(26):                                                           # Zweige
+            x, y = ort(i < 12); a = r3.uniform(0, 6.283); l = r3.uniform(0.25, 0.6)
+            if frei(x + l * math.cos(a), y + l * math.sin(a)): I.limb(g, (x, y, 0.012), (x + l * math.cos(a), y + l * math.sin(a), 0.02), 0.011, 0.005, (0.20, 0.15, 0.11), 5)
+        self.klein = R.mesh(g)
         # ---- 180 m
         self.b180 = R.lines([np.array([[-9000, B180, 21.0], [9000, B180, 21.0]], np.float32)])
         self.l180 = R.lines([np.array([[0, -y, 21.0] for y in np.linspace(0, 180, 60)], np.float32)])
@@ -213,17 +250,23 @@ class Juli(Schnitte):
         R.lights = lights; R.hide = 5.0 if ta >= C_LAND else 0.0
         R.begin(cam, fog=fog if fog is not None else (0.0022 + 0.012 * cloud), sky=1.0 - 0.8 * cloud)
         R.draw(self.ground); R.draw(self.trees); R.draw(self.floor)
+        ak = 1.0 - ramp(d, 13.0, 21.0)                                                  # Kleinzeug nur in der Nahsicht
+        if ak > 0: R.draw(self.klein, alpha=ak if ak < 0.999 else 1.0)
         if cloud > 0:                                                                 # Wolke: ferne grosse und nahe kleine Ballen ziehen vorbei (Sichtlinie zum Ballon bleibt frei)
             sc = (ta - C_CLOUD) * 9.0 + float(np.interp(ta, [889.9, 899.6], [0, 1])) * 2600.0
             z = h - 350.0 + (self.boff + sc) % 700.0; e_ = np.sin(np.pi * ((self.boff + sc) % 700.0) / 700.0) ** 0.6
             D = np.concatenate([self.bxy, z[:, None], (self.bs * e_ * cloud)[:, None], np.tile(np.array([[0.30, 0.33, 0.42]]), (self.NB, 1))], 1).astype(np.float32)
             D[np.linalg.norm(D[:, :3] - cam.eye.astype(np.float32), axis=1) < D[:, 3] * 1.25 + 2.0, 3] = 0.0          # die Kamera steckt nie in einem Ballen
             hd = R.hide; R.hide = min(12.0, d * 0.25); R.draw(R.instances(self.blob, D), emis=0.0); R.hide = hd
-        if ta < C_BAG + 0.4:                                                          # Ballon
-            hgt = SC * (1 - 0.88 * ramp(ta, 901.8, 904.6)); sag = 1 - 0.07 * wet
-            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[0, 3] = -4.5 * landed; M[1, 3] = 6.0 * landed; M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * ramp(ta, 901.8, 904.6); M[0, 2] = -0.30 * landed * SC; M[1, 2] = 0.30 * landed * SC
+        if True:                                                                      # Ballon: faellt neben die Familie (HP) und bleibt dort als Stoffhaufen liegen (bis zum Ende der Szene)
+            fall = ramp(ta, 901.8, 904.6); ae = 1.0 - ramp(ta, 904.0, 905.0); kipp = 1.36 * ramp(ta, 901.9, 904.3); flach = 1 - 0.86 * ramp(ta, 902.5, 904.6)
+            hgt = SC * (1 - 0.30 * fall); sag = (1 - 0.07 * wet) * (1 - 0.25 * fall); zm = mo.MOUTH_Z + h - 2.9 * fall                 # die Huelle kippt um ihre Oeffnung nach Norden, faellt in sich zusammen
+            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * fall
+            M = np.diag([1.0, 1.0, flach, 1.0]) @ I.tr(0, 0, zm) @ I.rz(HPA) @ I.ry(kipp) @ I.rz(-HPA) @ I.tr(0, 0, -zm) @ M
             hd = R.hide; R.hide = 0.0
-            R.draw(self.env, M, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
+            if ae > 0: R.draw(self.env, M, alpha=ae if ae < 0.999 else 1.0, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
+            ah = ramp(ta, 903.9, 904.9)
+            if ah > 0: R.draw(self.heap, I.place(HP[0], HP[1], 0.0, HPA) @ np.diag([1.0, 1.0, 0.55 + 0.45 * ah, 1.0]), alpha=ah if ah < 0.999 else 1.0)
             Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
             if landed < 0.5:
                 R.draw(self.crew, Mp, glow=self.G(ta, 893.6, 899.2, 0.10))
@@ -244,7 +287,7 @@ class Juli(Schnitte):
     # ------------------------------------------------------------------------------------------------ 883.5: Wolke, Absturz, Landung
     def k_wolke(self, ta):
         K = [(C_CLOUD - 0.3, (0, 0, 9, 60, -30, -6)), (886.0, (0, 0, 8, 42, -16, -2)), (893.4, (0, 0, 3.0, 20, 4, 2)), (896.0, (0, 0, 1.5, 7.5, 16, 6)), (898.6, (0, 0, 1.6, 9.0, 24, 8)), (C_LAND, (0, 0, 9, 60, 24, 4)), (902.2, (0, 0, 7, 52, 26, 12)),
-             (904.4, (3.2, 0.6, 1.2, 13, 34, 12)), (C_BAG + 0.3, (3.4, 0.6, 1.1, 8.5, 46, 9))]
+             (904.4, (3.2, 0.6, 1.2, 13, 34, 16)), (C_BAG + 0.3, (3.4, 0.6, 1.1, 8.5, 46, 12))]
         cam = self.camk(K, ta, True); o = Overlay(cam); h = self.alt(ta)
         self.wald(ta, cam, (self.peter_s, self.p0[0], self.p0[1], None))
         self.meter(o, ta, pulse(ta, C_CLOUD, 903.0, 0.3, 0.6), RED if (ta > 889.9 and h > 1) else AMBER)

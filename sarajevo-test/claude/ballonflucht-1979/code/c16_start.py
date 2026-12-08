@@ -18,6 +18,7 @@ import modelle as mo, innen as I, orte, umland
 from umland import Umland
 from c00_cold_open import ColdOpen
 import c15_dritter as c15
+import zeit as Z
 
 A0, A1 = 1260.6, 1338.5
 C_MAP, C_NAH, C_CLEAR, C_LISTEN, C_SPREAD, C_BURN, C_PLATE, C_SOUTH, C_ROPES, C_TILT = 1263.3, 1268.6, 1271.0, 1274.6, 1280.6, 1283.0, 1292.7, 1297.8, 1306.5, 1318.4
@@ -36,6 +37,38 @@ PROF = mo.profile()
 RF = lambda z: float(np.interp(z, PROF[:, 1], PROF[:, 0]))               # Radius der Huelle in der Hoehe z
 BZ = mo.MOUTH_Z + 2.5; BA = LEAN + math.pi                                # Brandfleck: an der Wand, die sich ueber die Flamme neigt (angenommen)
 BURN = (RF(BZ) * math.cos(BA), RF(BZ) * math.sin(BA), BZ)
+
+T_LIFT, T_2000 = 1334.8, 1342.5                                           # Abheben; 2000 m erreicht (c17, "in nine minutes")
+MN = Z.dez(1979, 9, 16); HR = 1.0 / (365 * 24)                            # Mitternacht 15./16. September als Dezimaljahr, eine Stunde
+
+def uhr(o, sek, a, col=TEXT, y=300):
+    """Flugzeit-Uhr oben rechts (gleiche Stelle und Form wie in c17, dort laeuft sie weiter bis 28:00)."""
+    if a <= 0.004: return
+    s = "%d:%02d" % (int(sek) // 60, int(sek) % 60); f = font("InterDisplay-Bold.otf", 50); cw = max(f.getlength(c) for c in "0123456789") / QS + 1.0; x = W - 96.0
+    o.text((W - 98, y), "FLIGHT TIME", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "r", 4.0)
+    for ch in reversed(s):
+        w_ = cw if ch != ":" else cw * 0.5; x -= w_; o.text((x + w_ / 2, y + 28), ch, "InterDisplay-Bold.otf", 50, col, a, "m", 0.0)
+
+def schild(o, cam, p3, s, a, dx, dy, size, fill, sub=None, dot=True):
+    """o.tag mit dunkler Platte hinter der Schrift: lesbar im Brennerlicht (Rueckmeldung 6, Punkt 35)."""
+    if a <= 0.004: return
+    q = cam.px(p3)
+    if q is None: return
+    f = font("Inter-Bold.otf", size); wd = (sum(f.getlength(ch) for ch in s) + 1.5 * QS * (len(s) - 1)) / QS
+    tx, ty = q[0] + dx, q[1] + dy; ox = tx + (22 if dx >= 0 else -22); x0 = ox if dx >= 0 else ox - wd
+    o.plate((x0 - 12, ty - 0.35 * size - 10, x0 + wd + 12, ty + 0.35 * size + 10), a * 0.85)
+    o.tag(p3, s, a, dx, dy, size, fill, sub=sub, dot=dot)
+
+def nacht(o, ta, t0, t1, marken, jetzt):
+    """Zeitstrahl der Nacht (Standard-Zeitstrahl aus zeit.py, Ausschnitt in Stunden): NIGHT OF 15–16 SEPT 1979, Uhrzeiten ungefaehr.
+    Abfahrt "around midnight" und Ankunft "by 1:00" sind gesprochen; der Start gegen 2 Uhr stammt aus der Literatur (Angaben schwanken)."""
+    von, bis = MN - 1.25 * HR, MN + 2.75 * HR
+    xx = Z.zeitstrahl(o, ta, t0, t1, marken, jetzt=jetzt, von=von, bis=bis, texte=[((von + bis) / 2, "NIGHT OF 15–16 SEPT 1979", t0, TEXT)])
+    if xx is None: return
+    a = pulse(ta, t0, t1, 0.6, 0.6)
+    for k in range(-2, 6):                                                          # Striche je halbe Stunde
+        x = xx(MN + 0.5 * k * HR); o.line([(x, 930 - (9 if k % 2 == 0 else 5)), (x, 930)], (104, 116, 138), 2.0 if k % 2 == 0 else 1.5, a * (0.8 if k % 2 == 0 else 0.5))
+    o.text((1590 + 60, 930 - 82), "times approximate", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "r", 0.5, shadow=False)
 
 def fig(g, key, x, y, ang, z=0.0, **kw):
     f = I.cast(key, **kw); I.put(g, f, x, y, z, ang); return (x, y, z + float(f.head[2]) + 0.24)
@@ -251,6 +284,7 @@ class Start:
         burn = ramp(ta, 1320.4, 1322.6) * (1 - ramp(ta, 1328.4, 1330.6)); hole = ramp(ta, 1321.0, 1330.0)
         zs = 1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)
         R.hide = 14.0 * ramp(d, 12.0, 26.0) if d < 400 else 0.0                      # Schneise durch den Wald
+        if tab == "brenn": R.hide = max(R.hide, 27.0 * ramp(d, 26.0, 46.0))             # beim Aufrichten breiter: kein Baum im Vordergrund schneidet die schwenkende Huelle (Rueckmeldung 6, Punkt 25)
         cx, cy, ca = CAR; arrive = ramp(ta, C_CLEAR - 0.9, 1273.2) if tab == "an" else 1.0; lamps = 1 - ramp(ta, 1273.5, 1274.0) if tab == "an" else 0.0
         back = 30.0 * (1 - arrive); px_, py_ = cx - back * math.cos(ca), cy - back * math.sin(ca); mx, my = MOPED[0] - back * math.cos(ca), MOPED[1] - back * math.sin(ca)
         Mc = self.T @ umland.place(px_, py_, hz(px_, py_), ca); Mm = self.T @ umland.place(mx, my, hz(mx, my), ca)
@@ -324,8 +358,13 @@ class Start:
                 elif cut < 1 and ropes > 0: R.line(self.rope[i], (0.9, 0.86, 0.7), 0.05, ropes * (1.0 - cut), 0.8 + 2.0 * hl, meters=True)
             R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
         # ---- Schrift: nur Benennungen
-        if tab == "an": o.text((96, 92), "ABOUT 1 A.M.", "InterDisplay-Bold.otf", 34, TEXT, P(C_CLEAR + 0.2, C_LISTEN + 0.3, 0.5, 0.5), "l", 1.5)
-        if tab == "seile": o.tag((self.T @ np.array([*self.k_frank, 1.0]))[:3], "FRANK, 15", P(1315.7, C_TILT + 0.2), 110, -80, 24, RED)
+        if tab in ("an", "lausch"):                                                    # Ankunft gegen 1 Uhr (gesprochen), auf dem Zeitstrahl der Nacht
+            nacht(o, ta, C_CLEAR - 0.2, 1279.4, [(MN, "≈ 0:00 · SET OFF", C_CLEAR - 0.1, TEXT_DIM), (MN + HR, "≈ 1:00 · ARRIVAL", 1270.9, AMBER)], MN + HR)
+        if tab == "seile":
+            schild(o, cam, (self.T @ np.array([*self.k_frank, 1.0]))[:3], "FRANK, 15", P(1315.7, C_TILT + 0.2), 150, 70, 28, RED)
+            if ta > T_LIFT - 0.4:                                                      # Abheben gegen 2 Uhr (Literatur, ungefaehr); die Flugzeit-Uhr laeuft los (weiter in c17)
+                nacht(o, ta, T_LIFT - 0.3, A1 + 9, [(MN, "≈ 0:00 · SET OFF", 0.0, TEXT_DIM), (MN + HR, "≈ 1:00 · ARRIVAL", 0.0, TEXT_DIM), (MN + 2 * HR, "≈ 2:00 · LIFT-OFF", T_LIFT + 0.1, AMBER)], MN + 2 * HR)
+                uhr(o, float(np.interp(ta, [T_LIFT, T_2000], [0.0, 540.0])), ramp(ta, T_LIFT, T_LIFT + 0.5))
         if tab != "sued":
             note = {"an": "Model · forest: © OpenStreetMap contributors (today) · vehicles, figures and their positions: generic models, assumed", "lausch": "Model · vehicles, figures and their positions: generic models, assumed",
                     "aus": "Model · figures and their positions are assumed · how the envelope was laid out is shown schematically", "brenn": "Model · figures and their positions are assumed · how the envelope filled and rose is shown schematically",

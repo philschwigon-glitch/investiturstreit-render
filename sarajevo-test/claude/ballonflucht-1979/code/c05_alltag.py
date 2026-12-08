@@ -227,7 +227,7 @@ class Alltag:
         K = [(A0, (150, 0, 20, 1150, 34, 28)), (353.0, (30, 20, 12, 400, -16, 17, 34)), (355.4, (fx + 150, fy, 6, 260, -84, 16)), (357.3, (fx + 118, fy, 4, 120, -78, 11)), (357.65, (fx + 117, fy, 4, 117, -77, 11)),
              (357.65, (EST[0] - 66, -40, 8, 190, 9, 12)), (359.6, (EST[0] - 44, -58, 8, 172, 3, 12)),
              (359.6, (kx, ky - 12, 1.5, 47, -24, 13)), (362.6, (kx, ky - 13, 1.5, 34, -2, 11)),
-             (362.6, (-52, 34, 9, 150, 52, 12, 32)), (367.9, (4, 40, 11, 118, 104, 17, 32)),
+             (362.6, (-40, 45, 9, 150, 8, 12, 32)), (367.9, (-40, 50, 11, 125, 40, 16, 32)),
              (367.9, (EST[0] + 26, -14, 0, 540, -16, 50, 26)), (370.9, (EST[0] + 26, -14, 0, 500, -4, 47, 26)),
              (372.4, (EST[0] - 70, -5, 8, 120, 6, 7)), (376.8, (EST[0] - 70, -5, 8, 96, -6, 6)),
              (378.6, (STASI[0], STASI[1], 12, 190, 24, 13)), (380.6, (STASI[0], STASI[1], 14, 170, 34, 12)), (384.6, (260, 60, 10, 820, 24, 36)),
@@ -239,11 +239,17 @@ class Alltag:
              (438.6, (kx, ky - 70, 2.0, 120, 180, 9)), (440.4, (kx - 0.3, ky - 44.5, 1.1, 9.5, 174, 5, 38)), (T_LIFT, (kx - 0.3, ky - 45.0, 0.95, 6.6, 184, 3.5, 38))]
         c = campath([(t - A0, v) for t, v in K], min(ta, T_LIFT) - A0)
         if lift <= 0: return c
-        # Abheben: erst senkrecht hoch und nach unten kippen, dann weit hinauf; dabei dreht sich die Kamera, bis Norden oben ist.
-        # Hoehe waechst exponentiell (Abstand logarithmisch) – steil, aber ohne Ruck. lift = 0..1 (haengt an der Szenenzeit, laeuft durch die Pause).
-        a = (kx - 0.3, ky - 45.0, 0.95, 6.6, 184.0, 3.5, 38.0); b = self.END; u = ease(lift); w = ease(ramp(lift, 0.18, 1.0))
-        el = mix(a[5], b[5], ease(ramp(lift, 0.0, 0.80))); az = mix(a[4], b[4], ease(ramp(lift, 0.10, 0.92)))
-        return Cam((mix(a[0], b[0], w), mix(a[1], b[1], w), mix(a[2], b[2], u)), math.exp(mix(math.log(a[3]), math.log(b[3]), u)), az, el, mix(a[6], b[6], u))
+        # Abheben: das Auge steigt ueber den Kindern steil auf (Hoehe waechst exponentiell), der Blick bleibt knapp unter der Grenze am
+        # Horizont, so dass sie nie aus dem Bild geraet; erst hoch oben zieht die Kamera ueber die Grenze, blickt senkrecht hinab und
+        # dreht sich, bis Norden oben ist. lift = 0..1 haengt an der Szenenzeit (laeuft durch die Pause "abheben").
+        b = self.END; E0 = c.eye; s_ = lift; h = math.exp(mix(math.log(E0[2]), math.log(b[3]), 1 - (1 - s_) ** 1.8))
+        q = ease(ramp(s_, 0.35, 0.85)); ex, ey = mix(E0[0], b[0], q), mix(E0[1], b[1], q)
+        dF = math.degrees(math.atan2(h - 3.3, max(abs(ey - FENCE_Y), 1e-3))); off0 = c.el - math.degrees(math.atan2(E0[2] - 3.3, abs(E0[1] - FENCE_Y)))
+        el = min(90.0, dF + mix(off0, 7.0, ease(ramp(s_, 0.0, 0.2))) * (1 - ease(ramp(s_, 0.45, 0.85))))
+        if s_ >= 0.85: el = 90.0
+        az = mix(c.az, b[4], ease(ramp(s_, 0.55, 1.0))); dist = min(h / max(math.sin(math.radians(el)), 1e-3), max(c.dist, 3.0 * h))
+        a_, e_ = math.radians(az), math.radians(el); d = np.array([math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), -math.sin(e_)])
+        return Cam(np.array([ex, ey, h]) + d * dist, dist, az, el, mix(c.fov, b[6], ease(s_)))
 
     def frame(self, t):
         R = self.R; ta, ps, pn = SN.zeit(A0, t); tc = A0 + t                       # tc laeuft auch in einer Pause weiter (Autos, Rauch, Flackern)
@@ -303,9 +309,9 @@ class Alltag:
         if 385.5 < ta < 393.2:                                                     # jede Figur waechst auf ihr Wort aus dem Boden und blendet ein; weiche Bodenschatten
             out = 1 - ramp(ta, 392.6, 393.2); ay = ramp(ta, 385.5, 386.1) * out; W3 = ((386.7, 387.8), (387.8, 389.0), (389.0, 390.4))
             gr = [ease(ramp(ta, a, a + 0.55)) for a, _ in W3]
-            innen.schatten(R, cam, [(*self.pp[0], 0.075, 0.42)], 0.55 * ay)
+            innen.schatten(R, cam, [(*self.pp[0], 0.075, 0.50)], 0.7 * ay)
             for k in range(3):
-                if gr[k] > 0: innen.schatten(R, cam, [(*self.pp[k + 1], 0.075, 0.42 * (0.5 + 0.5 * gr[k]))], 0.55 * gr[k] * out)
+                if gr[k] > 0: innen.schatten(R, cam, [(*self.pp[k + 1], 0.075, 0.50 * (0.5 + 0.5 * gr[k]))], 0.7 * gr[k] * out)
             R.draw(self.you, alpha=ay, glow=G(387.2, 392.0, 0.45))
             for k, (a, b_) in enumerate(W3):
                 if gr[k] <= 0: continue
@@ -321,7 +327,7 @@ class Alltag:
         # ---- Grenze
         R.draw(self.fposts); R.line(self.fwire, (0.62, 0.66, 0.72), 1.2, 0.7, 0.5)
         fg = max(pulse(ta, 409.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
-        R.line(self.fglow, RED, 3.4 + 2.2 * lift, fg, (2.6 + 1.6 * lift) * (0.8 + 0.2 * math.sin(tc * 3.0)), depth=False)   # beim Abheben wird die Grenze zur gluehenden Linie
+        R.line(self.fglow, RED, 3.4 + 3.2 * lift, fg, (2.6 - 0.7 * lift) * (0.8 + 0.2 * math.sin(tc * 3.0)), depth=False)   # beim Abheben wird die Grenze zur gluehenden Linie
         wy = pulse(ta, 410.8, 418.6, 0.4, 0.6)
         if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 411.0, 414.0), dash=22.0, depth=False)
         if ta > 438.0:
@@ -330,7 +336,10 @@ class Alltag:
 
         # ================================================= Schrift
         o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=50):
+        def head(s, a, sub=None, col=TEXT, size=50, plate=False):
+            if plate and a > 0.004:                                                # dunkle Platte, wo die Schrift ueber hellen Fenstern steht
+                wd = max(font("InterDisplay-Bold.otf", size).getlength(s) + 1.0 * QS * (len(s) - 1), (font("Inter-SemiBold.otf", 21).getlength(sub) + 3.0 * QS * (len(sub) - 1)) if sub else 0) / QS
+                o.plate((X - 26, Y - 18, X + wd + 30, Y + size + (56 if sub else 22)), a * 0.9)
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
         def low(s, a, col=TEXT, size=34, y=950):                                   # auf dunkler Platte: steht sonst gelb auf gelben Fenstern
@@ -348,7 +357,7 @@ class Alltag:
         o.picture("kueche", ta, 374.3, 376.9, "r", 660, 180)
         head("THE STASI", P_(379.6, 384.6), "THE STATE'S SECRET POLICE", RED, 46)
         o.picture("abhoeren", ta, 380.8, 384.4, "r", 600, 190, "TENS OF THOUSANDS OF OFFICERS")
-        head("SECRET INFORMERS", P_(384.7, 391.7), "RED WINDOW = INFORMER (SHARE IS SYMBOLIC)" if ta < 387.6 else None, RED, 42)
+        head("SECRET INFORMERS", P_(384.7, 391.7), "RED WINDOW = INFORMER (SHARE IS SYMBOLIC)" if ta < 387.6 else None, RED, 42, plate=True)
         for k, (lab, a, b_) in enumerate((("YOUR COLLEAGUE", 386.7, 387.8), ("YOUR NEIGHBOUR", 387.8, 389.0), ("YOUR BEST FRIEND", 389.0, 390.4))):
             q = cam.px((self.pp[k + 1][0], self.pp[k + 1][1], 2.15))
             if q: o.text((q[0], q[1] - 34), lab, "Inter-Bold.otf", 26, RED, P_(a + 0.2, 391.7), "m", 2.0)
