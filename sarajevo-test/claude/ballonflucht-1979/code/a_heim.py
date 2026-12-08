@@ -1,5 +1,6 @@
 """Gemeinsame Nahszene fuer c06 und c07: das Wohnzimmer (orte.wohnzimmer) mit den acht Personen als einzelne Netze,
-damit jede Figur fuer sich aufleuchten kann. Alles allgemeine Modelle – keine Portraets, Sitzordnung und Haltung angenommen."""
+damit jede Figur fuer sich aufleuchten kann. Innenlicht mit Schatten (orte.licht), Haende per reach= (nichts durchdringt
+Tisch, Heft oder Blatt). Alles allgemeine Modelle – keine Portraets, Sitzordnung und Haltung angenommen."""
 import math
 import numpy as np
 from drei import *
@@ -7,19 +8,51 @@ import innen as I, orte
 
 AM = (1.0, 0.62, 0.18)
 ADULTS = ("peter", "doris", "guenter", "petra"); KIDS = ("frank", "andreas", "sohn", "baby")
-# Haltung der Erwachsenen am Tisch: Alltag (Gespraech) und "alle starren auf das Heft"
-POSE = dict(
-    alltag=dict(peter=dict(arms=((0.95, 0.85), (1.05, 0.75)), lean=0.14, nod=0.06, turn=-0.10), doris=dict(arms=((0.95, 0.85), (0.95, 0.85)), lean=0.08, nod=0.10, turn=-0.35),
-                guenter=dict(arms=((1.05, 0.75), (0.95, 0.85)), lean=0.16, nod=0.06, turn=0.10), petra=dict(arms=((0.9, 0.9), (0.9, 0.9)), lean=0.06, nod=0.12, turn=0.35)),
-    leise=dict(peter=dict(arms=((1.0, 0.8), (1.0, 0.8)), lean=0.34, nod=0.0, turn=-0.05), doris=dict(arms=((0.9, 0.9), (0.9, 0.9)), lean=0.22, nod=0.05, turn=-0.25),
-               guenter=dict(arms=((1.0, 0.8), (1.0, 0.8)), lean=0.34, nod=0.0, turn=0.05), petra=dict(arms=((0.9, 0.9), (0.9, 0.9)), lean=0.22, nod=0.05, turn=0.25)),
-    heft=dict(peter=dict(arms=((0.95, 0.85), (1.0, 2.0)), lean=0.30, nod=0.42, turn=0.55), doris=dict(arms=((0.95, 0.85), (0.95, 0.85)), lean=0.26, nod=0.46, turn=-0.12),
-              guenter=dict(arms=((1.0, 2.0), (0.95, 0.85)), lean=0.32, nod=0.42, turn=-0.55), petra=dict(arms=((0.95, 0.85), (0.95, 0.85)), lean=0.26, nod=0.46, turn=0.12)),
-    skizze=dict(peter=dict(arms=((1.05, 0.7), (1.15, 0.55)), lean=0.36, nod=0.40, turn=0.0), guenter=dict(arms=((1.05, 0.7), (1.05, 0.7)), lean=0.32, nod=0.40, turn=0.0)))
-HEFT = (4.05, 2.22)                                      # wo die Zeitschrift auf dem Tisch liegt
+TZ = 0.76                                                # Oberkante Tischtuch
+HEFT = (4.05, 2.40)                                      # wo die Zeitschrift auf dem Tisch liegt (Nordende, vor dem Besuch)
+BLATT = (4.05, 1.70)                                     # Skizzenblatt zwischen den beiden Maennern
+NG, T_GESTE = 32, 1.7                                    # Phasen und Dauer eines Umlaufs der Gesten ("rede")
+
+def _T(side, dx=0.39, dy=0.14, dz=0.0): return (dx, side * dy, TZ + 0.047 + dz)            # Hand auf der Tischplatte (Figurkoordinaten)
+def _S(key, side):                                                                          # Hand im Schoss
+    s = I.CAST[key]["h"] / 1.75; return (0.24 * s, side * 0.11 * s, 0.46 + 0.09 * s + 0.115 * s)
 
 def _world(x, y, z, a, p):
     return (I.place(x, y, z, a) @ np.array([p[0], p[1], p[2], 1.0]))[:3]
+
+def _zu(x, y, a, p):
+    """Kopfdrehung einer Figur am Platz (x, y, Blick a) zum Punkt p."""
+    d = math.atan2(p[1] - y, p[0] - x) - a
+    return max(-1.0, min(1.0, (d + math.pi) % (2 * math.pi) - math.pi))
+
+def pose(name, key, x, y, a, u=0.0):
+    """Haltung eines Erwachsenen am Tisch -> Argumente fuer I.cast. u = Phase 0..1 (nur "rede")."""
+    mann = key in ("peter", "guenter"); L = lambda p: I.lokal(p, x, y, 0, a); mitte = (4.05, 2.0)
+    if name == "alltag":
+        return dict(peter=dict(lean=0.10, nod=0.05, turn=-0.12, reach=(_T(1), _S(key, -1))), doris=dict(lean=0.05, nod=0.08, turn=-0.35, reach=(_S(key, 1), _T(-1))),
+                    guenter=dict(lean=0.12, nod=0.05, turn=0.12, reach=(_S(key, 1), _T(-1))), petra=dict(lean=0.04, nod=0.10, turn=0.35, reach=(_T(1), _S(key, -1))))[key]
+    if name == "leise":                                  # die Koepfe zusammen, Haende weit auseinander an der eigenen Tischkante
+        if mann: return dict(lean=0.30, nod=0.02, turn=0.0, reach=(_T(1, 0.36, 0.20), _T(-1, 0.36, 0.20)))
+        return dict(lean=0.10, nod=0.06, turn=_zu(x, y, a, (4.05, 1.65)) * 0.8, reach=(_S(key, 1), _S(key, -1)))
+    if name == "rede":                                   # lebhaftes Reden: beide Haende in der Luft, jede in ihrem eigenen Takt
+        w = 2 * math.pi * u; s_, c_ = math.sin, math.cos
+        if key == "peter":
+            return dict(lean=0.20 + 0.05 * s_(w), nod=-0.06 + 0.05 * s_(2 * w), turn=0.10 * s_(w + 1.0),
+                        reach=((0.40 + 0.05 * c_(2 * w), 0.30 + 0.08 * s_(w), 1.02 + 0.12 * s_(2 * w + 0.6)), (0.46 + 0.06 * s_(w), -0.34 - 0.10 * c_(w), 1.24 + 0.14 * s_(w + 0.4))))
+        if key == "guenter":
+            return dict(lean=0.18 + 0.05 * s_(w + 2.2), nod=-0.04 + 0.06 * s_(w + 0.5), turn=0.08 * s_(2 * w),
+                        reach=((0.44 + 0.05 * s_(w + 2.0), 0.36 + 0.10 * c_(w + 2.0), 1.22 + 0.15 * s_(w + 3.3)), (0.38 + 0.05 * c_(2 * w + 1.0), -0.32 - 0.06 * s_(w), 1.00 + 0.13 * s_(2 * w + 2.4))))
+        return dict(lean=0.12, nod=0.02, turn=_zu(x, y, a, (4.05, 1.65)) * 0.85, reach=(_T(1, 0.36, 0.13), _T(-1, 0.36, 0.13)) if key == "doris" else (_S(key, 1), _T(-1, 0.36, 0.15)))
+    if name == "heft":                                   # alle schauen auf die Zeitschrift
+        tn = _zu(x, y, a, HEFT)
+        if mann: return dict(lean=0.24, nod=0.34, turn=tn, reach=(_T(1, 0.34, 0.17), _S(key, -1)) if key == "peter" else (_S(key, 1), _T(-1, 0.34, 0.17)))
+        return dict(lean=0.20, nod=0.42, turn=tn, reach=(_S(key, 1), _S(key, -1)))
+    if name == "skizze":                                 # ueber das Blatt gebeugt: einer zeichnet, einer zeigt
+        tn = _zu(x, y, a, BLATT)
+        if key == "peter": return dict(lean=0.30, nod=0.36, turn=tn, reach=(_T(1, 0.36, 0.20), L((BLATT[0] - 0.06, BLATT[1] - 0.06, TZ + 0.06))))
+        if key == "guenter": return dict(lean=0.28, nod=0.36, turn=tn, reach=(L((BLATT[0] + 0.10, BLATT[1] + 0.02, TZ + 0.06)), _T(-1, 0.36, 0.20)))
+        return dict(lean=0.06, nod=0.10, turn=_zu(x, y, a, BLATT) * 0.7, reach=(_S(key, 1), _S(key, -1)))
+    raise KeyError(name)
 
 def sitzend(key, x, y, a, z=0.0, **kw):
     """Figur auf einem Platz (x, y, Blickwinkel a) -> (Geo, Kopfpunkt in Weltkoordinaten)."""
@@ -27,71 +60,98 @@ def sitzend(key, x, y, a, z=0.0, **kw):
     return g, _world(x, y, z, a, f.head)
 
 def magazine():
-    """Aufgeschlagene Illustrierte, 42 x 29 cm, mit bunten Bildflaechen (Sinnbild – keine echte Seite)."""
-    g = Geo(); w, d = 0.21, 0.29
-    g.box((-w, -d / 2, 0.0), (w, d / 2, 0.006), (0.86, 0.84, 0.78), 0.25)
-    g.box((-0.004, -d / 2, 0.006), (0.004, d / 2, 0.008), (0.55, 0.54, 0.50))
-    g.box((-w + 0.015, -d / 2 + 0.02, 0.006), (-0.015, d / 2 - 0.09, 0.0075), (0.30, 0.52, 0.80), 0.9)             # Bild links: Himmel
-    g.box((0.015, 0.0, 0.006), (w - 0.015, d / 2 - 0.02, 0.0075), (0.32, 0.55, 0.82), 0.9)                          # Bild rechts oben
-    for k, (x, y, c) in enumerate(((-0.15, -0.03, (0.9, 0.2, 0.15)), (-0.10, 0.02, (0.95, 0.8, 0.2)), (-0.055, -0.06, (0.95, 0.5, 0.1)), (-0.13, -0.09, (0.3, 0.7, 0.4)),
-                                   (0.07, 0.08, (0.9, 0.3, 0.5)), (0.13, 0.05, (0.95, 0.85, 0.3)), (0.16, 0.10, (0.85, 0.2, 0.15)))):
-        g.revolve([(0.0, 0.0075), (0.016, 0.0078), (0.0, 0.0082)], 10, c, 1.4, center=(x, y, 0))
-    for i in range(5): g.box((-w + 0.02, d / 2 - 0.075 + i * 0.011, 0.006), (-0.03, d / 2 - 0.071 + i * 0.011, 0.0072), (0.35, 0.35, 0.36))  # Textzeilen
-    for i in range(8): g.box((0.02, -d / 2 + 0.02 + i * 0.014, 0.006), (w - 0.02, -d / 2 + 0.024 + i * 0.014, 0.0072), (0.35, 0.35, 0.36))
+    """Aufgeschlagene Illustrierte, 42 x 29 cm (Sinnbild – keine echte Seite). Nach der Bauregel: EIN Koerper, 1 cm hoch, die Seiten
+    sind Tonwerte in einer einzigen Flaeche (5-mm-Raster), nichts liegt in duennen Schichten uebereinander. Unterkante 1,2 cm im Tisch."""
+    w, d, z1, z0 = 0.21, 0.145, 0.010, -0.012; nx, ny = 84, 58; pap = np.array((0.86, 0.84, 0.78), np.float32)
+    C = np.tile(pap, (ny, nx, 1)); E = np.full((ny, nx), 0.22, np.float32)
+    X, Y = np.meshgrid((np.arange(nx) + 0.5) * 0.5 - 21.0, (np.arange(ny) + 0.5) * 0.5 - 14.5)                 # Zellmitten in cm
+    def rect(x0, x1, y0, y1, col, e=0.22): m = (X > x0) & (X < x1) & (Y > y0) & (Y < y1); C[m] = col; E[m] = e
+    rect(-0.5, 0.5, -15, 15, (0.70, 0.68, 0.63))                                                               # Falz
+    rect(-19.5, -1.8, -4.5, 13.0, (0.30, 0.52, 0.80), 0.55); rect(1.8, 19.5, 1.0, 13.0, (0.34, 0.56, 0.82), 0.55)   # zwei Fotos: Himmel
+    rect(-19.5, -1.8, -12.5, -6.5, (0.74, 0.72, 0.67)); rect(1.8, 10.0, -12.5, -1.0, (0.74, 0.72, 0.67)); rect(11.3, 19.5, -12.5, -1.0, (0.74, 0.72, 0.67))   # Textspalten als Tonflaechen
+    for (bx, by, r, col) in ((-14.5, 6.5, 2.6, (0.90, 0.22, 0.15)), (-8.5, 9.0, 1.9, (0.95, 0.80, 0.22)), (-5.0, 2.5, 2.3, (0.95, 0.50, 0.12)), (-12.0, -0.5, 1.6, (0.30, 0.68, 0.40)),
+                             (6.0, 8.5, 2.4, (0.88, 0.30, 0.50)), (12.5, 6.0, 1.8, (0.95, 0.85, 0.30)), (16.5, 10.0, 1.5, (0.85, 0.20, 0.15))):
+        m = ((X - bx) / r) ** 2 + ((Y - by) / (r * 1.12)) ** 2 < 1.0; C[m] = col; E[m] = 0.75                    # Ballons als Farbflecken
+        rect(bx - 0.5, bx + 0.5, by - r * 1.12 - 1.4, by - r * 1.12 - 0.4, (0.40, 0.28, 0.16), 0.4)             # Korb
+    xs = np.linspace(-w, w, nx + 1); ys = np.linspace(-d, d, ny + 1); g = Geo()
+    Q = np.array([[(xs[i], ys[j], z1), (xs[i + 1], ys[j], z1), (xs[i + 1], ys[j + 1], z1), (xs[i], ys[j + 1], z1)] for j in range(ny) for i in range(nx)], np.float32)
+    g.quads(Q, C.reshape(-1, 3), E.reshape(-1))
+    rim = (0.66, 0.64, 0.58)
+    g.quads([[(-w, -d, z0), (w, -d, z0), (w, -d, z1), (-w, -d, z1)], [(w, -d, z0), (w, d, z0), (w, d, z1), (w, -d, z1)],
+             [(w, d, z0), (-w, d, z0), (-w, d, z1), (w, d, z1)], [(-w, d, z0), (-w, -d, z0), (-w, -d, z1), (-w, d, z1)]], rim, 0.1)
+    return g
+
+def blatt(w=0.30, d=0.42):
+    """Skizzenblatt auf dem Tisch: 6 mm ueber dem Tuch, Unterkante im Tisch (keine duenne Schicht); Bleistift liegt satt auf."""
+    g = Geo(); z1 = 0.006; col = (0.90, 0.88, 0.80)
+    g.quads([[(-w / 2, -d / 2, z1), (w / 2, -d / 2, z1), (w / 2, d / 2, z1), (-w / 2, d / 2, z1)]], col, 0.22)
+    g.quads([[(-w / 2, -d / 2, -0.01), (w / 2, -d / 2, -0.01), (w / 2, -d / 2, z1), (-w / 2, -d / 2, z1)], [(w / 2, -d / 2, -0.01), (w / 2, d / 2, -0.01), (w / 2, d / 2, z1), (w / 2, -d / 2, z1)],
+             [(w / 2, d / 2, -0.01), (-w / 2, d / 2, -0.01), (-w / 2, d / 2, z1), (w / 2, d / 2, z1)], [(-w / 2, d / 2, -0.01), (-w / 2, -d / 2, -0.01), (-w / 2, -d / 2, z1), (-w / 2, d / 2, z1)]], tuple(c * 0.8 for c in col), 0.1)
     return g
 
 class Heim:
     def __init__(self, R, poses=("alltag",), besuch=False):
-        self.R = R; g, an = orte.wohnzimmer(); self.an = an; tz = 0.762
-        # Alltag auf dem Tisch: Tassen, Teller, Flasche
-        for (x, y, a) in ((3.80, 1.62, 0.0), (3.80, 2.38, 0.0), (4.30, 1.68, math.pi), (4.30, 2.32, math.pi)): I.put(g, I.plate_set(), x, y, tz, a, 0.8)
-        I.put(g, I.bottle(), 4.02, 1.42, tz); I.put(g, I.bottle((0.45, 0.30, 0.14)), 4.14, 1.50, tz)
-        # Spielzeug auf dem Teppich
-        for k, (x, y, c) in enumerate(((2.42, 1.48, (0.85, 0.2, 0.15)), (2.54, 1.52, (0.95, 0.8, 0.2)), (2.47, 1.60, (0.2, 0.45, 0.8)), (2.60, 1.42, (0.3, 0.65, 0.35)), (2.47, 1.52, (0.9, 0.5, 0.1)))):
-            g.box((x - 0.04, y - 0.04, 0.03 + (0.08 if k == 4 else 0)), (x + 0.04, y + 0.04, 0.11 + (0.08 if k == 4 else 0)), c)
-        I.put(g, I.book((0.2, 0.3, 0.5)), 1.55, 1.45, 0.458, 0.3); I.put(g, I.paper(), 1.9, 1.62, 0.458, -0.2)
+        self.R = R; g, an = orte.wohnzimmer(); self.an = an
+        # Alltag auf dem Tisch: Teller mit Tasse (leicht eingesenkt, keine Fuge), zwei Flaschen in der Mitte (zwischen Blatt und Heft)
+        for (x, y, a) in ((3.76, 1.62, 0.0), (3.76, 2.38, 0.0), (4.34, 1.68, math.pi), (4.34, 2.32, math.pi)): I.put(g, I.plate_set(), x, y, TZ - 0.001, a, 0.8)
+        I.put(g, I.bottle(), 4.01, 2.05, TZ - 0.002); I.put(g, I.bottle((0.45, 0.30, 0.14)), 4.11, 2.01, TZ - 0.002)
+        I.put(g, I.bausteine(), 2.50, 1.50, an["teppich"][2])                           # Spielzeug auf dem Teppich
+        I.put(g, I.book((0.2, 0.3, 0.5)), 1.55, 1.45, 0.451, 0.3); I.put(g, I.paper(), 1.9, 1.62, 0.451, -0.2)
         self.room = R.mesh(g)
         self.fig, self.kopf = {}, {}
         def reg(name, gk):
             self.fig[name] = R.mesh(gk[0]); self.kopf[name] = tuple(gk[1] + np.array([0, 0, 0.20]))
-        for pose in poses:
-            for key, (x, y, a) in zip(ADULTS, an["stuehle"]):
-                if key not in POSE[pose]: continue
-                reg((pose, key), sitzend(key, x + 0.06 * math.cos(a), y, a, sit=True, **POSE[pose][key]))
-        x, y, a = an["sofa"][2]; reg("frank", sitzend("frank", x, y, a, sit=True, seat=0.47, arms=((0.7, 1.1), (0.5, 1.3)), nod=0.10, turn=-0.25, lean=0.10))
-        x, y, a = an["sofa"][1]; reg("baby", sitzend("baby", x + 0.12, y - 0.1, a, z=0.30, sit=True, seat=0.17, arms=((0.9, 0.6), (0.7, 0.9)), nod=0.15, turn=0.5))
-        reg("andreas", sitzend("andreas", 2.50, 2.02, -math.pi / 2, kneel=True, arms=((0.7, 0.8), (0.9, 0.5)), nod=0.35, lean=0.15))
+        self.platz = {key: (x + 0.06 * math.cos(a), y, a) for key, (x, y, a) in zip(ADULTS, an["stuehle"])}
+        for ps in poses:
+            for key in ADULTS:
+                x, y, a = self.platz[key]
+                if ps == "rede" and key in ("peter", "guenter"):                         # Gesten als Umlauf vorab
+                    for i in range(NG): reg((ps, key, i), sitzend(key, x, y, a, sit=True, **pose(ps, key, x, y, a, i / NG)))
+                    self.kopf[(ps, key)] = self.kopf[(ps, key, 0)]
+                else: reg((ps, key), sitzend(key, x, y, a, sit=True, **pose(ps, key, x, y, a)))
+        x, y, a = an["sofa"][2]; reg("frank", sitzend("frank", x, y, a, sit=True, seat=0.47, reach=(_S("frank", 1), _S("frank", -1)), nod=0.08, turn=-0.30, lean=0.02))
+        x, y, a = an["sofa"][1]; reg("baby", sitzend("baby", x + 0.12, y - 0.1, a, z=0.30, sit=True, seat=0.17, legs_fwd=0.30, arms=((0.9, 0.6), (0.7, 0.9)), nod=0.15, turn=0.5))
+        reg("andreas", sitzend("andreas", 2.50, 2.06, -math.pi / 2, kneel=True, arms=((0.7, 0.8), (0.9, 0.5)), nod=0.35, lean=0.15))
         reg("sohn", sitzend("sohn", 2.52, 0.98, math.pi / 2, sit=True, seat=0.0, arms=((0.9, 0.6), (1.0, 0.4)), nod=0.35, lean=0.2))
         if besuch:                                                                     # Verwandte aus dem Westen: an der Tuer / am Tisch
-            kw = dict(h=1.68, coat=(0.22, 0.46, 0.56), legs=(0.22, 0.20, 0.22), hair=(0.52, 0.40, 0.22), skirt=1)
-            f = I.figur(arms=((0.25, 1.2), (0.1, 0.2)), turn=-0.3, step=0.4, **kw); gg = Geo(); I.put(gg, f, 0.75, 3.45, 0, -0.45)
-            I.put(gg, I.book((0.75, 0.25, 0.2), 0.20, 0.28, 0.012), *_world(0.75, 3.45, 0, -0.45, f.hands[0] + np.array([0.02, 0, 0.0])), -0.45 + 0.3)
-            self.fig["besuch_tuer"] = R.mesh(gg); self.kopf["besuch_tuer"] = tuple(_world(0.75, 3.45, 0, -0.45, f.head) + np.array([0, 0, 0.20]))
-            f = I.figur(arms=((0.15, 0.3), (1.05, 0.25)), lean=0.38, nod=0.35, **kw); gg = Geo(); I.put(gg, f, 4.22, 3.07, 0, -math.pi / 2)
-            self.fig["besuch_tisch"] = R.mesh(gg); self.kopf["besuch_tisch"] = tuple(_world(4.22, 3.07, 0, -math.pi / 2, f.head) + np.array([0, 0, 0.20]))
-            gm = Geo(); I.put(gm, magazine(), HEFT[0], HEFT[1], tz + 0.002, math.pi / 2); self.heft = R.mesh(gm)
+            kw = dict(h=1.68, coat=(0.22, 0.46, 0.56), legs=(0.22, 0.20, 0.22), hair=(0.52, 0.40, 0.22), skirt=1, style="dutt")
+            bx, by, ba = 0.95, 3.35, -0.50                                              # in der Tuer, das Heft in der Hand
+            f = I.figur(reach=((0.30, 0.16, 1.02), None), arms=((0.1, 0.2), (0.1, 0.2)), turn=-0.2, step=0.4, **kw); gg = Geo(); I.put(gg, f, bx, by, 0, ba)
+            hp = _world(bx, by, 0, ba, f.hands[0]); I.put(gg, I.book((0.75, 0.25, 0.2), 0.20, 0.28, 0.014), hp[0] + 0.03, hp[1], hp[2] + 0.045, ba + 0.3)
+            self.fig["besuch_tuer"] = R.mesh(gg); self.kopf["besuch_tuer"] = tuple(_world(bx, by, 0, ba, f.head) + np.array([0, 0, 0.20]))
+            bx, by, ba = HEFT[0] - 0.02, 3.10, -math.pi / 2                             # am Kopfende des Tisches, eine Hand noch am Heft
+            f = I.figur(reach=(None, I.lokal((HEFT[0] - 0.13, HEFT[1] + 0.17, TZ + 0.058), bx, by, 0, ba)), arms=((0.15, 0.3), (0.2, 0.2)), lean=0.34, nod=0.30, **kw); gg = Geo(); I.put(gg, f, bx, by, 0, ba)
+            self.fig["besuch_tisch"] = R.mesh(gg); self.kopf["besuch_tisch"] = tuple(_world(bx, by, 0, ba, f.head) + np.array([0, 0, 0.20]))
+            gm = Geo(); I.put(gm, magazine(), HEFT[0], HEFT[1], TZ, math.pi / 2); self.heft = R.mesh(gm)
+        self._now = []
 
-    def light(self, k=1.0, cold=0.0):
-        """Lampenlicht setzen (k = Helligkeit, cold = 0..1 kuehler/duesterer)."""
-        an = self.an; w = tuple(c * k * (1 - 0.45 * cold) for c in orte.WARM)
-        self.R.lights = [(an["lampe"], 9.0, w), ((0.45, 3.0, 1.45), 5.5, tuple(c * 0.75 for c in w)), ((2.6, -1.5, 2.6), 8.0, (0.10 + 0.05 * cold, 0.12, 0.20 + 0.1 * cold))]
-        self.R.env.update(sunDir=(0.3, -0.5, 0.8), sunCol=(0.10, 0.12, 0.18), skyCol=(0.10, 0.11, 0.16), gndCol=(0.04, 0.04, 0.055), stars=1.0, fogCol=NIGHT, zenith=(0.012, 0.02, 0.05))
-        self.R.hide = 0.0
+    def geste(self, key, ta):
+        """Netz der laufenden Geste (Pose "rede") zur Zeit ta."""
+        return self.fig[("rede", key, int((ta / T_GESTE) % 1.0 * NG) % NG)]
 
-    def draw(self, pose="alltag", glow=None, skip=(), extra=()):
+    def _mesh(self, pose_, key):
+        m = self.fig.get((pose_, key)) or self.fig.get(("alltag", key))
+        if m is None: m = next(v for kk, v in self.fig.items() if isinstance(kk, tuple) and kk[1] == key)
+        return m
+
+    def begin(self, cam, pose_="alltag", skip=(), extra=(), subst=None, kraft=1.0, cold=0.0, netze=()):
+        """Licht (mit Schatten aller gezeigten Figuren) setzen und das Bild beginnen. subst = {name: netz} ersetzt einzelne Figuren
+        (laufende Gesten), netze = weitere Schattenwerfer (Requisiten). cold = 0..1: kuehler, duesterer."""
+        R = self.R; subst = subst or {}
+        self._now = [(k, subst.get(k) or self._mesh(pose_, k)) for k in ADULTS if k not in skip] + [(k, self.fig[k]) for k in KIDS + tuple(extra) if k not in skip]
+        orte.licht(R, self.an, [self.room] + [m for _, m in self._now] + list(netze), kraft=kraft * (1 - 0.12 * cold))
+        if cold > 0:
+            f = (1 - 0.26 * cold, 1 - 0.08 * cold, 1 + 0.34 * cold); R.lights = [(p, r, tuple(c * k for c, k in zip(col, f))) for p, r, col in R.lights]
+        R.env.update(sunDir=(0.3, -0.5, 0.8), sunCol=(0.10, 0.12, 0.18), skyCol=(0.10, 0.11, 0.16), gndCol=(0.04, 0.04, 0.055), stars=1.0, fogCol=NIGHT, zenith=(0.012, 0.02, 0.05))
+        R.hide = 0.0; R.begin(cam, fog=0.0, innen=True)
+
+    def draw(self, glow=None):
         """glow: {name: staerke 0..1}; Namen: peter, doris, guenter, petra, frank, andreas, sohn, baby, besuch_tuer, besuch_tisch."""
         R = self.R; glow = glow or {}; R.draw(self.room)
-        G = lambda k: tuple(c * glow.get(k, 0.0) for c in AM)
-        for key in ADULTS:
-            if key in skip: continue
-            m = self.fig.get((pose, key)) or self.fig.get(("alltag", key))
-            if m is None: m = next(v for kk, v in self.fig.items() if isinstance(kk, tuple) and kk[1] == key)
-            R.draw(m, glow=G(key))
-        for key in KIDS + tuple(extra):
-            if key not in skip: R.draw(self.fig[key], glow=G(key))
+        for key, m in self._now: R.draw(m, glow=tuple(c * glow.get(key, 0.0) for c in AM))
 
-    def head(self, key, pose="alltag"):
-        return self.kopf.get((pose, key)) or self.kopf.get(key) or self.kopf[("alltag", key)]
+    def head(self, key, pose_="alltag"):
+        return self.kopf.get((pose_, key)) or self.kopf.get(key) or self.kopf[("alltag", key)]
 
 def label(o, cam, p3, lines, alpha=1.0, dy=-18, dx=0):
     """Namensschild an einem Kopf: dunkle Platte (lesbar auch vor heller Tapete), Zeilen von oben nach unten.
@@ -104,3 +164,9 @@ def label(o, cam, p3, lines, alpha=1.0, dy=-18, dx=0):
     o.plate((x - wd / 2, y0, x + wd / 2, y1), alpha * 0.92); y = y0 + 9
     for t, s, c, a in L:
         o.text((x, y), t, "Inter-Bold.otf", s, c, alpha * a, "m", 1.6, shadow=False); y += s + 9
+
+def blende(a, b, u):
+    """Zwei fertige Bilder weich ueberblenden (u = 0..1)."""
+    if u <= 0.001: return a
+    if u >= 0.999: return b
+    return (a.astype(np.float32) * (1 - u) + b.astype(np.float32) * u + 0.5).astype(np.uint8)

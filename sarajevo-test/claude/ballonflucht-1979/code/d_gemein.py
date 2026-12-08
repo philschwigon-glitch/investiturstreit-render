@@ -118,22 +118,63 @@ class Karte:
         """Lichtpunkte: Zeilen (x, y, z, groesse, r, g, b)."""
         if len(D): self.R.draw(self.R.instances(self.mark, np.asarray(D, np.float32)), emis=emis, lit=0)
 
-def home_group(an, pose="abend"):
-    """Erste Familie im Wohnzimmer (orte.wohnzimmer): Eltern am Esstisch, die Soehne auf dem Sofa.
-    Rueckgabe {name: Geo}; pose 'zeitung': der Vater haelt die Zeitung, die Mutter steht hinter ihm, die Soehne schauen herueber."""
-    out = {}; st = an["stuehle"]; so = an["sofa"]
-    def put(key, f, x, y, a): g = Geo(); I.put(g, f, x, y, 0, a); out[key] = g
-    if pose == "zeitung":
-        x, y, a = st[0]; put("peter", I.cast("peter", sit=True, arms=((1.05, 1.0), (1.05, 1.0)), lean=0.22, nod=0.38), x + 0.06, y, a)
-        put("doris", I.cast("doris", arms=((0.5, 1.9), (0.2, 0.3)), lean=0.12, nod=0.4, turn=0.2), x - 0.55, y + 0.55, a - 0.25)
-        x, y, a = so[1]; put("frank", I.cast("frank", sit=True, seat=0.47, arms=((0.5, 1.0), (0.5, 1.0)), lean=0.25, turn=-0.5), x, y - 0.25, a)
-        x, y, a = so[2]; put("andreas", I.cast("andreas", sit=True, seat=0.47, arms=((0.4, 0.9), (0.4, 0.9)), lean=0.1, turn=-0.6), x, y + 0.05, a)
-    else:
-        x, y, a = st[0]; put("peter", I.cast("peter", sit=True, arms=((0.95, 0.85), (0.95, 0.85)), lean=0.25, nod=0.3), x + 0.06, y, a)
-        x, y, a = st[2]; put("doris", I.cast("doris", sit=True, arms=((0.9, 1.0), (0.9, 1.0)), lean=0.18, nod=0.25), x - 0.06, y, a)
-        x, y, a = so[0]; put("frank", I.cast("frank", sit=True, seat=0.47, arms=((0.6, 1.2), (0.6, 1.2)), lean=0.1, turn=0.5), x, y, a)
-        x, y, a = so[2]; put("andreas", I.cast("andreas", sit=True, seat=0.47, arms=((0.5, 1.0), (0.5, 1.0)), lean=0.05, turn=-0.3), x, y, a)
-    return out
+def zeitung_ton(U, V, sil=True, hell=(0.80, 0.79, 0.72)):
+    """Zeitungsseite (Schema) fuer druck(): Kopfzeile, drei Bildfelder (mit sil=True als Schattenrisse Barometer, Taschenmesser,
+    Zange), Textzeilen als Tonwerte. Bildfelder: u-Mitten 0.212 / 0.5 / 0.788, v 0.24 .. 0.65."""
+    C = np.tile(np.asarray(hell, np.float32), (len(U), 1)); ink = np.array((0.17, 0.17, 0.19), np.float32); gr = np.array((0.50, 0.50, 0.49), np.float32)
+    C[(V > 0.84) & (V < 0.93) & (U > 0.06) & (U < 0.68)] = ink; C[(V > 0.775) & (V < 0.79) & (U > 0.06) & (U < 0.94)] = ink
+    C[(V > 0.70) & (V < 0.735) & (U > 0.06) & (U < 0.50)] = gr
+    row = (np.floor(V * 46) % 2 == 0) & (V > 0.05) & (V < 0.19); col = ((U - 0.06) % 0.30 < 0.26) & (U > 0.06) & (U < 0.94); C[row & col] = gr
+    for i, uc in enumerate((0.212, 0.5, 0.788)):
+        a = (U - uc) / 0.129; b = (V - 0.445) / 0.205; m = (np.abs(a) < 1) & (np.abs(b) < 1); C[m] = (0.60, 0.60, 0.57)
+        if not sil: continue
+        x = a * 0.129 * 0.66; y = b * 0.205 * 0.46                                      # Meter im Bildfeld
+        if i == 0: r = np.hypot(x, y); k = ((r > 0.040) & (r < 0.060)) | (r < 0.008) | ((np.abs(x * 0.9 + y * 0.44) < 0.004) & (r < 0.040) & (y > -x))
+        elif i == 1: xr = x * 0.94 + y * 0.34; yr = -x * 0.34 + y * 0.94; k = ((xr / 0.075) ** 2 + (yr / 0.011) ** 2 < 1) | ((np.abs(xr + 0.03) < 0.045) & (np.abs(yr) < 0.013))
+        else:
+            k = np.zeros(len(U), bool)
+            for sg in (-1, 1): xr = x * 0.62 + y * 0.78; yr = -x * 0.78 + y * 0.62; yy = yr - sg * 0.16 * xr; k |= (np.abs(xr) < 0.075) & (np.abs(yy) < 0.0075 + 0.004 * (xr > 0.02))
+        C[m & k] = (0.20, 0.19, 0.19)
+    return C
+
+def blende(scene, t, A0, cuts, h=0.45):
+    """Weicher Uebergang statt Schwarzblende: in den letzten h Sekunden vor einem Schnitt wird das laufende Bild in das erste Bild
+    der naechsten Einstellung ueberblendet (dieses wird je Schnitt einmal gerechnet und gemerkt). scene.bild(ta) -> RGB-Feld."""
+    ta = t + A0; nah = getattr(scene, "_naht", None)
+    if nah is None: nah = scene._naht = {}
+    for c in cuts:
+        hh = h[c] if isinstance(h, dict) else h
+        if c - hh <= ta < c:
+            if c not in nah: nah[c] = scene.bild(c + 1e-3).astype(np.float32)
+            u = (ta - (c - hh)) / hh; u = u * u * (3 - 2 * u); a = scene.bild(ta).astype(np.float32)
+            return (a * (1 - u) + nah[c] * u + 0.5).astype(np.uint8)
+    return scene.bild(ta)
+
+def druck(w, h, ton, nx=64, ny=48, emi=0.0, woelb=None):
+    """Bedrucktes Blatt als EINE Flaeche (kein Flimmern): Rechteck w x h in der xy-Ebene (Mitte im Ursprung), ton(u, v) -> Farbe
+    je Feld (u, v = 0..1 Felder als Arrays; Rueckgabe (n, 3))."""
+    X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, nx + 1), np.linspace(-h / 2, h / 2, ny + 1)); Z = np.zeros_like(X) if woelb is None else woelb(X, Y)
+    P = np.stack([X, Y, Z], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
+    U, V = np.meshgrid((np.arange(nx) + 0.5) / nx, (np.arange(ny) + 0.5) / ny); C = np.asarray(ton(U.ravel(), V.ravel()), np.float32)
+    return Geo().quads(Q, C, emi)
+
+def felder(U, V, grund, bloecke):
+    """Hilfe fuer druck(): Grundton + Rechtecke [(u0, v0, u1, v1, farbe)] -> Farben."""
+    C = np.tile(np.asarray(grund, np.float32), (len(U), 1))
+    for u0, v0, u1, v1, col in bloecke: C[(U >= u0) & (U < u1) & (V >= v0) & (V < v1)] = col
+    return C
+
+def waldboden(r=26.0, n=96, seed=5, col=(0.13, 0.19, 0.15), weit=900.0):
+    """Waldboden als EINE Flaeche mit Tonwerten (frueher lagen 260 Flecken deckungsgleich auf z = 0: das flimmerte)."""
+    from scipy.ndimage import gaussian_filter
+    rng = np.random.default_rng(seed); x = np.linspace(-r, r, n + 1); X, Y = np.meshgrid(x, x); P = np.stack([X, Y, np.zeros_like(X)], -1)
+    Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
+    a = gaussian_filter(rng.normal(0, 1, (n, n)), 2.2); b = gaussian_filter(rng.normal(0, 1, (n, n)), 6.0); k = 1.0 + 0.9 * a / np.abs(a).max() * 0.35 + 0.5 * b / np.abs(b).max() * 0.4
+    xc = (x[:-1] + x[1:]) / 2; XC, YC = np.meshgrid(xc, xc); f = np.clip((r - np.maximum(np.abs(XC), np.abs(YC))) / 6.0, 0, 1); k = 1.0 + (k - 1.0) * f   # zum Rand in den Grundton
+    C = (np.asarray(col, np.float32)[None] * k.reshape(-1, 1)).astype(np.float32); g = Geo().quads(Q, C)
+    for x0, x1, y0, y1 in ((-weit, weit, r, weit), (-weit, weit, -weit, -r), (-weit, -r, -r, r), (r, weit, -r, r)):                      # stumpf angesetzt, nicht darunter
+        g.quads([[(x0, y0, 0.0), (x1, y0, 0.0), (x1, y1, 0.0), (x0, y1, 0.0)]], col)
+    return g
 
 def cone_mesh():
     """Lichtkegel: Spitze im Ursprung, Achse +x, Laenge 1, Endradius 1 (mit cone_M platzieren; alpha um 0.1, lit=0)."""

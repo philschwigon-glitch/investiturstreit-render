@@ -1,19 +1,27 @@
-"""Mitten im Grenzstreifen (15:23-16:33 der Aufnahme): die Familie steht 180 m vor der Grenze, vor ihr die Minen,
+"""Mitten im Grenzstreifen (15:23-16:33 der Aufnahme): die Familie steht 180 m vor dem letzten Zaun, vor ihr die Minen,
 hinter ihr Tuerme, Signalzaun und Sperrgebiet; der Weg zurueck – geduckt, im Dunkeln, Suchscheinwerfer, Streife.
-Nutzt das schematische Grenzmodell aus c04 (draw3d reiht es endlos aneinander; nicht massstaeblich). Wie es am Landeplatz
-wirklich aussah, ist hier nicht belegt: Weg, Haltungen, Scheinwerfer und Streife sind Sinnbilder (im Bild gekennzeichnet)."""
+Nutzt das schematische Grenzmodell aus c04 (draw3d reiht es endlos aneinander; nicht massstaeblich).
+Standort (Rueckmeldung 5, geprueft): Ueberliefert ist die Landung rund 180 m vor der Grenze, im 500 m breiten Schutzstreifen,
+"at the edge of the heavily mined border zone" (en.wikipedia "East Germany balloon escape", dort nach J. Dornberg, Popular
+Mechanics 2/1980); danach neun Stunden bis aus dem Schutzstreifen, dann 5 km Sperrgebiet. Das Transkript sagt dasselbe:
+Minen und letzter Zaun (180 m) VOR ihnen, Tuerme und Signaldraht HINTER ihnen. Im Modell also: hinter Signalzaun und
+Turmlinie, vor Hundelauf, Spurenstreifen und Minen – 180 Modellmeter vor dem letzten Zaun. Wie es am Landeplatz wirklich
+aussah, ist nicht belegt: Weg, Haltungen, Scheinwerfer, Streife und das Waeldchen sind Sinnbilder (im Bild gekennzeichnet)."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import innen as I
+from d_gemein import blende, heap, tree_geo
 from c04_grenze import Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
 
 A0, A1 = 923.3, 993.0
 C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 984.7
 CUTS = (C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
-FX, FY = 196.0, 200.0                            # Standort der Familie im Modell: zwischen zwei Tuermen und zwei Hundelaufanlagen
+FX, FY = X_LAST + 180.0, 200.0                   # Standort der Familie im Modell: 180 m vor dem letzten Zaun = zwischen Hundelauf (225) und Turmlinie (262); in y zwischen zwei Tuermen
+V_SN = 0.7                                       # Schleichtempo auf dem Rueckweg (m/s)
+TAFF = (0.62, 0.30, 0.22)
 GX = 335.6                                        # Weg der Streife (x), wenige Meter vor dem Versteck
 TW2 = (X_TOWER, 400.0, 12.3)
 TW = (X_TOWER, 120.0, 12.3)                      # Scheinwerfer des naechsten Turms
@@ -26,68 +34,74 @@ def look(eye, tgt, fov=38.0):
 
 def guard(**kw):
     """Grenzposten (allgemeines Modell): Uniform, Muetze, Gewehr auf dem Ruecken."""
-    a = dict(UNI); a.update(kw); f = I.figur(1.78, **a); hx, hy, hz = f.head
+    a = dict(UNI); a.update(kw); f = I.figur(1.78, **a); hands = f.hands; hx, hy, hz = f.head
     f.revolve([(0.128, 0.0), (0.14, 0.05), (0.0, 0.075)], 12, (0.30, 0.34, 0.27), center=(hx - 0.01, hy, hz + 0.085))
     I.limb(f, (-0.15, -0.12, 0.80), (-0.11, 0.13, 1.66), 0.02, 0.02, (0.10, 0.10, 0.11), 6)
-    return f
+    f.hands = hands; return f
 
 class Drinnen:
     name, out, DUR = "c12-drinnen", "probe-drinnen.mp4", A1 - A0
+    LAY = (("peter", 0.9, 0.0), ("frank", 0.0, -0.85), ("doris", -0.35, 0.55), ("andreas", -0.75, 1.2))   # Vater vorn, aelterer Sohn rechts, Mutter mit dem juengeren dahinter
 
     def __init__(self):
-        self.g = g = Grenze(); self.R = R = g.R
+        self.g = g = Grenze(); self.R = R = g.R; LAY = self.LAY
         self.TL = [np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]]) for k in (-1, 1)]
-        # Familie (allgemeine Figuren, Blick +x): Vater vorn, aelterer Sohn rechts, Mutter mit dem juengeren dahinter
-        LAY = (("peter", 0.9, 0.0), ("frank", 0.0, -0.85), ("doris", -0.35, 0.55), ("andreas", -0.75, 1.2))
         def grp(poses):
             m = Geo()
             for (key, x, y), kw in zip(LAY, poses): I.put(m, I.cast(key, **kw), x, y)
             return R.mesh(m)
         self.stand = grp((dict(turn=0.5, arms=((0.15, 0.3), (0.1, 0.2))), dict(turn=-0.7, arms=((0.1, 0.2), (0.2, 0.4))),
                           dict(nod=0.15, arms=((0.35, 1.3), (0.35, 1.3))), dict(nod=0.25, turn=0.3)))
-        ph = (0.85, 0.35, -0.35, -0.85, -0.35, 0.35); self.creep = []
-        for k in range(6):
-            c = lambda o, le, nd, ar: dict(step=ph[(k + o) % 6], lean=le, nod=nd, arms=ar)
-            self.creep.append(grp((c(0, 0.75, -0.55, ((0.7, 0.6), (0.2, 0.7))), c(3, 0.80, -0.55, ((0.3, 0.7), (0.5, 0.6))),
-                                   c(2, 0.70, -0.45, ((0.4, 0.9), (0.9, 0.5))), c(5, 0.60, -0.40, ((0.3, 0.6), (0.3, 0.6))))))
+        # Rueckweg: jeder schleicht mit eigenem Gehzyklus (Phase aus dem Weg: Fuesse rutschen nicht)
+        self.sneak = {}
+        for key, _, _ in LAY:
+            zy, gs = I.gangphasen(key, 12, "schleichen", lean=0.34, nod=-0.25); self.sneak[key] = (zy, [R.mesh(f) for f in gs])
         self.wire = grp((dict(step=0.5, lean=0.50, nod=-0.35, arms=((1.15, 0.25), (0.2, 0.6))), dict(step=-0.3, lean=0.6, nod=-0.4, turn=-0.9, arms=((0.3, 0.7), (0.4, 0.6))),
                          dict(step=0.2, lean=0.45, nod=-0.3, arms=((0.6, 1.0), (0.6, 1.0))), dict(step=-0.2, lean=0.45, nod=-0.2, turn=-0.5)))
         k = lambda le, nd, tu: dict(kneel=True, lean=le, nod=nd, turn=tu, arms=((0.7, 1.0), (0.7, 1.0)))
         self.hide = grp((k(0.55, -0.25, 0.35), k(0.65, -0.3, 0.5), k(0.6, -0.1, 0.2), k(0.7, 0.1, 0.0)))
-        # Streife: zwei Posten im Gehen (zwei Schrittbilder), der vordere mit Handlampe; zwei am Turm, einer zeigt zum Himmel
-        self.patrol = []
-        for st in (0.7, -0.7):
-            m = Geo(); a = guard(step=st, arms=((0.2, 0.3), (0.85, 0.55)), turn=0.25); self.torch = a.hands[1].copy()
-            I.put(m, a, 0, 0); I.put(m, guard(step=-st, arms=((0.3, 0.3), (0.1, 0.2)), turn=-0.3), -1.5, 0.8); self.patrol.append(R.mesh(m))
+        # Streife: zwei Posten im Gehzyklus, der vordere haelt die Handlampe ruhig vor sich; zwei am Turm, einer zeigt zum Himmel
+        self.pat_zy = I.zyklus(None, "walk", 1.78); self.patrol = []; lamp = (0.36, -0.20, 1.12)
+        for i in range(12):
+            m = Geo(); a = guard(walk=i / 12, reach=(None, lamp)); self.torch = np.asarray(a.hands[1], float).copy()
+            I.put(m, a, 0, 0); I.put(m, guard(walk=(i / 12 + 0.37) % 1.0), -1.5, 0.8); self.patrol.append(R.mesh(m))
         m = Geo(); I.put(m, guard(arms=((0.1, 0.2), (2.35, 0.1)), nod=-0.45), 0, 0); I.put(m, guard(nod=-0.5, arms=((0.3, 1.2), (0.1, 0.2))), -0.3, 1.3, 0, -0.15); self.watch = R.mesh(m)
         c = Geo().revolve([(0.0, 0.0), (1.0, 1.0)], 20, (1.0, 0.95, 0.76), 0.0, smooth=False); m = Geo(); I.add(m, c, I.ry(math.pi / 2)); self.cone_m = R.mesh(m)
         self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((4, 7), np.float32))
         rng = np.random.default_rng(12); self.maybe_p = np.concatenate([rng.uniform(-4.5, 4.5, (14, 2)), rng.uniform(0, 6.28, (14, 1)), rng.uniform(1.5, 3.2, (14, 1))], 1)
         self.maybe = R.mesh(Geo().revolve([(0.0, 0.04), (1.0, 0.04)], 14, (1, 1, 1), 1.0, smooth=False), np.zeros((14, 7), np.float32))
-        self.l180 = R.lines([np.array([[x, FY, 0.25] for x in np.linspace(FX - 2.5, 0, 90)], np.float32)])
+        self.l180 = R.lines([np.array([[x, FY, 0.25] for x in np.linspace(FX - 2.5, X_LAST, 90)], np.float32)])
+        # Landeplatz (Sinnbild): die zusammengefallene Huelle und junger Wald auf der Nordostseite – "they come down in a forest"
+        st = [tuple(np.array(TAFF) * a * np.array(b)) for a, b in ((0.86, (1, 1, 1)), (1.0, (1, 1, 1)), (0.86, (1, 1.25, 1)), (1.0, (1, 1.25, 1)))]
+        self.HP = (FX + 2.0, FY + 12.5); self.heap = R.mesh(heap(12.0, 7.5, 1.3, stripes=st)); inst = []
+        while len(inst) < 150:
+            x, y = rng.uniform(FX - 16, FX + 20), FY + 8.0 + 34.0 * rng.uniform() ** 1.5
+            if ((x - self.HP[0]) / 8.0) ** 2 + ((y - self.HP[1]) / 5.5) ** 2 < 1.0: continue
+            inst.append([x, y, 0.0, rng.uniform(4.0, 9.5), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
+        self.copse = R.mesh(tree_geo(), np.array(inst, np.float32))
 
     def fam(self, ta):
         """Ort der Familie auf dem Rueckweg (Sinnbild)."""
         if ta < C_BACK: return FX
-        if ta < C_WIRE: return 204.0 + 0.8 * (ta - C_BACK)
+        if ta < C_WIRE: return FX + 6.0 + V_SN * (ta - C_BACK)
         if ta < C_NEAR: return X_SIG - 3.6
         return 330.0
 
     def spot(self, ta):
         """Bodenpunkt des Suchscheinwerfers."""
-        if ta < C_BACK: return np.array([232 + 30 * math.sin(ta * 0.35), 150 + 22 * math.sin(ta * 0.23 + 1), 0.0])
+        if ta < C_BACK: return np.array([FX + 28 + 26 * math.sin(ta * 0.35), 150 + 22 * math.sin(ta * 0.23 + 1), 0.0])
         if ta < C_WIRE:
             u = (ta - C_BACK) / (C_MINE - C_BACK); px = self.fam(ta); return np.array([px - 11 + 4 * math.sin(u * 3), FY + 26 - 34 * u, 0.0])
         return np.array([262 + 26 * math.sin(ta * 0.5), 185 + 12 * math.sin(ta * 0.31), 0.0])
 
     def cam(self, ta):
-        px = self.fam(ta)
-        K = [(A0, (250, FY, 4, 470, 0, 19)), (930.5, (192, FY, 3, 215, -5, 15)), (C_AHEAD, (190, FY, 3, 195, -9, 14)),
+        px = self.fam(ta); p0, p1, p2, p3 = (self.fam(c) for c in (C_BACK, C_MINE - 1e-3, C_MINE, C_WIRE - 1e-3))
+        K = [(A0, (270, FY, 4, 470, 0, 19)), (930.5, (FX - 6, FY, 3, 230, -5, 15)), (C_AHEAD, (FX - 8, FY, 3, 205, -9, 14)),
              (C_AHEAD, look((FX + 4.2, FY + 1.0, 1.9), (FX - 30, FY - 1, 1.6))), (940.5, look((FX + 5.5, FY + 1.4, 2.5), (FX - 40, FY - 1.5, 1.0))), (C_BEHIND, look((FX + 7, FY + 2, 3.4), (FX - 60, FY - 2, 0.3))),
              (C_BEHIND, look((FX - 6.5, FY + 2.2, 1.9), (FX + 20, FY - 7, 1.3))), (950.4, look((FX - 6.5, FY + 3.2, 2.6), (FX + 40, FY - 30, 3.5))),
-             (953.4, look((FX - 5, FY + 6, 5.0), (X_SIG + 10, FY - 30, 1.0))), (C_BACK, look((FX + 20, FY + 30, 30.0), (X_ZONE1 + 120, FY - 150, 0.0))),
-             (C_BACK, look((209.6, FY - 2.6, 1.25), (205.0, FY + 0.4, 1.05))), (966.0, look((213.6, FY - 3.6, 1.2), (208.6, FY + 2.2, 1.05))), (C_MINE, look((219.6, FY - 4.4, 1.4), (213.4, FY + 3.6, 1.0))),
-             (C_MINE, look((221.2, FY - 2.2, 0.45), (213.8, FY + 0.2, 0.85))), (C_WIRE, look((222.6, FY - 2.8, 0.45), (215.7, FY + 0.2, 0.85))),
+             (953.4, look((FX - 5, FY + 6, 5.0), (X_SIG + 10, FY - 30, 1.0))), (C_BACK, look((FX + 14, FY + 26, 26.0), (X_ZONE1 + 120, FY - 150, 0.0))),
+             (C_BACK, look((p0 + 6.4, FY - 3.4, 1.25), (p0 + 1.0, FY + 0.4, 1.05))), (C_MINE, look((p1 + 7.6, FY - 4.6, 1.4), (p1 + 1.4, FY + 0.8, 1.0))),     # faehrt seitlich vor ihnen her
+             (C_MINE, look((p2 + 7.6, FY - 2.0, 0.45), (p2 + 0.4, FY + 0.2, 0.85))), (C_WIRE, look((p3 + 7.6, FY - 2.6, 0.45), (p3 + 0.4, FY + 0.2, 0.85))),
              (C_WIRE, look((X_SIG + 9.0, FY + 9.0, 1.6), (X_SIG - 3, FY - 2.2, 1.3), 21)), (C_NEAR, look((X_SIG + 7.6, FY + 10.4, 1.8), (X_SIG - 3, FY - 3.0, 1.3), 21)),
              (C_NEAR, look((324.6, FY - 2.4, 0.95), (334, FY + 3.4, 1.15))), (C_GLOW, look((324.9, FY - 3.2, 1.05), (334, FY + 2.2, 1.15))),
              (C_GLOW, look((X_TOWER - 10, 114, 1.5), (X_TOWER + 4, 128, 4.6))), (A1, look((X_TOWER - 9, 115.5, 1.5), (X_TOWER + 5, 129.5, 5.4)))]
@@ -100,19 +114,19 @@ class Drinnen:
         self.R.draw(self.cone_m, M, alpha=alpha, lit=0)
 
     def frame(self, t):
-        R, g = self.R, self.g; ta = t + A0; cam = self.cam(ta); o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=44):
-            o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
-            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=30, y=952):
-            o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
-        fade = min([ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1)] + [1 - pulse(ta, c - 0.28, c + 0.28, 0.28, 0.28) for c in CUTS])
+        return blende(self, t, A0, CUTS)
+
+    def bild(self, ta):
+        R, g = self.R, self.g; t = ta - A0; cam = self.cam(ta); o = Overlay(cam); X, Y = 96, 92
+        def head(s, a, col=TEXT_DIM, size=24):                                         # nur Benennungen (Datum, Blickrichtung), klein
+            o.text((X, Y), s, "Inter-Bold.otf", size, col, a, "l", 3.0)
+        fade = min(ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.4, A1))
         P = lambda a, b, fi=0.3, fo=0.8: pulse(ta, a, b, fi, fo)
         px = self.fam(ta); S = self.spot(ta); near = ta >= C_AHEAD
         # Licht: Suchscheinwerfer am Boden, schwaches Mondlicht bei der Familie, Handlampe der Streife
         sl = 1.0 if ta < C_NEAR else 0.6
-        L = [((S[0], S[1], 5.0), 34.0, tuple(c * 1.7 * sl for c in (1.0, 0.95, 0.78))), ((px + 1.5, FY - 2.5, 3.2), 11.0, (0.34, 0.42, 0.62) if near else (0, 0, 0))]
-        gy = FY + 9.0 - 1.35 * (ta - C_NEAR)                                           # Streife geht nach Sueden an ihnen vorbei
+        L = [((S[0], S[1], 5.0), 34.0, tuple(c * 1.7 * sl for c in (1.0, 0.95, 0.78))), ((px + 1.5, FY - 2.5, 3.2), 11.0, (0.40, 0.48, 0.68) if near else (0.30, 0.36, 0.52))]
+        gy = FY + 9.0 - 1.4 * (ta - C_NEAR)                                            # Streife geht nach Sueden an ihnen vorbei
         if C_NEAR <= ta < C_GLOW: L.append(((GX, gy - 4.0, 1.6), 9.0, (1.7, 1.5, 1.1)))
         if ta >= C_GLOW: L.append(((X_TOWER - 5.5, 124.5, 2.6), 13.0, (1.0, 0.88, 0.66)))
         if C_BEHIND <= ta < C_BACK: L.append(((445.0, 0.0, 14.0), 120.0, tuple(c * (0.25 + 0.75 * P(952.8, C_BACK)) for c in (0.95, 0.72, 0.45))))
@@ -137,19 +151,28 @@ class Drinnen:
         if wv > 0.01: R.tiles = self.TL; R.line(g.alarm_wire, AMBER, 2.4, wv, 3.0 + 1.5 * math.sin(ta * 9), depth=False); R.tiles = []
         again(g.village, 0.35 * P(952.8, 958.0))
         if C_AHEAD <= ta < C_BEHIND: R.line(self.l180, AMBER, 3.0, P(938.8, C_BEHIND), 2.0, to=ramp(ta, 938.8, 941.4), dash=4.0, depth=False)
-        # Familie
+        # Landeplatz: Huelle und junger Wald (nur solange man dort ist)
+        if ta < C_WIRE:
+            R.draw(self.copse); R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
+        # Familie (weiche Bodenschatten, damit sie auf dem Boden stehen)
         hl = lambda *ab: tuple(c * 0.24 * max(P(a, b) for a, b in ab) for c in AM)
+        if ta < C_GLOW:
+            rot = math.pi if ta < C_BEHIND else 0.5 if ta >= C_NEAR else 0.0; cr, sr = math.cos(rot), math.sin(rot)
+            I.schatten(R, cam, [(px + x * cr - y * sr, FY + x * sr + y * cr, 0.0, 0.40 if key != "andreas" else 0.30) for key, x, y in self.LAY], 0.45)
         if ta < C_BEHIND: R.draw(self.stand, I.place(FX, FY, 0, math.pi), glow=hl((926.9, 930.7), (935.1, 938.6)))
         elif ta < C_BACK: R.draw(self.stand, I.place(FX, FY, 0, 0.0), glow=hl((946.8, 948.6)))
-        elif ta < C_WIRE: R.draw(self.creep[int(ta * 5.0) % 6], I.place(px, FY, 0, 0.0), glow=hl((966.0, 969.4)))
+        elif ta < C_WIRE:
+            weg = V_SN * (ta - C_BACK) + 3.0
+            for i, (key, x, y) in enumerate(self.LAY):
+                zy, ms = self.sneak[key]; R.draw(ms[int((weg / zy + 0.31 * i) * 12) % 12], I.place(px + x, FY + y, 0, 0.0), glow=hl((966.0, 969.4)) if key in ("frank", "andreas") else (0, 0, 0))
         elif ta < C_NEAR: R.draw(self.wire, I.place(px, FY, 0, 0.0))
-        elif ta < C_GLOW: R.draw(self.hide, I.place(px, FY, 0, 0.5), glow=(0.05, 0.06, 0.09))
+        else: R.draw(self.hide, I.place(px, FY, 0, 0.5), glow=(0.05, 0.06, 0.09))
         if C_MINE - 0.3 <= ta < C_WIRE:                                                # wo liegt eine Mine? rote Flecken flackern auf (niemand weiss es)
             q = self.maybe_p; a = np.clip(np.sin(ta * q[:, 3] + q[:, 2]), 0, 1) ** 2 * P(C_MINE, C_WIRE, 0.3, 0.3)
             D = np.stack([px + 1.6 + q[:, 0], FY + q[:, 1], np.full(14, 0.10), 0.24 * (a > 0.25), a * 1.0, a * 0.16, a * 0.10], 1).astype(np.float32)
             R.draw(R.instances(self.maybe, D), emis=2.6, lit=0)
         if C_NEAR <= ta < C_GLOW:                                                      # Streife mit Handlampe
-            M = I.place(GX, gy, 0, -math.pi / 2); R.draw(self.patrol[int(ta * 2.6) % 2], M)
+            M = I.place(GX, gy, 0, -math.pi / 2); R.draw(self.patrol[int((FY + 9.0 - gy) / self.pat_zy * 12) % 12], M)
             h = (M @ np.append(self.torch, 1.0))[:3]; self.cone(h, (GX - 0.5, gy - 6.0, 0.0), 0.9, 0.12)
         if ta >= C_GLOW:
             R.draw(self.watch, I.place(X_TOWER - 3.0, 127.0, 0, 0.75))
@@ -160,39 +183,27 @@ class Drinnen:
             tw = TW2 if C_BACK <= ta < C_WIRE else TW                                 # auf dem Rueckweg leuchtet der Turm noerdlich von ihnen
             if not (C_BACK <= ta < C_WIRE): self.cone(tw, S, 7.0, 0.085 if ta < C_NEAR else 0.05)   # nah an der Kamera nur der Lichtfleck am Boden
             R.draw(R.instances(self.mark, np.array([[*tw, 0.45, 1.0, 0.95, 0.8]], np.float32)), emis=4.0, lit=0)
-        # Schrift (sparsam; das Modell zeigt es)
+        # Schrift: nur Benennungen (Datum, Blickrichtung, Bauteile, Zahlen) – alles andere zeigt das Modell
         if ta < C_AHEAD:
-            head("THE BORDER, SEEN FROM THE SIDE", P(A0 + 0.4, 926.7, 0.3, 0.4))
-            head("THEY AREN'T STANDING IN FRONT OF IT", P(926.9, C_AHEAD - 0.4, 0.3, 0.4), "THEY'RE STANDING INSIDE IT" if ta > 928.7 else None)
-            o.tag((FX, FY, 2.0), "THE FAMILY", P(926.9, C_AHEAD - 0.4), 80, -110, 26, AMBER)
-            o.tag((0, FY, 1.0), "THE BORDER", P(A0 + 0.6, C_AHEAD - 0.4), -70, -120, 24, RED)
-            o.tag(((X_MINE0 + X_MINE1) / 2, FY - 40, 1.0), "MINES", P(930.7, C_AHEAD - 0.4), -60, 90, 24, RED)
-            o.tag((X_TOWER, 120, 12.5), "WATCHTOWERS", P(933.2, C_AHEAD - 0.4), -80, -70, 24, TEXT)
+            head("4 JULY 1979 · NIGHT", P(A0 + 0.6, 929.0, 0.4, 0.6))
+            o.tag((FX, FY, 2.0), "THE FAMILY", P(926.9, C_AHEAD - 0.4), 80, -110, 24, AMBER)
+            o.tag((0, FY - 60, 1.0), "THE BORDER", P(A0 + 0.6, C_AHEAD - 0.4), -70, -120, 22, RED)
+            o.tag(((X_MINE0 + X_MINE1) / 2, FY - 40, 1.0), "MINES", P(930.7, C_AHEAD - 0.4), -60, 90, 22, RED)
+            o.tag((X_TOWER, 120, 12.5), "WATCHTOWERS", P(933.2, C_AHEAD - 0.4), 70, -60, 22, TEXT)
         elif ta < C_BEHIND:
-            head("AHEAD OF THEM, TO THE SOUTH", P(C_AHEAD + 0.4, C_BEHIND - 0.4, 0.3, 0.4))
-            o.tag((X_LAST, FY - 14, 3.2), "THE LAST FENCE", P(938.8, C_BEHIND - 0.4), -70, -80, 26, AMBER, sub="180 m away")
-            o.tag((-30, FY + 40, 14.0), "FREEDOM", P(941.6, C_BEHIND - 0.4), 60, -70, 26, (150, 195, 255))
-            o.tag(((X_MINE0 + X_MINE1) / 2, FY - 30, 0.4), "THE MINES ARE IN THE WAY", P(943.6, C_BEHIND - 0.4), -110, 70, 26, RED)
+            head("LOOKING SOUTH", P(C_AHEAD + 0.4, C_BEHIND - 0.4, 0.4, 0.4))
+            o.tag((X_LAST, FY - 14, 3.2), "THE LAST FENCE", P(938.8, C_BEHIND - 0.4), -70, -80, 24, AMBER, sub="180 m")
+            o.tag((-30, FY + 40, 14.0), "WEST GERMANY", P(941.6, C_BEHIND - 0.4), 60, -70, 24, (150, 195, 255))
+            o.tag(((X_MINE0 + X_MINE1) / 2, FY - 30, 0.4), "MINES", P(943.6, C_BEHIND - 0.4), -110, 70, 24, RED)
         elif ta < C_BACK:
-            head("BEHIND THEM, TO THE NORTH", P(C_BEHIND + 0.4, 952.6, 0.3, 0.4), "EVERYTHING YOU SAW EARLIER" if ta > 948.5 else None)
-            o.tag((X_TOWER, 120, 12.5), "WATCHTOWERS", P(950.4, 956.0), 60, -60, 24, TEXT)
-            o.tag((X_SIG, FY - 34, 2.0), "THE ALARM WIRE", P(952.0, 957.6), -80, -90, 24, AMBER)
-            o.tag((X_ZONE1 + 110, 30, 7), "RESTRICTED ZONE · 5 KM", P(952.8, C_BACK - 0.4), -120, -110, 26, TEXT, sub="every stranger gets reported" if ta > 955.6 else None)
-            o.tag((X_ZONE0 + 260, FY - 420, 0), "ONLY THEN: THE WAY HOME", P(957.9, C_BACK - 0.4), 50, -80, 26, AMBER)
-        elif ta < C_MINE:
-            head("THEY HAVE TO GO BACK THROUGH IT", P(C_BACK + 0.4, 965.9, 0.3, 0.4), "THE THING BUILT SO NOBODY GETS THROUGH ALIVE" if ta > 962.4 else None)
-            o.picture("d-grenznacht", ta, 966.0, C_MINE - 0.2, "r", 640, 190, "TWO BOYS, 11 AND 15 · IN THE DARK" if ta > 969.6 else None)
-        elif ta < C_WIRE: low("ANY STEP COULD BE ONTO A MINE", P(C_MINE + 0.2, C_WIRE - 0.3, 0.3, 0.3), RED, 34)
-        elif ta < C_NEAR:
-            low("ONE TOUCH OF THE WRONG WIRE", P(C_WIRE + 0.2, C_NEAR - 0.3, 0.3, 0.3), AMBER, 34)
-            o.tag((X_TOWER, 120, 12.5), "THE NEAREST TOWER", P(976.8, C_NEAR - 0.3), 60, -60, 24, TEXT)
-        elif ta < C_GLOW:
-            head("BY ONE ACCOUNT", P(C_NEAR + 0.3, C_GLOW - 0.4, 0.3, 0.4), "AT ONE POINT THEY ARE ONLY METRES AWAY FROM BORDER GUARDS" if ta > 981.8 else None)
-        else:
-            head("THAT SAME NIGHT", P(C_GLOW + 0.4, A1, 0.3, 0.3), "BORDER GUARDS DO NOTICE SOMETHING" if ta > 986.2 else None)
-            o.tag((X_TOWER + 560, 660, 330.0), "A GLOW OF FIRE IN THE SKY", P(988.4, 992.4), -90, 80, 26, AMBER)
-            low("THEY DON'T FOLLOW IT UP", P(991.2, A1, 0.3, 0.3), TEXT, 34)
-        o.note("Schematic border model from earlier · not to scale · the real layout at the landing site is not documented here · figures, route, searchlight and patrol are illustrative", P(A0 + 0.6, A1 - 0.3, 0.4, 0.4))
+            head("LOOKING NORTH", P(C_BEHIND + 0.4, 952.6, 0.4, 0.4))
+            o.tag((X_TOWER, 120, 12.5), "WATCHTOWERS", P(950.4, 956.0), 60, -60, 22, TEXT)
+            o.tag((X_SIG, FY - 34, 2.0), "ALARM WIRE", P(952.0, 957.6), -80, -90, 22, AMBER)
+            o.tag((X_ZONE1 + 110, 30, 7), "RESTRICTED ZONE · 5 KM", P(952.8, C_BACK - 0.4), -120, -110, 24, TEXT)
+        elif C_WIRE <= ta < C_NEAR:
+            o.tag((X_SIG, FY + 3.0, 1.9), "ALARM WIRE", P(C_WIRE + 0.3, C_NEAR - 0.3), 70, -80, 22, AMBER)
+        o.note("Schematic border model from earlier · not to scale · position as told: mines and last fence ahead, towers and alarm wire behind · the real layout at the landing site is not documented – trees, route, searchlight and patrol are illustrative"
+               + (" · the close encounter: by one account" if C_NEAR <= ta < C_GLOW else ""), P(A0 + 0.6, A1 - 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
 
 if __name__ == "__main__":

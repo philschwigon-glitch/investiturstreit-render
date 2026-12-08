@@ -1,22 +1,26 @@
-"""Auf welcher Seite? (23:57-26:09 der Aufnahme), Fassung 2: die acht im Wald am Landeplatz, die Maenner gehen los; was auf dem
-Spiel steht (Grenze mit Suchscheinwerfern, die Huelle in den Baeumen, die Muetter mit den Kindern; Karte beider Staaten);
-Hinweise als Nahszenen mit den beiden Maennern (kleine Felder, Typenschild, Polizeiwagen); "Are we in the West?";
-die Karte zieht zurueck (18 km, 28 Minuten); Erleichterung im Wald.
-Die Karte verraet die Seite erst ab 26:50 (wie im Text). Wald, Felder, Hof, Strasse, Wagen und Figuren sind allgemeine Modelle
-(keine Portraets, kein bestimmtes Fabrikat) und im Bild so gekennzeichnet."""
+"""Auf welcher Seite? (23:57-26:09 der Aufnahme), Fassung 3 (Rueckmeldung 5): die acht auf der Lichtung am Landeplatz, die Maenner
+gehen los (Gehzyklus); was auf dem Spiel steht (Grenze mit Suchscheinwerfern UND Suchtrupps zu Fuss, die Huelle in den Baeumen,
+die Muetter mit den Kindern; Karte beider Staaten ohne Lichter); Hinweise als Nahszenen (kleine Felder, Typenschild,
+Polizeiwagen – die Strassenszene 1517,5-1538,8 ist unveraendert); die Karte zieht zurueck (18 km, 28 Minuten, klare Rangfolge);
+die acht liegen sich in den Armen.
+Kein Flimmern mehr: gleitender Ursprung (f_gemein.begin), Gehzyklen statt vier Haltungen, Lichtung statt schrumpfender Baeume.
+Texte: nur Benennungen. Uebergaenge: Ueberblendungen (f_gemein.blende). Wald, Felder, Hof, Strasse, Wagen und Figuren sind
+allgemeine Modelle (keine Portraets, kein bestimmtes Fabrikat) und im Bild so gekennzeichnet."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
 import innen as I
+import zeit as Z
 import f_gemein as F
 from f_gemein import AM, RD, NAILA, LOB
 
 A0, A1 = 1437.5, 1569.0
 C_HIDE, C_EAST, C_BACK, C_KIDS, C_WEST, C_FIELD, C_SMALL, C_BIG, C_GOOD = 1445.5, 1449.6, 1459.8, 1466.4, 1473.8, 1485.8, 1492.0, 1496.0, 1500.6
 C_FARM, C_ROAD, C_RUN, C_MAP, C_JOY = 1503.3, 1517.5, 1538.8, 1550.1, 1565.4
-SOFT = (C_EAST, C_BACK, C_WEST, C_FIELD, C_FARM, C_ROAD, C_MAP, C_JOY)   # Ortswechsel: kurze Abblende; sonst harte Schnitte
+CUTS = (C_HIDE, (C_EAST, 0.35), (C_BACK, 0.35), C_KIDS, (C_WEST, 0.4), (C_FIELD, 0.4), C_SMALL, C_BIG, C_GOOD, (C_FARM, 0.35), (C_ROAD, 0.35), (C_MAP, 0.4), (C_JOY, 0.4))   # Ueberblendungen (C_RUN bleibt ein harter Schnitt wie bisher)
+T_GO, T_IN, T_HUG = 1447.4, 1567.0, 1568.0                              # die Maenner gehen los; sie sind zurueck; Umarmung
 BLUE = (150, 195, 255)
 
 class Seite:
@@ -24,28 +28,25 @@ class Seite:
 
     def __init__(self):
         self.co, self.um = co, um = F.welt(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(91)
-        self.li = F.Lichter(R, w, um); self.zl = zl = F.Ziel(R, w, co); self.Z = zl.Z; self.zh = zl.zh; self.L = float(np.hypot(*self.Z)); self.dirv = self.Z / self.L
+        self.zl = zl = F.Ziel(R, w, co); self.Z = zl.Z; self.zh = zl.zh; self.L = float(np.hypot(*self.Z)); self.dirv = self.Z / self.L
         s = np.linspace(0, self.L, 200); xs, ys = self.dirv[0] * s, self.dirv[1] * s; self.L_track = R.lines(np.stack([xs, ys, w.height(xs, ys) + 60.0], 1))
         self.nh = float(w.height(NAILA[0], NAILA[1])[0]); self.lobh = float(w.height(LOB[0], LOB[1])[0])
         self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((24, 7), np.float32))
         B = w.border(); i0 = int(np.argmin(np.hypot(B[:, 0] - self.dirv[0] * 8900, B[:, 1] - self.dirv[1] * 8900))); self.bx = B[i0]
         self.lamps = [B[i0 + k * 30 + 11] for k in range(-9, 10) if 0 <= i0 + k * 30 + 11 < len(B)]; self.cone = [R.mesh(g) for g in F.kegel()]
-        # ---- Landeplatz: Frauen und Kinder (kauern), die beiden Maenner; lokale Koordinaten um den Landeplatz
+        self.trupps = F.Trupps(R, np.asarray(B, float), i0)
+        # ---- Landeplatz: Frauen und Kinder kauern bei den Bueschen, die beiden Maenner; lokale Koordinaten um den Landeplatz
         g = Geo(); k = Geo()
-        I.put(g, I.cast("petra", kneel=True, arms=((1.0, 1.3), (1.0, 1.3)), lean=0.25, nod=0.4), 6.6, -2.2, 0, 2.6); I.put(k, I.cast("baby", sit=True, seat=0.0, arms=((1.2, 0.6), (1.2, 0.6))), 6.36, -2.06, 0.40, 2.6)
-        I.put(g, I.cast("doris", kneel=True, arms=((1.2, 0.9), (0.5, 0.9)), lean=0.3, nod=0.2, turn=-0.6), 7.5, -3.3, 0, 2.2); I.put(k, I.cast("sohn", kneel=True, arms=((0.8, 1.7), (0.8, 1.7)), lean=0.4, nod=0.5), 7.0, -2.85, 0, 2.4)
-        I.put(k, I.cast("frank", kneel=True, arms=((0.5, 0.6), (1.2, 0.5)), lean=0.2, turn=0.7), 5.6, -3.6, 0, 1.2); I.put(k, I.cast("andreas", sit=True, seat=0.0, arms=((1.1, 1.3), (1.1, 1.3)), lean=0.3, nod=0.3), 6.2, -4.3, 0, 1.9)
-        self.women, self.kids = R.mesh(g), R.mesh(k)
-        g = Geo(); I.put(g, I.cast("guenter", sit=True, seat=0.0, arms=((1.15, 0.25), (1.15, 0.25)), lean=0.45, nod=0.5), 3.6, -4.9, 0, 0.5); self.guenter0 = R.mesh(g)
-        g = Geo(); I.put(g, I.cast("peter", kneel=True, arms=((1.2, 0.5), (0.4, 0.5)), lean=0.2, nod=0.3), 4.6, -5.3, 0, 2.7); self.peter0 = R.mesh(g)
-        g = Geo()                                                                          # Wiedersehen: alle stehen, Arme offen
-        for key, x, y, a, kw in (("petra", 6.3, -2.4, -0.7, dict(arms=((1.5, 0.5), (1.5, 0.5)), spread=0.5)), ("doris", 7.4, -3.4, -1.0, dict(arms=((1.6, 0.6), (1.6, 0.6)), spread=0.4)),
-                                 ("frank", 5.6, -3.2, -0.9, dict(arms=((2.6, 0.2), (2.6, 0.2)), spread=0.5)), ("andreas", 6.6, -4.4, -1.4, dict(arms=((2.4, 0.3), (2.4, 0.3)), spread=0.6, step=0.5)),
-                                 ("sohn", 6.9, -3.0, -0.9, dict(arms=((2.2, 0.3), (2.2, 0.3)), spread=0.5)), ("baby", 6.05, -2.75, -0.7, dict(arms=((1.6, 0.3), (1.6, 0.3))))):
-            I.put(g, I.cast(key, nod=-0.15, **kw), x, y, 0, a)
-        self.joy = R.mesh(g)
-        g = Geo(); I.put(g, I.cast("peter", arms=((1.5, 0.6), (1.5, 0.6)), spread=0.35, step=0.5, lean=0.1), 6.0, -5.4, 0, 1.25); I.put(g, I.cast("guenter", arms=((1.5, 0.6), (1.5, 0.6)), spread=0.35, step=0.4, lean=0.1), 7.3, -5.0, 0, 1.75); self.joy_men = R.mesh(g)
-        self.go = {k_: F.gang(R, k_, lean=0.22, nod=-0.05) for k_ in ("peter", "guenter")}; self.run = {k_: F.gang(R, k_, run=True, lean=0.3) for k_ in ("peter", "guenter")}
+        I.put(g, I.cast("petra", kneel=True, reach=((0.30, 0.14, 0.70), (0.30, -0.10, 0.58)), lean=0.25, nod=0.4), 6.6, -2.2, 0, -1.0); I.put(k, I.cast("baby", sit=True, seat=0.0, legs_fwd=0.28, reach=((0.16, 0.10, 0.46), (0.16, -0.10, 0.46)), nod=0.2), 6.90, -2.50, 0.40, 2.14)
+        I.put(g, I.cast("doris", kneel=True, reach=((0.36, 0.32, 0.72), (0.30, -0.10, 0.60)), lean=0.3, nod=0.2, turn=-0.6), 7.5, -3.3, 0, -1.4); I.put(k, I.cast("sohn", kneel=True, arms=((0.8, 1.7), (0.8, 1.7)), lean=0.4, nod=0.5), 7.05, -2.95, 0, -0.9)
+        I.put(k, I.cast("frank", kneel=True, arms=((0.5, 0.6), (1.2, 0.5)), lean=0.2, turn=0.7), 5.6, -3.6, 0, -0.5); I.put(k, I.cast("andreas", sit=True, seat=0.0, reach=((0.36, 0.12, 0.40), (0.36, -0.12, 0.40)), lean=0.3, nod=0.3), 6.3, -4.3, 0, -1.2)
+        self.women, self.kids = R.mesh(g), R.mesh(k); self.camp = [(6.6, -2.2), (7.5, -3.3), (7.05, -2.95), (5.6, -3.6), (6.3, -4.3)]
+        g = Geo(); I.put(g, I.cast("guenter", sit=True, seat=0.0, reach=((0.50, 0.10, 0.20), (0.46, -0.12, 0.26)), lean=0.45, nod=0.5), 3.6, -4.9, 0, 0.5); self.guenter0 = R.mesh(g)
+        g = Geo(); I.put(g, I.cast("peter", kneel=True, reach=(I.lokal((3.55, -4.78, 0.80), 4.5, -5.35, 0, 2.6), (0.28, -0.14, 0.62)), lean=0.2, nod=0.3), 4.5, -5.35, 0, 2.6); self.peter0 = R.mesh(g)
+        g = Geo(); I.put(g, I.cast("peter", turn=1.0, arms=((0.25, 0.3), (0.5, 0.5))), 4.4, -5.6, 0, -0.32); I.put(g, I.cast("guenter", turn=0.8, step=0.15), 2.9, -4.9, 0, -0.32); self.men_up = R.mesh(g)
+        self.geh = {k_: F.Geher(R, k_, "walk") for k_ in ("peter", "guenter")}; self.lauf = {k_: F.Geher(R, k_, "jog") for k_ in ("peter", "guenter")}
+        g, _ = F.acht(0.0, wer=("doris", "frank", "andreas", "petra", "sohn", "baby")); self.wait = R.mesh(g); g, _ = F.acht(1.0); self.hug = R.mesh(g)
+        self.go = {k_: F.gang(R, k_, lean=0.22, nod=-0.05) for k_ in ("peter", "guenter")}                    # alte Folgen: nur noch Feld/Hof/Strasse
         self.duck = {k_: R.mesh(I.cast(k_, kneel=True, arms=((1.0, 0.6), (0.5, 0.8)), lean=0.3, turn=t_)) for k_, t_ in (("peter", 0.15), ("guenter", -0.1))}
         self.plate_look = R.mesh(I.cast("peter", kneel=True, arms=((1.45, 0.3), (0.5, 0.6)), lean=0.25, nod=0.1)); self.guard = R.mesh(I.cast("guenter", arms=((0.3, 0.5), (0.2, 0.3)), turn=1.1, step=0.2))
         # ---- Buehnen (allgemeine Modelle): Feldflur, Grossfeld, Hof, Strasse
@@ -97,6 +98,7 @@ class Seite:
         g.box((-1.25, -0.795, 0.42), (0.75, 0.795, 0.84), gr); g.box((1.0, -0.76, 0.80), (2.02, 0.76, 0.875), gr); self.car = R.mesh(g)
         self.beacon = R.mesh(Geo().revolve([(0.09, 1.40), (0.09, 1.55), (0.0, 1.58)], 10, (0.25, 0.45, 1.0), 2.0, center=(-0.3, 0, 0))); self.beams = R.mesh(I.beams(34.0))
         self.officer = R.mesh(I.figur(1.80, coat=(0.20, 0.36, 0.26), legs=(0.16, 0.20, 0.17), hair=(0.85, 0.85, 0.80), arms=((0.9, 0.9), (0.2, 0.3))))
+        self.off_geh = F.Geher(R, None, "walk", h=1.80, coat=(0.20, 0.36, 0.26), legs=(0.16, 0.20, 0.17), hair=(0.85, 0.85, 0.80))
 
     # ---------------------------------------------------------------------------------------- Wege
     def carx(self, ta):
