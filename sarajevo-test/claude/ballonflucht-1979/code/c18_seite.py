@@ -115,11 +115,11 @@ class Seite:
         self.line_a = strip(5.0); self.line_b = strip(-13.0)
         g = base(); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, 7000, 0.0), (-7000, 7000, 0.0)]], (0.23, 0.25, 0.15)); self.big = R.mesh(g)
         # Vergleichsbild (Rueckmeldung 6, Punkt 42): derselbe Blick wie auf die kleinen Felder, aber EIN Schlag fuellt das Bild; Nachbarschlaege und ein Feldweg erst weit hinten
-        g = base(); g.quads([[(-300, -900, 0.0), (7000, -900, 0.0), (7000, 260, 0.0), (-300, 260, 0.0)]], (0.23, 0.25, 0.15)); g.quads([[(-300, 268, 0.0), (7000, 268, 0.0), (7000, 7000, 0.0), (-300, 7000, 0.0)]], (0.30, 0.29, 0.17))
-        g.quads([[(-7000, -900, 0.0), (-308, -900, 0.0), (-308, 7000, 0.0), (-7000, 7000, 0.0)]], (0.17, 0.24, 0.16)); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, -908, 0.0), (-7000, -908, 0.0)]], (0.20, 0.26, 0.16))
-        g.quads([[(-308, -908, 0.01), (-300, -908, 0.01), (-300, 7000, 0.01), (-308, 7000, 0.01)], [(-7000, -908, 0.01), (7000, -908, 0.01), (7000, -900, 0.01), (-7000, -900, 0.01)], [(-300, 260, 0.01), (7000, 260, 0.01), (7000, 268, 0.01), (-300, 268, 0.01)]], (0.30, 0.28, 0.24))
-        self.big2 = R.mesh(g); self.big_edge = R.lines([np.array([[-300, -900, 0.08], [7000, -900, 0.08]], np.float32), np.array([[-300, -900, 0.08], [-300, 260, 0.08], [7000, 260, 0.08]], np.float32)])
-        self.furrow = R.lines([np.array([[-7000, y, 0.05], [7000, y, 0.05]], np.float32) for y in np.arange(-1500, 3000, 9.0)])
+        xa, yb = -52.0, 36.0                                                          # linker und hinterer Rand des Schlags (im Bild sichtbar), nach rechts und vorn laeuft er aus dem Bild
+        g = base(); g.quads([[(xa, -7000, 0.0), (7000, -7000, 0.0), (7000, yb, 0.0), (xa, yb, 0.0)]], (0.23, 0.25, 0.15)); g.quads([[(xa, yb + 8, 0.0), (7000, yb + 8, 0.0), (7000, 7000, 0.0), (xa, 7000, 0.0)]], (0.30, 0.29, 0.17))
+        g.quads([[(-7000, -7000, 0.0), (xa - 8, -7000, 0.0), (xa - 8, 7000, 0.0), (-7000, 7000, 0.0)]], (0.17, 0.24, 0.16))
+        g.quads([[(xa - 8, -7000, 0.01), (xa, -7000, 0.01), (xa, 7000, 0.01), (xa - 8, 7000, 0.01)], [(xa, yb, 0.01), (7000, yb, 0.01), (7000, yb + 8, 0.01), (xa, yb + 8, 0.01)]], (0.30, 0.28, 0.24))
+        self.big2 = R.mesh(g); self.big_edge = R.lines([np.array([[xa, -7000, 0.08], [xa, yb, 0.08], [7000, yb, 0.08]], np.float32)])
         g = Geo(); dk = (0.32, 0.12, 0.10); g.box((-2.0, -0.9, 0.55), (1.6, 0.9, 1.9), (0.58, 0.16, 0.13)); g.box((1.6, -0.8, 0.55), (2.6, 0.8, 1.35), dk); g.box((0.2, -0.85, 1.9), (1.5, 0.85, 2.9), (0.10, 0.14, 0.20)); g.box((0.1, -0.9, 2.9), (1.6, 0.9, 3.0), dk)
         for sx, r in ((-1.0, 0.85), (2.0, 0.5)):
             for sy in (-1, 1): I.add(g, I.wheel(r, 0.4), I.tr(sx, sy * 1.15, r))
@@ -353,11 +353,11 @@ class Seite:
             R.lights = [((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, tuple(c * seen for c in (0.7, 0.72, 0.8)))]
             bl = 0.0
             if ta >= C_RUN:                                                           # Blaulicht dreht sich: Streulicht auf Asphalt, Bueschen und Figuren (ab "this one is an Audi"; die Einstellung davor bleibt unveraendert)
-                ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph); R.lights.append(((cx - 0.3 + 2.6 * math.cos(ph), 0.9 + 2.6 * math.sin(ph), 1.7), 19.0, tuple(c * (0.9 + 1.5 * bl) for c in (0.16, 0.36, 1.0))))
+                ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph); R.lights.append(((cx - 0.3 + 3.2 * math.cos(ph), 0.9 + 3.2 * math.sin(ph), 2.6), 20.0, tuple(c * (0.35 + 0.75 * bl) for c in (0.16, 0.36, 1.0))))
             R.begin(cam, fog=0.9 / 1400.0)
             R.draw(self.road); R.draw(self.r_trees)
             Mc = I.place(cx, 0.9, 0, math.pi)
-            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.9 * (1 - seen)), glow=G(1538.9, 1541.5, 0.22)); R.draw(self.beacon, Mc, emis=(0.3 + 0.7 * seen) * (1.0 + 1.6 * bl if ta >= C_RUN else 1.0), lit=0)
+            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.9 * (1 - seen)), glow=G(1538.9, 1541.5, 0.22)); R.draw(self.beacon, Mc, emis=(0.3 + 0.7 * seen) * (0.7 + 1.3 * bl if ta >= C_RUN else 1.0), lit=0)
             if ta < C_RUN:                                                            # unveraendert (Rueckmeldung 5: "super")
                 for k_, (x0, y0) in (("peter", (9.3, -5.3)), ("guenter", (10.5, -6.2))): R.draw(self.duck[k_], I.place(x0, y0, 0, 0.35), glow=G(1520.9, 1526.2, 0.2))
             else:

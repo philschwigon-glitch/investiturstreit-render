@@ -26,6 +26,7 @@ CLOTH = STOFF1[0]                               # erster Stoff (Farbe angenommen
 TAFT = [(0.70, 0.22, 0.18), (0.20, 0.36, 0.60), (0.80, 0.62, 0.20), (0.24, 0.50, 0.40), (0.78, 0.76, 0.70), (0.52, 0.24, 0.44), (0.84, 0.44, 0.20), (0.30, 0.58, 0.66)]
 NIGHT_ENV = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.30, 0.36, 0.52), skyCol=(0.16, 0.19, 0.28), gndCol=(0.04, 0.05, 0.07), stars=1.0)
 FIRE = (1.0, 0.52, 0.20)
+T_VIER = (744.25, 744.75, 745.25, 745.75)       # "more than four times as far as the border" (743,0–747,5): vier Stuecke nacheinander
 
 # ------------------------------------------------------------------------------------------------ Bausteine
 def gores(n_u, n_v, breit=2):
@@ -169,6 +170,15 @@ class Erster:
         x = gaussian_filter1d(np.interp(u, s, P[:, 0]), 6.0, mode="nearest"); y = gaussian_filter1d(np.interp(u, s, P[:, 1]), 6.0, mode="nearest")
         self.lpz = U.Fahrt(um, orte.PN, orte.LEIPZIG, t0=C_MAP2 - 0.3, t1=742.8, vor=0.10, bis=1.0, haenger=False, L=np.stack([x, y], 1), mesh=self.rueck.mesh)
         self.d_lpz = float(np.hypot(orte.LEIPZIG[0] - px, orte.LEIPZIG[1] - py) / 1000)
+        # Punkt 40: die 35 km bis zur Grenze viermal an der Strecke nach Leipzig abtragen. Die Karte ist nicht im Verhaeltnis des Textes
+        # (Grenze 32 km Luftlinie, Strecke gezeichnet rund 117 km): die vier Stuecke sind je 35/160 der GEZEICHNETEN Strecke – so bleibt,
+        # wie im Text, nach viermal ein Rest ("more than four times"). Steht so auch im Bildhinweis.
+        fz = self.lpz; self.Lvier = []; self.vier_m = []; self.vier_t = []
+        for i_ in range(4):
+            u = np.linspace(i_ * 35.0 / 160.0, (i_ + 1) * 35.0 / 160.0, 60) * fz.len; Q = np.stack([np.interp(u, fz.d, fz.P[:, c_]) for c_ in range(2)], 1)
+            self.Lvier.append(R.lines(np.stack([Q[:, 0], Q[:, 1], um.hz(Q[:, 0], Q[:, 1]) + 260.0], 1))); self.vier_m.append(Q[30])
+            d_ = Q[-1] - Q[-3]; n_ = np.array([-d_[1], d_[0]]) / (np.hypot(*d_) + 1e-9) * 3200.0; e_ = np.stack([Q[-1] - n_, Q[-1] + n_])
+            self.vier_t.append(R.lines(np.stack([e_[:, 0], e_[:, 1], um.hz(e_[:, 0], e_[:, 1]) + 260.0], 1)))
         print("Poessneck -> Lichtung ueber die Strasse: %.1f km, Leipzig Luftlinie %.0f km, Grenze %.1f km" % (self.fern.len / 1000, self.d_lpz, self.bkm), flush=True)
         # ---- Dachkammer (orte.dachkammer + Zutaten; alles stumpf aufgesetzt oder klar getrennt)
         g, an = orte.dachkammer(stoff=CLOTH, bahnen=STOFF1); self.an2 = an; iron = (0.10, 0.10, 0.11)
@@ -510,8 +520,11 @@ class Erster:
         elif name in ("zimmer", "ofen", "test"):                                     # ---- Wohnzimmer: der Stoff, der Ofen, die Proben
             if name == "ofen":
                 fire = 0.8 + 0.2 * math.sin(ta * 17) * math.sin(ta * 5.1); s = 1.0 - 0.62 * ramp(ta, 713.6, C_TEST - 0.3); Mp = I.tr(self.pile_p[0], self.pile_p[1], 0.0) @ I.sc(s, s, s)
-                self.innen(cam, an, [self.room, self.stove_man, (self.pile, Mp)], 0.55, ((4.55, 3.9, 0.45), 4.6, tuple(2.2 * fire * c for c in FIRE)))
-                R.draw(self.room); R.draw(self.stove_man); R.draw(self.pile, Mp, glow=G(708.4, 711.2, 0.16))
+                R.env.update(**ROOM_ENV); R.hide = 0.0; orte.licht(R, an, [self.room, self.stove_man, (self.pile, Mp)], 0.55)
+                R.lights = R.lights[:2] + [((4.28, 4.00, 0.92), 2.0, tuple(1.5 * fire * c for c in FIRE)),        # Punkt 30: nahes warmes Licht vor Gesicht und Schultern (statt der schwachen Eckaufhellung)
+                                           ((4.50, 3.95, 0.50), 6.2, tuple(3.6 * fire * c for c in FIRE))]         # das Feuer selbst: staerker und weiter als bisher
+                R.begin(cam, fog=0.0, innen=True)
+                R.draw(self.room); R.draw(self.stove_man, glow=tuple(0.10 * fire * c for c in FIRE)); R.draw(self.pile, Mp, glow=G(708.4, 711.2, 0.16))
             else:
                 self.innen(cam, an, [self.room] + self.room_people + self.frames[:1 if name == "zimmer" else 3]); R.draw(self.room)
                 for m in self.room_people: R.draw(m)
@@ -543,13 +556,21 @@ class Erster:
             o.note("Symbolic test set-up · fabric colours assumed", pulse(ta, C_STOFF + 0.3, C_MAP2 - 0.2))
         elif name == "leipzig":                                                      # ---- Karte: nach Leipzig (ohne Lichter, wenige Namen)
             k.draw(cam, ta, glow=0.2, tint=0.16); zs = k.zs(cam); self.lpz.draw(cam, ta, a=ramp(ta, C_MAP2 - 0.2, C_MAP2 + 0.4), fern=True)
-            R.line(self.Lbord, (1.0, 0.95, 0.82), 2.6, ramp(ta, 743.6, 744.2), 1.6, to=ramp(ta, 743.8, 745.4), dash=3500.0, depth=False)
+            R.line(self.Lbord, (1.0, 0.72, 0.30), 4.2, ramp(ta, 743.1, 743.4), 1.7 + 1.0 * pulse(ta, 743.1, 744.3, 0.2, 0.6), to=ramp(ta, 743.1, 743.8), depth=False)   # die 35 km bis zur Grenze leuchten auf …
+            for i_, t0 in enumerate(T_VIER):                                         # … und werden viermal an der Strecke nach Leipzig abgetragen
+                a_ = ramp(ta, t0, t0 + 0.12)
+                if a_ <= 0: continue
+                R.line(self.Lvier[i_], (1.0, 0.72, 0.30) if i_ % 2 == 0 else (1.0, 0.93, 0.78), 4.2, a_, 1.7 + 1.0 * pulse(ta, t0, t0 + 0.8, 0.15, 0.5), to=ramp(ta, t0, t0 + 0.36), depth=False)
+                R.line(self.vier_t[i_], (1.0, 0.95, 0.85), 2.4, ramp(ta, t0 + 0.30, t0 + 0.42), 1.6, depth=False)
             k.um.labels(o, cam, only=("Pößneck", "Leipzig", "Berlin"), big=("Pößneck", "Leipzig"), zs=zs)
             q = cam.px((orte.LEIPZIG[0], orte.LEIPZIG[1], 120.0 * zs))
             if q: o.text((q[0] + 96, q[1] - 31), "160 KM", "Inter-Bold.otf", 24, TEXT, pulse(ta, 740.4, C_SAIL + 0.2), "l", 2.0)
             q = cam.px(((orte.PN[0] + k.bp[0]) / 2, (orte.PN[1] + k.bp[1]) / 2, 400.0 * zs))
-            if q: o.text((q[0] - 18, q[1] - 12), "35 KM TO THE BORDER", "Inter-Bold.otf", 22, TEXT, pulse(ta, 744.6, C_SAIL + 0.2), "r", 2.0)
-            o.note("Route drawn approximately along today's motorway · straight-line distance Pößneck–Leipzig is about %d km; “160 km” is the figure given in the narration · borders: today's federal states" % round(self.d_lpz), pulse(ta, C_MAP2 + 0.3, C_SAIL - 0.2))
+            if q: o.text((q[0] - 18, q[1] - 12), "35 KM TO THE BORDER", "Inter-Bold.otf", 22, TEXT, pulse(ta, 743.5, C_SAIL + 0.2, 0.25), "r", 2.0)
+            for i_, t0 in enumerate(T_VIER):
+                q = cam.px((self.vier_m[i_][0], self.vier_m[i_][1], 400.0 * zs))
+                if q: o.text((q[0] - 16, q[1] - 12), "%d ×" % (i_ + 1), "Inter-Bold.otf", 21, AM if i_ % 2 == 0 else TEXT, pulse(ta, t0 + 0.2, C_SAIL + 0.2, 0.2), "r", 1.0)
+            o.note("Route drawn approximately along today's motorway · straight-line distance Pößneck–Leipzig is about %d km; “160 km” is the figure given in the narration · the four segments are each 35/160 of the drawn route, not map distances · borders: today's federal states" % round(self.d_lpz), pulse(ta, C_MAP2 + 0.3, C_SAIL - 0.2))
         else:                                                                        # ---- Leipzig: "Segelclub", der Scheck (eine Kamerafahrt)
             v = ramp(ta, 752.3, 753.9) * 10.0; j = int(min(v, 9.999)); pm = self.peter_seq[int(round(v))]
             self.innen(cam, la, [self.shop, self.shop_a, pm, self.cheque]); R.draw(self.shop); R.draw(self.shop_a, glow=G(749.0, 752.4, 0.10)); R.draw(pm)

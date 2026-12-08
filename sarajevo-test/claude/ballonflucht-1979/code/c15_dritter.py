@@ -162,14 +162,18 @@ class Dritter:
             self.wn.append(R.lines(P3)); self.ws.append(R.lines(P3[::-1].copy()))
         # ---------------- Wohnzimmer: alle acht (vier am Tisch, die Kinder dabei)
         g, an = orte.wohnzimmer(); self.an = an; self.room = R.mesh(g)
-        g = Geo(); fam, _ = orte.familie_am_tisch(an, ("peter", "doris", "guenter", "petra"))
-        for f in fam.values(): I.add(g, f)
-        fig(g, "frank", 4.05, 3.22, -math.pi / 2, nod=0.25, reach=((0.26, 0.12, 0.96), (0.26, -0.12, 0.96)))
-        S = an["sofa"]; fig(g, "andreas", S[2][0], S[2][1], 0.25, sit=True, seat=0.47, lean=0.10, turn=0.3, reach=((0.26, 0.10, 0.70), (0.26, -0.10, 0.70)))
-        fig(g, "baby", S[0][0] - 0.05, S[0][1] + 0.1, 0.0, sit=True, seat=0.47, legs_fwd=0.30, reach=((0.14, 0.07, 0.58), (0.14, -0.07, 0.58)))
-        fig(g, "sohn", 2.55, 0.80, 0.9, sit=True, seat=0.012, lean=0.15, nod=0.2, reach=((0.30, 0.12, 0.20), (0.30, -0.12, 0.20)))
-        I.put(g, I.bausteine(), 2.95, 1.10, 0.012)
-        self.eight = R.mesh(g)
+        # Mikrobewegung (Rueckmeldung 6, Punkt 27): NL Haltungen je Atemzug (Rumpf wiegt um rund 1 Grad, Koepfe nicken/drehen leicht), jede Figur mit eigener Phase; Haende bleiben per reach liegen
+        NL = self.NL = 24; sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / NL + ph)); self.eight = []; S = an["sofa"]
+        Fa = [orte.familie_am_tisch(an, ("peter", "doris", "guenter", "petra"), lean=0.12 + 0.018 * sw(i), nod=0.12 + 0.05 * sw(i, 0.15))[0] for i in range(NL)]
+        for i in range(NL):
+            g = Geo()
+            for k, key in enumerate(("peter", "doris", "guenter", "petra")): I.add(g, Fa[(i + 7 * k) % NL][key])
+            fig(g, "frank", 4.05, 3.22, -math.pi / 2, nod=0.25 + 0.04 * sw(i, 0.3), turn=0.14 * sw(i, 0.6), reach=((0.26, 0.12, 0.96), (0.26, -0.12, 0.96)))
+            fig(g, "andreas", S[2][0], S[2][1], 0.25, sit=True, seat=0.47, lean=0.10 + 0.014 * sw(i, 0.5), turn=0.3 + 0.14 * sw(i, 0.2), reach=((0.26, 0.10, 0.70), (0.26, -0.10, 0.70)))
+            fig(g, "baby", S[0][0] - 0.05, S[0][1] + 0.1, 0.0, sit=True, seat=0.47, legs_fwd=0.30, nod=0.08 * sw(i, 0.7), reach=((0.14, 0.07, 0.58), (0.14, -0.07, 0.58)))
+            fig(g, "sohn", 2.55, 0.80, 0.9, sit=True, seat=0.012, lean=0.15, nod=0.2 + 0.07 * sw(i, 0.4), turn=0.18 * sw(i, 0.9), reach=((0.30, 0.12, 0.20), (0.30, -0.12, 0.20)))
+            I.put(g, I.bausteine(), 2.95, 1.10, 0.012)
+            self.eight.append(R.mesh(g))
         # Westradio auf dem Couchtisch (Teile durchdringen sich um >= 1 cm, nichts ist aufgelegt)
         g = Geo(); cxr, cyr, cz = an["couchtisch"]; cz = 0.45; self.radio_p = (cxr, cyr, cz + 0.18); r = Geo()
         I.rbox(r, (-0.26, -0.08, 0.0), (0.26, 0.08, 0.30), (0.34, 0.24, 0.16), 0.02); I.rbox(r, (-0.225, -0.095, 0.045), (0.02, -0.06, 0.255), (0.62, 0.56, 0.44), 0.012)
@@ -178,13 +182,15 @@ class Dritter:
         I.limb(r, (0.22, 0.0, 0.28), (0.34, 0.0, 0.78), 0.008, 0.006, (0.8, 0.8, 0.82), 6)
         Mr = I.place(cxr, cyr, cz - 0.004, 0.55 - math.pi / 2); I.add(g, r, Mr); self.radio = R.mesh(g); self.radio_tip = tuple((Mr @ np.array([0.34, 0.0, 0.78, 1.0]))[:3])
         self.radio_front = tuple((Mr @ np.array([0.14, -0.13, 0.10, 1.0]))[:3])
-        g = Geo()
-        fig(g, "petra", S[0][0], S[0][1], 0.25, sit=True, seat=0.47, lean=0.20, nod=0.2, reach=((0.26, 0.11, 0.70), (0.26, -0.11, 0.70)))
-        fig(g, "doris", S[1][0], S[1][1], 0.0, sit=True, seat=0.47, lean=0.26, nod=0.2, reach=((0.30, 0.11, 0.70), (0.30, -0.11, 0.70)))
-        fig(g, "guenter", S[2][0], S[2][1], -0.3, sit=True, seat=0.47, lean=0.30, nod=0.15, reach=((0.34, 0.13, 0.70), (0.34, -0.13, 0.70)))
-        x, y, a = an["sessel"]; y += 0.05
-        fig(g, "peter", x, y, a, sit=True, seat=0.47, lean=0.40, nod=0.15, reach=(I.lokal(self.radio_front, x, y, 0, a), (0.30, -0.12, 0.70)))
-        self.listen = R.mesh(g)
+        self.listen = []                                                              # am Radio: vorgebeugt, dicht beieinander; Mikrobewegung wie oben
+        for i in range(NL):
+            g = Geo()
+            fig(g, "petra", S[0][0], S[0][1], 0.25, sit=True, seat=0.47, lean=0.20 + 0.014 * sw(i), nod=0.2 + 0.04 * sw(i, 0.2), turn=0.08 * sw(i, 0.6), reach=((0.26, 0.11, 0.70), (0.26, -0.11, 0.70)))
+            fig(g, "doris", S[1][0], S[1][1], 0.0, sit=True, seat=0.47, lean=0.26 + 0.014 * sw(i, 0.3), nod=0.2 + 0.04 * sw(i, 0.55), reach=((0.30, 0.11, 0.70), (0.30, -0.11, 0.70)))
+            fig(g, "guenter", S[2][0], S[2][1], -0.3, sit=True, seat=0.47, lean=0.30 + 0.014 * sw(i, 0.65), nod=0.15 + 0.04 * sw(i, 0.9), turn=0.08 * sw(i, 0.1), reach=((0.34, 0.13, 0.70), (0.34, -0.13, 0.70)))
+            x, y, a = an["sessel"]; y += 0.05
+            fig(g, "peter", x, y, a, sit=True, seat=0.47, lean=0.40 + 0.010 * sw(i, 0.45), nod=0.15 + 0.05 * sw(i, 0.75), reach=(I.lokal(self.radio_front, x, y, 0, a), (0.30, -0.12, 0.70)))
+            self.listen.append(R.mesh(g))
         # ---------------- Laden
         g, self.an3 = laden(); self.shop = R.mesh(g); kol = dict(h=1.62, coat=(0.44, 0.34, 0.26), legs=(0.20, 0.18, 0.18), hair=(0.30, 0.24, 0.18), skirt=1, style="bob")
         vk = dict(h=1.66, coat=(0.84, 0.84, 0.86), legs=(0.22, 0.22, 0.26), hair=(0.42, 0.36, 0.30), skirt=1, style="dutt")
@@ -292,8 +298,9 @@ class Dritter:
     # ---- Wohnzimmer: beide Familien wieder zusammen, alle acht
     def s_wohn(self, ta):
         an = self.an; m = an["mitte"]; R, cam, o, P, G = self._start(ta, [(A0, (m[0] - 0.2, m[1] + 0.1, 1.0, 9.4, -30, 22)), (C_OUT, (m[0] - 0.1, m[1] + 0.1, 1.0, 8.4, -38, 20))])
-        R.env.update(**self.INNER); orte.licht(R, an, [self.room, self.eight])
-        R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(self.eight, glow=G(A0 + 0.6, 1153.9, 0.10))
+        acht = self.eight[int((ta - A0) / 4.8 * self.NL) % self.NL]
+        R.env.update(**self.INNER); orte.licht(R, an, [self.room, acht])
+        R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(acht, glow=G(A0 + 0.6, 1153.9, 0.10))
         o.note("Interior and figures are generic models – not the real rooms or people", P(A0 + 0.6, C_OUT + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
@@ -474,9 +481,10 @@ class Dritter:
     def s_radio(self, ta):
         an = self.an; rp = self.radio_p
         R, cam, o, P, G = self._start(ta, [(C_RADIO, (rp[0] + 0.3, rp[1] + 0.1, 0.85, 6.4, -34, 18)), (C_SEP, (rp[0] + 0.1, rp[1], 0.8, 5.0, -50, 14))])
-        R.env.update(**self.INNER); orte.licht(R, an, [self.room, self.listen, self.radio], kraft=0.50); on = P(C_RADIO + 0.2, C_SEP + 0.5, 0.5, 0.4); fl = 0.85 + 0.15 * math.sin(ta * 3.1)
+        hoer = self.listen[int((ta - C_RADIO) / 5.2 * self.NL) % self.NL]
+        R.env.update(**self.INNER); orte.licht(R, an, [self.room, hoer, self.radio], kraft=0.50); on = P(C_RADIO + 0.2, C_SEP + 0.5, 0.5, 0.4); fl = 0.85 + 0.15 * math.sin(ta * 3.1)
         R.lights = R.lights[:3] + [((rp[0] + 0.25, rp[1] - 0.30, 0.80), 2.8, tuple(c * 1.3 * on * fl for c in (1.0, 0.70, 0.35)))]
-        R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(self.listen); R.draw(self.radio, emis=0.4 + 0.9 * on * fl, glow=tuple(c * 0.10 * on for c in AM))
+        R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(hoer); R.draw(self.radio, emis=0.4 + 0.9 * on * fl, glow=tuple(c * 0.10 * on for c in AM))
         a = P(1229.4, C_SEP + 0.2, 0.5, 0.4); q = cam.px(self.radio_tip)
         if a > 0 and q: wetterkarte(o, q, a, ta)
         o.note("Interior, radio and figures are generic models – not the real room or people · wind chart is schematic", P(C_RADIO - 0.2, C_SEP + 0.3, 0.4, 0.4))

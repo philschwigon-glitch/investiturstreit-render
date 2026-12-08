@@ -16,6 +16,8 @@ A0, A1 = 993.0, 1064.6
 C_DRIVE, C_MAP2, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35 = 1004.0, 1006.0, 1008.0, 1012.3, 1028.0, 1031.4, 1039.5, 1043.4, 1045.4, 1049.2, 1054.0, 1057.2
 CUTS = (C_DRIVE, C_MAP2, C_HOME, C_HEAP, C_COPS, C_KNOW, C_GO, C_DOOR, C_ROOM, C_IF, C_ROOM2, C_35)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
+SU = (1.0, 0.40, 0.64)                          # Fahndung (Suchkreise): wie in c14 – gestrichelt, kuehles Rosenrot, NICHT das Rot der Grenzlinie (Regel: eine rote Grenzlinie)
+NL, T_LEB = 24, 4.8                             # Mikrobewegung (Rueckmeldung 6, Punkt 27): 24 Haltungen je Atemzug
 NAH_VOR = float(os.environ.get('VOR', 0.70))        # Stelle der Nahsicht auf der Heimfahrt (Anteil der Strecke)
 TAFF = (0.62, 0.30, 0.22)                       # Taft (Farbe angenommen, wie in c10)
 NIGHT_ENV = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.66, 0.78, 1.05), skyCol=(0.22, 0.27, 0.40), gndCol=(0.05, 0.06, 0.09), fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
@@ -74,8 +76,10 @@ class Fund:
         putf(coat_man(arms=((0.75, 1.3), (0.8, 1.2)), nod=0.35), -8.0, -8.0, aim(-8.0, -8.0, -3, -3)); g.box((-7.72, -7.78, 1.16), (-7.52, -7.60, 1.19), (0.9, 0.88, 0.8), 0.3)
         I.put(g, I.car((0.30, 0.34, 0.28), people=0), -19.0, -5.5, 0, 0.1); self.cops = R.mesh(g); self.car_M = I.place(-19.0, -5.5, 0, 0.1)
         # ---- zu Hause am Morgen (Wohnzimmer der ersten Familie)
-        g, self.an = orte.wohnzimmer(gedeck=True); self.room = R.mesh(g); F, _ = orte.familie_am_tisch(self.an, ("peter", "frank", "doris", "andreas"), nod=0.22)
-        g = Geo(); [I.add(g, f) for f in F.values()]; self.fam = R.mesh(g)
+        g, self.an = orte.wohnzimmer(gedeck=True); self.room = R.mesh(g); sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / NL + ph))
+        Fa = [orte.familie_am_tisch(self.an, ("peter", "frank", "doris", "andreas"), lean=0.12 + 0.018 * sw(i), nod=0.22 + 0.05 * sw(i, 0.15))[0] for i in range(NL)]; self.fam = []
+        for i in range(NL):                                                           # jede Figur mit eigener Phase; Haende bleiben per reach liegen
+            g = Geo(); [I.add(g, Fa[(i + 7 * k) % NL][key]) for k, key in enumerate(("peter", "frank", "doris", "andreas"))]; self.fam.append(R.mesh(g))
         # ---- vor Guenters Haustuer (allgemeines Haus, Front nach -y)
         g = Geo(); g.quads([[(-80, -80, 0), (80, -80, 0), (80, 80, 0), (-80, 80, 0)]], (0.12, 0.15, 0.14)); g.quads([[(-80, -16.5, 0.01), (80, -16.5, 0.01), (80, -10.5, 0.01), (-80, -10.5, 0.01)]], (0.20, 0.20, 0.22))
         g.quads([[(-0.8, -10.5, 0.02), (0.8, -10.5, 0.02), (0.8, -5.1, 0.02), (-0.8, -5.1, 0.02)]], (0.34, 0.32, 0.29)); I.put(g, I.house(lit=((0, 0), (2, 1))), 0, 0, 0, 0, 1.25)
@@ -95,8 +99,12 @@ class Fund:
         I.put(g, I.rug(2.6, 1.9, (0.30, 0.34, 0.44)), 2.6, 1.8); I.put(g, I.table(1.3, 0.85, 0.75, I.WOOD_L, cloth=(0.78, 0.74, 0.58)), 2.6, 1.8, 0, math.pi / 2)
         I.put(g, I.chair(), 1.95, 1.8, 0, 0.0); I.put(g, I.chair(), 3.25, 1.8, 0, math.pi); I.put(g, I.lamp_ceiling(col=(0.95, 0.80, 0.42)), 2.6, 1.8); I.put(g, I.wall_unit(2.2, 1.7, tv=False), 1.5, d_ - 0.02, 0, -math.pi / 2)
         I.put(g, I.stove(), 4.6, 3.5, 0, math.pi); I.put(g, I.bottle(), 2.55, 1.55, 0.76); I.put(g, I.plate_set(), 2.75, 2.1, 0.76)
-        I.put(g, I.cast("guenter", sit=True, reach=((0.33, 0.13, 0.80), (0.24, -0.11, 0.69)), lean=0.06, nod=0.2), 2.01, 1.8, 0, 0.0); I.put(g, I.cast("peter", sit=True, reach=((0.40, 0.15, 0.80), (0.36, -0.13, 0.80)), lean=0.22, nod=0.05), 3.19, 1.8, 0, math.pi)
-        I.put(g, I.cast("petra", arms=((0.5, 1.6), (0.6, 1.5)), nod=0.2, turn=-0.3), 0.75, 2.85, 0, -0.5); self.groom = R.mesh(g)
+        self.groom = R.mesh(g); self.gfig = []
+        for i in range(2 * NL):                                                       # 0..NL-1: das Gespraech; NL..: "quitting doesn't protect him anymore" – Guenter sinkt in sich zusammen, Petra tritt naeher (Koerpersprache, Punkt 27)
+            k = float(i >= NL); g = Geo()
+            I.put(g, I.cast("guenter", sit=True, reach=((0.33, 0.13, 0.80), (0.24, -0.11, 0.69)), lean=0.06 + 0.014 * sw(i) + 0.12 * k, nod=0.2 + 0.04 * sw(i, 0.3) + 0.22 * k), 2.01, 1.8, 0, 0.0)
+            I.put(g, I.cast("peter", sit=True, reach=((0.40, 0.15, 0.80), (0.36, -0.13, 0.80)), lean=0.22 + 0.014 * sw(i, 0.5), nod=0.05 + 0.04 * sw(i, 0.8)), 3.19, 1.8, 0, math.pi)
+            I.put(g, I.cast("petra", arms=((0.5, 1.6), (0.6, 1.5)), lean=0.05 * k, nod=0.2 + 0.04 * sw(i, 0.6) + 0.1 * k, turn=-0.3 + 0.08 * sw(i, 0.15)), 0.75 + 0.35 * k, 2.85 - 0.25 * k, 0, -0.5); self.gfig.append(R.mesh(g))
         g = Geo(); I.put(g, I.table(1.1, 0.6, 0.72, I.WOOD_D), 0.5, 1.0, 0, math.pi / 2); I.put(g, I.sewing_machine(), 0.5, 1.0, 0.72, 0.0); I.put(g, I.cloth(1.5, 0.5, TAFF, 0.03, 4), 0.42, 0.25, 0.723, math.pi / 2)
         self.machine = R.mesh(g); self.gan = dict(mitte=(2.5, 1.9, 1.0), lampe=(2.6, 1.8, 1.75), groesse=(5.0, 4.0), guenter=(2.05, 1.8, 1.35), maschine=(0.5, 1.0, 0.95))
 
@@ -147,7 +155,7 @@ class Fund:
 
         if ta < C_DRIVE:                                                              # ---- zu Fuss: aus dem Sperrgebiet, dann 14 km zum Auto
             dawn = ramp(ta, 998.0, C_DRIVE); p, u1, u2 = self.walk(ta); self.karte(cam, ta, envmix(NIGHT_ENV, DAWN_ENV, 0.6 * dawn))
-            R.line(self.L_w1, RED, 3.4, 1.0, 2.2, to=u1, dash=130.0, depth=False); R.line(self.L_w2, AMBER, 3.4, 1.0, 1.9, to=u2, depth=False)
+            R.line(self.L_w1, AMBER, 3.4, 1.0, 1.9, to=u1, dash=130.0, depth=False)                # gestrichelt = querfeldein durchs Sperrgebiet (nicht rot: rot ist nur die Grenzlinie); R.line(self.L_w2, AMBER, 3.4, 1.0, 1.9, to=u2, depth=False)
             cp = self.car_p; K.dots([[L3[0], L3[1], L3[2], d / 150.0, 1.0, 0.35, 0.25], [p[0], p[1], p[2] + 10, d / 105.0, 1.0, 0.85, 0.5], [cp[0], cp[1], cp[2] + 30, d / 150.0 * ramp(ta, 1001.6, 1002.4), 1.0, 0.95, 0.8]])
             U.labels(o, cam, 0.9, big=("Pößneck",))
             o.tag(L3, "LANDING SITE", P(A0 + 0.5, 999.0), 120, 70, 22, RED, sub="180 m from the border")
@@ -169,7 +177,7 @@ class Fund:
             o.note("Route approximate · roads: today's map (© OpenStreetMap contributors) · the house is chosen at random – not the real address", P(C_MAP2 + 0.3, C_HOME - 0.3, 0.3, 0.3))
             return end()
         if ta < C_HEAP:                                                               # ---- zu Hause, frueh am Morgen: alle vier am Tisch
-            R.env.update(IN_ENV); R.hide = 0.0; orte.licht(R, self.an, [self.room, self.fam]); R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(self.fam)
+            R.env.update(IN_ENV); R.hide = 0.0; fm = self.fam[int((ta - C_HOME) / T_LEB * NL) % NL]; orte.licht(R, self.an, [self.room, fm]); R.begin(cam, fog=0.0, innen=True); R.draw(self.room); R.draw(fm)
             head("PÖSSNECK · THE SAME MORNING", P(C_HOME + 0.3, C_HEAP - 0.4))
             o.note("Interior and figures are generic models – not the real rooms or people", P(C_HOME + 0.4, C_HEAP - 0.4, 0.4, 0.4))
             R.shadow(None); return end()
@@ -199,7 +207,7 @@ class Fund:
         if ta < C_GO:                                                                 # ---- die Suche: Kreise ueber das ganze Land
             self.karte(cam, ta, tint=0.2)
             for i, c in enumerate(self.circ):
-                t0 = C_KNOW + 0.7 + 1.25 * i; a = pulse(ta, t0, C_GO, 0.6, 0.4); R.line(c, RED, 2.8, 0.85 * a, 1.9, to=ramp(ta, t0, t0 + 1.6), dash=d / 60.0, depth=False)
+                t0 = C_KNOW + 0.7 + 1.25 * i; a = pulse(ta, t0, C_GO, 0.6, 0.4); R.line(c, SU, 2.8, 0.9 * a, 1.4, to=ramp(ta, t0, t0 + 1.6), dash=d / 60.0, depth=False)
             K.dots([[L3[0], L3[1], L3[2], d / 110.0, 1.0, 0.35, 0.25]]); U.labels(o, cam, 0.85)
             o.tag(L3, "THE BALLOON", P(C_KNOW + 0.5, 1036.0), 110, 60, 22, RED, sub="found 20 July 1979")
             o.note("Circles are symbolic – a search that could start anywhere · towns and roads: today's map", P(C_KNOW + 0.6, C_GO - 0.4, 0.4, 0.4))
@@ -223,8 +231,8 @@ class Fund:
                 R.draw(self.visit); R.draw(self.peter_w[int((y + 9.9 + 2.0) / self.pz * 12) % 12], I.place(0.2, y, 0, math.pi / 2)); o.note("House and figures are generic models – not the real address or people", P(C_DOOR + 0.3, C_ROOM - 0.3, 0.3, 0.3))
             return end()
         if ta < C_35:                                                                 # ---- in Guenters Wohnzimmer
-            ga = self.gan; R.env.update(IN_ENV); R.hide = 0.0; orte.licht(R, ga, [self.groom, self.machine]); R.lights = R.lights[:3] + [((0.9, 0.6, 1.5), 3.5, tuple(0.8 * P(1047.0, C_IF) * c for c in orte.WARM))]
-            R.begin(cam, fog=0.0, innen=True); R.draw(self.groom); R.draw(self.machine, glow=G(1047.0, C_IF, 0.3))
+            ga = self.gan; R.env.update(IN_ENV); R.hide = 0.0; gf = self.gfig[int((ta - C_ROOM) / T_LEB * NL) % NL + (NL if ta >= C_ROOM2 else 0)]; orte.licht(R, ga, [self.groom, self.machine, gf]); R.lights = R.lights[:3] + [((0.9, 0.6, 1.5), 3.5, tuple(0.8 * P(1047.0, C_IF) * c for c in orte.WARM))]
+            R.begin(cam, fog=0.0, innen=True); R.draw(self.groom); R.draw(gf); R.draw(self.machine, glow=G(1047.0, C_IF, 0.3))
             if ta < C_IF:
                 for key, pt, dx in (("PETER", (3.19, 1.8, 1.55), 60), ("GÜNTER", (2.01, 1.8, 1.52), -60)): o.tag(pt, key, P(C_ROOM + 0.5, C_IF - 0.3), dx, -80, 22, TEXT, dot=False)
                 o.tag((0.5, 1.0, 1.05), "THE SEWING MACHINE", P(1047.0, C_IF - 0.3), -40, -90, 20, AMBER)
