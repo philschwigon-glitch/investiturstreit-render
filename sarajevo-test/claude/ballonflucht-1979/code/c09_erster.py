@@ -342,7 +342,7 @@ class Erster:
         s = I.CAST["peter"]["h"] / 1.75
         for u in np.linspace(0, 1, 11):                                                        # Peter beugt sich vor und unterschreibt (weiche Folge von Haltungen)
             r_hang = np.array((0.06, -0.27 * s, 0.84 * s)); r_chk = np.array(I.lokal((cx + 0.060, cy - 0.070, cz + 0.085), X0, k1[1], 0, k1[2])); v = ease(u)
-            g = Geo(); f = I.cast("peter", reach=(I.lokal((X0 - 0.30, 3.56, th_), X0, k1[1], 0, k1[2]), tuple(r_hang * (1 - v) + r_chk * v + np.array((0.10 * math.sin(math.pi * v), 0, 0.10 * math.sin(math.pi * v))))), lean=0.05 + 0.27 * v, nod=0.08 + 0.30 * v, turn=-0.15 * (1 - v))
+            g = Geo(); f = I.cast("peter", reach=(I.lokal((X0 - 0.30, 3.56, th_), X0, k1[1], 0, k1[2]), tuple(r_hang * (1 - v) + r_chk * v + np.array((0.10 * math.sin(math.pi * v), 0, 0.10 * math.sin(math.pi * v))))), lean=0.05 + 0.15 * v, nod=0.08 + 0.42 * v, turn=-0.15 * (1 - v))
             I.put(g, f, X0, k1[1], 0, k1[2]); self.peter_seq.append(R.mesh(g))
         g = Geo(); g.box((cx - 0.11, cy - 0.05, cz), (cx + 0.11, cy + 0.05, cz + 0.006), (0.80, 0.86, 0.78), 0.15)
         I.capsule(g, (cx + 0.040, cy - 0.062, cz + 0.085), (cx + 0.004, cy - 0.030, cz + 0.012), 0.005, 0.003, (0.1, 0.1, 0.14), 8); self.cheque = R.mesh(g); zl = cz + 0.012
@@ -382,7 +382,7 @@ class Erster:
                  verladen=[(C_LOAD - 0.25, (-4.6, -7.4, 1.2, 14, -42, 13)), (C_MAP + 0.25, (-5.2, -7.6, 1.2, 10.5, -26, 10))],
                  karte=[(C_KARTE - 0.25, (px, (py + sp[1]) / 2 - 3000, hp, 56000, 180, 38)), (C_CLEAR + 0.25, (sp[0], sp[1] - 3500, hp, 30000, 176, 32))],
                  lichtung=[(C_CLEAR - 0.25, (-1, 0, 1.5, 42, -32, 21)), (670.8, (-7.6, 0.3, 1.1, 13.5, 16, 12)), (C_QUARRY + 0.25, (-3, 0, 1.5, 28, 34, 15))],
-                 bruch=[(C_QUARRY - 0.25, (0, 8, 9.5, 78, -16, 9)), (C_SHADOW + 0.25, (0, 10, 8.0, 44, 9, 6))],
+                 bruch=[(C_QUARRY - 0.25, (0, 8, 9.5, 78, -16, 9)), (C_SHADOW + 0.25, (0, 10, 7.0, 38, 9, 6))],
                  schatten=[(C_SHADOW - 0.25, (-18, -2.0, 1.8, 27, -70, 7)), (C_FLEE + 0.25, (-22, -3.4, 1.8, 20, -76, 6))],
                  verloren=[(C_LOST - 0.25, (self.BX - 1, 0, 1.3, 19, -80, 9)), (C_ROOM + 0.25, (self.BX - 5, 0, 1.6, 14, -86, 6))],
                  zimmer=[(C_ROOM - 0.25, (tx, 1.75, 0.98, 4.6, -38, 23)), (C_STOVE + 0.25, (tx, 1.58, 1.0, 2.5, -54, 20))],
@@ -390,7 +390,7 @@ class Erster:
                  test=[(C_TEST - 0.25, (tx, 2.0, 1.0, 4.9, -34, 25)), (C_STOFF + 0.25, (tx, 2.0, 1.0, 3.2, -50, 22))],
                  stoffe=[(C_STOFF - 0.25, (0, 0, 0.72, 5.3, 0, 14)), (C_MAP2 + 0.25, (0.15, 0, 0.72, 4.7, 4, 12))],
                  leipzig=[(C_MAP2 - 0.25, (px + 8000, py + 30000, 0, 150000, 0, 56)), (741.6, (mx, my, 0, 640000, 0, 66)), (743.4, (mx, my, 0, 640000, 0, 66)), (747.6, (px + 22000, py + 26000, 0, 250000, 4, 60)), (C_SAIL + 0.25, (px + 22000, py + 26000, 0, 242000, 5, 60))],
-                 segel=[(C_SAIL - 0.25, (lx + 1.9, ly - 0.1, lz + 0.1, 8.2, -42, 16)), (752.2, (lx + 0.9, ly + 0.2, lz + 0.15, 6.2, -34, 14)), (754.6, (cp[0] - 0.02, cp[1], cp[2] + 0.04, 1.5, -26, 56)), (A1, (cp[0] - 0.03, cp[1], cp[2], 0.85, -18, 68))])[name]
+                 segel=[(C_SAIL - 0.25, (lx + 1.9, ly - 0.1, lz + 0.1, 8.2, -42, 16)), (752.2, (lx + 0.9, ly + 0.2, lz + 0.15, 6.2, -34, 14)), (754.6, (cp[0] - 0.03, cp[1], cp[2] + 0.03, 1.35, -52, 58)), (A1, (cp[0] - 0.04, cp[1], cp[2], 0.80, -58, 64))])[name]
         return campath(K, ta)
 
     def innen(self, cam, an, netze, kraft=1.0, extra=None):
@@ -499,7 +499,7 @@ class Erster:
                 L = [((bx1 - 1, 0.2, 1.6), 11.0, (0.85, 0.78, 0.6)), ((x - 7.0, 0, 1.0), 10.0, (0.9, 0.14, 0.09)), ((bx1, -2, 6.0), 24.0, (0.34, 0.38, 0.50)), ((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66))]
                 self.aussen(cam, L, 4.5, 0.008, 1.9); R.draw(self.road); I.schatten(R, cam, self.lost_sh, 0.45, hub=0.05); R.draw(self.road_trees); R.hide = 0.0
                 R.draw(self.rig0, M); R.draw(self.beam, M, alpha=0.10, lit=0, depth_write=False)
-            sl = ramp(ta, 690.4, 691.4); torn = ramp(ta, 691.2, 692.8) if not lost else 1.0; bx0 = self.car_x(ta) - 4.15
+            sl = ramp(ta, 690.4, 691.4); torn = ramp(ta, 691.3, 692.1) if not lost else 1.0; bx0 = self.car_x(ta) - 4.15
             if torn < 1:
                 s_ = 1 - 0.5 * torn; R.draw(self.bundle, I.tr(mix(bx0, bx1, sl), 0.3 * sl, mix(z + 0.82, z + 0.05, sl)) @ I.sc(1.0, 1.0, s_), alpha=1.0 if torn <= 0 else 0.999 * (1 - torn) + 0.0005)
             if torn > 0:

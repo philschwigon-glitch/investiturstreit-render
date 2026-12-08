@@ -300,7 +300,7 @@ class Folgen:
             o.note("Symbolic: number and routes of the informers are not shown as they were · roads: today's map", P(C_INF + 0.3, C_HOME + 1, 0.3, 0.3))
         elif ta < C_SWISS:                                                            # ---- ein anderes Haus im Westen, beobachtet
             R.env.update(sunCol=(0.50, 0.56, 0.78), skyCol=(0.22, 0.26, 0.38))
-            R.lights = [((-3.4, -1.2, 2.4), 13.0, orte.WARM), ((0.4, -1.4, 2.2), 9.0, tuple(c * 0.7 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 15.0, (1.0, 0.8, 0.5)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]
+            R.lights = [((-3.4, -1.6, 2.6), 6.5, tuple(c * 0.42 for c in orte.WARM)), ((0.4, -1.8, 2.4), 5.0, tuple(c * 0.30 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 13.0, (0.55, 0.45, 0.30)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]
             R.begin(cam, fog=0.9 / 900.0); R.draw(self.west); R.draw(self.west_fam); R.draw(self.spy, glow=tuple(c * 0.16 for c in RD))
             o.note("Generic house, garden and figures – not the families' real home in the West", P(C_HOME + 0.2, C_SWISS + 1, 0.3, 0.3))
         elif ta < C_EIGHT:                                                            # ---- Schweiz

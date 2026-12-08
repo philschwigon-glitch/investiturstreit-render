@@ -243,7 +243,7 @@ class Start:
         if lift > 0: cam = Cam((cam.target[0], cam.target[1], cam.target[2] + lift), cam.dist, cam.az, cam.el); self._cam = cam; o = Overlay(cam)
         d = cam.dist; G = lambda a, b, k=0.5, col=AM: tuple(c * k * max(pulse(ta, a, b, 0.3, 0.8), 0.0) for c in col)
         R.env.update(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065), stars=1.0)
-        flick = 0.86 + 0.14 * math.sin(ta * 23.0) * math.sin(ta * 7.3)
+        flick = 0.95 + 0.05 * math.sin(ta * 9.0) * math.sin(ta * 3.1)             # ruhiges Flackern (kein Flimmern des ganzen Bildes)
         burner = tab in ("brenn", "platte", "sued", "seile"); fire = (ramp(ta, C_BURN, C_BURN + 0.5) if burner else 0.0) * flick
         if 1328.2 < ta < 1334.8: fire *= 0.35 + 0.65 * max(1 - ramp(ta, 1328.2, 1328.8), ramp(ta, 1334.2, 1334.8))      # Brenner zurueckgenommen, solange geloescht wird
         Menv, stand = self.huelle(ta)
