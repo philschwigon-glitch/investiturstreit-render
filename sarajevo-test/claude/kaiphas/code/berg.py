@@ -13,16 +13,30 @@ HALLE_Z = 15.6                      # Oberkante der Umfassungsmauer ueber dem Ho
 def tal_antik(x, y):
     """Vertiefung gegenueber heute (m, >= 0). Tyropoion vor der Westmauer: Strasse lag an der SW-Ecke ~ 20 m unter dem Hof,
     heute ist das Tal fast eben aufgefuellt; Kidron: Sohle ~ 10–15 m tiefer als heute (Warren-Schaechte). Annahme."""
-    ty = np.exp(-((x + 215.0) / 55.0) ** 2) * (1 / (1 + np.exp(-(260.0 - y) / 60.0)))      # Rinne westlich der Westmauer, laeuft nach Norden aus
-    tief_ty = 6.0 + 10.0 * np.clip((-y + 250.0) / 500.0, 0, 1.6)
+    ty = np.exp(-((x + 190.0) / 42.0) ** 2) * (1 / (1 + np.exp(-(200.0 - y) / 70.0)))      # Rinne westlich der Westmauer, laeuft nach Norden aus
+    tief_ty = 4.0 + 9.0 * np.clip((-y + 250.0) / 500.0, 0, 1.6)
     kd = np.exp(-((x - 255.0 - 0.10 * (y + 100.0)) / 45.0) ** 2)
     return ty * tief_ty + kd * 11.0
+
+
+def strasse_z(y):
+    """Hoehe der Talstrasse am Fuss der Westmauer (herodianisches Pflaster): ~ 17 m unter dem Hof an der SW-Ecke (Robinson-Bogen),
+    steigt nach Norden; noerdlich von y ~ +120 liegt der Fels hoeher als der Hof."""
+    return np.interp(y, [-400.0, -243.0, -60.0, 60.0, 130.0], [-24.0, -17.0, -9.0, -3.5, 0.5])
 
 
 def hoehe(x, y):
     """Antikes Gelaende im Rahmen (z relativ zum Hof)."""
     x, y = np.asarray(x, float), np.asarray(y, float)
-    return L.hoehe_heute(x, y) - L.Z0 - tal_antik(x, y)
+    z = L.hoehe_heute(x, y) - L.Z0 - tal_antik(x, y)
+    (ax, ay), (bx, by) = L.SW, L.NW; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
+    s = (x - ax) * u[0] + (y - ay) * u[1]; d = -((x - ax) * (-u[1]) + (y - ay) * u[0])        # d > 0: westlich vor der Mauer
+    w = np.clip(1.0 - (d - 16.0) / 30.0, 0, 1) * (d > -8.0) * (s > -120.0) * (s < lg - 110.0)   # Strasse 16 m breit, danach laeuft der Hang aus
+    z = np.where(w > 0, z * (1 - w) + np.minimum(z, strasse_z(y)) * w, z)
+    (ax, ay), (bx, by) = L.SW, L.SO; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
+    s = (x - ax) * u[0] + (y - ay) * u[1]; d = (x - ax) * u[1] - (y - ay) * u[0]              # d > 0: suedlich vor der Mauer
+    w = np.clip(1.0 - (d - 92.0) / 25.0, 0, 1) * (d > -8.0) * np.clip((s + 5.0) / 20.0, 0, 1) * np.clip((lg + 5.0 - s) / 20.0, 0, 1)
+    return np.where(w > 0, z * (1 - w) + np.minimum(z, -19.4) * w, z)                          # Vorplatz der Suedtreppen (Ophel)
 
 
 def _glatt(Z, n=1):

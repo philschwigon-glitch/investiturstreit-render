@@ -1,0 +1,366 @@
+"""Tempelberg um 30 n. Chr., zweite Fassung: echtes Trapez (lage.py), Mauern mit Quaderlagen (berg.py), Hallen, Koenigliche Halle,
+innerer Bezirk nach Mischna Middot (Masse) und Josephus, Bell. 5,184-247 (Hallen, Fassade, Stufen, Antonia).
+Elle = 0,525 m (Ritmeyer). Entscheidungen bei widerspruechlichen Quellen: quellen/entscheidungen.md.
+Der innere Bezirk hat eigene Koordinaten (Ursprung = Mitte des Allerheiligsten = Fels unter dem Felsendom, +x = Osten, Achse
+senkrecht zur Ostmauer wie bei Ritmeyer); H_M bringt ihn in den Rahmen."""
+import math
+import numpy as np
+from drei import Geo
+import innen as I
+import lage as L
+import berg as B
+
+E = 0.525
+MARMOR = (0.84, 0.83, 0.79); STEIN = B.STEIN; STEIN_D = (0.74, 0.69, 0.58); PFLASTER = (0.80, 0.76, 0.67); GOLD = (1.0, 0.78, 0.30); BLATTGOLD = (0.78, 0.58, 0.24)
+BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.42, 0.28, 0.18); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
+SW, SO, NO, NW = L.ECKEN
+KANTEN = dict(S=(SW, SO), O=(SO, NO), N=(NO, NW), W=(NW, SW))
+HT = 30 * E                 # Tiefe der Doppelhallen (Bell. 5,190: 30 Ellen)
+HH = 25 * E                 # Saeulenhoehe (25 Ellen)
+DACH = HH + 1.4             # Oberkante Hallendach (begehbar; dort stehen die Posten)
+MAUER = 4.6                 # Staerke der Umfassungsmauer
+KS = (MAUER, MAUER + 9.1, MAUER + 9.1 + 13.7, MAUER + 9.1 + 13.7 + 9.1)   # Koenigliche Halle: Saeulenreihen (Abstand von der Suedkante)
+KH_S, KH_M = 15.2, 30.5     # Hoehe Seitenschiffe / Mittelschiff (Ant. 15,415: 50 Fuss, Mittelschiff doppelt)
+
+# ---- innerer Bezirk: Lage und Hoehen
+PHI = -math.atan2(NO[0] - SO[0], NO[1] - SO[1])
+H0 = tuple(float(v) for v in L.rahmen(35.23540, 31.77805))
+H_M = I.tr(H0[0], H0[1], 0.0) @ I.rz(PHI)
+_Hi = np.linalg.inv(H_M)
+AZ_W, AZ_O = -27 * E, 160 * E          # Azara (187 Ellen): Westende, Ostende (Nikanortor)
+BR = 67.5 * E                          # halbe Breite (135 Ellen)
+FR_O = AZ_O + 135 * E                  # Ostende des Frauenhofs
+Z_HEL, Z_FRAU, Z_ISR, Z_PRI, Z_HAUS = 2.6, 3.6, 7.5, 8.8, 11.95     # 14 Stufen, +5, +15 halbrunde, +2,5 Ellen, +12 Stufen
+HAUS_W, HAUS_O = -16 * E, 84 * E       # Tempelhaus 100 Ellen lang
+HAUS_H = 100 * E
+ALTAR_X = HAUS_O + 22 * E + 16 * E
+STUFEN_B = 14 * 0.32                   # Breite der 14 Stufen
+SOREG_D = E * 10 + STUFEN_B + 3.0      # Abstand der Schranke von der Hofmauer
+
+
+def lokal(x, y):
+    """Rahmen -> Koordinaten des inneren Bezirks."""
+    x, y = np.asarray(x, float), np.asarray(y, float); return _Hi[0, 0] * x + _Hi[0, 1] * y + _Hi[0, 3], _Hi[1, 0] * x + _Hi[1, 1] * y + _Hi[1, 3]
+
+
+def rahmen(x, y, z=0.0):
+    p = H_M @ np.array([x, y, z, 1.0]); return float(p[0]), float(p[1]), float(p[2])
+
+
+def _kante(k):
+    a, b = np.array(KANTEN[k], float); d = b - a; lg = float(np.linalg.norm(d)); u = d / lg; return a, b, u, np.array([-u[1], u[0]]), lg
+
+
+def band(g, k, d0, d1, z0, z1, col, s0=0.0, s1=None, emi=0.0):
+    """Quader entlang der Kante k, von d0 bis d1 nach innen eingerueckt, zwischen s0 und s1 entlang der Kante."""
+    a, b, u, n, lg = _kante(k); s1 = lg if s1 is None else s1
+    P = [a + u * s0 + n * d0, a + u * s1 + n * d0, a + u * s1 + n * d1, a + u * s0 + n * d1]
+    v = np.array([[*p, z0] for p in P] + [[*p, z1] for p in P]); f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+    g.quads(v[f], col, emi); return g
+
+
+def in_halle(x, y):
+    """True unter einem Hallendach (W, N, O: HT tief; S: Koenigliche Halle)."""
+    x, y = np.asarray(x, float), np.asarray(y, float); r = np.zeros(np.broadcast(x, y).shape, bool)
+    for k, tiefe in (("W", HT), ("N", HT), ("O", HT), ("S", KS[3] + 1.0)):
+        a, b, u, n, lg = _kante(k); r |= ((x - a[0]) * n[0] + (y - a[1]) * n[1]) < tiefe
+    return r
+
+
+# Treppenausgaenge der Hulda-Tunnel im Hof (noerdlich der Koeniglichen Halle): (Abstand s entlang der Suedkante, Breite)
+TUNNEL = ((91.0, 12.8), (199.0, 15.0))      # Doppeltor ~ 91 m von der SW-Ecke, Dreifachtor ~ 82 m von der SO-Ecke
+T_D0, T_D1 = KS[3] + 6.0, KS[3] + 30.0      # Oeffnung im Pflaster (Abstand von der Suedkante)
+
+
+def im_schacht(x, y, rand=0.0):
+    a, b, u, n, lg = _kante("S"); x, y = np.asarray(x, float), np.asarray(y, float); s = (x - a[0]) * u[0] + (y - a[1]) * u[1]; d = (x - a[0]) * n[0] + (y - a[1]) * n[1]
+    r = np.zeros(s.shape, bool)
+    for s0, w in TUNNEL: r |= (np.abs(s - s0) < w / 2 + rand) & (d > T_D0 - rand) & (d < T_D1 + rand)
+    return r
+
+
+def pflaster(seed=2, feld=1.5):
+    """Hofpflaster in Platten (Josephus: bunt gepflastert; Toene zurueckhaltend), unter den Daechern dunkler; Schaechte ausgespart."""
+    g = Geo(); rng = np.random.default_rng(seed); xs = np.arange(-165, 165, feld); ys = np.arange(-252, 252, feld); X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2)
+    ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2); X, Y = X[ok], Y[ok]; h = feld / 2
+    ton = np.array(PFLASTER) * rng.uniform(0.93, 1.05, (len(X), 1)) * np.where(rng.random((len(X), 1)) < 0.10, np.array([[1.0, 0.96, 0.91]]), 1.0)
+    ton = ton * np.where(in_halle(X, Y), 0.60, 1.0)[:, None]
+    Q = np.stack([np.stack([X - h, Y - h, 0 * X], 1), np.stack([X + h, Y - h, 0 * X], 1), np.stack([X + h, Y + h, 0 * X], 1), np.stack([X - h, Y + h, 0 * X], 1)], 1)
+    g.quads(Q, ton); return g
+
+
+def saeule(seg=14):
+    """Einheitssaeule (Hoehe 1): Basis, Schaft mit leichter Schwellung, korinthisches Kapitell (vereinfacht als Kelch), Deckplatte."""
+    g = Geo(); r = 0.056
+    g.box((-r * 1.5, -r * 1.5, 0), (r * 1.5, r * 1.5, 0.022), MARMOR)
+    g.revolve([(r * 1.35, 0.022), (r * 1.38, 0.04), (r * 1.12, 0.055), (r * 1.2, 0.07), (r, 0.085), (r * 1.0, 0.35), (r * 0.86, 0.885), (r * 0.92, 0.895), (r * 0.9, 0.91), (r * 1.25, 0.955), (r * 1.42, 0.975)], seg, MARMOR, smooth=True)
+    g.box((-r * 1.55, -r * 1.55, 0.975), (r * 1.55, r * 1.55, 1.0), MARMOR)
+    return g
+
+
+def saeulen():
+    """Instanzen [x, y, z, hoehe, r, g, b] aller Hallensaeulen."""
+    out = []; w = (1.0, 1.0, 1.0)
+    for k in ("W", "N", "O"):
+        a, b, u, n, lg = _kante(k); n_s = int(lg / 4.6)
+        for d in (MAUER + (HT - MAUER) / 2, HT - 0.9):
+            for i in range(n_s + 1):
+                p = a + u * (lg * i / n_s) + n * d
+                if L.in_plattform(p[0], p[1], HT - 1.5) or abs(d - (HT - 0.9)) < 0.01 and L.in_plattform(p[0], p[1], HT - 2.0) or d < HT - 1.0 and L.in_plattform(p[0], p[1], 8.0):
+                    if not in_ks(p[0], p[1]): out.append((p[0], p[1], 0.0, HH, *w))
+    a, b, u, n, lg = _kante("S"); n_s = 40                                                 # Koenigliche Halle: 162 Saeulen in vier Reihen (die vierte in der Wand)
+    for j, d in enumerate(KS):
+        for i in range(n_s + (1 if j < 2 else 0)):
+            p = a + u * (4.0 + (lg - 8.0) * i / (n_s - (0 if j < 2 else 1))) + n * (d + (0.5 if j == 0 else 0.0)); out.append((p[0], p[1], 0.0, KH_S - 1.3, *w))
+    for d in KS[1:3]:                                                                       # obere Ordnung im Lichtgaden des Mittelschiffs
+        for i in range(n_s + 1):
+            p = a + u * (4.0 + (lg - 8.0) * i / n_s) + n * d; out.append((p[0], p[1], KH_S + 0.6, KH_M - KH_S - 2.2, *w))
+    return np.array(out, np.float32)
+
+
+def in_ks(x, y):
+    a, b, u, n, lg = _kante("S"); return ((x - a[0]) * n[0] + (y - a[1]) * n[1]) < KS[3] + 1.5
+
+
+def hallen():
+    """Mauerkrone innen, Hallendaecher mit Bruestung, Koenigliche Halle (Daecher, Lichtgaden), Zederndecken."""
+    g = Geo()
+    for k in ("W", "N", "O"):
+        band(g, k, 0.12, MAUER, -1.0, B.HALLE_Z, STEIN)                                        # Mauer (Innenseite und Krone)
+        band(g, k, MAUER, HT + 0.5, HH, HH + 0.5, ZEDER); band(g, k, MAUER, HT + 0.7, HH + 0.5, DACH, STEIN_D)    # Decke, Dachplatte
+        band(g, k, HT + 0.2, HT + 0.7, DACH, DACH + 0.9, STEIN)                                 # Bruestung zum Hof
+        band(g, k, HT - 1.7, HT + 0.4, HH - 1.3, HH, MARMOR)                                     # Gebaelk ueber der vorderen Reihe
+    band(g, "S", 0.12, MAUER, -1.0, KH_S + 2.4, STEIN)
+    for d0, d1 in ((MAUER, KS[1]), (KS[2], KS[3] + 0.8)):
+        band(g, "S", d0, d1, KH_S - 1.3, KH_S - 0.8, ZEDER); band(g, "S", d0, d1 + 0.2, KH_S - 0.8, KH_S, STEIN_D)
+    band(g, "S", KS[3] - 0.9, KS[3] + 1.0, KH_S - 1.3 - 1.2, KH_S - 1.3, MARMOR); band(g, "S", KS[3] + 0.5, KS[3] + 1.0, KH_S, KH_S + 0.9, STEIN)
+    for d in KS[1:3]:
+        band(g, "S", d - 0.8, d + 0.8, KH_S - 1.3 - 1.2, KH_S + 0.6, MARMOR)                       # Gebaelk Mittelschiff, traegt die obere Ordnung
+        band(g, "S", d - 0.8, d + 0.8, KH_M - 1.6, KH_M - 0.9, MARMOR)
+    band(g, "S", KS[1] - 1.2, KS[2] + 1.2, KH_M - 0.9, KH_M - 0.4, ZEDER); band(g, "S", KS[1] - 1.4, KS[2] + 1.4, KH_M - 0.4, KH_M, STEIN_D)
+    a, b, u, n, lg = _kante("S")
+    for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)): band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Giebelwaende
+    return g
+
+
+def schaechte():
+    """Treppen aus den Hulda-Tunneln: Schacht mit Bruestung, Stufen steigen nach Norden zum Hof."""
+    g = Geo(); a, b, u, n, lg = _kante("S"); tief = 5.0
+    for s0, w in TUNNEL:
+        st = 20; ln = T_D1 - T_D0
+        for i in range(st):                                                                    # Stufen
+            d0 = T_D0 + ln * i / st; band(g, "S", d0, d0 + ln / st + 0.02, -tief - 1.0, -tief + tief * (i + 1) / st, STEIN_D, s0 - w / 2, s0 + w / 2)
+        for (sa, sb, da, db) in ((s0 - w / 2 - 0.5, s0 - w / 2, T_D0 - 0.5, T_D1), (s0 + w / 2, s0 + w / 2 + 0.5, T_D0 - 0.5, T_D1), (s0 - w / 2 - 0.5, s0 + w / 2 + 0.5, T_D0 - 0.5, T_D0)):
+            band(g, "S", da, db, -tief - 1.0, 1.0, STEIN, sa, sb)                              # Wangen und Bruestung
+        band(g, "S", T_D0 - 0.45, T_D0 - 0.05, -tief - 1.0, 0.0, DUNKEL, s0 - w / 2, s0 + w / 2)   # dunkle Tunnelmuendung
+    return g
+
+
+def _lbox(g, x0, x1, y0, y1, z0, z1, col, emi=0.0):
+    g.box((x0, y0, z0), (x1, y1, z1), col, emi)
+
+
+def _tor(g, x, y, achse, z, breit=10 * E, hoch=20 * E, turm=40 * E, tiefe=6.0, fluegel=GOLD):
+    """Torbau in einer Mauer: Turm mit Durchgang, offene Fluegel. achse 'x' = Durchgang in x-Richtung."""
+    hb = breit / 2 + 3.2; t = tiefe / 2
+    if achse == "x":
+        for sy in (-1, 1): _lbox(g, x - t, x + t, y + sy * breit / 2, y + sy * hb, z, z + turm, MARMOR) if sy > 0 else _lbox(g, x - t, x + t, y - hb, y - breit / 2, z, z + turm, MARMOR)
+        _lbox(g, x - t, x + t, y - breit / 2, y + breit / 2, z + hoch, z + turm, MARMOR); _lbox(g, x - t - 0.3, x + t + 0.3, y - hb - 0.3, y + hb + 0.3, z + turm, z + turm + 0.8, MARMOR)
+        for sy in (-1, 1): _lbox(g, x + t, x + t + breit / 2 - 0.2, y + sy * breit / 2 - 0.12, y + sy * breit / 2 + 0.12, z, z + hoch, fluegel, 0.15)
+    else:
+        _lbox(g, x - hb, x - breit / 2, y - t, y + t, z, z + turm, MARMOR); _lbox(g, x + breit / 2, x + hb, y - t, y + t, z, z + turm, MARMOR)
+        _lbox(g, x - breit / 2, x + breit / 2, y - t, y + t, z + hoch, z + turm, MARMOR); _lbox(g, x - hb - 0.3, x + hb + 0.3, y - t - 0.3, y + t + 0.3, z + turm, z + turm + 0.8, MARMOR)
+        s = 1 if y > 0 else -1
+        for sx in (-1, 1): _lbox(g, x + sx * breit / 2 - 0.12, x + sx * breit / 2 + 0.12, y + s * t, y + s * (t + breit / 2 - 0.2), z, z + hoch, fluegel, 0.15)
+
+
+def _wand(g, x0, y0, x1, y1, z0, z1, luecken=(), d=1.3, col=MARMOR):
+    """Mauer von (x0,y0) nach (x1,y1) (achsparallel), mit Luecken [(mitte, breite)] entlang der Laufachse."""
+    lang_x = abs(x1 - x0) > abs(y1 - y0); a0, a1 = (x0, x1) if lang_x else (y0, y1); teile = []; pos = min(a0, a1)
+    for m, w in sorted(luecken): teile.append((pos, m - w / 2)); pos = m + w / 2
+    teile.append((pos, max(a0, a1)))
+    for p, q in teile:
+        if q - p < 0.05: continue
+        if lang_x: _lbox(g, p, q, y0 - d, y0 + d, z0, z1, col)
+        else: _lbox(g, x0 - d, x0 + d, p, q, z0, z1, col)
+
+
+def bezirk():
+    """Innerer Bezirk in eigenen Koordinaten (wird mit H_M aufgestellt)."""
+    g = Geo(); W, O, F = AZ_W, AZ_O, FR_O; hel = 10 * E
+    # 14 Stufen ringsum, darauf die Terrasse (Hel), 5 Stufen an den Toren
+    for k in range(14): e = hel + STUFEN_B - (k + 1) * 0.32 + 0.32; _lbox(g, W - e, F + e, -BR - e, BR + e, -0.5, Z_HEL * (k + 1) / 14, STEIN if k % 2 else STEIN_D)
+    _lbox(g, W - hel, F + hel, -BR - hel, BR + hel, 0.0, Z_HEL, PFLASTER)
+    # Fussboeden
+    _lbox(g, O, F, -BR, BR, 0, Z_FRAU, PFLASTER); _lbox(g, O - 11 * E, O, -BR, BR, 0, Z_ISR, PFLASTER); _lbox(g, W, O - 11 * E, -BR, BR, 0, Z_PRI, PFLASTER)
+    # Hofmauern: aussen 40 Ellen ueber dem Hel, innen 25 Ellen (Bell. 5,196)
+    top = Z_HEL + 40 * E * 0.62; tor_n = [W + 187 * E * f for f in (0.30, 0.55, 0.80)]; tw = 10 * E + 6.4
+    for sy in (-1, 1):
+        _wand(g, W, sy * BR, O, sy * BR, Z_HEL, top, [(x, tw) for x in tor_n]); _wand(g, O, sy * BR, F, sy * BR, Z_HEL, top - 3.0, [((O + F) / 2, tw)])
+        for x in tor_n: _tor(g, x, sy * BR, "y", Z_HEL + 1.0, turm=top - Z_HEL + 4.0)
+        _tor(g, (O + F) / 2, sy * BR, "y", Z_HEL + 1.0, turm=top - Z_HEL + 1.0)
+        for x in tor_n + [(O + F) / 2]:
+            for k in range(5): _lbox(g, x - 4.5, x + 4.5, sy * (BR + 1.3) if sy > 0 else sy * (BR + 1.3 + (5 - k) * 0.32), sy * (BR + 1.3 + (5 - k) * 0.32) if sy > 0 else sy * (BR + 1.3), Z_HEL, Z_HEL + (k + 1) * 0.2, STEIN_D)
+    _wand(g, W, -BR, W, BR, Z_HEL, top)
+    _wand(g, F, -BR, F, BR, Z_HEL, top - 3.0, [(0.0, tw)]); _tor(g, F, 0.0, "x", Z_HEL + 1.0, turm=top - Z_HEL + 2.0, fluegel=BRONZE)          # Osttor des Frauenhofs
+    for k in range(5): _lbox(g, F + 1.3, F + 1.3 + (5 - k) * 0.32, -4.5, 4.5, Z_HEL, Z_HEL + (k + 1) * 0.2, STEIN_D)
+    _wand(g, O, -BR, O, BR, Z_FRAU, top + 2.0, [(0.0, tw)]); _tor(g, O, 0.0, "x", Z_ISR, breit=10 * E, hoch=20 * E, turm=50 * E * 0.62, fluegel=BRONZE)   # Nikanortor (korinthische Bronze)
+    g.revolve([(4.0 + (15 - k) * 0.62 + (0.62 if j == 0 else 0), Z_FRAU + (Z_ISR - Z_FRAU) * (k + j) / 15 - (0.0 if j else 0.0)) for k in range(15) for j in (0, 1)][0:0] +
+              sum([[(4.0 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * k / 15), (4.0 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * (k + 1) / 15)] for k in range(15)], []) + [(0.01, Z_ISR)],
+              40, STEIN, 0.0, (O + 1.2, 0, 0), smooth=False)                                    # 15 halbrunde Stufen (m. Middot 2,5)
+    # Frauenhof: vier Eckkammern (40 Ellen, ohne Dach), Saeulengang mit Empore an drei Seiten
+    k40 = 40 * E
+    for cx, cy in ((O, -BR), (O, BR - k40), (F - k40, -BR), (F - k40, BR - k40)):
+        for (a, b, c, d) in ((cx, cx + k40, cy, cy + 0.6), (cx, cx + k40, cy + k40 - 0.6, cy + k40), (cx, cx + 0.6, cy, cy + k40), (cx + k40 - 0.6, cx + k40, cy, cy + k40)):
+            _lbox(g, a, b, c, d, Z_FRAU, Z_FRAU + 7.0, MARMOR)
+    # Trennung Israel/Priester: niedrige Stufe mit Podium der Leviten (Duchan)
+    for k in range(3): _lbox(g, O - 11 * E - 1.0 + k * 0.33, O - 11 * E, -BR + 2, BR - 2, Z_ISR, Z_ISR + (3 - k) * (Z_PRI - Z_ISR) / 3, STEIN_D)
+    # Altar (m. Middot 3,1: 32 Ellen, gestuft, 10 hoch; unbehauene Steine, geweisst), Rampe von Sueden 32 x 16 Ellen
+    ax = ALTAR_X; z = Z_PRI; weiss = (0.84, 0.83, 0.80)
+    for (h0, h1, s) in ((0, 1 * E, 16 * E), (1 * E, 6 * E, 15 * E), (6 * E, 9 * E, 14 * E)): _lbox(g, ax - s, ax + s, -s, s, z + h0, z + h1, weiss)
+    for sx in (-1, 1):
+        for sy in (-1, 1): _lbox(g, ax + sx * 14 * E - 0.26, ax + sx * 14 * E + 0.26, sy * 14 * E - 0.26, sy * 14 * E + 0.26, z + 9 * E, z + 10 * E, weiss)     # Hoerner
+    _lbox(g, ax - 12 * E, ax + 12 * E, -12 * E, 12 * E, z + 9 * E, z + 9 * E + 0.12, (0.20, 0.17, 0.15))                                                   # Feuerstelle
+    g.quads([[(ax - 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -15 * E, z + 9 * E), (ax - 8 * E, -15 * E, z + 9 * E)],
+             [(ax + 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -15 * E, z), (ax + 8 * E, -15 * E, z + 9 * E), (ax + 8 * E, -16 * E - 32 * E, z)],
+             [(ax - 8 * E, -15 * E, z), (ax - 8 * E, -16 * E - 32 * E, z), (ax - 8 * E, -16 * E - 32 * E, z), (ax - 8 * E, -15 * E, z + 9 * E)]], weiss)
+    g.revolve([(1.3, z), (1.5, z + 0.5), (0.5, z + 0.8), (0.5, z + 1.4), (1.6, z + 1.9), (1.6, z + 2.2)], 16, BRONZE, 0.05, (HAUS_O + 11 * E, -9.0, 0))   # Becken (m. Middot 3,6)
+    for i in range(8): _lbox(g, ax - 6 + i * 1.7, ax - 6 + i * 1.7 + 0.35, 16 * E + 8.0, 16 * E + 8.35, z, z + 1.6, STEIN_D)                               # Schlachtplatz: Pfeiler (m. Middot 3,5)
+    for i in range(4): _lbox(g, ax - 6 + i * 3.4, ax - 6 + i * 3.4 + 2.0, 16 * E + 4.5, 16 * E + 5.5, z, z + 0.85, MARMOR)                                 # Marmortische
+    # Tempelhaus: 12 Stufen, Vorhalle 100 Ellen breit, dahinter 70 ("wie ein Loewe", m. Middot 4,7), 100 hoch
+    zh = Z_HAUS; top = zh + HAUS_H; vt = 22 * E
+    for k in range(12): _lbox(g, HAUS_O, HAUS_O + (12 - k) * 0.5, -22 * E, 22 * E, Z_PRI, Z_PRI + (k + 1) * (zh - Z_PRI) / 12, MARMOR)
+    _lbox(g, HAUS_W, HAUS_O - vt, -35 * E, 35 * E, Z_PRI, top, MARMOR)
+    pb, ph = 20 * E / 2, 40 * E                                                                 # Portal 20 x 40 Ellen (m. Middot 3,7), ohne Tueren
+    _lbox(g, HAUS_O - vt, HAUS_O, -50 * E, -pb, Z_PRI, top, MARMOR); _lbox(g, HAUS_O - vt, HAUS_O, pb, 50 * E, Z_PRI, top, MARMOR); _lbox(g, HAUS_O - vt, HAUS_O, -pb, pb, zh + ph, top, MARMOR)
+    _lbox(g, HAUS_O - vt, HAUS_O - vt + 0.4, -pb, pb, zh, zh + ph, (0.16, 0.12, 0.10))            # Rueckwand der Vorhalle
+    # Front mit Goldplatten belegt (Bell. 5,222), Vorhang vor der inneren Tuer (Blau, Purpur, Scharlach, Leinen; Bell. 5,212), goldener Weinstock
+    gf = HAUS_O + 0.06
+    g.quads([[(gf, -50 * E, zh), (gf, -pb, zh), (gf, -pb, top), (gf, -50 * E, top)], [(gf, pb, zh), (gf, 50 * E, zh), (gf, 50 * E, top), (gf, pb, top)], [(gf, -pb, zh + ph), (gf, pb, zh + ph), (gf, pb, top), (gf, -pb, top)]], BLATTGOLD, 0.0)
+    for k in range(9): _lbox(g, gf, gf + 0.10, -50 * E, 50 * E, zh + 4.0 + k * 5.6, zh + 4.25 + k * 5.6, (0.74, 0.56, 0.24), 0.0)     # Fugen der Platten
+    for y in (-44 * E, -24 * E, 24 * E, 44 * E): _lbox(g, gf, gf + 0.55, y - 2.2 * E, y + 2.2 * E, zh, top - 6 * E, MARMOR)    # vier Wandpfeiler (Bild der Bar-Kochba-Muenzen: viersaeulige Front)
+    _lbox(g, gf, gf + 0.7, -50 * E, 50 * E, top - 6 * E, top - 3 * E, MARMOR)
+    vx = HAUS_O - vt + 0.45; farben = ((0.20, 0.25, 0.60), (0.45, 0.16, 0.42), (0.70, 0.14, 0.14), (0.90, 0.88, 0.82))
+    for i in range(16): _lbox(g, vx, vx + 0.12, -8 * E + i * E, -8 * E + (i + 1) * E, zh, zh + 28 * E, farben[i % 4])
+    _lbox(g, vx, vx + 0.25, -9 * E, 9 * E, zh + 28 * E, zh + 30 * E, GOLD, 0.25)
+    for i in range(7): g.sphere((vx + 0.2, -6 * E + i * 2 * E, zh + 31.5 * E + (i % 2) * 0.5), 0.45, GOLD, 0.25, 8, 6)                # Trauben des Weinstocks
+    # Dachrand mit goldenen Spiessen gegen Voegel (Bell. 5,224; m. Middot 4,6)
+    for (x0, x1, y0, y1) in ((HAUS_W, HAUS_O - vt, -35 * E, 35 * E), (HAUS_O - vt, HAUS_O, -50 * E, 50 * E)):
+        _lbox(g, x0 - 0.3, x1 + 0.3, y0 - 0.3, y1 + 0.3, top, top + 0.5, MARMOR); _lbox(g, x0 + 0.6, x1 - 0.6, y0 + 0.6, y1 - 0.6, top + 0.5, top + 1.6, MARMOR)
+        for x in np.arange(x0 + 1.0, x1, 2.2):
+            for y in np.arange(y0 + 1.0, y1, 2.2): g.revolve([(0.07, top + 1.6), (0.01, top + 2.4)], 4, GOLD, 0.5, (x, y, 0), smooth=False)
+    return g
+
+
+def schranke():
+    """Soreg: huefthohe Steinschranke (3 Ellen, Bell. 5,193) mit Durchgaengen; an jedem Durchgang eine Warntafel (Instanzpunkte)."""
+    g = Geo(); e = SOREG_D; x0, x1, y0, y1 = AZ_W - e, FR_O + e, -BR - e, BR + e; h = 3 * E; tafeln = []
+    def lauf(a, b, fest, achse):
+        n = max(1, int(abs(b - a) / 24.0)); st = (b - a) / n
+        for k in range(n):
+            p, q = a + st * k + 1.6, a + st * (k + 1) - 1.6
+            if achse == "x": _lbox(g, p, q, fest - 0.15, fest + 0.15, 0, h, MARMOR); tafeln.append((p - 0.4, fest))
+            else: _lbox(g, fest - 0.15, fest + 0.15, p, q, 0, h, MARMOR); tafeln.append((fest, p - 0.4))
+            for u in np.arange(p, q, 2.4):                                                    # Pfosten
+                if achse == "x": _lbox(g, u - 0.2, u + 0.2, fest - 0.22, fest + 0.22, 0, h + 0.18, MARMOR)
+                else: _lbox(g, fest - 0.22, fest + 0.22, u - 0.2, u + 0.2, 0, h + 0.18, MARMOR)
+    lauf(x0, x1, y0, "x"); lauf(x0, x1, y1, "x"); lauf(y0, y1, x0, "y"); lauf(y0, y1, x1, "y")
+    for (x, y) in tafeln: _lbox(g, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 0, 1.25, MARMOR); _lbox(g, x - 0.37, x + 0.37, y - 0.37, y + 0.37, 1.25, 1.85, (0.90, 0.86, 0.78))
+    return g, [rahmen(x, y, 1.55) for x, y in tafeln]
+
+
+def suedtreppe():
+    """Stufen vor dem Doppeltor (64 m breit, 30 Stufen) und dem Dreifachtor (15 m), Vorplatz, Tore in der Suedmauer.
+    Schwelle des Doppeltors ~ 12 m unter dem Hof (heute 725,6 m)."""
+    g = Geo(); a, b, u, n, lg = _kante("S"); zs = -12.4
+    for s0, w, tb, tn in ((TUNNEL[0][0], 64.0, 12.8, 2), (TUNNEL[1][0], 15.0, 15.0, 3)):
+        for i in range(30):
+            band(g, "S", -(i + 1) * 0.62, 0.0, -40.0, zs - i * 0.21, STEIN if i % 2 else STEIN_D, s0 - w / 2, s0 + w / 2)
+        for j in range(tn):                                                                   # Toroeffnungen (dunkel), Sturz und Bogen angedeutet
+            c = s0 + (j - (tn - 1) / 2) * (tb / tn + 0.6); band(g, "S", -0.25, 0.05, zs, zs + 6.0, DUNKEL, c - tb / tn / 2, c + tb / tn / 2)
+            band(g, "S", -0.45, 0.0, zs + 6.0, zs + 7.4, MARMOR, c - tb / tn / 2 - 0.6, c + tb / tn / 2 + 0.6)
+    band(g, "S", -30 * 0.62 - 70.0, -30 * 0.62, -40.0, zs - 30 * 0.21 + 0.02, PFLASTER, 20.0, lg - 10.0)           # Vorplatz (Lage der Tauchbaeder)
+    return g
+
+
+def robinson():
+    """Robinson-Bogen an der Suedwestecke: Treppe (keine Bruecke) von der Talstrasse hinauf in die Koenigliche Halle.
+    Bogen 15,2 m breit, Pfeiler 13 m vor der Mauer; um 30 neu oder noch im Bau (Muenzen 17/18 n. Chr. unter dem Fundament)."""
+    g = Geo(); a, b, u, n, lg = _kante("W"); s_m = lg - 12.0 - 7.6; zstr = float(B.hoehe(np.array([SW[0] - 8.0]), np.array([SW[1] + 20.0]))[0])
+    def w(s, d): p = a + u * s + n * d; return p[0], p[1]
+    def quader(s0, s1, d0, d1, z0, z1, col=STEIN): band(g, "W", d0, d1, z0, z1, col, s0, s1)
+    quader(s_m - 7.6, s_m + 7.6, -16.6, -13.0, zstr - 3, -1.2)                                   # Pfeiler (mit vier Ladennischen)
+    for i in range(4): quader(s_m - 6.6 + i * 3.5, s_m - 4.2 + i * 3.5, -16.75, -16.55, zstr, zstr + 3.0, DUNKEL)
+    for i in range(12):                                                                        # Bogen als Keilsteinfolge
+        t0, t1 = math.pi * i / 12, math.pi * (i + 1) / 12; d0, d1 = -6.5 - 6.5 * math.cos(t0), -6.5 - 6.5 * math.cos(t1); z0 = -8.2 + 6.5 * min(math.sin(t0), math.sin(t1))
+        quader(s_m - 7.6, s_m + 7.6, min(d0, d1), max(d0, d1), z0, -1.2)
+    quader(s_m - 7.6, s_m + 7.6, -16.6, 0.0, -1.2, 0.0, PFLASTER)                                # Fahrbahn auf Hofhoehe, Bruestung
+    for s in (s_m - 7.6, s_m + 7.2): quader(s, s + 0.4, -16.6, 0.0, 0.0, 1.0)
+    band(g, "W", -0.3, 0.1, 0.0, 7.0, DUNKEL, s_m - 3.0, s_m + 3.0)                             # Tor in die Koenigliche Halle
+    nst = 46; h = -zstr                                                                        # Treppe: vom Pfeiler nach Sueden hinab (auf Gewoelben, hier massiv)
+    for i in range(nst):
+        s0 = s_m + 7.6 + i * 0.62; quader(s0, s0 + 0.64, -16.6, -9.6, zstr - 3, -(i + 1) * h / nst, STEIN if i % 2 else STEIN_D)
+    return g
+
+
+def antonia():
+    """Burg Antonia (Bell. 5,238-246): Fels 50 Ellen, Bau 40 Ellen, vier Ecktuerme (50 Ellen, Suedost 70), Treppen zu den Hallen.
+    Grundriss umstritten (Benoit: nur das Felsplateau ~ 120 x 45 m; Ritmeyer/Netzer groesser) – hier das Felsplateau. ANNAHME."""
+    g = Geo(); x0, x1, y0, y1 = NW[0], NW[0] + 118.0, NW[1] + 0.5, NW[1] + 46.0; fels = 9.0; hb = fels + 40 * E
+    g.box((x0 - 2, y0, -30), (x1 + 2, y1 + 2, fels), (0.66, 0.62, 0.54))                          # Felssockel, glatt verkleidet
+    g.box((x0, y0, fels), (x1, y1, hb), BURG); g.box((x0 + 14, y0 + 12, hb - 0.4), (x1 - 14, y1 - 12, hb + 0.1), (0.50, 0.46, 0.40))
+    for k in range(int((x1 - x0) / 2.4)):
+        if k % 2 == 0:
+            for y in (y0, y1 - 0.8): g.box((x0 + k * 2.4, y, hb), (x0 + k * 2.4 + 2.4, y + 0.8, hb + 1.5), BURG)
+    tuerme = []
+    for (cx, cy, ht) in ((x0 + 8, y0 + 8, 50 * E), (x0 + 8, y1 - 8, 50 * E), (x1 - 8, y1 - 8, 50 * E), (x1 - 8, y0 + 8, 70 * E)):
+        g.box((cx - 8, cy - 8, fels), (cx + 8, cy + 8, fels + ht), tuple(c * 0.97 for c in BURG)); tuerme.append((cx, cy, fels + ht))
+        for i in range(7):
+            if i % 2 == 0:
+                for (p, q) in (((cx - 8 + i * 2.3, cy - 8), (cx - 8 + i * 2.3 + 2.3, cy - 7.2)), ((cx - 8 + i * 2.3, cy + 7.2), (cx - 8 + i * 2.3 + 2.3, cy + 8)), ((cx - 8, cy - 8 + i * 2.3), (cx - 7.2, cy - 8 + i * 2.3 + 2.3)), ((cx + 7.2, cy - 8 + i * 2.3), (cx + 8, cy - 8 + i * 2.3 + 2.3))):
+                    g.box((p[0], p[1], fels + ht), (q[0], q[1], fels + ht + 1.5), BURG)
+    # zwei Treppen hinab auf die Daecher der West- und Nordhalle (Bell. 5,243; Apg 21,35.40)
+    for i in range(14): g.box((x0 + 6.0, y0 - (i + 1) * 0.45, DACH), (x0 + 10.0, y0 - i * 0.45, DACH + (hb - DACH) * 0 + (14 - i) * 0.30), STEIN_D)
+    for i in range(14): g.box((x1 - 10.0, y0 - (i + 1) * 0.45, DACH), (x1 - 6.0, y0 - i * 0.45, DACH + (14 - i) * 0.30), STEIN_D)
+    return g, tuerme
+
+
+def hof_frei(x, y, rand=1.2):
+    """True, wo im Aussenhof Menschen stehen koennen (auch unter den Hallen), ausserhalb der Schranke und der Schaechte."""
+    x, y = np.asarray(x, float), np.asarray(y, float); lx, ly = lokal(x, y); e = SOREG_D + rand
+    return L.in_plattform(x, y, MAUER + rand) & ~((lx > AZ_W - e) & (lx < FR_O + e) & (np.abs(ly) < BR + e)) & ~im_schacht(x, y, rand + 0.6)
+
+
+def dachposten(abstand=8.0):
+    """Standplaetze der Posten auf den Hallendaechern: (x, y, z, blickwinkel zum Hof). W, N, O und Nordkante der Koeniglichen Halle."""
+    out = []
+    for k, d, z in (("W", HT - 0.6, DACH), ("N", HT - 0.6, DACH), ("O", HT - 0.6, DACH), ("S", KS[3] - 0.2, KH_S)):
+        a, b, u, n, lg = _kante(k); m = int((lg - 50) / abstand)
+        for i in range(m + 1):
+            p = a + u * (25 + (lg - 50) * i / m) + n * d; out.append((p[0], p[1], z, math.atan2(n[1], n[0])))
+    return out
+
+
+if __name__ == "__main__":
+    from drei import *
+    def von(e, z, fov=40):
+        e, z = np.array(e, float), np.array(z, float); d = z - e; l = float(np.linalg.norm(d)); return Cam(z, l, math.degrees(math.atan2(d[0], d[1])), math.degrees(math.asin(-d[2] / l)), fov)
+    class S:
+        name, out, DUR = "t-tempel2", "t-tempel2.mp4", 10.0
+        def __init__(self):
+            self.R = R = Renderer(); self.M = []
+            self.M.append(R.mesh(B.gelaende(-900, 1100, -1100, 900, 10.0))); self.M.append(R.mesh(B.gelaende(-3200, 3400, -3200, 3000, 50.0, loch=(-900, 1100, -1100, 900), glatt=2)))
+            g = B.umfassung(); I.add(g, pflaster()); I.add(g, hallen()); I.add(g, schaechte()); I.add(g, suedtreppe()); I.add(g, robinson()); I.add(g, antonia()[0])
+            I.add(g, bezirk(), H_M); I.add(g, schranke()[0], H_M); self.M.append(R.mesh(g)); self.saeulen = R.mesh(saeule(), saeulen())
+            print("Dreiecke Tempelberg:", len(g.data()) // 3, "Saeulen:", len(saeulen()))
+            ox, oy = L.OST; nx, ny = L.NORD; s = np.array([ox * 0.92 + nx * 0.08, oy * 0.92 + ny * 0.08, 0.38]); s /= np.linalg.norm(s)
+            R.env.update(dict(sunDir=tuple(s), sunCol=(1.02, 0.88, 0.70), skyCol=(0.44, 0.52, 0.64), gndCol=(0.46, 0.41, 0.33), fogCol=(0.64, 0.70, 0.78), zenith=(0.22, 0.36, 0.60), stars=0.0))
+        def frame(self, t):
+            R = self.R; hx, hy, _ = rahmen(ALTAR_X, 0)
+            cams = [von((520, -700, 380), (0, -30, 10)), von((300, -70, 80), (hx - 30, hy, 28), 36), von((-110, -345, -8), (-55, -248, -6), 55), von((-265, -360, 2), (-160, -215, -6), 50),
+                    von((-95, -150, 1.7), (hx - 45, hy, 30), 55), von((hx + 120, hy - 6, 26), (hx - 20, hy, 24), 32), von((-100, 120, 60), (-110, 262, 22), 45), von((-120, -190, 1.7), (-40, -230, 9), 55)]
+            cam = cams[int(t) % len(cams)]; R.begin(cam, fog=0.9 / 9000.0)
+            for m in self.M: R.draw(m)
+            R.draw(self.saeulen)
+            return R.end(None, bloom=0.4)
+    run(S())
