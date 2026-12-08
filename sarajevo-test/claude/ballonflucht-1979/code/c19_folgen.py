@@ -161,7 +161,7 @@ class Folgen:
         g = strasse(rng, [k * 13.5 for k in range(-14, 30)], hmin=11.0, hmax=15.0, lit_p=0.45, y0=13.0)
         for x in range(-150, 380, 36): laterne(g, float(x), 6.0); laterne(g, float(x) + 18, -6.0)
         self.city = R.mesh(g); n = 6000; self.cx = rng.uniform(-170, 380, n); self.cy = rng.uniform(-6.6, 6.6, n); self.cs = rng.uniform(1.5, 1.85, n); self.cp = rng.uniform(0, 6.28, n)
-        self.ct = rng.uniform(0.16, 0.42, (n, 1)) * np.array([[1.0, 1.0, 1.15]]) * rng.uniform(0.8, 1.2, (n, 3)); self.order = np.argsort(self.cx + rng.normal(0, 60, n))[::-1]
+        self.ct = rng.uniform(0.26, 0.58, (n, 1)) * np.array([[1.0, 1.0, 1.15]]) * rng.uniform(0.8, 1.2, (n, 3)); self.order = np.argsort(self.cx + rng.normal(0, 60, n))[::-1]
         self.crowd = R.mesh(F.crowd_geo(), np.zeros((n, 7), np.float32))
         g = Geo(); g.quads([[(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)]], (0.11, 0.15, 0.13)); g.quads([[(-2500, -4.5, 0.03), (2500, -4.5, 0.03), (2500, 4.5, 0.03), (-2500, 4.5, 0.03)]], (0.21, 0.22, 0.24))
         g.quads([[(2, -3000, 0.02), (60, -3000, 0.02), (60, 3000, 0.02), (2, 3000, 0.02)]], (0.20, 0.21, 0.18)); cw = (0.62, 0.62, 0.60)
@@ -340,7 +340,7 @@ class Folgen:
             head("≈ 200,000", P(C_PRIS + 0.2, C_89 + 1), "POLITICAL PRISONERS · 1949–1989", RED, 56)
             o.note("Symbolic: one lit window = 100 people · estimate as narrated", P(C_BLOCK + 0.3, C_89 + 1, 0.4, 0.4))
         elif ta < C_OPEN:                                                             # ---- 1989: die Strasse
-            R.lights = [((cam.target[0], 0, 9), 60.0, (0.8, 0.62, 0.4))]
+            R.lights = [((cam.target[0] + dx, 0, 11), 85.0, (1.25, 0.98, 0.66)) for dx in (-110, -40, 30, 100)]
             R.begin(cam, fog=0.9 / 900.0); R.draw(self.city)
             n = int(6000 * (0.03 + 0.97 * ramp(ta, 1651.5, 1658.6))); idx = self.order[:n]; x = self.cx[idx] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[idx]); y = self.cy[idx]
             R.draw(R.instances(self.crowd, np.concatenate([np.stack([x, y, np.full(n, 0.03), self.cs[idx]], 1), self.ct[idx]], 1).astype(np.float32)))
