@@ -281,7 +281,6 @@ class Seite:
             R.draw(self.beams, Mc, alpha=0.11, lit=0)
             if ta < C_RUN:
                 o.picture("f-scheinwerfer", ta, 1521.4, 1529.0, "l", 600, 250)
-                head("HIDE · OR STEP OUT?", P(1523.4, 1529.1), "IF IT'S THE WRONG CAR, IT'S OVER" if ta > 1526.4 else None, AMBER, 44)
             else:
                 o.tag((cx - 1.2, 0.9, 1.5), "AUDI", P(C_RUN + 0.3, 1544.6), 60, -90, 26, AMBER, sub="a West German make")
             o.note("Generic models: road, figures and patrol car (not a model of the real car)", P(C_ROAD + 0.5, C_MAP + 1, 0.4, 0.4))
