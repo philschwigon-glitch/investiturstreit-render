@@ -313,7 +313,7 @@ class Umland:
             if dq[k_] < 230.0 or inbox(x, y) or inhole(x, y): continue
             for side in (-1.0, 1.0):
                 t = np.array([math.cos(an), math.sin(an)]); n = np.array([-math.sin(an), math.cos(an)]) * side; L = rng.uniform(110, 240); Dp = rng.uniform(90, 210); o0 = wm / 2 + rng.uniform(5.0, 9.0)
-                ns, nd = max(int(L / 14.0), 4), max(int(Dp / 45.0), 2); u = np.linspace(-L / 2, L / 2, ns + 1); v = np.linspace(o0, o0 + Dp, nd + 1); U_, V_ = np.meshgrid(u, v)
+                ns, nd = max(int(L / 14.0), 4), max(int(Dp / 45.0), 2); u = np.linspace(-L / 2, L / 2, ns + 1) * side; v = np.linspace(o0, o0 + Dp, nd + 1); U_, V_ = np.meshgrid(u, v)
                 PX, PY = x + t[0] * U_ + n[0] * V_, y + t[1] * U_ + n[1] * V_; ii, jj = ((PX - fx0) / res).astype(int), ((PY - fy0) / res).astype(int)
                 if ii.min() < 0 or jj.min() < 0 or ii.max() >= nx or jj.max() >= ny or occ[jj, ii].any() or fo(PX.ravel(), PY.ravel()).max() > 0.25 or fein.query(np.stack([PX.ravel(), PY.ravel()], 1))[0].min() < 4.5: continue
                 i0, i1, j0, j1 = ii.min(), ii.max(), jj.min(), jj.max(); occ[jj, ii] = True; occ[((PY + PY.mean()) / 2 - fy0).astype(int) // int(res), ((PX + PX.mean()) / 2 - fx0).astype(int) // int(res)] = True     # grob belegt: keine zwei Felder uebereinander
