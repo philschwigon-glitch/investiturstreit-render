@@ -143,11 +143,12 @@ Rueckmeldung 6 des Nutzers (8.12., „finales Feedback“, 42 Punkte, Wortlaut +
   bayerisch-tschechischen Grenze (erstes Bild c06), Klettern an den mittleren Zaeunen c04, Politur Prioritaet 5/6, Ton, 4K.
 
 Rueckmeldung 7 des Nutzers (8.12., blockweise, Wortlaut in `quellen/rueckmeldung-7.md`; weitere Bloecke stehen aus):
-- Block 1: c01 wieder weisse Sinnbild-Flieger auf den Boegen ab West-Berlin (`plane()`); c05 Fassung 3 = EINE Kamerafahrt ohne Schnitte
+- Block 1: c01 wieder weisse Sinnbild-Flieger auf den Boegen ab West-Berlin (`plane()`); c05 Fassung 3 = sechs ruhige Einstellungen mit fuenf
+  Schnitten (`CUT` in `keys()`; Nachtrag des Nutzers: ein Schnitt ist in Ordnung, nur nicht viele, nichts Hastiges, niemandem soll schlecht werden)
   (`keys()`, Pruefmodus `python3 code/c05_alltag.py pfad`), Alltagsdetails nach `quellen/alltag-ddr-1979.md` (Werktor, Bus, Kiosk, KONSUM,
   Kohlehaufen, Telefonzelle …), Boden als gemalte Schicht ohne Tiefenpruefung (Flimmern kam von deckungsgleichen Boden-/Feldflaechen).
   c06 beginnt als Aufstieg ueber der Grenze (Anschluss an das Abheben in c05). Alles nur an Standbildern geprueft, noch nicht neu gerendert.
-- Bekannte Schwaechen c05: Altstadtfahrt dunkel (t 16–18,5), schneller Flug zur Grenze, Schwenk bei ta 421, Rueckweg t 88–92 bildarm.
+- Richtwerte c05-Fahrt (Pruefmodus): nahe am Boden hoechstens ~15 m/s, in der Hoehe ~45 m/s, Schwenk unter ~16 Grad/s. Die Altstadtfahrt entfiel.
 - `schnitt.STUMM` = Stellen, an denen der Sprecherton stumm geschaltet wird (Versprecher 293,40–294,38).
 
 Rendern auf Vast (ohne Fernzugang): `werkzeug/vast-lauf.sh` als Startauftrag einer Mietmaschine (ubuntu:24.04, NVIDIA nativ, keine

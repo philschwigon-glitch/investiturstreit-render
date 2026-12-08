@@ -77,64 +77,71 @@ def keys():
     Dazwischen laeuft ein glatter Zug (PCHIP: stetige Geschwindigkeit, kein Ueberschwingen), Abstand logarithmisch."""
     yx, yy = YOU; jx, jy = JAIL; kx, ky = KIDS; F = FENCE_Y + 2.0
     return [
-        _E(346.6, (330, -640, 400), (-120, 20, 0), 36),                     # die ganze Stadt von Suedosten
-        _E(350.6, (-20, -360, 210), (-300, 30, 0), 37),
-        _E(353.6, (-196, -152, 72), (-352, 22, 6)),                        # auf das Werk zu
-        _E(355.9, (-250, -58, 23), (-358, 22, 5)),                         # Werktor: "everybody has a job"
-        _E(357.9, (-258, -46, 18), (-279, 74, 8)),                         # Wohnblock: "rent"
-        _E(359.9, (-266, -20, 8.5), (-220, 30, 2.5)),                      # Kinderkombination
-        _E(361.9, (-256, -3, 4.6), (-221, 30, 1.6)),                       # nah am Spielplatz
-        _E(363.5, (-228, -1.2, 6.5), (-150, 2, 5.5)),                      # die Hauptstrasse hinunter
-        _E(364.7, (-170, -1.2, 8.0), (-76, 5, 7)),
-        _E(365.7, (-112, 3, 19), (0, 30, 14)),                             # der Markt oeffnet sich, die Kamera steigt
-        _E(366.8, (-30, 74, 60), (300, 60, 10)),
-        _E(367.9, (74, 150, 100), (420, 30, 5)),
-        _E(369.4, (180, 197, 128), (430, 24, 5)),                          # Neubauviertel von Nordwesten: "no rich and no poor"
-        _E(370.9, (262, 232, 70), (360, 140, 8)),
-        _E(372.5, (336, 240, 21), (346, 156, 8)),                          # Nordfassade: "keep your mouth shut"
-        _E(376.8, (358, 234, 18.5), (350, 156, 8.5)),
-        _E(379.5, (316, 196, 44), (226, 58, 6)),                           # Dienststelle (links der Bildmitte, rechts das Bild)
-        _E(381.6, (323, 206, 50), (232, 64, 7)),
-        _E(384.4, (350, 236, 58), (306, 104, 8)),                          # zurueck und hoeher: die Faeden reichen in die Stadt
-        _O(386.7, yx - 0.6, yy - 1.2, 1.2, 11.5, 168, 16),                 # du und die drei
-        _O(391.8, yx - 0.6, yy - 1.2, 1.2, 10.0, 192, 14),
-        _E(394.5, (yx, 290, 95), (yx, 186, 0)),                            # rueckwaerts hoch: Bild "no university"
-        _E(397.0, (jx + 2, 440, 140), (jx, jy - 30, 0)),                   # das Gefaengnis schiebt sich von unten ins Bild
-        _O(399.4, jx, jy + 58, 0, 232, 182, 40),
-        _O(404.0, jx + 40, jy + 60, 0, 240, 180, 44),                           # Lichterband
-        _O(408.9, jx + 40, jy + 62, 0, 215, 186, 40),
-        _E(411.4, (345, 540, 245), (330, F, 3)),                           # Blick ueber die Stadt zur Grenze
-        _E(413.2, (338, 440, 240), (334, F, 3)),
-        _E(415.0, (343, 150, 212), (345, F, 3)),                           # Flug zur Grenze (gleichmaessig, ohne Spitze)
-        _E(417.0, (366, -260, 155), (365, F, 3)),
-        _E(419.0, (410, -660, 80), (372, F, 3)),
-        _E(420.6, (444, -960, 22), (372, F, 4)),
-        _E(421.8, (452, F + 44, 7.0), (372, F, 4), 38),                    # am Zaun (von innen), schraeg die Grenze entlang: Zeitachse
-        _E(431.0, (424, F + 52, 6.5), (366, F, 4), 38),
-        _E(434.5, (392, -880, 20), (392, F, 3)),                           # rueckwaerts weg vom Zaun
-        _E(437.0, (410, -540, 24), (412, F, 3)),
-        _E(439.0, (kx - 0.8, ky - 4, 6.5), (kx - 0.5, ky - 60, 1.0)),      # ueber die Kinder hinweg
-        _O(440.6, kx - 0.3, ky + 0.5, 1.1, 9.5, 176, 5),                   # hinter den Kindern, die Grenze am Horizont
-        _O(T_LIFT, kx - 0.3, ky, 0.95, 6.6, 200, 3.5),
+        _E(346.6, (-40, -330, 185), (-300, 30, 0), 37),                    # die Stadt von Suedosten, ruhig auf das Werk zu
+        _E(350.4, (-130, -210, 100), (-340, 24, 4), 37),
+        _E(353.6, (-198, -122, 36), (-358, 22, 5)),
+        _E(356.2, (-214, -98, 26), (-352, 22, 5)),                         # Werktor: "everybody has a job"
+        _E(358.6, (-222, -84, 21), (-279, 74, 8)),                         # Wohnblock: "rent"
+        _E(361.0, (-232, -52, 11), (-221, 30, 2.5)),                       # Kinderkombination
+        _E(363.6, (-240, -18, 5.6), (-221, 30, 1.6)),                      # nah am Spielplatz, langsam weiter
+        _E(366.0, (-243, -9, 4.9), (-221, 30, 1.6)),
+        CUT,                                                               # Schnitt 1: ins Neubauviertel
+        _E(366.0, (196, 236, 96), (400, 120, 8)),                          # Neubauviertel von Nordwesten: "no rich and no poor"
+        _E(369.8, (262, 240, 62), (372, 140, 8)),
+        _E(373.0, (332, 241, 23), (346, 156, 8)),                          # Nordfassade: "keep your mouth shut"
+        _E(376.8, (356, 235, 18.5), (350, 156, 8.5)),
+        _E(379.8, (322, 202, 44), (228, 60, 6)),                           # Dienststelle (links der Bildmitte, rechts das Bild)
+        _E(382.0, (326, 208, 49), (232, 64, 7)),
+        _E(385.6, (348, 234, 57), (300, 100, 8)),                          # zurueck und hoeher: die Faeden reichen in die Stadt
+        CUT,                                                               # Schnitt 2: zu "dir" auf dem Hof
+        _O(385.6, yx - 0.6, yy - 1.2, 1.2, 12.0, 165, 16),                 # du und die drei
+        _O(391.6, yx - 0.6, yy - 1.2, 1.2, 10.0, 190, 14),
+        _E(395.4, (yx, 290, 95), (yx, 186, 0)),                            # rueckwaerts hoch: Bild "no university"
+        _E(397.8, (jx + 2, 440, 140), (jx, jy - 30, 0)),                   # das Gefaengnis schiebt sich von unten ins Bild
+        _O(400.0, jx, jy + 58, 0, 232, 182, 40),
+        _O(404.0, jx + 40, jy + 60, 0, 240, 180, 44),                      # Lichterband
+        _O(410.0, jx + 40, jy + 62, 0, 215, 185, 40),
+        CUT,                                                               # Schnitt 3: Blick zur Grenze
+        _E(410.0, (345, 560, 248), (334, F, 3)),                           # ruhiger Gleitflug ueber die Stadt, die Grenze am Horizont
+        _E(421.8, (352, 300, 222), (345, F, 3)),
+        CUT,                                                               # Schnitt 4: am Zaun
+        _E(421.8, (452, F + 46, 7.2), (372, F, 4), 38),                    # am Zaun (von innen), schraeg die Grenze entlang: Zeitachse
+        _E(432.4, (426, F + 52, 6.5), (366, F, 4), 38),
+        CUT,                                                               # Schnitt 5: die Kinder
+        _O(432.4, kx - 0.3, ky + 0.5, 1.1, 17.0, 168, 10),                 # hinter den Kindern, die Grenze am Horizont
+        _O(440.6, kx - 0.3, ky + 0.5, 1.1, 9.5, 176, 5),
+        _O(T_LIFT, kx - 0.3, ky, 0.95, 7.4, 184, 4),
     ]
 
-class Pfad:
-    """Auge (x, y, z), Blickrichtung (Azimut, Hoehenwinkel), Abstand zum Blickziel (nur fuer Schaerfentiefe/Dunst) und Bildwinkel
-    laufen je fuer sich als glatter Zug durch die Schluesselbilder. Das Auge wird als ORT gefuehrt (nicht als Umlauf um ein Ziel):
-    so bleibt die Bahn berechenbar, auch wenn das Blickziel weit springt (Gefaengnis -> Grenze)."""
-    def __init__(self):
-        K = np.array(keys(), float); az = K[:, 5].copy()
+CUT = "schnitt"
+
+class _Zug:
+    """Ein Stueck Fahrt zwischen zwei Schnitten."""
+    def __init__(self, K):
+        K = np.array(K, float); az = K[:, 5].copy()
         for i in range(1, len(az)):                                          # Azimut fortlaufend (kuerzester Weg von Schluessel zu Schluessel)
             while az[i] - az[i - 1] > 180: az[i] -= 360
             while az[i] - az[i - 1] < -180: az[i] += 360
         a, e = np.radians(az), np.radians(K[:, 6]); D = np.stack([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), -np.sin(e)], 1)
-        E = K[:, 1:4] - D * K[:, 4:5]; self.T = K[:, 0]; self.E = E
+        E = K[:, 1:4] - D * K[:, 4:5]; self.T = K[:, 0]
         self.f = [PchipInterpolator(K[:, 0], c) for c in (E[:, 0], E[:, 1], E[:, 2], np.log(K[:, 4]), az, K[:, 6], K[:, 7])]
 
+class Pfad:
+    """Auge (x, y, z), Blickrichtung (Azimut, Hoehenwinkel), Abstand zum Blickziel und Bildwinkel laufen je fuer sich als glatter Zug
+    durch die Schluesselbilder. Das Auge wird als ORT gefuehrt (nicht als Umlauf um ein Ziel). CUT in keys() = harter Schnitt:
+    wenige ruhige Einstellungen statt einer hastigen Fahrt (Rueckmeldung 7: ein Schnitt ist in Ordnung, hastig darf es nicht werden)."""
+    def __init__(self):
+        Z = [[]]
+        for k in keys():
+            if k is CUT: Z.append([])
+            else: Z[-1].append(k)
+        self.Z = [_Zug(z) for z in Z]; self.T = np.array([self.Z[0].T[0], self.Z[-1].T[-1]]); self.cuts = [z.T[0] for z in self.Z[1:]]
+
     def __call__(self, ta):
-        ta = min(max(ta, self.T[0]), self.T[-1]); x, y, z, ld, az, el, fov = [float(f(ta)) for f in self.f]; dist = math.exp(ld); el = min(el, 89.0)
+        ta = min(max(ta, self.T[0]), self.T[-1]); z = self.Z[sum(1 for c in self.cuts if ta >= c)]
+        x, y, z_, ld, az, el, fov = [float(f(ta)) for f in z.f]; dist = math.exp(ld); el = min(el, 89.0)
         a, e = math.radians(az), math.radians(el); d = np.array([math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)])
-        return Cam(np.array([x, y, z]) + d * dist, dist, az, el, fov)
+        return Cam(np.array([x, y, z_]) + d * dist, dist, az, el, fov)
 
 PFAD = Pfad()
 
@@ -774,8 +781,8 @@ class Alltag:
         zone(376.6, 385.6, [((sx + a, sy + b_, 12.0), 90.0, (0.70, 0.78, 1.0)) for a, b_ in ((-22, 26), (24, 26), (30, -4), (0, 34))])
         zone(384.6, 394.4, [((YOU[0] - 14, YOU[1] + 3, 6.2), 46.0, (0.95, 0.76, 0.48)), ((YOU[0] + 16, YOU[1] + 5, 6.2), 46.0, (0.95, 0.76, 0.48)), ((YOU[0], YOU[1] - 12, 5.0), 34.0, (0.8, 0.66, 0.44))])
         zone(395.6, 411.6, [((jx + a, jy + b_, 16.0), 120.0, (0.95, 0.85, 0.65)) for a, b_ in ((-50, -36), (50, -36), (-50, 36), (50, 36))])
-        zone(418.6, 436.6, [((tx + a, FENCE_Y + 14, 9.0), 90.0, (0.95, 0.88, 0.7)) for a in (-80, -25, 30, 85)])
-        zone(435.4, 460.0, [((kx, ky + 5.0, 4.0), 30.0, (0.95, 0.75, 0.48)), ((kx, ky + 31, 3.0), 30.0, (0.9, 0.70, 0.42))])
+        zone(420.6, 433.6, [((tx + a, FENCE_Y + 14, 9.0), 90.0, (0.95, 0.88, 0.7)) for a in (-80, -25, 30, 85)])
+        zone(431.4, 460.0, [((kx, ky + 5.0, 4.0), 30.0, (0.95, 0.75, 0.48)), ((kx, ky + 31, 3.0), 30.0, (0.9, 0.70, 0.42))])
         ws = sum(w for w, _ in Z)
         if ws <= 0.0 or ws < 0.999:                                                       # sonst: die Laternen am Blickziel, weich gewichtet
             f = cam.target if cam.dist < 200 else cam.target; d = np.hypot(self.lamp_p[:, 0] - f[0], self.lamp_p[:, 1] - f[1]); o = np.argsort(d)[:5]; d5 = d[o[4]]
@@ -863,7 +870,7 @@ class Alltag:
                 R.draw(self.three[k], M, alpha=min(1.0, ramp(ta, a, a + 0.25)) * out, glow=tuple(max(x, y) for x, y in zip(G(a + 0.1, b_ + 0.2, 0.22, (1.0, 0.16, 0.12)), G(390.5, 392.2, 0.12, (1.0, 0.16, 0.12)))))
         # ---- Grenze
         R.draw(self.fposts); R.line(self.fwire, (0.62, 0.66, 0.72), 1.2, 0.7, 0.5)
-        if ta > 430.0: R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
+        if ta > 429.0: R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
         for m_, a in late: R.draw(m_, alpha=a)
         # ---- Rauch: Fabrikschlote, duenn aus den Schornsteinen der Altstadt (Ofenheizung); keiner ueber dem Neubauviertel (Fernheizung)
         Sm = []

@@ -17,3 +17,7 @@ Vorgabe: erst das gesamte Feedback abwarten, dann alles auf einmal umbauen.
 
 Hinweis zur Einordnung: In Rückmeldung 6 (Punkt 1) war der 30-Sekunden-Flug über die Plattenbauten als zu lang bemängelt; die
 Lösung mit sieben harten Schnitten ist damit verworfen. Neu: eine durchgehende Kamerafahrt durch eine detailreichere Stadt.
+
+## Nachtrag zu Block 1 (Kamerafahrt c05)
+
+„ein cut ist auch mal ok. ich dachte nur nicht so viele in der neuen welt. hastig solls nicht werden. dem zuschauer soll nicht schlecht werden“
