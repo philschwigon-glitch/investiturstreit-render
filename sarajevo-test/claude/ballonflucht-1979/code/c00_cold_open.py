@@ -94,10 +94,11 @@ class ColdOpen:
 
     def cam(self, t):
         h = self.h0
-        K = [(0.0, (0, 0, h + 12, 2400, 20, 26)), (5.2, (0, 0, h + 9, 130, -8, 12)),
+        # Rueckmeldung 6 (3): der Ballon ist vom ersten Bild an zu sehen (frueher: Anflug aus 2,4 km, 6 s fast schwarz)
+        K = [(0.0, (0, 0, h + 12, 330, 24, 17)), (5.2, (0, 0, h + 9, 130, -8, 12)),
              (7.6, (0, 0, h + 1.3, 6.6, -30, 7)), (14.0, (0, 0, h + 1.2, 6.2, -85, 10)),
              (18.0, (0, 0, h + 0.9, 5.6, -120, 14)), (19.2, (0, 0, h + 0.9, 5.6, -124, 12)),
-             (22.2, (5, -2, h + 13.5, 82, -160, 3)), (29.2, (2, 0, h + 16.5, 60, -235, -3)),
+             (21.3, (5, -2, h + 13.5, 84, -155, 3)), (22.6, (5, -2, h + 13.5, 82, -162, 3)), (29.2, (2, 0, h + 16.5, 60, -235, -3)),
              (32.8, (0, -700, h + 20, 1700, -180, 12)), (38.3, (0, -3600, h, 7000, -172, 21)),
              (44.6, (0, -40000, 0, 560000, 0, 80)), (49.9, (-40000, 60000, 0, 1000000, 0, 86)),
              (50.2, (-40000, 60000, 0, 1000000, 0, 86)), (50.2, (0, 0, h + 9, 50, 320, 5)),
@@ -116,11 +117,15 @@ class ColdOpen:
         # Grenze: erscheint auf "border"; am Schluss ("go back to the moment one country became two") erst weg, auf "two" wieder da
         split = 1.0 if t < T["back"] else ramp(t, T["two"], T["two"] + 0.5)
         bord = ramp(t, T["border"] - 0.1, T["border"] + 0.5) if t < T["back"] else (1 - ramp(t, 64.0, 65.0)) + split
-        R.hide = 14.0 * (1 - ramp(d, 400.0, 1300.0)) if d < 8000 else 0.0                         # Schneise zur Kamera von Anfang an (kein Aufspringen)
+        R.hide = 14.0 * (1 - ramp(d, 150.0, 520.0)) * (1 - pulse(t, 29.3, 46.0, 1.2, 0.1)) if d < 8000 else 0.0                         # Schneise zur Kamera von Anfang an (kein Aufspringen)
         # Lichter: schwache Lampe an der Plattform (angenommen), Brenner
         R.lights = [((1.5, -1.5, h0 + 2.4), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
                     ((0, 0, h0 + 2.6), 9.0, tuple(c * fire * 2.0 for c in (1.0, 0.7, 0.4)))]
-        R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far)
+        # Rueckmeldung 6 (32): schwaches Mondlicht und Dunst ueber den Wipfeln in den Totalen am Ballon (nicht in der Nahaufnahme, nicht auf den Karten)
+        moon = ramp(d, 10.0, 55.0) * (1 - ramp(d, 9000.0, 30000.0)) * (1 - 0.45 * ramp(d, 300.0, 1500.0)); self.moon = moon
+        R.env.update(sunCol=tuple(c * (1 + 1.5 * moon) for c in (0.34, 0.44, 0.66)), skyCol=tuple(c * (1 + 0.7 * moon) for c in (0.12, 0.16, 0.26)),
+                     fogCol=tuple(mix(a, b, moon) for a, b in zip(NIGHT, (0.060, 0.090, 0.150))))
+        R.begin(cam, zs=zs, z0=0.0, sky=1.0 - far, fog=mix(0.9 / max(d * 14, 600.0), 0.9 / max(d * 7.5, 600.0), moon))
         # Europakarte (flach, unbeleuchtet)
         if far < 1.0:
             a = 1.0 - far
@@ -161,15 +166,15 @@ class ColdOpen:
             R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True)
             for k, key in enumerate(("umbrella", "tent", "sheets")):
                 gl = pulse(t, T[key], {"umbrella": T["tent"] + 0.5, "tent": T[key] + 2.2, "sheets": T["south"] + 0.3}[key], 0.25, 0.9)
-                R.draw(self.env[k], M0, emis=0.10 + 1.5 * fire + 1.1 * gl, tint=(0, 0, 0, 0.55 * max(0.0, pulse(t, T["umbrella"], T["south"] + 0.3, 0.3, 0.6) - gl) * (1 - fire)))
+                R.draw(self.env[k], M0, emis=0.10 + 0.10 * moon + 1.5 * fire + 1.1 * gl, tint=(0, 0, 0, 0.55 * max(0.0, pulse(t, T["umbrella"], T["south"] + 0.3, 0.3, 0.6) - gl) * (1 - fire)))
             if fire > 0.01:
                 Mf = M0.copy(); Mf[2, 2] = 0.6 + 0.4 * fire + 0.08 * math.sin(t * 31)
                 Mf[2, 3] = h0 + 2.30 * (1 - Mf[2, 2])
                 R.draw(self.flame, Mf, emis=3.0 * fire, lit=0)
         # Vergleichshaus (Drahtmodell)
-        gb = pulse(t, T["tall"], T["made"] + 1.3, 0.5, 0.8)
+        gb = pulse(t, T["tall"], T["made"] + 0.2, 0.3, 0.5)            # Rueckmeldung 6 (3): kuerzer, weg vor "they made it themselves"
         if gb > 0:
-            up = ramp(t, T["tall"], T["tall"] + 1.3)
+            up = ease(ramp(t, T["tall"], T["tall"] + 0.7))
             Mb = self.MB.copy(); Mb[2, 2] = max(up, 0.001)
             R.draw(self.b_box, Mb, alpha=0.10 * gb, lit=0)
             R.lprog["VP"].write((cam.VP @ Mb).T.astype("f4").tobytes())
@@ -188,10 +193,10 @@ class ColdOpen:
         # acht Menschen
         e_end = T["plate"] - 0.3
         # Plattform
-        o.tag(P((0.7, -0.7, 0.13)), "STEEL PLATE", pulse(t, T["plate"], T["above"] - 0.2), 160, 60, 26, sub="1.4 × 1.4 m")
-        o.tag(P((-0.7, 0.2, 1.08)), "CLOTHESLINE", pulse(t, T["line"], T["above"] - 0.2), -170, -70, 26)
+        self.tag2(o, P((0.7, -0.7, 0.13)), "STEEL PLATE", pulse(t, T["plate"], T["above"] - 0.2), 170, 70, 36, sub="1.4 × 1.4 m")
+        self.tag2(o, P((-0.7, 0.2, 1.08)), "CLOTHESLINE", pulse(t, T["line"], T["above"] - 0.2), -180, -80, 36)
         # Hoehe
-        a = pulse(t, T["tall"] + 0.1, T["made"] + 1.1)
+        a = pulse(t, T["tall"] + 0.1, T["made"] + 0.2, 0.3, 0.5)
         if a > 0:
             top, bot = cam.px(P((-15.0, 0, mo.MOUTH_Z + mo.ENV_H))), cam.px(P((-15.0, 0, 0)))
             if top and bot:
@@ -231,8 +236,22 @@ class ColdOpen:
             if q: o.dot((q[0], q[1]), 5.0, AMBER, pulse(t, T["cut"], 64.0, 0.3, 0.6))
         if far < 0.5 and t > 5:
             o.note("Model · terrain: Mapzen terrain tiles · forest, roads: © OpenStreetMap contributors (today) · figures and colours assumed", pulse(t, 5.5, 44.0) if t < 50 else pulse(t, 50.4, 64.6))
-        fade = min(ramp(t, 0.0, 1.2), 1.0)
+        fade = 0.25 + 0.75 * ramp(t, 0.0, 0.5)                       # nie ganz schwarz: der Ballon steht schon im ersten Bild
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+
+    def tag2(self, o, p3, s, alpha, dx, dy, size, sub=None):
+        """Bauteilname auf unruhigem Grund: kraeftige Schrift auf dunkler Platte, dickere Fuehrungslinie (Rueckmeldung 6, Punkt 35)."""
+        q = o.cam.px(p3)
+        if alpha <= 0.004 or q is None: return
+        x, y = q[0], q[1]; tx, ty = x + dx, y + dy; sg = 1 if dx >= 0 else -1; ox = tx + sg * 30
+        f = font("InterDisplay-Bold.otf", size); wd = (sum(f.getlength(ch) for ch in s) + 2.0 * QS * (len(s) - 1)) / QS
+        if sub: wd = max(wd, font("Inter-SemiBold.otf", size * 0.66).getlength(sub) / QS + 0.6 * (len(sub) - 1))
+        x0, x1 = (ox, ox + wd) if sg > 0 else (ox - wd, ox); y0 = ty - size * 0.62; y1 = y0 + size * (2.02 if sub else 1.22)
+        o.line([(x, y), (tx, ty), (tx + sg * 14, ty)], (4, 7, 14), 5.0, alpha * 0.55); o.line([(x, y), (tx, ty), (tx + sg * 14, ty)], TEXT, 2.6, alpha)
+        o.dot((x, y), 6.5, TEXT, alpha, outline=(4, 7, 14))
+        o.plate((x0 - 16, y0 - 6, x1 + 16, y1 + 8), alpha * 0.92, (6, 10, 18), (120, 140, 175), 8)
+        o.text((ox, y0), s, "InterDisplay-Bold.otf", size, TEXT, alpha, "l" if sg > 0 else "r", 2.0)
+        if sub: o.text((ox, y0 + size * 1.18), sub, "Inter-SemiBold.otf", size * 0.66, (200, 210, 228), alpha, "l" if sg > 0 else "r", 0.6)
 
     def pic_at(self, o, name, t, t0, t1, p3, width, caption, tc):
         """Kleines Bild knapp unter einem Weltpunkt (hier: an der Grenzlinie), mit feiner Fuehrungslinie; verdeckt wenig."""

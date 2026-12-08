@@ -20,6 +20,7 @@ KY = math.pi / YW               # Grundfrequenz in y: alles, was sich wiederholt
 GX, GY = X_LAST + 16.0, -8.0    # Posten, der anlegt
 RX, RY = X_LAST + 0.42, 2.0     # der Mann am letzten Zaun
 T_RUN, T_ARR, T_SHOT = 328.9, 330.2, 332.5      # er laeuft los / erreicht den Zaun / Schuss ("allowed to shoot")
+T_VIS, X_VIS = 328.7, RX + 11.0                 # ab hier ist sein Lauf im Bild: Sprint mit glaubwuerdigem Tempo (davor, ausserhalb des Bilds, weitergesetzt)
 TREE = (0.085, 0.17, 0.145)
 
 def patches(x, y):
@@ -143,6 +144,33 @@ def gait_fig(ph, L, duty, lift, lean, amp, elbow, off=0.04, h=1.74, **col):
 
 GAITS = (("walk", 0.72, 0.60, 0.10, 0.05, 0.45, 0.30), ("jog", 1.15, 0.38, 0.30, 0.15, 0.80, 1.30, -0.05), ("fast", 1.90, 0.24, 0.46, 0.26, 1.00, 1.50, -0.14))   # Name, Schritt, Standanteil, Hub, Neigung, Armschwung, Ellbogen
 
+WIRES_LAST = np.linspace(0.25, 3.2 - 0.05, 9)      # Drahthoehen am letzten Zaun (wie fence(X_LAST, 3.2))
+# Klettern am letzten Zaun: (linker Fuss, rechter Fuss, linke Hand, rechte Hand) = Nummer des Drahts, -1 = Boden. Je Schritt bewegt sich ein Glied.
+CLIMB = ((-1, -1, 3, 4), (0, -1, 3, 4), (0, 1, 3, 4), (0, 1, 5, 4), (2, 1, 5, 4), (2, 1, 5, 6), (2, 3, 5, 6), (2, 3, 7, 6))
+
+def climb_fig(key, u, xf, **col):
+    """Mann klettert am Zaun (Blick +x, Zaunebene bei x = xf, Hoehen absolut): Haende greifen die Draehte, Schuhspitzen stehen auf
+    den Draehten, Knie weichen seitlich aus – der Koerper bleibt ganz vor dem Zaun. key = Stufe in CLIMB, u = 0..1 Weg zur naechsten."""
+    h = col.get("h", 1.75); s = h / 1.75; a, b = CLIMB[key], CLIMB[min(key + 1, len(CLIMB) - 1)]; e = ease(u); back = 0.10 * math.sin(math.pi * u)
+    def foot(i): return np.array([0.0, 0.07 * s]) if i < 0 else np.array([xf - 0.20 * s, WIRES_LAST[i] + 0.075 * s])
+    def hand(i): return np.array([xf - 0.035, WIRES_LAST[i]])
+    P = []
+    for j in range(4):
+        f = foot if j < 2 else hand; p0, p1 = f(a[j]), f(b[j]); q = p0 + (p1 - p0) * e
+        if a[j] != b[j]: q[0] -= back; q[1] += 0.05 * math.sin(math.pi * u) * (j < 2)
+        P.append(q)
+    hz = max(min(P[0][1], P[1][1]) + 0.79 * s, max(P[0][1], P[1][1]) + 0.42 * s); dz = hz - 0.88 * s
+    fig = innen.figur(lean=0.10, nod=-0.28, reach=tuple((P[2 + k][0], sd * 0.21 * s, P[2 + k][1] - dz) for k, sd in ((0, 1), (1, -1))), **col)
+    g = Geo(); g.p, g.n, g.c, g.e = [x.copy() for x in fig.p[8:]], fig.n[8:], fig.c[8:], fig.e[8:]             # ohne die starren Beine
+    for x in g.p: x[:, 2] += dz
+    lc = col.get("legs", (0.2, 0.2, 0.24))
+    for k, sd in enumerate((1, -1)):
+        hy = sd * 0.105 * s; hip = np.array([0.0, hy, hz]); an = np.array([P[k][0], sd * 0.15 * s if P[k][0] > 0.05 else hy, P[k][1]])
+        knee, an = innen._ik(hip, an, 0.42 * s, 0.42 * s, (-0.10, sd * 1.0, 0.30))
+        innen.limb(g, hip, knee, 0.098 * s, 0.078 * s, lc); innen.limb(g, knee, an, 0.078 * s, 0.062 * s, lc); g.sphere(tuple(knee), 0.078 * s, lc, 0.0, 8, 6)
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.09, 0.08, 0.08), 0.0, 8, 6), innen.tr(an[0] + 0.05 * s, an[1], an[2] - 0.02 * s) @ innen.sc(0.14 * s, 0.065 * s, 0.055 * s))
+    return g
+
 def guard_fig(u=None, turn=0.0):
     """Grenzposten (allgemeine Figur, Blick +x). u = None: steht, Gewehr umgehaengt. u = 0..1: Gewehr vor dem Koerper -> im Anschlag.
     Gibt (Netz, Muendung, Schussrichtung) in Figurkoordinaten zurueck."""
@@ -239,11 +267,7 @@ class Grenze:
         self.dogs = R.mesh(g)
         self.dog_lines = R.lines([np.array([[X_DOG, y - 50, self.ZC], [X_DOG, y + 50, self.ZC]], np.float32) for y in self.dog_y])
         # Fussspuren im Sand, Flaechen zum Aufleuchten (Sperrgebiet, Streifen)
-        g = Geo(); self.n_steps = 9
-        for k in range(self.n_steps):
-            x = X_SAND + 3.2 - k * 0.8; y = -12.0 + (0.16 if k % 2 else -0.16)
-            g.box((x - 0.15, y - 0.055, 0.115), (x + 0.15, y + 0.055, 0.135), (0.18, 0.15, 0.10))
-        self.steps = R.mesh(g)
+        # (die Spuren selbst entstehen in gangtafel(): genau dort, wo ein Fuss aufsetzt)
         q = lambda x0, x1: Geo().quads([[(x0, -YW, 0.6), (x1, -YW, 0.6), (x1, YW, 0.6), (x0, YW, 0.6)]], (1, 1, 1))
         self.q_zone, self.q_strip = R.mesh(q(X_ZONE1, X_ZONE0)), R.mesh(q(0.0, X_SIG))
         # gedachter Weg von Ost nach West: endet am letzten Zaun; ein Mann (allgemeine Figur) geht ihn
@@ -261,10 +285,10 @@ class Grenze:
         self.man_k = np.array([(T_["east"], 366.0), (T_["fence"], X_SIG + 8.7), (T_["touch"] - 0.5, X_SIG + 0.85), (T_["alarm"], X_SIG + 0.85), (T_["alarm"] + 1.4, X_SIG - 0.9),
                                (307.2, X_SIG - 21.9), (307.2001, X_SAND + 17.0), (T_["sand"] + 0.9, X_SAND + 3.6), (T_["sand"] + 3.0, X_SAND - 3.4), (314.6, X_SAND - 8.7), (314.6001, X_MINE0 + 6.0),
                                (315.2, X_MINE0 + 4.0), (316.5, X_MINE0 + 2.0), (324.0, X_MINE1), (324.2, X_MINE1 - 2.0), (325.5, X_MINE1 - 4.0),
-                               (T_RUN - 2.3, 100.0), (T_ARR - 0.25, RX + 1.6), (T_ARR, RX)], float)
+                               (T_RUN - 2.3, 100.0), (T_VIS, X_VIS), (T_ARR - 0.45, RX + 2.6), (T_ARR, RX + 0.12)], float)
         RC = dict(h=1.74, coat=(0.30, 0.32, 0.42), legs=(0.25, 0.25, 0.28), hair=(0.20, 0.16, 0.12)); F = lambda **kw: R.mesh(innen.figur(**RC, **kw))
-        self.NG = 16; self.gait = {n: (L_, [R.mesh(gait_fig(2 * math.pi * i / self.NG, L_, *a_, **RC)) for i in range(self.NG)]) for n, L_, *a_ in GAITS}
-        self.run_m = [F(step=s, lean=0.32, arms=((-0.8 * s + 0.2, 1.3), (0.8 * s + 0.2, 1.3))) for s in (1.0, 0.35, -1.0, -0.35)]
+        self.NG = 24; self.gait = {n: (L_, [R.mesh(gait_fig(2 * math.pi * i / self.NG, L_, *a_, **RC)) for i in range(self.NG)]) for n, L_, *a_ in GAITS}
+        self.NCL = 5; self.climb_last = [R.mesh(climb_fig(i // self.NCL, (i % self.NCL) / self.NCL, RX - X_LAST, **RC)) for i in range((len(CLIMB) - 1) * self.NCL + 1)]
         self.climb_m = [F(step=s, lean=0.05, arms=a) for s, a in ((0.9, ((2.95, 0.10), (2.30, 0.60))), (-0.9, ((2.30, 0.60), (2.95, 0.10))))]
         self.touch_m = F(arms=((1.35, 0.15), (0.10, 0.2)), lean=0.06, nod=0.15); self.kneel_m = F(kneel=True, lean=0.25, arms=((0.5, 0.6), (0.3, 0.9)))
         self.fall_m = F(step=0.7, arms=((2.5, 0.5), (1.9, 0.9)), spread=0.9, nod=-0.35); self.lie_m = F(step=0.3, arms=((0.6, 0.5), (0.25, 0.3)), spread=0.75, turn=0.5)
@@ -316,6 +340,35 @@ class Grenze:
         for x, k in ((X_SIG, 0), (X_LAST, 0), ((X_MINE0 + X_MINE1) / 2 + 6, 1), (X_TOWER, 2), (X_DOG, 2), (X_SAND, 2)):
             self.arrows.append((k, R.lines([np.array([[x + 2, 0, 16], [x + 26, 0, 16]], np.float32), np.array([[x + 19, 0, 19.5], [x + 26, 0, 16], [x + 19, 0, 12.5]], np.float32)])))
         self.beam = None
+        self.gangtafel()
+
+    def mscale(self, t, pos, cam):
+        """In der Weitsicht wird der Mann vergroessert gezeigt (sonst waere er ein Punkt)."""
+        if t >= T_RUN - 2.3: return 1.0
+        return min(2.4, max(1.0, float(np.linalg.norm(np.asarray(pos, float) - cam.eye)) / 45.0))
+
+    def gangtafel(self):
+        """Gang des Mannes vorab: die Schrittphase wird aus dem zurueckgelegten Weg aufsummiert, geteilt durch die GEZEIGTE
+        Schrittlaenge (Gangart x Vergroesserung) – so bleibt der Standfuss am Boden stehen, auch wenn die Figur vergroessert ist.
+        Die Gangart richtet sich nach der gezeigten Geschwindigkeit. Jeder Aufsetzpunkt im Sand wird zur Fussspur."""
+        dt = 1 / 120.0; ts = np.arange(self.T["east"], T_ARR + dt, dt); xs = np.interp(ts, *self.man_k.T)
+        ph = np.zeros(len(ts)); gi = np.zeros(len(ts), int); p = 0.0; gk = 0; prints = []; g = Geo()
+        for i in range(1, len(ts)):
+            dx = abs(xs[i] - xs[i - 1]); x = float(xs[i])
+            if 1e-9 < dx < 0.5:                                              # (groessere Spruenge = weitergesetzt, waehrend die Kamera woanders ist)
+                y = self.py(x); k = self.mscale(ts[i], (x, y, 0.9), self.cam(ts[i])); v = dx / dt / k
+                gk = 0 if v < 2.3 else 1 if v < 4.6 else 2; _, L_, duty, _, _, _, _, *o_ = GAITS[gk]; off = o_[0] if o_ else 0.04
+                pn = p + dx / (2 * L_ * k)
+                for ft, sh, sd in ((0, 0.0, 1), (1, 0.5, -1)):
+                    if math.floor(pn + sh) > math.floor(p + sh):             # dieser Fuss setzt jetzt auf
+                        ang = math.atan2(self.py(x - 1.0) - y, -1.0); f = np.array([math.cos(ang), math.sin(ang)]); l = np.array([-f[1], f[0]])
+                        q = np.array([x, y]) + f * (duty * L_ + off + 0.05) * k + l * sd * 0.105 * k
+                        if abs(q[0] - X_SAND) <= 2.9:
+                            prints.append(ts[i]); innen.put(g, Geo().box((-0.15 * k, -0.055 * k, 0.115), (0.15 * k, 0.055 * k, 0.135), (0.18, 0.15, 0.10)), q[0], q[1], 0.0, ang)
+                p = pn
+            ph[i] = p; gi[i] = gk
+        self.g_t, self.g_ph, self.g_gi, self.step_t = ts, ph, gi, np.array(prints); self.n_steps = len(prints)
+        self.steps = self.R.mesh(g) if prints else None
 
     # --------------------------------------------------------------------------------------------- Bewegtes
     def dog(self, k, t):
@@ -336,17 +389,16 @@ class Grenze:
             th = (math.pi / 2) * ease(min(1.0, v * 1.2)); z = self.ZCL * (1 - min(1.0, v / 0.75) ** 2)
             return self.fall_m, tr(RX + 0.15 + 1.1 * min(1.0, v * 1.1), RY, z + 0.17 * math.sin(th)) @ rz(math.pi + 0.25 * v) @ ry(-th), RX
         if t >= T_ARR:                                                        # klettert, Griff um Griff
-            k = (t - T_ARR) / (T_SHOT - T_ARR) * 5.0; z = self.ZCL * (math.floor(k) + ease(min(1.0, (k % 1.0) * 1.5))) / 5.0
-            return self.climb_m[int(k) % 2], place(RX, RY, z, math.pi), RX
+            k = (t - T_ARR) / (T_SHOT - T_ARR) * (len(CLIMB) - 1)           # Haende an den Draehten, Fuesse auf den Draehten, Koerper vor dem Zaun
+            return self.climb_last[min(len(self.climb_last) - 1, int(k * self.NCL))], place(RX, RY, 0.0, math.pi), RX
         x = float(np.interp(t, self.man_k[:, 0], self.man_k[:, 1])); x1 = float(np.interp(t + 0.05, self.man_k[:, 0], self.man_k[:, 1]))
         y = self.py(x); ang = math.atan2(self.py(x - 1.0) - y, -1.0)
         z = sum(h * math.exp(-((x - xf) / 0.45) ** 2) for xf, h in ((X_SIG, 2.05), (X_MINE0 + 3, 2.25), (X_MINE1 - 3, 2.25)))
         if z > 0.2: m = self.climb_m[int(t * 5) % 2]
         elif abs(x1 - x) < 1e-4: m = self.touch_m if x > 200 else self.kneel_m
-        elif t >= T_RUN - 2.3: m = self.run_m[int(t * 12) % 4]
-        else:
-            v = abs(float(np.interp(t + 0.05, *self.man_k.T)) - float(np.interp(t - 0.05, *self.man_k.T))) / 0.1
-            L_, ms = self.gait["walk" if v < 2.3 else "jog" if v < 4.6 else "fast"]; m = ms[int(-x / (2 * L_) * self.NG) % self.NG]      # Phase aus dem Weg: Fuesse rutschen nicht
+        else:                                                                 # Phase aus der Gangtafel: Fuesse rutschen nicht
+            i = min(len(self.g_t) - 1, max(0, int(round((t - self.g_t[0]) * 120.0))))
+            m = self.gait[GAITS[self.g_gi[i]][0]][1][int(round(self.g_ph[i] * self.NG)) % self.NG]
         return m, place(x, y, z, ang), x
 
     ZCL = 1.25                                                                 # so hoch kommt er am letzten Zaun
@@ -434,7 +486,7 @@ class Grenze:
         else: R.draw(self.guard0); R.draw(self.guards)
         R.tiles = []
         if mn is not None:
-            m_, M_, mx = mn; far_ = float(np.linalg.norm(M_[:3, 3] - cam.eye)); k = min(2.4, max(1.0, far_ / 45.0)) if t < T_RUN - 2.3 else 1.0
+            m_, M_, mx = mn; k = self.mscale(t, M_[:3, 3], cam)
             R.draw(m_, M_ @ innen.sc(k, k, k), alpha=ramp(t, T["east"], T["east"] + 0.5), glow=tuple(c * (0.42 if t < T_SHOT else mix(0.42, 0.12, ramp(t, T_SHOT, T_SHOT + 1.5))) for c in AM))
         if act and t >= T_SHOT:
             dt = t - T_SHOT                                                  # Muendungsfeuer, Leuchtspur (laeuft in 0,1 s hinueber, glimmt nach)
@@ -456,7 +508,7 @@ class Grenze:
         if az_ > 0: R.draw(self.q_zone, lit=0, tint=(1.0, 0.62, 0.18, 1), alpha=0.17 * az_)
         if as_ > 0: R.draw(self.q_strip, lit=0, tint=(1.0, 0.35, 0.22, 1), alpha=0.20 * as_)
         R.tiles = []
-        ns = int(np.clip((X_SAND + 3.7 - mn[2]) / 0.8, 0, self.n_steps)) if mn is not None else 0          # Spuren entstehen hinter ihm
+        ns = int(np.searchsorted(self.step_t, t, side="right")) if mn is not None else 0                   # jede Spur erscheint in dem Augenblick, in dem der Fuss dort aufsetzt
         if ns > 0: R.draw(self.steps, count=ns * 36, glow=tuple(c * 0.9 * (1 - 0.6 * ramp(t, T["mines"], T["mines"] + 2)) for c in AM))
         R.tiles = near
         R.line(self.road, (0.50, 0.47, 0.40), 5.0, 0.6, 0.5, meters=True)
