@@ -182,7 +182,8 @@ class Poessneck:
     def cam_karte(self, ta):
         px, py, hp = PN[0], PN[1], self.hp; sx, sy, sz = self.H["s"]; mx, my = (sx + self.H["w"][0]) / 2, (sy + self.H["w"][1]) / 2
         if ta < (CUT + OUT) / 2:
-            K = [(A0, (-40e3, 60e3, 0, 1000e3, 0, 86)), (450.8, (px, py, hp, 9000, 12, 40)), (456.0, (px, py, hp, 4200, 44, 30)),
+            K = [(A0, (self.bp[0], self.bp[1], 0, 45e3, 0, 88)), (A0 + 1.7, (-40e3, 60e3, 0, 1000e3, 0, 86)), (450.8,    # Anschluss an c05: weiter steigen, von der Grenze bis ueber Deutschland
+                  (px, py, hp, 9000, 12, 40)), (456.0, (px, py, hp, 4200, 44, 30)),
                  (459.4, (px, py - 6000, hp, 26000, 178, 26)), (467.4, (px, py - 15000, hp, 46000, 184, 34)), (M_AUF, (px, py - 15500, hp, 47000, 185, 35)),
                  (M_AUF + 0.34, (px, py - 9000, 0, 1.2e6, 181, 86)), (M_AB + 0.14, (px, py - 9000, 0, 1.2e6, 181, 86)),      # Riss nach draussen (die Erde uebernimmt: raum())
                  (M_AB + 0.14, (mx, my, 0, 1.2e6, 338, 86)), (M_ZU, (mx, my, hp, 2500, 338, 52)),                               # harter Schnitt im Verborgenen, Riss zurueck auf die Stadt

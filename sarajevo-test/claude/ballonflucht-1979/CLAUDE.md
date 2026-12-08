@@ -142,6 +142,14 @@ Rueckmeldung 6 des Nutzers (8.12., „finales Feedback“, 42 Punkte, Wortlaut +
 - Offen: Uebergang c05→c06 (Sprung von 2,5 km auf Deutschland), Stichflamme c10 ueberstrahlt, hellblauer Splitter an der
   bayerisch-tschechischen Grenze (erstes Bild c06), Klettern an den mittleren Zaeunen c04, Politur Prioritaet 5/6, Ton, 4K.
 
+Rueckmeldung 7 des Nutzers (8.12., blockweise, Wortlaut in `quellen/rueckmeldung-7.md`; weitere Bloecke stehen aus):
+- Block 1: c01 wieder weisse Sinnbild-Flieger auf den Boegen ab West-Berlin (`plane()`); c05 Fassung 3 = EINE Kamerafahrt ohne Schnitte
+  (`keys()`, Pruefmodus `python3 code/c05_alltag.py pfad`), Alltagsdetails nach `quellen/alltag-ddr-1979.md` (Werktor, Bus, Kiosk, KONSUM,
+  Kohlehaufen, Telefonzelle …), Boden als gemalte Schicht ohne Tiefenpruefung (Flimmern kam von deckungsgleichen Boden-/Feldflaechen).
+  c06 beginnt als Aufstieg ueber der Grenze (Anschluss an das Abheben in c05). Alles nur an Standbildern geprueft, noch nicht neu gerendert.
+- Bekannte Schwaechen c05: Altstadtfahrt dunkel (t 16–18,5), schneller Flug zur Grenze, Schwenk bei ta 421, Rueckweg t 88–92 bildarm.
+- `schnitt.STUMM` = Stellen, an denen der Sprecherton stumm geschaltet wird (Versprecher 293,40–294,38).
+
 Rendern auf Vast (ohne Fernzugang): `werkzeug/vast-lauf.sh` als Startauftrag einer Mietmaschine (ubuntu:24.04, NVIDIA nativ, keine
 Mesa-Vorgaben), Umgebung SZENEN/PAR/ZIEL; jede fertige Szene wird per Deploy-Key auf den Branch `vast-ergebnis` gepusht. Der Schluessel
 entsteht auf der Maschine aus der Vast-Kontovariable `RENDER_DEPLOY_SEED` (`werkzeug/vast-schluessel.py`); nie Schluesselmaterial ins
