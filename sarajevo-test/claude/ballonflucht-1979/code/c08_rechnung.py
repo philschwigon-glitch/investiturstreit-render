@@ -11,6 +11,7 @@ from drei import *
 from welt import Welt
 import modelle as mo
 import innen as I, orte, umland as U
+from c06_poessneck import Leben, plus
 
 A0, A1 = 590.8, 640.4
 C_PLAN, C_SHOP, C_TOWN, C_NAH, C_FERN, C_GERA, C_OUT, C_BACK = 595.0, 612.8, 617.6, 623.5, 626.4, 629.6, 636.5, 638.6
@@ -18,6 +19,10 @@ T_HOME = 642.0                                  # Ende der Rueckfahrt (in c09)
 AM = (1.0, 0.62, 0.18)
 SC = 0.8                                        # 25 m -> 20 m: Huelle mit rund 2.000 m3
 CX = 26.0                                       # Tennisplaetze neben dem Ballon
+TW, TL_ = 10.97, 23.77                          # Tennisplatz (Doppelfeld) in Metern – massstaeblich
+FL = 800.0 / (3 * TW)                           # Laenge der Stoffflaeche: 800 m2 auf der Breite von drei Plaetzen (24,31 m; drei Plaetze = 782 m2)
+T_BAHN = (608.3, 610.0)                         # die 800 m2 legen sich Bahn fuer Bahn neben den Ballon ("…800 square meters of fabric" bis 610,08)
+T_PLATZ = (610.65, 611.10, 611.55)              # "that's about three tennis courts" (610,6–612,4): die drei Plaetze nacheinander
 STOFF1 = [(0.66, 0.60, 0.50), (0.60, 0.56, 0.48), (0.70, 0.64, 0.52), (0.56, 0.52, 0.46)]           # erster Stoff (Farbe angenommen)
 BUNT = [(0.62, 0.24, 0.20), (0.22, 0.34, 0.52), (0.70, 0.56, 0.22), (0.30, 0.46, 0.36), (0.66, 0.62, 0.54), (0.46, 0.26, 0.40), (0.76, 0.44, 0.22), (0.34, 0.38, 0.44)]
 NOTE_IN = "Interior and figures are generic models – not the real rooms or people"
@@ -140,19 +145,25 @@ def verkaeuferin(**kw):
 
 # ------------------------------------------------------------------------------------------------ Plan
 def courts():
-    L = []; w, l = 10.97, 23.77; g = Geo(); net = Geo()
+    """Drei massstaebliche Tennisplaetze (23,77 x 10,97 m, Doppelfeld mit Einzellinien, Aufschlagfeldern und Netz) Seite an Seite –
+    zusammen 782 m2 – und darunter die Stoffflaeche von 800 m2 (gleiche Breite, 24,31 m lang: steht an beiden Enden 27 cm ueber).
+    Rueckgabe: ([Linien je Platz], Stoffflaeche als Bahnen (je Bahn 6 Ecken, in x geordnet: draw(count=…) rollt sie aus), [Netz je Platz], Zahl der Bahnen)."""
+    w, l = TW, TL_; LL_ = []; nets = []; z = 0.07
     for i in range(3):
-        x0 = CX + i * (w + 3.0); y0 = -l / 2
-        L.append(np.array([[x0, y0, 0.06], [x0 + w, y0, 0.06], [x0 + w, y0 + l, 0.06], [x0, y0 + l, 0.06], [x0, y0, 0.06]], np.float32))
-        for sx in (1.37, w - 1.37): L.append(np.array([[x0 + sx, y0, 0.06], [x0 + sx, y0 + l, 0.06]], np.float32))
-        for sy in (-6.4, 6.4): L.append(np.array([[x0 + 1.37, sy, 0.06], [x0 + w - 1.37, sy, 0.06]], np.float32))
-        L.append(np.array([[x0 + w / 2, -6.4, 0.06], [x0 + w / 2, 6.4, 0.06]], np.float32))
-        g.quads([[(x0, -l / 2, 0.03), (x0 + w, -l / 2, 0.03), (x0 + w, l / 2, 0.03), (x0, l / 2, 0.03)]], (1.0, 0.70, 0.30), 1.0)
-        for sx in (-0.9, w + 0.9): net.box((x0 + sx - 0.05, -0.05, 0), (x0 + sx + 0.05, 0.05, 1.07), (0.75, 0.76, 0.80))
-        net.box((x0 - 0.9, -0.012, 0.86), (x0 + w + 0.9, 0.012, 0.93), (0.92, 0.93, 0.96), 0.3)
-        for x in np.arange(x0 - 0.9, x0 + w + 0.9, 0.45): net.box((x, -0.006, 0.05), (x + 0.03, 0.006, 0.86), (0.55, 0.58, 0.64))
-        for z in np.arange(0.15, 0.86, 0.22): net.box((x0 - 0.9, -0.006, z), (x0 + w + 0.9, 0.006, z + 0.025), (0.55, 0.58, 0.64))
-    return L, g, net
+        x0 = CX + i * w; y0 = -l / 2; L = []
+        L.append(np.array([[x0, y0, z], [x0 + w, y0, z], [x0 + w, y0 + l, z], [x0, y0 + l, z], [x0, y0, z]], np.float32))
+        for sx in (1.37, w - 1.37): L.append(np.array([[x0 + sx, y0, z], [x0 + sx, y0 + l, z]], np.float32))
+        for sy in (-6.4, 6.4): L.append(np.array([[x0 + 1.37, sy, z], [x0 + w - 1.37, sy, z]], np.float32))
+        L.append(np.array([[x0 + w / 2, -6.4, z], [x0 + w / 2, 6.4, z]], np.float32)); LL_.append(L)
+        net = Geo()
+        for sx in (0.25, w - 0.25): net.box((x0 + sx - 0.05, -0.05, 0), (x0 + sx + 0.05, 0.05, 1.07), (0.75, 0.76, 0.80))        # Pfosten (hier knapp innerhalb, weil die Plaetze aneinanderstossen)
+        net.box((x0 + 0.25, -0.012, 0.86), (x0 + w - 0.25, 0.012, 0.93), (0.92, 0.93, 0.96), 0.3)
+        for x in np.arange(x0 + 0.25, x0 + w - 0.25, 0.45): net.box((x, -0.006, 0.05), (x + 0.03, 0.006, 0.86), (0.55, 0.58, 0.64))
+        for zz in np.arange(0.15, 0.86, 0.22): net.box((x0 + 0.25, -0.006, zz), (x0 + w - 0.25, 0.006, zz + 0.025), (0.55, 0.58, 0.64))
+        nets.append(net)
+    g = Geo(); nb = 30; xs = np.linspace(CX, CX + 3 * w, nb + 1)                                 # Stoff: 30 Bahnen in zwei Toenen
+    for k in range(nb): g.quads([[(xs[k], -FL / 2, 0.03), (xs[k + 1], -FL / 2, 0.03), (xs[k + 1], FL / 2, 0.03), (xs[k], FL / 2, 0.03)]], (1.0, 0.70, 0.30) if k % 2 == 0 else (0.90, 0.60, 0.24), 1.0)
+    return LL_, g, nets, nb
 
 def wire(sc):
     """Ballon als Drahtmodell (Bahnnaehte und Ringe)."""
@@ -202,6 +213,14 @@ class Rechnung:
                                    ("petra", 3, None, None, dict(lean=0.10, nod=0.25, turn=0.30))):
             f = Geo(); sitz(f, key, st[i], li, re, **kw); F[key] = f
         self.room = R.mesh(g); self.fam = [R.mesh(f) for f in F.values()]
+        self.leben = Leben(R)                                                                 # Mikrobewegungen (Punkt 27): gleiche Haltung, Haende bleiben am Blatt
+        for m, (key, i, li, re, kw) in zip(self.fam, (("peter", 0, (tx - 0.19, 1.84, hz), None, dict(lean=0.20, nod=0.30, turn=0.35)),
+                                                      ("doris", 1, (tx - 0.30, 2.47, hz + 0.02), (tx - 0.30, 2.25, hz + 0.02), dict(lean=0.14, nod=0.30, turn=-0.25)),
+                                                      ("guenter", 2, None, (tx + 0.20, 1.90, hz), dict(lean=0.20, nod=0.30, turn=-0.35)),
+                                                      ("petra", 3, None, None, dict(lean=0.10, nod=0.25, turn=0.30)))):
+            def bau(d, key=key, i=i, li=li, re=re, kw=kw):
+                f = Geo(); sitz(f, key, st[i], li, re, **plus(kw, d)); return f
+            self.leben.add(m, bau)
         sh = Geo(); sh.box((tx - 0.15, 1.79, tz), (tx + 0.15, 2.21, tz + 0.008), (0.84, 0.82, 0.72), 0.10); self.sheet = R.mesh(sh)
         z = tz + 0.018; th = np.linspace(0, 2 * math.pi, 33); cy0 = 2.07; sk = []
         sk.append(np.stack([tx + 0.075 * np.cos(th), cy0 + 0.085 * np.sin(th) * 0.9, np.full(33, z)], 1))                         # Huelle
@@ -218,8 +237,8 @@ class Rechnung:
         self.grid1, self.grid5 = R.lines(G1), R.lines(G5)
         envs, _ = mo.envelope(); self.env = [R.mesh(e) for e in envs]; self.wire = R.lines(wire(SC))
         self.platform = R.mesh(mo.platform()); self.people = R.mesh(mo.people())
-        L, gq, net = courts(); self.court_l, self.court_f, self.net = R.lines(L), R.mesh(gq), R.mesh(net)
-        g = Geo(); I.put(g, I.cast("peter", arms=((0.3, 0.4), (0.1, 0.2))), CX + 5.5, -6.0, 0, 1.2); self.scale_fig = R.mesh(g)
+        L, gq, nets, self.bahnen = courts(); self.court_l, self.court_f, self.net = [R.lines(l_) for l_ in L], R.mesh(gq), [R.mesh(n_) for n_ in nets]
+        g = Geo(); I.put(g, I.cast("peter", arms=((0.3, 0.4), (0.1, 0.2))), CX + 5.5, -9.2, 0, 1.2); self.scale_fig = R.mesh(g)      # ein Mensch als Massstab (steht im Aufschlagfeld)
         zt = (mo.MOUTH_Z + mo.ENV_H) * SC + mo.MOUTH_Z * (1 - SC)
         self.dim = R.lines([np.array([[-11.5, 0, 0.05], [-11.5, 0, zt]], np.float32), np.array([[-12.3, 0, 0.05], [-10.7, 0, 0.05]], np.float32), np.array([[-12.3, 0, zt], [-10.7, 0, zt]], np.float32)]); self.zt = zt
         # ---- Laden
@@ -267,7 +286,7 @@ class Rechnung:
         if name == "rueck": return Rechnung.rueck_cam(hp, ta)
         K = dict(wohn=[(A0, (2.9, 2.0, 1.0, 9.2, -30, 21)), (593.0, (3.8, 2.0, 0.9, 5.0, -44, 30)), (C_PLAN + 0.25, (tx, 2.0, 0.80, 1.5, -62, 58))],
                  plan=[(C_PLAN - 0.25, (0, 0, 1.0, 7.5, -62, 56)), (598.6, (0, 0, 1.3, 9.0, -34, 9)), (600.2, (0, 0, 1.4, 10.0, -28, 9)), (602.6, (0, 0, 10.5, 62, -14, 5)),
-                       (606.8, (0, 0, 10.5, 58, 6, 6)), (610.6, (22, 0, 4, 104, 22, 30)), (C_SHOP + 0.25, (24, 0, 4, 100, 28, 32))],
+                       (606.8, (0, 0, 10.5, 58, 6, 6)), (610.3, (25, 0, 3, 92, 14, 44)), (C_SHOP + 0.25, (26.5, 0, 3, 86, 18, 47))],   # ab 606,8: hoch und steil auf Stoffflaeche und Plaetze, der Ballon bleibt als Massstab im Bild
                  laden=[(C_SHOP - 0.25, (lx + 1.9, ly - 0.1, lz + 0.1, 8.4, -42, 16)), (C_TOWN + 0.25, (lx + 1.7, ly + 0.3, lz + 0.2, 6.8, -30, 13))],
                  stadt=[(C_TOWN - 0.25, (px, py, hp, 4200, 24, 36)), (C_NAH + 0.25, (px + 300, py + 100, hp, 5600, 42, 32))],
                  fern=[(C_FERN - 0.25, (mx, my - 9000, hp, 92000, 21, 46)), (C_GERA + 0.25, (mx - 1500, my - 12000, hp, 108000, 17, 48))],
@@ -285,7 +304,7 @@ class Rechnung:
         name = self.NAMEN[i]; R, k = self.R, self.k; cam = self.cam_shot(name, ta); d = cam.dist; o = Overlay(cam); an, la = self.an, self.la
         G = lambda a, b, kk=0.5: tuple(c * kk * pulse(ta, a, b, 0.3, 0.8) for c in AM)
         if name == "wohn":                                                      # ---------------- Wohnzimmer: Buecher und Skizze
-            self.innen(cam, an, [self.room, self.sheet] + self.fam); R.draw(self.room)
+            self.leben.update(ta, self.fam); self.innen(cam, an, [self.room, self.sheet] + self.fam); R.draw(self.room)
             for m in self.fam: R.draw(m)
             R.draw(self.sheet, glow=tuple(0.16 * ramp(ta, 592.6, 594.6) * c for c in AM), emis=1.0)
             R.line(self.sketch, (0.03, 0.05, 0.16), 0.009, 1.0, 1.0, meters=True)
@@ -303,26 +322,33 @@ class Rechnung:
                     R.draw(e, M, alpha=min(0.9999, show) if show < 1 else 1.0, tint=(0.52, 0.58, 0.70, 0.90), emis=0.0,
                            glow=tuple(v + w_ for v, w_ in zip((0.10 * vol, 0.16 * vol, 0.30 * vol), tuple(0.30 * fab * c for c in AM))))
                 R.line(self.wire, (0.80, 0.88, 1.0), 1.3, 0.5 * show, 1.2); R.line(self.dim, TEXT, 1.6, show * (1 - ramp(ta, 609.8, 610.6)), 1.2)
-            ct = ramp(ta, 610.2, 611.0)
-            if ct > 0:
-                R.line(self.court_l, (0.92, 0.94, 0.98), 2.0, ct, 1.4); R.draw(self.net, alpha=min(ct, 0.9999) if ct < 1 else 1.0); R.draw(self.scale_fig, alpha=min(ct, 0.9999) if ct < 1 else 1.0)
-                R.draw(self.court_f, alpha=0.32 * ramp(ta, 610.6, 612.0), lit=0, emis=0.2)
+            bu = ramp(ta, *T_BAHN)                                                # die 800 m2 legen sich als Bahnen neben den Ballon …
+            if bu > 0: R.draw(self.court_f, alpha=0.62, lit=0, emis=0.42 + 0.20 * pulse(ta, T_BAHN[0], T_PLATZ[0], 0.4, 0.8), count=6 * int(round(bu * self.bahnen)))
+            for i_, t0 in enumerate(T_PLATZ):                                     # … und darauf, aufs Wort, drei Tennisplaetze im selben Massstab
+                ct = ramp(ta, t0, t0 + 0.22)
+                if ct <= 0: continue
+                R.line(self.court_l[i_], (0.96, 0.97, 1.0), 2.4, ct, 1.5 + 1.2 * pulse(ta, t0, t0 + 0.7, 0.15, 0.45)); R.draw(self.net[i_], alpha=min(ct, 0.9999) if ct < 1 else 1.0)
+            ct = ramp(ta, T_PLATZ[0], T_PLATZ[0] + 0.3)
+            if ct > 0: R.draw(self.scale_fig, alpha=min(ct, 0.9999) if ct < 1 else 1.0)
             o.tag((0.0, 0.0, 2.0), "8 PEOPLE", pulse(ta, 595.2, 601.6), 150, -150, 26)
             o.tag((0.7, -0.7, 0.6), "PLATFORM · GAS BOTTLES", pulse(ta, 596.1, 601.6), 150, 40, 22)
             a = pulse(ta, 598.8, 602.0, 0.3, 0.4); o.text((W / 2, 170), "750 KG", "InterDisplay-Bold.otf", 60, AMBER, a, "m", 2.0)
             o.tag((6.5, 0, 14.0), "2,000 m³ HOT AIR", pulse(ta, 603.0, 606.6), 110, -60, 30, (150, 200, 255))
             q = cam.px((-11.5, 0, self.zt / 2))
             if q: o.text((q[0] - 16, q[1] - 12), "about 20 m", "Inter-SemiBold.otf", 19, TEXT_DIM, show * (1 - ramp(ta, 609.8, 610.6)), "r", 0.5)
-            o.tag((5.6, -4, 9.0), "800 m² FABRIC", pulse(ta, 607.6, 610.4), 120, 60, 30, AMBER)
-            q = cam.px((CX + 18.5, 30.0, 0.0))
-            if q: a = pulse(ta, 610.9, C_SHOP - 0.2); o.text((q[0], q[1] - 62), "800 m²", "InterDisplay-Bold.otf", 38, AMBER, a, "m", 1.0); o.text((q[0], q[1] - 22), "≈ 3 TENNIS COURTS", "Inter-SemiBold.otf", 22, TEXT, a, "m", 3.0)
+            o.tag((5.6, -4, 9.0), "800 m² FABRIC", pulse(ta, 607.6, 609.4), 120, 60, 30, AMBER)
+            q = cam.px((CX + 1.5 * TW, FL / 2 + 7.0, 0.0))
+            if q:
+                o.text((q[0], q[1] - 62), "800 m²", "InterDisplay-Bold.otf", 44, AMBER, pulse(ta, 609.2, C_SHOP - 0.2), "m", 1.0)
+                o.text((q[0], q[1] - 8), "≈ 3 TENNIS COURTS", "Inter-SemiBold.otf", 24, TEXT, pulse(ta, T_PLATZ[2] + 0.1, C_SHOP - 0.2, 0.25), "m", 3.0)
+            q = cam.px((CX + 1.5 * TW, -FL / 2 - 4.0, 0.0))
+            if q: o.text((q[0], q[1]), "each 23.77 × 10.97 m – to scale", "Inter-Medium.otf", 18, TEXT_DIM, pulse(ta, T_PLATZ[1], C_SHOP - 0.2, 0.3), "m", 0.5)
             o.note("Plan model: the later balloon's shape scaled to about 20 m (2,000 m³) · figures are symbols", pulse(ta, 600.2, C_SHOP - 0.2))
         elif name == "laden":                                                   # ---------------- Ladentheke: alle schauen
             tx_, ty_, tz_ = la["theke"]; Mp = U.place(2.85, ty_, tz_, 0.0)
             self.innen(cam, la, [self.shop, (self.pile, Mp), self.v1, self.c1, self.stare]); R.draw(self.shop)
             R.draw(self.pile, Mp, glow=G(C_SHOP + 0.3, C_TOWN, 0.20))
             R.draw(self.v1, glow=G(614.2, C_TOWN, 0.14)); R.draw(self.c1); R.draw(self.stare, glow=G(615.2, C_TOWN, 0.12))
-            o.picture("b-verkaeuferin", ta, 613.8, C_TOWN - 0.1, "r", 560, 130)
             o.note("Shop, counter and figures are generic models", pulse(ta, C_SHOP + 0.3, C_TOWN - 0.2))
         elif name == "stadt":                                                   # ---------------- Poessneck: jeder kennt jeden
             know = pulse(ta, 620.9, 623.6, 0.8, 0.8); k.draw(cam, ta, glow=0.16 + 0.55 * know); zs = k.zs(cam)

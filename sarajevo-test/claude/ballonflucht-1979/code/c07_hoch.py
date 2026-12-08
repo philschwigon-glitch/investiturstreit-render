@@ -175,7 +175,7 @@ class Hoch:
         w, h = size; return homographie([(0, 0), (w, 0), (w, h), (0, h)], [(e[0] * QS, e[1] * QS) for e in E])
 
     def heft_bild(self, ta, s, fade):
-        """Einstellungen H und I: das Foto liegt als Doppelseite im Heft auf dem Tisch (siehe Kopf der Datei)."""
+        """Einstellungen H, I und K (dort liegt das Heft weiter auf dem Tisch): das Foto liegt als Doppelseite im Heft auf dem Tisch (siehe Kopf der Datei)."""
         page = self.seite(ta); im, _ = page
         A = self.zimmer(ta, s, fade, papier=PAPIER, page=page).astype(np.float32); B = self.zimmer(ta, s, fade, papier=0.0, page=page, leben=False).astype(np.float32)
         Hm = self.foto_h(self.kam(ta, s), im.size)
@@ -290,7 +290,7 @@ class Hoch:
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
     def shot(self, ta, s, fade=1.0):
-        return self.grenze(ta, s, fade) if s in "BCD" else self.heft_bild(ta, s, fade) if s in "HI" else self.zimmer(ta, s, fade)
+        return self.grenze(ta, s, fade) if s in "BCD" else self.heft_bild(ta, s, fade) if s in "HIK" else self.zimmer(ta, s, fade)
 
     def frame(self, t):
         ta = t + A0; fade = min(ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.3, A1))

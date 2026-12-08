@@ -14,17 +14,64 @@ import modelle as mo
 import innen as I
 import zeit as Z
 import f_gemein as F
+import schnitt as SN
 from f_gemein import AM, RD, NAILA, LOB
 
 A0, A1 = 1437.5, 1569.0
 C_HIDE, C_EAST, C_BACK, C_KIDS, C_WEST, C_FIELD, C_SMALL, C_BIG, C_GOOD = 1445.5, 1449.6, 1459.8, 1466.4, 1473.8, 1485.8, 1492.0, 1496.0, 1500.6
-C_FARM, C_ROAD, C_RUN, C_MAP, C_JOY = 1503.3, 1517.5, 1538.8, 1550.1, 1565.4
-CUTS = (C_HIDE, (C_EAST, 0.35), (C_BACK, 0.35), C_KIDS, (C_WEST, 0.4), (C_FIELD, 0.4), C_SMALL, C_BIG, C_GOOD, (C_FARM, 0.35), (C_ROAD, 0.35), (C_MAP, 0.4), (C_JOY, 0.4))   # Ueberblendungen (C_RUN bleibt ein harter Schnitt wie bisher)
+C_FARM, C_ROAD, C_RUN, C_MAP, C_JOY = 1503.3, 1517.5, 1538.8, 1550.45, 1565.4
+CUTS = (C_HIDE, (C_EAST, 0.35), (C_BACK, 0.35), C_KIDS, (C_WEST, 0.4), (C_FIELD, 0.4), C_SMALL, (C_FARM, 0.35), (C_ROAD, 0.35), (C_MAP, 0.4), (C_JOY, 0.4))   # Ueberblendungen (C_RUN bleibt ein harter Schnitt wie bisher)
 T_GO, T_IN, T_HUG = 1447.4, 1567.0, 1568.0                              # die Maenner gehen los; sie sind zurueck; Umarmung
 BLUE = (150, 195, 255)
+# ---- Schnittplan (Rueckmeldung 6, Punkt 6): Pause "ankunft" nach "of course, where else?" – die beiden Maenner sinken auf die Knie
+# und umarmen sich, erst danach die Karte. tc = durchlaufende Zeit (A0 + Szenenzeit), X(ta) rechnet Aufnahmezeit in tc um.
+P_ANK, D_ANK = SN.pause("ankunft")
+X = lambda ta: A0 + SN.szenenzeit(A0, ta)
+CUTS_C = tuple((X(c[0]), c[1]) if isinstance(c, tuple) else X(c) for c in CUTS)
+XF = 0.7                                                                # Ueberblendung aus dem letzten Bild von c17 (kein harter Schnitt)
+
+def vorbild(modul, klasse):
+    """Letztes Bild der vorigen Szene (eigener Prozess: GL vertraegt nur eine Welt je Prozess) als RGB-Feld."""
+    import subprocess, tempfile, importlib
+    from PIL import Image
+    m = importlib.import_module(modul); f = os.path.join(tempfile.mkdtemp(), modul + "-ende.png")
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), modul + ".py"), "still", f, "%.4f" % (getattr(m, klasse).DUR - 1 / 30.0)], check=True, stdout=subprocess.DEVNULL)
+    return np.asarray(Image.open(f).convert("RGB"), np.float32)
+
+def _lerp(A, B, u):
+    """Zwei Figuren gleicher Bauart (gleiche Eckenzahl) Ecke fuer Ecke ineinander ueberfuehren (kurze Uebergaenge zwischen Haltungen)."""
+    a, b = A.data(), B.data()
+    if a.shape != b.shape: return B if u > 0.5 else A
+    d = a.copy(); d[:, :6] = a[:, :6] * (1 - u) + b[:, :6] * u; n = d[:, 3:6]; d[:, 3:6] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    g = Geo(); I.add(g, d); return g
+
+M_ORT = {"peter": np.array([11.6, -1.2]), "guenter": np.array([12.5, -2.5])}       # wo die beiden vor dem Polizisten stehen
+
+def umarmung(ps):
+    """Die beiden Maenner nach "of course, where else?" (ps = Sekunden seit Beginn der Pause): die hochgerissenen Arme sinken, sie
+    drehen sich zueinander, fallen sich in die Arme und sinken gemeinsam auf die Knie. Haltung angenommen (allgemeine Figuren).
+    Rueckgabe: {Name: Geo in Weltkoordinaten}, [Schattenorte]."""
+    dv = M_ORT["guenter"] - M_ORT["peter"]; dv = dv / np.hypot(*dv); mid = (M_ORT["peter"] + M_ORT["guenter"]) / 2; nr = np.array([-dv[1], dv[0]]); out = {}; sch = []
+    ang = {"peter": math.atan2(dv[1], dv[0]), "guenter": math.atan2(-dv[1], -dv[0])}
+    ort = lambda k, sep: mid + (-0.5 if k == "peter" else 0.5) * sep * dv
+    def arm(k, sep, kneel, lean, nod, hz):                                           # Umarmung: beide Haende auf dem Ruecken des anderen
+        o_ = "guenter" if k == "peter" else "peter"; p, q = ort(k, sep), ort(o_, sep); a = ang[k]; r = q + (q - p) / np.hypot(*(q - p)) * 0.11
+        f = I.cast(k, kneel=kneel, reach=(I.lokal((*(r + nr * 0.10), hz + 0.12), p[0], p[1], 0, a), I.lokal((*(r - nr * 0.12), hz - 0.12), p[0], p[1], 0, a)), lean=lean, nod=nod, turn=0.5)
+        g = Geo(); I.put(g, f, p[0], p[1], 0, a); return g
+    def offen(k, u):                                                                 # Arme sinken, drehen, einen Schritt aufeinander zu
+        e = ease(ramp(u, 0.15, 1.0)); w = ease(ramp(u, 0.0, 0.65)); da = (ang[k] - 0.25 + math.pi) % (2 * math.pi) - math.pi; p = M_ORT[k] * (1 - e) + ort(k, 0.46) * e
+        f = I.cast(k, arms=((mix(2.8, 1.25, w), mix(0.2, 0.35, w)), (mix(2.8, 1.25, w), mix(0.2, 0.35, w))), spread=mix(0.5, 0.45, w), nod=mix(-0.15, 0.0, w), step=mix(0.2, 0.0, e) + 0.45 * math.sin(math.pi * e))
+        g = Geo(); I.put(g, f, p[0], p[1], 0, 0.25 + da * e); return g
+    for k in ("peter", "guenter"):
+        if ps < 1.0: g = offen(k, ps / 1.0); sep = mix(1.58, 0.46, ease(ramp(ps, 0.15, 1.0)))
+        elif ps < 1.9: g = _lerp(offen(k, 1.0), arm(k, 0.46, False, 0.10, 0.25, 1.28), ease(ramp(ps, 1.0, 1.5))); sep = 0.46
+        elif ps < 2.9: u = ease(ramp(ps, 1.9, 2.9)); g = _lerp(arm(k, 0.46, False, 0.10, 0.25, 1.28), arm(k, 0.72, True, 0.34, 0.42, 0.88), u); sep = mix(0.46, 0.72, u)
+        else: b_ = math.sin((ps - 2.9) * 2.0 + (0.0 if k == "peter" else 1.1)); g = arm(k, 0.72, True, 0.34 + 0.02 * b_, 0.42 + 0.06 * b_, 0.88); sep = 0.72
+        out[k] = g; sch.append(tuple(M_ORT[k]) if ps < 0.15 else tuple(ort(k, sep)))
+    return out, sch
 
 class Seite:
-    name, out, DUR = "c18-seite", "probe-seite.mp4", A1 - A0
+    name, out, DUR = "c18-seite", "probe-seite.mp4", SN.dauer(A0, A1)
 
     def __init__(self):
         self.co, self.um = co, um = F.welt(); self.R = R = co.R; w = co.w; rng = np.random.default_rng(91)
@@ -67,6 +114,11 @@ class Seite:
             g_ = Geo(); g_.quads([[(x_ - 0.14, y_, 0.06), (x_ + 0.14, y_, 0.06), (x_ + 0.14, y_ + 2.2, 0.06), (x_ - 0.14, y_ + 2.2, 0.06)] for y_ in np.arange(-400, 400, 3.6)], (0.5, 0.08, 0.06)); return R.mesh(g_)
         self.line_a = strip(5.0); self.line_b = strip(-13.0)
         g = base(); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, 7000, 0.0), (-7000, 7000, 0.0)]], (0.23, 0.25, 0.15)); self.big = R.mesh(g)
+        # Vergleichsbild (Rueckmeldung 6, Punkt 42): derselbe Blick wie auf die kleinen Felder, aber EIN Schlag fuellt das Bild; Nachbarschlaege und ein Feldweg erst weit hinten
+        g = base(); g.quads([[(-300, -900, 0.0), (7000, -900, 0.0), (7000, 260, 0.0), (-300, 260, 0.0)]], (0.23, 0.25, 0.15)); g.quads([[(-300, 268, 0.0), (7000, 268, 0.0), (7000, 7000, 0.0), (-300, 7000, 0.0)]], (0.30, 0.29, 0.17))
+        g.quads([[(-7000, -900, 0.0), (-308, -900, 0.0), (-308, 7000, 0.0), (-7000, 7000, 0.0)]], (0.17, 0.24, 0.16)); g.quads([[(-7000, -7000, 0.0), (7000, -7000, 0.0), (7000, -908, 0.0), (-7000, -908, 0.0)]], (0.20, 0.26, 0.16))
+        g.quads([[(-308, -908, 0.01), (-300, -908, 0.01), (-300, 7000, 0.01), (-308, 7000, 0.01)], [(-7000, -908, 0.01), (7000, -908, 0.01), (7000, -900, 0.01), (-7000, -900, 0.01)], [(-300, 260, 0.01), (7000, 260, 0.01), (7000, 268, 0.01), (-300, 268, 0.01)]], (0.30, 0.28, 0.24))
+        self.big2 = R.mesh(g); self.big_edge = R.lines([np.array([[-300, -900, 0.08], [7000, -900, 0.08]], np.float32), np.array([[-300, -900, 0.08], [-300, 260, 0.08], [7000, 260, 0.08]], np.float32)])
         self.furrow = R.lines([np.array([[-7000, y, 0.05], [7000, y, 0.05]], np.float32) for y in np.arange(-1500, 3000, 9.0)])
         g = Geo(); dk = (0.32, 0.12, 0.10); g.box((-2.0, -0.9, 0.55), (1.6, 0.9, 1.9), (0.58, 0.16, 0.13)); g.box((1.6, -0.8, 0.55), (2.6, 0.8, 1.35), dk); g.box((0.2, -0.85, 1.9), (1.5, 0.85, 2.9), (0.10, 0.14, 0.20)); g.box((0.1, -0.9, 2.9), (1.6, 0.9, 3.0), dk)
         for sx, r in ((-1.0, 0.85), (2.0, 0.5)):
@@ -119,15 +171,13 @@ class Seite:
              (C_KIDS, (zx + 6.7, zy - 3.1, zh + 0.75, 6.4, -24, 9)), (C_WEST, (zx + 6.7, zy - 3.1, zh + 0.75, 5.4, -40, 10)),
              (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (C_FIELD, (-60000, 70000, 0, 690000, 0, 86)),
              (C_FIELD, (-4, 0, 1.1, 21, 30, 9)), (C_SMALL, (0, 0, 1.1, 18, 14, 10)),
-             (C_SMALL, (14, -40, 0, 70, 6, 24)), (C_BIG, (20, -110, 0, 330, 0, 36)),
-             (C_BIG, (0, 40, 0, 120, 14, 12)), (C_GOOD, (0, 70, 0, 170, 4, 15)),
-             (C_GOOD, (30, -120, 0, 340, -4, 38)), (C_FARM, (34, -110, 0, 300, -10, 34)),
+             (C_SMALL, (14, -40, 0, 70, 6, 24)), (C_BIG, (20, -110, 0, 330, 0, 36)), (C_GOOD, (30, -120, 0, 340, -4, 38)), (C_FARM, (34, -110, 0, 300, -10, 34)),   # eine Fahrt; der Vergleich mit dem Osten schiebt sich als Bildhaelfte herein
              (C_FARM, (1.0, -1.0, 1.3, 19, 22, 11)), (1509.6, (0.1, -1.4, 1.35, 5.2, 4, 5)), (1512.6, (0.2, -1.4, 1.35, 5.6, -8, 6)), (C_ROAD, (2.0, -1.0, 1.4, 17, -34, 12)),
              (C_ROAD, (18, -3.4, 1.3, 16.5, 84, 7)), (1529.3, (17, -3.2, 1.2, 14.0, 80, 6)), (C_RUN, (15, -2.8, 1.2, 12.5, 74, 7)),
-             (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (C_MAP, (13.2, -0.5, 1.2, 12, 4, 8)),
+             (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (P_ANK, (13.2, -0.5, 1.2, 12, 4, 8)), (P_ANK + D_ANK, (12.3, -1.6, 0.95, 7.4, -3, 7)), (C_MAP, (12.3, -1.6, 0.95, 7.3, -3, 7)),   # in der Pause: langsam auf die beiden Maenner zu
              (C_MAP, (zx, zy, zh, 4200, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 17000, 0, 40)), (1562.2, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (C_JOY, (-5000, 2000, 0, 150000, 0, 58)),
              (C_JOY, (zx + 8.0, zy - 4.6, zh + 1.05, 9.0, 58, 8)), (T_IN, (zx + 7.5, zy - 4.5, zh + 1.05, 7.4, 62, 8)), (A1, (zx + 7.2, zy - 4.4, zh + 1.15, 5.4, 68, 9))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+        return campath([(X(t) - A0 if t != P_ANK + D_ANK else t - A0, v) for t, v in K], ta - A0)        # Schluessel in Aufnahmezeit -> durchlaufende Zeit; Aufruf mit tc
 
     def beams_border(self, ta, cam):
         R = self.R
@@ -140,10 +190,51 @@ class Seite:
 
     # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):
-        return F.blende(self.bild, t + A0, CUTS)
+        img = F.blende(self.bild, t + A0, CUTS_C)
+        if t < XF:                                                                    # Anfang: das letzte Bild von c17 (Stromleitung) blendet in den Landeplatz ueber
+            if getattr(self, "_vor", None) is None: self._vor = vorbild("c17_flug", "Flug")
+            u = ease(t / XF); img = (self._vor * (1 - u) + np.asarray(img, np.float32) * u + 0.5).astype(np.uint8)
+        return img
 
-    def bild(self, ta):
-        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
+    def felder(self, ta, cam, east):
+        """Feldflur aus der Luft: die kleinen Felder (mit den beiden Maennern) oder, bei east, ein einziger Schlag im selben Massstab."""
+        R = self.R; d = cam.dist; P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
+        R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.off = None
+        R.env.update(sunCol=(0.54, 0.62, 0.84), skyCol=(0.24, 0.28, 0.40), gndCol=(0.08, 0.09, 0.12)); R.lights = []
+        R.begin(cam, fog=0.9 / 5200.0)
+        if east:
+            R.draw(self.big2); R.line(self.furrow, (0.13, 0.15, 0.09), 1.6, 0.9, 0.6, meters=True); R.line(self.big_edge, AMBER, 2.0, 0.9 * P(C_BIG + 0.5, C_GOOD + 1, 0.6, 0.3), 1.6, depth=False)
+            for x_, y_ in ((-14, 31), (60, 148), (38, -150), (52, -150), (66, -150)): R.draw(self.tractor, I.place(x_, y_, 0, 0.0))
+        else:
+            R.draw(self.fields); R.draw(self.f_trees); R.line(self.edges, AMBER, 2.0, 0.9, 1.6, depth=False)
+            x = -8.0 + 1.3 * (ta - C_FIELD)
+            for k_, (dx, dy) in (("peter", (0, 0)), ("guenter", (-1.6, 0.9))): R.draw(self.geh[k_].netz(x + 40.0 + dx * 0.4), I.place(x + dx, dy, 0, 0.0), glow=tuple(c * 0.25 for c in AM))
+            R.draw(R.instances(self.mark, np.array([[x, 0.4, 3.2, d / 150.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
+        return R.end(None, bloom=1.0)
+
+    def vergleich(self, ta, cam):
+        """Kleine Felder hier | riesige Felder im Osten: gleiche Kamera, gleicher Massstab, nebeneinander (die Osthaelfte schiebt sich herein)."""
+        A = self.felder(ta, cam, False).copy(); B = self.felder(ta, cam, True); wd = A.shape[1]; q = wd / W
+        k = ease(ramp(ta, C_BIG, C_BIG + 0.7)) * (1 - ease(ramp(ta, C_GOOD - 0.7, C_GOOD))); sx = int(round(wd * (1 - 0.5 * k))); o = Overlay(cam); a = ramp(k, 0.6, 1.0)
+        img = np.empty_like(A); off = (wd - sx) // 2; img[:, :sx] = A[:, off:off + sx]
+        if sx < wd: img[:, sx:] = B[:, wd // 2 - (wd - sx) // 2: wd // 2 - (wd - sx) // 2 + (wd - sx)]
+        if k > 0.02: o.line([(sx / q, 0), (sx / q, H)], (200, 210, 225), 2.0, 0.8 * min(1.0, k * 3))
+        p0, p1 = cam.px((cam.target[0] - 50.0, cam.target[1], 0.0)), cam.px((cam.target[0] + 50.0, cam.target[1], 0.0)); L = abs(p1[0] - p0[0]) if p0 and p1 else 0.0
+        for cx_, t1, t2 in ((W * 0.25, "THE FIELDS HERE", None), (W * 0.75, "FIELDS IN EAST GERMANY", "state-run collective farms")):
+            o.plate((cx_ - 300, 60, cx_ + 300, 162 if t2 else 132), a * 0.8)
+            o.text((cx_, 78), t1, "InterDisplay-Bold.otf", 32, TEXT, a, "m", 1.5)
+            if t2: o.text((cx_, 124), t2, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "m", 2.0)
+            if L > 20:                                                                # derselbe Massstab in beiden Haelften
+                o.line([(cx_ - L / 2, 960), (cx_ + L / 2, 960)], TEXT, 3.0, a); o.line([(cx_ - L / 2, 952), (cx_ - L / 2, 968)], TEXT, 3.0, a); o.line([(cx_ + L / 2, 952), (cx_ + L / 2, 968)], TEXT, 3.0, a)
+                o.text((cx_, 972), "100 M", "Inter-Bold.otf", 22, TEXT, a, "m", 2.0)
+        o.note("Generic model of fields and figures – not the real fields", pulse(ta, C_FIELD + 0.5, C_FARM + 1, 0.4, 0.4))
+        ov = np.asarray(o.im, np.float32); al = ov[..., 3:4] / 255.0
+        return (img.astype(np.float32) * (1 - al) + ov[..., :3] * al + 0.5).astype(np.uint8)
+
+    def bild(self, tc):
+        ta, ps, pn = SN.zeit(A0, tc - A0, A1)                                         # ta = Aufnahmezeit (steht in der Pause), tc laeuft durch
+        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(tc); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
+        if C_BIG <= ta < C_GOOD: return self.vergleich(ta, cam)
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
         def head(s, a, sub=None, col=TEXT, size=44):
@@ -231,7 +322,7 @@ class Seite:
         # ---------------------------------------------------------------- Buehnen: Feld, Hof, Strasse
         if ta < C_FARM:
             R.env.update(sunCol=(0.54, 0.62, 0.84), skyCol=(0.24, 0.28, 0.40), gndCol=(0.08, 0.09, 0.12))    # Felder bei Nacht: heller, damit man etwas erkennt
-            east = C_BIG <= ta < C_GOOD
+            east = False                                                              # der Osten steht jetzt im Vergleichsbild (vergleich)
             R.lights = [((-8.0 + 1.3 * (ta - C_FIELD) + 2, -6, 5.0), 18.0, (0.55, 0.62, 0.85))] if ta < C_SMALL else []
             R.begin(cam, fog=0.9 / (2200.0 if d < 100 else 5200.0))
             if east:
@@ -239,8 +330,8 @@ class Seite:
                 head("FIELDS IN EAST GERMANY", P(C_BIG + 0.3, C_GOOD + 1), "state-run collective farms", TEXT, 30)
             else:
                 R.draw(self.fields); R.draw(self.f_trees)
-                good = P(C_GOOD, C_FARM + 1, 0.4, 0.3); R.line(self.edges, AMBER, 2.0, max(P(1493.8, C_BIG + 1, 0.6, 0.2), good) * 0.9, 1.6, depth=False)
-                x = -8.0 + 1.3 * (ta - C_FIELD) if ta < C_GOOD else 16.0 + 1.3 * (ta - C_GOOD)
+                good = P(C_GOOD, C_FARM + 1, 0.4, 0.3); R.line(self.edges, AMBER, 2.0, P(1493.8, C_FARM + 1, 0.6, 0.3) * 0.9, 1.6, depth=False)
+                x = -8.0 + 1.3 * (ta - C_FIELD)
                 for k_, (dx, dy) in (("peter", (0, 0)), ("guenter", (-1.6, 0.9))):
                     if d < 40: I.schatten(R, cam, [(x + dx, dy, 0.0, 0.40)], 0.4)
                     R.draw(self.geh[k_].netz(x + 40.0 + dx * 0.4), I.place(x + dx, dy, 0, 0.0), glow=tuple(c * (0.25 if d > 40 else 0.0) for c in AM))
@@ -260,17 +351,25 @@ class Seite:
             cx = self.carx(ta); seen = ramp(ta, 1529.3, 1531.6); run_ = ramp(ta, 1540.6, 1543.4)
             R.hide = 7.0 if ta < C_RUN else 0.0
             R.lights = [((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, tuple(c * seen for c in (0.7, 0.72, 0.8)))]
+            bl = 0.0
+            if ta >= C_RUN:                                                           # Blaulicht dreht sich: Streulicht auf Asphalt, Bueschen und Figuren (ab "this one is an Audi"; die Einstellung davor bleibt unveraendert)
+                ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph); R.lights.append(((cx - 0.3 + 2.6 * math.cos(ph), 0.9 + 2.6 * math.sin(ph), 1.7), 19.0, tuple(c * (0.9 + 1.5 * bl) for c in (0.16, 0.36, 1.0))))
             R.begin(cam, fog=0.9 / 1400.0)
             R.draw(self.road); R.draw(self.r_trees)
             Mc = I.place(cx, 0.9, 0, math.pi)
-            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.9 * (1 - seen)), glow=G(1538.9, 1541.5, 0.22)); R.draw(self.beacon, Mc, emis=0.3 + 0.7 * seen, lit=0)
+            R.draw(self.car, Mc, tint=(0.02, 0.02, 0.03, 0.9 * (1 - seen)), glow=G(1538.9, 1541.5, 0.22)); R.draw(self.beacon, Mc, emis=(0.3 + 0.7 * seen) * (1.0 + 1.6 * bl if ta >= C_RUN else 1.0), lit=0)
             if ta < C_RUN:                                                            # unveraendert (Rueckmeldung 5: "super")
                 for k_, (x0, y0) in (("peter", (9.3, -5.3)), ("guenter", (10.5, -6.2))): R.draw(self.duck[k_], I.place(x0, y0, 0, 0.35), glow=G(1520.9, 1526.2, 0.2))
             else:
                 ow = 1.5 * ease(ramp(ta, 1543.0, 1544.6)); oa = ramp(ta, 1542.8, 1543.3)   # der Polizist steigt aus und kommt zwei Schritte entgegen
                 if oa > 0: R.draw(self.off_geh.netz(ow) if ow < 1.49 else self.officer, I.place(cx - 0.3 - 0.75 * ow, -0.55 - 0.35 * ow, 0, math.pi + 0.45), alpha=oa)
                 yes = ease(ramp(ta, 1548.0, 1549.2))
+                hug = ps if pn == "ankunft" else (D_ANK if ta > P_ANK else None)
+                if hug is not None:                                                   # Pause "ankunft": sie fallen sich in die Arme und sinken auf die Knie
+                    gs, sch = umarmung(hug); I.schatten(R, cam, [(x_, y_, 0.0, 0.46) for x_, y_ in sch], 0.4)
+                    for k_, g_ in gs.items(): R.draw(F.frisch(R, "m" + k_, g_))
                 for k_, (x0, y0, x1, y1) in (("peter", (9.3, -5.3, 11.6, -1.2)), ("guenter", (10.5, -6.2, 12.5, -2.5))):
+                    if hug is not None: continue
                     if run_ <= 0: R.draw(self.duck[k_], I.place(x0, y0, 0, 0.35), glow=G(1538.9, 1540.6, 0.15))
                     elif run_ < 1:
                         u_ = 1 - (1 - run_) ** 1.5; x, y = mix(x0, x1, u_), mix(y0, y1, u_); wl = math.hypot(x1 - x0, y1 - y0)

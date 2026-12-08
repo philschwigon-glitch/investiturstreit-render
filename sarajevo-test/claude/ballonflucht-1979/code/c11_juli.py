@@ -259,13 +259,13 @@ class Juli(Schnitte):
             D[np.linalg.norm(D[:, :3] - cam.eye.astype(np.float32), axis=1) < D[:, 3] * 1.25 + 2.0, 3] = 0.0          # die Kamera steckt nie in einem Ballen
             hd = R.hide; R.hide = min(12.0, d * 0.25); R.draw(R.instances(self.blob, D), emis=0.0); R.hide = hd
         if True:                                                                      # Ballon: faellt neben die Familie (HP) und bleibt dort als Stoffhaufen liegen (bis zum Ende der Szene)
-            fall = ramp(ta, 901.8, 904.6); ae = 1.0 - ramp(ta, 904.0, 905.0); kipp = 1.36 * ramp(ta, 901.9, 904.3); flach = 1 - 0.86 * ramp(ta, 902.5, 904.6)
+            fall = ramp(ta, 901.8, 904.6); ae = 1.0 - ramp(ta, 904.1, 904.7); kipp = 1.36 * ramp(ta, 901.9, 904.3); flach = 1 - 0.86 * ramp(ta, 902.5, 904.6)
             hgt = SC * (1 - 0.30 * fall); sag = (1 - 0.07 * wet) * (1 - 0.25 * fall); zm = mo.MOUTH_Z + h - 2.9 * fall                 # die Huelle kippt um ihre Oeffnung nach Norden, faellt in sich zusammen
             M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * fall
             M = np.diag([1.0, 1.0, flach, 1.0]) @ I.tr(0, 0, zm) @ I.rz(HPA) @ I.ry(kipp) @ I.rz(-HPA) @ I.tr(0, 0, -zm) @ M
             hd = R.hide; R.hide = 0.0
             if ae > 0: R.draw(self.env, M, alpha=ae if ae < 0.999 else 1.0, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
-            ah = ramp(ta, 903.9, 904.9)
+            ah = ramp(ta, 904.0, 904.6)
             if ah > 0: R.draw(self.heap, I.place(HP[0], HP[1], 0.0, HPA) @ np.diag([1.0, 1.0, 0.55 + 0.45 * ah, 1.0]), alpha=ah if ah < 0.999 else 1.0)
             Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
             if landed < 0.5:

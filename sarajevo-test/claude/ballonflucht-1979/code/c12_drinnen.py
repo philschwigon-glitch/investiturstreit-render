@@ -42,16 +42,22 @@ def guard(**kw):
 class Drinnen:
     name, out, DUR = "c12-drinnen", "probe-drinnen.mp4", A1 - A0
     LAY = (("peter", 0.9, 0.0), ("frank", 0.0, -0.85), ("doris", -0.35, 0.55), ("andreas", -0.75, 1.2))   # Vater vorn, aelterer Sohn rechts, Mutter mit dem juengeren dahinter
+    # Rueckmeldung 6, Punkt 27 (Koerpersprache der Angst): im Stehen dicht beieinander, leicht gebeugt; die Mutter steht hinter dem Juengeren, beide Haende auf seinen Schultern
+    LAY_S = (("peter", 0.70, 0.0), ("frank", 0.12, -0.52), ("doris", -0.14, 0.50), ("andreas", 0.24, 0.50))
+    N_LEB, T_LEB = 24, 6.0                           # Mikrobewegung: Koepfe drehen sich langsam (sie sehen sich um), Rumpf wiegt minimal
 
     def __init__(self):
         self.g = g = Grenze(); self.R = R = g.R; LAY = self.LAY
         self.TL = [np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]]) for k in (-1, 1)]
-        def grp(poses):
+        def grp(poses, lay=LAY):
             m = Geo()
-            for (key, x, y), kw in zip(LAY, poses): I.put(m, I.cast(key, **kw), x, y)
+            for (key, x, y), kw in zip(lay, poses): I.put(m, I.cast(key, **kw), x, y)
             return R.mesh(m)
-        self.stand = grp((dict(turn=0.5, arms=((0.15, 0.3), (0.1, 0.2))), dict(turn=-0.7, arms=((0.1, 0.2), (0.2, 0.4))),
-                          dict(nod=0.15, arms=((0.35, 1.3), (0.35, 1.3))), dict(nod=0.25, turn=0.3)))
+        N = self.N_LEB; sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / N + ph)); sh = 1.36 * 0.815                                  # Schulterhoehe des Juengeren
+        self.stand = [grp((dict(lean=0.10 + 0.012 * sw(i), turn=0.25 + 0.45 * sw(i, 0.1), arms=((0.22, 0.5), (0.18, 0.4))),
+                           dict(lean=0.12 + 0.012 * sw(i, 0.3), nod=0.1, turn=-0.45 + 0.30 * sw(i, 0.55), arms=((0.25, 0.9), (0.3, 1.0))),
+                           dict(lean=0.10, nod=0.28 + 0.05 * sw(i, 0.7), reach=((0.36, 0.125, sh + 0.045), (0.36, -0.125, sh + 0.045))),
+                           dict(nod=0.22 + 0.05 * sw(i, 0.4), turn=0.2 * sw(i, 0.85), arms=((0.12, 0.55), (0.12, 0.55)))), self.LAY_S) for i in range(N)]
         # Rueckweg: jeder schleicht mit eigenem Gehzyklus (Phase aus dem Weg: Fuesse rutschen nicht)
         self.sneak = {}
         for key, _, _ in LAY:
@@ -113,6 +119,10 @@ class Drinnen:
         M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x * L, y * r, z * r, a
         self.R.draw(self.cone_m, M, alpha=alpha, lit=0)
 
+    def weich(self, a, b, r, alpha):
+        """Suchscheinwerfer mit weichem Rand (Rueckmeldung 6): vier ineinanderliegende Kegel, aussen schwach, zur Achse hin dichter – keine harte Kante."""
+        for rf, af in ((1.0, 0.14), (0.76, 0.20), (0.54, 0.28), (0.34, 0.38)): self.cone(a, b, r * rf, alpha * af)
+
     def frame(self, t):
         return blende(self, t, A0, CUTS)
 
@@ -158,9 +168,10 @@ class Drinnen:
         hl = lambda *ab: tuple(c * 0.24 * max(P(a, b) for a, b in ab) for c in AM)
         if ta < C_GLOW:
             rot = math.pi if ta < C_BEHIND else 0.5 if ta >= C_NEAR else 0.0; cr, sr = math.cos(rot), math.sin(rot)
-            I.schatten(R, cam, [(px + x * cr - y * sr, FY + x * sr + y * cr, 0.0, 0.40 if key != "andreas" else 0.30) for key, x, y in self.LAY], 0.45)
-        if ta < C_BEHIND: R.draw(self.stand, I.place(FX, FY, 0, math.pi), glow=hl((926.9, 930.7), (935.1, 938.6)))
-        elif ta < C_BACK: R.draw(self.stand, I.place(FX, FY, 0, 0.0), glow=hl((946.8, 948.6)))
+            I.schatten(R, cam, [(px + x * cr - y * sr, FY + x * sr + y * cr, 0.0, 0.40 if key != "andreas" else 0.30) for key, x, y in (self.LAY_S if ta < C_BACK else self.LAY)], 0.45)
+        st = self.stand[int(t / self.T_LEB * self.N_LEB) % self.N_LEB]
+        if ta < C_BEHIND: R.draw(st, I.place(FX, FY, 0, math.pi), glow=hl((926.9, 930.7), (935.1, 938.6)))
+        elif ta < C_BACK: R.draw(st, I.place(FX, FY, 0, 0.0), glow=hl((946.8, 948.6)))
         elif ta < C_WIRE:
             weg = V_SN * (ta - C_BACK) + 3.0
             for i, (key, x, y) in enumerate(self.LAY):
@@ -181,7 +192,7 @@ class Drinnen:
         # Suchscheinwerfer: Lichtkegel vom Turm, Lampe
         if near and ta < C_GLOW:
             tw = TW2 if C_BACK <= ta < C_WIRE else TW                                 # auf dem Rueckweg leuchtet der Turm noerdlich von ihnen
-            if not (C_BACK <= ta < C_WIRE): self.cone(tw, S, 7.0, 0.085 if ta < C_NEAR else 0.05)   # nah an der Kamera nur der Lichtfleck am Boden
+            if not (C_BACK <= ta < C_WIRE): self.weich(tw, S, 4.6, (0.085 if ta < C_BEHIND else 0.06 if ta < C_NEAR else 0.05))   # nah an der Kamera nur der Lichtfleck am Boden; schmaler und mit weichem Rand
             R.draw(R.instances(self.mark, np.array([[*tw, 0.45, 1.0, 0.95, 0.8]], np.float32)), emis=4.0, lit=0)
         # Schrift: nur Benennungen (Datum, Blickrichtung, Bauteile, Zahlen) – alles andere zeigt das Modell
         if ta < C_AHEAD:

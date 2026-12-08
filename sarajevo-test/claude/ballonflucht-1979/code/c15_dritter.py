@@ -369,7 +369,7 @@ class Dritter:
             o.tag(self.kg, "GÜNTER", P(C_SEW + 0.4, 1196.6), -150, -80, 24, TEXT)
             o.text((W / 2, 948), "MORE THAN 6 KM OF THREAD", "Inter-Bold.otf", 30, AMBER, P(1200.9, 1203.6), "m", 3.0)
             # Zeitstrahl: wo sind wir? Nach dem Fund (20. Juli) und der Zeitungsseite (Mitte August); die Jetzt-Marke wandert in den Spaetsommer
-            Z.zeitstrahl(o, ta, 1193.0, 1200.4, [Z.M("flug2", 1193.3), Z.M("fund", 1193.8), Z.M("zeitung", 1194.3)], jetzt=(Z.D["juli_e"], Z.dez(1979, 9, 8), 1194.6, 1199.6, "NOW"), von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 10, 15))
+            Z.zeitstrahl(o, ta, 1193.0, 1200.4, [Z.M("flug2", 1193.3), Z.M("fund", 1193.8), Z.M("zeitung", 1194.3)], jetzt=(Z.D["juli_e"], Z.dez(1979, 9, 8), 1194.6, 1199.6, "AUGUST – SEPTEMBER 1979"), von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 10, 15))
         if not (1192.8 < ta < 1200.8): o.note("Attic, sewing machine and figure are generic models – not the real room or person · fabric colours assumed", P((C_LAST if last else 1200.8) - 0.3, (C_PACK if last else C_BAL) + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
