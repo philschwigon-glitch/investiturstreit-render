@@ -464,7 +464,7 @@ class Zweiter(Schnitte):
         R.line(self.scale20, AMBER, 2.0, pulse(ta, 772.6, 776.6), 1.6, depth=False)
         p = cam.px((13.0, -2.0, mo.MOUTH_Z + 10.0))
         if p: o.text((p[0] + 20, p[1] - 16), "20 M", "InterDisplay-Bold.otf", 34, AMBER, pulse(ta, 772.8, 776.6), "l", 1.0)
-        o.tag((6.5 * SC, 0.0, 12.0), "UP IN 5 MINUTES", pulse(ta, 769.6, 772.2), 150, -30, 22, TEXT)
+        o.tag((6.5 * SC, 0.0, 12.0), "5 MINUTES", pulse(ta, 769.6, 772.2), 150, -30, 22, TEXT)
         o.tag((0.0, 0.0, 2.75), "BURNER", pulse(ta, 779.3, 781.3), 150, -70, 22, AMBER)
         o.tag(self.cl[0][1][0][:2] + (1.95,), "8 PEOPLE", pulse(ta, 783.4, 785.0), 120, -70, 22, AMBER, dot=False)
         o.note("Symbolic scene · second balloon: shape and colours assumed · who stood where is assumed · test site not documented", pulse(ta, C_CLEAR + 0.5, TL0 - 0.2))

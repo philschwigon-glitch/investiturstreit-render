@@ -76,14 +76,20 @@ class Juli(Schnitte):
         g = Geo(); stand(g, "peter", self.p0[0], self.p0[1], self.pang, arms=((0.2, 0.3), (0.2, 0.3)), turn=0.3, nod=-0.1); self.peter_s = R.mesh(g)
         self.zy, gs = I.gangphasen("peter", 12, "schleichen"); self.peter_w = [R.mesh(q) for q in gs]                                  # schleicht geduckt (Gehzyklus)
         x, y = self.p1; g = Geo(); stand(g, "peter", x, y, self.pang, kneel=True, lean=0.35, nod=0.55, reach=(zu((BAG[0] - 0.12, BAG[1] + 0.16, 0.16), x, y, self.pang), None), arms=((0.8, 1.0), (0.8, 1.0))); self.peter_k = R.mesh(g)
-        g = Geo(); paper = (0.74, 0.64, 0.46); sub = Geo()                           # zerknuellte Papiertuete: verformter Ballen, Falz, angedeuteter Aufdruck (nicht lesbar)
-        P = np.zeros((9, 16, 3)); r2 = np.random.default_rng(5)
-        for i in range(9):
-            for j in range(16):
-                th = math.pi * (i / 8.0 - 0.5); ph = 2 * math.pi * j / 16; k = 1.0 + 0.22 * r2.uniform(-1, 1) * math.cos(th)
-                P[i, j] = (0.17 * k * math.cos(th) * math.cos(ph), 0.11 * k * math.cos(th) * math.sin(ph), 0.065 + 0.062 * math.sin(th) * (1.0 + 0.3 * r2.uniform(-1, 1) * math.cos(th)))
-        I.gitter(sub, P.transpose(1, 0, 2), paper, wrap=True); I.rbox(sub, (0.10, -0.07, 0.035), (0.235, 0.06, 0.10), tuple(c * 0.84 for c in paper), 0.015)
-        for k, (x0, x1) in enumerate(((-0.09, 0.05), (-0.09, 0.01), (-0.09, 0.03))): sub.box((x0, 0.030 - 0.036 * k, 0.10), (x1, 0.046 - 0.036 * k, 0.136 - 0.006 * abs(k - 1)), (0.50, 0.14, 0.11))
+        g = Geo(); paper = (0.74, 0.64, 0.46); sub = Geo()                           # zerknitterte Papiertuete, flach liegend: Boden-Falz, Knitterwellen, gezackter Rand, angedeuteter Aufdruck (nicht lesbar)
+        r2 = np.random.default_rng(5); nx, ny = 15, 9; P = np.zeros((nx, ny, 3))
+        for i in range(nx):
+            for j in range(ny):
+                u, v = i / (nx - 1.0), j / (ny - 1.0); x = -0.19 + 0.38 * u; y = (-0.115 + 0.23 * v) * (1.0 - 0.10 * u)
+                rand = min(v, 1 - v) * 2.0; z = 0.012 + (0.050 - 0.026 * u) * rand ** 0.5 + 0.012 * math.sin(9.0 * u + 3.0 * v) * rand + 0.006 * r2.uniform(-1, 1) * rand
+                if i == nx - 1: x += 0.012 * (j % 2)                                  # gezackter Oeffnungsrand
+                P[i, j] = (x, y, z)
+        I.gitter(sub, P, paper); I.rbox(sub, (-0.215, -0.118, 0.0), (-0.165, 0.118, 0.034), tuple(c * 0.86 for c in paper), 0.012)       # gefalteter Boden
+        sub.box((-0.19, -0.115, 0.0), (0.19, 0.115, 0.010), tuple(c * 0.80 for c in paper))
+        dr = (0.36, 0.13, 0.10)                                                      # Aufdruck: Kringel (Brezel-Zeichen) und drei Zeilen, 8 mm ueber dem Papier
+        for k in range(10):
+            a = 2 * math.pi * k / 10; sub.box((-0.075 + 0.030 * math.cos(a) - 0.008, 0.030 * math.sin(a) - 0.008, 0.066), (-0.075 + 0.030 * math.cos(a) + 0.008, 0.030 * math.sin(a) + 0.008, 0.072), dr)
+        for k, (y0, ln) in enumerate(((0.040, 0.13), (0.004, 0.10), (-0.032, 0.115))): sub.box((-0.02, y0 - 0.009, 0.058 - 0.004 * k), (-0.02 + ln, y0 + 0.009, 0.066 - 0.004 * k), dr)
         mo._put(g, sub, BAG[0], BAG[1], 0.0, 0.5); self.bag = R.mesh(g)
         g = Geo()                                                                   # Waldboden: Farn, Wurzeln, ein liegender Stamm
         for _ in range(60):
