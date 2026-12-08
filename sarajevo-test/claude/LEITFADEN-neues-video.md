@@ -91,3 +91,27 @@ Rückmeldung warten. Zu jeder Lieferung eine ehrliche Liste: geändert / angenom
 - Helle Textzeilen über hellen Flächen; Schrift, durch die Lichtkegel schneiden – dunkle Platte darunter.
 - Zahlen aus dem Gedächtnis: immer gegen eine Quelle prüfen und im Bild die Quelle nennen.
 - Polling ohne Ende bei einem klaren Fehler: Ursache benennen, anhalten, neu ansetzen.
+
+## 7. Aus der letzten Rückmeldung (Runde 6, „finales Feedback“) – von Anfang an mitdenken
+
+Wortlaut: `ballonflucht-1979/quellen/rueckmeldung-6.md`. Der Nutzer ordnet nach Priorität: 1 Schnitt/Rhythmus, 2 Ton, 3 Fakten,
+danach 4–6 Politur (Körperlogik, Licht/Look, Grafik).
+
+- **Rhythmus:** Keine Einstellung länger als etwa 8–10 s auf demselben Motiv; lange Passagen (Behörde, Stadtflug) mit den
+  Hauptfiguren gegenschneiden. Der Höhepunkt bekommt Zeit: mehrere Einstellungen, danach 1–2 s Stille. Nach emotionalen Sätzen
+  (Ankunft, Opferzahlen) eine kurze Bildpause ohne Sprecher. Am Ende 15–20 s ruhiges Schlussbild mit Platz für Endkarten.
+- **Bogen schließen:** Schlussbild greift das Intro auf. Das Hauptmotiv ist ab dem ersten Bild zu sehen.
+- **Laufende Anzeigen**, wo sie Spannung tragen (Flugzeit-Uhr, Höhe), gerafft und als gerafft gekennzeichnet.
+- **Vergleiche zeigen:** Größen und Strecken als maßstäbliche Gegenstände nebeneinander (Tennisplätze, Gebäude, Erde/Mond),
+  aufs Wort eingeblendet. Passt der Sprechertext nicht zur Karte, nicht den Maßstab verbiegen – dem Nutzer Varianten vorlegen.
+- **Uhrzeiten und Zahlen** nur zeigen, wenn Sprecher oder Quelle sie tragen; sonst „≈“ und „times approximate“.
+- **Körperlogik (wurde am häufigsten bemängelt):** Reifen auf der Straße, Bodenschatten unter allem, leichtes Federn; Schritte
+  passend zum Weg, Fußspuren am Aufsetzpunkt; Hände greifen, was sie halten; nichts geht durch Zäune, Bäume oder Möbel.
+- **Mikrobewegungen:** Figuren in Standszenen atmen, nicken, drehen den Kopf (kleine Ausschläge, eigene Phase je Figur);
+  Körpersprache trägt die Stimmung (eng stehen, zusammensinken, aufhorchen).
+- **Licht und Look:** warmes Licht von Lampe/Ofen/Brenner auf Gesichtern und Schultern, kühles Licht für Behörde und Zelle;
+  Lichtkegel weich auslaufend statt harter Dreiecke; nichts ins Weiße überstrahlen. Leere Böden mit Gras, Steinen, Laub füllen.
+- **Grafik:** gezeichnete Bilder und Papier (Zeitschrift) liegen IN der Szene und bekommen deren Licht, kein weißes Rechteck.
+  Text immer auf dunkler Platte, wenn dahinter Helles liegt. Zeitstrahl überall in gleicher Lage und Größe, ohne „NOW“.
+- **Was der Nutzer ausdrücklich gelobt hat** (als Maßstab): Querschnitt der Grenzanlage, Stoffprobe über Kerzen, Gefängnis mit
+  Lichterband, Stromleitung mit Höhenangabe, Stille vor dem Brenner, Ballon hoch über der glühenden Grenze, Zeitstrahl, Panzer mit Datum.
