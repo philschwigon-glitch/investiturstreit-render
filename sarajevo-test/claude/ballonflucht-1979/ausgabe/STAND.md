@@ -3,4 +3,4 @@
 Dateien, die hier aufgefuehrt sind, zeigen die Fassung nach Rueckmeldung 4/5 (Runde 5), 1080p, vertont. Alle anderen probe-*.mp4 zeigen noch den Stand davor.
 Eine Szene, die hier steht, muss die neue Sitzung nicht noch einmal rendern (ausser nach Aenderungen am Code).
 
-- c06_poessneck -> ausgabe/probe-poessneck.mp4: Fassung Runde 5, 2511 Bilder (Soll 2511)
+- c06_poessneck -> ausgabe/probe-poessneck.mp4: Fassung Runde 5 (neue Sitzung), 2511 Bilder (Soll 2511)
