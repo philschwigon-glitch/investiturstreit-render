@@ -12,7 +12,7 @@ import berg as B
 
 E = 0.525
 MARMOR = (0.84, 0.83, 0.79); STEIN = B.STEIN; STEIN_D = (0.74, 0.69, 0.58); PFLASTER = (0.80, 0.76, 0.67); GOLD = (1.0, 0.78, 0.30); BLATTGOLD = (0.78, 0.58, 0.24)
-BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.42, 0.28, 0.18); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
+BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.38, 0.30, 0.24); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
 SW, SO, NO, NW = L.ECKEN
 KANTEN = dict(S=(SW, SO), O=(SO, NO), N=(NO, NW), W=(NW, SW))
 HT = 30 * E                 # Tiefe der Doppelhallen (Bell. 5,190: 30 Ellen)
@@ -83,7 +83,7 @@ def pflaster(seed=2, feld=1.5):
     """Hofpflaster in Platten (Josephus: bunt gepflastert; Toene zurueckhaltend), unter den Daechern dunkler; Schaechte ausgespart."""
     g = Geo(); rng = np.random.default_rng(seed); xs = np.arange(-165, 165, feld); ys = np.arange(-252, 252, feld); X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2)
     ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2); X, Y = X[ok], Y[ok]; h = feld / 2
-    ton = np.array(PFLASTER) * rng.uniform(0.93, 1.05, (len(X), 1)) * np.where(rng.random((len(X), 1)) < 0.10, np.array([[1.0, 0.96, 0.91]]), 1.0)
+    ton = np.array(PFLASTER) * rng.uniform(0.965, 1.03, (len(X), 1)) * np.where(rng.random((len(X), 1)) < 0.10, np.array([[1.0, 0.96, 0.91]]), 1.0)
     pass
     Q = np.stack([np.stack([X - h, Y - h, 0 * X], 1), np.stack([X + h, Y - h, 0 * X], 1), np.stack([X + h, Y + h, 0 * X], 1), np.stack([X - h, Y + h, 0 * X], 1)], 1)
     g.quads(Q, ton); return g

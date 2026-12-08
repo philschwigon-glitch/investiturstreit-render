@@ -168,15 +168,28 @@ class Geo:
         return np.concatenate([np.concatenate(self.p), np.concatenate(self.n), np.concatenate(self.c), np.concatenate(self.e)[:, None]], 1).astype(np.float32)
 
 # ---------------------------------------------------------------------------------------------------------
+# Gemeinsame Atmosphaere (Himmel ohne Wolken; dieselbe Funktion faerbt den Dunst, damit Ferne und Himmel ineinander uebergehen)
+ATMO = """
+uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 zenith; uniform vec3 fogCol; uniform vec3 hazeCol; uniform float hazeAmt;
+vec3 atmo(vec3 d){
+  float h = clamp(d.z, 0.0, 1.0);
+  vec3 c = mix(fogCol, zenith, 1.0 - exp(-h * 4.2));
+  float s = max(dot(d, sunDir), 0.0);
+  c += hazeCol * hazeAmt * (0.16 * pow(s, 3.0) + 0.40 * pow(s, 14.0) + 0.9 * pow(s, 90.0)) * (1.0 - 0.6 * h);
+  return c;
+}
+"""
 VS = """#version 330
-uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0;
+uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0; uniform float time; uniform float sway;
 in vec3 p; in vec3 n; in vec3 c; in float e;
 in vec4 inst;          // je Exemplar: Ort xyz, Groesse (0 = kein Exemplar)
-in vec3 tint;
+in vec3 tint; in float irot;   // Toenung, Drehung um die Hochachse
 uniform bool instanced; uniform vec3 hideA; uniform vec3 hideB; uniform float hideR;
 out vec3 vp; out vec3 vn; out vec3 vc; out float ve;
+const vec3 PAL[10] = vec3[10](vec3(0.86,0.80,0.68), vec3(0.80,0.72,0.58), vec3(0.72,0.62,0.48), vec3(0.93,0.90,0.84), vec3(0.64,0.54,0.43), vec3(0.42,0.34,0.27),
+                              vec3(0.82,0.60,0.30), vec3(0.25,0.27,0.41), vec3(0.44,0.48,0.30), vec3(0.62,0.25,0.22));
 void main(){
-  vec3 q = p; vec3 col = c;
+  vec3 q = p; vec3 col = c; vec3 nn = n;
   if (instanced) {
     float k = 1.0;
     if (hideR > 0.0) {                                   // Exemplare nahe der Sichtlinie Kamera -> Ziel schrumpfen
@@ -184,45 +197,81 @@ void main(){
       float u = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
       float dl = length(ap - ab * u);
       k = smoothstep(hideR * 0.55, hideR, dl);
-      k = max(k, smoothstep(0.80, 1.0, u) * 0.0);
     }
-    q = p * inst.w * k + inst.xyz; col = c * tint;
+    vec3 pp = p;
+    if (sway > 0.0) {                                    // Leben in der Menge: Kopf dreht sich langsam, Koerper verlagert das Gewicht
+      float ph = fract(sin(dot(inst.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+      float w1 = 0.35 + 0.30 * fract(ph * 3.7), w2 = 0.55 + 0.35 * fract(ph * 5.1);
+      float a = sway * 0.42 * sin(time * w1 + ph) * smoothstep(1.43, 1.52, pp.z);
+      float ca = cos(a), sa = sin(a); pp.xy = vec2(ca * pp.x - sa * pp.y, sa * pp.x + ca * pp.y); nn.xy = vec2(ca * nn.x - sa * nn.y, sa * nn.x + ca * nn.y);
+      float hz = max(pp.z - 0.05, 0.0);
+      pp.y += sway * 0.016 * sin(time * w2 + ph * 2.0) * hz; pp.x += sway * 0.010 * sin(time * w2 * 0.7 + ph * 4.0) * hz;
+    }
+    float cr = cos(irot), sr = sin(irot);
+    pp.xy = vec2(cr * pp.x - sr * pp.y, sr * pp.x + cr * pp.y); nn.xy = vec2(cr * nn.x - sr * nn.y, sr * nn.x + cr * nn.y);
+    q = pp * inst.w * k + inst.xyz;
+    if (c.r >= 3.5) {                                    // Marke: Mantel -> Farbe aus der Palette (je Exemplar fest)
+      float h = fract(sin(dot(inst.xy, vec2(39.3468, 11.135))) * 24634.6345); int j = int(h * 10.0);
+      col = (c - 4.0) * PAL[j];
+    } else if (c.r >= 1.5) col = c - 2.0;                // Marke: feste Farbe (Haut, Haar)
+    else col = c * tint;
   }
   vec4 w = M * vec4(q, 1.0);
   w.z = z0 + (w.z - z0) * zs;
-  vp = w.xyz; vn = mat3(M) * n; vc = col; ve = e;
+  vp = w.xyz; vn = mat3(M) * nn; vc = col; ve = e;
   gl_Position = VP * w;
 }"""
 FS = """#version 330
-uniform vec3 eye; uniform vec3 sunDir; uniform vec3 sunCol; uniform vec3 skyCol; uniform vec3 gndCol;
-uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis; uniform float lit;
+uniform vec3 eye; uniform vec3 skyCol; uniform vec3 gndCol;
+uniform float fogD; uniform float fogH; uniform float fogZ; uniform float alpha; uniform float emis; uniform float lit;
 uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
 uniform vec3 addc;                             // Aufleuchten (wird addiert, mit Randbetonung)
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
-uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
+uniform float inn;                             // 0 = Aussenszenen; > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
+uniform float korn;                            // feine Unruhe der Oberflaeche (Stein, Stoff), 0 = aus
+uniform float stoff;                           // Durchlicht an Stoffkanten im Gegenlicht
+uniform float weich;                           // > 0: Rauch/Dunstballen – zum Rand hin durchsichtig, ohne Flaechenschatten
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
-uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunOn; uniform float sunSoft;   // Sonnenschatten (Aussenszenen), siehe Renderer.sonne()
-const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
-                             vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
+uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunOn; uniform float sunSoft; uniform float sunOff;    // Sonnenschatten weit
+uniform mat4 sunVP2; uniform sampler2DShadow sunTex2; uniform float sunOn2; uniform float sunSoft2; uniform float sunOff2; // Sonnenschatten nah (fein)
+""" + ATMO + """
+const vec2 PD[16] = vec2[16](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
+                             vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598),
+                             vec2(0.05,0.28), vec2(-0.45,0.05), vec2(0.21,-0.33), vec2(-0.08,-0.62));
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
 out vec4 f;
+float h13(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x){ vec3 i = floor(x), w = fract(x); w = w * w * (3.0 - 2.0 * w);
+  return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), w.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), w.x), w.y),
+             mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), w.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), w.x), w.y), w.z); }
+float pcf(sampler2DShadow tex, vec3 u, float rad, mat2 rot){ float acc = 0.0; for (int k = 0; k < 16; k++) acc += texture(tex, vec3(u.xy + rot * PD[k] * rad, u.z)); return acc / 16.0; }
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
-  float sunSh = 1.0;
-  if (sunOn > 0.0) {                                        // Schattenkarte der Sonne (orthografisch): 12 weiche Proben
-    float nl0 = dot(N, sunDir);
-    vec4 s = sunVP * vec4(vp + N * (0.10 + 0.25 * (1.0 - clamp(nl0, 0.0, 1.0))), 1.0); vec3 u = s.xyz * 0.5 + 0.5;
-    if (u.x > 0.001 && u.x < 0.999 && u.y > 0.001 && u.y < 0.999 && u.z < 1.0) {
-      float acc = 0.0; for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - 0.0006));
-      sunSh = mix(1.0, acc / 12.0, sunOn);
+  vec3 V = normalize(eye - vp);
+  float sunSh = 1.0; float nl0 = dot(N, sunDir);
+  if (sunOn + sunOn2 > 0.0) {
+    float ra = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); mat2 rot = mat2(cos(ra), -sin(ra), sin(ra), cos(ra));
+    float sl = 1.0 - clamp(nl0, 0.0, 1.0); bool done = false;
+    if (sunOn2 > 0.0) {
+      vec4 s = sunVP2 * vec4(vp + N * sunOff2 * (0.4 + 1.6 * sl), 1.0); vec3 u = s.xyz * 0.5 + 0.5;
+      if (u.x > 0.02 && u.x < 0.98 && u.y > 0.02 && u.y < 0.98 && u.z < 1.0 && u.z > 0.0) { sunSh = pcf(sunTex2, vec3(u.xy, u.z - 0.00015), sunSoft2, rot); done = true; }
+    }
+    if (!done && sunOn > 0.0) {
+      vec4 s = sunVP * vec4(vp + N * sunOff * (0.4 + 1.6 * sl), 1.0); vec3 u = s.xyz * 0.5 + 0.5;
+      if (u.x > 0.001 && u.x < 0.999 && u.y > 0.001 && u.y < 0.999 && u.z < 1.0) sunSh = pcf(sunTex, vec3(u.xy, u.z - 0.0005), sunSoft, rot);
     }
   }
-  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) * (0.82 + 0.18 * sunSh) + sunCol * max(dot(N, sunDir), 0.0) * sunSh;
-  float sh0 = 1.0; float rimI = 0.0;
+  float wrapS = clamp((nl0 + 0.22) / 1.22, 0.0, 1.0);                                  // umgreifendes Sonnenlicht: weiche Schattengrenze
+  vec3 amb = mix(gndCol, skyCol, N.z * 0.5 + 0.5);
+  amb += gndCol * 0.55 * sunSh * max(-N.z * 0.4 + 0.25, 0.0);                          // warmes Rueckstrahlen vom besonnten Boden
+  vec3 L = amb + sunCol * wrapS * wrapS * sunSh;
+  if (weich > 0.0) L = amb * 1.4 + sunCol * (0.30 + 0.5 * pow(max(dot(-V, sunDir), 0.0), 3.0));
+  float rimF = 1.0 - abs(dot(N, V)); float rim3 = rimF * rimF * rimF;
+  vec3 durch = sunCol * stoff * rim3 * (0.25 + 0.75 * sunSh) * pow(max(dot(-V, sunDir), 0.0), 2.0) * 1.3 * exp(-length(eye - vp) / 55.0);      // Stoff leuchtet an der Kante im Gegenlicht
+  float sh0 = 1.0; float rimI = rim3;
   if (inn > 0.0) {
     L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
-    rimI = 1.0 - abs(dot(N, normalize(eye - vp))); rimI = rimI * rimI * rimI;
-    if (shOn > 0.0) {                                      // Schattenkarte des Lichts 0: 12 weiche Proben, Tiefe folgt der Empfaengerflaeche
+    if (shOn > 0.0) {                                      // Schattenkarte des Lichts 0
       vec3 ld0 = normalize(pl[0].xyz - vp);
       vec4 s = shVP * vec4(vp + N * 0.022 + ld0 * 0.012, 1.0);
       vec3 u = s.xyz / max(s.w, 1e-4) * 0.5 + 0.5; vec3 ux = dFdx(u), uy = dFdy(u);
@@ -230,8 +279,8 @@ void main(){
         float det = ux.x * uy.y - ux.y * uy.x; vec2 dz = vec2(0.0);
         if (abs(det) > 1e-12) dz = vec2(uy.y * ux.z - ux.y * uy.z, ux.x * uy.z - uy.x * ux.z) / det;
         float rad = shSoft / s.w; float acc = 0.0;
-        for (int k = 0; k < 12; k++) { vec2 o = PD[k] * rad; acc += texture(shTex, vec3(u.xy + o, u.z + clamp(dot(o, dz), -0.02, 0.02))); }
-        sh0 = mix(1.0, acc / 12.0, shOn);
+        for (int k = 0; k < 16; k++) { vec2 o = PD[k] * rad; acc += texture(shTex, vec3(u.xy + o, u.z + clamp(dot(o, dz), -0.02, 0.02))); }
+        sh0 = mix(1.0, acc / 16.0, shOn);
       }
     }
   }
@@ -239,21 +288,24 @@ void main(){
     vec3 d = pl[i].xyz - vp; float r = length(d);
     float a = clamp(1.0 - r / pl[i].w, 0.0, 1.0); float nl = dot(N, d / max(r, 1e-4));
     float k = a * a * (0.35 + 0.65 * max(nl, 0.0));
-    if (inn > 0.0) {                                       // Innenlicht: weicherer Abfall, umgreifendes Licht, Schatten, Randaufhellung
+    if (inn > 0.0) {
       float sh = (i == 0) ? sh0 : 1.0; float wrap = clamp((nl + 0.25) / 1.25, 0.0, 1.0);
       float kn = a * (0.28 + 0.72 * a) * (0.10 + (0.20 + 0.10 * rimI) * (0.4 + 0.6 * sh) + 0.74 * wrap * sh);
       k = mix(k, kn, inn);
     }
     L += plc[i] * k;
   }
-  vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
-  vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
-  float dist = length(vp - eye);
-  float rim = 1.0 - abs(dot(N, normalize(eye - vp)));
-  col += addc * (0.55 + 0.9 * rim * rim);
-  float fg = 1.0 - exp(-dist * fogD);
-  col = mix(col, fogCol, fg * lit);
-  f = vec4(col, alpha);
+  vec3 base = pow(max(mix(vc, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
+  if (korn > 0.0) { float g = vnoise(vp * 1.7) * 0.6 + vnoise(vp * 9.0) * 0.4; base *= 1.0 + korn * (g - 0.5); }
+  vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis + (mix(base, vec3(dot(base, vec3(0.333))), 0.7) + 0.015) * durch * lit;
+  col += pow(addc, vec3(2.2)) * (0.55 + 0.9 * rimF * rimF) * 2.0;
+  vec3 v = vp - eye; float dist = length(v); vec3 vd = v / max(dist, 1e-4);            // Hoehendunst: dicht in den Taelern, duenn oben
+  float bz = fogH * v.z; float od = fogD * exp(clamp(-fogH * (eye.z - fogZ), -8.0, 8.0)) * dist * (abs(bz) > 1e-3 ? (1.0 - exp(-bz)) / bz : 1.0);
+  float fg = 1.0 - exp(-od);
+  vec3 fc = atmo(normalize(vec3(vd.xy, max(vd.z, 0.0) * 0.35 + 0.03)));
+  col = mix(col, fc, fg * lit);
+  float al = alpha; if (weich > 0.0) al *= pow(abs(dot(N, V)), weich);
+  f = vec4(col, al);
 }"""
 # Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
 LVS = """#version 330
@@ -285,20 +337,38 @@ void main(){
   if (vs > s_to || vs < s_from) discard;
   if (dash > 0.0 && mod(vs, dash * 2.0) > dash) discard;
   float edge = 1.0 - smoothstep(0.55, 1.0, abs(vside));
-  f = vec4(col * emis, alpha * edge);
+  f = vec4(pow(col, vec3(2.2)) * emis * 1.6, alpha * edge);
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
-SHI_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; in vec4 inst; void main(){ gl_Position = VP * (M * vec4(p * inst.w + inst.xyz, 1.0)); }"
+SHI_VS = """#version 330
+uniform mat4 VP; uniform mat4 M; in vec3 p; in vec4 inst; in float irot;
+void main(){ float c = cos(irot), s = sin(irot); vec3 q = vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); gl_Position = VP * (M * vec4(q * inst.w + inst.xyz, 1.0)); }"""
 SH_FS = "#version 330\nvoid main(){}"
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
-uniform mat4 iVP; uniform vec3 eye; uniform vec3 fogCol; uniform vec3 zenith; uniform float stars; uniform float amount;
+uniform mat4 iVP; uniform vec3 eye; uniform float stars; uniform float amount; uniform float wolken; uniform float time; uniform vec3 wolkeCol;
+""" + ATMO + """
 in vec2 uv; out vec4 f;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 x){ vec2 i = floor(x), w = fract(x); w = w * w * (3.0 - 2.0 * w); return mix(mix(h2(i), h2(i + vec2(1, 0)), w.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), w.x), w.y); }
+float fbm(vec2 x){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n2(x); x = x * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return s; }
 void main(){
   vec4 w = iVP * vec4(uv, 1.0, 1.0); vec3 d = normalize(w.xyz / w.w - eye);
-  float h = clamp(d.z, 0.0, 1.0);
-  vec3 col = mix(fogCol, zenith, pow(h, 0.6));
+  vec3 col = atmo(d);
+  float sd = max(dot(d, sunDir), 0.0);
+  col += sunCol * (smoothstep(0.99975, 0.99990, sd) * 8.0 + pow(sd, 2500.0) * 1.2) * hazeAmt;                 // Sonnenscheibe und Hof
+  if (wolken > 0.0 && d.z > 0.0) {                                                                         // gemalte Wolken: weiche Baender, zur Sonne hin warm, Unterseiten lavendel
+    vec2 q = d.xy / (d.z + 0.22) * 0.9 + vec2(time * 0.003, 0.0);
+    vec2 qq = q + 0.8 * vec2(fbm(q * 0.7 + 3.1), fbm(q * 0.7 - 7.7));
+    float c1 = fbm(qq * vec2(0.50, 1.10));
+    float dens = smoothstep(0.46, 0.66, c1) * wolken * smoothstep(0.02, 0.14, d.z);
+    float c2 = fbm(qq * vec2(0.50, 1.10) + normalize(sunDir.xy) * 0.16);
+    float licht = clamp(0.5 + 3.0 * (c1 - c2), 0.0, 1.0);
+    vec3 hell = wolkeCol * (0.80 + 0.9 * pow(sd, 3.0)) + sunCol * 0.10 * pow(sd, 2.0);
+    vec3 schatt = mix(zenith, fogCol, 0.50) * vec3(0.92, 0.84, 1.02);
+    col = mix(col, mix(schatt, hell, licht), dens * 0.90);
+  }
   vec3 g = floor(d * 260.0); float s = hash(g);
   vec3 c = (g + 0.5) / 260.0; float tw = smoothstep(0.004, 0.0, length(d - normalize(c)) - 0.0005);
   col += vec3(0.75, 0.82, 1.0) * step(0.9975, s) * tw * stars * smoothstep(0.03, 0.25, d.z) * (0.4 + 0.6 * hash(g + 3.0));
@@ -311,23 +381,106 @@ void main(){ vec3 c = texture(tex, uv).rgb; float l = max(c.r, max(c.g, c.b)); f
 BLUR_FS = """#version 330
 uniform sampler2D tex; uniform vec2 dir; in vec2 uv; out vec4 f;
 void main(){
-  vec3 c = texture(tex, uv).rgb * 0.227027;
-  c += (texture(tex, uv + dir * 1.3846).rgb + texture(tex, uv - dir * 1.3846).rgb) * 0.316216;
-  c += (texture(tex, uv + dir * 3.2308).rgb + texture(tex, uv - dir * 3.2308).rgb) * 0.070270;
-  f = vec4(c, 1.0);
+  vec4 c = texture(tex, uv) * 0.227027;
+  c += (texture(tex, uv + dir * 1.3846) + texture(tex, uv - dir * 1.3846)) * 0.316216;
+  c += (texture(tex, uv + dir * 3.2308) + texture(tex, uv - dir * 3.2308)) * 0.070270;
+  f = c;
+}"""
+# Umgebungsverdeckung aus dem Tiefenbild (halbe Aufloesung): Fuesse, Saeume, Hausfuesse bekommen Bodenkontakt
+AO_FS = """#version 330
+uniform sampler2D dep; uniform mat4 P; uniform mat4 iP; uniform float rad0; uniform vec2 res;
+in vec2 uv; out vec4 f;
+vec3 vpos(vec2 u){ float d = texture(dep, u).r; vec4 q = iP * vec4(u * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
+const vec3 K[12] = vec3[12](vec3(0.31,0.12,0.22), vec3(-0.28,0.33,0.18), vec3(0.10,-0.42,0.30), vec3(-0.44,-0.20,0.36), vec3(0.55,0.30,0.48), vec3(-0.12,0.62,0.42),
+                            vec3(0.20,-0.15,0.72), vec3(-0.66,0.14,0.55), vec3(0.42,-0.60,0.52), vec3(-0.30,-0.58,0.70), vec3(0.74,-0.08,0.60), vec3(0.05,0.36,0.90));
+void main(){
+  float d0 = texture(dep, uv).r; if (d0 >= 0.99999) { f = vec4(1.0); return; }
+  vec3 p = vpos(uv); vec2 px = 1.0 / res;
+  vec3 dx1 = vpos(uv + vec2(px.x, 0)) - p, dx2 = p - vpos(uv - vec2(px.x, 0)); vec3 dy1 = vpos(uv + vec2(0, px.y)) - p, dy2 = p - vpos(uv - vec2(0, px.y));
+  vec3 dx = abs(dx1.z) < abs(dx2.z) ? dx1 : dx2; vec3 dy = abs(dy1.z) < abs(dy2.z) ? dy1 : dy2;
+  vec3 n = normalize(cross(dx, dy)); if (dot(n, p) > 0.0) n = -n;
+  float rad = max(rad0, 0.022 * -p.z);
+  float ra = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 rv = vec3(cos(ra), sin(ra), 0.0); vec3 t = normalize(rv - n * dot(rv, n)); vec3 b = cross(n, t);
+  float occ = 0.0;
+  for (int i = 0; i < 12; i++) {
+    vec3 s = p + (t * K[i].x + b * K[i].y + n * K[i].z) * rad;
+    vec4 q = P * vec4(s, 1.0); vec2 u2 = q.xy / q.w * 0.5 + 0.5;
+    float sz = vpos(u2).z;
+    occ += step(s.z + rad * 0.04, sz) * smoothstep(0.0, 1.0, rad / max(abs(p.z - sz), 1e-4));
+  }
+  f = vec4(vec3(1.0 - occ / 12.0), 1.0);
+}"""
+AOB_FS = """#version 330
+uniform sampler2D tex; uniform sampler2D dep; uniform vec2 dir; in vec2 uv; out vec4 f;
+void main(){
+  float d0 = texture(dep, uv).r; float acc = 0.0, wsum = 0.0;
+  float z0 = 1.0 / max(1.0 - d0, 1e-7);
+  for (int i = -3; i <= 3; i++) { vec2 u = uv + dir * float(i); float z = 1.0 / max(1.0 - texture(dep, u).r, 1e-7); float w = exp(-abs(z - z0) / (0.04 * z0)); acc += texture(tex, u).r * w; wsum += w; }
+  f = vec4(vec3(acc / wsum), 1.0);
+}"""
+# Lichtstrahlen im Dunst: je Bildpunkt (Viertelaufloesung) entlang des Sehstrahls durch die Sonnenschattenkarte gehen
+VOL_FS = """#version 330
+uniform sampler2D dep; uniform mat4 iVP; uniform vec3 eye; uniform vec3 sunDir;
+uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunOn; uniform mat4 sunVP2; uniform sampler2DShadow sunTex2; uniform float sunOn2;
+uniform float fogD; uniform float fogH; uniform float fogZ; uniform float weit;
+in vec2 uv; out vec4 f;
+void main(){
+  float d = texture(dep, uv).r; vec4 w = iVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); vec3 p = w.xyz / w.w;
+  vec3 v = p - eye; float L = min(length(v), weit); vec3 vd = normalize(v);
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  const int NS = 28; float acc = 0.0; float trans = 1.0; float ds = L / float(NS);
+  for (int i = 0; i < NS; i++) {
+    vec3 q = eye + vd * ds * (float(i) + jit);
+    float sh = 1.0; bool done = false;
+    if (sunOn2 > 0.0) { vec4 s = sunVP2 * vec4(q, 1.0); vec3 u = s.xyz * 0.5 + 0.5; if (u.x > 0.02 && u.x < 0.98 && u.y > 0.02 && u.y < 0.98 && u.z < 1.0 && u.z > 0.0) { sh = texture(sunTex2, u); done = true; } }
+    if (!done && sunOn > 0.0) { vec4 s = sunVP * vec4(q, 1.0); vec3 u = s.xyz * 0.5 + 0.5; if (u.x > 0.001 && u.x < 0.999 && u.y > 0.001 && u.y < 0.999 && u.z < 1.0) sh = texture(sunTex, u); }
+    float dens = fogD * exp(clamp(-fogH * (q.z - fogZ), -8.0, 8.0));
+    acc += sh * dens * ds * trans; trans *= exp(-dens * ds);
+  }
+  float cs = dot(vd, sunDir); float g = 0.60; float mie = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cs, 1.5) * 0.25;     // vorwaerts streuend: Strahlen im Gegenlicht
+  f = vec4(vec3(acc * (0.05 + mie)), 1.0);
+}"""
+COMP_FS = """#version 330
+uniform sampler2D tex; uniform sampler2D ao; uniform sampler2D vol; uniform sampler2D dep; uniform float aoS; uniform float volS; uniform vec3 volCol;
+uniform float dofF; uniform float dofK; uniform vec2 px; uniform float nearP; uniform float farP;
+in vec2 uv; out vec4 f;
+float lin(float d){ return 2.0 * nearP * farP / (farP + nearP - (d * 2.0 - 1.0) * (farP - nearP)); }
+void main(){
+  vec3 c = texture(tex, uv).rgb; float d = texture(dep, uv).r;
+  float a = texture(ao, uv).r; float z = lin(d);
+  float k = aoS * (d >= 0.99999 ? 0.0 : 1.0);
+  c *= mix(1.0, a * a * (3.0 - 2.0 * a) , k);
+  c += texture(vol, uv).rgb * volCol * volS;
+  f = vec4(c, clamp(abs(1.0 / max(z, 1e-3) - 1.0 / dofF) * dofK, 0.0, 1.0));      // Alpha = Unschaerfe (Abstand zur Schaerfeebene)
+}"""
+DOF_FS = """#version 330
+uniform sampler2D tex; uniform vec2 px; uniform float maxR; in vec2 uv; out vec4 f;
+const vec2 PD[16] = vec2[16](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
+                             vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598),
+                             vec2(0.05,0.28), vec2(-0.45,0.05), vec2(0.21,-0.33), vec2(-0.08,-0.62));
+void main(){
+  vec4 c0 = texture(tex, uv); float r = c0.a * maxR; if (r < 0.6) { f = c0; return; }
+  vec3 acc = c0.rgb; float ws = 1.0;
+  for (int i = 0; i < 16; i++) { vec4 s = texture(tex, uv + PD[i] * r * px); float w = clamp(s.a * maxR / max(r * length(PD[i]), 0.5), 0.0, 1.0) + 0.05; acc += s.rgb * w; ws += w; }
+  f = vec4(acc / ws, c0.a);
 }"""
 FINAL_FS = """#version 330
 uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over;
-uniform float bloom; uniform float vig; uniform float fade; uniform bool flip;
+uniform float bloom; uniform float vig; uniform float fade; uniform float belichtung; uniform float kornS; uniform float seed; uniform vec3 lift;
 in vec2 uv; out vec4 f;
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
   vec3 c = texture(tex, uv).rgb + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
-  c = c / (1.0 + 0.35 * max(c - 0.6, 0.0));                 // sanfte Schulter
   vec2 d = uv - 0.5; c *= 1.0 - vig * dot(d, d) * 1.6;
+  c = aces(c * belichtung);
+  c = pow(c, vec3(1.0 / 2.2));
+  c = c * (1.0 - lift) + lift;                                 // Tiefen leicht angehoben und gefaerbt (pastellig statt hart)
+  c += (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * kornS;
   c *= fade;
   vec4 o = texture(over, vec2(uv.x, 1.0 - uv.y));           // Schriftebene, vormultipliziert
   c = c * (1.0 - o.a) + o.rgb * fade;
-  f = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 1.0)), 1.0);
+  f = vec4(clamp(c, 0.0, 1.0), 1.0);
 }"""
 
 class Renderer:
@@ -340,40 +493,49 @@ class Renderer:
         quad = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1], "f4").tobytes())
         self.skyvao = ctx.vertex_array(self.sky, [(quad, "2f", "q")])
         self.ms = ctx.framebuffer(ctx.renderbuffer((self.w, self.h), 4, samples=4, dtype="f2"), ctx.depth_renderbuffer((self.w, self.h), samples=4))
-        self.hdr_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.hdr = ctx.framebuffer(self.hdr_t)
-        self.hdr_t.filter = (moderngl.LINEAR, moderngl.LINEAR)
-        def target(div):
-            t = ctx.texture((self.w // div, self.h // div), 4, dtype="f2"); t.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self.hdr_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.dep_t = ctx.depth_texture((self.w, self.h)); self.dep_t.compare_func = ""
+        self.dep_t.filter = (moderngl.NEAREST, moderngl.NEAREST); self.dep_t.repeat_x = self.dep_t.repeat_y = False
+        self.hdr = ctx.framebuffer(self.hdr_t, self.dep_t)
+        self.hdr_t.filter = (moderngl.LINEAR, moderngl.LINEAR); self.hdr_t.repeat_x = self.hdr_t.repeat_y = False
+        def target(div, comp=4, dtype="f2"):
+            t = ctx.texture((self.w // div, self.h // div), comp, dtype=dtype); t.filter = (moderngl.LINEAR, moderngl.LINEAR)
             t.repeat_x = t.repeat_y = False
             return t, ctx.framebuffer(t)
         self.b = [target(4), target(4), target(16), target(16)]
+        self.aoT = [target(2, 1, "f1"), target(2, 1, "f1")]; self.volT = [target(4, 1), target(4, 1)]; self.cmp = [target(1), target(1)]
         mk = lambda fs: ctx.program(vertex_shader=POST_VS, fragment_shader=fs)
+        va = lambda pr: ctx.vertex_array(pr, [(quad, "2f", "q")])
         self.p_bright, self.p_blur, self.p_final = mk(BRIGHT_FS), mk(BLUR_FS), mk(FINAL_FS)
-        self.v_bright = ctx.vertex_array(self.p_bright, [(quad, "2f", "q")])
-        self.v_blur = ctx.vertex_array(self.p_blur, [(quad, "2f", "q")])
-        self.v_final = ctx.vertex_array(self.p_final, [(quad, "2f", "q")])
+        self.p_ao, self.p_aob, self.p_vol, self.p_comp, self.p_dof = mk(AO_FS), mk(AOB_FS), mk(VOL_FS), mk(COMP_FS), mk(DOF_FS)
+        self.v_bright, self.v_blur, self.v_final = va(self.p_bright), va(self.p_blur), va(self.p_final)
+        self.v_ao, self.v_aob, self.v_vol, self.v_comp, self.v_dof = va(self.p_ao), va(self.p_aob), va(self.p_vol), va(self.p_comp), va(self.p_dof)
         self.out_t = ctx.texture((self.w, self.h), 4); self.out = ctx.framebuffer(self.out_t)
         self.over = ctx.texture((self.w, self.h), 4); self.over.filter = (moderngl.LINEAR, moderngl.LINEAR)
         self.lquad = ctx.buffer(np.array([0, -1, 1, -1, 0, 1, 1, -1, 1, 1, 0, 1], "f4").tobytes())
-        self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
-                        fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
-        self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True
+        # Licht linear (Farben der Netze sind sRGB notiert und werden im Shader linearisiert). fogCol = Horizontfarbe, hazeCol = Dunst zur Sonne hin.
+        self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.10, 0.16, 0.34), skyCol=(0.012, 0.020, 0.05), gndCol=(0.002, 0.003, 0.006),
+                        fogCol=(0.002, 0.004, 0.012), zenith=(0.0004, 0.0008, 0.004), hazeCol=(0.0, 0.0, 0.0), hazeAmt=0.0, wolken=0.0, wolkeCol=(1.0, 1.0, 1.0), stars=1.0)
+        # Look: belichtung, Umgebungsverdeckung (ao, ao_r in m), Lichtstrahlen (vol, vol_weit in m), Dunst (fogH = Abnahme je m, fogZ = Bezugshoehe),
+        # korn = Unruhe der Oberflaechen, stoff = Durchlicht an Kanten, film = Filmkorn, lift = angehobene Tiefen, dof = (Schaerfeabstand m, Staerke, groesster Radius px) oder None
+        self.look = dict(belichtung=1.0, ao=0.85, ao_r=0.45, vol=0.5, vol_weit=600.0, fogH=1.0 / 80.0, fogZ=0.0, korn=0.10, stoff=1.0, film=0.022, lift=(0.012, 0.010, 0.016), dof=None)
+        self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self.time = 0.0; self.bild = 0
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
-        self.prog["sunTex"].value = 6; self.prog["sunOn"].value = 0.0; self._sun = None
+        self.prog["sunTex"].value = 6; self.prog["sunTex2"].value = 7; self._sun = [None, None]; self._sunfbo = [None, None]
 
-    def sonne(self, meshes, mitte=(0, 0, 0), radius=420.0, size=8192, soft=1.6, tiefe=None):
+    def sonne(self, meshes, mitte=(0, 0, 0), radius=420.0, size=8192, soft=0.5, tiefe=None, stufe=0):
         """Sonnenschatten fuer Aussenszenen: orthografische Schattenkarte entlang env['sunDir'] ueber einen Kreis (mitte, radius).
-        meshes = Liste von Netzen oder (Netz, M); auch Exemplar-Netze werfen Schatten. Einmal aufrufen, solange Sonne und Netze
-        stehen (oder je Bild fuer Bewegtes). soft = Unschaerfe in Texeln. sonne(None) schaltet ab."""
-        if meshes is None: self._sun = None; return
+        meshes = Liste von Netzen oder (Netz, M); auch Exemplar-Netze werfen Schatten. stufe 0 = weite Karte (einmal aufrufen, solange
+        Sonne und Netze stehen), stufe 1 = nahe, feine Karte um das Geschehen (je Einstellung oder je Bild fuer Bewegtes); wo die nahe
+        Karte reicht, gilt sie. soft = Halbschattenbreite in Metern. sonne(None, stufe=k) schaltet ab."""
+        if meshes is None: self._sun[stufe] = None; return
         ctx = self.ctx
         if not hasattr(self, "sprog"): self.sprog = ctx.program(vertex_shader=SH_VS, fragment_shader=SH_FS)
         if not hasattr(self, "siprog"): self.siprog = ctx.program(vertex_shader=SHI_VS, fragment_shader=SH_FS); self._sivao = {}
-        if getattr(self, "_sunfbo", None) is None or self._sunfbo[2] != size:
+        if self._sunfbo[stufe] is None or self._sunfbo[stufe][2] != size:
             t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
-            self._sunfbo = (t, ctx.framebuffer(depth_attachment=t), size)
-        t, fb, _ = self._sunfbo; sd = np.asarray(self.env["sunDir"], float); sd = sd / np.linalg.norm(sd); c = np.asarray(mitte, float); tiefe = tiefe or radius * 4.0
+            self._sunfbo[stufe] = (t, ctx.framebuffer(depth_attachment=t), size)
+        t, fb, _ = self._sunfbo[stufe]; sd = np.asarray(self.env["sunDir"], float); sd = sd / np.linalg.norm(sd); c = np.asarray(mitte, float); tiefe = tiefe or max(radius * 4.0, 400.0)
         V = lookat(c + sd * tiefe / 2, c, (0, 0, 1)); P = np.eye(4); P[0, 0] = P[1, 1] = 1.0 / radius; P[2, 2] = -2.0 / tiefe; P[2, 3] = -1.0; VP = P @ V
         fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
         for m in meshes:
@@ -381,22 +543,29 @@ class Renderer:
             key = id(mesh[0]); Mb = (np.eye(4) if M is None else M).T.astype("f4").tobytes()
             if key not in self._vbo: continue
             if mesh[1] > 0:
-                if key not in self._sivao: self._sivao[key] = ctx.vertex_array(self.siprog, [(self._vbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x/i", "inst")])
+                if key not in self._sivao: self._sivao[key] = ctx.vertex_array(self.siprog, [(self._vbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x 1f/i", "inst", "irot")])
                 self.siprog["VP"].write(VP.T.astype("f4").tobytes()); self.siprog["M"].write(Mb); self._sivao[key].render(instances=mesh[1])
+            elif key in self._ib: continue                                                  # Exemplar-Netz ohne Exemplare
             else:
                 if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
                 self.sprog["VP"].write(VP.T.astype("f4").tobytes()); self.sprog["M"].write(Mb); self._svao[key].render()
-        self._sun = (VP, soft / size)
+        self._sun[stufe] = (VP, soft / (2.0 * radius), 2.0 * radius / size * 1.6)
 
-    def mesh(self, geo, instances=None):
+    @staticmethod
+    def _inst8(inst):
+        inst = np.asarray(inst, np.float32)
+        return inst if inst.shape[1] == 8 else np.concatenate([inst, np.zeros((len(inst), 1), np.float32)], 1)
+
+    def mesh(self, geo, instances=None, platz=None):
+        """instances: je Exemplar x, y, z, Groesse, r, g, b[, Drehung um die Hochachse]. platz = Raum fuer spaeter mehr Exemplare (instances())."""
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
         vbo = self.ctx.buffer(d.tobytes())
         spec = [(vbo, "3f 3f 3f 1f", "p", "n", "c", "e")]
         n = 0
-        if instances is not None:
-            inst = np.asarray(instances, np.float32); n = len(inst)
-            ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
-            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n); self._vbo[id(vao)] = vbo
+        if instances is not None or platz:
+            inst = self._inst8(instances) if instances is not None and len(instances) else np.zeros((0, 8), np.float32); n = len(inst); cap = max(n, platz or 0, 1)
+            ib = self.ctx.buffer(reserve=cap * 32); ib.write(inst.tobytes()) if n else None; spec.append((ib, "4f 3f 1f/i", "inst", "tint", "irot"))
+            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, cap); self._vbo[id(vao)] = vbo
             return (vao, n)
         vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
         return (vao, n)
@@ -426,9 +595,10 @@ class Renderer:
         self._sh = (VP, soft / (2.0 * math.tan(math.radians(fov) / 2)))
 
     def instances(self, mesh, inst):
-        """Exemplare eines Netzes neu setzen (hoechstens so viele wie beim Anlegen)."""
-        ib, cap = self._ib[id(mesh[0])]; inst = np.asarray(inst, np.float32)[:cap]
-        if len(inst): ib.write(inst.tobytes())
+        """Exemplare eines Netzes neu setzen (hoechstens so viele wie beim Anlegen/platz)."""
+        ib, cap = self._ib[id(mesh[0])]; inst = np.asarray(inst, np.float32)
+        if len(inst) == 0: return (mesh[0], 0)
+        inst = self._inst8(inst)[:cap]; ib.write(inst.tobytes())
         return (mesh[0], len(inst))
 
     def lines(self, P, closed=False):
@@ -446,46 +616,49 @@ class Renderer:
 
     # -----------------------------------------------------------------------------------------------------
     def begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0, innen=False):
-        """innen: False/0 = Licht wie bisher. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
-        R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber."""
+        """innen: False/0 = Aussenlicht. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
+        R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber. fog = Dunstdichte je m auf Hoehe look['fogZ']."""
         ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
-        # Gleitender Ursprung (automatisch): Nahsichten weit weg vom Kartenursprung (z. B. Poessneck, 24 km) zittern sonst, weil sich in
-        # float32 grosse Zahlen aufheben (Fenster/Wand, Haarkappe/Kopf kaempfen von Bild zu Bild). Kamera und Netze werden in float64
-        # um das gerundete Kameraziel verschoben; Linien und der Schnitt um die Sichtlinie (hide) rechnen weiter mit Weltorten.
         self._auto = None; VPm = cam.VP; eye = np.asarray(cam.eye, float); Tp = np.eye(4); tg = np.asarray(cam.target, float)
         if self.auto_ursprung and cam.dist < 3000.0 and (math.hypot(tg[0], tg[1]) > 1500.0 or (zs == 1.0 and abs(tg[2]) > 500.0)):
             off = np.round(np.array([tg[0], tg[1], tg[2] if zs == 1.0 else 0.0])); Tp[:3, 3] = off
             self._auto = np.eye(4); self._auto[:3, 3] = -off; VPm = cam.VP @ Tp; eye = eye - off
-        inn = float(innen); self.prog["inn"].value = inn
+        self._Tp = Tp; inn = float(innen); self.prog["inn"].value = inn; p = self.prog; lk = self.look
         if inn > 0 and self._sh is not None:
-            self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
-        else: self.prog["shOn"].value = 0.0
-        if self._sun is not None:
-            self.prog["sunVP"].write((self._sun[0] @ Tp).T.astype("f4").tobytes()); self.prog["sunSoft"].value = self._sun[1]; self.prog["sunOn"].value = 1.0; self._sunfbo[0].use(6)
-        else: self.prog["sunOn"].value = 0.0
+            p["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); p["shSoft"].value = self._sh[1]; p["shOn"].value = 1.0; self._shfbo[0].use(5)
+        else: p["shOn"].value = 0.0
+        for k, sfx in ((0, ""), (1, "2")):
+            if self._sun[k] is not None:
+                p["sunVP" + sfx].write((self._sun[k][0] @ Tp).T.astype("f4").tobytes()); p["sunSoft" + sfx].value = self._sun[k][1]; p["sunOff" + sfx].value = self._sun[k][2]; p["sunOn" + sfx].value = 1.0; self._sunfbo[k][0].use(6 + k)
+            else: p["sunOn" + sfx].value = 0.0
         self.ms.use(); self.ms.clear(0, 0, 0, 1)
         ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
-        e = self.env
+        e = self.env; sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd); self._sd = tuple(sd)
+        self.fogD = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
         self.ms.depth_mask = False
-        self.sky["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); self.sky["eye"].value = tuple(cam.eye)
-        self.sky["fogCol"].value = e["fogCol"]; self.sky["zenith"].value = e["zenith"]; self.sky["stars"].value = e["stars"]; self.sky["amount"].value = sky
+        sk = self.sky
+        sk["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); sk["eye"].value = tuple(cam.eye)
+        for pr in (sk, p):
+            pr["sunDir"].value = tuple(sd); pr["sunCol"].value = e["sunCol"]; pr["fogCol"].value = e["fogCol"]; pr["zenith"].value = e["zenith"]
+            pr["hazeCol"].value = e.get("hazeCol", (0, 0, 0)); pr["hazeAmt"].value = e.get("hazeAmt", 0.0)
+        sk["stars"].value = e["stars"]; sk["amount"].value = sky; sk["wolken"].value = e.get("wolken", 0.0); sk["time"].value = self.time; sk["wolkeCol"].value = e.get("wolkeCol", (1, 1, 1))
         self.skyvao.render()
         self.ms.depth_mask = True
-        p = self.prog
         p["VP"].write(VPm.T.astype("f4").tobytes()); p["eye"].value = tuple(eye)
-        sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd)
-        p["sunDir"].value = tuple(sd); p["sunCol"].value = e["sunCol"]; p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
-        p["fogCol"].value = e["fogCol"]; p["fogD"].value = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
+        p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
+        p["fogD"].value = self.fogD; p["fogH"].value = lk["fogH"]; p["fogZ"].value = lk["fogZ"] - (Tp[2, 3]); p["time"].value = self.time
         p["zs"].value = zs; p["z0"].value = z0
         L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
         p["pl"].write(np.array([[l[0][0] - Tp[0, 3], l[0][1] - Tp[1, 3], l[0][2] - Tp[2, 3], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         lp = self.lprog
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
-    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None):
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, sway=0.0, korn=None, stoff=None, weich=0.0):
+        if mesh[1] == 0 and id(mesh[0]) in self._ib: return
         vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
+        p["sway"].value = sway; p["weich"].value = weich; p["korn"].value = self.look["korn"] if korn is None else korn; p["stoff"].value = self.look["stoff"] if stoff is None else stoff
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
         if alpha < 0.999:
@@ -520,14 +693,39 @@ class Renderer:
         self.ms.depth_mask = True; ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
 
     def end(self, overlay=None, bloom=1.0, thr=0.75, vig=0.55, fade=1.0):
-        ctx = self.ctx
+        ctx = self.ctx; lk = self.look; cam = self.cam
         ctx.copy_framebuffer(self.hdr, self.ms)
         ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
         (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b
-        f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
-        def blur(src, tmp_f, tmp_t, dst_f, size, k=1.0):
+        self.dep_t.use(4); P = cam.P; iP = np.linalg.inv(P); src = self.hdr_t
+        aoS = lk["ao"]; volS = lk["vol"] if (self._sun[0] is not None or self._sun[1] is not None) else 0.0
+        (a0, fa0), (a1, fa1) = self.aoT; (v0, fv0), (v1, fv1) = self.volT; (c0, fc0), (c1, fc1) = self.cmp
+        if aoS > 0:
+            pa = self.p_ao; fa0.use(); pa["dep"].value = 4; pa["P"].write(P.T.astype("f4").tobytes()); pa["iP"].write(iP.T.astype("f4").tobytes()); pa["rad0"].value = lk["ao_r"]; pa["res"].value = a0.size; self.v_ao.render()
+            pb = self.p_aob; pb["tex"].value = 0; pb["dep"].value = 4
+            fa1.use(); a0.use(0); pb["dir"].value = (1.0 / a0.size[0], 0); self.v_aob.render()
+            fa0.use(); a1.use(0); pb["dir"].value = (0, 1.0 / a0.size[1]); self.v_aob.render()
+        if volS > 0:
+            pv = self.p_vol; fv0.use(); pv["dep"].value = 4; pv["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); pv["eye"].value = tuple(cam.eye); pv["sunDir"].value = self._sd
+            for k, sfx in ((0, ""), (1, "2")):
+                if self._sun[k] is not None: pv["sunVP" + sfx].write(self._sun[k][0].T.astype("f4").tobytes()); pv["sunOn" + sfx].value = 1.0; self._sunfbo[k][0].use(6 + k)
+                else: pv["sunOn" + sfx].value = 0.0
+            pv["sunTex"].value = 6; pv["sunTex2"].value = 7; pv["fogD"].value = self.fogD; pv["fogH"].value = lk["fogH"]; pv["fogZ"].value = lk["fogZ"]; pv["weit"].value = lk["vol_weit"]; self.v_vol.render()
             self.p_blur["tex"].value = 0
-            tmp_f.use(); src.use(0); self.p_blur["dir"].value = (k / size[0], 0); self.v_blur.render()
+            fv1.use(); v0.use(0); self.p_blur["dir"].value = (1.0 / v0.size[0], 0); self.v_blur.render()
+            fv0.use(); v1.use(0); self.p_blur["dir"].value = (0, 1.0 / v0.size[1]); self.v_blur.render()
+        dof = lk.get("dof")
+        if aoS > 0 or volS > 0 or dof:
+            pc = self.p_comp; fc0.use(); self.hdr_t.use(0); a0.use(1); v0.use(2); pc["tex"].value = 0; pc["ao"].value = 1; pc["vol"].value = 2; pc["dep"].value = 4
+            pc["aoS"].value = aoS; pc["volS"].value = volS; pc["volCol"].value = tuple(self.env.get("volCol", self.env["sunCol"])); pc["nearP"].value = cam.near; pc["farP"].value = cam.far
+            pc["dofF"].value = dof[0] if dof else 1.0; pc["dofK"].value = dof[1] if dof else 0.0; self.v_comp.render(); src = c0
+            if dof:
+                pd = self.p_dof; pd["tex"].value = 0; pd["px"].value = (1.0 / self.w, 1.0 / self.h)
+                fc1.use(); c0.use(0); pd["maxR"].value = dof[2] * QS; self.v_dof.render(); fc0.use(); c1.use(0); pd["maxR"].value = dof[2] * QS * 0.5; self.v_dof.render()
+        f0.use(); src.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
+        def blur(src_, tmp_f, tmp_t, dst_f, size, k=1.0):
+            self.p_blur["tex"].value = 0
+            tmp_f.use(); src_.use(0); self.p_blur["dir"].value = (k / size[0], 0); self.v_blur.render()
             dst_f.use(); tmp_t.use(0); self.p_blur["dir"].value = (0, k / size[1]); self.v_blur.render()
         blur(t0, f1, t1, f0, t0.size); blur(t0, f1, t1, f0, t0.size, 2.0)
         f2.use(); t0.use(0); self.p_blur["dir"].value = (0, 0); self.v_blur.render()
@@ -537,9 +735,10 @@ class Renderer:
             a = np.asarray(overlay, np.uint8)
             pm = a.astype(np.uint16); pm[..., :3] = pm[..., :3] * pm[..., 3:4] // 255
             self.over.write(pm.astype(np.uint8).tobytes())
-        self.out.use(); self.hdr_t.use(0); t0.use(1); t2.use(2); self.over.use(3)
+        self.out.use(); src.use(0); t0.use(1); t2.use(2); self.over.use(3)
         pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
-        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade
+        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade; pf["belichtung"].value = lk["belichtung"]; pf["kornS"].value = lk["film"]; pf["lift"].value = tuple(lk["lift"])
+        self.bild += 1; pf["seed"].value = float((self.bild * 37) % 1000)
         self.v_final.render()
         raw = self.out.read(components=3)
         return np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)[::-1]
