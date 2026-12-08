@@ -230,6 +230,7 @@ class Seite:
 
         # ---------------------------------------------------------------- Buehnen: Feld, Hof, Strasse
         if ta < C_FARM:
+            R.env.update(sunCol=(0.54, 0.62, 0.84), skyCol=(0.24, 0.28, 0.40), gndCol=(0.08, 0.09, 0.12))    # Felder bei Nacht: heller, damit man etwas erkennt
             east = C_BIG <= ta < C_GOOD
             R.lights = [((-8.0 + 1.3 * (ta - C_FIELD) + 2, -6, 5.0), 18.0, (0.55, 0.62, 0.85))] if ta < C_SMALL else []
             R.begin(cam, fog=0.9 / (2200.0 if d < 100 else 5200.0))

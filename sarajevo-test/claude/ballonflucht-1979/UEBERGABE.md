@@ -165,3 +165,16 @@ Auswahl vorlegen; eine Datei je Szene, gleiche Encoder-Einstellungen, am Ende zu
   Fahrt sehr hell, Figuren im Zeitraffer klein, Namen PETER/GÜNTER im Streit sehr klein, STEEL PLATE schwach lesbar; c11 `R.hide`
   schneidet beim Landeschwenk (ta 902–904) Baeume weg, zusammengefallene Huelle nur flache Scheibe, Baeckertuete sieht wie ein Brotlaib
   aus. Nachbar am Fenster (c10) ist Sinnbild, im Bild so gekennzeichnet.
+- Block f (c17, c18, c19, f_gemein): fertig, Boegen geprueft. Wichtige Erkenntnis: Flimmern am Landeplatz kam von float32-Ausloeschung
+  (17,8 km vom Kartenursprung). Abhilfe `F.begin(R, cam, …)` in `f_gemein.py` (gleitender Ursprung) – bei JEDER Nahszene weit weg vom
+  Ursprung so verfahren. c17 uebernimmt die Schlusskamera von c16 ohne Blende. Offene Maengel: c17 geduckte Gruppe im Sturz steif,
+  Baeume verdecken Teile des gefallenen Tuchs, Figurengruppe auf der Plattform kann von c16 leicht abweichen (Anschluss pruefen);
+  c18 Zeitstrahl ueberdeckt bei ta ~1563 knapp das Ende der Flugbahn; c18 ta ~1524 steht noch „HIDE · OR STEP OUT? / IF IT'S THE WRONG
+  CAR, IT'S OVER“ – verstoesst wohl gegen die Textregel, entfernen oder Nutzer fragen; c19 Strasse 1989 dunkel, Westhaus-Familie teils
+  nur Silhouette. Sinnbilder (im Bild vermerkt): Suchtrupps, Westhaus, Verteilung der Toten an den Aussengrenzen des Ostblocks.
+
+**Stand bei Uebergabe (8.12.2026):** Alle Szenen c00–c19 sind nach Rueckmeldung 4 und 5 ueberarbeitet und im Repo. KEINE dieser
+Fassungen ist bisher vollstaendig gerendert oder dem Nutzer gezeigt; `ausgabe/probe-*.mp4` zeigt noch den Stand DAVOR.
+Naechster Schritt: alle 18 Szenen rendern (`werkzeug/renderschlange.sh`, nacheinander, mehrere Stunden), Bildzahlen pruefen,
+Szenengrenzen ansehen (letztes/erstes Bild benachbarter Szenen), zwei Pruefvideos bauen (`werkzeug/pruefvideo.sh`), dem Nutzer mit
+Aenderungen, Annahmen und Schwaechen schicken.
