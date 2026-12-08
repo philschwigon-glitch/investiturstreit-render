@@ -495,7 +495,7 @@ class Grenze:
         def head(big, small, t0, t1, col=TEXT, ts=None):
             a = pulse(t, t0, t1, 0.4, 0.4)
             o.text((96, 80), big, "InterDisplay-Bold.otf", 42, col, a * 0.92, "l", 1.0)
-            if small: o.text((96, 132), small, "Inter-SemiBold.otf", 20, TEXT_DIM, min(a, ramp(t, ts or t0, (ts or t0) + 0.4)), "l", 2.5)
+            if small: o.text((96, 138), small, "Inter-SemiBold.otf", 20, TEXT_DIM, min(a, ramp(t, ts or t0, (ts or t0) + 0.4)), "l", 2.5)
         head("RESTRICTED ZONE", "5 KM DEEP", T["zone"], T["strip"] - 0.2, ts=285.6)
         head("THE STRIP", "500 M WIDE", T["strip"], T["fence"] - 0.1, ts=295.5)
         head("SIGNAL FENCE", None, T["fence"] + 0.5, T["towers"] - 0.2)
