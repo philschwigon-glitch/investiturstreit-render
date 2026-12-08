@@ -72,6 +72,10 @@ class Cam:
         self.P = perspective(fov, W / H, self.near, self.far)
         self.VP = self.P @ self.V
 
+    def tiefe(self, near, far):
+        """Feste Nah- und Ferngrenze setzen (nicht vom Abstand zum Ziel abhaengig – sonst wandert das Tiefenflimmern mit der Fahrt)."""
+        self.near, self.far = near, far; self.P = perspective(self.fov, W / H, near, far); self.VP = self.P @ self.V; return self
+
     def px(self, p):
         """Weltpunkt -> Bildpunkt in logischen Pixeln (1920x1080) und Tiefe (>0 = vor der Kamera)."""
         q = self.VP @ np.array([p[0], p[1], p[2], 1.0])
@@ -179,27 +183,49 @@ vec3 atmo(vec3 d){
   return c;
 }
 """
+FIGUR = """
+// Bewegung der Figuren (Blick +x, Fuesse z = 0, Masse fuer 1,72 m). g = (Gangphase, Schrittweite/4 in m, Exemplar-Kennung > 0).
+// Reine Funktion von Zeit und Kennung; derselbe Code im Bild- und im Schattenpass.
+vec2 fig_h(float id){ uint h = uint(id); h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; h ^= h >> 22u;
+  return vec2(float(h & 0xffffu), float((h >> 16u) & 0xffffu)) / 65535.0; }
+void fig_rot(inout vec3 p, inout vec3 n, float a){ float c = cos(a), s = sin(a); p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
+vec3 figur(vec3 p, inout vec3 n, vec3 g, float gr, float time){
+  vec2 r = fig_h(g.z); float ph = r.x * 6.2832; float w1 = 0.5 + 0.5 * r.y, w2 = 0.6 + 0.5 * fract(r.x * 7.0);
+  float A = g.y / max(gr, 0.2); float geht = clamp(A * 8.0, 0.0, 1.0); float ruhe = 1.0 - 0.75 * geht;
+  float halt = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(time * 0.23 * w2 + ph * 3.0));                        // der Kopf dreht sich, haelt, dreht zurueck
+  fig_rot(p, n, ruhe * 0.70 * sin(time * 0.55 * w1 + ph) * halt * smoothstep(1.43, 1.52, p.z));
+  fig_rot(p, n, (1.0 - geht) * 0.38 * sin(time * 0.31 * w2 + ph * 2.0) * smoothstep(0.05, 0.95, p.z));       // Rumpf dreht ueber den Fuessen
+  float hz = smoothstep(0.0, 1.0, p.z);
+  p.y += (1.0 - geht) * 0.050 * sin(time * 0.8 * w2 + ph * 2.0) * hz; p.x += (1.0 - geht) * 0.028 * sin(time * 0.55 * w2 + ph * 4.0) * hz;   // Gewicht verlagern
+  if (A > 0.0) {
+    float u = fract(g.x / 6.2832); float tri = u < 0.5 ? 4.0 * u - 1.0 : 3.0 - 4.0 * u;                      // linkes Bein: schwingt vor (u < 0,5), steht dann (Fuss bleibt am Boden)
+    float sd = clamp(p.y / 0.06, -1.0, 1.0); float bein = 1.0 - smoothstep(0.0, 0.92, p.z);
+    p.x += A * tri * sd * bein;
+    p.z += 0.22 * A * max(0.0, sin(u * 6.2832) * sd) * (1.0 - smoothstep(0.0, 0.45, p.z));                  // Schwungfuss hebt sich
+    float arm = smoothstep(0.17, 0.22, abs(p.y)) * smoothstep(0.70, 0.80, p.z) * (1.0 - smoothstep(1.40, 1.46, p.z));
+    p.x -= 0.55 * A * tri * sd * arm * (1.42 - p.z) / 0.6;                                                    // Arme gegengleich
+    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.07 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.10 * A * p.z * ob;   // Wippen, leichte Vorlage
+  }
+  return p;
+}
+"""
 VS = """#version 330
 uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0; uniform float time; uniform float sway;
+""" + FIGUR + """
 in vec3 p; in vec3 n; in vec3 c; in float e;
 in vec4 inst;          // je Exemplar: Ort xyz, Groesse (0 = kein Exemplar)
 in vec3 tint; in float irot;   // Toenung, Drehung um die Hochachse
-uniform bool instanced; uniform vec3 hideA; uniform vec3 hideB; uniform float hideR;
+in vec3 gang;                  // Gangphase, Schrittweite/4 (m), Exemplar-Kennung (0 = keine Figur)
+uniform bool instanced;
 out vec3 vp; out vec3 vn; out vec3 vc; out float ve;
 const vec3 PAL[10] = vec3[10](vec3(0.86,0.80,0.68), vec3(0.80,0.72,0.58), vec3(0.72,0.62,0.48), vec3(0.93,0.90,0.84), vec3(0.64,0.54,0.43), vec3(0.42,0.34,0.27),
                               vec3(0.82,0.60,0.30), vec3(0.25,0.27,0.41), vec3(0.44,0.48,0.30), vec3(0.62,0.25,0.22));
 void main(){
   vec3 q = p; vec3 col = c; vec3 nn = n;
   if (instanced) {
-    float k = 1.0;
-    if (hideR > 0.0) {                                   // Exemplare nahe der Sichtlinie Kamera -> Ziel schrumpfen
-      vec2 ab = hideB.xy - hideA.xy; vec2 ap = inst.xy - hideA.xy;
-      float u = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-      float dl = length(ap - ab * u);
-      k = smoothstep(hideR * 0.55, hideR, dl);
-    }
     vec3 pp = p;
-    if (sway > 0.0) {                                    // Leben in der Menge: Kopf dreht sich langsam, Koerper verlagert das Gewicht
+    if (gang.z > 0.5) pp = figur(pp, nn, gang, inst.w, time);
+    else if (sway > 0.0) {                                    // Leben in der Menge: Kopf dreht sich langsam, Koerper verlagert das Gewicht
       float ph = fract(sin(dot(inst.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
       float w1 = 0.35 + 0.30 * fract(ph * 3.7), w2 = 0.55 + 0.35 * fract(ph * 5.1);
       float a = sway * 0.42 * sin(time * w1 + ph) * smoothstep(1.43, 1.52, pp.z);
@@ -209,9 +235,9 @@ void main(){
     }
     float cr = cos(irot), sr = sin(irot);
     pp.xy = vec2(cr * pp.x - sr * pp.y, sr * pp.x + cr * pp.y); nn.xy = vec2(cr * nn.x - sr * nn.y, sr * nn.x + cr * nn.y);
-    q = pp * inst.w * k + inst.xyz;
+    q = pp * inst.w + inst.xyz;                           // nie skalieren, um Sicht freizumachen
     if (c.r >= 3.5) {                                    // Marke: Mantel -> Farbe aus der Palette (je Exemplar fest)
-      float h = fract(sin(dot(inst.xy, vec2(39.3468, 11.135))) * 24634.6345); int j = int(h * 10.0);
+      float h = gang.z > 0.5 ? fig_h(gang.z + 7919.0).x * 0.9999 : fract(sin(dot(inst.xy, vec2(39.3468, 11.135))) * 24634.6345); int j = int(h * 10.0);
       col = (c - 4.0) * PAL[j];
     } else if (c.r >= 1.5) col = c - 2.0;                // Marke: feste Farbe (Haut, Haar)
     else col = c * tint;
@@ -341,8 +367,10 @@ void main(){
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
 SHI_VS = """#version 330
-uniform mat4 VP; uniform mat4 M; in vec3 p; in vec4 inst; in float irot;
-void main(){ float c = cos(irot), s = sin(irot); vec3 q = vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); gl_Position = VP * (M * vec4(q * inst.w + inst.xyz, 1.0)); }"""
+uniform mat4 VP; uniform mat4 M; uniform float time; in vec3 p; in vec4 inst; in float irot; in vec3 gang;
+""" + FIGUR + """
+void main(){ vec3 pp = p; vec3 nn = vec3(0.0); if (gang.z > 0.5) pp = figur(pp, nn, gang, inst.w, time);
+  float c = cos(irot), s = sin(irot); vec3 q = vec3(c * pp.x - s * pp.y, s * pp.x + c * pp.y, pp.z); gl_Position = VP * (M * vec4(q * inst.w + inst.xyz, 1.0)); }"""
 SH_FS = "#version 330\nvoid main(){}"
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
@@ -536,6 +564,8 @@ class Renderer:
             t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
             self._sunfbo[stufe] = (t, ctx.framebuffer(depth_attachment=t), size)
         t, fb, _ = self._sunfbo[stufe]; sd = np.asarray(self.env["sunDir"], float); sd = sd / np.linalg.norm(sd); c = np.asarray(mitte, float); tiefe = tiefe or max(radius * 4.0, 400.0)
+        V = lookat(c + sd * tiefe / 2, c, (0, 0, 1)); tx = 2.0 * radius / size                    # Mitte auf das Texelraster der Lichtansicht einrasten: Schatten kriechen nicht
+        for ax in (V[0, :3], V[1, :3]): c = c - ax * math.fmod(float(c @ ax), tx)
         V = lookat(c + sd * tiefe / 2, c, (0, 0, 1)); P = np.eye(4); P[0, 0] = P[1, 1] = 1.0 / radius; P[2, 2] = -2.0 / tiefe; P[2, 3] = -1.0; VP = P @ V
         fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
         for m in meshes:
@@ -543,8 +573,8 @@ class Renderer:
             key = id(mesh[0]); Mb = (np.eye(4) if M is None else M).T.astype("f4").tobytes()
             if key not in self._vbo: continue
             if mesh[1] > 0:
-                if key not in self._sivao: self._sivao[key] = ctx.vertex_array(self.siprog, [(self._vbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x 1f/i", "inst", "irot")])
-                self.siprog["VP"].write(VP.T.astype("f4").tobytes()); self.siprog["M"].write(Mb); self._sivao[key].render(instances=mesh[1])
+                if key not in self._sivao: self._sivao[key] = ctx.vertex_array(self.siprog, [(self._vbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x 1f 3f/i", "inst", "irot", "gang")])
+                self.siprog["VP"].write(VP.T.astype("f4").tobytes()); self.siprog["M"].write(Mb); self.siprog["time"].value = self.time; self._sivao[key].render(instances=mesh[1])
             elif key in self._ib: continue                                                  # Exemplar-Netz ohne Exemplare
             else:
                 if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
@@ -553,8 +583,9 @@ class Renderer:
 
     @staticmethod
     def _inst8(inst):
+        """Exemplare auf 11 Werte bringen: x, y, z, Groesse, r, g, b, Drehung, Gangphase, Schrittweite/4, Kennung."""
         inst = np.asarray(inst, np.float32)
-        return inst if inst.shape[1] == 8 else np.concatenate([inst, np.zeros((len(inst), 1), np.float32)], 1)
+        return inst if inst.shape[1] == 11 else np.concatenate([inst, np.zeros((len(inst), 11 - inst.shape[1]), np.float32)], 1)
 
     def mesh(self, geo, instances=None, platz=None):
         """instances: je Exemplar x, y, z, Groesse, r, g, b[, Drehung um die Hochachse]. platz = Raum fuer spaeter mehr Exemplare (instances())."""
@@ -563,8 +594,8 @@ class Renderer:
         spec = [(vbo, "3f 3f 3f 1f", "p", "n", "c", "e")]
         n = 0
         if instances is not None or platz:
-            inst = self._inst8(instances) if instances is not None and len(instances) else np.zeros((0, 8), np.float32); n = len(inst); cap = max(n, platz or 0, 1)
-            ib = self.ctx.buffer(reserve=cap * 32); ib.write(inst.tobytes()) if n else None; spec.append((ib, "4f 3f 1f/i", "inst", "tint", "irot"))
+            inst = self._inst8(instances) if instances is not None and len(instances) else np.zeros((0, 11), np.float32); n = len(inst); cap = max(n, platz or 0, 1)
+            ib = self.ctx.buffer(reserve=cap * 44); ib.write(inst.tobytes()) if n else None; spec.append((ib, "4f 3f 1f 3f/i", "inst", "tint", "irot", "gang"))
             vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, cap); self._vbo[id(vao)] = vbo
             return (vao, n)
         vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
@@ -660,7 +691,7 @@ class Renderer:
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["sway"].value = sway; p["weich"].value = weich; p["korn"].value = self.look["korn"] if korn is None else korn; p["stoff"].value = self.look["stoff"] if stoff is None else stoff
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
-        p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
+        p["instanced"].value = n > 0; p["zs"].value = self.zs if zs is None else zs
         if alpha < 0.999:
             ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
             self.ms.depth_mask = False
@@ -845,7 +876,7 @@ def run(scene):
     out = os.path.join(os.environ.get("OUTDIR", os.path.join(ROOT, "ausgabe")), scene.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W * QS}x{H * QS}", "-r", str(FPS), "-i", "-",
-           "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "medium"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
+           *((["-vf", f"scale={W}:{H}:flags=lanczos"]) if QS > 1 and os.environ.get("KLEIN") else []), "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "medium"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE); st = time.time()
     i0, i1 = int(round(t0 * FPS)), int(round(t1 * FPS))
     for i in range(i0, i1):

@@ -16,7 +16,9 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 - Nie eine Figur skalieren oder ausblenden, um der Kamera Platz zu machen; alle Füße auf der gemeinsamen Bodenfunktion.
 - Jedes Bild ist reine Funktion der Zeit (kein Zustand zwischen Bildern). In jeder Menge gehen 30–40 %, der Rest bewegt sich sichtbar.
 - Ergebnis selbst in Bewegung und gegen den Ton prüfen, nicht nur an Kontrollblättern.
-- Genauigkeit vor Effekt. Angenommenes klein im Bild kennzeichnen.
+- Genauigkeit vor Effekt. Im Bild KEINE Kennzeichnung je Element; höchstens einmal dezent zu Beginn „Rekonstruktion“ (Rückmeldung 7).
+- Vorlauf vor dem Sprecher: 9 s (ca. 2,5 s Torgang, ca. 10 s Flug bis „court“ bei 12,74 s). Kaiphas steht am Südrand im Osten vor der
+  Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Zeigen statt schreiben: Schrift nur für Jahr, Ort, Zahl, Bauteil. Nie den Sprecher nacherzählen.
 - Jede Einblendung aufs Wort. Sprechertext wird nicht gekürzt.
 - Menschen zeigen, mit glaubwürdiger Körperlogik: nichts schwebt, nichts geht durch etwas hindurch, Menschen gehen.
@@ -29,4 +31,4 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 6).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 7).

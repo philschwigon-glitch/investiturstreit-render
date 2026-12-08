@@ -32,3 +32,11 @@ Stufen: **belegt** (Quelle nennt es), **erschlossen** (aus Quellen/Befund abgele
   sehen; Posten auf den Hallendächern an Festen sind belegt (Josephus, Bell. 2,224; Ant. 20,106).
 - Menge in Gruppen, Gasse für Gehende vor der Westhalle – angenommen.
 - Sonnenstand: tiefe Morgensonne im Osten, 15° – angenommen (Tageszeit „Montagmorgen“ aus dem Sprechertext).
+
+## Rückmeldung 7 (Fassung 4)
+- Vorlauf 9 s statt 6 s; Videozeit = Tonzeit + 9,0. Kaiphas am Südrand Ost vor der Königlichen Halle (Standort angenommen).
+- Gelände von Hand nach Grabungswerten, Orientierung an Ritmeyer. Keine Kennzeichnung je Element, höchstens einmal „Rekonstruktion“.
+- Kammer der Gewänder: verdeckter Schnitt durch eine dunkle Maueröffnung.
+- Menge (code/menge.py): Rundwege je Hof (Süd- und Nordhof), weil der innere Bezirk im Modell bis an die Osthalle reicht und ein
+  Rundgang um ihn nicht frei ist. Wer der Kamera begegnen würde, wird beim Aufbau auf seiner Spur versetzt – nichts weicht im Bild aus.
+- Tiefe: feste Nah-/Ferngrenze je Fahrt (Cam.tiefe) statt umgekehrter Fließkomma-Tiefe (die Grafikbibliothek bietet keine 32-Bit-Fließkomma-Tiefe).
