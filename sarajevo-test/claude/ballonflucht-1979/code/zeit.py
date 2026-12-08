@@ -13,7 +13,23 @@ roter Balken, Bernstein fuer „jetzt“). Eine Funktion fuer alle Szenen:
              Zahl alle 5 oder 10 Jahre), kurze in Monaten (MAR, APR, …; die Jahreszahl steht am Januar und am linken Rand)
     balken   None | (a, b) | (a, b, ta_a, ta_b) | (a, b, ta_a, ta_b, "TEXT") – roter Balken auf der Linie, waechst von a nach b
     texte    [(jahr_dezimal, "TEXT", einblendzeit, farbe), …] – kleine Zeile ueber der Linie
-    Datum -> Dezimaljahr: Z.dez(1979, 9, 16). Fertige Marken: Z.M("mauer", 652.0) -> (1961.61…, "13 AUG 1961", 652.0, TEXT).
+    Datum -> Dezimaljahr: Z.dez(1979, 9, 16). Fertige Marken: Z.M("mauer", 652.0) -> (1961.61…, "13 AUG 1961", 652.0, TEXT, "THE WALL IS BUILT").
+
+Rueckmeldung 7 (Block 2): JEDE Marke sagt, WAS an dem Tag war (zweite, kleine Zeile unter dem Datum). Dazu:
+    Z.M(key, ein, farbe=None, text=None, sub=None, kurz=False)  sub = Ereigniszeile (Vorgabe Z.EVT[key]); kurz=True nimmt das kurze Datum
+             Z.KURZ[key] („4 JULY“ statt „4 JULY 1979“) – fuer das enge Fenster, in dem das Jahr am Rand steht.
+    marken   duerfen ein fuenftes Feld tragen: (wert, "DATUM", ein, farbe, "EREIGNIS"). Ohne fuenftes Feld bleibt alles wie frueher (c16 Nachtuhr).
+    jetzt_sub="…"     Ereigniszeile zur Bernstein-Marke;  oben=["idee"] setzt Marken ueber die Linie (wenn unten kein Platz ist)
+    spannen  [(a, b, "≈ TEXT", ein)] – gestrichelte Klammer ueber der Linie fuer Zeitraeume ohne belegtes Datum (immer mit „≈“)
+    Z.FENSTER  drei feste Ausschnitte, damit der Zuschauer die Skala wiedererkennt:
+             "mauer"  1958–1993 (Jahrzehnte: Mauerbau, Flucht, Mauerfall)        – c06, c19
+             "lang"   Jan 1978 – Nov 1979 (die ganze Fluchtgeschichte in Monaten) – c09, c10, c11, c18
+             "sommer" 15 Jun – 1 Okt 1979 (die letzten Wochen)                     – c13, c14, c15, c17
+    Z.geschichte(o, ta, t0, t1, bisher=[(key, "EREIGNIS", ein)], jetzt=key | (key, "EREIGNIS"), fenster="lang", **kw)
+             = Zeitstrahl der Fluchtgeschichte: bisherige Ereignisse weiss, das aktuelle in Bernstein.
+    Wortwahl: 1961 „THE WALL IS BUILT“ (nicht „border sealed“ – die innerdeutsche Grenze wurde schon 1952 abgeriegelt), 1989 „THE WALL OPENS“.
+    Nur Daten aus der Liste unten; Unbelegtes als Spanne mit „≈“ oder gar nicht. Ein Zeitstrahl steht nur dort, wo der Sprecher ein Datum
+    oder eine Dauer nennt (der Aufruf in c14 bei 1065 – 2,6 s ohne neues Datum – ist deshalb entfallen).
 
 Beispiele:
     # Jahrzehnte, wie c05 (ta 421,9–438,4):

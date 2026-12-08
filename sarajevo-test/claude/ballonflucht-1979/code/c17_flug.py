@@ -82,7 +82,7 @@ def gruppe_sturz(d=1.0, w=0.0, ph=0.0, **kw):
 def STILL_K(B, t0, t1):
     """Kamera der Stille: beginnt weit genug, dass man ueber den acht den toten Brenner und die einfallende Oeffnung der Huelle sieht,
     kommt langsam naeher und hebt sich, bis der Blick ueber die Plattform hinab auf den Wald faellt (Schwenk < 3 Grad/s)."""
-    a0 = float(os.environ.get("AZ", "-25"))
+    a0 = -25.0
     return [(t0, B(2.2, 7.2, a0, -2, 42)), (t1, B(1.2, 4.5, a0 + 18, 24, 42))]
 KM_BORDER = 8.9
 WX, WY = 2850.0, 260.0                                                  # Lobenstein-Bild: Ballon vom Waechter aus (m), 2000 m hoch
