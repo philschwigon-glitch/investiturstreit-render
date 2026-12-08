@@ -20,6 +20,7 @@ KY = math.pi / YW               # Grundfrequenz in y: alles, was sich wiederholt
 GX, GY = X_LAST + 16.0, -8.0    # Posten, der anlegt
 RX, RY = X_LAST + 0.42, 2.0     # der Mann am letzten Zaun
 T_RUN, T_ARR, T_SHOT = 328.9, 330.2, 332.5      # er laeuft los / erreicht den Zaun / Schuss ("allowed to shoot")
+D_ARR = 0.55                                    # so weit vor dem Zaun endet der Lauf; die letzten Dezimeter tritt er heran und greift in den Draht
 T_VIS, X_VIS = 328.7, RX + 11.0                 # ab hier ist sein Lauf im Bild: Sprint mit glaubwuerdigem Tempo (davor, ausserhalb des Bilds, weitergesetzt)
 TREE = (0.085, 0.17, 0.145)
 
@@ -285,7 +286,7 @@ class Grenze:
         self.man_k = np.array([(T_["east"], 366.0), (T_["fence"], X_SIG + 8.7), (T_["touch"] - 0.5, X_SIG + 0.85), (T_["alarm"], X_SIG + 0.85), (T_["alarm"] + 1.4, X_SIG - 0.9),
                                (307.2, X_SIG - 21.9), (307.2001, X_SAND + 17.0), (T_["sand"] + 0.9, X_SAND + 3.6), (T_["sand"] + 3.0, X_SAND - 3.4), (314.6, X_SAND - 8.7), (314.6001, X_MINE0 + 6.0),
                                (315.2, X_MINE0 + 4.0), (316.5, X_MINE0 + 2.0), (324.0, X_MINE1), (324.2, X_MINE1 - 2.0), (325.5, X_MINE1 - 4.0),
-                               (T_RUN - 2.3, 100.0), (T_VIS, X_VIS), (T_ARR - 0.45, RX + 2.6), (T_ARR, RX + 0.12)], float)
+                               (T_RUN - 2.3, 100.0), (T_VIS, X_VIS), (T_ARR - 0.40, RX + 2.75), (T_ARR, RX + D_ARR)], float)
         RC = dict(h=1.74, coat=(0.30, 0.32, 0.42), legs=(0.25, 0.25, 0.28), hair=(0.20, 0.16, 0.12)); F = lambda **kw: R.mesh(innen.figur(**RC, **kw))
         self.NG = 24; self.gait = {n: (L_, [R.mesh(gait_fig(2 * math.pi * i / self.NG, L_, *a_, **RC)) for i in range(self.NG)]) for n, L_, *a_ in GAITS}
         self.NCL = 5; self.climb_last = [R.mesh(climb_fig(i // self.NCL, (i % self.NCL) / self.NCL, RX - X_LAST, **RC)) for i in range((len(CLIMB) - 1) * self.NCL + 1)]
@@ -390,7 +391,7 @@ class Grenze:
             return self.fall_m, tr(RX + 0.15 + 1.1 * min(1.0, v * 1.1), RY, z + 0.17 * math.sin(th)) @ rz(math.pi + 0.25 * v) @ ry(-th), RX
         if t >= T_ARR:                                                        # klettert, Griff um Griff
             k = (t - T_ARR) / (T_SHOT - T_ARR) * (len(CLIMB) - 1)           # Haende an den Draehten, Fuesse auf den Draehten, Koerper vor dem Zaun
-            return self.climb_last[min(len(self.climb_last) - 1, int(k * self.NCL))], place(RX, RY, 0.0, math.pi), RX
+            return self.climb_last[min(len(self.climb_last) - 1, int(k * self.NCL))], place(RX + D_ARR * (1 - ease(min(1.0, (t - T_ARR) / 0.22))), RY, 0.0, math.pi), RX
         x = float(np.interp(t, self.man_k[:, 0], self.man_k[:, 1])); x1 = float(np.interp(t + 0.05, self.man_k[:, 0], self.man_k[:, 1]))
         y = self.py(x); ang = math.atan2(self.py(x - 1.0) - y, -1.0)
         z = sum(h * math.exp(-((x - xf) / 0.45) ** 2) for xf, h in ((X_SIG, 2.05), (X_MINE0 + 3, 2.25), (X_MINE1 - 3, 2.25)))

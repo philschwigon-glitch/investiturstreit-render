@@ -98,6 +98,11 @@ def train(n=5):
                     g.box((x0 - 0.92 + k * 0.15, min(s, s * 0.99), 0.21), (x0 - 0.83 + k * 0.15, max(s, s * 0.99) + 0.002 * np.sign(s), 0.30), (1.0, 0.82, 0.48), 2.2)
     return g
 
+# Rueckschnitte zum Ballon auf der Lichtung (Rueckmeldung 6, Punkt 2): stumm, der Sprecher laeuft weiter; (ta0, ta1), Blende je 0,3 s.
+# 238,0-241,6 = "a state that people are running away from has two options"; davor endet "1,000 people a day" (237,7), danach kommt Punkt 1 (241,8).
+RUECK = [(238.0, 241.6)]
+BLENDE = 0.3
+
 class Teilung:
     name, out, DUR = "c01-teilung", "probe-teilung.mp4", 276.4 - A0
 
@@ -130,6 +135,10 @@ class Teilung:
         self.P = P; self.pb = P(BERLIN); self.pwb = P(WBERLIN); self.pm = P(MOSCOW, 0.0)
         self.moscow = R.lines(np.linspace(self.pm, P(BERLIN, H + 2000), 40))
         self.rail_a, self.rail_b = P((11.03, 50.98), H + 150), P((9.80, 50.97), H + 150); self.rail = R.lines(np.stack([self.rail_a, self.rail_b]))
+        # Gleis (Rueckmeldung 6, Punkt 24): zwei Schienen und Schwellen, schematisch gerade, laeuft durchs ganze Bild
+        ra, rb = self.rail_a, self.rail_b; e = (rb - ra) / np.linalg.norm(rb - ra); nq = np.array([-e[1], e[0], 0.0]); g0, g1 = ra - e * 190e3, rb + e * 190e3
+        self.gleis = R.lines([np.stack([g0 + nq * k, g1 + nq * k]) for k in (-700.0, 700.0)])
+        self.schwellen = R.lines([np.stack([g0 + e * x - nq * 1150.0, g0 + e * x + nq * 1150.0]) for x in np.arange(0.0, float(np.linalg.norm(g1 - g0)), 2400.0)])
         rng = np.random.default_rng(7); self.rng = rng
         E = np.array([P(c) for c in EAST]); Wc = np.array([P(c) for c in WESTCITY]); Co = np.array([P(c) for c in CORRIDOR])
         self.E, self.Ru = E, np.array([P(c) for c in RUINS])
@@ -144,6 +153,11 @@ class Teilung:
         self.s2, self.j2 = s2, j2
         g3 = jit(150, 4.6e3); g3 /= np.maximum(1.0, np.linalg.norm(g3, axis=1, keepdims=True) / 7.5e3); self.gather = g3
         self.pmid = self.pl + np.array([-150e3, -15e3, 0])
+        # Flugrouten (Rueckmeldung 6, Punkt 15): feine Lichtboegen von West-Berlin nach Hamburg, Hannover, Frankfurt (die drei Luftkorridore; Bogen schematisch)
+        self.routes = []
+        for c in CORRIDOR:
+            a_, b_ = self.pl + np.array([0, 0, 3600.0]), P(c, H + 700.0); u = np.linspace(0, 1, 56)[:, None]
+            L = a_ + (b_ - a_) * u; L[:, 2] += 0.17 * float(np.linalg.norm(b_ - a_)) * 4 * u[:, 0] * (1 - u[:, 0]); self.routes.append((R.lines(L), b_))
         # Ende: Punkt der Grenze nahe dem Startplatz (Thueringen/Bayern); Blickrichtung so, dass die Grenze senkrecht im Bild steht, Ost links
         g2 = gr[0]; i = int(np.argmin(np.hypot(g2[:, 0], g2[:, 1]))); i = min(max(i, 1), len(g2) - 2); tv = g2[i + 1, :2] - g2[i, :2]; tv /= np.linalg.norm(tv)
         east = P((11.58, 50.69))[:2] - (g2[i, :2] + g2[i + 1, :2]) / 2
@@ -167,14 +181,43 @@ class Teilung:
         self.crowd = [(c + np.array([rng.normal(0, 9e3), rng.normal(0, 9e3), 600.0]), i) for i, c in enumerate(E) for _ in range(9)]
         self.city = [(nm, P(c, H + 400)) for nm, c in CITIES]
         self.zl = dict(us=P((10.9, 49.35), H), uk=P((8.7, 52.55), H), fr=P((7.45, 49.85), H), su=P((12.55, 51.55), H))
+        self.env0 = dict(R.env); self.co = None                              # Licht dieser Szene (der Rueckschnitt stellt es um)
+
+    def ballon(self, ta, k):
+        """Bild der Lichtung aus c00 (Ballon, Brenner brennt, Kamera kreist langsam). Die Szene wird erst beim ersten Rueckschnitt angelegt
+        (gleicher Renderer) und nur einmal je Prozess."""
+        import c00_cold_open as C0
+        if self.co is None:
+            alt = C0.Renderer; C0.Renderer = lambda: self.R
+            try: self.co = C0.ColdOpen()
+            finally: C0.Renderer = alt
+            self.env1 = dict(self.R.env)
+        co = self.co; a, b = RUECK[k]; u = (ta - a + BLENDE) / (b - a + 2 * BLENDE); h = co.h0
+        cam = Cam(np.array([0.0, 0.0, h + 10.5 + 1.5 * u]), 60.0 - 9.0 * u, 312.0 - 20.0 * u, 4.0 - 1.5 * u)
+        alt = co.cam; co.cam = lambda t: cam
+        self.R.env.update(self.env1)
+        try: im = co.frame(56.4 + 1.1 * u).copy()                               # 56,4-57,5 s in c00: Brenner brennt, keine Einblendung ausser der Modellzeile
+        finally: co.cam = alt; self.R.env.update(self.env0); self.R.tiles = []
+        return im
+
+    def frame(self, t):
+        ta = t + A0
+        for k, (a, b) in enumerate(RUECK):
+            w_ = min(ramp(ta, a - BLENDE, a), 1 - ramp(ta, b, b + BLENDE))
+            if w_ >= 1: return self.ballon(ta, k)
+            if w_ > 0:
+                x = self.karte(t).astype(np.float32); y = self.ballon(ta, k).astype(np.float32); w_ = ease(w_)
+                return (x * (1 - w_) + y * w_ + 0.5).astype(np.uint8)
+        return self.karte(t)
 
     def cam(self, ta):
         gx, gy = G0; bx, by = self.pb[:2]; W_ = (-300e3, -40e3); E_ = (-70e3, 165e3); tr = (self.rail_a + self.rail_b) / 2; mx, my = self.pmid[:2]; zx, zy = self.pz[:2]
         BV = (-170e3, 110e3, 90e3, 1380e3)
         K = [(68.2, (-40e3, 60e3, 0, 1000e3, 0, 87)), (68.5, (-40e3, 60e3, 0, 1000e3, 0, 87)), (71.2, (gx + 90e3, gy + 20e3, 0, 1600e3, -4, 70)), (76.0, (gx + 90e3, gy + 10e3, 0, 1500e3, 4, 62)), (80.2, (gx + 40e3, gy, 0, 1380e3, 8, 57)),
              (87.4, (gx, gy, 0, 1260e3, -6, 54)), (91.0, (bx - 8e3, by, H, 120e3, 18, 50)), (95.4, (bx - 8e3, by, H, 100e3, 50, 46)),
-             (98.4, (gx, gy, 0, 1320e3, 10, 60)), (104.0, (gx, gy, 0, 1300e3, 4, 58)), (107.5, (*W_, 0, 1040e3, 18, 52)), (119.2, (*W_, 0, 1000e3, 36, 49)),
-             (123.0, (*E_, 0, 700e3, -24, 48)), (130.6, (*E_, 0, 670e3, -40, 46)), (132.6, (760e3, 330e3, 0, 2500e3, -6, 66)), (133.9, (760e3, 330e3, 0, 2550e3, -4, 66)),
+             # Rueckmeldung 6, Punkt 1: keine stehende Draufsicht mehr – langsame Fahrt (Schwenk, Annaeherung) ueber West, dann ueber Ost
+             (98.4, (gx, gy, 0, 1400e3, 14, 63)), (104.0, (gx - 20e3, gy, 0, 1260e3, 0, 57)), (107.5, (W_[0] - 20e3, W_[1] - 70e3, 0, 1120e3, 6, 56)), (119.2, (W_[0] + 30e3, W_[1] + 60e3, 0, 800e3, 46, 43)),
+             (123.0, (E_[0], E_[1] - 20e3, 0, 800e3, -12, 53)), (130.6, (E_[0] + 10e3, E_[1] + 10e3, 0, 580e3, -52, 40)), (132.6, (760e3, 330e3, 0, 2500e3, -6, 66)), (133.9, (760e3, 330e3, 0, 2550e3, -4, 66)),
              (137.2, (gx, gy, 0, 1320e3, 0, 62)), (148.7, (gx, gy, 0, 1260e3, -12, 56)), (157.2, (gx, gy, 0, 1240e3, 8, 57)),
              (160.2, (tr[0], tr[1], H, 190e3, -24, 30)), (164.6, (tr[0] - 20e3, tr[1], H, 170e3, 6, 27)),
              (168.2, (*BV, -90, 40)), (180.6, (BV[0], BV[1], BV[2], 1340e3, -82, 39)), (185.0, (gx, gy, 0, 1300e3, -30, 54)), (201.0, (gx, gy, 0, 1260e3, -12, 55)),
@@ -196,8 +239,8 @@ class Teilung:
         k = np.sqrt(np.clip(np.sin(np.pi * u), 0, 1))
         out.append(np.concatenate([p, (size * k)[:, None], np.broadcast_to(np.array(col, np.float32), (n, 3))], 1))
 
-    def frame(self, t):
-        R = self.R; ta = t + A0; cam = self.cam(ta); d = cam.dist; P = self.P
+    def karte(self, t):
+        R = self.R; ta = t + A0; cam = self.cam(ta); d = cam.dist; P = self.P; R.env.update(self.env0)
         R.hide = 0.0; R.lights = []
         R.begin(cam, sky=0.55)
         dive = ramp(ta, 274.9, 276.2); NIGHTG = np.array((0.10, 0.15, 0.18))    # im Sturz auf die Grenze: Farben gehen in die Nacht des Grenzmodells ueber
@@ -285,9 +328,10 @@ class Teilung:
         # ---- Zug (schematisch)
         a = pulse(ta, 161.2, 166.0, 0.8, 0.8)
         if a > 0:
-            R.line(self.rail, (0.75, 0.70, 0.60), 2.2, 0.7 * a, 1.0)
+            R.line(self.schwellen, (0.36, 0.31, 0.27), 300.0, 0.95 * a, 1.0, meters=True)
+            R.line(self.gleis, (0.86, 0.82, 0.72), 260.0, a, 1.0, meters=True)
             u = mix(0.30, 0.92, (ta - 161.2) / 4.8); p = self.rail_a + (self.rail_b - self.rail_a) * u; s = 6500.0 * a
-            M = np.diag([-s, -s, s, 1.0]); M[:3, 3] = p
+            M = np.diag([-s, -s, s, 1.0]); M[:3, 3] = p; M[2, 3] -= 0.04 * s                     # Raeder auf den Schienen
             R.draw(self.train, M, emis=1.4)
         # ---- Panzer 1953
         tk = ramp(ta, 211.2, 213.8); a = pulse(ta, 211.2, 217.6, 0.5, 1.0)
@@ -351,6 +395,13 @@ class Teilung:
         if ppl: R.draw(R.instances(self.pawns, np.concatenate(ppl)[:900]), emis=0.55, lit=0)
         if marks: R.draw(R.instances(self.marks, np.concatenate(marks)), emis=1.1, lit=0)
         if dots: R.draw(R.instances(self.dots, np.concatenate(dots)), emis=0.45, lit=0)
+        fl = pulse(ta, 222.6, 249.2, 2.0, 1.2); self.fl = fl
+        if fl > 0:
+            for k, (ln_, _) in enumerate(self.routes):
+                R.line(ln_, (0.78, 0.88, 1.0), 1.6, 0.55 * fl * ramp(ta, 222.6 + 0.5 * k, 224.6 + 0.5 * k), 1.2, to=ramp(ta, 222.6 + 0.5 * k, 225.2 + 0.5 * k))
+                for j in range(2):                                              # Lichtpunkte ziehen den Bogen entlang nach Westen
+                    u = ((ta - 223.4) * 0.21 + 0.5 * j + 0.31 * k) % 1.0
+                    if ta > 223.4 + 0.5 * k: R.line(ln_, (0.92, 0.96, 1.0), 2.6, 0.9 * fl * math.sin(math.pi * u) ** 0.5, 2.2, frm=max(u - 0.075, 0.0), to=u)
 
         # =========================== Schrift
         o = Overlay(cam); X, Y = 96, 92
@@ -365,6 +416,15 @@ class Teilung:
             if q is None or a <= 0: return
             o.text((q[0], q[1] - size * 0.6 + dy), s, "Inter-Bold.otf", size, col, a, "m", 4.0)
             if sub: o.text((q[0], q[1] + size * 0.75 + dy), sub, "Inter-Medium.otf", size * 0.66, TEXT_DIM, a, "m", 1.0)
+        def plab(q, s, a, size=24, col=TEXT, border=(120, 140, 175), anchor="m", sub=None):
+            """Text auf dunkler Platte (Rueckmeldung 6, Punkt 35: nie Rot auf Rot)."""
+            if q is None or a <= 0.004: return
+            f = font("Inter-Bold.otf", size); wd = (f.getlength(s) + 2.5 * QS * (len(s) - 1)) / QS
+            if sub: wd = max(wd, font("Inter-SemiBold.otf", size * 0.7).getlength(sub) / QS + 0.5 * len(sub))
+            x0 = q[0] - wd / 2 if anchor == "m" else q[0]; y0 = q[1] - size * 0.6
+            o.plate((x0 - 14, y0 - 5, x0 + wd + 14, y0 + size * (2.05 if sub else 1.22) + 7), a * 0.9, (8, 11, 19), border, 7)
+            o.text((x0, y0), s, "Inter-Bold.otf", size, col, a, "l", 2.5)
+            if sub: o.text((x0, y0 + size * 1.2), sub, "Inter-SemiBold.otf", size * 0.7, (205, 214, 230), a, "l", 0.5)
         def cities(a, names=None, size=17):
             for nm, p in self.city:
                 if names and nm not in names: continue
@@ -399,9 +459,14 @@ class Teilung:
         o.picture("w-laden", ta, 112.2, 115.4, "r", 700, 170, "PRIVATE SHOPS AND COMPANIES")
         o.text((W / 2, 960), "AMERICAN AID · MARSHALL PLAN", "Inter-SemiBold.otf", 24, AMBER, pulse(ta, 116.2, 119.4, 0.6), "m", 3.0)
         head("THE EAST", pulse(ta, 119.9, 133.7, 0.7), None, (255, 130, 110))
-        o.tag(self.pparty + np.array([0, 0, 60e3]), "ONE PARTY", pulse(ta, 123.2, 133.6, 0.6), 150, -50, 28, RED, sub="decides everything")
+        a = pulse(ta, 123.2, 133.6, 0.6); q = cam.px(self.pparty + np.array([0, 0, 60e3]))
+        if q and a > 0:
+            sd = -1 if q[0] > W - 480 else 1                                  # am rechten Bildrand nach links ausweichen
+            o.line([(q[0], q[1]), (q[0] + 150 * sd, q[1] - 50)], (255, 150, 135), 2.0, a * 0.9); o.dot((q[0], q[1]), 5.0, (255, 150, 135), a)
+            plab((q[0] + 166 if sd > 0 else q[0] - 166 - 245, q[1] - 62), "ONE PARTY", a, 28, (255, 150, 135), (200, 80, 68), "l", sub="decides everything")
         for k, lab, tt in ((0, "FACTORIES", 125.9), (4, "FARMS", 126.6), (8, "SHOPS", 127.3)):
-            at(self.icons[k][1] + np.array([0, 0, 62e3]), lab, pulse(ta, tt, 133.6), 24, AMBER if ta < 128.2 + 0.2 * k else RED)
+            st = ramp(ta, 128.2 + 0.2 * k, 128.9 + 0.2 * k)                   # geht an den Staat: Rand der Platte wird rot, Schrift bleibt hell
+            plab(cam.px(self.icons[k][1] + np.array([0, 0, 66e3])), lab, pulse(ta, tt, 133.6), 25, tuple(int(mix(AMBER[i], TEXT[i], st)) for i in range(3)), tuple(int(mix((150, 130, 90)[i], (230, 84, 70)[i], st)) for i in range(3)))
         o.tag(self.pm, "MOSCOW", pulse(ta, 132.7, 135.2, 0.3), -90, -70, 28, RED)
         o.picture("streit", ta, 134.1, 140.5, "r", 700, 170)
         head("1949", pulse(ta, 139.4, 157.2, 0.7))
@@ -423,10 +488,16 @@ class Teilung:
         head("2.7 MILLION", pulse(ta, 223.3, 237.6), "LEFT BETWEEN 1949 AND 1961", TEXT, 58)
         for i, top, u in getattr(self, "bartop", []):
             p, yr_, v = self.bars[i]; qb = cam.px(p + np.array([30e3, 0, 0])); qt = cam.px(top)
-            lab = {0: "129,000", 1: "ALMOST 200,000", 4: "331,000"}.get(i)
+            # Rueckmeldung 6, Punkte 16/35: je Saeule immer nur EINE Zahl (erst die gesprochene in Bernstein, danach derselbe Wert in Weiss),
+            # groesser, und nur an Saeulen mit Abstand zueinander; 1949 steht links neben der Saeule (frei von der Nachbarin 1950)
+            BIG = {0: ("129,000", 173.4), 1: ("ALMOST 200,000", 180.7), 4: ("331,000", 225.6)}
             if qb: o.text((qb[0], qb[1] + 8), str(yr_), "Inter-Bold.otf", 19, TEXT_DIM, u * bv, "m", 0.5)
-            if qt and i in (0, 1, 4, 7, 10, 12) and not (lab and ta < {0: 173.4, 1: 180.7, 4: 225.6}.get(i, 0)): o.text((qt[0], qt[1] - 26), "%d,000" % round(v / 1000), "Inter-SemiBold.otf", 15, TEXT, u * bv * 0.9, "m", 0.3)
-            if qt and lab: o.text((qt[0], qt[1] - 44), lab, "Inter-Bold.otf", 27, AMBER, u * bv * pulse(ta, bar_t(i) + 0.4, {0: 173.4, 1: 180.7, 4: 225.6}[i], 0.4, 0.5), "m", 1.0)
+            if not qt or i not in (0, 1, 4, 7, 12): continue
+            xy, anc = ((qt[0] - 30, qt[1] - 6), "r") if i == 0 else ((qt[0], qt[1] - 16), "m")
+            if i in BIG and ta < BIG[i][1]:
+                o.text((xy[0], xy[1] - 36), BIG[i][0], "Inter-Bold.otf", 32, AMBER, u * bv * pulse(ta, bar_t(i) + 0.4, BIG[i][1], 0.4, 0.5), anc, 1.2)
+            else:
+                o.text((xy[0], xy[1] - 24), "%d,000" % round(v / 1000), "Inter-Bold.otf", 22, TEXT, u * bv * 0.95 * (ramp(ta, BIG[i][1], BIG[i][1] + 0.5) if i in BIG else 1.0), anc, 0.8)
         # Gruende
         o.picture("enteignung", ta, 181.2, 187.4, "r", 700, 170)
         o.picture("glaube", ta, 187.4, 191.2, "r", 700, 170)
@@ -450,8 +521,11 @@ class Teilung:
         o.text((W - 96, 256), "CLOSE TO 1,000 PEOPLE A DAY", "Inter-Bold.otf", 32, AMBER, pulse(ta, 235.2, 237.7, 0.3), "r", 3.0)
         # Weg ueber West-Berlin erklaeren: Grenze dicht, blaue Insel (vergroessert), Flug nach Westdeutschland
         a = pulse(ta, 218.2, 249.4)
-        o.tag(self.grenze[int(len(self.grenze) * GI)] + np.array([0, 0, 600.0]), "INNER BORDER", a, -200, 30, 24, RED, sub="sealed since 1952")
+        o.tag(self.grenze[int(len(self.grenze) * GI)] + np.array([0, 0, 600.0]), "INNER BORDER", a, -200, 30 + 100 * ramp(ta, 237.6, 240.4), 24, RED, sub="sealed since 1952")
         o.tag(self.pl + np.array([34e3 * ln, -30e3 * ln, 3000.0]), "WEST BERLIN", pulse(ta, 218.8, 249.4, 0.7), 120, 80, 26, (150, 200, 255), sub="the last open door")
+        for (ln_, b_), nm in zip(self.routes, ("Hamburg", "Hanover", "Frankfurt")):
+            q = cam.px(b_)
+            if q: o.text((q[0], q[1] + 8), nm, "Inter-SemiBold.otf", 19, (205, 222, 245), getattr(self, "fl", 0.0) * ramp(ta, 225.0, 226.2) * 0.9, "m", 0.8)
         item(0, "1   BECOME A PLACE PEOPLE WANT TO STAY", pulse(ta, 241.8, 247.2, 0.6), TEXT, 96)
         item(1, "2   LOCK THEM IN", pulse(ta, 245.2, 247.2, 0.5), RED, 96)
         head("13 AUGUST 1961" if ta > 249.5 else "THE NIGHT OF 13 AUGUST", pulse(ta, 247.6, 260.8, 0.7))
@@ -468,7 +542,7 @@ class Teilung:
         o.note("Train schematic · border line from today's state borders", pulse(ta, 159.4, 164.6))
         o.note("Registered arrivals from East Germany per year (West German emergency reception procedure); 1961 up to 13 August", pulse(ta, 168.0, 180.6) + pulse(ta, 217.4, 227.4))
         o.note("Selected centres of the June 1953 uprising · figures and tanks are symbols", pulse(ta, 205.4, 217.0))
-        o.note("Inner border sealed in 1952: most people now leave through West Berlin · West Berlin enlarged, figures symbolic", pulse(ta, 227.6, 249.4))
+        o.note("Inner border sealed in 1952: most people now leave through West Berlin · West Berlin enlarged, figures symbolic · flights to West Germany along the three air corridors (arcs schematic)", pulse(ta, 227.6, 249.4))
         fade = 1.0 - ramp(ta, 275.9, 276.4)
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
