@@ -178,3 +178,28 @@ Fassungen ist bisher vollstaendig gerendert oder dem Nutzer gezeigt; `ausgabe/pr
 Naechster Schritt: alle 18 Szenen rendern (`werkzeug/renderschlange.sh`, nacheinander, mehrere Stunden), Bildzahlen pruefen,
 Szenengrenzen ansehen (letztes/erstes Bild benachbarter Szenen), zwei Pruefvideos bauen (`werkzeug/pruefvideo.sh`), dem Nutzer mit
 Aenderungen, Annahmen und Schwaechen schicken.
+
+## 9. Letzte Meldung an den Nutzer vor der Uebergabe (8.12.2026)
+
+Wortlaut sinngemaess, damit die neue Sitzung weiss, was der Nutzer zuletzt gehoert hat:
+
+- Alle Szenen c00–c19 sind nach Rueckmeldung 4 und 5 ueberarbeitet und liegen auf dem Branch (Commit `b31a73c` + Nachtraege).
+- Geprueft wurde nur an Standbild-Boegen; nichts davon als laufendes Video, Ton kann Claude nicht hoeren.
+- KEINE der neuen Fassungen ist fertig gerendert oder dem Nutzer gezeigt. Die Pruefvideos, die er kennt (Block 1 v3, Block 2 v2),
+  zeigen den Stand davor. Erster Schritt der neuen Sitzung: alle 18 Szenen rendern (mehrere Stunden), Szenenuebergaenge ansehen, zwei
+  neue Pruefvideos bauen (`werkzeug/`). Die Renderdateien der alten Sitzung lagen nur in deren Zwischenspeicher und sind nicht uebertragbar.
+- Dem Nutzer genannte offene Punkte:
+  - c10: Strasse in der nahen Fahrt sehr hell, Figuren im Zeitraffer klein, Namen in der Streitszene kaum lesbar.
+  - c11: beim Landeschwenk verschwinden kurz Baeume, zusammengefallene Huelle nur flache Scheibe, Tuete sieht wie ein Brotlaib aus.
+  - c18 (~17:58 Videozeit): „HIDE · OR STEP OUT? / IF IT'S THE WRONG CAR, IT'S OVER“ steht noch – vermutlich Verstoss gegen die
+    Textregel; Entscheidung offen (entfernen oder Nutzer fragen).
+  - c17: geduckte Gruppe im Sturz steif, Baeume verdecken Teile der gefallenen Huelle.
+  - c19: Strasse 1989 dunkel, Familie am Haus im Westen teils nur Silhouette.
+  - Sinnbilder, im Bild gekennzeichnet: Nachbar am Fenster (nicht belegt), Suchtrupps, Haus im Westen, Verteilung der Toten an den
+    Aussengrenzen der anderen Ostblockstaaten.
+
+## 10. Gespraechsverlauf
+
+`quellen/gespraechsverlauf-2026-12-07-08.md` enthaelt den Verlauf vom 7. und 8.12.2026 im Wortlaut: alle Nachrichten des Nutzers
+(einschliesslich aller Rueckmeldungen 1–5 mit Zeitangaben) und alle Textantworten von Claude, ohne Werkzeugaufrufe; Links, E-Mail-Adressen
+und Benutzernamen entfernt. Bei Zweifeln, was der Nutzer genau gesagt hat, dort nachlesen – der Wortlaut geht vor jeder Zusammenfassung.
