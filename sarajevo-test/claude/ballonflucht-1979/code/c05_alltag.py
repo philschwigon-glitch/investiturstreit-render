@@ -639,7 +639,7 @@ def _wege():
 class Alltag:
     name, out, DUR = "c05-alltag", "probe-alltag.mp4", SN.dauer(A0, A1)
     # Schlussbild (letztes Bild der Szene, daran schliesst c06 an): senkrechte Draufsicht, Norden oben
-    END = (410.0, FENCE_Y, 0.0, 2500.0, 360.0, 90.0, 30.0)
+    END = (410.0, FENCE_Y, 0.0, 2500.0, 180.0, 90.0, 30.0)   # ohne Drehung: gerade hoch, Blick kippt nach unten (keine Schraube)
 
     def __init__(self):
         self.R = R = Renderer(); rng = np.random.default_rng(9); self.rng = rng
