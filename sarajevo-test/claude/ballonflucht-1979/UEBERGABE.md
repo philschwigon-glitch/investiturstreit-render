@@ -203,3 +203,13 @@ Wortlaut sinngemaess, damit die neue Sitzung weiss, was der Nutzer zuletzt gehoe
 `quellen/gespraechsverlauf-2026-12-07-08.md` enthaelt den Verlauf vom 7. und 8.12.2026 im Wortlaut: alle Nachrichten des Nutzers
 (einschliesslich aller Rueckmeldungen 1–5 mit Zeitangaben) und alle Textantworten von Claude, ohne Werkzeugaufrufe; Links, E-Mail-Adressen
 und Benutzernamen entfernt. Bei Zweifeln, was der Nutzer genau gesagt hat, dort nachlesen – der Wortlaut geht vor jeder Zusammenfassung.
+
+## 11. Renderdateien der alten Sitzung
+
+Die alte Sitzung rendert nach der Uebergabe noch weiter und legt jede fertige Szene automatisch vertont (1080p) als
+`ausgabe/probe-<name>.mp4` auf den Branch. Welche Dateien schon die neue Fassung (Runde 5) zeigen, steht in `ausgabe/STAND.md`.
+Vor dem Rendern `git pull` und `ausgabe/STAND.md` lesen: was dort steht, muss nicht noch einmal gerendert werden. Reihenfolge der
+Schlange: c06, c07, c12, c13, c14, c08, c09, c15, c16, c10, c11, c17, c18, c19, c00, c01, c04, c05. Der Container der alten Sitzung
+kann vorher abgeschaltet werden – dann fehlt der Rest und ist selbst zu rendern. Die Pruefvideos baut die neue Sitzung aus
+`ausgabe/` (Skript `werkzeug/pruefvideo.sh` erwartet stumme Renderdateien; die Dateien in `ausgabe/` sind schon vertont, also direkt
+aneinanderhaengen und auf 720p verkleinern).
