@@ -35,12 +35,12 @@ WARM = (1.0, 0.80, 0.50)
 SPEED = {"motorway": 28, "trunk": 24, "primary": 20, "secondary": 17, "tertiary": 14, "unclassified": 11, "residential": 8, "living_street": 5, "service": 5, "track": 3.5,
          "motorway_link": 16, "trunk_link": 14, "primary_link": 12, "secondary_link": 11, "tertiary_link": 10}
 # Strassenklassen: Typen, Breite (m), Mindestbreite im Bild (px; 0 = blendet mit der Entfernung aus), Farbe, Ausblenden (log10 Abstand)
-KLASSEN = [("f", ("service", "track"), 3.2, 0.0, (0.30, 0.29, 0.25), None),
-           ("e", ("unclassified", "residential", "living_street"), 5.0, 0.0, (0.40, 0.385, 0.33), None),
-           ("d", ("tertiary", "tertiary_link"), 6.5, 1.3, (0.46, 0.44, 0.37), (4.5, 4.8)),
-           ("c", ("secondary", "secondary_link"), 8.0, 1.7, (0.55, 0.52, 0.42), (4.75, 5.0)),
-           ("b", ("primary", "primary_link", "trunk_link", "motorway_link"), 10.0, 2.1, (0.66, 0.61, 0.47), (5.2, 5.5)),
-           ("a", ("motorway", "trunk"), 15.0, 2.6, (0.74, 0.68, 0.52), (5.2, 5.5))]
+KLASSEN = [("f", ("service", "track"), 3.0, 0.0, (0.30, 0.29, 0.25), None),
+           ("e", ("unclassified", "residential", "living_street"), 4.5, 0.0, (0.40, 0.385, 0.33), None),
+           ("d", ("tertiary", "tertiary_link"), 5.5, 1.3, (0.46, 0.44, 0.37), (4.5, 4.8)),
+           ("c", ("secondary", "secondary_link"), 6.5, 1.7, (0.55, 0.52, 0.42), (4.75, 5.0)),
+           ("b", ("primary", "primary_link", "trunk_link", "motorway_link"), 7.5, 2.1, (0.66, 0.61, 0.47), (5.2, 5.5)),
+           ("a", ("motorway", "trunk"), 11.0, 2.6, (0.74, 0.68, 0.52), (5.2, 5.5))]
 KL = {t: k[0] for k in KLASSEN for t in k[1]}
 ORTSGROESSE = {"town": 46, "village": 16, "hamlet": 6, "isolated_dwelling": 2}
 KORRIDOR = (-5600.0, 5000.0, 5200.0, 20600.0)           # Wald aus data/wald-korridor.json (prep_korridor.py): x0, x1, y0, y1
@@ -108,7 +108,7 @@ class Umland:
         self.lp = np.concatenate(P).astype(np.float32); self.lp1 = np.array(P1, np.float32)
         self.lmesh = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((len(self.lp1), 7), np.float32))
         # Strassen
-        self._seg = []; kl = {k[0]: [] for k in KLASSEN}; seen = set(); self._rp = []; band = {"f": Geo(), "e": Geo(), "ad": Geo()}; self._rl = []; KW = {k[0]: (k[2], k[4]) for k in KLASSEN}           # _rp: Stuetzpunkte (x, y, Richtung, Klasse) fuer Doerfer/Baeume
+        self._seg = []; kl = {k[0]: [] for k in KLASSEN}; seen = set(); self._rp = []; band = {"f": Geo(), "e": Geo(), "ad": Geo(), "m": Geo()}; self._rl = []; KW = {k[0]: (k[2], k[4]) for k in KLASSEN}           # _rp: Stuetzpunkte (x, y, Richtung, Klasse) fuer Doerfer/Baeume
         for f in ("strassen-umland.json", "osm-poessneck.json", "osm-start.json"):
             p = f"{ROOT}/data/{f}"
             if not os.path.exists(p): continue
@@ -157,9 +157,21 @@ class Umland:
         """Strasse als Band auf dem Gelaende (Nahsicht: liegt richtig in der Perspektive), mit dunklem Rand darunter."""
         if len(x) < 2: return
         tx, ty = np.gradient(x), np.gradient(y); n = np.maximum(np.hypot(tx, ty), 1e-6); nx, ny = -ty / n, tx / n; i = "fedcba".index(k); g = band[k if k in "fe" else "ad"]
-        for hw, c, lift in ((wm * 0.5 + 0.5 + 0.07 * wm, (0.085, 0.095, 0.10), 0.40), (wm * 0.5, col, 0.70 + 0.05 * i)):
+        for hw, c, lift in ((wm * 0.5 + 0.75, (0.075, 0.085, 0.085), 0.40), (wm * 0.5, col, 0.70 + 0.05 * i)):
             lx, ly, rx, ry = x + nx * hw, y + ny * hw, x - nx * hw, y - ny * hw; A = np.stack([lx, ly, self.hz(lx, ly) + lift], 1); B = np.stack([rx, ry, self.hz(rx, ry) + lift], 1)
             Q = np.stack([B[:-1], B[1:], A[1:], A[:-1]], 1); g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0), c, 0.0, np.broadcast_to(np.array([0, 0, 1.0], np.float32), (len(Q) * 2, 3, 3)))
+        # Markierung (nur Nahsicht, nur im Korridor Poessneck–Startplatz): Mittellinie gestrichelt, Randlinien
+        if k in "bcd" and x.min() > -6000 and x.max() < 6000 and y.min() > -6000 and y.max() < 27600:
+            d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))]); gm = band["m"]; up = np.array([0, 0, 1.0], np.float32); lz = 0.70 + 0.05 * i + 0.05; wc = (0.62, 0.61, 0.56)
+            def strip(s0, s1, off, hwd):
+                P = [np.stack([np.interp(s_, d, x) + np.interp(s_, d, nx) * (off + e), np.interp(s_, d, y) + np.interp(s_, d, ny) * (off + e)], 1) for s_ in (s0, s1) for e in (-hwd, hwd)]
+                P = [np.concatenate([q, (self.hz(q[:, 0], q[:, 1]) + lz)[:, None]], 1) for q in P]; Q = np.stack([P[0], P[2], P[3], P[1]], 1)
+                gm.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0), wc, 0.0, np.broadcast_to(up, (len(Q) * 2, 3, 3)))
+            s0 = np.arange(3.0, d[-1] - 4.0, 9.0)
+            if len(s0): strip(s0, s0 + 3.0, 0.0, 0.07)
+            if k in "bc" and d[-1] > 12:
+                e = np.arange(0.0, d[-1], 9.0); e = np.append(e, d[-1])
+                for off in (-(wm * 0.5 - 0.3), wm * 0.5 - 0.3): strip(e[:-1], e[1:], off, 0.06)
 
     def _eine_grenze(self, B, NE):
         """Eine Linie: genaue Grenze (OSM) + die Natural-Earth-Linie nur dort, wo die genaue fehlt, an deren Enden buendig angesetzt."""
@@ -252,7 +264,7 @@ class Umland:
         # Kronendach als Flaeche (50-m-Raster auf dem gezeichneten Gelaende, 7 m darueber)
         st = 50.0; gx, gy = np.arange(fx0, fx1 + 1, st), np.arange(fy0, fy1 + 1, st); X, Y = np.meshgrid(gx, gy); F0 = F; F = gaussian_filter(F, 2.2); Fg = fo(X.ravel(), Y.ravel()).reshape(X.shape); F = F0; Z = self.hz(X.ravel(), Y.ravel()).reshape(X.shape) + 7.0
         sm = np.clip((Fg - 0.25) / 0.5, 0, 1); sm = sm * sm * (3 - 2 * sm)
-        dg = D0[np.clip(((Y - fy0) / res).astype(int), 0, ny - 1), np.clip(((X - fx0) / res).astype(int), 0, nx - 1)]; Z = Z - 7.0 + 0.15 + 6.8 * sm * np.clip((dg - 75.0) / 55.0, 0, 1)   # an Strassen liegt das Kronendach am Boden (Schneise)
+        dg = D0[np.clip(((Y - fy0) / res).astype(int), 0, ny - 1), np.clip(((X - fx0) / res).astype(int), 0, nx - 1)]; dn = D[np.clip(((Y - fy0) / res).astype(int), 0, ny - 1), np.clip(((X - fx0) / res).astype(int), 0, nx - 1)]; Z = Z - 7.0 + 0.15 + 6.8 * sm * np.clip((dn - 75.0) / 55.0, 0, 1) * np.clip((dg - 25.0) / 50.0, 0, 1)   # an Strassen liegt das Kronendach am Boden (Schneise)
         nz = gaussian_filter(rng.normal(0, 1, X.shape), 1.0); fld = np.array([0.24, 0.33, 0.30])[None, None] * (0.86 + 0.28 * np.clip((Z[..., None] - 350) / 450, 0, 1))
         Cc = fld * (1 - sm[..., None]) + np.array([0.050, 0.105, 0.092])[None, None] * (1 + 0.22 * nz[..., None]) * sm[..., None]; Pg = np.stack([X, Y, Z], -1)
         q = lambda A: np.stack([A[:-1, :-1], A[:-1, 1:], A[1:, 1:], A[1:, :-1]], 2).reshape(-1, 4, A.shape[-1])
@@ -274,7 +286,7 @@ class Umland:
         if len(Q):
             ph = np.sin(Q[:, 0] * 0.0021 + 1.3) * np.sin(Q[:, 1] * 0.0017) + 0.35 * np.sin(Q[:, 0] * 0.011 + Q[:, 1] * 0.007)     # nur streckenweise Baumreihen
             dorf = cKDTree(np.array([(d_[1], d_[2]) for d_ in self.doerfer])) if self.doerfer else None
-            ok = (ph > 0.12) & (fo(Q[:, 0], Q[:, 1]) < 0.3) & ~inhole(Q[:, 0], Q[:, 1])
+            ok = (ph > -0.05) & (fo(Q[:, 0], Q[:, 1]) < 0.3) & ~inhole(Q[:, 0], Q[:, 1])
             if dorf is not None: ok &= dorf.query(Q[:, :2])[0] > 260.0
             for k_, (x, y, an, kc) in enumerate(Q[ok]):
                 if inbox(x, y): continue
@@ -283,6 +295,49 @@ class Umland:
             A = np.array(A); s = rng.uniform(8.5, 12.5, len(A)); tint = rng.uniform(0.8, 1.2, (len(A), 1)) * np.ones((1, 3))
             tg = Geo(); tg.revolve([(0.035, 0.0), (0.03, 0.45)], 5, (0.17, 0.14, 0.11), smooth=False); tg.sphere((0, 0, 0.68), 0.36, (0.10, 0.19, 0.13), 0.0, 7, 5)
             self.allee = R.mesh(tg, np.concatenate([A, self.hz(A[:, 0], A[:, 1])[:, None], s[:, None], tint], 1).astype(np.float32))
+        # Waldrand als Baumwand: dichte Reihe dicht an der Strasse (zusaetzlich zu den lockeren Baeumen dahinter)
+        self.rand = None; sp = 11.0; xs, ys = np.arange(fx0, fx1, sp), np.arange(fy0, fy1, sp); X, Y = np.meshgrid(xs, ys); X = (X + rng.uniform(-0.4, 0.4, X.shape) * sp).ravel(); Y = (Y + rng.uniform(-0.4, 0.4, Y.shape) * sp).ravel()
+        dd = D[np.clip(((Y - fy0) / res).astype(int), 0, ny - 1), np.clip(((X - fx0) / res).astype(int), 0, nx - 1)]; m = (dd > 8.0) & (dd < 42.0); X, Y, dd = X[m], Y[m], dd[m]
+        m = (fo(X, Y) > 0.5) & ~inhole(X, Y) & (fein.query(np.stack([X, Y], 1))[0] > 7.5 if fein is not None else True); X, Y = X[m], Y[m]
+        if len(X) > 26000: i = rng.choice(len(X), 26000, replace=False); X, Y = X[i], Y[i]
+        if len(X):
+            s = rng.uniform(12, 19, len(X)); tint = rng.uniform(0.7, 1.2, (len(X), 1)) * np.stack([rng.uniform(0.9, 1.1, len(X)), np.ones(len(X)), rng.uniform(0.9, 1.15, len(X))], 1)
+            tg = Geo(); col = (0.085, 0.17, 0.145); tg.revolve([(0.03, 0.0), (0.03, 0.2)], 4, (0.16, 0.13, 0.11), smooth=False); tg.revolve([(0.25, 0.16), (0.0, 1.0)], 6, col, smooth=False)
+            self.rand = R.mesh(tg, np.concatenate([X[:, None], Y[:, None], self.hz(X, Y)[:, None], s[:, None], tint], 1).astype(np.float32))
+        # Felder (zwei Toene in Streifen), Leitpfosten, Zaunpfaehle, Strommasten – nur Nahsicht, schematisch
+        self.felder = self.pfosten = self.masten = None; Q = rp[(rp[:, 3] >= 1) & (rp[:, 3] <= 4) & (rp[:, 0] > fx0 + 400) & (rp[:, 0] < fx1 - 400) & (rp[:, 1] > fy0 + 400) & (rp[:, 1] < fy1 - 400)]
+        gf = Geo(); occ = np.zeros((ny, nx), bool); PF = []; MA = []; up = np.array([0, 0, 1.0], np.float32); dq = dorf.query(Q[:, :2])[0] if (dorf is not None and len(Q)) else np.full(len(Q), 1e9)
+        toene = [((0.265, 0.345, 0.285), (0.215, 0.300, 0.265)), ((0.285, 0.320, 0.235), (0.245, 0.285, 0.215)), ((0.225, 0.330, 0.270), (0.200, 0.290, 0.250)), ((0.250, 0.300, 0.250), (0.225, 0.275, 0.235))]
+        for k_ in range(0, len(Q), 4):                                              # alle rund 160 m ein Versuch je Strassenseite (belegte Flaechen entfallen)
+            x, y, an, kc = Q[k_]; wm = KLASSEN[int(kc)][2]
+            if dq[k_] < 230.0 or inbox(x, y) or inhole(x, y): continue
+            for side in (-1.0, 1.0):
+                t = np.array([math.cos(an), math.sin(an)]); n = np.array([-math.sin(an), math.cos(an)]) * side; L = rng.uniform(110, 240); Dp = rng.uniform(90, 210); o0 = wm / 2 + rng.uniform(5.0, 9.0)
+                ns, nd = max(int(L / 14.0), 4), max(int(Dp / 45.0), 2); u = np.linspace(-L / 2, L / 2, ns + 1); v = np.linspace(o0, o0 + Dp, nd + 1); U_, V_ = np.meshgrid(u, v)
+                PX, PY = x + t[0] * U_ + n[0] * V_, y + t[1] * U_ + n[1] * V_; ii, jj = ((PX - fx0) / res).astype(int), ((PY - fy0) / res).astype(int)
+                if ii.min() < 0 or jj.min() < 0 or ii.max() >= nx or jj.max() >= ny or occ[jj, ii].any() or fo(PX.ravel(), PY.ravel()).max() > 0.25 or fein.query(np.stack([PX.ravel(), PY.ravel()], 1))[0].min() < 4.5: continue
+                i0, i1, j0, j1 = ii.min(), ii.max(), jj.min(), jj.max(); occ[jj, ii] = True; occ[((PY + PY.mean()) / 2 - fy0).astype(int) // int(res), ((PX + PX.mean()) / 2 - fx0).astype(int) // int(res)] = True     # grob belegt: keine zwei Felder uebereinander
+                PZ = self.hz(PX.ravel(), PY.ravel()).reshape(PX.shape) + 0.30; P3 = np.stack([PX, PY, PZ], -1); Qd = np.stack([P3[:-1, :-1], P3[:-1, 1:], P3[1:, 1:], P3[1:, :-1]], 2).reshape(-1, 4, 3)
+                ta_, tb_ = toene[rng.integers(len(toene))]; cc = np.tile(np.where((np.arange(ns) % 2 == 0)[:, None], np.array(ta_), np.array(tb_)), (nd, 1)) * rng.uniform(0.92, 1.06)
+                TT = np.concatenate([Qd[:, [0, 1, 2]], Qd[:, [0, 2, 3]]], 0); gf.tris(TT, np.concatenate([cc, cc], 0), 0.0, np.broadcast_to(up, TT.shape))
+                if rng.uniform() < 0.45:                                           # Zaunpfaehle an der Strassenseite des Feldes
+                    for uu in np.arange(-L / 2, L / 2, 7.0): PF.append((x + t[0] * uu + n[0] * (o0 - 1.0), y + t[1] * uu + n[1] * (o0 - 1.0), 1.15, 0.30, 0.25, 0.20))
+        for k_ in range(len(Q)):                                                    # Leitpfosten alle 40 m (Stuetzpunkte der Strassen), Masten streckenweise alle 80 m
+            x, y, an, kc = Q[k_]
+            if inbox(x, y) or inhole(x, y) or kc < 2: continue
+            wm = KLASSEN[int(kc)][2]; nxy = (-math.sin(an), math.cos(an))
+            if dq[k_] > 120.0:
+                for side in (-1.0, 1.0): PF.append((x + nxy[0] * side * (wm / 2 + 1.1), y + nxy[1] * side * (wm / 2 + 1.1), 1.0, 0.80, 0.80, 0.76))
+            if k_ % 2 == 0 and math.sin(x * 0.0013 + 0.7) * math.sin(y * 0.0011 + 2.1) > 0.25 and fo(np.array([x]), np.array([y]))[0] < 0.3:
+                MA.append((x + nxy[0] * (wm / 2 + 9.0), y + nxy[1] * (wm / 2 + 9.0)))
+        if gf.p: self.felder = R.mesh(gf)
+        if PF:
+            PF = np.array(PF); tg = Geo(); tg.box((-0.06, -0.06, 0.0), (0.06, 0.06, 1.0), (1.0, 1.0, 1.0))
+            self.pfosten = R.mesh(tg, np.concatenate([PF[:, :2], self.hz(PF[:, 0], PF[:, 1])[:, None] + 0.3, PF[:, 2:3], PF[:, 3:6]], 1).astype(np.float32))
+        if MA:
+            MA = np.array(MA); tg = Geo(); c = (0.20, 0.16, 0.12); tg.revolve([(0.016, 0.0), (0.011, 1.0)], 5, c, smooth=False); tg.box((-0.13, -0.008, 0.90), (0.13, 0.008, 0.915), c); tg.box((-0.008, -0.13, 0.90), (0.008, 0.13, 0.915), c)
+            self.masten = R.mesh(tg, np.concatenate([MA, self.hz(MA[:, 0], MA[:, 1])[:, None], np.full((len(MA), 1), 8.5), np.ones((len(MA), 3))], 1).astype(np.float32))
+        print("umland: Felder %d Dreiecke, Pfosten %d, Masten %d, Waldrand %d" % (sum(len(q) for q in gf.p) // 3, len(PF), len(MA), len(X)), flush=True)
         self.detail = True
         print("umland: Doerfer %d, Baeume %d + %d" % (len(self.doerfer), nb, len(A)), flush=True)
 
@@ -297,11 +352,13 @@ class Umland:
         if a <= 0: return
         em = mix(0.95, 0.72, ramp(ld, 4.3, 4.8))                                   # in der Ferne alle Strassen gleich zurueckhaltend
         if self.fern is not None: R.line(self.fern, KLASSEN[4][4], 2.0, a * ramp(ld, 3.9, 4.3) * (1 - ramp(ld, 5.2, 5.5)), em, depth=False)
+        mk = a * (1 - ramp(d, 380.0, 750.0))
         nah = 1 - ramp(ld, 3.85, 4.1); dep = ld < 3.85                              # Nahsicht: Baender auf dem Gelaende; fern: Linien mit Mindestbreite
         if nah > 0:
-            for k, wm in (("f", 3.2), ("e", 5.0), ("ad", 9.0)):
+            for k, wm in (("f", 3.0), ("e", 4.5), ("ad", 7.0)):
                 al = a * nah * (ramp(wm * mpx, 0.6, 1.7) if k != "ad" else 1.0)
                 if self.band[k] is not None and al > 0.003: R.draw(self.band[k], alpha=min(al, 1.0), lit=0.55, emis=0.0)
+        if mk > 0.003 and self.band["m"] is not None: R.draw(self.band["m"], alpha=min(mk, 1.0), lit=0.55, emis=0.0)
         for k, typen, wm, minpx, col, aus in KLASSEN:
             ln = self.kl[k]
             if ln is None or minpx <= 0: continue
@@ -326,6 +383,8 @@ class Umland:
                 R.draw(self.c[k], lit=0, tint=(*c, 1), zs=1, alpha=min(a * far * ((0.55 if k == "rest" else tint) * (1 - full) + full), 0.9999), depth_write=False)
             R.ctx.enable(moderngl.DEPTH_TEST)
         hs = 1 - ramp(ld, 3.78, 4.05)                                           # Haeuser/Baeume nur bis rund 10 km
+        nf = 1 - ramp(d, 1600.0, 3200.0); np_ = 1 - ramp(d, 500.0, 1100.0)        # Felder bis rund 2,5 km, Pfosten/Masten bis rund 800 m
+        if self.detail and natur > 0 and nf > 0 and self.felder is not None: R.draw(self.felder, alpha=min(a * natur * nf, 1.0))
         if self.detail and orte > 0 and self.flecken is not None:
             fa = a * orte * 0.5 * (1 - hs) * (1 - ramp(ld, 4.85, 5.1))
             if fa > 0.003:
@@ -338,6 +397,11 @@ class Umland:
             if natur > 0:
                 for m in (self.baeume, self.allee):
                     if m is not None: R.draw(m, alpha=min(a * natur * hs, 1.0))
+                wr = 1 - ramp(d, 1500.0, 3000.0)
+                if self.rand is not None and wr > 0: R.draw(self.rand, alpha=min(a * natur * wr, 1.0))
+                if np_ > 0:
+                    for m in (self.pfosten, self.masten):
+                        if m is not None: R.draw(m, alpha=min(a * natur * np_, 1.0))
         if outline > 0 and far > 0: R.line(self.outline, (0.62, 0.70, 0.82), 1.6, 0.5 * a * far * outline, 0.6, depth=False)
         if border > 0:
             pu = 0.85 + 0.15 * math.sin(ta * 3.0); R.line(next(g for lim, g in self._glod if ld < lim), RED, 3.2, a * border, 2.2 * pu, depth=False)
@@ -438,6 +502,11 @@ class Fahrt:
         self.um = um; R = um.R; self.t0, self.t1 = float(t0), float(t1)
         L = np.asarray(um.route(a[:2], b[:2]) if L is None else L, np.float64); x, y = L[:, 0], L[:, 1]
         self.P = np.stack([x, y, um.hz(x, y)], 1); self.d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))]); self.len = float(self.d[-1])
+        self.spur_m = np.zeros(len(x))                                              # Versatz auf die rechte Fahrspur (Viertel der Strassenbreite; einspurige Wege: Mitte)
+        if len(um._rp):
+            from scipy.spatial import cKDTree
+            from scipy.ndimage import gaussian_filter1d
+            kc = um._rp[cKDTree(um._rp[:, :2]).query(np.stack([x, y], 1))[1], 3].astype(int); wd = np.array([KLASSEN[k][2] for k in kc]); self.spur_m = gaussian_filter1d(np.where(wd >= 5.0, wd / 4.0, 0.0), 4.0)
         self.s0 = float(vor) * self.len; self.s1 = min(self.len, self.s0 + kmh / 3.6 * (self.t1 - self.t0)) if kmh else float(bis) * self.len
         self.e_in = (0.18 if vor <= 0 else 0.0) if anfahren is None else anfahren; self.e_out = (0.18 if (self.s1 >= self.len - 1.0) else 0.0) if bremsen is None else bremsen
         self.kmh = (self.s1 - self.s0) / max(self.t1 - self.t0, 1e-6) * 3.6                       # mittleres Tempo im Bild (Karte: Zeitraffer)
@@ -501,6 +570,7 @@ class Fahrt:
         f = ramp(math.log10(d), 3.6, 3.85) if fern is None else float(bool(fern)); hd = R.hide; R.hide = 0.0
         if f < 1:
             k = float(np.clip(d / 150.0, 1.0, 46.0)) * gross * (1 - f); p = self.at(s); ang = self.richtung(s, 14.0 * max(k, 1.0))
+            sv = float(np.interp(s, self.d, self.spur_m)) * (1 - ramp(k, 1.3, 3.0)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv     # rechts fahren (nur solange das Modell massstaeblich ist)
             M = place(p[0], p[1], z0 + (p[2] - z0) * zs + 0.85 + 0.1 * k, ang, k)
             R.draw(self.mesh, M, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=1.0 if a > 0.98 else a)
             R.draw(self.kegel, M, zs=1.0, alpha=0.15 * a, lit=0, depth_write=False)

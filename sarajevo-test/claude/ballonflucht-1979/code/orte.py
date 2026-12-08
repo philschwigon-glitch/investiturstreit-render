@@ -66,9 +66,11 @@ def licht(R, an, netze=(), kraft=1.0, schatten=True, weich=0.05):
     als zweites Licht. netze = alle Netze, die Schatten werfen sollen (Zimmer, Figuren; auch (Netz, M)). Danach
     R.begin(cam, fog=0.0, innen=True) – ohne innen=True bleibt alles beim alten Licht. Beispiel:
         orte.licht(R, s.an, [s.room, *s.fig.values()]); R.begin(cam, fog=0.0, innen=True); R.draw(s.room) ..."""
-    L = [(an["lampe"], 9.0, tuple(c * 0.88 * kraft for c in WARM))]
-    if "stehlampe" in an: L.append((an["stehlampe"], 4.2, tuple(c * 0.55 * kraft for c in (1.0, 0.70, 0.40))))
-    if "groesse" in an: L.append(((an["groesse"][0] - 0.4, 0.4, 2.3), 9.0, tuple(c * 0.26 * kraft for c in (1.0, 0.80, 0.60))))      # weiche Aufhellung von der offenen Ecke
+    L = [(an["lampe"], 11.0, tuple(c * 0.56 * kraft for c in WARM))]
+    if "stehlampe" in an: L.append((an["stehlampe"], 5.5, tuple(c * 0.80 * kraft for c in (1.0, 0.72, 0.40))))
+    if "groesse" in an:                                                                   # warme Aufhellung: offene Ecke + Raummitte (ohne Schatten)
+        w_, d_ = an["groesse"]; L.append(((w_ - 0.4, 0.4, 2.3), 10.0, tuple(c * 0.40 * kraft for c in (1.0, 0.76, 0.50))))
+        L.append(((w_ * 0.35, d_ * 0.55, 2.35), 9.0, tuple(c * 0.30 * kraft for c in (1.0, 0.74, 0.46))))
     R.lights = L
     if schatten: R.shadow(an["lampe"], netze, soft=weich)
     else: R.shadow(None)

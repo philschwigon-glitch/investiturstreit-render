@@ -574,6 +574,24 @@ def house(w=9.0, d=8.0, h=5.6, col=(0.56, 0.52, 0.44), roof=(0.30, 0.17, 0.14), 
         g.box((w / 2 + 0.3, -d / 2 + 0.93, 0), (w / 2 + 3.1, -d / 2 + 1.05, 2.1), WOOD_D)
     return g
 
+# ------------------------------------------------------------------------------------------------ Bodenschatten (aussen)
+def schatten(R, cam, flecken, staerke=0.5, hub=0.04, ringe=16):
+    """Weiche Bodenschatten fuer Aussenszenen (Lichtung, Wiese, Strasse) – ohne Schattenkarte, flimmerfrei: je Fleck einige
+    dunkle, nach innen kleiner werdende Scheiben, alpha-geblendet, OHNE Tiefenschreiben, hub Meter ueber dem Boden.
+    flecken: (x, y, z, radius) fuer Figuren (radius etwa 0.38) oder (x, y, z, rx, ry, winkel) als Ellipse fuer Autos
+    (Gespann: Mitte 2 m hinter der Wagenmitte, rx 4.6, ry 1.15, winkel = Fahrtrichtung). z = Bodenhoehe am Ort.
+    Aufrufen NACH dem Boden und am besten VOR Figuren/Autos, zwischen R.begin() und R.end(). cam wird nicht gebraucht
+    (nur der Einheitlichkeit halber). Beispiel:
+        R.begin(cam); R.draw(s.boden); I.schatten(R, cam, [(x, y, 0, 0.38) for x, y in s.leute] + [(cx - 2, cy, 0, 4.6, 1.15, wa)], 0.55)
+        R.draw(s.figuren); R.draw(s.auto, M)"""
+    if not hasattr(R, "_schatten"):
+        g = Geo(); a = np.linspace(0, 2 * math.pi, 37); g.tris([[(0, 0, 0), (math.cos(a[i]), math.sin(a[i]), 0), (math.cos(a[i + 1]), math.sin(a[i + 1]), 0)] for i in range(36)], (0.0, 0.0, 0.0)); R._schatten = R.mesh(g)
+    al = 1.0 - (1.0 - min(max(staerke, 0.0), 0.95)) ** (1.0 / ringe)
+    for f in flecken:
+        x, y, z = f[:3]; rx_, ry_, ang = (f[3], f[3], 0.0) if len(f) == 4 else (f[3], f[4], f[5] if len(f) > 5 else 0.0)
+        for k in range(ringe):
+            q = 1.0 - 0.80 * (k / (ringe - 1)) ** 0.8; R.draw(R._schatten, tr(x, y, z + hub) @ rz(ang) @ sc(rx_ * q, ry_ * q, 1.0), alpha=al, lit=0.0, depth_write=False)
+
 # ------------------------------------------------------------------------------------------------ Auto, Haenger
 def wheel(r=0.29, wd=0.17):
     """Rad um die y-Achse, Mitte im Ursprung: Reifen mit runden Schultern, Felge, Radkappe (beidseitig)."""
