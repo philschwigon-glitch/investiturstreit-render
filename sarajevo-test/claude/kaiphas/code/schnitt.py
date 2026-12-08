@@ -1,4 +1,4 @@
-"""Schnittplan (Rueckmeldung 6): Pausen, in denen der Sprecher schweigt und das Bild weiterlaeuft, und Streichungen.
+"""Schnittplan: Pausen, in denen der Sprecher schweigt und das Bild weiterlaeuft, und Streichungen.
 Alle Zeiten sind Sekunden der Aufnahme (ta). Die Szenen bleiben auf der Zeitachse der Aufnahme; eine Pause haelt ta an.
 
 PAUSEN   (ta, dauer, name): bei ta wird die Aufnahme fuer `dauer` Sekunden angehalten (Stille bzw. spaeter Musik/Geraeusch).
@@ -15,12 +15,7 @@ Waehrend einer Pause bleibt ta stehen; alles, was sich bewegen soll, haengt dann
 
 PAUSEN = [
     # (ta, dauer, name)  – von den Szenen einzutragen; ta muss in genau einer Szene liegen (A0 <= ta < A1)
-    (445.5, 1.6, "abheben"),     # c05: Schluss von Part 1 – die Kamera hebt steil ab, die Grenze wird zur gluehenden Linie (nach "and their children too")
-    (1430.1, 9.0, "sturz"),      # c17: der Sturz wird ausgespielt (Stille 1429,58-1430,53 vor "after 28 minutes they crash")
-    (1433.9, 1.6, "stille"),     # c17: Stille nach dem Aufprall (nach "into the trees", vor der Stromleitung)
-    (1550.0, 4.5, "ankunft"),    # c18: nach "of course, where else?" – die beiden Maenner sinken auf die Knie und umarmen sich
-    (1636.85, 1.6, "opfer"),     # c19: Stille nach der Karte mit den Toten (nach "the oldest is 81")
-    (1687.6, 18.0, "abspann"),   # c19: Abspann fuer die Endkarten (der Sprecher endet bei 1687,39)
+    # Vorschlaege stehen in quellen/szenenplan.md; eingetragen wird erst nach Freigabe.
 ]
 STREICH = [
     # (ta0, ta1) – erst nach Freigabe der Streichliste durch den Nutzer eintragen

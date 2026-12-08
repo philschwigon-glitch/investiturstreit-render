@@ -4,7 +4,7 @@
 
 Aufruf (im Projektordner):  python3 werkzeug/schnittfassung.py RENDERORDNER ZIELORDNER [--hoehe 720] [--teile 1,2] [--einzeln]
   RENDERORDNER  enthaelt probe-<name>.mp4 aus  OUTDIR=RENDERORDNER python3 code/cXX.py video
-  ZIELORDNER    bekommt ballonflucht-abschnitt1.mp4 / -abschnitt2.mp4 (ohne Zeitanzeige) und schnitt-abschnittN.wav
+  ZIELORDNER    bekommt kaiphas-abschnitt1.mp4 / -abschnitt2.mp4 (ohne Zeitanzeige) und schnitt-abschnittN.wav
   --einzeln     schreibt zusaetzlich jede Szene vertont und ungekuerzt nach ausgabe/probe-<name>.mp4 (1080p, Bild kopiert)
 Eine weitere Tonspur (Musik/Geraeusche) kann spaeter als  ZIELORDNER/zusatz-abschnittN.wav  danebenliegen; sie wird dazugemischt."""
 import os, subprocess, sys, wave
@@ -13,11 +13,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import schnitt as SN
 
 SR = 48000
-AUFNAHME = "audio/Ballonflucht komplett.mp3"
-TEIL = {1: [("cold-open", 0.0, 68.2), ("teilung", 68.2, 276.4), ("grenze", 276.4, 346.6), ("alltag", 346.6, 445.9)],
-        2: [("poessneck", 445.9, 529.6), ("hoch", 529.6, 590.8), ("rechnung", 590.8, 640.4), ("erster", 640.4, 756.8), ("zweiter", 756.8, 862.2),
-            ("juli", 862.2, 923.3), ("drinnen", 923.3, 993.0), ("fund", 993.0, 1064.6), ("spuren", 1064.6, 1150.8), ("dritter", 1150.8, 1260.6),
-            ("start", 1260.6, 1338.5), ("flug", 1338.5, 1437.5), ("seite", 1437.5, 1569.0), ("folgen", 1569.0, 1687.7)]}
+AUFNAHME = "audio/Kaiphas_komplett.mp3"
+NAME = "kaiphas"
+# Szenen je Pruefvideo: (Name wie in probe-<name>.mp4, Beginn, Ende in Aufnahmezeit). Wird mit jeder neuen Szene ergaenzt.
+TEIL = {1: [("hof", 0.0, 87.3)]}
 
 
 def sprecher():
@@ -56,7 +55,7 @@ def bilder(f):
 
 def main():
     a = sys.argv[1:]; V, Z = a[0], a[1]; hoehe = int(a[a.index("--hoehe") + 1]) if "--hoehe" in a else 720
-    teile = [int(x) for x in a[a.index("--teile") + 1].split(",")] if "--teile" in a else [1, 2]
+    teile = [int(x) for x in a[a.index("--teile") + 1].split(",")] if "--teile" in a else sorted(TEIL)
     os.makedirs(Z, exist_ok=True); vo = sprecher(); ok = True
     for nr in teile:
         stuecke, ton, i = [], [], 0; crf = "24" if hoehe <= 720 else "20"
@@ -78,7 +77,7 @@ def main():
         cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", liste, "-i", w]
         if os.path.exists(zus): cmd += ["-i", zus, "-filter_complex", "[1:a][2:a]amix=inputs=2:normalize=0[a]", "-map", "0:v", "-map", "[a]"]
         else: cmd += ["-map", "0:v", "-map", "1:a"]
-        ziel = f"{Z}/ballonflucht-abschnitt{nr}.mp4"
+        ziel = f"{Z}/{NAME}-abschnitt{nr}.mp4"
         subprocess.run(cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", ziel], check=True)
         for x in stuecke + [liste]: os.remove(x)
         print(f"{ziel}: {bilder(ziel)} Bilder, Ton {len(t) / SR:.2f} s")
