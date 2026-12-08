@@ -220,7 +220,7 @@ class ColdOpen:
             x, y = self.um.towns["Berlin"][:2]; q = cam.px((x, y, 0.0))   # Fernkarte: nur GERMANY (zweimal) und Berlin, keine Lichter
             if q: o.text((q[0], q[1] - 34), "BERLIN", "Inter-Bold.otf", 20, TEXT, la * 0.9, "m", 2.5)
             o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
-        if T["cut"] <= t < 64.8: self.um.labels(o, cam, pulse(t, T["cut"], 64.2, 0.3, 0.5) * 0.85, size=20)
+        if T["cut"] <= t < 64.8: self.um.labels(o, cam, pulse(t, T["cut"], 64.2, 0.3, 0.5) * 0.85, size=20, nah=True)
         a = pulse(t, T["g1"], 64.0, 0.3, 0.6)
         q = cam.px((7500, -2500, 560 * self.zs)); q2 = cam.px((7500, -12500, 560 * self.zs))
         if q and q2 and far < 0.5:
