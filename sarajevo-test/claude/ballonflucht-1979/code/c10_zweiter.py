@@ -413,7 +413,7 @@ class Zweiter(Schnitte):
     def k_fahrt(self, ta):
         R = self.R; cam = self.nah.cam(ta, dist=44, el=16, seite=32); o = Overlay(cam)
         R.env.update(**MAP_ENV); R.shadow(None); R.hide = 12.0; R.lights = [self.nah.licht(ta)]
-        R.begin(cam); self.U.ground(); self.U.asphalt = 0.55; self.U.draw(cam, ta=ta); self.U.asphalt = 0.0; self.nah.draw(cam, ta); R.hide = 0.0
+        R.begin(cam); self.U.ground(); self.U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
         o.note("Roads, villages, forest: today's map (© OpenStreetMap contributors) · houses, trees and car schematic · the route actually driven is not documented", pulse(ta, C_DRIVE + 0.3, C_CLEAR - 0.3))
         return self.fin(o, thr=0.75)
 

@@ -159,7 +159,7 @@ class Fund:
             return end()
         if ta < C_MAP2:                                                               # ---- Heimfahrt, nah: der Wagen ist laengst unterwegs, Morgengrauen
             R.env.update(envmix(NIGHT_ENV, DAWN_ENV, 0.8)); R.hide = 12.0; R.lights = [self.nah.licht(ta, 0.8)]
-            R.begin(cam); U.ground(); U.asphalt = 0.55; U.draw(cam, ta=ta); U.asphalt = 0.0; self.nah.draw(cam, ta); R.hide = 0.0
+            R.begin(cam); U.ground(); U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
             o.note("Car and trailer: generic models · route and parking place approximate · roads, villages, forest: today's map (© OpenStreetMap contributors) · houses and trees schematic", P(C_DRIVE + 0.4, C_MAP2 - 0.3, 0.4, 0.3))
             return end()
         if ta < C_HOME:                                                               # ---- Heimfahrt auf der Karte: die letzten Kilometer bis vors Haus

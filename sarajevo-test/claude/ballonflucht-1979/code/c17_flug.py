@@ -107,8 +107,18 @@ class Flug:
         return c
 
     # ---------------------------------------------------------------------------------------- Bild
+    XF = 0.9                                                                 # Ueberblendung aus dem letzten Bild von c16 (andere Welt/Baeume -> sonst Sprung am Schnitt)
     def frame(self, t):
-        return F.blende(self.bild, t + A0, CUTS)
+        img = F.blende(self.bild, t + A0, CUTS)
+        if t < self.XF:
+            if getattr(self, "_vor", None) is None:
+                import subprocess, tempfile, c16_start
+                from PIL import Image
+                f = os.path.join(tempfile.mkdtemp(), "c16-ende.png")
+                subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "c16_start.py"), "still", f, "%.4f" % (c16_start.A1 - c16_start.A0 - 1 / 30.0)], check=True, stdout=subprocess.DEVNULL)
+                self._vor = np.asarray(Image.open(f).convert("RGB"), np.float32)
+            u = ease(t / self.XF); img = (self._vor * (1 - u) + np.asarray(img, np.float32) * u + 0.5).astype(np.uint8)
+        return img
 
     def bild(self, ta):
         R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
