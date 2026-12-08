@@ -123,6 +123,30 @@ Staedtelichter, Figuren hochwertiger (Vorbilder `quellen/vorbild/*.webp`), Koerp
 Fahrten professioneller, immer alle Beteiligten zeigen, saubere Uebergaenge, wiederkehrender Zeitstrahl (`code/zeit.py`), nur EINE
 rote Grenzlinie, eigene Selbstkritik je Szene.
 
+Rueckmeldung 6 des Nutzers (8.12., „finales Feedback“, 42 Punkte, Wortlaut + Befunde in `quellen/rueckmeldung-6.md`): Veredeln, nicht neu bauen.
+- Entscheidungen: kein Sprechertext wird gekuerzt, nichts neu eingesprochen; Ton/Musik ganz am Schluss (Envato-Konnektor: nur Suche,
+  Lizenz/Download macht der Nutzer; Higgsfield/Epidemic-Geraeusche duerfen genutzt werden; Auswahl vorlegen).
+- `code/schnitt.py`: PAUSEN (ta, Dauer, Name) = stumme Bildpausen im Sprecherton; Szenen rechnen mit `SN.dauer(A0, A1)` / `SN.zeit(A0, t)`.
+  Eingetragen: abheben 445,5 (1,6 s), sturz 1430,1 (9 s), stille 1433,9 (1,6 s), ankunft 1550,0 (4,5 s), opfer 1636,85 (1,6 s), abspann 1687,6 (18 s).
+  Zusammenbau mit Ton: `werkzeug/schnittfassung.py RENDERORDNER ZIELORDNER [--hoehe 720]` (setzt die Pausen als Stille in den Ton).
+- Eingebaut (alles nur an Standbildern geprueft): c00 Ballon ab Bild 1, Schilder an der Plattform; c01 Lichtboegen, Rueckschnitt zum Ballon;
+  c04 Gangtafel (Schritte passend zum Weg, Fussspuren am Aufsetzpunkt), Klettern am letzten Zaun ohne Durchdringung; c05 sieben
+  Einstellungen statt langem Flug, Abheben zur Grenze; c06 Start ueber Deutschland, Erde/Mond-Vergleich; c07 Heft auf dem Tisch;
+  c08 Tennisplaetze; c09 Leipzig-Vergleich (vier verkuerzte Stuecke, „not to map scale“ – Entscheidung des Nutzers offen);
+  c11/c12 Boeden, Huelle bleibt liegen; c14 Stasi-Teil im Wechsel mit Guenter/Karte/Peter, Suchring gestrichelt rosa (nur die Grenze
+  ist rot und leuchtet); c16 Zeitstrahl der Nacht (≈ 0:00 / ≈ 1:00 / ≈ 2:00); c17 Sturz in drei Einstellungen, Flugzeit-Uhr;
+  c18 Feldervergleich, Umarmung; c19 Opferlichter im Takt, Abspann 18 s. Mikrobewegungen: Klasse `Leben` in c06 (von c07/c08/c10 genutzt).
+- Autos (Punkt 20): `umland.Fahrt.draw` setzt den Wagen auf das Strassenband (`um.hz + 0,97`), Bodenschatten (`innen.schatten`), Federn;
+  `innen.beams()` = neun ineinanderliegende Keile (weich). Moped c16 und Polizeiwagen c18 ebenso.
+- c17→c18 und c18→c19 blenden aus dem letzten Bild der Vorszene ueber (rendert beim Start ein Standbild der Vorszene per Unterprozess).
+- Offen: Uebergang c05→c06 (Sprung von 2,5 km auf Deutschland), Stichflamme c10 ueberstrahlt, hellblauer Splitter an der
+  bayerisch-tschechischen Grenze (erstes Bild c06), Klettern an den mittleren Zaeunen c04, Politur Prioritaet 5/6, Ton, 4K.
+
+Rendern auf Vast (ohne Fernzugang): `werkzeug/vast-lauf.sh` als Startauftrag einer Mietmaschine (ubuntu:24.04, NVIDIA nativ, keine
+Mesa-Vorgaben), Umgebung SZENEN/PAR/ZIEL; jede fertige Szene wird per Deploy-Key auf den Branch `vast-ergebnis` gepusht. Der Schluessel
+entsteht auf der Maschine aus der Vast-Kontovariable `RENDER_DEPLOY_SEED` (`werkzeug/vast-schluessel.py`); nie Schluesselmaterial ins
+Repo/Log. Schreibtest: `werkzeug/vast-schreibtest.sh` (Branch `vast-schreibtest`). Dateien > 100 MB nimmt GitHub nicht an (4K: stueckeln).
+
 Baukasten (neu): `umland.py`, `innen.py`, `orte.py`; Daten `data/strassen-umland.json` (OSM-Korridore Poessneck–Startplatz,
 Poessneck–Gera), `data/strassen-fern.json` (Natural Earth). `code/t_kit.py` = Pruefszene fuer den Baukasten.
 
