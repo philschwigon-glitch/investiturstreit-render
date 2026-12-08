@@ -86,31 +86,33 @@ def heim_leben(R, hm, poses):
 
 # ------------------------------------------------------------------------------------------------ Erde und Mond (Punkt 19)
 def kugel(n_lon, n_lat, farbe, r=1.0, emi=0.0):
-    """Kugel in geografischen Koordinaten (x = Laenge 0 am Aequator, z = Nordpol); farbe(n_lat, n_lon) -> (n_lat, n_lon, 3), Zeile 0 = Norden."""
+    """Kugel in geografischen Koordinaten (x = Laenge 0 am Aequator, z = Nordpol); farbe = (n_lat + 1, n_lon + 1, 3) je ECKE
+    (Zeile 0 = Nordpol) – die Farben laufen weich ueber die Flaechen (keine Kloetzchen an den Kuesten)."""
     lam = np.radians(np.linspace(-180, 180, n_lon + 1)); phi = np.radians(np.linspace(90, -90, n_lat + 1))
     P = np.stack([np.cos(phi)[:, None] * np.cos(lam)[None], np.cos(phi)[:, None] * np.sin(lam)[None], np.repeat(np.sin(phi)[:, None], n_lon + 1, 1)], -1)
-    Q = np.stack([P[:-1, :-1], P[1:, :-1], P[1:, 1:], P[:-1, 1:]], 2).reshape(-1, 4, 3); C = np.asarray(farbe, np.float32).reshape(-1, 3)
-    T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0)
-    return Geo().tris(T * r, np.concatenate([C, C], 0), emi, T.copy())
+    q = lambda A: np.stack([A[:-1, :-1], A[1:, :-1], A[1:, 1:], A[:-1, 1:]], 2).reshape(-1, 4, 3)
+    Q = q(P); C = q(np.asarray(farbe, np.float32)); t = lambda A: np.concatenate([A[:, [0, 1, 2]], A[:, [0, 2, 3]]], 0)
+    return Geo().tris(t(Q) * r, t(C), emi, t(Q).copy())
 
-def erde(n_lon=360, n_lat=180):
+def erde(n_lon=480, n_lat=240):
     """Erde mit Landflaechen (Natural Earth 1:110 Mio., gemeinfrei; data/erde-land.json), gedeckt wie die Karte."""
     k = 4; im = Image.new("L", (n_lon * k, n_lat * k), 0); d = ImageDraw.Draw(im); px = lambda ring: [((lo + 180.0) * n_lon * k / 360.0, (90.0 - la) * n_lat * k / 180.0) for lo, la in ring]
     for poly in json.load(open(os.path.join(ROOT, "data", "erde-land.json"))):
         d.polygon(px(poly[0]), fill=255)
         for loch in poly[1:]: d.polygon(px(loch), fill=0)
-    a = (np.asarray(im.resize((n_lon, n_lat), Image.BOX), np.float32) / 255.0)[..., None]
-    lat = np.abs(np.linspace(90, -90, n_lat))[:, None, None]; eis = np.clip((lat - 66.0) / 8.0, 0, 1)
+    a = np.asarray(im.resize((n_lon + 1, n_lat + 1), Image.LANCZOS), np.float32) / 255.0; a[:, -1] = a[:, 0]
+    a = np.clip((a - 0.25) / 0.5, 0, 1)[..., None]                                          # Kueste: schmaler, weicher Uebergang
+    lat = np.abs(np.linspace(90, -90, n_lat + 1))[:, None, None]; eis = np.clip((lat - 66.0) / 8.0, 0, 1)
     land = np.array((0.20, 0.27, 0.22)) * (1 - eis) + np.array((0.62, 0.66, 0.72)) * eis; meer = np.array((0.035, 0.085, 0.21))
     return kugel(n_lon, n_lat, meer * (1 - a) + land * a, RE, 0.10)
 
 def mondkugel(n_lon=96, n_lat=48):
-    """Mond: helles Grau mit ein paar dunkleren Flecken (Sinnbild, keine Karte)."""
-    lam = np.radians(np.linspace(-180, 180, n_lon, endpoint=False) + 180.0 / n_lon)[None]; phi = np.radians(np.linspace(90, -90, n_lat, endpoint=False) - 90.0 / n_lat)[:, None]
-    N = np.stack([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi) * np.ones_like(lam)], -1); C = np.full((n_lat, n_lon, 3), 0.66, np.float32) * np.array((1.0, 0.99, 0.95), np.float32)
+    """Mond: helles Grau mit ein paar weichen dunkleren Flecken (Sinnbild, keine Karte)."""
+    lam = np.radians(np.linspace(-180, 180, n_lon + 1))[None]; phi = np.radians(np.linspace(90, -90, n_lat + 1))[:, None]
+    N = np.stack([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi) * np.ones_like(lam)], -1); C = np.full((n_lat + 1, n_lon + 1, 3), 0.66, np.float32) * np.array((1.0, 0.99, 0.95), np.float32)
     rng = np.random.default_rng(4)
     for _ in range(9):
-        v = rng.normal(0, 1, 3); v /= np.linalg.norm(v); r = rng.uniform(0.12, 0.34); C *= (1 - 0.30 * np.clip((r - np.arccos(np.clip(N @ v, -1, 1))) / 0.06, 0, 1))[..., None]
+        v = rng.normal(0, 1, 3); v /= np.linalg.norm(v); r = rng.uniform(0.14, 0.36); C *= (1 - 0.20 * np.clip((r - np.arccos(np.clip(N @ v, -1, 1))) / 0.16, 0, 1))[..., None]
     return kugel(n_lon, n_lat, C, RM, 0.06)
 
 def houses(w, rings, hgt=7.5, roof=(0.30, 0.25, 0.25), wall=(0.36, 0.36, 0.40)):
@@ -170,7 +172,7 @@ class Poessneck:
         # Erde und Mond fuer den Riss nach draussen (eigener Durchgang, Einheit km)
         self.erde = R.mesh(erde()); self.mondm = R.mesh(mondkugel()); lo, la = math.radians(GRENZE_LL[0]), math.radians(GRENZE_LL[1])
         self.gp = np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)]) * RE
-        self.gdot = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1.0, 0.33, 0.27), 1.0, 16, 10))
+        self.gdot = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1.0, 0.10, 0.06), 1.0, 16, 10))
 
     # ------------------------------------------------------------------------------------------------ Kameras
     def _haus(self, d, el=22.0, dz=3.0):
@@ -220,8 +222,8 @@ class Poessneck:
         R.shadow(None); R.hide = 0.0; R.lights = []
         R.begin(cam, fog=0.0, sky=1.0)
         R.draw(self.erde, glow=(0.012, 0.030, 0.070)); R.draw(self.mondm, I.tr(*mond), glow=(0.02, 0.02, 0.02))
-        rp = cam.dist * 0.0052; pu = 0.9 + 0.1 * math.sin(ta * 9.0)                                                              # der Grenzpunkt: winzig, glueht
-        R.draw(self.gdot, I.tr(*(self.gp * 1.004)) @ I.sc(rp, rp, rp), lit=0, emis=5.0 * pu)
+        rp = cam.dist * 0.0034; pu = 0.9 + 0.1 * math.sin(ta * 9.0)                                                              # der Grenzpunkt: winzig, glueht
+        R.draw(self.gdot, I.tr(*(self.gp * 1.004)) @ I.sc(rp, rp, rp), lit=0, emis=3.6 * pu)
         a = ramp(ta, M_DA - 0.10, M_DA + 0.02) * (1 - ramp(ta, M_AB - 0.04, M_AB + 0.08))
         if a > 0.004:
             q = cam.px(self.gp); e = cam.px((0, 0, 0)); m = cam.px(mond); re = RE / cam.dist * cam.P[1, 1] * H / 2; rm = RM / cam.dist * cam.P[1, 1] * H / 2
@@ -231,7 +233,7 @@ class Poessneck:
             if e and m:
                 x0, x1, y = e[0] + re + 26, m[0] - rm - 26, (e[1] + m[1]) / 2; n_ = 26
                 for i in range(n_): o.line([(x0 + (x1 - x0) * i / n_, y), (x0 + (x1 - x0) * (i + 0.55) / n_, y)], (200, 208, 224), 2.0, a * 0.8)
-                o.text(((x0 + x1) / 2, y - 74), "384,400 KM", "InterDisplay-Bold.otf", 46, TEXT, a, "m", 1.0); o.text(((x0 + x1) / 2, y - 20 - 4), "TO THE MOON", "Inter-SemiBold.otf", 19, TEXT_DIM, a, "m", 2.5)
+                o.text(((x0 + x1) / 2, y - 104), "384,400 KM", "InterDisplay-Bold.otf", 46, TEXT, a, "m", 1.0); o.text(((x0 + x1) / 2, y - 44), "TO THE MOON", "Inter-SemiBold.otf", 19, TEXT_DIM, a, "m", 2.5)
                 o.text(((x0 + x1) / 2, y + 16), "distance not to scale", "Inter-Medium.otf", 17, TEXT_DIM, a, "m", 0.5)
             o.note("Earth and Moon: sizes to scale, distance not to scale · land outlines: Natural Earth", a)
         return R.end(o.im if o.used else None, bloom=1.25, thr=0.8, vig=0.45)
@@ -317,8 +319,8 @@ class Poessneck:
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         ta = t + A0
-        if M_AUF <= ta < M_DA or M_AB <= ta < M_ZU + 0.1:                                     # Riss: drei Teilbilder je Bild (Bewegungsunschaerfe statt Ruckeln)
-            return (sum(self.bild(t + dt).astype(np.float32) for dt in (-0.011, 0.0, 0.011)) / 3.0 + 0.5).astype(np.uint8)
+        if M_AUF <= ta < M_DA or M_AB <= ta < M_ZU + 0.1:                                     # Riss: fuenf Teilbilder je Bild (Bewegungsunschaerfe statt Ruckeln)
+            return (sum(self.bild(t + dt).astype(np.float32) for dt in (-0.013, -0.0065, 0.0, 0.0065, 0.013)) / 5.0 + 0.5).astype(np.uint8)
         return self.bild(t)
 
     def bild(self, t):

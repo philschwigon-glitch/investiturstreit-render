@@ -196,8 +196,8 @@ class Teilung:
         cam = Cam(np.array([0.0, 0.0, h + 10.5 + 1.5 * u]), 60.0 - 9.0 * u, 312.0 - 20.0 * u, 4.0 - 1.5 * u)
         alt = co.cam; co.cam = lambda t: cam
         self.R.env.update(self.env1)
-        try: im = co.frame(56.4 + 1.1 * u).copy()                               # 56,4-57,5 s in c00: Brenner brennt, keine Einblendung ausser der Modellzeile
-        finally: co.cam = alt; self.R.env.update(self.env0); self.R.tiles = []
+        try: im = co.frame(55.99 + 0.035 * math.sin(ta * 8.0) * math.sin(ta * 2.9)).copy()   # um 56,0 s in c00: Brenner brennt halb (flackert, ueberstrahlt nicht), nur die Modellzeile als Schrift
+        finally: co.cam = alt; self.R.env.update(self.env0)
         return im
 
     def frame(self, t):

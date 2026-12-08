@@ -1,6 +1,9 @@
 """Drei Spuren (17:45-19:11 der Aufnahme): die Wetzels sind wieder dabei; die Stasi verfolgt den Stoff (Leipzig, Scheck),
 die Schilddruesentabletten (800.000 Rezepte) und drei Fundstuecke (Barometer, Taschenmesser, Zange) in der Zeitung;
 Peter sieht die Zeitung, verbrennt alles, verkauft den Wagen; die Spuren laufen auf Poessneck zu.
+Rueckmeldung 6, Punkt 7: weniger Schreibtisch – das Suchgebiet zieht sich auf der Karte in drei Schritten wie eine Schlinge um
+Poessneck zusammen (gestrichelt, eigener Ton: NICHT die rote Grenzlinie; Lage und Groesse angenommen, im Bild gekennzeichnet),
+im Wechsel mit Guenter an der Naehmaschine (warm); das Dienstzimmer ist kuehl und blaeulich ausgeleuchtet.
 Dienstzimmer, Gegenstaende, Zeitungsseite, Wohnzimmer, Haus und Figuren sind allgemeine Modelle (keine Nachbildung der
 echten Stuecke, Raeume oder Personen); Landeplatz ungefaehr; die Linien auf der Karte sind Sinnbilder."""
 import math, sys, os
@@ -13,8 +16,15 @@ import zeit as Z
 from d_gemein import Karte, look, tree_geo, coat_man, blende, druck, felder, zeitung_ton
 
 A0, A1 = 1064.6, 1150.8
-C_OFF, C_FAB, C_MAP, C_SHOP, C_PILL, C_GRID, C_OBJ, C_PAPER, C_HOME, C_READ, C_BURN, C_CAR, C_END = 1068.0, 1076.5, 1080.8, 1090.5, 1094.0, 1101.0, 1110.9, 1119.1, 1130.7, 1133.5, 1136.3, 1139.4, 1143.5
-CUTS = (C_OFF, C_FAB, C_MAP, C_SHOP, C_PILL, C_GRID, C_OBJ, C_HOME, C_READ, C_BURN, C_CAR, C_END)     # C_PAPER ist kein Schnitt mehr: die Kamera faehrt durch
+C_OFF, C_FAB, C_MAP, C_SHOP, C_PILL, C_GRID, C_OBJ, C_PAPER, C_HOME, C_READ, C_BURN, C_CAR, C_END = 1068.0, 1076.5, 1080.8, 1090.5, 1094.0, 1105.7, 1110.9, 1119.1, 1130.7, 1133.5, 1136.3, 1139.4, 1143.5
+# Wechsel aufs Wort (Rueckmeldung 6, Punkt 7): 1071,1 "more to go on than the families would like" -> Guenter naeht; 1074,1 "three trails" -> Karte,
+# die Schlinge liegt weit; 1101,1 "prescriptions checked across the whole region" -> Karte, Schlinge enger; 1124,0 "who knows these things" -> Karte,
+# Schlinge um Poessneck; 1127,6 "at a neighbour's, in a friend's toolbox" -> Guenter haelt inne und hebt den Kopf
+C_SEWA, C_NOOSE1, C_REG, C_NOOSE3, C_SEWB = 1071.0, 1074.0, 1101.0, 1124.0, 1127.6
+CUTS = (C_OFF, C_SEWA, C_NOOSE1, C_FAB, C_MAP, C_SHOP, C_PILL, C_REG, C_GRID, C_OBJ, C_NOOSE3, C_SEWB, C_HOME, C_READ, C_BURN, C_CAR, C_END)     # C_PAPER ist kein Schnitt mehr: die Kamera faehrt durch
+SU = (1.0, 0.40, 0.64); SU8 = (255, 128, 176)   # Fahndung (Suchgebiet, Spurlinien): kuehles Rosenrot, gestrichelt – klar anders als die EINE rote Grenzlinie
+N_LEB, T_LEB = 24, 4.8                          # Mikrobewegung (Punkt 27): 24 Haltungen je Atemzug von 4,8 s
+OFF_ENV = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.24, 0.34, 0.56), skyCol=(0.13, 0.19, 0.33), gndCol=(0.03, 0.04, 0.07), fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14); TAFF = (0.62, 0.30, 0.22)
 DX, DY, DZ = 3.0, 2.2, 0.762                    # Schreibtisch im Dienstzimmer (Mitte, Hoehe der Platte)
 XG = 300.0; NX, NY = 90, 56                     # Feld der Rezepte (eigene Buehne)
@@ -40,21 +50,43 @@ class Spuren:
             xs = np.linspace(a[0], b[0], n); ys = np.linspace(a[1], b[1], n); return np.stack([xs, ys, w.height(xs, ys) + lift], 1)
         self.L_lpz = R.lines(line(self.land, LPZ)); self.d_lpz = float(np.hypot(LPZ[0] - self.land[0], LPZ[1] - self.land[1]) / 1000); print("Landeplatz -> Leipzig Luftlinie: %.0f km" % self.d_lpz, flush=True)
         hs = K.H["s"]; self.L_tr = [R.lines(line(e, hs, 200, 150.0)) for e in (LPZ[:2], GERA[:2], self.land[:2])]
+        # ---- Schlinge: das Suchgebiet als gestrichelter Ring (Einheitskreis, leicht unrund), per Matrix gesetzt; vier Zustaende (Mitte x, y, Radius) – Sinnbild
+        th = np.linspace(0, 2 * math.pi, 361); rr = 1 + 0.05 * np.sin(3 * th + 0.7) + 0.03 * np.sin(5 * th + 2.0)
+        self.L_loop = R.lines(np.stack([rr * np.cos(th), rr * np.sin(th), np.zeros(361)], 1))
+        self.S_key = [(px + 22000.0, py + 22000.0, 78000.0), (px + 9000.0, py + 6000.0, 40000.0), (px, py, 11000.0), (hs[0], hs[1], 900.0)]
+        # ---- Dachkammer: Guenter an der Naehmaschine (allgemeines Modell, wie in c09/c15; Stoff neutral – die bunten Bahnen kommen erst in c15)
+        g, an2 = orte.dachkammer(); self.an2 = an2; self.attic = R.mesh(g); x, y, a = an2["stuhl"]; mx, my, mz = an2["maschine"]
+        hnd = (I.lokal((mx - 0.30, my - 0.22, 0.85), x, y, 0, a), I.lokal((mx + 0.28, my - 0.24, 0.85), x, y, 0, a))
+        def gu(lean, nod, turn=0.0):
+            q = Geo(); f = I.cast("guenter", sit=True, lean=lean, nod=nod, turn=turn, reach=hnd); I.put(q, f, x, y, 0, a); self.kg = (x, y, float(f.head[2]) + 0.24); return R.mesh(q)
+        self.gu_up = [gu(mix(0.22, 0.06, ease(i / 11)), mix(0.35, -0.10, ease(i / 11)), mix(0.0, -0.85, ease(i / 11))) for i in range(12)]            # haelt inne, hebt den Kopf, horcht
+        self.gu_sew = [gu(0.22 + 0.020 * math.sin(2 * math.pi * i / 24), 0.35 + 0.035 * math.sin(2 * math.pi * i / 24)) for i in range(24)]         # wiegt beim Naehen leicht vor und zurueck (Haende bleiben am Stoff)
+        g = Geo(); g.box((-0.004, -0.004, 0.0), (0.004, 0.004, 0.075), (0.85, 0.85, 0.88), 0.4); self.needle = R.mesh(g)
         # ---- Wohnzimmer der ersten Familie: alle acht / die Zeitung / am Ofen
         g, an = orte.wohnzimmer(); self.an = an; F, self.kopf = orte.familie_am_tisch(an); self.wz = R.mesh(g)
-        g = Geo(); [I.add(g, F[k]) for k in ("peter", "doris")]; so = an["sofa"]
-        I.put(g, I.cast("frank", sit=True, seat=0.47, arms=((0.6, 1.2), (0.6, 1.2)), lean=0.1, turn=0.4), so[0][0], so[0][1], 0, so[0][2]); I.put(g, I.cast("andreas", sit=True, seat=0.47, arms=((0.5, 1.0), (0.5, 1.0)), turn=0.2), so[1][0], so[1][1], 0, so[1][2])
-        I.put(g, I.cast("sohn", arms=((0.3, 0.6), (0.3, 0.6))), 2.3, 2.6, 0, -0.4); self.fam1 = R.mesh(g)
-        g = Geo(); [I.add(g, F[k]) for k in ("guenter", "petra")]; x, y, a = an["stuehle"][3]; I.put(g, I.cast("baby", arms=((0.6, 0.6), (0.6, 0.6))), x - 0.34, y + 0.02, 0.62, a); self.fam2 = R.mesh(g)
+        # Mikrobewegung (Punkt 27): je Figur N_LEB Haltungen ueber einen Atemzug (Rumpf wiegt um rund 1 Grad, Kopf nickt/dreht leicht), jede mit eigener Phase;
+        # die Haende bleiben per reach liegen. Petra (Kind auf dem Schoss) bewegt nur den Kopf.
+        N = N_LEB; sw = lambda i, ph=0.0: math.sin(2 * math.pi * (i / N + ph))
+        Fa = [orte.familie_am_tisch(an, lean=0.12 + 0.018 * sw(i), nod=0.12 + 0.05 * sw(i, 0.15))[0] for i in range(N)]
+        Fb = [orte.familie_am_tisch(an, nod=0.12 + 0.06 * sw(i))[0] for i in range(N)]
+        so = an["sofa"]; self.fam1, self.fam2 = [], []
+        for i in range(N):
+            g = Geo(); I.add(g, Fa[i]["peter"]); I.add(g, Fa[(i + 9) % N]["doris"])
+            I.put(g, I.cast("frank", sit=True, seat=0.47, arms=((0.6, 1.2), (0.6, 1.2)), lean=0.1 + 0.016 * sw(i, 0.4), turn=0.4 + 0.10 * sw(i, 0.1)), so[0][0], so[0][1], 0, so[0][2])
+            I.put(g, I.cast("andreas", sit=True, seat=0.47, arms=((0.5, 1.0), (0.5, 1.0)), lean=0.014 * sw(i, 0.7), turn=0.2 + 0.14 * sw(i, 0.55)), so[1][0], so[1][1], 0, so[1][2])
+            I.put(g, I.cast("sohn", arms=((0.3, 0.6), (0.3, 0.6)), nod=0.06 * sw(i, 0.3), turn=0.22 * sw(i, 0.8)), 2.3, 2.6, 0, -0.4); self.fam1.append(R.mesh(g))
+            g = Geo(); I.add(g, Fa[(i + 15) % N]["guenter"]); I.add(g, Fb[(i + 5) % N]["petra"]); x, y, a = an["stuehle"][3]; I.put(g, I.cast("baby", arms=((0.6, 0.6), (0.6, 0.6))), x - 0.34, y + 0.02, 0.62, a); self.fam2.append(R.mesh(g))
         # Zeitung: Peter haelt sie an den Kanten (reach = Kantenmitte + Handradius: nichts geht durchs Papier), Doris schaut ihm ueber die Schulter
         x, y, a = an["stuehle"][0]; x += 0.06; self.PM = Pm = I.place(x, y, 0, a); sn, cs = math.sin(PT), math.cos(PT)
         self.ZM = Pm @ np.array([[0, sn, cs, 0.45], [1, 0, 0, 0], [0, cs, -sn, 1.14], [0, 0, 0, 1.0]])                 # Blatt (xy) -> Welt: x quer, y nach oben (oben weiter weg)
         hand = lambda sy: (0.45 - 0.04 * sn, sy * (PW / 2 + 0.042), 1.14 - 0.04 * cs)
         fold = lambda X, Y: 0.03 * (1 - np.abs(X) / (PW / 2))
-        g = Geo(); I.put(g, I.cast("peter", sit=True, reach=(hand(1), hand(-1)), lean=0.04, nod=0.30), x, y, 0, a)
-        I.put(g, I.cast("doris", arms=((0.5, 1.9), (0.2, 0.3)), lean=0.12, nod=0.4, turn=0.2), x - 0.55, y + 0.60, 0, a - 0.25)
-        so = an["sofa"]; I.put(g, I.cast("frank", sit=True, seat=0.47, reach=((0.24, 0.11, 0.67), (0.24, -0.11, 0.67)), lean=0.12, turn=-0.5), so[1][0], so[1][1] - 0.25, 0, so[1][2])
-        I.put(g, I.cast("andreas", sit=True, seat=0.47, reach=((0.20, 0.09, 0.64), (0.20, -0.09, 0.64)), lean=0.05, turn=-0.6), so[2][0], so[2][1] + 0.05, 0, so[2][2]); self.paper_fam = R.mesh(g)
+        self.paper_fam = []                                                          # Mikrobewegung; ab N: Peter beugt sich ueber das Blatt, Doris rueckt naeher (er erkennt sein Barometer)
+        for i in range(N + 1):
+            k = 0.0 if i < N else 1.0; g = Geo(); I.put(g, I.cast("peter", sit=True, reach=(hand(1), hand(-1)), lean=0.04 + 0.012 * sw(i) * (1 - k) + 0.07 * k, nod=0.30 + 0.03 * sw(i, 0.2) * (1 - k) + 0.10 * k), x, y, 0, a)
+            I.put(g, I.cast("doris", arms=((0.5, 1.9), (0.2, 0.3)), lean=0.12 + 0.014 * sw(i, 0.35) * (1 - k) + 0.07 * k, nod=0.4 + 0.04 * sw(i, 0.5) * (1 - k) + 0.06 * k, turn=0.2), x - 0.55, y + 0.60, 0, a - 0.25)
+            so = an["sofa"]; I.put(g, I.cast("frank", sit=True, seat=0.47, reach=((0.24, 0.11, 0.67), (0.24, -0.11, 0.67)), lean=0.12 + 0.014 * sw(i, 0.6), turn=-0.5 + 0.08 * sw(i, 0.1)), so[1][0], so[1][1] - 0.25, 0, so[1][2])
+            I.put(g, I.cast("andreas", sit=True, seat=0.47, reach=((0.20, 0.09, 0.64), (0.20, -0.09, 0.64)), lean=0.05 + 0.014 * sw(i, 0.85), turn=-0.6 + 0.10 * sw(i, 0.45)), so[2][0], so[2][1] + 0.05, 0, so[2][2]); self.paper_fam.append(R.mesh(g))
         self.zeitung = R.mesh(druck(PW, PH, lambda U, V: zeitung_ton(U, V, True), 186, 138, woelb=fold))
         hl = lambda U, V: zeitung_ton(0.212 + (U - 0.5) * 0.258, 0.445 + (V - 0.5) * 0.41, True)
         self.z_baro = R.mesh(I.add(Geo(), druck(0.258 * PW, 0.41 * PH, hl, 96, 114), I.tr((0.212 - 0.5) * PW, (0.445 - 0.5) * PH, 0.03 * (1 - 0.576) - 0.006)))
@@ -70,10 +102,10 @@ class Spuren:
         g.box((2.5, 4.57, 0.95), (4.2, 4.59, 2.15), (0.16, 0.20, 0.24)); g.box((2.5, 4.555, 0.93), (4.2, 4.57, 0.95), I.WOOD_D)                 # Wandkarte mit Nadeln und Faeden
         pins = [(2.5 + rng.uniform(0.15, 1.55), 0.95 + rng.uniform(0.15, 1.05)) for _ in range(12)]
         for x, z in pins: g.sphere((x, 4.56, z), 0.028, (0.9, 0.25, 0.2), 1.0, 8, 6)                                   # nur Nadeln (duenne Faeden flimmerten)
-        g.revolve([(0.0, 0.0), (0.09, 0.0), (0.08, 0.02), (0.012, 0.03), (0.012, 0.30)], 10, (0.2, 0.2, 0.22), center=(DX + 0.72, DY + 0.30, DZ)); g.revolve([(0.13, 0.26), (0.05, 0.36)], 12, (0.25, 0.36, 0.30), 0.3, center=(DX + 0.66, DY + 0.26, DZ)); g.sphere((DX + 0.66, DY + 0.26, DZ + 0.27), 0.035, (1.0, 0.9, 0.65), 4.0, 8, 6)
+        g.revolve([(0.0, 0.0), (0.09, 0.0), (0.08, 0.02), (0.012, 0.03), (0.012, 0.30)], 10, (0.2, 0.2, 0.22), center=(DX + 0.72, DY + 0.30, DZ)); g.revolve([(0.13, 0.26), (0.05, 0.36)], 12, (0.25, 0.36, 0.30), 0.3, center=(DX + 0.66, DY + 0.26, DZ)); g.sphere((DX + 0.66, DY + 0.26, DZ + 0.27), 0.035, (0.72, 0.86, 1.0), 4.0, 8, 6)
         g.box((DX - 0.56, DY + 0.16, DZ), (DX - 0.31, DY + 0.36, DZ + 0.09), (0.10, 0.10, 0.11)); g.box((DX - 0.58, DY + 0.22, DZ + 0.09), (DX - 0.29, DY + 0.30, DZ + 0.13), (0.10, 0.10, 0.11))    # Telefon
         g.box((DX - 0.83, DY + 0.12, DZ), (DX - 0.61, DY + 0.42, DZ + 0.035), (0.86, 0.84, 0.76))                       # Aktenstapel als ein Block
-        I.put(g, I.chair(I.WOOD_D), DX, DY + 0.75, 0, -math.pi / 2); I.put(g, I.lamp_ceiling(col=(0.80, 0.82, 0.74)), 3.0, 2.0)
+        I.put(g, I.chair(I.WOOD_D), DX, DY + 0.75, 0, -math.pi / 2); I.put(g, I.lamp_ceiling(col=(0.66, 0.82, 1.0)), 3.0, 2.0)
         suit = lambda c, **kw: I.figur(1.78, coat=c, legs=(0.18, 0.18, 0.20), hair=(0.18, 0.15, 0.12), **kw)
         I.put(g, suit((0.30, 0.31, 0.34), sit=True, reach=((0.34, 0.17, DZ + 0.05), (0.34, -0.17, DZ + 0.05)), lean=0.14, nod=0.35), DX, DY + 0.70, 0, -math.pi / 2)
         I.put(g, suit((0.36, 0.33, 0.28), reach=(I.lokal((DX - 0.72, DY + 0.30, DZ + 0.085), DX - 0.95, DY + 0.80, 0, -0.9), None), arms=((0.2, 0.3), (0.2, 0.3)), lean=0.22, nod=0.3), DX - 0.95, DY + 0.80, 0, -0.9); I.put(g, coat_man(arms=((0.2, 0.3), (0.2, 0.3)), turn=0.4), 1.3, 2.9, 0, -0.3)
@@ -149,15 +181,20 @@ class Spuren:
     def cam(self, ta):
         K = self.K; px, py, hp = orte.PN[0], orte.PN[1], K.hp; L = self.land; LP = orte.LEIPZIG; mx, my = (L[0] + LP[0]) / 2, (L[1] + LP[1]) / 2; an = self.an; hs = K.H["s"]
         dk = lambda x, y, dist, az, el: (DX + x, DY - 0.12 + y, DZ + 0.02, dist, az, el)
-        zc = (self.ZM @ np.array([0, 0, 0, 1.0]))[:3]; cq = self.CQ
+        zc = (self.ZM @ np.array([0, 0, 0, 1.0]))[:3]; cq = self.CQ; m2 = self.an2["mitte"]; ma = self.an2["maschine"]
         Kk = [(A0, (3.0, 2.0, 1.0, 8.6, -24, 20)), (C_OFF, (3.1, 2.0, 1.0, 7.8, -40, 18)),
-              (C_OFF, (3.0, 2.3, 1.0, 8.6, -24, 22)), (C_FAB, (3.0, 2.3, 1.0, 7.0, -44, 18)),
+              (C_OFF, (3.0, 2.3, 1.0, 8.6, -24, 22)), (C_SEWA, (3.0, 2.3, 1.0, 7.4, -36, 19)),
+              (C_SEWA, (m2[0], m2[1], 1.0, 6.6, -30, 19)), (C_NOOSE1, (m2[0] - 0.1, m2[1] + 0.1, 0.95, 5.2, -48, 15)),
+              (C_NOOSE1, (px + 20000, py + 22000, 0, 255000, 0, 56)), (C_FAB, (px + 20000, py + 22000, 0, 240000, 0, 55)),
               (C_FAB, dk(-0.6, 0.0, 1.5, -30, 34)), (C_MAP, dk(-0.62, 0.0, 0.95, -14, 40)),
               (C_MAP, (L[0], L[1] + 3000, 500, 20000, 0, 42)), (1083.9, (L[0], L[1] + 8000, 300, 42000, 0, 46)), (1088.6, (mx, my + 5000, 0, 330000, 0, 58)), (C_SHOP, (mx, my + 9000, 0, 345000, 3, 60)),
               (C_SHOP, look((XS - 2.5, -1.7, 1.95), (XS + 0.15, 0.25, 1.08), 34)), (1092.3, look((XS - 0.40, 0.50, 1.40), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)), (C_PILL, look((XS - 0.34, 0.50, 1.34), (cq[0] + 0.01, cq[1] - 0.02, CH), 34)),
-              (C_PILL, dk(-0.3, -0.03, 1.3, -34, 32)), (C_GRID, dk(-0.31, -0.03, 0.62, -10, 40)),
-              (C_GRID, (XG - 16, 0, 0, 40, -20, 32)), (C_OBJ, (XG + 16, 3, 0, 50, 4, 40)),
-              (C_OBJ, dk(0.21, -0.03, 1.25, -26, 30)), (1117.6, dk(0.21, -0.03, 0.88, 8, 36)), (1121.2, dk(0.21, 0.0, 1.22, 4, 60)), (C_HOME, dk(0.21, 0.0, 1.10, -4, 64)),   # eine Fahrt: von den Fundstuecken hinauf auf die Zeitungsseite
+              (C_PILL, dk(-0.3, -0.03, 1.3, -34, 32)), (C_REG, dk(-0.31, -0.03, 0.62, -10, 40)),
+              (C_REG, (px + 20000, py + 22000, 0, 240000, 0, 55)), (C_GRID, (px + 14000, py + 12000, 0, 170000, 0, 54)),
+              (C_GRID, (XG - 10, 0, 0, 40, -14, 33)), (C_OBJ, (XG + 16, 3, 0, 50, 4, 40)),
+              (C_OBJ, dk(0.21, -0.03, 1.25, -26, 30)), (1117.6, dk(0.21, -0.03, 0.88, 8, 36)), (1121.2, dk(0.21, 0.0, 1.22, 4, 60)), (C_NOOSE3, dk(0.21, 0.0, 1.15, 0, 62)),   # eine Fahrt: von den Fundstuecken hinauf auf die Zeitungsseite
+              (C_NOOSE3, (px + 14000, py + 12000, 0, 170000, 0, 54)), (C_SEWB, (px + 3000, py + 2500, 0, 82000, 0, 52)),
+              (C_SEWB, (ma[0] - 0.1, ma[1] - 0.45, 1.05, 4.6, -64, 13)), (C_HOME, (ma[0] - 0.1, ma[1] - 0.5, 1.10, 3.7, -54, 11)),
               (C_HOME, (3.5, 1.9, 1.05, 7.2, -30, 17)), (C_READ, (3.6, 1.8, 1.08, 5.6, -46, 15)),
               (C_READ, look((self.PM[0, 3] - 0.50, self.PM[1, 3] - 0.56, 1.78), zc, 30)), (C_BURN, look((self.PM[0, 3] - 0.38, self.PM[1, 3] - 0.52, 1.70), zc, 30)),
               (C_BURN, (4.5, 3.6, 0.7, 5.6, -12, 30)), (C_CAR, (4.6, 3.7, 0.65, 4.6, -26, 25)),
@@ -167,6 +204,38 @@ class Spuren:
 
     def frame(self, t):
         return blende(self, t, A0, CUTS)
+
+    def schlinge(self, cam, ta, a=1.0, to=1.0):
+        """Suchgebiet als gestrichelter Ring: zieht sich in drei Schritten zusammen (aufs Wort), am Ende um das Haus. -> (Mitte x, y, Radius)"""
+        R = self.R; S = self.S_key; v = list(S[0])
+        for (t0, t1), s0, s1 in zip(((1101.4, 1105.2), (1124.2, 1127.3), (1144.4, 1148.4)), S[:-1], S[1:]):
+            u = ramp(ta, t0, t1)
+            if u > 0: v = [mix(s0[0], s1[0], u), mix(s0[1], s1[1], u), math.exp(mix(math.log(s0[2]), math.log(s1[2]), u))]
+        if a > 0.003 and to > 0:
+            M = np.diag([v[2], v[2], 1.0, 1.0]); M[:3, 3] = (v[0], v[1], 700.0)
+            R.lprog["VP"].write((cam.VP @ M).T.astype("f4").tobytes()); R.line(self.L_loop, SU, 3.6, a, 1.45, to=to, dash=2 * math.pi / 132, depth=False); R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
+        return v
+
+    def fahndung(self, cam, ta, o, num, P):
+        """Karte der Fahndung (drei Einstellungen): Schlinge + Spurlinien von Leipzig, Gera und dem Landeplatz (Sinnbild, gekennzeichnet)."""
+        R, K, U = self.R, self.K, self.U; d = cam.dist; L = self.land; LP, GE = orte.LEIPZIG, orte.GERA
+        k = 0 if ta < C_FAB else 1 if ta < C_GRID else 2; t0, t1 = ((C_NOOSE1, C_FAB), (C_REG, C_GRID), (C_NOOSE3, C_SEWB))[k]
+        K.town(cam, 0.22, (0.0, 0.0)); U.draw(cam, ta=ta, tint=0.11)
+        cx, cy, r = self.schlinge(cam, ta, 0.95, to=ramp(ta, C_NOOSE1 + 0.25, C_NOOSE1 + 1.7))
+        f = (0.0, 0.0, 0.0) if k == 0 else (0.42 * ramp(ta, C_REG + 0.1, C_REG + 1.2), 0.42 * ramp(ta, 1103.0, 1104.8), 0.0) if k == 1 else tuple(0.42 * b + (0.80 - 0.42 * b) * ramp(ta, 1124.2, 1127.3) for b in (1, 1, 0))
+        for Lt, fi in zip(self.L_tr, f): R.line(Lt, SU, 2.6, 0.9, 1.3, to=fi, dash=d / 85.0, depth=False)
+        D = [[L[0], L[1], L[2] + 40, d / 150.0, 1.0, 0.4, 0.3]]
+        if k >= 1: D += [[LP[0], LP[1], 150.0, d / 150.0, 0.95, 0.45, 0.55], [GE[0], GE[1], 300.0, d / 150.0 * ramp(ta, 1103.0, 1103.6), 0.95, 0.45, 0.55]]
+        K.dots(D); a = P(t0 + 0.3, t1 + 0.6)
+        U.labels(o, cam, 0.85, big=("Pößneck",), only=("Leipzig", "Gera") if k else ("Leipzig",))
+        q = (cx + r * math.cos(2.45), cy + r * math.sin(2.45), 700.0)
+        o.tag(q, "SEARCH AREA", a * ramp(ta, C_NOOSE1 + 1.2, C_NOOSE1 + 1.8), -70, -50, 22, SU8, sub="symbolic · size and position assumed")
+        if k == 0: o.tag((L[0], L[1], L[2] + 40), "LANDING SITE", a, 110, 60, 22, RED)
+        else:
+            num("TRAIL %d OF 3" % (k + 1), a)
+            o.tag((LP[0], LP[1], 300.0), "THE FABRIC", a, 70, -50, 22, TEXT); o.tag((GE[0], GE[1], 300.0), "THE PRESCRIPTIONS", a * ramp(ta, 1103.0, 1103.6), 70, 44, 22, TEXT)
+            if k == 2: o.tag((L[0], L[1], 300.0), "BAROMETER · KNIFE · PLIERS", a, 70, 50, 22, TEXT)
+        o.note("Symbolic: how far the search reached is not documented here – ring and lines (Leipzig, the district town of Gera, the landing site) are illustrative · today's map", P(t0 + 0.4, t1 + 0.6, 0.4, 0.4))
 
     def bild(self, ta):
         R, K, U = self.R, self.K, self.U; t = ta - A0; cam = self.cam(ta); d = cam.dist; o = Overlay(cam); X, Y = 96, 92
@@ -181,24 +250,28 @@ class Spuren:
             R.shadow(None); return R.end(o.im if o.used else None, bloom=1.0, thr=thr, fade=fade)
         an = self.an; R.hide = 0.0; R.shadow(None)
 
-        if C_MAP <= ta < C_SHOP or ta >= C_END:                                       # ---- Karten (ohne Staedtelichter)
+        noose = C_NOOSE1 <= ta < C_FAB or C_REG <= ta < C_GRID or C_NOOSE3 <= ta < C_SEWB
+        if C_MAP <= ta < C_SHOP or ta >= C_END or noose:                              # ---- Karten (ohne Staedtelichter)
             R.env.update(NIGHT_ENV); R.lights = []; R.begin(cam); K.ground()
-            if ta < C_SHOP:
-                K.town(cam); U.draw(cam, ta=ta, tint=0.2); L = self.land; LP = orte.LEIPZIG
-                R.line(self.L_lpz, RED, 4.0, 1.0, 2.2, to=ramp(ta, 1083.9, 1088.7), depth=False)
+            if noose: self.fahndung(cam, ta, o, num, P)
+            elif ta < C_SHOP:
+                K.town(cam); U.draw(cam, ta=ta, tint=0.11); L = self.land; LP = orte.LEIPZIG
+                self.schlinge(cam, ta, 0.7 * ramp(d, 70000.0, 160000.0))
+                R.line(self.L_lpz, SU, 3.4, 1.0, 1.5, to=ramp(ta, 1083.9, 1088.7), dash=d / 85.0, depth=False)
                 K.dots([[L[0], L[1], L[2] + 40, d / 120.0, 1.0, 0.4, 0.3], [LP[0], LP[1], 150.0, d / 110.0 * ramp(ta, 1088.2, 1088.9), 1.0, 0.7, 0.3]]); U.labels(o, cam, 0.85, skip=("Leipzig",))
                 num("TRAIL 1 OF 3", P(C_MAP + 0.4, C_SHOP - 0.4))
                 o.tag((L[0], L[1], L[2] + 40), "LANDING SITE", P(C_MAP + 0.5, C_SHOP - 0.4), 110, 60, 22, RED)
                 o.tag((LP[0], LP[1], 150.0), "LEIPZIG", P(1088.2, C_SHOP - 0.4), 100, -60, 30, AMBER, sub="160 km north (as told)")
                 o.note("Straight line from the approximate landing site to Leipzig is about %d km; “160 km” is the figure given in the narration · today's map" % round(self.d_lpz), P(C_MAP + 0.6, C_SHOP - 0.5, 0.4, 0.4))
             else:
-                hot = ramp(ta, 1147.6, 1149.6); K.town(cam, 0.22, (hot, 0.0)); U.draw(cam, ta=ta, tint=0.2)
-                for i, Lt in enumerate(self.L_tr): R.line(Lt, RED, 3.2, 1.0, 2.0, to=0.9 * ramp(ta, C_END + 0.3 + 0.3 * i, 1146.0) + 0.1 * ramp(ta, 1147.2, 1148.8), depth=False)
+                hot = ramp(ta, 1147.6, 1149.6); K.town(cam, 0.22, (hot, 0.0)); U.draw(cam, ta=ta, tint=0.11)
+                self.schlinge(cam, ta, 0.9 * (1 - ramp(ta, 1148.3, 1149.2)))
+                for i, Lt in enumerate(self.L_tr): R.line(Lt, SU, 3.0, 1.0, 1.5, to=0.80 + 0.10 * ramp(ta, C_END + 0.3 + 0.3 * i, 1146.0) + 0.10 * ramp(ta, 1147.2, 1148.8), dash=d / 85.0, depth=False)
                 hs = K.H["s"]; pu = 0.8 + 0.2 * math.sin(ta * 3.0); K.dots([[hs[0], hs[1], hs[2] + 16, max(d / 110.0, 2.6) * hot, 1.0, 0.25 * pu, 0.18 * pu]], 2.0)
                 U.labels(o, cam, 0.85 * ramp(d, 4000, 12000), big=("Pößneck",))
                 q = lambda p: (p[0], p[1], 300.0)
                 for p_, s_, t0 in ((orte.LEIPZIG, "THE FABRIC", C_END + 0.5), (orte.GERA, "THE PRESCRIPTIONS", C_END + 1.0), (self.land, "BAROMETER · KNIFE · PLIERS", C_END + 1.5)): o.tag(q(p_), s_, P(t0, 1146.4), 70, -50, 22, TEXT)
-                o.note("Symbolic lines (Leipzig, the district town of Gera, the landing site) · the house is chosen at random – not the real address · today's map", P(C_END + 0.5, A1 - 0.3, 0.4, 0.3))
+                o.note("Symbolic ring and lines (Leipzig, the district town of Gera, the landing site) – the search area is assumed · the house is chosen at random – not the real address · today's map", P(C_END + 0.5, A1 - 0.3, 0.4, 0.3))
             return end(0.75)
         if C_SHOP <= ta < C_PILL:                                                     # ---- Rueckblende: der Scheck an der Ladentheke
             R.env.update(IN_ENV); R.lights = [((XS + 0.1, 0.2, 2.05), 9.0, tuple(0.85 * c for c in orte.WARM)), ((XS + 2.5, -2.5, 2.2), 9.0, (0.42, 0.34, 0.24)), ((XS - 2.5, -1.5, 2.0), 8.0, (0.30, 0.26, 0.20))]
@@ -208,6 +281,15 @@ class Spuren:
             o.note("Flashback · shop, cheque and figures are generic models – not the real place or people; the name is deliberately not shown", P(C_SHOP + 0.3, C_PILL - 0.3, 0.3, 0.3))
             im = end().astype(np.float32); gy_ = im @ np.array([0.30, 0.59, 0.11], np.float32)                                    # Rueckblende: entsaettigt, warm getoent
             return np.clip(im * 0.45 + gy_[..., None] * np.array([0.60, 0.54, 0.44], np.float32), 0, 255).astype(np.uint8)
+        if C_SEWA <= ta < C_NOOSE1 or C_SEWB <= ta < C_HOME:                          # ---- die Gejagten: Guenter an der Naehmaschine (warmes Licht)
+            an2 = self.an2; zwei = ta >= C_SEWB; up = ramp(ta, 1128.9, 1129.9) if zwei else 0.0; mx, my, mz = an2["maschine"]
+            gm = self.gu_up[int(round(up * 11))] if up > 0 else self.gu_sew[int((ta - 1128.9) / 3.2 * 24) % 24]
+            R.env.update(IN_ENV); orte.licht(R, an2, [self.attic, gm]); R.begin(cam, fog=0.0, innen=True); R.draw(self.attic); R.draw(gm, glow=G(C_SEWA + 0.3, C_NOOSE1, 0.10))
+            run = 1.0 - ramp(ta, 1128.6, 1128.9) if zwei else 1.0                         # er haelt inne: die Nadel bleibt oben stehen
+            Mn = np.eye(4); Mn[:3, 3] = (mx + 0.155, my, 0.795 + 0.012 * (1 + math.sin(ta * 55.0)) * run + 0.024 * (1 - run)); R.draw(self.needle, Mn)
+            if not zwei: o.tag(self.kg, "GÜNTER", P(C_SEWA + 0.4, C_NOOSE1 - 0.3), -150, -80, 24, TEXT)
+            o.note("Attic, sewing machine and figure are generic models – not the real room or person · fabric colour assumed", P((C_SEWB if zwei else C_SEWA) + 0.4, (C_HOME if zwei else C_NOOSE1) - 0.3, 0.4, 0.3))
+            return end()
         if C_GRID <= ta < C_OBJ:                                                      # ---- 800.000 Rezepte
             R.env.update(IN_ENV); R.lights = []; R.begin(cam, fog=0.003, sky=0.5); R.draw(self.floor)
             front = XG - NX / 2 + NX * 0.62 * ramp(ta, C_GRID + 0.6, C_OBJ)
@@ -233,12 +315,14 @@ class Spuren:
         if ta < C_OFF or C_HOME <= ta < C_CAR:                                        # ---- Wohnzimmer der ersten Familie
             fire = 0.8 + 0.2 * math.sin(ta * 17) * math.sin(ta * 5.3); burn = ta >= C_BURN
             if ta < C_OFF:
-                orte.licht(R, an, [self.wz, self.fam1, self.fam2]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
-                R.draw(self.fam1); R.draw(self.fam2, glow=G(A0 + 0.5, C_OFF, 0.30))
+                il = int((ta - A0) / T_LEB * N_LEB) % N_LEB; f1, f2 = self.fam1[il], self.fam2[il]
+                orte.licht(R, an, [self.wz, f1, f2]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
+                R.draw(f1); R.draw(f2, glow=G(A0 + 0.5, C_OFF, 0.30))
                 Z.zeitstrahl(o, ta, A0 + 0.5, C_OFF - 0.3, [Z.M("flug2", A0 + 0.5), Z.M("fund", A0 + 0.5), Z.M("juli_e", A0 + 0.9, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 1), jetzt=Z.D["juli_e"])
             elif not burn:
-                orte.licht(R, an, [self.wz, self.paper_fam, (self.zeitung, self.ZM)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
-                R.draw(self.paper_fam); R.draw(self.zeitung, self.ZM)
+                pf = self.paper_fam[N_LEB if ta >= C_READ else int((ta - C_HOME) / T_LEB * N_LEB) % N_LEB]
+                orte.licht(R, an, [self.wz, pf, (self.zeitung, self.ZM)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.wz)
+                R.draw(pf); R.draw(self.zeitung, self.ZM)
                 if ta >= C_READ: R.draw(self.z_baro, self.ZM, glow=G(1133.8, C_BURN + 1, 0.55), emis=1.0 + 0.6 * P(1133.8, C_BURN + 1))
                 else: head("PÖSSNECK", P(C_HOME + 0.3, C_READ - 0.3))
             else:
@@ -248,8 +332,10 @@ class Spuren:
             return end()
         # ---------------------------------------------------------------- Dienstzimmer / Schreibtisch
         close = ta >= C_FAB; M = self.M_d; Mo = self.M_o
-        orte.licht(R, dict(lampe=(3.0, 2.0, 1.75), groesse=(6.0, 4.6)), [self.office, (self.fab, M), (self.pill, M), (self.baro, Mo), (self.knife, Mo), (self.pliers, Mo)], kraft=0.9)
-        R.lights = R.lights[:3] + [((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.22, 0.18, 0.12))]
+        # Licht der Jaeger: kuehl und blaeulich (Neonroehre, Tischlampe kaltweiss) – die Wohnzimmer und die Dachkammer bleiben warm (orte.licht)
+        R.env.update(OFF_ENV)
+        R.lights = [((3.0, 2.0, 1.75), 11.0, (0.30, 0.44, 0.66)), ((5.6, 0.4, 2.3), 10.0, (0.13, 0.21, 0.36)), ((2.1, 2.5, 2.35), 9.0, (0.10, 0.16, 0.28)), ((DX + 0.5, DY + 0.1, DZ + 0.45), 2.2, (0.10, 0.17, 0.26))]
+        R.shadow((3.0, 2.0, 1.75), [self.office, (self.fab, M), (self.pill, M), (self.baro, Mo), (self.knife, Mo), (self.pliers, Mo)], soft=0.05)
         R.begin(cam, fog=0.0, innen=True); R.draw(self.office)
         R.draw(self.fab, M, glow=G(1076.6, C_MAP, 0.22)); R.draw(self.pill, M, glow=G(1096.4, C_GRID, 0.16))
         pg = ramp(ta, 1118.3, 1119.5)
@@ -265,8 +351,9 @@ class Spuren:
             num("TRAIL 3 OF 3", P(C_OBJ + 0.3, C_HOME - 0.3))
             for i, (tt, s_) in enumerate(((1114.8, "BAROMETER"), (1116.2, "POCKET KNIFE"), (1117.2, "PLIERS"))): o.tag(W3(self.ox[i], -0.035), s_, P(tt, C_PAPER - 0.6), (-70, 0, 70)[i] or 1, -110 - 30 * (i == 1), 22, TEXT)
             Z.zeitstrahl(o, ta, C_PAPER + 0.1, 1123.7, [Z.M("flug2", C_PAPER + 0.1), Z.M("fund", C_PAPER + 0.1), Z.M("zeitung", C_PAPER + 0.3, AMBER)], von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 9, 15), jetzt=Z.D["zeitung"])
-        o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_HOME - 0.4, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
-        return end()
+        o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_NOOSE3 - 0.2, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
+        im = end().astype(np.float32)                                                 # leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
+        return np.clip(im * np.array([0.88, 0.97, 1.10], np.float32), 0, 255).astype(np.uint8)
 
 if __name__ == "__main__":
     run(Spuren())

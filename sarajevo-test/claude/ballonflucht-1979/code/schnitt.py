@@ -15,6 +15,7 @@ Waehrend einer Pause bleibt ta stehen; alles, was sich bewegen soll, haengt dann
 
 PAUSEN = [
     # (ta, dauer, name)  – von den Szenen einzutragen; ta muss in genau einer Szene liegen (A0 <= ta < A1)
+    (445.5, 1.6, "abheben"),     # c05: Schluss von Part 1 – die Kamera hebt steil ab, die Grenze wird zur gluehenden Linie (nach "and their children too")
     (1430.1, 9.0, "sturz"),      # c17: der Sturz wird ausgespielt (Stille 1429,58-1430,53 vor "after 28 minutes they crash")
     (1433.9, 1.6, "stille"),     # c17: Stille nach dem Aufprall (nach "into the trees", vor der Stromleitung)
     (1550.0, 4.5, "ankunft"),    # c18: nach "of course, where else?" – die beiden Maenner sinken auf die Knie und umarmen sich

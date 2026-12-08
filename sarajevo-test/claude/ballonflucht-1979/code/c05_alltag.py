@@ -7,8 +7,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import modelle as mo
 from c04_grenze import tower
+import innen
+import schnitt as SN
 
 A0, A1 = 346.6, 445.9
+T_LIFT = 443.2                                       # ab hier hebt die Kamera steil ab (Uebergang zu Part 2, statt Abblenden)
 FH = 2.8
 EST = (430.0, 0.0)                                   # Neubauviertel
 BLOCKS = [(EST[0] + dx, dy, L, n) for dy, row in ((150, ((-75, 96, 5), (60, 84, 6))), (75, ((-90, 72, 5), (30, 108, 5))), (-5, ((-70, 108, 6), (70, 72, 5))),
@@ -148,7 +151,9 @@ def figure(x, y, ang, h=1.76, coat=(0.36, 0.38, 0.46), skirt=0):
     g = Geo(); sub = Geo(); mo.person(sub, 0.001, 0.0, h, coat, (0.2, 0.2, 0.24), (0.25, 0.2, 0.14), skirt, z=0); mo._put(g, sub, x, y, 0, ang); return g
 
 class Alltag:
-    name, out, DUR = "c05-alltag", "probe-alltag.mp4", A1 - A0
+    name, out, DUR = "c05-alltag", "probe-alltag.mp4", SN.dauer(A0, A1)
+    # Schlussbild (letztes Bild der Szene, daran schliesst c06 an): senkrechte Draufsicht, Norden oben
+    END = (KG[0] - 10.0, FENCE_Y, 0.0, 2500.0, 360.0, 90.0, 30.0)
 
     def __init__(self):
         self.R = R = Renderer(); rng = np.random.default_rng(9); self.rng = rng
@@ -214,11 +219,16 @@ class Alltag:
             sub = Geo(); mo.person(sub, 0.001, 0.0, h, c, (0.18, 0.18, 0.22), (0.30, 0.22, 0.13), sk, z=0); mo._put(g, sub, kx + dx, ky - 45.0 - 0.4 * i, 0.0, math.pi / 2)
         self.fkids = R.mesh(g)
 
-    def cam(self, ta):
+    def cam(self, ta, lift=0.0):
         kx, ky = KG; fx, fy = FAB; px, py = self.pp[0]; jx, jy = JAIL
-        K = [(A0, (150, 0, 20, 1150, 34, 28)), (353.2, (300, 0, 15, 640, 14, 19)), (355.4, (fx + 150, fy, 6, 260, -84, 16)), (357.3, (fx + 118, fy, 4, 120, -78, 11)),
-             (358.3, (EST[0] - 60, -40, 8, 190, 8, 12)), (359.3, (EST[0] - 50, -60, 8, 180, 4, 12)), (359.9, (kx, ky - 12, 1.5, 44, -22, 13)), (362.5, (kx, ky - 13, 1.5, 34, -2, 11)),
-             (365.0, (EST[0], -10, 12, 380, -34, 24)), (370.8, (EST[0], -10, 12, 330, 14, 19)),
+        # Anfang in getrennten Einstellungen statt eines langen Flugs ueber die Bloecke (Schluessel doppelt = harter Schnitt):
+        # 1 Anflug auf die Altstadt · 2 Fabriktor ("job") · 3 Blockfassade ("rent") · 4 Kindergarten · 5 tiefer Bogen ueber die Daecher der
+        # Altstadt um Kirche, Rathaus und Markt ("settle in … believe") · 6 steil von oben aufs Neubauviertel ("no rich and no poor") · 7 hinab an eine Fassade
+        K = [(A0, (150, 0, 20, 1150, 34, 28)), (353.0, (30, 20, 12, 400, -16, 17, 34)), (355.4, (fx + 150, fy, 6, 260, -84, 16)), (357.3, (fx + 118, fy, 4, 120, -78, 11)), (357.65, (fx + 117, fy, 4, 117, -77, 11)),
+             (357.65, (EST[0] - 66, -40, 8, 190, 9, 12)), (359.6, (EST[0] - 44, -58, 8, 172, 3, 12)),
+             (359.6, (kx, ky - 12, 1.5, 47, -24, 13)), (362.6, (kx, ky - 13, 1.5, 34, -2, 11)),
+             (362.6, (-52, 34, 9, 150, 52, 12, 32)), (367.9, (4, 40, 11, 118, 104, 17, 32)),
+             (367.9, (EST[0] + 26, -14, 0, 540, -16, 50, 26)), (370.9, (EST[0] + 26, -14, 0, 500, -4, 47, 26)),
              (372.4, (EST[0] - 70, -5, 8, 120, 6, 7)), (376.8, (EST[0] - 70, -5, 8, 96, -6, 6)),
              (378.6, (STASI[0], STASI[1], 12, 190, 24, 13)), (380.6, (STASI[0], STASI[1], 14, 170, 34, 12)), (384.6, (260, 60, 10, 820, 24, 36)),
              (386.2, (EST[0] - 70, -5, 8, 150, 4, 9)), (387.7, (px + 0.6, py + 1.2, 1.2, 11.5, -12, 16)), (391.8, (px + 0.6, py + 1.2, 1.2, 10.0, 12, 14)),
@@ -226,11 +236,19 @@ class Alltag:
              (398.8, (jx, jy, 6, 210, 150, 22)), (402.6, (jx, jy, 6, 180, 172, 20)), (404.0, (jx, jy + 60, 0, 240, 180, 44)), (408.9, (jx, jy + 62, 0, 215, 186, 40)),
              (410.8, (0, -420, 10, 1000, 180, 15)), (418.4, (0, -520, 10, 880, 176, 13)),
              (421.0, (90, FENCE_Y + 6, 3, 75, 24, 6)), (434.6, (-60, FENCE_Y + 6, 3, 60, -22, 5)),
-             (438.6, (kx, ky - 70, 2.0, 120, 180, 9)), (440.4, (kx - 0.3, ky - 44.5, 1.1, 9.5, 174, 5)), (A1, (kx - 0.3, ky - 45.0, 0.95, 6.0, 186, 3.5))]
-        return campath([(t - A0, v) for t, v in K], ta - A0)
+             (438.6, (kx, ky - 70, 2.0, 120, 180, 9)), (440.4, (kx - 0.3, ky - 44.5, 1.1, 9.5, 174, 5, 38)), (T_LIFT, (kx - 0.3, ky - 45.0, 0.95, 6.6, 184, 3.5, 38))]
+        c = campath([(t - A0, v) for t, v in K], min(ta, T_LIFT) - A0)
+        if lift <= 0: return c
+        # Abheben: erst senkrecht hoch und nach unten kippen, dann weit hinauf; dabei dreht sich die Kamera, bis Norden oben ist.
+        # Hoehe waechst exponentiell (Abstand logarithmisch) – steil, aber ohne Ruck. lift = 0..1 (haengt an der Szenenzeit, laeuft durch die Pause).
+        a = (kx - 0.3, ky - 45.0, 0.95, 6.6, 184.0, 3.5, 38.0); b = self.END; u = ease(lift); w = ease(ramp(lift, 0.18, 1.0))
+        el = mix(a[5], b[5], ease(ramp(lift, 0.0, 0.80))); az = mix(a[4], b[4], ease(ramp(lift, 0.10, 0.92)))
+        return Cam((mix(a[0], b[0], w), mix(a[1], b[1], w), mix(a[2], b[2], u)), math.exp(mix(math.log(a[3]), math.log(b[3]), u)), az, el, mix(a[6], b[6], u))
 
     def frame(self, t):
-        R = self.R; ta = t + A0; cam = self.cam(ta); n = len(self.win); d = cam.dist; kx, ky = KG; fx, fy = FAB
+        R = self.R; ta, ps, pn = SN.zeit(A0, t); tc = A0 + t                       # tc laeuft auch in einer Pause weiter (Autos, Rauch, Flackern)
+        t_l = SN.szenenzeit(A0, T_LIFT); lift = min(1.0, max(0.0, (t - t_l) / max(self.DUR - t_l, 0.1)))
+        cam = self.cam(ta, lift); n = len(self.win); d = cam.dist; kx, ky = KG; fx, fy = FAB
         R.env.update(sunDir=(0.35, -0.55, 0.75), sunCol=(0.60, 0.72, 1.0), skyCol=(0.21, 0.26, 0.40), gndCol=(0.05, 0.06, 0.09), stars=1.0)
         G = lambda a, b, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b, 0.3, 0.8) for c in col)
         L = sorted(self.lamp_p, key=lambda p: (p[0] - cam.target[0]) ** 2 + (p[1] - cam.target[1]) ** 2)[:3]
@@ -259,7 +277,7 @@ class Alltag:
         for i, ph, v, col in self.cars:
             (x0, y0), (x1, y1), w = STREETS[i]; Ls = math.hypot(x1 - x0, y1 - y0)
             if y1 < -320: continue
-            s = (ph * Ls + abs(v) * ta) % Ls; s = s if v > 0 else Ls - s; off = (w / 4) * (1 if v > 0 else -1)
+            s = (ph * Ls + abs(v) * tc) % Ls; s = s if v > 0 else Ls - s; off = (w / 4) * (1 if v > 0 else -1)
             if x0 == x1: cy_.append([x0 + off, y0 + s * np.sign(y1 - y0), 0, 1.0 if v * (y1 - y0) > 0 else -1.0, *col])
             else: cx_.append([x0 + s * np.sign(x1 - x0), y0 - off, 0, 1.0 if v * (x1 - x0) > 0 else -1.0, *col])
         if cx_: R.draw(R.instances(self.car_x, np.array(cx_, np.float32)))
@@ -268,7 +286,7 @@ class Alltag:
         S = []
         for k, (sx, sy, h) in enumerate(((fx - 110, fy - 60, 62), (fx - 112, fy + 30, 48), (fx - 104, fy + 100, 48))):
             for j in range(30):
-                u = ((ta * 0.05 + j / 30.0 + k * 0.37) % 1.0); S.append([sx + 46 * u ** 1.3 + 3 * math.sin(j * 2.1 + ta * 0.4), sy + 10 * u + 3 * math.cos(j * 1.3), h + 4 + 34 * u ** 0.7, 2.2 + 7.5 * u, *(np.array((0.34, 0.36, 0.42)) * (1 - 0.6 * u))])
+                u = ((tc * 0.05 + j / 30.0 + k * 0.37) % 1.0); S.append([sx + 46 * u ** 1.3 + 3 * math.sin(j * 2.1 + tc * 0.4), sy + 10 * u + 3 * math.cos(j * 1.3), h + 4 + 34 * u ** 0.7, 2.2 + 7.5 * u, *(np.array((0.34, 0.36, 0.42)) * (1 - 0.6 * u))])
         R.draw(R.instances(self.smoke, np.array(S, np.float32)), emis=0.0, alpha=0.5)
         # ---- Menschen: Schichtwechsel am Fabriktor, Kinder am Kindergarten
         P = []
@@ -282,10 +300,17 @@ class Alltag:
             P.append(np.stack([x, y, np.zeros_like(x), np.full_like(x, 0.56 * kd), np.full_like(x, 1.0), 0.70 + 0.25 * np.sin(self.kidph), 0.45 + 0.3 * np.cos(self.kidph)], 1))
         if P: R.draw(R.instances(self.pawns, np.concatenate(P).astype(np.float32)), emis=0.35)
         # ---- du und die drei
-        if 385.5 < ta < 393.2:
-            R.draw(self.you, glow=G(387.2, 392.0, 0.45))
-            for k, (a, b_) in enumerate(((386.7, 387.8), (387.8, 389.0), (389.0, 390.4))):
-                R.draw(self.three[k], glow=tuple(max(x, y) for x, y in zip(G(a + 0.1, b_ + 0.2, 0.22, (1.0, 0.16, 0.12)), G(390.5, 392.2, 0.12, (1.0, 0.16, 0.12)))))
+        if 385.5 < ta < 393.2:                                                     # jede Figur waechst auf ihr Wort aus dem Boden und blendet ein; weiche Bodenschatten
+            out = 1 - ramp(ta, 392.6, 393.2); ay = ramp(ta, 385.5, 386.1) * out; W3 = ((386.7, 387.8), (387.8, 389.0), (389.0, 390.4))
+            gr = [ease(ramp(ta, a, a + 0.55)) for a, _ in W3]
+            innen.schatten(R, cam, [(*self.pp[0], 0.075, 0.42)], 0.55 * ay)
+            for k in range(3):
+                if gr[k] > 0: innen.schatten(R, cam, [(*self.pp[k + 1], 0.075, 0.42 * (0.5 + 0.5 * gr[k]))], 0.55 * gr[k] * out)
+            R.draw(self.you, alpha=ay, glow=G(387.2, 392.0, 0.45))
+            for k, (a, b_) in enumerate(W3):
+                if gr[k] <= 0: continue
+                x, y = self.pp[k + 1]; M = innen.tr(x, y, 0) @ innen.sc(0.9 + 0.1 * gr[k], 0.9 + 0.1 * gr[k], 0.04 + 0.96 * gr[k]) @ innen.tr(-x, -y, 0)
+                R.draw(self.three[k], M, alpha=min(1.0, ramp(ta, a, a + 0.25)) * out, glow=tuple(max(x, y) for x, y in zip(G(a + 0.1, b_ + 0.2, 0.22, (1.0, 0.16, 0.12)), G(390.5, 392.2, 0.12, (1.0, 0.16, 0.12)))))
         # ---- Staatssicherheit: Linien in die Stadt
         th = pulse(ta, 380.6, 392.6, 0.4, 1.0)
         if th > 0: R.line(self.threads, RED, 2.0, 0.8 * th, 2.0, to=ramp(ta, 380.8, 385.6), depth=False)
@@ -296,21 +321,28 @@ class Alltag:
         # ---- Grenze
         R.draw(self.fposts); R.line(self.fwire, (0.62, 0.66, 0.72), 1.2, 0.7, 0.5)
         fg = max(pulse(ta, 409.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
-        R.line(self.fglow, RED, 3.4, fg, 2.6 * (0.8 + 0.2 * math.sin(ta * 3.0)), depth=False)
+        R.line(self.fglow, RED, 3.4 + 2.2 * lift, fg, (2.6 + 1.6 * lift) * (0.8 + 0.2 * math.sin(tc * 3.0)), depth=False)   # beim Abheben wird die Grenze zur gluehenden Linie
         wy = pulse(ta, 410.8, 418.6, 0.4, 0.6)
         if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 411.0, 414.0), dash=22.0, depth=False)
-        if ta > 438.0: R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
+        if ta > 438.0:
+            innen.schatten(R, cam, [(kx + dx, ky - 45.0 - 0.4 * i, 0.0, 0.30) for i, dx in enumerate((-1.5, -0.4, 0.9))], 0.5)
+            R.draw(self.fkids, glow=G(440.0, 446.0, 0.25))
 
         # ================================================= Schrift
         o = Overlay(cam); X, Y = 96, 92
         def head(s, a, sub=None, col=TEXT, size=50):
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        def low(s, a, col=TEXT, size=34, y=950):
+        def low(s, a, col=TEXT, size=34, y=950):                                   # auf dunkler Platte: steht sonst gelb auf gelben Fenstern
+            if a <= 0.004: return
+            wd = (sum(font("Inter-Bold.otf", size).getlength(ch) for ch in s) + 3.0 * QS * (len(s) - 1)) / QS
+            o.plate((W / 2 - wd / 2 - 30, y - 16, W / 2 + wd / 2 + 30, y + size + 22), a * 0.92)
             o.text((W / 2, y), s, "Inter-Bold.otf", size, col, a, "m", 3.0)
         P_ = lambda a, b_, fi=0.35, fo=0.45: pulse(ta, a, b_, fi, fo)
         o.tag((fx + 100, fy, 5.4), "A JOB FOR EVERYONE", P_(355.7, 357.6), 150, -110, 30, AMBER)
         low("RENT COSTS NEXT TO NOTHING", P_(357.7, 359.4), AMBER)
+        a = pulse(ta, 359.7, 362.6, 0.45, 0.45); x0 = W - 96 - 620 + (1 - a) ** 2 * 60                       # Platte unter der Bildzeile (lesbar vor hellen Fenstern)
+        o.plate((x0 - 6, 190 + 413 + 12, x0 + 626, 190 + 413 + 60), a * 0.9)
         o.picture("kindergarten", ta, 359.7, 362.6, "r", 620, 190, "KINDERGARTEN FOR 9 OUT OF 10 CHILDREN")
         low("A COUNTRY WITH NO RICH AND NO POOR", P_(367.9, 370.8), AMBER, 38)
         o.picture("kueche", ta, 374.3, 376.9, "r", 660, 180)
@@ -344,7 +376,7 @@ class Alltag:
             o.text((xx(1984), yy - 30), "THEY DON'T  ?  ?  ?", "Inter-Bold.otf", 22, AMBER, ax * P_(426.6, 438.4), "m", 2.0)
             o.text((xx(1970), yy - 34), "18 YEARS", "Inter-Bold.otf", 26, RED, ax * P_(430.8, 438.4), "m", 2.0)
         o.note("Symbolic model town – not a real place; distances compressed (the border was not in sight of most towns)", P_(347.2, 445.4, 0.6, 0.4))
-        fade = min(ramp(t, 0, 0.6), 1 - ramp(ta, A1 - 0.5, A1))
+        fade = ramp(t, 0, 0.6)                                                      # kein Abblenden am Schluss: das letzte Bild ist die Draufsicht auf die Grenze
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85, fade=fade)
 
 if __name__ == "__main__":

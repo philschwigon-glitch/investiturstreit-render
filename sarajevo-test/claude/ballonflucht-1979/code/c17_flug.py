@@ -249,40 +249,51 @@ class Flug:
         if C_LIGHT <= ta < C_HOLE: self.gn.draw(1.0, 3.0, 2.0)                        # EINE Grenzlinie, in der Ferne verblassend
         # ---- Ballon in wahrer Groesse, Menschen auf der Plattform
         M = np.eye(4); M[:3, 3] = b; lw = lambda Mx: R.lprog["VP"].write((cam.VP @ Mx).T.astype("f4").tobytes())
-        if ta >= C_CRASH:                                                             # ---- Sturz in die Baeume: Huelle als Tuch, Plattform setzt schraeg auf
-            rel = np.array([-self.dirv[0] * (self.L - self.km(ta) * 1000.0), -self.dirv[1] * (self.L - self.km(ta) * 1000.0), alt]); k = ease(ramp(ta, T_TD, T_TD + 0.45)); hop = 0.22 * math.sin(math.pi * ramp(ta, T_TD + 0.05, T_TD + 0.5)) * (1 - k * 0.5)
-            lean = 0.30 * ramp(ta, C_CRASH, T_TD + 0.4); tu = zl.tuch; P0 = tu.P0 * np.array([0.90, 0.90, 1.0]); P0 = P0 + np.array([F.TUCH_D[0], F.TUCH_D[1], -0.10]) * (lean * np.maximum(P0[..., 2:3] - mo.MOUTH_Z, 0.0)) + rel
-            uc = ramp(ta, T_TD - 0.4, T_TD + 2.4); Pt = tu.form(uc, P0); m = tu.netz(Pt)
+        fall = ramp(tc, C_FALL, C_FALL + 3.0)                                         # im Sturz pendelt die Plattform unter der Huelle (Drehpunkt 15 m ueber der Platte)
+        if fall > 0 and tc < S3: M = M @ I.tr(0, 0, 15.0) @ I.rx(math.radians(2.6) * fall * math.sin((tc - C_FALL) * 1.3 + 1.0)) @ I.ry(math.radians(3.4) * fall * math.sin((tc - C_FALL) * 1.9)) @ I.tr(0, 0, -15.0)
+        if tc >= S3:                                                             # ---- Sturz in die Baeume: Huelle als Tuch, Plattform setzt schraeg auf
+            rel = np.array([-self.dirv[0] * (self.L - self.km(tc) * 1000.0), -self.dirv[1] * (self.L - self.km(tc) * 1000.0), alt]); k = ease(ramp(tc, TD_C, TD_C + 0.45)); hop = 0.22 * math.sin(math.pi * ramp(tc, TD_C + 0.05, TD_C + 0.5)) * (1 - k * 0.5)
+            lean = 0.30 * ramp(tc, S3, TD_C + 0.4); tu = zl.tuch; P0 = tu.P0 * np.array([0.90, 0.90, 1.0]); P0 = P0 + np.array([F.TUCH_D[0], F.TUCH_D[1], -0.10]) * (lean * np.maximum(P0[..., 2:3] - mo.MOUTH_Z, 0.0)) + rel
+            uc = ramp(tc, TD_C - 0.4, TD_C + 2.4); Pt = tu.form(uc, P0); m = tu.netz(Pt)
             R.draw(m, zl.M, emis=0.20)
-            Mp = zl.M @ I.tr(rel[0] + 0.3 * k, rel[1] + 0.2 * k, rel[2] - 0.04 * k + hop) @ I.ry(0.16 * k - 0.10 * math.sin(math.pi * ramp(ta, T_TD, T_TD + 0.5)))
-            R.draw(co.platform, Mp); a1 = 1 - ramp(ta, T_TD - 0.2, T_TD + 0.4)
+            Mp = zl.M @ I.tr(rel[0] + 0.3 * k, rel[1] + 0.2 * k, rel[2] - 0.04 * k + hop) @ I.ry(0.16 * k - 0.10 * math.sin(math.pi * ramp(tc, TD_C, TD_C + 0.5)))
+            R.draw(co.platform, Mp); a1 = 1 - ramp(tc, TD_C - 0.2, TD_C + 0.4)
             if a1 > 0: lw(Mp); R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True); R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, a1, 0.6, meters=True)
             else: lw(Mp); R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True)
             if a1 < 1: lw(zl.M); R.line(tu.seile, (0.75, 0.72, 0.65), 0.03, 1 - a1, 0.6, meters=True)
             lw(np.eye(4))
-            R.draw(self.adults_d, Mp); R.draw(self.kids_d, Mp); R.hide = hd
-            if ta > T_TD - 0.4:                                                       # Laub und Zweige stieben auf, wo das Tuch in die Kronen faellt; Staub an der Plattform (Sinnbild)
+            dq = 1.0 + 0.4 * ramp(tc, TD_C - 1.6, TD_C - 0.2) - 0.75 * ramp(tc, TD_C + 1.3, TD_C + 3.4); wq = 0.5 + 1.6 * math.exp(-max(tc - TD_C, 0.0) / 0.5) * (tc > TD_C)   # sie pressen sich nieder; nach dem Aufprall heben sie langsam die Koepfe
+            ad_, ki_ = gruppe_sturz(dq, wq, tc * (2.6 if tc < TD_C else 1.2)); R.draw(F.frisch(R, "st_ad", ad_), Mp); R.draw(F.frisch(R, "st_ki", ki_), Mp); R.hide = hd
+            if tc > TD_C - 0.4:                                                       # Laub und Zweige stieben auf, wo das Tuch in die Kronen faellt; Staub an der Plattform (Sinnbild)
                 D = []
                 for v in self.lb:
-                    al = 3.0 + 19.0 * v[0]; t0 = T_TD - 0.2 + 0.085 * al * (0.6 + 0.4 * v[5]); tt = ta - t0
+                    al = 3.0 + 19.0 * v[0]; t0 = TD_C - 0.2 + 0.085 * al * (0.6 + 0.4 * v[5]); tt = tc - t0
                     if not 0 < tt < 2.2: continue
                     ac = (v[1] - 0.5) * 9.0; i_ = min(int(v[0] * (len(tu.P1) - 1)), len(tu.P1) - 1); z0 = float(tu.P1[i_, 0, 2]) + 0.4
                     x = 0.3 + al * F.TUCH_D[0] - ac * F.TUCH_D[1] + (v[2] - 0.5) * 3.0 * tt; y = 0.2 + al * F.TUCH_D[1] + ac * F.TUCH_D[0] + (v[3] - 0.5) * 3.0 * tt
                     z = z0 + (2.5 + 4.0 * v[4]) * tt - 4.9 * tt * tt
                     if z > 0: D.append([Z_[0] + x, Z_[1] + y, zh + z, 0.10 + 0.08 * v[5], 0.10 + 0.10 * v[4], 0.24 + 0.12 * v[3], 0.12])
                 for q in range(10):
-                    tt = ta - T_TD - 0.02 * q
+                    tt = tc - TD_C - 0.02 * q
                     if 0 < tt < 1.6: an = q * 0.63; r = 0.9 + 2.2 * tt ** 0.6; D.append([Z_[0] + 0.3 + r * math.cos(an), Z_[1] + 0.2 + r * math.sin(an), zh + 0.25 + 0.5 * tt, (0.35 + 0.5 * tt) * (1 - tt / 1.6) ** 0.5, 0.30, 0.31, 0.30])
                 if D: R.draw(R.instances(self.laub, np.array(D[:200], np.float32)), emis=0.55, lit=0)
             if ta >= C_LINE:
                 zl.leitung(P(C_LINE, A1 + 1, 0.4, 0.3)); R.line(self.l300, AMBER, 2.6, P(1434.9, A1 + 1), 1.8, to=ramp(ta, 1434.9, 1436.0), dash=12.0, depth=False)
         else:
-            slack = 0.10 * ramp(ta, C_FALL, C_FALL + 4.0); Me = M @ np.diag([1 - slack, 1 - slack, 1.0, 1.0])
+            slack = 0.10 * ramp(tc, C_FALL, C_FALL + 4.0) + 0.10 * ramp(tc, S1, S3); fl = 0.025 * fall * math.sin(tc * 5.1)   # die Huelle erschlafft und flattert
+            Me = M @ np.diag([1 - slack + fl, 1 - slack - fl, 1.0 - 0.3 * slack, 1.0]); Me[2, 3] += 0.3 * slack * mo.MOUTH_Z
             R.draw(co.platform, M)
             for e in co.env: R.draw(e, Me, emis=0.10 + 0.75 * fire + 0.22 * dark)
             lw(M); R.line(self.rails, (0.85, 0.85, 0.80), 0.02, 1.0, 0.7, meters=True); R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True); lw(np.eye(4))
             kg = max(P(1345.6, C_MAP + 1, 0.3, 0.6), 0.0) * 0.5; du = ta >= C_DOWN
-            R.draw(self.adults_d if du else self.adults, M, glow=tuple(c * 0.4 * P(C_OVER + 0.2, 1382.0, 0.4, 1.0) for c in AM)); R.draw(self.kids_d if du else self.kids, M, glow=tuple(c * kg for c in AM))
+            if du:                                                                    # im Sturz: Haltung je Bild (sie ducken sich tiefer, Koepfe und Ruempfe bewegen sich)
+                ad_, ki_ = gruppe_sturz(0.85 + 0.15 * ramp(tc, C_DOWN, C_DOWN + 2.0) + 0.25 * ramp(tc, S2, S3), 0.55 + 0.45 * ramp(tc, S1, S3), (tc - C_DOWN) * (1.5 + 1.0 * ramp(tc, S1, S3)))
+                R.draw(F.frisch(R, "st_ad", ad_), M); R.draw(F.frisch(R, "st_ki", ki_), M)
+            else: R.draw(self.adults, M, glow=tuple(c * 0.4 * P(C_OVER + 0.2, 1382.0, 0.4, 1.0) for c in AM)); R.draw(self.kids, M, glow=tuple(c * kg for c in AM))
+            if S1 - 0.3 <= tc < S3 + 0.3:                                             # Fahrtwind (Sinnbild): Striche ziehen nach oben am Ballon vorbei
+                o_ = (30.0 * tc) % 40.0
+                for dz in (o_ - 60.0, o_ - 20.0, o_ + 20.0): lw(I.tr(b[0], b[1], b[2] + dz)); R.line(self.wind, (0.72, 0.80, 1.0), 1.3, 0.26, 0.6)
+                lw(np.eye(4))
             if fire > 0.01:
                 fz = 0.6 + 0.4 * fire; Mf = M.copy(); Mf[2, 2] = fz; Mf[2, 3] = b[2] + 2.30 * (1 - fz); R.draw(co.flame, Mf, emis=3.0 * fire, lit=0)
             pb = b + np.array([2.0, -2.65, mo.MOUTH_Z + 3.0]); D = [[pb[0], pb[1], pb[2], 1.15 * hole, 0.02, 0.02, 0.03]]
@@ -308,26 +319,28 @@ class Flug:
             meter(P(A0 + 0.3, C_MAP + 1)); o.text((W - 98, 246), "−8 °C", "InterDisplay-Bold.otf", 44, (150, 195, 255), P(1346.6, C_MAP + 1), "r", 1.0)
             o.note("Figures: generic models, positions assumed – not portraits · climb shown compressed (2,000 m took about nine minutes)", P(C_NEAR + 0.3, C_MAP + 1, 0.4, 0.4))
         elif ta < C_HOLE:
-            if ta < C_OVER: o.tag((self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_LIGHT + 0.5, C_OVER + 1), 150, 80, 28, RED, sub="searchlights" if ta > 1375.1 else None)
-            if C_SIDE <= ta < C_UNDER: o.tag(tuple(b + np.array([0, 0, 30.0])), "THE BALLOON", P(C_SIDE + 0.3, C_UNDER + 1), -170, 50, 24, AMBER, dot=False); o.tag((self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_SIDE + 0.3, C_UNDER + 1), 90, 90, 24, RED)
+            if ta < C_OVER: schild(o, cam, (self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_LIGHT + 0.5, C_OVER + 1), 150, 80, 28, RED, sub="searchlights" if ta > 1375.1 else None)
+            if C_SIDE <= ta < C_UNDER: schild(o, cam, tuple(b + np.array([0, 0, 30.0])), "THE BALLOON", P(C_SIDE + 0.3, C_UNDER + 1), -170, 50, 24, AMBER, dot=False); schild(o, cam, (self.bx[0], self.bx[1], self.bx[2] + 30), "THE BORDER", P(C_SIDE + 0.3, C_UNDER + 1), 90, 90, 24, RED)
             meter(P(C_LIGHT + 0.6, C_HOLE + 1))
             o.note("Position, number and reach of the searchlights are assumed · figures: generic models", P(C_LIGHT + 0.6, C_HOLE + 1, 0.4, 0.4))
         elif ta < C_FALL:
-            if ta < C_MATCH: o.tag(tuple(b + np.array([2.0, -2.65, mo.MOUTH_Z + 3.0])), "THE BURN HOLE", P(C_HOLE + 0.3, C_MATCH + 1), 150, -60, 24, RED)
+            if ta < C_MATCH: schild(o, cam, tuple(b + np.array([2.0, -2.65, mo.MOUTH_Z + 3.0])), "THE BURN HOLE", P(C_HOLE + 0.3, C_MATCH + 1), 190, 40, 28, RED)
             meter(P(C_HOLE + 0.5, C_FALL + 1))
             o.note("Position and size of the hole are assumed · figures: generic models", P(C_HOLE + 0.5, C_FALL + 1, 0.4, 0.4))
-        elif ta < C_CRASH:
+        elif tc < S3:
             meter(P(C_FALL + 0.3, C_CRASH + 1), RED)
-            Z.zeitstrahl(o, ta, C_JULY + 0.1, C_CRASH + 1, [Z.M("flug2", C_JULY + 0.3), Z.M("flucht", C_JULY + 0.5, AMBER)], von=1979.3, bis=1979.9, jetzt=Z.D["flucht"])
-            o.note("Altitude between the stated values is assumed · figures: generic models", P(C_FALL + 0.5, C_CRASH + 1, 0.4, 0.4))
+            Z.zeitstrahl(o, ta, C_JULY + 0.1, C_CRASH + 1, a=1 - ramp(tc, S1 - 0.7, S1 - 0.1), marken=[Z.M("flug2", C_JULY + 0.3), Z.M("flucht", C_JULY + 0.5, AMBER)], von=1979.3, bis=1979.9, jetzt=Z.D["flucht"])
+            o.note("Altitude between the stated values is assumed · flight time shown compressed · figures: generic models" if tc < S1 else "Altitude, the dying burner and the fall are assumed · flight time shown compressed · figures: generic models", P(C_FALL + 0.5, C_CRASH + 1, 0.4, 0.4))
         else:
-            zahl("28 MINUTES", "IN THE AIR", P(C_CRASH + 0.2, A1 + 1), AMBER)
+            if tc < LINE_C: meter(1.0, RED)                                           # die Anzeige faellt bis zum Aufprall auf 0; die Uhr bleibt bei 28:00 stehen
+            else: zahl("28 MINUTES", "IN THE AIR", P(C_CRASH + 0.2, A1 + 1), AMBER)
             q = cam.px((self.Z[0] + 150, self.Z[1], self.zh + 28)); a = P(1435.2, A1 + 1)
             if q and ta >= C_LINE: o.text((q[0], q[1] - 50), "300 M", "InterDisplay-Bold.otf", 40, AMBER, a, "m", 1.0)
             if ta >= C_LINE:
                 o.tag((self.Z[0] + 300, self.Z[1], self.zh + 34), "HIGH-VOLTAGE POWER LINE", P(1434.9, A1 + 1), -60, -130, 24, TEXT)
                 o.tag((self.Z[0] - 8, self.Z[1], self.zh + 16), "THE BALLOON", P(1434.9, A1 + 1), 50, -110, 24, AMBER)
             o.note("Forest, clearing, the fall of the envelope and the course of the power line are schematic · figures: generic models", P(C_CRASH + 0.5, A1 + 1, 0.4, 0.3))
+        clock()
         return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
 if __name__ == "__main__":
