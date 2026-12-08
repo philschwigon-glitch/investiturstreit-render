@@ -12,26 +12,10 @@ import innen as I
 from umland import Umland
 
 def crew():
-    """Acht Figuren auf der Plattform (allgemeine Modelle, Stellung angenommen) -> vier Netze: Vaeter, Muetter, drei Kinder, Juengster."""
-    z = 0.16; out = lambda x, y: math.atan2(y, x)
-    def at(g, f, x, y, ang, dz=0.0, fx=0.0, fy=0.0):
-        c, s_ = math.cos(ang), math.sin(ang); I.put(g, f, x + c * fx - s_ * fy, y + s_ * fx + c * fy, z + dz, ang)
-    fa, mu, ki, ba = Geo(), Geo(), Geo(), Geo()
-    r = 0.66; C = lambda deg, rad=r: (rad * math.cos(math.radians(deg - 90)), rad * math.sin(math.radians(deg - 90)))   # -90: Mutter mit Kind zur Kamera (11-14 s)
-    # Vater 1 (hintere Ecke): zur Mitte gewandt, eine Hand am Brenner, Blick nach oben in die Huelle
-    x, y = C(135); at(fa, I.cast("peter", arms=((0.25, 0.5), (2.05, 0.55)), nod=-0.45), x, y, out(-x, -y))
-    # Vater 2 (Seite): nach aussen, eine Hand an der Leine, schaut zum Waldrand
-    x, y = C(-90, 0.56); at(fa, I.cast("guenter", arms=((1.0, 0.75), (0.3, 0.5)), turn=0.6), x, y, out(x, y))
-    # Mutter 1 traegt den Zweijaehrigen, Kopf zu ihm geneigt
-    x, y = C(45, 0.60); a = out(x, y); at(mu, I.cast("doris", arms=((0.95, 1.45), (0.95, 1.45)), nod=0.35, lean=0.06), x, y, a)
-    at(ba, I.cast("baby", sit=True, seat=0.0, arms=((1.5, 0.5), (1.5, 0.5)), nod=0.2, lean=0.15), x, y, a + math.pi, dz=0.92, fx=-0.30, fy=0.03)
-    # Mutter 2: Arm um den Fuenfjaehrigen, zu ihm hinuntergebeugt
-    x, y = C(-45); at(mu, I.cast("petra", arms=((0.75, 0.5), (0.3, 0.5)), spread=0.35, nod=0.45, lean=0.12, turn=0.5), x, y, out(x, y))
-    x, y = C(-4, 0.60); at(ki, I.cast("sohn", arms=((0.2, 0.3), (1.3, 0.6)), nod=0.1), x, y, out(x, y))
-    # die beiden Grossen: Haende an der Waescheleine
-    x, y = C(90, 0.58); at(ki, I.cast("frank", arms=((1.0, 0.75), (1.0, 0.75)), lean=0.08, turn=-0.4), x, y, out(x, y))
-    x, y = C(-135, 0.70); at(ki, I.cast("andreas", arms=((1.2, 0.6), (1.2, 0.6)), lean=0.1, turn=-0.45, nod=-0.1), x, y, out(x, y))
-    return fa, mu, ki, ba
+    """Acht Figuren auf der Plattform -> vier Gruppen von Geos: Vaeter, Muetter, drei Kinder, Juengster. Dieselbe Aufstellung wie in
+    c16-c19 (`modelle.gruppe`: alle stehen INNERHALB der Waescheleine; Rueckmeldung 7, Block 2), damit Intro und Schlussbild gleich sind."""
+    g = mo.gruppe()
+    return [g["peter"], g["guenter"]], [g["doris"], g["petra"]], [g["frank"], g["andreas"], g["sohn"]], [g["baby"]]
 
 class ColdOpen:
     name, out, DUR = "c00-cold-open", "probe-cold-open.mp4", 68.2
@@ -54,7 +38,7 @@ class ColdOpen:
         C = w.countries(0.0); self.c_east, self.c_west, self.c_rest, self.c_berlin = R.mesh(C["ost"]), R.mesh(C["west"]), R.mesh(C["rest"]), R.mesh(C["berlin"])
         self.inner = R.lines(w.inner_border(0.0))
         envs, self.envcol = mo.envelope(); self.env = [R.mesh(e) for e in envs]
-        self.platform = R.mesh(mo.platform()); self.people = [R.mesh(g) for g in crew()]; self.flame = R.mesh(mo.flame())
+        self.platform = R.mesh(mo.platform()); self.people = [[R.mesh(g) for g in gg] for gg in crew()]; self.flame = R.mesh(mo.flame())
         up = lambda L: [l + np.array([0, 0, h0], np.float32) for l in L]
         self.rails, self.ropes = R.lines(up(mo.rails())), R.lines(up(mo.ropes()))
         L, wins, box, self.BH = mo.building(); self.b_lines, self.b_wins, self.b_box = R.lines(L), R.lines(wins), R.mesh(box)
@@ -168,11 +152,11 @@ class ColdOpen:
             G = lambda a, b, k=1.0: tuple(c * k * pulse(t, a, b, 0.25, 0.7) for c in (1.0, 0.62, 0.18))
             e_end = T["plate"] - 0.2
             R.draw(self.platform, M0, glow=G(T["plate"], T["line"] - 0.1, 0.45))
-            R.draw(self.people[0], M0, glow=G(T["fathers"], T["mothers"] + 0.1, 0.55))
-            R.draw(self.people[1], M0, glow=G(T["mothers"], T["children"] + 0.1, 0.55))
+            [R.draw(m_, M0, glow=G(T["fathers"], T["mothers"] + 0.1, 0.55)) for m_ in self.people[0]]
+            [R.draw(m_, M0, glow=G(T["mothers"], T["children"] + 0.1, 0.55)) for m_ in self.people[1]]
             kids = max(pulse(t, T["children"], T["youngest"] + 0.1, 0.25, 0.7), 0.8 * pulse(t, 59.3, T["cut"] + 0.2, 0.3, 0.1))   # auch auf "their children's lives"
-            R.draw(self.people[2], M0, glow=tuple(c * 0.55 * kids for c in (1.0, 0.62, 0.18)))
-            R.draw(self.people[3], M0, glow=tuple(c * 0.55 * max(kids, pulse(t, T["youngest"], e_end, 0.25, 0.7)) for c in (1.0, 0.62, 0.18)))
+            [R.draw(m_, M0, glow=tuple(c * 0.55 * kids for c in (1.0, 0.62, 0.18))) for m_ in self.people[2]]
+            [R.draw(m_, M0, glow=tuple(c * 0.55 * max(kids, pulse(t, T["youngest"], e_end, 0.25, 0.7)) for c in (1.0, 0.62, 0.18))) for m_ in self.people[3]]
             rl = pulse(t, T["line"], T["above"], 0.25, 0.7)
             R.line(self.rails, (0.85 + 0.15 * rl, 0.85 - 0.2 * rl, 0.80 - 0.55 * rl), 0.02 + 0.006 * rl, 1.0, 0.7 + 0.9 * rl, meters=True)
             R.line(self.ropes, (0.75, 0.72, 0.65), 0.03, 1.0, 0.6, meters=True)
