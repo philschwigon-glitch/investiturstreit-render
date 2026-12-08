@@ -213,3 +213,25 @@ Schlange: c06, c07, c12, c13, c14, c08, c09, c15, c16, c10, c11, c17, c18, c19, 
 kann vorher abgeschaltet werden – dann fehlt der Rest und ist selbst zu rendern. Die Pruefvideos baut die neue Sitzung aus
 `ausgabe/` (Skript `werkzeug/pruefvideo.sh` erwartet stumme Renderdateien; die Dateien in `ausgabe/` sind schon vertont, also direkt
 aneinanderhaengen und auf 720p verkleinern).
+
+## 12. Protokoll der neuen Sitzung (ab 8.12.2026, 13:45 UTC)
+
+Technik, die neu ist:
+- `werkzeug/einrichten.sh` richtet einen frischen Container ein (pip-Pakete, Mesa, ffmpeg).
+- `still` und `sheet` erwarten Sekunden ab Szenenbeginn (Aufnahmezeit minus `A0`), nicht die Aufnahmezeit.
+- `drei.py`: gleitender Ursprung jetzt automatisch (`Renderer.auto_ursprung`). Bei Nahsichten (Kameraabstand < 3 km) fern vom
+  Kartenursprung rechnet `begin()` relativ zum Kameraziel; das behebt das Zittern/Flimmern (float32) am gelben Haus in c06 und in
+  allen Nahszenen in Poessneck, am Landeplatz und in 2000 m Hoehe. Linien und `R.hide` bleiben in Weltkoordinaten.
+- `umland.strassen()`: unter 700 m Kameraabstand wird das Strassenband als dunkler Asphalt gezeichnet (`Umland.asphalt`, Vorgabe 0,55).
+
+Geaendert (Code; diese Szenen wurden hier neu gerendert, siehe `ausgabe/STAND.md`):
+- c06: nur durch den gleitenden Ursprung (Haus flimmerte in der Datei der alten Sitzung bei 1:20 weiter).
+- c10: Nahfahrt naeher und tiefer, Namen und STEEL PLATE groesser, „5 MINUTES“, Einstellung in 2000 m ohne Zittern.
+- c11: Baeckertuete als flache Papiertuete mit Aufdruck.
+- c17: beginnt mit 0,9 s Ueberblendung aus dem Schlussbild von c16 (vorher Sprung).
+- c18: Zeile „HIDE · OR STEP OUT? …“ entfernt; Schlusskarte hoeher im Bild, der Zeitstrahl verdeckt das Ende der Flugbahn nicht mehr.
+- c19: Strasse 1989 heller.
+- c08, c09, c13, c14, c16: nur gleitender Ursprung/Asphalt (Nahsichten in Poessneck).
+
+Bewusst belassen: c05 „WE KNOW: IT COMES DOWN / THEY DON'T“ (gelobter Zeitstrahl), c05 „A COUNTRY WITH NO RICH AND NO POOR“ und
+c04 „EVERYTHING POINTS INWARD“ (grenzwertig nach der Textregel, vom Nutzer bisher nicht beanstandet), c10 „ONE WEEK OF SEWING“.
