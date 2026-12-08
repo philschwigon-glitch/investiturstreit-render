@@ -5,7 +5,9 @@ Polizeiwagen – die Strassenszene 1517,5-1538,8 ist unveraendert); die Karte zi
 die acht liegen sich in den Armen.
 Kein Flimmern mehr: gleitender Ursprung (f_gemein.begin), Gehzyklen statt vier Haltungen, Lichtung statt schrumpfender Baeume.
 Texte: nur Benennungen. Uebergaenge: Ueberblendungen (f_gemein.blende). Wald, Felder, Hof, Strasse, Wagen und Figuren sind
-allgemeine Modelle (keine Portraets, kein bestimmtes Fabrikat) und im Bild so gekennzeichnet."""
+allgemeine Modelle (keine Portraets, kein bestimmtes Fabrikat) und im Bild so gekennzeichnet.
+Rueckmeldung 6: Pause "ankunft" (die beiden Maenner fallen sich in die Arme und sinken auf die Knie, erst dann die Karte), Felder als
+Vergleich nebeneinander im selben Massstab, Blaulicht-Streulicht ab C_RUN, Anfang blendet aus dem letzten Bild von c17 ueber."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

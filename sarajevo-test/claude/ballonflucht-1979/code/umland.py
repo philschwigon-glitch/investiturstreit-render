@@ -499,7 +499,7 @@ class Fahrt:
     Rueckfahrt: Fahrt(U, b, a, …). Eigenes Modell: mesh=R.mesh(orte.gespann(haenger=False)). Baeume zwischen Kamera und Wagen
     blendet R.hide = 12.0 aus (vor R.begin setzen, danach wieder 0)."""
     def __init__(self, um, a, b, t0, t1, vor=0.25, bis=1.0, kmh=None, mesh=None, haenger=True, people=2, L=None, anfahren=None, bremsen=None):
-        self.um = um; R = um.R; self.t0, self.t1 = float(t0), float(t1)
+        self.um = um; R = um.R; self.t0, self.t1 = float(t0), float(t1); self.haenger = bool(haenger)
         L = np.asarray(um.route(a[:2], b[:2]) if L is None else L, np.float64); x, y = L[:, 0], L[:, 1]
         self.P = np.stack([x, y, um.hz(x, y)], 1); self.d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))]); self.len = float(self.d[-1])
         self.spur_m = np.zeros(len(x))                                              # Versatz auf die rechte Fahrspur (Viertel der Strassenbreite; einspurige Wege: Mitte)
@@ -571,7 +571,12 @@ class Fahrt:
         if f < 1:
             k = float(np.clip(d / 150.0, 1.0, 46.0)) * gross * (1 - f); p = self.at(s); ang = self.richtung(s, 14.0 * max(k, 1.0))
             sv = float(np.interp(s, self.d, self.spur_m)) * (1 - ramp(k, 1.3, 3.0)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv     # rechts fahren (nur solange das Modell massstaeblich ist)
-            M = place(p[0], p[1], z0 + (p[2] - z0) * zs + 0.85 + 0.1 * k, ang, k)
+            # Raeder sitzen auf dem Strassenband (Band liegt bis 0,95 m ueber dem Gelaendenetz), weicher Bodenschatten, leichtes Federn
+            zb = float(np.asarray(self.um.hz(np.array([p[0]]), np.array([p[1]]))).ravel()[0]) + 0.97
+            fed = 0.012 * k * (math.sin(7.3 * ta) + 0.5 * math.sin(13.1 * ta + 1.0)) * min(1.0, abs(self.s(ta + 0.2) - self.s(ta - 0.2)) / 1.5)
+            import innen as _I; ca, sa_ = math.cos(ang), math.sin(ang)
+            _I.schatten(R, cam, [(p[0], p[1], zb, 3.0 * k, 1.55 * k, ang)] + ([(p[0] - 4.05 * k * ca, p[1] - 4.05 * k * sa_, zb, 1.9 * k, 1.35 * k, ang)] if self.haenger else []), 0.6 * a, hub=0.03 * k)
+            M = place(p[0], p[1], z0 + (zb - z0) * zs + 0.02 * k + fed, ang, k)
             R.draw(self.mesh, M, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=1.0 if a > 0.98 else a)
             R.draw(self.kegel, M, zs=1.0, alpha=0.15 * a, lit=0, depth_write=False)
         if f > 0:

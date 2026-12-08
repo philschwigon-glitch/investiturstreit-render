@@ -4,7 +4,10 @@ mit EINER Grenzlinie, der Nachtwaechter in Lobenstein geht und bleibt stehen, Su
 das Gas ist leer, Sturz; die Huelle faellt als Tuch ueber die Baumkronen (f_gemein.Tuch), die Plattform setzt schraeg auf.
 Nahaufnahmen mit gleitendem Ursprung (F.begin, kein Zittern weit weg vom Kartenursprung), Schnitte als Ueberblendung (F.blende).
 Angenommen und im Bild gekennzeichnet: Flugweg = gerade Linie Startplatz-Landeplatz, Hoehenverlauf zwischen den genannten
-Werten, Standorte/Reichweite der Scheinwerfer, Haltung der Menschen, Strassenbild in Lobenstein, Wald und Verlauf der Stromleitung."""
+Werten, Standorte/Reichweite der Scheinwerfer, Haltung der Menschen, Strassenbild in Lobenstein, Wald und Verlauf der Stromleitung.
+Rueckmeldung 6: Pausen "sturz" und "stille" (schnitt.py) – der Sturz wird in drei Einstellungen ausgespielt (Seite, von der Plattform nach
+unten, vom Boden), Brenner stottert (angenommen), Hoehenanzeige faellt bis 0, Flugzeit-Uhr 0:00–28:00 (gerafft: 9:00 bei 2000 m, dann
+gleichmaessig), Schilder auf dunkler Platte. Die Szene rechnet in durchlaufender Zeit tc; die Einstellung mit der Stromleitung ist unveraendert."""
 import math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

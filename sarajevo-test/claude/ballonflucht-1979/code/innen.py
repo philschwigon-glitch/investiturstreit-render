@@ -671,7 +671,9 @@ def beams(L=28.0):
     """Lichtkegel der Scheinwerfer (mit alpha um 0.12 und lit=0 zeichnen), an die Wagenfront x=2.06 ansetzen."""
     g = Geo()
     for sy in (-1, 1):
-        a = np.array([2.08, sy * 0.56, 0.62]); P = [a, np.array([2.08 + L, sy * 0.56 - 3.2, 0.05]), np.array([2.08 + L, sy * 0.56 + 3.2, 0.05])]; g.tris([P], (1.0, 0.92, 0.70), 1.0)
+        a = np.array([2.08, sy * 0.56, 0.62])                                             # mehrere ineinanderliegende Keile: hell am Wagen, weich auslaufend
+        for fl in np.linspace(1.0, 0.22, 9):
+            fw = 0.35 + 0.65 * fl; P = [a, np.array([2.08 + L * fl, sy * 0.56 - 3.2 * fl * fw, 0.62 - 0.57 * fl]), np.array([2.08 + L * fl, sy * 0.56 + 3.2 * fl * fw, 0.62 - 0.57 * fl])]; g.tris([P], (0.50, 0.46, 0.35), 0.22)
     return g
 
 def trailer(tarp=(0.34, 0.36, 0.30), load=0.55):

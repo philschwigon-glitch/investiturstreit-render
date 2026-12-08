@@ -8,7 +8,9 @@ ein Land, zurueck nach Poessneck; Schluss an der Lichtung.
 Zahlen wie im Text: mind. 327 (innerdeutsche Grenze; Studie Forschungsverbund SED-Staat, FU Berlin 2017), mind. 140
 (Berliner Mauer; ZZF Potsdam / Stiftung Berliner Mauer), ueber 200 (Ostsee, Grenzen anderer Ostblockstaaten), rund 200.000.
 Alle Nahszenen sind allgemeine Modelle (keine echten Orte, keine Portraets); Lage der Lichter auf der Karte: Sinnbild.
-Texte nur als Benennung; Uebergaenge als Ueberblendung (f_gemein.blende); gleitender Ursprung am Landeplatz (kein Flimmern)."""
+Texte nur als Benennung; Uebergaenge als Ueberblendung (f_gemein.blende); gleitender Ursprung am Landeplatz (kein Flimmern).
+Rueckmeldung 6: Lichter der Toten im Takt der Zahlen, Pause "opfer" (Stille), Mondlicht in den Zellen, flackernde Kerzen 1989, Familie im
+Westhaus von vorn beleuchtet, Pause "abspann" (18 s ruhiges Schlussbild fuer Endkarten, Schwarzblende erst am Ende), Anfang blendet aus c18 ueber."""
 import math, sys, os
 import numpy as np
 import moderngl

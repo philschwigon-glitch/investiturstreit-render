@@ -7,7 +7,9 @@ im Stoff) -> acht Menschen auf der Platte (Huelle beginnt ueber den Koepfen) -> 
 das vierte haelt, der Ballon kippt, Brand, Loch im Stoff, Brenner wieder auf -> gleiche Kamera wie der Anfang von c17.
 Einstellungen blenden ineinander ueber. Welt am Startplatz aus dem Cold Open (`co.ground(d)`).
 Angenommen (im Bild gekennzeichnet): Fahrweg, Fahrzeuge, Figuren und ihre Aufstellung, Lage der Seile und des Brandflecks,
-Art des Aufrichtens der Huelle."""
+Art des Aufrichtens der Huelle.
+Rueckmeldung 6: Zeitstrahl der Nacht (NIGHT OF 15–16 SEPT 1979; ≈ 0:00 Abfahrt, ≈ 1:00 Ankunft – beide gesprochen –, ≈ 2:00 Abheben nach der
+Literatur, "times approximate"), Flugzeit-Uhr ab dem Abheben (laeuft in c17 weiter), FRANK, 15 auf dunkler Platte, breitere Schneise beim Aufrichten."""
 import math, sys, os
 import moderngl
 import numpy as np
