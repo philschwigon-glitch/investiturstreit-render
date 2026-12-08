@@ -359,18 +359,12 @@ class Erster:
         I.put(g, I.crate(0.62, 0.42, 0.30, (0.62, 0.50, 0.32)), 1.45, -0.75, 0.0, 0.3); I.put(g, lump((0.80, 0.79, 0.74), 5, 0.26, 7, [(0.80, 0.79, 0.74), (0.62, 0.68, 0.76), (0.74, 0.66, 0.50)]), 1.45, -0.75, 0.22)
         self.hof = R.mesh(g); inst = []
         for _ in range(420):
-            x, y = rng.uniform(-90, 90), rng.uniform(24, 110); inst.append(tree_row(rng, x, y))
+            x, y = rng.uniform(-150, 150), rng.uniform(55, 150); inst.append(tree_row(rng, x, y))
         for x, y in ((-9.5, 9.5), (15.5, 8.0), (-28.0, 6.0), (22.0, 16.0)): inst.append(tree_row(rng, x, y, 0, 6, 9))
         self.hof_trees = R.mesh(tg, np.array(inst, np.float32))
-        g = Geo(); NB = [(3.25, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 3.25)), (4.45, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 4.45))]   # beide sind Petra zugewandt
-        steh(g, "petra", 0.40, -0.32, math.pi / 2, welt=((0.16, 0.2, 1.80), (0.62, 0.2, 1.80)), turn=-0.70, nod=0.05)                        # Arme an der Leine, Kopf ueber die Schulter zu den Nachbarn
-        steh(g, "sohn", 1.05, 0.0, math.pi - 0.5, turn=0.0, nod=-0.30, arms=((0.3, 0.3), (0.2, 0.2)))                                       # der Fuenfjaehrige schaut zur Mutter hoch
-        self.hof_fam = R.mesh(g); g = Geo()
-        x_, y_, a_ = NB[0]; I.put(g, I.figur(h=1.60, coat=(0.36, 0.30, 0.30), hair=(0.60, 0.58, 0.56), skirt=1, style="dutt", nod=0.03, lean=0.06,
-                                             reach=(I.lokal((x_ + 0.02, 3.14, 1.16), x_, y_, 0, a_), I.lokal((x_ - 0.30, 3.14, 1.16), x_, y_, 0, a_))), x_, y_, 0.0, a_)                 # Nachbarin: Haende auf dem Zaun
-        x_, y_, a_ = NB[1]; I.put(g, I.figur(h=1.76, coat=(0.28, 0.30, 0.30), hair=(0.30, 0.28, 0.26), nod=0.05, lean=0.04,
-                                             reach=(None, I.lokal((x_ - 0.34, 3.14, 1.16), x_, y_, 0, a_))), x_, y_, 0.0, a_)                                                            # Nachbar: eine Hand auf dem Zaun
-        self.hof_nb = R.mesh(g); self.hof_sh = [(0.40, -0.32, 0.03, 0.36), (1.05, 0.0, 0.03, 0.26), (3.25, 3.50, 0.03, 0.36), (4.45, 3.50, 0.03, 0.38)]
+        self.NB = [(3.25, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 3.25)), (4.45, 3.50, math.atan2(-0.32 - 3.50, 0.40 - 4.45))]          # beide sind Petra zugewandt
+        self.hof_c = {}                                                                                                                       # Haltungen je Bild, bei Bedarf gebaut (siehe hof_leute)
+        self.hof_sh = [(0.40, -0.32, 0.03, 0.36), (1.05, 0.0, 0.03, 0.26), (3.25, 3.50, 0.03, 0.36), (4.45, 3.50, 0.03, 0.38)]
         # ---- Wohnzimmer: Proben am Tisch (alle vier lehnen sich zurueck, Haende im Schoss), Ofen
         g, an = orte.wohnzimmer(); self.an = an; tx, ty = an["tisch"][:2]; tz = 0.76
         F, _ = orte.familie_am_tisch(an, haende="schoss", nod=0.18); self.room = R.mesh(g); self.room_people = [R.mesh(f) for f in F.values()]
@@ -453,7 +447,7 @@ class Erster:
                  bruch=[(C_QUARRY - 0.25, (0, 8, 8.5, 58, -14, 8)), (C_SHADOW + 0.25, (0, 9.5, 6.4, 33, 7, 6))],          # naeher als bisher: alle vier sind als Menschen zu erkennen
                  schatten=[(C_SHADOW - 0.25, (-13, -1.5, 1.8, 30, -70, 7)), (C_FLEE + 0.25, (-14, -2.0, 1.8, 27.5, -72, 6.5))],  # ruhiger, weiter Ausschnitt: alle vier bleiben im Bild
                  gardine=[(C_LOST - 0.25, (17.7, -2.6, 1.75, 10.5, 12, 5)), (C_ZAUN + 0.25, (18.3, -2.2, 1.8, 8.6, 17, 5))],
-                 zaun=[(C_ZAUN - 0.25, (2.3, 1.9, 1.3, 7.8, 24, 15)), (C_ROOM + 0.25, (2.6, 2.2, 1.35, 6.6, 29, 14))],
+                 zaun=[(C_ZAUN - 0.25, (2.3, 1.9, 1.45, 7.8, 24, 1.5)), (C_ROOM + 0.25, (2.6, 2.2, 1.45, 6.8, 28, 1.0))],
                  zimmer=[(C_ROOM - 0.25, (tx, 1.75, 0.98, 4.6, -38, 23)), (C_STOVE + 0.25, (tx, 1.58, 1.0, 2.5, -54, 20))],
                  ofen=[(C_STOVE - 0.25, (4.3, 3.5, 0.65, 4.3, 44, 17)), (713.2, (4.6, 3.75, 0.6, 3.0, 58, 12)), (C_TEST + 0.25, (4.5, 3.7, 0.65, 3.6, 68, 15))],
                  test=[(C_TEST - 0.25, (tx, 2.0, 1.0, 4.9, -34, 25)), (C_STOFF + 0.25, (tx, 2.0, 1.0, 3.2, -50, 22))],
@@ -470,6 +464,33 @@ class Erster:
     def aussen(self, cam, lights, hide=0.0, fog=0.004, dark=1.0):
         R = self.R; e = dict(NIGHT_ENV); e["sunCol"] = tuple(c * dark for c in e["sunCol"]); e["skyCol"] = tuple(c * dark for c in e["skyCol"]); R.env.update(**e)
         R.hide = hide; R.lights = list(lights)[:4]; R.begin(cam, fog=fog)
+
+    def hof_leute(self, ta):
+        """Gartenszene (Rueckmeldung 7, Nacharbeit): Petra klammert EIN Waeschestueck an (Arme einmal ruhig hoch, klammern, sinken), haelt
+        inne und dreht den Kopf leicht zu den Nachbarn; der Sohn schaut zur Mutter; die Nachbarn stehen ruhig (sie: eine Hand am Zaun,
+        er: Arme verschraenkt), ihre Koepfe folgen kaum merklich – jede Figur mit eigenem Takt. Netze je Bild (1/30 s) im Zwischenspeicher."""
+        R, C = self.R, self.hof_c; k = int(round((ta - C_ZAUN) * 30)); t_ = C_ZAUN + k / 30.0; out = []
+        if ("p", k) not in C:
+            def hand(lo, hi, t0):                                                                  # Weg einer Hand: haengt -> Leine -> haengt, vorn am Koerper vorbei
+                u = ease(ramp(t_, t0, t0 + 1.0)) * (1 - ease(ramp(t_, t0 + 1.75, t0 + 2.7))); w = 0.010 * math.sin((t_ - t0) * 10.0) * pulse(t_, t0 + 1.05, t0 + 1.7, 0.2, 0.2)
+                return (mix(lo[0], hi[0], u), mix(lo[1], hi[1], u) + 0.10 * math.sin(math.pi * u), mix(lo[2], hi[2], u) + w), u
+            pl, ul = hand((0.16, -0.27, 0.66), (0.16, 0.2, 1.80), 697.45); pr, ur = hand((0.64, -0.27, 0.66), (0.62, 0.2, 1.80), 697.62); dr = ease(ramp(t_, 700.15, 701.05))   # dr: sie wendet sich den Nachbarn zu
+            g = Geo(); steh(g, "petra", 0.40, -0.32, math.pi / 2 - 0.22 * dr, welt=(pl, pr), turn=-0.80 * dr, nod=0.05 - 0.17 * max(ul, ur)); C[("p", k)] = R.mesh(g)
+            q = int(round(8 * max(ul, ur)))
+            if ("s", q) not in C:                                                                  # der Fuenfjaehrige schaut zur Mutter hoch, der Blick folgt ihren Haenden
+                g = Geo(); steh(g, "sohn", 1.05, 0.0, math.atan2(-0.32, 0.40 - 1.05), nod=-0.24 - 0.012 * q, arms=((0.3, 0.3), (0.2, 0.2))); C[("s", q)] = R.mesh(g)
+            C[("ps", k)] = C[("s", q)]
+        out += [C[("p", k)], C[("ps", k)]]
+        for j, (x_, y_, a_) in enumerate(self.NB):
+            tn = (0.07 * math.sin(0.8 * (ta - 697.0)), 0.05 * math.sin(0.55 * (ta - 695.3)))[j]; q = int(round(tn / 0.008))
+            if ("n", j, q) not in C:
+                if j == 0: f = I.figur(h=1.60, coat=(0.36, 0.30, 0.30), hair=(0.60, 0.58, 0.56), skirt=1, style="dutt", nod=0.03, lean=0.05, turn=q * 0.008,
+                                       arms=((0.08, 0.15), (0.0, 0.0)), reach=(None, I.lokal((x_ - 0.30, 3.14, 1.16), x_, y_, 0, a_)))             # Nachbarin: eine Hand auf dem Zaun
+                else: f = I.figur(h=1.76, coat=(0.28, 0.30, 0.30), hair=(0.30, 0.28, 0.26), nod=0.04, lean=-0.02, turn=q * 0.008,
+                                  reach=((0.21, -0.07, 1.20), (0.23, 0.09, 1.13)))                                                                  # Nachbar: Arme verschraenkt
+                g = Geo(); I.put(g, f, x_, y_, 0.0, a_); C[("n", j, q)] = R.mesh(g)
+            out.append(C[("n", j, q)])
+        return out
 
     def rauch(self, ph, xy0, x, y, z0, top, through, ta, hub=0.62, breit=0.06, korn=0.0065, a=1.0):
         """Heissluft als Punkte: geht durch den Stoff (through) oder staut sich darunter und quillt seitlich weg."""
@@ -587,9 +608,11 @@ class Erster:
             I.schatten(R, cam, [(x, -4.2, 0.17, 0.36)], 0.45, hub=0.03); R.draw(self.pass_[int(round(tn))][int(weg / self.pass_zy * 24) % 24], I.place(x, -4.2, 0.16, 0.0))
             o.note("Symbolic everyday scene: generic street, houses and figures – not real places or people", pulse(ta, C_LOST + 0.3, C_ZAUN - 0.2))
         elif name == "zaun":                                                         # ---- Alltag: Waesche aufhaengen, die Nachbarn schauen ueber den Zaun
-            L = [((0.5, -5.5, 2.6), 12.0, (0.95, 0.76, 0.52)), ((3.8, 1.5, 3.4), 9.0, (0.50, 0.55, 0.70)), ((7.0, 7.0, 2.2), 9.0, (0.8, 0.62, 0.40))]
-            self.aussen(cam, L, 0.0, 0.004, 1.9); R.draw(self.hof); I.schatten(R, cam, self.hof_sh, 0.45, hub=0.04); R.draw(self.hof_trees)
-            R.draw(self.hof_fam); R.draw(self.hof_nb, glow=tuple(0.05 * pulse(ta, 698.6, 701.4, 0.6, 0.6) * c for c in (0.8, 0.85, 1.0)))
+            env0 = dict(R.env); L = [((0.5, -5.5, 2.6), 12.0, (0.42, 0.36, 0.30)), ((7.0, 7.0, 2.2), 9.0, (0.8, 0.62, 0.40))]            # frueher Abend: Himmel am Horizont warm, oben kuehl, deutlich mehr Grundlicht
+            R.env.update(sunDir=(-0.75, -0.45, 0.35), sunCol=(0.95, 0.74, 0.56), skyCol=(0.62, 0.68, 0.86), gndCol=(0.20, 0.20, 0.22), fogCol=(0.50, 0.40, 0.38), zenith=(0.15, 0.22, 0.40), stars=0.0)
+            R.hide = 0.0; R.lights = L; R.begin(cam, fog=0.006); R.draw(self.hof); I.schatten(R, cam, self.hof_sh, 0.40, hub=0.04); R.draw(self.hof_trees)
+            for m_ in self.hof_leute(ta): R.draw(m_)
+            R.env.clear(); R.env.update(env0)
             o.note("Symbolic everyday scene: generic garden and figures – not real places or people", pulse(ta, C_ZAUN + 0.3, C_ROOM - 0.2))
         elif name in ("zimmer", "ofen", "test"):                                     # ---- Wohnzimmer: der Stoff, der Ofen, die Proben
             if name == "ofen":
