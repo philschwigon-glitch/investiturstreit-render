@@ -102,7 +102,7 @@ class Folgen:
         wh = (0.86, 0.85, 0.80); dk = (0.17, 0.17, 0.19)
         g.box((-7.0, 0.0, 0), (6.0, 8.0, 3.0), wh); g.box((-7.6, -0.9, 3.0), (6.6, 8.6, 3.28), dk); g.box((-5.0, 1.6, 3.28), (4.0, 6.4, 3.9), wh); g.box((-5.5, 1.1, 3.9), (4.5, 6.9, 4.12), dk)   # Flachdach mit Aufsatz
         g.box((6.0, 1.0, 0), (10.2, 7.4, 2.5), (0.74, 0.73, 0.70)); g.box((5.9, 0.7, 2.5), (10.5, 7.7, 2.7), dk); g.box((6.5, 0.90, 0.02), (9.7, 1.0, 2.15), (0.42, 0.30, 0.20))                      # Garage, Holztor
-        g.box((-5.6, -0.07, 0.55), (-1.4, 0.0, 2.45), (1.0, 0.80, 0.48), 1.3); g.box((-0.5, -0.07, 0.05), (1.3, 0.0, 2.3), (1.0, 0.84, 0.55), 1.1); g.box((2.6, -0.07, 1.0), (4.6, 0.0, 2.3), (0.07, 0.09, 0.14))   # Panoramafenster, Terrassentuer, Fenster
+        g.box((-5.6, -0.07, 0.55), (-1.4, 0.0, 2.45), (1.0, 0.80, 0.48), 0.42); g.box((-0.5, -0.07, 0.05), (1.3, 0.0, 2.3), (1.0, 0.84, 0.55), 0.36); g.box((2.6, -0.07, 1.0), (4.6, 0.0, 2.3), (0.07, 0.09, 0.14))   # Panoramafenster, Terrassentuer, Fenster
         for x_ in (-3.5,): g.box((x_ - 0.04, -0.10, 0.55), (x_ + 0.04, -0.07, 2.45), wh)
         g.box((-6.4, -3.6, 0.0), (2.0, 0.0, 0.14), (0.52, 0.50, 0.46)); g.box((-4.2, 3.0, 3.28), (-3.5, 3.7, 4.9), (0.40, 0.28, 0.24))                                                               # Terrasse, Kamin
         I.put(g, I.table(1.5, 0.9, 0.72, (0.80, 0.80, 0.76)), -2.6, -1.9, 0.14)
@@ -300,7 +300,7 @@ class Folgen:
             o.note("Symbolic: number and routes of the informers are not shown as they were · roads: today's map", P(C_INF + 0.3, C_HOME + 1, 0.3, 0.3))
         elif ta < C_SWISS:                                                            # ---- ein anderes Haus im Westen, beobachtet
             R.env.update(sunCol=(0.50, 0.56, 0.78), skyCol=(0.22, 0.26, 0.38))
-            R.lights = [((-3.4, -1.6, 2.6), 6.5, tuple(c * 0.42 for c in orte.WARM)), ((0.4, -1.8, 2.4), 5.0, tuple(c * 0.30 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 13.0, (0.55, 0.45, 0.30)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]
+            R.lights = [((-3.4, -1.6, 2.6), 6.5, tuple(c * 0.75 for c in orte.WARM)), ((0.4, -1.8, 2.4), 5.0, tuple(c * 0.5 for c in orte.WARM)), ((-9.0, -5.8, 5.0), 13.0, (0.55, 0.45, 0.30)), ((-3.0, -12.5, 2.5), 6.0, (0.40, 0.42, 0.55))]
             R.begin(cam, fog=0.9 / 900.0); R.draw(self.west); R.draw(self.west_fam); R.draw(self.spy, glow=tuple(c * 0.16 for c in RD))
             o.note("Generic house, garden and figures – not the families' real home in the West", P(C_HOME + 0.2, C_SWISS + 1, 0.3, 0.3))
         elif ta < C_EIGHT:                                                            # ---- Schweiz
@@ -321,8 +321,8 @@ class Folgen:
             dots(self.d1, int(327 * ramp(ta, 1615.7, 1621.0)), AM, sz); dots(self.d2, int(140 * ramp(ta, 1621.6, 1623.4)), AM, sz); dots(self.d3, int(self.n3 * ramp(ta, 1623.6, 1627.0)), AM, sz)
             dots(self.d4, int(self.n4 * ramp(ta, 1627.6, 1630.4)), AM, sz * 1.15)
             sm = 1 - 0.25 * bl
-            over((-235000, 60000, 0), "AT LEAST 327", P(1616.6, C_PRIS + 1), AMBER, "inner German border" if bl < 0.5 else None, 0, int(34 * sm))
-            over((self.ber[0] + 200000 + 90000 * bl, self.ber[1] + 30000, 0), "AT LEAST 140", P(1621.6, C_PRIS + 1), AMBER, "Berlin Wall" if bl < 0.5 else None, 0, int(34 * sm))
+            over((-235000 - 330000 * bl, 60000 + 60000 * bl, 0), "AT LEAST 327", P(1616.6, C_PRIS + 1), AMBER, "inner German border" if bl < 0.5 else None, 0, int(34 * sm))
+            over((self.ber[0] + 200000 + 330000 * bl, self.ber[1] + 30000 + 150000 * bl, 0), "AT LEAST 140", P(1621.6, C_PRIS + 1), AMBER, "Berlin Wall" if bl < 0.5 else None, 0, int(34 * sm))
             over((self.sea[0] + 345000 + 260000 * bl, self.sea[1] - 10000 + 120000 * bl, 0), "MORE THAN 200", P(1623.6, C_PRIS + 1), AMBER, "Baltic Sea · other Eastern Bloc borders", 0, int(34 * sm))
             for n, p_ in self.lname.items():
                 q = cam.px((p_[0], p_[1], 0))

@@ -437,7 +437,7 @@ class Dritter:
             u = ((ta * 0.30 + i * 0.37) % 1.0) * 1.35; R.line(wl, AMBER, 5.0, 0.8 * wind * (1 - 0.6 * ramp(ta, 1243.0, 1245.0)), 2.2, to=min(u, 1.0), frm=max(u - 0.35, 0.0))
         self._rauch(ta, wind)
         q = cam.px((0, 150, 24)); a = wind * P(1239.8, 1243.4)
-        if q and a > 0: o.text((q[0], q[1] - 40), "NORTH", "Inter-Bold.otf", 22, AMBER, a, "m", 4.0)
+        if q and a > 0: o.text((min(max(q[0], 140), W - 140), max(q[1] - 40, 70)), "NORTH", "Inter-Bold.otf", 22, AMBER, a, "m", 4.0)
         Z.zeitstrahl(o, ta, 1236.2, 1243.2, [Z.M("fund", 1236.2), Z.M("zeitung", 1236.2)], jetzt=(Z.D["zeitung"] + 0.065, Z.D["gewitter"], 1236.3, 1237.6, "15 SEPTEMBER 1979"), von=Z.dez(1979, 6, 15), bis=Z.dez(1979, 10, 15))
         if ta > 1243.4: o.note("House and figures are generic models · storm and wind streaks are schematic", P(1243.4, C_LAST + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)

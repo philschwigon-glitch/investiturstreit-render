@@ -64,7 +64,7 @@ class Juli(Schnitte):
         # ---- Landewald (Buehne): Boden als ein Netz, Baeume weit hinaus; Wolke als weiche Ballen (fern und nah)
         self.ground, self.trees = forest_stage(R, rng, n=9500, rmax=560.0, is_free=land_free, dense=(1100, 70.0))
         self.NB = 230; self.blob = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 0.0, 14, 9), np.zeros((self.NB, 7), np.float32))
-        a = rng.uniform(0, 2 * math.pi, self.NB); r = np.where(np.arange(self.NB) < 150, rng.uniform(95, 330, self.NB), rng.uniform(26, 95, self.NB))
+        a = rng.uniform(0, 2 * math.pi, self.NB); r = np.where(np.arange(self.NB) < 150, rng.uniform(95, 330, self.NB), rng.uniform(55, 110, self.NB))
         self.bxy = np.stack([r * np.cos(a), r * np.sin(a)], 1); self.boff = rng.uniform(0, 700, self.NB); self.bs = np.where(np.arange(self.NB) < 150, rng.uniform(26, 70, self.NB), rng.uniform(9, 22, self.NB))
         self.f_pts = [(3.4, 1.6), (3.75, 0.95), (4.6, 2.3)]
         self.fam = []                                                               # nach der Landung: alle vier leben (einzeln, leuchten nacheinander auf)
@@ -211,10 +211,11 @@ class Juli(Schnitte):
             sc = (ta - C_CLOUD) * 9.0 + float(np.interp(ta, [889.9, 899.6], [0, 1])) * 2600.0
             z = h - 350.0 + (self.boff + sc) % 700.0; e_ = np.sin(np.pi * ((self.boff + sc) % 700.0) / 700.0) ** 0.6
             D = np.concatenate([self.bxy, z[:, None], (self.bs * e_ * cloud)[:, None], np.tile(np.array([[0.30, 0.33, 0.42]]), (self.NB, 1))], 1).astype(np.float32)
-            hd = R.hide; R.hide = min(9.0, d * 0.22); R.draw(R.instances(self.blob, D), emis=0.0); R.hide = hd
+            D[np.linalg.norm(D[:, :3] - cam.eye.astype(np.float32), axis=1) < D[:, 3] * 1.25 + 2.0, 3] = 0.0          # die Kamera steckt nie in einem Ballen
+            hd = R.hide; R.hide = min(12.0, d * 0.25); R.draw(R.instances(self.blob, D), emis=0.0); R.hide = hd
         if ta < C_BAG + 0.4:                                                          # Ballon
             hgt = SC * (1 - 0.88 * ramp(ta, 901.8, 904.6)); sag = 1 - 0.07 * wet
-            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[0, 3] = 2.0 * landed; M[1, 3] = 5.0 * landed; M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * ramp(ta, 901.8, 904.6); M[0, 2] = 0.30 * landed * SC; M[1, 2] = 0.50 * landed * SC
+            M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[0, 3] = -7.0 * landed; M[1, 3] = 6.0 * landed; M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * ramp(ta, 901.8, 904.6); M[0, 2] = -0.30 * landed * SC; M[1, 2] = 0.30 * landed * SC
             hd = R.hide; R.hide = 0.0
             R.draw(self.env, M, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
             Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
@@ -260,7 +261,7 @@ class Juli(Schnitte):
     # ------------------------------------------------------------------------------------------------ 909.4: die Baeckertuete
     def tuete(self, ta, kniet):
         bx, by_ = BAG; L = math.hypot(self.p1[0] - self.p0[0], self.p1[1] - self.p0[1])
-        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.6, (bx - 0.18, by_ - 0.02, 0.24, 2.3, -52, 24)), (C_180 + 0.3, (bx - 0.14, by_, 0.2, 2.0, -58, 26))]
+        K = [(C_FIND - 0.3, (bx - 2.6, by_ + 0.7, 0.8, 8.4, 4, 14)), (911.2, (bx - 0.6, by_ - 0.3, 0.5, 4.8, -34, 16)), (914.6, (bx - 0.05, by_ - 0.04, 0.14, 2.0, -52, 24)), (C_180 + 0.3, (bx, by_ - 0.04, 0.12, 1.7, -58, 26))]
         cam = campath(K, ta); o = Overlay(cam); lamp = 0.5 + 0.5 * ramp(ta, 910.6, 912.0)
         peter = (self.peter_k, self.p1[0], self.p1[1], None) if kniet else self.creep(ta, C_KNEEL, L)
         self.wald(ta, cam, peter, fog=0.006, tuete=ramp(ta, 910.6, 911.6),
@@ -274,7 +275,7 @@ class Juli(Schnitte):
 
     # ------------------------------------------------------------------------------------------------ 918.6: 180 Meter
     def k_meter(self, ta):
-        R = self.R; cam = campath([(C_180 - 0.3, (0, -40, 18, 170, 176, 18)), (921.4, (10, -90, 18, 390, 180, 40)), (A1, (12, -92, 18, 420, 181, 43))], ta); o = Overlay(cam)
+        R = self.R; cam = campath([(C_180 - 0.3, (4, -70, 18, 260, 178, 30)), (921.4, (10, -90, 18, 390, 180, 40)), (A1, (11, -91, 18, 405, 180.5, 41.5))], ta); o = Overlay(cam)
         R.env.update(**NIGHT_ENV); R.shadow(None); R.lights = [((0, 0, 30), 120.0, (0.5, 0.55, 0.7))]
         R.begin(cam, fog=0.0011, sky=1.0)
         R.draw(self.ground); R.draw(self.trees)
