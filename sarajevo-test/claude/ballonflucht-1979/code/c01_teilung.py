@@ -103,6 +103,14 @@ def train(n=5):
 RUECK = [(238.0, 241.6)]
 BLENDE = 0.3
 
+def plane():
+    """Verkehrsflugzeug als Sinnbild (Laenge 1, Nase nach +x), weiss."""
+    g = Geo(); c = (0.95, 0.97, 1.0)
+    g.box((-0.5, -0.06, -0.05), (0.40, 0.06, 0.06), c, 1.0); g.box((0.40, -0.04, -0.035), (0.5, 0.04, 0.04), c, 1.0)
+    g.box((-0.10, -0.5, -0.012), (0.10, 0.5, 0.012), c, 1.0); g.box((-0.5, -0.2, 0.0), (-0.38, 0.2, 0.02), c, 1.0)
+    g.box((-0.5, -0.012, 0.05), (-0.38, 0.012, 0.22), c, 1.0)
+    return g
+
 class Teilung:
     name, out, DUR = "c01-teilung", "probe-teilung.mp4", 276.4 - A0
 
@@ -157,7 +165,7 @@ class Teilung:
         self.routes = []
         for c in CORRIDOR:
             a_, b_ = self.pl + np.array([0, 0, 3600.0]), P(c, H + 700.0); u = np.linspace(0, 1, 56)[:, None]
-            L = a_ + (b_ - a_) * u; L[:, 2] += 0.17 * float(np.linalg.norm(b_ - a_)) * 4 * u[:, 0] * (1 - u[:, 0]); self.routes.append((R.lines(L), b_))
+            L = a_ + (b_ - a_) * u; L[:, 2] += 0.17 * float(np.linalg.norm(b_ - a_)) * 4 * u[:, 0] * (1 - u[:, 0]); self.routes.append((R.lines(L), b_)); self.route_pts = getattr(self, 'route_pts', []) + [L.astype(np.float64)]; self.plane_m = R.mesh(plane())
         # Ende: Punkt der Grenze nahe dem Startplatz (Thueringen/Bayern); Blickrichtung so, dass die Grenze senkrecht im Bild steht, Ost links
         g2 = gr[0]; i = int(np.argmin(np.hypot(g2[:, 0], g2[:, 1]))); i = min(max(i, 1), len(g2) - 2); tv = g2[i + 1, :2] - g2[i, :2]; tv /= np.linalg.norm(tv)
         east = P((11.58, 50.69))[:2] - (g2[i, :2] + g2[i + 1, :2]) / 2
@@ -399,9 +407,14 @@ class Teilung:
         if fl > 0:
             for k, (ln_, _) in enumerate(self.routes):
                 R.line(ln_, (0.78, 0.88, 1.0), 1.6, 0.55 * fl * ramp(ta, 222.6 + 0.5 * k, 224.6 + 0.5 * k), 1.2, to=ramp(ta, 222.6 + 0.5 * k, 225.2 + 0.5 * k))
-                for j in range(2):                                              # Lichtpunkte ziehen den Bogen entlang nach Westen
-                    u = ((ta - 223.4) * 0.21 + 0.5 * j + 0.31 * k) % 1.0
-                    if ta > 223.4 + 0.5 * k: R.line(ln_, (0.92, 0.96, 1.0), 2.6, 0.9 * fl * math.sin(math.pi * u) ** 0.5, 2.2, frm=max(u - 0.075, 0.0), to=u)
+                Lp = self.route_pts[k]; nL = len(Lp) - 1                         # weisse Flieger ziehen den Bogen entlang nach Westen (Rueckmeldung 7: wieder als Flugzeuge erkennbar)
+                for j in range(2):
+                    u = ((ta - 223.4) * 0.13 + 0.5 * j + 0.31 * k) % 1.0
+                    if ta < 225.2 + 0.5 * k and u > ramp(ta, 222.6 + 0.5 * k, 225.2 + 0.5 * k): continue      # erst fliegen, wo der Bogen schon steht
+                    f_ = u * nL; i0 = min(int(f_), nL - 1); p = Lp[i0] + (Lp[i0 + 1] - Lp[i0]) * (f_ - i0); v = Lp[i0 + 1] - Lp[i0]; v /= np.linalg.norm(v)
+                    sd = np.cross((0, 0, 1.0), v); sd /= np.linalg.norm(sd); up_ = np.cross(v, sd); s_ = 0.030 * cam.dist * fl * math.sin(math.pi * u) ** 0.4
+                    M = np.eye(4); M[:3, 0] = v * s_; M[:3, 1] = sd * s_; M[:3, 2] = up_ * s_; M[:3, 3] = p
+                    if s_ > 1.0: R.draw(self.plane_m, M, emis=0.9, lit=0)
 
         # =========================== Schrift
         o = Overlay(cam); X, Y = 96, 92
@@ -542,7 +555,7 @@ class Teilung:
         o.note("Train schematic · border line from today's state borders", pulse(ta, 159.4, 164.6))
         o.note("Registered arrivals from East Germany per year (West German emergency reception procedure); 1961 up to 13 August", pulse(ta, 168.0, 180.6) + pulse(ta, 217.4, 227.4))
         o.note("Selected centres of the June 1953 uprising · figures and tanks are symbols", pulse(ta, 205.4, 217.0))
-        o.note("Inner border sealed in 1952: most people now leave through West Berlin · West Berlin enlarged, figures symbolic · flights to West Germany along the three air corridors (arcs schematic)", pulse(ta, 227.6, 249.4))
+        o.note("Inner border sealed in 1952: most people now leave through West Berlin · West Berlin enlarged, figures symbolic · flights to West Germany along the three air corridors (arcs schematic, planes symbolic)", pulse(ta, 227.6, 249.4))
         fade = 1.0 - ramp(ta, 275.9, 276.4)
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
