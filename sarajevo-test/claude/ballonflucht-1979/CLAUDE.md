@@ -117,6 +117,12 @@ Rueckmeldung 4 des Nutzers (8.12., erster Abschnitt; die TEXTREGEL gilt fuers GA
 - 4:43: der Mann steht von Anfang an schon weit im Sperrgebiet (Striche hinter sich), kein Vorschiessen bei 4:48; Gang natuerlicher.
 - Gelobt: Schussszene 5:33, Zeitstrahl 7:05, Panzer mit Datum.
 
+Rueckmeldung 5 des Nutzers (8.12., zweiter Abschnitt, Regeln gelten ueberall): vollstaendig in `quellen/rueckmeldung-5.md`
+(Regeln A–K + Einzelpunkte mit Zeiten; Videozeit des Pruefvideos + 445,9 s = Aufnahmezeit). Kurz: Textregel, kein Flimmern, keine
+Staedtelichter, Figuren hochwertiger (Vorbilder `quellen/vorbild/*.webp`), Koerperlogik (nichts durchdringt etwas, Menschen gehen),
+Fahrten professioneller, immer alle Beteiligten zeigen, saubere Uebergaenge, wiederkehrender Zeitstrahl (`code/zeit.py`), nur EINE
+rote Grenzlinie, eigene Selbstkritik je Szene.
+
 Baukasten (neu): `umland.py`, `innen.py`, `orte.py`; Daten `data/strassen-umland.json` (OSM-Korridore Poessneck–Startplatz,
 Poessneck–Gera), `data/strassen-fern.json` (Natural Earth). `code/t_kit.py` = Pruefszene fuer den Baukasten.
 
