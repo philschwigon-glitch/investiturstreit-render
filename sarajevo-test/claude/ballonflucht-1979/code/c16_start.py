@@ -256,7 +256,8 @@ class Start:
         R, U, n = self.R, self.U, self.nah; R.tiles = []; R.shadow(None); R.zs, R.z0 = 1.0, 0.0; cam = n.cam(ta, dist=42, el=14, seite=26); self._cam = cam; o = Overlay(cam)
         R.hide = 12.0; R.lights = [n.licht(ta)]; self._welt(cam, ta, 1.0); n.draw(cam, ta); R.hide = 0.0
         s = n.s(ta) - 17.0; p = n.at(s); ang = n.richtung(s); sv = float(np.interp(s, n.d, n.spur_m)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv
-        I.schatten(R, cam, [(p[0], p[1], p[2], 1.1, 0.45, ang)], 0.4, hub=0.9); R.draw(self.moped, I.place(p[0], p[1], p[2] + 0.85, ang))
+        zb = float(np.asarray(U.hz(np.array([p[0]]), np.array([p[1]]))).ravel()[0]) + 0.97                       # Reifen auf dem Strassenband, leichtes Federn
+        I.schatten(R, cam, [(p[0], p[1], zb, 1.3, 0.6, ang)], 0.55, hub=0.03); R.draw(self.moped, I.place(p[0], p[1], zb + 0.02 + 0.008 * math.sin(8.1 * ta), ang))
         o.note("Route: today's road network (© OpenStreetMap contributors) – the roads they actually took are not documented here · vehicles: generic models · trees, posts schematic", pulse(ta, C_NAH - 0.3, C_CLEAR + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0)
 
