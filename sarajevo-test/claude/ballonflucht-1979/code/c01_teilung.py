@@ -49,14 +49,6 @@ def tank():
     g.box((-0.06, -0.06, 0.381), (0.06, 0.06, 0.385), (1.0, 0.16, 0.12), 1.4)
     return g
 
-def plane():
-    """Verkehrsflugzeug als Sinnbild (Laenge 1, Nase nach +x)."""
-    g = Geo(); c = (0.62, 0.74, 0.90)
-    g.box((-0.5, -0.06, -0.05), (0.40, 0.06, 0.06), c, 1.0); g.box((0.40, -0.04, -0.035), (0.5, 0.04, 0.04), c, 1.0)
-    g.box((-0.10, -0.5, -0.012), (0.10, 0.5, 0.012), c, 1.0); g.box((-0.5, -0.2, 0.0), (-0.38, 0.2, 0.02), c, 1.0)
-    g.box((-0.5, -0.012, 0.05), (-0.38, 0.012, 0.22), c, 1.0)
-    return g
-
 def pawn():
     """Spielfigur fuer Menschen (damit sie sich von den Geldpunkten unterscheiden)."""
     g = Geo().revolve([(0.0, 0.0), (0.55, 0.0), (0.20, 1.45), (0.0, 1.5)], 8, (1, 1, 1), 1.0)
@@ -150,12 +142,8 @@ class Teilung:
         # Lupe: Mitte West-Berlins; Ziele der Figuren als Einheitsstreuung (wird mit der Lupe gespreizt)
         self.pl = np.array([*self.mauer[:-1, :2].mean(0), H]); j2 = jit(n, 1.0); j2 /= np.maximum(1.0, np.linalg.norm(j2, axis=1, keepdims=True) / 1.5)
         self.s2, self.j2 = s2, j2
-        # Luftkorridore: Boegen von West-Berlin nach Hamburg, Hannover, Frankfurt; Flugzeuge und Ankommende
-        Co = Co + np.array([[0, -22e3, 0], [0, 0, 0], [0, 0, 0]]); self.Co = Co; u = np.linspace(0, 1, 60)[:, None]
-        self.arc = lambda q, u: self.pl + (q - self.pl) * u + np.array([0, 0, 3500.0]) + np.array([0, 0, 1.0]) * 46e3 * 4 * u * (1 - u)
-        self.corr = [R.lines(self.arc(q, u)) for q in Co]; self.plane = R.mesh(plane())
-        k = 85; a3 = np.concatenate([q + jit(k, 1.0) * np.array([26e3, 17e3, 0]) for q in Co]); self.arrive = a3[rng.permutation(len(a3))] + np.array([0, 0, 600.0])
-        self.pmid = (self.pl + Co[1]) / 2
+        g3 = jit(150, 4.6e3); g3 /= np.maximum(1.0, np.linalg.norm(g3, axis=1, keepdims=True) / 7.5e3); self.gather = g3
+        self.pmid = self.pl + np.array([-150e3, -15e3, 0])
         # Ende: Punkt der Grenze nahe dem Startplatz (Thueringen/Bayern); Blickrichtung so, dass die Grenze senkrecht im Bild steht, Ost links
         g2 = gr[0]; i = int(np.argmin(np.hypot(g2[:, 0], g2[:, 1]))); i = min(max(i, 1), len(g2) - 2); tv = g2[i + 1, :2] - g2[i, :2]; tv /= np.linalg.norm(tv)
         east = P((11.58, 50.69))[:2] - (g2[i, :2] + g2[i + 1, :2]) / 2
@@ -183,7 +171,7 @@ class Teilung:
     def cam(self, ta):
         gx, gy = G0; bx, by = self.pb[:2]; W_ = (-300e3, -40e3); E_ = (-70e3, 165e3); tr = (self.rail_a + self.rail_b) / 2; mx, my = self.pmid[:2]; zx, zy = self.pz[:2]
         BV = (-170e3, 110e3, 90e3, 1380e3)
-        K = [(68.2, (-40e3, 60e3, 0, 1020e3, 0, 87)), (70.4, (gx + 90e3, gy + 20e3, 0, 1600e3, -4, 70)), (76.0, (gx + 90e3, gy + 10e3, 0, 1500e3, 4, 62)), (80.2, (gx + 40e3, gy, 0, 1380e3, 8, 57)),
+        K = [(68.2, (-40e3, 60e3, 0, 1000e3, 0, 87)), (68.5, (-40e3, 60e3, 0, 1000e3, 0, 87)), (71.2, (gx + 90e3, gy + 20e3, 0, 1600e3, -4, 70)), (76.0, (gx + 90e3, gy + 10e3, 0, 1500e3, 4, 62)), (80.2, (gx + 40e3, gy, 0, 1380e3, 8, 57)),
              (87.4, (gx, gy, 0, 1260e3, -6, 54)), (91.0, (bx - 8e3, by, H, 120e3, 18, 50)), (95.4, (bx - 8e3, by, H, 100e3, 50, 46)),
              (98.4, (gx, gy, 0, 1320e3, 10, 60)), (104.0, (gx, gy, 0, 1300e3, 4, 58)), (107.5, (*W_, 0, 1040e3, 18, 52)), (119.2, (*W_, 0, 1000e3, 36, 49)),
              (123.0, (*E_, 0, 700e3, -24, 48)), (130.6, (*E_, 0, 670e3, -40, 46)), (132.6, (760e3, 330e3, 0, 2500e3, -6, 66)), (133.9, (760e3, 330e3, 0, 2550e3, -4, 66)),
@@ -191,7 +179,7 @@ class Teilung:
              (160.2, (tr[0], tr[1], H, 190e3, -24, 30)), (164.6, (tr[0] - 20e3, tr[1], H, 170e3, 6, 27)),
              (168.2, (*BV, -90, 40)), (180.6, (BV[0], BV[1], BV[2], 1340e3, -82, 39)), (185.0, (gx, gy, 0, 1300e3, -30, 54)), (201.0, (gx, gy, 0, 1260e3, -12, 55)),
              (204.6, (*E_, 0, 720e3, -8, 52)), (216.6, (*E_, 0, 680e3, 12, 49)), (219.0, (*BV, -90, 40)), (226.0, (BV[0], BV[1], BV[2], 1350e3, -84, 40)),
-             (229.4, (mx, my, 0, 760e3, -58, 44)), (237.6, (mx, my, 0, 720e3, -40, 46)),
+             (229.4, (mx, my, 0, 720e3, -50, 46)), (237.6, (mx, my, 0, 680e3, -34, 48)),
              (240.4, (gx, gy, 0, 1320e3, -6, 62)), (249.4, (gx, gy, 0, 1280e3, 4, 60)), (253.4, (bx - 6e3, by - 2e3, H, 96e3, 12, 52)), (260.8, (bx - 6e3, by - 2e3, H, 84e3, 46, 44)),
              (264.4, (gx, gy, 0, 1340e3, 6, 62)), (271.4, (gx + 30e3, gy + 30e3, 0, 1200e3, 0, 58)), (274.1, (zx, zy, 0, 700e3, 22, 60)),
              (276.4, (zx, zy, H, 1.6e3, self.az_end, 89.0))]                    # Sturz auf die Grenze: Uebergang ins Grenzmodell (c04 beginnt in der Aufsicht)
@@ -218,6 +206,7 @@ class Teilung:
         tz = dict(us=81.1, uk=82.5, fr=83.4, su=85.2)
         two = ramp(ta, 140.9, 142.6)                                          # zwei Staaten: die drei Westzonen werden eine Flaeche
         gw = pulse(ta, 106.0, 119.6, 0.8, 0.8); ge = pulse(ta, 119.6, 133.6, 0.8, 0.8); eb = pulse(ta, 123.1, 125.8, 0.2, 0.5) * (0.5 + 0.5 * math.sin(ta * 9.0))
+        tr0 = 1 - ramp(ta, 68.3, 69.8)                                        # Beginn: Farbzustand des letzten Bildes von c00 (Ost rot, West blau, Berlin grau, flach)
         for k in ("su", "uk", "us", "fr"):
             u = ramp(ta, tz[k], tz[k] + 0.4); lift = 9000.0 * pulse(ta, tz[k], tz[k] + 1.6, 0.3, 0.8)
             c = np.array(GREY) * (1 - u) + np.array(COL[k]) * u
@@ -227,18 +216,19 @@ class Teilung:
             if k == "su" and gw > 0: c = c * (1 - 0.45 * gw)
             if k == "su": c = c * (1 + 0.38 * eb)
             c = mix(c, NIGHTG * (1.0 if k == "su" else 1.15), dive)
-            M = np.eye(4); M[2, 3] = lift
+            if tr0 > 0: c = mix(c, np.array((0.66, 0.27, 0.20) if k == "su" else (0.19, 0.40, 0.62)), tr0)
+            M = np.eye(4); M[2, 2] = 1 - 0.98 * tr0; M[2, 3] = lift
             R.draw(self.zone[k], M, tint=(*c, 1), glow=(g, g * 0.8, g * 0.6))
             a = 0.55 * (1 - two if k != "su" else 1.0) * ramp(ta, 80.4, 81.2)
             R.line(self.zring[k], (0.04, 0.05, 0.08), 1.6, a, 1.0, lift=lift + 120)
         # ---- Gebiete oestlich von Oder und Neisse: 1945 noch Teil Deutschlands, dann unter polnische/sowjetische Verwaltung
-        og = ramp(ta, 78.8, 80.6); c = np.array(GREY) * (1 - og) + np.array((0.13, 0.16, 0.22)) * og
+        og = max(ramp(ta, 78.8, 80.6), tr0); c = np.array(GREY) * (1 - og) + np.array((0.13, 0.16, 0.22) if tr0 <= 0 else (0.10, 0.125, 0.18)) * og
         M = np.eye(4); M[2, 2] = 1 - 0.97 * og; R.draw(self.ostg, M, tint=(*c, 1))
         # ---- 1945: die Armeen der Sieger ruecken von beiden Seiten vor (Pfeile sinnbildlich)
-        aa = pulse(ta, 69.0, 76.4, 0.4, 0.8)
+        aa = pulse(ta, 69.6, 76.4, 0.6, 0.8)
         if aa > 0:
             for p0, p1, col, t0 in self.arrows:
-                u = ease(ramp(ta, t0, t0 + 2.6)); v = (p1 - p0)[:2]; L = float(np.hypot(*v)); e = v / L
+                u = ease(ramp(ta, t0 + 0.6, t0 + 3.2)); v = (p1 - p0)[:2]; L = float(np.hypot(*v)); e = v / L
                 M = np.eye(4); M[:2, 0] = e * L * max(u, 0.02); M[:2, 1] = np.array([-e[1], e[0]]) * 95e3; M[:3, 3] = p0
                 R.draw(self.arrow, M, lit=0, tint=(*col, 1), alpha=0.82 * aa, emis=0.0)
         # ---- Berlin: vier Sektoren
@@ -250,7 +240,8 @@ class Teilung:
                 c0 = np.array(GREY) * (1 - ramp(ta, tz["su"], tz["su"] + 0.9)) + np.array(COL["su"]) * ramp(ta, tz["su"], tz["su"] + 0.9)
                 c = c0 * (1 - u) + np.array(COL[k]) * u if k != 'su' else c0 * (1 + 0.22 * ramp(ta, 88.0, 90.0))
                 if k != "su": c = c * (1 - two) + np.array(WESTC) * two
-                M = np.eye(4); M[2, 3] = 9000.0 * pulse(ta, tz["su"], tz["su"] + 1.9, 0.5, 0.9) + (1500.0 * pulse(ta, tb[k], tb[k] + 1.2, 0.3, 0.6) if k != "su" else 0)
+                if tr0 > 0: c = mix(c, np.array((0.30, 0.30, 0.36)), tr0)
+                M = np.eye(4); M[2, 2] = 1 - 0.98 * tr0; M[2, 3] = 9000.0 * pulse(ta, tz["su"], tz["su"] + 1.9, 0.5, 0.9) + (1500.0 * pulse(ta, tb[k], tb[k] + 1.2, 0.3, 0.6) if k != "su" else 0)
                 R.draw(self.sect[k], M, tint=(*c, 1))
                 R.line(self.sring[k], (0.04, 0.05, 0.08), 1.4, 0.6 * ramp(ta, 91.8, 92.4) * (1.0 if d < 400e3 else 0.0), 1.0, lift=60)
         # ---- Lupe: West-Berlin als blaue Insel, vergroessert und angehoben (im Bild als "enlarged" gekennzeichnet)
@@ -261,21 +252,12 @@ class Teilung:
             R.lprog["VP"].write((cam.VP @ ML).T.astype("f4").tobytes())
             R.line(self.mline, (0.62, 0.82, 1.0), 3.0, ln, 2.0, depth=False)
             R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
-            # Luftkorridore und Flugzeuge
-            for i, q in enumerate(self.Co):
-                R.line(self.corr[i], (0.50, 0.76, 1.0), 2.6, 0.85 * late * ramp(ta, 218.6 + 0.5 * i, 220.2 + 0.5 * i), 1.9, to=ramp(ta, 218.6 + 0.5 * i, 220.6 + 0.5 * i), dash=11000.0, depth=False)
-                for j in range(3):
-                    u = (j / 3 + i * 0.13 + (ta - 219.0) * 0.105) % 1.0
-                    if ta - 219.0 - 0.5 * i < u / 0.105: continue                # erst starten, wenn der Bogen steht
-                    p = self.arc(q, u); p2 = self.arc(q, min(1.0, u + 0.02)) if u < 0.98 else p + (p - self.arc(q, u - 0.02)); v = p2 - p; v /= np.linalg.norm(v)
-                    sd = np.cross((0, 0, 1.0), v); sd /= np.linalg.norm(sd); up = np.cross(v, sd); s = 34e3 * (d / 1100e3) ** 0.6 * late * math.sqrt(max(0.0, math.sin(math.pi * u))) ** 0.6
-                    M = np.eye(4); M[:3, 0] = v * s; M[:3, 1] = sd * s; M[:3, 2] = up * s; M[:3, 3] = p
-                    R.draw(self.plane, M, emis=0.5, lit=0)
         # ---- innerdeutsche Grenze
         gr = ramp(ta, 141.0, 143.0); shut = ramp(ta, 266.9, 273.6)
         if gr > 0:
             opn = pulse(ta, 157.0, 165.5, 0.6, 0.8)
             R.line(self.gline, (1.0, 0.86, 0.80), 2.6, gr * (1 - 0.5 * ramp(ta, 262, 266)), 1.0, dash=7000.0, depth=False)
+        if tr0 > 0: R.line(self.gline, RED, 3.0, tr0, 2.0, depth=False)
         cl = pulse(ta, 216.9, 266.9, 1.2, 0.3)
         if cl > 0: R.line(self.gline, RED, 3.2, 0.9 * cl, 1.8, depth=False)
         if shut > 0:
@@ -355,12 +337,14 @@ class Teilung:
         self.flow(self.f4, ta, pulse(ta, 115.3, 120.4, 1.0, 1.0), sz * 1.1, (1.0, 0.78, 0.30), dots)
         ppl = []
         self.flow(self.f1, ta, pulse(ta, 161.0, 203.6, 3.0, 2.6) * (0.45 + 0.55 * ramp(ta, 172.0, 176.0)), sz * 1.25, (1.0, 0.96, 0.88), ppl)
-        # ab 1952 ist die Grenze dicht: der Weg fuehrt ueber West-Berlin (Lupe) und von dort im Flugzeug nach Westdeutschland
+        # ab 1952 ist die Grenze dicht: die Menschen gehen aus dem Roten in die blaue Insel West-Berlin und sammeln sich dort
         if late > 0:
             f2 = (self.s2, self.pl + np.array([0, 0, 2600.0 * ln]) + self.j2 * (4e3 * (1 + LENS * ln)), *self.f2[2:])
             self.flow(f2, ta, late * (0.6 + 0.4 * ramp(ta, 221.5, 226.0)), sz * 1.25, (1.0, 0.96, 0.88), ppl)
-            n = int(len(self.arrive) * min(1.0, max(0.0, (ta - 221.0) / 27.0)))
-            if n: ppl.append(np.concatenate([self.arrive[:n], (sz * 1.25 * late * np.clip((ta - 221.0) / 27.0 * len(self.arrive) - np.arange(n), 0, 1))[:, None], np.broadcast_to(np.array((0.86, 0.94, 1.0), np.float32), (n, 3))], 1))
+            n = int(len(self.gather) * min(1.0, max(0.0, (ta - 219.5) / 30.0)))
+            if n:
+                G = self.pl + np.array([0, 0, 600.0 + 2600.0 * ln]) + self.gather[:n] * (1 + LENS * ln)
+                ppl.append(np.concatenate([G, (sz * 1.1 * late * np.clip((ta - 219.5) / 30.0 * len(self.gather) - np.arange(n), 0, 1))[:, None], np.broadcast_to(np.array((0.90, 0.96, 1.0), np.float32), (n, 3))], 1))
         if up > 0:                                                            # Menschenmengen 1953, weichen vor den Panzern zurueck
             sc = ramp(ta, 211.6, 214.4); C = np.array([c + (c - self.E[i]) * 1.6 * sc for c, i in self.crowd]); n = len(C)
             ppl.append(np.concatenate([C, np.full((n, 1), sz * 0.75 * up * (1 - 0.6 * sc)), np.broadcast_to(np.array((1.0, 0.78, 0.36), np.float32), (n, 3))], 1))
@@ -370,11 +354,12 @@ class Teilung:
 
         # =========================== Schrift
         o = Overlay(cam); X, Y = 96, 92
-        def head(s, a, sub=None, col=TEXT, size=56):
+        def head(s, a, sub=None, col=TEXT, size=42):
+            a = a * a * 0.92                                                   # dezent: kleiner, ruhiger einblenden
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
-            if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
+            if sub: o.text((X, Y + size + 12), sub, "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 3.0)
         def item(i, s, a, col=TEXT, y0=176, x=X + 2):
-            o.text((x, y0 + 42 * i), s, "Inter-Bold.otf", 27, col, a, "l", 3.0)
+            o.text((x, y0 + 40 * i), s, "Inter-Bold.otf", 24, col, a * 0.92, "l", 3.0)
         def at(p, s, a, size=24, col=TEXT, sub=None, dy=0):
             q = cam.px(p)
             if q is None or a <= 0: return
@@ -387,42 +372,40 @@ class Teilung:
                 if q is None or a <= 0: continue
                 o.dot((q[0], q[1]), 3.2, (225, 232, 245), a * 0.9); o.text((q[0] + 9, q[1] - size * 0.62), nm, "Inter-SemiBold.otf", size, (225, 232, 245), a * 0.9, "l", 0.6)
         # 1945
-        head("1945" if ta < 70.2 else "1945 · THE WAR IS OVER", pulse(ta, 68.7, 76.2), "GERMANY STARTED IT · GERMANY LOST IT" if ta > 73.0 else None)
-        a = pulse(ta, 70.2, 76.2)
+        at(self.pb + np.array([0, 26e3, 0]), "BERLIN", tr0, 21)                # Name aus dem letzten Bild von c00 blendet mit aus
+        head("1945", pulse(ta, 68.9, 76.2, 0.9), "THE WAR IS OVER" if ta > 70.6 else None)
+        a = pulse(ta, 71.0, 76.2, 0.7)
         at(P((6.2, 51.3), H + 2500), "WESTERN ALLIES", a, 22, (160, 200, 255)); at(P((18.6, 51.7), H + 2500), "RED ARMY", a, 22, (255, 140, 120))
-        o.text((W / 2, 950), "8 MAY 1945 · GERMANY SURRENDERS", "Inter-Bold.otf", 32, TEXT, pulse(ta, 73.6, 76.2), "m", 3.0)
-        head("A COUNTRY IN RUINS", pulse(ta, 76.5, 78.4, 0.4, 0.3))
+        o.text((W / 2, 960), "8 MAY 1945 · GERMANY SURRENDERS", "Inter-SemiBold.otf", 24, TEXT_DIM, pulse(ta, 74.6, 76.2, 0.6), "m", 3.0)
         o.picture("truemmer", ta, 76.5, 78.7, "r", 700, 170)
-        at(P((17.0, 52.9), 2000.0), "EAST OF THE ODER AND NEISSE", pulse(ta, 79.6, 87.4), 22, TEXT, sub="placed under Polish and Soviet administration")
-        head("FOUR WINNERS", pulse(ta, 78.5, 87.5, 0.3), "CARVE IT UP BETWEEN THEM" if ta > 79.4 else None)
+        at(P((17.0, 52.9), 2000.0), "EAST OF THE ODER AND NEISSE", pulse(ta, 79.6, 87.4, 0.8), 18, TEXT_DIM, sub="under Polish and Soviet administration")
         names = dict(us="AMERICAN", uk="BRITISH", fr="FRENCH", su="SOVIET")
         for k in names:
             a = pulse(ta, tz[k] + 0.2, 87.6) + pulse(ta, 97.0, 104.2) * 0.9
             at(self.zl[k] + np.array([0, 0, 9000.0 * pulse(ta, tz[k], tz[k] + 1.9, 0.5, 0.9)]), names[k], a, 25, sub="ZONE")
-        head("BERLIN", pulse(ta, 87.7, 93.6), "DEEP INSIDE THE SOVIET ZONE" if ta > 89.5 else "THE CAPITAL")
+        head("BERLIN", pulse(ta, 88.4, 93.6, 0.7))
         if 91.7 < ta < 97:
             a = pulse(ta, 92.0, 96.4, 0.4, 0.6)
             for k, off in (("us", (-2e3, -11e3)), ("uk", (-13e3, 1e3)), ("fr", (-6e3, 12e3)), ("su", (14e3, 3e3))):
                 at(self.pb + np.array([off[0], off[1], 900.0]), names[k], a * (1.0 if ta > tb[k] else 0.0), 19)
-        o.text((W / 2, 900), "“THIS IS ONLY TEMPORARY”", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 94.8, 97.0, 0.3), "m", 2.0)
-        head("THEY AGREE ON ONE THING", pulse(ta, 98.4, 102.4), "HITLER HAD TO GO" if ta > 100.4 else None)
+        o.text((W / 2, 900), "“ONLY TEMPORARY”", "InterDisplay-Bold.otf", 38, TEXT, pulse(ta, 95.0, 97.0, 0.5), "m", 2.0)
         o.picture("hitler-weg", ta, 100.3, 104.1, "r", 700, 170)
-        head("ON EVERYTHING ELSE", pulse(ta, 102.6, 106.1), "THEY WANT THE OPPOSITE" if ta > 104.2 else None, AMBER)
         o.picture("gegenteil", ta, 104.2, 107.6, "r", 700, 170)
         # West / Ost
-        head("THE WEST", pulse(ta, 106.3, 119.4), "A GERMANY LIKE THEIR OWN COUNTRIES" if ta > 107.6 else None, (140, 190, 255))
-        o.picture("westen", ta, 109.7, 115.4, "r", 700, 170, ("FREE ELECTIONS" if ta < 110.9 else "FREE ELECTIONS · SEVERAL PARTIES") if ta < 112.2 else "SHOPS AND COMPANIES IN PRIVATE HANDS")
-        o.text((W / 2, 950), "AMERICAN MONEY TO GET THE PLACE BACK ON ITS FEET", "Inter-Bold.otf", 30, AMBER, pulse(ta, 115.6, 119.4), "m", 3.0)
-        head("THE EAST", pulse(ta, 119.8, 133.7), "A GERMANY BUILT LIKE THE SOVIET UNION" if ta > 121.2 else None, (255, 130, 110))
-        o.tag(self.pparty + np.array([0, 0, 60e3]), "ONE PARTY", pulse(ta, 123.2, 133.6), 150, -50, 32, RED, sub="decides everything")
+        head("THE WEST", pulse(ta, 106.4, 119.4, 0.7), None, (140, 190, 255))
+        # drei Bilder nacheinander im Takt: free elections 109,8 | several parties 110,9 | shops and companies 112,2
+        o.picture("w-wahl", ta, 109.8, 111.2, "r", 700, 170, "FREE ELECTIONS")
+        o.picture("w-parteien", ta, 110.9, 112.5, "r", 700, 170, "SEVERAL PARTIES")
+        o.picture("w-laden", ta, 112.2, 115.4, "r", 700, 170, "PRIVATE SHOPS AND COMPANIES")
+        o.text((W / 2, 960), "AMERICAN AID · MARSHALL PLAN", "Inter-SemiBold.otf", 24, AMBER, pulse(ta, 116.2, 119.4, 0.6), "m", 3.0)
+        head("THE EAST", pulse(ta, 119.9, 133.7, 0.7), None, (255, 130, 110))
+        o.tag(self.pparty + np.array([0, 0, 60e3]), "ONE PARTY", pulse(ta, 123.2, 133.6, 0.6), 150, -50, 28, RED, sub="decides everything")
         for k, lab, tt in ((0, "FACTORIES", 125.9), (4, "FARMS", 126.6), (8, "SHOPS", 127.3)):
-            at(self.icons[k][1] + np.array([0, 0, 62e3]), lab, pulse(ta, tt, 133.6), 28, AMBER if ta < 128.2 + 0.2 * k else RED)
-        o.text((W / 2, 950), "PIECE BY PIECE, THEY ALL GO TO THE STATE", "Inter-Bold.otf", 32, RED, pulse(ta, 128.1, 131.0), "m", 3.0)
-        o.tag(self.pm, "MOSCOW", pulse(ta, 132.7, 135.2, 0.3), -90, -70, 30, RED, sub="where the big decisions are made")
-        head("FOUR YEARS OF ARGUMENT", pulse(ta, 134.0, 140.4), "THEN THEY GIVE UP" if ta > 136.7 else None)
+            at(self.icons[k][1] + np.array([0, 0, 62e3]), lab, pulse(ta, tt, 133.6), 24, AMBER if ta < 128.2 + 0.2 * k else RED)
+        o.tag(self.pm, "MOSCOW", pulse(ta, 132.7, 135.2, 0.3), -90, -70, 28, RED)
         o.picture("streit", ta, 134.1, 140.5, "r", 700, 170)
-        head("1949", pulse(ta, 139.4, 157.2), "TWO GERMAN STATES" if ta > 141.0 else None)
-        cities(pulse(ta, 143.4, 157.0), ("Hamburg", "Hanover", "Cologne", "Munich", "Berlin"))
+        head("1949", pulse(ta, 139.4, 157.2, 0.7))
+        cities(pulse(ta, 143.4, 157.0, 0.8), ("Berlin",))
         a = pulse(ta, 142.9, 157.3)
         at(P((8.1, 50.3), H), "WEST GERMANY", a, 30, sub="Federal Republic of Germany")
         dem = pulse(ta, 149.6, 152.5, 0.3, 0.5)
@@ -433,32 +416,26 @@ class Teilung:
             f = font("Inter-Medium.otf", 20); wd = sum(f.getlength(s) for s, _ in parts) / QS; x = q[0] - wd / 2
             for s, c in parts:
                 o.text((x, q[1] + 24), s, "Inter-Medium.otf", 20, c, a, "l", 0.0); x += f.getlength(s) / QS
-        o.picture("scheinwahl", ta, 152.6, 157.3, "r", 700, 170, "PEOPLE DO GET TO VOTE" if ta < 154.4 else "THE RESULT IS SETTLED BEFORE THEY DO")
-        head("THE BORDER IS STILL OPEN", pulse(ta, 159.3, 164.5), "GET ON A TRAIN AND GO" if ta > 162.4 else None)
-        o.picture("bahnsteig", ta, 161.0, 167.4, "r", 640, 190, "PEOPLE ARE LEAVING")
+        o.picture("scheinwahl", ta, 152.6, 157.3, "r", 700, 170)
+        o.picture("bahnsteig", ta, 161.0, 167.4, "r", 640, 190)
         # Zahlen
-        head("WATCH THE NUMBERS", pulse(ta, 165.0, 180.7), "PEOPLE MOVING FROM EAST TO WEST, PER YEAR" if ta > 170.6 else None)
-        head("331,000 LEAVE", pulse(ta, 217.5, 221.3), "IN THAT ONE YEAR", AMBER)
-        head("2.7 MILLION", pulse(ta, 223.3, 237.6), "LEFT BETWEEN 1949 AND 1961", TEXT, 72)
+        head("EAST → WEST", pulse(ta, 170.6, 180.7, 0.7), "PEOPLE PER YEAR")
+        head("2.7 MILLION", pulse(ta, 223.3, 237.6), "LEFT BETWEEN 1949 AND 1961", TEXT, 58)
         for i, top, u in getattr(self, "bartop", []):
             p, yr_, v = self.bars[i]; qb = cam.px(p + np.array([30e3, 0, 0])); qt = cam.px(top)
             lab = {0: "129,000", 1: "ALMOST 200,000", 4: "331,000"}.get(i)
             if qb: o.text((qb[0], qb[1] + 8), str(yr_), "Inter-Bold.otf", 19, TEXT_DIM, u * bv, "m", 0.5)
             if qt and i in (0, 1, 4, 7, 10, 12) and not (lab and ta < {0: 173.4, 1: 180.7, 4: 225.6}.get(i, 0)): o.text((qt[0], qt[1] - 26), "%d,000" % round(v / 1000), "Inter-SemiBold.otf", 15, TEXT, u * bv * 0.9, "m", 0.3)
             if qt and lab: o.text((qt[0], qt[1] - 44), lab, "Inter-Bold.otf", 27, AMBER, u * bv * pulse(ta, bar_t(i) + 0.4, {0: 173.4, 1: 180.7, 4: 225.6}[i], 0.4, 0.5), "m", 1.0)
-        o.text((W / 2, 950), "EVERY SINGLE YEAR: A WHOLE CITY'S WORTH OF PEOPLE", "Inter-Bold.otf", 32, TEXT, pulse(ta, 176.6, 180.7), "m", 3.0)
         # Gruende
-        head("WHY?", pulse(ta, 180.9, 201.0), None)
-        o.picture("enteignung", ta, 181.2, 187.4, "r", 700, 170, "FARMS TAKEN FROM FARMERS" if ta < 185.0 else "WORKSHOPS TAKEN FROM CRAFTSMEN")
-        o.picture("glaube", ta, 187.4, 191.2, "r", 700, 170, "FAITH OR OPINION CAN MEAN TROUBLE")
-        o.picture("schlange", ta, 191.2, 196.3, "r", 700, 170, "NOT ENOUGH FOOD IN THE SHOPS")
-        o.picture("schaufenster", ta, 196.3, 201.1, "r", 700, 170, "ACROSS THE BORDER: FULL SHELVES · RISING WAGES")
+        o.picture("enteignung", ta, 181.2, 187.4, "r", 700, 170)
+        o.picture("glaube", ta, 187.4, 191.2, "r", 700, 170)
+        o.picture("schlange", ta, 191.2, 196.3, "r", 700, 170)
+        o.picture("schaufenster", ta, 196.3, 201.1, "r", 700, 170)
         # 1953
-        head("1953", pulse(ta, 201.6, 211.0), ("PEOPLE HAVE HAD ENOUGH · PROTESTS IN HUNDREDS OF TOWNS" if ta > 205.4 else "PEOPLE HAVE HAD ENOUGH") if ta > 203.2 else None)
+        head("1953", pulse(ta, 201.8, 221.3, 0.7))
         for i, nm in enumerate(TOWNS53):
             if nm not in ("Halle", "Gera"): at(self.E[i] + np.array([0, 0, 9e3]), nm, pulse(ta, 205.5 + 0.11 * i, 216.6), 19, dy=-18)
-        o.text((W / 2, 900), "THEY WANT FREE ELECTIONS", "Inter-Bold.otf", 34, AMBER, pulse(ta, 208.6, 211.0), "m", 3.0)
-        head("THE ANSWER: SOVIET TANKS", pulse(ta, 211.2, 217.1), "THE UPRISING IS CRUSHED" if ta > 213.6 else None)
         o.picture("juni-1953", ta, 211.3, 217.1, "r", 640, 190, "17 JUNE 1953")
         # 1961
         a = pulse(ta, 225.9, 233.6)
@@ -473,22 +450,15 @@ class Teilung:
         o.text((W - 96, 256), "CLOSE TO 1,000 PEOPLE A DAY", "Inter-Bold.otf", 32, AMBER, pulse(ta, 235.2, 237.7, 0.3), "r", 3.0)
         # Weg ueber West-Berlin erklaeren: Grenze dicht, blaue Insel (vergroessert), Flug nach Westdeutschland
         a = pulse(ta, 218.2, 249.4)
-        o.tag(self.grenze[int(len(self.grenze) * GI)] + np.array([0, 0, 600.0]), "INNER BORDER", a, -200, 110, 24, RED, sub="sealed since 1952")
-        o.tag(self.pl + np.array([34e3 * ln, -30e3 * ln, 3000.0]), "WEST BERLIN", pulse(ta, 218.8, 249.4), 120, 80, 28, (150, 200, 255), sub="the last open door (shown enlarged)")
-        a = pulse(ta, 220.4, 249.4)
-        o.tag(self.arc(self.Co[0], 0.55), "BY PLANE TO THE WEST", a, 50, -150, 22, (150, 200, 255))
-        for i, nm in enumerate(("Hamburg", "Hanover", "Frankfurt")):
-            q = cam.px(self.Co[i] + np.array([0, -30e3, 0]))
-            if q and a > 0: o.text((q[0], q[1]), nm, "Inter-SemiBold.otf", 18, (225, 232, 245), a * 0.9, "m", 0.6)
-        head("A STATE PEOPLE RUN AWAY FROM", pulse(ta, 238.3, 247.2), "HAS TWO OPTIONS" if ta > 240.5 else None)
-        item(0, "1   BECOME A PLACE THEY WANT TO STAY", pulse(ta, 241.8, 247.2), TEXT, 196)
-        item(1, "2   LOCK THEM IN", pulse(ta, 245.2, 247.2), RED, 196)
-        head("13 AUGUST 1961" if ta > 249.5 else "THE NIGHT OF 13 AUGUST", pulse(ta, 247.6, 260.8), "EAST GERMANY SHUTS THE DOOR IN BERLIN" if ta > 251.4 else None)
-        o.text((W / 2, 930), "BARBED WIRE THROUGH THE MIDDLE OF THE CITY", "Inter-Bold.otf", 30, TEXT, pulse(ta, 254.6, 258.3), "m", 3.0)
-        o.text((W / 2, 930), "THE BERLIN WALL", "InterDisplay-Bold.otf", 48, RED, pulse(ta, 258.5, 261.2), "m", 3.0)
+        o.tag(self.grenze[int(len(self.grenze) * GI)] + np.array([0, 0, 600.0]), "INNER BORDER", a, -200, 30, 24, RED, sub="sealed since 1952")
+        o.tag(self.pl + np.array([34e3 * ln, -30e3 * ln, 3000.0]), "WEST BERLIN", pulse(ta, 218.8, 249.4, 0.7), 120, 80, 26, (150, 200, 255), sub="the last open door")
+        item(0, "1   BECOME A PLACE PEOPLE WANT TO STAY", pulse(ta, 241.8, 247.2, 0.6), TEXT, 96)
+        item(1, "2   LOCK THEM IN", pulse(ta, 245.2, 247.2, 0.5), RED, 96)
+        head("13 AUGUST 1961" if ta > 249.5 else "THE NIGHT OF 13 AUGUST", pulse(ta, 247.6, 260.8, 0.7))
+        o.text((W / 2, 930), "THE BERLIN WALL", "InterDisplay-Bold.otf", 38, RED, pulse(ta, 259.2, 261.2, 0.6), "m", 3.0)
         a = pulse(ta, 252.6, 261.0)
         at(self.pb + np.array([-11e3, -3e3, 900.0]), "WEST BERLIN", a, 22); at(self.pb + np.array([13e3, 2e3, 900.0]), "EAST BERLIN", a, 22)
-        head("THE REAL BORDER", pulse(ta, 264.5, 275.4, 0.5, 0.6), "ALMOST 1,400 KM" if ta > 267.9 else "IS FAR LONGER", RED)
+        head("ALMOST 1,400 KM", pulse(ta, 267.9, 275.4, 0.7, 0.6), "THE INNER GERMAN BORDER", RED)
         o.tag(self.grenze[0] + np.array([0, 15e3, 0]), "BALTIC SEA", pulse(ta, 269.6, 274.6, 0.4, 0.5), 110, -70, 26)
         o.tag(self.grenze[-1] + np.array([-25e3, -40e3, 0]), "BAVARIA", pulse(ta, 272.4, 275.0, 0.4, 0.5), -110, 70, 26)
         # Quellenzeilen
@@ -498,7 +468,7 @@ class Teilung:
         o.note("Train schematic · border line from today's state borders", pulse(ta, 159.4, 164.6))
         o.note("Registered arrivals from East Germany per year (West German emergency reception procedure); 1961 up to 13 August", pulse(ta, 168.0, 180.6) + pulse(ta, 217.4, 227.4))
         o.note("Selected centres of the June 1953 uprising · figures and tanks are symbols", pulse(ta, 205.4, 217.0))
-        o.note("Inner border sealed in 1952: most people now leave through West Berlin and are flown out · West Berlin shown enlarged, figures and planes symbolic", pulse(ta, 227.6, 249.4))
+        o.note("Inner border sealed in 1952: most people now leave through West Berlin · West Berlin enlarged, figures symbolic", pulse(ta, 227.6, 249.4))
         fade = 1.0 - ramp(ta, 275.9, 276.4)
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
