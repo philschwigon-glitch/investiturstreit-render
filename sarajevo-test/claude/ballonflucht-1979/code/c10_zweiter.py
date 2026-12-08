@@ -13,6 +13,7 @@ from welt import Welt
 import modelle as mo
 import types
 import innen as I, orte, umland, zeit as Z
+import f_gemein as F
 
 A0, A1 = 756.8, 862.2
 C_DRIVE, C_CLEAR, C_MAP, C_WATCH, C_ROOM, C_SKY, C_OUT, C_STOVE, C_TOWN, C_TWO, C_RIG, C_WHY, C_JET, C_FOUR = \
@@ -177,7 +178,7 @@ class Schnitte:
         return img
 
     def fin(self, o, thr=0.85, bloom=1.0):
-        self.R.hide = 0.0; self.over(o); return self.R.end(o.im if o.used else None, bloom=bloom, thr=thr, fade=self.fade)
+        self.R.hide = 0.0; self.R.off = None; self.over(o); return self.R.end(o.im if o.used else None, bloom=bloom, thr=thr, fade=self.fade)
 
     def over(self, o):
         """Schrift, die ueber Schnitte hinweg stehen bleibt (Zeitstrahl)."""
@@ -410,9 +411,9 @@ class Zweiter(Schnitte):
 
     # ------------------------------------------------------------------------------------------------ Fahrt hinaus (nah)
     def k_fahrt(self, ta):
-        R = self.R; cam = self.nah.cam(ta, dist=56, el=17, seite=32); o = Overlay(cam)
+        R = self.R; cam = self.nah.cam(ta, dist=44, el=16, seite=32); o = Overlay(cam)
         R.env.update(**MAP_ENV); R.shadow(None); R.hide = 12.0; R.lights = [self.nah.licht(ta)]
-        R.begin(cam); self.U.ground(); self.U.draw(cam, ta=ta); self.nah.draw(cam, ta); R.hide = 0.0
+        R.begin(cam); self.U.ground(); self.U.asphalt = 0.55; self.U.draw(cam, ta=ta); self.U.asphalt = 0.0; self.nah.draw(cam, ta); R.hide = 0.0
         o.note("Roads, villages, forest: today's map (© OpenStreetMap contributors) · houses, trees and car schematic · the route actually driven is not documented", pulse(ta, C_DRIVE + 0.3, C_CLEAR - 0.3))
         return self.fin(o, thr=0.75)
 
@@ -508,7 +509,7 @@ class Zweiter(Schnitte):
         for m in extra: R.draw(m)
         for n, s, a in names:
             p = cam.px(self.kopf[n])
-            if p and a > 0: o.text((p[0], p[1] - 70), s, "Inter-Bold.otf", 19, TEXT, a, "m", 2.5)
+            if p and a > 0: o.text((p[0], p[1] - 84), s, "Inter-Bold.otf", 27, TEXT, a, "m", 2.5)
         o.note("Interior and figures are generic models – not the real rooms or people", pulse(ta, note[0] + 0.4, note[1] - 0.4))
         return self.fin(o)
 
@@ -551,7 +552,7 @@ class Zweiter(Schnitte):
         d = math.exp(mix(math.log(mix(6.5, 7.6, v)), math.log(3800.0), u))
         cam = Cam((px, py, hp + HZ + 1.0 - min(HZ * 0.5, d * 0.27) * u), d, mix(mix(142, 156, v), 177, u), mix(mix(-8, 8, v), 3, u)); o.cam = cam
         R.env.update(**MAP_ENV); R.shadow(None); R.lights = [((px, py - 3, hp + HZ + 3.5), 12.0, (1.3, 1.1, 0.85))]
-        R.begin(cam, fog=0.00002)
+        F.begin(R, cam, fog=0.00002)                                              # gleitender Ursprung: 24 km vom Kartenursprung und 2000 m hoch -> sonst zittern Ecken (Haarkappe/Kopf)
         self.U.ground(); self.U.draw(cam, ta=ta, roads=ramp(d, 200.0, 1500.0), orte=ramp(d, 200.0, 1500.0), natur=0.0)
         Mp = np.eye(4); Mp[:3, 3] = (px, py, hp + HZ)
         R.draw(self.platform, Mp, glow=self.G(ta, 811.6, 813.9, 0.30)); R.draw(self.wetz, Mp, glow=self.G(ta, C_SKY - 1, 813.0, 0.12))
@@ -563,7 +564,7 @@ class Zweiter(Schnitte):
         Mf = np.diag([0.8, 0.8, 0.5, 1.0]); Mf[:3, 3] = (px, py, hp + HZ + 2.30 * 0.5); R.draw(self.flame, Mf, emis=2.4 * fl, lit=0)
         far = ramp(ta, 814.6, 816.6)
         R.line(self.L_2000, AMBER, 2.4, far, 1.8, dash=40.0, depth=False); R.line(self.L_tick, AMBER, 2.0, far * ramp(d, 600.0, 2000.0), 1.4, depth=False)
-        o.tag((px + 0.7, py - 0.7, hp + HZ + 0.13), "STEEL PLATE", pulse(ta, 811.9, 813.9), 150, 90, 24, sub="1.4 × 1.4 m · a clothes line as railing")
+        o.tag((px + 0.7, py - 0.7, hp + HZ + 0.13), "STEEL PLATE", pulse(ta, 811.9, 813.9), 150, 90, 32, AMBER, sub="1.4 × 1.4 m · a clothes line as railing")
         a = pulse(ta, 815.6, C_OUT, 0.5, 0.3)
         p = cam.px((px, py, hp + HZ))
         if p: o.text((p[0] + 34, p[1] - 22), "2,000 M", "InterDisplay-Bold.otf", 54, AMBER, a, "l", 1.0)

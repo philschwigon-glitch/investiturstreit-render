@@ -219,7 +219,7 @@ class Start:
     # ---- Nahfahrt: Wagen mit Haenger, das Moped dahinter, auf Nebenstrassen durch den Wald
     def s_nah(self, ta):
         R, U, n = self.R, self.U, self.nah; R.tiles = []; R.shadow(None); R.zs, R.z0 = 1.0, 0.0; cam = n.cam(ta, dist=42, el=14, seite=26); self._cam = cam; o = Overlay(cam)
-        R.hide = 12.0; R.lights = [n.licht(ta)]; self._welt(cam, ta, 1.0); n.draw(cam, ta); R.hide = 0.0
+        R.hide = 12.0; R.lights = [n.licht(ta)]; U.asphalt = 0.55; self._welt(cam, ta, 1.0); U.asphalt = 0.0; n.draw(cam, ta); R.hide = 0.0
         s = n.s(ta) - 17.0; p = n.at(s); ang = n.richtung(s); sv = float(np.interp(s, n.d, n.spur_m)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv
         I.schatten(R, cam, [(p[0], p[1], p[2], 1.1, 0.45, ang)], 0.4, hub=0.9); R.draw(self.moped, I.place(p[0], p[1], p[2] + 0.85, ang))
         o.note("Route: today's road network (© OpenStreetMap contributors) – the roads they actually took are not documented here · vehicles: generic models · trees, posts schematic", pulse(ta, C_NAH - 0.3, C_CLEAR + 0.3, 0.4, 0.4))

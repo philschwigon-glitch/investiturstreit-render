@@ -357,7 +357,7 @@ class Umland:
         if nah > 0:
             for k, wm in (("f", 3.0), ("e", 4.5), ("ad", 7.0)):
                 al = a * nah * (ramp(wm * mpx, 0.6, 1.7) if k != "ad" else 1.0)
-                if self.band[k] is not None and al > 0.003: R.draw(self.band[k], alpha=min(al, 1.0), lit=0.55, emis=0.0)
+                if self.band[k] is not None and al > 0.003: R.draw(self.band[k], alpha=min(al, 1.0), lit=0.55, emis=0.0, tint=(0.085, 0.095, 0.125, getattr(self, "asphalt", 0.0)))
         if mk > 0.003 and self.band["m"] is not None: R.draw(self.band["m"], alpha=min(mk, 1.0), lit=0.55, emis=0.0)
         for k, typen, wm, minpx, col, aus in KLASSEN:
             ln = self.kl[k]
