@@ -115,3 +115,57 @@ danach 4–6 Politur (Körperlogik, Licht/Look, Grafik).
   Text immer auf dunkler Platte, wenn dahinter Helles liegt. Zeitstrahl überall in gleicher Lage und Größe, ohne „NOW“.
 - **Was der Nutzer ausdrücklich gelobt hat** (als Maßstab): Querschnitt der Grenzanlage, Stoffprobe über Kerzen, Gefängnis mit
   Lichterband, Stromleitung mit Höhenangabe, Stille vor dem Brenner, Ballon hoch über der glühenden Grenze, Zeitstrahl, Panzer mit Datum.
+
+## 8. Die drei Dienste im Detail: Vast.ai, Higgsfield, Envato Elements
+
+### Vast.ai – Schritt für Schritt (so hat es funktioniert)
+
+Voraussetzungen, die der Nutzer einrichtet: Sitzung läuft in der Cloud-Umgebung „investiturstreit-render“ (erlaubt
+`console.vast.ai`, Vast-API-Schlüssel als Network secret – der Proxy setzt ihn ein, im Befehl steht nur `Bearer dummy`);
+im Vast-Konto liegt die Kontovariable `RENDER_DEPLOY_SEED`; in GitHub ist der Deploy-Key „Vast Render – wiederverwendbar“
+mit Schreibzugriff eingetragen (gilt nur für dieses Repository). Fehlt eines davon: dem Nutzer genau sagen, was fehlt.
+
+1. Angebot suchen: `GET https://console.vast.ai/api/v0/bundles/?q=<JSON, URL-kodiert>` mit z. B. `rentable`, `verified`,
+   `dph_total ≤ 0.5`, `reliability2 ≥ 0.98`, `cpu_cores_effective ≥ 16`, `cpu_ram ≥ 48000`, `inet_up ≥ 100`, sortiert nach Preis.
+   Viele Kerne zählen mehr als die Karte (bewährt: RTX 4070 mit 40 Kernen für rund 0,14 $/h).
+2. Stand committen und pushen; Startskript ist `werkzeug/vast-lauf.sh` aus genau diesem Commit.
+3. Mieten: `werkzeug/vast-miete.sh ANGEBOT URL '{"SZENEN":"c00_… c01_…","PAR":"8","ZIEL":"vast-ergebnis"}' LABEL 40 1200`.
+4. Verfolgen: `werkzeug/vast-protokoll.sh ID`. Im Protokoll stehen „Push Start ok“, je Szene „FERTIG …, Push ok“, am Ende „ALLES“.
+   Selten abfragen (alle 5–10 Minuten); bei einem klaren Fehler anhalten statt weiterzupollen.
+5. Ergebnis holen: `git fetch origin vast-ergebnis`, Dateien prüfen (ffprobe: Bildzahl, Dauer), dann weiterverarbeiten.
+6. Beenden: `DELETE https://console.vast.ai/api/v0/instances/<ID>/`; Liste zur Kontrolle `GET /api/v1/instances/`,
+   Guthaben `GET /api/v0/users/current/`. Der Nutzer erlaubt, Maschinen laufen zu lassen – ohne Fernzugang ist aber jeder
+   Lauf ohnehin ein Neustart, also nach „ALLES“ beenden. Kosten bisher: Schreibtest wenige Cent, voller 1080p-Lauf deutlich unter 1 $.
+7. Erst testen: Für ein neues Projekt zuerst `werkzeug/vast-schreibtest.sh` (Push einer Textdatei) und einen 5-Sekunden-Clip,
+   dann den vollen Lauf. Für einen neuen Projektordner in `vast-lauf.sh` den Pfad `P=` anpassen.
+
+Verboten bzw. abgelehnt: SSH, Tunnel oder Fernshell zur Maschine; Schlüsselmaterial in Chat, Repo, Skript oder Protokoll;
+fremde Instanzen im Konto anfassen. NVIDIA nie mit Mesa-Vorgaben starten.
+
+### Higgsfield – gezeichnete Bilder und Geräusche
+
+- **Bilder kosten Credits des Nutzers: jedes neue Bild erst vorschlagen (Motiv, Stelle im Video, wozu), dann auf Freigabe warten.**
+  Guthaben vorher mit `balance` ansehen. Mehrere Bilder als Stapel (`generate_image_batch`), Ergebnis mit `jobs_wait` abholen.
+- Modell `gpt_image_2_6`, Format 3:2. Fester Stil-Prompt (immer anhängen): „Fine white chalk and engraving-style line
+  illustration with dense cross-hatching on a very dark navy blue background, monochrome pale blue-white lines, one single accent
+  colour amber-orange, no text, no lettering, no frame“. Für Karikaturen zusätzlich „Editorial cartoon with slightly exaggerated
+  proportions“.
+- Inhaltlich: keine Porträts realer Personen (Gesichter allgemein halten), keine Anachronismen (Gebäude, Fahrzeuge, Kleidung
+  der Zeit prüfen), kein Text im Bild. Jedes Bild ansehen, bevor es ins Video kommt; Unpassendes nicht verwenden.
+- Ablage als `bilder/<block>-<name>.png`, Einbau mit `Overlay.picture(name, t, t0, t1, where, width, y, caption)`: klein, am Ort
+  des Geschehens, nur wenige Sekunden, aufs Wort. Kein Hinweis „AI illustration“ im Bild (Entscheidung des Nutzers).
+- **Geräusche** (Epidemic Sound über Higgsfield): `search_sound_effects` (Beschreibung auf Englisch), `preview_sound_effect` nur
+  gezielt, `download_sound_effect` nur für tatsächlich verwendete Töne – je Ton und je ausgeliefertem Video ein eigener Download,
+  nie alte Dateien wiederverwenden. Auch hier: Auswahl zuerst dem Nutzer vorlegen.
+
+### Envato Elements – Musik und Geräusche (Konnektor des Nutzers)
+
+- Werkzeuge `search_music` und `search_sound_effects` (Envato Elements). Sie liefern Titel, Urheber und Link zur Envato-Seite.
+  **Kein Vorhören, kein Download in der Sitzung** – Lizenzieren und Herunterladen macht der Nutzer auf Envato.
+- Sinnvolle Filter bei Musik: `vocals_in_audio: "No Vocals"`, `claim_clear: true` (kein YouTube-Content-ID-Anspruch), `mood`
+  (dark, dramatic, sad, inspiring), `theme: "documentary"`, `tempo`, `min/max_media_length`, `has_music_stems`.
+- Ablauf: je Stelle im Video (Intro, Spannung, Höhepunkt, Schluss; einzelne Geräusche mit Zeitangabe) 3–5 Vorschläge mit Link
+  und einem Satz Begründung vorlegen. Der Nutzer hört rein, entscheidet, lädt die Dateien herunter und stellt sie bereit (am
+  einfachsten Google Drive). Dann mischen: Sprecher bleibt führend, Musik darunter absenken, an Bildpausen Stille oder Atmo.
+- Ton ist immer die letzte Phase, nach der Bildabnahme. Die Sitzung kann Ton nicht hören: Pegel messen (ffmpeg), aber offen
+  sagen, dass das Ergebnis vom Nutzer gegengehört werden muss.
