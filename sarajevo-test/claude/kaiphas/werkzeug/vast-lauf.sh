@@ -1,26 +1,37 @@
 #!/bin/bash
-# Voller Renderlauf auf einer gemieteten Maschine mit NVIDIA-Karte (Ubuntu 24.04): rendert die Szenen aus SZENEN (PAR zugleich)
-# und schiebt jede fertige Datei einzeln per Deploy-Schluessel auf den Branch ZIEL. Kein Fernzugang.
-# Umgebung: RENDER_DEPLOY_SEED (Vast-Kontovariable), SZENEN ("c13_fund c14_spuren ..."), PAR (Vorgabe 6), ZIEL (Vorgabe vast-ergebnis).
+# Renderlauf auf einer gemieteten Vast-Maschine mit NVIDIA-Karte (ubuntu:24.04, kein Fernzugang): rendert EINE Szene in TEILE
+# Zeitabschnitten (PAR zugleich) und schiebt jedes fertige Stueck einzeln per Deploy-Schluessel auf den Branch ZIEL.
+# Zuerst zwei Standbilder als Probe (Shader/Treiber) – schlaegt das fehl, bricht der Lauf mit der Fehlermeldung im Protokoll ab.
+# Umgebung: RENDER_DEPLOY_SEED (Vast-Kontovariable), SZENE (z. B. c00_hof), DAUER (Sekunden), TEILE (Vorgabe 12), PAR (Vorgabe = TEILE),
+#           PROBE ("23 40" = Zeiten der Probebilder), ZIEL (Vorgabe vast-ergebnis-kaiphas), STAND (Commit; Vorgabe Branchspitze).
+# Zusammensetzen danach lokal: werkzeug/vast-holen.sh
 set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $W; T0=$(date +%s)
-B=claude/sarajevo-1914-video-nxtfnk; P=sarajevo-test/claude/ballonflucht-1979; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-ergebnis}
+B=claude/kaiphas-video; P=sarajevo-test/claude/kaiphas; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-ergebnis-kaiphas}
+SZ=${SZENE:?}; N=${TEILE:-12}; D=${DAUER:?}
 apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter > $W/apt.log 2>&1; echo "apt rc $?"
 pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography > $W/pip.log 2>&1; echo "pip rc $?"
-git clone -q --depth 1 --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/bilder $P/audio $P/werkzeug) || { echo "FEHLER Klon"; exit 1; }
-echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc)"
+git clone -q --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/werkzeug && { [ -z "${STAND:-}" ] || git checkout -q $STAND; }) || { echo "FEHLER Klon"; exit 1; }
+echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc), $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>&1 | head -1)"
 mkdir -p /root/.ssh && chmod 700 /root/.ssh && python3 repo/$P/werkzeug/vast-schluessel.py /root/.ssh/render || { echo "FEHLER Schluessel"; exit 1; }
 unset RENDER_DEPLOY_SEED
 echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts
 export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
-mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt && git add -A && git commit -q -m "Renderlauf begonnen" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push Start ok" || echo "FEHLER Push Start")
+schieben() { ( flock 9; cd $W/erg && git add -A && git commit -q -m "$1" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push ok: $1" || echo "FEHLER Push $1" ) 9> $W/sperre; }
+mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $SZ $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt); schieben "Renderlauf begonnen"
+cd $W/repo/$P; python3 -c "import moderngl; c = moderngl.create_standalone_context(backend='egl'); print('GL', c.info['GL_RENDERER'], '|', c.info['GL_VERSION'])" 2>&1 | tail -2
+t=$(date +%s); python3 -X faulthandler code/$SZ.py sheet $W/erg/probe.jpg ${PROBE:-1} > $W/probe.log 2>&1; rc=$?
+if [ $rc -ne 0 ]; then echo "FEHLER Probe rc $rc"; tail -c 3000 $W/probe.log; cp $W/probe.log $W/erg/; schieben "Probe fehlgeschlagen"; echo ENDE; exit 1; fi
+echo "Probe ok nach $(( $(date +%s) - t )) s"; schieben "Probe"
 eine() {
-  sz=$1; t=$(date +%s); mkdir -p $W/aus/$sz
-  (cd $W/repo/$P && OUTDIR=$W/aus/$sz python3 -X faulthandler code/$sz.py video) > $W/aus/$sz/$sz.log 2>&1; rc=$?
-  f=$(ls $W/aus/$sz/*.mp4 2>/dev/null | head -1)
-  if [ $rc -ne 0 ] || [ -z "$f" ]; then echo "FEHLER $sz rc $rc"; tail -5 $W/aus/$sz/$sz.log; return; fi
-  if [ $(stat -c %s "$f") -gt 95000000 ]; then ffmpeg -nostdin -y -loglevel error -i "$f" -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -movflags +faststart "$f.k.mp4" && mv "$f.k.mp4" "$f"; fi
-  ( flock 9; cd $W/erg && cp "$f" $W/aus/$sz/$sz.log . && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz $(tail -1 $sz.log) | gesamt $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz" ) 9> $W/sperre
+  i=$1; t=$(date +%s); o=$W/aus/$(printf %02d $i); mkdir -p $o
+  read a b < <(python3 -c "import math; n=round($D*30); s=math.ceil(n/$N); print(min(n,$i*s)/30, min(n,($i+1)*s)/30)")
+  (cd $W/repo/$P && OUTDIR=$o CRF=${CRF:-16} python3 -X faulthandler code/$SZ.py video $a $b) > $o/log.txt 2>&1; rc=$?
+  f=$(ls $o/*.mp4 2>/dev/null | head -1)
+  if [ $rc -ne 0 ] || [ -z "$f" ]; then echo "FEHLER Stueck $i rc $rc"; tail -5 $o/log.txt; return; fi
+  if [ $(stat -c %s "$f") -gt 95000000 ]; then ffmpeg -nostdin -y -loglevel error -i "$f" -c:v libx264 -crf 22 -preset fast -pix_fmt yuv420p -movflags +faststart "$f.k.mp4" && mv "$f.k.mp4" "$f"; fi
+  cp "$f" $W/erg/$SZ-$(printf %02d $i).mp4; cp $o/log.txt $W/erg/$SZ-$(printf %02d $i).log; schieben "$SZ Stueck $i"
+  echo "FERTIG Stueck $i ($a-$b s) $(tail -1 $o/log.txt) | $(( $(date +%s) - t )) s"
 }
-export -f eine; export W P REPO Z
-echo ${SZENEN:?} | tr ' ' '\n' | xargs -P ${PAR:-6} -I{} bash -c 'eine {}'
+export -f eine schieben; export W P REPO Z SZ N D GIT_SSH_COMMAND
+seq 0 $((N - 1)) | xargs -P ${PAR:-$N} -I{} bash -c 'eine {}'
 echo "ALLES nach $(( $(date +%s) - T0 )) s"
