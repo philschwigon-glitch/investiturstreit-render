@@ -101,6 +101,22 @@ Stand zweiter Abschnitt: c06–c19 nach Rueckmeldung 2 neu geschrieben (Nahszene
 `d_gemein.py` (c12–c14), `f_gemein.py` (c17–c19); c09 importiert aus c08, c11 aus c10. Bilder je Block `bilder/a-…` bis `f-…`.
 Bekannte Schwaechen: c10 dunkle Einstellung ~13:52, c09 Steinbruch-Huelle grob, c16 Brandloch grob, c17 Absturz schlicht.
 
+Rueckmeldung 4 des Nutzers (8.12., erster Abschnitt; die TEXTREGEL gilt fuers GANZE Video, selbst mitdenken):
+- Text oben links nur, wenn er etwas BENENNT, das man sonst nicht wuesste: Jahreszahl/Datum (1945, 1949, 1953, 17 JUNE 1953), Ort
+  (BERLIN, MOSCOW, WEST BERLIN), Zahl (2.7 MILLION LEFT BETWEEN 1949 AND 1961, ROUGHLY 1 IN 6), kurze Sachaussage ueber das Gezeigte
+  (ONE PARTY DECIDES EVERYTHING; FACTORIES, FARMS, SHOPS), Bauteilnamen. Dezent einblenden.
+- KEIN Text, der nur den Sprechersatz nacherzaehlt oder kommentiert: „Germany started it…“, „deep inside the Soviet zone“, „on everything
+  else they want the opposite“, „the West wants a Germany like their own countries“, „piece by piece…“, „where the big decisions are
+  made“, „four years of argument“, „then they give up“, „two German states“, „the result is settled before they do“, „people have had
+  enough…“, „the answer: Soviet tanks / the uprising is crushed“, „but it comes at a price“, „8 people / 2 fathers…“, „home-made / in
+  secret…“. Solche Inhalte werden GEZEIGT (Bild, Aufleuchten, Szene) – Aufzaehlungen als Bilder nacheinander im Takt.
+- „AI illustration · not a photograph“ entfaellt ueberall (Vorgabe in `Overlay.picture` jetzt `credit=None`). „(shown enlarged)“ weg.
+- Fernkarten Rot/Blau (0:43–0:50, 1:07): keine Staedtelichter, nur GERMANY und Berlin. Nahkarten duerfen Orte zeigen (Lobenstein).
+- Keine Zeitanzeige mehr im Pruefvideo. Uebergang 1:08 -> 1:09 weich (kein Aufploppen).
+- 3:51: keine Flugzeuge/Boegen; Menschen gehen von Rot in die blaue Insel West-Berlin.
+- 4:43: der Mann steht von Anfang an schon weit im Sperrgebiet (Striche hinter sich), kein Vorschiessen bei 4:48; Gang natuerlicher.
+- Gelobt: Schussszene 5:33, Zeitstrahl 7:05, Panzer mit Datum.
+
 Baukasten (neu): `umland.py`, `innen.py`, `orte.py`; Daten `data/strassen-umland.json` (OSM-Korridore Poessneck–Startplatz,
 Poessneck–Gera), `data/strassen-fern.json` (Natural Earth). `code/t_kit.py` = Pruefszene fuer den Baukasten.
 

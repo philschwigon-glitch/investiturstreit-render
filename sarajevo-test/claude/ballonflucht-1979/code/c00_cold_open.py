@@ -103,7 +103,7 @@ class ColdOpen:
              (50.2, (-40000, 60000, 0, 1000000, 0, 86)), (50.2, (0, 0, h + 9, 50, 320, 5)),
              (57.3, (0, 0, h + 12.0, 62, 296, 2)), (59.6, (0, 0, h + 1.15, 5.9, 280, 8)), (60.45, (0, 0, h + 1.15, 5.6, 273, 8)),
              (60.45, (0, -6500, h, 24000, 360, 52)), (63.4, (0, -7000, h, 26000, 360, 56)),
-             (66.0, (-40000, 60000, 0, 950000, 360, 86)), (68.2, (-40000, 60000, 0, 1020000, 360, 87))]
+             (66.6, (-40000, 60000, 0, 1000000, 360, 87)), (68.2, (-40000, 60000, 0, 1000000, 360, 87))]
         return campath(K, t)
 
     def frame(self, t):
@@ -141,7 +141,7 @@ class ColdOpen:
             R.ctx.enable(moderngl.DEPTH_TEST)
         # Umland: Staedte als Lichter, Strassen, Grenze durchgehend (nicht in den Naheinstellungen am Ballon)
         if d > 600:
-            self.um.draw(cam, 1.0, ta=t, tint=0.0, roads=0.8, lights=1.0 - 0.7 * far, border=0.0, outline=0.0)
+            self.um.draw(cam, 1.0, ta=t, tint=0.0, roads=0.8, lights=1.0 - far, border=0.0, outline=0.0)
             pu = 0.85 + 0.15 * math.sin(t * 3.0)
             if far < 1 and bord > 0:
                 R.line(self.border, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False); R.line(self.border_rest, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False)
@@ -185,17 +185,11 @@ class ColdOpen:
 
         # ---- Schrift
         o = Overlay(cam); P = lambda p: (p[0], p[1], p[2] + h0)
-        o.text((96, 92), "THE MIDDLE OF THE NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, pulse(t, 0.3, 4.9, 0.6, 0.4), "l", 3.0)
-        o.text((96, 124), "A FOREST IN GERMANY", "Inter-Bold.otf", 34, TEXT, pulse(t, 1.9, 4.9, 0.5, 0.4), "l", 3.0)
         # acht Menschen
         e_end = T["plate"] - 0.3
-        for i, (key, txt, col) in enumerate((("fathers", "2 FATHERS", TEXT), ("mothers", "2 MOTHERS", TEXT), ("children", "4 CHILDREN", TEXT), ("youngest", "THE YOUNGEST IS 2", AMBER))):
-            o.text((98, 176 + 40 * i), txt, "Inter-Bold.otf", 27, col, pulse(t, T[key], e_end), "l", 3.0)
-        a = pulse(t, T["people"], e_end, 0.4, 0.5)
-        o.text((96, 92), "8 PEOPLE", "InterDisplay-Bold.otf", 64, TEXT, a, "l", 1.0)
         # Plattform
         o.tag(P((0.7, -0.7, 0.13)), "STEEL PLATE", pulse(t, T["plate"], T["above"] - 0.2), 160, 60, 26, sub="1.4 × 1.4 m")
-        o.tag(P((-0.7, 0.2, 1.08)), "CLOTHESLINE", pulse(t, T["line"], T["above"] - 0.2), -170, -70, 26, sub="the only railing")
+        o.tag(P((-0.7, 0.2, 1.08)), "CLOTHESLINE", pulse(t, T["line"], T["above"] - 0.2), -170, -70, 26)
         # Hoehe
         a = pulse(t, T["tall"] + 0.1, T["made"] + 1.1)
         if a > 0:
@@ -206,25 +200,15 @@ class ColdOpen:
             q = cam.px((self.MB[0, 3] + 14, self.MB[1, 3], h0 + self.BH))
             if q: o.text((q[0] - 60, q[1] - 44), "8 STOREYS", "Inter-Bold.otf", 26, (150, 190, 255), a, "l", 2.0)
         # Stoffe
-        for i, (key, txt) in enumerate((("umbrella", "UMBRELLA FABRIC"), ("tent", "TENT CLOTH"), ("sheets", "BED SHEETS"))):
-            o.text((98, 204 + 40 * i), txt, "Inter-Bold.otf", 27, AMBER if pulse(t, T[key], {"umbrella": T["tent"] + 0.3, "tent": T[key] + 2.0, "sheets": T["south"]}[key]) > 0.5 else TEXT, pulse(t, T[key], T["south"] - 0.1), "l", 3.0)
-        a = pulse(t, T["made"], T["south"] - 0.1)
-        o.text((96, 92), "HOME-MADE", "InterDisplay-Bold.otf", 56, TEXT, a, "l", 1.0)
-        o.text((96, 158), "IN SECRET", "Inter-SemiBold.otf", 21, TEXT_DIM, min(a, ramp(t, T["secret"], T["secret"] + 0.3)), "l", 3.0)
-        o.text((232, 158), "· AT NIGHT", "Inter-SemiBold.otf", 21, TEXT_DIM, min(a, ramp(t, T["night"], T["night"] + 0.3)), "l", 3.0)
         # Grenze
         a = pulse(t, T["border"], 40.8)
         bp = (143, -8926, 617.0 * self.zs)
         o.tag(bp, "THE BORDER", a, 150, -90, 34, RED, sub="about 10 km south")
         q = cam.px(bp)
-        if q and a > 0:                                              # Woerter einzeln unter dem Schild, im Takt
-            x = q[0] + 172
-            for key, txt, dx in (("fences", "FENCES", 0), ("mines", "·  MINES", 104), ("soldiers", "·  SOLDIERS", 212)):
-                o.text((x + dx, q[1] - 90 + 44), txt, "Inter-Bold.otf", 19, TEXT, min(a, ramp(t, T[key], T[key] + 0.3)), "l", 2.0)
         q = cam.px((0, 0, (h0 + 30) * self.zs))                      # nicht in die Fusszeile laufen
         if q: o.tag((0, 0, (h0 + 30) * self.zs), "THE CLEARING", pulse(t, T["south"] + 0.6, 40.8) * (1 - ramp(q[1], H - 170, H - 120)), -150, -70, 24)
         # Bild klein an der Grenzlinie (Fuehrungslinie zum Grenzpunkt), weg vor "and crossing"
-        self.pic_at(o, "grenzposten", t, T["soldiers"], T["gone"], (self.bpic[0], self.bpic[1], self.bpic[2] * self.zs), 400, "ORDERS TO SHOOT", T["soldiers"] + 0.9)
+        self.pic_at(o, "grenzposten", t, T["soldiers"], T["gone"], (self.bpic[0], self.bpic[1], self.bpic[2] * self.zs), 400, None, 0.0)
         # Deutschland / Deutschland
         if far > 0.5:
             a1 = pulse(t, T["german"], 50.0) if t < 55 else 0.0
@@ -233,11 +217,9 @@ class ColdOpen:
             if q: o.text((q[0], q[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a1, "m", 5.0)
             if q2: o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 30, TEXT, a2, "m", 5.0)
             la = far * (pulse(t, T["german"] - 0.4, 50.0) if t < 55 else ramp(t, 66.0, 66.6))
-            for nm in ("Berlin", "Hamburg", "München", "Frankfurt", "Köln", "Leipzig", "Dresden", "Nürnberg", "Hannover", "Stuttgart"):   # Namen ueber dem Lichterhaufen, nicht darauf
-                x, y, z, pop, side = self.um.towns[nm]; q = cam.px((x, y, 0.0))
-                if nm == "Stuttgart" and t > 60: continue                 # Platz fuer die Schlusszeile
-                if q and 70 < q[0] < W - 70 and 90 < q[1] < H - 70: o.text((q[0], q[1] - 30 - 0.42 * math.sqrt(pop) * 1.0e6 / d), nm.upper(), "Inter-Bold.otf", 19, TEXT, la, "m", 2.0)
-            o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately · towns: lights symbolic", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
+            x, y = self.um.towns["Berlin"][:2]; q = cam.px((x, y, 0.0))   # Fernkarte: nur GERMANY (zweimal) und Berlin, keine Lichter
+            if q: o.text((q[0], q[1] - 34), "BERLIN", "Inter-Bold.otf", 20, TEXT, la * 0.9, "m", 2.5)
+            o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", far * pulse(t, 44.0, 68.2, 0.6, 0.1))
         if T["cut"] <= t < 64.8: self.um.labels(o, cam, pulse(t, T["cut"], 64.2, 0.3, 0.5) * 0.85, size=20)
         a = pulse(t, T["g1"], 64.0, 0.3, 0.6)
         q = cam.px((7500, -2500, 560 * self.zs)); q2 = cam.px((7500, -12500, 560 * self.zs))
@@ -247,8 +229,6 @@ class ColdOpen:
             o.text((q2[0], q2[1]), "GERMANY", "Inter-Bold.otf", 40, hot(T["g2"]), pulse(t, T["g2"], 64.0, 0.3, 0.6), "l", 5.0)
             q = cam.px((0, 0, (h0 + 30) * self.zs))
             if q: o.dot((q[0], q[1]), 5.0, AMBER, pulse(t, T["cut"], 64.0, 0.3, 0.6))
-        o.text((W / 2 - 40, 900), "ONE COUNTRY", "InterDisplay-Bold.otf", 48, TEXT, ramp(t, T["one"], T["one"] + 0.4), "r", 2.0)
-        o.text((W / 2 - 10, 900), "→  TWO", "InterDisplay-Bold.otf", 48, TEXT, ramp(t, T["two"], T["two"] + 0.3), "l", 2.0)
         if far < 0.5 and t > 5:
             o.note("Model · terrain: Mapzen terrain tiles · forest, roads: © OpenStreetMap contributors (today) · figures and colours assumed", pulse(t, 5.5, 44.0) if t < 50 else pulse(t, 50.4, 64.6))
         fade = min(ramp(t, 0.0, 1.2), 1.0)
@@ -268,8 +248,7 @@ class ColdOpen:
         lay = o._layer(); dr = ImageDraw.Draw(lay); m = 4 * QS; X0, Y0 = int(x0 * QS), int(y0 * QS)
         dr.rounded_rectangle((X0 - m, Y0 - m, X0 + sm.size[0] + m, Y0 + sm.size[1] + m), 9 * QS, fill=(8, 12, 22, int(245 * a)), outline=(120, 140, 175, int(255 * a)), width=max(1, QS * 2))
         lay.alpha_composite(sm, (X0, Y0)); o.im.alpha_composite(lay); o.used = True
-        o.text((x0, y0 + h + 14), caption, "Inter-Bold.otf", 18, TEXT, min(a, ramp(t, tc, tc + 0.3)), "l", 2.0)
-        o.text((x0 + w, y0 + h + 40), "AI illustration · not a photograph", "Inter-Medium.otf", 12, TEXT_DIM, a * 0.9, "r", 0.5)
+        if caption: o.text((x0, y0 + h + 14), caption, "Inter-Bold.otf", 18, TEXT, min(a, ramp(t, tc, tc + 0.3)), "l", 2.0)
 
 if __name__ == "__main__":
     run(ColdOpen())

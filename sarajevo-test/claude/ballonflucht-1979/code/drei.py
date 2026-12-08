@@ -492,7 +492,7 @@ class Overlay:
         if sub: self.text((ox, ty + size * 0.55), sub, "Inter-Medium.otf", size * 0.66, TEXT_DIM, alpha, anchor, 0.5)
 
     _pics = {}
-    def picture(self, name, t, t0, t1, where="r", width=700, y=170, caption=None, credit="AI illustration · not a photograph"):
+    def picture(self, name, t, t0, t1, where="r", width=700, y=170, caption=None, credit=None):
         """Bild aus bilder/ einblenden (gleitet herein, langsamer Zoom). where: 'r' rechts, 'l' links, 'c' Mitte."""
         a = pulse(t, t0, t1, 0.45, 0.45)
         if a <= 0: return
