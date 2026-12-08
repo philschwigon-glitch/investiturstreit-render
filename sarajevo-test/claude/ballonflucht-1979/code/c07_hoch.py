@@ -23,7 +23,7 @@ from c06_poessneck import heim_leben
 A0, A1 = 529.6, 590.8
 TB, TC, TD, TE, TF, TG, TH, TI, TJ, TK = 536.4, 545.0, 551.1, 555.2, 561.3, 567.0, 570.4, 572.8, 581.2, 585.3   # Einstellungen
 XF = 0.4                                       # halbe Dauer der Ueberblendungen
-H0, H1 = 571.8, 573.6                          # Fahrt aus der Totalen von oben auf das aufgeschlagene Heft
+TI2 = 572.7                                    # Ueberblendung aus der Totalen in die Aufsicht auf das aufgeschlagene Heft ("inside is a story…" ab 572,8)
 FX, FY = X_SIG + 15.0, -30.0                   # wo die Familien stehen (im Sperrgebiet, vor dem Signalzaun)
 RY = -36.0; RX0, RX1 = X_SIG + 10.6, X_SIG + 0.85   # der Einzelne: laeuft von RX0 bis an den Signalzaun
 T_AN, T_ALARM = 547.9, 548.1                   # er erreicht den Draht / "most of them are caught"
@@ -84,8 +84,8 @@ MOTOR = [(2.95, 0.15), (4.55, 0.15), (4.55, 1.3), (2.95, 1.3), (2.95, 0.15)]    
 
 class Hoch:
     name, out, DUR = "c07-hoch", "probe-hoch.mp4", A1 - A0
-    CUTS = (TB, TC, TD, TF, TG, TH, TK)            # hier wird ueberblendet
-    SEG = "ABCDFGHK"                               # Einstellungen dazwischen (D laeuft in die Fahrt nach oben, H in die Heftseite)
+    CUTS = (TB, TC, TD, TF, TG, TH, TI2, TK)       # hier wird ueberblendet
+    SEG = "ABCDFGHIK"                              # Einstellungen dazwischen (D laeuft in die Fahrt nach oben; H = Totale mit Heft, I = Aufsicht auf das Heft)
 
     def __init__(self):
         self.g = g = Grenze(); self.R = R = g.R
@@ -132,17 +132,14 @@ class Hoch:
             D=[(TD - XF, (FX - 5.0, FY + 1.7, 1.0, 14.5, 260, 17)), (TE, (FX - 5.0, FY + 1.7, 1.0, 13.0, 268, 15)), (558.2, (FX - 30, FY, 30, 130, 274, 1)), (TF + XF, (FX - 110, FY - 40, 80, 330, 284, -6))],
             F=[(TF - XF, (4.05, 1.7, 1.30, 5.8, 5, 9)), (TG + XF, (4.05, 1.7, 1.32, 5.1, -4, 8))],
             G=[(TG - XF, (2.4, 2.6, 1.1, 8.4, -58, 20)), (TH + XF, (1.9, 2.9, 1.15, 6.6, -62, 17))],
-            H=[(TH - XF, (4.1, 2.4, 1.0, 5.0, -36, 24)), (H0, (4.25, 2.45, 0.95, 4.5, -40, 27)), (H1, (*self.foto_m, 0.70, -90, 72)),      # H0..H1: Fahrt von oben auf das Heft (kam())
-               (TJ, (*self.foto_m, 0.64, -90, 73)), (TK + XF, (*self.foto_m, 0.60, -90, 74))],
+            H=[(TH - XF, (4.1, 2.4, 1.0, 5.0, -36, 24)), (TI2 + XF, (4.3, 2.5, 0.95, 4.2, -40, 28))],
+            I=[(TI2 - XF, (*self.foto_m, 0.80, -90, 70)), (TJ, (*self.foto_m, 0.68, -90, 73)), (TK + XF, (*self.foto_m, 0.62, -90, 74))],   # von Osten steil auf das Heft (Oberkante der Seiten = Westen)
             K=[(TK - XF, (4.05, 2.1, 1.05, 5.2, 7, 13)), (A1, (4.05, 2.1, 1.05, 4.3, -5, 10))])
 
     def seg(self, ta):
         return self.SEG[sum(ta >= c for c in self.CUTS)]
 
     def kam(self, ta, s):
-        if s == "H" and H0 <= ta < H1:                                                 # erst steigen und drehen, dann senken: kein Kopf der Sitzenden kommt der Kamera im Bild nahe
-            a, b = self.K["H"][1][1], self.K["H"][2][1]; u = (ta - H0) / (H1 - H0); e = ease(u); ue = ease(min(1.0, u * 1.9)); ud = ease(u) ** 1.6
-            return Cam([mix(p, q, e) for p, q in zip(a[:3], b[:3])], math.exp(mix(math.log(a[3]), math.log(b[3]), ud)), mix(a[4], b[4], ue), mix(a[5], b[5], ue))
         return campath([(t - A0, v) for t, v in self.K[s]], ta - A0)
 
     def cam(self, ta):
@@ -177,11 +174,11 @@ class Hoch:
         if any(e is None for e in E): return None
         w, h = size; return homographie([(0, 0), (w, 0), (w, h), (0, h)], [(e[0] * QS, e[1] * QS) for e in E])
 
-    def heft_bild(self, ta, fade):
-        """Einstellung H: das Foto liegt als Doppelseite im Heft auf dem Tisch (siehe Kopf der Datei)."""
+    def heft_bild(self, ta, s, fade):
+        """Einstellungen H und I: das Foto liegt als Doppelseite im Heft auf dem Tisch (siehe Kopf der Datei)."""
         page = self.seite(ta); im, _ = page
-        A = self.zimmer(ta, "H", fade, papier=PAPIER, page=page).astype(np.float32); B = self.zimmer(ta, "H", fade, papier=0.0, page=page, leben=False).astype(np.float32)
-        Hm = self.foto_h(self.kam(ta, "H"), im.size)
+        A = self.zimmer(ta, s, fade, papier=PAPIER, page=page).astype(np.float32); B = self.zimmer(ta, s, fade, papier=0.0, page=page, leben=False).astype(np.float32)
+        Hm = self.foto_h(self.kam(ta, s), im.size)
         if Hm is None: return B.astype(np.uint8)
         f = np.asarray(im, np.float32) / 255.0; u = np.linspace(0, 1, f.shape[1])[None, :, None]
         f = f * (1 - 0.42 * np.exp(-((u - FALZ) / 0.004) ** 2)) * (1 - 0.10 * np.exp(-((u - FALZ) / 0.035) ** 2))      # der Falz laeuft durch das Foto
@@ -243,7 +240,7 @@ class Hoch:
         R, hm = self.R, self.heim
         cam = self.kam(ta, s); o = Overlay(cam)
         if leben:                                                                      # Mikrobewegungen (Punkt 27): Atmen, Nicken, Kopfdrehen
-            ps = {"F": "skizze", "H": "heft", "K": "heft"}.get(s, "alltag"); self.leben.update(ta, [hm._mesh(ps, k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
+            ps = {"F": "skizze", "H": "heft", "I": "heft", "K": "heft"}.get(s, "alltag"); self.leben.update(ta, [hm._mesh(ps, k) for k in ADULTS] + [hm.fig[k] for k in KIDS])
         P = lambda a, b, fi=0.35, fo=0.5: pulse(ta, a, b, fi, fo)
         room_note = "Staged scene: interior and figures are generic models – not the real rooms or people; who was present is assumed"
         if s == "A":                                                                   # die vier Kinder
@@ -293,7 +290,7 @@ class Hoch:
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)
 
     def shot(self, ta, s, fade=1.0):
-        return self.grenze(ta, s, fade) if s in "BCD" else self.heft_bild(ta, fade) if s == "H" else self.zimmer(ta, s, fade)
+        return self.grenze(ta, s, fade) if s in "BCD" else self.heft_bild(ta, s, fade) if s in "HI" else self.zimmer(ta, s, fade)
 
     def frame(self, t):
         ta = t + A0; fade = min(ramp(t, 0, 0.5), 1 - ramp(ta, A1 - 0.3, A1))
