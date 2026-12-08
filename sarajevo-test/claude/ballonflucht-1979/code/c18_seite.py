@@ -149,7 +149,7 @@ class Seite:
         def head(s, a, sub=None, col=TEXT, size=44):
             o.text((X, Y), s, "InterDisplay-Bold.otf", size, col, a, "l", 1.0)
             if sub: o.text((X, Y + size + 14), sub, "Inter-SemiBold.otf", 21, TEXT_DIM, a, "l", 3.0)
-        fade = min(ramp(t, 0, 0.4), 1.0)
+        fade = 1.0
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.lights = []; R.off = None
         Lm = lambda x, y, z, a: zl.M @ I.place(x, y, z, a)
         W3 = lambda x, y, z=0.0: (zx + x, zy + y, zh + z)

@@ -246,7 +246,7 @@ class Folgen:
             if q:
                 o.text((q[0], q[1] + dy), s, "InterDisplay-Bold.otf", size, col, a, "m", 1.5)
                 if sub: o.text((q[0], q[1] + dy + size + 8), sub, "Inter-SemiBold.otf", 19, TEXT, a, "m", 1.0)
-        fade = min(ramp(t, 0, 0.4), 1 - ramp(ta, A1 - 2.2, A1 - 0.1))
+        fade = 1 - ramp(ta, A1 - 2.2, A1 - 0.1)
         dots = lambda xy, n, col, sz, z=0.0, em=1.5: R.draw(R.instances(self.many, np.concatenate([xy[:n], np.full((n, 1), z), np.full((n, 1), sz), np.tile(col, (n, 1))], 1).astype(np.float32)), emis=em, lit=0) if n > 0 else None
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.lights = []; R.off = None; R.shadow(None)
         end = lambda **kw: R.end(o.im if o.used else None, bloom=1.0, fade=fade, **kw)
