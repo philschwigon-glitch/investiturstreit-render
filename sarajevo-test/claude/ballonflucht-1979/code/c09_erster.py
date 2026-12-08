@@ -159,7 +159,7 @@ class Erster:
         # ---- Karte: Rueckfahrt von Gera, Fahrt nach Sueden (nah + Uebersicht), Leipzig
         self.rueck = Rechnung.rueckfahrt(um)
         bp = k.bp; spot = (px, bp[1] + 10000.0)
-        self.nah = U.Fahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.19")), kmh=60, haenger=True, people=4)
+        self.nah = U.Fahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.30")), kmh=60, haenger=True, people=4)
         self.fern = U.Fahrt(um, orte.HAUS_W, spot, t0=C_KARTE - 0.3, t1=665.2, vor=0.45, bis=1.0, mesh=self.nah.mesh)
         self.spot3 = sp = self.fern.P[-1].astype(float); n = 60; xs = np.linspace(sp[0], bp[0], n); ys = np.linspace(sp[1], bp[1], n); self.L10 = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 40.0], 1))
         ys = np.linspace(py, bp[1], 80); xs = np.linspace(px, bp[0], 80); self.Lbord = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 200.0], 1)); self.bkm = float(np.hypot(px - bp[0], py - bp[1]) / 1000)
@@ -371,7 +371,7 @@ class Erster:
         k = self.k; px, py, hp = orte.PN[0], orte.PN[1], k.hp; an, an2, la = self.an, self.an2, self.la; sp = self.spot3
         mx, my = px + 30000, py + 150000; m2 = an2["mitte"]; lx, ly, lz = la["mitte"]; tx = an["tisch"][0]; cp = self.chk_p
         if name == "rueck": return Rechnung.rueck_cam(hp, ta)
-        if name == "fahrt": return self.nah.cam(ta, dist=float(os.environ.get("DIST", "38")), el=float(os.environ.get("EL", "13")), seite=float(os.environ.get("SEITE", "150")))
+        if name == "fahrt": return self.nah.cam(ta, dist=float(os.environ.get("DIST", "38")), el=float(os.environ.get("EL", "13")), seite=float(os.environ.get("SEITE", "30")))
         if name == "rennen":
             u = ramp(ta, C_FLEE - 0.25, C_ROAD + 0.25); return cam_auge((9.0, 5.0, 2.8), (mix(-5.0, -2.5, u), mix(-1.5, -9.5, u), 1.1))
         if name == "weg":

@@ -137,7 +137,7 @@ def street_geo(door_open=True, lit=((0, 0),), watcher=False):
     I.put(g, I.house(8.5, 8.0, 5.8, (0.54, 0.48, 0.40), (0.28, 0.17, 0.14), lit=(), detail=False), 23.0, -28.0, 0, math.pi)
     for x in np.arange(-30, 30.1, 0.5):                                                                                                         # Zaun gegenueber
         if abs(x - 5.0) < 0.9: continue
-        g.box((x - 0.05, -19.66, 0.0), (x + 0.05, -19.60, 0.9), (0.40, 0.36, 0.30))
+        g.box((x - 0.05, -21.66, 0.0), (x + 0.05, -21.60, 0.9), (0.40, 0.36, 0.30))
     if watcher:                                                                                   # Fenster des Nachbarn (Hauskoordinaten: Front y = -4, nach aussen = -y)
         w_ = Geo(); x0, x1, z0, z1, yw = 2.45, 3.55, 3.7, 5.0, -4.0; dk = (0.02, 0.02, 0.03); fr = (0.80, 0.78, 0.72)
         for k in range(5):                                                                        # Gardine links, zugezogen (Tonwerte als Falten)
@@ -152,7 +152,7 @@ def street_geo(door_open=True, lit=((0, 0),), watcher=False):
         w_.box(((x0 + x1) / 2 - 0.035, yw - 0.19, z0), ((x0 + x1) / 2 + 0.035, yw - 0.16, z1), fr); w_.box((x0, yw - 0.185, z0 + 0.78), (x1, yw - 0.165, z0 + 0.85), fr)   # Sprossen davor
         I.put(g, w_, 5.0, -27.0, 0, math.pi)
     tg = tree_geo()
-    for x, y, s in ((-7.5, -8.0, 9.0), (9.5, -6.5, 7.0), (-25, 6, 14), (25, 9, 15), (4, 14, 16), (-9, 13, 15), (-5.5, -24.5, 8.0), (14.5, -26, 11), (-24, -30, 14), (10, -36, 15), (-4, -37, 16)): I.put(g, tg, x, y, 0, 0, s)
+    for x, y, s in ((-7.5, -8.0, 9.0), (9.5, -6.5, 7.0), (-25, 6, 14), (25, 9, 15), (4, 14, 16), (-9, 13, 15), (-6.0, -29.5, 9.0), (14.5, -26, 11), (-24, -30, 14), (10, -36, 15), (-4, -37, 16)): I.put(g, tg, x, y, 0, 0, s)
     return g
 
 def blend(a, b, u):
@@ -233,7 +233,7 @@ class Zweiter(Schnitte):
         self.motor = R.mesh(g); self.p_motor = (mx - 0.365, my, tz + 0.10)
         g = Geo(); g.box((-0.004, -0.004, 0.0), (0.004, 0.004, 0.07), (0.85, 0.85, 0.88), 0.4); self.needle = R.mesh(g); self.p_needle = (mx + 0.155, my, tz + 0.035)
         g = Geo(); cols = np.zeros((10, 20, 3), np.float32)                                            # das fertige Buendel waechst (eine Woche)
-        for j in range(20): cols[:, j] = TAFF if (j // 2) % 2 == 0 else TAFF2
+        for j in range(20): cols[:, j] = TAFF if (j // 2) % 2 == 0 else tuple(c * 0.86 for c in TAFF)
         g.revolve([(1e-3, -1.0), (0.45, -0.89), (0.78, -0.62), (0.96, -0.26), (1.0, 0.0), (0.96, 0.26), (0.78, 0.62), (0.45, 0.89), (1e-3, 1.0)][:11], 20, cols[:8]); self.bundle = R.mesh(g)
 
         # ---- Wohnzimmer
@@ -590,7 +590,7 @@ class Zweiter(Schnitte):
     # ------------------------------------------------------------------------------------------------ zwei Haeuser, kein Wort mehr
     def k_stadt(self, ta):
         R = self.R; px, py, hp = orte.PN[0], orte.PN[1], self.hp; hs = self.hs
-        cam = campath([(C_TOWN - 0.3, (px + 250, py - 250, hp, 2500, 20, 42)), (C_TWO + 0.3, (px + 250, py - 250, hp, 3000, 30, 45))], ta); o = Overlay(cam)
+        cam = campath([(C_TOWN - 0.3, (px + 250, py - 250, hp, 2600, 22, 43)), (C_TWO + 0.3, (px + 250, py - 250, hp, 2850, 25, 44))], ta); o = Overlay(cam)
         R.env.update(**MAP_ENV); R.shadow(None); R.lights = []
         R.begin(cam); self.U.ground(); R.draw(self.stadt, glow=(0.03, 0.025, 0.015)); self.U.draw(cam, ta=ta, natur=0.0)
         cut = ramp(ta, 825.3, 826.9)

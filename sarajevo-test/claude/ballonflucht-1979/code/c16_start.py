@@ -149,17 +149,18 @@ class Start:
         self.mark = R.mesh(Geo().sphere((0, 0, 0), 1.0, (1, 1, 1), 1.0, 10, 6), np.zeros((60, 7), np.float32))
         lo, ko, ru, gl, fe = brandfleck(); self.b_loch, self.b_kohle, self.b_russ, self.b_fetz = R.mesh(lo), R.mesh(ko), R.mesh(ru), R.mesh(fe); self.b_glut = [R.mesh(x) for x in gl]
         self.T = np.eye(4); self.T[2, 3] = h0
-        self.gmax = max(hz(x * ex, x * ey) for x in np.arange(4.0, 28.0, 2.0))          # hoechster Boden unter der liegenden Huelle
+        self.g0 = hz(2.3 * ex, 2.3 * ey); self.slope = math.atan2(hz(24.0 * ex, 24.0 * ey) - self.g0, 21.7)      # Boden an der Oeffnung, Gefaelle unter der liegenden Huelle
+        self.sh_env = [(al * ex, al * ey, hz(al * ex, al * ey) + h0, min(RF(mo.MOUTH_Z + al - 2.3) * 0.95, 9.0)) for al in (5.0, 9.0, 13.5, 18.5, 23.0)]
         sh = lambda x, y, z, d, az, el: (x, y, z, d, az, el); h = h0
         self.SHOTS = [(A0, self.s_ab), (C_MAP, self.s_karte), (C_NAH, self.s_nah),
                       (C_CLEAR, lambda ta: self.s_licht(ta, "an", [(C_CLEAR, (16, -8, h + 1.4, 44, -66, 12)), (C_LISTEN, (17, -8.5, h + 1.3, 36, -58, 10))])),
-                      (C_LISTEN, lambda ta: self.s_licht(ta, "lausch", [(C_LISTEN, (21.5, -11.2, h + 1.2, 19, -74, 9)), (C_SPREAD, (21.0, -11.4, h + 1.25, 14.5, -92, 7))])),
+                      (C_LISTEN, lambda ta: self.s_licht(ta, "lausch", [(C_LISTEN, (23.0, -11.0, h + 1.1, 22, -70, 8)), (C_SPREAD, (22.5, -11.2, h + 1.2, 17.5, -86, 6))])),
                       (C_SPREAD, lambda ta: self.s_licht(ta, "aus", [(C_SPREAD, (-9, 0, h + 1.0, 54, -66, 26)), (C_BURN, (-9.5, 0, h + 1.0, 50, -60, 24))])),
                       (C_BURN, lambda ta: self.s_licht(ta, "brenn", [(C_BURN, (-1.0, -0.5, h + 1.6, 15, -24, 9)), (1286.2, (-8, 0, h + 5, 52, -10, 8)), (C_PLATE, (-3, 0, h + 13, 86, 14, 4))])),
                       (C_PLATE, lambda ta: self.s_licht(ta, "platte", [(C_PLATE, (0, 0, h + 1.25, 8.2, -60, 8)), (C_SOUTH, (0, 0, h + 1.25, 7.4, -92, 7))])),
                       (C_SOUTH, lambda ta: self.s_licht(ta, "sued", [(C_SOUTH, (0, -3400, h, 7600, -170, 24)), (C_ROPES, (0, -3800, h, 7800, -176, 24))])),
-                      (C_ROPES, lambda ta: self.s_licht(ta, "seile", [(C_ROPES, sh(0, 0, h + 1.4, 27, -40, 14)), (1311.8, sh(0.5, -0.5, h + 1.2, 22, -20, 12)), (1315.4, sh(1.6, -2.4, h + 1.0, 10.5, -34, 9)), (C_TILT, sh(1.4, -2.0, h + 1.0, 8.8, -24, 8)),
-                                                                (1320.4, sh(0, 0, h + 11, 72, -14, 4)), (1322.6, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.4, 20, -52, -8)), (1327.8, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.6, 17, -38, -6)),
+                      (C_ROPES, lambda ta: self.s_licht(ta, "seile", [(C_ROPES, sh(0, 0, h + 1.4, 27, -40, 14)), (1311.8, sh(0.5, -0.5, h + 1.2, 22, -20, 12)), (1315.4, sh(1.6, -2.4, h + 1.0, 10.5, -34, 9)), (C_TILT, sh(1.4, -2.0, h + 1.0, 8.8, -44, 8)),
+                                                                (1320.4, sh(0, 0, h + 11, 72, -72, 4)), (1322.6, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.4, 20, -58, -8)), (1327.8, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 5.6, 17, -42, -6)),
                                                                 (1330.6, sh(BURN[0] * 0.5, BURN[1] * 0.5, h + 6.0, 15.5, -28, -4)), (1334.6, sh(0, 0, h + 9, 44, -10, 3)), (A1, sh(0, 0, h + 13, 70, 4, 2))]))]
 
     def lift(self, ta):
@@ -217,7 +218,7 @@ class Start:
 
     # ---- Nahfahrt: Wagen mit Haenger, das Moped dahinter, auf Nebenstrassen durch den Wald
     def s_nah(self, ta):
-        R, U, n = self.R, self.U, self.nah; R.tiles = []; R.shadow(None); cam = n.cam(ta, dist=58, el=15, seite=26); self._cam = cam; o = Overlay(cam)
+        R, U, n = self.R, self.U, self.nah; R.tiles = []; R.shadow(None); R.zs, R.z0 = 1.0, 0.0; cam = n.cam(ta, dist=42, el=14, seite=26); self._cam = cam; o = Overlay(cam)
         R.hide = 12.0; R.lights = [n.licht(ta)]; self._welt(cam, ta, 1.0); n.draw(cam, ta); R.hide = 0.0
         s = n.s(ta) - 17.0; p = n.at(s); ang = n.richtung(s); sv = float(np.interp(s, n.d, n.spur_m)); p = p + np.array([math.sin(ang), -math.cos(ang), 0.0]) * sv
         I.schatten(R, cam, [(p[0], p[1], p[2], 1.1, 0.45, ang)], 0.4, hub=0.9); R.draw(self.moped, I.place(p[0], p[1], p[2] + 0.85, ang))
@@ -228,12 +229,12 @@ class Start:
     def huelle(self, ta):
         """-> (Matrix der Huelle im Platzraum [ohne Kippen/Heben], stand 0..1). Liegend: neben der Platte flach am Boden."""
         fill = ramp(ta, C_BURN + 0.3, 1286.4); u = (ta - 1285.0) / (1290.6 - 1285.0); rise = ease(u); q = 0.06 + 0.36 * fill + 0.58 * ramp(ta, 1285.4, 1289.8)
-        th = (math.pi / 2) * (1 - rise); tu = ta - 1290.0
+        th = (math.pi / 2 - self.slope) * (1 - rise); tu = ta - 1290.0
         if tu > 0: th += math.radians(3.2) * math.sin(2 * math.pi * tu / 3.6) * math.exp(-tu / 3.0) * ramp(tu, 0.0, 0.9)       # pendelt nach
         minz = float(np.min((PROF[:, 1] - mo.MOUTH_Z) * math.cos(th) - q * PROF[:, 0] * abs(math.sin(th))))
-        pz = max(mo.MOUTH_Z, 0.14 + self.gmax * abs(math.sin(th)) - minz); off = 2.3 * abs(math.sin(th)) ** 0.8
-        M = I.tr(off * math.cos(EDIR), off * math.sin(EDIR), pz) @ I.rz(EDIR) @ I.ry(th) @ np.diag([q, 1.0, 1.0, 1.0]) @ I.tr(0, 0, -mo.MOUTH_Z)
-        return M, rise
+        off = 2.3 * abs(math.sin(th)) ** 0.8; pz = max(mo.MOUTH_Z * ramp(rise, 0.2, 0.8), 0.16 + self.g0 * abs(math.sin(th)) - minz)
+        M = I.tr(off * math.cos(EDIR), off * math.sin(EDIR), pz) @ I.rz(EDIR) @ I.ry(th) @ np.diag([q, 1.0, 1.0, 1.0]) @ I.rz(-EDIR) @ I.tr(0, 0, -mo.MOUTH_Z)
+        self._th = th; return M, rise
 
     # ------------------------------------------------------------------ die Lichtung
     def s_licht(self, ta, tab, K):
@@ -246,15 +247,15 @@ class Start:
         burner = tab in ("brenn", "platte", "sued", "seile"); fire = (ramp(ta, C_BURN, C_BURN + 0.5) if burner else 0.0) * flick
         if 1328.2 < ta < 1334.8: fire *= 0.35 + 0.65 * max(1 - ramp(ta, 1328.2, 1328.8), ramp(ta, 1334.2, 1334.8))      # Brenner zurueckgenommen, solange geloescht wird
         Menv, stand = self.huelle(ta)
-        tilt = math.radians(17.0) * ramp(ta, C_TILT + 0.1, 1320.4) * (1 - ramp(ta, 1324.7, 1326.0))
+        tilt = math.radians(20.0) * ramp(ta, C_TILT + 0.1, 1320.4) * (1 - ramp(ta, 1324.7, 1326.0))
         burn = ramp(ta, 1320.4, 1322.6) * (1 - ramp(ta, 1328.4, 1330.6)); hole = ramp(ta, 1321.0, 1330.0)
         zs = 1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)
         R.hide = 14.0 * ramp(d, 12.0, 26.0) if d < 400 else 0.0                      # Schneise durch den Wald
         cx, cy, ca = CAR; arrive = ramp(ta, C_CLEAR - 0.9, 1273.2) if tab == "an" else 1.0; lamps = 1 - ramp(ta, 1273.5, 1274.0) if tab == "an" else 0.0
         back = 30.0 * (1 - arrive); px_, py_ = cx - back * math.cos(ca), cy - back * math.sin(ca); mx, my = MOPED[0] - back * math.cos(ca), MOPED[1] - back * math.sin(ca)
         Mc = self.T @ umland.place(px_, py_, hz(px_, py_), ca); Mm = self.T @ umland.place(mx, my, hz(mx, my), ca)
-        if tab in ("an", "lausch"): R.lights = [((px_ + 9 * math.cos(ca), py_ + 9 * math.sin(ca), h0 + 1.5), 20.0, tuple(c * 1.6 * lamps for c in (1.0, 0.9, 0.7))), ((19.0, -11.0, h0 + 7.0), 26.0, (0.74, 0.86, 1.2))]
-        elif tab == "aus": R.lights = [((-10.0, -4.0, h0 + 12.0), 46.0, (0.95, 1.05, 1.4)), ((12.0, -9.0, h0 + 4.0), 16.0, (0.7, 0.78, 1.0))]
+        if tab in ("an", "lausch"): R.lights = [((px_ + 9 * math.cos(ca), py_ + 9 * math.sin(ca), h0 + 1.5), 20.0, tuple(c * 1.6 * lamps for c in (1.0, 0.9, 0.7))), ((21.0, -13.0, h0 + 8.0), 30.0, (1.15, 1.35, 1.9))]
+        elif tab == "aus": R.lights = [((-10.0, -6.0, h0 + 14.0), 56.0, (1.5, 1.7, 2.3)), ((12.0, -9.0, h0 + 4.0), 16.0, (0.9, 1.0, 1.3))]
         else:
             pbw = (self.T @ Menv @ np.array([*BURN, 1.0]))[:3]
             R.lights = [((1.5, -1.5, h0 + 2.4 + lift), 14.0, (0.95, 0.72, 0.45)), ((0, 0, h0 + 4.5 + lift), 150.0, tuple(c * fire * 2.2 for c in (1.0, 0.56, 0.22))),
@@ -275,6 +276,7 @@ class Start:
             S += self.sh.get(tab, []) if tab != "an" else []
             if tab not in ("an", "lausch") and lift < 0.5: S.append((0.0, 0.0, h0, 1.5))
             I.schatten(R, cam, S, 0.5, hub=0.08)
+            if tab in ("aus", "brenn") and self._th > 0.25: I.schatten(R, cam, self.sh_env, 0.30 * ramp(self._th, 0.25, 1.2), hub=0.22)
             R.draw(self.car if tab == "an" else self.car0, Mc)
             if lamps > 0.01: R.draw(self.car_l, Mc, emis=lamps); R.draw(self.beam, Mc, alpha=0.13 * lamps, lit=0, depth_write=False)
             if tab == "an": R.draw(self.moped if lamps > 0.5 else self.moped_aus, Mm)
@@ -290,16 +292,18 @@ class Start:
             if tab in ("platte", "seile"):
                 ppl = max(pulse(ta, C_PLATE, 1297.4, 0.3, 0.8) * 0.16, 0.0); R.draw(self.rest, M, glow=tuple(c * ppl for c in AM))
                 fr = max(P(1315.7, 1318.4), P(1324.7, 1328.0)); R.draw(self.frank, M, glow=tuple(max(c * ppl, r * 0.45 * fr) for c, r in zip(AM, RD)))
-            for e in co.env: R.draw(e, Me, emis=0.22 + 0.63 * fire * (0.4 + 0.6 * stand), glow=G(1287.2, 1290.8, 0.08))
+            for e in co.env: R.draw(e, Me, emis=0.22 + (0.63 - 0.22 * (1 - ramp(d, 14.0, 40.0))) * fire * (0.4 + 0.6 * stand), glow=G(1287.2, 1290.8, 0.08))
             hd = R.hide; R.hide = 0.0
             if fire > 0.01:                                                            # Brennerflamme; beim Kippen leckt sie zur ueberhaengenden Wand
-                fz = (0.35 + 0.65 * stand) * (0.6 + 0.4 * fire); Sh = np.eye(4); k = 0.42 * tilt / math.radians(17.0); Sh[0, 2], Sh[1, 2] = k * math.cos(BA), k * math.sin(BA)
+                fz = (0.35 + 0.65 * stand) * (0.6 + 0.4 * fire); Sh = np.eye(4); k = 0.42 * tilt / math.radians(20.0); Sh[0, 2], Sh[1, 2] = k * math.cos(BA), k * math.sin(BA)
                 Mf = M @ I.tr(0, 0, 2.30) @ Sh @ np.diag([1.0, 1.0, fz, 1.0]) @ I.tr(0, 0, -2.30); R.draw(co.flame, Mf, emis=3.0 * fire, lit=0)
             if hole > 0.01: self.brand(ta, Me, burn, hole, flick)
             if 1328.1 < ta < 1331.0:                                                  # Feuerloescher (Sinnbild: helle Wolke von der Platte zum Brand)
                 q = P(1328.2, 1330.8, 0.3, 0.6); p0 = (M @ np.array([0.5, -0.6, 1.5, 1.0]))[:3]; pb = (Me @ np.array([*BURN, 1.0]))[:3]
-                D = [[*(p0 + (pb - p0) * (k / 10.0) + np.array([0.15 * math.sin(ta * 7 + k), 0.15 * math.sin(ta * 5 + 2 * k), 0.1 * math.sin(ta * 6 + k)])), (0.14 + 0.06 * k) * q, 0.8, 0.85, 0.9] for k in range(11)]
-                R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=0.5, lit=1, alpha=0.55)
+                D = []
+                for k in range(44):                                                    # Strahl, der sich zum Brand hin auffaechert
+                    u = (k / 44.0 + ta * 1.7) % 1.0; w_ = 0.05 + 0.55 * u; D.append([*(p0 + (pb - p0) * u + w_ * np.array([math.sin(k * 2.4 + ta * 3), math.cos(k * 1.7 + ta * 2), 0.7 * math.sin(k * 3.1)])), (0.07 + 0.30 * u) * q, 0.8, 0.85, 0.9])
+                R.draw(R.instances(self.mark, np.array(D, np.float32)), emis=0.45, lit=1, alpha=0.30)
             R.hide = hd
             # Linien am Modell (mit Modellmatrix)
             nl = 1 - ramp(d, 55.0, 110.0)

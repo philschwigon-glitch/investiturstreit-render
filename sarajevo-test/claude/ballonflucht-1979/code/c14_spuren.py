@@ -88,7 +88,7 @@ class Spuren:
         add(g, rot(sub, XP + 0.10, -0.075, 0.0, 0.5)); self.pill = R.mesh(g); self.XP = XP
         brass = (0.72, 0.58, 0.28); steel = (0.72, 0.74, 0.78); self.ox = ox = [0.02, 0.21, 0.40]; oy = -0.035
         g = Geo(); g.revolve([(0.0, 0.0), (0.062, 0.0), (0.062, 0.026), (0.052, 0.030)], 28, brass, center=(ox[0], oy, 0.005), smooth=False)
-        g.revolve([(0.0, 0.030), (0.052, 0.030)], 28, (0.93, 0.92, 0.86), center=(ox[0], oy, 0.005), smooth=False)                     # Zifferblatt schliesst buendig an den Rand an (nichts aufgelegt)
+        g.revolve([(0.0, 0.030), (0.052, 0.030)], 28, (0.66, 0.64, 0.56), center=(ox[0], oy, 0.005), smooth=False)                     # Zifferblatt schliesst buendig an den Rand an (nichts aufgelegt)
         for a in np.linspace(0.5, 2.64, 9): g.box((ox[0] + 0.040 * math.cos(a) - 0.002, oy + 0.040 * math.sin(a) - 0.002, 0.030), (ox[0] + 0.040 * math.cos(a) + 0.002, oy + 0.040 * math.sin(a) + 0.002, 0.0385), (0.15, 0.15, 0.17))
         sub = Geo(); sub.box((0.0, -0.0018, -0.006), (0.042, 0.0018, 0.004), (0.12, 0.12, 0.14)); add(g, rot(sub, ox[0], oy, 0.0375, 1.9)); self.baro = R.mesh(g)
         sub = Geo(); sub.box((-0.045, -0.011, 0.0), (0.045, 0.011, 0.012), (0.50, 0.16, 0.12)); sub.box((0.040, -0.009, 0.004), (0.050, 0.009, 0.008), steel)
@@ -162,7 +162,7 @@ class Spuren:
               (C_READ, look((self.PM[0, 3] - 0.50, self.PM[1, 3] - 0.56, 1.78), zc, 30)), (C_BURN, look((self.PM[0, 3] - 0.38, self.PM[1, 3] - 0.52, 1.70), zc, 30)),
               (C_BURN, (4.5, 3.6, 0.7, 5.6, -12, 30)), (C_CAR, (4.6, 3.7, 0.65, 4.6, -26, 25)),
               (C_CAR, look((15.5, -20.5, 2.6), (7.0, -11.5, 1.2))), (C_END, look((14.5, -20.0, 2.3), (7.6, -11.8, 1.2))),
-              (C_END, (px + 20000, py + 30000, 0, 230000, 0, 54)), (1147.2, (hs[0], hs[1], hs[2], 5000, 10, 40)), (1149.6, (hs[0], hs[1], hs[2], 500, 22, 31)), (A1, (hs[0], hs[1], hs[2], 460, 24, 30))]
+              (C_END, (px + 20000, py + 30000, 0, 230000, 0, 54)), (1145.9, (px + 14000, py + 24000, 0, 205000, 0, 54)), (1148.3, (hs[0], hs[1], hs[2], 5000, 10, 40)), (1149.8, (hs[0], hs[1], hs[2], 520, 22, 31)), (A1, (hs[0], hs[1], hs[2], 470, 24, 30))]
         return campath(Kk, ta)
 
     def frame(self, t):
@@ -192,12 +192,12 @@ class Spuren:
                 o.tag((LP[0], LP[1], 150.0), "LEIPZIG", P(1088.2, C_SHOP - 0.4), 100, -60, 30, AMBER, sub="160 km north (as told)")
                 o.note("Straight line from the approximate landing site to Leipzig is about %d km; “160 km” is the figure given in the narration · today's map" % round(self.d_lpz), P(C_MAP + 0.6, C_SHOP - 0.5, 0.4, 0.4))
             else:
-                hot = ramp(ta, 1147.4, 1149.8); K.town(cam, 0.22, (hot, 0.0)); U.draw(cam, ta=ta, tint=0.2)
-                for i, Lt in enumerate(self.L_tr): R.line(Lt, RED, 3.2, 1.0, 2.0, to=ramp(ta, C_END + 0.4 + 0.5 * i, 1147.6), depth=False)
+                hot = ramp(ta, 1147.6, 1149.6); K.town(cam, 0.22, (hot, 0.0)); U.draw(cam, ta=ta, tint=0.2)
+                for i, Lt in enumerate(self.L_tr): R.line(Lt, RED, 3.2, 1.0, 2.0, to=0.9 * ramp(ta, C_END + 0.3 + 0.3 * i, 1146.0) + 0.1 * ramp(ta, 1147.2, 1148.8), depth=False)
                 hs = K.H["s"]; pu = 0.8 + 0.2 * math.sin(ta * 3.0); K.dots([[hs[0], hs[1], hs[2] + 16, max(d / 110.0, 2.6) * hot, 1.0, 0.25 * pu, 0.18 * pu]], 2.0)
                 U.labels(o, cam, 0.85 * ramp(d, 4000, 12000), big=("Pößneck",))
                 q = lambda p: (p[0], p[1], 300.0)
-                for p_, s_, t0 in ((orte.LEIPZIG, "THE FABRIC", C_END + 0.5), (orte.GERA, "THE PRESCRIPTIONS", C_END + 1.0), (self.land, "BAROMETER · KNIFE · PLIERS", C_END + 1.5)): o.tag(q(p_), s_, P(t0, 1147.0), 70, -50, 22, TEXT)
+                for p_, s_, t0 in ((orte.LEIPZIG, "THE FABRIC", C_END + 0.5), (orte.GERA, "THE PRESCRIPTIONS", C_END + 1.0), (self.land, "BAROMETER · KNIFE · PLIERS", C_END + 1.5)): o.tag(q(p_), s_, P(t0, 1146.4), 70, -50, 22, TEXT)
                 o.note("Symbolic lines (Leipzig, the district town of Gera, the landing site) · the house is chosen at random – not the real address · today's map", P(C_END + 0.5, A1 - 0.3, 0.4, 0.3))
             return end(0.75)
         if C_SHOP <= ta < C_PILL:                                                     # ---- Rueckblende: der Scheck an der Ladentheke
