@@ -28,7 +28,10 @@ klare Formen, lesbar aus der Distanz.
 - Annahmen gesammelt in `quellen/entscheidungen.md`. Rückmeldung 4 wörtlich in `quellen/rueckmeldung-4.md`.
 - Zeiten in `szenenplan.md` und `faktencheck.md` gehören noch zur alten Tonspur (ab 1:04 jeweils −2,13 s).
 
-## 2. Einstellungen in c00 (Wortzeiten v2 stehen im Kopf von `c00_hof.py`)
+## 2. Einstellungen in c00
+**Maßgeblich für die nächste Fassung (4): [`quellen/regie-0000-0127.md`](quellen/regie-0000-0127.md)** – Regieanweisung mit
+Einstellungsplan (vier Plansequenzen, 6 s Vorlauf, Ende 87,6 s), Technik-Pflichten T1–T6, Gesamtbild fürs ganze Skript und Prüfliste.
+Sie ersetzt die Liste unten; Rückmeldung dazu wörtlich in `quellen/rueckmeldung-6.md`. Die Liste unten beschreibt Fassung 3 (Stand `defa4ec`):
 1a 0–3,5 Berg von Südwesten · 1b –6,6 in der Menge, Blick zum Heiligtum · 2 –15,1 Südtreppe, Herkunftskarte, Wochenleiste ·
 3 –26,7 Kaiphas von hinten im Gegenlicht · 4a –29,9 über seine Schulter, Zoom auf die Dachkante der Königlichen Halle ·
 4b –33,2 Totale mit roter Dachlinie · 4c –36,0 auf dem Dach · 5a –38,5 Kaiphas in weißem Leinen · 5b –41,4 Ornat in der Kammer,
@@ -123,10 +126,8 @@ Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A
 - Offene Entscheidungen für den Nutzer in `faktencheck.md` Abschnitt A.
 
 ## 8. Nächste Schritte
-1. **Angekündigt (9.12.2026):** Philipp hat die 1:25 gesehen; eine genaue Regieanweisung mit Shot-Tabelle folgt. Angekündigte Punkte:
-   neuer Einstieg durchs Stadttor mit Drohnenflug zum Tempel; Figuren versinken im Boden / tauchen auf; Flackern; nicht alle
-   Figuren bewegen sich; Schwenks statt neuer Ausschnitte; Szene ab 1:13 neu. Bis dahin den Stand NICHT weiter polieren.
-   Regieanweisung wörtlich nach `quellen/rueckmeldung-6.md`.
+1. Fassung 4 nach `quellen/regie-0000-0127.md`, Reihenfolge dort in Abschnitt 11: erst Technik (Bodenkontakt, Flimmern, Bewegung) an
+   einer 10-s-Testfahrt im Hof beweisen, dann Weltmodul `jerusalem.py`, dann PS1–PS4, Prüfliste, Vast, Prüfvideo mit Ton.
 2. Dunstfarbe im Gegenlicht, Kontrast der Nahaufnahmen, gehende Menge; fehlende Bauten (Pilgerstraße, Wilson-Bogen, Tore, Läden).
 3. Renders ab jetzt über Vast (Abschnitt 5).
 4. Liste der Higgsfield-Bilder vorschlagen (jedes einzeln freigeben lassen). `szenenplan.md` auf v2-Zeiten ziehen.

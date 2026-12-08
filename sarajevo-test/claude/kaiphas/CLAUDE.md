@@ -12,6 +12,10 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 - Größere Renders laufen über Vast (Ablauf in `UEBERGABE.md` Abschnitt 5); Maschine danach sofort zerstören.
 - Auf dem Tempelberg sind alle barfuß (Mischna Berakhot 9,5). Fransen nur angedeutet.
 - Kaiphas trägt weißes Leinen; der Ornat erscheint nur als Gewand (Kammer in der Antonia), nie an ihm.
+- Regie für 0:00–1:27: `quellen/regie-0000-0127.md` (Plansequenzen statt Schnitte; Prüfliste vor jedem Render).
+- Nie eine Figur skalieren oder ausblenden, um der Kamera Platz zu machen; alle Füße auf der gemeinsamen Bodenfunktion.
+- Jedes Bild ist reine Funktion der Zeit (kein Zustand zwischen Bildern). In jeder Menge gehen 30–40 %, der Rest bewegt sich sichtbar.
+- Ergebnis selbst in Bewegung und gegen den Ton prüfen, nicht nur an Kontrollblättern.
 - Genauigkeit vor Effekt. Angenommenes klein im Bild kennzeichnen.
 - Zeigen statt schreiben: Schrift nur für Jahr, Ort, Zahl, Bauteil. Nie den Sprecher nacherzählen.
 - Jede Einblendung aufs Wort. Sprechertext wird nicht gekürzt.
@@ -25,4 +29,4 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 5).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 6).
