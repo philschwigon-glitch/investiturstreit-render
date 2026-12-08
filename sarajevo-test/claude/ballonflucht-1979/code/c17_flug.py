@@ -192,7 +192,7 @@ class Flug:
         on = 1.0
         if ta >= 1402.8: on = 0.0
         if 1406.3 <= ta < 1407.5 or 1408.4 <= ta < 1409.7: on = 0.62
-        for a_, b_, v_ in ((0.55, 0.95, 0.50), (1.55, 1.80, 0.36), (2.45, 2.60, 0.20), (3.05, 3.12, 0.10)):     # Sturz: der Brenner stottert mit dem letzten Rest Gas und erstirbt (angenommen)
+        for a_, b_, v_ in ((0.55, 0.95, 0.85), (1.55, 1.80, 0.60), (2.45, 2.60, 0.36), (3.05, 3.12, 0.16)):     # Sturz: der Brenner stottert mit dem letzten Rest Gas und erstirbt (angenommen)
             if S1 + a_ <= tc < S1 + b_: on = v_
         fire = on * flick; hole = 0.45 + 0.55 * ramp(ta, C_HOLE, 1402.8)
         R.env.update(F.MOON); R.tiles = []; R.off = None
