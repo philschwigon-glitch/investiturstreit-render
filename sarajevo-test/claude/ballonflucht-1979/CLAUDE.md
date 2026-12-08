@@ -151,6 +151,23 @@ Rueckmeldung 7 des Nutzers (8.12., blockweise, Wortlaut in `quellen/rueckmeldung
 - Richtwerte c05-Fahrt (Pruefmodus): nahe am Boden hoechstens ~15 m/s, in der Hoehe ~45 m/s, Schwenk unter ~16 Grad/s. Die Altstadtfahrt entfiel.
 - `schnitt.STUMM` = Stellen, an denen der Sprecherton stumm geschaltet wird (Versprecher 293,40–294,38).
 
+- Block 2 (zweiter Abschnitt, gilt als Fehlertyp fuers GANZE Video; eingebaut 8.12., nur an Standbildern geprueft):
+  * Baeume verschwinden nie: `R.hide` NICHT mehr verwenden. Stattdessen feste Sichtschneisen beim Bau: `welt.sichtachsen()` +
+    `welt.freihalten()`, `Umland.lichten()`, `umland.Fahrt.sichtfrei()`, `co.lichten()` (c00-Welt), `f_gemein.SCHNEISEN`.
+  * Sprechblasen mit Symbol statt Text bei erzaehlten Wortwechseln: `blase.zeichne()` / `blase.wechsel()` (zelt, haken, frage, ruf,
+    telefon, ballon, nein, auge, segel). Genutzt in c07, c08, c09, c10, c13, c15, c18.
+  * Zeitstrahl `zeit.py`: jede Marke hat eine Zeile, WAS war (1961 THE WALL IS BUILT, 1989 THE WALL OPENS); `Z.geschichte()` mit drei
+    Ausschnitten (Jahrzehnte, Monate 1978–79, Sommer 1979); Unbelegtes als gestrichelte Klammer mit „≈“. Nur zeigen, wo er etwas erklaert.
+  * Plattform: `modelle.gruppe()` = EINE Aufstellung fuer alle Szenen, alle innerhalb der Leine (`modelle.rails()` aussen um die Pfosten);
+    c00 `crew()`, `f_gemein.gruppe_plattform()`, `c16.crew8()` nutzen sie. c08 (Plan) nutzt noch `mo.people()`.
+  * Sitzen: `innen.figur()` setzt Kinder AUF die Sitzflaeche (`beine=`, `pole=`); Haende an die Tischkante, nicht durchs Tischtuch.
+  * Gesten: fast still (ein Nicken, Unterarme leicht heben); `Leben`-Ausschlaege halbiert. Kameras: keine Risszooms, Schwenk < ~15 Grad/s.
+  * c12: Waldband im Schutzstreifen, Versteck hinter Hecke (Streife geht davor vorbei); c13: Fussweg querfeldein (5,5 + 14 km, Wagen
+    am Wegende – passt nicht zum Startplatz aus c11, Entscheidung des Nutzers offen), Morgenkarte statt Tischszene; c17: Sturz-Pause als
+    eine Einstellung; c19: Wege zu den Westgrenzen von CSSR/Ungarn/Bulgarien (nicht im Projekt belegt), juengstes/aeltestes Opfer als Figuren.
+  * Pausenende-Falle: bei tc = P + D liefert `SN.zeit` keine Pause mehr, ta steht noch auf P – Zustaende in Pausen aus tc ableiten.
+  * `schnitt.STUMM`: zweiter Eintrag 1582,05–1582,30 (doppeltes „then“, nur gemessen; Luecke 1,12 s).
+
 Rendern auf Vast (ohne Fernzugang): `werkzeug/vast-lauf.sh` als Startauftrag einer Mietmaschine (ubuntu:24.04, NVIDIA nativ, keine
 Mesa-Vorgaben), Umgebung SZENEN/PAR/ZIEL; jede fertige Szene wird per Deploy-Key auf den Branch `vast-ergebnis` gepusht. Der Schluessel
 entsteht auf der Maschine aus der Vast-Kontovariable `RENDER_DEPLOY_SEED` (`werkzeug/vast-schluessel.py`); nie Schluesselmaterial ins
