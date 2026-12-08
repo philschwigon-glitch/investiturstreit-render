@@ -346,7 +346,7 @@ class Renderer:
         self.lquad = ctx.buffer(np.array([0, -1, 1, -1, 0, 1, 1, -1, 1, 1, 0, 1], "f4").tobytes())
         self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
                         fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
-        self.lights = []; self.hide = 0.0; self._ib = {}
+        self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
 
@@ -411,9 +411,16 @@ class Renderer:
         """innen: False/0 = Licht wie bisher. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
         R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber."""
         ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
+        # Gleitender Ursprung (automatisch): Nahsichten weit weg vom Kartenursprung (z. B. Poessneck, 24 km) zittern sonst, weil sich in
+        # float32 grosse Zahlen aufheben (Fenster/Wand, Haarkappe/Kopf kaempfen von Bild zu Bild). Kamera und Netze werden in float64
+        # um das gerundete Kameraziel verschoben; Linien und der Schnitt um die Sichtlinie (hide) rechnen weiter mit Weltorten.
+        self._auto = None; VPm = cam.VP; eye = np.asarray(cam.eye, float); Tp = np.eye(4); tg = np.asarray(cam.target, float)
+        if self.auto_ursprung and cam.dist < 3000.0 and (math.hypot(tg[0], tg[1]) > 1500.0 or (zs == 1.0 and abs(tg[2]) > 500.0)):
+            off = np.round(np.array([tg[0], tg[1], tg[2] if zs == 1.0 else 0.0])); Tp[:3, 3] = off
+            self._auto = np.eye(4); self._auto[:3, 3] = -off; VPm = cam.VP @ Tp; eye = eye - off
         inn = float(innen); self.prog["inn"].value = inn
         if inn > 0 and self._sh is not None:
-            self.prog["shVP"].write(self._sh[0].T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
+            self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
         else: self.prog["shOn"].value = 0.0
         self.ms.use(); self.ms.clear(0, 0, 0, 1)
         ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
@@ -424,18 +431,19 @@ class Renderer:
         self.skyvao.render()
         self.ms.depth_mask = True
         p = self.prog
-        p["VP"].write(cam.VP.T.astype("f4").tobytes()); p["eye"].value = tuple(cam.eye)
+        p["VP"].write(VPm.T.astype("f4").tobytes()); p["eye"].value = tuple(eye)
         sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd)
         p["sunDir"].value = tuple(sd); p["sunCol"].value = e["sunCol"]; p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
         p["fogCol"].value = e["fogCol"]; p["fogD"].value = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
         p["zs"].value = zs; p["z0"].value = z0
         L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
-        p["pl"].write(np.array([[*l[0], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
+        p["pl"].write(np.array([[l[0][0] - Tp[0, 3], l[0][1] - Tp[1, 3], l[0][2] - Tp[2, 3], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         lp = self.lprog
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
     def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None):
-        vao, n = mesh; p = self.prog; ctx = self.ctx
+        vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
+        if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
@@ -446,7 +454,7 @@ class Renderer:
             ctx.disable(moderngl.BLEND); self.ms.depth_mask = depth_write
         M0 = np.eye(4) if M is None else M
         for Tm in [None] + list(getattr(self, "tiles", [])):                 # tiles: Wiederholungen (z. B. Grenze ohne Ende)
-            if Tm is not None: p["M"].write((Tm @ M0).T.astype("f4").tobytes())
+            if Tm is not None: p["M"].write(((Tm @ M0) if Au is None else (Au @ Tm @ np.linalg.inv(Au) @ M0)).T.astype("f4").tobytes())
             if n > 0: vao.render(instances=n)
             elif count is not None:
                 if count > 0: vao.render(vertices=int(count))
