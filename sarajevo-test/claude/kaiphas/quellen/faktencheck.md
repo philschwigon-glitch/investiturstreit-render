@@ -72,3 +72,6 @@ allgemein, keine Porträts; Uhrzeiten der Nacht.
 Koordinaten für [R]: Tempel 31,7780/35,2354 · Rom 41,8925/12,4853 · Capri 40,5585/14,2620 · Nazareth 32,7019/35,3033 ·
 Jericho 31,8520/35,4350 · Bethanien 31,7712/35,2615 · Grabeskirche 31,77845/35,22960 · Kischle 31,77570/35,22870 ·
 Getsemani 31,7793/35,2396 · Sidon 33,5606/35,3758.
+
+## Nachtrag Wortlaut (aus der Spracherkennung, Rueckmeldung 2)
+- 8:13 (493,2 s): Mitschrift "traitors are running", Erkennung hoert "traders". Im Zusammenhang (Schafe und Rinder werden hinausgetrieben, Pilger schreien) ist "traders" gemeint. Nicht abgehoert – nur aus dem Zusammenhang geschlossen. Fuer Bild und Untertitel gilt "traders".
