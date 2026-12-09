@@ -28,6 +28,13 @@ STUMM = [
     (1582.05, 1582.30),  # Rueckmeldung 7 Block 2 (19:11): abgeschnittenes erstes "then" (44 ms bei 1582,121-1582,165, Spitze -11 dBFS, davor Raumstille
                         # ab 1581,54, danach digitale Null bis 1582,66 = Beginn von "then the state changes its rules") – nach Pegelverlauf, nicht gehoert
 ]
+# Rueckmeldung 7, Block 5 – alle nach Pegelverlauf bestimmt, nicht gehoert. Gleiches Muster wie oben: kurzer Laut nach Raumstille, direkt vor digitaler Null.
+STUMM += [
+    (752.42, 752.54),    # 5:06: Knacken (20 ms bei 752,48, -23 dBFS) zwischen "cloth for sails" und "they pay" – stumm statt Pause kuerzen (Bild bleibt im Takt)
+    (1056.70, 1056.88),  # 10:10: abgebrochenes "f" (1056,76-1056,82, -33 dBFS) nach "anymore", vor "for both families" (1057,28)
+    (445.44, 445.58),    # gleiche Suche ueber die ganze Spur: leiser Rest (30 ms, -39 dBFS) am Ende von Abschnitt 1
+    (1429.98, 1430.08),  # leiser Rest (20 ms, -45 dBFS) vor der Sturz-Pause
+]
 STREICH = [
     # (ta0, ta1) – erst nach Freigabe der Streichliste durch den Nutzer eintragen
 ]

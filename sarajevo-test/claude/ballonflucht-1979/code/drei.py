@@ -249,7 +249,7 @@ void main(){
 LVS = """#version 330
 uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float fscale; uniform float zs; uniform float z0; uniform float lift;
 in vec2 q; in vec3 a; in vec3 b; in float s0; in float s1;
-out float vs; out float vside;
+out float vs; noperspective out float vpx; noperspective out float vhw;
 void main(){
   vec3 A = a, B = b; A.z = z0 + (A.z - z0) * zs + lift; B.z = z0 + (B.z - z0) * zs + lift;
   vec4 pa = VP * vec4(A, 1.0), pb = VP * vec4(B, 1.0);
@@ -263,20 +263,25 @@ void main(){
   vec4 pc = mix(pa, pb, q.x);
   float wpx = width;
   if (meters) wpx = max(width * fscale * res.y * 0.5 / max(pc.w, 1e-4), 1.1);
-  vec2 off = (nrm * q.y * wpx * 0.5 + d * (q.x * 2.0 - 1.0) * wpx * 0.5) / (res * 0.5);
+  // Die Flaeche ist bei duennen Linien etwas breiter als die Linie, damit die Kante als gerade Rampe von einem Pixel hineinpasst (siehe LFS).
+  float hw = wpx * 0.5, gw = max(hw, 0.775 * hw + 0.5);
+  vec2 off = (nrm * q.y * gw + d * (q.x * 2.0 - 1.0) * wpx * 0.5) / (res * 0.5);
   gl_Position = vec4(pc.xy + off * pc.w, pc.z, pc.w);
-  vs = mix(s0, s1, q.x); vside = q.y;
+  vs = mix(s0, s1, q.x); vpx = q.y * gw; vhw = hw;
 }"""
 LFS = """#version 330
 uniform vec3 col; uniform float alpha; uniform float emis; uniform float s_to; uniform float dash; uniform float s_from;
-in float vs; in float vside;
+in float vs; noperspective in float vpx; noperspective in float vhw;
 out vec4 f;
 void main(){
   if (vs > s_to || vs < s_from) discard;
   if (dash > 0.0 && mod(vs, dash * 2.0) > dash) discard;
   // Kante als gerade Rampe von mindestens einem Pixel Breite um dieselbe Stelle wie frueher (77,5 % der halben Breite):
   // so bleibt die Lichtmenge gleich, wenn die Linie langsam durchs Pixelraster wandert (vorher flackerte sie; Rueckmeldung 7, Block 4).
-  float edge = clamp((0.775 - abs(vside)) / max(fwidth(vside), 0.45) + 0.5, 0.0, 1.0);
+  // vpx = Abstand von der Linienmitte in Pixeln, vhw = halbe Linienbreite. Rampenbreite mindestens ein Pixel: dann ist die Summe ueber
+  // die Pixel unabhaengig davon, wo die Linie im Raster liegt.
+  float r = max(0.5, 0.225 * vhw);
+  float edge = clamp((0.775 * vhw + r - abs(vpx)) / (2.0 * r), 0.0, 1.0);
   f = vec4(col * emis, alpha * edge);
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
