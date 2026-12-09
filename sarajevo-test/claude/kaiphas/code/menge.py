@@ -70,7 +70,7 @@ class Menge:
             quote = int(round(ng * rg["L"] / Lsum)); gr_ = []
             while sum(gr_) < quote: gr_.append(int(rng.choice((1, 2, 3), p=(0.42, 0.33, 0.25))))
             gr_[-1] -= sum(gr_) - quote; gr_ = [g_ for g_ in gr_ if g_ > 0]; m_ = len(gr_)
-            lu = np.where(rng.random(m_) < 0.5, rng.uniform(0.0, 0.2, m_), rng.exponential(1.0, m_)); frei = rg["L"] - 1.15 * m_; assert frei > 0, "Weg zu voll"
+            lu = np.where(rng.random(m_) < 0.84, rng.uniform(0.0, 0.12, m_), rng.exponential(1.0, m_) * rng.choice((1.0, 7.0), m_, p=(0.55, 0.45))); frei = rg["L"] - 1.15 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
             s0 = np.cumsum(1.15 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
             for sp, g_ in zip(s0, gr_):
                 spuren = rng.permutation(NSPUR)[:g_]; Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
@@ -80,13 +80,15 @@ class Menge:
         weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
         tore = np.array([sa + su * s0 + sn * (T.T_D1 + 5.0) for s0, w in T.TUNNEL])
+        durch = np.array(T.schranke()[1])[:, :2]; durch = (durch[0::2] + durch[1::2]) / 2                                # Mitten der 13 Durchlaesse der Schranke
+        fr = np.random.default_rng(seed + 77 if isinstance(seed, int) else 77); flecken = [(fr.uniform(-150, 130), fr.uniform(-235, 235), fr.uniform(6.0, 14.0)) for _ in range(110)]
         def dichte(x, y):
             lx, ly = T.lokal(x, y); e = T.SOREG_D; dB = np.hypot(np.maximum(np.maximum(T.AZ_W - e - lx, lx - T.FR_O - e), 0), np.maximum(np.abs(ly) - T.BRA - e, 0))
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
-            fleck = np.sin(x * 0.071 + 1.7 * np.sin(y * 0.043 + 0.6)) * np.sin(y * 0.063 + 1.3 * np.sin(x * 0.037 + 2.1)) + 0.45 * np.sin(x * 0.19 + y * 0.13) * np.sin(y * 0.17 - x * 0.11)
-            fleck = np.clip((fleck + 0.55) / 0.9, 0.0, 1.0); fleck = fleck * fleck * (3 - 2 * fleck)
-            r = (0.12 + 1.0 * np.exp(-dB / 38.0) + 0.9 * np.exp(-dT / 26.0)) * (0.15 + 0.85 * fleck) * np.where(y > 60, 0.7, 1.0)
-            return np.where(T.in_halle(x, y), 0.20 + 0.25 * fleck, r)                                                    # im Schatten der Hallen steht und sitzt man gern
+            fleck = np.clip(sum(np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br in flecken) * 1.35 - 0.35, 0.0, 1.0)   # unregelmaessige Gruppenflecken, dazwischen freies Pflaster (Rueckmeldung 17 c)
+            dD = np.min([np.hypot(x - p[0], y - p[1]) for p in durch], 0)
+            r = (0.22 + 0.9 * np.exp(-dB / 14.0) + 0.9 * np.exp(-dT / 22.0)) * (0.03 + 0.97 * fleck) * np.where(y > 60, 0.7, 1.0) + 0.9 * np.exp(-dD / 7.0)   # Trauben an Toren und Durchlaessen
+            return np.where(T.in_halle(x, y), 0.07 + 0.10 * fleck, r)                                                    # im Schatten der Hallen steht und sitzt man gern
         MANN, FRAU, KIND, SITZ = (0, 1, 2, 3), (4, 5), 6, 7
         P, grp, typ_s, art, sitzt = [], [], [], [], []; ngr = 0
         def dazu(px, py, ty, a):
