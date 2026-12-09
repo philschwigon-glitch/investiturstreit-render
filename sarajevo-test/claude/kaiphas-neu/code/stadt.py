@@ -397,12 +397,20 @@ FEUER = np.array([1.0, 0.58, 0.22])
 def lichter(g, G, seed=3):
     """Nacht: Oellampen in der Stadt, Fackeln an den Hallen, Altarfeuer."""
     r = np.random.default_rng(seed); k = r.random(len(HAUS["x"])) < 0.33; x, y, z, a = HAUS["x"][k], HAUS["y"][k], HAUS["z"][k], HAUS["dreh"][k]      # Lampe in Tuer oder Fenster
-    kisten(g, x, y, 0.12, 0.45, a, z + 1.0, z + 2.0, FEUER, 4.0)
+    kisten(g, x, y, 0.16, 0.5, a, z + 0.9, z + 2.1, FEUER, 7.0)
     B = 30 * ELLE
     for (a, b) in [(NO, NW), (NW, SW), (SO, NO), (SW, SO)]:
         R, L = kante(a, b); u = np.arange(30, L - 30, 22.0); off = 39.5 if (a, b) == (SW, SO) else B + 1.5
         px, py = R.P(u, np.full(len(u), off)); kisten(g, px, py, 0.3, 0.3, R.a, HOF + 2.2, HOF + 3.0, FEUER, 7.0)
     T = Rahmen((0, 0), TA); ax, ay = T.P(81.4 - 38 * ELLE, 0); kisten(g, ax, ay, 2.2, 2.2, TA, HOF + 11.5, HOF + 13.2, FEUER, 9.0)
+
+def rauch(g, seed=11):
+    """Rauchsaeule ueber dem Brandopferaltar: steigt fast gerade, wird nach oben breiter und duenner."""
+    r = np.random.default_rng(seed); T = Rahmen((0, 0), TA); ax, ay = T.P(81.4 - 38 * ELLE, 0); z0 = HOF + 6.75 + 4.75
+    n = 46; u = np.linspace(0, 1, n); h = 4 + 150 * u ** 1.15
+    x = ax - 26 * u ** 1.6 + r.normal(0, 1.0, n) * (1 + 4 * u); y = ay + 9 * u ** 1.6 + r.normal(0, 1.0, n) * (1 + 4 * u)      # leichter Zug nach Westen
+    rad = 2.6 + 13 * u ** 0.9; grau = (0.62 + 0.25 * u)[:, None] * np.array([1.0, 0.98, 0.96])[None]
+    kugeln(g, x, y, z0 + h, rad, rad * 0.9, grau.astype(np.float32), seg=9, ringe=6)
 
 def fackelzug(g, G, L, n=46, seed=5):
     """Fackeln entlang eines Wegs (z. B. der Trupp zum Garten Gethsemane)."""
@@ -434,6 +442,7 @@ class Stadt:
         self.m_baum = R.mesh(g)
         g = Geo(); lichter(g, G); self.m_licht = R.mesh(g)
         g = Geo(); fackelzug(g, G, [(215, 60), (300, 90), (407, 144)]); self.m_fackel = R.mesh(g)
+        g = Geo(); rauch(g); self.m_rauch = R.mesh(g)
         self.m_volk = None
         if menschen:
             g = Geo(); self.zahl = menge(g, G); self.m_volk = R.mesh(g)
@@ -443,9 +452,10 @@ class Stadt:
     def schatten(self, center=(-150, -250, 30), radius=1500.0, soft=1.0, size=8192):
         self.R.sonne(self.netze(), center, radius, size, soft)
 
-    def draw(self, volk=1.0, nacht=0.0, fackeln=0.0):
+    def draw(self, volk=1.0, nacht=0.0, fackeln=0.0, rauch=0.30):
         R = self.R
         R.draw(self.m_gel); R.draw(self.m_bau); R.draw(self.m_haus); R.draw(self.m_baum)
         if self.m_volk is not None and volk > 0: R.draw(self.m_volk)
         if nacht > 0: R.draw(self.m_licht, emis=nacht)
         if fackeln > 0: R.draw(self.m_fackel, emis=fackeln)
+        if rauch > 0: R.draw(self.m_rauch, depth_only=True); R.ctx.depth_func = "<="; R.draw(self.m_rauch, alpha=rauch); R.ctx.depth_func = "<"
