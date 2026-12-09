@@ -60,3 +60,15 @@ Innerer Bezirk und Haus nach Middot (zwölf Stufen zum Chel, Öffnung der Vorhal
 0,875 m mit dreizehn Durchlässen); Josephus für Gold, Vorhang, Spieße, Torhäuser, Nikanortor und die Außenbauten. Königliche Halle:
 Flachdach, Höhe nach Josephus (über 50 Fuß, Mittelschiff doppelt). Mauerwerk: Spiegel 1,5 cm, Lagen 1 m, Rücksprung 4 cm.
 Begründungen: `faktencheck.md`, Abschnitt H.
+
+## Rueckmeldung 17 (Regieentscheidungen und Umsetzung)
+
+- Heiligtum, Aufgang, Schranke durchgehend nach Middot; Josephus nur fuer die Oberflaeche (Gold, Spiesse, Weinstock, Vorhang, Torhaeuser, Nikanortor).
+- Koenigliche Halle: Flachdach bleibt; Hoehe und Saeulen nach Josephus / Ritmeyer 1989. Alternative (Peleg-Barkat) steht in faktencheck.md, Abschnitt H; nicht selbst gelesen.
+- Quader: Bosse 5 cm als lesbare Form (ANNAHME, belegt sind 1 bis 1,5 cm), Ruecksprung 4 cm je Lage.
+- Ostmauer niedriger mit Schuschan-Tor, Weststrasse rund 8,5 m mit 21 Laeden 3 x 3 m: kommt mit dem Gelaende-Baustein.
+- Umgesetzt: a) Staende am Nordrand des Mittelschiffs (Wechseltische mit Muenzstapeln und Waage, Kaefigstapel), Pferche am Suedrand, ein Tisch nah vor der Kamera. Aufstellung ANNAHME.
+  b) Obergaden der Halle als Wand mit rechteckigen Fenstern zwischen Pilastern (Fenstermass ANNAHME), keine obere Saeulenordnung mehr.
+  d) Quaderhaut mit Lagen von zwei Ellen an Kammerring, Mauern, Torhaeusern und Haus (Fugenbild ANNAHME), Brustwehr auf Ring und Torhaeusern, Laibungen der Tore dunkel.
+     Goldspiesse stehen nur auf dem Haus: die Quellen nennen sie nur dort (Bell. 5,224; Middot 4,6).
+  c) Menge: Gruppenflecken mit freiem Pflaster, Trauben an den 13 Durchlaessen der Schranke und den Hulda-Ausgaengen, Gehende in Zuegen mit Luecken. Zahl unveraendert 26 000.
