@@ -25,7 +25,7 @@ def ev(k, t0, t1=None, db=-16.0, ein=0.02, aus=0.3, wie="anfang", in_pause=0.0, 
 for t in (38.3, 60.45, 276.4, 445.9, 626.4, 736.2, 1297.8, 1550.45): ev("1B", t, db=-21)                       # Kamerafahrt / Kartenwechsel
 for t in (52.5, 213.2, 526.2, 553.2, 818.1, 918.6, 1146.3, 1526.4): ev("4C", t, db=-17, aus=1.0)              # dumpfer Akzent
 # Nachtwald: sehr leise unter allen Waldszenen, weg, sobald der Brenner laeuft
-for a, b in ((0.0, 29.0), (50.0, 56.2), (663.3, 669.5), (765.6, 777.6), (901.4, 993.0), (1271.0, 1283.5), (1437.5, 1569.0)): ev("5B", a, b, db=-31, ein=1.5, aus=1.5)
+for a, b in ((50.0, 56.2), (663.3, 669.5), (765.6, 777.6), (901.4, 993.0), (1271.0, 1283.5), (1437.5, 1569.0)): ev("5B", a, b, db=-31, ein=1.5, aus=1.5)
 ev("5B", 1687.6, None, db=-30, ein=2.0, aus=3.0, fest=18.0)                                                   # Abspann: nur Wald
 # Brenner: schwach (erster, zweiter Ballon) leiser; ab der umgedrehten Flasche kraeftig
 ev("6B", 55.75, 58.2, db=-18, aus=0.6); ev("6B", 669.0, 684.0, db=-25, aus=2.0); ev("6B", 777.1, 790.0, db=-25, aus=2.0)
