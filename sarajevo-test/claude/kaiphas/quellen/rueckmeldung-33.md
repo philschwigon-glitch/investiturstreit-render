@@ -27,3 +27,16 @@ Wörtlich: "Der Anfang ist verwirrend, dass es erst dunkel ist, dann hell und da
 
 ### Q2 ergänzt
 - Auch am Ende der Probe (ca. 5–7 s) Mischung Laufen/Stehen. Regel gilt für das ganze Stück.
+
+## Nachtrag Philipp 16:21 (2) zur neuen Probe 0–7 s (7bd3980)
+Wörtlich: "Bei diesem Video flimmern die Fenster. Im Screenshot siehst du, dass die Kamera durch die Wand durchgeht, das ist unsauber. Und es ruckelt, wenn es runterfährt, das ist nicht ganz sauber gemacht."
+
+### Q4 Kamera fliegt durch eine Wand (Beleg 8, ca. 2 s)
+- Fehler, nicht Stil: Die Kamera schneidet bei ca. 2 s durch eine Mauer-/Torkante (rechte Bildhälfte füllt sich mit Wand).
+- Flugbahn so führen, dass die Nahgrenze nie in Geometrie liegt: Mindestabstand 1,5 m zu allen Flächen.
+- Neues Prüfwerkzeug: für jedes Bild Abstand Kamera zu nächster Geometrie (Strahltest in Blickrichtung und seitlich) protokollieren, Fehler wenn unter 1,5 m. Für das ganze Stück laufen lassen und Ergebnis nennen.
+### Q5 Ruckeln beim Herabfahren
+- Beim Abstieg (ca. 3–6 s) ruckelt die Bewegung. Prüfen: Knicke in der Bahn (Geschwindigkeits- oder Beschleunigungssprünge an Spline-Knoten), doppelte oder fehlende Bilder an Stückgrenzen (Stück 00/01 bei 3,67 s!), Gimbal-Glättung gegen Bahn.
+- Bahn mit stetiger Beschleunigung (C2-Spline oder Minimum-Jerk), Geschwindigkeits- und Beschleunigungskurve plotten und nennen. Stücknaht 3,67 s mit Bildvergleich prüfen.
+### Q1 ergänzt
+- Fenster der Gebäude flimmern auch in dieser neuen Probe.
