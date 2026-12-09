@@ -15,7 +15,8 @@ echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) 
 mkdir -p /root/.ssh && chmod 700 /root/.ssh && python3 repo/$P/werkzeug/vast-schluessel.py /root/.ssh/render || { echo "FEHLER Schluessel"; exit 1; }
 unset RENDER_DEPLOY_SEED
 echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts
-export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
+# ueber ssh.github.com:443 – manche Anbieter sperren Port 22 (so ging am 9.12.2026 ein fertiger Lauf verloren)
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o Hostname=ssh.github.com -p 443 -o HostKeyAlias=github.com -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
 schieben() { ( flock 9; [ -z "${2:-}" ] || cp $2 $W/erg/$3; [ -z "${4:-}" ] || cp $4 $W/erg/$5; cd $W/erg && git add -A && git commit -q -m "$1" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push ok: $1" || echo "FEHLER Push $1" ) 9> $W/sperre; }
 mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $SZ $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt); schieben "Renderlauf begonnen"
 cd $W/repo/$P; python3 -c "import moderngl; c = moderngl.create_standalone_context(backend='egl'); print('GL', c.info['GL_RENDERER'], '|', c.info['GL_VERSION'])" 2>&1 | tail -2
