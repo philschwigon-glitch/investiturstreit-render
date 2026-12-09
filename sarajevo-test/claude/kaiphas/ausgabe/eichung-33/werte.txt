@@ -1,6 +1,25 @@
-19.50-21.50  schlimmste Kachel 8.95 % bei x 1152, y 128 | Kacheln ueber 3 %: 24 von 480 | Mittel 0.334 % | NICHT BESTANDEN
-85.60-87.50  schlimmste Kachel 4.74 % bei x 1472, y 0 | Kacheln ueber 3 %: 4 von 480 | Mittel 0.331 % | NICHT BESTANDEN
-4.00-6.00  schlimmste Kachel 5.33 % bei x 1792, y 960 | Kacheln ueber 3 %: 14 von 480 | Mittel 0.573 % | NICHT BESTANDEN
-48.00-50.00  schlimmste Kachel 17.37 % bei x 576, y 384 | Kacheln ueber 3 %: 146 von 480 | Mittel 2.552 % | NICHT BESTANDEN
-52.00-54.00  schlimmste Kachel 12.99 % bei x 640, y 64 | Kacheln ueber 3 %: 151 von 480 | Mittel 2.746 % | NICHT BESTANDEN
-65.50-67.50  schlimmste Kachel 15.71 % bei x 640, y 704 | Kacheln ueber 3 %: 126 von 480 | Mittel 2.230 % | NICHT BESTANDEN
+Eichung flimmer_kachel.py (KACHEL 64, SCHWELLE 6, TOL 0.15, GRENZE 3 %), 1080p
+
+Voll-Render 76c3eed:
+0.30-2.30  schlimmste Kachel 1.64 % bei x 256, y 960 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.061 % | BESTANDEN
+4.00-6.00  schlimmste Kachel 5.37 % bei x 1792, y 960 | Kacheln ueber 3 %: 11 von 480 | Mittel 0.156 % | NICHT BESTANDEN
+19.50-21.50  schlimmste Kachel 6.36 % bei x 1728, y 128 | Kacheln ueber 3 %: 19 von 480 | Mittel 0.216 % | NICHT BESTANDEN
+48.00-50.00  schlimmste Kachel 2.89 % bei x 256, y 960 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.032 % | BESTANDEN
+52.00-54.00  schlimmste Kachel 7.88 % bei x 768, y 960 | Kacheln ueber 3 %: 6 von 480 | Mittel 0.124 % | NICHT BESTANDEN
+65.50-67.50  schlimmste Kachel 1.18 % bei x 1024, y 640 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.024 % | BESTANDEN
+80.00-82.00  schlimmste Kachel 5.03 % bei x 1856, y 768 | Kacheln ueber 3 %: 1 von 480 | Mittel 0.029 % | NICHT BESTANDEN
+85.60-87.50  schlimmste Kachel 1.03 % bei x 1088, y 0 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.029 % | BESTANDEN
+8.00-10.00  schlimmste Kachel 2.12 % bei x 1024, y 960 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.043 % | BESTANDEN   (dichte Menge)
+30.00-32.00  schlimmste Kachel 4.04 % bei x 1792, y 960 | Kacheln ueber 3 %: 6 von 480 | Mittel 0.166 % | NICHT BESTANDEN
+
+Proben 7bd3980 (ganze Stuecke 00, 01, 13, 14; Zeit ab Stueckbeginn):
+0.00-3.67  schlimmste Kachel 4.14 % bei x 1216, y 960 | Kacheln ueber 3 %: 5 von 480 | Mittel 0.386 % | NICHT BESTANDEN
+0.00-3.67  schlimmste Kachel 11.83 % bei x 1600, y 768 | Kacheln ueber 3 %: 225 von 480 | Mittel 3.510 % | NICHT BESTANDEN
+0.00-3.67  schlimmste Kachel 2.31 % bei x 256, y 960 | Kacheln ueber 3 %: 0 von 480 | Mittel 0.036 % | BESTANDEN
+0.00-3.67  schlimmste Kachel 9.46 % bei x 768, y 960 | Kacheln ueber 3 %: 6 von 480 | Mittel 0.149 % | NICHT BESTANDEN
+
+Gegenproben (kuenstlich): sauber verschobene Folge 0,06 % (bestanden), Streifenfeld mit Flimmern 62 %.
+Stueck 01 (7bd3980, alte Abstiegsbahn): 225 Kacheln, fast alle auf der Menge waehrend des schnellen Abstiegs -
+dort versagt der Bewegungsausgleich (Parallaxe vieler kleiner Figuren) und/oder es ruckelt (Q5). Im Nachfolger 76c3eed
+bei 4-6 s nur 11 Kacheln, dichte Menge bei 8-10 s ruhig. Nach Schritt 4 (Bahn) erneut pruefen.
+Erste Fassung (44a7ece) zaehlte Registrierungsfehler an Kanten mit (18 % auf flimmerfreier Kunstfolge) - Werte von dort ungueltig.
