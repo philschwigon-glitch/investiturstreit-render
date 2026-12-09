@@ -139,21 +139,23 @@ def stand_ort(j):
     return float(p[0]), float(p[1]), th
 
 
-def weststrasse(seed=8, n=30):
+def weststrasse(seed=8, n=21):
     """Herodianische Strasse an der Westmauer (Platten) mit Ladenzellen AN der Mauer: die Strasse endet 10 Fuss vor der Mauer, in diesem
-    Streifen liegen die Laeden (Ritmeyer, BAR 15:6, 1989; faktencheck.md F). Vom Robinson-Bogen nach Norden. Ware ist ANNAHME."""
+    Streifen liegen die Laeden (Ritmeyer, BAR 15:6, 1989; faktencheck.md F). Vom Robinson-Bogen nach Norden. Ware ist ANNAHME.
+    Regieentscheidung Rueckmeldung 17: Strasse rund 8,5 m breit, 21 Laeden von 3 x 3 m."""
     g = Geo(); rng = np.random.default_rng(seed); a, b, u, nr, lg = T._kante("W"); s_m = lg - 12.0 - 7.6; tuch = ((0.62, 0.22, 0.16), (0.80, 0.70, 0.48), (0.24, 0.32, 0.50), (0.70, 0.52, 0.22))
     def w(s, d): p = a + u * s + nr * d; return float(p[0]), float(p[1])
-    def z_(s): P = np.array([w(s, d) for d in (-1.0, -5.0, -9.0, -13.0)]); return max(float(B.strasse_z(np.array([P[0, 1]]))[0]), float(np.median(B.hoehe(P[:, 0], P[:, 1])))) + 0.30   # Strassenhoehe, knapp ueber dem groben Gelaendenetz
+    def z_(s): P = np.array([w(s, d) for d in (-1.0, -4.5, -8.0, -11.6)]); return max(float(B.strasse_z(np.array([P[0, 1]]))[0]), float(np.median(B.hoehe(P[:, 0], P[:, 1])))) + 0.30   # Strassenhoehe, knapp ueber dem groben Gelaendenetz
     th = math.atan2(-nr[1], -nr[0])
-    for i in range(int((n * 3.7 + 60) / 3.0)):                                                                     # Pflaster: grosse Platten, folgt dem Gefaelle
+    for i in range(int((n * 3.35 + 60) / 3.0)):                                                                     # Pflaster: grosse Platten, folgt dem Gefaelle
         s0 = s_m + 40.0 - i * 3.0; z0, z1 = z_(s0) + 0.06, z_(s0 - 3.0) + 0.06; c = np.array(T.PFLASTER) * rng.uniform(0.92, 1.04)
-        g.quads([[(*w(s0, -0.1), z0), (*w(s0, -13.0), z0), (*w(s0 - 3.0, -13.0), z1), (*w(s0 - 3.0, -0.1), z1)]], tuple(c))
+        g.quads([[(*w(s0, -0.1), z0), (*w(s0, -11.6), z0), (*w(s0 - 3.0, -11.6), z1), (*w(s0 - 3.0, -0.1), z1)]], tuple(c))
+        T.band(g, "W", -11.95, -11.6, min(z0, z1) - 2.0, max(z0, z1) + 0.22, T.STEIN_D, s0 - 3.0, s0)                                # Bordstein zur Talseite
     for i in range(n):
-        s1 = s_m - 7.8 - i * 3.7; s0 = s1 - 3.5; z = max(z_(s0), z_(s1)) + 0.06; d0, d1 = -3.05, -0.1
-        for (sa, sb) in ((s0, s0 + 0.35), (s1 - 0.35, s1)): T.band(g, "W", d0, d1, z - 2.0, z + 3.3, T.STEIN, sa, sb)                        # Trennwaende
+        s1 = s_m - 7.8 - i * 3.35; s0 = s1 - 3.35; z = max(z_(s0), z_(s1)) + 0.06; d0, d1 = -3.1, -0.1                                 # Zelle 3 x 3 m licht, Trennwand 0,35
+        for (sa, sb) in ((s0, s0 + 0.175), (s1 - 0.175, s1)): T.band(g, "W", d0, d1, z - 2.0, z + 3.3, T.STEIN, sa, sb)                        # Trennwaende
         T.band(g, "W", d0, d1, z + 2.6, z + 3.3, T.STEIN, s0, s1); T.band(g, "W", d0 - 0.25, d1, z + 3.3, z + 3.55, T.STEIN_D, s0 - 0.05, s1 + 0.05)   # Sturz, Dach (obere Strasse)
-        T.band(g, "W", d1 - 0.05, d1, z, z + 2.6, T.DUNKEL, s0 + 0.35, s1 - 0.35); T.band(g, "W", d0, d1, z - 2.0, z + 0.05, T.STEIN_D, s0, s1)  # dunkle Rueckwand, Boden
+        T.band(g, "W", d1 - 0.05, d1, z, z + 2.6, T.DUNKEL, s0 + 0.175, s1 - 0.175); T.band(g, "W", d0, d1, z - 2.0, z + 0.05, T.STEIN_D, s0, s1)  # dunkle Rueckwand, Boden
         c = tuch[int(rng.integers(len(tuch)))]; g.quads([[(*w(s0 + 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 1.9), z + 2.35), (*w(s0 + 0.2, d0 - 1.9), z + 2.35)]], c)   # Sonnensegel
         for ss in (s0 + 0.25, s1 - 0.3): T.band(g, "W", d0 - 1.9, d0 - 1.82, z, z + 2.37, HOLZ, ss, ss + 0.07)
         T.band(g, "W", d0 - 1.0, d0 - 0.5, z, z + 0.85, HOLZ, s0 + 0.6, s1 - 0.6)                                                           # Ladentisch mit Ware

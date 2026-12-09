@@ -72,3 +72,14 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   d) Quaderhaut mit Lagen von zwei Ellen an Kammerring, Mauern, Torhaeusern und Haus (Fugenbild ANNAHME), Brustwehr auf Ring und Torhaeusern, Laibungen der Tore dunkel.
      Goldspiesse stehen nur auf dem Haus: die Quellen nennen sie nur dort (Bell. 5,224; Middot 4,6).
   c) Menge: Gruppenflecken mit freiem Pflaster, Trauben an den 13 Durchlaessen der Schranke und den Hulda-Ausgaengen, Gehende in Zuegen mit Luecken. Zahl unveraendert 26 000.
+
+### Gelaende-Baustein (Rueckmeldung 17 e und Regieentscheidung 3)
+
+- Hoehen: unveraendert aus den echten Hoehendaten, Kidronsohle rund 60 m unter dem Hof. Neu ist nur die Lesbarkeit: gruener Talgrund, Haine bis in den Talgrund, Totale tief aus dem Tal.
+- Stadt: Haeuser unregelmaessig gestreut, Grundmass 6 bis 20 m, sieben Formen in vier Drehungen, gewundene Gassen; Oberstadt mit grossen Hofhaeusern. Einzelne Haeuser bleiben ANNAHME.
+  Ein Vorzeichenfehler in der Freihalteregel der Weststrasse hatte bisher alle Haeuser noerdlich der Suedwestecke geloescht; behoben.
+- Vorplatz der Hulda-Treppen: Terrasse von 30 m Tiefe auf Quader-Stuetzmauer statt der 70 m tiefen Platte; zwei niedrige Bauten (Tauchbaeder) als ANNAHME.
+- Ostmauer niedriger (Middot 2,4): Krone 10,9 m statt 15,6 m, Osthalle 16 statt 25 Ellen. Das Mass nennt keine Quelle: ANNAHME.
+- Schuschan-Tor (Middot 1,3) in der Achse des Heiligtums; Torbau, Absatz und Treppe aussen sind ANNAHME.
+- Weststrasse: 8,5 m breit mit Bordstein, 21 Ladenzellen von 3 x 3 m an der Mauer.
+- Offen: Abgleich des Stadtgrundrisses und der Talprofile mit der Karte von 1865 im Einzelnen; Terrassen und Fels am Osthang; SW-Eckturm, Barclay-Tor, obere Strasse (faktencheck F).

@@ -18,6 +18,14 @@ KANTEN = dict(S=(SW, SO), O=(SO, NO), N=(NO, NW), W=(NW, SW))
 HT = 30 * E                 # Tiefe der Doppelhallen (Bell. 5,190: 30 Ellen)
 HH = 25 * E                 # Saeulenhoehe (25 Ellen)
 DACH = HH + 1.4             # Oberkante Hallendach (begehbar; dort stehen die Posten)
+HH_O = 16 * E               # Osthalle niedriger (Middot 2,4; Regieentscheidung Rueckmeldung 17); 16 Ellen sind ANNAHME
+
+
+def hh(k): return HH_O if k == "O" else HH
+
+
+def dach(k): return hh(k) + 1.4
+
 MAUER = 4.6                 # Staerke der Umfassungsmauer
 KS = (MAUER, MAUER + 9.1, MAUER + 9.1 + 13.7, MAUER + 9.1 + 13.7 + 9.1)   # Koenigliche Halle: Saeulenreihen (Abstand von der Suedkante)
 KH_S, KH_M = 15.2, 30.5     # Hoehe Seitenschiffe / Mittelschiff (Ant. 15,415: 50 Fuss, Mittelschiff doppelt)
@@ -120,7 +128,7 @@ def saeulen():
             for i in range(n_s + 1):
                 p = a + u * (lg * i / n_s) + n * d
                 if L.in_plattform(p[0], p[1], HT - 1.5) or abs(d - (HT - 0.9)) < 0.01 and L.in_plattform(p[0], p[1], HT - 2.0) or d < HT - 1.0 and L.in_plattform(p[0], p[1], 8.0):
-                    if not in_ks(p[0], p[1]): out.append((p[0], p[1], 0.0, HH, *w))
+                    if not in_ks(p[0], p[1]): out.append((p[0], p[1], 0.0, hh(k), *w))
     a, b, u, n, lg = _kante("S"); n_s = 40                                                 # Koenigliche Halle: 162 Saeulen in vier Reihen (die vierte in der Wand)
     for j, d in enumerate(KS):
         for i in range(n_s + (1 if j < 2 else 0)):
@@ -136,10 +144,11 @@ def hallen():
     """Mauerkrone innen, Hallendaecher mit Bruestung, Koenigliche Halle (Daecher, Lichtgaden), Zederndecken."""
     g = Geo()
     for k in ("W", "N", "O"):
-        band(g, k, 0.12, MAUER, -1.0, B.HALLE_Z, STEIN)                                        # Mauer (Innenseite und Krone)
-        band(g, k, MAUER, HT + 0.5, HH, HH + 0.5, ZEDER); band(g, k, MAUER, HT + 0.7, HH + 0.5, DACH, STEIN_D)    # Decke, Dachplatte
-        band(g, k, HT + 0.2, HT + 0.7, DACH, DACH + 0.9, STEIN)                                 # Bruestung zum Hof
-        band(g, k, HT - 1.7, HT + 0.4, HH - 1.3, HH, MARMOR)                                     # Gebaelk ueber der vorderen Reihe
+        h_, d_ = hh(k), dach(k)
+        band(g, k, 0.12, MAUER, -1.0, B.HALLE_Z_O if k == "O" else B.HALLE_Z, STEIN)           # Mauer (Innenseite und Krone)
+        band(g, k, MAUER, HT + 0.5, h_, h_ + 0.5, ZEDER); band(g, k, MAUER, HT + 0.7, h_ + 0.5, d_, STEIN_D)      # Decke, Dachplatte
+        band(g, k, HT + 0.2, HT + 0.7, d_, d_ + 0.9, STEIN)                                     # Bruestung zum Hof
+        band(g, k, HT - 1.7, HT + 0.4, h_ - 1.3, h_, MARMOR)                                     # Gebaelk ueber der vorderen Reihe
     band(g, "S", 0.12, MAUER, -1.0, KH_S + 2.4, STEIN)
     for d0, d1 in ((MAUER, KS[1]), (KS[2], KS[3] + 0.8)):
         band(g, "S", d0, d1, KH_S - 1.3, KH_S - 0.8, ZEDER); band(g, "S", d0, d1 + 0.2, KH_S - 0.8, KH_S, STEIN_D)
@@ -172,6 +181,20 @@ def hallen():
     # Flachdach, begehbar (Ant. 15,412; Peleg-Barkat 2018: keine Dachziegel in Herodes' Bauten) – kein Ziegel- oder Giebeldach
     for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)): band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Stirnwaende
     for d in (KS[1] - 1.4, KS[2] + 0.9): band(g, "S", d, d + 0.5, KH_M, KH_M + 0.9, STEIN)                                                # Bruestung des oberen Dachs
+    return g
+
+
+def schuschan():
+    """Schuschan-Tor in der Ostmauer, in der Achse des Heiligtums (Middot 1,3: das Osttor, darauf die Burg Susa abgebildet; 2,4: der Priester
+    auf dem Oelberg sieht ueber die niedrige Ostmauer durch die Tore in den Eingang des Hauses). Gestalt ANNAHME: einfaches Tor mit Gewaende und
+    Sturz, kleiner Torbau ueber der Mauerkrone, aussen ein Absatz und eine Treppe an der Mauer hinab nach Sueden."""
+    g = Geo(); a, b, u, n, lg = _kante("O"); p = np.array(rahmen(FR_O + 60.0, 0.0)[:2]); s0 = float((p - a) @ u); bw, bh = 2.6, 6.0; zk = B.HALLE_Z_O
+    band(g, "O", -0.5, MAUER + 0.3, 0.0, bh, DUNKEL, s0 - bw, s0 + bw)                               # Durchgang
+    for sg in (-1, 1): band(g, "O", -0.8, MAUER + 0.5, 0.0, bh + 0.6, MARMOR, s0 + sg * bw - (0.9 if sg < 0 else 0.0), s0 + sg * bw + (0.9 if sg > 0 else 0.0))   # Gewaende
+    band(g, "O", -0.9, MAUER + 0.6, bh, bh + 1.3, MARMOR, s0 - bw - 1.3, s0 + bw + 1.3); band(g, "O", -1.1, MAUER + 0.8, bh + 1.3, bh + 1.7, WEISS, s0 - bw - 1.6, s0 + bw + 1.6)
+    band(g, "O", -0.6, MAUER + 0.4, zk, zk + 3.4, STEIN, s0 - bw - 3.0, s0 + bw + 3.0); band(g, "O", -0.9, MAUER + 0.7, zk + 3.4, zk + 3.9, WEISS, s0 - bw - 3.3, s0 + bw + 3.3)   # Torbau ueber der Krone
+    band(g, "O", -5.0, 0.0, -30.0, 0.0, STEIN, s0 - bw - 3.0, s0 + bw + 3.0); band(g, "O", -5.0, -4.6, 0.0, 1.0, STEIN, s0 - bw - 3.0, s0 + bw + 3.0)                         # Absatz mit Bruestung
+    for i in range(60): s1 = s0 - bw - 3.0 - i * 0.45; band(g, "O", -3.2, 0.0, -34.0, -(i + 1) * 0.2, STEIN if i % 2 else STEIN_D, s1 - 0.47, s1)                              # Treppe an der Mauer hinab
     return g
 
 
@@ -557,7 +580,7 @@ def hof_frei(x, y, rand=1.2):
 def dachposten(abstand=8.0):
     """Standplaetze der Posten auf den Hallendaechern: (x, y, z, blickwinkel zum Hof). W, N, O und Nordkante der Koeniglichen Halle."""
     out = []
-    for k, d, z in (("W", HT - 0.6, DACH), ("N", HT - 0.6, DACH), ("O", HT - 0.6, DACH), ("S", KS[3] - 0.2, KH_S)):
+    for k, d, z in (("W", HT - 0.6, DACH), ("N", HT - 0.6, DACH), ("O", HT - 0.6, dach("O")), ("S", KS[3] - 0.2, KH_S)):
         a, b, u, n, lg = _kante(k); m = int((lg - 50) / abstand)
         for i in range(m + 1):
             p = a + u * (25 + (lg - 50) * i / m) + n * d; out.append((p[0], p[1], z, math.atan2(n[1], n[0])))

@@ -78,7 +78,7 @@ class Hof2:
     def __init__(self, R, menge=26000, seed=7, laeufer=18, kaiphas_posen=10):
         self.R = R; rng = np.random.default_rng(seed); R.env.update(TAG); kx, ky = KAIPHAS
         self.g_nah = R.mesh(B.gelaende(-900, 1100, -1100, 900, 10.0)); self.g_fern = R.mesh(B.gelaende(-4200, 4400, -4200, 4000, 60.0, loch=(-900, 1100, -1100, 900), glatt=2))
-        g = B.umfassung(); I.add(g, T.pflaster()); I.add(g, T.hallen()); I.add(g, T.schaechte()); I.add(g, T.suedtreppe()); I.add(g, T.robinson())
+        g = B.umfassung(); I.add(g, T.pflaster()); I.add(g, T.hallen()); I.add(g, T.schaechte()); I.add(g, T.suedtreppe()); I.add(g, T.robinson()); I.add(g, T.schuschan())
         I.add(g, T.bezirk(), T.H_M); sg, self.tafeln = T.schranke(); I.add(g, sg, T.H_M); self.berg = R.mesh(g)
         ag, self.tuerme = T.antonia(); self.antonia = R.mesh(ag); self.saeulen = R.mesh(T.saeule(24), T.saeulen()); self.stadt = stadt2.Stadt(R)
         # ---- Menge im Aussenhof: dicht im Sueden (vor der Koeniglichen Halle) und um den inneren Bezirk, lockerer im Norden

@@ -8,6 +8,7 @@ import lage as L
 
 STEIN = (0.86, 0.80, 0.68)          # frischer Meleke-Kalkstein (hell, leicht honigfarben)
 HALLE_Z = 15.6                      # Oberkante der Umfassungsmauer ueber dem Hof (Rueckwand der Hallen, begehbares Dach)
+HALLE_Z_O = 10.9                    # Ostmauer niedriger (Middot 2,4: alle Mauern hoch, ausser der oestlichen); das Mass ist ANNAHME (Halle mit 16 statt 25 Ellen)
 
 
 def tal_antik(x, y):
@@ -125,8 +126,8 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton
 def umfassung(seed=11):
     """Die vier Umfassungsmauern: vom Gelaende bis HALLE_Z, Pilasterzone ab Hofhoehe."""
     g = Geo(); rng = np.random.default_rng(seed); E = L.ECKEN
-    for a, b in zip(E, E[1:] + E[:1]):
-        quadermauer(g, a, b, lambda x, y: float(hoehe(np.array([x]), np.array([y]))[0]), HALLE_Z, rng, pilaster_ab=0.0, aussen=-1.0)
+    for i, (a, b) in enumerate(zip(E, E[1:] + E[:1])):
+        quadermauer(g, a, b, lambda x, y: float(hoehe(np.array([x]), np.array([y]))[0]), HALLE_Z_O if i == 1 else HALLE_Z, rng, pilaster_ab=0.0, aussen=-1.0)
     return g
 
 
