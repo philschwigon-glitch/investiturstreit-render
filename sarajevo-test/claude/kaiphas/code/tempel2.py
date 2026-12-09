@@ -491,7 +491,18 @@ def suedtreppe():
         for j in range(tn):                                                                   # Toroeffnungen (dunkel), Sturz und Bogen angedeutet
             c = s0 + (j - (tn - 1) / 2) * (tb / tn + 0.6); band(g, "S", -0.25, 0.05, zs, zs + 6.0, DUNKEL, c - tb / tn / 2, c + tb / tn / 2)
             band(g, "S", -0.45, 0.0, zs + 6.0, zs + 7.4, MARMOR, c - tb / tn / 2 - 0.6, c + tb / tn / 2 + 0.6)
-    band(g, "S", -30 * 0.62 - 70.0, -30 * 0.62, -40.0, zs - 30 * 0.21 + 0.02, PFLASTER, 20.0, lg - 10.0)           # Vorplatz (Lage der Tauchbaeder)
+    # Vorplatz vor den Treppen (Ophel): gepflasterte Terrasse von 30 m Tiefe auf einer Stuetzmauer aus Quadern, Bruestung; darauf zwischen den
+    # Treppen zwei niedrige Bauten (Tauchbaeder; Lage nach den Grabungen Mazar, Gestalt ANNAHME). Davor faellt der Hang frei zur Unterstadt ab.
+    zp = zs - 30 * 0.21 + 0.02; d0, d1 = -30 * 0.62 - 30.0, -30 * 0.62; s0, s1 = 24.0, lg - 14.0; rng = np.random.default_rng(31)
+    band(g, "S", d0, d1, -34.0, zp, PFLASTER, s0, s1)
+    def pt(s_, d_): q = a + u * s_ + n * d_; return (float(q[0]), float(q[1]))
+    zu = lambda x, y: float(B.hoehe(np.array([x]), np.array([y]))[0])
+    B.quadermauer(g, pt(s0, d0), pt(s1, d0), zu, zp + 1.0, rng, aussen=-1.0); B.quadermauer(g, pt(s1, d0), pt(s1, d1), zu, zp + 1.0, rng, aussen=-1.0); B.quadermauer(g, pt(s0, d1), pt(s0, d0), zu, zp + 1.0, rng, aussen=-1.0)
+    band(g, "S", d0, d0 + 0.6, zp, zp + 1.0, STEIN, s0, s1)
+    for sa, sb in ((TUNNEL[0][0] + 40.0, TUNNEL[0][0] + 62.0), (TUNNEL[0][0] + 70.0, TUNNEL[0][0] + 88.0)):
+        if sb < TUNNEL[1][0] - 12.0:
+            band(g, "S", d1 - 16.0, d1 - 3.0, zp, zp + 4.2, STEIN, sa, sb); band(g, "S", d1 - 16.3, d1 - 2.7, zp + 4.2, zp + 4.6, STEIN_D, sa - 0.3, sb + 0.3)
+            band(g, "S", d1 - 16.06, d1 - 16.0, zp, zp + 2.4, DUNKEL, (sa + sb) / 2 - 0.7, (sa + sb) / 2 + 0.7)
     return g
 
 

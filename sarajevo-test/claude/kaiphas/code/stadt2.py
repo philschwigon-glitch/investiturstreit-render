@@ -33,7 +33,7 @@ def _poly(*teile):
 
 
 STADT_S = _poly(ERSTE, [L.SO, L.SW])                                   # Oberstadt + Unterstadt (suedlich der Nordlinie der Ersten Mauer)
-STADT_N = _poly(ZWEITE, [L.NW, (L.SW[0], ERSTE[0][1])], ERSTE[1:3][::-1])   # Vorstadt innerhalb der Zweiten Mauer
+STADT_N = _poly(ZWEITE, [L.NW, (L.SW[0], ERSTE[0][1])], ERSTE[1:2])   # Vorstadt innerhalb der Zweiten Mauer
 
 
 def drin(x, y, P):
@@ -63,8 +63,9 @@ def mauer(pts, h=9.0, d=2.6, turm=55.0, col=KALK):
     return g
 
 
-def haus(w=1.0, d=1.0, h=0.5, hof=False, stock2=False):
-    """Einheitshaus (wird je Exemplar gleichmaessig skaliert): Flachdach mit Bruestung, kleine dunkle Fenster, Tuer; optional Innenhof / Aufbau."""
+def haus(w=1.0, d=1.0, h=0.5, hof=False, stock2=False, dreh=0.0):
+    """Einheitshaus (wird je Exemplar gleichmaessig skaliert): Flachdach mit Bruestung, kleine dunkle Fenster, Tuer; optional Innenhof / Aufbau.
+    dreh: Drehung um die Hochachse (fest im Netz, weil Exemplare nur verschoben und skaliert werden)."""
     g = Geo(); c = (1.0, 1.0, 1.0); dk = (0.20, 0.17, 0.14)
     g.box((-w / 2, -d / 2, -0.6), (w / 2, d / 2, h), c)
     for (a, b) in (((-w / 2, -d / 2), (w / 2, -d / 2 + 0.03)), ((-w / 2, d / 2 - 0.03), (w / 2, d / 2)), ((-w / 2, -d / 2), (-w / 2 + 0.03, d / 2)), ((w / 2 - 0.03, -d / 2), (w / 2, d / 2))):
@@ -74,29 +75,51 @@ def haus(w=1.0, d=1.0, h=0.5, hof=False, stock2=False):
     for sx in (-0.25, 0.2):
         g.box((w * sx, -d / 2 - 0.004, h * 0.55), (w * sx + 0.06, -d / 2, h * 0.55 + 0.09), dk); g.box((w / 2, d * sx, h * 0.55), (w / 2 + 0.004, d * sx + 0.06, h * 0.55 + 0.09), dk)
     g.box((-0.04, -d / 2 - 0.004, 0.0), (0.05, -d / 2, 0.19), dk)
+    if dreh:
+        from innen import put
+        g2 = Geo(); put(g2, g, 0, 0, 0, dreh); return g2
     return g
 
 
-HAUSTYPEN = [dict(w=1.0, d=0.8, h=0.42), dict(w=0.8, d=1.0, h=0.55, stock2=True), dict(w=1.0, d=1.0, h=0.40, hof=True), dict(w=1.0, d=0.7, h=0.62, stock2=True)]
+# Hausformen (Verhaeltnisse je Einheit Grundmass): niedrig, mit Aufbau, Hofhaus, hoch und schmal, lang, grosses Hofhaus mit Aufbau, Wuerfel
+_FORMEN = [dict(w=1.0, d=0.8, h=0.36), dict(w=0.8, d=1.0, h=0.52, stock2=True), dict(w=1.0, d=1.0, h=0.40, hof=True), dict(w=0.7, d=0.75, h=0.82, stock2=True),
+           dict(w=1.35, d=0.6, h=0.34), dict(w=1.0, d=0.9, h=0.55, hof=True, stock2=True), dict(w=0.8, d=0.8, h=0.60)]
+_DREH = (0.0, 0.33, -0.42, 0.79)
+HAUSTYPEN = [dict(f, dreh=dr) for f in _FORMEN for dr in _DREH]
 
 
 def haeuser(seed=5):
-    """-> Liste von Exemplarfeldern je Haustyp: [x, y, z, groesse, r, g, b]."""
-    rng = np.random.default_rng(seed); out = [[] for _ in HAUSTYPEN]
-    xs = np.arange(-900, 300, 10.5); ys = np.arange(-950, 420, 10.5); X, Y = np.meshgrid(xs, ys); X = X + rng.uniform(-1.6, 1.6, X.shape); Y = Y + rng.uniform(-1.6, 1.6, Y.shape)
+    """-> Liste von Exemplarfeldern je Haustyp: [x, y, z, groesse, r, g, b].
+    Unregelmaessig gestreut (kein Raster): Grundmasse von 6 bis 20 m, Hoehen von 2 bis 12 m, vier Drehungen; gewundene Gassen bleiben frei.
+    Oberstadt (Westhuegel): grosse Hofhaeuser, weiter gestellt; Unterstadt, Ophel und Vorstadt: klein und dicht. Einzelne Haeuser sind ANNAHME."""
+    rng = np.random.default_rng(seed); out = [[] for _ in HAUSTYPEN]; n = 26000
+    X = rng.uniform(-900, 300, n); Y = rng.uniform(-950, 420, n)
     s_, n_ = drin(X, Y, STADT_S), drin(X, Y, STADT_N); pal = drin(X, Y, np.array(PALAST)); frei = ~L.in_plattform(X, Y, -24.0) & ~pal
     for P in (SILOAH, BETHESDA): frei &= ~drin(X, Y, np.array(P))
     (ax, ay), (bx, by) = L.SW, L.SO; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
-    frei &= ~((((X - ax) * u[1] - (Y - ay) * u[0]) < 100.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) > -12.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) < lg + 12.0) & (Y < ay + 20))   # Vorplatz der Suedtreppen bleibt frei
+    frei &= ~((((X - ax) * u[1] - (Y - ay) * u[0]) < 58.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) > -12.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) < lg + 12.0) & (Y < ay + 20))    # Vorplatz der Suedtreppen bleibt frei
     (ax, ay), (bx, by) = L.SW, L.NW; u = np.array([bx - ax, by - ay]); lg = float(np.linalg.norm(u)); u /= lg
-    frei &= ~((-((X - ax) * (-u[1]) + (Y - ay) * u[0]) < 30.0) & (((X - ax) * u[0] + (Y - ay) * u[1]) > -60.0) & (X < ax + 5))                                                # Talstrasse vor der Westmauer
-    ix = (np.arange(len(xs))[None, :] % 7 == 3) | (np.arange(len(ys))[:, None] % 9 == 4)                           # Gassenraster (schematisch)
-    ok = (s_ | n_) & frei & ~ix & (rng.random(X.shape) < 0.93); X, Y = X[ok], Y[ok]; Z = _z(X, Y)
-    ober = X < -330                                                                                               # Westhuegel = Oberstadt: groessere Hofhaeuser
-    for x, y, z, ob in zip(X, Y, Z, ober):
-        k = (2 if rng.random() < 0.6 else 1) if ob else int(rng.choice([0, 1, 3, 0])); gr = rng.uniform(10.5, 12.5) if ob else rng.uniform(8.0, 10.5)
-        t = rng.uniform(0.86, 1.0); c = (KALK[0] * t * 1.08, KALK[1] * t * 1.08, KALK[2] * t * rng.uniform(1.0, 1.1)); out[k].append((x, y, z, gr, *c))
-    return [np.array(o, np.float32) for o in out]
+    wd = (X - ax) * (-u[1]) + (Y - ay) * u[0]; sw = (X - ax) * u[0] + (Y - ay) * u[1]; frei &= ~((wd > -5.0) & (wd < 30.0) & (sw > -60.0) & (sw < lg + 40.0))                # Talstrasse vor der Westmauer (wd = Abstand westlich der Mauer)
+    # gewundene Gassen: Nulllinien zweier verbogener Wellenfelder bleiben frei
+    f1 = np.sin(X / 23.0 + 1.9 * np.sin(Y / 61.0) + 0.7 * np.sin(Y / 17.0)); f2 = np.sin(Y / 27.0 + 1.7 * np.sin(X / 53.0) + 0.6 * np.sin(X / 19.0))
+    gasse = (np.abs(f1) < 0.11) | (np.abs(f2) < 0.10)
+    ok = (s_ | n_) & frei & ~gasse; X, Y = X[ok], Y[ok]; ober = X < -330
+    gr = np.where(ober, rng.uniform(9.0, 20.0, len(X)), np.exp(rng.normal(math.log(8.6), 0.26, len(X))).clip(5.5, 15.0))
+    px, py, pr = [], [], []; gitter = {}
+    for i in np.argsort(-gr * rng.uniform(0.6, 1.0, len(gr))):                                                    # grosse zuerst, kleine fuellen die Luecken
+        x, y, r = X[i], Y[i], gr[i] * 0.56; cx, cy = int(x // 12), int(y // 12); frei_ = True
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                for j in gitter.get((cx + dx, cy + dy), ()):
+                    if (px[j] - x) ** 2 + (py[j] - y) ** 2 < (pr[j] + r + (1.2 if ober[i] else 0.5)) ** 2: frei_ = False; break
+                if not frei_: break
+            if not frei_: break
+        if not frei_: continue
+        gitter.setdefault((cx, cy), []).append(len(px)); px.append(x); py.append(y); pr.append(r)
+        f = int(rng.choice((2, 5, 5, 1, 6), p=(0.34, 0.30, 0.12, 0.14, 0.10))) if ober[i] else int(rng.choice(7, p=(0.26, 0.18, 0.10, 0.12, 0.14, 0.04, 0.16)))
+        k = f * len(_DREH) + int(rng.integers(len(_DREH))); t = rng.uniform(0.80, 1.0) * (1.06 if rng.random() < 0.12 else 1.0)
+        c = (KALK[0] * t * 1.08, KALK[1] * t * 1.08, KALK[2] * t * rng.uniform(0.98, 1.12)); z = float(_z(x, y)); out[k].append((x, y, z, gr[i] * (0.82 if f == 4 else 1.0), *c))
+    return [np.array(o, np.float32).reshape(-1, 7) for o in out]
 
 
 def sonderbauten():
@@ -129,7 +152,7 @@ def baum():
 def baeume(seed=9, n=5200):
     """Oelbaumhaine am Oelberg und in den Taelern (dichter Bestand bis 70 n. Chr., Bell. 6,5-8), Gaerten im Norden."""
     rng = np.random.default_rng(seed); X = rng.uniform(190, 1500, n * 3); Y = rng.uniform(-1300, 1200, n * 3)
-    dichte = np.clip((X - 230) / 250.0, 0, 1) * (0.55 + 0.45 * np.sin(X / 61.0) * np.cos(Y / 47.0)); ok = rng.random(len(X)) < dichte; X, Y = X[ok][:n], Y[ok][:n]
+    dichte = np.clip((X - 205) / 140.0, 0, 1) * (0.55 + 0.45 * np.sin(X / 61.0) * np.cos(Y / 47.0))                # Haine schon im Talgrund des Kidron; ok = rng.random(len(X)) < dichte; X, Y = X[ok][:n], Y[ok][:n]
     X2 = rng.uniform(-1000, 150, 1500); Y2 = rng.uniform(300, 1100, 1500); ok = ~drin(X2, Y2, STADT_N) & ~L.in_plattform(X2, Y2, -60); X = np.concatenate([X, X2[ok]]); Y = np.concatenate([Y, Y2[ok]])
     Z = _z(X, Y); gr = rng.uniform(4.5, 7.5, len(X)); t = rng.uniform(0.8, 1.1, len(X))
     return np.stack([X, Y, Z - 0.2, gr, 0.42 * t, 0.50 * t, 0.36 * t], 1).astype(np.float32)

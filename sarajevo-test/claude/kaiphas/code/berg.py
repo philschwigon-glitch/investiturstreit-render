@@ -57,6 +57,10 @@ def gelaende(x0, x1, y0, y1, step, seed=3, loch=None, glatt=1):
     ost = np.clip((X - 330.0) / 160.0, 0, 1)[..., None] * np.clip(0.75 + 0.3 * np.sin(X / 37.0) * np.cos(Y / 29.0), 0, 1)[..., None]
     C = C * (1 - 0.65 * ost) + hain * 0.65 * ost
     C = C * (1 - steil[..., None]) + fels * steil[..., None]; C *= (1 + 0.05 * nz[..., None])
+    # Lesbarkeit der Haenge (Rueckmeldung 17 e): Terrassenmauern als dunkle Hoehenlinien alle 4 m, darueber ein heller Absatz; Talgrund des Kidron gruener
+    neig = np.clip((np.hypot(gx, gy) - 0.10) * 5.0, 0, 1); ph = (Z / 4.0 + 0.35 * nz) % 1.0
+    C = C * (1 - 0.26 * neig * (ph < 0.16))[..., None]; C = C * (1 + 0.07 * neig * ((ph > 0.16) & (ph < 0.42)))[..., None]
+    grund = (np.exp(-((X - 255.0 - 0.10 * (Y + 100.0)) / 34.0) ** 2) * np.clip((-Z - 30.0) / 20.0, 0, 1))[..., None]; C = C * (1 - 0.55 * grund) + np.array((0.36, 0.44, 0.25)) * 0.55 * grund
     i, j = np.meshgrid(np.arange(len(ys) - 1), np.arange(len(xs) - 1), indexing="ij"); i, j = i.ravel(), j.ravel()
     if loch is not None:
         a0, a1, b0, b1 = loch; drin = (xs[j] >= a0 - 1e-6) & (xs[j + 1] <= a1 + 1e-6) & (ys[i] >= b0 - 1e-6) & (ys[i + 1] <= b1 + 1e-6); i, j = i[~drin], j[~drin]
