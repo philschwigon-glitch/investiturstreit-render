@@ -206,7 +206,11 @@ class Menge:
         self.tint = (np.where(frau[:, None], np.array(G.FARBEN + G.NATUR[:2])[rng.integers(len(G.FARBEN) + 2, size=N)], np.array(G.NATUR)[rng.integers(len(G.NATUR), size=N)]) * rng.uniform(0.90, 1.04, (N, 1))).astype(np.float32)
         self.gr = np.where(kind, rng.uniform(0.60, 0.78, N), np.where(frau, rng.uniform(0.97, 1.03, N), rng.uniform(0.95, 1.04, N))); self.kenn = np.arange(1, N + 1, dtype=np.float32)
         self.w_v = self.r_v[self.w_ring]; v = np.abs(self.w_v)
-        self.w_schritt = self.gr[:ng] * (0.55 + 0.75 * np.abs(v))                                                        # Weg je Doppelschritt
+        # Rueckmeldung 31, P5: niemand geht im Gleichschritt - eigene Schrittlaenge je Mensch (+-13 %) und ein Tempo, das langsam um das Mittel
+        # schwankt (+-12 bis 24 %, Periode 9-18 s). Der Weg bleibt eine geschlossene Formel der Zeit, die Gangphase folgt dem Weg (kein Rutschen).
+        r5 = np.random.default_rng(977)                                                                                  # eigener Zufall: die uebrige Aufstellung bleibt, wie sie war
+        self.w_schritt = self.gr[:ng] * (0.55 + 0.75 * np.abs(v)) * r5.uniform(0.87, 1.13, ng)                           # Weg je Doppelschritt
+        self.w_ta = r5.uniform(0.12, 0.24, ng); self.w_tw = r5.uniform(0.35, 0.70, ng); self.w_tp = r5.uniform(0, 2 * math.pi, ng)
         self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self._raeume()
         self.netze = {}; self._plan = None
 
@@ -240,12 +244,16 @@ class Menge:
                 if e[2] < 4.0: pts.append(e[:2])
         return np.array(pts) if pts else np.zeros((0, 2))
 
+    def _lauf(self, t):
+        """Laufzeit je Gehendem: t plus eine langsame Schwingung (Tempo = 1 + a cos(w t + p), immer > 0)."""
+        return t + self.w_ta / self.w_tw * (np.sin(self.w_tw * t + self.w_tp) - np.sin(self.w_tp))
+
     def orte(self, t, cam=None):
         """-> x, y, Blickwinkel, Gangphase, Schrittweite/4 fuer alle (Gehende zuerst). Reine Funktion von t."""
-        ng = self.ng; x = np.empty(self.n); y = np.empty(self.n); rot = np.empty(self.n); ph = np.zeros(self.n); amp = np.zeros(self.n)
+        ng = self.ng; x = np.empty(self.n); y = np.empty(self.n); rot = np.empty(self.n); ph = np.zeros(self.n); amp = np.zeros(self.n); tl = self._lauf(t)
         hell = np.ones(self.n); seite = [np.ones(self.n) for _ in self.ausweichen]
         for ri, rg in enumerate(self.ringe):
-            m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * t) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * (M - 1); i0 = np.clip(np.floor(f).astype(int), 0, M - 2); i1 = i0 + 1; u = (f - i0)[:, None]
+            m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * tl[m]) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * (M - 1); i0 = np.clip(np.floor(f).astype(int), 0, M - 2); i1 = i0 + 1; u = (f - i0)[:, None]
             p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = self.w_o[m][:, None] * (rg["fb"][i0][:, None] * (1 - u) + rg["fb"][i1][:, None] * u)
             x[m] = p[:, 0] + nr[:, 0] * o[:, 0]; y[m] = p[:, 1] + nr[:, 1] * o[:, 0]; sg = np.sign(self.w_v[m]); rot[m] = np.arctan2(tg[:, 1] * sg, tg[:, 0] * sg); hell[m] = rg["hell"][i0] * (1 - u[:, 0]) + rg["hell"][i1] * u[:, 0]
             for ai, (ax, ay, r1, r2) in enumerate(self.ausweichen):                                                      # feste Seite je Mensch (links oder rechts am Stehenden vorbei): kein Seitenwechsel im Gehen
@@ -257,7 +265,7 @@ class Menge:
             w_ = np.clip(1.0 - (a_ / (r2 * 1.2)) ** 2, 0.0, 1.0) ** 2; sd = np.where(np.abs(b_) > 2.5 * r1, np.where(b_ >= 0, 1.0, -1.0), seite[ai][:ng]); falsch = (sd * b_ < 0); bn = sd * (np.sqrt(b_ ** 2 + (r1 * 1.08) ** 2 * w_) - np.abs(b_) + falsch * 2 * np.abs(b_) * np.minimum(1.0, w_ * 4.0))
             x[:ng] += -cy * bn; y[:ng] += cx * bn
         self._hell = hell
-        ph[:ng] = self.w_ph0 + 2 * math.pi * np.abs(self.w_v) * t / self.w_schritt; amp[:ng] = self.w_schritt / 4.0
+        ph[:ng] = self.w_ph0 + 2 * math.pi * np.abs(self.w_v) * tl / self.w_schritt; amp[:ng] = self.w_schritt / 4.0
         x[ng:] = self.s_p[:, 0]; y[ng:] = self.s_p[:, 1]; rot[ng:] = self.s_rot
         return x, y, rot, ph, amp
 
