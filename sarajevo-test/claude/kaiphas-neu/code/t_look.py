@@ -24,7 +24,9 @@ EINST = [(-40, -60, 40, 1250, 316, 12, 32),      # 0 Totale von Suedosten
          (-545, 40, 60, 420, 250, 26, 34),         # 4 Golgatha vor der Mauer
          (-620, -500, 80, 600, 20, 24, 34),        # 5 Oberstadt, Palast, Haus des Kaiphas
          (150, 40, 30, 900, 285, 14, 34),          # 6 vom Oelberg: Gethsemane, Kidron, Tempel
-         (250, 95, 20, 560, 268, 13, 36)]          # 7 Nacht: Fackelzug zum Garten
+         (250, 95, 20, 560, 268, 13, 36),          # 7 Nacht: Fackelzug zum Garten
+         (95, -165, 39, 75, 200, 28, 40),          # 8 Markt vor der Koenigshalle
+         (62, 8, 46, 85, 255, 35, 40)]             # 9 Altar, Schlachtplatz, Vorhalle
 
 class Look:
     name = "look"; DUR = len(EINST); out = "look.mp4"

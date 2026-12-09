@@ -20,7 +20,7 @@ KAIPHAS = (-545.0, -625.0)                    # Annahme (Ueberlieferung: Zionsbe
 PALAST = (-745.0, -520.0, -650.0, -205.0)     # x0, y0, x1, y1 Palast des Herodes / Praetorium (Lage: Zitadelle und suedlich davon)
 
 STEIN = np.array([0.86, 0.81, 0.72]); STEIN_D = np.array([0.72, 0.67, 0.58]); MARMOR = np.array([0.97, 0.96, 0.93])
-GOLD = np.array([0.93, 0.64, 0.20]); PFLASTER = np.array([0.80, 0.77, 0.70]); ERDE = np.array([0.52, 0.46, 0.36])
+GOLD = np.array([0.93, 0.64, 0.20]); FEUER0 = np.array([1.0, 0.55, 0.18]); HOLZ = np.array([0.42, 0.30, 0.19]); PFLASTER = np.array([0.80, 0.77, 0.70]); ERDE = np.array([0.52, 0.46, 0.36])
 
 _rng = np.random.default_rng(30)
 
@@ -62,6 +62,7 @@ def dist_linie(x, y, L):
 def kisten(g, cx, cy, hx, hy, ang, z0, z1, col, emi=0.0, boden=False):
     """Viele gedrehte Quader auf einmal. Mitte (cx, cy), halbe Seiten (hx, hy), Winkel ang (Bogenmass, gegen den Uhrzeiger)."""
     cx, cy, hx, hy, ang, z0, z1 = [np.atleast_1d(np.asarray(a, float)) for a in (cx, cy, hx, hy, ang, z0, z1)]
+    if len(cx) == 0: return g
     n = max(len(a) for a in (cx, cy, hx, hy, ang, z0, z1))
     cx, cy, hx, hy, ang, z0, z1 = [np.broadcast_to(a, (n,)) for a in (cx, cy, hx, hy, ang, z0, z1)]
     c, s = np.cos(ang), np.sin(ang); V = np.zeros((n, 8, 3))
@@ -276,6 +277,15 @@ def tempelberg(g):
     for i, (hw, zt) in enumerate(((16 * E, 0.55), (15 * E, 3.2), (14 * E, 4.75))): T.kiste(g, ax - hw, -hw, ZA - 0.1, ax + hw, hw, ZA + zt, MARMOR * (0.90 + 0.02 * i))
     for sx in (-1, 1):
         for sy in (-1, 1): T.kiste(g, ax + sx * 14 * E - 0.5, sy * 14 * E - 0.5, ZA + 4.75, ax + sx * 14 * E + 0.5, sy * 14 * E + 0.5, ZA + 5.3, MARMOR * 0.94)
+    T.kiste(g, ax - 15 * E - 0.04, -15 * E - 0.04, ZA + 2.3, ax + 15 * E + 0.04, 15 * E + 0.04, ZA + 2.42, (0.60, 0.12, 0.10))      # roter Strich in halber Hoehe (Middot 3:1)
+    T.kiste(g, ax - 3.0, -3.0, ZA + 4.75, ax + 3.0, 3.0, ZA + 5.2, (0.16, 0.12, 0.10)); T.kiste(g, ax - 2.0, -2.0, ZA + 5.2, ax + 2.0, 2.0, ZA + 5.9, FEUER0, 3.0)   # Holzstoss und Feuer
+    bx, by = T.P(ax - 16 * E - 6.0, -7.0)                                                              # Becken (Kijor) zwischen Vorhalle und Altar, nach Sueden versetzt
+    g.revolve([(1.0, ZA), (0.7, ZA + 0.7), (1.5, ZA + 1.3), (1.6, ZA + 1.7)], 12, (0.62, 0.42, 0.20), center=(bx, by, 0)); g.revolve([(1.45, ZA + 1.6), (0.05, ZA + 1.62)], 12, (0.25, 0.38, 0.48), center=(bx, by, 0), smooth=False)
+    for i in range(8):                                                                               # Schlachtplatz noerdlich des Altars: Tische, niedrige Pfeiler, Ringe
+        T.kiste(g, ax - 9 + 2.6 * i, 14.0, ZA, ax - 7.6 + 2.6 * i, 15.0, ZA + 0.85, MARMOR * 0.97)
+        T.kiste(g, ax - 8.6 + 2.6 * i, 18.0, ZA, ax - 8.0 + 2.6 * i, 18.6, ZA + 1.6, MARMOR * 0.9); T.kiste(g, ax - 8.9 + 2.6 * i, 17.7, ZA + 1.6, ax - 7.7 + 2.6 * i, 18.9, ZA + 1.85, (0.35, 0.24, 0.15))
+    rx, ry = np.meshgrid(ax - 8 + np.arange(6) * 3.2, 21.5 + np.arange(4) * 2.4); cx, cy = T.P(rx.ravel(), ry.ravel()); kisten(g, cx, cy, 0.22, 0.22, TA, ZA, ZA + 0.12, (0.30, 0.28, 0.26))
+    T.kiste(g, ax - 7.5, -14 * E - 19.5, ZA, ax - 6.0, -14 * E - 17.6, ZA + 0.85, MARMOR); T.kiste(g, ax + 6.0, -14 * E - 19.5, ZA, ax + 7.5, -14 * E - 17.6, ZA + 0.85, (0.78, 0.80, 0.84))   # Marmor- und Silbertisch an der Rampe
     r0 = np.array([T.P(ax - 4.2, -14 * E), T.P(ax + 4.2, -14 * E), T.P(ax + 4.2, -14 * E - 16.8), T.P(ax - 4.2, -14 * E - 16.8)])
     rt = np.array([[*r0[0], ZA + 4.75], [*r0[1], ZA + 4.75], [*r0[2], ZA], [*r0[3], ZA]]); rb = rt.copy(); rb[:, 2] = ZA - 0.1
     g.quads(np.array([rt, [rb[0], rt[0], rt[3], rb[3]], [rt[1], rb[1], rb[2], rt[2]]]), MARMOR * 0.93)
@@ -292,7 +302,9 @@ def tempelberg(g):
     T.kiste(g, xv + 0.3, -13 * E, ZH, xv + 0.7, 13 * E, ZH + 43 * E, MARMOR * 0.97)                      # Rahmen des Eingangs
     T.kiste(g, xv + 0.3, -8 * E, ZH + 76 * E, xv + 0.6, 8 * E, ZH + 90 * E, (0.10, 0.08, 0.06))          # Fenster ueber dem Eingang
     for sgn in (-1, 1): T.kiste(g, xh, sgn * 50 * E - 0.3 * (sgn < 0), ZH + 2, xv, sgn * 50 * E + 0.3 * (sgn > 0), HT - 3.5, GOLD * 0.9, 0.06)   # Gold an den Flanken der Vorhalle
-    T.kiste(g, xv + 0.7, -10 * E, ZH, xv + 0.85, 10 * E, ZH + 40 * E, (0.07, 0.05, 0.04))                 # Eingang 20 x 40 Ellen
+    T.kiste(g, xv + 0.7, -10 * E, ZH, xv + 0.85, 10 * E, ZH + 40 * E, (0.42, 0.28, 0.09))                 # offene Vorhalle: Blick auf die Goldwand (im Schatten)
+    T.kiste(g, xv + 0.85, -5 * E, ZH, xv + 0.95, 5 * E, ZH + 20 * E, (0.30, 0.16, 0.42))                  # Vorhang (blau, purpur, scharlach, weiss) – vereinfacht
+    T.kiste(g, xv + 0.95, -5 * E, ZH + 13 * E, xv + 1.0, 5 * E, ZH + 14.2 * E, (0.62, 0.12, 0.10)); T.kiste(g, xv + 0.95, -5 * E, ZH + 6 * E, xv + 1.0, 5 * E, ZH + 7.2 * E, (0.20, 0.28, 0.62))                 # Eingang 20 x 40 Ellen
     for yy in (-36, -20, 20, 36): T.kiste(g, xv + 0.3, yy * E - 1.1, ZH, xv + 0.9, yy * E + 1.1, HT - 5, MARMOR)
     # Antonia an der Nordwestecke (Groesse angenommen)
     N, Ln = kante(NW, NO)
@@ -376,12 +388,40 @@ def golgatha(g, G):
     R = Rahmen((x - 42, y + 6), 0.0); zg = float(G.h(x - 42, y + 6))
     R.kiste(g, -7, -5, zg - 3, 7, 5, zg + 3.6, fels * 0.97); R.kiste(g, 7, -0.9, zg, 7.25, 0.9, zg + 1.7, (0.06, 0.05, 0.05))
 
+def markt(g, seed=21):
+    """Markt im Tempel: Wechslertische, Taubenkaefige, Schafpferche, Rinder – vor und in der Koenigshalle (meistvertretene Lage;
+    Rinder und Schafe nennt nur Johannes 2,14). Form von Tischen und Kaefigen ist nicht ueberliefert."""
+    r = np.random.default_rng(seed); R, L = kante(SW, SO); Z = HOF + 0.03
+    xs = np.arange(34, L - 34, 4.4)
+    for yy, col in ((40.5, HOLZ), (44.5, HOLZ * 1.1)):                                                 # zwei Reihen Tische vor den Saeulen
+        k = r.random(len(xs)) < 0.7; cx, cy = R.P(xs[k], np.full(k.sum(), yy)); n = len(cx)
+        kisten(g, cx, cy, 0.95, 0.42, R.a, Z + 0.72, Z + 0.80, (col[None] * (0.9 + 0.2 * r.random(n))[:, None]).astype(np.float32)); kisten(g, cx, cy, 0.8, 0.3, R.a, Z, Z + 0.72, HOLZ * 0.7)
+        kk = r.random(n) < 0.55; kisten(g, cx[kk], cy[kk], 0.22, 0.16, R.a, Z + 0.80, Z + 0.86, (0.78, 0.74, 0.62))   # Muenzen (hell)
+        kisten(g, cx, cy, 1.5, 1.3, R.a, Z + 2.5, Z + 2.58, (np.array([[0.80, 0.74, 0.60], [0.66, 0.50, 0.38], [0.72, 0.68, 0.60]])[r.integers(0, 3, n)]).astype(np.float32))   # Sonnensegel
+        for dx, dy in ((-1.4, -1.2), (1.4, -1.2), (-1.4, 1.2), (1.4, 1.2)):
+            px, py = R.P(xs[k] + dx, np.full(k.sum(), yy) + dy); kisten(g, px, py, 0.05, 0.05, R.a, Z, Z + 2.5, HOLZ * 0.8)
+    for x0 in np.arange(40, L - 50, 31.0):                                                             # Taubenkaefige gestapelt
+        ux = x0 + r.uniform(0, 3, 9); uy = 49.5 + r.uniform(0, 1.6, 9); cx, cy = R.P(ux, uy); st = r.integers(1, 4, 9)
+        for lv in range(3):
+            m = st > lv; kisten(g, cx[m], cy[m], 0.32, 0.26, R.a, Z + 0.42 * lv, Z + 0.40 + 0.42 * lv, HOLZ * 1.25); kisten(g, cx[m], cy[m], 0.13, 0.10, R.a + 0.4, Z + 0.42 * lv + 0.40, Z + 0.40 + 0.42 * lv + 0.012, (0.90, 0.90, 0.88))
+    pf = []
+    for x0 in np.arange(52, L - 60, 31.0):                                                             # Pferche mit Schafen, daneben einzelne Rinder
+        a0, b0, a1, b1 = x0, 53.0, x0 + 9.0, 60.0; pf.append((a0, b0, a1, b1))
+        for (p, q, u, v) in ((a0, b0, a1, b0 + 0.12), (a0, b1 - 0.12, a1, b1), (a0, b0, a0 + 0.12, b1), (a1 - 0.12, b0, a1, b1)): R.kiste(g, p, q, Z + 0.55, u, v, Z + 0.95, HOLZ)
+        m = 14; ux = r.uniform(a0 + 0.8, a1 - 0.8, m); uy = r.uniform(b0 + 0.8, b1 - 0.8, m); cx, cy = R.P(ux, uy)
+        kugeln(g, cx, cy, np.full(m, Z + 0.55), np.full(m, 0.48), np.full(m, 0.36), (np.array([0.86, 0.83, 0.76])[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32), seg=6, ringe=3)
+        hx, hy = R.P(ux + 0.45 * np.cos(ux * 7), uy + 0.45 * np.sin(ux * 7)); kugeln(g, hx, hy, np.full(m, Z + 0.72), np.full(m, 0.17), np.full(m, 0.15), (0.28, 0.24, 0.20), seg=5, ringe=3)
+        ox, oy = R.P(np.array([x0 + 12.0, x0 + 14.6]), np.array([56.0, 57.5])); kisten(g, ox, oy, 1.0, 0.36, R.a + r.uniform(-0.4, 0.4, 2), Z + 0.55, Z + 1.35, (0.40, 0.27, 0.18))
+        kisten(g, ox, oy, 0.9, 0.08, R.a, Z, Z + 0.55, (0.34, 0.23, 0.16))
+    return pf
+
 def menge(g, G, n=5200, seed=7):
     """Festpilger im Hof der Heiden (statisch, fuer Standbilder) und Soldaten auf den Hallendaechern (rot)."""
     r = np.random.default_rng(seed); x = r.uniform(-160, 230, n * 3); y = r.uniform(-240, 280, n * 3); T = Rahmen((0, 0), TA)
     ok = inpoly(x, y, PLATT) & (dist_linie(x, y, np.concatenate([PLATT, PLATT[:1]])) > 19)
     xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; ok &= ~((xl > -38) & (xl < 174) & (np.abs(yl) < 57))
     Rs, Ls = kante(SW, SO); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; ok &= ys > 41
+    xs_ = (x - SW[0]) * Rs.c + (y - SW[1]) * Rs.s; ok &= ~((ys > 47) & (ys < 62)) | (r.random(len(x)) < 0.0)
     dichte = 0.35 + 0.65 * (ys < 150) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
     x, y = x[ok][:n], y[ok][:n]; figuren(g, x, y, np.full(len(x), HOF), r)
     # Soldaten: Dachkante der Hallen (innen), alle ~5 m
@@ -445,7 +485,7 @@ class Stadt:
         g = Geo(); rauch(g); self.m_rauch = R.mesh(g)
         self.m_volk = None
         if menschen:
-            g = Geo(); self.zahl = menge(g, G); self.m_volk = R.mesh(g)
+            g = Geo(); self.zahl = menge(g, G); markt(g); self.m_volk = R.mesh(g)
 
     def netze(self): return [m for m in (self.m_gel, self.m_bau, self.m_haus, self.m_baum, self.m_volk) if m is not None]
 
