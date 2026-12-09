@@ -37,6 +37,13 @@ Entschieden (Rückmeldung 11): Maßstab ist **Fassung 2** (`ausgabe/testfahrt.mp
 Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
+
+**Rückmeldung 29, Paket A (M1–M5): im Code, Commit 41edb7e; 720p-Prüfversion läuft/lief auf Vast (Vertrag 64920121, Label
+kaiphas-r29a – nach dem Holen zerstören, Liste über `/api/v1/instances/` prüfen).** Umsetzung und Abweichungen in
+`quellen/entscheidungen.md` (Abschnitt Rückmeldung 29). Lokal nur an Kontrollblättern geprüft; Flimmermaß nach R29 (Heiligtum < 3 %,
+Südmauer < 10 %) und Bewegung erst an der Vast-Datei messbar. Danach: Meldung mit Commit, Messwerten, Kontaktbogen der Ankerwörter;
+Paket B (M6–M8, S1–S4) erst nach Freigabe, dann N1 (Subpixel-Versatz fehlt noch, Schalter `MB=1`), dann C.
+Mengenprüfung der echten Szene: `python3 werkzeug/pruef_c00.py` (dauert rund 4 min).
 - **Laufende Arbeit: Rückmeldung 28** (wörtlich `quellen/rueckmeldung-28.md`, Umsetzung `quellen/entscheidungen.md`).
   - Punkt 1 (Ton ab 0:00) umgesetzt: `VOR = 0` in `code/c00_hof.py`, Videozeit = Tonzeit, Länge 87,6 s. Einstieg 0–15,4 s neu
     (Tor 0–2,6 s, Steigflug, Tal, Dachkante 11,8 s, „edge“ 15,42 s). `werkzeug/pruefversion.sh` ohne Tonverzögerung.

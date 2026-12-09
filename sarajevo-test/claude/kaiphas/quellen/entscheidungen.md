@@ -189,3 +189,20 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   ist), sondern aus dem gemessenen Tiefenbild jedes Bildes (40 % des kleinsten Abstands, höchstens 20 m). Kostet eine zweite Rechnung je
   Bild, schneidet aber nie etwas ab und ist ebenfalls reine Funktion von t.
 
+- M1 Umsetzung: Bild 1 in der Luft südwestlich, 36 m hoch, Blick auf die Südmauer mit Vorplatz, Stufen und Hulda-Toren, darüber die
+  Königliche Halle. Bis 3,7 s über die Dachkante, bei „packed“ (4,62 s) Sturz auf 15 m, bei „barely“ (5,32 s) in 2,8 m Höhe im Gedränge,
+  dann in Kopfhöhe (2,45 m) durch die Menge. Abweichung: Die Sonne steht um diese Stunde im Osten; beim Anflug aus Südwest steht sie
+  rechts außerhalb des Bildes, Gegenlicht gibt es erst im Hof. Der Sturz 38 m → 2,8 m in 1,6 s ist steil; flacher ginge nur, wenn
+  „packed“ schon in der Luft fiele.
+- M3 Umsetzung: Kaiphas steht im Strom (Weg A läuft auf 16 m gerade an ihm vorbei, jeder Gehende weicht seitlich mit fester Seite aus,
+  kein Seitenwechsel, kleinster Abstand 2,05 m). Kamera 17,6–26,7 s in 2,0–2,3 m Höhe, 5–6 m von ihm, Bogen 60°; vor 27 s bleibt der
+  Blick unter der Dachkante (kein Posten). Die Wochenleiste liegt bei 13–18 s noch über dem Bild (S1, Paket B).
+- M4 Umsetzung: Die Tore lagen im Modell hinter der geböschten Mauerhaut; jetzt Lücken in der Quadermauer, Laibung, Sturz, dunkler Gang.
+  Ströme als offene Wege zwischen Schächten und Hallen (A–C Südhof, N1–N3 Nordhof), Pilger auf Vorplatz und Stufen (`Torwege`).
+  ERSCHLOSSEN: Beide Tore werden in beide Richtungen benutzt (Middot 2,2: hinein rechts, hinaus links; welche Tür dabei welche war,
+  sagt die Quelle nicht; Rückmeldung 29 verlangt selbst Ströme hinein am Doppeltor).
+- M5 Umsetzung: Blende in die Kammer 0,25 s, heraus 0,7 s; Tür öffnet 43,4–43,96 s; Abflug zur Antonia mit gedrehtem Blick statt
+  Zwischenzielen (höchstens 26°/s, 50 m/s); Schatten als eine stetige nahe Karte (kein Umschalten, das war der Lichtblitz).
+- Prüfung der Menge an der echten Szene: `werkzeug/pruef_c00.py` (das alte `pruef_menge.py` prüft nur die Testfahrt). Ergebnis: keine
+  sichtbaren Sprünge, in Kopfhöhe niemand näher als 0,8 m an der Kamera. Offen: Im Westschacht (x −70, y −185…−201) überlagern sich
+  einzelne Gehende zweier Ströme (2–8 Paare unter 0,4 m, kleinster Abstand 0,15 m), im Dunkel des Schachts.
