@@ -32,9 +32,9 @@ YEARS = [(1949, 129245), (1950, 197788), (1951, 165648), (1952, 182393), (1953, 
 PICS = [(76.5, 78.7), (100.3, 107.6), (109.7, 115.4), (134.1, 140.5), (152.6, 157.3), (161.0, 167.4), (181.2, 201.1), (211.3, 217.1)]
 # Rueckmeldung 7, Block 4: die zwei Stufen in Berlin als Bilder (erst Stacheldraht, dann Mauer), genau auf die Saetze 254,4 / 258,4.
 # Die Bilder gibt es erst nach Freigabe des Nutzers (Higgsfield); solange sie fehlen, bleibt die Szene wie bisher.
-STUFEN = [("stacheldraht", 254.4, 258.3, "FIRST: BARBED WIRE"), ("mauerbau", 258.3, 264.0, "THEN: THE WALL")]
+STUFEN = [("stacheldraht", 254.4, 258.3, "FIRST: BARBED WIRE"), ("mauerbau", 258.3, 262.6, "THEN: THE WALL")]
 STUFEN = [x for x in STUFEN if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bilder", x[0] + ".png"))]
-if len(STUFEN) == 2: PICS.append((254.4, 264.0))
+if len(STUFEN) == 2: PICS.append((254.4, 262.6))
 # Staedte zur Orientierung (Name, Ort); die ersten acht von EAST sind die Orte mit Panzern 1953
 CITIES = [("Hamburg", (9.99, 53.55)), ("Hanover", (9.73, 52.37)), ("Cologne", (6.96, 50.94)), ("Frankfurt", (8.68, 50.11)), ("Munich", (11.58, 48.14)),
           ("Berlin", (13.40, 52.52)), ("Leipzig", (12.37, 51.34)), ("Dresden", (13.74, 51.05))]
