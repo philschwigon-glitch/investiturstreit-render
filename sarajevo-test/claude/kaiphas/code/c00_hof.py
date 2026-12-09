@@ -256,6 +256,7 @@ class Szene:
                      124, (-2, -7, -11, -13, -15, -19, -21), a=0.3, v0=3.0, letzt=(KX, KY, 1.2), uhr=False),
             (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
+    JITTER = True                                    # mehrere Abtastungen je Bild mit versetztem Pixelraster (drei.bild, Rueckmeldung 32)
     VERSCHLUSS = 0.65                                # Belichtung als Anteil der Bilddauer (0,5 = 180 Grad); etwas laenger, damit feine Reihen nicht springen
 
     def _bildweg(self, ta):

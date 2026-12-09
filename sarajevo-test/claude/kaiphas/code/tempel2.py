@@ -61,6 +61,7 @@ def _kante(k):
     a, b = np.array(KANTEN[k], float); d = b - a; lg = float(np.linalg.norm(d)); u = d / lg; return a, b, u, np.array([-u[1], u[0]]), lg
 
 
+PFLASTER_M, SAEULE_M = 20.0, 30.0      # weitere Marken (Rueckmeldung 32): Pflaster 20 + Ton der Platte + 2 x (0 neutral, 1 warm, 2 kuehl); Saeulen 30
 STUFE = 10.0                # Marke im Leuchtkanal: Stufenkoerper - der Shader glaettet Tritt und Setzstufe in der Ferne zu einer Flaeche (Rueckmeldung 31, P1-P3)
 def _mitt(a, b): return tuple((x + y) / 2 for x, y in zip(a, b))
 
@@ -109,17 +110,20 @@ def pflaster(seed=2, feld=0.75):
     ton_p = rng.uniform(0.87, 1.05, nr); warm = rng.random(nr); farbe = np.array(PFLASTER)[None] * ton_p[:, None] * np.where(warm[:, None] < 0.14, np.array([[1.03, 0.97, 0.90]]), np.where(warm[:, None] > 0.90, np.array([[0.96, 0.98, 1.01]]), 1.0))
     X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2); ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2)
     staub = 1.0 + 0.05 * np.sin(X * 0.041 + 1.9 * np.sin(Y * 0.023)) * np.sin(Y * 0.037 + 1.4 * np.sin(X * 0.019 + 1.0)) + 0.025 * np.sin(X * 0.13 + Y * 0.09)
-    ton = (farbe[platte] * staub[..., None])[ok]; X, Y = X[ok], Y[ok]; h = feld / 2
+    # Ton und Faerbung der Platte stehen als Marke im Leuchtkanal, der Shader setzt sie ein und blendet sie in der Ferne auf den Mittelton
+    # (Rueckmeldung 32: Platten unter wenigen Bildpunkten flimmern sonst als Karomuster); in der Farbe bleibt nur der grossflaechige Staub.
+    marke = (PFLASTER_M + ton_p + 2.0 * np.where(warm < 0.14, 1.0, np.where(warm > 0.90, 2.0, 0.0)))[platte][ok]
+    ton = (np.array(PFLASTER)[None, None] * staub[..., None])[ok]; X, Y = X[ok], Y[ok]; h = feld / 2
     Q = np.stack([np.stack([X - h, Y - h, 0 * X], 1), np.stack([X + h, Y - h, 0 * X], 1), np.stack([X + h, Y + h, 0 * X], 1), np.stack([X - h, Y + h, 0 * X], 1)], 1)
-    g.quads(Q, ton); return g
+    g.quads(Q, ton, marke); return g
 
 
 def saeule(seg=14):
     """Einheitssaeule (Hoehe 1): Basis, Schaft mit leichter Schwellung, korinthisches Kapitell (vereinfacht als Kelch), Deckplatte."""
     g = Geo(); r = 0.056
-    g.box((-r * 1.5, -r * 1.5, 0), (r * 1.5, r * 1.5, 0.022), MARMOR)
-    g.revolve([(r * 1.35, 0.022), (r * 1.38, 0.04), (r * 1.12, 0.055), (r * 1.2, 0.07), (r, 0.085), (r * 1.0, 0.35), (r * 0.86, 0.885), (r * 0.92, 0.895), (r * 0.9, 0.91), (r * 1.25, 0.955), (r * 1.42, 0.975)], seg, MARMOR, smooth=True)
-    g.box((-r * 1.55, -r * 1.55, 0.975), (r * 1.55, r * 1.55, 1.0), MARMOR)
+    g.box((-r * 1.5, -r * 1.5, 0), (r * 1.5, r * 1.5, 0.022), MARMOR, SAEULE_M)
+    g.revolve([(r * 1.35, 0.022), (r * 1.38, 0.04), (r * 1.12, 0.055), (r * 1.2, 0.07), (r, 0.085), (r * 1.0, 0.35), (r * 0.86, 0.885), (r * 0.92, 0.895), (r * 0.9, 0.91), (r * 1.25, 0.955), (r * 1.42, 0.975)], seg, MARMOR, SAEULE_M, smooth=True)
+    g.box((-r * 1.55, -r * 1.55, 0.975), (r * 1.55, r * 1.55, 1.0), MARMOR, SAEULE_M)
     return g
 
 

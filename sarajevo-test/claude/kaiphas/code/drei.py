@@ -282,9 +282,14 @@ float pcf(sampler2DShadow tex, vec3 u, float rad, mat2 rot){ float acc = 0.0; fo
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
   float ve_ = ve;
-  if (ve > 9.5) { ve_ = 0.0;                             // Stufen: in der Ferne liegen Tritt und Setzstufe unter wenigen Bildpunkten und flimmern als Streifen -> dort wie EINE Flaeche beleuchten
-    N = normalize(mix(N, vec3(0.0, 0.0, 1.0), smoothstep(0.02, 0.07, length(fwidth(vp)) * pxs))); }
-  vec3 V = normalize(eye - vp);
+  vec3 V = normalize(eye - vp); vec3 vc_ = vc;
+  if (ve > 9.5) { ve_ = 0.0; float fw_ = length(fwidth(vp)) * pxs;      // Marken im Leuchtkanal: Bauteile aus feinen Reihen, die in der Ferne unter wenigen Bildpunkten liegen und flimmern (Rueckmeldung 31, 32)
+    if (ve < 19.5) N = normalize(mix(N, vec3(0.0, 0.0, 1.0), smoothstep(0.02, 0.07, fw_)));                                        // Stufen: Tritt und Setzstufe dort wie EINE Flaeche beleuchten
+    else if (ve < 29.5) { float k = ve - 20.0; float cl = floor(k / 2.0 + 0.001); float tn = k - 2.0 * cl;                         // Pflaster: Ton der Platte (und warm/kuehl) liegt in der Marke; ab etwa 3 Bildpunkten je Platte auf den Mittelton
+      vec3 ti = cl > 1.5 ? vec3(0.96, 0.98, 1.01) : (cl > 0.5 ? vec3(1.03, 0.97, 0.90) : vec3(1.0));
+      vc_ = vc * mix(tn * ti, 0.96 * vec3(1.0002, 0.9938, 0.987), smoothstep(0.25, 0.7, fw_)); }
+    else N = normalize(mix(N, normalize(vec3(V.xy, 0.25)), smoothstep(0.12, 0.40, fw_)));                                          // Saeulen: unter etwa 5 Bildpunkten Breite ein Ton je Saeule statt Licht- und Schattenseite
+  }
   float sunSh = 1.0; float nl0 = dot(N, sunDir);
   if (sunOn + sunOn2 > 0.0) {
     float ra = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); mat2 rot = mat2(cos(ra), -sin(ra), sin(ra), cos(ra));
@@ -332,7 +337,7 @@ void main(){
     }
     L += plc[i] * k;
   }
-  vec3 base = pow(max(mix(vc, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
+  vec3 base = pow(max(mix(vc_, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
   if (korn > 0.0) { float fw = length(fwidth(vp));                                        // in der Ferne liegt das Korn unter Pixelgroesse und funkelt: dort auf den Mittelwert blenden (Rueckmeldung 29)
     float g = mix(vnoise(vp * 1.7), 0.5, smoothstep(0.3, 1.0, fw * 1.7)) * 0.6 + mix(vnoise(vp * 9.0), 0.5, smoothstep(0.3, 1.0, fw * 9.0)) * 0.4; base *= 1.0 + korn * (g - 0.5); }
   float met = clamp(-ve_, 0.0, 1.0); float em = max(ve_, 0.0);
@@ -918,6 +923,15 @@ def bild(scene, t):
         # wenn nichts nah vor der Kamera liegt, mit weit hinausgeschobener Nahgrenze neu rechnen. Reine Funktion von t.
         im = scene.frame(t); nah = scene.nahgrenze(t)
         if nah is None and n <= 1: return im
+    jit = int(os.environ.get("JIT", "4")) if getattr(scene, "JITTER", False) else 1
+    if n <= 1 and jit > 1:
+        # Echtes Anti-Aliasing (Rueckmeldung 32): JIT Abtastungen derselben Zeit mit versetztem Pixelraster (Halton 2,3), gemittelt. JIT=1 schaltet ab.
+        acc = None
+        for k in range(jit):
+            hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(8)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
+            while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
+            scene.versatz = ((hx - 0.5) * 1.5 / QS, (hy - 0.5) * 1.5 / QS); im = scene.frame(t, nah).astype(np.float32); acc = im if acc is None else acc + im
+        scene.versatz = (0.0, 0.0); return (acc / jit + 0.5).astype(np.uint8)
     if n <= 1: return scene.frame(t, nah)
     acc = None
     for k in range(n):
