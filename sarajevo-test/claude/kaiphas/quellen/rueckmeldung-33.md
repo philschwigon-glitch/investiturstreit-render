@@ -73,3 +73,13 @@ Wörtlich: "Hier flimmert der linke Teil des Tempels, und der ganze innere Berei
 - Unsere Gesamtmessung zeigte hier unter 0,1 Prozent, Philipp sieht deutliches Flimmern. Die Messung ist für dieses Problem unbrauchbar. Messung je Kachel (Q1) ist Pflicht, mit Kacheln auf Tempel links (Vorhöfe, Stufen, Mauerkronen) und Innenhof (Pflaster, Menge, Stufen um den inneren Bezirk).
 - Ursachen vermutlich wie Q1: feine Wiederholkanten (Stufenkanten, Brüstungen, Pflasterfugen, kleine Figuren) bei Draufsicht. Gleiche Maßnahmen.
 - Zusätzlich: Vor der nächsten Probe selbst einen Kachel-Heatmap-Clip (Flimmer je Bildpunkt über Zeit, eingefärbt) dieser Stelle erzeugen und mitpushen, damit wir sehen, wo es ist.
+
+## Regie-Messung am Prüfrender 76c3eed (1080p, 24 Stücke) – Startpunkt für Schritt 1
+- Kachel-Prototyp der Regie: rueckmeldung-33-messung/kachel.py (8x6 Kacheln, 1-s-Fenster, Phasenkorrelation, Umkehrmaß). Ergebnisse kachel_voll.txt, Karten rev_*.jpg.
+- Er trifft Philipps Fund: 52–55 s unten links (Tempel mit goldener Tür, innerer Hof, Säulengänge) bis 5,1, während fenster.py dort 0,0–0,05 % zeigt. Damit ist bewiesen, dass das Ganzbild-Maß blind ist.
+- Schlimmste Stelle des Stücks: 65–69 s links (Königshalle, Säulengang, Stadt, westlicher Innenhof) 8,2–10,4; fenster.py dort 0,1–1,0 %. 83–86 s oben rechts (Menge auf der oberen Terrasse) 7–9. 4–7 s Mitte (Menge, Säulengänge) 4–5,4; fenster.py 6–7 s 10,4 %.
+- Schwäche des Prototyps: Das Maß reagiert auch auf laufende Menschen. Dein Werkzeug soll Flimmern (Hin-und-her einzelner Bildpunkte bei gleicher Szene) von echter Bewegung trennen, z. B. durch Vergleich mit einem 2x-Supersampling-Referenzbild desselben Zeitpunkts oder Bewegungsausgleich je Pixel.
+- Nähte: alle 23 Stücknähte sauber (keine Doppel- oder Fehlbilder). Wand: in 76c3eed kein Durchflug mehr, Dachkante bei 2,5–3,3 s aber sehr nah – Mindestabstand trotzdem als Prüfung einbauen.
+- Menge: Renderprotokoll 'Menge: 10998 gehen: 3428' = 69 % stehen. Widerspricht Q2 (alle gehen, Ausnahmen nur Händler/Opfernde mit sichtbarer Bewegung).
+- Licht: kein Still zeigt die tiefe Sonne / warmes Gegenlicht der Testfahrt 2; Anfang rosa Dunst, 50 s flach oliv-grau.
+- Prüfversion bitte künftig in 1080p (deine pruefversion-0000-0127.mp4 ist 720p, darin sieht man Flimmern schlechter).
