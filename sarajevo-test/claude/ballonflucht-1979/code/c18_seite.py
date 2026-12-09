@@ -95,7 +95,9 @@ class Ort:
         Ls = _sm(-y, 9.5, 15) * (1 - _sm(-y, D - 40, D)) * _sm(x, xa - 60, xa) * (1 - _sm(x, xb, xb + 60)); Dn = 330 + 50 * np.sin(x / 200)
         Ln = _sm(y, 8, 14) * (1 - _sm(y, Dn - 40, Dn)) * _sm(x, 136, 142) * (1 - _sm(x, xb, xb + 60)); Fl = np.maximum(Ls, Ln)
         q = np.hypot((x + 200) / 520, (y - 150) / 330) + 0.08 * np.sin(4 * np.arctan2(y - 150, x + 200) + 1)
-        Fn = zl.wald(np.asarray(X, float) - zl.Z[0], np.asarray(Y, float) - zl.Z[1]).reshape(np.shape(x)) * _sm(q, 0.85, 1.1) * _sm(np.abs(y), 8, 13)
+        u, v = np.asarray(X, float) - zl.Z[0], np.asarray(Y, float) - zl.Z[1]; k = _sm(np.hypot(u, v), 150, 500)             # Waldraender unregelmaessig (abseits des Landeplatzes), sonst wirken die Flecken von oben wie Kleckse
+        u, v = u + k * (70 * np.sin(v / 95 + 0.6) + 28 * np.sin(v / 37 + 2.1) + 12 * np.sin(v / 13.0)), v + k * (60 * np.sin(u / 83 + 1.9) + 30 * np.sin(u / 31 + 0.4) + 12 * np.sin(u / 11.0))
+        Fn = zl.wald(u, v).reshape(np.shape(x)) * _sm(q, 0.85, 1.1) * _sm(np.abs(y), 8, 13)
         aus = 1 - _sm(np.hypot(x, y), 2300, 3200)
         return (Fl * aus, Fn * aus) if teile else np.maximum(Fl, Fn) * aus
 
@@ -282,10 +284,10 @@ class Seite:
             from scipy.interpolate import PchipInterpolator as PI
             H1 = 17000.0 * math.sin(math.radians(40.0)); h0 = 6.4 * math.sin(math.radians(13.0))
             th = [(-0.5, h0), (0.0, h0), (1.0, 2.6), (2.0, 7.5), (2.9, 30.0), (3.7, 180.0), (4.5, 1000.0), (5.3, 3800.0), (6.3, 8000.0), (T_UP, H1), (T_UP + 0.5, H1)]
-            he = [(h0 * 0.5, 13.0), (h0, 13.0), (2.5, 21.5), (5.0, 38.0), (8.2, 52.0), (15.0, 67.0), (30.0, 75.0), (80.0, 76.0), (300.0, 70.0), (1200.0, 60.0), (4000.0, 50.0), (8300.0, 43.0), (H1, 40.0), (H1 * 2, 40.0)]
+            he = [(h0 * 0.5, 13.0), (h0, 13.0), (2.5, 21.5), (5.0, 38.0), (8.2, 52.0), (15.0, 67.0), (30.0, 75.0), (80.0, 76.0), (300.0, 68.0), (1200.0, 54.0), (4000.0, 44.0), (8300.0, 41.0), (H1, 40.0), (H1 * 2, 40.0)]
             self._st = (PI([a for a, _ in th], [math.log(b) for _, b in th]), PI([math.log(a) for a, _ in he], [b for _, b in he]))
         lh = float(self._st[0](max(tau, 0.0))); el = float(self._st[1](lh)); d = math.exp(lh) / math.sin(math.radians(el))
-        Mw = (self.oM @ np.array([*self.MEN, 1.0]))[:3]; q = ramp(math.log(d), math.log(1200.0), math.log(17000.0))
+        Mw = (self.oM @ np.array([*self.MEN, 1.0]))[:3]; q = d / 17000.0 * ramp(math.log(d), math.log(30.0), math.log(3000.0))      # das Blickziel wandert im Massstab des Bildes nach Norden: die Maenner bleiben im Bild, bis sie zu klein sind
         return Cam(Mw * (1 - q) + np.array(K1[:3]) * q, d, 0.0, el, 38.0)
 
     def cam(self, ta, buehne=False):
@@ -383,7 +385,7 @@ class Seite:
             gl = __import__("moderngl")
             if hoch > 25.0: R.ctx.disable(gl.DEPTH_TEST)
             R.draw(ot.flach, ot.M, alpha=min(fb, 1.0), depth_write=hoch <= 25.0); R.ctx.enable(gl.DEPTH_TEST)
-        if wald > 0.003: R.draw(ot.trees, alpha=min(wald, 1.0)); zl.leitung(wald)
+        if wald > 0.003: R.draw(ot.trees, alpha=min(wald, 1.0))
         if nah > 0.003:
             a_ = min(nah, 1.0); R.draw(ot.dinge, ot.M, alpha=a_); Mc = ot.M @ I.place(cx, 0.9, 0.0, math.pi)
             I.schatten(R, cam, [(*ot.punkt(cx, 0.9), 3.0, 1.5, TH)], 0.6 * a_, hub=0.03)
@@ -391,7 +393,7 @@ class Seite:
             R.draw(self.car, Mc, alpha=a_); R.draw(self.beacon, Mc, emis=0.7 + 1.3 * bl, lit=0, alpha=a_)
             R.draw(self.officer, ot.M @ I.place(cx - 0.3 - 0.75 * 1.5, -0.55 - 0.35 * 1.5, 0, math.pi + 0.45), alpha=a_)
             for k_, g_ in gs.items(): R.draw(F.frisch(R, "m" + k_, g_), ot.M, alpha=a_)
-            R.draw(self.beams, Mc, alpha=0.11 * a_, lit=0)
+            R.draw(self.beams, Mc, alpha=0.11 * a_ * (1 - ramp(hoch, 6.0, 30.0)), lit=0)     # die Lichtkeile sind fuer die Sicht vom Boden gebaut: von oben bleibt der Lichtfleck auf der Fahrbahn
             zl.wrack(emis=0.16, cam=cam)                                              # die Huelle haengt 1,1 km westlich in den Baeumen (Landeplatz)
         R.line(next(g_ for lim, g_ in um._glod if ld < lim), RED, 2.6, 0.80 * dim * ramp(d, 300.0, 2500.0), 1.5, depth=False)
         R.line(self.L_track, AMBER, 4.2, P(1556.0, C_JOY + 1) * dim, 2.2, to=ramp(ta, 1556.4, 1561.0), depth=False)
