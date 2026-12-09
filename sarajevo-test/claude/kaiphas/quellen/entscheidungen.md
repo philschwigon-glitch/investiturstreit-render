@@ -238,3 +238,37 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - S1: CAIAPHAS-Schild 3,9 s; Kammer nur noch zwei Schilder in Größe 30; INSIDE THE ANTONIA FORTRESS Größe 34; 100,000 als Zahl im Raum
   (Größe 96, ohne Kasten). S2: Stehende wiegen je Gruppe im Takt (0,5 Hz), ab „singing“ stärker; keine gehobenen Hände. S4: ROMAN
   AUXILIARIES · Josephus, War 2.224 bei 33,3–35,1 s.
+
+## Rückmeldung 31 (P1–P6) – Umsetzung
+
+**P4 Kamera.** Messung der alten Fahrt: 37 % der Bilder drehten schneller als 15 Grad/s, Spitzen 41–64 Grad/s (Hochblick 26–28 s, Kehrtwende
+aufs Dach 31–34 s, Schluss 76–84 s), in der Kammer rund 80 Grad in 1,3 s. Neu:
+- `fahrt.Gimbal`: je durchgehender Einstellung wird die Blickrichtung so nachgeführt, dass sie der geplanten am nächsten bleibt, aber nie
+  schneller als 15 Grad/s dreht (kleinste Quadrate unter Schranke, danach 0,5 s geglättet). Der Weg des Auges bleibt. Abschaltbar mit `GIMBAL=0`.
+- Wo die alte Regie mehr Drehung verlangte, als die Schranke hergibt, ist die Einstellung neu gebaut (Regieentscheidung, weicht von R27/R29 ab):
+  - 29–35 s: keine Kehrtwende aufs Dach mehr. Der Blick hebt sich zum Posten, die Kamera steigt und gleitet hofseitig an der Postenreihe
+    entlang nach Norden; daraus geht der Abflug zur Antonia hervor. Das Bild „über die Schulter des Postens auf Kaiphas“ entfällt hier und
+    bleibt dem Schluss vorbehalten.
+  - Kammer 39,9–44,3 s: ein Standort in der Ecke, Gewand und Tür im selben Bild, 33 Grad Schwenk statt 80.
+  - Schluss 77,6–87,6 s: statt 320 Grad Schwenk fliegt die Kamera rückwärts nach Osten aufs Dach; der Blick bleibt über dem Hof (lange
+    Schatten der Menge) und dreht 70 Grad, bis der Posten im Vordergrund steht und Kaiphas unter ihm.
+- Ergebnis der Messung: 0 % der Bilder über 15 Grad/s (Schnitte ausgenommen), größte Abweichung des Blicks vom geplanten Motiv 15 Grad.
+  Richtungswechsel der Seitendrehung unter 2 s: noch bei 4,2 s (1,97 s) und zweimal bei 16–17,5 s, jeweils mit unter 3 Grad/s.
+- OFFEN: Das Flugtempo selbst (40 m/s am Anfang, Sturzflug 4–5 s, 90–110 m/s beim Aufstieg 46–49 s) ist unverändert; es wird durch die
+  Bewegungsunschärfe ruhiger, aber nicht langsamer. Langsamer geht nur mit weniger Weg je Satz – das ist eine Regiefrage.
+
+**P1–P3 Flimmern.** Befund an der Prüfversion: Es sind keine Tiefenfehler mehr, sondern Streifenmuster nahe der Pixelgröße, die bei
+schneller Kamera von Bild zu Bild springen: (a) die Stufen waren abwechselnd hell und dunkel eingefärbt (Hulda-Treppe, zwölf Stufen um den
+inneren Bezirk, Stufen vor dem Haus), (b) Säulenreihen der Hallen, (c) Figuren und Pflaster unter 90–100 m/s Flug. Der Render lief schon
+mit vierfacher Überabtastung (SCALE=2); mehr Abtastung löst das nicht. Neu:
+- Stufen einfarbig (Mittel der beiden Töne) und mit der Marke `STUFE` im Leuchtkanal: der Shader beleuchtet Tritt und Setzstufe wie EINE
+  Fläche, sobald eine Stufe nur noch wenige Bildpunkte misst (weicher Übergang, nah bleibt jede Stufe lesbar). Berührt nur die Stufen.
+- Bewegungsunschärfe für das ganze Stück: `teilbilder(t)` schätzt aus der Kamerabahn die Bildverschiebung und mittelt 1–6 Teilbilder über
+  die halbe Bilddauer (180 Grad). Kosten: im Mittel 3,7 Teilbilder je Bild.
+- Messwerte: siehe Prüfrender (unten nachgetragen).
+
+**P5 Laufstil.** Bisher gingen alle auf einem Weg gleich schnell mit fast gleicher Schrittfolge. Neu: Schrittlänge je Mensch ±13 %, Tempo
+schwankt je Mensch langsam um ±12–24 % (Periode 9–18 s, geschlossene Formel, reine Funktion der Zeit, Gangphase folgt dem Weg), stärkeres
+Wippen, Becken geht aufs Standbein, Schultern neigen sich dagegen.
+
+**P6 Antonia-Einflug.** Noch nicht umgesetzt (nach P1–P4).

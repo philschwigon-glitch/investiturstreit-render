@@ -22,6 +22,11 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
   „court“ bei 17,74 s. Zeitangaben in Rückmeldungen bis 27 meinen die alte Zählung (+14 s). Kein Wischen.
 - Kein Flimmern (Rückmeldung 28): Nahgrenze der Kamera je Bild aus dem Tiefenbild (`nahgrenze`), Flimmerprüfung mit
   `werkzeug/flimmer.py` über die GANZE Version vor jeder Abgabe.
+- Kamera wie eine Drohne mit Gimbal (Rückmeldung 31): Blick dreht nie schneller als 15 Grad/s, läuft weich ein und aus, kein Richtungswechsel
+  unter 2 s; `fahrt.Gimbal` erzwingt das je Einstellung, Kehrtwenden werden als Rückwärtsflug gelöst. Vor jeder Abgabe Drehrate messen.
+- Feine Reihen (Stufen, Säulen, Fugen) flimmern in der Ferne (Rückmeldung 31): Stufen einfarbig und mit Marke `STUFE` (Shader glättet sie
+  fern zu einer Fläche), Bewegungsunschärfe überall, wo das Bild sich schnell verschiebt (`teilbilder`). Ziel unter 3 % je Zeitfenster.
+- Niemand geht im Gleichschritt (Rückmeldung 31): eigene Schrittlänge und schwankendes Tempo je Mensch, Gewicht aufs Standbein.
 - Kaiphas steht am Südrand im Osten vor der Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
   kein unverhältnismäßiger Aufwand für Einmal-Effekte (Rückmeldung 8). Plan: `quellen/plan-jerusalem.md`.
@@ -41,7 +46,7 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 30).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 31).
 
 ## Quellen: Gewichtung (Rückmeldungen 14, 15)
 - Maße und Lage: Josephus, Middot, Ritmeyer (Plan; BAR 15:6, 1989). Befunde in `quellen/faktencheck.md` D–F.
