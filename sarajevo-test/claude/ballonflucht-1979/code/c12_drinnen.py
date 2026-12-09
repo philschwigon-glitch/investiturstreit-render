@@ -7,8 +7,8 @@ Mechanics 2/1980); danach neun Stunden bis aus dem Schutzstreifen, dann 5 km Spe
 Minen und letzter Zaun (180 m) VOR ihnen, Tuerme und Signaldraht HINTER ihnen. Im Modell also: hinter Signalzaun und
 Turmlinie, vor Hundelauf, Spurenstreifen und Minen – 180 Modellmeter vor dem letzten Zaun. Wie es am Landeplatz wirklich
 aussah, ist nicht belegt: Weg, Haltungen, Scheinwerfer, Streife und der Wald sind Sinnbilder (im Bild gekennzeichnet).
-Rueckmeldung 7 (Block 2): Der Schutzstreifen ist hier teils bewaldet (Waldstuecke zwischen Kolonnenweg und Turmlinie, in y periodisch
-bis in den Dunst); die Familie steht in einer Bucht am Waldrand. Blick nach Sueden: die Kamera hebt sich ueber die Wipfel, erst dann
+Rueckmeldung 7 (Block 2 + Block 5): Die Grenzanlage ist eine kahle Schneise durch geschlossenen Fichtenwald (beide Seiten, bis in den
+Dunst, dazwischen Wiesen; siehe _wald()); die Familie steht in einer Bucht am Waldrand. Blick nach Sueden: die Kamera hebt sich ueber die Wipfel, erst dann
 sieht man Minen und letzten Zaun. Begegnung mit der Streife: die vier liegen flach hinter einem bewachsenen Feldrain, die Posten gehen
 vorbei, die Handlampe streift den Rain; erst danach hebt der Vater den Kopf ("by one account" – inszeniert, so gekennzeichnet)."""
 import math, sys, os

@@ -231,6 +231,20 @@ class Strassenfahrt(U.Fahrt):
         R.draw(self.wagen, Mw, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=al); R.draw(self.anh, Mt, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=al)
         R.draw(self.kegel, Mw, zs=1.0, alpha=0.15 * a, lit=0, depth_write=False); R.hide = hd
 
+class Kartenfahrt(U.Fahrt):
+    """Fahrt als Lichtpunkt auf der Karte; der Lichtkegel blendet nach der Ankunft weich aus (er zeigte sonst am Ziel stehend weiter
+    in die letzte Fahrtrichtung). Sonst unveraendert umland.Fahrt."""
+    def draw(self, cam, ta, a=1.0, **kw):
+        if a <= 0.003: return
+        R = self.um.R; an = 1 - ramp(ta, self.t1 - 0.2, self.t1 + 0.6)
+        if not hasattr(self, "_leer"): self._leer = R.mesh(Geo().tris([[(0, 0, 0), (0, 0, 0), (0, 0, 0)]], (0, 0, 0), 0.0)); self._kegel = self.kegel_f
+        self.kegel_f = self._leer; super().draw(cam, ta, a=a, **kw); self.kegel_f = self._kegel
+        if an <= 0.003 or not kw.get("fern"): return
+        d = max(cam.dist, 1.0); s = self.s(ta); zs, z0 = getattr(R, "zs", 1.0), getattr(R, "z0", 0.0); r = d * 0.0034; kl = d * 0.0048; p = self.at(s); q = self.at(s + kl * 7.0)
+        ang = math.atan2(q[1] - p[1], q[0] - p[0]) if s + kl * 2 < self.len else self.richtung(s, kl * 3)
+        R.ctx.disable(moderngl.DEPTH_TEST); R.draw(self._kegel, U.place(p[0], p[1], z0 + (p[2] - z0) * zs + r * 1.2, ang, kl), zs=1.0, alpha=0.24 * a * an, lit=0, depth_write=False)
+        R.draw(self.punkt, U.place(p[0], p[1], z0 + (p[2] - z0) * zs + r * 1.2, 0.0, r), zs=1.0, alpha=min(a, 0.999), lit=0, emis=1.35, depth_write=False); R.ctx.enable(moderngl.DEPTH_TEST)   # Punkt noch einmal: liegt ueber dem Kegel
+
 def ramp_v(x, a, b):
     u = np.clip((np.asarray(x, np.float64) - a) / max(b - a, 1e-9), 0.0, 1.0); return u * u * (3 - 2 * u)
 
@@ -252,14 +266,14 @@ class Erster:
         bp = k.bp; spot = (px, bp[1] + 10000.0)
         self.nah = Strassenfahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.30")), kmh=60, people=4)   # Wagen genau auf dem gezeichneten Band (Rueckmeldung 7)
         self.nah.sichtfrei(dist=float(os.environ.get("DIST", "38")), el=float(os.environ.get("EL", "13")), seite=float(os.environ.get("SEITE", "30")))   # feste Sichtschneise statt R.hide (kein Baum schrumpft mehr)
-        self.fern = U.Fahrt(um, orte.HAUS_W, spot, t0=C_KARTE - 0.3, t1=665.2, vor=0.45, bis=1.0, mesh=self.nah.mesh)
+        self.fern = Kartenfahrt(um, orte.HAUS_W, spot, t0=C_KARTE - 0.3, t1=665.2, vor=0.45, bis=1.0, mesh=self.nah.mesh)
         self.spot3 = sp = self.fern.P[-1].astype(float); n = 60; xs = np.linspace(sp[0], bp[0], n); ys = np.linspace(sp[1], bp[1], n); self.L10 = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 40.0], 1))
         ys = np.linspace(py, bp[1], 80); xs = np.linspace(px, bp[0], 80); self.Lbord = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 200.0], 1)); self.bkm = float(np.hypot(px - bp[0], py - bp[1]) / 1000)
         way = [(11.5936, 50.6944), (11.74, 50.74), (11.87, 50.735), (11.86, 50.89), (11.90, 50.97), (11.99, 51.10), (11.98, 51.20), (12.18, 51.29), (12.375, 51.34)]
         P = np.array([LL(*q)[:2] for q in way]); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))]); u = np.linspace(0, s[-1], 400)
         from scipy.ndimage import gaussian_filter1d
         x = gaussian_filter1d(np.interp(u, s, P[:, 0]), 6.0, mode="nearest"); y = gaussian_filter1d(np.interp(u, s, P[:, 1]), 6.0, mode="nearest")
-        self.lpz = U.Fahrt(um, orte.PN, orte.LEIPZIG, t0=C_MAP2 - 0.3, t1=742.8, vor=0.10, bis=1.0, haenger=False, L=np.stack([x, y], 1), mesh=self.rueck.mesh)
+        self.lpz = Kartenfahrt(um, orte.PN, orte.LEIPZIG, t0=C_MAP2 - 0.3, t1=742.8, vor=0.10, bis=1.0, haenger=False, L=np.stack([x, y], 1), mesh=self.rueck.mesh)
         self.d_lpz = float(np.hypot(orte.LEIPZIG[0] - px, orte.LEIPZIG[1] - py) / 1000)
         # Punkt 40: die 35 km bis zur Grenze viermal an der Strecke nach Leipzig abtragen. Die Karte ist nicht im Verhaeltnis des Textes
         # (Grenze 32 km Luftlinie, Strecke gezeichnet rund 117 km): die vier Stuecke sind je 35/160 der GEZEICHNETEN Strecke – so bleibt,
@@ -693,7 +707,7 @@ class Erster:
             lost = False; z = self.RZ; bx1 = self.BX
             if not lost:
                 x = self.car_x(ta); M = U.place(x, 0, z, 0.0)
-                L = [((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66)), ((x - 7.5, 0, 1.0), 8.0, (0.9, 0.12, 0.08)), ((bx1, -2, 6.0), 22.0, (0.34, 0.38, 0.50))]
+                L = [((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66)), ((x - 7.2, 0, 0.5), 4.5, (0.55, 0.07, 0.05)), ((bx1, -2, 6.0), 22.0, (0.34, 0.38, 0.50))]
                 self.aussen(cam, L, 0.0, 0.006, 1.9); R.draw(self.road); R.draw(self.road_trees)
                 R.draw(self.rig4, M); R.draw(self.beam, M, alpha=0.14, lit=0, depth_write=False)
             else:
@@ -701,12 +715,16 @@ class Erster:
                 L = [((bx1 - 1, 0.2, 1.6), 11.0, (0.85, 0.78, 0.6)), ((x - 7.0, 0, 1.0), 10.0, (0.9, 0.14, 0.09)), ((bx1, -2, 6.0), 24.0, (0.34, 0.38, 0.50)), ((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66))]
                 self.aussen(cam, L, 0.0, 0.008, 1.9); R.draw(self.road); I.schatten(R, cam, self.lost_sh, 0.45, hub=0.05); R.draw(self.road_trees); R.hide = 0.0
                 R.draw(self.rig0, M); R.draw(self.beam, M, alpha=0.10, lit=0, depth_write=False)
-            sl = ramp(ta, 690.4, 691.4); torn = ramp(ta, 691.3, 692.1) if not lost else 1.0; bx0 = self.car_x(ta) - 4.15
-            if torn < 1:
-                s_ = 1 - 0.5 * torn; R.draw(self.bundle, I.tr(mix(bx0, bx1, sl), 0.3 * sl, mix(z + 0.82, z + 0.05, sl)) @ I.sc(1.0, 1.0, s_), alpha=1.0 if torn <= 0 else 0.999 * (1 - torn) + 0.0005)
-            if torn > 0:
+            # Ablauf ohne Durchblenden (alles deckend, keine Einzeldreiecke): das Paket rutscht hinten vom Haenger (690,4–691,4, "slides off
+            # the trailer"), landet auf dem Weg, sackt zusammen, und unter ihm ziehen sich die beiden Bahnen nach vorn und hinten heraus und
+            # reissen auseinander (bis 693,0, "and tears apart"); ein flacher Rest bleibt dazwischen liegen. Gleiche Stofffarben, gleiches Licht.
+            sl = ramp(ta, 690.4, 691.4); aus = ramp(ta, 691.3, 692.8); weit = ramp(ta, 691.6, 693.0); bx0 = self.car_x(ta) - 4.15; gl = G(691.4, 693.8, 0.12)
+            fall = sl * sl; kipp = 0.55 * math.sin(math.pi * min(sl * 1.15, 1.0))                # hinten ueber die Kante: erst weg, dann hinunter, dabei kurz gekippt
+            R.draw(self.bundle, I.tr(mix(bx0, bx1, sl), 0.3 * sl, mix(z + 0.82, z + 0.05, fall)) @ I.ry(-kipp) @ I.sc(1.0 + 0.12 * aus, 1.0 + 0.12 * aus, 1.0 - 0.62 * aus), glow=gl)
+            if aus > 0:
+                sx, sy, sz = mix(0.10, 1.0, aus), mix(0.45, 1.0, aus), mix(0.35, 1.0, aus); nah = mix(-0.25, 1.9, weit)       # nahes Ende der Bahn: erst unter dem Paket, am Ende 1,9 m daneben
                 for j, sg in enumerate((-1, 1)):
-                    R.draw(self.torn[j], I.tr(bx1 + sg * (0.4 + 1.5 * torn) + (-4.6 if sg < 0 else 0), 0.4 * sg, z + 0.08) @ I.rz(0.12 * sg), alpha=min(0.9999, torn) if torn < 1 else 1.0, glow=G(691.4, 693.8, 0.12))
+                    R.draw(self.torn[j], I.tr(bx1 + (nah if sg > 0 else -nah - 4.6 * sx), 0.4 * sg * aus, z + 0.08) @ I.rz(0.12 * sg * aus) @ I.sc(sx, sy, sz), glow=gl)
             if lost: R.draw(self.lost)
             o.note("Symbolic scene: forest road, car and figures are generic models · " + NOTE_WER, pulse(ta, C_ROAD + 0.2, C_ROOM - 0.2))
         elif name == "gardine":                                                      # ---- Alltag: abends auf der Strasse, hinter der Gardine steht jemand

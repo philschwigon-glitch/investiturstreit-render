@@ -1,4 +1,7 @@
-"""Standard-Zeitstrahl (Regel I): „wo sind wir zeitlich?“ – Aussehen wie die Zeitachse in c05 (dunkle Platte unten, Linie, Marken,
+"""AB RUECKMELDUNG 7 / BLOCK 5 GILT: neue Einblendungen nur noch mit Z.faden(...) (Beschreibung und Regeln unten bei Z.NAME).
+Z.zeitstrahl / Z.geschichte bleiben nur fuer alte Aufrufe erhalten (kein Aufruf in den Szenen nutzt sie mehr).
+
+Standard-Zeitstrahl (Regel I): „wo sind wir zeitlich?“ – Aussehen wie die Zeitachse in c05 (dunkle Platte unten, Linie, Marken,
 roter Balken, Bernstein fuer „jetzt“). Eine Funktion fuer alle Szenen:
 
     import zeit as Z
@@ -309,7 +312,7 @@ def faden(o, ta, t0, t1, stationen, zahl=None, fenster="lang", start=0, kopf=Non
             for k in range(m):
                 u0, u1 = k / m, (k + 1) / m
                 if u0 >= g: break
-                o.line([(xa + (xb - xa) * u0, y), (xa + (xb - xa) * min(u1, g) + 0.6, y)], col, 9.0, al * min(1.0, 3.2 * (1 - u0)))
+                o.line([(xa + (xb - xa) * u0, y), (xa + (xb - xa) * min(u1, g) + 0.6, y)], col, 13.0, al * min(1.0, 3.2 * (1 - u0)))
             o.line([(cx[i], y + 6), (cx[i], y + 16)], col, 3.0, al)
         else:
             o.line([(x, y), (x, y + 16)], col, 3.0, al)

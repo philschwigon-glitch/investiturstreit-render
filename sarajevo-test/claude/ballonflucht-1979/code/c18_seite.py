@@ -181,6 +181,7 @@ class Seite:
         B = w.border(); i0 = int(np.argmin(np.hypot(B[:, 0] - self.dirv[0] * 8900, B[:, 1] - self.dirv[1] * 8900))); self.bx = B[i0]
         self.lamps = [B[i0 + k * 30 + 11] for k in range(-9, 10) if 0 <= i0 + k * 30 + 11 < len(B)]; self.cone = [R.mesh(g) for g in F.kegel()]
         self.trupps = F.Trupps(R, np.asarray(B, float), i0); self.gn = F.Grenznah(R, um, self.bx)
+        GP = np.concatenate([np.asarray(L_, float)[:, :2] for L_ in um.grenze_pts]); self.b_tag = (*GP[int(np.argmin(np.hypot(GP[:, 0] + 100000, GP[:, 1] - 150000)))], 0.0)   # Punkt der Grenze fuer das Namensschild auf der Deutschlandkarte
         # ---- Landeplatz: Frauen und Kinder kauern bei den Bueschen, die beiden Maenner; lokale Koordinaten um den Landeplatz
         g = Geo(); k = Geo()
         I.put(g, I.cast("petra", kneel=True, reach=((0.30, 0.14, 0.70), (0.30, -0.10, 0.58)), lean=0.25, nod=0.4), 6.6, -2.2, 0, -1.0); I.put(k, I.cast("baby", sit=True, seat=0.0, legs_fwd=0.28, reach=((0.16, 0.10, 0.46), (0.16, -0.10, 0.46)), nod=0.2), 6.90, -2.50, 0.40, 2.14)
@@ -246,8 +247,8 @@ class Seite:
         g = base(); I.add(g, gf); I.add(g, gd); self.road = R.mesh(g)
         inst = [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(-700, 1200, 4200), -(9.5 + 400 * rng.uniform(0, 1, 4200) ** 1.6))] + [F.tree_inst(rng, x_, y_, 0.0) for x_, y_ in zip(rng.uniform(140, 1200, 1500), 8 + 300 * rng.uniform(0, 1, 1500) ** 1.5)]
         inst = np.array(inst, np.float32)                                              # feste Sichtschneise statt R.hide (Rueckmeldung 7: Baeume bleiben stehen): Kamera der Strassen-Einstellungen einmal abtasten
-        import welt as _welt; inst = inst[_welt.freihalten(inst, _welt.sichtachsen(self.cam, C_ROAD + 0.01, T_LC - 0.01, 0.1), radius=7.0)]
-        self.oM = ort_matrix(w, self.Z)                                               # ... und die Kamera des Aufstiegs (Buehnenkoordinaten), solange sie unter den Wipfeln ist
+        self.oM = ort_matrix(w, self.Z); import welt as _welt; inst = inst[_welt.freihalten(inst, _welt.sichtachsen(self.cam, C_ROAD + 0.01, T_LC - 0.06, 0.1), radius=7.0)]
+        # ... und die Kamera des Aufstiegs (Buehnenkoordinaten), solange sie unter den Wipfeln ist
         inst = inst[_welt.freihalten(inst, _welt.sichtachsen(lambda t_: self.cam(t_, True), T_LC, T_LC + 3.6, 0.05), radius=6.0)]
         self.r_trees = R.mesh(tg, inst); self.ort = Ort(R, w, co, zl, inst, gf, gd)
         g = I.car((0.88, 0.88, 0.84), people=2); gr = (0.14, 0.40, 0.25)
@@ -360,9 +361,58 @@ class Seite:
         ov = np.asarray(o.im, np.float32); al = ov[..., 3:4] / 255.0
         return (img.astype(np.float32) * (1 - al) + ov[..., :3] * al + 0.5).astype(np.uint8)
 
-    def bild(self, tc):
+    def steigen(self, tc, ta):
+        """Aufstieg aus der Strassenszene und Karte (tc ab T_LC bis zum Schnitt C_JOY) in EINER Welt: unten die Strasse mit Wagen und den beiden
+        knienden Maennern (dieselben Netze wie auf der Buehne, hier auf dem Gelaende), Wald bis in den Dunst, der Landeplatz mit der Huelle in
+        den Baeumen; mit der Hoehe kommen die Grenze, Naila, der Flugweg dazu. Rangfolge Flugweg > Landeplatz > Grenze > Rest.
+        Nichts poppt: was in der Hoehe zu klein wird (Baeume, Wagen, Figuren, Fahrbahn), blendet weit vorher weich aus; die Grenzlinie blendet ein,
+        solange sie noch ausserhalb des Bildes liegt (vom Boden aus ist sie nicht zu sehen)."""
+        R, co, um, zl, ot = self.R, self.co, self.um, self.zl, self.ort; cam = self.cam(tc); d = cam.dist; o = Overlay(cam); zx, zy = self.Z; zh = self.zh
+        P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
+        ld = math.log10(d); far = ramp(ld, 4.85, 5.45); zs = (1.0 + 1.0 * ramp(ld, 3.4, 4.0)) * (1.0 - 0.999 * far)
+        zt = P(1562.6, C_JOY + 1, 0.6, 0.4); dim = 1 - 0.45 * zt
+        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 1500.0, 4000.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = cam.eye[2] - ot.sh
+        R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.off = None
+        cx = self.carx(ta); ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph)      # Wagen steht; das Blaulicht dreht sich weiter (wie in der Strassenszene)
+        R.lights = [(ot.punkt(*p_), r_, tuple(c_ * nah for c_ in col)) for p_, r_, col in (((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, (0.7, 0.72, 0.8)),
+                                                                                             ((cx - 0.3 + 3.2 * math.cos(ph), 0.9 + 3.2 * math.sin(ph), 2.6), 20.0, tuple(c * (0.35 + 0.75 * bl) for c in (0.16, 0.36, 1.0))))] if nah > 0 else []
+        F.begin(R, cam, zs=zs, z0=0.0, sky=1.0 - far, fog=0.9 / max(d * 14.0, 1400.0))
+        ot.ground(d); kt = ramp(d, 2000.0, 4000.0)
+        um.draw(cam, ta=0.0, tint=0.26, roads=0.35 * kt, border=0.0, lights=0.0, outline=0.6, orte=kt, natur=kt)
+        if fb > 0.003:                                                                # Fahrbahn: in der Hoehe ohne Tiefenpruefung (liegt 5 cm ueber dem Gelaende – sonst Flimmern), blendet weich aus
+            gl = __import__("moderngl")
+            if hoch > 25.0: R.ctx.disable(gl.DEPTH_TEST)
+            R.draw(ot.flach, ot.M, alpha=min(fb, 1.0), depth_write=hoch <= 25.0); R.ctx.enable(gl.DEPTH_TEST)
+        if wald > 0.003: R.draw(ot.trees, alpha=min(wald, 1.0)); zl.leitung(wald)
+        if nah > 0.003:
+            a_ = min(nah, 1.0); R.draw(ot.dinge, ot.M, alpha=a_); Mc = ot.M @ I.place(cx, 0.9, 0.0, math.pi)
+            I.schatten(R, cam, [(*ot.punkt(cx, 0.9), 3.0, 1.5, TH)], 0.6 * a_, hub=0.03)
+            hug = min(tc - P_ANK, D_ANK); gs, sch = umarmung(hug); I.schatten(R, cam, [(*ot.punkt(x_, y_), 0.46) for x_, y_ in sch], 0.4 * a_)
+            R.draw(self.car, Mc, alpha=a_); R.draw(self.beacon, Mc, emis=0.7 + 1.3 * bl, lit=0, alpha=a_)
+            R.draw(self.officer, ot.M @ I.place(cx - 0.3 - 0.75 * 1.5, -0.55 - 0.35 * 1.5, 0, math.pi + 0.45), alpha=a_)
+            for k_, g_ in gs.items(): R.draw(F.frisch(R, "m" + k_, g_), ot.M, alpha=a_)
+            R.draw(self.beams, Mc, alpha=0.11 * a_, lit=0)
+            zl.wrack(emis=0.16, cam=cam)                                              # die Huelle haengt 1,1 km westlich in den Baeumen (Landeplatz)
+        R.line(next(g_ for lim, g_ in um._glod if ld < lim), RED, 2.6, 0.80 * dim * ramp(d, 300.0, 2500.0), 1.5, depth=False)
+        R.line(self.L_track, AMBER, 4.2, P(1556.0, C_JOY + 1) * dim, 2.2, to=ramp(ta, 1556.4, 1561.0), depth=False)
+        R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 100.0 * ramp(ta, 1553.3, 1554.3), 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 230.0 * ramp(ta, 1557.4, 1558.0), 0.75, 0.78, 0.85]], np.float32)), emis=1.6 * dim, lit=0, zs=1.0)
+        o.tag((zx, zy, (zh + 30) * zs), "LANDING SITE", P(1554.0, 1559.2), -150, 60, 24, AMBER)
+        o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(1556.8, C_JOY + 1) * dim * 0.9, 120, 46, 24, BLUE, sub="Bavaria · West Germany")
+        o.tag((self.bx[0], self.bx[1], (self.bx[2] + 30) * zs), "THE BORDER", P(1554.6, 1559.2) * 0.85, 170, -40, 22, RED)
+        o.tag((0, 0, (co.h0 + 30) * zs), "LAUNCH SITE", P(1557.6, C_JOY + 1) * dim * 0.7, -140, -36, 20, TEXT_DIM)
+        a_ = P(1559.6, C_JOY + 1); o.text((W - 96, 150), "18 KM", "InterDisplay-Bold.otf", 76, AMBER, a_, "r", 1.0); o.text((W - 98, 104), "FLIGHT", "Inter-SemiBold.otf", 20, TEXT_DIM, a_, "r", 4.0)
+        o.text((W - 98, 246), "28 MINUTES", "InterDisplay-Bold.otf", 40, AMBER, P(1561.2, C_JOY + 1), "r", 1.0)
+        Z.faden(o, ta, 1562.0, C_JOY + 1, ["idee", "ballon1", "flug2", "flucht"], zahl="1½ YEARS SINCE THE DECISION", takt=0.25)      # "after a year and a half" ab 1563,0
+        if zt < 0.5: o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site · East / West from today's state borders", P(1554.0, 1562.4, 0.4, 0.3))
+        return R.end(o.im if o.used else None, bloom=1.0, fade=1.0)
+
+    def bild(self, tc, buehne=False):
         ta, ps, pn = SN.zeit(A0, tc - A0, A1)                                         # ta = Aufnahmezeit (steht in der Pause), tc laeuft durch
-        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(tc); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
+        if tc >= T_LC and ta < C_JOY and not buehne:                                  # Aufstieg in die Karte; in den ersten XL Sekunden weiche Uebergabe von der Buehne (gleiche Kamera)
+            if tc >= T_LC + XL: return self.steigen(tc, ta)
+            u = ease((tc - T_LC) / XL); A = np.array(self.bild(tc, True), np.float32); B = np.asarray(self.steigen(tc, ta), np.float32)
+            return (A * (1 - u) + B * u + 0.5).astype(np.uint8)
+        R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(tc, buehne); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
         if C_BIG <= ta < C_GOOD: return self.vergleich(ta, cam)
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         G = lambda a, b_, k=0.5, col=AM: tuple(c * k * pulse(ta, a, b_, 0.3, 0.8) for c in col)
@@ -417,36 +467,27 @@ class Seite:
         if C_WEST <= ta < C_FIELD:                                                    # ---- wenn es der Westen ist: zwei Staaten, ein Volk (keine Lichter, eine Grenzlinie)
             R.begin(cam, sky=0.0)
             um.draw(cam, ta=0.0, tint=1.0, roads=0.0, lights=0.0, border=0.0)
-            gw = P(1474.6, 1480.6, 0.5, 1.0); gb = P(1480.5, C_FIELD + 1, 0.6, 0.4)
+            gw = P(1474.6, 1480.6, 0.5, 1.0); gb = P(1480.5, T_LINE + 0.7, 0.6, 0.9)
+            # "everything depends on which side of a line this field is on" (1485,87-1489,93): die "line" ist die Grenze. Die Karte bleibt stehen:
+            # beide Seiten treten zurueck, die EINE rote Linie tritt hervor und wird benannt; der Landepunkt (wahre Lage) sitzt in diesem Massstab
+            # auf der Linie – auf welcher Seite, bleibt offen, bis die Kamera bei "now the map can finally pull back" aufsteigt.
+            li = P(T_LINE + 0.5, C_FIELD + 1, 0.7, 0.4); fd = pulse(ta, 1488.5, C_FIELD + 1, 0.4, 0.4)      # "this field" ~1488,7
             R.ctx.disable(__import__("moderngl").DEPTH_TEST)
             if gw > 0: R.draw(um.c["west"], lit=0, tint=(0.35, 0.60, 0.95, 1), alpha=0.42 * gw, depth_write=False)
             if gb > 0:
                 for k_ in ("west", "ost"): R.draw(um.c[k_], lit=0, tint=(1.0, 0.70, 0.30, 1), alpha=0.26 * gb, depth_write=False)
-            R.ctx.enable(__import__("moderngl").DEPTH_TEST); R.line(um._glod[-1][1], RED, 3.2, 0.9, 1.8, depth=False)
-            R.draw(R.instances(self.mark, np.array([[zx, zy, 0, d / 190.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
+            if li > 0:
+                for k_ in ("west", "ost"): R.draw(um.c[k_], lit=0, tint=(0.02, 0.03, 0.05, 1), alpha=0.38 * li, depth_write=False)
+            R.ctx.enable(__import__("moderngl").DEPTH_TEST); R.line(um._glod[-1][1], RED, 3.2 + 1.4 * li, 0.9, 1.8 + 0.7 * li, depth=False)
+            R.draw(R.instances(self.mark, np.array([[zx, zy, 0, d / 190.0 * (1 + 0.35 * fd), 1.0, 0.85, 0.5]], np.float32)), emis=1.6 + 0.5 * fd, lit=0)
+            o.tag(self.b_tag, "THE BORDER", P(T_LINE + 0.9, C_FIELD + 1, 0.5, 0.4), -120, 70, 24, RED)
             for p_, s_, c_ in (((-215000, -40000, 0), "WEST GERMANY", BLUE), ((85000, 175000, 0), "EAST GERMANY", (255, 170, 150))):
                 q = cam.px(p_)
                 if q: o.text((q[0], q[1]), s_, "Inter-Bold.otf", 26, c_, P(C_WEST + 0.4, C_FIELD + 1), "m", 4.0)
             o.note("East / West Germany from today's state borders (Natural Earth) · Berlin shown separately", P(C_WEST + 0.5, C_FIELD + 1, 0.4, 0.4))
             return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 
-        if ta >= C_MAP:                                                               # ---- die Karte zieht zurueck: Rangfolge Flugweg > Landeplatz > Grenze > Rest
-            far = ramp(math.log10(d), 4.85, 5.45); zs = (1.0 + 1.0 * ramp(math.log10(d), 3.4, 4.0)) * (1.0 - 0.999 * far)
-            zt = P(1562.6, C_JOY + 1, 0.6, 0.4); dim = 1 - 0.45 * zt
-            F.begin(R, cam, zs=zs, z0=0.0, sky=1.0 - far)
-            co.ground(d, 1.0); um.draw(cam, ta=0.0, tint=0.26, roads=0.35, border=0.0, lights=0.0, outline=0.6)
-            R.line(next(g_ for lim, g_ in um._glod if math.log10(d) < lim), RED, 2.6, 0.80 * dim, 1.5, depth=False)
-            R.line(self.L_track, AMBER, 4.2, P(1556.0, C_JOY + 1) * dim, 2.2, to=ramp(ta, 1556.4, 1561.0), depth=False)
-            R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 100.0, 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 230.0 * ramp(ta, 1557.4, 1558.0), 0.75, 0.78, 0.85]], np.float32)), emis=1.6 * dim, lit=0, zs=1.0)
-            o.tag((zx, zy, (zh + 30) * zs), "LANDING SITE", P(C_MAP + 0.5, 1559.2), -150, 60, 24, AMBER)
-            o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(1556.8, C_JOY + 1) * dim * 0.9, 120, 46, 24, BLUE, sub="Bavaria · West Germany")
-            o.tag((self.bx[0], self.bx[1], (self.bx[2] + 30) * zs), "THE BORDER", P(1553.0, 1559.2) * 0.85, 170, -40, 22, RED)
-            o.tag((0, 0, (co.h0 + 30) * zs), "LAUNCH SITE", P(1557.6, C_JOY + 1) * dim * 0.7, -140, -36, 20, TEXT_DIM)
-            a_ = P(1559.6, C_JOY + 1); o.text((W - 96, 150), "18 KM", "InterDisplay-Bold.otf", 76, AMBER, a_, "r", 1.0); o.text((W - 98, 104), "FLIGHT", "Inter-SemiBold.otf", 20, TEXT_DIM, a_, "r", 4.0)
-            o.text((W - 98, 246), "28 MINUTES", "InterDisplay-Bold.otf", 40, AMBER, P(1561.2, C_JOY + 1), "r", 1.0)
-            Z.faden(o, ta, 1562.0, C_JOY + 1, ["idee", "ballon1", "flug2", "flucht"], zahl="1½ YEARS SINCE THE DECISION", takt=0.25)      # "after a year and a half" ab 1563,0
-            if zt < 0.5: o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site · East / West from today's state borders", P(C_MAP + 0.5, 1562.4, 0.4, 0.3))
-            return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
+        # (die Karte "zieht zurueck": seit Rueckmeldung 7, Block 5 kein eigener Schnitt mehr, sondern der Aufstieg aus der Strassenszene -> steigen)
 
         # ---------------------------------------------------------------- Buehnen: Feld, Hof, Strasse
         if ta < C_FARM:
@@ -465,9 +506,6 @@ class Seite:
                     if d < 40: I.schatten(R, cam, [(x + dx, dy, 0.0, 0.40)], 0.4)
                     R.draw(self.geh[k_].netz(x + 40.0 + dx * 0.4), I.place(x + dx, dy, 0, 0.0), glow=tuple(c * (0.25 if d > 40 else 0.0) for c in AM))
                 if d > 40: R.draw(R.instances(self.mark, np.array([[x, 0.4, 3.2, d / 150.0, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
-                if ta < C_SMALL:
-                    fl = math.sin((ta - C_FIELD) * 2.4) > 0; a = P(1486.6, C_SMALL + 1)
-                    R.draw(self.line_a, glow=tuple(c / 255 * 1.8 * a * (0.95 if fl else 0.08) for c in RED)); R.draw(self.line_b, glow=tuple(c / 255 * 1.8 * a * (0.08 if fl else 0.95) for c in RED))
             o.note("Generic model of fields and figures – not the real fields", P(C_FIELD + 0.5, C_FARM + 1, 0.4, 0.4))
         elif ta < C_ROAD:
             R.lights = [((8.0, 4.5, 4.4), 17.0, (0.9, 0.72, 0.46)), ((0.0, -3.5, 2.2), 7.0, (0.55, 0.55, 0.62))]
