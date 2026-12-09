@@ -38,6 +38,18 @@ Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 
+**Rückmeldung 33 (Regieplan; Philipp: kein Blender-Umstieg, Zwischenweg): in Arbeit, Stand 34d56dc.**
+- Maß: `werkzeug/flimmer_ref.py KANDIDAT REFERENZ PRAEFIX` – Kandidat (16 Abtastungen) gegen Referenz mit `JIT=64`, beide `CRF=4`, Stücke von
+  2 s (`TEILE=44`, Stück k = 2k s). Beispiel: `CRF=4 TEILE=44 python3 werkzeug/vast-verteilt.py HEAD kaiphas-x16 "26"` und dasselbe mit
+  `JIT=64 GESAMT_S=3600 … kaiphas-x64 "26"`. Den Verteiler immer aus dem Repo starten; Ergebnis-Branch prüfen, BEVOR eine Maschine von Hand
+  zerstört wird. Nach einem Neustart der Arbeitsumgebung laufen Maschinen ohne Verteiler weiter – Instanzliste prüfen.
+- Abtastung: regelmäßiges 4×4-Gitter (`JIT=16`). Probe-Suite: 4, 20, 30, 64, 66, 80 s bestanden (0,03–1,44 %); 52 s Neumessung offen
+  (die Kacheln lagen auf Schildern; Einblendungen hängen seit 4e14d38 an der unversetzten Kamera). Werte: `ausgabe/eichung-33/werte.txt`.
+- Bahn: `Fahrt` = zweifach stetiger Spline, freie Enden an Blenden/Wechseln, kein Schub außen; `werkzeug/kamera.py` besteht
+  (Wandabstand 1,84 m, 11,8 m/s², Ruck 31 m/s³, 29,7 m/s, 14,3 °/s). `WAND=0` überspringt den langsamen Abstandsteil.
+- Gestaltung: Q2 75 % gehen (Wege D–I), Q3 Aufblende 1,6 s und langsamerer Steigflug. OFFEN (Regie): Stadttor im Einstieg, Licht der
+  Totale 64–69 s (Sonne im Rücken), Q2 wörtlich „alle“. Danach: voller Prüfrender 0:00–1:27 (`TEILE=44`, 16 Abtastungen: 80–740 s je Stück).
+
 **Rückmeldung 32 (Flugtempo, Anti-Aliasing, Vast-Start): im Code, Commit 76c3eed.** Flüge höchstens 25 m/s in Bodennähe und 45 m/s hoch,
 drei weiche Überblendungen (36,1 / 47,3 / 69,2 s; `Szene._zuege`, `drei.bild` mischt beide Einstellungen), Tauchstelle 90 m näher an
 Kaiphas, Ankunft von Südwesten. Subpixel-Jitter (`JIT=4`), Marken für Pflaster und Säulen. `werkzeug/dreh.py` misst Tempo, Drehrate und
