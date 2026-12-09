@@ -201,13 +201,23 @@ uniform vec3 addc;                             // Aufleuchten (wird addiert, mit
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
+uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
 out vec4 f;
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
-  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0);
+  float ss = 1.0;
+  if (sunSh > 0.0) {                                       // gerichteter Schatten der Sonne: 12 weiche Proben
+    vec4 s = sunVP * vec4(vp + N * sunNb, 1.0); vec3 u = s.xyz * 0.5 + 0.5;
+    if (u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
+      float acc = 0.0;
+      for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - 0.00025));
+      ss = mix(1.0, acc / 12.0, sunSh);
+    }
+  }
+  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;
   float sh0 = 1.0; float rimI = 0.0;
   if (inn > 0.0) {
     L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
@@ -367,6 +377,29 @@ class Renderer:
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
+        self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
+
+    def sonne(self, meshes=(), center=(0, 0, 0), radius=1500.0, size=8192, soft=1.2, staerke=1.0):
+        """Schattenkarte der Sonne (R.env["sunDir"]) fuer Aussenszenen: einmal aufrufen, solange Sonne und Netze gleich bleiben.
+        meshes = statische Netze (keine Exemplar-Netze), center/radius = Gebiet in Metern, soft = Unschaerfe in Metern.
+        meshes leer = Schatten aus."""
+        if not meshes: self._sun = None; return
+        ctx = self.ctx
+        if self._sunfbo is None or self._sunfbo[2] != size:
+            if not hasattr(self, "sprog"): self.sprog = ctx.program(vertex_shader=SH_VS, fragment_shader=SH_FS)
+            t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
+            self._sunfbo = (t, ctx.framebuffer(depth_attachment=t), size)
+        t, fb, _ = self._sunfbo; c = np.asarray(center, float); d = np.asarray(self.env["sunDir"], float); d = d / np.linalg.norm(d)
+        V = lookat(c + d * radius * 4, c); P = np.eye(4); n_, f_ = radius * 2, radius * 6
+        P[0, 0] = P[1, 1] = 1 / radius; P[2, 2] = -2 / (f_ - n_); P[2, 3] = -(f_ + n_) / (f_ - n_); VP = P @ V
+        fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
+        self.sprog["VP"].write(VP.T.astype("f4").tobytes()); self.sprog["M"].write(np.eye(4).T.astype("f4").tobytes())
+        for mesh in meshes:
+            key = id(mesh[0])
+            if key not in self._vbo: continue
+            if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
+            self._svao[key].render()
+        self._sun = (VP, soft / (2 * radius), max(0.35, 2.2 * 2 * radius / size), staerke)
 
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
@@ -440,6 +473,10 @@ class Renderer:
         if inn > 0 and self._sh is not None:
             self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
         else: self.prog["shOn"].value = 0.0
+        if self._sun is not None and inn == 0:
+            self.prog["sunVP"].write((self._sun[0] @ Tp).T.astype("f4").tobytes()); self.prog["sunSoft"].value = self._sun[1]
+            self.prog["sunNb"].value = self._sun[2]; self.prog["sunSh"].value = self._sun[3]; self._sunfbo[0].use(6)
+        else: self.prog["sunSh"].value = 0.0
         self.ms.use(); self.ms.clear(0, 0, 0, 1)
         ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.CULL_FACE); ctx.disable(moderngl.BLEND)
         e = self.env

@@ -22,3 +22,12 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Genauigkeit vor Effekt; Angenommenes in `quellen/` festhalten. Kein Sprechertext wird gekuerzt, nichts neu eingesprochen.
 - Zurueckhaltung bei Gewalt (Geisselung, Kreuzigung, Opfer): aus Abstand und ueber Gegenstaende.
 - Einfach und kurz erklaeren; ehrlich sagen, was nur an Standbildern geprueft ist. Nichts Privates ins Repository.
+
+## Stand 9.12. (spaet): Stadtmodell und Look-Bilder
+- `code/prep.py ROHORDNER` -> `data/gelaende.npz` (Hoehen, 10 m, +-3,2 km; Meter um den Felsendom, x Ost, y Nord). `code/stadt.py` = das EINE
+  Modell (z = Hoehe ueber Meer - 700): Gelaende, Tempelberg nach den Baumassen, Antonia, Palast, Mauern, Haeuser, Baeume, Wege, Menge (statisch),
+  Soldaten (rot) auf den Hallendaechern, Nachtlichter, Fackelzug. Gemessenes/Angenommenes: `quellen/annahmen-modell.md`.
+- `code/drei.py` neu: `Renderer.sonne(netze, center, radius)` = gerichteter Sonnen-/Mondschatten fuer Aussenszenen (nur statische Netze).
+- `code/t_look.py still OUT n` (LICHT=morgen|nacht, TEXT=0/1): Look-Einstellungen; Ergebnis in `ausgabe/look/`. Wochenuhr `Look.uhr` ist ein Entwurf.
+- Offen: Freigabe Drehbuch + Look durch den Nutzer; Stadttore, Rauch am Altar, Steinbruch bei Golgatha, Lampen kaum sichtbar, Tal zu flach;
+  `schnitt.py` enthaelt noch Ballonflucht-Pausen; Wortzeiten selbst erzeugen. Alles nur an Standbildern geprueft.
