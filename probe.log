@@ -1,0 +1,32 @@
+libEGL warning: pci id for fd 4: 10de:2684, driver (null)
+
+pci id for fd 5: 10de:2684, driver (null)
+pci id for fd 6: 10de:2684, driver (null)
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: pci id for fd 4: 10de:2684, driver (null)
+
+pci id for fd 5: 10de:2684, driver (null)
+pci id for fd 6: 10de:2684, driver (null)
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: pci id for fd 4: 10de:2684, driver (null)
+
+Traceback (most recent call last):
+  File "/root/render/repo/sarajevo-test/claude/kaiphas/code/c00_hof.py", line 457, in <module>
+    run(Szene())
+        ^^^^^^^
+  File "/root/render/repo/sarajevo-test/claude/kaiphas/code/c00_hof.py", line 115, in __init__
+    self.R = R = Renderer(); self.h = h = H.Hof2(R, menge=40, laeufer=0); self.ka = KA.Kammer(R); R.look.update(belichtung=0.55, fogZ=-30.0)
+                 ^^^^^^^^^^
+  File "/root/render/repo/sarajevo-test/claude/kaiphas/code/drei.py", line 556, in __init__
+    self.ctx = ctx = moderngl.create_standalone_context(backend="egl")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/moderngl/__init__.py", line 2494, in create_standalone_context
+    return create_context(standalone=True, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/moderngl/__init__.py", line 2437, in create_context
+    ctx.mglo, ctx.version_code = mgl.create_context(
+                                 ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/glcontext/__init__.py", line 120, in create
+    return egl.create_context(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Exception: eglInitialize failed (0x3001)
