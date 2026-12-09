@@ -252,7 +252,7 @@ class Szene:
             (74.9, (28, -147, 2.2), (-40, -60, 12), 46),
             # "100,000": die Masse wird sichtbar; dann fliegt die Kamera RUECKWAERTS nach Osten aufs Dach, der Blick bleibt ueber dem Hof und
             # dreht nur noch langsam nach Sueden, bis der Posten im Vordergrund steht und Kaiphas unter ihm (Rueckmeldung 31, P4: statt 320 Grad Schwenk)
-            *schwenk(77.6, 85.2, [((26, -150, 7.5), 44), ((48, -160, 8.2), 45), ((70, -170, 9.2), 45), ((88, -177, 11.0), 44), ((98, -178, 13.0), 43)] + dach + [(e1, 40)],
+            *schwenk(76.5, 84.0, [((26, -150, 7.5), 44), ((48, -160, 8.2), 45), ((70, -170, 9.2), 45), ((88, -177, 11.0), 44), ((98, -178, 13.0), 43)] + dach + [(e1, 40)],
                      124, (-2, -7, -11, -13, -15, -19, -21), a=0.3, v0=3.0, letzt=(KX, KY, 1.2), uhr=False),
             (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
