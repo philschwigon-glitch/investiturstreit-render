@@ -517,6 +517,8 @@ class Renderer:
 
 # ---------------------------------------------------------------------------------------------------------
 # Schriftebene: logische Koordinaten 1920x1080
+HINWEISE = False   # Hinweiszeilen unten links (Overlay.note); Wortlaut gesammelt in quellen/hinweise-videobeschreibung.md
+
 class Overlay:
     def __init__(self, cam=None):
         self.im = Image.new("RGBA", (W * QS, H * QS), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.im); self.cam = cam; self.used = False
@@ -596,6 +598,7 @@ class Overlay:
         if credit: self.text((x0 + w, y0 + h + (26 if not caption else 58)), credit, "Inter-Medium.otf", 14, TEXT_DIM, a * 0.9, "r", 0.5)
 
     def note(self, s, alpha=1.0):
+        if not HINWEISE: return                                             # Rueckmeldung 7, Block 5: Hinweiszeilen unten links ueberall aus (stehen in der Videobeschreibung)
         """Kleine Quellen-/Modellzeile unten links."""
         self.text((40, H - 48), s, "Inter-Medium.otf", 20, TEXT, alpha * 0.55, "l", 0.3, shadow=True)
 
