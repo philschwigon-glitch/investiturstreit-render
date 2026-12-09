@@ -54,3 +54,9 @@ Stufen: **belegt** (Quelle nennt es), **erschlossen** (aus Quellen/Befund abgele
 - **Königliche Halle**: Flachdach (Ant. 15,412; Peleg-Barkat 2018) – das Ziegeldach nach dem Referenzbild ist wieder entfernt.
 - **Mauerwerk**: jeder Quader mit glattem Randschlag und erhabenem Spiegel als Form (9 cm Rand, 5 cm Vorsprung), Lagen wechseln leicht im Ton.
 - **Stände**: siehe `faktencheck.md`, Abschnitt E.
+
+## Ein System je Bauteil (Rückmeldung 16)
+Innerer Bezirk und Haus nach Middot (zwölf Stufen zum Chel, Öffnung der Vorhalle 40 × 20, Tor 20 × 10, Zellen bis 51 Ellen, Schranke
+0,875 m mit dreizehn Durchlässen); Josephus für Gold, Vorhang, Spieße, Torhäuser, Nikanortor und die Außenbauten. Königliche Halle:
+Flachdach, Höhe nach Josephus (über 50 Fuß, Mittelschiff doppelt). Mauerwerk: Spiegel 1,5 cm, Lagen 1 m, Rücksprung 4 cm.
+Begründungen: `faktencheck.md`, Abschnitt H.

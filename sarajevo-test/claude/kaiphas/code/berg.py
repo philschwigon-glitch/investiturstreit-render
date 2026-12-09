@@ -70,9 +70,9 @@ def gelaende(x0, x1, y0, y1, step, seed=3, loch=None, glatt=1):
     return g
 
 
-def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.1, block=(1.6, 4.2), ton=STEIN, pilaster_ab=None, aussen=1.0, ruecksprung=0.025, streu=0.05):
+def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton=STEIN, pilaster_ab=None, aussen=1.0, ruecksprung=0.04, streu=0.05):
     """Mauer von a nach b (Rahmen-xy), Aussenseite links der Laufrichtung * aussen. z_unten: Funktion(x, y) -> Fusshoehe (Gelaende).
-    Jede Lage ist ein Band aus einzelnen Bloecken (eigener Ton), jede Lage springt 2,5 cm zurueck. Ab pilaster_ab flache Pilaster."""
+    Jede Lage ist ein Band aus einzelnen Bloecken (eigener Ton), jede Lage springt 4 cm zurueck (3-6 cm belegt). Ab pilaster_ab flache Pilaster."""
     a, b = np.array(a, float), np.array(b, float); d = b - a; Lg = float(np.linalg.norm(d)); u = d / Lg; nrm = np.array([-u[1], u[0]]) * aussen
     ton = np.array(ton); z_min = float(min(z_unten(*(a + d * s)) for s in np.linspace(0, 1, 40))) - 1.5
     lagen = np.arange(z_oben, z_min - lage_h, -lage_h)[::-1]
@@ -89,13 +89,13 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.1, block=(1.6, 4.2), ton
                      [(p1[0], p1[1], z0), (p0[0], p0[1], z0), (p0[0], p0[1], z1), (p1[0], p1[1], z1)])
             c = ton * hell * (1 + rng.normal(0, streu)) * (1.0 + 0.03 * (-1) ** k) * np.array([1.0, 1.0 - rng.uniform(0, 0.02), 1.0 - rng.uniform(0, 0.05)])
             C.append(c * 0.90)                                                                 # der Block selbst ist der glatte Randschlag (dunkler, tiefer)
-            if s1 - s0 > 0.5:                                                                   # Spiegel: leicht erhabene Flaeche, 9 cm Rand, 5 cm vor, mit gefasten Kanten
-                r, v = 0.09, 0.05; i0, i1 = p0 + u * r, p1 - u * r; o0, o1 = i0 + nrm * v, i1 + nrm * v; za, zb = z0 + r, z1 - r; e = u * 0.04
-                S_ = [[(o0[0] + e[0], o0[1] + e[1], za + 0.04), (o1[0] - e[0], o1[1] - e[1], za + 0.04), (o1[0] - e[0], o1[1] - e[1], zb - 0.04), (o0[0] + e[0], o0[1] + e[1], zb - 0.04)],
-                      [(i0[0], i0[1], za), (i1[0], i1[1], za), (o1[0] - e[0], o1[1] - e[1], za + 0.04), (o0[0] + e[0], o0[1] + e[1], za + 0.04)],
-                      [(o0[0] + e[0], o0[1] + e[1], zb - 0.04), (o1[0] - e[0], o1[1] - e[1], zb - 0.04), (i1[0], i1[1], zb), (i0[0], i0[1], zb)],
-                      [(i0[0], i0[1], za), (o0[0] + e[0], o0[1] + e[1], za + 0.04), (o0[0] + e[0], o0[1] + e[1], zb - 0.04), (i0[0], i0[1], zb)],
-                      [(o1[0] - e[0], o1[1] - e[1], za + 0.04), (i1[0], i1[1], za), (i1[0], i1[1], zb), (o1[0] - e[0], o1[1] - e[1], zb - 0.04)]]
+            if s1 - s0 > 0.5:                                                                   # Spiegel: leicht erhabene Flaeche, 9 cm Rand, 5 cm vor, mit gefasten Kanten (Randschlag 5-12 cm, Bosse 1-1,5 cm: faktencheck-tempel-recherche.md, 7)
+                r, v = 0.09, 0.015; i0, i1 = p0 + u * r, p1 - u * r; o0, o1 = i0 + nrm * v, i1 + nrm * v; za, zb = z0 + r, z1 - r; e = u * 0.02
+                S_ = [[(o0[0] + e[0], o0[1] + e[1], za + 0.02), (o1[0] - e[0], o1[1] - e[1], za + 0.02), (o1[0] - e[0], o1[1] - e[1], zb - 0.02), (o0[0] + e[0], o0[1] + e[1], zb - 0.02)],
+                      [(i0[0], i0[1], za), (i1[0], i1[1], za), (o1[0] - e[0], o1[1] - e[1], za + 0.02), (o0[0] + e[0], o0[1] + e[1], za + 0.02)],
+                      [(o0[0] + e[0], o0[1] + e[1], zb - 0.02), (o1[0] - e[0], o1[1] - e[1], zb - 0.02), (i1[0], i1[1], zb), (i0[0], i0[1], zb)],
+                      [(i0[0], i0[1], za), (o0[0] + e[0], o0[1] + e[1], za + 0.02), (o0[0] + e[0], o0[1] + e[1], zb - 0.02), (i0[0], i0[1], zb)],
+                      [(o1[0] - e[0], o1[1] - e[1], za + 0.02), (i1[0], i1[1], za), (i1[0], i1[1], zb), (o1[0] - e[0], o1[1] - e[1], zb - 0.02)]]
                 if aussen > 0: S_ = [q[::-1] for q in S_]
                 Q += S_; C += [c * 1.04, c * 0.86, c * 1.08, c * 0.96, c * 0.96]
     g.quads(np.array(Q), np.array(C))

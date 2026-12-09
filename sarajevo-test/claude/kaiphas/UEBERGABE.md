@@ -138,7 +138,7 @@ Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A
 ## 7. Bekannte Schwächen (ehrlich)
 - Stadt im Bild noch dünn: Häuser nur innerhalb der Ersten und Zweiten Mauer, Norden und Kidronhang leer; der Vorplatz vor der
   Südmauer ist eine kahle Fläche. Die Totale reicht deshalb nicht an das Referenzbild heran – das löst erst das Stadtmodell.
-- Offene Entscheidungen des Nutzers in `faktencheck.md` G (Höhe der Königlichen Halle, Öffnungen des Heiligtums, Aufgang). Stände in der Halle stehen fest (Umwerfen, Treiben, laufende Händler fehlen).
+- Entscheidungen nach Rückmeldung 16 in `faktencheck.md` H; offen bleibt die Höhe der Königlichen Halle, falls Peleg-Barkats Bauteile sicher sind. Stände in der Halle stehen fest (Umwerfen, Treiben, laufende Händler fehlen).
 - Weststraße: Läden an der Mauer nördlich des Robinson-Bogens; obere Straße, Barclay-Tor, Menschen auf der Straße fehlen. Offene
   Abweichungen zu Ritmeyer 1989 in `faktencheck.md` F (Eckturm Südwest, Treppe an der Ostmauer, Säulenhöhe, Absätze der Südtreppe).
 - Gelände modern und nur ~30 m aufgelöst; innerer Bezirk noch blockhaft; Fassadenpilaster sind Deutung; Antonia-Größe angenommen.

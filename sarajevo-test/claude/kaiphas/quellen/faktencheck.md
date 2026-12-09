@@ -208,15 +208,53 @@ allein auf Ritmeyers Plan (Abschnitt D).
   aus dem Referenzbild ist wieder entfernt. Abschnitt F nennt noch Ritmeyers Darstellung; maßgeblich ist jetzt Peleg-Barkat.
 - Kassettendecke, Stufen zur Vorhalle (Tritt 1 Elle, Absätze), Tore 30 × 15, Randschlag, Stände: stimmen mit der Recherche überein.
 
-**Abweichungen, die eine Entscheidung des Nutzers brauchen** (Modell unverändert, bis entschieden)
+**Die übrigen Abweichungen sind mit Rückmeldung 16 entschieden – siehe Abschnitt H.**
 
-| Punkt | Recherche (Bauwert) | Modell | Warum noch nicht geändert |
-|-------|---------------------|--------|---------------------------|
-| Höhe der Königlichen Halle | Säulen 27 Fuß (8,3 m), Seitenschiffe 25 Fuß, Mittelschiff 47 Fuß (14,4 m) nach Peleg-Barkat | Säulen 13,9 m, Seitenschiffe 15,2 m, Mittelschiff 30,5 m (Josephus wörtlich: über 50 Fuß, doppelt) | Rückmeldung 12 verlangt, dass die Halle vom Südhof mächtig wirkt; Ritmeyer 1989 nennt 50-Fuß-Säulen. Halbe Höhe ändert das Bild stark. |
-| Säulenzahl der Halle | 3 freie Reihen × 54 | 4 Reihen × 40 (Ritmeyer 1989) | hängt an derselben Entscheidung (Peleg-Barkat oder Ritmeyer) |
-| Öffnung der Vorhalle, inneres Tor | Middot: 40 × 20 und 20 × 10 Ellen | Josephus: 70 × 25 und 55 × 16 | Rückmeldung 11 gab Josephus vor; die Recherche empfiehlt Middot für das Heiligtum |
-| Aufgang zum Bezirk | Middot: Chel 10 Ellen, 12 Stufen | Josephus: 14 Stufen, 10 Ellen, 5 Stufen | Recherche empfiehlt Middot, nennt beides vertretbar |
-| Schranke, Höhe | Middot 10 Handbreit (0,875 m) | Josephus 3 Ellen (1,58 m) | kleine Sache, mit dem Aufgang zusammen entscheiden |
-| Ostmauer | niedriger als die anderen (Middot 2,4), Schuschan-Tor in der Achse | gleiche Höhe, kein Tor in der Achse | kommt mit dem Umbau der Plattform |
-| Straße an der Westmauer | 8,5 m breit, Läden 3 × 3 m, 21 Stück | 13 m breit, 30 Läden | kommt mit dem Gelände-Baustein |
-| Quader | Randschlag 5–12 cm, Bosse nur 1 cm, Rücksprung 3–6 cm je Lage | Randschlag 9 cm, Bosse 5 cm, Rücksprung 2,5 cm | Bosse bewusst stärker, damit sie im Kanalstil als Form lesbar bleibt (ANNAHME); Rücksprung wird nachgezogen |
+## H. Entscheidungen nach Rückmeldung 16 (9.12.2026)
+
+Gegengelegt: `faktencheck-tempel-recherche.md` (Stand 8b8256e) und `extern/ritmeyer-bar-1989.md`. Peleg-Barkat 2018 konnte ich **nicht
+selbst lesen** (Seite von hier gesperrt); was unten von ihr steht, stammt aus der Recherche des Nutzers.
+
+**1. Ein System je Bauteil – entschieden wie vorgeschlagen.**
+- **Nach Middot** (gebaut): Höfe (135 × 135, 187 × 135, 11 + 11), Chel 10 Ellen, **zwölf Stufen je ½ Elle hoch und tief** (2,3) statt
+  14 + 5; die Tore liegen auf der Höhe des Chel; 15 Stufen zum Hof Israels je ½ Elle (2,5); Priesterhof 2,5 Ellen höher (2,6); Altar
+  und Rampe (3,1–3); Schlachtplatz (3,5; 5,2); Haus: Grundriss 100/70, Fundament 6, Zellen in drei Geschossen bis **51 Ellen**
+  (6 + 40 + 5), darüber das Obergemach bis 100 (4,6); **Öffnung der Vorhalle 40 × 20 Ellen** mit fünf Balken von 22 bis 30 Ellen (3,7);
+  **Tor des Heiligen 20 × 10 Ellen** (4,1); zwölf Stufen zur Vorhalle (3,6); Weinstock (3,8); Schranke 10 Handbreit (2,3).
+- **Nach Josephus**, weil Middot schweigt oder weil es das Bild trägt: Goldplatten der Front und vergoldete Wand hinter der Öffnung,
+  Vorhang in vier Farben vor dem Tor, goldene Spieße (auch Middot 4,6), „schneeweißer“ Stein; Torhäuser mit Flügeln 30 × 15 Ellen,
+  Gold und Silber, turmartig über 40 Ellen; Nikanortor 50 Ellen mit Bronzeflügeln; Mauer außen 40, innen 25 Ellen; einfache Hallen innen;
+  Zahl der Tore 4 + 4 + 2 (Bell. 5,198 – Ant. 15,418 und Middot 1,4 zählen 3 + 3 + 1, das ist dieselbe Anlage ohne die Tore des
+  Frauenhofs); alle Außenbauten (Hallen, Königliche Halle, Antonia).
+- Nicht mehr gebaut: Öffnung 70 × 25, Tor 55 × 16, Kammerzone bis 60 Ellen, 14 + 5 Stufen (alles Josephus).
+- **Ehrlich zur Wirkung:** Die Öffnung ist jetzt weniger als halb so hoch; von Osten trägt die Goldfläche das Bild, nicht mehr der Blick
+  in die Vorhalle.
+
+**2. Schranke (Soreg) – gebaut.** Steinbrüstung 0,875 m (10 Handbreit, Middot 2,3) mit Deckplatte und Pfosten, **dreizehn Durchlässe**
+(Middot 2,3: dreizehn Breschen; Verteilung 4 Süd, 4 Nord, 3 Ost, 2 West ist ANNAHME), an jedem Durchlass beidseits ein Pfeiler mit
+Warntafel (Bell. 5,194: griechisch und lateinisch; zwei griechische Tafeln sind gefunden). Sie steht 10 Ellen Chel und zwölf Stufen
+vor der Mauer. Josephus' Höhe von 3 Ellen ist nicht gebaut.
+
+**3. Königliche Halle – Dach flach, Höhe nach Josephus.**
+- **Dach: flach und begehbar.** Gründe: (a) Josephus spricht vom Blick „von der Höhe des Daches“ der Halle hinab ins Tal
+  (Ant. 15,412; Whiston: „from the top of the battlements“) – das setzt ein betretbares Dach mit Brüstung voraus. (b) Nach
+  Peleg-Barkat sind in keinem Bau des Herodes Dachziegel belegt, auch nicht im Schutt unter der Südmauer. (c) Ritmeyers BAR-Aufsatz
+  von 1989 sagt zum Dach nichts; das Satteldach seines Modells ist eine Ergänzung nach dem Vorbild römischer Basiliken, kein Befund.
+  (d) Die anderen Hallen haben nach Josephus flache Zederndecken. Umstritten bleibt es; im Bild als Rekonstruktion zu führen.
+- **Höhe: Seitenschiffe gut 50 Fuß (15,2 m), Mittelschiff doppelt (30,5 m) – wie gebaut, gegen Peleg-Barkats 47 Fuß.** Gründe:
+  (a) Josephus macht drei Angaben: Umfang der Säulen = drei Männer mit ausgestreckten Armen (rund 5 m, also 1,6 m dick), Seitenschiffe
+  über 50 Fuß, Säulen 27 Fuß. Die ersten beiden passen zueinander (eine korinthische Säule von 1,6 m Dicke ist rund 15 m hoch), die
+  dritte passt zu keiner von beiden. (b) Die gewöhnlichen Hallen haben nach Bell. 5,190 Säulen von 25 Ellen (13,1 m); eine Königliche
+  Halle mit 8,3-m-Säulen wäre niedriger als sie – gegen Josephus' Urteil, sie sei das bemerkenswerteste Bauwerk. (c) Ritmeyer 1989
+  nennt 50 Fuß hohe Säulen. Dagegen steht: Peleg-Barkat stützt sich auf gefundene Bauteile (Säulen von 3 Fuß Dicke); das wiegt schwer,
+  ich konnte es aber nicht selbst prüfen. **Wenn die Bauteile sicher zur Halle gehören, ist ihre Fassung die bessere – dann bitte
+  Bescheid geben**; Höhen und Säulenzahl sind zwei Zahlen im Code (`KH_S`, `KH_M`).
+- Säulenzahl: bleibt 4 × 40 (Ritmeyer 1989), solange die Höhe nach Josephus/Ritmeyer gebaut ist.
+
+**4. Mauerwerk – gebaut nach den Maßen der Recherche.** Randschlag 9 cm (belegt 5–12), Spiegel 1,5 cm erhaben (belegt 1–1,5),
+Lagen 1,0 m, jede Lage 4 cm zurückgesetzt (belegt 3–6), keine Mörtelfuge; alles Geometrie, keine Textur. Vorher: Spiegel 5 cm,
+Lagen 1,1 m, Rücksprung 2,5 cm.
+
+**Stände: begründete Annahme.** Auf der Plattform gibt es **keinen Grabungsbefund** zu Ständen, Tischen oder Pferchen. Belegt sind
+nur die Händler und Wechsler „im Tempel“ (Joh 2,14–16; Mk 11,15) und die Läden an der Straße unter dem Robinson-Bogen. Ort (Königliche
+Halle), Zahl, Aufstellung, Bauart und Ware sind Annahme (Abschnitt E).
