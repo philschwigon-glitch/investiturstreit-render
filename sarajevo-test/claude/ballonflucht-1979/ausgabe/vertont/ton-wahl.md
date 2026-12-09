@@ -71,3 +71,6 @@ hebt sich in der Ankunfts-Pause, schweigt nach „the oldest is 81“, endet 2 s
   Documentary Cinematic, Dark Suspense Piano, Mystery Story. Entscheidung offen.
 - Brennergeraeusch am Anfang: ab Sekunde 58 weg ("am Anfang super, dann nervt es") – in ton_mischung.py eingetragen (6B endet bei 58,2).
 - Waldgeraeusch ganz am Anfang (5B, 0–29 s) entfernt ("macht hier keinen Sinn"). Favorit fuer M1: Mystery Story (AlexGrohl), Hoerprobe der ersten 3 Minuten geschickt.
+- M1 entschieden: Mystery Story (AlexGrohl, mystery-story-X6LUXK5) bis 1:08, dann Ueberblendung wie bisher ("die wie im film variante passt").
+- M2 (1:08–4:36) "auch nicht optimal": fuenf neue Vorschlaege geschickt (Investigative Documentary, Noir Documentary Investigation,
+  Political Documentary Background, Underscore Documentary Piano, Documentary Cinematic Background). Entscheidung offen.
