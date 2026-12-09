@@ -211,7 +211,7 @@ vec3 figur(vec3 p, inout vec3 n, vec3 g, float gr, float time){
 }
 """
 VS = """#version 330
-uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0; uniform float time; uniform float sway;
+uniform mat4 VP; uniform mat4 M; uniform float zs; uniform float z0; uniform float time; uniform float sway; uniform float singen;
 """ + FIGUR + """
 in vec3 p; in vec3 n; in vec3 c; in float e;
 in vec4 inst;          // je Exemplar: Ort xyz, Groesse (0 = kein Exemplar)
@@ -233,6 +233,10 @@ void main(){
       float ca = cos(a), sa = sin(a); pp.xy = vec2(ca * pp.x - sa * pp.y, sa * pp.x + ca * pp.y); nn.xy = vec2(ca * nn.x - sa * nn.y, sa * nn.x + ca * nn.y);
       float hz = max(pp.z - 0.05, 0.0);
       pp.y += sway * 0.016 * sin(time * w2 + ph * 2.0) * hz; pp.x += sway * 0.010 * sin(time * w2 * 0.7 + ph * 4.0) * hz;
+      if (singen > 0.0) {                                     // Singen (Rueckmeldung 29 S2): jede Gruppe (7-m-Zelle) wiegt im gleichen Takt, 0,5 Hz
+        float gph = fract(sin(dot(floor(inst.xy / 7.0), vec2(41.3, 17.7))) * 9731.1) * 6.2832;
+        pp.y += sway * singen * 0.032 * sin(time * 3.14159 + gph) * hz;
+      }
     }
     float cr = cos(irot), sr = sin(irot);
     pp.xy = vec2(cr * pp.x - sr * pp.y, sr * pp.x + cr * pp.y); nn.xy = vec2(cr * nn.x - sr * nn.y, sr * nn.x + cr * nn.y);
@@ -506,7 +510,7 @@ void main(){
 }"""
 FINAL_FS = """#version 330
 uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over;
-uniform float bloom; uniform float vig; uniform float fade; uniform float belichtung; uniform float kornS; uniform float seed; uniform vec3 lift;
+uniform float bloom; uniform float vig; uniform float fade; uniform float belichtung; uniform float kornS; uniform float seed; uniform vec3 lift; uniform float saett; uniform float kuehl;
 in vec2 uv; out vec4 f;
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main(){
@@ -515,6 +519,7 @@ void main(){
   c = aces(c * belichtung);
   c = pow(c, vec3(1.0 / 2.2));
   c = c * (1.0 - lift) + lift;                                 // Tiefen leicht angehoben und gefaerbt (pastellig statt hart)
+  c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, saett) * mix(vec3(1.0), vec3(0.90, 0.97, 1.10), kuehl);   // Grading: Saettigung, Blaustich
   c += (fract(sin(dot(gl_FragCoord.xy + seed, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * kornS;
   c *= fade;
   vec4 o = texture(over, vec2(uv.x, 1.0 - uv.y));           // Schriftebene, vormultipliziert
@@ -556,7 +561,7 @@ class Renderer:
                         fogCol=(0.002, 0.004, 0.012), zenith=(0.0004, 0.0008, 0.004), hazeCol=(0.0, 0.0, 0.0), hazeAmt=0.0, wolken=0.0, wolkeCol=(1.0, 1.0, 1.0), stars=1.0)
         # Look: belichtung, Umgebungsverdeckung (ao, ao_r in m), Lichtstrahlen (vol, vol_weit in m), Dunst (fogH = Abnahme je m, fogZ = Bezugshoehe),
         # korn = Unruhe der Oberflaechen, stoff = Durchlicht an Kanten, film = Filmkorn, lift = angehobene Tiefen, dof = (Schaerfeabstand m, Staerke, groesster Radius px) oder None
-        self.look = dict(belichtung=1.0, ao=0.85, ao_r=0.45, vol=0.5, vol_weit=600.0, fogH=1.0 / 80.0, fogZ=0.0, korn=0.10, stoff=1.0, film=0.022, lift=(0.012, 0.010, 0.016), dof=None)
+        self.look = dict(belichtung=1.0, ao=0.85, ao_r=0.45, vol=0.5, vol_weit=600.0, fogH=1.0 / 80.0, fogZ=0.0, korn=0.10, stoff=1.0, film=0.022, lift=(0.012, 0.010, 0.016), dof=None, saett=1.0, kuehl=0.0)
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self.time = 0.0; self.bild = 0
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
@@ -700,7 +705,7 @@ class Renderer:
         vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
-        p["sway"].value = sway; p["weich"].value = weich; p["korn"].value = self.look["korn"] if korn is None else korn; p["stoff"].value = self.look["stoff"] if stoff is None else stoff
+        p["sway"].value = sway; p["singen"].value = getattr(self, "singen", 0.0); p["weich"].value = weich; p["korn"].value = self.look["korn"] if korn is None else korn; p["stoff"].value = self.look["stoff"] if stoff is None else stoff
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["instanced"].value = n > 0; p["zs"].value = self.zs if zs is None else zs
         if alpha < 0.999:
@@ -784,7 +789,7 @@ class Renderer:
             self.over.write(pm.astype(np.uint8).tobytes())
         self.out.use(); src.use(0); t0.use(1); t2.use(2); self.over.use(3)
         pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
-        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade; pf["belichtung"].value = lk["belichtung"]; pf["kornS"].value = lk["film"]; pf["lift"].value = tuple(lk["lift"])
+        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade; pf["belichtung"].value = lk["belichtung"]; pf["kornS"].value = lk["film"]; pf["lift"].value = tuple(lk["lift"]); pf["saett"].value = lk.get("saett", 1.0); pf["kuehl"].value = lk.get("kuehl", 0.0)
         self.bild += 1; pf["seed"].value = float((int(round(self.time * 30)) * 37) % 1000)      # Filmkorn aus der Zeit, nicht aus dem Bildzaehler (reine Funktion von t)
         self.v_final.render()
         raw = self.out.read(components=3)
@@ -878,7 +883,7 @@ class Overlay:
 def bild(scene, t):
     """Ein Bild mit Bewegungsunschaerfe (Rueckmeldung 28): scene.teilbilder(t) Teilbilder ueber die halbe Bilddauer (Verschluss 180 Grad)
     gemittelt. Ohne schnelle Kamerabewegung ein einziges Bild. Reine Funktion von t. MB=0 schaltet ab."""
-    n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "0") != "0" else 1
+    n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "1") != "0" else 1
     nah = None
     if hasattr(scene, "nahgrenze") and os.environ.get("NAH", "1") != "0":
         # Tiefenflimmern (Rueckmeldung 28): das Bild einmal mit der festen Nahgrenze rechnen, den kleinsten Abstand im Tiefenbild lesen und,
@@ -888,7 +893,12 @@ def bild(scene, t):
     if n <= 1: return scene.frame(t, nah)
     acc = None
     for k in range(n):
+        # Subpixel-Versatz je Teilbild (Halton 2,3): glaettet zusaetzlich die Kanten (Rueckmeldung 29 N1)
+        hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(8)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
+        while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
+        scene.versatz = (hx - 0.5, hy - 0.5)
         im = scene.frame(max(0.0, t + ((k + 0.5) / n - 0.5) * 0.5 / FPS), nah).astype(np.float32); acc = im if acc is None else acc + im
+    scene.versatz = (0.0, 0.0)
     return (acc / n + 0.5).astype(np.uint8)
 
 

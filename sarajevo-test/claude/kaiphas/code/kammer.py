@@ -162,7 +162,7 @@ class Kammer:
         self.priester = [R.mesh(G.priester(walk=k / 12, phase=1.3)) for k in range(12)]
         self.schatz = [R.mesh(G.gestalt(h=1.70, art="umhang", tunika=G.NATUR[4], mantel=(0.40, 0.30, 0.22), saum=0.08, kopf="haar", haar=G.HAAR[3], phase=4.1, walk=k / 12)) for k in range(12)]
 
-    def draw(self, cam, t, auf=1.0, raus=None, fog=0.0):
+    def draw(self, cam, t, auf=1.0, raus=None, fog=0.0, licht=1.0):
         """t = Zeit (Flackern der Lampe). auf = 1 Tuer offen, 0 zu. raus = None: niemand im Raum; sonst Sekunden, seit Priester und
         Schatzmeister zur Tuer gehen (1,3 m/s, hintereinander), der Burghauptmann wartet im Gang."""
         R = self.R; env0 = dict(R.env); lk0 = dict(R.look); zu = 1.0 - ease(auf)
@@ -178,14 +178,14 @@ class Kammer:
                 x = x0 + 1.3 * raus; netze.append((liste[int((x / zyk) * 12) % 12], I.place(x, TUER_Y + dy, 0, 0.0)))
         R.sonne(None, stufe=0); R.sonne(netze, (0.5, 0.0, 1.5), 7.5, size=4096, soft=0.035, stufe=1, tiefe=40.0)
         fl = 1.0 + 0.10 * math.sin(t * 9.0) + 0.06 * math.sin(t * 23.0 + 1.0)
-        R.lights = [(tuple(self.fl_p), 7.5, (1.0 * fl, 0.56 * fl, 0.22 * fl))]
+        fl *= licht; R.lights = [(tuple(self.fl_p), 7.5, (1.0 * fl, 0.56 * fl, 0.22 * fl))] if licht > 0.01 else []
         R.begin(cam, fog=fog, sky=0.0)
         for m in netze:
             if isinstance(m, tuple) and len(m) == 2 and isinstance(m[1], np.ndarray): R.draw(m[0], m[1], korn=0.16 if m[0] is self.tuer else None)
             else: R.draw(m, korn=0.22)
         R.draw(self.draussen, emis=1.5, lit=0.0, korn=0.0)
         R.draw(self.siegel, I.place(1.0, -RY + 0.185, 0.66, 0.0))
-        R.draw(self.flamme, I.tr(*self.fl_p) @ I.sc(1.0, 1.0, 0.9 + 0.2 * fl), emis=1.0, lit=0.0, korn=0.0)
+        if licht > 0.01: R.draw(self.flamme, I.tr(*self.fl_p) @ I.sc(min(1.0, licht), min(1.0, licht), 0.9 + 0.2 * fl), emis=1.0, lit=0.0, korn=0.0)
         self._zurueck = (env0, lk0)
 
     def fertig(self):

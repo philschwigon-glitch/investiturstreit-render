@@ -24,7 +24,7 @@ import berg as B
 import menge, stadt2
 import gestalt as G
 from fahrt import Fahrt, cam_fest
-from karte import Karte, ORTE
+from karte import Karte, ORTE, Vollkarte
 from woche import wochenstrahl
 
 VOR = 0.0                                    # kein stummer Vorlauf mehr: der Ton beginnt bei 0:00, das Bild folgt dem Ton (Rueckmeldung 28)
@@ -127,11 +127,17 @@ class Szene:
         for k, d, z in (("W", T.HT, T.DACH + 1.2), ("N", T.HT, T.DACH + 1.2), ("O", T.HT, T.dach("O") + 1.2), ("S", T.KS[3], T.KH_S + 1.2)):
             a, b, u, n, lg = T._kante(k); ZL.append(np.array([(*(a + u * 16 + n * d), z), (*(a + u * (lg - 16) + n * d), z)], np.float32))
         self.dachlinie = R.lines(ZL)
-        self.k1 = Karte((1236, 110, 1824, 470), 8.0, 42.0, 25.0, 46.0); self.k2 = Karte((440, 190, 1480, 800), 5.0, 43.0, 25.0, 47.5)
+        # Herkunft der Pilger (Rueckmeldung 29 S3, 30 K1): Bernstein-Boegen im Himmel aus der Himmelsrichtung des Landes, sie landen im Hof
+        self.bogen = {}
+        for name, ri, Lp in (("EGYPT", (-0.85, -0.53), (-22.0, -118.0)), ("SYRIA", (0.10, 0.995), (14.0, -104.0)), ("ROME", (-0.93, 0.37), (44.0, -128.0))):
+            s_ = np.linspace(0.0, 1.0, 120); S0 = np.array(Lp) + np.array(ri) * 1500.0
+            P_ = np.stack([S0[0] + (Lp[0] - S0[0]) * s_, S0[1] + (Lp[1] - S0[1]) * s_, 0.6 + 4 * 420.0 * s_ * (1 - s_)], 1).astype(np.float32)
+            self.bogen[name] = (R.lines(P_), (Lp[0], Lp[1], 2.4))
+        self.k1 = Karte((1236, 110, 1824, 470), 8.0, 42.0, 25.0, 46.0); self.vk = Vollkarte()
         self.sv = Strassenvolk(R, 0.5, stadt2.strasse_profil()[1][-1] - 1.0, n=620)
         self.tv = menge.Torwege(R)                                                       # Pilger vor der Suedmauer: durch die Hulda-Tore hinein und heraus
         self.reise = Reise(self); st = time.time()
-        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
+        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 4.2)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
         print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
 
     def _bau_fahrten(self):
@@ -174,8 +180,8 @@ class Szene:
         abflug[-1] = (39.9, ab_e[-1], tuple(zt), fe)
         self.ps1 = Fahrt([
             # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
-            (-1.0, (-232, -389, 35.5), (-60, -236, 18), 50),                               # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
-            (0.0, (-212, -354, 36.0), (-60, -236, 16), 50),                                # "Monday morning": tief genug, dass die Suedmauer als Wand steht
+            (-1.0, (-232, -389, 35.5), (-44, -170, 40), 50),                               # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
+            (0.0, (-212, -354, 36.0), (-46, -180, 36), 50),                                # "Monday morning": tief genug, dass die Suedmauer als Wand steht
             (1.64, (-180, -297, 37.0), (-66, -244, -4), 48),                               # "temple": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
             (2.6, (-162, -264, 43.0), (-56, -215, 2), 47),                                 # "Jerusalem"
             (3.74, (-138, -224, 41.0), (-60, -150, 0), 48),                                # "court": ueber die Dachkante, der Hof oeffnet sich
@@ -213,8 +219,9 @@ class Szene:
             (47.4, (90, 60, 150.0), (tx - 50, ty - 30, 10), 40),
             (49.8, (170, -60, 280.0), (-50, 140, 0), 38),                                  # hohe Schraegsicht, langsame Umrundung
             (53.7, (200, -110, 305.0), (-50, 130, 0), 38),
-            (57.2, (150, -220, 620.0), (-40, -20, 0), 38),                                 # Steigflug: das Modell geht in die Karte ueber
-            (61.1, (130, -250, 700.0), (-40, -20, 0), 38)], near=2.0, far=12000.0)
+            (54.6, (110, -110, 620.0), (-45, 40, 0), 38),                                  # Steigflug senkrecht ueber die Stadt, Norden oben: das Modell geht in die Karte ueber
+            (55.5, (-40, -60, 1500.0), (-40, -20, 0), 38),
+            (61.1, (-40, -60, 1700.0), (-40, -20, 0), 38)], near=2.0, far=12000.0)
         hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0)
         self.ps4 = Fahrt([
             (63.95, (520, -420, 125.0), (hx + 20, hy, 16), 30),                            # von Suedosten ueber dem Kidrontal: Ostmauer, Goldfront in der Morgensonne (Rueckmeldung 22 b)
@@ -227,18 +234,14 @@ class Szene:
             (77.6, (26, -150, 7.5), blick((26, -150, 7.5), 55, 1), 44),                    # "100,000": die Masse wird sichtbar
             *schwenk(80.0, 85.2, [((52, -160, 6.5), 44), ((72, -170, 4.0), 45), ((pe[0] - 22, pe[1] + 9, 5.0), 46), ((pe[0] - 14, pe[1] + 11.5, 9.5), 43)] + dach + [(e1, 40)],
                      -10, (4, 8, 9, -3, -13, -21), a=0.6, v0=16.0, letzt=(KX, KY, 1.2)),
-            (87.6, e2, (KX, KY, 1.2), 32)], near=0.3, far=9000.0)
+            (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
     def teilbilder(self, t):
-        """Zahl der Teilbilder fuer die Bewegungsunschaerfe: aus der Bildbewegung der Kamera (Schwenk und Fahrt gegen den Abstand zum Ziel und zum Boden)."""
-        ta = A0 + t; a, b = self._roh(ta), self._roh(ta + 1.0 / FPS); ea, eb = np.array(a.eye, float), np.array(b.eye, float); da, db = np.array(a.target, float) - ea, np.array(b.target, float) - eb
-        la, lb = np.linalg.norm(da), np.linalg.norm(db); w = math.acos(float(np.clip(np.dot(da, db) / (la * lb), -1, 1))); f_ = 1080.0 / math.radians(max(a.fov, 1.0))
-        nah = max(3.0, min(la * 0.5, 9e9 if self.in_kammer(ta) else abs(ea[2] - max(stadt2._z(np.array([ea[0]]), np.array([ea[1]]))[0], 0.0 if abs(ea[0]) < 160 and abs(ea[1]) < 250 else -999)) + 2.0))
-        px = (w + float(np.linalg.norm(eb - ea)) / nah) * f_
-        return int(np.clip(math.ceil(0.5 * px / 4.0), 1, 6))
+        """Bewegungsunschaerfe (Rueckmeldung 29 N1, 30 K4): vorerst nur im Flug zur Antonia, 8 Teilbilder ueber die halbe Bilddauer (180 Grad)."""
+        return 8 if 34.4 <= A0 + t < 39.85 else 1
 
     def in_kammer(self, ta): return WECHSEL[0] <= ta < WECHSEL[1] or 61.1 <= ta < 63.95
-    def karte(self, ta): return 55.0 <= ta < 61.1
+    def karte(self, ta): return 55.4 <= ta < 61.1
 
     def _roh(self, t):
         if t < WECHSEL[0]: return self.ps1.cam(t)
@@ -268,26 +271,29 @@ class Szene:
         R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = t; R.bild = int(round(t * FPS))
         kammer = self.in_kammer(ta)
         if nah and not kammer: cam.tiefe(nah, cam.far)
-        o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / WD_AUS)) for sn in WECHSEL])
+        vx, vy = getattr(self, "versatz", (0.0, 0.0))
+        if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
+        o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
         if kammer:
             if ta < 41.5: self.ka.draw(cam, ta, auf=1.0)
             elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), raus=ta - 41.4)
-            else: self.ka.draw(cam, ta, auf=0.0)
+            else: self.ka.draw(cam, ta, auf=0.16, licht=ramp(ta, 63.16, 63.26) * (1.0 + 0.7 * pulse(ta, 63.16, 63.5, 0.1, 0.5)))   # Schlag 3: die Lampe wird auf dressed entzuendet (Ant. 18,93)
             if ta < 41.5:
                 T_ = self.ka.teile
-                for key, name, tw, dx, dy in (("kopfbund", "TURBAN · GOLD PLATE", 40.2, 170, -50), ("schild", "BREASTPLATE · 12 STONES", 40.35, 190, -10), ("efod", "EPHOD", 40.7, 190, 50), ("saum", "ROBE · BELLS AND POMEGRANATES", 40.9, 200, -40)):
-                    self.platte(o, tuple(T_[key]), name, pulse(ta, tw, 41.45, 0.25, 0.15), dx, dy, size=22)
+                for key, name, tw, dx, dy in (("schild", "BREASTPLATE · 12 STONES", 40.3, 190, -30), ("saum", "ROBE · BELLS AND POMEGRANATES", 40.8, 200, -40)):
+                    self.platte(o, tuple(T_[key]), name, pulse(ta, tw, 41.45, 0.25, 0.15), dx, dy, size=30)
             if ta < 50:
-                o.text((96, 80), "INSIDE THE ANTONIA FORTRESS", "Inter-Bold.otf", 24, RED, pulse(ta, 40.2, 44.2, 0.3, 0.2), "l", 2.5)
+                o.text((96, 80), "INSIDE THE ANTONIA FORTRESS", "Inter-Bold.otf", 34, RED, pulse(ta, 40.2, 44.2, 0.3, 0.2), "l", 2.5)
                 o.text((96, 1000), "Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, pulse(ta, 40.4, 44.2, 0.4, 0.2) * 0.8, "l", 0.3)
-            fd = (1.0 if ta < 50 else 0.85) * fade
+            fd = fade
             im = R.end(o.im if o.used else None, bloom=0.2, thr=1.5, vig=0.5, fade=fd); self.ka.fertig(); return im
         blick = ramp(ta, 26.9, 27.9) if ta < 40 else (1.0 if ta > 64 else 0.0)
-        gk = (pulse(ta, 19.7, 22.4, 0.3, 0.9) + pulse(ta, 36.0, 37.6, 0.3, 0.4) + pulse(ta, 85.0, 87.7, 0.5, 0.1)) * 0.20
+        gk = (pulse(ta, 19.7, 22.4, 0.3, 0.9) + pulse(ta, 36.0, 37.6, 0.3, 0.4)) * 0.20 + pulse(ta, 85.0, 87.7, 0.5, 0.1) * 0.5
         gp = pulse(ta, 31.85, 34.4, 0.35, 0.5) if ta < 40 else pulse(ta, 80.35, 83.6, 0.6, 0.6)
         ga = pulse(ta, 44.75, 53.5, 0.4, 0.5)
-        dunkel = pulse(ta, 54.2, 61.2, 1.6, 0.05); hell = 1.0 - 0.6 * dunkel
+        dunkel = 0.0; hell = 1.0
         R.env.update(sunCol=tuple(c * hell * w for c, w in zip(H.TAG["sunCol"], (1.10, 1.0, 0.86))), skyCol=tuple(c * hell * 0.86 for c in H.TAG["skyCol"]), gndCol=tuple(c * hell for c in H.TAG["gndCol"])); R.lights = []
+        R.singen = pulse(ta, 69.6, 80.6, 1.0, 1.0) * (1.0 + 0.9 * ramp(ta, 77.98, 78.5))                                  # Singen: die Gruppen wiegen im Takt, bei "singing" staerker
         R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
         volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); sv = self.sv.setze(t) if ta < 8.0 or e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
         alle = fest + h.innen_volk + volk + kai + sv + h._tr + h.stadt.schatten
@@ -300,7 +306,8 @@ class Szene:
         rad = float(np.clip(40.0 + 1.0 * max(0.0, ho - 8.0), 40.0, 300.0)); vor_ = min(dxy, rad * 0.65)
         R.sonne(alle, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, min(e[2] - ho, 0.0)), rad, size=8192, soft=0.10 + rad * 0.0012, stufe=1, tiefe=1500.0)
         sd = np.asarray(H.TAG["sunDir"], float); bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
-        R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen))                                # ins Gegenlicht: abblenden statt ueberstrahlen
+        ende = ease(ramp(ta, 86.94, 87.6)); frei = pulse(ta, 78.82, 80.3, 0.5, 0.9)                                   # "end": kuehl und entsaettigt; "freedom": das Licht bricht durch
+        R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen) * (1.0 + 0.12 * frei), saett=1.0 - 0.6 * ende, kuehl=ende, vol=0.5 + 1.0 * frei)                                # ins Gegenlicht: abblenden statt ueberstrahlen
         R.begin(cam, fog=mix(0.00028, mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)), tal_w))       # im Tal und in der Hoehe wenig Dunst, stetig ueberblendet
         h.draw(cam, t, blick=blick, glut_kaiphas=gk, glut_posten=gp, glut_antonia=ga * 0.3); R.draw(self.tor)
         for m in sv: R.draw(m, sway=1.0)
@@ -309,21 +316,19 @@ class Szene:
             R.line(self.weg, AMBER, 3.5, pulse(ta, 49.95, 53.5, 0.2, 0.25), 2.2, to=u_, depth=False)
             self.licht_p = self.weg_p[min(len(self.weg_p) - 1, max(0, int(round(u_ * (len(self.weg_p) - 1)))))]
         if 44.0 < ta < 54.0 and gp > 0: R.line(self.dachlinie, RED, 3.0, gp, 2.4, depth=False)
+        for name, tw in (("EGYPT", 9.48), ("SYRIA", 10.42), ("ROME", 11.44)):
+            if 8.6 < ta < 12.9: R.line(self.bogen[name][0], AMBER, 4.0, pulse(ta, tw - 0.75, 12.6, 0.15, 0.3), 2.4, to=max(0.001, ramp(ta, tw - 0.75, tw)), depth=True)
+        if 72.6 < ta < 75.0: R.line(self.bogen["EGYPT"][0], AMBER, 4.0, pulse(ta, 73.3, 74.7, 0.4, 0.5), 2.6, depth=True)   # "Egypt": derselbe Bogen glueht am Suedwesthimmel auf
 
         # ------------------------------------------------------------------------------------------ Schrift
         o.text((96, 88), "JERUSALEM", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 0.4, 5.2, 0.4, 0.4), "l", 4.0)
         o.text((98, 146), "THE TEMPLE · AROUND AD 30", "Inter-SemiBold.otf", 22, TEXT, pulse(ta, 1.2, 5.2, 0.5, 0.4) * 0.85, "l", 2.5)
-        ka = pulse(ta, 9.2, 12.5, 0.12, 0.12)                                                        # Herkunft der Pilger
-        if ka > 0:
-            k = self.k1; k.zeichne(o, ka); k.punkt(o, "jerusalem", ka, AMBER, 6.5, "JERUSALEM", 12, 8, 16)
-            for ort, name, tw, dx, dy in (("alexandria", "EGYPT", 9.45, -14, 14), ("antiochia", "SYRIA", 10.4, 12, -22), ("rom", "ROME", 11.4, 12, -22)):
-                k.bogen(o, ort, "jerusalem", ramp(ta, tw, tw + 0.8), ka, AMBER, 0.16 if ort != "antiochia" else -0.35, 3.0)
-                p = k._p(*ORTE[ort]); o.text((p[0] + dx, p[1] + dy), name, "Inter-Bold.otf", 18, TEXT, ka * ramp(ta, tw, tw + 0.3), "l" if dx > 0 else "r", 2.0)
-        wochenstrahl(o, ta, 12.55, 18.4, 0.3, [(4.75, "PASSOVER", 13.75, AMBER)])
-        wochenstrahl(o, ta, 66.9, 74.5, 0.3, [(4.75, "PASSOVER", 68.25, AMBER)])
+        for name, tw, dx, dy in (("EGYPT", 9.48, -150, -120), ("SYRIA", 10.42, 130, -150), ("ROME", 11.44, 150, -90)):      # Herkunft der Pilger: der Bogen landet auf dem Wort
+            self.platte(o, self.bogen[name][1], name, pulse(ta, tw, 12.6, 0.2, 0.3), dx, dy, AMBER, size=34)
+        wochenstrahl(o, ta, 12.5, 14.6, 0.3, [(4.75, "PASSOVER", 13.6, AMBER)], y=975, x0=500, x1=1420, blende=0.35)   # kurz und tief (Rueckmeldung 30 K2); die zweite Leiste entfaellt
         if 17.0 <= ta < 26.7:
             p = h.k_kopf + np.array([0, 0, 0.12])
-            self.platte(o, tuple(p), "CAIAPHAS", pulse(ta, 19.7, 26.5, 0.35, 0.4), 150, -110, size=38, sub="HIGH PRIEST · AD 18 – 36/37")
+            self.platte(o, tuple(p), "CAIAPHAS", pulse(ta, 19.7, 23.6, 0.35, 0.4), 150, -110, size=38, sub="HIGH PRIEST · AD 18 – 36/37")
         if 45.0 <= ta < 47.4: self.platte(o, (tx, ty, tz + 3), "ANTONIA FORTRESS", pulse(ta, 45.2, 47.3, 0.3, 0.2), 150, -60, RED, sub="ROMAN GARRISON")
         if 47.4 <= ta < 53.7:
             self.platte(o, (tx, ty, tz + 3), "ANTONIA", pulse(ta, 47.45, 53.5, 0.3, 0.3), -150, -40, RED)
@@ -343,30 +348,43 @@ class Szene:
             xh = xa + (xf - xa) * 3.0 / 7.0; ah = a * ramp(ta, 50.4, 50.8)                                                  # dieser Montag: Tag 4 vor dem Fest – schon herausgegeben
             o.dot((xh, y), 7.0, TEXT, ah, outline=(4, 7, 14)); o.text((xh, y - 40), "THIS MONDAY", "Inter-Bold.otf", 15, TEXT, ah, "m", 1.5)
             o.text((1500, 1032), "Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, a * 0.6, "l", 0.3)
-        if dunkel > 0 and ta > 55.2:                                                                                        # Karte Rom (rasch eingeblendet: kein halbtransparenter Kasten)
-            k = self.k2; a = pulse(ta, 55.3, 61.15, 0.14, 0.05); k.zeichne(o, a)
-            pj = k.punkt(o, "jerusalem", a, RED, 8.0); o.text((pj[0] - 16, pj[1] + 14), "JUDAEA", "InterDisplay-Bold.otf", 30, TEXT, a, "r", 3.0)
-            o.text((pj[0] - 16, pj[1] + 52), "ROMAN PROVINCE SINCE AD 6", "Inter-SemiBold.otf", 18, TEXT_DIM, a, "r", 1.5)
-            pr = k.punkt(o, "rom", a * ramp(ta, 56.2, 56.6), RED, 9.0); o.text((pr[0] + 16, pr[1] - 40), "ROME", "InterDisplay-Bold.otf", 34, RED, a * ramp(ta, 56.2, 56.6), "l", 3.0)
-            k.bogen(o, "rom", "jerusalem", ramp(ta, 55.5, 56.5), a, RED, 0.14, 4.0)
-            if ta > 57.4:
-                A_, B_ = np.array(pj), np.array(pr); M_ = (A_ + B_) / 2 + np.array([0, -0.14 * np.linalg.norm(B_ - A_)])
-                for i in range(9):
-                    s = (ta - 57.4) * 0.75 - i * 0.09
-                    if 0 < s < 1: q = (1 - s) ** 2 * A_ + 2 * s * (1 - s) * M_ + s * s * B_; o.dot(tuple(q), 6.0, AMBER, a, outline=(60, 40, 10))
-        if ta > 59.9 and ta < 61.15:                                                                                        # wer Hoherpriester wird: Ernennung durch den Statthalter (Ant. 18,33-35)
-            a = pulse(ta, 60.1, 61.15, 0.2, 0.05); pj = (1190, 330); o.plate((pj[0] - 250, pj[1] - 122, pj[0] + 250, pj[1] - 38), a * 0.92)
-            o.text((pj[0], pj[1] - 112), "HIGH PRIEST · APPOINTED BY ROME'S GOVERNOR", "Inter-Bold.otf", 20, RED, a, "m", 1.5); o.text((pj[0], pj[1] - 76), "VALERIUS GRATUS · AD 18 · Josephus, Antiquities 18.35", "Inter-SemiBold.otf", 16, TEXT, a, "m", 0.8)
-        ka = pulse(ta, 71.5, 74.6, 0.12, 0.12)                                                                                # Aegypten
-        if ka > 0:
-            k = self.k1; k.zeichne(o, ka); k.punkt(o, "jerusalem", ka, AMBER, 6.5, "JERUSALEM", 12, -24, 16); u = ramp(ta, 71.75, 73.75)
-            k.bogen(o, "memphis", "sinai", min(1.0, u * 2), ka, AMBER, -0.25, 3.0, punkte=True)
-            if u > 0.5: k.bogen(o, "sinai", "jerusalem", (u - 0.5) * 2, ka, AMBER, -0.30, 3.0, punkte=True)
-            p = k._p(31.0, 28.6); o.text((p[0] - 16, p[1] + 8), "EGYPT", "Inter-Bold.otf", 20, TEXT, ka * ramp(ta, 73.65, 73.95), "r", 2.0)
+        a = ramp(ta, 54.75, 55.45) if ta < 61.1 else 0.0                                                                    # Modell -> Karte, bildfuellend (Rueckmeldung 29 M6)
+        if a > 0:
+            vk = self.vk; JER, ROM, CAE = (35.235, 31.778), (12.485, 41.893), (34.89, 32.50); lg = lambda x0, x1, w: math.exp(mix(math.log(x0), math.log(x1), w))
+            w1 = ease(ramp(ta, 54.85, 56.4)); w2 = ease(ramp(ta, 58.95, 59.85))
+            br = lg(lg(2.2, 34.0, w1), 3.4, w2); cx = mix(mix(35.235, 24.5, w1), 35.0, w2); cy = mix(mix(31.778, 36.4, w1), 32.12, w2); vk.setze(cx, cy, br)
+            pv = ramp(ta, 55.56, 55.76); vk.zeichne(o, a, pv * (0.75 + 0.25 * pulse(ta, 55.56, 56.4, 0.15, 0.6)))
+            pj = vk._p(*JER); weit = a * (1.0 - ramp(ta, 58.9, 59.3)); aj = a * (1.0 - ramp(ta, 55.5, 55.9)); o.dot(pj, 10.0, TEXT, aj, outline=(4, 7, 14)); o.text((pj[0] + 22, pj[1] - 22), "JERUSALEM", "InterDisplay-Bold.otf", 44, TEXT, aj, "l", 3.0)                                                         # was nur in der weiten Karte steht
+            o.text((pj[0] - 46, pj[1] - 34), "IUDAEA", "InterDisplay-Bold.otf", 56, RED, weit * pv, "r", 4.0); o.text((pj[0] - 46, pj[1] + 36), "ROMAN PROVINCE SINCE AD 6", "Inter-SemiBold.otf", 30, TEXT, weit * pv, "r", 2.0)
+            ar = weit * ramp(ta, 56.5, 56.8); pr = vk._p(*ROM); o.dot(pr, 11.0, RED, ar, outline=(4, 7, 14)); o.text((pr[0] + 22, pr[1] - 30), "ROME", "InterDisplay-Bold.otf", 56, RED, ar, "l", 4.0)
+            fb = vk.bogen(o, JER, ROM, ramp(ta, 56.6, 57.4), weit * ramp(ta, 56.5, 56.7), RED, 0.16, 5.0)
+            # Schlag 1, "taxes" (57,86): ein Denar faellt auf Judaea, Muenzen ziehen auf dem Bogen nach Rom
+            GOLD, GRAND = (226, 190, 104), (120, 88, 30); wf = ramp(ta, 57.86, 58.26) ** 2
+            if ta >= 57.86 and weit > 0:
+                rr = mix(120.0, 30.0, wf); py = mix(pj[1] - 330.0, pj[1], wf); ad = weit * ramp(ta, 57.86, 57.94) * (1.0 - ramp(ta, 58.26, 58.5))
+                o.dot((pj[0], py), rr, GOLD, ad, outline=GRAND); o.dot((pj[0], py), rr * 0.78, (236, 204, 124), ad, outline=GRAND)
+                st = ramp(ta, 58.26, 58.7); o.dot(pj, 30.0 + 70.0 * st, GOLD, weit * 0.5 * (1.0 - st) * (ta >= 58.26))
+                for i in range(8):
+                    s_ = (ta - 58.26) * 1.5 - i * 0.11
+                    if 0 < s_ < 1: o.dot(fb(s_), 15.0, GOLD, weit * min(1.0, (1 - s_) * 6), outline=GRAND)
+            # Schlag 2, "high priest" (60,12): der Statthalter in Caesarea setzt den Hohenpriester in Jerusalem ein (Ant. 18,33-35)
+            nah = a * ramp(ta, 59.6, 59.9)
+            if nah > 0:
+                pc = vk._p(*CAE); o.dot(pc, 11.0, RED, nah, outline=(4, 7, 14)); o.text((pc[0] - 24, pc[1] - 26), "CAESAREA", "InterDisplay-Bold.otf", 44, RED, nah, "r", 3.0)
+                o.dot(pj, 11.0, TEXT, nah, outline=(4, 7, 14)); o.text((pj[0] + 24, pj[1] + 4), "JERUSALEM", "InterDisplay-Bold.otf", 44, TEXT, nah, "l", 3.0)
+                vk.bogen(o, CAE, JER, ramp(ta, 60.12, 60.5), nah * (ta >= 60.12), RED, -0.22, 7.0)
+                ag = nah * ramp(ta, 60.12, 60.3); o.plate((1060, 250, 1840, 400), ag * 0.9)
+                o.text((1090, 268), "VALERIUS GRATUS · AD 18", "InterDisplay-Bold.otf", 50, RED, ag, "l", 2.0); o.text((1092, 340), "ROMAN GOVERNOR · Josephus, Antiquities 18.33–35", "Inter-SemiBold.otf", 24, TEXT, ag, "l", 0.8)
         a = pulse(ta, 74.9, 79.9, 0.3, 0.5)
         if a > 0:
-            o.plate((84, 76, 600, 196), a * 0.88); o.text((106, 88), "≈ 100,000", "InterDisplay-Bold.otf", 58, TEXT, a, "l", 2.0)
-            o.text((108, 158), "PILGRIMS · MODERN ESTIMATE", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 2.5)
+            fw = np.asarray(cam.target, float) - e; fw[2] = 0; fw /= max(np.linalg.norm(fw), 1e-6); q = cam.px((e[0] + fw[0] * 150.0, e[1] + fw[1] * 150.0, 46.0))
+            if q:
+                o.text((q[0], q[1] - 70), "≈ 100,000", "InterDisplay-Bold.otf", 96, TEXT, a, "m", 3.0)
+                o.text((q[0], q[1] + 44), "PILGRIMS · MODERN ESTIMATE", "Inter-SemiBold.otf", 30, TEXT, a * 0.9, "m", 3.0)
+        a = pulse(ta, 33.3, 35.1, 0.25, 0.3)
+        if a > 0:
+            o.plate((84, 900, 640, 1010), a * 0.88); o.text((106, 912), "ROMAN AUXILIARIES", "InterDisplay-Bold.otf", 40, RED, a, "l", 2.5)
+            o.text((108, 968), "Josephus, War 2.224", "Inter-Medium.otf", 22, TEXT_DIM, a, "l", 0.5)
         o.note("Reconstruction", pulse(ta, 0.3, 4.0, 0.4, 0.5))
         return R.end(o.im if o.used else None, bloom=0.22, thr=1.5, vig=0.30, fade=fade)
 
