@@ -17,9 +17,12 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 - Jedes Bild ist reine Funktion der Zeit (kein Zustand zwischen Bildern). In jeder Menge gehen 30–40 %, der Rest bewegt sich sichtbar.
 - Ergebnis selbst in Bewegung und gegen den Ton prüfen, nicht nur an Kontrollblättern.
 - Genauigkeit vor Effekt. Im Bild KEINE Kennzeichnung je Element; höchstens einmal dezent zu Beginn „Rekonstruktion“ (Rückmeldung 7).
-- Vorlauf vor dem Sprecher: 14 s (Rückmeldung 25): ca. 4 s bodennah durchs Südtor (5–10 m/s), dann hoch über dem Tal (80–120 m, dort
-  50–60 m/s), zum Tempelberg sinken und auf 25–35 m/s abbremsen; „court“ bei 17,74 s. Kein Wischen. Kaiphas steht am Südrand im Osten vor der
-  Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
+- Kein stummer Vorlauf (Rückmeldung 28): Der Ton beginnt bei 0:00, das Bild folgt dem Ton, Länge 1:27 wie die Aufnahme (Videozeit =
+  Tonzeit). Die Fahrt Südtor, Stufenstraße, Steigflug über das Tal bleibt, liegt aber unter den ersten Sätzen; „edge“ bei 15,42 s,
+  „court“ bei 17,74 s. Zeitangaben in Rückmeldungen bis 27 meinen die alte Zählung (+14 s). Kein Wischen.
+- Kein Flimmern (Rückmeldung 28): Nahgrenze der Kamera je Bild aus dem Tiefenbild (`nahgrenze`), Flimmerprüfung mit
+  `werkzeug/flimmer.py` über die GANZE Version vor jeder Abgabe.
+- Kaiphas steht am Südrand im Osten vor der Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
   kein unverhältnismäßiger Aufwand für Einmal-Effekte (Rückmeldung 8). Plan: `quellen/plan-jerusalem.md`.
 - Menge organisch, nie als Teppich: Familien zu 3–6, einander zugewandte Gruppen, freie Gassen an den Wegen, dichter zu Toren und
@@ -38,7 +41,7 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 27).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 28).
 
 ## Quellen: Gewichtung (Rückmeldungen 14, 15)
 - Maße und Lage: Josephus, Middot, Ritmeyer (Plan; BAR 15:6, 1989). Befunde in `quellen/faktencheck.md` D–F.

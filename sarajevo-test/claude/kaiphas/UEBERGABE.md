@@ -37,6 +37,15 @@ Entschieden (Rückmeldung 11): Maßstab ist **Fassung 2** (`ausgabe/testfahrt.mp
 Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
+- **Laufende Arbeit: Rückmeldung 28** (wörtlich `quellen/rueckmeldung-28.md`, Umsetzung `quellen/entscheidungen.md`).
+  - Punkt 1 (Ton ab 0:00) umgesetzt: `VOR = 0` in `code/c00_hof.py`, Videozeit = Tonzeit, Länge 87,6 s. Einstieg 0–15,4 s neu
+    (Tor 0–2,6 s, Steigflug, Tal, Dachkante 11,8 s, „edge“ 15,42 s). `werkzeug/pruefversion.sh` ohne Tonverzögerung.
+  - Punkt 2 (Flimmern) umgesetzt: Ursache war Tiefenflimmern (Nahgrenze 0,3 m, Quaderhaut 1,2 cm vor dem Fugengrund). Jetzt
+    `Szene.nahgrenze` + `drei.bild` (Bild einmal messen, dann mit hinausgeschobener Nahgrenze rechnen), dazu Bewegungsunschärfe
+    (`Szene.teilbilder`, 1–6 Teilbilder, Verschluss 180 Grad). Schalter: `NAH=0`, `MB=0`. Prüfung: `python3 werkzeug/flimmer.py VIDEO`.
+    Vergleichswert alte Fassung deb0bdc: Mittel 10,99 Promille, schlimmste Sekunde 33,6.
+  - Punkt 3 (Laufwege durch die Tore, Gedränge an Toren und Ständen) ist OFFEN, kommt nach der Prüfversion zu 1 und 2.
+  - Vast-Parameter für die neue Länge: `"DAUER":"87.6","TEILE":"12","PROBE":"1.5 8 13 51.8"`, sonst wie Abschnitt 5.
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
   `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton, auf Vast gerendert). Wartet auf Rückmeldung.
 - Look-Vergleich alt/neu an gleicher Kamera: `ausgabe/look-ab-kaiphas.jpg`, `ausgabe/look-ab-menge.jpg`.

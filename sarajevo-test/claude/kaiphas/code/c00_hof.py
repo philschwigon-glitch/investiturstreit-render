@@ -27,7 +27,7 @@ from fahrt import Fahrt, cam_fest
 from karte import Karte, ORTE
 from woche import wochenstrahl
 
-VOR = 14.0                                   # stummer Vorlauf: Videozeit = Tonzeit + 9,0 (Rueckmeldung 7)
+VOR = 0.0                                    # kein stummer Vorlauf mehr: der Ton beginnt bei 0:00, das Bild folgt dem Ton (Rueckmeldung 28)
 A0, A1 = -VOR, 87.6
 KX, KY = H.KAIPHAS
 WECHSEL = (39.5, 45.0, 61.1, 63.95)   # Ortswechsel (Kammer, Burg, Kaiphas): weiche Blende durchs Dunkel bei durchlaufender Bewegung
@@ -155,26 +155,24 @@ class Szene:
         a0 = (KX - 0.7, KY - 4.2, 2.05); z0_ = (pb[0], pb[1], pb[2] + 1.2)
         tx, ty, tz = self.turm
         self.ps1 = Fahrt([
-            (-14.0, (x0, y0 - 14.0, zs[0] + 1.65), (x0, y0 + 40, zs[3] + 2.0), 50),          # vor dem Suedtor, im Strom der Pilger
-            (-12.0, (x0, y0 - 4.0, zs[1] + 1.68), (x0, y0 + 50, zs[3] + 2.6), 50),           # durch den Torgang (5-10 m/s)
-            (-11.0, (x0, y0 + 4.0, zs[2] + 1.72), (x0, y0 + 70, zs[3] + 5.0), 50),
-            (-10.0, (x0, y0 + 14.0, zs[3] + 2.8), (x0 - 4, y0 + 110, zs[3] + 12.0), 50),     # hinaus ins Licht, die Stufenstrasse vor uns
-            (-8.0, (-177, -864, -88.0), (-190, -640, -60), 48),                            # weich hinauf
-            (-6.0, (-185, -778, -36.0), (-190, -500, -40), 46),
-            (-4.0, (-194, -662, 8.0), (-150, -300, -10), 44),                              # hoch ueber dem Tal: der Boden zieht langsam vorbei
-            (-2.0, (-197, -546, 38.0), (-120, -250, 0), 43),
-            (0.0, (-193, -432, 50.0), (-110, -246, 6), 42),
-            (1.3, (-180, -368, 52.0), (-95, -230, 10), 43),                                # "temple": die Suedmauer, die Kamera bremst
-            (2.6, (-162, -313, 49.0), (-65, -180, 8), 45),
-            (3.74, (-147, -273, 45.0), (-40, -120, 0), 46),                                # "court": ueber die Dachkante der Koeniglichen Halle
-            (4.62, (-131, -242, 45.0), (-30, -110, 0), 48),                                # "packed"
-            (5.6, (-112, -208, 34.0), (-10, -115, 0), 48),                                 # hinab
-            (6.8, (-92, -182, 12.0), (20, -125, 2), 48),
-            (8.2, (-70, -169, 3.6), (30, -100, 4), 48),                                    # dicht ueber den Koepfen
-            (9.8, (-46, -166, 6.5), (10, -60, 6), 46),                                    # steigt und blickt nach Nordwesten (Herkunft der Pilger)
-            (12.4, (-10, -176, 8.5), (70, -110, 4), 46),
-            (14.2, (22, -186, 6.5), (KX, KY, 2), 44),
-            (15.42, (46, -191.5, 4.0), (KX, KY, 1.6), 42),                                   # "edge": am Rand, vor der Koeniglichen Halle
+            (0.0, (x0, y0 - 9.0, zs[0] + 1.65), (x0, y0 + 40, zs[3] + 2.0), 50),            # "Monday morning": vor dem Suedtor, im Strom der Pilger
+            (1.0, (x0, y0 - 1.0, zs[1] + 1.68), (x0, y0 + 50, zs[3] + 2.6), 50),             # durch den Torgang (8 m/s)
+            (1.8, (x0, y0 + 6.0, zs[2] + 2.0), (x0, y0 + 70, zs[3] + 5.0), 50),              # "temple ... Jerusalem": hinaus ins Licht, die Stufenstrasse vor uns
+            (2.6, (x0, y0 + 16.0, zs[3] + 3.4), (x0 - 4, y0 + 115, zs[3] + 13.0), 50),
+            (3.6, (-177, -866, -82.0), (-190, -640, -58), 48),                             # "court ... packed": hinauf, unter uns die volle Strasse
+            (4.6, (-182, -812, -36.0), (-190, -520, -40), 46),
+            (5.6, (-189, -738, 18.0), (-160, -380, -14), 44),
+            (6.6, (-194, -652, 62.0), (-130, -290, -4), 43),                               # "pilgrims": hoch ueber dem Tal (rund 150 m), der Boden zieht ruhig vorbei
+            (7.6, (-196, -562, 90.0), (-110, -250, 2), 42),
+            (8.6, (-190, -470, 100.0), (-90, -215, 4), 42),
+            (9.6, (-165, -385, 92.0), (-50, -170, 2), 43),                                 # "Egypt, Syria, Rome": der Hof oeffnet sich
+            (10.6, (-122, -312, 70.0), (-10, -140, 0), 45),
+            (11.8, (-72, -252, 46.0), (20, -135, 0), 47),                                  # ueber die Dachkante der Koeniglichen Halle (Mittelschiff 30,5 m hoch)
+            (12.5, (-50, -224, 42.0), (40, -140, 0), 48),
+            (13.1, (-28, -203, 28.0), (55, -155, 1), 48),                                  # "four days": hinab in den Hof, die Kamera bremst
+            (13.8, (0, -192, 12.0), (72, -172, 2), 47),
+            (14.6, (24, -190.5, 6.5), (KX, KY, 2), 44),
+            (15.42, (46, -191.5, 4.0), (KX, KY, 1.6), 42),                                 # "edge": am Rand, vor der Koeniglichen Halle
             (17.4, (KX - 9.5, KY - 0.5, 2.6), (KX, KY, 1.5), 42),                          # die weisse Gestalt von hinten
             (20.2, (KX - 5.2, KY - 2.6, 1.9), vor, 40),
             (26.7, (KX - 1.2, KY - 5.0, 1.85), vor, 40),                                   # Bogen hinter ihm
@@ -213,6 +211,14 @@ class Szene:
                      -10, (4, 8, 9, -3, -13, -21), a=0.6, v0=16.0, letzt=(KX, KY, 1.2)),
             (87.6, e2, (KX, KY, 1.2), 32)], near=0.3, far=9000.0)
 
+    def teilbilder(self, t):
+        """Zahl der Teilbilder fuer die Bewegungsunschaerfe: aus der Bildbewegung der Kamera (Schwenk und Fahrt gegen den Abstand zum Ziel und zum Boden)."""
+        ta = A0 + t; a, b = self._roh(ta), self._roh(ta + 1.0 / FPS); ea, eb = np.array(a.eye, float), np.array(b.eye, float); da, db = np.array(a.target, float) - ea, np.array(b.target, float) - eb
+        la, lb = np.linalg.norm(da), np.linalg.norm(db); w = math.acos(float(np.clip(np.dot(da, db) / (la * lb), -1, 1))); f_ = 1080.0 / math.radians(max(a.fov, 1.0))
+        nah = max(3.0, min(la * 0.5, 9e9 if self.in_kammer(ta) else abs(ea[2] - max(stadt2._z(np.array([ea[0]]), np.array([ea[1]]))[0], 0.0 if abs(ea[0]) < 160 and abs(ea[1]) < 250 else -999)) + 2.0))
+        px = (w + float(np.linalg.norm(eb - ea)) / nah) * f_
+        return int(np.clip(math.ceil(0.5 * px / 4.0), 1, 6))
+
     def in_kammer(self, ta): return 39.5 <= ta < 45.0 or 61.1 <= ta < 63.95
     def karte(self, ta): return 55.0 <= ta < 61.1
 
@@ -234,10 +240,17 @@ class Szene:
                 return cam_fest(c.eye + f * k, c.target + f * k, c.fov, c.near, c.far)
         return c
 
-    def frame(self, t):
+    def nahgrenze(self, t):
+        """Nach frame(t): Nahgrenze fuer die zweite Rechnung, 40 % des kleinsten Abstands im Bild (hoechstens 20 m); None, wenn sich das nicht lohnt."""
+        if self.in_kammer(A0 + t): return None
+        d = self.R.min_tiefe(); n0 = self.cam(A0 + t).near
+        return float(min(0.4 * d, 20.0)) if 0.4 * d > 2.0 * n0 else None
+
+    def frame(self, t, nah=None):
         R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = t; R.bild = int(round(t * FPS))
         kammer = self.in_kammer(ta)
-        o = Overlay(cam); fade = ramp(t, 0.0, 1.2) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6)) * min([1.0] + [ease(min(1.0, abs(ta - sn) / WD)) for sn in WECHSEL])
+        if nah and not kammer: cam.tiefe(nah, cam.far)
+        o = Overlay(cam); fade = ramp(t, 0.0, 0.5) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6)) * min([1.0] + [ease(min(1.0, abs(ta - sn) / WD)) for sn in WECHSEL])
         if kammer:
             if ta < 41.4: self.ka.draw(cam, ta, auf=1.0)
             elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.55, 44.2), raus=ta - 41.3)
@@ -336,7 +349,7 @@ class Szene:
         if a > 0:
             o.plate((84, 76, 600, 196), a * 0.88); o.text((106, 88), "≈ 100,000", "InterDisplay-Bold.otf", 58, TEXT, a, "l", 2.0)
             o.text((108, 158), "PILGRIMS · MODERN ESTIMATE", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 2.5)
-        o.note("Reconstruction", pulse(ta, -5.5, -0.5, 0.8, 0.6))
+        o.note("Reconstruction", pulse(ta, 0.8, 5.2, 0.6, 0.6))
         return R.end(o.im if o.used else None, bloom=0.22, thr=1.5, vig=0.30, fade=fade)
 
     def platte(self, o, p3, s, alpha, dx, dy, col=TEXT, sub=None, size=26):

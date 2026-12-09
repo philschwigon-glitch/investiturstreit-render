@@ -733,6 +733,11 @@ class Renderer:
             lp["VP"].write(self.cam.VP.T.astype("f4").tobytes())
         self.ms.depth_mask = True; ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
 
+    def min_tiefe(self):
+        """Kleinster Abstand (m, entlang der Blickachse) im Tiefenbild des zuletzt gerechneten Bildes."""
+        d = float(np.frombuffer(self.dep_t.read(), np.float32).min()); n, f = self.cam.near, self.cam.far
+        return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n))
+
     def end(self, overlay=None, bloom=1.0, thr=0.75, vig=0.55, fade=1.0):
         ctx = self.ctx; lk = self.look; cam = self.cam
         ctx.copy_framebuffer(self.hdr, self.ms)
@@ -869,16 +874,33 @@ class Overlay:
         self.text((40, H - 48), s, "Inter-Medium.otf", 20, TEXT, alpha * 0.55, "l", 0.3, shadow=True)
 
 # ---------------------------------------------------------------------------------------------------------
+def bild(scene, t):
+    """Ein Bild mit Bewegungsunschaerfe (Rueckmeldung 28): scene.teilbilder(t) Teilbilder ueber die halbe Bilddauer (Verschluss 180 Grad)
+    gemittelt. Ohne schnelle Kamerabewegung ein einziges Bild. Reine Funktion von t. MB=0 schaltet ab."""
+    n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "1") != "0" else 1
+    nah = None
+    if hasattr(scene, "nahgrenze") and os.environ.get("NAH", "1") != "0":
+        # Tiefenflimmern (Rueckmeldung 28): das Bild einmal mit der festen Nahgrenze rechnen, den kleinsten Abstand im Tiefenbild lesen und,
+        # wenn nichts nah vor der Kamera liegt, mit weit hinausgeschobener Nahgrenze neu rechnen. Reine Funktion von t.
+        im = scene.frame(t); nah = scene.nahgrenze(t)
+        if nah is None and n <= 1: return im
+    if n <= 1: return scene.frame(t, nah)
+    acc = None
+    for k in range(n):
+        im = scene.frame(max(0.0, t + ((k + 0.5) / n - 0.5) * 0.5 / FPS), nah).astype(np.float32); acc = im if acc is None else acc + im
+    return (acc / n + 0.5).astype(np.uint8)
+
+
 def run(scene):
     """scene: Objekt mit name, DUR, out und frame(t) -> RGB-Feld. Aufruf: still OUT t | sheet OUT t1 t2 ... | video [t0 t1]"""
     mode = sys.argv[1] if len(sys.argv) > 1 else "video"
     if mode == "still":
-        Image.fromarray(scene.frame(float(sys.argv[3]))).save(sys.argv[2], quality=93); return
+        Image.fromarray(bild(scene, float(sys.argv[3]))).save(sys.argv[2], quality=93); return
     if mode == "sheet":
         ts = [float(x) for x in sys.argv[3:]]; cols = min(4, len(ts)); rows = -(-len(ts) // cols); tw = 1920 // cols if cols > 2 else 960; th = tw * 9 // 16
         sheet = Image.new("RGB", (tw * cols, th * rows))
         for i, t in enumerate(ts):
-            im = Image.fromarray(scene.frame(t)).resize((tw, th), Image.LANCZOS)
+            im = Image.fromarray(bild(scene, t)).resize((tw, th), Image.LANCZOS)
             ImageDraw.Draw(im).text((8, 6), f"{t:.2f}", fill=(255, 255, 0))
             sheet.paste(im, (i % cols * tw, i // cols * th))
         sheet.save(sys.argv[2], quality=90); return
@@ -890,7 +912,7 @@ def run(scene):
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE); st = time.time()
     i0, i1 = int(round(t0 * FPS)), int(round(t1 * FPS))
     for i in range(i0, i1):
-        p.stdin.write(np.ascontiguousarray(scene.frame(i / FPS)).tobytes())
+        p.stdin.write(np.ascontiguousarray(bild(scene, i / FPS)).tobytes())
         if (i - i0) % 150 == 0: print(f"  Bild {i - i0}/{i1 - i0}  {time.time() - st:.0f} s", flush=True)
     p.stdin.close()
     if p.wait() != 0: sys.exit("ffmpeg fehlgeschlagen")

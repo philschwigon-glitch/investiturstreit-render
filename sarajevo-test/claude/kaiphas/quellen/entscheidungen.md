@@ -161,3 +161,19 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   Drehung (`schwenk` in c00_hof.py). Größte Schwenkgeschwindigkeit 60 statt 137 Grad/s (PS1) und 42 statt 83 Grad/s (PS4).
 - Schafe: Die Tiere standen fest. Die Kamera flog bei 0:29–0:31 in 3 m Höhe mitten über den östlichen Pferch – daher der Eindruck des Gleitens.
   Der Pferch liegt jetzt rund 5 m neben dem Kameraweg (östlich des Treppenschachts); die Gewichtsverlagerung der Tiere ist wieder entfernt.
+
+## Rückmeldung 28 (9.12.2026) – Umsetzung Punkte 1 und 2
+- Ton ab 0:00: kein Vorlauf mehr, Videozeit = Tonzeit, Länge 87,6 s. Die Fahrt Südtor, Stufenstraße, Steigflug liegt unter den ersten
+  Sätzen: Tor und Straße 0–2,6 s, Steigflug bis 7,6 s, über dem Tal bis 11,8 s (Dachkante der Königlichen Halle), im Hof ab 13,1 s,
+  „edge“ 15,42 s wie bisher. Preis der Straffung: über dem Tal 90–97 m/s statt der in Rückmeldung 25 genannten 50–60 m/s.
+  Bekannte Schwäche: „the court is so packed“ (3,6–6,2 s) fällt auf die volle Stufenstraße und den Steigflug; der Hof ist erst ab
+  rund 9,5 s zu sehen. „Reconstruction“ steht 0,8–5,2 s.
+- Flimmern am Tempel: In Einzelbildern (7,9–8,3 s) wechselte die Tempelwand von Bild zu Bild zwischen heller Quaderfläche und dunklem
+  Fugengrund, mit den Dreiecksmustern von Tiefenflimmern. Ursache: Die Kamera rechnete mit fester Nahgrenze 0,3 m; der Tiefenpuffer löst
+  damit in 600 m Entfernung nur etwa 7 cm auf, die Quaderhaut liegt aber 1,2 cm vor dem Fugengrund. Abhilfe: Jedes Bild wird einmal
+  gerechnet, der kleinste Abstand im Tiefenbild gelesen und das Bild mit Nahgrenze = 40 % davon (höchstens 20 m) neu gerechnet. Im
+  Flug sind das 5–20 m, die Auflösung in 600 m liegt dann bei 1–4 mm. Die Geometrie bleibt unverändert, der Look ebenso.
+- Rest (Stroboskop an Fenstern, Bäumen, Figuren bei schneller Fahrt): Bewegungsunschärfe, 1–6 Teilbilder je Bild über die halbe
+  Bilddauer, Zahl aus der Bildgeschwindigkeit der Kamera. Stehende Kamera = ein Teilbild, also unverändert scharf.
+- Prüfung: `werkzeug/flimmer.py` zählt Bildpunkte, die von Bild zu Bild um mehr als 24 Stufen springen und wieder zurück. Alte Fassung:
+  Mittel 10,99 Promille. Wert der neuen Fassung steht in `UEBERGABE.md` Abschnitt 1.
