@@ -109,6 +109,15 @@ def _zug(t0, t1, pkt, v0=0.0, v1=0.0):
     return [(float(t0 + T_ * np.interp(ci / c[-1], w, u)), *p) for ci, p in zip(c, pkt)]
 
 
+SONNE_AZ = [float(x) for x in os.environ.get("SONNE_AZ", "55,15,85,225,225,85,225,250").split(",")]   # Grad von Nord ueber Ost, je Einstellung aus _zuege (Testfahrt: 85)
+
+
+def sonne_az(az):
+    """Sonnenrichtung der Testfahrt (15 Grad hoch), um die Hochachse auf den Azimut az gedreht."""
+    s0 = np.asarray(H.TAG["sunDir"], float); r = float(np.linalg.norm(s0[:2])); a = math.radians(az); o = np.array(L.OST); n = np.array(L.NORD)
+    v = (n * math.cos(a) + o * math.sin(a)) * r; return np.array([v[0], v[1], s0[2]])
+
+
 class Szene:
     name, out, DUR = "c00-hof", "probe-hof.mp4", A1 - A0
 
@@ -367,6 +376,8 @@ class Szene:
         gp = pulse(ta, 31.85, 34.4, 0.35, 0.5) if ta < 40 else pulse(ta, 80.35, 83.6, 0.6, 0.6)
         ga = pulse(ta, 44.75, 53.5, 0.4, 0.5)
         dunkel = 0.0; hell = 1.0
+        # Rueckmeldung 34: Sonnen-Azimut je durchgehender Einstellung (nur der Azimut; Hoehe, Farbe, Staerke wie Testfahrt 2), damit die Menge im Gegenlicht steht
+        sd = sonne_az(SONNE_AZ[self._wahl(ta)]); R.env["sunDir"] = tuple(sd)
         R.env.update(sunCol=tuple(c * hell * w for c, w in zip(H.TAG["sunCol"], (1.10, 1.0, 0.86))), skyCol=tuple(c * hell * 0.86 for c in H.TAG["skyCol"]), gndCol=tuple(c * hell for c in H.TAG["gndCol"])); R.lights = []
         R.singen = pulse(ta, 69.6, 80.6, 1.0, 1.0) * (1.0 + 0.9 * ramp(ta, 77.98, 78.5))                                  # Singen: die Gruppen wiegen im Takt, bei "singing" staerker
         R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
@@ -380,7 +391,7 @@ class Szene:
         tal_w = ramp(e[1], -300.0, -230.0)                                                   # 0 = draussen ueber dem Tal, 1 = ueber dem Berg
         rad = float(np.clip(40.0 + 1.0 * max(0.0, ho - 8.0), 40.0, 300.0)); vor_ = min(dxy, rad * 0.65)
         R.sonne(alle, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, min(e[2] - ho, 0.0)), rad, size=8192, soft=(0.10 + rad * 0.0012) * (1.0 - 0.75 * pulse(ta, 79.4, 84.8, 1.0, 0.8)), stufe=1, tiefe=1500.0)   # 80-84 s: harte Kanten fuer die Speerschatten
-        sd = np.asarray(H.TAG["sunDir"], float); bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
+        bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
         ende = ease(ramp(ta, 86.94, 87.6)); frei = pulse(ta, 78.82, 80.3, 0.5, 0.9)                                   # "end": kuehl und entsaettigt; "freedom": das Licht bricht durch
         R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen) * (1.0 + 0.12 * frei), saett=1.0 - 0.6 * ende, kuehl=ende, vol=0.5 + 1.0 * frei)                                # ins Gegenlicht: abblenden statt ueberstrahlen
         R.begin(cam, fog=mix(0.00028, mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)), tal_w))       # im Tal und in der Hoehe wenig Dunst, stetig ueberblendet

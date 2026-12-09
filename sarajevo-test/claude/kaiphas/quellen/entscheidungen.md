@@ -343,3 +343,22 @@ vereinfacht (ein Ton je Figur).
   aus Q3 ist damit nicht umgesetzt – Entscheidung der Regie, ob die Torfahrt zurückkommt.
 - Licht Totale 64–69 s: A/B `ausgabe/eichung-33/licht-ab-totale-gegen-testfahrt2.jpg`. Die Kamera blickt von Südosten, die Sonne steht im
   Rücken – deshalb flach. Look-Werte bleiben gesperrt (Rückmeldung 10); warmes Gegenlicht ginge nur über eine andere Blickrichtung. Offen.
+
+## Rückmeldung 34 (9.12.2026): Einstieg und Licht
+- Einstieg: Bahnanfang bei (−100, −357, 72) mit Blick auf (−15, −235, 8), Bildwinkel 58° (zieht bis 4,5 s auf 48° zu). Bild 1 zeigt Südmauer,
+  beide Hulda-Tore, Südtreppe, die Königliche Halle als Bauwerk und dahinter den Tempel. Aufblende 75 → 100 % in 0,6 s. Damit die Strecke
+  unter den Grenzen bleibt, liegen die Stützpunkte „court“ bis „pilgrims“ 0,15–0,76 s später (4,5 / 5,65 / 6,95 / 7,95 s).
+  `kamera.py`: Wandabstand 1,84 m, 11,8 m/s², Ruck 31 m/s³, Tempo höchstens 31,7 m/s (über 30 m Höhe), 14,3 °/s – bestanden
+  (`ausgabe/eichung-33/kamera-einstieg.txt`).
+- Licht: `SONNE_AZ` in `c00_hof.py`, Azimut je Einstellung aus `_zuege` (Grad von Nord über Ost; Testfahrt 85), je Einstellung fest, also
+  keine Drift: Hof 0–36,6 s 55; Aufstieg zur Antonia 35,6–39,9 s 15; Antonia und Luftbild 44,3–61,1 s 225; Totale 63,95–69,8 s 225; Hof ab
+  68,6 s 250. Höhe (15°), Farbe, Stärke, Dunst, Grading unverändert (`hof2.TAG` nicht angefasst). Die Belichtungsrücknahme im Gegenlicht
+  rechnet mit der gedrehten Sonne.
+- ANNAHME Totale: Echtes Dreiviertel-Gegenlicht (Azimut 250) legt alle Fassaden zur Kamera in den Schatten, das Bild wird grau. Gewählt ist
+  225: Sonne von links (72° neben der Blickachse), lange Schatten von Halle und Tempel quer über den Hof, Fassaden hell. Das ist eher
+  Seitenlicht als Dreiviertel-Gegenlicht – Entscheidung der Regie am A/B `ausgabe/eichung-34/licht-ab-gegen-testfahrt2.jpg` (alle drei
+  Stellungen 85 / 225 / 250 nebeneinander). Umstellen: eine Zahl in `SONNE_AZ`.
+- HINWEIS: Die Sonne steht damit in der zweiten Hälfte im Südwesten statt im Osten (astronomisch falsch für den Morgen); die Schatten
+  wechseln zwischen 37 s und 44 s die Richtung (durch die Kammer getrennt). Bild 1 selbst bleibt matt: Die Südmauer liegt bei jeder
+  Morgensonne im Schatten.
+- `t_fahrt.py still` läuft mit dem heutigen `drei.py` nicht mehr (alte `frame`-Signatur); A-Seite des A/B sind die Referenzbilder.

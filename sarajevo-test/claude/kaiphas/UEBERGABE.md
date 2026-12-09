@@ -37,6 +37,11 @@ Entschieden (Rückmeldung 11): Maßstab ist **Fassung 2** (`ausgabe/testfahrt.mp
 Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
+**Stand Rückmeldung 34 (9.12.2026, spät):** Einstieg neu (Bild 1 mit Südmauer, Hulda-Toren, ganzer Halle; Aufblende 75→100 % in 0,6 s),
+Kameraprüfung bestanden. Licht: Sonnen-Azimut je Einstellung (`SONNE_AZ` in `c00_hof.py`), A/B in `ausgabe/eichung-34/`. OFFEN: die
+CRF-4-Messung an den sieben Stellen am Endstand (Kandidat JIT 16 gegen Referenz JIT 64, Stücke 2, 10, 15, 26, 32, 33, 40 bei `TEILE=44`),
+danach Vollrender 0:00–1:27 auf Vast und Prüfversion 1080p. Einzelheiten: `quellen/entscheidungen.md`, Abschnitt Rückmeldung 34.
+
 
 **Rückmeldung 33 (Regieplan; Philipp: kein Blender-Umstieg, Zwischenweg): in Arbeit, Stand 34d56dc.**
 - Maß: `werkzeug/flimmer_ref.py KANDIDAT REFERENZ PRAEFIX` – Kandidat (16 Abtastungen) gegen Referenz mit `JIT=64`, beide `CRF=4`, Stücke von
