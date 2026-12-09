@@ -26,7 +26,7 @@ def netz(name, fein):
 ABST = 0.95                                                                 # Mindestabstand zweier Gehender verschiedener Gruppen im Strom (m)
 NAH, MITTEL = 12.0, 70.0                                                    # Grenzen der Feinheit (m, kleinster Abstand ueber den Abschnitt)
 RAND = 1.3                                                                  # so weit bleiben Stehende vom Rand eines Stroms weg
-GASSE = 1.15                                                                # halbe Breite der Kameragasse
+GASSE = 0.95                                                                # halbe Breite der Kameragasse
 
 
 def ring(x0, x1, y0, y1, ds=0.5, rund=9.0, schl=1.0):
@@ -47,12 +47,44 @@ def _schlenker(x, y):
     return np.stack([4.6 * np.sin(y * 0.071 + 0.9) + 2.2 * np.sin(y * 0.117 + x * 0.031), 4.6 * np.sin(x * 0.063 + 2.2) + 2.2 * np.sin(x * 0.109 - y * 0.027 + 1.0)], 1)   # staerker geschwungen (Rueckmeldung 21)
 
 
-# Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
-# (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
-# Rundwege als BREITE STROEME (Rueckmeldung 26): (Rechteck, halbe Breite, Eckradius, Richtung). Je Hof ein breiter aeusserer und ein schmalerer
-# innerer Strom (gegenlaeufig), dazu ein schmaler Rundgang um den inneren Bezirk. Alle in einem Strom gehen gleich schnell: Gruppen bleiben beisammen.
-WEGE = [((-104, 82, -164, -94), 7.0, 22.0, 1), ((-81, 59, -141, -117), 3.0, 12.0, -1),
-        ((-116, 108, 106, 190), 8.0, 24.0, 1), ((-88, 80, 132, 164), 5.0, 16.0, -1)]      # kein Rundgang mehr dicht um den inneren Bezirk: er las sich von oben wie ein Strom durch die Bauten (Rueckmeldung 27)
+# Stroeme von Tor zu Tor (Rueckmeldung 29, M4) statt geschlossener Rundwege. Jeder Strom ist ein offener Weg, dessen Enden im Dunkeln liegen:
+# unten im Treppenschacht eines Hulda-Tunnels oder an der Rueckwand einer Halle (unter dem Dach, an einem Tor der Umfassung). Dort erscheint
+# und verschwindet man, ohne dass es im Bild aufploppt: s(t) = (s0 + v t) mod L, im Schacht steigt man die Stufen, im Dunkeln ist die Figur dunkel.
+# Richtung (ERSCHLOSSEN, quellen/entscheidungen.md): die meisten kommen durch das Dreifachtor (Osten) herauf, wenden sich nach rechts, gehen um
+# den inneren Bezirk und verlassen den Berg durch das Doppeltor (Westen) - Mischna Middot 2,2. Ein kleinerer Strom geht den umgekehrten Weg
+# (Middot 2,2: "ausser dem, dem etwas zugestossen ist"; Middot 1,3: beide Hulda-Tore dienen als Ein- und Ausgang).
+# (Punkte, halbe Breite im Schacht, Faktor der Verbreiterung im Hof, Gewicht der Belegung, Enden)
+SO_, SW_ = 40.5, -67.4                                                       # Achsen der beiden Schaechte (Dreifachtor Ost, Doppeltor West)
+WEGE = [
+    dict(name="A", p=[(SO_ + 5.1, -203.6), (SO_ + 5.1, -179.0), (52, -171), (66, -181), (80, -190), (92, -188), (100, -170), (103, -130), (103, -60), (102, 0), (101, 45), (92, 74), (60, 84),
+                      (0, 88), (-70, 92), (-118, 80), (-128, 40), (-128, -40), (-126, -90), (-116, -130), (-94, -160), (SW_ - 4.7, -177.0), (SW_ - 4.7, -201.6)], hw=1.7, f=2.6, gew=1.5, enden=("schacht", "schacht")),
+    dict(name="B", p=[(SO_ + 1.1, -203.6), (SO_ + 1.1, -179.0), (39, -164), (30, -140), (17, -105), (6, -80), (-20, -74), (-60, -71), (-88, -76), (-99, -100), (-93, -135), (-77, -160), (SW_ - 1.3, -177.0), (SW_ - 1.3, -201.6)],
+         hw=1.7, f=2.4, gew=1.5, enden=("schacht", "schacht")),
+    dict(name="C", p=[(SW_ + 3.4, -201.6), (SW_ + 3.4, -177.0), (-57, -166), (-25, -160), (10, -163), (30, -169), (SO_ - 4.3, -179.0), (SO_ - 4.3, -203.6)], hw=2.2, f=1.5, gew=1.0, enden=("schacht", "schacht")),
+    dict(name="N1", p=[(-151, 150), (-138, 150), (-90, 148), (-25, 158), (35, 176), (60, 198), (66, 218), (66, 231)], hw=2.4, f=1.6, gew=0.7, enden=("halle", "halle")),
+    dict(name="N2", p=[(137, 118), (124, 118), (80, 112), (10, 118), (-70, 112), (-125, 120), (-138, 120), (-151, 120)], hw=2.2, f=1.5, gew=0.6, enden=("halle", "halle")),
+    dict(name="N3", p=[(-58, 233), (-58, 220), (-64, 200), (-100, 186), (-138, 186), (-151, 186)], hw=2.0, f=1.4, gew=0.6, enden=("halle", "halle")),
+]
+SCHACHT_TIEF, SCHACHT_STUFEN = 5.0, 20
+
+
+def schacht_z(x, y):
+    """Trittflaeche im Treppenschacht eines Hulda-Tunnels (0 im Hof, bis -5 m an der Tunnelmuendung); kurz vor jeder Stufe hebt sich der Fuss."""
+    a, b, u, n, lg = T._kante("S"); x, y = np.asarray(x, float), np.asarray(y, float); d = (x - a[0]) * n[0] + (y - a[1]) * n[1]
+    f = np.clip((d - T.T_D0) / (T.T_D1 - T.T_D0), 0.0, 1.0) * SCHACHT_STUFEN; i = np.floor(f); r = f - i
+    z = -SCHACHT_TIEF + SCHACHT_TIEF / SCHACHT_STUFEN * np.minimum(i + 1 + np.clip((r - 0.78) / 0.22, 0, 1) ** 2, SCHACHT_STUFEN)
+    return np.where(T.im_schacht(x, y, 0.2), z, 0.0)
+
+
+def pfad(pts, ds=0.5):
+    """Offener Weg durch die Punkte, Ecken weich gerundet (viermal Ecken abschneiden), Punkte im Abstand ds, Enden bleiben."""
+    P = np.array(pts, float)
+    for _ in range(4): P = np.concatenate([P[:1], np.stack([0.75 * P[:-1] + 0.25 * P[1:], 0.25 * P[:-1] + 0.75 * P[1:]], 1).reshape(-1, 2), P[-1:]])
+    seg = np.linalg.norm(np.diff(P, axis=0), axis=1); cs = np.concatenate([[0], np.cumsum(seg)]); n = int(cs[-1] / ds) + 1; s = np.linspace(0, cs[-1], n)
+    return np.stack([np.interp(s, cs, P[:, 0]), np.interp(s, cs, P[:, 1])], 1)
+
+
+def _weich(u): u = np.clip(u, 0.0, 1.0); return u * u * (3 - 2 * u)
 
 
 def _lichtung(x, y):
@@ -68,21 +100,28 @@ def _platz(ms, mo, S, O, L, kmax):
 
 
 class Menge:
-    def __init__(self, R, n=11000, seed=11, anteil=0.31, fahrten=(), meiden=(), wege=WEGE):
-        """fahrten: [(Fahrt, t0, t1)] – Kamerafahrten, deren Bodenspur (Auge unter 4 m) frei bleibt. meiden: [(x, y, radius)]."""
+    def __init__(self, R, n=11000, seed=11, anteil=0.33, fahrten=(), meiden=(), wege=WEGE, dicht=(), ausweichen=()):
+        """fahrten: [(Fahrt, t0, t1)] – Kamerafahrten, deren Bodenspur (Auge unter 4 m) frei bleibt. meiden: [(x, y, radius)].
+        dicht: [(x, y, radius, staerke)] – zusaetzliche Trauben Stehender. ausweichen: [(x, y, r_innen, r_aussen)] – die Stroeme teilen sich dort
+        (man macht Platz), niemand kommt naeher als r_innen."""
+        self.ausweichen = list(ausweichen)
         self.R = R; n = int(os.environ.get("MENGE_N", n)); rng = np.random.default_rng(seed); self.fahrten = list(fahrten)
         # ---- Wege
         self.ringe = []
-        for d, hw, rund, ri_ in wege:
-            P = ring(*d, rund=rund, schl=0.6 if hw > 2 else 1.0)
-            t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; L = len(P) * np.linalg.norm(P[1] - P[0]); nrm = np.stack([-t[:, 1], t[:, 0]], 1)
-            if not all(T.hof_frei(P[:, 0] + nrm[:, 0] * o, P[:, 1] + nrm[:, 1] * o, 0.8).all() for o in (-hw, 0.0, hw)): print('Weg nicht frei:', d); continue
-            tt = np.roll(t, -8, 0) - np.roll(t, 8, 0); kmax = 1.2 * float((np.linalg.norm(tt, axis=1) / (16 * 0.5)).max())                  # staerkste Kruemmung: dort rueckt die Innenseite zusammen
-            self.ringe.append(dict(P=P, t=t, nrm=nrm, L=float(L), d=d, hw=hw, dir=ri_, kmax=kmax))
+        for wg in wege:
+            P = pfad(wg["p"]); M = len(P); hw = wg["hw"]; L = (M - 1) * float(np.linalg.norm(P[1] - P[0]))
+            t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; nrm = np.stack([-t[:, 1], t[:, 0]], 1); sP = np.linspace(0, L, M)
+            ein = [26.0 if e == "schacht" else 7.0 for e in wg["enden"]]                                                     # so lang bleibt der Strom am Ende schmal (Schacht, Tor)
+            fb = 1.0 + (wg["f"] - 1.0) * _weich((sP - ein[0]) / 22.0) * _weich((L - ein[1] - sP) / 22.0)                    # Verbreiterung im Hof
+            hell = 0.05 + 0.95 * _weich((sP - 0.4) / 4.0) * _weich((L - 0.4 - sP) / 4.0)                                     # an den Enden im Dunkeln
+            frei_ = np.array([(T.hof_frei(P[:, 0] + nrm[:, 0] * o * fb, P[:, 1] + nrm[:, 1] * o * fb, 0.5) | T.im_schacht(P[:, 0], P[:, 1], 0.5) | (hell < 0.999) | T.in_halle(P[:, 0], P[:, 1])) for o in (-hw, 0.0, hw)]).all(0)
+            if not frei_.all(): print("Weg", wg["name"], "nicht frei an", np.round(P[~frei_][::8], 0).tolist()[:6])
+            tt = np.roll(t, -8, 0) - np.roll(t, 8, 0); tt[:8] = 0; tt[-8:] = 0; kmax = 1.2 * float((np.linalg.norm(tt, axis=1) / (16 * 0.5)).max())
+            self.ringe.append(dict(P=P, t=t, nrm=nrm, L=float(L), hw=hw, dir=1, kmax=kmax, fb=fb, hell=hell, gew=wg["gew"], name=wg["name"]))
         # ---- Gehende: Gruppen (allein, Paare, Familien bis 6) NEBENEINANDER, fleckig ueber die Breite des Stroms verteilt, Raender duenn
-        ng = int(n * anteil); gsum = sum(r["L"] * r["hw"] for r in self.ringe); Wr, Wg, Ws, Wo = [], [], [], []; ngrp = 0
+        ng = int(n * anteil); gsum = sum(r["L"] * r["hw"] * r["gew"] for r in self.ringe); Wr, Wg, Ws, Wo = [], [], [], []; ngrp = 0
         for ri, rg in enumerate(self.ringe):
-            quote = int(round(ng * rg["L"] * rg["hw"] / gsum)); L = rg["L"]; hw = rg["hw"]; S_ = np.zeros(0); O_ = np.zeros(0); f_ = rng.uniform(0, 6.28, 4); n1, n2 = max(2, round(L / 110)), max(3, round(L / 37)); vers = 0
+            quote = int(round(ng * rg["L"] * rg["hw"] * rg["gew"] / gsum)); L = rg["L"]; hw = rg["hw"]; S_ = np.zeros(0); O_ = np.zeros(0); f_ = rng.uniform(0, 6.28, 4); n1, n2 = max(2, round(L / 110)), max(3, round(L / 37)); vers = 0
             while len(S_) < quote and vers < 400000:
                 vers += 1; sc = rng.uniform(0, L); oc = rng.uniform(-hw, hw); a = 2 * math.pi * sc / L
                 zug = min(1.0, max(0.0, (0.5 + 0.5 * math.sin(n1 * a + f_[0]) - 0.12) / 0.5)); dichte = zug * (0.62 + 0.38 * math.sin(n2 * a + f_[1] + 2.2 * oc / hw) * math.sin(0.9 * oc + f_[2])) * (1.0 - 0.55 * (oc / hw) ** 2)   # Zuege mit leeren Strecken dazwischen
@@ -102,19 +141,20 @@ class Menge:
         self.w_ring = np.array(Wr); self.w_grp = np.array(Wg); self.w_s0 = np.array(Ws); self.w_o = np.array(Wo); ng = len(self.w_s0)
         self.r_v = rng.uniform(0.90, 1.10, len(self.ringe)) * np.array([r['dir'] for r in self.ringe], float)                              # zuegiger Schritt (Rueckmeldung 26), innerer Strom gegenlaeufig
         # ---- Stehende: Familien, Paare, Einzelne, Trauben, Lehrkreise, Sitzende. Dichte waechst zu den Toren und zum Heiligtum, Schattensucher in den Hallen.
-        weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); weg_hw = np.concatenate([np.full(len(r["P"]), r["hw"]) for r in self.ringe]); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
+        weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); weg_hw = np.concatenate([r["hw"] * r["fb"] for r in self.ringe]); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
         tore = np.array([sa + su * s0 + sn * (T.T_D1 + 5.0) for s0, w in T.TUNNEL])
         durch = np.array(T.schranke()[1])[:, :2]; durch = (durch[0::2] + durch[1::2]) / 2                                # Mitten der 13 Durchlaesse der Schranke
-        fr = np.random.default_rng(seed + 77 if isinstance(seed, int) else 77); flecken = [(fr.uniform(-150, 130), fr.uniform(-235, 235), fr.uniform(5.0, 12.0)) for _ in range(64)]
-        qx, qy = np.meshgrid(np.arange(-150, 131, 4.0), np.arange(-230, 231, 4.0)); self._lq = float(np.quantile(_lichtung(qx, qy)[T.hof_frei(qx, qy, 0.8)], 0.42))
+        fr = np.random.default_rng(seed + 77 if isinstance(seed, int) else 77); flecken = [(fr.uniform(-150, 130), fr.uniform(-235, 235), fr.uniform(4.0, 11.0)) for _ in range(90)]
         def dichte(x, y):
             lx, ly = T.lokal(x, y); e = T.SOREG_D; dB = np.hypot(np.maximum(np.maximum(T.AZ_W - e - lx, lx - T.FR_O - e), 0), np.maximum(np.abs(ly) - T.BRA - e, 0))
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
             fleck = np.clip(sum(np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br in flecken) * 1.35 - 0.35, 0.0, 1.0)   # unregelmaessige Gruppenflecken, dazwischen freies Pflaster (Rueckmeldung 17 c)
             dD = np.min([np.hypot(x - p[0], y - p[1]) for p in durch], 0)
-            lich = np.clip((_lichtung(x, y) - self._lq) / 0.22, 0.0, 1.0); treppe = T.im_schacht(x, y, 7.0) & ~T.im_schacht(x, y, 0.6)             # Lichtungen: grosse freie Pflasterflaechen (Rueckmeldung 27)
-            r = lich * (0.06 + 0.10 * fleck ** 2.0) + 0.55 * np.exp(-dB / 9.0) * np.where(lx > T.FR_O, 1.0, 0.22) + 0.9 * np.exp(-dT / 14.0) + 0.6 * treppe + 1.1 * np.exp(-dD / 5.0)   # dicht nur an Toren, Treppen, Durchlaessen und vor dem Heiligtum   # Trauben an Toren und Durchlaessen
+            treppe = T.im_schacht(x, y, 7.0) & ~T.im_schacht(x, y, 0.6)
+            extra = sum(st * np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br, st in dicht) if len(dicht) else 0.0
+            # Dichte als Feld (Rueckmeldung 29): Flecken an Quellen und Zielen, dazwischen wenige lockere Gruppen und freies Pflaster
+            r = 0.012 + 0.20 * fleck ** 2.0 + extra + 0.55 * np.exp(-dB / 9.0) * np.where(lx > T.FR_O, 1.0, 0.22) + 0.9 * np.exp(-dT / 14.0) + 0.6 * treppe + 1.1 * np.exp(-dD / 5.0)   # dicht nur an Toren, Treppen, Durchlaessen und vor dem Heiligtum   # Trauben an Toren und Durchlaessen
             return np.where(T.in_halle(x, y), np.where((x - sa[0]) * sn[0] + (y - sa[1]) * sn[1] < T.KS[3], 0.32, 0.10 + 0.22 * fleck), r)   # Gedraenge in der Koeniglichen Halle (Staende)                                                    # im Schatten der Hallen steht und sitzt man gern
         MANN, FRAU, KIND, SITZ = (0, 1, 2, 3), (4, 5), 6, 7
         P, grp, typ_s, art, sitzt = [], [], [], [], []; ngr = 0
@@ -179,7 +219,7 @@ class Menge:
                 if e[2] < 4.0: x, y, *_ = self.orte(t); d = np.minimum(d, np.hypot(x - e[0], y - e[1]))
         return d[:self.ng]
 
-    def _raeume(self, frei=1.25):
+    def _raeume(self, frei=0.95):
         """Gruppen, die der Kamera naeher als 'frei' kaemen, als Ganzes in ihrem Strom versetzen (in eine Luecke)."""
         if not self.fahrten: return
         for runde in range(40):
@@ -203,10 +243,14 @@ class Menge:
     def orte(self, t, cam=None):
         """-> x, y, Blickwinkel, Gangphase, Schrittweite/4 fuer alle (Gehende zuerst). Reine Funktion von t."""
         ng = self.ng; x = np.empty(self.n); y = np.empty(self.n); rot = np.empty(self.n); ph = np.zeros(self.n); amp = np.zeros(self.n)
+        hell = np.ones(self.n)
         for ri, rg in enumerate(self.ringe):
-            m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * t) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * M; i0 = np.floor(f).astype(int) % M; i1 = (i0 + 1) % M; u = (f - np.floor(f))[:, None]
-            p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = self.w_o[m][:, None]
-            x[m] = p[:, 0] + nr[:, 0] * o[:, 0]; y[m] = p[:, 1] + nr[:, 1] * o[:, 0]; sg = np.sign(self.w_v[m]); rot[m] = np.arctan2(tg[:, 1] * sg, tg[:, 0] * sg)
+            m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * t) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * (M - 1); i0 = np.clip(np.floor(f).astype(int), 0, M - 2); i1 = i0 + 1; u = (f - i0)[:, None]
+            p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = self.w_o[m][:, None] * (rg["fb"][i0][:, None] * (1 - u) + rg["fb"][i1][:, None] * u)
+            x[m] = p[:, 0] + nr[:, 0] * o[:, 0]; y[m] = p[:, 1] + nr[:, 1] * o[:, 0]; sg = np.sign(self.w_v[m]); rot[m] = np.arctan2(tg[:, 1] * sg, tg[:, 0] * sg); hell[m] = rg["hell"][i0] * (1 - u[:, 0]) + rg["hell"][i1] * u[:, 0]
+        for ax, ay, r1, r2 in self.ausweichen:                                                                           # der Strom teilt sich: alle innerhalb r2 ruecken stetig in den Ring r1..r2
+            dx, dy = x[:ng] - ax, y[:ng] - ay; d = np.hypot(dx, dy); k = np.where(d < r2, (r1 + (r2 - r1) * (d / r2) ** 1.5) / np.maximum(d, 1e-3), 1.0); x[:ng] = ax + dx * k; y[:ng] = ay + dy * k
+        self._hell = hell
         ph[:ng] = self.w_ph0 + 2 * math.pi * np.abs(self.w_v) * t / self.w_schritt; amp[:ng] = self.w_schritt / 4.0
         x[ng:] = self.s_p[:, 0]; y[ng:] = self.s_p[:, 1]; rot[ng:] = self.s_rot
         return x, y, rot, ph, amp
@@ -228,7 +272,67 @@ class Menge:
 
     def setze(self, t, cam):
         """Exemplare fuer das Bild zur Zeit t schreiben; -> Liste der Netze (fuer Schatten und Zeichnen)."""
-        x, y, rot, ph, amp = self.orte(t, cam); z = welt.boden_z(x, y) + welt.SOHLE
-        I = np.concatenate([np.stack([x, y, z, self.gr], 1), self.tint, np.stack([rot, ph % (2 * math.pi), amp, self.kenn], 1)], 1).astype(np.float32); out = []
+        x, y, rot, ph, amp = self.orte(t, cam); z = welt.boden_z(x, y) + welt.SOHLE; z[:self.ng] += schacht_z(x[:self.ng], y[:self.ng])
+        I = np.concatenate([np.stack([x, y, z, self.gr], 1), self.tint * self._hell[:, None], np.stack([rot, ph % (2 * math.pi), amp, self.kenn], 1)], 1).astype(np.float32); out = []
         for key, idx in self._plan: out.append(self.R.instances(self.netze[key], I[idx]))
         self._inst = I; return out
+
+
+class Torwege:
+    """Pilger vor der Suedmauer (Rueckmeldung 29, M4): sie kommen aus den Bauten auf dem Vorplatz (Tauchbaeder, ANNAHME), steigen die Stufen
+    hinauf und verschwinden im Dunkel der Hulda-Tore; andere kommen heraus und gehen hinab. Wege in Kantenkoordinaten (s entlang der Suedmauer ab
+    der SW-Ecke, d nach innen; aussen ist d negativ). Dazu Stehende und Sitzende auf den Stufen. Reine Funktion von t. Aufteilung der Tore ERSCHLOSSEN."""
+    def __init__(self, R, n=520, seed=5):
+        import berg as B
+        rng = np.random.default_rng(seed); self.R = R; self.a, _, self.u, self.nr, _ = T._kante("S"); H = B.HULDA; zs = B.HULDA_Z; self.zs = zs
+        s0w, s0o = T.TUNNEL[0][0], T.TUNNEL[1][0]; fuss = -30 * 0.62; b1 = (s0w + 40.0, s0w + 62.0); b2 = (s0w + 70.0, s0w + 88.0); dm = fuss - 9.5; ds = fuss - 16.0
+        W = [  # (Punkte (s, d), halbe Breite, Anteil)
+            ([((b1[0] + b1[1]) / 2, ds - 0.3), ((b1[0] + b1[1]) / 2, ds - 5.0), (b1[0] - 8, ds - 5.0), (H[1][0] + 6, fuss - 3.0), (H[1][0] + 1.0, fuss + 4.0), (H[1][0], -2.5), (H[1][0], 3.6)], 1.6, 0.30),   # hinauf ins Doppeltor (oestliche Oeffnung)
+            ([(H[0][0], 3.6), (H[0][0], -2.5), (H[0][0] - 2.0, fuss + 4.0), (H[0][0] - 9, fuss - 4.0), (b1[0] - 26, dm + 2.0), (b1[0] - 6, dm), (b1[0] - 0.2, dm)][::1], 1.6, 0.32),                          # heraus aus dem Doppeltor (westliche Oeffnung), hinab
+            ([((b2[0] + b2[1]) / 2, ds - 0.3), ((b2[0] + b2[1]) / 2, ds - 5.0), (b2[1] + 6, ds - 4.0), (H[3][0] + 2.8, fuss - 3.0), (H[3][0] + 2.8, fuss + 4.0), (H[3][0] + 2.8, -2.5), (H[3][0] + 2.8, 3.6)], 2.6, 0.28),   # hinauf ins Dreifachtor (Mitte und Osten)
+            ([(H[2][0], 3.6), (H[2][0], -2.5), (H[2][0] - 1.0, fuss + 2.0), (H[2][0] - 5.0, fuss - 3.0), (b2[1] + 5.0, dm + 1.0), (b2[1] + 0.2, dm)], 1.3, 0.10)]                                              # heraus aus dem Dreifachtor (westliche Oeffnung)
+        ng = int(n * 0.72); self.wege = []; ws, wo, wi = [], [], []
+        for k, (pts, hw, ant) in enumerate(W):
+            P = pfad(pts); M = len(P); L = (M - 1) * float(np.linalg.norm(P[1] - P[0])); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]
+            sP = np.linspace(0, L, M); hell = 0.04 + 0.96 * _weich((sP - 0.3) / 3.0) * _weich((L - 0.3 - sP) / 3.0); self.wege.append(dict(P=P, t=t, n=np.stack([-t[:, 1], t[:, 0]], 1), L=L, hell=hell))
+            q = int(ng * ant); S_ = np.zeros(0); O_ = np.zeros(0); v = 0
+            while len(S_) < q and v < 60000:
+                v += 1; g = min(int(rng.choice((1, 2, 3, 4), p=(0.35, 0.35, 0.2, 0.1))), q - len(S_)); sc = rng.uniform(0, L); oc = rng.uniform(-hw, hw) * 0.8
+                ms = (sc + rng.uniform(-0.3, 0.3, g) + 0.5 * np.arange(g) % 2) % L; mo = oc + (np.arange(g) - (g - 1) / 2) * rng.uniform(0.62, 0.8)
+                if np.abs(mo).max() > hw or (len(S_) and (np.hypot(np.abs((S_[None] - ms[:, None] + L / 2) % L - L / 2), O_[None] - mo[:, None]) < 0.9).any()): continue
+                S_ = np.concatenate([S_, ms]); O_ = np.concatenate([O_, mo])
+            ws += list(S_); wo += list(O_); wi += [k] * len(S_)
+        self.w_s = np.array(ws); self.w_o = np.array(wo); self.w_i = np.array(wi); ng = len(ws); self.ng = ng; self.w_v = rng.uniform(0.75, 0.95, len(W))[self.w_i]   # auf Stufen langsamer
+        # Stehende und Sitzende auf den breiten Stufen des Doppeltors und auf dem Vorplatz, ausserhalb der Wege
+        ns = n - ng; ps, pd, pr, sitz = [], [], [], []
+        wp = np.concatenate([w["P"] for w in self.wege])
+        while len(ps) < ns:
+            k = int(rng.integers(1, 6)); cs = rng.uniform(s0w - 30, s0w + 30); cd = rng.uniform(fuss - 12.0, -3.0)
+            if np.hypot(wp[:, 0] - cs, wp[:, 1] - cd).min() < 3.4: continue
+            w = rng.uniform(0, 6.28) + np.arange(k) * 6.28 / k; r = 0.5 + 0.1 * k; si = cd > fuss and rng.random() < 0.45
+            ps += list(cs + r * np.cos(w)); pd += list((cd + r * 0.5 * np.sin(w)) if not si else np.full(k, cd)); pr += list((w + math.pi) if not si else np.full(k, -math.pi / 2) + rng.normal(0, 0.3, k)); sitz += [si] * k
+            if si: ps[-k:] = list(cs + (np.arange(k) - (k - 1) / 2) * 0.7)
+        self.s_s = np.array(ps[:ns]); self.s_d = np.array(pd[:ns]); self.s_r = np.array(pr[:ns]); sitz = np.array(sitz[:ns]); N = ng + ns
+        self.typ = np.concatenate([rng.choice(7, ng, p=[0.24, 0.17, 0.15, 0.07, 0.19, 0.10, 0.08]), np.where(sitz, 7, rng.choice(7, ns, p=[0.24, 0.17, 0.15, 0.07, 0.19, 0.10, 0.08]))]); frau = (self.typ == 4) | (self.typ == 5); kind = self.typ == 6
+        self.tint = (np.where(frau[:, None], np.array(G.FARBEN + G.NATUR[:2])[rng.integers(len(G.FARBEN) + 2, size=N)], np.array(G.NATUR)[rng.integers(len(G.NATUR), size=N)]) * rng.uniform(0.90, 1.04, (N, 1))).astype(np.float32)
+        self.gr = np.where(kind, rng.uniform(0.60, 0.78, N), np.where(frau, rng.uniform(0.97, 1.03, N), rng.uniform(0.95, 1.04, N))); self.kenn = np.arange(60001, 60001 + N, dtype=np.float32)
+        self.schritt = self.gr[:ng] * (0.55 + 0.75 * self.w_v); self.ph0 = rng.uniform(0, 2 * math.pi, ng)
+        self.netze = [R.mesh(netz(TYPEN[k], 1), platz=int((self.typ == k).sum()) + 8) for k in range(8)]
+
+    def _z(self, d):
+        """Trittflaeche: Vorplatz, 30 Stufen (0,62 m tief, 0,21 m hoch), Schwelle; kurz vor jeder Stufe hebt sich der Fuss."""
+        x = -np.asarray(d, float); f = np.clip((x - 0.25) / 0.62, 0.0, 30.0); i = np.floor(f); r = f - i                    # 0,25 m Vorhalt: kein Fuss sinkt in die hoehere Stufe
+        return np.where(x >= 30 * 0.62 + 0.25, self.zs - 30 * 0.21 + 0.02, self.zs - 0.21 * np.minimum(i + np.clip((r - 0.6) / 0.4, 0, 1), 29.0))
+
+    def setze(self, t):
+        ng = self.ng; s = np.empty(ng); d = np.empty(ng); rot = np.empty(ng); hell = np.empty(ng)
+        for k, w in enumerate(self.wege):
+            m = self.w_i == k; q = (self.w_s[m] + self.w_v[m] * t) % w["L"]; M = len(w["P"]); f = q / w["L"] * (M - 1); i0 = np.clip(np.floor(f).astype(int), 0, M - 2); u = (f - i0)[:, None]
+            p = w["P"][i0] * (1 - u) + w["P"][i0 + 1] * u; tg = w["t"][i0] * (1 - u) + w["t"][i0 + 1] * u; nr = w["n"][i0] * (1 - u) + w["n"][i0 + 1] * u; p = p + nr * self.w_o[m][:, None]
+            s[m] = p[:, 0]; d[m] = p[:, 1]; hell[m] = w["hell"][i0] * (1 - u[:, 0]) + w["hell"][i0 + 1] * u[:, 0]
+            rot[m] = np.arctan2(self.u[1] * tg[:, 0] + self.nr[1] * tg[:, 1], self.u[0] * tg[:, 0] + self.nr[0] * tg[:, 1])
+        S_ = np.concatenate([s, self.s_s]); D_ = np.concatenate([d, self.s_d]); xy = self.a[None] + self.u[None] * S_[:, None] + self.nr[None] * D_[:, None]; z = self._z(D_) + welt.SOHLE
+        ns = len(self.s_s); a0 = math.atan2(self.u[1], self.u[0]); rot = np.concatenate([rot, self.s_r + a0]); hl = np.concatenate([hell, np.ones(ns)])
+        I = np.concatenate([np.stack([xy[:, 0], xy[:, 1], z, self.gr], 1), self.tint * hl[:, None],
+                            np.stack([rot, np.concatenate([(self.ph0 + 2 * math.pi * self.w_v * t / self.schritt) % (2 * math.pi), np.zeros(ns)]), np.concatenate([self.schritt / 4.0, np.zeros(ns)]), self.kenn], 1)], 1).astype(np.float32)
+        return [self.R.instances(m, I[self.typ == k]) for k, m in enumerate(self.netze)]

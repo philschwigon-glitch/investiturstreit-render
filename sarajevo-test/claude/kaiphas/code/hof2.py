@@ -228,7 +228,7 @@ class Hof2:
         R.draw(self.antonia, glow=tuple(c * 0.5 * glut_antonia for c in ROT))
         hide = R.hide; R.draw(self.fest); R.draw(self.schafe); R.draw(self.rinder)                # Tiere stehen, verlagern nur leicht das Gewicht (Rueckmeldung 26)
         for m in self.innen_volk: R.draw(m, sway=1.0)
-        for m in self._tr: R.draw(m, sway=0.6)
+        for m in self._tr: R.draw(m, sway=1.0)
         for st in self._st:
             for m in st: R.draw(m, sway=1.0)
         R.hide = 0.0

@@ -75,7 +75,7 @@ def gelaende(x0, x1, y0, y1, step, seed=3, loch=None, glatt=1):
     return g
 
 
-def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton=STEIN, pilaster_ab=None, aussen=1.0, ruecksprung=0.04, streu=0.05):
+def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton=STEIN, pilaster_ab=None, aussen=1.0, ruecksprung=0.04, streu=0.05, luecken=()):
     """Mauer von a nach b (Rahmen-xy), Aussenseite links der Laufrichtung * aussen. z_unten: Funktion(x, y) -> Fusshoehe (Gelaende).
     Jede Lage ist ein Band aus einzelnen Bloecken (eigener Ton), jede Lage springt 4 cm zurueck (3-6 cm belegt). Ab pilaster_ab flache Pilaster."""
     a, b = np.array(a, float), np.array(b, float); d = b - a; Lg = float(np.linalg.norm(d)); u = d / Lg; nrm = np.array([-u[1], u[0]]) * aussen
@@ -85,8 +85,15 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton
     for k, z0 in enumerate(lagen[:-1]):
         z1 = lagen[k + 1]; off = (z_oben - z1) * ruecksprung / lage_h * 1.0; s = -rng.uniform(0, block[0])
         hell = 1.0 - 0.10 * np.clip((0.0 - z1) / 40.0, 0, 1)                                    # unten etwas dunkler (Schatten/Schmutz)
+        teile = []
         while s < Lg:
             w = rng.uniform(*block); s0, s1 = max(s, 0.0), min(s + w, Lg); s += w
+            for la, lb, lz0, lz1 in luecken:                                                   # Toroeffnung (luecken: von, bis entlang der Mauer, z unten, z oben): Bloecke dort kappen
+                if lz0 - 0.5 < 0.5 * (z0 + z1) < lz1 and s0 < lb and s1 > la:
+                    if s0 < la: teile.append((s0, la))
+                    s0 = lb
+            if s1 > s0: teile.append((s0, s1))
+        for s0, s1 in teile:
             if s1 <= s0: continue
             p0, p1 = a + u * s0 + nrm * off, a + u * s1 + nrm * off
             if max(z_unten(*p0), z_unten(*p1)) - 2.0 > z1 and z1 < -1.0: continue               # Block ganz im Boden
@@ -123,11 +130,17 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton
     return g
 
 
+HULDA_Z = -12.4                     # Schwelle der Hulda-Tore unter dem Hof (Doppeltor heute 725,6 m)
+HULDA = tuple((s0 + (j - (tn - 1) / 2) * (tb / tn + 0.6), tb / tn) for s0, tb, tn in ((91.0, 12.8, 2), (199.0, 15.0, 3)) for j in range(tn))   # (Mitte entlang der Suedmauer ab SW-Ecke, Breite): Doppeltor, Dreifachtor
+HULDA_H = 6.0
+
+
 def umfassung(seed=11):
-    """Die vier Umfassungsmauern: vom Gelaende bis HALLE_Z, Pilasterzone ab Hofhoehe."""
+    """Die vier Umfassungsmauern: vom Gelaende bis HALLE_Z, Pilasterzone ab Hofhoehe. In der Suedmauer die Oeffnungen der Hulda-Tore."""
     g = Geo(); rng = np.random.default_rng(seed); E = L.ECKEN
     for i, (a, b) in enumerate(zip(E, E[1:] + E[:1])):
-        quadermauer(g, a, b, lambda x, y: float(hoehe(np.array([x]), np.array([y]))[0]), HALLE_Z_O if i == 1 else HALLE_Z, rng, pilaster_ab=0.0, aussen=-1.0)
+        quadermauer(g, a, b, lambda x, y: float(hoehe(np.array([x]), np.array([y]))[0]), HALLE_Z_O if i == 1 else HALLE_Z, rng, pilaster_ab=0.0, aussen=-1.0,
+                    luecken=[(c - w / 2, c + w / 2, HULDA_Z, HULDA_Z + HULDA_H) for c, w in HULDA] if i == 0 else ())
     return g
 
 

@@ -32,6 +32,7 @@ A0, A1 = -VOR, 87.6
 KX, KY = H.KAIPHAS
 WECHSEL = (39.5, 45.0, 61.1, 63.95)   # Ortswechsel (Kammer, Burg, Kaiphas): weiche Blende durchs Dunkel bei durchlaufender Bewegung
 WD = 0.45
+DICHT = [(-96.0, -190.0, 9.0, 2.2), (-78.0, -168.0, 8.0, 2.0), (-56.0, -160.0, 7.0, 1.2)]   # Trauben, in die die Kamera bei "packed ... barely" eintaucht (Rueckmeldung 29, M3)
 TOR = (-176.0, -914.0)                       # Suedtor bei Siloah: Lage und Gestalt ANNAHME (Torhaus als einfacher Durchgang)
 
 
@@ -127,8 +128,9 @@ class Szene:
         self.dachlinie = R.lines(ZL)
         self.k1 = Karte((1236, 110, 1824, 470), 8.0, 42.0, 25.0, 46.0); self.k2 = Karte((440, 190, 1480, 800), 5.0, 43.0, 25.0, 47.5)
         self.sv = Strassenvolk(R, 0.5, stadt2.strasse_profil()[1][-1] - 1.0, n=620)
+        self.tv = menge.Torwege(R)                                                       # Pilger vor der Suedmauer: durch die Hulda-Tore hinein und heraus
         self.reise = Reise(self); st = time.time()
-        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)]); fein = self.m.plane(self.reise, 0.0, self.DUR)
+        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)], ausweichen=[(KX, KY, 1.6, 4.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
         print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
 
     def _bau_fahrten(self):
@@ -270,7 +272,7 @@ class Szene:
         ga = pulse(ta, 44.75, 53.5, 0.4, 0.5)
         dunkel = pulse(ta, 54.2, 61.2, 1.6, 0.05); hell = 1.0 - 0.6 * dunkel
         R.env.update(sunCol=tuple(c * hell * w for c, w in zip(H.TAG["sunCol"], (1.10, 1.0, 0.86))), skyCol=tuple(c * hell * 0.86 for c in H.TAG["skyCol"]), gndCol=tuple(c * hell for c in H.TAG["gndCol"])); R.lights = []
-        R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = h._treppe(t)
+        R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
         volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); tal = e[1] <= -262; sv = self.sv.setze(t) if e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
         R.sonne(fest + h.innen_volk + volk + kai + sv + h.stadt.schatten, (-60, -40, 0), 520.0, size=8192, soft=0.9)
         f = np.asarray(cam.target, float) - e; f[2] = 0; f /= max(np.linalg.norm(f), 1e-6); nah = e[2] < 60 and not tal
