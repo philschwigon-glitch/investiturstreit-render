@@ -44,6 +44,12 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
   der Bahn `python3 werkzeug/kamera.py [VIDEO]`: Wandabstand, Beschleunigung ≤ 12 m/s², Ruck ≤ 60 m/s³, Tempo 25/45 m/s, Drehrate 15 °/s, Nähte.
 - Auf dem Hof laufen alle (Rückmeldung 33, Q2); Ausnahme nur Händler und Opfernde mit sichtbarer Leerlaufbewegung. Einstieg 0–4 s lesbar
   (Stadttor erkennbar, Belichtung weich über mindestens 1,5 s). Das ersetzt „30–40 % gehen“ für den Hof.
+- Einstieg (Rückmeldung 34, ersetzt Q3): kein Torgang, M1 bleibt. Bild 1 zeigt Südmauer mit Hulda-Toren, Südtreppe und die ganze Königliche
+  Halle als Bauwerk; Aufblende nur von 75 auf 100 % in 0,6 s. Q2 ist mit 75 % Gehenden abgenommen.
+- Licht (Rückmeldung 34): Das warme Gegenlicht der Testfahrt Fassung 2 ist der Maßstab. Frei ist NUR der Sonnen-Azimut, je durchgehender
+  Einstellung (`SONNE_AZ` in `c00_hof.py`), in einer Fahrt höchstens 1 °/s Drift; Höhe, Farbe, Stärke, Dunst, Grading bleiben. Menge im
+  Gegenlicht, Totale 64–69 s mindestens Dreiviertel-Gegenlicht von links mit langen Schatten. A/B gegen Testfahrt 2 committen.
+- Die Flimmermessung (sieben Stellen, CRF 4, 64er-Referenz) gilt nur am Endstand (Bahn, Menge, Licht), danach erst der Vollrender.
 - Niemand geht im Gleichschritt (Rückmeldung 31): eigene Schrittlänge und schwankendes Tempo je Mensch, Gewicht aufs Standbein.
 - Kaiphas steht am Südrand im Osten vor der Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
@@ -64,7 +70,7 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 33).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 34).
 
 ## Quellen: Gewichtung (Rückmeldungen 14, 15)
 - Maße und Lage: Josephus, Middot, Ritmeyer (Plan; BAR 15:6, 1989). Befunde in `quellen/faktencheck.md` D–F.
