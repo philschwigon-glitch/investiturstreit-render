@@ -1,0 +1,8 @@
+# Rückmeldung 15 (9.12.2026) – wörtlich
+
+Vierte Rueckmeldung, nur Quellen, keine neue Arbeit dazwischen: Dein Quellencheck in af9e0bb ist sehr gut, die Verschiebung um 40 Ellen nach Westen passt. Philipp hat vier weitere Quellen geschickt, bitte so gewichten:
+1) Ordnance Survey of Jerusalem 1865 (Wilson), https://commons.wikimedia.org/wiki/File:1865_Ordnance_Survey_of_Jerusalem_Old_City_full_map.jpg - erste genau vermessene Karte mit Hoehenlinien. Grundlage fuer Gelaende, Taeler (Kidron, Tyropoion, Hinnom) und Stadtgrundriss, also fuer die Stadt, die wir das ganze Video ueber wiederverwenden. Bitte beim Gelaende-Baustein verwenden.
+2) Ritmeyer, Reconstructing Herods Temple Mount, BAR 15:6 (1989), https://cojs.org/kathleen-ritmeyer-and-leen-ritmeyer-reconstructing-herods-temple-mount-in-jerusalem-biblical-archaeology-review-15-6-1989/ - die Begruendungen zu dem Plan, den du schon nutzt: Plattform, Tore, Robinsonbogen, Koenigshalle. Damit Lage und Masse gegenpruefen, Abweichungen in faktencheck.md.
+3) Israel Museum, The Second Temple Model of Jerusalem, https://www.youtube.com/watch?v=Rv8Gq5OO6I4 - nur fuer Stimmung, Dachlandschaft und Dichte der Stadt. Modell aus den 1960ern, teils ueberholt, keine Masse daraus.
+4) SketchUp 3D Warehouse Herods Second Temple, https://embed-3dwarehouse-classic.sketchup.com/model/3c891eac83d60cdbaf882c3226094f7a/Herods-Second-Temple-Jerusalem - unbekannter Hobby-Autor, hoechstens Blickvergleich, keine Geometrie uebernehmen.
+Danach weiter wie geplant mit den Tempel-Standbildern (Suedhof Kopfhoehe, Drohne von Osten im Morgenlicht, Koenigshalle innen mit Staenden, Totale von Suedosten). Look aus Testfahrt Fassung 2 bleibt unveraendert.

@@ -162,3 +162,32 @@ Oberbau; Bezirksmauer nur 62 % der überlieferten Höhe; Tore 20 × 10 statt 30 
   sellers … drives sheep and cattle ahead of him“ → braucht umwerfbaren Tisch mit losen Münzen, Schemel, Schafe **und Rinder** als
   bewegliche Exemplare. Tisch, Schemel und Tiere sind dafür eigene Bausteine; das Umwerfen und Treiben ist noch nicht gebaut.
   8:13 „traders are running“ → Händlerfiguren an Tisch, Käfig und Pferch sind vorhanden, laufen aber noch nicht.
+
+## F. Gewichtung weiterer Quellen (Rückmeldung 15) und Gegenprüfung mit Ritmeyer, BAR 15:6 (1989)
+
+**Gewichtung**
+1. *Ordnance Survey of Jerusalem 1865* (Wilson): Grundlage für Gelände, Täler (Kidron, Tyropoion, Hinnom) und Stadtgrundriss – beim
+   Gelände-Baustein zu verwenden. **Noch nicht ausgewertet.**
+2. *K. und L. Ritmeyer, Reconstructing Herod's Temple Mount in Jerusalem*, BAR 15:6 (1989), gelesen auf cojs.org am 9.12.2026 **[Z]**:
+   Begründungen zu Plattform, Toren, Robinson-Bogen, Königlicher Halle. Maßgeblich neben Josephus und Middot.
+3. *Israel Museum, Modell des Zweiten Tempels* (1960er): nur Stimmung, Dachlandschaft, Dichte der Stadt. Keine Maße. Nicht angesehen
+   (Video von hier aus nicht erreichbar).
+4. *SketchUp-Modell* (unbekannter Autor): höchstens Blickvergleich, keine Geometrie. Nicht angesehen.
+
+**Was der Aufsatz sagt – und wo das Modell steht**
+
+| Punkt | Ritmeyer 1989 | Modell | Stand |
+|-------|----------------|--------|-------|
+| Südtreppe vor dem Doppeltor | 210 Fuß (64 m) breit, 30 Stufen, abwechselnd Stufe und Absatz; davor gepflasterter Platz, Fundament rund 100 Fuß südlich der Stufen | 64 m, 30 Stufen, Vorplatz | stimmt; die Stufen wechseln im Modell nicht mit Absätzen – **offen** |
+| Dreifachtor | dritter Bogen 282 Fuß östlich der Südwestecke; eigene steile Treppe | Dreifachtor 82 m von der Südostecke, Treppe 15 m | Lage noch gegen die 282 Fuß zu rechnen – **offen** |
+| Robinson-Bogen | kein Viadukt, sondern Treppe: Bögen wachsender Höhe steigen von Süden nach Norden, oben Wendung nach Osten über den Bogen in die Königliche Halle; im Pfeiler vier Läden mit Entlastungsbögen, Funde von Gewichten, Münzen, Steingefäßen | Treppe steigt von Süden nach Norden, vier Ladennischen im Pfeiler | stimmt; Treppe im Modell massiv statt auf Bögen – **offen** |
+| Läden an der Westmauer | Hauptstraße endet 10 Fuß vor der Mauer; in diesem Streifen kleine Ladenzellen **an der Mauer**, über ihren Dächern eine schmale obere Straße zum Barclay-Tor (Schwelle 13 Fuß über der Straße); Läden auch an der Südmauer | Ladenreihe stand auf der Talseite der Straße | **berichtigt**: Läden jetzt an der Mauer, 3 m tief; obere Straße und Barclay-Tor fehlen – **offen** |
+| Königliche Halle | Basilika, vier Reihen zu 40 Säulen, Säulen 50 Fuß hoch | 4 × 40 (+ Endsäulen), Säulen 13,9 m (45,6 Fuß) | Säulenhöhe um rund 1,3 m zu niedrig – **offen**, beim nächsten Umbau der Halle |
+| Umfassungsmauer | unten glatt, oben Pilaster mit Kapitellen (Fundstücke; vgl. Hebron); Quader mit flachem, leicht erhabenem Spiegel und glattem Randschlag, ohne Mörtel, bis 35 Fuß lang | Pilaster ab Hofhöhe, Quader mit Randschlag, Blöcke 1,6–4,2 m | stimmt; einzelne sehr lange Blöcke (bis 10,7 m) fehlen – **offen** |
+| Turm an der Südwestecke | rund 50 Fuß über dem Hof (Ort des Trompetensteins) | fehlt | **offen** |
+| Ostmauer | Bogenansatz rund 100 Fuß nördlich der Südostecke, trug eine Treppe hinab zur Straße an der Ostmauer; „gerade Fuge“ 106 Fuß nördlich der Ecke | fehlt | **offen** |
+| Hofhöhe | heutiges Niveau = herodianisches (2.420 Fuß ü. M.); Fels an der Südwestecke 68 Fuß unter dem Platz | Hof = Nullhöhe des Modells | stimmt |
+| Antonia, Südostturm | Fels 50 Ellen, Südostturm 70 Ellen (nach Josephus) | so | stimmt |
+
+Zur **Lage des inneren Bezirks** und zum 500-Ellen-Quadrat sagt dieser Aufsatz nichts; die Verschiebung um 40 Ellen stützt sich weiter
+allein auf Ritmeyers Plan (Abschnitt D).
