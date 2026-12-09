@@ -323,7 +323,16 @@ void main(){
   }
   vec3 base = pow(max(mix(vc, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
   if (korn > 0.0) { float g = vnoise(vp * 1.7) * 0.6 + vnoise(vp * 9.0) * 0.4; base *= 1.0 + korn * (g - 0.5); }
-  vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis + (mix(base, vec3(dot(base, vec3(0.333))), 0.7) + 0.015) * durch * lit;
+  float met = clamp(-ve, 0.0, 1.0); float em = max(ve, 0.0);
+  vec3 col = base * mix(vec3(1.0), L, lit) + base * em * emis + (mix(base, vec3(dot(base, vec3(0.333))), 0.7) + 0.015) * durch * lit;
+  if (met > 0.0) {                                       // Metall (Gold, Silber, Bronze): Glanzlicht der Sonne, Spiegelung des Himmels
+    vec3 Rr = reflect(-V, N); vec3 Hh = normalize(V + sunDir); float nh = max(dot(N, Hh), 0.0);
+    float sp = (pow(nh, 14.0) * 0.30 + pow(nh, 220.0) * 2.4) * step(0.0, nl0) * sunSh;
+    vec3 himmel = atmo(normalize(vec3(Rr.xy, abs(Rr.z) * 0.7 + 0.04)));
+    float fr = 0.45 + 0.55 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 mcol = base * (L * 0.34 + himmel * 0.75 * fr) + mix(base, vec3(1.0, 0.93, 0.80), 0.35) * sunCol * sp;
+    col = mix(col, mcol, met * lit);
+  }
   col += pow(addc, vec3(2.2)) * (0.55 + 0.9 * rimF * rimF) * 2.0;
   vec3 v = vp - eye; float dist = length(v); vec3 vd = v / max(dist, 1e-4);            // Hoehendunst: dicht in den Taelern, duenn oben
   float bz = fogH * v.z; float od = fogD * exp(clamp(-fogH * (eye.z - fogZ), -8.0, 8.0)) * dist * (abs(bz) > 1e-3 ? (1.0 - exp(-bz)) / bz : 1.0);

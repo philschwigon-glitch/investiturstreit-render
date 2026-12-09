@@ -47,9 +47,10 @@ def _schlenker(x, y):
     return np.stack([2.6 * np.sin(y * 0.071 + 0.9) + 1.3 * np.sin(y * 0.117 + x * 0.031), 2.6 * np.sin(x * 0.063 + 2.2) + 1.3 * np.sin(x * 0.109 - y * 0.027 + 1.0)], 1)
 
 
-# Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander. (Der innere Bezirk reicht im Modell bis an die Osthalle,
-# ein Rundgang um ihn herum ist nicht frei. Mischna Middot 2,2 – rechts herum – gilt hier je Hof.)
-WEGE = [(-126 + k, 104 - k, -186 + k, -60 - k) for k in (18, 25, 32, 39, 46, 53)] + [(-126 + k, 118 - k, 62 + k, 200 - k) for k in (0, 8, 16, 24, 32, 40, 48)] + [(-130 + k, -78 - k, -64 + k, 50 - k) for k in (0, 8, 16)]
+# Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
+# (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
+WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 25, 32, 39, 46)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 8, 16, 24, 32, 40)] +
+        [(-110, 113, -76, 81), (-116, 117.5, -82, 87.5)])
 
 
 class Menge:
@@ -80,7 +81,7 @@ class Menge:
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
         tore = np.array([sa + su * s0 + sn * (T.T_D1 + 5.0) for s0, w in T.TUNNEL])
         def dichte(x, y):
-            lx, ly = T.lokal(x, y); e = T.SOREG_D; dB = np.hypot(np.maximum(np.maximum(T.AZ_W - e - lx, lx - T.FR_O - e), 0), np.maximum(np.abs(ly) - T.BR - e, 0))
+            lx, ly = T.lokal(x, y); e = T.SOREG_D; dB = np.hypot(np.maximum(np.maximum(T.AZ_W - e - lx, lx - T.FR_O - e), 0), np.maximum(np.abs(ly) - T.BRA - e, 0))
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
             fleck = np.sin(x * 0.071 + 1.7 * np.sin(y * 0.043 + 0.6)) * np.sin(y * 0.063 + 1.3 * np.sin(x * 0.037 + 2.1)) + 0.45 * np.sin(x * 0.19 + y * 0.13) * np.sin(y * 0.17 - x * 0.11)
             fleck = np.clip((fleck + 0.55) / 0.9, 0.0, 1.0); fleck = fleck * fleck * (3 - 2 * fleck)

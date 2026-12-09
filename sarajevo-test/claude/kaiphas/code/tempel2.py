@@ -24,7 +24,8 @@ KH_S, KH_M = 15.2, 30.5     # Hoehe Seitenschiffe / Mittelschiff (Ant. 15,415: 5
 
 # ---- innerer Bezirk: Lage und Hoehen
 PHI = -math.atan2(NO[0] - SO[0], NO[1] - SO[1])
-H0 = tuple(float(v) for v in L.rahmen(35.23540, 31.77805))
+_F = L.rahmen(35.23540, 31.77805)                                       # Kuppel des Felsendoms (nur auf die Bogensekunde genau)
+H0 = (float(_F[0]) - 40 * 0.525 * math.cos(PHI), float(_F[1]) - 40 * 0.525 * math.sin(PHI))   # Bezirk 40 Ellen nach Westen: Lage nach Ritmeyers Plan (faktencheck.md, D)
 H_M = I.tr(H0[0], H0[1], 0.0) @ I.rz(PHI)
 _Hi = np.linalg.inv(H_M)
 AZ_W, AZ_O = -38 * E, 149 * E          # Azara (187 Ellen, m. Middot 5,1): 11 hinter dem Haus, 100 Haus, 22, Altar 32, 11 Priester, 11 Israel
@@ -167,22 +168,16 @@ def schaechte():
     return g
 
 
+GOLD_M = (0.80, 0.56, 0.21); SILBER = (0.80, 0.80, 0.78); METALL = -1.0      # Emission < 0 = Metall (Glanzlicht, Himmelsspiegelung) im Shader
+RT = 24 * E                               # Tiefe des Kammerrings im Norden und Sueden (nach Ritmeyers Plan)
+BRA = BR + RT                             # halbe Breite des Bezirks aussen
+Z_MAUER = 40 * E                          # Mauerkrone: aussen 40 Ellen ueber dem Hof, innen 25 (Bell. 5,196)
+TORE_X = tuple(AZ_W + 187 * E * f for f in (0.13, 0.60, 0.83))    # drei Tore je Seite in die Azara, eines in den Frauenhof (Bell. 5,198)
+FENSTER = (0.16, 0.14, 0.12)
+
+
 def _lbox(g, x0, x1, y0, y1, z0, z1, col, emi=0.0):
-    g.box((x0, y0, z0), (x1, y1, z1), col, emi)
-
-
-def _tor(g, x, y, achse, z, breit=10 * E, hoch=20 * E, turm=40 * E, tiefe=6.0, fluegel=(0.74, 0.57, 0.27)):
-    """Torbau in einer Mauer: Turm mit Durchgang, offene Fluegel. achse 'x' = Durchgang in x-Richtung."""
-    hb = breit / 2 + 3.2; t = tiefe / 2
-    if achse == "x":
-        for sy in (-1, 1): _lbox(g, x - t, x + t, y + sy * breit / 2, y + sy * hb, z, z + turm, MARMOR) if sy > 0 else _lbox(g, x - t, x + t, y - hb, y - breit / 2, z, z + turm, MARMOR)
-        _lbox(g, x - t, x + t, y - breit / 2, y + breit / 2, z + hoch, z + turm, MARMOR); _lbox(g, x - t - 0.3, x + t + 0.3, y - hb - 0.3, y + hb + 0.3, z + turm, z + turm + 0.8, MARMOR)
-        for sy in (-1, 1): _lbox(g, x + t, x + t + breit / 2 - 0.2, y + sy * breit / 2 - 0.12, y + sy * breit / 2 + 0.12, z, z + hoch, fluegel, 0.0)
-    else:
-        _lbox(g, x - hb, x - breit / 2, y - t, y + t, z, z + turm, MARMOR); _lbox(g, x + breit / 2, x + hb, y - t, y + t, z, z + turm, MARMOR)
-        _lbox(g, x - breit / 2, x + breit / 2, y - t, y + t, z + hoch, z + turm, MARMOR); _lbox(g, x - hb - 0.3, x + hb + 0.3, y - t - 0.3, y + t + 0.3, z + turm, z + turm + 0.8, MARMOR)
-        s = 1 if y > 0 else -1
-        for sx in (-1, 1): _lbox(g, x + sx * breit / 2 - 0.12, x + sx * breit / 2 + 0.12, y + s * t, y + s * (t + breit / 2 - 0.2), z, z + hoch, fluegel, 0.0)
+    g.box((min(x0, x1), min(y0, y1), z0), (max(x0, x1), max(y0, y1), z1), col, emi)
 
 
 def _wand(g, x0, y0, x1, y1, z0, z1, luecken=(), d=1.3, col=MARMOR):
@@ -196,43 +191,105 @@ def _wand(g, x0, y0, x1, y1, z0, z1, luecken=(), d=1.3, col=MARMOR):
         else: _lbox(g, x0 - d, x0 + d, p, q, z0, z1, col)
 
 
+def _torhaus(g, mitte, f, s, achse, z0, z1=None, breit=15 * E, hoch=30 * E, haus=30 * E, tiefe=30 * E, turm=45 * E, fluegel=GOLD_M, saeulen=True, stufen=5):
+    """Torhaus nach Bell. 5,201-203: Fluegel 30 x 15 Ellen, mit Gold und Silber beschlagen, offen; Torraum 30 Ellen, turmartig ueber 40 Ellen,
+    innen zwei Saeulen von 12 Ellen Umfang. Form (Quaderbau, Gesims, zurueckgesetztes Obergeschoss, kleine Fenster) nach Ritmeyers Modell.
+    mitte = Lage entlang der Mauer, f = Aussenflucht, s = Richtung nach innen (+1/-1), achse 'y' = Mauer laeuft in x. z0 Schwelle, z1 Boden innen."""
+    z1 = z0 if z1 is None else z1; hw, hb, T = haus / 2, breit / 2, tiefe
+    def P(a, d, z): return (mitte + a, f + s * d, z) if achse == "y" else (f + s * d, mitte + a, z)
+    def bx(a0, a1, d0, d1, za, zb, col, emi=0.0): p, q = P(a0, d0, za), P(a1, d1, zb); _lbox(g, p[0], q[0], p[1], q[1], za, zb, col, emi)
+    zc = z0 + hoch + 3 * E; zt = z0 + turm
+    bx(-hw, -hb, 0, T, z0 - 3.0, zc, MARMOR); bx(hb, hw, 0, T, z0 - 3.0, zc, MARMOR); bx(-hb, hb, 0, T, z0 + hoch, zc, MARMOR)          # Pfeiler, Sturz
+    bx(-hw - 0.45, hw + 0.45, -0.45, T + 0.45, zc, zc + 0.7, WEISS)                                                                    # Gesims
+    bx(-hw + 1.0, hw - 1.0, 1.0, T - 1.0, zc + 0.7, zt, MARMOR); bx(-hw + 0.6, hw - 0.6, 0.6, T - 0.6, zt, zt + 0.6, WEISS)             # Obergeschoss, Kranz
+    for sa in (-1, 1): bx(sa * hb, sa * (hb + 1.0), -0.28, 0.0, z0, z0 + hoch + 1.0, WEISS)                                             # Gewaende
+    bx(-hb - 1.0, hb + 1.0, -0.28, 0.0, z0 + hoch, z0 + hoch + 1.0, WEISS); bx(-hb - 1.4, hb + 1.4, -0.45, 0.0, z0 + hoch + 1.0, z0 + hoch + 1.5, WEISS)
+    for d, e in ((-0.04, 0.0), (T, T + 0.04)):                                                                                          # kleine Fenster aussen und innen
+        for sa in (-1, 1):
+            for zf in (z0 + 0.42 * hoch, z0 + 0.80 * hoch): bx(sa * (hb + hw) / 2 - 0.35, sa * (hb + hw) / 2 + 0.35, d, e, zf, zf + 0.8, FENSTER)
+    for d, e in ((0.96, 1.0), (T - 1.0, T - 0.96)):
+        for a in np.linspace(-hw + 3.0, hw - 3.0, 4): bx(a - 0.35, a + 0.35, d, e, (zc + zt) / 2 - 0.1, (zc + zt) / 2 + 0.8, FENSTER)
+    for k in range(stufen): bx(-hb - 1.2, hb + 1.2, -(stufen - k) * 0.34, 0.0, z0 - 1.0 - 2.0, z0 - 1.0 + (k + 1) * 0.2, STEIN_D)       # Stufen vom Hel zur Schwelle
+    if z1 > z0 + 0.05:                                                                                                                  # Treppe im Torraum hinauf zum inneren Hof
+        n = int(math.ceil((z1 - z0) / 0.19)); d0, d1 = 2.2, T - 2.0
+        for k in range(n): bx(-hb, hb, d0 + (d1 - d0) * k / n, T + 0.02, z0 - 0.5, z0 + (z1 - z0) * (k + 1) / n, STEIN_D if k % 2 else STEIN)
+    bx(-hb, hb, 0, 2.2 if z1 > z0 + 0.05 else T, z0 - 3.0, z0, PFLASTER)
+    L_ = hb - 0.15; ca, sn = math.cos(math.radians(62)), math.sin(math.radians(62))                                                    # Fluegel: 62 Grad nach innen geoeffnet
+    for sa in (-1, 1):
+        a0, dd0 = sa * hb, 0.5; a1, dd1 = a0 - sa * L_ * ca, dd0 + L_ * sn; zb = max(z0, z1 if dd0 > 2.2 else z0)
+        g.quads([[P(a0, dd0, z0), P(a1, dd1, z0), P(a1, dd1, z0 + hoch), P(a0, dd0, z0 + hoch)]], fluegel, METALL)
+        na, nd = sa * sn * 0.04, ca * 0.04                                                                                              # Baender (Silber) beidseitig
+        for off in (1, -1):
+            for u in (0.10, 0.36, 0.62, 0.88):
+                zq = z0 + u * hoch; g.quads([[P(a0 + off * na, dd0 + off * nd, zq - 0.28), P(a1 + off * na, dd1 + off * nd, zq - 0.28), P(a1 + off * na, dd1 + off * nd, zq + 0.28), P(a0 + off * na, dd0 + off * nd, zq + 0.28)]], SILBER, METALL)
+    if saeulen:                                                                                                                         # zwei Saeulen (12 Ellen Umfang = 2 m dick) vor der Innenseite
+        h = min(z0 + hoch - z1, 11.0)
+        for sa in (-1, 1):
+            p = P(sa * (hb + 1.5), T + 1.6, 0); g.revolve([(1.15, z1), (1.15, z1 + 0.5), (1.0, z1 + 0.8), (0.9, z1 + h - 0.9), (1.2, z1 + h - 0.3), (1.25, z1 + h)], 16, WEISS, 0.0, (p[0], p[1], 0))
+        bx(-hb - 3.0, hb + 3.0, T, T + 3.0, z1 + h, z1 + h + 1.1, WEISS)
+
+
+def _kammern(g, x0, x1, s, top, tore):
+    """Kammerring an der Nord- oder Suedseite (s = +1 Nord): Quaderbau mit Gesims, zurueckgesetztem Obergeschoss und kleinen Fenstern (nach Ritmeyers Modell)."""
+    zc = Z_HEL + (top - Z_HEL) * 0.60; teile = []; pos = x0
+    for m in sorted(tore): teile.append((pos, m - 15 * E + 0.2)); pos = m + 15 * E - 0.2
+    teile.append((pos, x1))
+    for p, q in teile:
+        if q - p < 0.5: continue
+        _lbox(g, p, q, s * BR, s * BRA, 0.0, zc, MARMOR); _lbox(g, p - 0.2, q + 0.2, s * (BR - 0.3), s * (BRA + 0.35), zc, zc + 0.6, WEISS)
+        _lbox(g, p, q, s * BR, s * (BRA - 0.9), zc + 0.6, top, MARMOR); _lbox(g, p - 0.2, q + 0.2, s * (BR - 0.3), s * (BRA - 0.6), top, top + 0.5, WEISS)
+        n = max(1, int((q - p) / 5.2))
+        for i in range(n):
+            x = p + (q - p) * (i + 0.5) / n
+            for zf in (Z_HEL + 2.2, Z_HEL + (zc - Z_HEL) * 0.62): _lbox(g, x - 0.33, x + 0.33, s * BRA, s * (BRA + 0.04), zf, zf + 0.75, FENSTER)
+            _lbox(g, x - 0.33, x + 0.33, s * (BRA - 0.9), s * (BRA - 0.86), (zc + top) / 2, (zc + top) / 2 + 0.75, FENSTER)
+        if i % 3 == 1: pass
+
+
 def bezirk():
     """Innerer Bezirk in eigenen Koordinaten (wird mit H_M aufgestellt)."""
-    g = Geo(); W, O, F = AZ_W, AZ_O, FR_O; hel = 10 * E
-    # 14 Stufen ringsum, darauf die Terrasse (Hel), 5 Stufen an den Toren
-    for k in range(14): e = hel + STUFEN_B - (k + 1) * 0.32 + 0.32; _lbox(g, W - e, F + e, -BR - e, BR + e, -0.5, Z_HEL * (k + 1) / 14, STEIN if k % 2 else STEIN_D)
-    _lbox(g, W - hel, F + hel, -BR - hel, BR + hel, 0.0, Z_HEL, PFLASTER)
+    g = Geo(); W, O, F = AZ_W, AZ_O, FR_O; hel = 10 * E; top = Z_MAUER
+    # 14 Stufen ringsum, darauf die Terrasse (Hel), 5 Stufen an den Toren (Bell. 5,195-198)
+    for k in range(14): e = hel + STUFEN_B - (k + 1) * 0.32 + 0.32; _lbox(g, W - e, F + e, -BRA - e, BRA + e, -0.5, Z_HEL * (k + 1) / 14, STEIN if k % 2 else STEIN_D)
+    _lbox(g, W - hel, F + hel, -BRA - hel, BRA + hel, 0.0, Z_HEL, PFLASTER)
     # Fussboeden
     _lbox(g, O, F, -BR, BR, 0, Z_FRAU, PFLASTER); _lbox(g, O - 11 * E, O, -BR, BR, 0, Z_ISR, PFLASTER); _lbox(g, W, O - 11 * E, -BR, BR, 0, Z_PRI, PFLASTER)
-    # Hofmauern: aussen 40 Ellen ueber dem Hel, innen 25 Ellen (Bell. 5,196)
-    top = Z_HEL + 40 * E * 0.62; tor_n = [W + 187 * E * f for f in (0.30, 0.55, 0.80)]; tw = 10 * E + 6.4
+    # Kammerring Nord und Sued mit Torhaeusern; Mauern West und Ost
+    xf_ = (O + F) / 2; saeul = saeule(10)
     for sy in (-1, 1):
-        _wand(g, W, sy * BR, O, sy * BR, Z_HEL, top, [(x, tw) for x in tor_n]); _wand(g, O, sy * BR, F, sy * BR, Z_HEL, top - 3.0, [((O + F) / 2, tw)])
-        for x in tor_n: _tor(g, x, sy * BR, "y", Z_HEL + 1.0, turm=top - Z_HEL + 4.0)
-        _tor(g, (O + F) / 2, sy * BR, "y", Z_HEL + 1.0, turm=top - Z_HEL + 1.0)
-        for x in tor_n + [(O + F) / 2]:
-            for k in range(5): _lbox(g, x - 4.5, x + 4.5, sy * (BR + 1.3) if sy > 0 else sy * (BR + 1.3 + (5 - k) * 0.32), sy * (BR + 1.3 + (5 - k) * 0.32) if sy > 0 else sy * (BR + 1.3), Z_HEL, Z_HEL + (k + 1) * 0.2, STEIN_D)
-    _wand(g, W, -BR, W, BR, Z_HEL, top)
-    _wand(g, F, -BR, F, BR, Z_HEL, top - 3.0, [(0.0, tw)]); _tor(g, F, 0.0, "x", Z_HEL + 1.0, turm=top - Z_HEL + 2.0, fluegel=BRONZE)          # Osttor des Frauenhofs
-    for k in range(5): _lbox(g, F + 1.3, F + 1.3 + (5 - k) * 0.32, -4.5, 4.5, Z_HEL, Z_HEL + (k + 1) * 0.2, STEIN_D)
-    _wand(g, O, -BR, O, BR, Z_FRAU, top + 2.0, [(0.0, tw)]); _tor(g, O, 0.0, "x", Z_ISR, breit=10 * E, hoch=20 * E, turm=50 * E * 0.62, fluegel=BRONZE)   # Nikanortor (korinthische Bronze)
-    g.revolve([(4.0 + (15 - k) * 0.62 + (0.62 if j == 0 else 0), Z_FRAU + (Z_ISR - Z_FRAU) * (k + j) / 15 - (0.0 if j else 0.0)) for k in range(15) for j in (0, 1)][0:0] +
-              sum([[(4.0 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * k / 15), (4.0 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * (k + 1) / 15)] for k in range(15)], []) + [(0.01, Z_ISR)],
-              40, STEIN, 0.0, (O + 1.2, 0, 0), smooth=False)                                    # 15 halbrunde Stufen (m. Middot 2,5)
+        _kammern(g, W - 1.3, F + 1.3, sy, top, TORE_X + (xf_,))
+        for x in TORE_X: _torhaus(g, x, sy * (BRA + 3 * E), -sy, "y", Z_HEL + 1.0, Z_PRI if x < O - 11 * E - 8 else Z_ISR)
+        _torhaus(g, xf_, sy * (BRA + 3 * E), -sy, "y", Z_HEL + 1.0, Z_FRAU, saeulen=False)
+        # innen: einfache Halle zwischen den Toren, vor den Kammern (Bell. 5,200)
+        for x in np.arange(W + 3.0, O - 11 * E - 1.0, 4.4):
+            if min(abs(x - t) for t in TORE_X) < 15 * E + 2.6: continue
+            I.add(g, saeul, I.tr(x, sy * (BR - 3.6), Z_PRI) @ I.sc(7.6, 7.6, 7.6))
+        pos = W
+        for m in sorted(TORE_X) + [O - 11 * E + 15 * E]:
+            a, b = pos, min(m - 15 * E - 0.2, O - 11 * E)
+            if b - a > 1.0: _lbox(g, a, b, sy * (BR - 4.3), sy * BR, Z_PRI + 7.6, Z_PRI + 8.3, WEISS); _lbox(g, a, b, sy * (BR - 4.5), sy * (BR - 4.1), Z_PRI + 8.3, Z_PRI + 8.9, WEISS)
+            pos = m + 15 * E + 0.2
+    _wand(g, W, -BRA, W, BRA, 0.0, top); _lbox(g, W - 1.6, W + 1.6, -BRA - 0.3, BRA + 0.3, top, top + 0.5, WEISS)
+    _wand(g, F, -BRA, F, BRA, 0.0, top - 2.0, [(0.0, 30 * E - 0.4)]); _torhaus(g, 0.0, F + 3 * E, -1, "x", Z_HEL + 1.0, Z_FRAU, tiefe=20 * E, saeulen=False)      # Osttor des Frauenhofs
+    for sy in (-1, 1): _lbox(g, F - 1.6, F + 1.6, sy * 15 * E, sy * (BRA + 0.3), top - 2.0, top - 1.5, WEISS)
+    # Nikanortor (korinthische Bronze, 50 Ellen hoch, Tueren 40; Bell. 5,201.204), 15 halbrunde Stufen (Middot 2,5)
+    _wand(g, O, -BR, O, BR, Z_FRAU, top + 1.0, [(0.0, 34 * E - 0.4)]); _torhaus(g, 0.0, O + 2.2, -1, "x", Z_ISR, Z_ISR, breit=20 * E, hoch=40 * E, haus=34 * E, tiefe=4.4, turm=50 * E, fluegel=BRONZE, saeulen=False, stufen=0)
+    g.revolve(sum([[(4.6 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * k / 15), (4.6 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * (k + 1) / 15)] for k in range(15)], []) + [(0.01, Z_ISR)],
+              40, STEIN, 0.0, (O + 2.2, 0, 0), smooth=False)
     # Frauenhof: vier Eckkammern (40 Ellen, ohne Dach), Saeulengang mit Empore an drei Seiten
     k40 = 40 * E
     for cx, cy in ((O, -BR), (O, BR - k40), (F - k40, -BR), (F - k40, BR - k40)):
         for (a, b, c, d) in ((cx, cx + k40, cy, cy + 0.6), (cx, cx + k40, cy + k40 - 0.6, cy + k40), (cx, cx + 0.6, cy, cy + k40), (cx + k40 - 0.6, cx + k40, cy, cy + k40)):
             _lbox(g, a, b, c, d, Z_FRAU, Z_FRAU + 7.0, MARMOR)
-    sx_ = saeule(10)
-    def stuetze(x, y, h=6.2): I.add(g, sx_, I.tr(x, y, Z_FRAU) @ I.sc(h, h, h))
+    def stuetze(x, y, h=6.2): I.add(g, saeul, I.tr(x, y, Z_FRAU) @ I.sc(h, h, h))
     for y in (-BR + 6.0, BR - 6.0):
-        for x in np.arange(O + k40 + 2.0, F - k40 - 1.0, 4.2): stuetze(x, y)
+        for x in np.arange(O + k40 + 2.0, F - k40 - 1.0, 4.2):
+            if abs(x - xf_) > 5.0: stuetze(x, y)
         _lbox(g, O + k40, F - k40, min(y, np.sign(y) * BR), max(y, np.sign(y) * BR), Z_FRAU + 6.2, Z_FRAU + 6.7, MARMOR)                     # Empore (m. Middot 2,5)
     for y in np.arange(-BR + k40 + 2.0, BR - k40 - 1.0, 4.2):
         if abs(y) > 5.5: stuetze(F - 6.0, y)
     _lbox(g, F - 6.0, F, -BR + k40, -5.5, Z_FRAU + 6.2, Z_FRAU + 6.7, MARMOR); _lbox(g, F - 6.0, F, 5.5, BR - k40, Z_FRAU + 6.2, Z_FRAU + 6.7, MARMOR)
-    # Trennung Israel/Priester: niedrige Stufe mit Podium der Leviten (Duchan)
+    # Trennung Israel/Priester: Stufen mit dem Podium der Leviten (Duchan; Middot 2,6)
     for k in range(3): _lbox(g, O - 11 * E - 1.0 + k * 0.33, O - 11 * E, -BR + 2, BR - 2, Z_ISR, Z_ISR + (3 - k) * (Z_PRI - Z_ISR) / 3, STEIN_D)
     # Altar (m. Middot 3,1: 32 Ellen, gestuft, 10 hoch; unbehauene Steine, geweisst), Rampe von Sueden 32 x 16 Ellen
     ax = ALTAR_X; z = Z_PRI; weiss = (0.84, 0.83, 0.80)
@@ -243,79 +300,121 @@ def bezirk():
     g.quads([[(ax - 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -15 * E, z + 9 * E), (ax - 8 * E, -15 * E, z + 9 * E)],
              [(ax + 8 * E, -16 * E - 32 * E, z), (ax + 8 * E, -15 * E, z), (ax + 8 * E, -15 * E, z + 9 * E), (ax + 8 * E, -16 * E - 32 * E, z)],
              [(ax - 8 * E, -15 * E, z), (ax - 8 * E, -16 * E - 32 * E, z), (ax - 8 * E, -16 * E - 32 * E, z), (ax - 8 * E, -15 * E, z + 9 * E)]], weiss)
-    g.revolve([(1.3, z), (1.5, z + 0.5), (0.5, z + 0.8), (0.5, z + 1.4), (1.6, z + 1.9), (1.6, z + 2.2)], 16, BRONZE, 0.05, (HAUS_O + 11 * E, -9.0, 0))   # Becken (m. Middot 3,6)
-    for i in range(8): _lbox(g, ax - 6 + i * 1.7, ax - 6 + i * 1.7 + 0.35, 16 * E + 8.0, 16 * E + 8.35, z, z + 1.6, STEIN_D)                               # Schlachtplatz: Pfeiler (m. Middot 3,5)
-    for i in range(4): _lbox(g, ax - 6 + i * 3.4, ax - 6 + i * 3.4 + 2.0, 16 * E + 4.5, 16 * E + 5.5, z, z + 0.85, MARMOR)                                 # Marmortische
+    g.revolve([(1.3, z), (1.5, z + 0.5), (0.5, z + 0.8), (0.5, z + 1.4), (1.6, z + 1.9), (1.6, z + 2.2)], 16, BRONZE, METALL * 0.6, (HAUS_O + 11 * E, -9.0, 0))   # Becken (Middot 3,6: zwischen Vorhalle und Altar, nach Sueden)
+    # Schlachtplatz noerdlich des Altars (Middot 3,5; 5,2): 8 Ellen frei, 24 Ringe in sechs Reihen, Tische, acht Zwergsaeulen mit Balken
+    y0 = 16 * E + 8 * E
+    for i in range(6):
+        for j in range(4): g.revolve([(0.22, z), (0.22, z + 0.06)], 8, (0.30, 0.28, 0.26), 0.0, (ax - 6.5 + i * 2.6, y0 + 1.0 + j * 3.6, 0))
+    for i in range(4): _lbox(g, ax - 6 + i * 3.4, ax - 6 + i * 3.4 + 2.0, y0 + 16.5, y0 + 17.5, z, z + 0.85, MARMOR)
+    for i in range(8): _lbox(g, ax - 6.5 + i * 1.9, ax - 6.5 + i * 1.9 + 0.4, y0 + 20.0, y0 + 20.4, z, z + 1.7, STEIN_D)
+    _lbox(g, ax - 6.7, ax + 7.4, y0 + 20.05, y0 + 20.35, z + 1.7, z + 1.95, ZEDER)
+    # niedrige Schranke um Haus und Altar (eine Elle; Bell. 5,226)
+    for (a, b, c, d) in ((HAUS_W - 3, ax + 22 * E, -BR + 6.2, -BR + 6.5), (HAUS_W - 3, ax + 22 * E, BR - 6.5, BR - 6.2)): _lbox(g, a, b, c, d, z, z + E, WEISS)
     tempelhaus(g)
     return g
 
 
+def _goldplatten(g, x, y0, y1, z0, z1, feld=5 * E, seed=0, col=GOLD_M):
+    """Goldplatten auf einer Ostwand: jede Platte um wenige Grad anders geneigt, damit das Glanzlicht ueber die Flaeche wandert."""
+    rng = np.random.default_rng(seed); ny = max(1, int(round((y1 - y0) / feld))); nz = max(1, int(round((z1 - z0) / feld))); Q = []; C = []
+    for i in range(ny):
+        for j in range(nz):
+            a, b = y0 + (y1 - y0) * i / ny + 0.03, y0 + (y1 - y0) * (i + 1) / ny - 0.03; c, d = z0 + (z1 - z0) * j / nz + 0.03, z0 + (z1 - z0) * (j + 1) / nz - 0.03
+            ty, tz = rng.normal(0, 0.05, 2); hy, hz = (b - a) / 2, (d - c) / 2
+            Q.append([(x + 0.06 - ty * hy - tz * hz, a, c), (x + 0.06 + ty * hy - tz * hz, b, c), (x + 0.06 + ty * hy + tz * hz, b, d), (x + 0.06 - ty * hy + tz * hz, a, d)])
+            C.append(np.array(col) * rng.uniform(0.93, 1.05))
+    g.quads([[(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)]], tuple(np.array(col) * 0.7), METALL * 0.5); g.quads(Q, np.array(C), METALL)
+
+
 def tempelhaus(g):
-    """Das Heiligtum (eigene Koordinaten des Bezirks, Front nach Osten bei HAUS_O).
-    Masse: 100 Ellen lang, 100 hoch, Front 100 breit, dahinter 70 ("vorn breit wie ein Loewe", m. Middot 4,6-7; Bell. 5,207: Schultern
-    je 20 Ellen). Sockel 6 Ellen massiv (Middot 4,6). Oeffnung der Vorhalle 70 x 25 Ellen ohne Tueren (Bell. 5,208; Middot 3,7 nennt 40 x 20).
-    Inneres Tor 55 x 16 Ellen mit dem babylonischen Vorhang (Bell. 5,211-212), darueber der goldene Weinstock (Bell. 5,210; Middot 3,8).
-    Front mit Goldplatten (Bell. 5,222), sonst weisser Stein; goldene Spiesse auf dem Dach (Bell. 5,224; Middot 4,6: 'Rabenwehr').
-    Gliederung der Waende (Lisenen, Gesimse, vier Halbsaeulen der Front nach den Bar-Kochba-Muenzen) ist ANNAHME nach Ritmeyer."""
-    zh = Z_HAUS; top = zh + HAUS_H; vt = 22 * E; xf = HAUS_O; xr = HAUS_O - vt; hb = 50 * E; rb = 35 * E; W = WEISS; schatten = (0.80, 0.78, 0.74)
-    # zwoelf Stufen ueber die ganze Front, je eine halbe Elle hoch, nach jeder dritten ein Absatz (Middot 3,6)
+    """Das Heiligtum (eigene Koordinaten des Bezirks, Front nach Osten bei HAUS_O). Quellen im Wortlaut: quellen/faktencheck.md, Abschnitt D.
+    100 Ellen lang, Oberkante 100 Ellen ueber dem Priesterhof, das Fundament von 6 Ellen eingeschlossen (Middot 4,6). Front 100 x 100 Ellen,
+    dahinter 70 breit ("wie ein Loewe", Middot 4,7; Bell. 5,207). Rueckteil: unten die Seitenkammern in drei Geschossen bis 60 Ellen, darueber der
+    schmalere Oberbau, 40 Ellen hoeher (Bell. 5,220-221). Oeffnung der Vorhalle 70 x 25 Ellen ohne Tueren (Bell. 5,208), inneres Tor 55 x 16 mit
+    Vorhang (5,211-212), Weinstock (5,210; Middot 3,8). Front mit Goldplatten, sonst weisser Stein, goldene Spiesse auf dem Dach (5,222-224).
+    ANNAHME: Gesimse zwischen den Geschossen, Fensterschlitze der Zellen, Ecklisenen, vier Halbsaeulen der Front (Bar-Kochba-Muenzen, Ritmeyer),
+    Breite des Oberbaus = Schiff 20 + zwei Mauern zu 6 Ellen."""
+    zh = Z_HAUS; top = Z_PRI + HAUS_H; vt = 22 * E; xf = HAUS_O; xr = HAUS_O - vt; hb = 50 * E; rb = 35 * E; ob = 16 * E; W = WEISS; schatten = (0.80, 0.78, 0.74)
+    dach = top - 4 * E; zl = Z_PRI + 60 * E; xo = HAUS_W + 11 * E
+    # zwoelf Stufen ueber die ganze Front: je eine halbe Elle hoch, Tritt eine Elle, Absaetze von drei Ellen (Middot 3,6)
     lauf = [0.0]
-    for k in range(12): lauf.append(lauf[-1] + E + (E if k % 3 == 2 and k < 11 else 0.0))
+    for k in range(12): lauf.append(lauf[-1] + E + (2 * E if k % 3 == 2 and k < 11 else 0.0))
     for k in range(12): _lbox(g, xf, xf + lauf[-1] - lauf[k], -hb, hb, Z_PRI, Z_PRI + (k + 1) * (zh - Z_PRI) / 12, W if k % 2 else schatten)
-    # Sockel und Baukoerper
-    _lbox(g, HAUS_W - 0.35, xf, -rb - 0.35, rb + 0.35, Z_PRI, zh, schatten); _lbox(g, xr - 0.35, xf, -hb - 0.35, hb + 0.35, Z_PRI, zh, schatten)
-    _lbox(g, HAUS_W, xr, -rb, rb, zh, top, W)
-    op, oh = 12.5 * E, 70 * E; wd = 5 * E; pt = 11 * E; iw = 20 * E                                 # Oeffnung halb, hoch; Wandstaerke; Tiefe der Vorhalle; halbe Breite innen
-    _lbox(g, xr, xf, -hb, -iw, zh, top, W); _lbox(g, xr, xf, iw, hb, zh, top, W)                    # Schultern
-    _lbox(g, xf - wd, xf, -iw, -op, zh, top, W); _lbox(g, xf - wd, xf, op, iw, zh, top, W); _lbox(g, xf - wd, xf, -op, op, zh + oh, top, W)   # Frontwand mit Oeffnung
-    _lbox(g, xr, xf - wd, -iw, iw, zh + 85 * E, top, W); _lbox(g, xr, xr + 6 * E, -iw, iw, zh, zh + 85 * E, W)                              # Decke der Vorhalle, Wand des Heiligen
+    # Fundament (6 Ellen massiv)
+    _lbox(g, HAUS_W - 0.4, xr, -rb - 0.4, rb + 0.4, Z_PRI, zh, schatten); _lbox(g, xr - 0.4, xf, -hb - 0.4, hb + 0.4, Z_PRI, zh, schatten)
+    # Rueckteil unten: drei Kammergeschosse, jedes leicht zurueckgesetzt, Gesims ueber jedem, Fensterschlitze je Zelle (Middot 4,3: 15 + 15 + 8)
+    hg = (zl - zh - 1.2) / 3
+    for k in range(3):
+        r = k * 0.45; za, zb = zh + k * hg, zh + (k + 1) * hg
+        _lbox(g, HAUS_W + r, xr, -rb + r, rb - r, za, zb, W)
+        _lbox(g, HAUS_W + r - 0.55, xr, -rb + r - 0.55, rb - r + 0.55, zb - 0.75, zb, W); _lbox(g, HAUS_W + r - 0.3, xr, -rb + r - 0.3, rb - r + 0.3, zb - 1.25, zb - 0.75, schatten)   # Gesims mit Schattenfuge
+        for i in range(15):
+            x = HAUS_W + r + 2.0 + (xr - HAUS_W - r - 3.0) * (i + 0.5) / 15
+            for sy in (-1, 1): _lbox(g, x - 0.22, x + 0.22, sy * (rb - r), sy * (rb - r + 0.04), za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
+        for i in range(8):
+            y = (-rb + r + 2.0) + (2 * rb - 2 * r - 4.0) * (i + 0.5) / 8; _lbox(g, HAUS_W + r - 0.04, HAUS_W + r, y - 0.22, y + 0.22, za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
+        for (x, y) in ((HAUS_W + r, -rb + r), (HAUS_W + r, rb - r)): _lbox(g, x - 0.25, x + 1.3, y - 0.25 if y < 0 else y - 1.3, y + 1.3 if y < 0 else y + 0.25, za, zb - 1.25, W)   # Ecklisenen
+    r = 0.9; _lbox(g, HAUS_W + r, xr, -rb + r, rb - r, zl - 1.2, zl, W)
+    for (a, b, c, d) in ((HAUS_W + r, xr, -rb + r, -rb + r + 0.5), (HAUS_W + r, xr, rb - r - 0.5, rb - r), (HAUS_W + r, HAUS_W + r + 0.5, -rb + r, rb - r)): _lbox(g, a, b, c, d, zl, zl + 1.3, W)   # Bruestung der Kammerdaecher
+    # Oberbau: schmaler, 40 Ellen hoeher; Lisenen, Gebaelk, Bruestung
+    _lbox(g, xo, xr, -ob, ob, zl - 1.0, dach, W)
+    for x in np.linspace(xo, xr - 3 * E, 6):
+        for sy in (-1, 1): _lbox(g, x, x + 3 * E, sy * ob, sy * (ob + 0.4), zl, dach - 4.5 * E, W)
+    for y in np.linspace(-ob, ob - 3 * E, 3): _lbox(g, xo - 0.4, xo, y, y + 3 * E, zl, dach - 4.5 * E, W)
+    _lbox(g, xo - 0.45, xr, -ob - 0.45, ob + 0.45, dach - 4.5 * E, dach - 4.5 * E + 0.5, schatten); _lbox(g, xo - 0.7, xr, -ob - 0.7, ob + 0.7, dach - 4.5 * E + 0.5, dach - 1.2 * E, W)
+    _lbox(g, xo - 1.1, xr, -ob - 1.1, ob + 1.1, dach - 1.2 * E, dach, W)
+    # Front: Baukoerper 100 x 100 Ellen mit Oeffnung
+    op, oh = 12.5 * E, 70 * E; wd = 5 * E; iw = 20 * E
+    _lbox(g, xr, xf, -hb, -iw, zh, dach, W); _lbox(g, xr, xf, iw, hb, zh, dach, W)
+    _lbox(g, xf - wd, xf, -iw, -op, zh, dach, W); _lbox(g, xf - wd, xf, op, iw, zh, dach, W); _lbox(g, xf - wd, xf, -op, op, zh + oh, dach, W)
+    _lbox(g, xr, xf - wd, -iw, iw, zh + 80 * E, dach, W); _lbox(g, xr, xr + 6 * E, -iw, iw, zh, zh + 80 * E, W)
     # Inneres der Vorhalle: Wand um das Tor ganz vergoldet, Tor 16 x 55 Ellen, Vorhang, Weinstock
     xi = xr + 6 * E; th, tw = 55 * E, 8 * E
-    g.quads([[(xi + 0.03, -iw, zh), (xi + 0.03, iw, zh), (xi + 0.03, iw, zh + 85 * E), (xi + 0.03, -iw, zh + 85 * E)]], BLATTGOLD, 0.05)
-    _lbox(g, xi, xi + 0.30, -tw - 1.0, -tw, zh, zh + th + 1.0, GOLD, 0.10); _lbox(g, xi, xi + 0.30, tw, tw + 1.0, zh, zh + th + 1.0, GOLD, 0.10); _lbox(g, xi, xi + 0.30, -tw - 1.0, tw + 1.0, zh + th, zh + th + 1.0, GOLD, 0.10)
+    _goldplatten(g, xi + 0.03, -iw, -tw - 1.0, zh, zh + 80 * E, seed=5); _goldplatten(g, xi + 0.03, tw + 1.0, iw, zh, zh + 80 * E, seed=6); _goldplatten(g, xi + 0.03, -tw - 1.0, tw + 1.0, zh + th + 1.0, zh + 80 * E, seed=7)
+    _lbox(g, xi, xi + 0.30, -tw - 1.0, -tw, zh, zh + th + 1.0, GOLD_M, METALL); _lbox(g, xi, xi + 0.30, tw, tw + 1.0, zh, zh + th + 1.0, GOLD_M, METALL); _lbox(g, xi, xi + 0.30, -tw - 1.0, tw + 1.0, zh + th, zh + th + 1.0, GOLD_M, METALL)
     farben = ((0.17, 0.22, 0.56), (0.90, 0.87, 0.80), (0.68, 0.13, 0.12), (0.42, 0.14, 0.40))        # Blau, Leinen, Scharlach, Purpur (Bell. 5,212-213)
     zonen = ((0.00, 0.06, 2), (0.06, 0.09, 1), (0.09, 0.38, 3), (0.38, 0.41, 1), (0.41, 0.72, 0), (0.72, 0.75, 1), (0.75, 0.94, 3), (0.94, 0.97, 1), (0.97, 1.0, 2))
     for u0, u1, f in zonen: _lbox(g, xi + 0.06, xi + 0.16, -tw, tw, zh + u0 * th, zh + u1 * th, farben[f])                          # Vorhang: breite ruhige Zonen statt Muster (Kanalstil)
-    for sy in (-1, 1):                                                                              # Weinstock: zwei Staemme, Ranke ueber dem Tor, haengende Trauben (mannshoch, Bell. 5,210)
-        _lbox(g, xi + 0.30, xi + 0.50, sy * (tw + 1.6), sy * (tw + 2.0), zh, zh + th + 5.0, GOLD, 0.18)
-    _lbox(g, xi + 0.30, xi + 0.50, -tw - 2.0, tw + 2.0, zh + th + 4.6, zh + th + 5.0, GOLD, 0.18)
+    for sy in (-1, 1): _lbox(g, xi + 0.30, xi + 0.50, sy * (tw + 1.6), sy * (tw + 2.0), zh, zh + th + 5.0, GOLD_M, METALL)          # Weinstock: zwei Staemme, Ranke, Trauben (mannshoch)
+    _lbox(g, xi + 0.30, xi + 0.50, -tw - 2.0, tw + 2.0, zh + th + 4.6, zh + th + 5.0, GOLD_M, METALL)
     for i in range(9):
         y = -tw - 1.2 + i * (2 * tw + 2.4) / 8; zt = zh + th + 3.0 + 0.7 * math.sin(i * 2.4)
-        for k, (dz, r) in enumerate(((0.0, 0.50), (-0.62, 0.42), (-1.15, 0.30))): g.sphere((xi + 0.55, y, zt + dz), r, GOLD, 0.22, 8, 6)
-        g.sphere((xi + 0.5, y + 0.75, zt + 1.3), 0.38, (0.86, 0.66, 0.26), 0.12, 6, 4)             # Blaetter
-    # Front: Goldplatten in Lagen, Marmorsockel, vier Halbsaeulen mit Kapitell, Gebaelk, darueber fuenf Balken ueber der Oeffnung (Middot 3,7)
-    gf = xf + 0.05; pl = (0.66, 0.50, 0.24)
-    g.quads([[(gf, -hb, zh), (gf, -op, zh), (gf, -op, top), (gf, -hb, top)], [(gf, op, zh), (gf, hb, zh), (gf, hb, top), (gf, op, top)], [(gf, -op, zh + oh), (gf, op, zh + oh), (gf, op, top), (gf, -op, top)]], pl, 0.0)
-    for k in range(1, 20): _lbox(g, gf, gf + 0.07, -hb, hb, zh + k * 5 * E - 0.10, zh + k * 5 * E + 0.10, (0.60, 0.45, 0.20)) if not (k * 5 * E < oh) else [_lbox(g, gf, gf + 0.07, sy * hb if sy < 0 else op, -op if sy < 0 else hb, zh + k * 5 * E - 0.10, zh + k * 5 * E + 0.10, (0.60, 0.45, 0.20)) for sy in (-1, 1)]
+        for k, (dz, rr) in enumerate(((0.0, 0.50), (-0.62, 0.42), (-1.15, 0.30))): g.sphere((xi + 0.55, y, zt + dz), rr, GOLD_M, METALL, 8, 6)
+        g.sphere((xi + 0.5, y + 0.75, zt + 1.3), 0.38, (0.86, 0.66, 0.26), METALL, 6, 4)
+    # Front aussen: Goldplatten, vier Halbsaeulen, Gebaelk, fuenf Eichenbalken ueber der Oeffnung (Middot 3,7)
+    gf = xf + 0.02; ze = zh + 82 * E
+    _goldplatten(g, gf, -hb, -op - 1.2, zh, ze, seed=1); _goldplatten(g, gf, op + 1.2, hb, zh, ze, seed=2); _goldplatten(g, gf, -op - 1.2, op + 1.2, zh + oh + 10.5 * E, ze, seed=3)
+    g.quads([[(gf, -op - 1.2, zh + oh), (gf, op + 1.2, zh + oh), (gf, op + 1.2, zh + oh + 10.5 * E), (gf, -op - 1.2, zh + oh + 10.5 * E)]], tuple(np.array(GOLD_M) * 0.8), METALL * 0.6)
     for y in (-44 * E, -22 * E, 22 * E, 44 * E):
-        g.revolve([(2.3 * E, zh), (2.3 * E, zh + 1.0), (1.9 * E, zh + 1.4), (1.9 * E, zh + 30 * E), (1.65 * E, zh + 78 * E), (2.1 * E, zh + 79 * E), (2.9 * E, zh + 83 * E), (3.0 * E, zh + 84 * E)], 18, (0.80, 0.62, 0.29), 0.0, (gf, y, 0), smooth=True)
-    _lbox(g, gf - 0.2, gf + 1.5, -hb - 0.4, hb + 0.4, zh + 84 * E, zh + 87 * E, W); _lbox(g, gf - 0.2, gf + 2.0, -hb - 0.7, hb + 0.7, zh + 87 * E, zh + 88.5 * E, W)       # Gebaelk und Gesims
-    for k in range(5): _lbox(g, gf, gf + 0.45, -op - (k + 1) * E, op + (k + 1) * E, zh + oh + k * 2 * E + 0.3, zh + oh + k * 2 * E + 0.3 + E, ZEDER)                       # fuenf Eichenbalken, jeder eine Elle laenger
-    _lbox(g, gf, gf + 0.35, -op - 1.2, -op, zh, zh + oh, GOLD, 0.10); _lbox(g, gf, gf + 0.35, op, op + 1.2, zh, zh + oh, GOLD, 0.10)                                          # Gewaende der Oeffnung
-    # Seiten und Rueckseite: Lisenen, Gurtgesims ueber den Kammern, Kranzgesims
-    def lisenen(x0, x1, y, sy):
-        n = max(1, int(round((x1 - x0) / (20 * E))))
-        for i in range(n + 1): x = x0 + (x1 - x0) * i / n; _lbox(g, x - 1.5 * E, x + 1.5 * E, min(y, y + sy * 0.35), max(y, y + sy * 0.35), zh, zh + 84 * E, W)
-        _lbox(g, x0, x1, min(y, y + sy * 0.6), max(y, y + sy * 0.6), zh + 44 * E, zh + 45.5 * E, W); _lbox(g, x0 - 0.3, x1 + 0.3, min(y, y + sy * 0.9), max(y, y + sy * 0.9), zh + 84 * E, zh + 88.5 * E, W)
-    for sy in (-1, 1): lisenen(HAUS_W, xr, sy * rb, sy); lisenen(xr, xf, sy * hb, sy)
-    for i in range(5): y = -rb + 2 * rb * i / 4; _lbox(g, HAUS_W - 0.35, HAUS_W, y - 1.5 * E, y + 1.5 * E, zh, zh + 84 * E, W)
-    _lbox(g, HAUS_W - 0.6, HAUS_W, -rb, rb, zh + 44 * E, zh + 45.5 * E, W); _lbox(g, HAUS_W - 0.9, HAUS_W, -rb - 0.3, rb + 0.3, zh + 84 * E, zh + 88.5 * E, W)
-    for sy in (-1, 1): _lbox(g, xr - 0.45, xr, sy * rb if sy > 0 else -hb, hb if sy > 0 else -rb, zh + 84 * E, zh + 88.5 * E, W)       # Rueckseite der Schultern
-    # Dach: Bruestung (3 Ellen) und goldene Spiesse (1 Elle und mehr) gegen die Voegel
-    for (x0, x1, y0, y1) in ((HAUS_W, xr, -rb, rb), (xr, xf, -hb, hb)):
-        for (a, b_, c, d) in ((x0, x1, y0, y0 + 0.5), (x0, x1, y1 - 0.5, y1), (x0, x0 + 0.5, y0, y1), (x1 - 0.5, x1, y0, y1)): _lbox(g, a, b_, c, d, top, top + 3 * E, W)
-        for x in np.arange(x0 + 0.25, x1, 1.6):
-            for y in (y0 + 0.25, y1 - 0.25): g.revolve([(0.09, top + 3 * E), (0.01, top + 3 * E + 1.1)], 4, GOLD, 0.5, (x, y, 0), smooth=False)
-        for y in np.arange(y0 + 0.25, y1, 1.6):
-            for x in (x0 + 0.25, x1 - 0.25): g.revolve([(0.09, top + 3 * E), (0.01, top + 3 * E + 1.1)], 4, GOLD, 0.5, (x, y, 0), smooth=False)
-        for x in np.arange(x0 + 2.5, x1 - 1.5, 3.2):
-            for y in np.arange(y0 + 2.5, y1 - 1.5, 3.2): g.revolve([(0.08, top + 0.1), (0.01, top + 1.0)], 4, GOLD, 0.5, (x, y, 0), smooth=False)
+        g.revolve([(2.4 * E, zh), (2.4 * E, zh + 1.0), (2.0 * E, zh + 1.4), (2.0 * E, zh + 30 * E), (1.7 * E, ze - 6 * E), (2.2 * E, ze - 5 * E), (3.0 * E, ze - 1 * E), (3.1 * E, ze)], 18, (0.84, 0.60, 0.24), METALL, (gf, y, 0), smooth=True)
+    _lbox(g, gf - 0.2, gf + 1.6, -hb - 0.4, hb + 0.4, ze, ze + 3.5 * E, W); _lbox(g, gf - 0.2, gf + 2.1, -hb - 0.7, hb + 0.7, ze + 3.5 * E, ze + 5 * E, W)
+    _goldplatten(g, gf, -hb, hb, ze + 5 * E, dach, seed=4)
+    for k in range(5): _lbox(g, gf, gf + 0.45, -op - (k + 1) * E, op + (k + 1) * E, zh + oh + k * 2 * E + 0.3, zh + oh + k * 2 * E + 0.3 + E, ZEDER)
+    _lbox(g, gf, gf + 0.35, -op - 1.2, -op, zh, zh + oh, GOLD_M, METALL); _lbox(g, gf, gf + 0.35, op, op + 1.2, zh, zh + oh, GOLD_M, METALL)
+    # Flanken und Ruecken des Frontbaus: Gesimse in den Hoehen der Kammergeschosse, Kranzgesims
+    for sy in (-1, 1):
+        for k in range(3): zb = zh + (k + 1) * hg; _lbox(g, xr, xf, sy * hb, sy * (hb + 0.5), zb - 0.75, zb, W)
+        _lbox(g, xr - 0.5, xf, sy * hb, sy * (hb + 0.8), ze, ze + 5 * E, W); _lbox(g, xr - 0.5, xr, sy * ob, sy * hb, ze, ze + 5 * E, W)
+        for x in (xr, xf - 3 * E): _lbox(g, x, x + 3 * E, sy * hb, sy * (hb + 0.4), zh, ze, W)
+    # Daecher: Bruestung (3 Ellen) und goldene Spiesse (Middot 4,6: Rabenwehr; Bell. 5,224)
+    sp = []
+    for (x0, x1, y0, y1) in ((xo, xr, -ob, ob), (xr, xf, -hb, hb)):
+        for (a, b_, c, d) in ((x0, x1, y0, y0 + 0.5), (x0, x1, y1 - 0.5, y1), (x0, x0 + 0.5, y0, y1), (x1 - 0.5, x1, y0, y1)): _lbox(g, a, b_, c, d, dach, dach + 3 * E, W)
+        for x in np.arange(x0 + 0.25, x1, 1.05): sp += [(x, y0 + 0.25, dach + 3 * E), (x, y1 - 0.25, dach + 3 * E)]
+        for y in np.arange(y0 + 0.25, y1, 1.05): sp += [(x0 + 0.25, y, dach + 3 * E), (x1 - 0.25, y, dach + 3 * E)]
+        for x in np.arange(x0 + 2.0, x1 - 1.5, 2.1):
+            for y in np.arange(y0 + 2.0, y1 - 1.5, 2.1): sp.append((x, y, dach))
+    for i, (x, y, z) in enumerate(sp): g.revolve([(0.11, z), (0.015, z + 1.25)], 4, GOLD_M, METALL, (x, y, 0), smooth=False)
     return g
+
+
+def _soreg_rand():
+    e = SOREG_D; return AZ_W - e, FR_O + e, -BRA - e, BRA + e
 
 
 def schranke():
     """Soreg: huefthohe Steinschranke (3 Ellen, Bell. 5,193) mit Durchgaengen; an jedem Durchgang eine Warntafel (Instanzpunkte)."""
-    g = Geo(); e = SOREG_D; x0, x1, y0, y1 = AZ_W - e, FR_O + e, -BR - e, BR + e; h = 3 * E; tafeln = []
+    g = Geo(); x0, x1, y0, y1 = _soreg_rand(); h = 3 * E; tafeln = []
     def lauf(a, b, fest, achse):
         n = max(1, int(abs(b - a) / 24.0)); st = (b - a) / n
         for k in range(n):
@@ -389,7 +488,7 @@ def antonia():
 def hof_frei(x, y, rand=1.2):
     """True, wo im Aussenhof Menschen stehen koennen (auch unter den Hallen), ausserhalb der Schranke und der Schaechte."""
     x, y = np.asarray(x, float), np.asarray(y, float); lx, ly = lokal(x, y); e = SOREG_D + rand
-    return L.in_plattform(x, y, MAUER + rand) & ~((lx > AZ_W - e) & (lx < FR_O + e) & (np.abs(ly) < BR + e)) & ~im_schacht(x, y, rand + 0.6)
+    return L.in_plattform(x, y, MAUER + rand) & ~((lx > AZ_W - e) & (lx < FR_O + e) & (np.abs(ly) < BRA + e)) & ~im_schacht(x, y, rand + 0.6)
 
 
 def dachposten(abstand=8.0):
