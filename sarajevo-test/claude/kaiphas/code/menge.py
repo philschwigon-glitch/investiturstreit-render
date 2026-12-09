@@ -119,7 +119,7 @@ class Menge:
             tt = np.roll(t, -8, 0) - np.roll(t, 8, 0); tt[:8] = 0; tt[-8:] = 0; kmax = 1.2 * float((np.linalg.norm(tt, axis=1) / (16 * 0.5)).max())
             self.ringe.append(dict(P=P, t=t, nrm=nrm, L=float(L), hw=hw, dir=1, kmax=kmax, fb=fb, hell=hell, gew=wg["gew"], name=wg["name"]))
         # ---- Gehende: Gruppen (allein, Paare, Familien bis 6) NEBENEINANDER, fleckig ueber die Breite des Stroms verteilt, Raender duenn
-        ng = int(n * anteil); gsum = sum(r["L"] * r["hw"] * r["gew"] for r in self.ringe); Wr, Wg, Ws, Wo = [], [], [], []; ngrp = 0
+        anteil = float(os.environ.get("MENGE_ANTEIL", anteil)); ng = int(n * anteil); gsum = sum(r["L"] * r["hw"] * r["gew"] for r in self.ringe); Wr, Wg, Ws, Wo = [], [], [], []; ngrp = 0
         for ri, rg in enumerate(self.ringe):
             quote = int(round(ng * rg["L"] * rg["hw"] * rg["gew"] / gsum)); L = rg["L"]; hw = rg["hw"]; S_ = np.zeros(0); O_ = np.zeros(0); f_ = rng.uniform(0, 6.28, 4); n1, n2 = max(2, round(L / 110)), max(3, round(L / 37)); vers = 0
             while len(S_) < quote and vers < 400000:

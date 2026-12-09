@@ -10,7 +10,7 @@ Zeiten im Code = Sekunden der Aufnahme. Wortanfaenge aus quellen/worte.tsv (Spra
 Gewand: Kaiphas steht ueberall in weissem Leinen. Der Ornat wird nur als Gewand gezeigt, in der Kammer der Burg Antonia (kammer.py; Josephus,
 Ant. 18,90-95; 15,403-409) – als Regel, nicht als "jetzt": an diesem Montag (4 Tage vor dem Fest) war er nach der 7-Tage-Frist schon herausgegeben;
 die Leiste in Einstellung 6 zeigt das. Einrichtung der Kammer = ANNAHME, im Bild gekennzeichnet."""
-import math, sys, os, time
+import math, sys, os, time, copy
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
@@ -344,8 +344,9 @@ class Szene:
         if os.environ.get("MB", "1") != "0" and self._bildweg(ta) > 0 and not any(ta - hb < sn <= ta + hb for sn in WECHSEL + (55.4, 61.1)) and A0 <= ta - hb and ta + hb <= A1:
             R.mb = (self.cam(ta - hb).VP, self.cam(ta + hb).VP)
         vx, vy = getattr(self, "versatz", (0.0, 0.0))
+        cam_o = copy.copy(cam)                         # Einblendungen haengen an der UNVERSETZTEN Kamera (Rueckmeldung 33): sonst sitzt ein Schild je Abtastung woanders und zittert
         if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
-        o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
+        o = Overlay(cam_o); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
         if kammer:
             if ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), wache=True)
             else: self.ka.draw(cam, ta, auf=0.16, licht=ramp(ta, 63.16, 63.26) * (1.0 + 0.7 * pulse(ta, 63.16, 63.5, 0.1, 0.5)))   # Schlag 3: die Lampe wird auf dressed entzuendet (Ant. 18,93)
@@ -405,7 +406,7 @@ class Szene:
             self.platte(o, (tx, ty, tz + 3), "ANTONIA", pulse(ta, 47.45, 53.5, 0.3, 0.3), -150, -40, RED)
             self.platte(o, T.rahmen(T.HAUS_O - 20, 0, T.Z_HAUS + T.HAUS_H), "TEMPLE", pulse(ta, 47.25, 53.5, 0.3, 0.3), 150, -40)
             if 49.95 < ta < 53.5 and hasattr(self, "licht_p"):
-                q = cam.px(tuple(self.licht_p))
+                q = cam_o.px(tuple(self.licht_p))
                 if q:
                     for r_, al in ((22, 0.18), (14, 0.35), (8, 1.0)): o.dot((q[0], q[1]), r_, AMBER, al * pulse(ta, 49.95, 53.5, 0.2, 0.2))
             a = pulse(ta, 47.3, 53.5, 0.4, 0.4); x0, x1, y = 560, 1360, 930; xa, xb = 760, 1200; xf = 1100      # Leiste: wo liegen die Gewaender?
@@ -448,7 +449,7 @@ class Szene:
                 o.text((1090, 268), "VALERIUS GRATUS · AD 18", "InterDisplay-Bold.otf", 50, RED, ag, "l", 2.0); o.text((1092, 340), "ROMAN GOVERNOR · Josephus, Antiquities 18.33–35", "Inter-SemiBold.otf", 24, TEXT, ag, "l", 0.8)
         a = pulse(ta, 74.9, 79.9, 0.3, 0.5)
         if a > 0:
-            fw = np.asarray(cam.target, float) - e; fw[2] = 0; fw /= max(np.linalg.norm(fw), 1e-6); q = cam.px((e[0] + fw[0] * 150.0, e[1] + fw[1] * 150.0, 46.0))
+            fw = np.asarray(cam.target, float) - e; fw[2] = 0; fw /= max(np.linalg.norm(fw), 1e-6); q = cam_o.px((e[0] + fw[0] * 150.0, e[1] + fw[1] * 150.0, 46.0))
             if q:
                 q = (q[0], min(max(q[1], 210.0), 760.0))                                    # bleibt im Bild, wenn die Kamera sich neigt
                 o.text((q[0], q[1] - 70), "≈ 100,000", "InterDisplay-Bold.otf", 96, TEXT, a, "m", 3.0)
