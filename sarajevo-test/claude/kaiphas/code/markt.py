@@ -25,42 +25,81 @@ def tier(art="schaf"):
     return g
 
 
-def wechslertisch(i=0):
-    """Tisch mit Muenzstapeln und Waage, dahinter ein sitzender Wechsler (blickt nach -y)."""
-    g = Geo(); g.box((-0.65, -0.38, 0.66), (0.65, 0.38, 0.72), HOLZ); rng = np.random.default_rng(i)
-    for sx in (-0.58, 0.50):
-        for sy in (-0.32, 0.25): g.box((sx, sy, 0), (sx + 0.07, sy + 0.07, 0.66), HOLZ)
-    for k in range(9): x, y = rng.uniform(-0.5, 0.3), rng.uniform(-0.25, 0.25); g.revolve([(0.024, 0.72), (0.024, 0.72 + rng.uniform(0.015, 0.07))], 8, (0.80, 0.80, 0.78) if k % 3 else (0.80, 0.56, 0.21), T.METALL, (x, y, 0), cap=True)
-    g.box((0.44, -0.02, 0.72), (0.47, 0.02, 1.02), T.BRONZE, T.METALL); g.box((0.30, -0.015, 1.00), (0.61, 0.015, 1.02), T.BRONZE, T.METALL)          # Waage
-    for sx in (0.32, 0.59): g.revolve([(0.06, 0.84), (0.07, 0.86)], 8, T.BRONZE, T.METALL, (sx, 0, 0), cap=True)
+def tisch(i=0, muenzen=True):
+    """Holztisch des Wechslers als eigenes Requisit: Ursprung am Boden unter der vorderen Kante (y = -0.38) – um die x-Achse dort kippt er um.
+    Dicke Beine, Platte, Muenzstapel (Silber, Gold), Waage, Geldbeutel (Vorlage: Referenzbilder 04, 05)."""
+    g = Geo(); rng = np.random.default_rng(i); g.box((-0.70, 0.0, 0.66), (0.70, 0.80, 0.73), HOLZ)
+    for sx in (-0.62, 0.52):
+        for sy in (0.05, 0.65): g.box((sx, sy, 0), (sx + 0.10, sy + 0.10, 0.66), HOLZ)
+    g.box((-0.60, 0.09, 0.30), (0.60, 0.13, 0.36), HOLZ); g.box((-0.60, 0.67, 0.30), (0.60, 0.71, 0.36), HOLZ)
+    if muenzen:
+        for k in range(9): x, y = rng.uniform(-0.55, 0.25), rng.uniform(0.15, 0.65); g.revolve([(0.024, 0.73), (0.024, 0.73 + rng.uniform(0.015, 0.07))], 8, (0.80, 0.80, 0.78) if k % 3 else (0.80, 0.56, 0.21), T.METALL, (x, y, 0), cap=True)
+        g.sphere((-0.30, 0.52, 0.80), 0.10, (0.50, 0.38, 0.26), 0.0, 6, 4)                                                                  # Geldbeutel
+    g.box((0.46, 0.38, 0.73), (0.49, 0.42, 1.03), T.BRONZE, T.METALL); g.box((0.32, 0.385, 1.01), (0.63, 0.415, 1.03), T.BRONZE, T.METALL)          # Waage
+    for sx in (0.34, 0.61): g.revolve([(0.06, 0.85), (0.07, 0.87)], 8, T.BRONZE, T.METALL, (sx, 0.40, 0), cap=True)
+    return g
+
+
+def muenze():
+    """Einzelne Muenze (liegt flach, Ursprung Mitte unten) – fuer springende und rollende Muenzen (Skript 8:00)."""
+    return Geo().revolve([(0.012, 0.0), (0.012, 0.003)], 10, (0.80, 0.80, 0.78), T.METALL, (0, 0, 0), cap=True)
+
+
+def kaefig():
+    """Ein Weidenkaefig mit zwei Tauben (Ursprung Mitte unten): Boden, Deckel, Staebe – einzeln stapel- und kippbar."""
+    g = Geo()
+    for a_, b_ in (((-0.27, -0.22, 0.0), (0.27, 0.22, 0.03)), ((-0.27, -0.22, 0.37), (0.27, 0.22, 0.40))): g.box(a_, b_, KORB)
+    for u in np.linspace(-0.26, 0.26, 7): g.box((u - 0.008, -0.22, 0), (u + 0.008, -0.205, 0.40), KORB); g.box((u - 0.008, 0.205, 0), (u + 0.008, 0.22, 0.40), KORB)
+    for v in np.linspace(-0.2, 0.2, 4): g.box((-0.27, v - 0.008, 0), (-0.255, v + 0.008, 0.40), KORB); g.box((0.255, v - 0.008, 0), (0.27, v + 0.008, 0.40), KORB)
+    for dx in (-0.09, 0.08): g.sphere((dx, 0, 0.13), 0.07, (0.86, 0.86, 0.88), 0.0, 6, 4); g.sphere((dx + 0.07, 0, 0.19), 0.035, (0.86, 0.86, 0.88), 0.0, 5, 3)
+    return g
+
+
+def schemel():
+    """Dreibeiniger Schemel (Ursprung Mitte unten) – Mk 11,15: die Sitze der Taubenhaendler."""
+    g = Geo(); g.box((-0.20, -0.18, 0.40), (0.20, 0.18, 0.45), HOLZ)
+    for sx, sy in ((-0.17, -0.15), (0.12, -0.15), (-0.02, 0.10)): g.box((sx, sy, 0), (sx + 0.05, sy + 0.05, 0.40), HOLZ)
+    return g
+
+
+def korb():
+    return Geo().revolve([(0.16, 0.0), (0.24, 0.20), (0.22, 0.30)], 10, KORB, 0.0, (0, 0, 0), cap=True)
+
+
+KAEFIGE = ((-0.9, 0), (-0.3, 0), (0.3, 0), (0.9, 0), (-0.6, 0.42), (0.0, 0.42), (0.6, 0.42), (-0.3, 0.84), (0.3, 0.84))     # Stapel eines Taubenstands (x, z)
+
+
+def wechslertisch(i=0, moebel=True):
+    """Stand des Wechslers: Tisch (Requisit), dahinter der sitzende Wechsler (blickt nach -y). moebel=False: nur der Mensch und sein Hocker."""
+    g = Geo()
+    if moebel: I.put(g, tisch(i), 0, -0.38, 0)
     g.box((-0.20, 0.52, 0.0), (0.20, 0.84, 0.40), HOLZ); I.put(g, G.pilger(200 + 3 * i, sitz=0.40, arme=((0.9, 0.7, 0.05), (0.8, 0.9, 0.05)), fein=1), 0.0, 0.64, 0, -math.pi / 2)
     return g
 
 
-def taubenstand(i=0):
-    """Gestapelte Weidenkaefige mit Tauben, Haendler steht dahinter (blickt nach -y)."""
+def taubenstand(i=0, moebel=True):
+    """Stand des Taubenhaendlers: gestapelte Weidenkaefige, Schemel, Korb; der Haendler steht dahinter (blickt nach -y)."""
     g = Geo()
-    for (x, y, z) in ((-0.9, 0, 0), (-0.3, 0, 0), (0.3, 0, 0), (0.9, 0, 0), (-0.6, 0, 0.42), (0.0, 0, 0.42), (0.6, 0, 0.42), (-0.3, 0, 0.84), (0.3, 0, 0.84)):
-        for a, b in (((x - 0.27, y - 0.22, z), (x + 0.27, y + 0.22, z + 0.03)), ((x - 0.27, y - 0.22, z + 0.37), (x + 0.27, y + 0.22, z + 0.40))): g.box(a, b, KORB)
-        for u in np.linspace(-0.26, 0.26, 7):
-            g.box((x + u - 0.008, y - 0.22, z), (x + u + 0.008, y - 0.205, z + 0.40), KORB); g.box((x + u - 0.008, y + 0.205, z), (x + u + 0.008, y + 0.22, z + 0.40), KORB)
-        for dx in (-0.09, 0.08): g.sphere((x + dx, y, z + 0.13), 0.07, (0.86, 0.86, 0.88), 0.0, 6, 4); g.sphere((x + dx + 0.07, y, z + 0.19), 0.035, (0.86, 0.86, 0.88), 0.0, 5, 3)
+    if moebel:
+        k = kaefig()
+        for (x, z) in KAEFIGE: I.put(g, k, x, 0, z)
+        I.put(g, schemel(), 0.92, 0.80, 0); I.put(g, korb(), -1.0, 0.75, 0)
     I.put(g, G.pilger(300 + 3 * i, arme=((0.5, 0.6, 0.05), (0.2, 0.3, 0.05)), fein=1), 0.1, 0.80, 0, -math.pi / 2)
-    g.box((0.72, 0.62, 0.40), (1.12, 0.98, 0.45), HOLZ)                                        # Schemel des Taubenhaendlers (Mk 11,15: "Sitze")
-    for sx, sy in ((0.75, 0.65), (1.05, 0.65), (0.90, 0.92)): g.box((sx, sy, 0), (sx + 0.05, sy + 0.05, 0.40), HOLZ)
     return g
 
 
-def halle(seed=3):
-    """Staende in der Koeniglichen Halle. -> (Geo fest, Schafe [x,y,z,gr,r,g,b,w], Rinder dito, Meidezonen [(x,y,r)])."""
+def halle(seed=3, lose=()):
+    """Staende in der Koeniglichen Halle. -> (Geo fest, Schafe [x,y,z,gr,r,g,b,w], Rinder dito, Meidezonen [(x,y,r)]).
+    lose: Joch-Nummern, deren Tisch bzw. Kaefige NICHT fest eingebaut werden – die Szene zeichnet sie dann selbst (kippen, werfen);
+    Ort und Drehung dafuer liefert stand_ort(j)."""
     g = Geo(); rng = np.random.default_rng(seed); a, b, u, n, lg = T._kante("S"); joch = (lg - 8.0) / 40; schafe, rinder, meiden = [], [], []
     th = math.atan2(n[0], -n[1])                                                   # Haendler auf der Suedseite, Blick nach Norden zum Hof
     def w(s, d): p = a + u * s + n * d; return float(p[0]), float(p[1])
     k = 0
     for j in range(3, 38):
         s = 4.0 + joch * (j + 0.5)
-        if j % 2 == 0: x, y = w(s, T.KS[2] + 5.4); I.put(g, wechslertisch(j), x, y, 0, th); meiden.append((x, y, 1.7))                       # Wechsler im Nordschiff
-        else: x, y = w(s, T.KS[0] + 3.2); I.put(g, taubenstand(j), x, y, 0, th); meiden.append((x, y, 1.9))                                   # Tauben im Suedschiff
+        if j % 2 == 0: x, y = w(s, T.KS[2] + 5.4); I.put(g, wechslertisch(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.7))                       # Wechsler im Nordschiff
+        else: x, y = w(s, T.KS[0] + 3.2); I.put(g, taubenstand(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.9))                                   # Tauben im Suedschiff
         if j % 3 == 1:                                                                                                                     # Pferche im Mittelschiff
             art = ("lamm", "schaf", "rind")[k % 3]; k += 1; s0, s1, d0, d1 = s - 2.6, s + 2.6, T.KS[1] + 2.2, T.KS[1] + 6.4
             for (sa, sb, da, db) in ((s0, s1, d0, d0 + 0.08), (s0, s1, d1 - 0.08, d1), (s0, s0 + 0.08, d0, d1), (s1 - 0.08, s1, d0, d1)):
@@ -75,29 +114,44 @@ def halle(seed=3):
                 (rinder if art == "rind" else schafe).append((x, y, 0, gr, 1, 1, 1, rng.uniform(0, 6.28)))
             x, y = w(s, (d0 + d1) / 2); meiden.append((x, y, 3.9))
             x, y = w(s1 + 0.7, d1 + 0.5); I.put(g, G.pilger(400 + j, arme=((0.3, 0.3, 0.05), (0.9, 0.6, 0.05)), fein=1), x, y, 0, th + math.pi)  # Haendler am Pferch
+    for i in range(41):                                                                                                                # Menschen sitzen an den Saeulen (Vorlage: Referenzbilder 06, 07)
+        for r_, d in enumerate(T.KS[1:3]):
+            if rng.random() > 0.42: continue
+            sc = 4.0 + joch * i; seite = 1 if r_ == 0 else -1
+            for q in range(int(rng.integers(1, 4))):
+                x, y = w(sc + (q - 1) * 0.75 + rng.uniform(-0.1, 0.1), d + seite * (1.25 + rng.uniform(0, 0.25))); wn = th + (math.pi if seite > 0 else 0.0) + rng.normal(0, 0.5)
+                I.put(g, G.pilger(600 + i * 7 + q + 50 * r_, sitz=0.10 if rng.random() < 0.7 else 0.40, nod=rng.uniform(-0.1, 0.15), fein=1), x, y, 0, wn); meiden.append((x, y, 0.8))
     return g, np.array(schafe, np.float32), np.array(rinder, np.float32), meiden
 
 
+def stand_ort(j):
+    """Ort (x, y) und Drehung des Stands in Joch j (gerade = Wechsler im Nordschiff, ungerade = Tauben im Suedschiff)."""
+    a, b, u, n, lg = T._kante("S"); s = 4.0 + (lg - 8.0) / 40 * (j + 0.5); p = a + u * s + n * (T.KS[2] + 5.4 if j % 2 == 0 else T.KS[0] + 3.2)
+    return float(p[0]), float(p[1]), math.atan2(n[0], -n[1])
+
+
 def weststrasse(seed=8, n=30):
-    """Herodianische Strasse an der Westmauer (Platten) mit Ladenreihe auf der Talseite, vom Robinson-Bogen nach Norden."""
+    """Herodianische Strasse an der Westmauer (Platten) mit Ladenzellen AN der Mauer: die Strasse endet 10 Fuss vor der Mauer, in diesem
+    Streifen liegen die Laeden (Ritmeyer, BAR 15:6, 1989; faktencheck.md F). Vom Robinson-Bogen nach Norden. Ware ist ANNAHME."""
     g = Geo(); rng = np.random.default_rng(seed); a, b, u, nr, lg = T._kante("W"); s_m = lg - 12.0 - 7.6; tuch = ((0.62, 0.22, 0.16), (0.80, 0.70, 0.48), (0.24, 0.32, 0.50), (0.70, 0.52, 0.22))
     def w(s, d): p = a + u * s + nr * d; return float(p[0]), float(p[1])
-    def z_(s): x, y = w(s, -8.0); return float(B.hoehe(np.array([x]), np.array([y]))[0])
-    th = math.atan2(nr[1], nr[0])
+    def z_(s): P = np.array([w(s, d) for d in (-1.0, -5.0, -9.0, -13.0)]); return max(float(B.strasse_z(np.array([P[0, 1]]))[0]), float(np.median(B.hoehe(P[:, 0], P[:, 1])))) + 0.30   # Strassenhoehe, knapp ueber dem groben Gelaendenetz
+    th = math.atan2(-nr[1], -nr[0])
     for i in range(int((n * 3.7 + 60) / 3.0)):                                                                     # Pflaster: grosse Platten, folgt dem Gefaelle
         s0 = s_m + 40.0 - i * 3.0; z0, z1 = z_(s0) + 0.06, z_(s0 - 3.0) + 0.06; c = np.array(T.PFLASTER) * rng.uniform(0.92, 1.04)
-        g.quads([[(*w(s0, -0.2), z0), (*w(s0, -12.9), z0), (*w(s0 - 3.0, -12.9), z1), (*w(s0 - 3.0, -0.2), z1)]], tuple(c))
+        g.quads([[(*w(s0, -0.1), z0), (*w(s0, -13.0), z0), (*w(s0 - 3.0, -13.0), z1), (*w(s0 - 3.0, -0.1), z1)]], tuple(c))
     for i in range(n):
-        s1 = s_m - 7.8 - i * 3.7; s0 = s1 - 3.5; z = min(z_(s0), z_(s1)); d0, d1 = -17.0, -13.0
-        T.band(g, "W", d0, d1, z - 2.0, z + 3.3, T.STEIN, s0, s1); T.band(g, "W", d0 - 0.1, d1 + 0.25, z + 3.3, z + 3.55, T.STEIN_D, s0 - 0.05, s1 + 0.05)
-        T.band(g, "W", d1, d1 + 0.05, z, z + 2.5, T.DUNKEL, s0 + 0.55, s1 - 0.55)                                                            # offene Front
-        c = tuch[int(rng.integers(len(tuch)))]; g.quads([[(*w(s0 + 0.2, d1 + 0.05), z + 2.95), (*w(s1 - 0.2, d1 + 0.05), z + 2.95), (*w(s1 - 0.2, d1 + 1.9), z + 2.35), (*w(s0 + 0.2, d1 + 1.9), z + 2.35)]], c)   # Sonnensegel
-        for ss in (s0 + 0.25, s1 - 0.3): T.band(g, "W", d1 + 1.82, d1 + 1.9, z, z + 2.37, HOLZ, ss, ss + 0.07)
-        T.band(g, "W", d1 + 0.5, d1 + 1.0, z, z + 0.85, HOLZ, s0 + 0.6, s1 - 0.6)                                                           # Ladentisch mit Ware
+        s1 = s_m - 7.8 - i * 3.7; s0 = s1 - 3.5; z = max(z_(s0), z_(s1)) + 0.06; d0, d1 = -3.05, -0.1
+        for (sa, sb) in ((s0, s0 + 0.35), (s1 - 0.35, s1)): T.band(g, "W", d0, d1, z - 2.0, z + 3.3, T.STEIN, sa, sb)                        # Trennwaende
+        T.band(g, "W", d0, d1, z + 2.6, z + 3.3, T.STEIN, s0, s1); T.band(g, "W", d0 - 0.25, d1, z + 3.3, z + 3.55, T.STEIN_D, s0 - 0.05, s1 + 0.05)   # Sturz, Dach (obere Strasse)
+        T.band(g, "W", d1 - 0.05, d1, z, z + 2.6, T.DUNKEL, s0 + 0.35, s1 - 0.35); T.band(g, "W", d0, d1, z - 2.0, z + 0.05, T.STEIN_D, s0, s1)  # dunkle Rueckwand, Boden
+        c = tuch[int(rng.integers(len(tuch)))]; g.quads([[(*w(s0 + 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 1.9), z + 2.35), (*w(s0 + 0.2, d0 - 1.9), z + 2.35)]], c)   # Sonnensegel
+        for ss in (s0 + 0.25, s1 - 0.3): T.band(g, "W", d0 - 1.9, d0 - 1.82, z, z + 2.37, HOLZ, ss, ss + 0.07)
+        T.band(g, "W", d0 - 1.0, d0 - 0.5, z, z + 0.85, HOLZ, s0 + 0.6, s1 - 0.6)                                                           # Ladentisch mit Ware
         for k in range(4):
-            x, y = w(s0 + 0.9 + k * 0.58, d1 + 0.75); art = int(rng.integers(3))
+            x, y = w(s0 + 0.9 + k * 0.58, d0 - 0.75); art = int(rng.integers(3))
             if art == 0: g.revolve([(0.06, z + 0.85), (0.14, z + 0.98), (0.13, z + 1.15), (0.06, z + 1.24), (0.07, z + 1.30)], 8, (0.66, 0.42, 0.28), 0.0, (x, y, 0))   # Krug
             elif art == 1: g.revolve([(0.12, z + 0.85), (0.17, z + 1.02)], 8, KORB, 0.0, (x, y, 0), cap=True); g.sphere((x, y, z + 1.02), 0.12, (0.72, 0.62, 0.30), 0.0, 6, 3)   # Korb
             else: g.box((x - 0.14, y - 0.10, z + 0.85), (x + 0.14, y + 0.10, z + 0.93), (0.86, 0.80, 0.66))                                 # Brote/Tuch
-        x, y = w((s0 + s1) / 2, d1 + 0.15); I.put(g, G.pilger(500 + i * 3, arme=((0.6, 0.5, 0.05), (0.3, 0.4, 0.05)), fein=1), x, y, z, th)
+        x, y = w((s0 + s1) / 2, d0 - 0.15); I.put(g, G.pilger(500 + i * 3, arme=((0.6, 0.5, 0.05), (0.3, 0.4, 0.05)), fein=1), x, y, z, th)
     return g

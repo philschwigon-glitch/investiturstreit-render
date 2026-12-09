@@ -154,6 +154,10 @@ Oberbau; Bezirksmauer nur 62 % der überlieferten Höhe; Tore 20 × 10 statt 30 
 - **Gebaut** (`code/markt.py`): in der Königlichen Halle Wechsler mit Tischen, Münzstapeln und Waage (Nordschiff), Taubenhändler mit
   Weidenkäfigen und Schemel (Südschiff), Pferche mit Lämmern, Schafen und Rindern (Mittelschiff); Ladenreihe mit Sonnensegeln an der
   Weststraße nördlich des Bogens. Die bisherigen Stände vor der Halle bleiben. Aufstellung im Einzelnen ist ANNAHME.
+  Nachtrag Rückmeldung 14: Die Läden stehen jetzt **an der Westmauer** (Ritmeyer 1989, Abschnitt F). Tisch, Käfig, Schemel, Korb und
+  Münze sind einzelne Requisiten (`markt.tisch`, `kaefig`, `schemel`, `korb`, `muenze`); der Tisch hat seinen Ursprung an der vorderen
+  Bodenkante und kippt um diese Achse. `markt.halle(lose=(j, …))` lässt einzelne Stände weg, damit eine Szene sie selbst bewegt
+  (`stand_ort(j)`). Kassettendecke und Sitzende an den Säulen nach den Referenzbildern 06 und 07.
 - **Skriptstellen, die darauf zugreifen** (c04_opfer, c05_tische):
   5:59–6:03 „where anyone is allowed first you change your money“ → Wechslertisch, äußerer Hof/Königliche Halle;
   6:06–6:15 „the family buys its animal … a lamb … two doves“ → Pferch mit Lämmern, Taubenkäfige;

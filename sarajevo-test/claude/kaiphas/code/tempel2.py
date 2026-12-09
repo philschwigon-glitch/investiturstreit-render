@@ -151,6 +151,13 @@ def hallen():
         band(g, "S", d - 0.8, d + 0.8, KH_M - 1.6, KH_M - 0.9, MARMOR)
     band(g, "S", KS[1] - 1.2, KS[2] + 1.2, KH_M - 0.9, KH_M - 0.4, ZEDER); band(g, "S", KS[1] - 1.4, KS[2] + 1.4, KH_M - 0.4, KH_M, STEIN_D)
     a, b, u, n, lg = _kante("S")
+    # Kassettendecke aus Zeder (Ant. 15,416: Decken mit tief geschnitztem Holzwerk; Form der Kassetten nach Referenzbild 07 – ANNAHME)
+    balken = (0.30, 0.23, 0.18)
+    for d0, d1, zc in ((MAUER, KS[1], KH_S - 1.3), (KS[2], KS[3], KH_S - 1.3), (KS[1], KS[2], KH_M - 0.9)):
+        nq = int(lg / 2.28)
+        for i in range(nq + 1): s_ = lg * i / nq; band(g, "S", d0 + 0.3, d1 - 0.3, zc - (0.55 if i % 3 == 0 else 0.30), zc, balken, max(0.0, s_ - 0.16), min(lg, s_ + 0.16))
+        nl = max(2, int(round((d1 - d0) / 2.3)))
+        for k in range(1, nl): d = d0 + (d1 - d0) * k / nl; band(g, "S", d - 0.14, d + 0.14, zc - 0.30, zc, balken)
     # Ziegeldaecher (Form nach Ritmeyer und dem Referenzbild – ANNAHME): Satteldach ueber dem Mittelschiff, Pultdaecher ueber den Seitenschiffen
     def dach(d0, z0, d1, z1, reihen=9):
         Q, C = [], []

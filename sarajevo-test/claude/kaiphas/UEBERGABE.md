@@ -139,7 +139,8 @@ Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A
 - Stadt im Bild noch dünn: Häuser nur innerhalb der Ersten und Zweiten Mauer, Norden und Kidronhang leer; der Vorplatz vor der
   Südmauer ist eine kahle Fläche. Die Totale reicht deshalb nicht an das Referenzbild heran – das löst erst das Stadtmodell.
 - Schranke (Soreg) steht dichter am Bezirk als bei Ritmeyer; Stände in der Halle stehen fest (Umwerfen, Treiben, laufende Händler fehlen).
-- Weststraße: das Gelände ragt als grüner Keil in die Straße; Läden nur nördlich des Robinson-Bogens.
+- Weststraße: Läden an der Mauer nördlich des Robinson-Bogens; obere Straße, Barclay-Tor, Menschen auf der Straße fehlen. Offene
+  Abweichungen zu Ritmeyer 1989 in `faktencheck.md` F (Eckturm Südwest, Treppe an der Ostmauer, Säulenhöhe, Absätze der Südtreppe).
 - Gelände modern und nur ~30 m aufgelöst; innerer Bezirk noch blockhaft; Fassadenpilaster sind Deutung; Antonia-Größe angenommen.
 - Dunst zur Sonne hin wirkt in Gegenlicht-Totalen noch rosa statt golden; Totalen (Anfang, Stadt) sind flau.
 - Die Masse der Menge steht (wiegt nur); Pilger auf der Südtreppe sind aus der Ferne Punkte.

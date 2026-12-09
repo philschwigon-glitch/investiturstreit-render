@@ -23,7 +23,7 @@ class S:
 
     def _west(self):
         import berg as B
-        a, b, u, n, lg = T._kante("W"); sm = lg - 19.6; e = a + u * (sm - 62) + n * -5.5; z = a + u * (sm - 12) + n * -11.5; h = float(B.hoehe(np.array([e[0]]), np.array([e[1]]))[0])
+        a, b, u, n, lg = T._kante("W"); sm = lg - 19.6; e = a + u * (sm - 46) + n * -11.0; z = a + u * (sm - 14) + n * -4.0; h = float(B.strasse_z(np.array([e[1]]))[0]) + 0.3
         return cam_fest((e[0], e[1], h + 1.7), (z[0], z[1], h - 1.0), 58, 0.3, 6000)
 
     def _halle(self):
