@@ -914,6 +914,14 @@ class Overlay:
 
 # ---------------------------------------------------------------------------------------------------------
 def bild(scene, t):
+    """Ein Bild; in einer Ueberblendung (scene.blende(t) -> Anteil der neuen Einstellung) werden beide Einstellungen gerechnet und gemischt."""
+    w = scene.blende(t) if hasattr(scene, "blende") else None
+    if w is None: return _bild1(scene, t)
+    scene._zweig = 0; a = _bild1(scene, t).astype(np.float32); scene._zweig = 1; b = _bild1(scene, t).astype(np.float32); scene._zweig = None
+    return (a * (1.0 - w) + b * w + 0.5).astype(np.uint8)
+
+
+def _bild1(scene, t):
     """Ein Bild mit Bewegungsunschaerfe (Rueckmeldung 28): scene.teilbilder(t) Teilbilder ueber die halbe Bilddauer (Verschluss 180 Grad)
     gemittelt. Ohne schnelle Kamerabewegung ein einziges Bild. Reine Funktion von t. MB=0 schaltet ab."""
     n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "1") != "0" else 1

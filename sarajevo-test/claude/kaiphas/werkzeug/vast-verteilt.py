@@ -7,6 +7,7 @@ Maschinen nicht ersetzen; vast-lauf.sh meldet sich alle 30 s). Am Ende sind alle
 import sys, os, json, subprocess, threading, time, urllib.parse
 W = os.path.dirname(os.path.abspath(__file__)); C, PRAE = subprocess.run(["git", "rev-parse", sys.argv[1]], capture_output=True, text=True).stdout.strip() or sys.argv[1], sys.argv[2]; GRUPPEN = sys.argv[3:]
 START_S, GESAMT_S, STILL_S = int(os.environ.get("START_S", 480)), int(os.environ.get("GESAMT_S", 1080)), int(os.environ.get("STILL_S", 180)); MEIDE = set(os.environ.get("MEIDE", "").split())
+SK = os.environ.get("SKRIPT", C)             # Commit, aus dem vast-lauf.sh kommt (Vorgabe: derselbe; so laesst sich ein alter Stand mit dem neuen Startskript rendern)
 API = "https://console.vast.ai/api/v0"; H = ["-H", "Authorization: Bearer dummy"]; sperre = threading.Lock(); benutzt = set()
 def sh(*a, t=90): return subprocess.run(a, capture_output=True, text=True, timeout=t).stdout
 def angebote():
@@ -22,7 +23,7 @@ def gruppe(k, nur):
         if a is None: print(f"[{k}] kein Angebot", flush=True); return
         env = dict(SZENE=os.environ.get("SZENE", "c00_hof"), DAUER=os.environ.get("DAUER", "87.6"), TEILE=os.environ.get("TEILE", "12"), PAR=str(n), PROBE="1.5", NUR=nur, ZIEL=f"{PRAE}-{k}",
                    SCALE=os.environ.get("SCALE", "2"), KLEIN=os.environ.get("KLEIN", "1"), CRF=os.environ.get("CRF", "15"), STAND=C)
-        url = f"https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/{C}/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh"
+        url = f"https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/{SK}/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh"
         r = sh("bash", os.path.join(W, "vast-miete.sh"), a, url, json.dumps(env), f"kaiphas-v-{k}", "30", "300")
         try: v = eval(r.strip().splitlines()[-1]).get("new_contract")
         except Exception: v = None

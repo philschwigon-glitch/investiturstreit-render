@@ -33,7 +33,8 @@ KX, KY = H.KAIPHAS
 WECHSEL = (39.9, 44.3, 61.1, 63.95)   # Ortswechsel (Kammer, Burg, Kaiphas): weiche Blende durchs Dunkel bei durchlaufender Bewegung
 WD = 0.45                                    # Vorschub der Kamera um einen Wechsel
 WD_IN, WD_AUS = 0.25, 0.7                    # Blende: rasch ins Dunkel, langsam heraus (Rueckmeldung 29, M5)
-DICHT = [(-96.0, -190.0, 9.0, 2.2), (-78.0, -168.0, 8.0, 2.0), (-56.0, -160.0, 7.0, 1.2)]   # Trauben, in die die Kamera bei "packed ... barely" eintaucht (Rueckmeldung 29, M3)
+DX = 90.0                                    # Einflug und Tauchstelle 90 m weiter oestlich (Rueckmeldung 32: weniger Weg bis zu Kaiphas statt schnellerem Flug)
+DICHT = [(-96.0 + DX, -190.0, 9.0, 2.2), (-78.0 + DX, -168.0, 8.0, 2.0), (-56.0 + DX, -160.0, 7.0, 1.2)]   # Trauben, in die die Kamera bei "packed ... barely" eintaucht (Rueckmeldung 29, M3)
 TOR = (-176.0, -914.0)                       # Suedtor bei Siloah: Lage und Gestalt ANNAHME (Torhaus als einfacher Durchgang)
 
 
@@ -136,7 +137,7 @@ class Szene:
                 gs.box((px_ - 0.05, py_ + 0.30, pz_ + 1.0), (px_ + 0.05, py_ + 0.40, pz_ + 5.0), (0.2, 0.2, 0.2)); gs.box((px_ - 0.03, py_ + 0.22, pz_ + 5.0), (px_ + 0.03, py_ + 0.48, pz_ + 5.7), (0.2, 0.2, 0.2))
         self.speer_s = R.mesh(gs)
         self.bogen = {}
-        for name, ri, Lp in (("EGYPT", (-0.85, -0.53), (-22.0, -118.0)), ("SYRIA", (0.10, 0.995), (14.0, -104.0)), ("ROME", (-0.93, 0.37), (44.0, -128.0))):
+        for name, ri, Lp in (("EGYPT", (-0.85, -0.53), (8.0, -122.0)), ("SYRIA", (0.10, 0.995), (40.0, -108.0)), ("ROME", (-0.93, 0.37), (70.0, -128.0))):
             s_ = np.linspace(0.0, 1.0, 120); S0 = np.array(Lp) + np.array(ri) * 1500.0
             P_ = np.stack([S0[0] + (Lp[0] - S0[0]) * s_, S0[1] + (Lp[1] - S0[1]) * s_, 0.6 + 4 * 420.0 * s_ * (1 - s_)], 1).astype(np.float32)
             self.bogen[name] = (R.lines(P_), (Lp[0], Lp[1], 2.4))
@@ -146,6 +147,13 @@ class Szene:
         self.reise = Reise(self); st = time.time()
         self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 4.2)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
         print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
+
+    @classmethod
+    def nur_kamera(cls):
+        """Nur die Kamerabahn (ohne Menge) - fuer werkzeug/dreh.py."""
+        z = cls.__new__(cls); R = Renderer(); h = H.Hof2(R, menge=40, laeufer=0); z.turm = tuple(h.tuerme[3])
+        PP = np.array(h.posten_p); ost = PP[np.abs(PP[:, 3] - PP[np.argmax(PP[:, 0]), 3]) < 0.01]
+        z.p_blick = ost[np.argmin(np.abs(ost[:, 1] - (KY + 30)))]; z.p_ende = ost[np.argmin(np.abs(ost[:, 1] - (KY + 8)))]; z._bau_fahrten(); return z
 
     def _bau_fahrten(self):
         """PS1 und PS4 als je ein Zug ohne Schnitt (Zeiten = Tonzeit)."""
@@ -178,15 +186,13 @@ class Szene:
         # EIN Zug mit weichem Tempo; der Blick dreht stetig von Kaiphas zur Burg (unter 30 Grad/s), erst dann zieht der Bildwinkel zu.
         # Flug zur Antonia (Rueckmeldung 31, P6): aus der Fahrt an der Postenreihe heraus nach Norden, bis vor das Fenster im Suedostturm;
         # der Bildwinkel zieht erst am Schluss zu, das dunkle Fenster fuellt das Bild, innen geht derselbe Flug durch die Tuer weiter.
-        ab0 = (96.0, -178.0, 11.8); ab_z0 = (113.4, -150.0, 11.6); fen = np.array((tx, ty - 8.0, tz - 8.0)); an = fen - np.array((ab0[0], ab0[1], fen[2])); an /= np.linalg.norm(an)
-        ab_e = [ab0, (100.0, -160, 13.0), (99.0, -128, 19.0), (86, -60, 36.0), (58, 20, 46.0), (20, 110, 46.0), tuple(fen - an * 70.0 + np.array((0, 0, 2.5))), tuple(fen - an * 26.0 + np.array((0, 0, 0.8)))]
-        ab_e = [tuple(np.array(a_) * (1 - u_) + np.array(b_) * u_) for a_, b_ in zip(ab_e, ab_e[1:]) for u_ in (0.0, 0.5)] + [ab_e[-1]]
-        zt = fen; d0 = np.array(ab_z0) - np.array(ab0); d0 /= np.linalg.norm(d0); fe = 12.0
-        abflug = []
-        for t_, e_, _, _ in _zug(33.0, 39.9, [(e_, e_, 0) for e_ in ab_e], v0=11.0, v1=24.0):
-            u_ = min(1.0, max(0.0, (t_ - 34.2) / 4.6)); w = ease(u_); dt = zt - np.array(e_); dt /= np.linalg.norm(dt)
-            om = math.acos(float(np.clip(d0 @ dt, -1, 1))); d_ = (math.sin((1 - w) * om) * d0 + math.sin(w * om) * dt) / max(math.sin(om), 1e-6)
-            abflug.append((t_, e_, tuple(np.array(e_) + d_ * 60.0), math.exp(mix(math.log(36.0 + 4.0 * ease(min(1.0, (t_ - 33.0) / 2.0))), math.log(fe), ease(min(1.0, max(0.0, (t_ - 37.9) / 2.0)))))))
+        # Rueckmeldung 32: nicht mehr 450 m in sieben Sekunden. Die Fahrt an der Postenreihe laeuft ruhig nach Norden weiter (hoechstens 15 m/s) und
+        # blendet bei 36,1 s weich in den Anflug auf das Fenster im Suedostturm ueber (hoch ueber dem Nordhof, unter 30 m/s, weich gebremst).
+        ab0 = (96.0, -178.0, 11.8); ab_z0 = (113.4, -150.0, 11.6); fen = np.array((tx, ty - 8.0, tz - 8.0)); an = np.array((-40.0, 118.0, 0.0)); an /= np.linalg.norm(an)
+        ab_e = [tuple(fen - an * s_ + np.array((0, 0, h_))) for s_, h_ in ((150.0, 11.0), (125.0, 9.5), (100.0, 7.5), (75.0, 5.0), (50.0, 2.6), (26.0, 0.8))]
+        zt = fen; fe = 12.0; abflug = []
+        for t_, e_, _, _ in _zug(35.1, 39.9, [(e_, e_, 0) for e_ in ab_e], v0=27.0, v1=17.0):
+            abflug.append((t_, e_, tuple(zt), math.exp(mix(math.log(34.0), math.log(fe), ease(min(1.0, max(0.0, (t_ - 37.7) / 2.2)))))))
         abflug[-1] = (39.9, ab_e[-1], tuple(zt), fe)
         hoch = []; hb = np.array((KX - 1.0, KY - 4.3, 1.85)); ha = np.array(a0); dk_ = np.array(kz(0.5)) - hb; dk_ /= np.linalg.norm(dk_); dp_ = np.array(z0_) - ha; dp_ /= np.linalg.norm(dp_); om = math.acos(float(dk_ @ dp_))
         for u in np.linspace(0, 1, 9)[1:]:
@@ -194,27 +200,24 @@ class Szene:
             hoch.append((26.7 + 2.6 * u, tuple(e_), tuple(e_ + d_ * 14.0), 36 - 14 * w))
         self.ps1 = Fahrt([
             # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
-            (-1.0, (-232, -389, 35.5), (-44, -170, 40), 50),                               # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
-            (0.0, (-212, -354, 36.0), (-46, -180, 36), 50),                                # "Monday morning": tief genug, dass die Suedmauer als Wand steht
-            (1.64, (-180, -297, 37.0), (-66, -244, -4), 48),                               # "temple": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
-            (2.6, (-162, -264, 43.0), (-56, -215, 2), 47),                                 # "Jerusalem"
-            (3.74, (-138, -224, 41.0), (-60, -150, 0), 48),                                # "court": ueber die Dachkante, der Hof oeffnet sich
-            (4.62, (-118, -203, 15.0), (-70, -160, 1), 50),                                # "packed": im Bogen hinab
-            (5.32, (-104, -191.5, 2.8), (-70, -170, 1.5), 50),                             # "barely": in Kopfhoehe mitten im Gedraenge
-            (6.2, (-97, -187, 2.5), (-60, -172, 1.6), 50),
-            (7.4, (-90, -182, 2.45), (-55, -172, 1.6), 50),                                # "pilgrims": Gleitflug, am Treppenschacht kommen Menschen herauf
-            (8.2, (-85.5, -179, 2.45), (-46, -160, 1.8), 50),
-            (9.0, (-79, -175, 3.0), (-32, -128, 3), 49),
-            (9.8, (-66, -169, 5.0), (-10, -90, 5), 48),                                    # steigt, Blick nach Norden zum Heiligtum (Herkunft der Pilger)
-            (11.0, (-44, -168, 7.5), (30, -100, 5), 46),
-            (12.4, (-14, -174, 8.2), (72, -152, 3), 46),                                   # "four days"
-            (13.4, (10, -181, 7.6), (KX, KY, 2), 45),
-            (14.4, (32, -188, 6.0), (66, -192.5, 0.0), 40),
-            (15.42, (54, -192, 4.6), (76, -193.4, 0.2), 33),                               # "edge": am Rand; der Blick bleibt unter der Dachkante (keine Posten vor "roofs")
-            (16.3, (71.5, -193.0, 3.2), kz(0.5), 31),
-            (17.6, um(172, 6.0, 2.25), kz(0.75), 38),                                       # "stands a man": die weisse Gestalt im Schatten, der Strom zieht vor und hinter ihm vorbei
-            (20.2, um(200, 5.4, 2.1), kz(0.8), 38),                                        # langsamer Bogen um ihn in Kopfhoehe: die Menge wischt durch den Vordergrund
-            (23.4, um(232, 5.2, 1.95), kz(0.6), 36),
+            (-1.0, (-190 + DX, -316, 37.0), (-66 + DX, -244, -2), 48),                      # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
+            (0.0, (-180 + DX, -297, 37.0), (-66 + DX, -244, -4), 48),                       # "Monday morning": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
+            (2.0, (-164 + DX, -266, 42.0), (-58 + DX, -215, 2), 47),                        # "temple ... Jerusalem": langsam ueber die Halle (unter 25 m/s)
+            (3.74, (-144 + DX, -233, 41.0), (-62 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
+            (5.2, (-126 + DX, -210, 21.0), (-72 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
+            (6.6, (-110 + DX, -196, 6.5), (-70 + DX, -172, 1.5), 50),
+            (7.8, (-101 + DX, -189.5, 2.9), (-62 + DX, -173, 1.6), 50),                     # "pilgrims": in Kopfhoehe, jetzt langsam (unter 5 m/s)
+            (9.0, (-97 + DX, -187.0, 2.6), (-50 + DX, -165, 1.8), 50),
+            (10.2, (-91 + DX, -183, 3.6), (22, -120, 5), 49),                               # steigt, Blick nach Nordosten: dort landen die Boegen (Herkunft der Pilger)
+            (11.6, (10, -181.5, 9.0), (40, -115, 5), 47),
+            (13.0, (28, -186.5, 12.5), (62, -150, 3), 46),                                    # "four days": ruhiger Bogen zum Suedostrand (um 13 m/s)
+            (14.4, (48, -193, 12.5), (80, -165, 2), 45),
+            (15.42, (63, -196.5, 9.5), (84, -180, 1), 43),                                 # "edge": am Rand, er steht rechts im Bild
+            (16.6, (74, -198.5, 5.0), (KX - 1, KY + 4, 1), 40),
+            # Rueckmeldung 32: Ankunft von Suedwesten, der Blick dreht nur noch in EINE Richtung weiter (kein Gegenschwenk mehr bei 18 s)
+            (18.2, um(215, 6.0, 2.25), kz(0.75), 38),                                       # "stands a man": die weisse Gestalt im Schatten, der Strom zieht vor und hinter ihm vorbei
+            (20.2, um(225, 5.4, 2.1), kz(0.8), 38),                                        # langsamer Bogen um ihn in Kopfhoehe: die Menge wischt durch den Vordergrund
+            (23.4, um(240, 5.2, 1.95), kz(0.6), 36),
             (25.6, um(250, 4.6, 1.88), kz(0.5), 36),
             (26.7, (KX - 1.0, KY - 4.3, 1.85), kz(0.5), 36),                               # hinter seiner Schulter
             # "up"/"roofs": der Blick hebt sich zum Posten (Richtung weich von ihm zum Dach gedreht, Bildwinkel zieht zu), dann steigt die Kamera und
@@ -222,7 +225,9 @@ class Szene:
             *hoch,
             (31.0, (KX + 3.0, KY + 1.0, 5.2), (113.6, -160.0, 11.6), 28),
             (33.0, ab0, ab_z0, 36),
-            *abflug[1:]], near=0.3, far=9000.0)                                                # ruhiger Abflug ueber den Hof zur Antonia, bis an die dunkle Oeffnung
+            (34.6, (97.0, -161.0, 13.2), (112.5, -118.0, 12.0), 36),                       # weiter an der Reihe entlang nach Norden, bis die Blende uebernimmt
+            (36.7, (97.5, -131.0, 16.5), (111.0, -80.0, 12.0), 36)], near=0.3, far=9000.0)
+        self.ps1b = Fahrt(abflug, near=0.3, far=9000.0)                                    # Anflug auf das Fenster der Antonia, bis an die dunkle Oeffnung
         self.kam1 = Fahrt([                                                                # in der Kammer: ein Zug vom Gewand zur Tuer
             # Rueckmeldung 31, P6: der Flug geht innen weiter - durch den Gang am Burghauptmann vorbei, durch die Tuer, und setzt vor dem Gewand
             # auf. Kein Schwenk; bei "locked" faellt hinter der Kamera die Tuer zu, das Sonnenlicht auf dem Gewand erlischt.
@@ -232,27 +237,37 @@ class Szene:
             (42.6, (0.75, 0.35, 1.48), (-1.9, -0.25, 1.16), 44),
             (44.3, (0.45, 0.30, 1.42), (-1.9, -0.25, 1.14), 43)], near=0.1, far=200.0)       # gelandet: Kopfbund bis Saum im Bild
         tx, ty, tz = self.turm
-        self.ps23 = Fahrt([                                                                # PS2/PS3: von der Burg hinauf zur Uebersicht und weiter in die Karte, ein Zug
+        # PS2/PS3 (Rueckmeldung 32): rueckwaerts ruhig aus der Burg (unter 20 m/s), weiche Blende bei 47,3 s in die hohe Schraegsicht, die nur noch
+        # langsam weiterzieht (unter 25 m/s); die Karte blendet sich darueber ein - kein Steigflug mit 100 m/s mehr.
+        self.ps2a = Fahrt([
             (44.3, (tx + 20, ty - 23, tz - 2.5), (tx, ty, tz - 8), 30),
             (45.18, (tx + 30, ty - 35, tz - 1.0), (tx, ty, tz - 8), 31),                    # "Roman fortress": rueckwaerts hinaus, die Burg an der Ecke des Hofs
-            (47.4, (90, 60, 150.0), (tx - 50, ty - 30, 10), 40),
+            (46.5, (tx + 46, ty - 54, tz + 4.0), (tx - 6, ty - 6, tz - 10), 33),
+            (47.9, (tx + 62, ty - 73, tz + 11.0), (tx - 14, ty - 14, tz - 12), 35)], near=2.0, far=12000.0)
+        self.ps23 = Fahrt([
+            (45.8, (143, -20, 256.0), (-50, 140, 0), 38),
+            (46.8, (150, -30, 262.0), (-50, 140, 0), 38),
             (49.8, (170, -60, 280.0), (-50, 140, 0), 38),                                  # hohe Schraegsicht, langsame Umrundung
-            (53.7, (200, -110, 305.0), (-50, 130, 0), 38),
-            (54.6, (110, -110, 620.0), (-45, 40, 0), 38),                                  # Steigflug senkrecht ueber die Stadt, Norden oben: das Modell geht in die Karte ueber
-            (55.5, (-40, -60, 1500.0), (-40, -20, 0), 38),
-            (61.1, (-40, -60, 1700.0), (-40, -20, 0), 38)], near=2.0, far=12000.0)
+            (53.0, (192, -98, 298.0), (-50, 135, 0), 38),
+            (55.5, (212, -134, 322.0), (-48, 120, 0), 38),                                 # das Modell geht in die Karte ueber (die Karte blendet sich bildfuellend ein)
+            (61.1, (212, -134, 322.0), (-48, 120, 0), 38)], near=2.0, far=12000.0)
         hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0)
+        # PS4 (Rueckmeldung 32): die Totale von Suedosten zieht nur noch langsam heran (um 28 m/s in 100 m Hoehe); bei 69,2 s weiche Blende in den
+        # ruhigen Sinkflug ueber dem Suedosthof (unter 16 m/s) statt 550 m Sturzflug.
+        self.ps4a = Fahrt([
+            (63.95, (478, -390, 113.0), (hx + 20, hy, 16), 30),                            # von Suedosten ueber dem Kidrontal: Ostmauer, Goldfront in der Morgensonne (Rueckmeldung 22 b)
+            (66.6, (414, -348, 104.0), (hx + 20, hy, 14), 31),
+            (69.9, (332, -296, 92.0), (hx + 20, hy, 12), 32)], near=0.3, far=9000.0)
         self.ps4 = Fahrt([
-            (63.95, (520, -420, 125.0), (hx + 20, hy, 16), 30),                            # von Suedosten ueber dem Kidrontal: Ostmauer, Goldfront in der Morgensonne (Rueckmeldung 22 b)
-            (66.6, (410, -345, 104.0), (hx + 20, hy, 14), 32),
-            (69.0, (255, -250, 62.0), (40, -150, 4), 38),
-            (70.4, (128, -186, 24.0), (-20, -130, 2), 44),                                 # ueber das Dach der Osthalle
-            (71.6, (70, -164, 8.0), (-70, -100, 6), 46),                                   # hinab in den Suedhof
-            (72.8, (42, -152, 2.4), (-70, -70, 10), 46),                                   # in Kopfhoehe zwischen den Pilgern
-            (74.9, (28, -147, 2.2), (-40, -60, 12), 46),
+            (67.4, (118, -183, 21.0), (-15, -132, 2), 44),                                 # (vor der Blende: nur damit der Zug schon im Tempo beginnt)
+            (68.6, (104, -178, 17.5), (-20, -130, 2), 44),                                 # ueber dem Suedosthof, vom Dach der Osthalle her
+            (70.4, (86, -170, 12.0), (-45, -115, 4), 45),
+            (72.0, (68, -162, 6.5), (-70, -90, 7), 46),                                    # "freed": hinab zu den Pilgern
+            (73.5, (52, -155, 3.2), (-65, -68, 10), 46),
+            (74.9, (42, -152, 2.3), (-40, -60, 12), 46),                                   # in Kopfhoehe zwischen den Pilgern
             # "100,000": die Masse wird sichtbar; dann fliegt die Kamera RUECKWAERTS nach Osten aufs Dach, der Blick bleibt ueber dem Hof und
             # dreht nur noch langsam nach Sueden, bis der Posten im Vordergrund steht und Kaiphas unter ihm (Rueckmeldung 31, P4: statt 320 Grad Schwenk)
-            *schwenk(76.5, 84.0, [((26, -150, 7.5), 44), ((48, -160, 8.2), 45), ((70, -170, 9.2), 45), ((88, -177, 11.0), 44), ((98, -178, 13.0), 43)] + dach + [(e1, 40)],
+            *schwenk(76.5, 84.0, [((40, -155, 7.5), 44), ((56, -162, 8.4), 45), ((74, -170, 9.4), 45), ((88, -177, 11.0), 44), ((98, -178, 13.0), 43)] + dach + [(e1, 40)],
                      124, (-2, -7, -11, -13, -15, -19, -21), a=0.3, v0=3.0, letzt=(KX, KY, 1.2), uhr=False),
             (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
@@ -276,26 +291,33 @@ class Szene:
     def in_kammer(self, ta): return WECHSEL[0] <= ta < WECHSEL[1] or 61.1 <= ta < 63.95
     def karte(self, ta): return 55.4 <= ta < 61.1
 
+    def _zuege(self):
+        """Die durchgehenden Einstellungen: (Anfang, Ende, Kamera(t), Nahgrenze, Ferngrenze). Wo zwei sich ueberlappen, wird weich ueberblendet
+        (Rueckmeldung 32: Ueberblendschnitt statt Fernflug); wo sie aneinanderstossen, liegt ein Ortswechsel durchs Dunkel (WECHSEL)."""
+        if not hasattr(self, "_zg"):
+            k2 = lambda t: cam_weg([(61.1, (1.5, 1.6, 1.55), (-1.9, -0.25, 1.12), 38), (63.95, (0.7, 1.3, 1.5), (-1.9, -0.25, 1.12), 38)], t)   # wann er sich ankleiden darf: die verschlossene Kammer
+            self._zg = [(0.0, 36.6, self.ps1.cam, 0.3, 9000.0), (35.6, WECHSEL[0], self.ps1b.cam, 0.3, 9000.0), (WECHSEL[0], WECHSEL[1], self.kam1.cam, 0.1, 200.0),
+                        (WECHSEL[1], 47.8, self.ps2a.cam, 2.0, 12000.0), (46.8, 61.1, self.ps23.cam, 2.0, 12000.0), (61.1, 63.95, k2, None, None),
+                        (63.95, 69.8, self.ps4a.cam, 0.3, 9000.0), (68.6, A1, self.ps4.cam, 0.3, 9000.0)]
+            # Rueckmeldung 31, P4: Blick wie an einem Gimbal nachgefuehrt, hoechstens 15 Grad/s, je durchgehender Einstellung
+            self._gimbal = [Gimbal(f, a_, b_, near=nah, far=fern) if nah and os.environ.get("GIMBAL", "1") != "0" else None for a_, b_, f, nah, fern in self._zg]
+        return self._zg
+
+    def _wahl(self, t):
+        """Nummer der Einstellung zur Zeit t; in einer Ueberblendung nach self._zweig (0 = die alte laeuft weiter, 1 = die neue), sonst Wechsel in der Mitte."""
+        Z = self._zuege(); t = min(max(t, 0.0), A1 - 1e-6); k = [i for i, z in enumerate(Z) if z[0] <= t < z[1]]
+        if len(k) == 1: return k[0]
+        zw = getattr(self, "_zweig", None)
+        return k[1] if (zw == 1 or (zw is None and t >= 0.5 * (Z[k[1]][0] + Z[k[0]][1]))) else k[0]
+
+    def blende(self, t):
+        """None oder der Anteil (0..1) der neuen Einstellung in einer Ueberblendung zur Zeit t (drei.bild rechnet dann beide Bilder und mischt)."""
+        Z = self._zuege(); ta = A0 + t; k = [i for i, z in enumerate(Z) if z[0] <= ta < z[1]]
+        return ease((ta - Z[k[1]][0]) / (Z[k[0]][1] - Z[k[1]][0])) if len(k) == 2 else None
+
     def _roh(self, t):
-        if os.environ.get("GIMBAL", "1") != "0":
-            if not hasattr(self, "_gimbal"):
-                # Rueckmeldung 31, P4: Blick wie an einem Gimbal nachgefuehrt, hoechstens 15 Grad/s, je durchgehender Einstellung
-                self._gimbal = []; g = self._gimbal
-                for a_, b_, nah, fern in ((0.0, WECHSEL[0], 0.3, 9000.0), (WECHSEL[0], WECHSEL[1], 0.1, 200.0), (WECHSEL[1], 55.5, 2.0, 12000.0), (WECHSEL[3], A1, 0.3, 9000.0)):
-                    g.append(Gimbal(self._roh0, a_, b_, near=nah, far=fern, gewicht=self._blickgewicht))
-            for g in self._gimbal:
-                if g.t0 <= t < g.t1 or (g.t1 == A1 and t >= A1): return g.cam(t)
-        return self._roh0(t)
-
-    def _blickgewicht(self, t): return 1.0
-
-    def _roh0(self, t):
-        if t < WECHSEL[0]: return self.ps1.cam(t)
-        if t < WECHSEL[1]: return self.kam1.cam(t)
-        if t < 61.1: return self.ps23.cam(t)
-        if t < 63.95:      # wann er sich ankleiden darf: die verschlossene Kammer
-            return cam_weg([(61.1, (1.5, 1.6, 1.55), (-1.9, -0.25, 1.12), 38), (63.95, (0.7, 1.3, 1.5), (-1.9, -0.25, 1.12), 38)], t)
-        return self.ps4.cam(t)
+        i = self._wahl(t); g = self._gimbal[i]
+        return g.cam(t) if g is not None else self._zg[i][2](t)
 
     def cam(self, t):
         """An den fuenf unvermeidbaren Ortswechseln laeuft die Bewegung durch: Schub nach vorn ins Dunkel, aus dem Dunkel weiter nach vorn."""
@@ -303,7 +325,7 @@ class Szene:
         for sn in WECHSEL:
             if sn - WD <= t < sn + WD:
                 w = ((t - (sn - WD)) / WD) ** 2 if t < sn else -((1.0 - (t - sn) / WD) ** 2)
-                f = c.target - c.eye; d = float(np.linalg.norm(f)); f = f / d; k = min(0.3 * d, 30.0) * w
+                f = c.target - c.eye; d = float(np.linalg.norm(f)); f = f / d; k = min(0.3 * d, 9.0) * w      # hoechstens 9 m Schub (unter 45 m/s)
                 return cam_fest(c.eye + f * k, c.target + f * k, c.fov, c.near, c.far)
         return c
 
@@ -377,7 +399,7 @@ class Szene:
         if 17.0 <= ta < 26.7:
             p = h.k_kopf + np.array([0, 0, 0.12])
             self.platte(o, tuple(p), "CAIAPHAS", pulse(ta, 19.7, 23.6, 0.35, 0.4), 150, -110, size=38, sub="HIGH PRIEST · AD 18 – 36/37")
-        if 45.0 <= ta < 47.4: self.platte(o, (tx, ty, tz + 3), "ANTONIA FORTRESS", pulse(ta, 45.2, 47.3, 0.3, 0.2), 150, -60, RED, sub="ROMAN GARRISON")
+        if 45.0 <= ta < 47.4: self.platte(o, (tx, ty, tz + 3), "ANTONIA FORTRESS", pulse(ta, 45.2, 46.85, 0.3, 0.2), 150, -60, RED, sub="ROMAN GARRISON")
         if 47.4 <= ta < 53.7:
             self.platte(o, (tx, ty, tz + 3), "ANTONIA", pulse(ta, 47.45, 53.5, 0.3, 0.3), -150, -40, RED)
             self.platte(o, T.rahmen(T.HAUS_O - 20, 0, T.Z_HAUS + T.HAUS_H), "TEMPLE", pulse(ta, 47.25, 53.5, 0.3, 0.3), 150, -40)
