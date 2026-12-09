@@ -1,3 +1,29 @@
+# Rückmeldung 33 – REGIEPLAN (gilt vor den Einzelpunkten unten)
+
+Philipps Einzelpunkte (Q1–Q6 unten) sind Symptome. Nicht einzeln flicken, sondern in dieser Reihenfolge systematisch lösen:
+
+## Schritt 1: Messwerkzeug reparieren und an Philipps Funden eichen (vor jeder weiteren Änderung)
+- Problem: fenster.py zeigte bei 48–55 s unter 0,1 Prozent, Philipp sieht deutliches Flimmern. Ein Maß, das seine Funde nicht findet, ist wertlos.
+- Neu: werkzeug/flimmer_kachel.py – 1080p, Kacheln ca. 64x64 px, zeitliches Flimmermaß je Kachel nach Ausgleich der Kamerabewegung (Bildregistrierung/optischer Fluss, dann Hochpass-Differenz), schlimmste Kachel und Heatmap-Clip.
+- Eichung: Belege 1–8 und die Stellen aus Q6 müssen in den Proben n-1, n-2, n-3 klar anschlagen; ruhige Stellen nicht. Ergebnis der Eichung (Heatmaps) pushen.
+## Schritt 2: Eine globale Lösung gegen Unterabtastung statt Einzelflicken
+- Globale LOD-/Vorfilter-Regel im Renderer: jede sich wiederholende Struktur (Säulen, Fenster, Zinnen, Geländer, Stufen, Fugen, Pflaster) wird ab Abstand unter ca. 3 px auf dem Bild automatisch vereinfacht schattiert (Mittelwert-Fläche, wie STUFE, aber generisch für alle Bausteine).
+- Zeitliche Mittelung: Subpixel-Jitter 8–16 Abtastungen je Bild (statt 4), gutes Rekonstruktionsfilter (Lanczos/Blackman-Harris) beim Herunterrechnen.
+- Leichte globale Weichheit wie bei einer Filmkamera ist erlaubt und passt zum stilisierten Kanallook.
+## Schritt 3: Feste Probe-Suite statt Vollrender
+- Probe-Suite = Philipps Fundstellen: 0–4 s (Tor/Steigflug, Wand), 3–7 s (Abstieg, Treppe, Fenster), 47–51 s, 52–56 s (Tempel links, Innenhof), 62–67 s, Fassaden-/Säulenstellen aus Belegen 1–3 und 5–7, Schluss 80–87 s. Je 2–4 s, parallel auf Vast, Ziel unter 5 min Gesamtlauf.
+- Bestehen: schlimmste Kachel unter Grenzwert (Grenzwert aus der Eichung ableiten). Erst wenn alle bestehen: voller Prüfrender mit Ton.
+## Schritt 4: Kameraprüfung ohne Rendern, bei jedem Commit
+- Abstand Kamera zu Geometrie je Bild (Mindestabstand 1,5 m) – Q4.
+- Ruck (Ableitung der Beschleunigung) und Geschwindigkeitssprünge je Bild, Stücknähte auf doppelte/fehlende Bilder – Q5.
+- Tempo- und Drehgrenzen (25/45 m/s, 15 Grad/s) wie gehabt.
+## Schritt 5: Gestaltung (erst nach 1–4)
+- Q3 Einstieg lesbar, Q2 alle laufen, warmes Gegenlicht wie Testfahrt Fassung 2.
+## Effizienz
+- Claudes Wochenlimit ist knapp (Reset Fr 0:00): keine Vollrender bis die Probe-Suite besteht, Commit pro Schritt, kurze Statusmeldung je Schritt mit Zahlen.
+- Falls Schritt 2 das Flimmern in der Probe-Suite nicht unter den Grenzwert bringt: melden, dann entscheiden wir über finalen Render mit Blender (Cycles/Eevee mit eingebauter Kantenglättung). Nicht eigenmächtig umbauen.
+
+---
 # Rückmeldung 33 (Philipp, 9.12.2026 16:20) zu den Proben 0–7 s (41e3209/7bd3980), 48–55 s, 62–69 s
 
 Wörtlich: "Bild 1 bis 3 zeigt immer noch Bereiche, die flimmern, und Bild 4, da ist es so, dass manche Leute laufen und manche stehen. Also entweder müssen alle laufen oder alle stehen, aber so eine Mischung ist komisch."
