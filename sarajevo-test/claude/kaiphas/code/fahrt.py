@@ -1,7 +1,7 @@
 """Kamerafahrten als EIN durchgehender Zug (Regie T5): Catmull-Rom durch Stuetzpunkte fuer Auge, Ziel und Bildwinkel, die Zeit
 der Stuetzpunkte ist der Kurvenparameter – also kein Anhalten an den Stuetzpunkten. Sanft nur am Anfang und Ende der Fahrt
 (durch doppelte Endpunkte). Stuetzpunkte an Wortzeiten binden. Alles reine Funktion von t."""
-import math
+import math, os
 import numpy as np
 from drei import Cam
 
@@ -12,13 +12,23 @@ def cam_fest(eye, ziel, fov=38.0, near=0.25, far=9000.0):
 
 
 class Fahrt:
-    def __init__(self, punkte, near=0.25, far=9000.0):
-        """punkte: [(zeit, auge, ziel, bildwinkel)], Zeiten aufsteigend."""
+    def __init__(self, punkte, near=0.25, far=9000.0, frei=(False, False)):
+        """punkte: [(zeit, auge, ziel, bildwinkel)], Zeiten aufsteigend. frei = (Anfang, Ende): dort laeuft die Bewegung schon bzw. weiter
+        (Beschleunigung 0 statt Tempo 0) - fuer Fahrten, die aus einer Blende oder dem Dunkel kommen oder dorthin gehen."""
+        self.frei = frei
         self.t = np.array([p[0] for p in punkte], float); self.near, self.far = near, far
         self.w = np.array([[*p[1], *p[2], p[3]] for p in punkte], float)
 
     def _wert(self, t):
-        T, Wt = self.t, self.w; t = min(max(t, T[0]), T[-1]); i = int(min(np.searchsorted(T, t, side="right") - 1, len(T) - 2))
+        # Rueckmeldung 33, Q5: EINE zweifach stetige Kurve durch alle Stuetzpunkte (kubischer Spline, Tempo an beiden Enden 0) statt
+        # Catmull-Rom je Abschnitt - dessen Beschleunigung sprang an jedem Stuetzpunkt (Ruck alle 1,2 bis 1,5 s). STETIG=1 nimmt die alte Kurve.
+        T, Wt = self.t, self.w; t = min(max(t, T[0]), T[-1])
+        if os.environ.get("STETIG", "2") != "1" and len(T) > 2:
+            if not hasattr(self, "_sp"):
+                from scipy.interpolate import CubicSpline
+                self._sp = CubicSpline(T, Wt, axis=0, bc_type=tuple((2, np.zeros(7)) if f_ else (1, np.zeros(7)) for f_ in self.frei))
+            return self._sp(t)
+        i = int(min(np.searchsorted(T, t, side="right") - 1, len(T) - 2))
         p1, p2 = Wt[i], Wt[i + 1]; h = T[i + 1] - T[i]
         m1 = (p2 - Wt[i - 1]) / (T[i + 1] - T[i - 1]) if i > 0 else np.zeros(7)                       # Steigungen: zentrale Differenzen, an den Enden 0 (sanfter Start/Halt)
         m2 = (Wt[i + 2] - p1) / (T[i + 2] - T[i]) if i + 2 < len(T) else np.zeros(7)

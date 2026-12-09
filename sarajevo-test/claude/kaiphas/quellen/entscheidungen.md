@@ -330,3 +330,8 @@ vereinfacht (ein Ton je Figur).
   (Halton/Glockenkurve) verworfen. Fast verlustfrei gemessen: 66–68 s 1,44 %, 80–82 s 0,08 % (Grenze 3 %); übrige Stellen noch offen.
 - Kamera: `werkzeug/kamera.py` – Wandabstand mindestens 1,85 m (bestanden), 46 Ruck-Stellen offen, keine doppelten Bilder.
 - Alle Werte und Karten: `ausgabe/eichung-33/`.
+- Bahn (Regie zu f586968): `Fahrt` ist jetzt ein kubischer Spline durch alle Stützpunkte (zweifach stetig) statt Catmull-Rom je Abschnitt –
+  die Ruckspitzen alle 1,2–1,5 s lagen an den Stützpunkten. Die großen Werte bei 39, 44 und 64 s lagen NICHT an den Überblendungen, sondern am
+  „Schub“ der Ortswechsel (bis 9 m, 37 m/s, bei 44,3 s gegen die Flugrichtung): außen entfernt, die Fahrten beginnen/enden dort in Bewegung.
+  Kurve an der Dachkante 81–82 s geweitet. Ergebnis `kamera.py`: Wandabstand 1,84 m, Beschleunigung höchstens 11,8 m/s², Ruck 31 m/s³,
+  Tempo höchstens 29,7 m/s (über 30 m Höhe), Drehrate 14,3 °/s – bestanden (`ausgabe/eichung-33/kamera-neu.txt`).

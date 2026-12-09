@@ -175,7 +175,7 @@ class Szene:
                 out.append((t_, e, blick(e, az0 + (az1 - az0) * w, float(np.interp(u, np.linspace(0, 1, len(nk)), nk))), f_))
             if erst is not None: out[0] = (out[0][0], out[0][1], erst, out[0][3])
             out[-1] = (out[-1][0], out[-1][1], letzt, out[-1][3]); return out
-        dach = [((pe[0] - 7.9, pe[1] + 12.3, pe[2] + 3.4), 40), ((pe[0] - 4.4, pe[1] + 9.3, pe[2] + 3.0), 40),       # auf Dachhoehe, hofseitig an der Reihe entlang nach Sueden, nie naeher als 3,3 m an einem Posten
+        dach = [((pe[0] - 9.3, pe[1] + 10.0, pe[2] + 3.2), 40), ((pe[0] - 4.8, pe[1] + 7.5, pe[2] + 2.9), 40),       # auf Dachhoehe, hofseitig an der Reihe entlang nach Sueden, nie naeher als 3,3 m an einem Posten
                 ((pe[0] - 1.5, pe[1] + 5.2, pe[2] + 2.4), 41), ((pe[0] + 0.9, pe[1] + 3.6, pe[2] + 2.1), 42)]         # mitten zwischen zwei Posten ueber die Linie
         a0 = (KX - 0.7, KY - 4.2, 2.05); z0_ = (pb[0], pb[1], pb[2] + 1.2)
         tx, ty, tz = self.turm
@@ -226,8 +226,8 @@ class Szene:
             (31.0, (KX + 3.0, KY + 1.0, 5.2), (113.6, -160.0, 11.6), 28),
             (33.0, ab0, ab_z0, 36),
             (34.6, (97.0, -161.0, 13.2), (112.5, -118.0, 12.0), 36),                       # weiter an der Reihe entlang nach Norden, bis die Blende uebernimmt
-            (36.7, (97.5, -131.0, 16.5), (111.0, -80.0, 12.0), 36)], near=0.3, far=9000.0)
-        self.ps1b = Fahrt(abflug, near=0.3, far=9000.0)                                    # Anflug auf das Fenster der Antonia, bis an die dunkle Oeffnung
+            (36.7, (97.5, -131.0, 16.5), (111.0, -80.0, 12.0), 36)], near=0.3, far=9000.0, frei=(True, True))
+        self.ps1b = Fahrt(abflug, near=0.3, far=9000.0, frei=(True, True))                                    # Anflug auf das Fenster der Antonia, bis an die dunkle Oeffnung
         self.kam1 = Fahrt([                                                                # in der Kammer: ein Zug vom Gewand zur Tuer
             # Rueckmeldung 31, P6: der Flug geht innen weiter - durch den Gang am Burghauptmann vorbei, durch die Tuer, und setzt vor dem Gewand
             # auf. Kein Schwenk; bei "locked" faellt hinter der Kamera die Tuer zu, das Sonnenlicht auf dem Gewand erlischt.
@@ -243,21 +243,21 @@ class Szene:
             (44.3, (tx + 20, ty - 23, tz - 2.5), (tx, ty, tz - 8), 30),
             (45.18, (tx + 30, ty - 35, tz - 1.0), (tx, ty, tz - 8), 31),                    # "Roman fortress": rueckwaerts hinaus, die Burg an der Ecke des Hofs
             (46.5, (tx + 46, ty - 54, tz + 4.0), (tx - 6, ty - 6, tz - 10), 33),
-            (47.9, (tx + 62, ty - 73, tz + 11.0), (tx - 14, ty - 14, tz - 12), 35)], near=2.0, far=12000.0)
+            (47.9, (tx + 62, ty - 73, tz + 11.0), (tx - 14, ty - 14, tz - 12), 35)], near=2.0, far=12000.0, frei=(True, True))
         self.ps23 = Fahrt([
             (45.8, (143, -20, 256.0), (-50, 140, 0), 38),
             (46.8, (150, -30, 262.0), (-50, 140, 0), 38),
             (49.8, (170, -60, 280.0), (-50, 140, 0), 38),                                  # hohe Schraegsicht, langsame Umrundung
             (53.0, (192, -98, 298.0), (-50, 135, 0), 38),
             (55.5, (212, -134, 322.0), (-48, 120, 0), 38),                                 # das Modell geht in die Karte ueber (die Karte blendet sich bildfuellend ein)
-            (61.1, (212, -134, 322.0), (-48, 120, 0), 38)], near=2.0, far=12000.0)
+            (61.1, (212, -134, 322.0), (-48, 120, 0), 38)], near=2.0, far=12000.0, frei=(True, False))
         hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0)
         # PS4 (Rueckmeldung 32): die Totale von Suedosten zieht nur noch langsam heran (um 28 m/s in 100 m Hoehe); bei 69,2 s weiche Blende in den
         # ruhigen Sinkflug ueber dem Suedosthof (unter 16 m/s) statt 550 m Sturzflug.
         self.ps4a = Fahrt([
             (63.95, (478, -390, 113.0), (hx + 20, hy, 16), 30),                            # von Suedosten ueber dem Kidrontal: Ostmauer, Goldfront in der Morgensonne (Rueckmeldung 22 b)
             (66.6, (414, -348, 104.0), (hx + 20, hy, 14), 31),
-            (69.9, (332, -296, 92.0), (hx + 20, hy, 12), 32)], near=0.3, far=9000.0)
+            (69.9, (332, -296, 92.0), (hx + 20, hy, 12), 32)], near=0.3, far=9000.0, frei=(True, True))
         self.ps4 = Fahrt([
             (67.4, (118, -183, 21.0), (-15, -132, 2), 44),                                 # (vor der Blende: nur damit der Zug schon im Tempo beginnt)
             (68.6, (104, -178, 17.5), (-20, -130, 2), 44),                                 # ueber dem Suedosthof, vom Dach der Osthalle her
@@ -267,9 +267,9 @@ class Szene:
             (74.9, (42, -152, 2.3), (-40, -60, 12), 46),                                   # in Kopfhoehe zwischen den Pilgern
             # "100,000": die Masse wird sichtbar; dann fliegt die Kamera RUECKWAERTS nach Osten aufs Dach, der Blick bleibt ueber dem Hof und
             # dreht nur noch langsam nach Sueden, bis der Posten im Vordergrund steht und Kaiphas unter ihm (Rueckmeldung 31, P4: statt 320 Grad Schwenk)
-            *schwenk(76.5, 84.0, [((40, -155, 7.5), 44), ((56, -162, 8.4), 45), ((74, -170, 9.4), 45), ((88, -177, 11.0), 44), ((98, -178, 13.0), 43)] + dach + [(e1, 40)],
+            *schwenk(76.5, 84.0, [((40, -155, 7.5), 44), ((56, -162, 8.4), 45), ((74, -170, 9.4), 45), ((88, -177, 11.0), 44), ((97, -178.2, 12.8), 43)] + dach + [(e1, 40)],
                      124, (-2, -7, -11, -13, -15, -19, -21), a=0.3, v0=3.0, letzt=(KX, KY, 1.2), uhr=False),
-            (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
+            (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0, frei=(True, False))                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
     JITTER = True                                    # mehrere Abtastungen je Bild mit versetztem Pixelraster (drei.bild, Rueckmeldung 32)
     VERSCHLUSS = 0.65                                # Belichtung als Anteil der Bilddauer (0,5 = 180 Grad); etwas laenger, damit feine Reihen nicht springen
@@ -322,6 +322,7 @@ class Szene:
     def cam(self, t):
         """An den fuenf unvermeidbaren Ortswechseln laeuft die Bewegung durch: Schub nach vorn ins Dunkel, aus dem Dunkel weiter nach vorn."""
         c = self._roh(t)
+        if not self.in_kammer(t): return c          # Rueckmeldung 33, Q5: aussen kein Schub mehr - die Fahrten laufen an den Wechseln schon bzw. weiter (freie Enden), sonst ruckt es
         for sn in WECHSEL:
             if sn - WD <= t < sn + WD:
                 w = ((t - (sn - WD)) / WD) ** 2 if t < sn else -((1.0 - (t - sn) / WD) ** 2)

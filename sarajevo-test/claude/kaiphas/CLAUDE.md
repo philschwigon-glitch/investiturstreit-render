@@ -39,8 +39,9 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
   verlustfrei (`CRF=4`), sonst misst man die Kompression. `flimmer_kachel.py` und `fenster.py` sind an Philipps Fundstellen blind.
 - Abtastung (Rückmeldung 33): regelmäßiges Unterpixel-Gitter (`JIT=16`, 4×4 je Renderpunkt), nie zufallsartige Versätze. Keine Einzelflicken
   je Bauteil; reicht die globale Regel nicht, melden (Entscheidung über Blender), nicht eigenmächtig umbauen.
-- Kamera (Rückmeldung 33): mindestens 1,5 m Abstand zu jeder Fläche, Bahn mit stetiger Beschleunigung; vor jedem Commit an der Bahn
-  `python3 werkzeug/kamera.py [VIDEO]` (Wandabstand, Ruck, Nähte) zusätzlich zu `dreh.py`.
+- Kamera (Rückmeldung 33): mindestens 1,5 m Abstand zu jeder Fläche; jede Fahrt ist EIN zweifach stetiger Spline (`fahrt.Fahrt`), nie
+  Spitze für Spitze glätten; Fahrten an Blenden und Ortswechseln laufen schon bzw. weiter (`frei=`), außen kein Schub. Vor jedem Commit an
+  der Bahn `python3 werkzeug/kamera.py [VIDEO]`: Wandabstand, Beschleunigung ≤ 12 m/s², Ruck ≤ 60 m/s³, Tempo 25/45 m/s, Drehrate 15 °/s, Nähte.
 - Auf dem Hof laufen alle (Rückmeldung 33, Q2); Ausnahme nur Händler und Opfernde mit sichtbarer Leerlaufbewegung. Einstieg 0–4 s lesbar
   (Stadttor erkennbar, Belichtung weich über mindestens 1,5 s). Das ersetzt „30–40 % gehen“ für den Hof.
 - Niemand geht im Gleichschritt (Rückmeldung 31): eigene Schrittlänge und schwankendes Tempo je Mensch, Gewicht aufs Standbein.
