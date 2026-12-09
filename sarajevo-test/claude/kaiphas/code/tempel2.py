@@ -211,7 +211,7 @@ def schaechte():
     return g
 
 
-GOLD_M = (0.80, 0.56, 0.21); SILBER = (0.80, 0.80, 0.78); METALL = -1.0      # Emission < 0 = Metall (Glanzlicht, Himmelsspiegelung) im Shader
+GOLD_M = (1.0, 0.74, 0.27); SILBER = (0.80, 0.80, 0.78); METALL = -1.0      # Emission < 0 = Metall (Glanzlicht, Himmelsspiegelung) im Shader
 RT = 24 * E                               # Tiefe des Kammerrings im Norden und Sueden (nach Ritmeyers Plan)
 BRA = BR + RT                             # halbe Breite des Bezirks aussen
 Z_MAUER = 40 * E                          # Mauerkrone: aussen 40 Ellen ueber dem Hof, innen 25 (Bell. 5,196)

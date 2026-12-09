@@ -116,3 +116,15 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - PS2/PS3: vom Dach hinab zu Kaiphas in einem Zug mit PS1; Burg → Übersicht → Karte als ein Zug. Fünf Ortswechsel (Kammer hin und zurück,
   Kaiphas, Kammer, Totale) sind unvermeidbar: dort schiebt die Kamera nach vorn ins Dunkel und kommt in gleicher Richtung aus dem Dunkel.
 - Posten: Kaiphas blickt zum Posten nördlich von ihm; die Dachfahrt läuft nach Süden und endet über der Schulter des Postens bei ihm.
+
+## Rückmeldung 24
+- Schnitte: PS1 läuft jetzt bis an den Turm der Antonia (39,5 s); in der Kammer ein Zug vom Gewand zur Tür; Burg → Übersicht → Karte ein Zug
+  bis 61,1 s (die Ernennung des Hohenpriesters steht auf der Karte statt im Nahbild); PS4 ein Zug. Vier Ortswechsel bleiben (in die Kammer,
+  aus ihr heraus, Karte → Kammer, Kammer → Totale): Schub nach vorn ins Dunkel, aus dem Dunkel weiter – kein harter Schnitt.
+- Menge: 11 000 statt 13 000; im Südhof zwei statt drei Rundwege, fünf Spuren, Seitenversatz je Trupp – breite lockere Ströme;
+  Gruppenflecken schärfer (freie Flächen dazwischen). Gehzyklus: Wippen verdoppelt, leichtes Pendeln des Rumpfs.
+- Einstieg: bleibt auf der Stufenstraße 270 m vor der Südmauer. Vom Südtor bei Siloah sind es 680 m; mit 25–35 m/s bräuchte das rund
+  24 s Vorlauf statt 9 s. Beides zugleich geht nicht – Entscheidung offen.
+- Licht (nur in dieser Szene): Sonne wärmer (R ×1,10, B ×0,86), Himmelslicht ×0,86; eigene scharfe Schattenkarte auch in den Totalen;
+  im Gegenlicht wird bis 28 % abgeblendet. Gold der Front heller (GOLD_M).
+- Karten erscheinen in 0,12–0,14 s (vorher langsame Blende, die wie ein grauer Kasten wirkte).

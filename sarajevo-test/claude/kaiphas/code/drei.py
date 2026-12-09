@@ -204,7 +204,7 @@ vec3 figur(vec3 p, inout vec3 n, vec3 g, float gr, float time){
     p.z += 0.22 * A * max(0.0, sin(u * 6.2832) * sd) * (1.0 - smoothstep(0.0, 0.45, p.z));                  // Schwungfuss hebt sich
     float arm = smoothstep(0.17, 0.22, abs(p.y)) * smoothstep(0.70, 0.80, p.z) * (1.0 - smoothstep(1.40, 1.46, p.z));
     p.x -= 0.55 * A * tri * sd * arm * (1.42 - p.z) / 0.6;                                                    // Arme gegengleich
-    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.07 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.10 * A * p.z * ob;   // Wippen, leichte Vorlage
+    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.15 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.10 * A * p.z * ob; p.y += 0.10 * A * sin(u * 6.2832) * ob;   // Wippen, leichte Vorlage
   }
   return p;
 }

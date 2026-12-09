@@ -23,9 +23,9 @@ def netz(name, fein):
     if name == "sitz": return G.gestalt(art="umhang", saum=0.22, sitz=0.10, fein=fein, exemplar=True, phase=2.2)
     return G.menge_netz(name, fein)
 
-SPUR = 0.72; NSPUR = 3                                                       # drei Spuren je Weg (wer zusammen geht, geht nebeneinander); je Weg ein Tempo
+SPUR = 0.80; NSPUR = 5                                                       # drei Spuren je Weg (wer zusammen geht, geht nebeneinander); je Weg ein Tempo
 NAH, MITTEL = 12.0, 70.0                                                    # Grenzen der Feinheit (m, kleinster Abstand ueber den Abschnitt)
-STREU = 1.8                                                                 # Seitenversatz je Trupp: die Wege sind lockere Stroeme von gut 7 m Breite, keine Ketten
+STREU = 1.2                                                                 # Seitenversatz je Trupp: die Wege sind lockere Stroeme von gut 7 m Breite, keine Ketten
 GASSE = 1.15                                                                # halbe Breite der Kameragasse
 
 
@@ -50,12 +50,12 @@ def _schlenker(x, y):
 
 # Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
 # (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
-WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 32, 46)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 16, 32)] +     # weit auseinander: dazwischen bleibt Pflaster frei (Rueckmeldung 21)
+WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 40)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 16, 32)] +     # weit auseinander: dazwischen bleibt Pflaster frei (Rueckmeldung 21)
         [(-122, 101, -76, 81), (-128, 105.5, -82, 87.5)])
 
 
 class Menge:
-    def __init__(self, R, n=13000, seed=11, anteil=0.31, fahrten=(), meiden=(), wege=WEGE):
+    def __init__(self, R, n=11000, seed=11, anteil=0.31, fahrten=(), meiden=(), wege=WEGE):
         """fahrten: [(Fahrt, t0, t1)] – Kamerafahrten, deren Bodenspur (Auge unter 4 m) frei bleibt. meiden: [(x, y, radius)]."""
         self.R = R; n = int(os.environ.get("MENGE_N", n)); rng = np.random.default_rng(seed); self.fahrten = list(fahrten)
         # ---- Wege
@@ -74,7 +74,7 @@ class Menge:
             lu = rng.exponential(1.0, m_) * rng.choice((1.0, 3.5), m_, p=(0.7, 0.3)); frei = rg["L"] - 1.6 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
             s0 = np.cumsum(1.6 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
             for sp, g_ in zip(s0, gr_):
-                spuren = rng.permutation(NSPUR)[:g_]; Wo += [float(rs.uniform(-STREU, STREU)) * (ri < 6)] * g_;   # die beiden Rundgaenge um den Bezirk liegen dicht beieinander: dort kein Versatz
+                spuren = rng.permutation(NSPUR)[:g_] if ri < len(self.ringe) - 2 else 1 + rng.permutation(3)[:g_]; Wo += [float(rs.uniform(-STREU, STREU)) * (ri < 6)] * g_;   # die beiden Rundgaenge um den Bezirk liegen dicht beieinander: dort kein Versatz
                 Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
         self.w_ring = np.array(Wr); self.w_spur = np.array(Wj); self.w_s0 = np.array(Ws); ng = len(self.w_s0)
         self.r_v = rng.uniform(0.62, 0.98, len(self.ringe)) * np.where(np.isin(np.arange(len(self.ringe)), (2, 5)), -1.0, 1.0)      # die meisten rechts herum (Middot 2,2), zwei Wege gegenlaeufig
@@ -89,7 +89,7 @@ class Menge:
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
             fleck = np.clip(sum(np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br in flecken) * 1.35 - 0.35, 0.0, 1.0)   # unregelmaessige Gruppenflecken, dazwischen freies Pflaster (Rueckmeldung 17 c)
             dD = np.min([np.hypot(x - p[0], y - p[1]) for p in durch], 0)
-            r = (0.10 + 0.5 * np.exp(-dB / 12.0) + 0.9 * np.exp(-dT / 16.0)) * (0.01 + 0.99 * fleck) * np.where(y > 60, 0.7, 1.0) + 1.1 * np.exp(-dD / 5.0)   # Trauben an Toren und Durchlaessen
+            r = (0.10 + 0.5 * np.exp(-dB / 12.0) + 0.9 * np.exp(-dT / 16.0)) * (0.003 + 0.997 * fleck ** 2.4) * np.where(y > 60, 0.7, 1.0) + 1.1 * np.exp(-dD / 5.0)   # Trauben an Toren und Durchlaessen
             return np.where(T.in_halle(x, y), np.where((x - sa[0]) * sn[0] + (y - sa[1]) * sn[1] < T.KS[3], 0.32, 0.10 + 0.22 * fleck), r)   # Gedraenge in der Koeniglichen Halle (Staende)                                                    # im Schatten der Hallen steht und sitzt man gern
         MANN, FRAU, KIND, SITZ = (0, 1, 2, 3), (4, 5), 6, 7
         P, grp, typ_s, art, sitzt = [], [], [], [], []; ngr = 0
