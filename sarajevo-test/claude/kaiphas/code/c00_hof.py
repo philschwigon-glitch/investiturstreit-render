@@ -91,6 +91,14 @@ class Reise:
     def auge(self, t): return np.asarray(self.cam(t).eye, float)
 
 
+def _zug(t0, t1, pkt, v0=0.0, v1=0.0):
+    """Stuetzpunkte (Auge, Ziel, Bildwinkel) so auf [t0, t1] legen, dass die Kamera weich beschleunigt und bremst: der Weg waechst nach einer
+    kubischen Kurve (Anfangs- und Endtempo v0, v1 in m/s), keine Spruenge im Tempo. -> [(zeit, auge, ziel, bildwinkel)]"""
+    E = np.array([p[0] for p in pkt], float); c = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]); T_ = t1 - t0; a, b = v0 * T_ / c[-1], v1 * T_ / c[-1]
+    u = np.linspace(0, 1, 2001); w = (u ** 3 - 2 * u * u + u) * a + (3 * u * u - 2 * u ** 3) + (u ** 3 - u * u) * b; assert (np.diff(w) >= 0).all()
+    return [(float(t0 + T_ * np.interp(ci / c[-1], w, u)), *p) for ci, p in zip(c, pkt)]
+
+
 class Szene:
     name, out, DUR = "c00-hof", "probe-hof.mp4", A1 - A0
 
@@ -121,8 +129,13 @@ class Szene:
         x0, y0 = TOR; zs = stadt2.strasse_ort(np.array([0.0, 3.0, 11.0, 21.0]))[2]                                  # Trittflaeche unter der Kamera (Strasse beginnt 7 m vor der Tormitte)
         kd = np.array([math.cos(H.K_ANG), math.sin(H.K_ANG)]); vor = (KX + kd[0] * 9, KY + kd[1] * 9, 1.5)
         pb, pe = self.p_blick, self.p_ende; nz = (-150.0, -250.0, 0.0)
-        rk = np.array([pe[0] - KX, pe[1] - KY]); rk /= np.linalg.norm(rk); qs = np.array([rk[1], -rk[0]]) * 1.05          # vom Posten gesehen: Kaiphas frei neben seiner Schulter
-        e1 = (pe[0] + rk[0] * 1.9 + qs[0] * 1.0, pe[1] + rk[1] * 1.9 + qs[1] * 1.0, pe[2] + 1.9); e2 = (pe[0] + rk[0] * 1.6 + qs[0] * 0.9, pe[1] + rk[1] * 1.6 + qs[1] * 0.9, pe[2] + 1.85)
+        rk = np.array([pe[0] - KX, pe[1] - KY]); rk /= np.linalg.norm(rk); qs = np.array([-rk[1], rk[0]]) * 1.05         # vom Posten gesehen: Kaiphas frei neben seiner Schulter; der Posten bleibt links im Bild
+        e1 = (pe[0] + rk[0] * 2.6 + qs[0] * 1.2, pe[1] + rk[1] * 2.6 + qs[1] * 1.2, pe[2] + 1.9); e2 = (pe[0] + rk[0] * 2.3 + qs[0] * 1.1, pe[1] + rk[1] * 2.3 + qs[1] * 1.1, pe[2] + 1.85)
+        dach = [((pe[0] - 7.9, pe[1] + 12.3, pe[2] + 3.4), (pe[0] - 1.5, pe[1] - 10, pe[2] + 1.0), 40),               # auf Dachhoehe, hofseitig an der Reihe entlang nach Sueden: die Posten links, nie naeher als 3,5 m
+                ((pe[0] - 4.4, pe[1] + 9.3, pe[2] + 3.0), (pe[0] - 2.5, pe[1] - 8, pe[2] + 1.0), 40),
+                ((pe[0] - 1.5, pe[1] + 5.2, pe[2] + 2.4), (pe[0] - 4.0, pe[1] - 6, pe[2] + 0.6), 41),
+                ((pe[0] + 0.9, pe[1] + 3.6, pe[2] + 2.1), (pe[0] - 7.0, pe[1] - 4.5, pe[2] - 1.0), 42),               # mitten zwischen zwei Posten ueber die Linie, der Schwenk laeuft weiter nach Westen
+                (e1, (KX, KY, 1.5), 42)]                                                                            # hinter ihm, ueber seine Schulter hinab auf den Mann in Weiss
         tx, ty, tz = self.turm
         self.ps1 = Fahrt([
             (-14.0, (x0, y0 - 14.0, zs[0] + 1.65), (x0, y0 + 40, zs[3] + 2.0), 50),          # vor dem Suedtor, im Strom der Pilger
@@ -150,14 +163,11 @@ class Szene:
             (26.7, (KX - 1.2, KY - 5.0, 1.85), vor, 40),                                   # Bogen hinter ihm
             (27.6, (KX - 0.9, KY - 4.6, 1.95), (pb[0] - 8, pb[1], 6.0), 40),               # "up": sein Blick hinauf
             (29.3, (KX - 0.7, KY - 4.2, 2.05), (pb[0], pb[1], pb[2] + 1.2), 15),           # "roofs": der Posten gegen die Sonne
-            (30.6, (KX + 5, KY + 12, 9.0), (pb[0], pb[1] - 12, pb[2] + 1.0), 34),          # hinauf auf Dachhoehe
-            (31.9, (pb[0] - 8, pb[1] + 5, pb[2] + 3.2), (pb[0] - 1, pb[1] - 60, pb[2] + 1.0), 40),  # "soldiers": die Reihe entlang nach Sueden
-            (32.7, (pe[0] - 5, pe[1] + 13, pe[2] + 2.8), (pe[0] - 0.3, pe[1], pe[2] + 1.3), 40),
-            (33.5, (pe[0] - 2.2, pe[1] + 6.5, pe[2] + 2.3), (pe[0] - 1.0, pe[1] - 0.5, pe[2] + 1.2), 40),  # "armed": nah an einem vorbei
-            (34.3, (pe[0] + 0.9, pe[1] + 3.4, pe[2] + 2.0), (pe[0] - 7, pe[1] - 3, pe[2] - 1.0), 42),
-            (35.0, e1, (KX, KY, 1.5), 42),                                                 # "Romans": ueber seine Schulter hinab auf den Mann in Weiss
+            *_zug(29.3, 35.0, [((KX - 0.7, KY - 4.2, 2.05), (pb[0], pb[1], pb[2] + 1.2), 15),                # EIN weich beschleunigter und gebremster Zug hinauf aufs Dach (Rueckmeldung 26)
+                                 ((KX + 4, KY + 5, 5.0), (pb[0], pb[1] - 4, pb[2] + 1.0), 26),
+                                 ((KX + 11, KY + 12, 10.0), (pb[0] - 1, pb[1] - 12, pb[2] + 1.0), 34)] + dach)[1:],
             (36.0, e2, (KX, KY, 1.5), 42),
-            (37.64, (pe[0] + 0.6, pe[1] + 1.5, pe[2] + 3.0), (KX - 20, KY + 30, 2.0), 42),   # "city": die Kamera loest sich vom Posten ...
+            (37.64, (pe[0] + 1.5, pe[1] + 4.5, pe[2] + 4.5), (KX - 20, KY + 30, 2.0), 42),   # "city": die Kamera loest sich vom Posten ...
             (38.62, (pe[0] - 40, pe[1] + 90, 40.0), (tx, ty, tz - 6), 16),                  # "robes": ... und findet den Suedostturm der Antonia
             (39.5, (pe[0] - 85, pe[1] + 230, 46.0), (tx, ty, tz - 8), 5.0)], near=0.3, far=9000.0)   # bis an die dunkle Oeffnung
         self.kam1 = Fahrt([                                                                # in der Kammer: ein Zug vom Gewand zur Tuer
@@ -183,11 +193,10 @@ class Szene:
             (72.8, (42, -152, 2.4), (-70, -70, 10), 46),                                   # in Kopfhoehe zwischen den Pilgern
             (74.9, (28, -147, 2.2), (-30, -40, 12), 46),
             (77.6, (26, -150, 7.5), (60, -40, 8), 44),                                     # "100,000": die Masse wird sichtbar
-            (80.0, (52, -160, 6.5), (pe[0], pe[1], pe[2] + 1.0), 44),
-            (82.4, (pe[0] - 22, pe[1] + 3, 2.2), (pe[0], pe[1], pe[2] + 1.4), 46),         # unter der Dachkante, Blick hinauf zu den Speeren
-            (83.68, (pe[0] - 3.5, pe[1] + 7, pe[2] + 3.0), (pe[0] - 2.5, pe[1] - 1, pe[2] + 0.8), 44),   # "above": auf Dachhoehe
-            (84.4, (pe[0] + 0.6, pe[1] + 4.2, pe[2] + 2.3), (pe[0] - 8, pe[1] - 4, 4.0), 42),
-            (85.2, e1, (KX, KY, 1.2), 40),                                                 # ueber die Schulter des Postens: unten die weisse Gestalt
+            *_zug(80.0, 85.2, [((52, -160, 6.5), (pe[0], pe[1], pe[2] + 1.0), 44),
+                                 ((72, -170, 4.0), (pe[0], pe[1], pe[2] + 1.4), 45),                                 # unter der Dachkante, Blick hinauf zu den Speeren
+                                 ((pe[0] - 22, pe[1] + 9, 3.4), (pe[0], pe[1], pe[2] + 1.4), 46),
+                                 ((pe[0] - 14, pe[1] + 11.5, 8.6), (pe[0] - 1, pe[1] - 4, pe[2] + 1.2), 43)] + dach[:-1] + [(e1, (KX, KY, 1.2), 40)], v0=16.0),
             (87.6, e2, (KX, KY, 1.2), 32)], near=0.3, far=9000.0)
 
     def in_kammer(self, ta): return 39.5 <= ta < 45.0 or 61.1 <= ta < 63.95

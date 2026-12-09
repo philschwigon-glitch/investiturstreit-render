@@ -201,10 +201,11 @@ vec3 figur(vec3 p, inout vec3 n, vec3 g, float gr, float time){
     float u = fract(g.x / 6.2832); float tri = u < 0.5 ? 4.0 * u - 1.0 : 3.0 - 4.0 * u;                      // linkes Bein: schwingt vor (u < 0,5), steht dann (Fuss bleibt am Boden)
     float sd = clamp(p.y / 0.06, -1.0, 1.0); float bein = 1.0 - smoothstep(0.0, 0.92, p.z);
     p.x += A * tri * sd * bein;
-    p.z += 0.22 * A * max(0.0, sin(u * 6.2832) * sd) * (1.0 - smoothstep(0.0, 0.45, p.z));                  // Schwungfuss hebt sich
+    p.z += 0.50 * A * max(0.0, sin(u * 6.2832) * sd) * (1.0 - smoothstep(0.0, 0.55, p.z));                  // Schwungfuss hebt sich
     float arm = smoothstep(0.17, 0.22, abs(p.y)) * smoothstep(0.70, 0.80, p.z) * (1.0 - smoothstep(1.40, 1.46, p.z));
-    p.x -= 0.55 * A * tri * sd * arm * (1.42 - p.z) / 0.6;                                                    // Arme gegengleich
-    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.15 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.10 * A * p.z * ob; p.y += 0.10 * A * sin(u * 6.2832) * ob;   // Wippen, leichte Vorlage
+    p.x -= 1.15 * A * tri * sd * arm * (1.42 - p.z) / 0.6;                                                    // Arme gegengleich
+    fig_rot(p, n, -0.55 * A * tri * smoothstep(0.85, 1.30, p.z) * (1.0 - 0.6 * smoothstep(1.43, 1.52, p.z)));                 // Schultern drehen gegen die Beine (Rueckmeldung 26)
+    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.30 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.14 * A * p.z * ob; p.y += 0.20 * A * sin(u * 6.2832) * ob;   // Wippen, leichte Vorlage
   }
   return p;
 }

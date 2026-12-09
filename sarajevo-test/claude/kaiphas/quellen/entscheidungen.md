@@ -133,3 +133,17 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Start am Südtor bei Siloah, Vorlauf 14 s (Videozeit = Tonzeit + 14,0; „court“ bei 17,74 s). Rund 4 s bodennah durch das Tor (4–9 m/s),
   dann Aufstieg auf rund 100 m über dem Tal (dort 55–60 m/s), zur Südmauer hin sinken und auf unter 40 m/s abbremsen.
 - Die Stufenstraße läuft durch das Tor; Pilger auf der ganzen Straße (620, gut die Hälfte geht), im Tor rücken sie zur Mitte zusammen.
+
+## Rückmeldung 26 (9.12.2026) – Umsetzung
+- Gehen: Fußhub, Wippen, Seitpendeln und Armschwung im Figuren-Shader rund verdoppelt, dazu drehen die Schultern gegen die Beine. Gehtempo
+  0,95–1,22 m/s (vorher 0,62–0,98), dadurch längere Schritte. Die Posten auf dem Dach STEHEN (verlagern nur das Gewicht) – sie gehen nicht.
+- Menge: Die Gehenden liefen auf sieben schmalen Ringen, von oben waren das Ketten und konzentrische Reihen. Jetzt fünf BREITE Ströme
+  (je Hof ein äußerer, 12–13 m breit, und ein innerer gegenläufiger; ein schmaler Rundgang um den inneren Bezirk). Im Strom Gruppen von 1–6
+  nebeneinander (ab 4 in zwei Reihen), fleckig verteilt, Ränder dünn. Alle in einem Strom gehen gleich schnell, Gruppen bleiben beisammen.
+  Kameragasse: ganze Gruppen werden beim Aufbau versetzt. Stehende etwas gleichmäßiger gestreut (Grunddichte 0,03 statt 0,003).
+  ANNAHME bleibt: Rundgang rechts herum nach Middot 2,2; die breiten Ströme sind eine Vereinfachung, keine Quelle.
+- Kamera am Dach: bleibt hofseitig mindestens 3,3 m von jedem Posten, quert die Reihe mitten zwischen zwei Posten und endet 2,9 m hinter
+  dem Posten (vorher 1,9 m, beim Abflug 1,2 m). Der Posten steht jetzt LINKS im Schlussbild und kreuzt die Bildmitte nie.
+- Aufstiege (0:43, 1:33): je EIN Zug mit kubischer Wegkurve (`_zug` in c00_hof.py), Tempo steigt und fällt ohne Sprung (Spitze 13 bzw. 20 m/s).
+- Schafe und Rinder: standen schon fest; sie verlagern jetzt leicht das Gewicht. Ein Gleiten habe ich im Code nicht gefunden (vermutlich
+  Eindruck durch die Kamerabewegung) – in der neuen Fassung prüfen.

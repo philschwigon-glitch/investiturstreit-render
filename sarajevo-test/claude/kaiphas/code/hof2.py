@@ -226,7 +226,7 @@ class Hof2:
     def draw(self, cam, t, blick=0.0, glut_kaiphas=0.0, glut_posten=0.0, glut_antonia=0.0, antonia_alpha=1.0, kaiphas=True):
         R = self.R; R.draw(self.g_fern); R.draw(self.g_nah); self.stadt.draw(); R.draw(self.berg); R.draw(self.saeulen)
         R.draw(self.antonia, glow=tuple(c * 0.5 * glut_antonia for c in ROT))
-        hide = R.hide; R.draw(self.fest); R.draw(self.schafe); R.draw(self.rinder)
+        hide = R.hide; R.draw(self.fest); R.draw(self.schafe, sway=2.5); R.draw(self.rinder, sway=1.5)                # Tiere stehen, verlagern nur leicht das Gewicht (Rueckmeldung 26)
         for m in self.innen_volk: R.draw(m, sway=1.0)
         for m in self._tr: R.draw(m, sway=0.6)
         for st in self._st:

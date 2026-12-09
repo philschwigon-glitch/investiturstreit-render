@@ -23,19 +23,18 @@ def netz(name, fein):
     if name == "sitz": return G.gestalt(art="umhang", saum=0.22, sitz=0.10, fein=fein, exemplar=True, phase=2.2)
     return G.menge_netz(name, fein)
 
-SPUR = 0.80; NSPUR = 5                                                       # drei Spuren je Weg (wer zusammen geht, geht nebeneinander); je Weg ein Tempo
+ABST = 0.95                                                                 # Mindestabstand zweier Gehender verschiedener Gruppen im Strom (m)
 NAH, MITTEL = 12.0, 70.0                                                    # Grenzen der Feinheit (m, kleinster Abstand ueber den Abschnitt)
-STREU = 1.2                                                                 # Seitenversatz je Trupp: die Wege sind lockere Stroeme von gut 7 m Breite, keine Ketten
+RAND = 1.3                                                                  # so weit bleiben Stehende vom Rand eines Stroms weg
 GASSE = 1.15                                                                # halbe Breite der Kameragasse
 
 
-def ring(x0, x1, y0, y1, ds=0.5, rund=9.0):
-    """Geschlossener Rundweg (Rechteck mit runden Ecken, gegen den Uhrzeigersinn). -> Punkte (M,2) im Abstand ds."""
-    E = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], float); P = []
-    for i in range(4):
-        e0, e1, e2 = E[i - 1], E[i], E[(i + 1) % 4]; a = e1 + (e0 - e1) / np.linalg.norm(e0 - e1) * rund; b = e1 + (e2 - e1) / np.linalg.norm(e2 - e1) * rund
-        for u in np.linspace(0, 1, 14): P.append((1 - u) ** 2 * a + 2 * u * (1 - u) * e1 + u * u * b)
-    P = _resample(np.array(P + P[:1]), 0.25); P = P + _schlenker(P[:, 0], P[:, 1]); return _resample(np.concatenate([P, P[:1]]), ds)
+def ring(x0, x1, y0, y1, ds=0.5, rund=9.0, schl=1.0):
+    """Geschlossener Rundweg (Rechteck mit Kreisboegen in den Ecken, gegen den Uhrzeigersinn). -> Punkte (M,2) im Abstand ds."""
+    r = min(rund, (x1 - x0) / 2, (y1 - y0) / 2); P = []
+    for (cx, cy), a0 in (((x1 - r, y0 + r), -0.5), ((x1 - r, y1 - r), 0.0), ((x0 + r, y1 - r), 0.5), ((x0 + r, y0 + r), 1.0)):
+        for a in np.linspace(a0, a0 + 0.5, 24) * math.pi: P.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    P = _resample(np.array(P + P[:1]), 0.25); P = P + schl * _schlenker(P[:, 0], P[:, 1]); return _resample(np.concatenate([P, P[:1]]), ds)
 
 
 def _resample(P, ds):
@@ -50,8 +49,17 @@ def _schlenker(x, y):
 
 # Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
 # (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
-WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 40)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 16, 32)] +     # weit auseinander: dazwischen bleibt Pflaster frei (Rueckmeldung 21)
-        [(-122, 101, -76, 81), (-128, 105.5, -82, 87.5)])
+# Rundwege als BREITE STROEME (Rueckmeldung 26): (Rechteck, halbe Breite, Eckradius, Richtung). Je Hof ein breiter aeusserer und ein schmalerer
+# innerer Strom (gegenlaeufig), dazu ein schmaler Rundgang um den inneren Bezirk. Alle in einem Strom gehen gleich schnell: Gruppen bleiben beisammen.
+WEGE = [((-104, 82, -164, -94), 6.0, 20.0, 1), ((-81, 59, -141, -117), 3.0, 12.0, -1),
+        ((-117, 109, 105, 191), 6.5, 20.0, 1), ((-93, 85, 129, 167), 4.0, 16.0, -1), ((-125, 103, -79, 84), 1.6, 9.0, 1)]
+
+
+def _platz(ms, mo, S, O, L, kmax):
+    """Ist fuer die Gruppe (ms, mo) im Strom Platz? Abstand ABST zu allen andern; in Kurven rueckt die Innenseite zusammen (Faktor 1 - kmax*|o|)."""
+    if not len(S): return True
+    ds = np.abs((S[None, :] - ms[:, None] + L / 2) % L - L / 2); do = np.abs(O[None, :] - mo[:, None]); fk = np.clip(1.0 - kmax * np.maximum(np.abs(O)[None, :], np.abs(mo)[:, None]), 0.25, 1.0)
+    return bool((np.hypot(ds, do) > ABST).all() and (np.hypot(ds * fk, do) > 0.56).all())
 
 
 class Menge:
@@ -60,26 +68,32 @@ class Menge:
         self.R = R; n = int(os.environ.get("MENGE_N", n)); rng = np.random.default_rng(seed); self.fahrten = list(fahrten)
         # ---- Wege
         self.ringe = []
-        for d in wege:
-            P = ring(*d)
-            if not T.hof_frei(P[:, 0], P[:, 1], 2.2).all(): print('Weg nicht frei:', d); continue
-            t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; L = len(P) * np.linalg.norm(P[1] - P[0])
-            self.ringe.append(dict(P=P, t=t, nrm=np.stack([-t[:, 1], t[:, 0]], 1), L=float(L), d=d))
-        # ---- Gehende
-        ng = int(n * anteil); Lsum = sum(r["L"] for r in self.ringe); Wr, Wj, Ws, Wo = [], [], [], []; rs = np.random.default_rng(991)   # Wo: Seitenversatz je Trupp (eigener Zufall, damit die Stehenden bleiben)
-        for ri, rg in enumerate(self.ringe):                                                                             # Gehende in kleinen Trupps: allein, zu zweit, zu dritt nebeneinander
-            quote = int(round(ng * rg["L"] / Lsum)); gr_ = []
-            while sum(gr_) < quote: gr_.append(int(rng.choice((1, 2, 3), p=(0.42, 0.33, 0.25))))
-            gr_[-1] -= sum(gr_) - quote; gr_ = [g_ for g_ in gr_ if g_ > 0]; m_ = len(gr_)
-            lu = rng.exponential(1.0, m_) * rng.choice((1.0, 3.5), m_, p=(0.7, 0.3)); frei = rg["L"] - 1.6 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
-            s0 = np.cumsum(1.6 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
-            for sp, g_ in zip(s0, gr_):
-                spuren = rng.permutation(NSPUR)[:g_] if ri < len(self.ringe) - 2 else 1 + rng.permutation(3)[:g_]; Wo += [float(rs.uniform(-STREU, STREU)) * (ri < 6)] * g_;   # die beiden Rundgaenge um den Bezirk liegen dicht beieinander: dort kein Versatz
-                Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
-        self.w_ring = np.array(Wr); self.w_spur = np.array(Wj); self.w_s0 = np.array(Ws); ng = len(self.w_s0)
-        self.r_v = rng.uniform(0.62, 0.98, len(self.ringe)) * np.where(np.isin(np.arange(len(self.ringe)), (2, 5)), -1.0, 1.0)      # die meisten rechts herum (Middot 2,2), zwei Wege gegenlaeufig
+        for d, hw, rund, ri_ in wege:
+            P = ring(*d, rund=rund, schl=0.6 if hw > 2 else 1.0)
+            t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; L = len(P) * np.linalg.norm(P[1] - P[0]); nrm = np.stack([-t[:, 1], t[:, 0]], 1)
+            if not all(T.hof_frei(P[:, 0] + nrm[:, 0] * o, P[:, 1] + nrm[:, 1] * o, 0.8).all() for o in (-hw, 0.0, hw)): print('Weg nicht frei:', d); continue
+            tt = np.roll(t, -8, 0) - np.roll(t, 8, 0); kmax = float(np.percentile(np.linalg.norm(tt, axis=1) / (16 * 0.5), 99.5))                  # staerkste Kruemmung: dort rueckt die Innenseite zusammen
+            self.ringe.append(dict(P=P, t=t, nrm=nrm, L=float(L), d=d, hw=hw, dir=ri_, kmax=kmax))
+        # ---- Gehende: Gruppen (allein, Paare, Familien bis 6) NEBENEINANDER, fleckig ueber die Breite des Stroms verteilt, Raender duenn
+        ng = int(n * anteil); gsum = sum(r["L"] * min(r["hw"], 6.0) for r in self.ringe); Wr, Wg, Ws, Wo = [], [], [], []; ngrp = 0
+        for ri, rg in enumerate(self.ringe):
+            quote = int(round(ng * rg["L"] * min(rg["hw"], 6.0) / gsum)); L = rg["L"]; hw = rg["hw"]; S_ = np.zeros(0); O_ = np.zeros(0); f_ = rng.uniform(0, 6.28, 4); n1, n2 = max(2, round(L / 110)), max(3, round(L / 37)); vers = 0
+            while len(S_) < quote and vers < 400000:
+                vers += 1; sc = rng.uniform(0, L); oc = rng.uniform(-hw, hw); a = 2 * math.pi * sc / L
+                dichte = (0.5 + 0.32 * math.sin(n1 * a + f_[0]) + 0.3 * math.sin(n2 * a + f_[1] + 2.2 * oc / hw) * math.sin(0.9 * oc + f_[2])) * (1.0 - 0.55 * (oc / hw) ** 2)
+                if rng.random() > dichte: continue
+                g_ = min(int(rng.choice((1, 2, 3, 4, 5, 6), p=(0.20, 0.30, 0.22, 0.14, 0.09, 0.05))), quote - len(S_), 1 + int(2 * hw / 0.8))
+                reihen = [g_] if g_ <= 3 else [(g_ + 1) // 2, g_ // 2]; ms, mo = [], []
+                for q_, k_ in enumerate(reihen):
+                    ab = rng.uniform(0.62, 0.80); ms += list(sc - q_ * rng.uniform(0.95, 1.2) + rng.uniform(-0.22, 0.22, k_)); mo += list(oc + (np.arange(k_) - (k_ - 1) / 2) * ab + rng.uniform(-0.06, 0.06, k_) + q_ * rng.uniform(-0.2, 0.2))
+                ms = np.array(ms) % L; mo = np.array(mo)
+                if np.abs(mo).max() > hw + 0.25 or not _platz(ms, mo, S_, O_, L, rg["kmax"]): continue
+                S_ = np.concatenate([S_, ms]); O_ = np.concatenate([O_, mo]); Wr += [ri] * g_; Wg += [ngrp] * g_; ngrp += 1
+            Ws += list(S_); Wo += list(O_)
+        self.w_ring = np.array(Wr); self.w_grp = np.array(Wg); self.w_s0 = np.array(Ws); self.w_o = np.array(Wo); ng = len(self.w_s0)
+        self.r_v = rng.uniform(0.95, 1.22, len(self.ringe)) * np.array([r['dir'] for r in self.ringe], float)                              # zuegiger Schritt (Rueckmeldung 26), innerer Strom gegenlaeufig
         # ---- Stehende: Familien, Paare, Einzelne, Trauben, Lehrkreise, Sitzende. Dichte waechst zu den Toren und zum Heiligtum, Schattensucher in den Hallen.
-        weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
+        weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); weg_hw = np.concatenate([np.full(len(r["P"]), r["hw"]) for r in self.ringe]); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
         tore = np.array([sa + su * s0 + sn * (T.T_D1 + 5.0) for s0, w in T.TUNNEL])
         durch = np.array(T.schranke()[1])[:, :2]; durch = (durch[0::2] + durch[1::2]) / 2                                # Mitten der 13 Durchlaesse der Schranke
@@ -89,7 +103,7 @@ class Menge:
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
             fleck = np.clip(sum(np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br in flecken) * 1.35 - 0.35, 0.0, 1.0)   # unregelmaessige Gruppenflecken, dazwischen freies Pflaster (Rueckmeldung 17 c)
             dD = np.min([np.hypot(x - p[0], y - p[1]) for p in durch], 0)
-            r = (0.10 + 0.5 * np.exp(-dB / 12.0) + 0.9 * np.exp(-dT / 16.0)) * (0.003 + 0.997 * fleck ** 2.4) * np.where(y > 60, 0.7, 1.0) + 1.1 * np.exp(-dD / 5.0)   # Trauben an Toren und Durchlaessen
+            r = (0.10 + 0.5 * np.exp(-dB / 12.0) + 0.9 * np.exp(-dT / 16.0)) * (0.03 + 0.97 * fleck ** 2.0) * np.where(y > 60, 0.7, 1.0) + 1.1 * np.exp(-dD / 5.0)   # Trauben an Toren und Durchlaessen
             return np.where(T.in_halle(x, y), np.where((x - sa[0]) * sn[0] + (y - sa[1]) * sn[1] < T.KS[3], 0.32, 0.10 + 0.22 * fleck), r)   # Gedraenge in der Koeniglichen Halle (Staende)                                                    # im Schatten der Hallen steht und sitzt man gern
         MANN, FRAU, KIND, SITZ = (0, 1, 2, 3), (4, 5), 6, 7
         P, grp, typ_s, art, sitzt = [], [], [], [], []; ngr = 0
@@ -117,7 +131,7 @@ class Menge:
                     k = int(rng.integers(9, 18)); r = rng.uniform(1.5, 2.2); aa = rng.uniform(0, 6.28) + np.arange(k) * 6.28 / k * 0.8; hin = rng.random(k) < 0.45
                     dazu(np.concatenate([[cx], cx + np.where(hin, r * 0.72, r) * np.cos(aa)]), np.concatenate([[cy], cy + np.where(hin, r * 0.72, r) * np.sin(aa)]), m(1) + [SITZ if h_ else int(rng.choice(MANN)) for h_ in hin], "lehr")
         P = np.array(P); grp = np.array(grp); typ_s = np.array(typ_s); art = np.array(art); x, y = P[:, 0], P[:, 1]; dS = (x - sa[0]) * sn[0] + (y - sa[1]) * sn[1]
-        ok = T.hof_frei(x, y, 0.8) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0)) & (weg.query(P)[0] > (NSPUR - 1) / 2 * SPUR + 1.25 + STREU)               # die Wege bleiben als Gassen frei
+        ok = T.hof_frei(x, y, 0.8) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0)) & (lambda dq, iq: dq > weg_hw[iq] + RAND)(*weg.query(P))               # die Wege bleiben als Gassen frei
         if gasse is not None: ok &= gasse.query(P)[0] > GASSE
         import markt
         for mx, my, mr in list(meiden) + markt.halle()[3]: ok &= np.hypot(x - mx, y - my) > mr                           # Staende in der Koeniglichen Halle bleiben frei
@@ -142,7 +156,7 @@ class Menge:
         self.gr = np.where(kind, rng.uniform(0.60, 0.78, N), np.where(frau, rng.uniform(0.97, 1.03, N), rng.uniform(0.95, 1.04, N))); self.kenn = np.arange(1, N + 1, dtype=np.float32)
         self.w_v = self.r_v[self.w_ring]; v = np.abs(self.w_v)
         self.w_schritt = self.gr[:ng] * (0.55 + 0.75 * np.abs(v))                                                        # Weg je Doppelschritt
-        self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self.w_seit = rng.uniform(-0.10, 0.10, ng) + np.array(Wo); self._raeume()
+        self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self._raeume()
         self.netze = {}; self._plan = None
 
     def _naehe(self, idx=None):
@@ -155,16 +169,16 @@ class Menge:
         return d[:self.ng]
 
     def _raeume(self, frei=1.25):
-        """Gehende, die der Kamera naeher als 'frei' kaemen, auf ihrer Spur versetzen (in eine Luecke von mindestens 0,85 m)."""
+        """Gruppen, die der Kamera naeher als 'frei' kaemen, als Ganzes in ihrem Strom versetzen (in eine Luecke)."""
         if not self.fahrten: return
         for runde in range(40):
             zu = np.where(self._naehe() < frei)[0]
             if not len(zu): break
-            for i in zu:
-                L = self.ringe[self.w_ring[i]]["L"]; spur = np.where(self.w_ring == self.w_ring[i])[0]; spur = spur[spur != i]                                      # alle Spuren des Wegs: die Trupps sind seitlich versetzt
-                for k in range(1, 400):
-                    s = (self.w_s0[i] + (0.45 * k + 1.2 * runde) * (1 if k % 2 else -1)) % L; ab = np.abs((self.w_s0[spur] - s + L / 2) % L - L / 2)
-                    if ab.min() > 1.3: self.w_s0[i] = s; break
+            for g in np.unique(self.w_grp[zu]):
+                mi = np.where(self.w_grp == g)[0]; ri = self.w_ring[mi[0]]; rg = self.ringe[ri]; L = rg["L"]; an = np.where((self.w_ring == ri) & (self.w_grp != g))[0]
+                for k in range(1, 600):
+                    s = (self.w_s0[mi] + (0.6 * k + 1.5 * runde) * (1 if k % 2 else -1)) % L
+                    if _platz(s, self.w_o[mi], self.w_s0[an], self.w_o[an], L, rg["kmax"]): self.w_s0[mi] = s; break
         self.versetzt = int(runde)
 
     def _bodenspur(self):
@@ -180,7 +194,7 @@ class Menge:
         ng = self.ng; x = np.empty(self.n); y = np.empty(self.n); rot = np.empty(self.n); ph = np.zeros(self.n); amp = np.zeros(self.n)
         for ri, rg in enumerate(self.ringe):
             m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * t) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * M; i0 = np.floor(f).astype(int) % M; i1 = (i0 + 1) % M; u = (f - np.floor(f))[:, None]
-            p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = ((self.w_spur[m] - (NSPUR - 1) / 2) * SPUR + self.w_seit[m])[:, None]
+            p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = self.w_o[m][:, None]
             x[m] = p[:, 0] + nr[:, 0] * o[:, 0]; y[m] = p[:, 1] + nr[:, 1] * o[:, 0]; sg = np.sign(self.w_v[m]); rot[m] = np.arctan2(tg[:, 1] * sg, tg[:, 0] * sg)
         ph[:ng] = self.w_ph0 + 2 * math.pi * np.abs(self.w_v) * t / self.w_schritt; amp[:ng] = self.w_schritt / 4.0
         x[ng:] = self.s_p[:, 0]; y[ng:] = self.s_p[:, 1]; rot[ng:] = self.s_rot
