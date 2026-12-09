@@ -9,6 +9,7 @@ set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $
 B=claude/kaiphas-video; P=sarajevo-test/claude/kaiphas; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-ergebnis-kaiphas}
 SZ=${SZENE:?}; N=${TEILE:-12}; D=${DAUER:?}
 zeit() { echo "[$(( $(date +%s) - T0 )) s] $*"; }; zeit "START $(nproc) Kerne"
+( while sleep 30; do zeit "laeuft: $(tail -qn1 $W/aus/*/log.txt 2>/dev/null | tr '\n' ' ' | cut -c1-200)$(tail -n1 $W/apt.log 2>/dev/null | cut -c1-80)"; done ) &   # Lebenszeichen fuer den Verteiler, schon waehrend der Paketinstallation
 # Schneller Start (Rueckmeldung 32): keine empfohlenen Pakete (python3-pip zog sonst den ganzen Compiler nach), kein Mesa/LLVM, ffmpeg als fertiges
 # Programm ueber pip, kein zweites apt-get update (das erste lief im Mietbefehl); der Klon holt nur den einen Commit und nur den Projektordner.
 apt-get install -y -q --no-install-recommends python3-pip git openssh-client ca-certificates libegl1 libgl1 libopengl0 fonts-inter > $W/apt.log 2>&1; zeit "apt rc $?"
@@ -37,7 +38,6 @@ eine() {
   k=$SZ-$(printf %02d $i); schieben "$SZ Stueck $i" "$f" $k.mp4 $o/log.txt $k.log      # Kopieren erst in der Sperre, sonst nimmt ein fremder Commit die Datei mit
   echo "FERTIG Stueck $i ($a-$b s) $(tail -1 $o/log.txt) | $(( $(date +%s) - t )) s"
 }
-( while sleep 30; do zeit "laeuft: $(tail -qn1 $W/aus/*/log.txt 2>/dev/null | tr '\n' ' ' | cut -c1-200)"; done ) &   # Lebenszeichen fuer den Verteiler
 export -f eine schieben; export W P REPO Z SZ N D GIT_SSH_COMMAND
 # NUR="0 1 2": nur diese Stuecke (mehrere Maschinen teilen sich einen Lauf, jede mit eigenem ZIEL-Branch)
 { if [ -n "${NUR:-}" ]; then echo $NUR | tr ' ' '\n'; else seq 0 $((N - 1)); fi; } | xargs -P ${PAR:-$N} -I{} bash -c 'eine {}'
