@@ -8,10 +8,14 @@
 set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $W; T0=$(date +%s)
 B=claude/kaiphas-video; P=sarajevo-test/claude/kaiphas; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-ergebnis-kaiphas}
 SZ=${SZENE:?}; N=${TEILE:-12}; D=${DAUER:?}
-apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter > $W/apt.log 2>&1; echo "apt rc $?"
-pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography > $W/pip.log 2>&1; echo "pip rc $?"
-git clone -q --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/werkzeug && { [ -z "${STAND:-}" ] || git checkout -q $STAND; }) || { echo "FEHLER Klon"; exit 1; }
-echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc), $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>&1 | head -1)"
+zeit() { echo "[$(( $(date +%s) - T0 )) s] $*"; }; zeit "START $(nproc) Kerne"
+# Schneller Start (Rueckmeldung 32): keine empfohlenen Pakete (python3-pip zog sonst den ganzen Compiler nach), kein Mesa/LLVM, ffmpeg als fertiges
+# Programm ueber pip, kein zweites apt-get update (das erste lief im Mietbefehl); der Klon holt nur den einen Commit und nur den Projektordner.
+apt-get install -y -q --no-install-recommends python3-pip git openssh-client ca-certificates libegl1 libgl1 libopengl0 fonts-inter > $W/apt.log 2>&1; zeit "apt rc $?"
+pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography imageio-ffmpeg > $W/pip.log 2>&1; zeit "pip rc $?"
+command -v ffmpeg > /dev/null || ln -s "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; ffmpeg -version > /dev/null 2>&1 || { echo "FEHLER ffmpeg"; exit 1; }
+mkdir repo && (cd repo && git init -q && git remote add origin https://github.com/$REPO && git sparse-checkout set $P/code $P/data $P/werkzeug && git fetch -q --depth 1 --filter=blob:none origin ${STAND:-$B} && git checkout -q FETCH_HEAD) || { echo "FEHLER Klon"; exit 1; }
+zeit "Stand $(cd repo && git rev-parse HEAD), Klon fertig, $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>&1 | head -1)"
 mkdir -p /root/.ssh && chmod 700 /root/.ssh && python3 repo/$P/werkzeug/vast-schluessel.py /root/.ssh/render || { echo "FEHLER Schluessel"; exit 1; }
 unset RENDER_DEPLOY_SEED
 echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts
@@ -22,7 +26,7 @@ mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git 
 cd $W/repo/$P; python3 -c "import moderngl; c = moderngl.create_standalone_context(backend='egl'); print('GL', c.info['GL_RENDERER'], '|', c.info['GL_VERSION'])" 2>&1 | tail -2
 t=$(date +%s); python3 -X faulthandler code/$SZ.py sheet $W/erg/probe.jpg ${PROBE:-1} > $W/probe.log 2>&1; rc=$?
 if [ $rc -ne 0 ]; then echo "FEHLER Probe rc $rc"; tail -c 3000 $W/probe.log; cp $W/probe.log $W/erg/; schieben "Probe fehlgeschlagen"; echo ENDE; exit 1; fi
-echo "Probe ok nach $(( $(date +%s) - t )) s"; schieben "Probe"
+zeit "Probe ok nach $(( $(date +%s) - t )) s (erstes Bild)"; schieben "Probe"
 eine() {
   i=$1; t=$(date +%s); o=$W/aus/$(printf %02d $i); mkdir -p $o
   read a b < <(python3 -c "import math; n=round($D*30); s=math.ceil(n/$N); print(min(n,$i*s)/30, min(n,($i+1)*s)/30)")
@@ -33,6 +37,7 @@ eine() {
   k=$SZ-$(printf %02d $i); schieben "$SZ Stueck $i" "$f" $k.mp4 $o/log.txt $k.log      # Kopieren erst in der Sperre, sonst nimmt ein fremder Commit die Datei mit
   echo "FERTIG Stueck $i ($a-$b s) $(tail -1 $o/log.txt) | $(( $(date +%s) - t )) s"
 }
+( while sleep 30; do zeit "laeuft: $(tail -qn1 $W/aus/*/log.txt 2>/dev/null | tr '\n' ' ' | cut -c1-200)"; done ) &   # Lebenszeichen fuer den Verteiler
 export -f eine schieben; export W P REPO Z SZ N D GIT_SSH_COMMAND
 # NUR="0 1 2": nur diese Stuecke (mehrere Maschinen teilen sich einen Lauf, jede mit eigenem ZIEL-Branch)
 { if [ -n "${NUR:-}" ]; then echo $NUR | tr ' ' '\n'; else seq 0 $((N - 1)); fi; } | xargs -P ${PAR:-$N} -I{} bash -c 'eine {}'
