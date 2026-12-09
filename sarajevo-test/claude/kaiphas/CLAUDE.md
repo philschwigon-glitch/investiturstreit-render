@@ -32,6 +32,17 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 - Anti-Aliasing (Rückmeldung 32): Subpixel-Jitter (`JIT`, 4 Abtastungen je Bild, gleiche Zeit); Säulen und Pflaster tragen wie die Stufen eine
   Marke und werden ab wenigen Bildpunkten vereinfacht schattiert. Ziel unter 3 % je Fenster (`werkzeug/fenster.py`).
 - Vast (Rückmeldung 32): Klon-Limit 8 min, Fertig-Limit 18 min, Ersatz nur nach 3 min stillem Protokoll; Startzeit nennen.
+- Regieplan (Rückmeldung 33): keine Vollrender, bis die Probe-Suite besteht. Reihenfolge: Messen – globale Vorfilterung – Probe-Suite auf
+  Vast (2-s-Stücke, `TEILE=44`) – Kameraprüfung – erst dann Gestaltung. Jede fertige Probe sofort pushen. Prüfversionen in 1080p.
+- Flimmermaß (Rückmeldung 33): gültig ist nur `werkzeug/flimmer_ref.py` – Kandidat gegen eine Referenz mit mindestens 64 Abtastungen je
+  Bild, ohne Bewegungsausgleich, je Kachel 64×64 in 1080p; bestanden erst, wenn jede Kachel unter 3 % liegt. Probestücke dafür fast
+  verlustfrei (`CRF=4`), sonst misst man die Kompression. `flimmer_kachel.py` und `fenster.py` sind an Philipps Fundstellen blind.
+- Abtastung (Rückmeldung 33): regelmäßiges Unterpixel-Gitter (`JIT=16`, 4×4 je Renderpunkt), nie zufallsartige Versätze. Keine Einzelflicken
+  je Bauteil; reicht die globale Regel nicht, melden (Entscheidung über Blender), nicht eigenmächtig umbauen.
+- Kamera (Rückmeldung 33): mindestens 1,5 m Abstand zu jeder Fläche, Bahn mit stetiger Beschleunigung; vor jedem Commit an der Bahn
+  `python3 werkzeug/kamera.py [VIDEO]` (Wandabstand, Ruck, Nähte) zusätzlich zu `dreh.py`.
+- Auf dem Hof laufen alle (Rückmeldung 33, Q2); Ausnahme nur Händler und Opfernde mit sichtbarer Leerlaufbewegung. Einstieg 0–4 s lesbar
+  (Stadttor erkennbar, Belichtung weich über mindestens 1,5 s). Das ersetzt „30–40 % gehen“ für den Hof.
 - Niemand geht im Gleichschritt (Rückmeldung 31): eigene Schrittlänge und schwankendes Tempo je Mensch, Gewicht aufs Standbein.
 - Kaiphas steht am Südrand im Osten vor der Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
@@ -52,7 +63,7 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 32).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 33).
 
 ## Quellen: Gewichtung (Rückmeldungen 14, 15)
 - Maße und Lage: Josephus, Middot, Ritmeyer (Plan; BAR 15:6, 1989). Befunde in `quellen/faktencheck.md` D–F.

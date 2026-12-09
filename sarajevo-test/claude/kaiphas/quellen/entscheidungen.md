@@ -321,3 +321,12 @@ OFFEN: Außerhalb dieser Fenster liegen 6–16 s (3,5–7,7 %, Spitze 12–14 s)
 Bauteil, sondern die Menge: kleine, kontrastreiche Figuren, die bei 20–35 Bildpunkten Bodenbewegung je Bild durch die Bildpunkte ziehen
 (dazu die ferne Säulenreihe am Horizont). Nächster Schritt wäre: diese beiden Flüge noch langsamer oder höher, oder Figuren in der Ferne
 vereinfacht (ein Ton je Figur).
+
+## Rückmeldung 33 – Regieplan Schritte 1, 2, 4 (9.12.2026)
+- Maß: gültig ist `werkzeug/flimmer_ref.py` (Kandidat minus Referenz mit 64 Abtastungen, ohne Bewegungsausgleich). `flimmer_kachel.py`
+  (Bewegungsausgleich, Kantentoleranz) war an 48–50 s und 65–68 s blind und zählt nicht. Probestücke müssen fast verlustfrei sein (CRF 4):
+  mit CRF 15 maß dasselbe Stück 5,5 % statt 0,08 % (80–82 s) – das war Kompressionsrauschen.
+- Abtastung: 16 Abtastungen je Bild auf regelmäßigem 4×4-Unterpixel-Gitter (`JIT=16`), Lanczos-Verkleinerung. Zufallsartige Versätze
+  (Halton/Glockenkurve) verworfen. Fast verlustfrei gemessen: 66–68 s 1,44 %, 80–82 s 0,08 % (Grenze 3 %); übrige Stellen noch offen.
+- Kamera: `werkzeug/kamera.py` – Wandabstand mindestens 1,85 m (bestanden), 46 Ruck-Stellen offen, keine doppelten Bilder.
+- Alle Werte und Karten: `ausgabe/eichung-33/`.

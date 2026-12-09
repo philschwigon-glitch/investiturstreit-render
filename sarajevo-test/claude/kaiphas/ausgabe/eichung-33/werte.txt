@@ -31,3 +31,24 @@ REFERENZMASS (Regie zu 2ea9f16): werkzeug/flimmer_ref.py, Normalrender 76c3eed g
 66-68 s  schlimmste Kachel 10.96 % bei x 512, y 704 | Kacheln ueber 3 %: 44 von 480 | Mittel 1.028 %
 => Das bewegungsausgeglichene Mass (oben) war bei 48-50 und 65,5-67,5 s blind (Kantentoleranz). BESTANDEN zaehlt nur nach dem Referenzmass.
 Karten: ref-76c3eed-{52,64,66}.jpg
+
+KANDIDAT 5e1a96b (16 Abtastungen, regelmaessiges 4x4-Gitter) gegen Referenz mit 64 Abtastungen (8x8), flimmer_ref.py, SCHWELLE 6:
+Stuecke mit CRF 15 (Kompressionsrauschen enthalten - NICHT massgeblich):
+   Zeit      alt (4, 76c3eed)        16 Gitter             36 Gitter
+   4- 6 s    5.93 % (66 Kacheln)     6.13 % (43)           7.14 % (69)
+  20-22 s   15.95 % (33)            10.44 % (13)           6.87 % (7)
+  30-32 s    2.04 % (0)              0.91 % (0)            -
+  52-54 s   15.28 % (85)             8.54 % (12)          17.11 % (25)
+  64-66 s   14.65 % (41)             3.67 % (3)            5.12 % (8)
+  66-68 s   18.23 % (74)             4.83 % (11)           8.19 % (26)
+  80-82 s    9.44 % (92)             5.53 % (24)           6.88 % (43)
+Fast verlustfrei (CRF 4, Kandidat und Referenz) - MASSGEBLICH:
+  66-68 s    1.44 % (0 Kacheln ueber 3 %)   BESTANDEN
+  80-82 s    0.08 % (0 Kacheln)             BESTANDEN
+  (4-6, 20-22, 52-54, 64-66 s mit CRF 4 noch offen.)
+Einzelbild 66,5 s unkomprimiert: 16 gegen 64 Abtastungen mittlerer Unterschied 0,16 Graustufen (im CRF-15-Video 1,0).
+Verworfen: zufallsartige Versaetze (Glockenkurve, 12 je Bild; f710469) - gegen eigene 48er-Referenz 10,5 % bei 66-68 s.
+Renderzeit je 2-s-Stueck auf einer RTX 4090 (16 Abtastungen): 80-180 s (Totale, Hof) bis 400-740 s (Einflug, innerer Bezirk);
+64 Abtastungen: 290-1800 s. Maschine etwa 0,35-0,38 USD/h.
+Kamerapruefung (werkzeug/kamera.py, 76c3eed): kleinster Wandabstand 1,85 m (26,7 s) - bestanden; Ruck: 46 Stellen ueber den Grenzen
+(u. a. 3,6-4,0 s 16 m/s2, 28,9-29,3 s, 38,7-39,7 s, 44,4-45,1 s, 64,1-65,2 s, 81,4-82,2 s) - offen; 2628 Bilder, keine doppelten.
