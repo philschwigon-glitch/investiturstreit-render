@@ -157,6 +157,9 @@ class Szene:
         z.p_blick = ost[np.argmin(np.abs(ost[:, 1] - (KY + 30)))]; z.p_ende = ost[np.argmin(np.abs(ost[:, 1] - (KY + 8)))]; z._bau_fahrten(); return z
 
     def _bau_fahrten(self):
+        _e = [-100.0, -357.0, 72.0, -15.0, -235.0, 8.0]; _p0 = np.array(_e[:3]); _z0 = np.array(_e[3:6]); _p3 = np.array((-144 + DX, -233, 47.0)); _z3 = np.array((-80 + DX, -150, 0.0))
+        def _lp(u, a_, b_): return tuple(a_ + (b_ - a_) * u)
+        EINSTIEG = [(-1.0, _lp(-0.22, _p0, _p3), tuple(_z0), 58), (0.0, tuple(_p0), tuple(_z0), 58), (2.15, _lp(0.5, _p0, _p3), _lp(0.45, _z0, _z3), 53)]
         """PS1 und PS4 als je ein Zug ohne Schnitt (Zeiten = Tonzeit)."""
         x0, y0 = TOR; zs = stadt2.strasse_ort(np.array([0.0, 3.0, 11.0, 21.0]))[2]                                  # Trittflaeche unter der Kamera (Strasse beginnt 7 m vor der Tormitte)
         kd = np.array([math.cos(H.K_ANG), math.sin(H.K_ANG)]); vor = (KX + kd[0] * 9, KY + kd[1] * 9, 1.5)
@@ -200,15 +203,13 @@ class Szene:
             w = u * u * u * (u * (6 * u - 15) + 10); e_ = hb * (1 - u) + ha * u; d_ = (math.sin((1 - w) * om) * dk_ + math.sin(w * om) * dp_) / math.sin(om)
             hoch.append((26.7 + 2.6 * u, tuple(e_), tuple(e_ + d_ * 14.0), 36 - 14 * w))
         self.ps1 = Fahrt([
-            # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
+            # Einstieg ohne Vorlauf (Rueckmeldung 29, M1; Rueckmeldung 34): Bild 1 ist schon im Flug, weit zurueck und hoch - Suedmauer mit beiden Hulda-Toren, Suedtreppe, die ganze Koenigliche Halle
             # Rueckmeldung 33, Q3: der Steigflug zur Dachkante 40 % kuerzer und entsprechend langsamer (um 12 statt 20 m/s), ruhiger Einstieg
-            (-1.0, (-171.6 + DX, -282.8, 41.0), (-66 + DX, -244, -2), 48),                  # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
-            (0.0, (-165.6 + DX, -271.4, 41.0), (-66 + DX, -244, -4), 48),                   # "Monday morning": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
-            (2.0, (-156 + DX, -252.8, 45.2), (-58 + DX, -215, 2), 47),                      # "temple ... Jerusalem": langsam ueber die Halle
-            (3.74, (-144 + DX, -233, 47.0), (-80 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
-            (5.2, (-127 + DX, -212, 32.0), (-98 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
-            (6.6, (-113 + DX, -198, 13.0), (-84 + DX, -170, 1.5), 50),                       # Blick nach links vom Dachrand weg: keine Posten gross im Bild vor "roofs"
-            (7.8, (-103 + DX, -190.5, 4.8), (-66 + DX, -172, 1.6), 50),                     # "pilgrims": in Kopfhoehe, jetzt langsam (unter 5 m/s)
+            *EINSTIEG,
+            (4.5, (-144 + DX, -233, 47.0), (-80 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
+            (5.65, (-127 + DX, -212, 32.0), (-98 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
+            (6.95, (-113 + DX, -198, 13.0), (-84 + DX, -170, 1.5), 50),                       # Blick nach links vom Dachrand weg: keine Posten gross im Bild vor "roofs"
+            (7.95, (-103 + DX, -190.5, 4.8), (-66 + DX, -172, 1.6), 50),                     # "pilgrims": in Kopfhoehe, jetzt langsam (unter 5 m/s)
             (9.0, (-97 + DX, -187.0, 2.6), (-50 + DX, -165, 1.8), 50),
             (10.2, (-91 + DX, -183, 3.6), (22, -120, 5), 49),                               # steigt, Blick nach Nordosten: dort landen die Boegen (Herkunft der Pilger)
             (11.6, (10, -181.5, 9.0), (40, -115, 5), 47),
@@ -348,7 +349,7 @@ class Szene:
         vx, vy = getattr(self, "versatz", (0.0, 0.0))
         cam_o = copy.copy(cam)                         # Einblendungen haengen an der UNVERSETZTEN Kamera (Rueckmeldung 33): sonst sitzt ein Schild je Abtastung woanders und zittert
         if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
-        o = Overlay(cam_o); fade = mix(0.38, 1.0, ease(ramp(t, 0.0, 1.6))) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
+        o = Overlay(cam_o); fade = mix(0.75, 1.0, ease(ramp(t, 0.0, 0.6))) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
         if kammer:
             if ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), wache=True)
             else: self.ka.draw(cam, ta, auf=0.16, licht=ramp(ta, 63.16, 63.26) * (1.0 + 0.7 * pulse(ta, 63.16, 63.5, 0.1, 0.5)))   # Schlag 3: die Lampe wird auf dressed entzuendet (Ant. 18,93)
