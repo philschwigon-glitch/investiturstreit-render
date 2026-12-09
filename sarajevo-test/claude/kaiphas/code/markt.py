@@ -109,10 +109,10 @@ def halle(seed=3, lose=()):
             x, y = w(s + (q - (k - 1) / 2) * 0.72 + rng.uniform(-0.12, 0.12), d - rng.uniform(1.15, 1.6))
             I.put(g, G.pilger(nr + q, arme=((0.6, 0.5, 0.05), (0.2, 0.3, 0.05)) if q % 2 == 0 else ((0.2, 0.2, 0.05), (0.2, 0.2, 0.05)), nod=0.12, fein=1), x, y, 0, nord + rng.normal(0, 0.25)); meiden.append((x, y, 0.7))
     for j in range(2, 38):
-        s, d, th = _ort(j); x, y = w(s, d); I.put(g, wechslertisch(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.5)); kunden(s, d, int(rng.integers(1, 4)), 800 + 5 * j)
-        x, y = w(s + 3.2, d + 0.15); I.put(g, taubenstand(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.6)); kunden(s + 3.2, d - 0.2, int(rng.integers(0, 3)), 1000 + 5 * j)
+        s, d, th = _ort(j); x, y = w(s, d); I.put(g, wechslertisch(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.5)); kunden(s - (0.9 if j == 12 else 0.0), d, 1 if j == 12 else int(rng.integers(1, 4)), 800 + 5 * j)
+        x, y = w(s + 3.2, d + 0.15); I.put(g, taubenstand(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.6)); kunden(s + 3.2, d - 0.2, 0 if j in (12, 13) else int(rng.integers(0, 3)), 1000 + 5 * j)   # die Kaefige vor der Kamera bleiben frei im Blick
         xk, yk = w(s + 1.45, d + 0.5); I.put(g, korb(), xk, yk, 0)
-        sm = s + 1.6; art = ("lamm", "rind", "schaf")[j % 3]; s0, s1, d0, d1 = sm - 3.1, sm + 3.1, T.KS[1] + 1.3, T.KS[1] + 5.0                # Pferch an Pferch am Suedrand
+        sm = s + 1.6; art = ("rind", "schaf", "lamm")[j % 3]; s0, s1, d0, d1 = sm - 3.1, sm + 3.1, T.KS[1] + 1.3, T.KS[1] + 5.0                # Pferch an Pferch am Suedrand
         for (sa, sb, da, db) in ((s0, s1, d0, d0 + 0.08), (s0, s1, d1 - 0.08, d1), (s0, s0 + 0.08, d0, d1), (s1 - 0.08, s1, d0, d1)):
             for z in (0.45, 0.95): T.band(g, "S", da, db, z, z + 0.10, HOLZ, sa, sb)
         for ss in np.linspace(s0, s1, 5):
@@ -122,8 +122,8 @@ def halle(seed=3, lose=()):
             x, y = w(rng.uniform(s0 + 0.7, s1 - 0.7), rng.uniform(d0 + 1.0, d1 - 0.5)); gr = dict(lamm=rng.uniform(0.55, 0.66), schaf=rng.uniform(0.85, 1.0), rind=rng.uniform(0.9, 1.0))[art]
             (rinder if art == "rind" else schafe).append((x, y, 0, gr, 1, 1, 1, rng.uniform(0, 6.28)))
         x, y = w(sm, (d0 + d1) / 2); meiden.append((x, y, 3.9))
-        x, y = w(s1 - 0.6, d1 + 0.5); I.put(g, G.pilger(400 + j, arme=((0.3, 0.3, 0.05), (0.9, 0.6, 0.05)), fein=1), x, y, 0, th + math.pi); meiden.append((x, y, 0.7))   # Haendler am Pferch
-        if j % 2: x, y = w(sm - 1.2, d1 + 0.6); I.put(g, G.pilger(1400 + j, fein=1), x, y, 0, th + rng.normal(0, 0.3)); meiden.append((x, y, 0.7))                         # Kaeufer am Pferch
+        x, y = w(s1 - 0.6, d1 + 0.5 if j not in (10, 11, 12) else d0 + 0.6); I.put(g, G.pilger(400 + j, arme=((0.3, 0.3, 0.05), (0.9, 0.6, 0.05)), fein=1), x, y, 0, th + math.pi); meiden.append((x, y, 0.7))   # Haendler am Pferch
+        if j % 2 and j not in (13, 15): x, y = w(sm - 1.2, d1 + 0.6); I.put(g, G.pilger(1400 + j, fein=1), x, y, 0, th + rng.normal(0, 0.3)); meiden.append((x, y, 0.7))                         # Kaeufer am Pferch
     for i in range(41):                                                                                                                # Menschen sitzen an den Saeulen (Vorlage: Referenzbilder 06, 07)
         for d, seite in ((T.KS[1], -1), (T.KS[3], -1)):
             if rng.random() > 0.38: continue
@@ -132,7 +132,8 @@ def halle(seed=3, lose=()):
                 x, y = w(sc + (q - 1) * 0.75 + rng.uniform(-0.1, 0.1), d + seite * (1.25 + rng.uniform(0, 0.25))); wn = math.atan2(n[1], n[0]) * seite + rng.normal(0, 0.5)
                 I.put(g, G.pilger(600 + i * 7 + q + int(d * 10), sitz=0.10 if rng.random() < 0.7 else 0.40, nod=rng.uniform(-0.1, 0.15), fein=1), x, y, 0, wn); meiden.append((x, y, 0.8))
     s, d, th = _ort(12)                                                                                                                # Lichtung vor dem Stand, der nah gezeigt wird
-    for ds in np.arange(-5.0, 24.0, 2.2): x, y = w(s + ds, d - 3.3); meiden.append((x, y, 1.5))                                        # der Gang in der Blickachse bleibt frei, das Gedraenge steht an den Staenden
+    for ds in np.arange(-5.0, 24.0, 2.2): x, y = w(s + ds, d - 3.3); meiden.append((x, y, 1.5))
+    for ds in (2.0, 4.5, 7.0, 9.5, 12.0): x, y = w(s + ds, d - 5.2); meiden.append((x, y, 1.6))                                         # freier Blick auf den Schafpferch                                        # der Gang in der Blickachse bleibt frei, das Gedraenge steht an den Staenden
     return g, np.array(schafe, np.float32), np.array(rinder, np.float32), meiden
 
 

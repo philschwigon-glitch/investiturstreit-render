@@ -29,8 +29,8 @@ class S:
     def _oelberg(self, hx, hy):
         """Totale vom Hang des Oelbergs: Ostmauer ueber dem Kidrontal, darueber das Haus mit der Goldfront zur Kamera."""
         import berg as B
-        x, y = 470.0, hy - 150.0; z = float(B.hoehe(np.array([x]), np.array([y]))[0]) + 13.0
-        return cam_fest((x, y, z), (hx + 40, hy + 10, 4), 33, 5.0, 12000)
+        x, y = 820.0, hy - 120.0; z = float(B.hoehe(np.array([x]), np.array([y]))[0]) + 34.0
+        return cam_fest((x, y, z), (hx + 60, hy, 0), 24, 5.0, 12000)
 
     def _sued(self):
         """Vor der Schranke im Suedhof: Soreg mit Durchlass und Warntafeln, zwoelf Stufen, Chel, Suedtore, dahinter das Haus."""
@@ -39,8 +39,8 @@ class S:
 
     def _halle(self):
         import markt
-        a, b, u, n, lg = T._kante("S"); s0, d0, _ = markt._ort(12); e = a + u * (s0 - 3.6) + n * (d0 - 2.9); z = a + u * (s0 + 26) + n * (d0 - 2.6)
-        return cam_fest((e[0], e[1], 1.66), (z[0], z[1], 1.05), 64, 0.3, 6000)
+        a, b, u, n, lg = T._kante("S"); s0, d0, _ = markt._ort(12); e = a + u * (s0 - 3.4) + n * (d0 - 3.6); z = a + u * (s0 + 22) + n * (d0 - 4.6)
+        return cam_fest((e[0], e[1], 1.72), (z[0], z[1], 0.9), 66, 0.3, 6000)
 
     def frame(self, t):
         R, h = self.R, self.h; cam = self.cams[int(t) % len(self.cams)]; tt = 9.67; R.lights = []; R.time = tt; h.setze_blick(0.0); h._lf = []; h._tr = h._treppe(tt)

@@ -44,17 +44,17 @@ def _resample(P, ds):
 
 def _schlenker(x, y):
     """Sanfte Verbiegung aller Wege (bis rund 4 m, Wellen von 50-90 m): kein Weg ist schnurgerade, ineinander liegende Wege kreuzen sich nicht."""
-    return np.stack([2.6 * np.sin(y * 0.071 + 0.9) + 1.3 * np.sin(y * 0.117 + x * 0.031), 2.6 * np.sin(x * 0.063 + 2.2) + 1.3 * np.sin(x * 0.109 - y * 0.027 + 1.0)], 1)
+    return np.stack([4.6 * np.sin(y * 0.071 + 0.9) + 2.2 * np.sin(y * 0.117 + x * 0.031), 4.6 * np.sin(x * 0.063 + 2.2) + 2.2 * np.sin(x * 0.109 - y * 0.027 + 1.0)], 1)   # staerker geschwungen (Rueckmeldung 21)
 
 
 # Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
 # (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
-WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 25, 32, 39, 46)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 8, 16, 24, 32, 40)] +
+WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 32, 46)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 16, 32)] +     # weit auseinander: dazwischen bleibt Pflaster frei (Rueckmeldung 21)
         [(-122, 101, -76, 81), (-128, 105.5, -82, 87.5)])
 
 
 class Menge:
-    def __init__(self, R, n=13000, seed=11, anteil=0.36, fahrten=(), meiden=(), wege=WEGE):
+    def __init__(self, R, n=13000, seed=11, anteil=0.31, fahrten=(), meiden=(), wege=WEGE):
         """fahrten: [(Fahrt, t0, t1)] – Kamerafahrten, deren Bodenspur (Auge unter 4 m) frei bleibt. meiden: [(x, y, radius)]."""
         self.R = R; n = int(os.environ.get("MENGE_N", n)); rng = np.random.default_rng(seed); self.fahrten = list(fahrten)
         # ---- Wege
@@ -70,12 +70,12 @@ class Menge:
             quote = int(round(ng * rg["L"] / Lsum)); gr_ = []
             while sum(gr_) < quote: gr_.append(int(rng.choice((1, 2, 3), p=(0.42, 0.33, 0.25))))
             gr_[-1] -= sum(gr_) - quote; gr_ = [g_ for g_ in gr_ if g_ > 0]; m_ = len(gr_)
-            lu = np.where(rng.random(m_) < 0.84, rng.uniform(0.0, 0.12, m_), rng.exponential(1.0, m_) * rng.choice((1.0, 7.0), m_, p=(0.55, 0.45))); frei = rg["L"] - 1.15 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
+            lu = rng.exponential(1.0, m_) * rng.choice((1.0, 3.5), m_, p=(0.7, 0.3)); frei = rg["L"] - 1.15 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
             s0 = np.cumsum(1.15 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
             for sp, g_ in zip(s0, gr_):
                 spuren = rng.permutation(NSPUR)[:g_]; Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
         self.w_ring = np.array(Wr); self.w_spur = np.array(Wj); self.w_s0 = np.array(Ws); ng = len(self.w_s0)
-        self.r_v = rng.uniform(0.62, 0.98, len(self.ringe)) * np.where(np.isin(np.arange(len(self.ringe)), (2, 9)), -1.0, 1.0)      # die meisten rechts herum (Middot 2,2), zwei Wege gegenlaeufig
+        self.r_v = rng.uniform(0.62, 0.98, len(self.ringe)) * np.where(np.isin(np.arange(len(self.ringe)), (2, 5)), -1.0, 1.0)      # die meisten rechts herum (Middot 2,2), zwei Wege gegenlaeufig
         # ---- Stehende: Familien, Paare, Einzelne, Trauben, Lehrkreise, Sitzende. Dichte waechst zu den Toren und zum Heiligtum, Schattensucher in den Hallen.
         weg = cKDTree(np.concatenate([r["P"] for r in self.ringe])); spur = self._bodenspur(); gasse = cKDTree(spur) if len(spur) else None
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
