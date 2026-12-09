@@ -196,6 +196,19 @@ TORE_X = tuple(AZ_W + 187 * E * f for f in (0.13, 0.60, 0.83))    # drei Tore je
 FENSTER = (0.16, 0.14, 0.12)
 
 
+SCHATTEN = (0.40, 0.38, 0.35)
+
+
+def _quader(g, p, q, aus, za, zb, seed, ton=MARMOR, vor=0.02, lage=2 * E):
+    """Quaderhaut vor einer glatten Wand (eigene Koordinaten des Bezirks): Lagen von zwei Ellen, Bloecke mit Randschlag und Spiegel wie an der
+    Stuetzmauer, aber ohne Ruecksprung und mit wenig Streuung im Ton (weisser Stein). aus = Aussenrichtung (x, y). Fugenbild ANNAHME."""
+    p, q = np.array(p, float), np.array(q, float); o = np.array(aus, float); u = q - p
+    if np.linalg.norm(u) < 0.6 or zb - za < 0.8: return
+    if -u[1] * o[0] + u[0] * o[1] < 0: p, q = q, p
+    p, q = p + o * vor, q + o * vor
+    B.quadermauer(g, p, q, lambda x, y: za + 1.5 + lage, zb, np.random.default_rng(abs(int(seed)) + 1), lage_h=lage, block=(1.4, 3.4), ton=ton, ruecksprung=0.0, streu=0.022)
+
+
 def _lbox(g, x0, x1, y0, y1, z0, z1, col, emi=0.0):
     g.box((min(x0, x1), min(y0, y1), z0), (max(x0, x1), max(y0, y1), z1), col, emi)
 
@@ -222,12 +235,19 @@ def _torhaus(g, mitte, f, s, achse, z0, z1=None, breit=15 * E, hoch=30 * E, haus
     bx(-hw, -hb, 0, T, z0 - 3.0, zc, MARMOR); bx(hb, hw, 0, T, z0 - 3.0, zc, MARMOR); bx(-hb, hb, 0, T, z0 + hoch, zc, MARMOR)          # Pfeiler, Sturz
     bx(-hw - 0.45, hw + 0.45, -0.45, T + 0.45, zc, zc + 0.7, WEISS)                                                                    # Gesims
     bx(-hw + 1.0, hw - 1.0, 1.0, T - 1.0, zc + 0.7, zt, MARMOR); bx(-hw + 0.6, hw - 0.6, 0.6, T - 0.6, zt, zt + 0.6, WEISS)             # Obergeschoss, Kranz
+    def Q(a0, d0, a1, d1, za, zb, od, oa=0.0):                                                                                          # Quaderhaut; od/oa = Aussenrichtung in (d, a)
+        o = P(oa, od, 0); m = P(0, 0, 0); _quader(g, P(a0, d0, 0)[:2], P(a1, d1, 0)[:2], (o[0] - m[0], o[1] - m[1]), za, zb, int(abs(mitte) * 7 + abs(f) * 3 + a0 * 5 + d0 + za))
+    for sa in (-1, 1):
+        Q(sa * (hb + 1.4), 0, sa * hw, 0, z0, z0 + hoch + 1.5, -1); Q(sa * hw, 0, sa * hw, min(T, 4.0), z0, zc, 0, sa)
+        bx(sa * hb, sa * (hb - 0.04), 0.3, T, z0, z0 + hoch, SCHATTEN)                                                                  # Laibung im Schatten
+    Q(-hw, 0, hw, 0, z0 + hoch + 1.5, zc, -1); Q(-hw + 1.0, 1.0, hw - 1.0, 1.0, zc + 0.7, zt, -1); bx(-hb, hb, 0.3, T, z0 + hoch - 0.06, z0 + hoch, SCHATTEN)
+    bx(-hw + 0.6, hw - 0.6, 0.6, 0.95, zt + 0.6, zt + 1.5, WEISS); bx(-hw + 0.6, -hw + 0.95, 0.6, T - 0.6, zt + 0.6, zt + 1.5, WEISS); bx(hw - 0.95, hw - 0.6, 0.6, T - 0.6, zt + 0.6, zt + 1.5, WEISS)   # Brustwehr
     for sa in (-1, 1): bx(sa * hb, sa * (hb + 1.0), -0.28, 0.0, z0, z0 + hoch + 1.0, WEISS)                                             # Gewaende
     bx(-hb - 1.0, hb + 1.0, -0.28, 0.0, z0 + hoch, z0 + hoch + 1.0, WEISS); bx(-hb - 1.4, hb + 1.4, -0.45, 0.0, z0 + hoch + 1.0, z0 + hoch + 1.5, WEISS)
-    for d, e in ((-0.04, 0.0), (T, T + 0.04)):                                                                                          # kleine Fenster aussen und innen
+    for d, e in ((-0.11, 0.0), (T, T + 0.04)):                                                                                          # kleine Fenster aussen und innen
         for sa in (-1, 1):
             for zf in (z0 + 0.42 * hoch, z0 + 0.80 * hoch): bx(sa * (hb + hw) / 2 - 0.35, sa * (hb + hw) / 2 + 0.35, d, e, zf, zf + 0.8, FENSTER)
-    for d, e in ((0.96, 1.0), (T - 1.0, T - 0.96)):
+    for d, e in ((0.89, 1.0), (T - 1.0, T - 0.96)):
         for a in np.linspace(-hw + 3.0, hw - 3.0, 4): bx(a - 0.35, a + 0.35, d, e, (zc + zt) / 2 - 0.1, (zc + zt) / 2 + 0.8, FENSTER)
     for k in range(stufen): bx(-hb - 1.2, hb + 1.2, -(stufen - k) * 0.34, 0.0, z0 - 1.0 - 2.0, z0 - 1.0 + (k + 1) * 0.2, STEIN_D)       # Stufen vom Hel zur Schwelle
     if z1 > z0 + 0.05:                                                                                                                  # Treppe im Torraum hinauf zum inneren Hof
@@ -258,11 +278,13 @@ def _kammern(g, x0, x1, s, top, tore):
         if q - p < 0.5: continue
         _lbox(g, p, q, s * BR, s * BRA, 0.0, zc, MARMOR); _lbox(g, p - 0.2, q + 0.2, s * (BR - 0.3), s * (BRA + 0.35), zc, zc + 0.6, WEISS)
         _lbox(g, p, q, s * BR, s * (BRA - 0.9), zc + 0.6, top, MARMOR); _lbox(g, p - 0.2, q + 0.2, s * (BR - 0.3), s * (BRA - 0.6), top, top + 0.5, WEISS)
+        _quader(g, (p, s * BRA), (q, s * BRA), (0, s), 0.0, zc, int(p * 3 + s)); _quader(g, (p, s * (BRA - 0.9)), (q, s * (BRA - 0.9)), (0, s), zc + 0.6, top, int(p * 5 + s))
+        _lbox(g, p, q, s * (BRA - 1.3), s * (BRA - 0.95), top + 0.5, top + 1.5, WEISS)                                                    # Brustwehr
         n = max(1, int((q - p) / 5.2))
         for i in range(n):
             x = p + (q - p) * (i + 0.5) / n
-            for zf in (Z_HEL + 2.2, Z_HEL + (zc - Z_HEL) * 0.62): _lbox(g, x - 0.33, x + 0.33, s * BRA, s * (BRA + 0.04), zf, zf + 0.75, FENSTER)
-            _lbox(g, x - 0.33, x + 0.33, s * (BRA - 0.9), s * (BRA - 0.86), (zc + top) / 2, (zc + top) / 2 + 0.75, FENSTER)
+            for zf in (Z_HEL + 2.2, Z_HEL + (zc - Z_HEL) * 0.62): _lbox(g, x - 0.33, x + 0.33, s * BRA, s * (BRA + 0.11), zf, zf + 0.75, FENSTER)
+            _lbox(g, x - 0.33, x + 0.33, s * (BRA - 0.9), s * (BRA - 0.79), (zc + top) / 2, (zc + top) / 2 + 0.75, FENSTER)
         if i % 3 == 1: pass
 
 
@@ -290,6 +312,8 @@ def bezirk():
             if b - a > 1.0: _lbox(g, a, b, sy * (BR - 4.3), sy * BR, Z_PRI + 7.6, Z_PRI + 8.3, WEISS); _lbox(g, a, b, sy * (BR - 4.5), sy * (BR - 4.1), Z_PRI + 8.3, Z_PRI + 8.9, WEISS)
             pos = m + 15 * E + 0.2
     _wand(g, W, -BRA, W, BRA, 0.0, top); _lbox(g, W - 1.6, W + 1.6, -BRA - 0.3, BRA + 0.3, top, top + 0.5, WEISS)
+    _quader(g, (W - 1.3, -BRA), (W - 1.3, BRA), (-1, 0), 0.0, top, 11); _lbox(g, W - 1.3, W - 0.95, -BRA, BRA, top + 0.5, top + 1.5, WEISS)
+    for sy in (-1, 1): _quader(g, (F + 1.3, sy * 15 * E), (F + 1.3, sy * BRA), (1, 0), 0.0, top - 2.0, 13 + sy)
     _wand(g, F, -BRA, F, BRA, 0.0, top - 2.0, [(0.0, 30 * E - 0.4)]); _torhaus(g, 0.0, F + 3 * E, -1, "x", Z_HEL, Z_FRAU, tiefe=20 * E, saeulen=False, stufen=0)      # Osttor des Frauenhofs
     for sy in (-1, 1): _lbox(g, F - 1.6, F + 1.6, sy * 15 * E, sy * (BRA + 0.3), top - 2.0, top - 1.5, WEISS)
     # Nikanortor (korinthische Bronze, 50 Ellen hoch, Tueren 40; Bell. 5,201.204), 15 halbrunde Stufen (Middot 2,5)
@@ -367,17 +391,21 @@ def tempelhaus(g):
     for k in range(3):
         r = k * 0.45; za, zb = zh + k * hg, zh + (k + 1) * hg
         _lbox(g, HAUS_W + r, xr, -rb + r, rb - r, za, zb, W)
+        for sy in (-1, 1): _quader(g, (HAUS_W + r + 1.3, sy * (rb - r)), (xr, sy * (rb - r)), (0, sy), za, zb - 1.25, 20 + k * 2 + sy, W)
+        _quader(g, (HAUS_W + r, -rb + r + 1.3), (HAUS_W + r, rb - r - 1.3), (-1, 0), za, zb - 1.25, 29 + k, W)
         _lbox(g, HAUS_W + r - 0.55, xr, -rb + r - 0.55, rb - r + 0.55, zb - 0.75, zb, W); _lbox(g, HAUS_W + r - 0.3, xr, -rb + r - 0.3, rb - r + 0.3, zb - 1.25, zb - 0.75, schatten)   # Gesims mit Schattenfuge
         for i in range(15):
             x = HAUS_W + r + 2.0 + (xr - HAUS_W - r - 3.0) * (i + 0.5) / 15
-            for sy in (-1, 1): _lbox(g, x - 0.22, x + 0.22, sy * (rb - r), sy * (rb - r + 0.04), za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
+            for sy in (-1, 1): _lbox(g, x - 0.22, x + 0.22, sy * (rb - r), sy * (rb - r + 0.11), za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
         for i in range(8):
-            y = (-rb + r + 2.0) + (2 * rb - 2 * r - 4.0) * (i + 0.5) / 8; _lbox(g, HAUS_W + r - 0.04, HAUS_W + r, y - 0.22, y + 0.22, za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
+            y = (-rb + r + 2.0) + (2 * rb - 2 * r - 4.0) * (i + 0.5) / 8; _lbox(g, HAUS_W + r - 0.11, HAUS_W + r, y - 0.22, y + 0.22, za + hg * 0.38, za + hg * 0.38 + 1.5, FENSTER)
         for (x, y) in ((HAUS_W + r, -rb + r), (HAUS_W + r, rb - r)): _lbox(g, x - 0.25, x + 1.3, y - 0.25 if y < 0 else y - 1.3, y + 1.3 if y < 0 else y + 0.25, za, zb - 1.25, W)   # Ecklisenen
     r = 0.9; _lbox(g, HAUS_W + r, xr, -rb + r, rb - r, zl - 1.2, zl, W)
     for (a, b, c, d) in ((HAUS_W + r, xr, -rb + r, -rb + r + 0.5), (HAUS_W + r, xr, rb - r - 0.5, rb - r), (HAUS_W + r, HAUS_W + r + 0.5, -rb + r, rb - r)): _lbox(g, a, b, c, d, zl, zl + 1.3, W)   # Bruestung der Kammerdaecher
     # Oberbau: schmaler, 40 Ellen hoeher; Lisenen, Gebaelk, Bruestung
     _lbox(g, xo, xr, -ob, ob, zl - 1.0, dach, W)
+    for sy in (-1, 1): _quader(g, (xo, sy * ob), (xr, sy * ob), (0, sy), zl + 1.3, dach - 4.5 * E, 50 + sy, W)
+    _quader(g, (xo, -ob), (xo, ob), (-1, 0), zl + 1.3, dach - 4.5 * E, 53, W)
     for x in np.linspace(xo, xr - 3 * E, 6):
         for sy in (-1, 1): _lbox(g, x, x + 3 * E, sy * ob, sy * (ob + 0.4), zl, dach - 4.5 * E, W)
     for y in np.linspace(-ob, ob - 3 * E, 3): _lbox(g, xo - 0.4, xo, y, y + 3 * E, zl, dach - 4.5 * E, W)
@@ -386,6 +414,7 @@ def tempelhaus(g):
     # Front: Baukoerper 100 x 100 Ellen mit Oeffnung
     op, oh = 10 * E, 40 * E; wd = 5 * E; iw = 20 * E                                                # Oeffnung der Vorhalle 40 x 20 Ellen (Middot 3,7)
     _lbox(g, xr, xf, -hb, -iw, zh, dach, W); _lbox(g, xr, xf, iw, hb, zh, dach, W)
+    for sy in (-1, 1): _quader(g, (xr, sy * hb), (xf, sy * hb), (0, sy), zh, dach, 40 + sy, W); _quader(g, (xr, sy * rb), (xr, sy * hb), (-1, 0), zh, dach, 43 + sy, W)
     _lbox(g, xf - wd, xf, -iw, -op, zh, dach, W); _lbox(g, xf - wd, xf, op, iw, zh, dach, W); _lbox(g, xf - wd, xf, -op, op, zh + oh, dach, W)
     _lbox(g, xr, xf - wd, -iw, iw, zh + 80 * E, dach, W); _lbox(g, xr, xr + 6 * E, -iw, iw, zh, zh + 80 * E, W)
     # Inneres der Vorhalle: Wand um das Tor ganz vergoldet, Tor 16 x 55 Ellen, Vorhang, Weinstock

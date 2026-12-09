@@ -16,7 +16,7 @@ class S:
         hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0); fx, fy, _ = T.rahmen(T.HAUS_O, 0); ox, oy, _ = T.rahmen(T.FR_O + 40, 0); ax, ay, _ = T.rahmen(T.ALTAR_X, 0)
         nx, ny, _ = T.rahmen(T.ALTAR_X + 45, 55)
         self.cams = [TF.FAHRT.cam(9.67), cam_fest((fx + 230, fy - 170, 150), (fx - 10, fy, 18), 30, 2.0, 9000), cam_fest((ax + 25, ay - 1, 330), (ax + 25, ay, 0), 30, 5.0, 9000),
-                     cam_fest((ox + 30, oy, 34), (fx, fy, 28), 40, 1.0, 6000), cam_fest((hx - 20, hy - 120, 1.62), (hx + 10, hy, 26), 50, 0.3, 6000),
+                     cam_fest((ox + 30, oy, 34), (fx, fy, 28), 40, 1.0, 6000), self._sued(),
                      cam_fest((nx, ny, 40), (ax - 15, ay, 16), 42, 1.0, 6000), cam_fest((520, -560, 260), (0, -20, 10), 30, 5.0, 12000),
                      cam_fest((-30, -150, 1.62), (10, -232, 13), 55, 0.3, 6000), cam_fest((-100, -227.5, 1.62), (60, -226.5, 9), 58, 0.3, 6000),
                      cam_fest((ox + 190, oy - 40, 75), (fx - 10, fy, 26), 32, 2.0, 9000), cam_fest((330, -560, 190), (-110, -70, 0), 40, 5.0, 12000), self._west(), self._halle()]
@@ -25,6 +25,11 @@ class S:
         import berg as B
         a, b, u, n, lg = T._kante("W"); sm = lg - 19.6; e = a + u * (sm - 46) + n * -11.0; z = a + u * (sm - 14) + n * -4.0; h = float(B.strasse_z(np.array([e[1]]))[0]) + 0.3
         return cam_fest((e[0], e[1], h + 1.7), (z[0], z[1], h - 1.0), 58, 0.3, 6000)
+
+    def _sued(self):
+        """Vor der Schranke im Suedhof: Soreg mit Durchlass und Warntafeln, zwoelf Stufen, Chel, Suedtore, dahinter das Haus."""
+        x0, x1, y0, y1 = T._soreg_rand(); m = x0 + (x1 - x0) / 4 * 2.5; e = T.rahmen(m + 34, y0 - 26, 0); z = T.rahmen(m - 22, -T.BRA, 0)
+        return cam_fest((e[0], e[1], 3.4), (z[0], z[1], 15.0), 60, 0.3, 6000)
 
     def _halle(self):
         import markt
