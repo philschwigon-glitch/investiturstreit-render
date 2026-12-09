@@ -40,3 +40,10 @@ Wörtlich: "Bei diesem Video flimmern die Fenster. Im Screenshot siehst du, dass
 - Bahn mit stetiger Beschleunigung (C2-Spline oder Minimum-Jerk), Geschwindigkeits- und Beschleunigungskurve plotten und nennen. Stücknaht 3,67 s mit Bildvergleich prüfen.
 ### Q1 ergänzt
 - Fenster der Gebäude flimmern auch in dieser neuen Probe.
+
+## Nachtrag Philipp 16:22 zur Probe 48–55 s (7bd3980)
+Wörtlich: "Hier flimmert der linke Teil des Tempels, und der ganze innere Bereich des Tempels flimmert auch, auf der linken Seite vom Tempel flimmert was und der Innenhof vom Tempel flimmert."
+### Q6 Tempel links und Innenhof 48–55 s
+- Unsere Gesamtmessung zeigte hier unter 0,1 Prozent, Philipp sieht deutliches Flimmern. Die Messung ist für dieses Problem unbrauchbar. Messung je Kachel (Q1) ist Pflicht, mit Kacheln auf Tempel links (Vorhöfe, Stufen, Mauerkronen) und Innenhof (Pflaster, Menge, Stufen um den inneren Bezirk).
+- Ursachen vermutlich wie Q1: feine Wiederholkanten (Stufenkanten, Brüstungen, Pflasterfugen, kleine Figuren) bei Draufsicht. Gleiche Maßnahmen.
+- Zusätzlich: Vor der nächsten Probe selbst einen Kachel-Heatmap-Clip (Flimmer je Bildpunkt über Zeit, eingefärbt) dieser Stelle erzeugen und mitpushen, damit wir sehen, wo es ist.
