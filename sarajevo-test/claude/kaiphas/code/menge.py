@@ -54,7 +54,7 @@ WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 25, 32, 39, 46)] +
 
 
 class Menge:
-    def __init__(self, R, n=26000, seed=11, anteil=0.36, fahrten=(), meiden=(), wege=WEGE):
+    def __init__(self, R, n=13000, seed=11, anteil=0.36, fahrten=(), meiden=(), wege=WEGE):
         """fahrten: [(Fahrt, t0, t1)] – Kamerafahrten, deren Bodenspur (Auge unter 4 m) frei bleibt. meiden: [(x, y, radius)]."""
         self.R = R; n = int(os.environ.get("MENGE_N", n)); rng = np.random.default_rng(seed); self.fahrten = list(fahrten)
         # ---- Wege
@@ -81,14 +81,14 @@ class Menge:
         sa, sb, su, sn, sl = T._kante("S"); soll = n - ng; hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0); self.heiligtum = (hx, hy)
         tore = np.array([sa + su * s0 + sn * (T.T_D1 + 5.0) for s0, w in T.TUNNEL])
         durch = np.array(T.schranke()[1])[:, :2]; durch = (durch[0::2] + durch[1::2]) / 2                                # Mitten der 13 Durchlaesse der Schranke
-        fr = np.random.default_rng(seed + 77 if isinstance(seed, int) else 77); flecken = [(fr.uniform(-150, 130), fr.uniform(-235, 235), fr.uniform(6.0, 14.0)) for _ in range(110)]
+        fr = np.random.default_rng(seed + 77 if isinstance(seed, int) else 77); flecken = [(fr.uniform(-150, 130), fr.uniform(-235, 235), fr.uniform(5.0, 12.0)) for _ in range(64)]
         def dichte(x, y):
             lx, ly = T.lokal(x, y); e = T.SOREG_D; dB = np.hypot(np.maximum(np.maximum(T.AZ_W - e - lx, lx - T.FR_O - e), 0), np.maximum(np.abs(ly) - T.BRA - e, 0))
             dT = np.min([np.hypot(x - p[0], y - p[1]) for p in tore], 0)
             fleck = np.clip(sum(np.exp(-((x - bx) ** 2 + (y - by) ** 2) / (2 * br * br)) for bx, by, br in flecken) * 1.35 - 0.35, 0.0, 1.0)   # unregelmaessige Gruppenflecken, dazwischen freies Pflaster (Rueckmeldung 17 c)
             dD = np.min([np.hypot(x - p[0], y - p[1]) for p in durch], 0)
-            r = (0.22 + 0.9 * np.exp(-dB / 14.0) + 0.9 * np.exp(-dT / 22.0)) * (0.03 + 0.97 * fleck) * np.where(y > 60, 0.7, 1.0) + 0.9 * np.exp(-dD / 7.0)   # Trauben an Toren und Durchlaessen
-            return np.where(T.in_halle(x, y), 0.07 + 0.10 * fleck, r)                                                    # im Schatten der Hallen steht und sitzt man gern
+            r = (0.10 + 0.5 * np.exp(-dB / 12.0) + 0.9 * np.exp(-dT / 16.0)) * (0.01 + 0.99 * fleck) * np.where(y > 60, 0.7, 1.0) + 1.1 * np.exp(-dD / 5.0)   # Trauben an Toren und Durchlaessen
+            return np.where(T.in_halle(x, y), np.where((x - sa[0]) * sn[0] + (y - sa[1]) * sn[1] < T.KS[3], 0.32, 0.10 + 0.22 * fleck), r)   # Gedraenge in der Koeniglichen Halle (Staende)                                                    # im Schatten der Hallen steht und sitzt man gern
         MANN, FRAU, KIND, SITZ = (0, 1, 2, 3), (4, 5), 6, 7
         P, grp, typ_s, art, sitzt = [], [], [], [], []; ngr = 0
         def dazu(px, py, ty, a):

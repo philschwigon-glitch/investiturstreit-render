@@ -24,3 +24,21 @@ dort gilt unser Haus nach Josephus und Middot.
 
 Nicht übernommen: das Ziegeldach der Königlichen Halle (Flachdach nach Peleg-Barkat 2018, siehe faktencheck.md G), Maße und Form des Heiligtums, die goldene kleine Tür, Fototexturen, Gesichter, die Lage einzelner Bauten.
 Geländeform und Stadtgrundriss kommen aus der Ordnance Survey 1865 (Rückmeldung 15), nicht aus diesen Bildern.
+
+## 03_Rundgang (Rückmeldung 18; 15 Skizzen, `sheet.jpg` = Übersicht)
+
+Wie oben: nicht historisch belegt, nur Anordnung, Stimmung, Requisiten. Maße und Look bleiben bei den Quellen und der Testfahrt Fassung 2.
+
+| Bild | Übernommen wird |
+|---|---|
+| `04_Robinsonbogen` | massiver Bogen, Treppe auf gestuften Pfeilern nach Süden hinab, Brüstungen, Straße darunter belebt |
+| `05_Laeden` | Ladenzellen in der Mauer unter dem Bogen, Ware auf Tischen und Regalen, Krüge, Käufer davor |
+| `06_Doppeltor` | breite Treppe in Absätzen vor dem Doppeltor, Menschen auf den Stufen, kein grauer Block |
+| `07_Tordurchgang` | Tunnel steigt vom Tor zum Hof, Kuppelfelder im Vorraum (nur Anlage) |
+| `08_Koenigshalle`, `09_Saeulendetail` | Holzkassetten, korinthische Kapitelle, Stände und Sitzende an den Säulen |
+| `10_Vorhoefe` | niedrige Schranke mit Durchlass im Vordergrund frei sichtbar, Menschen locker davor |
+| `11_Haendler` | einzelner Händler mit Tisch, Schemel, Korb im Schatten der Halle |
+| `13_Kippender_Tisch`, `14_Nach_dem_Umsturz` | Tisch kippt über die Längskante, Waage, Beutel, Münzen, Schemel fallen; Requisiten bleiben lose und kippbar |
+| `01`–`03`, `12`, `15` | Stimmung, Dichte der Menge (locker, viel freies Pflaster), Blick aus der Halle |
+
+Nicht übernommen: Ziegel- und Satteldächer (Flachdach bleibt), Form und Maße des Heiligtums, Fototexturen, Gesichter.

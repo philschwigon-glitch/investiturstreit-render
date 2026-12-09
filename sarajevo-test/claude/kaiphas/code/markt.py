@@ -90,51 +90,54 @@ def taubenstand(i=0, moebel=True):
 
 
 def _ort(j):
-    """Stand in Joch j: am Nordrand des Mittelschiffs, zwischen den Saeulen; der Haendler steht auf der Nordseite und blickt ins Schiff."""
-    a, b, u, n, lg = T._kante("S"); s = 4.0 + (lg - 8.0) / 40 * (j + 0.5); return s, T.KS[2] - 1.7, math.atan2(-n[0], n[1])
+    """Wechseltisch in Joch j: am Nordrand des Mittelschiffs, zwischen den Saeulen; der Wechsler sitzt auf der Nordseite und blickt ins Schiff.
+    Der Kaefigstapel desselben Jochs steht 3,2 m weiter (in s)."""
+    a, b, u, n, lg = T._kante("S"); s = 4.0 + (lg - 8.0) / 40 * (j + 0.5) - 1.6; return s, T.KS[2] - 1.7, math.atan2(-n[0], n[1])
 
 
 def halle(seed=3, lose=()):
     """Staende in der Koeniglichen Halle. -> (Geo fest, Schafe [x,y,z,gr,r,g,b,w], Rinder dito, Meidezonen [(x,y,r)]).
-    Aufstellung (ANNAHME): am Nordrand des Mittelschiffs zwischen den Saeulen abwechselnd Wechseltisch und Taubenstand, die Haendler
-    dahinter mit Blick ins Schiff; am Suedrand des Mittelschiffs die Pferche, abwechselnd Laemmer, Rinder, Schafe; dazwischen der Gang.
-    lose: Joch-Nummern, deren Tisch bzw. Kaefige NICHT fest eingebaut werden – die Szene zeichnet sie dann selbst (kippen, werfen);
+    Aufstellung (ANNAHME): am Nordrand des Mittelschiffs in jedem Joch ein Wechseltisch und daneben ein Stapel Taubenkaefige, die Haendler
+    dahinter mit Blick ins Schiff, davor Kaeufer; am Suedrand Pferch an Pferch, abwechselnd Laemmer, Rinder, Schafe; dazwischen der Gang.
+    lose: Joch-Nummern, deren Tisch und Kaefige NICHT fest eingebaut werden – die Szene zeichnet sie dann selbst (kippen, werfen);
     Ort und Drehung dafuer liefert stand_ort(j)."""
     g = Geo(); rng = np.random.default_rng(seed); a, b, u, n, lg = T._kante("S"); joch = (lg - 8.0) / 40; schafe, rinder, meiden = [], [], []
     def w(s, d): p = a + u * s + n * d; return float(p[0]), float(p[1])
-    k = 0
+    nord = math.atan2(n[1], n[0])
+    def kunden(s, d, k, nr):                                                                                                            # Kaeufer vor dem Stand, dem Haendler zugewandt
+        for q in range(k):
+            x, y = w(s + (q - (k - 1) / 2) * 0.72 + rng.uniform(-0.12, 0.12), d - rng.uniform(1.15, 1.6))
+            I.put(g, G.pilger(nr + q, arme=((0.6, 0.5, 0.05), (0.2, 0.3, 0.05)) if q % 2 == 0 else ((0.2, 0.2, 0.05), (0.2, 0.2, 0.05)), nod=0.12, fein=1), x, y, 0, nord + rng.normal(0, 0.25)); meiden.append((x, y, 0.7))
     for j in range(2, 38):
-        s, d, th = _ort(j); x, y = w(s, d)
-        I.put(g, (wechslertisch if j % 2 == 0 else taubenstand)(j, j not in lose), x, y, 0, th); meiden.append((x, y, 2.0))
-        xk, yk = w(s + 1.9, d + 0.5); I.put(g, korb(), xk, yk, 0)                                                                        # Korb neben dem Stand
-        if j % 2 == 1:                                                                                                                  # Pferche am Suedrand des Mittelschiffs
-            art = ("lamm", "rind", "schaf")[k % 3]; k += 1; s0, s1, d0, d1 = s - 3.0, s + 3.0, T.KS[1] + 1.3, T.KS[1] + 5.3
-            for (sa, sb, da, db) in ((s0, s1, d0, d0 + 0.08), (s0, s1, d1 - 0.08, d1), (s0, s0 + 0.08, d0, d1), (s1 - 0.08, s1, d0, d1)):
-                for z in (0.45, 0.95): T.band(g, "S", da, db, z, z + 0.10, HOLZ, sa, sb)
-            for ss in np.linspace(s0, s1, 5):
-                for dd in (d0, d1 - 0.1): T.band(g, "S", dd, dd + 0.1, 0.0, 1.12, HOLZ, ss - 0.05, ss + 0.05)
-            for dd in np.linspace(d0, d1 - 0.1, 3)[1:-1]:
-                for ss in (s0, s1 - 0.1): T.band(g, "S", dd, dd + 0.1, 0.0, 1.12, HOLZ, ss, ss + 0.1)
-            T.band(g, "S", d0 + 0.3, d0 + 0.9, 0.0, 0.35, (0.50, 0.46, 0.40), s0 + 0.4, s0 + 2.2)                                           # Trog
-            for i in range(dict(lamm=10, schaf=8, rind=4)[art]):
-                x, y = w(rng.uniform(s0 + 0.7, s1 - 0.7), rng.uniform(d0 + 1.2, d1 - 0.6)); gr = dict(lamm=rng.uniform(0.55, 0.66), schaf=rng.uniform(0.85, 1.0), rind=rng.uniform(0.9, 1.0))[art]
-                (rinder if art == "rind" else schafe).append((x, y, 0, gr, 1, 1, 1, rng.uniform(0, 6.28)))
-            x, y = w(s, (d0 + d1) / 2); meiden.append((x, y, 4.1))
-            x, y = w(s1 + 0.7, d1 + 0.4); I.put(g, G.pilger(400 + j, arme=((0.3, 0.3, 0.05), (0.9, 0.6, 0.05)), fein=1), x, y, 0, th)        # Haendler am Pferch
+        s, d, th = _ort(j); x, y = w(s, d); I.put(g, wechslertisch(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.5)); kunden(s, d, int(rng.integers(1, 4)), 800 + 5 * j)
+        x, y = w(s + 3.2, d + 0.15); I.put(g, taubenstand(j, j not in lose), x, y, 0, th); meiden.append((x, y, 1.6)); kunden(s + 3.2, d - 0.2, int(rng.integers(0, 3)), 1000 + 5 * j)
+        xk, yk = w(s + 1.45, d + 0.5); I.put(g, korb(), xk, yk, 0)
+        sm = s + 1.6; art = ("lamm", "rind", "schaf")[j % 3]; s0, s1, d0, d1 = sm - 3.1, sm + 3.1, T.KS[1] + 1.3, T.KS[1] + 5.0                # Pferch an Pferch am Suedrand
+        for (sa, sb, da, db) in ((s0, s1, d0, d0 + 0.08), (s0, s1, d1 - 0.08, d1), (s0, s0 + 0.08, d0, d1), (s1 - 0.08, s1, d0, d1)):
+            for z in (0.45, 0.95): T.band(g, "S", da, db, z, z + 0.10, HOLZ, sa, sb)
+        for ss in np.linspace(s0, s1, 5):
+            for dd in (d0, d1 - 0.1): T.band(g, "S", dd, dd + 0.1, 0.0, 1.12, HOLZ, ss - 0.05, ss + 0.05)
+        T.band(g, "S", d0 + 0.3, d0 + 0.9, 0.0, 0.35, (0.50, 0.46, 0.40), s0 + 0.4, s0 + 2.2)                                               # Trog
+        for i in range(dict(lamm=12, schaf=10, rind=5)[art]):
+            x, y = w(rng.uniform(s0 + 0.7, s1 - 0.7), rng.uniform(d0 + 1.0, d1 - 0.5)); gr = dict(lamm=rng.uniform(0.55, 0.66), schaf=rng.uniform(0.85, 1.0), rind=rng.uniform(0.9, 1.0))[art]
+            (rinder if art == "rind" else schafe).append((x, y, 0, gr, 1, 1, 1, rng.uniform(0, 6.28)))
+        x, y = w(sm, (d0 + d1) / 2); meiden.append((x, y, 3.9))
+        x, y = w(s1 - 0.6, d1 + 0.5); I.put(g, G.pilger(400 + j, arme=((0.3, 0.3, 0.05), (0.9, 0.6, 0.05)), fein=1), x, y, 0, th + math.pi); meiden.append((x, y, 0.7))   # Haendler am Pferch
+        if j % 2: x, y = w(sm - 1.2, d1 + 0.6); I.put(g, G.pilger(1400 + j, fein=1), x, y, 0, th + rng.normal(0, 0.3)); meiden.append((x, y, 0.7))                         # Kaeufer am Pferch
     for i in range(41):                                                                                                                # Menschen sitzen an den Saeulen (Vorlage: Referenzbilder 06, 07)
-        for d, seite in ((T.KS[1], -1), (T.KS[2], 1), (T.KS[3], -1)):
+        for d, seite in ((T.KS[1], -1), (T.KS[3], -1)):
             if rng.random() > 0.38: continue
             sc = 4.0 + joch * i
             for q in range(int(rng.integers(1, 4))):
                 x, y = w(sc + (q - 1) * 0.75 + rng.uniform(-0.1, 0.1), d + seite * (1.25 + rng.uniform(0, 0.25))); wn = math.atan2(n[1], n[0]) * seite + rng.normal(0, 0.5)
                 I.put(g, G.pilger(600 + i * 7 + q + int(d * 10), sitz=0.10 if rng.random() < 0.7 else 0.40, nod=rng.uniform(-0.1, 0.15), fein=1), x, y, 0, wn); meiden.append((x, y, 0.8))
     s, d, th = _ort(12)                                                                                                                # Lichtung vor dem Stand, der nah gezeigt wird
-    for ds in (-4.5, -2.5, -0.5): x, y = w(s + ds, d - 3.0); meiden.append((x, y, 1.6))
+    for ds in np.arange(-5.0, 24.0, 2.2): x, y = w(s + ds, d - 3.3); meiden.append((x, y, 1.5))                                        # der Gang in der Blickachse bleibt frei, das Gedraenge steht an den Staenden
     return g, np.array(schafe, np.float32), np.array(rinder, np.float32), meiden
 
 
 def stand_ort(j):
-    """Ort (x, y) und Drehung des Stands in Joch j (gerade = Wechsler, ungerade = Tauben)."""
+    """Ort (x, y) und Drehung des Wechseltischs in Joch j; der Kaefigstapel steht 3,2 m weiter in Laufrichtung der Suedkante."""
     a, b, u, n, lg = T._kante("S"); s, d, th = _ort(j); p = a + u * s + n * d
     return float(p[0]), float(p[1]), th
 
@@ -151,6 +154,12 @@ def weststrasse(seed=8, n=21):
         s0 = s_m + 40.0 - i * 3.0; z0, z1 = z_(s0) + 0.06, z_(s0 - 3.0) + 0.06; c = np.array(T.PFLASTER) * rng.uniform(0.92, 1.04)
         g.quads([[(*w(s0, -0.1), z0), (*w(s0, -11.6), z0), (*w(s0 - 3.0, -11.6), z1), (*w(s0 - 3.0, -0.1), z1)]], tuple(c))
         T.band(g, "W", -11.95, -11.6, min(z0, z1) - 2.0, max(z0, z1) + 0.22, T.STEIN_D, s0 - 3.0, s0)                                # Bordstein zur Talseite
+    # Talseite: Haeuserzeile direkt an der Strasse (Ritmeyer zeichnet die Strasse beidseits bebaut; Gestalt ANNAHME) – die Strasse liegt so nicht frei wie ein Steg
+    s = s_m + 6.0
+    while s > s_m - n * 3.35 - 30.0:
+        b_ = rng.uniform(5.0, 11.0); z = z_(s - b_ / 2); hh_ = rng.uniform(3.2, 7.5); t_ = rng.uniform(0.88, 1.0); c = (0.84 * t_, 0.79 * t_, 0.68 * t_)
+        T.band(g, "W", -12.0 - rng.uniform(7.0, 12.0), -12.0, z - 14.0, z + hh_, c, s - b_, s - 0.25); T.band(g, "W", -12.06, -12.0, z, z + 2.0, T.DUNKEL, s - b_ / 2 - 0.5, s - b_ / 2 + 0.5)
+        s -= b_
     for i in range(n):
         s1 = s_m - 7.8 - i * 3.35; s0 = s1 - 3.35; z = max(z_(s0), z_(s1)) + 0.06; d0, d1 = -3.1, -0.1                                 # Zelle 3 x 3 m licht, Trennwand 0,35
         for (sa, sb) in ((s0, s0 + 0.175), (s1 - 0.175, s1)): T.band(g, "W", d0, d1, z - 2.0, z + 3.3, T.STEIN, sa, sb)                        # Trennwaende
@@ -158,6 +167,10 @@ def weststrasse(seed=8, n=21):
         T.band(g, "W", d1 - 0.05, d1, z, z + 2.6, T.DUNKEL, s0 + 0.175, s1 - 0.175); T.band(g, "W", d0, d1, z - 2.0, z + 0.05, T.STEIN_D, s0, s1)  # dunkle Rueckwand, Boden
         c = tuch[int(rng.integers(len(tuch)))]; g.quads([[(*w(s0 + 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 0.05), z + 2.95), (*w(s1 - 0.2, d0 - 1.9), z + 2.35), (*w(s0 + 0.2, d0 - 1.9), z + 2.35)]], c)   # Sonnensegel
         for ss in (s0 + 0.25, s1 - 0.3): T.band(g, "W", d0 - 1.9, d0 - 1.82, z, z + 2.37, HOLZ, ss, ss + 0.07)
+        zur = math.atan2(nr[1], nr[0])                                                                                              # Kaeufer vor dem Laden (zur Mauer gewandt), Leute auf der Strasse
+        for q in range(int(rng.integers(0, 3))): xx, yy = w(s0 + rng.uniform(0.6, 2.8), d0 - rng.uniform(1.0, 1.7)); I.put(g, G.pilger(1700 + 7 * i + q, arme=((0.5, 0.5, 0.05), (0.2, 0.2, 0.05)), fein=1), xx, yy, z, zur + rng.normal(0, 0.3))
+        for q in range(int(rng.integers(1, 4))):
+            xx, yy = w(s0 + rng.uniform(0.0, 3.3), -rng.uniform(5.6, 10.6)); I.put(g, G.pilger(1900 + 7 * i + q, kind=rng.random() < 0.12, fein=1), xx, yy, z, math.atan2(u[1], u[0]) * 1.0 + (0 if rng.random() < 0.5 else math.pi) + rng.normal(0, 0.25))
         T.band(g, "W", d0 - 1.0, d0 - 0.5, z, z + 0.85, HOLZ, s0 + 0.6, s1 - 0.6)                                                           # Ladentisch mit Ware
         for k in range(4):
             x, y = w(s0 + 0.9 + k * 0.58, d0 - 0.75); art = int(rng.integers(3))

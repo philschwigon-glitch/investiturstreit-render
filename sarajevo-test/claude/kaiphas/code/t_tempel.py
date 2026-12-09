@@ -19,12 +19,18 @@ class S:
                      cam_fest((ox + 30, oy, 34), (fx, fy, 28), 40, 1.0, 6000), self._sued(),
                      cam_fest((nx, ny, 40), (ax - 15, ay, 16), 42, 1.0, 6000), cam_fest((520, -560, 260), (0, -20, 10), 30, 5.0, 12000),
                      cam_fest((-30, -150, 1.62), (10, -232, 13), 55, 0.3, 6000), cam_fest((-100, -227.5, 1.62), (60, -226.5, 9), 58, 0.3, 6000),
-                     cam_fest((ox + 190, oy - 40, 75), (fx - 10, fy, 26), 32, 2.0, 9000), cam_fest((395, -505, 4), (-20, -110, 4), 50, 5.0, 12000), self._west(), self._halle()]
+                     cam_fest((ox + 190, oy - 40, 75), (fx - 10, fy, 26), 32, 2.0, 9000), self._oelberg(hx, hy), self._west(), self._halle()]
 
     def _west(self):
         import berg as B
         a, b, u, n, lg = T._kante("W"); sm = lg - 19.6; e = a + u * (sm - 46) + n * -11.0; z = a + u * (sm - 14) + n * -4.0; h = float(B.strasse_z(np.array([e[1]]))[0]) + 0.3
         return cam_fest((e[0], e[1], h + 1.7), (z[0], z[1], h - 1.0), 58, 0.3, 6000)
+
+    def _oelberg(self, hx, hy):
+        """Totale vom Hang des Oelbergs: Ostmauer ueber dem Kidrontal, darueber das Haus mit der Goldfront zur Kamera."""
+        import berg as B
+        x, y = 470.0, hy - 150.0; z = float(B.hoehe(np.array([x]), np.array([y]))[0]) + 13.0
+        return cam_fest((x, y, z), (hx + 40, hy + 10, 4), 33, 5.0, 12000)
 
     def _sued(self):
         """Vor der Schranke im Suedhof: Soreg mit Durchlass und Warntafeln, zwoelf Stufen, Chel, Suedtore, dahinter das Haus."""
@@ -43,7 +49,7 @@ class S:
         f = cam.target - cam.eye; f[2] = 0; f /= max(np.linalg.norm(f), 1e-6); nah = cam.eye[2] < 60
         if nah: R.sonne(fest + volk, (cam.eye[0] + f[0] * 26.0, cam.eye[1] + f[1] * 26.0, 0.0), 40.0, size=4096, soft=0.16, stufe=1, tiefe=900.0)
         else: R.sonne(None, stufe=1)
-        R.begin(cam, fog=0.0011 if nah else 0.0007); h.draw(cam, tt, kaiphas=False)
+        R.begin(cam, fog=0.0011 if nah else 0.00028); h.draw(cam, tt, kaiphas=False)
         return R.end(None, bloom=0.22, thr=1.5, vig=0.30)
 
 

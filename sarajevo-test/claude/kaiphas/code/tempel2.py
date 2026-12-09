@@ -222,17 +222,31 @@ FENSTER = (0.16, 0.14, 0.12)
 SCHATTEN = (0.40, 0.38, 0.35)
 
 
-def _quader(g, p, q, aus, za, zb, seed, ton=MARMOR, vor=0.02, lage=2 * E):
-    """Quaderhaut vor einer glatten Wand (eigene Koordinaten des Bezirks): Lagen von zwei Ellen, Bloecke mit Randschlag und Spiegel wie an der
-    Stuetzmauer, aber ohne Ruecksprung und mit wenig Streuung im Ton (weisser Stein). aus = Aussenrichtung (x, y). Fugenbild ANNAHME."""
-    p, q = np.array(p, float), np.array(q, float); o = np.array(aus, float); u = q - p
-    if np.linalg.norm(u) < 0.6 or zb - za < 0.8: return
-    if -u[1] * o[0] + u[0] * o[1] < 0: p, q = q, p
-    p, q = p + o * vor, q + o * vor
-    B.quadermauer(g, p, q, lambda x, y: za + 1.5 + lage, zb, np.random.default_rng(abs(int(seed)) + 1), lage_h=lage, block=(1.4, 3.4), ton=ton, ruecksprung=0.0, streu=0.022)
+HAUS_T = (0.95, 0.925, 0.86)                # das Haus: weisser Stein (Bell. 5,223), eine Spur waermer als reines Weiss
+KALK_W = (0.93, 0.89, 0.80)                # warmer heller Kalkstein der Bezirksmauern (wie Hallen und Umfassung, nur heller)
+
+
+def _quader(g, p, q, aus, za, zb, seed, ton=KALK_W, vor=0.02, lage=2 * E):
+    """Quaderhaut vor einer glatten Wand (eigene Koordinaten des Bezirks): glatte, laengliche Quader (Lage zwei Ellen = 1,05 m, 2 bis 5 m lang),
+    die Fuge nur als feine Schattenlinie (2 cm), kaum Streuung im Ton. aus = Aussenrichtung (x, y). Fugenbild ANNAHME (Rueckmeldung 19)."""
+    p, q = np.array(p, float), np.array(q, float); o = np.array(aus, float); u = q - p; lg = float(np.linalg.norm(u))
+    if lg < 0.6 or zb - za < 0.8: return
+    u /= lg; rng = np.random.default_rng(abs(int(seed)) + 1); t = np.array(ton); f = 0.01; Q, C = [], []
+    def quad(s0, s1, z0, z1, d, c):
+        a0, a1 = p + u * s0 + o * d, p + u * s1 + o * d; qd = [(a0[0], a0[1], z0), (a1[0], a1[1], z0), (a1[0], a1[1], z1), (a0[0], a0[1], z1)]
+        Q.append(qd if -u[1] * o[0] + u[0] * o[1] < 0 else qd[::-1]); C.append(c)
+    quad(0, lg, za, zb, vor, t * 0.66)                                                           # Fugengrund
+    n = max(1, int(round((zb - za) / lage))); h = (zb - za) / n
+    for k in range(n):
+        s = -rng.uniform(0, 2.5)
+        while s < lg:
+            w = rng.uniform(2.0, 5.0); s0, s1 = max(s, 0.0), min(s + w, lg); s += w
+            if s1 - s0 > 0.05: quad(s0 + f, s1 - f, za + k * h + f, za + (k + 1) * h - f, vor + 0.012, t * (1 + rng.normal(0, 0.012)) * (1.0 + 0.008 * (-1) ** k))
+    g.quads(np.array(Q), np.array(C))
 
 
 def _lbox(g, x0, x1, y0, y1, z0, z1, col, emi=0.0):
+    if col is FENSTER: return                                                                # keine Fensteroeffnungen an Bezirk und Haus: kein Quellengrund (Rueckmeldung 19)
     g.box((min(x0, x1), min(y0, y1), z0), (max(x0, x1), max(y0, y1), z1), col, emi)
 
 
@@ -414,8 +428,8 @@ def tempelhaus(g):
     for k in range(3):
         r = k * 0.45; za, zb = zh + k * hg, zh + (k + 1) * hg
         _lbox(g, HAUS_W + r, xr, -rb + r, rb - r, za, zb, W)
-        for sy in (-1, 1): _quader(g, (HAUS_W + r + 1.3, sy * (rb - r)), (xr, sy * (rb - r)), (0, sy), za, zb - 1.25, 20 + k * 2 + sy, W)
-        _quader(g, (HAUS_W + r, -rb + r + 1.3), (HAUS_W + r, rb - r - 1.3), (-1, 0), za, zb - 1.25, 29 + k, W)
+        for sy in (-1, 1): _quader(g, (HAUS_W + r + 1.3, sy * (rb - r)), (xr, sy * (rb - r)), (0, sy), za, zb - 1.25, 20 + k * 2 + sy, HAUS_T)
+        _quader(g, (HAUS_W + r, -rb + r + 1.3), (HAUS_W + r, rb - r - 1.3), (-1, 0), za, zb - 1.25, 29 + k, HAUS_T)
         _lbox(g, HAUS_W + r - 0.55, xr, -rb + r - 0.55, rb - r + 0.55, zb - 0.75, zb, W); _lbox(g, HAUS_W + r - 0.3, xr, -rb + r - 0.3, rb - r + 0.3, zb - 1.25, zb - 0.75, schatten)   # Gesims mit Schattenfuge
         for i in range(15):
             x = HAUS_W + r + 2.0 + (xr - HAUS_W - r - 3.0) * (i + 0.5) / 15
@@ -427,8 +441,8 @@ def tempelhaus(g):
     for (a, b, c, d) in ((HAUS_W + r, xr, -rb + r, -rb + r + 0.5), (HAUS_W + r, xr, rb - r - 0.5, rb - r), (HAUS_W + r, HAUS_W + r + 0.5, -rb + r, rb - r)): _lbox(g, a, b, c, d, zl, zl + 1.3, W)   # Bruestung der Kammerdaecher
     # Oberbau: schmaler, 40 Ellen hoeher; Lisenen, Gebaelk, Bruestung
     _lbox(g, xo, xr, -ob, ob, zl - 1.0, dach, W)
-    for sy in (-1, 1): _quader(g, (xo, sy * ob), (xr, sy * ob), (0, sy), zl + 1.3, dach - 4.5 * E, 50 + sy, W)
-    _quader(g, (xo, -ob), (xo, ob), (-1, 0), zl + 1.3, dach - 4.5 * E, 53, W)
+    for sy in (-1, 1): _quader(g, (xo, sy * ob), (xr, sy * ob), (0, sy), zl + 1.3, dach - 4.5 * E, 50 + sy, HAUS_T)
+    _quader(g, (xo, -ob), (xo, ob), (-1, 0), zl + 1.3, dach - 4.5 * E, 53, HAUS_T)
     for x in np.linspace(xo, xr - 3 * E, 6):
         for sy in (-1, 1): _lbox(g, x, x + 3 * E, sy * ob, sy * (ob + 0.4), zl, dach - 4.5 * E, W)
     for y in np.linspace(-ob, ob - 3 * E, 3): _lbox(g, xo - 0.4, xo, y, y + 3 * E, zl, dach - 4.5 * E, W)
@@ -437,7 +451,7 @@ def tempelhaus(g):
     # Front: Baukoerper 100 x 100 Ellen mit Oeffnung
     op, oh = 10 * E, 40 * E; wd = 5 * E; iw = 20 * E                                                # Oeffnung der Vorhalle 40 x 20 Ellen (Middot 3,7)
     _lbox(g, xr, xf, -hb, -iw, zh, dach, W); _lbox(g, xr, xf, iw, hb, zh, dach, W)
-    for sy in (-1, 1): _quader(g, (xr, sy * hb), (xf, sy * hb), (0, sy), zh, dach, 40 + sy, W); _quader(g, (xr, sy * rb), (xr, sy * hb), (-1, 0), zh, dach, 43 + sy, W)
+    for sy in (-1, 1): _quader(g, (xr, sy * hb), (xf, sy * hb), (0, sy), zh, dach, 40 + sy, HAUS_T); _quader(g, (xr, sy * rb), (xr, sy * hb), (-1, 0), zh, dach, 43 + sy, HAUS_T)
     _lbox(g, xf - wd, xf, -iw, -op, zh, dach, W); _lbox(g, xf - wd, xf, op, iw, zh, dach, W); _lbox(g, xf - wd, xf, -op, op, zh + oh, dach, W)
     _lbox(g, xr, xf - wd, -iw, iw, zh + 80 * E, dach, W); _lbox(g, xr, xr + 6 * E, -iw, iw, zh, zh + 80 * E, W)
     # Inneres der Vorhalle: Wand um das Tor ganz vergoldet, Tor 16 x 55 Ellen, Vorhang, Weinstock
@@ -531,35 +545,44 @@ def suedtreppe():
 
 def robinson():
     """Robinson-Bogen an der Suedwestecke: Treppe (keine Bruecke) von der Talstrasse hinauf in die Koenigliche Halle.
-    Bogen 15,2 m breit, Pfeiler 13 m vor der Mauer; um 30 neu oder noch im Bau (Muenzen 17/18 n. Chr. unter dem Fundament)."""
-    g = Geo(); a, b, u, n, lg = _kante("W"); s_m = lg - 12.0 - 7.6; zstr = float(B.hoehe(np.array([SW[0] - 8.0]), np.array([SW[1] + 20.0]))[0])
-    def w(s, d): p = a + u * s + n * d; return p[0], p[1]
+    Bogen 15,2 m breit, Pfeiler 13 m vor der Mauer; um 30 neu oder noch im Bau (Muenzen 17/18 n. Chr. unter dem Fundament).
+    Gestalt nach Ritmeyer und Skizze 03_Rundgang/04: massiver Pfeiler mit Ladennischen, dicker Bogen mit Keilsteinen, die Treppe laeuft auf
+    gestuften Pfeilern mit Bogennischen nach Sueden hinab, Bruestungen beidseits (Einzelformen ANNAHME)."""
+    g = Geo(); a, b, u, n, lg = _kante("W"); s_m = lg - 12.0 - 7.6; zstr = float(B.hoehe(np.array([SW[0] - 8.0]), np.array([SW[1] + 20.0]))[0]); hell = (0.90, 0.85, 0.74)
     def quader(s0, s1, d0, d1, z0, z1, col=STEIN): band(g, "W", d0, d1, z0, z1, col, s0, s1)
-    quader(s_m - 7.6, s_m + 7.6, -16.6, -13.0, zstr - 3, -1.2)                                   # Pfeiler (mit vier Ladennischen)
-    for i in range(4): quader(s_m - 6.6 + i * 3.5, s_m - 4.2 + i * 3.5, -16.75, -16.55, zstr, zstr + 3.0, DUNKEL)
-    for i in range(12):                                                                        # Bogen als Keilsteinfolge
-        t0, t1 = math.pi * i / 12, math.pi * (i + 1) / 12; d0, d1 = -6.5 - 6.5 * math.cos(t0), -6.5 - 6.5 * math.cos(t1); z0 = -8.2 + 6.5 * min(math.sin(t0), math.sin(t1))
-        quader(s_m - 7.6, s_m + 7.6, min(d0, d1), max(d0, d1), z0, -1.2)
-    quader(s_m - 7.6, s_m + 7.6, -16.6, 0.0, -1.2, 0.0, PFLASTER)                                # Fahrbahn auf Hofhoehe, Bruestung
-    for s in (s_m - 7.6, s_m + 7.2): quader(s, s + 0.4, -16.6, 0.0, 0.0, 1.0)
+    quader(s_m - 7.6, s_m + 7.6, -18.0, -13.0, zstr - 3, 1.1)                                    # Pfeiler, 5 m stark, bis zur Bruestung
+    quader(s_m - 8.0, s_m + 8.0, -18.3, -12.7, zstr - 3, zstr + 0.6, STEIN_D); quader(s_m - 7.9, s_m + 7.9, -18.25, -12.75, -1.9, -1.4, hell)   # Sockel, Gesims
+    for i in range(4): quader(s_m - 6.6 + i * 3.5, s_m - 4.2 + i * 3.5, -18.12, -17.95, zstr, zstr + 3.0, DUNKEL); quader(s_m - 6.9 + i * 3.5, s_m - 3.9 + i * 3.5, -18.2, -18.0, zstr + 3.0, zstr + 3.5, hell)
+    for i in range(16):                                                                        # Bogen als Keilsteinfolge, 1,6 m stark, darueber massiv bis zur Fahrbahn
+        t0, t1 = math.pi * i / 16, math.pi * (i + 1) / 16; d0, d1 = -6.5 - 6.5 * math.cos(t0), -6.5 - 6.5 * math.cos(t1); z0 = -9.6 + 6.5 * min(math.sin(t0), math.sin(t1))
+        quader(s_m - 7.6, s_m + 7.6, min(d0, d1), max(d0, d1), z0, -1.2, STEIN if i % 2 else hell)
+    quader(s_m - 7.6, s_m + 7.6, -18.0, 0.0, -1.4, 0.0, PFLASTER)                                # Fahrbahn auf Hofhoehe
+    for s in (s_m - 7.6, s_m + 7.0): quader(s, s + 0.6, -18.0, 0.0, 0.0, 1.1); quader(s - 0.1, s + 0.7, -18.1, 0.0, 1.1, 1.3, hell)   # Bruestung mit Abdeckung
     band(g, "W", -0.3, 0.1, 0.0, 7.0, DUNKEL, s_m - 3.0, s_m + 3.0)                             # Tor in die Koenigliche Halle
-    nst = 46; h = -zstr                                                                        # Treppe: vom Pfeiler nach Sueden hinab (auf Gewoelben, hier massiv)
+    for sg in (-1, 1): band(g, "W", -0.7, 0.0, 0.0, 7.6, MARMOR, s_m + sg * 3.0 - (0.8 if sg < 0 else 0), s_m + sg * 3.0 + (0.8 if sg > 0 else 0))
+    band(g, "W", -0.8, 0.0, 7.0, 8.2, MARMOR, s_m - 4.2, s_m + 4.2)
+    nst = 46; h = -zstr                                                                        # Treppe: vom Pfeiler nach Sueden hinab, 7 m breit
     for i in range(nst):
-        s0 = s_m + 7.6 + i * 0.62; quader(s0, s0 + 0.64, -16.6, -9.6, zstr - 3, -(i + 1) * h / nst, STEIN if i % 2 else STEIN_D)
+        s0 = s_m + 7.6 + i * 0.62; quader(s0, s0 + 0.64, -18.0, -11.0, zstr - 3, -(i + 1) * h / nst, STEIN if i % 2 else STEIN_D)
+        for d0 in (-18.0, -11.5): quader(s0, s0 + 0.64, d0, d0 + 0.5, -(i + 1) * h / nst, -(i + 1) * h / nst + 1.25, STEIN)          # Bruestung, steigt mit
+    for k in range(5):                                                                         # gestufte Pfeiler mit Bogennischen an der Strassenseite
+        s0 = s_m + 9.0 + k * 5.4; zt = -(k * 5.4 / 0.62 + 6) * h / nst
+        if zt - zstr > 2.6:
+            quader(s0, s0 + 1.3, -18.35, -18.0, zstr - 3, zt + 0.4, hell); quader(s0 + 1.9, s0 + 4.6, -18.1, -17.95, zstr, min(zstr + 3.2, zt - 1.2), DUNKEL)
     return g
 
 
 def antonia():
     """Burg Antonia (Bell. 5,238-246): Fels 50 Ellen, Bau 40 Ellen, vier Ecktuerme (50 Ellen, Suedost 70), Treppen zu den Hallen.
     Grundriss umstritten (Benoit: nur das Felsplateau ~ 120 x 45 m; Ritmeyer/Netzer groesser) – hier das Felsplateau. ANNAHME."""
-    g = Geo(); x0, x1, y0, y1 = NW[0], NW[0] + 118.0, NW[1] + 0.5, NW[1] + 46.0; fels = 9.0; hb = fels + 40 * E
+    g = Geo(); x0, x1, y0, y1 = NW[0], NW[0] + 118.0, NW[1] + 0.5, NW[1] + 62.0; fels = 9.0; hb = fels + 40 * E          # Tiefe 62 m: groessere Lesart (Ritmeyer/Netzer), ANNAHME
     g.box((x0 - 2, y0, -30), (x1 + 2, y1 + 2, fels), (0.66, 0.62, 0.54))                          # Felssockel, glatt verkleidet
     g.box((x0, y0, fels), (x1, y1, hb), BURG); g.box((x0 + 14, y0 + 12, hb - 0.4), (x1 - 14, y1 - 12, hb + 0.1), (0.50, 0.46, 0.40))
     for k in range(int((x1 - x0) / 2.4)):
         if k % 2 == 0:
             for y in (y0, y1 - 0.8): g.box((x0 + k * 2.4, y, hb), (x0 + k * 2.4 + 2.4, y + 0.8, hb + 1.5), BURG)
     tuerme = []
-    for (cx, cy, ht) in ((x0 + 8, y0 + 8, 50 * E), (x0 + 8, y1 - 8, 50 * E), (x1 - 8, y1 - 8, 50 * E), (x1 - 8, y0 + 8, 70 * E)):
+    for (cx, cy, ht) in ((x0 + 8, y0 + 8, 40 * E + 50 * E * 0.5), (x0 + 8, y1 - 8, 40 * E + 50 * E * 0.5), (x1 - 8, y1 - 8, 40 * E + 50 * E * 0.5), (x1 - 8, y0 + 8, 40 * E + 70 * E * 0.5)):   # Tuerme ueberragen den Bau deutlich; Bell. 5,242 nennt 50 und 70 Ellen, der Bezugspunkt ist offen (ANNAHME: halb ueber dem Dach)
         g.box((cx - 8, cy - 8, fels), (cx + 8, cy + 8, fels + ht), tuple(c * 0.97 for c in BURG)); tuerme.append((cx, cy, fels + ht))
         for i in range(7):
             if i % 2 == 0:
