@@ -195,3 +195,28 @@ Oberbau; Bezirksmauer nur 62 % der überlieferten Höhe; Tore 20 × 10 statt 30 
 
 Zur **Lage des inneren Bezirks** und zum 500-Ellen-Quadrat sagt dieser Aufsatz nichts; die Verschiebung um 40 Ellen stützt sich weiter
 allein auf Ritmeyers Plan (Abschnitt D).
+
+
+## G. Abgleich mit der Recherche des Nutzers (`faktencheck-tempel-recherche.md`, übernommen 9.12.2026)
+
+**Übernommen und gebaut**
+- **Ostrand 116 Ellen** (60,9 m) zwischen Frauenhof und Innenkante der Ostmauer (Recherche Abschnitt 3). Der Bezirk steht jetzt
+  63 Ellen (33 m) westlich der Felsendom-Koordinate statt 40. Die 40 Ellen stammten aus meiner Messung an Ritmeyers Planbild (± 5 m);
+  der Wert der Recherche folgt aus Middot 2,1 und ist genauer begründet. Zwischen Frauenhof und Halle Salomos bleiben rund 50 m.
+- **Schranke** dicht am Bezirk (Recherche: 10 Ellen Chel, dann Soreg) – so stand sie schon; der offene Punkt „Soreg weit außen“ entfällt.
+- **Dach der Königlichen Halle flach und begehbar** (Ant. 15,412; Peleg-Barkat 2018: keine Dachziegel in Herodes' Bauten). Das Ziegeldach
+  aus dem Referenzbild ist wieder entfernt. Abschnitt F nennt noch Ritmeyers Darstellung; maßgeblich ist jetzt Peleg-Barkat.
+- Kassettendecke, Stufen zur Vorhalle (Tritt 1 Elle, Absätze), Tore 30 × 15, Randschlag, Stände: stimmen mit der Recherche überein.
+
+**Abweichungen, die eine Entscheidung des Nutzers brauchen** (Modell unverändert, bis entschieden)
+
+| Punkt | Recherche (Bauwert) | Modell | Warum noch nicht geändert |
+|-------|---------------------|--------|---------------------------|
+| Höhe der Königlichen Halle | Säulen 27 Fuß (8,3 m), Seitenschiffe 25 Fuß, Mittelschiff 47 Fuß (14,4 m) nach Peleg-Barkat | Säulen 13,9 m, Seitenschiffe 15,2 m, Mittelschiff 30,5 m (Josephus wörtlich: über 50 Fuß, doppelt) | Rückmeldung 12 verlangt, dass die Halle vom Südhof mächtig wirkt; Ritmeyer 1989 nennt 50-Fuß-Säulen. Halbe Höhe ändert das Bild stark. |
+| Säulenzahl der Halle | 3 freie Reihen × 54 | 4 Reihen × 40 (Ritmeyer 1989) | hängt an derselben Entscheidung (Peleg-Barkat oder Ritmeyer) |
+| Öffnung der Vorhalle, inneres Tor | Middot: 40 × 20 und 20 × 10 Ellen | Josephus: 70 × 25 und 55 × 16 | Rückmeldung 11 gab Josephus vor; die Recherche empfiehlt Middot für das Heiligtum |
+| Aufgang zum Bezirk | Middot: Chel 10 Ellen, 12 Stufen | Josephus: 14 Stufen, 10 Ellen, 5 Stufen | Recherche empfiehlt Middot, nennt beides vertretbar |
+| Schranke, Höhe | Middot 10 Handbreit (0,875 m) | Josephus 3 Ellen (1,58 m) | kleine Sache, mit dem Aufgang zusammen entscheiden |
+| Ostmauer | niedriger als die anderen (Middot 2,4), Schuschan-Tor in der Achse | gleiche Höhe, kein Tor in der Achse | kommt mit dem Umbau der Plattform |
+| Straße an der Westmauer | 8,5 m breit, Läden 3 × 3 m, 21 Stück | 13 m breit, 30 Läden | kommt mit dem Gelände-Baustein |
+| Quader | Randschlag 5–12 cm, Bosse nur 1 cm, Rücksprung 3–6 cm je Lage | Randschlag 9 cm, Bosse 5 cm, Rücksprung 2,5 cm | Bosse bewusst stärker, damit sie im Kanalstil als Form lesbar bleibt (ANNAHME); Rücksprung wird nachgezogen |

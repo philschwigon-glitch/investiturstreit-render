@@ -50,7 +50,7 @@ def _schlenker(x, y):
 # Rundwege: im grossen Suedhof und im Nordhof, je mehrere ineinander, dazu drei Rundgaenge um den ganzen inneren Bezirk
 # (Mischna Middot 2,2: man tritt rechts ein, geht herum und links hinaus). Seit der Bezirk nach Ritmeyers Plan liegt, ist der Osten frei.
 WEGE = ([(-126 + k, 104 - k, -186 + k, -72 - k) for k in (18, 25, 32, 39, 46)] + [(-126 + k, 118 - k, 96 + k, 200 - k) for k in (0, 8, 16, 24, 32, 40)] +
-        [(-110, 113, -76, 81), (-116, 117.5, -82, 87.5)])
+        [(-122, 101, -76, 81), (-128, 105.5, -82, 87.5)])
 
 
 class Menge:

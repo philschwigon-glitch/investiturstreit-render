@@ -28,14 +28,12 @@ Ritmeyers Plan und Modellbilder ausgewertet; Stellen und Befunde stehen in `fakt
 | Frauenhof | – | 135 × 135, vier Kammern zu 40 Ellen ohne Dach, Empore (2,5) | so | – |
 | Nikanortor | korinthische Bronze (Bell. 5,201) | 15 halbrunde Stufen (2,5) | Bronze, 15 Stufen | – |
 | Hallen | Doppelhallen 30 Ellen, Säulen 25 Ellen (Bell. 5,190) | – | so | – |
-| Königliche Halle | vier Säulenreihen, 162 Säulen, Seitenschiffe über 50 Fuß, Mittelschiff doppelt hoch (Ant. 15,411–416) | – | so, mit Ziegeldach und Obergaden | Dachform nach Ritmeyer und Referenzbild – ANNAHME |
+| Königliche Halle | vier Säulenreihen, 162 Säulen, Seitenschiffe über 50 Fuß, Mittelschiff doppelt hoch (Ant. 15,411–416) | – | so, Flachdach und Obergaden | Flachdach: Ant. 15,412; Peleg-Barkat 2018 |
 
 ## Offene Punkte
 
-- **Schranke (Soreg).** Ritmeyer zeichnet sie weit außen (Süden rund 50 m vom Bezirk). Im Modell steht sie weiter dicht vor den Stufen,
-  weil die Menge bisher nur außerhalb der Schranke steht; mit ihr weit außen entstünde im Südhof ein leerer Streifen. Wird nachgezogen,
-  wenn die Menge auch innerhalb der Schranke stehen darf.
-- **Lage des Bezirks** nach Ritmeyers Plan gemessen (± 5 m), nicht nach einer vermessenen Koordinate des Felsens.
+- **Offene Entscheidungen** nach der Recherche des Nutzers: `faktencheck.md`, Abschnitt G (Höhe der Königlichen Halle, Öffnungen des Heiligtums, Aufgang).
+- **Lage des Bezirks**: Ostrand 116 Ellen nach der Recherche des Nutzers (Middot 2,1; Ritmeyers Lage), nicht nach einer vermessenen Koordinate des Felsens.
 - **Gliederung der Wände** (Gesimse zwischen den Geschossen, Lisenen, Fensterschlitze der Zellen) ist ANNAHME; überliefert sind die drei
   Geschosse, der schmalere Oberbau, weißer Stein und Gold.
 - **Altar**: gebaut nach Middot (32 Ellen), Josephus nennt 50.

@@ -6,7 +6,7 @@ dort gilt unser Haus nach Josephus und Middot.
 
 | Bild | Was es zeigt | Was übernommen wird |
 |------|--------------|---------------------|
-| `00_Tempelberg_Suedost.png` | Totale von Südosten: Plattform, Königliche Halle mit Ziegeldach, dichte Stadt, Kidronhang | Blickwinkel der Totale; Ziegeldach (gebaut); Dichte der Stadt als Ziel für das Stadtmodell |
+| `00_Tempelberg_Suedost.png` | Totale von Südosten: Plattform, Königliche Halle mit Ziegeldach, dichte Stadt, Kidronhang | Blickwinkel der Totale; Dichte der Stadt als Ziel für das Stadtmodell |
 | `01_Tempel/01` | Blick vom Ölberg über das Kidrontal auf die Ostmauer, Pilger auf dem Weg, Ölbäume | Einstellung „Ankunft vom Ölberg“; Ölbäume und Felsen im Vordergrund; Tor in der Ostmauer |
 | `01_Tempel/02` | Von oben: umgeworfener Tisch, Münzen auf dem Pflaster, zurückweichende Menge | Requisiten: Tisch kippbar, lose Münzen; Kamera von oben für 7:56–8:02 |
 | `01_Tempel/03` | Taubenkäfig aus Weide im Vordergrund, niedrige Bank, Sitzende | Weidenkäfig (rund, gewölbt), niedrige Bank/Schemel, Menschen sitzen am Boden |
@@ -22,5 +22,5 @@ dort gilt unser Haus nach Josephus und Middot.
 | `02_Vogelperspektiven/03_Kidrontal` | Kidrontal von Süden, Davidstadt mit Mauer links, Hang rechts | Talsohle mit Weg, steile Hänge, Mauer der Davidstadt am Hangfuß |
 | `02_Vogelperspektiven/04_Stadtansicht` | Stadt von Südwesten: Palast mit Ziegeldächern, Mauer mit Türmen, dichte Flachdachhäuser | Dachlandschaft (Flachdächer, wenige Ziegeldächer an Großbauten), Mauer mit Türmen, warmes Morgenlicht |
 
-Nicht übernommen: Maße und Form des Heiligtums, die goldene kleine Tür, Fototexturen, Gesichter, die Lage einzelner Bauten.
+Nicht übernommen: das Ziegeldach der Königlichen Halle (Flachdach nach Peleg-Barkat 2018, siehe faktencheck.md G), Maße und Form des Heiligtums, die goldene kleine Tür, Fototexturen, Gesichter, die Lage einzelner Bauten.
 Geländeform und Stadtgrundriss kommen aus der Ordnance Survey 1865 (Rückmeldung 15), nicht aus diesen Bildern.

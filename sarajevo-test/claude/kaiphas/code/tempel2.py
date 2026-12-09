@@ -25,7 +25,8 @@ KH_S, KH_M = 15.2, 30.5     # Hoehe Seitenschiffe / Mittelschiff (Ant. 15,415: 5
 # ---- innerer Bezirk: Lage und Hoehen
 PHI = -math.atan2(NO[0] - SO[0], NO[1] - SO[1])
 _F = L.rahmen(35.23540, 31.77805)                                       # Kuppel des Felsendoms (nur auf die Bogensekunde genau)
-H0 = (float(_F[0]) - 40 * 0.525 * math.cos(PHI), float(_F[1]) - 40 * 0.525 * math.sin(PHI))   # Bezirk 40 Ellen nach Westen: Lage nach Ritmeyers Plan (faktencheck.md, D)
+WEST = 63 * 0.525                                                       # Bezirk nach Westen: Ostrand 116 Ellen zwischen Frauenhof und Ostmauer-Innenkante (faktencheck-tempel-recherche.md, 3; Ritmeyers Plan)
+H0 = (float(_F[0]) - WEST * math.cos(PHI), float(_F[1]) - WEST * math.sin(PHI))
 H_M = I.tr(H0[0], H0[1], 0.0) @ I.rz(PHI)
 _Hi = np.linalg.inv(H_M)
 AZ_W, AZ_O = -38 * E, 149 * E          # Azara (187 Ellen, m. Middot 5,1): 11 hinter dem Haus, 100 Haus, 22, Altar 32, 11 Priester, 11 Israel
@@ -158,20 +159,9 @@ def hallen():
         for i in range(nq + 1): s_ = lg * i / nq; band(g, "S", d0 + 0.3, d1 - 0.3, zc - (0.55 if i % 3 == 0 else 0.30), zc, balken, max(0.0, s_ - 0.16), min(lg, s_ + 0.16))
         nl = max(2, int(round((d1 - d0) / 2.3)))
         for k in range(1, nl): d = d0 + (d1 - d0) * k / nl; band(g, "S", d - 0.14, d + 0.14, zc - 0.30, zc, balken)
-    # Ziegeldaecher (Form nach Ritmeyer und dem Referenzbild – ANNAHME): Satteldach ueber dem Mittelschiff, Pultdaecher ueber den Seitenschiffen
-    def dach(d0, z0, d1, z1, reihen=9):
-        Q, C = [], []
-        for i in range(reihen):
-            f0, f1 = i / reihen, (i + 1) / reihen; da, db = d0 + (d1 - d0) * f0, d0 + (d1 - d0) * f1; za, zb = z0 + (z1 - z0) * f0 + 0.10, z0 + (z1 - z0) * f1 + 0.10
-            pa, pb, pc, pd = a + n * da, a + u * lg + n * da, a + u * lg + n * db, a + n * db
-            Q.append([(pa[0], pa[1], za), (pb[0], pb[1], za), (pc[0], pc[1], zb + 0.0), (pd[0], pd[1], zb + 0.0)]); C.append(np.array(ZIEGEL) * (0.94 + 0.10 * (i % 2)))
-            Q.append([(pa[0], pa[1], za - 0.10), (pb[0], pb[1], za - 0.10), (pb[0], pb[1], za), (pa[0], pa[1], za)]); C.append(np.array(ZIEGEL) * 0.72)
-        g.quads(np.array(Q), np.array(C))
-    mid = (KS[1] + KS[2]) / 2
-    dach(KS[1] - 1.6, KH_M, mid, KH_M + 3.4); dach(KS[2] + 1.6, KH_M, mid, KH_M + 3.4)
-    dach(0.1, KH_S + 2.4, KS[1] - 0.8, KH_S + 4.2, 6); dach(KS[3] - 0.6, KH_S + 0.3, KS[2] + 0.8, KH_S + 2.6, 6)
-    for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)):
-        for i in range(8): f = i / 8; band(g, "S", KS[1] - 0.8 + (mid - KS[1] + 0.8) * f, KS[2] + 0.8 - (KS[2] + 0.8 - mid) * f, KH_M + 3.4 * f, KH_M + 3.4 * (i + 1) / 8, STEIN, s0, s1)   # Giebel band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Giebelwaende
+    # Flachdach, begehbar (Ant. 15,412; Peleg-Barkat 2018: keine Dachziegel in Herodes' Bauten) – kein Ziegel- oder Giebeldach
+    for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)): band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Stirnwaende
+    for d in (KS[1] - 1.4, KS[2] + 0.9): band(g, "S", d, d + 0.5, KH_M, KH_M + 0.9, STEIN)                                                # Bruestung des oberen Dachs
     return g
 
 
