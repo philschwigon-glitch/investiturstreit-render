@@ -769,7 +769,7 @@ class Renderer:
         self.out.use(); src.use(0); t0.use(1); t2.use(2); self.over.use(3)
         pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
         pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade; pf["belichtung"].value = lk["belichtung"]; pf["kornS"].value = lk["film"]; pf["lift"].value = tuple(lk["lift"])
-        self.bild += 1; pf["seed"].value = float((self.bild * 37) % 1000)
+        self.bild += 1; pf["seed"].value = float((int(round(self.time * 30)) * 37) % 1000)      # Filmkorn aus der Zeit, nicht aus dem Bildzaehler (reine Funktion von t)
         self.v_final.render()
         raw = self.out.read(components=3)
         return np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)[::-1]
