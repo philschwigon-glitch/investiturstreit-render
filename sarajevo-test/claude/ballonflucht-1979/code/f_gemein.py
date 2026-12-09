@@ -206,7 +206,7 @@ class Grenznah:
                     i = j
             if L: s.b.append((R.lines(L), a))
     def draw(s, a=1.0, breit=3.2, emis=2.2):
-        for ln, k in s.b: s.R.line(ln, RED, breit, a * k, emis, depth="vorn")
+        for ln, k in s.b: s.R.line(ln, RED, breit, a * k, emis, depth="vorn", vor=0.5)
 
 # ------------------------------------------------------------------------------------------------ Landeplatz
 LICHTUNG = (9.0, -7.0, 17.0, 14.0)                                                   # Luecke im Wald: Mitte (u, v), Halbachsen

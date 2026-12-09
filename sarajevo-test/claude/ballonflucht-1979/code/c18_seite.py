@@ -404,7 +404,7 @@ class Seite:
             for k_, g_ in gs.items(): R.draw(F.frisch(R, "m" + k_, g_), ot.M, alpha=a_)
             R.draw(self.beams, Mc, alpha=0.11 * a_ * (1 - ramp(hoch, 6.0, 30.0)), lit=0)     # die Lichtkeile sind fuer die Sicht vom Boden gebaut: von oben bleibt der Lichtfleck auf der Fahrbahn
             zl.wrack(emis=0.16, cam=cam)                                              # die Huelle haengt 1,1 km westlich in den Baeumen (Landeplatz)
-        R.line(next(g_ for lim, g_ in um._glod if ld < lim), RED, 2.6, 0.80 * dim * ramp(d, 300.0, 2500.0), 1.5, depth="vorn")
+        R.line(next(g_ for lim, g_ in um._glod if ld < lim), RED, 2.6, 0.80 * dim * ramp(d, 300.0, 2500.0), 1.5, depth="vorn", vor=0.5)
         R.line(self.L_track, AMBER, 4.2, P(1556.0, C_JOY + 1) * dim, 2.2, to=ramp(ta, 1556.4, 1561.0), depth=False)
         R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 100.0 * ramp(ta, 1553.9, 1554.8), 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 230.0 * ramp(ta, 1557.4, 1558.0), 0.75, 0.78, 0.85]], np.float32)), emis=1.6 * dim, lit=0, zs=1.0)
         o.tag((zx, zy, (zh + 30) * zs), "LANDING SITE", P(1554.5, 1559.2), -150, 60, 24, AMBER)
@@ -490,7 +490,7 @@ class Seite:
                 for k_ in ("west", "ost"): R.draw(um.c[k_], lit=0, tint=(1.0, 0.70, 0.30, 1), alpha=0.26 * gb, depth_write=False)
             if li > 0:
                 for k_ in ("west", "ost"): R.draw(um.c[k_], lit=0, tint=(0.02, 0.03, 0.05, 1), alpha=0.38 * li, depth_write=False)
-            R.ctx.enable(__import__("moderngl").DEPTH_TEST); R.line(um._glod[-1][1], RED, 3.2 + 1.4 * li, 0.9, 1.8 + 0.7 * li, depth="vorn")
+            R.ctx.enable(__import__("moderngl").DEPTH_TEST); R.line(um._glod[-1][1], RED, 3.2 + 1.4 * li, 0.9, 1.8 + 0.7 * li, depth="vorn", vor=0.5)
             R.draw(R.instances(self.mark, np.array([[zx, zy, 0, d / 190.0 * (1 + 0.35 * fd), 1.0, 0.85, 0.5]], np.float32)), emis=1.6 + 0.5 * fd, lit=0)
             o.tag(self.b_tag, "THE BORDER", P(T_LINE + 0.9, C_FIELD + 1, 0.5, 0.4), -120, 70, 24, RED)
             for p_, s_, c_ in (((-215000, -40000, 0), "WEST GERMANY", BLUE), ((85000, 175000, 0), "EAST GERMANY", (255, 170, 150))):

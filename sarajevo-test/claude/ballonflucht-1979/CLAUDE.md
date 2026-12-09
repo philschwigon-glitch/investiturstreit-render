@@ -217,3 +217,7 @@ Bildpunkt). Die Sperranlagen selbst (letzter Zaun bis Kolonnenweg) bleiben kahl 
 Kamerafahrt, die sich senkt); Rain/Hecke bleibt bis Szenenende stehen (sprang 0,5 s nach dem Schnitt weg = "Wiese springt" bei 9:00).
 Offen: 7:38 Ballon flimmert (c11, ta 903,9) – beim 4K-Lauf pruefen. Plan des Nutzers: kein weiterer Zwischenrender, nach Freigabe von
 Abschnitt 1 und der Vorab-Stelle 8:00–8:40 direkt 4K; Ton kommt danach unter die 4K-Fassung.
+
+Block 7 (9.12.): rote Grenzlinie nie mehr mit `depth=False` in 3D-Szenen – sie lag sonst VOR Turm, Masten, Baeumen. Stattdessen
+`R.line(..., depth="vorn"[, vor=0.5])`: Tiefenpruefung mit Vorhalt (Standard 1,2 % der Entfernung fuer Nahszenen; `vor=0.5` fuer Landschaften,
+damit ferne Hoehenzuege die Linie nicht zerstueckeln). Umgestellt: c00, c05, c11, c16, c17, c18, c19, umland, f_gemein. Reine Kartenaufsichten (c01) unveraendert.

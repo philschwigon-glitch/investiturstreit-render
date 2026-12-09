@@ -99,3 +99,9 @@ Nachtrag des Nutzers: Was aus Block 2 allgemein gilt, auch auf den ersten Abschn
 > Vorschlag des Nutzers: kein weiterer Zwischenrender des Ganzen, sondern mit diesem Feedback direkt 4K; vorher nur 8:00–8:40 (durchsichtige Bäume) kurz vorab rendern. Ton kommt danach unter die 4K-Fassung. Erst noch Feedback zu Block 1 abwarten.
 
 Umrechnung: 7:38 = ta 903,9 · 8:03 = 928,9 · 8:44–8:47 = 969,9–972,9 · 9:00 = 985,9.
+
+## Block 7 (Abschnitt 1, Fassung mit c01-Nachrender)
+
+> Also bei Block 1 passt im Prinzip alles, aber ich habe leider noch einen riesigen Fehler gesehen. Das Blinken ist jetzt zwar nicht mehr da, aber jetzt hast du das einfach ganz nach vorne gesetzt. Also raumtechnisch passt der Strich jetzt nicht mehr. Und das ist jetzt in ganz vielen Situationen so und das muss allgemein überall gefixt werden. (Screenshot: c05 bei 7:16, rote Grenzlinie liegt vor Zaunpfosten, Laternen und Wachturm.)
+
+Befund: die Linie wurde ohne Tiefenpruefung gezeichnet (`depth=False`). Jetzt `depth="vorn"`: Tiefenpruefung mit Vorhalt (Nahszenen 1,2 % der Entfernung, Landschaften 50 %).

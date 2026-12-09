@@ -481,7 +481,7 @@ class Renderer:
             else: vao.render()
         self.ms.depth_mask = True
 
-    def line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False):
+    def line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False, vor=None):
         vao, n, total = ln; lp = self.lprog; ctx = self.ctx
         if alpha <= 0.002 or to <= frm: return
         lp["col"].value = tuple(c / 255 for c in col) if max(col) > 1.5 else tuple(col)
@@ -491,7 +491,8 @@ class Renderer:
         ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE, moderngl.ONE, moderngl.ONE) if add else (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
         # depth="vorn": Tiefenpruefung an, aber die Linie liegt VORN Prozent ihrer Entfernung naeher an der Kamera. Der Boden, auf dem sie liegt,
         # verschluckt sie dann nicht (kein Flimmern), aber alles, was deutlich davor steht (Turm, Mast, Baum, Haus), verdeckt sie raeumlich richtig.
-        c = self.cam; lp["zvor"].value = (2 * c.far * c.near / (c.far - c.near)) * VORN / (1 - VORN) if depth == "vorn" else 0.0
+        # vor: Anteil; klein (1,2 %) in Nahszenen, gross (50 %) in Landschaften – dort verdecken nur Dinge nahe der Kamera, kein ferner Hoehenzug.
+        vo = VORN if vor is None else vor; c = self.cam; lp["zvor"].value = (2 * c.far * c.near / (c.far - c.near)) * vo / (1 - vo) if depth == "vorn" else 0.0
         if depth: ctx.enable(moderngl.DEPTH_TEST)
         else: ctx.disable(moderngl.DEPTH_TEST)
         self.ms.depth_mask = False

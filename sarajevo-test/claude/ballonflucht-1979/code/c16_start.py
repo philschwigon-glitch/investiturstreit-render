@@ -300,7 +300,7 @@ class Start:
         if 1500 < d < 45000: R.draw(co.houses); self.U.draw(cam, ta=ta, tint=0.0, border=0.0)
         if d < 6000: R.draw(co.trees, alpha=1 - ramp(d, 4500.0, 6000.0))
         if tab == "sued":                                                              # ---- Karte: nur eine Grenzlinie, der Weg nach Sueden
-            R.hide = 0.0; R.line(co.border, RED, 3.2, ramp(ta, C_SOUTH, 1299.5), 2.4, depth="vorn")
+            R.hide = 0.0; R.line(co.border, RED, 3.2, ramp(ta, C_SOUTH, 1299.5), 2.4, depth="vorn", vor=0.5)
             R.line(co.way, AMBER, 4.0, P(1299.0, C_ROPES + 0.4), 2.0, to=ramp(ta, 1299.4, 1302.6), dash=260.0, depth=False)
             q = cam.px((0, -4600, (h0 + 80) * zs)); a = P(1300.4, C_ROPES + 0.3)
             if q and a > 0: o.text((q[0] + 26, q[1] - 16), "10 KM" if ta < 1301.8 else "10 KM · ABOUT 20 MIN", "Inter-Bold.otf", 28, AMBER, a, "l", 2.0)

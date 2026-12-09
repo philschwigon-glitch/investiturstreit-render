@@ -254,7 +254,7 @@ class Flug:
 
         if is_map:                                                                    # ---- Karte: der Punkt kriecht auf die rote Linie zu
             u = self.km(ta) * 1000 / self.L
-            R.line(next(g_ for lim, g_ in um._glod if math.log10(d) < lim), RED, 3.0, 1.0, 2.0, depth="vorn")                       # EINE Grenzlinie
+            R.line(next(g_ for lim, g_ in um._glod if math.log10(d) < lim), RED, 3.0, 1.0, 2.0, depth="vorn", vor=0.5)                       # EINE Grenzlinie
             R.line(self.L_track, AMBER, 2.8, 0.9, 1.5, to=u, depth=False); R.line(self.L_track, (0.8, 0.8, 0.85), 1.6, 0.4, 0.8, frm=u, to=KM_BORDER * 1000 / self.L, dash=260.0, depth=False)
             S = d / 620.0; M = np.diag([S, S, S, 1.0]); M[:3, 3] = (b[0], b[1], gnd * zs + 2000.0 - mo.MOUTH_Z * S)
             for e in co.env: R.draw(e, M, emis=1.3, zs=1.0)
