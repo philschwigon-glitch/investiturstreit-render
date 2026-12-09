@@ -266,22 +266,47 @@ class Seite:
         s = 1.25 * max(t - 0.25 * (1 - math.exp(-max(t, 0) / 0.25)), 0.0); a = -0.32
         return [(4.4 + s_ * math.cos(a) + dx, -5.6 + s_ * math.sin(a) + dy, a, s_) for s_, dx, dy in ((s, 0, 0), (s * 0.94, -1.5, 0.7))]
 
-    def cam(self, ta):
+    MEN = (12.25, -1.75, 0.8)                                                         # Blickziel bei den knienden Maennern (Buehne)
+
+    def steig(self, tc):
+        """Kamera des Aufstiegs (Welt), tc = durchlaufende Zeit ab T_LC: EINE Bewegung von den knienden Maennern bis zum Kartenbild.
+        Das Auge steigt fast senkrecht (waagrechter Abstand zu den Maennern bleibt rund 6 m, bis es ueber den Wipfeln ist), der Blick kippt
+        dabei nach unten (13 -> 76 Grad) und hebt sich erst in grosser Hoehe wieder auf 40 Grad, damit die Grenze im Norden ins Bild kommt.
+        Keine Drehung (Azimut 0 = Norden oben, von Anfang an). Hoehe waechst exponentiell: am Boden langsam (erste Sekunde: 1,2 m), oben schnell;
+        Anfang und Ende ohne Ruck (Steigung 0). Danach die alten Kartenschluessel."""
+        zx, zy = self.Z; zh = self.zh; tau = tc - T_LC; K1 = (zx * 0.9, zy * 0.75, zh, 17000.0, 0.0, 40.0)
+        if tau >= T_UP:
+            return campath([(T_LC + T_UP - A0, K1), (X(1562.2) - A0, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (X(C_JOY) - A0, (-5000, 2000, 0, 150000, 0, 58))], tc - A0)
+        if getattr(self, "_st", None) is None:
+            from scipy.interpolate import PchipInterpolator as PI
+            H1 = 17000.0 * math.sin(math.radians(40.0)); h0 = 6.4 * math.sin(math.radians(13.0))
+            th = [(-0.5, h0), (0.0, h0), (1.0, 2.6), (2.0, 7.5), (2.9, 30.0), (3.7, 180.0), (4.5, 1000.0), (5.3, 3800.0), (6.3, 8000.0), (T_UP, H1), (T_UP + 0.5, H1)]
+            he = [(h0 * 0.5, 13.0), (h0, 13.0), (2.5, 21.5), (5.0, 38.0), (8.2, 52.0), (15.0, 67.0), (30.0, 75.0), (80.0, 76.0), (300.0, 70.0), (1200.0, 60.0), (4000.0, 50.0), (8300.0, 43.0), (H1, 40.0), (H1 * 2, 40.0)]
+            self._st = (PI([a for a, _ in th], [math.log(b) for _, b in th]), PI([math.log(a) for a, _ in he], [b for _, b in he]))
+        lh = float(self._st[0](max(tau, 0.0))); el = float(self._st[1](lh)); d = math.exp(lh) / math.sin(math.radians(el))
+        Mw = (self.oM @ np.array([*self.MEN, 1.0]))[:3]; q = ramp(math.log(d), math.log(1200.0), math.log(17000.0))
+        return Cam(Mw * (1 - q) + np.array(K1[:3]) * q, d, 0.0, el, 38.0)
+
+    def cam(self, ta, buehne=False):
+        """ta = durchlaufende Zeit tc. buehne=True: waehrend des Aufstiegs dieselbe Kamera in Buehnenkoordinaten (Uebergabe Buehne -> Welt)."""
+        if T_LC <= ta < X(C_JOY):
+            c = self.steig(ta)
+            return Cam((np.linalg.inv(self.oM) @ np.array([*c.target, 1.0]))[:3], c.dist, c.az + TH_G, c.el, c.fov) if buehne else c
         zx, zy = self.Z; zh = self.zh; az = math.degrees(math.atan2(self.dirv[0], self.dirv[1])); cx = self.carx(ta)
         K = [(A0, (zx + 2, zy - 2, zh + 7, 58, 24, 11)), (1443.0, (zx + 5.6, zy - 3.8, zh + 1.0, 10.0, 16, 9)), (C_HIDE, (zx + 5.4, zy - 3.9, zh + 1.0, 8.6, 8, 8)),
              (C_HIDE, (zx + 6.6, zy - 3.6, zh + 0.9, 9.5, -42, 10)), (C_EAST, (zx + 8.2, zy - 4.4, zh + 1.0, 12.5, -54, 12)),
              (C_EAST, (self.bx[0] + 1800, self.bx[1] + 300, 700, 5600, az + 62, 24)), (C_BACK, (self.bx[0] + 600, self.bx[1], 700, 4500, az + 80, 21)),
              (C_BACK, (zx + 8, zy - 6, zh + 6.0, 30, -84, 7)), (C_KIDS, (zx + 6, zy - 5.5, zh + 6.5, 27, -80, 8)),
              (C_KIDS, (zx + 6.7, zy - 3.1, zh + 0.75, 6.4, -24, 9)), (C_WEST, (zx + 6.7, zy - 3.1, zh + 0.75, 5.4, -40, 10)),
-             (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (C_FIELD, (-60000, 70000, 0, 690000, 0, 86)),
+             (C_WEST, (-70000, 80000, 0, 760000, 0, 84)), (T_LINE, (-60000, 70000, 0, 690000, 0, 86)), (C_FIELD, (-54000, 61000, 0, 630000, 0, 86)),   # "which side of a line": die Karte bleibt, rueckt nur wenig naeher an den Punkt auf der Linie
              (C_FIELD, (-4, 0, 1.1, 21, 30, 9)), (C_SMALL, (0, 0, 1.1, 18, 14, 10)),
              (C_SMALL, (14, -40, 0, 70, 6, 24)), (C_BIG, (20, -110, 0, 330, 0, 36)), (C_GOOD, (30, -120, 0, 340, -4, 38)), (C_FARM, (34, -110, 0, 300, -10, 34)),   # eine Fahrt; der Vergleich mit dem Osten schiebt sich als Bildhaelfte herein
              (C_FARM, (1.0, -1.0, 1.3, 19, 22, 11)), (1509.6, (0.1, -1.4, 1.35, 5.2, 4, 5)), (1512.6, (0.2, -1.4, 1.35, 5.6, -8, 6)), (C_ROAD, (2.0, -1.0, 1.4, 17, -34, 12)),
              (C_ROAD, (18, -3.4, 1.3, 16.5, 84, 7)), (1529.3, (17, -3.2, 1.2, 14.0, 80, 6)), (C_RUN, (15, -2.8, 1.2, 12.5, 74, 7)),
-             (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (P_ANK, (13.2, -0.5, 1.2, 12, 4, 8)), (P_ANK + D_ANK, (12.25, -1.75, 0.8, 6.4, 30, 13)), (C_MAP, (12.25, -1.75, 0.8, 6.3, 31, 13)),   # in der Pause: langsam auf die beiden Maenner zu
-             (C_MAP, (zx, zy, zh, 4200, 4, 34)), (1556.6, (zx * 0.9, zy * 0.75, zh, 17000, 0, 40)), (1562.2, (zx * 0.6, zy * 0.55, zh, 46000, 0, 46)), (C_JOY, (-5000, 2000, 0, 150000, 0, 58)),
+             (C_RUN, (13.0, -0.8, 1.1, 15, 18, 9)), (P_ANK, (13.2, -0.5, 1.2, 12, 4, 8)), (T_LC, (*self.MEN, 6.4, TH_G, 13)),   # in der Pause: langsam auf die beiden Maenner zu (bis T_LC, dann steigt die Kamera auf: steig)
+             (C_JOY, (-5000, 2000, 0, 150000, 0, 58)),
              (C_JOY, (zx + 8.0, zy - 4.6, zh + 1.05, 9.0, 58, 8)), (T_IN, (zx + 7.5, zy - 4.5, zh + 1.05, 7.4, 62, 8)), (A1, (zx + 7.2, zy - 4.4, zh + 1.15, 5.4, 68, 9))]
-        return campath([(X(t) - A0 if t != P_ANK + D_ANK else t - A0, v) for t, v in K], ta - A0)        # Schluessel in Aufnahmezeit -> durchlaufende Zeit; Aufruf mit tc
+        return campath([(X(t) - A0 if t != T_LC else t - A0, v) for t, v in K], ta - A0)       # Schluessel in Aufnahmezeit -> durchlaufende Zeit; Aufruf mit tc
 
     def beams_border(self, ta, cam):
         R = self.R
