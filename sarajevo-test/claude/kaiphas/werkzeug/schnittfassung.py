@@ -16,7 +16,7 @@ SR = 48000
 AUFNAHME = "audio/Kaiphas_komplett.mp3"
 NAME = "kaiphas"
 # Szenen je Pruefvideo: (Name wie in probe-<name>.mp4, Beginn, Ende in Aufnahmezeit). Wird mit jeder neuen Szene ergaenzt.
-TEIL = {1: [("hof", 0.0, 85.2)]}
+TEIL = {1: [("hof", 0.0, 85.2)]}      # die Eroeffnung mit Vorlauf baut werkzeug/pruefversion.sh
 
 
 def sprecher():

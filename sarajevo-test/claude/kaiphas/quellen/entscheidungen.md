@@ -94,3 +94,15 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Antonia: Tiefe 62 m (groessere Lesart), Tuerme ueberragen den Bau (Bezugspunkt der 50 und 70 Ellen bei Josephus offen, ANNAHME).
 - Totale: vom Hang des Oelbergs, 13 m ueber dem Boden; Dunst fuer weite Einstellungen auf 0,00028 gesenkt. Sonne und Farben sind die der Testfahrt (hof2.TAG).
 - Offen: Abgleich mit der Karte von 1865 im Einzelnen, Fels und Terrassen am Osthang, Laufweg und PS1 bis PS4 nach `regie-0000-0127.md` (c00_hof.py ist noch Fassung 3, laeuft aber mit dem neuen Modell).
+
+## Rückmeldung 21 und Fassung 4 der Eröffnung (c00_hof)
+- Menge: Gehende in Trupps mit Seitenversatz bis ±1,8 m je Trupp (lockere Ströme statt Ketten), Truppabstand mindestens 1,6 m; die
+  beiden Rundgänge um den Bezirk ohne Versatz. Stehende halten entsprechend mehr Abstand zu den Wegen.
+- Halle: Käfigstapel und Schafpferch in der Blickachse; Totale vom Ölberg aus 34 m über dem Hang.
+- Kamerareise PS1 als ein Zug: Südtor (Torhaus, Lage und Gestalt **angenommen**) → Stufenstraße im Tal (8 m breit nach der Grabung,
+  Verlauf im Einzelnen **angenommen**, in Absätzen von 5 m) → über die Königliche Halle auf „court“ → Hof → Kaiphas → Posten der Osthalle.
+  Flug im Tal rund 75 m/s (Regie wollte 25–35; folgt aus 9 s Vorlauf und 680 m Strecke).
+- Kaiphas steht bei (86, −194): Südrand im Osten, 17 m vor der Königlichen Halle, Blick nach Nordnordosten; er schaut zur Osthalle hinauf.
+- PS4 als ein Zug vom Turm der Antonia in den Südhof und auf das Dach der Osthalle; Schlussbild über die Schulter eines Postens auf Kaiphas.
+- Noch nicht nach Regie: Hauptfamilie am Tor, Menschen auf der Stufenstraße und an Siloah, Bögen im Raum (stattdessen Karteneinschub),
+  durchgehender Flug in PS2/PS3 (dort weiter Schnitte), Lämmer an Stricken, singende Gruppen, Schattenwurf der Speere als eigenes Motiv.
