@@ -198,3 +198,15 @@ Block 4: (a) Blinken duenner leuchtender Linien (Grenze bei 7:16) lag am Rendere
 (`LFS`), Hellpass des Leuchtens mit vier Abgriffen und Nachbar-Schwelle (`BRIGHT_FS`). Gilt fuer alle Szenen -> alle neu rendern.
 Langsames Pulsieren der Grenze nur noch +-7-8 %. Merker: keine Helligkeit an Pixellage haengen; bei Verdacht Bild fuer Bild messen.
 (b) 4:14-4:24: zwei Bilder `bilder/stacheldraht.png`, `bilder/mauerbau.png` (`STUFEN` in c01) – erst nach Freigabe erzeugen; fehlen sie, laeuft die Szene ohne.
+
+Block 5 (Abschnitt 2, eingebaut 9.12.): Hinweiszeilen unten links ueberall aus (`HINWEISE = False` in drei.py; Wortlaut in
+quellen/hinweise-videobeschreibung.md fuer die Videobeschreibung). Linien: Kante pixelgenau (`vpx`/`vhw` in LVS/LFS). Sprecherton: vier
+weitere STUMM-Stellen (752,48 Knacken; 1056,76 abgebrochenes "f"; 445,5; 1430,0). Zeitstrahl: neue einheitliche Tafel `Z.faden` in zeit.py
+(hoechstens vier Stationen unter der Linie, gefuellte Strecke, eine Zahl, Namen DECISION -> BALLOON 1 -> 2 -> 3; die Angaben zum Zeitstrahl
+weiter oben in dieser Datei sind damit ueberholt; c05 unveraendert; in c17 entfaellt die Tafel). c09: `Strassenfahrt` (Wagen auf der Linie
+des Strassenbands, Raeder auf dem Hang, Haenger eigenes Netz), fester Anker fuer "BORDER", Huelle rutscht deckend vom Haenger. c12: Wald neu
+(`_wald()`, Schneise kahl, feste Sichtachsen `frei()`). c15: Gang aus dem Laden neu (`_abgang`, echte Tuer); Stoffkaeufe: Quellen sagen
+"all over the country", Karte unveraendert (quellen/ORTE.md). c18: nur EINE Grenzlinie auf der Karte bei "which side of a line";
+Aufstieg aus der Strassenszene in die Karte ohne Schnitt (`steig()`, Klasse `Ort`). Ton-/Musikauswahl: werkzeug/ton_auswahl.py ->
+ausgabe/vertont/ton-auswahl.html + ton-plan.md, je Stelle DREI Optionen; Hoerproben fehlen noch (Abruf von pdn.epidemicsound.com wurde im
+Auto-Modus abgelehnt – nicht umgehen, Nutzer entscheidet); Musik-Hoerproben erst, wenn der Nutzer die Envato-Stuecke in Drive legt (wie bei Sarajevo).
