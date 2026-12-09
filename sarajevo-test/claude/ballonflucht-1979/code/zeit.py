@@ -278,7 +278,7 @@ def faden(o, ta, t0, t1, stationen, zahl=None, fenster="lang", start=0, kopf=Non
             if d > 0: cx[i] -= d / 2; cx[i + 1] += d / 2
     for i in range(n): cx[i] = min(max(cx[i], lo + wd[i] / 2), hi - wd[i] / 2)
     # ---- Tafel, Linie, Skala
-    o.plate((x0 - 80, y - 106, x1 + 80, y + 100), ax * 0.86)
+    o.plate((x0 - 80, y - (106 if zahl or kopf else 68), x1 + 80, y + 100), ax * 0.86)      # ohne Zahl/Kopfzeile faellt die obere Zeile weg (die Linie bleibt auf derselben Hoehe)
     o.line([(x0, y), (x1, y)], (96, 108, 130), 3.0, ax * 0.9)
     if skala is None:
         skala = []

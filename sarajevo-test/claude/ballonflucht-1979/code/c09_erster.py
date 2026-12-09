@@ -771,7 +771,7 @@ class Erster:
                 R.line(self.vier_t[i_], (1.0, 0.95, 0.85), 2.4, ramp(ta, t0 + 0.30, t0 + 0.42), 1.6, depth=False)
             for nm_, hot in (("Pößneck", True), ("Leipzig", True), ("Berlin", False)):   # wie um.labels, aber am Bildrand weich ein/aus (um.labels schaltet am Rand hart: "BERLIN" ploppte oben auf und wieder weg)
                 tw = k.um.towns[nm_]; q = cam.px((tw[0], tw[1], tw[2] * zs))
-                if q: o.text((q[0], q[1] - (30 if hot else 24)), nm_.upper(), "Inter-Bold.otf", 30 if hot else 22, AMBER if hot else TEXT, (1.0 if hot else 0.8) * ramp(q[1], 30, 70) * (1 - ramp(q[1], H - 100, H - 60)) * ramp(q[0], 20, 60) * (1 - ramp(q[0], W - 60, W - 20)), "m", 2.0)
+                if q: o.text((q[0], q[1] - (30 if hot else 24)), nm_.upper(), "Inter-Bold.otf", 30 if hot else 22, AMBER if hot else TEXT, (1.0 if hot else 0.8) * ramp(q[1], 30, 70) * (1 - ramp(q[1], H - 60, H - 30)) * ramp(q[0], 20, 60) * (1 - ramp(q[0], W - 60, W - 20)), "m", 2.0)
             q = cam.px((orte.LEIPZIG[0], orte.LEIPZIG[1], 120.0 * zs))
             if q: o.text((q[0] + 96, q[1] - 31), "160 KM", "Inter-Bold.otf", 24, TEXT, pulse(ta, 740.4, C_SAIL + 0.2), "l", 2.0)
             q = cam.px(((orte.PN[0] + k.bp[0]) / 2, (orte.PN[1] + k.bp[1]) / 2, 400.0 * zs))
