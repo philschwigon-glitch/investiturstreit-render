@@ -599,9 +599,14 @@ def antonia():
             if i % 2 == 0:
                 for (p, q) in (((cx - 8 + i * 2.3, cy - 8), (cx - 8 + i * 2.3 + 2.3, cy - 7.2)), ((cx - 8 + i * 2.3, cy + 7.2), (cx - 8 + i * 2.3 + 2.3, cy + 8)), ((cx - 8, cy - 8 + i * 2.3), (cx - 7.2, cy - 8 + i * 2.3 + 2.3)), ((cx + 7.2, cy - 8 + i * 2.3), (cx + 8, cy - 8 + i * 2.3 + 2.3))):
                     g.box((p[0], p[1], fels + ht), (q[0], q[1], fels + ht + 1.5), BURG)
+    # Fenster im Suedostturm, hofseitig (Rueckmeldung 31, P6: die Kamera fliegt hinein). Lage und Groesse ANNAHME.
+    cx, cy, zt = tuerme[3]; zf = zt - 8.0
+    g.box((cx - 1.0, cy - 8.06, zf - 1.4), (cx + 1.0, cy - 7.0, zf + 1.4), DUNKEL)
+    for xa, xb, za, zb in ((cx - 1.35, cx - 1.0, zf - 1.4, zf + 1.4), (cx + 1.0, cx + 1.35, zf - 1.4, zf + 1.4), (cx - 1.5, cx + 1.5, zf + 1.4, zf + 1.85), (cx - 1.5, cx + 1.5, zf - 1.75, zf - 1.4)):
+        g.box((xa, cy - 8.22, za), (xb, cy - 7.9, zb), MARMOR)
     # zwei Treppen hinab auf die Daecher der West- und Nordhalle (Bell. 5,243; Apg 21,35.40)
-    for i in range(14): g.box((x0 + 6.0, y0 - (i + 1) * 0.45, DACH), (x0 + 10.0, y0 - i * 0.45, DACH + (hb - DACH) * 0 + (14 - i) * 0.30), STEIN_D)
-    for i in range(14): g.box((x1 - 10.0, y0 - (i + 1) * 0.45, DACH), (x1 - 6.0, y0 - i * 0.45, DACH + (14 - i) * 0.30), STEIN_D)
+    for i in range(14): g.box((x0 + 6.0, y0 - (i + 1) * 0.45, DACH), (x0 + 10.0, y0 - i * 0.45, DACH + (hb - DACH) * 0 + (14 - i) * 0.30), STEIN_D, STUFE)
+    for i in range(14): g.box((x1 - 10.0, y0 - (i + 1) * 0.45, DACH), (x1 - 6.0, y0 - i * 0.45, DACH + (14 - i) * 0.30), STEIN_D, STUFE)
     return g, tuerme
 
 

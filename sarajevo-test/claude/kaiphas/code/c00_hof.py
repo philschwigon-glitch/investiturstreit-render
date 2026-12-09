@@ -176,16 +176,17 @@ class Szene:
         kz = lambda z: (KX, KY, z)
         # Abflug vom Posten zur Antonia (Rueckmeldung 29, M5): eine Sekunde mehr (35,4-39,9), hoch ueber dem Osthof statt knapp am Heiligtum vorbei,
         # EIN Zug mit weichem Tempo; der Blick dreht stetig von Kaiphas zur Burg (unter 30 Grad/s), erst dann zieht der Bildwinkel zu.
-        ab0 = (100.5, -158.0, 13.2); ab_z0 = (114.2, -128.0, 11.6)                       # Ende der Fahrt an der Postenreihe entlang (Rueckmeldung 31, P4)
-        ab_e = [ab0, (99.5, -138, 17.0), (95, -112, 30.0), (86, -84, 43.0), (76, -66, 49.0), (pe[0] - 46, pe[1] + 135, 51.0)]
+        # Flug zur Antonia (Rueckmeldung 31, P6): aus der Fahrt an der Postenreihe heraus nach Norden, bis vor das Fenster im Suedostturm;
+        # der Bildwinkel zieht erst am Schluss zu, das dunkle Fenster fuellt das Bild, innen geht derselbe Flug durch die Tuer weiter.
+        ab0 = (96.0, -178.0, 11.8); ab_z0 = (113.4, -150.0, 11.6); fen = np.array((tx, ty - 8.0, tz - 8.0)); an = fen - np.array((ab0[0], ab0[1], fen[2])); an /= np.linalg.norm(an)
+        ab_e = [ab0, (100.0, -160, 13.0), (99.0, -128, 19.0), (86, -60, 36.0), (58, 20, 46.0), (20, 110, 46.0), tuple(fen - an * 70.0 + np.array((0, 0, 2.5))), tuple(fen - an * 26.0 + np.array((0, 0, 0.8)))]
         ab_e = [tuple(np.array(a_) * (1 - u_) + np.array(b_) * u_) for a_, b_ in zip(ab_e, ab_e[1:]) for u_ in (0.0, 0.5)] + [ab_e[-1]]
-        zt = np.array((tx, ty, tz - 8)); d0 = np.array(ab_z0) - np.array(ab0); d0 /= np.linalg.norm(d0)
-        fe = math.degrees(2 * math.atan(math.tan(math.radians(2.5)) * np.linalg.norm(zt - np.array((pe[0] - 85, pe[1] + 250, 46.0))) / np.linalg.norm(zt - np.array(ab_e[-1]))))   # gleicher Ausschnitt wie bisher, aus groesserem Abstand
+        zt = fen; d0 = np.array(ab_z0) - np.array(ab0); d0 /= np.linalg.norm(d0); fe = 12.0
         abflug = []
-        for t_, e_, _, _ in _zug(35.0, 39.9, [(e_, e_, 0) for e_ in ab_e], v0=10.0):
-            u_ = min(1.0, (t_ - 35.0) / 4.2); w = ease(u_); dt = zt - np.array(e_); dt /= np.linalg.norm(dt)
+        for t_, e_, _, _ in _zug(33.0, 39.9, [(e_, e_, 0) for e_ in ab_e], v0=11.0, v1=24.0):
+            u_ = min(1.0, max(0.0, (t_ - 34.2) / 4.6)); w = ease(u_); dt = zt - np.array(e_); dt /= np.linalg.norm(dt)
             om = math.acos(float(np.clip(d0 @ dt, -1, 1))); d_ = (math.sin((1 - w) * om) * d0 + math.sin(w * om) * dt) / max(math.sin(om), 1e-6)
-            abflug.append((t_, e_, tuple(np.array(e_) + d_ * 60.0), math.exp(mix(math.log(40.0), math.log(fe), ease(min(1.0, max(0.0, (t_ - 37.6) / 2.3)))))))
+            abflug.append((t_, e_, tuple(np.array(e_) + d_ * 60.0), math.exp(mix(math.log(36.0 + 4.0 * ease(min(1.0, (t_ - 33.0) / 2.0))), math.log(fe), ease(min(1.0, max(0.0, (t_ - 37.9) / 2.0)))))))
         abflug[-1] = (39.9, ab_e[-1], tuple(zt), fe)
         hoch = []; hb = np.array((KX - 1.0, KY - 4.3, 1.85)); ha = np.array(a0); dk_ = np.array(kz(0.5)) - hb; dk_ /= np.linalg.norm(dk_); dp_ = np.array(z0_) - ha; dp_ /= np.linalg.norm(dp_); om = math.acos(float(dk_ @ dp_))
         for u in np.linspace(0, 1, 9)[1:]:
@@ -220,14 +221,16 @@ class Szene:
             # gleitet hofseitig an der Postenreihe entlang nach Norden (Rueckmeldung 31, P4: keine Kehrtwende mehr aufs Dach, alles unter 15 Grad/s)
             *hoch,
             (31.0, (KX + 3.0, KY + 1.0, 5.2), (113.6, -160.0, 11.6), 28),
-            (33.0, (96.0, -178.0, 11.8), (113.4, -150.0, 11.6), 36),
-            (35.0, ab0, ab_z0, 40),
+            (33.0, ab0, ab_z0, 36),
             *abflug[1:]], near=0.3, far=9000.0)                                                # ruhiger Abflug ueber den Hof zur Antonia, bis an die dunkle Oeffnung
         self.kam1 = Fahrt([                                                                # in der Kammer: ein Zug vom Gewand zur Tuer
-            (39.9, (-2.9, 2.0, 1.55), (-1.4, -0.5, 1.15), 44),                             # aus der Ecke: das Gewand rechts, die Tuer links im selben Bild; nur ein kleiner Schwenk (Rueckmeldung 31, P4)
-            (41.5, (-3.0, 1.9, 1.62), (-0.4, -0.3, 1.10), 47),
-            (42.8, (-3.1, 1.7, 1.72), (1.6, -0.6, 1.0), 50),
-            (44.3, (-3.1, 1.6, 1.72), (1.6, -0.6, 1.0), 50)], near=0.1, far=200.0)          # die Tuer faellt bei "locked" (43,96) zu, dann sofort hinaus (keine tote Dunkelheit)
+            # Rueckmeldung 31, P6: der Flug geht innen weiter - durch den Gang am Burghauptmann vorbei, durch die Tuer, und setzt vor dem Gewand
+            # auf. Kein Schwenk; bei "locked" faellt hinter der Kamera die Tuer zu, das Sonnenlicht auf dem Gewand erlischt.
+            (39.9, (9.0, 0.15, 2.15), (-1.9, -0.25, 1.30), 46),
+            (40.7, (5.6, 0.25, 1.85), (-1.9, -0.25, 1.28), 46),
+            (41.5, (2.6, 0.40, 1.68), (-1.9, -0.25, 1.22), 45),
+            (42.6, (0.75, 0.35, 1.48), (-1.9, -0.25, 1.16), 44),
+            (44.3, (0.45, 0.30, 1.42), (-1.9, -0.25, 1.14), 43)], near=0.1, far=200.0)       # gelandet: Kopfbund bis Saum im Bild
         tx, ty, tz = self.turm
         self.ps23 = Fahrt([                                                                # PS2/PS3: von der Burg hinauf zur Uebersicht und weiter in die Karte, ein Zug
             (44.3, (tx + 20, ty - 23, tz - 2.5), (tx, ty, tz - 8), 30),
@@ -313,8 +316,7 @@ class Szene:
         if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
         o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
         if kammer:
-            if ta < 41.5: self.ka.draw(cam, ta, auf=1.0)
-            elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), raus=ta - 41.4)
+            if ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), wache=True)
             else: self.ka.draw(cam, ta, auf=0.16, licht=ramp(ta, 63.16, 63.26) * (1.0 + 0.7 * pulse(ta, 63.16, 63.5, 0.1, 0.5)))   # Schlag 3: die Lampe wird auf dressed entzuendet (Ant. 18,93)
             if ta < 41.5:
                 T_ = self.ka.teile

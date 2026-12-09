@@ -150,7 +150,7 @@ def ornat():
 
 class Kammer:
     """Die Kammer als Szene: zeichnet sich selbst (eigene nahe Schattenkarte, Sonne faellt durch die Tuer). auf = 1 Tuer offen, 0 zu."""
-    SONNE = (0.955, -0.12, 0.265)          # Morgensonne flach durch die Osttuer (Richtung im Raum frei gewaehlt)
+    SONNE = (0.955, 0.115, 0.265)          # Morgensonne flach durch die Osttuer, der Strahl trifft das Gewand (Richtung im Raum frei gewaehlt; Rueckmeldung 31, P6)
 
     def __init__(self, R):
         self.R = R; self.raum = R.mesh(raum()); self.tuer = R.mesh(tuer()); og = ornat(); self.M_o = I.place(STAENDER[0], STAENDER[1], 0, 0.30)
@@ -162,7 +162,7 @@ class Kammer:
         self.priester = [R.mesh(G.priester(walk=k / 12, phase=1.3)) for k in range(12)]
         self.schatz = [R.mesh(G.gestalt(h=1.70, art="umhang", tunika=G.NATUR[4], mantel=(0.40, 0.30, 0.22), saum=0.08, kopf="haar", haar=G.HAAR[3], phase=4.1, walk=k / 12)) for k in range(12)]
 
-    def draw(self, cam, t, auf=1.0, raus=None, fog=0.0, licht=1.0):
+    def draw(self, cam, t, auf=1.0, raus=None, fog=0.0, licht=1.0, wache=False):
         """t = Zeit (Flackern der Lampe). auf = 1 Tuer offen, 0 zu. raus = None: niemand im Raum; sonst Sekunden, seit Priester und
         Schatzmeister zur Tuer gehen (1,3 m/s, hintereinander), der Burghauptmann wartet im Gang."""
         R = self.R; env0 = dict(R.env); lk0 = dict(R.look); zu = 1.0 - ease(auf)
@@ -172,8 +172,8 @@ class Kammer:
         R.look.update(fogH=0.0, fogZ=0.0, stoff=0.0, vol=0.8 * ease(auf), vol_weit=14.0, ao_r=0.30)
         Mt = I.tr(RX, TUER_Y - TUER_B / 2, 0) @ I.rz(-1.95 * ease(auf))
         netze = [self.raum, (self.tuer, Mt), (self.ornat, self.M_o), (self.lampe, self.M_l)]
+        if wache or raus is not None: netze.append((self.offizier, self.M_off))                  # wache: nur der Burghauptmann im Gang (Rueckmeldung 31, P6)
         if raus is not None:
-            netze.append((self.offizier, self.M_off))
             for k, (liste, x0, dy, zyk) in enumerate(((self.priester, 1.75, -0.12, 1.22), (self.schatz, 0.75, -0.2, 1.19))):
                 x = x0 + 1.3 * raus; netze.append((liste[int((x / zyk) * 12) % 12], I.place(x, TUER_Y + dy, 0, 0.0)))
         R.sonne(None, stufe=0); R.sonne(netze, (0.5, 0.0, 1.5), 7.5, size=4096, soft=0.035, stufe=1, tiefe=40.0)

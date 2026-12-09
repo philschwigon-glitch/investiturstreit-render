@@ -267,8 +267,15 @@ mit vierfacher Überabtastung (SCALE=2); mehr Abtastung löst das nicht. Neu:
   die halbe Bilddauer (180 Grad). Kosten: im Mittel 3,7 Teilbilder je Bild.
 - Messwerte: siehe Prüfrender (unten nachgetragen).
 
-**P5 Laufstil.** Bisher gingen alle auf einem Weg gleich schnell mit fast gleicher Schrittfolge. Neu: Schrittlänge je Mensch ±13 %, Tempo
-schwankt je Mensch langsam um ±12–24 % (Periode 9–18 s, geschlossene Formel, reine Funktion der Zeit, Gangphase folgt dem Weg), stärkeres
-Wippen, Becken geht aufs Standbein, Schultern neigen sich dagegen.
+**P5 Laufstil.** Bisher gingen alle auf einem Weg gleich schnell mit fast gleicher Schrittfolge. Neu: Schrittlänge je Mensch ±13 %; das Tempo
+schwankt als zwei langsame Wellen, die den Strom entlanglaufen (Stockungen und Lücken, rund ±0,15–0,25 m/s; geschlossene Formel, reine
+Funktion der Zeit, Gangphase folgt dem Weg); stärkeres Wippen, Becken geht aufs Standbein, Schultern neigen sich dagegen.
+Eine erste Fassung mit frei schwankendem Tempo je Mensch ist verworfen: die Mengenprüfung zeigte Gehende, die durcheinander hindurchliefen
+(Abstand 1 cm). Die Wellenfassung verschiebt Nachbarn gemeinsam und erhält die Reihenfolge.
 
-**P6 Antonia-Einflug.** Noch nicht umgesetzt (nach P1–P4).
+**P6 Antonia-Einflug.** Die Kamera fliegt aus der Fahrt an der Postenreihe (ab 33,0 s) nach Norden bis vor ein Fenster im Südostturm
+(neu gebaut; Lage und Größe ANNAHME), das dunkle Fenster füllt das Bild; innen setzt sich derselbe Flug fort: durch den Gang am
+Burghauptmann vorbei, durch die Tür, Landung vor dem Gewand. Kein Schwenk. Bei „locked“ fällt hinter der Kamera die Tür zu, der Sonnenstrahl
+auf dem Gewandsaum erlischt (Sonnenrichtung im Raum dafür gedreht, frei gewählt). Priester und Schatzmeister, die bisher hinausgingen,
+entfallen in dieser Einstellung (sie stünden im Flugweg). Flugtempo außen im Mittel rund 62 m/s – schnell, aber geradeaus und mit
+Bewegungsunschärfe; langsamer ginge nur mit früherem Abflug.
