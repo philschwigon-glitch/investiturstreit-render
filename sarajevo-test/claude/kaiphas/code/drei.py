@@ -205,7 +205,9 @@ vec3 figur(vec3 p, inout vec3 n, vec3 g, float gr, float time){
     float arm = smoothstep(0.17, 0.22, abs(p.y)) * smoothstep(0.70, 0.80, p.z) * (1.0 - smoothstep(1.40, 1.46, p.z));
     p.x -= 1.15 * A * tri * sd * arm * (1.42 - p.z) / 0.6;                                                    // Arme gegengleich
     fig_rot(p, n, -0.55 * A * tri * smoothstep(0.85, 1.30, p.z) * (1.0 - 0.6 * smoothstep(1.43, 1.52, p.z)));                 // Schultern drehen gegen die Beine (Rueckmeldung 26)
-    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.30 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.14 * A * p.z * ob; p.y += 0.20 * A * sin(u * 6.2832) * ob;   // Wippen, leichte Vorlage
+    float ob = smoothstep(0.0, 0.6, p.z); p.z += 0.36 * A * (0.5 - 0.5 * cos(u * 12.5664)) * ob; p.x += 0.14 * A * p.z * ob;                                      // Wippen, leichte Vorlage
+    float sw = sin(u * 6.2832 + 0.6);                                                                                                  // Gewicht auf das Standbein (Rueckmeldung 31, P5): Becken zur Seite, Schultern neigen sich dagegen, der Kopf bleibt ruhiger
+    p.y += A * sw * (0.30 * ob - 0.42 * (p.z - 0.95) * smoothstep(0.80, 1.05, p.z) * (1.0 - 0.7 * smoothstep(1.40, 1.50, p.z)));
   }
   return p;
 }
@@ -260,6 +262,7 @@ uniform vec3 addc;                             // Aufleuchten (wird addiert, mit
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
 uniform float inn;                             // 0 = Aussenszenen; > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform float korn;                            // feine Unruhe der Oberflaeche (Stein, Stoff), 0 = aus
+uniform float pxs;                             // Bildpunkte je Ausgabepunkt (Ueberabtastung)
 uniform float stoff;                           // Durchlicht an Stoffkanten im Gegenlicht
 uniform float weich;                           // > 0: Rauch/Dunstballen – zum Rand hin durchsichtig, ohne Flaechenschatten
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
@@ -278,6 +281,9 @@ float vnoise(vec3 x){ vec3 i = floor(x), w = fract(x); w = w * w * (3.0 - 2.0 * 
 float pcf(sampler2DShadow tex, vec3 u, float rad, mat2 rot){ float acc = 0.0; for (int k = 0; k < 16; k++) acc += texture(tex, vec3(u.xy + rot * PD[k] * rad, u.z)); return acc / 16.0; }
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
+  float ve_ = ve;
+  if (ve > 9.5) { ve_ = 0.0;                             // Stufen: in der Ferne liegen Tritt und Setzstufe unter wenigen Bildpunkten und flimmern als Streifen -> dort wie EINE Flaeche beleuchten
+    N = normalize(mix(N, vec3(0.0, 0.0, 1.0), smoothstep(0.02, 0.07, length(fwidth(vp)) * pxs))); }
   vec3 V = normalize(eye - vp);
   float sunSh = 1.0; float nl0 = dot(N, sunDir);
   if (sunOn + sunOn2 > 0.0) {
@@ -329,7 +335,7 @@ void main(){
   vec3 base = pow(max(mix(vc, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
   if (korn > 0.0) { float fw = length(fwidth(vp));                                        // in der Ferne liegt das Korn unter Pixelgroesse und funkelt: dort auf den Mittelwert blenden (Rueckmeldung 29)
     float g = mix(vnoise(vp * 1.7), 0.5, smoothstep(0.3, 1.0, fw * 1.7)) * 0.6 + mix(vnoise(vp * 9.0), 0.5, smoothstep(0.3, 1.0, fw * 9.0)) * 0.4; base *= 1.0 + korn * (g - 0.5); }
-  float met = clamp(-ve, 0.0, 1.0); float em = max(ve, 0.0);
+  float met = clamp(-ve_, 0.0, 1.0); float em = max(ve_, 0.0);
   vec3 col = base * mix(vec3(1.0), L, lit) + base * em * emis + (mix(base, vec3(dot(base, vec3(0.333))), 0.7) + 0.015) * durch * lit;
   if (met > 0.0) {                                       // Metall (Gold, Silber, Bronze): Glanzlicht der Sonne, Spiegelung des Himmels
     vec3 Rr = reflect(-V, N); vec3 Hh = normalize(V + sunDir); float nh = max(dot(N, Hh), 0.0);
@@ -564,7 +570,7 @@ class Renderer:
         self.look = dict(belichtung=1.0, ao=0.85, ao_r=0.45, vol=0.5, vol_weit=600.0, fogH=1.0 / 80.0, fogZ=0.0, korn=0.10, stoff=1.0, film=0.022, lift=(0.012, 0.010, 0.016), dof=None, saett=1.0, kuehl=0.0)
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self.time = 0.0; self.bild = 0
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
-        self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
+        self.prog["pxs"].value = float(QS); self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunTex2"].value = 7; self._sun = [None, None]; self._sunfbo = [None, None]
 
     def sonne(self, meshes, mitte=(0, 0, 0), radius=420.0, size=8192, soft=0.5, tiefe=None, stufe=0):

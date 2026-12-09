@@ -61,6 +61,10 @@ def _kante(k):
     a, b = np.array(KANTEN[k], float); d = b - a; lg = float(np.linalg.norm(d)); u = d / lg; return a, b, u, np.array([-u[1], u[0]]), lg
 
 
+STUFE = 10.0                # Marke im Leuchtkanal: Stufenkoerper - der Shader glaettet Tritt und Setzstufe in der Ferne zu einer Flaeche (Rueckmeldung 31, P1-P3)
+def _mitt(a, b): return tuple((x + y) / 2 for x, y in zip(a, b))
+
+
 def band(g, k, d0, d1, z0, z1, col, s0=0.0, s1=None, emi=0.0):
     """Quader entlang der Kante k, von d0 bis d1 nach innen eingerueckt, zwischen s0 und s1 entlang der Kante."""
     a, b, u, n, lg = _kante(k); s1 = lg if s1 is None else s1
@@ -204,7 +208,7 @@ def schaechte():
     for s0, w in TUNNEL:
         st = 20; ln = T_D1 - T_D0
         for i in range(st):                                                                    # Stufen
-            d0 = T_D0 + ln * i / st; band(g, "S", d0, d0 + ln / st + 0.02, -tief - 1.0, -tief + tief * (i + 1) / st, STEIN_D, s0 - w / 2, s0 + w / 2)
+            d0 = T_D0 + ln * i / st; band(g, "S", d0, d0 + ln / st + 0.02, -tief - 1.0, -tief + tief * (i + 1) / st, STEIN_D, s0 - w / 2, s0 + w / 2, STUFE)
         for (sa, sb, da, db) in ((s0 - w / 2 - 0.5, s0 - w / 2, T_D0 - 0.5, T_D1), (s0 + w / 2, s0 + w / 2 + 0.5, T_D0 - 0.5, T_D1), (s0 - w / 2 - 0.5, s0 + w / 2 + 0.5, T_D0 - 0.5, T_D0)):
             band(g, "S", da, db, -tief - 1.0, 1.0, STEIN, sa, sb)                              # Wangen und Bruestung
         band(g, "S", T_D0 - 0.45, T_D0 - 0.05, -tief - 1.0, 0.0, DUNKEL, s0 - w / 2, s0 + w / 2)   # dunkle Tunnelmuendung
@@ -286,7 +290,7 @@ def _torhaus(g, mitte, f, s, achse, z0, z1=None, breit=15 * E, hoch=30 * E, haus
             for zf in (z0 + 0.42 * hoch, z0 + 0.80 * hoch): bx(sa * (hb + hw) / 2 - 0.35, sa * (hb + hw) / 2 + 0.35, d, e, zf, zf + 0.8, FENSTER)
     for d, e in ((0.89, 1.0), (T - 1.0, T - 0.96)):
         for a in np.linspace(-hw + 3.0, hw - 3.0, 4): bx(a - 0.35, a + 0.35, d, e, (zc + zt) / 2 - 0.1, (zc + zt) / 2 + 0.8, FENSTER)
-    for k in range(stufen): bx(-hb - 1.2, hb + 1.2, -(stufen - k) * 0.34, 0.0, z0 - 1.0 - 2.0, z0 - 1.0 + (k + 1) * 0.2, STEIN_D)       # Stufen vom Hel zur Schwelle
+    for k in range(stufen): bx(-hb - 1.2, hb + 1.2, -(stufen - k) * 0.34, 0.0, z0 - 1.0 - 2.0, z0 - 1.0 + (k + 1) * 0.2, STEIN_D, STUFE)       # Stufen vom Hel zur Schwelle
     if z1 > z0 + 0.05:                                                                                                                  # Treppe im Torraum hinauf zum inneren Hof
         n = int(math.ceil((z1 - z0) / 0.19)); d0, d1 = 2.2, T - 2.0
         for k in range(n): bx(-hb, hb, d0 + (d1 - d0) * k / n, T + 0.02, z0 - 0.5, z0 + (z1 - z0) * (k + 1) / n, STEIN_D if k % 2 else STEIN)
@@ -329,7 +333,7 @@ def bezirk():
     """Innerer Bezirk in eigenen Koordinaten (wird mit H_M aufgestellt)."""
     g = Geo(); W, O, F = AZ_W, AZ_O, FR_O; hel = 10 * E; top = Z_MAUER
     # zwoelf Stufen ringsum (je 1/2 Elle hoch und tief), darauf der Chel, 10 Ellen breit (Middot 2,3); die Tore liegen auf der Hoehe des Chel
-    for k in range(12): e = hel + STUFEN_B - k * 0.5 * E; _lbox(g, W - e, F + e, -BRA - e, BRA + e, -0.5, Z_HEL * (k + 1) / 12, STEIN if k % 2 else STEIN_D)
+    for k in range(12): e = hel + STUFEN_B - k * 0.5 * E; _lbox(g, W - e, F + e, -BRA - e, BRA + e, -0.5, Z_HEL * (k + 1) / 12, _mitt(STEIN, STEIN_D), STUFE)      # eine Farbe: abwechselnd helle und dunkle Stufen flimmern in der Ferne als Streifen
     _lbox(g, W - hel, F + hel, -BRA - hel, BRA + hel, 0.0, Z_HEL, PFLASTER)
     # Fussboeden
     _lbox(g, O, F, -BR, BR, 0, Z_FRAU, PFLASTER); _lbox(g, O - 11 * E, O, -BR, BR, 0, Z_ISR, PFLASTER); _lbox(g, W, O - 11 * E, -BR, BR, 0, Z_PRI, PFLASTER)
@@ -356,7 +360,7 @@ def bezirk():
     # Nikanortor (korinthische Bronze, 50 Ellen hoch, Tueren 40; Bell. 5,201.204), 15 halbrunde Stufen (Middot 2,5)
     _wand(g, O, -BR, O, BR, Z_FRAU, top + 1.0, [(0.0, 34 * E - 0.4)]); _torhaus(g, 0.0, O + 2.2, -1, "x", Z_ISR, Z_ISR, breit=20 * E, hoch=40 * E, haus=34 * E, tiefe=4.4, turm=50 * E, fluegel=BRONZE, saeulen=False, stufen=0)
     g.revolve(sum([[(4.6 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * k / 15), (4.6 + (15 - k) * 0.62, Z_FRAU + (Z_ISR - Z_FRAU) * (k + 1) / 15)] for k in range(15)], []) + [(0.01, Z_ISR)],
-              40, STEIN, 0.0, (O + 2.2, 0, 0), smooth=False)
+              40, STEIN, STUFE, (O + 2.2, 0, 0), smooth=False)
     # Frauenhof: vier Eckkammern (40 Ellen, ohne Dach), Saeulengang mit Empore an drei Seiten
     k40 = 40 * E
     for cx, cy in ((O, -BR), (O, BR - k40), (F - k40, -BR), (F - k40, BR - k40)):
@@ -371,7 +375,7 @@ def bezirk():
         if abs(y) > 5.5: stuetze(F - 6.0, y)
     _lbox(g, F - 6.0, F, -BR + k40, -5.5, Z_FRAU + 6.2, Z_FRAU + 6.7, MARMOR); _lbox(g, F - 6.0, F, 5.5, BR - k40, Z_FRAU + 6.2, Z_FRAU + 6.7, MARMOR)
     # Trennung Israel/Priester: Stufen mit dem Podium der Leviten (Duchan; Middot 2,6)
-    for k in range(3): _lbox(g, O - 11 * E - 1.0 + k * 0.33, O - 11 * E, -BR + 2, BR - 2, Z_ISR, Z_ISR + (3 - k) * (Z_PRI - Z_ISR) / 3, STEIN_D)
+    for k in range(3): _lbox(g, O - 11 * E - 1.0 + k * 0.33, O - 11 * E, -BR + 2, BR - 2, Z_ISR, Z_ISR + (3 - k) * (Z_PRI - Z_ISR) / 3, STEIN_D, STUFE)
     # Altar (m. Middot 3,1: 32 Ellen, gestuft, 10 hoch; unbehauene Steine, geweisst), Rampe von Sueden 32 x 16 Ellen
     ax = ALTAR_X; z = Z_PRI; weiss = (0.84, 0.83, 0.80)
     for (h0, h1, s) in ((0, 1 * E, 16 * E), (1 * E, 6 * E, 15 * E), (6 * E, 9 * E, 14 * E)): _lbox(g, ax - s, ax + s, -s, s, z + h0, z + h1, weiss)
@@ -420,7 +424,7 @@ def tempelhaus(g):
     # zwoelf Stufen ueber die ganze Front: je eine halbe Elle hoch, Tritt eine Elle, Absaetze von drei Ellen (Middot 3,6)
     lauf = [0.0]
     for k in range(12): lauf.append(lauf[-1] + E + (2 * E if k % 3 == 2 and k < 11 else 0.0))
-    for k in range(12): _lbox(g, xf, xf + lauf[-1] - lauf[k], -hb, hb, Z_PRI, Z_PRI + (k + 1) * (zh - Z_PRI) / 12, W if k % 2 else schatten)
+    for k in range(12): _lbox(g, xf, xf + lauf[-1] - lauf[k], -hb, hb, Z_PRI, Z_PRI + (k + 1) * (zh - Z_PRI) / 12, _mitt(W, schatten), STUFE)
     # Fundament (6 Ellen massiv)
     _lbox(g, HAUS_W - 0.4, xr, -rb - 0.4, rb + 0.4, Z_PRI, zh, schatten); _lbox(g, xr - 0.4, xf, -hb - 0.4, hb + 0.4, Z_PRI, zh, schatten)
     # Rueckteil unten: drei Kammergeschosse, jedes leicht zurueckgesetzt, Gesims ueber jedem, Fensterschlitze je Zelle (Middot 4,3: 15 + 15 + 8)
@@ -524,7 +528,7 @@ def suedtreppe():
     g = Geo(); a, b, u, n, lg = _kante("S"); zs = -12.4
     for s0, w, tb, tn in ((TUNNEL[0][0], 64.0, 12.8, 2), (TUNNEL[1][0], 15.0, 15.0, 3)):
         for i in range(30):
-            band(g, "S", -(i + 1) * 0.62, 0.0, -40.0, zs - i * 0.21, STEIN if i % 2 else STEIN_D, s0 - w / 2, s0 + w / 2)
+            band(g, "S", -(i + 1) * 0.62, 0.0, -40.0, zs - i * 0.21, _mitt(STEIN, STEIN_D), s0 - w / 2, s0 + w / 2, STUFE)
         vor = (B.HALLE_Z - zs) * 0.04 + 0.12                                                   # so weit steht die geboeschte Mauer an der Schwelle vor der Flucht
         for j in range(tn):                                                                   # Toroeffnungen: die Mauer ist dort offen (berg.umfassung), dahinter der dunkle Gang
             c = s0 + (j - (tn - 1) / 2) * (tb / tn + 0.6); hb = tb / tn / 2
