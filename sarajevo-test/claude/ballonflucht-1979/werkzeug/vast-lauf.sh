@@ -18,8 +18,12 @@ eine() {
   (cd $W/repo/$P && OUTDIR=$W/aus/$sz python3 -X faulthandler code/$sz.py video) > $W/aus/$sz/$sz.log 2>&1; rc=$?
   f=$(ls $W/aus/$sz/*.mp4 2>/dev/null | head -1)
   if [ $rc -ne 0 ] || [ -z "$f" ]; then echo "FEHLER $sz rc $rc"; tail -5 $W/aus/$sz/$sz.log; return; fi
-  if [ $(stat -c %s "$f") -gt 95000000 ]; then ffmpeg -nostdin -y -loglevel error -i "$f" -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -movflags +faststart "$f.k.mp4" && mv "$f.k.mp4" "$f"; fi
-  ( flock 9; cd $W/erg && cp "$f" $W/aus/$sz/$sz.log . && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz $(tail -1 $sz.log) | gesamt $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz" ) 9> $W/sperre
+  # Dateien ueber 95 MB nimmt GitHub nicht an: ohne Neukodierung in Stuecke schneiden (an Schluesselbildern), lokal wieder aneinanderhaengen
+  if [ $(stat -c %s "$f") -gt 95000000 ]; then
+    T=$(python3 -c "import sys;g=float(sys.argv[1]);d=float(sys.argv[2]);print(max(9,int(55e6/(g/d))))" $(stat -c %s "$f") $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"))
+    ffmpeg -nostdin -y -loglevel error -i "$f" -c copy -f segment -segment_time $T -reset_timestamps 1 "${f%.mp4}.teil%02d.mp4" && rm "$f"
+  fi
+  ( flock 9; cd $W/erg && cp $W/aus/$sz/*.mp4 $W/aus/$sz/$sz.log . && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz $(tail -1 $sz.log) | gesamt $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz" ) 9> $W/sperre
 }
 export -f eine; export W P REPO Z
 echo ${SZENEN:?} | tr ' ' '\n' | xargs -P ${PAR:-6} -I{} bash -c 'eine {}'

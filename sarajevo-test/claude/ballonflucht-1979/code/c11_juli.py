@@ -268,10 +268,15 @@ class Juli(Schnitte):
             M = np.diag([SC * sag, SC * sag, hgt, 1.0]); M[2, 3] = mo.MOUTH_Z * (1 - hgt) + h - 2.9 * fall
             M = np.diag([1.0, 1.0, flach, 1.0]) @ I.tr(0, 0, zm) @ I.rz(HPA) @ I.ry(kipp) @ I.rz(-HPA) @ I.tr(0, 0, -zm) @ M
             hd = R.hide; R.hide = 0.0
-            if ae > 0: R.draw(self.env, M, alpha=ae if ae < 0.999 else 1.0, emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
+            # Reihenfolge und Tiefen-Vorlauf (Rueckmeldung 7, Block 6: Flimmern bei 7:38): beim Ausblenden lagen Vorder- und Rueckseite der flachen
+            # Huelle durchscheinend uebereinander -> Muster. Jetzt: Plattform und Haufen zuerst, dann die Huelle als EINE Schicht.
+            Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
             ah = ramp(ta, 904.0, 904.6)
             if ah > 0: R.draw(self.heap, I.place(HP[0], HP[1], 0.0, HPA) @ np.diag([1.0, 1.0, 0.55 + 0.45 * ah, 1.0]), alpha=ah if ah < 0.999 else 1.0)
-            Mp = np.eye(4); Mp[2, 3] = h; R.draw(self.platform, Mp)
+            if ae > 0:
+                kw = dict(emis=(0.35 + 0.5 * burn * fl) * (1 - 0.45 * wet), tint=(0.10, 0.13, 0.20, 0.42 * wet), glow=self.G(ta, 886.0, 889.9, 0.14))
+                if ae < 0.999: R.draw(self.env, M, depth_only=True); R.ctx.depth_func = "<="; R.draw(self.env, M, alpha=ae, **kw); R.ctx.depth_func = "<"
+                else: R.draw(self.env, M, **kw)
             if landed < 0.5:
                 R.draw(self.crew, Mp, glow=self.G(ta, 893.6, 899.2, 0.10))
                 R.lprog["VP"].write((cam.VP @ Mp).T.astype("f4").tobytes()); R.line(self.ropes, (0.8, 0.8, 0.78), 1.6, 0.85 * (1 - ramp(d, 30.0, 60.0)), 0.4); R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
