@@ -201,9 +201,10 @@ class Szene:
             hoch.append((26.7 + 2.6 * u, tuple(e_), tuple(e_ + d_ * 14.0), 36 - 14 * w))
         self.ps1 = Fahrt([
             # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
-            (-1.0, (-190 + DX, -316, 37.0), (-66 + DX, -244, -2), 48),                      # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
-            (0.0, (-180 + DX, -297, 37.0), (-66 + DX, -244, -4), 48),                       # "Monday morning": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
-            (2.0, (-164 + DX, -266, 44.0), (-58 + DX, -215, 2), 47),                        # "temple ... Jerusalem": langsam ueber die Halle (unter 25 m/s)
+            # Rueckmeldung 33, Q3: der Steigflug zur Dachkante 40 % kuerzer und entsprechend langsamer (um 12 statt 20 m/s), ruhiger Einstieg
+            (-1.0, (-171.6 + DX, -282.8, 41.0), (-66 + DX, -244, -2), 48),                  # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
+            (0.0, (-165.6 + DX, -271.4, 41.0), (-66 + DX, -244, -4), 48),                   # "Monday morning": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
+            (2.0, (-156 + DX, -252.8, 45.2), (-58 + DX, -215, 2), 47),                      # "temple ... Jerusalem": langsam ueber die Halle
             (3.74, (-144 + DX, -233, 47.0), (-80 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
             (5.2, (-127 + DX, -212, 32.0), (-98 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
             (6.6, (-113 + DX, -198, 13.0), (-84 + DX, -170, 1.5), 50),                       # Blick nach links vom Dachrand weg: keine Posten gross im Bild vor "roofs"
@@ -347,7 +348,7 @@ class Szene:
         vx, vy = getattr(self, "versatz", (0.0, 0.0))
         cam_o = copy.copy(cam)                         # Einblendungen haengen an der UNVERSETZTEN Kamera (Rueckmeldung 33): sonst sitzt ein Schild je Abtastung woanders und zittert
         if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
-        o = Overlay(cam_o); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
+        o = Overlay(cam_o); fade = mix(0.38, 1.0, ease(ramp(t, 0.0, 1.6))) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
         if kammer:
             if ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), wache=True)
             else: self.ka.draw(cam, ta, auf=0.16, licht=ramp(ta, 63.16, 63.26) * (1.0 + 0.7 * pulse(ta, 63.16, 63.5, 0.1, 0.5)))   # Schlag 3: die Lampe wird auf dressed entzuendet (Ant. 18,93)

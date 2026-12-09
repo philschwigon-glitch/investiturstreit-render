@@ -338,3 +338,8 @@ vereinfacht (ein Ton je Figur).
 - Q2 „alle laufen“: sechs weitere Gehströme von Halle zu Halle (Wege D–I in `menge.WEGE`), Anteil 0,9 → 8.240 von 11.000 gehen (75 %, vorher
   31 %). Mehr trägt das Wegenetz ohne Gedränge nicht; der Rest sind Trauben an Ständen, Lehrkreise, Opfernde – alle mit Leerlaufbewegung.
   ANNAHME: Das erfüllt Q2 („Ausnahme nur Händler und Opfernde“) noch nicht wörtlich; Probe abwarten.
+- Q3 Einstieg: Aufblende über 1,6 s (beginnt bei 38 % Helligkeit statt Schwarz, weich), Steigflug zur Dachkante 40 % kürzer (um 12 statt
+  20 m/s). HINWEIS: Seit Rückmeldung 29 (M1) beginnt das Bild im Flug von Südwesten, ein Stadttor ist in 0–4 s nicht im Bild; „Tor erkennbar“
+  aus Q3 ist damit nicht umgesetzt – Entscheidung der Regie, ob die Torfahrt zurückkommt.
+- Licht Totale 64–69 s: A/B `ausgabe/eichung-33/licht-ab-totale-gegen-testfahrt2.jpg`. Die Kamera blickt von Südosten, die Sonne steht im
+  Rücken – deshalb flach. Look-Werte bleiben gesperrt (Rückmeldung 10); warmes Gegenlicht ginge nur über eine andere Blickrichtung. Offen.
