@@ -34,5 +34,6 @@ eine() {
   echo "FERTIG Stueck $i ($a-$b s) $(tail -1 $o/log.txt) | $(( $(date +%s) - t )) s"
 }
 export -f eine schieben; export W P REPO Z SZ N D GIT_SSH_COMMAND
-seq 0 $((N - 1)) | xargs -P ${PAR:-$N} -I{} bash -c 'eine {}'
+# NUR="0 1 2": nur diese Stuecke (mehrere Maschinen teilen sich einen Lauf, jede mit eigenem ZIEL-Branch)
+{ if [ -n "${NUR:-}" ]; then echo $NUR | tr ' ' '\n'; else seq 0 $((N - 1)); fi; } | xargs -P ${PAR:-$N} -I{} bash -c 'eine {}'
 echo "ALLES nach $(( $(date +%s) - T0 )) s"

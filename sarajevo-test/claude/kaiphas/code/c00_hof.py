@@ -128,6 +128,13 @@ class Szene:
             a, b, u, n, lg = T._kante(k); ZL.append(np.array([(*(a + u * 16 + n * d), z), (*(a + u * (lg - 16) + n * d), z)], np.float32))
         self.dachlinie = R.lines(ZL)
         # Herkunft der Pilger (Rueckmeldung 29 S3, 30 K1): Bernstein-Boegen im Himmel aus der Himmelsrichtung des Landes, sie landen im Hof
+        # Speerschatten (Rueckmeldung 29 M7, 30): nur fuer den Schattenwurf verlaengerte Speere der Posten auf der Osthalle (im Bild nicht gezeichnet).
+        # Stilisierung: mit echten 2,2-m-Speeren reicht der Schatten kaum ueber den Dachschatten hinaus; so liegen die Linien ueber der Menge.
+        gs = Geo()
+        for px_, py_, pz_, _ in h.posten_p:
+            if px_ > 105 and -218 < py_ < -105:
+                gs.box((px_ - 0.05, py_ + 0.30, pz_ + 1.0), (px_ + 0.05, py_ + 0.40, pz_ + 5.0), (0.2, 0.2, 0.2)); gs.box((px_ - 0.03, py_ + 0.22, pz_ + 5.0), (px_ + 0.03, py_ + 0.48, pz_ + 5.7), (0.2, 0.2, 0.2))
+        self.speer_s = R.mesh(gs)
         self.bogen = {}
         for name, ri, Lp in (("EGYPT", (-0.85, -0.53), (-22.0, -118.0)), ("SYRIA", (0.10, 0.995), (14.0, -104.0)), ("ROME", (-0.93, 0.37), (44.0, -128.0))):
             s_ = np.linspace(0.0, 1.0, 120); S0 = np.array(Lp) + np.array(ri) * 1500.0
@@ -232,8 +239,8 @@ class Szene:
             (72.8, (42, -152, 2.4), (-70, -70, 10), 46),                                   # in Kopfhoehe zwischen den Pilgern
             (74.9, (28, -147, 2.2), (-30, -40, 12), 46),
             (77.6, (26, -150, 7.5), blick((26, -150, 7.5), 55, 1), 44),                    # "100,000": die Masse wird sichtbar
-            *schwenk(80.0, 85.2, [((52, -160, 6.5), 44), ((72, -170, 4.0), 45), ((pe[0] - 22, pe[1] + 9, 5.0), 46), ((pe[0] - 14, pe[1] + 11.5, 9.5), 43)] + dach + [(e1, 40)],
-                     -10, (4, 8, 9, -3, -13, -21), a=0.6, v0=16.0, letzt=(KX, KY, 1.2)),
+            *schwenk(80.0, 85.2, [((52, -160, 8.5), 46), ((72, -170, 4.5), 45), ((pe[0] - 22, pe[1] + 9, 5.0), 46), ((pe[0] - 14, pe[1] + 11.5, 9.5), 43)] + dach + [(e1, 40)],
+                     -10, (-12, -13, 1, -3, -13, -21), a=0.6, v0=16.0, letzt=(KX, KY, 1.2)),        # 80-81,3 s geneigt: Dachreihe oben, darunter die Schatten der Posten und Speere ueber der Menge (M7)
             (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
     def teilbilder(self, t):
@@ -296,7 +303,7 @@ class Szene:
         R.singen = pulse(ta, 69.6, 80.6, 1.0, 1.0) * (1.0 + 0.9 * ramp(ta, 77.98, 78.5))                                  # Singen: die Gruppen wiegen im Takt, bei "singing" staerker
         R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
         volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); sv = self.sv.setze(t) if ta < 8.0 or e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
-        alle = fest + h.innen_volk + volk + kai + sv + h._tr + h.stadt.schatten
+        alle = fest + h.innen_volk + volk + kai + sv + h._tr + h.stadt.schatten + [self.speer_s]
         R.sonne(alle, (-60, -40, 0), 520.0, size=8192, soft=0.9)
         # Nahe Schattenkarte STETIG gefuehrt (Rueckmeldung 29, M2 c): Mitte vor der Kamera, Radius waechst mit der Hoehe ueber Grund - kein Umschalten
         # zwischen Tal, Hof und Luftbild mehr (das sprang bei 0:18 mitsamt dem Dunst).
@@ -304,7 +311,7 @@ class Szene:
         wi = ramp(165.0 - abs(e[0]), -20.0, 20.0) * ramp(255.0 - abs(e[1]), -20.0, 20.0); ho = max(0.0, e[2] - mix(float(B.hoehe(np.array([e[0]]), np.array([e[1]]))[0]), 0.0, wi))   # Hoehe ueber Grund (ueber dem Berg: ueber dem Hof)
         tal_w = ramp(e[1], -300.0, -230.0)                                                   # 0 = draussen ueber dem Tal, 1 = ueber dem Berg
         rad = float(np.clip(40.0 + 1.0 * max(0.0, ho - 8.0), 40.0, 300.0)); vor_ = min(dxy, rad * 0.65)
-        R.sonne(alle, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, min(e[2] - ho, 0.0)), rad, size=8192, soft=0.10 + rad * 0.0012, stufe=1, tiefe=1500.0)
+        R.sonne(alle, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, min(e[2] - ho, 0.0)), rad, size=8192, soft=(0.10 + rad * 0.0012) * (1.0 - 0.75 * pulse(ta, 79.4, 84.8, 1.0, 0.8)), stufe=1, tiefe=1500.0)   # 80-84 s: harte Kanten fuer die Speerschatten
         sd = np.asarray(H.TAG["sunDir"], float); bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
         ende = ease(ramp(ta, 86.94, 87.6)); frei = pulse(ta, 78.82, 80.3, 0.5, 0.9)                                   # "end": kuehl und entsaettigt; "freedom": das Licht bricht durch
         R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen) * (1.0 + 0.12 * frei), saett=1.0 - 0.6 * ende, kuehl=ende, vol=0.5 + 1.0 * frei)                                # ins Gegenlicht: abblenden statt ueberstrahlen
