@@ -83,3 +83,14 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Schuschan-Tor (Middot 1,3) in der Achse des Heiligtums; Torbau, Absatz und Treppe aussen sind ANNAHME.
 - Weststrasse: 8,5 m breit mit Bordstein, 21 Ladenzellen von 3 x 3 m an der Mauer.
 - Offen: Abgleich des Stadtgrundrisses und der Talprofile mit der Karte von 1865 im Einzelnen; Terrassen und Fels am Osthang; SW-Eckturm, Barclay-Tor, obere Strasse (faktencheck F).
+
+## Rueckmeldungen 18 bis 20 (Umsetzung)
+
+- Menge: 13 000 statt 26 000 (Vorgabe: etwa halbieren). Stehende in 64 Gruppenflecken, Trauben an den 13 Durchlaessen und den Hulda-Ausgaengen, Gedraenge in der Koeniglichen Halle; Gehende in Zuegen.
+- Quaderhaut des Bezirks: warmer heller Kalkstein, glatte Quader von zwei Ellen Hoehe und 2 bis 5 m Laenge, Fuge 2 cm als Schattenlinie (Fugenbild ANNAHME). Fensteroeffnungen an Kammerring, Torhaeusern und Haus entfernt: kein Quellengrund.
+- Halle: in jedem Joch Wechseltisch und Kaefigstapel am Nordrand, Pferch an Pferch am Suedrand, Kaeufer als feste Figuren an den Staenden (Aufstellung ANNAHME). Der Gang in der Blickachse der Kamera bleibt frei.
+- Robinsonbogen: Pfeiler 5 m stark, Bogen 1,6 m, Treppe mit Bruestungen nach Sueden (Einzelformen ANNAHME, Skizze 03_Rundgang/04).
+- Weststrasse: Haeuserzeile auf der Talseite direkt an der Strasse (Ritmeyer; Gestalt ANNAHME), Kaeufer und Passanten als feste Figuren.
+- Antonia: Tiefe 62 m (groessere Lesart), Tuerme ueberragen den Bau (Bezugspunkt der 50 und 70 Ellen bei Josephus offen, ANNAHME).
+- Totale: vom Hang des Oelbergs, 13 m ueber dem Boden; Dunst fuer weite Einstellungen auf 0,00028 gesenkt. Sonne und Farben sind die der Testfahrt (hof2.TAG).
+- Offen: Abgleich mit der Karte von 1865 im Einzelnen, Fels und Terrassen am Osthang, Laufweg und PS1 bis PS4 nach `regie-0000-0127.md` (c00_hof.py ist noch Fassung 3, laeuft aber mit dem neuen Modell).
