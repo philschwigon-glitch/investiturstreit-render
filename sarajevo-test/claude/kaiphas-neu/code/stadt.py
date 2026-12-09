@@ -32,6 +32,11 @@ class Gelaende:
         g = np.arange(-self.r, self.r + 1, self.d); X, Y = np.meshgrid(g, g)
         inn = inpoly(X, Y, PLATT, 12.0)                       # unter der Plattform bleibt der Fels unter dem Hof
         z = np.where(inn, np.minimum(z, HOF - 3.0), z)
+        for L, br in TAELER:                                   # Taeler auf den Stand um 30 vertiefen (heute verfuellt), siehe quellen/recherche-gelaende.md
+            z = z - senke(X, Y, z, g, np.asarray(L, float), br)
+        for (mx, my, rr, tief) in MULDEN:
+            d = np.hypot(X - mx, Y - my); z = z - tief * np.clip(1.25 - d / rr, 0, 1) ** 0.6 * (d < rr * 1.25)
+        z = np.where(inn, np.minimum(z, HOF - 3.0), z)
         self.z = z; self.g = g
 
     def h(self, x, y):
@@ -39,6 +44,24 @@ class Gelaende:
         u = np.clip((x + self.r) / self.d, 0, len(self.g) - 1.001); v = np.clip((y + self.r) / self.d, 0, len(self.g) - 1.001)
         i = u.astype(int); j = v.astype(int); fu = u - i; fv = v - j; z = self.z
         return z[j, i] * (1 - fu) * (1 - fv) + z[j, i + 1] * fu * (1 - fv) + z[j + 1, i] * (1 - fu) * fv + z[j + 1, i + 1] * fu * fv
+
+# Talachsen: (x, y, Sohlenhoehe um 30 in m ue. M.), dazu die halbe Breite der Eintiefung. Werte: quellen/recherche-gelaende.md, Tabelle 7
+TAELER = [([(330, 420, 690), (305, 100, 677), (292, 0, 675), (272, -250, 666), (205, -420, 650), (150, -548, 638), (95, -750, 626), (50, -950, 612), (50, -1250, 598), (80, -1700, 580)], 70.0),   # Kidron
+          ([(-230, 330, 738), (-160, 100, 724), (-113, -135, 714), (-106, -238, 711), (-80, -500, 683), (-48, -700, 655), (-32, -825, 634), (0, -880, 625), (50, -950, 612)], 50.0),             # Tyropoeon
+          ([(-640, -160, 760), (-470, -105, 741), (-300, -118, 727), (-170, -130, 717)], 42.0),                                                                                               # Quertal
+          ([(-20, 560, 738), (45, 376, 729), (150, 300, 703), (212, 238, 688), (300, 100, 678)], 48.0),                                                                                        # Bethzeita-Tal
+          ([(-860, -300, 748), (-842, -499, 733), (-800, -800, 703), (-620, -1040, 668), (-300, -1150, 634), (50, -1250, 598)], 65.0),                                                         # Hinnom
+          ([(-175, 318, 740), (-40, 334, 738)], 24.0)]                                                                                                                                         # Graben noerdlich der Antonia
+MULDEN = [(-545.0, 58.0, 75.0, 13.0)]                     # alter Steinbruch bei Golgatha: Umland 5-12 m unter der Felskuppe (761 m)
+
+def senke(X, Y, z, g, L, breite):
+    """Eintiefung entlang einer Talachse: an der Achse bis auf die Sohlenhoehe, nach aussen weich auslaufend."""
+    d = np.full(X.shape, 1e9); zt = np.zeros(X.shape)
+    for a, b in zip(L[:-1], L[1:]):
+        ab = b[:2] - a[:2]; u = np.clip(((X - a[0]) * ab[0] + (Y - a[1]) * ab[1]) / max(ab @ ab, 1e-9), 0, 1)
+        dd = np.hypot(X - a[0] - ab[0] * u, Y - a[1] - ab[1] * u); m = dd < d; d = np.where(m, dd, d); zt = np.where(m, a[2] + (b[2] - a[2]) * u - Z0, zt)
+    w = np.exp(-(d / breite) ** 2)
+    return np.maximum(0.0, z - zt) * w * (d < breite * 3) * np.clip(1.0 - (np.maximum(0, d - breite * 0.3) / (breite * 2.7)) * 0.0, 0, 1) * 0.92
 
 def inpoly(x, y, P, rand=0.0):
     """Punkt im Vieleck (gerade-ungerade). rand > 0: Vieleck vorher um rand vom Schwerpunkt aus vergroessert (grob)."""
@@ -383,8 +406,8 @@ def baeume(g, G):
 
 def golgatha(g, G):
     """Felskuppe im alten Steinbruch vor der Zweiten Mauer; Grab im Garten daneben (Lage nach der Grabeskirche)."""
-    x, y = GOLGATHA; z = float(G.h(x, y)); fels = np.array([0.66, 0.61, 0.52])
-    g.revolve([(15.0, z - 3), (11.0, z + 2.0), (7.0, z + 4.6), (3.0, z + 5.6), (0.05, z + 5.8)], 9, fels, center=(x, y, 0), smooth=False)
+    x, y = GOLGATHA; z = 761.0 - Z0 - 5.8; fels = np.array([0.66, 0.61, 0.52])
+    g.revolve([(17.0, z - 12), (15.0, z - 3), (11.0, z + 2.0), (7.0, z + 4.6), (3.0, z + 5.6), (0.05, z + 5.8)], 9, fels, center=(x, y, 0), smooth=False)
     R = Rahmen((x - 42, y + 6), 0.0); zg = float(G.h(x - 42, y + 6))
     R.kiste(g, -7, -5, zg - 3, 7, 5, zg + 3.6, fels * 0.97); R.kiste(g, 7, -0.9, zg, 7.25, 0.9, zg + 1.7, (0.06, 0.05, 0.05))
 
