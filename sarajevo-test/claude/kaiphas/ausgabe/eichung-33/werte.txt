@@ -1,0 +1,6 @@
+19.50-21.50  schlimmste Kachel 8.95 % bei x 1152, y 128 | Kacheln ueber 3 %: 24 von 480 | Mittel 0.334 % | NICHT BESTANDEN
+85.60-87.50  schlimmste Kachel 4.74 % bei x 1472, y 0 | Kacheln ueber 3 %: 4 von 480 | Mittel 0.331 % | NICHT BESTANDEN
+4.00-6.00  schlimmste Kachel 5.33 % bei x 1792, y 960 | Kacheln ueber 3 %: 14 von 480 | Mittel 0.573 % | NICHT BESTANDEN
+48.00-50.00  schlimmste Kachel 17.37 % bei x 576, y 384 | Kacheln ueber 3 %: 146 von 480 | Mittel 2.552 % | NICHT BESTANDEN
+52.00-54.00  schlimmste Kachel 12.99 % bei x 640, y 64 | Kacheln ueber 3 %: 151 von 480 | Mittel 2.746 % | NICHT BESTANDEN
+65.50-67.50  schlimmste Kachel 15.71 % bei x 640, y 704 | Kacheln ueber 3 %: 126 von 480 | Mittel 2.230 % | NICHT BESTANDEN

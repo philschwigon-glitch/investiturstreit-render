@@ -1,0 +1,160 @@
+== window 0.0-1.0 s (shift-compensated)
+   tile col4 row3 (x 960-1200, y 540-720): mean|diff| 4.674  reversal 3.485
+   tile col4 row2 (x 960-1200, y 360-540): mean|diff| 3.491  reversal 2.611
+   tile col4 row1 (x 960-1200, y 180-360): mean|diff| 4.683  reversal 2.534
+   tile col3 row1 (x 720-960, y 180-360): mean|diff| 4.175  reversal 2.335
+== window 1.0-2.0 s (shift-compensated)
+   tile col4 row1 (x 960-1200, y 180-360): mean|diff| 5.690  reversal 3.893
+   tile col3 row1 (x 720-960, y 180-360): mean|diff| 4.958  reversal 3.322
+   tile col2 row1 (x 480-720, y 180-360): mean|diff| 4.669  reversal 2.787
+   tile col1 row1 (x 240-480, y 180-360): mean|diff| 4.962  reversal 2.766
+== window 2.0-3.0 s (shift-compensated)
+   tile col3 row1 (x 720-960, y 180-360): mean|diff| 4.027  reversal 2.657
+   tile col2 row1 (x 480-720, y 180-360): mean|diff| 4.063  reversal 2.628
+   tile col4 row1 (x 960-1200, y 180-360): mean|diff| 3.514  reversal 2.328
+   tile col0 row2 (x 0-240, y 360-540): mean|diff| 3.087  reversal 1.940
+== window 3.0-4.0 s (shift-compensated)
+   tile col3 row3 (x 720-960, y 540-720): mean|diff| 4.503  reversal 2.982
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 4.427  reversal 2.963
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 4.094  reversal 2.810
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 4.093  reversal 2.742
+== window 4.0-5.0 s (shift-compensated)
+   tile col5 row3 (x 1200-1440, y 540-720): mean|diff| 8.588  reversal 5.390
+   tile col5 row2 (x 1200-1440, y 360-540): mean|diff| 7.780  reversal 4.846
+   tile col4 row3 (x 960-1200, y 540-720): mean|diff| 8.206  reversal 4.458
+   tile col6 row2 (x 1440-1680, y 360-540): mean|diff| 6.931  reversal 4.401
+== window 5.0-6.0 s (shift-compensated)
+   tile col4 row3 (x 960-1200, y 540-720): mean|diff| 8.929  reversal 4.164
+   tile col4 row4 (x 960-1200, y 720-900): mean|diff| 8.207  reversal 4.079
+   tile col3 row4 (x 720-960, y 720-900): mean|diff| 7.308  reversal 3.761
+   tile col5 row2 (x 1200-1440, y 360-540): mean|diff| 9.629  reversal 3.724
+== window 6.0-7.0 s (shift-compensated)
+   tile col6 row2 (x 1440-1680, y 360-540): mean|diff| 9.443  reversal 4.052
+   tile col5 row2 (x 1200-1440, y 360-540): mean|diff| 9.332  reversal 3.965
+   tile col5 row3 (x 1200-1440, y 540-720): mean|diff| 9.481  reversal 3.955
+   tile col4 row3 (x 960-1200, y 540-720): mean|diff| 8.584  reversal 3.695
+== window 46.0-47.0 s (shift-compensated)
+   tile col6 row1 (x 1440-1680, y 180-360): mean|diff| 8.498  reversal 3.325
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 6.276  reversal 2.900
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 5.916  reversal 2.762
+   tile col7 row1 (x 1680-1920, y 180-360): mean|diff| 7.866  reversal 2.582
+== window 47.0-48.0 s (shift-compensated)
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 4.258  reversal 1.829
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 4.464  reversal 1.734
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 2.904  reversal 1.256
+   tile col4 row1 (x 960-1200, y 180-360): mean|diff| 3.142  reversal 1.224
+== window 48.0-49.0 s (shift-compensated)
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 5.615  reversal 2.342
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 4.807  reversal 1.479
+   tile col7 row5 (x 1680-1920, y 900-1080): mean|diff| 3.130  reversal 1.475
+   tile col0 row0 (x 0-240, y 0-180): mean|diff| 8.737  reversal 1.455
+== window 49.0-50.0 s (shift-compensated)
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 5.415  reversal 2.413
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 5.526  reversal 1.919
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 5.137  reversal 1.530
+   tile col0 row0 (x 0-240, y 0-180): mean|diff| 8.899  reversal 1.433
+== window 50.0-51.0 s (shift-compensated)
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 6.164  reversal 2.319
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 4.840  reversal 2.224
+   tile col1 row5 (x 240-480, y 900-1080): mean|diff| 4.555  reversal 1.911
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 5.101  reversal 1.554
+== window 51.0-52.0 s (shift-compensated)
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 6.753  reversal 2.767
+   tile col1 row5 (x 240-480, y 900-1080): mean|diff| 5.718  reversal 2.764
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 4.372  reversal 2.174
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 5.265  reversal 1.848
+== window 52.0-53.0 s (shift-compensated)
+   tile col1 row5 (x 240-480, y 900-1080): mean|diff| 7.745  reversal 4.157
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 7.160  reversal 3.408
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 6.565  reversal 2.879
+   tile col0 row5 (x 0-240, y 900-1080): mean|diff| 3.642  reversal 2.016
+== window 53.0-54.0 s (shift-compensated)
+   tile col1 row5 (x 240-480, y 900-1080): mean|diff| 8.745  reversal 5.137
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 7.609  reversal 4.113
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 7.811  reversal 4.070
+   tile col0 row1 (x 0-240, y 180-360): mean|diff| 11.123  reversal 2.986
+== window 54.0-55.0 s (shift-compensated)
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 7.909  reversal 4.011
+   tile col1 row5 (x 240-480, y 900-1080): mean|diff| 6.630  reversal 3.571
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 6.906  reversal 3.435
+   tile col0 row1 (x 0-240, y 180-360): mean|diff| 11.315  reversal 2.898
+== window 55.0-56.0 s (shift-compensated)
+   tile col5 row5 (x 1200-1440, y 900-1080): mean|diff| 3.694  reversal 0.846
+   tile col6 row5 (x 1440-1680, y 900-1080): mean|diff| 3.548  reversal 0.689
+   tile col4 row3 (x 960-1200, y 540-720): mean|diff| 1.415  reversal 0.650
+   tile col4 row5 (x 960-1200, y 900-1080): mean|diff| 1.896  reversal 0.509
+== window 62.0-63.0 s (shift-compensated)
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 1.157  reversal 0.861
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 1.047  reversal 0.775
+   tile col4 row0 (x 960-1200, y 0-180): mean|diff| 1.005  reversal 0.734
+   tile col3 row0 (x 720-960, y 0-180): mean|diff| 0.964  reversal 0.696
+== window 63.0-64.0 s (shift-compensated)
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 0.958  reversal 0.598
+   tile col5 row0 (x 1200-1440, y 0-180): mean|diff| 0.992  reversal 0.572
+   tile col2 row0 (x 480-720, y 0-180): mean|diff| 1.075  reversal 0.561
+   tile col7 row1 (x 1680-1920, y 180-360): mean|diff| 0.968  reversal 0.548
+== window 64.0-65.0 s (shift-compensated)
+   tile col0 row3 (x 0-240, y 540-720): mean|diff| 5.682  reversal 2.436
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 4.139  reversal 2.120
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 4.176  reversal 1.924
+   tile col1 row3 (x 240-480, y 540-720): mean|diff| 6.176  reversal 1.891
+== window 65.0-66.0 s (shift-compensated)
+   tile col0 row3 (x 0-240, y 540-720): mean|diff| 12.878  reversal 8.183
+   tile col1 row3 (x 240-480, y 540-720): mean|diff| 13.003  reversal 5.973
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 8.624  reversal 5.648
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 7.928  reversal 4.829
+== window 66.0-67.0 s (shift-compensated)
+   tile col0 row3 (x 0-240, y 540-720): mean|diff| 14.277  reversal 9.238
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 9.827  reversal 6.719
+   tile col1 row3 (x 240-480, y 540-720): mean|diff| 13.059  reversal 5.574
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 7.154  reversal 4.228
+== window 67.0-68.0 s (shift-compensated)
+   tile col0 row3 (x 0-240, y 540-720): mean|diff| 15.460  reversal 10.378
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 9.979  reversal 7.478
+   tile col1 row3 (x 240-480, y 540-720): mean|diff| 14.422  reversal 6.119
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 8.535  reversal 5.377
+== window 68.0-69.0 s (shift-compensated)
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 11.813  reversal 9.116
+   tile col0 row3 (x 0-240, y 540-720): mean|diff| 13.227  reversal 7.901
+   tile col1 row3 (x 240-480, y 540-720): mean|diff| 16.317  reversal 6.294
+   tile col1 row4 (x 240-480, y 720-900): mean|diff| 9.639  reversal 4.961
+== window 80.0-81.0 s (shift-compensated)
+   tile col5 row2 (x 1200-1440, y 360-540): mean|diff| 9.066  reversal 4.145
+   tile col4 row2 (x 960-1200, y 360-540): mean|diff| 9.757  reversal 4.097
+   tile col6 row2 (x 1440-1680, y 360-540): mean|diff| 8.849  reversal 4.013
+   tile col2 row2 (x 480-720, y 360-540): mean|diff| 9.089  reversal 3.470
+== window 81.0-82.0 s (shift-compensated)
+   tile col3 row1 (x 720-960, y 180-360): mean|diff| 11.197  reversal 4.817
+   tile col6 row2 (x 1440-1680, y 360-540): mean|diff| 10.294  reversal 4.746
+   tile col3 row2 (x 720-960, y 360-540): mean|diff| 10.639  reversal 4.730
+   tile col5 row2 (x 1200-1440, y 360-540): mean|diff| 10.190  reversal 4.681
+== window 82.0-83.0 s (shift-compensated)
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 10.555  reversal 4.436
+   tile col4 row1 (x 960-1200, y 180-360): mean|diff| 10.561  reversal 4.380
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 9.632  reversal 4.159
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 9.720  reversal 4.133
+== window 83.0-84.0 s (shift-compensated)
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 14.837  reversal 6.965
+   tile col5 row0 (x 1200-1440, y 0-180): mean|diff| 13.695  reversal 6.514
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 12.401  reversal 5.869
+   tile col7 row1 (x 1680-1920, y 180-360): mean|diff| 12.650  reversal 5.796
+== window 84.0-85.0 s (shift-compensated)
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 18.676  reversal 9.020
+   tile col5 row0 (x 1200-1440, y 0-180): mean|diff| 15.119  reversal 6.883
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 12.201  reversal 6.145
+   tile col5 row1 (x 1200-1440, y 180-360): mean|diff| 12.175  reversal 4.692
+== window 85.0-86.0 s (shift-compensated)
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 17.872  reversal 8.288
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 11.701  reversal 5.987
+   tile col5 row0 (x 1200-1440, y 0-180): mean|diff| 10.309  reversal 4.314
+   tile col6 row1 (x 1440-1680, y 180-360): mean|diff| 5.856  reversal 2.678
+== window 86.0-87.0 s (shift-compensated)
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 11.391  reversal 5.199
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 9.660  reversal 5.058
+   tile col5 row0 (x 1200-1440, y 0-180): mean|diff| 6.937  reversal 2.786
+   tile col7 row1 (x 1680-1920, y 180-360): mean|diff| 5.279  reversal 2.603
+== window 87.0-87.6 s (shift-compensated)
+   tile col7 row0 (x 1680-1920, y 0-180): mean|diff| 5.425  reversal 2.359
+   tile col7 row1 (x 1680-1920, y 180-360): mean|diff| 5.083  reversal 2.087
+   tile col0 row4 (x 0-240, y 720-900): mean|diff| 3.221  reversal 1.868
+   tile col6 row0 (x 1440-1680, y 0-180): mean|diff| 4.917  reversal 1.653
