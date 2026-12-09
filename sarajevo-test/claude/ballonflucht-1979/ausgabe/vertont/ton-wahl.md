@@ -61,7 +61,7 @@ Wortlaut: `M1C, M2C, M3A, M4B, M5 neue Vorschlaege, M6A, M7A, M8A, 1B, 2 kein Ge
 ## Musik eingebaut (9.12.)
 Stücke vom Nutzer lizenziert und hochgeladen (liegen nicht im Repo). Werkzeug: `werkzeug/ton_musik.py MUSIKORDNER ZIEL [D|E|F] [LUFS]`.
 M1 Atmosphere Background Documentary · M2 Space Suspense Piano (Paket „Investigation“) · M3 Cold War Spy Ambience · M4 Suspense (Suspense Atmosphere) ·
-M5 offen: D Clocks / E Minimal Dystopian Pulse / F Light Suspense Ambient Documentary · M6 Tension Documentary Cinematic (Tension Countdown) ·
+M5 Clocks (Wahl des Nutzers: D) · M6 Tension Documentary Cinematic (Tension Countdown) ·
 M7 Emotional Documentary Piano and Strings · M8 Memorial.
 Pegel −40 LUFS je Stück (Sprecher −14,2), Überblendung 4 s. Musik schweigt um den Schuss, bricht am Sturz ab, setzt nach dem Aufprall leise wieder ein,
 hebt sich in der Ankunfts-Pause, schweigt nach „the oldest is 81“, endet 2 s vor Filmende. Nicht abgehört.

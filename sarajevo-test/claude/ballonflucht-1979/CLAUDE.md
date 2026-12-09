@@ -227,3 +227,7 @@ ZIEL `vast-ergebnis-4k`, Stand 6c5b2d9). `vast-lauf.sh` stueckelt Dateien > 95 M
 `ffmpeg -f concat -c copy` wieder zusammensetzen, dann `schnittfassung.py`. Nach dem Lauf Instanz loeschen. c11: Huelle blendet einschichtig
 aus (Flimmern 7:38 war doppelte Transparenz, kein Aufloesungsproblem). c12: Rodung mit Stuempfen/Aufwuchs, junge Baeume vor dem letzten Zaun
 (Annahme; Auftrag des Nutzers: "so nah an das, wie du es am ehesten vermutest"). Ton kommt danach unter die 4K-Fassung.
+
+Ton fertig (9.12.): Geraeusche `werkzeug/ton_mischung.py`, Musik `werkzeug/ton_musik.py MUSIKORDNER ZIEL D` (Auswahl in ausgabe/vertont/ton-wahl.md,
+M5 = D Clocks; Musik -40 LUFS, Stuecke liegen nicht im Repo). Fertige Fassung = 4K-Bild der beiden Abschnitte per `-c copy` aneinandergehaengt + `ton-abschnitt1/2.wav`
+(Abschnitt 1 auf die Bildlaenge 447,4 s gekuerzt, sonst liegt der Ton von Abschnitt 2 um 0,1 s zu spaet). Pegel und Einsaetze nicht abgehoert.
