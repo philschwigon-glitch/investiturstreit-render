@@ -82,6 +82,7 @@ if video:
     dop = [i for i in range(len(dd)) if dd[i] < 0.02 and g[min(i, len(g) - 1)] and v[min(i, len(v) - 1)] > 0.5]
     print(f"3 Naehte: {len(F)} Bilder, Soll {soll}; doppelte Bilder bei Kamerabewegung: {len(dop)} {[round(i / 30, 2) for i in dop[:12]]}")
     for n_ in naht:
+        if not g[max(0, n_ - 4):n_ + 4].all(): continue                 # stehende Karte, Kammer, Dunkel am Ortswechsel: dort sagt der Bildabstand nichts
         m = np.median(dd[max(0, n_ - 6):n_ + 5])
         if dd[n_ - 1] < 0.3 * m or dd[n_ - 1] > 3.0 * m: print(f"  Naht {n_ / 30:.2f} s: Bildabstand {dd[n_ - 1]:.2f} gegen {m:.2f} ringsum"); f3 += 1
     f3 += (len(F) != soll) + len(dop)

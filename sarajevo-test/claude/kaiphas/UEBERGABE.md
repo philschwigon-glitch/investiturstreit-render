@@ -48,7 +48,8 @@ Standbilder in Szenen verwenden.
 - Bahn: `Fahrt` = zweifach stetiger Spline, freie Enden an Blenden/Wechseln, kein Schub außen; `werkzeug/kamera.py` besteht
   (Wandabstand 1,84 m, 11,8 m/s², Ruck 31 m/s³, 29,7 m/s, 14,3 °/s). `WAND=0` überspringt den langsamen Abstandsteil.
 - Gestaltung: Q2 75 % gehen (Wege D–I), Q3 Aufblende 1,6 s und langsamerer Steigflug. OFFEN (Regie): Stadttor im Einstieg, Licht der
-  Totale 64–69 s (Sonne im Rücken), Q2 wörtlich „alle“. Danach: voller Prüfrender 0:00–1:27 (`TEILE=44`, 16 Abtastungen: 80–740 s je Stück).
+  Totale 64–69 s (Sonne im Rücken), Q2 wörtlich „alle“. Voller Prüfrender 13426ae liegt vor: `ausgabe/pruefversion-0000-0127.mp4` (1080p, 2628 Bilder, `kamera.py` mit Video bestanden),
+  gerendert mit `TEILE=44 GESAMT_S=2700 python3 werkzeug/vast-verteilt.py HEAD kaiphas-voll33 "0 1 2 3" … "40 41 42 43"` (11 Maschinen, 8–21 min).
 
 **Rückmeldung 32 (Flugtempo, Anti-Aliasing, Vast-Start): im Code, Commit 76c3eed.** Flüge höchstens 25 m/s in Bodennähe und 45 m/s hoch,
 drei weiche Überblendungen (36,1 / 47,3 / 69,2 s; `Szene._zuege`, `drei.bild` mischt beide Einstellungen), Tauchstelle 90 m näher an
