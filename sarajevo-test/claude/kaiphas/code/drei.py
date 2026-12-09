@@ -877,7 +877,7 @@ class Overlay:
 def bild(scene, t):
     """Ein Bild mit Bewegungsunschaerfe (Rueckmeldung 28): scene.teilbilder(t) Teilbilder ueber die halbe Bilddauer (Verschluss 180 Grad)
     gemittelt. Ohne schnelle Kamerabewegung ein einziges Bild. Reine Funktion von t. MB=0 schaltet ab."""
-    n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "1") != "0" else 1
+    n = int(scene.teilbilder(t)) if hasattr(scene, "teilbilder") and os.environ.get("MB", "0") != "0" else 1
     nah = None
     if hasattr(scene, "nahgrenze") and os.environ.get("NAH", "1") != "0":
         # Tiefenflimmern (Rueckmeldung 28): das Bild einmal mit der festen Nahgrenze rechnen, den kleinsten Abstand im Tiefenbild lesen und,

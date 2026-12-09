@@ -177,3 +177,15 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   Bilddauer, Zahl aus der Bildgeschwindigkeit der Kamera. Stehende Kamera = ein Teilbild, also unverändert scharf.
 - Prüfung: `werkzeug/flimmer.py` zählt Bildpunkte, die von Bild zu Bild um mehr als 24 Stufen springen und wieder zurück. Alte Fassung:
   Mittel 10,99 Promille. Wert der neuen Fassung steht in `UEBERGABE.md` Abschnitt 1.
+
+## Rückmeldung 29 (9.12.2026) – Reihenfolge und Abweichungen
+- Reihenfolge: Paket A (M1–M5, schließt Rückmeldung 28 ein), dann B, dann N1, dann der Rest von C.
+- N1 Bewegungsunschärfe: von Philipp freigegeben (Nachtrag zu Rückmeldung 29): dezente Kino-Unschärfe, 180-Grad-Verschluss mit
+  Subpixel-Versatz, für die Endfassung. Das hebt die Vorgabe „keine Bewegungsunschärfe“ aus Rückmeldung 25 auf. Umsetzung erst nach
+  Paket A und B. Die Teilbild-Mittelung ist in `drei.bild` schon vorhanden, aber abgeschaltet (Schalter `MB=1`), noch ohne Subpixel-Versatz.
+- M1 gegen Rückmeldung 28: Rückmeldung 28 wollte Südtor und Stufenstraße im Einstieg behalten, Rückmeldung 29 beginnt in der Luft.
+  Es gilt die jüngere Rückmeldung 29; Torgang, Siloah und Stufenstraße bleiben im Modell und im Code (`_bau_fahrten`, `Strassenvolk`).
+- M2 a, Nahgrenze: nicht aus der Höhe über Grund (die Kamera fliegt 3 m an Posten und Dachkanten vorbei, obwohl sie 12 m über dem Hof
+  ist), sondern aus dem gemessenen Tiefenbild jedes Bildes (40 % des kleinsten Abstands, höchstens 20 m). Kostet eine zweite Rechnung je
+  Bild, schneidet aber nie etwas ab und ist ebenfalls reine Funktion von t.
+
