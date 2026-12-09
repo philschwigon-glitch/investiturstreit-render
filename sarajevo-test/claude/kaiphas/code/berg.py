@@ -87,7 +87,17 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.1, block=(1.6, 4.2), ton
             if max(z_unten(*p0), z_unten(*p1)) - 2.0 > z1 and z1 < -1.0: continue               # Block ganz im Boden
             Q.append([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1)] if aussen > 0 else
                      [(p1[0], p1[1], z0), (p0[0], p0[1], z0), (p0[0], p0[1], z1), (p1[0], p1[1], z1)])
-            C.append(ton * hell * (1 + rng.normal(0, streu)) * np.array([1.0, 1.0 - rng.uniform(0, 0.02), 1.0 - rng.uniform(0, 0.05)]))
+            c = ton * hell * (1 + rng.normal(0, streu)) * (1.0 + 0.03 * (-1) ** k) * np.array([1.0, 1.0 - rng.uniform(0, 0.02), 1.0 - rng.uniform(0, 0.05)])
+            C.append(c * 0.90)                                                                 # der Block selbst ist der glatte Randschlag (dunkler, tiefer)
+            if s1 - s0 > 0.5:                                                                   # Spiegel: leicht erhabene Flaeche, 9 cm Rand, 5 cm vor, mit gefasten Kanten
+                r, v = 0.09, 0.05; i0, i1 = p0 + u * r, p1 - u * r; o0, o1 = i0 + nrm * v, i1 + nrm * v; za, zb = z0 + r, z1 - r; e = u * 0.04
+                S_ = [[(o0[0] + e[0], o0[1] + e[1], za + 0.04), (o1[0] - e[0], o1[1] - e[1], za + 0.04), (o1[0] - e[0], o1[1] - e[1], zb - 0.04), (o0[0] + e[0], o0[1] + e[1], zb - 0.04)],
+                      [(i0[0], i0[1], za), (i1[0], i1[1], za), (o1[0] - e[0], o1[1] - e[1], za + 0.04), (o0[0] + e[0], o0[1] + e[1], za + 0.04)],
+                      [(o0[0] + e[0], o0[1] + e[1], zb - 0.04), (o1[0] - e[0], o1[1] - e[1], zb - 0.04), (i1[0], i1[1], zb), (i0[0], i0[1], zb)],
+                      [(i0[0], i0[1], za), (o0[0] + e[0], o0[1] + e[1], za + 0.04), (o0[0] + e[0], o0[1] + e[1], zb - 0.04), (i0[0], i0[1], zb)],
+                      [(o1[0] - e[0], o1[1] - e[1], za + 0.04), (i1[0], i1[1], za), (i1[0], i1[1], zb), (o1[0] - e[0], o1[1] - e[1], zb - 0.04)]]
+                if aussen > 0: S_ = [q[::-1] for q in S_]
+                Q += S_; C += [c * 1.04, c * 0.86, c * 1.08, c * 0.96, c * 0.96]
     g.quads(np.array(Q), np.array(C))
     if pilaster_ab is not None:                                                                # Pilaster 1,5 m breit, 2,7 m Abstand, 0,3 m vor der Wand
         s = 2.0

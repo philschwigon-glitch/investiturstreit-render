@@ -40,3 +40,17 @@ Stufen: **belegt** (Quelle nennt es), **erschlossen** (aus Quellen/Befund abgele
 - Menge (code/menge.py): Rundwege je Hof (Süd- und Nordhof), weil der innere Bezirk im Modell bis an die Osthalle reicht und ein
   Rundgang um ihn nicht frei ist. Wer der Kamera begegnen würde, wird beim Aufbau auf seiner Spur versetzt – nichts weicht im Bild aus.
 - Tiefe: feste Nah-/Ferngrenze je Fahrt (Cam.tiefe) statt umgekehrter Fließkomma-Tiefe (die Grafikbibliothek bietet keine 32-Bit-Fließkomma-Tiefe).
+
+## Tempel nach den geprüften Quellen (9.12.2026, Rückmeldungen 12 und 13)
+
+- **Lage des Bezirks**: 40 Ellen (21 m) nach Westen gerückt, nach Ritmeyers Plan (am Bild gemessen, ± 5 m). Grund: im Osten blieb zu
+  wenig Raum (Middot 2,1: Osten zweitgrößter Abstand). Die Menge kann jetzt um den ganzen Bezirk gehen (Middot 2,2).
+- **Kammerring** im Norden und Süden (24 Ellen tief) mit Torhäusern nach Bell. 5,201–203; Form der Bauten nach Ritmeyers Modell.
+- **Haus**: Oberkante 100 Ellen über dem Priesterhof einschließlich Fundament (Middot 4,6); Kammerzone bis 60 Ellen, schmalerer Oberbau
+  (Bell. 5,220–221). Breite des Oberbaus 32 Ellen = Schiff und zwei Mauern (ANNAHME).
+- **Gold** ist im Renderer ein Metall (Glanzlicht der Sonne, Spiegelung des Himmels); jede Goldplatte ist um wenige Grad anders geneigt.
+  Alles andere im Bild rechnet wie zuvor – der Look der Testfahrt bleibt (A/B am Testfahrt-Blick geprüft).
+- **Schranke** bleibt vorerst dicht vor den Stufen (Ritmeyer zeichnet sie weit außen) – siehe `tempel-quellen.md`, offene Punkte.
+- **Königliche Halle**: Ziegeldächer nach Ritmeyer und dem Referenzbild (ANNAHME; Josephus nennt nur die Zederndecke).
+- **Mauerwerk**: jeder Quader mit glattem Randschlag und erhabenem Spiegel als Form (9 cm Rand, 5 cm Vorsprung), Lagen wechseln leicht im Ton.
+- **Stände**: siehe `faktencheck.md`, Abschnitt E.

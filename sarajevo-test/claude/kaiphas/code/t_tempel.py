@@ -17,7 +17,18 @@ class S:
         nx, ny, _ = T.rahmen(T.ALTAR_X + 45, 55)
         self.cams = [TF.FAHRT.cam(9.67), cam_fest((fx + 230, fy - 170, 150), (fx - 10, fy, 18), 30, 2.0, 9000), cam_fest((ax + 25, ay - 1, 330), (ax + 25, ay, 0), 30, 5.0, 9000),
                      cam_fest((ox + 30, oy, 34), (fx, fy, 28), 40, 1.0, 6000), cam_fest((hx - 20, hy - 120, 1.62), (hx + 10, hy, 26), 50, 0.3, 6000),
-                     cam_fest((nx, ny, 40), (ax - 15, ay, 16), 42, 1.0, 6000), cam_fest((520, -560, 260), (0, -20, 10), 30, 5.0, 12000)]
+                     cam_fest((nx, ny, 40), (ax - 15, ay, 16), 42, 1.0, 6000), cam_fest((520, -560, 260), (0, -20, 10), 30, 5.0, 12000),
+                     cam_fest((-30, -150, 1.62), (10, -232, 13), 55, 0.3, 6000), cam_fest((-100, -227.5, 1.62), (60, -226.5, 9), 58, 0.3, 6000),
+                     cam_fest((ox + 190, oy - 40, 75), (fx - 10, fy, 26), 32, 2.0, 9000), cam_fest((330, -560, 190), (-110, -70, 0), 40, 5.0, 12000), self._west(), self._halle()]
+
+    def _west(self):
+        import berg as B
+        a, b, u, n, lg = T._kante("W"); sm = lg - 19.6; e = a + u * (sm - 62) + n * -5.5; z = a + u * (sm - 12) + n * -11.5; h = float(B.hoehe(np.array([e[0]]), np.array([e[1]]))[0])
+        return cam_fest((e[0], e[1], h + 1.7), (z[0], z[1], h - 1.0), 58, 0.3, 6000)
+
+    def _halle(self):
+        a, b, u, n, lg = T._kante("S"); e = a + u * 86.5 + n * 24.6; z = a + u * 128 + n * 23.0
+        return cam_fest((e[0], e[1], 2.5), (z[0], z[1], 1.3), 64, 0.3, 6000)
 
     def frame(self, t):
         R, h = self.R, self.h; cam = self.cams[int(t) % len(self.cams)]; tt = 9.67; R.lights = []; R.time = tt; h.setze_blick(0.0); h._lf = []; h._tr = h._treppe(tt)

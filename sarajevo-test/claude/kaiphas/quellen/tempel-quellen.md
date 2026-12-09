@@ -9,7 +9,7 @@ Ritmeyers Plan und Modellbilder ausgewertet; Stellen und Befunde stehen in `fakt
 | Bauteil | Josephus | Mischna Middot | gebaut | Grund |
 |---------|----------|----------------|--------|-------|
 | Höhe des Hauses | 100 Ellen (Bell. 5,207.221); Ant. 15,391 nennt 120 | 100 **einschließlich** 6 Ellen Fundament (4,6) | Oberkante 100 Ellen über dem Priesterhof | Middot zählt genau |
-| Aufbau der Flanken | unten Seitenhäuser in drei Geschossen bis 60 Ellen, darüber schmalerer Oberbau, 40 Ellen höher (Bell. 5,220–221) | Zellen in drei Geschossen, Obergemach 40 Ellen (4,3; 4,6) | Kammerzone 70 Ellen breit bis 60 Ellen, Oberbau 36 Ellen breit bis 100 | Josephus; Breite des Oberbaus = Schiff und Mauern (ANNAHME) |
+| Aufbau der Flanken | unten Seitenhäuser in drei Geschossen bis 60 Ellen, darüber schmalerer Oberbau, 40 Ellen höher (Bell. 5,220–221) | Zellen in drei Geschossen, Obergemach 40 Ellen (4,3; 4,6) | Kammerzone 70 Ellen breit bis 60 Ellen, Oberbau 32 Ellen breit bis 100 | Josephus; Breite des Oberbaus = Schiff und Mauern (ANNAHME) |
 | Front / Rückteil | Front 100, „Schultern“ je 20 (Bell. 5,207) | vorn 100, hinten 70, „wie ein Löwe“ (4,7) | 100 / 70 | übereinstimmend |
 | Länge, Lage | – | 100 lang; 11 Ellen Hof dahinter (4,7; 5,1) | Ursprung = Mitte des Allerheiligsten (Fels), Westwand 27 Ellen davon | Ritmeyer: Allerheiligstes auf dem Fels |
 | Öffnung der Vorhalle | 70 × 25, ohne Türen (Bell. 5,208) | 40 × 20 (3,7) | 70 × 25 | Vorgabe des Nutzers; Josephus war Augenzeuge |

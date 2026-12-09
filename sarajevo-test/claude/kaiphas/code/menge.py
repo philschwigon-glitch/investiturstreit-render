@@ -115,7 +115,8 @@ class Menge:
         P = np.array(P); grp = np.array(grp); typ_s = np.array(typ_s); art = np.array(art); x, y = P[:, 0], P[:, 1]; dS = (x - sa[0]) * sn[0] + (y - sa[1]) * sn[1]
         ok = T.hof_frei(x, y, 0.8) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0)) & (weg.query(P)[0] > (NSPUR - 1) / 2 * SPUR + 1.25)               # die Wege bleiben als Gassen frei
         if gasse is not None: ok &= gasse.query(P)[0] > GASSE
-        for mx, my, mr in meiden: ok &= np.hypot(x - mx, y - my) > mr
+        import markt
+        for mx, my, mr in list(meiden) + markt.halle()[3]: ok &= np.hypot(x - mx, y - my) > mr                           # Staende in der Koeniglichen Halle bleiben frei
         if hasattr(T, "saeulen"):
             sl_ = np.array(T.saeulen())[:, :2]; ok &= cKDTree(sl_).query(P)[0] > 1.05                                    # niemand steht in einer Saeule
         P = P[ok]; grp = grp[ok]; typ_s = typ_s[ok]; art = art[ok]; keep = np.ones(len(P), bool)

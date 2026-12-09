@@ -138,3 +138,27 @@ Elle = 0,525 m (Ritmeyer). **[Z]** = am Text gelesen.
 **Was vorher falsch aus dem Gedächtnis eingetragen war** (jetzt berichtigt, siehe `tempel-quellen.md`): Stufen zur Vorhalle Tritt ½ statt
 1 Elle; Höhe 100 Ellen über dem Sockel statt einschließlich Sockel; Rückteil als ein Block bis oben statt Kammerzone und schmalerer
 Oberbau; Bezirksmauer nur 62 % der überlieferten Höhe; Tore 20 × 10 statt 30 × 15 Ellen.
+
+## E. Stände für Opfergaben (Rückmeldung 13, B) – Quellenlage und Skriptstellen
+
+- **Evangelien**: Verkäufer von Rindern, Schafen und Tauben und die Wechsler an ihren Tischen „im Tempel“ (Joh 2,14–16); Tische der
+  Wechsler und Sitze der Taubenhändler (Mk 11,15; Mt 21,12) **[Z]**. Der Ort innerhalb des Tempelbergs wird nicht genannt.
+- **Ort Königliche Halle**: Deutung von B. Mazar (Grabungen an der Süd- und Südwestmauer ab 1968), übernommen von L. Ritmeyer: der
+  Hauptraum der Halle diente „for the changing of money and purchase of sacrificial animals“ (ritmeyer.com) **[S]**. Das ist eine
+  begründete Annahme, kein Fund: in der Halle selbst ist nichts ergraben. Im Bild als Rekonstruktion zu führen.
+- **Wechsler**: Die Tempelsteuer (halber Schekel) wurde in tyrischem Silber verlangt; Tische der Wechsler standen ab dem 25. Adar
+  im Tempel (Mischna Schekalim 1,3) **[Z, aus dem Gedächtnis, nicht nachgeschlagen]**.
+- **Läden an der Weststraße**: Entlang der gepflasterten herodianischen Straße unter dem Robinson-Bogen liegen kleine Ladenräume, vier
+  davon im Pfeiler des Bogens selbst (Grabungen B. Mazar; R. Reich und Y. Billig, 1990er) **[S, eine frei zugängliche Zusammenfassung;
+  Grabungsbericht nicht eingesehen]**. Was dort verkauft wurde, ist nicht bekannt – Ware im Bild ist ANNAHME.
+- **Gebaut** (`code/markt.py`): in der Königlichen Halle Wechsler mit Tischen, Münzstapeln und Waage (Nordschiff), Taubenhändler mit
+  Weidenkäfigen und Schemel (Südschiff), Pferche mit Lämmern, Schafen und Rindern (Mittelschiff); Ladenreihe mit Sonnensegeln an der
+  Weststraße nördlich des Bogens. Die bisherigen Stände vor der Halle bleiben. Aufstellung im Einzelnen ist ANNAHME.
+- **Skriptstellen, die darauf zugreifen** (c04_opfer, c05_tische):
+  5:59–6:03 „where anyone is allowed first you change your money“ → Wechslertisch, äußerer Hof/Königliche Halle;
+  6:06–6:15 „the family buys its animal … a lamb … two doves“ → Pferch mit Lämmern, Taubenkäfige;
+  7:36–7:42 „that whole journey begins at the stalls – no stalls no sacrifice“ → Blick durch die Halle;
+  7:50–8:11 „he goes to the stalls … grabs the first table … coins go bouncing across the paving … kicks away the stools of the dove
+  sellers … drives sheep and cattle ahead of him“ → braucht umwerfbaren Tisch mit losen Münzen, Schemel, Schafe **und Rinder** als
+  bewegliche Exemplare. Tisch, Schemel und Tiere sind dafür eigene Bausteine; das Umwerfen und Treiben ist noch nicht gebaut.
+  8:13 „traders are running“ → Händlerfiguren an Tisch, Käfig und Pferch sind vorhanden, laufen aber noch nicht.

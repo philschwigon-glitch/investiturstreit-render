@@ -43,6 +43,10 @@ Standbilder in Szenen verwenden.
 - Neu: `code/gestalt.py` (Figuren), `code/kammer.py` (Kammer der Gewänder in der Antonia), Renderer `drei.py` stark erweitert.
 - Annahmen gesammelt in `quellen/entscheidungen.md`. Rückmeldung 4 wörtlich in `quellen/rueckmeldung-4.md`.
 - Zeiten in `szenenplan.md` und `faktencheck.md` gehören noch zur alten Tonspur (ab 1:04 jeweils −2,13 s).
+- **Tempel nach geprüften Quellen** (Rückmeldungen 12, 13): Josephus und Middot im Wortlaut gelesen (`faktencheck.md` D), Haus mit
+  Kammerzone und Oberbau, Gold als Metall (`drei.py`: Emission < 0 = Metall), Torhäuser 30 × 15 Ellen, Kammerring, Bezirk 40 Ellen nach
+  Westen, Königliche Halle mit Ziegeldach, Quader mit Randschlag (`berg.quadermauer`), Stände als Bausteine (`code/markt.py`,
+  `faktencheck.md` E). Kontrollbilder: `python3 code/t_tempel.py still OUT k` (k = 0…12), Standbilder in `ausgabe/`.
 
 ## 2. Einstellungen in c00
 **Maßgeblich für die nächste Fassung (4): [`quellen/regie-0000-0127.md`](quellen/regie-0000-0127.md)** – Regieanweisung mit
@@ -132,6 +136,10 @@ Rückmeldung 3: Roben-Satz neu, Übergabe in der Antonia statt Kleidung an Kaiph
 Verworfen: bisher nichts. Der durchscheinende Ornat neben Kaiphas (mein „Weg A“) ist durch Rückmeldung 3 **überholt**.
 
 ## 7. Bekannte Schwächen (ehrlich)
+- Stadt im Bild noch dünn: Häuser nur innerhalb der Ersten und Zweiten Mauer, Norden und Kidronhang leer; der Vorplatz vor der
+  Südmauer ist eine kahle Fläche. Die Totale reicht deshalb nicht an das Referenzbild heran – das löst erst das Stadtmodell.
+- Schranke (Soreg) steht dichter am Bezirk als bei Ritmeyer; Stände in der Halle stehen fest (Umwerfen, Treiben, laufende Händler fehlen).
+- Weststraße: das Gelände ragt als grüner Keil in die Straße; Läden nur nördlich des Robinson-Bogens.
 - Gelände modern und nur ~30 m aufgelöst; innerer Bezirk noch blockhaft; Fassadenpilaster sind Deutung; Antonia-Größe angenommen.
 - Dunst zur Sonne hin wirkt in Gegenlicht-Totalen noch rosa statt golden; Totalen (Anfang, Stadt) sind flau.
 - Die Masse der Menge steht (wiegt nur); Pilger auf der Südtreppe sind aus der Ferne Punkte.

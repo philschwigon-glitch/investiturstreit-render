@@ -12,7 +12,7 @@ import berg as B
 
 E = 0.525
 MARMOR = (0.84, 0.83, 0.79); STEIN = B.STEIN; STEIN_D = (0.74, 0.69, 0.58); PFLASTER = (0.66, 0.61, 0.52); GOLD = (1.0, 0.78, 0.30); BLATTGOLD = (0.78, 0.58, 0.24); WEISS = (0.93, 0.915, 0.875)
-BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.38, 0.30, 0.24); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
+ZIEGEL = (0.66, 0.39, 0.27); BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.38, 0.30, 0.24); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
 SW, SO, NO, NW = L.ECKEN
 KANTEN = dict(S=(SW, SO), O=(SO, NO), N=(NO, NW), W=(NW, SW))
 HT = 30 * E                 # Tiefe der Doppelhallen (Bell. 5,190: 30 Ellen)
@@ -151,7 +151,20 @@ def hallen():
         band(g, "S", d - 0.8, d + 0.8, KH_M - 1.6, KH_M - 0.9, MARMOR)
     band(g, "S", KS[1] - 1.2, KS[2] + 1.2, KH_M - 0.9, KH_M - 0.4, ZEDER); band(g, "S", KS[1] - 1.4, KS[2] + 1.4, KH_M - 0.4, KH_M, STEIN_D)
     a, b, u, n, lg = _kante("S")
-    for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)): band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Giebelwaende
+    # Ziegeldaecher (Form nach Ritmeyer und dem Referenzbild – ANNAHME): Satteldach ueber dem Mittelschiff, Pultdaecher ueber den Seitenschiffen
+    def dach(d0, z0, d1, z1, reihen=9):
+        Q, C = [], []
+        for i in range(reihen):
+            f0, f1 = i / reihen, (i + 1) / reihen; da, db = d0 + (d1 - d0) * f0, d0 + (d1 - d0) * f1; za, zb = z0 + (z1 - z0) * f0 + 0.10, z0 + (z1 - z0) * f1 + 0.10
+            pa, pb, pc, pd = a + n * da, a + u * lg + n * da, a + u * lg + n * db, a + n * db
+            Q.append([(pa[0], pa[1], za), (pb[0], pb[1], za), (pc[0], pc[1], zb + 0.0), (pd[0], pd[1], zb + 0.0)]); C.append(np.array(ZIEGEL) * (0.94 + 0.10 * (i % 2)))
+            Q.append([(pa[0], pa[1], za - 0.10), (pb[0], pb[1], za - 0.10), (pb[0], pb[1], za), (pa[0], pa[1], za)]); C.append(np.array(ZIEGEL) * 0.72)
+        g.quads(np.array(Q), np.array(C))
+    mid = (KS[1] + KS[2]) / 2
+    dach(KS[1] - 1.6, KH_M, mid, KH_M + 3.4); dach(KS[2] + 1.6, KH_M, mid, KH_M + 3.4)
+    dach(0.1, KH_S + 2.4, KS[1] - 0.8, KH_S + 4.2, 6); dach(KS[3] - 0.6, KH_S + 0.3, KS[2] + 0.8, KH_S + 2.6, 6)
+    for s0, s1 in ((0.0, 1.2), (lg - 1.2, lg)):
+        for i in range(8): f = i / 8; band(g, "S", KS[1] - 0.8 + (mid - KS[1] + 0.8) * f, KS[2] + 0.8 - (KS[2] + 0.8 - mid) * f, KH_M + 3.4 * f, KH_M + 3.4 * (i + 1) / 8, STEIN, s0, s1)   # Giebel band(g, "S", MAUER, KS[3] + 0.8, 0.0, KH_S, STEIN, s0, s1); band(g, "S", KS[1] - 0.8, KS[2] + 0.8, KH_S, KH_M, STEIN, s0, s1)   # Giebelwaende
     return g
 
 

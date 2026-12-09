@@ -128,6 +128,9 @@ class Hof2:
             c = a + u * s_ + nrm * d_
             for (p0, p1) in (((-4, -2.5), (4, -2.4)), ((-4, 2.4), (4, 2.5)), ((-4, -2.5), (-3.9, 2.5)), ((3.9, -2.5), (4, 2.5))): fest.box((c[0] + p0[0], c[1] + p0[1], 0.0), (c[0] + p1[0], c[1] + p1[1], 0.75), (0.48, 0.36, 0.22))
             for k in range(14): sch.append((c[0] + rng.uniform(-3.4, 3.4), c[1] + rng.uniform(-2.0, 2.0), 0, rng.uniform(0.75, 1.0), 1, 1, 1, rng.uniform(0, 6.28)))
+        import markt                                                                                                 # feste Staende: Koenigliche Halle und Weststrasse (Rueckmeldung 13, B)
+        mg, msch, mrind, self.markt_meiden = markt.halle(); I.add(fest, mg.data()); I.add(fest, markt.weststrasse().data())
+        sch = sch + [tuple(r) for r in msch]; self.rinder = R.mesh(markt.tier("rind"), mrind)
         self.schafe = R.mesh(schaf(), np.array(sch, np.float32)); self.huerden = [tuple(a + u * s_ + nrm * d_) for s_, d_ in ((48.0, T.KS[3] + 16.0),)]
         # ---- Lehrer mit Zuhoerern in der Osthalle (Halle Salomos)
         ao, bo, uo, no_, lgo = T._kante("O"); c = ao + uo * (lgo * 0.42) + no_ * (T.HT * 0.55); self.lehrer_p = (c[0], c[1])
@@ -223,7 +226,7 @@ class Hof2:
     def draw(self, cam, t, blick=0.0, glut_kaiphas=0.0, glut_posten=0.0, glut_antonia=0.0, antonia_alpha=1.0, kaiphas=True):
         R = self.R; R.draw(self.g_fern); R.draw(self.g_nah); self.stadt.draw(); R.draw(self.berg); R.draw(self.saeulen)
         R.draw(self.antonia, glow=tuple(c * 0.5 * glut_antonia for c in ROT))
-        hide = R.hide; R.draw(self.fest); R.draw(self.schafe)
+        hide = R.hide; R.draw(self.fest); R.draw(self.schafe); R.draw(self.rinder)
         for m in self.innen_volk: R.draw(m, sway=1.0)
         for m in self._tr: R.draw(m, sway=0.6)
         for st in self._st:
