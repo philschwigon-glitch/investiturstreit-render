@@ -25,6 +25,14 @@ Aufwand: Stadtplan, Mauern, Tore, Tempelberg, Antonia, Oberstadt mit Palastville
 Forschungsstand. Detail heißt Geometrie, Grundriss, Proportionen, Architektur, Belebung; gerendert wird im Kanalstil. Nicht gewollt:
 viel Arbeit in Einmal-Effekte, die nur kurz zu sehen sind. Plan: `quellen/plan-jerusalem.md` (wartet auf Gegenprüfung).
 
+**Look-Referenz (Rückmeldung 10):** Licht, Farbstimmung, Morgenschatten, Figurenlook und Bodenkontakt der Testfahrt sind der Maßstab
+und werden nicht mehr verändert. Referenzbilder: `quellen/referenz/` (Bild 30 und 290 beider Fassungen), Videos `ausgabe/testfahrt-fassung1.mp4`
+und `ausgabe/testfahrt.mp4`, Szene `code/t_fahrt.py` (Werte: `hof2.TAG`, `belichtung=0.55`, `fogZ=-30`, `fog=0.0011`,
+`R.end(bloom=0.22, thr=1.5, vig=0.30)`, Sonne 15° im Osten). Vor jeder Änderung, die den Look berühren könnte (Renderer, Shader,
+Licht, Nebel, Farben, Figuren, Boden), A/B am selben Bild gegen die Testfahrt: `python3 code/t_fahrt.py still OUT 1.0` und `… 9.67`.
+Offen: Fassung 2 hat den Boden auf Wunsch dunkler gemacht (Platten, weniger Weiß) – ob Fassung 1 oder 2 für den Boden gilt, entscheidet der Nutzer
+(A/B: `ausgabe/testfahrt-ab-fassung1-2.jpg`).
+
 ## 1. Stand (9.12.2026)
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
   `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton, auf Vast gerendert). Wartet auf Rückmeldung.

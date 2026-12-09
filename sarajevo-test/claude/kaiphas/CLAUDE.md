@@ -23,6 +23,8 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
   kein unverhältnismäßiger Aufwand für Einmal-Effekte (Rückmeldung 8). Plan: `quellen/plan-jerusalem.md`.
 - Menge organisch, nie als Teppich: Familien zu 3–6, einander zugewandte Gruppen, freie Gassen an den Wegen, dichter zu Toren und
   Heiligtum, Schattensucher an den Hallen, einzelne Sitzende; Blickrichtungen gemischt (Rückmeldung 9). Boden: große Platten, Staub, kein Weiß.
+- Look der Testfahrt (Licht, Farbstimmung, Morgenschatten, Figurenlook, Bodenkontakt) ist der Maßstab und wird nicht mehr verändert.
+  Vor jeder Änderung, die ihn berühren könnte: A/B am selben Bild gegen `quellen/referenz/` (Rückmeldung 10).
 - Zeigen statt schreiben: Schrift nur für Jahr, Ort, Zahl, Bauteil. Nie den Sprecher nacherzählen.
 - Jede Einblendung aufs Wort. Sprechertext wird nicht gekürzt.
 - Menschen zeigen, mit glaubwürdiger Körperlogik: nichts schwebt, nichts geht durch etwas hindurch, Menschen gehen.
@@ -35,4 +37,4 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 9).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 10).
