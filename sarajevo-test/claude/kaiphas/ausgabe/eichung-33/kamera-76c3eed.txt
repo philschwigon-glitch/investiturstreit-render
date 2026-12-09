@@ -1,0 +1,42 @@
+  Beschleunigung ueber 12: 53.00-53.13 s, groesster Wert 14
+  Beschleunigung ueber 12: 54.73-55.30 s, groesster Wert 21
+  Beschleunigung ueber 12: 64.07-65.20 s, groesster Wert 56
+  Beschleunigung ueber 12: 66.20-66.93 s, groesster Wert 21
+  Beschleunigung ueber 12: 68.43-69.00 s, groesster Wert 22
+  Beschleunigung ueber 12: 80.73-80.87 s, groesster Wert 16
+  Beschleunigung ueber 12: 81.40-82.23 s, groesster Wert 49
+  Beschleunigung ueber 12: 82.70-83.17 s, groesster Wert 24
+  Ruck ueber 60: 1.93-1.97 s, groesster Wert 107
+  Ruck ueber 60: 3.70-3.70 s, groesster Wert 114
+  Ruck ueber 60: 5.13-5.17 s, groesster Wert 194
+  Ruck ueber 60: 6.57-6.57 s, groesster Wert 61
+  Ruck ueber 60: 7.73-7.77 s, groesster Wert 79
+  Ruck ueber 60: 8.93-8.97 s, groesster Wert 78
+  Ruck ueber 60: 10.13-10.17 s, groesster Wert 99
+  Ruck ueber 60: 12.93-12.97 s, groesster Wert 75
+  Ruck ueber 60: 14.33-14.37 s, groesster Wert 119
+  Ruck ueber 60: 15.37-15.37 s, groesster Wert 201
+  Ruck ueber 60: 16.53-16.57 s, groesster Wert 69
+  Ruck ueber 60: 28.90-29.27 s, groesster Wert 616
+  Ruck ueber 60: 34.53-34.57 s, groesster Wert 202
+  Ruck ueber 60: 36.80-36.80 s, groesster Wert 67
+  Ruck ueber 60: 37.70-37.70 s, groesster Wert 122
+  Ruck ueber 60: 38.67-39.63 s, groesster Wert 1919
+  Ruck ueber 60: 44.43-45.17 s, groesster Wert 2131
+  Ruck ueber 60: 46.43-46.47 s, groesster Wert 399
+  Ruck ueber 60: 52.93-52.97 s, groesster Wert 185
+  Ruck ueber 60: 64.33-64.37 s, groesster Wert 1309
+  Ruck ueber 60: 66.53-66.57 s, groesster Wert 578
+  Ruck ueber 60: 73.43-73.47 s, groesster Wert 63
+  Ruck ueber 60: 74.83-74.87 s, groesster Wert 90
+  Ruck ueber 60: 76.43-76.47 s, groesster Wert 72
+  Ruck ueber 60: 78.40-78.43 s, groesster Wert 190
+  Ruck ueber 60: 79.70-79.73 s, groesster Wert 150
+  Ruck ueber 60: 80.70-80.70 s, groesster Wert 167
+  Ruck ueber 60: 81.37-82.23 s, groesster Wert 585
+  Ruck ueber 60: 82.73-83.17 s, groesster Wert 374
+  Ruck ueber 60: 83.93-83.97 s, groesster Wert 133
+3 Naehte: 2628 Bilder, Soll 2628; doppelte Bilder bei Kamerabewegung: 0 []
+NICHT BESTANDEN (Wandabstand 0, Ruck 46, Naehte 0)
+
+[exited with code 0]
