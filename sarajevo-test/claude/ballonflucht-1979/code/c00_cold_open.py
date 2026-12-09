@@ -145,7 +145,7 @@ class ColdOpen:
             self.um.draw(cam, 1.0, ta=t, tint=0.0, roads=0.8, lights=1.0 - far, border=0.0, outline=0.0)
             pu = 0.85 + 0.15 * math.sin(t * 3.0)
             if far < 1 and bord > 0:
-                R.line(self.border, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False); R.line(self.border_rest, RED, 3.2, bord * (1 - far), 2.3 * pu, depth=False)
+                R.line(self.border, RED, 3.2, bord * (1 - far), 2.3 * pu, depth="vorn"); R.line(self.border_rest, RED, 3.2, bord * (1 - far), 2.3 * pu, depth="vorn")
             if far > 0 and bord > 0: R.line(self.inner, RED, 3.4, bord * far, 2.2, depth=False)
         # Ballon und Plattform
         if d < 30000:

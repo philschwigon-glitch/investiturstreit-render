@@ -246,8 +246,9 @@ void main(){
   f = vec4(col, alpha);
 }"""
 # Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
+VORN = 0.012
 LVS = """#version 330
-uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float fscale; uniform float zs; uniform float z0; uniform float lift;
+uniform mat4 VP; uniform vec2 res; uniform float width; uniform bool meters; uniform float fscale; uniform float zs; uniform float z0; uniform float lift; uniform float zvor;
 in vec2 q; in vec3 a; in vec3 b; in float s0; in float s1;
 out float vs; noperspective out float vpx; noperspective out float vhw;
 void main(){
@@ -266,7 +267,7 @@ void main(){
   // Die Flaeche ist bei duennen Linien etwas breiter als die Linie, damit die Kante als gerade Rampe von einem Pixel hineinpasst (siehe LFS).
   float hw = wpx * 0.5, gw = max(hw, 0.775 * hw + 0.5);
   vec2 off = (nrm * q.y * gw + d * (q.x * 2.0 - 1.0) * wpx * 0.5) / (res * 0.5);
-  gl_Position = vec4(pc.xy + off * pc.w, pc.z, pc.w);
+  gl_Position = vec4(pc.xy + off * pc.w, pc.z - zvor, pc.w);   // zvor: Linie in der Tiefe ein Stueck zur Kamera geholt (siehe line(depth="vorn"))
   vs = mix(s0, s1, q.x); vpx = q.y * gw; vhw = hw;
 }"""
 LFS = """#version 330
@@ -488,6 +489,9 @@ class Renderer:
         lp["s_to"].value = total * to + 1e-3; lp["s_from"].value = total * frm - 1e-3; lp["dash"].value = dash; lp["lift"].value = lift
         ctx.enable(moderngl.BLEND)
         ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE, moderngl.ONE, moderngl.ONE) if add else (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+        # depth="vorn": Tiefenpruefung an, aber die Linie liegt VORN Prozent ihrer Entfernung naeher an der Kamera. Der Boden, auf dem sie liegt,
+        # verschluckt sie dann nicht (kein Flimmern), aber alles, was deutlich davor steht (Turm, Mast, Baum, Haus), verdeckt sie raeumlich richtig.
+        c = self.cam; lp["zvor"].value = (2 * c.far * c.near / (c.far - c.near)) * VORN / (1 - VORN) if depth == "vorn" else 0.0
         if depth: ctx.enable(moderngl.DEPTH_TEST)
         else: ctx.disable(moderngl.DEPTH_TEST)
         self.ms.depth_mask = False

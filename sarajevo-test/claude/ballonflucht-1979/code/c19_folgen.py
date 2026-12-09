@@ -302,7 +302,7 @@ class Folgen:
                 if m is not None and n in ("Czechoslovakia", "Hungary", "Bulgaria", "Poland", "Romania"): R.draw(m, lit=0, tint=(0.20, 0.09, 0.085, 1), alpha=0.9 * bloc, depth_write=False)
         R.ctx.enable(moderngl.DEPTH_TEST)
         if bloc > 0: R.line(self.lands, (0.50, 0.56, 0.66), 1.3, 0.45 * bloc, 0.5, depth=False)
-        R.line(um.outline, (0.62, 0.70, 0.82), 1.6, 0.5, 0.6, depth=False); R.line(um._glod[-1][1], RED, 3.0, border, 1.9, depth=False)
+        R.line(um.outline, (0.62, 0.70, 0.82), 1.6, 0.5, 0.6, depth=False); R.line(um._glod[-1][1], RED, 3.0, border, 1.9, depth="vorn")
 
     # ---------------------------------------------------------------------------------------- Bild
     def frame(self, t):

@@ -342,7 +342,7 @@ class Juli(Schnitte):
         R.env.update(**NIGHT_ENV); R.shadow(None); R.lights = [((0, 0, 30), 120.0, (0.5, 0.55, 0.7))]
         R.begin(cam, fog=0.0011, sky=1.0)
         R.draw(self.ground); R.draw(self.trees)
-        R.line(self.b180, RED, 4.0, 1.0, 2.4, depth=False)
+        R.line(self.b180, RED, 4.0, 1.0, 2.4, depth="vorn")
         R.line(self.l180, AMBER, 3.2, 1.0, 2.0, to=ramp(ta, C_180 + 0.3, C_180 + 1.6), dash=10.0, depth=False)
         R.line(self.fields, (0.80, 0.86, 0.95), 1.8, ramp(ta, 921.2, 922.0), 1.0, depth=False)
         R.draw(R.instances(self.dot, np.array([[0, 0, 21.0, 3.5, 1.0, 0.85, 0.5]], np.float32)), emis=1.6, lit=0)
