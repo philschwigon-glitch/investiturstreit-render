@@ -932,20 +932,24 @@ def _bild1(scene, t):
         # wenn nichts nah vor der Kamera liegt, mit weit hinausgeschobener Nahgrenze neu rechnen. Reine Funktion von t.
         im = scene.frame(t); nah = scene.nahgrenze(t)
         if nah is None and n <= 1: return im
-    jit = int(os.environ.get("JIT", "12")) if getattr(scene, "JITTER", False) else 1
-    # Globale Vorfilterung (Rueckmeldung 33, Regieplan 2): JIT Abtastungen je Bild mit versetztem Pixelraster; die Versaetze sind nach einer
-    # Glockenkurve verteilt (Halton 2,3 durch die Umkehrfunktion der Normalverteilung, Breite FILTER Ausgabepunkte, bei 2 Breiten gekappt).
-    # Gleich gewichtet gemittelt ist das ein Gauss-Rekonstruktionsfilter: alles nahe der Pixelgroesse (Saeulen, Fenster, Zinnen, Gelaender,
-    # Fugen) wird VOR dem Abtasten geglaettet statt Bild fuer Bild anders getroffen. Bewegte Bilder: dieselben Versaetze ueber die Belichtung.
-    sig = float(os.environ.get("FILTER", "0.45")); nd = statistics.NormalDist()
+    jit = int(os.environ.get("JIT", "16")) if getattr(scene, "JITTER", False) else 1
+    # Globale Vorfilterung (Rueckmeldung 33, Regieplan 2): JIT Abtastungen je Bild auf einem REGELMAESSIGEN Unterpixel-Gitter (g x g Versaetze
+    # innerhalb eines Renderpunkts; bei SCALE 2 und JIT 16 also 8 x 8 gleichmaessig verteilte Abtastungen je Ausgabepunkt), danach Lanczos-
+    # Verkleinerung. Zufallsartige Versaetze (Halton, Glockenkurve) rauschen an feinen Reihen von Bild zu Bild - gemessen gegen eine Referenz
+    # mit 48 Abtastungen kaum besser als 4; das Gitter trifft jede Saeule, jedes Fenster, jede Zinne in jedem Bild gleich oft.
+    # FILTER > 0 (Ausgabepunkte) nimmt stattdessen die Glockenkurve. Bewegte Bilder: dieselben Versaetze ueber die Belichtung verteilt.
+    sig = float(os.environ.get("FILTER", "0")); nd = statistics.NormalDist(); g_ = max(1, int(round(math.sqrt(jit))))
     def vs(k):
+        if sig <= 0:
+            k = (k * 7) % (g_ * g_) if g_ % 7 else k % (g_ * g_); return (((k % g_) + 0.5) / g_ - 0.5) / QS, (((k // g_) + 0.5) / g_ - 0.5) / QS      # Reihenfolge gemischt, damit die Zeit-Teilbilder nicht zeilenweise wandern
         hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(10)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
         while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
         return tuple(max(-2.0, min(2.0, nd.inv_cdf(min(0.999, max(0.001, h))))) * sig for h in (hx, hy))
+    if jit > 1: jit = g_ * g_
     if n <= 1 and jit <= 1: return scene.frame(t, nah)
     m = max(n, jit) if jit > 1 else n; acc = None
     for k in range(m):
-        scene.versatz = vs(k) if jit > 1 else tuple(h / sig * 0.3 for h in vs(k))
+        scene.versatz = vs(k) if jit > 1 else (0.0, 0.0)
         if n > 1: scene._tb = t; tk = max(0.0, t + ((k + 0.5) / m - 0.5) * getattr(scene, "VERSCHLUSS", 0.5) / FPS)
         else: tk = t
         im = scene.frame(tk, nah).astype(np.float32); acc = im if acc is None else acc + im
