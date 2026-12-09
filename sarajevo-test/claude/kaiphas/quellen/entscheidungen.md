@@ -108,3 +108,11 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   durchgehender Flug in PS2/PS3 (dort weiter Schnitte), Lämmer an Stricken, singende Gruppen, Schattenwurf der Speere als eigenes Motiv.
 - Rückmeldung 22: a) Pferch mit Schafen steht direkt vor der Halle in den Einstellungen um Kaiphas. b) PS4 beginnt mit der Totale von
   Südosten über dem Kidrontal (Ostmauer, Goldfront in der Sonne) und fliegt über die Osthalle in den Südhof; die Antonia-Turmansicht entfällt.
+
+## Rückmeldung 23
+- Einstieg: Die Reise beginnt auf der Stufenstraße rund 270 m vor der Südmauer (nicht mehr am Südtor bei Siloah); Talflug 25–38 m/s mit
+  weichem Anfahren. Das Südtor selbst ist damit nicht im Bild (Torhaus bleibt im Modell). Die Straße hat echte Stufen (≤ 20 cm).
+- Menschen auf der Stufenstraße: 330, gut die Hälfte steigt hinauf, der Rest steht in Gruppen am Rand (Zahl und Aufstellung **angenommen**).
+- PS2/PS3: vom Dach hinab zu Kaiphas in einem Zug mit PS1; Burg → Übersicht → Karte als ein Zug. Fünf Ortswechsel (Kammer hin und zurück,
+  Kaiphas, Kammer, Totale) sind unvermeidbar: dort schiebt die Kamera nach vorn ins Dunkel und kommt in gleicher Richtung aus dem Dunkel.
+- Posten: Kaiphas blickt zum Posten nördlich von ihm; die Dachfahrt läuft nach Süden und endet über der Schulter des Postens bei ihm.

@@ -100,17 +100,51 @@ def strasse_ab(x, y):
     return d
 
 
+_SP = None
+
+
+def strasse_profil():
+    """-> (P Achspunkte alle ~5 m, S Bogenlaenge, q Querrichtung, zz Hoehe des Absatzes je Abschnitt)."""
+    global _SP
+    if _SP is None:
+        P = [STRASSE[0]]
+        for a, b in zip(STRASSE, STRASSE[1:]):
+            n = max(1, int(np.linalg.norm(b - a) / 5.0)); P += [a + (b - a) * k / n for k in range(1, n + 1)]
+        P = np.array(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; q = np.stack([-t[:, 1], t[:, 0]], 1)
+        L_, R_ = P + q * STRASSE_B / 2, P - q * STRASSE_B / 2; z = np.maximum(np.maximum(_z(L_[:, 0], L_[:, 1]), _z(R_[:, 0], R_[:, 1])), _z(P[:, 0], P[:, 1])) + 0.25
+        zz = np.maximum(z[:-1], z[1:]); zz = np.maximum.accumulate(zz); S = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        _SP = (P, S, q, zz)
+    return _SP
+
+
+def _stufen(i):
+    """Stufen am Ende des Abschnitts i: (Anzahl, Tiefe, Steigung gesamt)."""
+    P, S, q, zz = strasse_profil(); h = float(zz[i + 1] - zz[i]) if i + 1 < len(zz) else 0.0; n = int(math.ceil(h / 0.2)) if h > 0.01 else 0
+    return n, (min(0.36, 3.6 / n) if n else 0.0), h
+
+
+def strasse_ort(s, o=0.0):
+    """Punkt der Stufenstrasse bei Bogenlaenge s, seitlich um o versetzt: -> x, y, z (Trittflaeche), Richtung."""
+    P, S, q, zz = strasse_profil(); s = np.clip(np.asarray(s, float), 0.0, S[-1] - 1e-6); i = np.clip(np.searchsorted(S, s, side="right") - 1, 0, len(S) - 2)
+    u = (s - S[i]) / (S[i + 1] - S[i]); p = P[i] * (1 - u)[..., None] + P[i + 1] * u[..., None]; qq = q[i] * (1 - u)[..., None] + q[i + 1] * u[..., None]
+    z = np.empty(s.shape)
+    for k in np.ndindex(s.shape):
+        n, dp, h = _stufen(int(i[k])); z[k] = zz[i[k]] + (h * min(n, max(0, int((s[k] - (S[i[k] + 1] - n * dp)) // dp) + 1)) / n if n else 0.0)
+    d = P[i + 1] - P[i]
+    return p[..., 0] + qq[..., 0] * o, p[..., 1] + qq[..., 1] * o, z, np.arctan2(d[..., 1], d[..., 0])
+
+
 def strasse():
-    """Gepflastertes Band in Absaetzen (je 5 m ein Absatz, waagrecht), mit Wangen bis in den Hang."""
-    g = Geo(); P = [STRASSE[0]]
-    for a, b in zip(STRASSE, STRASSE[1:]):
-        n = max(1, int(np.linalg.norm(b - a) / 5.0)); P += [a + (b - a) * k / n for k in range(1, n + 1)]
-    P = np.array(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; q = np.stack([-t[:, 1], t[:, 0]], 1) * STRASSE_B / 2
-    L_, R_ = P + q, P - q; z = np.maximum(np.maximum(_z(L_[:, 0], L_[:, 1]), _z(R_[:, 0], R_[:, 1])), _z(P[:, 0], P[:, 1])) + 0.25; rng = np.random.default_rng(6)
-    for i in range(len(P) - 1):
-        zz = max(z[i], z[i + 1]); c = tuple(v * rng.uniform(0.94, 1.04) for v in (0.74, 0.69, 0.58)); A, B_, C, D = (*L_[i], zz), (*R_[i], zz), (*R_[i + 1], zz), (*L_[i + 1], zz)
-        g.quads([[A, B_, C, D]], c); u = 6.0
-        for p1, p2 in ((A, D), (C, B_), (B_, A), (D, C)): g.quads([[p1, p2, (p2[0], p2[1], zz - u), (p1[0], p1[1], zz - u)]], tuple(v * 0.86 for v in c))
+    """Gepflastertes Band: Absaetze von ~5 m, dazwischen Stufen von hoechstens 20 cm; Wangen bis in den Hang."""
+    g = Geo(); P, S, q, zz = strasse_profil(); rng = np.random.default_rng(6); hb = STRASSE_B / 2
+    def stueck(sa, sb, z, c):
+        (xa, ya, _, _), (xb, yb, _, _) = strasse_ort(np.array(sa)), strasse_ort(np.array(sb)); i = min(int(np.searchsorted(S, (sa + sb) / 2, side="right") - 1), len(q) - 2); qa = q[i] * hb
+        A, B_, C, D = (xa + qa[0], ya + qa[1], z), (xa - qa[0], ya - qa[1], z), (xb - qa[0], yb - qa[1], z), (xb + qa[0], yb + qa[1], z)
+        g.quads([[A, B_, C, D]], c)
+        for p1, p2 in ((A, D), (C, B_), (B_, A), (D, C)): g.quads([[p1, p2, (p2[0], p2[1], z - 6.0), (p1[0], p1[1], z - 6.0)]], tuple(v * 0.86 for v in c))
+    for i in range(len(zz)):
+        n, dp, h = _stufen(i); c = tuple(v * rng.uniform(0.94, 1.04) for v in (0.74, 0.69, 0.58)); stueck(S[i], S[i + 1] - n * dp, zz[i], c)
+        for j in range(n): stueck(S[i + 1] - (n - j) * dp, S[i + 1] - (n - j - 1) * dp, zz[i] + h * (j + 1) / n, c)
     return g
 
 
