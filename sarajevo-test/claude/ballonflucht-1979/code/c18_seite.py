@@ -58,14 +58,14 @@ class Ort:
     def __init__(s, R, w, co, zl, r_inst, flach, dinge, seed=17):
         s.R, s.w, s.co, s.zl = R, w, co, zl; s.c, s.s = math.cos(TH), math.sin(TH); s.S = np.array([zl.Z[0] + ORT_UV[0], zl.Z[1] + ORT_UV[1]])
         s.M = ort_matrix(w, zl.Z); s.sh = float(s.M[2, 3]); rng = np.random.default_rng(seed)
-        s.near = R.mesh(s._gel(-700, 700, 7.0)); s.mid = R.mesh(s._gel(-3500, 3500, 35.0, 693.0)); s.fill = R.mesh(s._gel(-3500, 3500, 70.0, wald=False))
+        s.near = R.mesh(s._gel(-700, 700, 7.0)); s.near_h = R.mesh(s._gel(-700, 700, 7.0, dunkel=False)); s.mid = R.mesh(s._gel(-3500, 3500, 20.0, 680.0, dunkel=False)); s.fill = R.mesh(s._gel(-3500, 3500, 70.0, wald=False))
         s.far = R.mesh(w.terrain(-36000, 36000, -34000, 30000, 150.0, hole=(s.S[0] - 3400, s.S[0] + 3400, s.S[1] - 3400, s.S[1] + 3400), forest=False))
         # Baeume: die der Buehne (gleiche Exemplare, auf das Gelaende gesetzt) + Wald drumherum (erst abseits der Stelle, die die Strassenszene zeigt)
         A = np.asarray(r_inst, np.float32).copy(); X, Y = s.zu_welt(A[:, 0], A[:, 1]); A[:, 0], A[:, 1], A[:, 2] = X, Y, s.h(X, Y)
-        n = 150000; x = rng.uniform(-2000, 2500, n); y = rng.uniform(-2000, 2000, n); X, Y = s.zu_welt(x, y); Fl, Fn = s._wald(X, Y, True)
+        n = 172000; x = rng.uniform(-2200, 2500, n); y = rng.uniform(-2200, 2200, n); X, Y = s.zu_welt(x, y); Fl, Fn = s._wald(X, Y, True)
         dd = np.maximum(-y - 9.5, 1.0); rs = np.where((x > -700) & (x < 1200) & (y < -9.5) & (y > -410), 4200 / 1900.0 / 1.6 / 400.0 * (dd / 400.0) ** -0.375, 0.0)
         dd = np.maximum(y - 8.0, 1.0); rs = rs + np.where((x > 140) & (x < 1200) & (y > 8) & (y < 308), 1500 / 1060.0 / 1.5 / 300.0 * (dd / 300.0) ** (-1 / 3.0), 0.0)
-        rt = n / (4500.0 * 4000.0); p = np.maximum(Fl * np.clip(1 - rs / rt, 0, 1), Fn) * (1 - _sm(np.hypot(x, y), 1300, 1800)) * (np.hypot(x - P0[0], y - P0[1]) > 60.0)
+        rt = n / (4700.0 * 4400.0); p = np.maximum(Fl * np.clip(1 - rs / rt, 0, 1), Fn) * (1 - _sm(np.hypot(x, y), 1500, 2100)) * (np.hypot(x - P0[0], y - P0[1]) > 60.0)
         m = rng.uniform(0, 1, n) < p; k = int(m.sum()); tn = rng.uniform(0.75, 1.2, (k, 1)) * np.stack([rng.uniform(0.9, 1.1, k), np.ones(k), rng.uniform(0.9, 1.15, k)], 1)
         B = np.concatenate([X[m][:, None], Y[m][:, None], s.h(X[m], Y[m])[:, None], rng.uniform(13, 20, k)[:, None], tn], 1).astype(np.float32)
         s.trees = R.mesh(F.tree_geo(), np.concatenate([A, B], 0)); print("Ort: %d Baeume der Buehne + %d Wald" % (len(A), k), flush=True)
@@ -95,20 +95,22 @@ class Ort:
         Ls = _sm(-y, 9.5, 15) * (1 - _sm(-y, D - 40, D)) * _sm(x, xa - 60, xa) * (1 - _sm(x, xb, xb + 60)); Dn = 330 + 50 * np.sin(x / 200)
         Ln = _sm(y, 8, 14) * (1 - _sm(y, Dn - 40, Dn)) * _sm(x, 136, 142) * (1 - _sm(x, xb, xb + 60)); Fl = np.maximum(Ls, Ln)
         q = np.hypot((x + 200) / 520, (y - 150) / 330) + 0.08 * np.sin(4 * np.arctan2(y - 150, x + 200) + 1)
-        u, v = np.asarray(X, float) - zl.Z[0], np.asarray(Y, float) - zl.Z[1]; k = _sm(np.hypot(u, v), 150, 500)             # Waldraender unregelmaessig (abseits des Landeplatzes), sonst wirken die Flecken von oben wie Kleckse
-        u, v = u + k * (70 * np.sin(v / 95 + 0.6) + 28 * np.sin(v / 37 + 2.1) + 12 * np.sin(v / 13.0)), v + k * (60 * np.sin(u / 83 + 1.9) + 30 * np.sin(u / 31 + 0.4) + 12 * np.sin(u / 11.0))
-        Fn = zl.wald(u, v).reshape(np.shape(x)) * _sm(q, 0.85, 1.1) * _sm(np.abs(y), 8, 13)
-        aus = 1 - _sm(np.hypot(x, y), 2300, 3200)
+        u, v = np.asarray(X, float) - zl.Z[0], np.asarray(Y, float) - zl.Z[1]; r = np.hypot(u, v); k = _sm(r, 150, 500)   # Waldraender unregelmaessig (abseits des Landeplatzes): von oben sonst runde Kleckse
+        u2, v2 = u + k * (70 * np.sin(v / 95 + 0.6) + 28 * np.sin(v / 37 + 2.1)), v + k * (60 * np.sin(u / 83 + 1.9) + 30 * np.sin(u / 31 + 0.4))
+        f = 0.5 * np.sin(u2 / 210 + 0.7) * np.cos(v2 / 170 - 0.4) + 0.35 * np.sin((u2 - v2) / 120 + 2.0) + 1.3 * np.exp(-(r / 330) ** 2) - 0.22       # wie Ziel.wald (ohne Leitungsschneise und Sichtschneisen)
+        cu, cv, ra, rb = F.LICHTUNG; f = np.clip(f / 0.3 + 0.5, 0, 1) * np.clip((np.hypot((u - cu) / ra, (v - cv) / rb) - 1.0) / 0.12, 0, 1)
+        Fn = f * _sm(q, 0.85, 1.1) * _sm(np.abs(y), 8, 13)
+        aus = 1 - _sm(np.hypot(x, y), 1900, 2700)
         return (Fl * aus, Fn * aus) if teile else np.maximum(Fl, Fn) * aus
 
-    def _gel(s, a, b, step, hole=None, wald=True):
+    def _gel(s, a, b, step, hole=None, wald=True, dunkel=True):
         """Gelaende um die Strasse (wie Ziel._gel): 5 cm unter der Strasse; nahe der Strasse die dunkle Bodenfarbe der Buehne."""
         from scipy.ndimage import gaussian_filter
-        xs = np.arange(a, b + step * 0.5, step); U, V = np.meshgrid(xs, xs); X, Y = U + s.S[0], V + s.S[1]; Z = s.h(X, Y).reshape(U.shape) - (0.05 if wald else 0.0)
+        xs = np.arange(a, b + step * 0.5, step); U, V = np.meshgrid(xs, xs); X, Y = U + s.S[0], V + s.S[1]; Z = s.h(X, Y).reshape(U.shape) - (0.05 if dunkel else 0.03 if wald else 0.0)
         rng = np.random.default_rng(3); nz = gaussian_filter(rng.normal(0, 1, U.shape), 1.2); field = np.array([0.24, 0.33, 0.30]); wood = np.array([0.045, 0.10, 0.09])
         Fw = s._wald(X, Y).reshape(U.shape) if wald else np.zeros(U.shape)
         C = (field[None, None] * (1 - Fw[..., None]) + wood[None, None] * Fw[..., None]) * (1 + 0.10 * nz[..., None]) * (0.86 + 0.28 * np.clip((Z[..., None] - 350) / 450, 0, 1))
-        if wald:
+        if wald and dunkel:
             x, y = s.von_welt(X, Y); g = (1 - _sm(np.hypot(x - P0[0], y - P0[1]), 120.0, 700.0))[..., None]; C = C * (1 - g) + np.array([0.10, 0.135, 0.125])[None, None] * g
         P = np.stack([X, Y, Z], -1); gy, gx = np.gradient(Z, step); N = np.stack([-gx, -gy, np.ones_like(Z)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
         q = lambda A_: np.stack([A_[:-1, :-1], A_[:-1, 1:], A_[1:, 1:], A_[1:, :-1]], 2).reshape(-1, 4, A_.shape[-1])
@@ -125,11 +127,15 @@ class Ort:
     def punkt(s, x, y, z=0.0):
         return tuple((s.M @ np.array([x, y, z, 1.0]))[:3])
 
-    def ground(s, d):
-        """Gelaende; Wald und Feinheiten blenden in der Fernsicht weich in das schlichte Gelaende ueber (kein Wald-Fleck auf der Karte)."""
-        R = s.R; fa = ramp(d, 4500.0, 8500.0); R.draw(s.co.t_wide); R.draw(s.far)
+    def ground(s, d, hell=1.0):
+        """Gelaende; Wald und Feinheiten blenden in der Fernsicht weich in das schlichte Gelaende ueber (kein Wald-Fleck auf der Karte).
+        hell = 0: der Boden an der Strasse hat die dunkle Farbe der Buehne (Uebergabe); 1: mondhelles Gelaende wie ueberall (blendet beim Steigen ein)."""
+        R = s.R; fa = ramp(d, 4000.0, 8000.0); R.draw(s.co.t_wide); R.draw(s.far)
         if fa > 0: M = np.eye(4); M[2, 3] = -4.0; R.draw(s.fill, M)
-        if fa < 1: R.draw(s.mid, alpha=1 - fa); R.draw(s.near, alpha=1 - fa)
+        if fa < 1:
+            R.draw(s.mid, alpha=1 - fa)
+            if hell < 0.999: R.draw(s.near)
+            if hell > 0.001: R.draw(s.near_h, alpha=min(hell, 1.0) * (1 - fa))
 
 def vorbild(modul, klasse):
     """Letztes Bild der vorigen Szene (eigener Prozess: GL vertraegt nur eine Welt je Prozess) als RGB-Feld."""
@@ -373,13 +379,13 @@ class Seite:
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         ld = math.log10(d); far = ramp(ld, 4.85, 5.45); zs = (1.0 + 1.0 * ramp(ld, 3.4, 4.0)) * (1.0 - 0.999 * far)
         zt = P(1562.6, C_JOY + 1, 0.6, 0.4); dim = 1 - 0.45 * zt
-        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 1500.0, 4000.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = float(cam.eye[2] - ot.sh)
+        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 3500.0, 7500.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = float(cam.eye[2] - ot.sh)
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.off = None
         cx = self.carx(ta); ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph)      # Wagen steht; das Blaulicht dreht sich weiter (wie in der Strassenszene)
         R.lights = [(ot.punkt(*p_), r_, tuple(c_ * nah for c_ in col)) for p_, r_, col in (((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, (0.7, 0.72, 0.8)),
                                                                                              ((cx - 0.3 + 3.2 * math.cos(ph), 0.9 + 3.2 * math.sin(ph), 2.6), 20.0, tuple(c * (0.35 + 0.75 * bl) for c in (0.16, 0.36, 1.0))))] if nah > 0 else []
         F.begin(R, cam, zs=zs, z0=0.0, sky=1.0 - far, fog=0.9 / max(d * 14.0, 1400.0))
-        ot.ground(d); kt = ramp(d, 2000.0, 4000.0)
+        ot.ground(d, ramp(hoch, 10.0, 110.0)); kt = ramp(d, 2000.0, 4000.0)
         um.draw(cam, ta=0.0, tint=0.26, roads=0.35 * kt, border=0.0, lights=0.0, outline=0.6, orte=kt, natur=kt)
         if fb > 0.003:                                                                # Fahrbahn: in der Hoehe ohne Tiefenpruefung (liegt 5 cm ueber dem Gelaende – sonst Flimmern), blendet weich aus
             gl = __import__("moderngl")
