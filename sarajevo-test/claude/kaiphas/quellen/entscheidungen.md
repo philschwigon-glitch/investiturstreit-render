@@ -147,3 +147,17 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Aufstiege (0:43, 1:33): je EIN Zug mit kubischer Wegkurve (`_zug` in c00_hof.py), Tempo steigt und fällt ohne Sprung (Spitze 13 bzw. 20 m/s).
 - Schafe und Rinder: standen schon fest; sie verlagern jetzt leicht das Gewicht. Ein Gleiten habe ich im Code nicht gefunden (vermutlich
   Eindruck durch die Kamerabewegung) – in der neuen Fassung prüfen.
+
+## Rückmeldung 27 (9.12.2026) – Umsetzung
+- Luftbild: Stehende folgen jetzt einem großräumigen Lichtungsmuster (rund 42 % der Hoffläche ohne Grundstreuung); dicht nur an den Tunnelausgängen,
+  an den Treppenschächten, an den Durchlässen der Schranke, vor der Ostfront des Heiligtums und in der Königlichen Halle. Gemessen: 52 % der
+  offenen 5-m-Felder sind leer. Gehende in Zügen mit leeren Strecken dazwischen; jede Gruppe schräg und versetzt (keine parallelen Querreihen).
+- Ströme durch Mauern: Im Lageplan lief kein Strom durch eine Mauer, Halle oder Säule (geprüft gegen hof_frei, in_halle, saeulen). Der schmale
+  Rundgang dicht um den inneren Bezirk las sich von oben aber so und ist gestrichen. Es bleiben je Hof zwei Ströme auf freiem Pflaster.
+  NICHT umgesetzt: Wege, die durch Tore hinein- und hinausführen (Figuren müssten erscheinen und verschwinden) – eigener Schritt.
+- Stufenstraße: jede Figur steht auf der höchsten Trittfläche unter ihren Füßen (Schrittweite vor und zurück), über 24 cm weich angehoben.
+  Folge: der hintere Fuß kann kurz bis 20 cm über der unteren Stufe stehen.
+- Kamera: Hochblick 0:41–0:43 als eine weiche Bewegung (Blick und Bildwinkel gemeinsam); auf der Dachfahrt dreht der Blick als EINE stetige
+  Drehung (`schwenk` in c00_hof.py). Größte Schwenkgeschwindigkeit 60 statt 137 Grad/s (PS1) und 42 statt 83 Grad/s (PS4).
+- Schafe: Die Tiere standen fest. Die Kamera flog bei 0:29–0:31 in 3 m Höhe mitten über den östlichen Pferch – daher der Eindruck des Gleitens.
+  Der Pferch liegt jetzt rund 5 m neben dem Kameraweg (östlich des Treppenschachts); die Gewichtsverlagerung der Tiere ist wieder entfernt.

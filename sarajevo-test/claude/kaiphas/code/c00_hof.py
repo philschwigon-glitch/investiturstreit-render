@@ -56,6 +56,13 @@ def torhaus(z0):
     return g
 
 
+def _tritt(s, o):
+    """Hoehe einer Figur auf der Stufenstrasse: die hoechste Trittflaeche unter ihren Fuessen (Schrittweite vor und zurueck), ueber 24 cm
+    weich angehoben - kein Fuss sinkt in eine Stufe (Rueckmeldung 27)."""
+    s = np.asarray(s, float); M = lambda q: np.max([stadt2.strasse_ort(q + d, o)[2] for d in (-0.42, -0.28, -0.14, 0.0, 0.14, 0.28, 0.42)], 0)
+    return np.mean([M(s + e) for e in (-0.12, -0.06, 0.0, 0.06, 0.12)], 0)
+
+
 class Strassenvolk:
     """Pilger auf der Stufenstrasse: gut die Haelfte steigt hinauf (Gang wie in der Menge), der Rest steht in lockeren Gruppen am Rand.
     Die Mitte bleibt auf den ersten Metern als Gasse der Kamera frei. Reine Funktion der Zeit. Zahl und Aufstellung ANNAHME."""
@@ -74,8 +81,8 @@ class Strassenvolk:
         self.netze = [R.mesh(menge.netz(menge.TYPEN[k], 2), platz=int((self.typ == k).sum()) + 8) for k in range(7)]
 
     def setze(self, t):
-        ng = self.ng; s = self.sa + (self.g_s0 + self.g_v * t) % self.L; o = np.sign(self.g_o) * np.minimum(np.abs(self.g_o), 1.55 + np.maximum(0.0, s - 16.0) * 0.3); x, y, z, w = stadt2.strasse_ort(s, o); w = np.where(self.g_v > 0, w, w + math.pi)
-        x2, y2, z2, w2 = stadt2.strasse_ort(self.s_s, self.s_o); n2 = len(x2)
+        ng = self.ng; s = self.sa + (self.g_s0 + self.g_v * t) % self.L; o = np.sign(self.g_o) * np.minimum(np.abs(self.g_o), 1.55 + np.maximum(0.0, s - 16.0) * 0.3); x, y, _, w = stadt2.strasse_ort(s, o); z = _tritt(s, o); w = np.where(self.g_v > 0, w, w + math.pi)
+        x2, y2, _, w2 = stadt2.strasse_ort(self.s_s, self.s_o); z2 = _tritt(self.s_s, self.s_o); n2 = len(x2)
         I = np.concatenate([np.stack([np.concatenate([x, x2]), np.concatenate([y, y2]), np.concatenate([z, z2]) + 0.005, self.gr], 1), self.tint,
                             np.stack([np.concatenate([w, self.s_r]), np.concatenate([(self.ph0 + 2 * math.pi * np.abs(self.g_v) * t / self.schritt) % (2 * math.pi), np.zeros(n2)]), np.concatenate([self.schritt / 4.0, np.zeros(n2)]), self.kenn], 1)], 1).astype(np.float32)
         return [self.R.instances(m, I[self.typ == k]) for k, m in enumerate(self.netze)]
@@ -131,11 +138,21 @@ class Szene:
         pb, pe = self.p_blick, self.p_ende; nz = (-150.0, -250.0, 0.0)
         rk = np.array([pe[0] - KX, pe[1] - KY]); rk /= np.linalg.norm(rk); qs = np.array([-rk[1], rk[0]]) * 1.05         # vom Posten gesehen: Kaiphas frei neben seiner Schulter; der Posten bleibt links im Bild
         e1 = (pe[0] + rk[0] * 2.6 + qs[0] * 1.2, pe[1] + rk[1] * 2.6 + qs[1] * 1.2, pe[2] + 1.9); e2 = (pe[0] + rk[0] * 2.3 + qs[0] * 1.1, pe[1] + rk[1] * 2.3 + qs[1] * 1.1, pe[2] + 1.85)
-        dach = [((pe[0] - 7.9, pe[1] + 12.3, pe[2] + 3.4), (pe[0] - 1.5, pe[1] - 10, pe[2] + 1.0), 40),               # auf Dachhoehe, hofseitig an der Reihe entlang nach Sueden: die Posten links, nie naeher als 3,5 m
-                ((pe[0] - 4.4, pe[1] + 9.3, pe[2] + 3.0), (pe[0] - 2.5, pe[1] - 8, pe[2] + 1.0), 40),
-                ((pe[0] - 1.5, pe[1] + 5.2, pe[2] + 2.4), (pe[0] - 4.0, pe[1] - 6, pe[2] + 0.6), 41),
-                ((pe[0] + 0.9, pe[1] + 3.6, pe[2] + 2.1), (pe[0] - 7.0, pe[1] - 4.5, pe[2] - 1.0), 42),               # mitten zwischen zwei Posten ueber die Linie, der Schwenk laeuft weiter nach Westen
-                (e1, (KX, KY, 1.5), 42)]                                                                            # hinter ihm, ueber seine Schulter hinab auf den Mann in Weiss
+        def blick(e, az, nk): return (e[0] + 40 * math.cos(math.radians(az)) * math.cos(math.radians(nk)), e[1] + 40 * math.sin(math.radians(az)) * math.cos(math.radians(nk)), e[2] + 40 * math.sin(math.radians(nk)))
+        def schwenk(t0, t1, augen, az0, nk, a=0.0, v0=0.0, erst=None, letzt=None):
+            """Zug mit EINER stetigen Drehung des Blicks (Rueckmeldung 27): Richtung az0 -> Richtung zum Schlussziel, im Uhrzeigersinn, weich ein- und
+            ausschwingend (a = Anfangstempo der Drehung als Anteil des Mittels); Neigung nach der Tabelle nk ueber die Dauer."""
+            Z = _zug(t0, t1, [(e, e, f_) for e, f_ in augen], v0=v0); el = augen[-1][0]; az1 = math.degrees(math.atan2(letzt[1] - el[1], letzt[0] - el[0]))
+            while az1 > az0: az1 -= 360.0
+            out = []
+            for k, (t_, e, _, f_) in enumerate(Z):
+                u = (t_ - t0) / (t1 - t0); w = a * u * (1 - u) ** 2 + 3 * u * u - 2 * u ** 3
+                out.append((t_, e, blick(e, az0 + (az1 - az0) * w, float(np.interp(u, np.linspace(0, 1, len(nk)), nk))), f_))
+            if erst is not None: out[0] = (out[0][0], out[0][1], erst, out[0][3])
+            out[-1] = (out[-1][0], out[-1][1], letzt, out[-1][3]); return out
+        dach = [((pe[0] - 7.9, pe[1] + 12.3, pe[2] + 3.4), 40), ((pe[0] - 4.4, pe[1] + 9.3, pe[2] + 3.0), 40),       # auf Dachhoehe, hofseitig an der Reihe entlang nach Sueden, nie naeher als 3,3 m an einem Posten
+                ((pe[0] - 1.5, pe[1] + 5.2, pe[2] + 2.4), 41), ((pe[0] + 0.9, pe[1] + 3.6, pe[2] + 2.1), 42)]         # mitten zwischen zwei Posten ueber die Linie
+        a0 = (KX - 0.7, KY - 4.2, 2.05); z0_ = (pb[0], pb[1], pb[2] + 1.2)
         tx, ty, tz = self.turm
         self.ps1 = Fahrt([
             (-14.0, (x0, y0 - 14.0, zs[0] + 1.65), (x0, y0 + 40, zs[3] + 2.0), 50),          # vor dem Suedtor, im Strom der Pilger
@@ -157,15 +174,14 @@ class Szene:
             (9.8, (-46, -166, 6.5), (10, -60, 6), 46),                                    # steigt und blickt nach Nordwesten (Herkunft der Pilger)
             (12.4, (-10, -176, 8.5), (70, -110, 4), 46),
             (14.2, (22, -186, 6.5), (KX, KY, 2), 44),
-            (15.42, (46, -194, 4.0), (KX, KY, 1.6), 42),                                   # "edge": am Rand, vor der Koeniglichen Halle
+            (15.42, (46, -191.5, 4.0), (KX, KY, 1.6), 42),                                   # "edge": am Rand, vor der Koeniglichen Halle
             (17.4, (KX - 9.5, KY - 0.5, 2.6), (KX, KY, 1.5), 42),                          # die weisse Gestalt von hinten
             (20.2, (KX - 5.2, KY - 2.6, 1.9), vor, 40),
             (26.7, (KX - 1.2, KY - 5.0, 1.85), vor, 40),                                   # Bogen hinter ihm
-            (27.6, (KX - 0.9, KY - 4.6, 1.95), (pb[0] - 8, pb[1], 6.0), 40),               # "up": sein Blick hinauf
-            (29.3, (KX - 0.7, KY - 4.2, 2.05), (pb[0], pb[1], pb[2] + 1.2), 15),           # "roofs": der Posten gegen die Sonne
-            *_zug(29.3, 35.0, [((KX - 0.7, KY - 4.2, 2.05), (pb[0], pb[1], pb[2] + 1.2), 15),                # EIN weich beschleunigter und gebremster Zug hinauf aufs Dach (Rueckmeldung 26)
-                                 ((KX + 4, KY + 5, 5.0), (pb[0], pb[1] - 4, pb[2] + 1.0), 26),
-                                 ((KX + 11, KY + 12, 10.0), (pb[0] - 1, pb[1] - 12, pb[2] + 1.0), 34)] + dach)[1:],
+            *[(26.7 + 2.6 * u, (KX - 1.2 + 0.5 * u, KY - 5.0 + 0.8 * u, 1.85 + 0.2 * u), tuple(np.array(vor) * (1 - w) + np.array((pb[0], pb[1], pb[2] + 1.2)) * w), 40 - 25 * w)
+              for u in (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875) for w in (0.5 * u * u * u * (u * (6 * u - 15) + 10) + 0.25 * u * u * (3 - u),)],   # "up"/"roofs": Blick und Bildwinkel schwingen weich ein und aus (Rueckmeldung 27)
+            *schwenk(29.3, 35.0, [(a0, 15), ((KX + 4, KY + 5, 5.0), 26), ((KX + 11, KY + 12, 10.0), 34)] + dach + [(e1, 42)],      # EIN Zug hinauf aufs Dach, Tempo und Drehung weich
+                     math.degrees(math.atan2(z0_[1] - a0[1], z0_[0] - a0[0])), (12, 11, 8, -4, -13, -21), erst=z0_, letzt=(KX, KY, 1.5))[1:],
             (36.0, e2, (KX, KY, 1.5), 42),
             (37.64, (pe[0] + 1.5, pe[1] + 4.5, pe[2] + 4.5), (KX - 20, KY + 30, 2.0), 42),   # "city": die Kamera loest sich vom Posten ...
             (38.62, (pe[0] - 40, pe[1] + 90, 40.0), (tx, ty, tz - 6), 16),                  # "robes": ... und findet den Suedostturm der Antonia
@@ -192,11 +208,9 @@ class Szene:
             (71.6, (70, -164, 8.0), (-70, -100, 6), 46),                                   # hinab in den Suedhof
             (72.8, (42, -152, 2.4), (-70, -70, 10), 46),                                   # in Kopfhoehe zwischen den Pilgern
             (74.9, (28, -147, 2.2), (-30, -40, 12), 46),
-            (77.6, (26, -150, 7.5), (60, -40, 8), 44),                                     # "100,000": die Masse wird sichtbar
-            *_zug(80.0, 85.2, [((52, -160, 6.5), (pe[0], pe[1], pe[2] + 1.0), 44),
-                                 ((72, -170, 4.0), (pe[0], pe[1], pe[2] + 1.4), 45),                                 # unter der Dachkante, Blick hinauf zu den Speeren
-                                 ((pe[0] - 22, pe[1] + 9, 3.4), (pe[0], pe[1], pe[2] + 1.4), 46),
-                                 ((pe[0] - 14, pe[1] + 11.5, 8.6), (pe[0] - 1, pe[1] - 4, pe[2] + 1.2), 43)] + dach[:-1] + [(e1, (KX, KY, 1.2), 40)], v0=16.0),
+            (77.6, (26, -150, 7.5), blick((26, -150, 7.5), 55, 1), 44),                    # "100,000": die Masse wird sichtbar
+            *schwenk(80.0, 85.2, [((52, -160, 6.5), 44), ((72, -170, 4.0), 45), ((pe[0] - 22, pe[1] + 9, 5.0), 46), ((pe[0] - 14, pe[1] + 11.5, 9.5), 43)] + dach + [(e1, 40)],
+                     -10, (4, 8, 9, -3, -13, -21), a=0.6, v0=16.0, letzt=(KX, KY, 1.2)),
             (87.6, e2, (KX, KY, 1.2), 32)], near=0.3, far=9000.0)
 
     def in_kammer(self, ta): return 39.5 <= ta < 45.0 or 61.1 <= ta < 63.95
