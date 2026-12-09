@@ -190,8 +190,8 @@ class Szene:
             (12.4, (-14, -174, 8.2), (72, -152, 3), 46),                                   # "four days"
             (13.4, (10, -181, 7.6), (KX, KY, 2), 45),
             (14.4, (32, -188, 6.0), (66, -192.5, 0.0), 40),
-            (15.42, (52, -192, 4.6), (74, -193.2, 0.0), 33),                               # "edge": am Rand; der Blick bleibt unter der Dachkante (keine Posten vor "roofs")
-            (16.4, (66, -192.8, 3.6), kz(0.3), 33),
+            (15.42, (54, -192, 4.6), (76, -193.4, 0.2), 33),                               # "edge": am Rand; der Blick bleibt unter der Dachkante (keine Posten vor "roofs")
+            (16.3, (71.5, -193.0, 3.2), kz(0.5), 31),
             (17.6, um(172, 6.0, 2.25), kz(0.75), 38),                                       # "stands a man": die weisse Gestalt im Schatten, der Strom zieht vor und hinter ihm vorbei
             (20.2, um(200, 5.4, 2.1), kz(0.8), 38),                                        # langsamer Bogen um ihn in Kopfhoehe: die Menge wischt durch den Vordergrund
             (23.4, um(232, 5.2, 1.95), kz(0.6), 36),
