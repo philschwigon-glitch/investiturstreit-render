@@ -313,3 +313,11 @@ und ffmpeg mit rund 200 Paketen). Neu: keine empfohlenen Pakete, kein Mesa, ffmp
 und nur des Projektordners, kein zweites `apt-get update`. Gemessen: Pakete und Klon 23–45 s, erstes Bild 65 s nach Skriptstart (davon rund
 30 s Aufbau der Szene); einzelne Hosts bleiben langsam (einmal 353 s). Verteiler: Klon-Limit 8 min, Fertig-Limit 18 min, Ersatz nur nach
 3 min stillem Protokoll (das Skript meldet sich alle 30 s).
+
+**Messwerte (Prüfrender 76c3eed, `werkzeug/fenster.py`, Anteil der Bildpunkte, die in über 10 % der Bilder blinken; davor Stand 41e3209).**
+0–2 s: 0,58 % (0,23) · 2–4 s: 2,18 % · 4–6 s: 0,73 % (4,61) · 47–49 s: 0,00 % (3,83) · 49–51 s: 0,01 % · 54–56 s: 0,01 % (54–55 s: 9,03) ·
+65–67 s: 0,45 % (1,19 / 1,05) · 67–69 s: 0,45 %. Die fünf genannten Fenster liegen unter 3 %.
+OFFEN: Außerhalb dieser Fenster liegen 6–16 s (3,5–7,7 %, Spitze 12–14 s) und 78–82 s (5,0 / 7,0 %) über 3 %. Die Karten zeigen dort kein
+Bauteil, sondern die Menge: kleine, kontrastreiche Figuren, die bei 20–35 Bildpunkten Bodenbewegung je Bild durch die Bildpunkte ziehen
+(dazu die ferne Säulenreihe am Horizont). Nächster Schritt wäre: diese beiden Flüge noch langsamer oder höher, oder Figuren in der Ferne
+vereinfacht (ein Ton je Figur).

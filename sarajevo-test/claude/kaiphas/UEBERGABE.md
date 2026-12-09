@@ -45,6 +45,8 @@ Bodenbewegung in Bildpunkten je Bild. Vast: schlankes Startskript (Pakete und Kl
 Ersatz nach 3 min Stille; `SKRIPT=<Commit>` rendert einen alten Stand mit dem neuen Startskript. Voller Prüfrender:
 `TEILE=24 python3 werkzeug/vast-verteilt.py 76c3eed vast-ergebnis-kaiphas-s "0 12" … "11 23"`. Umsetzung und Messwerte in
 `quellen/entscheidungen.md` (Abschnitt Rückmeldung 32).
+Prüfversion: `ausgabe/pruefversion-0000-0127.mp4` (Stand 76c3eed), dazu `ausgabe/kontaktbogen-anker-r32.jpg` und
+`ausgabe/streifen-blenden-r32.jpg`. Offen: Flimmermaß bei 6–16 s und 78–82 s noch über 3 % (Menge unter bewegter Kamera).
 
 **Rückmeldung 31 (P1–P6): im Code, Commit b07992c.** P4 Kamera (`fahrt.Gimbal`, höchstens 15 Grad/s; Dachfahrt, Kammer, Schluss neu),
 P1–P3 Flimmern (Stufen einfarbig + Marke `STUFE`, Bewegungsunschärfe überall über `teilbilder`), P5 Laufstil (Welle im Strom, eigene
