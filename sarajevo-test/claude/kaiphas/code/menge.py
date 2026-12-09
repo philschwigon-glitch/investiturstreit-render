@@ -206,11 +206,14 @@ class Menge:
         self.tint = (np.where(frau[:, None], np.array(G.FARBEN + G.NATUR[:2])[rng.integers(len(G.FARBEN) + 2, size=N)], np.array(G.NATUR)[rng.integers(len(G.NATUR), size=N)]) * rng.uniform(0.90, 1.04, (N, 1))).astype(np.float32)
         self.gr = np.where(kind, rng.uniform(0.60, 0.78, N), np.where(frau, rng.uniform(0.97, 1.03, N), rng.uniform(0.95, 1.04, N))); self.kenn = np.arange(1, N + 1, dtype=np.float32)
         self.w_v = self.r_v[self.w_ring]; v = np.abs(self.w_v)
-        # Rueckmeldung 31, P5: niemand geht im Gleichschritt - eigene Schrittlaenge je Mensch (+-13 %) und ein Tempo, das langsam um das Mittel
-        # schwankt (+-12 bis 24 %, Periode 9-18 s). Der Weg bleibt eine geschlossene Formel der Zeit, die Gangphase folgt dem Weg (kein Rutschen).
+        # Rueckmeldung 31, P5: niemand geht im Gleichschritt - eigene Schrittlaenge je Mensch (+-13 %), und das Tempo schwankt: zwei langsame
+        # Wellen laufen den Weg entlang (Stockungen und Luecken wie in einem echten Strom, rund +-0,15 bis 0,25 m/s). Weil die Verschiebung
+        # eine glatte Funktion des Platzes im Strom ist (Steigung unter 0,26), ueberholt niemand durch einen anderen hindurch. Der Weg bleibt
+        # eine geschlossene Formel der Zeit, die Gangphase folgt dem Weg (kein Rutschen).
         r5 = np.random.default_rng(977)                                                                                  # eigener Zufall: die uebrige Aufstellung bleibt, wie sie war
         self.w_schritt = self.gr[:ng] * (0.55 + 0.75 * np.abs(v)) * r5.uniform(0.87, 1.13, ng)                           # Weg je Doppelschritt
-        self.w_ta = r5.uniform(0.12, 0.24, ng); self.w_tw = r5.uniform(0.35, 0.70, ng); self.w_tp = r5.uniform(0, 2 * math.pi, ng)
+        self.w_tp = r5.uniform(0, 2 * math.pi, (2, len(self.ringe)))[:, self.w_ring]; Lr = np.array([rg["L"] for rg in self.ringe])[self.w_ring]
+        self.w_tk = np.stack([2 * math.pi * np.maximum(1, np.round(Lr / 12.0)) / Lr, 2 * math.pi * np.maximum(1, np.round(Lr / 26.0)) / Lr])   # ganze Wellen je Umlauf: keine Naht
         self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self._raeume()
         self.netze = {}; self._plan = None
 
@@ -245,8 +248,9 @@ class Menge:
         return np.array(pts) if pts else np.zeros((0, 2))
 
     def _lauf(self, t):
-        """Laufzeit je Gehendem: t plus eine langsame Schwingung (Tempo = 1 + a cos(w t + p), immer > 0)."""
-        return t + self.w_ta / self.w_tw * (np.sin(self.w_tw * t + self.w_tp) - np.sin(self.w_tp))
+        """Laufzeit je Gehendem: t plus Verschiebung im Strom / Tempo (zwei Wellen ueber den Platz s0; das Tempo bleibt immer > 0)."""
+        d = 0.35 * np.sin(self.w_tk[0] * self.w_s0 + 0.45 * t + self.w_tp[0]) + 0.30 * np.sin(self.w_tk[1] * self.w_s0 - 0.30 * t + self.w_tp[1])
+        return t + d / np.maximum(np.abs(self.w_v), 0.5)
 
     def orte(self, t, cam=None):
         """-> x, y, Blickwinkel, Gangphase, Schrittweite/4 fuer alle (Gehende zuerst). Reine Funktion von t."""
