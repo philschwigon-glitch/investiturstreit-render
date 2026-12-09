@@ -371,7 +371,7 @@ class Seite:
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         ld = math.log10(d); far = ramp(ld, 4.85, 5.45); zs = (1.0 + 1.0 * ramp(ld, 3.4, 4.0)) * (1.0 - 0.999 * far)
         zt = P(1562.6, C_JOY + 1, 0.6, 0.4); dim = 1 - 0.45 * zt
-        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 1500.0, 4000.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = cam.eye[2] - ot.sh
+        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 1500.0, 4000.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = float(cam.eye[2] - ot.sh)
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.off = None
         cx = self.carx(ta); ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph)      # Wagen steht; das Blaulicht dreht sich weiter (wie in der Strassenszene)
         R.lights = [(ot.punkt(*p_), r_, tuple(c_ * nah for c_ in col)) for p_, r_, col in (((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, (0.7, 0.72, 0.8)),
