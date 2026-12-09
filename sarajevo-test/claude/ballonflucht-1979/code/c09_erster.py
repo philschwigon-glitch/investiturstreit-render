@@ -715,16 +715,18 @@ class Erster:
                 L = [((bx1 - 1, 0.2, 1.6), 11.0, (0.85, 0.78, 0.6)), ((x - 7.0, 0, 1.0), 10.0, (0.9, 0.14, 0.09)), ((bx1, -2, 6.0), 24.0, (0.34, 0.38, 0.50)), ((x + 12, 0, 1.5), 30.0, (0.85, 0.82, 0.66))]
                 self.aussen(cam, L, 0.0, 0.008, 1.9); R.draw(self.road); I.schatten(R, cam, self.lost_sh, 0.45, hub=0.05); R.draw(self.road_trees); R.hide = 0.0
                 R.draw(self.rig0, M); R.draw(self.beam, M, alpha=0.10, lit=0, depth_write=False)
-            # Ablauf ohne Durchblenden (alles deckend, keine Einzeldreiecke): das Paket rutscht hinten vom Haenger (690,4–691,4, "slides off
-            # the trailer"), landet auf dem Weg, sackt zusammen, und unter ihm ziehen sich die beiden Bahnen nach vorn und hinten heraus und
-            # reissen auseinander (bis 693,0, "and tears apart"); ein flacher Rest bleibt dazwischen liegen. Gleiche Stofffarben, gleiches Licht.
+            # Ablauf ohne Durchblenden (alles deckend, keine Einzeldreiecke, kein Farbsprung): das Paket rutscht hinten vom Haenger (690,4–691,4,
+            # "slides off the trailer"), landet auf dem Weg und sackt zusammen; es teilt sich in zwei Haelften, aus denen sich nach vorn und nach
+            # hinten je eine Bahn herauszieht (bis 693,0, "and tears apart"). Die Haelften werden dabei flach und verschwinden unter ihrer Bahn.
             sl = ramp(ta, 690.4, 691.4); aus = ramp(ta, 691.3, 692.8); weit = ramp(ta, 691.6, 693.0); bx0 = self.car_x(ta) - 4.15; gl = G(691.4, 693.8, 0.12)
-            fall = sl * sl; kipp = 0.55 * math.sin(math.pi * min(sl * 1.15, 1.0))                # hinten ueber die Kante: erst weg, dann hinunter, dabei kurz gekippt
-            R.draw(self.bundle, I.tr(mix(bx0, bx1, sl), 0.3 * sl, mix(z + 0.82, z + 0.05, fall)) @ I.ry(-kipp) @ I.sc(1.0 + 0.12 * aus, 1.0 + 0.12 * aus, 1.0 - 0.62 * aus), glow=gl)
-            if aus > 0:
-                sx, sy, sz = mix(0.10, 1.0, aus), mix(0.45, 1.0, aus), mix(0.35, 1.0, aus); nah = mix(-0.25, 1.9, weit)       # nahes Ende der Bahn: erst unter dem Paket, am Ende 1,9 m daneben
-                for j, sg in enumerate((-1, 1)):
-                    R.draw(self.torn[j], I.tr(bx1 + (nah if sg > 0 else -nah - 4.6 * sx), 0.4 * sg * aus, z + 0.08) @ I.rz(0.12 * sg * aus) @ I.sc(sx, sy, sz), glow=gl)
+            fall = sl * sl; kipp = 0.30 * math.sin(math.pi * min(sl * 1.15, 1.0))                # hinten ueber die Kante: erst weg, dann hinunter, dabei kurz gekippt
+            hell = tuple(g_ + 0.20 * aus * c_ for g_, c_ in zip(gl, (1.0, 0.97, 0.90)))          # das Paket naehert sich der Helligkeit der offen liegenden Bahn
+            sx, sy, sz = mix(0.10, 1.0, aus), mix(0.45, 1.0, aus), mix(0.10, 1.0, aus); nah = mix(-0.25, 1.9, weit)        # nahes Ende der Bahn: erst unter dem Paket, am Ende 1,9 m daneben
+            for j, sg in enumerate((-1, 1)):
+                if aus <= 0 and j: break                                                 # vor dem Aufprall: ein Paket
+                mx = bx1 + sg * (nah + 1.5 * sx) * aus                                  # Haelfte wandert mit ihrer Bahn mit
+                R.draw(self.bundle, I.tr(mix(bx0, mx, sl), 0.3 * sl + 0.4 * sg * aus, mix(z + 0.82, z + 0.05, fall)) @ I.ry(-kipp) @ I.sc(1.0 - 0.15 * aus, 1.0 - 0.2 * aus, 1.0 - 0.95 * aus), glow=hell)
+                if aus > 0: R.draw(self.torn[j], I.tr(bx1 + (nah if sg > 0 else -nah - 4.6 * sx), 0.4 * sg * aus, z + 0.08) @ I.rz(0.12 * sg * aus) @ I.sc(sx, sy, sz), glow=gl)
             if lost: R.draw(self.lost)
             o.note("Symbolic scene: forest road, car and figures are generic models · " + NOTE_WER, pulse(ta, C_ROAD + 0.2, C_ROOM - 0.2))
         elif name == "gardine":                                                      # ---- Alltag: abends auf der Strasse, hinter der Gardine steht jemand
