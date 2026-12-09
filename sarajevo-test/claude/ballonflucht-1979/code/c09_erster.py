@@ -721,7 +721,7 @@ class Erster:
             sl = ramp(ta, 690.4, 691.4); aus = ramp(ta, 691.3, 692.8); weit = ramp(ta, 691.6, 693.0); bx0 = self.car_x(ta) - 4.15; gl = G(691.4, 693.8, 0.12)
             fall = sl * sl; kipp = 0.30 * math.sin(math.pi * min(sl * 1.15, 1.0))                # hinten ueber die Kante: erst weg, dann hinunter, dabei kurz gekippt
             hell = tuple(g_ + 0.20 * aus * c_ for g_, c_ in zip(gl, (1.0, 0.97, 0.90)))          # das Paket naehert sich der Helligkeit der offen liegenden Bahn
-            sx, sy, sz = mix(0.10, 1.0, aus), mix(0.45, 1.0, aus), mix(0.10, 1.0, aus); nah = mix(-0.25, 1.9, weit)        # nahes Ende der Bahn: erst unter dem Paket, am Ende 1,9 m daneben
+            sx, sy, sz = mix(0.05, 1.0, aus), mix(0.30, 1.0, aus), mix(0.10, 1.0, aus); nah = mix(-0.12, 1.9, weit)        # nahes Ende der Bahn: erst unter dem Paket, am Ende 1,9 m daneben
             for j, sg in enumerate((-1, 1)):
                 if aus <= 0 and j: break                                                 # vor dem Aufprall: ein Paket
                 mx = bx1 + sg * (nah + 1.5 * sx) * aus                                  # Haelfte wandert mit ihrer Bahn mit
