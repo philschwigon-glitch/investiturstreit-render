@@ -235,6 +235,15 @@ class Drinnen:
         x, y = streu(6.0, 53.0, 0.05); n2 = s(y, 6, 1.0) * np.sin(x * 0.11) + 0.7 * s(y, 15, 0.4) + 0.5 * np.sin(x * 0.23 + y * 11 * KY)
         m = rng.uniform(0, 1, len(x)) < 0.9 * sm((n2 - 0.1) / 0.9) + 0.04; x, y = x[m], y[m]; n = len(x)
         setze(x, y, np.minimum(rng.uniform(0.7, 3.6, n), 0.07 * x + 0.5), np.where(rng.uniform(0, 1, n) < 0.55, 3, 2))
+        # (3c) Geruempel der Rodung (Rueckmeldung 7, Block 8 – historisch genauer): Das Sicht- und Schussfeld war abgeholzt, aber keine Wiese.
+        # Wirklich kahl (gepfluegt/gespritzt) waren nur Kontrollstreifen, Kolonnenweg und der Minenstreifen zwischen den Zaeunen. Dazwischen:
+        # Baumstuempfe, Stockausschlag, niedriges Gebuesch, vereinzelt Jungfichten – alles unter Zaunhoehe. (Die Breite der Schneise ist im
+        # Modell gedehnt, "not to scale".) Stuempfe = Art 4.
+        for x0, x1 in ((64.0, 103.5), (135.5, 171.0)):
+            x, y = streu(x0, x1, 0.045); n2 = s(y, 5, 0.6) * np.sin(x * 0.17 + 0.4) + 0.6 * s(y, 12, 1.9) + 0.5 * np.sin(x * 0.29 + y * 9 * KY)
+            m = rng.uniform(0, 1, len(x)) < 0.35 + 0.55 * sm((n2 + 0.2) / 1.0); x, y = x[m], y[m]; n = len(x); v = rng.uniform(0, 1, n)
+            k = np.where(v < 0.42, 4, np.where(v < 0.80, 3, 2)); h = np.where(k == 4, rng.uniform(0.25, 0.6, n), np.where(k == 3, rng.uniform(0.6, 2.0, n), rng.uniform(0.8, 2.4, n)))
+            setze(x, y, h, k)
         X, Y, H, K, T = (np.concatenate(a) for a in (X, Y, H, K, T)); I_ = np.concatenate([np.stack([X, Y, np.zeros_like(X), H], 1), T], 1).astype(np.float32)
         col = np.array(TREE); st = (0.16, 0.13, 0.11); geos = []
         geos.append(tree_geo())
@@ -247,7 +256,8 @@ class Drinnen:
         for cx, cy, cz, rr, rz_ in ((0.0, 0.0, 0.50, 0.21, 0.30), (0.10, 0.06, 0.36, 0.17, 0.20), (-0.11, 0.05, 0.40, 0.16, 0.22), (0.02, -0.12, 0.34, 0.15, 0.18), (-0.03, 0.03, 0.74, 0.15, 0.24), (0.07, -0.04, 0.64, 0.14, 0.20)):
             I.add(g3, Geo().sphere((0, 0, 0), 1.0, tuple(c * rk.uniform(0.85, 1.18) for c in lc), 0.0, 7, 5), I.tr(cx, cy, cz) @ I.sc(rr, rr, rz_))
         geos.append(g3)
-        self.forst = [R.mesh(geos[k], I_[K == k]) for k in range(4)]; self.n_wald = len(I_)
+        g4 = Geo(); g4.revolve([(0.42, 0.0), (0.34, 0.9), (0.30, 1.0), (0.0, 1.0)], 7, (0.24, 0.20, 0.16), smooth=False); geos.append(g4)   # Baumstumpf
+        self.forst = [R.mesh(geos[k], I_[K == k]) for k in range(5)]; self.n_wald = len(I_)
         tl = Geo(); tl.revolve([(0.23, 0.16), (0.0, 1.0)], 4, tuple(c * 1.04 for c in TREE), smooth=False)            # ferne Kacheln: einfacher Kegel (wie c04)
         gross = I_[I_[:, 3] > 5.0]; self.forst_lo = R.mesh(tl, gross); duenn = gross[::3].copy(); duenn[:, 3] *= 1.25; self.forst_ff = R.mesh(tl, duenn)
         # (4) Weitsicht nach Osten (x > 1150): auch dort Wald statt Feldmuster, einfache Kegel wie die fernen Baeume aus c04

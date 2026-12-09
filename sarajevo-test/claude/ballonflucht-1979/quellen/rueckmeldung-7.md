@@ -105,3 +105,14 @@ Umrechnung: 7:38 = ta 903,9 · 8:03 = 928,9 · 8:44–8:47 = 969,9–972,9 · 9:
 > Also bei Block 1 passt im Prinzip alles, aber ich habe leider noch einen riesigen Fehler gesehen. Das Blinken ist jetzt zwar nicht mehr da, aber jetzt hast du das einfach ganz nach vorne gesetzt. Also raumtechnisch passt der Strich jetzt nicht mehr. Und das ist jetzt in ganz vielen Situationen so und das muss allgemein überall gefixt werden. (Screenshot: c05 bei 7:16, rote Grenzlinie liegt vor Zaunpfosten, Laternen und Wachturm.)
 
 Befund: die Linie wurde ohne Tiefenpruefung gezeichnet (`depth=False`). Jetzt `depth="vorn"`: Tiefenpruefung mit Vorhalt (Nahszenen 1,2 % der Entfernung, Landschaften 50 %).
+
+## Block 8 (Vorab-Clip Minute 8–9)
+
+> zu dem Ausschnitt zu diesem 1 Minute 9, kannst du mal historisch prüfen, wie das wirklich war? Weil ich glaube nicht, dass die Bäume komplett abgeholzt waren in dem Bereich, wo die Minen und so weiter sind. Also das muss ein bisschen historisch passender werden. Also die Darstellung der durchsichtigen Bäume ist gut so, aber prüft es mal ein bisschen, dass das historisch noch genauer wird, diese Szenerie.
+
+Befund (en.wikipedia „Fortifications of the inner German border“, Stand um 1980; „East Germany balloon escape“; de.wikipedia und ballonflucht.de waren
+aus dieser Umgebung nicht erreichbar): Kontrollstreifen = „lines of bare earth“, mit Eggen und Herbiziden frei gehalten; Minen lagen zwischen
+Zaunreihen; im Schutzstreifen gab es weiter „forests and fields“ (Zufahrten „built through forests and fields in the Schutzstreifen“). Landung
+„approximately 180 metres short of the border, at the edge of the heavily mined border zone“, neun Stunden aus der 500 m breiten Zone heraus.
+Nicht belegt: genaue Breite der Rodung im Wald, Bewuchs am Landeplatz. Umsetzung: Minenstreifen, Kontrollstreifen, Kolonnenweg bleiben kahl;
+die uebrige Schneise bekommt Stuempfe, Stockausschlag, Gebuesch, Jungfichten (unter Zaunhoehe). Die Schneise ist im Modell gedehnt (not to scale).
