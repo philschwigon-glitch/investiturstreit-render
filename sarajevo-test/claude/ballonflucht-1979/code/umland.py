@@ -418,7 +418,7 @@ class Umland:
                         if m is not None: R.draw(m, alpha=min(a * natur * np_, 1.0))
         if outline > 0 and far > 0: R.line(self.outline, (0.62, 0.70, 0.82), 1.6, 0.5 * a * far * outline, 0.6, depth=False)
         if border > 0:
-            pu = 0.85 + 0.15 * math.sin(ta * 3.0); R.line(next(g for lim, g in self._glod if ld < lim), RED, 3.2, a * border, 2.2 * pu, depth=False)
+            pu = 0.93 + 0.07 * math.sin(ta * 2.0); R.line(next(g for lim, g in self._glod if ld < lim), RED, 3.2, a * border, 2.2 * pu, depth=False)
         if lights > 0:
             lo = ramp(ld, 3.75, 4.15) * (1 - 0.5 * ramp(ld, 5.2, 5.6))            # nah: die Stadt selbst ist als Modell da
             if lo > 0:

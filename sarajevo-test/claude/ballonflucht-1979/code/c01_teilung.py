@@ -22,7 +22,6 @@ EAST = [(13.45, 52.52), (12.37, 51.34), (11.97, 51.48), (11.63, 52.13), (13.74, 
         (14.55, 52.34), (11.47, 53.89), (11.33, 50.98)]
 TANKS = [0, 1, 2, 3, 4, 5, 6, 7]             # Berlin, Leipzig, Halle, Magdeburg, Dresden, Goerlitz, Jena, Gera
 WESTCITY = [(9.99, 53.55), (9.73, 52.37), (9.48, 51.31), (8.68, 50.11), (11.08, 49.45), (6.96, 50.94), (7.47, 51.51), (9.18, 48.78), (11.58, 48.14), (8.80, 53.08)]
-import os
 GI = float(os.environ.get("GI", 0.85))
 CORRIDOR = [(9.99, 53.55), (9.73, 52.37), (8.68, 50.11)]           # die drei Luftkorridore: Hamburg, Hannover, Frankfurt
 BERLIN, WBERLIN, MOSCOW = (13.40, 52.52), (13.30, 52.50), (37.62, 55.75)
@@ -31,6 +30,11 @@ YEARS = [(1949, 129245), (1950, 197788), (1951, 165648), (1952, 182393), (1953, 
          (1956, 279189), (1957, 261622), (1958, 204092), (1959, 143917), (1960, 199188), (1961, 155402)]
 
 PICS = [(76.5, 78.7), (100.3, 107.6), (109.7, 115.4), (134.1, 140.5), (152.6, 157.3), (161.0, 167.4), (181.2, 201.1), (211.3, 217.1)]
+# Rueckmeldung 7, Block 4: die zwei Stufen in Berlin als Bilder (erst Stacheldraht, dann Mauer), genau auf die Saetze 254,4 / 258,4.
+# Die Bilder gibt es erst nach Freigabe des Nutzers (Higgsfield); solange sie fehlen, bleibt die Szene wie bisher.
+STUFEN = [("stacheldraht", 254.4, 258.3, "FIRST: BARBED WIRE"), ("mauerbau", 258.3, 264.0, "THEN: THE WALL")]
+STUFEN = [x for x in STUFEN if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bilder", x[0] + ".png"))]
+if len(STUFEN) == 2: PICS.append((254.4, 264.0))
 # Staedte zur Orientierung (Name, Ort); die ersten acht von EAST sind die Orte mit Panzern 1953
 CITIES = [("Hamburg", (9.99, 53.55)), ("Hanover", (9.73, 52.37)), ("Cologne", (6.96, 50.94)), ("Frankfurt", (8.68, 50.11)), ("Munich", (11.58, 48.14)),
           ("Berlin", (13.40, 52.52)), ("Leipzig", (12.37, 51.34)), ("Dresden", (13.74, 51.05))]
@@ -528,6 +532,7 @@ class Teilung:
         for i, nm in enumerate(TOWNS53):
             if nm not in ("Halle", "Gera"): at(self.E[i] + np.array([0, 0, 9e3]), nm, pulse(ta, 205.5 + 0.11 * i, 216.6), 19, dy=-18)
         o.picture("juni-1953", ta, 211.3, 217.1, "r", 640, 190, "17 JUNE 1953")
+        for nm, t0, t1, cap in STUFEN: o.picture(nm, ta, t0, t1, "r", 640, 190, cap)
         # 1961
         a = pulse(ta, 225.9, 233.6)
         if a > 0:

@@ -76,3 +76,8 @@ Nachtrag des Nutzers: Was aus Block 2 allgemein gilt, auch auf den ersten Abschn
 ## Block 3 (erster Abschnitt, neues Pruefvideo; „has two options“ = Aufnahmezeit 240,4)
 
 - 3:58: „hier ist ein Start, wo die Leute wegrennen. ‚He has two options.‘ Da wird der Luftballon eingeblendet. Das macht an der Stelle keinen Sinn. Da musst du dir etwas anderes, Passenderes ueberlegen.“
+
+## Block 4 (erster Abschnitt, neues Pruefvideo)
+
+> Und zwischen 4,20 und 4,28, da könnte man eigentlich auch zeigen, wie die die 2 Stufen, also in visuellen Grafiken wieder links, also wie wir es schon öfter mal hatten, wir haben ja schon öfter so Illustrationen eingeblendet, wie die erste Stufe durch Berlin ziehen, dann die Berliner Mauer. Also das kann man auch visuell diese 2 Stufen hier einblenden.
+> bei 7:16 blinkt die grenze sehr im dunkeln. das allgemein im ganzen vidoe prüfne und fixxen. der rest sitzt jetzt bei block 1. bevor du renderst kannst ja wieder auf feedbak von block 2 warten

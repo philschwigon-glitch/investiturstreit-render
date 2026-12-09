@@ -274,7 +274,9 @@ out vec4 f;
 void main(){
   if (vs > s_to || vs < s_from) discard;
   if (dash > 0.0 && mod(vs, dash * 2.0) > dash) discard;
-  float edge = 1.0 - smoothstep(0.55, 1.0, abs(vside));
+  // Kante als gerade Rampe von mindestens einem Pixel Breite um dieselbe Stelle wie frueher (77,5 % der halben Breite):
+  // so bleibt die Lichtmenge gleich, wenn die Linie langsam durchs Pixelraster wandert (vorher flackerte sie; Rueckmeldung 7, Block 4).
+  float edge = clamp((0.775 - abs(vside)) / max(fwidth(vside), 0.45) + 0.5, 0.0, 1.0);
   f = vec4(col * emis, alpha * edge);
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
@@ -296,7 +298,17 @@ void main(){
 POST_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q * 0.5 + 0.5; gl_Position = vec4(q, 0.0, 1.0); }"
 BRIGHT_FS = """#version 330
 uniform sampler2D tex; uniform float thr; in vec2 uv; out vec4 f;
-void main(){ vec3 c = texture(tex, uv).rgb; float l = max(c.r, max(c.g, c.b)); f = vec4(c * smoothstep(thr, thr * 2.0, l), 1.0); }"""
+// Vier Abgriffe decken den ganzen 4x4-Block des Zielpixels ab (vorher nur 2x2 in der Mitte: eine duenne helle Linie,
+// die langsam durchs Bild wandert, fiel abwechselnd hinein und heraus – ihr Lichtsaum blinkte; Rueckmeldung 7, Block 4).
+// Die Schwelle richtet sich nach dem hellsten Nachbarn: der halbhelle Rand einer leuchtenden Linie zaehlt mit, sonst
+// haengt der Saum davon ab, ob die Linie gerade auf oder zwischen zwei Pixelzeilen liegt.
+vec2 px;
+float lum(vec2 p){ vec3 c = texture(tex, p).rgb; return max(c.r, max(c.g, c.b)); }
+vec3 hell(vec2 p){ vec3 c = texture(tex, p).rgb; float l = max(c.r, max(c.g, c.b));
+  l = max(l, max(max(lum(p + px * vec2(1.5, 0)), lum(p - px * vec2(1.5, 0))), max(lum(p + px * vec2(0, 1.5)), lum(p - px * vec2(0, 1.5)))));
+  return c * smoothstep(thr, thr * 2.0, l); }
+void main(){ px = 1.0 / vec2(textureSize(tex, 0));
+  f = vec4((hell(uv + px * vec2(-1, -1)) + hell(uv + px * vec2(1, -1)) + hell(uv + px * vec2(-1, 1)) + hell(uv + px * vec2(1, 1))) * 0.25, 1.0); }"""
 BLUR_FS = """#version 330
 uniform sampler2D tex; uniform vec2 dir; in vec2 uv; out vec4 f;
 void main(){
@@ -489,7 +501,7 @@ class Renderer:
             tmp_f.use(); src.use(0); self.p_blur["dir"].value = (k / size[0], 0); self.v_blur.render()
             dst_f.use(); tmp_t.use(0); self.p_blur["dir"].value = (0, k / size[1]); self.v_blur.render()
         blur(t0, f1, t1, f0, t0.size); blur(t0, f1, t1, f0, t0.size, 2.0)
-        f2.use(); t0.use(0); self.p_blur["dir"].value = (0, 0); self.v_blur.render()
+        f2.use(); t0.use(0); self.p_bright["thr"].value = 1e-6; self.v_bright.render()      # Verkleinern ebenfalls ueber den ganzen 4x4-Block (ohne Schwelle)
         blur(t2, f3, t3, f2, t2.size); blur(t2, f3, t3, f2, t2.size, 2.0)
         if overlay is None: self.over.write(bytes(self.w * self.h * 4))
         else:

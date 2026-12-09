@@ -892,7 +892,7 @@ class Alltag:
         if npz > 0 and pa > 0:
             R.draw(R.instances(self.pawns, np.concatenate([self.pris[:npz], np.full((npz, 1), 0.0), np.full((npz, 1), 0.55 * pa), np.tile((1.0, 0.30, 0.22), (npz, 1))], 1).astype(np.float32)), emis=1.2, lit=0)
         fg = max(pulse(ta, 409.4, 446.0, 0.8, 0.1), 0.25 * ramp(ta, 346.6, 348.0))
-        R.line(self.fglow, RED, 3.4 + 3.2 * lift, fg, (2.6 - 0.7 * lift) * (0.8 + 0.2 * math.sin(tc * 3.0)), depth=(lift <= 0 and ta < 409.0))   # beim Abheben wird die Grenze zur gluehenden Linie
+        R.line(self.fglow, RED, 3.4 + 3.2 * lift, fg, (2.6 - 0.7 * lift) * (0.92 + 0.08 * math.sin(tc * 2.0)), depth=(lift <= 0 and ta < 409.0))   # beim Abheben wird die Grenze zur gluehenden Linie
         wy = pulse(ta, 410.8, 418.6, 0.4, 0.6)
         if wy > 0: R.line(self.way, AMBER, 3.0, wy, 1.8, to=ramp(ta, 411.0, 414.0), dash=22.0, depth=False)
 
