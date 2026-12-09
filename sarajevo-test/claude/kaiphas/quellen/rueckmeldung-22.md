@@ -1,0 +1,3 @@
+# Rückmeldung 22 (Philipp, 9.12.2026) – wörtlich
+
+Danke fuer ff2b46f. Kaefige in der Halle sind jetzt gut sichtbar, die Totale vom Oelberg hat die richtige Hoehe. Zwei Kleinigkeiten, bitte KEINE eigene Standbild-Runde dafuer, sondern direkt in Laufweg und PS1 bis PS4 einbauen: a) Pferch mit Schafen fehlt noch im Hallenbild, bitte gut sichtbar in die Halle oder direkt davor. b) Die Oelberg-Totale ist noch grau und flach beleuchtet, im Video bitte das warme Morgenlicht mit langen Schatten aus Testfahrt Fassung 2, Goldfront leuchtend. Jetzt bitte weiter mit Laufweg, PS1 bis PS4 und der Pruefversion 0:00 bis 1:27 als ausgabe/pruefversion-0000-0127.mp4, Render auf Vast und Instanz danach zerstoeren.
