@@ -75,3 +75,66 @@ Getsemani 31,7793/35,2396 · Sidon 33,5606/35,3758.
 
 ## Nachtrag Wortlaut (aus der Spracherkennung, Rueckmeldung 2)
 - 8:13 (493,2 s): Mitschrift "traitors are running", Erkennung hoert "traders". Im Zusammenhang (Schafe und Rinder werden hinausgetrieben, Pilger schreien) ist "traders" gemeint. Nicht abgehoert – nur aus dem Zusammenhang geschlossen. Fuer Bild und Untertitel gilt "traders".
+
+## D. Tempel – Quellen im Wortlaut geprüft (9.12.2026, Rückmeldung 12 Punkt 1)
+
+Gelesen: Josephus, Bell. 5,184–247 und Ant. 15,380–425 (Übersetzung Whiston, Project Gutenberg 2850 und 2848; Whiston zählt
+Bell. 5,5,1–8 und Ant. 15,11,1–7, die Paragraphen unten sind danach zugeordnet); Mischna Middot 1–5 vollständig (Sefaria);
+L. Ritmeyer, Plan des herodianischen Tempelbergs und Modellbilder (ritmeyer.com). Ritmeyers Buch „The Quest“ lag **nicht** vor.
+Elle = 0,525 m (Ritmeyer). **[Z]** = am Text gelesen.
+
+**Äußerer Hof, Hallen**
+- Hallen doppelt, Säulen 25 Ellen aus einem Stein, Decke Zeder, Hallen 30 Ellen breit; Hof „mit Steinen aller Art gepflastert“
+  (Bell. 5,190–192) **[Z]**.
+- Steinschranke 3 Ellen hoch, Tafeln griechisch und lateinisch (Bell. 5,193–194) **[Z]**; Middot 2,3: Soreg 10 Handbreit, dahinter der
+  Chel 10 Ellen, **12 Stufen, je ½ Elle hoch und ½ Elle tief** **[Z]**. Josephus: 14 Stufen, dann 10 Ellen eben, dann 5 Stufen zu den Toren
+  (Bell. 5,195–198) **[Z]**.
+- Königliche Halle (Ant. 15,411–416) **[Z]**: vier Säulenreihen, die vierte in die Wand gebunden; Säulen so dick, dass drei Männer
+  sie umfassen, 27 Fuß hoch, korinthisch, **162 Säulen**; Seitenschiffe 30 Fuß breit, über 50 Fuß hoch, ein Stadion lang; Mittelschiff
+  anderthalbmal so breit und **doppelt so hoch**. Ritmeyer: „four rows of forty columns“, Apsis; der Hauptraum diente „for the changing
+  of money and purchase of sacrificial animals“ (ritmeyer.com, „Royal Stoa“) **[S]**.
+- Vier Tore im Westen (Ant. 15,410) **[Z]**. Maß des Tempelbergs 500 × 500 Ellen, freier Raum **Süden > Osten > Norden > Westen**
+  (Middot 2,1) **[Z]**.
+
+**Innerer Bezirk**
+- Mauer außen 40 Ellen (durch die Stufen verdeckt), innen 25 Ellen (Bell. 5,196) **[Z]**.
+- Tore: Norden und Süden je vier (davon je eines in den Frauenhof), Osten zwei; im Westen keines (Bell. 5,198–200) **[Z]**. Ant. 15,418:
+  Norden und Süden je drei, Osten ein großes **[Z]**. Middot 2,6: dreizehn Tore; 1,4: sieben **[Z]**.
+- Neun Tore mit Gold und Silber überzogen, eines aus korinthischer Bronze; jedes Tor zwei Flügel, **30 Ellen hoch, 15 breit**; hinter dem
+  Eingang Räume von 30 Ellen, **turmartig, über 40 Ellen hoch**, getragen von je **zwei Säulen von 12 Ellen Umfang**; das korinthische Tor
+  50 Ellen hoch mit 40-Ellen-Türen; 15 Stufen vom Frauenhof hinauf (Bell. 5,201–206) **[Z]**. Middot 2,3: Türen 20 × 10 Ellen **[Z]**.
+- Innen: **einfache Hallen zwischen den Toren, vor den Schatzkammern**, auf großen Säulen (Bell. 5,200) **[Z]**.
+- Frauenhof 135 × 135, vier Eckkammern zu 40 Ellen ohne Dach, Empore; 15 halbrunde Stufen (Middot 2,5) **[Z]**. Hof Israels und Hof der
+  Priester je 135 × 11, der Priesterhof 2,5 Ellen höher; Azara 187 × 135 (Middot 2,6; 5,1) **[Z]**.
+- Altar: Middot 3,1 Grundfläche 32 × 32, gestuft 30/28/26/24; Rampe 32 × 16 von Süden (3,3); unbehauen, zweimal im Jahr geweißt (3,4)
+  **[Z]**. Josephus: 50 × 50, 15 hoch (Bell. 5,225) **[Z]**. Schlachtplatz nördlich des Altars: 24 Ringe in sechs Reihen, acht Zwergsäulen
+  mit Zedernbalken und Haken, Marmortische (Middot 3,5; 5,2) **[Z]**. Becken zwischen Vorhalle und Altar, nach Süden gerückt (3,6) **[Z]**.
+- Niedrige Schranke (eine Elle) um Haus und Altar, trennt Volk und Priester (Bell. 5,226) **[Z]**.
+
+**Das Haus**
+- 12 Stufen; Front 100 Ellen hoch und 100 breit, dahinter 40 Ellen schmaler („Schultern“ je 20); erstes Tor 70 × 25 Ellen **ohne
+  Türen**; die ganze Front mit Gold bedeckt, durch die Öffnung die innere Wand sichtbar, ganz vergoldet; goldene Türen 55 × 16; davor der
+  babylonische Vorhang, Blau, feines Leinen, Scharlach, Purpur; goldene Reben mit mannshohen Trauben (Bell. 5,207–214) **[Z]**.
+- **Seitenhäuser in drei Geschossen** um den unteren Teil; **der obere Teil hatte keine solchen Anbauten, war schmaler und 40 Ellen höher**,
+  zusammen mit den 60 Ellen des unteren 100 (Bell. 5,220–221) **[Z]**. Ant. 15,391–393: 100 Ellen lang, 120 hoch (20 abgesunken), weiße
+  Steine, „auf jeder Seite viel niedriger, die Mitte viel höher“ **[Z]**.
+- Außen ringsum schwere Goldplatten; wo kein Gold, blendend weiß – von fern „wie ein schneebedeckter Berg“; auf dem First scharfe
+  goldene Spieße gegen die Vögel (Bell. 5,222–224) **[Z]**.
+- Middot 3,6: zwölf Stufen, je ½ Elle hoch, **Tritt eine Elle**, mit Absätzen von 3, 3 und 4 Ellen **[Z]**. 3,7: Öffnung der Vorhalle
+  40 × 20, fünf Eichenbalken, jeder eine Elle länger **[Z]**. 3,8: goldener Weinstock **[Z]**. 4,3: 38 Zellen (Nord 15, Süd 15, West 8)
+  in drei Geschossen **[Z]**. 4,6: Höhe 100 = Fundament 6 + Wand 40 + Deckenaufbau 5 + Obergemach 40 + Deckenaufbau 5 + Brüstung 3 +
+  Rabenwehr 1 – **die 100 Ellen schließen das Fundament ein** **[Z]**. 4,7: Länge 100; Breite hinten 70, Vorhalle auf jeder Seite
+  15 Ellen breiter (100), „hinten schmal, vorn breit, wie ein Löwe“ **[Z]**.
+
+**Lage im Hof (Abstand im Osten)**
+- Ritmeyers Plan (416 × 600 Bildpunkte, Maßstabsleiste 50 m; Messung auf ± 5 m genau): Der Bezirk steht rund 76 m von der Westmauer
+  und rund 60 m von der Ostmauer (Außenkante), zwischen Frauenhof und Halle Salomos bleiben rund 44 m frei. Im Norden und Süden ist der
+  Bezirk von einem Ring aus Torhäusern und Kammern eingefasst (gesamt rund 109 m breit). Die Schranke zeichnet er weit außen: im Westen
+  rund 40 m, im Süden rund 50 m, im Osten rund 20 m, im Norden rund 10 m vom Bezirk **[S, am Bild gemessen]**.
+- Mein Modell stand bisher rund 22 m weiter östlich (Ursprung auf der Koordinate der Kuppel des Felsendoms, die nur auf die Bogensekunde,
+  also ± 13 m, bekannt war). → **Bezirk um 40 Ellen (21 m) nach Westen gerückt**, Kammerring im Norden und Süden ergänzt. Damit gilt
+  innerhalb von Ritmeyers 500-Ellen-Quadrat Osten > Westen, wie Middot 2,1 verlangt.
+
+**Was vorher falsch aus dem Gedächtnis eingetragen war** (jetzt berichtigt, siehe `tempel-quellen.md`): Stufen zur Vorhalle Tritt ½ statt
+1 Elle; Höhe 100 Ellen über dem Sockel statt einschließlich Sockel; Rückteil als ein Block bis oben statt Kammerzone und schmalerer
+Oberbau; Bezirksmauer nur 62 % der überlieferten Höhe; Tore 20 × 10 statt 30 × 15 Ellen.
