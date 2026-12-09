@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import innen as I
 from d_gemein import blende, heap, tree_geo
-from c04_grenze import TREE, Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
+from c04_grenze import TREE, KY, XE, patches, Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
 
 A0, A1 = 923.3, 993.0
 C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 986.3
@@ -86,27 +86,9 @@ class Drinnen:
         # Landeplatz (Sinnbild): die zusammengefallene Huelle und junger Wald auf der Nordostseite – "they come down in a forest"
         st = [tuple(np.array(TAFF) * a * np.array(b)) for a, b in ((0.86, (1, 1, 1)), (1.0, (1, 1, 1)), (0.86, (1, 1.25, 1)), (1.0, (1, 1.25, 1)))]
         self.HP = (FX + 2.0, FY + 12.5); self.heap = R.mesh(heap(12.0, 7.5, 1.3, stripes=st)); inst = []
-        # Wald im Schutzstreifen (Rueckmeldung 7: "Mischung aus Wald und Grenze", in sich rundes Bild): Waldstuecke zwischen Kolonnenweg und
-        # Turmlinie ueberall dort, wo keine Hundelaufanlage steht – in y periodisch wie das ganze Modell, laeuft also mit der Grenze bis in den
-        # Dunst. Die Familie steht in einer Bucht am Waldrand (Landestelle, Huelle), nach Norden offen zur Turmlinie, nach Sueden liegt der
-        # Wald zwischen ihr und Minen/letztem Zaun. Nicht belegt – Sinnbild (steht im Bild).
-        dq = np.array(self.g.dog_y)
-        def wald_ok(x, y):
-            if not (WX0 + 2.5 + 2.5 * math.sin(y * 0.21) < x < WX1 - 2.5 + 2.5 * math.sin(y * 0.17 + 1.0)): return False
-            if np.min(np.abs((y - dq + YW) % (2 * YW) - YW)) < 58.0 + 3.0 * math.sin(x * 0.4): return False
-            if 100.0 < y < FY - 9.0 + 2.0 * math.sin(x * 0.5): return False                     # offene Ecke suedlich der Landestelle (nur Aufwuchs): freier Blick zur Turmlinie
-            if FY - 12.0 < y < FY + 18.0 + 1.5 * math.sin(x * 0.5) and x > FX - 7.0 + 1.5 * math.sin(y * 0.6): return False   # Bucht: Landestelle, Weg hinaus
-            return True
-        while len(inst) < 6400:
-            x, y = rng.uniform(WX0, WX1), rng.uniform(-YW, YW)
-            if not wald_ok(x, y): continue
-            nah_ = math.hypot(x - FX, y - FY) < 60.0
-            inst.append([x, y, 0.0, rng.uniform(5.5, 9.5) if nah_ else rng.uniform(7.0, 12.5), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        for _ in range(46):                                                                   # Aufwuchs in der offenen Ecke: junge Baeume, lichter werdend
-            x, y = rng.uniform(WX0 + 3, WX1 - 3), FY - 10.0 - 58.0 * rng.uniform() ** 1.6
-            inst.append([x, y, 0.0, rng.uniform(1.6, 3.6), *(rng.uniform(0.8, 1.15) * np.array([rng.uniform(0.9, 1.1), 1, rng.uniform(0.9, 1.15)]))])
-        inst = np.array(inst, np.float32); self.forst = R.mesh(tree_geo(), inst)
-        tl = Geo(); tl.revolve([(0.23, 0.16), (0.0, 1.0)], 4, tuple(c * 1.04 for c in TREE), smooth=False); self.forst_lo = R.mesh(tl, inst)   # ferne Kacheln: einfacher Kegel (wie c04)
+        # Wald (Rueckmeldung 7, Block 5 – "viel mehr Wald, realistischer"): siehe _wald(). Der Grenzstreifen ist eine kahle Schneise durch
+        # geschlossenen Fichtenwald; dazwischen Wiesen mit unregelmaessigen Raendern. Nicht belegt – Sinnbild.
+        self._wald()
         self.TM = lambda k: np.array([[1, 0, 0, 0], [0, 1, 0, k * 2 * YW], [0, 0, 1, 0], [0, 0, 0, 1.0]])
         # Versteck (Rueckmeldung 7, 8:58): ein niedriger, bewachsener Feldrain; dahinter liegen die vier flach am Boden, die Kinder zwischen den
         # Eltern, je ein Arm ueber dem Kind. Die Streife geht davor vorbei, die Handlampe streift den Rain. Alles Sinnbild ("by one account").
@@ -170,6 +152,105 @@ class Drinnen:
                 a = r3.uniform(0, 6.283); t_ = r3.uniform(0.15, 0.6); hh = s_ * r3.uniform(0.55, 1.0); b0 = (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), 0.0)
                 I.limb(g, b0, (b0[0] + hh * t_ * math.cos(a), b0[1] + hh * t_ * math.sin(a), hh), 0.009, 0.0015, tuple(gc * r3.uniform(0.85, 1.15)), 4)
         self.klein = R.mesh(g)
+
+    def _wald(self):
+        """Wald beiderseits der Grenzanlage (Sinnbild; so sah die Grenze im Schiefergebirge/Frankenwald aus: Fichtenforst, die Anlage als
+        kahle Schneise hindurchgeschlagen). Alles in y periodisch (Abschnitt 2 x YW wird aneinandergereiht -> laeuft bis in den Dunst).
+        - Schneise der Sperranlagen (letzter Zaun bis Kolonnenweg, x 60-200): kein Baum.
+        - Zwischen Kolonnenweg und Turmlinie ein Waldstreifen mit geschwungenen Raendern; an den Hundelaufanlagen weicht der Rand zurueck.
+        - Zweite Schneise fuer Turmlinie und Signalzaun, darin einzelne Gehoelzinseln; oestlich davon geschlossener Wald bis zum Horizont:
+          die Felder des Sperrgebiets aus c04 sind bis auf unregelmaessige Wiesen (rund ein Sechstel der Flaeche) aufgeforstet.
+        - Westseite: der gerade Waldrand aus c04 bekommt einen unregelmaessigen Saum bis nahe an die Grenzlinie.
+        - Waldrand: niedrigere, breitere Baeume, Straeucher, davor einzelner Jungwuchs; im Bestand hoehere, schlanke Fichten.
+        Sichtachsen sind fest freigelassen (nichts wird je ausgeblendet): Landestelle mit Bucht, Wiese zur Turmlinie (Blick der Familie
+        nach Norden, Blick der Kamera aus der Luft auf die Familie), Weg zum Signalzaun, Rain mit Streifenweg, Posten am Turm."""
+        R = self.R; rng = np.random.default_rng(2012); P2 = 2 * YW; dq = np.array(self.g.dog_y); tw_y = np.array(self.g.tower_y)
+        s = lambda y, n, ph: np.sin(n * KY * y + ph); sm = lambda u: (lambda v: v * v * (3 - 2 * v))(np.clip(u, 0, 1))
+        per = lambda y, q: np.min(np.abs((y[:, None] - q[None, :] + YW) % P2 - YW), 1)          # Abstand in y zur naechsten Wiederholung von q
+        def tiefe(x, y):
+            """> 0: im Wald (ungefaehr Meter bis zum Rand), < 0: draussen (Meter bis zum Rand)."""
+            base = 207 + 4 * s(y, 3, .4) + 2.5 * s(y, 7, 1.9) + 1.5 * s(y, 13, .7) + 1.0 * s(y, 29, 2.2)
+            W = base + (234.5 + 1.5 * s(y, 17, 1.0) - base) * (1 - sm((per(y, dq) - 52) / 18))                # Westrand des Waldstreifens (Bucht um jede Hundelaufanlage)
+            EA = np.minimum(250 + 4 * s(y, 2, 1.1) + 3 * s(y, 5, 2.5) + 2 * s(y, 11, .3) + 1.5 * s(y, 23, 1.0), 255.0)   # Ostrand (Turmlinie bleibt frei)
+            ES = 316 + 4 * s(y, 2, 2.0) + 3 * s(y, 6, .5) + 2 * s(y, 14, 1.4) + 1.0 * s(y, 31, .2)                     # Waldrand oestlich des Signalzauns
+            ES = ES + (np.maximum(ES, 321.5) - ES) * (1 - sm((np.abs(y - SY) - 48) / 14))                           # hinter dem Versteck etwas weiter zurueck
+            WW = -9 - 7 * (1 + 0.6 * s(y, 3, 1.7) + 0.4 * s(y, 8, .2)) - 2 * s(y, 19, .9)                            # Saum auf der Westseite
+            n2 = s(y, 9, 0.3) * np.sin(x * 0.21 + 1.0) + 0.6 * s(y, 21, 2.0) + 0.5 * np.sin(x * 0.33 + y * 5 * KY)
+            insel = np.minimum(np.minimum(x - 271.5, 292.0 - x), (n2 - 0.55) * 14.0)                                 # Gehoelzinseln zwischen Turmlinie und Signalzaun
+            insel = np.where((per(y, tw_y) < 26) | ((y > 70) & (y < 232)), -99.0, insel)                             # nicht an den Tuermen, nicht im Blickfeld der Familie
+            d = np.maximum(np.maximum(np.minimum(x - W, EA - x), x - ES), np.maximum(WW - x, insel))
+            pt = patches(x, y)
+            c = np.where(x > 322, (pt + 0.70) * 55.0, 99.0)                                                         # Wiesen im Sperrgebiet (Kerne der Felder aus c04)
+            c = np.minimum(c, np.where(x > 300, (np.sqrt(((x - 450) / 104.0) ** 2 + (y / 108.0) ** 2) - 1.0 - 0.10 * pt - 0.08 * np.sin(x * 0.045 + y * 0.06)) * 100.0, 99.0))   # Dorf mit seiner Flur (kleiner als die Rodung in c04)
+            c = np.minimum(c, np.where((x > 330) & (x < 706), np.abs(y + 7.0) - 5.5, 99.0))                          # Strasse ins Dorf
+            c = np.minimum(c, np.maximum(np.maximum(226 + 0.10 * (192 - y) + 2.5 * np.sin(y * 0.3) - x, y - (192 + 2.0 * np.sin(x * 0.5))), 84 + 4 * np.sin(x * 0.2) - y))   # Wiese zur Turmlinie
+            c = np.minimum(c, np.maximum(np.maximum(FX - 7.0 + 1.5 * np.sin(y * 0.6) - x, y - (FY + 18.0 + 1.5 * np.sin(x * 0.5))), FY - 12.0 - y))                  # Bucht: Landestelle, Weg hinaus
+            return np.minimum(d, c), pt
+        def frei(x, y):
+            """Hier steht gar nichts, auch kein Jungwuchs: Anlagen, Wege der Figuren, Standorte der Kamera."""
+            f = (x > -5.0) & (x < 199.5)
+            f |= (np.abs(x - X_TOWER) < 6.0) | (np.abs(x - X_SIG) < 5.0)
+            f |= (np.abs(x - X_DOG - 1.0) < 6.5) & (per(y, dq) < 54)
+            f |= (np.abs(y - FY) < 4.0) & (x > FX - 9.0) & (x < X_SIG + 4.0)                                         # Weg der Familie zum Signalzaun
+            f |= (np.abs(y - FY - 3.0) < 15.0) & (x > 286.0) & (x < 314.0)                                          # Einstellung am Signaldraht
+            f |= (np.abs(y - SY) < 54.0) & (x > 295.0) & (x < SX + 9.5)                                             # Streifenweg, Rain, Versteck
+            f |= ((x - self.HP[0]) / 9.5) ** 2 + ((y - self.HP[1]) / 7.0) ** 2 < 1.0                                # Huelle
+            f |= np.hypot(x - (X_TOWER - 8.0), y - (GY0 - 8.0)) < 16.0                                              # Posten am Turm, Kamera davor
+            f |= np.hypot(x - FX, y - FY) < 5.0
+            return f
+        def streu(x0, x1, rho):
+            n = int((x1 - x0) * P2 * rho); return rng.uniform(x0, x1, n), rng.uniform(-YW, YW, n)
+        tint = lambda n, v0=0.74, v1=1.22: rng.uniform(v0, v1, (n, 1)) * np.stack([rng.uniform(0.82, 1.28, n), np.ones(n), rng.uniform(0.82, 1.15, n)], 1)
+        X, Y, H, K, T = [], [], [], [], []                                         # K: 0 Fichte, 1 schlanke Fichte, 2 breite/junge Fichte, 3 Laubgehoelz
+        def setze(x, y, h, k, t=None):
+            X.append(x); Y.append(y); H.append(h); K.append(k); T.append(tint(len(x)) if t is None else t)
+        # (1) Waldstreifen, Inseln, Rand oestlich des Signalzauns, Saum im Westen: dicht, gemischt
+        for x0, x1, rho in ((-32.0, -5.0, 0.05), (199.5, 348.0, 0.062)):
+            x, y = streu(x0, x1, rho); d, pt = tiefe(x, y); u = rng.uniform(0, 1, len(x)); ok = ~frei(x, y)
+            if x0 > 0: ok &= u < np.where(x < 318, 1.0, 1.0 - 0.35 * sm((x - 318) / 30.0)) + (d <= 0)                 # nach Osten etwas lichter (geht in die Dichte von c04 ueber)
+            drin = ok & (d > 0); x_, y_, d_ = x[drin], y[drin], d[drin]; n = len(x_); rand = 1 - sm(d_ / 11.0)
+            nah = np.hypot(x_ - FX, y_ - FY) < 62.0                                                                  # um die Landestelle juengerer Bestand: die Kamera sieht darueber bis zum letzten Zaun
+            hmax = np.where(x_ > 300, 13.0 + 6.0 * sm((x_ - 316) / 30.0), np.where(x_ < 0, 15.0, 13.5)); hmin = np.where(x_ > 300, 9.0 + 2.0 * sm((x_ - 316) / 30.0), 7.5)
+            h = rng.uniform(hmin, hmax); h = np.where(nah & (x_ < 300), rng.uniform(5.5, 9.5, n), h) * (1 - 0.42 * rand * rng.uniform(0.3, 1.0, n))
+            v = rng.uniform(0, 1, n); k = np.where(v < 0.30 + 0.25 * (1 - rand), 1, 0); k = np.where(v > 1 - 0.34 * rand, 2, k); k = np.where(v > 1 - 0.13 * rand, 3, k)
+            jung = rng.uniform(0, 1, n) < 0.10; h = np.where(jung, rng.uniform(1.8, 4.5, n), h); k = np.where(jung, 2, k)   # Unterwuchs
+            h = np.where(k == 3, np.minimum(h * 0.7, rng.uniform(3.0, 7.5, n)), h); setze(x_, y_, h, k)
+            vor = ok & (d <= 0) & (d > -9.0) & (rng.uniform(0, 1, len(x)) < 0.26 * np.exp(d / 3.2)); n = int(vor.sum())    # Jungwuchs und Straeucher vor dem Rand
+            setze(x[vor], y[vor], rng.uniform(1.2, 4.2, n), np.where(rng.uniform(0, 1, n) < 0.4, 3, 2))
+        # (2) Sperrgebiet: die Felder aus c04 aufforsten (gleiche Baeume, gleiche Dichte wie dort -> kein Muster), Wiesen bleiben
+        x, y = streu(345.0, 1150.0, 0.024); d, pt = tiefe(x, y); m = (d > 0) & ((pt < 0.15) | (((x - 445) / 150.0) ** 2 + (y / 125.0) ** 2 < 1.0 + 0.25 * pt)); x, y, d = x[m], y[m], d[m]; n = len(x)
+        h = rng.uniform(11, 19, n) * (1 - 0.40 * (1 - sm(d / 13.0)) * rng.uniform(0.3, 1.0, n)); v = rng.uniform(0, 1, n)
+        setze(x, y, h, np.where(v < 0.30, 1, np.where(v > 0.93, 2, 0)), rng.uniform(0.75, 1.25, (n, 1)) * np.stack([rng.uniform(0.9, 1.1, n), np.ones(n), rng.uniform(0.9, 1.15, n)], 1))
+        # (3) Beimischung im ganzen nahen Wald (auch zwischen den Baeumen aus c04): Unterwuchs, schlanke Fichten, am Wiesenrand Laubgehoelz
+        x, y = streu(322.0, 820.0, 0.020); d, pt = tiefe(x, y); u = rng.uniform(0, 1, len(x))
+        m = (d > -6.0) & ~frei(x, y) & (u < (1.0 - 0.8 * sm((x - 345) / 440.0)) * np.where(d > 0, 1.0, 0.5 * np.exp(d / 3.0))); x, y, d = x[m], y[m], d[m]; n = len(x)
+        v = rng.uniform(0, 1, n); aussen = d <= 4.0
+        k = np.where(aussen, np.where(v < 0.45, 3, 2), np.where(v < 0.45, 1, 2)); h = np.where(k == 1, rng.uniform(12, 20, n), rng.uniform(2.0, 6.5, n)); setze(x, y, h, k)
+        X, Y, H, K, T = (np.concatenate(a) for a in (X, Y, H, K, T)); I_ = np.concatenate([np.stack([X, Y, np.zeros_like(X), H], 1), T], 1).astype(np.float32)
+        col = np.array(TREE); st = (0.16, 0.13, 0.11); geos = []
+        geos.append(tree_geo())
+        g1 = Geo(); g1.revolve([(0.022, 0.0), (0.018, 0.34)], 5, st, smooth=False)                                    # schlanke Fichte: langer Stamm, drei Etagen
+        g1.revolve([(0.165, 0.30), (0.075, 0.54), (0.0, 0.60)], 7, tuple(col * 0.94), smooth=False); g1.revolve([(0.13, 0.50), (0.055, 0.74), (0.0, 0.80)], 7, tuple(col * 1.02), smooth=False)
+        g1.revolve([(0.09, 0.70), (0.0, 1.0)], 7, tuple(col * 1.12), smooth=False); geos.append(g1)
+        g2 = Geo(); g2.revolve([(0.03, 0.0), (0.03, 0.10)], 5, st, smooth=False)                                      # breite, bis unten beastete Fichte (Waldrand, Jungwuchs)
+        g2.revolve([(0.31, 0.07), (0.13, 0.46), (0.0, 0.56)], 7, tuple(col * 1.04), smooth=False); g2.revolve([(0.20, 0.42), (0.0, 1.0)], 7, tuple(col * 1.16), smooth=False); geos.append(g2)
+        g3 = Geo(); g3.revolve([(0.022, 0.0), (0.016, 0.30)], 5, (0.20, 0.18, 0.15), smooth=False); lc = (0.095, 0.165, 0.105); rk = np.random.default_rng(5)   # Laubgehoelz (Birke, Eberesche, Hasel): lockere Krone aus mehreren Ballen bis fast zum Boden
+        for cx, cy, cz, rr, rz_ in ((0.0, 0.0, 0.50, 0.21, 0.30), (0.10, 0.06, 0.36, 0.17, 0.20), (-0.11, 0.05, 0.40, 0.16, 0.22), (0.02, -0.12, 0.34, 0.15, 0.18), (-0.03, 0.03, 0.74, 0.15, 0.24), (0.07, -0.04, 0.64, 0.14, 0.20)):
+            I.add(g3, Geo().sphere((0, 0, 0), 1.0, tuple(c * rk.uniform(0.85, 1.18) for c in lc), 0.0, 7, 5), I.tr(cx, cy, cz) @ I.sc(rr, rr, rz_))
+        geos.append(g3)
+        self.forst = [R.mesh(geos[k], I_[K == k]) for k in range(4)]; self.n_wald = len(I_)
+        tl = Geo(); tl.revolve([(0.23, 0.16), (0.0, 1.0)], 4, tuple(c * 1.04 for c in TREE), smooth=False)            # ferne Kacheln: einfacher Kegel (wie c04)
+        gross = I_[I_[:, 3] > 5.0]; self.forst_lo = R.mesh(tl, gross); duenn = gross[::3].copy(); duenn[:, 3] *= 1.25; self.forst_ff = R.mesh(tl, duenn)
+        # (4) Weitsicht nach Osten (x > 1150): auch dort Wald statt Feldmuster, einfache Kegel wie die fernen Baeume aus c04
+        x, y = streu(1150.0, XE, 0.0226); pt = patches(x, y); m = (pt < 0.15) & (pt > -0.70 + 0.2 * rng.uniform(-1, 1, len(x))); x, y = x[m], y[m]; n = len(x)
+        self.forst_x = R.mesh(tl, np.stack([x, y, np.zeros(n), rng.uniform(11, 19, n), rng.uniform(0.7, 1.2, n), rng.uniform(0.75, 1.25, n), rng.uniform(0.7, 1.3, n)], 1).astype(np.float32))
+        # Aufwuchs auf der Wiese suedlich der Landestelle: junge Baeume, lichter werdend (niedrig: die Kamera sieht aus der Luft darueber auf die Familie)
+        r2 = np.random.default_rng(12); ja = []
+        while len(ja) < 46:
+            x, y = r2.uniform(229.0, 252.0), FY - 10.0 - 58.0 * r2.uniform() ** 1.6
+            if abs(y - FY) < 4.0 or (x - self.HP[0]) ** 2 + (y - self.HP[1]) ** 2 < 64.0: continue
+            ja.append([x, y, 0.0, r2.uniform(1.6, 3.6), *(r2.uniform(0.8, 1.15) * np.array([r2.uniform(0.9, 1.1), 1, r2.uniform(0.9, 1.15)]))])
+        self.jung = R.mesh(tree_geo(), np.array(ja, np.float32))
 
     def fam(self, ta):
         """Ort der Familie auf dem Rueckweg (Sinnbild)."""
@@ -258,9 +339,13 @@ class Drinnen:
         if C_AHEAD <= ta < C_BEHIND: R.line(self.l180, AMBER, 3.0, P(938.8, C_BEHIND), 2.0, to=ramp(ta, 938.8, 941.4), dash=4.0, depth=False)
         # Landeplatz: Huelle und junger Wald (nur solange man dort ist)
         weit = ta < C_AHEAD or C_BEHIND - 3.0 < ta < C_BACK                             # Weitsicht: Waldstuecke bis in den Dunst (vereinfacht), sonst nur die naechsten Abschnitte
-        R.tiles = [self.TM(k) for k in (-2, -1, 1, 2)]; R.draw(self.forst); R.tiles = []
-        for k in range(3, 13 if weit else 5):
-            for sg in (-1, 1): R.draw(self.forst_lo, self.TM(sg * k))
+        R.tiles = [self.TM(-1), self.TM(1)]
+        for m in self.forst: R.draw(m)
+        R.tiles = []; R.draw(self.jung); R.draw(g.trees_s)                              # c04 laesst den Wald suedlich der Kamera im mittleren Abschnitt weg; hier steht er (die Kamera ist nie dort unten)
+        for k in range(2, 13 if weit else 5):
+            for sg in (-1, 1): R.draw(self.forst_lo if k < 5 else self.forst_ff, self.TM(sg * k))
+        if weit:
+            for k in range(-3, 4): R.draw(self.forst_x, self.TM(k))
         if ta < C_GLOW: R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
         if near and ta < C_WIRE: R.draw(self.klein)
         if C_NEAR - 0.5 <= ta < C_GLOW + 0.5: R.draw(self.rain)

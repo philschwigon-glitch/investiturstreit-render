@@ -146,6 +146,94 @@ def brenner():
 def fig(f, x, y, ang, z=0.0):
     s = Geo(); I.put(s, f, x, y, z, ang); return s
 
+class Strassenfahrt(U.Fahrt):
+    """Nahsicht-Fahrt GENAU auf dem gezeichneten Strassenband (Rueckmeldung 7, 3:33: "nicht ganz sauber auf der Strasse").
+    Ursache vorher: umland.route() glaettet den Weg (24 m), das Band entsteht aber aus den ungeglaetteten, zweimal neu abgetasteten
+    OSM-Linien – der Wagen wanderte bis 2,7 m quer zur Bandmitte (rechte Raeder ueber dem Rand) und stand bis 12 Grad schraeg zur
+    Strasse; ausserdem lag er waagerecht auf hz + 0,97, waehrend das Band der Hangneigung folgt. Jetzt:
+    - Mittellinie = die Linie, aus der das Band gebaut ist (im Fenster um die gezeigte Strecke; davor/danach weich in den alten Weg),
+      nur 4 m geglaettet (rundet die 18-m-Knicke des Bandes aus, bleibt < 0,3 m an der Bandmitte);
+    - Wagen auf der rechten Spur (Viertel der Bandbreite), Richtung = Sehne Hinterachse–Vorderachse auf dieser Spurlinie;
+    - Hoehe, Nicken und Wanken aus der Bandflaeche unter den vier Raedern (dieselben Dreiecke wie das gezeichnete Band);
+    - der Haenger ist eigenes Netz: haengt an der Kupplung, seine Achse laeuft auf der Spurlinie nach, Raeder auf dem Band.
+    Fernsicht (Punkt auf der Karte) bleibt umland.Fahrt."""
+    FENSTER = 700.0
+    GLATT = float(os.environ.get("GLATT", "7.0"))                                  # Meter: rundet die Knicke der Bandmitte aus
+
+    def __init__(self, um, a, b, t0, t1, vor=0.25, kmh=60.0, people=4, **kw):
+        from scipy.ndimage import gaussian_filter1d
+        L0 = np.asarray(um.route(a[:2], b[:2]), np.float64)[:, :2]; d0 = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(L0, axis=0).T))]); ln = float(d0[-1])
+        s0 = vor * ln; s1 = min(ln, s0 + kmh / 3.6 * (t1 - t0)); w0, w1 = max(0.0, s0 - self.FENSTER), min(ln, s1 + self.FENSTER)
+        u = np.arange(w0, w1, 1.0); Q = np.stack([np.interp(u, d0, L0[:, 0]), np.interp(u, d0, L0[:, 1])], 1); tq = np.arctan2(np.gradient(Q[:, 1]), np.gradient(Q[:, 0]))
+        # die Baender in diesem Fenster, so wie umland._band sie baut (18-m-Stuetzpunkte, Normalen aus np.gradient, Hoehe = hz am Rand + lift)
+        lo, hi = Q.min(0) - 60.0, Q.max(0) + 60.0; S = []; T = []; off = 0
+        for x, y in um._rl:
+            if len(x) < 2: continue
+            kc = int(um._rp[off, 3]); off += len(x)
+            if x.max() < lo[0] or x.min() > hi[0] or y.max() < lo[1] or y.min() > hi[1]: continue
+            xb, yb = U._resample(x, y, 18.0); tx, ty = np.gradient(xb), np.gradient(yb); n = np.maximum(np.hypot(tx, ty), 1e-6); nx, ny = -ty / n, tx / n
+            hw = U.KLASSEN[kc][2] * 0.5; lift = 0.70 + 0.05 * kc; lx, ly, rx, ry = xb + nx * hw, yb + ny * hw, xb - nx * hw, yb - ny * hw
+            A = np.stack([lx, ly, um.hz(lx, ly) + lift], 1); B = np.stack([rx, ry, um.hz(rx, ry) + lift], 1)
+            S.append(np.stack([xb[:-1], yb[:-1], xb[1:], yb[1:], np.full(len(xb) - 1, hw)], 1)); T += [np.stack([B[:-1], B[1:], A[1:]], 1), np.stack([B[:-1], A[1:], A[:-1]], 1)]
+        S = np.concatenate(S); self.tri = np.concatenate(T); ax, ay = S[:, 0], S[:, 1]; dx, dy = S[:, 2] - ax, S[:, 3] - ay; L2 = dx * dx + dy * dy + 1e-9; sa = np.arctan2(dy, dx)
+        C = Q.copy(); HW = np.full(len(Q), 2.25); ok = np.zeros(len(Q), bool)
+        for i, (p, w) in enumerate(zip(Q, tq)):                                       # auf die Bandmitte loten (nur Baender, die in Fahrtrichtung laufen)
+            t = np.clip(((p[0] - ax) * dx + (p[1] - ay) * dy) / L2, 0, 1); qx, qy = ax + t * dx, ay + t * dy; e = np.hypot(p[0] - qx, p[1] - qy)
+            e = np.where(np.abs((sa - w + math.pi / 2) % math.pi - math.pi / 2) < math.radians(35.0), e, 1e9); j = int(np.argmin(e))
+            if e[j] < 8.0: C[i] = (qx[j], qy[j]); HW[i] = S[j, 4]; ok[i] = True
+        self.treffer = float(ok.mean())
+        C = np.stack([gaussian_filter1d(C[:, 0], self.GLATT, mode="nearest"), gaussian_filter1d(C[:, 1], self.GLATT, mode="nearest")], 1)
+        g = (np.minimum(ramp_v(u, w0, w0 + 200.0), 1 - ramp_v(u, w1 - 200.0, w1)))[:, None]; C = Q * (1 - g) + C * g
+        L = np.concatenate([L0[d0 < w0 - 6.0], C, L0[d0 > w1 + 6.0]])
+        super().__init__(um, a, b, t0, t1, vor=vor, kmh=kmh, people=people, haenger=True, L=L, **kw)
+        n0 = int(np.count_nonzero(d0 < w0 - 6.0)); dn = self.d[n0:n0 + len(C)]
+        self._sw, self._off = dn, gaussian_filter1d(np.where(HW >= 2.5, HW / 2.0, 0.0), 15.0, mode="nearest") * g[:, 0]   # Spurversatz nach rechts (Viertel der Breite)
+        R = um.R; self.wagen = R.mesh(orte.gespann(haenger=False, people=people)); self.anh = R.mesh(I.trailer())
+
+    def spurpunkt(self, s):
+        """Punkt auf der rechten Fahrspur nach s Metern (x, y)."""
+        e = 0.6; a, b = self.at(s - e), self.at(s + e); t = (b - a)[:2]; t /= max(np.linalg.norm(t), 1e-9); p = self.at(s)[:2]
+        return p + np.array([t[1], -t[0]]) * float(np.interp(s, self._sw, self._off, left=0.0, right=0.0))
+
+    def band_z(self, x, y):
+        """Hoehe der gezeichneten Bandflaeche unter (x, y) (oberstes Band); neben dem Band: Gelaende + 0,85."""
+        T = self.tri; a, b, c = T[:, 0], T[:, 1], T[:, 2]; v0, v1 = (b - a)[:, :2], (c - a)[:, :2]; v2 = np.array([x, y]) - a[:, :2]
+        den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; den = np.where(np.abs(den) < 1e-9, 1e-9, den)
+        u = (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den; v = (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den; m = (u >= -1e-4) & (v >= -1e-4) & (u + v <= 1 + 1e-4)
+        if not m.any(): return float(self.um.hz(x, y)[0]) + 0.85
+        return float((a[m, 2] + u[m] * (b[m, 2] - a[m, 2]) + v[m] * (c[m, 2] - a[m, 2])).max())
+
+    FEDER = ((-2.4, 1.0), (-1.2, 2.0), (0.0, 3.0), (1.2, 2.0), (2.4, 1.0))        # Federung: Hoehe/Nicken/Wanken ueber knapp 5 m Fahrweg gemittelt (die Bandflaeche hat alle 18 m einen Knick)
+
+    def achsen(self, s):
+        """Wagen nach s Metern: (Ursprung xy, Richtung, Hoehe am Ursprung, Steigung laengs, Steigung quer) aus den vier Radaufstandspunkten."""
+        h, v = self.spurpunkt(s - 1.22), self.spurpunkt(s + 1.28); ang = math.atan2(v[1] - h[1], v[0] - h[0]); ca, sa = math.cos(ang), math.sin(ang); o = h + (v - h) * (1.22 / 2.5)
+        z = [self.band_z(o[0] + ca * lx - sa * ly, o[1] + sa * lx + ca * ly) for lx, ly in ((1.28, 0.72), (1.28, -0.72), (-1.22, 0.72), (-1.22, -0.72))]
+        zv, zh = (z[0] + z[1]) / 2, (z[2] + z[3]) / 2; return o, ang, zh + (zv - zh) * (1.22 / 2.5), (zv - zh) / 2.5, ((z[0] + z[2]) - (z[1] + z[3])) / 2 / 1.44
+
+    def lage(self, ta):
+        """-> (Matrix Wagen, Matrix Haenger, Schattenflecken): alle Raeder auf dem Band, Haenger an der Kupplung."""
+        s = self.s(ta); o, ang, zb, _, _ = self.achsen(s); F = [(w,) + self.achsen(s + e)[2:] for e, w in self.FEDER]; W_ = sum(f[0] for f in F)
+        zo, nick, wank = (sum(f[0] * f[k_] for f in F) / W_ for k_ in (1, 2, 3))
+        Mw = I.tr(o[0], o[1], zo + 0.012) @ I.rz(ang) @ I.ry(-math.atan(nick)) @ I.rx(math.atan(wank))
+        ku = (Mw @ np.array([-2.13, 0.0, 0.46, 1.0]))[:3]; ax = self.spurpunkt(s - 2.13 - 2.02 - 0.03); ah = math.atan2(ku[1] - ax[1], ku[0] - ax[0]); cb, sb = math.cos(ah), math.sin(ah)
+        ac = ku[:2] - 2.02 * np.array([cb, sb]); Z = [(w, self.band_z(ac[0] + e * cb - sb * 0.82, ac[1] + e * sb + cb * 0.82), self.band_z(ac[0] + e * cb + sb * 0.82, ac[1] + e * sb - cb * 0.82)) for e, w in self.FEDER]
+        zl2, zr2 = (sum(q[0] * q[k_] for q in Z) / W_ for k_ in (1, 2)); za = (zl2 + zr2) / 2 + 0.012
+        n2 = math.atan2(ku[2] - 0.46 - za, 2.02); w2 = math.atan2(zl2 - zr2, 1.64); Rt = I.rz(ah) @ I.ry(-n2) @ I.rx(w2); ot = ku - (Rt @ np.array([1.92, 0.0, 0.46, 0.0]))[:3]
+        Mt = I.tr(*ot) @ Rt
+        return Mw, Mt, [(o[0], o[1], zb, 3.0, 1.55, ang), (ac[0], ac[1], za, 1.9, 1.35, ah)]
+
+    def draw(self, cam, ta, a=1.0, fern=None, **kw):
+        if fern or cam.dist > 150.0: return super().draw(cam, ta, a=a, fern=fern, **kw)
+        if a <= 0.003: return
+        R = self.um.R; hd = R.hide; R.hide = 0.0; Mw, Mt, fl = self.lage(ta); al = 1.0 if a > 0.98 else a
+        I.schatten(R, cam, fl, 0.6 * a, hub=0.03)
+        R.draw(self.wagen, Mw, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=al); R.draw(self.anh, Mt, zs=1.0, glow=(0.05, 0.05, 0.04), alpha=al)
+        R.draw(self.kegel, Mw, zs=1.0, alpha=0.15 * a, lit=0, depth_write=False); R.hide = hd
+
+def ramp_v(x, a, b):
+    u = np.clip((np.asarray(x, np.float64) - a) / max(b - a, 1e-9), 0.0, 1.0); return u * u * (3 - 2 * u)
+
 class Erster:
     name, out, DUR = "c09-erster", "probe-erster.mp4", A1 - A0
     A0 = A0
@@ -162,7 +250,7 @@ class Erster:
         # ---- Karte: Rueckfahrt von Gera, Fahrt nach Sueden (nah + Uebersicht), Leipzig
         self.rueck = Rechnung.rueckfahrt(um)
         bp = k.bp; spot = (px, bp[1] + 10000.0)
-        self.nah = U.Fahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.30")), kmh=60, haenger=True, people=4)
+        self.nah = Strassenfahrt(um, orte.HAUS_W, spot, t0=C_MAP - 0.3, t1=C_KARTE + 0.3, vor=float(os.environ.get("VOR", "0.30")), kmh=60, people=4)   # Wagen genau auf dem gezeichneten Band (Rueckmeldung 7)
         self.nah.sichtfrei(dist=float(os.environ.get("DIST", "38")), el=float(os.environ.get("EL", "13")), seite=float(os.environ.get("SEITE", "30")))   # feste Sichtschneise statt R.hide (kein Baum schrumpft mehr)
         self.fern = U.Fahrt(um, orte.HAUS_W, spot, t0=C_KARTE - 0.3, t1=665.2, vor=0.45, bis=1.0, mesh=self.nah.mesh)
         self.spot3 = sp = self.fern.P[-1].astype(float); n = 60; xs = np.linspace(sp[0], bp[0], n); ys = np.linspace(sp[1], bp[1], n); self.L10 = R.lines(np.stack([xs, ys, um.hz(xs, ys) + 40.0], 1))

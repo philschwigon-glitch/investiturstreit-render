@@ -96,10 +96,31 @@ def clock_hands(hh, mm, c=(0.05, 1.8, 1.78)):
         out.append(np.array([[c[0], c[1], c[2]], [c[0], c[1] - L * math.sin(ang), c[2] + L * math.cos(ang)]], np.float32))   # von Osten gesehen: Sueden = rechts ... Uhr laeuft richtig herum
     return out
 
+TUER_Y, TUER_B, TUER_H = 0.95, 0.88, 2.0                   # Ladentuer in der Westwand: Mitte, lichte Breite, Hoehe; Angel an der Nordseite
+
+def tuerblatt():
+    """Blatt der Ladentuer (eigenes Netz, damit es aufschwingen kann): Angel im Ursprung, Blatt entlang +x, Scheibe oben, Griff."""
+    f = Geo(); bl = (0.72, 0.68, 0.58)
+    f.box((0.0, -0.02, 0.01), (TUER_B - 0.012, 0.02, TUER_H - 0.01), bl)
+    f.box((0.10, -0.026, 1.05), (TUER_B - 0.11, 0.026, TUER_H - 0.14), (0.10, 0.13, 0.20)); f.box((0.10, -0.026, 0.14), (TUER_B - 0.11, 0.026, 0.92), tuple(c * 0.9 for c in bl))
+    f.box((TUER_B - 0.10, -0.06, 0.98), (TUER_B - 0.06, 0.06, 1.10), (0.25, 0.25, 0.27)); return f
+
+def tuer_M(auf=0.0):
+    """Lage des Tuerblatts; auf = Oeffnungswinkel (Bogenmass), schwingt nach AUSSEN (Druecktuer)."""
+    return I.tr(-0.05, TUER_Y + TUER_B / 2, 0.0) @ I.rz(-math.pi / 2 - auf)
+
 def laden():
     """Stoffgeschaeft (allgemeines Modell): Ladentisch, Regal mit Stoffballen, Kasse, Haengelampe. 5,0 x 3,8 m, offen nach Sueden/Osten.
-    Rueckgabe: (Geo, Anker)."""
-    w, d = 5.0, 3.8; g = I.room(w, d, 2.6, wall=(0.58, 0.56, 0.48), floor=(0.33, 0.28, 0.22), pattern=None, door=("w", 0.95))
+    Die Tuer in der Westwand ist eine ECHTE Oeffnung (wie im Kaufhaus von c08: niemand geht durch eine Wand); das Blatt ist ein eigenes
+    Netz (tuerblatt/tuer_M). Rueckgabe: (Geo, Anker)."""
+    w, d, h = 5.0, 3.8, 2.6; wl = (0.58, 0.56, 0.48); g = I.room(w, d, h, wall=wl, floor=(0.33, 0.28, 0.22), pattern=None, open_=("s", "e", "w"))
+    y0_, y1_ = TUER_Y - TUER_B / 2, TUER_Y + TUER_B / 2
+    for a_, b_ in ((0.0, y0_), (y1_, d + 0.10)):                                         # Westwand (10 cm) beiderseits der Oeffnung, Fussleiste
+        g.box((-0.10, a_, 0.0), (0.0, b_, h), wl); g.box((0.0, a_ + (0.07 if a_ > 0 else 0.0), 0.0), (0.018, min(b_, d) - (0.07 if a_ == 0 else 0.0), 0.09), I.WOOD_D)
+    g.box((-0.10, y0_, TUER_H), (0.0, y1_, h), wl)                                       # Sturz
+    for yy in (y0_ - 0.07, y1_): g.box((-0.10, yy, 0.0), (0.03, yy + 0.07, TUER_H + 0.07), I.WOOD_D)                                       # Zarge
+    g.box((-0.10, y0_ - 0.07, TUER_H), (0.03, y1_ + 0.07, TUER_H + 0.07), I.WOOD_D)
+    g.box((-2.4, 0.42, -0.3), (-0.10, 2.3, 0.0), (0.21, 0.21, 0.23), 0.05)               # Gehweg vor der Tuer (nur so gross, wie man ihn durch die Tuer sieht)
     I.rbox(g, (1.20, 1.95, 0.0), (4.30, 2.50, 0.90), I.WOOD, 0.02); I.rbox(g, (1.14, 1.89, 0.885), (4.36, 2.56, 0.94), I.WOOD_L, 0.015)      # Ladentisch mit Platte
     for x in (0.95, 2.05, 3.15, 4.25): I.rbox(g, (x - 0.03, d - 0.46, 0.0), (x + 0.03, d - 0.02, 2.25), I.WOOD_D, 0.008)                     # Regal: Wangen
     for z in (0.28, 0.80, 1.32, 1.84): I.rbox(g, (0.93, d - 0.45, z - 0.045), (4.27, d - 0.03, z), I.WOOD_D, 0.008)                          # Boeden
@@ -203,12 +224,8 @@ class Dritter:
         self.shop1 = R.mesh(g)
         g = Geo(); x, y, a = 2.2, 3.0, math.pi / 2                                       # 2: sie raeumt den Ballen zurueck, die naechste Kundin ist dran
         I.put(g, I.figur(nod=-0.1, reach=((0.36, 0.20, 1.40), (0.36, -0.20, 1.40)), **vk), x, y, 0, a)
-        x, y, a = 3.0, 1.50, math.pi / 2; I.put(g, I.figur(reach=((0.30, 0.12, 1.0), None), **kol), x, y, 0, a)
-        self.shop2 = R.mesh(g); ph = []
-        zy, gs = I.gangphasen("peter", 12, "walk", arms=((0.05, 0.15), (0.45, 1.45)))
-        for f in gs:                                                                      # das kleine Paket unter dem Arm
-            h_ = np.asarray(f.hands[1], float); I.rbox(f, (h_[0] - 0.16, h_[1] - 0.02, h_[2] - 0.10), (h_[0] + 0.14, h_[1] + 0.20, h_[2] + 0.06), (0.62, 0.52, 0.36), 0.03); ph.append(R.mesh(f))
-        self.geht = (zy, ph)
+        x, y, a = 3.0, 1.62, math.pi / 2; I.put(g, I.figur(reach=((0.30, 0.12, 1.0), None), **kol), x, y, 0, a)                           # dicht am Tisch: hinter ihr bleibt der Gang frei
+        self.shop2 = R.mesh(g); self.blatt = R.mesh(tuerblatt()); self._abgang_plan(); self._geht = (None, None)
         # ---------------- Dachkammer
         g, an2 = orte.dachkammer(bahnen=PAL); self.an2 = an2
         for k, (x, y, s) in enumerate(((0.55, 2.9, 0.9), (1.0, 3.2, 0.7), (3.2, 3.1, 0.9), (4.1, 2.2, 0.8), (4.15, 1.5, 0.55), (0.5, 0.35, 0.5), (1.1, 0.5, 0.6))):
@@ -305,17 +322,65 @@ class Dritter:
         o.note("Interior and figures are generic models – not the real rooms or people", P(A0 + 0.6, C_OUT + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
+    # ---- Abgang aus dem Laden (Rueckmeldung 7, Block 5: "laeuft sehr komisch heraus")
+    # Vorher: 0,72 m/s bei 0,74 m Schrittlaenge (Zeitlupe), 12 feste Haltungen (ruckt, Fuesse rutschen bis 12 cm), Start im Koerper der
+    # Kundin, linker Arm starr, Halt mit gespreizten Beinen vor der geschlossenen Tuer. Jetzt: der Weg fuehrt hinter der Kundin vorbei durch
+    # die Tuer; Tempo mit weichem Anlauf, die Schrittphase folgt dem WEG (Standfuss bleibt liegen, auch wenn die Schritte laenger/kuerzer
+    # werden), linker Arm schwingt gegengleich, er drueckt die Tuer mit der Linken auf und geht hinaus. Jede Haltung wird je Bild gerechnet.
+    GANG = (0.66, 0.60, 0.10, 0.05, 0.30, 0.30, 0.04)                                 # Schritt 0,68 m (bei 1,80 m), sonst wie innen.GAITS["walk"]; Arme dezent
+    AB_T0, AB_V, AB_VT = C_SHOP2 - 0.20, 1.15, 0.85                                   # Losgehen, Gehtempo, Tempo an der Tuer (m/s)
+    AB_S, AB_E = (3.95, 1.00), (0.0, 0.88)                                            # Start (am Tischende bei der Kasse) -> Tuermitte; danach geradeaus weiter
+    AB_REACH, AB_AUF = 0.60, math.radians(88)                                          # Hand vor dem Koerper beim Druecken; Tuer ganz offen
+
+    def _abgang_plan(self):
+        """Tabelle ueber die Zeit (1/120 s): Weg, Schrittphase, Schrittmass k, Armhebung, Tuerwinkel."""
+        s_ = I.CAST["peter"]["h"] / 1.75; Ls0, duty = self.GANG[0] * s_, self.GANG[1]; dt = 1 / 120.0; n = int(6.5 / dt)
+        (x0, y0), (x1, y1) = self.AB_S, self.AB_E; L0 = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / L0, (y1 - y0) / L0; self.ab_dir = (ux, uy, math.atan2(uy, ux))
+        s_brems = (x0 - 0.57 - 0.55) / abs(ux); kf = lambda v: 0.15 + 0.85 * math.sqrt(max(v, 0.0) / self.AB_V)
+        T = np.zeros((n, 6)); s = 0.0; ph = 0.1; k = kf(0.0); th = 0.0; t_c = t_r = None; om = 0.0
+        for i in range(n):
+            t = i * dt; v = min(self.AB_V * ease(t / 0.8), self.AB_V - (self.AB_V - self.AB_VT) * ease((s - s_brems) / 0.5))
+            m = [1 - 2 * u / duty for u in ((ph % 1.0), ((ph + 0.5) % 1.0)) if u < duty]                    # Standfuesse: wo im Abrollen
+            k2 = k if len(m) > 1 else k + min(max(kf(v) - k, -3.0 * dt), 3.0 * dt)                        # Schrittmass aendert sich nur, solange EIN Fuss steht -> kein Rutschen
+            ph += max(0.0, (v * dt + duty * Ls0 * (k2 - k) * (sum(m) / len(m) if m else 0.0)) / (2 * Ls0 * k2)); k = k2; s += v * dt
+            bx = x0 + ux * s
+            if t_c is None and bx - self.AB_REACH <= -0.03: t_c = t
+            if t_c is not None and t_r is None:                                                           # Hand liegt am Blatt: der Winkel folgt der Hand
+                th2 = math.atan(max(0.0, -0.03 - (bx - self.AB_REACH)) / 0.74); om = (th2 - th) / dt; th = th2
+                if th >= math.radians(30): t_r = t; th_r, om_r = th, om
+            elif t_r is not None:                                                                         # losgelassen: schwingt aus (Hermite, Anfangstempo passt)
+                q = min((t - t_r) / 0.7, 1.0); th = th_r * (2 * q ** 3 - 3 * q ** 2 + 1) + om_r * 0.7 * (q ** 3 - 2 * q ** 2 + q) + self.AB_AUF * (3 * q ** 2 - 2 * q ** 3)
+            T[i] = (s, ph, k, 0.0, th, v)
+        tt = np.arange(n) * dt; T[:, 3] = [min(ease((t - (t_c - 0.45)) / 0.45), 1 - ease((t - t_r) / 0.55)) for t in tt]   # Arm heben vor der Tuer, danach senken
+        self.ab_T, self.ab_dt = T, dt
+        print("Abgang: Tuer bei %.2f, losgelassen %.2f, Weg am Ende %.2f m" % (self.AB_T0 + t_c, self.AB_T0 + t_r, s), flush=True)
+
+    def _abgang(self, ta):
+        """-> (Netz der Figur, Matrix, Matrix des Tuerblatts) fuer die Aufnahmezeit ta."""
+        T = self.ab_T; q = min(max((ta - self.AB_T0) / self.ab_dt, 0.0), len(T) - 1.001); i = int(q); f_ = q - i; s, ph, k, arm, th, v = T[i] * (1 - f_) + T[i + 1] * f_
+        ux, uy, w_ = self.ab_dir; Mg = I.place(self.AB_S[0] + ux * s, self.AB_S[1] + uy * s, 0.0, w_); key = round(q, 2)
+        if self._geht[0] != key:
+            if self._geht[1] is not None:                                                                 # altes Netz freigeben (je Bild ein neues)
+                vao = self._geht[1][0]; vbo = self.R._vbo.pop(id(vao), None); sv = self.R._svao.pop(id(vao), None); vao.release()
+                for b in (sv, vbo):
+                    if b is not None: b.release()
+            G_ = self.GANG; duty = G_[1]; u = ph % 1.0; fx = (1 - 2 * u / duty) if u < duty else (-1 + 2 * ease((u - duty) / (1 - duty)))      # linker Fuss: -1 hinten .. +1 vorn
+            sw = -G_[4] * k * fx + 0.08; li = (sw + (1.22 - sw) * arm, G_[5] + (0.38 - G_[5]) * arm)                                         # links: schwingt gegen das linke Bein / drueckt die Tuer
+            f = I.cast("peter", walk=ph, tempo=(G_[0] * k, duty, G_[2] * math.sqrt(k), G_[3] * k, G_[4], G_[5], G_[6]), arms=(li, (0.45 + 0.03 * k * fx, 1.45)), nod=0.03)
+            h_ = np.asarray(f.hands[1], float); I.rbox(f, (h_[0] - 0.16, h_[1] - 0.02, h_[2] - 0.10), (h_[0] + 0.14, h_[1] + 0.20, h_[2] + 0.06), (0.62, 0.52, 0.36), 0.03)   # das kleine Paket unter dem Arm
+            self._geht = (key, self.R.mesh(f))
+        return self._geht[1], Mg, tuer_M(th)
+
     # ---- Laden: ein paar Meter Stoff (1) / der Kaeufer geht, niemand merkt ihn sich (2)
     def s_laden(self, ta):
         an = self.an3; m = an["mitte"]; zwei = ta > 1180.0
         K = [(C_SHOP2, (m[0] - 0.2, m[1] - 0.2, 1.05, 7.6, -40, 18)), (C_SEW, (m[0] - 0.5, m[1] - 0.3, 1.05, 7.0, -48, 17))] if zwei else [(C_SHOP, (m[0], m[1], 1.05, 8.0, -24, 20)), (C_MAP, (m[0] + 0.2, m[1] + 0.2, 1.05, 6.2, -32, 17))]
         R, cam, o, P, G = self._start(ta, K); R.env.update(**self.INNER)
         if zwei:
-            v = 0.72; weg = max(0.0, v * (ta - (C_SHOP2 - 0.4))); x0, y0, x1, y1 = 3.45, 1.42, 0.50, 1.00; L = math.hypot(x1 - x0, y1 - y0); weg = min(weg, L); w_ = math.atan2(y1 - y0, x1 - x0)
-            zy, ph = self.geht; Mg = I.place(x0 + weg * math.cos(w_), y0 + weg * math.sin(w_), 0.0, w_); gm = ph[int(weg / zy * 12) % 12]
-            orte.licht(R, an, [self.shop, self.shop2, (gm, Mg)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop); R.draw(self.shop2); R.draw(gm, Mg)
+            gm, Mg, Mt = self._abgang(ta)
+            orte.licht(R, an, [self.shop, self.shop2, (gm, Mg), (self.blatt, Mt)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop); R.draw(self.shop2); R.draw(self.blatt, Mt); R.draw(gm, Mg)
         else:
-            orte.licht(R, an, [self.shop, self.shop1]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop, glow=G(1167.4, 1169.6, 0.05)); R.draw(self.shop1)
+            Mt = tuer_M(0.0); orte.licht(R, an, [self.shop, self.shop1, (self.blatt, Mt)]); R.begin(cam, fog=0.0, innen=True); R.draw(self.shop, glow=G(1167.4, 1169.6, 0.05)); R.draw(self.blatt, Mt); R.draw(self.shop1)
             # Wortwechsel als Sinnbild (Rueckmeldung 7): er fragt nach Zeltstoff, sie nickt – was gesagt wurde, ist nicht ueberliefert (steht in der Fussnote)
             blase.wechsel(o, cam, ta, [(1166.1, 1168.0, (2.85, 1.52, 1.84), "zelt", "l"), (1167.7, C_MAP - 0.25, (2.75, 2.92, 1.74), "haken", "r")], gross=0.9)
         o.note("Shop and figures are generic models – not a real shop or real people · what was said is not documented", P((C_SHOP2 if zwei else C_SHOP) + 0.3, (C_SEW if zwei else C_MAP) + 0.3, 0.4, 0.4))
