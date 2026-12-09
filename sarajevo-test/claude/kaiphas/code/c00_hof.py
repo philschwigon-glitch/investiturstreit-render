@@ -202,11 +202,11 @@ class Szene:
             # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
             (-1.0, (-190 + DX, -316, 37.0), (-66 + DX, -244, -2), 48),                      # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
             (0.0, (-180 + DX, -297, 37.0), (-66 + DX, -244, -4), 48),                       # "Monday morning": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
-            (2.0, (-164 + DX, -266, 42.0), (-58 + DX, -215, 2), 47),                        # "temple ... Jerusalem": langsam ueber die Halle (unter 25 m/s)
-            (3.74, (-144 + DX, -233, 41.0), (-62 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
-            (5.2, (-126 + DX, -210, 21.0), (-72 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
-            (6.6, (-110 + DX, -196, 6.5), (-70 + DX, -172, 1.5), 50),
-            (7.8, (-101 + DX, -189.5, 2.9), (-62 + DX, -173, 1.6), 50),                     # "pilgrims": in Kopfhoehe, jetzt langsam (unter 5 m/s)
+            (2.0, (-164 + DX, -266, 44.0), (-58 + DX, -215, 2), 47),                        # "temple ... Jerusalem": langsam ueber die Halle (unter 25 m/s)
+            (3.74, (-144 + DX, -233, 47.0), (-80 + DX, -150, 0), 48),                       # "court": ueber die Dachkante, der Hof oeffnet sich
+            (5.2, (-127 + DX, -212, 32.0), (-98 + DX, -165, 1), 50),                        # "packed ... barely": im ruhigen Bogen hinab auf das Gedraenge zu
+            (6.6, (-113 + DX, -198, 13.0), (-84 + DX, -170, 1.5), 50),                       # Blick nach links vom Dachrand weg: keine Posten gross im Bild vor "roofs"
+            (7.8, (-103 + DX, -190.5, 4.8), (-66 + DX, -172, 1.6), 50),                     # "pilgrims": in Kopfhoehe, jetzt langsam (unter 5 m/s)
             (9.0, (-97 + DX, -187.0, 2.6), (-50 + DX, -165, 1.8), 50),
             (10.2, (-91 + DX, -183, 3.6), (22, -120, 5), 49),                               # steigt, Blick nach Nordosten: dort landen die Boegen (Herkunft der Pilger)
             (11.6, (10, -181.5, 9.0), (40, -115, 5), 47),
