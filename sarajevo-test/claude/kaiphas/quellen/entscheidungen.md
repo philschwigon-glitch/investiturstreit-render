@@ -268,7 +268,8 @@ mit vierfacher Überabtastung (SCALE=2); mehr Abtastung löst das nicht. Neu:
   Mehrfachbilder, an denen Säulenreihen und kleine Figuren weiter springen. Jetzt rechnet der Renderer die Unschärfe je Bildpunkt entlang
   der Kamerabewegung (`drei.MB_FS`: Weltpunkt aus der Tiefe, Kamera am Anfang und am Ende der Belichtung, bis 64 Abtastungen auf der
   Strecke; Belichtung 0,65 der Bilddauer). Schilder bleiben scharf. Bewegung der Figuren selbst wird nicht verwischt.
-- Messwerte: siehe Prüfrender (unten nachgetragen).
+- Messwerte des Stands 41e3209 (pixelgenaue Unschärfe, altes Tempo): 0–2 s 0,23 %, 4–6 s 4,61 %, 47,7–49 s 3,83 %, 54–55 s 9,03 % –
+  die Unschärfe allein löst es nicht (so auch Rückmeldung 32). Weiter im Abschnitt Rückmeldung 32.
 
 **P5 Laufstil.** Bisher gingen alle auf einem Weg gleich schnell mit fast gleicher Schrittfolge. Neu: Schrittlänge je Mensch ±13 %; das Tempo
 schwankt als zwei langsame Wellen, die den Strom entlanglaufen (Stockungen und Lücken, rund ±0,15–0,25 m/s; geschlossene Formel, reine
@@ -282,3 +283,33 @@ Burghauptmann vorbei, durch die Tür, Landung vor dem Gewand. Kein Schwenk. Bei 
 auf dem Gewandsaum erlischt (Sonnenrichtung im Raum dafür gedreht, frei gewählt). Priester und Schatzmeister, die bisher hinausgingen,
 entfallen in dieser Einstellung (sie stünden im Flugweg). Flugtempo außen im Mittel rund 62 m/s – schnell, aber geradeaus und mit
 Bewegungsunschärfe; langsamer ginge nur mit früherem Abflug.
+
+## Rückmeldung 32 (Flugtempo, Anti-Aliasing, Vast-Start) – Umsetzung
+
+**Flugtempo.** Grenzen: 25 m/s unter 30 m Höhe, 45 m/s darüber, Bodenbewegung im Bild um 30 Bildpunkte je Bild (720p). Umbau der Bahn:
+- Anfang: Einflug und Tauchstelle liegen 90 m weiter östlich (`DX`), der Weg von der Menge zu Kaiphas schrumpft von 168 m auf rund 85 m.
+  Über die Königliche Halle mit 19–24 m/s, Kopfhöhe erst bei 7,8 s (bisher 5,3 s) und dort unter 5 m/s. Die drei Bögen der Herkunft landen
+  dafür weiter östlich (Lage im Hof ist frei gewählt).
+- Ankunft bei Kaiphas von Südwesten statt von Westen: der Blick dreht danach nur noch in eine Richtung weiter (der Gegenschwenk bei 18 s
+  entfällt), der Bogen um ihn ist kürzer (215° → 257° statt 172° → 257°).
+- Antonia: kein 450-m-Flug mehr. Die Fahrt an der Postenreihe läuft mit 11–19 m/s weiter, weiche Überblendung (35,6–36,6 s) in den Anflug
+  auf das Fenster (150 m → 26 m davor, 27 → 17 m/s in gut 40 m Höhe).
+- Burg → Übersicht: rückwärts mit unter 25 m/s aus der Burg, weiche Überblendung (46,8–47,8 s) in die hohe Schrägsicht, die mit 14–24 m/s
+  weiterzieht; die Karte blendet sich darüber ein (kein senkrechter Steigflug mehr, Norden ist dabei nicht mehr oben).
+- Schluss: Totale von Südosten mit 37–40 m/s in 100 m Höhe, weiche Überblendung (68,6–69,8 s) in den Sinkflug über dem Südosthof
+  (unter 14 m/s); Rückwärtsflug aufs Dach unverändert, nur 14 m kürzer.
+- Technik: `Szene._zuege` (Einstellungen mit Anfang/Ende; Überlappung = Überblendung), `drei.bild` rechnet in der Überblendung beide Bilder
+  und mischt. Der Schub an den Ortswechseln ist auf 9 m begrenzt.
+- Gemessen (`werkzeug/dreh.py`): 0,1 % der Bilder über 25 m/s in Bodennähe (25,8 m/s in 38 m Höhe), 0 % über 45 m/s, Drehrate höchstens
+  14,3 Grad/s, Bodenbewegung über 30 Bildpunkte in 5,6 % der Bilder, Maximum 35 (bei 14–17 s und 79–80 s; vorher 32,7 %, Maximum 77).
+
+**Anti-Aliasing.** Vier Abtastungen je Bild mit versetztem Pixelraster (Halton, ±0,375 Bildpunkte, gleiche Zeit) zusätzlich zu MSAA 4× und
+doppelter Auflösung. Pflaster: Ton und Färbung jeder Platte stehen als Marke im Leuchtkanal; ab etwa drei Bildpunkten je Platte blendet der
+Shader auf den Mittelton (der großflächige Staub bleibt). Säulen: unter etwa fünf Bildpunkten Breite ein Ton je Säule statt Licht- und
+Schattenseite. A/B am selben Bild gegen den Stand davor: nah unverändert.
+
+**Vast-Start.** Die 276–354 s lagen nicht am Klon, sondern an der Paketinstallation (python3-pip zog den ganzen Compiler nach, dazu Mesa/LLVM
+und ffmpeg mit rund 200 Paketen). Neu: keine empfohlenen Pakete, kein Mesa, ffmpeg als fertiges Programm über pip, Klon nur des einen Commits
+und nur des Projektordners, kein zweites `apt-get update`. Gemessen: Pakete und Klon 23–45 s, erstes Bild 65 s nach Skriptstart (davon rund
+30 s Aufbau der Szene); einzelne Hosts bleiben langsam (einmal 353 s). Verteiler: Klon-Limit 8 min, Fertig-Limit 18 min, Ersatz nur nach
+3 min stillem Protokoll (das Skript meldet sich alle 30 s).
