@@ -189,3 +189,7 @@ Merker:
   Mehr Kamerafahrten/Umkreisungen und Modelle als bei Sarajevo. Nicht auf Rueckmeldung warten, weiterarbeiten.
 - Offen: Amt Neuhaus, Lizenz historical-basemaps (GPL-3.0) klaeren oder ersetzen, 180-Meter-Zeile („by the family's
   account“), keine KI-Portraets lebender Personen, Musik/Geraeusche (erst Auswahl vorlegen), 4K-Schlussrender.
+
+Block 3 (Abschnitt 1, 3:58): kein Rueckschnitt zum Ballon mehr bei "a state that people are running away from has two options" (`RUECK = []` in c01).
+Die Karte bleibt stehen und zeigt die zwei Wege selbst: Weg 1 (241,8-245,0) das Land wird hell, der Strom nach West-Berlin versiegt; Weg 2 (245,2-247,5) eine rote Linie laeuft um das ganze Land.
+Merker: Rueckschnitte zum Ballon nur, wo der Satz vom Ballon oder von der Flucht der Familien handelt.

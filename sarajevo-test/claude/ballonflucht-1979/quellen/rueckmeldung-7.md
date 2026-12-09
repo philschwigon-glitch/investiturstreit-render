@@ -72,3 +72,7 @@ Wortlaut des Nutzers (Diktat, leicht geglaettet):
 - Schlussszene (Ballon steigt noch einmal auf): wieder Baeume, die mal da sind und mal weg. Muessen bleiben, wo sie sind.
 
 Nachtrag des Nutzers: Was aus Block 2 allgemein gilt, auch auf den ersten Abschnitt (Block 1) anwenden – vor dem Rendern bedenken.
+
+## Block 3 (erster Abschnitt, neues Pruefvideo; „has two options“ = Aufnahmezeit 240,4)
+
+- 3:58: „hier ist ein Start, wo die Leute wegrennen. ‚He has two options.‘ Da wird der Luftballon eingeblendet. Das macht an der Stelle keinen Sinn. Da musst du dir etwas anderes, Passenderes ueberlegen.“

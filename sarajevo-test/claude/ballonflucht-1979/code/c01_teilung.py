@@ -98,9 +98,10 @@ def train(n=5):
                     g.box((x0 - 0.92 + k * 0.15, min(s, s * 0.99), 0.21), (x0 - 0.83 + k * 0.15, max(s, s * 0.99) + 0.002 * np.sign(s), 0.30), (1.0, 0.82, 0.48), 2.2)
     return g
 
+# Rueckmeldung 7, Block 3: der Rueckschnitt bei 238,0-241,6 ist gestrichen (Ballon passt nicht zum Satz); die Liste bleibt leer, der Baustein bleibt.
 # Rueckschnitte zum Ballon auf der Lichtung (Rueckmeldung 6, Punkt 2): stumm, der Sprecher laeuft weiter; (ta0, ta1), Blende je 0,3 s.
 # 238,0-241,6 = "a state that people are running away from has two options"; davor endet "1,000 people a day" (237,7), danach kommt Punkt 1 (241,8).
-RUECK = [(238.0, 241.6)]
+RUECK = []
 BLENDE = 0.3
 
 def plane():
@@ -256,6 +257,9 @@ class Teilung:
         # ---- Zonen: Farbe und Anheben beim Nennen
         tz = dict(us=81.1, uk=82.5, fr=83.4, su=85.2)
         two = ramp(ta, 140.9, 142.6)                                          # zwei Staaten: die drei Westzonen werden eine Flaeche
+        # Rueckmeldung 7, Block 3: die zwei Wege werden auf der Karte gezeigt (kein Rueckschnitt zum Ballon). Beides nur kurz und als Gedanke:
+        # Weg 1 (241,8-245,0) das Land wird hell und warm, der Strom nach West-Berlin versiegt; Weg 2 (245,2-247,5) eine rote Linie laeuft einmal um das ganze Land.
+        opt1 = pulse(ta, 241.8, 245.0, 0.8, 0.6); opt2 = pulse(ta, 245.2, 247.5, 0.25, 0.5); self.opt1 = opt1
         gw = pulse(ta, 106.0, 119.6, 0.8, 0.8); ge = pulse(ta, 119.6, 133.6, 0.8, 0.8); eb = pulse(ta, 123.1, 125.8, 0.2, 0.5) * (0.5 + 0.5 * math.sin(ta * 9.0))
         tr0 = 1 - ramp(ta, 68.3, 69.8)                                        # Beginn: Farbzustand des letzten Bildes von c00 (Ost rot, West blau, Berlin grau, flach)
         for k in ("su", "uk", "us", "fr"):
@@ -266,12 +270,15 @@ class Teilung:
             if k != "su" and ge > 0: c = c * (1 - 0.45 * ge)
             if k == "su" and gw > 0: c = c * (1 - 0.45 * gw)
             if k == "su": c = c * (1 + 0.38 * eb)
+            if k == "su": c = mix(c, np.array((0.86, 0.52, 0.30)), 0.55 * opt1) * (1 - 0.22 * opt2)   # Weg 1: das Land hellt auf; Weg 2: es wird dunkler
             c = mix(c, NIGHTG * (1.0 if k == "su" else 1.15), dive)
             if tr0 > 0: c = mix(c, np.array((0.66, 0.27, 0.20) if k == "su" else (0.19, 0.40, 0.62)), tr0)
             M = np.eye(4); M[2, 2] = 1 - 0.98 * tr0; M[2, 3] = lift
+            if k == "su": g += 0.16 * opt1
             R.draw(self.zone[k], M, tint=(*c, 1), glow=(g, g * 0.8, g * 0.6))
             a = 0.55 * (1 - two if k != "su" else 1.0) * ramp(ta, 80.4, 81.2)
             R.line(self.zring[k], (0.04, 0.05, 0.08), 1.6, a, 1.0, lift=lift + 120)
+        if opt2 > 0: R.line(self.zring["su"], RED, 5.0, opt2, 2.6, to=ramp(ta, 245.2, 246.8), lift=400.0, depth=False)   # Weg 2: eine rote Linie laeuft einmal um das ganze Land
         # ---- Gebiete oestlich von Oder und Neisse: 1945 noch Teil Deutschlands, dann unter polnische/sowjetische Verwaltung
         og = max(ramp(ta, 78.8, 80.6), tr0); c = np.array(GREY) * (1 - og) + np.array((0.36, 0.25, 0.16) if tr0 <= 0 else (0.145, 0.13, 0.135)) * og
         M = np.eye(4); M[2, 2] = 1 - 0.97 * og; R.draw(self.ostg, M, tint=(*c, 1))
@@ -392,7 +399,7 @@ class Teilung:
         # ab 1952 ist die Grenze dicht: die Menschen gehen aus dem Roten in die blaue Insel West-Berlin und sammeln sich dort
         if late > 0:
             f2 = (self.s2, self.pl + np.array([0, 0, 2600.0 * ln]) + self.j2 * (4e3 * (1 + LENS * ln)), *self.f2[2:])
-            self.flow(f2, ta, late * (0.6 + 0.4 * ramp(ta, 221.5, 226.0)), sz * 1.25, (1.0, 0.96, 0.88), ppl)
+            self.flow(f2, ta, late * (0.6 + 0.4 * ramp(ta, 221.5, 226.0)) * (1 - 0.85 * self.opt1), sz * 1.25, (1.0, 0.96, 0.88), ppl)
             n = int(len(self.gather) * min(1.0, max(0.0, (ta - 219.5) / 30.0)))
             if n:
                 G = self.pl + np.array([0, 0, 600.0 + 2600.0 * ln]) + self.gather[:n] * (1 + LENS * ln)
