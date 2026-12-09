@@ -43,8 +43,8 @@ Standbilder in Szenen verwenden.
   2 s (`TEILE=44`, Stück k = 2k s). Beispiel: `CRF=4 TEILE=44 python3 werkzeug/vast-verteilt.py HEAD kaiphas-x16 "26"` und dasselbe mit
   `JIT=64 GESAMT_S=3600 … kaiphas-x64 "26"`. Den Verteiler immer aus dem Repo starten; Ergebnis-Branch prüfen, BEVOR eine Maschine von Hand
   zerstört wird. Nach einem Neustart der Arbeitsumgebung laufen Maschinen ohne Verteiler weiter – Instanzliste prüfen.
-- Abtastung: regelmäßiges 4×4-Gitter (`JIT=16`). Probe-Suite: 4, 20, 30, 64, 66, 80 s bestanden (0,03–1,44 %); 52 s Neumessung offen
-  (die Kacheln lagen auf Schildern; Einblendungen hängen seit 4e14d38 an der unversetzten Kamera). Werte: `ausgabe/eichung-33/werte.txt`.
+- Abtastung: regelmäßiges 4×4-Gitter (`JIT=16`). Probe-Suite bestanden: 4, 20, 30, 52, 64, 66, 80 s mit 0,03–1,50 %
+  (bei 20 und 52 s lagen die Kacheln auf Schildern; Einblendungen hängen seit 4e14d38 an der unversetzten Kamera). Werte: `ausgabe/eichung-33/werte.txt`.
 - Bahn: `Fahrt` = zweifach stetiger Spline, freie Enden an Blenden/Wechseln, kein Schub außen; `werkzeug/kamera.py` besteht
   (Wandabstand 1,84 m, 11,8 m/s², Ruck 31 m/s³, 29,7 m/s, 14,3 °/s). `WAND=0` überspringt den langsamen Abstandsteil.
 - Gestaltung: Q2 75 % gehen (Wege D–I), Q3 Aufblende 1,6 s und langsamerer Steigflug. OFFEN (Regie): Stadttor im Einstieg, Licht der

@@ -58,7 +58,9 @@ PROBE-SUITE fast verlustfrei (CRF 4), 16er-Gitter gegen 64er-Referenz, Grenze 3 
   20-22 s   7.46 %  (4 Kacheln)  5e1a96b - alle auf dem Schild CAIAPHAS (Einblendung sass je Abtastung woanders)
             0.06 %  (0 Kacheln)  BESTANDEN   (4e14d38: Einblendungen an der unversetzten Kamera)
   30-32 s   0.03 %  (0)          BESTANDEN
-  52-54 s   4.49 %  (3 Kacheln)  5e1a96b - alle auf Schild TEMPLE und Zeitleiste; Neumessung mit Schild-Korrektur laeuft
+  52-54 s   4.49 %  (3 Kacheln)  5e1a96b - alle auf Schild TEMPLE und Zeitleiste
+            1.50 %  (0 Kacheln)  BESTANDEN   (2159093, mit Schild-Korrektur, neuer Bahn und neuer Menge)
   64-66 s   0.72 %  (0)          BESTANDEN
   66-68 s   1.44 %  (0)          BESTANDEN
   80-82 s   0.08 %  (0)          BESTANDEN
+=> Alle sieben Stellen unter 3 % je Kachel: Probe-Suite BESTANDEN.
