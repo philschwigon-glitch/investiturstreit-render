@@ -38,6 +38,11 @@ Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 
+**Rückmeldung 30, Paket B: im Code, Commit dd24069; 720p-Render auf Vast (Vertrag 64929137, Label kaiphas-r30b – nach dem Holen
+zerstören, Liste über `/api/v1/instances/` prüfen).** Umsetzung, Offenes und Abweichungen in `quellen/entscheidungen.md` (Abschnitt
+Rückmeldung 30). Offen: Speerschatten (M7, braucht Regie-Entscheidung), K5/S8 Hügelfarbe (Paket C, Look-A/B), K6 nur 0,37 m statt 0,6 m,
+Gruppe am Landepunkt der Bögen blickt nicht auf. Danach Paket C (S5–S8, N1 überall, N2, N3) nach Freigabe.
+
 **Rückmeldung 29, Paket A (M1–M5): im Code, Commit 41edb7e; 720p-Prüfversion läuft/lief auf Vast (Vertrag 64920121, Label
 kaiphas-r29a – nach dem Holen zerstören, Liste über `/api/v1/instances/` prüfen).** Umsetzung und Abweichungen in
 `quellen/entscheidungen.md` (Abschnitt Rückmeldung 29). Lokal nur an Kontrollblättern geprüft; Flimmermaß nach R29 (Heiligtum < 3 %,

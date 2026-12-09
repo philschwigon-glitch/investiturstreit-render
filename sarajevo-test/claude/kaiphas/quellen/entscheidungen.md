@@ -206,3 +206,35 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Prüfung der Menge an der echten Szene: `werkzeug/pruef_c00.py` (das alte `pruef_menge.py` prüft nur die Testfahrt). Ergebnis: keine
   sichtbaren Sprünge, in Kopfhöhe niemand näher als 0,8 m an der Kamera. Offen: Im Westschacht (x −70, y −185…−201) überlagern sich
   einzelne Gehende zweier Ströme (2–8 Paare unter 0,4 m, kleinster Abstand 0,15 m), im Dunkel des Schachts.
+
+## Rückmeldung 30 (9.12.2026) – Paket B, Umsetzung und Abweichungen
+- K1/S3: Der Einschubkasten mit der Mittelmeerkarte ist an beiden Stellen gestrichen (damit auch die graue Geisterkarte). Stattdessen
+  Bernstein-Bögen im Himmel aus der Himmelsrichtung des Landes (Ägypten Südwest, Syrien Nord, Rom Westnordwest), sie landen auf dem Wort
+  im Hof (9,48 / 10,42 / 11,44), dazu je ein Ortsname. Bei „Egypt“ (73,7) glüht derselbe Bogen noch einmal auf. Nicht umgesetzt: dass die
+  Gruppe am Landepunkt aufblickt oder zeigt.
+- K2: Wochenleiste 12,5–14,6 s, kleiner und tiefer; die zweite Leiste entfällt.
+- K3: Bild 1 blickt weiter nach links und höher: Heiligtum mit Rauch im oberen Drittel, Königliche Halle und Südmauer darunter.
+- K4/N1: Bewegungsunschärfe vorerst nur im Flug zur Antonia (34,4–39,85 s): 8 Teilbilder über die halbe Bilddauer (180 Grad), je Teilbild
+  ein Subpixel-Versatz (Halton). Schalter `MB=0` schaltet ab. Für die Endfassung auf alle schnellen Fahrten ausdehnen.
+- K5 (Hügelfarbe, Dunst nach Sonnenwinkel): NICHT umgesetzt. Das ändert den Look (Regel: nur mit A/B gegen `quellen/referenz/`), gehört
+  zu S8 und kommt mit Paket C.
+- K6: Die Spuren der drei Ströme im Westschacht liegen jetzt 0,5–0,7 m auseinander. `pruef_c00.py`: keine sichtbaren Sprünge, kleinster
+  Abstand 0,37 m (vorher 0,15 m). Das Ziel 0,6 m ist nicht erreicht; dafür müsste der Schacht breiter oder ein Strom schmaler werden.
+- M6: Steigflug senkrecht über die Stadt (Norden oben), ab 54,75 s Überblendung in eine bildfüllende Karte, die von Judäa auf das
+  Mittelmeer aufzieht. „belongs“ (55,56): Provinz rot, IUDAEA · ROMAN PROVINCE SINCE AD 6. Schlag 1 „taxes“ (57,86): ein Denar (Scheibe ohne
+  Bild) fällt in 0,4 s auf Judäa, Münzen ziehen auf dem Bogen nach Rom. Schlag 2 „high priest“ (60,12): Karte zieht auf Judäa zu, roter Bogen
+  Caesarea → Jerusalem, VALERIUS GRATUS · AD 18. Schlag 3 „dressed“ (63,16): harter Schnitt in die Kammer bei 61,1 s (dunkel, Türspalt), auf
+  der Silbe entzündet sich die Lampe. ERSCHLOSSEN: Umriss der Provinz (grob: Judäa, Samaria, Idumäa; Küste von Dor bis vor Gaza, im
+  Osten Jordan und Totes Meer). Kein echtes Morphen des Geländes in die Karte, sondern eine Überblendung im Steigflug. Die Hand des
+  Burghauptmanns an der Lampe ist nicht zu sehen, nur das Aufflammen.
+- M7: „freedom“ (78,82): Belichtung +12 % in 0,5 s und stärkeres Streulicht. Ein eigener Lichtstrahl durch den Altarrauch ist das nicht
+  (die Kamera blickt dort nach Osten, der Altar liegt im Rücken). Speerschatten: NICHT umgesetzt. Die Posten der Osthalle werfen ihre
+  Schatten 36–46 m weit in den Hof, bei der tiefen Sonne sind sie dort aber weich (Speer 4 cm, Halbschatten rund 40 cm), und die
+  durchgehende Rechtsdrehung der Schlussfahrt blickt bei 81–83 s nach Süden, nicht nach Westen. Ein Versuch mit umgelegter Fahrt ergab
+  35–44 Grad/s Drehung und trotzdem kein lesbares Bild. Vorschlag: eigene Einstellung (Schnitt) unter der Osthalle mit Blick nach Westen,
+  Schatten bewusst geschärft – das braucht eine Entscheidung der Regie, weil es die Plansequenz bricht.
+- M8: Schlussbild mit Bildwinkel 23 Grad, um Kaiphas 4,2 m frei von Stehenden, er leuchtet stärker; auf „end“ Sättigung −60 % und
+  Blaustich. Abweichung: Kein Sonnenfleck, weil Kaiphas um diese Stunde im Schatten der Osthalle steht (Schattenkante 36 m vor der Halle).
+- S1: CAIAPHAS-Schild 3,9 s; Kammer nur noch zwei Schilder in Größe 30; INSIDE THE ANTONIA FORTRESS Größe 34; 100,000 als Zahl im Raum
+  (Größe 96, ohne Kasten). S2: Stehende wiegen je Gruppe im Takt (0,5 Hz), ab „singing“ stärker; keine gehobenen Hände. S4: ROMAN
+  AUXILIARIES · Josephus, War 2.224 bei 33,3–35,1 s.
