@@ -122,15 +122,16 @@ class Szene:
             (36.0, (pe[0] + 1.4, pe[1] + 1.0, pe[2] + 1.85), (pe[0] - 36, pe[1] - 10, 2.0), 42)], near=0.3, far=9000.0)
         rk = np.array([pe[0] - KX, pe[1] - KY]); rk /= np.linalg.norm(rk); qs = np.array([rk[1], -rk[0]]) * 1.05          # vom Posten gesehen: Kaiphas frei neben seiner Schulter
         e1 = (pe[0] + rk[0] * 1.9 + qs[0] * 1.0, pe[1] + rk[1] * 1.9 + qs[1] * 1.0, pe[2] + 1.9); e2 = (pe[0] + rk[0] * 1.6 + qs[0] * 0.9, pe[1] + rk[1] * 1.6 + qs[1] * 0.9, pe[2] + 1.85)
-        tx, ty, tz = self.turm
+        hx, hy, _ = T.rahmen((T.HAUS_W + T.HAUS_O) / 2, 0.0)
         self.ps4 = Fahrt([
-            (63.95, (tx + 2, ty + 10, tz + 5.0), (-40, -120, 0), 40),                      # ueber dem Turm der Antonia: die Stadt aus Roms Sicht
-            (66.4, (tx + 10, ty - 40, tz - 4.0), (-30, -140, 0), 40),
-            (69.0, (-90, 40, 44.0), (0, -150, 0), 42),
-            (71.2, (-62, -86, 12.0), (60, -150, 2), 44),                                   # hinab in den Suedhof
-            (72.6, (-40, -128, 2.3), (90, -150, 3), 46),                                   # in Kopfhoehe, Blick nach Osten zur Sonne
-            (74.9, (-22, -140, 2.2), (100, -150, 4), 46),
-            (77.6, (14, -150, 7.5), (120, -156, 4), 44),                                   # "100,000": die Masse wird sichtbar
+            (63.95, (520, -420, 125.0), (hx + 20, hy, 16), 30),                            # von Suedosten ueber dem Kidrontal: Ostmauer, Goldfront in der Morgensonne (Rueckmeldung 22 b)
+            (66.6, (410, -345, 104.0), (hx + 20, hy, 14), 32),
+            (69.0, (255, -250, 62.0), (40, -150, 4), 38),
+            (70.4, (128, -186, 24.0), (-20, -130, 2), 44),                                 # ueber das Dach der Osthalle
+            (71.6, (70, -164, 8.0), (-70, -100, 6), 46),                                   # hinab in den Suedhof
+            (72.8, (42, -152, 2.4), (-70, -70, 10), 46),                                   # in Kopfhoehe zwischen den Pilgern
+            (74.9, (28, -147, 2.2), (-30, -40, 12), 46),
+            (77.6, (26, -150, 7.5), (60, -40, 8), 44),                                     # "100,000": die Masse wird sichtbar
             (80.0, (52, -160, 6.5), (pe[0], pe[1], pe[2] + 1.0), 44),
             (82.4, (pe[0] - 22, pe[1] + 3, 2.2), (pe[0], pe[1], pe[2] + 1.4), 46),         # unter der Dachkante, Blick hinauf zu den Speeren
             (83.68, (pe[0] - 7, pe[1] + 3.5, pe[2] + 3.0), (pe[0], pe[1], pe[2] + 1.3), 44),  # "above": auf Dachhoehe

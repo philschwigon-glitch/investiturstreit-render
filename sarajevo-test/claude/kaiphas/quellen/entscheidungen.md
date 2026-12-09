@@ -106,3 +106,5 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - PS4 als ein Zug vom Turm der Antonia in den Südhof und auf das Dach der Osthalle; Schlussbild über die Schulter eines Postens auf Kaiphas.
 - Noch nicht nach Regie: Hauptfamilie am Tor, Menschen auf der Stufenstraße und an Siloah, Bögen im Raum (stattdessen Karteneinschub),
   durchgehender Flug in PS2/PS3 (dort weiter Schnitte), Lämmer an Stricken, singende Gruppen, Schattenwurf der Speere als eigenes Motiv.
+- Rückmeldung 22: a) Pferch mit Schafen steht direkt vor der Halle in den Einstellungen um Kaiphas. b) PS4 beginnt mit der Totale von
+  Südosten über dem Kidrontal (Ostmauer, Goldfront in der Sonne) und fliegt über die Osthalle in den Südhof; die Antonia-Turmansicht entfällt.
