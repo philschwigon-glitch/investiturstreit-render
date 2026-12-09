@@ -88,7 +88,7 @@ _DREH = (0.0, 0.33, -0.42, 0.79)
 HAUSTYPEN = [dict(f, dreh=dr) for f in _FORMEN for dr in _DREH]
 
 
-STRASSE = np.array([(-176, -905), (-176, -884), (-184, -800), (-190, -700), (-198, -610), (-197, -520), (-196, -455), (-185, -390), (-172, -335), (-166, -296)], float)
+STRASSE = np.array([(-176, -921), (-176, -884), (-184, -800), (-190, -700), (-198, -610), (-197, -520), (-196, -455), (-185, -390), (-172, -335), (-166, -296)], float)
 STRASSE_B = 8.0                                   # Stufenstrasse Siloah -> Tempelberg: 8 m breit (Grabung Reich/Shukron); Verlauf im Einzelnen ANNAHME
 
 

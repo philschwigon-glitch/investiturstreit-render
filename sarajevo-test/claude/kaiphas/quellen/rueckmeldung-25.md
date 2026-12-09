@@ -1,0 +1,3 @@
+# Rückmeldung 25 (9.12.2026) – wörtlich
+
+Entscheidung zum Einstieg (offen in entscheidungen.md, Rueckmeldung 24): Start am Suedtor bei Siloah, Vorlauf darf auf 13 bis 14 s wachsen. Loesung ueber die Hoehe statt ueber Tempo: 1) ca. 4 s bodennah und langsam (5 bis 10 m/s) durchs Tor mit Pilgern, 2) dann weich aufsteigen auf 80 bis 120 m ueber dem Tal; dort wirken auch 50 bis 60 m/s ruhig, weil der Boden langsam vorbeizieht, 3) zum Tempelberg hin wieder sinken und auf 25 bis 35 m/s abbremsen, weiches Ausschwingen in den Hof. Kein Wischen, keine Bewegungsunschaerfe. Rest von Rueckmeldung 24 passt so. Danach bitte die Pruefversion auf Vast rendern, Instanz zerstoeren, pushen.

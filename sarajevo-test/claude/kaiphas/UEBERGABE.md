@@ -94,6 +94,8 @@ Rückmeldung wörtlich sichern → erst dann weiter. Geplant: zwei Prüfvideos f
   Kontrollblätter (2–10 s je Bild; c00 hätte hier rund 100 Minuten gebraucht, auf Vast 130 Sekunden für rund 0,03 $).
   Ablauf, ohne Fernzugang:
   1. Stand committen und pushen (die Maschine klont den Branch; `STAND` = Commit).
+  0. Instanzliste NUR über `/api/v1/instances/` prüfen – `/api/v0/instances/` ist abgeschaltet und liefert eine leere Liste (so blieb am
+     9.12.2026 eine eigene Maschine unbemerkt stehen). Zerstören weiter mit `DELETE /api/v0/instances/ID/`. Angebote verschwinden: neu suchen.
   2. Angebot suchen (`/api/v0/bundles/`, eine NVIDIA-Karte, ≥ 16 Kerne, ≥ 30 GB RAM; bewährt: RTX 5080, 20 Kerne, 0,25 $/h).
   3. `bash werkzeug/vast-miete.sh ANGEBOT https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/COMMIT/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh '{"SZENE":"c00_hof","DAUER":"85.2","TEILE":"12","PAR":"10","PROBE":"23 40.5","STAND":"COMMIT"}' LABEL 24 1200`
   4. `bash werkzeug/vast-protokoll.sh VERTRAG 30` bis „ALLES“/„ENDE“ (zuerst kommt eine Probe aus Standbildern; Shaderfehler stehen dann im Protokoll).

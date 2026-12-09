@@ -128,3 +128,8 @@ Begründungen: `faktencheck.md`, Abschnitt H.
 - Licht (nur in dieser Szene): Sonne wärmer (R ×1,10, B ×0,86), Himmelslicht ×0,86; eigene scharfe Schattenkarte auch in den Totalen;
   im Gegenlicht wird bis 28 % abgeblendet. Gold der Front heller (GOLD_M).
 - Karten erscheinen in 0,12–0,14 s (vorher langsame Blende, die wie ein grauer Kasten wirkte).
+
+## Rückmeldung 25 (Einstieg entschieden)
+- Start am Südtor bei Siloah, Vorlauf 14 s (Videozeit = Tonzeit + 14,0; „court“ bei 17,74 s). Rund 4 s bodennah durch das Tor (4–9 m/s),
+  dann Aufstieg auf rund 100 m über dem Tal (dort 55–60 m/s), zur Südmauer hin sinken und auf unter 40 m/s abbremsen.
+- Die Stufenstraße läuft durch das Tor; Pilger auf der ganzen Straße (620, gut die Hälfte geht), im Tor rücken sie zur Mitte zusammen.
