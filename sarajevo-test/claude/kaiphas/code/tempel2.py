@@ -11,7 +11,7 @@ import lage as L
 import berg as B
 
 E = 0.525
-MARMOR = (0.84, 0.83, 0.79); STEIN = B.STEIN; STEIN_D = (0.74, 0.69, 0.58); PFLASTER = (0.80, 0.76, 0.67); GOLD = (1.0, 0.78, 0.30); BLATTGOLD = (0.78, 0.58, 0.24)
+MARMOR = (0.84, 0.83, 0.79); STEIN = B.STEIN; STEIN_D = (0.74, 0.69, 0.58); PFLASTER = (0.66, 0.61, 0.52); GOLD = (1.0, 0.78, 0.30); BLATTGOLD = (0.78, 0.58, 0.24)
 BRONZE = (0.72, 0.50, 0.22); ZEDER = (0.38, 0.30, 0.24); DUNKEL = (0.08, 0.07, 0.06); BURG = (0.70, 0.65, 0.55)
 SW, SO, NO, NW = L.ECKEN
 KANTEN = dict(S=(SW, SO), O=(SO, NO), N=(NO, NW), W=(NW, SW))
@@ -79,12 +79,22 @@ def im_schacht(x, y, rand=0.0):
     return r
 
 
-def pflaster(seed=2, feld=1.5):
-    """Hofpflaster in Platten (Josephus: bunt gepflastert; Toene zurueckhaltend), unter den Daechern dunkler; Schaechte ausgespart."""
-    g = Geo(); rng = np.random.default_rng(seed); xs = np.arange(-165, 165, feld); ys = np.arange(-252, 252, feld); X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2)
-    ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2); X, Y = X[ok], Y[ok]; h = feld / 2
-    ton = np.array(PFLASTER) * rng.uniform(0.965, 1.03, (len(X), 1)) * np.where(rng.random((len(X), 1)) < 0.10, np.array([[1.0, 0.96, 0.91]]), 1.0)
-    pass
+def pflaster(seed=2, feld=0.75):
+    """Hofpflaster aus grossen Platten in Bahnen (Josephus, Bell. 5,192: der offene Hof mit Steinen aller Art gepflastert). Plattenmass
+    ANNAHME nach dem herodianischen Strassenpflaster an der Suedwestecke: Bahnen 2,25 m breit, Platten 3-5 m lang, im Verband versetzt.
+    Keine Fugen als Geometrie (die wuerden in der Ferne flimmern) – das Muster entsteht nur aus dem Ton der Platten, dazu Staub in
+    grossen weichen Flecken. Unter den Schaechten ausgespart."""
+    g = Geo(); rng = np.random.default_rng(seed); xs = np.arange(-165, 165, feld); ys = np.arange(-252, 252, feld); nb = 3
+    bahn = (np.arange(len(ys)) // nb); platte = np.zeros((len(ys), len(xs)), int); nr = 0
+    for r in range(bahn.max() + 1):
+        z = np.zeros(len(xs), int); i = -int(rng.integers(0, 6))
+        while i < len(xs):
+            l = int(rng.integers(4, 8)); z[max(i, 0):i + l] = nr; nr += 1; i += l
+        platte[bahn == r] = z[None]
+    ton_p = rng.uniform(0.87, 1.05, nr); warm = rng.random(nr); farbe = np.array(PFLASTER)[None] * ton_p[:, None] * np.where(warm[:, None] < 0.14, np.array([[1.03, 0.97, 0.90]]), np.where(warm[:, None] > 0.90, np.array([[0.96, 0.98, 1.01]]), 1.0))
+    X, Y = np.meshgrid(xs + feld / 2, ys + feld / 2); ok = L.in_plattform(X, Y, 2.2) & ~im_schacht(X, Y, -0.2)
+    staub = 1.0 + 0.05 * np.sin(X * 0.041 + 1.9 * np.sin(Y * 0.023)) * np.sin(Y * 0.037 + 1.4 * np.sin(X * 0.019 + 1.0)) + 0.025 * np.sin(X * 0.13 + Y * 0.09)
+    ton = (farbe[platte] * staub[..., None])[ok]; X, Y = X[ok], Y[ok]; h = feld / 2
     Q = np.stack([np.stack([X - h, Y - h, 0 * X], 1), np.stack([X + h, Y - h, 0 * X], 1), np.stack([X + h, Y + h, 0 * X], 1), np.stack([X - h, Y + h, 0 * X], 1)], 1)
     g.quads(Q, ton); return g
 
