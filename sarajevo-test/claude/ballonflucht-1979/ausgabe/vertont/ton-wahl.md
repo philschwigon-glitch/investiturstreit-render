@@ -65,3 +65,8 @@ M5 Clocks (Wahl des Nutzers: D) · M6 Tension Documentary Cinematic (Tension Cou
 M7 Emotional Documentary Piano and Strings · M8 Memorial.
 Pegel −40 LUFS je Stück (Sprecher −14,2), Überblendung 4 s. Musik schweigt um den Schuss, bricht am Sturz ab, setzt nach dem Aufprall leise wieder ein,
 hebt sich in der Ankunfts-Pause, schweigt nach „the oldest is 81“, endet 2 s vor Filmende. Nicht abgehört.
+
+## Rueckmeldung zum Ton (9.12., wird gesammelt)
+- M1 (0:00–1:08) gefaellt nicht; sechs neue Kandidaten als Hoerprobe: Tension Underscore, Thriller Suspense Dark, Tension Confrontation,
+  Documentary Cinematic, Dark Suspense Piano, Mystery Story. Entscheidung offen.
+- Brennergeraeusch am Anfang: ab Sekunde 58 weg ("am Anfang super, dann nervt es") – in ton_mischung.py eingetragen (6B endet bei 58,2).
