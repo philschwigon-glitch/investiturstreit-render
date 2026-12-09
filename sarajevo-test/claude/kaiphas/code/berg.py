@@ -89,8 +89,8 @@ def quadermauer(g, a, b, z_unten, z_oben, rng, lage_h=1.0, block=(1.6, 4.2), ton
                      [(p1[0], p1[1], z0), (p0[0], p0[1], z0), (p0[0], p0[1], z1), (p1[0], p1[1], z1)])
             c = ton * hell * (1 + rng.normal(0, streu)) * (1.0 + 0.03 * (-1) ** k) * np.array([1.0, 1.0 - rng.uniform(0, 0.02), 1.0 - rng.uniform(0, 0.05)])
             C.append(c * 0.90)                                                                 # der Block selbst ist der glatte Randschlag (dunkler, tiefer)
-            if s1 - s0 > 0.5:                                                                   # Spiegel: leicht erhabene Flaeche, 9 cm Rand, 5 cm vor, mit gefasten Kanten (Randschlag 5-12 cm, Bosse 1-1,5 cm: faktencheck-tempel-recherche.md, 7)
-                r, v = 0.09, 0.015; i0, i1 = p0 + u * r, p1 - u * r; o0, o1 = i0 + nrm * v, i1 + nrm * v; za, zb = z0 + r, z1 - r; e = u * 0.02
+            if s1 - s0 > 0.5:                                                                   # Spiegel: leicht erhabene Flaeche, 9 cm Rand, 5 cm vor, mit gefasten Kanten (Randschlag 5-12 cm, belegt ist eine Bosse von 1-1,5 cm; 5 cm als lesbare Form ist ANNAHME, Rueckmeldung 17)
+                r, v = 0.09, 0.05; i0, i1 = p0 + u * r, p1 - u * r; o0, o1 = i0 + nrm * v, i1 + nrm * v; za, zb = z0 + r, z1 - r; e = u * 0.02
                 S_ = [[(o0[0] + e[0], o0[1] + e[1], za + 0.02), (o1[0] - e[0], o1[1] - e[1], za + 0.02), (o1[0] - e[0], o1[1] - e[1], zb - 0.02), (o0[0] + e[0], o0[1] + e[1], zb - 0.02)],
                       [(i0[0], i0[1], za), (i1[0], i1[1], za), (o1[0] - e[0], o1[1] - e[1], za + 0.02), (o0[0] + e[0], o0[1] + e[1], za + 0.02)],
                       [(o0[0] + e[0], o0[1] + e[1], zb - 0.02), (o1[0] - e[0], o1[1] - e[1], zb - 0.02), (i1[0], i1[1], zb), (i0[0], i0[1], zb)],

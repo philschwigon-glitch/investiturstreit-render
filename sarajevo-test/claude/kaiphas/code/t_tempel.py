@@ -27,8 +27,9 @@ class S:
         return cam_fest((e[0], e[1], h + 1.7), (z[0], z[1], h - 1.0), 58, 0.3, 6000)
 
     def _halle(self):
-        a, b, u, n, lg = T._kante("S"); e = a + u * 86.5 + n * 24.6; z = a + u * 128 + n * 23.0
-        return cam_fest((e[0], e[1], 2.5), (z[0], z[1], 1.3), 64, 0.3, 6000)
+        import markt
+        a, b, u, n, lg = T._kante("S"); s0, d0, _ = markt._ort(12); e = a + u * (s0 - 3.6) + n * (d0 - 2.9); z = a + u * (s0 + 26) + n * (d0 - 2.6)
+        return cam_fest((e[0], e[1], 1.66), (z[0], z[1], 1.05), 64, 0.3, 6000)
 
     def frame(self, t):
         R, h = self.R, self.h; cam = self.cams[int(t) % len(self.cams)]; tt = 9.67; R.lights = []; R.time = tt; h.setze_blick(0.0); h._lf = []; h._tr = h._treppe(tt)
