@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Verteilter Vast-Lauf mit Zeitlimit und automatischem Neustart (Rueckmeldung 9.12.2026: nicht passiv warten).
+Aufruf: python3 werkzeug/vast-verteilt.py COMMIT PRAEFIX "0 1" "2 3" ...   -> je Gruppe eine RTX-4090-Maschine, Ergebnis-Branch PRAEFIX-<k>.
+Eine Maschine wird zerstoert und die Gruppe auf dem naechsten Angebot neu gestartet, wenn sie FEHLER meldet, nach START_S Sekunden noch nicht
+geklont hat oder nach GESAMT_S nicht fertig ist. Am Ende sind alle eigenen Maschinen zerstoert. Umgebung: SZENE, DAUER, TEILE, SCALE, KLEIN, CRF."""
+import sys, os, json, subprocess, threading, time, urllib.parse
+W = os.path.dirname(os.path.abspath(__file__)); C, PRAE = sys.argv[1], sys.argv[2]; GRUPPEN = sys.argv[3:]
+START_S, GESAMT_S = int(os.environ.get("START_S", 420)), int(os.environ.get("GESAMT_S", 1080)); MEIDE = set(os.environ.get("MEIDE", "").split())
+API = "https://console.vast.ai/api/v0"; H = ["-H", "Authorization: Bearer dummy"]; sperre = threading.Lock(); benutzt = set()
+def sh(*a, t=90): return subprocess.run(a, capture_output=True, text=True, timeout=t).stdout
+def angebote():
+    q = {"gpu_name": {"eq": "RTX 4090"}, "rentable": {"eq": True}, "cpu_cores_effective": {"gte": 16}, "inet_down": {"gte": 800}, "reliability2": {"gte": 0.98}, "order": [["dph_total", "asc"]], "type": "on-demand"}
+    return [str(o["id"]) for o in json.loads(sh("curl", "-s", *H, API + "/bundles/?q=" + urllib.parse.quote(json.dumps(q)))).get("offers", [])[:24]]
+def weg(v): sh("curl", "-s", "-X", "DELETE", *H, f"{API}/instances/{v}/")
+def log(v): return sh("bash", os.path.join(W, "vast-protokoll.sh"), str(v), "120", t=120)
+def gruppe(k, nur):
+    n = len(nur.split())
+    for versuch in range(4):
+        with sperre:
+            a = next((x for x in angebote() if x not in benutzt and x not in MEIDE), None); benutzt.add(a)
+        if a is None: print(f"[{k}] kein Angebot", flush=True); return
+        env = dict(SZENE=os.environ.get("SZENE", "c00_hof"), DAUER=os.environ.get("DAUER", "87.6"), TEILE=os.environ.get("TEILE", "12"), PAR=str(n), PROBE="1.5", NUR=nur, ZIEL=f"{PRAE}-{k}",
+                   SCALE=os.environ.get("SCALE", "2"), KLEIN=os.environ.get("KLEIN", "1"), CRF=os.environ.get("CRF", "15"), STAND=C)
+        url = f"https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/{C}/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh"
+        r = sh("bash", os.path.join(W, "vast-miete.sh"), a, url, json.dumps(env), f"kaiphas-v-{k}", "30", "300")
+        try: v = eval(r.strip().splitlines()[-1]).get("new_contract")
+        except Exception: v = None
+        if not v: print(f"[{k}] Miete {a} fehlgeschlagen: {r.strip()[-120:]}", flush=True); continue
+        print(f"[{k}] Vertrag {v} (Angebot {a}), Stuecke {nur}", flush=True); t0 = time.time(); ok = False
+        while True:
+            time.sleep(20); L = log(v); dt = time.time() - t0
+            if L.count("FERTIG Stueck") >= n: ok = True; break
+            if "FEHLER" in L or "rc 100" in L or "rc 127" in L: print(f"[{k}] {v} Fehler nach {dt:.0f} s: {[z for z in L.splitlines() if 'FEHLER' in z or ' rc ' in z][-2:]}", flush=True); break
+            if dt > START_S and "Stand " not in L: print(f"[{k}] {v} nach {dt:.0f} s nicht gestartet", flush=True); break
+            if dt > GESAMT_S: print(f"[{k}] {v} Zeitlimit {dt:.0f} s", flush=True); break
+        weg(v); print(f"[{k}] {v} zerstoert, {'fertig' if ok else 'Neustart'} nach {time.time() - t0:.0f} s", flush=True)
+        if ok: return
+    print(f"[{k}] AUFGEGEBEN: {nur}", flush=True)
+T = [threading.Thread(target=gruppe, args=(k + 1, g)) for k, g in enumerate(GRUPPEN)]
+[t.start() for t in T]; [t.join() for t in T]; print("ALLE GRUPPEN BEENDET", flush=True)
