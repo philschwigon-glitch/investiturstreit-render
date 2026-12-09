@@ -145,7 +145,8 @@ class Szene:
         self.sv = Strassenvolk(R, 0.5, stadt2.strasse_profil()[1][-1] - 1.0, n=620)
         self.tv = menge.Torwege(R)                                                       # Pilger vor der Suedmauer: durch die Hulda-Tore hinein und heraus
         self.reise = Reise(self); st = time.time()
-        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 4.2)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
+        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 4.2)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT, anteil=0.9)   # Rueckmeldung 33, Q2: auf dem Hof laufen alle, die das Wegenetz traegt (75 %); der Rest sind Trauben an Staenden, Lehrkreise, Opfernde mit Leerlaufbewegung
+        fein = self.m.plane(self.reise, 0.0, self.DUR)
         print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
 
     @classmethod

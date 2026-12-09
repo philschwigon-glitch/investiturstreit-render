@@ -335,3 +335,6 @@ vereinfacht (ein Ton je Figur).
   „Schub“ der Ortswechsel (bis 9 m, 37 m/s, bei 44,3 s gegen die Flugrichtung): außen entfernt, die Fahrten beginnen/enden dort in Bewegung.
   Kurve an der Dachkante 81–82 s geweitet. Ergebnis `kamera.py`: Wandabstand 1,84 m, Beschleunigung höchstens 11,8 m/s², Ruck 31 m/s³,
   Tempo höchstens 29,7 m/s (über 30 m Höhe), Drehrate 14,3 °/s – bestanden (`ausgabe/eichung-33/kamera-neu.txt`).
+- Q2 „alle laufen“: sechs weitere Gehströme von Halle zu Halle (Wege D–I in `menge.WEGE`), Anteil 0,9 → 8.240 von 11.000 gehen (75 %, vorher
+  31 %). Mehr trägt das Wegenetz ohne Gedränge nicht; der Rest sind Trauben an Ständen, Lehrkreise, Opfernde – alle mit Leerlaufbewegung.
+  ANNAHME: Das erfüllt Q2 („Ausnahme nur Händler und Opfernde“) noch nicht wörtlich; Probe abwarten.
