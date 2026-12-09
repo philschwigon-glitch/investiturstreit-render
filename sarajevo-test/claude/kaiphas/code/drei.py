@@ -503,6 +503,24 @@ void main(){
   c += texture(vol, uv).rgb * volCol * volS;
   f = vec4(c, clamp(abs(1.0 / max(z, 1e-3) - 1.0 / dofF) * dofK, 0.0, 1.0));      // Alpha = Unschaerfe (Abstand zur Schaerfeebene)
 }"""
+# Bewegungsunschaerfe der Kamera (Rueckmeldung 31): je Bildpunkt den Weltpunkt aus der Tiefe holen, mit der Kamera am Anfang und am Ende der
+# Belichtung abbilden und das Bild entlang dieser Strecke mitteln - eine durchgehende Spur statt weniger Mehrfachbilder.
+MB_FS = """#version 330
+uniform sampler2D tex; uniform sampler2D dep; uniform mat4 iVP; uniform mat4 VPa; uniform mat4 VPb; uniform vec2 res; uniform float maxpx;
+in vec2 uv; out vec4 f;
+void main(){
+  vec4 c0 = texture(tex, uv); float d = texture(dep, uv).r;
+  vec4 w = iVP * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); w /= w.w;
+  vec4 a = VPa * w, b = VPb * w;
+  if (a.w <= 1e-4 || b.w <= 1e-4) { f = c0; return; }
+  vec2 dv = (b.xy / b.w - a.xy / a.w) * 0.5; float l = length(dv * res);
+  if (l < 0.8) { f = c0; return; }
+  if (l > maxpx) { dv *= maxpx / l; l = maxpx; }
+  int n = int(clamp(l / 1.25, 3.0, 64.0)); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < n; i++) acc += texture(tex, uv + dv * ((float(i) + j) / float(n) - 0.5));
+  f = acc / float(n);
+}"""
 DOF_FS = """#version 330
 uniform sampler2D tex; uniform vec2 px; uniform float maxR; in vec2 uv; out vec4 f;
 const vec2 PD[16] = vec2[16](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
@@ -556,7 +574,7 @@ class Renderer:
         mk = lambda fs: ctx.program(vertex_shader=POST_VS, fragment_shader=fs)
         va = lambda pr: ctx.vertex_array(pr, [(quad, "2f", "q")])
         self.p_bright, self.p_blur, self.p_final = mk(BRIGHT_FS), mk(BLUR_FS), mk(FINAL_FS)
-        self.p_ao, self.p_aob, self.p_vol, self.p_comp, self.p_dof = mk(AO_FS), mk(AOB_FS), mk(VOL_FS), mk(COMP_FS), mk(DOF_FS)
+        self.p_ao, self.p_aob, self.p_vol, self.p_comp, self.p_dof = mk(AO_FS), mk(AOB_FS), mk(VOL_FS), mk(COMP_FS), mk(DOF_FS); self.p_mb = mk(MB_FS); self.v_mb = va(self.p_mb); self.mb = None
         self.v_bright, self.v_blur, self.v_final = va(self.p_bright), va(self.p_blur), va(self.p_final)
         self.v_ao, self.v_aob, self.v_vol, self.v_comp, self.v_dof = va(self.p_ao), va(self.p_aob), va(self.p_vol), va(self.p_comp), va(self.p_dof)
         self.out_t = ctx.texture((self.w, self.h), 4); self.out = ctx.framebuffer(self.out_t)
@@ -780,6 +798,10 @@ class Renderer:
             if dof:
                 pd = self.p_dof; pd["tex"].value = 0; pd["px"].value = (1.0 / self.w, 1.0 / self.h)
                 fc1.use(); c0.use(0); pd["maxR"].value = dof[2] * QS; self.v_dof.render(); fc0.use(); c1.use(0); pd["maxR"].value = dof[2] * QS * 0.5; self.v_dof.render()
+        if self.mb is not None:                               # (VP am Anfang, VP am Ende der Belichtung) - von der Szene je Bild gesetzt
+            pm = self.p_mb; (fc1 if src is c0 else fc0).use(); src.use(0); pm["tex"].value = 0; pm["dep"].value = 4; pm["res"].value = (float(self.w), float(self.h)); pm["maxpx"].value = 150.0 * QS
+            pm["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); pm["VPa"].write(np.asarray(self.mb[0]).T.astype("f4").tobytes()); pm["VPb"].write(np.asarray(self.mb[1]).T.astype("f4").tobytes())
+            self.v_mb.render(); src = c1 if src is c0 else c0
         f0.use(); src.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
         def blur(src_, tmp_f, tmp_t, dst_f, size, k=1.0):
             self.p_blur["tex"].value = 0
@@ -903,8 +925,8 @@ def bild(scene, t):
         hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(8)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
         while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
         scene.versatz = (hx - 0.5, hy - 0.5)
-        im = scene.frame(max(0.0, t + ((k + 0.5) / n - 0.5) * 0.5 / FPS), nah).astype(np.float32); acc = im if acc is None else acc + im
-    scene.versatz = (0.0, 0.0)
+        scene._tb = t; im = scene.frame(max(0.0, t + ((k + 0.5) / n - 0.5) * getattr(scene, "VERSCHLUSS", 0.5) / FPS), nah).astype(np.float32); acc = im if acc is None else acc + im
+    scene.versatz = (0.0, 0.0); scene._tb = None
     return (acc / n + 0.5).astype(np.uint8)
 
 

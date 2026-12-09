@@ -263,8 +263,11 @@ inneren Bezirk, Stufen vor dem Haus), (b) Säulenreihen der Hallen, (c) Figuren 
 mit vierfacher Überabtastung (SCALE=2); mehr Abtastung löst das nicht. Neu:
 - Stufen einfarbig (Mittel der beiden Töne) und mit der Marke `STUFE` im Leuchtkanal: der Shader beleuchtet Tritt und Setzstufe wie EINE
   Fläche, sobald eine Stufe nur noch wenige Bildpunkte misst (weicher Übergang, nah bleibt jede Stufe lesbar). Berührt nur die Stufen.
-- Bewegungsunschärfe für das ganze Stück: `teilbilder(t)` schätzt aus der Kamerabahn die Bildverschiebung und mittelt 1–6 Teilbilder über
-  die halbe Bilddauer (180 Grad). Kosten: im Mittel 3,7 Teilbilder je Bild.
+- Bewegungsunschärfe für das ganze Stück. Erster Versuch (1–6 Teilbilder je Bild, Render b07992c) ist verworfen: gemessen 4,5 % bei
+  47,7–49 s und 5,2 % bei 4–6 s, also nicht besser als Paket A (3,8 / 4,4 %) – wenige Teilbilder im Abstand von 4 Bildpunkten ergeben
+  Mehrfachbilder, an denen Säulenreihen und kleine Figuren weiter springen. Jetzt rechnet der Renderer die Unschärfe je Bildpunkt entlang
+  der Kamerabewegung (`drei.MB_FS`: Weltpunkt aus der Tiefe, Kamera am Anfang und am Ende der Belichtung, bis 64 Abtastungen auf der
+  Strecke; Belichtung 0,65 der Bilddauer). Schilder bleiben scharf. Bewegung der Figuren selbst wird nicht verwischt.
 - Messwerte: siehe Prüfrender (unten nachgetragen).
 
 **P5 Laufstil.** Bisher gingen alle auf einem Weg gleich schnell mit fast gleicher Schrittfolge. Neu: Schrittlänge je Mensch ±13 %; das Tempo

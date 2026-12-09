@@ -256,17 +256,21 @@ class Szene:
                      124, (-2, -7, -11, -13, -15, -19, -21), a=0.3, v0=3.0, letzt=(KX, KY, 1.2), uhr=False),
             (87.6, e2, (KX, KY, 1.0), 23)], near=0.3, far=9000.0)                      # Schlussbild: lange Brennweite, Kaiphas lesbar (Rueckmeldung 29 M8)
 
-    def teilbilder(self, t):
-        """Bewegungsunschaerfe (Rueckmeldung 29 N1, 30 K4, 31 P1-P4): ueberall, wo sich das Bild schnell verschiebt - Teilbilder ueber die halbe
-        Bilddauer (180 Grad), so viele, dass zwischen zweien hoechstens rund 4 Bildpunkte liegen (1 bis 6). Feine Reihen (Stufen, Saeulen)
-        springen dann nicht mehr von Bild zu Bild, schnelle Fluege wirken ruhiger. Reine Funktion von t (Schaetzung aus der Kamerabahn)."""
-        ta = A0 + t
-        if self.in_kammer(ta) or self.karte(ta) or any(abs(ta - sn) < 1.0 / 30 for sn in WECHSEL): return 1
+    VERSCHLUSS = 0.65                                # Belichtung als Anteil der Bilddauer (0,5 = 180 Grad); etwas laenger, damit feine Reihen nicht springen
+
+    def _bildweg(self, ta):
+        """Geschaetzte Verschiebung des Bildes je Bild in Bildpunkten (1080p) aus der Kamerabahn; 0 an Schnitten, in der Karte."""
+        if self.karte(ta) or any(abs(ta - sn) < 1.0 / 30 for sn in WECHSEL): return 0.0
         a, b = self.cam(max(A0, ta - 1.0 / 60)), self.cam(min(A1, ta + 1.0 / 60)); da = np.asarray(a.target) - np.asarray(a.eye); db = np.asarray(b.target) - np.asarray(b.eye)
         w = math.acos(float(np.clip(da @ db / np.linalg.norm(da) / np.linalg.norm(db), -1, 1))); v = float(np.linalg.norm(np.asarray(b.eye) - np.asarray(a.eye)))
         d = min(max(4.0, 2.5 * abs(float(a.eye[2]))), max(4.0, float(np.linalg.norm(da))))                      # Abstand der Dinge, die das Bild fuellen (grob: Hoehe ueber dem Hof, hoechstens der Blickpunkt)
-        px = (w + v / d) / math.radians(a.fov) * 1080.0
-        return int(min(6, max(1, math.ceil(px * 0.5 / 4.0))))
+        return (w + v / d) / math.radians(a.fov) * 1080.0
+
+    def teilbilder(self, t):
+        """Bewegungsunschaerfe (Rueckmeldung 29 N1, 30 K4, 31 P1-P4): Die eigentliche Unschaerfe rechnet der Renderer je Bildpunkt entlang der
+        Kamerabewegung (drei.MB_FS, durchgehende Spur). Teilbilder braucht es dafuer nicht mehr (sie verdoppelten Schilder an Weltpunkten
+        und erzeugten Mehrfachbilder, die weiter flimmerten). Reine Funktion von t."""
+        return 1
 
     def in_kammer(self, ta): return WECHSEL[0] <= ta < WECHSEL[1] or 61.1 <= ta < 63.95
     def karte(self, ta): return 55.4 <= ta < 61.1
@@ -312,6 +316,9 @@ class Szene:
         R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = t; R.bild = int(round(t * FPS))
         kammer = self.in_kammer(ta)
         if nah and not kammer: cam.tiefe(nah, cam.far)
+        tb = getattr(self, "_tb", None); hb = 0.5 * self.VERSCHLUSS / FPS / max(1, int(self.teilbilder(t if tb is None else tb))); R.mb = None   # halbe Belichtung je (Teil-)Bild
+        if os.environ.get("MB", "1") != "0" and self._bildweg(ta) > 0 and not any(ta - hb < sn <= ta + hb for sn in WECHSEL + (55.4, 61.1)) and A0 <= ta - hb and ta + hb <= A1:
+            R.mb = (self.cam(ta - hb).VP, self.cam(ta + hb).VP)
         vx, vy = getattr(self, "versatz", (0.0, 0.0))
         if vx or vy: cam.P = cam.P.copy(); cam.P[0, 2] += 2.0 * vx / 1920.0; cam.P[1, 2] += 2.0 * vy / 1080.0; cam.VP = cam.P @ cam.V
         o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.12 * ramp(ta, 86.94, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / (WD_AUS if k_ < 3 else 0.9))) for k_, sn in enumerate(WECHSEL) if k_ != 2])
