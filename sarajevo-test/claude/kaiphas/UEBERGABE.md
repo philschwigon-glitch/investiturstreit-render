@@ -1,4 +1,4 @@
-# Kaiphas – Übergabe (Stand 8.12.2026)
+# Kaiphas – Übergabe (Stand 9.12.2026)
 
 Zuerst lesen: diese Datei, dann `CLAUDE.md` (Regeln), `quellen/rueckmeldung-1.md` bis `-3.md` (wörtliche Rückmeldungen),
 `quellen/konzept-genauigkeit.md`, `quellen/szenenplan.md`, `quellen/faktencheck.md`.
@@ -37,6 +37,16 @@ Entschieden (Rückmeldung 11): Maßstab ist **Fassung 2** (`ausgabe/testfahrt.mp
 Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
+
+**Rückmeldung 31 (P1–P6): im Code, Commit b07992c.** P4 Kamera (`fahrt.Gimbal`, höchstens 15 Grad/s; Dachfahrt, Kammer, Schluss neu),
+P1–P3 Flimmern (Stufen einfarbig + Marke `STUFE`, Bewegungsunschärfe überall über `teilbilder`), P5 Laufstil (Welle im Strom, eigene
+Schrittlänge), P6 Einflug in die Antonia (Turmfenster, innen durch die Tür, Landung). Umsetzung, Messwerte und Offenes in
+`quellen/entscheidungen.md` (Abschnitt Rückmeldung 31). Voller Prüfrender: `werkzeug/vast-verteilt.py b07992c vast-ergebnis-kaiphas-p`
+mit `TEILE=24`, zwölf Gruppen zu zwei Stücken, Ergebnis-Branches `vast-ergebnis-kaiphas-p-1 … -p-12`; zusammensetzen mit
+`werkzeug/vast-holen-viele.sh c00_hof ORDNER BRANCHES…`, dann `werkzeug/pruefversion.sh ORDNER`. Der Verteiler zerstört seine Maschinen
+selbst; danach trotzdem die Liste über `/api/v1/instances/` prüfen. Messwerkzeuge: `werkzeug/flimmer.py` (ganze Datei),
+`werkzeug/fenster.py VIDEO ORDNER 0-2 47-49 …` (Flimmermaß je Zeitfenster), `werkzeug/dreh.py` (Drehrate der Kamera aus dem Code).
+Der Paket-B-Render des Stands 3f89d1b ist durch diesen Stand überholt (zehn von zwölf Stücken lagen vor).
 
 **Rückmeldung 30, Paket B: im Code, Commit 3f89d1b; voller 720p-Render verteilt auf vier Vast-Maschinen (Verträge 64929974, 64929976,
 64929981, 64929983; je drei Stücke über `NUR`, Ergebnis-Branches `vast-ergebnis-kaiphas-1…4`, zusammensetzen mit
