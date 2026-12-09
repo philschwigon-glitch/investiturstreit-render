@@ -38,6 +38,14 @@ Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 
+**Rückmeldung 32 (Flugtempo, Anti-Aliasing, Vast-Start): im Code, Commit 76c3eed.** Flüge höchstens 25 m/s in Bodennähe und 45 m/s hoch,
+drei weiche Überblendungen (36,1 / 47,3 / 69,2 s; `Szene._zuege`, `drei.bild` mischt beide Einstellungen), Tauchstelle 90 m näher an
+Kaiphas, Ankunft von Südwesten. Subpixel-Jitter (`JIT=4`), Marken für Pflaster und Säulen. `werkzeug/dreh.py` misst Tempo, Drehrate und
+Bodenbewegung in Bildpunkten je Bild. Vast: schlankes Startskript (Pakete und Klon 23–45 s statt 276–354 s), Verteiler mit 8/18 min und
+Ersatz nach 3 min Stille; `SKRIPT=<Commit>` rendert einen alten Stand mit dem neuen Startskript. Voller Prüfrender:
+`TEILE=24 python3 werkzeug/vast-verteilt.py 76c3eed vast-ergebnis-kaiphas-s "0 12" … "11 23"`. Umsetzung und Messwerte in
+`quellen/entscheidungen.md` (Abschnitt Rückmeldung 32).
+
 **Rückmeldung 31 (P1–P6): im Code, Commit b07992c.** P4 Kamera (`fahrt.Gimbal`, höchstens 15 Grad/s; Dachfahrt, Kammer, Schluss neu),
 P1–P3 Flimmern (Stufen einfarbig + Marke `STUFE`, Bewegungsunschärfe überall über `teilbilder`), P5 Laufstil (Welle im Strom, eigene
 Schrittlänge), P6 Einflug in die Antonia (Turmfenster, innen durch die Tür, Landung). Umsetzung, Messwerte und Offenes in

@@ -31,12 +31,13 @@ def gruppe(k, nur):
         print(f"[{k}] Vertrag {v} (Angebot {a}), Stuecke {nur}", flush=True); t0 = time.time(); ok = False; alt = ""; t_neu = None; klon = 0
         while True:
             time.sleep(20); L = log(v); dt = time.time() - t0
+            if L.strip() and "MASCHINE LAEUFT" not in L and " s] " not in L: L = alt          # Abfrage fehlgeschlagen (Fehlertext statt Protokoll): nicht als Stillstand oder fehlenden Klon werten
             if L.count("FERTIG Stueck") >= n: ok = True; break
             if "FEHLER" in L or "rc 100" in L or "rc 127" in L: print(f"[{k}] {v} Fehler nach {dt:.0f} s: {[z for z in L.splitlines() if 'FEHLER' in z or ' rc ' in z][-2:]}", flush=True); break
             if L.strip() and L != alt: alt = L; t_neu = time.time()
             if "Klon fertig" in L and not klon: klon = 1; print(f"[{k}] {v} geklont nach {dt:.0f} s: {[z for z in L.splitlines() if 'Klon fertig' in z or 'erstes Bild' in z]}", flush=True)
             if t_neu and time.time() - t_neu > STILL_S: print(f"[{k}] {v} Protokoll seit {time.time() - t_neu:.0f} s still", flush=True); break
-            if dt > START_S and "Stand " not in L: print(f"[{k}] {v} nach {dt:.0f} s nicht gestartet", flush=True); break
+            if dt > START_S and not klon and "Stand " not in L: print(f"[{k}] {v} nach {dt:.0f} s nicht gestartet", flush=True); break
             if dt > GESAMT_S: print(f"[{k}] {v} Zeitlimit {dt:.0f} s", flush=True); break
         weg(v); print(f"[{k}] {v} zerstoert, {'fertig' if ok else 'Neustart'} nach {time.time() - t0:.0f} s", flush=True)
         if ok: return
