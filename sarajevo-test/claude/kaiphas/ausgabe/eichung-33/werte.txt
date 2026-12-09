@@ -52,3 +52,13 @@ Renderzeit je 2-s-Stueck auf einer RTX 4090 (16 Abtastungen): 80-180 s (Totale, 
 64 Abtastungen: 290-1800 s. Maschine etwa 0,35-0,38 USD/h.
 Kamerapruefung (werkzeug/kamera.py, 76c3eed): kleinster Wandabstand 1,85 m (26,7 s) - bestanden; Ruck: 46 Stellen ueber den Grenzen
 (u. a. 3,6-4,0 s 16 m/s2, 28,9-29,3 s, 38,7-39,7 s, 44,4-45,1 s, 64,1-65,2 s, 81,4-82,2 s) - offen; 2628 Bilder, keine doppelten.
+
+PROBE-SUITE fast verlustfrei (CRF 4), 16er-Gitter gegen 64er-Referenz, Grenze 3 % je Kachel:
+   4- 6 s   0.72 %  (0 Kacheln)  BESTANDEN   (5e1a96b)
+  20-22 s   7.46 %  (4 Kacheln)  5e1a96b - alle auf dem Schild CAIAPHAS (Einblendung sass je Abtastung woanders)
+            0.06 %  (0 Kacheln)  BESTANDEN   (4e14d38: Einblendungen an der unversetzten Kamera)
+  30-32 s   0.03 %  (0)          BESTANDEN
+  52-54 s   4.49 %  (3 Kacheln)  5e1a96b - alle auf Schild TEMPLE und Zeitleiste; Neumessung mit Schild-Korrektur laeuft
+  64-66 s   0.72 %  (0)          BESTANDEN
+  66-68 s   1.44 %  (0)          BESTANDEN
+  80-82 s   0.08 %  (0)          BESTANDEN
