@@ -320,7 +320,7 @@ class Seite:
             o.tag((0, 0, (co.h0 + 30) * zs), "LAUNCH SITE", P(1557.6, C_JOY + 1) * dim * 0.7, -140, -36, 20, TEXT_DIM)
             a_ = P(1559.6, C_JOY + 1); o.text((W - 96, 150), "18 KM", "InterDisplay-Bold.otf", 76, AMBER, a_, "r", 1.0); o.text((W - 98, 104), "FLIGHT", "Inter-SemiBold.otf", 20, TEXT_DIM, a_, "r", 4.0)
             o.text((W - 98, 246), "28 MINUTES", "InterDisplay-Bold.otf", 40, AMBER, P(1561.2, C_JOY + 1), "r", 1.0)
-            Z.zeitstrahl(o, ta, 1562.6, C_JOY + 1, [Z.M("idee", 1562.8), Z.M("flucht", 1563.2, AMBER, sub="ACROSS THE BORDER")], von=Z.FENSTER["lang"][0], bis=Z.FENSTER["lang"][1], balken=(Z.D["idee"], Z.D["flucht"], 1563.2, 1564.6, "1½ YEARS"))
+            Z.faden(o, ta, 1562.4, C_JOY + 1, ["idee", "ballon1", "flug2", "flucht"], zahl="1½ YEARS SINCE THE DECISION", takt=0.25)      # "after a year and a half" ab 1563,0
             if zt < 0.5: o.note("Terrain: Mapzen terrain tiles · roads: today's map · track = straight line between launch and landing site · East / West from today's state borders", P(C_MAP + 0.5, 1562.4, 0.4, 0.3))
             return R.end(o.im if o.used else None, bloom=1.0, fade=fade)
 

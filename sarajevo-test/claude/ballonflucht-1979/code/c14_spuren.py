@@ -350,7 +350,7 @@ class Spuren:
         elif C_OBJ <= ta < C_HOME:
             num("TRAIL 3 OF 3", P(C_OBJ + 0.3, C_HOME - 0.3))
             for i, (tt, s_) in enumerate(((1114.8, "BAROMETER"), (1116.2, "POCKET KNIFE"), (1117.2, "PLIERS"))): o.tag(W3(self.ox[i], -0.035), s_, P(tt, C_PAPER - 0.6), (-70, 0, 70)[i] or 1, -110 - 30 * (i == 1), 22, TEXT)
-            Z.geschichte(o, ta, C_PAPER + 0.1, 1123.7, bisher=[("flug2", "180 M SHORT", C_PAPER + 0.1), ("fund", "BALLOON FOUND", C_PAPER + 0.1)], jetzt=("zeitung", "THE FINDS IN THE NEWSPAPER"), fenster="sommer")
+            Z.faden(o, ta, C_PAPER + 0.1, 1123.7, ["flug2", "fund", "zeitung"], zahl="6 WEEKS SINCE THE FLIGHT", fenster="sommer")      # 4. Juli -> Mitte August = 6 Wochen
         o.note("Office, objects and newspaper page are generic models – not reproductions of the real items, the real page or real people", P(C_OFF + 0.5, C_NOOSE3 - 0.2, 0.4, 0.4) if ta < C_MAP or ta >= C_PILL else 0)
         R.shadow(None); im = R.end(o.im if o.used else None, bloom=0.45, thr=0.93, fade=fade).astype(np.float32)   # wenig Ueberstrahlung (das Papier soll Papier bleiben); leichte Kuehlung des ganzen Bildes (Jaeger kuehl, Gejagte warm)
         return np.clip(im * np.array([0.90, 0.98, 1.07], np.float32), 0, 255).astype(np.uint8)

@@ -322,8 +322,8 @@ class Poessneck:
         label(o, cam, hm.head("guenter"), [("GÜNTER WETZEL", 26, TEXT, 1), ("early 20s", 18, TEXT_DIM, r(488.0)), ("bricklayer", 18, TEXT_DIM, r(489.5))], P(487.4, 493.0))
         label(o, cam, hm.head("petra"), [("PETRA", 24, TEXT, 1), ("his wife", 17, TEXT_DIM, 1)], P(490.9, 493.0), dy=110, dx=150)
         label(o, cam, hm.head("peter", "leise"), [("PETER", 22, TEXT, 1)], P(497.0, 500.2)); label(o, cam, hm.head("guenter", "leise"), [("GÜNTER", 22, TEXT, 1)], P(497.0, 500.2))
-        # Zeitstrahl der Mauer (wie c05): wann sie gebaut wurde, wann sie aufgeht (das weiss der Zuschauer seit c05) – und wo dazwischen dieser Abend liegt
-        Z.zeitstrahl(o, ta, 510.2, 519.9, [Z.M("mauer", 510.5), Z.M("mauerfall", 510.9, TEXT_DIM)], jetzt=(Z.D["idee"], Z.TXT["idee"]), jetzt_sub="THE DECISION: WE'RE GOING", von=1958.0, bis=1993.0)
+        # Der Faden der Fluchtgeschichte beginnt hier (Z.faden): eine einzige Station, die Strecke davor ist noch leer
+        Z.faden(o, ta, 510.2, 519.9, [Z.S("idee", 510.6)])                        # "on March the seventh 1978" ab 510,6
         o.picture("a-schule", ta, 523.8, OUT - 0.2, "r", 560, 230)
         o.note("Staged scene: interior and figures are generic models – not the real rooms or people; seating, clothing and who sat where are assumed", pulse(ta, CUT + 0.5, 509.8) + pulse(ta, 520.4, OUT - 0.3))
         return R.end(o.im if o.used else None, bloom=0.9, thr=0.9, fade=fade)

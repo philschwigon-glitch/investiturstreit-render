@@ -452,7 +452,7 @@ class Folgen:
             n = int(6000 * (0.03 + 0.97 * ramp(ta, 1651.5, 1658.6))); idx = self.order[:n]; x = self.cx[idx] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[idx]); y = self.cy[idx]
             R.draw(R.instances(self.crowd, np.concatenate([np.stack([x, y, np.full(n, 0.03), self.cs[idx]], 1), self.ct[idx]], 1).astype(np.float32)))
             m = idx[::3]; kerzen(self.cx[m] + 0.9 * (ta - C_89) + 0.3 * np.sin(ta * 1.3 + self.cp[m]) + 0.18, self.cy[m])
-            Z.zeitstrahl(o, ta, C_89 + 0.1, 1652.6, [Z.M("mauer", C_89 + 0.2), Z.M("flucht", C_89 + 0.3)], jetzt=(Z.D["flucht"], 1989.75, 1647.4, 1650.6, "1989"), von=1958.0, bis=1993.0)
+            Z.faden(o, ta, C_89 + 0.1, 1652.6, ["mauer", Z.S("flucht", titel="THE ESCAPE"), Z.S("j89", 1648.8, titel="1989", datum="", wert=1989.75)], zahl="10 YEARS LATER", fenster="mauer", start=1)      # "ten years after that night" 1647,2–1648,7
             head("EAST GERMANY · AUTUMN 1989", P(1652.2, C_OPEN + 1), None, TEXT, 34)
             o.note("Generic city street · the crowd is symbolic (not to scale)", P(1652.8, C_OPEN + 1, 0.4, 0.3))
         elif ta < C_ONE:                                                              # ---- die Grenze oeffnet sich
@@ -484,7 +484,7 @@ class Folgen:
             head("DECADES LATER", P(C_END + 0.5, 1677.0, 0.6, 0.8), None, TEXT, 34)
             o.note("Model at the launch clearing, figures generic", P(C_END + 0.6, A1 - 1.6, 0.4, 0.6))
         if 1660.4 <= ta < 1669.2:                                                     # ---- Standard-Zeitstrahl ueber Grenzoeffnung und "ein Land"
-            Z.zeitstrahl(o, ta, 1660.5, 1668.6, [Z.M("mauer", 1660.6), Z.M("flucht", 1660.8), Z.M("mauerfall", 1661.2, AMBER), Z.M("einheit", 1665.2, TEXT)], von=1958.0, bis=1993.0, jetzt=Z.D["mauerfall"] if ta < 1665.2 else None)
+            Z.faden(o, ta, 1660.5, C_ONE + 0.7, ["mauer", Z.S("flucht", titel="THE ESCAPE"), Z.S("mauerfall", 1661.6, titel_ein=1663.4)], zahl=("THE WALL STOOD FOR 28 YEARS", 1663.9), fenster="mauer")      # Datum ab 1660,7; "the border opens" ab 1663,5; endet mit der Deutschlandkarte
             if ta < C_ONE: o.note("Generic model of a border crossing · the crowd is symbolic", P(C_OPEN + 0.3, C_ONE + 1, 0.4, 0.3)) if False else None
         return end()
 

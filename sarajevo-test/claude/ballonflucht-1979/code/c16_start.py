@@ -61,16 +61,14 @@ def schild(o, cam, p3, s, a, dx, dy, size, fill, sub=None, dot=True):
     o.plate((x0 - 12, ty - 0.35 * size - 10, x0 + wd + 12, ty + 0.35 * size + 10), a * 0.85)
     o.tag(p3, s, a, dx, dy, size, fill, sub=sub, dot=dot)
 
-def nacht(o, ta, t0, t1, marken, jetzt):
-    """Zeitstrahl der Nacht (Standard-Zeitstrahl aus zeit.py, Ausschnitt in Stunden): NIGHT OF 15–16 SEPT 1979, Uhrzeiten ungefaehr.
-    Abfahrt "around midnight" und Ankunft "by 1:00" sind gesprochen; der Start gegen 2 Uhr stammt aus der Literatur (Angaben schwanken)."""
-    von, bis = MN - 1.25 * HR, MN + 2.75 * HR
-    xx = Z.zeitstrahl(o, ta, t0, t1, marken, jetzt=jetzt, von=von, bis=bis, texte=[((von + bis) / 2, "NIGHT OF 15–16 SEPT 1979", t0, TEXT)])
-    if xx is None: return
-    a = pulse(ta, t0, t1, 0.6, 0.6)
-    for k in range(-2, 6):                                                          # Striche je halbe Stunde
-        x = xx(MN + 0.5 * k * HR); o.line([(x, 930 - (9 if k % 2 == 0 else 5)), (x, 930)], (104, 116, 138), 2.0 if k % 2 == 0 else 1.5, a * (0.8 if k % 2 == 0 else 0.5))
-    o.text((1590 + 60, 930 - 82), "times approximate", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "r", 0.5, shadow=False)
+def nacht(o, ta, t0, t1, bis):
+    """Die Tafel der Nacht (Z.faden, Ausschnitt in Stunden): NIGHT OF 15–16 SEPTEMBER 1979. bis = 1 (Ankunft ist "jetzt") oder 2 (Abheben).
+    Abfahrt "around midnight" und Ankunft "by 1:00" sind gesprochen; der Start gegen 2 Uhr stammt aus der Literatur (Angaben schwanken),
+    deshalb heissen die Zeiten AROUND … – ohne Sonderzeichen."""
+    st = [Z.S("ab", t0 + 0.3, titel="SET OFF", datum="AROUND MIDNIGHT", wert=MN), Z.S("an", t0 + 0.7, titel="ARRIVAL", datum="BY 1:00", wert=MN + HR),
+          Z.S("auf", t0 + 1.2, titel="LIFT-OFF", datum="AROUND 2:00", wert=MN + 2 * HR)][:bis + 1]
+    Z.faden(o, ta, t0, t1, st, kopf="NIGHT OF 15–16 SEPTEMBER 1979",
+            fenster=(MN - 1.25 * HR, MN + 2.75 * HR, [(MN + 0.5 * k * HR, {0: "MIDNIGHT", 2: "1:00", 4: "2:00"}.get(k)) for k in range(-2, 6)]))
 
 def fig(g, key, x, y, ang, z=0.0, **kw):
     f = I.cast(key, **kw); I.put(g, f, x, y, z, ang); return (x, y, z + float(f.head[2]) + 0.24)
@@ -363,11 +361,11 @@ class Start:
             R.lprog["VP"].write(cam.VP.T.astype("f4").tobytes())
         # ---- Schrift: nur Benennungen
         if tab in ("an", "lausch"):                                                    # Ankunft gegen 1 Uhr (gesprochen), auf dem Zeitstrahl der Nacht
-            nacht(o, ta, C_CLEAR - 0.2, 1279.4, [(MN, "≈ 0:00 · SET OFF", C_CLEAR - 0.1, TEXT_DIM), (MN + HR, "≈ 1:00 · ARRIVAL", 1270.9, AMBER)], MN + HR)
+            nacht(o, ta, C_CLEAR - 0.2, 1279.4, 1)
         if tab == "seile":
             schild(o, cam, (self.T @ np.array([*self.k_frank, 1.0]))[:3], "FRANK, 15", P(1315.7, C_TILT + 0.2), 150, 70, 28, RED)
             if ta > T_LIFT - 0.4:                                                      # Abheben gegen 2 Uhr (Literatur, ungefaehr); die Flugzeit-Uhr laeuft los (weiter in c17)
-                nacht(o, ta, T_LIFT - 0.3, A1 + 9, [(MN, "≈ 0:00 · SET OFF", 0.0, TEXT_DIM), (MN + HR, "≈ 1:00 · ARRIVAL", 0.0, TEXT_DIM), (MN + 2 * HR, "≈ 2:00 · LIFT-OFF", T_LIFT + 0.1, AMBER)], MN + 2 * HR)
+                nacht(o, ta, T_LIFT - 0.3, A1 + 9, 2)
                 uhr(o, float(np.interp(ta, [T_LIFT, T_2000], [0.0, 540.0])), ramp(ta, T_LIFT, T_LIFT + 0.5))
         if tab != "sued":
             note = {"an": "Model · forest: © OpenStreetMap contributors (today) · vehicles, figures and their positions: generic models, assumed", "lausch": "Model · vehicles, figures and their positions: generic models, assumed",

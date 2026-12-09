@@ -414,7 +414,7 @@ class Zweiter(Schnitte):
 
     def over(self, o):
         ta = self.ta
-        Z.geschichte(o, ta, 834.7, 840.6, bisher=[("idee", "THE DECISION", 835.0), ("ballon1", "BALLOON 1 IS SEWN", 835.4)], jetzt=("juni79", "PETER FINDS THE MISTAKE"), oben=["idee"], spannen=[(Z.D["ballon1"] + 0.04, Z.D["juni79"] - 0.04, "≈ BALLOON 2 · MONTHS OF TESTS", 835.9)])
+        Z.faden(o, ta, 834.7, 842.6, ["idee", "ballon1", Z.S("juni79", 836.5, titel_ein=838.5)], zahl=("15 MONTHS SINCE THE DECISION", 836.8))      # "in June 1979" ab 836,5; "he finds the mistake" ab 838,5 (Titel aufs Wort)
 
     def frame(self, t):
         self.ta = t + A0; return Schnitte.frame(self, t)

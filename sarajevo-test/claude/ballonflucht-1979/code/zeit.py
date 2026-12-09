@@ -218,3 +218,111 @@ def geschichte(o, ta, t0, t1, bisher=(), jetzt=None, fenster="lang", takt=0.35, 
         j = (jetzt,) if isinstance(jetzt, str) else tuple(jetzt); jz = (D[j[0]], j[2] if len(j) > 2 else (KURZ.get(j[0]) if fenster == "sommer" else None) or TXT[j[0]]); js = j[1] if len(j) > 1 else EVT.get(j[0])
     if "oben" in kw: kw["oben"] = [TXT.get(k, k) if fenster != "sommer" else KURZ.get(k, TXT.get(k, k)) for k in kw["oben"]]      # Schluessel -> Datumstext
     return zeitstrahl(o, ta, t0, t1, ms, jetzt=jz, von=von, bis=bis, jetzt_sub=js, **kw)
+
+
+# =====================================================================================================================================
+# DER FADEN (Rueckmeldung 7, Block 5: "macht weder Sinn noch ist leicht verstaendlich") – die Tafel, die ab jetzt ueberall steht.
+# Eine Aussage je Einblendung: WO SIND WIR GERADE – UND WIE LANGE LAEUFT DAS SCHON. Regeln (fest, nicht je Szene aendern):
+#   * hoechstens vier Stationen, alle UNTER der Linie, alle gleich gebaut: Titel gross (was geschah), Datum klein darunter
+#   * Vergangenes gedimmt (heller Punkt), die aktuelle Station in Bernstein, groesser, mit Ring; Zukunft wird nie gezeigt
+#   * die Strecke vom Anfang bis jetzt ist gefuellt und waechst mit den Stationen von links nach rechts; darueber EINE Zahl
+#   * Skala nur als feine Striche; beschriftet sind allein die Jahresgrenzen (im Sommer-Ausschnitt die drei Monatsanfaenge)
+#   * dieselben Namen fuer dieselben Ereignisse: THE DECISION -> BALLOON 1 -> BALLOON 2 -> BALLOON 3 (Z.NAME / Z.DAT)
+#   * keine Schrift unter 20 px, nichts ragt aus der Tafel; liegen zwei Stationen dicht, ruecken ihre Texte seitlich auseinander
+#     (der Punkt bleibt am richtigen Tag) – die Lage ist fest und haengt nicht von der Zeit ab, es springt also nichts
+#   * Ungefaehres heisst ungefaehr ("END OF APRIL 1978", "AROUND MIDNIGHT"), kein "≈"
+#
+#     Z.faden(o, ta, t0, t1, stationen, zahl=None, fenster="lang", start=0, kopf=None, y=940, a=1.0, takt=0.4)
+#         stationen  in zeitlicher Folge; die LETZTE ist "jetzt". Je Station: "schluessel" | Z.S(schluessel, ein, titel=…, datum=…,
+#                    titel_ein=…, wert=…, bis=…). ein = Aufnahmezeit, zu der sie erscheint (Vorgabe: nacheinander ab t0 + 0,3 im
+#                    Abstand takt); titel_ein = der Titel kommt spaeter als Punkt und Datum (aufs Wort des Sprechers);
+#                    bis = Ende eines ungefaehren Zeitraums (statt Punkt ein Stueck Strecke, das nach rechts auslaeuft)
+#         zahl       "15 MONTHS SINCE THE DECISION" | ("…", ein) – steht ueber der gefuellten Strecke
+#         start      Index oder Schluessel der Station, bei der die gefuellte Strecke beginnt (Vorgabe: die erste)
+#         kopf       ruhige Kopfzeile statt einer Zahl (c16: "NIGHT OF 15–16 SEPTEMBER 1979")
+#         fenster    "lang" | "sommer" | "mauer" | (von, bis, [(wert, "TEXT" | None), …]) fuer eine eigene Skala (c16: Stunden)
+NAME = dict(mauer="THE WALL IS BUILT", idee="THE DECISION", ballon1="BALLOON 1", juni79="MISTAKE FOUND", flug2="BALLOON 2", fund="FOUND",
+            zeitung="IN THE NEWSPAPER", gewitter="THUNDERSTORM", flucht="BALLOON 3", mauerfall="THE WALL OPENS", einheit="ONE GERMANY")
+DAT = dict(mauer="13 AUG 1961", idee="7 MARCH 1978", ballon1="END OF APRIL 1978", juni79="JUNE 1979", flug2="4 JULY 1979", fund="20 JULY 1979",
+           zeitung="MID-AUGUST 1979", gewitter="15 SEPT 1979", flucht="16 SEPT 1979", mauerfall="9 NOV 1989", einheit="1990")
+F_PAST, F_DATE, F_SCALE = (190, 198, 214), (150, 164, 188), (128, 142, 166)
+
+def S(key, ein=None, titel=None, datum=None, titel_ein=None, wert=None, bis=None):
+    """Eine Station des Fadens (siehe oben). key = Schluessel aus Z.D oder ein freier Name (dann wert=… angeben)."""
+    return dict(key=key, ein=ein, titel=NAME.get(key, key) if titel is None else titel, datum=DAT.get(key, "") if datum is None else datum,
+                titel_ein=titel_ein, wert=D[key] if wert is None else wert, bis=bis)
+
+def _tw(s, fnt, size, sp):
+    f = font(fnt, size); return (sum(f.getlength(ch) for ch in s) + sp * QS * (len(s) - 1)) / QS if s else 0.0
+
+def faden(o, ta, t0, t1, stationen, zahl=None, fenster="lang", start=0, kopf=None, y=940, x0=330, x1=1590, a=1.0, takt=0.4):
+    """Die Tafel "wo sind wir – wie lange schon" (Beschreibung ueber Z.NAME). Rueckgabe: Funktion wert -> x oder None."""
+    ax = a * pulse(ta, t0, t1, 0.5, 0.5)
+    if ax <= 0.004: return None
+    st = [S(s) if isinstance(s, str) else dict(s) for s in stationen]; n = len(st)
+    for i, s in enumerate(st):
+        if s["ein"] is None: s["ein"] = (t0 + 0.3 + takt * i) if i == 0 else max(st[i - 1]["ein"] + takt, t0 + 0.3 + takt * i)
+    if isinstance(fenster, str): von, bis = FENSTER[fenster]; skala = None
+    else: von, bis, skala = fenster
+    span = max(bis - von, 1e-9); xx = lambda v: x0 + (x1 - x0) * (v - von) / span
+    i0 = start if isinstance(start, int) else next(i for i, s in enumerate(st) if s["key"] == start)
+    TS, TN, DS = 26, 32, 20                                                         # Titel vergangen / Titel jetzt / Datum (px bei 1080p)
+    # ---- feste Lage der Texte: mittig unter dem Punkt; wo zwei sich beruehren wuerden, ruecken beide gleich weit auseinander
+    px = [xx(s["wert"]) if s["bis"] is None else (xx(s["wert"]) + xx(s["bis"])) / 2 for s in st]
+    wd = [max(_tw(s["titel"], "Inter-Bold.otf", TN if i == n - 1 else TS, 1.5), _tw(s["datum"], "Inter-SemiBold.otf", DS, 1.0)) for i, s in enumerate(st)]
+    cx = list(px); lo, hi = x0 - 62, x1 + 62; GAP = 34
+    for _ in range(40):
+        for i in range(n): cx[i] = min(max(cx[i], lo + wd[i] / 2), hi - wd[i] / 2)
+        for i in range(n - 1):
+            d = (cx[i] + wd[i] / 2 + GAP) - (cx[i + 1] - wd[i + 1] / 2)
+            if d > 0: cx[i] -= d / 2; cx[i + 1] += d / 2
+    for i in range(n): cx[i] = min(max(cx[i], lo + wd[i] / 2), hi - wd[i] / 2)
+    # ---- Tafel, Linie, Skala
+    o.plate((x0 - 80, y - 106, x1 + 80, y + 100), ax * 0.86)
+    o.line([(x0, y), (x1, y)], (96, 108, 130), 3.0, ax * 0.9)
+    if skala is None:
+        skala = []
+        if span > 4.0:                                                              # Jahrzehnte: Strich je Jahr, Zahl je Jahrzehnt
+            skala = [(float(j), str(j) if j % 10 == 0 else None) for j in range(int(math.ceil(von - 1e-6)), int(math.floor(bis + 1e-6)) + 1)]
+        elif span > 0.4:                                                            # Monate: Strich je Monat, Zahl nur am Jahresanfang
+            for k in range(int(math.ceil(von * 12 - 1e-6)), int(math.floor(bis * 12 + 1e-6)) + 1): skala.append((dez(k // 12, k % 12 + 1, 1), str(k // 12) if k % 12 == 0 else None))
+        else:                                                                       # Wochen: Strich und Name je Monatsanfang
+            for k in range(int(math.ceil(von * 12 - 1e-6)), int(math.floor(bis * 12 + 1e-6)) + 1): skala.append((dez(k // 12, k % 12 + 1, 1), ("JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER")[k % 12]))
+    for v, lab in skala:
+        x = xx(v)
+        if x < x0 - 1 or x > x1 + 1: continue
+        o.line([(x, y - (14 if lab else 7)), (x, y)], F_SCALE, 2.0, ax * (0.95 if lab else 0.55))
+        if lab: o.text((min(max(x, x0 + _tw(lab, "Inter-SemiBold.otf", 20, 1.5) / 2 - 8), x1 + 40 - _tw(lab, "Inter-SemiBold.otf", 20, 1.5) / 2), y - 46), lab, "Inter-SemiBold.otf", 20, F_SCALE, ax, "m", 1.5, shadow=False)
+    # ---- gefuellte Strecke: der Kopf laeuft von Station zu Station und ist bei jeder genau dann, wenn sie erscheint
+    ende = lambda s: xx(s["wert"])
+    xs = [ende(s) for s in st[i0:]]; es = [s["ein"] for s in st[i0:]]; kopf_x = xs[0]
+    for k in range(len(xs) - 1):
+        if ta >= es[k]: kopf_x = xs[k] + (xs[k + 1] - xs[k]) * ease(ramp(ta, es[k], es[k + 1]))
+    if kopf_x > xs[0] + 0.5: o.line([(xs[0], y), (kopf_x, y)], AMBER, 7.0, ax * ramp(ta, es[0], es[0] + 0.3))
+    # ---- Stationen
+    for i, s in enumerate(st):
+        al = ax * ramp(ta, s["ein"], s["ein"] + 0.4); x = xx(s["wert"]); now = i == n - 1
+        if al <= 0.004: continue
+        col = AMBER if now else F_PAST; c2 = (226, 170, 78) if now else F_DATE; ts = TN if now else TS
+        if s["bis"] is not None:                                                    # ungefaehrer Zeitraum: Stueck Strecke, laeuft nach rechts aus
+            xa, xb = x, xx(s["bis"]); g = ease(ramp(ta, s["ein"], s["ein"] + 1.2)); m = 24
+            for k in range(m):
+                u0, u1 = k / m, (k + 1) / m
+                if u0 >= g: break
+                o.line([(xa + (xb - xa) * u0, y), (xa + (xb - xa) * min(u1, g) + 0.6, y)], col, 9.0, al * min(1.0, 3.2 * (1 - u0)))
+            o.line([(cx[i], y + 6), (cx[i], y + 16)], col, 3.0, al)
+        else:
+            o.line([(x, y), (x, y + 16)], col, 3.0, al)
+            if now: o.dot((x, y), 17.0, AMBER, al * 0.22); o.dot((x, y), 10.0, AMBER, al); o.dot((x, y), 3.6, (20, 26, 38), al)
+            else: o.dot((x, y), 8.5, (14, 19, 30), al); o.dot((x, y), 6.0, F_PAST, al)
+        at = al if s["titel_ein"] is None else ax * ramp(ta, s["titel_ein"], s["titel_ein"] + 0.4)
+        o.text((cx[i], y + 24), s["titel"], "Inter-Bold.otf", ts, col, at, "m", 1.5)
+        o.text((cx[i], y + 24 + TN + 6), s["datum"], "Inter-SemiBold.otf", DS, c2, al, "m", 1.0)
+    # ---- die eine Zahl ueber der Strecke (oder eine ruhige Kopfzeile)
+    if zahl:
+        zt, ze = (zahl, st[-1]["ein"] + 0.3) if isinstance(zahl, str) else zahl; w = _tw(zt, "Inter-Bold.otf", 24, 2.0)
+        xm = min(max((xs[0] + xs[-1]) / 2, lo + w / 2), hi - w / 2)
+        o.text((xm, y - 90), zt, "Inter-Bold.otf", 24, AMBER, ax * ramp(ta, ze, ze + 0.5), "m", 2.0)
+    elif kopf:
+        o.text((x0 - 50, y - 90), kopf, "Inter-Bold.otf", 22, F_PAST, ax, "l", 2.0)
+    return xx

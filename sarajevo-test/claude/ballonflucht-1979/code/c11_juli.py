@@ -167,7 +167,7 @@ class Juli(Schnitte):
 
     def over(self, o):
         ta = self.ta
-        Z.geschichte(o, ta, 862.6, 868.2, bisher=[("idee", "THE DECISION", 862.6), ("ballon1", "BALLOON 1 IS SEWN", 862.6)], jetzt=("flug2", "FLIGHT WITH BALLOON 2"), oben=["idee"], spannen=[(Z.D["ballon1"] + 0.04, Z.D["juni79"] - 0.04, "≈ BALLOON 2 · MONTHS OF TESTS", 862.6)])
+        Z.faden(o, ta, 862.6, 868.2, ["idee", "ballon1", Z.S("flug2", 863.7)], zahl="16 MONTHS SINCE THE DECISION")      # "July the fourth": 7. Maerz 1978 -> 4. Juli 1979 = knapp 16 Monate
 
     def frame(self, t):
         self.ta = t + A0; return Schnitte.frame(self, t)

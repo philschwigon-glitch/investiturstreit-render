@@ -245,8 +245,7 @@ class Fund:
                 for h_, tgt in zip(self.torch, ((-3.0, -2.4, 0.9), (-1.4, -2.2, 0.8))): R.draw(self.cone, cone_M(h_, tgt, 0.75), alpha=0.13, lit=0)
             else:
                 head("180 M FROM THE BORDER", P(1014.1, 1018.2, 0.4, 0.5))
-            Z.zeitstrahl(o, ta, 1018.5, C_KNOW - 0.3, [Z.M("flug2", 1018.6, sub="180 M SHORT", kurz=True), Z.M("fund", 1021.8, AMBER, sub="BALLOON FOUND", kurz=True)], von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1],
-                         jetzt=(Z.D["flug2"], Z.D["fund"], 1018.8, 1021.7), spannen=[(Z.D["flug2"], Z.D["fund"], "MORE THAN TWO WEEKS", 1019.2)])
+            Z.faden(o, ta, 1018.5, C_COPS, [Z.S("flug2", 1018.8), Z.S("fund", 1021.9)], zahl=("16 DAYS LATER", 1022.3), fenster="sommer")      # die Strecke waechst waehrend "for more than two weeks nothing happens"; endet mit dem Schnitt zu den Polizisten
             o.note("Symbolic scene: forest, heap of fabric, vehicle and figures are generic models – not the real place or people", P(C_HEAP + 0.6, C_KNOW - 0.4, 0.4, 0.4))
             return end()
         if ta < C_GO:                                                                 # ---- die Suche: Kreise ueber das ganze Land

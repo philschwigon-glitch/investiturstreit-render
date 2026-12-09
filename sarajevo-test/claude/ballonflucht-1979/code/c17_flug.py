@@ -358,7 +358,7 @@ class Flug:
             o.note("Position and size of the hole are assumed · figures: generic models", P(C_HOLE + 0.5, C_FALL + 1, 0.4, 0.4))
         elif tc < S3:
             meter(P(C_FALL + 0.3, C_CRASH + 1) * (1 - ramp(tc, S1 - 0.9, S1 - 0.2)), RED)
-            Z.zeitstrahl(o, ta, C_JULY + 0.1, C_CRASH + 1, a=1 - ramp(tc, S1 - 0.7, S1 - 0.1), marken=[Z.M("flug2", C_JULY + 0.3, sub="BALLOON 2 · 180 M SHORT", kurz=True)], von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1], jetzt=(Z.D["flucht"], Z.KURZ["flucht"]), jetzt_sub="BALLOON 3")
+            Z.faden(o, ta, C_JULY + 0.6, C_CRASH + 1, [Z.S("flug2", 1423.6, titel="BALLOON 2: 180 M SHORT"), Z.S("flucht", 1424.8)], fenster="sommer", a=1 - ramp(tc, S1 - 0.7, S1 - 0.1))      # "in July" ab 1423,7
             o.note("Altitude between the stated values is assumed · flight time shown compressed · figures: generic models" if tc < S1 else "What happened on the platform during the fall is not documented – postures, the sagging envelope and the rate of descent are assumed · figures: generic models", P(C_FALL + 0.5, C_CRASH + 1, 0.4, 0.4))
         else:
             if tc >= LINE_C: zahl("28 MINUTES", "IN THE AIR", P(C_CRASH + 0.2, A1 + 1), AMBER)

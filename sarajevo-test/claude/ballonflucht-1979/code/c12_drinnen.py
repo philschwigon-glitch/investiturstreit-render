@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
 import innen as I
 from d_gemein import blende, heap, tree_geo
-from c04_grenze import TREE, KY, XE, patches, Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
+from c04_grenze import TREE, KY, XE, XW, patches, Grenze, X_ZONE0, X_ZONE1, X_SIG, X_TOWER, X_DOG, X_SAND, X_MINE0, X_MINE1, X_LAST, YW
 
 A0, A1 = 923.3, 993.0
 C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 986.3
@@ -197,6 +197,10 @@ class Drinnen:
             f |= ((x - self.HP[0]) / 9.5) ** 2 + ((y - self.HP[1]) / 7.0) ** 2 < 1.0                                # Huelle
             f |= np.hypot(x - (X_TOWER - 8.0), y - (GY0 - 8.0)) < 16.0                                              # Posten am Turm, Kamera davor
             f |= np.hypot(x - FX, y - FY) < 5.0
+            f |= (np.abs(x - FX - 1.0) < 5.5) & (y > FY - 24.0) & (y < FY)                                        # Blick aus der Luft (von Sueden, flach) auf die Familie
+            f |= (np.abs(x - FX + 5.0) < 6.0) & (np.abs(y - FY - 4.5) < 7.5)                                      # Kamera hinter der Familie (Blick nach Norden)
+            ax, ay, bx, by = 300.0, 175.0, 440.0, 30.0; u = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+            f |= np.hypot(x - ax - u * (bx - ax), y - ay - u * (by - ay)) < 9.0                                   # Blick von der Landestelle auf das Dorf im Sperrgebiet
             return f
         def streu(x0, x1, rho):
             n = int((x1 - x0) * P2 * rho); return rng.uniform(x0, x1, n), rng.uniform(-YW, YW, n)
@@ -218,7 +222,7 @@ class Drinnen:
             vor = ok & (d <= 0) & (d > -9.0) & (rng.uniform(0, 1, len(x)) < 0.26 * np.exp(d / 3.2)); n = int(vor.sum())    # Jungwuchs und Straeucher vor dem Rand
             setze(x[vor], y[vor], rng.uniform(1.2, 4.2, n), np.where(rng.uniform(0, 1, n) < 0.4, 3, 2))
         # (2) Sperrgebiet: die Felder aus c04 aufforsten (gleiche Baeume, gleiche Dichte wie dort -> kein Muster), Wiesen bleiben
-        x, y = streu(345.0, 1150.0, 0.024); d, pt = tiefe(x, y); m = (d > 0) & ((pt < 0.15) | (((x - 445) / 150.0) ** 2 + (y / 125.0) ** 2 < 1.0 + 0.25 * pt)); x, y, d = x[m], y[m], d[m]; n = len(x)
+        x, y = streu(345.0, 1150.0, 0.024); d, pt = tiefe(x, y); m = (d > 0) & ~frei(x, y) & ((pt < 0.15) | (((x - 445) / 150.0) ** 2 + (y / 125.0) ** 2 < 1.0 + 0.25 * pt)); x, y, d = x[m], y[m], d[m]; n = len(x)
         h = rng.uniform(11, 19, n) * (1 - 0.40 * (1 - sm(d / 13.0)) * rng.uniform(0.3, 1.0, n)); v = rng.uniform(0, 1, n)
         setze(x, y, h, np.where(v < 0.30, 1, np.where(v > 0.93, 2, 0)), rng.uniform(0.75, 1.25, (n, 1)) * np.stack([rng.uniform(0.9, 1.1, n), np.ones(n), rng.uniform(0.9, 1.15, n)], 1))
         # (3) Beimischung im ganzen nahen Wald (auch zwischen den Baeumen aus c04): Unterwuchs, schlanke Fichten, am Wiesenrand Laubgehoelz
@@ -226,6 +230,10 @@ class Drinnen:
         m = (d > -6.0) & ~frei(x, y) & (u < (1.0 - 0.8 * sm((x - 345) / 440.0)) * np.where(d > 0, 1.0, 0.5 * np.exp(d / 3.0))); x, y, d = x[m], y[m], d[m]; n = len(x)
         v = rng.uniform(0, 1, n); aussen = d <= 4.0
         k = np.where(aussen, np.where(v < 0.45, 3, 2), np.where(v < 0.45, 1, 2)); h = np.where(k == 1, rng.uniform(12, 20, n), rng.uniform(2.0, 6.5, n)); setze(x, y, h, k)
+        # (3b) vor dem letzten Zaun (zwischen Zaun und Grenzlinie): niedriges Gestruepp in Flecken – nie so hoch, dass es Zaun oder Grenzlinie verdeckt
+        x, y = streu(6.0, 53.0, 0.05); n2 = s(y, 6, 1.0) * np.sin(x * 0.11) + 0.7 * s(y, 15, 0.4) + 0.5 * np.sin(x * 0.23 + y * 11 * KY)
+        m = rng.uniform(0, 1, len(x)) < 0.9 * sm((n2 - 0.1) / 0.9) + 0.04; x, y = x[m], y[m]; n = len(x)
+        setze(x, y, np.minimum(rng.uniform(0.7, 3.6, n), 0.07 * x + 0.5), np.where(rng.uniform(0, 1, n) < 0.55, 3, 2))
         X, Y, H, K, T = (np.concatenate(a) for a in (X, Y, H, K, T)); I_ = np.concatenate([np.stack([X, Y, np.zeros_like(X), H], 1), T], 1).astype(np.float32)
         col = np.array(TREE); st = (0.16, 0.13, 0.11); geos = []
         geos.append(tree_geo())
@@ -248,7 +256,7 @@ class Drinnen:
         r2 = np.random.default_rng(12); ja = []
         while len(ja) < 46:
             x, y = r2.uniform(229.0, 252.0), FY - 10.0 - 58.0 * r2.uniform() ** 1.6
-            if abs(y - FY) < 4.0 or (x - self.HP[0]) ** 2 + (y - self.HP[1]) ** 2 < 64.0: continue
+            if (abs(x - FX - 1.0) < 5.5 and y > FY - 18.0) or (x - self.HP[0]) ** 2 + (y - self.HP[1]) ** 2 < 64.0: continue
             ja.append([x, y, 0.0, r2.uniform(1.6, 3.6), *(r2.uniform(0.8, 1.15) * np.array([r2.uniform(0.9, 1.1), 1, r2.uniform(0.9, 1.15)]))])
         self.jung = R.mesh(tree_geo(), np.array(ja, np.float32))
 

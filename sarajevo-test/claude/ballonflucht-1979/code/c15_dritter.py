@@ -120,7 +120,7 @@ def laden():
     g.box((-0.10, y0_, TUER_H), (0.0, y1_, h), wl)                                       # Sturz
     for yy in (y0_ - 0.07, y1_): g.box((-0.10, yy, 0.0), (0.03, yy + 0.07, TUER_H + 0.07), I.WOOD_D)                                       # Zarge
     g.box((-0.10, y0_ - 0.07, TUER_H), (0.03, y1_ + 0.07, TUER_H + 0.07), I.WOOD_D)
-    g.box((-2.4, 0.42, -0.3), (-0.10, 2.3, 0.0), (0.21, 0.21, 0.23), 0.05)               # Gehweg vor der Tuer (nur so gross, wie man ihn durch die Tuer sieht)
+    g.quads([[(-2.2, 2.4, -0.005), (-0.10, 0.45, -0.005), (-0.10, 2.4, -0.005), (-2.2, 4.4, -0.005)]], (0.21, 0.21, 0.23), 0.05)   # Gehweg vor der Tuer: nur das Stueck, das man durch die Tuer sieht (schraeg nach Nordwesten)
     I.rbox(g, (1.20, 1.95, 0.0), (4.30, 2.50, 0.90), I.WOOD, 0.02); I.rbox(g, (1.14, 1.89, 0.885), (4.36, 2.56, 0.94), I.WOOD_L, 0.015)      # Ladentisch mit Platte
     for x in (0.95, 2.05, 3.15, 4.25): I.rbox(g, (x - 0.03, d - 0.46, 0.0), (x + 0.03, d - 0.02, 2.25), I.WOOD_D, 0.008)                     # Regal: Wangen
     for z in (0.28, 0.80, 1.32, 1.84): I.rbox(g, (0.93, d - 0.45, z - 0.045), (4.27, d - 0.03, z), I.WOOD_D, 0.008)                          # Boeden
@@ -443,8 +443,8 @@ class Dritter:
         else:
             o.tag(self.kg, "GÜNTER", P(C_SEW + 0.4, 1196.6), -150, -80, 24, TEXT)
             o.text((W / 2, 948), "MORE THAN 6 KM OF THREAD", "Inter-Bold.otf", 30, AMBER, P(1200.9, 1203.6), "m", 3.0)
-            # Zeitstrahl: wo sind wir? Nach dem Fund (20. Juli) und der Zeitungsseite (Mitte August); die Jetzt-Marke wandert in den Spaetsommer
-            Z.zeitstrahl(o, ta, 1193.0, 1200.4, [Z.M("fund", 1193.3, sub="BALLOON FOUND", kurz=True), Z.M("zeitung", 1193.8, sub="IN THE NEWSPAPER", kurz=True)], jetzt=(Z.D["juli_e"], Z.dez(1979, 9, 8), 1194.6, 1199.6, "AUGUST – SEPTEMBER"), jetzt_sub="BALLOON 3 IS SEWN", von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1])
+            # Faden: nach Ballon 2 (4. Juli) wird jetzt Ballon 3 genaeht – ohne belegtes Datum, deshalb ein auslaufendes Stueck Strecke (LATE SUMMER) statt eines Punktes
+            Z.faden(o, ta, 1193.0, 1200.4, ["flug2", Z.S("naehen3", 1194.0, titel="SEWING BALLOON 3", datum="LATE SUMMER 1979", wert=Z.D["juli_e"], bis=Z.dez(1979, 9, 12))], fenster="sommer")
         if not (1192.8 < ta < 1200.8): o.note("Attic, sewing machine and figure are generic models – not the real room or person · fabric colours assumed", P((C_LAST if last else 1200.8) - 0.3, (C_PACK if last else C_BAL) + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 
@@ -513,7 +513,7 @@ class Dritter:
         self._rauch(ta, wind)
         q = cam.px((0, 150, 24)); a = wind * P(1239.8, 1243.4)
         if q and a > 0: o.text((min(max(q[0], 140), W - 140), max(q[1] - 40, 70)), "NORTH", "Inter-Bold.otf", 22, AMBER, a, "m", 4.0)
-        Z.zeitstrahl(o, ta, 1236.2, 1243.2, [Z.M("fund", 1236.2, sub="BALLOON FOUND", kurz=True), Z.M("zeitung", 1236.2, sub="IN THE NEWSPAPER", kurz=True)], jetzt=(Z.D["zeitung"] + 0.065, Z.D["gewitter"], 1236.3, 1237.6, "15 SEPTEMBER"), jetzt_sub="WIND FROM THE NORTH", von=Z.FENSTER["sommer"][0], bis=Z.FENSTER["sommer"][1])
+        Z.faden(o, ta, 1236.2, 1243.2, ["flug2", "fund", "zeitung", "gewitter"], zahl="10 WEEKS SINCE THE FLIGHT", fenster="sommer", takt=0.3)      # 4. Juli -> 15. September = gut 10 Wochen
         if ta > 1243.4: o.note("House and figures are generic models · storm and wind streaks are schematic", P(1243.4, C_LAST + 0.3, 0.4, 0.4))
         return R.end(o.im if o.used else None, bloom=1.0, thr=0.85)
 

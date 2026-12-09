@@ -499,6 +499,25 @@ class Erster:
             setattr(self, mesh_, R.instances(getattr(self, mesh_), getattr(self, key_)[keep])); print("Sichtschneise %s: %d Baeume entfernt" % (name_, int((~keep).sum())), flush=True)
         uu = np.linspace(0, 1, 90); self.sign = R.lines(np.stack([cx - 0.090 + 0.088 * uu, cy - 0.026 + 0.008 * np.sin(uu * 38) * (0.4 + 0.6 * np.sin(uu * 7.0) ** 2) + 0.004 * uu, np.full(90, zl)], 1))   # Unterschrift: nur ein Schnoerkel, kein lesbarer Name
 
+        self.bord_p, self.bord_dy = self.grenz_anker(self.k, lambda t: self.cam_shot("karte", t), 663.6, C_CLEAR + 0.25, (0.62, 0.30))       # braucht cam_shot: erst am Ende
+
+    @staticmethod
+    def grenz_anker(k, camfn, t0, t1, want, halb=100.0):
+        """Fester Platz fuer eine Beschriftung der Grenze -> (Weltpunkt, Abstand nach oben in px). Der Punkt bleibt ueber die ganze
+        Einblendzeit im Bild (mit Rand) und liegt nahe der Bildstelle want (Anteil von W, H); bevorzugt wird ein Stueck, an dem die Linie
+        unter der Schrift flach laeuft, und der Abstand ist so gross, dass die Schrift (halbe Breite halb) die Linie nie beruehrt.
+        Einmal im __init__ bestimmt – die Schrift laeuft dann nur noch weich mit der Kamera mit, sie wechselt den Punkt nie."""
+        P = np.concatenate([np.asarray(L, np.float64)[::4] for L in k.um.grenze_pts]); cams = [camfn(t) for t in np.linspace(t0, t1, 9)]; Q = []
+        for c in cams:
+            X = np.concatenate([P[:, :2], P[:, 2:3] * k.zs(c), np.ones((len(P), 1))], 1) @ c.VP.T; w = np.where(X[:, 3] > 1e-6, X[:, 3], np.nan)
+            Q.append(np.stack([(X[:, 0] / w + 1) / 2 * W, (1 - X[:, 1] / w) / 2 * H], 1))
+        Q = np.array(Q); ok = np.all(np.isfinite(Q).all(2) & (Q[:, :, 0] > 240) & (Q[:, :, 0] < W - 240) & (Q[:, :, 1] > 170) & (Q[:, :, 1] < H - 120), 0); best = None
+        for i in np.nonzero(ok)[0]:
+            hoch = max(float(np.nanmax(np.where(np.abs(q[:, 0] - q[i, 0]) < halb, q[i, 1] - q[:, 1], 0.0))) for q in Q)       # so weit steigt die Linie neben dem Punkt ueber ihn
+            e = float(((Q[:, i, 0] - want[0] * W) ** 2 + (Q[:, i, 1] - want[1] * H) ** 2).mean()) + (6.0 * hoch) ** 2
+            if best is None or e < best[0]: best = (e, P[i].copy(), hoch + 30.0)
+        return (best[1], best[2]) if best else (np.array(k.bp, float), 34.0)
+
     # ------------------------------------------------------------------ Bewegungen
     @staticmethod
     def car_x(ta):
@@ -603,7 +622,7 @@ class Erster:
             R.draw(self.pedal, glow=G(645.2, 646.8, 0.6)); R.draw(self.wheel, Mw)
             if two:
                 R.draw(self.heap, Mh, glow=G(654.4, C_LOAD, 0.16))
-                Z.geschichte(o, ta, 650.4, C_LOAD + 0.1, bisher=[("idee", "THE DECISION", 650.8)], jetzt="ballon1")      # Monate 1978–79 statt Jahrzehnte: sieben Wochen nach dem Entschluss
+                Z.faden(o, ta, 650.4, C_LOAD + 0.1, ["idee", Z.S("ballon1", 653.3)], zahl="7 WEEKS SINCE THE DECISION")      # "by the end of April" ab 653,4; 7. Maerz -> Ende April = 7 Wochen
             else:
                 mp = self.mach_p; o.tag((mp[0], mp[1], mp[2] + 0.28), "SEWING MACHINE · 40 YEARS OLD", pulse(ta, 643.6, C_NIGHT), 90, -110, 22)
                 o.tag((2.2, 1.68, 0.05), "FOOT PEDAL", pulse(ta, 645.3, C_NIGHT), 110, 60, 22, AMBER)
@@ -623,12 +642,15 @@ class Erster:
         elif name == "karte":                                                        # ---- Uebersicht: die Lichtung, 10 km vor der Grenze
             k.draw(cam, ta, glow=0.2); zs = k.zs(cam); self.fern.draw(cam, ta, fern=True); sp = self.spot3
             R.line(self.L10, (1.0, 0.92, 0.74), 2.4, ramp(ta, 663.4, 664.0), 1.6, to=ramp(ta, 663.6, 665.4), dash=350.0, depth=False)
-            k.um.labels(o, cam, only=("Pößneck",), big=("Pößneck",), zs=zs)
+            tw = k.um.towns["Pößneck"]; q = cam.px((tw[0], tw[1], tw[2] * zs))          # wie um.labels, aber zum Bildrand hin weich aus (um.labels schaltet 60 px vor dem Rand hart ab)
+            if q: o.text((q[0], q[1] - 30), "PÖSSNECK", "Inter-Bold.otf", 30, AMBER, 1 - ramp(q[1], H - 230, H - 90), "m", 2.0)
             o.tag((sp[0], sp[1], sp[2] * zs), "FOREST CLEARING", pulse(ta, 663.3, C_CLEAR + 0.2), -150, -70, 26, AMBER, sub="exact spot not known")
             q = cam.px(((sp[0] + k.bp[0]) / 2, (sp[1] + k.bp[1]) / 2, sp[2] * zs))
             if q: o.text((q[0] + 22, q[1] - 14), "10 KM", "Inter-Bold.otf", 26, TEXT, pulse(ta, 664.6, C_CLEAR + 0.2), "l", 2.0)
-            qb = k.grenzpunkt(cam, (0.62, 0.30))
-            if qb: o.text((qb[0], qb[1]), "THE BORDER", "Inter-Bold.otf", 20, RED, pulse(ta, 663.6, C_CLEAR + 0.2), "m", 3.0)
+            # "THE BORDER" haengt an EINEM festen Punkt der Grenze (Rueckmeldung 7, 3:40: das Wort sprang – k.grenzpunkt waehlt je Bild den
+            # Grenzpunkt, der einer Bildstelle am naechsten liegt, und wechselte waehrend der Kamerafahrt von Stuetzpunkt zu Stuetzpunkt).
+            qb = cam.px((self.bord_p[0], self.bord_p[1], self.bord_p[2] * zs))
+            if qb: o.text((qb[0], qb[1] - self.bord_dy), "THE BORDER", "Inter-Bold.otf", 20, RED, pulse(ta, 663.6, C_CLEAR + 0.2), "m", 3.0)
             o.note(NOTE_MAP + " · test site not documented – shown 10 km from the border, as told", pulse(ta, C_KARTE, C_CLEAR))
         elif name == "lichtung":                                                     # ---- Lichtung: die Huelle bleibt liegen
             burn = pulse(ta, 669.4, C_QUARRY + 0.3, 0.5, 0.3) * flick
@@ -747,7 +769,9 @@ class Erster:
                 if a_ <= 0: continue
                 R.line(self.Lvier[i_], (1.0, 0.72, 0.30) if i_ % 2 == 0 else (1.0, 0.93, 0.78), 4.2, a_, 1.7 + 1.0 * pulse(ta, t0, t0 + 0.8, 0.15, 0.5), to=ramp(ta, t0, t0 + 0.36), depth=False)
                 R.line(self.vier_t[i_], (1.0, 0.95, 0.85), 2.4, ramp(ta, t0 + 0.30, t0 + 0.42), 1.6, depth=False)
-            k.um.labels(o, cam, only=("Pößneck", "Leipzig", "Berlin"), big=("Pößneck", "Leipzig"), zs=zs)
+            for nm_, hot in (("Pößneck", True), ("Leipzig", True), ("Berlin", False)):   # wie um.labels, aber am Bildrand weich ein/aus (um.labels schaltet am Rand hart: "BERLIN" ploppte oben auf und wieder weg)
+                tw = k.um.towns[nm_]; q = cam.px((tw[0], tw[1], tw[2] * zs))
+                if q: o.text((q[0], q[1] - (30 if hot else 24)), nm_.upper(), "Inter-Bold.otf", 30 if hot else 22, AMBER if hot else TEXT, (1.0 if hot else 0.8) * ramp(q[1], 30, 70) * (1 - ramp(q[1], H - 100, H - 60)) * ramp(q[0], 20, 60) * (1 - ramp(q[0], W - 60, W - 20)), "m", 2.0)
             q = cam.px((orte.LEIPZIG[0], orte.LEIPZIG[1], 120.0 * zs))
             if q: o.text((q[0] + 96, q[1] - 31), "160 KM", "Inter-Bold.otf", 24, TEXT, pulse(ta, 740.4, C_SAIL + 0.2), "l", 2.0)
             q = cam.px(((orte.PN[0] + k.bp[0]) / 2, (orte.PN[1] + k.bp[1]) / 2, 400.0 * zs))

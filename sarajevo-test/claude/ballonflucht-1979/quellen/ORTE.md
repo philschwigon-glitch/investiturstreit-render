@@ -27,3 +27,25 @@ Berliner Zeitung „Die Hunde der Grenzer“ (Hundelaufanlage: 5 m Leine an 100 
 - 1976: SM-70 an 248 km, Erdminen an 491 km; rund 1,3 Mio. Minen bis in die 1980er. Beides zusammen an einer Stelle ist eine
   Zusammenschau (steht so im Bild).
 - Nicht belegt, angenommen: Höhe des Laufseils, Hundehütte, Lage der Posten.
+
+## Stoffkäufe für den dritten Ballon – ganze DDR oder nur der Süden? (Recherche 9.12.2026, zu c15 19:30–19:48)
+Ergebnis: Kein Beleg für „nur im Süden“. Die Quellen sagen übereinstimmend „verteilt über das ganze Land“, nennen aber fast
+keine einzelnen Orte. Die Karte in `c15` (Punkte sinnbildlich über die ganze DDR, benannt nur Gera) bleibt deshalb unverändert.
+- en.wikipedia.org/wiki/East_German_balloon_escape (selbst gelesen; Beleg dort: Dornberg, „The Freedom Balloon“, Popular Mechanics,
+  Feb. 1980, S. 100–103): „They needed 1,250 square metres of taffeta and purchased the material, in various colours and patterns,
+  all over the country in order to escape suspicion.“ Keine Orte für den dritten Ballon; für die früheren: Gera, Leipzig (Kaufhaus),
+  erfolglos Rudolstadt, Saalfeld, Jena.
+- ballonflucht.de/en/ballon-3.html (Seite von Günter Wetzel; nur als Suchauszug gelesen): man habe befürchtet, die Läden müssten
+  große Käufe melden – „For this reason we purchased only small quantities of fabric at a time.“ Keine Ortsnamen im Auszug.
+- bundesarchiv.de/themen-entdecken/online-entdecken/themenbeitraege/spektakulaere-fluchtversuche/ (nur Suchauszug): Material „in
+  vielen kleinen Posten“; „zum Teil weite Wege“ für die schwer erhältlichen Stoffe Regenschirmseide und Zeltnylon.
+- museum.bayern/sammlung/geschichten/peter-strelzyk-und-guenter-wetzel.html (nur Suchauszug, Wortlaut nicht geprüft): Stoffbahnen
+  an verschiedenen Orten in der ganzen DDR gekauft, um nicht aufzufallen.
+- stasi-mediathek.de, „Schlussfolgerungen aus der Ballonflucht zweier Familien aus Pößneck“ (BArch, MfS, BV Gera, AOP, Nr. 564/83,
+  Bl. 138–140; nur ein Suchauszug, in einer zweiten Suche nicht wiedergefunden – vor Verwendung am Blatt prüfen): „in über 100 Orten
+  der DDR 1250 m² Stoff gekauft, so u. a. im Konsument-Warenhaus Gera für 2400.- M“.
+- stol.it (siehe oben; Suchauszug): Hülle aus Regenschirmseide, Taft, Zeltnylon und Bettinlett; die letzten Bahnen aus Jena.
+Einzeln genannt sind damit nur Gera und Jena (beide in der Karte unter den ersten Punkten); alle übrigen Punkte bleiben Sinnbild.
+Nicht erreichbar aus dieser Sitzung (Netzfreigabe fehlt): de.wikipedia.org, bundesarchiv.de, stasi-mediathek.de, museum.bayern,
+ballonflucht.de, web.de – die Auszüge oben stammen aus der Websuche, nicht von den Seiten selbst.
+Nebenbefund: Der Sprecher sagt „bed sheets“; die Quellen nennen Bettinlett (Inlettstoff), nicht Bettlaken.
