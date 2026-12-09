@@ -221,3 +221,9 @@ Abschnitt 1 und der Vorab-Stelle 8:00–8:40 direkt 4K; Ton kommt danach unter d
 Block 7 (9.12.): rote Grenzlinie nie mehr mit `depth=False` in 3D-Szenen – sie lag sonst VOR Turm, Masten, Baeumen. Stattdessen
 `R.line(..., depth="vorn"[, vor=0.5])`: Tiefenpruefung mit Vorhalt (Standard 1,2 % der Entfernung fuer Nahszenen; `vor=0.5` fuer Landschaften,
 damit ferne Hoehenzuege die Linie nicht zerstueckeln). Umgestellt: c00, c05, c11, c16, c17, c18, c19, umland, f_gemein. Reine Kartenaufsichten (c01) unveraendert.
+
+4K-Lauf (9.12., nach Freigabe von Abschnitt 1 und der Vorab-Stelle c12): Vast-Instanz 64955071 (Label ballonflucht-4k, SCALE=2, PAR 7,
+ZIEL `vast-ergebnis-4k`, Stand 6c5b2d9). `vast-lauf.sh` stueckelt Dateien > 95 MB verlustfrei in `<name>.teilNN.mp4` – lokal mit
+`ffmpeg -f concat -c copy` wieder zusammensetzen, dann `schnittfassung.py`. Nach dem Lauf Instanz loeschen. c11: Huelle blendet einschichtig
+aus (Flimmern 7:38 war doppelte Transparenz, kein Aufloesungsproblem). c12: Rodung mit Stuempfen/Aufwuchs, junge Baeume vor dem letzten Zaun
+(Annahme; Auftrag des Nutzers: "so nah an das, wie du es am ehesten vermutest"). Ton kommt danach unter die 4K-Fassung.
