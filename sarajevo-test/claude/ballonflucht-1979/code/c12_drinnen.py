@@ -235,6 +235,11 @@ class Drinnen:
         x, y = streu(6.0, 53.0, 0.05); n2 = s(y, 6, 1.0) * np.sin(x * 0.11) + 0.7 * s(y, 15, 0.4) + 0.5 * np.sin(x * 0.23 + y * 11 * KY)
         m = rng.uniform(0, 1, len(x)) < 0.9 * sm((n2 - 0.1) / 0.9) + 0.04; x, y = x[m], y[m]; n = len(x)
         setze(x, y, np.minimum(rng.uniform(0.7, 3.6, n), 0.07 * x + 0.5), np.where(rng.uniform(0, 1, n) < 0.55, 3, 2))
+        # (3b2) Vorgelagertes Hoheitsgebiet (zwischen letztem Zaun und Grenzlinie): wurde selten gepflegt und wuchs zu – einzelne junge Birken und
+        # Fichten in Gruppen (Annahme, nicht belegt). Abstand zum Zaun, damit er frei steht.
+        x, y = streu(4.0, 50.0, 0.012); n2 = s(y, 4, 2.1) * np.sin(x * 0.13 + 1.2) + 0.7 * s(y, 10, 0.9)
+        m = rng.uniform(0, 1, len(x)) < 0.75 * sm((n2 - 0.15) / 0.8) + 0.05; x, y = x[m], y[m]; n = len(x)
+        setze(x, y, rng.uniform(3.5, 8.0, n) * (0.6 + 0.4 * sm((50.0 - x) / 20.0)), np.where(rng.uniform(0, 1, n) < 0.5, 3, np.where(rng.uniform(0, 1, n) < 0.5, 1, 0)))
         # (3c) Geruempel der Rodung (Rueckmeldung 7, Block 8 – historisch genauer): Das Sicht- und Schussfeld war abgeholzt, aber keine Wiese.
         # Wirklich kahl (gepfluegt/gespritzt) waren nur Kontrollstreifen, Kolonnenweg und der Minenstreifen zwischen den Zaeunen. Dazwischen:
         # Baumstuempfe, Stockausschlag, niedriges Gebuesch, vereinzelt Jungfichten – alles unter Zaunhoehe. (Die Breite der Schneise ist im
