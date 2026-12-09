@@ -23,3 +23,11 @@ Stueck 01 (7bd3980, alte Abstiegsbahn): 225 Kacheln, fast alle auf der Menge wae
 dort versagt der Bewegungsausgleich (Parallaxe vieler kleiner Figuren) und/oder es ruckelt (Q5). Im Nachfolger 76c3eed
 bei 4-6 s nur 11 Kacheln, dichte Menge bei 8-10 s ruhig. Nach Schritt 4 (Bahn) erneut pruefen.
 Erste Fassung (44a7ece) zaehlte Registrierungsfehler an Kanten mit (18 % auf flimmerfreier Kunstfolge) - Werte von dort ungueltig.
+
+REFERENZMASS (Regie zu 2ea9f16): werkzeug/flimmer_ref.py, Normalrender 76c3eed gegen denselben Stand mit 16 Abtastungen je Bild
+(Vast, Stuecke von 2 s), ohne Bewegungsausgleich, SCHWELLE 6, Kachel 64:
+52-54 s  schlimmste Kachel 10.58 % bei x 704, y 512 | Kacheln ueber 3 %: 45 von 480 | Mittel 1.260 %   (innerer Bezirk, Hallen links)
+64-66 s  schlimmste Kachel  9.35 % bei x 192, y 576 | Kacheln ueber 3 %: 24 von 480 | Mittel 0.615 %   (Koenigliche Halle links)
+66-68 s  schlimmste Kachel 10.96 % bei x 512, y 704 | Kacheln ueber 3 %: 44 von 480 | Mittel 1.028 %
+=> Das bewegungsausgeglichene Mass (oben) war bei 48-50 und 65,5-67,5 s blind (Kantentoleranz). BESTANDEN zaehlt nur nach dem Referenzmass.
+Karten: ref-76c3eed-{52,64,66}.jpg
