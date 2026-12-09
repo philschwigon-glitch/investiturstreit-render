@@ -20,6 +20,11 @@ klare Formen, lesbar aus der Distanz.
 - Qualität über Licht, Schatten, Farbe, Kamera, Bewegung und Timing – nicht über mehr Detail oder Realismus.
 - Im Zweifel näher am Ballonflucht-Stil bleiben als am Referenzbild.
 
+**Gewichtung (Rückmeldung 8):** Das Jerusalem-Modell ist das Herzstück – die Stadt kommt im ganzen Skript wieder, hier lohnt echter
+Aufwand: Stadtplan, Mauern, Tore, Tempelberg, Antonia, Oberstadt mit Palastvillen, Unterstadt, Straßen, Treppen, Teich, nach bestem
+Forschungsstand. Detail heißt Geometrie, Grundriss, Proportionen, Architektur, Belebung; gerendert wird im Kanalstil. Nicht gewollt:
+viel Arbeit in Einmal-Effekte, die nur kurz zu sehen sind. Plan: `quellen/plan-jerusalem.md` (wartet auf Gegenprüfung).
+
 ## 1. Stand (9.12.2026)
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
   `ausgabe/kaiphas-abschnitt1.mp4` (720p mit Ton, auf Vast gerendert). Wartet auf Rückmeldung.

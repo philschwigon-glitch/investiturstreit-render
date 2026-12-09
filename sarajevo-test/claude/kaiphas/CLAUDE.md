@@ -19,6 +19,8 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 - Genauigkeit vor Effekt. Im Bild KEINE Kennzeichnung je Element; höchstens einmal dezent zu Beginn „Rekonstruktion“ (Rückmeldung 7).
 - Vorlauf vor dem Sprecher: 9 s (ca. 2,5 s Torgang, ca. 10 s Flug bis „court“ bei 12,74 s). Kaiphas steht am Südrand im Osten vor der
   Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
+- Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
+  kein unverhältnismäßiger Aufwand für Einmal-Effekte (Rückmeldung 8). Plan: `quellen/plan-jerusalem.md`.
 - Zeigen statt schreiben: Schrift nur für Jahr, Ort, Zahl, Bauteil. Nie den Sprecher nacherzählen.
 - Jede Einblendung aufs Wort. Sprechertext wird nicht gekürzt.
 - Menschen zeigen, mit glaubwürdiger Körperlogik: nichts schwebt, nichts geht durch etwas hindurch, Menschen gehen.
@@ -31,4 +33,4 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 7).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 8).
