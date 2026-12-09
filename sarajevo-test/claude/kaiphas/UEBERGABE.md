@@ -44,6 +44,11 @@ Standbilder in Szenen verwenden.
     `Szene.nahgrenze` + `drei.bild` (Bild einmal messen, dann mit hinausgeschobener Nahgrenze rechnen), dazu Bewegungsunschärfe
     (`Szene.teilbilder`, 1–6 Teilbilder, Verschluss 180 Grad). Schalter: `NAH=0`, `MB=0`. Prüfung: `python3 werkzeug/flimmer.py VIDEO`.
     Vergleichswert alte Fassung deb0bdc: Mittel 10,99 Promille, schlimmste Sekunde 33,6.
+  - **BLOCKIERT (9.12.2026): Vast-Guthaben aufgebraucht** (Miete abgelehnt: insufficient_credit). Der volle Render des Stands
+    7b8ae6c steht aus. Nach dem Aufladen: Angebot suchen (RTX 4090, >= 120 GB RAM; 62792283 gibt es nicht mehr), mieten mit den
+    Parametern unten und `"PAR":"8"`, Lauf dauert geschätzt 30–40 min (6–7 Rechnungen je Bild statt einer), dann holen,
+    `werkzeug/pruefversion.sh`, `werkzeug/flimmer.py` über die ganze Datei, Instanz zerstören. Keine eigene Instanz läuft.
+    Lokal belegt (Einzelbilder 7,9–8,1 s): Tempelwand ohne Dreiecksmuster. Im Lauf und gegen den Ton ist die Fassung NICHT geprüft.
   - Punkt 3 (Laufwege durch die Tore, Gedränge an Toren und Ständen) ist OFFEN, kommt nach der Prüfversion zu 1 und 2.
   - Vast-Parameter für die neue Länge: `"DAUER":"87.6","TEILE":"12","PROBE":"1.5 8 13 51.8"`, sonst wie Abschnitt 5.
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
