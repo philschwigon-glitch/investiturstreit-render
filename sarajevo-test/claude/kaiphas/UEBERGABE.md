@@ -30,8 +30,11 @@ und werden nicht mehr verändert. Referenzbilder: `quellen/referenz/` (Bild 30 u
 und `ausgabe/testfahrt.mp4`, Szene `code/t_fahrt.py` (Werte: `hof2.TAG`, `belichtung=0.55`, `fogZ=-30`, `fog=0.0011`,
 `R.end(bloom=0.22, thr=1.5, vig=0.30)`, Sonne 15° im Osten). Vor jeder Änderung, die den Look berühren könnte (Renderer, Shader,
 Licht, Nebel, Farben, Figuren, Boden), A/B am selben Bild gegen die Testfahrt: `python3 code/t_fahrt.py still OUT 1.0` und `… 9.67`.
-Offen: Fassung 2 hat den Boden auf Wunsch dunkler gemacht (Platten, weniger Weiß) – ob Fassung 1 oder 2 für den Boden gilt, entscheidet der Nutzer
-(A/B: `ausgabe/testfahrt-ab-fassung1-2.jpg`).
+Entschieden (Rückmeldung 11): Maßstab ist **Fassung 2** (`ausgabe/testfahrt.mp4`) – Menge, Platz, Wetter, Farben.
+
+**Tempel (Baustein 4) ist vorgezogen** (Rückmeldung 11): `code/tempel2.py` (`tempelhaus`), Quellen und Abweichungen in
+`quellen/tempel-quellen.md`, Kontrollbilder `python3 code/t_tempel.py still OUT k`, Standbilder `ausgabe/tempel-*.jpg`. Erst nach Freigabe der
+Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 - **c00 dritte Fassung** (`code/c00_hof.py`): 0–85,2 s, auf Tonspur v2 getaktet, neuer Look, 19 Einstellungen. Prüfvideo
