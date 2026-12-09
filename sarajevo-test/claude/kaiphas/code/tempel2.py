@@ -125,9 +125,6 @@ def saeulen():
     for j, d in enumerate(KS):
         for i in range(n_s + (1 if j < 2 else 0)):
             p = a + u * (4.0 + (lg - 8.0) * i / (n_s - (0 if j < 2 else 1))) + n * (d + (0.5 if j == 0 else 0.0)); out.append((p[0], p[1], 0.0, KH_S - 1.3, *w))
-    for d in KS[1:3]:                                                                       # obere Ordnung im Lichtgaden des Mittelschiffs
-        for i in range(n_s + 1):
-            p = a + u * (4.0 + (lg - 8.0) * i / n_s) + n * d; out.append((p[0], p[1], KH_S + 0.6, KH_M - KH_S - 2.2, *w))
     return np.array(out, np.float32)
 
 
@@ -147,11 +144,24 @@ def hallen():
     for d0, d1 in ((MAUER, KS[1]), (KS[2], KS[3] + 0.8)):
         band(g, "S", d0, d1, KH_S - 1.3, KH_S - 0.8, ZEDER); band(g, "S", d0, d1 + 0.2, KH_S - 0.8, KH_S, STEIN_D)
     band(g, "S", KS[3] - 0.9, KS[3] + 1.0, KH_S - 1.3 - 1.2, KH_S - 1.3, MARMOR); band(g, "S", KS[3] + 0.5, KS[3] + 1.0, KH_S, KH_S + 0.9, STEIN)
+    a, b, u, n, lg = _kante("S"); joch = (lg - 8.0) / 40
     for d in KS[1:3]:
-        band(g, "S", d - 0.8, d + 0.8, KH_S - 1.3 - 1.2, KH_S + 0.6, MARMOR)                       # Gebaelk Mittelschiff, traegt die obere Ordnung
-        band(g, "S", d - 0.8, d + 0.8, KH_M - 1.6, KH_M - 0.9, MARMOR)
+        # Obergaden des Mittelschiffs: Wand mit rechteckigen Fenstern zwischen Pilastern (Rueckmeldung 17 b; Ant. 15,415: die Vorderwand
+        # des hoeheren Mittelschiffs mit eingebundenen Saeulen). Fenstermass ANNAHME.
+        za, zb = KH_S + 0.6, KH_M - 1.6; f0, f1, fw = za + 3.6, za + 9.4, 2.7
+        band(g, "S", d - 0.8, d + 0.8, KH_S - 1.3 - 1.2, za, MARMOR)                                # Gebaelk ueber den Saeulen
+        band(g, "S", d - 0.55, d + 0.55, za, f0, MARMOR); band(g, "S", d - 0.55, d + 0.55, f1, zb, MARMOR)   # Bruestungszone, Sturzzone
+        band(g, "S", d - 0.70, d + 0.70, f0 - 0.35, f0, WEISS); band(g, "S", d - 0.70, d + 0.70, za, za + 0.5, WEISS)   # Sohlbankgesims, Sockel
+        band(g, "S", d - 0.8, d + 0.8, zb, KH_M - 0.9, MARMOR); band(g, "S", d - 1.0, d + 1.0, KH_M - 1.25, KH_M - 0.9, WEISS)   # Gebaelk, Kranzgesims
+        for i in range(41):
+            sc = 4.0 + joch * i; s0 = max(0.0, sc - (joch - fw) / 2); s1 = min(lg, sc + (joch - fw) / 2)
+            band(g, "S", d - 0.55, d + 0.55, f0, f1, MARMOR, s0, s1)                               # Wandfeld zwischen den Fenstern
+            band(g, "S", d - 0.85, d + 0.85, za + 0.5, zb - 0.7, WEISS, sc - 0.55, sc + 0.55)      # Pilaster
+            band(g, "S", d - 0.95, d + 0.95, zb - 0.7, zb, WEISS, sc - 0.70, sc + 0.70)            # Kapitell
+            if i < 40:
+                for ss in (sc + joch / 2 - fw / 2 - 0.18, sc + joch / 2 + fw / 2): band(g, "S", d - 0.62, d + 0.62, f0, f1 + 0.3, WEISS, ss, ss + 0.18)   # Gewaende
+                band(g, "S", d - 0.62, d + 0.62, f1, f1 + 0.3, WEISS, sc + joch / 2 - fw / 2, sc + joch / 2 + fw / 2)                                      # Sturz
     band(g, "S", KS[1] - 1.2, KS[2] + 1.2, KH_M - 0.9, KH_M - 0.4, ZEDER); band(g, "S", KS[1] - 1.4, KS[2] + 1.4, KH_M - 0.4, KH_M, STEIN_D)
-    a, b, u, n, lg = _kante("S")
     # Kassettendecke aus Zeder (Ant. 15,416: Decken mit tief geschnitztem Holzwerk; Form der Kassetten nach Referenzbild 07 – ANNAHME)
     balken = (0.30, 0.23, 0.18)
     for d0, d1, zc in ((MAUER, KS[1], KH_S - 1.3), (KS[2], KS[3], KH_S - 1.3), (KS[1], KS[2], KH_M - 0.9)):
