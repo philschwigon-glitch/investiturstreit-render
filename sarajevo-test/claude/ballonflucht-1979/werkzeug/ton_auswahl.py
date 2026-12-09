@@ -318,6 +318,10 @@ def _peak(path):
     return float(m.group(1)) if m else 0.0
 
 
+# Wunsch des Nutzers (9.12.): je Stelle genau drei Optionen wie beim letzten Video – die vierte entfaellt (Reihenfolge = Rang).
+MUSIK = [(*m[:-1], m[-1][:3]) for m in MUSIK]
+G = [(nr, art, name, szenen, ta0, stellen, hinweis, opts[:3]) for nr, art, name, szenen, ta0, stellen, hinweis, opts in G]
+
 def proben(roh, ziel):
     """ROH/<Kennung>.mp3 -> ZIEL/<Kennung>.mp3 (allein: Stille am Anfang weg, hoechstens 8 s, Spitze -3 dB, mono 96 kbit/s)
     und ZIEL/<Kennung>-film.mp3 (Sprecher von ta-2 bis ta+6, Geraeusch ab ta mit Spitze -16 dB, mono 64 kbit/s)."""

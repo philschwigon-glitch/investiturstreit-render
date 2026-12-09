@@ -37,8 +37,9 @@ XF = 0.7                                                                # Ueberb
 # mehr, die Kamera steigt ueber den beiden Maennern auf). Dafuer liegt die Strassenbuehne jetzt AUCH in der Welt (Klasse Ort): 1,15 km
 # oestlich des Landeplatzes Richtung Naila – der wahre Ort der Begegnung ist im Projekt nicht belegt (angenommen), die Strasse ist ein
 # allgemeines Modell. T_LC (durchlaufende Zeit): Beginn des Abhebens, noch in der Stille der Pause (die Maenner knien seit 2,9 s);
-# T_UP: Dauer bis zum alten Kartenbild (17 km, Blick 40 Grad, Norden oben); XL: weiche Uebergabe Buehne -> Welt (gleiche Kamera, deckungsgleich).
-T_LC, T_UP, XL = P_ANK + 3.2, 7.8, 0.7
+# T_UP: Dauer bis zum alten Kartenbild (17 km, Blick 40 Grad, Norden oben); XL0, XL: Beginn und Dauer der weichen Uebergabe Buehne -> Welt (gleiche
+# Kamera, deckungsgleich) – erst wenn der Blick so weit gekippt ist, dass der Horizont aus dem Bild ist (dort unterscheiden sich ebene Buehne und Gelaende).
+T_LC, T_UP, XL0, XL = P_ANK + 3.2, 7.8, 1.15, 0.6
 TH_G = 26.0; TH = math.radians(TH_G)                                    # Drehung der Buehne in der Welt: die Kamera der Strassenszene (Azimut 26) blickt dann genau nach Norden -> Aufstieg ohne Drehung
 ORT_UV = (1150.0, 100.0)                                                # Buehnen-Ursprung, Meter oestlich/noerdlich des Landeplatzes (angenommen)
 P0 = (13.0, -1.0)                                                       # Buehnenpunkt bei Wagen und Maennern: im Umkreis von 40 m ist das Gelaende eben
@@ -58,14 +59,14 @@ class Ort:
     def __init__(s, R, w, co, zl, r_inst, flach, dinge, seed=17):
         s.R, s.w, s.co, s.zl = R, w, co, zl; s.c, s.s = math.cos(TH), math.sin(TH); s.S = np.array([zl.Z[0] + ORT_UV[0], zl.Z[1] + ORT_UV[1]])
         s.M = ort_matrix(w, zl.Z); s.sh = float(s.M[2, 3]); rng = np.random.default_rng(seed)
-        s.near = R.mesh(s._gel(-700, 700, 7.0)); s.near_h = R.mesh(s._gel(-700, 700, 7.0, dunkel=False)); s.mid = R.mesh(s._gel(-3500, 3500, 20.0, 680.0, dunkel=False)); s.fill = R.mesh(s._gel(-3500, 3500, 70.0, wald=False))
+        s.near = R.mesh(s._gel(-700, 700, 7.0)); s.near_h = R.mesh(s._gel(-700, 700, 7.0, dunkel=False)); s.mid = R.mesh(s._gel(-3500, 3500, 20.0, 700.0, dunkel=False)); s.fill = R.mesh(s._gel(-3500, 3500, 70.0, wald=False))
         s.far = R.mesh(w.terrain(-36000, 36000, -34000, 30000, 150.0, hole=(s.S[0] - 3400, s.S[0] + 3400, s.S[1] - 3400, s.S[1] + 3400), forest=False))
         # Baeume: die der Buehne (gleiche Exemplare, auf das Gelaende gesetzt) + Wald drumherum (erst abseits der Stelle, die die Strassenszene zeigt)
         A = np.asarray(r_inst, np.float32).copy(); X, Y = s.zu_welt(A[:, 0], A[:, 1]); A[:, 0], A[:, 1], A[:, 2] = X, Y, s.h(X, Y)
         n = 172000; x = rng.uniform(-2200, 2500, n); y = rng.uniform(-2200, 2200, n); X, Y = s.zu_welt(x, y); Fl, Fn = s._wald(X, Y, True)
         dd = np.maximum(-y - 9.5, 1.0); rs = np.where((x > -700) & (x < 1200) & (y < -9.5) & (y > -410), 4200 / 1900.0 / 1.6 / 400.0 * (dd / 400.0) ** -0.375, 0.0)
         dd = np.maximum(y - 8.0, 1.0); rs = rs + np.where((x > 140) & (x < 1200) & (y > 8) & (y < 308), 1500 / 1060.0 / 1.5 / 300.0 * (dd / 300.0) ** (-1 / 3.0), 0.0)
-        rt = n / (4700.0 * 4400.0); p = np.maximum(Fl * np.clip(1 - rs / rt, 0, 1), Fn) * (1 - _sm(np.hypot(x, y), 1500, 2100)) * (np.hypot(x - P0[0], y - P0[1]) > 60.0)
+        rt = n / (4700.0 * 4400.0); p = np.maximum(Fl * np.clip(1 - rs / rt, 0, 1), Fn) * (np.hypot(x - P0[0], y - P0[1]) > 60.0)
         m = rng.uniform(0, 1, n) < p; k = int(m.sum()); tn = rng.uniform(0.75, 1.2, (k, 1)) * np.stack([rng.uniform(0.9, 1.1, k), np.ones(k), rng.uniform(0.9, 1.15, k)], 1)
         B = np.concatenate([X[m][:, None], Y[m][:, None], s.h(X[m], Y[m])[:, None], rng.uniform(13, 20, k)[:, None], tn], 1).astype(np.float32)
         s.trees = R.mesh(F.tree_geo(), np.concatenate([A, B], 0)); print("Ort: %d Baeume der Buehne + %d Wald" % (len(A), k), flush=True)
@@ -93,14 +94,15 @@ class Ort:
         Stuecks, das die Strassenszene offen zeigt, der schematische Wald des Landeplatzes (f_gemein.Ziel.wald)."""
         x, y = s.von_welt(X, Y); zl = s.zl; D = 420 + 70 * np.sin(x / 260 + 1) + 35 * np.sin(x / 97); xa = -760 + 60 * np.sin(y / 80); xb = 1300 + 50 * np.sin(y / 70)
         Ls = _sm(-y, 9.5, 15) * (1 - _sm(-y, D - 40, D)) * _sm(x, xa - 60, xa) * (1 - _sm(x, xb, xb + 60)); Dn = 330 + 50 * np.sin(x / 200)
-        Ln = _sm(y, 8, 14) * (1 - _sm(y, Dn - 40, Dn)) * _sm(x, 136, 142) * (1 - _sm(x, xb, xb + 60)); Fl = np.maximum(Ls, Ln)
+        xw = 140 - _sm(y, 110, 300) * (150 + 0.35 * (y - 110)) - 22 * np.sin(y / 33.0) * _sm(y, 110, 160)                     # Westrand des Nordwalds: an der Strasse wie auf der Buehne (x = 140), weiter noerdlich wellig nach Westen
+        Ln = _sm(y, 8, 14) * (1 - _sm(y, Dn - 40, Dn)) * _sm(x, xw - 6, xw) * (1 - _sm(x, xb, xb + 60)); Fl = np.maximum(Ls, Ln)
         q = np.hypot((x + 200) / 520, (y - 150) / 330) + 0.08 * np.sin(4 * np.arctan2(y - 150, x + 200) + 1)
         u, v = np.asarray(X, float) - zl.Z[0], np.asarray(Y, float) - zl.Z[1]; r = np.hypot(u, v); k = _sm(r, 150, 500)   # Waldraender unregelmaessig (abseits des Landeplatzes): von oben sonst runde Kleckse
         u2, v2 = u + k * (70 * np.sin(v / 95 + 0.6) + 28 * np.sin(v / 37 + 2.1)), v + k * (60 * np.sin(u / 83 + 1.9) + 30 * np.sin(u / 31 + 0.4))
         f = 0.5 * np.sin(u2 / 210 + 0.7) * np.cos(v2 / 170 - 0.4) + 0.35 * np.sin((u2 - v2) / 120 + 2.0) + 1.3 * np.exp(-(r / 330) ** 2) - 0.22       # wie Ziel.wald (ohne Leitungsschneise und Sichtschneisen)
         cu, cv, ra, rb = F.LICHTUNG; f = np.clip(f / 0.3 + 0.5, 0, 1) * np.clip((np.hypot((u - cu) / ra, (v - cv) / rb) - 1.0) / 0.12, 0, 1)
         Fn = f * _sm(q, 0.85, 1.1) * _sm(np.abs(y), 8, 13)
-        aus = 1 - _sm(np.hypot(x, y), 1900, 2700)
+        aus = 1 - _sm(np.hypot(x, y), 1500, 2100)
         return (Fl * aus, Fn * aus) if teile else np.maximum(Fl, Fn) * aus
 
     def _gel(s, a, b, step, hole=None, wald=True, dunkel=True):
@@ -416,9 +418,10 @@ class Seite:
 
     def bild(self, tc, buehne=False):
         ta, ps, pn = SN.zeit(A0, tc - A0, A1)                                         # ta = Aufnahmezeit (steht in der Pause), tc laeuft durch
-        if tc >= T_LC and ta < C_JOY and not buehne:                                  # Aufstieg in die Karte; in den ersten XL Sekunden weiche Uebergabe von der Buehne (gleiche Kamera)
-            if tc >= T_LC + XL: return self.steigen(tc, ta)
-            u = ease((tc - T_LC) / XL); A = np.array(self.bild(tc, True), np.float32); B = np.asarray(self.steigen(tc, ta), np.float32)
+        if tc >= T_LC and ta < C_JOY and not buehne:                                  # Aufstieg in die Karte; anfangs noch auf der Buehne, dann weiche Uebergabe an die Welt (gleiche Kamera)
+            if tc >= T_LC + XL0 + XL: return self.steigen(tc, ta)
+            if tc <= T_LC + XL0: return self.bild(tc, True)
+            u = ease((tc - T_LC - XL0) / XL); A = np.array(self.bild(tc, True), np.float32); B = np.asarray(self.steigen(tc, ta), np.float32)
             return (A * (1 - u) + B * u + 0.5).astype(np.uint8)
         R, co, um, zl = self.R, self.co, self.um, self.zl; t = ta - A0; cam = self.cam(tc, buehne); d = cam.dist; o = Overlay(cam); X, Y = 96, 92; zx, zy = self.Z; zh = self.zh
         if C_BIG <= ta < C_GOOD: return self.vergleich(ta, cam)
