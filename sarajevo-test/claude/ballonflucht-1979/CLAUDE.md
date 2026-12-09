@@ -231,3 +231,5 @@ aus (Flimmern 7:38 war doppelte Transparenz, kein Aufloesungsproblem). c12: Rodu
 Ton fertig (9.12.): Geraeusche `werkzeug/ton_mischung.py`, Musik `werkzeug/ton_musik.py MUSIKORDNER ZIEL D` (Auswahl in ausgabe/vertont/ton-wahl.md,
 M5 = D Clocks; Musik -40 LUFS, Stuecke liegen nicht im Repo). Fertige Fassung = 4K-Bild der beiden Abschnitte per `-c copy` aneinandergehaengt + `ton-abschnitt1/2.wav`
 (Abschnitt 1 auf die Bildlaenge 447,4 s gekuerzt, sonst liegt der Ton von Abschnitt 2 um 0,1 s zu spaet). Pegel und Einsaetze nicht abgehoert.
+
+Ton-Uebergabe (9.12., abends): der Nutzer gibt Musik/Ton an einen anderen Bearbeiter ab – Stand, offene Punkte und Bausteine in `quellen/uebergabe-ton.md`.
