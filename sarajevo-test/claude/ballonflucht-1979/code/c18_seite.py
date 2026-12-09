@@ -39,7 +39,7 @@ XF = 0.7                                                                # Ueberb
 # allgemeines Modell. T_LC (durchlaufende Zeit): Beginn des Abhebens, noch in der Stille der Pause (die Maenner knien seit 2,9 s);
 # T_UP: Dauer bis zum alten Kartenbild (17 km, Blick 40 Grad, Norden oben); XL0, XL: Beginn und Dauer der weichen Uebergabe Buehne -> Welt (gleiche
 # Kamera, deckungsgleich) – erst wenn der Blick so weit gekippt ist, dass der Horizont aus dem Bild ist (dort unterscheiden sich ebene Buehne und Gelaende).
-T_LC, T_UP, XL0, XL = P_ANK + 3.2, 7.8, 1.15, 0.6
+T_LC, T_UP, XL0, XL = P_ANK + 2.9, 8.8, 1.7, 0.6
 TH_G = 26.0; TH = math.radians(TH_G)                                    # Drehung der Buehne in der Welt: die Kamera der Strassenszene (Azimut 26) blickt dann genau nach Norden -> Aufstieg ohne Drehung
 ORT_UV = (1150.0, 100.0)                                                # Buehnen-Ursprung, Meter oestlich/noerdlich des Landeplatzes (angenommen)
 P0 = (13.0, -1.0)                                                       # Buehnenpunkt bei Wagen und Maennern: im Umkreis von 40 m ist das Gelaende eben
@@ -132,7 +132,7 @@ class Ort:
     def ground(s, d, hell=1.0):
         """Gelaende; Wald und Feinheiten blenden in der Fernsicht weich in das schlichte Gelaende ueber (kein Wald-Fleck auf der Karte).
         hell = 0: der Boden an der Strasse hat die dunkle Farbe der Buehne (Uebergabe); 1: mondhelles Gelaende wie ueberall (blendet beim Steigen ein)."""
-        R = s.R; fa = ramp(d, 4000.0, 8000.0); R.draw(s.co.t_wide); R.draw(s.far)
+        R = s.R; fa = ramp(d, 4000.0, 11000.0); R.draw(s.co.t_wide); R.draw(s.far)
         if fa > 0: M = np.eye(4); M[2, 3] = -4.0; R.draw(s.fill, M)
         if fa < 1:
             R.draw(s.mid, alpha=1 - fa)
@@ -259,7 +259,7 @@ class Seite:
         inst = np.array(inst, np.float32)                                              # feste Sichtschneise statt R.hide (Rueckmeldung 7: Baeume bleiben stehen): Kamera der Strassen-Einstellungen einmal abtasten
         self.oM = ort_matrix(w, self.Z); import welt as _welt; inst = inst[_welt.freihalten(inst, _welt.sichtachsen(self.cam, C_ROAD + 0.01, T_LC - 0.06, 0.1), radius=7.0)]
         # ... und die Kamera des Aufstiegs (Buehnenkoordinaten), solange sie unter den Wipfeln ist
-        inst = inst[_welt.freihalten(inst, _welt.sichtachsen(lambda t_: self.cam(t_, True), T_LC, T_LC + 3.6, 0.05), radius=6.0)]
+        inst = inst[_welt.freihalten(inst, _welt.sichtachsen(lambda t_: self.cam(t_, True), T_LC, T_LC + 4.2, 0.05), radius=6.0)]
         self.r_trees = R.mesh(tg, inst); self.ort = Ort(R, w, co, zl, inst, gf, gd)
         g = I.car((0.88, 0.88, 0.84), people=2); gr = (0.14, 0.40, 0.25)
         g.box((-1.25, -0.795, 0.42), (0.75, 0.795, 0.84), gr); g.box((1.0, -0.76, 0.80), (2.02, 0.76, 0.875), gr); self.car = R.mesh(g)
@@ -281,9 +281,10 @@ class Seite:
 
     def steig(self, tc):
         """Kamera des Aufstiegs (Welt), tc = durchlaufende Zeit ab T_LC: EINE Bewegung von den knienden Maennern bis zum Kartenbild.
-        Das Auge steigt fast senkrecht (waagrechter Abstand zu den Maennern bleibt rund 6 m, bis es ueber den Wipfeln ist), der Blick kippt
-        dabei nach unten (13 -> 76 Grad) und hebt sich erst in grosser Hoehe wieder auf 40 Grad, damit die Grenze im Norden ins Bild kommt.
-        Keine Drehung (Azimut 0 = Norden oben, von Anfang an). Hoehe waechst exponentiell: am Boden langsam (erste Sekunde: 1,2 m), oben schnell;
+        Das Auge steigt steil (waagrechter Abstand zu den Maennern 6 -> 13 m, bis es ueber den Wipfeln ist – in der Schneise, in der die
+        Kamera der Strassenszene schon steht), der Blick kippt dabei ruhig nach unten (13 -> 61 Grad, hoechstens rund 18 Grad/s) und hebt sich
+        in grosser Hoehe wieder auf 40 Grad, damit die Grenze im Norden ins Bild kommt (ab etwa 1554,4: "... is behind them by several kilometers").
+        Keine Drehung (Azimut 0 = Norden oben, von Anfang an). Hoehe waechst exponentiell: am Boden langsam (erste 1,2 s: 0,9 m), oben schnell;
         Anfang und Ende ohne Ruck (Steigung 0). Danach die alten Kartenschluessel."""
         zx, zy = self.Z; zh = self.zh; tau = tc - T_LC; K1 = (zx * 0.9, zy * 0.75, zh, 17000.0, 0.0, 40.0)
         if tau >= T_UP:
@@ -291,8 +292,8 @@ class Seite:
         if getattr(self, "_st", None) is None:
             from scipy.interpolate import PchipInterpolator as PI
             H1 = 17000.0 * math.sin(math.radians(40.0)); h0 = 6.4 * math.sin(math.radians(13.0))
-            th = [(-0.5, h0), (0.0, h0), (1.0, 2.6), (2.0, 7.5), (2.9, 30.0), (3.7, 180.0), (4.5, 1000.0), (5.3, 3800.0), (6.3, 8000.0), (T_UP, H1), (T_UP + 0.5, H1)]
-            he = [(h0 * 0.5, 13.0), (h0, 13.0), (2.5, 21.5), (5.0, 38.0), (8.2, 52.0), (15.0, 67.0), (30.0, 75.0), (80.0, 76.0), (300.0, 68.0), (1200.0, 54.0), (4000.0, 44.0), (8300.0, 41.0), (H1, 40.0), (H1 * 2, 40.0)]
+            th = [(-0.5, h0), (0.0, h0), (1.2, 2.3), (2.3, 5.5), (3.3, 16.0), (4.0, 60.0), (4.8, 330.0), (5.5, 1700.0), (6.2, 4800.0), (7.2, 8300.0), (T_UP, H1), (T_UP + 0.5, H1)]
+            he = [(h0 * 0.5, 13.0), (h0, 13.0), (2.3, 17.5), (3.5, 23.0), (5.5, 29.5), (9.0, 37.5), (16.0, 45.5), (30.0, 52.5), (60.0, 57.5), (150.0, 60.0), (400.0, 58.0), (1200.0, 51.0), (4000.0, 44.0), (8300.0, 41.0), (H1, 40.0), (H1 * 2, 40.0)]
             self._st = (PI([a for a, _ in th], [math.log(b) for _, b in th]), PI([math.log(a) for a, _ in he], [b for _, b in he]))
         lh = float(self._st[0](max(tau, 0.0))); el = float(self._st[1](lh)); d = math.exp(lh) / math.sin(math.radians(el))
         Mw = (self.oM @ np.array([*self.MEN, 1.0]))[:3]; q = d / 17000.0 * ramp(math.log(d), math.log(30.0), math.log(3000.0))      # das Blickziel wandert im Massstab des Bildes nach Norden: die Maenner bleiben im Bild, bis sie zu klein sind
@@ -381,7 +382,7 @@ class Seite:
         P = lambda a, b_, fi=0.3, fo=0.5: pulse(ta, a, b_, fi, fo)
         ld = math.log10(d); far = ramp(ld, 4.85, 5.45); zs = (1.0 + 1.0 * ramp(ld, 3.4, 4.0)) * (1.0 - 0.999 * far)
         zt = P(1562.6, C_JOY + 1, 0.6, 0.4); dim = 1 - 0.45 * zt
-        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 3500.0, 7500.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = float(cam.eye[2] - ot.sh)
+        nah = 1 - ramp(d, 2500.0, 5000.0); wald = 1 - ramp(d, 3500.0, 9000.0); fb = 1 - ramp(d, 900.0, 2400.0); hoch = float(cam.eye[2] - ot.sh)
         R.env.update(F.MOON); R.tiles = []; R.hide = 0.0; R.off = None
         cx = self.carx(ta); ph = tc * 2 * math.pi * 1.25; bl = 0.5 + 0.5 * math.sin(ph)      # Wagen steht; das Blaulicht dreht sich weiter (wie in der Strassenszene)
         R.lights = [(ot.punkt(*p_), r_, tuple(c_ * nah for c_ in col)) for p_, r_, col in (((cx - 9.0, 0, 1.4), 38.0, (1.5, 1.4, 1.1)), ((10, -4.5, 3.0), 9.0, (0.40, 0.45, 0.62)), ((cx + 1.0, -2.5, 3.0), 8.0, (0.7, 0.72, 0.8)),
@@ -405,10 +406,10 @@ class Seite:
             zl.wrack(emis=0.16, cam=cam)                                              # die Huelle haengt 1,1 km westlich in den Baeumen (Landeplatz)
         R.line(next(g_ for lim, g_ in um._glod if ld < lim), RED, 2.6, 0.80 * dim * ramp(d, 300.0, 2500.0), 1.5, depth=False)
         R.line(self.L_track, AMBER, 4.2, P(1556.0, C_JOY + 1) * dim, 2.2, to=ramp(ta, 1556.4, 1561.0), depth=False)
-        R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 100.0 * ramp(ta, 1553.3, 1554.3), 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 230.0 * ramp(ta, 1557.4, 1558.0), 0.75, 0.78, 0.85]], np.float32)), emis=1.6 * dim, lit=0, zs=1.0)
-        o.tag((zx, zy, (zh + 30) * zs), "LANDING SITE", P(1554.0, 1559.2), -150, 60, 24, AMBER)
+        R.draw(R.instances(self.mark, np.array([[zx, zy, zh * zs + 30, d / 100.0 * ramp(ta, 1553.9, 1554.8), 1.0, 0.85, 0.5], [0, 0, co.h0 * zs + 30, d / 230.0 * ramp(ta, 1557.4, 1558.0), 0.75, 0.78, 0.85]], np.float32)), emis=1.6 * dim, lit=0, zs=1.0)
+        o.tag((zx, zy, (zh + 30) * zs), "LANDING SITE", P(1554.5, 1559.2), -150, 60, 24, AMBER)
         o.tag((NAILA[0], NAILA[1], (self.nh + 30) * zs), "NAILA", P(1556.8, C_JOY + 1) * dim * 0.9, 120, 46, 24, BLUE, sub="Bavaria · West Germany")
-        o.tag((self.bx[0], self.bx[1], (self.bx[2] + 30) * zs), "THE BORDER", P(1554.6, 1559.2) * 0.85, 170, -40, 22, RED)
+        o.tag((self.bx[0], self.bx[1], (self.bx[2] + 30) * zs), "THE BORDER", P(1554.9, 1559.4) * 0.85, 170, -40, 22, RED)
         o.tag((0, 0, (co.h0 + 30) * zs), "LAUNCH SITE", P(1557.6, C_JOY + 1) * dim * 0.7, -140, -36, 20, TEXT_DIM)
         a_ = P(1559.6, C_JOY + 1); o.text((W - 96, 150), "18 KM", "InterDisplay-Bold.otf", 76, AMBER, a_, "r", 1.0); o.text((W - 98, 104), "FLIGHT", "Inter-SemiBold.otf", 20, TEXT_DIM, a_, "r", 4.0)
         o.text((W - 98, 246), "28 MINUTES", "InterDisplay-Bold.otf", 40, AMBER, P(1561.2, C_JOY + 1), "r", 1.0)
