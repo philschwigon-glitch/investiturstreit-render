@@ -88,6 +88,32 @@ _DREH = (0.0, 0.33, -0.42, 0.79)
 HAUSTYPEN = [dict(f, dreh=dr) for f in _FORMEN for dr in _DREH]
 
 
+STRASSE = np.array([(-176, -905), (-176, -884), (-184, -800), (-190, -700), (-198, -610), (-197, -520), (-196, -455), (-185, -390), (-172, -335), (-166, -296)], float)
+STRASSE_B = 8.0                                   # Stufenstrasse Siloah -> Tempelberg: 8 m breit (Grabung Reich/Shukron); Verlauf im Einzelnen ANNAHME
+
+
+def strasse_ab(x, y):
+    """Abstand von der Achse der Stufenstrasse."""
+    x, y = np.asarray(x, float), np.asarray(y, float); d = np.full(x.shape, 9e9)
+    for a, b in zip(STRASSE, STRASSE[1:]):
+        u = b - a; t = np.clip(((x - a[0]) * u[0] + (y - a[1]) * u[1]) / (u @ u), 0, 1); d = np.minimum(d, np.hypot(x - a[0] - u[0] * t, y - a[1] - u[1] * t))
+    return d
+
+
+def strasse():
+    """Gepflastertes Band in Absaetzen (je 5 m ein Absatz, waagrecht), mit Wangen bis in den Hang."""
+    g = Geo(); P = [STRASSE[0]]
+    for a, b in zip(STRASSE, STRASSE[1:]):
+        n = max(1, int(np.linalg.norm(b - a) / 5.0)); P += [a + (b - a) * k / n for k in range(1, n + 1)]
+    P = np.array(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; q = np.stack([-t[:, 1], t[:, 0]], 1) * STRASSE_B / 2
+    L_, R_ = P + q, P - q; z = np.maximum(np.maximum(_z(L_[:, 0], L_[:, 1]), _z(R_[:, 0], R_[:, 1])), _z(P[:, 0], P[:, 1])) + 0.25; rng = np.random.default_rng(6)
+    for i in range(len(P) - 1):
+        zz = max(z[i], z[i + 1]); c = tuple(v * rng.uniform(0.94, 1.04) for v in (0.74, 0.69, 0.58)); A, B_, C, D = (*L_[i], zz), (*R_[i], zz), (*R_[i + 1], zz), (*L_[i + 1], zz)
+        g.quads([[A, B_, C, D]], c); u = 6.0
+        for p1, p2 in ((A, D), (C, B_), (B_, A), (D, C)): g.quads([[p1, p2, (p2[0], p2[1], zz - u), (p1[0], p1[1], zz - u)]], tuple(v * 0.86 for v in c))
+    return g
+
+
 def haeuser(seed=5):
     """-> Liste von Exemplarfeldern je Haustyp: [x, y, z, groesse, r, g, b].
     Unregelmaessig gestreut (kein Raster): Grundmasse von 6 bis 20 m, Hoehen von 2 bis 12 m, vier Drehungen; gewundene Gassen bleiben frei.
@@ -119,7 +145,8 @@ def haeuser(seed=5):
         f = int(rng.choice((2, 5, 5, 1, 6), p=(0.34, 0.30, 0.12, 0.14, 0.10))) if ober[i] else int(rng.choice(7, p=(0.26, 0.18, 0.10, 0.12, 0.14, 0.04, 0.16)))
         k = f * len(_DREH) + int(rng.integers(len(_DREH))); t = rng.uniform(0.80, 1.0) * (1.06 if rng.random() < 0.12 else 1.0)
         c = (KALK[0] * t * 1.08, KALK[1] * t * 1.08, KALK[2] * t * rng.uniform(0.98, 1.12)); z = float(_z(x, y)); out[k].append((x, y, z, gr[i] * (0.82 if f == 4 else 1.0), *c))
-    return [np.array(o, np.float32).reshape(-1, 7) for o in out]
+    out = [np.array(o, np.float32).reshape(-1, 7) for o in out]                                                   # Strasse vom Suedtor nach Norden bleibt frei (nachtraeglich, damit die uebrige Stadt gleich bleibt)
+    return [o[strasse_ab(o[:, 0], o[:, 1]) > STRASSE_B / 2 + 1.0 + o[:, 3] * 0.6] for o in out]
 
 
 def sonderbauten():
@@ -176,7 +203,7 @@ class Stadt:
     """Alles zusammen als Netze im Renderer. draw() zwischen R.begin und R.end; schatten = Liste fuer R.sonne()."""
     def __init__(self, R):
         self.R = R; g = mauer(ERSTE); from innen import add
-        add(g, mauer(ZWEITE)); add(g, sonderbauten()); self.fest = R.mesh(g)
+        add(g, mauer(ZWEITE)); add(g, sonderbauten()); add(g, strasse()); self.fest = R.mesh(g)
         self.h = [R.mesh(haus(**kw), inst) for kw, inst in zip(HAUSTYPEN, haeuser()) if len(inst)]
         self.baeume = R.mesh(baum(), baeume()); self.zelte = R.mesh(zelt(), zelte()); self.schatten = [self.fest] + self.h
 

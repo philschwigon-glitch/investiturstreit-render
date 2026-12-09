@@ -25,6 +25,7 @@ def netz(name, fein):
 
 SPUR = 0.72; NSPUR = 3                                                       # drei Spuren je Weg (wer zusammen geht, geht nebeneinander); je Weg ein Tempo
 NAH, MITTEL = 12.0, 70.0                                                    # Grenzen der Feinheit (m, kleinster Abstand ueber den Abschnitt)
+STREU = 1.8                                                                 # Seitenversatz je Trupp: die Wege sind lockere Stroeme von gut 7 m Breite, keine Ketten
 GASSE = 1.15                                                                # halbe Breite der Kameragasse
 
 
@@ -65,15 +66,16 @@ class Menge:
             t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; L = len(P) * np.linalg.norm(P[1] - P[0])
             self.ringe.append(dict(P=P, t=t, nrm=np.stack([-t[:, 1], t[:, 0]], 1), L=float(L), d=d))
         # ---- Gehende
-        ng = int(n * anteil); Lsum = sum(r["L"] for r in self.ringe); Wr, Wj, Ws = [], [], []
+        ng = int(n * anteil); Lsum = sum(r["L"] for r in self.ringe); Wr, Wj, Ws, Wo = [], [], [], []; rs = np.random.default_rng(991)   # Wo: Seitenversatz je Trupp (eigener Zufall, damit die Stehenden bleiben)
         for ri, rg in enumerate(self.ringe):                                                                             # Gehende in kleinen Trupps: allein, zu zweit, zu dritt nebeneinander
             quote = int(round(ng * rg["L"] / Lsum)); gr_ = []
             while sum(gr_) < quote: gr_.append(int(rng.choice((1, 2, 3), p=(0.42, 0.33, 0.25))))
             gr_[-1] -= sum(gr_) - quote; gr_ = [g_ for g_ in gr_ if g_ > 0]; m_ = len(gr_)
-            lu = rng.exponential(1.0, m_) * rng.choice((1.0, 3.5), m_, p=(0.7, 0.3)); frei = rg["L"] - 1.15 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
-            s0 = np.cumsum(1.15 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
+            lu = rng.exponential(1.0, m_) * rng.choice((1.0, 3.5), m_, p=(0.7, 0.3)); frei = rg["L"] - 1.6 * m_; assert frei > 0, "Weg zu voll"   # Zuege mit Luecken statt gleichmaessiger Kette (Rueckmeldung 17 c)
+            s0 = np.cumsum(1.6 + lu / lu.sum() * frei * 0.999) + rng.uniform(0, rg["L"])
             for sp, g_ in zip(s0, gr_):
-                spuren = rng.permutation(NSPUR)[:g_]; Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
+                spuren = rng.permutation(NSPUR)[:g_]; Wo += [float(rs.uniform(-STREU, STREU)) * (ri < 6)] * g_;   # die beiden Rundgaenge um den Bezirk liegen dicht beieinander: dort kein Versatz
+                Wr += [ri] * g_; Wj += list(spuren); Ws += list((sp + rng.uniform(-0.22, 0.22, g_)) % rg["L"])
         self.w_ring = np.array(Wr); self.w_spur = np.array(Wj); self.w_s0 = np.array(Ws); ng = len(self.w_s0)
         self.r_v = rng.uniform(0.62, 0.98, len(self.ringe)) * np.where(np.isin(np.arange(len(self.ringe)), (2, 5)), -1.0, 1.0)      # die meisten rechts herum (Middot 2,2), zwei Wege gegenlaeufig
         # ---- Stehende: Familien, Paare, Einzelne, Trauben, Lehrkreise, Sitzende. Dichte waechst zu den Toren und zum Heiligtum, Schattensucher in den Hallen.
@@ -115,7 +117,7 @@ class Menge:
                     k = int(rng.integers(9, 18)); r = rng.uniform(1.5, 2.2); aa = rng.uniform(0, 6.28) + np.arange(k) * 6.28 / k * 0.8; hin = rng.random(k) < 0.45
                     dazu(np.concatenate([[cx], cx + np.where(hin, r * 0.72, r) * np.cos(aa)]), np.concatenate([[cy], cy + np.where(hin, r * 0.72, r) * np.sin(aa)]), m(1) + [SITZ if h_ else int(rng.choice(MANN)) for h_ in hin], "lehr")
         P = np.array(P); grp = np.array(grp); typ_s = np.array(typ_s); art = np.array(art); x, y = P[:, 0], P[:, 1]; dS = (x - sa[0]) * sn[0] + (y - sa[1]) * sn[1]
-        ok = T.hof_frei(x, y, 0.8) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0)) & (weg.query(P)[0] > (NSPUR - 1) / 2 * SPUR + 1.25)               # die Wege bleiben als Gassen frei
+        ok = T.hof_frei(x, y, 0.8) & ~((dS > T.KS[3] + 2.0) & (dS < T.KS[3] + 20.0)) & (weg.query(P)[0] > (NSPUR - 1) / 2 * SPUR + 1.25 + STREU)               # die Wege bleiben als Gassen frei
         if gasse is not None: ok &= gasse.query(P)[0] > GASSE
         import markt
         for mx, my, mr in list(meiden) + markt.halle()[3]: ok &= np.hypot(x - mx, y - my) > mr                           # Staende in der Koeniglichen Halle bleiben frei
@@ -140,7 +142,7 @@ class Menge:
         self.gr = np.where(kind, rng.uniform(0.60, 0.78, N), np.where(frau, rng.uniform(0.97, 1.03, N), rng.uniform(0.95, 1.04, N))); self.kenn = np.arange(1, N + 1, dtype=np.float32)
         self.w_v = self.r_v[self.w_ring]; v = np.abs(self.w_v)
         self.w_schritt = self.gr[:ng] * (0.55 + 0.75 * np.abs(v))                                                        # Weg je Doppelschritt
-        self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self.w_seit = rng.uniform(-0.10, 0.10, ng); self._raeume()
+        self.w_ph0 = rng.uniform(0, 2 * math.pi, ng); self.w_seit = rng.uniform(-0.10, 0.10, ng) + np.array(Wo); self._raeume()
         self.netze = {}; self._plan = None
 
     def _naehe(self, idx=None):
@@ -159,10 +161,10 @@ class Menge:
             zu = np.where(self._naehe() < frei)[0]
             if not len(zu): break
             for i in zu:
-                L = self.ringe[self.w_ring[i]]["L"]; spur = np.where((self.w_ring == self.w_ring[i]) & (self.w_spur == self.w_spur[i]))[0]; spur = spur[spur != i]
+                L = self.ringe[self.w_ring[i]]["L"]; spur = np.where(self.w_ring == self.w_ring[i])[0]; spur = spur[spur != i]                                      # alle Spuren des Wegs: die Trupps sind seitlich versetzt
                 for k in range(1, 400):
                     s = (self.w_s0[i] + (0.45 * k + 1.2 * runde) * (1 if k % 2 else -1)) % L; ab = np.abs((self.w_s0[spur] - s + L / 2) % L - L / 2)
-                    if ab.min() > 0.85: self.w_s0[i] = s; break
+                    if ab.min() > 1.3: self.w_s0[i] = s; break
         self.versetzt = int(runde)
 
     def _bodenspur(self):

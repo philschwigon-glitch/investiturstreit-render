@@ -1,5 +1,6 @@
-"""c00 – Der Hof am Montagmorgen (0:00–1:25,2), dritte Fassung: neuer Look, Tonspur v2.
-Zeiten = Sekunden der Aufnahme. Wortanfaenge aus quellen/worte.tsv (Spracherkennung, wortgenau):
+"""c00 – Der Weg hinauf und der Hof am Montagmorgen, vierte Fassung (Regie quellen/regie-0000-0127.md): Videozeit = Tonzeit + 9,0 s Vorlauf,
+Szene 0:00–1:36,6 (Ton 0–87,6). PS1 (Suedtor -> Tal -> ueber die Koenigliche Halle -> Hof -> Kaiphas -> Posten) und PS4 sind je ein Zug ohne Schnitt.
+Zeiten im Code = Sekunden der Aufnahme. Wortanfaenge aus quellen/worte.tsv (Spracherkennung, wortgenau):
 # court 3.74 | packed 4.62 | pilgrims 6.80 | Egypt 9.48 | Syria 10.42 | Rome 11.44 | four 12.64 | Passover 13.78 | edge 15.42 | Caiaphas 19.72 |
 # high priest 21.24 | looking up 27.38 | roofs 28.56 | all around 29.98 | soldiers 31.88 | armed 33.32 | Romans 34.54 | you can tell 36.04 | robes 38.62 |
 # sacred vestments 40.14 | aren't kept 41.44 | locked 43.96 | Roman fortress 45.18 | seven 47.44 | festival 48.68 | collect 50.02 | after 51.14 |
@@ -9,7 +10,7 @@ Zeiten = Sekunden der Aufnahme. Wortanfaenge aus quellen/worte.tsv (Spracherkenn
 Gewand: Kaiphas steht ueberall in weissem Leinen. Der Ornat wird nur als Gewand gezeigt, in der Kammer der Burg Antonia (kammer.py; Josephus,
 Ant. 18,90-95; 15,403-409) – als Regel, nicht als "jetzt": an diesem Montag (4 Tage vor dem Fest) war er nach der 7-Tage-Frist schon herausgegeben;
 die Leiste in Einstellung 6 zeigt das. Einrichtung der Kammer = ANNAHME, im Bild gekennzeichnet."""
-import math, sys, os
+import math, sys, os, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drei import *
@@ -19,11 +20,16 @@ import lage as L
 import tempel2 as T
 import hof2 as H
 from hof2 import cam_von
+import berg as B
+import menge, stadt2
+from fahrt import Fahrt, cam_fest
 from karte import Karte, ORTE
 from woche import wochenstrahl
 
-A0, A1 = 0.0, 85.2
+VOR = 9.0                                    # stummer Vorlauf: Videozeit = Tonzeit + 9,0 (Rueckmeldung 7)
+A0, A1 = -VOR, 87.6
 KX, KY = H.KAIPHAS
+TOR = (-176.0, -914.0)                       # Suedtor bei Siloah: Lage und Gestalt ANNAHME (Torhaus als einfacher Durchgang)
 
 
 def cam_weg(K, t):
@@ -36,12 +42,37 @@ def cam_weg(K, t):
     return cam_von(*K[-1][1:])
 
 
+def torhaus(z0):
+    """Dunkler Torgang (8 m lang, 4,4 m breit), darueber ein Geschoss mit Bruestung."""
+    g = Geo(); x, y = TOR; c = stadt2.KALK; d = tuple(v * 0.8 for v in c)
+    for sx in (-1, 1): g.box((x + sx * 2.2 - (2.6 if sx < 0 else 0), y - 6, z0 - 8), (x + sx * 2.2 + (2.6 if sx > 0 else 0), y + 6, z0 + 9.5), c)
+    g.box((x - 2.2, y - 6, z0 + 4.6), (x + 2.2, y + 6, z0 + 9.5), d)
+    for sx in (-1, 1): g.box((x + sx * 4.2 - 0.6, y - 6, z0 + 9.5), (x + sx * 4.2 + 0.6, y + 6, z0 + 10.6), c)
+    g.box((x - 4.8, y - 6, z0 + 9.5), (x + 4.8, y - 5.2, z0 + 10.6), c); g.box((x - 4.8, y + 5.2, z0 + 9.5), (x + 4.8, y + 6, z0 + 10.6), c)
+    g.box((x - 2.2, y - 6, z0 - 8), (x + 2.2, y + 6, z0 - 0.02), (0.62, 0.57, 0.48))
+    return g
+
+
+class Reise:
+    """Die ganze Kamerabewegung als Funktion der Videozeit (fuer die Menge: Gassen und Feinheit)."""
+    def __init__(self, sz): self.sz = sz
+    def cam(self, t):
+        ta = t - VOR
+        if self.sz.in_kammer(ta) or self.sz.karte(ta): return cam_fest((0, 0, 4000), (0, 0, 0), 38, 5.0, 9000)
+        return self.sz.cam(ta)
+    def auge(self, t): return np.asarray(self.cam(t).eye, float)
+
+
 class Szene:
     name, out, DUR = "c00-hof", "probe-hof.mp4", A1 - A0
 
     def __init__(self):
-        self.R = R = Renderer(); self.h = h = H.Hof2(R); self.ka = KA.Kammer(R); R.look.update(belichtung=0.55, fogZ=-30.0)
+        self.R = R = Renderer(); self.h = h = H.Hof2(R, menge=40, laeufer=0); self.ka = KA.Kammer(R); R.look.update(belichtung=0.55, fogZ=-30.0)
         tx, ty, tz = h.tuerme[3]; self.turm = (tx, ty, tz)
+        self.tor_z = float(B.hoehe(np.array([TOR[0]]), np.array([TOR[1]]))[0]); self.tor = R.mesh(torhaus(self.tor_z))
+        PP = np.array(h.posten_p); ost = PP[np.abs(PP[:, 3] - PP[np.argmax(PP[:, 0]), 3]) < 0.01]                  # Posten auf der Osthalle
+        self.p_blick = ost[np.argmin(np.abs(ost[:, 1] - (KY + 14)))]; self.p_ende = ost[np.argmin(np.abs(ost[:, 1] - (KY + 30)))]
+        self._bau_fahrten()
         # Weg der Gewaender: Suedostturm der Antonia -> Treppe -> Nordtor des inneren Bezirks -> Tempelhaus (Verlauf ANNAHME)
         n1 = T.rahmen(T.AZ_W + 187 * T.E * 0.55, T.BR + T.SOREG_D + 6, 1.5); n2 = T.rahmen(T.AZ_W + 187 * T.E * 0.55, T.BR - 2, T.Z_PRI + 1.5); n3 = T.rahmen(T.HAUS_O + 6, 10, T.Z_PRI + 1.5); n4 = T.rahmen(T.HAUS_O + 2, 0, T.Z_HAUS + 1.5)
         W = [(tx, ty, tz), (tx, L.NW[1] - 4, T.DACH + 1.5), (tx + 6, L.NW[1] - T.HT - 6, 1.5), n1, n2, n3, n4]; P = [np.array(W[0])]
@@ -52,54 +83,88 @@ class Szene:
             a, b, u, n, lg = T._kante(k); ZL.append(np.array([(*(a + u * 16 + n * d), z), (*(a + u * (lg - 16) + n * d), z)], np.float32))
         self.dachlinie = R.lines(ZL)
         self.k1 = Karte((1236, 110, 1824, 470), 8.0, 42.0, 25.0, 46.0); self.k2 = Karte((440, 190, 1480, 800), 5.0, 43.0, 25.0, 47.5)
+        self.reise = Reise(self); st = time.time()
+        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)]); fein = self.m.plane(self.reise, 0.0, self.DUR)
+        print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
+
+    def _bau_fahrten(self):
+        """PS1 und PS4 als je ein Zug ohne Schnitt (Zeiten = Tonzeit)."""
+        x0, y0 = TOR; z0 = self.tor_z; kd = np.array([math.cos(H.K_ANG), math.sin(H.K_ANG)]); vor = (KX + kd[0] * 9, KY + kd[1] * 9, 1.5)
+        pb, pe = self.p_blick, self.p_ende; nz = (-150.0, -250.0, 0.0)
+        self.ps1 = Fahrt([
+            (-9.0, (x0, y0 - 5.0, z0 + 1.62), (x0, y0 + 60, z0 + 3.0), 50),                # im Torgang
+            (-6.6, (x0, y0 + 4.5, z0 + 1.9), (x0 - 2, y0 + 90, z0 + 10.0), 50),            # hinaus ins Licht
+            (-4.8, (x0 - 1, y0 + 30, z0 + 13.0), (-186, -700, -70), 48),                   # die Kamera loest sich und steigt
+            (-3.3, (-184, -800, -78.0), (-196, -520, -30), 46),                            # die Stufenstrasse das Tal hinauf
+            (-1.0, (-198, -610, -30.0), (-160, -300, 0), 44),
+            (1.0, (-196, -455, -4.0), (-110, -246, 4), 42),                                # "temple": die Suedmauer waechst
+            (2.5, (-174, -335, 26.0), (-80, -200, 12), 44),
+            (3.74, (-140, -262, 50.0), (-40, -120, 0), 46),                                # "court": ueber die Dachkante der Koeniglichen Halle
+            (4.62, (-116, -214, 40.0), (-30, -110, 0), 48),                                # "packed": hinab
+            (5.5, (-98, -186, 14.0), (0, -120, 2), 48),
+            (6.6, (-78, -170, 3.0), (40, -130, 4), 48),                                    # dicht ueber den Koepfen
+            (8.2, (-58, -164, 3.2), (20, -90, 5), 48),
+            (9.6, (-38, -166, 7.0), (-90, -60, 4), 46),                                    # steigt und blickt nach Nordwesten (Herkunft der Pilger)
+            (12.4, (-10, -176, 8.5), (-110, -70, 4), 46),
+            (14.2, (22, -186, 6.5), (KX, KY, 2), 44),
+            (15.42, (46, -194, 4.0), (KX, KY, 1.6), 42),                                   # "edge": am Rand, vor der Koeniglichen Halle
+            (17.4, (KX - 9.5, KY - 0.5, 2.6), (KX, KY, 1.5), 42),                          # die weisse Gestalt von hinten
+            (20.2, (KX - 5.2, KY - 2.6, 1.9), vor, 40),
+            (26.7, (KX - 1.2, KY - 5.0, 1.85), vor, 40),                                   # Bogen hinter ihm
+            (27.6, (KX - 0.9, KY - 4.6, 1.95), (pb[0] - 8, pb[1], 6.0), 40),               # "up": sein Blick hinauf
+            (29.3, (KX - 0.7, KY - 4.2, 2.05), (pb[0], pb[1], pb[2] + 1.2), 15),           # "roofs": der Posten gegen die Sonne
+            (30.6, (KX + 6, KY + 6, 9.0), (pb[0], pb[1] + 40, pb[2] + 1.0), 34),           # hinauf auf Dachhoehe
+            (31.9, (pb[0] - 9, pb[1] + 14, pb[2] + 3.2), (pb[0], pb[1] + 110, pb[2] + 1.0), 40),    # "soldiers": die Reihe entlang
+            (32.5, (pe[0] - 5.5, pe[1] - 15, pe[2] + 2.8), (pe[0] - 0.1, pe[1], pe[2] + 1.3), 40),
+            (33.1, (pe[0] - 2.8, pe[1] - 6.5, pe[2] + 2.3), (pe[0] - 0.1, pe[1], pe[2] + 1.3), 40),  # "armed": nah an einem vorbei
+            (33.9, (pe[0] - 1.6, pe[1] - 3.2, pe[2] + 2.0), (pe[0] - 0.1, pe[1], pe[2] + 1.3), 40),
+            (34.8, (pe[0] + 1.5, pe[1] + 1.1, pe[2] + 1.85), (pe[0] - 30, pe[1] - 8, 3.0), 42),     # "Romans": ueber seine Schulter hinab
+            (36.0, (pe[0] + 1.4, pe[1] + 1.0, pe[2] + 1.85), (pe[0] - 36, pe[1] - 10, 2.0), 42)], near=0.3, far=9000.0)
+        rk = np.array([pe[0] - KX, pe[1] - KY]); rk /= np.linalg.norm(rk); qs = np.array([rk[1], -rk[0]]) * 1.05          # vom Posten gesehen: Kaiphas frei neben seiner Schulter
+        e1 = (pe[0] + rk[0] * 1.9 + qs[0] * 1.0, pe[1] + rk[1] * 1.9 + qs[1] * 1.0, pe[2] + 1.9); e2 = (pe[0] + rk[0] * 1.6 + qs[0] * 0.9, pe[1] + rk[1] * 1.6 + qs[1] * 0.9, pe[2] + 1.85)
+        tx, ty, tz = self.turm
+        self.ps4 = Fahrt([
+            (63.95, (tx + 2, ty + 10, tz + 5.0), (-40, -120, 0), 40),                      # ueber dem Turm der Antonia: die Stadt aus Roms Sicht
+            (66.4, (tx + 10, ty - 40, tz - 4.0), (-30, -140, 0), 40),
+            (69.0, (-90, 40, 44.0), (0, -150, 0), 42),
+            (71.2, (-62, -86, 12.0), (60, -150, 2), 44),                                   # hinab in den Suedhof
+            (72.6, (-40, -128, 2.3), (90, -150, 3), 46),                                   # in Kopfhoehe, Blick nach Osten zur Sonne
+            (74.9, (-22, -140, 2.2), (100, -150, 4), 46),
+            (77.6, (14, -150, 7.5), (120, -156, 4), 44),                                   # "100,000": die Masse wird sichtbar
+            (80.0, (52, -160, 6.5), (pe[0], pe[1], pe[2] + 1.0), 44),
+            (82.4, (pe[0] - 22, pe[1] + 3, 2.2), (pe[0], pe[1], pe[2] + 1.4), 46),         # unter der Dachkante, Blick hinauf zu den Speeren
+            (83.68, (pe[0] - 7, pe[1] + 3.5, pe[2] + 3.0), (pe[0], pe[1], pe[2] + 1.3), 44),  # "above": auf Dachhoehe
+            (84.8, e1, (KX, KY, 1.2), 40),            # ueber die Schulter des Postens: unten die weisse Gestalt
+            (87.6, e2, (KX, KY, 1.2), 32)], near=0.3, far=9000.0)
+
+    def in_kammer(self, ta): return 38.5 <= ta < 44.65 or 61.1 <= ta < 63.95
+    def karte(self, ta): return 53.55 <= ta < 58.7
 
     def cam(self, t):
-        h = self.h; hx, hy, hz = h.altar; D = T.DACH; tx, ty, tz = self.turm; a, b, u, n, lg = T._kante("S"); st = a + u * T.TUNNEL[0][0]
-        vor = (KX + 6, KY - 2.5, 1.5); o = self.ka.teile
-        if t < 3.5:        # 1a von Suedwesten ueber die Stadt: der Berg im Gegenlicht, Rauch ueber dem Altar
-            return cam_weg([(0.0, (-720, -440, 200), (0, -20, 10), 34), (3.5, (-650, -395, 176), (0, -20, 10), 34)], t)
-        if t < 6.6:        # 1b der Hof ist voll: in der Menge, Blick nach Osten zum Heiligtum
-            return cam_weg([(3.5, (-128, -184, 2.4), (hx, hy, 14), 44), (6.6, (-121, -180, 2.1), (hx, hy, 15), 44)], t)
-        if t < 15.1:       # 2 Pilger steigen die Suedtreppe hinauf
-            return cam_weg([(6.6, (st[0] + 44, st[1] - 62, -7), (st[0] - 4, st[1] - 8, -9), 46), (15.1, (st[0] + 30, st[1] - 50, -3), (st[0] - 8, st[1] - 4, -7), 46)], t)
-        if t < 26.7:       # 3 am Rand: Kaiphas von hinten, vor ihm der Hof im Gegenlicht
-            return cam_weg([(15.1, (KX - 9.0, KY + 5.2, 3.3), vor, 42), (20.2, (KX - 5.5, KY + 2.6, 1.9), vor, 40), (26.7, (KX - 4.7, KY + 3.1, 1.85), vor, 40)], t)
-        if t < 29.9:       # 4a sein Blick hinauf: ueber seine Schulter, dann nah an die Dachkante der Koeniglichen Halle
-            return cam_weg([(26.7, (KX - 2.9, KY + 2.3, 1.95), (KX + 10, KY - 16, 4.0), 42), (27.5, (KX - 2.9, KY + 2.3, 1.95), (KX + 10, KY - 16, 4.4), 42), (29.3, (KX - 2.7, KY + 2.3, 2.0), (-100.6, -208.1, T.KH_S + 1.3), 11), (29.9, (KX - 2.7, KY + 2.3, 2.0), (-101.2, -208.1, T.KH_S + 1.3), 10.6)], t)
-        if t < 33.2:       # 4b ringsum
-            return cam_weg([(29.9, (-360, -470, 250), (0, -20, 8), 40), (33.2, (-320, -500, 230), (0, -20, 8), 40)], t)
-        if t < 36.0:       # 4c auf dem Dach
-            return cam_weg([(33.2, (-149.9, -131.2, D + 1.8), (-144.4, -150, D + 1.0), 44), (36.0, (-149.3, -132.8, D + 1.75), (-144.3, -152, D + 1.0), 44)], t)
-        if t < 38.5:       # 5a er selbst: weisses Leinen
-            return cam_weg([(36.0, (KX + 4.9, KY + 1.9, 1.55), (KX + 0.2, KY - 0.1, 1.12), 40), (38.5, (KX + 4.5, KY + 1.0, 1.5), (KX + 0.2, KY - 0.1, 1.12), 40)], t)
-        if t < 41.4:       # 5b die Gewaender: in der Kammer der Burg
+        tx, ty, tz = self.turm
+        if t < 36.0: return self.ps1.cam(t)
+        if t < 38.5:       # er selbst: weisses Leinen (von der Seite)
+            return cam_weg([(36.0, (KX + 4.6, KY - 2.4, 1.55), (KX + 0.1, KY, 1.12), 40), (38.5, (KX + 4.0, KY - 3.1, 1.5), (KX + 0.1, KY, 1.12), 40)], t)
+        if t < 41.4:       # die Gewaender: in der Kammer der Burg
             return cam_weg([(38.5, (0.25, 1.10, 1.42), (-1.9, -0.25, 1.10), 44), (41.4, (0.85, 1.35, 1.46), (-1.9, -0.25, 1.08), 44)], t)
-        if t < 44.65:      # 5c ... nicht im Tempel: Priester und Schatzmeister gehen, die Tuer faellt zu
+        if t < 44.65:      # ... nicht im Tempel: Priester und Schatzmeister gehen, die Tuer faellt zu
             return cam_weg([(41.4, (-3.1, 1.6, 1.75), (2.6, 0.3, 1.0), 52), (44.65, (-3.0, 1.45, 1.72), (2.6, 0.3, 1.0), 50)], t)
-        if t < 47.2:       # 5d die Burg an der Nordwestecke
-            return cam_weg([(44.65, (40, 60, 120), (tx - 30, ty, 20), 42), (47.2, (20, 130, 80), (tx - 30, ty, 26), 40)], t)
-        if t < 53.55:      # 6 sieben Tage vorher heraus, danach zurueck
+        if t < 47.2:       # die Burg an der Nordwestecke
+            return cam_weg([(44.65, (60, 40, 150), (tx - 30, ty, 24), 42), (47.2, (40, 100, 120), (tx - 30, ty, 30), 40)], t)
+        if t < 53.55:      # sieben Tage vorher heraus, danach zurueck
             return cam_weg([(47.2, (190, -90, 300), (-45, 135, 0), 38), (53.55, (175, -70, 285), (-50, 140, 0), 38)], t)
-        if t < 58.7:       # 7 Karte: gehoert Rom
+        if t < 58.7:       # Karte: gehoert Rom
             return cam_weg([(53.55, (-430, -620, 620), (-40, -20, 0), 38), (58.7, (-480, -680, 700), (-40, -20, 0), 38)], t)
-        if t < 61.1:       # 8 wer Hoherpriester wird
-            return cam_weg([(58.7, (KX + 4.6, KY - 0.6, 1.72), (KX, KY, 1.36), 36), (61.1, (KX + 4.3, KY - 1.1, 1.70), (KX, KY, 1.36), 36)], t)
-        if t < 63.95:      # 9 wann er sich ankleiden darf: die verschlossene Kammer
+        if t < 61.1:       # wer Hoherpriester wird
+            return cam_weg([(58.7, (KX + 4.2, KY - 2.0, 1.72), (KX, KY, 1.36), 36), (61.1, (KX + 3.8, KY - 2.5, 1.70), (KX, KY, 1.36), 36)], t)
+        if t < 63.95:      # wann er sich ankleiden darf: die verschlossene Kammer
             return cam_weg([(61.1, (1.5, 1.6, 1.55), (-1.9, -0.25, 1.12), 38), (63.95, (0.7, 1.3, 1.5), (-1.9, -0.25, 1.12), 38)], t)
-        if t < 74.7:       # 10 die Stadt von Suedwesten
-            return cam_weg([(63.95, (-1500, -1150, 560), (-300, -200, 0), 38), (74.7, (-1050, -900, 380), (-220, -160, 0), 38)], t)
-        if t < 80.0:       # 11 ueber den Koepfen der Menge, Blick zum Heiligtum im Gegenlicht
-            return cam_weg([(74.7, (-128, -176, 12), (60, -130, 2), 36), (80.0, (-112, -170, 8), (60, -130, 3), 36)], t)
-        if t < 82.9:       # 12a in der Menge, ueber ihr die Dachkante
-            return cam_weg([(80.0, (-116, -172, 1.66), (-150, -118, 5.0), 52), (82.9, (-118, -169.5, 1.66), (-150, -118, 6.8), 50)], t)
-        # 12b vom Dach: ueber die Schulter eines Postens hinunter auf die Menge
-        pz = D + 0.75
-        return cam_weg([(82.9, (-148.9, -147.9, pz + 1.72), (-110, -139, 5.0), 44), (85.2, (-148.1, -147.6, pz + 1.72), (-110, -139, 4.0), 44)], t)
+        return self.ps4.cam(t)
 
     def frame(self, t):
-        R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = ta; R.bild = int(round(ta * FPS))
-        kammer = 38.5 <= ta < 44.65 or 61.1 <= ta < 63.95
-        o = Overlay(cam); fade = ramp(t, -0.2, 0.6) * 0.8 + 0.2
+        R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = t; R.bild = int(round(t * FPS))
+        kammer = self.in_kammer(ta)
+        o = Overlay(cam); fade = ramp(t, 0.0, 1.2) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6))
         if kammer:
             if ta < 41.4: self.ka.draw(cam, ta, auf=1.0)
             elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.55, 44.2), raus=ta - 41.3)
@@ -110,49 +175,46 @@ class Szene:
                     self.platte(o, tuple(T_[key]), name, pulse(ta, tw, 41.35, 0.25, 0.15), dx, dy, size=22)
             if ta < 50:
                 o.text((96, 80), "INSIDE THE ANTONIA FORTRESS", "Inter-Bold.otf", 24, RED, pulse(ta, 38.7, 44.6, 0.3, 0.3), "l", 2.5)
-                o.text((96, 1000), "vestments kept by the Romans, under seal · Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, pulse(ta, 38.9, 44.6, 0.4, 0.3) * 0.8, "l", 0.3)
-            o.note("Room, stand and furnishings assumed · vestments after Exodus 28 and Josephus", pulse(ta, 38.6, 44.6, 0.3, 0.2) if ta < 50 else pulse(ta, 61.2, 63.9, 0.3, 0.2))
+                o.text((96, 1000), "Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, pulse(ta, 38.9, 44.6, 0.4, 0.3) * 0.8, "l", 0.3)
             if ta < 50: fd = 1.0 - 0.15 * ramp(ta, 43.9, 44.4)
             else: fd = 0.85
             im = R.end(o.im if o.used else None, bloom=0.2, thr=1.5, vig=0.5, fade=fd); self.ka.fertig(); return im
-        nah = 15.1 <= ta < 29.9 or 36.0 <= ta < 38.5 or 58.7 <= ta < 61.1
-        blick = ramp(ta, 26.9, 27.9) if 26.7 <= ta < 36.0 else 0.0
-        gk = pulse(ta, 19.7, 22.4, 0.3, 0.9) * 0.20
-        gp = pulse(ta, 31.85, 36.05, 0.35, 0.3) if ta < 40 else pulse(ta, 80.35, 86.5, 0.6, 0.3)
+        blick = ramp(ta, 26.9, 27.9) if ta < 40 else (1.0 if ta > 64 else 0.0)
+        gk = (pulse(ta, 19.7, 22.4, 0.3, 0.9) + pulse(ta, 85.0, 87.7, 0.5, 0.1)) * 0.20
+        gp = pulse(ta, 31.85, 34.4, 0.35, 0.5) if ta < 40 else pulse(ta, 80.35, 83.6, 0.6, 0.6)
         ga = pulse(ta, 44.75, 53.5, 0.4, 0.5)
         dunkel = pulse(ta, 53.75, 58.75, 0.5, 0.1); hell = 1.0 - 0.6 * dunkel
         R.env.update(sunCol=tuple(c * hell for c in H.TAG["sunCol"]), skyCol=tuple(c * hell for c in H.TAG["skyCol"]), gndCol=tuple(c * hell for c in H.TAG["gndCol"])); R.lights = []
-        R.hide = 3.4 if (36.0 <= ta < 38.5 or 58.7 <= ta < 61.1) else (2.4 if cam.eye[2] < 4.0 else 0.0)
-        h.setze_blick(blick); h.vorbereiten(cam, ta)
-        R.begin(cam, fog=0.0011 if cam.dist < 400 else 0.0007)
-        h.draw(cam, ta, blick=blick, glut_kaiphas=gk, glut_posten=gp, glut_antonia=ga * 0.3)
-        R.hide = 0.0
+        R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = h._treppe(t)
+        volk = self.m.setze(t, cam); h._st = [volk]; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
+        R.sonne(fest + h.innen_volk + volk + kai + h.stadt.schatten, (-60, -40, 0), 520.0, size=8192, soft=0.9)
+        e = np.asarray(cam.eye, float); f = np.asarray(cam.target, float) - e; f[2] = 0; f /= max(np.linalg.norm(f), 1e-6); nah = e[2] < 60 and e[1] > -300
+        if nah: R.sonne(fest + volk + kai, (e[0] + f[0] * 26.0, e[1] + f[1] * 26.0, 0.0), 40.0, size=4096, soft=0.16, stufe=1, tiefe=900.0)
+        elif e[1] <= -300 and e[2] < self.tor_z + 30: R.sonne([self.tor, h.berg] + h.stadt.schatten, (TOR[0], TOR[1] + 20, self.tor_z), 60.0, size=4096, soft=0.2, stufe=1, tiefe=900.0)
+        else: R.sonne(None, stufe=1)
+        R.begin(cam, fog=mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)) if e[1] > -300 else 0.00028)
+        h.draw(cam, t, blick=blick, glut_kaiphas=gk, glut_posten=gp, glut_antonia=ga * 0.3); R.draw(self.tor)
         if 49.0 <= ta < 53.55:
             hin = ramp(ta, 50.0, 51.1); rueck = ramp(ta, 52.2, 53.3); u_ = max(0.001, hin - rueck)
             R.line(self.weg, AMBER, 3.5, pulse(ta, 49.95, 53.5, 0.2, 0.25), 2.2, to=u_, depth=False)
             self.licht_p = self.weg_p[min(len(self.weg_p) - 1, max(0, int(round(u_ * (len(self.weg_p) - 1)))))]
-        if cam.dist > 200 and gp > 0: R.line(self.dachlinie, RED, 3.0, gp, 2.4, depth=False)
+        if 44.0 < ta < 54.0 and gp > 0: R.line(self.dachlinie, RED, 3.0, gp, 2.4, depth=False)
 
         # ------------------------------------------------------------------------------------------ Schrift
-        o.text((96, 88), "JERUSALEM", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 1.4, 6.4, 0.4, 0.4), "l", 4.0)
-        o.text((98, 146), "THE TEMPLE · AROUND AD 30", "Inter-SemiBold.otf", 22, TEXT, pulse(ta, 2.1, 6.4, 0.5, 0.4) * 0.85, "l", 2.5)
+        o.text((96, 88), "JERUSALEM", "InterDisplay-Bold.otf", 46, TEXT, pulse(ta, 0.4, 5.2, 0.4, 0.4), "l", 4.0)
+        o.text((98, 146), "THE TEMPLE · AROUND AD 30", "Inter-SemiBold.otf", 22, TEXT, pulse(ta, 1.2, 5.2, 0.5, 0.4) * 0.85, "l", 2.5)
         ka = pulse(ta, 8.8, 12.5, 0.5, 0.5)                                                        # Herkunft der Pilger
         if ka > 0:
             k = self.k1; k.zeichne(o, ka); k.punkt(o, "jerusalem", ka, AMBER, 6.5, "JERUSALEM", 12, 8, 16)
             for ort, name, tw, dx, dy in (("alexandria", "EGYPT", 9.45, -14, 14), ("antiochia", "SYRIA", 10.4, 12, -22), ("rom", "ROME", 11.4, 12, -22)):
                 k.bogen(o, ort, "jerusalem", ramp(ta, tw, tw + 0.8), ka, AMBER, 0.16 if ort != "antiochia" else -0.35, 3.0)
                 p = k._p(*ORTE[ort]); o.text((p[0] + dx, p[1] + dy), name, "Inter-Bold.otf", 18, TEXT, ka * ramp(ta, tw, tw + 0.3), "l" if dx > 0 else "r", 2.0)
-        if 6.6 <= ta < 15.1:
-            a_, b_, u_, n_, lg = T._kante("S"); p = a_ + u_ * T.TUNNEL[0][0]
-            self.platte(o, (p[0], p[1], -6.0), "SOUTHERN STEPS · DOUBLE GATE", pulse(ta, 7.0, 12.3, 0.4, 0.4), -210, -150, sub="EXCAVATED · 64 M WIDE")
         wochenstrahl(o, ta, 12.55, 18.4, 0.3, [(4.75, "PASSOVER", 13.75, AMBER)])
         wochenstrahl(o, ta, 66.9, 74.5, 0.3, [(4.75, "PASSOVER", 68.25, AMBER)])
-        if 15.1 <= ta < 26.7:
+        if 17.0 <= ta < 26.7:
             p = h.k_kopf + np.array([0, 0, 0.12])
             self.platte(o, tuple(p), "CAIAPHAS", pulse(ta, 19.7, 26.5, 0.35, 0.4), 150, -110, size=38, sub="HIGH PRIEST · AD 18 – 36/37")
-        if 36.0 <= ta < 38.5:
-            o.text((96, 1000), "plain white linen · the vestments were worn only for sacrifice · Josephus, Antiquities 15.403", "Inter-Medium.otf", 20, TEXT, pulse(ta, 36.3, 38.45, 0.4, 0.2) * 0.8, "l", 0.3)
-        if 44.65 <= ta < 47.2: self.platte(o, (tx, ty, tz + 3), "ANTONIA FORTRESS", pulse(ta, 45.15, 47.15, 0.3, 0.2), 150, -60, RED, sub="ROMAN GARRISON · SIZE ASSUMED")
+        if 44.65 <= ta < 47.2: self.platte(o, (tx, ty, tz + 3), "ANTONIA FORTRESS", pulse(ta, 45.15, 47.15, 0.3, 0.2), 150, -60, RED, sub="ROMAN GARRISON")
         if 47.2 <= ta < 53.55:
             self.platte(o, (tx, ty, tz + 3), "ANTONIA", pulse(ta, 47.25, 53.5, 0.3, 0.3), -150, -40, RED)
             self.platte(o, T.rahmen(T.HAUS_O - 20, 0, T.Z_HAUS + T.HAUS_H), "TEMPLE", pulse(ta, 47.25, 53.5, 0.3, 0.3), 150, -40)
@@ -190,12 +252,11 @@ class Szene:
             k.bogen(o, "memphis", "sinai", min(1.0, u * 2), ka, AMBER, -0.25, 3.0, punkte=True)
             if u > 0.5: k.bogen(o, "sinai", "jerusalem", (u - 0.5) * 2, ka, AMBER, -0.30, 3.0, punkte=True)
             p = k._p(31.0, 28.6); o.text((p[0] - 16, p[1] + 8), "EGYPT", "Inter-Bold.otf", 20, TEXT, ka * ramp(ta, 73.65, 73.95), "r", 2.0)
-            o.text((k.box[0] + 10, k.box[3] - 28), "route schematic", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.8, "l", 0.3)
         a = pulse(ta, 74.9, 79.9, 0.3, 0.5)
         if a > 0:
             o.plate((84, 76, 600, 196), a * 0.88); o.text((106, 88), "≈ 100,000", "InterDisplay-Bold.otf", 58, TEXT, a, "l", 2.0)
             o.text((108, 158), "PILGRIMS · MODERN ESTIMATE", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 2.5)
-        o.note(H.NOTE, pulse(ta, 3.0, 85.2, 0.8, 0.05) * (1 - dunkel))
+        o.note("Reconstruction", pulse(ta, -5.5, -0.5, 0.8, 0.6))
         return R.end(o.im if o.used else None, bloom=0.22, thr=1.5, vig=0.30, fade=fade)
 
     def platte(self, o, p3, s, alpha, dx, dy, col=TEXT, sub=None, size=26):

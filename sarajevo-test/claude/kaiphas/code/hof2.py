@@ -19,9 +19,9 @@ import stadt2
 
 NOTE = "Reconstruction: Josephus, Mishnah Middot, excavations · terrain: elevation data, valleys deepened · houses, crowd, stalls placed freely"
 ROT = (1.0, 0.20, 0.12); BERN = (1.0, 0.62, 0.18)
-KAIPHAS = (-136.5, -150.0)        # Standort im Bild (ANNAHME): am Rand des Hofs, vor der Westhalle
-K_ANG = -0.25                     # er blickt nach Osten/Suedosten in den Hof
-K_TURN = (0.05, -0.75)            # Kopfdrehung: zuerst in den Hof, dann hinauf zum Dach der Koeniglichen Halle (rechts von ihm)
+KAIPHAS = (86.0, -194.0)          # Standort im Bild (ANNAHME): Suedrand im Osten, vor der Koeniglichen Halle (Rueckmeldung 7)
+K_ANG = 1.0                       # er blickt nach Nordnordosten in den Hof
+K_TURN = (0.05, -0.75)            # Kopfdrehung: zuerst in den Hof, dann hinauf zum Dach der Osthalle (rechts von ihm)
 
 
 def sonne(hoehe_grad=15.0, nord=0.08):
