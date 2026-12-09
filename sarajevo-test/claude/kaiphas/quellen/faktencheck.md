@@ -258,3 +258,12 @@ Lagen 1,1 m, Rücksprung 2,5 cm.
 **Stände: begründete Annahme.** Auf der Plattform gibt es **keinen Grabungsbefund** zu Ständen, Tischen oder Pferchen. Belegt sind
 nur die Händler und Wechsler „im Tempel“ (Joh 2,14–16; Mk 11,15) und die Läden an der Straße unter dem Robinson-Bogen. Ort (Königliche
 Halle), Zahl, Aufstellung, Bauart und Ware sind Annahme (Abschnitt E).
+
+## I. Hulda-Tore und Wege der Pilger (Rückmeldung 29, M4)
+- BELEGT: Middot 1,3 nennt im Süden „die beiden Hulda-Tore, sie dienten dem Eingang und dem Ausgang“. Middot 2,2: Wer den Tempelberg
+  betritt, geht rechts herum und links hinaus (Trauernde und Gebannte umgekehrt).
+- BEFUND: In der Südmauer liegen das Doppeltor (West) und das Dreifachtor (Ost), dahinter Gänge, die unter der Königlichen Halle zum
+  Hof hinaufführen; davor die breite Stufenanlage (Grabung Mazar). Die Gleichsetzung dieser Tore mit den Hulda-Toren der Mischna ist
+  verbreitet, aber nicht unumstritten.
+- ERSCHLOSSEN im Modell: Lage und Breite der Tore nach dem Plan (Ritmeyer), Höhe der Öffnungen, Ausgänge der Gänge im Hof (Schächte),
+  und dass beide Tore in beide Richtungen begangen werden. Welches Tor Eingang und welches Ausgang war, sagt keine Quelle.
