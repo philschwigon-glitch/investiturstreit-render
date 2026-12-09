@@ -4,6 +4,7 @@ Einheiten: Meter. x Ost, y Nord, z oben. Ursprung: Startplatz vom September (sie
 Ein Bild entsteht in drei Schritten: Szene in einen Gleitkomma-Puffer (4x MSAA), Leuchten (Bloom) und
 Tonwert im Grafikspeicher, darueber eine Pillow-Ebene fuer Schrift (Inter), die an 3D-Punkten haengen kann.
 """
+import statistics
 import math, os, subprocess, sys, time
 import numpy as np
 import moderngl
@@ -931,25 +932,25 @@ def _bild1(scene, t):
         # wenn nichts nah vor der Kamera liegt, mit weit hinausgeschobener Nahgrenze neu rechnen. Reine Funktion von t.
         im = scene.frame(t); nah = scene.nahgrenze(t)
         if nah is None and n <= 1: return im
-    jit = int(os.environ.get("JIT", "4")) if getattr(scene, "JITTER", False) else 1
-    if n <= 1 and jit > 1:
-        # Echtes Anti-Aliasing (Rueckmeldung 32): JIT Abtastungen derselben Zeit mit versetztem Pixelraster (Halton 2,3), gemittelt. JIT=1 schaltet ab.
-        acc = None
-        for k in range(jit):
-            hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(8)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
-            while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
-            scene.versatz = ((hx - 0.5) * 1.5 / QS, (hy - 0.5) * 1.5 / QS); im = scene.frame(t, nah).astype(np.float32); acc = im if acc is None else acc + im
-        scene.versatz = (0.0, 0.0); return (acc / jit + 0.5).astype(np.uint8)
-    if n <= 1: return scene.frame(t, nah)
-    acc = None
-    for k in range(n):
-        # Subpixel-Versatz je Teilbild (Halton 2,3): glaettet zusaetzlich die Kanten (Rueckmeldung 29 N1)
-        hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(8)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
+    jit = int(os.environ.get("JIT", "12")) if getattr(scene, "JITTER", False) else 1
+    # Globale Vorfilterung (Rueckmeldung 33, Regieplan 2): JIT Abtastungen je Bild mit versetztem Pixelraster; die Versaetze sind nach einer
+    # Glockenkurve verteilt (Halton 2,3 durch die Umkehrfunktion der Normalverteilung, Breite FILTER Ausgabepunkte, bei 2 Breiten gekappt).
+    # Gleich gewichtet gemittelt ist das ein Gauss-Rekonstruktionsfilter: alles nahe der Pixelgroesse (Saeulen, Fenster, Zinnen, Gelaender,
+    # Fugen) wird VOR dem Abtasten geglaettet statt Bild fuer Bild anders getroffen. Bewegte Bilder: dieselben Versaetze ueber die Belichtung.
+    sig = float(os.environ.get("FILTER", "0.45")); nd = statistics.NormalDist()
+    def vs(k):
+        hx = sum(((k + 1) >> i & 1) / 2.0 ** (i + 1) for i in range(10)); hy = 0.0; f_ = 1.0 / 3.0; i_ = k + 1
         while i_ > 0: hy += f_ * (i_ % 3); i_ //= 3; f_ /= 3.0
-        scene.versatz = (hx - 0.5, hy - 0.5)
-        scene._tb = t; im = scene.frame(max(0.0, t + ((k + 0.5) / n - 0.5) * getattr(scene, "VERSCHLUSS", 0.5) / FPS), nah).astype(np.float32); acc = im if acc is None else acc + im
+        return tuple(max(-2.0, min(2.0, nd.inv_cdf(min(0.999, max(0.001, h))))) * sig for h in (hx, hy))
+    if n <= 1 and jit <= 1: return scene.frame(t, nah)
+    m = max(n, jit) if jit > 1 else n; acc = None
+    for k in range(m):
+        scene.versatz = vs(k) if jit > 1 else tuple(h / sig * 0.3 for h in vs(k))
+        if n > 1: scene._tb = t; tk = max(0.0, t + ((k + 0.5) / m - 0.5) * getattr(scene, "VERSCHLUSS", 0.5) / FPS)
+        else: tk = t
+        im = scene.frame(tk, nah).astype(np.float32); acc = im if acc is None else acc + im
     scene.versatz = (0.0, 0.0); scene._tb = None
-    return (acc / n + 0.5).astype(np.uint8)
+    return (acc / m + 0.5).astype(np.uint8)
 
 
 def run(scene):

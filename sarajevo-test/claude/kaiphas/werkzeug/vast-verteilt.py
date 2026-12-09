@@ -22,7 +22,7 @@ def gruppe(k, nur):
             a = next((x for x in angebote() if x not in benutzt and x not in MEIDE), None); benutzt.add(a)
         if a is None: print(f"[{k}] kein Angebot", flush=True); return
         env = dict(SZENE=os.environ.get("SZENE", "c00_hof"), DAUER=os.environ.get("DAUER", "87.6"), TEILE=os.environ.get("TEILE", "12"), PAR=str(n), PROBE="1.5", NUR=nur, ZIEL=f"{PRAE}-{k}",
-                   SCALE=os.environ.get("SCALE", "2"), KLEIN=os.environ.get("KLEIN", "1"), CRF=os.environ.get("CRF", "15"), STAND=C)
+                   SCALE=os.environ.get("SCALE", "2"), KLEIN=os.environ.get("KLEIN", "1"), CRF=os.environ.get("CRF", "15"), STAND=C, **{x: os.environ[x] for x in ("JIT", "LOD", "FILTER") if x in os.environ})
         url = f"https://raw.githubusercontent.com/philschwigon-glitch/investiturstreit-render/{SK}/sarajevo-test/claude/kaiphas/werkzeug/vast-lauf.sh"
         r = sh("bash", os.path.join(W, "vast-miete.sh"), a, url, json.dumps(env), f"kaiphas-v-{k}", "30", "300")
         try: v = eval(r.strip().splitlines()[-1]).get("new_contract")
