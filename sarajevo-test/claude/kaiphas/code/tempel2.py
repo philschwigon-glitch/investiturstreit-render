@@ -235,7 +235,7 @@ def _quader(g, p, q, aus, za, zb, seed, ton=KALK_W, vor=0.02, lage=2 * E):
     def quad(s0, s1, z0, z1, d, c):
         a0, a1 = p + u * s0 + o * d, p + u * s1 + o * d; qd = [(a0[0], a0[1], z0), (a1[0], a1[1], z0), (a1[0], a1[1], z1), (a0[0], a0[1], z1)]
         Q.append(qd if -u[1] * o[0] + u[0] * o[1] < 0 else qd[::-1]); C.append(c)
-    quad(0, lg, za, zb, vor, t * 0.66)                                                           # Fugengrund
+    quad(0, lg, za, zb, vor, t * 0.80)                                                           # Fugengrund (heller: Fugen unter Pixelgroesse flimmern sonst, Rueckmeldung 29)
     n = max(1, int(round((zb - za) / lage))); h = (zb - za) / n
     for k in range(n):
         s = -rng.uniform(0, 2.5)

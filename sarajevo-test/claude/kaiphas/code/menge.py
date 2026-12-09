@@ -56,8 +56,8 @@ def _schlenker(x, y):
 # (Punkte, halbe Breite im Schacht, Faktor der Verbreiterung im Hof, Gewicht der Belegung, Enden)
 SO_, SW_ = 40.5, -67.4                                                       # Achsen der beiden Schaechte (Dreifachtor Ost, Doppeltor West)
 WEGE = [
-    dict(name="A", p=[(SO_ + 5.1, -203.6), (SO_ + 5.1, -179.0), (52, -171), (66, -181), (80, -190), (92, -188), (100, -170), (103, -130), (103, -60), (102, 0), (101, 45), (92, 74), (60, 84),
-                      (0, 88), (-70, 92), (-118, 80), (-128, 40), (-128, -40), (-126, -90), (-116, -130), (-94, -160), (SW_ - 4.7, -177.0), (SW_ - 4.7, -201.6)], hw=1.7, f=2.6, gew=1.5, enden=("schacht", "schacht")),
+    dict(name="A", p=[(SO_ + 5.1, -203.6), (SO_ + 5.1, -179.0), (52, -172), (62, -184), (70, -193.4), (78, -193.4), (86, -193.4), (94, -193.4), (101, -189), (102.5, -176), (103, -130), (103, -60), (102, 0), (101, 45), (92, 74), (60, 84),
+                      (0, 88), (-70, 92), (-118, 80), (-128, 40), (-128, -40), (-126, -90), (-116, -130), (-94, -160), (SW_ - 4.7, -177.0), (SW_ - 4.7, -201.6)], hw=1.7, f=2.6, gew=2.1, enden=("schacht", "schacht")),
     dict(name="B", p=[(SO_ + 1.1, -203.6), (SO_ + 1.1, -179.0), (39, -164), (30, -140), (17, -105), (6, -80), (-20, -74), (-60, -71), (-88, -76), (-99, -100), (-93, -135), (-77, -160), (SW_ - 1.3, -177.0), (SW_ - 1.3, -201.6)],
          hw=1.7, f=2.4, gew=1.5, enden=("schacht", "schacht")),
     dict(name="C", p=[(SW_ + 3.4, -201.6), (SW_ + 3.4, -177.0), (-57, -166), (-25, -160), (10, -163), (30, -169), (SO_ - 4.3, -179.0), (SO_ - 4.3, -203.6)], hw=2.2, f=1.5, gew=1.0, enden=("schacht", "schacht")),
@@ -243,13 +243,19 @@ class Menge:
     def orte(self, t, cam=None):
         """-> x, y, Blickwinkel, Gangphase, Schrittweite/4 fuer alle (Gehende zuerst). Reine Funktion von t."""
         ng = self.ng; x = np.empty(self.n); y = np.empty(self.n); rot = np.empty(self.n); ph = np.zeros(self.n); amp = np.zeros(self.n)
-        hell = np.ones(self.n)
+        hell = np.ones(self.n); seite = [np.ones(self.n) for _ in self.ausweichen]
         for ri, rg in enumerate(self.ringe):
             m = np.where(self.w_ring == ri)[0]; s = (self.w_s0[m] + self.w_v[m] * t) % rg["L"]; M = len(rg["P"]); f = s / rg["L"] * (M - 1); i0 = np.clip(np.floor(f).astype(int), 0, M - 2); i1 = i0 + 1; u = (f - i0)[:, None]
             p = rg["P"][i0] * (1 - u) + rg["P"][i1] * u; tg = rg["t"][i0] * (1 - u) + rg["t"][i1] * u; nr = rg["nrm"][i0] * (1 - u) + rg["nrm"][i1] * u; o = self.w_o[m][:, None] * (rg["fb"][i0][:, None] * (1 - u) + rg["fb"][i1][:, None] * u)
             x[m] = p[:, 0] + nr[:, 0] * o[:, 0]; y[m] = p[:, 1] + nr[:, 1] * o[:, 0]; sg = np.sign(self.w_v[m]); rot[m] = np.arctan2(tg[:, 1] * sg, tg[:, 0] * sg); hell[m] = rg["hell"][i0] * (1 - u[:, 0]) + rg["hell"][i1] * u[:, 0]
-        for ax, ay, r1, r2 in self.ausweichen:                                                                           # der Strom teilt sich: alle innerhalb r2 ruecken stetig in den Ring r1..r2
-            dx, dy = x[:ng] - ax, y[:ng] - ay; d = np.hypot(dx, dy); k = np.where(d < r2, (r1 + (r2 - r1) * (d / r2) ** 1.5) / np.maximum(d, 1e-3), 1.0); x[:ng] = ax + dx * k; y[:ng] = ay + dy * k
+            for ai, (ax, ay, r1, r2) in enumerate(self.ausweichen):                                                      # feste Seite je Mensch (links oder rechts am Stehenden vorbei): kein Seitenwechsel im Gehen
+                iK = int(np.argmin(np.hypot(rg["P"][:, 0] - ax, rg["P"][:, 1] - ay))); oK = (ax - rg["P"][iK, 0]) * rg["nrm"][iK, 0] + (ay - rg["P"][iK, 1]) * rg["nrm"][iK, 1]
+                seite[ai][m] = np.where(self.w_o[m] * rg["fb"][iK] - oK >= 0, 1.0, -1.0) * sg
+        for ai, (ax, ay, r1, r2) in enumerate(self.ausweichen):                                                                           # der Strom teilt sich: alle innerhalb r2 ruecken stetig in den Ring r1..r2
+            # seitlich zur eigenen Gehrichtung ausweichen (kein Herumschleudern um den Ring): b' = sqrt(b^2 + r1^2 w(a)), a laengs, b quer
+            cx, cy = np.cos(rot[:ng]), np.sin(rot[:ng]); dx, dy = x[:ng] - ax, y[:ng] - ay; a_ = dx * cx + dy * cy; b_ = dy * cx - dx * cy
+            w_ = np.clip(1.0 - (a_ / (r2 * 1.2)) ** 2, 0.0, 1.0) ** 2; sd = np.where(np.abs(b_) > 2.5 * r1, np.where(b_ >= 0, 1.0, -1.0), seite[ai][:ng]); falsch = (sd * b_ < 0); bn = sd * (np.sqrt(b_ ** 2 + (r1 * 1.08) ** 2 * w_) - np.abs(b_) + falsch * 2 * np.abs(b_) * np.minimum(1.0, w_ * 4.0))
+            x[:ng] += -cy * bn; y[:ng] += cx * bn
         self._hell = hell
         ph[:ng] = self.w_ph0 + 2 * math.pi * np.abs(self.w_v) * t / self.w_schritt; amp[:ng] = self.w_schritt / 4.0
         x[ng:] = self.s_p[:, 0]; y[ng:] = self.s_p[:, 1]; rot[ng:] = self.s_rot

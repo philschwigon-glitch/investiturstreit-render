@@ -30,8 +30,9 @@ from woche import wochenstrahl
 VOR = 0.0                                    # kein stummer Vorlauf mehr: der Ton beginnt bei 0:00, das Bild folgt dem Ton (Rueckmeldung 28)
 A0, A1 = -VOR, 87.6
 KX, KY = H.KAIPHAS
-WECHSEL = (39.5, 45.0, 61.1, 63.95)   # Ortswechsel (Kammer, Burg, Kaiphas): weiche Blende durchs Dunkel bei durchlaufender Bewegung
-WD = 0.45
+WECHSEL = (39.9, 44.3, 61.1, 63.95)   # Ortswechsel (Kammer, Burg, Kaiphas): weiche Blende durchs Dunkel bei durchlaufender Bewegung
+WD = 0.45                                    # Vorschub der Kamera um einen Wechsel
+WD_IN, WD_AUS = 0.25, 0.7                    # Blende: rasch ins Dunkel, langsam heraus (Rueckmeldung 29, M5)
 DICHT = [(-96.0, -190.0, 9.0, 2.2), (-78.0, -168.0, 8.0, 2.0), (-56.0, -160.0, 7.0, 1.2)]   # Trauben, in die die Kamera bei "packed ... barely" eintaucht (Rueckmeldung 29, M3)
 TOR = (-176.0, -914.0)                       # Suedtor bei Siloah: Lage und Gestalt ANNAHME (Torhaus als einfacher Durchgang)
 
@@ -130,7 +131,7 @@ class Szene:
         self.sv = Strassenvolk(R, 0.5, stadt2.strasse_profil()[1][-1] - 1.0, n=620)
         self.tv = menge.Torwege(R)                                                       # Pilger vor der Suedmauer: durch die Hulda-Tore hinein und heraus
         self.reise = Reise(self); st = time.time()
-        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)], ausweichen=[(KX, KY, 1.6, 4.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
+        self.m = menge.Menge(R, fahrten=[(self.reise, 0.0, self.DUR)], meiden=[(KX, KY, 2.6)], ausweichen=[(KX, KY, 1.9, 5.6)], dicht=DICHT); fein = self.m.plane(self.reise, 0.0, self.DUR)
         print("Menge:", self.m.n, "gehen:", self.m.ng, "Feinheit:", fein, "Aufbau %.0f s" % (time.time() - st), flush=True)
 
     def _bau_fahrten(self):
@@ -156,44 +157,59 @@ class Szene:
                 ((pe[0] - 1.5, pe[1] + 5.2, pe[2] + 2.4), 41), ((pe[0] + 0.9, pe[1] + 3.6, pe[2] + 2.1), 42)]         # mitten zwischen zwei Posten ueber die Linie
         a0 = (KX - 0.7, KY - 4.2, 2.05); z0_ = (pb[0], pb[1], pb[2] + 1.2)
         tx, ty, tz = self.turm
+        K = (KX, KY)
+        def um(w, r, z): return (KX + r * math.cos(math.radians(w)), KY + r * math.sin(math.radians(w)), z)   # Punkt um Kaiphas (Winkel von Osten, gegen den Uhrzeigersinn)
+        kz = lambda z: (KX, KY, z)
+        # Abflug vom Posten zur Antonia (Rueckmeldung 29, M5): eine Sekunde mehr (35,4-39,9), hoch ueber dem Osthof statt knapp am Heiligtum vorbei,
+        # EIN Zug mit weichem Tempo; der Blick dreht stetig von Kaiphas zur Burg (unter 30 Grad/s), erst dann zieht der Bildwinkel zu.
+        ab_e = [e2, (pe[0] - 2, pe[1] + 6, pe[2] + 4), (pe[0] - 7, pe[1] + 22, 24.0), (pe[0] - 15, pe[1] + 48, 40.0), (pe[0] - 25, pe[1] + 78, 50.0), (pe[0] - 36, pe[1] + 108, 53.0), (pe[0] - 46, pe[1] + 135, 51.0)]
+        ab_e = [tuple(np.array(a_) * (1 - u_) + np.array(b_) * u_) for a_, b_ in zip(ab_e, ab_e[1:]) for u_ in (0.0, 0.5)] + [ab_e[-1]]
+        zt = np.array((tx, ty, tz - 8)); d0 = np.array((KX, KY, 1.5)) - np.array(e2); d0 /= np.linalg.norm(d0)
+        fe = math.degrees(2 * math.atan(math.tan(math.radians(2.5)) * np.linalg.norm(zt - np.array((pe[0] - 85, pe[1] + 250, 46.0))) / np.linalg.norm(zt - np.array(ab_e[-1]))))   # gleicher Ausschnitt wie bisher, aus groesserem Abstand
+        abflug = []
+        for t_, e_, _, _ in _zug(35.4, 39.9, [(e_, e_, 0) for e_ in ab_e]):
+            u_ = min(1.0, (t_ - 35.4) / 3.8); w = 0.25 * ease(u_) + 0.75 * u_; dt = zt - np.array(e_); dt /= np.linalg.norm(dt)
+            om = math.acos(float(np.clip(d0 @ dt, -1, 1))); d_ = (math.sin((1 - w) * om) * d0 + math.sin(w * om) * dt) / max(math.sin(om), 1e-6)
+            abflug.append((t_, e_, tuple(np.array(e_) + d_ * 60.0), math.exp(mix(math.log(42.0), math.log(fe), ease(min(1.0, max(0.0, (t_ - 37.6) / 2.3)))))))
+        abflug[-1] = (39.9, ab_e[-1], tuple(zt), fe)
         self.ps1 = Fahrt([
-            (0.0, (x0, y0 - 9.0, zs[0] + 1.65), (x0, y0 + 40, zs[3] + 2.0), 50),            # "Monday morning": vor dem Suedtor, im Strom der Pilger
-            (1.0, (x0, y0 - 1.0, zs[1] + 1.68), (x0, y0 + 50, zs[3] + 2.6), 50),             # durch den Torgang (8 m/s)
-            (1.8, (x0, y0 + 6.0, zs[2] + 2.0), (x0, y0 + 70, zs[3] + 5.0), 50),              # "temple ... Jerusalem": hinaus ins Licht, die Stufenstrasse vor uns
-            (2.6, (x0, y0 + 16.0, zs[3] + 3.4), (x0 - 4, y0 + 115, zs[3] + 13.0), 50),
-            (3.6, (-177, -866, -82.0), (-190, -640, -58), 48),                             # "court ... packed": hinauf, unter uns die volle Strasse
-            (4.6, (-182, -812, -36.0), (-190, -520, -40), 46),
-            (5.6, (-189, -738, 18.0), (-160, -380, -14), 44),
-            (6.6, (-194, -652, 62.0), (-130, -290, -4), 43),                               # "pilgrims": hoch ueber dem Tal (rund 150 m), der Boden zieht ruhig vorbei
-            (7.6, (-196, -562, 90.0), (-110, -250, 2), 42),
-            (8.6, (-190, -470, 100.0), (-90, -215, 4), 42),
-            (9.6, (-165, -385, 92.0), (-50, -170, 2), 43),                                 # "Egypt, Syria, Rome": der Hof oeffnet sich
-            (10.6, (-122, -312, 70.0), (-10, -140, 0), 45),
-            (11.8, (-72, -252, 46.0), (20, -135, 0), 47),                                  # ueber die Dachkante der Koeniglichen Halle (Mittelschiff 30,5 m hoch)
-            (12.5, (-50, -224, 42.0), (40, -140, 0), 48),
-            (13.1, (-28, -203, 28.0), (55, -155, 1), 48),                                  # "four days": hinab in den Hof, die Kamera bremst
-            (13.8, (0, -192, 12.0), (72, -172, 2), 47),
-            (14.6, (24, -190.5, 6.5), (KX, KY, 2), 44),
-            (15.42, (46, -191.5, 4.0), (KX, KY, 1.6), 42),                                 # "edge": am Rand, vor der Koeniglichen Halle
-            (17.4, (KX - 9.5, KY - 0.5, 2.6), (KX, KY, 1.5), 42),                          # die weisse Gestalt von hinten
-            (20.2, (KX - 5.2, KY - 2.6, 1.9), vor, 40),
-            (26.7, (KX - 1.2, KY - 5.0, 1.85), vor, 40),                                   # Bogen hinter ihm
-            *[(26.7 + 2.6 * u, (KX - 1.2 + 0.5 * u, KY - 5.0 + 0.8 * u, 1.85 + 0.2 * u), tuple(np.array(vor) * (1 - w) + np.array((pb[0], pb[1], pb[2] + 1.2)) * w), 40 - 25 * w)
+            # Einstieg ohne Vorlauf (Rueckmeldung 29, M1): Bild 1 ist schon im Flug, von Suedwesten, die Sonne rechts im Gegenlicht
+            (-1.0, (-232, -389, 35.5), (-60, -236, 18), 50),                               # (vor Bild 1: nur damit die Fahrt schon im Tempo beginnt)
+            (0.0, (-212, -354, 36.0), (-60, -236, 16), 50),                                # "Monday morning": tief genug, dass die Suedmauer als Wand steht
+            (1.64, (-180, -297, 37.0), (-66, -244, -4), 48),                               # "temple": Suedmauer mit den Hulda-Toren, darueber die Koenigliche Halle
+            (2.6, (-162, -264, 43.0), (-56, -215, 2), 47),                                 # "Jerusalem"
+            (3.74, (-138, -224, 41.0), (-60, -150, 0), 48),                                # "court": ueber die Dachkante, der Hof oeffnet sich
+            (4.62, (-118, -203, 15.0), (-70, -160, 1), 50),                                # "packed": im Bogen hinab
+            (5.32, (-104, -191.5, 2.8), (-70, -170, 1.5), 50),                             # "barely": in Kopfhoehe mitten im Gedraenge
+            (6.2, (-97, -187, 2.5), (-60, -172, 1.6), 50),
+            (7.4, (-90, -182, 2.45), (-55, -172, 1.6), 50),                                # "pilgrims": Gleitflug, am Treppenschacht kommen Menschen herauf
+            (8.2, (-85.5, -179, 2.45), (-46, -160, 1.8), 50),
+            (9.0, (-79, -175, 3.0), (-32, -128, 3), 49),
+            (9.8, (-66, -169, 5.0), (-10, -90, 5), 48),                                    # steigt, Blick nach Norden zum Heiligtum (Herkunft der Pilger)
+            (11.0, (-44, -168, 7.5), (30, -100, 5), 46),
+            (12.4, (-14, -174, 8.2), (72, -152, 3), 46),                                   # "four days"
+            (13.4, (10, -181, 7.6), (KX, KY, 2), 45),
+            (14.4, (32, -188, 6.0), (66, -192.5, 0.0), 40),
+            (15.42, (52, -192, 4.6), (74, -193.2, 0.0), 33),                               # "edge": am Rand; der Blick bleibt unter der Dachkante (keine Posten vor "roofs")
+            (16.4, (66, -192.8, 3.6), kz(0.3), 33),
+            (17.6, um(172, 6.0, 2.25), kz(0.75), 38),                                       # "stands a man": die weisse Gestalt im Schatten, der Strom zieht vor und hinter ihm vorbei
+            (20.2, um(200, 5.4, 2.1), kz(0.8), 38),                                        # langsamer Bogen um ihn in Kopfhoehe: die Menge wischt durch den Vordergrund
+            (23.4, um(232, 5.2, 1.95), kz(0.6), 36),
+            (26.7, (KX - 1.0, KY - 4.3, 1.85), kz(0.5), 36),                               # hinter seiner Schulter
+            *[(26.7 + 2.6 * u, (KX - 1.2 + 0.5 * u, KY - 5.0 + 0.8 * u, 1.85 + 0.2 * u), tuple(np.array(kz(0.5)) * (1 - w) + np.array((pb[0], pb[1], pb[2] + 1.2)) * w), 36 - 21 * w)
               for u in (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875) for w in (0.5 * u * u * u * (u * (6 * u - 15) + 10) + 0.25 * u * u * (3 - u),)],   # "up"/"roofs": Blick und Bildwinkel schwingen weich ein und aus (Rueckmeldung 27)
             *schwenk(29.3, 35.0, [(a0, 15), ((KX + 4, KY + 5, 5.0), 26), ((KX + 11, KY + 12, 10.0), 34)] + dach + [(e1, 42)],      # EIN Zug hinauf aufs Dach, Tempo und Drehung weich
                      math.degrees(math.atan2(z0_[1] - a0[1], z0_[0] - a0[0])), (12, 11, 8, -4, -13, -21), erst=z0_, letzt=(KX, KY, 1.5))[1:],
-            (36.0, e2, (KX, KY, 1.5), 42),
-            (37.64, (pe[0] + 1.5, pe[1] + 4.5, pe[2] + 4.5), (KX - 20, KY + 30, 2.0), 42),   # "city": die Kamera loest sich vom Posten ...
-            (38.62, (pe[0] - 40, pe[1] + 90, 40.0), (tx, ty, tz - 6), 16),                  # "robes": ... und findet den Suedostturm der Antonia
-            (39.5, (pe[0] - 85, pe[1] + 230, 46.0), (tx, ty, tz - 8), 5.0)], near=0.3, far=9000.0)   # bis an die dunkle Oeffnung
+            *abflug], near=0.3, far=9000.0)                                                # ruhiger Abflug ueber den Hof zur Antonia, bis an die dunkle Oeffnung
         self.kam1 = Fahrt([                                                                # in der Kammer: ein Zug vom Gewand zur Tuer
-            (39.5, (-0.1, 1.9, 1.48), (-1.9, -0.25, 1.10), 44),
-            (41.4, (-1.5, 2.0, 1.58), (-1.5, -0.3, 1.08), 46),
+            (39.9, (-0.1, 1.9, 1.48), (-1.9, -0.25, 1.10), 44),
+            (41.5, (-1.5, 2.0, 1.58), (-1.5, -0.3, 1.08), 46),
             (42.8, (-2.9, 1.7, 1.72), (2.6, 0.3, 1.0), 50),
-            (45.0, (-3.0, 1.45, 1.72), (2.6, 0.3, 1.0), 50)], near=0.1, far=200.0)
+            (44.3, (-3.0, 1.5, 1.72), (2.6, 0.3, 1.0), 50)], near=0.1, far=200.0)          # die Tuer faellt bei "locked" (43,96) zu, dann sofort hinaus (keine tote Dunkelheit)
         tx, ty, tz = self.turm
         self.ps23 = Fahrt([                                                                # PS2/PS3: von der Burg hinauf zur Uebersicht und weiter in die Karte, ein Zug
-            (45.0, (tx + 26, ty - 30, tz - 2.0), (tx, ty, tz - 8), 30),                    # "Roman fortress": rueckwaerts hinaus, die Burg an der Ecke des Hofs
+            (44.3, (tx + 20, ty - 23, tz - 2.5), (tx, ty, tz - 8), 30),
+            (45.18, (tx + 30, ty - 35, tz - 1.0), (tx, ty, tz - 8), 31),                    # "Roman fortress": rueckwaerts hinaus, die Burg an der Ecke des Hofs
             (47.4, (90, 60, 150.0), (tx - 50, ty - 30, 10), 40),
             (49.8, (170, -60, 280.0), (-50, 140, 0), 38),                                  # hohe Schraegsicht, langsame Umrundung
             (53.7, (200, -110, 305.0), (-50, 130, 0), 38),
@@ -221,12 +237,12 @@ class Szene:
         px = (w + float(np.linalg.norm(eb - ea)) / nah) * f_
         return int(np.clip(math.ceil(0.5 * px / 4.0), 1, 6))
 
-    def in_kammer(self, ta): return 39.5 <= ta < 45.0 or 61.1 <= ta < 63.95
+    def in_kammer(self, ta): return WECHSEL[0] <= ta < WECHSEL[1] or 61.1 <= ta < 63.95
     def karte(self, ta): return 55.0 <= ta < 61.1
 
     def _roh(self, t):
-        if t < 39.5: return self.ps1.cam(t)
-        if t < 45.0: return self.kam1.cam(t)
+        if t < WECHSEL[0]: return self.ps1.cam(t)
+        if t < WECHSEL[1]: return self.kam1.cam(t)
         if t < 61.1: return self.ps23.cam(t)
         if t < 63.95:      # wann er sich ankleiden darf: die verschlossene Kammer
             return cam_weg([(61.1, (1.5, 1.6, 1.55), (-1.9, -0.25, 1.12), 38), (63.95, (0.7, 1.3, 1.5), (-1.9, -0.25, 1.12), 38)], t)
@@ -252,19 +268,19 @@ class Szene:
         R, h = self.R, self.h; ta = A0 + t; cam = self.cam(ta); tx, ty, tz = self.turm; R.time = t; R.bild = int(round(t * FPS))
         kammer = self.in_kammer(ta)
         if nah and not kammer: cam.tiefe(nah, cam.far)
-        o = Overlay(cam); fade = ramp(t, 0.0, 0.5) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6)) * min([1.0] + [ease(min(1.0, abs(ta - sn) / WD)) for sn in WECHSEL])
+        o = Overlay(cam); fade = ramp(t, 0.0, 0.4) * (1.0 - 0.5 * ramp(ta, 86.9, 87.6)) * min([1.0] + [ease(min(1.0, (sn - ta) / WD_IN if ta < sn else (ta - sn) / WD_AUS)) for sn in WECHSEL])
         if kammer:
-            if ta < 41.4: self.ka.draw(cam, ta, auf=1.0)
-            elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.55, 44.2), raus=ta - 41.3)
+            if ta < 41.5: self.ka.draw(cam, ta, auf=1.0)
+            elif ta < 50: self.ka.draw(cam, ta, auf=1.0 - ramp(ta, 43.4, 43.96), raus=ta - 41.4)
             else: self.ka.draw(cam, ta, auf=0.0)
-            if ta < 41.4:
+            if ta < 41.5:
                 T_ = self.ka.teile
-                for key, name, tw, dx, dy in (("kopfbund", "TURBAN · GOLD PLATE", 39.95, 170, -50), ("schild", "BREASTPLATE · 12 STONES", 40.1, 190, -10), ("efod", "EPHOD", 40.5, 190, 50), ("saum", "ROBE · BELLS AND POMEGRANATES", 40.9, 200, -40)):
-                    self.platte(o, tuple(T_[key]), name, pulse(ta, tw, 41.35, 0.25, 0.15), dx, dy, size=22)
+                for key, name, tw, dx, dy in (("kopfbund", "TURBAN · GOLD PLATE", 40.2, 170, -50), ("schild", "BREASTPLATE · 12 STONES", 40.35, 190, -10), ("efod", "EPHOD", 40.7, 190, 50), ("saum", "ROBE · BELLS AND POMEGRANATES", 40.9, 200, -40)):
+                    self.platte(o, tuple(T_[key]), name, pulse(ta, tw, 41.45, 0.25, 0.15), dx, dy, size=22)
             if ta < 50:
-                o.text((96, 80), "INSIDE THE ANTONIA FORTRESS", "Inter-Bold.otf", 24, RED, pulse(ta, 39.8, 44.9, 0.3, 0.3), "l", 2.5)
-                o.text((96, 1000), "Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, pulse(ta, 40.0, 44.9, 0.4, 0.3) * 0.8, "l", 0.3)
-            fd = (1.0 - 0.15 * ramp(ta, 43.9, 44.4) if ta < 50 else 0.85) * fade
+                o.text((96, 80), "INSIDE THE ANTONIA FORTRESS", "Inter-Bold.otf", 24, RED, pulse(ta, 40.2, 44.2, 0.3, 0.2), "l", 2.5)
+                o.text((96, 1000), "Josephus, Antiquities 18.90–95", "Inter-Medium.otf", 20, TEXT, pulse(ta, 40.4, 44.2, 0.4, 0.2) * 0.8, "l", 0.3)
+            fd = (1.0 if ta < 50 else 0.85) * fade
             im = R.end(o.im if o.used else None, bloom=0.2, thr=1.5, vig=0.5, fade=fd); self.ka.fertig(); return im
         blick = ramp(ta, 26.9, 27.9) if ta < 40 else (1.0 if ta > 64 else 0.0)
         gk = (pulse(ta, 19.7, 22.4, 0.3, 0.9) + pulse(ta, 36.0, 37.6, 0.3, 0.4) + pulse(ta, 85.0, 87.7, 0.5, 0.1)) * 0.20
@@ -273,19 +289,19 @@ class Szene:
         dunkel = pulse(ta, 54.2, 61.2, 1.6, 0.05); hell = 1.0 - 0.6 * dunkel
         R.env.update(sunCol=tuple(c * hell * w for c, w in zip(H.TAG["sunCol"], (1.10, 1.0, 0.86))), skyCol=tuple(c * hell * 0.86 for c in H.TAG["skyCol"]), gndCol=tuple(c * hell for c in H.TAG["gndCol"])); R.lights = []
         R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
-        volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); tal = e[1] <= -262; sv = self.sv.setze(t) if e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
-        R.sonne(fest + h.innen_volk + volk + kai + sv + h.stadt.schatten, (-60, -40, 0), 520.0, size=8192, soft=0.9)
-        f = np.asarray(cam.target, float) - e; f[2] = 0; f /= max(np.linalg.norm(f), 1e-6); nah = e[2] < 60 and not tal
-        if nah: R.sonne(fest + volk + kai, (e[0] + f[0] * 26.0, e[1] + f[1] * 26.0, 0.0), 40.0, size=4096, soft=0.16, stufe=1, tiefe=900.0)
-        elif tal:
-            ho = max(0.0, e[2] - float(B.hoehe(np.array([e[0]]), np.array([e[1]]))[0])); rad = float(np.clip(60.0 + ho * 2.2, 60.0, 420.0)); vor_ = min(rad * 0.7, 260.0)
-            R.sonne([h.berg, self.tor, h.fest] + sv + h.stadt.schatten, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, e[2] - ho), rad, size=8192, soft=0.12 + rad * 0.0012, stufe=1, tiefe=1500.0)
-        else:
-            zp = np.asarray(cam.target, float); rad = float(np.clip(np.linalg.norm(zp - e) * 0.55, 90.0, 300.0))
-            R.sonne(fest + h.innen_volk + volk + kai + h.stadt.schatten, (zp[0], zp[1], 0.0), rad, size=8192, soft=0.10 + rad * 0.0012, stufe=1, tiefe=1500.0)   # gerichtete Morgenschatten auch von oben
+        volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); sv = self.sv.setze(t) if ta < 8.0 or e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
+        alle = fest + h.innen_volk + volk + kai + sv + h._tr + h.stadt.schatten
+        R.sonne(alle, (-60, -40, 0), 520.0, size=8192, soft=0.9)
+        # Nahe Schattenkarte STETIG gefuehrt (Rueckmeldung 29, M2 c): Mitte vor der Kamera, Radius waechst mit der Hoehe ueber Grund - kein Umschalten
+        # zwischen Tal, Hof und Luftbild mehr (das sprang bei 0:18 mitsamt dem Dunst).
+        f = np.asarray(cam.target, float) - e; dxy = float(np.linalg.norm(f[:2])); f[2] = 0; f /= max(np.linalg.norm(f), 1e-6)
+        wi = ramp(165.0 - abs(e[0]), -20.0, 20.0) * ramp(255.0 - abs(e[1]), -20.0, 20.0); ho = max(0.0, e[2] - mix(float(B.hoehe(np.array([e[0]]), np.array([e[1]]))[0]), 0.0, wi))   # Hoehe ueber Grund (ueber dem Berg: ueber dem Hof)
+        tal_w = ramp(e[1], -300.0, -230.0)                                                   # 0 = draussen ueber dem Tal, 1 = ueber dem Berg
+        rad = float(np.clip(40.0 + 1.0 * max(0.0, ho - 8.0), 40.0, 300.0)); vor_ = min(dxy, rad * 0.65)
+        R.sonne(alle, (e[0] + f[0] * vor_, e[1] + f[1] * vor_, min(e[2] - ho, 0.0)), rad, size=8192, soft=0.10 + rad * 0.0012, stufe=1, tiefe=1500.0)
         sd = np.asarray(H.TAG["sunDir"], float); bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
         R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen))                                # ins Gegenlicht: abblenden statt ueberstrahlen
-        R.begin(cam, fog=mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)) if not tal else 0.00028)   # im Tal und in der Hoehe wenig Dunst
+        R.begin(cam, fog=mix(0.00028, mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)), tal_w))       # im Tal und in der Hoehe wenig Dunst, stetig ueberblendet
         h.draw(cam, t, blick=blick, glut_kaiphas=gk, glut_posten=gp, glut_antonia=ga * 0.3); R.draw(self.tor)
         for m in sv: R.draw(m, sway=1.0)
         if 49.0 <= ta < 53.55:
@@ -351,7 +367,7 @@ class Szene:
         if a > 0:
             o.plate((84, 76, 600, 196), a * 0.88); o.text((106, 88), "≈ 100,000", "InterDisplay-Bold.otf", 58, TEXT, a, "l", 2.0)
             o.text((108, 158), "PILGRIMS · MODERN ESTIMATE", "Inter-SemiBold.otf", 20, TEXT_DIM, a, "l", 2.5)
-        o.note("Reconstruction", pulse(ta, 0.8, 5.2, 0.6, 0.6))
+        o.note("Reconstruction", pulse(ta, 0.3, 4.0, 0.4, 0.5))
         return R.end(o.im if o.used else None, bloom=0.22, thr=1.5, vig=0.30, fade=fade)
 
     def platte(self, o, p3, s, alpha, dx, dy, col=TEXT, sub=None, size=26):

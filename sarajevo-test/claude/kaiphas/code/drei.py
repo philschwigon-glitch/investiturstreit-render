@@ -323,7 +323,8 @@ void main(){
     L += plc[i] * k;
   }
   vec3 base = pow(max(mix(vc, flat_tint.rgb, flat_tint.a), 0.0), vec3(2.2));           // Farben sind sRGB notiert, gerechnet wird linear
-  if (korn > 0.0) { float g = vnoise(vp * 1.7) * 0.6 + vnoise(vp * 9.0) * 0.4; base *= 1.0 + korn * (g - 0.5); }
+  if (korn > 0.0) { float fw = length(fwidth(vp));                                        // in der Ferne liegt das Korn unter Pixelgroesse und funkelt: dort auf den Mittelwert blenden (Rueckmeldung 29)
+    float g = mix(vnoise(vp * 1.7), 0.5, smoothstep(0.3, 1.0, fw * 1.7)) * 0.6 + mix(vnoise(vp * 9.0), 0.5, smoothstep(0.3, 1.0, fw * 9.0)) * 0.4; base *= 1.0 + korn * (g - 0.5); }
   float met = clamp(-ve, 0.0, 1.0); float em = max(ve, 0.0);
   vec3 col = base * mix(vec3(1.0), L, lit) + base * em * emis + (mix(base, vec3(dot(base, vec3(0.333))), 0.7) + 0.015) * durch * lit;
   if (met > 0.0) {                                       // Metall (Gold, Silber, Bronze): Glanzlicht der Sonne, Spiegelung des Himmels
