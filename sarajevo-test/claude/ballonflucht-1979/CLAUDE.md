@@ -210,3 +210,10 @@ des Strassenbands, Raeder auf dem Hang, Haenger eigenes Netz), fester Anker fuer
 Aufstieg aus der Strassenszene in die Karte ohne Schnitt (`steig()`, Klasse `Ort`). Ton-/Musikauswahl: werkzeug/ton_auswahl.py ->
 ausgabe/vertont/ton-auswahl.html + ton-plan.md, je Stelle DREI Optionen; Hoerproben fehlen noch (Abruf von pdn.epidemicsound.com wurde im
 Auto-Modus abgelehnt – nicht umgehen, Nutzer entscheidet); Musik-Hoerproben erst, wenn der Nutzer die Envato-Stuecke in Drive legt (wie bei Sarajevo).
+
+Block 6 (Abschnitt 2, 9.12., Wortlaut in quellen/rueckmeldung-7.md): c12 bekommt Scheinbaeume – durchsichtige, blaeuliche Baeume ueberall dort,
+wo der Wald nur fuer die Sicht ausgespart ist (`geist`, `GEIST_A/C/G`; erst Tiefe mit `draw(depth_only=True)`, dann Farbe: nur EINE Schicht je
+Bildpunkt). Die Sperranlagen selbst (letzter Zaun bis Kolonnenweg) bleiben kahl – sie waren es wirklich. Schnitt bei C_MINE entfaellt (eine
+Kamerafahrt, die sich senkt); Rain/Hecke bleibt bis Szenenende stehen (sprang 0,5 s nach dem Schnitt weg = "Wiese springt" bei 9:00).
+Offen: 7:38 Ballon flimmert (c11, ta 903,9) – beim 4K-Lauf pruefen. Plan des Nutzers: kein weiterer Zwischenrender, nach Freigabe von
+Abschnitt 1 und der Vorab-Stelle 8:00–8:40 direkt 4K; Ton kommt danach unter die 4K-Fassung.

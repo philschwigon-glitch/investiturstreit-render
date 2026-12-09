@@ -458,13 +458,15 @@ class Renderer:
         lp = self.lprog
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
-    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None):
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, depth_only=False):
         vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
-        if alpha < 0.999:
+        if depth_only:                                                       # nur Tiefe schreiben (Farbe bleibt): Vorlauf fuer einschichtige Transparenz
+            ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.ZERO, moderngl.ONE, moderngl.ZERO, moderngl.ONE); self.ms.depth_mask = True
+        elif alpha < 0.999:
             ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA, moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
             self.ms.depth_mask = False
         else:

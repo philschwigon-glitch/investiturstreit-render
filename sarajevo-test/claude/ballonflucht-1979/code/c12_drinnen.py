@@ -21,7 +21,7 @@ from c04_grenze import TREE, KY, XE, XW, patches, Grenze, X_ZONE0, X_ZONE1, X_SI
 
 A0, A1 = 923.3, 993.0
 C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW = 935.0, 946.7, 960.5, 972.4, 974.8, 979.8, 986.3
-CUTS = (C_AHEAD, C_BEHIND, C_BACK, C_MINE, C_WIRE, C_NEAR, C_GLOW)
+CUTS = (C_AHEAD, C_BEHIND, C_BACK, C_WIRE, C_NEAR, C_GLOW)
 AM = (1.0, 0.62, 0.18); RD = (1.0, 0.22, 0.14)
 FX, FY = X_LAST + 180.0, 200.0                   # Standort der Familie im Modell: 180 m vor dem letzten Zaun = zwischen Hundelauf (225) und Turmlinie (262); in y zwischen zwei Tuermen
 V_SN = 0.7                                       # Schleichtempo auf dem Rueckweg (m/s)
@@ -33,6 +33,7 @@ T_PAST = 985.2                                    # die Streife ist vorbei: erst
 WX0, WX1 = 204.0, 252.0                           # Wald im Schutzstreifen (Sinnbild): zwischen Kolonnenweg und Turmlinie, wo keine Hundelaufanlage steht
 TW2 = (X_TOWER, 400.0, 12.3)
 TW = (X_TOWER, 120.0, 12.3)                      # Scheinwerfer des naechsten Turms
+GEIST_A, GEIST_C, GEIST_G = 0.30, (0.40, 0.56, 0.72, 0.9), (0.045, 0.065, 0.095)   # Scheinbaeume: Deckkraft, Toenung, Eigenlicht
 UNI = dict(coat=(0.36, 0.40, 0.32), legs=(0.30, 0.34, 0.28), hair=(0.20, 0.20, 0.18))
 
 def look(eye, tgt, fov=38.0):
@@ -259,6 +260,19 @@ class Drinnen:
             if (abs(x - FX - 1.0) < 5.5 and y > FY - 18.0) or (x - self.HP[0]) ** 2 + (y - self.HP[1]) ** 2 < 64.0: continue
             ja.append([x, y, 0.0, r2.uniform(1.6, 3.6), *(r2.uniform(0.8, 1.15) * np.array([r2.uniform(0.9, 1.1), 1, r2.uniform(0.9, 1.15)]))])
         self.jung = R.mesh(tree_geo(), np.array(ja, np.float32))
+        # Scheinbaeume (Rueckmeldung 7, Block 6): wo der Wald nur fuer die Sicht ausgespart ist (Wiesen, Bucht, Sichtachsen oestlich des
+        # Kolonnenwegs), stehen durchsichtige Baeume – "hier steht eigentlich Wald". Die Sperranlagen selbst (letzter Zaun bis Kolonnenweg)
+        # waren wirklich kahl und bleiben es. Nichts auf Bauteilen, Wegen der Figuren, Huelle, Versteck.
+        rg = np.random.default_rng(77); n = int((372.0 - 199.5) * P2 * 0.024); x, y = rg.uniform(199.5, 372.0, n), rg.uniform(-YW, YW, n); d, pt = tiefe(x, y)
+        hart = (np.abs(x - X_TOWER) < 4.0) | (np.abs(x - X_SIG) < 3.2) | ((np.abs(x - X_DOG - 1.0) < 6.5) & (per(y, dq) < 54))
+        hart |= (np.abs(y - FY) < 3.0) & (x > FX - 9.0) & (x < X_SIG + 4.0)
+        hart |= ((x - self.HP[0]) / 10.0) ** 2 + ((y - self.HP[1]) / 7.5) ** 2 < 1.0
+        hart |= (np.abs(y - SY) < 50.0) & (x > GX - 3.0) & (x < SX + 5.5)
+        hart |= (np.hypot(x - FX, y - FY) < 4.0) | (np.hypot(x - (X_TOWER - 3.0), y - GY0) < 5.0)
+        hart |= (x > 322) & (np.sqrt(((x - 450) / 104.0) ** 2 + (y / 108.0) ** 2) < 1.05)                              # Dorf und Flur: wirklich offen
+        m = ((d <= 0) | frei(x, y)) & ~hart; x, y = x[m], y[m]; n = len(x); kk = rg.uniform(0, 1, n) < 0.4
+        self.geist_I = [np.stack([x[q], y[q], np.zeros(q.sum()), rg.uniform(7.0, 13.5, q.sum()), *(np.ones(q.sum()),) * 3], 1).astype(np.float32) for q in (~kk, kk)]
+        self.geist = [R.mesh(geos[k], self.geist_I[k]) for k in (0, 1)]
 
     def fam(self, ta):
         """Ort der Familie auf dem Rueckweg (Sinnbild)."""
@@ -282,14 +296,15 @@ class Drinnen:
         return gy, vor * (1 - w) + rain * w, w
 
     def cam(self, ta):
-        px = self.fam(ta); p0, p1, p2, p3 = (self.fam(c) for c in (C_BACK, C_MINE - 1e-3, C_MINE, C_WIRE - 1e-3))
+        px = self.fam(ta); p0, p1, p2, p3 = (self.fam(c) for c in (C_BACK, C_MINE - 1e-3, C_MINE, C_WIRE - 1e-3)); pa, pb = self.fam(968.4), self.fam(973.2)
         K = [(A0, (215, FY + 30, 4, 470, 0, 19)), (930.5, (196, FY + 16, 3, 270, -4, 17)), (C_AHEAD, (194, FY + 14, 3, 248, -7, 16)),
              # Blick nach Sueden: aus Augenhoehe hinter ihnen (Wald vor ihnen), dann hebt sich die Kamera ruhig ueber die Wipfel – Minen und letzter Zaun kommen ins Bild
              (C_AHEAD, look((FX + 4.6, FY + 1.2, 1.9), (FX - 30, FY - 1, 1.7))), (938.4, look((FX + 5.6, FY + 1.5, 2.6), (FX - 40, FY - 1.5, 1.4))), (942.6, look((FX + 10.5, FY + 2.2, 16.5), (FX - 78, FY - 2, 0.0))), (C_BEHIND, look((FX + 11.5, FY + 2.4, 20.0), (FX - 84, FY - 2, 0.0))),
              (C_BEHIND, look((FX - 5.4, FY + 2.6, 1.9), (FX + 26, FY - 40, 2.5))), (950.6, look((FX - 5.4, FY + 3.4, 2.6), (X_TOWER + 8, 132, 6.0))),
              (953.6, look((FX - 4.6, FY + 6, 5.0), (X_SIG + 10, FY - 46, 1.0))), (C_BACK, look((FX + 14, FY + 22, 24.0), (X_ZONE1 + 120, FY - 150, 0.0))),
-             (C_BACK, look((p0 + 6.4, FY - 3.4, 1.25), (p0 + 1.0, FY + 0.4, 1.05))), (C_MINE, look((p1 + 7.6, FY - 4.6, 1.4), (p1 + 1.4, FY + 0.8, 1.0))),     # faehrt seitlich vor ihnen her
-             (C_MINE, look((p2 + 7.6, FY - 2.0, 0.45), (p2 + 0.4, FY + 0.2, 0.85))), (C_WIRE, look((p3 + 7.6, FY - 2.6, 0.45), (p3 + 0.4, FY + 0.2, 0.85))),
+             # ein Zug statt Schnitt (Rueckmeldung 7, Block 6: 8:45-8:47): die Kamera faehrt seitlich vor ihnen her und senkt sich zu den Minen
+             (C_BACK, look((p0 + 6.4, FY - 3.4, 1.25), (p0 + 1.0, FY + 0.4, 1.05))), (968.4, look((pa + 7.3, FY - 4.3, 1.36), (pa + 1.3, FY + 0.7, 1.0))),
+             (973.2, look((pb + 7.6, FY - 2.3, 0.5), (pb + 0.4, FY + 0.2, 0.85))), (C_WIRE, look((p3 + 7.6, FY - 2.6, 0.45), (p3 + 0.4, FY + 0.2, 0.85))),
              (C_WIRE, look((X_SIG + 9.0, FY + 9.0, 1.6), (X_SIG - 3, FY - 2.2, 1.3), 21)), (C_NEAR, look((X_SIG + 7.6, FY + 10.4, 1.8), (X_SIG - 3, FY - 3.0, 1.3), 21)),
              # Versteck: tief hinter den Liegenden, Blick ueber den Rain auf den Weg der Streife; fast unbewegt
              # Versteck: Kamera auf der Seite der Familie, leicht erhoeht – vorn die Liegenden im Dunkeln, dahinter ueber der Hecke die Posten
@@ -354,9 +369,9 @@ class Drinnen:
             for sg in (-1, 1): R.draw(self.forst_lo if k < 5 else self.forst_ff, self.TM(sg * k))
         if weit:
             for k in range(-3, 4): R.draw(self.forst_x, self.TM(k))
-        if ta < C_GLOW: R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
+        if True: R.draw(self.heap, I.place(self.HP[0], self.HP[1], 0.0, 0.35))
         if near and ta < C_WIRE: R.draw(self.klein)
-        if C_NEAR - 0.5 <= ta < C_GLOW + 0.5: R.draw(self.rain)
+        if ta >= C_NEAR - 0.5: R.draw(self.rain)                                       # bleibt bis zum Schluss stehen (sprang sonst 0,5 s nach dem Schnitt weg)
         # Familie (weiche Bodenschatten, damit sie auf dem Boden stehen)
         hl = lambda *ab: tuple(c * 0.24 * max(P(a, b) for a, b in ab) for c in AM)
         if ta < C_GLOW:
@@ -389,6 +404,14 @@ class Drinnen:
             tw = TW2 if C_BACK <= ta < C_WIRE else TW                                 # auf dem Rueckweg leuchtet der Turm noerdlich von ihnen
             if not (C_BACK <= ta < C_WIRE): self.weich(tw, S, 4.6, (0.085 if ta < C_BEHIND else 0.06 if ta < C_NEAR else 0.05))   # nah an der Kamera nur der Lichtfleck am Boden; schmaler und mit weichem Rand
             R.draw(R.instances(self.mark, np.array([[*tw, 0.45, 1.0, 0.95, 0.8]], np.float32)), emis=4.0, lit=0)
+        # Scheinbaeume: durchsichtig, ganz zuletzt. Erst nur Tiefe, dann Farbe – so liegt je Bildpunkt nur EINE Schicht (kein Aufsummieren zu Nebel);
+        # nichts direkt vor der Linse
+        e = np.asarray(cam.eye, float)
+        for gi, gm in zip(self.geist_I, self.geist):
+            q = gi[(np.hypot(gi[:, 0] - e[0], gi[:, 1] - e[1]) > 0.33 * gi[:, 3] + 9.0) | (e[2] > gi[:, 3] + 2.0)]; gq = R.instances(gm, q)
+            R.tiles = [self.TM(k) for k in ((-4, -3, -2, -1, 1, 2, 3, 4) if weit else (-1, 1))]
+            R.draw(gq, depth_only=True)
+            R.ctx.depth_func = "<="; R.draw(gq, alpha=GEIST_A, tint=GEIST_C, glow=GEIST_G); R.ctx.depth_func = "<"; R.tiles = []
         # Schrift: nur Benennungen (Datum, Blickrichtung, Bauteile, Zahlen) – alles andere zeigt das Modell
         if ta < C_AHEAD:
             head("4 JULY 1979 · NIGHT", P(A0 + 0.6, 929.0, 0.4, 0.6))
