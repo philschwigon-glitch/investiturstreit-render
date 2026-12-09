@@ -38,9 +38,10 @@ Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 
-**Rückmeldung 30, Paket B: im Code, Commit dd24069; 720p-Render auf Vast (Vertrag 64929137, Label kaiphas-r30b – nach dem Holen
-zerstören, Liste über `/api/v1/instances/` prüfen).** Umsetzung, Offenes und Abweichungen in `quellen/entscheidungen.md` (Abschnitt
-Rückmeldung 30). Offen: Speerschatten (M7, braucht Regie-Entscheidung), K5/S8 Hügelfarbe (Paket C, Look-A/B), K6 nur 0,37 m statt 0,6 m,
+**Rückmeldung 30, Paket B: im Code, Commit 3f89d1b; voller 720p-Render verteilt auf vier Vast-Maschinen (Verträge 64929974, 64929976,
+64929981, 64929983; je drei Stücke über `NUR`, Ergebnis-Branches `vast-ergebnis-kaiphas-1…4`, zusammensetzen mit
+`werkzeug/vast-holen-viele.sh c00_hof ORDNER vast-ergebnis-kaiphas-1 … -4`; danach alle vier zerstören).** Umsetzung, Offenes und Abweichungen in `quellen/entscheidungen.md` (Abschnitt
+Rückmeldung 30). Offen: K5/S8 Hügelfarbe (Paket C, Look-A/B), K6 nur 0,37 m statt 0,6 m,
 Gruppe am Landepunkt der Bögen blickt nicht auf. Danach Paket C (S5–S8, N1 überall, N2, N3) nach Freigabe.
 
 **Rückmeldung 29, Paket A (M1–M5): im Code, Commit 41edb7e; 720p-Prüfversion läuft/lief auf Vast (Vertrag 64920121, Label

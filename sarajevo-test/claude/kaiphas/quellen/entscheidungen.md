@@ -228,11 +228,11 @@ Begründungen: `faktencheck.md`, Abschnitt H.
   Osten Jordan und Totes Meer). Kein echtes Morphen des Geländes in die Karte, sondern eine Überblendung im Steigflug. Die Hand des
   Burghauptmanns an der Lampe ist nicht zu sehen, nur das Aufflammen.
 - M7: „freedom“ (78,82): Belichtung +12 % in 0,5 s und stärkeres Streulicht. Ein eigener Lichtstrahl durch den Altarrauch ist das nicht
-  (die Kamera blickt dort nach Osten, der Altar liegt im Rücken). Speerschatten: NICHT umgesetzt. Die Posten der Osthalle werfen ihre
-  Schatten 36–46 m weit in den Hof, bei der tiefen Sonne sind sie dort aber weich (Speer 4 cm, Halbschatten rund 40 cm), und die
-  durchgehende Rechtsdrehung der Schlussfahrt blickt bei 81–83 s nach Süden, nicht nach Westen. Ein Versuch mit umgelegter Fahrt ergab
-  35–44 Grad/s Drehung und trotzdem kein lesbares Bild. Vorschlag: eigene Einstellung (Schnitt) unter der Osthalle mit Blick nach Westen,
-  Schatten bewusst geschärft – das braucht eine Entscheidung der Regie, weil es die Plansequenz bricht.
+  (die Kamera blickt dort nach Osten, der Altar liegt im Rücken). Speerschatten (Nachtrag, nach der Vorgabe „Schatten ins bestehende Bild legen“): Die Posten der Osthalle haben
+  nur für den Schattenwurf verlängerte Speere (5 m statt rund 2,2 m, im Bild selbst nicht gezeichnet); 79,4–84,8 s sind die Schattenkanten
+  hart (Weichheit auf ein Viertel). Die Kamera bleibt, wo sie war, ist bei 80 s nur 2 m höher und um 12 Grad nach unten geneigt: oben die
+  Dachreihe, darunter Schattenkante, Posten und Speerlinien über der Menge (79–81 s). STILISIERUNG, kein Befund: Echte Speere würfen aus
+  46 m Entfernung keinen scharfen Schatten.
 - M8: Schlussbild mit Bildwinkel 23 Grad, um Kaiphas 4,2 m frei von Stehenden, er leuchtet stärker; auf „end“ Sättigung −60 % und
   Blaustich. Abweichung: Kein Sonnenfleck, weil Kaiphas um diese Stunde im Schatten der Osthalle steht (Schattenkante 36 m vor der Halle).
 - S1: CAIAPHAS-Schild 3,9 s; Kammer nur noch zwei Schilder in Größe 30; INSIDE THE ANTONIA FORTRESS Größe 34; 100,000 als Zahl im Raum
