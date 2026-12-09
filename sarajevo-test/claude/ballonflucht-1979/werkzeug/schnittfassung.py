@@ -2,7 +2,7 @@
 """Baut aus gerenderten Szenen (stumm, mit eingerechneten Pausen) die Schnittfassung: Bild und Sprecherton nach code/schnitt.py
 (PAUSEN = Stille im Ton, STREICH = Bild und Ton entfallen; an jeder Tonnaht 25 ms Blende).
 
-Aufruf (im Projektordner):  python3 werkzeug/schnittfassung.py RENDERORDNER ZIELORDNER [--hoehe 720] [--teile 1,2] [--einzeln]
+Aufruf (im Projektordner):  python3 werkzeug/schnittfassung.py RENDERORDNER ZIELORDNER [--hoehe 720] [--crf 17] [--teile 1,2] [--einzeln]
   RENDERORDNER  enthaelt probe-<name>.mp4 aus  OUTDIR=RENDERORDNER python3 code/cXX.py video
   ZIELORDNER    bekommt ballonflucht-abschnitt1.mp4 / -abschnitt2.mp4 (ohne Zeitanzeige) und schnitt-abschnittN.wav
   --einzeln     schreibt zusaetzlich jede Szene vertont und ungekuerzt nach ausgabe/probe-<name>.mp4 (1080p, Bild kopiert)
@@ -62,7 +62,7 @@ def main():
     teile = [int(x) for x in a[a.index("--teile") + 1].split(",")] if "--teile" in a else [1, 2]
     os.makedirs(Z, exist_ok=True); vo = sprecher(); ok = True
     for nr in teile:
-        stuecke, ton, i = [], [], 0; crf = "24" if hoehe <= 720 else "20"
+        stuecke, ton, i = [], [], 0; crf = a[a.index("--crf") + 1] if "--crf" in a else ("24" if hoehe <= 720 else "20")
         for name, A0, A1 in TEIL[nr]:
             f = f"{V}/probe-{name}.mp4"; D = SN.dauer(A0, A1); ist, soll = bilder(f), round(D * 30)
             print(f"{name}: {ist} Bilder (Soll mindestens {soll})" + ("" if ist >= soll else "   <-- ZU KURZ")); ok &= ist >= soll
