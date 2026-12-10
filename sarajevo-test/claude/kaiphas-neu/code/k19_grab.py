@@ -76,7 +76,7 @@ class Grab:
         rg = np.random.default_rng(8)
         for k in range(9):                                                                                 # flache Meisselspuren (zeigen das Rollen; aus der Ferne unsichtbar)
             a = rg.uniform(0, 6.28); dd = rg.uniform(0.2, 0.62); c = (dd * math.cos(a), dd * math.sin(a))
-            innen.rbox(s, (c[0] - 0.06, c[1] - 0.03, d / 2 - 0.004), (c[0] + 0.06, c[1] + 0.03, d / 2 + 0.008), tuple(FELS * rg.uniform(0.80, 0.90)), 0.004)
+            innen.rbox(s, (c[0] - 0.06, c[1] - 0.03, d / 2 - 0.004), (c[0] + 0.06, c[1] + 0.03, d / 2 + 0.008), tuple(FELS * rg.uniform(0.93, 0.98)), 0.004)
         s2 = Geo(); innen.add(s2, s, innen.ry(math.pi / 2)); self.m_stein = R.mesh(s2)
     def P(self, x, y): return tuple(float(v) for v in self.T.P(x, y))
     def M(self, y):
@@ -202,7 +202,8 @@ class Szene:
         s = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s, k.su, k.sp[:, 0]); y = np.interp(s, k.su, k.sp[:, 1])
         i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
         x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1)
-        hell(f); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c)
+        hell(f)
+        if not lupe: k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c)                 # in der Lupe keine Kloetze (wie k18)
         if lupe:                                                                                           # in der Lupe: Figuren statt Kloetze, am selben Ort
             for j, q in enumerate(k.sp_ziel): R.draw(k.m_sp[j], M=innen.place(q[0], q[1], q[2], k.sp_blick))
             for q in k.sold[self.rest]: R.draw(self.m_sold, M=innen.place(q[0], q[1], q[2], math.atan2(GY - q[1], GX - q[0])))
@@ -236,8 +237,8 @@ class Szene:
     # -------------------------------------------------------------------------------------------- Kamera
     def _kamera(self):
         zf, zg = self.zf, self.zg; P = self.gr.P; J = self.J1; zJ = self.h(*J); mx, my = (GX + TX) / 2, (GY + TY) / 2
-        self.keys = [(A0, self.K_18_19), (1407.0, (GX, GY, zf + 3, 140, 204, 31, 36)), (1412.4, (GX + 5, GY - 3, zf + 2.5, 96, 216, 27, 36)),
-                     (1415.6, (J[0] - 0.5, J[1] + 0.3, zJ + 1.3, 33, 238, 17, 36)), (1419.3, (J[0], J[1], zJ + 1.3, 40, 230, 20, 36)),
+        self.keys = [(A0, self.K_18_19), (1407.0, (GX, GY, zf + 3, 140, 204, 31, 36)), (1412.0, (GX + 16, GY - 8, zf + 2.5, 120, 212, 29, 36)),
+                     (1415.6, (J[0] - 4, J[1] + 2, zJ + 1.3, 78, 228, 24, 36)), (1419.3, (J[0], J[1] - 2, zJ + 1.3, 84, 222, 25, 36)),
                      (1422.4, (-505, -125, 45, 560, 196, 52, 36)), (1426.4, (-625, -320, self.zp + 6, 190, 250, 40, 36)), (1430.0, (-625, -320, self.zp + 6, 175, 254, 38, 36)),
                      (1433.0, (mx + 2, my, zg + 3, 118, 262, 34, 36)), (1436.6, (*P(3.0, -3.5), zg + 1.5, 54, 257, 25, 36)),
                      (1439.4, (*P(1.4, -0.9), zg + 1.15, 24.5, 251, 14.5, 36)), (1442.8, (*P(1.4, -0.7), zg + 1.15, 23.5, 249, 14, 36)),
@@ -259,7 +260,7 @@ class Szene:
             for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5) * garten) for v in R.env[k])
         KG.licht_misch = lm
         try:
-            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=(1.0 - ramp(ta, 1436.0, 1447.0)) if ta < 1447.0 else False, kaiphas=ta > 1461.0, himmel_=True,
+            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=False if lupe or ta >= 1447.0 else (1.0 - ramp(ta, 1436.0, 1447.0)), kaiphas=ta > 1461.0, himmel_=True,
                                sold=0.0 if lupe else 0.55 * pulse(ta, 1453.3, 1457.2, 0.5, 0.9), **kw)
         finally: KG.licht_misch = orig
         return hell
@@ -305,7 +306,7 @@ class Szene:
             R.draw(self.gr.m_bau)
             fl = [(a[2], a[3], a[4], 0.40) for a in A if a[0] == "g" or a[1] is not self.m_bahre]
             if tagl > 0.05 and fl: innen.schatten(R, cam, fl, 0.42 * tagl)
-        self.golgatha(ta, hell, 1.0, lupe=cam is None or float(np.linalg.norm(cam.eye - np.array([*self.J0, self.h(*self.J0)]))) < 105.0)
+        self.golgatha(ta, hell, 1.0, lupe=cam is None)
         hell(heller / max(1.0, f * 0.75))
         if nah:
             for (art, m, x, y, z, a, s, steht) in A:
@@ -338,7 +339,7 @@ class Szene:
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
     def lupe_joseph(self, ta, t):
-        x, y, z, w, s, steht, sicht, _ = self.jos(ta); lc = KG.lupencam((x, y, z), 250.0 - 22.0 * ramp(ta, 1414.0, 1419.4), 7.0, 6.6, 1.12, 30)
+        x, y, z, w, s, steht, sicht, _ = self.jos(ta); lc = KG.lupencam((x, y, z), 118.0 - 24.0 * ramp(ta, 1414.0, 1419.4), 7.0, 6.6, 1.12, 30)
         return self.lupe_welt(lc, ta, t)
 
     def lupe_grab(self, ta, t):
