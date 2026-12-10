@@ -26,11 +26,14 @@ def _harfe(d, P, linie, s):                                                     
     linie(_bg(-0.20, -0.20, 0.62, 100, 250, sx=0.9, sy=1.05)[::-1] + [(-0.62, 0.45)]); linie([(0.62, 0.45)] + _bg(0.20, -0.20, 0.62, 80, -70, sx=0.9, sy=1.05))
     linie([(-0.78, -0.72), (0.78, -0.72)]); linie([(-0.62, 0.45), (0.62, 0.45), (0.50, 0.92), (-0.50, 0.92), (-0.62, 0.45)])
     for x in (-0.36, -0.12, 0.12, 0.36): linie([(x, -0.72), (x * 0.8, 0.45)], w=max(1, int(s * 0.06)))
-def _horn(d, P, linie, s):                                                       # Salbhorn: "der Gesalbte"
-    au = _bg(0.25, -0.15, 1.05, 200, 290, sx=1.0, sy=0.9); inn = _bg(0.25, -0.15, 0.55, 290, 215, sx=1.0, sy=0.8)
-    d.polygon([P(*q) for q in au + inn], fill=blase.BERN); linie(au + inn + au[:1])
-    for i, (x, y) in enumerate(((-0.55, 0.05), (-0.35, 0.50), (-0.62, 0.80))):
-        q = P(x, y); r = (0.15 - 0.02 * i) * s; d.polygon([(q[0], q[1] - 2.0 * r), (q[0] + r, q[1]), (q[0] - r, q[1])], fill=blase.BERN); d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=blase.BERN)
+def _horn(d, P, linie, s):                                                       # Salbhorn, aus dem Oel tropft: "der Gesalbte"
+    n = 12; au = []; inn = []
+    for i in range(n + 1):
+        u = i / n; w = math.radians(-20 + 135 * u); cx, cy = 0.30 + math.cos(w) * -0.75 + 0.1, -0.95 + math.sin(w) * 1.0; br = 0.04 + 0.34 * u
+        au.append((cx - math.cos(w) * br * -1, cy - math.sin(w) * br)); inn.append((cx + math.cos(w) * br * -1, cy + math.sin(w) * br))
+    d.polygon([P(*q) for q in au + inn[::-1]], fill=blase.BERN); linie(au + inn[::-1] + au[:1])
+    for i, (x, y) in enumerate(((-0.30, 0.42), (-0.52, 0.72), (-0.18, 0.86))):
+        q = P(x, y); r = (0.13 - 0.02 * i) * s; d.polygon([(q[0], q[1] - 2.0 * r), (q[0] + r, q[1]), (q[0] - r, q[1])], fill=blase.BERN); d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=blase.BERN)
 def _kette(d, P, linie, s):                                                      # gesprengte Kette: Freiheit
     w = max(2, int(s * 0.17))
     for cx, a0, a1 in ((-0.98, 40, 320), (0.98, 220, 500)): linie(_bg(cx, 0.1, 0.36, a0, a1, 16, sx=1.25, sy=0.9), w=w)
@@ -57,10 +60,10 @@ def _palme(d, P, linie, s):                                                     
     for i in range(2, 11):
         x, y = st[i]; L = 0.62 * (1 - 0.045 * i) * (0.6 + 0.4 * min(1, i / 4))
         for a in (150, 255): linie([(x, y), (x + math.cos(math.radians(a - 4 * i)) * L, y + math.sin(math.radians(a - 4 * i)) * L)], blase.GRUEN, max(2, int(s * 0.10)))
-def _stab(d, P, linie, s):                                                       # Hirtenstab und Schleuder: der Hirtenjunge, der Koenig wurde
-    linie([(-0.45, 0.95), (-0.45, -0.45)] + _bg(-0.12, -0.45, 0.33, 180, 395, 12), blase.BERN, max(3, int(s * 0.20)))
-    linie([(0.25, -0.10), (0.55, 0.42), (0.95, -0.02)], w=max(2, int(s * 0.10))); q = P(0.55, 0.42); r = 0.17 * s; d.ellipse((q[0] - 1.4 * r, q[1] - r, q[0] + 1.4 * r, q[1] + r), fill=blase.TINTE)
-    q = P(0.62, -0.62); r = 0.12 * s; d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=blase.ROT)
+def _stab(d, P, linie, s):                                                       # Hirtenstab und Krone: der Hirtenjunge, der Koenig wurde
+    linie([(-0.55, 0.95), (-0.55, -0.45)] + _bg(-0.22, -0.45, 0.33, 180, 395, 12), w=max(3, int(s * 0.20)))
+    pts = [(0.18, 0.50), (0.12, -0.20), (0.40, 0.10), (0.62, -0.38), (0.84, 0.10), (1.12, -0.20), (1.06, 0.50)]
+    d.polygon([P(*q) for q in pts], fill=blase.BERN); linie(pts + pts[:1], w=max(2, int(s * 0.12)))
 def _kfrage(d, P, linie, s):                                                     # leerer Thron mit Fragezeichen: Ist es dieses Jahr?
     d.polygon([P(-1.0, -0.85), P(-0.35, -0.85), P(-0.35, 0.15), P(0.05, 0.15), P(0.05, 0.9), P(-1.0, 0.9)], fill=blase.BERN)
     linie([(-1.0, 0.9), (-1.0, -0.85), (-0.35, -0.85), (-0.35, 0.15), (0.05, 0.15), (0.05, 0.9)]); linie([(-1.12, 0.9), (0.2, 0.9)])
@@ -100,7 +103,7 @@ class Zuhause:
     def bild(self, ta):
         R = self.R; O = self.O; u = ta - self.T0; env, li = dict(R.env), list(R.lights)
         R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.95, 0.80, 0.60), skyCol=(0.30, 0.27, 0.25), gndCol=(0.16, 0.13, 0.11), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
-        cam = drei.Cam((O[0] + 2.35, O[1] + 2.75, O[2] + 0.95), 9.6, 322, 17, 30); R.begin(cam, fog=0.0)
+        cam = drei.Cam((O[0] + 2.35, O[1] + 2.75, O[2] + 0.95), 7.6, 322, 16, 30); R.begin(cam, fog=0.0)
         R.draw(self.m_raum, M=innen.tr(*O))
         s = 1.25 * max(0.0, u - 0.2); q, w = KG.auf_weg(self.weg, s); L = 1.3 + 1.25 + 0.75; da = s >= L - 0.02                    # Bote: tritt ein, bleibt vor dem Tisch stehen
         if da: w = math.atan2(2.5 - q[1], 1.2 - q[0])
@@ -160,7 +163,7 @@ class Szene:
             for (h, bart, haut, turn) in ((1.70, (0.62, 0.60, 0.58), None, 0.25), (1.78, (0.20, 0.16, 0.13), None, -0.2), (1.66, (0.40, 0.30, 0.22), None, 0.1)):
                 f = KG.gewandfigur(h, (0.93, 0.92, 0.86), kopf=(0.95, 0.94, 0.90), bart=bart, guertel=(0.30, 0.40, 0.58), turn=turn, arms=((0.05, 0.35), (0.05, 0.35))); m = R.mesh(f)
                 R.env = dict(sunDir=(0.35, -0.75, 0.55), sunCol=(1.05, 0.95, 0.82), skyCol=(0.34, 0.33, 0.34), gndCol=(0.16, 0.14, 0.13), fogCol=(0.04, 0.05, 0.08), zenith=(0.04, 0.05, 0.08), stars=0.0)
-                R.begin(drei.Cam((O[0] + 1.5, O[1] + 1.2, O[2] + h * 0.80), 3.4, 8, 3, 24), fog=0.0); R.draw(mw, M=innen.tr(*O)); R.draw(m, M=innen.place(O[0] + 1.5, O[1] + 1.2, O[2], -math.pi / 2))
+                R.begin(drei.Cam((O[0] + 1.5, O[1] + 1.2, O[2] + h * 0.84), 2.3, 8, 2, 24), fog=0.0); R.draw(mw, M=innen.tr(*O)); R.draw(m, M=innen.place(O[0] + 1.5, O[1] + 1.2, O[2], -math.pi / 2))
                 a = R.end(None, bloom=0.2, thr=1.0, vig=0.0); hh, ww = a.shape[:2]; x0 = (ww - hh) // 2; self._med.append(Image.fromarray(a[:, x0:x0 + hh].copy()))
             R.env = env
         return self._med
@@ -232,8 +235,8 @@ class Szene:
                 o.text((X(18) + 8, yy + 22), "CAIAPHAS", "Inter-Bold.otf", 30, AMBER, b, "l", 2.0, shadow=False)
                 o.text((X(36), yy + 24), "AD 18 – 36  ·  18 YEARS", "Inter-Bold.otf", 26, AMBER, b * ramp(g_, 0.9, 1.0), "r", 1.0, shadow=False)
                 c = a * ramp(ta, 187.5, 187.9); o.line([(X(30), yy - 24), (X(30), ya)], TEXT, 2.0, c); o.text((X(30), yy - 54), "NOW · AD 30", "Inter-Bold.otf", 22, TEXT, c, "m", 1.5, shadow=False)
-            KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE  ·  FIGURES: NO PORTRAITS SURVIVE", a, y=ya + 58)
-        blase.wechsel(o, cam, ta, self.bl, gross=1.25)
+            o.text((x0 - 30, ya + 56), "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE  ·  FIGURES: NO PORTRAITS SURVIVE", "Inter-Medium.otf", 18, TEXT_DIM, a * 0.85, "l", 2.0, shadow=False)
+        blase.wechsel(o, cam, ta, self.bl, gross=1.5)
         KG.tafel(o, "MESSIAH", "Hebrew mashiach – “the anointed one”", pulse(ta, 214.9, 221.6, 0.35, 0.6))
         # drei Zutaten, aufs Wort
         KG.schild(o, (self.sold_o[0], self.sold_o[1], self.sold_o[2] + 2), "OCCUPATION", pulse(ta, 232.7, 239.2, 0.25, 0.6), dx=-150, dy=-120, size=32, fill=RED)

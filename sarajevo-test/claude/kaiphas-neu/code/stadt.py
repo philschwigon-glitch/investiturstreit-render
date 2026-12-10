@@ -804,7 +804,7 @@ def dorf(g, G, mitte, n, rad, seed, weg=None, hoefe=0.6):
     for _ in range(n * 40):
         a = r.uniform(0, 6.283); d = rad * r.random() ** 0.7; q = (cx + d * math.cos(a) * 1.25, cy + d * math.sin(a) * 0.8)
         if weg is not None and float(dist_linie(q[0], q[1], weg)) < 8.0: continue
-        if all((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2 > 15.0 ** 2 for b in P): P.append(q)
+        if all((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2 > 11.5 ** 2 for b in P): P.append(q)
         if len(P) >= n: break
     P = np.array(P); x, y = P[:, 0], P[:, 1]; m = len(x); dreh = r.uniform(-0.3, 0.3, m) + r.choice([0.0, 1.5708, 3.1416, -1.5708], m)
     hx = r.uniform(3.0, 4.6, m); hy = r.uniform(2.8, 4.2, m); h = np.where(r.random(m) < 0.2, r.uniform(5.2, 6.2, m), r.uniform(2.8, 3.6, m))
@@ -819,16 +819,22 @@ def dorf(g, G, mitte, n, rad, seed, weg=None, hoefe=0.6):
 def oelbaeume(g, G, x, y, r, seg=7, ringe=4, stamm=True):
     n = len(x)
     if n == 0: return
-    z = G.h(x, y); rad = r.uniform(2.2, 3.8, n); col = (np.array([0.38, 0.44, 0.33])[None] * (0.82 + 0.3 * r.random(n))[:, None]).astype(np.float32)
+    z = G.h(x, y); rad = r.uniform(2.2, 3.8, n); col = (np.array([0.43, 0.49, 0.37])[None] * (0.85 + 0.3 * r.random(n))[:, None]).astype(np.float32)
     kugeln(g, x, y, z + rad * 0.95, rad * 1.1, rad * 0.72, col, seg=seg, ringe=ringe)
     if stamm: kisten(g, x, y, 0.3, 0.3, 0.0, z - 1, z + rad * 0.5, (0.24, 0.19, 0.14))
 
-def terrassen(g, G, r, x, y, stufe=5.0):
-    """Trockenmauern von Feldterrassen: kurze Mauerstuecke laengs der Hoehenlinien, alle 'stufe' Meter Hoehe eine."""
-    e = 8.0; gx = (G.h(x + e, y) - G.h(x - e, y)) / (2 * e); gy = (G.h(x, y + e) - G.h(x, y - e)) / (2 * e); sl = np.hypot(gx, gy); k = (sl > 0.07) & (sl < 0.42)
-    x, y, gx, gy, sl = x[k], y[k], gx[k], gy[k], sl[k]; z = G.h(x, y); dz = np.round(z / stufe) * stufe - z
-    x = x + gx / sl * dz / sl; y = y + gy / sl * dz / sl; z = G.h(x, y); n = len(x)
-    kisten(g, x, y, r.uniform(5, 11, n), 0.45, np.arctan2(gy, gx) + math.pi / 2, z - 2.2, z + 0.8, (np.array([0.66, 0.61, 0.51])[None] * (0.9 + 0.18 * r.random(n))[:, None]).astype(np.float32))
+def terrassen(g, G, r, x, y, stufe=5.0, schritte=9):
+    """Trockenmauern von Feldterrassen: von jedem Startpunkt laeuft eine Mauer in 8-m-Stuecken an einer Hoehenlinie entlang."""
+    e = 8.0; z0 = np.round(G.h(x, y) / stufe) * stufe; lebt = np.ones(len(x), bool); ri = r.choice([-1.0, 1.0], len(x)); nn = r.integers(3, schritte + 1, len(x))
+    col = np.array([0.70, 0.65, 0.54])[None] * (0.9 + 0.16 * r.random(len(x)))[:, None]; A = []; B = []; C = []
+    for i in range(schritte + 1):
+        gx = (G.h(x + e, y) - G.h(x - e, y)) / (2 * e); gy = (G.h(x, y + e) - G.h(x, y - e)) / (2 * e); sl = np.hypot(gx, gy); lebt &= (sl > 0.07) & (sl < 0.42) & (i <= nn); sl = np.maximum(sl, 0.05)
+        dz = np.clip(z0 - G.h(x, y), -3, 3); nx = x + gx / sl * dz / sl; ny = y + gy / sl * dz / sl                     # zurueck auf die Hoehenlinie
+        if i > 0: k = lebt & ok0; A.append(np.stack([px[k], py[k]], 1)); B.append(np.stack([nx[k], ny[k]], 1)); C.append(col[k])
+        px, py, ok0 = nx, ny, lebt.copy(); x = nx - ri * gy / sl * 8.0; y = ny + ri * gx / sl * 8.0
+    A = np.concatenate(A); B = np.concatenate(B); C = np.concatenate(C); d = B - A; ln = np.hypot(d[:, 0], d[:, 1]); k = (ln > 2) & (ln < 14); A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
+    m = (A + B) / 2; z = np.minimum(G.h(A[:, 0], A[:, 1]), G.h(B[:, 0], B[:, 1]))
+    kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.2, 0.45, np.arctan2(d[:, 1], d[:, 0]), z - 2.2, z + 0.9, C.astype(np.float32))
 
 def umland(g, G, seed=71):
     r = np.random.default_rng(seed); fels = np.array([0.72, 0.67, 0.57]); W0 = np.asarray(WEGE[0], float); DK = (0.07, 0.06, 0.05)
@@ -840,7 +846,7 @@ def umland(g, G, seed=71):
         for (tx, ty, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - tx, y - ty) > max(hx_, hy_) + 20
         return ok
     # Doerfer und ihre Gassen
-    dorf(g, G, BETHANIEN, 46, 95.0, 5, W0); dorf(g, G, BETHPHAGE, 16, 48.0, 6, W0)
+    dorf(g, G, BETHANIEN, 50, 78.0, 5, W0); dorf(g, G, BETHPHAGE, 16, 40.0, 6, W0)
     for (c_, n_, rd) in DOERFER: dorf(g, G, c_, n_, rd, n_ + 3)
     bx, by = BETHANIEN; px, py = BETHPHAGE
     for L in ([(bx - 8, by + 6), (bx - 25, by + 45), (bx + 5, by + 80)], [(bx + 12, by - 6), (bx + 30, by - 55), (bx + 70, by - 95)], [(bx - 90, by + 20), (bx - 30, by + 30), (bx + 60, by + 25), (bx + 110, by + 5)],
@@ -859,8 +865,8 @@ def umland(g, G, seed=71):
     for (qx, qy) in ((bx + 130, by + 60), (px - 55, py + 30), (bx - 60, by - 120)):
         z = float(max(G.h(qx + a, qy + b) for a in (-6, 0, 6) for b in (-6, 0, 6))); g.revolve([(6.6, z - 3.0), (6.6, z + 0.25), (0.05, z + 0.32)], 18, (0.78, 0.72, 0.56), center=(qx, qy, 0), smooth=False)
     # Terrassen: dicht am Oelberg und um die Doerfer, lockerer rings um die Stadt
-    n = 11000; x = r.uniform(330, 3350, n); y = r.uniform(-2300, 2100, n); k = frei(x, y) & (r.random(n) < np.clip(1.15 - (x - 1800) / 2600.0, 0.25, 1)); terrassen(g, G, r, x[k], y[k])
-    n = 9000; x = r.uniform(-3350, 330, n); y = r.uniform(-3350, 3350, n); f = np.sin(x * 0.004 + 1.0) * np.sin(y * 0.005) + 0.4 * np.sin(x * 0.011 + y * 0.007); k = frei(x, y) & (f > -0.1); terrassen(g, G, r, x[k], y[k])
+    n = 2600; x = r.uniform(330, 3350, n); y = r.uniform(-2300, 2100, n); k = frei(x, y) & (r.random(n) < np.clip(1.15 - (x - 1800) / 2600.0, 0.25, 1)); terrassen(g, G, r, x[k], y[k])
+    n = 2200; x = r.uniform(-3350, 330, n); y = r.uniform(-3350, 3350, n); f = np.sin(x * 0.004 + 1.0) * np.sin(y * 0.005) + 0.4 * np.sin(x * 0.011 + y * 0.007); k = frei(x, y) & (f > -0.1); terrassen(g, G, r, x[k], y[k])
     # Olivenhaine: in Reihen bei den Doerfern, locker auf den Haengen; nach Osten duenner
     for (c_, rd, nn) in ((BETHANIEN, 330.0, 16), (BETHPHAGE, 200.0, 8), ((1750, -330), 160.0, 5), ((2000, 250), 200.0, 6), ((-2350, -1850), 200.0, 5), ((-1950, 1000), 180.0, 5), ((2700, 2650), 220.0, 6)):
         for _ in range(nn):

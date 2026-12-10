@@ -80,6 +80,12 @@ class Szene:
         Eo, Lo = kante(SO, NO); xo = Lo * 0.47; ZT = HOF - 9.5; self.Eo = Eo; self.xo = xo
         tor = [(*Eo.P(xo - 36, -2.6), ZT - 14.5), (*Eo.P(xo - 7, -2.6), ZT + 0.3), (*Eo.P(xo, -2.6), ZT + 0.3), (*Eo.P(xo, 1.5), ZT + 0.3), (*Eo.P(xo, 17), HOF + 0.3), (*Eo.P(xo - 5, 24), HOF + 0.3), (*Eo.P(xo - 16, 29), HOF + 0.3), (*Eo.P(xo - 60, 36), HOF + 0.3), (*Eo.P(xo - 120, 62), HOF + 0.3)]   # im Hof nach Sueden, Richtung Koenigshalle (zwischen Osthalle und Terrasse sind nur ~35 m)
         Q = np.concatenate([np.stack([P[:, 0], P[:, 1], z], 1), KG.weg(tor, 1.0)[0]]); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))])
+        # Oberflaeche des Wegbandes aus stadt.band (5 m breit, 0,35 m ueber dem Gelaende) – damit Esel und Maentel AUF dem Weg stehen
+        Lb = np.asarray(stadt.WEGE[0], float); sb = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Lb, axis=0), axis=1))]); ub = np.linspace(0, sb[-1], max(2, int(sb[-1] / 5.0)) + 1)
+        Pb = np.stack([np.interp(ub, sb, Lb[:, 0]), np.interp(ub, sb, Lb[:, 1])], 1)
+        for _ in range(3): Pb[1:-1] = (Pb[:-2] + Pb[1:-1] * 2 + Pb[2:]) / 4
+        db = np.gradient(Pb, axis=0); db /= np.maximum(np.linalg.norm(db, axis=1, keepdims=True), 1e-9); nb = np.stack([-db[:, 1], db[:, 0]], 1); Ab = Pb + nb * 2.5; Bb = Pb - nb * 2.5; hc = G.h(Pb[:, 0], Pb[:, 1])
+        self.band = (Pb, nb, np.maximum(G.h(Ab[:, 0], Ab[:, 1]), hc) + 0.35, np.maximum(G.h(Bb[:, 0], Bb[:, 1]), hc) + 0.35)
         self.Q, self.s = Q, s; self.n_str = len(P); hp = Eo.P(xo, 17); self.s_hof = float(s[len(P) + int(np.argmin(np.hypot(Q[len(P):, 0] - hp[0], Q[len(P):, 1] - hp[1])))])
         self.s_kamm = float(s[np.argmin(np.hypot(Q[:, 0] - 1000, Q[:, 1] + 40))]); self.s_fuss = float(s[len(P) - 1]); self.s_tor = float(s[len(P) + 60]); self.s_ende = float(s[-1])
         self.l_str = R.lines(Q[:len(P)] + np.array([0, 0, 1.0])); self.bet = tuple(Q[0]); self.tor3 = (*Eo.P(xo, 0), HOF + 4)
@@ -103,13 +109,13 @@ class Szene:
         self.s_A = float(s[np.argmin(np.hypot(Q[:len(P), 0] - 655, Q[:len(P), 1] - 135))]); sA = self.s_A; rr = np.random.default_rng(21)
         F = [KG.pilger_figur(i, 1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [zweigtraeger(i) for i in range(4)]; g = Geo(); gm = Geo()
         for j in range(96):                                                                          # die Menge am Wegrand (steht, schaut zum Weg)
-            sj = sA + rr.uniform(-26, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); se = 1 if j % 2 else -1; lat = se * rr.uniform(2.5, 7.5) ** 1.0
+            sj = sA + rr.uniform(-26, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); se = 1 if j % 2 else -1; lat = se * rr.uniform(3.1, 8.0)
             x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; innen.put(g, F[int(rr.integers(0, 10))], x, y, float(G.h(x, y)), a - se * math.pi / 2 + rr.normal(0.35, 0.3))
         self.m_rand = R.mesh(g)
         tuch = [(0.62, 0.30, 0.22), (0.76, 0.66, 0.50), (0.46, 0.46, 0.55), (0.84, 0.80, 0.70), (0.52, 0.56, 0.44), (0.60, 0.48, 0.36)]
         for j in range(60):                                                                          # Maentel und Zweige auf dem Weg (Mk 11,8)
-            sj = sA + rr.uniform(-6, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); lat = rr.uniform(-1.7, 1.7); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; z = float(G.h(x, y))
-            if j % 5 < 2: stadt.kisten(gm, x, y, rr.uniform(0.55, 0.8), rr.uniform(0.35, 0.5), a + rr.normal(0, 0.5), z - 0.2, z + 0.045, tuch[j % 6])
+            sj = sA + rr.uniform(-6, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); lat = rr.uniform(-1.8, 1.8); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; z = self.zweg(x, y)
+            if j % 5 < 2: stadt.kisten(gm, x, y, rr.uniform(0.55, 0.8), rr.uniform(0.35, 0.5), a + rr.normal(0, 0.5), z - 0.2, z + 0.05, tuch[j % 6])
             else:
                 b_ = a + rr.normal(0, 0.9); stadt.kisten(gm, x, y, 0.55, 0.018, b_, z, z + 0.07, (0.36, 0.30, 0.18))
                 for k in (-0.35, -0.1, 0.15, 0.4): stadt.kisten(gm, x + math.cos(b_) * k, y + math.sin(b_) * k, 0.16, 0.05, b_ + (0.7 if k * 10 % 2 else -0.7), z + 0.02, z + 0.085, (0.30, 0.46, 0.22))
@@ -138,11 +144,19 @@ class Szene:
         finally: Wt.walker = orig
         return ImageEnhance.Brightness(im).enhance(gain) if gain != 1.0 else im
 
+    def zweg(self, x, y):
+        """Hoehe, auf der man bei (x, y) steht: auf dem Wegband dessen Oberflaeche, sonst das Gelaende."""
+        Pb, nb, za, zb = self.band; i = int(np.argmin(np.hypot(Pb[:, 0] - x, Pb[:, 1] - y))); j = min(max(i + (1 if i == 0 or (i < len(Pb) - 1 and np.hypot(*(Pb[i + 1] - (x, y))) < np.hypot(*(Pb[i - 1] - (x, y)))) else -1), 0), len(Pb) - 1)
+        if j == i: return float(self.W.G.h(x, y))
+        d = Pb[j] - Pb[i]; L = float(np.hypot(*d)); u = float(np.clip(np.dot(np.array([x, y]) - Pb[i], d) / L ** 2, 0, 1)); c = Pb[i] + d * u; n = nb[i] + (nb[j] - nb[i]) * u; v = float(np.dot(np.array([x, y]) - c, n))
+        if abs(v) > 2.5: return float(self.W.G.h(x, y))
+        a = za[i] + (za[j] - za[i]) * u; b = zb[i] + (zb[j] - zb[i]) * u; return float(b + (a - b) * (v + 2.5) / 5.0)
+
     def zug(self, s0, zf, reiter, hell_):
         """Der Zug in der Lupe: jede Figur einzeln auf dem Weg (Hoehe zf(x, y)), Schrittphase aus dem Weg. reiter: Jesus auf dem Esel, sonst zu Fuss."""
         def st(s, lat):
             q = self.ort(s); w = self.ort(s + 0.6) - self.ort(s - 0.6); a = math.atan2(w[1], w[0]); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; return x, y, zf(x, y), a
-        hell_(2.0); x, y, z, a = st(s0, 0.0); (self.g_esel if reiter else self.g_jesus).draw(x, y, z, a, s0)
+        hell_(2.5); x, y, z, a = st(s0, 0.0); (self.g_esel if reiter else self.g_jesus).draw(x, y, z, a, s0)
         for i, (off, lat) in enumerate(OFFS + (VORN if reiter else [])):
             x, y, z, a = st(s0 - off, lat); self.g_j[i % 4].draw(x, y, z, a, s0 - off + 0.37 * i)
         hell_(1.0)
@@ -221,19 +235,19 @@ class Szene:
         aK = pulse(ta, 250.2, 258.2, 0.4, 0.4)                                                       # Kaiphas zu Hause: die ersten Berichte
         if aK > 0:
             X, Y, Z = self.stube_o; M = innen.place(X, Y, Z, 0.0)
-            def ex(hell_): hell_(2.6); R.draw(self.m_stube, M=M); hell_(1.0)
+            def ex(hell_): hell_(1.9); R.draw(self.m_stube, M=M); hell_(1.0)
             L3 = Wt.lupenbild(KG.lupencam((X + 2.75, Y + 2.3, Z), 4.0 - 8.0 * ramp(ta, 250.2, 258.2), 9.0, 6.6, 1.05, fov=30), t, extra=ex, volk=False, kaiphas=False)
         aE = pulse(ta, 299.0, 314.5, 0.4, 0.4)                                                       # Einzug: Esel, Juenger, Maentel und Zweige
         if aE > 0:
             sE = self.s_A - 9.0 + 1.25 * (ta - 299.0); q = self.ort(sE); w = self.ort(sE + 1) - self.ort(sE - 1); aw = math.atan2(w[1], w[0]); aR = ramp(ta, 305.4, 306.6)
             def ex(hell_):
-                if aR > 0: hell_(1.7); R.draw(self.m_rand, alpha=aR); R.draw(self.m_tuch, count=None, alpha=ramp(ta, 306.8, 308.6)); hell_(1.0)
-                self.zug(sE, lambda x, y: float(G.h(x, y)), True, hell_)
-            L2 = self.lupenbild(KG.lupencam((q[0] - math.cos(aw) * 1.5, q[1] - math.sin(aw) * 1.5, float(G.h(q[0], q[1]))), 90 - math.degrees(aw) + 180 - 34 + 14 * ramp(ta, 299.0, 314.5), 9.0, 13.5, 1.1, fov=30), t, q, gain=1.55, extra=ex)
+                if aR > 0: hell_(2.2); R.draw(self.m_rand, alpha=aR); R.draw(self.m_tuch, count=None, alpha=ramp(ta, 306.8, 308.6)); hell_(1.0)
+                self.zug(sE, self.zweg, True, hell_)
+            L2 = self.lupenbild(KG.lupencam((q[0] - math.cos(aw) * 1.5, q[1] - math.sin(aw) * 1.5, self.zweg(q[0], q[1])), 90 - math.degrees(aw) + 180 - 36 + 16 * ramp(ta, 299.0, 314.5), 3.0, 10.0, 1.1, fov=30), t, q, gain=1.55, extra=ex)
         aL = pulse(ta, 321.9, 326.1, 0.4, 0.3)
         if aL > 0:
             def ex(hell_): self.zug(sg, lambda x, y: HOF + 0.03, False, hell_)
-            L1 = self.lupenbild(KG.lupencam((gp[0] - math.cos(ang) * 2.0, gp[1] - math.sin(ang) * 2.0, HOF), 90 - math.degrees(ang) + 180 - 30 + 10 * ramp(ta, 321.9, 326.1), 8.0, 11.5, 1.0, fov=28), t, gp, gain=1.3, extra=ex, menge=self.mg_B)
+            L1 = self.lupenbild(KG.lupencam((gp[0] - math.cos(ang) * 2.0, gp[1] - math.sin(ang) * 2.0, HOF), 90 - math.degrees(ang) + 180 - 30 + 10 * ramp(ta, 321.9, 326.1), 8.0, 11.5, 1.0, fov=28), t, gp, gain=1.5, extra=ex, menge=self.mg_B)
         sold = max(pulse(ta, 312.3, 316.6, 0.5, 1.2), 0.0)
         hell = Wt.bild(cam, t, sold=sold)
         if self.m_bet is not None: R.draw(self.m_bet)
