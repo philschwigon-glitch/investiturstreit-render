@@ -363,6 +363,6 @@ class Szene:
         if L3 is not None: KG.lupe(o, L3, (330, 700), 200, o.cam.px((self.Jc[0], self.Jc[1], HOF + 2.2)), aL3, KG.BLAU_T, None, None, seite="u")
         KG.tafel(o, "MARK 11:18", "“the whole crowd was spellbound by his teaching”", pulse(ta, 527.3, 531.3, 0.4, 0.4), gross=30)
         KG.uhr(o, 1, 1.0, marke=(5, "PASSOVER", 1.0))
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=ramp(ta, 454.1, 454.5))      # kein Abblenden am Ende: k07 uebernimmt die Schlusskamera (self.KE)
+        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=1.0)      # keine Blenden: k05 endet auf der Anfangskamera (70, -80, 40, 430, 268, 40, 36), k07 uebernimmt die Schlusskamera (self.KE)
 
 if __name__ == "__main__": run(Szene())
