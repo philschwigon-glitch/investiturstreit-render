@@ -1,8 +1,8 @@
 """Kuesten, Fluesse, Seen fuer die Landkarte (Aegypten–Syrien) aus Natural Earth 1:10 Mio. (gemeinfrei) ausschneiden.
-python3 -I code/prep_karte.py ORDNER_MIT_GEOJSON  ->  data/karte-levante.json   (Kuesten sind die heutigen)"""
+python3 -I code/prep_karte.py ORDNER_MIT_GEOJSON  ->  data/karte-mittelmeer.json   (Kuesten sind die heutigen)"""
 import json, os, sys
-B = (22.0, 20.0, 44.0, 40.0)          # lon0, lat0, lon1, lat1
-src = sys.argv[1]; out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "karte-levante.json")
+B = (-8.0, 16.0, 50.0, 52.0)          # lon0, lat0, lon1, lat1: Mittelmeer von Spanien bis Mesopotamien (Pilgerwege, Rom, Aegypten)
+src = sys.argv[1]; out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "karte-mittelmeer.json")
 def drin(ring): return any(B[0] <= x <= B[2] and B[1] <= y <= B[3] for x, y in ring)
 def schnitt(ring):
     """Ring am Rechteck B abschneiden (Sutherland-Hodgman)."""
@@ -26,7 +26,14 @@ def polys(name, namen=None):
         if not g or (namen is not None and (f["properties"].get("name") or "") not in namen): continue
         for p in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
             r = schnitt([list(q[:2]) for q in p[0]])
-            if r: res.append([[round(x, 3), round(y, 3)] for x, y in r])
+            if len(r) < 3: continue
+            xs = [q[0] for q in r]; ys = [q[1] for q in r]
+            if namen is None and (max(xs) - min(xs)) * (max(ys) - min(ys)) < 0.004: continue      # kleinste Inseln weglassen
+            r2 = []
+            for x, y in r:
+                q = [round(x, 2), round(y, 2)]
+                if not r2 or q != r2[-1]: r2.append(q)
+            if len(r2) >= 3: res.append(r2)
     return res
 def linien(name, namen):
     res = []

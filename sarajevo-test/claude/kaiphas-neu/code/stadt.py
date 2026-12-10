@@ -26,6 +26,8 @@ GOLD = np.array([0.93, 0.64, 0.20]); FEUER0 = np.array([1.0, 0.55, 0.18]); HOLZ 
 _rng = np.random.default_rng(30)
 
 # ---------------------------------------------------------------------------------------------------------
+OPHEL = 38.0 - 19.5      # Platz vor den Hulda-Toren (718,5 m): 6,5 m unter den Torschwellen (725 m)
+
 class Gelaende:
     def __init__(self):
         d = np.load(os.path.join(ROOT, "data", "gelaende.npz")); self.r, self.d = float(d["r"]), float(d["d"])
@@ -38,6 +40,10 @@ class Gelaende:
         for (mx, my, rr, tief) in MULDEN:
             d = np.hypot(X - mx, Y - my) * (1 + 0.18 * np.sin(np.arctan2(Y - my, X - mx) * 5 + 1.0)); z = z - np.round(tief * np.clip(1.25 - d / rr, 0, 1) ** 0.6 * (d < rr * 1.25) / 3.2) * 3.2   # Abbaustufen
         z = np.where(inn, np.minimum(z, HOF - 3.0), z)
+        d_ = np.asarray(SO, float) - np.asarray(SW, float); L_ = float(np.hypot(*d_)); e_ = d_ / L_        # Platz vor der Suedmauer: der heutige Schutt lag um 30 nicht
+        xs_ = (X - SW[0]) * e_[0] + (Y - SW[1]) * e_[1]; ys_ = -(X - SW[0]) * e_[1] + (Y - SW[1]) * e_[0]
+        wx = np.clip((xs_ - 5) / 25, 0, 1) * np.clip((240 - xs_) / 25, 0, 1); wy = np.clip((ys_ + 95) / 40, 0, 1) * (ys_ < 14)
+        z = np.where((wx * wy) > 0, z - (wx * wy) * np.maximum(z - OPHEL, 0), z)
         self.sohle = []
         for (cx, cy, hx, hy, a) in TEICHE:                     # Teiche: Boden einebnen
             c_, s_ = math.cos(a), math.sin(a); lx = (X - cx) * c_ + (Y - cy) * s_; ly = -(X - cx) * s_ + (Y - cy) * c_
@@ -312,11 +318,14 @@ def tempelberg(g):
     for yy in (S1 - 0.68, S2 + 0.68):
         cx, cy = R.P(xf, np.full(nf, yy)); kisten(g, cx, cy, 1.1, 0.06, R.a, HOF + 18.5, HOF + 24.0, (0.10, 0.09, 0.08))
     R.kiste(g, 0, 1.8, HOF + 14.0, x0 - 0.6, 16.5, HOF + 15.4, STEIN * 0.98); R.kiste(g, x1 + 0.6, 1.8, HOF + 14.0, L, 16.5, HOF + 15.4, STEIN * 0.98)
-    # Treppen an der Suedmauer (Hulda-Tore) und Robinson-Bogen (Treppe zur Talstrasse), vereinfacht
-    for xa, xb in ((70, 135), (190, 215)):
-        for i in range(8): R.kiste(g, xa, -6 - 3.2 * i - 3.2, -40, xb, -6 - 3.2 * i, HOF - 14 - 1.4 * i, STEIN * (0.98 + 0.01 * (i % 2)))
-        R.kiste(g, xa, -6, -40, xb, 0, HOF - 14, STEIN)
-        R.kiste(g, (xa + xb) / 2 - 6, -0.25, HOF - 14, (xa + xb) / 2 + 6, 0.0, HOF - 7.5, (0.10, 0.09, 0.08))   # Tor (dunkel)
+    # Suedseite: Hulda-Tore (Schwelle 13 m unter dem Hof), Freitreppe (30 Stufen, 64 m breit: Befund Mazar), Platz, Ritualbaeder – siehe ophel()
+    for xa, xb, tb in ((70.5, 134.5, 6.5), (195.0, 210.0, 7.5)):
+        R.kiste(g, (xa + xb) / 2 - tb, -0.3, HOF - 13, (xa + xb) / 2 + tb, 0.0, HOF - 7.2, (0.10, 0.09, 0.08))             # Tor (dunkel)
+        for u0, u1 in ((-tb - 0.9, -tb), (tb, tb + 0.9)): R.kiste(g, (xa + xb) / 2 + u0, -0.5, HOF - 13, (xa + xb) / 2 + u1, -0.3, HOF - 6.3, MARMOR * 0.9)   # Rahmen
+        R.kiste(g, (xa + xb) / 2 - tb - 0.9, -0.5, HOF - 7.2, (xa + xb) / 2 + tb + 0.9, -0.3, HOF - 6.3, MARMOR * 0.9)
+        R.kiste(g, (xa + xb) / 2 - 0.5, -0.5, HOF - 13, (xa + xb) / 2 + 0.5, -0.3, HOF - 7.2, MARMOR * 0.9)                # Mittelpfeiler
+        R.kiste(g, xa, -4.0, -40, xb, 0.0, HOF - 13, STEIN)                                                                # Absatz vor dem Tor
+        for i in range(30): R.kiste(g, xa, -4.0 - 0.9 * (i + 1), -40, xb, -4.0 - 0.9 * i, HOF - 13 - 6.5 * (i + 1) / 30, STEIN * (0.985 + 0.02 * (i % 2)))
     Rw, Lw = kante(NW, SW)
     Rw.kiste(g, Lw - 39 - 15.5, -14.5, -40, Lw - 39, 0, HOF - 0.6, STEIN)                                 # Bogen ueber der Talstrasse
     for i in range(10): Rw.kiste(g, Lw - 39 + 3.4 * i, -14.5, -40, Lw - 39 + 3.4 * (i + 1), -8.0, HOF - 2.5 - 2.3 * i, STEIN * (0.98 + 0.01 * (i % 2)))
@@ -399,7 +408,8 @@ def tempelberg(g):
     for i in range(9): N.kiste(g, 20 + 1.3 * i, -3.5, HOF, 21.3 + 1.3 * i + 1.0, 0.5, HOF + 15.5 - 0.0 - 1.6 * i if False else HOF + 1.2 + 1.55 * i, STEIN_D * 0.98)   # Treppe von der Antonia auf das Hallendach (Bell. 5.243)
     Eo, Lo = kante(SO, NO); Eo.kiste(g, Lo * 0.47 - 5, -0.35, HOF - 9.5, Lo * 0.47 + 5, 0.0, HOF - 1.0, (0.10, 0.09, 0.08))   # Osttor (Susa-Tor) zum Kidron
     Eo.kiste(g, Lo * 0.47 - 7, -5, -40, Lo * 0.47 + 7, 0, HOF - 9.5, STEIN)
-    for i in range(26): Eo.kiste(g, Lo * 0.47 - 7, -5 - 1.1 * (i + 1), -40, Lo * 0.47 + 7, -5 - 1.1 * i, HOF - 9.5 - 0.55 * (i + 1), STEIN * (0.97 + 0.012 * (i % 2)))   # Treppe (Form angenommen)
+    xo = Lo * 0.47; Eo.kiste(g, xo - 7, -5.5, -40, xo + 7, 0.0, HOF - 9.5, STEIN)                                          # Absatz vor dem Tor
+    for i in range(34): Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, 0.0, HOF - 9.5 - 0.5 * (i + 1), STEIN * (0.97 + 0.012 * (i % 2)))   # Lauf nach Sueden an der Mauer entlang (Form angenommen)
 
 def palast(g, G):
     """Palast des Herodes mit drei Tuermen am Nordende (Sitz des Statthalters an Festtagen). Aufteilung angenommen."""
@@ -424,7 +434,8 @@ def haeuser(g, G):
     for L in (MAUER1_N, MAUER1_S, MAUER2): ok &= dist_linie(x, y, L) > 11
     ok &= dist_linie(x, y, TAL_STRASSE) > 8; ok &= dist_linie(x, y, OST_WEST) > 7
     ok &= dist_linie(x, y, np.concatenate([PLATT, PLATT[:1]])) > 22
-    ok &= ~((y > -300) & (y < -180) & (x > -20) & (x < 215))                                            # Platz vor den Suedtreppen
+    Rs_, Ls_ = kante(SW, SO); xs_ = (x - SW[0]) * Rs_.c + (y - SW[1]) * Rs_.s; ys_ = -(x - SW[0]) * Rs_.s + (y - SW[1]) * Rs_.c
+    ok &= ~((xs_ > 8) & (xs_ < 236) & (ys_ > -66) & (ys_ < 5))                                          # Platz vor den Hulda-Toren
     for (cx, cy, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - cx, y - cy) > max(hx_, hy_) + 16
     ok &= np.hypot(x - HANNAS[0], y - HANNAS[1]) > 26; ok &= np.hypot(x - KAIPHAS[0], y - KAIPHAS[1]) > 34; ok &= np.hypot(x - COENACULUM[0], y - COENACULUM[1]) > 16
     ok &= _rng.random(n) > 0.06
@@ -522,6 +533,27 @@ def golgatha(g, G):
     for i in range(7):                                                                                                                   # Beete: niedrige Trockenmauern
         T2.kiste(g, 4 + 5.0 * i, -14, zg - 1, 4.4 + 5.0 * i, 14, float(G.h(*T2.P(4 + 5.0 * i, 0))) + 0.45, fels * 0.85)
 
+def ophel(g, G, seed=33):
+    """Platz vor den Hulda-Toren: Pflaster, Ritualbaeder zwischen den Treppen (Befund), Bauten an der Mauer und Brunnen (angenommen).
+    Gibt Orte fuer stehende Pilger zurueck (Treppen und Platz)."""
+    r = np.random.default_rng(seed); R, L = kante(SW, SO); Z = OPHEL
+    u = np.arange(12, 232, 3.0); v = np.arange(-62, -2, 3.0); U, V = np.meshgrid(u, v); U, V = U.ravel(), V.ravel()
+    k = ~(((U > 69) & (U < 136) | (U > 193.5) & (U < 211.5)) & (V > -32)); cx, cy = R.P(U[k], V[k])
+    kisten(g, cx, cy, 1.46, 1.46, R.a, Z - 6, Z + 0.04, (PFLASTER[None] * (0.92 + 0.12 * r.random(k.sum()))[:, None]).astype(np.float32))
+    R.kiste(g, 232, -64, -40, 234, -2, Z + 1.0, STEIN); R.kiste(g, 10, -64, -40, 234, -62, Z + 0.5, STEIN)                 # Stuetzmauer im Osten und Sueden
+    wasser = np.array([0.20, 0.36, 0.42])
+    for i, (bx, by) in enumerate(((146, -10), (160, -10), (174, -10), (146, -24), (160, -24), (174, -24), (186, -17))):    # Ritualbaeder: Becken mit Stufen, niedrige Einfassung
+        ring(R, g, bx - 3.4, by - 2.9, bx + 3.4, by + 2.9, Z, Z + 0.9, 0.45, STEIN * 1.02); R.kiste(g, bx - 2.9, by - 2.4, Z - 2, bx + 2.9, by + 2.4, Z - 0.5, wasser)
+        for q in range(3): R.kiste(g, bx - 2.9, by + 2.4 - 0.6 * (q + 1), Z - 2, bx - 0.4, by + 2.4 - 0.6 * q, Z - 0.1 - 0.15 * q, STEIN * 0.97)
+    for x0 in np.arange(14, 66, 6.5):                                                                                      # Bauten an der Mauer westlich der Treppe (Laeden/Kammern)
+        R.kiste(g, x0, -7.0, Z, x0 + 6.0, -0.4, Z + 3.6 + 0.4 * r.random(), STEIN * (0.98 + 0.05 * r.random())); R.kiste(g, x0 + 1.9, -7.12, Z, x0 + 4.1, -7.0, Z + 2.4, (0.13, 0.10, 0.08))
+        R.kiste(g, x0 - 0.2, -9.6, Z + 2.7, x0 + 6.2, -7.0, Z + 2.8, (0.74, 0.66, 0.50))                                    # Sonnensegel
+    n = 2600; px = r.uniform(14, 230, n); py = r.uniform(-60, -3, n)                                                        # Pilger: auf den Treppen dicht, auf dem Platz locker
+    tr = (((px > 71) & (px < 134)) | ((px > 195.5) & (px < 209.5))) & (py > -31)
+    ok = tr | ((py < -32) & (r.random(n) < 0.55)) | ((py > -31) & ~((px > 69) & (px < 136)) & ~((px > 193.5) & (px < 211.5)) & (px < 140) & (py < -10) & (r.random(n) < 0.5))
+    px, py = px[ok], py[ok]; tr = tr[ok]; pz = np.where(tr, HOF - 13 - 6.5 * np.clip(np.ceil((-py - 4.0) / 0.9), 0, 30) / 30, Z + 0.04)
+    wx, wy = R.P(px, py); return wx, wy, pz
+
 def markt(g, seed=21):
     """Markt im Tempel: Wechslertische, Taubenkaefige, Schafpferche, Rinder – vor und in der Koenigshalle (meistvertretene Lage;
     Rinder und Schafe nennt nur Johannes 2,14). Form von Tischen und Kaefigen ist nicht ueberliefert."""
@@ -549,15 +581,18 @@ def markt(g, seed=21):
         kisten(g, ox, oy, 0.9, 0.08, R.a, Z, Z + 0.55, (0.34, 0.23, 0.16))
     return pf
 
-def menge(g, G, n=13000, seed=7, gs=None):
+OPH = []
+
+def menge(g, G, n=19000, seed=7, gs=None):
     """Festpilger im Hof der Heiden (statisch, fuer Standbilder) und Soldaten auf den Hallendaechern (rot)."""
-    r = np.random.default_rng(seed); x = r.uniform(-160, 230, n * 4); y = r.uniform(-240, 280, n * 4); T = Rahmen((0, 0), TA)
+    r = np.random.default_rng(seed); x = r.uniform(-160, 230, n * 5); y = r.uniform(-240, 280, n * 5); T = Rahmen((0, 0), TA)
     ok = inpoly(x, y, PLATT) & (dist_linie(x, y, np.concatenate([PLATT, PLATT[:1]])) > 19)
     xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; ok &= ~((xl > -38) & (xl < 174) & (np.abs(yl) < 57))
     Rs, Ls = kante(SW, SO); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; ok &= ys > 41
     ok &= ~((ys > 47) & (ys < 62))
-    dichte = 0.55 + 0.45 * (ys < 190) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
+    dichte = 0.7 + 0.3 * (ys < 220) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
     x, y = x[ok][:n], y[ok][:n]; figuren(g, x, y, np.full(len(x), HOF), r)
+    if OPH: figuren(g, OPH[0], OPH[1], OPH[2], r)
     # Soldaten: Dachkante der Hallen (innen), alle ~5 m
     B = 30 * ELLE; HS = 25 * ELLE; sx, sy, sz = [], [], []
     for k, (a, b) in enumerate([(NO, NW), (NW, SW), (SO, NO)]):
@@ -612,7 +647,7 @@ class Stadt:
         g = gelaende_netz(G); self.m_gel = R.mesh(g)
         g = Geo(); tempelberg(g); palast(g, G); golgatha(g, G)
         mauer(g, G, MAUER1_N, turm=63.0); mauer(g, G, MAUER1_S, turm=63.0); mauer(g, G, MAUER2, turm=93.0)    # Josephus: 60 und 14 Tuerme
-        tore(g, G); teiche(g, G); graeber(g, G); gethsemane(g, G)
+        tore(g, G); teiche(g, G); graeber(g, G); gethsemane(g, G); OPH[:] = ophel(g, G)
         self.m_bau = R.mesh(g)
         g = Geo(); haeuser(g, G); self.m_haus = R.mesh(g)
         g = Geo(); baeume(g, G)
