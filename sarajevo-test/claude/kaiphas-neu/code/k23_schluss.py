@@ -1,4 +1,4 @@
-"""k23 – Schluss (28:36,4–29:36,3). Drehbuch Nr. 58–59: "Suppose it's true …" · das zweite Feuer am See (Joh 21) · der Oelgarten bei Nacht:
+"""k23 – Schluss (28:36,5–29:36,3). Drehbuch Nr. 58–59: "Suppose it's true …" · das zweite Feuer am See (Joh 21) · der Oelgarten bei Nacht:
 die Fackeln kommen, der Weg in die Wueste ist offen, das eine Licht bleibt · langsam zurueck, bis ganz Jerusalem im Bild ist. Abblende.
 Gezeigt wird nur, was der Sprecher sagt; die Aussagen des Schlusses sind Glaubensaussagen des Textes und werden nicht als Befund beschriftet.
 Anfang: exakt K_22_23 (goldenes Nachmittagslicht, Sonne (255, 22)), keine Blende. Die Sonne geht waehrend der Szene sichtbar unter
@@ -18,9 +18,10 @@ from stadt import HOF
 import k_gemein as KG, innen
 from PIL import Image
 
-A0, A1 = 1716.4, 1776.3     # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "... what it actually says." endet 1716,3; Tonspur endet 1776,1
+A0, A1 = 1716.5, 1776.3     # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "... what it actually says." endet 1716,3; Tonspur endet 1776,1
 K_22_23 = (0.0, 0.0, 40.0, 1300.0, 82.0, 26.0, 36.0)        # Anfang (Vorgabe): Ziel, Abstand, Azimut, Neigung, Bildwinkel; Sonne (255, 22)
 SONNE0 = (255.0, 22.0)
+T_K22 = 92.8                                                 # Dauer von k22: Menge und Rauch laufen ohne Sprung weiter (Welt.bild rechnet mit Szenenzeit)
 NMAX = 0.60                                                  # Nacht wie k07: 0,6 zwischen Tag und Vollmond, kuehl getoent – das Modell bleibt lesbar
 T_KARTE = (1739.8, 1748.7)                                   # Landkarte mit der Lupe "zweites Feuer" (liegt deckend ueber dem Modell)
 T_FRAGE = (1746.0, 1746.9, 1747.7)                           # "asked three times: do you love me?"
@@ -92,16 +93,16 @@ class Szene:
 
     # ---------------------------------------------------------------------------------------------------
     def sonne(self, ta):
-        return float(np.interp(ta, [A0, 1740.5], [SONNE0[0], 248.0])), float(np.interp(ta, [A0, 1731.0, 1736.5, 1740.5], [SONNE0[1], 4.2, 0.0, -3.2]))
+        return float(np.interp(ta, [A0, 1740.5], [SONNE0[0], 244.0])), float(np.interp(ta, [A0, 1730.5, 1737.0, 1740.5], [SONNE0[1], 4.6, 0.0, -3.0]))
 
     def kamera(self, ta):
         if ta < 1744.0:
             K = K_22_23; u = (ta - (A0 + 0.3)) / (1737.6 - A0 - 0.3); g = trap(u); kh = self.kh
             p = np.array([K[0] + (-400 - K[0]) * g, K[1] + (-430 - K[1]) * g, K[2] + (62 - K[2]) * g]); d = math.exp(math.log(K[3]) + (math.log(760.0) - math.log(K[3])) * g)
             az = K[4] + (228.0 - K[4]) * g; el = K[5] + (10.0 - K[5]) * ease(ramp(ta, 1721.0, 1732.5))
-            v = ease(ramp(ta, 1736.6, 1739.6))                                                        # hinab zum Hof des Hohepriesters
+            v = ease(ramp(ta, 1736.3, 1739.9))                                                        # hinab zum Hof des Hohepriesters
             p = p + (np.array([kh[0], kh[1], kh[2] + 1.0]) - p) * v; d = math.exp(math.log(d) + (math.log(105.0) - math.log(d)) * v)
-            return drei.Cam(p, d, az + 6.0 * v, el + 20.0 * v, K[6])
+            return drei.Cam(p, d, az + 5.0 * v, el + 16.0 * v, K[6])
         zt = self.zt                                                                                   # Oelgarten bei Nacht, dann langsam zurueck: ganz Jerusalem
         return KG.fahrt([(1744.0, (300, -80, zt, 640, 14, 37, 38)), (1756.0, (302, -76, zt, 615, 15, 36, 38)), (1764.4, (304, -72, zt, 590, 16, 35, 38)),
                          (1770.4, (130, -100, 40, 1250, 24, 25, 37)), (1776.3, (0, -100, 40, 2000, 32, 18, 36))], ta)
@@ -126,7 +127,7 @@ class Szene:
         ka = pulse(ta, T_KARTE[0], T_KARTE[1] + 0.7, 0.6, 0.7); L = None
         if ka > 0 and ta >= 1740.5: L = self.uferbild(ta)
         son = self.sonne(ta); leer = ease(ramp(ta, 1724.0, 1735.0))
-        wn = ease(ramp(ta, 1735.5, 1741.5)); ws = ease(ramp(ta, 1737.5, 1742.5)); um = ta >= 1738.6; orig = KG.licht_misch
+        wn = ease(ramp(ta, 1732.5, 1741.5)); ws = ease(ramp(ta, 1735.0, 1742.5)); um = ta >= 1738.6; orig = KG.licht_misch
         def misch(R_, nacht_, sonne=None):
             orig(R_, 0.0, sonne); a_ = dict(R_.env); hm = dict(R_.himmel)
             if wn > 0:
@@ -134,13 +135,14 @@ class Szene:
                 b_["sunCol"] = tuple(c * f for c, f in zip(b_["sunCol"], (0.74, 0.86, 1.10))); b_["skyCol"] = tuple(c * f for c, f in zip(b_["skyCol"], (0.80, 0.92, 1.15)))
                 b_["fogCol"] = (0.070, 0.090, 0.150); b_["zenith"] = (0.014, 0.022, 0.055)
                 R_.env = {k_: (tuple(x_ + (y_ - x_) * (ws if k_ in ("fogCol", "zenith") else wn) for x_, y_ in zip(a_[k_], b_[k_])) if isinstance(a_[k_], tuple) else a_[k_]) for k_ in a_}
-                R_.env["sunCol"] = tuple(c * 0.66 * ease(ramp(ta, 1738.6, 1743.5)) for c in b_["sunCol"]) if um else tuple(c * (1 - ease(ramp(ta, 1735.5, 1738.6))) for c in a_["sunCol"])
-                bo = 1.0 + 0.5 * pulse(ta, 1736.5, 1742.5, 2.0, 2.5)                                    # beim Wechsel Sonne -> Mond traegt das Himmelslicht
+                R_.env["sunCol"] = tuple(c * 0.66 * ease(ramp(ta, 1738.6, 1743.5)) for c in b_["sunCol"]) if um else tuple(c * (1 - ease(ramp(ta, 1732.5, 1738.6))) for c in a_["sunCol"])
+                bo = 1.0 + 0.5 * pulse(ta, 1735.0, 1742.5, 3.0, 2.5) + 0.7 * ease(ramp(ta, 1764.4, 1771.0))      # … und die Schlusstotale ist heller (Mondlicht)                                    # beim Wechsel Sonne -> Mond traegt das Himmelslicht
                 R_.env["skyCol"] = tuple(c * bo for c in R_.env["skyCol"]); R_.env["gndCol"] = tuple(c * bo for c in R_.env["gndCol"])
+                if um: R_.env["sunCol"] = tuple(c * (1.0 + 0.7 * ease(ramp(ta, 1764.4, 1771.0))) for c in R_.env["sunCol"])
                 R_.env["sunDir"] = b_["sunDir"] if um else a_["sunDir"]; R_.env["stars"] = max(a_["stars"], ws)
                 hm["nacht"] = max(hm["nacht"], 0.85 * ws); R_.himmel = hm
         KG.licht_misch = misch
-        try: hell = Wt.bild(cam, t, leer=leer, volk=leer < 0.999, wege=1.0 - leer, kaiphas=False, sonne=son, himmel_=True, fog=0.00016 - 0.00008 * ramp(ta, 1728.0, 1740.0))
+        try: hell = Wt.bild(cam, t + T_K22, leer=leer, volk=leer < 0.999, wege=1.0 - leer, kaiphas=ta < 1727.0, sonne=son, himmel_=True, fog=0.00016 - 0.00008 * ramp(ta, 1728.0, 1740.0))
         finally: KG.licht_misch = orig
         nacht = R.himmel["nacht"]; eye = np.asarray(cam.eye, float)
         if nacht > 0.05: R.ctx.depth_func = "<="; hell(1.0); R.draw(S.m_licht, emis=1.5 * nacht); R.ctx.depth_func = "<"
@@ -155,21 +157,21 @@ class Szene:
             Wt.marke((kh[0] + 3.3, kh[1] - 2.4, kh[2] + 2.4 * gr), 0.42 * gr * af, KG.BLAU, emis=1.2)
         # der Oelgarten: die Fackeln kommen durch das Tor im Suedosten, der Eine bleibt; der Weg nach Osten ist offen
         if ta >= 1744.0:
-            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.37 * ramp(ta, 1748.0, 1776.3)); Q = []
+            uf, xf, yf, zf = self.fw; kopf = 0.52 * uf[-1] + 1.4 * (ta - 1744.0); Q = []
             for i in range(40):
                 s = kopf - 6.0 * (i // 2) + self.ftj[i]
                 if s < 2.0: continue
                 x = np.interp(s, uf, xf); y = np.interp(s, uf, yf); j = int(np.clip(np.searchsorted(uf, s), 1, len(uf) - 1)); dx, dy = xf[j] - xf[j - 1], yf[j] - yf[j - 1]; dn = max(math.hypot(dx, dy), 1e-9)
                 lat = 0.8 if i % 2 else -0.8; fl = 1.0 + 0.16 * math.sin(ta * 8.0 + i * 1.9) + 0.08 * math.sin(ta * 17.0 + i)
                 Q.append((x - dy / dn * lat, y + dx / dn * lat, float(np.interp(s, uf, zf)), fl * min(1.0, s / 14.0)))
-            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); gr = np.clip(dq / 190.0, 0.5, 16.0)
+            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); weit = ease(ramp(ta, 1764.4, 1772.0)); gr = np.clip(dq / 190.0, 0.5, 30.0) * (1.0 + 1.3 * weit)
             R.line(self.l_fw, WARM, 1.6, 0.35, emis=1.2, to=min(1.0, kopf / uf[-1]), depth="vorn", vor=0.02)
             self.p_mk.draw(Q[:, :3], gr * Q[:, 3] * 0.9, WARM, emis=1.5)
-            dj = float(np.linalg.norm(eye - np.array(self.jw))); gj = float(np.clip(dj / 150.0, 0.5, 20.0)); bl = 1.0 + 0.10 * math.sin(ta * 2.1) + 0.5 * pulse(ta, 1763.0, 1766.5, 0.5, 1.5)
+            dj = float(np.linalg.norm(eye - np.array(self.jw))); gj = float(np.clip(dj / 150.0, 0.5, 40.0)) * (1.0 + 0.9 * weit); bl = 1.0 + 0.10 * math.sin(ta * 2.1) + 0.5 * pulse(ta, 1763.0, 1766.5, 0.5, 1.5)
             Wt.marke(self.jw, gj * bl, KG.BLAU, emis=1.25)
             ao = pulse(ta, 1752.6, 1764.8, 0.3, 1.2)
             if ao > 0: R.line(self.l_ost, (0.80, 0.86, 1.0), 2.4, 0.85 * ao, emis=1.6, to=ease(ramp(ta, 1752.6, 1755.0)), dash=26.0, depth="vorn", vor=0.02)
-        Wt.schluss(cam, t, 0.42 * (1 - 0.7 * nacht) * (1 - ramp(ta, 1736.5, 1739.0)))
+        Wt.schluss(cam, t + T_K22, 0.42 * (1 - 0.7 * nacht) * (1 - ramp(ta, 1736.5, 1739.0)))
 
         o = Overlay(cam)
         KG.tafel(o, "SUPPOSE IT IS TRUE", "what would that mean for you?", pulse(ta, 1717.4, 1723.3, 0.5, 0.6))
@@ -197,7 +199,7 @@ class Szene:
         if ta >= T_KARTE[1] - 0.2:
             KG.schild(o, (self.jw[0], self.jw[1], self.jw[2] + 10), "THE OLIVE GROVE", pulse(ta, 1749.6, 1755.6, 0.5, 0.6), dx=-150, dy=-130, size=28, fill=KG.BLAU_T, sub="Thursday night", dot=False)
             KG.schild(o, self.wueste, "THE DESERT", pulse(ta, 1753.4, 1759.0, 0.4, 0.7), dx=-70, dy=100, size=28, sub="at his back  ·  the road east")
-            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.37 * ramp(ta, 1748.0, 1776.3)); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
+            uf, xf, yf, zf = self.fw; kopf = 0.52 * uf[-1] + 1.4 * (ta - 1744.0); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
             KG.schild(o, fk, "THE TORCHES", pulse(ta, 1761.3, 1765.2, 0.35, 0.6), dx=-120, dy=110, size=28, fill=(255, 170, 80), dot=False)
             KG.quelle(o, "MARK 14:41–42  ·  JOHN 18:4", pulse(ta, 1759.4, 1765.0, 0.5, 0.6))
         fade = 1.0 - ease(ramp(ta, T_AB, 1776.15))
