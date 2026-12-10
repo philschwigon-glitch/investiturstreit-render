@@ -203,7 +203,7 @@ class Szene:
         return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
 
     def folger(self, ta):
-        s = min(self.s_von(ta) - self.FOLGE, self.s_end - 31.0); q, _ = KG.auf_weg(self.P, max(s, 0.0))             # bleibt draussen am Tor stehen
+        s = min(self.s_von(ta) - self.FOLGE + (self.FOLGE - 23.0) * ease(ramp(ta, 876.0, 906.0)), self.s_end - 23.0); q, _ = KG.auf_weg(self.P, max(s, 0.0))             # bleibt draussen am Tor stehen
         return (q[0], q[1], q[2] + 1.6)
 
     def frame(self, t):

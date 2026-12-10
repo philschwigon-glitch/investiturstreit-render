@@ -248,13 +248,13 @@ class Szene:
         """Josephus schreibt (Rom, um 75–94 n. Chr.). Zimmer und Geraet frei gestaltet."""
         R = self.R; c = self.jo = (-7000.0, 0.0, 2600.0); g = Geo(); boden(g, (c[0], c[1], c[2] - 0.4), (0.50, 0.44, 0.34), seed=7)
         innen.put(g, innen.room(w=4.6, d=3.8, h=2.7, wall=(0.78, 0.70, 0.56), floor=(0.58, 0.44, 0.32), open_=("s", "e"), pattern=None), *c)
-        holz = (0.42, 0.29, 0.18); innen.put(g, innen.table(w=1.5, d=0.8, h=0.74, col=holz), c[0] + 2.2, c[1] + 2.5, c[2])
-        g.box((c[0] + 1.98, c[1] + 1.55, c[2]), (c[0] + 2.42, c[1] + 1.95, c[2] + 0.44), holz); g.box((c[0] + 1.96, c[1] + 1.53, c[2] + 0.44), (c[0] + 2.44, c[1] + 1.97, c[2] + 0.50), (0.60, 0.22, 0.18))   # Hocker mit Kissen
-        zt = c[2] + 0.74; g.box((c[0] + 1.86, c[1] + 2.30, zt), (c[0] + 2.50, c[1] + 2.60, zt + 0.006), (0.90, 0.85, 0.70), 0.12)                      # die Rolle, an der er schreibt
-        for x_ in (1.84, 2.52): innen.limb(g, (c[0] + x_, c[1] + 2.27, zt + 0.03), (c[0] + x_, c[1] + 2.63, zt + 0.03), 0.03, 0.03, (0.86, 0.80, 0.64), 10)
-        tf = Geo(); tf.revolve([(1e-4, 0.0), (0.04, 0.0), (0.05, 0.035), (0.03, 0.06), (0.02, 0.06)], 12, (0.14, 0.12, 0.12)); innen.put(g, tf, c[0] + 2.68, c[1] + 2.52, zt)             # Tintenfass
-        lp = Geo(); lp.revolve([(1e-4, 0.0), (0.05, 0.0), (0.075, 0.025), (0.05, 0.05), (1e-4, 0.05)], 14, (0.62, 0.40, 0.26)); innen.put(g, lp, c[0] + 1.66, c[1] + 2.70, zt)             # Oellampe
-        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (1.0, 0.78, 0.36), 4.0, 8, 6), innen.tr(c[0] + 1.72, c[1] + 2.70, zt + 0.085) @ innen.sc(0.014, 0.014, 0.035))
+        holz = (0.42, 0.29, 0.18); innen.put(g, innen.table(w=1.5, d=0.8, h=0.74, col=holz), c[0] + 2.2, c[1] + 1.85, c[2])
+        g.box((c[0] + 1.98, c[1] + 2.40, c[2]), (c[0] + 2.42, c[1] + 2.80, c[2] + 0.44), holz); g.box((c[0] + 1.96, c[1] + 2.38, c[2] + 0.44), (c[0] + 2.44, c[1] + 2.82, c[2] + 0.50), (0.60, 0.22, 0.18))   # Hocker mit Kissen
+        zt = c[2] + 0.74; g.box((c[0] + 1.86, c[1] + 1.75, zt), (c[0] + 2.50, c[1] + 2.05, zt + 0.006), (0.90, 0.85, 0.70), 0.12)                      # die Rolle, an der er schreibt
+        for x_ in (1.84, 2.52): innen.limb(g, (c[0] + x_, c[1] + 1.72, zt + 0.03), (c[0] + x_, c[1] + 2.08, zt + 0.03), 0.03, 0.03, (0.86, 0.80, 0.64), 10)
+        tf = Geo(); tf.revolve([(1e-4, 0.0), (0.04, 0.0), (0.05, 0.035), (0.03, 0.06), (0.02, 0.06)], 12, (0.14, 0.12, 0.12)); innen.put(g, tf, c[0] + 1.72, c[1] + 1.83, zt)             # Tintenfass
+        lp = Geo(); lp.revolve([(1e-4, 0.0), (0.05, 0.0), (0.075, 0.025), (0.05, 0.05), (1e-4, 0.05)], 14, (0.62, 0.40, 0.26)); innen.put(g, lp, c[0] + 2.74, c[1] + 1.65, zt)             # Oellampe
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (1.0, 0.78, 0.36), 4.0, 8, 6), innen.tr(c[0] + 2.68, c[1] + 1.65, zt + 0.085) @ innen.sc(0.014, 0.014, 0.035))
         for k in range(3):                                                                            # Regal mit Buchrollen an der Nordwand
             z_ = c[2] + 0.9 + 0.48 * k; g.box((c[0] + 0.5, c[1] + 3.5, z_), (c[0] + 2.0, c[1] + 3.8, z_ + 0.04), holz)
             for j in range(9): innen.limb(g, (c[0] + 0.6 + 0.155 * j, c[1] + 3.5, z_ + 0.09 + 0.02 * ((j + k) % 2)), (c[0] + 0.6 + 0.155 * j, c[1] + 3.78, z_ + 0.09 + 0.02 * ((j + k) % 2)), 0.045, 0.045, (0.84, 0.76, 0.58) if (j + k) % 3 else (0.66, 0.34, 0.24), 10)
@@ -266,7 +266,7 @@ class Szene:
             f = KG.gewandfigur(1.70, (0.80, 0.74, 0.62), bart=(0.62, 0.60, 0.56), haar=(0.50, 0.48, 0.45), sitz=0.50, lean=0.16, nod=0.32,
                                reach=((0.44, 0.22, 0.80), (0.42 + 0.01 * (k % 2), -0.20 + 0.09 * k, 0.80)))
             hx, hy, hz = f.hands[1]; innen.limb(f, (hx + 0.03, hy, hz - 0.05), (hx - 0.03, hy - 0.02, hz + 0.12), 0.006, 0.008, (0.30, 0.22, 0.14), 6)   # Schreibrohr
-            g = Geo(); innen.put(g, f, c[0] + 2.2, c[1] + 1.75, c[2], math.pi / 2); self.m_jf.append(R.mesh(g))
+            g = Geo(); innen.put(g, f, c[0] + 2.2, c[1] + 2.6, c[2], -math.pi / 2); self.m_jf.append(R.mesh(g))
 
     def pilatus(self, sitzt=True):
         """Pilatus (Ritterstand): weisse Tunika mit zwei schmalen Purpurstreifen, Mantel ueber der linken Schulter; bartlos, kurzes Haar."""
@@ -369,10 +369,10 @@ class Szene:
         def zeig(name, a, cam, extra=None, **kw):
             if a > 0.004: L[name] = (a, Wt.lupenbild(cam, t, extra=extra, kaiphas=False, **kw), cam)
         # 91,5 "demanding justice": mitten in der Menge von damals
-        cam = KG.lupencam(self.pj, az_von((self.ad[0] - self.pj[0], self.ad[1] - self.pj[1])) + 28 - 5 * ramp(ta, 91.5, 94.5), 13.0, 11.5, 1.15, 30)
+        cam = KG.lupencam(self.pj, az_von((self.pj[0] - self.ad[0], self.pj[1] - self.ad[1])) + 28 - 5 * ramp(ta, 91.5, 94.5), 13.0, 11.5, 1.15, 30)
         zeig("recht", pulse(ta, 91.5, 94.45, 0.3, 0.25), cam, menge=self.mj, dk=0.85)
         # 94,4 der goldene Adler am Tor
-        cam = KG.lupencam((self.ad[0], self.ad[1], HOF + 3.0), az_von(self.ost) + 24, -9.0, 44.0 - 4 * ramp(ta, 94.4, 96.2), 12.0, 30)
+        cam = KG.lupencam((self.ad[0], self.ad[1], HOF + 3.0), az_von(-self.ost) + 20, -6.0, 70.0 - 6 * ramp(ta, 94.4, 96.2), 13.0, 30)
         zeig("adler", pulse(ta, 94.45, 96.15, 0.25, 0.25), cam, menge=self.m_alt, dk=0.9, extra=lambda h_: self.adler(ta, h_))
         # 96,1 das Feuer bei Jericho (aus der Ferne)
         c = self.fe; cam = KG.lupencam(c, 22 + 3 * ramp(ta, 96.0, 98.3), 7.0, 66.0, 3.5, 30)
@@ -380,7 +380,7 @@ class Szene:
             h_(1.0); R.draw(self.m_fe); R.draw(self.m_fl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0)); R.draw(self.m_fl[int(ta * 9 + 2) % 4], M=innen.place(c[0], c[1], c[2] + 0.2, 1.3) @ innen.sc(0.8, 0.8, 0.75) @ innen.tr(-c[0], -c[1], -c[2])); self.rauchsaeule(c, t)
         zeig("feuer", pulse(ta, 96.15, 98.25, 0.25, 0.3), cam, volk=False, extra=feuer)
         # 98,2 die Soldaten stuermen herein / 100,7 der Hof danach
-        ps = self.ps; cam = KG.lupencam(ps, az_von(self.s_dir) + 30, 12.0, 15.0, 1.1, 30)
+        ps = self.ps; cam = KG.lupencam(ps, az_von(-self.s_dir) + 30, 12.0, 15.0, 1.1, 30)
         def sturm(h_):
             h_(1.7)
             for j in range(15):
@@ -398,15 +398,15 @@ class Szene:
             h_(1.0)
         zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, extra=marsch)
         # 133,8 Josephus schreibt
-        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.1, c[2]), 128 + 10 * ramp(ta, 133.6, 139.0), 13.0, 7.2, 1.0, 30)
+        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 13.0, 7.2, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus im Palast
-        c = self.pi; cam = KG.lupencam((c[0] + 0.1, c[1] + 0.3, c[2]), 152 + 8 * ramp(ta, 142.9, 149.9), 11.0, 7.6, 0.95, 30)
+        c = self.pi; cam = KG.lupencam((c[0] + 0.1, c[1] + 0.3, c[2]), 316 + 8 * ramp(ta, 142.9, 149.9), 11.0, 7.6, 0.95, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, extra=lambda h_: (h_(1.15), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:
             kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 5.0); G = self.S.G
-            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((math.cos(w), math.sin(w))) + 33, 7.0, 12.0, 1.5, 30)
+            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 33, 7.0, 12.0, 1.5, 30)
             def zeichen(h_):
                 h_(3.0)
                 for j in range(12):
@@ -415,7 +415,7 @@ class Szene:
                 h_(1.0)
             zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6), extra=zeichen)
         # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel
-        ph = self.hofp; cam = KG.lupencam(ph, 132 + 8 * ramp(ta, 156.0, 163.3), 11.0, 14.0, 1.2, 30)
+        ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.3), 13.0, 15.0, 1.2, 30)
         zeig("prot", pulse(ta, 156.0, 163.2, 0.3, 0.5), cam, nacht=0.86, extra=lambda h_: self.protest(ta, h_, True))
         return L
 

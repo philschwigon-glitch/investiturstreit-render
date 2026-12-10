@@ -161,7 +161,7 @@ class Szene:
         self.m_vg = [R.mesh(familie(k / 8.0, rest=False)) for k in range(8)]; self.m_rg = [R.mesh(familie(k / 8.0, vater=False)) for k in range(8)]
         self.m_vs = R.mesh(familie(None, rest=False)); self.m_rs = R.mesh(familie(None, vater=False)); g = Geo(); lamm(g, 0, 0, 0); self.m_lamm = R.mesh(g)
         # Menge fuer die Lupen (und das Hauptbild): nahe Kloetze werden zu Figuren, Weg und Stand bleiben frei
-        c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = ((c[0], c[1], 9.6),) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8]]))
+        c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = tuple((*loc(x, y)[:2], r_) for x, y, r_ in ((0, 0.2, 3.1), (-6.5, 0.5, 3.7), (GRP_P[0], GRP_P[1] + 0.3, 2.0), (6.4, 0.2, 2.8), (-3, 4.5, 1.8))) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8], self.wD[::8]]))
         self.mengeA = self.mengeS = Wt.menge_um(cm, r_nah=19.0, r_frei=0.0, blick=T.P(XV, 0), n_max=190, frei=frei)
         # Markt im Modell: Rahmen zum Aufleuchten (Wechslertische, Pferche, Taubenkaefige) + unser Stand
         def rahmen(x0, y0, x1, y1, z=HOF + 3.0, F=Rs): return R.lines(np.array([[*F.P(x, y), z] for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
@@ -391,9 +391,9 @@ class Szene:
         az_w = 270 - math.degrees(TA)                                                                                 # Blick entlang der Tempelachse nach Westen
         if aF > 0 and ka < 1:
             art = "F"; ank = (pv[0], pv[1], pv[2] + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], HOF), 286 - 14 * ramp(ta, 328.4, 349.2), 9.0, 11.5, 0.95, 26), t, extra=hof(1.5), menge=self.mengeA)
-        elif aW > 0: art = "W"; ank = self.loc(0, 0, 1.2); L = Wt.lupenbild(KG.lupencam(self.loc(0, 0.5), self.az_s - 24 + 8 * ramp(ta, 358.2, 364.5), 12.0, 9.0, 0.95, 26), t, extra=hof(1.5), menge=self.mengeS)
-        elif aL > 0: art = "L"; ank = self.loc(-6.5, 0.4, 1.0); L = Wt.lupenbild(KG.lupencam(self.loc(-6.4, 1.2), self.az_s + 14 - 5 * ramp(ta, 365.3, 369.25), 15.0, 11.5, 0.7, 26), t, extra=hof(1.5), menge=self.mengeS)
-        elif aT > 0: art = "T"; ank = (*self.p_taube[:2], HOF + 1.4); L = Wt.lupenbild(KG.lupencam(self.p_taube, self.az_s - 16 + 5 * ramp(ta, 369.3, 372.0), 9.0, 6.4, 1.05, 26), t, extra=hof(1.5), menge=self.mengeS)
+        elif aW > 0: art = "W"; ank = self.loc(0, 0, 1.2); L = Wt.lupenbild(KG.lupencam(self.loc(0, 0.3), self.az_s + 58 + 8 * ramp(ta, 358.2, 364.5), 11.0, 8.6, 0.95, 26), t, extra=hof(1.5), menge=self.mengeS)
+        elif aL > 0: art = "L"; ank = self.loc(-6.5, 0.4, 1.0); L = Wt.lupenbild(KG.lupencam(self.loc(-6.4, 1.2), self.az_s + 50 - 6 * ramp(ta, 365.3, 369.25), 14.0, 11.5, 0.7, 26), t, extra=hof(1.5), menge=self.mengeS)
+        elif aT > 0: art = "T"; ank = (*self.p_taube[:2], HOF + 1.4); L = Wt.lupenbild(KG.lupencam(self.p_taube, self.az_s - 52 + 6 * ramp(ta, 369.3, 372.0), 9.0, 6.6, 1.05, 26), t, extra=hof(1.5), menge=self.mengeS)
         elif aI > 0:
             art = "I"; ank = self.p_tafel; lc = KG.lupencam((self.p_tafel[0], self.p_tafel[1], HOF), az_w, 2.0, 3.5 - 0.5 * ramp(ta, 379.6, 388.4), 1.085, 24); L = Wt.lupenbild(lc, t, extra=hof(1.25))
             E = [lc.px(q) for q in self.tafel_ecken]; f = L.size[0] / 1080.0
