@@ -463,9 +463,9 @@ class Szene:
         for (lx, ly) in ((x0 + 1.3, yn - 0.9), (ax - 1.5, yn - 0.6), (cx + 5.0, cy + 0.6)): innen.put(g, innen.lampenstaender(1.5), lx, ly, cz)
         # Diener mit Weinkrug, Diener mit Platte, Musikant mit Leier
         d1 = KG.gewandfigur(1.66, (0.72, 0.66, 0.52), bart=None, haar=(0.14, 0.11, 0.09), haltend="r", guertel=(0.40, 0.30, 0.20)); innen.add(d1, innen.krug(0.32), innen.tr(d1.halt[0] + 0.02, d1.halt[1], d1.halt[2] - 0.16))
-        innen.put(g, d1, tx + 3.15 * math.cos(1.92), ty + 3.15 * math.sin(1.92), cz, 1.92 + math.pi)
+        innen.put(g, d1, tx + 3.1 * math.cos(2.1), ty + 3.1 * math.sin(2.1), cz, 2.1 + math.pi)
         d2 = KG.gewandfigur(1.70, (0.64, 0.60, 0.50), bart=None, haar=(0.20, 0.15, 0.11), haltend=True, guertel=(0.40, 0.30, 0.20)); innen.add(d2, innen.schale(0.22, "fleisch", seed=41, col=innen.BRONZE), innen.tr(d2.halt[0] + 0.06, d2.halt[1], d2.halt[2] + 0.02))
-        innen.put(g, d2, tx + 3.3 * math.cos(0.95), ty + 3.3 * math.sin(0.95), cz, 0.95 + math.pi)
+        innen.put(g, d2, tx + 3.0 * math.cos(1.68), ty + 3.0 * math.sin(1.68), cz, 1.68 + math.pi)
         mu = KG.gewandfigur(1.64, (0.50, 0.58, 0.62), bart=None, haar=(0.16, 0.12, 0.10), haarstil="nacken", sitz=0.44, haltend=True); hx, hy, hz = mu.halt
         for k in (-1, 1): innen.limb(mu, (hx + 0.05, hy + k * 0.06, hz - 0.12), (hx + 0.07, hy + k * 0.16, hz + 0.34), 0.016, 0.012, (0.46, 0.30, 0.16), 6)
         innen.limb(mu, (hx + 0.07, hy - 0.17, hz + 0.32), (hx + 0.07, hy + 0.17, hz + 0.32), 0.012, 0.012, (0.46, 0.30, 0.16), 6); innen.add(mu, Geo().sphere((0, 0, 0), 1.0, (0.50, 0.33, 0.18), 0.0, 12, 8), innen.tr(hx + 0.05, hy, hz - 0.12) @ innen.sc(0.07, 0.13, 0.10))
@@ -585,7 +585,7 @@ class Szene:
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus speist im Palast
-        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.1, c[1] + 0.75, c[2]), 297 + 6 * ramp(ta, 142.9, 149.9), 22.0, 11.2, 0.8, 30)
+        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.75, c[1] + 0.8, c[2]), 297 + 6 * ramp(ta, 142.9, 149.9), 20.0, 7.7, 0.8, 30)
         if os.environ.get("K02_SEITE") and hasattr(self, "pi_k"):                                      # Pruefansicht: von der Seite auf Polsterhoehe (Kontakt Figur/Liege)
             kx, ky, kth = self.pi_k[int(os.environ["K02_SEITE"])]; cam = KG.lupencam((kx, ky, c[2]), math.degrees(-kth) + 90.0 + 180.0, 1.0, 4.2, 0.62, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))
