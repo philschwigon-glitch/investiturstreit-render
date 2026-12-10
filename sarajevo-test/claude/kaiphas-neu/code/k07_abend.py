@@ -92,7 +92,7 @@ class Szene:
 
     def kamera(self, ta):
         kz = self.kz; az0 = self.az0
-        return KG.fahrt([(531.6, (*kz, 6.8, az0, 6, 38)), (536.8, (*kz, 9.0, az0 + 3, 8, 38)), (537.9, (kz[0], kz[1], kz[2] + 1, 17, az0 + 4, 50, 38)), (539.0, (kz[0], kz[1], kz[2] + 4, 115, az0 + 8, 42, 37)), (541.2, (105, -72, 42, 420, az0 + 20, 33, 36)),
+        return KG.fahrt([(531.6, (*kz, 6.8, az0, 6, 38)), (536.8, (*kz, 9.0, az0 + 3, 8, 38)), (537.9, (kz[0], kz[1], kz[2] + 1, 30, az0 + 4, 66, 38)), (539.0, (kz[0], kz[1], kz[2] + 4, 115, az0 + 8, 42, 37)), (541.2, (105, -72, 42, 420, az0 + 20, 33, 36)),
                          (547.4, (-200, -170, 40, 1750, 300, 40, 34)), (550.4, (-205, -170, 40, 1700, 299, 40, 34)),
                          (554.8, (105, -75, 42, 440, 296, 36, 36)), (558.4, (100, -75, 42, 430, 292, 35, 36)),
                          (562.4, (300, 20, 50, 520, 266, 15, 36)), (567.4, (330, 40, 50, 560, 262, 15, 36)),     # Blick nach Westen: die Sonne geht hinter der Stadt unter, er kommt ueber den Oelberg
@@ -130,14 +130,19 @@ class Szene:
         if aR > 0: L, kopf = self.raumbild(t, ta)
         Wt.kp_kopf = (-0.05, 0.0)                                                                        # er schaut hinueber zu Jesus (Welt.kp_az = Vorgabe)
         # Licht: bis zur Daemmerung der Sonnenstand; danach weich in die Mondnacht (0,54 zwischen Tag und Vollmond – das Modell bleibt lesbar)
-        wn = ease(ramp(ta, 561.6, 567.6)); orig = KG.licht_misch
+        wn = ease(ramp(ta, 561.0, 566.2)); ws = ease(ramp(ta, 564.6, 568.4)); orig = KG.licht_misch   # wn: Licht auf dem Modell, ws: Himmel, Sterne, Fenster
         def misch(R_, nacht_, sonne=None):
             orig(R_, 0.0, sonne); a_ = dict(R_.env); hm = dict(R_.himmel)
             if wn > 0:
-                orig(R_, NMAX); b_ = R_.env; d = np.array(a_["sunDir"]) * (1 - wn) + np.array(b_["sunDir"]) * wn
-                R_.env = {k_: (tuple(x_ + (y_ - x_) * wn for x_, y_ in zip(a_[k_], b_[k_])) if isinstance(a_[k_], tuple) else a_[k_] + (b_[k_] - a_[k_]) * wn) for k_ in a_}
-                R_.env["sunDir"] = tuple(d / np.linalg.norm(d)) if son[1] <= -3.0 else a_["sunDir"]; R_.env["stars"] = max(a_["stars"], wn)
-                hm["nacht"] = max(hm["nacht"], 0.8 * wn); R_.himmel = hm
+                orig(R_, NMAX); b_ = dict(R_.env)
+                b_["sunCol"] = tuple(c * f for c, f in zip(b_["sunCol"], (0.74, 0.86, 1.10))); b_["skyCol"] = tuple(c * f for c, f in zip(b_["skyCol"], (0.80, 0.92, 1.15)))   # Mondlicht: kuehl
+                b_["fogCol"] = (0.070, 0.090, 0.150); b_["zenith"] = (0.014, 0.022, 0.055)                # Nachthimmel dunkelblau (nicht grau wie ein trueber Tag)
+                R_.env = {k_: (tuple(x_ + (y_ - x_) * (ws if k_ in ("fogCol", "zenith") else wn) for x_, y_ in zip(a_[k_], b_[k_])) if isinstance(a_[k_], tuple) else a_[k_]) for k_ in a_}
+                um = ta >= 565.2; bo = 1.0 + 0.35 * ramp(ta, 562.5, 564.5) + 0.55 * pulse(ta, 562.5, 567.6, 2.0, 2.0)                    # 565,2 (Sonne weg): das direkte Licht wechselt zur Mondseite – vorher ausgeblendet, danach steigt es (kein Sprung)
+                R_.env["sunCol"] = tuple(c * 0.62 * ease(ramp(ta, 565.2, 570.0)) for c in b_["sunCol"]) if um else tuple(c * (1 - wn) for c in a_["sunCol"])
+                R_.env["skyCol"] = tuple(c * bo for c in R_.env["skyCol"]); R_.env["gndCol"] = tuple(c * bo for c in R_.env["gndCol"])
+                R_.env["sunDir"] = b_["sunDir"] if um else a_["sunDir"]; R_.env["stars"] = max(a_["stars"], ws)
+                hm["nacht"] = max(hm["nacht"], 0.8 * ws); R_.himmel = hm
         KG.licht_misch = misch
         try: hell = Wt.bild(cam, t, sold=sold, leer=leer, menge=self.men, menge_a=KG.nah_anteil(cam, self.men[2][:2] + (HOF,)), kaiphas=(1.5 if ta < 562 else False),
                             sonne=son, himmel_=ta > 552.0, fog=0.00016 - 0.00009 * pulse(ta, 558.6, 572.0, 2.5, 3.0))

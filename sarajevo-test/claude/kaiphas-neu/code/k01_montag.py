@@ -47,7 +47,7 @@ class Szene:
         self.altar = Wt.altar; self.m_pk = Wt.m_pk
         self.gedraenge_bau()
         # vor Kaiphas (Osthof unter der Terrasse): beim Blick aus seinen Augen Figuren statt Kloetze, weich ueber die Entfernung der Kamera
-        self.mq = (*T.P(196, -26), HOF); self.m_vorn = Wt.menge_um(self.mq, r_nah=46.0, r_frei=0.0, blick=(*T.P(120, 0), HOF), n_max=420)
+        self.mq = (*T.P(186, -44), HOF); self.m_vorn = Wt.menge_um(self.mq, r_nah=34.0, r_frei=0.0, blick=(*T.P(120, 0), HOF), n_max=130)   # dieselbe Menge auch in der Kaiphas-Lupe (ein Netz)
 
     def gedraenge_bau(self):
         """Lupe 0:03 ("so packed you can barely get through"): ein Stueck des Suedhofs mit dicht stehenden Pilgern (die Kloetze dieser Stelle
@@ -56,39 +56,47 @@ class Szene:
         import innen
         Wt = self.W; R = self.R; S = self.S; Rs_, Ls_ = kante(SW, SO); p = Rs_.P(Ls_ / 2 - 30, 112.0); p = np.array([float(p[0]), float(p[1])]); self.gd = (p[0], p[1], HOF)
         tz = np.array(Wt.T.P(40, 0), float); self.gd_az = math.degrees(math.atan2(tz[0] - p[0], tz[1] - p[1])) + 14.0                    # Blick zum Tempelhaus, leicht daneben
-        a = math.radians(self.gd_az); vor = np.array([math.sin(a), math.cos(a)]); quer = np.array([vor[1], -vor[0]]); c = p + vor * 9.0; RN = 30.0
-        self.m_gd = Wt.menge_um((c[0], c[1]), r_nah=RN, r_frei=0.0, n_max=0)                                                              # ferne Kloetze; die nahen ersetzen wir selbst
+        a = math.radians(self.gd_az); vor = np.array([math.sin(a), math.cos(a)]); quer = np.array([vor[1], -vor[0]]); DK = 11.0; ka = p - vor * DK; cf = p + vor * 8.0; RN = 22.0
+        self.gd_dk = DK; self.m_gd = Wt.menge_um((cf[0], cf[1]), r_nah=RN, r_frei=0.0, n_max=0)                                           # ferne Kloetze; die nahen ersetzen wir selbst
         # Gassen (quer zum Blick, leicht gewunden): hier schieben sich die Geher durch
         xs = np.linspace(-16, 16, 65); self.gassen = []
-        for d0, amp, ph in ((-1.6, 0.55, 0.3), (1.9, 0.7, 1.9), (6.2, 0.8, 4.0), (11.5, 0.9, 0.9)):
+        for d0, amp, ph in ((-1.6, 0.55, 0.3), (1.9, 0.7, 1.9), (6.0, 0.8, 4.0)):
             self.gassen.append(np.array([p + quer * x + vor * (d0 + amp * math.sin(x * 0.42 + ph)) for x in xs]))
         GA = np.concatenate(self.gassen)
-        v = S.volk; d = np.hypot(v[:, 0] - c[0], v[:, 1] - c[1]); P0 = v[d <= RN][:, :2]
-        r = np.random.default_rng(31); pts = [q for q in P0 if np.hypot(*(GA - q).T).min() > 0.62]
-        n_ziel = len(pts) + 1000; versuche = 0; cf = p + vor * 6.0
-        while len(pts) < n_ziel and versuche < 60000:                                                                                 # auffuellen: dicht, aber keiner im andern (0,58 m) und keiner in der Gasse
-            versuche += 1; w = r.uniform(0, 6.283); rr = 17.0 * math.sqrt(r.random()); q = cf + np.array([math.cos(w), math.sin(w)]) * rr
-            if np.hypot(*(GA - q).T).min() < 0.50: continue
-            A = np.array(pts)
-            if len(A) and np.hypot(A[:, 0] - q[0], A[:, 1] - q[1]).min() < 0.50: continue
-            pts.append(q)
-        pts = np.array(pts); F = [KG.pilger_figur(i, h=1.58 + 0.035 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [KG.pilger_figur(i + 1, h=1.70, frau=(i == 1), nod=0.15) for i in range(2)]
-        g = Geo(); wt = math.atan2(vor[1], vor[0])
-        for q in pts:
-            k = int(r.integers(0, len(F))); w = wt + r.normal(0, 1.3) if r.random() < 0.6 else r.uniform(0, 6.283)
-            innen.put(g, F[k], q[0], q[1], HOF, w)
-        self.m_gdf = R.mesh(g); self.gd_n = len(pts)
+        def keil(q, t0, t1, rand=1.6):                                                                                                  # im Blickkeil der Lupe, Tiefe t0..t1 m vor der Kamera
+            d = (q - ka) @ vor; l = np.abs((q - ka) @ quer); return (d > t0) & (d < t1) & (l < 0.40 * d + rand)
+        v = S.volk[:, :2]; dd = np.hypot(v[:, 0] - cf[0], v[:, 1] - cf[1]); V0 = v[dd <= RN]; T1 = 16.5
+        r = np.random.default_rng(31); nah_ = keil(V0, 2.5, T1) & np.array([np.hypot(GA[:, 0] - q[0], GA[:, 1] - q[1]).min() > 0.5 for q in V0])
+        pts0 = V0[nah_]; fernp = [q for q in V0[~keil(V0, 0.0, T1)]]
+        A = np.zeros((190, 2)); k = min(len(pts0), 190); A[:k] = pts0[:k]; versuche = 0
+        while k < len(A) and versuche < 40000:                                                                                         # auffuellen: dicht, aber keiner im andern (0,5 m) und keiner in der Gasse
+            versuche += 1; d = r.uniform(2.5, T1); q = ka + vor * d + quer * r.uniform(-1, 1) * (0.40 * d + 1.6)
+            if k and np.hypot(A[:k, 0] - q[0], A[:k, 1] - q[1]).min() < 0.50: continue
+            if np.hypot(GA[:, 0] - q[0], GA[:, 1] - q[1]).min() < 0.50: continue
+            A[k] = q; k += 1
+        pts = A[:k]
+        for _ in range(2600):                                                                                                          # dahinter: dichte Kloetze bis zu den fernen Kloetzen des Hofs
+            d = r.uniform(T1, 60.0); q = ka + vor * d + quer * r.uniform(-1, 1) * (0.42 * d + 3.0)
+            if np.hypot(q[0] - cf[0], q[1] - cf[1]) <= RN: fernp.append(q)
+        fernp = np.array(fernp); gk = Geo(); stadt.figuren(gk, fernp[:, 0], fernp[:, 1], np.full(len(fernp), HOF), np.random.default_rng(8)); self.m_gdk = R.mesh(gk)
+        F = [KG.pilger_figur(i, h=1.58 + 0.035 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [KG.pilger_figur(i + 1, h=1.70, frau=(i == 1), nod=0.15) for i in range(2)]
+        FD = [f.data() for f in F]; del F; wt = math.atan2(vor[1], vor[0]); kk = r.integers(0, len(FD), len(pts))                 # sparsam: ein Feld, direkt gefuellt
+        D = np.empty((sum(len(FD[k]) for k in kk), 10), np.float32); i0 = 0
+        for q, k in zip(pts, kk):
+            w = wt + r.normal(0, 1.3) if r.random() < 0.6 else r.uniform(0, 6.283); c_, s_ = math.cos(w), math.sin(w); A_ = np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]], np.float32)
+            d = FD[k]; n = len(d); D[i0:i0 + n, :3] = d[:, :3] @ A_.T + np.array([q[0], q[1], HOF], np.float32); D[i0:i0 + n, 3:6] = d[:, 3:6] @ A_.T; D[i0:i0 + n, 6:] = d[:, 6:]; i0 += n
+        self.m_gdf = R.mesh(D); self.gd_n = len(pts); del D, FD
         self.geher = [KG.Geher(Wt, (lambda ph, i=i: KG.pilger_figur((2, 4, 0, 3)[i], h=(1.72, 1.60, 1.66, 1.74)[i], frau=(i == 1), walk=ph)), n=10, schritt=1.1) for i in range(4)]
         self.gl = []                                                                                                                   # (Gasse, Start m, Richtung, Geher, Phase)
         for gi in range(len(self.gassen)):
-            for j in range(4): self.gl.append((gi, 4.0 + j * (4.6 + 0.9 * ((gi + j) % 3)) + 1.3 * gi, 1 if gi % 2 == 0 else -1, (gi + j) % 4, 1.7 * j + 0.9 * gi))
+            for j in range(5): self.gl.append((gi, 9.0 + j * (3.4 + 0.7 * ((gi + j) % 3)) + 1.1 * gi, 1 if gi % 2 == 0 else -1, (gi + j) % 4, 1.7 * j + 0.9 * gi))
 
     def gedraenge_lupe(self, t, ein):
         import innen
         R = self.R; Wt = self.W; p = self.gd
-        lc = KG.lupencam(p, self.gd_az - 3.0 * ein + 0.25 * t, 14.0, 11.0, 1.2, 26.0)
+        lc = KG.lupencam(p, self.gd_az - 3.0 * ein + 0.25 * t, 19.0, self.gd_dk, 1.2, 26.0)
         def extra(hell):
-            hell(1.45); R.draw(self.m_gdf)
+            hell(1.0); R.draw(self.m_gdk); hell(1.45); R.draw(self.m_gdf)
             for (gi, s0, ri, k, ph) in self.gl:
                 P = self.gassen[gi]; L = 32.0
                 s = s0 + 0.42 * t + 0.30 * math.sin(0.9 * t + ph)                                                                    # langsam, stockend: schieben sich durch
@@ -169,7 +177,7 @@ class Szene:
         aL1 = pulse(ta, 19.0, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
         aL0 = pulse(ta, 3.3, 6.7, 0.7, 0.5)                                                              # "the court is so packed you can barely get through" 3,6-6,2
         if aL0 > 0: L0 = self.gedraenge_lupe(t, aL0)
-        if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.2, 24.7))
+        if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.0, 24.9), menge=self.m_vorn)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 31.9, 36.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)

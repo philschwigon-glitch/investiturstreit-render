@@ -1,4 +1,6 @@
-"""k03 – Was fuer Kaiphas auf dem Spiel steht (2:44,5–4:09,2). Drehbuch Nr. 9–10: die Rechnung (Rom kommt), drei Vorgaenger,
+"""k03 – Was fuer Kaiphas auf dem Spiel steht (2:44,5–4:09,2). Runde 4: Blasen kleiner (BL_G), mehr, an je EINEM Menschen der Menge (leuchtet bernsteinfarben),
+subpixelgenau und mit fester Groesse (das fruehere "Ruckeln" der Fahrt ab 3:21 waren die auf ganze Pixel gesetzten, beim Einblenden wachsenden Blasen ueber
+einer Fahrt mit nur 0,2–0,6 Pixel je Bild); Zimmer "zu Hause" mit innen.raum, Oellicht, Tuer und gehendem Boten. Drehbuch Nr. 9–10: die Rechnung (Rom kommt), drei Vorgaenger,
 das Pulverfass, das Warten auf den Messias, drei Zutaten, ein Licht im Norden; Uebergabe an k04 unter der Landkarte.
 python3 code/k03_einsatz.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
@@ -233,6 +235,7 @@ class Zuhause:
         I.put(g, I.krug(0.36), n1[0], n1[1] - 0.02, n1[2]); I.put(g, I.schale(0.13, "feigen"), n2[0], n2[1] - 0.02, n2[2]); self.l_t = (2.32, 2.24, 0.70)
         I.put(g, I.tisch_niedrig(0.7, 0.36), 4.75, 1.15); I.put(g, I.krug(0.34), 4.75, 1.22, 0.36); I.put(g, I.schale(0.15, "trauben"), 4.62, 0.98, 0.36)
         I.put(g, I.crate(0.9, 0.45, 0.42, (0.40, 0.29, 0.17)), 0.55, 1.0, 0, math.pi / 2)                                                                    # Truhe an der Westwand
+        I._kasten(g, (3.2, 5.9, -0.02), (5.8, 6.0, 2.9), (0.86, 0.80, 0.68), 0.9); I._kasten(g, (3.2, 4.99, -0.10), (5.8, 5.9, 0.0), (0.66, 0.61, 0.53), 0.5)   # vor der Tuer: heller Hof (Tageslicht)
         self.m_raum = R.mesh(g); self._k = {}
         kl = dict(kopf=(0.62, 0.52, 0.38), kopfart="tuch", guertel=(0.30, 0.22, 0.15), ueberwurf=(0.46, 0.36, 0.26), sandalen=(0.30, 0.20, 0.13))
         self.bote = KG.Geher(W, lambda ph: KG.gewandfigur(1.70, (0.62, 0.52, 0.40), walk=ph, **kl), n=12,
@@ -244,8 +247,8 @@ class Zuhause:
         return self._k[k]
     def bild(self, ta):
         R = self.R; O = self.O; I = innen; u = ta - self.T0; env, li = dict(R.env), list(R.lights); wo = lambda p: (O[0] + p[0], O[1] + p[1], O[2] + p[2])
-        R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.50, 0.44, 0.36), skyCol=(0.25, 0.23, 0.22), gndCol=(0.13, 0.11, 0.09), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
-        cam = drei.Cam((O[0] + 2.75, O[1] + 2.75, O[2] + 0.95), 7.9, 322, 15, 30)
+        R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.70, 0.63, 0.54), skyCol=(0.29, 0.28, 0.28), gndCol=(0.13, 0.115, 0.10), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
+        cam = drei.Cam((O[0] + 3.0, O[1] + 2.8, O[2] + 0.95), 8.0, 322, 15, 30)
         Lw = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.weg, axis=0), axis=1))]); L = float(Lw[-1])
         s = 1.25 * max(0.0, u - 0.45); s = min(s, L); q, w = KG.auf_weg(self.weg, s); da = s >= L - 0.02                           # Bote: tritt ein, bleibt vor dem Tisch stehen
         if da: w = math.atan2(2.5 - q[1], 1.2 - q[0])
@@ -253,11 +256,11 @@ class Zuhause:
         auf = 1.85 * ease(ramp(u, 0.0, 0.7)); ax, ay, aw = self.angel; Mb = I.place(O[0] + ax, O[1] + ay, O[2] + 0.03, aw - auf)   # Tuer schwingt nach innen auf
         tn = 0.62 * ease(ramp(u, 0.25, 1.1)) * (1 - 0.72 * ease(ramp(s, L - 1.6, L)))                                              # Kopf erst zur Tuer, dann zum Boten vor dem Tisch
         mk = self._kaiphas(tn); Mk = I.place(O[0] + 1.05, O[1] + 2.5, O[2], 0.0)
-        R.lights = [I.oellicht(wo(self.lampe), ta, 1.5, 9.0), I.oellicht(wo(self.l_t), ta, 0.8, 4.5, nr=1), I.oellicht(wo(self.l_n), ta, 0.7, 4.0, nr=2)]
+        R.lights = [I.oellicht(wo(self.lampe), ta, 0.75, 8.0), I.oellicht(wo(self.l_t), ta, 0.28, 3.5, nr=1), I.oellicht(wo(self.l_n), ta, 0.30, 3.0, nr=2)]
         R.shadow(R.lights[0][0], [(self.m_raum, I.tr(*O)), (mk, Mk)], soft=0.06); R.begin(cam, fog=0.0, innen=True)
         R.draw(self.m_raum, M=I.tr(*O)); R.draw(self.m_blatt, M=Mb)
         self.bote.draw(O[0] + q[0], O[1] + q[1], O[2], w, s, stehend=da); R.draw(mk, M=Mk)
-        a = R.end(None, bloom=0.45, thr=1.0, vig=0.0); R.shadow(None); R.env, R.lights = env, li; h, w_ = a.shape[:2]; x0 = (w_ - h) // 2
+        a = R.end(None, bloom=0.35, thr=1.0, vig=0.0); R.shadow(None); R.env, R.lights = env, li; h, w_ = a.shape[:2]; x0 = (w_ - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
     @classmethod
     def zeige(cls, o, im, alpha):
@@ -289,19 +292,27 @@ class Szene:
         self.heim = Zuhause(Wt); self._med = None
         self.bl = []; rr = np.random.default_rng(11); V = S.volk[rr.choice(len(S.volk), min(len(S.volk), 6000), replace=False)]; besetzt = []
         V = V[[Wt.im_hof(x, y) for x, y in V]]
+        def frei(p3, b0, b1):                                                                # keine zwei Blasen uebereinander, solange beide stehen
+            for (c0_, c1_, p_, *_r) in self.bl:
+                t0, t1 = max(b0, c0_), min(b1, c1_)
+                if t1 <= t0: continue
+                for tt in (t0, t1):
+                    k_ = self.kamera(tt); q1, q2 = k_.px(p3), k_.px(p_)
+                    if q1 is not None and q2 is not None and abs(q1[0] - q2[0]) < 150 * BL_G and abs(q1[1] - q2[1]) < 112 * BL_G: return False
+            return True
         for (b0, b1, sym, form, seite, ziel) in BLASEN:                                       # je Blase EIN Mensch der Menge, nah an der Kamera, der die ganze Zeit im Bild bleibt
-            cm = self.kamera((b0 + b1) / 2); c0, c1 = self.kamera(b0), self.kamera(b1); best = None
+            b1 = b1 + (0.9 if b1 < 223.5 else 0.5 if b0 > 229.7 else 0.0)                    # 3 bis 4 Blasen stehen zugleich; bei "is this the year" mehr
+            cm = self.kamera((b0 + b1) / 2); c0, c1 = self.kamera(b0), self.kamera(b1); kand = []
             dd = np.linalg.norm(np.c_[V, np.full(len(V), HOF + 1.8)] - cm.eye, axis=1)
             for i in np.where((dd > 52) & (dd < 135))[0]:
                 if i in besetzt: continue
                 p3 = (V[i, 0], V[i, 1], HOF + 1.95); q = cm.px(p3)
-                if q is None: continue
-                e = math.hypot(q[0] - ziel[0], q[1] - ziel[1])
-                if best is None or e < best[0]:
-                    qa, qb = c0.px(p3), c1.px(p3)
-                    if qa is None or qb is None or not all(90 < z_[0] < 1830 and 330 < z_[1] < 1050 for z_ in (qa, qb)): continue
-                    best = (e, i, p3)
-            if best: besetzt.append(best[1]); self.bl.append((b0, b1, best[2], sym, form, seite))
+                if q is not None: kand.append((math.hypot(q[0] - ziel[0], q[1] - ziel[1]), i, p3))
+            for (e, i, p3) in sorted(kand)[:400]:
+                qa, qb = c0.px(p3), c1.px(p3)
+                if qa is None or qb is None or not all(90 < z_[0] < 1830 and 330 < z_[1] < 1050 for z_ in (qa, qb)): continue
+                if (b0 < 222.0 and b1 > 214.6 and max(qa[1], qb[1]) > 880 and min(qa[0], qb[0]) < 640) or not frei(p3, b0, b1): continue      # nicht ueber der Tafel MESSIAH
+                besetzt.append(i); self.bl.append((b0, b1, p3, sym, form, seite)); break
         self.denker = KG.Punkte(Wt, len(self.bl), figur=True)
         Rs, Ls = kante(stadt.SW, stadt.SO); rg.append(np.array([[*Rs.P(x, 38.7), HOF + 15.9] for x in (17, Ls - 17)])); self.l_ring = R.lines(rg)
 

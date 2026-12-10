@@ -1,6 +1,8 @@
-"""k09 – Donnerstagabend: die Frist und das Mahl (11:08,0–12:03,4). Donnerstag 18 Uhr: die Sonne geht unter, 24 Stunden bis zum Sabbat
-(kein Gericht, keine Hinrichtung, kein Begraebnis). Obergemach: Brot und Becher, "einer von euch", Petrus schwoert, einer geht. "Und es war Nacht."
-Annahmen: Ort des Hauses nicht ueberliefert (gezeigt: stadt.COENACULUM, Ueberlieferung); Einrichtung, Sitzordnung und Sitzen statt Liegen sind Rekonstruktion.
+"""k09 – Donnerstagabend: die Frist und das Mahl (11:08,0–12:03,4). Der Donnerstag vergeht, 18 Uhr: die Sonne geht sichtbar unter, 24 Stunden bis zum
+Sabbat (kein Gericht, keine Hinrichtung, kein Begraebnis). Obergemach: Brot und Becher, "einer von euch", Petrus schwoert, einer geht. "Und es war Nacht."
+Annahmen: Ort des Hauses nicht ueberliefert (gezeigt: stadt.COENACULUM, Ueberlieferung); Raum, Einrichtung und Liegeordnung sind Rekonstruktion (zu Tisch
+GELAGERT auf Polstern um niedrige Tische, antike Sitte; Jesus nicht in der Mitte, sondern am Ende einer Reihe wie der Gastgeber im Triklinium);
+Jesus richtet sich zum Brotbrechen auf; die Tuer des Raums liegt hier in der Westwand (am Modell: Nordseite mit Aussentreppe).
 python3 code/k09_abendmahl.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -13,11 +15,14 @@ import blase
 import k_gemein as KG
 
 A0, A1 = 668.0, 723.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-588-918s.json)
-T_IN, T_OUT = 692.0, 718.0  # Vollbild Innenraum (Ueberblendung je 0,8 s um diese Zeiten)
-BERN = (1.0, 0.72, 0.27); WARM = (1.0, 0.70, 0.40)
-RW, RD, RH = 7.6, 5.8, 3.0  # Obergemach (m)
-TX, TY, TH = 3.7, 2.9, 0.50 # Tischmitte, Tischhoehe
-SITZ = 0.32
+T_IN, T_OUT = 692.0, 719.6  # Vollbild Innenraum (Ueberblendung je 0,8 s um diese Zeiten)
+BERN = (1.0, 0.72, 0.27)
+RW, RD, RH = 13.4, 11.8, 3.3  # "ein grosses Obergemach" (Mk 14,15) – die Kamera steht IM Raum (kein Puppenhaus)
+TX, TY = 6.6, 7.6           # Mitte des Tisch-U
+MAT, TH = 0.22, 0.36        # Hoehe der Polster, der Tische
+LEHN = 0.30                 # Rumpf der Gelagerten aufgerichtet (auf den Ellbogen gestuetzt, nicht schlafend)
+ROLL = 46.0                 # Neigung der Gelagerten auf die linke Seite (Grad)
+SCHRAEG = math.radians(125) # Koerperachse gegen die Richtung zum Tisch (Fuesse schraeg nach aussen)
 BLAUE = [(0.40, 0.54, 0.80), (0.30, 0.44, 0.74), (0.54, 0.66, 0.88), (0.26, 0.38, 0.66), (0.46, 0.58, 0.80), (0.36, 0.52, 0.80)]
 
 def _hand(d, P, linie, s):                                                                   # Schwurhand (erhobene Hand)
@@ -27,245 +32,288 @@ def _hand(d, P, linie, s):                                                      
 blase.EXTRA["schwur"] = _hand
 
 def _wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
+def _r(v, n=2): return None if v is None else round(float(v), n)
 
 class Szene:
     name = "k09"; DUR = A1 - A0; out = "k09_abendmahl.mp4"
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G
-        cx, cy = stadt.COENACULUM; zc = float(G.h(cx, cy)); self.haus = (cx, cy, zc + 9.0); self.hz = zc
-        # --- Haus im Modell: erleuchtete Fenster des Obergeschosses, blaue Marken auf dem Dach ---
+        cx, cy = stadt.COENACULUM; zc = float(G.h(cx, cy)); self.haus = (cx, cy, zc + 9.0); self.hz = zc; ZO = zc + 4.55
+        # --- Haus im Modell: erleuchtete Fenster des Obergeschosses, Licht in der Tuer zur Aussentreppe, Weg des Einen ---
         g = Geo(); Rh = stadt.Rahmen(stadt.COENACULUM, -0.1); lit = (1.0, 0.72, 0.36)
         for x in (-5.0, -1.7, 1.7, 5.0):
             Rh.kiste(g, x - 0.55, -6.12, zc + 5.6, x + 0.55, -5.9, zc + 7.3, lit, 3.2); Rh.kiste(g, x - 0.55, 5.9, zc + 5.6, x + 0.55, 6.12, zc + 7.3, lit, 3.2)
         for y in (-3.0, 0.0, 3.0):
             Rh.kiste(g, 7.9, y - 0.55, zc + 5.6, 8.12, y + 0.55, zc + 7.3, lit, 3.2); Rh.kiste(g, -8.12, y - 0.55, zc + 5.6, -7.9, y + 0.55, zc + 7.3, lit, 3.2)
-        self.m_fen = R.mesh(g); self.p_bl = KG.Punkte(Wt, 13)
-        r = np.random.default_rng(9); self.dach = np.array([[*Rh.P(-4.5 + 3.0 * (i % 4) + r.uniform(-0.6, 0.6), -3.0 + 3.0 * (i // 4) + r.uniform(-0.6, 0.6)), zc + 10.6] for i in range(12)])
-        tuer = Rh.P(8.6, -2.0); L = [(*Rh.P(3.0, -2.0), zc + 10.6), (*tuer, zc + 10.6)]              # Marke bleibt auf Dachhoehe (in der Gasse waere sie verdeckt)
-        for (dx, dy) in ((14, 4), (30, 22), (52, 30), (80, 52)): q = (tuer[0] + dx, tuer[1] + dy); L.append((*q, max(float(G.h(*q)) + 9.5, zc + 9.0)))
-        self.jw, self.jw_u = KG.weg(L, 1.5); self.l_jw = R.lines(self.jw)
-        # --- Obergemach (eigene kleine Kulisse im Ursprung) ---
-        stein = (0.70, 0.64, 0.52)
-        g = innen.room(RW, RD, RH, wall=stein, floor=(0.50, 0.44, 0.36), open_=("s", "e"), pattern=None)
-        innen.rbox(g, (6.05, RD - 0.012, 0.0), (7.05, RD + 0.0, 2.05), (0.015, 0.02, 0.045), 0.004)                                  # Tueroeffnung (dunkel: draussen ist Nacht)
-        for (a_, b_) in ((5.93, 6.05), (7.05, 7.17)): innen.rbox(g, (a_, RD - 0.06, 0.0), (b_, RD, 2.05), (0.56, 0.50, 0.40), 0.01)
-        innen.rbox(g, (5.93, RD - 0.06, 2.05), (7.17, RD, 2.19), (0.56, 0.50, 0.40), 0.01)
-        for zz in (1.5,):                                                                    # Fensternische (klein, hoch, mit Holzgitter)
-            innen.rbox(g, (-0.0, 2.55, zz), (0.012, 3.25, zz + 0.8), (0.02, 0.03, 0.07), 0.004)
-            for yy in (2.72, 2.90, 3.08): innen.rbox(g, (0.0, yy - 0.02, zz), (0.04, yy + 0.02, zz + 0.8), innen.WOOD_D, 0.005)
-            innen.rbox(g, (0.0, 2.50, zz - 0.06), (0.07, 3.30, zz), (0.56, 0.50, 0.40), 0.01)
-        innen.put(g, innen.rug(5.6, 3.6, (0.44, 0.20, 0.16)), TX, TY, 0.0)
-        innen.put(g, innen.table(3.4, 1.0, TH, innen.WOOD, cloth=(0.80, 0.76, 0.66)), TX, TY, 0.0)
-        pol = (0.50, 0.24, 0.18)                                                             # Sitzpolster rund um den Tisch
-        innen.rbox(g, (TX - 1.85, TY + 0.66, 0.0), (TX + 1.85, TY + 1.10, SITZ), pol, 0.05); innen.rbox(g, (TX - 1.50, TY - 1.10, 0.0), (TX + 1.50, TY - 0.66, SITZ), pol, 0.05)
-        innen.rbox(g, (TX - 2.30, TY - 0.72, 0.0), (TX - 1.86, TY + 0.72, SITZ), pol, 0.05); innen.rbox(g, (TX + 1.86, TY - 0.72, 0.0), (TX + 2.30, TY + 0.72, SITZ), pol, 0.05)
-        zt = TH + 0.008; ton = (0.62, 0.40, 0.26); brot = (0.78, 0.62, 0.38)
-        def schale(x, y, r_=0.11, col=ton): gg = Geo(); gg.revolve([(0.001, 0.012), (r_ * 0.5, 0.012), (r_, 0.05), (r_ * 0.92, 0.05), (r_ * 0.45, 0.022), (0.001, 0.022)], 16, col); innen.put(g, gg, x, y, zt)
-        def becher(gq, x, y, z, col=ton): gg = Geo(); gg.revolve([(0.001, 0.0), (0.030, 0.0), (0.024, 0.02), (0.040, 0.085), (0.034, 0.085), (0.001, 0.03)], 14, col); innen.put(gq, gg, x, y, z)
-        def laib(gq, x, y, z, r_=0.10, halb=0):
-            gg = Geo().sphere((0, 0, 0), 1.0, brot, 0.0, 16, 8); innen.add(gq, gg, innen.tr(x, y, z + 0.022) @ innen.sc(r_ * (0.55 if halb else 1.0), r_, 0.024))
-        for (x, y) in ((-1.25, 0.0), (1.25, 0.05), (-0.55, -0.18), (0.6, 0.2), (0.0, -0.22)): schale(TX + x, TY + y, 0.13 if abs(x) > 1 else 0.10)
-        for (x, y) in ((-1.45, 0.32), (-0.75, 0.33), (0.72, 0.33), (1.44, 0.32), (-1.05, -0.33), (-0.36, -0.34), (0.36, -0.33), (1.08, -0.33), (-1.52, -0.2), (1.52, 0.2)): becher(g, TX + x, TY + y, zt)
-        for (x, y) in ((-1.0, 0.18), (0.95, -0.12), (-0.2, 0.05)): laib(g, TX + x, TY + y, zt)
-        self.lampen = [(TX - 0.9, TY - 0.02, zt + 0.07), (TX + 0.9, TY + 0.0, zt + 0.07)]
-        for (x, y, z) in self.lampen:                                                        # Oellampen auf dem Tisch
-            gg = Geo(); gg.revolve([(0.001, 0.0), (0.05, 0.0), (0.065, 0.02), (0.045, 0.04), (0.001, 0.04)], 14, ton); innen.put(g, gg, x, y, zt); g.sphere((x + 0.05, y, z), 0.022, (1.0, 0.78, 0.36), 5.0, 10, 6)
-        for (x, y) in ((0.12, RD - 0.5), (RW - 0.9, RD - 0.12), (0.12, 0.9)):               # Wandlampen auf Konsolen
-            innen.rbox(g, (x - 0.10, y - 0.10, 1.70), (x + 0.10, y + 0.10, 1.74), stein, 0.01); g.sphere((x, y, 1.80), 0.03, (1.0, 0.78, 0.36), 5.0, 10, 6)
-        kg = Geo(); kg.revolve(innen._chaikin([(0.001, 0.0), (0.10, 0.0), (0.20, 0.25), (0.17, 0.48), (0.08, 0.56), (0.10, 0.64), (0.001, 0.64)], 2), 18, ton)     # Wasserkruege
-        innen.put(g, kg, 0.55, 0.6, 0.0); innen.put(g, kg, 0.95, 0.45, 0.0, 0.0, 0.8); innen.put(g, kg, RW - 0.6, RD - 0.5, 0.0, 0.0, 0.9)
-        self.m_raum = R.mesh(g)
-        g = Geo(); innen.rbox(g, (0.0, -0.05, 0.0), (0.98, 0.0, 2.03), innen.WOOD, 0.01)
-        for zz in (0.35, 1.0, 1.65): innen.rbox(g, (0.02, -0.075, zz), (0.96, -0.05, zz + 0.10), innen.WOOD_D, 0.008)
-        self.m_tuer = R.mesh(g)
-        g = Geo(); laib(g, 0, 0, 0, 0.135, halb=1); self.m_halb = R.mesh(g)
-        g = Geo(); becher(g, 0, 0, 0, (0.72, 0.52, 0.24)); self.m_kelch = R.mesh(g)
-        self.brot0 = np.array([TX, TY + 0.26, zt]); self.kelch0 = np.array([TX + 0.22, TY + 0.36, zt])
-        # --- Sitzplaetze: 0 = Jesus (Mitte Nordseite), 1 = Petrus, 12 = der, der geht ---
-        pl = [(TX, TY + 0.88, -math.pi / 2)] + [(TX + dx, TY + 0.88, -math.pi / 2) for dx in (-0.72, 0.72, -1.44, 1.44)]
-        pl += [(TX + dx, TY - 0.88, math.pi / 2) for dx in (-1.08, -0.36, 0.36, 1.08)] + [(TX - 2.08, TY + dy, 0.0) for dy in (0.36, -0.36)] + [(TX + 2.08, TY - 0.36, math.pi), (TX + 2.08, TY + 0.36, math.pi)]
-        self.pl = pl; self.kleid = [None] + [BLAUE[(i * 5 + 2) % 6] for i in range(12)]
-        self.kopf = [None] + [((0.84, 0.82, 0.78) if i % 3 == 0 else None) for i in range(12)]; self.bart = [(0.20, 0.15, 0.11)] + [((0.24, 0.19, 0.15), (0.34, 0.30, 0.27), (0.16, 0.12, 0.10))[i % 3] for i in range(12)]
+        self.m_fen = R.mesh(g)
+        g = Geo(); Rh.kiste(g, -7.3, 6.0, ZO, -6.1, 6.30, ZO + 2.1, lit, 3.2); self.m_atuer = R.mesh(g)
+        self.atuer = np.array([*Rh.P(-6.7, 6.4), ZO + 1.0]); self.p_bl = KG.Punkte(Wt, 2)
+        L = [(*Rh.P(-6.7, 6.35), ZO + 1.0), (*Rh.P(-6.7, 6.7), ZO + 1.0), (*Rh.P(-5.0, 6.7), ZO + 1.0), (*Rh.P(6.2, 6.7), ZO - 3.0), (*Rh.P(8.5, 6.9), ZO - 3.0)]
+        for (dx, dy) in ((11, 14), (14, 30), (12, 52), (18, 80)): q = Rh.P(dx, dy); L.append((*q, float(G.h(*q)) + 1.6))
+        self.jw, self.jw_u = KG.weg(L, 0.5); self.l_jw = R.lines(self.jw)
+        # --- Obergemach (eigene Kulisse im Ursprung; die Kamera bleibt darin) ---
+        r = np.random.default_rng(9); ton = (0.62, 0.40, 0.26)
+        g = innen.raum(RW, RD, RH, offen=(), tuer=("w", TY - 2.4, 1.0, 2.1), blatt=False, decke="holz",
+                       fenster=[("n", 2.4, 0.7, 1.55, 2.35), ("n", RW - 2.4, 0.7, 1.55, 2.35)],
+                       nischen=[("n", TX - 1.7, 0.6, 1.25, 1.85), ("n", TX + 1.7, 0.6, 1.25, 1.85), ("w", TY + 0.6, 0.6, 1.25, 1.85), ("w", TY + 2.6, 0.6, 1.25, 1.85), ("e", TY + 0.3, 0.6, 1.25, 1.85)])
+        self.tuer = g.tuer; Lm = []
+        if self.tuer is None or abs(self.tuer[0]) > 1.0: raise SystemExit("Tuer nicht in der Westwand: %r" % (self.tuer,))
+        for k, q in enumerate(g.nischen):
+            if k in (0, 1, 2, 4): l = innen.oellampe(); innen.put(g, l, q[0], q[1], q[2], 0.0); Lm.append((q[0] + l.flamme[0], q[1], q[2] + l.flamme[2]))
+            else: innen.put(g, innen.krug(0.34), q[0], q[1], q[2], 0.6)
+        innen.put(g, innen.rug(8.6, 7.4, (0.44, 0.20, 0.16)), TX, TY - 0.4, 0.0)
+        pol = (0.50, 0.24, 0.18); pol2 = (0.44, 0.26, 0.30)                                   # Polster im U (offen nach Sueden)
+        innen.rbox(g, (TX - 3.55, TY + 0.98, 0.0), (TX + 3.55, TY + 2.55, MAT), pol, 0.06)
+        innen.rbox(g, (TX - 3.55, TY - 3.75, 0.0), (TX - 1.98, TY + 0.94, MAT), pol2, 0.06); innen.rbox(g, (TX + 1.98, TY - 3.0, 0.0), (TX + 3.55, TY + 0.94, MAT), pol2, 0.06)
+        tuch = (0.80, 0.76, 0.66); self.zt = zt = TH + 0.008                                  # drei niedrige Tische im U
+        innen.put(g, innen.table(4.4, 0.70, TH, innen.WOOD, cloth=tuch), TX, TY + 0.55, 0.0)
+        innen.put(g, innen.table(0.70, 2.70, TH, innen.WOOD, cloth=tuch), TX - 1.55, TY - 1.25, 0.0); innen.put(g, innen.table(0.70, 2.70, TH, innen.WOOD, cloth=tuch), TX + 1.55, TY - 1.25, 0.0)
+        def auf_tisch(sub, x, y, ang=0.0, s=1.0): innen.put(g, sub, TX + x, TY + y, zt, ang, s)
+        for k, (x, y, was) in enumerate(((-1.55, -0.45, "oliven"), (-1.5, -2.2, "feigen"), (1.55, -0.5, "trauben"), (1.5, -2.1, "brot"), (-0.9, 0.55, "brot"), (0.9, 0.6, "feigen"), (0.0, 0.5, "oliven"), (1.9, 0.55, "trauben"), (-1.9, 0.5, "brot"))):
+            auf_tisch(innen.schale(0.15, was, seed=k), x, y, 0.7 * k)
+        for (x, y) in ((-1.35, -0.9), (-1.75, -1.9), (-1.4, -2.45), (1.4, -1.0), (1.72, -1.6), (1.38, -2.4), (-1.3, 0.7), (-0.5, 0.72), (0.45, 0.4), (1.35, 0.74), (-1.72, 0.1), (1.74, 0.05)): auf_tisch(innen.becher(col=ton), x, y)
+        auf_tisch(innen.krug(0.30), -1.6, 0.55, 0.5); auf_tisch(innen.krug(0.30), 1.5, 0.2, 2.2); auf_tisch(innen.krug(0.26), -1.45, -2.0, 1.2)
+        for (x, y) in ((-1.62, -0.05), (0.5, 0.62), (1.6, -1.3)): l = innen.oellampe(); auf_tisch(l, x, y, 0.5)
+        st = innen.lampenstaender(1.25); self.lampen = []                                     # Lampenstaender: im U, in den Ecken
+        for (x, y) in ((TX + 0.2, TY - 0.9), (TX - 3.9, TY + 2.9), (TX + 3.9, TY + 2.9)): innen.put(g, st, x, y, 0.0, 0.0); self.lampen.append((x + st.flamme[0], y, st.flamme[2]))
+        self.lampen.append((TX + 4.4, TY - 4.6, 2.2)); self.nischenlicht = Lm
+        for (x, y, hh, a_) in ((0.7, RD - 0.7, 0.85, 0.0), (1.35, RD - 0.6, 0.70, 0.8), (RW - 0.8, RD - 0.7, 0.85, 0.5), (RW - 0.7, RD - 1.5, 0.62, 1.4), (0.6, 1.2, 0.8, 0.2)): innen.put(g, innen.krug(hh), x, y, 0.0, a_)   # Vorratskruege
+        bk = Geo(); bk.revolve([(0.001, 0.02), (0.16, 0.02), (0.30, 0.16), (0.27, 0.16), (0.15, 0.05), (0.001, 0.05)], 20, (0.56, 0.42, 0.22)); innen.put(g, bk, TX + 0.9, TY - 4.3, 0.0)   # Waschbecken, Krug, Tuch
+        innen.put(g, innen.krug(0.42), TX + 1.35, TY - 4.15, 0.0, 2.4); innen.rbox(g, (TX + 0.45, TY - 4.75, 0.0), (TX + 0.80, TY - 4.25, 0.035), (0.86, 0.84, 0.78), 0.012)
+        self.m_raum = R.mesh(g); self.m_tuer = R.mesh(innen.tuer_antik(0.95, 2.05))
+        def laib(gq, r_=0.10, halb=0): gg = Geo().sphere((0, 0, 0), 1.0, (0.80, 0.63, 0.38), 0.0, 16, 8); innen.add(gq, gg, innen.tr(0, 0, 0.03) @ innen.sc(r_, r_ * (0.55 if halb else 1.0), 0.034))
+        g = Geo(); laib(g, 0.17, halb=1); self.m_halb = R.mesh(g)
+        g = Geo(); innen.put(g, innen.becher(col=(0.74, 0.54, 0.24)), 0, 0, 0, 0.0, 1.9); self.m_kelch = R.mesh(g)
+        # --- Plaetze: Kopfpunkt am Tisch + Richtung zum Tisch. 0 = Jesus, 1 = Petrus, 12 = der, der geht ---
+        K = {12: ((-2.08, -2.2), 0.0), 0: ((-2.08, -1.5), 0.0), 2: ((-2.08, -0.8), 0.0), 3: ((-2.08, -0.1), 0.0)}
+        for k, x in zip((1, 4, 5, 6, 7), (-1.6, -0.8, 0.0, 0.8, 1.6)): K[k] = ((x, 1.08), -math.pi / 2)
+        for k, y in zip((8, 9, 10, 11), (-0.1, -0.8, -1.5, -2.2)): K[k] = ((2.08, y), math.pi)
+        self.pl = []; self.ctr = []
+        for i in range(13):
+            (hx, hy), ca = K[i]; ha = ca - SCHRAEG; self.pl.append((TX + hx + 0.55 * math.cos(ha), TY + hy + 0.55 * math.sin(ha), ha)); self.ctr.append(ca)
+        self.kleid = [None] + [BLAUE[(i * 5 + 2) % 6] for i in range(12)]
+        self.kopf = [None] + [((0.84, 0.82, 0.78) if i % 3 == 0 else None) for i in range(12)]; self.bart = [None] + [((0.24, 0.19, 0.15), (0.34, 0.30, 0.27), (0.16, 0.12, 0.10))[i % 3] for i in range(12)]
         self.hoehe = [1.70] + [1.64 + 0.02 * ((i * 7) % 6) for i in range(12)]
-        self.ph = r.uniform(0, 6.283, 13); self.dyn = {}; self.stat = {}
-        J = pl[0]; self.jk = np.array([J[0], J[1], 1.15])
-        self.kopfp = [np.array([p[0], p[1], 0.42 + 0.50 * self.hoehe[i]]) for i, p in enumerate(pl)]
-        # der Weg des Einen zur Tuer
-        p12 = pl[12]; self.gw = np.array([(p12[0] + 0.42, p12[1]), (6.62, 4.2), (6.62, RD - 0.42)]); self.gw_L = float(np.sum(np.linalg.norm(np.diff(self.gw, axis=0), axis=1)))
+        self.ph = r.uniform(0, 6.283, 13); self.dyn = {}; self.kopfp = [np.array([p[0], p[1], 1.0]) for p in self.pl]
+        J = self.pl[0]; self.j_auf = (TX - 2.42, TY - 1.5, 0.0)                               # Jesus aufgerichtet: kniet auf den Fersen, Blick zum Tisch (Osten)
+        self.brot0 = np.array([TX - 1.72, TY - 1.5, zt]); self.kelch0 = np.array([TX - 1.62, TY - 1.12, zt])
+        p1 = self.pl[1]; self.p_auf = (p1[0] + 0.1, p1[1] - 0.05, math.atan2(J[1] - p1[1], J[0] - p1[0]))                       # Petrus kniet aufrecht, zu Jesus gewandt
+        p12 = self.pl[12]; self.g_auf = (p12[0] - 0.25, p12[1] - 0.1, math.pi * 0.75)                                          # der Eine steht auf (auf dem Polster)
+        ty = TY - 2.4; self.gw = np.array([(self.g_auf[0], self.g_auf[1]), (TX - 3.95, p12[1] + 0.1), (TX - 4.4, ty + 0.9), (1.3, ty + 0.05), (0.25, ty), (-0.9, ty)])
+        self.gw_L = float(np.sum(np.linalg.norm(np.diff(self.gw, axis=0), axis=1)))
         self.geher = KG.Geher(Wt, lambda ph: self.gewand(12, walk=ph), n=12)
-        self.m_petrus = {}
+        hx, hy = 1.55, 0.55; self.kelchweg = np.array([(TX - hx, TY - 1.12), (TX - hx, TY + hy), (TX + hx, TY + hy), (TX + hx, TY - 2.3)])
 
     # ---------- Figuren ----------
     def gewand(self, i, **kw):
-        sitzt = "sitz" in kw                                                                  # im Sitzen kein Guertel (laege sonst auf Halshoehe)
-        if i == 0: return KG.gewandfigur(1.70, (0.86, 0.80, 0.66), bart=(0.20, 0.15, 0.11), guertel=None if sitzt else (0.46, 0.34, 0.22), haar=(0.18, 0.13, 0.09), **kw)
-        return KG.gewandfigur(self.hoehe[i], self.kleid[i], kopf=self.kopf[i], bart=self.bart[i], guertel=None if sitzt else tuple(c * 0.6 for c in self.kleid[i]), **kw)
+        if i == 0: return KG.jesus_figur(**kw)
+        return KG.gewandfigur(self.hoehe[i], self.kleid[i], kopf=self.kopf[i], bart=self.bart[i], guertel=tuple(c * 0.6 for c in self.kleid[i]), sandalen=(0.42, 0.30, 0.20), **kw)
 
-    def zu(self, i, ziel, staerke=1.0):
-        p = self.pl[i]; return float(np.clip(_wrap(math.atan2(ziel[1] - p[1], ziel[0] - p[0]) - p[2]), -1.25, 1.25)) * staerke
+    def ort(self, i, auf):
+        """Ort (x, y, z, Winkel) der Figur i; auf 0..1 = vom Lagern zum Aufrichten."""
+        p = self.pl[i]
+        if auf <= 0: return (p[0], p[1], MAT, p[2])
+        q = (self.j_auf, self.p_auf, self.g_auf)[(0, 1, 12).index(i)]; u = ease(min(1.0, auf / 0.7)); return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, MAT, p[2] + _wrap(q[2] - p[2]) * u)
+
+    def zu(self, i, ziel, auf=0.0, grenze=0.95):
+        """Kopfdrehung der Figur i zum Punkt ziel. Gelagert zeigt die Brust nach links-oben: der Kopf blickt ohne Drehung etwa 60 Grad links der Koerperachse."""
+        x, y, _, w = self.ort(i, auf); basis = w + 1.05 * (1.0 - min(1.0, auf / 0.6)); return float(np.clip(_wrap(math.atan2(ziel[1] - y, ziel[0] - x) - basis), -grenze, grenze))
+
+    def auf(self, i, ta):
+        if i == 0: return ease(ramp(ta, 693.5, 694.6))
+        if i == 1: return ease(ramp(ta, 708.1, 709.1)) * (1 - ease(ramp(ta, 714.9, 715.9)))
+        if i == 12: return ramp(ta, 716.3, 717.2)
+        return 0.0
 
     def pose(self, i, ta):
-        """Haltung der Figur i zur Zeit ta: dict fuer gewandfigur (sitzend) oder ("steh", dict) / None (nicht zeichnen)."""
-        p = self.pl[i]; ph = self.ph[i]; J = self.pl[0]; P1 = self.pl[1]; P12 = self.pl[12]
-        turn = 0.10 * math.sin(ta * 0.5 + ph); nod = 0.06 + 0.04 * math.sin(ta * 0.37 + ph * 2); arms = None; reach = None; lean = 0.04; steh = False
+        """Haltung der Figur i zur Zeit ta (dict) oder None (sie ist als Geher unterwegs)."""
+        ph = self.ph[i]; J = self.j_auf; P1 = self.pl[1]; au = self.auf(i, ta); mitte = (TX, TY - 0.6)
+        turn = self.zu(i, mitte, au) * 0.55 + 0.10 * math.sin(ta * 0.5 + ph); nod = 0.03 * math.sin(ta * 0.37 + ph * 2); arm = None; reach = None; lean = 0.0
         if i == 0:
-            b = ramp(ta, 694.9, 695.5); c = ramp(ta, 695.5, 695.9); d = ease(ramp(ta, 695.9, 696.3)); e = ease(ramp(ta, 696.3, 696.9)); f = ramp(ta, 697.0, 697.6)
-            if 0 < b and f < 1:
-                HL, HR = self.brothaende(ta); k = b * (1 - f); ruhe = (np.array([p[0] - 0.20, p[1] - 0.36, 0.60]), np.array([p[0] + 0.20, p[1] - 0.36, 0.60]))
-                HL = ruhe[1] + (HL - ruhe[1]) * k; HR = ruhe[0] + (HR - ruhe[0]) * k                    # Figur blickt nach -y: ihre linke Hand liegt bei +x
-                reach = (innen.lokal(HL, p[0], p[1], 0.0, p[2]), innen.lokal(HR, p[0], p[1], 0.0, p[2])); lean = 0.04 + 0.16 * b * (1 - c * 0.6) * (1 - f); nod = 0.22 * (1 - f) + 0.06
-            g_ = pulse(ta, 698.0, 701.4, 0.4, 0.5)
-            if g_ > 0: arms = ((0.75 * g_, 1.0 * g_), (0.75 * g_ * ramp(ta, 699.8, 700.3), 1.0 * g_ * ramp(ta, 699.8, 700.3))); nod = 0.0
-            s_ = pulse(ta, 702.6, 715.0, 0.5, 1.0); nod = nod + 0.14 * s_; turn = turn * (1 - s_) + 0.5 * math.sin((ta - 702.8) * 0.9) * pulse(ta, 702.8, 705.4, 0.4, 0.5)
+            b = ramp(ta, 694.9, 695.5); c = ramp(ta, 695.5, 695.9); f = ramp(ta, 697.0, 697.6); x, y, z, w = self.ort(0, au)
+            if au >= 0.999:
+                HL, HR = self.brothaende(ta); k = b * (1 - f); fx, fy = math.cos(w), math.sin(w)
+                rL = np.array([x + 0.34 * fx - 0.17 * fy, y + 0.34 * fy + 0.17 * fx, MAT + 0.36]); rR = np.array([x + 0.34 * fx + 0.17 * fy, y + 0.34 * fy - 0.17 * fx, MAT + 0.36])
+                HL = rL + (HL - rL) * k; HR = rR + (HR - rR) * k
+                g_ = pulse(ta, 698.0, 701.4, 0.4, 0.5)                                                                         # "this is my body … my blood": beide Haende offen erhoben
+                if g_ > 0: HL = HL + (np.array([x + 0.42 * fx - 0.30 * fy, y + 0.42 * fy + 0.30 * fx, MAT + 0.92]) - HL) * g_; HR = HR + (np.array([x + 0.42 * fx + 0.30 * fy, y + 0.42 * fy - 0.30 * fx, MAT + 0.92]) - HR) * g_ * ramp(ta, 699.8, 700.3)
+                reach = (innen.lokal(HL, x, y, z, w), innen.lokal(HR, x, y, z, w)); lean = 0.06 + 0.14 * b * (1 - c * 0.6) * (1 - f); nod = 0.10 * b * (1 - f) + 0.02
+                s_ = pulse(ta, 702.6, 715.0, 0.5, 1.0); nod = nod + 0.12 * s_; turn = 0.5 * math.sin((ta - 702.8) * 0.9) * pulse(ta, 702.8, 705.4, 0.4, 0.5)
+                q = pulse(ta, 709.0, 713.8, 0.5, 0.5); turn = turn * (1 - q) + self.zu(0, P1, 1.0) * q                              # er sieht Petrus an
+            else: turn = turn * (1 - au)
         else:
-            a = ease(ramp(ta, 695.0 + 0.1 * (i % 4), 695.7 + 0.1 * (i % 4))) * (1 - ease(ramp(ta, 701.6, 702.6)))               # Brot/Becher: alle schauen zur Mitte
-            turn = turn * (1 - a) + self.zu(i, J) * a * 0.8
+            a = ease(ramp(ta, 695.0 + 0.1 * (i % 4), 695.7 + 0.1 * (i % 4))) * (1 - ease(ramp(ta, 701.6, 702.6)))               # Brot/Becher: alle schauen zu ihm
+            turn = turn * (1 - a) + self.zu(i, J, au) * a
             v = ease(ramp(ta, 704.4 + 0.07 * ((i * 5) % 7), 704.9 + 0.07 * ((i * 5) % 7)))                                       # "betray": Koepfe fahren herum
             w = ease(ramp(ta, 706.0 + 0.12 * ((i * 3) % 5), 706.8 + 0.12 * ((i * 3) % 5))) * (1 - ramp(ta, 707.9, 708.4))        # Stille: man sieht einander an
-            nb = self.pl[i + 1 if (i % 2 and i < 12) else i - 1] if i > 1 else self.pl[3 if i == 1 else 0]
-            if v > 0: turn = turn * (1 - v) + (self.zu(i, J) * (1 - w) + self.zu(i, nb) * w) * v; nod = nod * (1 - v) + 0.0 * v; lean = 0.04 + 0.10 * v * (1 - w)
+            nb = self.pl[{1: 4, 4: 1, 5: 6, 6: 5, 7: 8, 8: 7, 9: 10, 10: 9, 11: 10, 2: 3, 3: 2, 12: 2}[i]]
+            if v > 0: turn = turn * (1 - v) + (self.zu(i, J, au) * (1 - w) + self.zu(i, nb, au) * w) * v; nod = nod * (1 - v) - 0.10 * v * (1 - w)
             if i != 1:
                 q = ease(ramp(ta, 708.3 + 0.05 * i, 708.9 + 0.05 * i)) * (1 - ease(ramp(ta, 713.6, 714.2)))                      # Petrus spricht: alle sehen zu ihm
-                if q > 0: turn = turn * (1 - q) + self.zu(i, P1) * q
+                if q > 0: turn = turn * (1 - q) + self.zu(i, P1, au) * q
                 h_ = pulse(ta, 713.8 + 0.11 * ((i * 4) % 9), 715.7 + 0.04 * i, 0.35, 0.4)                                        # "all the others swear the same"
-                if h_ > 0.01 and i != 12: arms = ((2.5 * h_, 0.35 * h_), (0.0, 0.1)); turn = turn * (1 - h_) + self.zu(i, J) * h_
+                if h_ > 0.01 and i != 12: arm = (0.30 + 2.1 * h_, 0.55 - 0.25 * h_); turn = turn * (1 - h_) + self.zu(i, J, au) * h_
                 if i != 12:
-                    z_ = ease(ramp(ta, 716.2 + 0.05 * i, 716.8 + 0.05 * i))                                                      # einer steht auf: Blicke folgen ihm
-                    if z_ > 0: gp, _ = self.gehort(ta); turn = turn * (1 - z_) + self.zu(i, gp) * z_ * (0.9 if i % 2 else 0.5)
-            if i == 1:
-                if 708.5 <= ta < 715.6:
-                    steh = True; u = ease(ramp(ta, 708.5, 709.2)) * (1 - ease(ramp(ta, 715.0, 715.6))); k = ease(ramp(ta, 711.2, 711.9)) * (1 - ease(ramp(ta, 713.4, 714.0)))
-                    arms = ((1.2 * u + 1.3 * k, 1.5 * u - 1.1 * k), (0.25 * u, 0.5 * u)); turn = self.zu(1, J) * u; nod = 0.05; lean = 0.03
-                else: lean = 0.04 + 0.22 * max(pulse(ta, 708.0, 708.5, 0.35, 0.01), pulse(ta, 715.6, 716.1, 0.01, 0.4))
+                    z_ = ease(ramp(ta, 716.4 + 0.05 * i, 717.0 + 0.05 * i))                                                      # einer steht auf: Blicke folgen ihm
+                    if z_ > 0: gp, _ = self.gehort(ta); turn = turn * (1 - z_) + self.zu(i, gp, au) * z_
+            if i == 1 and au > 0:
+                k = ease(ramp(ta, 711.2, 711.9)) * (1 - ease(ramp(ta, 713.4, 714.0)))
+                if au >= 0.6: u = (au - 0.6) / 0.4; arm = ((0.9 * u + 1.7 * k, 1.3 * u - 1.0 * k)); turn = self.zu(1, J, au) * 0.3; nod = 0.03
             if i == 12:
-                if ta >= 716.45: return None
-                lean = 0.04 + 0.24 * ramp(ta, 715.9, 716.45); nod = nod + 0.18 * ramp(ta, 714.2, 715.6); turn = turn * (1 - ramp(ta, 714.2, 715.2)) - 0.5 * ramp(ta, 715.6, 716.3)
-        return dict(steh=steh, turn=round(turn, 2), nod=round(nod, 2), arms=None if arms is None else tuple((round(a_, 2), round(b_, 2)) for a_, b_ in arms),
-                    reach=None if reach is None else tuple(tuple(round(float(c_), 3) for c_ in h_) for h_ in reach), lean=round(lean, 2))
+                if ta >= 717.2: return None
+                nod = nod + 0.20 * ramp(ta, 714.2, 715.6); turn = turn * (1 - ramp(ta, 714.2, 715.2))
+        return dict(auf=_r(au, 3), turn=_r(turn), nod=_r(nod), arm=None if arm is None else (_r(arm[0]), _r(arm[1])), lean=_r(lean),
+                    reach=None if reach is None else tuple(tuple(_r(c_, 3) for c_ in h_) for h_ in reach))
+
+    def bau(self, i, po):
+        """Geo der Figur i fuer die Haltung po: gelagert – richtet sich auf (Rumpf hoch) – Endhaltung (0 kniet auf den Fersen, 1 kniet aufrecht, 12 steht auf)."""
+        au = po["auf"]; kw = dict(turn=po["turn"], nod=po["nod"])
+        if au < 0.6:
+            v = au / 0.6; kw.update(gelagert=ROLL - (ROLL - 6.0) * v, lean=LEHN + (0.78 - LEHN) * v, nod=po["nod"] - 0.18 - 0.44 * v)
+            if po["arm"] is not None: kw["arms"] = (None, po["arm"])
+        else:
+            u = (au - 0.6) / 0.4
+            if i == 0:
+                kw.update(kniend="fersen", lean=po["lean"])
+                if po["reach"] is not None: kw["reach"] = po["reach"]
+            elif i == 1:
+                kw.update(kniend=True, lean=0.05)
+                if po["arm"] is not None: kw["arms"] = ((0.3, 0.9), po["arm"])
+            else:
+                if u < 0.45: kw.update(kniend="einbein", lean=0.25)
+                else: kw.update(lean=0.30 * (1 - (u - 0.45) / 0.55))
+        return self.gewand(i, **kw)
 
     def netz(self, i, po):
-        key = (po["steh"], po["turn"], po["nod"], po["arms"], po["reach"], po["lean"]); alt = self.dyn.get(i)
+        key = tuple(sorted(po.items(), key=lambda kv: kv[0])); alt = self.dyn.get(i)
         if alt is not None and alt[0] == key: return alt[1]
         if alt is not None:                                                                  # altes Netz freigeben (sonst waechst der Speicher mit jedem Bild)
             vao = alt[1][0]; vb = self.R._vbo.pop(id(vao), None); self.R._svao.pop(id(vao), None); vao.release()
             if vb is not None: vb.release()
-        kw = dict(turn=po["turn"], nod=po["nod"], lean=po["lean"])
-        if po["arms"] is not None: kw["arms"] = po["arms"]
-        if po["reach"] is not None: kw["reach"] = po["reach"]
-        if not po["steh"]: kw["sitz"] = SITZ
-        m = self.R.mesh(self.gewand(i, **kw)); self.dyn[i] = (key, m); return m
+        g = self.bau(i, po); m = self.R.mesh(g); x, y, z, w = self.ort(i, po["auf"]); self.kopfp[i] = (innen.place(x, y, z, w) @ np.append(np.asarray(g.head, float), 1.0))[:3]
+        self.dyn[i] = (key, m); return m
 
     def brothaende(self, ta):
-        """Weltorte der beiden Haende Jesu beim Brotbrechen (links = +x-Seite, rechts = -x-Seite) – das Brot haengt daran."""
+        """Weltorte der beiden Haende Jesu beim Brotbrechen (er blickt nach Osten: links = +y) – das Brot haengt daran."""
         c = ease(ramp(ta, 695.5, 695.9)); d = ease(ramp(ta, 695.9, 696.3)); e = ease(ramp(ta, 696.3, 696.9))
-        m = self.brot0 + np.array([0, 0.06, 0.04]) + np.array([0.0, 0.08, 0.30]) * c; s = 0.045 + 0.12 * d + 0.36 * e; z = -0.20 * e
-        return m + np.array([s, -0.10 * e, z]), m + np.array([-s, -0.10 * e, z])
+        m = self.brot0 + np.array([-0.06, 0, 0.05]) + np.array([-0.10, 0.0, 0.34]) * c; s = 0.06 + 0.12 * d + 0.30 * e; z = -0.22 * e
+        return m + np.array([0.12 * e, s, z]), m + np.array([0.12 * e, -s, z])
 
     def gehort(self, ta):
         """Ort (x, y) und Richtung des Einen, der geht; Strecke in m."""
-        s = self.gw_L * ease(ramp(ta, 716.75, 718.1)) if ta > 716.75 else 0.0; q, w = KG.auf_weg(self.gw, s); self._gs = s; return q, w
+        s = self.gw_L * ramp(ta, 717.2, 719.9) if ta > 717.2 else 0.0; q, w = KG.auf_weg(self.gw, s); self._gs = s; return q, w
 
     # ---------- Innenbild ----------
     def cam_innen(self, ta):
-        return KG.fahrt([(689.5, (TX, TY, 0.8, 11.5, -34, 27, 32)), (692.0, (TX, TY, 0.8, 11.0, -33, 26, 34)), (695.2, (TX, TY + 0.4, 0.85, 6.0, -24, 24, 34)), (697.2, (TX, TY + 0.4, 0.85, 5.6, -20, 25, 34)), (701.8, (TX, TY + 0.2, 0.9, 6.6, -14, 24, 34)),
-                         (705.0, (TX, TY + 0.2, 0.9, 7.6, -22, 22, 34)), (707.9, (TX, TY + 0.2, 0.9, 7.0, -24, 22, 34)), (709.4, (TX - 0.5, TY + 0.4, 1.05, 6.6, -14, 19, 34)), (713.4, (TX - 0.4, TY + 0.4, 1.05, 6.2, -12, 18, 34)),
-                         (716.0, (TX + 0.6, TY + 0.3, 0.9, 9.0, -36, 24, 34)), (719.0, (TX + 1.0, TY + 0.6, 0.95, 10.0, -42, 24, 34))], ta)
+        jx, jy = self.j_auf[0], self.j_auf[1]; px, py = self.p_auf[0], self.p_auf[1]
+        return KG.fahrt([(691.0, (TX - 0.2, TY - 0.6, 0.75, 7.9, -34, 13, 38)), (693.4, (TX - 0.4, TY - 0.7, 0.75, 7.5, -37, 14, 38)), (695.3, (jx + 0.55, jy, 0.72, 3.6, -62, 15, 34)), (697.3, (jx + 0.6, jy, 0.74, 3.5, -58, 15, 34)),
+                         (701.6, (jx + 0.9, jy + 0.5, 0.75, 5.2, -52, 14, 34)), (704.8, (TX - 0.3, TY - 0.6, 0.75, 8.0, -40, 14, 36)), (707.9, (TX - 0.2, TY - 0.5, 0.75, 7.6, -36, 14, 36)),
+                         (709.6, (px + 0.7, py - 1.0, 0.85, 5.6, -10, 13, 34)), (713.4, (px + 0.6, py - 1.0, 0.85, 5.2, -6, 13, 34)),
+                         (716.4, (TX - 2.6, TY - 1.9, 0.9, 7.0, -50, 14, 36)), (720.2, (TX - 3.2, TY - 2.2, 0.95, 6.4, -58, 13, 36))], ta)
 
     def innenbild(self, ta, cam, overlay=True):
-        R = self.R; flack = 1.0 + 0.05 * math.sin(ta * 9.1) + 0.03 * math.sin(ta * 23.0); still = 1.0 - 0.25 * pulse(ta, 705.2, 708.0, 0.6, 0.5)
-        pos = [(i, self.pose(i, ta)) for i in range(13)]; M = []
-        for i, po in pos:
+        R = self.R; still = 1.0 - 0.22 * pulse(ta, 705.2, 708.0, 0.6, 0.5); M = []
+        for i in range(13):
+            po = self.pose(i, ta)
             if po is None: continue
-            p = self.pl[i]; M.append((i, self.netz(i, po), innen.place(p[0], p[1], 0.0, p[2])))
-        gp, gw = self.gehort(ta); geht = ta >= 716.45
-        if geht: gm = self.geher.ms if (ta < 716.75 or self._gs >= self.gw_L - 0.01) else self.geher.m[int((self._gs / 1.4) % 1.0 * 12) % 12]; M.append((12, gm, innen.place(gp[0], gp[1], 0.0, gw if ta > 716.75 else math.pi - 0.5 * (1 - ramp(ta, 716.45, 716.75)))))
-        lp = (TX, TY, 2.35)
-        R.lights = [(lp, 11.0, tuple(c * 0.62 * flack * still for c in WARM)), ((TX, TY - 0.1, 1.0), 4.2, tuple(c * 0.55 * flack for c in (1.0, 0.66, 0.34))),
-                    ((RW - 0.5, 0.5, 2.3), 10.0, tuple(c * 0.34 for c in (1.0, 0.76, 0.52))), ((1.0, RD - 1.0, 2.0), 7.0, tuple(c * 0.26 for c in (1.0, 0.72, 0.44)))]
-        R.shadow(lp, [self.m_raum] + [(m, Mx) for _, m, Mx in M], soft=0.06)
-        R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.08, 0.10, 0.16), skyCol=(0.085, 0.095, 0.14), gndCol=(0.035, 0.035, 0.05), stars=1.0, fogCol=(0.020, 0.028, 0.055), zenith=(0.010, 0.016, 0.04))
+            m = self.netz(i, po); M.append((i, m, innen.place(*self.ort(i, po["auf"]))))
+        gp, gw = self.gehort(ta)
+        if ta >= 717.2:
+            s = self._gs; fertig = s >= self.gw_L - 0.01; gm = self.geher.ms if fertig else self.geher.m[int((s / 1.4) % 1.0 * 12) % 12]; gz = MAT * (1 - ramp(s, 0.9, 1.5))
+            if not fertig: M.append((12, gm, innen.place(gp[0], gp[1], gz, gw))); self.kopfp[12] = np.array([gp[0], gp[1], gz + 1.55])
+        L0 = self.lampen
+        R.lights = [innen.oellicht(L0[0], ta, 1.15 * still, 9.5, nr=0), innen.oellicht(L0[1], ta, 0.75, 8.5, nr=1), innen.oellicht(L0[2], ta, 0.75, 8.5, nr=2), (L0[3], 13.0, (0.30, 0.25, 0.20))]
+        R.shadow(R.lights[0][0], [self.m_raum] + [(m, Mx) for _, m, Mx in M], soft=0.06)
+        R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.06, 0.07, 0.11), skyCol=(0.10, 0.095, 0.11), gndCol=(0.05, 0.042, 0.04), stars=1.0, fogCol=(0.020, 0.028, 0.055), zenith=(0.010, 0.016, 0.04))
         R.hide = 0.0; R.begin(cam, fog=0.0, innen=True); R.draw(self.m_raum)
-        R.draw(self.m_tuer, M=innen.place(6.06, RD - 0.02, 0.0, -1.35 * ease(ramp(ta, 717.5, 718.3))))
+        tu = self.tuer; R.draw(self.m_tuer, M=innen.place(tu[0], tu[1], 0.02, tu[2] + 1.45 * ease(ramp(ta, 718.5, 719.3)) * (1 - 0.0)))
         for i, m, Mx in M:
             gl = (0, 0, 0)
+            if i == 0: gl = tuple(c * 0.05 for c in KG.BLAU)
             if i == 1: gl = tuple(c * 0.10 * pulse(ta, 708.6, 713.6, 0.4, 0.5) for c in BERN)
-            if i == 12: gl = tuple(c * 0.16 * pulse(ta, 715.9, 718.8, 0.3, 0.3) for c in KG.BLAU)
+            if i == 12: gl = tuple(c * 0.16 * pulse(ta, 716.2, 720.2, 0.3, 0.3) for c in KG.BLAU)
             R.draw(m, M=Mx, glow=gl)
-        # Brot: liegt – wird gehoben – gebrochen – nach beiden Seiten gereicht; Becher: geht reihum
-        if ta < 694.9: R.draw(self.m_halb, M=innen.place(*(self.brot0 + (0.045, 0, 0)))); R.draw(self.m_halb, M=innen.place(*(self.brot0 - (0.045, 0, 0))))
+        # Brot: liegt – wird gehoben – gebrochen – nach beiden Seiten gelegt; Becher: geht am U entlang von Hand zu Hand
+        hb = math.pi / 2
+        if ta < 694.9: R.draw(self.m_halb, M=innen.place(*(self.brot0 + (0, 0.09, 0)), hb + math.pi)); R.draw(self.m_halb, M=innen.place(*(self.brot0 - (0, 0.09, 0)), hb))
         else:
-            HL, HR = self.brothaende(ta); f = ease(ramp(ta, 696.9, 697.5)); zt = TH + 0.008
+            HL, HR = self.brothaende(ta); f = ease(ramp(ta, 696.9, 697.5))
             for H_, sx in ((HL, 1), (HR, -1)):
-                z0 = np.array([TX + sx * 0.52, TY + 0.30, zt]); b = ramp(ta, 694.9, 695.5); q = (self.brot0 + (sx * 0.045, 0, 0)) * (1 - b) + (H_ - (0, 0, 0.03)) * b; q = q * (1 - f) + z0 * f
-                R.draw(self.m_halb, M=innen.place(*q, sx * 0.4 * ramp(ta, 695.9, 696.3)), glow=tuple(c * 0.22 * pulse(ta, 695.0, 698.0, 0.3, 0.6) for c in BERN))
-        ku = self.kelch_u(ta); kq = self.kelch_ort(ku); R.draw(self.m_kelch, M=innen.place(*kq), glow=tuple(c * 0.25 * pulse(ta, 696.3, 702.2, 0.3, 0.6) for c in BERN))
-        a = R.end  # (Abschluss macht der Aufrufer)
+                z0 = self.brot0 + (0.0, sx * 0.42, 0.0); b = ramp(ta, 694.9, 695.5); q = (self.brot0 + (0, sx * 0.09, 0)) * (1 - b) + (H_ - (0, 0, 0.045)) * b; q = q * (1 - f) + z0 * f
+                R.draw(self.m_halb, M=innen.place(*q, hb + (math.pi if sx > 0 else 0.0) + sx * 0.35 * ramp(ta, 695.9, 696.3) * (1 - f)), glow=tuple(c * 0.22 * pulse(ta, 695.0, 698.0, 0.3, 0.6) for c in BERN))
+        kq = self.kelch_ort(ease(ramp(ta, 696.4, 702.4))); R.draw(self.m_kelch, M=innen.place(*kq), glow=tuple(c * 0.25 * pulse(ta, 696.3, 702.8, 0.3, 0.6) for c in BERN))
         o = Overlay(cam)
         if overlay:
-            KG.tafel(o, "THE UPPER ROOM", "house and furnishings not recorded – a reconstruction", pulse(ta, 692.3, 697.6, 0.4, 0.5))
-            KG.schild(o, self.kopfp[0] + (0, 0, 0.15), "JESUS", pulse(ta, 692.4, 695.0, 0.3, 0.4), dx=-70, dy=-110, size=28, fill=KG.BLAU_T, dot=False)
-            KG.schild(o, self.kopfp[4] + (0, 0, 0.15), "THE TWELVE", pulse(ta, 693.6, 696.2, 0.3, 0.4), dx=-30, dy=-130, size=28, fill=KG.BLAU_T, dot=False)
-            # die Worte ueber Brot und Becher (Mk 14,22–24) – woertlich, mit Quelle
-            a1 = pulse(ta, 698.1, 701.6, 0.3, 0.5); a2 = ramp(ta, 699.8, 700.2) * a1
+            K = self.kopfp
+            KG.tafel(o, "THE UPPER ROOM", "reclining at table, as was the custom – room and seating are a reconstruction", pulse(ta, 692.4, 697.4, 0.4, 0.5))
+            KG.schild(o, K[0] + (0, 0, 0.16), "JESUS", pulse(ta, 692.5, 695.0, 0.3, 0.4), dx=-90, dy=-90, size=26, fill=KG.BLAU_T, dot=False)
+            KG.schild(o, K[6] + (0, 0, 0.16), "THE TWELVE", pulse(ta, 693.6, 696.0, 0.3, 0.4), dx=30, dy=-110, size=26, fill=KG.BLAU_T, dot=False)
+            a1 = pulse(ta, 698.1, 701.6, 0.3, 0.5); a2 = ramp(ta, 699.8, 700.2) * a1                                           # die Worte ueber Brot und Becher – woertlich, mit Quelle
             if a1 > 0:
                 o.plate((70, 912, 640, 1024), 0.85 * a1); o.text((96, 926), "“THIS IS MY BODY”", "Inter-Bold.otf", 30, AMBER, a1, "l", 1.5, shadow=False)
                 o.text((96, 972), "“THIS IS MY BLOOD”", "Inter-Bold.otf", 30, AMBER, a2, "l", 1.5, shadow=False); KG.quelle(o, "MARK 14:22–24", a1)
             a3 = pulse(ta, 703.0, 707.9, 0.3, 0.5)
             if a3 > 0: KG.tafel(o, "“ONE OF YOU WILL BETRAY ME”", None, a3, gross=30); KG.quelle(o, "MARK 14:18", a3)
-            for i, tz in ((6, 705.3), (3, 705.7), (10, 706.0), (8, 706.3), (2, 706.6), (11, 706.9)):
-                blase.zeichne(o, cam, self.kopfp[i] + (0, 0, 0.22), "frage", pulse(ta, tz, 708.0, 0.2, 0.35), "l" if i % 2 else "r", 0.8)
-            pk = np.array([self.pl[1][0], self.pl[1][1], 1.80])
-            KG.schild(o, pk, "PETER", pulse(ta, 708.6, 713.5, 0.3, 0.5), dx=-150, dy=-70, size=28, fill=KG.BLAU_T, sub="fisherman from Galilee", dot=False)
-            blase.zeichne(o, cam, pk + (0, 0, 0.05), "schwur", pulse(ta, 711.3, 713.6, 0.2, 0.4), "r", 0.95)
-            for i, tz in ((4, 714.0), (7, 714.3), (9, 714.5), (5, 714.7), (11, 714.9)):
-                blase.zeichne(o, cam, self.kopfp[i] + (0, 0, 0.22), "schwur", pulse(ta, tz, 715.8, 0.18, 0.3), "l" if i % 2 else "r", 0.7)
-            a4 = pulse(ta, 716.0, 718.6, 0.3, 0.4)
+            for i, tz in ((6, 705.3), (3, 705.7), (10, 706.0), (8, 706.3), (2, 706.6), (5, 706.9)):
+                blase.zeichne(o, cam, K[i] + (0, 0, 0.14), "frage", pulse(ta, tz, 708.0, 0.2, 0.35), "l" if i % 2 else "r", 0.55, form="gedanke")
+            KG.schild(o, K[1] + (0, 0, 0.18), "PETER", pulse(ta, 708.7, 711.2, 0.3, 0.4), dx=70, dy=-80, size=26, fill=KG.BLAU_T, sub="fisherman from Galilee", dot=False)
+            blase.zeichne(o, cam, K[1] + (0, 0, 0.16), "schwur", pulse(ta, 711.3, 713.6, 0.2, 0.4), "r", 0.7)
+            for i, tz in ((4, 714.0), (7, 714.3), (9, 714.5), (5, 714.7), (2, 714.9)):
+                blase.zeichne(o, cam, K[i] + (0, 0, 0.14), "schwur", pulse(ta, tz, 715.8, 0.18, 0.3), "l" if i % 2 else "r", 0.5)
+            a4 = pulse(ta, 716.2, 719.4, 0.3, 0.4)
             if a4 > 0: KG.tafel(o, "ONE OF THE TWELVE LEAVES", None, a4, farbe=KG.BLAU_T, gross=30); KG.quelle(o, "JOHN 13:30", a4)
             self.uhr(o, ta)
         return o
 
-    def kelch_u(self, ta): return ease(ramp(ta, 696.5, 702.0))
     def kelch_ort(self, u):
-        """Der Becher wandert einmal um den Tisch (an der Tischkante entlang, von Jesus nach links herum zurueck)."""
-        hx, hy = 1.52, 0.36; E = [(0.22, hy), (-hx, hy), (-hx, -hy), (hx, -hy), (hx, hy), (0.22, hy)]; P = np.array([(TX + x, TY + y) for x, y in E])
-        q, _ = KG.auf_weg(P, u * 7.52 * 1.0); hub = 0.10 * math.sin(u * math.pi * 12) ** 2 * (1 if 0 < u < 1 else 0)
-        return np.array([q[0], q[1], TH + 0.008 + hub])
+        """Der Becher wandert von Jesus aus am U entlang (Westtisch – Nordtisch – Osttisch), von Platz zu Platz gehoben."""
+        if u <= 0: return self.kelch0
+        P = self.kelchweg; L = float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1))); q, _ = KG.auf_weg(P, u * L); hub = 0.16 * math.sin(u * math.pi * 11) ** 2 * (1 if u < 1 else 0)
+        return np.array([q[0], q[1], self.zt + hub])
 
     # ---------- Stadtbild ----------
+    def sonne(self, ta):
+        """Sonnenstand (az, el): der Donnerstag vergeht (668–671: von der Morgensonne im Osten ueber Sueden nach Westen), 671–675 sinkt die Scheibe
+        unter den Westhorizont (hinter den Bergen ab etwa 673); danach Daemmerung und Nacht (Vollmond im Osten gegenueber)."""
+        if ta < 670.6: p = ease(ramp(ta, 668.0, 670.6)); return 84.0 + 174.0 * p, 25.0 * (1 - p) + 14.0 * p + 30.0 * math.sin(math.pi * p)
+        if ta < 673.4: q = ramp(ta, 670.6, 673.4); return 258.0 + 14.0 * q, 14.0 - 15.2 * q
+        return 272.0 + 16.0 * ramp(ta, 673.4, 700.0), -1.2 - 1.6 * ease(ramp(ta, 674.0, 683.0)) - 2.8 * ease(ramp(ta, 683.0, 690.0)) - 0.3 * ease(ramp(ta, 700.0, 720.0))
+
     def cam_stadt(self, ta):
-        h = self.haus
-        if ta < 700: return KG.fahrt([(668.0, (-150, -230, 30, 1500, 294, 19, 36)), (678.0, (-190, -280, 30, 1380, 290, 18, 36)), (688.6, (-280, -400, 30, 1150, 286, 19, 36)),
-                                      (691.4, (h[0], h[1], h[2] - 2, 170, 300, 26, 34)), (693.0, (h[0], h[1], h[2] - 2, 120, 302, 27, 34))], ta)
-        return KG.fahrt([(717.0, (h[0], h[1], h[2] - 3, 130, 318, 28, 34)), (719.4, (h[0] + 20, h[1] + 10, h[2] - 4, 190, 314, 24, 34)), (723.4, (h[0] + 60, h[1] + 60, h[2], 620, 304, 15, 36))], ta)
+        h = self.haus; zo = self.hz + 6.4
+        if ta < 700: return KG.fahrt([(668.0, (-150, -230, 30, 1500, 294, 19, 36)), (671.2, (-180, -250, 80, 1470, 286, 7.5, 36)), (677.0, (-200, -280, 80, 1400, 284, 8, 36)), (683.5, (-250, -360, 50, 1250, 286, 13, 36)),
+                                      (687.4, (-380, -520, 40, 820, 292, 19, 36)), (690.2, (h[0], h[1], zo, 230, 310, 20, 35)), (692.6, (h[0], h[1], zo, 30, 326, 14, 36))], ta)
+        a = self.atuer
+        return KG.fahrt([(719.0, (a[0] + 4, a[1], a[2] - 1, 44, 128, 18, 36)), (721.2, (a[0] + 10, a[1] + 4, a[2] - 2, 90, 118, 11, 36)), (723.4, (h[0] + 120, h[1] + 40, self.hz + 40, 560, 106, 3.5, 36))], ta)
 
-    def uhr(self, o, ta):
-        sp = ramp(ta, 673.7, 674.2); ant = ease(ramp(ta, 673.7, 675.2)); rot = max(pulse(ta, 673.7, 676.6, 0.3, 0.8), pulse(ta, 684.4, 688.6, 0.3, 0.8) * (0.75 + 0.25 * math.sin((ta - 684.4) * 5.0)))
-        KG.uhr(o, 4, 1.0, zusatz="6 PM" if ta < 673.7 else None, marke=(5, "SABBATH · SUNSET", ramp(ta, 675.8, 676.4)), spanne=(4, 5, "24 H", sp, ant), rot=rot)
-
-    def stadtbild(self, ta, t, cam, L=None):
+    def stadtbild(self, ta, t, cam):
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None)
-        nacht = 0.62 * ease(ramp(ta, 671.3, 679.5)) + 0.14 * ease(ramp(ta, 683.0, 690.0)) + 0.22 * ease(ramp(ta, 700.0, 721.0)); leer = ease(ramp(ta, 671.5, 680.0))
-        hell = Wt.bild(cam, t, vk=1.0 - 0.9 * leer, nacht=nacht, volk=leer < 0.995, kaiphas=False)
-        hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 677.0, 681.0) * (0.75 + 0.25 * nacht))
-        if ta > 700:                                                                          # zwoelf blaue Marken bleiben, eine loest sich und geht in die Gasse
-            u = ease(ramp(ta, 718.2, 722.0)); s = u * self.jw_u[-1]; gz = max(1.0, cam.dist / 170.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
-            self.p_bl.draw(np.concatenate([self.dach, q[None]]), np.array([0.9 * gz] * 12 + [2.0 * gz * (1 - 0.6 * ramp(ta, 721.8, 723.3))]), KG.BLAU, emis=0.45)
-            R.line(self.l_jw, KG.BLAU, 2.4, 0.8 * (1 - ramp(ta, 721.8, 723.2)), emis=1.8, to=u, frm=max(0.0, u - 0.5), depth="vorn", vor=0.02)
+        sonne = self.sonne(ta); leer = ease(ramp(ta, 672.6, 681.5))                        # der Hof leert sich ueber 9 s ("everything stops" 679,5)
+        hell = Wt.bild(cam, t, vk=1.0 - 0.6 * leer, volk=leer < 0.999, kaiphas=False, leer=leer, wege=1.0 - ramp(ta, 673.0, 680.0), sonne=sonne)
+        nacht = R.himmel["nacht"]; hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 675.5, 680.0) * (0.75 + 0.25 * nacht))
+        if ta > 700:                                                                          # die Tuer zur Aussentreppe geht auf, einer tritt heraus und geht die Stufen hinab in die Gassen
+            R.draw(self.m_atuer, emis=pulse(ta, 719.3, 721.6, 0.3, 0.8))
+            u = ease(ramp(ta, 719.9, 723.3)); s = u * self.jw_u[-1]; gz = max(0.5, cam.dist / 110.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
+            self.p_bl.draw(q[None], np.array([1.5 * gz]), KG.BLAU, emis=0.6)
+            R.line(self.l_jw, KG.BLAU, 2.4, 0.8, emis=1.8, to=u, frm=max(0.0, u - 0.4), depth="vorn", vor=0.02)
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))
         o = Overlay(cam)
-        KG.tafel(o, "THURSDAY  ·  6 PM", "sunset – the Jewish day ends and a new one begins", pulse(ta, 668.5, 673.4, 0.3, 0.5))
+        KG.tafel(o, "THURSDAY  ·  6 PM", "sunset – the Jewish day ends and a new one begins", pulse(ta, 668.6, 673.4, 0.3, 0.5))
         self.frist(o, ta)
-        if L is not None:
-            aL = pulse(ta, 689.9, 692.6, 0.4, 0.3); KG.lupe(o, L, (1330, 560), 250, o.cam.px(self.haus), aL, KG.BLAU_T, "AN UPSTAIRS ROOM", "location not recorded – shown: the traditional site", seite="u")
+        KG.schild(o, self.haus, "AN UPSTAIRS ROOM", pulse(ta, 689.6, 692.0, 0.4, 0.3), dx=90, dy=-90, size=26, fill=KG.BLAU_T, sub="location not recorded – shown: the traditional site", dot=False)
         if ta > 700:
-            KG.schild(o, self.haus, "THE ELEVEN STAY", pulse(ta, 718.6, 721.8, 0.4, 0.5), dx=-170, dy=-120, size=26, fill=KG.BLAU_T, dot=False)
+            KG.schild(o, self.haus, "THE ELEVEN STAY", pulse(ta, 720.0, 722.0, 0.4, 0.4), dx=-170, dy=-120, size=26, fill=KG.BLAU_T, dot=False)
             a = ramp(ta, 722.0, 722.5)
             if a > 0:
                 o.plate((560, 836, 1360, 990), 0.86 * a); o.text((960, 862), "“AND IT WAS NIGHT.”", "Inter-Bold.otf", 50, TEXT, a, "m", 3.0, shadow=False)
                 o.text((960, 940), "JOHN 13:30", "Inter-Medium.otf", 22, AMBER, a, "m", 3.0, shadow=False)
         self.uhr(o, ta)
         return o
+
+    def uhr(self, o, ta):
+        sp = ramp(ta, 673.7, 674.2); ant = ease(ramp(ta, 673.7, 675.2)); rot = max(pulse(ta, 673.7, 676.6, 0.3, 0.8), pulse(ta, 684.4, 688.6, 0.3, 0.8) * (0.75 + 0.25 * math.sin((ta - 684.4) * 5.0)))
+        KG.uhr(o, 4, 1.0, zusatz="6 PM" if ta < 673.7 else None, marke=(5, "SABBATH · SUNSET", ramp(ta, 675.8, 676.4)), spanne=(4, 5, "24 H", sp, ant), rot=rot)
 
     def frist(self, o, ta):
         """Die Frist: Leiste Do 18 Uhr → Fr 18 Uhr mit laufender Uhr; darueber drei durchgestrichene Zeichen (Gericht, Hinrichtung, Begraebnis)."""
@@ -299,18 +347,14 @@ class Szene:
 
     # ---------- Bild ----------
     def frame(self, t):
-        R = self.R; ta = A0 + t; fade = ramp(ta, A0, A0 + 0.4)
+        R = self.R; ta = A0 + t                                                                # keine Auf-/Abblende: Anfang und Ende schliessen an die Nachbarszenen an
         k_in = ramp(ta, T_IN - 0.4, T_IN + 0.4); k_out = ramp(ta, T_OUT - 0.4, T_OUT + 0.4); inn = k_in * (1 - k_out)
         A = B = None
         if inn < 1.0:
-            L = None
-            if 689.8 < ta < 693.0:
-                ci = self.cam_innen(ta); self.innenbild(ta, ci, overlay=False); a = R.end(None, bloom=0.5, thr=0.9, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
-                from PIL import Image; L = Image.fromarray(a[:, x0:x0 + h].copy())
-            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam, L); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=fade)
+            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
             if inn <= 0: return A
             A = A.copy()
-        cam = self.cam_innen(ta); o = self.innenbild(ta, cam); B = R.end(o.im if o.used else None, bloom=0.6, thr=0.9, vig=0.45, fade=fade)
+        cam = self.cam_innen(ta); o = self.innenbild(ta, cam); B = R.end(o.im if o.used else None, bloom=0.6, thr=0.9, vig=0.45)
         if A is None: return B
         return (A.astype(np.float32) * (1 - inn) + B.astype(np.float32) * inn + 0.5).astype(np.uint8)
 

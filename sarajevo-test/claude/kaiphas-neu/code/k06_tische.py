@@ -362,7 +362,7 @@ class Szene:
                 (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)]
         kv = list(self.KV1); kv[3] *= 0.93
         k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
-        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.5, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 74, self.KE[4] - 24, 33, 37)), (530.3, (self.kp[0], self.kp[1], self.kp[2] + 1.5, 20, self.KE[4] - 11, 14, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.5, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 78, self.KE[4] - 58, 30, 37)), (530.2, (self.kp[0], self.kp[1], self.kp[2] + 1.5, 24, self.KE[4] - 30, 13, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
         def stetig(keys, az=None):
             K = []
             for t_, v in keys:

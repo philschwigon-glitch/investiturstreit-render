@@ -84,7 +84,7 @@ class Szene:
             if sonne is not None and self.zs_w > 0:                              # Zeitraffer: Sonnenlauf, weich aus dem festen Morgen heraus und wieder hinein
                 a = dict(R_.env); orig(R_, nacht, sonne); b = dict(R_.env); w = self.zs_w; k = self.zs_k
                 for k_ in ("sunCol", "skyCol", "gndCol"):                        # je schneller die Tage laufen, desto weicher das Licht (schwache Schatten, kein Flackern)
-                    f_ = (1 - 0.45 * k) if k_ == "sunCol" else (1 + 0.55 * k); b[k_] = tuple(v * f_ for v in b[k_])
+                    f_ = (1 - 0.30 * k) if k_ == "sunCol" else (1 + 0.22 * k); b[k_] = tuple(v * f_ for v in b[k_])
                 e = {}
                 for k_ in a:
                     if isinstance(a[k_], tuple): e[k_] = tuple(x + (y - x) * w for x, y in zip(a[k_], b[k_]))
@@ -149,42 +149,54 @@ class Szene:
         self.im_jer = im
         # --- 121,3: Kreuze an den Strassen vor der Stadt (2 000; aus grossem Abstand, nur als Zeichen)
         g = Geo(); g.box((-0.05, -0.05, 0.0), (0.05, 0.05, 1.0), (1, 1, 1)); g.box((-0.28, -0.05, 0.70), (0.28, 0.05, 0.80), (1, 1, 1))
-        kr = []; je = 2000 // 6
-        for wi, L in enumerate(stadt.WEGE[:6]):
-            P, u = KG.weg(L, 1.0); s = np.linspace(45.0, 1380.0, je + (2000 - 6 * je if wi == 0 else 0)); x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1])
+        kr = []
+        for wi, L in enumerate(stadt.WEGE_LANG):                                                      # bis zum Rand des Gelaendes; nach aussen weiter auseinander
+            P, u = KG.weg(L, 2.0); sl = [45.0]
+            while sl[-1] < u[-1] - 30.0: sl.append(sl[-1] + 2.6 + sl[-1] / 80.0)
+            s = np.array(sl); x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1])
             i = np.clip(np.searchsorted(u, s), 1, len(u) - 1); dd = P[i] - P[i - 1]; dd /= np.maximum(np.linalg.norm(dd, axis=1, keepdims=True), 1e-9)
-            sg = np.where(np.arange(len(s)) % 2 == 0, 1.0, -1.0) * (8.0 + 5.0 * (np.arange(len(s)) % 4 >= 2)); x = x - dd[:, 1] * sg; y = y + dd[:, 0] * sg
-            kr.append(np.stack([x, y, G.h(x, y) - 0.3, s], 1))
+            sg = np.where(np.arange(len(s)) % 2 == 0, 1.0, -1.0) * (8.0 + 5.0 * (np.arange(len(s)) % 4 >= 2)) * (1 + np.minimum(s, 6000.0) / 5000.0); x = x - dd[:, 1] * sg; y = y + dd[:, 0] * sg
+            kr.append(np.stack([x, y, stadt.weg_h(G, x, y) - 0.3, s, (s / u[-1]) ** 0.45], 1))
         self.kr = np.concatenate(kr); self.m_kr = R.mesh(g, instances=np.zeros((len(self.kr), 7), np.float32))
         # --- Palast: Platz vor dem Osttor, Terrasse (Lage aus stadt.py; Annahme)
         x0, y0, x1, y1 = stadt.PALAST; self.ter = tuple(stadt.PALAST_TERRASSE); self.hofp = tuple(stadt.PALAST_HOF); pa, pb, pc, pd = stadt.PALAST_PLATZ; zp = self.hofp[2]
         self.pal_m = ((x0 + x1) / 2, (y0 + y1) / 2 + 60, zp + 22)
-        hw = [(-108, -100), (-180, -118), (-300, -128), (-436, -160), (-520, -205), (-560, -262), (pc - 4, -300)]
-        P, _ = KG.weg(hw, 3.0); self.gehweg = np.concatenate([P, (G.h(P[:, 0], P[:, 1]) + 6.0)[:, None]], 1); self.l_geh = R.lines(self.gehweg)
+        hw = [(-108, -100), (-180, -118), (-300, -128), (-436, -160), (-520, -205), (-560, -262), (-574, -296), (-592, -309), (-652, -309)]   # endet IM Palast (hinter Tor und Terrasse)
+        P, _ = KG.weg(hw, 3.0); zg = G.h(P[:, 0], P[:, 1]) + 6.0; zg = np.where(P[:, 0] < -578, np.maximum(zg, zp + 7.0 + 12.0 * np.clip((-590 - P[:, 0]) / 20.0, 0, 1)), zg)
+        self.gehweg = np.concatenate([P, zg[:, None]], 1); self.l_geh = R.lines(self.gehweg); self.pal_in = tuple(self.gehweg[-1])
         # --- Feldzeichen bei Nacht: Kolonne auf der Strasse von der Kueste zum Tor am Palast
         self.fz, self.fz_u = KG.weg([(-1500, 10), (-1200, -60), (-900, -160), (-768, -210)], 2.0); self.p_fz = KG.Punkte(Wt, 80)
         self.g_fz = KG.Geher(Wt, lambda ph: soldat(walk=ph, schild=False, zeichen=True)); self.g_ma = self.g_marsch
         # --- Protest vor Pilatus auf dem Platz: Lichter; einige werden rot (Soldaten in Zivil). In der Lupe: Figuren
         m = 620; self.pr = np.stack([r.uniform(pa + 3, pc - 3, m), r.uniform(pb + 3, pd - 3, m), np.full(m, zp + 2.2)], 1); self.pr_rot = r.random(m) < 0.085
-        self.pr_t = 157.7 + 3.6 * r.random(m); self.pr_aus = 162.6 + 1.3 * r.random(m); self.p_pr = KG.Punkte(Wt, m); self.pr_m = (self.hofp[0], self.hofp[1], zp + 3)
+        self.pr_t = 157.7 + 3.6 * r.random(m); self.p_pr = KG.Punkte(Wt, m); self.pr_m = (self.hofp[0], self.hofp[1], zp + 3)
         ph = self.hofp; xs = r.uniform(pa + 2, pc - 2, 1500); ys = r.uniform(pb + 2, pd - 2, 1500); keep = []
         for x, y in zip(xs, ys):
             if all((x - a_) ** 2 + (y - b_) ** 2 > 0.85 for a_, b_ in keep): keep.append((x, y))
         keep = np.array(keep); dn = np.hypot(keep[:, 0] - ph[0], keep[:, 1] - ph[1]); fern = keep[dn > 11.0]; nah = keep[dn <= 11.0]
-        g = Geo(); stadt.figuren(g, fern[:, 0], fern[:, 1], np.full(len(fern), zp), np.random.default_rng(3)); self.m_prf = R.mesh(g)
-        tw = lambda x, y: math.atan2(self.ter[1] - y, self.ter[0] - x); g = Geo(); F = [mensch(i) for i in range(6)] + [mensch(i, ruf=True) for i in range(6)]
-        order = np.argsort(np.hypot(nah[:, 0] - ph[0] - 4.7, nah[:, 1] - ph[1] - 1.5)); ziv = set(order[[1, 4, 8, 13, 20]].tolist()); self.ziv = [tuple(nah[i]) for i in ziv]
+        fl = np.zeros(len(fern), bool); fl[r.choice(len(fern), 46, replace=False)] = True                                            # die spaeter am Boden liegen
+        g = Geo(); stadt.figuren(g, fern[~fl, 0], fern[~fl, 1], np.full(int((~fl).sum()), zp), np.random.default_rng(3)); self.m_prf = R.mesh(g)
+        g = Geo(); stadt.figuren(g, fern[fl, 0], fern[fl, 1], np.full(int(fl.sum()), zp), np.random.default_rng(31)); self.m_prf2 = R.mesh(g)
+        self.lieg_pr = Wt.liegende(np.concatenate([fern[fl], np.full((int(fl.sum()), 1), zp + 0.03)], 1), seed=6)
+        tw = lambda x, y: math.atan2(self.ter[1] - y, self.ter[0] - x)
+        zc = np.array([ph[0] + 4.7, ph[1] + 1.5]); order = np.argsort(np.hypot(nah[:, 0] - zc[0], nah[:, 1] - zc[1])); zi = order[[1, 4, 8, 13, 20]].tolist(); self.ziv = []; opfer = []
+        for i in zi:                                                                                                                # je Soldat in Zivil: der naechste Nachbar wird getroffen
+            d_ = np.hypot(nah[:, 0] - nah[i, 0], nah[:, 1] - nah[i, 1]); d_[zi] = 1e9; d_[opfer] = 1e9; k_ = int(np.argmin(d_)); opfer.append(k_)
+            self.ziv.append((nah[i, 0], nah[i, 1], tw(*nah[i]), math.atan2(nah[k_, 1] - nah[i, 1], nah[k_, 0] - nah[i, 0])))
+        self.opf = [(nah[k_, 0], nah[k_, 1], tw(*nah[k_]), self.ziv[j][3], j) for j, k_ in enumerate(opfer)]
+        self.pn = []                                                                                                                # die uebrigen Nahen: weichen spaeter zurueck
         for i, (x, y) in enumerate(nah):
-            if i not in ziv: innen.put(g, F[int(r.integers(0, 12))], x, y, zp, tw(x, y) + r.normal(0, 0.25))
-        self.m_prn = R.mesh(g); dunkel = (0.30, 0.27, 0.25); ga = Geo(); gb = Geo()
-        fa = KG.gewandfigur(1.76, (0.50, 0.44, 0.36), bart=(0.2, 0.16, 0.12), mantel=dunkel)
-        fb = KG.gewandfigur(1.76, (0.50, 0.44, 0.36), bart=(0.2, 0.16, 0.12), mantel=dunkel, arms=((0.1, 0.3), (2.6, 0.7))); hx, hy, hz = fb.hands[1]
-        innen.limb(fb, (hx, hy, hz - 0.10), (hx - 0.12, hy, hz + 0.72), 0.032, 0.065, (0.36, 0.25, 0.15), 8)                                   # der Knueppel
-        for j, (x, y) in enumerate(self.ziv):
-            k_ = int(np.argmin(np.where((np.hypot(nah[:, 0] - x, nah[:, 1] - y) > 0.3), np.hypot(nah[:, 0] - x, nah[:, 1] - y), 1e9))); w = math.atan2(nah[k_, 1] - y, nah[k_, 0] - x)
-            innen.put(ga, fa, x, y, zp, tw(x, y)); innen.put(gb, fb, x, y, zp, w)
-        self.m_zva = R.mesh(ga); self.m_zvb = R.mesh(gb)
-        g = Geo(); innen.put(g, self.pilatus(False), self.ter[0], self.ter[1], self.ter[2], 0.0); self.m_pil = R.mesh(g)
+            if i in zi or i in opfer: continue
+            d_ = math.hypot(x - zc[0], y - zc[1]); wa = math.atan2(y - zc[1], x - zc[0])
+            self.pn.append((x, y, tw(x, y) + r.normal(0, 0.25), wa, 0.3 + 2.6 * max(0.0, 1 - (d_ / 11.5) ** 2), 161.15 + 0.06 * d_ + 0.3 * r.random(), int(r.integers(0, 4)), bool(r.random() < 0.5)))
+        self.g_pn = [KG.Geher(Wt, (lambda ph_, i=i: mensch(i, walk=ph_)), n=10, steh=mensch(i)) for i in range(4)]; self.m_pnr = [R.mesh(mensch(i, ruf=True)) for i in range(4)]
+        self.m_opf = [R.mesh(mensch(j + 1)) for j in range(5)]; self.m_opl = [R.mesh(mensch(j + 1, liegend="bauch")) for j in range(5)]
+        dunkel = (0.30, 0.27, 0.25); self.zv_a = [0.1, 0.75, 1.4, 2.05, 2.7, 1.8, 0.9]; self.m_zv = []                                 # Soldat in Zivil: Arm mit Knueppel in 7 Stellungen
+        for a_ in self.zv_a:
+            fb = KG.gewandfigur(1.76, (0.50, 0.44, 0.36), bart=(0.2, 0.16, 0.12), mantel=dunkel, arms=((0.1, 0.3), (a_, 0.3 + 0.15 * a_))); hx, hy, hz = fb.hands[1]; ps_ = (2.7 - a_) * 0.75 - 0.16
+            if a_ > 0.4: innen.limb(fb, (hx - 0.10 * math.sin(ps_), hy, hz - 0.10 * math.cos(ps_)), (hx + 0.72 * math.sin(ps_), hy, hz + 0.72 * math.cos(ps_)), 0.032, 0.065, (0.36, 0.25, 0.15), 8)   # der Knueppel
+            self.m_zv.append(R.mesh(fb))
+        g = Geo(); innen.put(g, self.pilatus("steh"), self.ter[0], self.ter[1], self.ter[2], 0.0); self.m_pil = R.mesh(g)
 
     # ---------------------------------------------------------------------------------------------------
     def netz_alt(self, maske, mit_staenden=True):
@@ -198,13 +210,14 @@ class Szene:
             for dx in (-1.1, -0.4, 0.4, 1.1): Eo.kiste(g, x + dx - 0.22, y - 0.25, HOF + 0.8, x + dx + 0.22, y + 0.25, HOF + 1.0, (0.60, 0.50, 0.30))
         return self.R.mesh(g)
 
-    def menge_alt(self, p, r_nah, blick=None, n_max=44, ruf=0.0, gasse=None):
+    def menge_alt(self, p, r_nah, blick=None, n_max=44, ruf=0.0, gasse=None, frei=None):
         """Wie Welt.menge_um, aber mit der Menge von 4 v. Chr.; ruf = Anteil mit erhobener Faust; gasse = (P0, P1, breite) bleibt frei.
         Rueckgabe: (Netz fern, Netz nah, Kreis) fuer bild(menge=…); die Kopfpunkte der Nahen stehen danach in self.koepfe[id]."""
         va = self.va; d = np.hypot(va[:, 0] - p[0], va[:, 1] - p[1]); fern = d > r_nah; nah = ~fern
         if gasse is not None:
             a_, b_, br = gasse; ab = b_ - a_; L = np.linalg.norm(ab); u = np.clip(((va[:, 0] - a_[0]) * ab[0] + (va[:, 1] - a_[1]) * ab[1]) / L ** 2, 0, 1)
             frei = np.hypot(va[:, 0] - a_[0] - u * ab[0], va[:, 1] - a_[1] - u * ab[1]) < br; nah &= ~frei; fern &= ~frei
+        if frei is not None: fr = np.hypot(va[:, 0] - frei[0], va[:, 1] - frei[1]) < frei[2]; nah &= ~fr; fern &= ~fr
         idx = np.where(nah)[0]; idx = idx[np.argsort(d[idx])][:n_max]; r = np.random.default_rng(5); bl = p if blick is None else blick; g = Geo(); K = []
         F = [mensch(i) for i in range(6)]; Fr = [mensch(i, ruf=True) for i in range(6)]
         for i in idx:
@@ -221,26 +234,122 @@ class Szene:
         I = np.zeros((Wt.nr, 7), np.float32); I[:n] = np.concatenate([np.stack([x, y, z, rad], 1), gr], 1); m = R.instances(Wt.m_rk, I)
         R.draw(m, depth_only=True); R.ctx.depth_func = "<="; R.draw(m, alpha=0.62); R.ctx.depth_func = "<"
 
+    def bau_adler(self):
+        """Der Torbau (Schoene Pforte) hat im Modell ein Dach auf HOF+22, Ostkante bei x = 157,4. Drei Maenner stehen AUF dem Dach (zwei halten
+        die Seile), zwei haengen an den Seilen neben dem Adler und schlagen mit Aexten (Ant. 17.155: an Seilen herabgelassen, mit Aexten)."""
+        R = self.R; T = self.W.T; zt = HOF + 22.0; seil = (0.56, 0.47, 0.32); az_ = self.ad_ang; g = Geo(); yh = (-3.45, 3.45); zf = HOF + 16.7
+        for i, y in enumerate((yh[0], 0.0, yh[1])):
+            q = T.P(156.35, y); f = mensch(i * 2 + 2, ruf=True) if i == 1 else mensch(i * 2 + 2, haltend=True, lean=0.22)
+            innen.put(g, f, q[0], q[1], zt, az_)
+        self.m_adm = R.mesh(g); self.m_adh = []
+        for k in range(6):
+            g = Geo(); sw = 0.5 - 0.5 * math.cos(2 * math.pi * k / 6)                                  # 0 = ausgeholt, 1 = Schlag
+            for j, y in enumerate(yh):
+                s_ = sw if j == 0 else 1 - sw; f = mensch(j * 3, arms=((3.0, 0.15), (2.55 - 1.2 * s_, 0.85 - 0.5 * s_)), nod=-0.1)
+                hx, hy, hz = f.hands[1]; e = 1.35 - 1.25 * s_; dx, dz = math.cos(e), math.sin(e)             # Axt: Stiel und Blatt
+                innen.limb(f, (hx - 0.10 * dx, hy, hz - 0.10 * dz), (hx + 0.50 * dx, hy, hz + 0.50 * dz), 0.016, 0.016, (0.40, 0.29, 0.18), 6)
+                tx, tz = hx + 0.50 * dx, hz + 0.50 * dz; f.box((tx - 0.03, hy - 0.012, tz - 0.07), (tx + 0.13, hy + 0.012, tz + 0.07), (0.66, 0.66, 0.70), 0.2)
+                q = np.array(T.P(157.95, y)); qa = np.array(T.P(157.95, 0.0)); w = math.atan2(qa[1] - q[1], qa[0] - q[0]); M = innen.place(q[0], q[1], zf, w); innen.add(g, f, M)
+                h0 = (M @ np.array([*f.hands[0], 1.0]))[:3]; k0 = T.P(157.38, y); k1 = T.P(156.60, y)        # Seil: Hand – Dachkante – Haende des Mannes oben
+                innen.limb(g, h0, (k0[0], k0[1], zt + 0.03), 0.022, 0.022, seil, 6); innen.limb(g, (k0[0], k0[1], zt + 0.03), (k1[0], k1[1], zt + 1.05), 0.022, 0.022, seil, 6)
+                innen.limb(g, h0, (h0[0], h0[1], zf + 0.95), 0.022, 0.022, seil, 6)                           # um den Leib geknotet
+            self.m_adh.append(R.mesh(g))
+        # Lupe: nahe Figuren unten vor dem Tor (jenseits der Schranke), die hinaufschauen
+        q = T.P(181.0, 0.0); self.madl = self.menge_alt((q[0], q[1], HOF), 30.0, blick=self.ad, n_max=70, ruf=0.45)
+
+    def bau_rufer(self):
+        """Lupe 'JUSTICE!': zehn Rufer in zwei Reihen an der Stelle pj (der Kreis ist in der Menge freigehalten); die Faeuste gehen auf und ab (8 Phasen)."""
+        R = self.R; pj = self.pj; w0 = math.atan2(self.ad[1] - pj[1], self.ad[0] - pj[0]); c_, s_ = math.cos(w0), math.sin(w0); self.ruf_p = []; rr = np.random.default_rng(12)
+        for i in range(10):
+            lat = (i % 5 - 2) * 1.3 + (0.65 if i >= 5 else 0.0); vor = (1.5 if i < 5 else -0.4) + rr.uniform(-0.2, 0.2)
+            self.ruf_p.append((pj[0] + c_ * vor - s_ * lat, pj[1] + s_ * vor + c_ * lat, w0 + rr.normal(0, 0.14), i))
+        self.m_ruf = []
+        for k in range(8):
+            g = Geo()
+            for (x, y, w, i) in self.ruf_p:
+                u = math.sin(2 * math.pi * (k / 8 + 0.37 * i)); a = (2.45 + 0.40 * u, 0.55 - 0.30 * u); b = (2.45 - 0.40 * u, 0.55 + 0.30 * u)
+                arms = (a, b) if i % 3 == 0 else ((0.1, 0.3), a) if i % 2 else (a, (0.1, 0.3))
+                innen.put(g, mensch(i, arms=arms, nod=-0.14), x, y, HOF, w)
+            self.m_ruf.append(R.mesh(g))
+
+    def bau_tote(self):
+        """Etwa 3 000 Tote im Hof (Bell. 2.13): echte liegende Menschen an den Plaetzen der Menge, in der Reihenfolge des Sturms von Norden her.
+        Rund um die Lupenstelle ps liegen ausgearbeitete Figuren (dieselbe Stelle im Hauptbild)."""
+        Wt = self.W; R = self.R; va = self.va; ps = self.ps; rr = np.random.default_rng(8)
+        k = rr.choice(len(va), 3000, replace=False); k = k[np.argsort(self.va_pr[k])]; P = va[k] + rr.normal(0, 0.35, (len(k), 2))
+        self.lieg = Wt.liegende(P[np.hypot(P[:, 0] - ps[0], P[:, 1] - ps[1]) > 8.5], seed=4)
+        g = Geo(); pl = []
+        for i in range(60):
+            if len(pl) >= 17: break
+            dd = rr.uniform(0.8, 8.0); w = rr.uniform(0, 6.28); x = ps[0] + dd * math.cos(w); y = ps[1] + dd * math.sin(w)
+            if any(math.hypot(x - a_, y - b_) < 2.0 for a_, b_ in pl): continue
+            pl.append((x, y)); innen.put(g, mensch(len(pl), liegend=("ruecken", "seite", "bauch")[len(pl) % 3]), x, y, HOF + 0.01, rr.uniform(0, 6.28))
+        for i in range(9): dd = rr.uniform(2, 12); w = rr.uniform(0, 6.28); g.box((ps[0] + dd * math.cos(w) - 0.14, ps[1] + dd * math.sin(w) - 0.05, HOF), (ps[0] + dd * math.cos(w) + 0.14, ps[1] + dd * math.sin(w) + 0.05, HOF + 0.05), (0.42, 0.30, 0.20))   # verlorene Sandalen
+        f = soldat()
+        for (u_, v_, w_) in ((9.5, 3.0, 2.6), (10.0, -4.5, 3.4), (-6.0, 9.0, -1.2), (-10.5, -4.0, 0.4), (1.5, -11.5, 1.3)): innen.put(g, f, ps[0] + u_, ps[1] + v_, HOF, w_)
+        self.m_tot = R.mesh(g)
+
     def bau_feuer(self):
-        """Jericho, 4 v. Chr.: Scheiterhaufen aus der Ferne, Soldaten im Kreis, Zuschauer weit weg. Keine Menschen im Feuer zu sehen."""
-        R = self.R; c = self.fe = (7000.0, 0.0, 2600.0); g = Geo(); boden(g, c, (0.66, 0.57, 0.40), seed=2, huegel=(0.58, 0.48, 0.34)); rr = np.random.default_rng(4)
-        for k in range(5):                                                                            # Holzstoss, kreuzweise geschichtet
-            for j in range(5):
-                o_ = -1.8 + 0.9 * j; z0 = c[2] + 0.36 * k
-                if k % 2: g.box((c[0] - 2.1, c[1] + o_ - 0.17, z0), (c[0] + 2.1, c[1] + o_ + 0.17, z0 + 0.34), (0.30, 0.21, 0.13))
-                else: g.box((c[0] + o_ - 0.17, c[1] - 2.1, z0), (c[0] + o_ + 0.17, c[1] + 2.1, z0 + 0.34), (0.34, 0.24, 0.15))
-        a = np.linspace(0, 6.283, 30, endpoint=False); stadt.figuren(g, c[0] + 15 * np.cos(a), c[1] + 15 * np.sin(a), np.full(30, c[2]), rr, rot=True)
-        a = rr.uniform(2.2, 5.4, 170); d = rr.uniform(30, 52, 170); stadt.figuren(g, c[0] + d * np.cos(a), c[1] + d * np.sin(a), np.full(170, c[2]), rr)                  # Zuschauer, weit weg
-        n = 26; a = rr.uniform(0, 6.283, n); d = rr.uniform(48, 120, n); px = c[0] + d * np.cos(a); py = c[1] + d * np.sin(a); h = rr.uniform(6, 9, n); k_ = np.hypot(px - c[0] - 25, py - c[1] - 61) > 50; px, py, h = px[k_], py[k_], h[k_]; n = len(px)           # Palmen (Jericho, die Palmenstadt)
-        kisten(g, px, py, 0.16, 0.16, 0.0, np.full(n, c[2]), c[2] + h, (0.40, 0.31, 0.20)); stadt.kugeln(g, px, py, c[2] + h, np.full(n, 2.7), np.full(n, 1.0), np.array([0.26, 0.40, 0.20]), 9, 4)
-        g.box((c[0] - 150, c[1] + 95, c[2]), (c[0] + 40, c[1] + 110, c[2] + 9), (0.82, 0.76, 0.64)); g.box((c[0] - 60, c[1] + 92, c[2]), (c[0] - 30, c[1] + 112, c[2] + 14), (0.84, 0.78, 0.66))   # Mauern des Winterpalasts
+        """Jericho, 4 v. Chr. (Kulisse abseits des Modells, frei gebaut): Platz vor dem Winterpalast des Herodes in der Palmenoase, Scheiterhaufen,
+        Soldaten im Kreis, die Verurteilten bewacht daneben, Zuschauer weit weg. Aus der Vogelperspektive; keine Menschen im Feuer zu sehen.
+        Der Ort der Verbrennung ist nicht ueberliefert (das Verhoer fand in Jericho statt, Ant. 17.160 ff.) – im Bild gekennzeichnet."""
+        R = self.R; c = self.fe = (7000.0, 0.0, 2600.0); g = Geo(); boden(g, c, (0.70, 0.61, 0.43), r=1100.0, seed=2, huegel=(0.60, 0.50, 0.36)); rr = np.random.default_rng(4); cx, cy, cz = c
+        stein = (0.86, 0.80, 0.68); dach = (0.74, 0.67, 0.55); pfl = (0.76, 0.70, 0.58)
+        g.box((cx - 46, cy - 40, cz), (cx + 46, cy + 52, cz + 0.05), pfl)                                                            # gepflasterter Platz
+        for i in range(-5, 6):
+            for j in range(-5, 6):
+                if (i + j) % 2: g.box((cx + i * 8.0 - 3.9, cy + 6 + j * 8.0 - 3.9, cz + 0.05), (cx + i * 8.0 + 3.9, cy + 6 + j * 8.0 + 3.9, cz + 0.07), tuple(v * 0.955 for v in pfl))
+        g.box((cx - 5, cy - 420, cz), (cx + 5, cy - 40, cz + 0.04), (0.78, 0.70, 0.55))                                              # Strasse von Sueden
+        for k_ in range(40):                                                                                                         # Wadi (trockenes Bachbett) im Osten
+            y = cy - 420 + k_ * 24.0; x = cx + 150 + 38 * math.sin(k_ * 0.55); g.box((x - 11, y - 13, cz), (x + 11, y + 13, cz + 0.03), (0.80, 0.74, 0.62))
+        for (fx, fy, fw, fh) in ((-190, -150, 90, 70), (-190, -60, 90, 60), (-300, -100, 80, 120), (70, -200, 60, 90), (-120, -260, 110, 60)):   # Gaerten (Balsam, Datteln)
+            g.box((cx + fx, cy + fy, cz), (cx + fx + fw, cy + fy + fh, cz + 0.03), (0.44, 0.52, 0.28))
+            for q in np.arange(fx + 4, fx + fw, 6.0): g.box((cx + q, cy + fy + 1, cz + 0.03), (cx + q + 2.4, cy + fy + fh - 1, cz + 0.30), (0.33, 0.45, 0.24))
+        # Winterpalast im Norden: Fluegel um einen Gartenhof mit Becken, Saeulenhalle zum Platz, Turm
+        py = cy + 58
+        def bau(x0, y0, x1, y1, h, col=stein):
+            g.box((cx + x0, py + y0, cz), (cx + x1, py + y1, cz + h), col); g.box((cx + x0 - 0.5, py + y0 - 0.5, cz + h), (cx + x1 + 0.5, py + y1 + 0.5, cz + h + 0.7), dach)
+        bau(-90, 0, 70, 12, 9); bau(-90, 12, -74, 80, 9); bau(54, 12, 70, 80, 9); bau(-90, 80, 70, 94, 11); bau(-112, 20, -90, 60, 13); bau(70, 30, 110, 62, 8); bau(-14, -6, 14, 0, 12)
+        g.box((cx - 74, py + 12, cz), (cx + 54, py + 80, cz + 0.06), (0.42, 0.50, 0.28)); g.box((cx - 40, py + 34, cz + 0.06), (cx + 22, py + 58, cz + 0.5), stein); g.box((cx - 38.5, py + 35.5, cz + 0.5), (cx + 20.5, py + 56.5, cz + 0.56), (0.22, 0.42, 0.50), 0.05)
+        xs = np.arange(-86, 68, 5.0); xs = xs[np.abs(xs + 0.0) > 15]; kisten(g, cx + xs, np.full(len(xs), py - 5.0), 0.45, 0.45, 0.0, np.full(len(xs), cz), np.full(len(xs), cz + 6.0), stein)   # Saeulenhalle
+        for sg in (-1, 1): g.box((cx + sg * 16 if sg > 0 else cx - 90, py - 6.2, cz + 6.0), (cx + 70 if sg > 0 else cx - 16, py + 0.5, cz + 6.8), dach)
+        n = 40; zx = cx + rr.uniform(-72, 52, n); zy = py + rr.uniform(14, 78, n); k_ = ~((zx > cx - 43) & (zx < cx + 25) & (zy > py + 31) & (zy < py + 61)); zx, zy = zx[k_], zy[k_]
+        stadt.kugeln(g, zx, zy, np.full(len(zx), cz + 3.2), np.full(len(zx), 1.1), np.full(len(zx), 3.6), np.array([0.20, 0.33, 0.20]), 8, 5)
+        # Holzstoss, kreuzweise geschichtet (6 x 6 m)
+        for k in range(7):
+            for j in range(7):
+                o_ = -2.7 + 0.9 * j; z0 = cz + 0.36 * k
+                if k % 2: g.box((cx - 3.0, cy + o_ - 0.17, z0), (cx + 3.0, cy + o_ + 0.17, z0 + 0.34), (0.30, 0.21, 0.13))
+                else: g.box((cx + o_ - 0.17, cy - 3.0, z0), (cx + o_ + 0.17, cy + 3.0, z0 + 0.34), (0.34, 0.24, 0.15))
+        a = np.linspace(0, 6.283, 44, endpoint=False); stadt.figuren(g, cx + 14 * np.cos(a), cy + 14 * np.sin(a), np.full(44, cz), rr, rot=True)               # Soldaten im Kreis
+        vx = cx - 9.0 + rr.uniform(-1.6, 1.6, 14); vy = cy - 6.5 + rr.uniform(-1.6, 1.6, 14); kisten(g, vx, vy, 0.26, 0.19, rr.uniform(0, 6.28, 14), np.full(14, cz), np.full(14, cz + 1.5), (0.90, 0.88, 0.80))   # die Verurteilten (helle Gewaender)
+        a = np.linspace(0, 6.283, 8, endpoint=False); stadt.figuren(g, cx - 9.0 + 3.4 * np.cos(a), cy - 6.5 + 3.4 * np.sin(a), np.full(8, cz), rr, rot=True)
+        m = 520; a = rr.uniform(2.6, 6.6, m); d = rr.uniform(24, 44, m) + rr.exponential(5.0, m); zx = cx + d * np.cos(a); zy = cy + d * np.sin(a); k_ = (np.abs(zx - cx) < 45) & (zy > cy - 39) & (zy < cy + 50)
+        stadt.figuren(g, zx[k_], zy[k_], np.full(int(k_.sum()), cz), rr)                                                               # Zuschauer, weit weg
+        # Palmenhaine (Jericho, "die Palmenstadt"): Reihen mit Luecken
+        U, V = np.meshgrid(np.arange(-560, 560, 13.0), np.arange(-520, 520, 13.0)); px = cx + U.ravel() + rr.normal(0, 2.2, U.size); py_ = cy + V.ravel() + rr.normal(0, 2.2, U.size)
+        dx, dy = px - cx, py_ - cy; k_ = (rr.random(U.size) < 0.62) & ~((np.abs(dx) < 58) & (dy > -52) & (dy < 64)) & ~((dx > -125) & (dx < 122) & (dy > 46) & (dy < 162)) & ~((np.abs(dx) < 9) & (dy < -40))
+        k_ &= np.abs(dx - 150 - 38 * np.sin((dy + 420) / 24.0 * 0.55)) > 16; k_ &= (np.sin(dx * 0.011 + 1.0) + np.sin(dy * 0.013)) > -0.9
+        for (fx, fy, fw, fh) in ((-190, -150, 90, 70), (-190, -60, 90, 60), (-300, -100, 80, 120), (70, -200, 60, 90), (-120, -260, 110, 60)): k_ &= ~((dx > fx - 3) & (dx < fx + fw + 3) & (dy > fy - 3) & (dy < fy + fh + 3))
+        px, py_ = px[k_], py_[k_]; n = len(px); h = rr.uniform(7, 11, n)
+        kisten(g, px, py_, 0.20, 0.20, 0.0, np.full(n, cz), cz + h, (0.42, 0.33, 0.22)); stadt.kugeln(g, px, py_, cz + h, np.full(n, 3.0), np.full(n, 1.0), np.array([0.27, 0.42, 0.20]), 9, 4)
+        stadt.kugeln(g, px, py_, cz + h + 0.5, np.full(n, 1.5), np.full(n, 1.1), np.array([0.33, 0.48, 0.23]), 7, 4)
         self.m_fe = R.mesh(g); self.m_fl = []
         for v_ in range(4):
             g = Geo(); r2 = np.random.default_rng(20 + v_)
-            for k in range(16):
-                x, y = r2.uniform(-1.6, 1.6, 2); h = r2.uniform(2.0, 5.2) * (1 - 0.18 * math.hypot(x, y)); col = [(1.0, 0.45, 0.10), (1.0, 0.62, 0.16), (1.0, 0.80, 0.30)][k % 3]
-                innen.add(g, Geo().sphere((0, 0, 0), 1.0, col, 3.2, 10, 6), innen.tr(c[0] + x, c[1] + y, c[2] + 1.6 + h / 2) @ innen.sc(0.55, 0.55, h / 2))
+            for k in range(26):
+                x, y = r2.uniform(-2.5, 2.5, 2); h = r2.uniform(2.5, 6.5) * (1 - 0.14 * math.hypot(x, y)); col = [(1.0, 0.45, 0.10), (1.0, 0.62, 0.16), (1.0, 0.80, 0.30)][k % 3]
+                innen.add(g, Geo().sphere((0, 0, 0), 1.0, col, 3.2, 10, 6), innen.tr(cx + x, cy + y, cz + 2.3 + h / 2) @ innen.sc(0.7, 0.7, h / 2))
             self.m_fl.append(R.mesh(g))
+
+    def jericho(self, t, ta):
+        """Ganzes Bild aus der Vogelperspektive ueber dem Platz in Jericho (wird VOR dem Hauptbild gerendert und weich darueber geblendet)."""
+        Wt = self.W; R = self.R; c = self.fe; u = ramp(ta, 95.7, 98.4)
+        cam = Cam((c[0] - 4.0, c[1] + 20.0, c[2]), 182.0 - 16.0 * u, 338.0 + 5.0 * u, 35.0, 36.0)
+        hell = Wt.bild(cam, t, volk=False, kaiphas=False, wege=False); hell(1.0); R.draw(self.m_fe)
+        R.draw(self.m_fl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0)); R.draw(self.m_fl[int(ta * 9 + 2) % 4], M=innen.place(c[0], c[1], c[2] + 0.2, 1.3) @ innen.sc(0.8, 0.8, 0.75) @ innen.tr(-c[0], -c[1], -c[2]))
+        self.rauchsaeule(c, t, n=90, hoch=70.0)
+        return Image.fromarray(R.end(None, bloom=0.5, thr=1.0, vig=0.35)), cam
 
     def bau_marsch(self):
         """Die Legionen auf dem Marsch nach Sueden (Kuestenstrasse; Landschaft frei gebaut)."""
@@ -252,21 +361,25 @@ class Szene:
 
     def bau_josephus(self):
         """Josephus schreibt (Rom, um 75–94 n. Chr.). Zimmer und Geraet frei gestaltet."""
-        R = self.R; c = self.jo = (-7000.0, 0.0, 2600.0); g = Geo(); boden(g, (c[0], c[1], c[2] - 0.4), (0.50, 0.44, 0.34), seed=7)
-        innen.put(g, innen.room(w=4.6, d=3.8, h=2.7, wall=(0.78, 0.70, 0.56), floor=(0.58, 0.44, 0.32), open_=("s", "e"), pattern=None), *c)
+        R = self.R; c = self.jo = (-7000.0, 0.0, 2600.0); g = Geo(); boden(g, (c[0], c[1], c[2] - 0.7), (0.50, 0.44, 0.34), seed=7)
+        rm = innen.raum(w=4.6, d=3.8, h=2.8, wand=(0.80, 0.72, 0.58), boden=(0.62, 0.50, 0.38), offen=("s", "e"), fenster=[("n", 3.25, 0.7, 1.15, 2.0)], nischen=[("w", 1.2, 0.55, 1.05, 1.65)], platte=0.55)
+        innen.put(g, rm, *c)
+        if rm.nischen: nx, ny, nz = rm.nischen[0]; innen.put(g, innen.oellampe(), c[0] + nx, c[1] + ny, c[2] + nz, 0.0)
+        innen.put(g, innen.rug(2.2, 1.5, (0.52, 0.22, 0.17)), c[0] + 2.2, c[1] + 1.6, c[2] + 0.004)
         holz = (0.42, 0.29, 0.18); innen.put(g, innen.table(w=1.5, d=0.8, h=0.74, col=holz), c[0] + 2.2, c[1] + 1.85, c[2])
         g.box((c[0] + 1.98, c[1] + 2.40, c[2]), (c[0] + 2.42, c[1] + 2.80, c[2] + 0.44), holz); g.box((c[0] + 1.96, c[1] + 2.38, c[2] + 0.44), (c[0] + 2.44, c[1] + 2.82, c[2] + 0.50), (0.60, 0.22, 0.18))   # Hocker mit Kissen
         zt = c[2] + 0.74; g.box((c[0] + 1.86, c[1] + 1.75, zt), (c[0] + 2.50, c[1] + 2.05, zt + 0.006), (0.90, 0.85, 0.70), 0.12)                      # die Rolle, an der er schreibt
         for x_ in (1.84, 2.52): innen.limb(g, (c[0] + x_, c[1] + 1.72, zt + 0.03), (c[0] + x_, c[1] + 2.08, zt + 0.03), 0.03, 0.03, (0.86, 0.80, 0.64), 10)
         tf = Geo(); tf.revolve([(1e-4, 0.0), (0.04, 0.0), (0.05, 0.035), (0.03, 0.06), (0.02, 0.06)], 12, (0.14, 0.12, 0.12)); innen.put(g, tf, c[0] + 1.72, c[1] + 1.83, zt)             # Tintenfass
-        lp = Geo(); lp.revolve([(1e-4, 0.0), (0.05, 0.0), (0.075, 0.025), (0.05, 0.05), (1e-4, 0.05)], 14, (0.62, 0.40, 0.26)); innen.put(g, lp, c[0] + 2.74, c[1] + 1.65, zt)             # Oellampe
-        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (1.0, 0.78, 0.36), 4.0, 8, 6), innen.tr(c[0] + 2.68, c[1] + 1.65, zt + 0.085) @ innen.sc(0.014, 0.014, 0.035))
+        innen.put(g, innen.oellampe(), c[0] + 2.74, c[1] + 1.65, zt, 2.6)
         for k in range(3):                                                                            # Regal mit Buchrollen an der Nordwand
-            z_ = c[2] + 0.9 + 0.48 * k; g.box((c[0] + 0.5, c[1] + 3.5, z_), (c[0] + 2.0, c[1] + 3.8, z_ + 0.04), holz)
-            for j in range(9): innen.limb(g, (c[0] + 0.6 + 0.155 * j, c[1] + 3.5, z_ + 0.09 + 0.02 * ((j + k) % 2)), (c[0] + 0.6 + 0.155 * j, c[1] + 3.78, z_ + 0.09 + 0.02 * ((j + k) % 2)), 0.045, 0.045, (0.84, 0.76, 0.58) if (j + k) % 3 else (0.66, 0.34, 0.24), 10)
-        for x_ in (0.5, 2.0): g.box((c[0] + x_ - 0.03, c[1] + 3.5, c[2]), (c[0] + x_ + 0.03, c[1] + 3.8, c[2] + 2.0), holz)
+            z_ = c[2] + 0.9 + 0.48 * k; g.box((c[0] + 0.5, c[1] + 3.45, z_), (c[0] + 2.0, c[1] + 3.75, z_ + 0.04), holz)
+            for j in range(9): innen.limb(g, (c[0] + 0.6 + 0.155 * j, c[1] + 3.46, z_ + 0.09 + 0.02 * ((j + k) % 2)), (c[0] + 0.6 + 0.155 * j, c[1] + 3.73, z_ + 0.09 + 0.02 * ((j + k) % 2)), 0.045, 0.045, (0.84, 0.76, 0.58) if (j + k) % 3 else (0.66, 0.34, 0.24), 10)
+        for x_ in (0.5, 2.0): g.box((c[0] + x_ - 0.03, c[1] + 3.45, c[2]), (c[0] + x_ + 0.03, c[1] + 3.75, c[2] + 2.0), holz)
         kb = Geo(); kb.revolve([(0.16, 0.0), (0.20, 0.25), (0.17, 0.42), (0.15, 0.42), (0.17, 0.25), (0.14, 0.02)], 14, (0.55, 0.42, 0.26)); innen.put(g, kb, c[0] + 3.7, c[1] + 3.2, c[2])   # Korb mit Rollen
         for j in range(5): innen.limb(g, (c[0] + 3.62 + 0.04 * j, c[1] + 3.16 + 0.03 * (j % 2), c[2] + 0.1), (c[0] + 3.58 + 0.06 * j, c[1] + 3.2, c[2] + 0.72), 0.04, 0.04, (0.86, 0.80, 0.64), 8)
+        g.box((c[0] + 0.25, c[1] + 0.5, c[2]), (c[0] + 0.85, c[1] + 1.7, c[2] + 0.5), (0.36, 0.25, 0.16)); g.box((c[0] + 0.23, c[1] + 0.48, c[2] + 0.5), (c[0] + 0.87, c[1] + 1.72, c[2] + 0.56), (0.30, 0.20, 0.13))   # Truhe
+        innen.put(g, innen.krug(0.62), c[0] + 0.55, c[1] + 2.5, c[2])
         self.m_jo = R.mesh(g); self.m_jf = []
         for k in range(4):                                                                            # die Hand wandert ueber die Zeile
             f = KG.gewandfigur(1.70, (0.80, 0.74, 0.62), bart=(0.62, 0.60, 0.56), haar=(0.50, 0.48, 0.45), sitz=0.50, lean=0.16, nod=0.32,
@@ -274,49 +387,69 @@ class Szene:
             hx, hy, hz = f.hands[1]; innen.limb(f, (hx + 0.03, hy, hz - 0.05), (hx - 0.03, hy - 0.02, hz + 0.12), 0.006, 0.008, (0.30, 0.22, 0.14), 6)   # Schreibrohr
             g = Geo(); innen.put(g, f, c[0] + 2.2, c[1] + 2.6, c[2], -math.pi / 2); self.m_jf.append(R.mesh(g))
 
-    def pilatus(self, sitzt=True):
-        """Pilatus (Ritterstand): weisse Tunika mit zwei schmalen Purpurstreifen, Mantel ueber der linken Schulter; bartlos, kurzes Haar."""
-        weiss = (0.94, 0.93, 0.88); purpur = (0.42, 0.10, 0.36); mantel = (0.56, 0.13, 0.10)
-        if sitzt:
-            f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), sitz=0.48, lean=-0.10, reach=(None, (0.50, -0.30, 0.80)))
-            for k in (-1, 1): innen.limb(f, (0.075, k * 0.075, 1.04), (0.145, k * 0.08, 0.60), 0.017, 0.017, purpur, 6)
-            innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.02, 0.17, 1.05) @ innen.sc(0.13, 0.12, 0.09)); innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.13, 0.10, 0.80) @ innen.sc(0.05, 0.17, 0.30))
-        else:
-            f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)))
-            for k in (-1, 1): innen.limb(f, (0.118, k * 0.07, 1.36), (0.150, k * 0.08, 1.02), 0.012, 0.012, purpur, 6); innen.limb(f, (0.150, k * 0.08, 1.02), (0.232, k * 0.10, 0.10), 0.012, 0.012, purpur, 6)
-            innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.02, 0.17, 1.44) @ innen.sc(0.13, 0.12, 0.09)); innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.15, 0.08, 0.95) @ innen.sc(0.06, 0.20, 0.52))
+    def pilatus(self, pose="gelagert"):
+        """Pilatus (Ritterstand): weisse Tunika mit zwei schmalen Purpurstreifen (angustus clavus); bartlos, kurzes Haar. pose: "gelagert" | "steh"."""
+        weiss = (0.94, 0.93, 0.88); purpur = (0.45, 0.10, 0.38); mantel = (0.56, 0.13, 0.10); orig = innen.figur
+        def fig(**kw):                                                           # die Streifen sitzen am Rumpf (vor der Lage im Raum angebracht)
+            g = orig(**kw); s_ = kw.get("h", 1.75) / 1.75
+            for k in (-1, 1):
+                P = [(g.T @ np.array([x_ * s_, k * y_ * s_, z_ * s_, 1.0]))[:3] for (x_, y_, z_) in ((0.118, 0.060, 0.55), (0.142, 0.068, 0.40), (0.148, 0.074, 0.22), (0.150, 0.078, 0.10))]
+                for a_, b_ in zip(P, P[1:]): innen.limb(g, a_, b_, 0.014, 0.014, purpur, 6)
+            return g
+        innen.figur = fig
+        try:
+            if pose == "gelagert": f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=True, saum=purpur, arms=(None, (0.75, 1.25)))
+            else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
+        finally: innen.figur = orig
         return f
 
     def bau_pilatus(self):
-        """Pilatus im Palast des Herodes: Saeulengang am Garten, Tisch mit Trauben. Einrichtung frei gestaltet."""
-        R = self.R; c = self.pi = (-7000.0, 4000.0, 2600.0); g = Geo(); boden(g, (c[0], c[1], c[2] - 0.6), (0.36, 0.44, 0.26), seed=9, huegel=(0.40, 0.44, 0.28)); marm = (0.90, 0.87, 0.80)
-        g.box((c[0] - 6, c[1] - 4, c[2] - 0.6), (c[0] + 6, c[1] + 4.5, c[2]), (0.80, 0.76, 0.68))
-        for i in range(-6, 6):                                                                        # Plattenboden im Wechsel
-            for j in range(-4, 4):
-                if (i + j) % 2: g.box((c[0] + i + 0.02, c[1] + j + 0.02, c[2]), (c[0] + i + 0.98, c[1] + j + 0.98, c[2] + 0.006), (0.62, 0.36, 0.30))
-        g.box((c[0] - 6, c[1] + 4.0, c[2]), (c[0] + 6, c[1] + 4.5, c[2] + 4.2), (0.72, 0.30, 0.22)); g.box((c[0] - 6, c[1] + 3.96, c[2]), (c[0] + 6, c[1] + 4.0, c[2] + 1.0), (0.24, 0.20, 0.20))   # rote Wand mit dunklem Sockel
-        g.box((c[0] - 6.5, c[1] - 4, c[2]), (c[0] - 6, c[1] + 4.5, c[2] + 4.2), (0.86, 0.80, 0.66))
-        sl = Geo(); sl.revolve([(0.30, 0.0), (0.30, 0.12), (0.22, 0.16), (0.20, 3.5), (0.28, 3.56), (0.30, 3.8)], 18, marm)
-        for x_ in (-5.2, -2.6, 0.0, 2.6, 5.2): innen.put(g, sl, c[0] + x_, c[1] + 2.9, c[2])
-        g.box((c[0] - 6, c[1] + 2.5, c[2] + 3.8), (c[0] + 6, c[1] + 4.5, c[2] + 4.3), marm)
-        for x_ in (-5.6, 5.6):                                                                        # Kuebel mit Lorbeer
-            t_ = Geo(); t_.revolve([(0.22, 0.0), (0.30, 0.5), (0.27, 0.5)], 14, (0.62, 0.38, 0.26)); innen.put(g, t_, c[0] + x_, c[1] - 2.6, c[2]); stadt.kugeln(g, np.array([c[0] + x_]), np.array([c[1] - 2.6]), np.array([c[2] + 1.15]), np.array([0.5]), np.array([0.7]), np.array([0.22, 0.36, 0.20]), 10, 5)
-        rr = np.random.default_rng(3); n = 30; x = c[0] + rr.uniform(-40, 40, n); y = c[1] - rr.uniform(9, 60, n)                                      # Garten: Zypressen, Becken
-        stadt.kugeln(g, x, y, np.full(n, c[2] + 2.6), np.full(n, 1.0), np.full(n, 3.4), np.array([0.20, 0.32, 0.20]), 8, 5); g.box((c[0] - 5, c[1] - 14, c[2] - 0.55), (c[0] + 5, c[1] - 7, c[2] - 0.5), (0.30, 0.46, 0.56), 0.1)
-        # Sessel, Tisch, Schale mit Trauben, Krug, Becher
-        px, py = c[0] - 0.3, c[1] + 0.4; holz = (0.40, 0.27, 0.16)
-        g.box((px - 0.36, py - 0.30, c[2]), (px + 0.22, py + 0.30, c[2] + 0.42), holz); g.box((px - 0.36, py - 0.30, c[2] + 0.42), (px + 0.22, py + 0.30, c[2] + 0.48), (0.50, 0.14, 0.12)); g.box((px - 0.44, py - 0.30, c[2]), (px - 0.36, py + 0.30, c[2] + 1.02), holz)
-        tb = Geo(); tb.revolve([(0.24, 0.0), (0.06, 0.04), (0.05, 0.62), (0.42, 0.66), (0.42, 0.70), (1e-4, 0.70)], 24, marm); tx, ty = px + 0.72, py - 0.42; innen.put(g, tb, tx, ty, c[2])
-        sc_ = Geo(); sc_.revolve([(0.07, 0.0), (0.10, 0.02), (0.22, 0.09), (0.21, 0.10), (0.09, 0.035), (1e-4, 0.03)], 20, (0.80, 0.62, 0.26), 0.2); innen.put(g, sc_, tx - 0.05, ty + 0.05, c[2] + 0.70)
-        for k in range(26):                                                                           # Trauben
-            a = rr.uniform(0, 6.283); d = rr.uniform(0, 0.13); z_ = c[2] + 0.775 + rr.uniform(0, 0.07) * (1 - d / 0.13)
-            g.sphere((tx - 0.05 + d * math.cos(a), ty + 0.05 + d * math.sin(a), z_), 0.028, (0.36, 0.12, 0.40) if k % 4 else (0.50, 0.62, 0.24), 0.0, 8, 5)
-        kr = Geo(); kr.revolve(innen._chaikin([(0.05, 0.0), (0.10, 0.08), (0.09, 0.20), (0.035, 0.27), (0.045, 0.32)], 1), 16, (0.70, 0.70, 0.74)); innen.put(g, kr, tx + 0.20, ty - 0.16, c[2] + 0.70)
-        be = Geo(); be.revolve([(0.025, 0.0), (0.012, 0.04), (0.04, 0.09), (0.045, 0.13)], 12, (0.80, 0.62, 0.26), 0.2); innen.put(g, be, tx - 0.24, ty - 0.20, c[2] + 0.70)
-        innen.put(g, self.pilatus(True), px, py, c[2], -0.35)
-        d_ = KG.gewandfigur(1.66, (0.62, 0.56, 0.44), bart=None, haar=(0.14, 0.11, 0.09), arms=((1.2, 0.9), (1.2, 0.9))); hx, hy, hz = d_.hands[1]                 # Diener mit Krug
-        k2 = Geo(); k2.revolve(innen._chaikin([(0.05, 0.0), (0.11, 0.09), (0.10, 0.22), (0.04, 0.30), (0.05, 0.35)], 1), 14, (0.66, 0.42, 0.28)); innen.add(d_, k2, innen.tr(hx + 0.02, 0.0, hz - 0.10))
-        innen.put(g, d_, px + 1.15, py + 1.55, c[2], math.pi + 0.9)
+        """Pilatus speist im Palast des Herodes: Speisesaal (Triclinium) mit drei Liegen um die gedeckte Tafel, Saeulen zum Garten, Diener, Musikant.
+        Einrichtung, Gaeste und Saal frei gestaltet (die Frau des Pilatus ist nur in Mt 27,19 erwaehnt)."""
+        R = self.R; c = self.pi = (-7000.0, 4000.0, 2600.0); cx, cy, cz = c; g = Geo(); boden(g, (cx, cy, cz - 0.75), (0.38, 0.47, 0.27), seed=9, huegel=(0.40, 0.44, 0.28)); marm = (0.90, 0.87, 0.80)
+        w_, d_, h_ = 11.0, 7.6, 4.3; x0, y0 = cx - 5.5, cy - 3.6; rot = (0.70, 0.26, 0.19)
+        rm = innen.raum(w=w_, d=d_, h=h_, wand=rot, boden=(0.86, 0.83, 0.76), offen=("s", "e", "w"), nischen=[("n", 1.6, 0.7, 1.35, 2.35), ("n", 9.4, 0.7, 1.35, 2.35)], platte=0.92, sockel=0.7)
+        innen.put(g, rm, x0, y0, cz); yn = y0 + d_
+        g.box((x0 - 0.3, yn - 0.03, cz), (x0 + w_ + 0.3, yn + 0.05, cz + 0.95), (0.20, 0.17, 0.17))                                    # dunkler Sockel, davor: gemalte Felder
+        for (a_, b_) in ((2.4, 4.6), (4.9, 6.1), (6.4, 8.6)):
+            for (p0, p1) in (((a_, 1.25), (b_, 1.31)), ((a_, 3.25), (b_, 3.31)), ((a_, 1.25), (a_ + 0.06, 3.31)), ((b_ - 0.06, 1.25), (b_, 3.31))):
+                g.box((x0 + p0[0], yn - 0.014, cz + p0[1]), (x0 + p1[0], yn + 0.05, cz + p1[1]), (0.90, 0.74, 0.36))
+        g.box((x0 + 5.2, yn - 0.02, cz + 1.9), (x0 + 5.8, yn + 0.05, cz + 2.7), (0.20, 0.34, 0.30))
+        for nz_ in rm.nischen: innen.put(g, innen.krug(0.46, col=innen.BRONZE), x0 + nz_[0], y0 + nz_[1], cz + nz_[2])
+        sl = innen.saeule(h=3.9, r=0.25, col=marm)                                                                                     # Saeulen zum Garten (Westen) und an der Nordwand
+        for i in range(5): innen.put(g, sl, x0 + 0.05, y0 + 0.45 + i * 1.72, cz)
+        g.box((x0 - 0.33, y0 + 0.05, cz + 3.9), (x0 + 0.43, yn + 0.3, cz + 4.35), marm)
+        # Garten im Westen: Becken, Hecken, Zypressen, Blumen
+        rr = np.random.default_rng(3); g.box((x0 - 15, cy - 2.2, cz - 0.7), (x0 - 3.2, cy + 2.6, cz - 0.28), marm); g.box((x0 - 14.6, cy - 1.8, cz - 0.28), (x0 - 3.6, cy + 2.2, cz - 0.24), (0.24, 0.44, 0.52), 0.06)
+        for yy in (cy - 4.0, cy + 4.4): g.box((x0 - 16, yy - 0.4, cz - 0.75), (x0 - 2.5, yy + 0.4, cz + 0.1), (0.24, 0.38, 0.22))
+        n = 36; x = x0 - rr.uniform(3, 46, n); y = cy + rr.choice([-1, 1], n) * rr.uniform(5.5, 30, n); stadt.kugeln(g, x, y, np.full(n, cz + 2.4), np.full(n, 1.0), np.full(n, 3.5), np.array([0.20, 0.32, 0.20]), 8, 5)
+        n = 60; x = x0 - rr.uniform(2.2, 16, n); y = cy + rr.choice([-1, 1], n) * rr.uniform(2.9, 3.5, n); stadt.kugeln(g, x, y, np.full(n, cz - 0.55), np.full(n, 0.18), np.full(n, 0.18), np.array([0.80, 0.30, 0.34]), 6, 4)
+        g.box((x0 - 60, cy - 34, cz - 0.75), (x0 - 46, cy + 34, cz + 6.0), (0.86, 0.80, 0.68))                                         # Fluegel des Palasts jenseits des Gartens
+        # Triclinium: drei Liegen im U um die Tafel, offen zum Betrachter
+        K = innen.kline(l=2.15, b=0.86, h=0.44); hk = 0.44; tx, ty = cx - 0.1, cy + 0.35
+        def liege(x, y, ang, fig, pol=None):
+            M = innen.place(x, y, cz, ang); innen.add(g, K if pol is None else innen.kline(l=2.15, b=0.86, h=0.44, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.10, 0.0, hk))
+        liege(tx - 1.72, ty - 0.1, math.pi / 2, self.pilatus("gelagert"), pol=(0.46, 0.12, 0.36))
+        liege(tx + 0.25, ty + 1.78, 0.0, KG.gewandfigur(1.62, (0.62, 0.50, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=True, saum=(0.86, 0.70, 0.30)))
+        liege(tx + 0.35, ty - 1.86, math.pi, KG.gewandfigur(1.78, (0.66, 0.16, 0.12), bart=None, haar=(0.22, 0.17, 0.12), gelagert=True, saum=(0.86, 0.70, 0.30)))
+        innen.put(g, innen.festtafel(dm=1.42, h=0.46, reich=True, seed=4), tx, ty, cz)
+        innen.put(g, innen.rug(4.6, 4.4, (0.50, 0.20, 0.16)), tx, ty, cz + 0.004)
+        # Anrichte an der Nordwand: noch mehr Schuesseln, Kruege, Amphoren
+        ax, ay = cx + 3.3, yn - 0.75; innen.put(g, innen.tisch_niedrig(dm=1.9, h=0.62, rund=False, bronze=True), ax, ay, cz)
+        for i, (was, dx) in enumerate((("fleisch", -0.66), ("feigen", -0.22), ("trauben", 0.22), ("brot", 0.66))): innen.put(g, innen.schale(0.17, was, seed=30 + i), ax + dx, ay, cz + 0.62)
+        for i, dx in enumerate((-0.45, 0.0, 0.45)): innen.put(g, innen.krug(0.30, col=innen.BRONZE if i == 1 else innen.TON), ax + dx, ay + 0.36, cz + 0.62, 0.7 * i)
+        for i, (dx, dy) in enumerate(((1.5, 0.1), (1.95, -0.25), (1.6, -0.6))): innen.put(g, innen.krug(0.85 + 0.08 * i), ax + dx, ay + dy, cz, 1.1 * i)
+        for (lx, ly) in ((x0 + 1.2, yn - 0.9), (cx + 5.0, cy - 2.6)): innen.put(g, innen.lampenstaender(1.45), lx, ly, cz)
+        # Diener mit Weinkrug, Diener mit Platte, Musikant mit Leier
+        d1 = KG.gewandfigur(1.66, (0.72, 0.66, 0.52), bart=None, haar=(0.14, 0.11, 0.09), haltend="r", guertel=(0.40, 0.30, 0.20)); innen.add(d1, innen.krug(0.32), innen.tr(d1.halt[0] + 0.02, d1.halt[1], d1.halt[2] - 0.16))
+        innen.put(g, d1, tx - 1.55, ty + 1.75, cz, -0.75)
+        d2 = KG.gewandfigur(1.70, (0.64, 0.60, 0.50), bart=None, haar=(0.20, 0.15, 0.11), haltend=True, guertel=(0.40, 0.30, 0.20)); innen.add(d2, innen.schale(0.22, "fleisch", seed=41, col=innen.BRONZE), innen.tr(d2.halt[0] + 0.06, d2.halt[1], d2.halt[2] + 0.02))
+        innen.put(g, d2, cx + 2.35, cy + 2.2, cz, math.pi + 0.55)
+        mu = KG.gewandfigur(1.64, (0.50, 0.58, 0.62), bart=None, haar=(0.16, 0.12, 0.10), haarstil="nacken", sitz=0.44, haltend=True); hx, hy, hz = mu.halt
+        for k in (-1, 1): innen.limb(mu, (hx + 0.05, hy + k * 0.06, hz - 0.12), (hx + 0.07, hy + k * 0.16, hz + 0.34), 0.016, 0.012, (0.46, 0.30, 0.16), 6)
+        innen.limb(mu, (hx + 0.07, hy - 0.17, hz + 0.32), (hx + 0.07, hy + 0.17, hz + 0.32), 0.012, 0.012, (0.46, 0.30, 0.16), 6); innen.add(mu, Geo().sphere((0, 0, 0), 1.0, (0.50, 0.33, 0.18), 0.0, 12, 8), innen.tr(hx + 0.05, hy, hz - 0.12) @ innen.sc(0.07, 0.13, 0.10))
+        for k in range(5): innen.limb(mu, (hx + 0.075, hy - 0.08 + 0.04 * k, hz - 0.06), (hx + 0.075, hy - 0.10 + 0.05 * k, hz + 0.32), 0.003, 0.003, (0.92, 0.88, 0.74), 4)
+        mx, my = x0 + 2.2, yn - 1.5; g.box((mx - 0.24, my - 0.22, cz), (mx + 0.20, my + 0.22, cz + 0.44), (0.40, 0.27, 0.16)); innen.put(g, mu, mx, my, cz, -0.95)
         self.m_pi = R.mesh(g)
 
     # ---------------------------------------------------------------------------------------------------
@@ -363,8 +496,25 @@ class Szene:
         o.text((96, 1000), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC  ·  4 BC, AFTER JOSEPHUS, ANTIQUITIES 17.286–295", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
         return ka
 
+    def sonne(self, ta):
+        """Zeitraffer 86,3–90,3: sechs Tage laufen rueckwaerts (die Sonne zieht von Osten zurueck unter den Horizont, kommt im Westen wieder herauf …).
+        Je schneller die Tage laufen, desto flacher der Bogen (die Sonne taucht nur noch an den Horizont) – so flackert das Licht nicht.
+        Rueckgabe: ((az, el), gewicht 0..1, tempo 0..1) oder (None, 0, 0)."""
+        T0, T1, N_ = 86.2, 90.6, 5.0
+        if not (T0 < ta < T1): return None, 0.0, 0.0
+        u = (ta - T0) / (T1 - T0); p = N_ * u * u * u * (u * (6 * u - 15) + 10); v = N_ * 30 * u * u * (1 - u) ** 2 / (T1 - T0)
+        az = 84.0 - 360.0 * p; el = 29.18 + 40.0 * math.cos(math.radians(az - 180.0)); k = float(np.clip((v - 0.25) / 0.9, 0, 1)); k = k * k * (3 - 2 * k)
+        el = el * (1 - k) + k * (7.0 + (el + 10.82) * 0.40)
+        if el < 3.0: el = 3.0 - 2.0 * math.tanh((3.0 - el) / 3.0)                                     # nie ganz Nacht: die Sonne taucht nur an den Horizont
+        return (az % 360.0, el), min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)), k
+
     def kamera(self, ta):
-        if ta < 110.0: return campath([(85.3, (40, -20, 44, 430, 307, 36, 36)), (110.0, (40, -5, 44, 500, 317, 40, 36))], ta)          # Hof (ab 104,6 unter der Landkarte)
+        if ta < 110.0:
+            c = KG.fahrt([(85.3, (40, -20, 44, 430, 307, 36, 36)), (92.0, (40, -17, 44, 440, 309, 36.5, 36)), (99.5, (40, -12, 44, 455, 312, 38, 36)), (104.6, (30, -6, 41, 300, 316, 43, 36)), (110.0, (30, -6, 41, 300, 316, 43, 36))], ta)
+            b = math.sin(math.pi * ramp(ta, 85.8, 90.9)) ** 2                                         # Zeitraffer: weit hinaus (Horizont und Himmel im Bild) und zurueck
+            if b <= 0: return c
+            v = np.array([*c.target, math.log(c.dist), c.az, c.el, c.fov]); w = np.array([10.0, -40.0, 46.0, math.log(1180.0), 311.0, 8.5, 36.0]); v = v + (w - v) * b
+            return Cam(v[:3], math.exp(v[3]), v[4], v[5], v[6])
         return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
                          (139.5, (-330, -210, 40, 1350, 340, 41, 36)), (145.5, (-400, -270, 45, 880, 333, 35, 36)), (150.3, (-640, -300, 50, 560, 304, 31, 36)),
                          (155.2, (-690, -330, 48, 500, 312, 35, 36)), (164.5, (-682, -372, 46, 400, 322, 40, 36))], ta)
@@ -374,17 +524,13 @@ class Szene:
         Wt = self.W; R = self.R; L = {}; rb = self.rb
         def zeig(name, a, cam, extra=None, **kw):
             if a > 0.004: L[name] = (a, Wt.lupenbild(cam, t, extra=extra, kaiphas=False, **kw), cam)
-        # 91,5 "demanding justice": mitten in der Menge von damals
-        cam = KG.lupencam(self.pj, az_von((self.pj[0] - self.ad[0], self.pj[1] - self.ad[1])) + 28 - 5 * ramp(ta, 91.5, 94.5), 13.0, 11.5, 1.15, 30)
-        zeig("recht", pulse(ta, 91.5, 94.45, 0.3, 0.25), cam, menge=self.mj, dk=0.85)
-        # 94,4 der goldene Adler am Tor
-        cam = KG.lupencam((self.ad[0], self.ad[1], HOF + 3.0), az_von(-self.ost) + 16, -16.0, 25.0 - 2 * ramp(ta, 94.4, 96.2), 12.5, 44)
-        zeig("adler", pulse(ta, 94.45, 96.15, 0.25, 0.25), cam, menge=self.m_alt, dk=0.9, extra=lambda h_: self.adler(ta, h_))
-        # 96,1 das Feuer bei Jericho (aus der Ferne)
-        c = self.fe; cam = KG.lupencam(c, 22 + 3 * ramp(ta, 96.0, 98.3), 7.0, 66.0, 3.5, 30)
-        def feuer(h_):
-            h_(1.0); R.draw(self.m_fe); R.draw(self.m_fl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0)); R.draw(self.m_fl[int(ta * 9 + 2) % 4], M=innen.place(c[0], c[1], c[2] + 0.2, 1.3) @ innen.sc(0.8, 0.8, 0.75) @ innen.tr(-c[0], -c[1], -c[2])); self.rauchsaeule(c, t)
-        zeig("feuer", pulse(ta, 96.15, 98.25, 0.25, 0.3), cam, volk=False, extra=feuer)
+        # 91,4 "demanding justice": zehn Rufer vorn, die Menge von damals ringsum
+        cam = KG.lupencam(self.pj, az_von((self.pj[0] - self.ad[0], self.pj[1] - self.ad[1])) + 24 - 6 * ramp(ta, 91.4, 94.0), 12.0, 10.5, 1.25, 30)
+        zeig("recht", pulse(ta, 91.4, 94.0, 0.3, 0.25), cam, menge=self.mj, dk=0.9, extra=lambda h_: (h_(1.3), R.draw(self.m_ruf[int(ta * 13.0) % 8]), h_(1.0)))
+        # 94,0 der goldene Adler am Tor: erst oben (Maenner an Seilen, Aexte), dann folgt der Blick dem Sturz
+        u = ease(ramp(ta, 94.7, 95.55))
+        cam = KG.lupencam((self.ad[0], self.ad[1], HOF), az_von(-self.ost) + 20 - 6 * u, -13.0 + 27.0 * u, 15.5 + 2.5 * u, 18.2 - 11.2 * u, 44)
+        zeig("adler", pulse(ta, 94.0, 95.95, 0.25, 0.25), cam, menge=self.madl, dk=0.95, extra=lambda h_: self.adler(ta, h_))
         # 98,2 die Soldaten stuermen herein / 100,7 der Hof danach
         ps = self.ps; cam = KG.lupencam(ps, az_von(-self.s_dir) + 30, 11.0, 11.5, 1.1, 32)
         def sturm(h_):
@@ -395,20 +541,21 @@ class Szene:
                 q = self.s_q0 + self.s_dir * s_ + np.array([-self.s_dir[1], self.s_dir[0]]) * lat; self.g_lauf.draw(q[0], q[1], HOF, self.s_ang, s_ + 0.7 * (j % 3))
             h_(1.0)
         zeig("sturm", pulse(ta, 98.2, 100.65, 0.25, 0.25), cam, menge=self.ms, dk=0.85, extra=sturm)
-        zeig("tote", pulse(ta, 100.7, 104.4, 0.3, 0.4), KG.lupencam(ps, az_von(-self.s_dir) + 30 + 4 * ramp(ta, 100.7, 104.4), 16.0, 19.0, 0.6, 30), menge=self.mt, dk=0.55, vk=0.6, extra=lambda h_: (h_(0.9), R.draw(self.m_tot), h_(1.0)))
+        zeig("tote", pulse(ta, 100.7, 104.4, 0.3, 0.4), KG.lupencam(ps, az_von(-self.s_dir) + 30 + 4 * ramp(ta, 100.7, 104.4), 19.0, 17.0, 0.5, 30), menge=self.m_nix, dk=0.7, vk=0.9,
+             extra=lambda h_: (h_(1.0), R.draw(self.m_st), self.lieg.draw(1.0), h_(1.1), R.draw(self.m_tot), h_(1.0)))
         # 109,9 die Legionen auf dem Marsch (Kulisse)
         c = self.ma; x0 = c[0] - 10 + 1.35 * (ta - 109.0); cam = KG.lupencam((x0 - 7.5, c[1], c[2]), 298, 9.0, 15.0, 1.2, 30)
         def marsch(h_):
             h_(1.0); R.draw(self.m_ma); h_(1.5); self.g_fz.draw(x0 + 2.2, c[1], c[2] + 0.06, 0.0, x0)
             for j in range(48): self.g_marsch.draw(x0 - 1.9 * (j // 3), c[1] + (j % 3 - 1) * 1.25, c[2] + 0.06, 0.0, x0 + 0.23 * (j % 3) + 0.11 * (j // 3 % 2))
             h_(1.0)
-        zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, extra=marsch)
+        zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, wege=False, extra=marsch)
         # 133,8 Josephus schreibt
-        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 13.0, 5.8, 1.0, 30)
-        zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
-        # 142,9 Pilatus im Palast
-        c = self.pi; cam = KG.lupencam((c[0] + 0.05, c[1] + 0.15, c[2]), 296 + 8 * ramp(ta, 142.9, 149.9), 15.0, 4.7, 0.92, 30)
-        zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, extra=lambda h_: (h_(1.15), R.draw(self.m_pi), h_(1.0)))
+        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
+        zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
+        # 142,9 Pilatus speist im Palast
+        c = self.pi; cam = KG.lupencam((c[0] - 0.35, c[1] + 0.55, c[2]), 299 + 7 * ramp(ta, 142.9, 149.9), 21.0, 9.6, 0.75, 30)
+        zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:
             kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 5.0); G = self.S.G
@@ -419,104 +566,139 @@ class Szene:
                     s_ = kopf - 2.2 * (j // 2); q_, w_ = KG.auf_weg(self.fz, s_); lat = (j % 2 - 0.5) * 1.5; x = q_[0] - math.sin(w_) * lat; y = q_[1] + math.cos(w_) * lat
                     (self.g_fz if j < 6 else self.g_marsch).draw(x, y, float(G.h(x, y)) + 0.3, w_, s_ + 0.3 * (j % 2))
                 h_(1.0)
-            wk = Wt.walker; Wt.walker = lambda t_: wk(t_) * np.array([1, 1, 1, 0, 1, 1, 1.0])               # in der Lupe keine Klotz-Pilger auf der Strasse
-            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)), extra=zeichen); Wt.walker = wk
-        # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel
-        ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.3), 13.0, 15.0, 1.2, 30)
-        zeig("prot", pulse(ta, 156.0, 163.2, 0.3, 0.5), cam, extra=lambda h_: self.protest(ta, h_, True))
+            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)), wege=False, extra=zeichen)
+        # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel; 161,0 der Schlag
+        ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.6), 13.0 + 3.0 * ramp(ta, 160.8, 162.2), 15.0, 1.2, 30)
+        zeig("prot", pulse(ta, 156.0, 164.0, 0.3, 0.5), cam, wege=False, extra=lambda h_: self.protest(ta, h_, True))
         return L
 
     def adler(self, ta, hell):
-        R = self.R; u = ease(ramp(ta, 95.05, 95.95)); x, y, z = self.ad; hell(1.3); R.draw(self.m_adm)
-        M = innen.place(x + self.ost[0] * (0.25 + 2.4 * u), y + self.ost[1] * (0.25 + 2.4 * u), z - (z - HOF - 4.3) * u * u, self.ad_ang) @ innen.ry(1.75 * u) @ innen.rx(0.5 * u)
+        """Im Hauptbild UND in der Lupe: Maenner auf dem Torbau und an den Seilen, der Adler faellt (94,7–95,5) und bleibt vor dem Tor liegen."""
+        R = self.R; u = ramp(ta, 94.7, 95.5); x, y, z = self.ad; hell(1.3)
+        if ta >= 92.6: R.draw(self.m_adm); R.draw(self.m_adh[int(ta * 15.0) % 6 if ta < 94.75 else 2])
+        M = innen.place(x + self.ost[0] * 1.25 * ease(u), y + self.ost[1] * 1.25 * ease(u), z - (z - HOF - 3.36) * u * u, self.ad_ang) @ innen.ry(1.57 * ease(u)) @ innen.rx(0.35 * math.sin(math.pi * u))
         R.draw(self.m_ad, M=M, glow=(0.10, 0.07, 0.0)); hell(1.0)
 
     def protest(self, ta, hell, nah):
-        """Menge auf dem Platz vor dem Palast (am Tag), Pilatus auf der Terrasse; nah = in der Lupe (rote Marken klein ueber den Soldaten in Zivil)."""
-        R = self.R; Wt = self.W; k = 1.25 if nah else 1.0; hell(k); R.draw(self.m_prf); R.draw(self.m_pil)
-        R.draw(self.m_prn); zp = self.hofp[2]; R.draw(self.m_zvb if ta >= 160.5 else self.m_zva)
+        """Menge auf dem Platz vor dem Palast (am Tag), Pilatus auf der Terrasse; dieselben Figuren im Hauptbild und in der Lupe (nah: kleine rote
+        Marken ueber den Soldaten in Zivil). 160,5 Knueppel heraus, 161,0 EIN Schlag; die Getroffenen fallen, die Umstehenden weichen zurueck."""
+        R = self.R; Wt = self.W; k = 1.25 if nah else 1.0; hell(k); zp = self.hofp[2]; R.draw(self.m_prf); R.draw(self.m_pil)
+        f = 1.0 - ease(ramp(ta, 161.3, 162.9))                                                        # weiter hinten: einige sinken zu Boden
+        if f > 0.012: R.draw(self.m_prf2, M=self._zs(zp, f))
+        self.lieg_pr.draw(ramp(ta, 161.3, 162.9))
+        for (x, y, w0, wa, s1, t0, v, ruf) in self.pn:
+            s_ = s1 * ease(ramp(ta, t0 + 0.3, t0 + 0.3 + 0.9 * s1 + 0.5)); dw = (wa - w0 + math.pi) % (2 * math.pi) - math.pi; w = w0 + dw * ease(ramp(ta, t0, t0 + 0.45))
+            if ta < t0:
+                if ruf: R.draw(self.m_pnr[v], M=innen.place(x, y, zp, w0))
+                else: self.g_pn[v].draw(x, y, zp, w0, stehend=True)
+            else: self.g_pn[v].draw(x + math.cos(wa) * s_, y + math.sin(wa) * s_, zp, w, strecke=s_, stehend=(s_ <= 0.01 or s_ >= s1 - 0.01))
+        a = 0.1 + 2.6 * ease(ramp(ta, 160.45, 160.95)) - 1.8 * ramp(ta, 161.0, 161.16); A = self.zv_a
+        i = int(np.argmin([abs(a - v) for v in A[:5]])) if ta < 161.0 else (4 if ta < 161.05 else 5 if ta < 161.11 else 6)
+        for (x, y, w0, w1) in self.ziv:
+            dw = (w1 - w0 + math.pi) % (2 * math.pi) - math.pi; R.draw(self.m_zv[i], M=innen.place(x, y, zp, w0 + dw * ease(ramp(ta, 160.4, 160.8))))
+        for (x, y, w0, w1, j) in self.opf:                                                            # die Getroffenen: fallen vom Schlaeger weg nach vorn
+            th = ramp(ta, 161.12, 161.5) ** 2 * (math.pi / 2); dw = (w1 - w0 + math.pi) % (2 * math.pi) - math.pi; w = w0 + dw * ease(ramp(ta, 161.05, 161.3))
+            if th < math.pi / 2 - 1e-3: R.draw(self.m_opf[j], M=innen.place(x, y, zp, w) @ innen.ry(th))
+            else: R.draw(self.m_opl[j], M=innen.place(x, y, zp + 0.01, w))
         a = ramp(ta, 157.7, 158.2)
         if a > 0:
-            for (x, y) in self.ziv: Wt.marke((x, y, zp + 2.10), (0.11 if nah else 0.5) * a, (1.0, 0.06, 0.04), emis=0.7)
+            for (x, y, _, _) in self.ziv: Wt.marke((x, y, zp + 2.10), (0.11 if nah else 0.5) * a, (1.0, 0.06, 0.04), emis=0.7)
         hell(1.0)
+
+    def _zs(self, z0, f):
+        M = np.eye(4); M[2, 2] = max(f, 1e-3); M[2, 3] = z0 * (1 - max(f, 1e-3)); return M
 
     def frame(self, t):
         Wt = self.W; R = self.R; S = self.S; ta = A0 + t; cam = self.kamera(ta)
-        self.rb = ramp(ta, 87.2, 89.6) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
-        zr = pulse(ta, 86.6, 89.9, 0.4, 0.5); fl = 0.5 + 0.5 * math.cos(2 * math.pi * 26.0 * ease(ramp(ta, 86.6, 89.9)))     # Zeitraffer rueckwaerts: Tage und Jahre flackern vorbei
-        alt = 88.3 <= ta < 110.0                                                                      # die Menge von damals (andere Leute, Staende an der Osthalle)
-        sold = 1.0 - ramp(ta, 86.6, 88.2)
-        dk = 0.28 + 0.44 * ramp(ta, 88.2, 90.4) - 0.24 * ramp(ta, 92.6, 94.4); vk = 0.22 + 0.78 * ramp(ta, 88.2, 90.4) - 0.6 * ramp(ta, 100.6, 104.0)
-        dk = dk * (1 - 0.55 * zr * fl) + 0.25 * zr * (1 - fl); vk = vk * (1 - zr * (1 - fl))
+        self.rb = ramp(ta, 88.0, 90.4) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
+        zr = pulse(ta, 86.2, 90.6, 0.4, 0.5); son, self.zs_w, self.zs_k = self.sonne(ta)               # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
+        alt = 88.35 <= ta < 110.0                                                                     # die Menge von damals (andere Leute, Staende an der Osthalle)
+        sold = 1.0 - ramp(ta, 85.9, 87.3)
+        dk = 0.28 + 0.72 * ramp(ta, 85.7, 87.1) - 0.28 * ramp(ta, 89.4, 90.9) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
+        vk = 0.22 + 0.78 * ramp(ta, 85.7, 87.1) - 0.15 * ramp(ta, 100.6, 103.0)
         if ta >= 110.0: dk = 1.0; vk = 1.0; sold = 0.0
         nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag
         L = self.lupen(t, ta) if not (104.9 < ta < 109.7 or 113.2 < ta < 121.6) else {}
-        if 104.9 < ta < 121.6:                                                                        # unter der Landkarte: kein Stadtbild noetig
+        aj = pulse(ta, 95.75, 98.35, 0.55, 0.55); jb = self.jericho(t, ta) if aj > 0.004 else None      # "executed": Vogelperspektive ueber Jericho
+        if 104.9 < ta < 121.6 or aj > 0.996:                                                          # unter der Landkarte / unter dem Jericho-Bild: kein Stadtbild noetig
             R.begin(cam); hell = Wt.hell
         else:
-            hell = Wt.bild(cam, t, dk=dk, vk=vk, sold=sold, nacht=nacht, menge=self.m_alt if alt else None)
+            leer = ramp(ta, 86.5, 88.3) * (1 - ramp(ta, 88.5, 90.0)) + ramp(ta, 99.6, 103.4) if ta < 110.0 else 0.0
+            hell = Wt.bild(cam, t, dk=dk, vk=vk, sold=sold, nacht=nacht, menge=self.m_nix if alt else None, leer=min(1.0, leer), sonne=son, himmel_=(son is not None))
+            if alt:                                                                                   # die Menge von damals: waechst herein; 99,6 ff. duennt sie von Norden her aus
+                hell(vk); K = self.KG_; R.draw(self.m_st, M=self._zs(HOF, ease(ramp(ta, 88.4, 89.6))))
+                for k_ in range(K):
+                    f = ease(ramp(ta, 88.4 + 1.1 * k_ / K, 89.2 + 1.1 * k_ / K)) * (1 - ease(ramp(ta, 99.5 + 3.0 * k_ / K, 100.5 + 3.0 * k_ / K)))
+                    if f > 0.012: R.draw(self.m_gr[k_], M=None if f > 0.999 else self._zs(HOF, f))
+                if ta > 99.7: hell(max(dk, 0.9)); self.lieg.draw(ramp(ta, 99.8, 103.2)); R.draw(self.m_tot, M=self._zs(HOF, ease(ramp(ta, 100.2, 101.0))))
             if sold > 0: hell(max(dk, sold)); R.draw(self.m_rm, emis=sold, alpha=min(1.0, sold)); R.line(self.l_ring, ROT, 3.0, sold * 0.9, emis=2.4, depth="vorn", vor=0.01)
             hell(1.0)
             if ta < 110.0:
                 if alt: self.adler(ta, hell)
                 a = ramp(ta, 92.8, 94.4)                                                               # die Menge (Lichter) – "demanding justice"
                 if a > 0:
-                    n = int(self.nv * (1 - ramp(ta, 100.4, 104.2) ** 0.8)); R.draw(Wt.m_li, emis=a, count=n * self.li_n)   # 100,3–104: die Lichter gehen aus
+                    n = int(self.nv * (1 - ramp(ta, 99.6, 103.0) ** 0.8)); R.draw(Wt.m_li, emis=a, count=n * self.li_n)    # 99,6–103: die Lichter gehen aus
                 u = np.clip((ta - self.s_t0) / 1.9, 0, 1); u = u * u * (3 - 2 * u); k = u > 0
                 if k.any():
                     p = self.s_src[k] + (self.s_dst[k] - self.s_src[k]) * u[k, None]; self.p_rot.draw(np.concatenate([p, np.full((k.sum(), 1), HOF + 1.2)], 1), 1.9, (1.0, 0.22, 0.16), emis=0.8)
             else:
                 hell(dk)
-                a = 1 - ramp(ta, 129.6, 132.2)                                                         # Kreuze: wachsen von der Stadt aus die Strassen entlang, verblassen bei "today"
+                a = 1 - ramp(ta, 129.6, 132.2)                                                         # Kreuze: wachsen von der Stadt aus die Strassen entlang bis zum Horizont, verblassen bei "today"
                 if ta < 132.3:
-                    sc = 12.0 * np.array([ramp(ta, 121.5 + s / 1380.0 * 3.6, 122.3 + s / 1380.0 * 3.6) for s in self.kr[:, 3]]); I = np.concatenate([self.kr[:, :3], sc[:, None], np.tile(np.array([[0.13, 0.10, 0.09]]), (len(sc), 1))], 1)
+                    kr = self.kr; sc = 12.0 * (1 + np.minimum(kr[:, 3], 6000.0) / 4000.0) * np.clip((ta - 121.5 - kr[:, 4] * 3.4) / 0.8, 0, 1); I = np.concatenate([kr[:, :3], sc[:, None], np.tile(np.array([[0.13, 0.10, 0.09]]), (len(sc), 1))], 1)
                     R.draw(R.instances(self.m_kr, I), alpha=a)
-                if ta >= 155.0: self.protest(ta, hell, False)
-                else: R.draw(self.m_pil)
-                R.line(self.l_geh, BERN, 4.0, pulse(ta, 145.7, 150.6, 0.3, 0.8), emis=2.2, to=ramp(ta, 145.9, 147.4), depth="vorn", vor=0.02)
+                if ta >= 154.6: self.protest(ta, hell, False)
+                a = pulse(ta, 145.7, 150.6, 0.3, 0.8)
+                R.line(self.l_geh, BERN, 4.0, a, emis=2.2, to=ramp(ta, 145.9, 147.4), depth="vorn", vor=0.02)
+                if a > 0 and ta > 147.3: Wt.marke(self.pal_in, 7.0 * a * (1 + 0.25 * math.sin(ta * 5.0)), (1.0, 0.72, 0.27), emis=1.0)
                 if 150.4 < ta < 156.2:                                                                 # Feldzeichen: Kolonne zieht bei Nacht zum Tor
                     a = pulse(ta, 150.6, 156.0, 0.6, 0.8); kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); s = kopf - np.arange(80) * 4.0; s = s[s > 0]
                     x = np.interp(s, self.fz_u, self.fz[:, 0]); y = np.interp(s, self.fz_u, self.fz[:, 1]); z = S.G.h(x, y); st = (np.arange(len(s)) % 8 == 0)
                     self.p_fz.draw(np.stack([x, y, z + np.where(st, 9.0, 1.5)], 1), np.where(st, 4.2, 1.8), np.where(st[:, None], np.array([[1.0, 0.20, 0.14]]), np.array([[0.75, 0.16, 0.12]])), emis=a)
                     self.fz_kopf = (float(x[0]), float(y[0]), float(z[0]) + 9.0)
                 a = ramp(ta, 155.0, 156.4)
-                if a > 0:                                                                              # Protest: Lichter; 157,2 einzelne werden rot; 162,5 die Lichter gehen aus
-                    rot = self.pr_rot & (ta >= self.pr_t); an = rot | (ta < self.pr_aus); col = np.where(rot[:, None], np.array([[1.0, 0.20, 0.14]]), np.array([[1.0, 0.72, 0.30]]))
-                    gr = np.where(rot, 1.3 + 1.3 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 0.0); self.p_pr.draw(self.pr[rot], gr[rot], col[rot], emis=0.6 * a) if rot.any() else None   # am Tag: nur die roten Marken (Soldaten in Zivil)
-            hell(dk); Wt.schluss(cam, t)
+                if a > 0:                                                                              # Protest: 157,7 einzelne werden rot (Soldaten in Zivil)
+                    rot = self.pr_rot & (ta >= self.pr_t); col = np.array([[1.0, 0.20, 0.14]])
+                    gr = np.where(rot, 1.3 + 1.3 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 0.0); self.p_pr.draw(self.pr[rot], gr[rot], col, emis=0.6 * a) if rot.any() else None
+            hell(dk); Wt.schluss(cam, t, staerke=0.42 * (1 - pulse(ta, 85.8, 92.2, 0.9, 1.8)))
 
         o = Overlay(cam); kp = Wt.kp; LM, LR, LM2, LR2 = self.LM, self.LR, self.LM2, self.LR2
+        if jb is not None:                                                                            # Jericho: ganzes Bild, weich ueber den Hof geblendet (kein Schnitt)
+            im, jc = jb; im = im.convert("RGBA")
+            if im.size != o.im.size: im = im.resize(o.im.size, Image.BILINEAR)
+            a_ = aj * aj * (3 - 2 * aj); im.putalpha(int(round(255 * a_))); o.im.alpha_composite(im); o.used = True; c = self.fe; oc = o.cam; o.cam = jc
+            KG.schild(o, (c[0], c[1], c[2] + 5.0), "BURNED ALIVE", a_, dx=150, dy=-170, size=32, fill=RED, sub="the young men and their teachers")
+            o.cam = oc; X, Y = 1500, 770; o.plate((X - 5, Y - 5, X + 335, Y + 205), 0.9 * a_); mp = self.im_jer
+            if a_ < 0.995: mp = mp.copy(); mp.putalpha(mp.getchannel("A").point(lambda v_: int(v_ * a_)))
+            lay = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); lay.paste(mp, (int(X * drei.QS), int(Y * drei.QS))); o.im.alpha_composite(lay)
+        aj_ = 1 - aj
         # Anschluss an k01 (blendet in der ersten Sekunde aus)
-        a = 1 - ramp(ta, 85.3, 86.3)
+        a = 1 - ramp(ta, 85.3, 86.1)
         if a > 0:
             o.plate((70, 892, 640, 1024), 0.85 * a); o.text((96, 908), "≈ 100,000", "Inter-Bold.otf", 60, AMBER, a, "l", 3.0, shadow=False); o.text((98, 986), "PILGRIMS IN THE CITY FOR THE FESTIVAL", "Inter-Medium.otf", 20, TEXT, a, "l", 2.0, shadow=False)
             KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", a, dx=-70, dy=-130, size=30, fill=RED, sub="right above their heads")
-        # Zeitraffer rueckwaerts: die Jahreszahl laeuft sichtbar zurueck (AD 30 … 4 BC)
+        # Zeitraffer rueckwaerts: die Jahreszahl laeuft sichtbar zurueck (AD 30 … 4 BC) – unten in der Mitte, der Himmel bleibt frei
         if zr > 0:
-            j = 30 - int(round(33 * ease(ramp(ta, 86.9, 89.5)))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"; o.plate((760, 86, 1160, 232), 0.82 * zr)
-            o.text((960, 96), txt, "Inter-Bold.otf", 84, AMBER, zr, "m", 4.0, shadow=False); o.text((960, 196), "◀◀   YEARS EARLIER", "Inter-Medium.otf", 19, TEXT, zr, "m", 3.0, shadow=False)
+            j = 30 - int(round(33 * ease(ramp(ta, 86.6, 90.0)))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"; o.plate((760, 838, 1160, 984), 0.82 * zr)
+            o.text((960, 848), txt, "Inter-Bold.otf", 84, AMBER, zr, "m", 4.0, shadow=False); o.text((960, 948), "◀◀   YEARS EARLIER", "Inter-Medium.otf", 19, TEXT, zr, "m", 3.0, shadow=False)
         # Rueckblende: Jahr statt Wochenuhr
-        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "Passover, weeks after the death of King Herod", pulse(ta, 89.6, 101.0, 0.5, 0.3), gross=44)
+        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "Passover, weeks after the death of King Herod", pulse(ta, 90.3, 101.0, 0.5, 0.3), gross=44)
         else: KG.tafel(o, "≈ 3,000 DEAD", "in the temple court  ·  Passover, 4 BC", pulse(ta, 101.0, 104.7, 0.3, 0.4), gross=44)
-        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 89.6, 92.4, 0.4, 0.5), dx=110, dy=-90, size=24, fill=AMBER, sub="then a boy", dot=True)
-        N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.3, 104.6, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="sent in by Archelaus, Herod's son")
+        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 90.3, 92.6, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, sub="then a boy", dot=True)
+        N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.5, 101.0, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="sent in by Archelaus, Herod's son")
         self.landkarte(o, ta)
         def lupe(name, mitte, r, anker, col, titel, unter=None, seite="u"):
             if name in L: KG.lupe(o, L[name][1], mitte, r, anker, L[name][0], col, titel, unter, seite=seite)
         lupe("recht", LM, LR, cam.px((self.pj[0], self.pj[1], HOF + 1.5)), AMBER, "“JUSTICE!”", "for the men Herod had put to death")
-        if "recht" in L:                                                                              # Sprechblasen in der Lupe: Feuer und Waage
-            a_, _, lc = L["recht"]; K = [k_ for k_ in self.koepfe[id(self.mj)] if k_[3]]; n_ = 0
-            for i, k_ in enumerate(K):
-                q = lpx(lc, LM, LR, k_[:3])
-                if q is None or n_ >= 4 or q[1] < LM[1] - LR + 150: continue
-                t0 = 91.9 + 0.5 * n_; blase.zeichne_px(o, (q[0], q[1] - 6), "flamme" if n_ % 2 == 0 else "waage", a_ * ramp(ta, t0, t0 + 0.25), "l" if n_ % 2 else "r", 0.62); n_ += 1
+        if "recht" in L:                                                                              # Sprechblasen ueber den Rufern: Feuer und Waage (klein, dicht am Kopf)
+            a_, _, lc = L["recht"]; n_ = 0
+            for (x, y, w, i) in self.ruf_p:
+                if i not in (0, 2, 4, 6, 8): continue
+                q = lpx(lc, LM, LR, (x, y, HOF + 1.95))
+                if q is not None and q[1] > LM[1] - LR + 95: t0 = 91.7 + 0.32 * n_; blase.zeichne_px(o, (q[0], q[1]), "flamme" if n_ % 2 == 0 else "waage", a_ * pulse(ta, t0, t0 + 1.5, 0.2, 0.3), "l" if n_ % 2 else "r", 0.46)
+                n_ += 1
         lupe("adler", LM, LR, cam.px(self.ad), AMBER, "THE GOLDEN EAGLE", "cut down from the temple gate")
-        lupe("feuer", LM, LR, None, RED, "BURNED ALIVE", "the men and their teacher  ·  Jericho")
-        if "feuer" in L:
-            a_ = L["feuer"][0]; X, Y = LM[0] + LR + 40, LM[1] - 100; o.plate((X - 5, Y - 5, X + 335, Y + 205), 0.9 * a_); im = self.im_jer
-            if a_ < 0.995: im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v_: int(v_ * a_)))
-            lay = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); lay.paste(im, (int(X * drei.QS), int(Y * drei.QS))); o.im.alpha_composite(lay); o.used = True
-        KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING NOT RECORDED", pulse(ta, 94.6, 98.3, 0.3, 0.3), y=862)
+        KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING NOT RECORDED – SHOWN AT JERICHO, WHERE HEROD HELD THE TRIAL", pulse(ta, 94.2, 98.3, 0.3, 0.3), y=1040)
         lupe("sturm", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, "INTO THE CROWD")
         lupe("tote", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, "THE COURT, AFTERWARDS")
         lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, "ON THE MARCH SOUTH")
@@ -525,12 +707,12 @@ class Szene:
         KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 2.75  ·  ANTIQUITIES 17.295", pulse(ta, 134.2, 138.9, 0.3, 0.4), y=1040)
         KG.schild(o, self.pal_m, "HEROD'S PALACE", pulse(ta, 146.3, 150.4, 0.3, 0.5), dx=-90, dy=-120, size=28, fill=RED, sub="seat of the Roman governor")
         m = self.gehweg[int(len(self.gehweg) * 0.42)]; KG.schild(o, tuple(m), "10 MIN ON FOOT", pulse(ta, 147.3, 150.4, 0.25, 0.5), dx=70, dy=110, size=28, fill=AMBER, dot=False)
-        lupe("pil", (310, 620), 190, cam.px((self.ter[0], self.ter[1], self.ter[2] + 1.6)), RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None)
+        lupe("pil", (330, 590), 235, cam.px(self.pal_in), RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None)
         KG.tafel(o, "THE EMPEROR'S IMAGE, BY NIGHT", "military standards brought into Jerusalem  ·  ≈ AD 26  ·  Josephus, Jewish War 2.169", pulse(ta, 151.3, 155.1, 0.3, 0.3), farbe=RED, gross=34)
         lupe("fz", (1630, 470), 200, cam.px(self.fz_kopf) if hasattr(self, "fz_kopf") else None, RED, "THE STANDARDS", "each bearing the emperor's image")
         KG.tafel(o, "A PROTEST BEFORE PILATE", "Josephus, Jewish War 2.175–177", pulse(ta, 155.5, 164.1, 0.3, 0.3), gross=34)
-        lupe("prot", (1630, 470), 200, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", "clubs under their cloaks" if ta >= 160.3 else None)
-        ua = (1 - ramp(ta, 86.4, 87.2)) + ramp(ta, 133.6, 134.8) * (1 - ramp(ta, 150.4, 151.4))
+        lupe("prot", (1630, 470), 215, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", "clubs under their cloaks" if ta >= 160.3 else None)
+        ua = (1 - ramp(ta, 85.9, 86.5)) + ramp(ta, 133.6, 134.8) * (1 - ramp(ta, 150.4, 151.4))
         if ta < 104.6 or ta > 121.2: KG.uhr(o, 1, ua, marke=(5, "PASSOVER", 1.0))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 

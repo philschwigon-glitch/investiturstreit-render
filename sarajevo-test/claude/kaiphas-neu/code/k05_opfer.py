@@ -21,12 +21,12 @@ ZF = HOF + 3.0; ZA = ZF + 3.75; ZH = ZA + 3.15; XN, XE = 81.4, 152.3; Y0 = 135 *
 def ell(g, p, r, col):
     innen.add(g, Geo().sphere((0, 0, 0), 1.0, col, 0.0, 14, 8), innen.tr(*p) @ innen.sc(*r))
 
+_LAMM = None
 def lamm(g, x, y, ang=0.0):
-    s = Geo(); w = (0.93, 0.91, 0.85); d = (0.30, 0.26, 0.22)
-    ell(s, (0, 0, 0.44), (0.34, 0.17, 0.19), w); ell(s, (0.36, 0, 0.60), (0.13, 0.10, 0.11), w); ell(s, (0.46, 0, 0.57), (0.07, 0.06, 0.06), d)
-    for sy in (-1, 1): ell(s, (0.33, sy * 0.10, 0.66), (0.03, 0.06, 0.03), d)
-    for px, py in ((0.22, 0.09), (0.22, -0.09), (-0.22, 0.09), (-0.22, -0.09)): innen.limb(s, (px, py, 0.0), (px, py, 0.34), 0.028, 0.036, d, 8)
-    innen.put(g, s, x, y, 0.0, ang)
+    """Lamm aus der Grundlage (KG.schaf)."""
+    global _LAMM
+    if _LAMM is None: _LAMM = KG.schaf(lamm=True)
+    innen.put(g, _LAMM, x, y, 0.0, ang)
 
 
 HOLZ = (0.42, 0.29, 0.18); GOLDT = (0.83, 0.62, 0.22)
@@ -36,20 +36,19 @@ def TI(x, y):
     return x * _T.c + y * _T.s, -x * _T.s + y * _T.c
 
 def zT(x, y):
-    """Bodenhoehe im inneren Bezirk (Tempelkoordinaten) – Stufen als Stufen, damit niemand durch eine Stufe geht."""
-    if x <= XV + 5.6 and abs(y) < 20 and x > XV - 1: return ZA + 0.79 * sum(x < XV + 5.6 - 1.4 * i for i in range(4))        # Stufen des Heiligtums
-    if x <= XN + 3.2 and abs(y) <= Y0: return ZA                                                                           # Priesterhof / Hof Israels
-    if x <= XE + 5.5 and abs(y) <= Y0:                                                                                     # Frauenhof, Halbkreisstufen vor dem Nikanortor
-        r = math.hypot(x - (XN + 3.2), y); return ZF + 0.75 * sum(r < 13.0 - 1.5 * i for i in range(5))
-    z = HOF
-    for i in range(4):
-        d = 1.6 * (3 - i)
-        if -27 - d <= x <= 163 + d and abs(y) <= 46 + d: z = HOF + 0.75 * (i + 1)                                            # Chel
-    return z
+    """Bodenhoehe im inneren Bezirk (Tempelkoordinaten) nach stadt.py Runde 4 – Stufen als Stufen, damit niemand durch eine Stufe geht."""
+    if XV - 1 < x <= XV + 5.6 and abs(y) < 20: return ZA + 3.16 / 12 * sum(x < XV + 5.6 - 0.467 * i for i in range(12))      # 12 Stufen des Heiligtums
+    if x <= XN + 3.2 and abs(y) <= Y0: return ZA                                                                           # Priesterhof / Hof Israels / Durchfahrt Nikanortor
+    if x <= XE + 5.1 and abs(y) <= Y0:                                                                                     # Frauenhof, 15 Rundstufen vor dem Nikanortor
+        r = math.hypot(x - (XN + 3.2), y); return ZF + 0.25 * sum(r < 13.0 - 0.4 * i for i in range(15))
+    d = max(x - 163.0, -27.0 - x, abs(y) - 46.0)                                                                           # Chel: Terrasse, ringsum 12 Stufen (0,5 x 0,25 m)
+    if d <= 0: return HOF + 3.0
+    if d < 5.5: return HOF + 3.0 - 0.25 * (int(d / 0.5) + 1)
+    return HOF
 
-def pfad(pts, schritt=0.2):
+def pfad(pts, schritt=0.2, rund=True):
     """Weltpunkte (x, y) -> dichter Weg (n, 3) mit der Bodenhoehe aus zT."""
-    P, u = KG.weg([(float(q[0]), float(q[1])) for q in pts], schritt)
+    L = np.array([(float(q[0]), float(q[1])) for q in pts]); L = KG.glatt(L, 3) if (rund and len(L) > 2) else L; P, u = KG.weg(L, schritt)
     return np.array([[x, y, zT(*TI(x, y))] for x, y in P])
 
 def waage(g, x, y, z):
@@ -58,9 +57,11 @@ def waage(g, x, y, z):
         innen.limb(g, (x + sx * 0.20, y, z + 0.40), (x + sx * 0.20, y, z + 0.17), 0.004, 0.004, m, 4); ell(g, (x + sx * 0.20, y, z + 0.16), (0.075, 0.075, 0.012), m)
     ell(g, (x, y, z + 0.005), (0.07, 0.07, 0.012), m)
 
+_TAUBE = None
 def taube(g, x, y, z, an):
-    s = Geo(); w = (0.94, 0.94, 0.92); ell(s, (0, 0, 0.09), (0.11, 0.06, 0.07), w); ell(s, (0.10, 0, 0.17), (0.045, 0.04, 0.045), w); ell(s, (0.15, 0, 0.165), (0.02, 0.012, 0.012), (0.75, 0.55, 0.35))
-    ell(s, (-0.12, 0, 0.08), (0.07, 0.04, 0.02), (0.80, 0.80, 0.80)); innen.put(g, s, x, y, z, an)
+    global _TAUBE
+    if _TAUBE is None: _TAUBE = KG.taube(gross=1.15, col=(0.93, 0.93, 0.91))
+    innen.put(g, _TAUBE, x, y, z, an)
 
 def kaefig(g, cx, cy, z, r):
     """Taubenkaefig 0,8 x 0,56 x 0,44 m aus Staeben, zwei Tauben darin."""
@@ -105,9 +106,19 @@ def stand_netz():
     return g
 
 FAM = ((0.45, 0.50), (0.25, -0.50), (-0.55, 0.05), (-0.30, -1.10))           # Vater, Mutter, zwei Kinder (lokal, +x = Gehrichtung)
-def familie(walk=None, vater=True, rest=True):
+def fleisch(g, p):
+    """Was die Familie vom Opfer mitnimmt: flache Holzschale mit dem Fleisch, halb mit einem Leinentuch bedeckt (in den Haenden des Vaters)."""
+    x, y, z = (float(v) for v in p); sch = Geo(); sch.revolve([(0.0, -0.045), (0.12, -0.04), (0.19, 0.0), (0.205, 0.03), (0.185, 0.03), (0.11, -0.01), (0.0, -0.015)], 16, (0.46, 0.32, 0.19)); innen.add(g, sch, innen.tr(x, y, z))
+    for (dx, dy, rx_, ry_, rz_, c) in ((-0.045, 0.04, 0.10, 0.065, 0.055, (0.60, 0.25, 0.20)), (0.06, -0.03, 0.085, 0.07, 0.05, (0.66, 0.30, 0.24)), (0.0, -0.085, 0.07, 0.05, 0.045, (0.55, 0.22, 0.18)), (0.03, 0.09, 0.06, 0.05, 0.04, (0.70, 0.36, 0.28))):
+        ell(g, (x + dx, y + dy, z + 0.035), (rx_, ry_, rz_), c)
+    ell(g, (x - 0.07, y - 0.02, z + 0.06), (0.12, 0.15, 0.035), (0.90, 0.87, 0.78))                                      # Tuch
+
+def familie(walk=None, vater=True, rest=True, traegt=False):
     g = Geo(); ph = (lambda k: None if walk is None else (walk + 0.23 * k) % 1.0)
-    if vater: innen.put(g, KG.pilger_figur(0, 1.74, walk=ph(0)), *FAM[0])
+    if vater:
+        v = KG.pilger_figur(0, 1.74, walk=ph(0), haltend=True) if traegt else KG.pilger_figur(0, 1.74, walk=ph(0))
+        if traegt: fleisch(v, v.halt)
+        innen.put(g, v, *FAM[0])
     if rest:
         innen.put(g, KG.pilger_figur(4, 1.68, walk=ph(1), frau=True), *FAM[1])
         innen.put(g, KG.pilger_figur(2, 1.28, walk=ph(2), kind=True), *FAM[2]); innen.put(g, KG.pilger_figur(5, 1.05, walk=ph(3), kind=True), *FAM[3])
@@ -154,11 +165,13 @@ class Szene:
         # Wege der Familie (Ursprung der Gruppe; Vater vorn links). Stufen ueber zT.
         pa, pb = loc(17, 19), loc(9.5, 12); gt = loc(*GRP_T); gp = loc(*GRP_P)
         self.wA = pfad([pa, pb]); self.wB = pfad([pb, loc(4, 6), loc(GRP_T[0], 4.2), gt]); self.wD = pfad([gt, loc(-1.5, 4.4), loc(-5.0, 4.6), gp])
-        self.frau = T.P(121.0, -7.0); self.vat = T.P(75.9, -4.0)
+        self.frau = T.P(121.0, -7.0); self.vat = T.P(76.6, -0.6)
         self.wF = pfad([gp, loc(-6.3, 9), T.P(181, -60), T.P(179.5, -8), T.P(176, 0), T.P(150, 0), T.P(126, -2), self.frau, T.P(119.5, -7.0)])
-        self.wG = pfad([T.P(119.5, -7.0), T.P(100, -1.2), T.P(86, -1.2), self.vat, T.P(75.3, -4.0)]); self.wI = self.wG[::-1].copy()
+        self.wG = pfad([T.P(119.5, -7.0), T.P(100, -1.2), T.P(86, -1.2), self.vat, T.P(76.0, -0.6)], rund=False); self.wI = self.wG[::-1].copy()
         self.wJ = pfad([T.P(119.5, -7.0), T.P(123, -3), T.P(133, 0), T.P(150, 0)])
         self.m_vg = [R.mesh(familie(k / 8.0, rest=False)) for k in range(8)]; self.m_rg = [R.mesh(familie(k / 8.0, vater=False)) for k in range(8)]
+        self.m_vt = [R.mesh(familie(k / 8.0, rest=False, traegt=True)) for k in range(8)]; self.m_vts = R.mesh(familie(None, rest=False, traegt=True))
+        self.m_lammg = [R.mesh(KG.schaf(walk=k / 8.0, lamm=True)) for k in range(8)]
         self.m_vs = R.mesh(familie(None, rest=False)); self.m_rs = R.mesh(familie(None, vater=False)); g = Geo(); lamm(g, 0, 0, 0); self.m_lamm = R.mesh(g)
         # Menge fuer die Lupen (und das Hauptbild): nahe Kloetze werden zu Figuren, Weg und Stand bleiben frei
         c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = tuple((*loc(x, y)[:2], r_) for x, y, r_ in ((0, 0.2, 3.1), (-6.5, 0.5, 3.7), (GRP_P[0], GRP_P[1] + 0.3, 2.0), (6.4, 0.2, 2.8), (-3, 4.5, 1.8))) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8], self.wD[::8]]))
@@ -178,6 +191,7 @@ class Szene:
         self.l_soreg = R.lines(ring(-36, -55, 172, 55, HOF + 1.3)); self.l_frau = R.lines(ring(XN + 1.8, -Y0 - 1.8, XE + 1.8, Y0 + 1.8, ZF + 14.9))
         self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 14.9))
         hw = 16 * ELLE + 0.6; ax = XN - 38 * ELLE; self.l_altar = R.lines(ring(ax - hw, -hw, ax + hw, hw, ZA + 1.0)); self.ax = ax
+        self.l_heil = R.lines(ring(XN - 176 * ELLE - 0.8, -50 * ELLE - 0.8, XV + 0.8, 50 * ELLE + 0.8, ZH + 100 * ELLE + 1.9)); self.p_isr = P3(T.P(XN - 2.5, 9.0), ZA + 12)
         self.p_soreg = P3(T.P(172, -30), HOF + 1.2); self.p_frau = P3(T.P(117, 0), ZF + 2); self.p_alt = (*Wt.altar[:2], ZA + 6)
         self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = loc(9, 15, 1.0); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
         # Schranke: Pfeiler mit Warntafeln (Josephus: "in gleichen Abstaenden"); die Tafel fuer die Lupe steht bei y = -6
@@ -196,16 +210,17 @@ class Szene:
             if abs(y) < 4.2 or (abs(y) > 13 and (x < 106 or x > 129.5)) or math.hypot(x - (XN + 3.2), y) < 15 or (110 < x < 139 and -11.5 < y < 4.2): continue
             innen.put(g, F[n % 6], *T.P(x, y), ZF + 0.02, TA + math.pi + r.normal(0, 0.5)); n += 1
         self.m_frauenhof = R.mesh(g)
-        g = Geo(); self.pr1 = T.P(73.3, -4.0)
-        innen.put(g, priester(), *self.pr1, ZA + 0.02, TA); innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(72.5, -6.3), ZA + 0.02, TA + 0.3); innen.put(g, priester(), *T.P(72.8, -1.7), ZA + 0.02, TA - 0.25)
-        for (x, y, an) in ((ax + 6.5, 16.6, 1.6), (ax - 1.0, 16.6, 1.5), (ax + 2.5, -27.0, 1.2), (ax - 12.5, 3.0, 0.0), (ax + 10.2, -9.5, 3.3)): innen.put(g, priester(), *T.P(x, y), ZA + 0.02, TA + an)
+        g = Geo(); self.pr1 = T.P(73.4, -0.6)
+        innen.put(g, priester(), *self.pr1, ZA + 0.02, TA); innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(72.3, -3.4), ZA + 0.02, TA + 0.3); innen.put(g, priester(), *T.P(72.6, 2.0), ZA + 0.02, TA - 0.25)
+        for (x, y, an) in ((ax + 6.5, 16.6, 1.6), (ax - 1.0, 16.6, 1.5), (ax + 2.5, -27.0, 1.2), (ax - 12.5, 3.0, 0.0)): innen.put(g, priester(), *T.P(x, y), ZA + 0.02, TA + an)
         self.pr2 = T.P(ax + 9.7, 5.2); pb_ = priester(arms=((1.05, 0.9), (1.05, 0.9)), nod=0.25); ell(pb_, (0.36, 0.0, 1.08), (0.13, 0.13, 0.055), GOLDT); innen.put(g, pb_, *self.pr2, ZA + 0.02, TA + math.pi)    # Priester mit der Schale am Altar
-        self.m_priester = R.mesh(g)
+        self.m_priester = R.mesh(g); self.altar_bau()
         # Heiligtum: dunkles Inneres vor dem Vorhang, zwei goldene Tuerfluegel, Kaiphas davor
-        g = Geo(); T.kiste(g, XV + 0.955, -5 * ELLE, ZH, XV + 1.09, 5 * ELLE, ZH + 20 * ELLE, (0.035, 0.028, 0.022)); self.m_innen = R.mesh(g)
-        g = Geo(); wl = 5 * ELLE; hl = 20 * ELLE; innen.rbox(g, (0, -0.06, 0), (wl - 0.02, 0.06, hl), GOLDT, 0.02)
+        zt_ = zT(XV + 1.2, 0)                                                                                         # die Stufe unter der Tuer (die Fluegel reichen bis auf sie hinab)
+        g = Geo(); T.kiste(g, XV + 1.01, -5 * ELLE, zt_, XV + 1.09, 5 * ELLE, ZH + 20 * ELLE, (0.035, 0.028, 0.022)); self.m_innen = R.mesh(g)
+        g = Geo(); wl = 5 * ELLE; hl = 20 * ELLE + (ZH - zt_); innen.rbox(g, (0, -0.06, 0), (wl - 0.02, 0.06, hl), GOLDT, 0.02)
         for k in range(4): innen.rbox(g, (0.22, -0.085, 0.35 + k * hl / 4), (wl - 0.24, 0.085, (k + 1) * hl / 4 - 0.25), tuple(c * 0.86 for c in GOLDT), 0.03)
-        self.m_tuer = R.mesh(g); self.hs = P3(T.P(XV + 1.17, -wl), ZH); self.hn = P3(T.P(XV + 1.17, wl), ZH)
+        self.m_tuer = R.mesh(g); self.hs = P3(T.P(XV + 1.17, -wl), zt_); self.hn = P3(T.P(XV + 1.17, wl), zt_)
         self.geh_k = KG.Geher(Wt, lambda ph: KG.kaiphas_figur(walk=ph)); self.wK = np.array([[*T.P(x, 0), zT(x, 0) + 0.02] for x in np.arange(XV + 4.9, XV + 0.75, -0.1)])
         self.p_kai = P3(T.P(XV + 4.9, 0), zT(XV + 4.9, 0))
         # Stroeme: von den Toren zum Altarhof und zurueck
@@ -217,6 +232,54 @@ class Szene:
         self.schnitt_im = None
 
     # ---------------------------------------------------------------------------------------------------
+    def altar_bau(self):
+        """Der Brandopferaltar aus der Naehe (Lupe UND Hauptbild): vier Hoerner, Holzstoss, Priester oben am Feuer, einer geht mit Holz die
+        Rampe hinauf, einer wartet an ihrem Fuss. Feuer und Rauch: feuer(). Masse nach Mischna Middot 3 (wie im Modell)."""
+        R = self.R; T = self.T; ax = self.ax; E = ELLE; g = Geo(); ST = (0.86, 0.84, 0.78)
+        for sx in (-1, 1):
+            for sy in (-1, 1):                                                                                           # Hoerner: nach oben verjuengte Eckaufsaetze
+                x, y = T.P(ax + sx * 14 * E, sy * 14 * E); xo, yo = T.P(ax + sx * (14 * E + 0.16), sy * (14 * E + 0.16))
+                innen.limb(g, (x, y, ZA + 5.25), (xo, yo, ZA + 6.05), 0.40, 0.21, ST, 10); innen.limb(g, (xo, yo, ZA + 6.05), (xo, yo, ZA + 6.45), 0.21, 0.07, ST, 10)
+        r = np.random.default_rng(31)
+        for i in range(16):                                                                                              # Scheite auf dem Holzstoss
+            a = r.uniform(0, math.pi); cx, cy = r.uniform(-2.3, 2.3), r.uniform(-2.3, 2.3); L = r.uniform(1.0, 1.7); p0 = T.P(ax + cx - math.cos(a) * L, cy - math.sin(a) * L); p1 = T.P(ax + cx + math.cos(a) * L, cy + math.sin(a) * L)
+            innen.limb(g, (*p0, ZA + 5.26 + 0.05 * (i % 3)), (*p1, ZA + 5.30 + 0.05 * (i % 3)), 0.11, 0.10, (0.30, 0.20, 0.12) if i % 2 else (0.20, 0.14, 0.10), 6)
+        innen.put(g, priester(arms=((0.9, 0.5), (0.3, 0.2)), nod=0.2), *T.P(ax + 5.4, -3.6), ZA + 4.77, TA + math.pi - 0.5)                      # oben am Feuer
+        innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(ax - 5.6, 4.6), ZA + 4.77, TA - 0.6)
+        innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(ax + 11.5, -12.0), ZA + 0.02, TA + 2.6)                                                 # an der Suedostecke
+        self.m_altar_nah = R.mesh(g)
+        def holztraeger(ph):
+            f = priester(walk=ph, haltend=True); h = np.asarray(f.halt, float)
+            for k, dz in enumerate((0.0, 0.085, 0.0)): innen.limb(f, (h[0] + 0.02 + 0.07 * (k == 1), h[1] - 0.42, h[2] + dz), (h[0] + 0.02 + 0.07 * (k == 1), h[1] + 0.42, h[2] + dz + 0.01), 0.048, 0.044, (0.36, 0.25, 0.15), 6)
+            return f
+        self.geh_p = KG.Geher(self.W, holztraeger, n=8)
+        fl = Geo(); fl.revolve([(0.0, 0.0), (0.42, 0.10), (0.50, 0.30), (0.36, 0.58), (0.16, 0.84), (0.0, 1.0)], 10, (1.0, 0.50, 0.10)); self.m_fl1 = R.mesh(fl)
+        fl = Geo(); fl.revolve([(0.0, 0.0), (0.30, 0.10), (0.34, 0.30), (0.22, 0.58), (0.09, 0.84), (0.0, 1.0)], 10, (1.0, 0.86, 0.42)); self.m_fl2 = R.mesh(fl)
+        self.m_puff = R.mesh(Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.57), 0.0, 12, 8)); self.fl_r = np.random.default_rng(9).random((9, 4))
+
+    def rampe(self, ta):
+        """Der Priester mit dem Holz auf der Rampe (Sueden -> Altarhoehe): Ort, Winkel, Strecke, steht."""
+        y0, y1 = -23.0, -9.2; u = ramp(ta, 398.6, 408.6); y = y0 + (y1 - y0) * u; z = ZA + 4.75 * float(np.clip((-14 * ELLE - 16.8 - y) / -16.8, 0, 1))
+        return (*self.T.P(self.ax - 1.2, y), z + 0.02), TA + math.pi / 2, (y - y0) * 1.04, not (0 < u < 1)
+
+    def feuer(self, ta, rauch=False):
+        """Flammen auf dem Altar (flackern), in der Lupe dazu Rauchballen."""
+        R = self.R; T = self.T
+        for i, (a, b, c, e) in enumerate(self.fl_r):
+            x, y = T.P(self.ax + (a - 0.5) * 3.4, (b - 0.5) * 3.4); w = 0.5 + 0.5 * math.sin(ta * (5.0 + 4.0 * c) + 6.28 * e); w2 = 0.5 + 0.5 * math.sin(ta * (8.0 + 3.0 * a) + 6.28 * b)
+            h = 1.3 + 1.5 * c + 0.7 * w; rr = 0.75 + 0.5 * e + 0.12 * w2
+            R.draw(self.m_fl1, M=innen.tr(x, y, ZA + 5.45) @ innen.sc(rr, rr, h), emis=3.2); R.draw(self.m_fl2, M=innen.tr(x, y, ZA + 5.5) @ innen.sc(rr * 0.9, rr * 0.9, h * 0.72), emis=4.0)
+        if rauch:
+            for i in range(14):
+                u = ((ta * 0.16 + i / 14.0) % 1.0); x, y = T.P(self.ax + 0.9 * math.sin(i * 2.4) + 1.5 * u * math.sin(i * 1.7 + ta * 0.3), 0.9 * math.cos(i * 1.3) + 1.2 * u); rr = 1.0 + 3.4 * u
+                R.draw(self.m_puff, M=innen.tr(x, y, ZA + 7.6 + 17.0 * u) @ innen.sc(rr, rr, rr * 0.8), alpha=0.30 * (1 - u) * min(1.0, u * 8))
+
+    def kai(self, ta):
+        """EINE Bahn fuer Kaiphas im Modell und die Marke im Grundriss: (Strecke im Modell in m, Ort im Grundriss in Ellen ab der Front,
+        Oeffnung der Tuer 0..1). Er erreicht die Tuer (Modell: 3,75 m; Grundriss: Elle 11) im selben Augenblick (444,9)."""
+        u = ramp(ta, 441.9, 444.9); f = u * u * (2 - u); v = ramp(ta, 444.9, 448.2); a = 0.42; g = a * v + (3 - 2 * a) * v * v + (a - 2) * v ** 3
+        return 3.75 * f, -8.0 + 19.0 * f + 50.0 * g, ease(ramp(ta, 441.0, 442.6))
+
     def familie_ort(self, ta):
         """-> dict: g (Ort der Gruppe), ang, s (Strecke fuer die Schrittphase), geht; Vater getrennt: v, vang, vs, vgeht; lamm (Ort, Winkel) oder None."""
         def auf(Wp, u):
@@ -232,9 +295,10 @@ class Szene:
         elif ta < 372.0: d["g"], d["ang"], d["s"] = np.array(self.wD[-1]), self.a_sued, 0.0
         elif ta < 389.4: d["g"], d["ang"], d["s"] = auf(self.wF, ease(ramp(ta, 372.0, 389.4))); d["geht"] = ta < 389.2
         elif ta < 409.4:
-            d["g"], d["ang"], d["s"] = np.array(self.wF[-1]), TA + math.pi, 0.0
+            a1 = KG.auf_weg(self.wJ, 0.4)[1]; dr = (a1 - (TA + math.pi) + math.pi) % (2 * math.pi) - math.pi                 # vor dem Aufbruch dreht sich die Gruppe weich in die neue Richtung
+            d["g"], d["ang"], d["s"] = np.array(self.wF[-1]), TA + math.pi + dr * ease(ramp(ta, 408.5, 409.4)), 0.0
             if ta < 396.4: d["v"], d["vang"], d["vs"] = auf(self.wG, ease(ramp(ta, 389.6, 396.4))); d["vgeht"] = 389.7 < ta < 396.2
-            elif ta < 403.6: d["v"], d["vang"] = np.array(self.wG[-1]), TA + math.pi
+            elif ta < 403.6: d["v"], d["vang"] = np.array(self.wG[-1]), TA + math.pi * (1 + ease(ramp(ta, 402.8, 403.6)))         # er dreht sich um, bevor er zurueckgeht
             else: d["v"], d["vang"], d["vs"] = auf(self.wI, ease(ramp(ta, 403.6, 409.2))); d["vgeht"] = ta < 409.0
         else: d["g"], d["ang"], d["s"] = auf(self.wJ, ramp(ta, 409.4, 420.4)); d["geht"] = True
         vp, va = (d["v"], d["vang"]) if d["v"] is not None else (d["g"], d["ang"])                                         # das Lamm: vom Pferch bis zum Priester neben dem Vater
@@ -254,10 +318,10 @@ class Szene:
         hx, hy = T.P(XV + 3.0, 7.0)
         if ta >= 450.4: return KG.fahrt([(450.4, (96, -62, 40, 330, 271, 43, 36)), (454.1, (70, -80, 40, 430, 268, 40, 36))], ta)          # unter dem Schnittbild hinaus in den Suedhof (Anschluss k06)
         return KG.fahrt([(326.3, (120, -90, HOF, 285, 276, 55, 36)), (332.4, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
-                         (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (371.5, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
-                         (378.5, (*T.P(110, -8), HOF + 6, 400, 283, 50, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
+                         (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (369.0, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
+                         (376.4, (*T.P(98, -6), HOF + 6, 420, 283, 52, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(110, 4), HOF + 6, 350, 276, 42, 34)),
-                         (427.0, (hx, hy, ZH + 4, 72, 264, 34, 34)), (438.5, (hx, hy, ZH + 2.5, 37, 265, 38, 34)), (450.4, (hx, hy, ZH + 2.5, 33, 266, 38, 34))], ta)
+                         (427.0, (hx, hy, ZH + 4, 72, 264, 34, 34)), (438.5, (hx, hy - 1.5, ZH + 1.2, 25, 264, 30, 38)), (450.4, (hx, hy - 1.5, ZH + 1.2, 22.5, 265, 30, 38))], ta)
 
     # ---------------------------------------------------------------------------------------------------
     def karte(self, o, ta):
@@ -265,19 +329,19 @@ class Szene:
         ka = pulse(ta, 332.3, 338.5, 0.5, 0.6)
         if ka <= 0: return 0.0
         im, px = self.W.karte.bild(35.22, 32.30, 2.75 - 0.10 * ramp(ta, 332.3, 338.5)); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        R_ = [(35.575, 32.88), (35.60, 32.70), (35.575, 32.55), (35.57, 32.40), (35.56, 32.22), (35.545, 32.05), (35.50, 31.93), (35.46, 31.86), (35.36, 31.82), (35.23, 31.78)]
+        R_ = KG.glatt([(35.515, 32.895), (35.492, 32.85), (35.492, 32.795), (35.515, 32.745), (35.535, 32.70), (35.528, 32.62), (35.53, 32.50), (35.525, 32.40), (35.535, 32.22), (35.515, 32.08), (35.49, 31.95), (35.455, 31.865), (35.36, 31.82), (35.23, 31.78)], 2)   # Seeumriss der Karte: 35,52–35,64 / 32,72–32,90
         P = [px(*q) for q in R_]; an = ease(ramp(ta, 332.8, 335.2)); KG.strich(o, P, an, AMBER, 3.6, ka)
         J = P[-1]; N = P[0]; o.dot(J, 8, AMBER, ka); o.text((J[0] - 20, J[1] - 12), "JERUSALEM", "Inter-Bold.otf", 28, AMBER, ka, "r", 2.5)
-        o.dot(N, 6, TEXT, ka); o.text((N[0] - 40, N[1] - 60), "GALILEE", "Inter-Bold.otf", 34, TEXT, ka, "r", 8.0)
+        o.dot(N, 6, TEXT, ka); o.text((N[0] - 70, N[1] - 6), "GALILEE", "Inter-Bold.otf", 34, TEXT, ka, "r", 8.0)
         s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array(P), axis=0), axis=1))])
         for k in range(1, 5):                                                                                       # vier Naechte unterwegs (ungefaehr)
             u = k / 5.0; a = ka * ramp(an, u, u + 0.04); q = (float(np.interp(u * s_[-1], s_, [p_[0] for p_ in P])), float(np.interp(u * s_[-1], s_, [p_[1] for p_ in P])))
             o.dot(q, 5, (10, 15, 25), a, outline=AMBER); o.text((q[0] + 16, q[1] - 10), "night %d" % k, "Inter-Medium.otf", 18, TEXT, a, "l", 0.5)
-        q = px(35.46, 31.86); a = ka * ramp(an, 0.78, 0.84); o.text((q[0] + 20, q[1] + 16), "JERICHO", "Inter-Medium.otf", 19, TEXT, a, "l", 1.5)
-        q = px(35.57, 32.40); o.text((q[0] - 22, q[1]), "JORDAN VALLEY", "Inter-Medium.otf", 18, TEXT_DIM, ka * ramp(an, 0.3, 0.4), "r", 3.0)
+        q = px(35.455, 31.865); a = ka * ramp(an, 0.78, 0.84); o.dot(q, 4, TEXT, a); o.text((q[0] + 20, q[1] + 16), "JERICHO", "Inter-Medium.otf", 19, TEXT, a, "l", 1.5)
+        q = px(35.525, 32.40); o.text((q[0] - 22, q[1]), "JORDAN VALLEY", "Inter-Medium.otf", 18, TEXT_DIM, ka * ramp(an, 0.3, 0.4), "r", 3.0)
         a = ka * ramp(ta, 334.4, 335.0); o.plate((96, 800, 620, 916), 0.92 * a); o.text((118, 814), "4–5 DAYS ON FOOT", "Inter-Bold.otf", 40, AMBER, a, "l", 2.0, shadow=False)
         o.text((118, 872), "a usual pilgrim road  ·  route and time approximate", "Inter-Medium.otf", 19, TEXT, a, "l", 0.5, shadow=False)
-        q = px(34.45, 32.35); o.text(q, "MEDITERRANEAN", "Inter-Medium.otf", 18, (110, 140, 185), ka, "m", 5.0); q = px(35.58, 32.80); o.text((q[0] + 30, q[1] - 10), "SEA OF GALILEE", "Inter-Medium.otf", 16, (110, 140, 185), ka, "l", 1.5)
+        q = px(34.45, 32.35); o.text(q, "MEDITERRANEAN", "Inter-Medium.otf", 18, (110, 140, 185), ka, "m", 5.0); q = px(35.64, 32.81); o.text((q[0] + 14, q[1] - 10), "SEA OF GALILEE", "Inter-Medium.otf", 16, (110, 140, 185), ka, "l", 1.5)
         q = px(35.50, 31.50); o.text((q[0] + 26, q[1]), "DEAD SEA", "Inter-Medium.otf", 16, (110, 140, 185), ka, "l", 1.5)
         o.text((96, 1000), "TODAY'S COASTLINES", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
         return ka
@@ -303,7 +367,7 @@ class Szene:
         def rect(e0, e1, hw, fill, outline=(150, 165, 195), wd=2): d.rectangle([X(e1) * QS, (cy - hw * k) * QS, X(e0) * QS, (cy + hw * k) * QS], fill=(*fill, A), outline=(*outline, A), width=int(wd * QS))
         rect(0, 11, 14, (40, 48, 66)); rect(11, 51, 10, (58, 52, 40)); hell = ramp(ta, 423.8, 424.6); rect(51, 71, 10, (10, 10, 14), outline=tuple(int(150 + (v - 150) * hell) for v in (255, 184, 70)), wd=2 + int(2 * hell))
         d.rectangle([X(0.4) * QS, (cy - 5 * k) * QS, X(-0.4) * QS, (cy + 5 * k) * QS], fill=(0, 0, 0, A))                                              # offener Eingang der Vorhalle
-        op = ease(ramp(ta, 441.0, 442.4)); d.rectangle([X(11.4) * QS, (cy - 5 * k) * QS, X(10.6) * QS, (cy + 5 * k) * QS], fill=(0, 0, 0, A))          # Tuer zum Heiligen: zwei Fluegel
+        sK_, eK, op = self.kai(ta); d.rectangle([X(11.4) * QS, (cy - 5 * k) * QS, X(10.6) * QS, (cy + 5 * k) * QS], fill=(0, 0, 0, A))          # Tuer zum Heiligen: zwei Fluegel
         for sg in (-1, 1):
             hx_, hy_ = X(11.0), cy + sg * 5 * k; an = math.radians(90 * (1 - op) + 8); ex, ey = hx_ + math.sin(math.radians(82 * op)) * 5 * k, hy_ - sg * math.cos(math.radians(82 * op)) * 5 * k
             d.line([hx_ * QS, hy_ * QS, ex * QS, ey * QS], fill=(212, 160, 60, A), width=int(4 * QS))
@@ -317,7 +381,7 @@ class Szene:
         o.text((X(61), cy + 30), "EMPTY", "Inter-Bold.otf", 22, TEXT_DIM, a * ramp(ta, 426.6, 427.1), "m", 3.0, shadow=False)
         o.text((xe + 26, cy - 118), "EAST", "Inter-Medium.otf", 16, TEXT_DIM, a, "l", 1.0, shadow=False); o.text((xe + 26, cy - 94), "court of", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False); o.text((xe + 26, cy - 72), "the priests", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False)
         # "the high priest" 438,9 · "Caiaphas goes in alone" 441,9: die Marke geht – wie die Figur im Modell – durch die Tuer bis hinter den Vorhang
-        c = a * ramp(ta, 438.9, 439.4); u = ramp(ta, 441.9, 442.2); kx = X(float(np.interp(ta, [441.9, 444.7, 447.4], [-8.0, 1.0, 61.0]))); o.dot((kx, cy), 9, AMBER, c)
+        c = a * ramp(ta, 438.9, 439.4); u = ramp(ta, 441.9, 442.2); kx = X(eK); o.dot((kx, cy), 9, AMBER, c)
         if u < 0.05: o.text((kx, cy + 18), "CAIAPHAS", "Inter-Bold.otf", 17, AMBER, c, "m", 1.0, shadow=False)
         o.text((x0 + 24, y0 + h - 34), "Dimensions: Mishnah Middot 4  ·  1 cubit ≈ 0.52 m", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "l", 0.5, shadow=False)
 
@@ -367,25 +431,30 @@ class Szene:
         R = self.R; Wt = self.W; T = self.T; ta = A0 + t; cam = self.kamera(ta); d = self.familie_ort(ta); pv = self.vater_ort(d)
         ph = lambda s: int((s / 1.4) % 1.0 * 8) % 8
         Mg = innen.place(d["g"][0], d["g"][1], d["g"][2] + 0.03, d["ang"]); fam_a = 1 - ramp(ta, 419.6, 420.4)
-        tuer = ease(ramp(ta, 441.0, 442.6)) * math.radians(84); sK = ease(ramp(ta, 441.9, 444.9)) * 3.75; kq, _ = KG.auf_weg(self.wK, sK); aKf = 1 - ramp(sK, 3.3, 3.74)
+        sK, _eK, tuer = self.kai(ta); tuer *= math.radians(84); kq, _ = KG.auf_weg(self.wK, sK); aKf = 1 - ramp(sK, 3.3, 3.74)        # dieselbe Bahn wie die Marke im Grundriss
+        hat = ta >= 403.6; Vg = self.m_vt if hat else self.m_vg; Vs = self.m_vts if hat else self.m_vs                   # ab dem Rueckweg traegt der Vater das Fleisch
+        rp, ra, rs, rsteht = self.rampe(ta)
         k_ang = TA + math.pi * ease(ramp(ta, 440.4, 441.6))                                                           # er schaut erst zum Volk, dreht sich dann zur Tuer
-        def eigenes(hell, f=1.0):
-            hell(f); R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester)
+        def eigenes(hell, f=1.0, rauch=False):
+            hell(f); R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
+            self.geh_p.draw(rp[0], rp[1], rp[2], ra, rs, stehend=rsteht); self.feuer(ta, rauch); hell(f)
             if fam_a > 0:
-                if d["v"] is None: R.draw(self.m_vg[ph(d["s"])] if d["geht"] else self.m_vs, M=Mg, alpha=fam_a)
-                else: R.draw(self.m_vg[ph(d["vs"])] if d["vgeht"] else self.m_vs, M=innen.place(d["v"][0], d["v"][1], d["v"][2] + 0.03, d["vang"]))
+                if d["v"] is None: R.draw(Vg[ph(d["s"])] if d["geht"] else Vs, M=Mg, alpha=fam_a)
+                else: R.draw(Vg[ph(d["vs"])] if d["vgeht"] else Vs, M=innen.place(d["v"][0], d["v"][1], d["v"][2] + 0.03, d["vang"]))
                 R.draw(self.m_rg[ph(d["s"])] if d["geht"] else self.m_rs, M=Mg, alpha=fam_a)
-            if d["lamm"] is not None: lp, la, a_ = d["lamm"]; R.draw(self.m_lamm, M=innen.place(lp[0], lp[1], lp[2] + 0.03, la), alpha=a_)
+            if d["lamm"] is not None:
+                lp, la, a_ = d["lamm"]; lg = d["vgeht"] if d["v"] is not None else d["geht"]; ls = d["vs"] if d["v"] is not None else d["s"]
+                R.draw(self.m_lammg[int((ls / 0.55) % 1.0 * 8) % 8] if lg else self.m_lamm, M=innen.place(lp[0], lp[1], lp[2] + 0.03, la), alpha=a_)
             if ta >= 413.0:
                 R.draw(self.m_innen)
                 R.draw(self.m_tuer, M=innen.place(*self.hs, TA + math.pi / 2 - tuer)); R.draw(self.m_tuer, M=innen.place(*self.hn, TA - math.pi / 2 + tuer))
-                if aKf > 0: self.geh_k.draw(kq[0], kq[1], kq[2], k_ang, sK, stehend=not (0.02 < sK < 3.74), alpha=aKf)
+                if aKf > 0: hell(max(f, 1.7)); self.geh_k.draw(kq[0], kq[1], kq[2], k_ang, sK, stehend=not (0.02 < sK < 3.74), alpha=aKf)
             hell(1.0)
         mg = self.mengeA if ta < 349.5 else (self.mengeS if ta < 374.0 else None); kai = ta < 413.0
         # Lupen (alle im vollen Hof bzw. am Ort im Modell)
         ka = pulse(ta, 332.3, 338.5, 0.5, 0.6)
         aF = pulse(ta, 328.4, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)
-        aI = pulse(ta, 379.6, 388.4, 0.5, 0.4); aFr = pulse(ta, 388.7, 392.3, 0.35, 0.35); aP = pulse(ta, 396.5, 399.6, 0.35, 0.35); aB = pulse(ta, 400.0, 405.5, 0.4, 0.4); aH = pulse(ta, 409.7, 413.3, 0.4, 0.4)
+        aI = pulse(ta, 379.6, 388.4, 0.5, 0.4); aFr = pulse(ta, 388.7, 392.3, 0.35, 0.35); aP = pulse(ta, 396.5, 399.6, 0.35, 0.35); aB = pulse(ta, 400.0, 407.6, 0.4, 0.4); aH = pulse(ta, 408.2, 413.3, 0.4, 0.4)
         aK = pulse(ta, 439.2, 446.4, 0.5, 0.6)
         L = None; art = None; ank = None; hof = lambda f: (lambda hell: eigenes(hell, f))
         az_w = 270 - math.degrees(TA)                                                                                 # Blick entlang der Tempelachse nach Westen
@@ -395,19 +464,21 @@ class Szene:
         elif aL > 0: art = "L"; ank = self.loc(-6.5, 0.4, 1.0); L = Wt.lupenbild(KG.lupencam(self.loc(-6.4, 1.2), self.az_s + 50 - 6 * ramp(ta, 365.3, 369.25), 14.0, 11.5, 0.7, 26), t, extra=hof(1.5), menge=self.mengeS)
         elif aT > 0: art = "T"; ank = (*self.p_taube[:2], HOF + 1.4); L = Wt.lupenbild(KG.lupencam(self.p_taube, self.az_s - 52 + 6 * ramp(ta, 369.3, 372.0), 9.0, 6.6, 1.05, 26), t, extra=hof(1.5), menge=self.mengeS)
         elif aI > 0:
-            art = "I"; ank = self.p_tafel; lc = KG.lupencam((self.p_tafel[0], self.p_tafel[1], HOF), az_w, 2.0, 5.6 - 1.0 * ramp(ta, 379.6, 388.4), 1.15, 30); L = Wt.lupenbild(lc, t, extra=hof(2.6), vk=2.2, menge=self.mengeI)
+            art = "I"; ank = self.p_tafel; lc = KG.lupencam((self.p_tafel[0], self.p_tafel[1], HOF), az_w, 2.0, 4.3 - 0.9 * ramp(ta, 379.6, 388.4), 1.12, 30); L = Wt.lupenbild(lc, t, extra=hof(2.6), vk=2.2, menge=self.mengeI)
             E = [lc.px(q) for q in self.tafel_ecken]; f = L.size[0] / 1080.0
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
-        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.4, -4.0), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 3.6, 1.1, 56), t, extra=hof(2.4))
-        elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 30, 5.0, 7.5, 1.7, 32), t, extra=hof(2.6))
-        elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 8.0, 11.0, 1.0, 26), t, extra=hof(2.4))
+        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.9, -0.5), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 4.2, 1.1, 52), t, extra=hof(1.5))
+        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -9.5), ZA), az_w + 47 - 6 * ramp(ta, 400.0, 407.6), 31.0, 47.0, 2.4, 36), t, extra=(lambda hell: eigenes(hell, 1.35, True)))
+        elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
         hell = Wt.bild(cam, t, menge=mg, kaiphas=kai); eigenes(hell)
         # die Ringe
         Lr = lambda ln, t0, t1, w=3.0: R.line(ln, BERN, w, pulse(ta, t0, t1, 0.5, 0.8), emis=2.3, to=ease(ramp(ta, t0, t0 + 1.2)), depth="vorn", vor=0.03)
-        Lr(self.l_hof, 374.5, 381.0); Lr(self.l_soreg, 378.3, 388.8, 3.6); Lr(self.l_frau, 388.9, 396.0); Lr(self.l_prie, 392.2, 399.0, 2.4); Lr(self.l_altar, 393.8, 408.0, 3.2)
+        # "built like rings (375,6), one inside the other": erst ALLE Ringe zugleich, dann nur der aeussere Hof; danach je Wort der genannte Bereich
+        for k, (ln, w) in enumerate(((self.l_soreg, 3.4), (self.l_frau, 3.0), (self.l_prie, 2.6), (self.l_heil, 2.6))): Lr(ln, 374.7 + 0.18 * (k + 1), 377.1, w)
+        Lr(self.l_hof, 374.7, 378.5, 3.4); Lr(self.l_soreg, 378.3, 388.8, 3.6); Lr(self.l_frau, 388.9, 392.0); Lr(self.l_prie, 391.5, 394.4, 2.6); Lr(self.l_altar, 393.8, 408.0, 3.2); Lr(self.l_heil, 420.4, 426.5, 2.8)
         # der Markt leuchtet auf: "you buy it here" 355,4 (Tiere) · Wechsler 358,2 · Lamm 364,7 · Tauben 369,3
         def auf(Ls_, a, w=3.0):
             if a > 0:
@@ -441,16 +512,16 @@ class Szene:
             elif art == "I": KG.lupe(o, L, (1510, 450), 215, px(ank), aI, AMBER, None, None)
             elif art == "Fr": KG.lupe(o, L, (1500, 500), 190, px(ank), aFr, AMBER, "COURT OF THE WOMEN", "the women stay here", seite="u")
             elif art == "P": KG.lupe(o, L, (1500, 500), 190, px(ank), aP, AMBER, "THE PRIESTS", "only they serve at the altar", seite="u")
-            elif art == "B": KG.lupe(o, L, (1500, 500), 190, px(ank), aB, AMBER, "AT THE ALTAR", "the blood is poured out at its base", seite="u")
-            elif art == "H": KG.lupe(o, L, (1500, 480), 190, px(ank), aH, AMBER, None, None)
+            elif art == "B": KG.lupe(o, L, (1470, 470), 240, px(ank), aB, AMBER, "THE GREAT ALTAR", "fire on top  ·  the blood is poured out at its base", seite="u")
+            elif art == "H": KG.lupe(o, L, (1500, 480), 200, px(ank), aH, AMBER, "THE MEAT", "taken home for the Passover meal", seite="u")
             elif art == "K": KG.lupe(o, L, (1560, 250), 185, px(ank), aK, AMBER, "CAIAPHAS", "alone, once a year", seite="l")
         KG.tafel(o, "THANKS  ·  FORGIVENESS", "the two great reasons for a sacrifice", pulse(ta, 345.6, 349.6, 0.4, 0.4))
         KG.tafel(o, "≈ 100 KM ON FOOT", "too far to bring an animal along", pulse(ta, 350.2, 354.8, 0.4, 0.4))
         KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 358.6, 0.4, 0.4), dx=150, dy=150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
-        KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 374.6, 378.3, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
+        KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 376.6, 378.5, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
         KG.schild(o, self.p_soreg, "THE BARRIER", pulse(ta, 378.5, 388.6, 0.4, 0.5), dx=-250, dy=190, size=28, fill=AMBER, sub="Jews only beyond this line")
         self.warntext(o, ta)
-        KG.schild(o, self.p_frau, "COURT OF THE WOMEN", pulse(ta, 392.3, 396.4, 0.4, 0.5), dx=-260, dy=190, size=28, fill=AMBER)
+        KG.schild(o, self.p_isr, "COURT OF ISRAEL", pulse(ta, 392.4, 394.3, 0.35, 0.4), dx=-260, dy=150, size=26, fill=AMBER, sub="men only")
         KG.schild(o, self.p_alt, "THE ALTAR", pulse(ta, 394.2, 407.6, 0.4, 0.6), dx=-130, dy=-150, size=32, fill=AMBER, sub="priests only" if ta >= 396.7 else None)
         KG.tafel(o, "PASSOVER NIGHT", "the lamb is eaten at home, in memory of the exodus from Egypt", pulse(ta, 409.6, 415.8, 0.4, 0.4))
         KG.schild(o, self.p_front, "THE SANCTUARY", pulse(ta, 420.6, 426.5, 0.5, 0.5), dx=-150, dy=-120, size=32, fill=AMBER)
