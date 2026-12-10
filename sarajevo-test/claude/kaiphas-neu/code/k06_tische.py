@@ -1,6 +1,6 @@
 """k06 – Die Tische (7:34,1–8:51,6). Drehbuch Nr. 17–19: der Weg zum Altar beginnt an den Staenden; Jesus geht zu den Staenden, wirft
 die Tische um (im grossen Bild und in der Lupe); Kaiphas schaut hinauf zu den Soldaten; die Menge greift nicht an – sie sammelt sich um ihn.
-3. Runde (quellen/rueckmeldung-3.md): Lupe folgt ihm 466,8-495,4 (roter Kopf, er GEHT, greift, hebt); Haendler und Kunden reagieren (erschrecken,
+3. Runde (quellen/rueckmeldung-3.md): Lupe folgt ihm 470,7-492,2 (roter Kopf, er GEHT, greift, hebt); Haendler und Kunden reagieren (erschrecken,
 fliehen durch die Gasse am Pferch, sammeln Muenzen); die Zwoelf bleiben hinter ihm im freien Streifen; Kaiphas an der Treppenecke (Lupe: Blick zu
 Jesus, dann hinauf); am Ende KEIN Schnitt – die Kamera faehrt zu Kaiphas (self.KE), dort beginnt k07.
 python3 code/k06_tische.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]          (t = Sekunden der Aufnahme - 454,1)"""
@@ -101,7 +101,7 @@ class Szene:
                    ((141.9, 49.85), (483.9, (142.4, 50.6)), (484.5, gasse(142.4, 50.6, (143.6, 63.1), 0.4), 3.2)), ((140.6, 49.85), (484.0, (140.7, 50.6)), (484.9, gasse(140.7, 50.6, (139.8, 62.2), -0.4), 3.2)),
                    ((138.6, 49.85), (484.1, (138.7, 50.6)), (485.3, gasse(138.7, 50.6, (137.4, 63.2), 0.0), 3.2))]
         # Haendler: hinter ihren Tischen (Suedseite). (Platz, Schreck, Flucht, Haltung am Ende)
-        self.hd = [((156.4, 47.85), (T1[0] + 0.25, (156.9, 46.9)), (478.4, [(156.9, 46.9), (157.4, 47.35)], 1.2), "bueck"),
+        self.hd = [((156.4, 47.85), (T1[0] + 0.25, (156.9, 46.9)), (478.4, [(156.9, 46.9), (158.4, 47.0)], 1.2), "bueck"),
                    ((153.2, 47.85), (T2[0] + 0.2, (153.0, 46.9)), (482.4, [(153.0, 46.9), (150.0, 46.2), (130.0, 46.2)], 3.6), "steh"),
                    ((146.9, 47.85), (484.0, (148.5, 47.15)), None, "arme"),
                    ((145.3, 47.85), (484.2, (145.0, 46.9)), (485.0, [(145.0, 46.9), (142.0, 46.7), (125.0, 46.7)], 3.6), "steh"),
@@ -134,6 +134,9 @@ class Szene:
         zug = np.minimum(np.clip(1 - dn / 36.0, 0, 1) * 7.0, np.maximum(gy - 63.6, 0.0) * 1.6); self.g_nah = (nh - self.gh) / np.maximum(dn, 1e-6)[:, None] * zug[:, None]; self.g_nt = 477.2 + dn / 9.0 + r.uniform(0, 1.5, n)
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
         self.rand = Wt.menge_um(tuple(F(141.0, 68.0)[:2]), r_nah=17.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=150)      # Lupe: die Zuschauer am Rand als Figuren
+        vv = S.volk; vx, vy = S_((vv[:, 0], vv[:, 1])); rc = F(141.0, 68.0)[:2]                                             # Lupe an den Tischen: keine Klotzfiguren im Marktstreifen und am nahen Rand
+        weg = ((vy < 64.0) & (vx > 112.0) & (vx < 178.0)) | (np.hypot(vv[:, 0] - rc[0], vv[:, 1] - rc[1]) < 17.0)
+        g = Geo(); stadt.figuren(g, vv[~weg, 0], vv[~weg, 1], np.full(int((~weg).sum()), HOF), np.random.default_rng(7)); stadt.markt(g); self.m_fern = R.mesh(g)
         self.kreis = Wt.menge_um(tuple(self.Jc[:2]), r_nah=14.0, r_frei=3.0, n_max=70)
         # ---- Kaiphas an der Treppenecke: Blick zu Jesus, dann hinauf zu den Soldaten auf der Koenigshalle hinter ihm
         dj = (self.Jc[:2] - np.array(kp[:2])); self.dj = dj = dj / np.linalg.norm(dj); self.az_j = math.degrees(math.atan2(dj[0], dj[1]))
@@ -254,7 +257,7 @@ class Szene:
                 if ta < sch[0]: R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue
                 fertig = fl is None or ta > fl[0] + 1.0
                 if not fertig or ende == "arme": R.draw(self.m_arme[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue
-                if ende == "bueck": R.draw(self.m_bueck[v], M=innen.place(P[i, 0], P[i, 1], Z, self.ang + math.pi * 0.75)); continue
+                if ende == "bueck": R.draw(self.m_bueck[v], M=innen.place(P[i, 0], P[i, 1], Z, self.ang + math.pi * 1.08)); continue
                 R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu))
             return
         a = ramp(ta, 464.6, 465.4)
@@ -301,12 +304,14 @@ class Szene:
         cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0))
         # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
         Wt.kp_az = self.az_j; Wt.kp_kopf = (round((-0.05 - 0.45 * ease(ramp(ta, 504.7, 505.7)) + 0.40 * ease(ramp(ta, 513.0, 515.0))) / 0.05) * 0.05, 0.0)
-        # Lupen: Jesus an den Tischen (466,8-495,4) · Kaiphas (501,4-507,0) · ein Soldat auf dem Dach (507,3-512,3) · die Menge um ihn (521,6-526,6)
-        aL1 = pulse(ta, 469.4, 495.4, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
+        # Lupen: Jesus an den Tischen (470,7-492,2) · Kaiphas (501,4-507,0) · ein Soldat auf dem Dach (507,3-512,3) · die Menge um ihn (521,6-526,6)
+        aL1 = pulse(ta, 470.7, 492.2, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
         if aL1 > 0:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
+            tr_ = self.tier; ua = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); ua = 1 - (1 - ua) ** 2.2; qa = (tr_["a"] + (tr_["b"] - tr_["a"]) * ua[:, None]).mean(0); qa = np.array(self.Rs.P(qa[0], qa[1]))
+            f = f + (qa - f) * 0.2 * pulse(ta, 486.6, 494.6, 1.5, 1.2)                # beim Treiben: die Tiere mit im Bild
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 469.4, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=(self.rand[0], self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=136 + 20 * ease(ramp(ta, 505.0, 506.8)), el=9 + 2 * ramp(ta, 505.0, 506.8), dist=8.4)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
