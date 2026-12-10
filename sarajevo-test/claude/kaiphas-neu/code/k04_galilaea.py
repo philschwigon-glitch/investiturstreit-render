@@ -12,6 +12,7 @@ import stadt
 from stadt import HOF, SO, NO, kante
 import innen
 import k_gemein as KG
+import k03_einsatz as K3
 
 A0, A1 = 249.2, 326.3
 BERN = (1.0, 0.72, 0.27); ROT = (1.0, 0.33, 0.27); BT = KG.BLAU_T
@@ -24,8 +25,7 @@ SUED = [(35.71, 32.90), (35.66, 32.78), (35.585, 32.70), (35.57, 32.45), (35.56,
 SCHLUSS = (120.0, -90.0, HOF, 285.0, 276.0, 55.0, 36.0)      # letzte Kamera (326,3 s): von oben auf den Suedhof – k05 schliesst ohne Schnitt an
 V0 = (35.25, 32.25, 4.4); V1 = (35.47, 32.80, 1.25); V2 = (35.35, 32.20, 3.0); V3 = (35.36, 31.83, 0.70)
 
-# Solange stadt.py das Dorf Bethanien und Baeume oestlich des Oelbergs nicht selbst baut, stellt die Szene beides hin (sonst hier auf False).
-EIGENES_DORF = not any(hasattr(stadt, n) for n in ("bethanien", "doerfer", "dorf"))
+EIGENES_DORF = False                                                           # stadt.py baut Bethanien, Bethphage und das Umland seit Commit 56d6da0 selbst
 OFFS = [(2.0, 0.75), (2.2, -0.7), (3.3, 0.1), (3.7, 1.2), (3.9, -1.1), (5.0, 0.5), (5.3, -0.6), (6.3, 1.0), (6.6, -0.2), (7.6, 0.6), (7.9, -0.9), (9.0, 0.0)]   # zwoelf dahinter (m zurueck, m seitlich)
 VORN = [(-2.4, 0.9), (-2.9, -0.8), (-4.2, 0.2)]                                                # "die vorangingen" (Mk 11,9)
 
@@ -51,21 +51,6 @@ def zweigtraeger(i):
     h = np.asarray(g.hands[0], float); t = h + np.array([0.10, 0.02, 0.62]); innen.limb(g, tuple(h - np.array([0.01, 0, 0.08])), tuple(t), 0.012, 0.006, (0.36, 0.30, 0.18), 6)
     for k, (dx, dy) in enumerate([(0.0, 0.0), (0.05, 0.10), (0.03, -0.10)]):
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.30, 0.46, 0.22), 0.0, 8, 5), innen.tr(t[0] + dx, t[1] + dy, t[2] - 0.10 * k) @ innen.sc(0.07, 0.13 if k else 0.09, 0.26))
-    return g
-
-def stube():
-    """Zimmer im Haus des Hohepriesters (frei gestaltet): Kaiphas sitzt, ein Bote berichtet, ein Schreiber steht dabei. Zimmer (0,0)–(5,4.4), nach Sueden offen."""
-    g = innen.room(w=5.0, d=4.4, h=3.6, wall=(0.82, 0.76, 0.64), floor=(0.60, 0.52, 0.42), open_=("s",), pattern=None)
-    innen.put(g, innen.rug(2.8, 1.9, (0.50, 0.22, 0.16)), 2.5, 2.2, 0.0, 0.0)
-    g.box((3.35, 1.95, 0.0), (3.95, 2.65, 0.46), (0.36, 0.25, 0.16)); g.box((3.88, 1.95, 0.46), (3.98, 2.65, 1.05), (0.36, 0.25, 0.16))                 # Lehnstuhl
-    innen.put(g, KG.kaiphas_figur(nod=0.0, sitz=0.48, arms=((0.55, 0.9), (0.55, 0.9))), 3.62, 2.3, 0.0, math.pi)
-    bote = KG.gewandfigur(1.70, (0.66, 0.52, 0.38), kopf=(0.80, 0.74, 0.62), bart=(0.22, 0.17, 0.13), mantel=(0.48, 0.38, 0.28), reach=(None, (0.42, -0.12, 1.12)), lean=0.10, nod=0.08)
-    h = np.asarray(bote.hands[1], float); innen.limb(bote, tuple(h + np.array([0.0, -0.11, 0.02])), tuple(h + np.array([0.0, 0.11, 0.02])), 0.022, 0.022, (0.90, 0.86, 0.74), 10)   # Schriftrolle
-    innen.put(g, bote, 1.95, 2.25, 0.0, 0.0)
-    innen.put(g, KG.gewandfigur(1.68, (0.90, 0.88, 0.80), kopf=(0.93, 0.91, 0.85), bart=(0.30, 0.26, 0.22), guertel=(0.30, 0.34, 0.50), arms=((0.3, 1.2), (0.3, 1.2))), 4.25, 3.35, 0.0, math.pi * 1.12)
-    innen.put(g, innen.table(1.1, 0.6, 0.72, (0.36, 0.25, 0.16)), 1.2, 3.75, 0.0, 0.0)
-    for x in (0.95, 1.2, 1.45): innen.limb(g, (x, 3.6, 0.72), (x, 3.9, 0.72 + 0.03), 0.03, 0.03, (0.88, 0.84, 0.72), 8)                                    # Schriftrollen
-    innen.limb(g, (4.55, 0.9, 0.0), (4.55, 0.9, 1.15), 0.035, 0.02, (0.55, 0.42, 0.20), 8); g.sphere((4.55, 0.9, 1.22), 0.07, (1.0, 0.75, 0.40), 2.5, 10, 6)   # Leuchter
     return g
 
 def _mix(A, B, u): return tuple(a + (b - a) * u for a, b in zip(A[:2], B[:2])) + (math.exp(math.log(A[2]) + (math.log(B[2]) - math.log(A[2])) * u),)
@@ -119,7 +104,7 @@ class Szene:
             else:
                 b_ = a + rr.normal(0, 0.9); stadt.kisten(gm, x, y, 0.55, 0.018, b_, z, z + 0.07, (0.36, 0.30, 0.18))
                 for k in (-0.35, -0.1, 0.15, 0.4): stadt.kisten(gm, x + math.cos(b_) * k, y + math.sin(b_) * k, 0.16, 0.05, b_ + (0.7 if k * 10 % 2 else -0.7), z + 0.02, z + 0.085, (0.30, 0.46, 0.22))
-        self.m_tuch = R.mesh(gm); self.m_stube = R.mesh(stube()); self.stube_o = (3000.0, 3000.0, 900.0)
+        self.m_tuch = R.mesh(gm); self.heim = K3.Zuhause(Wt)                                         # Lupe 'Kaiphas zu Hause' aus k03 laeuft weiter
         self.p_B = self.ort(self.s_hof + 15.0); fr = tuple((float(q[0]), float(q[1]), 2.2) for q in (self.ort(self.s_hof + d_) for d_ in np.arange(2.0, 30.0, 2.5)))
         self.mg_B = Wt.menge_um((float(self.p_B[0]), float(self.p_B[1])), r_nah=17.0, r_frei=2.2, n_max=70, frei=fr)
         # Staub-Schwarm auf der Karte: Versatz (Grad) und Verzug je Punkt
@@ -232,11 +217,8 @@ class Szene:
         Wt = self.W; R = self.R; ta = A0 + t; cam = self.kamera(ta); Eo, xo = self.Eo, self.xo
         sg = self.gruppe_s(ta); gp = self.ort(sg); v = self.ort(sg + 2.0) - self.ort(sg - 2.0); ang = math.atan2(v[1], v[0])
         G = Wt.G; L1 = L2 = L3 = None
-        aK = pulse(ta, 250.2, 258.2, 0.4, 0.4)                                                       # Kaiphas zu Hause: die ersten Berichte
-        if aK > 0:
-            X, Y, Z = self.stube_o; M = innen.place(X, Y, Z, 0.0)
-            def ex(hell_): hell_(1.9); R.draw(self.m_stube, M=M); hell_(1.0)
-            L3 = Wt.lupenbild(KG.lupencam((X + 2.75, Y + 2.3, Z), 4.0 - 8.0 * ramp(ta, 250.2, 258.2), 9.0, 6.6, 1.05, fov=30), t, extra=ex, volk=False, kaiphas=False)
+        aK = 1.0 - ramp(ta, 255.4, 256.2)                                                            # Kaiphas zu Hause: bei 249,2 s voll da (k03 endet damit)
+        if aK > 0: L3 = self.heim.bild(ta)
         aE = pulse(ta, 299.0, 314.5, 0.4, 0.4)                                                       # Einzug: Esel, Juenger, Maentel und Zweige
         if aE > 0:
             sE = self.s_A - 9.0 + 1.25 * (ta - 299.0); q = self.ort(sE); w = self.ort(sE + 1) - self.ort(sE - 1); aw = math.atan2(w[1], w[0]); aR = ramp(ta, 305.4, 306.6)
@@ -289,7 +271,7 @@ class Szene:
         if L1 is not None: KG.lupe(o, L1, (1330, 740), 215, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), aL, BT, "JESUS OF NAZARETH", "with twelve followers from Galilee", seite="u")
         if L2 is not None: KG.lupe(o, L2, (1560, 700), 250, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), aE, BT, "THE ENTRY", "cloaks and branches on the road  ·  Mark 11" if ta >= 306.8 else "from Bethany over the Mount of Olives", seite="u")
         self.landkarte(o, ta)
-        if L3 is not None: KG.lupe(o, L3, (300, 760), 205, None, aK, AMBER, "CAIAPHAS", "the first reports reach his house", seite="u")
+        if L3 is not None: K3.Zuhause.zeige(o, L3, aK)
         gestern = 295.0 <= ta < 317.4
         KG.uhr(o, 0 if gestern else 1, ramp(ta, 250.3, 251.0), marke=(5, "PASSOVER", 1.0))   # k03 endet ohne Uhr
         if gestern: o.text((KG.UX0 - 14, KG.UY + 46), "YESTERDAY", "Inter-Bold.otf", 16, AMBER, ramp(ta, 295.0, 295.4), "l", 1.5, shadow=False)

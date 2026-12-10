@@ -18,7 +18,7 @@ BERN = (1.0, 0.72, 0.27); WARM = (1.0, 0.70, 0.40)
 RW, RD, RH = 7.6, 5.8, 3.0  # Obergemach (m)
 TX, TY, TH = 3.7, 2.9, 0.50 # Tischmitte, Tischhoehe
 SITZ = 0.32
-BLAUE = [(0.46, 0.55, 0.72), (0.38, 0.47, 0.66), (0.58, 0.65, 0.78), (0.33, 0.42, 0.60), (0.52, 0.58, 0.70), (0.42, 0.53, 0.70)]
+BLAUE = [(0.40, 0.54, 0.80), (0.30, 0.44, 0.74), (0.54, 0.66, 0.88), (0.26, 0.38, 0.66), (0.46, 0.58, 0.80), (0.36, 0.52, 0.80)]
 
 def _hand(d, P, linie, s):                                                                   # Schwurhand (erhobene Hand)
     d.rounded_rectangle((*P(-0.42, -0.10), *P(0.42, 0.78)), radius=int(0.2 * s), fill=blase.BERN)
@@ -44,10 +44,17 @@ class Szene:
         r = np.random.default_rng(9); self.dach = np.array([[*Rh.P(-4.5 + 3.0 * (i % 4) + r.uniform(-0.6, 0.6), -3.0 + 3.0 * (i // 4) + r.uniform(-0.6, 0.6)), zc + 10.6] for i in range(12)])
         tuer = Rh.P(8.6, -2.0); L = [(*Rh.P(3.0, -2.0), zc + 10.6), (*tuer, zc + 10.6), (*tuer, float(G.h(*tuer)) + 2.2)]
         for (dx, dy) in ((14, 4), (30, 22), (52, 30), (80, 52)): q = (tuer[0] + dx, tuer[1] + dy); L.append((*q, float(G.h(*q)) + 2.2))
-        self.jw, self.jw_u = KG.weg(L, 1.5)
+        self.jw, self.jw_u = KG.weg(L, 1.5); self.l_jw = R.lines(self.jw)
         # --- Obergemach (eigene kleine Kulisse im Ursprung) ---
         stein = (0.70, 0.64, 0.52)
-        g = innen.room(RW, RD, RH, wall=stein, floor=(0.50, 0.44, 0.36), open_=("s", "e"), pattern=None, window=("w", 2.9, 1.0), door=("n", 6.55))
+        g = innen.room(RW, RD, RH, wall=stein, floor=(0.50, 0.44, 0.36), open_=("s", "e"), pattern=None)
+        innen.rbox(g, (6.05, RD - 0.012, 0.0), (7.05, RD + 0.0, 2.05), (0.015, 0.02, 0.045), 0.004)                                  # Tueroeffnung (dunkel: draussen ist Nacht)
+        for (a_, b_) in ((5.93, 6.05), (7.05, 7.17)): innen.rbox(g, (a_, RD - 0.06, 0.0), (b_, RD, 2.05), (0.56, 0.50, 0.40), 0.01)
+        innen.rbox(g, (5.93, RD - 0.06, 2.05), (7.17, RD, 2.19), (0.56, 0.50, 0.40), 0.01)
+        for zz in (1.5,):                                                                    # Fensternische (klein, hoch, mit Holzgitter)
+            innen.rbox(g, (-0.0, 2.55, zz), (0.012, 3.25, zz + 0.8), (0.02, 0.03, 0.07), 0.004)
+            for yy in (2.72, 2.90, 3.08): innen.rbox(g, (0.0, yy - 0.02, zz), (0.04, yy + 0.02, zz + 0.8), innen.WOOD_D, 0.005)
+            innen.rbox(g, (0.0, 2.50, zz - 0.06), (0.07, 3.30, zz), (0.56, 0.50, 0.40), 0.01)
         innen.put(g, innen.rug(5.6, 3.6, (0.44, 0.20, 0.16)), TX, TY, 0.0)
         innen.put(g, innen.table(3.4, 1.0, TH, innen.WOOD, cloth=(0.80, 0.76, 0.66)), TX, TY, 0.0)
         pol = (0.50, 0.24, 0.18)                                                             # Sitzpolster rund um den Tisch
@@ -69,6 +76,9 @@ class Szene:
         kg = Geo(); kg.revolve(innen._chaikin([(0.001, 0.0), (0.10, 0.0), (0.20, 0.25), (0.17, 0.48), (0.08, 0.56), (0.10, 0.64), (0.001, 0.64)], 2), 18, ton)     # Wasserkruege
         innen.put(g, kg, 0.55, 0.6, 0.0); innen.put(g, kg, 0.95, 0.45, 0.0, 0.0, 0.8); innen.put(g, kg, RW - 0.6, RD - 0.5, 0.0, 0.0, 0.9)
         self.m_raum = R.mesh(g)
+        g = Geo(); innen.rbox(g, (0.0, -0.05, 0.0), (0.98, 0.0, 2.03), innen.WOOD, 0.01)
+        for zz in (0.35, 1.0, 1.65): innen.rbox(g, (0.02, -0.075, zz), (0.96, -0.05, zz + 0.10), innen.WOOD_D, 0.008)
+        self.m_tuer = R.mesh(g)
         g = Geo(); laib(g, 0, 0, 0, 0.10, halb=1); self.m_halb = R.mesh(g)
         g = Geo(); becher(g, 0, 0, 0, (0.72, 0.52, 0.24)); self.m_kelch = R.mesh(g)
         self.brot0 = np.array([TX, TY + 0.26, zt]); self.kelch0 = np.array([TX + 0.22, TY + 0.36, zt])
@@ -82,7 +92,7 @@ class Szene:
         J = pl[0]; self.jk = np.array([J[0], J[1], 1.15])
         self.kopfp = [np.array([p[0], p[1], 0.42 + 0.50 * self.hoehe[i]]) for i, p in enumerate(pl)]
         # der Weg des Einen zur Tuer
-        p12 = pl[12]; self.gw = np.array([(p12[0] + 0.42, p12[1]), (6.55, 4.3), (6.55, RD + 0.9)]); self.gw_L = float(np.sum(np.linalg.norm(np.diff(self.gw, axis=0), axis=1)))
+        p12 = pl[12]; self.gw = np.array([(p12[0] + 0.42, p12[1]), (6.62, 4.2), (6.62, RD - 0.42)]); self.gw_L = float(np.sum(np.linalg.norm(np.diff(self.gw, axis=0), axis=1)))
         self.geher = KG.Geher(Wt, lambda ph: self.gewand(12, walk=ph), n=12)
         self.m_petrus = {}
 
@@ -153,11 +163,11 @@ class Szene:
 
     def gehort(self, ta):
         """Ort (x, y) und Richtung des Einen, der geht; Strecke in m."""
-        s = self.gw_L * ease(ramp(ta, 716.75, 718.9)) if ta > 716.75 else 0.0; q, w = KG.auf_weg(self.gw, s); self._gs = s; return q, w
+        s = self.gw_L * ease(ramp(ta, 716.75, 718.1)) if ta > 716.75 else 0.0; q, w = KG.auf_weg(self.gw, s); self._gs = s; return q, w
 
     # ---------- Innenbild ----------
     def cam_innen(self, ta):
-        return KG.fahrt([(689.5, (TX, TY, 0.8, 11.5, -34, 27, 32)), (692.0, (TX, TY, 0.8, 11.0, -33, 26, 34)), (694.8, (TX, TY + 0.2, 0.85, 8.6, -27, 23, 34)), (701.8, (TX, TY + 0.4, 0.9, 7.2, -20, 21, 34)),
+        return KG.fahrt([(689.5, (TX, TY, 0.8, 11.5, -34, 27, 32)), (692.0, (TX, TY, 0.8, 11.0, -33, 26, 34)), (695.2, (TX, TY + 0.4, 0.85, 6.0, -24, 24, 34)), (697.2, (TX, TY + 0.4, 0.85, 5.6, -20, 25, 34)), (701.8, (TX, TY + 0.2, 0.9, 6.6, -14, 24, 34)),
                          (705.0, (TX, TY + 0.2, 0.9, 7.6, -22, 22, 34)), (707.9, (TX, TY + 0.2, 0.9, 7.0, -24, 22, 34)), (709.4, (TX - 0.5, TY + 0.4, 1.05, 6.6, -14, 19, 34)), (713.4, (TX - 0.4, TY + 0.4, 1.05, 6.2, -12, 18, 34)),
                          (716.0, (TX + 0.6, TY + 0.3, 0.9, 9.0, -36, 24, 34)), (719.0, (TX + 1.0, TY + 0.6, 0.95, 10.0, -42, 24, 34))], ta)
 
@@ -175,6 +185,7 @@ class Szene:
         R.shadow(lp, [self.m_raum] + [(m, Mx) for _, m, Mx in M], soft=0.06)
         R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.08, 0.10, 0.16), skyCol=(0.085, 0.095, 0.14), gndCol=(0.035, 0.035, 0.05), stars=1.0, fogCol=(0.020, 0.028, 0.055), zenith=(0.010, 0.016, 0.04))
         R.hide = 0.0; R.begin(cam, fog=0.0, innen=True); R.draw(self.m_raum)
+        R.draw(self.m_tuer, M=innen.place(6.06, RD - 0.02, 0.0, -1.35 * ease(ramp(ta, 717.5, 718.3))))
         for i, m, Mx in M:
             gl = (0, 0, 0)
             if i == 1: gl = tuple(c * 0.10 * pulse(ta, 708.6, 713.6, 0.4, 0.5) for c in BERN)
@@ -223,7 +234,7 @@ class Szene:
     # ---------- Stadtbild ----------
     def cam_stadt(self, ta):
         h = self.haus
-        if ta < 700: return KG.fahrt([(668.0, (-120, -260, 30, 2100, 292, 20, 36)), (678.0, (-170, -300, 30, 1900, 289, 19, 36)), (688.6, (-260, -380, 30, 1500, 286, 20, 36)),
+        if ta < 700: return KG.fahrt([(668.0, (-150, -230, 30, 1500, 294, 19, 36)), (678.0, (-190, -280, 30, 1380, 290, 18, 36)), (688.6, (-280, -400, 30, 1150, 286, 19, 36)),
                                       (691.4, (h[0], h[1], h[2] - 2, 170, 300, 26, 34)), (693.0, (h[0], h[1], h[2] - 2, 120, 302, 27, 34))], ta)
         return KG.fahrt([(717.0, (h[0], h[1], h[2] - 3, 130, 318, 28, 34)), (719.4, (h[0] + 20, h[1] + 10, h[2] - 4, 190, 314, 24, 34)), (723.4, (h[0] + 60, h[1] + 60, h[2], 620, 304, 15, 36))], ta)
 
@@ -233,12 +244,13 @@ class Szene:
 
     def stadtbild(self, ta, t, cam, L=None):
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None)
-        nacht = 0.50 * ease(ramp(ta, 671.3, 679.5)) + 0.22 * ease(ramp(ta, 683.0, 690.0)) + 0.24 * ease(ramp(ta, 700.0, 721.0)); leer = ease(ramp(ta, 671.5, 680.0))
+        nacht = 0.62 * ease(ramp(ta, 671.3, 679.5)) + 0.14 * ease(ramp(ta, 683.0, 690.0)) + 0.22 * ease(ramp(ta, 700.0, 721.0)); leer = ease(ramp(ta, 671.5, 680.0))
         hell = Wt.bild(cam, t, vk=1.0 - 0.9 * leer, nacht=nacht, volk=leer < 0.995, kaiphas=False)
         hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 677.0, 681.0) * (0.75 + 0.25 * nacht))
         if ta > 700:                                                                          # zwoelf blaue Marken bleiben, eine loest sich und geht in die Gasse
-            u = ease(ramp(ta, 718.2, 722.6)); s = u * self.jw_u[-1]; q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
-            self.p_bl.draw(np.concatenate([self.dach, q[None]]), np.array([1.5] * 12 + [1.9 - 0.7 * ramp(ta, 721.6, 723.2)]), KG.BLAU, emis=0.55 * (np.array([1.0] * 12 + [1.0 - 0.75 * ramp(ta, 721.4, 723.2)]))[:, None].mean() if False else 0.55)
+            u = ease(ramp(ta, 718.2, 722.0)); s = u * self.jw_u[-1]; gz = max(1.0, cam.dist / 170.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
+            self.p_bl.draw(np.concatenate([self.dach, q[None]]), np.array([0.9 * gz] * 12 + [1.5 * gz * (1 - 0.6 * ramp(ta, 721.8, 723.3))]), KG.BLAU, emis=0.45)
+            R.line(self.l_jw, KG.BLAU, 2.4, 0.8 * (1 - ramp(ta, 721.8, 723.2)), emis=1.8, to=u, frm=max(0.0, u - 0.5), depth="vorn", vor=0.02)
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))
         o = Overlay(cam)
         KG.tafel(o, "THURSDAY  ·  6 PM", "sunset – the Jewish day ends and a new one begins", pulse(ta, 668.5, 673.4, 0.3, 0.5))
