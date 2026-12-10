@@ -93,7 +93,7 @@ class Szene:
 
     # ---------------------------------------------------------------------------------------------------
     def sonne(self, ta):
-        return float(np.interp(ta, [A0, 1740.5], [SONNE0[0], 244.0])), float(np.interp(ta, [A0, 1730.5, 1737.0, 1740.5], [SONNE0[1], 4.6, 0.0, -3.0]))
+        return float(np.interp(ta, [A0, 1740.5], [SONNE0[0], 244.0])), float(np.interp(ta, [A0, 1730.5, 1736.3, 1740.5], [SONNE0[1], 4.6, 0.0, -3.5]))
 
     def kamera(self, ta):
         if ta < 1744.0:
@@ -127,7 +127,7 @@ class Szene:
         ka = pulse(ta, T_KARTE[0], T_KARTE[1] + 0.7, 0.6, 0.7); L = None
         if ka > 0 and ta >= 1740.5: L = self.uferbild(ta)
         son = self.sonne(ta); leer = ease(ramp(ta, 1724.0, 1735.0))
-        wn = ease(ramp(ta, 1732.5, 1741.5)); ws = ease(ramp(ta, 1735.0, 1742.5)); um = ta >= 1738.6; orig = KG.licht_misch
+        wn = ease(ramp(ta, 1732.5, 1741.5)); ws = ease(ramp(ta, 1735.3, 1740.3)); um = ta >= 1738.6; orig = KG.licht_misch
         def misch(R_, nacht_, sonne=None):
             orig(R_, 0.0, sonne); a_ = dict(R_.env); hm = dict(R_.himmel)
             if wn > 0:
