@@ -81,15 +81,8 @@ class Szene:
         self.zs_w = 0.0; self.zs_k = 0.0
         def misch(R_, nacht, sonne=None):                                        # Rueckblende: Licht kuehler und entsaettigt (nur diese Szene)
             orig(R_, nacht)
-            if sonne is not None and self.zs_w > 0:                              # Zeitraffer: Sonnenlauf, weich aus dem festen Morgen heraus und wieder hinein
-                a = dict(R_.env); orig(R_, nacht, sonne); b = dict(R_.env); w = self.zs_w; k = self.zs_k
-                for k_ in ("sunCol", "skyCol", "gndCol"):                        # je schneller die Tage laufen, desto weicher das Licht (schwache Schatten, kein Flackern)
-                    f_ = (1 - 0.25 * k) if k_ == "sunCol" else (1 + 0.10 * k); b[k_] = tuple(v * f_ for v in b[k_])
-                e = {}
-                for k_ in a:
-                    if isinstance(a[k_], tuple): e[k_] = tuple(x + (y - x) * w for x, y in zip(a[k_], b[k_]))
-                    else: e[k_] = a[k_] + (b[k_] - a[k_]) * w
-                d = np.array(e["sunDir"], float); e["sunDir"] = tuple(d / np.linalg.norm(d)); R_.env = e; hm = dict(R_.himmel); hm["sonne"] = self.zs_show; R_.himmel = hm
+            if sonne is not None and self.zs_w > 0:                              # Zeitraffer: das Licht bleibt fest (ruhig); nur die Scheibe am Himmel wandert
+                hm = dict(R_.himmel); hm["sonne"] = self.zs_show; hm["nacht"] = 0.0; R_.himmel = hm
             if self.rb > 0:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
@@ -510,16 +503,15 @@ class Szene:
         return ka
 
     def sonne(self, ta):
-        """Zeitraffer 86,3–90,3: sechs Tage laufen rueckwaerts (die Sonne zieht von Osten zurueck unter den Horizont, kommt im Westen wieder herauf …).
-        Je schneller die Tage laufen, desto flacher der Bogen (die Sonne taucht nur noch an den Horizont) – so flackert das Licht nicht.
-        Rueckgabe: ((az, el), gewicht 0..1, tempo 0..1) oder (None, 0, 0)."""
-        T0, T1, N_ = 86.2, 90.6, 5.0
+        """Zeitraffer 86,2–90,6: DREI Tage ziehen gleichmaessig vorbei (0,68 je Sekunde). Das Licht (Richtung, Schatten) bleibt fest; die Helligkeit
+        folgt einer glatten Sinuskurve mit kleiner Amplitude (nachts hoechstens ~20 % dunkler); die Sonnenscheibe zieht jedes Mal auf derselben
+        Bahn von links nach rechts ueber den sichtbaren Himmel (stilisiert). Rueckgabe: (Sonnenstand fuers Licht, gewicht, 0) oder (None, 0, 0)."""
+        T0, T1, N_ = 86.2, 90.6, 3.0
         if not (T0 < ta < T1): return None, 0.0, 0.0
-        u = (ta - T0) / (T1 - T0); p = N_ * u * u * u * (u * (6 * u - 15) + 10); v = N_ * 30 * u * u * (1 - u) ** 2 / (T1 - T0)
-        w = min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)); d = (p % 1.0) / 0.78; tag = math.sin(math.pi * d) if d < 1 else 0.0
-        self.zs_show = (283.0 + 56.0 * min(d, 1.0), 10.5 * tag - 1.8 if d < 1 else -6.0)                # die Scheibe: ein Bogen ueber den sichtbaren Himmel (stilisiert, Blick nach Nordwesten)
-        self.zs_dim = 1.0 - 0.17 * w * (1.0 - tag) ** 1.5                                              # nachts nur leicht dunkler – kein Flackern
-        return (84.0 + 26.0 * math.sin(2 * math.pi * p), 25.0 + 9.0 * math.sin(2 * math.pi * p) ** 2), w, 0.0
+        p = N_ * (ta - T0) / (T1 - T0); w = min(1.0, ramp(ta, T0, T0 + 0.6), 1 - ramp(ta, T1 - 0.6, T1)); w = w * w * (3 - 2 * w); d = (p % 1.0) / 0.78
+        self.zs_show = (283.0 + 56.0 * d, 10.5 * math.sin(math.pi * d) - 1.8) if d < 1 else (339.0, -8.0)
+        self.zs_dim = 1.0 - 0.20 * w * (0.5 - 0.5 * math.cos(2 * math.pi * (p - 0.39)))                  # 1 am Mittag, 0,8 um Mitternacht
+        return (84.0, 25.0), w, 0.0
 
     def kamera(self, ta):
         if ta < 110.0:
