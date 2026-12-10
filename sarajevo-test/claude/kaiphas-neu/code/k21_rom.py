@@ -55,7 +55,7 @@ WEGE_A = [
     ([(27.34, 37.94), (27.10, 38.60), (26.75, 39.30), (26.16, 39.75)], False, None),                                  # Troas
     ([(26.16, 39.75), (25.60, 40.30), (24.90, 40.75), (24.42, 40.93)], True, None),                                   # hinueber nach Makedonien
     ([(24.42, 40.93), (24.29, 41.01), (23.60, 40.75), (22.95, 40.63), (22.50, 40.10), (22.55, 39.40), (23.10, 38.50), (23.73, 37.98), (22.93, 37.91)], False, "CORINTH"),
-    ([(22.93, 37.91), (22.30, 38.25), (21.30, 38.25), (20.30, 37.80), (18.30, 37.60), (16.40, 37.60), (15.75, 37.90), (15.62, 38.25), (15.50, 38.90), (15.00, 39.90), (14.40, 40.55), (14.12, 40.82)], True, None),
+    ([(22.93, 37.91), (22.30, 38.25), (21.30, 38.25), (20.30, 37.80), (18.30, 37.60), (16.80, 37.70), (16.10, 37.82), (15.74, 38.00), (15.63, 38.25), (15.45, 38.60), (15.20, 39.20), (14.75, 40.05), (14.40, 40.55), (14.12, 40.82)], True, None),
     ([(14.12, 40.82), (13.75, 41.20), (13.10, 41.50), ROM], False, "ROME"),
 ]
 ORTE_A = [(J, "JERUSALEM"), ((36.16, 36.20), "ANTIOCH"), ((27.34, 37.94), "EPHESUS"), ((22.93, 37.91), "CORINTH"), (ROM, "ROME")]
@@ -206,7 +206,7 @@ class Szene:
                 o.dot((q[0] + d * math.cos(w), q[1] + d * math.sin(w) * 0.8), 2.6, BLAU_T, ka * ramp(ta, ti, ti + 0.3) * ged * 0.9)
         for (lo, la), nm in ORTE_A:
             t0 = {"JERUSALEM": 1554.7, "ANTIOCH": zeit(0.2), "EPHESUS": zeit(0.5), "CORINTH": zeit(0.8), "ROME": zeit(1.0)}[nm]; q = px(lo, la); a = ka * ramp(ta, t0, t0 + 0.3)
-            gr = 30 if nm in ("ROME", "JERUSALEM") else 20; dx, dy = {"JERUSALEM": (16, 8), "ANTIOCH": (16, -26), "EPHESUS": (-14, 14), "CORINTH": (-12, 18), "ROME": (16, -46)}[nm]
+            gr = 30 if nm in ("ROME", "JERUSALEM") else 20; dx, dy = {"JERUSALEM": (44, -14), "ANTIOCH": (16, -26), "EPHESUS": (-14, 14), "CORINTH": (-12, 18), "ROME": (44, -44)}[nm]
             o.text((q[0] + dx, q[1] + dy), nm, "Inter-Bold.otf", gr, TEXT, a, "l" if dx > 0 else "r", 3.0)
         # "first in Judea" 1570,4 · "and then even in Rome" 1572,4: Ringe
         for (lo, la), t0, t1 in ((J, 1570.3, 1573.9), (ROM, 1572.3, 1573.9)):
@@ -246,7 +246,7 @@ class Szene:
         dist = np.hypot((lo - J[0]) * np.cos(np.radians((la + J[1]) / 2)), la - J[1]) * (0.75 + 0.5 * r.random(len(lo))); idx = np.argsort(dist); self.wp = np.stack([lo[idx], la[idx]], 1)
 
     def welt_px(self, lon, lat):
-        k = W / 336.0; return (lon - 14.0) * k + W / 2, (17.0 - lat) * k + H / 2 - 40
+        k = W / 336.0; return (lon - 14.0) * k + W / 2, (17.0 - lat) * k + H / 2 - 90
 
     def weltkarte(self, o, ta, ka):
         """1594–1614: 11 -> 2,3 Milliarden."""
@@ -287,14 +287,14 @@ class Szene:
             o.text((1162, 952), "he never wrote a book himself" if ta < 1606.5 else "his words, translated at least in part", "Inter-Medium.otf", 21, TEXT, a, "l", 0.5, shadow=False)
         a = ka * ramp(ta, 1610.0, 1610.4)
         if a > 0:                                                                             # Telefon: "the year on your phone ... is counted from his birth"
-            x0, y0 = 1612, 792; lay = o._layer(); dr = ImageDraw.Draw(lay); c = int(255 * a)
+            x0, y0 = 1584, 792; lay = o._layer(); dr = ImageDraw.Draw(lay); c = int(255 * a)
             dr.rounded_rectangle([v * QS for v in (x0, y0, x0 + 128, y0 + 232)], 20 * QS, fill=(10, 15, 25, int(235 * a)), outline=(150, 165, 195, c), width=max(2, int(2.5 * QS)))
             dr.rounded_rectangle([v * QS for v in (x0 + 44, y0 + 10, x0 + 84, y0 + 18)], 4 * QS, fill=(150, 165, 195, c)); o.im.alpha_composite(lay); o.used = True
             o.text((x0 + 64, y0 + 62), "THIS", "Inter-Bold.otf", 26, TEXT, a, "m", 2.0, shadow=False); o.text((x0 + 64, y0 + 96), "YEAR", "Inter-Bold.otf", 26, TEXT, a, "m", 2.0, shadow=False)
             a2 = a * ramp(ta, 1612.0, 1612.5); o.text((x0 + 64, y0 + 150), "A.D.", "Inter-Bold.otf", 30, BLAU_T, a2, "m", 2.0, shadow=False)
             o.text((x0 + 64, y0 + 190), "anno Domini", "Inter-Medium.otf", 15, TEXT_DIM, a2, "m", 0.3, shadow=False)
             o.text((x0 + 150, y0 + 150), "counted from", "Inter-Medium.otf", 20, TEXT, a2, "l", 0.5); o.text((x0 + 150, y0 + 178), "his birth", "Inter-Bold.otf", 22, BLAU_T, a2, "l", 0.8)
-            o.text((x0 + 150, y0 + 210), "as reckoned in the 6th century", "Inter-Medium.otf", 14, TEXT_DIM, a2, "l", 0.3)
+            o.text((x0 + 150, y0 + 208), "(as reckoned in", "Inter-Medium.otf", 14, TEXT_DIM, a2, "l", 0.3); o.text((x0 + 150, y0 + 226), "the 6th century)", "Inter-Medium.otf", 14, TEXT_DIM, a2, "l", 0.3)
         o.text((96, 1046), "TODAY'S COASTLINES  ·  DOTS SCHEMATIC  ·  FIGURES: PEW RESEARCH CENTER (DATA FOR 2020)", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * ramp(ta, 1596.5, 1597.0), "l", 1.5)
 
     def medaillon(self):
@@ -319,7 +319,7 @@ class Szene:
             q = px(lo, la); a = ka * ramp(ta, t0, t0 + 0.4) * (1.0 if nm == "JERUSALEM" else nah)
             o.dot(q, 5.5 if nm == "JERUSALEM" else 4.5, BLAU_T, a); o.text((q[0] + dx, q[1] + dy), nm, "Inter-Bold.otf", gr, TEXT, a * (nah if nm == "JERUSALEM" else 1.0) if nm != "JERUSALEM" else a, "l" if dx > 0 else "r", 3.0)
         q = px(35.59, 32.80); o.text((q[0] + 30, q[1] + 22), "SEA OF GALILEE", "Inter-Medium.otf", 15, (110, 140, 185), ka * nah * ramp(ta, 1618.9, 1619.4), "l", 1.5)
-        o.text(px(35.42, 32.86 - 0.02) if False else (px(35.05, 32.95)[0], px(35.05, 32.95)[1]), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1618.6, 1619.2), "r", 6.0)
+        o.text(px(35.33, 32.97), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1618.6, 1619.2), "m", 6.0)
         # Kreis: "fits inside a circle (1620,2) 200 kilometers across (1621,6-1623,3)"
         a = ka * ramp(ta, 1619.9, 1620.3)
         if a > 0:
@@ -330,13 +330,13 @@ class Szene:
             for sx in (-1, 1): o.line([(c[0] + sx * r_, c[1] + r_ + 36), (c[0] + sx * r_, c[1] + r_ + 56)], TEXT, 2.0, a2)
             o.text((c[0], c[1] + r_ + 60), "200 KM", "Inter-Bold.otf", 34, TEXT, a2, "m", 4.0)
         # Medaillon und Schilder: "a man with no office (1616,0) and no soldiers (1617,2)"
-        aM = ka * ramp(ta, 1614.9, 1615.6)
+        aM = ka * pulse(ta, 1614.9, 1623.0, 0.7, 0.8)
         if aM > 0:
             KG.lupe(o, self.medaillon(), (430, 420), 190, None, 1.0, BLAU_T, None, None, ein=aM)
             o.text((430, 640), "JESUS OF NAZARETH", "Inter-Bold.otf", 28, BLAU_T, aM, "m", 3.0)
             for s, t0, yy in (("NO OFFICE", 1616.0, 690), ("NO SOLDIERS", 1617.2, 738)):
-                a = ka * ramp(ta, t0 - 0.1, t0 + 0.3); o.plate((300, yy, 560, yy + 40), 0.85 * a); o.text((430, yy + 7), s, "Inter-Bold.otf", 24, TEXT, a, "m", 3.0, shadow=False)
-            a = ka * ramp(ta, 1618.6, 1619.1); o.plate((250, 800, 610, 876), 0.85 * a); o.text((430, 808), "HIS ENTIRE PUBLIC LIFE", "Inter-Bold.otf", 22, AMBER, a, "m", 2.5, shadow=False)
+                a = aM * ramp(ta, t0 - 0.1, t0 + 0.3); o.plate((300, yy, 560, yy + 40), 0.85 * a); o.text((430, yy + 7), s, "Inter-Bold.otf", 24, TEXT, a, "m", 3.0, shadow=False)
+            a = aM * ramp(ta, 1618.6, 1619.1); o.plate((250, 800, 610, 876), 0.85 * a); o.text((430, 808), "HIS ENTIRE PUBLIC LIFE", "Inter-Bold.otf", 22, AMBER, a, "m", 2.5, shadow=False)
             o.text((430, 842), "Galilee  ·  Judea  ·  the roads between", "Inter-Medium.otf", 18, TEXT, a, "m", 0.5, shadow=False)
         o.text((96, 1046), "TODAY'S COASTLINES  ·  CIRCLE SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * nah, "l", 1.5)
 

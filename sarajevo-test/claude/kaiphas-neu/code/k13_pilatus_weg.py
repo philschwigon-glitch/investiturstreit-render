@@ -406,7 +406,7 @@ class Szene:
         KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.9, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26, sub="empty streets")
         KG.schild(o, pm, "HEROD'S PALACE", pulse(ta, 1005.8, 1009.4, 0.4, 0.4), dx=-40, dy=-150, size=28, fill=RED, sub="the prefect's residence in Jerusalem")
         an = stadt.kante(stadt.NW, stadt.NO)[0].P(54.0, 22.0)
-        KG.schild(o, (an[0], an[1], stadt.HOF + 34), "WAY OF THE CROSS TODAY", pulse(ta, 1009.6, 1014.0, 0.4, 0.5), dx=70, dy=-120, size=26, fill=TEXT_DIM, sub="starts here  ·  later tradition")
+        KG.schild(o, (an[0], an[1], stadt.HOF + 34), "WAY OF THE CROSS TODAY", pulse(ta, 1010.2, 1014.0, 0.4, 0.5), dx=-300, dy=-50, size=26, fill=TEXT_DIM, sub="starts here  ·  later tradition")
         KG.schild(o, pm, "THE PRAETORIUM", pulse(ta, 1010.4, 1014.0, 0.4, 0.4), dx=-60, dy=-130, size=28, fill=AMBER, sub="most likely here")
         KG.schild(o, pm, "FOUNDATIONS EXCAVATED", pulse(ta, 1014.4, 1019.0, 0.4, 0.5), dx=-80, dy=-150, size=28, fill=AMBER, sub="Citadel  ·  Kishle  ·  Armenian Garden")
         # am Tor

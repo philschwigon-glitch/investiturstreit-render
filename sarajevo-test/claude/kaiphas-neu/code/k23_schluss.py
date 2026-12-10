@@ -76,12 +76,12 @@ class Szene:
         # Fackelzug: stadt.WEG_GETHSEMANE ab dem Stadttor (wie k10)
         Lw = np.array(stadt.WEG_GETHSEMANE[1:] + [JW], float); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Lw, axis=0), axis=1))]); uf = np.arange(0.0, u[-1], 3.0)
         xf = np.interp(uf, u, Lw[:, 0]); yf = np.interp(uf, u, Lw[:, 1]); zf = np.maximum(np.asarray(stadt.weg_h(G, xf, yf), float), G.h(xf, yf)) + 2.4; self.fw = (uf, xf, yf, zf)
-        self.l_fw = R.lines(np.stack([xf, yf, zf], 1)); self.ftj = r.normal(0, 0.5, 26)
+        self.l_fw = R.lines(np.stack([xf, yf, zf], 1)); self.ftj = r.normal(0, 0.7, 40)
         self.jw = (JW[0], JW[1], float(G.h(*JW)) + 2.2)
         # der offene Weg nach Osten: vom Hain auf die Strasse ueber den Oelberg (WEGE_LANG[0]) und weiter bis zum Rand des Gelaendes
         P0 = np.array(stadt.WEGE_LANG[0], float); P0 = P0[P0[:, 0] > 560.0]; Lo = np.concatenate([[JW, (470.0, 150.0)], P0]); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Lo, axis=0), axis=1))])
         uo = np.arange(0.0, u[-1], 12.0); xo = np.interp(uo, u, Lo[:, 0]); yo = np.interp(uo, u, Lo[:, 1]); zo = np.maximum(np.asarray(stadt.weg_h(G, xo, yo), float), G.h(xo, yo)) + 3.0
-        self.ost = np.stack([xo, yo, zo], 1); self.l_ost = R.lines(self.ost); i = int(np.searchsorted(uo, 1500.0)); self.wueste = tuple(self.ost[min(i, len(uo) - 1)])
+        self.ost = np.stack([xo, yo, zo], 1); self.l_ost = R.lines(self.ost); i = int(np.searchsorted(uo, 330.0)); self.wueste = tuple(self.ost[min(i, len(uo) - 1)])
         self.zt = float(G.h(300, -80)) + 20.0
         # Lupe: das Ufer
         self.m_ufer = R.mesh(_ufer()); g = Geo(); g.sphere((0, 0, 0), 1.0, (1.0, 0.62, 0.20), 6.0, 10, 8); self.m_flamme = R.mesh(g)
@@ -96,15 +96,15 @@ class Szene:
 
     def kamera(self, ta):
         if ta < 1744.0:
-            K = K_22_23; u = (ta - (A0 + 0.5)) / (1737.0 - A0 - 0.5); g = trap(u); kh = self.kh
+            K = K_22_23; u = (ta - (A0 + 0.3)) / (1737.6 - A0 - 0.3); g = trap(u); kh = self.kh
             p = np.array([K[0] + (-400 - K[0]) * g, K[1] + (-430 - K[1]) * g, K[2] + (62 - K[2]) * g]); d = math.exp(math.log(K[3]) + (math.log(760.0) - math.log(K[3])) * g)
-            az = K[4] + (232.0 - K[4]) * g; el = K[5] + (10.0 - K[5]) * ease(ramp(ta, 1721.0, 1732.5))
-            v = ease(ramp(ta, 1736.9, 1739.2))                                                        # hinab zum Hof des Hohepriesters
+            az = K[4] + (228.0 - K[4]) * g; el = K[5] + (10.0 - K[5]) * ease(ramp(ta, 1721.0, 1732.5))
+            v = ease(ramp(ta, 1736.6, 1739.6))                                                        # hinab zum Hof des Hohepriesters
             p = p + (np.array([kh[0], kh[1], kh[2] + 1.0]) - p) * v; d = math.exp(math.log(d) + (math.log(105.0) - math.log(d)) * v)
-            return drei.Cam(p, d, az + 20.0 * v, el + 34.0 * v, K[6])
+            return drei.Cam(p, d, az + 6.0 * v, el + 20.0 * v, K[6])
         zt = self.zt                                                                                   # Oelgarten bei Nacht, dann langsam zurueck: ganz Jerusalem
-        return KG.fahrt([(1744.0, (300, -80, zt, 900, 80, 27, 38)), (1756.0, (305, -75, zt, 880, 79.2, 25.5, 38)), (1764.4, (310, -70, zt, 860, 78.5, 24, 38)),
-                         (1770.4, (150, -110, 40, 1500, 79.4, 17, 37)), (1776.3, (0, -150, 40, 2700, 80, 11, 36))], ta)
+        return KG.fahrt([(1744.0, (300, -80, zt, 640, 14, 37, 38)), (1756.0, (302, -76, zt, 615, 15, 36, 38)), (1764.4, (304, -72, zt, 590, 16, 35, 38)),
+                         (1770.4, (130, -100, 40, 1250, 24, 25, 37)), (1776.3, (0, -100, 40, 2000, 32, 18, 36))], ta)
 
     def uferbild(self, ta):
         """Lupenbild: das zweite Feuer am See (eigene Kulisse; Morgensonne tief aus Osten als Punktlicht mit Schatten)."""
@@ -155,14 +155,14 @@ class Szene:
             Wt.marke((kh[0] + 3.3, kh[1] - 2.4, kh[2] + 2.4 * gr), 0.42 * gr * af, KG.BLAU, emis=1.2)
         # der Oelgarten: die Fackeln kommen durch das Tor im Suedosten, der Eine bleibt; der Weg nach Osten ist offen
         if ta >= 1744.0:
-            uf, xf, yf, zf = self.fw; kopf = 70.0 + 300.0 * ramp(ta, 1748.0, 1776.3); Q = []
-            for i in range(26):
-                s = kopf - 3.4 * (i // 2) + self.ftj[i]
+            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.48 * ramp(ta, 1748.0, 1776.3)); Q = []
+            for i in range(40):
+                s = kopf - 6.0 * (i // 2) + self.ftj[i]
                 if s < 2.0: continue
                 x = np.interp(s, uf, xf); y = np.interp(s, uf, yf); j = int(np.clip(np.searchsorted(uf, s), 1, len(uf) - 1)); dx, dy = xf[j] - xf[j - 1], yf[j] - yf[j - 1]; dn = max(math.hypot(dx, dy), 1e-9)
                 lat = 0.8 if i % 2 else -0.8; fl = 1.0 + 0.16 * math.sin(ta * 8.0 + i * 1.9) + 0.08 * math.sin(ta * 17.0 + i)
                 Q.append((x - dy / dn * lat, y + dx / dn * lat, float(np.interp(s, uf, zf)), fl * min(1.0, s / 14.0)))
-            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); gr = np.clip(dq / 330.0, 0.5, 9.0)
+            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); gr = np.clip(dq / 190.0, 0.5, 9.0)
             R.line(self.l_fw, WARM, 1.6, 0.35, emis=1.2, to=min(1.0, kopf / uf[-1]), depth="vorn", vor=0.02)
             self.p_mk.draw(Q[:, :3], gr * Q[:, 3] * 0.9, WARM, emis=1.5)
             dj = float(np.linalg.norm(eye - np.array(self.jw))); gj = float(np.clip(dj / 150.0, 0.5, 20.0)); bl = 1.0 + 0.10 * math.sin(ta * 2.1) + 0.5 * pulse(ta, 1763.0, 1766.5, 0.5, 1.5)
@@ -196,8 +196,8 @@ class Szene:
             KG.quelle(o, "JOHN 21:9–17", ka * ramp(ta, 1741.5, 1742.0))
         if ta >= T_KARTE[1] - 0.2:
             KG.schild(o, (self.jw[0], self.jw[1], self.jw[2] + 10), "THE OLIVE GROVE", pulse(ta, 1749.6, 1755.6, 0.5, 0.6), dx=-150, dy=-130, size=28, fill=KG.BLAU_T, sub="Thursday night", dot=False)
-            KG.schild(o, self.wueste, "THE DESERT", pulse(ta, 1753.4, 1759.0, 0.4, 0.7), dx=-40, dy=-110, size=28, sub="at his back  ·  the road east")
-            uf, xf, yf, zf = self.fw; kopf = 70.0 + 300.0 * ramp(ta, 1748.0, 1776.3); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
+            KG.schild(o, self.wueste, "THE DESERT", pulse(ta, 1753.4, 1759.0, 0.4, 0.7), dx=-70, dy=100, size=28, sub="at his back  ·  the road east")
+            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.48 * ramp(ta, 1748.0, 1776.3)); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
             KG.schild(o, fk, "THE TORCHES", pulse(ta, 1761.3, 1765.2, 0.35, 0.6), dx=-120, dy=110, size=28, fill=(255, 170, 80), dot=False)
             KG.quelle(o, "MARK 14:41–42  ·  JOHN 18:4", pulse(ta, 1759.4, 1765.0, 0.5, 0.6))
         fade = 1.0 - ease(ramp(ta, T_AB, 1776.15))

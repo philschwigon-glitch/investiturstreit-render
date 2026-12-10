@@ -242,7 +242,7 @@ class Szene:
                      (1422.4, (-505, -125, 45, 560, 196, 52, 36)), (1426.4, (-625, -320, self.zp + 6, 190, 250, 40, 36)), (1430.0, (-625, -320, self.zp + 6, 175, 254, 38, 36)),
                      (1433.0, (mx + 2, my, zg + 3, 118, 262, 34, 36)), (1436.6, (*P(3.0, -3.5), zg + 1.5, 54, 257, 25, 36)),
                      (1439.4, (*P(1.4, -0.9), zg + 1.15, 24.5, 251, 14.5, 36)), (1442.8, (*P(1.4, -0.7), zg + 1.15, 23.5, 249, 14, 36)),
-                     (1444.6, (*P(2.6, 1.2), zg + 1.1, 25.5, 262, 13, 36)), (1447.0, (*P(0.0, 0.0), zg + 5, 62, 268, 4.5, 36)), (1448.2, (*P(0.0, 0.0), zg + 6, 80, 268, 5.5, 36)),
+                     (1444.6, (*P(2.6, 1.2), zg + 1.1, 25.5, 266, 13, 36)), (1447.0, (*P(0.0, 0.0), zg + 5, 62, 277, 4.5, 36)), (1448.2, (*P(0.0, 0.0), zg + 6, 80, 277, 5.5, 36)),
                      (1450.6, (-300, -200, 40, 1500, 263, 20, 36)), (1458.4, (-300, -200, 40, 1580, 255, 21, 36)), (1461.2, (-470, -40, 45, 760, 252, 24, 36)),
                      (1463.0, (TX, TY, zg + 2, 190, 250.5, 24, 36)), (A1, self.K_19_20)]
 
@@ -257,7 +257,7 @@ class Szene:
         self.nh = nh = 1.0 + (NACHT_HELL - 1.0) * (1.0 - ramp(ta, 1460.6, A1 - 0.3))
         def lm(R, nacht, sonne=None):
             orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
-            for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5) * garten) for v in R.env[k])
+            for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5 * w_) * garten) for v, w_ in zip(R.env[k], (1.16, 1.0, 0.80)))   # warm (Abendhimmel)
         KG.licht_misch = lm
         try:
             hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=False if lupe or ta >= 1447.0 else (1.0 - ramp(ta, 1436.0, 1447.0)), kaiphas=ta > 1461.0, himmel_=True,
@@ -268,6 +268,7 @@ class Szene:
     def akteure(self, ta):
         """Alle Bewegten dieses Bildes: Liste (art, netz/geher, x, y, z, ang, strecke, steht)."""
         A = []; gr = self.gr; bz = self.bz
+        if ta >= 1450.2: return A                                                                           # nach Sonnenuntergang sind alle gegangen (die Kamera ist dann weit ueber der Stadt)
         x, y, z, w, s, steht, sicht, marke = self.jos(ta)
         if sicht: A.append(("g", self.g_jos, x, y, z, w, s, steht))
         if ta >= T_ZUG - 3.0:
@@ -380,7 +381,7 @@ class Szene:
         LJ = self.lupe_joseph(ta, t) if aJ > 0 else None; LP = self.saalbild(ta) if aP > 0 else None; LG = self.lupe_grab(ta, t) if aG > 0 else None; LK = self.zimmerbild(ta) if aK > 0 else None
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta, (LJ, aJ), (LP, aP), (LG, aG), (LK, aK))
         tag = 5 if ta < 1447.6 else 6 if ta < 1460.2 else 7
-        zus = "3 PM" if ta < 1445.3 else "6 PM  ·  SUNSET" if ta < 1449.6 else "SABBATH" if ta < 1460.2 else "BEFORE DAWN"
+        zus = "3 PM" if ta < 1421.0 else "4 PM" if ta < 1434.0 else "5 PM" if ta < 1445.3 else "6 PM  ·  SUNSET" if ta < 1449.6 else "SABBATH" if ta < 1460.2 else "BEFORE DAWN"
         KG.uhr(o, tag, 1.0, zusatz=zus)
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)

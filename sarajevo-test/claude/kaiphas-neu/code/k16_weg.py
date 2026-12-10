@@ -192,7 +192,7 @@ class Szene:
         Rg = self.Rg = Rahmen(GOL, 0.35); m = int(np.argmin(np.abs(Pr[:, 1] - (GOL[1] - 34.0)))); self.m_ab = m
         P7 = Pr[1:m + 1]; Z7 = zr[1:m + 1]
         # 8 von der Strasse ueber den Steinbruchboden an die Suedseite des Felssporns (kein gebauter Weg: k17 zeigt dort keinen)
-        P8 = KG.weg(KG.glatt(np.array([tuple(Pr[m]), tuple(Pr[m] + (Pr[m] - Pr[m - 1]) * 0.8), tuple(Rg.P(13.0, -8.5)), tuple(Rg.P(7.5, -5.3)), tuple(Rg.P(0.0, -5.0)), tuple(Rg.P(-5.2, -3.9))]), 2), 0.5)[0]
+        P8 = KG.weg(KG.glatt(np.array([tuple(Pr[m]), tuple(Pr[m] + (Pr[m] - Pr[m - 1]) * 0.8), tuple(Rg.P(14.0, -10.5)), tuple(Rg.P(4.0, -10.0)), tuple(Rg.P(-6.0, -9.2)), tuple(Rg.P(-8.6, -6.0)), tuple(Rg.P(-5.2, -3.9))]), 2), 0.5)[0]
         u = _cum(P8); Z8 = G.h(P8[:, 0], P8[:, 1]) + 0.03; e = np.clip(u / 6.0, 0, 1); Z8 = zr[m] * (1 - e) + np.maximum(Z8, stadt.netz_h(G, P8[:, 0], P8[:, 1]) * (1 - e)) * e
         self.m_weg = R.mesh(g)
         teile = [(P1, Z1), (P2, Z2), (P3, Z3), (P4, Z4), (P5, Z5), (P6, Z6), (P7, Z7), (P8, Z8)]; Pa = []; Za = []; grenzen = []
@@ -344,7 +344,7 @@ class Szene:
         self.grab = (GOL[0] - 40.0, GOL[1] + 16.0); t = np.linspace(0, 2 * math.pi, 73); ro = np.stack([self.grab[0] - 3.5 + 17.0 * np.cos(t), self.grab[1] + 17.0 * np.sin(t)], 1)
         Rk = Rahmen((self.grab[0] - 3.5, self.grab[1]), -0.31); q = [Rk.P(15.5, -17.0), Rk.P(74.0, -17.0), Rk.P(74.0, 17.0), Rk.P(15.5, 17.0)]
         re = KG.weg(np.array([tuple(p) for p in q] + [tuple(q[0])]), 2.0)[0]; self.l_kirche = [R.lines(H(ro)), R.lines(H(re))]; self.kirche_m = Rk.P(44.0, 0.0)
-        self.beete = self.Rg.P(-40.0 + 16.0, 16.0)
+        self.beete = (GOL[0] - 24.0, GOL[1] + 6.0)
 
     # -------------------------------------------------------------------------------------------- Kamera: EINE Fahrt
     def _kamera(self):
@@ -448,10 +448,10 @@ class Szene:
         ta = self._ta; C = px(21.86, 32.82); J = px(35.23, 31.78)
         P = KG.glatt([C, px(25.5, 33.6), px(30.5, 32.9), px(33.6, 32.2), J]); KG.strich(o, P, ease(ramp(ta, 1249.9, 1251.2)), AMBER, 2.6, a, luecke=6)
         o.dot(C, 6, AMBER, a * ramp(ta, 1249.6, 1250.0)); o.text((C[0] + 2, C[1] - 44), "CYRENE", "Inter-Bold.otf", 26, AMBER, a * ramp(ta, 1249.6, 1250.0), "m", 3.0)
-        o.text((px(20.5, 29.2)[0], px(20.5, 29.2)[1]), "NORTH AFRICA", "Inter-Bold.otf", 22, TEXT, a * ramp(ta, 1250.6, 1251.0), "m", 5.0)
-        o.text((px(20.5, 29.2)[0], px(20.5, 29.2)[1] + 30), "today: Libya", "Inter-Medium.otf", 17, TEXT_DIM, a * ramp(ta, 1250.6, 1251.0), "m", 1.0)
+        o.text((X0 + 190, Y0 + 222), "NORTH AFRICA", "Inter-Bold.otf", 22, TEXT, a * ramp(ta, 1250.6, 1251.0), "m", 5.0)
+        o.text((X0 + 190, Y0 + 252), "today: Libya", "Inter-Medium.otf", 17, TEXT_DIM, a * ramp(ta, 1250.6, 1251.0), "m", 1.0)
         o.dot(J, 5, TEXT, a); o.text((J[0] - 12, J[1] + 12), "JERUSALEM", "Inter-Bold.otf", 18, TEXT, a, "r", 2.0)
-        o.text((X0 + 14, Y0 + bh - 26), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 13, TEXT_DIM, a * 0.9, "l", 1.2)
+        o.text((X0 + 14, Y0 + 10), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 13, TEXT_DIM, a * 0.9, "l", 1.2)
 
     def schrift(self, o, cam, ta, L1, a1):
         G = self.G; S = KG.schild; zp = self.zp; self._ta = ta; gx, gy = stadt.GENNATH; zg = float(G.h(*GOL)); L = self.leute(ta); j = L[0]
@@ -459,7 +459,7 @@ class Szene:
         a = pulse(ta, 1226.3, 1230.4, 0.4, 0.6); m = (self.mess[0] + self.mess[1]) / 2
         S(o, tuple(m), "350 M", a * ramp(ta, 1227.0, 1227.5), dx=0, dy=-74, size=40, fill=TEXT, sub="palace square to Golgotha  ·  straight line", dot=False)
         S(o, (_PM[0], _PM[1], zp + 3), "THE SQUARE", pulse(ta, 1229.5, 1232.2, 0.3, 0.5), dx=-90, dy=-120, size=26, fill=AMBER, sub="in front of the palace")
-        S(o, (gx, gy, self.tor[2] + 17), "THE NEAREST GATE", pulse(ta, 1232.9, 1236.6, 0.4, 0.5), dx=120, dy=-110, size=28, fill=AMBER, sub="Gennath Gate  ·  location and route assumed")
+        S(o, (gx, gy, self.tor[2] + 6.0), "THE NEAREST GATE", pulse(ta, 1232.9, 1236.6, 0.4, 0.5), dx=-300, dy=-70, size=28, fill=AMBER, sub="Gennath Gate  ·  location and route assumed")
         # am Tor
         if L1 is not None:
             p = self.lupe_ziel(ta); tit, unt = ("THE CROSSBEAM", "he is to carry it himself") if ta < 1241.6 else ("A MAN FROM THE FIELDS", "Mark 15:21") if ta < 1246.0 else ("FORCED TO CARRY IT", "behind him  ·  Luke 23:26")
@@ -470,7 +470,7 @@ class Szene:
         self.karte(o, pulse(ta, 1249.3, 1252.9, 0.4, 0.5))
         # vor dem Tor
         pg = (GOL[0], GOL[1], zg + 5.2)
-        S(o, pg, "GOLGOTHA", pulse(ta, 1253.2, 1259.2, 0.4, 0.5), dx=-150, dy=-130, size=32, fill=RED, sub="“place of the skull”  ·  outside the wall")
+        S(o, pg, "GOLGOTHA", pulse(ta, 1253.2, 1259.2, 0.4, 0.5), dx=190, dy=110, size=32, fill=RED, sub="“place of the skull”  ·  outside the wall")
         S(o, (GOL[0] - 34, GOL[1] - 38, float(G.h(GOL[0] - 34, GOL[1] - 38)) + 2), "AN OLD QUARRY", pulse(ta, 1256.3, 1259.4, 0.3, 0.5), dx=-170, dy=110, size=27, fill=AMBER, sub="not a mountain")
         pr = self.rP[int(np.searchsorted(self.rS, self.s_ab - 30.0))]; S(o, (pr[0], pr[1], float(G.h(pr[0], pr[1])) + 1.5), "THE ROAD", pulse(ta, 1257.5, 1260.4, 0.3, 0.5), dx=150, dy=90, size=26, sub="north from the gate")
         KG.tafel(o, "WHERE EVERYONE HAS TO WALK PAST", "Rome crucifies beside the busiest roads  ·  Ps.-Quintilian, Declamations 274", pulse(ta, 1260.2, 1265.6, 0.4, 0.5), farbe=RED, breite=880)
@@ -478,9 +478,9 @@ class Szene:
         # was unter der Kirche gefunden wurde
         km = self.kirche_m; S(o, (km[0], km[1], float(G.h(*km)) + 1.5), "CHURCH OF THE HOLY SEPULCHRE", pulse(ta, 1266.3, 1270.6, 0.4, 0.5), dx=40, dy=-190, size=27, fill=AMBER, sub="stands here today  ·  outline schematic", dot=False)
         qb = (GOL[0] + 4, GOL[1] - 34, float(G.h(GOL[0] + 4, GOL[1] - 34)) + 1.5)
-        S(o, qb, "QUARRY", pulse(ta, 1270.8, A1 - 0.02, 0.3, 0.3), dx=150, dy=110, size=27, fill=TEXT)
+        S(o, qb, "QUARRY", pulse(ta, 1270.8, A1 - 0.02, 0.3, 0.3), dx=-240, dy=150, size=27, fill=TEXT)
         S(o, (self.grab[0], self.grab[1], float(G.h(*self.grab)) + 3.0), "ROCK-CUT TOMBS", pulse(ta, 1272.0, A1 - 0.02, 0.3, 0.3), dx=-180, dy=-110, size=27, fill=TEXT)
-        S(o, (self.beete[0], self.beete[1], float(G.h(*self.beete)) + 1.2), "TRACES OF A GARDEN", pulse(ta, 1273.7, A1 - 0.02, 0.3, 0.3), dx=-250, dy=90, size=27, fill=TEXT, sub="John 19:41")
+        S(o, (self.beete[0], self.beete[1], float(G.h(*self.beete)) + 1.2), "TRACES OF A GARDEN", pulse(ta, 1273.7, A1 - 0.02, 0.3, 0.3), dx=90, dy=150, size=27, fill=TEXT, sub="John 19:41")
         KG.quelle(o, "MARK 15:20–22  ·  LUKE 23:26", pulse(ta, 1236.2, 1252.6, 0.5, 0.4)); KG.quelle(o, "EXCAVATIONS UNDER THE CHURCH OF THE HOLY SEPULCHRE (CORBO; BROSHI; GIBSON & TAYLOR)", pulse(ta, 1267.5, A1 - 0.02, 0.5, 0.3))
 
 
