@@ -1,5 +1,8 @@
 """k06 – Die Tische (7:34,1–8:51,6). Drehbuch Nr. 17–19: der Weg zum Altar beginnt an den Staenden; Jesus geht zu den Staenden, wirft
 die Tische um (im grossen Bild und in der Lupe); Kaiphas schaut hinauf zu den Soldaten; die Menge greift nicht an – sie sammelt sich um ihn.
+3. Runde (quellen/rueckmeldung-3.md): Lupe folgt ihm 466,8-495,4 (roter Kopf, er GEHT, greift, hebt); Haendler und Kunden reagieren (erschrecken,
+fliehen durch die Gasse am Pferch, sammeln Muenzen); die Zwoelf bleiben hinter ihm im freien Streifen; Kaiphas an der Treppenecke (Lupe: Blick zu
+Jesus, dann hinauf); am Ende KEIN Schnitt – die Kamera faehrt zu Kaiphas (self.KE), dort beginnt k07.
 python3 code/k06_tische.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]          (t = Sekunden der Aufnahme - 454,1)"""
 import math, os, sys
 import numpy as np
@@ -8,12 +11,20 @@ import drei
 from drei import Cam, Overlay, Geo, run, ramp, pulse, campath, ease, AMBER, RED, TEXT, TEXT_DIM
 import stadt, innen
 from stadt import HOF, SW, SO, kante, kisten
-import k_gemein as KG
+import k_gemein as KG, blase
 
 A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
-T1 = (474.9, 1.5); T2 = (480.9, 1.2)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens
+T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
+LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 249)), float(os.environ.get("LEL", 11)), float(os.environ.get("LDIST", 11.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
+
+def _ausruf(d, P, linie, s):
+    linie([P(0, -0.62), P(0, 0.12)]); x, y = P(0, 0.52); r = s * 0.11; d.ellipse((x - r, y - r, x + r, y + r), fill=blase.TINTE)
+
+def _muenzen(d, P, linie, s):
+    for (x, y, r) in ((-0.38, 0.22, 0.26), (0.30, 0.30, 0.22), (0.0, -0.30, 0.30)):
+        cx, cy = P(x, y); d.ellipse((cx - r * s, cy - r * s, cx + r * s, cy + r * s), outline=blase.TINTE, width=max(2, int(s * 0.12)))
 
 def stueck(keys, t):
     """Stueckweise Bewegung mit weichem An- und Abbremsen: keys = [(zeit, wert), …]."""
@@ -40,6 +51,7 @@ class Szene:
         aussen = [F(152, 61, 0.6), F(176, 96, 0.6), np.array([*T.P(180, -62), HOF + 0.6]), np.array([*T.P(180, 0), HOF + 0.6]), np.array([*T.P(166, 0), HOF + 3.4])]
         self.l_aus = R.lines(KG.weg(aussen, 2.0)[0]); self.l_inn = R.lines(KG.weg([aussen[-1], np.array([*T.P(120, 0), HOF + 4.0]), np.array(Wt.altar) + (0, 0, 1.0)], 2.0)[0])
         self.gabel = aussen[2]
+        self.l_blick = R.lines(np.linspace(self.au, np.array([*Wt.jp[:2], HOF + 2.6]), 40))
         # ---- "take their cut": Boegen von den Staenden zu den Haeusern der Priesterfamilien in der Oberstadt
         self.haus = [np.array([*p, float(G.h(*p)) + 9.0]) for p in (stadt.HANNAS, stadt.KAIPHAS)]
         self.bg = [KG.bogen(F(x, 44, 3.0), h, 110 + 40 * k, 60) for x in (70, 215) for k, h in enumerate(self.haus)]
@@ -49,77 +61,133 @@ class Szene:
         g = Geo(); g.box((-0.5, -0.2, 0.80), (0.1, 0.16, 0.85), (0.92, 0.80, 0.45), 0.6); g.box((0.3, -0.1, 0.80), (0.7, 0.2, 0.84), (0.92, 0.80, 0.45), 0.6); self.m_geld = R.mesh(g)
         self.tx = [156.4, 153.2, 141.2, 138.4]                                # Tisch 1 und 2 kippen, 3 und 4 bleiben stehen
         g = Geo(); g.box((-0.18, -0.18, -0.21), (0.18, 0.18, 0.21), tuple(c * 1.15 for c in HOLZ)); self.m_hocker = R.mesh(g)
-        self.hocker = [(148.6, 49.7, 482.55), (146.6, 49.7, 483.1)]          # x, y, Zeit des Tritts
+        self.hocker = [(148.6, 49.7, 482.75), (146.9, 49.7, 483.3)]          # x, y, Zeit des Tritts
         g = Geo(); g.box((-0.32, -0.26, -0.20), (0.32, 0.26, 0.20), tuple(c * 1.25 for c in HOLZ)); g.box((-0.14, -0.10, 0.20), (0.12, 0.10, 0.215), (0.92, 0.92, 0.90)); self.m_kaefig = R.mesh(g)
         self.kaefig = [(147.3, 0), (147.3, 1), (146.45, 0), (146.45, 1), (145.6, 0), (144.75, 0)]
         r = np.random.default_rng(6)
-        self.kf = [(483.6 + 0.22 * i + 0.1 * r.random(), 0.95 + 0.5 * lv + 0.3 * r.random(), r.uniform(-0.25, 0.25)) for i, (x, lv) in enumerate(self.kaefig)]
+        self.kf = [(483.9 + 0.2 * i + 0.1 * r.random(), 0.95 + 0.5 * lv + 0.3 * r.random(), r.uniform(-0.25, 0.25)) for i, (x, lv) in enumerate(self.kaefig)]
         # ---- Muenzen (springen ueber das Pflaster) und Tauben (fliegen auf)
         nm = 150; self.mz = []
         for (t0, du), x in zip((T1, T2), self.tx[:2]):
             self.mz.append(dict(t=t0 + 0.72 * du + r.uniform(0, 0.25, nm), p=np.stack([x + r.uniform(-0.9, 0.9, nm), np.full(nm, TY - 0.55) - r.uniform(0, 0.3, nm)], 1),
                                 v=np.stack([r.normal(0, 1.5, nm), -r.uniform(0.6, 4.6, nm) * np.where(r.random(nm) < 0.2, -0.6, 1.0)], 1), vz=r.uniform(0.8, 3.4, nm), g=r.uniform(0.09, 0.13, nm)))
         self.p_mzn = KG.Punkte(Wt, 2 * nm)
-        nt = 14; self.tb = dict(p=np.stack([r.uniform(144.6, 147.5, nt), np.full(nt, TY - 0.6)], 1), t=484.0 + r.uniform(0, 1.2, nt), v=np.stack([r.normal(0, 2.0, nt), r.uniform(1.0, 4.5, nt), r.uniform(2.6, 4.6, nt)], 1))
+        nt = 14; self.tb = dict(p=np.stack([r.uniform(144.6, 147.5, nt), np.full(nt, TY - 0.6)], 1), t=484.3 + r.uniform(0, 1.2, nt), v=np.stack([r.normal(0, 2.0, nt), r.uniform(1.0, 4.5, nt), r.uniform(2.6, 4.6, nt)], 1))
         self.p_tb = KG.Punkte(Wt, nt, emi=0.8)
-        # ---- Schafe und Rinder (Kugeln): laufen vor ihm her aus dem Streifen in den Hof
+        # ---- Schafe und Rinder (Kugeln): laufen vor ihm her aus dem Streifen in den Hof (westlich am Pferch vorbei)
         g = Geo(); stadt.kugeln(g, np.array([0.0]), np.array([0.0]), np.array([0.0]), np.array([1.0]), np.array([0.72]), np.array([[1.0, 1.0, 1.0]], np.float32), seg=10, ringe=6)
         na = 15; self.m_tier = R.mesh(g, instances=np.zeros((na, 7), np.float32)); rind = np.arange(na) < 3
-        self.tier = dict(a=np.stack([r.uniform(137.2, 143.0, na), r.uniform(50.7, 52.6, na)], 1), b=np.stack([r.uniform(130.0, 140.3, na), r.uniform(54.2, 60.8, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
+        self.tier = dict(a=np.stack([r.uniform(136.6, 142.2, na), r.uniform(51.3, 52.6, na)], 1), b=np.stack([r.uniform(124.5, 133.5, na), r.uniform(54.5, 61.0, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
                          d=r.uniform(2.4, 3.4, na), s=np.where(rind, 0.92, 0.50), c=np.where(rind[:, None], np.array([[0.42, 0.28, 0.18]]), np.array([[0.88, 0.85, 0.78]]) * r.uniform(0.85, 1.05, (na, 1))))
-        # ---- Jesus (blau) und die Zwoelf: Klotzfiguren im grossen Bild, Figuren in der Lupe
-        self.Jc = F(Ls / 2, 100.0)                                           # wo er im Hof steht und spricht (k07 schliesst hier an: Rs.P(Ls/2, 100))
-        j0 = np.array([*T.P(178, -72)]); f2 = lambda x, y: F(x, y)[:2]
-        self.jk = [(466.2, j0), (469.7, f2(163.0, 63.0)), (470.6, f2(162.4, 52.8)), (471.3, f2(158.5, 50.7)), (474.1, f2(158.5, 50.7)), (474.7, f2(156.4, 49.85)), (477.4, f2(156.4, 49.85)),
-                   (480.5, f2(153.2, 49.85)), (482.25, f2(153.2, 49.85)), (482.65, f2(149.5, 50.45)), (483.2, f2(147.5, 50.4)), (483.7, f2(146.3, 49.8)), (486.1, f2(146.3, 49.8)),
-                   (486.9, f2(144.3, 51.2)), (490.4, f2(141.0, 52.5)), (494.1, f2(141.0, 52.5)), (495.4, f2(142.6, 58.0)), (498.6, self.Jc[:2])]
-        self.zk = self.jk[:13] + [(495.2, f2(146.3, 49.8)), (495.9, f2(143.4, 53.0)), (496.7, f2(142.6, 60.0)), (499.4, self.Jc[:2])]     # die Zwoelf bleiben stehen, als er die Tiere treibt
-        self.blick_k = ([465.5, 471.3, 474.6, 477.4, 478.6, 480.4, 482.2, 482.7, 483.7, 486.0, 487.0, 490.5, 494.0, 498.0], [-110, -135, -90, -90, -180, -90, -90, -180, -110, -110, -200, -210, -270, -300])
-        self.zoff = np.stack([r.uniform(-2.5, 2.5, 12), r.uniform(1.4, 2.85, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
-        self.p_blau = KG.Punkte(Wt, 13, figur=True)
-        arme = ((1.25, 0.35), (1.25, 0.35))
-        self.m_jes = R.mesh(KG.jesus_figur()); self.m_jes2 = R.mesh(KG.gewandfigur(1.70, (0.80, 0.74, 0.62), bart=(0.20, 0.15, 0.11), guertel=(0.46, 0.34, 0.22), haar=(0.18, 0.13, 0.09), arms=arme))
-        self.m_pil = [R.mesh(KG.pilger_figur(i)) for i in range(4)]
-        # ---- Haendler: stehen hinter ihren Tischen (Suedseite), weichen zurueck und laufen weg
-        self.hd = [(156.4, T1[0] + 0.15, 9.0), (153.2, T2[0] + 0.1, -4.5), (146.9, 483.5, -6.0), (145.3, 483.8, 7.5), (141.2, 491.0, -7.0), (138.4, 491.2, -9.0)]      # x, Zeit, Fluchtweg entlang der Reihe
-        self.p_hd = KG.Punkte(Wt, len(self.hd), figur=True); self.hd_c = np.array([[0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.76, 0.66, 0.50], [0.66, 0.40, 0.30]])
-        # ---- die Menge: weicht zurueck (491), sammelt sich um ihn (ab 519,7 – erst die Nahen, dann die Fernen)
+        # ---- Personen: Jesus, die Zwoelf, Kunden, Haendler. Alle Wege in Mauerkoordinaten (x entlang der Suedmauer, y Abstand von ihr);
+        #      frei bleiben: Tische (y 48,5-49,3), Kaefige x 133-136 und 164-167, Pferch x 145-154 / y 53-60, Rinder x 155-161 / y 55-58,5.
+        self.Jc = F(Ls / 2, 100.0); JcS = (Ls / 2, 100.0)                    # wo er im Hof steht und spricht (= W.jp; k07 schliesst hier an)
+        c_, s_ = math.cos(Rs.a), math.sin(Rs.a); S_ = lambda p: ((p[0] - SW[0]) * c_ + (p[1] - SW[1]) * s_, -(p[0] - SW[0]) * s_ + (p[1] - SW[1]) * c_)
+        j0 = S_(T.P(178, -72))
+        self.jl = [(466.2, 471.3, [j0, (164.5, 63.0), (164.0, 54.0), (159.4, 50.9)]), (474.3, 475.1, [(159.4, 50.9), (156.4, 49.85)]), (478.0, 480.5, [(156.4, 49.85), (153.2, 49.85)]),
+                   (482.3, 483.8, [(153.2, 49.85), (149.5, 50.45), (147.6, 50.4), (146.3, 49.85)]), (486.1, 490.4, [(146.3, 49.85), (144.3, 51.2), (142.0, 52.4)]),
+                   (494.1, 498.6, [(142.0, 52.4), (141.8, 58.0), JcS])]
+        self.zl = self.jl[:4] + [(495.0, 499.8, [(146.3, 49.85), (139.0, 53.2), (138.0, 61.0), JcS])]                       # die Zwoelf bleiben stehen, als er die Tiere treibt
+        self.blick_k = ([465.5, 471.3, 474.3, 475.0, 477.9, 478.6, 480.4, 482.2, 482.7, 483.8, 486.0, 487.0, 490.5, 494.0, 498.0], [-110, -150, -150, -90, -90, -180, -90, -90, -180, -100, -100, -200, -210, -270, -300])
+        self.zoff = np.stack([r.uniform(1.8, 4.8, 12), r.uniform(0.0, 2.0, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
+        self.zoff2 = np.stack([r.uniform(-2.4, 2.4, 12), r.uniform(1.3, 2.7, 12)], 1)                                         # im Hof stehen sie wieder dicht bei ihm
+        # Kunden: (Platz, [Schreck: Zeit, wohin], Flucht: Zeit, Weg, m/s). Sie fliehen durch die Luecke westlich des Pferchs (x 144) an den Rand des Hofs und schauen von dort zu.
+        gasse = lambda x0, y0, ziel: [(x0, y0), (144.0, 51.0), (143.9, 53.4), (143.9, 60.6), ziel]
+        self.kd = [((155.6, 49.85), (474.5, (155.1, 51.6)), (478.1, [(155.1, 51.6), (154.6, 52.6), (154.6, 60.6), (153.4, 62.0)], 2.6)),
+                   ((152.4, 49.85), None, (478.9, gasse(152.4, 50.5, (146.2, 62.3)), 3.4)), ((154.0, 49.85), None, (479.5, gasse(154.0, 50.5, (148.6, 61.9)), 3.4)),
+                   ((150.4, 51.5), None, (478.5, gasse(150.4, 51.5, (144.6, 63.2)), 3.0)), ((149.5, 52.3), None, (479.2, gasse(149.5, 52.3, (147.4, 63.4)), 3.0)),
+                   ((145.6, 49.9), (481.3, (145.3, 50.8)), (482.5, gasse(145.3, 50.8, (150.7, 62.1)), 3.4)), ((147.7, 49.9), (481.2, (147.6, 50.9)), (482.9, gasse(147.6, 50.9, (152.2, 63.3)), 3.4)),
+                   ((141.9, 49.85), (483.9, (142.4, 50.6)), (484.5, gasse(142.4, 50.6, (141.9, 62.6)), 3.2)), ((140.6, 49.85), (484.0, (140.7, 50.6)), (484.9, gasse(140.7, 50.6, (139.6, 62.2)), 3.2)),
+                   ((138.6, 49.85), (484.1, (138.7, 50.6)), (485.3, gasse(138.7, 50.6, (137.4, 62.9)), 3.2))]
+        # Haendler: hinter ihren Tischen (Suedseite). (Platz, Schreck, Flucht, Haltung am Ende)
+        self.hd = [((156.4, 47.85), (T1[0] + 0.25, (156.9, 46.9)), (478.4, [(156.9, 46.9), (157.4, 47.35)], 1.2), "bueck"),
+                   ((153.2, 47.85), (T2[0] + 0.2, (153.0, 46.9)), (482.4, [(153.0, 46.9), (142.0, 46.6), (130.0, 47.0)], 3.6), "steh"),
+                   ((146.9, 47.85), (484.0, (147.5, 46.6)), None, "arme"),
+                   ((145.3, 47.85), (484.2, (145.0, 46.9)), (485.0, [(145.0, 46.9), (136.0, 46.4), (126.0, 47.0)], 3.6), "steh"),
+                   ((141.2, 47.85), (487.6, (141.0, 47.0)), (489.4, [(141.0, 47.0), (131.0, 46.9), (121.0, 47.2)], 3.6), "steh"),
+                   ((138.4, 47.85), (487.9, (138.2, 47.1)), (489.9, [(138.2, 47.1), (128.0, 47.4), (118.0, 47.0)], 3.6), "steh")]
+        self._bahnen()
+        # ---- Figuren fuer die Lupe (Holzspielzeug): Jesus in Stufen des Zorns, gehend, greifend; Pilger stehend, gehend, erschrocken
+        JF = lambda **kw: R.mesh(KG.jesus_figur(**kw))
+        self.m_js = [JF(zorn=z) for z in (0.0, 0.3, 0.6, 0.9)]
+        self.g_j0 = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph), n=10); self.g_j9 = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph, zorn=0.9), n=10)
+        self.m_jgreif = JF(zorn=0.9, reach=((0.44, 0.30, 0.82), (0.44, -0.30, 0.82)), lean=0.30); self.m_jhoch = JF(zorn=0.9, reach=((0.52, 0.30, 1.42), (0.52, -0.30, 1.42)), lean=0.10)
+        self.m_jfeg = JF(zorn=0.9, reach=((0.50, 0.42, 0.95), (0.30, -0.55, 1.20)), lean=0.22); self.m_jruf = JF(zorn=0.9, arms=((2.5, 0.25), (0.25, 0.2)), nod=-0.15)
+        self.m_jrede = JF(zorn=0.0, arms=((1.2, 0.5), (0.9, 0.7)))
+        pal = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55)]; self.pal = np.array(pal)
+        bart = (0.22, 0.17, 0.13); PF = lambda i, **kw: KG.gewandfigur(1.66 + 0.02 * i, pal[i], kopf=(0.86, 0.82, 0.74) if i % 2 else None, bart=bart, **kw)
+        self.m_steh = [R.mesh(PF(i)) for i in range(4)]; self.m_arme = [R.mesh(PF(i, arms=((2.75, 0.45), (2.6, 0.55)), lean=-0.10)) for i in range(4)]
+        self.m_bueck = [R.mesh(PF(i, lean=0.85, nod=0.3, reach=((0.62, 0.16, 0.12), (0.55, -0.20, 0.30)))) for i in range(4)]
+        self.g_p = [KG.Geher(Wt, (lambda ph, i=i: PF(i, **({} if ph is None else dict(walk=ph)))), n=8, schritt=1.9) for i in range(4)]
+        self.p_blau = KG.Punkte(Wt, 13, figur=True); self.p_hd = KG.Punkte(Wt, len(self.hd) + len(self.kd), figur=True)
+        # ---- die Menge am Rand: kommt naeher (477-486), schreckt zurueck (491), macht ihm Platz, sammelt sich um ihn (erste ab 499, alle ab 519,7)
         v = S.volk + r.uniform(0.45, 0.9, S.volk.shape) * r.choice([-1, 1], S.volk.shape); ys = -(v[:, 0] - SW[0]) * Rs.s + (v[:, 1] - SW[1]) * Rs.c
         d = np.hypot(v[:, 0] - self.Jc[0], v[:, 1] - self.Jc[1]); k = np.where((ys > 63.0) & (d < 105) & (d > 3.8))[0]; k = k[np.argsort(d[k])][:2800]; n = len(k)
         self.gh = v[k]; dd = d[k]; rk = np.arange(n) / n; w = (self.gh - self.Jc[:2]) / dd[:, None]; rho = np.sqrt(3.9 ** 2 + (25.0 ** 2 - 3.9 ** 2) * rk) + r.uniform(-0.3, 0.3, n); rho = np.minimum(rho, dd)
         gt = self.Jc[:2] + w * rho[:, None]; ty = -(gt[:, 0] - SW[0]) * Rs.s + (gt[:, 1] - SW[1]) * Rs.c; low = ty < 63.4                  # nicht in die Pferche
         gt[low] += np.stack([-Rs.s * (63.4 - ty[low] + r.uniform(0, 1.5, low.sum())), Rs.c * (63.4 - ty[low] + r.uniform(0, 1.5, low.sum()))], 1); self.gt = gt
-        self.g_s = 519.7 + 5.0 * rk ** 0.8; self.g_d = 1.5 + np.hypot(*(gt - self.gh).T) / 22.0
+        self.g_s = 519.7 + 5.0 * rk ** 0.8; self.g_d = 1.5 + np.hypot(*(gt - self.gh).T) / 22.0; self.g_rk = rk
         fl = F(137.5, 60.0)[:2]; df = np.hypot(self.gh[:, 0] - fl[0], self.gh[:, 1] - fl[1]); self.g_fl = (self.gh - fl) / np.maximum(df, 1e-6)[:, None] * (np.clip(1 - df / 24.0, 0, 1) * 9.0)[:, None]
-        self.g_ft = 490.8 + r.uniform(0, 0.8, n); pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.g_c = pal[r.integers(0, 6, n)]
+        self.g_ft = 490.8 + r.uniform(0, 0.8, n); pal6 = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.g_c = pal6[r.integers(0, 6, n)]
+        nh = F(149.5, 56.0)[:2]; dn = np.hypot(self.gh[:, 0] - nh[0], self.gh[:, 1] - nh[1]); gy = -(self.gh[:, 0] - SW[0]) * Rs.s + (self.gh[:, 1] - SW[1]) * Rs.c           # Neugier: zum Rand hin
+        zug = np.minimum(np.clip(1 - dn / 36.0, 0, 1) * 7.0, np.maximum(gy - 63.6, 0.0) * 1.6); self.g_nah = (nh - self.gh) / np.maximum(dn, 1e-6)[:, None] * zug[:, None]; self.g_nt = 477.2 + dn / 9.0 + r.uniform(0, 1.5, n)
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
-        # ---- Soldat fuer die Lupe: im Suedosten, wohin Kaiphas hinaufschaut
-        d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])) % 360; self.sold_k = int(np.argmin(np.abs(w_ - 118) + np.hypot(d_[:, 0], d_[:, 1]) * 0.05))
-        self.sold_lab = (float(S.sold[self.sold_k, 0]), float(S.sold[self.sold_k, 1]), float(S.sold[self.sold_k, 2]) + 2.0)
-        self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36); self.E2 = Cam(self.K6[:3], *self.K6[3:]).eye
+        self.rand = Wt.menge_um(tuple(F(149.0, 68.0)[:2]), r_nah=13.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=110)      # Lupe: die Zuschauer am Rand als Figuren
+        self.kreis = Wt.menge_um(tuple(self.Jc[:2]), r_nah=14.0, r_frei=3.0, n_max=70)
+        # ---- Kaiphas an der Treppenecke: Blick zu Jesus, dann hinauf zu den Soldaten auf der Koenigshalle hinter ihm
+        dj = (self.Jc[:2] - np.array(kp[:2])); self.dj = dj = dj / np.linalg.norm(dj); self.az_j = math.degrees(math.atan2(dj[0], dj[1]))
+        d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); dw = np.abs((w_ - self.az_j + 180) % 360 - 180); far = np.hypot(d_[:, 0], d_[:, 1])
+        self.sold_k = int(np.argmin(dw + np.where(far > 110, 0, 99))); sd = S.sold[self.sold_k]; self.sold_lab = (float(sd[0]), float(sd[1]), float(sd[2]) + 2.0)
+        k2 = lambda q, z: np.array([q[0], q[1], z]); kq = np.array(kp[:2])
+        eyeV = k2(kq - dj * 74, kp[2] + 30.0); self.KV1 = von(eyeV, k2(kq + dj * 45, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
+        self.KE = (kp[0], kp[1], kp[2] + 1.25, 6.8, Wt.kp_az - 28 + 360, 6.0, 38.0)                                              # Schlusskamera = Anfang von k07 (mit dem Hauptfaden abgestimmt)
+        a_ = math.radians(Wt.kp_az); self.vorn = Wt.menge_um((kp[0] + 14 * math.sin(a_), kp[1] + 14 * math.cos(a_)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
+        self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36)
+        blase.EXTRA.setdefault("ausruf", _ausruf); blase.EXTRA.setdefault("muenzen", _muenzen)
 
     # ---------------------------------------------------------------------------------------------------
-    def jesus(self, ta): return stueck(self.jk, ta)
+    def _bahnen(self):
+        """Alle Personen auf einem Zeitraster (0,05 s): Ort (Welt), Weglaenge (fuer den Schritt), Tempo, Laufrichtung."""
+        tg = self.tg = np.arange(460.0, 533.0, 0.05); Rs = self.Rs
+        def lauf(legs, ta):
+            if ta <= legs[0][0]: return np.array(legs[0][2][0], float)
+            for (t0, t1, P) in legs[::-1]:
+                if ta >= t0: P = np.array(P, float); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); return KG.auf_weg(P, L * ease(min(1.0, (ta - t0) / (t1 - t0))))[0][:2]
+        def person(platz, schreck, flucht, ta):
+            p = np.array(platz, float)
+            if schreck is not None and ta > schreck[0]: p = p + (np.array(schreck[1]) - p) * ease(min(1.0, (ta - schreck[0]) / 0.5))
+            if flucht is not None and ta > flucht[0]:
+                P = np.array(flucht[1], float); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); u = min(1.0, (ta - flucht[0]) / (L / flucht[2] * 1.25)); p = KG.auf_weg(P, L * (u * u * (3 - 2 * u)))[0][:2]
+            return p
+        J = np.array([lauf(self.jl, t) for t in tg]); Z = []
+        for i in range(12):
+            w = np.array([ease(ramp(t - self.zlag[i], 495.0, 499.8)) for t in tg])[:, None]
+            Z.append(np.array([lauf(self.zl, t - self.zlag[i]) for t in tg]) + self.zoff[i] * (1 - w) + self.zoff2[i] * w)
+        K = [np.array([person(a, b, c, t) for t in tg]) for (a, b, c) in self.kd]; H = [np.array([person(a, b, c, t) for t in tg]) for (a, b, c, _) in self.hd]
+        self.bS = np.stack([J] + Z + K + H)                                    # (Personen, Zeit, 2) in Mauerkoordinaten
+        px, py = Rs.P(self.bS[..., 0], self.bS[..., 1]); self.bW = np.stack([px, py], -1); d = np.diff(self.bW, axis=1); sp = np.linalg.norm(d, axis=2) / 0.05
+        self.bL = np.concatenate([np.zeros((len(self.bW), 1)), np.cumsum(sp * 0.05, axis=1)], 1); k = np.ones(9) / 9
+        dv = np.stack([np.stack([np.convolve(np.concatenate([d[i, :, j], d[i, -1:, j]]), k, "same") for j in range(2)], -1) for i in range(len(d))]); self.bV = np.linalg.norm(dv, axis=2) / 0.05; self.bA = np.arctan2(dv[..., 1], dv[..., 0])
+        self.iz = slice(1, 13); self.ik = slice(13, 13 + len(self.kd)); self.ih = slice(13 + len(self.kd), 13 + len(self.kd) + len(self.hd))
+
+    def ort(self, ta, sl=slice(None)):
+        """(Ort, Weglaenge, Tempo, Laufrichtung) der Personen sl zur Zeit ta."""
+        u = float(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1.001)); i = int(u); f = u - i
+        return self.bW[sl, i] * (1 - f) + self.bW[sl, i + 1] * f, self.bL[sl, i] * (1 - f) + self.bL[sl, i + 1] * f, self.bV[sl, i], self.bA[sl, i]
+
+    def jesus(self, ta): return self.ort(ta, slice(0, 1))[0][0]
     def richtung(self, ta): return self.ang + math.radians(float(np.interp(ta, *self.blick_k)))
-
-    def zwoelf(self, ta):
-        P = np.array([stueck(self.zk, ta - l) for l in self.zlag]); c, s = math.cos(self.ang), math.sin(self.ang); o = self.zoff
-        return P + np.stack([o[:, 0] * c - o[:, 1] * s, o[:, 0] * s + o[:, 1] * c], 1)
-
-    def haendler(self, ta):
-        out = []
-        for x, t0, lauf in self.hd:
-            y = TY - 1.05 - 0.55 * ease((ta - t0) / 0.45); xx = x + lauf * ease((ta - t0 - 0.9) / 2.6); out.append(self.F(xx, y, 0.03))
-        return np.array(out)
+    def zwoelf(self, ta): return self.ort(ta, self.iz)[0]
 
     def kipp(self, ta, t0, du):
+        """Kippwinkel: erst hebt er die Kante an (langsam), dann faellt der Tisch (immer schneller), schlaegt auf und federt kurz nach."""
         u = (ta - t0) / du
         if u <= 0: return 0.0
-        if u < 1: return math.pi / 2 * u ** 2.2
-        return math.pi / 2 - math.radians(5.0) * math.exp(-7 * (u - 1) * du) * abs(math.sin(11 * (u - 1) * du))
+        if u < 1: return math.pi / 2 * (0.16 * ease(min(1.0, u / 0.45)) + 0.84 * max(0.0, (u - 0.3) / 0.7) ** 2.6)
+        return math.pi / 2 - math.radians(7.0) * math.exp(-6 * (u - 1) * du) * abs(math.sin(10 * (u - 1) * du))
 
     def muenzen(self, ta):
-        out = []; c, s = math.cos(self.ang), math.sin(self.ang)
+        out = []
         for m in self.mz:
             tau = ta - m["t"]; k = tau > 0
             if not k.any(): continue
@@ -127,7 +195,7 @@ class Szene:
             for _ in range(5):                                               # Wurf, dann Spruenge mit halber Kraft
                 tf = (vz + np.sqrt(vz ** 2 + 19.6 * z0)) / 9.8; fl = rest < tf; z = np.where(fl & (rest >= 0), z0 + vz * rest - 4.9 * rest ** 2, z)
                 rest = np.where(fl, -1.0, rest - tf); vz = 0.45 * np.sqrt(vz ** 2 + 19.6 * z0); z0 = np.zeros(len(tau))
-            d = m["v"][k] * (0.9 * (1 - np.exp(-tau / 0.9)))[:, None]; fx = m["p"][k, 0] + d[:, 0]; fy = np.maximum(m["p"][k, 1] + d[:, 1], 47.45)
+            d = m["v"][k] * (0.9 * (1 - np.exp(-tau / 0.9)))[:, None]; fx = m["p"][k, 0] + d[:, 0]; fy = np.maximum(m["p"][k, 1] + d[:, 1], 46.2)
             px, py = self.Rs.P(fx, fy); out.append(np.stack([px, py, HOF + 0.05 + np.maximum(z, 0), m["g"][k]], 1))
         return np.concatenate(out) if out else np.zeros((0, 4))
 
@@ -137,75 +205,111 @@ class Szene:
         for i, x in enumerate(self.tx):
             th = self.kipp(ta, *((T1, T2)[i])) if i < 2 else 0.0; p = F(x, TY, 0.05)
             M = innen.place(p[0], p[1], p[2], a) @ innen.tr(0, -0.42, 0) @ innen.rx(th) @ innen.tr(0, 0.42, 0); R.draw(self.m_tisch, M=M)
-            if th < 0.5: R.draw(self.m_geld, M=M)
+            if th < 0.35: R.draw(self.m_geld, M=M)
         for x, y, t0 in self.hocker:
             u = ease((ta - t0) / 0.7); p = F(x - 1.2 * u, y + 1.6 * u, 0.24 - 0.03 * u + 0.25 * math.sin(math.pi * u)); R.draw(self.m_hocker, M=innen.place(p[0], p[1], p[2], a + 0.6 * u) @ innen.rx(-math.pi / 2 * u))
         for (x, lv), (t0, weit, dx) in zip(self.kaefig, self.kf):
             u = min(1.0, max(0.0, (ta - t0) / 0.85)); zi = 0.25 + 0.42 * lv; zf = 0.25 if lv else 0.31; th = (math.pi if lv else math.pi / 2) * u
             p = F(x + dx * u, TY - weit * u ** 0.8, zi + (zf - zi) * u ** 2 + 0.22 * math.sin(math.pi * u) * (1 - u)); R.draw(self.m_kaefig, M=innen.place(p[0], p[1], p[2], a) @ innen.rx(th))
         mz = self.muenzen(ta)
-        if len(mz): self.p_mzn.draw(mz[:, :3], mz[:, 3] * (0.55 if lupe else 1.5), (1.0, 0.84, 0.42), emis=0.22 if lupe else 1.0)
+        if len(mz): self.p_mzn.draw(mz[:, :3], mz[:, 3] * (0.6 if lupe else 1.5), (1.0, 0.84, 0.42), emis=0.25 if lupe else 1.0)
         tau = ta - self.tb["t"]; k = (tau > 0) & (tau < 4.5)
         if k.any():
             tt = tau[k]; q = self.tb["p"][k] + self.tb["v"][k, :2] * tt[:, None] + np.stack([np.sin(tt * 3 + np.arange(k.sum())) * 0.4, np.zeros(k.sum())], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
-            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), (0.11 if lupe else 0.30) * (1 - tt / 4.5) + 0.04, (0.95, 0.95, 0.93), emis=0.15 if lupe else 0.7)
+            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), (0.13 if lupe else 0.30) * (1 - tt / 4.5) + 0.04, (0.95, 0.95, 0.93), emis=0.15 if lupe else 0.7)
         tr_ = self.tier; u = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); u = 1 - (1 - u) ** 2.2; q = tr_["a"] + (tr_["b"] - tr_["a"]) * u[:, None]
         q = q + 0.12 * np.stack([np.sin(ta * 1.3 + np.arange(len(u))), np.cos(ta * 1.1 + np.arange(len(u)) * 2)], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
         I = np.concatenate([np.stack([px, py, HOF + 0.30 + tr_["s"] * 0.72 + 0.07 * np.abs(np.sin(ta * 9 + np.arange(len(u)))) * (u > 0) * (u < 1), tr_["s"]], 1), tr_["c"]], 1)
         R.draw(R.instances(self.m_tier, I.astype(np.float32)))
 
+    def jesus_netz(self, ta):
+        """Welche Haltung er gerade hat: (Netz oder Geher, geht?)."""
+        for (t0, du) in (T1, T2):
+            if t0 - 0.35 <= ta < t0 + 0.42 * du: return self.m_jgreif, False
+            if t0 + 0.42 * du <= ta < t0 + du + 0.7: return self.m_jhoch, False
+        if 483.8 <= ta < 485.5: return (self.m_jfeg if ta < 484.9 else self.m_jhoch), False
+        v = self.ort(ta, slice(0, 1))[2][0]
+        if v > 0.3: return (self.g_j0 if ta < 472 else self.g_j9), True
+        if ta >= 498.6: return self.m_jrede, False
+        if 490.4 <= ta: return self.m_jruf, False
+        return self.m_js[int(round(3 * ramp(ta, 471.6, 474.2)))], False
+
     def figuren(self, ta, lupe, camdist=85.0):
-        R = self.R; j = self.jesus(ta); z = self.zwoelf(ta); hd = self.haendler(ta); ri = self.richtung(ta)
+        R = self.R; P, Lw, V, A = self.ort(ta); j = P[0]; ri = self.richtung(ta); Z = HOF + 0.03; nk = len(self.kd)
         if lupe:
-            stoss = (T1[0] - 0.5 < ta < T1[0] + T1[1] + 0.6) or (T2[0] - 0.4 < ta < T2[0] + T2[1] + 0.6)
-            R.draw(self.m_jes2 if stoss else self.m_jes, M=innen.place(j[0], j[1], HOF + 0.03, ri))
-            for i in range(12): R.draw(self.m_pil[i % 4], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, self.ang - math.pi / 2 + 0.25 * math.sin(i * 2.1)))
-            for i in range(len(hd)): R.draw(self.m_pil[(i + 1) % 4], M=innen.place(hd[i, 0], hd[i, 1], HOF + 0.03, self.ang + math.pi / 2))
+            m, geht = self.jesus_netz(ta)
+            if geht: m.draw(j[0], j[1], Z, A[0], Lw[0])
+            else: R.draw(m, M=innen.place(j[0], j[1], Z, ri))
+            for i in range(1, len(P)):
+                v = (i * 3 + 1) % 4; zu = math.atan2(j[1] - P[i, 1], j[0] - P[i, 0])
+                if V[i] > 0.9: self.g_p[v].draw(P[i, 0], P[i, 1], Z, A[i], Lw[i]); continue
+                if i < 13: R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue                     # die Zwoelf schauen ihm zu
+                if i < 13 + nk:
+                    pl, sch, fl = self.kd[i - 13]; t_s = sch[0] if sch else fl[0]
+                    if ta < 476.3 and ta < t_s: R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, self.ang - math.pi / 2 if pl[1] < 50.2 else self.ang + 2.6)); continue   # beim Kaufen: zum Tisch
+                    R.draw(self.m_arme[v] if (sch and sch[0] <= ta < fl[0]) else self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue
+                pl, sch, fl, ende = self.hd[i - 13 - nk]
+                if ta < sch[0] - 1.2 and ta < 476.3: R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, self.ang + math.pi / 2)); continue
+                if ta < sch[0]: R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue
+                fertig = fl is None or ta > fl[0] + 1.0
+                if not fertig or ende == "arme": R.draw(self.m_arme[v], M=innen.place(P[i, 0], P[i, 1], Z, zu)); continue
+                if ende == "bueck": R.draw(self.m_bueck[v], M=innen.place(P[i, 0], P[i, 1], Z, self.ang + math.pi * 0.75)); continue
+                R.draw(self.m_steh[v], M=innen.place(P[i, 0], P[i, 1], Z, zu))
             return
         a = ramp(ta, 464.6, 465.4)
         if a <= 0: return
-        P = np.concatenate([[[j[0], j[1], HOF + 0.03]], np.concatenate([z, np.full((12, 1), HOF + 0.03)], 1)]); gr = np.concatenate([[1.3], np.full(12, 1.12)]) * a
-        self.p_blau.draw(P, gr, np.concatenate([[[0.30, 0.52, 1.0]], np.tile([[0.50, 0.66, 0.95]], (12, 1))]), emis=1.0)
+        Pz = np.concatenate([P, np.full((len(P), 1), Z)], 1); gr = np.concatenate([[1.3], np.full(12, 1.12)]) * a
+        self.p_blau.draw(Pz[:13], gr, np.concatenate([[[0.30, 0.52, 1.0]], np.tile([[0.50, 0.66, 0.95]], (12, 1))]), emis=1.0)
         s = float(np.clip(camdist / 75.0, 0.5, 3.2)) * a; self.W.marke((j[0], j[1], HOF + 2.5 + 0.6 * s), s, KG.BLAU, emis=0.3)
-        self.p_hd.draw(hd, 1.12, self.hd_c)
+        self.p_hd.draw(Pz[13:], 1.12, self.pal[[(i * 3 + 1) % 4 for i in range(13, len(P))]])
 
     def menge(self, ta):
         fl = np.array([ease((ta - t) / 1.6) for t in self.g_ft])[:, None]; u = np.clip((ta - self.g_s) / self.g_d, 0, 1); u = u * u * (3 - 2 * u)
-        h = self.gh + self.g_fl * fl; P = h + (self.gt - h) * u[:, None]; Pz = np.concatenate([P, np.full((len(P), 1), HOF + 0.02)], 1)
+        v0 = np.clip((ta - 499.0 - 14.0 * self.g_rk) / 3.0, 0, 1) * (self.g_rk < 0.22); u = np.maximum(u, 0.45 * v0 * v0 * (3 - 2 * v0))             # die Naechsten ruecken schon bei seinem Ruf heran
+        nah = np.clip((ta - self.g_nt) / 4.0, 0, 1); nah = (nah * nah * (3 - 2 * nah))[:, None]
+        h = self.gh + self.g_nah * nah * (1 - 0.6 * fl) + self.g_fl * fl; P = h + (self.gt - h) * u[:, None]
+        if 493.5 < ta < 520.0:                                               # sie machen ihm Platz, wenn er durch die Menge geht
+            j = self.jesus(ta); dq = P - j; dn = np.maximum(np.hypot(dq[:, 0], dq[:, 1]), 1e-6); P = P + dq / dn[:, None] * np.maximum(0.0, 3.4 - dn)[:, None] * (1 - ramp(ta, 518.0, 520.0))
+        Pz = np.concatenate([P, np.full((len(P), 1), HOF + 0.02)], 1)
         self.p_g.draw(Pz, 1.12, self.g_c)
         k = (u > 0.97) & (np.arange(len(u)) % 2 == 0)
         if k.any(): L = Pz[k].copy(); L[:, 2] = HOF + 2.0; self.p_gl.draw(L, 0.26, (1.0, 0.74, 0.34), emis=0.35)
 
     def kamera(self, ta):
-        F = self.F; au = self.au; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2)
-        if ta < 500.8:
-            m = F(146.5, 50.6, 1.0)
-            return KG.fahrt([(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
-                             (468.4, (30, -170, 40, 360, 222, 34, 36)), (471.3, (*S1, 85, 185, 32, 36)), (483.0, (*F(151.5, 50.0, 1.0), 84, 181, 32, 36)), (494.1, (*m, 88, 177, 32, 36)),
-                             (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)], ta)
-        if ta < 504.6:                                                        # hinunter in seine Augen (gerade Augbahn von Norden oben). Von seinem Platz sieht er die Tische nicht – nur den Suedosten des Hofs
-            u = ease(ramp(ta, 500.8, 504.6)); w = 1 - (1 - u) ** 1.6; ey = self.E1 + (au - self.E1) * w; az = self.K5[4] + (160 - self.K5[4]) * ease(ramp(ta, 500.8, 504.5))
-            el = self.K5[5] + (1 - self.K5[5]) * ease(ramp(ta, 500.9, 504.5)); d = self.K5[3] + (20 - self.K5[3]) * w; return Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 36 + 4 * u)
-        if ta < 512.4:                                                        # "he's looking up" 505,0: hinauf zu den Daechern im Suedosten
-            az = 160 + (118 - 160) * ease(ramp(ta, 504.9, 509.6)); el = 1 + (-15 - 1) * ease(ramp(ta, 504.9, 508.0)); return Cam(KG.blick(au, az, el, 20.0)[:3], 20.0, az, el, 40)
-        if ta < 519.5:                                                        # aus seinen Augen hinauf ueber den Suedhof
-            u = ease(ramp(ta, 512.4, 519.5)); w = u ** 1.6; ey = au + (self.E2 - au) * w; az = 118 + (215 - 118) * ease(ramp(ta, 512.6, 519.4)); el = -15 + (57 + 15) * ease(ramp(ta, 512.5, 519.2))
-            d = 20 + 280 * w; return Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 40 - 4 * u)
-        return campath([(519.5, self.K6), (531.6, (*Jz, 272, 221, 57, 36))], ta)
+        F = self.F; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2); m = F(146.5, 50.6, 1.0)
+        keys = [(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
+                (468.4, (30, -170, 40, 360, 222, 34, 36)), (471.3, (*S1, 85, 185, 32, 36)), (483.0, (*F(151.5, 50.0, 1.0), 84, 181, 32, 36)), (494.1, (*m, 88, 177, 32, 36)),
+                (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5),
+                (504.6, self.KV1), (507.4, self.KV1), (512.2, self.KV2),             # hinter Kaiphas an der Treppenecke: sein Blick zu Jesus, dann hinauf zu den Daechern
+                (519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (531.6, self.KE)]  # ueber die Menge – und ohne Schnitt zurueck zu Kaiphas an die Treppenkante
+        K = []; az = None
+        for t_, v in keys:
+            v = list(v)
+            if az is not None: v[4] = az + ((v[4] - az + 180) % 360 - 180)
+            az = v[4]; K.append((t_, tuple(v)))
+        return KG.fahrt(K, ta)
 
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
         cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0))
-        # Lupen: der kippende Tisch aus der Naehe; ein Soldat auf dem Dach
-        aL1 = pulse(ta, 472.0, 489.2, 0.5, 0.6); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); L1 = L2 = None
+        # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
+        Wt.kp_az = self.az_j; Wt.kp_kopf = (round((-0.05 - 0.45 * ease(ramp(ta, 504.7, 505.7)) + 0.40 * ease(ramp(ta, 513.0, 515.0))) / 0.05) * 0.05, 0.0)
+        # Lupen: Jesus an den Tischen (466,8-495,4) · Kaiphas (501,4-507,0) · ein Soldat auf dem Dach (507,3-512,3) · die Menge um ihn (521,6-526,6)
+        aL1 = pulse(ta, 466.8, 495.4, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
         if aL1 > 0:
-            f = stueck([(479.4, (157.0, 49.2)), (480.7, (153.7, 49.2)), (482.3, (153.7, 49.2)), (483.6, (146.7, 49.1))], ta); p = F(f[0], f[1], 0.0)
+            i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             def extra(hell): hell(1.15); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam(p, 249 + 4 * ramp(ta, 472.0, 489.2), 10.0, 7.6, 0.95), t, extra=extra)
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ + 5 * ramp(ta, 466.8, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=self.rand)
+        if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=114 + 36 * ease(ramp(ta, 505.0, 506.8)), el=8 + 2 * ramp(ta, 505.0, 506.8), dist=8.6)
         if aL2 > 0:
-            sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
-            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 507.3, 512.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
-        hell = Wt.bild(cam, t, sold=sold)
+            sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
+            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 26 - 6 * ramp(ta, 507.3, 512.3), -4.0, 6.0, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
+        if aL3 > 0:
+            def extra3(hell):
+                hell(1.5); R.draw(self.m_jrede, M=innen.place(self.Jc[0], self.Jc[1], HOF + 0.03, self.richtung(ta))); z = self.zwoelf(ta)
+                for i in range(12): R.draw(self.m_steh[(i * 3 + 4) % 4], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, math.atan2(self.Jc[1] - z[i, 1], self.Jc[0] - z[i, 0])))
+            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 20 + 8 * ramp(ta, 521.6, 526.6), 13.0, 12.5, 0.9, 34), t, extra=extra3, menge=self.kreis)
+        hell = Wt.bild(cam, t, sold=sold, menge=self.vorn if ta >= 524.6 else None, kaiphas=1.0 + 0.6 * ramp(ta, 527.0, 530.5))
         hell(1.0); self.zeug(ta, hell); self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
@@ -221,23 +325,37 @@ class Szene:
                     if v < to: P.append(b[int(v * (len(b) - 1))])
             if P: self.p_mz.draw(np.array(P), cam.dist / 230.0, BERN, emis=0.5 * a)
             for h in self.haus: Wt.marke(h, cam.dist / 110.0 * ramp(ta, 462.2, 462.9), BERN, emis=0.6 * a)
+        # Kaiphas: Ring um seinen Platz und die Blicklinie zu Jesus (freie Sicht von der Treppenecke; mit Tiefentest gezeichnet)
+        a = pulse(ta, 501.0, 512.6, 0.5, 0.8)
+        if a > 0: R.line(Wt.l_kp, BERN, 3.0, a, emis=2.2, depth="vorn", vor=0.02)
+        a = pulse(ta, 502.2, 505.4, 0.4, 0.6)
+        if a > 0: R.line(self.l_blick, BERN, 2.4, a * 0.85, emis=2.0, to=ramp(ta, 502.2, 503.4), depth="vorn", vor=0.01)
         hell(1.0); Wt.schluss(cam, t)
 
         o = Overlay(cam)
         o.tag(np.array(Wt.altar) + (0, 0, 3), "THE ALTAR", pulse(ta, 454.5, 459.6, 0.4, 0.6), dx=70, dy=-90, size=26)
         KG.schild(o, F(150, 44, 4), "THE STALLS", pulse(ta, 456.2, 465.0, 0.35, 0.6), dx=-90, dy=70 if ta < 461 else 150, size=30, fill=AMBER)
         KG.schild(o, self.haus[0], "THE HIGH-PRIESTLY FAMILIES", pulse(ta, 462.6, 465.2, 0.3, 0.5), dx=-60, dy=-110, size=28, fill=AMBER, sub="their houses in the Upper City")
-        j = self.jesus(ta); jp = (j[0], j[1], HOF + 2.2)
-        KG.schild(o, jp, "JESUS", pulse(ta, 465.5, 471.6, 0.4, 0.5), dx=90, dy=-90, size=30, fill=KG.BLAU_T, sub="and the twelve", dot=False)
-        if L1 is not None: KG.lupe(o, L1, (400, 650), 215, o.cam.px(jp), aL1, KG.BLAU_T, "JESUS OF NAZARETH", None, seite="u")
+        P = self.ort(ta)[0]; j = P[0]; jp = (j[0], j[1], HOF + 2.2); nk = len(self.kd); kopf = lambda i: (P[i, 0], P[i, 1], HOF + 2.3)
+        KG.schild(o, jp, "JESUS", pulse(ta, 465.5, 468.2, 0.4, 0.5), dx=90, dy=-90, size=30, fill=KG.BLAU_T, sub="and the twelve", dot=False)
+        # Sprechblasen im grossen Bild (Symbole statt Worte): Haendler, Kunden, Pilger, sein Ruf
+        blase.wechsel(o, cam, ta, [(476.6, 478.6, kopf(13 + nk), "ausruf", "r"), (477.4, 479.6, kopf(14), "frage", "l"), (478.9, 481.6, kopf(13 + nk), "muenzen", "r"),
+                                   (482.2, 484.0, kopf(14 + nk), "ausruf", "r"), (484.4, 486.6, kopf(15 + nk), "nein", "r"), (485.6, 488.0, kopf(20), "frage", "l"),
+                                   (491.6, 493.8, (*F(136.0, 66.0)[:2], HOF + 2.3), "ausruf", "l"), (492.2, 494.4, (*F(152.0, 65.0)[:2], HOF + 2.3), "frage", "r"),
+                                   (494.6, 500.6, jp, "ruf", "r")], gross=0.8)
+        if L1 is not None: KG.lupe(o, L1, (330, 610), 255, o.cam.px(jp), aL1, KG.BLAU_T, "JESUS OF NAZARETH", None, seite="u")
         a = pulse(ta, 496.6, 502.1, 0.3, 0.5)                                 # sein Ruf (Quellentext): "house of prayer" 496,7 · "den of thieves" 499,0
         if a > 0:
             o.plate((70, 868, 1010, 1024), 0.85 * a); o.text((96, 886), "“MY HOUSE SHALL BE CALLED A HOUSE OF PRAYER", "Inter-Bold.otf", 30, TEXT, a, "l", 1.2, shadow=False)
             o.text((96, 934), "BUT YOU HAVE MADE IT A DEN OF ROBBERS.”", "Inter-Bold.otf", 30, AMBER, a * ramp(ta, 499.0, 499.4), "l", 1.2, shadow=False); o.text((98, 986), "MARK 11:17", "Inter-Medium.otf", 19, TEXT_DIM, a, "l", 1.5, shadow=False)
-        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "on the colonnade roofs", seite="u")
-        KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 518.6, 531.3, 0.5, 0.4), dx=150, dy=-170, size=28, fill=KG.BLAU_T, dot=False)
+        kopfk = (kp[0], kp[1], kp[2] + 1.9)
+        if LK is not None: KG.lupe(o, LK, (1500, 330), 200, o.cam.px(kopfk), aLK, AMBER, "CAIAPHAS", "on the steps of the inner courts", seite="u")
+        if L2 is not None: KG.lupe(o, L2, (420, 330), 190, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "on the colonnade roofs", seite="u")
+        KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 502.6, 506.6, 0.4, 0.4), dx=-150, dy=-120, size=26, fill=KG.BLAU_T, dot=False)
+        KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 518.6, 528.4, 0.5, 0.6), dx=150, dy=-170, size=28, fill=KG.BLAU_T, dot=False)
+        if L3 is not None: KG.lupe(o, L3, (330, 700), 200, o.cam.px((self.Jc[0], self.Jc[1], HOF + 2.2)), aL3, KG.BLAU_T, None, None, seite="u")
         KG.tafel(o, "MARK 11:18", "“the whole crowd was spellbound by his teaching”", pulse(ta, 527.3, 531.3, 0.4, 0.4), gross=30)
         KG.uhr(o, 1, 1.0, marke=(5, "PASSOVER", 1.0))
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=ramp(ta, 454.1, 454.5) * (1 - ramp(ta, 531.2, 531.6)))
+        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=ramp(ta, 454.1, 454.5))      # kein Abblenden am Ende: k07 uebernimmt die Schlusskamera (self.KE)
 
 if __name__ == "__main__": run(Szene())

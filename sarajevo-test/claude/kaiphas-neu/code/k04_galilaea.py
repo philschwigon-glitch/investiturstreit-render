@@ -41,7 +41,7 @@ def esel_reiter(ph):
         fu = (x + 0.66 * math.sin(a), y, 0.035 + lift); kn = (x + 0.36 * math.sin(a) + 0.03 * (1 if x < 0 else -1) * (1 + 3 * lift / 0.06), y, 0.40 + lift * 0.6)
         innen.limb(g, (x, y, 0.74), kn, 0.065, 0.042, c); innen.limb(g, kn, fu, 0.042, 0.032, c); innen.limb(g, (fu[0], fu[1], fu[2] + 0.02), (fu[0], fu[1], fu[2] - 0.035), 0.036, 0.040, d)
     innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.56, 0.30, 0.22), 0.0, 16, 8), innen.tr(-0.06, 0, 0.93) @ innen.sc(0.34, 0.235, 0.115))       # Mantel als Decke
-    innen.add(g, KG.jesus_figur(sitz=1.02, turn=-1.05), innen.place(-0.06, -0.10, 0.0, math.pi / 2))
+    innen.add(g, KG.jesus_figur(sitz=0.46, turn=-1.05), innen.place(-0.06, -0.10, 0.56, math.pi / 2))                 # Hocker-Sitz, um 0,56 m gehoben: die Fuesse haengen frei
     return g
 
 def zweigtraeger(i):

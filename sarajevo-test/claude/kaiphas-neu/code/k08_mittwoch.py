@@ -238,13 +238,11 @@ class Szene:
         l0, l1, l2 = self.lampen
         R.lights = [((4.6, 2.6, 2.85), 12.0, tuple(c * 0.50 * fl for c in (1.0, 0.76, 0.48))), ((l0[0] + 0.3, l0[1] + 0.3, l0[2] + 0.4), 7.0, tuple(c * 0.55 for c in (1.0, 0.70, 0.40))),
                     ((l1[0] - 0.3, l1[1] - 0.3, l1[2] + 0.4), 7.0, tuple(c * 0.55 * fl for c in (1.0, 0.70, 0.40))), ((5.0, -1.5, 2.2), 11.0, (0.30, 0.25, 0.20))]
-        netze = [self.m_raum, self.m_runde[zu], (mk, MK), (ms, MS), (self.m_tuer, MT)]
+        netze = [(self.m_raum, None), (self.m_runde[zu], None), (mk, MK), (ms, MS), (self.m_tuer, MT)]
         jm = self.judas.ms if jsteht else self.judas.m[int((js / self.judas.schritt) % 1.0 * self.judas.n) % self.judas.n]; MJ = innen.place(jx, jy, 0.0, jang if not jsteht or ta < 645 else math.atan2(ky - jy, kx - jx))
         if ta > 636.6: netze.append((jm, MJ))
-        R.shadow((4.6, 2.6, 2.85), netze, soft=0.06); R.begin(cam, fog=0.0, innen=True)
-        for n_ in netze:
-            if isinstance(n_, tuple): R.draw(n_[0], M=n_[1])
-            else: R.draw(n_)
+        R.shadow((4.6, 2.6, 2.85), [n_[0] if n_[1] is None else n_ for n_ in netze], soft=0.06); R.begin(cam, fog=0.0, innen=True)
+        for n_ in netze: R.draw(n_[0], M=n_[1])
         if nm > 0: R.draw(R.instances(self.m_mz, self.mz[:nm])); R.draw(self.m_beutel, M=innen.place(TISCH[0] - 0.18, TISCH[1] - 0.05, TISCH[2]))
         R.shadow(None)
 

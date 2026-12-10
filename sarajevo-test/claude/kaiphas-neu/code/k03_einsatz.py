@@ -103,7 +103,7 @@ class Zuhause:
     def bild(self, ta):
         R = self.R; O = self.O; u = ta - self.T0; env, li = dict(R.env), list(R.lights)
         R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.95, 0.80, 0.60), skyCol=(0.30, 0.27, 0.25), gndCol=(0.16, 0.13, 0.11), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
-        cam = drei.Cam((O[0] + 2.35, O[1] + 2.75, O[2] + 0.95), 7.6, 322, 16, 30); R.begin(cam, fog=0.0)
+        cam = drei.Cam((O[0] + 2.75, O[1] + 2.9, O[2] + 0.95), 8.4, 322, 16, 30); R.begin(cam, fog=0.0)
         R.draw(self.m_raum, M=innen.tr(*O))
         s = 1.25 * max(0.0, u - 0.2); q, w = KG.auf_weg(self.weg, s); L = 1.3 + 1.25 + 0.75; da = s >= L - 0.02                    # Bote: tritt ein, bleibt vor dem Tisch stehen
         if da: w = math.atan2(2.5 - q[1], 1.2 - q[0])
@@ -236,7 +236,7 @@ class Szene:
                 o.text((X(36), yy + 24), "AD 18 – 36  ·  18 YEARS", "Inter-Bold.otf", 26, AMBER, b * ramp(g_, 0.9, 1.0), "r", 1.0, shadow=False)
                 c = a * ramp(ta, 187.5, 187.9); o.line([(X(30), yy - 24), (X(30), ya)], TEXT, 2.0, c); o.text((X(30), yy - 54), "NOW · AD 30", "Inter-Bold.otf", 22, TEXT, c, "m", 1.5, shadow=False)
             o.text((x0 - 30, ya + 56), "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE  ·  FIGURES: NO PORTRAITS SURVIVE", "Inter-Medium.otf", 18, TEXT_DIM, a * 0.85, "l", 2.0, shadow=False)
-        blase.wechsel(o, cam, ta, self.bl, gross=1.5)
+        blase.wechsel(o, cam, ta, self.bl, gross=2.2)
         KG.tafel(o, "MESSIAH", "Hebrew mashiach – “the anointed one”", pulse(ta, 214.9, 221.6, 0.35, 0.6))
         # drei Zutaten, aufs Wort
         KG.schild(o, (self.sold_o[0], self.sold_o[1], self.sold_o[2] + 2), "OCCUPATION", pulse(ta, 232.7, 239.2, 0.25, 0.6), dx=-150, dy=-120, size=32, fill=RED)
