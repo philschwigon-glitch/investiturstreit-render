@@ -198,7 +198,7 @@ class Szene:
         g = I.raum(RW, RD, RH, wand=wand, boden=(0.62, 0.56, 0.47), offen=("s",), tuer=("e", RD - 3.0, 1.3, 2.3, 1.45),
                    nischen=[("n", 1.9, 0.55, 1.25, 1.85), ("n", 5.0, 0.55, 1.25, 1.85), ("n", 8.6, 0.55, 1.25, 1.85), ("n", 11.6, 0.55, 1.25, 1.85), ("w", 2.0, 0.55, 1.25, 1.85), ("w", 6.6, 0.55, 1.25, 1.85)])
         for i, p in enumerate(g.nischen): I.put(g, I.oellampe() if i % 2 == 0 else I.krug(0.30), p[0], p[1], p[2], 0.0 if i < 4 else 0.0)
-        for (x, y) in ((0.70, 0.62), (RW - 0.70, 0.62), (3.45, RD - 0.42), (10.2, RD - 0.42)): I.put(g, I.saeule(RH, 0.24, (0.84, 0.80, 0.72)), x, y, 0.0)
+        for (x, y) in ((0.45, RD - 0.42), (RW - 0.45, RD - 0.42), (3.45, RD - 0.42), (10.2, RD - 0.42)): I.put(g, I.saeule(RH, 0.24, (0.84, 0.80, 0.72)), x, y, 0.0)
         I.rbox(g, (0.0, 4.02, RH - 0.34), (RW, 4.26, RH - 0.10), (0.36, 0.26, 0.17), 0.02)                                # ein Balken quer; daran haengt die Lampe
         I.limb(g, (6.3, 4.14, RH - 0.34), (6.3, 4.14, 3.42), 0.012, 0.012, (0.42, 0.33, 0.20), 6); g.revolve([(0.02, 3.42), (0.26, 3.36), (0.30, 3.30), (0.22, 3.24), (0.02, 3.22)], 14, (0.62, 0.46, 0.22), center=(6.3, 4.14, 0))
         for k in range(4): a = k * math.pi / 2 + 0.4; g.sphere((6.3 + 0.27 * math.cos(a), 4.14 + 0.27 * math.sin(a), 3.39), 0.035, (1.0, 0.74, 0.36), 8.0, 8, 6)
@@ -455,7 +455,7 @@ class Szene:
         KG.tafel(o, "NEEDED: A CHARGE THAT HOLDS", None, aa * pulse(ta, 885.8, 895.9, 0.4, 0.5))
         Z = self.zeugen(ta); p1 = kopf(Z[0][1], Z[0][2], 1.86); p2 = kopf(Z[1][1], Z[1][2], 1.82)
         b1 = pulse(ta, 891.4, 895.9, 0.22, 0.3); b2 = pulse(ta, 893.5, 895.9, 0.22, 0.3)
-        blase.zeichne(o, cam, p1, "k11_riss", aa * b1, "r", 0.95); blase.zeichne(o, cam, p2, "k11_drei", aa * b2, "l", 0.95)
+        blase.zeichne(o, cam, p1, "k11_riss", aa * b1, "l", 1.15); blase.zeichne(o, cam, p2, "k11_drei", aa * b2, "r", 1.15)
         un = aa * pulse(ta, 894.4, 895.9, 0.2, 0.3); q1, q2 = cam.px(p1), cam.px(p2)
         if un > 0 and q1 and q2:                                                    # die Aussagen stimmen nicht ueberein
             mx, my = (q1[0] + q2[0]) / 2, min(q1[1], q2[1]) - 60; o.dot((mx, my), 26, (10, 15, 25), 0.9 * un, outline=RED)

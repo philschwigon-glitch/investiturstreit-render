@@ -210,10 +210,10 @@ class Szene:
         self.mg = np.stack([x, y, G.h(x, y) + 1.2], 1); self.mg_s = s[k]; fern = (self.mg_s < self.s_A - 34) | (self.mg_s > self.s_A + 43); self.mg = self.mg[fern]; self.mg_s = self.mg_s[fern]   # am Ort der Lupe stehen Figuren
         # ---- Darsteller: Esel mit Reiter, Fuehrer mit Strick, die Zwoelf, Pilger
         NE = 24; self.g_reit = Gang(R, reiter, NE, SCHRITT_E * GR_E, punkt=lambda g: g.kinn); self.g_fuehr = Gang(R, fuehrer, 12, 1.4, punkt=lambda g: g.hands[0])
-        self.g_jesus = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph), n=12); self.g_j = [KG.Geher(Wt, (lambda ph, i=i: juenger(i, ph)), n=12) for i in range(6)]
-        self.g_p = [KG.Geher(Wt, (lambda ph, i=i: KG.pilger_figur(i, 1.62 + 0.03 * i, walk=ph, frau=(i == 1))), n=12) for i in range(3)]; self.m_seil = R.mesh(_seil_einheit())
+        self.g_jesus = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph), n=12); self.g_j = [KG.Geher(Wt, (lambda ph, i=i: juenger(i, ph)), n=10) for i in range(6)]
+        self.g_p = [KG.Geher(Wt, (lambda ph, i=i: KG.pilger_figur(i, 1.62 + 0.03 * i, walk=ph, frau=(i == 1))), n=10) for i in range(3)]; self.m_seil = R.mesh(_seil_einheit())
         # ---- Volk am Weg (rechts = Nordseite dicht; links erst weiter vorn, damit die Lupenkamera frei steht)
-        sA = self.s_A; rr = np.random.default_rng(21); NW = 8; self.NW = NW; qA = self.ort(sA)
+        sA = self.s_A; rr = np.random.default_rng(21); NW = 6; self.NW = NW; qA = self.ort(sA)
         try:                                                                                         # Baeume, Mauern, Straeucher des Modells in der Naehe: dort steht niemand
             Vh = np.frombuffer(R._vbo[id(Wt.S.m_baum[0])].read(), np.float32).reshape(-1, 10)[:, :3]; Vh = Vh[(np.abs(Vh[:, 0] - qA[0]) < 95) & (np.abs(Vh[:, 1] - qA[1]) < 95)]; Vh = Vh[Vh[:, 2] > G.h(Vh[:, 0], Vh[:, 1]) + 0.9][:, :2]
         except Exception: Vh = np.zeros((0, 2), np.float32)
