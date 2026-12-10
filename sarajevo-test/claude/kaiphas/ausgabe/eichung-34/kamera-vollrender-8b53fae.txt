@@ -1,0 +1,6 @@
+1 Wandabstand: 120462 Dreiecke nahe der Bahn, kleinster Abstand 1.84 m bei 26.47 s
+2 Ruck: groesste Beschleunigung 11.8 m/s2 bei 81.87 s, groesster Ruck 31 m/s3 bei 81.33 s
+  Tempo: groesstes 31.7 m/s bei 1.13 s; ueber der Grenze (25 unter 30 m Hoehe, sonst 45): 0 Bilder
+  Drehrate: groesste 14.3 Grad/s bei 6.83 s; ueber 15 Grad/s: 0 Bilder
+3 Naehte: 2628 Bilder, Soll 2628; doppelte Bilder bei Kamerabewegung: 0 []
+BESTANDEN

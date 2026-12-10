@@ -38,9 +38,12 @@ Standbilder in Szenen verwenden.
 
 ## 1. Stand (9.12.2026)
 **Stand Rückmeldung 34 (9.12.2026, spät):** Einstieg neu (Bild 1 mit Südmauer, Hulda-Toren, ganzer Halle; Aufblende 75→100 % in 0,6 s),
-Kameraprüfung bestanden. Licht: Sonnen-Azimut je Einstellung (`SONNE_AZ` in `c00_hof.py`), A/B in `ausgabe/eichung-34/`. OFFEN: die
-CRF-4-Messung an den sieben Stellen am Endstand (Kandidat JIT 16 gegen Referenz JIT 64, Stücke 2, 10, 15, 26, 32, 33, 40 bei `TEILE=44`),
-danach Vollrender 0:00–1:27 auf Vast und Prüfversion 1080p. Einzelheiten: `quellen/entscheidungen.md`, Abschnitt Rückmeldung 34.
+Kameraprüfung bestanden. Licht: Sonnen-Azimut je Einstellung (`SONNE_AZ` in `c00_hof.py`), A/B in `ausgabe/eichung-34/`. Probe-Suite am Endstand 8b53fae
+bestanden (sieben Stellen, CRF 4, gegen 64er-Referenz: höchstens 1,34 % je Kachel, `ausgabe/eichung-33/werte.txt`). Vollrender auf Vast
+(11 Maschinen, 28 min, alle zerstört), Prüfversion `ausgabe/pruefversion-0000-0127.mp4` (1080p), Kontaktbogen `ausgabe/kontaktbogen-r34.jpg`,
+`kamera.py` am Video bestanden (`ausgabe/eichung-34/kamera-vollrender-8b53fae.txt`). OFFEN (Regie): Totale mit Azimut 225 statt 250,
+Bild 1 matt; die Prüfversion ist noch nicht in Bewegung gegen den Ton abgenommen.
+Einzelheiten: `quellen/entscheidungen.md`, Abschnitt Rückmeldung 34.
 
 
 **Rückmeldung 33 (Regieplan; Philipp: kein Blender-Umstieg, Zwischenweg): in Arbeit, Stand 34d56dc.**
