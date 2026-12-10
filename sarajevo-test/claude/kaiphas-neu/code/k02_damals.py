@@ -516,11 +516,10 @@ class Szene:
         T0, T1, N_ = 86.2, 90.6, 5.0
         if not (T0 < ta < T1): return None, 0.0, 0.0
         u = (ta - T0) / (T1 - T0); p = N_ * u * u * u * (u * (6 * u - 15) + 10); v = N_ * 30 * u * u * (1 - u) ** 2 / (T1 - T0)
-        az = 84.0 - 360.0 * p; el = 29.18 + 40.0 * math.cos(math.radians(az - 180.0)); k = float(np.clip((v - 0.25) / 0.9, 0, 1)); k = k * k * (3 - 2 * k)
-        self.zs_show = (az % 360.0, el)                                                                # die Scheibe am Himmel laeuft den ganzen Bogen (geht wirklich unter)
-        el = el * (1 - k) + k * (16.0 + (el + 10.82) * 0.27)                                           # das Licht selbst schwankt nur wenig
-        if el < 3.0: el = 3.0 - 2.0 * math.tanh((3.0 - el) / 3.0)                                     # nie ganz Nacht: die Sonne taucht nur an den Horizont
-        return (az % 360.0, el), min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)), k
+        w = min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)); d = (p % 1.0) / 0.78; tag = math.sin(math.pi * d) if d < 1 else 0.0
+        self.zs_show = (283.0 + 56.0 * min(d, 1.0), 10.5 * tag - 1.8 if d < 1 else -6.0)                # die Scheibe: ein Bogen ueber den sichtbaren Himmel (stilisiert, Blick nach Nordwesten)
+        self.zs_dim = 1.0 - 0.17 * w * (1.0 - tag) ** 1.5                                              # nachts nur leicht dunkler – kein Flackern
+        return (84.0 + 40.0 * math.sin(2 * math.pi * p), 25.0 + 9.0 * math.sin(2 * math.pi * p) ** 2), w, 0.0
 
     def kamera(self, ta):
         if ta < 110.0:
@@ -636,11 +635,12 @@ class Szene:
     def frame(self, t):
         Wt = self.W; R = self.R; S = self.S; ta = A0 + t; cam = self.kamera(ta)
         self.rb = ramp(ta, 88.0, 90.4) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
-        zr = pulse(ta, 86.2, 90.6, 0.4, 0.5); son, self.zs_w, self.zs_k = self.sonne(ta)               # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
+        zr = pulse(ta, 86.2, 90.6, 0.4, 0.5); self.zs_dim = 1.0; son, self.zs_w, self.zs_k = self.sonne(ta)               # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
         alt = 88.35 <= ta < 110.0                                                                     # die Menge von damals (andere Leute, Staende an der Osthalle)
         sold = 1.0 - ramp(ta, 85.9, 87.3)
         dk = 0.28 + 0.72 * ramp(ta, 85.7, 87.1) - 0.28 * ramp(ta, 88.6, 90.0) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
         vk = 0.22 + 0.78 * ramp(ta, 85.7, 87.1) - 0.15 * ramp(ta, 100.6, 103.0)
+        dk *= self.zs_dim; vk *= self.zs_dim
         if ta >= 110.0: dk = 1.0; vk = 1.0; sold = 0.0
         nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag
         L = self.lupen(t, ta) if not (104.9 < ta < 109.7 or 113.2 < ta < 121.6) else {}

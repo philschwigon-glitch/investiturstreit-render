@@ -15,10 +15,11 @@ import stadt
 from stadt import HOF
 import k_gemein as KG
 import innen, blase
+import k07_abend as K7     # das Schlussbild von k07 wird am Anfang mit dessen eigenem Code gezeichnet (gleiches Licht, gleiche Lichterketten)
 
 A0, A1 = 590.5, 668.0       # Zeiten aus der TONSPUR (quellen/wortzeiten-588-918s.json)
 T_IN, T_OUT = 607.5, 660.6  # Mitte der Ueberblendungen: die Nordwand oeffnet / schliesst sich
-K7_CAM = (-150, -290, 40, 1420, 343 - 360, 28, 36); K7_NACHT = 0.54; K7_DAUER = 58.9     # Schlussbild von k07 (Kamera, Nachtanteil, Szenenlaenge)
+K7_CAM = (-150, -290, 40, 1420, 343 - 360, 28, 36); K7_DAUER = K7.A1 - K7.A0             # Schlussbild von k07 (Kamera; Szenenlaenge fuer die durchlaufende Zeit)
 K9_CAM = (-150, -230, 30, 1500, 294, 19, 36); K9_TAG = None                              # Anfangsbild von k09 (Kamera; Tagesbruchteil oder None = Morgenlicht wie k09 bisher)
 UN = 1.86                                                                                # Tagesbruchteil der Nacht zum Donnerstag (Vollmond im Suedosten)
 BERN = (1.0, 0.72, 0.27)
@@ -92,12 +93,15 @@ class Szene:
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T
+        alt = KG.Welt; KG.Welt = lambda: Wt                                                               # k07 als Gast in DERSELBEN Welt: zeichnet sein Schlussbild selbst
+        try: self.k7 = K7.Szene()
+        finally: KG.Welt = alt
         self.J = J = np.array([Wt.jp[0], Wt.jp[1], HOF])
         # sein Weg: ueber den Oelberg herab – Kidron – Osttor – Suedhof (morgens herein, abends hinaus)
         L = [(a, b, float(G.h(a, b)) + 2.0) for a, b in stadt.WEGE[0][1:9]][::-1] + [(209.6, -6.5, HOF + 1), (*T.P(197, -12), HOF + 1), (*T.P(190, -78), HOF + 1), (J[0], J[1], HOF + 1)]
         self.ein, self.ein_u = KG.weg(L, 3.0); self.l_ein = R.lines(self.ein)
         self.p_bl = KG.Punkte(Wt, 13); r = np.random.default_rng(81); n = 700; rad = 6.0 + 30.0 * np.sqrt(r.random(n)); w = r.uniform(0, 6.283, n)
-        self.ring = np.stack([J[0] + rad * np.cos(w), J[1] + rad * np.sin(w), np.full(n, HOF + 2.05)], 1); self.ring_ph = r.uniform(0, 6.283, n); self.p_li = KG.Punkte(Wt, n); self.p_pl = KG.Punkte(Wt, 4200)
+        self.ring = np.stack([J[0] + rad * np.cos(w), J[1] + rad * np.sin(w), np.full(n, HOF + 2.05)], 1); self.ring_ph = r.uniform(0, 6.283, n); self.p_li = KG.Punkte(Wt, n)
         self.oel = (560.0, 175.0, float(G.h(560, 175)) + 8)
         kx, ky = stadt.KAIPHAS; self.kh = (kx, ky, float(G.h(kx, ky)) + 11.0); self.haus7 = (kx, ky, float(G.h(kx, ky)) + 7.0)
         self.frag = [(a, b, float(G.h(a, b)) + 10.0) for a, b in ((stadt.GETHSEMANE[0] + 40, stadt.GETHSEMANE[1]), (760.0, 90.0), (1250.0, -230.0))]
@@ -128,7 +132,7 @@ class Szene:
                  [(661.7, (*self.W3((4.5, 3.4, 1.3)), 60, 172, 26, 36)), (663.2, (kh[0], kh[1], kh[2] - 4, 320, 130, 32, 36)), (665.2, (-100, -300, 60, 1500, 86, 24, 36)), (668.0, (150, -150, 60, 1900, 80, 21, 36))]
 
     def cam(self, ta):
-        c = KG.fahrt(self.K, ta); u = ease(ramp(ta, 590.8, 593.0))
+        c = KG.fahrt(self.K, ta); u = ease(ramp(ta, 591.3, 593.3))
         if u >= 1.0: return c
         return drei.Cam(*(lambda v: (v[:3], v[3], v[4], v[5], v[6]))(kmix(K7_CAM, (*c.target, c.dist, c.az, c.el, c.fov), u)))
 
@@ -231,18 +235,20 @@ class Szene:
         Wt = self.W; KG.licht(self.R); d = np.array(self.R.env["sunDir"], float); d0 = Wt._sch["dir"]
         if float(d0 @ d) / (np.linalg.norm(d0) * np.linalg.norm(d)) < 0.9999 or not Wt._sch["volk"]: Wt.schatten(True)
 
-    def wegelichter(self, tw, a):
+    def wegelichter(self, tw, a, cam):
+        """Die Pilgerlichter auf allen Wegen bis zum Gelaenderand – dieselben wie in k07 (dessen Daten und Zeit)."""
         if a <= 0.01: return
-        Iw = self.W.walker(tw); kk = Iw[:, 3] > 0.3; Q = Iw[kk, :3].copy(); Q[:, 2] += 2.4; self.p_pl.draw(Q[:4200], 2.6 * a, (1.0, 0.70, 0.30), emis=1.0)
+        Q = []
+        for (uf, xf, yf, zf, s0, lat, v) in self.k7.lw:
+            s_ = (s0 - v * tw) % uf[-1]; x_ = np.interp(s_, uf, xf); y_ = np.interp(s_, uf, yf); i_ = np.clip(np.searchsorted(uf, s_), 1, len(uf) - 1)
+            dx = xf[i_] - xf[i_ - 1]; dy = yf[i_] - yf[i_ - 1]; dn = np.maximum(np.hypot(dx, dy), 1e-9)
+            Q.append(np.stack([x_ - dy / dn * lat, y_ + dx / dn * lat, np.interp(s_, uf, zf), np.clip(s_ / 14.0, 0, 1) * np.clip((uf[-1] - s_) / 60.0, 0, 1)], 1))
+        Q = np.concatenate(Q); dq = np.linalg.norm(Q[:, :3] - np.asarray(cam.eye)[None], axis=1)
+        self.k7.p_pl.draw(Q[:, :3], 2.6 * a * Q[:, 3] * np.clip(dq / 1500.0, 1.0, 5.0) ** 0.85, (1.0, 0.70, 0.30), emis=1.0)
 
-    def start7(self, ta, t, cam):
-        """Das Schlussbild von k07 (Nacht, Fensterlichter, Lichter auf den Wegen, das Fenster im Haus des Hohepriesters)."""
-        R = self.R; Wt = self.W; R.lights = []; R.shadow(None); self._morgen(); tw = t + K7_DAUER
-        hell = Wt.bild(cam, tw, vk=0.1, nacht=K7_NACHT, volk=False, kaiphas=False)
-        R.ctx.depth_func = "<="; hell(1.0); R.draw(self.S.m_licht, emis=1.6); R.ctx.depth_func = "<"
-        Wt.marke(self.haus7, 5.0 + 1.2 * math.sin(ta * 2.2), (1.0, 0.74, 0.34), emis=1.3); self.wegelichter(tw, 1.0)
-        Wt.schluss(cam, tw, 0.42 * (1 - 0.6 * K7_NACHT)); o = Overlay(cam); self.uhr(o, ta)
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
+    def start7(self, ta, t):
+        """Das Schlussbild von k07, von k07 selbst gezeichnet (seine Zeit laeuft weiter, die Kamera steht)."""
+        self.R.lights = []; self.R.shadow(None); return self.k7.frame(ta - K7.A0)
 
     def k9(self, ta, t):
         """Das Anfangsbild von k09 (Donnerstag): Ziel der letzten Ueberblendung."""
@@ -263,7 +269,7 @@ class Szene:
         KG.licht_misch = heller
         try: hell = Wt.bild(cam, tw, vk=0.2 + 0.8 * dl, kaiphas=False, tag=u, leer=1.0 - dl, volk=dl > 0.004, **kw)
         finally: KG.licht_misch = orig
-        if dl < 0.99: R.ctx.depth_func = "<="; hell(1.0); R.draw(self.S.m_licht, emis=1.6 * (1 - dl)); R.ctx.depth_func = "<"; self.wegelichter(tw, 1 - dl)
+        if dl < 0.99: R.ctx.depth_func = "<="; hell(1.0); R.draw(self.S.m_licht, emis=1.6 * (1 - dl)); R.ctx.depth_func = "<"; self.wegelichter(tw, 1 - dl, cam)
         hell(1.0); return hell, dl, tw
 
     def innen_an(self, cam):
@@ -393,8 +399,8 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; d = 0.5; cam = self.cam(ta)
         def misch(a, b, u): return (a.astype(np.float32) * (1 - u) + b.astype(np.float32) * u + 0.5).astype(np.uint8)
-        if ta < 590.95: return self.start7(ta, t, cam)
-        if ta < 591.55: return misch(self.start7(ta, t, cam), self.modell(ta, t, cam), ease(ramp(ta, 590.95, 591.55)))
+        if ta < 590.85: return self.start7(ta, t)
+        if ta < 591.4: return misch(self.start7(ta, t), self.modell(ta, t, cam), ease(ramp(ta, 590.85, 591.4)))
         if ta > 667.25: return misch(self.modell(ta, t, cam), self.k9(ta, t), ease(ramp(ta, 667.25, 667.97)))
         if ta < T_IN - d or ta > T_OUT + d: return self.modell(ta, t, cam)
         if T_IN + d < ta < T_OUT - d: return self.saal(ta, t, cam)

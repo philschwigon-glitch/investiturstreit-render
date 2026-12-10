@@ -251,8 +251,11 @@ class Szene:
                 b_ = a + rr.normal(0, 0.9); ln = rr.uniform(0.8, 1.2); z0 = self.zweg(x, y); x1 = x + math.cos(b_) * ln; y1 = y + math.sin(b_) * ln; _zweig(g_, (x, y, z0 + 0.03), (x1, y1, self.zweg(x1, y1) + 0.07), palme=(j % 5 != 4), seed=j)
         self.m_tuch = [R.mesh(g_) for g_ in gm]; self.heim = K3.Zuhause(Wt)                         # Lupe 'Kaiphas zu Hause' aus k03 laeuft weiter
         # ---- im Hof: die Menge weicht um den Weg der Gruppe (weich umgeblendet), sonst Kloetze
-        self.p_B = self.ort(self.s_B + 3.0); fr = tuple((float(q[0]), float(q[1]), 2.3) for q in (self.ort(self.s_B + d_) for d_ in np.arange(-14.0, 16.0, 2.5)))
-        self.mg_B = Wt.menge_um((float(self.p_B[0]), float(self.p_B[1])), r_nah=20.0, r_frei=2.3, n_max=90, frei=fr)
+        self.p_B = self.ort(self.s_B + 2.0); fr = [(float(q[0]), float(q[1]), 2.4) for q in (self.ort(self.s_B + d_) for d_ in np.arange(-13.0, 14.0, 2.5))]
+        for ta_ in (321.9, 323.3, 324.7, 326.1):                                                     # freie Sicht von der Lupenkamera auf die Gruppe
+            cl = self.hofcam(ta_); e_ = np.asarray(cl.eye, float); g_ = np.asarray(cl.target, float)
+            fr += [(float(g_[0] + (e_[0] - g_[0]) * f_), float(g_[1] + (e_[1] - g_[1]) * f_), 2.2) for f_ in (0.3, 0.5, 0.7, 0.9, 1.05)]
+        self.mg_B = Wt.menge_um((float(self.p_B[0]), float(self.p_B[1])), r_nah=14.0, r_frei=2.4, n_max=110, frei=tuple(fr))
         # Staub-Schwarm auf der Karte: Versatz (Grad) und Verzug je Punkt
         self.sw = r.normal(0, 1.0, (900, 2)); self.sw_lag = r.uniform(0.05, 1.3, 900); self.sw_r = r.uniform(0.3, 1.0, 900) ** 0.6
 
@@ -290,6 +293,11 @@ class Szene:
             if ta >= 299.0: return self.s_E0 + V_ZUG * (ta - 299.0)
             return float(np.interp(ta, [295.0, 295.6, 297.6, 299.0], [0.0, 0.0, self.s_kamm, self.s_E0]))
         return float(np.interp(ta, [317.6, 319.2, 320.5, 320.56, 321.6, 331.6], [self.s_fuss - 22, self.s_fuss + 12, self.s_tor, self.s_hof, self.s_B, self.s_B + 13.0]))
+
+    def hofcam(self, ta):
+        """Lupenkamera im Suedhof: von Sueden auf die Gruppe (die Morgensonne kommt von rechts), dahinter Terrasse und Heiligtum."""
+        sg = self.gruppe_s(ta); q = self.ort(sg - 1.8); v = self.ort(sg + 2.0) - self.ort(sg - 2.0); ang = math.atan2(v[1], v[0])
+        return KG.lupencam((q[0], q[1], HOF), 90 - math.degrees(ang) + 180 - (102 - 12 * ramp(ta, 321.9, 326.1)), 4.0, 13.0 - 1.0 * ramp(ta, 321.9, 326.1), 1.75, fov=30)
 
     def sonne(self, ta):
         """Sonnenstand: Morgen (wie die Welt) – gestern Nachmittag (295–316) – Morgen. None = Vorgabe der Welt."""
@@ -436,14 +444,13 @@ class Szene:
         if aK > 0: L3 = self.heim.bild(ta)
         aE = pulse(ta, 299.0, 314.5, 0.5, 0.5)                                                       # Einzug: Esel, Juenger, Volk, Maentel und Zweige
         if aE > 0: L2 = self.einzug_lupe(ta, t)
-        aL = pulse(ta, 321.9, 326.1, 0.45, 0.35); aM = ramp(ta, 320.9, 321.8) * (1 - ramp(ta, 325.5, 326.25))   # im Hof: Menge weicht weich um die Gruppe und kehrt zum Szenenende zu Kloetzen zurueck
+        aL = pulse(ta, 321.9, 326.1, 0.45, 0.35)                                                      # im Hof; im grossen Bild bleibt die Menge unveraendert (Kloetze), nur die Lupe zeigt die Nahen als Figuren
         if aL > 0:
-            def ex(hell_): self.zug(sg, zhof, False, hell_, 1.9)
-            q = self.ort(sg - 1.2); L1 = Wt.lupenbild(KG.lupencam((q[0], q[1], HOF), 90 - math.degrees(ang) + 180 - (64 - 12 * ramp(ta, 321.9, 326.1)), 9.0, 12.0, 1.05, fov=28), t, extra=ex, menge=self.mg_B, wege=False)
-            L1 = ImageEnhance.Brightness(L1).enhance(1.25)
+            def ex(hell_): self.zug(sg, zhof, False, hell_, 1.35)
+            L1 = ImageEnhance.Brightness(Wt.lupenbild(self.hofcam(ta), t, extra=ex, menge=self.mg_B, wege=False)).enhance(1.15)
         sold = max(pulse(ta, 312.3, 316.6, 0.5, 1.2), 0.0)
         d = float(np.linalg.norm(cam.eye - gp)); aN = (1.0 - ramp(d, 300.0, 470.0)) if 298.0 < ta < 316.4 else 0.0    # nah am Zug: Figuren statt Marken
-        hell = Wt.bild(cam, t, sold=sold, wege=1.0 - pulse(ta, 298.4, 314.4, 1.4, 1.6), menge=self.mg_B if aM > 0 else None, menge_a=aM, **skw)
+        hell = Wt.bild(cam, t, sold=sold, wege=1.0 - pulse(ta, 298.4, 314.4, 1.4, 1.6), **skw)
         a = pulse(ta, 292.6, 296.0, 0.3, 0.8)
         if a > 0: Wt.marke(self.grab, 9.0, BERN, emis=a)
         # 3 km: Bethanien – Tempel
@@ -457,7 +464,7 @@ class Szene:
             vorn = sl + 110 + 300 * ramp(ta, 305.6, 308.0); k = self.mg_s < vorn; gr = np.clip((vorn - self.mg_s) / 60, 0, 1) * max(d, 330.0) * 0.0042 * (1.0 - 0.6 * aN)
             self.menge.draw(self.mg[k], gr[k] * 0.8, BERN, emis=0.5 * aC)
         if aN > 0.02 and ta < 316.4: self.einzug(ta, t, hell, 1.0)
-        if imhof and ta >= 321.0: self.zug(sg, zhof, False, hell, 1.6, sichtbar=lambda s_: s_ > self.s_hof + 0.5)
+        if imhof and ta >= 321.55: self.zug(sg, zhof, False, hell, 1.3, sichtbar=lambda s_: s_ > self.s_hof + 0.5)
         # Jesus (gross, blau) und zwoelf dahinter als Marken – aus der Ferne; nah am Zug treten die Figuren an ihre Stelle
         aG = max(pulse(ta, 294.8, 314.6, 0.4, 1.2), ramp(ta, 317.5, 318.1)) * (1.0 - 0.999 * aN)
         if aG > 0.002:
@@ -483,7 +490,7 @@ class Szene:
         KG.quelle(o, "MARK 11  ·  JOHN 12", pulse(ta, 305.6, 314.6, 0.3, 0.5))
         KG.schild(o, self.tor3, "EAST GATE", pulse(ta, 318.3, 321.6, 0.4, 0.5), dx=-60, dy=-120, size=24, sub="gate not recorded – shown: east gate")
         KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 320.0, 326.3, 0.4, 0.2), dx=-110, dy=110, size=26, fill=AMBER, dot=False)
-        if L1 is not None: KG.lupe(o, L1, (1340, 300), 215, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), col=BT, titel="JESUS OF NAZARETH", unter="with twelve followers from Galilee", seite="u", ein=ease(aL))
+        if L1 is not None: KG.lupe(o, L1, (1430, 690), 235, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), col=BT, titel="JESUS OF NAZARETH", unter="with twelve followers from Galilee", seite="u", ein=ease(aL))
         if L2 is not None:
             unter = "from Bethany over the Mount of Olives" if ta < 305.5 else "cloaks and branches on the road  ·  Mark 11"
             KG.lupe(o, L2, (1545, 690), 262, o.cam.px(tuple(gp + np.array([0, 0, 1.6]))), col=BT, titel="THE ENTRY", unter=unter, seite="u", ein=ease(aE))

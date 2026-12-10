@@ -161,7 +161,7 @@ class Szene:
                              (29.6, KG.blick(au, 82, -21, fov=40)), (32.2, KG.blick(au, 58, -19, fov=40)), (34.8, KG.blick(au, 44, -15, fov=39)), (36.4, KG.blick(au, 38, -10, fov=38)), (38.0, KG.blick(au, 36, -8, fov=38))], ta)
         if ta < 45.0:                                                                                      # aus seinen Augen hinauf in die Uebersicht (gerade Bahn nach Suedosten, ueber die Osthalle)
             E1 = drei.Cam((38, 112, 48), 560, -46, 36, 36); u = ease(ramp(ta, 36.4, 45.0)); u = u * u * (3 - 2 * u) if False else u
-            ey = np.array(au) + (E1.eye - np.array(au)) * (u ** 1.6); az = 38 + (-46 - 38) * ease(ramp(ta, 38.2, 44.4)); el = -10 + (36 + 10) * ease(ramp(ta, 36.6, 44.0))
+            ey = np.array(au) + (E1.eye - np.array(au)) * (u ** 1.6); az = 38 + (-46 - 38) * ease(ramp(ta, 37.6, 42.6)); el = -10 + (36 + 10) * ease(ramp(ta, 36.6, 44.0))
             d = 20 + 540 * u ** 1.6; return drei.Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 38 - 2 * u)
         if ta < 55.3: return campath([(45.0, (38, 112, 48, 560, -46, 36, 36)), (55.3, (38, 118, 48, 590, -43, 37, 36))], ta)
         if ta < 71.8: return campath([(55.3, (-250, -150, 40, 1750, 346, 40, 34)), (64.0, (-235, -140, 40, 1650, 349, 40, 34)), (71.8, (-150, -95, 40, 1250, 351, 37, 34))], ta)
