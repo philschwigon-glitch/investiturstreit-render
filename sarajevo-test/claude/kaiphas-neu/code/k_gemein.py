@@ -359,7 +359,7 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
     if nase: innen.add(g, E(tuple(c * 0.97 for c in (hk or sk)), 10, 6), Hd @ innen.tr(hr * 0.93, 0, -hr * 0.10) @ innen.sc(hr * 0.15, hr * 0.12, hr * 0.20))
     if bart is not None:                                                                        # Kinnbart + Backenbart, sitzt am Kopf
         innen.add(g, E(bart, 18, 10), Hd @ innen.tr(hr * 0.16, 0, -hr * 0.66) @ innen.sc(hr * 0.76, hr * 0.80, hr * 0.40))
-        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.46, 0, -hr * 0.92) @ innen.sc(hr * 0.42, hr * 0.46, hr * 0.40))
+        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.34, 0, -hr * 0.98) @ innen.sc(hr * 0.56, hr * 0.62, hr * 0.44))
     if nase:                                                                                    # Augen: zwei kleine dunkle Punkte (Gesicht nur angedeutet)
         for sy in (1, -1): innen.add(g, E((0.10, 0.08, 0.07), 8, 6), Hd @ innen.tr(hr * 0.885, sy * hr * 0.34, hr * 0.12) @ innen.sc(hr * 0.055, hr * 0.068, hr * 0.082))
     if kopf is not None:

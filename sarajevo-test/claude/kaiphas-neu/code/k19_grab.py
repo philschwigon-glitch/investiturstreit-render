@@ -176,7 +176,7 @@ class Szene:
         self.m_sitz = [M(KG.pilger_figur(1, frau=True, sitz=0.47, nod=0.05)), M(KG.pilger_figur(4, frau=True, sitz=0.47, nod=0.10, lean=0.16))]
         self.m_bahre = M(bahre())
         self.m_jos_bitte = M(joseph(None, reach=((0.36, 0.20, 1.02), (0.36, -0.20, 1.02)), nod=0.12)); self.m_jos_dank = M(joseph(None, arms=((0.25, 0.9), (0.25, 0.9)), nod=0.38, lean=0.16))
-        self.m_pil = [M(K15.pilatus(None)), M(K15.pilatus(None, turn=-0.85, reach=(None, (0.30, -0.36, 1.16)))), M(K15.pilatus(None, reach=(None, (0.46, -0.10, 1.34)), nod=0.06))]
+        self.m_pil = [M(K15.pilatus(None)), M(K15.pilatus(None, turn=0.85, reach=((0.30, 0.36, 1.16), None))), M(K15.pilatus(None, reach=(None, (0.46, -0.10, 1.34)), nod=0.06))]
         def hauptmann(**kw):
             g = K15.soldat(None, waffen=False, **kw); hd = np.asarray(g.head); hr = g.hr                   # Helmbusch quer (Centurio)
             for a in np.linspace(-1.0, 1.0, 9): innen.limb(g, (hd[0] - hr * 0.08, hd[1] + a * hr * 0.95, hd[2] + hr * 1.15), (hd[0] - hr * 0.08, hd[1] + a * hr * 1.25, hd[2] + hr * (1.75 - 0.45 * a * a)), 0.03, 0.012, (0.74, 0.14, 0.10), 6)
@@ -358,7 +358,7 @@ class Szene:
         """Lupe: Joseph vor Pilatus (eigenes Innenbild, Tageslicht durch die Fenster)."""
         P = innen.place; N = [self.m_saal]
         ip = 1 if 1425.7 <= ta < 1428.6 else 2 if 1428.9 <= ta < 1430.3 else 0; N.append((self.m_pil[ip], P(3.1, 3.3, 0.0, 0.05)))
-        N.append((self.m_cent[1 if 1426.9 <= ta < 1428.7 else 0], P(3.7, 1.75, 0.0, 2.05)))
+        N.append((self.m_cent[1 if 1426.9 <= ta < 1428.7 else 0], P(3.9, 4.75, 0.0, -1.9)))
         s = float(np.clip(1.45 * (ta - 1422.3), 0.0, 3.2)); xj = 8.6 - s
         if s < 3.2 - 1e-3: g = self.g_jos; N.append((g.m[int((s / g.schritt) % 1.0 * g.n) % g.n], P(xj, 3.3, 0.0, math.pi)))
         else: N.append((self.m_jos_dank if ta >= 1429.5 else self.m_jos_bitte, P(xj, 3.3, 0.0, math.pi)))
@@ -415,7 +415,7 @@ class Szene:
         KG.tafel(o, "≈ 350 M", "back to the palace  ·  route assumed", pulse(ta, 1420.2, 1423.4, 0.4, 0.5), breite=520)
         S(o, (-436, -160, self.h(-436, -160) + 12), "GENNATH GATE", pulse(ta, 1420.8, 1423.6, 0.4, 0.5), dx=120, dy=-70, size=24, dot=False)
         if Pl[0] is not None:
-            KG.lupe(o, Pl[0], (1450, 500), 255, cam.px((self.PT[0], self.PT[1], self.zp + 6.0)), 1.0, RED, "BEFORE PILATE", "he asks for the body  ·  Mark 15:43–45", seite="u", ein=Pl[1])
+            KG.lupe(o, Pl[0], (540, 440), 240, cam.px((self.PT[0], self.PT[1], self.zp + 6.0)), 1.0, RED, "BEFORE PILATE", "he asks for the body  ·  Mark 15:43–45", seite="u", ein=Pl[1])
         KG.tafel(o, "IS HE REALLY DEAD?", "the centurion confirms it", pulse(ta, 1425.9, 1428.8, 0.35, 0.4), farbe=RED, breite=520)
         KG.tafel(o, "THE BODY IS RELEASED", None, pulse(ta, 1429.0, 1431.6, 0.35, 0.5), breite=520)
         pm = KG.bogen((*self.RF.P(-3.5, 0.5), self.zf + 1.0), (*P(1.5, -0.8), zg + 1.0), 3.0, 3)[1]

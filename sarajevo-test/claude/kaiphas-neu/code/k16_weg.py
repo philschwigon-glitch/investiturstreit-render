@@ -306,8 +306,8 @@ class Szene:
             else: gs = self.g_si
             out.append(("simon", gs, xs, ys, zs, ws, sk, wk is None, (0.80, 0.62, 0.30)))
         elif ta >= T_LOS + 0.5:
-            la = -0.78 * (1.0 - ease(ramp(ta, T_LOS + 0.5, T_LOS + 2.6))); xs, ys, zs, ws = self.auf(s - 1.55, la); ab = ta > T_AN + 0.6
-            out.append(("simon", self.g_si if ab else self.g_sib, xs, ys, zs, ws, s - 1.55, v < 0.12 or s - 1.55 < self.s_h - 1.54, (0.80, 0.62, 0.30)))
+            la = -0.78 * (1.0 - ease(ramp(ta, T_LOS + 0.5, T_LOS + 2.6))); ds = 1.55 - 0.85 * ease(ramp(ta, T_AN - 1.5, T_AN + 0.5)); xs, ys, zs, ws = self.auf(s - ds, la); ab = ta > T_AN + 0.6
+            out.append(("simon", self.g_si if ab else self.g_sib, xs, ys, zs, ws, s - ds, v < 0.12 or s - 1.55 < self.s_h - 1.54, (0.80, 0.62, 0.30)))
         return out
 
     def ziel(self, ta, k, p):

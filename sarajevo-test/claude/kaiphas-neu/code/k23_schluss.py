@@ -162,7 +162,7 @@ class Szene:
                 x = np.interp(s, uf, xf); y = np.interp(s, uf, yf); j = int(np.clip(np.searchsorted(uf, s), 1, len(uf) - 1)); dx, dy = xf[j] - xf[j - 1], yf[j] - yf[j - 1]; dn = max(math.hypot(dx, dy), 1e-9)
                 lat = 0.8 if i % 2 else -0.8; fl = 1.0 + 0.16 * math.sin(ta * 8.0 + i * 1.9) + 0.08 * math.sin(ta * 17.0 + i)
                 Q.append((x - dy / dn * lat, y + dx / dn * lat, float(np.interp(s, uf, zf)), fl * min(1.0, s / 14.0)))
-            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); gr = np.clip(dq / 190.0, 0.5, 9.0)
+            Q = np.array(Q); dq = np.linalg.norm(Q[:, :3] - eye[None], axis=1); gr = np.clip(dq / 190.0, 0.5, 16.0)
             R.line(self.l_fw, WARM, 1.6, 0.35, emis=1.2, to=min(1.0, kopf / uf[-1]), depth="vorn", vor=0.02)
             self.p_mk.draw(Q[:, :3], gr * Q[:, 3] * 0.9, WARM, emis=1.5)
             dj = float(np.linalg.norm(eye - np.array(self.jw))); gj = float(np.clip(dj / 150.0, 0.5, 20.0)); bl = 1.0 + 0.10 * math.sin(ta * 2.1) + 0.5 * pulse(ta, 1763.0, 1766.5, 0.5, 1.5)
