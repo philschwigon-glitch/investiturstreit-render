@@ -95,7 +95,22 @@ class Szene:
     name = "k10"; DUR = A1 - A0; out = "k10_gethsemane.mp4"
 
     def __init__(self):
-        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G
+        # Die Oelbaeume des Hains stecken im Netz m_bau der Stadt (stadt.gethsemane). Fuer die Lupen wird m_bau nur BIS zum Hain gezeichnet
+        # (count=self.n_bau; danach kaeme nur noch der Ophel) und der Hain ohne Baeume (m_garten) plus die Baeume, die nicht stoeren, ergaenzt.
+        orig = stadt.gethsemane; merk = {}
+        def _merk(g, G_, *a, **k): merk["n"] = sum(len(x) for x in g.p); return orig(g, G_, *a, **k)
+        stadt.gethsemane = _merk
+        try: self.W = Wt = KG.Welt()
+        finally: stadt.gethsemane = orig
+        self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G; self.n_bau = merk["n"]
+        g = Geo(); ku, ki = stadt.kugeln, stadt.kisten; nb = len(_baeume())
+        def ki2(g_, cx, cy, hx, *a, **k):
+            if np.ndim(cx) > 0 and np.size(cx) == nb and np.ndim(hx) == 0 and hx in (0.55, 0.4): return None      # Staemme
+            return ki(g_, cx, cy, hx, *a, **k)
+        stadt.kugeln = lambda *a, **k: None; stadt.kisten = ki2
+        try: orig(g, G)
+        finally: stadt.kugeln, stadt.kisten = ku, ki
+        self.m_garten = R.mesh(g)
         self.gh = lambda x, y: float(G.h(x, y))
         KG.licht(R, "nacht"); R.env["sunDir"] = KG._richtung(*MOND); Wt.schatten(False); self.mdir = tuple(R.env["sunDir"])    # Schattenkarte des Mondes (einmal)
         self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); self.ga = ga = 0.18; self.B3 = _baeume(); self.B = self.B3[:, :2]; self._lb = {}
@@ -427,7 +442,7 @@ class Szene:
         if lupe is None:
             R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=NACHT); R.draw(S.m_sold)
         else:
-            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); Wt.hell(1.0); R.draw(self.m_garten); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
         return Wt.hell
 
     def lupenbaeume(self, key, cam):
@@ -484,13 +499,13 @@ class Szene:
         if a > 0:
             if ta < 753.7 or ta >= 764.4:                                                                       # A1/A3: bei den Elf (wach – spaeter liegen sie schlafend am Boden)
                 z = self.P2(16.3, 13.3); return a, self.lcam(z, 78.0, 9.2, 38.0, 1.5, 0.8), an, None, None, "A1"
-            return a, self.lcam(self.js, 150.0, 6.4 - 0.6 * ramp(ta, 754.0, 763.0), 36.0, 0.9, 0.6), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
+            return a, self.lcam(self.js, 118.0, 6.6 - 0.6 * ramp(ta, 754.0, 763.0), 36.0, 0.9, 0.6), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
         if a > 0: z = self.P2(16.3, 12.6); return a, self.lcam(z, 78.0, 9.6, 38.0, 1.5, 0.9), an, None, None, "A1"          # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
         if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
-        if a > 0: p = self.loc(1.55, -0.75); return a, self.lcam(p, 281.0, 7.4, 32.0, 1.5, 1.1), (p[0], p[1], jz + 1.2), None, None, "D"   # D: das Schwert
+        if a > 0: p = self.loc(1.95, -0.75); return a, self.lcam(p, 281.0, 8.2, 32.0, 1.5, 1.1), (p[0], p[1], jz + 1.2), None, None, "D"   # D: das Schwert
         a = pulse(ta, 830.9, 835.2, 0.5, 0.45)
         if a > 0: return a, self.lcam(self.loc(0.3, 0.2), 284.0, 5.6, 32.0, 1.5, 1.1), an, None, None, "E"     # E: sie binden ihm die Haende
         return None

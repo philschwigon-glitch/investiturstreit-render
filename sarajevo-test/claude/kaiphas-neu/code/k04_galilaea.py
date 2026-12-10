@@ -305,6 +305,18 @@ class Szene:
         if u <= 0: return None
         return (SONNE_M[0] + (SONNE_G[0] - SONNE_M[0]) * u, SONNE_M[1] + (SONNE_G[1] - SONNE_M[1]) * u + 4.0 * math.sin(math.pi * u))
 
+    def schatten_fuer(self, son):
+        """Schattenkarte fuer den eigenen Sonnenstand: groesseres Gebiet als die Vorgabe der Welt (bis Bethanien) – sonst entstehen oestlich des
+        Oelbergs, ausserhalb der Karte, breite Streifen. Zurueck am Morgen (son None) wird einmal die Karte der Welt wiederhergestellt."""
+        Wt = self.W; R = self.R
+        if son is None:
+            if getattr(self, "_eig", None) is not None: KG.licht(R); Wt.schatten(True); self._eig = None
+            return
+        KG.licht(R, sonne=son); d = np.array(R.env["sunDir"], float); e = getattr(self, "_eig", None)
+        if e is None or float(d @ e) / (np.linalg.norm(d) * np.linalg.norm(e)) < 0.99985:
+            R.sonne(Wt.S.netze(), (450.0, -100.0, 30.0), 1950.0, 8192, 1.0); self._eig = d
+        Wt._sch = dict(volk=True, dir=d)                                                             # Welt.bild rechnet dann nicht selbst neu
+
     def stand(self, s, lat, zf):
         q = self.ort(s); w = self.ort(s + 0.6) - self.ort(s - 0.6); a = math.atan2(w[1], w[0]); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; return x, y, zf(x, y), a
 
@@ -432,17 +444,17 @@ class Szene:
     def kamera(self, ta):
         g0 = self.ort(self.s_A + 4.0); g1 = self.ort(self.s_A + 11.0)
         return KG.fahrt([(249.2, (1180, -385, 0, 4000, 286, 60, 38)), (286.5, (1180, -385, 0, 4000, 286, 60, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
-                         (297.8, (1050, -80, 60, 1200, 284, 25, 34)), (300.8, (g0[0] - 22, g0[1] - 6, g0[2] + 4, 215, 267, 19, 34)), (305.6, (g0[0] - 20, g0[1] - 5, g0[2] + 4, 185, 265, 17.5, 34)), (310.6, (g1[0] - 16, g1[1] - 4, g1[2] + 4, 160, 263, 16, 34)),
-                         (313.8, (270, 40, 22, 430, 271, 23, 36)), (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (170, -30, HOF, 300, 273, 46, 36)), (326.3, SCHLUSS),
+                         (297.8, (1050, -80, 60, 1200, 284, 25, 34)), (300.8, (g0[0] - 22, g0[1] - 6, g0[2] + 4, 215, 267, 19, 34)), (305.6, (g0[0] - 20, g0[1] - 5, g0[2] + 4, 185, 265, 17.5, 34)), (311.6, (g1[0] - 16, g1[1] - 4, g1[2] + 4, 158, 263, 16, 34)),
+                         (314.3, (270, 40, 22, 430, 271, 23, 36)), (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (170, -30, HOF, 300, 273, 46, 36)), (326.3, SCHLUSS),
                          (328.0, (SCHLUSS[0] - 6, SCHLUSS[1] - 6, HOF, SCHLUSS[3] - 8, 277, 56.5, 36))], ta)
 
     def frame(self, t):
         Wt = self.W; R = self.R; ta = A0 + t; cam = self.kamera(ta)
         sg = self.gruppe_s(ta); gp = self.ort(sg); v = self.ort(sg + 2.0) - self.ort(sg - 2.0); ang = math.atan2(v[1], v[0]); son = self.sonne(ta); skw = dict(sonne=son, himmel_=False) if son is not None else {}
-        L1 = L2 = L3 = None; imhof = ta >= 320.9; zhof = lambda x, y: HOF + 0.03
+        L1 = L2 = L3 = None; imhof = ta >= 320.9; zhof = lambda x, y: HOF + 0.03; self.schatten_fuer(son)
         aK = 1.0 - ramp(ta, 255.4, 256.2)                                                            # Kaiphas zu Hause: bei 249,2 s voll da (k03 endet damit)
         if aK > 0: L3 = self.heim.bild(ta)
-        aE = pulse(ta, 299.0, 314.5, 0.5, 0.5)                                                       # Einzug: Esel, Juenger, Volk, Maentel und Zweige
+        aE = pulse(ta, 299.0, 313.1, 0.5, 0.6)                                                       # Einzug: Esel, Juenger, Volk, Maentel und Zweige
         if aE > 0: L2 = self.einzug_lupe(ta, t)
         aL = pulse(ta, 321.9, 326.1, 0.45, 0.35)                                                      # im Hof; im grossen Bild bleibt die Menge unveraendert (Kloetze), nur die Lupe zeigt die Nahen als Figuren
         if aL > 0:

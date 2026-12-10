@@ -147,15 +147,20 @@ class Szene:
         x = J[0] + rad * np.cos(w9); y = J[1] + rad * np.sin(w9); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c
         ok = (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
         pal6 = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); mc = pal6[r7.integers(0, 6, int(ok.sum()))]
-        mr = rad[ok]; k7 = mr < 33.97; self.gz = np.stack([x[ok][k7], y[ok][k7]], 1); mr = mr[k7]; self.g_c = mc[k7]; self.g_end = np.clip((34.0 - mr) / 3.0, 0, 1); n = len(mr); self.g_r = mr
+        mr = rad[ok]; k7 = mr < 33.97; self.gz = np.stack([x[ok][k7], y[ok][k7]], 1); mr = mr[k7]; self.g_c = mc[k7]; self.g_end = np.clip((34.0 - mr) / 3.0, 0, 1)
+        # dazu ein dichter innerer Ring (3,4-9 m, 130 Menschen), der zu ihm draengt – k07 kennt ihn nicht, darum loest er sich im Schlussanflug wieder auf (g_end = 0)
+        ni = 130; ri_ = np.sqrt(r.uniform(3.4 ** 2, 9.0 ** 2, ni)); wi = r.uniform(0, 6.283, ni); o_ = np.argsort(np.concatenate([mr, ri_]), kind="stable")
+        self.gz = np.concatenate([self.gz, np.stack([J[0] + ri_ * np.cos(wi), J[1] + ri_ * np.sin(wi)], 1)])[o_]; self.g_c = np.concatenate([self.g_c, pal6[r.integers(0, 6, ni)]])[o_]
+        self.g_end = np.concatenate([self.g_end, np.zeros(ni)])[o_]; mr = np.concatenate([mr, ri_])[o_]; n = len(mr); self.g_r = mr
         # gelockerte Aufstellung fuer die Lupe (niemand steht im anderen, niemand in den Zwoelf); erst im Schlussanflug (529,8-531,3) ruecken alle die letzten Zentimeter auf die k07-Plaetze
         from scipy.spatial import cKDTree
         z12 = np.stack(Rs.P(JcS[0] + self.zoff2[:, 0], JcS[1] + self.zoff2[:, 1]), 1); gt = self.gz.copy(); inn = mr < 21.0
-        for _ in range(60):
+        sv = S.volk[np.hypot(S.volk[:, 0] - J[0], S.volk[:, 1] - J[1]) < 23.0][:, :2]; z12 = np.concatenate([z12, sv])        # auch nicht in den stehenden Pilgern
+        for _ in range(90):
             q = gt[inn]; tr = cKDTree(q); pr = tr.query_pairs(0.70, output_type="ndarray"); sh = np.zeros_like(q)
             if len(pr):
                 dq = q[pr[:, 0]] - q[pr[:, 1]]; L = np.maximum(np.hypot(dq[:, 0], dq[:, 1]), 1e-4); m_ = (dq / L[:, None]) * ((0.70 - L) * 0.5)[:, None]; np.add.at(sh, pr[:, 0], m_); np.add.at(sh, pr[:, 1], -m_)
-            dz = q[:, None] - z12[None]; Lz = np.maximum(np.hypot(dz[..., 0], dz[..., 1]), 1e-4); sh += (dz / Lz[..., None] * np.maximum(0, 0.85 - Lz)[..., None]).sum(1)
+            dz = q[:, None] - z12[None]; Lz = np.maximum(np.hypot(dz[..., 0], dz[..., 1]), 1e-4); sh += (dz / Lz[..., None] * np.maximum(0, 0.78 - Lz)[..., None] * 0.6).sum(1)
             dj_ = q - J[:2]; Lj = np.maximum(np.hypot(dj_[:, 0], dj_[:, 1]), 1e-4); sh += dj_ / Lj[:, None] * np.maximum(0, 3.6 - Lj)[:, None]; gt[inn] = q + sh
         self.gt = gt
         # woher sie kommen: Plaetze im Hof (neben den stehenden Pilgern), bis rund doppelt so weit weg; Zuordnung nach Richtung und Abstand – die Wege kreuzen sich nicht
@@ -167,7 +172,7 @@ class Szene:
         for c_ in range(KA):
             ih = oh[c_ * n // KA:(c_ + 1) * n // KA]; it = ot[c_ * n // KA:(c_ + 1) * n // KA]
             self.gh[it[np.argsort(mr[it])]] = gh[ih[np.argsort(np.hypot(gh[ih, 0] - J[0], gh[ih, 1] - J[1]))]]
-        rk = self.g_rk = np.clip((mr - 4.0) / 30.0, 0, 1); self.g_s = 519.7 + 3.0 * rk; self.g_d = 1.6 + np.hypot(*(self.gt - self.gh).T) / 5.5
+        rk = self.g_rk = np.clip((mr - 4.0) / 30.0, 0, 1); self.g_s = 519.7 + 2.4 * rk; self.g_d = 1.6 + np.minimum(np.hypot(*(self.gt - self.gh).T), 40.0) / 7.0
         fl = F(137.5, 60.0)[:2]; df = np.hypot(self.gh[:, 0] - fl[0], self.gh[:, 1] - fl[1]); self.g_fl = (self.gh - fl) / np.maximum(df, 1e-6)[:, None] * (np.clip(1 - df / 24.0, 0, 1) * 9.0)[:, None]
         self.g_ft = 490.8 + r.uniform(0, 0.8, n)
         nh = F(149.5, 56.0)[:2]; dn = np.hypot(self.gh[:, 0] - nh[0], self.gh[:, 1] - nh[1]); gy = -(self.gh[:, 0] - SW[0]) * Rs.s + (self.gh[:, 1] - SW[1]) * Rs.c           # Neugier: zum Rand hin
@@ -186,19 +191,9 @@ class Szene:
         so = np.array([-dj[1], dj[0]]); eyeV = k2(kq - dj * 30 + so * 34, kp[2] + 36.0); self.KV1 = von(eyeV, k2(kq + dj * 24, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
         self.KE = (kp[0], kp[1], kp[2] + 1.25, 6.8, Wt.kp_az - 28 + 360, 6.0, 38.0)                                              # Schlusskamera = Anfang von k07 (mit dem Hauptfaden abgestimmt)
         a_ = math.radians(Wt.kp_az); self.vorn = Wt.menge_um((kp[0] + 14 * math.sin(a_), kp[1] + 14 * math.cos(a_)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
-        # EINE Menge fuer das grosse Bild und die Lupen ab 500 s (weich ueber menge_a): fern = Kloetze ohne die Zone um Jesus (RJ) und ohne die vor Kaiphas;
-        # die Kloetze der Zone um Jesus zeichnet die Szene selbst (self.sJ: sie schrumpfen, wenn sich die Menge sammelt – an ihre Stelle treten die Herandraengenden –
-        # und stehen am Schluss wieder, wie k07 sie zeigt); vor Kaiphas wachsen im Anflug die Figuren (menge_a).
-        self.m_kpn = {}; self.RJ = 15.0; self.sJ = 1.0; self.m_klJ = None; self.men = self.vorn; vd = Wt._volkdaten(); vv_ = S.volk
-        if vd and self.vorn.klotz is not None:
-            D_, P_ = vd; q_ = self.vorn[2]; inK = np.hypot(vv_[:, 0] - q_[0], vv_[:, 1] - q_[1]) <= q_[2]; inJ = (np.hypot(vv_[:, 0] - self.Jc[0], vv_[:, 1] - self.Jc[1]) <= self.RJ) & ~inK
-            wJ = np.append(inJ, False)[P_]; wK = np.append(inK, False)[P_]; self.m_klJ = R.mesh(D_[wJ]); self.men = KG._Menge((R.mesh(D_[~(wJ | wK)]), self.vorn[1], self.vorn[2])); self.men.klotz = self.vorn.klotz
-        hg0 = Wt.hofgang
-        def hofgang(t_):                                                      # die Hofgaenger in der Zone um Jesus schrumpfen mit
-            H_ = hg0(t_)
-            if self.sJ < 0.999 and self.m_klJ is not None: H_[np.hypot(H_[:, 0] - self.Jc[0], H_[:, 1] - self.Jc[1]) <= self.RJ + 1.0, 3] *= self.sJ
-            return H_
-        Wt.hofgang = hofgang
+        self.m_kpn = {}
+        # Lupe "die Menge um ihn": die stehenden Pilger nah bei ihm als Figuren (dieselben Plaetze wie die Kloetze im grossen Bild), dazu die Herandraengenden (self.menge)
+        self.kreis = Wt.menge_um(tuple(self.Jc[:2]), r_nah=15.0, r_frei=3.0, n_max=400)
         self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36)
         blase.EXTRA.setdefault("ausruf", _ausruf); blase.EXTRA.setdefault("muenzen", _muenzen)
 
@@ -351,10 +346,6 @@ class Szene:
             else: w = math.atan2(self.Jc[1] - P[i, 1], self.Jc[0] - P[i, 0]) + self.g_dw[i]; m = self.m_hoer[c][int(self.g_pose[i])]
             M = innen.place(P[i, 0], P[i, 1], HOF + 0.03, w); R.draw(m, M=M if S_ is None else M @ S_)
 
-    def klotz_J(self, hell):
-        """Die stehenden Pilger (Kloetze) in der Zone um Jesus – mit self.sJ gestaucht (siehe __init__)."""
-        if self.m_klJ is not None and self.sJ > 0.012: hell(1.0); self.R.draw(self.m_klJ, M=None if self.sJ > 0.999 else self.W._zs(self.sJ))
-
     def kamera(self, ta):
         F = self.F; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2); m = F(146.5, 50.6, 1.0)
         keys = [(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
@@ -362,7 +353,7 @@ class Szene:
                 (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)]
         kv = list(self.KV1); kv[3] *= 0.93
         k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
-        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.5, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 78, self.KE[4] - 58, 30, 37)), (530.2, (self.kp[0], self.kp[1], self.kp[2] + 1.5, 24, self.KE[4] - 30, 13, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.5, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 78, self.KE[4] + 58, 30, 37)), (530.2, (self.kp[0], self.kp[1], self.kp[2] + 1.5, 24, self.KE[4] + 30, 13, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
         def stetig(keys, az=None):
             K = []
             for t_, v in keys:
@@ -380,7 +371,7 @@ class Szene:
         cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0))
         # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
         Wt.kp_az = self.az_j; nodK = -0.05 - 0.55 * ease(ramp(ta, 504.5, 505.5)) + 0.55 * ease(ramp(ta, 513.0, 515.0)); Wt.kp_kopf = (round(nodK / 0.05) * 0.05, 0.0)     # am Schluss wieder -0.05 (wie k07)
-        self.sJ = 1.0 - ease(ramp(ta, 517.0, 520.5)) + ease(ramp(ta, 529.8, 531.3)); aV = ease(ramp(ta, 525.2, 528.2))      # Kloetze um Jesus weichen der Menge · Figuren vor Kaiphas wachsen im Anflug
+        aV = ease(ramp(ta, 525.2, 528.2))                                      # die Figuren vor Kaiphas wachsen im Anflug (kein hartes Umschalten)
         # Lupen: Jesus an den Tischen (470,7-492,2) · Kaiphas (501,4-507,0) · ein Soldat auf dem Dach (507,3-512,3) · die Menge um ihn (521,6-526,6)
         aL1 = pulse(ta, 470.7, 492.2, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.0, 526.9, 0.5, 0.5); L1 = LK = L2 = L3 = None
         if aL1 > 0:
@@ -399,12 +390,12 @@ class Szene:
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + SAZ - 8 * ramp(ta, 507.3, 512.3), -4.0, 6.6, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
         if aL3 > 0:                                                           # die Menge um ihn: dieselben Menschen an denselben Orten wie im grossen Bild, als Figuren; er spricht
             def extra3(hell):
-                self.klotz_J(hell); hell(1.45); self.menge(ta, lupe=True)
-                hell(1.6); R.draw(self.m_jspr[int(ta * 7.0) % 24], M=innen.place(self.Jc[0], self.Jc[1], HOF + 0.03, 0.25 + 0.3 * math.sin(0.8 * ta))); hell(1.45); z = self.zwoelf(ta)
+                hell(1.2); self.menge(ta, lupe=True)
+                hell(1.5); R.draw(self.m_jspr[int(ta * 7.0) % 24], M=innen.place(self.Jc[0], self.Jc[1], HOF + 0.03, 0.25 + 0.3 * math.sin(0.8 * ta))); hell(1.2); z = self.zwoelf(ta)
                 for i in range(12): R.draw(self.m_hoer[i % 4][i % 3], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, math.atan2(self.Jc[1] - z[i, 1], self.Jc[0] - z[i, 0])))
-            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 17.0, 14.0 - 1.2 * ramp(ta, 521.0, 526.9), 0.9, 34), t, extra=extra3, menge=self.men, menge_a=aV)
-        hell = Wt.bild(cam, t, sold=sold, menge=self.men, menge_a=aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
-        self.klotz_J(hell); hell(1.0); self.zeug(ta, hell); self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
+            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 15.0, 11.5 - 1.0 * ramp(ta, 521.0, 526.9), 1.15, 34), t, extra=extra3, menge=self.kreis, vk=0.8)
+        hell = Wt.bild(cam, t, sold=sold, menge=self.vorn, menge_a=aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
+        hell(1.0); self.zeug(ta, hell); self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
         if a > 0:

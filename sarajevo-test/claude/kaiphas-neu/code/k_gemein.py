@@ -358,8 +358,10 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
     Hd = g.Hd; hr = g.hr; E = lambda *a: Geo().sphere((0, 0, 0), 1.0, a[0], 0.0, a[1] if len(a) > 1 else 16, a[2] if len(a) > 2 else 10)
     if nase: innen.add(g, E(tuple(c * 0.97 for c in (hk or sk)), 10, 6), Hd @ innen.tr(hr * 0.93, 0, -hr * 0.10) @ innen.sc(hr * 0.15, hr * 0.12, hr * 0.20))
     if bart is not None:                                                                        # Kinnbart + Backenbart, sitzt am Kopf
-        innen.add(g, E(bart, 18, 10), Hd @ innen.tr(hr * 0.22, 0, -hr * 0.50) @ innen.sc(hr * 0.78, hr * 0.84, hr * 0.56))
-        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.50, 0, -hr * 0.84) @ innen.sc(hr * 0.44, hr * 0.50, hr * 0.46))
+        innen.add(g, E(bart, 18, 10), Hd @ innen.tr(hr * 0.16, 0, -hr * 0.66) @ innen.sc(hr * 0.76, hr * 0.80, hr * 0.40))
+        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.46, 0, -hr * 0.92) @ innen.sc(hr * 0.42, hr * 0.46, hr * 0.40))
+    if nase:                                                                                    # Augen: zwei kleine dunkle Punkte (Gesicht nur angedeutet)
+        for sy in (1, -1): innen.add(g, E((0.10, 0.08, 0.07), 8, 6), Hd @ innen.tr(hr * 0.885, sy * hr * 0.34, hr * 0.12) @ innen.sc(hr * 0.055, hr * 0.068, hr * 0.082))
     if kopf is not None:
         if kopfart == "turban":
             tb = Geo(); tb.revolve(innen._chaikin([(0.80, 0.16), (1.17, 0.28), (1.24, 0.56), (1.12, 0.86), (0.80, 1.09), (0.40, 1.21), (1e-3, 1.23)], 2), 26, kopf)

@@ -133,9 +133,9 @@ class Szene:
         def h(t, x, y, z, d, az, el, fov=36): p = self.w(x, y, z); return (t, (p[0], p[1], p[2], d, az - dg, el, fov))
         self.keys = [(A0, tuple(k0)),
                      h(917.6, 10.0, 0.0, 1.2, 34.0, 345, 50), h(921.3, 7.5, -1.0, 1.2, 21.0, 395, 40), h(925.0, 6.0, -0.9, 1.3, 15.0, 430, 28),
-                     h(929.0, 3.2, -0.8, 1.3, 11.5, 455, 21), h(932.5, 2.4, -1.2, 1.35, 8.2, 462, 16), h(937.5, 2.6, -1.2, 1.35, 8.6, 460, 16),
-                     h(942.0, 8.5, -1.0, 1.3, 12.0, 430, 20), h(946.0, 8.6, -0.6, 1.3, 10.5, 395, 15), h(952.0, 9.2, -0.3, 1.35, 8.8, 385, 13),
-                     h(957.5, 9.6, 0.5, 1.6, 9.5, 378, 10), h(959.6, 9.8, 3.0, 3.4, 12.5, 372, -6), h(963.0, 8.4, 3.2, 3.5, 12.0, 378, -7),
+                     h(929.0, 3.2, -0.8, 1.3, 11.5, 440, 24), h(932.5, 2.5, -1.3, 1.35, 8.4, 436, 22), h(937.5, 2.7, -1.3, 1.35, 8.8, 434, 22),
+                     h(942.0, 8.5, -1.0, 1.3, 11.0, 428, 20), h(946.0, 8.8, -0.6, 1.3, 8.6, 395, 15), h(952.0, 9.3, -0.4, 1.4, 6.8, 384, 12),
+                     h(957.5, 9.6, 0.3, 1.6, 8.6, 378, 9), h(959.6, 9.8, 3.0, 3.4, 12.5, 372, -6), h(963.0, 8.4, 3.2, 3.5, 12.0, 378, -7),
                      h(964.6, 8.8, 2.6, 3.2, 12.6, 375, -4), h(966.3, 16.0, -1.0, 2.0, 24.0, 330, 40), h(968.0, 24.5, -2.5, 1.2, 20.0, 292, 36),
                      h(969.3, 24.5, -2.8, 1.2, 24.0, 286, 38), (A1, K_12_13)]
 
@@ -185,7 +185,7 @@ class Szene:
 
     def darsteller(self, ta):
         out = []; px, py = self.petrus.lage(ta)[:2]; hand = ((1.05, 0.55), (1.05, 0.55)); haengt = ((0.05, 0.15), (0.05, 0.15))
-        out.append((self._petrus(ta), 1.75))
+        out.append((self._petrus(ta), 1.75 + 0.5 * ramp(ta, 938.0, 941.0)))
         # die Magd: kommt aus der Tuer des Suedfluegels, mustert ihn lange, zeigt auf ihn
         if ta >= T_MAGD[0]:
             uz = q10(ease(ramp(ta, 933.3, 933.9)) * (1 - ease(ramp(ta, 937.2, 938.2)))); ul = q10(ease(ramp(ta, 931.0, 932.0)) * (1 - ease(ramp(ta, 938.0, 939.0))))
@@ -232,19 +232,34 @@ class Szene:
         x, y = self.petrus.lage(ta)[:2]; return self.w(x, y, hoch)
 
     # -------------------------------------------------------------------------------------------- Bilder
+    def lichter(self, ta):
+        """Feuerschein (wie k11) und ab dem Rueckzug ein kuehles Mondlicht im Torweg (weich eingeblendet), damit man die Gesichter dort lesen kann."""
+        u = ease(ramp(ta, 937.0, 941.0)) * (1 - ease(ramp(ta, 966.5, 969.5))); L = [self.K.feuerlicht(ta)]
+        if u > 0: L.append((self.w(10.5, -2.5, 6.5), 17.0, (0.40 * u, 0.47 * u, 0.66 * u)))
+        ue = ease(ramp(ta, 966.0, 968.0))
+        if ue > 0: L.append((self.w(28.0, -5.0, 6.0), 16.0, (0.36 * ue, 0.42 * ue, 0.60 * ue)))
+        return L
+
+    def grund(self, cam, ta, t):
+        """Nachtstadt, Haus, Hof und Feuer: K11.Szene.bild(offen=False) selbst (damit an der Grenze nichts springt) – nur der Nachtanteil und
+        die zusaetzlichen Lichter werden beim Aufruf von Welt.bild eingesetzt."""
+        R = self.R; K = self.K; Wt = self.W; orig = Wt.bild; n = self.nacht(ta); mehr = self.lichter(ta)[1:]
+        def wb(*a, **k): R.lights = list(R.lights) + mehr; k["nacht"] = n; return orig(*a, **k)
+        Wt.bild = wb
+        try: return K.bild(cam, ta, t, False)
+        finally: del Wt.bild
+
     def bild_haupt(self, cam, ta, t):
-        R = self.R; K = self.K; Wt = self.W; K11.NACHT = self.nacht(ta)
-        try: hell = K.bild(cam, ta, t, False)
-        finally: K11.NACHT = NACHT0
+        R = self.R; K = self.K; Wt = self.W; hell = self.grund(cam, ta, t)
         self.zeichne(ta, hell)
-        q = self.petrus_ort(ta, 2.5); d = float(np.linalg.norm(cam.eye - np.array(q))); gr = float(np.clip(0.34 * d / 46.0, 0.16, 0.34)) if d < 60 else float(np.clip(d / 190.0, 0.34, 7.5))
+        q = self.petrus_ort(ta, 2.5); d = float(np.linalg.norm(cam.eye - np.array(q))); gr = float(np.clip(0.34 * d / 46.0, 0.07, 0.34)) if d < 60 else float(np.clip(d / 190.0, 0.34, 7.5))
         R.ctx.depth_func = "1"; self.p_b.draw([q], gr, KG.BLAU, emis=0.75, alpha=0.5); R.ctx.depth_func = "<"; self.p_b.draw([q], gr, KG.BLAU, emis=1.1)
         Wt.schluss(cam, t, 0.25)
         a = R.end(None, bloom=0.6, thr=0.95, vig=0.38); R.lights = []; R.shadow(None); return a
 
     def lupenbild(self, lc, ta, t, fuell=(0.33, 0.39, 0.55), nacht=0.58, faktor=1.25):
         """Lupe = Hauptbild: dieselben Darsteller am selben Ort, nur aus der Naehe (Haus, Hof und Feuer wie im Hauptbild)."""
-        R = self.R; K = self.K; e_ = lc.eye; R.lights = [((float(e_[0]), float(e_[1]), float(e_[2]) + 3.0), 30.0, fuell), K.feuerlicht(ta)]
+        R = self.R; K = self.K; e_ = lc.eye; R.lights = [((float(e_[0]), float(e_[1]), float(e_[2]) + 3.0), 30.0, fuell)] + self.lichter(ta)[:1]
         def extra(hell):
             hell(1.0); R.stein = 1.0; R.draw(K.m_haus); R.draw(K.m_deckel); R.stein = 0.0; K.hof_zeichnen(ta, hell); self.zeichne(ta, hell, faktor=faktor)
         L = self.W.lupenbild(lc, t, extra=extra, nacht=nacht, volk=False, kaiphas=False, wege=False, himmel_=True); R.lights = []; return L

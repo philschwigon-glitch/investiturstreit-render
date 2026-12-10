@@ -188,8 +188,8 @@ class Szene:
         for a_, b_ in [(SW, SO), (SO, NO), (NO, NW), (NW, SW)]:
             Rk, L = kante(a_, b_); off = 39.5 if a_ == SW else B; aus.append([*Rk.P(off if a_ != SW else B, off), HOF + 0.6]); aus.append([*Rk.P(L - B, off), HOF + 0.6])
         aus.append(aus[0]); self.l_hof = R.lines(np.array(aus))
-        self.l_soreg = R.lines(ring(-36, -55, 172, 55, HOF + 1.3)); self.l_frau = R.lines(ring(XN + 1.8, -Y0 - 1.8, XE + 1.8, Y0 + 1.8, ZF + 14.9))
-        self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 14.9))
+        self.l_soreg = R.lines(ring(-36, -55, 172, 55, HOF + 1.3)); self.l_frau = R.lines(ring(XN + 1.8, -Y0 - 1.8, XE + 1.8, Y0 + 1.8, ZF + 15.6))
+        self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 15.6))
         hw = 16 * ELLE + 0.6; ax = XN - 38 * ELLE; self.l_altar = R.lines(ring(ax - hw, -hw, ax + hw, hw, ZA + 1.0)); self.ax = ax
         self.l_heil = R.lines(ring(XN - 176 * ELLE - 0.8, -50 * ELLE - 0.8, XV + 0.8, 50 * ELLE + 0.8, ZH + 100 * ELLE + 1.9)); self.p_isr = P3(T.P(XN - 2.5, 9.0), ZA + 12)
         self.p_soreg = P3(T.P(172, -30), HOF + 1.2); self.p_frau = P3(T.P(117, 0), ZF + 2); self.p_alt = (*Wt.altar[:2], ZA + 6)
@@ -469,13 +469,15 @@ class Szene:
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
         elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.9, -0.5), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 4.2, 1.1, 52), t, extra=hof(1.5))
-        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -6.5), ZA), az_w + 55 - 5 * ramp(ta, 400.0, 407.6), 13.0, 29.0, 3.6, 46), t, extra=(lambda hell: eigenes(hell, 1.25, True))); L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
+        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -6.5), ZA), az_w + 54 + 5 * ramp(ta, 400.0, 407.6), 13.0, 27.5, 3.6, 46), t, extra=(lambda hell: eigenes(hell, 1.25, True))); L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
         hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai); eigenes(hell)
         # die Ringe
-        Lr = lambda ln, t0, t1, w=3.0: R.line(ln, BERN, w, pulse(ta, t0, t1, 0.5, 0.8), emis=2.3, to=ease(ramp(ta, t0, t0 + 0.9)), depth="vorn", vor=0.03)
+        def Lr(ln, t0, t1, w=3.0):                                                                                    # dunkle Unterlage, damit der Ring auch auf sonnigem Marmor steht
+            a = pulse(ta, t0, t1, 0.5, 0.8); to = ease(ramp(ta, t0, t0 + 0.9))
+            R.line(ln, (0.10, 0.06, 0.02), w + 3.5, 0.55 * a, emis=1.0, to=to, depth="vorn", vor=0.03); R.line(ln, BERN, w, a, emis=2.6, to=to, depth="vorn", vor=0.03)
         # "built like rings (375,6), one inside the other": erst ALLE Ringe zugleich, dann nur der aeussere Hof; danach je Wort der genannte Bereich
         for k, (ln, w) in enumerate(((self.l_soreg, 3.6), (self.l_frau, 3.6), (self.l_prie, 3.6), (self.l_heil, 3.6))): Lr(ln, 374.7 + 0.15 * (k + 1), 377.1, w)
         Lr(self.l_hof, 374.7, 378.5, 3.4); Lr(self.l_soreg, 378.3, 388.8, 3.6); Lr(self.l_frau, 388.9, 392.0, 3.6); Lr(self.l_prie, 391.5, 394.4, 3.4); Lr(self.l_altar, 393.8, 408.0, 3.2); Lr(self.l_heil, 420.4, 426.5, 2.8)

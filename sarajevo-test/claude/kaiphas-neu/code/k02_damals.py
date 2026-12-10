@@ -519,7 +519,7 @@ class Szene:
         w = min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)); d = (p % 1.0) / 0.78; tag = math.sin(math.pi * d) if d < 1 else 0.0
         self.zs_show = (283.0 + 56.0 * min(d, 1.0), 10.5 * tag - 1.8 if d < 1 else -6.0)                # die Scheibe: ein Bogen ueber den sichtbaren Himmel (stilisiert, Blick nach Nordwesten)
         self.zs_dim = 1.0 - 0.17 * w * (1.0 - tag) ** 1.5                                              # nachts nur leicht dunkler – kein Flackern
-        return (84.0 + 40.0 * math.sin(2 * math.pi * p), 25.0 + 9.0 * math.sin(2 * math.pi * p) ** 2), w, 0.0
+        return (84.0 + 26.0 * math.sin(2 * math.pi * p), 25.0 + 9.0 * math.sin(2 * math.pi * p) ** 2), w, 0.0
 
     def kamera(self, ta):
         if ta < 110.0:

@@ -20,7 +20,7 @@ import k07_abend as K7     # das Schlussbild von k07 wird am Anfang mit dessen e
 A0, A1 = 590.5, 668.0       # Zeiten aus der TONSPUR (quellen/wortzeiten-588-918s.json)
 T_IN, T_OUT = 607.5, 660.6  # Mitte der Ueberblendungen: die Nordwand oeffnet / schliesst sich
 K7_CAM = (-150, -290, 40, 1420, 343 - 360, 28, 36); K7_DAUER = K7.A1 - K7.A0             # Schlussbild von k07 (Kamera; Szenenlaenge fuer die durchlaufende Zeit)
-K9_CAM = (-150, -230, 30, 1500, 294, 19, 36); K9_TAG = None                              # Anfangsbild von k09 (Kamera; Tagesbruchteil oder None = Morgenlicht wie k09 bisher)
+K9_CAM = (-150, -230, 30, 1500, 294, 19, 36); K9_SONNE = (84.0, 25.0)                    # Anfangsbild von k09 (Kamera; Sonnenstand bei 668,0, voller Hof)
 UN = 1.86                                                                                # Tagesbruchteil der Nacht zum Donnerstag (Vollmond im Suedosten)
 BERN = (1.0, 0.72, 0.27)
 IN_ENV = dict(sunCol=(0.20, 0.23, 0.33), skyCol=(0.15, 0.145, 0.16), gndCol=(0.055, 0.05, 0.045))     # im Saal: schwaches Mondlicht durch die offene Wand
@@ -93,9 +93,13 @@ class Szene:
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T
-        alt = KG.Welt; KG.Welt = lambda: Wt                                                               # k07 als Gast in DERSELBEN Welt: zeichnet sein Schlussbild selbst
-        try: self.k7 = K7.Szene()
-        finally: KG.Welt = alt
+        self._k7 = None
+        rl = np.random.default_rng(77); self.lw = []                                                       # Pilgerlichter auf allen Wegen bis zum Gelaenderand: dieselben Daten wie in k07
+        for Wg in stadt.WEGE_LANG:
+            P = np.array(Wg, float); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); uf = np.arange(0.0, u[-1], 6.0)
+            xf = np.interp(uf, u, P[:, 0]); yf = np.interp(uf, u, P[:, 1]); zf = stadt.weg_h(G, xf, yf) + 2.3; n = int(u[-1] / 9.0)
+            self.lw.append((uf, xf, yf, zf, rl.uniform(0, uf[-1], n), rl.normal(0, 1.5, n), rl.uniform(3.0, 4.6, n)))
+        self.p_pl = KG.Punkte(Wt, sum(len(w_[4]) for w_ in self.lw))
         self.J = J = np.array([Wt.jp[0], Wt.jp[1], HOF])
         # sein Weg: ueber den Oelberg herab – Kidron – Osttor – Suedhof (morgens herein, abends hinaus)
         L = [(a, b, float(G.h(a, b)) + 2.0) for a, b in stadt.WEGE[0][1:9]][::-1] + [(209.6, -6.5, HOF + 1), (*T.P(197, -12), HOF + 1), (*T.P(190, -78), HOF + 1), (J[0], J[1], HOF + 1)]
@@ -107,7 +111,7 @@ class Szene:
         self.frag = [(a, b, float(G.h(a, b)) + 10.0) for a, b in ((stadt.GETHSEMANE[0] + 40, stadt.GETHSEMANE[1]), (760.0, 90.0), (1250.0, -230.0))]
         self.l_such = [R.lines(KG.bogen(self.kh, f, 260 + 60 * i, 64)) for i, f in enumerate(self.frag)]
         # im Tempel: die Nahen als Figuren (weich ueber die Entfernung), Jesus und die Zwoelf in der Mitte
-        self.men = Wt.menge_um((J[0], J[1]), r_nah=22.0, r_frei=4.2, blick=(J[0], J[1]), n_max=320)
+        self.men = Wt.menge_um((J[0], J[1]), r_nah=22.0, r_frei=4.2, blick=(J[0], J[1]), n_max=220)
         self.m_jes = R.mesh(KG.jesus_figur(arms=((0.15, 0.40), (0.95, 0.80)), turn=0.2)); bl = ((0.36, 0.48, 0.72), (0.44, 0.54, 0.74), (0.30, 0.40, 0.62), (0.52, 0.60, 0.76))
         self.m_jue = [R.mesh(KG.gewandfigur(1.62 + 0.03 * (i % 5), bl[i % 4], bart=(0.22, 0.17, 0.13) if i % 3 else (0.40, 0.34, 0.28), mantel=tuple(c * 0.8 for c in bl[(i + 1) % 4]) if i % 2 else None, turn=0.3 * math.sin(i * 1.9), nod=0.05)) for i in range(12)]
         self.jue = [(J[0] + (2.2 + 0.9 * (i % 2)) * math.cos(0.5236 * i + 0.3), J[1] + (2.2 + 0.9 * (i % 2)) * math.sin(0.5236 * i + 0.3)) for i in range(12)]
@@ -116,6 +120,15 @@ class Szene:
         self.MW = innen.place(cx, cy, float(stadt.KAIPHAS_SAAL[2]), self.dreh) @ innen.tr(-RW / 2, -RD / 2, 0.0); self.daz = 180.0 - math.degrees(stadt.KAIPHAS_DREH)
         g = Geo(); g.sphere((0, 0, 0), 1.0, (1, 1, 1), 0.0, 16, 10); self.m_fern = R.mesh(g)
         self._raum(); self._kreuze(); self._kamera()
+
+    @property
+    def k7(self):
+        """k07 als Gast in DERSELBEN Welt (erst angelegt, wenn die ersten Bilder gebraucht werden): zeichnet sein Schlussbild selbst."""
+        if self._k7 is None:
+            alt = KG.Welt; KG.Welt = lambda: self.W
+            try: self._k7 = K7.Szene()
+            finally: KG.Welt = alt
+        return self._k7
 
     def W3(self, p): return tuple((self.MW @ np.array([p[0], p[1], p[2], 1.0]))[:3])
     def ML(self, x, y, z=0.0, ang=0.0, s=1.0): return self.MW @ innen.place(x, y, z, ang, s)
@@ -239,12 +252,12 @@ class Szene:
         """Die Pilgerlichter auf allen Wegen bis zum Gelaenderand – dieselben wie in k07 (dessen Daten und Zeit)."""
         if a <= 0.01: return
         Q = []
-        for (uf, xf, yf, zf, s0, lat, v) in self.k7.lw:
+        for (uf, xf, yf, zf, s0, lat, v) in self.lw:
             s_ = (s0 - v * tw) % uf[-1]; x_ = np.interp(s_, uf, xf); y_ = np.interp(s_, uf, yf); i_ = np.clip(np.searchsorted(uf, s_), 1, len(uf) - 1)
             dx = xf[i_] - xf[i_ - 1]; dy = yf[i_] - yf[i_ - 1]; dn = np.maximum(np.hypot(dx, dy), 1e-9)
             Q.append(np.stack([x_ - dy / dn * lat, y_ + dx / dn * lat, np.interp(s_, uf, zf), np.clip(s_ / 14.0, 0, 1) * np.clip((uf[-1] - s_) / 60.0, 0, 1)], 1))
         Q = np.concatenate(Q); dq = np.linalg.norm(Q[:, :3] - np.asarray(cam.eye)[None], axis=1)
-        self.k7.p_pl.draw(Q[:, :3], 2.6 * a * Q[:, 3] * np.clip(dq / 1500.0, 1.0, 5.0) ** 0.85, (1.0, 0.70, 0.30), emis=1.0)
+        self.p_pl.draw(Q[:, :3], 2.6 * a * Q[:, 3] * np.clip(dq / 1500.0, 1.0, 5.0) ** 0.85, (1.0, 0.70, 0.30), emis=1.0)
 
     def start7(self, ta, t):
         """Das Schlussbild von k07, von k07 selbst gezeichnet (seine Zeit laeuft weiter, die Kamera steht)."""
@@ -253,9 +266,8 @@ class Szene:
     def k9(self, ta, t):
         """Das Anfangsbild von k09 (Donnerstag): Ziel der letzten Ueberblendung."""
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None); cam = drei.Cam(K9_CAM[:3], *K9_CAM[3:]); t9 = ta - A1
-        if K9_TAG is None: self._morgen(); Wt.bild(cam, t9, vk=1.0, nacht=0.0, volk=True, kaiphas=False)
-        else: Wt.bild(cam, t9, vk=1.0, volk=True, kaiphas=False, tag=K9_TAG)
-        Wt.schluss(cam, t9, 0.42); o = Overlay(cam); KG.uhr(o, 4, 1.0, zusatz="6 PM")
+        Wt.bild(cam, t9, vk=1.0, volk=True, kaiphas=False, leer=0.0, wege=1.0, sonne=K9_SONNE)
+        Wt.schluss(cam, t9, 0.42); o = Overlay(cam); KG.uhr(o, 4, 1.0, zusatz="6 PM", marke=(5, "SABBATH · SUNSET", 0.0), spanne=(4, 5, "24 H", 0.0, 0.0), rot=0.0)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 
     def tagwelt(self, cam, ta, t, **kw):
