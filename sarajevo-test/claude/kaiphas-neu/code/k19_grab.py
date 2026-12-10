@@ -251,7 +251,7 @@ class Szene:
 
     def welt(self, cam, ta, t, lupe=False, **kw):
         leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; garten = ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6))    # Garten im Gegenlicht: Himmelslicht angehoben
-        self.nh = nh = NACHT_HELL + (1.0 - NACHT_HELL) * ramp(ta, T_DAEMM, A1 - 0.3); ue = self.ue(ta); R_ = self.R; beg = R_.begin
+        self.nh = nh = NACHT_HELL + (1.0 - NACHT_HELL) * ramp(ta, T_DAEMM - 0.6, 1461.8); ue = self.ue(ta); R_ = self.R; beg = R_.begin
         def lm(R, nacht, sonne=None):
             orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
             for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5 * w_) * garten) for v, w_ in zip(R.env[k], (1.16, 1.0, 0.80)))   # warm (Abendhimmel)
