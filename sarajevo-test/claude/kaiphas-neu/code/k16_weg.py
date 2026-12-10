@@ -326,7 +326,7 @@ class Szene:
         for sg in (-1, 1): px_, py_ = Rt.P(sg * 3.6, -7.4); innen.put(g, sol, px_, py_, self.tor[2], math.radians(5 - 90) + sg * 0.25)
         self.pf3 = []
         for (px_, py_) in self.PFAEHLE:
-            zf = float(max(G.h(px_, py_), stadt.netz_h(G, px_, py_))); innen.rbox(g, (px_ - 0.09, py_ - 0.09, zf - 0.6), (px_ + 0.09, py_ + 0.09, zf + 2.75), HOLZ, 0.02)
+            zf = float(max(G.h(px_, py_), stadt.netz_h(G, np.array([px_]), np.array([py_]))[0])); innen.rbox(g, (px_ - 0.09, py_ - 0.09, zf - 0.6), (px_ + 0.09, py_ + 0.09, zf + 2.75), HOLZ, 0.02)
             innen.rbox(g, (px_ - 0.3, py_ - 0.3, zf - 0.6), (px_ + 0.3, py_ + 0.3, zf + 0.12), (0.62, 0.58, 0.50), 0.03); self.pf3.append((px_, py_, zf))
         self.m_kul = R.mesh(g)
         # Linien: Messlinie Platz – Fels (Luftlinie), Umriss der heutigen Kirche (schematisch)
