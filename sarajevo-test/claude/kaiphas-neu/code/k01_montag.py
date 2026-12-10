@@ -115,7 +115,7 @@ class Szene:
         hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
         # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
         aL1 = pulse(ta, 19.2, 24.7, 0.4, 0.5); aL2 = pulse(ta, 31.9, 36.3, 0.4, 0.5); L1 = L2 = None
-        if aL1 > 0: L1 = Wt.lupenbild(KG.lupencam(kp, 250 + 8 * ramp(ta, 19.2, 24.7), 5.0, 6.6, 1.02), t, kaiphas=2.3)
+        if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.2, 24.7))
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 31.9, 36.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
