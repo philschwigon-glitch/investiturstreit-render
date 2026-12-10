@@ -89,7 +89,7 @@ class Szene:
     # -------------------------------------------------------------------------------------------- das Obergemach (eigene Kulisse, eigenes Licht)
     def _innen(self):
         R = self.R; wand = (0.78, 0.73, 0.62); stein = (0.66, 0.62, 0.54)
-        g = innen.room(11.0, 8.0, 3.7, wall=wand, floor=(0.58, 0.53, 0.45), open_=("s", "e"), pattern=None, window=("n", 8.8, 1.1))
+        g = innen.room(11.0, 8.0, 3.7, wall=wand, floor=(0.58, 0.53, 0.45), open_=("s", "e"), pattern=None)
         self.C = C = np.array([5.6, 4.0]); self.seats = []
         for i, phi in enumerate(list(np.radians(np.linspace(96, 164, 6))) + list(np.radians(np.linspace(196, 264, 6)))):
             x, y = C[0] + 3.75 * math.cos(phi), C[1] + 3.75 * math.sin(phi); self.seats.append((x, y, phi + math.pi))
@@ -188,7 +188,7 @@ class Szene:
     def bild_aussen(self, cam, ta, t, hof=False):
         R = self.R; Wt = self.W
         hell = Wt.bild(cam, t, nacht=NACHT, volk=False, kaiphas=False)
-        F, J, fl = self.fackeln(ta); d = float(np.linalg.norm(cam.eye - np.array(J))); gr = float(np.clip(d / 300.0, 0.55, 3.4))     # in der Ferne groesser, damit man den Zug nicht verliert
+        F, J, fl = self.fackeln(ta); d = float(np.linalg.norm(cam.eye - np.array(J))); gr = float(np.clip(d / 190.0, 0.55, 7.5))     # in der Ferne groesser, damit man den Zug nicht verliert
         hell(1.0)
         R.line(self.l_weg, BERN, 2.0, 0.32 * pulse(ta, 837.0, 875.0, 1.0, 1.0), emis=1.2, to=min(1.0, self.s_von(ta) / self.s_end), dash=0.0, depth="vorn", vor=0.02)
         aj = 1.0 - ramp(ta, 874.6, 875.6)
@@ -211,10 +211,10 @@ class Szene:
         wi = ease(ramp(ta, T_IN0, T_IN1)) * (1.0 - ease(ramp(ta, T_OUT0, T_OUT1))); drin = wi > 0.5
         L = None; aL = pulse(ta, 866.6, 873.9, 0.4, 0.5)
         if aL > 0:
-            lc = KG.lupencam(self.pf, self.pf_az + 16 - 8 * ramp(ta, 866.6, 873.9), 7.0, 7.4, 1.0, 26)
+            lc = KG.lupencam(self.pf, self.pf_az + 4 - 8 * ramp(ta, 866.6, 873.9), 9.0, 7.0, 1.0, 28)
             def extra(hell):
-                hell(2.6); R.draw(self.m_pf, M=innen.place(self.pf[0], self.pf[1], self.pf[2], self.pf_ang)); hell(1.0); F, J, fl = self.fackeln(ta); self.p_f.draw(F, 0.5 * fl, FACKEL, emis=1.6)
-            L = Wt.lupenbild(lc, t, extra=extra, nacht=NACHT * 0.9, volk=False, kaiphas=False)
+                hell(3.4); R.draw(self.m_pf, M=innen.place(self.pf[0], self.pf[1], self.pf[2], self.pf_ang)); hell(1.0); F, J, fl = self.fackeln(ta); self.p_f.draw(F, 0.5 * fl, FACKEL, emis=1.6)
+            L = Wt.lupenbild(lc, t, extra=extra, nacht=0.62, volk=False, kaiphas=False)
         arr = None; cam = None
         if wi < 0.999:
             cam = self.kamera(ta) if ta < 890 else self.kamera_hof(ta); arr = self.bild_aussen(cam, ta, t).astype(np.float32)

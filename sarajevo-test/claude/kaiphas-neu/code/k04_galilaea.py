@@ -94,13 +94,17 @@ class Szene:
         self.s_A = float(s[np.argmin(np.hypot(Q[:len(P), 0] - 655, Q[:len(P), 1] - 135))]); sA = self.s_A; rr = np.random.default_rng(21)
         F = [KG.pilger_figur(i, 1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [zweigtraeger(i) for i in range(4)]; g = Geo(); gm = Geo()
         for j in range(96):                                                                          # die Menge am Wegrand (steht, schaut zum Weg)
-            sj = sA + rr.uniform(-26, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); se = 1 if j % 2 else -1; lat = se * rr.uniform(3.1, 8.0)
+            sj = sA + rr.uniform(-26, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); se = 1 if j % 4 == 0 else -1; lat = se * (rr.uniform(3.1, 4.4) if se > 0 else rr.uniform(3.1, 8.5))   # Kameraseite (+) nur locker besetzt
             x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; innen.put(g, F[int(rr.integers(0, 10))], x, y, float(G.h(x, y)), a - se * math.pi / 2 + rr.normal(0.35, 0.3))
         self.m_rand = R.mesh(g)
         tuch = [(0.62, 0.30, 0.22), (0.76, 0.66, 0.50), (0.46, 0.46, 0.55), (0.84, 0.80, 0.70), (0.52, 0.56, 0.44), (0.60, 0.48, 0.36)]
         for j in range(60):                                                                          # Maentel und Zweige auf dem Weg (Mk 11,8)
             sj = sA + rr.uniform(-6, 40); q = self.ort(sj); w = self.ort(sj + 1) - self.ort(sj - 1); a = math.atan2(w[1], w[0]); lat = rr.uniform(-1.8, 1.8); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; z = self.zweg(x, y)
-            if j % 5 < 2: stadt.kisten(gm, x, y, rr.uniform(0.55, 0.8), rr.uniform(0.35, 0.5), a + rr.normal(0, 0.5), z - 0.2, z + 0.05, tuch[j % 6])
+            if j % 5 < 2:                                                                            # Mantel: liegt als Viereck auf der (geneigten) Wegflaeche
+                b_ = a + rr.normal(0, 0.5); hx, hy = rr.uniform(0.55, 0.8), rr.uniform(0.35, 0.5); E = []
+                for (u_, v_) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    ex_ = x + math.cos(b_) * hx * u_ - math.sin(b_) * hy * v_; ey_ = y + math.sin(b_) * hx * u_ + math.cos(b_) * hy * v_; E.append((ex_, ey_, self.zweg(ex_, ey_) + 0.03))
+                gm.quads([E], tuch[j % 6])
             else:
                 b_ = a + rr.normal(0, 0.9); stadt.kisten(gm, x, y, 0.55, 0.018, b_, z, z + 0.07, (0.36, 0.30, 0.18))
                 for k in (-0.35, -0.1, 0.15, 0.4): stadt.kisten(gm, x + math.cos(b_) * k, y + math.sin(b_) * k, 0.16, 0.05, b_ + (0.7 if k * 10 % 2 else -0.7), z + 0.02, z + 0.085, (0.30, 0.46, 0.22))
@@ -225,7 +229,7 @@ class Szene:
             def ex(hell_):
                 if aR > 0: hell_(2.2); R.draw(self.m_rand, alpha=aR); R.draw(self.m_tuch, count=None, alpha=ramp(ta, 306.8, 308.6)); hell_(1.0)
                 self.zug(sE, self.zweg, True, hell_)
-            L2 = self.lupenbild(KG.lupencam((q[0] - math.cos(aw) * 1.5, q[1] - math.sin(aw) * 1.5, self.zweg(q[0], q[1])), 90 - math.degrees(aw) + 180 - 36 + 16 * ramp(ta, 299.0, 314.5), 3.0, 10.0, 1.1, fov=30), t, q, gain=1.55, extra=ex)
+            L2 = self.lupenbild(KG.lupencam((q[0] - math.cos(aw) * 1.5, q[1] - math.sin(aw) * 1.5, self.zweg(q[0], q[1])), 90 - math.degrees(aw) + 180 - 72 + 30 * ease(ramp(ta, 299.0, 314.5)), 5.0, 8.6, 1.15, fov=30), t, q, gain=1.55, extra=ex)
         aL = pulse(ta, 321.9, 326.1, 0.4, 0.3)
         if aL > 0:
             def ex(hell_): self.zug(sg, lambda x, y: HOF + 0.03, False, hell_)

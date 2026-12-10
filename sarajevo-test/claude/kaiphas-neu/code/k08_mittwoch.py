@@ -130,15 +130,15 @@ class Szene:
         for z in (0.5, 1.2, 1.9): g.box((-0.04, 0.05, z), (0.04, TY1 - TY0 - 0.05, z + 0.07), (0.26, 0.18, 0.11))
         self.m_tuer = R.mesh(g)
         # die Runde: 5 auf der Nordbank, 3 auf der Westbank (Oberpriester und Aelteste; Zahl frei gewaehlt)
-        kp = self.kpos = (6.15, 4.15); self.tuer = (RW - 0.2, (TY0 + TY1) / 2); mant = ((0.62, 0.50, 0.30), (0.40, 0.36, 0.44), (0.52, 0.34, 0.26), (0.46, 0.48, 0.36), None, (0.34, 0.30, 0.28), (0.58, 0.54, 0.46), (0.44, 0.30, 0.38))
+        kp = self.kpos = (6.15, 4.15); self.tuer = (RW - 0.2, (TY0 + TY1) / 2); mant = ((0.90, 0.87, 0.78), (0.62, 0.52, 0.34), None, (0.56, 0.42, 0.34), (0.86, 0.82, 0.70), (0.50, 0.50, 0.40), None, (0.60, 0.48, 0.52))
         sitz = [(1.7 + i * 1.45, RD - 0.34, -math.pi / 2) for i in range(5)] + [(0.34, 1.75 + i * 1.5, 0.0) for i in range(3)]
         self.koepfe = []; self.m_runde = []
         for zustand in range(3):                                                                         # 0 = hoert Kaiphas zu · 1 = halb · 2 = schaut zur Tuer
             g = Geo()
             for i, (x, y, a) in enumerate(sitz):
                 w0 = wrap(math.atan2(kp[1] - y, kp[0] - x) - a); w1 = wrap(math.atan2(self.tuer[1] - y, self.tuer[0] - x) - a); tu = float(np.clip(w0 + (w1 - w0) * zustand / 2.0, -1.15, 1.15))
-                alt = i in (1, 4, 6); f = KG.gewandfigur(1.66 + 0.03 * (i % 4), (0.93, 0.91, 0.85) if i % 2 == 0 else (0.86, 0.82, 0.72), kopf=(0.95, 0.94, 0.90) if i % 3 != 1 else (0.72, 0.62, 0.44),
-                                                           bart=(0.78, 0.77, 0.74) if alt else (0.26, 0.22, 0.19), mantel=mant[i], sitz=0.46, turn=tu, nod=0.05 + 0.08 * (i % 2), lean=0.10 if zustand == 2 else 0.04)
+                alt = i in (1, 4, 6); f = KG.gewandfigur(1.66 + 0.03 * (i % 4), mant[i] or (0.93, 0.91, 0.85), kopf=(0.95, 0.94, 0.90) if i % 3 != 1 else (0.72, 0.62, 0.44),
+                                                           bart=(0.78, 0.77, 0.74) if alt else (0.26, 0.22, 0.19), guertel=None, sitz=0.46, turn=tu, nod=0.05 + 0.08 * (i % 2), lean=0.10 if zustand == 2 else 0.04)
                 innen.put(g, f, x, y, 0.0, a)
                 if zustand == 0: hd = np.asarray(f.head); self.koepfe.append(tuple((innen.place(x, y, 0.0, a) @ np.array([hd[0], hd[1], hd[2] + f.hr + 0.10, 1.0]))[:3]))
             self.m_runde.append(R.mesh(g))
@@ -178,7 +178,7 @@ class Szene:
         else:
             cam = KG.fahrt([(660.0, (kh[0] + 40, kh[1], kh[2], 330, 74, 30, 36)), (663.0, (-100, -300, 60, 1500, 78, 24, 36)), (668.0, (150, -150, 60, 1900, 80, 21, 36))], ta)
         # Licht: Nacht (Mo/Di) – Tag Di – Nacht – Morgen Mi – Abend Mi – Nacht
-        tag = max(pulse(ta, 591.2, 594.2, 0.7, 0.9), pulse(ta, 594.9, 602.6, 1.0, 1.6)) if ta < 640 else 0.0; nacht = 0.86 * (1 - tag)
+        tag = max(pulse(ta, 591.2, 594.2, 0.7, 0.9), pulse(ta, 594.9, 602.6, 1.0, 1.6)) if ta < 640 else 0.0; nacht = (0.86 if ta < 640 else 0.74) * (1 - tag)
         hell = Wt.bild(cam, t, vk=0.25 + 0.75 * tag, nacht=nacht, volk=tag > 0.08, kaiphas=False, lichter=0.0)
         # der blaue Punkt mit den Zwoelf: herein (u 0→1), steht, hinaus (1→0)
         if ta < 640:

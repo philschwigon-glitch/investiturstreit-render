@@ -79,7 +79,7 @@ class Szene:
         g = Geo(); innen.rbox(g, (0.0, -0.05, 0.0), (0.98, 0.0, 2.03), innen.WOOD, 0.01)
         for zz in (0.35, 1.0, 1.65): innen.rbox(g, (0.02, -0.075, zz), (0.96, -0.05, zz + 0.10), innen.WOOD_D, 0.008)
         self.m_tuer = R.mesh(g)
-        g = Geo(); laib(g, 0, 0, 0, 0.10, halb=1); self.m_halb = R.mesh(g)
+        g = Geo(); laib(g, 0, 0, 0, 0.135, halb=1); self.m_halb = R.mesh(g)
         g = Geo(); becher(g, 0, 0, 0, (0.72, 0.52, 0.24)); self.m_kelch = R.mesh(g)
         self.brot0 = np.array([TX, TY + 0.26, zt]); self.kelch0 = np.array([TX + 0.22, TY + 0.36, zt])
         # --- Sitzplaetze: 0 = Jesus (Mitte Nordseite), 1 = Petrus, 12 = der, der geht ---
@@ -98,8 +98,9 @@ class Szene:
 
     # ---------- Figuren ----------
     def gewand(self, i, **kw):
-        if i == 0: return KG.jesus_figur(**kw)
-        return KG.gewandfigur(self.hoehe[i], self.kleid[i], kopf=self.kopf[i], bart=self.bart[i], guertel=tuple(c * 0.6 for c in self.kleid[i]), **kw)
+        sitzt = "sitz" in kw                                                                  # im Sitzen kein Guertel (laege sonst auf Halshoehe)
+        if i == 0: return KG.gewandfigur(1.70, (0.86, 0.80, 0.66), bart=(0.20, 0.15, 0.11), guertel=None if sitzt else (0.46, 0.34, 0.22), haar=(0.18, 0.13, 0.09), **kw)
+        return KG.gewandfigur(self.hoehe[i], self.kleid[i], kopf=self.kopf[i], bart=self.bart[i], guertel=None if sitzt else tuple(c * 0.6 for c in self.kleid[i]), **kw)
 
     def zu(self, i, ziel, staerke=1.0):
         p = self.pl[i]; return float(np.clip(_wrap(math.atan2(ziel[1] - p[1], ziel[0] - p[0]) - p[2]), -1.25, 1.25)) * staerke
@@ -197,14 +198,14 @@ class Szene:
             HL, HR = self.brothaende(ta); f = ease(ramp(ta, 696.9, 697.5)); zt = TH + 0.008
             for H_, sx in ((HL, 1), (HR, -1)):
                 z0 = np.array([TX + sx * 0.52, TY + 0.30, zt]); b = ramp(ta, 694.9, 695.5); q = (self.brot0 + (sx * 0.045, 0, 0)) * (1 - b) + (H_ - (0, 0, 0.03)) * b; q = q * (1 - f) + z0 * f
-                R.draw(self.m_halb, M=innen.place(*q, sx * 0.4 * ramp(ta, 695.9, 696.3)))
+                R.draw(self.m_halb, M=innen.place(*q, sx * 0.4 * ramp(ta, 695.9, 696.3)), glow=tuple(c * 0.22 * pulse(ta, 695.0, 698.0, 0.3, 0.6) for c in BERN))
         ku = self.kelch_u(ta); kq = self.kelch_ort(ku); R.draw(self.m_kelch, M=innen.place(*kq), glow=tuple(c * 0.25 * pulse(ta, 696.3, 702.2, 0.3, 0.6) for c in BERN))
         a = R.end  # (Abschluss macht der Aufrufer)
         o = Overlay(cam)
         if overlay:
             KG.tafel(o, "THE UPPER ROOM", "house and furnishings not recorded – a reconstruction", pulse(ta, 692.3, 697.6, 0.4, 0.5))
             KG.schild(o, self.kopfp[0] + (0, 0, 0.15), "JESUS", pulse(ta, 692.4, 695.0, 0.3, 0.4), dx=-70, dy=-110, size=28, fill=KG.BLAU_T, dot=False)
-            KG.schild(o, self.kopfp[12] + (0, 0, 0.15), "THE TWELVE", pulse(ta, 693.6, 696.2, 0.3, 0.4), dx=40, dy=-120, size=28, fill=KG.BLAU_T, dot=False)
+            KG.schild(o, self.kopfp[4] + (0, 0, 0.15), "THE TWELVE", pulse(ta, 693.6, 696.2, 0.3, 0.4), dx=-30, dy=-130, size=28, fill=KG.BLAU_T, dot=False)
             # die Worte ueber Brot und Becher (Mk 14,22–24) – woertlich, mit Quelle
             a1 = pulse(ta, 698.1, 701.6, 0.3, 0.5); a2 = ramp(ta, 699.8, 700.2) * a1
             if a1 > 0:
