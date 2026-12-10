@@ -868,6 +868,9 @@ def golgatha(g, G):
     Kuppe 761 m); Felsgrab rund 43 m west-nordwestlich (Lage nach der Grabeskirche). Form der Bruchkanten frei."""
     x, y = GOLGATHA; fels = np.array([0.72, 0.67, 0.57]); zf = float(G.h(x, y)); zt = max(761.0 - Z0, zf + 4.8); r = np.random.default_rng(4)
     R = Rahmen((x, y), 0.35); R.kiste(g, -5.5, -3.2, zf - 3, 5.5, 3.2, zt - 1.6, fels); R.kiste(g, -4.2, -2.2, zt - 1.6, 3.6, 2.4, zt - 0.5, fels * 0.97); R.kiste(g, -2.6, -1.5, zt - 0.5, 2.6, 1.5, zt, fels * 1.02)
+    rf = np.random.default_rng(41); m_ = 70; wa = rf.uniform(0, 6.28, m_); wd = rf.uniform(1.5, 10.5, m_)                                # gebrochener Fels statt Stufenblock: Bloecke, die nach aussen abfallen
+    fx, fy = R.P(wd * np.cos(wa) * 1.25, wd * np.sin(wa) * 0.8); fz = zf + (zt - zf) * np.clip(1.08 - wd / 9.5, 0.06, 0.97) * rf.uniform(0.8, 1.0, m_)
+    kisten(g, fx, fy, rf.uniform(0.9, 2.4, m_), rf.uniform(0.7, 1.8, m_), rf.uniform(0, 3.14, m_), zf - 3, fz, (fels[None] * rf.uniform(0.88, 1.06, m_)[:, None]).astype(np.float32))
     n = 26; a = r.uniform(0, 6.28, n); rad = 75 * r.uniform(0.86, 1.08, n); bx, by = x + rad * np.cos(a), y + rad * np.sin(a) * 0.85           # Bruchkanten am Rand der Mulde
     k = ~inpoly(bx, by, STADT, 12.0); bx, by, a = bx[k], by[k], a[k]; zb = G.h(bx, by)
     kisten(g, bx, by, r.uniform(2, 5, len(bx)), r.uniform(1.5, 3, len(bx)), a + 1.57 + r.normal(0, 0.3, len(bx)), zb - 6, zb + r.uniform(1.5, 4.5, len(bx)), (fels[None] * (0.9 + 0.15 * r.random(len(bx)))[:, None]).astype(np.float32))

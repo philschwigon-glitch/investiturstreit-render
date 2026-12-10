@@ -323,8 +323,8 @@ class Szene:
             return KG.fahrt([(A0, K_13_14(H, zp)), (1053.6, (-596.5, yT, zp + 2.4, 24, 312, 12, 36)), (1057.6, (-597.5, yT, zp + 2.6, 22, 316, 11, 36)),
                              (1061.6, (H[0] - 2, yT, zp + 2, 74, 303, 30, 36)), (1066.0, (-600.8, yT, zp + 3.2, 15.0, 338, 15, 36)), (1073.0, (-601.0, yT, zp + 3.3, 14.5, 344, 15, 36)),
                              (1077.0, (-606.5, yT, zt + 1.3, 23, 331, 10, 36)), (1085.4, (-606.0, yT, zt + 1.3, 25, 322, 11, 36)), (1090.2, (H[0] - 3, yT, zp + 2, 63, 291, 27, 36)),
-                             (1095.6, (-603.0, yT, zt + 1.0, 44, 276, 14, 36)), (1106.6, (-602.5, yT, zt + 0.8, 41, 272, 13, 36)), (1110.4, (-600.5, yT, zp + 2.8, 31, 281, 13, 36)),
-                             (1114.6, (-602.4, yT, zp + 3.6, 18.0, 298, 15, 36)), (1118.2, (-602.6, yT, zp + 3.7, 19.0, 294, 16, 36)), (1120.4, (-690, yT + 20, 80, 1500, 276, 58, 36)), (1130.0, (-690, yT + 20, 80, 1500, 276, 58, 36))], ta)
+                             (1095.6, (-599.5, yT, zt + 1.0, 46, 276, 14, 36)), (1106.6, (-599.0, yT, zt + 0.8, 43, 272, 13, 36)), (1110.4, (-597.5, yT, zp + 2.8, 34, 281, 13, 36)),
+                             (1114.6, (-600.9, yT, zp + 3.6, 19.5, 298, 15, 36)), (1118.2, (-601.1, yT, zp + 3.7, 20.5, 294, 16, 36)), (1120.4, (-690, yT + 20, 80, 1500, 276, 58, 36)), (1130.0, (-690, yT + 20, 80, 1500, 276, 58, 36))], ta)
         # nach der Karte: Pilatus im Profil von Sueden (er schaut auf den Platz), dann hinter ihm hinauf zur Uebergangskamera (Blick nach Osten)
         nah = (-604.2, yT + 1.0, zt + 1.45, 8.5, 14.0, 4.0, 36.0)
         return KG.fahrt([(1130.0, nah), (1146.0, nah), (1149.6, (-604.1, yT + 1.0, zt + 1.45, 8.8, 17.0, 5.0, 36.0)), (1152.8, (-603.0, yT + 1.0, zt + 1.2, 16.0, 40.0, 50.0, 36.0)),
@@ -434,7 +434,7 @@ class Szene:
                 blase.zeichne_px(o, hp("jesus"), "k14_dusagst", pulse(ta, 1079.0, 1080.4, 0.2, 0.25) * al, "r", 1.0)
                 blase.zeichne_px(o, hp("jesus"), "k14_still", pulse(ta, 1080.9, 1083.0, 0.3, 0.3) * al, "r", 1.0)
         # der Platz fuellt sich
-        KG.schild(o, (-578.0, yT + 6.0, zp + 2.4), "A CROWD GATHERS", pulse(ta, 1087.7, 1091.4, 0.4, 0.5) * al, dx=90, dy=-150, size=28, fill=AMBER, sub="size unknown – a few hundred assumed", dot=False)
+        KG.schild(o, (-578.0, yT + 6.0, zp + 2.4), "A CROWD GATHERS", pulse(ta, 1087.7, 1091.4, 0.4, 0.5) * al, dx=-330, dy=-170, size=28, fill=AMBER, sub="size unknown – a few hundred assumed", dot=False)
         # die Wahl: zwei Lupen nebeneinander (1095,8 "this man" – 1097,0 "or a man called Barabbas")
         if Ls is not None and aW > 0 and an is not None:
             KG.lupe(o, Ls, (470, 360), 210, an, al, KG.BLAU_T, "JESUS OF NAZARETH", "held inside", seite="u", ein=aW)

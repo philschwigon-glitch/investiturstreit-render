@@ -183,7 +183,7 @@ class Szene:
     # --------------------------------------------------------------------------------------------------- Karten
     def mittelmeer(self, o, ta, ka):
         """1554,9–1574: Ausbreitung bis Rom, dann Tacitus."""
-        v = [33.6 + (24.6 - 33.6) * ease(ramp(ta, 1555.0, 1556.9)), 33.2 + (36.6 - 33.2) * ease(ramp(ta, 1555.0, 1556.9)), math.exp(math.log(13.0) + (math.log(35.0) - math.log(13.0)) * ease(ramp(ta, 1555.0, 1556.9)))]
+        v = [33.6 + (24.6 - 33.6) * ease(ramp(ta, 1555.0, 1556.9)), 33.2 + (37.5 - 33.2) * ease(ramp(ta, 1555.0, 1556.9)), math.exp(math.log(13.0) + (math.log(35.0) - math.log(13.0)) * ease(ramp(ta, 1555.0, 1556.9)))]
         v[2] -= 0.8 * ramp(ta, 1557.0, 1574.0)
         im, px = self.karte.bild(*v); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         fort = (ta - 1555.15) / (1557.35 - 1555.15); ges = 0.0; Ls = []

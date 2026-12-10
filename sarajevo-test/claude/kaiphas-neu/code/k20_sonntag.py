@@ -100,7 +100,7 @@ class Szene:
         for i, (xo, yo) in enumerate(((1.25, 1.15), (1.05, 1.75), (1.45, 1.6))): innen.put(g, innen.krug(0.20, (0.62, 0.44, 0.30)), *T2.P(xo + 0.35, yo - 3.6), zg)
         self.m_kruege = R.mesh(g)
         # Weg der Frauen: vom Gennath-Tor durch den Garten, von Sueden in den Streifen vor der Felswand
-        P = [stadt.GENNATH, (-452, -136), (-492, -70), (-532, -8), (-566, 30), T2.P(2.4, -17.0), T2.P(2.3, -6.0), T2.P(1.9, -1.9)]
+        P = [stadt.GENNATH, (-452, -136), (-492, -70), (-532, -8), (-566, 30), T2.P(3.0, -22.0), T2.P(3.0, -6.0), T2.P(2.0, -1.9)]
         self.wegF = np.array([(float(x), float(y)) for x, y in P]); self.LF = float(np.sum(np.linalg.norm(np.diff(self.wegF, axis=0), axis=1)))
         self.gF = [KG.Geher(Wt, (lambda ph, i=i: frau_mit_gefaess(i, ph)), n=10, schritt=1.25, steh=frau(i, haltend=True)) for i in range(3)]
         def lauf(i, ph):
@@ -144,7 +144,7 @@ class Szene:
         self.m_kammer = R.mesh(g)
 
     def kammerbild(self, ta):
-        R = self.R; cam = drei.Cam((1.15, 1.75, 0.62), 3.05, 318 + 3 * math.sin((ta - 1475) * 0.3), 17, 40)
+        R = self.R; cam = drei.Cam((1.15, 1.75, 0.62), 3.05, 350 + 3 * math.sin((ta - 1475) * 0.3), 17, 40)
         R.lights = [((2.45, 1.2, 0.95), 7.5, (1.25, 1.12, 0.92)), ((1.2, 0.5, 1.6), 5.0, (0.20, 0.22, 0.28))]
         R.shadow(R.lights[0][0], [self.m_kammer], soft=0.08)
         R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.05, 0.05, 0.06), skyCol=(0.11, 0.11, 0.12), gndCol=(0.06, 0.055, 0.05), stars=0.0, fogCol=(0.78, 0.74, 0.66), zenith=(0.60, 0.68, 0.82))
@@ -261,10 +261,10 @@ class Szene:
         T2 = self.T2; zg = self.zg; G = self.W.G; HOF = self.W.HOF; kp = self.W.kp; PA = self.PA; azK = self.azK
         k0 = (self.TG[0], self.TG[1], zg + 2.0, 70.0, 250.0, 24.0, 36.0); self.K_19_20 = k0
         def g(t, p, hz, d, az, el, fov=36): return (t, (float(p[0]), float(p[1]), float(G.h(p[0], p[1])) + hz, d, az, el, fov))
-        b1, _ = KG.auf_weg(self.wegF, self.LF - 9.0); b2, _ = KG.auf_weg(self.wegF, self.LF - 6.0)
+        b1 = T2.P(3.0, -13.0); b2 = T2.P(3.0, -9.0)
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
-        self.keys1 = [(A0, k0), (1466.2, k0), g(1469.0, b1, 1.3, 27.0, 122, 6.0), g(1471.6, b2, 1.3, 21.0, 119, 5.5), g(1474.0, T2.P(1.6, -1.0), 1.0, 12.5, 236, 13), g(1476.6, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
-                      g(1478.8, T2.P(2.0, -6.0), 1.0, 28.0, 208, 20), g(1481.6, (-590, -250), 0.0, 330.0, 182, 23), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
+        self.keys1 = [(A0, k0), (1466.2, k0), g(1469.2, b1, 1.3, 34.0, 128, 14.0, 40), g(1471.6, b2, 1.3, 30.0, 132, 14.0, 40), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 228, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
+                      g(1479.0, T2.P(2.0, -6.0), 1.0, 45.0, 215, 34), g(1481.6, (-590, -250), 0.0, 330.0, 182, 23), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
                       g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
                       (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
                       (1513.9, (PA[0], PA[1], HOF + 1.6, 37.0, azK + 35, 17.0, 36.0)), (1519.6, (PA[0], PA[1], HOF + 1.5, 22.0, azK + 60, 13.0, 36.0)), (1522.5, (PA[0], PA[1], HOF + 1.5, 32.0, azK + 68, 19.0, 36.0)),
@@ -429,7 +429,7 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; R = self.R
         ai = ramp(ta, *T_REIN) * (1.0 - ramp(ta, *T_RAUS)); ai = float(np.clip((ta - T_REIN[0]) / (T_REIN[1] - T_REIN[0]), 0, 1)) * (1.0 - float(np.clip((ta - T_RAUS[0]) / (T_RAUS[1] - T_RAUS[0]), 0, 1))); ai = ai * ai * (3 - 2 * ai)
-        aK = pulse(ta, 1475.0, 1481.3, 0.6, 0.6); LK = self.kammerbild(ta) if aK > 0 else None
+        aK = pulse(ta, 1475.0, 1478.3, 0.5, 0.5); LK = self.kammerbild(ta) if aK > 0 else None
         arr_i = cam_i = None
         if ai > 0: arr_i, cam_i = self.innenbild(ta)
         if ai < 1:
