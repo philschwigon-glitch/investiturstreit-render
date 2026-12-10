@@ -78,8 +78,18 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self.rb = 0.0; T = Wt.T
         orig = KG.licht_misch
-        def misch(R_, nacht):                                                    # Rueckblende: Licht kuehler und entsaettigt (nur diese Szene)
+        self.zs_w = 0.0; self.zs_k = 0.0
+        def misch(R_, nacht, sonne=None):                                        # Rueckblende: Licht kuehler und entsaettigt (nur diese Szene)
             orig(R_, nacht)
+            if sonne is not None and self.zs_w > 0:                              # Zeitraffer: Sonnenlauf, weich aus dem festen Morgen heraus und wieder hinein
+                a = dict(R_.env); orig(R_, nacht, sonne); b = dict(R_.env); w = self.zs_w; k = self.zs_k
+                for k_ in ("sunCol", "skyCol", "gndCol"):                        # je schneller die Tage laufen, desto weicher das Licht (schwache Schatten, kein Flackern)
+                    f_ = (1 - 0.45 * k) if k_ == "sunCol" else (1 + 0.55 * k); b[k_] = tuple(v * f_ for v in b[k_])
+                e = {}
+                for k_ in a:
+                    if isinstance(a[k_], tuple): e[k_] = tuple(x + (y - x) * w for x, y in zip(a[k_], b[k_]))
+                    else: e[k_] = a[k_] + (b[k_] - a[k_]) * w
+                d = np.array(e["sunDir"], float); e["sunDir"] = tuple(d / np.linalg.norm(d)); R_.env = e
             if self.rb > 0:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
@@ -99,21 +109,26 @@ class Szene:
         self.st = [(x, 20.0) for x in np.arange(70, Lo - 60, 23.0)]
         for (x, y) in self.st: q = Eo.P(x, y); va = va[np.hypot(va[:, 0] - q[0], va[:, 1] - q[1]) > 4.6]
         self.va = va; self.m_alt = (self.netz_alt(np.ones(len(va), bool)), None, (0.0, 0.0, -1e6))
+        # dieselbe Menge in 16 Gruppen (von Norden nach Sueden): waechst im Zeitraffer herein, duennt beim Sturm der Soldaten von Norden her aus
+        q0 = np.array(N.P(Ln * 0.42, -36.0)); q1 = np.array(N.P(Ln * 0.42, -150.0)); sd_ = (q1 - q0) / np.linalg.norm(q1 - q0)
+        pr_ = (va - q0) @ sd_ + r.normal(0, 45.0, len(va)); self.KG_ = 16; gr_ = np.clip((np.argsort(np.argsort(pr_)) * self.KG_ // len(va)), 0, self.KG_ - 1); self.m_gr = []
+        for k_ in range(self.KG_):
+            g = Geo(); stadt.figuren(g, va[gr_ == k_, 0], va[gr_ == k_, 1], np.full(int((gr_ == k_).sum()), HOF), np.random.default_rng(200 + k_)); self.m_gr.append(R.mesh(g))
+        self.m_st = self.netz_alt(np.zeros(len(va), bool)); g = Geo(); g.box((0, 0, -90), (0.1, 0.1, -89.9), (0, 0, 0)); self.m_nix = (R.mesh(g), None, (0.0, 0.0, -1e6))
+        self.va_pr = pr_
         # --- der goldene Adler ueber dem Osttor des inneren Bezirks (Lage am "grossen Tor" angenommen)
         e0 = np.array(T.P(150, 0)); e1 = np.array(T.P(170, 0)); self.ost = (e1 - e0) / np.linalg.norm(e1 - e0); self.ad_ang = math.atan2(self.ost[1], self.ost[0])
-        self.ad = (*T.P(157.75, 0), HOF + 19.6); gold = (0.92, 0.70, 0.22); g = Geo()
+        self.ad = (*T.P(157.85, 0), HOF + 18.4); gold = (0.92, 0.70, 0.22); g = Geo()
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.55, 16, 10), innen.sc(0.30, 0.42, 0.85))
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.55, 12, 8), innen.tr(0.12, 0, 0.95) @ innen.sc(0.22, 0.22, 0.26)); innen.limb(g, (0.2, 0, 0.95), (0.52, 0, 0.84), 0.09, 0.01, gold, 8, 0.55)
         for k_ in (-1, 1):
             innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.55, 16, 8), innen.tr(0.0, k_ * 1.25, 0.42) @ innen.rx(k_ * 0.38) @ innen.sc(0.10, 1.25, 0.50))
             innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.55, 12, 8), innen.tr(0.0, k_ * 2.1, 0.75) @ innen.rx(k_ * 0.75) @ innen.sc(0.08, 0.75, 0.34))
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.55, 10, 6), innen.tr(0, 0, -0.95) @ innen.sc(0.10, 0.50, 0.34)); self.m_ad = R.mesh(g)
-        g = Geo(); zt = HOF + 3.0 + 13.5 + 5.5                                    # Maenner auf dem Torbau (sie liessen sich an Seilen herab, Ant. 17.155)
-        for i, y in enumerate((-2.6, -0.4, 1.9)): q = T.P(158.3, y); innen.put(g, mensch(i * 2, ruf=True), q[0], q[1], zt, self.ad_ang)
-        for y in (-1.4, 1.2): q0 = T.P(158.95, y); innen.limb(g, (q0[0], q0[1], zt + 0.1), (q0[0] + self.ost[0] * 0.25, q0[1] + self.ost[1] * 0.25, HOF + 20.4), 0.03, 0.03, (0.50, 0.42, 0.30), 6)
-        self.m_adm = R.mesh(g)
+        self.bau_adler()
         # --- Lupe "demanding justice": Stelle im Suedhof
-        self.pj = (Wt.jp[0] + 14.0, Wt.jp[1] - 6.0, HOF); self.mj = self.menge_alt(self.pj, 13.0, blick=self.ad, n_max=46, ruf=0.55)
+        self.pj = (Wt.jp[0] + 14.0, Wt.jp[1] - 6.0, HOF); self.mj = self.menge_alt(self.pj, 14.0, blick=self.ad, n_max=60, ruf=0.4, frei=(self.pj[0], self.pj[1], 4.6))
+        self.bau_rufer()
         # --- 98,0 "the king sent in his soldiers": rote Marken aus der Festung und von den Toren in den Hof
         n = 380; self.ns = n; k = r.choice(len(S.volk), n, replace=False); self.s_dst = S.volk[k][:, :2]
         q = [np.stack(N.P(r.uniform(10, 110, n // 2), np.full(n // 2, -34.0)), 1)]
@@ -123,16 +138,7 @@ class Szene:
         self.ps = (*N.P(Ln * 0.42, -84.0), HOF); q0 = np.array(N.P(Ln * 0.42, -36.0)); q1 = np.array(N.P(Ln * 0.42, -150.0)); self.s_dir = (q1 - q0) / np.linalg.norm(q1 - q0); self.s_q0 = q0
         self.s_ang = math.atan2(self.s_dir[1], self.s_dir[0]); self.ms = self.menge_alt(self.ps, 15.0, blick=q1, n_max=44, gasse=(q0, q1, 3.6))
         self.g_lauf = KG.Geher(Wt, lambda ph: soldat(walk=ph, tempo="jog"), n=10, schritt=2.2, steh=soldat())
-        self.mt = self.menge_alt(self.ps, 34.0, n_max=0)                                              # danach: der Platz ist leer
-        g = Geo(); rr = np.random.default_rng(8); self.tote = []
-        for i in range(13):                                                                           # zugedeckte Tote (zurueckhaltend: nur Tuecher)
-            dd = rr.uniform(1.5, 13.0); w = rr.uniform(0, 6.28); x = self.ps[0] + dd * math.cos(w); y = self.ps[1] + dd * math.sin(w); c = PAL[i % 6]; c = tuple(0.55 * c_ + 0.25 for c_ in c)
-            innen.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 14, 8), innen.place(x, y, HOF + 0.10, rr.uniform(0, 3.14)) @ innen.sc(0.92, 0.30, 0.17))
-            innen.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 10, 6), innen.place(x, y, HOF + 0.12, 0) @ innen.sc(0.36, 0.36, 0.14))
-        for i in range(7): dd = rr.uniform(2, 12); w = rr.uniform(0, 6.28); g.box((self.ps[0] + dd * math.cos(w) - 0.14, self.ps[1] + dd * math.sin(w) - 0.05, HOF), (self.ps[0] + dd * math.cos(w) + 0.14, self.ps[1] + dd * math.sin(w) + 0.05, HOF + 0.05), (0.42, 0.30, 0.20))   # verlorene Sandalen
-        f = soldat()
-        for (u_, v_, w_) in ((5.5, 3.0, 2.6), (7.0, -2.5, 3.4), (-3.0, 6.0, -1.2), (-7.5, -4.0, 0.4), (1.5, -8.5, 1.3)): innen.put(g, f, self.ps[0] + u_, self.ps[1] + v_, HOF, w_)
-        self.m_tot = R.mesh(g)
+        self.bau_tote()
         # --- Kulissen abseits des Modells (nur in der Lupe): Feuer bei Jericho, Marschkolonne, Josephus, Pilatus
         self.bau_feuer(); self.bau_marsch(); self.bau_josephus(); self.bau_pilatus()
         im, px = Wt.karte.bild(35.38, 31.83, 5.6); QS = drei.QS; w_, h_ = 330 * QS, 200 * QS; X0 = (im.size[0] - w_) // 2; Y0 = (im.size[1] - h_) // 2; im = im.crop((X0, Y0, X0 + w_, Y0 + h_)).convert("RGBA"); d_ = ImageDraw.Draw(im)

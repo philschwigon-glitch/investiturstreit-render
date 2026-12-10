@@ -16,8 +16,9 @@ from PIL import Image
 A0, A1 = 531.6, 590.5       # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
 
+NMAX = 0.60
 RW, RD, RH = 7.0, 5.0, 3.0         # Zimmer des Kaiphas (nur in der Lupe; eigenes Bild mit Lampenlicht und Schatten)
-SONNE = [(551.9, 84.0, 25.0), (554.2, 150.0, 50.0), (556.4, 215.0, 48.0), (558.6, 250.0, 24.0), (561.5, 265.0, 7.0), (564.6, 271.0, -1.0), (566.4, 274.0, -4.0), (569.2, 277.0, -6.1)]   # (Zeit, Azimut, Hoehe): der Tag vergeht, 564 geht die Sonne im Westen unter
+SONNE = [(551.9, 84.0, 25.0), (554.2, 150.0, 50.0), (556.4, 215.0, 48.0), (558.6, 250.0, 26.0), (561.5, 264.0, 10.0), (563.6, 269.0, 3.0), (565.2, 272.0, -1.0), (566.8, 275.0, -4.0), (569.2, 277.0, -6.0)]   # (Zeit, Azimut, Hoehe): der Tag vergeht, 564 geht die Sonne im Westen unter
 
 def _welt(p, x, y, z=0.0, ang=0.0): return tuple((innen.place(x, y, z, ang) @ np.array([p[0], p[1], p[2], 1.0]))[:3])
 
@@ -91,7 +92,7 @@ class Szene:
 
     def kamera(self, ta):
         kz = self.kz; az0 = self.az0
-        return KG.fahrt([(531.6, (*kz, 6.8, az0, 6, 38)), (536.8, (*kz, 9.0, az0 + 3, 8, 38)), (541.2, (105, -72, 42, 420, az0 + 20, 33, 36)),
+        return KG.fahrt([(531.6, (*kz, 6.8, az0, 6, 38)), (536.8, (*kz, 9.0, az0 + 3, 8, 38)), (537.9, (kz[0], kz[1], kz[2] + 1, 17, az0 + 4, 50, 38)), (539.0, (kz[0], kz[1], kz[2] + 4, 115, az0 + 8, 42, 37)), (541.2, (105, -72, 42, 420, az0 + 20, 33, 36)),
                          (547.4, (-200, -170, 40, 1750, 300, 40, 34)), (550.4, (-205, -170, 40, 1700, 299, 40, 34)),
                          (554.8, (105, -75, 42, 440, 296, 36, 36)), (558.4, (100, -75, 42, 430, 292, 35, 36)),
                          (562.4, (300, 20, 50, 520, 266, 15, 36)), (567.4, (330, 40, 50, 560, 262, 15, 36)),     # Blick nach Westen: die Sonne geht hinter der Stadt unter, er kommt ueber den Oelberg
@@ -111,7 +112,7 @@ class Szene:
         """Lupenbild: Kaiphas in seinem Zimmer – eigenes Innenbild, Licht nur von den Oellampen (Punktlichter, das erste wirft Schatten)."""
         R = self.R; env, li = dict(R.env), list(R.lights); x, ang, weg_, zu = self.kgang(ta); y = 2.2
         m = self.geh.ms if zu == "steht" else self.m_dreh if zu == "dreht" else self.geh.m[int((weg_ / self.geh.schritt) % 1.0 * self.geh.n) % self.geh.n]; M = innen.place(x, y, 0.0, ang)
-        lc = drei.Cam((2.4 + 0.32 * x, 2.5, 1.36), 7.3, 5.0 - 4.0 * ramp(ta, 570.0, 590.5), 4.0, 30.0)
+        lc = drei.Cam((2.4 + 0.32 * x, 2.5, 1.33), 6.7, 5.0 - 4.0 * ramp(ta, 570.0, 590.5), 4.0, 30.0)
         F = self.flammen; R.lights = [innen.oellicht(F[2], ta, 0.95, 8.0, nr=0), innen.oellicht(F[1], ta, 0.85, 8.0, nr=1), innen.oellicht(F[0], ta, 0.55, 5.0, nr=2), innen.oellicht(F[4], ta, 0.45, 5.0, nr=3)]
         R.shadow(R.lights[0][0], [self.m_raum, (m, M)], soft=0.06)
         R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.07, 0.09, 0.15), skyCol=(0.10, 0.10, 0.14), gndCol=(0.045, 0.04, 0.05), stars=1.0, fogCol=(0.020, 0.028, 0.055), zenith=(0.010, 0.016, 0.04))
@@ -128,8 +129,19 @@ class Szene:
         aR1 = pulse(ta, 570.5, 577.3, 0.5, 0.5); aR2 = pulse(ta, 585.4, 590.15, 0.5, 0.4); aR = max(aR1, aR2); L = None
         if aR > 0: L, kopf = self.raumbild(t, ta)
         Wt.kp_kopf = (-0.05, 0.0)                                                                        # er schaut hinueber zu Jesus (Welt.kp_az = Vorgabe)
-        hell = Wt.bild(cam, t, sold=sold, leer=leer, menge=self.men, menge_a=KG.nah_anteil(cam, self.men[2][:2] + (HOF,)), kaiphas=(1.5 if ta < 562 else False),
-                       sonne=son, himmel_=ta > 552.0)
+        # Licht: bis zur Daemmerung der Sonnenstand; danach weich in die Mondnacht (0,54 zwischen Tag und Vollmond – das Modell bleibt lesbar)
+        wn = ease(ramp(ta, 561.6, 567.6)); orig = KG.licht_misch
+        def misch(R_, nacht_, sonne=None):
+            orig(R_, 0.0, sonne); a_ = dict(R_.env); hm = dict(R_.himmel)
+            if wn > 0:
+                orig(R_, NMAX); b_ = R_.env; d = np.array(a_["sunDir"]) * (1 - wn) + np.array(b_["sunDir"]) * wn
+                R_.env = {k_: (tuple(x_ + (y_ - x_) * wn for x_, y_ in zip(a_[k_], b_[k_])) if isinstance(a_[k_], tuple) else a_[k_] + (b_[k_] - a_[k_]) * wn) for k_ in a_}
+                R_.env["sunDir"] = tuple(d / np.linalg.norm(d)) if son[1] <= -3.0 else a_["sunDir"]; R_.env["stars"] = max(a_["stars"], wn)
+                hm["nacht"] = max(hm["nacht"], 0.8 * wn); R_.himmel = hm
+        KG.licht_misch = misch
+        try: hell = Wt.bild(cam, t, sold=sold, leer=leer, menge=self.men, menge_a=KG.nah_anteil(cam, self.men[2][:2] + (HOF,)), kaiphas=(1.5 if ta < 562 else False),
+                            sonne=son, himmel_=ta > 552.0, fog=0.00016 - 0.00009 * pulse(ta, 558.6, 572.0, 2.5, 3.0))
+        finally: KG.licht_misch = orig
         nacht = R.himmel["nacht"]
         if nacht > 0.05:                                                                                 # Fensterlichter kraeftiger (die Stadt bleibt lesbar)
             R.ctx.depth_func = "<="; hell(1.0); R.draw(S.m_licht, emis=1.6 * nacht); R.ctx.depth_func = "<"

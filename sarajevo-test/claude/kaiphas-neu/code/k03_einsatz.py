@@ -70,47 +70,194 @@ def _kfrage(d, P, linie, s):                                                    
     w = max(2, int(s * 0.2)); c = P(0.72, -0.42); r = 0.36 * s; d.arc((c[0] - r, c[1] - r, c[0] + r, c[1] + r), 180, 90, fill=blase.TINTE, width=w); linie([(0.72, -0.06), (0.72, 0.22)], w=w)
     q = P(0.72, 0.62); rr = w * 0.62; d.ellipse((q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr), fill=blase.TINTE)
 blase.EXTRA.update(krone=_krone, harfe=_harfe, horn=_horn, kette=_kette, meer=_meer, stern=_stern, helm=_helm, palme=_palme, stab=_stab, thron=_kfrage)
-# (Zeit von, bis, Symbol, Seite, Wunschort im Bild) – aufs Wort: waiting for someone … promised · the Messiah · set his people free · Egypt · is this the year
-BLASEN = [(203.0, 206.6, "stern", "l", (700, 560)), (205.6, 209.6, "thron", "r", (1250, 640)), (208.6, 212.4, "stab", "l", (520, 700)),
-          (211.6, 215.4, "krone", "r", (1100, 540)), (213.2, 217.0, "horn", "l", (760, 720)), (215.6, 219.0, "harfe", "r", (1380, 700)),
-          (217.6, 221.0, "kette", "l", (640, 580)), (219.6, 223.2, "meer", "r", (1180, 680)), (222.0, 225.6, "palme", "l", (480, 640)),
-          (224.2, 228.4, "thron", "r", (1000, 560)), (226.0, 229.6, "frage", "l", (760, 700)), (229.4, 233.0, "helm", "r", (1240, 600)), (231.0, 234.2, "kette", "l", (640, 690))]
+# ---- weitere Motive (Runde 4): kleiner gezeichnet, deshalb kraeftige Flaechen und wenige Linien ----
+def _kr(d, P, x, y, r, s, fill, rand=None, w=1, sy=1.0):
+    q = P(x, y); d.ellipse((q[0] - r * s, q[1] - r * s * sy, q[0] + r * s, q[1] + r * s * sy), fill=fill, outline=rand, width=w)
+BLAUW = (52, 96, 150); GRAU = (150, 152, 160); HELL = (250, 248, 242); HOLZ = (150, 96, 44); TRAUBE = (112, 62, 132)
+def _brot(d, P, linie, s):                                                       # ungesaeuertes Brot (Passa): runder Fladen mit Brandflecken
+    lw = max(2, int(s * 0.14)); _kr(d, P, 0, 0.12, 0.98, s, blase.BERN, blase.TINTE, lw, sy=0.74)
+    for x, y in ((-0.5, -0.1), (0.05, -0.28), (0.52, 0.0), (-0.22, 0.32), (0.3, 0.42), (-0.62, 0.36), (0.0, 0.08)): _kr(d, P, x, y, 0.085, s, (120, 70, 22))
+    linie(_bg(0, 0.12, 0.70, 200, 250, 6, sy=0.74), HELL, max(1, int(s * 0.09)))
+def _traube(d, P, linie, s):                                                     # Weintraube: Festwein, Fuelle
+    linie([(0.02, -0.52), (0.10, -0.98)], HOLZ, max(2, int(s * 0.13)))
+    d.polygon([P(0.10, -0.80), P(0.55, -1.02), P(0.98, -0.70), P(0.62, -0.42)], fill=blase.GRUEN)
+    for j, n in enumerate((4, 3, 2, 1)):
+        for i in range(n): _kr(d, P, (i - (n - 1) / 2) * 0.42, -0.32 + j * 0.37, 0.235, s, TRAUBE, blase.TINTE, max(1, int(s * 0.06)))
+def _rolle(d, P, linie, s):                                                      # Schriftrolle: die Verheissung steht geschrieben
+    d.polygon([P(-0.62, -0.62), P(0.62, -0.62), P(0.62, 0.62), P(-0.62, 0.62)], fill=HELL)
+    for y in (-0.36, -0.10, 0.16, 0.42): linie([(-0.40, y), (0.40 if y < 0.4 else 0.05, y)], w=max(1, int(s * 0.07)))
+    for sg in (-1, 1):
+        linie([(sg * 0.78, -0.95), (sg * 0.78, 0.95)], HOLZ, max(3, int(s * 0.30)))
+        for y in (-0.95, 0.95): _kr(d, P, sg * 0.78, y, 0.12, s, blase.TINTE)
+    linie([(-0.62, -0.62), (0.62, -0.62)], w=max(1, int(s * 0.08))); linie([(-0.62, 0.62), (0.62, 0.62)], w=max(1, int(s * 0.08)))
+def _zion(d, P, linie, s):                                                       # Sonne geht ueber dem Berg Zion auf
+    for a in range(200, 341, 28): linie([(0.1 + math.cos(math.radians(a)) * 0.70, 0.10 + math.sin(math.radians(a)) * 0.70), (0.1 + math.cos(math.radians(a)) * 1.02, 0.10 + math.sin(math.radians(a)) * 1.02)], blase.BERN, max(2, int(s * 0.12)))
+    d.polygon([P(*q) for q in _bg(0.1, 0.10, 0.52, 180, 360, 14)], fill=blase.BERN)
+    hg = [(-1.25, 0.92), (-0.85, 0.42), (-0.35, 0.12), (0.45, 0.12), (0.85, 0.50), (1.25, 0.92)]; d.polygon([P(*q) for q in hg], fill=(96, 110, 84))
+    d.polygon([P(-0.22, 0.12), P(-0.22, -0.20), P(0.38, -0.20), P(0.38, 0.12)], fill=HELL, outline=blase.TINTE)
+    d.polygon([P(0.0, 0.12), P(0.0, -0.06), P(0.16, -0.06), P(0.16, 0.12)], fill=blase.TINTE); linie(hg)
+def _loewe(d, P, linie, s):                                                      # der Loewe von Juda (1. Mose 49,9)
+    m = [(math.cos(math.radians(a)) * r, 0.02 + math.sin(math.radians(a)) * r) for a, r in ((i * 15.0, 1.0 if i % 2 == 0 else 0.80) for i in range(24))]
+    d.polygon([P(*q) for q in m], fill=(168, 96, 22)); linie(m + m[:1], w=max(1, int(s * 0.08)))
+    for sg in (-1, 1): _kr(d, P, sg * 0.50, -0.50, 0.19, s, (232, 172, 66), blase.TINTE, max(1, int(s * 0.07)))
+    _kr(d, P, 0, 0.06, 0.60, s, (232, 172, 66), blase.TINTE, max(1, int(s * 0.08)), sy=1.05)
+    for sg in (-1, 1): _kr(d, P, sg * 0.25, -0.12, 0.085, s, blase.TINTE)
+    d.polygon([P(-0.16, 0.14), P(0.16, 0.14), P(0, 0.34)], fill=blase.TINTE); w = max(1, int(s * 0.08))
+    linie([(0, 0.34), (0, 0.46)], w=w); linie(_bg(-0.14, 0.44, 0.14, 0, 150, 6), w=w); linie(_bg(0.14, 0.44, 0.14, 180, 30, 6), w=w)
+def _esel(d, P, linie, s):                                                       # der Koenig kommt auf einem Esel (Sacharja 9,9)
+    G = (128, 120, 110); lw = max(3, int(s * 0.20))
+    for x in (-0.58, -0.36, 0.20, 0.42): linie([(x, 0.30), (x + 0.02, 0.95)], G, lw)
+    _kr(d, P, -0.08, 0.16, 0.62, s, G, sy=0.50); d.polygon([P(0.30, -0.02), P(0.62, -0.50), P(0.86, -0.36), P(0.52, 0.30)], fill=G)
+    d.polygon([P(0.56, -0.62), P(1.12, -0.36), P(1.08, -0.16), P(0.62, -0.22)], fill=G)                    # Kopf
+    for dx in (0.0, 0.16): d.polygon([P(0.56 + dx, -0.52), P(0.44 + dx, -1.02), P(0.70 + dx, -0.56)], fill=G, outline=blase.TINTE)   # lange Ohren
+    linie([(-0.68, 0.02), (-0.86, 0.46)], G, max(1, int(s * 0.10))); _kr(d, P, 0.86, -0.40, 0.05, s, blase.TINTE)
+    k = [(-0.42, -0.42), (-0.47, -0.92), (-0.25, -0.66), (-0.08, -0.98), (0.09, -0.66), (0.31, -0.92), (0.26, -0.42)]; d.polygon([P(*q) for q in k], fill=blase.BERN); linie(k + k[:1], w=max(1, int(s * 0.08)))
+def _tempel(d, P, linie, s):                                                     # der Tempel im Glanz: Gott wohnt wieder bei seinem Volk
+    for a in range(205, 336, 26): linie([(math.cos(math.radians(a)) * 0.78, -0.12 + math.sin(math.radians(a)) * 0.78), (math.cos(math.radians(a)) * 1.08, -0.12 + math.sin(math.radians(a)) * 1.08)], blase.BERN, max(2, int(s * 0.12)))
+    fr = [(-0.86, 0.90), (-0.86, -0.22), (-0.46, -0.22), (-0.46, -0.62), (0.46, -0.62), (0.46, -0.22), (0.86, -0.22), (0.86, 0.90)]
+    d.polygon([P(*q) for q in fr], fill=HELL); linie(fr + fr[:1], w=max(1, int(s * 0.09)))
+    d.polygon([P(-0.24, 0.90), P(-0.24, -0.06), P(0.24, -0.06), P(0.24, 0.90)], fill=blase.BERN, outline=blase.TINTE)
+    linie([(-0.52, -0.62), (0.52, -0.62)], blase.BERN, max(2, int(s * 0.16))); linie([(-1.0, 0.92), (1.0, 0.92)])
+def _joch(d, P, linie, s):                                                       # das zerbrochene Joch (Jesaja 9,3)
+    lw = max(3, int(s * 0.24)); w2 = max(2, int(s * 0.12))
+    for sg in (-1, 1):
+        linie([(sg * 0.14, -0.30 + 0.0), (sg * 0.50, -0.52), (sg * 1.02, -0.30)], HOLZ, lw)
+        linie([(sg * 0.38, -0.40)] + [(sg * (0.64 + math.cos(math.radians(a)) * 0.27), 0.28 + math.sin(math.radians(a)) * 0.42) for a in range(180, -1, -20)] + [(sg * 0.90, -0.32)], w=w2)
+    for q in ([(0, -0.58), (0, -1.0)], [(-0.2, -0.66), (-0.42, -0.98)], [(0.2, -0.66), (0.42, -0.98)]): linie(q, blase.ROT, w2)
+def _tor(d, P, linie, s):                                                        # das Gefaengnistor steht offen
+    d.polygon([P(-0.95, 0.92), P(-0.95, -0.92), P(0.50, -0.92), P(0.50, 0.92)], fill=(96, 92, 88))
+    d.polygon([P(*q) for q in [(-0.66, 0.92), (-0.66, -0.30)] + _bg(-0.22, -0.30, 0.44, 180, 360, 10) + [(0.22, 0.92)]], fill=blase.BERN)
+    fl = [(0.22, -0.66), (1.05, -0.92), (1.05, 1.0), (0.22, 0.92)]; d.polygon([P(*q) for q in fl], fill=HELL); linie(fl + fl[:1], w=max(1, int(s * 0.09)))
+    for u in (0.25, 0.5, 0.75): x = 0.22 + 0.83 * u; linie([(x, -0.66 - 0.26 * u + 0.06), (x, 0.92 + 0.08 * u - 0.06)], w=max(1, int(s * 0.09)))
+    for i, (x, y) in enumerate(((-0.34, 0.66), (-0.12, 0.40), (-0.30, 0.14))): _kr(d, P, x, y, 0.075, s, blase.TINTE, sy=1.5)
+def _pyramide(d, P, linie, s):                                                   # Aegypten liegt hinter ihnen: Spuren fuehren fort
+    for (x0, x1, yt, c) in ((-1.15, 0.05, -0.62, blase.BERN), (-0.35, 0.60, -0.22, (232, 172, 66))):
+        t = [(x0, 0.55), ((x0 + x1) / 2, yt), (x1, 0.55)]; d.polygon([P(*q) for q in t], fill=c); linie(t + t[:1], w=max(1, int(s * 0.09)))
+    linie([(-1.25, 0.55), (1.25, 0.55)], w=max(1, int(s * 0.09)))
+    for i in range(5): _kr(d, P, 0.10 + i * 0.26, 0.82 - (i % 2) * 0.10, 0.065, s, blase.TINTE, sy=0.8)
+    d.polygon([P(1.28, 0.74), P(1.02, 0.56), P(1.02, 0.94)], fill=blase.TINTE)
+def _pflug(d, P, linie, s):                                                      # Schwerter zu Pflugscharen (Jesaja 2,4)
+    lw = max(2, int(s * 0.17))
+    d.polygon([P(-1.22, -0.98), P(-0.98, -1.04), P(-0.40, 0.02), P(-0.66, 0.14)], fill=GRAU, outline=blase.TINTE)                 # Klinge
+    linie([(-0.92, 0.30), (-0.22, -0.12)], w=lw); linie([(-0.54, 0.10), (-0.36, 0.44)], HOLZ, lw)                              # Parierstange, Griff
+    linie([(-0.20, -0.62), (0.16, -0.62)], blase.ROT, lw); d.polygon([P(0.44, -0.62), P(0.12, -0.86), P(0.12, -0.38)], fill=blase.ROT)   # wird zu
+    linie([(0.00, 0.02), (0.56, 0.26), (1.20, 0.10)], HOLZ, max(3, int(s * 0.22))); linie([(0.50, 0.26), (0.30, -0.26)], HOLZ, lw)                 # Pflugbaum, Sterz
+    d.polygon([P(0.36, 0.32), P(0.92, 0.32), P(0.20, 1.0)], fill=GRAU, outline=blase.TINTE)                                      # Schar
+def _waage(d, P, linie, s):                                                      # Gerechtigkeit
+    lw = max(2, int(s * 0.13)); w2 = max(1, int(s * 0.07))
+    linie([(0, -0.82), (0, 0.80)], w=lw); linie([(-0.45, 0.88), (0.45, 0.88)], w=lw); linie([(-0.95, -0.66), (0.95, -0.66)], w=lw); _kr(d, P, 0, -0.80, 0.12, s, blase.BERN, blase.TINTE, w2)
+    for sg in (-1, 1):
+        linie([(sg * 0.95, -0.66), (sg * 0.58, 0.18)], w=w2); linie([(sg * 0.95, -0.66), (sg * 1.24, 0.18)], w=w2)
+        sc = [(sg * 0.50, 0.18)] + [(sg * 0.91 + math.cos(math.radians(a)) * 0.41 , 0.18 + math.sin(math.radians(a)) * 0.34) for a in range(180, -1, -20)]
+        d.polygon([P(*q) for q in sc], fill=blase.BERN); linie(sc + sc[:1], w=w2)
+def _muenze(d, P, linie, s):                                                     # keine Steuer mehr an den Kaiser
+    _kr(d, P, 0, 0, 0.92, s, GRAU, blase.TINTE, max(2, int(s * 0.12))); _kr(d, P, 0, 0, 0.72, s, None, (110, 112, 120), max(1, int(s * 0.05)))
+    kp = [(-0.10, 0.62), (-0.14, 0.30), (-0.36, 0.22), (-0.26, 0.02), (-0.40, -0.10), (-0.26, -0.20), (-0.22, -0.46), (0.10, -0.60), (0.40, -0.40), (0.44, -0.05), (0.30, 0.25), (0.36, 0.62)]
+    d.polygon([P(*q) for q in kp], fill=(96, 98, 108)); linie(_bg(0.12, -0.30, 0.36, 215, 395, 8), blase.GRUEN, max(1, int(s * 0.10)))
+    linie([(-0.88, 0.88), (0.88, -0.88)], blase.ROT, max(3, int(s * 0.20)))
+def _taube(d, P, linie, s):                                                      # Frieden: die Taube mit dem Oelzweig
+    lw = max(1, int(s * 0.08))
+    k = [(-1.05, 0.30), (-0.55, 0.02), (0.20, -0.02), (0.55, -0.30), (0.80, -0.30), (0.92, -0.12), (0.72, 0.02), (0.50, 0.42), (-0.10, 0.58), (-0.60, 0.40), (-1.10, 0.62)]
+    d.polygon([P(*q) for q in k], fill=HELL); linie(k + k[:1], w=lw)
+    fl = [(-0.30, 0.10), (-0.20, -0.95), (0.25, -0.55), (0.42, 0.06)]; d.polygon([P(*q) for q in fl], fill=(226, 222, 212)); linie(fl + fl[:1], w=lw)
+    d.polygon([P(0.90, -0.20), P(1.12, -0.12), P(0.90, -0.06)], fill=blase.BERN); _kr(d, P, 0.72, -0.20, 0.045, s, blase.TINTE)
+    linie([(1.02, -0.10), (1.25, 0.42)], blase.GRUEN, max(1, int(s * 0.09)))
+    for (x, y) in ((1.20, 0.05), (0.98, 0.30), (1.36, 0.30)): _kr(d, P, x, y, 0.10, s, blase.GRUEN, sy=0.6)
+def _hirte(d, P, linie, s):                                                      # ein Hirte fuer sein Volk (Hesekiel 34,23)
+    lw = max(2, int(s * 0.13))
+    d.polygon([P(-0.62, -0.42), P(-0.98, 0.95), P(-0.22, 0.95)], fill=blase.BERN, outline=blase.TINTE); _kr(d, P, -0.62, -0.62, 0.22, s, (224, 180, 140), blase.TINTE, max(1, int(s * 0.07)))
+    linie([(-0.12, 0.95), (-0.12, -0.55)] + _bg(0.04, -0.55, 0.16, 180, 400, 8), HOLZ, lw)
+    for x in (0.42, 0.90): linie([(x, 0.60), (x, 0.95)], w=lw)
+    for (x, y, r) in ((0.42, 0.42, 0.22), (0.66, 0.34, 0.26), (0.90, 0.44, 0.22), (0.66, 0.54, 0.22)): _kr(d, P, x, y, r, s, HELL, blase.TINTE, max(1, int(s * 0.06)))
+    _kr(d, P, 0.66, 0.44, 0.24, s, HELL); _kr(d, P, 1.12, 0.28, 0.15, s, blase.TINTE, sy=1.15)
+def _quelle(d, P, linie, s):                                                     # lebendiges Wasser: der Krug laeuft ueber
+    lw = max(1, int(s * 0.09))
+    kg = [(-0.30, -0.98), (0.30, -0.98), (0.24, -0.66), (0.62, -0.20), (0.50, 0.38), (0.22, 0.62), (-0.22, 0.62), (-0.50, 0.38), (-0.62, -0.20), (-0.24, -0.66)]
+    for sg in (-1, 1): linie([(sg * 0.22, -0.90), (sg * 0.84, -0.62), (sg * 0.95, 0.02), (sg * 0.60, 0.50)] , BLAUW, max(2, int(s * 0.15)))
+    d.polygon([P(*q) for q in kg], fill=blase.BERN); linie(kg + kg[:1], w=lw); linie([(-0.45, -0.05), (0.45, -0.05)], (150, 90, 20), lw)
+    for y, k in ((0.80, 1.0), (0.98, 0.72)): linie([(-1.05 * k + 0.26 * i * k, y + (0.07 if i % 2 else -0.07)) for i in range(9)], BLAUW, max(2, int(s * 0.12)))
+def _baum(d, P, linie, s):                                                       # jeder unter seinem Weinstock und Feigenbaum (Micha 4,4)
+    linie([(0.30, 0.92), (0.30, -0.10)], HOLZ, max(3, int(s * 0.22)))
+    for (x, y, r) in ((0.30, -0.50, 0.50), (-0.12, -0.30, 0.36), (0.72, -0.30, 0.36), (0.30, -0.16, 0.36)): _kr(d, P, x, y, r, s, blase.GRUEN)
+    for (x, y) in ((0.05, -0.38), (0.52, -0.58), (0.62, -0.18)): _kr(d, P, x, y, 0.08, s, TRAUBE)
+    d.polygon([P(-0.95, 0.92), P(-0.82, 0.28), P(-0.48, 0.28), P(-0.30, 0.66), (P(0.02, 0.70)[0], P(0, 0.92)[1])], fill=blase.BERN, outline=blase.TINTE); _kr(d, P, -0.66, 0.08, 0.20, s, (224, 180, 140), blase.TINTE, max(1, int(s * 0.07)))
+    linie([(-1.15, 0.94), (1.1, 0.94)], w=max(1, int(s * 0.09)))
+def _kronfrage(d, P, linie, s):                                                  # "Ist es dieses Jahr?" – die Krone mit Fragezeichen
+    k = [(-1.05, 0.55), (-1.12, -0.30), (-0.72, 0.08), (-0.42, -0.50), (-0.12, 0.08), (0.28, -0.30), (0.21, 0.55)]; d.polygon([P(*q) for q in k], fill=blase.BERN); linie(k + k[:1], w=max(1, int(s * 0.10)))
+    w = max(2, int(s * 0.2)); c = P(0.80, -0.36); r = 0.34 * s; d.arc((c[0] - r, c[1] - r, c[0] + r, c[1] + r), 180, 90, fill=blase.ROT, width=w); linie([(0.80, -0.02), (0.80, 0.24)], blase.ROT, w)
+    _kr(d, P, 0.80, 0.62, 0.11, s, blase.ROT)
+blase.EXTRA.update(brot=_brot, traube=_traube, rolle=_rolle, zion=_zion, loewe=_loewe, esel=_esel, tempel=_tempel, joch=_joch, tor=_tor, pyramide=_pyramide, pflug=_pflug,
+                   waage=_waage, muenze=_muenze, taube=_taube, hirte=_hirte, quelle=_quelle, baum=_baum, kronfrage=_kronfrage)
+# (Zeit von, bis, Symbol, Form, Seite, Wunschort des Kopfes im Bild) – aufs Wort: celebrating (205) · waiting for someone God has promised (210–212) ·
+# the Messiah (215.8) · set his people free (219) · Egypt (220.9) · thousands ask the same thing: is this the year (224–228) · the fuel (230) · occupied (232.9)
+BL_G = 1.2                                                                         # Groesse der Blasen (Runde 3: 2.2) – bleibt beim Ein-/Ausblenden gleich
+BLASEN = [(203.3, 206.6, "brot", "sprech", "l", (620, 660)), (204.2, 207.6, "traube", "sprech", "r", (1180, 780)), (205.3, 208.6, "harfe", "gedanke", "l", (900, 580)), (206.4, 209.6, "palme", "sprech", "r", (1480, 660)),
+          (208.4, 211.6, "rolle", "gedanke", "l", (430, 760)), (209.6, 212.8, "stern", "gedanke", "r", (1040, 700)), (210.6, 213.8, "zion", "gedanke", "l", (700, 880)), (211.6, 214.6, "stab", "gedanke", "r", (1380, 840)),
+          (212.4, 215.4, "hirte", "gedanke", "l", (560, 610)), (213.4, 216.4, "quelle", "gedanke", "r", (1620, 700)),
+          (214.6, 218.0, "horn", "gedanke", "l", (980, 560)), (215.0, 218.4, "krone", "gedanke", "r", (1260, 660)), (215.8, 219.0, "loewe", "gedanke", "l", (760, 740)), (216.6, 219.8, "esel", "gedanke", "r", (1560, 800)),
+          (217.2, 220.4, "tempel", "gedanke", "l", (1080, 900)),
+          (218.4, 221.6, "kette", "sprech", "r", (1340, 560)), (219.2, 222.4, "joch", "gedanke", "l", (640, 580)), (220.0, 223.2, "tor", "gedanke", "r", (1700, 640)), (220.6, 223.8, "pyramide", "gedanke", "l", (900, 700)),
+          (221.4, 224.6, "meer", "gedanke", "r", (1240, 820)),
+          (223.4, 226.8, "thron", "gedanke", "l", (520, 740)), (224.2, 228.8, "kronfrage", "gedanke", "r", (1500, 720)), (224.8, 229.0, "frage", "gedanke", "l", (760, 600)), (225.4, 229.2, "frage", "gedanke", "r", (1100, 640)),
+          (226.0, 229.4, "kronfrage", "gedanke", "l", (980, 860)), (226.6, 229.6, "frage", "gedanke", "r", (1360, 900)), (227.2, 229.8, "thron", "gedanke", "l", (1240, 520)), (227.6, 229.8, "frage", "gedanke", "l", (330, 620)),
+          (229.9, 232.8, "waage", "gedanke", "l", (640, 720)), (230.5, 233.4, "baum", "gedanke", "r", (1180, 600)), (231.1, 234.0, "taube", "gedanke", "l", (900, 860)), (231.7, 234.5, "muenze", "sprech", "r", (1440, 700)),
+          (232.3, 235.0, "helm", "sprech", "l", (420, 640)), (232.9, 235.4, "pflug", "gedanke", "r", (1040, 740))]
+
+def _blase(o, cam, p3, sym, a, seite, form, gross=BL_G):
+    """Blase mit der Spitze knapp ueber dem Kopfpunkt p3. Die Kachel hat IMMER dieselbe Groesse (nur die Deckkraft blendet) und wird auf
+    Bruchteile eines Bildpunkts genau eingesetzt: sie gleitet mit der Menge mit (kein Springen um ganze Pixel, kein Klemmen am Rand)."""
+    if a <= 0.01: return
+    q = cam.px(p3)
+    if q is None: return
+    im, (ax, ay) = blase._kachel(sym, seite, gross, form); blase.einsetzen(o, im, q[0] - ax / drei.QS, q[1] - 4 - ay / drei.QS, min(1.0, float(a)))
 
 class Zuhause:
-    """Kaiphas zu Hause (Lupe unten links bei "the first reports came from Galilee"): Zimmer mit Tisch, Schriftrolle, Oellampe; ein Bote tritt ein
-    und berichtet, Kaiphas sitzt und dreht den Kopf zu ihm. Eigenes kleines Modell hoch ueber der Stadt (z = 3000), eigenes Licht.
-    z = Zuhause(W); im = z.bild(ta)  (VOR W.bild aufrufen);  Zuhause.zeige(o, im, alpha)  – k04 kann das weiterfuehren (ta laeuft dort weiter).
-    Annahme: Einrichtung frei gestaltet (Steinhaus der Oberstadt, Mosaikboden angedeutet); kein Fund belegt dieses Zimmer."""
+    """Kaiphas zu Hause (Lupe unten links bei "the first reports came from Galilee"): Steinhaus der Oberstadt – Plattenboden, dicke verputzte Mauern,
+    Wandnischen mit Oellampe und Krug, Tisch mit Schriftrolle, Lampenstaender (warmes Punktlicht mit Schatten). Die Tuer geht auf, ein Bote GEHT
+    herein und bleibt vor dem Tisch stehen; Kaiphas sitzt und dreht den Kopf erst zur Tuer, dann zum Boten. Eigenes Modell hoch ueber der Stadt.
+    z = Zuhause(W); im = z.bild(ta)  (VOR W.bild aufrufen);  Zuhause.zeige(o, im, alpha)  – k04 fuehrt das weiter (ta laeuft dort weiter).
+    Annahme: Einrichtung frei gestaltet nach den Haeusern des Herodianischen Viertels (Steinboden, Nischen, niedrige Moebel); kein Fund belegt dieses Zimmer."""
     T0 = 247.5; O = (0.0, 0.0, 3000.0); MITTE = (300, 800); RAD = 205
     def __init__(self, W):
-        from drei import Geo
-        self.W = W; R = self.R = W.R; g = innen.room(5.6, 4.6, 3.0, wall=(0.80, 0.75, 0.64), floor=(0.52, 0.47, 0.40), open_=("s", "e"), pattern=None, door=("n", 4.5))
-        innen.put(g, innen.table(1.5, 0.8, 0.62, col=(0.36, 0.25, 0.15)), 1.9, 2.5, 0, 0); innen.put(g, innen.paper(0.24, 0.46, (0.90, 0.84, 0.66)), 1.9, 2.5, 0.63, 0.3)
-        for dy in (-0.26, 0.26): innen.capsule(g, (1.9 - 0.1, 2.5 + dy, 0.65), (1.9 + 0.1, 2.5 + dy + 0.03, 0.65), 0.03, 0.03, (0.80, 0.72, 0.52))                     # Rollenstaebe
-        innen.put(g, innen.rug(2.6, 1.8, (0.48, 0.20, 0.17)), 2.1, 2.4, 0.0, 0)
-        st = (0.55, 3.9); innen.capsule(g, (*st, 0), (*st, 1.15), 0.05, 0.03, (0.45, 0.33, 0.16)); innen.capsule(g, (*st, 1.15), (*st, 1.21), 0.11, 0.13, (0.55, 0.40, 0.18))      # Lampenstaender
-        innen.capsule(g, (*st, 1.24), (*st, 1.36), 0.035, 0.005, (1.0, 0.78, 0.40), emi=3.0); self.lampe = (st[0] + 0.3, st[1] - 0.3, 1.5)
-        innen.capsule(g, (2.3, 2.3, 0.63), (2.3, 2.3, 0.70), 0.06, 0.07, (0.50, 0.36, 0.18)); innen.capsule(g, (2.3, 2.3, 0.71), (2.3, 2.3, 0.78), 0.02, 0.004, (1.0, 0.78, 0.40), emi=3.0)   # Lampe auf dem Tisch
-        innen.put(g, innen.chair((0.36, 0.25, 0.15)), 1.05, 2.5, 0, 0)
+        I = innen; self.W = W; R = self.R = W.R
+        g = I.raum(5.6, 4.6, 3.0, wand=(0.80, 0.75, 0.64), boden=(0.56, 0.52, 0.46), offen=("s", "e"), tuer=("n", 4.5, 1.0, 2.1), blatt=False,
+                   nischen=[("w", 3.55, 0.5, 1.15, 1.70), ("n", 1.5, 0.6, 1.10, 1.75), ("n", 2.9, 0.5, 1.15, 1.70)])
+        self.angel = g.tuer; self.m_blatt = R.mesh(I.tuer_antik(1.0 - 0.024, 2.1 - 0.045))
+        I.put(g, I.rug(2.7, 1.9, (0.48, 0.20, 0.17)), 2.0, 2.45, 0.0, 0)
+        I.put(g, I.table(1.5, 0.8, 0.62, col=(0.36, 0.25, 0.15)), 1.9, 2.5, 0, 0); I.put(g, I.paper(0.24, 0.46, (0.90, 0.84, 0.66)), 1.9, 2.5, 0.63, 0.3)
+        for dy in (-0.26, 0.26): I.capsule(g, (1.9 - 0.1, 2.5 + dy, 0.65), (1.9 + 0.1, 2.5 + dy + 0.03, 0.65), 0.03, 0.03, (0.80, 0.72, 0.52))                     # Rollenstaebe
+        tl = I.oellampe(); I.put(g, tl, 2.32, 2.24, 0.62, 2.4); I.put(g, I.becher(), 1.62, 2.76, 0.62)
+        I.put(g, I.chair((0.36, 0.25, 0.15)), 1.05, 2.5, 0, 0)
+        st = I.lampenstaender(1.30); I.put(g, st, 0.62, 3.95); self.lampe = (0.62 + st.flamme[0], 3.95, st.flamme[2])
+        nl = I.oellampe(); n0, n1, n2 = g.nischen; I.put(g, nl, n0[0], n0[1], n0[2], 0.0); self.l_n = (n0[0] + 0.08, n0[1], n0[2] + 0.06)
+        I.put(g, I.krug(0.36), n1[0], n1[1] - 0.02, n1[2]); I.put(g, I.schale(0.13, "feigen"), n2[0], n2[1] - 0.02, n2[2]); self.l_t = (2.32, 2.24, 0.70)
+        I.put(g, I.tisch_niedrig(0.7, 0.36), 4.75, 1.15); I.put(g, I.krug(0.34), 4.75, 1.22, 0.36); I.put(g, I.schale(0.15, "trauben"), 4.62, 0.98, 0.36)
+        I.put(g, I.crate(0.9, 0.45, 0.42, (0.40, 0.29, 0.17)), 0.55, 1.0, 0, math.pi / 2)                                                                    # Truhe an der Westwand
         self.m_raum = R.mesh(g); self._k = {}
-        self.bote = KG.Geher(W, lambda ph: KG.gewandfigur(1.70, (0.58, 0.47, 0.34), kopf=(0.72, 0.64, 0.50), guertel=(0.30, 0.22, 0.15), walk=ph), n=10,
-                             steh=KG.gewandfigur(1.70, (0.58, 0.47, 0.34), kopf=(0.72, 0.64, 0.50), guertel=(0.30, 0.22, 0.15), arms=((0.9, 1.1), (0.25, 0.5)), nod=0.12))
-        self.weg = np.array([(4.5, 5.3), (4.5, 4.0), (3.9, 3.0), (3.25, 2.62)])
+        kl = dict(kopf=(0.62, 0.52, 0.38), kopfart="tuch", guertel=(0.30, 0.22, 0.15), ueberwurf=(0.46, 0.36, 0.26), sandalen=(0.30, 0.20, 0.13))
+        self.bote = KG.Geher(W, lambda ph: KG.gewandfigur(1.70, (0.62, 0.52, 0.40), walk=ph, **kl), n=12,
+                             steh=KG.gewandfigur(1.70, (0.62, 0.52, 0.40), arms=((0.9, 1.1), (0.25, 0.5)), nod=0.14, **kl))
+        self.weg = np.array([(4.5, 5.7), (4.5, 4.1), (4.2, 3.15), (3.3, 2.62)])
     def _kaiphas(self, turn):
-        k = round(turn / 0.15)
-        if k not in self._k: self._k[k] = self.R.mesh(KG.kaiphas_figur(nod=0.05, turn=k * 0.15, sitz=0.46))
+        k = int(round(turn / 0.025))
+        if k not in self._k: self._k[k] = self.R.mesh(KG.kaiphas_figur(nod=0.05, turn=k * 0.025, sitz=0.46))
         return self._k[k]
     def bild(self, ta):
-        R = self.R; O = self.O; u = ta - self.T0; env, li = dict(R.env), list(R.lights)
-        R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.95, 0.80, 0.60), skyCol=(0.30, 0.27, 0.25), gndCol=(0.16, 0.13, 0.11), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
-        cam = drei.Cam((O[0] + 2.75, O[1] + 2.9, O[2] + 0.95), 8.4, 322, 16, 30); R.begin(cam, fog=0.0)
-        R.draw(self.m_raum, M=innen.tr(*O))
-        s = 1.25 * max(0.0, u - 0.2); q, w = KG.auf_weg(self.weg, s); L = 1.3 + 1.25 + 0.75; da = s >= L - 0.02                    # Bote: tritt ein, bleibt vor dem Tisch stehen
+        R = self.R; O = self.O; I = innen; u = ta - self.T0; env, li = dict(R.env), list(R.lights); wo = lambda p: (O[0] + p[0], O[1] + p[1], O[2] + p[2])
+        R.env = dict(sunDir=(0.45, -0.55, 0.70), sunCol=(0.50, 0.44, 0.36), skyCol=(0.25, 0.23, 0.22), gndCol=(0.13, 0.11, 0.09), fogCol=(0.030, 0.034, 0.050), zenith=(0.030, 0.034, 0.050), stars=0.0)
+        cam = drei.Cam((O[0] + 2.75, O[1] + 2.75, O[2] + 0.95), 7.9, 322, 15, 30)
+        Lw = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.weg, axis=0), axis=1))]); L = float(Lw[-1])
+        s = 1.25 * max(0.0, u - 0.45); s = min(s, L); q, w = KG.auf_weg(self.weg, s); da = s >= L - 0.02                           # Bote: tritt ein, bleibt vor dem Tisch stehen
         if da: w = math.atan2(2.5 - q[1], 1.2 - q[0])
-        self.bote.draw(O[0] + q[0], O[1] + q[1], O[2], w, s, stehend=da)
-        tn = -0.75 * ease(ramp(u, 0.5, 1.5)) * (1 - 0.6 * ease(ramp(s, L - 1.2, L)))                                               # Kopf erst zur Tuer, dann zum Boten vor dem Tisch
-        R.draw(self._kaiphas(tn), M=innen.place(O[0] + 1.05, O[1] + 2.5, O[2], 0.0))
-        a = R.end(None, bloom=0.3, thr=1.0, vig=0.0); R.env, R.lights = env, li; h, w_ = a.shape[:2]; x0 = (w_ - h) // 2
+        elif s > L - 0.8: w0 = math.atan2(2.5 - q[1], 1.2 - q[0]); k_ = ease((s - (L - 0.8)) / 0.8); w = w + ((w0 - w + math.pi) % (2 * math.pi) - math.pi) * k_
+        auf = 1.85 * ease(ramp(u, 0.0, 0.7)); ax, ay, aw = self.angel; Mb = I.place(O[0] + ax, O[1] + ay, O[2] + 0.03, aw - auf)   # Tuer schwingt nach innen auf
+        tn = 0.62 * ease(ramp(u, 0.25, 1.1)) * (1 - 0.72 * ease(ramp(s, L - 1.6, L)))                                              # Kopf erst zur Tuer, dann zum Boten vor dem Tisch
+        mk = self._kaiphas(tn); Mk = I.place(O[0] + 1.05, O[1] + 2.5, O[2], 0.0)
+        R.lights = [I.oellicht(wo(self.lampe), ta, 1.5, 9.0), I.oellicht(wo(self.l_t), ta, 0.8, 4.5, nr=1), I.oellicht(wo(self.l_n), ta, 0.7, 4.0, nr=2)]
+        R.shadow(R.lights[0][0], [(self.m_raum, I.tr(*O)), (mk, Mk)], soft=0.06); R.begin(cam, fog=0.0, innen=True)
+        R.draw(self.m_raum, M=I.tr(*O)); R.draw(self.m_blatt, M=Mb)
+        self.bote.draw(O[0] + q[0], O[1] + q[1], O[2], w, s, stehend=da); R.draw(mk, M=Mk)
+        a = R.end(None, bloom=0.45, thr=1.0, vig=0.0); R.shadow(None); R.env, R.lights = env, li; h, w_ = a.shape[:2]; x0 = (w_ - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
     @classmethod
     def zeige(cls, o, im, alpha):
@@ -140,19 +287,22 @@ class Szene:
         for a_, b_ in [(NO, NW), (NW, stadt.SW), (stadt.SO, NO)]:
             Rk, L = kante(a_, b_); rg.append(np.array([[*Rk.P(x, B + 0.5), HOF + HS + 2.6] for x in (B, L - B)]))
         self.heim = Zuhause(Wt); self._med = None
-        self.bl = []; rr = np.random.default_rng(11); V = S.volk[rr.choice(len(S.volk), min(len(S.volk), 3500), replace=False)]; besetzt = []
-        for (b0, b1, sym, seite, ziel) in BLASEN:                                             # je Blase ein Mensch, der zur Bildmitte der Fahrt passt
+        self.bl = []; rr = np.random.default_rng(11); V = S.volk[rr.choice(len(S.volk), min(len(S.volk), 6000), replace=False)]; besetzt = []
+        V = V[[Wt.im_hof(x, y) for x, y in V]]
+        for (b0, b1, sym, form, seite, ziel) in BLASEN:                                       # je Blase EIN Mensch der Menge, nah an der Kamera, der die ganze Zeit im Bild bleibt
             cm = self.kamera((b0 + b1) / 2); c0, c1 = self.kamera(b0), self.kamera(b1); best = None
             dd = np.linalg.norm(np.c_[V, np.full(len(V), HOF + 1.8)] - cm.eye, axis=1)
-            for i in np.where((dd > 55) & (dd < 150))[0]:
+            for i in np.where((dd > 52) & (dd < 135))[0]:
+                if i in besetzt: continue
                 p3 = (V[i, 0], V[i, 1], HOF + 1.95); q = cm.px(p3)
-                if q is None or i in besetzt: continue
+                if q is None: continue
                 e = math.hypot(q[0] - ziel[0], q[1] - ziel[1])
                 if best is None or e < best[0]:
                     qa, qb = c0.px(p3), c1.px(p3)
-                    if qa is None or qb is None or not all(60 < z_[0] < 1860 and 230 < z_[1] < 1040 for z_ in (qa, qb)): continue
+                    if qa is None or qb is None or not all(90 < z_[0] < 1830 and 330 < z_[1] < 1050 for z_ in (qa, qb)): continue
                     best = (e, i, p3)
-            if best: besetzt.append(best[1]); self.bl.append((b0, b1, best[2], sym, seite))
+            if best: besetzt.append(best[1]); self.bl.append((b0, b1, best[2], sym, form, seite))
+        self.denker = KG.Punkte(Wt, len(self.bl), figur=True)
         Rs, Ls = kante(stadt.SW, stadt.SO); rg.append(np.array([[*Rs.P(x, 38.7), HOF + 15.9] for x in (17, Ls - 17)])); self.l_ring = R.lines(rg)
 
     def medaillons(self):
@@ -160,8 +310,8 @@ class Szene:
         if self._med is None:
             R = self.R; env = dict(R.env); self._med = []; O = (40.0, 0.0, 3000.0)
             wand = innen.room(3.0, 2.0, 3.0, wall=(0.55, 0.52, 0.47), floor=(0.40, 0.37, 0.33), open_=("s", "e", "w"), pattern=None); mw = R.mesh(wand)
-            for (h, bart, haut, turn) in ((1.70, (0.62, 0.60, 0.58), None, 0.25), (1.78, (0.20, 0.16, 0.13), None, -0.2), (1.66, (0.40, 0.30, 0.22), None, 0.1)):
-                f = KG.gewandfigur(h, (0.93, 0.92, 0.86), kopf=(0.95, 0.94, 0.90), bart=bart, guertel=(0.30, 0.40, 0.58), turn=turn, arms=((0.05, 0.35), (0.05, 0.35))); m = R.mesh(f)
+            for (h, bart, haut, turn) in ((1.70, (0.66, 0.64, 0.62), (0.30, 0.40, 0.58), 0.25), (1.78, (0.20, 0.16, 0.13), (0.56, 0.24, 0.20), -0.2), (1.66, (0.42, 0.31, 0.22), (0.26, 0.44, 0.36), 0.1)):
+                f = KG.kaiphas_figur(nod=0.0, turn=turn, bart=bart, guertel=haut, saum=haut); h = 1.74; m = R.mesh(f)
                 R.env = dict(sunDir=(0.35, -0.75, 0.55), sunCol=(1.05, 0.95, 0.82), skyCol=(0.34, 0.33, 0.34), gndCol=(0.16, 0.14, 0.13), fogCol=(0.04, 0.05, 0.08), zenith=(0.04, 0.05, 0.08), stars=0.0)
                 R.begin(drei.Cam((O[0] + 1.5, O[1] + 1.2, O[2] + h * 0.84), 2.3, 8, 2, 24), fog=0.0); R.draw(mw, M=innen.tr(*O)); R.draw(m, M=innen.place(O[0] + 1.5, O[1] + 1.2, O[2], -math.pi / 2))
                 a = R.end(None, bloom=0.2, thr=1.0, vig=0.0); hh, ww = a.shape[:2]; x0 = (ww - hh) // 2; self._med.append(Image.fromarray(a[:, x0:x0 + hh].copy()))
@@ -174,7 +324,7 @@ class Szene:
         return KG.fahrt([(164.5, (-682, -372, 46, 400, 322, 40, 36)), (166.6, (kz[0] - 190, kz[1] - 90, kz[2] + 10, 380, 331, 34, 36)), (169.2, (*kz, 250, 341, 31, 36)), (172.6, (40, 70, 46, 600, 350, 37, 36)), (181.6, (40, 76, 46, 620, 356, 38, 36)),
                          (190.6, (40, 10, 42, 640, 415, 50, 36)), (195.8, (40, 0, 42, 600, 432, 52, 36)), (198.8, (*T.P(60, -125), HOF, 270, 440, 30, 37)),
                          (201.5, KG.blick(au(-95, -125, 48), 443, 15, fov=38)), (214.0, KG.blick(au(-40, -125, 38), 444, 12, fov=38)), (228.5, KG.blick(au(25, -125, 38), 444, 12, fov=38)),
-                         (237.6, KG.blick(au(45, -125, 42), 442, 13, fov=38)), (240.6, (60, -40, 50, 330, 404, 24, 36)), (243.6, (0, 500, 40, 1500, 364, 16, 34)), (249.2, (0, 560, 40, 1650, 360, 18, 34))], ta)
+                         (237.6, KG.blick(au(45, -125, 42), 442, 13, fov=38)), (240.9, (60, -40, 50, 330, 404, 24, 36)), (243.8, (0, 500, 40, 1500, 364, 16, 34)), (249.2, (0, 560, 40, 1650, 360, 18, 34))], ta)
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp
@@ -203,6 +353,8 @@ class Szene:
             hell(1.0); self.blau.draw([self.nord], 30.0 * a * (1 + 0.12 * math.sin(ta * 5)), KG.BLAU, emis=2.0)
             R.line(self.l_blau, KG.BLAU, 3.0, 0.8 * a, emis=3.0, depth="vorn", vor=0.3)
         R.line(self.l_ring, ROT, 3.0, 0.9 * pulse(ta, 191.2, 196.6, 0.6, 0.8), emis=2.4, depth="vorn", vor=0.01)
+        akt = [(pulse(ta, b0, b1, 0.35, 0.45), p) for (b0, b1, p, *_r) in self.bl if b0 < ta < b1]                                  # wer gerade denkt/spricht, leuchtet bernsteinfarben (Blase gehoert zu IHM)
+        if akt: hell(1.0); self.denker.draw([(p[0], p[1], HOF + 0.02) for _, p in akt], [1.5 * (0.9 + 0.1 * a_) for a_, _ in akt], BERN, emis=2.6, alpha=1.0)
         hell(dk); Wt.schluss(cam, t)
 
         o = Overlay(cam); kk = (kp[0], kp[1], kp[2] + 2.0)
@@ -236,7 +388,7 @@ class Szene:
                 o.text((X(36), yy + 24), "AD 18 – 36  ·  18 YEARS", "Inter-Bold.otf", 26, AMBER, b * ramp(g_, 0.9, 1.0), "r", 1.0, shadow=False)
                 c = a * ramp(ta, 187.5, 187.9); o.line([(X(30), yy - 24), (X(30), ya)], TEXT, 2.0, c); o.text((X(30), yy - 54), "NOW · AD 30", "Inter-Bold.otf", 22, TEXT, c, "m", 1.5, shadow=False)
             o.text((x0 - 30, ya + 56), "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE  ·  FIGURES: NO PORTRAITS SURVIVE", "Inter-Medium.otf", 18, TEXT_DIM, a * 0.85, "l", 2.0, shadow=False)
-        blase.wechsel(o, cam, ta, self.bl, gross=2.2)
+        for (b0, b1, p, sym, form, seite) in self.bl: _blase(o, cam, p, sym, pulse(ta, b0, b1, 0.35, 0.45), seite, form)
         KG.tafel(o, "MESSIAH", "Hebrew mashiach – “the anointed one”", pulse(ta, 214.9, 221.6, 0.35, 0.6))
         # drei Zutaten, aufs Wort
         KG.schild(o, (self.sold_o[0], self.sold_o[1], self.sold_o[2] + 2), "OCCUPATION", pulse(ta, 232.7, 239.2, 0.25, 0.6), dx=-150, dy=-120, size=32, fill=RED)

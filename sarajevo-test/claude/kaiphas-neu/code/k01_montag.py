@@ -65,12 +65,12 @@ class Szene:
         GA = np.concatenate(self.gassen)
         v = S.volk; d = np.hypot(v[:, 0] - c[0], v[:, 1] - c[1]); P0 = v[d <= RN][:, :2]
         r = np.random.default_rng(31); pts = [q for q in P0 if np.hypot(*(GA - q).T).min() > 0.62]
-        n_ziel = 1150; versuche = 0
+        n_ziel = len(pts) + 1000; versuche = 0; cf = p + vor * 6.0
         while len(pts) < n_ziel and versuche < 60000:                                                                                 # auffuellen: dicht, aber keiner im andern (0,58 m) und keiner in der Gasse
-            versuche += 1; w = r.uniform(0, 6.283); rr = 23.0 * math.sqrt(r.random()); q = c + np.array([math.cos(w), math.sin(w)]) * rr
-            if np.hypot(*(GA - q).T).min() < 0.62: continue
+            versuche += 1; w = r.uniform(0, 6.283); rr = 17.0 * math.sqrt(r.random()); q = cf + np.array([math.cos(w), math.sin(w)]) * rr
+            if np.hypot(*(GA - q).T).min() < 0.50: continue
             A = np.array(pts)
-            if len(A) and np.hypot(A[:, 0] - q[0], A[:, 1] - q[1]).min() < 0.58: continue
+            if len(A) and np.hypot(A[:, 0] - q[0], A[:, 1] - q[1]).min() < 0.50: continue
             pts.append(q)
         pts = np.array(pts); F = [KG.pilger_figur(i, h=1.58 + 0.035 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [KG.pilger_figur(i + 1, h=1.70, frau=(i == 1), nod=0.15) for i in range(2)]
         g = Geo(); wt = math.atan2(vor[1], vor[0])
@@ -86,7 +86,7 @@ class Szene:
     def gedraenge_lupe(self, t, ein):
         import innen
         R = self.R; Wt = self.W; p = self.gd
-        lc = KG.lupencam(p, self.gd_az - 3.0 * ein + 0.25 * t, 15.0, 12.5, 1.25, 26.0)
+        lc = KG.lupencam(p, self.gd_az - 3.0 * ein + 0.25 * t, 14.0, 11.0, 1.2, 26.0)
         def extra(hell):
             hell(1.45); R.draw(self.m_gdf)
             for (gi, s0, ri, k, ph) in self.gl:
@@ -148,7 +148,7 @@ class Szene:
         kp = self.kp; kz = (kp[0], kp[1], kp[2] + 2); au = (kp[0], kp[1], kp[2] + 1.72); K0 = (-40, -60, 40, 1250, 316, 12, 32)
         if ta < 10.0: return campath([(0.0, K0), (14.0, (-20, -50, 42, 700, 312, 16, 33))], ta)           # Einstieg; ab 6,2 liegt die Landkarte darueber
         if ta < 36.4:                                                                                      # EINE Fahrt: Einstiegsbild – schnell nach vorn – im Bogen um ihn – in seine Augen – Blick ueber die Daecher – hinauf
-            return KG.fahrt([(10.0, K0), (14.7, K0), (18.2, (*kz, 330, 292, 24, 34)), (21.2, (*kz, 170, 215, 30, 36)), (24.2, (*kz, 80, 128, 42, 36)),
+            return KG.fahrt([(10.0, K0), (14.7, K0), (18.2, (*kz, 330, 292, 31, 34)), (21.2, (*kz, 170, 215, 33, 36)), (24.2, (*kz, 80, 128, 42, 36)),
                              (25.8, KG.blick((au[0], au[1], au[2] + 12), 112, 14, fov=38)), (27.1, KG.blick(au, 104, -19, fov=40)),
                              (29.6, KG.blick(au, 82, -21, fov=40)), (32.2, KG.blick(au, 58, -19, fov=40)), (34.8, KG.blick(au, 44, -15, fov=39)), (36.4, KG.blick(au, 38, -10, fov=38)), (38.0, KG.blick(au, 36, -8, fov=38))], ta)
         if ta < 45.0:                                                                                      # aus seinen Augen hinauf in die Uebersicht (gerade Bahn nach Suedosten, ueber die Osthalle)
