@@ -361,7 +361,7 @@ class Szene:
     # -------------------------------------------------------------------------------------------- Bilder
     def figuren(self, ta, hell, heller=1.0, cam=None, lupe=False):
         R = self.R; hell(heller); P = innen.place; L = self.leute(ta); jx = L[0]
-        d = 0.0 if cam is None else float(np.linalg.norm(cam.eye - np.array(jx[2:5]))); klotz = (not lupe) and ta > T_RAFF0 and (self.raffer(ta) or d > 150.0)
+        d = 0.0 if cam is None else float(np.linalg.norm(cam.eye - np.array(jx[2:5]))); klotz = (not lupe) and ta > T_RAFF0 and (self.raffer(ta) or d > 150.0 or ta >= T_RAFF3)
         if klotz:
             self.p_k.draw([(q[2], q[3], q[4]) for q in L], 1.12, np.array([K17.ROT_K if q[0].startswith("rom") else q[8] for q in L]), emis=1.0)
         else:
@@ -386,7 +386,7 @@ class Szene:
             self.p_s2.draw(k.sold[[3, 5]], 1.12, K17.ROT_K, emis=1.0)
 
     def welt(self, cam, ta, t, **kw):
-        return self.W.bild(cam, t, sonne=sonne(ta), volk=False, kaiphas=False, wege=float(ease(ramp(ta, 1251.5, 1256.5))) or False, himmel_=True, **kw)
+        return self.W.bild(cam, ta - K17.A0, sonne=sonne(ta), volk=False, kaiphas=False, wege=float(ease(ramp(ta, 1251.5, 1256.5))) or False, himmel_=True, **kw)
 
     def bild_haupt(self, cam, ta, t):
         R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.1, cam)
@@ -406,7 +406,7 @@ class Szene:
         if ka > 0:
             for l_ in self.l_kirche: R.line(l_, BERN, 2.4, 0.75 * ka, emis=1.3, to=ease(ramp(ta, 1266.0, 1268.2)), dash=0.0, depth="vorn", vor=0.02)
         # Marken aus der Ferne: Blau im Ring der roten (Groesse wie in k15)
-        d = float(np.linalg.norm(cam.eye - np.array([x, y, z]))); gr = float(np.clip(d / 150.0, 0.5, 4.0)) * float(np.clip((d - 55.0) / 45.0, 0, 1))
+        d = float(np.linalg.norm(cam.eye - np.array([x, y, z]))); gr = float(np.clip(d / 150.0, 0.5, 4.0)) * float(np.clip((d - 55.0) / 45.0, 0, 1)) * (1.0 - ramp(ta, T_AN + 0.4, T_AN + 2.2))
         if gr > 0.01:
             q = (x, y, z + 2.5); rm = ramp(ta, A0 + 0.4, A0 + 1.6) * float(np.clip((d - 90.0) / 60.0, 0, 1))
             Pm = [(p[2], p[3], p[4] + 1.9) for p in L[1:5]] if rm > 0 else []
@@ -414,7 +414,7 @@ class Szene:
             if Pm: self.p_m.draw(Pm, 0.36 * gr * rm, (0.85, 0.16, 0.10), emis=0.5, alpha=0.35)
             R.ctx.depth_func = "<"; self.p_b.draw([q], 0.9 * gr, KG.BLAU, emis=1.1)
             if Pm: self.p_m.draw(Pm, 0.36 * gr * rm, (0.85, 0.16, 0.10), emis=0.8)
-        e = ramp(ta, 1255.0, 1270.0); self.W.schluss(cam, t, 0.25 + 0.17 * e)                                  # Nachbearbeitung gleitet auf die Werte von k17
+        e = ramp(ta, 1255.0, 1270.0); self.W.schluss(cam, t + K15.A1 - K15.A0, 0.25 + 0.17 * e)                                  # Nachbearbeitung gleitet auf die Werte von k17
         return R.end(None, bloom=0.6 - 0.1 * e, thr=0.95 + 0.05 * e, vig=0.38 - 0.03 * e)
 
     def lupe_ziel(self, ta):

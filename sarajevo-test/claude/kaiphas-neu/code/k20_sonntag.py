@@ -264,7 +264,7 @@ class Szene:
         fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
         self.keys1 = [(A0, k0), (1465.5, k0), g(1469.0, fp(1469.6), 1.2, 24.0, 236, 12.0), g(1471.8, fp(1472.2), 1.2, 18.0, 238, 11.0), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 234, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
-                      g(1479.0, T2.P(8.0, -12.0), 1.0, 42.0, 232, 30), g(1481.6, (-590, -250), 0.0, 330.0, 182, 23), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
+                      g(1479.0, T2.P(4.0, -4.0), 1.0, 46.0, 240, 32), g(1481.8, (-588, -200), 0.0, 620.0, 186, 36), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
                       g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
                       (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
                       (1513.9, (PA[0], PA[1], HOF + 1.6, 37.0, azK + 35, 17.0, 36.0)), (1519.6, (PA[0], PA[1], HOF + 1.5, 22.0, azK + 60, 13.0, 36.0)), (1522.5, (PA[0], PA[1], HOF + 1.5, 32.0, azK + 68, 19.0, 36.0)),
@@ -335,7 +335,7 @@ class Szene:
         T2 = self.T2; zg = self.zg; aus = 1.0 - innen_a
         # ---- Uhr / Kalender
         au = 1.0 - ramp(ta, 1489.6, 1490.6)
-        KG.uhr(o, 7, au, zusatz="BEFORE DAWN" if ta < 1469.2 else ("SUNRISE" if ta < 1477.0 else "EARLY MORNING"))
+        KG.uhr(o, 7, au, zusatz="BEFORE DAWN" if ta < 1469.2 else ("SUNRISE" if ta < 1477.0 else "MORNING"))
         a7 = ramp(ta, T_7W - 0.3, T_7W + 0.2) * (1.0 - ramp(ta, 1546.5, 1547.5))
         if a7 > 0:
             x1 = 1920 - 44; x0 = x1 - 470; y0 = 42; o.plate((x0, y0, x1, y0 + 112), 0.88 * a7)
@@ -379,11 +379,11 @@ class Szene:
                 o.text((X0 + 36, Y0 + 26), "A LETTER · ≈ AD 55", "Inter-Bold.otf", 30, AMBER, al, "l", 2.0, shadow=False)
                 o.text((X0 + 38, Y0 + 70), "PAUL TO THE CHURCH IN CORINTH · 1 CORINTHIANS 15:3–7", "Inter-Medium.otf", 16, TEXT_DIM, al, "l", 1.0, shadow=False)
                 o.line([(X0 + 36, Y0 + 104), (X1 - 36, Y0 + 104)], TEXT_DIM, 1.2, 0.5 * al)
-                aw = al * ramp(ta, 1496.9, 1497.6); o.text((X0 + 38, Y0 + 122), "“… HE APPEARED TO”", "Inter-Medium.otf", 19, TEXT_DIM, aw, "l", 2.0, shadow=False)
+                aw = al * ramp(ta, 1495.6, 1496.2); o.text((X0 + 38, Y0 + 122), "“… HE APPEARED TO”", "Inter-Medium.otf", 19, TEXT_DIM, aw, "l", 2.0, shadow=False)
                 hp = ramp(ta, 1498.6, 1499.2); h5 = ramp(ta, 1500.2, 1500.8)
                 Z = [("CEPHAS (PETER)", hp, KG.BLAU_T), ("THE TWELVE", 0.0, None), ("MORE THAN 500 AT ONCE", h5, KG.BLAU_T), ("JAMES", 0.0, None), ("ALL THE APOSTLES", 0.0, None)]; y = Y0 + 162
                 for i, (s, h_, col) in enumerate(Z):
-                    c = KG._mix(TEXT_DIM, col, h_) if col else TEXT_DIM; o.text((X0 + 60, y), s, "Inter-Bold.otf", 27 if h_ > 0.5 else 25, c, aw * ramp(ta, 1497.0 + 0.12 * i, 1497.5 + 0.12 * i), "l", 1.5, shadow=False)
+                    c = KG._mix(TEXT_DIM, col, h_) if col else TEXT_DIM; o.text((X0 + 60, y), s, "Inter-Bold.otf", 27 if h_ > 0.5 else 25, c, aw * ramp(ta, 1496.3 + 0.15 * i, 1496.8 + 0.15 * i), "l", 1.5, shadow=False)
                     if col: o.dot((X0 + 42, y + 15), 5.5, col, aw * h_)
                     y += 46
                     if i == 2:

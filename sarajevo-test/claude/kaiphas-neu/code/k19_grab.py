@@ -11,7 +11,8 @@ WUERDE: die Abnahme wird nicht gezeigt (die Kamera ist waehrenddessen am Palast)
 ANNAHMEN:
   - Golgatha/Grab an der Stelle der Grabeskirche (Modell stadt.golgatha); Praetorium = Palast des Herodes; Weg dorthin durch das Gennath-Tor.
     Die "350 m" nennt der Sprecher; der gezeichnete Weg im Modell ist laenger (Linie: "route assumed").
-  - Form der Kreuze (T mit Tafel), Zahl und Stand der Zuschauer, der Wachen und der Helfer (Markus nennt nur Joseph; Joh 19,39 dazu Nikodemus).
+  - Kreuze, Soldaten, Centurio, Frauen, Vorbeigehende: Netze und Orte aus k17/k18 importiert (Anschluss). Joseph tritt aus der Gruppe am
+    Strassenrand. Zahl und Stand der Helfer (Markus nennt nur Joseph; Joh 19,39 dazu Nikodemus).
   - Das Grab: Eingang 1,1 x 1,6 m (im Stadtmodell 1,25 m hoch; hier ein eigenes Portal davor), Rollstein 1,9 m, laeuft in einer Rinne. Der im
     Stadtmodell flach liegende Stein ist von einer Felsbank ueberdeckt. Bahre und zwei Traeger frei gestaltet.
   - Die zwei Frauen sitzen auf einer niedrigen Gartenmauer gegenueber dem Eingang (Mt 27,61: "sassen dem Grab gegenueber").
@@ -29,19 +30,20 @@ import innen
 import k_gemein as KG
 import k15_urteil as K15            # pilatus(), soldat()
 import k07_abend as K7              # _raum(): Zimmer des Kaiphas
-import k17_golgatha as K17          # _kreuze(): dieselben Kreuze wie k17
+import k17_golgatha as K17          # die ganze Aufstellung auf Golgatha (Kreuze, Soldaten, Frauen, Vorbeigehende) wie k17/k18
+import k18_vorhang as K18           # SONNE (3 PM), _centurio()
 
 A0, A1 = 1401.7, 1464.75     # TONSPUR (quellen/wortzeiten-900-1777s.json): "It took six hours" 1401,9 – "…stayed shut this year too"; = Ende k18 / Anfang k20
 BERN = (1.0, 0.72, 0.27); HELL = (1.0, 0.88, 0.62); FELS = np.array([0.72, 0.67, 0.57]); LEINEN = (0.93, 0.91, 0.84)
 GX, GY = stadt.GOLGATHA; TX, TY = GX - 40.0, GY + 16.0; FA, TW = 0.35, 0.30          # Fels und Grab wie stadt.golgatha()
 NACHT_HELL = 2.1                                                                      # die Sabbatnacht im Bild aufgehellt; am Schluss wieder 1.0 (wie k20)
-SONNE_A, SONNE_E = (238.0, 38.0), (100.0, -9.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
+SONNE_A, SONNE_E = K18.SONNE, (100.0, -9.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
 
 # Freitag: (Zeit, az, el) von 3 PM bis nach dem Untergang (1447,0); dann der Sabbat als Tagesbruchteil u (KG.sonnenstand); am Schluss weich auf SONNE_E
-S_KEYS = [(A0, 238.0, 38.0), (1431.0, 247.0, 27.0), (1440.0, 255.5, 16.5), (1443.5, 260.5, 10.0), (1445.5, 265.0, 4.6), (1447.0, 269.0, 0.6), (1448.6, 273.0, -4.0), (1450.6, 279.4, -9.4)]
+S_KEYS = [(A0, *SONNE_A), (1431.0, 254.0, 27.0), (1440.0, 261.0, 15.5), (1443.5, 264.5, 9.5), (1445.5, 267.0, 4.6), (1447.0, 269.0, 0.6), (1448.6, 273.0, -4.0), (1450.6, 279.4, -9.4)]
 U_KEYS = [(1450.6, 0.776), (1452.6, 0.90), (1455.4, 1.25), (1459.4, 1.75), (1461.2, 1.86)]
 def sonne(ta):
-    """Sonnenstand (az, el). Anfang (238, 38) = 3 PM wie k18; Untergang im Westen bei 1447,0; Sabbat = ein Tageslauf; Ende (100, -9) wie k20:
+    """Sonnenstand (az, el). Anfang = k18.SONNE (246, 39) = 3 PM; Untergang im Westen bei 1447,0; Sabbat = ein Tageslauf; Ende (100, -9) wie k20:
     Nacht kurz vor der Daemmerung, der Vollmond (gegenueber der Sonne) tief im Westen (az 280, 9 Grad hoch)."""
     def roh(x):
         if x <= 1450.6: return np.array([np.interp(x, [k[0] for k in S_KEYS], [k[i] for k in S_KEYS]) for i in (1, 2)])
@@ -111,6 +113,9 @@ class Szene:
         self.K_18_19 = (GX, GY, zf + 3.0, 150.0, 200.0, 32.0, 36.0); self.K_19_20 = (TX, TY, zg + 2.0, 70.0, 250.0, 24.0, 36.0)
         self.zp = float(G.zplatz); self.PT = (stadt.PALAST[2] + 5.0, stadt.PALAST_TERRASSE[1])
         self.h = lambda x, y: float(G.h(x, y))
+        orig = KG.Welt; KG.Welt = lambda: Wt                                                      # k17 auf DERSELBEN Welt (wie k18): Aufstellung auf Golgatha
+        try: self.k17 = K17.Szene()
+        finally: KG.Welt = orig
         self._wege(); self._figuren(); self._kulisse(); self._saal(); self._zimmer(); self._kamera()
         self.p_m = KG.Punkte(Wt, 4)
 
@@ -123,8 +128,9 @@ class Szene:
 
     def _wege(self):
         P = self.gr.P; W_ = lambda L, n=2: KG.weg(KG.glatt(np.array(L, float), n), 0.2)[0]
-        self.J0 = (GX + 14.0, GY - 10.0); self.J1 = (GX + 16.4, GY - 11.2)
-        route = [self.J1, (-512, 44), (-497, 36), (-470, -60), (-440, -146), (-436, -168), (-452, -196), (-500, -246), (-548, -292), (-566, -309), (-600, -309)]
+        k = self.k17; zm = k.sp_ziel[:, :2].mean(0); d = np.array([math.cos(k.sp_blick), math.sin(k.sp_blick)]); nr = np.array([-d[1], d[0]])   # Joseph steht bei den sieben am Strassenrand (k17)
+        self.J0 = tuple(zm + d * 3.4 + nr * 0.6); self.J1 = tuple(zm + d * 1.2 - nr * 4.6)
+        route = [self.J1, tuple(zm - d * 1.5 - nr * 9.0), (-490, 12), (-470, -60), (-440, -146), (-436, -168), (-452, -196), (-500, -246), (-548, -292), (-566, -309), (-600, -309)]
         self.route = KG.weg(KG.glatt(np.array(route, float), 2), 1.0)[0]; self.L_route = float(np.sum(np.linalg.norm(np.diff(self.route, axis=0), axis=1)))
         self.l_route = self.R.lines(np.array([(p[0], p[1], self.h(p[0], p[1]) + 1.6) for p in self.route]))
         self.w_bahre = W_([P(2.4, -22.0), P(2.3, -11.0), P(2.25, -3.2), P(1.7, -0.5), P(0.9, 0.0), P(-2.6, 0.0)])
@@ -179,20 +185,34 @@ class Szene:
         self.m_kai = M(KG.kaiphas_figur(nod=0.02, arms=((0.45, 1.25), (0.45, 1.25))))
 
     def _kulisse(self):
-        R = self.R; g = Geo(); RF = self.RF; zr = self.zr; r = np.random.default_rng(19)
-        gp, gb = K17._kreuze(); self.m_pf = R.mesh(gp); self.m_kr = R.mesh(gb); self.M_kr = innen.place(GX, GY, zr, FA)     # dieselben Kreuze wie k17
-        gl = Geo(); holz = (0.30, 0.22, 0.15)                                                             # dieselben Balken ohne die Gestalten (nach der Abnahme)
+        R = self.R; k = self.k17; gl = Geo(); holz = (0.30, 0.22, 0.15)                                    # die Balken von k17 ohne die Gestalten (nach der Abnahme)
         for i, x in enumerate((-2.15, 0.0, 2.15)):
             gl.box((x - 0.86, -0.075, 2.42 - 0.075), (x + 0.86, 0.075, 2.42 + 0.075), holz)
             if i == 1: gl.box((x - 0.27, -0.115, 2.70), (x + 0.27, -0.085, 2.92), (0.80, 0.74, 0.60))
         self.m_kr_leer = R.mesh(gl)
-        for (dx, dy, a) in ((1.5, 5.6, 1.9), (-2.8, 5.9, 1.6)):                                            # zwei Wachen am Fuss des Felsens
-            x, y = RF.P(dx, dy); innen.put(g, K15.soldat(None), x, y, self.h(x, y), FA + a)
-        J0 = np.array(self.J0); self.leute = []
-        for k, (dx, dy) in enumerate(((1.3, 0.9), (-0.6, 1.7), (1.9, -0.9), (0.4, -1.9), (2.9, 0.4), (-1.5, -0.6), (3.4, -1.6))):   # Zuschauer bei Joseph
-            x, y = J0[0] + dx, J0[1] + dy; w = math.atan2(GY - y, GX - x) + r.uniform(-0.25, 0.25)
-            f = KG.pilger_figur(k, frau=(k in (1, 4)), arms=((0.05, 0.3), (0.05, 0.3)), nod=r.uniform(0.0, 0.2), sandalen=(0.3, 0.2, 0.13)); innen.put(g, f, x, y, self.h(x, y), w); self.leute.append((x, y))
-        self.m_kul = R.mesh(g)
+        self.ci = 1; c = k.sold[self.ci]; self.cp = (float(c[0]), float(c[1]), float(c[2])); self.c_ang = math.atan2(GY - c[1], GX - c[0])   # Centurio wie k18 (Stand am Schluss)
+        self.m_cent18 = R.mesh(K18._centurio(-0.50)); self.m_sold = R.mesh(KG.soldat_figur()); self.rest = np.array([i for i in range(len(k.sold)) if i != self.ci])
+
+    def golgatha(self, ta, hell, f=1.0, lupe=False):
+        """Die Aufstellung von k17/k18 am selben Ort und in derselben Helligkeit. Was sich aendert, aendert sich, waehrend die Kamera am Palast ist
+        (1424–1431: die Gestalten sind von den Kreuzen genommen, seine Mutter und zwei der Frauen sind gegangen); gegen Abend gehen alle."""
+        R = self.R; k = self.k17; G = self.G; t17 = ta - K17.A0; ab = ta >= T_FREI + 0.6; weg = 1.0 - ramp(ta, 1438.0, 1446.5)
+        hell(0.92 * f); R.draw(k.m_pf, M=k.M_kr); R.draw(self.m_kr_leer if ab else k.m_kr, M=k.M_kr)
+        if weg <= 0: hell(1.0); return
+        s = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s, k.su, k.sp[:, 0]); y = np.interp(s, k.su, k.sp[:, 1])
+        i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
+        x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1)
+        hell(f); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c)
+        if lupe:                                                                                           # in der Lupe: Figuren statt Kloetze, am selben Ort
+            for j, q in enumerate(k.sp_ziel): R.draw(k.m_sp[j], M=innen.place(q[0], q[1], q[2], k.sp_blick))
+        else:
+            k.p_g.draw(k.sp_ziel, 1.1 * weg, k.sp_c); k.p_s.draw(k.sold[self.rest], 1.12 * weg, K17.ROT_K, emis=1.0)
+            if weg >= 1.0: R.draw(self.m_cent18, M=innen.place(*self.cp, self.c_ang))
+            else: k.p_s.draw(np.array([self.cp]), 1.12 * weg, K17.ROT_K, emis=1.0)
+        fr = k.fr[2:] if ab else k.fr; fc = k.fr_c[2:] if ab else k.fr_c; k.p_f.draw(fr, 1.08 * weg, fc)
+        if not ab: k.p_f.draw(np.array([k.mutter, (k.mutter[0] - 0.9, k.mutter[1] + 0.3, k.mutter[2])]), np.array([1.05, 1.1]), np.array([(0.52, 0.52, 0.64), (0.62, 0.56, 0.48)]))
+        hell(1.0); Q = fr.copy(); Q[:, 2] += 2.3; k.p_bl.draw(Q, 0.34 * weg * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(len(Q)))), KG.BLAU, emis=0.9)
+        if not ab: k.p_bl.draw(np.array([[k.mutter[0], k.mutter[1], k.mutter[2] + 2.3]]), 0.34, KG.BLAU, emis=0.9)
 
     def _saal(self):
         """Saal im Palast (nur in der Lupe; ANNAHME): Marmorboden, helle Waende, zwei Saeulen, Fenster nach Norden, Tisch mit Rollen."""
@@ -281,20 +301,19 @@ class Szene:
         nah = cam is None or float(np.linalg.norm(cam.eye - np.array([TX, TY, self.zg]))) < 420.0
         if nah:
             R.draw(self.gr.m_bau)
-            fl = [(a[2], a[3], a[4], 0.40) for a in A if a[0] == "g" or a[1] is not self.m_bahre] + [(x, y, self.h(x, y), 0.40) for (x, y) in self.leute]
+            fl = [(a[2], a[3], a[4], 0.40) for a in A if a[0] == "g" or a[1] is not self.m_bahre]
             if tagl > 0.05 and fl: innen.schatten(R, cam, fl, 0.42 * tagl)
+        self.golgatha(ta, hell, 1.0, lupe=cam is None)
         hell(heller / max(1.0, f * 0.75))
         if nah:
             for (art, m, x, y, z, a, s, steht) in A:
                 if art == "g": m.draw(x, y, z, a, s, stehend=steht)
                 else: R.draw(m, M=P(x, y, z, a))
-            R.draw(self.m_kul)
-            R.draw(self.m_pf, M=self.M_kr); R.draw(self.m_kr if ta < T_FREI + 0.6 else self.m_kr_leer, M=self.M_kr)          # Abnahme nicht gezeigt (Kamera am Palast)
             yS = self.gr.Y_AUF + (self.gr.Y_ZU - self.gr.Y_AUF) * ramp(ta, T_ROLL0, T_ROLL1); R.draw(self.gr.m_stein, M=self.gr.M(yS))
         hell(1.0)
 
     def bild_haupt(self, cam, ta, t):
-        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.08 + 0.35 * ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6)), cam)
+        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.0 + 0.08 * ramp(ta, A0 + 1.0, A0 + 4.0) + 0.35 * ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6)), cam)
         ar = pulse(ta, T_GEHT + 0.2, T_ZUR + 1.6, 0.4, 0.6)
         if ar > 0: R.line(self.l_route, BERN, 3.2, 0.9 * ar, emis=1.3, to=max(0.02, ramp(ta, T_GEHT + 0.2, T_PAL)), dash=0.0, depth="vorn", vor=0.02)
         an = pulse(ta, 1432.8, 1438.6, 0.5, 0.6)
@@ -304,7 +323,7 @@ class Szene:
             d = float(np.linalg.norm(cam.eye - np.array(mk))); gr = float(np.clip(d / 150.0, 0.4, 4.0)) * float(np.clip((d - 50.0) / 40.0, 0, 1))
             if gr > 0.01:
                 q = (mk[0], mk[1], mk[2] + 3.0); R.ctx.depth_func = "1"; self.p_m.draw([q], 0.9 * gr, HELL, emis=0.8, alpha=0.5); R.ctx.depth_func = "<"; self.p_m.draw([q], 0.9 * gr, HELL, emis=1.1)
-        u = ramp(ta, A0, A0 + 3.0); self.W.schluss(cam, t, 0.42 - 0.10 * ramp(ta, A0, 1447.0))                                   # Anfang wie k18, Ende wie k20
+        u = ramp(ta, A0 + 0.5, A0 + 3.5); self.W.schluss(cam, t, 0.42 - 0.10 * ramp(ta, A0, 1447.0))                                   # Anfang wie k18, Ende wie k20
         return R.end(None, bloom=0.5, thr=1.0 - 0.05 * u, vig=0.35 + 0.01 * u)
 
     def lupe_welt(self, lc, ta, t):
