@@ -1,0 +1,27 @@
+#!/bin/bash
+# Renderlauf Kaiphas auf einer Mietmaschine mit NVIDIA-Karte (Ubuntu 24.04), kein Fernzugang. Jede Szene wird in TEILE Stuecken zugleich
+# gerendert, verlustfrei aneinandergehaengt und per Deploy-Schluessel auf den Branch ZIEL geschoben.
+# Umgebung: RENDER_DEPLOY_SEED (Vast-Kontovariable), SZENEN ("k01_montag:87.4 k02_x:120.0" = Name:Dauer in s), TEILE (Vorgabe 8), ZIEL, SCALE.
+set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $W; T0=$(date +%s)
+B=claude/sarajevo-1914-video-nxtfnk; P=sarajevo-test/claude/kaiphas-neu; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-kaiphas}
+apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter > $W/apt.log 2>&1; echo "apt rc $?"
+pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography > $W/pip.log 2>&1; echo "pip rc $?"
+git clone -q --depth 1 --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/bilder $P/werkzeug) || { echo "FEHLER Klon"; exit 1; }
+echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc)"
+mkdir -p /root/.ssh && chmod 700 /root/.ssh && python3 repo/$P/werkzeug/vast-schluessel.py /root/.ssh/render || { echo "FEHLER Schluessel"; exit 1; }
+unset RENDER_DEPLOY_SEED
+echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/known_hosts"
+mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt && git add -A && git commit -q -m "Renderlauf begonnen" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push Start ok" || echo "FEHLER Push Start")
+N=${TEILE:-8}
+for eintrag in ${SZENEN:?}; do
+  sz=${eintrag%%:*}; dur=${eintrag##*:}; t=$(date +%s); mkdir -p $W/aus/$sz; : > $W/aus/$sz/liste.txt
+  for i in $(seq 0 $((N - 1))); do
+    read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
+    mkdir -p $W/aus/$sz/t$i; echo "file 't$i/$(printf %02d $i).mp4'" >> $W/aus/$sz/liste.txt
+    (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $W/aus/$sz/t$i/$(printf %02d $i).mp4) &
+  done; wait
+  (cd $W/aus/$sz && ffmpeg -nostdin -y -loglevel error -f concat -safe 0 -i liste.txt -c copy $sz.mp4) || { echo "FEHLER $sz"; tail -5 $W/aus/$sz/t0.log; continue; }
+  (cd $W/erg && cp $W/aus/$sz/$sz.mp4 . && tail -1 $W/aus/$sz/t0.log > $sz.log && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz nach $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz")
+done
+echo "ALLES nach $(( $(date +%s) - T0 )) s"
