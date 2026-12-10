@@ -154,9 +154,9 @@ class Szene:
         # Wege der Familie (Ursprung der Gruppe; Vater vorn links). Stufen ueber zT.
         pa, pb = loc(17, 19), loc(9.5, 12); gt = loc(*GRP_T); gp = loc(*GRP_P)
         self.wA = pfad([pa, pb]); self.wB = pfad([pb, loc(4, 6), loc(GRP_T[0], 4.2), gt]); self.wD = pfad([gt, loc(-1.5, 4.4), loc(-5.0, 4.6), gp])
-        self.frau = T.P(121.0, -7.0); self.vat = T.P(77.6, -4.0)
+        self.frau = T.P(121.0, -7.0); self.vat = T.P(75.9, -4.0)
         self.wF = pfad([gp, loc(-6.3, 9), T.P(181, -60), T.P(179.5, -8), T.P(176, 0), T.P(150, 0), T.P(126, -2), self.frau, T.P(119.5, -7.0)])
-        self.wG = pfad([T.P(119.5, -7.0), T.P(100, -1.2), T.P(86, -1.2), self.vat, T.P(77.0, -4.0)]); self.wI = self.wG[::-1].copy()
+        self.wG = pfad([T.P(119.5, -7.0), T.P(100, -1.2), T.P(86, -1.2), self.vat, T.P(75.3, -4.0)]); self.wI = self.wG[::-1].copy()
         self.wJ = pfad([T.P(119.5, -7.0), T.P(123, -3), T.P(133, 0), T.P(150, 0)])
         self.m_vg = [R.mesh(familie(k / 8.0, rest=False)) for k in range(8)]; self.m_rg = [R.mesh(familie(k / 8.0, vater=False)) for k in range(8)]
         self.m_vs = R.mesh(familie(None, rest=False)); self.m_rs = R.mesh(familie(None, vater=False)); g = Geo(); lamm(g, 0, 0, 0); self.m_lamm = R.mesh(g)
@@ -193,11 +193,11 @@ class Szene:
         g = Geo(); r = np.random.default_rng(12); F = [KG.pilger_figur(i, 1.60 + 0.03 * i, frau=(i % 2 == 0), kind=(i == 5)) for i in range(6)]; n = 0
         while n < 110:
             x, y = r.uniform(86, 149), r.uniform(-33, 33)
-            if abs(y) < 4.2 or (abs(y) > 13 and (x < 106 or x > 129.5)) or math.hypot(x - (XN + 3.2), y) < 15 or math.hypot(x - 121, y + 7) < 2.6: continue
+            if abs(y) < 4.2 or (abs(y) > 13 and (x < 106 or x > 129.5)) or math.hypot(x - (XN + 3.2), y) < 15 or (110 < x < 139 and -11.5 < y < 4.2): continue
             innen.put(g, F[n % 6], *T.P(x, y), ZF + 0.02, TA + math.pi + r.normal(0, 0.5)); n += 1
         self.m_frauenhof = R.mesh(g)
-        g = Geo(); self.pr1 = T.P(75.4, -4.0)
-        innen.put(g, priester(), *self.pr1, ZA + 0.02, TA); innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(74.6, -6.2), ZA + 0.02, TA + 0.3); innen.put(g, priester(), *T.P(74.9, -1.6), ZA + 0.02, TA - 0.25)
+        g = Geo(); self.pr1 = T.P(73.3, -4.0)
+        innen.put(g, priester(), *self.pr1, ZA + 0.02, TA); innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(72.5, -6.3), ZA + 0.02, TA + 0.3); innen.put(g, priester(), *T.P(72.8, -1.7), ZA + 0.02, TA - 0.25)
         for (x, y, an) in ((ax + 6.5, 16.6, 1.6), (ax - 1.0, 16.6, 1.5), (ax + 2.5, -27.0, 1.2), (ax - 12.5, 3.0, 0.0), (ax + 10.2, -9.5, 3.3)): innen.put(g, priester(), *T.P(x, y), ZA + 0.02, TA + an)
         self.pr2 = T.P(ax + 9.7, 5.2); pb_ = priester(arms=((1.05, 0.9), (1.05, 0.9)), nod=0.25); ell(pb_, (0.36, 0.0, 1.08), (0.13, 0.13, 0.055), GOLDT); innen.put(g, pb_, *self.pr2, ZA + 0.02, TA + math.pi)    # Priester mit der Schale am Altar
         self.m_priester = R.mesh(g)
@@ -400,8 +400,8 @@ class Szene:
             E = [lc.px(q) for q in self.tafel_ecken]; f = L.size[0] / 1080.0
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
-        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(76.5, -4.0), ZA), 181 - 5 * ramp(ta, 396.5, 399.6), 7.0, 8.0, 1.0, 28), t, extra=hof(2.2))
-        elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 30, 5.0, 7.5, 1.7, 30), t, extra=hof(2.0))
+        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.4, -4.0), ZA), az_w - 34 + 5 * ramp(ta, 396.5, 399.6), 8.0, 5.2, 1.05, 44), t, extra=hof(2.4))
+        elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 30, 5.0, 7.5, 1.7, 32), t, extra=hof(2.6))
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 8.0, 11.0, 1.0, 26), t, extra=hof(2.4))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.6, 0), ZH - 1.2), az_w - 24 + 8 * ramp(ta, 439.2, 446.4), 7.0, 15.5, 3.2, 30), t, extra=hof(1.35), kaiphas=False)
 

@@ -17,6 +17,7 @@ A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
 T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
+SAZ = float(os.environ.get("SAZ", 60))
 LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
 
 def _ausruf(d, P, linie, s):
@@ -139,7 +140,7 @@ class Szene:
         d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); dw = np.abs((w_ - self.az_j + 180) % 360 - 180); far = np.hypot(d_[:, 0], d_[:, 1])
         self.sold_k = int(np.argmin(dw + np.where(far > 110, 0, 99))); sd = S.sold[self.sold_k]; self.sold_lab = (float(sd[0]), float(sd[1]), float(sd[2]) + 2.0)
         k2 = lambda q, z: np.array([q[0], q[1], z]); kq = np.array(kp[:2])
-        eyeV = k2(kq - dj * 74, kp[2] + 30.0); self.KV1 = von(eyeV, k2(kq + dj * 45, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
+        so = np.array([-dj[1], dj[0]]); eyeV = k2(kq - dj * 42 + so * 48, kp[2] + 27.0); self.KV1 = von(eyeV, k2(kq + dj * 45, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
         self.KE = (kp[0], kp[1], kp[2] + 1.25, 6.8, Wt.kp_az - 28 + 360, 6.0, 38.0)                                              # Schlusskamera = Anfang von k07 (mit dem Hauptfaden abgestimmt)
         a_ = math.radians(Wt.kp_az); self.vorn = Wt.menge_um((kp[0] + 14 * math.sin(a_), kp[1] + 14 * math.cos(a_)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
         self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36)
@@ -281,7 +282,7 @@ class Szene:
                 (468.4, (30, -170, 40, 360, 222, 34, 36)), (471.3, (*S1, 85, 185, 32, 36)), (483.0, (*F(151.5, 50.0, 1.0), 84, 181, 32, 36)), (494.1, (*m, 88, 177, 32, 36)),
                 (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5),
                 (504.6, self.KV1), (507.4, self.KV1), (512.2, self.KV2),             # hinter Kaiphas an der Treppenecke: sein Blick zu Jesus, dann hinauf zu den Daechern
-                (519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (531.6, self.KE)]  # ueber die Menge – und ohne Schnitt zurueck zu Kaiphas an die Treppenkante
+                (519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.7, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 115, self.KE[4], 26, 37)), (531.6, self.KE)]  # ueber die Menge – und ohne Schnitt zurueck zu Kaiphas an die Treppenkante
         K = []; az = None
         for t_, v in keys:
             v = list(v)
@@ -300,15 +301,15 @@ class Szene:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
             L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 469.4, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=(self.rand[0], self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
-        if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=114 + 36 * ease(ramp(ta, 505.0, 506.8)), el=8 + 2 * ramp(ta, 505.0, 506.8), dist=8.6)
+        if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=136 + 20 * ease(ramp(ta, 505.0, 506.8)), el=9 + 2 * ramp(ta, 505.0, 506.8), dist=8.4)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
-            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 26 - 6 * ramp(ta, 507.3, 512.3), -4.0, 6.0, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
+            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + SAZ - 8 * ramp(ta, 507.3, 512.3), -4.0, 6.6, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
         if aL3 > 0:
             def extra3(hell):
                 hell(1.5); R.draw(self.m_jrede, M=innen.place(self.Jc[0], self.Jc[1], HOF + 0.03, self.richtung(ta))); z = self.zwoelf(ta)
                 for i in range(12): R.draw(self.m_steh[(i * 3 + 4) % 4], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, math.atan2(self.Jc[1] - z[i, 1], self.Jc[0] - z[i, 0])))
-            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 20 + 8 * ramp(ta, 521.6, 526.6), 13.0, 12.5, 0.9, 34), t, extra=extra3, menge=self.kreis)
+            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 286 - 10 * ramp(ta, 521.6, 526.6), 13.0, 12.5, 0.9, 34), t, extra=extra3, menge=self.kreis)
         hell = Wt.bild(cam, t, sold=sold, menge=self.vorn if ta >= 524.6 else None, kaiphas=1.0 + 0.6 * ramp(ta, 527.0, 530.5))
         hell(1.0); self.zeug(ta, hell); self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
@@ -349,7 +350,7 @@ class Szene:
             o.plate((70, 868, 1010, 1024), 0.85 * a); o.text((96, 886), "“MY HOUSE SHALL BE CALLED A HOUSE OF PRAYER", "Inter-Bold.otf", 30, TEXT, a, "l", 1.2, shadow=False)
             o.text((96, 934), "BUT YOU HAVE MADE IT A DEN OF ROBBERS.”", "Inter-Bold.otf", 30, AMBER, a * ramp(ta, 499.0, 499.4), "l", 1.2, shadow=False); o.text((98, 986), "MARK 11:17", "Inter-Medium.otf", 19, TEXT_DIM, a, "l", 1.5, shadow=False)
         kopfk = (kp[0], kp[1], kp[2] + 1.9)
-        if LK is not None: KG.lupe(o, LK, (1500, 330), 200, o.cam.px(kopfk), aLK, AMBER, "CAIAPHAS", "on the steps of the inner courts", seite="u")
+        if LK is not None: KG.lupe(o, LK, (1470, 410), 200, o.cam.px(kopfk), aLK, AMBER, "CAIAPHAS", "on the steps of the inner courts", seite="u")
         if L2 is not None: KG.lupe(o, L2, (420, 330), 190, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "on the colonnade roofs", seite="u")
         KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 502.6, 506.6, 0.4, 0.4), dx=-150, dy=-120, size=26, fill=KG.BLAU_T, dot=False)
         KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 518.6, 528.4, 0.5, 0.6), dx=150, dy=-170, size=28, fill=KG.BLAU_T, dot=False)

@@ -273,7 +273,7 @@ class Szene:
         weiss = (0.94, 0.93, 0.88); purpur = (0.42, 0.10, 0.36); mantel = (0.56, 0.13, 0.10)
         if sitzt:
             f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), sitz=0.48, lean=-0.10, reach=(None, (0.50, -0.30, 0.80)))
-            for k in (-1, 1): innen.limb(f, (0.035, k * 0.075, 1.02), (0.115, k * 0.08, 0.62), 0.013, 0.013, purpur, 6)
+            for k in (-1, 1): innen.limb(f, (0.075, k * 0.075, 1.04), (0.145, k * 0.08, 0.60), 0.017, 0.017, purpur, 6)
             innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.02, 0.17, 1.05) @ innen.sc(0.13, 0.12, 0.09)); innen.add(f, Geo().sphere((0, 0, 0), 1.0, mantel, 0.0, 12, 8), innen.tr(-0.13, 0.10, 0.80) @ innen.sc(0.05, 0.17, 0.30))
         else:
             f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)))
@@ -401,7 +401,7 @@ class Szene:
         c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 13.0, 5.8, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus im Palast
-        c = self.pi; cam = KG.lupencam((c[0] + 0.1, c[1] + 0.3, c[2]), 316 + 8 * ramp(ta, 142.9, 149.9), 11.0, 6.3, 0.95, 30)
+        c = self.pi; cam = KG.lupencam((c[0] + 0.05, c[1] + 0.15, c[2]), 296 + 8 * ramp(ta, 142.9, 149.9), 15.0, 4.7, 0.92, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, extra=lambda h_: (h_(1.15), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:
@@ -414,10 +414,10 @@ class Szene:
                     (self.g_fz if j < 6 else self.g_marsch).draw(x, y, float(G.h(x, y)) + 0.3, w_, s_ + 0.3 * (j % 2))
                 h_(1.0)
             wk = Wt.walker; Wt.walker = lambda t_: wk(t_) * np.array([1, 1, 1, 0, 1, 1, 1.0])               # in der Lupe keine Klotz-Pilger auf der Strasse
-            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6), extra=zeichen); Wt.walker = wk
+            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)), extra=zeichen); Wt.walker = wk
         # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel
         ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.3), 13.0, 15.0, 1.2, 30)
-        zeig("prot", pulse(ta, 156.0, 163.2, 0.3, 0.5), cam, nacht=0.86, extra=lambda h_: self.protest(ta, h_, True))
+        zeig("prot", pulse(ta, 156.0, 163.2, 0.3, 0.5), cam, extra=lambda h_: self.protest(ta, h_, True))
         return L
 
     def adler(self, ta, hell):
@@ -426,13 +426,12 @@ class Szene:
         R.draw(self.m_ad, M=M, glow=(0.10, 0.07, 0.0)); hell(1.0)
 
     def protest(self, ta, hell, nah):
-        """Menge auf dem Platz vor dem Palast, Pilatus auf der Terrasse; nah = in der Lupe (Figuren statt Lichter)."""
-        R = self.R; Wt = self.W; k = 1.9 if nah else 1.0; hell(k * 0.8); R.draw(self.m_prf); hell(k); R.draw(self.m_pil)
-        if nah:
-            R.draw(self.m_prn); zp = self.hofp[2]; R.draw(self.m_zvb if ta >= 160.5 else self.m_zva)
-            a = ramp(ta, 157.7, 158.2)
-            if a > 0:
-                for (x, y) in self.ziv: Wt.marke((x, y, zp + 2.10), 0.11 * a, (1.0, 0.06, 0.04), emis=0.7)
+        """Menge auf dem Platz vor dem Palast (am Tag), Pilatus auf der Terrasse; nah = in der Lupe (rote Marken klein ueber den Soldaten in Zivil)."""
+        R = self.R; Wt = self.W; k = 1.25 if nah else 1.0; hell(k); R.draw(self.m_prf); R.draw(self.m_pil)
+        R.draw(self.m_prn); zp = self.hofp[2]; R.draw(self.m_zvb if ta >= 160.5 else self.m_zva)
+        a = ramp(ta, 157.7, 158.2)
+        if a > 0:
+            for (x, y) in self.ziv: Wt.marke((x, y, zp + 2.10), (0.11 if nah else 0.5) * a, (1.0, 0.06, 0.04), emis=0.7)
         hell(1.0)
 
     def frame(self, t):
@@ -444,7 +443,7 @@ class Szene:
         dk = 0.28 + 0.44 * ramp(ta, 88.2, 90.4) - 0.24 * ramp(ta, 92.6, 94.4); vk = 0.22 + 0.78 * ramp(ta, 88.2, 90.4) - 0.6 * ramp(ta, 100.6, 104.0)
         dk = dk * (1 - 0.55 * zr * fl) + 0.25 * zr * (1 - fl); vk = vk * (1 - zr * (1 - fl))
         if ta >= 110.0: dk = 1.0; vk = 1.0; sold = 0.0
-        nacht = 0.86 * ramp(ta, 150.3, 152.6)
+        nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag
         L = self.lupen(t, ta) if not (104.9 < ta < 109.7 or 113.2 < ta < 121.6) else {}
         if 104.9 < ta < 121.6:                                                                        # unter der Landkarte: kein Stadtbild noetig
             R.begin(cam); hell = Wt.hell
@@ -477,7 +476,7 @@ class Szene:
                 a = ramp(ta, 155.0, 156.4)
                 if a > 0:                                                                              # Protest: Lichter; 157,2 einzelne werden rot; 162,5 die Lichter gehen aus
                     rot = self.pr_rot & (ta >= self.pr_t); an = rot | (ta < self.pr_aus); col = np.where(rot[:, None], np.array([[1.0, 0.20, 0.14]]), np.array([[1.0, 0.72, 0.30]]))
-                    gr = np.where(rot, 1.5 + 1.3 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 0.9) * an; self.p_pr.draw(self.pr, gr, col, emis=0.5 * a)
+                    gr = np.where(rot, 1.3 + 1.3 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 0.0); self.p_pr.draw(self.pr[rot], gr[rot], col[rot], emis=0.6 * a) if rot.any() else None   # am Tag: nur die roten Marken (Soldaten in Zivil)
             hell(dk); Wt.schluss(cam, t)
 
         o = Overlay(cam); kp = Wt.kp; LM, LR, LM2, LR2 = self.LM, self.LR, self.LM2, self.LR2
