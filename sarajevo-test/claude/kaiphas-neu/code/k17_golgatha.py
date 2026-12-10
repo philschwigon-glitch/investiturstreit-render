@@ -117,7 +117,7 @@ class Szene:
 
     def kamera(self, ta):
         G = self.G; z = self.zf
-        return KG.fahrt([(1275.6, K_16_17(G)), (1281.0, (GX, GY, z + 4, 104, 219, 24, 36)), (1288.2, (GX + 2, GY, z + 5, 92, 212, 19, 36)),
+        return KG.fahrt([(1275.6, K_16_17(G)), (1281.0, (GX, GY, z + 4, 98, 219, 24, 36)), (1288.2, (GX + 2, GY, z + 5, 84, 212, 19, 36)),
                          (1294.2, (GX + 12, GY - 12, z + 4, 118, 176, 22, 36)), (1297.6, (GX + 20, GY - 18, z + 3, 140, 152, 24, 36)), (1301.6, (GX + 20, GY - 18, z + 3, 146, 150, 24, 36)),
                          (1306.4, (GX - 16, GY + 22, z + 2, 176, 148, 25, 36)), (1312.8, (GX - 20, GY + 26, z + 2, 190, 147, 26, 36)), (1323.4, (GX - 18, GY + 22, z + 2, 184, 146, 26, 36)),
                          (1327.4, (GX - 6, GY + 6, z + 3, 150, 140, 26, 36)), (1335.0, (GX, GY, z + 3, 150, 122, 27, 36)), (1345.2, K_17_18(G))], ta)
@@ -135,12 +135,12 @@ class Szene:
         return np.array(P)
 
     def karte(self, ta, o, ka):
-        if self._karte is None: self._karte = self.W.karte.bild(35.33, 32.32, 2.9)
+        if self._karte is None: self._karte = self.W.karte.bild(35.33, 32.32, 3.6)
         im, px = self._karte; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         m = px(35.516, 32.825); j = px(35.235, 31.778); a = ka
         o.text(px(35.60, 32.80)[0] + 0 * 1, "", size=1, alpha=0) if False else None
         o.dot(j, 7, AMBER, a); o.text((j[0] + 18, j[1] - 14), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, a, "l", 1.5)
-        o.text((px(35.59, 32.80)[0] + 44, px(35.59, 32.80)[1] - 12), "SEA OF GALILEE", "Inter-Medium.otf", 20, TEXT_DIM, a, "l", 1.5)
+        o.text((px(35.68, 32.74)[0], px(35.68, 32.74)[1] - 10), "SEA OF GALILEE", "Inter-Medium.otf", 20, TEXT_DIM, a, "l", 1.5)
         am = a * ramp(ta, 1313.7, 1314.2); o.dot(m, 9, KG.BLAU_T, am); o.dot(m, 17, KG.BLAU_T, 0.0 if am <= 0 else 0.001, outline=KG.BLAU_T) if False else None
         o.text((m[0] - 20, m[1] - 20), "MAGDALA", "Inter-Bold.otf", 34, KG.BLAU_T, am, "r", 1.5); o.text((m[0] - 20, m[1] + 22), "fishing town on the lake", "Inter-Medium.otf", 20, TEXT, am * ramp(ta, 1314.9, 1315.3), "r", 0.8)
         L = np.array([px(*q) for q in ((35.516, 32.825), (35.53, 32.70), (35.57, 32.50), (35.56, 32.20), (35.52, 31.95), (35.45, 31.86), (35.235, 31.778))])
@@ -155,9 +155,9 @@ class Szene:
         aL1 = pulse(ta, 1295.6, 1301.7, 0.7, 0.6); aL2 = pulse(ta, 1306.6, 1323.3, 0.8, 0.7); L = None
         if aL1 > 0:
             az = 90.0 - math.degrees(self.sp_blick) + 180.0                                                          # vom Felsen her auf ihre Gesichter
-            lc = KG.lupencam(self.sp_m, az + 14.0 - 6.0 * ramp(ta, 1295.6, 1301.7), 7.0, 9.4, 1.15, 26.0)
+            lc = KG.lupencam(self.sp_m, az + 14.0 - 6.0 * ramp(ta, 1295.6, 1301.7), 7.0, 10.5, 1.15, 28.0)
             def ex(hell):
-                hell(1.25)
+                hell(2.3)
                 for k in range(7): R.draw(self.m_sp[k], M=innen.place(Sp[k][0], Sp[k][1], Sp[k][2], self.sp_blick + (0.12 * math.sin(k * 2.1))))
             L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
         elif aL2 > 0:
@@ -165,11 +165,20 @@ class Szene:
             p = self.fr_m if nah <= 0 else tuple(np.array(self.fr_m) + (np.array(self.fr[0]) - np.array(self.fr_m)) * 0.8 * nah)
             lc = KG.lupencam(p, az - 16.0 + 8.0 * ramp(ta, 1306.6, 1323.3), 6.0, 8.6 - 3.0 * nah, 1.15 + 0.2 * nah, 26.0)
             def ex(hell):
-                hell(1.25)
+                hell(2.1)
                 for k in range(5): R.draw(self.m_fr[k], M=innen.place(self.fr[k][0], self.fr[k][1], self.fr[k][2], self.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[k]))
             L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
         # ---- Hauptbild
-        hell = Wt.bild(cam, t, dk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
+        orig = KG.licht_misch
+        def misch(R_, nacht_, sonne=None):                                                                           # Finsternis: kuehles, duesteres Blaugrau (nur Farbe; die Staerke macht dk)
+            orig(R_, nacht_, sonne)
+            if dunkel > 0:
+                e = dict(R_.env); d_ = dunkel
+                e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
+                e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
+        KG.licht_misch = misch
+        try: hell = Wt.bild(cam, t, dk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
+        finally: KG.licht_misch = orig
         hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr)
         ak = ease(ramp(ta, 1277.3, 1279.5))                                                                          # "They nail him to the cross": die Umrisse blenden ein, nichts wird gezeigt
         if ak > 0: R.draw(self.m_kr, M=self.M_kr, alpha=ak)
@@ -200,7 +209,7 @@ class Szene:
         at = pulse(ta, 1280.3, 1287.7, 0.5, 0.5)
         if at > 0:
             import blase
-            x0, y0 = 1010.0, 560.0 - 10.0 * ease(ramp(ta, 1280.3, 1281.2)); blase.einsetzen(o, self.tit, x0, y0, at)
+            x0, y0 = 1010.0, 440.0 - 10.0 * ease(ramp(ta, 1280.3, 1281.2)); blase.einsetzen(o, self.tit, x0, y0, at)
             o.text((x0 + 4, y0 - 34), "THE SIGN ABOVE HIS HEAD", "Inter-Bold.otf", 22, AMBER, at, "l", 1.5)
             a2 = at * ramp(ta, 1285.6, 1286.0); o.plate((x0, y0 + 342, x0 + 820, y0 + 412), 0.88 * a2); o.text((x0 + 410, y0 + 356), "“THE KING OF THE JEWS”", "Inter-Bold.otf", 34, TEXT, a2, "m", 1.5, shadow=False)
             o.text((x0 + 4, y0 + 424), "WORDING: MARK 15:26  ·  THREE LANGUAGES: JOHN 19:20  ·  LETTERING RECONSTRUCTED", "Inter-Medium.otf", 14, TEXT_DIM, at * 0.95, "l", 1.2)
@@ -230,7 +239,7 @@ class Szene:
         KG.schild(o, fp, "THE WOMEN FROM GALILEE", pulse(ta, 1305.8, 1311.2, 0.4, 0.4) * (1 - ka), dx=-90, dy=-120, size=28, fill=KG.BLAU_T, sub="standing a long way off  ·  Mark 15:40")
         if L is not None and aL2 > 0 and ka < 0.999:
             mag = ta >= 1311.5
-            KG.lupe(o, L, (1470, 640), 260, cam.px(fp), alpha=None, col=KG.BLAU_T, titel="MARY OF MAGDALA" if mag else "THE WOMEN", unter=("not his mother" if ta >= 1317.2 else "first among them") if mag else "site assumed", seite="l", ein=aL2 * (1 - ka))
+            KG.lupe(o, L, (1470, 640), 260, cam.px(fp), alpha=1.0 - ka, col=KG.BLAU_T, titel="MARY OF MAGDALA" if mag else "THE WOMEN", unter=("not his mother" if ta >= 1317.2 else "first among them") if mag else "site assumed", seite="l", ein=aL2)
         a = pulse(ta, 1319.0, 1323.3, 0.35, 0.4); KG.tafel(o, "WITH HIM FROM THE BEGINNING", "supported him with their own money" if ta >= 1321.1 else None, a, farbe=KG.BLAU_T); KG.quelle(o, "LUKE 8:2–3", a * ramp(ta, 1321.1, 1321.5))
         if ka > 0: self.karte(ta, o, ka)
         # ---- seine Mutter beim Kreuz (nur Johannes) 1323,7–1327,3

@@ -44,7 +44,7 @@ def duester(ta):
     """Anteil der Finsternis 0..1: am Anfang voll (Anschluss an k17), weicht nach dem Tod weich (1362–1379)."""
     return 1.0 - ease(ramp(ta, 1362.0, 1379.0))
 
-GOLD = (0.72, 0.52, 0.19); GOLD_D = (0.50, 0.35, 0.13); ZEDER = (0.24, 0.15, 0.09)
+GOLD = (0.76, 0.58, 0.22); GOLD_D = (0.50, 0.35, 0.13); ZEDER = (0.24, 0.15, 0.09)
 HL, HB, HH = 40 * ELLE, 20 * ELLE, 40 * ELLE          # Hekhal: 21 x 10,5 x 21 m (lokal: x = nach Westen zum Vorhang, y = nach Sueden, z = hoch)
 VX, VW, VH = HL - 0.45, 4.8, 20.2                     # Vorhang: Ebene, halbe Breite, Hoehe (Annahme)
 VF = np.array([[0.16, 0.24, 0.52], [0.40, 0.14, 0.42], [0.66, 0.12, 0.10], [0.82, 0.78, 0.68]])   # Blau, Purpur, Scharlach, Leinen
@@ -100,18 +100,20 @@ def _halle():
 def _vorhang(seite, ta):
     """Eine Haelfte des Vorhangs (seite = -1 / +1) zur Zeit ta: Stoff mit Falten; der Riss laeuft von oben nach unten (T_RISS0..T_RISS1),
     die gerissenen Teile raffen sich zur Aussenkante und schwingen unten auseinander."""
-    nu, nz = 34, 64; u = np.linspace(0, 1, nu)[None, :]; z = np.linspace(0.06, VH, nz)[:, None]
+    nu, nz = 64, 128; u = np.linspace(0, 1, nu)[None, :]; z = np.linspace(0.06, VH, nz)[:, None]
     p = ramp(ta, T_RISS0, T_RISS1) ** 1.25; zr = VH + 0.8 - (VH + 2.4) * p                        # Hoehe der Rissspitze
     torn = np.clip((z - zr) / 1.4, 0, 1); S = ease(ramp(ta, T_RISS1 - 0.5, T_RISS1 + 4.6)); tief = (1 - z / VH) ** 0.8
     schw = 0.035 * math.sin(2.1 * (ta - T_RISS1)) * math.exp(-max(ta - T_RISS1, 0) / 2.6) * (ta > T_RISS1)
-    o = torn * (0.035 + (0.30 * S + schw) * tief + 0.05 * S)                                      # Oeffnung je Hoehe (oben an der Stange haengt der Stoff)
+    o = torn * (0.035 + (0.25 * S + schw) * tief + 0.04 * S)                                      # Oeffnung je Hoehe (oben an der Stange haengt der Stoff)
     zack = 0.045 * np.sin(z * 8.7) + 0.03 * np.sin(z * 21.3 + 1.0)                                # ausgefranste Risskante (beide Haelften passen aneinander)
     ya = VW - (1 - u) * VW * (1 - o); y = seite * ya + zack * (1 - u) ** 3 * (0.25 + 0.75 * torn)
     amp = 0.085 + 0.30 * o; ph = 2 * math.pi * (u * 5.5 * (1.0 if seite > 0 else 1.07) + 0.13 * seite)
     x = VX - 0.02 + amp * np.sin(ph) + 0.03 * np.sin(z * 0.9 + u * 3.0 + seite) - (0.75 * o * (1 - u) ** 2) - 0.10 * torn * (1 - u) ** 2 * math.sin(3.0 * (ta - T_RISS0) + 2.0 * seite) * math.exp(-max(ta - T_RISS1, 0) / 3.0)
     P = np.stack([x + 0 * z, y + 0 * z, z + 0 * u], -1)
     uu = (seite * (1 - u) * VW + 0 * z)[:-1, :-1]; zz = (z + 0 * u)[:-1, :-1]                     # Muster haengt am Stoff (nicht am Ort)
-    idx = (np.floor((uu + zz) / 1.5).astype(int) + 2 * np.floor((uu - zz) / 1.5).astype(int)) % 4; C = VF[idx] * (0.92 + 0.10 * np.sin(zz * 3.0 + uu * 2.0))[..., None]
+    a_ = (uu + zz) / 1.25; b_ = (uu - zz) / 1.25; fa = a_ - np.floor(a_); fb = b_ - np.floor(b_)   # Rautenfeld: Blau und Purpur, scharlachrote Baender, Leinen in den Mitten
+    idx = (np.floor(a_).astype(int) + np.floor(b_).astype(int)) % 2; idx[np.minimum(np.minimum(fa, 1 - fa), np.minimum(fb, 1 - fb)) < 0.085] = 2; idx[(np.abs(fa - 0.5) + np.abs(fb - 0.5)) < 0.17] = 3
+    C = VF[idx] * (0.92 + 0.10 * np.sin(zz * 3.0 + uu * 2.0))[..., None]
     C[(zz < 0.45) | (zz > VH - 0.5)] = (0.78, 0.58, 0.20)                                         # goldene Borten
     g = Geo(); innen.gitter(g, P.transpose(1, 0, 2), C.transpose(1, 0, 2), wrap=False, out=(-200.0, 0, 10.0)); return g
 
@@ -165,7 +167,7 @@ class Szene:
         gk, Rg, zt, zf = _kreuze(G); self.m_kreuz = R.mesh(gk); self.zt = zt; self.Rg = Rg
         xv = 81.4 - 76 * ELLE; ZH = HOF + 3.0 + 3.75 + 3.15; self.front = (*T.P(xv, 0.0), ZH + 11.0)   # Eingang des Heiligtums (Ostfront)
         self.kopf = (*Rg.P(0.0, 0.0), zt + 2.4)
-        a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 70.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
+        a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 45.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
         # Centurio: auf der Stufe unter dem Felskopf, Blick zum mittleren Kreuz; drei Soldaten am Fuss des Felsens
         cx, cy = Rg.P(0.9, -1.95); self.cp = (cx, cy, zt - 0.5); self.c_ang = 0.35 + math.pi / 2 + 0.35
         self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.10 - 0.40 * i / (self.NN - 1))) for i in range(self.NN)]
@@ -193,9 +195,9 @@ class Szene:
         g = self.gol; f = self.front; a0 = 262.0; af = 270.0 - math.degrees(TA) - 0.0                # Blick auf die Ostfront: entlang der Tempelachse nach Westen
         if ta < 1362.0:
             return KG.fahrt([(1345.5, self.K_17_18), (1347.4, (g[0] + 8, g[1], g[2] + 4, 500, a0, 29, 36)), (1350.6, ((g[0] + f[0]) / 2 + 120, (g[1] + f[1]) / 2, 50, 330, af + 1, 22, 36)),
-                             (1352.4, (f[0], f[1], f[2] - 2, 96, af, 7, 36)), (1354.0, (f[0], f[1], f[2] - 4, 40, af, 2, 36))], ta)
+                             (1352.4, (f[0], f[1], f[2] - 2, 120, af, 25, 36)), (1354.0, (f[0], f[1], f[2] - 3, 66, af, 21, 36))], ta)
         if ta < 1393.0:
-            return KG.fahrt([(1370.0, (g[0], g[1], self.zt + 1.0, 210, 258, 22, 36)), (1377.0, (g[0], g[1], self.zt + 0.5, 118, 250, 18, 36)), (1386.6, (g[0], g[1], self.zt + 0.5, 126, 243, 19, 36))], ta)
+            return KG.fahrt([(1370.0, (g[0], g[1], self.zt + 1.0, 170, 258, 20, 36)), (1377.0, (g[0] - 6, g[1] - 3, self.zt + 0.8, 80, 250, 14, 36)), (1386.6, (g[0] - 6, g[1] - 3, self.zt + 0.8, 86, 244, 15, 36))], ta)
         return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])
 
     def cam_innen(self, ta):
@@ -222,7 +224,7 @@ class Szene:
         F = self.fl; tag = 0.34 + 0.50 * (1 - d)                                                      # Tageslicht durch den Eingang (waechst, wenn die Finsternis weicht)
         R.lights = [innen.oellicht(F[3], ta, 1.5, 17.0, nr=0), innen.oellicht(F[0], ta, 0.8, 12.0, nr=1), innen.oellicht(F[6], ta, 0.8, 12.0, nr=2), innen.oellicht(self.altar, ta, 0.55, 8.0, (1.0, 0.45, 0.2), nr=3)]
         R.shadow(R.lights[0][0], [self.m_halle] + V, dir=(0.8, -0.45, 0.4), fov=150.0, soft=0.08, far=45.0)
-        R.env = dict(sunDir=(-0.86, -0.12, 0.50), sunCol=(0.60 * tag, 0.58 * tag, 0.56 * tag), skyCol=(0.20 * tag + 0.04, 0.17 * tag + 0.03, 0.12 * tag + 0.02), gndCol=(0.10, 0.075, 0.045), stars=0.0, fogCol=(0.02, 0.016, 0.012), zenith=(0.02, 0.016, 0.012))
+        R.env = dict(sunDir=(-0.86, -0.12, 0.50), sunCol=(0.60 * tag, 0.58 * tag, 0.56 * tag), skyCol=(0.26 * tag + 0.06, 0.22 * tag + 0.05, 0.16 * tag + 0.03), gndCol=(0.10, 0.075, 0.045), stars=0.0, fogCol=(0.02, 0.016, 0.012), zenith=(0.02, 0.016, 0.012))
         R.begin(cam, fog=0.0, innen=True); R.draw(self.m_halle)
         for m in V: R.draw(m)
         R.env, R.lights = env, li
@@ -276,7 +278,7 @@ class Szene:
         finally: KG.licht_misch = orig
         o = Overlay(cam)
         KG.tafel(o, "MATTHEW  ·  MARK  ·  LUKE", "at that same moment", pulse(ta, 1345.9, 1352.2, 0.4, 0.4))
-        mid = tuple((np.array(self.kopf) + np.array(self.front)) / 2 + np.array([0, 0, 62.0]))
+        mid = tuple((np.array(self.kopf) + np.array(self.front)) / 2 + np.array([0, 0, 40.0]))
         KG.schild(o, mid, "≈ 600 M", pulse(ta, 1349.2, 1352.4, 0.3, 0.4), dx=40, dy=-70, size=32, fill=AMBER, sub="east  ·  the temple", dot=False)
         KG.schild(o, (self.gol[0], self.gol[1], self.zt + 3.6), "GOLGOTHA", pulse(ta, 1345.9, 1349.6, 0.4, 0.4) * (1 - ka), dx=-90, dy=-90, size=26)
         if L is not None:
@@ -289,19 +291,19 @@ class Szene:
     def landkarte(self, o, ta, ka):
         """Rom schreibt es auf: Karte Jerusalem–Rom, Tacitus in der Lupe, sein Satz (lateinisch, englisch aufs Wort), Zeitstrahl AD 30 – c. 116."""
         J = (35.23, 31.78); Rm = (12.5, 41.9); br = 35.0 - 1.2 * ramp(ta, MAP_EIN, MAP_AUS); key = round(br, 2)
-        if key not in self._kb: self._kb = {key: self.karte.bild(23.6, 36.2, br)}
+        if key not in self._kb: self._kb = {key: self.karte.bild(23.6, 33.6, br)}
         im, px = self._kb[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         q = px(*J); o.dot(q, 6, AMBER, ka); o.text((q[0] + 16, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
         o.text((q[0] + 16, q[1] + 2), "AD 30", "Inter-Medium.otf", 18, TEXT_DIM, ka, "l", 1.5)
         P = KG.glatt([px(*p) for p in [J, (33.5, 32.4), (24.5, 34.3), (16.5, 36.6), (15.2, 38.6), Rm]])
         KG.strich(o, P, ease(ramp(ta, 1387.2, 1388.9)), RED, 3.4, ka, luecke=7)
-        r_ = px(*Rm); a = ka * ramp(ta, 1387.7, 1388.1); o.dot(r_, 8, RED, a); o.text((r_[0] + 18, r_[1] - 52), "ROME", "Inter-Bold.otf", 40, RED, a, "l", 5.0)
+        r_ = px(*Rm); a = ka * ramp(ta, 1387.7, 1388.1); o.dot(r_, 8, RED, a); o.text((r_[0] + 20, r_[1] - 26), "ROME", "Inter-Bold.otf", 40, RED, a, "l", 5.0)
         o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9, "l", 1.5)
         aT = pulse(ta, 1389.9, MAP_AUS + 0.2, 0.5, 0.45)
         if aT > 0:
             KG.lupe(o, self.tacitus_lupe(ta), (430, 590), 215, r_, 1.0, RED, "TACITUS", "Roman senator and historian", seite="u", ein=aT * ka)
         # Zeitstrahl: "later records"
-        aZ = ka * ramp(ta, 1393.4, 1393.9) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6)); x0, x1, yz = 800, 1720, 636
+        aZ = ka * ramp(ta, 1393.4, 1393.9) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6)); x0, x1, yz = 760, 1430, 690
         if aZ > 0:
             u = ease(ramp(ta, 1393.5, 1395.0)); o.line([(x0, yz), (x0 + (x1 - x0) * u, yz)], TEXT_DIM, 2.0, aZ); o.dot((x0, yz), 6, AMBER, aZ)
             o.text((x0, yz - 44), "AD 30", "Inter-Bold.otf", 24, AMBER, aZ, "m", 2.0); o.text((x0, yz + 16), "the crucifixion", "Inter-Medium.otf", 17, TEXT_DIM, aZ, "m", 0.8)
@@ -310,18 +312,19 @@ class Szene:
         # der Satz
         aS = ka * ramp(ta, 1395.5, 1396.1) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6))
         if aS > 0:
-            bx0, by0, bx1, by1 = 760, 716, 1760, 980; o.plate((bx0, by0, bx1, by1), 0.92 * aS)
+            bx0, by0, bx1, by1 = 740, 742, 1790, 1016; o.plate((bx0, by0, bx1, by1), min(1.0, 1.1 * aS))
             teile = [("“Christus", 1396.55, "Christus"), ("was executed", 1397.3, "supplicio adfectus erat"), ("in the reign of Tiberius", 1398.2, "Tiberio imperitante"), ("by the procurator Pontius Pilatus.”", 1399.95, "per procuratorem Pontium Pilatum")]
             f1 = drei.font("Inter-Bold.otf", 36); QS = drei.QS; x = bx0 + 36; y = by0 + 34
             for i, (s, tz, _) in enumerate(teile):
                 wd = f1.getlength(s) / QS
                 if x + wd > bx1 - 36: x = bx0 + 36; y += 56
                 aw = ramp(ta, tz, tz + 0.3); o.text((x, y), s, "Inter-Bold.otf", 36, AMBER if aw < 1 or ta < tz + 1.0 else TEXT, aS * (0.16 + 0.84 * aw), "l", 0.0, shadow=False); x += wd + 12
-            lat = [("auctor nominis eius ", None), ("Christus ", 0), ("Tiberio imperitante ", 2), ("per procuratorem Pontium Pilatum ", 3), ("supplicio adfectus erat", 1)]
-            f2 = drei.font("Inter-Medium.otf", 21); x = bx0 + 36; y = by0 + 166
+            lat = [("auctor nominis eius ", None), ("Christus ", 0), ("Tiberio imperitante ", 2), ("\n", None), ("per procuratorem Pontium Pilatum ", 3), ("supplicio adfectus erat", 1)]
+            f2 = drei.font("Inter-Medium.otf", 24); x = bx0 + 36; y = by0 + 150
             for s, k in lat:
+                if s == "\n": x = bx0 + 36; y += 34; continue
                 an = 0.0 if k is None else ramp(ta, teile[k][1], teile[k][1] + 0.3)
-                o.text((x, y), s, "Inter-Medium.otf", 21, TEXT if an > 0.5 else TEXT_DIM, aS * (0.75 + 0.25 * an), "l", 0.0, shadow=False); x += f2.getlength(s) / QS
+                o.text((x, y), s, "Inter-Medium.otf", 24, TEXT if an > 0.5 else TEXT_DIM, aS * (0.75 + 0.25 * an), "l", 0.0, shadow=False); x += f2.getlength(s) / QS
             o.text((bx0 + 36, by1 - 44), "TACITUS  ·  ANNALS 15.44  ·  WRITTEN c. AD 116", "Inter-Bold.otf", 17, RED, aS, "l", 2.0, shadow=False)
 
     def frame(self, t):

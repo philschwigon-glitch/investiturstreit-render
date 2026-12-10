@@ -24,8 +24,9 @@ A0, A1 = 914.2, 971.0       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-177
 NACHT0 = K11.NACHT; NACHT_ENDE = NACHT0 - 0.10          # erste Daemmerung: der Nachtanteil sinkt ab dem Hahnenschrei leicht
 K_12_13 = (-420.0, -480.0, 70.0, 900.0, 250.0, 40.0, 36.0)
 PI = math.pi
+T_AB, T_DA = 967.4, 970.85   # Schlussfahrt hinaus: Beginn, Ankunft auf K_12_13 (danach ruht das Bild)
 # ---- Zeiten (aufs Wort)
-T_REIN = (914.5, 921.3)     # "has slipped in through the gate" 918,3–919,6
+T_REIN = (915.6, 921.6)     # "has slipped in through the gate" 918,3–919,6
 T_FEUER = (927.0, 930.4)    # "he goes and stands beside" 928,2–929,6
 T_MAGD = (927.0, 931.0)     # "a servant girl looks at him for a long time" 930,3–932,8
 T_N1 = 936.1                # "I don't know what you're talking about"
@@ -110,9 +111,9 @@ class Szene:
                                                     (T_WEG[0], T_WEG[1], [S1, (3.0, -0.9), (5.0, -0.95), B]),
                                                     (T_RAUS[0], T_RAUS[1], [B, (13.4, -0.15), (19.0, 0.0), (23.9, 0.0), (25.75, -1.3), self.ENDE])], schritt=1.5, ang0=PI - 0.5, n=14)
         self.magd = Akteur(self, lambda **kw: KG.pilger_figur(1, 1.62, frau=True, **kw), (6.0, -10.6), [(T_MAGD[0], T_MAGD[1], [(6.0, -10.6), (5.7, -7.6), (3.9, -4.0), (2.9, -2.3)])], schritt=1.2, ang0=PI / 2)
-        self.d1 = Akteur(self, lambda **kw: KG.pilger_figur(0, 1.70, **kw), (3.2, 2.5), [(939.0, 941.6, [(3.2, 2.5), (5.2, 1.5), (7.4, 0.5)])], ang0=PI + 0.6)
-        self.d2 = Akteur(self, lambda **kw: KG.pilger_figur(3, 1.74, **kw), (0.5, -3.4), [(939.3, 942.4, [(0.5, -3.4), (3.3, -4.0), (5.4, -3.3), (6.9, -2.6)])], ang0=PI / 2 + 0.1)
-        self.d3 = Akteur(self, lambda **kw: KG.pilger_figur(4, 1.72, **kw), (1.6, 3.9), [(939.8, 942.8, [(1.6, 3.9), (4.0, 2.9), (5.9, 1.9)]), (T_VERW[0], T_VERW[1], [(5.9, 1.9), (7.4, 1.5), (8.5, 0.15)])], ang0=-PI / 2 - 0.3)
+        self.d1 = Akteur(self, lambda **kw: KG.pilger_figur(0, 1.70, **kw), (0.0, 10.6), [(916.4, 920.4, [(0.0, 10.6), (0.6, 7.5), (2.6, 4.2), (3.2, 2.5)]), (939.0, 941.6, [(3.2, 2.5), (5.2, 1.5), (7.4, 0.5)])], ang0=-PI / 2)
+        self.d2 = Akteur(self, lambda **kw: KG.pilger_figur(3, 1.74, **kw), (-6.0, -10.6), [(917.0, 921.6, [(-6.0, -10.6), (-5.4, -7.8), (-1.5, -5.0), (0.5, -3.4)]), (939.3, 942.4, [(0.5, -3.4), (3.3, -4.0), (5.4, -3.3), (6.9, -2.6)])], ang0=PI / 2)
+        self.d3 = Akteur(self, lambda **kw: KG.pilger_figur(4, 1.72, **kw), (8.0, 10.6), [(917.6, 921.8, [(8.0, 10.6), (7.4, 8.0), (3.6, 5.2), (1.6, 3.9)]), (939.8, 942.8, [(1.6, 3.9), (4.0, 2.9), (5.9, 1.9)]), (T_VERW[0], T_VERW[1], [(5.9, 1.9), (7.4, 1.5), (8.5, 0.15)])], ang0=-PI / 2 - 0.3)
         hb = ((0.20, 0.05, 0.93), (0.20, -0.05, 0.93))                                              # gebundene Haende
         self.jesus = Akteur(self, lambda **kw: KG.jesus_figur(reach=hb, **kw), (6.0, 10.5), [(958.6, 961.2, [(6.0, 10.5), (6.0, 9.2), (6.0, 7.85)]), (965.6, 975.0, [(6.0, 7.85), (4.5, 8.5), (-9.0, 8.5)])], schritt=1.2, ang0=-PI / 2)
         def wache(**kw):
@@ -131,17 +132,20 @@ class Szene:
     def _kamera(self):
         K = self.K; k0 = K.K_11_12; dg = self.dg
         def h(t, x, y, z, d, az, el, fov=36): p = self.w(x, y, z); return (t, (p[0], p[1], p[2], d, az - dg, el, fov))
-        self.keys = [(A0, tuple(k0)),
-                     h(917.6, 10.0, 0.0, 1.2, 34.0, 340, 50), h(921.3, 7.5, -1.0, 1.2, 21.0, 385, 40), h(925.0, 6.0, -0.9, 1.3, 15.0, 425, 28),
+        self.keys = [(A0, tuple(k0)), h(915.9, 18.0, 0.0, 1.2, 38.0, 322, 46),                     # erst zum Tor hinueber: dort steht er noch draussen
+                     h(918.2, 12.0, 0.0, 1.2, 32.0, 345, 50), h(921.6, 7.5, -1.0, 1.2, 24.0, 385, 55), h(925.0, 6.0, -0.9, 1.3, 15.0, 425, 28),
                      h(929.0, 3.2, -0.8, 1.3, 11.5, 440, 24), h(932.5, 2.5, -1.3, 1.35, 8.4, 436, 22), h(937.5, 2.7, -1.3, 1.35, 8.8, 434, 22),
-                     h(942.0, 8.5, -1.0, 1.3, 11.0, 428, 20), h(946.0, 8.8, -0.6, 1.3, 8.6, 395, 15), h(952.0, 9.3, -0.4, 1.4, 6.8, 372, 12),
-                     h(957.5, 9.6, 0.3, 1.6, 8.6, 356, 9), h(959.6, 9.6, 3.0, 3.4, 12.0, 346, -6), h(963.0, 8.4, 3.2, 3.5, 12.0, 339, -7),
-                     h(964.6, 8.8, 2.6, 3.2, 12.6, 335, -4), h(966.3, 19.0, -1.5, 2.0, 36.0, 316, 47), h(968.0, 24.8, -2.8, 1.0, 13.5, 300, 54),
-                     h(969.3, 24.8, -3.2, 1.0, 16.0, 292, 56), h(970.6, 24.8, -3.2, 1.0, 16.0, 292, 56)]
+                     h(942.0, 8.5, -1.0, 1.3, 11.0, 428, 20), h(946.0, 8.8, -0.6, 1.3, 8.6, 395, 15), h(952.0, 9.3, -0.4, 1.4, 6.8, 370, 12),
+                     h(957.5, 9.4, 0.3, 1.6, 8.6, 352, 9, 38), h(959.6, 8.2, 3.0, 2.7, 12.0, 340, -4, 44), h(963.0, 7.6, 3.2, 2.7, 12.0, 332, -4, 44),
+                     h(964.6, 7.0, 2.6, 2.6, 11.3, 332, -3, 43), h(965.5, 11.0, 1.0, 2.5, 22.0, 326, 66, 40), h(966.4, 19.0, -1.5, 2.0, 36.0, 306, 47), h(T_AB, 22.0, -2.2, 1.5, 42.0, 292, 50),
+                     h(T_AB + 1.1, 23.0, -2.4, 1.5, 47.0, 280, 52)]
 
     def kamera(self, ta):
-        if ta <= 969.3: return KG.fahrt(self.keys, ta)
-        a = np.array(self.keys[-1][1], float); b = np.array(K_12_13, float); u = (ta - 969.3) / (A1 - 969.3); u = min(1.0, u * u * (2.0 - u))     # zieht weich an, kommt bei A1 an
+        """Bis T_AB die Fahrt; danach zieht die Kamera weich hinaus, bremst ab und RUHT ab T_DA exakt auf K_12_13 (k13 beginnt dort)."""
+        if ta <= T_AB: return KG.fahrt(self.keys, ta)
+        if ta >= T_DA: return drei.Cam(K_12_13[:3], K_12_13[3], K_12_13[4], K_12_13[5], K_12_13[6])
+        a = np.array(self.keys[-2][1], float); b = np.array(K_12_13, float); x = (ta - T_AB) / (T_DA - T_AB)
+        u = 0.3 * (1.0 - (1.0 - x) ** 3) + 0.7 * x * x * x * (x * (6.0 * x - 15.0) + 10.0)       # faehrt ohne Halt weiter, bremst weich ab
         v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u); return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
 
     def nacht(self, ta): return NACHT0 + (NACHT_ENDE - NACHT0) * ease(ramp(ta, 959.0, 970.5))
@@ -201,14 +205,14 @@ class Szene:
         # zwei Maenner vom Feuer: drehen sich um, gehen ihm nach, "du bist doch einer von ihnen – du redest wie ein Galilaeer"
         u1 = q10(ease(ramp(ta, 941.1, 941.6)) * (1 - ease(ramp(ta, 943.4, 944.2)))); kw = dict(arms=hand if ta < 938.6 else haengt, nod=0.06 if ta < 938.6 else 0.0)
         if u1 > 0: kw = dict(reach=(None, (0.30 + 0.34 * u1, -0.14, 1.05 + 0.33 * u1)), lean=0.06)
-        out.append((self._steh(self.d1, ta, (px, py) if ta > 938.5 else None, 938.5 if ta < 939.0 else 941.6, kw), 1.45))
+        if ta >= 916.4: out.append((self._steh(self.d1, ta, (px, py) if ta > 938.5 else (0.0, 0.0), (938.5 if ta < 939.0 else 941.6) if ta > 938.5 else 920.4, kw), 1.45))
         u2 = q10(ease(ramp(ta, 942.5, 943.1)) * (1 - ease(ramp(ta, 945.6, 946.4)))); kw = dict(arms=hand if ta < 938.9 else haengt, nod=0.06 if ta < 938.9 else 0.0)
         if u2 > 0: kw = dict(arms=mixa(haengt, ((1.15, 1.0), (1.25, 0.8)), u2), lean=0.08, spread=0.0) if False else dict(arms=mixa(haengt, ((1.15, 1.0), (1.25, 0.8)), u2), lean=0.08)
-        out.append((self._steh(self.d2, ta, (px, py) if ta > 938.8 else None, 938.8 if ta < 939.3 else 942.4, kw), 1.45))
+        if ta >= 917.0: out.append((self._steh(self.d2, ta, (px, py) if ta > 938.8 else (0.0, 0.0), (938.8 if ta < 939.3 else 942.4) if ta > 938.8 else 921.6, kw), 1.45))
         # der Verwandte (Joh 18,26): tritt vor, zeigt auf ihn
         u3 = q10(ease(ramp(ta, 950.2, 950.9)) * (1 - ease(ramp(ta, 953.6, 954.6)))); kw = dict(arms=hand if ta < 939.3 else haengt, nod=0.06 if ta < 939.3 else 0.0)
         if u3 > 0: kw = dict(reach=((0.28, 0.16, 1.18), (0.30 + 0.36 * u3, -0.12, 1.05 + 0.36 * u3)), lean=0.10)
-        out.append((self._steh(self.d3, ta, (px, py) if ta > 939.2 else None, 939.2 if ta < 939.8 else (942.8 if ta < T_VERW[0] else T_VERW[1]), kw), 1.45))
+        if ta >= 917.6: out.append((self._steh(self.d3, ta, (px, py) if ta > 939.2 else (0.0, 0.0), (939.2 if ta < 939.8 else (942.8 if ta < T_VERW[0] else T_VERW[1])) if ta > 939.2 else 921.8, kw), 1.45))
         # oben auf der Galerie: Jesus wird aus dem Saal gefuehrt, dreht sich um und sieht hinab (Lk 22,61)
         if ta >= 958.4:
             OGh = 4.7
@@ -232,6 +236,7 @@ class Szene:
             else:
                 m, x, y, z, ang = e; p = self.w(x, y, z); R.draw(m, M=innen.place(p[0], p[1], p[2], ang + st))
         uk = ease(ramp(ta, T_HAHN[0], T_HAHN[0] + 0.3)) * (1 - ease(ramp(ta, T_HAHN[1] - 0.3, T_HAHN[1]))); hp = self.Rk.P(*self.hahn_p[:2])
+        if ta < 934.0: hell(1.0); return                                                           # der Hahn kommt, solange das Dach nicht im Bild ist
         hell(2.2 * faktor); R.draw(self.m_hahn[int(round(uk * 5))], M=innen.place(float(hp[0]), float(hp[1]), self.hahn_p[2], st - PI / 2 - 0.35)); hell(1.0)
 
     def petrus_ort(self, ta, hoch=0.0):
@@ -270,14 +275,14 @@ class Szene:
 
     def frame(self, t):
         ta = A0 + t; cam = self.kamera(ta); st = self.dg
-        aH = pulse(ta, 958.6, 961.0, 0.5, 0.5); aJ = pulse(ta, 961.5, 964.5, 0.5, 0.5); aW = pulse(ta, 968.7, 970.85, 0.5, 0.45)
+        aH = pulse(ta, 958.6, 961.0, 0.5, 0.5); aJ = pulse(ta, 961.5, 964.5, 0.5, 0.5); aW = pulse(ta, 967.3, 970.8, 0.5, 0.45)
         LH = LJ = LW = None
         if aH > 0:
             hp = self.Rk.P(*self.hahn_p[:2]); LH = self.lupenbild(KG.lupencam((float(hp[0]), float(hp[1]), self.hahn_p[2]), 350 - st, -4.0, 2.6, 0.26, 22), ta, t, faktor=1.3)
         if aJ > 0:
             l = self.jesus.lage(ta); p = self.w(l[0], l[1], 4.7); LJ = self.lupenbild(KG.lupencam(p, 325 - st, -9.0, 3.7, 1.42, 22), ta, t, faktor=0.75)
         if aW > 0:
-            p = self.petrus_ort(ta); LW = self.lupenbild(KG.lupencam(p, 338 - st - 12 * ramp(ta, 968.7, 971.0), 9.0, 5.6, 0.75, 26), ta, t, faktor=0.7, fuell=(0.22, 0.26, 0.38))
+            p = self.petrus_ort(ta); LW = self.lupenbild(KG.lupencam(p, 338 - st - 12 * ramp(ta, 967.3, 971.0), 9.0, 5.6, 0.75, 26), ta, t, faktor=0.7, fuell=(0.22, 0.26, 0.38))
         arr = self.bild_haupt(cam, ta, t)
         o = Overlay(cam); kopf = lambda h=1.75: self.petrus_ort(ta, h)
         KG.schild(o, kopf(1.95), "PETER", pulse(ta, 923.9, 928.6, 0.4, 0.5), dx=80, dy=-90, size=30, fill=KG.BLAU_T, sub="one of the Eleven")

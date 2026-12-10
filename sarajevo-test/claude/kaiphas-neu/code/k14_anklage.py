@@ -175,36 +175,34 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = Wt.S
         self.H = H = tuple(stadt.PALAST_HOF); self.zp = zp = H[2]; self.zt = zt = zp + 3.2; self.yT = yT = stadt.PALAST_TERRASSE[1]
-        self._pm = {}; self._km = {}
-        # Darsteller
-        self.g_pil = KG.Geher(Wt, lambda ph: pilatus(walk=ph) if ph is not None else pilatus(POSE["steht"]), n=12, schritt=1.45)
-        self.g_kai = KG.Geher(Wt, lambda ph: KG.kaiphas_figur(walk=ph) if ph is not None else KG.kaiphas_figur(), n=12, schritt=1.2)
+        self._pm = {}; self._km = {}; self.x1 = x1 = stadt.PALAST[2]
+        # Aufstellung, Figuren und Kulisse von k15 (= k13): eine Hilfsszene in DERSELBEN Welt (keine zweite Stadt im Speicher)
+        orig = KG.Welt; KG.Welt = lambda: Wt
+        try: self.N = N = K15.Szene()
+        finally: KG.Welt = orig
+        self.g_pil = N.g_pil; self.g_kai = N.g_kai
         self.g_bar = KG.Geher(Wt, lambda ph: barabbas(walk=ph) if ph is not None else barabbas(kette=False), n=12, schritt=1.4)
-        self.m_sold = R.mesh(KG.soldat_figur()); self.m_jes = [R.mesh(jesus(0.12)), R.mesh(jesus(-0.04))]; self.m_barz = R.mesh(barabbas()); self.m_tib = R.mesh(tiberius())
+        self.m_sold = R.mesh(KG.soldat_figur()); self.m_jes = [R.mesh(K15.jesus(None, nod=0.12)), R.mesh(K15.jesus(None, nod=-0.04))]; self.m_barz = R.mesh(barabbas()); self.m_tib = R.mesh(tiberius())
         self.B = B = KG.Buehne(Wt)
         B.rolle("pilatus", self._z_pil, fern=None); B.rolle("kaiphas", self._z_kai, fern=None); B.rolle("barabbas", self.g_bar, fern=None)
-        # Priester: kleine Gruppe hinter (oestlich/noerdlich von) Kaiphas, Blick zur Terrasse
-        r = np.random.default_rng(41); self.K0 = (-596.4, yT)
-        self.pp = [(-594.2, yT + 1.3), (-594.0, yT - 0.9), (-592.6, yT + 2.6), (-592.4, yT + 0.3), (-592.5, yT - 2.0), (-591.0, yT + 3.8), (-590.8, yT + 1.5), (-590.9, yT - 0.8), (-589.3, yT + 2.7), (-589.4, yT + 0.2), (-594.3, yT + 3.6)]
+        # die Anklaeger an der Linie (Orte aus k15): Kaiphas vorn, acht Priester, zwei Tempelwachen; Blick zur Terrasse
+        r = np.random.default_rng(41); self.K0 = N.kspot; self.zf = zf = zp + 0.03
+        self.pp = [(q[0], q[1]) for q in N.priester[1:]]; arts = [q[2] for q in N.priester[1:]]
         self.m_pr = []
         for u in (0.0, 0.34, 0.67, 1.0):
             g = Geo()
-            for i, (x, y) in enumerate(self.pp): innen.put(g, priester(i, u), x, y, zp, math.atan2(yT - y, -604.0 - x) + 0.10 * math.sin(i * 1.7))
+            for (x, y), art in zip(self.pp, arts): innen.put(g, rufer(art, u), x, y, zf, math.pi)
             self.m_pr.append(R.mesh(g))
-        # Soldaten: am Tor, an den Treppen, auf dem Platz
-        self.sold = [(-610.6, yT - 3.6, zt, 0.0), (-610.6, yT + 3.6, zt, 0.0), (-609.8, yT - 20.2, zp, -0.5), (-609.8, yT + 20.2, zp, 0.5), (-601.6, yT - 15.0, zp, 0.2), (-601.6, yT + 15.0, zp, -0.2)]
-        # Menge: etwa 300 (Annahme). Die vordersten 60 als Figuren (3 Gruppen x 3 Armhaltungen), die uebrigen Klotzfiguren. Sie kommen nach und nach.
-        P = []
-        while len(P) < 300:
-            c = np.array([r.uniform(-588.0, -568.5), r.uniform(yT - 28.5, yT + 28.5)])
-            if all(np.hypot(*(c - q)) > 0.95 for q in P): P.append(c)
-        P = np.array(P); P = P[np.argsort(np.hypot(P[:, 0] + 588.0, (P[:, 1] - yT) * 0.55))]; self.cp = P; n = len(P); self.ND = ND = 60
+        self.wachen = [(-610.37, yT - 22.17, 1.96), (-608.08, yT - 21.29, 3.08)]      # die zwei Tempelwachen, die den Gefangenen brachten (Endstand k13); sie gehen, waehrend die Karte liegt
+        self.sold = [(x1 + 0.9, yT - 3.3, zt), (x1 + 0.9, yT + 3.3, zt), (x1 + 8.0, yT - 11.6, zt), (x1 + 8.0, yT + 11.6, zt)]   # nur fuer die Bodenschatten (Figuren: N.m_kul)
+        # Menge: 330 (Orte, Farben, Groessen aus k15; Zahl ANNAHME). Die vordersten 60 werden am Platz zu Figuren (3 Gruppen x 3 Armhaltungen). Sie kommen nach und nach.
+        P = N.volk[:, :2]; od = np.argsort(np.hypot(P[:, 0] + 586.0, (P[:, 1] - yT) * 0.55)); P = P[od]; self.cp = P; n = len(P); self.ND = ND = 60
+        self.cc = N.volk_c[od]; self.cg = N.volk_g[od]
         arr = np.empty(n); arr[:ND] = 1079.0 + 9.5 * (np.arange(ND) / ND) + r.uniform(-0.8, 0.8, ND); rest = np.arange(ND, n); arr[rest] = 1084.0 + 22.0 * ((rest - ND) / (n - ND)) ** 0.9 + r.uniform(-2.0, 2.0, n - ND)
-        frueh = r.choice(rest, 16, replace=False); arr[frueh] = 900.0; self.arr = arr                                                         # ein paar Fruehaufsteher stehen schon da
+        self.arr = arr
         ost = r.random(n) < 0.6; S0 = P.copy(); S0[ost, 0] = -565.2; S0[ost, 1] += r.normal(0, 4.0, ost.sum()); S0[~ost, 1] = np.where(P[~ost, 1] > yT, yT + 31.0, yT - 31.0); S0[~ost, 0] += r.normal(0, 3.0, (~ost).sum())
         self.cs = S0; self.cdur = np.hypot(*(P - S0).T) / 1.35
-        pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.cc = pal[r.integers(0, 6, n)]
-        self.p_volk = KG.Punkte(Wt, n, figur=True); self.grp = np.arange(ND) % 3; self.m_vg = []; self.tg = [float(arr[:ND][self.grp == k].max()) + 0.3 for k in range(3)]
+        self.p_volk = KG.Punkte(Wt, n, figur=True); self.p_b = KG.Punkte(Wt, 2); self.grp = np.arange(ND) % 3; self.m_vg = []; self.tg = [float(arr[:ND][self.grp == k].max()) + 0.3 for k in range(3)]
         ARM = (None, ((1.5, 1.0), (0.1, 0.3)), ((2.75, 0.5), (0.1, 0.3)))
         self.cw = np.arctan2(yT - P[:ND, 1], -604.0 - P[:ND, 0]) + r.normal(0, 0.18, ND)
         for k in range(3):
@@ -213,15 +211,15 @@ class Szene:
                 g = Geo()
                 for i in np.where(self.grp == k)[0]:
                     ar_ = a if (a is None or i % 4) else (a[1], a[0])
-                    innen.put(g, KG.pilger_figur(int(i), h=1.58 + 0.03 * (i % 6), frau=(i % 4 == 1), **({} if ar_ is None else dict(arms=ar_))), P[i, 0], P[i, 1], zp, self.cw[i])
+                    innen.put(g, KG.pilger_figur(int(i), h=1.58 + 0.03 * (i % 6), frau=(i % 4 == 1), **({} if ar_ is None else dict(arms=ar_))), P[i, 0], P[i, 1], zf, self.cw[i])
                 L.append(R.mesh(g))
             self.m_vg.append(L)
         self.rufer = [int(i) for i in (2, 9, 17, 26, 34, 45, 52)]
         # Innenraeume (Lupen)
         gs, self.fl_s = _saal(); self.m_saal = R.mesh(gs); self.sw, self.sd = gs.w, gs.d; self.m_zelle = R.mesh(_zelle()); self.m_villa = R.mesh(_villa())
         # Linien: der Satz der Anklaeger (rot) – von Kaiphas zu Pilatus und weiter nach Westen aus dem Bild
-        self.l_satz = R.lines(KG.bogen((-598.4, yT, zp + 1.9), (PX, yT, zt + 1.85), 1.6, 32)); self.l_west = R.lines(KG.bogen((PX, yT, zt + 1.9), (-2600.0, yT + 160.0, 150.0), 40.0, 96))
-        self.l_hin = R.lines(np.array([[PX, yT, zt + 0.06], [-611.6, yT, zt + 0.06]]))
+        self.l_satz = R.lines(KG.bogen((self.K0[0] - 1.6, self.K0[1], zp + 1.9), (PX, yT, zt + 1.85), 1.6, 32)); self.l_west = R.lines(KG.bogen((PX, yT, zt + 1.9), (-2600.0, yT + 160.0, 150.0), 40.0, 96))
+        self.l_hin = R.lines(np.array([(x1 + 0.3, yT, zt + 0.07), (x1 + 8.2, yT, zt + 0.07)]))                       # wie k13: sein Weg zwischen draussen und drinnen
         # Karte
         self.kv = (24.4, 36.7, 36.0); self._karte = None
         self.JER = (35.23, 31.78); self.ROM = (12.48, 41.89); self.CAPRI = (14.24, 40.55)
@@ -235,10 +233,12 @@ class Szene:
 
     def _z_pil(self, x, y, z, ang, strecke=None, pose=("steht", "steht", 0.0)):
         if strecke is not None: self.g_pil.draw(x, y, z, ang, strecke); return
+        if pose[1] == "steht" and (pose[0] == "steht" or pose[2] >= 1.0): self.g_pil.draw(x, y, z, ang, 0.0, stehend=True); return      # genau die Standfigur von k13/k15
         self.R.draw(self._pose_mesh(self._pm, pilatus, *pose), M=innen.place(x, y, z, ang))
 
     def _z_kai(self, x, y, z, ang, strecke=None, pose=("k_steht", "k_steht", 0.0)):
         if strecke is not None: self.g_kai.draw(x, y, z, ang, strecke); return
+        if pose[1] == "k_steht" and (pose[0] == "k_steht" or pose[2] >= 1.0): self.g_kai.draw(x, y, z, ang, 0.0, stehend=True); return
         fn = lambda p: KG.kaiphas_figur(arms=(p[0], p[1]), nod=p[2], turn=p[3], lean=p[4])
         self.R.draw(self._pose_mesh(self._km, fn, *pose), M=innen.place(x, y, z, ang))
 
@@ -247,12 +247,7 @@ class Szene:
         """Pilatus auf der Terrasse: (x, winkel, strecke | None, pose, sichtbar)."""
         def gang(t0, xa, xb, v):
             d = abs(xb - xa); t1 = t0 + d / v; u = ramp(ta, t0, t1); return xa + (xb - xa) * u, (0.0 if xb > xa else math.pi), d * u, t1
-        MX = -609.2
-        if ta < 1045.3: return PX, 0.0, None, ("steht", "steht", 0.0), True
-        if ta < 1048.5:                                                                                   # "walking back and forth between the two"
-            x, w, s, t1 = gang(1045.5, PX, MX, 1.5); return x, (math.pi if ta >= 1045.5 else math.pi * ease(ramp(ta, 1045.3, 1045.5))), (s if 1045.5 <= ta < t1 else None), ("steht", "steht", 0.0), True
-        if ta < 1052.0:
-            x, w, s, t1 = gang(1048.75, MX, PX, 1.5); return x, (0.0 if ta >= 1048.75 else math.pi * (1 - ease(ramp(ta, 1048.5, 1048.75)))), (s if 1048.75 <= ta < t1 else None), ("steht", "hoert", ramp(ta, t1, t1 + 0.6)), True
+        if ta < 1052.0: return PX, 0.0, None, ("steht", "hoert", ramp(ta, 1050.6, 1051.4)), True               # k13 hat ihn hier abgestellt; er wendet sich den Anklaegern zu
         if ta < 1072.7: return PX, 0.0, None, ("hoert", "hoert", 0.0), True                                # hoert die Anklage an
         if ta < 1077.2:                                                                                   # geht hinein ("Pilate takes a look at him")
             x, w, s, t1 = gang(1073.2, PX, GX, 2.0); return x, math.pi * ease(ramp(ta, 1072.7, 1073.2)), (s if 1073.2 <= ta < t1 else None), ("hoert", "steht", ramp(ta, 1072.7, 1073.1)), ta < t1
@@ -266,9 +261,9 @@ class Szene:
 
     def kai(self, ta):
         """Kaiphas vor seiner Gruppe: tritt vor (1063,2), zeigt hinauf (Vorwuerfe), ruft den Satz (1110,7–1118,6)."""
-        x0, x1 = self.K0[0], self.K0[0] - 2.1; u = ramp(ta, 1063.2, 1065.0)
-        if 0 < u < 1: return x0 + (x1 - x0) * u, 2.1 * u, None
-        x = x0 if u <= 0 else x1
+        x0, x1 = self.K0[0], self.K0[0] - 1.5; u = ramp(ta, 1063.2, 1064.6)                                # 1,5 m vor – er bleibt 2 m vor der Linie
+        if 0 < u < 1: return x0 + (x1 - x0) * u, 1.5 * u, None
+        x = x0 if (u <= 0 or ta >= 1126.0) else x1                                                          # zurueck in die Gruppe, waehrend die Karte liegt
         P_ = [(0.0, "k_steht"), (1065.7, "k_zeigt"), (1073.6, "k_steht"), (1110.7, "k_ruft"), (1114.4, "k_zeigt"), (1118.8, "k_steht")]
         i = max(k for k in range(len(P_)) if P_[k][0] <= ta); return x, None, (P_[i - 1][1] if i else "k_steht", P_[i][1], ramp(ta, P_[i][0], P_[i][0] + 0.6))
 
@@ -324,14 +319,15 @@ class Szene:
     # -------------------------------------------------------------------------------------------- Kamera
     def kamera(self, ta):
         H, zp, zt, yT = self.H, self.zp, self.zt, self.yT
-        nah = (-604.4, yT, zt + 1.42, 9.5, 292.0, 2.0, 36.0)
         if ta < 1130.0:
-            return KG.fahrt([(1045.0, K_13_14(H)), (1048.8, (H[0] - 5, yT, zp + 2.2, 52, 299, 23, 36)), (1053.6, (-596.5, yT, zp + 2.4, 24, 312, 12, 36)), (1057.6, (-597.5, yT, zp + 2.6, 22, 316, 11, 36)),
+            return KG.fahrt([(A0, K_13_14(H, zp)), (1053.6, (-596.5, yT, zp + 2.4, 24, 312, 12, 36)), (1057.6, (-597.5, yT, zp + 2.6, 22, 316, 11, 36)),
                              (1061.6, (H[0] - 2, yT, zp + 2, 74, 303, 30, 36)), (1066.0, (-601.8, yT, zp + 3.2, 14.5, 338, 15, 36)), (1073.0, (-602.0, yT, zp + 3.3, 14.0, 344, 15, 36)),
                              (1077.0, (-606.5, yT, zt + 1.3, 23, 331, 10, 36)), (1085.4, (-606.0, yT, zt + 1.3, 25, 322, 11, 36)), (1090.2, (H[0] - 3, yT, zp + 2, 63, 291, 27, 36)),
                              (1095.6, (-603.0, yT, zt + 1.0, 44, 276, 14, 36)), (1106.6, (-602.5, yT, zt + 0.8, 41, 272, 13, 36)), (1110.4, (-600.5, yT, zp + 2.8, 31, 281, 13, 36)),
                              (1114.6, (-602.4, yT, zp + 3.6, 18.0, 298, 15, 36)), (1118.2, (-602.6, yT, zp + 3.7, 19.0, 294, 16, 36)), (1120.4, (-690, yT + 20, 80, 1500, 276, 58, 36)), (1130.0, (-690, yT + 20, 80, 1500, 276, 58, 36))], ta)
-        return KG.fahrt([(1130.0, nah), (1146.0, nah), (1152.6, (-604.2, yT, zt + 1.40, 10.5, 297.0, 3.0, 36.0)), (1154.6, (-603.6, yT, zt + 1.2, 13.0, 296.0, 5.0, 36.0)), (1158.2, K_14_15(H))], ta)
+        # nach der Karte: Pilatus im Profil von Sueden (er schaut auf den Platz), dann hinter ihm hinauf zur Uebergangskamera (Blick nach Osten)
+        nah = (-604.2, yT + 1.0, zt + 1.45, 8.5, 28.0, 4.0, 36.0)
+        return KG.fahrt([(1130.0, nah), (1146.0, nah), (1150.6, (-604.0, yT + 1.0, zt + 1.45, 9.0, 34.0, 5.0, 36.0)), (1154.4, (-599.0, yT + 0.6, zt + 0.6, 34.0, 72.0, 22.0, 36.0)), (A1, K_14_15(zp))], ta)
 
     def karte(self):
         if self._karte is None: im, px = self.W.karte.bild(*self.kv); self._karte = (im.convert("RGBA"), px)
@@ -350,37 +346,51 @@ class Szene:
         if aT > 0: Lt = self.villabild(ta)
         # Darsteller an ihren Ort
         px_, pw, ps, ppose, psicht = self.pil_aussen(ta)
-        if psicht: B.stelle("pilatus", px_, yT, zt, pw, **(dict(strecke=ps) if ps is not None else dict(pose=ppose)))
+        py_ = yT + (1.0 if ta >= 1126.0 else 0.0); px_ -= 0.05 if ta >= 1126.0 else 0.0                    # waehrend die Karte liegt: an den Platz, an dem k15 ihn uebernimmt
+        if psicht: B.stelle("pilatus", px_, py_, zt + 0.04, pw, **(dict(strecke=ps) if ps is not None else dict(pose=ppose)))
         else: B.weg("pilatus")
-        kx, ks, kpose = self.kai(ta); B.stelle("kaiphas", kx, yT, zp, math.pi, **(dict(strecke=ks) if ks is not None else dict(pose=kpose)))
-        bfrei = ta >= 1109.2
+        kx, ks, kpose = self.kai(ta); B.stelle("kaiphas", kx, self.K0[1], self.zf, math.pi, **(dict(strecke=ks) if ks is not None else dict(pose=kpose)))
+        bfrei = 1109.2 <= ta < 1126.0                                                                       # danach ist er einer in der Menge (Klotz wie alle)
         if bfrei:
             bx, by, bz, bw, bs, da = self.bar_weg(ta); B.stelle("barabbas", bx, by, bz, bw, strecke=bs, stehend=da)
         else: B.weg("barabbas")
-        # Welt: der Morgen schreitet fort; der Tempelhof ist von hier nicht zu sehen
-        tag = TAG0 + (TAG1 - TAG0) * ramp(ta, A0, A1)
-        hell = Wt.bild(cam, t, tag=tag, wege=False, kaiphas=False, volk=False, himmel_=False)
-        # Menge auf dem Platz: kommt als Klotzfiguren, die vordersten werden am Platz zu Figuren
-        n = len(self.cp); u = np.clip((ta - (self.arr - self.cdur)) / np.maximum(self.cdur, 0.1), 0, 1); Pk = self.cs + (self.cp - self.cs) * u[:, None]; gr = np.clip((ta - (self.arr - self.cdur)) / 0.8, 0, 1) * 1.1
+        # Welt: die Sonne steigt (97/15 Grad wie am Ende von k13 -> 104/30 Grad wie am Anfang von k15); die Zeit der Welt laeuft aus k12/k13 weiter
+        N = self.N; unter = ta >= 1126.0                                                                   # ab hier (unter der Karte) gilt die Aufstellung, die k15 uebernimmt
+        hell = Wt.bild(cam, ta - 914.2, sonne=sonne(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
+        hf = float(np.interp(ta, [A0, A1], [1.12, 1.10]))
+        # Menge auf dem Platz: kommt als Klotzfiguren, die vordersten werden am Platz zu Figuren (und unter der Karte wieder zu Kloetzen, wie k15 sie zeigt)
+        n = len(self.cp); u = np.clip((ta - (self.arr - self.cdur)) / np.maximum(self.cdur, 0.1), 0, 1); Pk = self.cs + (self.cp - self.cs) * u[:, None]; gr = np.clip((ta - (self.arr - self.cdur)) / 0.8, 0, 1) * self.cg
         ruf = [pulse(ta, 1107.5 + 0.14 * k, 1110.4 + 0.1 * k, 0.35, 0.5) + 0.75 * pulse(ta, 1115.0 + 0.2 * k, 1118.9, 0.5, 0.6) * (k != 1) for k in range(3)]
-        fg = [ease(ramp(ta, self.tg[k], self.tg[k] + 0.8)) for k in range(3)]
+        fg = [0.0 if unter else ease(ramp(ta, self.tg[k], self.tg[k] + 0.8)) for k in range(3)]
         for k in range(3): gr[:self.ND][self.grp == k] *= 1.0 - fg[k]
-        sp = 0.045 * np.sin(ta * 9.0 + np.arange(n)) * max(ruf) ; P3 = np.concatenate([Pk, np.full((n, 1), zp)], 1); P3[:, 2] += np.maximum(sp, 0)
-        fl = [(B.o[nm][0], B.o[nm][1], B.o[nm][2], 0.36) for nm in B.o] + [(x, y, zp, 0.36) for x, y in self.pp] + [(s[0], s[1], s[2], 0.36) for s in self.sold]
-        innen.schatten(R, cam, fl, 0.42, ringe=8)
-        hell(1.25); kk = gr > 0.01
-        if kk.any(): self.p_volk.draw(P3[kk], gr[kk], self.cc[kk])
+        sp = 0.045 * np.sin(ta * 9.0 + np.arange(n)) * max(ruf); P3 = np.concatenate([Pk, np.full((n, 1), self.zf)], 1); P3[:, 2] += np.maximum(sp, 0)
+        fl = [(B.o[nm][0], B.o[nm][1], B.o[nm][2], 0.36) for nm in B.o] + [(x, y, self.zf, 0.36) for x, y in self.pp] + [(s[0], s[1], s[2], 0.36) for s in self.sold]
+        if not unter: fl += [(x, y, self.zf, 0.36) for (x, y, w) in self.wachen]
+        if ta < 1126.0 or float(np.linalg.norm(cam.eye[:2] - np.array([self.x1, yT]))) < 45.0: innen.schatten(R, cam, fl, 0.42, ringe=8)   # k15 zeichnet keine Bodenflecken: in der Schlusstotale keine
+        hell(hf)
         for k in range(3):
             if fg[k] > 0.004:
-                M = np.eye(4); f = max(fg[k], 1e-3); M[2, 2] = f; M[2, 3] = zp * (1 - f) + 0.05 * max(0.0, math.sin(ta * 8.0 + k * 2.1)) * min(ruf[k], 1.0)
+                M = np.eye(4); f = max(fg[k], 1e-3); M[2, 2] = f; M[2, 3] = self.zf * (1 - f) + 0.05 * max(0.0, math.sin(ta * 8.0 + k * 2.1)) * min(ruf[k], 1.0)
                 R.draw(self.m_vg[k][0 if ruf[k] < 0.25 else 1 if ruf[k] < 0.75 else 2], M=M)
-        # Priester (rufen 1110,7–1118,6), Soldaten, Hauptfiguren
-        pr = pulse(ta, 1110.7, 1118.6, 0.5, 0.6); hell(1.6); R.draw(self.m_pr[int(round(pr * 3))])
-        for (x, y, z, w) in self.sold: R.draw(self.m_sold, M=innen.place(x, y, z, w))
-        hell(1.45); B.nah()
-        hell(1.0)
+        # Priester (rufen 1110,7–1118,6), Tempelwachen, Kulisse (Soldaten, Richterstuhl), Hauptfiguren
+        pr = pulse(ta, 1110.7, 1118.6, 0.5, 0.6); R.draw(self.m_pr[int(round(pr * 3))])
+        if not unter:
+            for (x, y, w) in self.wachen: N.g_wache.draw(x, y, self.zf, w, 0.0, stehend=True)
+        B.nah(); R.draw(N.m_kul)
+        hell(1.0); kk = gr > 0.01
+        if kk.any(): self.p_volk.draw(P3[kk], gr[kk], self.cc[kk], emis=1.0)
+        # die Linie, die die Anklaeger nicht ueberschreiten (k13 -> k15), und Pilatus' Weg zwischen draussen und drinnen (klingt aus k13 aus)
+        R.line(N.l_lin, BERN, 3.0, float(np.interp(ta, [A0, 1126.0, A1], [0.85, 0.75, 0.75])), emis=1.3, dash=0.0, depth="vorn", vor=0.02)
+        ah = pulse(ta, 1044.6, 1053.4, 0.5, 0.5)
+        if ah > 0: R.line(self.l_hin, BERN, 2.5, 0.7 * ah, emis=1.2, dash=0.0, depth="vorn", vor=0.02)
+        # der Gefangene ist drinnen: blaue Marke hinter dem Tor (wie k13); unter der Karte wechselt sie in die Form, mit der k15 beginnt
+        if not unter:
+            q = (self.x1 - 5.0, yT, zt + 1.6); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.5, KG.BLAU, emis=0.55, alpha=0.6); R.ctx.depth_func = "<"
+        else:
+            x, y, z = N.gef(A1)[:3]; d = float(np.linalg.norm(cam.eye - np.array([x, y, z]))); g_ = float(np.clip(d / 150.0, 0.5, 4.0)) * float(np.clip((d - 55.0) / 45.0, 0, 1))
+            if g_ > 0.01:
+                q = (x, y, z + 2.5); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.9 * g_, KG.BLAU, emis=0.8, alpha=0.5); R.ctx.depth_func = "<"; self.p_b.draw([q], 0.9 * g_, KG.BLAU, emis=1.1)
         # "walking back and forth": sein Weg zwischen draussen und drinnen
-        R.line(self.l_hin, BERN, 3.0, pulse(ta, 1045.4, 1052.2, 0.3, 0.8), emis=2.0, depth="vorn", vor=0.02)
         # der Satz: von Kaiphas zu Pilatus (1115,2) und weiter nach Westen (1117,0 "… of Caesar")
         R.line(self.l_satz, ROT, 3.4, pulse(ta, 1115.2, 1120.4, 0.1, 0.6), emis=2.6, to=ease(ramp(ta, 1115.2, 1116.9)), depth="vorn", vor=0.02)
         R.line(self.l_west, ROT, 3.4, pulse(ta, 1117.2, 1120.6, 0.1, 0.5), emis=2.6, to=ease(ramp(ta, 1117.2, 1119.6)), depth="vorn", vor=0.02)
@@ -389,16 +399,20 @@ class Szene:
         if ka < 0.995: self.schilder(o, cam, ta, 1.0 - ka, Ls, Lz, kopf, (aJ, aV, aW, aBz), P3)
         if ka > 0: self.reich(o, ta, ka, Lt, aT)
         self.tafeln(o, ta)
-        KG.uhr(o, 5, 1.0, zusatz="MORNING")
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)                               # keine Blende: k13 endet hier, k15 beginnt hier
+        KG.uhr(o, 5, 1.0, zusatz="6 A.M." if ta < 1086.2 else "MORNING")
+        Wt.schluss(cam, ta - 914.2, 0.25); arr = R.end(None, bloom=0.6, thr=0.95, vig=0.38); im = Image.fromarray(arr).convert("RGBA")   # Schrift NACH dem Bild (wie k13/k15)
+        if o.used: im.alpha_composite(o.im)
+        return np.asarray(im.convert("RGB"))                               # keine Blende: k13 endet hier, k15 beginnt hier
 
     # -------------------------------------------------------------------------------------------- Schilder und Lupen am Modell
     def schilder(self, o, cam, ta, al, Ls, Lz, kopf, a_, P3):
         B = self.B; zp, zt, yT = self.zp, self.zt, self.yT; aJ, aV, aW, aBz = a_; tor = (-611.8, yT, zt + 2.6)
         pk = B.ort("kaiphas", 1.98); pp = B.ort("pilatus", 2.0) if "pilatus" in B.o else None; gr = (-592.0, yT + 1.2, zp + 2.2)
-        KG.schild(o, tor, "INSIDE", pulse(ta, 1044.0, 1048.6, 0.3, 0.5) * al, dx=-70, dy=-120, size=26, sub="the accused", dot=False)
-        KG.schild(o, gr, "OUTSIDE", pulse(ta, 1044.0, 1048.6, 0.3, 0.5) * al, dx=90, dy=-110, size=26, sub="the accusers", dot=False)
-        if pp is not None: KG.schild(o, pp, "PILATE", pulse(ta, 1045.2, 1052.4, 0.3, 0.5) * al, dx=-80, dy=-90, size=26, fill=RED, sub="prefect of Judaea", dot=False)
+        k13 = pulse(ta, 1038.9, 1053.2, 0.4, 0.5) * al                                                     # die beiden Schilder, mit denen k13 endet, klingen aus
+        KG.schild(o, (self.K0[0] + 3.0, self.K0[1], zp + 2.0), "OUTSIDE: THE ACCUSERS", k13, dx=120, dy=130, size=28, fill=AMBER, dot=False)
+        KG.schild(o, (self.x1 - 0.2, yT, zt + 3.6), "INSIDE: THE ACCUSED", k13, dx=-170, dy=-150, size=28, fill=KG.BLAU_T, dot=False)
+        KG.quelle(o, "JOHN 18:28–29", pulse(ta, 1022.4, 1052.6, 0.5, 0.3) * al)
+        if pp is not None: KG.schild(o, pp, "PILATE", pulse(ta, 1049.0, 1052.6, 0.3, 0.5) * al, dx=-80, dy=-90, size=26, fill=RED, sub="prefect of Judaea", dot=False)
         KG.schild(o, gr, "A SMALL GROUP OF PRIESTS", pulse(ta, 1053.7, 1056.3, 0.3, 0.4) * al, dx=-120, dy=-150, size=28, fill=AMBER, sub="not “the Jewish people”", dot=False)
         KG.schild(o, pk, "CAIAPHAS", pulse(ta, 1063.2, 1066.2, 0.3, 0.4) * al, dx=80, dy=-70, size=24, fill=AMBER, dot=False)
         # die Vorwuerfe: Blasen an Kaiphas' Kopf, aufs Wort
@@ -487,7 +501,7 @@ class Szene:
             o.plate((70, 848, 700, 1024), 0.85 * a)
             for i, (tz, s) in enumerate(((1146.8, "BRIBES"), (1147.8, "CLUBS"), (1149.0, "EXECUTIONS WITHOUT TRIAL"))): o.text((96, 864 + 52 * i), s, "Inter-Bold.otf", 30, RED, a * ramp(ta, tz, tz + 0.25), "l", 1.5, shadow=False)
             KG.quelle(o, "PHILO  ·  EMBASSY TO GAIUS 302   ·   JOSEPHUS  ·  JEWISH WAR 2.175–177", a)
-        a = pulse(ta, 1154.5, 1158.6, 0.35, 0.3)
+        a = pulse(ta, 1154.5, 1157.7, 0.35, 0.4)
         KG.tafel(o, "AD 36/37", "Pilate is recalled to Rome", a, farbe=RED); KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 18.88–89", a)
 
 if __name__ == "__main__": run(Szene())

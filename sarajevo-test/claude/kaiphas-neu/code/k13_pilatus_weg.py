@@ -28,14 +28,17 @@ from stadt import Rahmen
 import innen
 import k_gemein as KG
 import k12_petrus as K12
+import k11_verhoer as K11
 
 A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "the last blue dot …" 971,1 – "… between the two." 1048,0
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
 NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
-def nacht_a(ta): return NACHT_K12 * (1.0 - ease(ramp(ta, 991.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
-NACHT_A1 = 0.40; UB0, UB1 = 985.0, 996.0; FUELL = float(os.environ.get("K13_FUELL", "2.6"))
-def fuell(ta): return 1.0 + FUELL * (1.0 - ease(ramp(ta, 996.0, 1006.0)))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
+def nacht_a(ta): return 0.30 * (1.0 - ease(ramp(ta, 993.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
+NACHT_A1 = float(os.environ.get("K13_NA", "0.30")); UB0, UB1 = 989.0, 996.0; FUELL = float(os.environ.get("K13_FUELL", "6"))
+FT = [989.0, 996.5, 1000.0, 1004.0, 1010.0, 1020.0, 1034.0, 1048.4]; FV = [float(x) for x in os.environ.get("K13_FV", "7.4 7.4 3.5 3.6 2.2 1.8 1.4 1.0").split()]; GT = [971.0, 973.4, 979.0, 984.0, 989.0, 996.0]; GV = [float(x) for x in os.environ.get("K13_GV", "1.25 1.25 1.15 1.22 1.17 1.2").split()]
+def hell_a(ta): return float(np.interp(ta, GT, GV))      # Rezeptur A: Aufhellung des Mondlichts (gemessen: sonst sinkt die mittlere Bildhelligkeit unter die des k12-Schlussbilds)
+def fuell(ta): return float(np.interp(ta, FT, FV))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
 def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
 T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
@@ -300,8 +303,13 @@ class Szene:
 
     def welt(self, cam, ta, t, **kw):
         if self._rez == "A":                                                         # Morgengrauen: die Mondnacht von k12 wird stetig heller (gleiche Rezeptur, sinkender Nachtanteil)
-            return self.W.bild(cam, t, nacht=NACHT_K12 + (NACHT_A1 - NACHT_K12) * ease(ramp(ta, 973.4, 996.0)), volk=False, kaiphas=False, wege=False, himmel_=False, **kw)
-        return self.mit_fuell(ta, lambda: self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
+            K = self.K; Wt = self.W; n = NACHT_K12 + (NACHT_A1 - NACHT_K12) * ramp(ta, 973.4, 996.0); d0 = Wt._sch["dir"]; d1 = np.array(K.mdir, float)
+            if float(d0 @ d1) / (np.linalg.norm(d0) * np.linalg.norm(d1)) < 0.99966: K.mondlicht(K11.HELL * hell_a(ta), n); Wt.schatten(False)      # Schattenkarte des Mondes (nach einem Bild der Rezeptur B)
+            return K.mit_mond(K11.HELL * hell_a(ta), lambda: Wt.bild(cam, t, nacht=n, volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
+        S = self.W.S; sd = S.__dict__.pop("draw", None)                              # B: die Stadt wie am Tag (k11 daempft die Bauten fuer die Nacht)
+        try: return self.mit_fuell(ta, lambda: self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
+        finally:
+            if sd is not None: S.draw = sd
 
     def bild_haupt(self, cam, ta, t, rez="B"):
         self._rez = rez
