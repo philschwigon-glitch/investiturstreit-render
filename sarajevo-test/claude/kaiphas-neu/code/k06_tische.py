@@ -114,6 +114,19 @@ class Szene:
         self.g_j0 = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph), n=10); self.g_j9 = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph, zorn=0.9), n=10)
         self.m_jgreif = JF(zorn=0.9, reach=((0.44, 0.30, 0.82), (0.44, -0.30, 0.82)), lean=0.30); self.m_jhoch = JF(zorn=0.9, reach=((0.52, 0.30, 1.42), (0.52, -0.30, 1.42)), lean=0.10)
         self.m_jfeg = JF(zorn=0.9, reach=((0.50, 0.42, 0.95), (0.30, -0.55, 1.20)), lean=0.22); self.m_jruf = JF(zorn=0.9, arms=((2.5, 0.25), (0.25, 0.2)), nod=-0.15)
+        def mit_strick(ph):                                                   # Joh 2,15: eine Geissel aus Stricken – nur ein duenner Strich in der rechten Hand
+            g = KG.jesus_figur(walk=ph, zorn=0.9); h = np.asarray(g.hands[1]); st = Geo(); st.box((-0.011, -0.011, -0.62), (0.011, 0.011, 0.0), (0.50, 0.40, 0.26))
+            innen.add(g, st, innen.tr(h[0], h[1], h[2]) @ innen.ry(-0.45)); return g
+        self.g_jt = KG.Geher(Wt, mit_strick, n=10)
+        def tier(rind, ph):                                                   # einfache Tiere fuer die Lupe: Rumpf, Kopf, vier Beine (Blick nach +x); ph = Beinstellung (None = steht)
+            g = Geo(); k = 1.75 if rind else 1.0; c = (0.42, 0.28, 0.18) if rind else (0.90, 0.87, 0.80); bein = tuple(x * 0.55 for x in c) if rind else (0.30, 0.26, 0.22)
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 14, 8), innen.tr(0, 0, 0.50 * k) @ innen.sc(0.40 * k, 0.21 * k, 0.22 * k))
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, c if rind else (0.28, 0.24, 0.20), 0.0, 12, 6), innen.tr(0.44 * k, 0, 0.60 * k) @ innen.sc(0.15 * k, 0.10 * k, 0.11 * k))
+            for i, (x, y) in enumerate(((0.24, 0.11), (0.24, -0.11), (-0.24, 0.11), (-0.24, -0.11))):
+                d = 0.0 if ph is None else (0.11 if (i in (0, 3)) == bool(ph) else -0.11)
+                bn = Geo(); bn.box((-0.035 * k, -0.035 * k, 0.0), (0.035 * k, 0.035 * k, 0.36 * k), bein); innen.add(g, bn, innen.tr((x + d) * k, y * k, 0) @ innen.ry(-d * 2.2))
+            return R.mesh(g)
+        self.m_tl = {(rd, ph): tier(rd, ph) for rd in (False, True) for ph in (None, 0, 1)}
         self.m_jrede = JF(zorn=0.0, arms=((1.2, 0.5), (0.9, 0.7)))
         pal = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55)]; self.pal = np.array(pal)
         bart = (0.22, 0.17, 0.13); PF = lambda i, **kw: KG.gewandfigur(1.66 + 0.02 * i, pal[i], kopf=(0.86, 0.82, 0.74) if i % 2 else None, bart=bart, **kw)
@@ -224,7 +237,11 @@ class Szene:
         tr_ = self.tier; u = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); u = 1 - (1 - u) ** 2.2; q = tr_["a"] + (tr_["b"] - tr_["a"]) * u[:, None]
         q = q + 0.12 * np.stack([np.sin(ta * 1.3 + np.arange(len(u))), np.cos(ta * 1.1 + np.arange(len(u)) * 2)], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
         I = np.concatenate([np.stack([px, py, HOF + 0.30 + tr_["s"] * 0.72 + 0.07 * np.abs(np.sin(ta * 9 + np.arange(len(u)))) * (u > 0) * (u < 1), tr_["s"]], 1), tr_["c"]], 1)
-        R.draw(R.instances(self.m_tier, I.astype(np.float32)))
+        if not lupe: R.draw(R.instances(self.m_tier, I.astype(np.float32))); return
+        w0 = self.ang + np.arctan2(tr_["b"][:, 1] - tr_["a"][:, 1], tr_["b"][:, 0] - tr_["a"][:, 0])                        # Lupe: Tiere mit Beinen statt Kugeln; sie laufen vor ihm weg
+        for i in range(len(u)):
+            lf = 0 < u[i] < 0.985; w = w0[i] if u[i] > 0 else self.ang + 1.3 * math.sin(i * 2.4)
+            R.draw(self.m_tl[(bool(tr_["s"][i] > 0.7), int(ta * 6 + i) % 2 if lf else None)], M=innen.place(px[i], py[i], HOF + 0.03, w))
 
     def jesus_netz(self, ta):
         """Welche Haltung er gerade hat: (Netz oder Geher, geht?)."""
@@ -233,7 +250,7 @@ class Szene:
             if t0 + 0.42 * du <= ta < t0 + du + 0.7: return self.m_jhoch, False
         if 483.8 <= ta < 485.5: return (self.m_jfeg if ta < 484.9 else self.m_jhoch), False
         v = self.ort(ta, slice(0, 1))[2][0]
-        if v > 0.3: return (self.g_j0 if ta < 472 else self.g_j9), True
+        if v > 0.3: return (self.g_j0 if ta < 472 else self.g_jt if 486.0 < ta < 492.5 else self.g_j9), True
         if ta >= 498.6: return self.m_jrede, False
         if 490.4 <= ta: return self.m_jruf, False
         return self.m_js[int(round(3 * ramp(ta, 471.6, 474.2)))], False
@@ -308,10 +325,9 @@ class Szene:
         aL1 = pulse(ta, 470.7, 492.2, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
         if aL1 > 0:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
-            tr_ = self.tier; ua = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); ua = 1 - (1 - ua) ** 2.2; qa = (tr_["a"] + (tr_["b"] - tr_["a"]) * ua[:, None]).mean(0); qa = np.array(self.Rs.P(qa[0], qa[1]))
-            f = f + (qa - f) * 0.2 * pulse(ta, 486.6, 494.6, 1.5, 1.2)                # beim Treiben: die Tiere mit im Bild
+            pt = ease(ramp(ta, 485.6, 487.6))                                       # beim Treiben: weiter weg und flacher – er bleibt in der Mitte, Tiere, Haendler und Zuschauer dahinter
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 7 * pt, LDIST + 2.5 * pt, 0.9 + 0.3 * pt, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=136 + 20 * ease(ramp(ta, 505.0, 506.8)), el=9 + 2 * ramp(ta, 505.0, 506.8), dist=8.4)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
