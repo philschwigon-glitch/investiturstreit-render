@@ -5,8 +5,10 @@ Nordafrika (Mk 15,21). Gleich vor dem Tor liegt Golgatha: kein Berg, ein alter S
 alle vorbeimuessen (Ps.-Quintilian, Decl. 274). Unter der heutigen Kirche fanden Archaeologen genau das: Steinbruch, Felsgraeber, Spuren eines Gartens.
 ANFANG: exakt K_15_16 = (Mitte PALAST_PLATZ, Platzhoehe + 10; 420 m, az 200, el 42, fov 36), Sonne (108, 36) wie k15-Ende; der Zug (Gefangener,
         vier Soldaten) auf der Terrasse noerdlich des Richterstuhls, Stand und Tempo wie in k15 (s = 1,95 m/s seit 1215,6). Keine Blende.
-ENDE:   K_16_17 (siehe _kamera; Blick von West-Suedwest ueber den Felssporn auf Strasse und Zweite Mauer), 9 Uhr, keine Blende. Der Zug steht an
-        den drei Pfaehlen (PFAEHLE) oestlich des Felssporns, Simon hat den Balken abgelegt.
+ENDE:   exakt K17.K_16_17 = (GOLGATHA, G.h + 3; 120 m, az 215, el 30, fov 36), Sonne (112, 38), keine Blende. Alles, was k17 im ersten Bild
+        zeigt, kommt aus k17 selbst (self.k17: die drei Pfosten auf dem Felssporn, sechs Soldaten, Vorbeigehende, die Frauen von fern); die
+        vier Soldaten des Zugs enden auf vier der sechs Plaetze von k17, der Gefangene und Simon stehen am Fuss des Felsens (von der
+        Schlusskamera aus hinter dem Sporn).
 ANNAHMEN (im Bild als "assumed"/"schematic" gekennzeichnet, wo es darauf ankommt):
   - Der Weg ist nicht ueberliefert. Im Modell: Nordtreppe der Terrasse – am Palast entlang nach Norden – die Ost-West-Strasse – ein kleiner
     Platz vor dem Tor (die Szene raeumt dafuer Haeuser beiseite, wie k13 seine Gasse) – Gennath-Tor – Strasse nach Norden. Laenge im Modell
@@ -14,7 +16,7 @@ ANNAHMEN (im Bild als "assumed"/"schematic" gekennzeichnet, wo es darauf ankommt
   - Gennath-Tor (Josephus, Bell. 5.146) als "naechstes Tor": Lage im Modell angenommen. Die Zweite Mauer setzt im Stadtmodell mitten in der
     Durchfahrt an (das Tor waere nach Norden zu); die Szene laesst sie an der Ostflanke des Torbaus beginnen (nur in dieser Szene; siehe _umbau).
   - Querbalken (patibulum) statt des ganzen Kreuzes: bei roemischen Kreuzigungen ueblich (Plautus; Seneca), fuer diesen Fall nicht gesagt.
-    Die aufrechten Pfaehle stehen schon an der Hinrichtungsstaette; ihr Platz (am Fuss des Felssporns zur Strasse hin) ist angenommen.
+    Die aufrechten Pfosten stehen schon an der Hinrichtungsstaette (auf dem Felssporn, Geometrie aus k17) – angenommen.
   - Simon traegt den Balken HINTER ihm (Lk 23,26). Wie er aussah, was er trug, wo genau die Soldaten ihn griffen ("am Tor" sagt der Sprecher,
     die Evangelien nur: als sie hinausgingen): frei gestaltet. Zahl der Soldaten (vier, Joh 19,23) und der Zuschauer: angenommen.
   - Umriss der heutigen Grabeskirche: schematisch (Rotunde ueber dem Grab, Langbau ueber dem Felsen), nicht massstaeblich vermessen.
@@ -30,6 +32,7 @@ from stadt import Rahmen
 import innen
 import k_gemein as KG
 import k15_urteil as K15                     # dieselben Figuren wie am Ende von k15 (Soldat, Gefangener, Pilatus)
+import k17_golgatha as K17                   # Schlussbild = Anfang von k17: Pfosten, Soldaten, Vorbeigehende von dort
 
 A0, A1 = 1222.6, 1275.6      # TONSPUR (quellen/wortzeiten-900-1777s.json): "In paintings …" 1223,0 – "… the traces of a garden." 1275,3 ("Nine o'clock" 1275,9 = k17)
 BERN = (1.0, 0.72, 0.27); ROT = K15.ROT; HOLZ = (0.33, 0.23, 0.14)
@@ -105,8 +108,11 @@ class Szene:
         finally: zurueck()
         self.R = R = Wt.R; self.G = G = Wt.G
         self.zp = float(G.zplatz); self.zt = self.zp + 3.2; self.x1 = stadt.PALAST[2]; self.yT = stadt.PALAST_TERRASSE[1]
+        welt_ = KG.Welt; KG.Welt = lambda: Wt                                        # k17 auf DERSELBEN Welt aufbauen (kein zweites Stadtmodell)
+        try: self.k17 = K17.Szene()
+        finally: KG.Welt = welt_
         self._route(); self._figuren(); self._kulisse(); self._kamera()
-        self.p_b = KG.Punkte(Wt, 2); self.p_m = KG.Punkte(Wt, 8); self.p_v = KG.Punkte(Wt, 400, figur=True); self.p_k = KG.Punkte(Wt, 8, figur=True)
+        self.p_b = KG.Punkte(Wt, 2); self.p_m = KG.Punkte(Wt, 8); self.p_v = KG.Punkte(Wt, 400, figur=True); self.p_k = KG.Punkte(Wt, 8, figur=True); self.p_s2 = KG.Punkte(Wt, 2, figur=True)
         self._karte = None
 
     # -------------------------------------------------------------------------------------------- Stadtmodell: zwei Gassen frei, Zweite Mauer an die Torflanke
@@ -183,11 +189,11 @@ class Szene:
         Pr = band_mitte(stadt.WEGE[4]); zr = band_z(G, Pr, 5.0, 0.35, True)
         P6 = KG.weg(np.array([tuple(P5[-1]), tuple(Pr[0]), tuple(Pr[1])]), 0.5)[0]; u = _cum(P6); Z6 = np.maximum(Z5[-1] - 0.02 + (zr[1] - 0.03 - Z5[-1] + 0.02) * u / u[-1], quer_max(G, P6, 2.3) + 0.12)
         Z6[-4:] = np.minimum(Z6[-4:], zr[1] - 0.03); pflaster(g, P6, Z6, 2.3, PF)
-        Rg = self.Rg = Rahmen(GOL, 0.35); self.PFAEHLE = [tuple(Rg.P(*q)) for q in ((10.2, -3.6), (11.4, 0.0), (10.2, 3.6))]
-        self.halt = np.array(Rg.P(14.4, 0.4)); m = int(np.argmin(np.hypot(Pr[:, 0] - self.halt[0], Pr[:, 1] - (self.halt[1] - 22.0)))); self.m_ab = m
+        Rg = self.Rg = Rahmen(GOL, 0.35); m = int(np.argmin(np.abs(Pr[:, 1] - (GOL[1] - 34.0)))); self.m_ab = m
         P7 = Pr[1:m + 1]; Z7 = zr[1:m + 1]
-        L8 = KG.glatt(np.array([tuple(Pr[m]), tuple(Pr[m] + (Pr[m + 1] - Pr[m]) * 1.6), tuple((Pr[m + 2] + self.halt) / 2 + np.array([4.0, -4.0])), tuple(self.halt)]), 2)
-        stadt.band(g, G, L8, 3.4, (0.70, 0.64, 0.52), 0.30, netz=True); P8 = band_mitte(L8); Z8 = band_z(G, P8, 3.4, 0.30, True)
+        # 8 von der Strasse ueber den Steinbruchboden an die Suedseite des Felssporns (kein gebauter Weg: k17 zeigt dort keinen)
+        P8 = KG.weg(KG.glatt(np.array([tuple(Pr[m]), tuple(Pr[m] + (Pr[m] - Pr[m - 1]) * 0.8), tuple(Rg.P(13.0, -8.5)), tuple(Rg.P(7.5, -5.3)), tuple(Rg.P(0.0, -5.0)), tuple(Rg.P(-5.2, -3.9))]), 2), 0.5)[0]
+        u = _cum(P8); Z8 = G.h(P8[:, 0], P8[:, 1]) + 0.03; e = np.clip(u / 6.0, 0, 1); Z8 = zr[m] * (1 - e) + np.maximum(Z8, stadt.netz_h(G, P8[:, 0], P8[:, 1]) * (1 - e)) * e
         self.m_weg = R.mesh(g)
         teile = [(P1, Z1), (P2, Z2), (P3, Z3), (P4, Z4), (P5, Z5), (P6, Z6), (P7, Z7), (P8, Z8)]; Pa = []; Za = []; grenzen = []
         for (P, Z) in teile:
@@ -199,7 +205,7 @@ class Szene:
         luft = float(np.hypot(_PM[0] - GOL[0], _PM[1] - GOL[1]))
         print("k16 Weg im Modell: Terrassentor – Tor %.0f m, Tor – Pfaehle %.0f m, zusammen %.0f m; ab Platzrand %.0f m; Luftlinie Platzmitte – Fels %.0f m (Sprecher: 350 m)"
               % (self.s_tor, self.L - self.s_tor, self.L, self.L - self.s_platz, luft), flush=True)
-        print("k16 Tor: Stufen %d x %.2f m, oben %.2f; Strasse am Tor %.2f, am Abzweig %.2f, Halt %.2f" % (n, dz, ztor, zr[0], zr[m], Z8[-1]), flush=True)
+        print("k16 Tor: Stufen %d x %.2f m, oben %.2f; Strasse am Tor %.2f, am Abzweig %.2f, Ende %.2f" % (n, dz, ztor, zr[0], zr[m], Z8[-1]), flush=True)
 
     def auf(self, s, lat=0.0):
         """Ort auf dem Weg bei Bogenlaenge s, lat m nach links versetzt: (x, y, z, Richtung)."""
@@ -288,9 +294,9 @@ class Szene:
             else: g0 = self.g_rom0
             out.append(("rom0", g0, x0, y0, z0, w0 if wk is None else wk, s + sk, wk is None, ROT))
         else:
-            x0, y0, z0, w0 = self.auf(s + 2.8); out.append(("rom0", self.g_rom0 if ta > T_RAFF0 + 0.2 else self.g_rom, x0, y0, z0, w0, s, steht or v < 0.12, ROT))
+            x0, y0, z0, w0 = self.auf(s + 2.8); x0, y0, z0 = self.ziel(ta, 4, (x0, y0, z0)); out.append(("rom0", self.g_rom0 if ta > T_RAFF0 + 0.2 else self.g_rom, x0, y0, z0, w0, s, steht or v < 0.12, ROT))
         for k, (ds, la) in enumerate(((1.4, 0.0), (-1.4 - 0.3 * nah - 1.9 * hinter, 1.05 * nah), (-2.8 - 0.4 * nah - 1.9 * hinter, 1.05 * nah))):
-            xx, yy, zz, ww = self.auf(s + ds, la); out.append(("rom%d" % (k + 1), self.g_rom, xx, yy, zz, ww, s + ds, steht or v < 0.12, ROT))
+            xx, yy, zz, ww = self.auf(s + ds, la); xx, yy, zz = self.ziel(ta, k, (xx, yy, zz)); out.append(("rom%d" % (k + 1), self.g_rom, xx, yy, zz, ww, s + ds, steht or v < 0.12, ROT))
         # Simon
         if 1234.2 <= ta < T_LOS + 0.5:
             u, lat, wk, sk = self._key(self.sikeys, ta); xs, ys, zs, ws = self.auf(st + u, lat); ws = ws + math.pi if wk is None else wk
@@ -303,6 +309,12 @@ class Szene:
             la = -0.78 * (1.0 - ease(ramp(ta, T_LOS + 0.5, T_LOS + 2.6))); xs, ys, zs, ws = self.auf(s - 1.55, la); ab = ta > T_AN + 0.6
             out.append(("simon", self.g_si if ab else self.g_sib, xs, ys, zs, ws, s - 1.55, v < 0.12 or s - 1.55 < self.s_h - 1.54, (0.80, 0.62, 0.30)))
         return out
+
+    def ziel(self, ta, k, p):
+        """Am Ende treten die vier Soldaten des Zugs auf Plaetze, an denen k17 sie zeigt (k17.sold[k])."""
+        e = ease(ramp(ta, T_AN - 3.2, T_AN + 1.2))
+        if e <= 0: return p
+        q = self.k17.sold[k]; return tuple(float(a_ + (b_ - a_) * e) for a_, b_ in zip(p, q))
 
     def balken(self, ta):
         """Der Balken, solange ihn niemand traegt: Matrix oder None. Er gleitet von der Schulter und liegt rechts neben dem Knienden."""
@@ -321,13 +333,9 @@ class Szene:
         for sg in (-1, 1):
             innen.limb(g, (bx - 0.26, by + sg * 0.27, zt + 0.26), (bx + 0.26, by + sg * 0.27, zt + 0.74), 0.028, 0.028, br, 8); innen.limb(g, (bx + 0.26, by + sg * 0.27, zt + 0.26), (bx - 0.26, by + sg * 0.27, zt + 0.74), 0.028, 0.028, br, 8)
         innen.rbox(g, (bx - 0.28, by - 0.30, zt + 0.72), (bx + 0.28, by + 0.30, zt + 0.80), (0.50, 0.12, 0.34), 0.02)
-        # zwei Torwachen am Gennath-Tor (innen), die drei Pfaehle am Steinbruch (ANNAHME: die aufrechten Pfaehle stehen fest)
+        # zwei Torwachen am Gennath-Tor (innen); die Pfosten auf dem Felssporn zeichnet k17 (self.k17.m_pf)
         Rt = self.tor[0]
         for sg in (-1, 1): px_, py_ = Rt.P(sg * 3.6, -7.4); innen.put(g, sol, px_, py_, self.tor[2], math.radians(5 - 90) + sg * 0.25)
-        self.pf3 = []
-        for (px_, py_) in self.PFAEHLE:
-            zf = float(max(G.h(px_, py_), stadt.netz_h(G, np.array([px_]), np.array([py_]))[0])); innen.rbox(g, (px_ - 0.09, py_ - 0.09, zf - 0.6), (px_ + 0.09, py_ + 0.09, zf + 2.75), HOLZ, 0.02)
-            innen.rbox(g, (px_ - 0.3, py_ - 0.3, zf - 0.6), (px_ + 0.3, py_ + 0.3, zf + 0.12), (0.62, 0.58, 0.50), 0.03); self.pf3.append((px_, py_, zf))
         self.m_kul = R.mesh(g)
         # Linien: Messlinie Platz – Fels (Luftlinie), Umriss der heutigen Kirche (schematisch)
         zl = self.zp + 34.0; a = np.array([_PM[0], _PM[1], zl]); b = np.array([GOL[0], GOL[1], zl]); self.l_mess = R.lines(KG.weg(np.array([a, b]), 2.0)[0])
@@ -342,21 +350,20 @@ class Szene:
     def _kamera(self):
         zp = self.zp; G = self.G; st = self.s_tor; U = lambda u, dz=1.3: (lambda q: (q[0], q[1], q[2] + dz))(self.auf(st + u))
         self.K_15_16 = (_PM[0], _PM[1], zp + 10.0, 420.0, 200.0, 42.0, 36.0)
-        zg = float(G.h(*GOL)); self.K_16_17 = (GOL[0] + 8.0, GOL[1] + 2.0, zg + 3.0, 128.0, 75.0, 28.0, 36.0)
-        k = self.K_16_17; gx, gy = stadt.GENNATH; zt_ = self.tor[2]
-        self.keys = [(A0, self.K_15_16), (1226.8, (-520, -135, 66, 700, 262, 62, 36)), (1229.6, (-512, -140, 66, 640, 276, 60, 36)), (1232.4, (-470, -185, 68, 300, 322, 44, 36)),
-                     (1235.4, (*U(-11.0), 44, 370, 29, 36)), (1240.6, (*U(-9.6), 31, 380, 26, 36)), (1247.0, (*U(-9.0), 33, 386, 27, 36)), (1250.8, (*U(-6.0), 42, 378, 31, 36)),
-                     (1253.8, (gx - 6, gy + 14, zt_ + 4, 170, 352, 30, 36)), (1257.4, (-486, -40, 60, 300, 342, 33, 36)), (1261.6, (GOL[0] + 26, GOL[1] - 14, zg + 2, 190, 368, 30, 36)),
-                     (1267.0, (GOL[0] - 6, GOL[1] + 8, zg + 3, 190, 408, 40, 36)), (A1, (k[0], k[1], k[2], k[3], k[4] + 360.0, k[5], k[6]))]
+        zg = float(G.h(*GOL)); self.K_16_17 = k = K17.K_16_17(G); gx, gy = stadt.GENNATH; zt_ = self.tor[2]
+        self.keys = [(A0, (*self.K_15_16[:4], 560.0, *self.K_15_16[5:])), (1226.8, (-520, -135, 66, 700, 622, 62, 36)), (1229.6, (-512, -140, 66, 640, 636, 60, 36)), (1232.4, (-470, -185, 68, 300, 682, 44, 36)),
+                     (1235.4, (*U(-11.0), 44, 730, 29, 36)), (1240.6, (*U(-9.6), 31, 740, 26, 36)), (1247.0, (*U(-9.0), 33, 746, 27, 36)), (1250.8, (*U(-6.0), 42, 738, 31, 36)),
+                     (1253.8, (gx - 6, gy + 14, zt_ + 4, 170, 712, 30, 36)), (1257.4, (-486, -40, 60, 300, 690, 33, 36)), (1261.6, (GOL[0] + 30, GOL[1] - 24, zg + 2, 200, 655, 31, 36)),
+                     (1267.0, (GOL[0] - 14, GOL[1] + 8, zg + 3, 190, 610, 40, 36)), (A1, (k[0], k[1], k[2], k[3], k[4] + 360.0, k[5], k[6]))]
 
     def kamera(self, ta): return KG.fahrt(self.keys, ta)
 
     # -------------------------------------------------------------------------------------------- Bilder
     def figuren(self, ta, hell, heller=1.0, cam=None, lupe=False):
         R = self.R; hell(heller); P = innen.place; L = self.leute(ta); jx = L[0]
-        d = 0.0 if cam is None else float(np.linalg.norm(cam.eye - np.array(jx[2:5]))); klotz = (not lupe) and (self.raffer(ta) or d > 150.0)
+        d = 0.0 if cam is None else float(np.linalg.norm(cam.eye - np.array(jx[2:5]))); klotz = (not lupe) and ta > T_RAFF0 and (self.raffer(ta) or d > 150.0)
         if klotz:
-            self.p_k.draw([(q[2], q[3], q[4]) for q in L], 1.12, np.array([q[8] for q in L]), emis=1.0)
+            self.p_k.draw([(q[2], q[3], q[4]) for q in L], 1.12, np.array([K17.ROT_K if q[0].startswith("rom") else q[8] for q in L]), emis=1.0)
         else:
             for (name, g, x, y, z, w, st, steht, col) in L:
                 if isinstance(g, KG.Geher): g.draw(x, y, z, w, st, stehend=steht)
@@ -368,6 +375,15 @@ class Szene:
         if ta < 1232.0:
             bx, by = self.bema; R.draw(self.m_pil, M=P(bx - 0.05, by, self.zt + 0.04 + 0.26, 0.0))
         R.draw(self.m_kul); hell(1.0); R.draw(self.m_weg)
+        k = self.k17; hell(0.92); R.draw(k.m_pf, M=k.M_kr); hell(1.0)                                   # ab hier wie k17.frame bei 1275,6
+        if not lupe:
+            w = float(ease(ramp(ta, 1251.5, 1256.5))); t17 = ta - K17.A0
+            if w > 0:
+                s_ = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s_, k.su, k.sp[:, 0]); y = np.interp(s_, k.su, k.sp[:, 1])
+                i = np.clip(np.searchsorted(k.su, s_), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
+                x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s_ / 8.0, 0, 1) * np.clip((k.su[-1] - s_) / 8.0, 0, 1)
+                k.p_g.draw(np.stack([x, y, stadt.weg_h(self.G, x, y)], 1), gr * w, k.g_c); k.p_g.draw(k.spoetter(ta), 1.1 * w, k.sp_c); k.p_f.draw(k.fr, 1.08 * w, k.fr_c)
+            self.p_s2.draw(k.sold[[3, 5]], 1.12, K17.ROT_K, emis=1.0)
 
     def welt(self, cam, ta, t, **kw):
         return self.W.bild(cam, t, sonne=sonne(ta), volk=False, kaiphas=False, wege=float(ease(ramp(ta, 1251.5, 1256.5))) or False, himmel_=True, **kw)
@@ -386,7 +402,7 @@ class Szene:
         if ma > 0:
             R.line(self.l_mess, (1.0, 1.0, 1.0), 2.6, 0.9 * ma, emis=1.3, to=ease(ramp(ta, 1226.1, 1227.9)), dash=0.0, depth="vorn", vor=0.02)
             R.line(self.l_lot[0], (1.0, 1.0, 1.0), 1.6, 0.6 * ma, emis=1.1, dash=0.0, depth="vorn", vor=0.02); R.line(self.l_lot[1], (1.0, 1.0, 1.0), 1.6, 0.6 * ma * ramp(ta, 1227.7, 1228.1), emis=1.1, dash=0.0, depth="vorn", vor=0.02)
-        ka = pulse(ta, 1266.0, A1 + 5, 1.0, 0.5)
+        ka = pulse(ta, 1266.0, A1 - 0.02, 1.0, 0.4)
         if ka > 0:
             for l_ in self.l_kirche: R.line(l_, BERN, 2.4, 0.75 * ka, emis=1.3, to=ease(ramp(ta, 1266.0, 1268.2)), dash=0.0, depth="vorn", vor=0.02)
         # Marken aus der Ferne: Blau im Ring der roten (Groesse wie in k15)
@@ -398,8 +414,8 @@ class Szene:
             if Pm: self.p_m.draw(Pm, 0.36 * gr * rm, (0.85, 0.16, 0.10), emis=0.5, alpha=0.35)
             R.ctx.depth_func = "<"; self.p_b.draw([q], 0.9 * gr, KG.BLAU, emis=1.1)
             if Pm: self.p_m.draw(Pm, 0.36 * gr * rm, (0.85, 0.16, 0.10), emis=0.8)
-        self.W.schluss(cam, t, 0.25)
-        return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
+        e = ramp(ta, 1255.0, 1270.0); self.W.schluss(cam, t, 0.25 + 0.17 * e)                                  # Nachbearbeitung gleitet auf die Werte von k17
+        return R.end(None, bloom=0.6 - 0.1 * e, thr=0.95 + 0.05 * e, vig=0.38 - 0.03 * e)
 
     def lupe_ziel(self, ta):
         st = self.s_tor; a = np.array(self.auf(self.s_h)[:3]); b = np.array(self.auf(st - 7.3, -0.9)[:3]); c = np.array(self.auf(st - 10.9, -0.6)[:3])
@@ -414,7 +430,7 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; cam = self.kamera(ta); a1 = pulse(ta, 1235.9, 1249.4, 0.7, 0.7); L1 = self.lupenbild(ta, t) if a1 > 0 else None
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta, L1, a1)
-        KG.uhr(o, 5, 1.0, zusatz="SHORTLY BEFORE 9 A.M.")
+        self.k17.stunden(o, K17.A0, ramp(ta, A1 - 1.2, A1 - 0.3)); KG.uhr(o, 5, 1.0, zusatz="SHORTLY BEFORE 9 A.M." if ta < A1 - 0.6 else "9 AM")
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k15 endet auf K_15_16, k17 beginnt auf K_16_17
@@ -458,14 +474,14 @@ class Szene:
         S(o, (GOL[0] - 34, GOL[1] - 38, float(G.h(GOL[0] - 34, GOL[1] - 38)) + 2), "AN OLD QUARRY", pulse(ta, 1256.3, 1259.4, 0.3, 0.5), dx=-170, dy=110, size=27, fill=AMBER, sub="not a mountain")
         pr = self.rP[int(np.searchsorted(self.rS, self.s_ab - 30.0))]; S(o, (pr[0], pr[1], float(G.h(pr[0], pr[1])) + 1.5), "THE ROAD", pulse(ta, 1257.5, 1260.4, 0.3, 0.5), dx=150, dy=90, size=26, sub="north from the gate")
         KG.tafel(o, "WHERE EVERYONE HAS TO WALK PAST", "Rome crucifies beside the busiest roads  ·  Ps.-Quintilian, Declamations 274", pulse(ta, 1260.2, 1265.6, 0.4, 0.5), farbe=RED, breite=880)
-        p2 = self.pf3[1]; S(o, (p2[0], p2[1], p2[2] + 2.9), "THE UPRIGHT POSTS", pulse(ta, 1261.6, 1265.4, 0.3, 0.5), dx=140, dy=-120, size=26, fill=RED, sub="kept standing  ·  position assumed")
+        S(o, (GOL[0], GOL[1], self.k17.zt + 3.1), "THE UPRIGHT POSTS", pulse(ta, 1261.6, 1265.4, 0.3, 0.5), dx=140, dy=-120, size=26, fill=RED, sub="kept standing  ·  position assumed")
         # was unter der Kirche gefunden wurde
         km = self.kirche_m; S(o, (km[0], km[1], float(G.h(*km)) + 1.5), "CHURCH OF THE HOLY SEPULCHRE", pulse(ta, 1266.3, 1270.6, 0.4, 0.5), dx=40, dy=-190, size=27, fill=AMBER, sub="stands here today  ·  outline schematic", dot=False)
         qb = (GOL[0] + 4, GOL[1] - 34, float(G.h(GOL[0] + 4, GOL[1] - 34)) + 1.5)
-        S(o, qb, "QUARRY", pulse(ta, 1270.8, A1 + 5, 0.3, 0.5), dx=150, dy=110, size=27, fill=TEXT)
-        S(o, (self.grab[0], self.grab[1], float(G.h(*self.grab)) + 3.0), "ROCK-CUT TOMBS", pulse(ta, 1272.0, A1 + 5, 0.3, 0.5), dx=-180, dy=-110, size=27, fill=TEXT)
-        S(o, (self.beete[0], self.beete[1], float(G.h(*self.beete)) + 1.2), "TRACES OF A GARDEN", pulse(ta, 1273.7, A1 + 5, 0.3, 0.5), dx=-250, dy=90, size=27, fill=TEXT, sub="John 19:41")
-        KG.quelle(o, "MARK 15:20–22  ·  LUKE 23:26", pulse(ta, 1236.2, 1252.6, 0.5, 0.4)); KG.quelle(o, "EXCAVATIONS UNDER THE CHURCH OF THE HOLY SEPULCHRE (CORBO; BROSHI; GIBSON & TAYLOR)", pulse(ta, 1267.5, A1 + 5, 0.5, 0.4))
+        S(o, qb, "QUARRY", pulse(ta, 1270.8, A1 - 0.02, 0.3, 0.3), dx=150, dy=110, size=27, fill=TEXT)
+        S(o, (self.grab[0], self.grab[1], float(G.h(*self.grab)) + 3.0), "ROCK-CUT TOMBS", pulse(ta, 1272.0, A1 - 0.02, 0.3, 0.3), dx=-180, dy=-110, size=27, fill=TEXT)
+        S(o, (self.beete[0], self.beete[1], float(G.h(*self.beete)) + 1.2), "TRACES OF A GARDEN", pulse(ta, 1273.7, A1 - 0.02, 0.3, 0.3), dx=-250, dy=90, size=27, fill=TEXT, sub="John 19:41")
+        KG.quelle(o, "MARK 15:20–22  ·  LUKE 23:26", pulse(ta, 1236.2, 1252.6, 0.5, 0.4)); KG.quelle(o, "EXCAVATIONS UNDER THE CHURCH OF THE HOLY SEPULCHRE (CORBO; BROSHI; GIBSON & TAYLOR)", pulse(ta, 1267.5, A1 - 0.02, 0.5, 0.3))
 
 
 if __name__ == "__main__": run(Szene())

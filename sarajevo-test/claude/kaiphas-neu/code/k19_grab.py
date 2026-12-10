@@ -326,7 +326,7 @@ class Szene:
     def _innenbild(self, lc, netze, lights, env, schatten_von):
         R = self.R; e0, l0 = dict(R.env), list(R.lights); R.lights = lights; R.shadow(R.lights[0][0], schatten_von, soft=0.06); R.env = env
         R.begin(lc, fog=0.0, innen=True)
-        for m in netze: R.draw(m[0], M=m[1]) if isinstance(m, tuple) else R.draw(m)
+        for m in netze: R.draw(m[0], M=m[1]) if isinstance(m[1], np.ndarray) else R.draw(m)
         a = R.end(None, bloom=0.35, thr=1.0, vig=0.0); R.env, R.lights = e0, l0; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 

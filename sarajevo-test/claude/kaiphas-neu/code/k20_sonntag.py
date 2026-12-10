@@ -31,7 +31,7 @@ K_20_21 = (0.0, 0.0, 40.0, 2600.0, 270.0, 38.0, 36.0)
 SONNE_ENDE = (150.0, 50.0)
 FELS = (0.72, 0.67, 0.57)
 # ---- Zeiten (aufs Wort)
-T_GEH = (1465.6, 1474.2)     # "early on Sunday the women go to the tomb" 1469,35–1471,9
+T_GEH = (A0 + 0.4, 1474.2)     # "early on Sunday the women go to the tomb" 1469,35–1471,9
 T_BEUG = 1474.6              # "the stone is gone" 1473,8 · "the tomb is empty" 1475,2–1476,3
 T_LAUF = (1477.1, 1481.6)    # sie laufen zurueck; "his followers say he has appeared to them alive" 1477,1–1481,2
 T_RING = 1482.0              # "this is the one point no excavation and no Roman writer can confirm" 1481,6–1486,7
@@ -100,7 +100,7 @@ class Szene:
         for i, (xo, yo) in enumerate(((1.25, 1.15), (1.05, 1.75), (1.45, 1.6))): innen.put(g, innen.krug(0.20, (0.62, 0.44, 0.30)), *T2.P(xo + 0.35, yo - 3.6), zg)
         self.m_kruege = R.mesh(g)
         # Weg der Frauen: vom Gennath-Tor durch den Garten, von Sueden in den Streifen vor der Felswand
-        P = [stadt.GENNATH, (-452, -136), (-492, -70), (-532, -8), (-566, 30), T2.P(3.0, -22.0), T2.P(3.0, -6.0), T2.P(2.0, -1.9)]
+        P = [stadt.GENNATH, (-452, -136), (-492, -70), T2.P(24.0, -34.0), T2.P(19.5, -16.5), T2.P(6.0, -15.0), T2.P(3.2, -12.5), T2.P(2.8, -6.0), T2.P(2.0, -1.9)]
         self.wegF = np.array([(float(x), float(y)) for x, y in P]); self.LF = float(np.sum(np.linalg.norm(np.diff(self.wegF, axis=0), axis=1)))
         self.gF = [KG.Geher(Wt, (lambda ph, i=i: frau_mit_gefaess(i, ph)), n=10, schritt=1.25, steh=frau(i, haltend=True)) for i in range(3)]
         def lauf(i, ph):
@@ -179,7 +179,7 @@ class Szene:
         return m
 
     def zeichne_grab(self, ta, hell, f=1.0):
-        R = self.R; zg = self.zg; auf = ta >= 1470.5                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
+        R = self.R; zg = self.zg; auf = ta >= 1468.4                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
         hell(1.0 * f); R.draw(self.m_stufe); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
         for (art, i, x, y, w, s) in self.frauen(ta):
             z = float(self.W.G.h(x, y)); hell((1.5, 1.35, 1.45)[i] * f)
@@ -261,10 +261,10 @@ class Szene:
         T2 = self.T2; zg = self.zg; G = self.W.G; HOF = self.W.HOF; kp = self.W.kp; PA = self.PA; azK = self.azK
         k0 = (self.TG[0], self.TG[1], zg + 2.0, 70.0, 250.0, 24.0, 36.0); self.K_19_20 = k0
         def g(t, p, hz, d, az, el, fov=36): return (t, (float(p[0]), float(p[1]), float(G.h(p[0], p[1])) + hz, d, az, el, fov))
-        b1 = T2.P(3.0, -13.0); b2 = T2.P(3.0, -9.0)
+        fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
-        self.keys1 = [(A0, k0), (1466.2, k0), g(1469.2, b1, 1.3, 34.0, 128, 14.0, 40), g(1471.6, b2, 1.3, 30.0, 132, 14.0, 40), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 228, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
-                      g(1479.0, T2.P(2.0, -6.0), 1.0, 45.0, 215, 34), g(1481.6, (-590, -250), 0.0, 330.0, 182, 23), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
+        self.keys1 = [(A0, k0), (1465.5, k0), g(1469.0, fp(1469.6), 1.2, 24.0, 236, 12.0), g(1471.8, fp(1472.2), 1.2, 18.0, 238, 11.0), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 234, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
+                      g(1479.0, T2.P(8.0, -12.0), 1.0, 42.0, 232, 30), g(1481.6, (-590, -250), 0.0, 330.0, 182, 23), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
                       g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
                       (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
                       (1513.9, (PA[0], PA[1], HOF + 1.6, 37.0, azK + 35, 17.0, 36.0)), (1519.6, (PA[0], PA[1], HOF + 1.5, 22.0, azK + 60, 13.0, 36.0)), (1522.5, (PA[0], PA[1], HOF + 1.5, 32.0, azK + 68, 19.0, 36.0)),

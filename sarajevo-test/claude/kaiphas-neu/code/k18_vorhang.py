@@ -16,12 +16,12 @@ ANNAHMEN / REKONSTRUKTION (im Bild dezent gekennzeichnet):
 - Vorhang: Farben Blau, Purpur, Scharlach, Leinen (Josephus, Bell. 5,212–214, dort fuer den Vorhang am Eingang beschrieben; fuer den inneren
   Vorhang 5,219 nur genannt). Groesse (hier 9,6 x 20,2 m) und Muster sind angenommen. Der Raum dahinter war leer (Bell. 5,219): nur Dunkel.
 - Das Zerreissen berichten nur die Evangelien (Mk 15,38; Mt 27,51; Lk 23,45) – Tafel GOSPELS ONLY.
-- Golgatha: drei Kreuze auf dem Felssporn nur als ferne Umrisse (eigene schlichte Geometrie – mit k17 abgleichen); Centurio auf der Stufe
-  unter dem Felskopf, Helmbusch quer (Rangzeichen), Rebstock; drei Soldaten am Fuss des Felsens. Standorte frei.
+- Golgatha: Kreuze (ferne Umrisse), Felsaufstellung, Soldaten, Frauen, Vorbeigehende = k17 (importiert). Der Centurio steht an der Stelle des
+  k17-Soldaten Nr. 1 am Fuss des Felsens: Helmbusch quer (Rangzeichen), Rebstock. Standort frei.
 - Tacitus, Annalen 15,44 (geschrieben um 116): "auctor nominis eius Christus Tiberio imperitante per procuratorem Pontium Pilatum supplicio
   adfectus erat". Schreibzimmer und Figur frei gestaltet. Kuesten der Karte von heute.
-- Licht: 3 PM (Sonne 238 Grad / 38 Grad). Die Finsternis (Mk 15,33: bis zur neunten Stunde) weicht ab 1362 weich. DUESTER/duester() ist die
-  Stelle, an der die Stimmung des k17-Endes eingetragen wird.
+- Licht: 3 PM (Sonne 246 Grad / 39 Grad, wie am Ende von k17). Die Finsternis (Mk 15,33: bis zur neunten Stunde; Rezeptur aus k17: Licht 40 %,
+  kuehl getoent) weicht ab 1362 weich (duester()). Kreuze, Soldaten, Frauen, Vorbeigehende: Netze und Orte aus k17_golgatha importiert.
 python3 code/k18_vorhang.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -31,17 +31,17 @@ from drei import Overlay, run, ramp, pulse, ease, AMBER, RED, TEXT, TEXT_DIM, Ge
 import stadt
 from stadt import HOF, TA, ELLE, Rahmen
 import k_gemein as KG, innen
+import k17_golgatha as K17                    # Anschluss: Schlusskamera, Kreuze, Soldaten, Frauen, Finsternis – alles aus k17, damit beides identisch ist
 from PIL import Image
 
-A0, A1 = 1345.5, 1401.7      # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "dies" 1344,1 | "three (of the gospels)" 1345,54 … "Pilate" 1400,75–1401,2 | "it (took six hours)" 1401,89
+A0, A1 = 1345.2, 1401.7      # = K17.A1; Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "dies" 1344,1 | "three (of the gospels)" 1345,54 … "Pilate" 1400,75–1401,2 | "it (took six hours)" 1401,89
 T_IN, T_OUT = 1353.1, 1370.75                 # Ueberblendung in den Innenraum und zurueck
 T_RISS0, T_RISS1 = 1358.85, 1360.95           # "It tears" 1358,74 … "top" 1360,32 "to bottom" 1360,91
 MAP_EIN, MAP_AUS = 1386.45, 1400.95           # Landkarte: "And this is the moment Rome itself wrote down" 1386,43
-SONNE = (238.0, 38.0)                         # 3 PM
-DUESTER = dict(sun=(0.20, 0.23, 0.30), sky=(0.42, 0.46, 0.58), fog=(0.17, 0.19, 0.25), zen=(0.07, 0.08, 0.12))   # Finsternis: Faktoren fuer Sonne/Himmelslicht, Zielfarben Dunst/Zenit
+SONNE = (246.0, 39.0)                         # 3 PM, wie am Ende von k17 (K17.SONNE[-1])
 
 def duester(ta):
-    """Anteil der Finsternis 0..1: am Anfang voll (Anschluss an k17), weicht nach dem Tod weich (1362–1379)."""
+    """Anteil der Finsternis 0..1 (= "dunkel" in k17: Licht 40 %, kuehl getoent): am Anfang voll, weicht nach dem Tod weich (1362–1379)."""
     return 1.0 - ease(ramp(ta, 1362.0, 1379.0))
 
 GOLD = (0.76, 0.58, 0.22); GOLD_D = (0.50, 0.35, 0.13); ZEDER = (0.24, 0.15, 0.09)
@@ -131,20 +131,9 @@ def _centurio(nod):
     innen.limb(g, (0.20, -0.27, 0.62), (0.26, -0.27, 1.34), 0.014, 0.017, (0.36, 0.26, 0.16), 8)                                                 # Rebstock (vitis)
     return g
 
-def _kreuze(G):
-    """Drei Kreuze auf dem Felskopf von Golgatha (nur fuer die ferne Ansicht: schlichte Umrisse)."""
-    g = Geo(); x, y = stadt.GOLGATHA; zf = float(G.h(x, y)); zt = max(761.0 - stadt.Z0, zf + 4.8); Rg = Rahmen((x, y), 0.35); holz = (0.30, 0.22, 0.15); leib = (0.56, 0.46, 0.38)
-    for xs, hh in ((-1.75, 2.9), (0.0, 3.3), (1.75, 2.9)):
-        px, py = Rg.P(xs, 0.0); Rg.kiste(g, xs - 0.09, -0.09, zt - 0.3, xs + 0.09, 0.09, zt + hh, holz); Rg.kiste(g, xs - 0.95, -0.07, zt + hh - 0.55, xs + 0.95, 0.07, zt + hh - 0.38, holz)
-        fx, fy = Rg.P(xs, -0.20); zb = zt + hh - 0.46                                               # Umriss des Koerpers
-        innen.capsule(g, (fx, fy, zb - 0.10), (fx, fy, zb - 0.78), 0.15, 0.13, leib, 10); g.sphere((fx, fy, zb + 0.10), 0.11, leib, 0.0, 10, 6)
-        for s in (-1, 1): a_ = Rg.P(xs + s * 0.82, -0.14); innen.capsule(g, (fx, fy, zb - 0.14), (a_[0], a_[1], zb), 0.045, 0.04, leib, 8)
-        innen.capsule(g, (fx, fy, zb - 0.78), (fx, fy, zb - 1.55), 0.12, 0.07, leib, 10); innen.capsule(g, (fx, fy, zb - 0.62), (fx, fy, zb - 0.92), 0.16, 0.15, (0.80, 0.76, 0.66), 10)
-    return g, Rg, zt, zf
-
 def _zimmer():
     """Schreibzimmer in Rom (frei gestaltet): Putzwaende, Fenster, Regal mit Buchrollen, Tisch, Hocker, Lampe. -> (Geo, Flammenort, Tischhoehe)"""
-    g = innen.raum(5.4, 4.2, 3.0, offen=("s",), fenster=[("e", 2.0, 0.8, 1.2, 2.2)], nischen=[("n", 1.3, 0.9, 0.9, 1.5), ("n", 1.3, 0.9, 1.65, 2.25), ("n", 4.2, 0.6, 1.1, 1.7)], decke="balken", wand=(0.74, 0.52, 0.38))
+    g = innen.raum(5.4, 4.2, 3.0, offen=("s",), fenster=[("e", 2.0, 0.8, 1.2, 2.2)], nischen=[("n", 1.3, 0.9, 0.9, 1.5), ("n", 1.3, 0.9, 1.65, 2.25), ("n", 4.2, 0.6, 1.1, 1.7)], decke="balken", wand=(0.80, 0.75, 0.66))
     innen.put(g, innen.rug(3.0, 1.8, (0.20, 0.26, 0.40)), 2.7, 2.0, 0.004); innen.put(g, innen.table(1.5, 0.8, 0.74), 2.9, 2.2, 0.0); innen.put(g, innen.chair(seat=0.46), 2.9, 3.0, 0.0, -math.pi / 2)
     r = np.random.default_rng(2)
     for i, q in enumerate(g.nischen[:2]):                                                         # Buchrollen im Regal
@@ -162,21 +151,20 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T
         gx, gy = stadt.GOLGATHA; self.gz = gz = float(G.h(gx, gy)); self.gol = (gx, gy, gz)
-        self.K_17_18 = (gx, gy, gz + 3.0, 520.0, 262.0, 30.0, 36.0)                               # Anschluss an k17 (3 PM, duester)
+        orig = KG.Welt; KG.Welt = lambda: Wt                                                      # k17 auf DERSELBEN Welt aufbauen (kein zweites Stadtmodell im Speicher)
+        try: self.k17 = k = K17.Szene()
+        finally: KG.Welt = orig
+        self.K_17_18 = K17.K_17_18(G)                                                             # Anschluss an k17 (3 PM, Finsternis)
         self.K_18_19 = (gx, gy, gz + 3.0, 150.0, 200.0, 32.0, 36.0)                               # Schluss: k19 beginnt genau hier
-        gk, Rg, zt, zf = _kreuze(G); self.m_kreuz = R.mesh(gk); self.zt = zt; self.Rg = Rg
+        self.zt = zt = k.zt; self.Rg = Rg = k.T
         xv = 81.4 - 76 * ELLE; ZH = HOF + 3.0 + 3.75 + 3.15; self.front = (*T.P(xv, 0.0), ZH + 11.0)   # Eingang des Heiligtums (Ostfront)
+        self.haus = (*T.P(xv - 22.0, 0.0), ZH + 16.0)                                             # Mitte des Heiligtums (Anflug von Westen)
         self.kopf = (*Rg.P(0.0, 0.0), zt + 2.4)
         a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 45.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
-        # Centurio: auf der Stufe unter dem Felskopf, Blick zum mittleren Kreuz; drei Soldaten am Fuss des Felsens
-        cx, cy = Rg.P(0.9, -1.95); self.cp = (cx, cy, zt - 0.5); self.c_ang = 0.35 + math.pi / 2 + 0.35
+        # Centurio = der Soldat Nr. 1 von k17 (am Fuss des Felsens, gleicher Ort), Blick zu den Kreuzen; die anderen Soldaten bleiben, wo k17 sie hat
+        self.ci = 1; c = k.sold[self.ci]; self.cp = (float(c[0]), float(c[1]), float(c[2])); self.c_ang = math.atan2(gy - c[1], gx - c[0])
         self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.10 - 0.40 * i / (self.NN - 1))) for i in range(self.NN)]
-        self.m_sold = R.mesh(KG.soldat_figur()); self.sold = []
-        for (xs, ys, an) in ((-3.2, -5.4, 1.2), (1.4, -6.0, 2.3), (4.6, -5.0, 2.9)):
-            px, py = Rg.P(xs, ys); self.sold.append((px, py, float(G.h(px, py)), an))
-        r = np.random.default_rng(18); n = 26; wx = gx + r.uniform(18, 70, n); wy = gy + r.uniform(-45, 35, n)                                    # Zuschauer in der Mulde, zur Stadt hin (Klotzfiguren)
-        self.zus = np.stack([wx, wy, G.h(wx, wy)], 1); self.p_zus = KG.Punkte(Wt, n, figur=True)
-        pal = np.array([[0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55]]); self.zc = pal[r.integers(0, 4, n)]
+        self.m_sold = R.mesh(KG.soldat_figur()); self.rest = np.array([i for i in range(len(k.sold)) if i != self.ci])
         # Innenraum
         gh, self.fl, self.altar = _halle(); self.m_halle = R.mesh(gh)
         self.m_v0 = [R.mesh(_vorhang(s, T_RISS0 - 1.0)) for s in (-1, 1)]; self.m_v1 = [R.mesh(_vorhang(s, T_RISS1 + 30.0)) for s in (-1, 1)]; self._tmp = []
@@ -192,10 +180,10 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Kameras
     def cam_stadt(self, ta):
-        g = self.gol; f = self.front; a0 = 262.0; af = 270.0 - math.degrees(TA) - 0.0                # Blick auf die Ostfront: entlang der Tempelachse nach Westen
+        g = self.gol; f = self.haus; k0 = self.K_17_18; ae = 90.0 - math.degrees(TA)                 # Blick nach Osten entlang der Tempelachse (von hinten ueber das Heiligtum)
         if ta < 1362.0:
-            return KG.fahrt([(1345.5, self.K_17_18), (1347.4, (g[0] + 8, g[1], g[2] + 4, 500, a0, 29, 36)), (1350.6, ((g[0] + f[0]) / 2 + 120, (g[1] + f[1]) / 2, 50, 330, af + 1, 22, 36)),
-                             (1352.4, (f[0], f[1], f[2] - 2, 120, af, 25, 36)), (1354.0, (f[0], f[1], f[2] - 3, 66, af, 21, 36))], ta)
+            return KG.fahrt([(A0, k0), (1346.6, (k0[0] + 10, k0[1], k0[2] + 2, 510, 96.0, 26, 36)), (1350.4, ((g[0] + f[0]) / 2 + 60, (g[1] + f[1]) / 2, 52, 330, (96.0 + ae) / 2, 28, 36)),
+                             (1352.5, (f[0], f[1], f[2] - 4, 130, ae, 34, 36)), (1354.0, (f[0], f[1], f[2] - 6, 84, ae, 38, 36))], ta)
         if ta < 1393.0:
             return KG.fahrt([(1370.0, (g[0], g[1], self.zt + 1.0, 170, 258, 20, 36)), (1377.0, (g[0] - 6, g[1] - 3, self.zt + 0.8, 80, 250, 14, 36)), (1386.6, (g[0] - 6, g[1] - 3, self.zt + 0.8, 86, 244, 15, 36))], ta)
         return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])
@@ -241,42 +229,55 @@ class Szene:
         R = self.R; env, li = dict(R.env), list(R.lights); f1, f2 = self.zfl
         m = self.m_tac[int((ta * 1.7) % 1.0 * self.NT) % self.NT]; M = innen.place(2.9, 2.92, 0.0, -math.pi / 2)
         lc = drei.Cam((2.85, 2.5, 1.02), 4.6, 28.0 - 5.0 * ramp(ta, 1389.5, 1396.0), 12.0, 30.0)
-        R.lights = [innen.oellicht(f1, ta, 1.0, 7.0, nr=0), innen.oellicht(f2, ta, 0.7, 7.0, nr=1)]; R.shadow(R.lights[0][0], [self.m_zim, (m, M)], soft=0.06)
-        R.env = dict(sunDir=(0.7, -0.4, 0.6), sunCol=(0.22, 0.21, 0.20), skyCol=(0.17, 0.16, 0.16), gndCol=(0.07, 0.06, 0.05), stars=0.0, fogCol=(0.42, 0.50, 0.62), zenith=(0.30, 0.42, 0.62))
+        NEU_ = (1.0, 0.84, 0.64); R.lights = [innen.oellicht(f1, ta, 0.85, 7.0, NEU_, nr=0), innen.oellicht(f2, ta, 0.55, 7.0, NEU_, nr=1)]; R.shadow(R.lights[0][0], [self.m_zim, (m, M)], soft=0.06)
+        R.env = dict(sunDir=(0.7, -0.4, 0.6), sunCol=(0.30, 0.30, 0.31), skyCol=(0.24, 0.24, 0.26), gndCol=(0.07, 0.06, 0.05), stars=0.0, fogCol=(0.42, 0.50, 0.62), zenith=(0.30, 0.42, 0.62))
         R.begin(lc, fog=0.0, innen=True); R.draw(self.m_zim); R.draw(m, M=M)
         a = R.end(None, bloom=0.4, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
-    def extras(self, hell, f=1.0):
-        R = self.R; hell(f); R.draw(self.m_kreuz)
-        for (x, y, z, an) in self.sold: R.draw(self.m_sold, M=innen.place(x, y, z, an))
-        R.draw(self.m_cent[self._ci], M=innen.place(*self.cp, self.c_ang)); self.p_zus.draw(self.zus, 1.1, self.zc)
+    def extras(self, hell, ta, dk, lupe=False):
+        """Alles, was k17 auf Golgatha zeigt, am selben Ort und in derselben Helligkeit (Stand k17-Ende): Kreuze, Vorbeigehende, die sieben am
+        Strassenrand, Soldaten, die Frauen von fern, seine Mutter. Das blaue Licht ueber dem mittleren Kreuz ist in k17 erloschen."""
+        R = self.R; k = self.k17; G = self.S.G; d = duester(ta); t17 = ta - K17.A0
+        hell(dk * 0.92); R.draw(k.m_pf, M=k.M_kr); R.draw(k.m_kr, M=k.M_kr)
+        s = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s, k.su, k.sp[:, 0]); y = np.interp(s, k.su, k.sp[:, 1])
+        i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
+        x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1)
+        hell(dk); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr, k.g_c); k.p_g.draw(k.sp_ziel, 1.1, k.sp_c)
+        if lupe:                                                                                    # schoene Soldaten nur in der Lupe, am selben Ort wie die Kloetze
+            for q in k.sold[self.rest]: R.draw(self.m_sold, M=innen.place(q[0], q[1], q[2], math.atan2(self.gol[1] - q[1], self.gol[0] - q[0])))
+        else: k.p_s.draw(k.sold[self.rest], 1.12, K17.ROT_K, emis=1.0)
+        R.draw(self.m_cent[self._ci], M=innen.place(*self.cp, self.c_ang))
+        k.p_f.draw(k.fr, 1.08, k.fr_c)
+        k.p_f.draw(np.array([k.mutter, (k.mutter[0] - 0.9, k.mutter[1] + 0.3, k.mutter[2])]), np.array([1.05, 1.1]), np.array([(0.52, 0.52, 0.64), (0.62, 0.56, 0.48)]))
+        hell(1.0); Q = k.fr.copy(); Q[:, 2] += 2.3; k.p_bl.draw(Q, 0.34 * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(5))), KG.BLAU, emis=0.9 * (1 - 0.3 * d))
+        k.p_bl.draw(np.array([[k.mutter[0], k.mutter[1], k.mutter[2] + 2.3]]), 0.34, KG.BLAU, emis=0.9 * (1 - 0.3 * d)); hell(dk)
 
     # ------------------------------------------------------------------------------------------------ Stadtbild (mit Karte)
     def stadtbild(self, ta, t, cam):
-        R = self.R; Wt = self.W; d = duester(ta); ka = ramp(ta, MAP_EIN, MAP_EIN + 0.7) * (1 - ramp(ta, MAP_AUS, MAP_AUS + 0.65))
-        self._ci = int(round(ease(ramp(ta, 1381.6, 1383.0)) * (self.NN - 1)))
+        R = self.R; Wt = self.W; d = duester(ta); dk = 1.0 - 0.60 * d; ka = ramp(ta, MAP_EIN, MAP_EIN + 0.7) * (1 - ramp(ta, MAP_AUS, MAP_AUS + 0.65))
+        self._ci = int(round(ease(ramp(ta, 1381.6, 1383.0)) * (self.NN - 1))); self._vig = 0.35 + 0.15 * d
         orig = KG.licht_misch
-        def misch(R_, nacht_, sonne=None):
-            orig(R_, nacht_, sonne); e = dict(R_.env)
+        def misch(R_, nacht_, sonne=None):                                                            # Finsternis: dieselbe Rezeptur wie k17.frame (dunkel = d)
+            orig(R_, nacht_, sonne)
             if d > 0:
-                e["sunCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["sunCol"], DUESTER["sun"])); e["skyCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["skyCol"], DUESTER["sky"]))
-                e["gndCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["gndCol"], DUESTER["sky"]))
-                e["fogCol"] = tuple(a + (b - a) * d for a, b in zip(e["fogCol"], DUESTER["fog"])); e["zenith"] = tuple(a + (b - a) * d for a, b in zip(e["zenith"], DUESTER["zen"]))
-            R_.env = e
+                e = dict(R_.env); d_ = d
+                e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
+                e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
         KG.licht_misch = misch
         try:
             aL = pulse(ta, 1375.4, 1386.2, 0.5, 0.5); L = None
             if aL > 0 and ka < 0.999:
-                lc = KG.lupencam(self.cp, 118.0 - 6.0 * ramp(ta, 1375.4, 1386.2), el=5.0, dist=4.3 - 0.5 * ease(ramp(ta, 1381.0, 1384.0)), hoch=1.30, fov=24.0)
-                L = Wt.lupenbild(lc, t, extra=lambda h: self.extras(h, 1.5), sonne=SONNE, kaiphas=False, himmel_=False)
+                az = 90.0 - math.degrees(self.c_ang) + 158.0                                          # von schraeg vorn: die Lupe schaut VON den Kreuzen WEG
+                lc = KG.lupencam(self.cp, az - 6.0 * ramp(ta, 1375.4, 1386.2), el=5.0, dist=4.3 - 0.5 * ease(ramp(ta, 1381.0, 1384.0)), hoch=1.30, fov=24.0)
+                L = Wt.lupenbild(lc, t, extra=lambda h: self.extras(h, ta, 1.5, lupe=True), sonne=SONNE, kaiphas=False, wege=False, himmel_=False)
             if ka < 0.999:
-                hell = Wt.bild(cam, t, sonne=SONNE, kaiphas=False, himmel_=True, fog=0.00016); self.extras(hell)
+                hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=SONNE, kaiphas=False, himmel_=True, fog=0.00016 + 0.00010 * d); self.extras(hell, ta, dk)
                 hell(1.0); R.line(self.l_600, AMBER, 3.0, pulse(ta, 1348.9, 1353.4, 0.2, 0.5), emis=2.4, to=ease(ramp(ta, 1349.0, 1351.4)), depth="vorn", vor=0.01)
-                Wt.schluss(cam, t, 0.42)
+                Wt.schluss(cam, t, 0.42 * dk)
             else: R.begin(cam, fog=0.00016)
         finally: KG.licht_misch = orig
-        o = Overlay(cam)
+        o = Overlay(cam); self.k17.stunden(o, K17.A1, (1 - ka) * (1 - ramp(ta, 1345.7, 1346.5)))        # Stundenleiste von k17 steht noch und blendet aus
         KG.tafel(o, "MATTHEW  ·  MARK  ·  LUKE", "at that same moment", pulse(ta, 1345.9, 1352.2, 0.4, 0.4))
         mid = tuple((np.array(self.kopf) + np.array(self.front)) / 2 + np.array([0, 0, 40.0]))
         KG.schild(o, mid, "≈ 600 M", pulse(ta, 1349.2, 1352.4, 0.3, 0.4), dx=40, dy=-70, size=32, fill=AMBER, sub="east  ·  the temple", dot=False)
@@ -306,9 +307,9 @@ class Szene:
         aZ = ka * ramp(ta, 1393.4, 1393.9) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6)); x0, x1, yz = 760, 1430, 690
         if aZ > 0:
             u = ease(ramp(ta, 1393.5, 1395.0)); o.line([(x0, yz), (x0 + (x1 - x0) * u, yz)], TEXT_DIM, 2.0, aZ); o.dot((x0, yz), 6, AMBER, aZ)
-            o.text((x0, yz - 44), "AD 30", "Inter-Bold.otf", 24, AMBER, aZ, "m", 2.0); o.text((x0, yz + 16), "the crucifixion", "Inter-Medium.otf", 17, TEXT_DIM, aZ, "m", 0.8)
-            a2 = aZ * ramp(u, 0.92, 1.0); o.dot((x1, yz), 6, RED, a2); o.text((x1, yz - 44), "c. AD 116", "Inter-Bold.otf", 24, RED, a2, "m", 2.0); o.text((x1, yz + 16), "the Annals", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 0.8)
-            o.text(((x0 + x1) / 2, yz - 34), "≈ 85 YEARS LATER", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 2.0)
+            o.text((x0, yz - 44), "AD 30", "Inter-Bold.otf", 24, AMBER, aZ, "m", 2.0); o.text((x0, yz - 70), "the crucifixion", "Inter-Medium.otf", 17, TEXT_DIM, aZ, "m", 0.8)
+            a2 = aZ * ramp(u, 0.92, 1.0); o.dot((x1, yz), 6, RED, a2); o.text((x1, yz - 44), "c. AD 116", "Inter-Bold.otf", 24, RED, a2, "m", 2.0); o.text((x1, yz - 70), "the Annals", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 0.8)
+            o.text(((x0 + x1) / 2, yz + 14), "≈ 85 YEARS LATER", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 2.0)
         # der Satz
         aS = ka * ramp(ta, 1395.5, 1396.1) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6))
         if aS > 0:
@@ -331,7 +332,7 @@ class Szene:
         R = self.R; ta = A0 + t                                                                       # keine Auf-/Abblende: k17 endet auf K_17_18, k19 beginnt auf K_18_19
         inn = ramp(ta, T_IN - 0.45, T_IN + 0.45) * (1 - ramp(ta, T_OUT - 0.45, T_OUT + 0.45)); A = None
         if inn < 1.0:
-            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
+            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=self._vig)
             if inn <= 0: return A
             A = A.copy()
         B = self.innenbild(ta, self.cam_innen(ta))

@@ -80,7 +80,7 @@ class Szene:
                      R.mesh(KG.pilger_figur(0, h=1.62, turn=0.35, nod=-0.05)), R.mesh(KG.pilger_figur(2, arms=((0.2, 0.3), (1.0, 1.9)), turn=-0.1, nod=-0.2)),  # schuettelt die Faust
                      R.mesh(KG.pilger_figur(4, h=1.70, turn=0.5)), R.mesh(KG.pilger_figur(1, h=1.66, turn=-0.5, nod=0.05))]
         # Soldaten (rot) am Fuss des Felsens
-        self.sold = np.array([(*T.P(x, y), 0.0) for x, y in ((-4.5, -6.0), (-1.0, -7.2), (3.2, -6.4), (6.6, -3.0), (-7.0, -2.0), (1.0, 6.0))]); self.sold[:, 2] = G.h(self.sold[:, 0], self.sold[:, 1])
+        self.sold = np.array([(*T.P(x, y), 0.0) for x, y in ((-7.0, -13.2), (0.5, -14.0), (7.5, -13.0), (18.5, -2.5), (-18.5, -1.5), (2.0, 13.5))]); self.sold[:, 2] = G.h(self.sold[:, 0], self.sold[:, 1])
         self.p_s = KG.Punkte(Wt, len(self.sold), figur=True)
         # die Frauen "von fern": rund 110 m nordwestlich; in der Lupe von vorn (Kamera schaut vom Felsen weg)
         self.fr0 = f0 = np.array([GX - 66.0, GY + 86.0]); df = np.array([GX - f0[0], GY - f0[1]]); df /= np.linalg.norm(df); nf = np.array([-df[1], df[0]]); self.fr_blick = math.atan2(df[1], df[0])
@@ -91,7 +91,7 @@ class Szene:
                      R.mesh(KG.pilger_figur(0, h=1.70, frau=True, nod=0.10)), R.mesh(KG.pilger_figur(5, h=1.64, frau=True, turn=-0.45, nod=0.15))]
         self.p_f = KG.Punkte(Wt, 8, figur=True); self.p_bl = KG.Punkte(Wt, 12)
         self.fr_m = (f0[0], f0[1], float(G.h(*f0)))
-        mx, my = T.P(-1.2, -4.6); self.mutter = (mx, my, float(G.h(mx, my)))                                         # Joh 19,25: seine Mutter beim Kreuz
+        mx, my = T.P(-3.6, -15.6); self.mutter = (mx, my, float(G.h(mx, my)))                                         # Joh 19,25: seine Mutter beim Kreuz
         self.tit = self._titulus(); self._karte = None
 
     def wh(self, x, y):
@@ -179,9 +179,11 @@ class Szene:
         KG.licht_misch = misch
         try: hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
         finally: KG.licht_misch = orig
-        hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr)
+        dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); kon = dunkel * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # im Dunkeln und aus der Ferne: fahle Kontur, damit die Umrisse lesbar bleiben
+        gl = (0.16 * kon, 0.18 * kon, 0.23 * kon)
+        hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr, glow=gl)
         ak = ease(ramp(ta, 1277.3, 1279.5))                                                                          # "They nail him to the cross": die Umrisse blenden ein, nichts wird gezeigt
-        if ak > 0: R.draw(self.m_kr, M=self.M_kr, alpha=ak)
+        if ak > 0: R.draw(self.m_kr, M=self.M_kr, alpha=ak, glow=gl)
         # Vorbeigehende auf der Strasse (laufen durch), die sieben Spoetter, Soldaten
         s = (self.g_s0 + self.g_v * t) % self.su[-1]; x = np.interp(s, self.su, self.sp[:, 0]); y = np.interp(s, self.su, self.sp[:, 1])
         i = np.clip(np.searchsorted(self.su, s), 1, len(self.su) - 1); dx = self.sp[i, 0] - self.sp[i - 1, 0]; dy = self.sp[i, 1] - self.sp[i - 1, 1]; dn = np.hypot(dx, dy)
