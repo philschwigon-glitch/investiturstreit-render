@@ -31,3 +31,11 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - `code/t_look.py still OUT n` (LICHT=morgen|nacht, TEXT=0/1): Look-Einstellungen; Ergebnis in `ausgabe/look/`. Wochenuhr `Look.uhr` ist ein Entwurf.
 - Offen: Freigabe Drehbuch + Look durch den Nutzer; Stadttore, Rauch am Altar, Steinbruch bei Golgatha, Lampen kaum sichtbar, Tal zu flach;
   `schnitt.py` enthaelt noch Ballonflucht-Pausen; Wortzeiten selbst erzeugen. Alles nur an Standbildern geprueft.
+
+## Stand 10.12.: Echtheit (Auftrag des Nutzers: "so echt wie nur moeglich", viele Details)
+- Drei Rechercheberichte in `quellen/recherche-*.md`; Uebersicht belegt/angenommen in `quellen/annahmen-modell.md` (aktuell halten!).
+- Eingebaut: Taeler vertieft (`TAELER`, `MULDEN` in stadt.py), Mauern/Tore/Teiche neu (`MAUER*`, `TORE`, `TEICHE`), Graeber im Kidron,
+  Pilgerzelte, Gaerten im Norden, Golgatha mit Steinbruch/Garten/Grab, Markt im Tempel, Schlachtplatz, Becken, Rauch, Vorhang, Antonia/Palast
+  nach Josephus. Der Look (Tag hell/warm, Nacht dunkel) ist vom Nutzer freigegeben.
+- Offen: Drehbuch-Freigabe; Entscheidungen (Koenigshalle, Nikanor-Tor, Wochenzaehlung); Treppe am Osttor; Lampen nachts schwach;
+  Warrens Felslinien-Karte (Commons, URL im Gelaendebericht) koennte die Punktschaetzungen ersetzen. Alles nur an Standbildern geprueft.

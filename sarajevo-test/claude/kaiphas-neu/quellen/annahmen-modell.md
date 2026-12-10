@@ -1,16 +1,32 @@
-# Stadtmodell Jerusalem (code/stadt.py) – was gemessen ist und was angenommen
+# Stadtmodell Jerusalem (code/stadt.py) – was belegt ist und was angenommen
 
-Gemessen / belegt
-- Gelaende: Hoehendaten AWS Terrain Tiles (z14, heutiges Gelaende, geglaettet). Das Tyropoeon-Tal ist heute verfuellt – im Modell daher zu flach.
-- Lage und Umriss des Tempelbergs (vier Ecken), Golgatha (Grabeskirche), Zitadelle, Coenaculum, Gethsemane, Siloah: aus der Ordnance Survey 1865
-  (quellen/extern) gemessen, gegen Koordinaten gegengeprueft (Abweichung < 15 m).
-- Baumasse des Tempels: quellen/faktencheck-tempel-recherche.md, Abschnitt 10 (Elle 0,525 m).
-- Pessach = 14. Nisan = Vollmond: Nachtszenen mit Mondlicht.
+Grundlagen: `recherche-gelaende.md`, `recherche-stadt.md`, `recherche-tempel-passah.md` (je Angabe mit Quelle und Sicherheit),
+`faktencheck-tempel-recherche.md`, Ordnance Survey 1865 (`extern/`). Vorbehalt der Recherchen: viele Fachwerke waren nicht im Original
+abrufbar (gesperrte Hosts); solche Angaben sind dort als ungeprueft markiert.
 
-Angenommen (im Film nicht als gesichert ausgeben)
-- Koenigshalle ueber die ganze Suedseite (wie bei Ritmeyer); der Faktencheck nennt ~180 m Laenge – Entscheidung offen.
-- Verlauf der Zweiten Mauer (Gennath-Tor – oestlich an Golgatha vorbei – Antonia); Verlauf der Ersten Mauer im Sueden grob nach dem Gelaende.
-- Groesse und Gestalt der Antonia; Aufteilung des Herodespalasts; Hoehen der drei Tuerme.
-- Haus des Kaiphas und Obergemach auf dem Zionsberg (Ueberlieferung), Form frei.
-- Wohnhaeuser, Gassen, Baeume, Wege vor der Stadt: frei erzeugt (nur Dichte und Bauart sind gemeint, kein einzelnes Haus ist belegt).
-- Tore in den Stadtmauern sind noch nicht gebaut (der Fackelzug beginnt deshalb an der Ostmauer ohne Tor).
+Belegt / gemessen
+- Gelaende: heutige Hoehendaten, Taeler auf den Stand um 30 vertieft (Kidron, Tyropoeon, Quertal, Bethzeita-Tal, Hinnom, Graben an der
+  Antonia). Zielhoehen aus gemessenen Schachttiefen (Warren, Wilson, Conder u. a.) abgeleitet; Stichproben im Modell treffen sie auf 1-2 m.
+- Lage und Umriss des Tempelbergs, Golgatha (Grabeskirche), Zitadelle, Gethsemane, Siloah: Ordnance Survey 1865.
+- Tempel: Baumasse (Faktencheck); Markt mit Tischen, Tauben, Schafen, Rindern (Joh 2,14; Lage in/vor der Koenigshalle = meistvertreten);
+  Schlachtplatz (24 Ringe, 8 Pfeiler, 8 Tische), Becken, roter Strich am Altar, Dauerfeuer, offene Vorhalle mit Vorhang (Middot, Josephus).
+- Roemische Kohorte an Festen auf den Hallendaechern, Abgang von der Antonia (Bell. 2.224; 5.243). Antonia: Fels 120 x 45 m, Bau 40 Ellen,
+  Tuerme 50, Suedostturm 70 Ellen. Palasttuerme nach Josephus (Hippikus 25/80, Phasael 40/90, Mariamne 20/55 Ellen).
+- Teiche: Bethesda (zwei Becken), Struthion, Amygdalon (Hiskia-Teich), Siloah (zwei Becken). Grab der Bene Hezir.
+- Golgatha: aufgegebener Steinbruch mit Garten (Pollen von Oelbaum und Rebe), Felssporn 7 x 3 x 4,8 m, Felsgrab rund 43 m WNW.
+- Keine Ziegeldaecher; Flachdaecher. Vollmond an Pessach. Dritte Mauer, Koenigsgraeber: um 30 nicht vorhanden (nicht gebaut).
+
+Angenommen / strittig (im Film nicht als gesichert ausgeben)
+- Zweite Mauer: kein Mauerstueck je gefunden; gebaut ist die ueblichste Linie (Avi-Yonah/Ritmeyer), ~95 m oestlich an Golgatha vorbei.
+- Erste Mauer im Sueden und Osten: Verlauf +-30 m nach einer Rekonstruktionskarte. Tore: belegt nur Gennath- und Essenertor; die anderen
+  vier und die Form aller Tore sind angenommen. Osttor des Tempels: Durchgang gebaut, Treppe/Rampe davor fehlt noch.
+- Koenigshalle ueber die ganze Suedseite (Ritmeyer); der Faktencheck nennt ~180 m – Entscheidung des Nutzers offen.
+- Teich Israel (Datierung strittig) ist gebaut. 'Zacharias'- und 'Absalom'-Grab: um 30 wahrscheinlich, nicht sicher.
+- Haus des Kaiphas: kein Befund; gebaut auf der Kuppe der Oberstadt (-570,-620). 'Palatial Mansion' (-309,-312) als grosses Hofhaus (Ritmeyer: Hannas).
+- Obergemach (Coenaculum): Ueberlieferung. Stufenstrasse im Tyropoeon: Pflaster fruehestens 30/31 – als Talweg gezeigt.
+- Wohnhaeuser, Gassen, Baeume, Gaerten, Pilgerzelte, Bruchkanten des Steinbruchs: frei erzeugt (Art und Dichte, kein Einzelbefund).
+- Form von Wechslertischen, Taubenkaefigen, Sonnensegeln: nicht ueberliefert.
+
+Offene Entscheidungen fuer den Nutzer
+- Nikanor-Tor: Josephus und Mischna widersprechen sich (Bronzetor unten oder oben an den 15 Stufen) – eine Lesart waehlen.
+- Zaehlung der Woche: Schlachtung der Laemmer am Donnerstag (Synoptiker) oder Freitag (Johannes).

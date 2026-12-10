@@ -213,7 +213,8 @@ void main(){
     vec4 s = sunVP * vec4(vp + N * sunNb, 1.0); vec3 u = s.xyz * 0.5 + 0.5;
     if (u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
       float acc = 0.0;
-      for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - 0.00025));
+      float sb = 0.00025 + 0.0014 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0));      // flach beschienene Flaechen: mehr Abstand, sonst Fleckenmuster
+      for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - sb));
       ss = mix(1.0, acc / 12.0, sunSh);
     }
   }

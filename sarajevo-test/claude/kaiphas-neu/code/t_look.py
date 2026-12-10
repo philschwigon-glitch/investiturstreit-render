@@ -21,7 +21,7 @@ EINST = [(-40, -60, 40, 1250, 316, 12, 32),      # 0 Totale von Suedosten
          (40, -20, 45, 520, 300, 24, 34),          # 1 Tempelberg naeher
          (40, -60, 40, 250, 262, 30, 38),          # 2 Hof, Heiligtum von Osten
          (-260, -330, 40, 2150, 0, 58, 30),        # 3 Aufsicht (Karte)
-         (-545, 40, 60, 420, 250, 26, 34),         # 4 Golgatha vor der Mauer
+         (-540, 50, 58, 210, 300, 24, 36),         # 4 Golgatha vor der Mauer
          (-620, -500, 80, 600, 20, 24, 34),        # 5 Oberstadt, Palast, Haus des Kaiphas
          (150, 40, 30, 900, 285, 14, 34),          # 6 vom Oelberg: Gethsemane, Kidron, Tempel
          (250, 95, 20, 560, 268, 13, 36),          # 7 Nacht: Fackelzug zum Garten
@@ -44,7 +44,7 @@ class Look:
             if int(t) in (0, 3):
                 o.tag((15, 0, 100), "THE TEMPLE", dx=-90, dy=-110, size=24)
                 o.tag((-100, 290, 75), "ANTONIA FORTRESS", dx=70 if int(t) == 0 else -80, dy=-70 if int(t) == 0 else -40, size=19, sub="Roman garrison", fill=drei.RED)
-                o.tag(hz((-700, -230), 45), "HEROD'S PALACE", dx=60, dy=-90, size=19, sub="Pilate's residence during the feast", fill=drei.RED)
+                o.tag(hz((-676, -300), 30), "HEROD'S PALACE", dx=60, dy=-90, size=19, sub="Pilate's residence during the feast", fill=drei.RED)
                 o.tag(hz(stadt.KAIPHAS, 10), "HOUSE OF CAIAPHAS", dx=-60, dy=-80, size=19, sub="traditional site")
                 o.tag(hz(stadt.GOLGATHA, 6), "GOLGOTHA", dx=-50, dy=-60, size=19)
                 if int(t) == 3:
