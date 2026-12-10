@@ -185,12 +185,13 @@ class Szene:
         for yy in (-46, -26, -6, 14, 34):
             T.kiste(g, 171.45, yy - 0.62, HOF, 172.18, yy + 0.62, HOF + 1.50, ST); T.kiste(g, 171.38, yy - 0.70, HOF + 1.50, 172.25, yy + 0.70, HOF + 1.62, tuple(c * 0.95 for c in ST))
             T.kiste(g, 172.18, yy - 0.43, HOF + 0.80, 172.23, yy + 0.43, HOF + 1.37, (0.80, 0.765, 0.675))
-        for (lx, ly, an, i) in ((174.4, -7.9, 2.6, 2), (174.9, -4.2, 3.6, 3), (175.6, -8.6, 2.9, 1)): innen.put(g, KG.pilger_figur(i, 1.70, frau=(i == 1)), *T.P(lx, ly), HOF + 0.02, TA + an)   # drei lesen die Tafel
-        self.m_schranke = R.mesh(g); self.p_tafel = P3(T.P(172.23, self.ty), HOF + 1.085); self.tafel_im = tafelbild()
+        for (lx, ly, an, i) in ((173.25, -7.3, 2.75, 2), (173.45, -4.8, 3.55, 3), (174.6, -8.3, 2.9, 1)): innen.put(g, KG.pilger_figur(i, 1.70, frau=(i == 1)), *T.P(lx, ly), HOF + 0.02, TA + an)   # drei lesen die Tafel
+        q = T.P(175.0, self.ty); self.mengeI = Wt.menge_um((float(q[0]), float(q[1]), HOF), r_nah=13.0, r_frei=0.0, blick=T.P(172.2, self.ty), n_max=40, frei=((float(q[0]), float(q[1]), 4.2), (*map(float, T.P(178.5, self.ty)), 3.0)))
+        self.m_schranke = R.mesh(g); self.p_tafel = P3(T.P(172.23, self.ty), HOF + 1.085); self.tafel_im = tafelbild(); self.tafel_dunkel = self.tafel_im.point(lambda v: int(v * 0.86))
         self.tafel_ecken = [P3(T.P(172.235, self.ty + sy * 0.43), HOF + 1.085 + sz * 0.285) for sy, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))]      # von Osten gesehen: links = Sueden
         # Leute im Frauenhof (im Modell leer), Priester am Altar
         g = Geo(); r = np.random.default_rng(12); F = [KG.pilger_figur(i, 1.60 + 0.03 * i, frau=(i % 2 == 0), kind=(i == 5)) for i in range(6)]; n = 0
-        while n < 46:
+        while n < 110:
             x, y = r.uniform(86, 149), r.uniform(-33, 33)
             if abs(y) < 4.2 or (abs(y) > 13 and (x < 106 or x > 129.5)) or math.hypot(x - (XN + 3.2), y) < 15 or math.hypot(x - 121, y + 7) < 2.6: continue
             innen.put(g, F[n % 6], *T.P(x, y), ZF + 0.02, TA + math.pi + r.normal(0, 0.5)); n += 1
@@ -395,13 +396,13 @@ class Szene:
         elif aL > 0: art = "L"; ank = self.loc(-6.5, 0.4, 1.0); L = Wt.lupenbild(KG.lupencam(self.loc(-6.4, 1.2), self.az_s + 50 - 6 * ramp(ta, 365.3, 369.25), 14.0, 11.5, 0.7, 26), t, extra=hof(1.5), menge=self.mengeS)
         elif aT > 0: art = "T"; ank = (*self.p_taube[:2], HOF + 1.4); L = Wt.lupenbild(KG.lupencam(self.p_taube, self.az_s - 52 + 6 * ramp(ta, 369.3, 372.0), 9.0, 6.6, 1.05, 26), t, extra=hof(1.5), menge=self.mengeS)
         elif aI > 0:
-            art = "I"; ank = self.p_tafel; lc = KG.lupencam((self.p_tafel[0], self.p_tafel[1], HOF), az_w, 2.0, 3.5 - 0.5 * ramp(ta, 379.6, 388.4), 1.085, 24); L = Wt.lupenbild(lc, t, extra=hof(1.25))
+            art = "I"; ank = self.p_tafel; lc = KG.lupencam((self.p_tafel[0], self.p_tafel[1], HOF), az_w, 2.0, 5.6 - 1.0 * ramp(ta, 379.6, 388.4), 1.15, 30); L = Wt.lupenbild(lc, t, extra=hof(2.6), vk=2.2, menge=self.mengeI)
             E = [lc.px(q) for q in self.tafel_ecken]; f = L.size[0] / 1080.0
-            if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_im, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
-        elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(1.5))
-        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(76.5, -4.0), ZA), 197, 7.0, 8.0, 1.0, 28), t, extra=hof(1.6))
-        elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 22, 5.0, 9.5, 1.7, 28), t, extra=hof(1.5))
-        elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 8.0, 11.0, 1.0, 26), t, extra=hof(1.5))
+            if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
+        elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
+        elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(76.5, -4.0), ZA), 181 - 5 * ramp(ta, 396.5, 399.6), 7.0, 8.0, 1.0, 28), t, extra=hof(2.2))
+        elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 30, 5.0, 7.5, 1.7, 30), t, extra=hof(2.0))
+        elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 8.0, 11.0, 1.0, 26), t, extra=hof(2.4))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.6, 0), ZH - 1.2), az_w - 24 + 8 * ramp(ta, 439.2, 446.4), 7.0, 15.5, 3.2, 30), t, extra=hof(1.35), kaiphas=False)
 
         hell = Wt.bild(cam, t, menge=mg, kaiphas=kai); eigenes(hell)

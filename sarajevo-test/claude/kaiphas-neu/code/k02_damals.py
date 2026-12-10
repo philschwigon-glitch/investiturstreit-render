@@ -167,13 +167,13 @@ class Szene:
         keep = np.array(keep); dn = np.hypot(keep[:, 0] - ph[0], keep[:, 1] - ph[1]); fern = keep[dn > 11.0]; nah = keep[dn <= 11.0]
         g = Geo(); stadt.figuren(g, fern[:, 0], fern[:, 1], np.full(len(fern), zp), np.random.default_rng(3)); self.m_prf = R.mesh(g)
         tw = lambda x, y: math.atan2(self.ter[1] - y, self.ter[0] - x); g = Geo(); F = [mensch(i) for i in range(6)] + [mensch(i, ruf=True) for i in range(6)]
-        order = np.argsort(np.hypot(nah[:, 0] - ph[0] - 2, nah[:, 1] - ph[1] + 1)); ziv = set(order[[2, 9, 17, 26, 38, 55]].tolist()) if len(order) > 56 else set(order[:4].tolist()); self.ziv = [tuple(nah[i]) for i in ziv]
+        order = np.argsort(np.hypot(nah[:, 0] - ph[0] - 4.7, nah[:, 1] - ph[1] - 1.5)); ziv = set(order[[1, 4, 8, 13, 20]].tolist()); self.ziv = [tuple(nah[i]) for i in ziv]
         for i, (x, y) in enumerate(nah):
             if i not in ziv: innen.put(g, F[int(r.integers(0, 12))], x, y, zp, tw(x, y) + r.normal(0, 0.25))
         self.m_prn = R.mesh(g); dunkel = (0.30, 0.27, 0.25); ga = Geo(); gb = Geo()
         fa = KG.gewandfigur(1.76, (0.50, 0.44, 0.36), bart=(0.2, 0.16, 0.12), mantel=dunkel)
         fb = KG.gewandfigur(1.76, (0.50, 0.44, 0.36), bart=(0.2, 0.16, 0.12), mantel=dunkel, arms=((0.1, 0.3), (2.6, 0.7))); hx, hy, hz = fb.hands[1]
-        innen.limb(fb, (hx, hy, hz - 0.08), (hx - 0.10, hy, hz + 0.62), 0.028, 0.05, (0.36, 0.25, 0.15), 8)                                   # der Knueppel
+        innen.limb(fb, (hx, hy, hz - 0.10), (hx - 0.12, hy, hz + 0.72), 0.032, 0.065, (0.36, 0.25, 0.15), 8)                                   # der Knueppel
         for j, (x, y) in enumerate(self.ziv):
             k_ = int(np.argmin(np.where((np.hypot(nah[:, 0] - x, nah[:, 1] - y) > 0.3), np.hypot(nah[:, 0] - x, nah[:, 1] - y), 1e9))); w = math.atan2(nah[k_, 1] - y, nah[k_, 0] - x)
             innen.put(ga, fa, x, y, zp, tw(x, y)); innen.put(gb, fb, x, y, zp, w)
@@ -310,7 +310,7 @@ class Szene:
         innen.put(g, self.pilatus(True), px, py, c[2], -0.35)
         d_ = KG.gewandfigur(1.66, (0.62, 0.56, 0.44), bart=None, haar=(0.14, 0.11, 0.09), arms=((1.2, 0.9), (1.2, 0.9))); hx, hy, hz = d_.hands[1]                 # Diener mit Krug
         k2 = Geo(); k2.revolve(innen._chaikin([(0.05, 0.0), (0.11, 0.09), (0.10, 0.22), (0.04, 0.30), (0.05, 0.35)], 1), 14, (0.66, 0.42, 0.28)); innen.add(d_, k2, innen.tr(hx + 0.02, 0.0, hz - 0.10))
-        innen.put(g, d_, px + 1.9, py + 1.3, c[2], math.pi + 0.5)
+        innen.put(g, d_, px + 1.15, py + 1.55, c[2], math.pi + 0.9)
         self.m_pi = R.mesh(g)
 
     # ---------------------------------------------------------------------------------------------------
@@ -372,7 +372,7 @@ class Szene:
         cam = KG.lupencam(self.pj, az_von((self.pj[0] - self.ad[0], self.pj[1] - self.ad[1])) + 28 - 5 * ramp(ta, 91.5, 94.5), 13.0, 11.5, 1.15, 30)
         zeig("recht", pulse(ta, 91.5, 94.45, 0.3, 0.25), cam, menge=self.mj, dk=0.85)
         # 94,4 der goldene Adler am Tor
-        cam = KG.lupencam((self.ad[0], self.ad[1], HOF + 3.0), az_von(-self.ost) + 20, -6.0, 70.0 - 6 * ramp(ta, 94.4, 96.2), 13.0, 30)
+        cam = KG.lupencam((self.ad[0], self.ad[1], HOF + 3.0), az_von(-self.ost) + 16, -16.0, 25.0 - 2 * ramp(ta, 94.4, 96.2), 12.5, 44)
         zeig("adler", pulse(ta, 94.45, 96.15, 0.25, 0.25), cam, menge=self.m_alt, dk=0.9, extra=lambda h_: self.adler(ta, h_))
         # 96,1 das Feuer bei Jericho (aus der Ferne)
         c = self.fe; cam = KG.lupencam(c, 22 + 3 * ramp(ta, 96.0, 98.3), 7.0, 66.0, 3.5, 30)
@@ -380,11 +380,11 @@ class Szene:
             h_(1.0); R.draw(self.m_fe); R.draw(self.m_fl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0)); R.draw(self.m_fl[int(ta * 9 + 2) % 4], M=innen.place(c[0], c[1], c[2] + 0.2, 1.3) @ innen.sc(0.8, 0.8, 0.75) @ innen.tr(-c[0], -c[1], -c[2])); self.rauchsaeule(c, t)
         zeig("feuer", pulse(ta, 96.15, 98.25, 0.25, 0.3), cam, volk=False, extra=feuer)
         # 98,2 die Soldaten stuermen herein / 100,7 der Hof danach
-        ps = self.ps; cam = KG.lupencam(ps, az_von(-self.s_dir) + 30, 12.0, 15.0, 1.1, 30)
+        ps = self.ps; cam = KG.lupencam(ps, az_von(-self.s_dir) + 30, 11.0, 11.5, 1.1, 32)
         def sturm(h_):
-            h_(1.7)
+            h_(2.3)
             for j in range(15):
-                lat = (j % 3 - 1) * 1.45; s_ = 39.0 + 7.0 * (ta - 98.2) - 2.6 * (j // 3) - 0.5 * (j % 3)
+                lat = (j % 3 - 1) * 1.45; s_ = 42.0 + 6.5 * (ta - 98.2) - 2.6 * (j // 3) - 0.5 * (j % 3)
                 if s_ < 0: continue
                 q = self.s_q0 + self.s_dir * s_ + np.array([-self.s_dir[1], self.s_dir[0]]) * lat; self.g_lauf.draw(q[0], q[1], HOF, self.s_ang, s_ + 0.7 * (j % 3))
             h_(1.0)
@@ -398,22 +398,23 @@ class Szene:
             h_(1.0)
         zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, extra=marsch)
         # 133,8 Josephus schreibt
-        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 13.0, 7.2, 1.0, 30)
+        c = self.jo; cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 13.0, 5.8, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus im Palast
-        c = self.pi; cam = KG.lupencam((c[0] + 0.1, c[1] + 0.3, c[2]), 316 + 8 * ramp(ta, 142.9, 149.9), 11.0, 7.6, 0.95, 30)
+        c = self.pi; cam = KG.lupencam((c[0] + 0.1, c[1] + 0.3, c[2]), 316 + 8 * ramp(ta, 142.9, 149.9), 11.0, 6.3, 0.95, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, extra=lambda h_: (h_(1.15), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:
             kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 5.0); G = self.S.G
             cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 33, 7.0, 12.0, 1.5, 30)
             def zeichen(h_):
-                h_(3.0)
+                h_(3.0 + 2.0 * ramp(ta, 151.5, 153.0))
                 for j in range(12):
                     s_ = kopf - 2.2 * (j // 2); q_, w_ = KG.auf_weg(self.fz, s_); lat = (j % 2 - 0.5) * 1.5; x = q_[0] - math.sin(w_) * lat; y = q_[1] + math.cos(w_) * lat
                     (self.g_fz if j < 6 else self.g_marsch).draw(x, y, float(G.h(x, y)) + 0.3, w_, s_ + 0.3 * (j % 2))
                 h_(1.0)
-            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6), extra=zeichen)
+            wk = Wt.walker; Wt.walker = lambda t_: wk(t_) * np.array([1, 1, 1, 0, 1, 1, 1.0])               # in der Lupe keine Klotz-Pilger auf der Strasse
+            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6), extra=zeichen); Wt.walker = wk
         # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel
         ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.3), 13.0, 15.0, 1.2, 30)
         zeig("prot", pulse(ta, 156.0, 163.2, 0.3, 0.5), cam, nacht=0.86, extra=lambda h_: self.protest(ta, h_, True))
@@ -426,12 +427,12 @@ class Szene:
 
     def protest(self, ta, hell, nah):
         """Menge auf dem Platz vor dem Palast, Pilatus auf der Terrasse; nah = in der Lupe (Figuren statt Lichter)."""
-        R = self.R; Wt = self.W; k = 2.6 if nah else 1.0; hell(k * 0.8); R.draw(self.m_prf); hell(k); R.draw(self.m_pil)
+        R = self.R; Wt = self.W; k = 1.9 if nah else 1.0; hell(k * 0.8); R.draw(self.m_prf); hell(k); R.draw(self.m_pil)
         if nah:
             R.draw(self.m_prn); zp = self.hofp[2]; R.draw(self.m_zvb if ta >= 160.5 else self.m_zva)
             a = ramp(ta, 157.7, 158.2)
             if a > 0:
-                for (x, y) in self.ziv: Wt.marke((x, y, zp + 2.12), 0.20 * a, (1.0, 0.20, 0.14), emis=1.3)
+                for (x, y) in self.ziv: Wt.marke((x, y, zp + 2.10), 0.11 * a, (1.0, 0.06, 0.04), emis=0.7)
         hell(1.0)
 
     def frame(self, t):
@@ -521,9 +522,9 @@ class Szene:
         m = self.gehweg[int(len(self.gehweg) * 0.42)]; KG.schild(o, tuple(m), "10 MIN ON FOOT", pulse(ta, 147.3, 150.4, 0.25, 0.5), dx=70, dy=110, size=28, fill=AMBER, dot=False)
         lupe("pil", (310, 620), 190, cam.px((self.ter[0], self.ter[1], self.ter[2] + 1.6)), RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None)
         KG.tafel(o, "THE EMPEROR'S IMAGE, BY NIGHT", "military standards brought into Jerusalem  ·  ≈ AD 26  ·  Josephus, Jewish War 2.169", pulse(ta, 151.3, 155.1, 0.3, 0.3), farbe=RED, gross=34)
-        lupe("fz", LM2, LR2, cam.px(self.fz_kopf) if hasattr(self, "fz_kopf") else None, RED, "THE STANDARDS", "each bearing the emperor's image")
+        lupe("fz", (1630, 470), 200, cam.px(self.fz_kopf) if hasattr(self, "fz_kopf") else None, RED, "THE STANDARDS", "each bearing the emperor's image")
         KG.tafel(o, "A PROTEST BEFORE PILATE", "Josephus, Jewish War 2.175–177", pulse(ta, 155.5, 164.1, 0.3, 0.3), gross=34)
-        lupe("prot", LM2, LR2, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", "clubs under their cloaks" if ta >= 160.3 else None)
+        lupe("prot", (1630, 470), 200, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", "clubs under their cloaks" if ta >= 160.3 else None)
         ua = (1 - ramp(ta, 86.4, 87.2)) + ramp(ta, 133.6, 134.8) * (1 - ramp(ta, 150.4, 151.4))
         if ta < 104.6 or ta > 121.2: KG.uhr(o, 1, ua, marke=(5, "PASSOVER", 1.0))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)

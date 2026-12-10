@@ -17,7 +17,7 @@ A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
 T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
-LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 249)), float(os.environ.get("LEL", 11)), float(os.environ.get("LDIST", 11.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
+LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
 
 def _ausruf(d, P, linie, s):
     linie([P(0, -0.62), P(0, 0.12)]); x, y = P(0, 0.52); r = s * 0.11; d.ellipse((x - r, y - r, x + r, y + r), fill=blase.TINTE)
@@ -89,7 +89,7 @@ class Szene:
                    (494.1, 498.6, [(142.0, 52.4), (141.8, 58.0), JcS])]
         self.zl = self.jl[:4] + [(495.0, 499.8, [(146.3, 49.85), (139.0, 53.2), (138.0, 61.0), JcS])]                       # die Zwoelf bleiben stehen, als er die Tiere treibt
         self.blick_k = ([465.5, 471.3, 474.3, 475.0, 477.9, 478.6, 480.4, 482.2, 482.7, 483.8, 486.0, 487.0, 490.5, 494.0, 498.0], [-110, -150, -150, -90, -90, -180, -90, -90, -180, -100, -100, -200, -210, -270, -300])
-        self.zoff = np.stack([r.uniform(1.8, 4.8, 12), r.uniform(0.0, 2.0, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
+        self.zoff = np.stack([r.uniform(2.3, 4.4, 12), r.uniform(0.0, 2.0, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
         self.zoff2 = np.stack([r.uniform(-2.4, 2.4, 12), r.uniform(1.3, 2.7, 12)], 1)                                         # im Hof stehen sie wieder dicht bei ihm
         # Kunden: (Platz, [Schreck: Zeit, wohin], Flucht: Zeit, Weg, m/s). Sie fliehen durch die Luecke westlich des Pferchs (x 144) an den Rand des Hofs und schauen von dort zu.
         gasse = lambda x0, y0, ziel: [(x0, y0), (144.0, 51.0), (143.9, 53.4), (143.9, 60.6), ziel]
@@ -216,7 +216,7 @@ class Szene:
         tau = ta - self.tb["t"]; k = (tau > 0) & (tau < 4.5)
         if k.any():
             tt = tau[k]; q = self.tb["p"][k] + self.tb["v"][k, :2] * tt[:, None] + np.stack([np.sin(tt * 3 + np.arange(k.sum())) * 0.4, np.zeros(k.sum())], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
-            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), (0.13 if lupe else 0.30) * (1 - tt / 4.5) + 0.04, (0.95, 0.95, 0.93), emis=0.15 if lupe else 0.7)
+            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), (0.09 if lupe else 0.30) * (1 - tt / 4.5) + 0.04, (0.95, 0.95, 0.93), emis=0.15 if lupe else 0.7)
         tr_ = self.tier; u = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); u = 1 - (1 - u) ** 2.2; q = tr_["a"] + (tr_["b"] - tr_["a"]) * u[:, None]
         q = q + 0.12 * np.stack([np.sin(ta * 1.3 + np.arange(len(u))), np.cos(ta * 1.1 + np.arange(len(u)) * 2)], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
         I = np.concatenate([np.stack([px, py, HOF + 0.30 + tr_["s"] * 0.72 + 0.07 * np.abs(np.sin(ta * 9 + np.arange(len(u)))) * (u > 0) * (u < 1), tr_["s"]], 1), tr_["c"]], 1)
@@ -299,7 +299,7 @@ class Szene:
         if aL1 > 0:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ + 6 * ramp(ta, 469.4, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=self.rand)
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 469.4, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=(self.rand[0], self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=114 + 36 * ease(ramp(ta, 505.0, 506.8)), el=8 + 2 * ramp(ta, 505.0, 506.8), dist=8.6)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
