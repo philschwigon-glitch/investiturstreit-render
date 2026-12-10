@@ -36,7 +36,7 @@ SONNE_AZ = 97.0
 NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
 def nacht_a(ta): return 0.30 * (1.0 - ease(ramp(ta, 993.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
 NACHT_A1 = float(os.environ.get("K13_NA", "0.30")); UB0, UB1 = 989.0, 996.0; FUELL = float(os.environ.get("K13_FUELL", "6"))
-FT = [989.0, 996.5, 1000.0, 1004.0, 1010.0, 1020.0, 1034.0, 1048.4]; FV = [float(x) for x in os.environ.get("K13_FV", "7.4 7.4 3.5 3.6 2.2 1.8 1.4 1.0").split()]; GT = [971.0, 973.4, 979.0, 984.0, 989.0, 996.0]; GV = [float(x) for x in os.environ.get("K13_GV", "1.25 1.25 1.15 1.22 1.17 1.2").split()]
+FT = [989.0, 996.5, 1000.0, 1004.0, 1010.0, 1020.0, 1034.0, 1048.4]; FV = [float(x) for x in os.environ.get("K13_FV", "7.4 7.4 3.8 3.05 2.95 2.25 1.25 1.0").split()]; GT = [971.0, 973.4, 976.0, 979.0, 984.0, 989.0, 996.0]; GV = [float(x) for x in os.environ.get("K13_GV", "1.4 1.4 1.4 1.17 1.22 1.17 1.2").split()]
 def hell_a(ta): return float(np.interp(ta, GT, GV))      # Rezeptur A: Aufhellung des Mondlichts (gemessen: sonst sinkt die mittlere Bildhelligkeit unter die des k12-Schlussbilds)
 def fuell(ta): return float(np.interp(ta, FT, FV))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
 def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0]))
