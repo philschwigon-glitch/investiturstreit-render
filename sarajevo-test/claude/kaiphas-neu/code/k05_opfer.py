@@ -257,7 +257,7 @@ class Szene:
                          (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (371.5, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
                          (378.5, (*T.P(110, -8), HOF + 6, 400, 283, 50, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(110, 4), HOF + 6, 350, 276, 42, 34)),
-                         (427.0, (hx, hy, ZH + 4, 74, 264, 32, 34)), (438.5, (hx, hy, ZH + 3.5, 47, 265, 30, 34)), (450.4, (hx, hy, ZH + 3.5, 43, 266, 30, 34))], ta)
+                         (427.0, (hx, hy, ZH + 4, 72, 264, 34, 34)), (438.5, (hx, hy, ZH + 2.5, 37, 265, 38, 34)), (450.4, (hx, hy, ZH + 2.5, 33, 266, 38, 34))], ta)
 
     # ---------------------------------------------------------------------------------------------------
     def karte(self, o, ta):
@@ -296,7 +296,7 @@ class Szene:
         """Das Heiligtum im Grundriss auf DECKEND schwarzem Grund: Vorhalle – Heiliges – Allerheiligstes. Masse nach Mischna Middot 4."""
         a = pulse(ta, 422.6, 449.3, 0.7, 0.6)
         if a <= 0: return
-        x0, y0, w, h = 960, 500, 900, 500; o.plate((x0, y0, x0 + w, y0 + h), a, fill=(0, 0, 0), border=(70, 84, 110))
+        x0, y0, w, h = 960, 500, 900, 500; lay = o._layer(); ImageDraw.Draw(lay).rectangle([x0 * QS, y0 * QS, (x0 + w) * QS, (y0 + h) * QS], fill=(0, 0, 0, int(255 * a)), outline=(70, 84, 110, int(255 * a)), width=int(2 * QS)); o.im.alpha_composite(lay); o.used = True
         o.text((x0 + 24, y0 + 16), "THE SANCTUARY  ·  floor plan", "Inter-Bold.otf", 22, TEXT, a, "l", 1.5, shadow=False)
         k = 8.0; cy = y0 + 262; xe = x0 + w - 200                                                                 # Eingang rechts (Osten)
         X = lambda e: xe - e * k; lay = o._layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
@@ -317,7 +317,7 @@ class Szene:
         o.text((X(61), cy + 30), "EMPTY", "Inter-Bold.otf", 22, TEXT_DIM, a * ramp(ta, 426.6, 427.1), "m", 3.0, shadow=False)
         o.text((xe + 26, cy - 118), "EAST", "Inter-Medium.otf", 16, TEXT_DIM, a, "l", 1.0, shadow=False); o.text((xe + 26, cy - 94), "court of", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False); o.text((xe + 26, cy - 72), "the priests", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False)
         # "the high priest" 438,9 · "Caiaphas goes in alone" 441,9: die Marke geht – wie die Figur im Modell – durch die Tuer bis hinter den Vorhang
-        c = a * ramp(ta, 438.9, 439.4); u = ease(ramp(ta, 441.9, 446.6)); kx = X(-8 + 69 * u); o.dot((kx, cy), 9, AMBER, c)
+        c = a * ramp(ta, 438.9, 439.4); u = ramp(ta, 441.9, 442.2); kx = X(float(np.interp(ta, [441.9, 444.7, 447.4], [-8.0, 1.0, 61.0]))); o.dot((kx, cy), 9, AMBER, c)
         if u < 0.05: o.text((kx, cy + 18), "CAIAPHAS", "Inter-Bold.otf", 17, AMBER, c, "m", 1.0, shadow=False)
         o.text((x0 + 24, y0 + h - 34), "Dimensions: Mishnah Middot 4  ·  1 cubit ≈ 0.52 m", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "l", 0.5, shadow=False)
 
@@ -359,7 +359,7 @@ class Szene:
         b = a * ramp(ta, 450.2, 450.8); KG.strich(o, [(kx - 70, yb - 44), (1000, yb - 44)], ease(ramp(ta, 450.2, 451.2)), AMBER, 2.6, b, luecke=6)
         o.text((505, 470), "THIS PEOPLE", "Inter-Bold.otf", 60, TEXT, b, "m", 7.0, shadow=False); o.text((505, 548), "in the courts outside", "Inter-Medium.otf", 23, TEXT_DIM, b, "m", 1.0, shadow=False)
         e = a * ramp(ta, 451.8, 452.3); KG.strich(o, [(kx + 70, yb - 44), (1690, yb - 44)], ease(ramp(ta, 451.8, 452.5)), AMBER, 2.6, e, luecke=6)
-        o.text((1739, 250), "THEIR GOD", "Inter-Bold.otf", 60, AMBER, e, "m", 7.0, shadow=False); o.text((1739, 328), "the Holy of Holies  ·  empty and dark", "Inter-Medium.otf", 23, TEXT_DIM, e, "m", 1.0, shadow=False)
+        o.text((1640, 250), "THEIR GOD", "Inter-Bold.otf", 56, AMBER, e, "m", 6.0, shadow=False); o.text((1640, 326), "the Holy of Holies  ·  empty and dark", "Inter-Medium.otf", 23, TEXT_DIM, e, "m", 1.0, shadow=False)
         o.text((96, 1000), "SCHEMATIC SECTION  ·  not to scale", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "l", 1.5, shadow=False)
 
     # ---------------------------------------------------------------------------------------------------
@@ -367,7 +367,7 @@ class Szene:
         R = self.R; Wt = self.W; T = self.T; ta = A0 + t; cam = self.kamera(ta); d = self.familie_ort(ta); pv = self.vater_ort(d)
         ph = lambda s: int((s / 1.4) % 1.0 * 8) % 8
         Mg = innen.place(d["g"][0], d["g"][1], d["g"][2] + 0.03, d["ang"]); fam_a = 1 - ramp(ta, 419.6, 420.4)
-        tuer = ease(ramp(ta, 441.0, 442.6)) * math.radians(84); sK = ease(ramp(ta, 441.9, 445.2)) * 3.75; kq, _ = KG.auf_weg(self.wK, sK); aKf = 1 - ramp(sK, 3.0, 3.7)
+        tuer = ease(ramp(ta, 441.0, 442.6)) * math.radians(84); sK = ease(ramp(ta, 441.9, 444.9)) * 3.75; kq, _ = KG.auf_weg(self.wK, sK); aKf = 1 - ramp(sK, 3.3, 3.74)
         k_ang = TA + math.pi * ease(ramp(ta, 440.4, 441.6))                                                           # er schaut erst zum Volk, dreht sich dann zur Tuer
         def eigenes(hell, f=1.0):
             hell(f); R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester)
@@ -402,7 +402,7 @@ class Szene:
         elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.4, -4.0), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 3.6, 1.1, 56), t, extra=hof(2.4))
         elif aB > 0: art = "B"; ank = (*self.pr2, ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 9.2, 4.6), ZA), az_w - 30, 5.0, 7.5, 1.7, 32), t, extra=hof(2.6))
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 8.0, 11.0, 1.0, 26), t, extra=hof(2.4))
-        elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 1.6), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 5.0, 9.5, 2.3, 34), t, extra=hof(1.5), kaiphas=False)
+        elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
         hell = Wt.bild(cam, t, menge=mg, kaiphas=kai); eigenes(hell)
         # die Ringe
