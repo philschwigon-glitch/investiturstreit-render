@@ -467,7 +467,7 @@ class Szene:
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
-             (818.5, KN(100, 20, 44, jw)), (824.0, KN(165, 60, 48, jw)), (829.8, (jw[0] - 10, jw[1], gz, 250, 262, 44, 35)),
+             (816.4, KN(58, 4, 41, jw)), (820.5, KN(115, 28, 45, jw)), (825.0, KN(175, 66, 48, jw)), (829.8, (jw[0] - 10, jw[1], gz, 250, 262, 44, 35)),
              (835.8, (360.0, 130.0, self.gh(360, 130), 380.0, 290.0, 34.0, 36.0))]                                         # K_10_11: k11 beginnt genau hier
         return KG.fahrt(K, ta)
 
@@ -579,7 +579,7 @@ class Szene:
                         if art_ == "renn": Sp.append((x, y, z, 0.5 * (1 - k / 7.5) * float(1.0 - ramp(ta, 828.2, 829.0))))
                 if Sp: Sp = np.array(Sp); g_, dd = gr(Sp[:, :3]); Q = Sp[:, :3].copy(); Q[:, 2] += 2.25 + g_ * 0.5 + 4.2; self.p_sp.draw(Q, g_ * Sp[:, 3], KG.BLAU, emis=0.35)
         if ta > 771.0:
-            P, A, V, Gt, St, d = self.fackeln(ta); g_, dd = gr(P, 0.0042, 0.0, 3.6); Q = P.copy(); Q[:, 2] += 2.3 + g_ * 0.3
+            P, A, V, Gt, St, d = self.fackeln(ta); g_, dd = gr(P, 0.0034, 0.0, 3.0); Q = P.copy(); Q[:, 2] += 2.3 + g_ * 0.3
             self.p_fk.draw(Q, g_ * V * (1.0 + 0.22 * np.sin(ta * 11.0 + self.tph)), FEUER, emis=1.1)
         jm = self.jung(ta)
         if jm is not None:

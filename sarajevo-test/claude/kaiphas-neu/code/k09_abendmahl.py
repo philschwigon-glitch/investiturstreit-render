@@ -277,20 +277,26 @@ class Szene:
         """Sonnenstand (az, el): der Donnerstag vergeht (668–671: von der Morgensonne im Osten ueber Sueden nach Westen), 671–675 sinkt die Scheibe
         unter den Westhorizont (hinter den Bergen ab etwa 673); danach Daemmerung und Nacht (Vollmond im Osten gegenueber)."""
         if ta < 670.6: p = ease(ramp(ta, 668.0, 670.6)); return 84.0 + 174.0 * p, 25.0 * (1 - p) + 14.0 * p + 30.0 * math.sin(math.pi * p)
-        if ta < 673.4: q = ramp(ta, 670.6, 673.4); return 258.0 + 14.0 * q, 14.0 - 15.2 * q
-        return 272.0 + 16.0 * ramp(ta, 673.4, 700.0), -1.2 - 1.6 * ease(ramp(ta, 674.0, 683.0)) - 2.8 * ease(ramp(ta, 683.0, 690.0)) - 0.3 * ease(ramp(ta, 700.0, 720.0))
+        if ta < 673.0: q = ramp(ta, 670.6, 673.0); return 258.0 + 12.0 * q, 14.0 - 15.2 * q                      # -1,2 Grad: halb hinter den Bergen
+        return 270.0 + 18.0 * ramp(ta, 673.0, 700.0), -1.2 - 1.4 * ramp(ta, 673.0, 674.0) - 0.9 * ease(ramp(ta, 675.0, 683.0)) - 2.1 * ease(ramp(ta, 683.0, 690.0)) - 0.3 * ease(ramp(ta, 700.0, 720.0))
 
     def cam_stadt(self, ta):
         h = self.haus; zo = self.hz + 6.4
         if ta < 700: return KG.fahrt([(668.0, (-150, -230, 30, 1500, 294, 19, 36)), (671.2, (-180, -250, 80, 1470, 286, 7.5, 36)), (677.0, (-200, -280, 80, 1400, 284, 8, 36)), (683.5, (-250, -360, 50, 1250, 286, 13, 36)),
                                       (687.4, (-380, -520, 40, 820, 292, 19, 36)), (690.2, (h[0], h[1], zo, 230, 310, 20, 35)), (692.6, (h[0], h[1], zo, 30, 326, 14, 36))], ta)
         a = self.atuer
-        return KG.fahrt([(719.0, (a[0] + 4, a[1], a[2] - 1, 44, 128, 18, 36)), (721.2, (a[0] + 10, a[1] + 4, a[2] - 2, 90, 118, 11, 36)), (723.4, (h[0] + 120, h[1] + 40, self.hz + 40, 560, 106, 3.5, 36))], ta)
+        return KG.fahrt([(719.0, (a[0] + 4, a[1] - 2, a[2] - 1, 52, 146, 36, 36)), (721.3, (a[0] + 12, a[1] + 2, a[2] - 2, 100, 126, 19, 36)), (723.4, (h[0] + 120, h[1] + 40, self.hz + 40, 560, 106, 3.5, 36))], ta)
 
     def stadtbild(self, ta, t, cam):
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None)
         sonne = self.sonne(ta); leer = ease(ramp(ta, 672.6, 681.5))                        # der Hof leert sich ueber 9 s ("everything stops" 679,5)
-        hell = Wt.bild(cam, t, vk=1.0 - 0.6 * leer, volk=leer < 0.999, kaiphas=False, leer=leer, wege=1.0 - ramp(ta, 673.0, 680.0), sonne=sonne)
+        auf_ = 1.0 + 0.9 * pulse(ta, 672.0, 689.0, 1.5, 5.0) + 1.3 * ramp(ta, 719.0, 721.0); alt = KG.licht_misch   # Daemmerung und Mondnacht lesbar halten (Grundlage wird sonst zu dunkel)
+        def heller(R_, nacht_, sonne_=None):
+            alt(R_, nacht_) if sonne_ is None else alt(R_, nacht_, sonne_)
+            for k_ in ("skyCol", "gndCol", "sunCol"): R_.env[k_] = tuple(c * (auf_ if k_ != "sunCol" else 1.0 + 0.5 * (auf_ - 1.0)) for c in R_.env[k_])
+        KG.licht_misch = heller
+        try: hell = Wt.bild(cam, t, vk=1.0 - 0.6 * leer, volk=leer < 0.999, kaiphas=False, leer=leer, wege=1.0 - ramp(ta, 673.0, 680.0), sonne=sonne)
+        finally: KG.licht_misch = alt
         nacht = R.himmel["nacht"]; hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 675.5, 680.0) * (0.75 + 0.25 * nacht))
         if ta > 700:                                                                          # die Tuer zur Aussentreppe geht auf, einer tritt heraus und geht die Stufen hinab in die Gassen
             R.draw(self.m_atuer, emis=pulse(ta, 719.3, 721.6, 0.3, 0.8))

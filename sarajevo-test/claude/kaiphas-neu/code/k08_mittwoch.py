@@ -121,7 +121,7 @@ class Szene:
         J = self.J; kh = self.kh; tx, ty = TISCH[0] + 0.36, TISCH[1] + 0.05
         saal = [(607.9, (4.4, 3.7, 1.25, 11.0, -5, 13, 36)), (613.0, (4.3, 3.8, 1.20, 9.8, -3, 12, 36)), (618.6, (4.5, 3.9, 1.25, 9.4, 3, 12, 36)), (628.6, (5.4, 4.0, 1.45, 6.6, 12, 9, 36)), (635.4, (5.5, 4.0, 1.50, 6.2, 15, 8, 36)),
                 (638.4, (6.6, 3.6, 1.30, 8.6, 20, 11, 36)), (645.0, (6.8, 3.5, 1.30, 7.6, 24, 10, 36)), (650.0, (5.8, 3.3, 1.30, 7.0, 18, 11, 36)), (653.4, (5.4, 3.2, 1.25, 7.0, 15, 13, 36)),
-                (656.0, (tx, ty, 0.66, 2.7, 6, 33, 36)), (658.6, (tx, ty, 0.66, 2.6, 2, 34, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 2, 14, 36))]
+                (656.0, (tx, ty, 0.60, 2.15, 6, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 2, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 2, 14, 36))]
         self.K = [(592.0, (300, 20, 60, 1000, 76, 12, 36)), (595.3, (300, 20, 60, 960, 78, 12, 36)), (597.5, (320, 25, 50, 700, 80, 14, 36)), (599.6, (J[0] + 12, J[1] + 3, HOF + 2, 115, 72, 24, 36)),
                   (600.9, (J[0] + 12, J[1] + 3, HOF + 2, 125, 74, 23, 36)), (602.5, (280, 10, 50, 900, 80, 13, 36)), (603.5, (260, 0, 50, 960, 82, 14, 36)),
                   (605.3, (kh[0], kh[1], kh[2] - 6, 420, 150, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 166, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
@@ -156,7 +156,7 @@ class Szene:
         for i in range(5): innen.rbox(g, (1.05 + i * 1.45, RD - 0.60, 0.40), (2.35 + i * 1.45, RD - 0.05, 0.46), pol[i % 3], 0.02)
         for i in range(3): innen.rbox(g, (0.05, 1.1 + i * 1.5, 0.40), (0.60, 2.4 + i * 1.5, 0.46), pol[(i + 1) % 3], 0.02)
         # Saeulen an der offenen Seite (tragen die Balkendecke), Teppich, Tisch, Krug und Becher
-        for x in (0.50, RW - 0.50): innen.put(g, innen.saeule(RH - 0.21, 0.19, (0.80, 0.76, 0.68)), x, 0.50)
+        for x in (0.34, RW - 0.34): innen.put(g, innen.saeule(RH - 0.21, 0.19, (0.80, 0.76, 0.68)), x, 0.42)
         innen.add(g, innen.rug(4.4, 2.6, (0.46, 0.20, 0.16)), innen.tr(TISCH[0] + 0.3, TISCH[1], 0.0))
         innen.put(g, innen.table(1.7, 0.95, TISCH[2], innen.WOOD_D), TISCH[0], TISCH[1])
         innen.put(g, innen.krug(0.30), TISCH[0] - 0.62, TISCH[1] - 0.22, TISCH[2]); innen.put(g, innen.becher(), TISCH[0] - 0.42, TISCH[1] - 0.30, TISCH[2]); innen.put(g, innen.becher(), TISCH[0] - 0.74, TISCH[1] + 0.02, TISCH[2])
@@ -208,7 +208,7 @@ class Szene:
         self.j_still = R.mesh(KG.gewandfigur(arms=((0.10, 0.30), (0.12, 0.35)), nod=0.10, **jk))
         self.jweg = np.array([(RW + 2.4, 3.25), (RW - 0.3, 3.22), (7.55, 3.12), (5.75, 2.72)])
         # 30 Silberstuecke (drei Reihen zu zehn) und der Beutel
-        g = Geo(); g.revolve([(0.0, 0.0), (0.024, 0.0), (0.026, 0.0025), (0.026, 0.0055), (0.023, 0.008), (0.020, 0.0065), (0.0, 0.0072)], 20, SILBER, 0.45); self.m_mz = R.mesh(g, instances=np.zeros((30, 7), np.float32))
+        g = Geo(); g.revolve([(0.0, 0.0), (0.024, 0.0), (0.026, 0.0025), (0.026, 0.0055), (0.023, 0.008), (0.020, 0.0065), (0.0, 0.0072)], 20, SILBER, 0.10); self.m_mz = R.mesh(g, instances=np.zeros((30, 7), np.float32))
         self.mz = np.array([self.W3((self.mzx(i % 10), self.mzy(i // 10), TISCH[2] + 0.001)) for i in range(30)])
         g = Geo(); g.revolve(innen._chaikin([(0.0, 0.0), (0.085, 0.004), (0.105, 0.05), (0.085, 0.11), (0.030, 0.150), (0.024, 0.165), (0.050, 0.205), (0.0, 0.200)], 2), 16, (0.44, 0.31, 0.20)); g.revolve([(0.031, 0.150), (0.037, 0.158), (0.031, 0.166)], 12, (0.26, 0.18, 0.11))
         self.m_beutel = R.mesh(g)
@@ -356,7 +356,7 @@ class Szene:
         for m_, M in netze: R.draw(m_, M=M)
         if nm > 0:
             I = np.zeros((nm, 7), np.float32); I[:, :3] = self.mz[:nm]; I[:, 3] = 1.0; I[:, 4:] = 1.0; k = nm - 1; u = float(np.clip((ta - 654.6 - k * 0.11) / 0.11, 0, 1))
-            I[k, 2] += 0.05 * (1 - u) ** 2; I[k, 3] = 0.6 + 0.4 * u; R.draw(R.instances(self.m_mz, I), glow=(0.05, 0.05, 0.06))
+            I[k, 2] += 0.05 * (1 - u) ** 2; I[k, 3] = 0.6 + 0.4 * u; R.draw(R.instances(self.m_mz, I), glow=(0.012, 0.012, 0.016))
         if ta > 653.6: R.draw(self.m_beutel, M=self.ML(TISCH[0] - 0.22, TISCH[1] + 0.10, TISCH[2], 0.0, ease(ramp(ta, 653.6, 654.3))))
         R.shadow(None)
 

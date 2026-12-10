@@ -450,7 +450,7 @@ class Szene:
                 R.draw(self.m_tuer, M=innen.place(*self.hs, TA + math.pi / 2 - tuer)); R.draw(self.m_tuer, M=innen.place(*self.hn, TA - math.pi / 2 + tuer))
                 if aKf > 0: hell(max(f, 1.7)); self.geh_k.draw(kq[0], kq[1], kq[2], k_ang, sK, stehend=not (0.02 < sK < 3.74), alpha=aKf)
             hell(1.0)
-        mg = self.mengeA if ta < 349.5 else (self.mengeS if ta < 374.0 else None); kai = ta < 413.0
+        mg = self.mengeA if ta < 374.6 else None; ma = ramp(ta, 326.6, 328.6) * (1 - ramp(ta, 372.4, 374.4)); kai = ta < 413.0     # Menge: Kloetze <-> Figuren nur weich (menge_a)
         # Lupen (alle im vollen Hof bzw. am Ort im Modell)
         ka = pulse(ta, 332.3, 338.5, 0.5, 0.6)
         aF = pulse(ta, 328.4, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)
@@ -469,11 +469,11 @@ class Szene:
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
         elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.9, -0.5), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 4.2, 1.1, 52), t, extra=hof(1.5))
-        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -9.5), ZA), az_w + 47 - 6 * ramp(ta, 400.0, 407.6), 31.0, 47.0, 2.4, 36), t, extra=(lambda hell: eigenes(hell, 1.35, True)))
+        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax - 0.5, -9.0), ZA), az_w + 58 - 5 * ramp(ta, 400.0, 407.6), 15.5, 30.8, 2.6, 54), t, extra=(lambda hell: eigenes(hell, 1.35, True)))
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
-        hell = Wt.bild(cam, t, menge=mg, kaiphas=kai); eigenes(hell)
+        hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai); eigenes(hell)
         # die Ringe
         Lr = lambda ln, t0, t1, w=3.0: R.line(ln, BERN, w, pulse(ta, t0, t1, 0.5, 0.8), emis=2.3, to=ease(ramp(ta, t0, t0 + 1.2)), depth="vorn", vor=0.03)
         # "built like rings (375,6), one inside the other": erst ALLE Ringe zugleich, dann nur der aeussere Hof; danach je Wort der genannte Bereich

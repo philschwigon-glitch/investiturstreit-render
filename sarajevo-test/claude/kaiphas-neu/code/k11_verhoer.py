@@ -391,7 +391,7 @@ class Szene:
         qm = self.folger(869.9)[0]; p = (0.75 * q[0] + 0.25 * qm[0], 0.75 * q[1] + 0.25 * qm[1], 0.75 * q[2] + 0.25 * qm[2])   # die Kamera geht fast mit
         lc = KG.lupencam(p, az - self.SEITE * (124.0 - 8.0 * ramp(ta, 866.6, 873.9)), 7.0, 7.6, 1.0, 30)       # von schraeg vorn aus der Gasse: er im Halbprofil vor der Hauswand
         F, J, fl = self.fackeln(ta); fm = F[-6:].mean(0)
-        e_ = lc.eye; R.lights = [((e_[0], e_[1], e_[2] + 3.0), 30.0, (0.26, 0.31, 0.44)), ((q[0] + 11.0 * math.cos(w), q[1] + 11.0 * math.sin(w), q[2] + 2.4), 22.0, (0.55, 0.32, 0.14))]   # Mondlicht-Aufhellung; Fackelschein von vorn            # Fackelschein von vorn aus der Gasse
+        e_ = lc.eye; R.lights = [((e_[0], e_[1], e_[2] + 3.0), 30.0, (0.33, 0.39, 0.55)), ((q[0] + 11.0 * math.cos(w), q[1] + 11.0 * math.sin(w), q[2] + 2.4), 22.0, (0.80, 0.47, 0.20))]   # Mondlicht-Aufhellung; Fackelschein von vorn            # Fackelschein von vorn aus der Gasse
         def extra(hell):
             hell(2.6); self.fo_geh.draw(q[0], q[1], q[2], w, d, stehend=steht); hell(1.0); R.stein = 1.0; R.draw(self.m_haus); R.draw(self.m_deckel); R.stein = 0.0
             self.p_f.draw(F, 0.42 * fl, FACKEL, emis=1.7)
