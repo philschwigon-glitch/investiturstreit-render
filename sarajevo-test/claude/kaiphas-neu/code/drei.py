@@ -199,6 +199,7 @@ uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis
 uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
 uniform vec3 addc;                             // Aufleuchten (wird addiert, mit Randbetonung)
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
+uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
@@ -248,6 +249,21 @@ void main(){
     L += plc[i] * k;
   }
   vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
+  float stn = stein * (1.0 - clamp((max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)) - 0.22) * 5.0, 0.0, 1.0));   // Gold, Tore, Wasser: keine Fugen
+  if (stn > 0.0) {
+    if (abs(N.z) < 0.5) {                                  // Wand: Quaderlagen 1,1 m hoch, Steine um 2,6 m lang, versetzt
+      float h = vp.z / 1.1; float row = floor(h); float al = dot(vp.xy, vec2(-N.y, N.x)) / 2.6 + mod(row, 2.0) * 0.5;
+      float fd = clamp(1.0 - max(fwidth(h), fwidth(al)) * 3.0, 0.0, 1.0);
+      float fu = smoothstep(0.0, 0.07, fract(h)) * smoothstep(0.0, 0.035, fract(al));
+      float hs = fract(sin(dot(vec2(floor(al), row), vec2(12.9898, 78.233))) * 43758.5453);
+      base *= mix(1.0, (0.80 + 0.20 * fu) * (0.93 + 0.13 * hs), stn * fd);
+    } else if (N.z > 0.5) {                                // Boden: Platten 1,6 m
+      vec2 q = vp.xy / 1.6; float fd = clamp(1.0 - max(fwidth(q.x), fwidth(q.y)) * 3.0, 0.0, 1.0);
+      float fu = smoothstep(0.0, 0.05, fract(q.x)) * smoothstep(0.0, 0.05, fract(q.y));
+      float hs = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
+      base *= mix(1.0, (0.86 + 0.14 * fu) * (0.95 + 0.09 * hs), stn * fd);
+    }
+  }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
   float dist = length(vp - eye);
   float rim = 1.0 - abs(dot(N, normalize(eye - vp)));
@@ -502,7 +518,7 @@ class Renderer:
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
-        p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
+        p["stein"].value = getattr(self, "stein", 0.0); p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
         if depth_only:                                                       # nur Tiefe schreiben (Farbe bleibt): Vorlauf fuer einschichtige Transparenz
             ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.ZERO, moderngl.ONE, moderngl.ZERO, moderngl.ONE); self.ms.depth_mask = True
         elif alpha < 0.999:

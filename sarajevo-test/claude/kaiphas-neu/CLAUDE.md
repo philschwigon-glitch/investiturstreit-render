@@ -53,7 +53,7 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
   `S.volk` = Orte der Menge (13 000). Rauch blendet aus, wenn die Kamera nah ueber dem Altar steht (sonst riesige Schleier im Bild).
 - `code/prep_karte.py` -> `data/karte-levante.json` (Natural Earth, zugeschnitten; keine heutigen Stauseen). Bilder in `bilder/`.
 - Kamera nicht naeher als ~60 m an Figuren (sonst sieht man die Kloetze); nicht in/unter Hallendaecher geraten (Standbild pruefen).
-- Rendern auf Vast: `werkzeug/vast-miete.sh ANGEBOT URL(vast-lauf.sh am festen Commit) '{"SZENEN":"k01_montag:87.4","TEILE":"8","ZIEL":"vast-kaiphas","CRF":"19"}' LABEL 30 600`.
+- Rendern auf Vast: `werkzeug/vast-miete.sh ANGEBOT URL(vast-lauf.sh am festen Commit) '{"SZENEN":"k01_montag:85.3","TEILE":"8","ZIEL":"vast-kaiphas","CRF":"19"}' LABEL 30 600`.
   `vast-lauf.sh` rendert jede Szene in TEILE Stuecken zugleich und schiebt JEDES STUECK EINZELN (`<szene>.NN.mp4`) auf den Branch ZIEL;
   hier mit `ffmpeg -f concat -c copy` zusammensetzen, Ton mit `-ss A0 -t DUR` darunter. Lehre vom 10.12.: Rendern dauerte nur ~2 min, aber
   das Hochladen EINER grossen Datei (178 MB) blieb zweimal stumm haengen (GitHub nimmt nichts > 100 MB) – sah aus wie ein Haenger beim Rendern.
@@ -66,3 +66,14 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Umgesetzt in `k01_montag.py`: eine Fahrt 0–24,5 s zu Kaiphas (Landkarte liegt 6,3–14,3 s darüber), Kartenwechsel als weiche Überblendung (Kameraschnitte nur unter der Karte), `KG.Karte`, `KG.schild`, `KG.strich`, animierter Rauch (`Szene.rauch`), Bilder `kaiphas`, `soldaten`, `gewand`.
 - `stadt.py`: `ophel()` (Platz, Freitreppe, Bäder), `OPHEL`, Osttreppe an der Mauer entlang, Menge 19 000.
 - Offen: Mauern ohne Quader/Gesimse (aus der Nähe kahl), Soldaten ohne Schild/Speer, keine Bewegung im Hof, Ton-Auswahlseite.
+
+## Stand 10.12. (2. Überarbeitung der Musterminute)
+- **WICHTIG: Die Zeiten in `quellen/transkript.srt` stimmen nicht mit der Tonspur überein** (ab 0:36 rund 2 s zu spät). Wortzeiten immer aus dem Ton messen:
+  `pip install pocketsphinx`, freie Erkennung auf 16-kHz-Mono (siehe `quellen/wortzeiten-0-100s.json`: Wort, Beginn, Ende; Wörter teils falsch erkannt, Zeiten brauchbar ±0,1 s).
+  huggingface ist in dieser Umgebung gesperrt (kein Whisper). Szene k01 endet bei 85,3 s („Caiaphas knows …“ beginnt 85,38).
+- Wünsche des Nutzers (2. Runde): Landkarte **stufenweise** herauszoomen (Land – Ägypten – Syrien – Rom); Uhr kurz **rot**, wenn sie wichtig ist; nach der Karte zurück ins
+  Einstiegsbild, dann schneller Flug im Bogen zu Kaiphas und **Blick aus seinen Augen** hinauf zu den Soldaten; **KI-Illustrationen gefallen ihm hier nicht** (höchstens klein,
+  oben links, wenig Text) – lieber im Modell zeigen; Linien müssen **angekommen sein, wenn das Wort fällt**; Schluss: erst alles dunkel außer den Menschen, dann alles dunkel außer den Soldaten.
+- Umgesetzt: `KG.fahrt` (Fahrt ohne Halt an Schlüsselbildern), `KG.blick` (Schlüsselbild aus Augpunkt), `Szene.kamera`, Abdunklung über `R.env` + `R.prog[...]` je Zeichenschritt,
+  Quader-/Plattenfugen im Shader (`R.stein`, nur `m_bau`), Soldaten mit Schild und Lanze direkt an der Dachkante (Brüstung 0,35 m), Osttreppe mit Wange und unterem Absatz, Weg schließt an.
+- Geminis Hinweise geprüft: Antonia hat bereits vier Türme (SO 70 Ellen), Soreg, Altar mit Rampe, keine dritte Mauer – schon im Modell.

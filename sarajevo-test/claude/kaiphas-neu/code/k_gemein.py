@@ -17,11 +17,14 @@ def licht(R, art="morgen", saz=84.0, sel=25.0):
 TAGE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 UX0, UY, UDX = 1920 - 70 - 7 * 84, 64, 84
 
-def uhr(o, tag, alpha=1.0, zusatz=None, marke=None, spanne=None):
-    """Die Uhr der Woche: der laufende Tag in Bernstein. marke = (tag, "TEXT", alpha) beschriftet einen anderen Tag;
+def _mix(a, b, u): return tuple(int(round(x + (y - x) * u)) for x, y in zip(a, b))
+
+def uhr(o, tag, alpha=1.0, zusatz=None, marke=None, spanne=None, rot=0.0):
+    """rot (0..1): Klammer und Marke in Rot und etwas groesser (der Blick soll kurz nach oben gehen).
+    Die Uhr der Woche: der laufende Tag in Bernstein. marke = (tag, "TEXT", alpha) beschriftet einen anderen Tag;
     spanne = (tag_a, tag_b, "TEXT", alpha, anteil) zieht eine Klammer von a nach b (anteil 0..1 = wie weit gezogen)."""
     if alpha <= 0.004: return
-    x0, y = UX0, UY
+    x0, y = UX0, UY; HV = _mix(drei.AMBER, drei.RED, rot)
     tief = max(marke[2] if marke is not None else 0.0, spanne[3] if spanne is not None else 0.0, 1.0 if zusatz else 0.0)
     o.plate((x0 - 26, y - 22, 1920 - 44, y + 46 + 58 * tief), 0.88 * alpha)                    # Tafel waechst mit: nichts schwebt frei
     o.line([(x0, y + 28), (x0 + 7 * UDX, y + 28)], drei.TEXT_DIM, 1.2, 0.5 * alpha)
@@ -33,11 +36,11 @@ def uhr(o, tag, alpha=1.0, zusatz=None, marke=None, spanne=None):
     if zusatz: o.text((x0 + tag * UDX, y + 58), zusatz, "Inter-Medium.otf", 15, drei.AMBER, alpha, "m", 1.0)
     if spanne is not None and spanne[3] > 0.004:
         a, b, txt, al, u = spanne; xa, xb = x0 + a * UDX, x0 + a * UDX + (b - a) * UDX * u; yy = y + 28
-        o.line([(xa, yy), (xb, yy)], drei.AMBER, 3.0, al * alpha)
-        if u > 0.6: o.text(((xa + x0 + b * UDX) / 2 - 20, y + 44), txt, "Inter-Bold.otf", 15, drei.AMBER, al * alpha * ramp(u, 0.6, 1.0), "m", 1.5)
+        o.line([(xa, yy), (xb, yy)], HV, 3.0 + 2.0 * rot, al * alpha)
+        if u > 0.6: o.text(((xa + x0 + b * UDX) / 2 - 20, y + 44), txt, "Inter-Bold.otf", 15 + 3 * rot, HV, al * alpha * ramp(u, 0.6, 1.0), "m", 1.5)
     if marke is not None and marke[2] > 0.004:
-        xm = x0 + marke[0] * UDX; o.line([(xm, y + 34), (xm, y + 70)], drei.AMBER, 2.0, alpha * marke[2]); o.dot((xm, y + 28), 6.5, drei.AMBER, alpha * marke[2])
-        o.text((xm, y + 76), marke[1], "Inter-Bold.otf", 17, drei.AMBER, alpha * marke[2], "m", 2.0, shadow=False)
+        xm = x0 + marke[0] * UDX; o.line([(xm, y + 34), (xm, y + 70)], HV, 2.0 + rot, alpha * marke[2]); o.dot((xm, y + 28), 6.5 + 3 * rot, HV, alpha * marke[2])
+        o.text((xm, y + 76), marke[1], "Inter-Bold.otf", 17 + 4 * rot, HV, alpha * marke[2], "m", 2.0, shadow=False)
 
 def weg(L, schritt=5.0):
     """Linienzug -> dichte Punkte (gleichmaessig) und Bogenlaenge."""
@@ -102,3 +105,18 @@ def strich(o, P, anteil, col, breite=3.0, alpha=1.0, luecke=0.0):
         u = 0.0
         while u < e: o.line([f(u), f(min(e, u + luecke * 1.4))], col, breite, alpha); u += luecke * 2.4
     return f(e)
+
+
+def fahrt(keys, t):
+    """Kamerafahrt OHNE Halt an den Schluesselbildern (kubische Hermite-Kurve; Abstand logarithmisch). keys wie campath."""
+    T = np.array([k[0] for k in keys], float); V = np.array([list(k[1]) + [38.0] * (7 - len(k[1])) for k in keys], float); V[:, 3] = np.log(V[:, 3])
+    t = float(np.clip(t, T[0], T[-1])); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2))
+    M = np.zeros_like(V); M[1:-1] = (V[2:] - V[:-2]) / (T[2:] - T[:-2])[:, None]
+    h = T[i + 1] - T[i]; u = (t - T[i]) / h; u2, u3 = u * u, u * u * u
+    v = (2 * u3 - 3 * u2 + 1) * V[i] + (u3 - 2 * u2 + u) * h * M[i] + (-2 * u3 + 3 * u2) * V[i + 1] + (u3 - u2) * h * M[i + 1]
+    return drei.Cam(v[:3], math.exp(v[3]), v[4], v[5], v[6])
+
+def blick(auge, az, el, d=20.0, fov=38.0):
+    """Schluesselbild aus Augpunkt und Blickrichtung (el > 0 = nach unten, wie bei Cam)."""
+    a, e = math.radians(az), math.radians(el)
+    return (auge[0] + math.sin(a) * math.cos(e) * d, auge[1] + math.cos(a) * math.cos(e) * d, auge[2] - math.sin(e) * d, d, az, el, fov)

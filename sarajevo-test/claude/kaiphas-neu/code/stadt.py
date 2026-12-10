@@ -146,7 +146,7 @@ def band(g, G, L, breite, col, hub=0.35):
     g.quads(np.stack([B3[:-1], B3[1:], A3[1:], A3[:-1]], 1), col); return g
 
 # Wege vor der Stadt (Verlauf frei nach dem Gelaende; Richtungen: Jericho/Bethanien, Bethlehem, Joppe, Damaskus)
-WEGE = [[(212, 30), (262, 26), (300, 80), (366, 136), (372, 190), (440, 205), (560, 175), (760, 90), (1000, -40), (1300, -260), (1700, -500), (2600, -900)],      # Osttor - Gethsemane - Oelberg - Bethanien/Jericho
+WEGE = [[(209.6, -6.5), (236, -4), (266, 30), (300, 80), (366, 136), (372, 190), (440, 205), (560, 175), (760, 90), (1000, -40), (1300, -260), (1700, -500), (2600, -900)],      # Osttor - Gethsemane - Oelberg - Bethanien/Jericho
         [(-15, -972), (30, -1100), (40, -1400), (-60, -1900), (-200, -2900)],                                                            # vom Tor bei Siloah nach Sueden
         [(-750, -215), (-900, -160), (-1200, -60), (-1700, 60), (-2900, 300)],                                                           # nach Joppe
         [(-470, 440), (-480, 700), (-460, 1000), (-420, 1500), (-380, 2900)],                                                            # nach Norden (Damaskus)
@@ -302,7 +302,7 @@ def tempelberg(g):
         R, L = kante(a, b); dz = 0.06 * k
         R.kiste(g, 0, 0, HOF, L, 1.6, HOF + HS + 2.4 + dz, STEIN)                                        # Rueckwand = Aussenmauer
         R.kiste(g, 0, 1.6, HOF + HS + dz, L, B + 0.8, HOF + HS + 1.5 + dz, STEIN * 0.98)                 # Dach
-        R.kiste(g, 0, B + 0.2, HOF + HS + 1.5 + dz, L, B + 0.8, HOF + HS + 2.3 + dz, STEIN)              # Bruestung innen
+        R.kiste(g, 0, B + 0.3, HOF + HS + 1.5 + dz, L, B + 0.8, HOF + HS + 1.85 + dz, STEIN)              # Bruestung innen
         n = int((L - 2 * B) / 5.2); xs = B + (np.arange(n + 1)) * (L - 2 * B) / n
         R.saeulen(g, xs, [B / 2 + 0.6, B], HOF, HOF + HS, 0.78, MARMOR * 0.97)
     # Koenigshalle im Sueden: drei Schiffe, Mittelschiff hoeher, Flachdach (volle Laenge zwischen den Hallen; siehe Annahmen)
@@ -408,8 +408,12 @@ def tempelberg(g):
     for i in range(9): N.kiste(g, 20 + 1.3 * i, -3.5, HOF, 21.3 + 1.3 * i + 1.0, 0.5, HOF + 15.5 - 0.0 - 1.6 * i if False else HOF + 1.2 + 1.55 * i, STEIN_D * 0.98)   # Treppe von der Antonia auf das Hallendach (Bell. 5.243)
     Eo, Lo = kante(SO, NO); Eo.kiste(g, Lo * 0.47 - 5, -0.35, HOF - 9.5, Lo * 0.47 + 5, 0.0, HOF - 1.0, (0.10, 0.09, 0.08))   # Osttor (Susa-Tor) zum Kidron
     Eo.kiste(g, Lo * 0.47 - 7, -5, -40, Lo * 0.47 + 7, 0, HOF - 9.5, STEIN)
-    xo = Lo * 0.47; Eo.kiste(g, xo - 7, -5.5, -40, xo + 7, 0.0, HOF - 9.5, STEIN)                                          # Absatz vor dem Tor
-    for i in range(34): Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, 0.0, HOF - 9.5 - 0.5 * (i + 1), STEIN * (0.97 + 0.012 * (i % 2)))   # Lauf nach Sueden an der Mauer entlang (Form angenommen)
+    xo = Lo * 0.47; ZT = HOF - 9.5; Eo.kiste(g, xo - 7, -5.5, -40, xo + 7, 0.0, ZT, STEIN)                                 # Absatz vor dem Tor, Bruestung
+    Eo.kiste(g, xo - 7, -5.5, ZT, xo + 7, -5.0, ZT + 1.0, STEIN * 0.96); Eo.kiste(g, xo + 6.5, -5.5, ZT, xo + 7, 0.0, ZT + 1.0, STEIN * 0.96)
+    for i in range(30):                                                                                                   # Lauf nach Sueden an der Mauer entlang bis auf den Hang (Form angenommen)
+        Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.0, -40, xo - 7 - 1.0 * i, 0.0, ZT - 0.5 * (i + 1), STEIN * (0.97 + 0.012 * (i % 2)))
+        Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, -5.0, ZT - 0.5 * i + 0.9, STEIN * 0.96)             # Wange aussen
+    Eo.kiste(g, xo - 42, -6.5, -40, xo - 37, 0.0, ZT - 15.0, PFLASTER * 0.97); Eo.kiste(g, xo - 42.5, -6.5, -40, xo - 42, 0.0, ZT - 14.2, STEIN * 0.96)   # unterer Absatz: hier beginnt der Weg ins Kidrontal
 
 def palast(g, G):
     """Palast des Herodes mit drei Tuermen am Nordende (Sitz des Statthalters an Festtagen). Aufteilung angenommen."""
@@ -596,7 +600,7 @@ def menge(g, G, n=19000, seed=7, gs=None):
     # Soldaten: Dachkante der Hallen (innen), alle ~5 m
     B = 30 * ELLE; HS = 25 * ELLE; sx, sy, sz = [], [], []
     for k, (a, b) in enumerate([(NO, NW), (NW, SW), (SO, NO)]):
-        R, L = kante(a, b); u = np.arange(B + 4, L - B - 4, 5.2); px, py = R.P(u, np.full(len(u), B - 1.2)); sx.append(px); sy.append(py); sz.append(np.full(len(u), HOF + HS + 1.5 + 0.06 * k))
+        R, L = kante(a, b); u = np.arange(B + 4, L - B - 4, 5.2); px, py = R.P(u, np.full(len(u), B - 0.15)); sx.append(px); sy.append(py); sz.append(np.full(len(u), HOF + HS + 1.5 + 0.06 * k))
     u = np.arange(22, Ls - 22, 5.2); px, py = Rs.P(u, np.full(len(u), 36.5)); sx.append(px); sy.append(py); sz.append(np.full(len(u), HOF + 15.45))
     sx, sy, sz = np.concatenate(sx), np.concatenate(sy), np.concatenate(sz)
     if gs is None: figuren(g, sx, sy, sz, r, rot=True)
@@ -638,6 +642,11 @@ def figuren(g, x, y, z, r, rot=False):
         col = pal[r.choice(len(pal), n, p=[0.3, 0.22, 0.16, 0.2, 0.07, 0.05])] * (0.85 + 0.25 * r.random(n))[:, None]; emi = 0.0
     kisten(g, x, y, 0.26, 0.19, a, z, z + h - 0.22, col.astype(np.float32), emi)
     oktaeder(g, x, y, z + h - 0.10, 0.13, 0.14, (0.62, 0.47, 0.36) if not rot else (0.70, 0.66, 0.60), emi * 0.5)
+    if rot:                                                # Hilfstruppen: ovaler Schild (als Tafel), Lanze
+        ca, sa = np.cos(a), np.sin(a)
+        kisten(g, x + ca * 0.30 - sa * 0.10, y + sa * 0.30 + ca * 0.10, 0.05, 0.30, a, z + 0.45, z + 1.35, (0.62, 0.20, 0.12), emi)
+        kisten(g, x - sa * 0.36, y + ca * 0.36, 0.03, 0.03, a, z, z + 2.35, (0.30, 0.24, 0.18), 0.0)
+        kisten(g, x - sa * 0.36, y + ca * 0.36, 0.045, 0.045, a, z + 2.35, z + 2.65, (0.75, 0.75, 0.78), emi)
 
 # ---------------------------------------------------------------------------------------------------------
 class Stadt:
@@ -655,7 +664,7 @@ class Stadt:
         band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); self.zelte = zelte(g, G)
         self.m_baum = R.mesh(g)
         g = Geo(); lichter(g, G); self.m_licht = R.mesh(g)
-        g = Geo(); fackelzug(g, G, [(214, 30), (262, 26), (300, 80), (368, 137)]); self.m_fackel = R.mesh(g)
+        g = Geo(); fackelzug(g, G, [(209.6, -6.5), (236, -4), (266, 30), (300, 80), (368, 137)]); self.m_fackel = R.mesh(g)
         g = Geo(); rauch(g); self.m_rauch = R.mesh(g)
         self.m_volk = None
         if menschen:
@@ -669,9 +678,9 @@ class Stadt:
 
     def draw(self, volk=1.0, nacht=0.0, fackeln=0.0, rauch=0.24, soldaten=1.0):
         R = self.R
-        R.draw(self.m_gel); R.draw(self.m_bau); R.draw(self.m_haus); R.draw(self.m_baum)
+        R.draw(self.m_gel); R.stein = 1.0; R.draw(self.m_bau); R.stein = 0.0; R.draw(self.m_haus); R.draw(self.m_baum)
         if self.m_volk is not None and volk > 0:
-            R.draw(self.m_volk)
+            R.draw(self.m_volk, emis=volk if volk > 1.0 else 1.0)
             if soldaten > 0: R.draw(self.m_sold, emis=soldaten)
         if nacht > 0: R.draw(self.m_licht, emis=nacht)
         if fackeln > 0: R.draw(self.m_fackel, emis=fackeln)
