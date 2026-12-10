@@ -121,7 +121,7 @@ class Szene:
         self.w1 = Akteur(self, wache, (6.9, 11.4), [(958.9, 961.4, [(6.9, 11.4), (7.0, 9.4), (7.15, 8.2)]), (965.6, 975.0, [(7.15, 8.2), (5.8, 8.9), (-7.8, 8.9)])], schritt=1.3, ang0=-PI / 2)
         self.w2 = Akteur(self, wache, (5.1, 11.4), [(958.4, 960.9, [(5.1, 11.4), (5.0, 9.4), (4.85, 8.2)]), (965.6, 975.0, [(4.85, 8.2), (3.2, 8.6), (-10.2, 8.6)])], schritt=1.3, ang0=-PI / 2)
         self.hahn_p = (11.5, 6.92, K.zk + 9.0); self.m_hahn = [R.mesh(hahn(i / 5.0)) for i in range(6)]
-        self.p_b = KG.Punkte(Wt, 2)
+        self.p_b = KG.Punkte(Wt, 2); self._hk = {}
         self._kamera()
 
     # -------------------------------------------------------------------------------------------- Orte
@@ -132,14 +132,17 @@ class Szene:
         K = self.K; k0 = K.K_11_12; dg = self.dg
         def h(t, x, y, z, d, az, el, fov=36): p = self.w(x, y, z); return (t, (p[0], p[1], p[2], d, az - dg, el, fov))
         self.keys = [(A0, tuple(k0)),
-                     h(917.6, 10.0, 0.0, 1.2, 34.0, 345, 50), h(921.3, 7.5, -1.0, 1.2, 21.0, 395, 40), h(925.0, 6.0, -0.9, 1.3, 15.0, 430, 28),
+                     h(917.6, 10.0, 0.0, 1.2, 34.0, 340, 50), h(921.3, 7.5, -1.0, 1.2, 21.0, 385, 40), h(925.0, 6.0, -0.9, 1.3, 15.0, 425, 28),
                      h(929.0, 3.2, -0.8, 1.3, 11.5, 440, 24), h(932.5, 2.5, -1.3, 1.35, 8.4, 436, 22), h(937.5, 2.7, -1.3, 1.35, 8.8, 434, 22),
-                     h(942.0, 8.5, -1.0, 1.3, 11.0, 428, 20), h(946.0, 8.8, -0.6, 1.3, 8.6, 395, 15), h(952.0, 9.3, -0.4, 1.4, 6.8, 384, 12),
-                     h(957.5, 9.6, 0.3, 1.6, 8.6, 378, 9), h(959.6, 9.8, 3.0, 3.4, 12.5, 372, -6), h(963.0, 8.4, 3.2, 3.5, 12.0, 378, -7),
-                     h(964.6, 8.8, 2.6, 3.2, 12.6, 375, -4), h(966.3, 16.0, -1.0, 2.0, 24.0, 330, 40), h(968.0, 24.5, -2.5, 1.2, 20.0, 292, 36),
-                     h(969.3, 24.5, -2.8, 1.2, 24.0, 286, 38), (A1, K_12_13)]
+                     h(942.0, 8.5, -1.0, 1.3, 11.0, 428, 20), h(946.0, 8.8, -0.6, 1.3, 8.6, 395, 15), h(952.0, 9.3, -0.4, 1.4, 6.8, 372, 12),
+                     h(957.5, 9.6, 0.3, 1.6, 8.6, 356, 9), h(959.6, 9.6, 3.0, 3.4, 12.0, 346, -6), h(963.0, 8.4, 3.2, 3.5, 12.0, 339, -7),
+                     h(964.6, 8.8, 2.6, 3.2, 12.6, 335, -4), h(966.3, 19.0, -1.5, 2.0, 36.0, 316, 47), h(968.0, 24.8, -2.8, 1.0, 13.5, 300, 54),
+                     h(969.3, 24.8, -3.2, 1.0, 16.0, 292, 56), h(970.6, 24.8, -3.2, 1.0, 16.0, 292, 56)]
 
-    def kamera(self, ta): return KG.fahrt(self.keys, ta)
+    def kamera(self, ta):
+        if ta <= 969.3: return KG.fahrt(self.keys, ta)
+        a = np.array(self.keys[-1][1], float); b = np.array(K_12_13, float); u = (ta - 969.3) / (A1 - 969.3); u = min(1.0, u * u * (2.0 - u))     # zieht weich an, kommt bei A1 an
+        v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u); return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
 
     def nacht(self, ta): return NACHT0 + (NACHT_ENDE - NACHT0) * ease(ramp(ta, 959.0, 970.5))
 
@@ -167,12 +170,15 @@ class Szene:
             nd = 0.10 * (1 - ud) - 0.36 * uh * (1 - us) + 0.30 * us
             return (A.netz(arms=arme, lean=q05(-0.05 * max(u2, u3) + 0.10 * us), nod=q05(nd), turn=q05(tn)), x, y, 0.0, a_ - 0.70 * uh)
         # draussen an der Mauer: er sinkt auf die Knie, das Gesicht in den Haenden
-        u = ramp(ta, T_RAUS[1], T_RAUS[1] + 1.1); a_ = mix(ang, -0.25, ease(ramp(ta, T_RAUS[1], T_RAUS[1] + 0.6))); wg = 0.04 * math.sin((ta - 969.0) * 4.2)
-        gesicht = ((1.25, 2.45), (1.25, 2.45))
+        u = ramp(ta, T_RAUS[1], T_RAUS[1] + 1.1); a_ = mix(ang, -PI / 2 + 0.1, ease(ramp(ta, T_RAUS[1], T_RAUS[1] + 0.6))); wg = 0.04 * math.sin((ta - 969.0) * 4.2)
+        def weint(**kw):                                                                             # die Haende vor dem Gesicht (Ort des Kopfes aus der Pose)
+            key = tuple(sorted(kw.items())); r = self._hk.get(key)
+            if r is None: hd = np.asarray(A.fn(**kw).head, float); r = self._hk[key] = ((float(hd[0]) + 0.115, 0.065, float(hd[2]) - 0.01), (float(hd[0]) + 0.115, -0.065, float(hd[2]) - 0.01))
+            return A.netz(reach=r, **kw)
         if u < 0.25: m = A.netz(lean=0.22, nod=0.30, arms=((0.6, 1.6), (0.6, 1.6)))
         elif u < 0.5: m = A.netz(kniend="einbein", lean=0.20, nod=0.35, arms=((0.9, 2.1), (0.9, 2.1)))
-        elif u < 0.75: m = A.netz(kniend=True, lean=0.22, nod=0.40, arms=gesicht)
-        else: m = A.netz(kniend="fersen", lean=q05(0.36 + wg), nod=0.50, arms=gesicht)
+        elif u < 0.75: m = weint(kniend=True, lean=0.20, nod=0.40)
+        else: m = weint(kniend="fersen", lean=q05(0.34 + wg), nod=0.50)
         return (m, x, y, 0.0, a_)
 
     def _steh(self, A, ta, ziel, t_dreh, kw):
@@ -185,7 +191,7 @@ class Szene:
 
     def darsteller(self, ta):
         out = []; px, py = self.petrus.lage(ta)[:2]; hand = ((1.05, 0.55), (1.05, 0.55)); haengt = ((0.05, 0.15), (0.05, 0.15))
-        out.append((self._petrus(ta), 1.75 + 0.5 * ramp(ta, 938.0, 941.0)))
+        out.append((self._petrus(ta), 1.75 + 0.3 * ramp(ta, 938.0, 941.0) - 0.75 * ramp(ta, 966.6, 968.2)))
         # die Magd: kommt aus der Tuer des Suedfluegels, mustert ihn lange, zeigt auf ihn
         if ta >= T_MAGD[0]:
             uz = q10(ease(ramp(ta, 933.3, 933.9)) * (1 - ease(ramp(ta, 937.2, 938.2)))); ul = q10(ease(ramp(ta, 931.0, 932.0)) * (1 - ease(ramp(ta, 938.0, 939.0))))
@@ -211,10 +217,10 @@ class Szene:
                 if l[3]: out.append((("geher", A_, l[0], l[1], OGh, l[2], l[4]), 1.5))
                 elif ta >= 958.4: out.append(((A_.netz(arms=((0.05, 0.2), (0.05, 0.2)), turn=q05(sp * 2.2 * ease(ramp(ta, 961.6, 962.6)))), l[0], l[1], OGh, l[2]), 1.5))
             l = self.jesus.lage(ta)
-            if l[3]: out.append((("geher", self.jesus, l[0], l[1], OGh, l[2], l[4]), 1.9))
+            if l[3]: out.append((("geher", self.jesus, l[0], l[1], OGh, l[2], l[4]), 2.6))
             elif ta >= 958.6:
                 ud = ease(ramp(ta, T_BLICK[0] - 0.2, T_BLICK[1])); zw = math.atan2(py - l[1], px - l[0]); a_ = l[2] + _wickel(zw - l[2]) * 0.75 * ud
-                out.append(((self.jesus.netz(turn=q05(_wickel(zw - a_) * ud), nod=q05(0.30 * ud)), l[0], l[1], OGh, a_), 1.9))
+                out.append(((self.jesus.netz(turn=q05(_wickel(zw - a_) * ud), nod=q05(0.30 * ud)), l[0], l[1], OGh, a_), 2.6))
         return out
 
     def zeichne(self, ta, hell, D=None, faktor=1.0):
@@ -235,9 +241,7 @@ class Szene:
     def lichter(self, ta):
         """Feuerschein (wie k11) und ab dem Rueckzug ein kuehles Mondlicht im Torweg (weich eingeblendet), damit man die Gesichter dort lesen kann."""
         u = ease(ramp(ta, 937.0, 941.0)) * (1 - ease(ramp(ta, 966.5, 969.5))); L = [self.K.feuerlicht(ta)]
-        if u > 0: L.append((self.w(10.5, -2.5, 6.5), 17.0, (0.40 * u, 0.47 * u, 0.66 * u)))
-        ue = ease(ramp(ta, 966.0, 968.0))
-        if ue > 0: L.append((self.w(28.0, -5.0, 6.0), 16.0, (0.36 * ue, 0.42 * ue, 0.60 * ue)))
+        if u > 0: L.append((self.w(10.5, -2.5, 6.5), 17.0, (0.15 * u, 0.18 * u, 0.26 * u)))
         return L
 
     def grund(self, cam, ta, t):
@@ -269,11 +273,11 @@ class Szene:
         aH = pulse(ta, 958.6, 961.0, 0.5, 0.5); aJ = pulse(ta, 961.5, 964.5, 0.5, 0.5); aW = pulse(ta, 968.7, 970.85, 0.5, 0.45)
         LH = LJ = LW = None
         if aH > 0:
-            hp = self.Rk.P(*self.hahn_p[:2]); LH = self.lupenbild(KG.lupencam((float(hp[0]), float(hp[1]), self.hahn_p[2]), 20 - st, -4.0, 2.6, 0.26, 22), ta, t, faktor=1.3)
+            hp = self.Rk.P(*self.hahn_p[:2]); LH = self.lupenbild(KG.lupencam((float(hp[0]), float(hp[1]), self.hahn_p[2]), 350 - st, -4.0, 2.6, 0.26, 22), ta, t, faktor=1.3)
         if aJ > 0:
-            l = self.jesus.lage(ta); p = self.w(l[0], l[1], 4.7); LJ = self.lupenbild(KG.lupencam(p, 322 - st, -16.0, 5.2, 1.45, 24), ta, t, faktor=1.3)
+            l = self.jesus.lage(ta); p = self.w(l[0], l[1], 4.7); LJ = self.lupenbild(KG.lupencam(p, 325 - st, -9.0, 3.7, 1.42, 22), ta, t, faktor=0.75)
         if aW > 0:
-            p = self.petrus_ort(ta); LW = self.lupenbild(KG.lupencam(p, 262 - st - 14 * ramp(ta, 968.7, 971.0), 9.0, 5.6, 0.75, 26), ta, t, faktor=1.5)
+            p = self.petrus_ort(ta); LW = self.lupenbild(KG.lupencam(p, 338 - st - 12 * ramp(ta, 968.7, 971.0), 9.0, 5.6, 0.75, 26), ta, t, faktor=0.7, fuell=(0.22, 0.26, 0.38))
         arr = self.bild_haupt(cam, ta, t)
         o = Overlay(cam); kopf = lambda h=1.75: self.petrus_ort(ta, h)
         KG.schild(o, kopf(1.95), "PETER", pulse(ta, 923.9, 928.6, 0.4, 0.5), dx=80, dy=-90, size=30, fill=KG.BLAU_T, sub="one of the Eleven")

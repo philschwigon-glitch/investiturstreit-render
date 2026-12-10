@@ -339,7 +339,7 @@ class Szene:
         """Der Knecht des Hohenpriesters: tritt vor (804,3), der Hieb trifft das rechte Ohr (807,0), er faehrt mit der Hand ans Ohr und weicht zurueck."""
         k = self.kn_k; u = ramp(ta, 803.9, 805.7); p = p0 + (k - p0) * ease(u); w = _ang(k, self.jw)
         if u < 1.0: return (p[0], p[1], self.gh(*p), _ang(p0, k) if u > 0 else _ang(p0, self.jw), None, float(np.hypot(*(k - p0))) * ease(u), u > 0)
-        v = ease(ramp(ta, 807.0, 808.3)); p = k + self.fv * 1.25 * v + self.lv * -0.3 * v; ur = ramp(ta, 807.0, 807.5)
+        v = ease(ramp(ta, 807.0, 808.3)); p = k + self.fv * 0.6 * v + self.lv * -0.15 * v; ur = ramp(ta, 807.0, 807.5)
         return (p[0], p[1], self.gh(*p), w, self.f_ohr.netz(ur), 0.0, False)
 
     def judas(self, ta):
@@ -494,8 +494,8 @@ class Szene:
         KN = lambda dist, daz=0.0, el=37.0, p=c0: (p[0], p[1], gz, dist, az_n + daz, el, 34)
         auge = (*self.P2(44.0, 46.0), gz + 21.0); KT = KG.blick(auge, 222.0, 13.0, 62.0, 40.0); KT2 = KG.blick(auge, 220.5, 13.0, 62.0, 40.0)                               # von oberhalb des Hains ueber die Lichtung hinweg zum Stadttor
         K = [(723.4, (h[0] + 80, h[1] + 25, h[2] - 9.0 + 30.0, 360, 107, 4.5, 36)),                                         # = Schlusskamera k09 (K_09_10): Blick nach Osten, den Zwoelf nach
-             (727.6, (20, -330, 10, 560, 86, 21, 37)), (732.0, (270, -160, 0, 540, 70, 25, 38)), (737.2, (350, 40, 0, 470, 66, 26, 38)),
-             (741.5, (395, 125, gz, 250, 92, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 124, 34, 34)), (750.2, KN(54)), (767.2, KN(50, -4)),
+             (725.3, (-230, -520, 60, 470, 97, 13, 36)), (727.8, (40, -340, 20, 560, 80, 21, 37)), (732.0, (290, -130, 0, 540, 56, 25, 38)), (737.2, (350, 30, 0, 480, 42, 26, 38)),
+             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (767.2, KN(50, -4)),
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
@@ -523,7 +523,7 @@ class Szene:
         if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
         if a > 0: p = self.loc(1.95, -0.75); return a, self.lcam(p, 281.0, 8.2, 32.0, 1.5, 1.1), (p[0], p[1], jz + 1.2), None, None, "D"   # D: das Schwert
-        a = pulse(ta, 830.9, 835.2, 0.5, 0.45)
+        a = pulse(ta, 831.4, 835.2, 0.5, 0.45)
         if a > 0: return a, self.lcam(self.loc(0.3, 0.2), 284.0, 5.6, 32.0, 1.5, 1.1), an, None, None, "E"     # E: sie binden ihm die Haende
         return None
 
@@ -547,9 +547,9 @@ class Szene:
 
         o = Overlay(cam); jx, jy, jz, ja, art, st, ju_ = self.jesus(ta)
         if L is not None: KG.lupe(o, L, (440, 610), 250, o.cam.px(Lp[2]), 1.0, KG.BLAU_T, Lp[3], Lp[4], seite="u", ein=Lp[0])
-        KG.schild(o, self.tor, "CITY GATE", max(pulse(ta, 726.2, 730.6, 0.3, 0.5), pulse(ta, 770.4, 777.6, 0.4, 0.5)), dx=-110, dy=-120, size=26, sub="assumed – gate not recorded")
-        KG.schild(o, self.tal, "KIDRON VALLEY", pulse(ta, 729.4, 733.6, 0.3, 0.5), dx=110, dy=70, size=26)
-        KG.schild(o, self.fl_kamm, "MOUNT OF OLIVES", max(pulse(ta, 732.6, 738.6, 0.3, 0.5), pulse(ta, 783.4, 789.5, 0.4, 0.4)), dx=80, dy=-90, size=26,
+        KG.schild(o, self.tor, "CITY GATE", max(pulse(ta, 725.8, 729.3, 0.3, 0.4), pulse(ta, 770.4, 777.6, 0.4, 0.5)), dx=-110, dy=-120, size=26, sub="assumed – gate not recorded")
+        KG.schild(o, self.tal, "KIDRON VALLEY", pulse(ta, 729.8, 733.4, 0.3, 0.4), dx=110, dy=90, size=26)
+        KG.schild(o, self.fl_kamm, "MOUNT OF OLIVES", max(pulse(ta, 733.8, 738.6, 0.3, 0.5), pulse(ta, 783.4, 789.5, 0.4, 0.4)), dx=(-190 if ta < 760 else 80), dy=(70 if ta < 760 else -90), size=26,
                   sub="his way home: to Bethany" if ta < 760 else None)
         KG.schild(o, self.hain, "GETHSEMANE", pulse(ta, 741.6, 749.6, 0.4, 0.5), dx=-110, dy=-130, size=30, sub="olive grove · exact site not known")
         KG.tafel(o, "JUDAS KNOWS THE PLACE", None, pulse(ta, 745.5, 749.9, 0.3, 0.4)); KG.quelle(o, "JOHN 18:2", pulse(ta, 745.5, 749.9, 0.3, 0.4))
@@ -563,7 +563,7 @@ class Szene:
         P, Af, V, Gt, St, d = self.fackeln(ta); a = pulse(ta, 777.9, 782.4, 0.25, 0.5)
         if a > 0:
             q = (P[0, 0], P[0, 1], P[0, 2] + 3.0); KG.schild(o, q, "%d m" % (int(round(d / 10.0)) * 10), a, dx=120, dy=-90, size=34, fill=AMBER, dot=False)
-        KG.schild(o, self.fl_ende, "15 MIN UPHILL", pulse(ta, 786.3, 789.6, 0.3, 0.4), dx=-60, dy=-110, size=30, fill=AMBER, sub="then the desert  ·  not taken")
+        KG.schild(o, self.fl_ende, "15 MIN UPHILL", pulse(ta, 786.3, 789.0, 0.3, 0.4), dx=-60, dy=-110, size=30, fill=AMBER, sub="then the desert  ·  not taken")
         KG.quelle(o, "MARK 14:42", pulse(ta, 791.4, 795.2, 0.3, 0.3))
         KG.tafel(o, "THE SIGNAL: A KISS", None, pulse(ta, 798.6, 804.4, 0.3, 0.3)); KG.quelle(o, "MARK 14:44–45", pulse(ta, 798.6, 804.4, 0.3, 0.3))
         KG.quelle(o, "MARK 14:47", pulse(ta, 804.8, 809.5, 0.3, 0.2))
@@ -577,7 +577,7 @@ class Szene:
             for i in range(11):
                 an = 1.0 - ramp(ta, td[i], td[i] + 0.25); o.dot((104 + 30 * i, 969), 7.5, KG.BLAU_T if an > 0.5 else (60, 70, 90), aa * (0.35 + 0.65 * an))
             o.dot((104 + 30 * 11 + 22, 969), 11.0, KG.BLAU_T, aa)
-        if ta > 830.4 and L is None or (ta > 830.4 and Lp is not None and Lp[0] < 1): KG.schild(o, (jx, jy, jz + 2.4), "ONE IS LEFT", pulse(ta, 830.6, 833.6, 0.3, 0.4), dx=-170, dy=-150, size=28, fill=KG.BLAU_T, dot=False)
+        if ta > 830.0: KG.schild(o, (jx, jy, jz + 2.4), "ONE IS LEFT", pulse(ta, 830.2, 835.0, 0.3, 0.5), dx=170, dy=-150, size=28, fill=KG.BLAU_T, dot=False)
         # Uhr: Donnerstag; Uhrzeiten nach dem Drehbuch (nicht ueberliefert) – deshalb mit "≈"
         if ta < 767.6: zus = "≈ 10 PM"
         else:

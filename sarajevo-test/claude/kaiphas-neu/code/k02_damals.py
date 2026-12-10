@@ -144,7 +144,7 @@ class Szene:
             d_.text((q_[0] + dx * QS, q_[1] + (9 if dx < 0 else -26) * QS), nm, font=f_, fill=col, anchor="ra" if dx < 0 else "la")
         self.im_jer = im
         # --- 121,3: Kreuze an den Strassen vor der Stadt (2 000; aus grossem Abstand, nur als Zeichen)
-        g = Geo(); g.box((-0.05, -0.05, 0.0), (0.05, 0.05, 1.0), (1, 1, 1)); g.box((-0.28, -0.05, 0.70), (0.28, 0.05, 0.80), (1, 1, 1))
+        g = Geo(); g.box((-0.075, -0.075, 0.0), (0.075, 0.075, 1.0), (1, 1, 1)); g.box((-0.34, -0.075, 0.68), (0.34, 0.075, 0.82), (1, 1, 1))
         kr = []
         for wi, L in enumerate(stadt.WEGE_LANG):                                                      # bis zum Rand des Gelaendes; nach aussen weiter auseinander
             P, u = KG.weg(L, 2.0); sl = [45.0]
@@ -200,7 +200,7 @@ class Szene:
         for i, (x, y) in enumerate(nah):
             if i in zi or i in opfer: continue
             d_ = math.hypot(x - zc[0], y - zc[1]); wa = math.atan2(y - zc[1], x - zc[0])
-            self.pn.append((x, y, tw(x, y) + r.normal(0, 0.25), wa, 0.3 + 2.6 * max(0.0, 1 - (d_ / 11.5) ** 2), 161.15 + 0.06 * d_ + 0.3 * r.random(), int(r.integers(0, 4)), bool(r.random() < 0.5)))
+            self.pn.append((x, y, tw(x, y) + r.normal(0, 0.25), wa, 0.5 + 3.6 * max(0.0, 1 - (d_ / 11.5) ** 2), 161.15 + 0.06 * d_ + 0.3 * r.random(), int(r.integers(0, 4)), bool(r.random() < 0.5)))
         self.g_pn = [KG.Geher(Wt, (lambda ph_, i=i: mensch(i, walk=ph_)), n=10, steh=mensch(i)) for i in range(4)]; self.m_pnr = [R.mesh(mensch(i, ruf=True)) for i in range(4)]
         self.m_opf = [R.mesh(mensch(j + 1)) for j in range(5)]; self.m_opl = [R.mesh(mensch(j + 1, liegend="bauch")) for j in range(5)]
         dunkel = (0.30, 0.27, 0.25); self.zv_a = [0.1, 0.75, 1.4, 2.05, 2.7, 1.8, 0.9]; self.m_zv = []                                 # Soldat in Zivil: Arm mit Knueppel in 7 Stellungen
@@ -290,7 +290,7 @@ class Szene:
         Rund um die Lupenstelle ps liegen ausgearbeitete Figuren (dieselbe Stelle im Hauptbild)."""
         Wt = self.W; R = self.R; va = self.va; ps = self.ps; rr = np.random.default_rng(8)
         k = rr.choice(len(va), 3000, replace=False); k = k[np.argsort(self.va_pr[k])]; P = va[k] + rr.normal(0, 0.35, (len(k), 2))
-        self.lieg = Wt.liegende(P[np.hypot(P[:, 0] - ps[0], P[:, 1] - ps[1]) > 8.5], seed=4)
+        self.lieg = Wt.liegende(P[np.hypot(P[:, 0] - ps[0], P[:, 1] - ps[1]) > 8.5], seed=4, gross=1.15)
         g = Geo(); pl = []
         for i in range(60):
             if len(pl) >= 17: break
@@ -406,12 +406,12 @@ class Szene:
         def fig(**kw):                                                           # die Streifen sitzen am Rumpf (vor der Lage im Raum angebracht)
             g = orig(**kw); s_ = kw.get("h", 1.75) / 1.75
             for k in (-1, 1):
-                P = [(g.T @ np.array([x_ * s_, k * y_ * s_, z_ * s_, 1.0]))[:3] for (x_, y_, z_) in ((0.118, 0.060, 0.55), (0.142, 0.068, 0.40), (0.148, 0.074, 0.22), (0.150, 0.078, 0.10))]
-                for a_, b_ in zip(P, P[1:]): innen.limb(g, a_, b_, 0.014, 0.014, purpur, 6)
+                P = [(g.T @ np.array([x_ * s_, k * y_ * s_, z_ * s_, 1.0]))[:3] for (x_, y_, z_) in ((0.128, 0.060, 0.55), (0.158, 0.068, 0.40), (0.166, 0.074, 0.22), (0.168, 0.078, 0.10))]
+                for a_, b_ in zip(P, P[1:]): innen.limb(g, a_, b_, 0.019, 0.019, purpur, 6)
             return g
         innen.figur = fig
         try:
-            if pose == "gelagert": f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=True, saum=purpur, arms=(None, (0.75, 1.25)))
+            if pose == "gelagert": f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=True, saum=purpur)
             else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
         finally: innen.figur = orig
         return f
@@ -523,7 +523,7 @@ class Szene:
 
     def kamera(self, ta):
         if ta < 110.0:
-            c = KG.fahrt([(85.3, (40, -20, 44, 430, 307, 36, 36)), (92.0, (40, -17, 44, 440, 309, 36.5, 36)), (99.5, (40, -12, 44, 455, 312, 38, 36)), (104.6, (30, -6, 41, 300, 316, 43, 36)), (110.0, (30, -6, 41, 300, 316, 43, 36))], ta)
+            c = KG.fahrt([(85.3, (40, -20, 44, 430, 307, 36, 36)), (92.0, (40, -17, 44, 440, 309, 36.5, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
             b = math.sin(math.pi * ramp(ta, 85.8, 90.9)) ** 2                                         # Zeitraffer: weit hinaus (Horizont und Himmel im Bild) und zurueck
             if b <= 0: return c
             v = np.array([*c.target, math.log(c.dist), c.az, c.el, c.fov]); w = np.array([10.0, -40.0, 46.0, math.log(1180.0), 311.0, 8.5, 36.0]); v = v + (w - v) * b
@@ -565,7 +565,7 @@ class Szene:
                 q = self.s_q0 + self.s_dir * s_ + np.array([-self.s_dir[1], self.s_dir[0]]) * lat; self.g_lauf.draw(q[0], q[1], HOF, self.s_ang, s_ + 0.7 * (j % 3))
             h_(1.0)
         if 98.1 < ta < 100.7: zeig("sturm", pulse(ta, 98.2, 100.65, 0.25, 0.25), cam, menge=self.ms, dk=0.85, extra=sturm)
-        if 100.6 < ta < 104.5: zeig("tote", pulse(ta, 100.7, 104.4, 0.3, 0.4), KG.lupencam(ps, az_von(-self.s_dir) + 30 + 4 * ramp(ta, 100.7, 104.4), 19.0, 17.0, 0.5, 30), menge=self.m_nix, dk=0.7, vk=0.9,
+        if False: zeig("tote", pulse(ta, 100.7, 104.4, 0.3, 0.4), KG.lupencam(ps, az_von(-self.s_dir) + 30 + 4 * ramp(ta, 100.7, 104.4), 19.0, 17.0, 0.5, 30), menge=self.m_nix, dk=0.7, vk=0.9,
              extra=lambda h_: (h_(1.0), R.draw(self.m_st), self.lieg.draw(1.0), h_(1.1), R.draw(self.m_tot), h_(1.0)))
         # 109,9 die Legionen auf dem Marsch (Kulisse)
         c = getattr(self, "ma", (0, 0, 0)); x0 = c[0] - 10 + 1.35 * (ta - 109.0); cam = KG.lupencam((x0 - 7.5, c[1], c[2]), 298, 9.0, 15.0, 1.2, 30)
@@ -578,7 +578,7 @@ class Szene:
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus speist im Palast
-        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.35, c[1] + 0.55, c[2]), 299 + 7 * ramp(ta, 142.9, 149.9), 21.0, 9.6, 0.75, 30)
+        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] + 0.35, c[1] + 0.75, c[2]), 300 + 6 * ramp(ta, 142.9, 149.9), 21.0, 11.2, 0.8, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:
@@ -655,7 +655,7 @@ class Szene:
                 for k_ in range(K):
                     f = ease(ramp(ta, 88.4 + 1.1 * k_ / K, 89.2 + 1.1 * k_ / K)) * (1 - ease(ramp(ta, 99.5 + 3.0 * k_ / K, 100.5 + 3.0 * k_ / K)))
                     if f > 0.012: R.draw(self.m_gr[k_], M=None if f > 0.999 else self._zs(HOF, f))
-                if ta > 99.7: self.brauch("tote"); hell(max(dk, 0.9)); self.lieg.draw(ramp(ta, 99.8, 103.2)); R.draw(self.m_tot, M=self._zs(HOF, ease(ramp(ta, 100.2, 101.0))))
+                if ta > 99.7: self.brauch("tote"); hell(1.25); self.lieg.draw(ramp(ta, 99.8, 103.2)); R.draw(self.m_tot, M=self._zs(HOF, ease(ramp(ta, 100.2, 101.0))))
             if sold > 0: hell(max(dk, sold)); R.draw(self.m_rm, emis=sold, alpha=min(1.0, sold)); R.line(self.l_ring, ROT, 3.0, sold * 0.9, emis=2.4, depth="vorn", vor=0.01)
             hell(1.0)
             if ta < 110.0:
@@ -665,7 +665,7 @@ class Szene:
                     n = int(self.nv * (1 - ramp(ta, 99.6, 103.0) ** 0.8)); R.draw(Wt.m_li, emis=a, count=n * self.li_n)    # 99,6–103: die Lichter gehen aus
                 u = np.clip((ta - self.s_t0) / 1.9, 0, 1); u = u * u * (3 - 2 * u); k = u > 0
                 if k.any():
-                    p = self.s_src[k] + (self.s_dst[k] - self.s_src[k]) * u[k, None]; self.p_rot.draw(np.concatenate([p, np.full((k.sum(), 1), HOF + 1.2)], 1), 1.9, (1.0, 0.22, 0.16), emis=0.8)
+                    p = self.s_src[k] + (self.s_dst[k] - self.s_src[k]) * u[k, None]; self.p_rot.draw(np.concatenate([p, np.full((k.sum(), 1), HOF + 1.2 + 1.3 * ramp(ta, 100.6, 102.6))], 1), 1.9 - 1.45 * ramp(ta, 100.6, 102.6), (1.0, 0.22, 0.16), emis=0.8)
             else:
                 hell(dk)
                 a = 1 - ramp(ta, 129.6, 132.2)                                                         # Kreuze: wachsen von der Stadt aus die Strassen entlang bis zum Horizont, verblassen bei "today"
@@ -725,7 +725,6 @@ class Szene:
         lupe("adler", LM, LR, cam.px(self.ad), AMBER, "THE GOLDEN EAGLE", "cut down from the temple gate")
         KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING NOT RECORDED – SHOWN AT JERICHO, WHERE HEROD HELD THE TRIAL", pulse(ta, 94.2, 98.3, 0.3, 0.3), y=1040)
         lupe("sturm", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, "INTO THE CROWD")
-        lupe("tote", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, "THE COURT, AFTERWARDS")
         lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, "ON THE MARCH SOUTH")
         KG.tafel(o, "2,000 CRUCIFIED", "along the roads into Jerusalem  ·  4 BC", pulse(ta, 124.3, 132.4, 0.3, 0.6), gross=44)
         lupe("jos", LM2, LR2 + 25, None, AMBER, "FLAVIUS JOSEPHUS", "Jewish historian, born AD 37  ·  writing in Rome")

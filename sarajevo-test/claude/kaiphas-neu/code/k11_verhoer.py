@@ -16,10 +16,13 @@ import stadt
 from stadt import Rahmen
 import innen, blase
 import k_gemein as KG
+if not hasattr(KG, "_k11_misch"): KG._k11_misch = KG.licht_misch      # das unveraenderte Gemisch (mit_mond ersetzt KG.licht_misch zeitweise)
 
 A0, A1 = 835.8, 914.2       # Zeiten aus der TONSPUR (quellen/wortzeiten-588-918s.json)
 BERN = (1.0, 0.72, 0.27); FACKEL = (1.0, 0.62, 0.24); GRUEN = (70, 190, 120)
-NACHT = 0.66                # wie k10 (Mondlicht, Bild bleibt lesbar) – bei Bedarf dort und hier gemeinsam aendern
+NACHT = 0.84                # wie k10 am Schluss: Mondnacht, lesbar …
+HELL = 1.7                  # … Himmel/Mond/Boden um diesen Faktor aufgehellt, Bauten (m_bau) auf 0,72, Mond im Suedosten (Schatten nach Nordwesten)
+MOND = (129.3, 40.2); BAU = 0.72; HELL_INNEN = 0.9; HELL_L = 1.2
 T_AUF0, T_AUF1 = 876.4, 877.7        # das Dach oeffnet sich (Ueberblendung geschlossen -> offen, Aussen- -> Innenlicht)
 T_ZU0, T_ZU1 = 913.05, 913.95        # … und schliesst sich wieder
 T_AN = 864.6                         # die Spitze des Zugs steht vor dem Tor
@@ -27,6 +30,12 @@ WARM = (1.0, 0.70, 0.40)
 RW, RD, RH = 13.0, 8.5, 4.8          # Saal (m); liegt im Haus bei x' -6.5 … 6.5, y' 10.6 … 19.1 (Nordfluegel, Obergeschoss)
 RX0, RY0 = -6.5, 10.6; CX0, CX1 = -6.9, 8.6      # Ausschnitt des Nordfluegels, der sich oeffnet (x'); oestlich des Saals ein Vorraum
 CM = (6.8, 4.2)                      # Mitte des Saals: dort steht der Gefangene
+# Schlussbild von k10 (k10_gethsemane.Szene.fackeln(835.8)): Orte der 26 Fackelflammen im Ring und der Gefangene in der Mitte – hier beginnt k11.
+JW0 = (421.92, 155.86)
+RING0 = np.array([[418.72, 157.37, 7.65], [418.15, 152.31, 7.38], [423.38, 152.68, 8.74], [426.71, 156.16, 9.7], [418.35, 156.2, 7.51], [419.77, 151.55, 7.79], [424.54, 153.19, 9.07], [426.29, 157.77, 9.63],
+                  [418.18, 154.91, 7.43], [421.32, 150.76, 8.18], [425.01, 154.41, 9.23], [426.16, 158.2, 9.6], [419.07, 153.89, 7.63], [423.05, 151.16, 8.63], [425.52, 155.52, 9.39], [417.19, 157.27, 7.24],
+                  [419.8, 152.89, 7.81], [424.76, 151.54, 9.08], [425.34, 156.76, 9.38], [417.12, 155.57, 7.18], [420.91, 152.25, 8.09], [426.07, 152.77, 9.45], [425.13, 157.88, 9.36], [417.19, 153.82, 7.16],
+                  [422.21, 152.43, 8.43], [426.87, 154.38, 9.69]])
 
 # ------------------------------------------------------------------------------------------------ Symbole fuer die Sprechblasen
 def _tempel(d, P, linie, s, x0=-0.75, x1=0.75):
@@ -97,7 +106,12 @@ class Szene:
         PF = stadt.PFLASTER; Rahmen.kiste(teil, g, CX0, 10.0, OG - 0.4, CX1, 10.23, OG - 0.006, PF * 0.95)       # Schwelle zwischen Galerie und Saal
         Rahmen.kiste(teil, g, 6.9, 10.0, OG - 0.4, CX1, 20.0, OG - 0.02, PF * 0.80)                              # Boden des Vorraums oestlich des Saals
         self.m_haus = R.mesh(g); self.m_deckel = R.mesh(gd)
-        netze0 = S.netze; S.netze = lambda: netze0() + [self.m_haus, self.m_deckel]; S.schatten()                 # das Haus wirft seinen Mondschatten
+        netze0 = S.netze; S.netze = lambda: netze0() + [self.m_haus, self.m_deckel]                               # das Haus wirft seinen Mondschatten
+        self.mdir = KG._richtung(*MOND); self.mondlicht(HELL); Wt.schatten(False)                                 # Schattenkarte des Mondes (wie k10)
+        def sdraw(volk=1.0, nacht=0.0, fackeln=0.0, rauch=0.24, soldaten=1.0):                                   # die Stadt wie am Schluss von k10: Bauten gedaempft
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(BAU); R.draw(S.m_bau); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum)
+            if nacht > 0: R.draw(S.m_licht, emis=nacht)
+        S.draw = sdraw
         # ---- die Stadt schlaeft: die Lampen gehen aus (843–846); nur wenige bleiben. Am Anfang stehen sie wie in k10 (gleiche Haeuser).
         H = stadt.HAUS; alt = dict(H); n = len(alt["x"]); K0 = np.random.default_rng(3).random(n) < 0.6; ks = K0 & (np.random.default_rng(41).random(n) < 0.12)
         def lampen(k): gl = Geo(); stadt.kisten(gl, alt["x"][k], alt["y"][k], 0.2, 0.55, alt["dreh"][k], alt["z"][k] + 0.9, alt["z"][k] + 2.2, stadt.FEUER, 9.0); return gl
@@ -107,8 +121,8 @@ class Szene:
         S.m_licht = R.mesh(gl); self.m_aus = R.mesh(lampen(K0 & ~ks))
         # ---- der Weg (ANNAHME): Hain – Tal – Stadttor Suedost (WEG_GETHSEMANE rueckwaerts) – Gasse zum Platz vor den Hulda-Toren – Fuss der Suedmauer –
         #      Talstrasse – Gasse hinauf in die Oberstadt (GASSEN) – Tor – Hof
-        self.geth = (*stadt.GETHSEMANE, float(G.h(*stadt.GETHSEMANE))); tor_k = stadt.KAIPHAS_TOR[:2]
-        L = [stadt.GETHSEMANE] + [tuple(p) for p in stadt.WEG_GETHSEMANE[::-1]] + [tuple(p) for p in stadt.GASSEN[0][1:]] + [(-40, -262), (-86, -272), (-98, -360)] \
+        self.geth = (*JW0, float(G.h(*JW0)) + 1.6); tor_k = stadt.KAIPHAS_TOR[:2]
+        L = [JW0] + [tuple(p) for p in stadt.WEG_GETHSEMANE[::-1]] + [tuple(p) for p in stadt.GASSEN[0][1:]] + [(-40, -262), (-86, -272), (-98, -360)] \
             + [tuple(p) for p in stadt.GASSEN[1]] + [tuple(Rk.P(27.5, 0.0)), tuple(tor_k), tuple(Rk.P(16.0, 0.0)), tuple(Rk.P(9.0, 0.0))]
         P, u = KG.weg(L, 2.5); seg = np.linalg.norm(np.diff(P, axis=0), axis=1); self.u = u = np.concatenate([[0], np.cumsum(seg)]); z = G.h(P[:, 0], P[:, 1]).astype(float)
         Rs, Ls = stadt.kante(stadt.SW, stadt.SO); xs = (P[:, 0] - stadt.SW[0]) * Rs.c + (P[:, 1] - stadt.SW[1]) * Rs.s; ys = -(P[:, 0] - stadt.SW[0]) * Rs.s + (P[:, 1] - stadt.SW[1]) * Rs.c
@@ -121,8 +135,8 @@ class Szene:
         self.skeys = [(828.0, 0.0), (836.5, 0.0), (842.0, self.s_tor), (847.4, self.s_sw), (850.2, self.s_tal), (853.9, s1k), (T_AN, self.s_kt - 4.0), (T_AN + 12.0, self.s_kt + 13.0), (890.0, self.s_end + 62.0)]
         self.nt = 26; rr = np.random.default_rng(8); self.off = np.sort(rr.uniform(0, 46, self.nt)); self.lat = rr.normal(0, 0.8, self.nt); self.ph = rr.uniform(0, 6.28, self.nt); self.jo = 24.0
         w = rr.uniform(0, 6.283, self.nt); rad = rr.uniform(3.0, 8.5, self.nt); self.park = np.array([Rk.P(1.5 + rad[i] * math.cos(w[i]) * 1.2, rad[i] * math.sin(w[i]) * 0.95) for i in range(self.nt)])
-        wr = np.linspace(0, 2 * math.pi, self.nt, endpoint=False) + rr.normal(0, 0.06, self.nt); rr_ = 6.0 + rr.normal(0, 0.5, self.nt)
-        self.ring = np.stack([self.geth[0] + rr_ * np.cos(wr), self.geth[1] + rr_ * np.sin(wr)], 1); self.ring_z = G.h(self.ring[:, 0], self.ring[:, 1]).astype(float) + 2.3
+        ri = np.argsort(-((RING0[:, 0] - JW0[0]) * (375.5 - JW0[0]) + (RING0[:, 1] - JW0[1]) * (138.3 - JW0[1])))     # wer dem Ausgang am naechsten steht, geht voran
+        self.ring = RING0[ri, :2]; self.ring_z = RING0[ri, 2]
         self.p_f = KG.Punkte(Wt, self.nt + 2, emi=4.0); self.p_b = KG.Punkte(Wt, 2)
         self.tor_k = (*tor_k, F); self.hofp = (*Rk.P(0, 0), F)
         # ---- der eine, der folgt: in der Gasse zur Oberstadt, dicht an den Hauswaenden (Lupe in Echtzeit: er geht, bleibt stehen, geht weiter)
@@ -188,6 +202,12 @@ class Szene:
         R = self.R; hell(1.0); R.draw(self.m_hof, glow=(0.035, 0.016, 0.0)); fx, fy, F = self.feuer
         for (dx, dy, ph, gr) in self.fl_o:
             h = gr * (0.17 + 0.07 * math.sin(ta * 8.3 + ph) + 0.04 * math.sin(ta * 15.1 + 2 * ph)); M = innen.tr(fx + dx, fy + dy, F + 0.33 + h) @ innen.sc(0.07 * gr, 0.07 * gr, h); R.draw(self.m_flamme, M=M)
+
+    def aussenlichter(self, ta):
+        """Punktlichter des Aussenbilds: am Anfang der Schein von vier Fackeln (wie am Schluss von k10), spaeter das Kohlenfeuer im Hof."""
+        a = 1.0 - ramp(ta, 840.5, 842.8)
+        if a <= 0: return [self.feuerlicht(ta)]
+        F = self.fackeln(ta)[0]; return [innen.oellicht(tuple(F[i]), ta, 1.25 * a, 15.0, (1.0, 0.56, 0.24), nr=n) for n, i in enumerate((0, 9, 16, 21))]
 
     def feuerlicht(self, ta): return innen.oellicht((self.feuer[0], self.feuer[1], self.feuer[2] + 0.75), ta, 1.15, 15.0, (1.0, 0.56, 0.24), nr=5)
 
@@ -271,7 +291,7 @@ class Szene:
         innen_ = [inn(877.4, 6.6, 4.4, 1.2, 40.0, -14, 44), inn(879.3, 6.4, 4.2, 1.45, 17.5, 16, 25), inn(882.4, 6.8, 4.1, 1.22, 6.6, 33, 9), inn(885.4, 6.6, 4.2, 1.25, 9.5, 24, 12),
                   inn(888.6, 7.3, 4.2, 1.3, 14.0, -8, 20), inn(895.6, 7.6, 4.2, 1.3, 12.6, -16, 18), inn(897.6, 6.9, 4.2, 1.35, 8.6, 14, 11), inn(900.8, 5.9, 4.2, 1.35, 9.2, -8, 12),
                   inn(905.0, 5.9, 4.2, 1.38, 7.8, -18, 10), inn(907.4, 5.6, 4.0, 1.38, 6.0, -40, 9), inn(908.8, kx1 + 0.10, 3.5, 1.30, 3.6, -58, 5), inn(910.3, kx1 + 0.10, 3.5, 1.30, 3.4, -64, 5),
-                  inn(911.6, 6.0, 4.1, 1.35, 9.0, -54, 13), inn(912.8, 6.6, 4.4, 1.4, 15.5, -41, 24)]
+                  inn(911.5, 6.0, 4.1, 1.35, 10.5, -54, 14), inn(912.6, 6.6, 4.4, 1.4, 20.0, -44, 27)]
         k = self.K_11_12; self.keys = aussen + innen_ + [(A1, (k[0], k[1], k[2], k[3], k[4], k[5], k[6]))]
 
     def kamera(self, ta): return KG.fahrt(self.keys, ta)
@@ -290,8 +310,8 @@ class Szene:
             q, w = KG.auf_weg(self.P, max(si, 0.0)); lat = self.lat[i] * (0.45 if si > self.s_kt - 14 else 1.0); p = np.array((q[0] - math.sin(w) * lat, q[1] + math.cos(w) * lat, q[2] + 2.3))
             if a0 < 1: p = np.array((*self.ring[i], self.ring_z[i])) * (1 - a0) + p * a0   # am Anfang: der Ring um den Gefangenen loest sich in den Zug auf
             P.append(tuple(p))
-        qj, _ = KG.auf_weg(self.P, float(np.clip(s - self.jo, 0, self.s_end))); qj = np.array(self.geth) * (1 - a0) + np.asarray(qj, float) * a0; fl = 1.0 + 0.16 * np.sin(ta * 9.0 + self.ph)
-        return np.array(P), (qj[0], qj[1], qj[2] + 1.6), fl
+        qj, _ = KG.auf_weg(self.P, float(np.clip(s - self.jo, 0, self.s_end))); qj = np.array((qj[0], qj[1], qj[2] + 1.6)); qj = np.array(self.geth) * (1 - a0) + qj * a0; fl = 1.0 + 0.16 * np.sin(ta * 9.0 + self.ph)
+        return np.array(P), (float(qj[0]), float(qj[1]), float(qj[2])), fl
 
     def folger(self, ta):
         """Ort (Fuss), Richtung, Strecke (m) und ob er steht: der eine, der folgt."""
@@ -324,6 +344,18 @@ class Szene:
         return v
 
     # -------------------------------------------------------------------------------------------- Bilder
+    def mondlicht(self, f, nacht=None):
+        """Licht wie am Schluss von k10: Mondnacht (NACHT), Mond im Suedosten, Himmel/Mond/Boden f-fach aufgehellt."""
+        R = self.R; KG._k11_misch(R, NACHT if nacht is None else nacht); B = dict(R.env); B["sunDir"] = self.mdir
+        for k_ in ("sunCol", "skyCol", "gndCol"): B[k_] = tuple(v * f for v in B[k_])
+        hm = dict(R.himmel); hm["mond"] = MOND; R.env = B; R.himmel = hm
+
+    def mit_mond(self, f, fn):
+        """fn() ausfuehren, waehrend Welt.bild statt des Morgen-/Nachtgemischs das Mondlicht dieser Szene setzt (k12 ruft bild() genauso)."""
+        alt = KG.licht_misch; KG.licht_misch = lambda R_, nacht, sonne=None: self.mondlicht(f, nacht)
+        try: return fn()
+        finally: KG.licht_misch = alt
+
     def lampen_aus(self, ta): return ramp(ta, 843.0, 846.5) * (1.0 - ramp(ta, 880.0, 900.0))
 
     def figuren_innen(self, ta):
@@ -350,8 +382,8 @@ class Szene:
             dyn = self.figuren_innen(ta); L = [(self.welt_p(*p), r, tuple(c * st for c in innen.oellicht(p, ta, 1.0, r, WARM, nr=i)[2])) for i, (p, r, st) in enumerate(self.lampen)]
             R.lights = L[:3] + [fl]; R.shadow(L[0][0], [(self.m_room, self.Mr)] + dyn, soft=0.06, far=24.0)
             beg = R.begin; R.begin = lambda c, **kw: beg(c, innen=True, **kw)
-        else: R.lights = [fl]
-        try: hell = Wt.bild(cam, t, nacht=NACHT, volk=False, kaiphas=False, wege=False, himmel_=True)
+        else: R.lights = self.aussenlichter(ta)
+        try: hell = self.mit_mond(HELL if not offen else HELL_INNEN, lambda: Wt.bild(cam, t, nacht=NACHT, volk=False, kaiphas=False, wege=False, himmel_=True))
         finally:
             if offen: del R.begin
         la = self.lampen_aus(ta)
@@ -366,7 +398,7 @@ class Szene:
 
     def bild_haupt(self, cam, ta, t, offen):
         R = self.R; Wt = self.W; hell = self.bild(cam, ta, t, offen)
-        F, J, fl = self.fackeln(ta); d = float(np.linalg.norm(cam.eye - np.array(J))); gr = float(np.clip(d / 190.0, 0.55, 7.5))     # in der Ferne groesser, damit man den Zug nicht verliert
+        F, J, fl = self.fackeln(ta); d = float(np.linalg.norm(cam.eye - np.array(J))); gr = float(np.clip(d / 190.0, 0.55, 7.5)) * (0.42 + 0.58 * ease(ramp(ta, 836.2, 839.0)))     # in der Ferne groesser, damit man den Zug nicht verliert; am Anfang klein wie in k10
         weg_a = 0.32 * pulse(ta, 838.0, T_AN + 6.0, 1.0, 1.5)
         if weg_a > 0: R.line(self.l_weg, BERN, 2.0, weg_a, emis=1.2, to=float(np.clip(self.s_von(ta) / self.s_end, 0, 1)), dash=0.0, depth="vorn", vor=0.02)
         af = 1.0 - ramp(ta, T_AN + 9.5, T_AN + 12.0); aj = 1.0 - ramp(ta, T_AN + 6.0, T_AN + 8.0)                 # im Hof: die Fackeln werden zu den Leuten am Feuer
@@ -384,7 +416,8 @@ class Szene:
             hell(1.9); R.draw(self.m_petrus, M=innen.place(self.pt[0], self.pt[1], self.pt[2], stadt.KAIPHAS_DREH + math.pi - 0.5)); hell(1.0)
             q = (self.pt[0], self.pt[1], self.pt[2] + 2.5); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.34, KG.BLAU, emis=0.75, alpha=0.5); R.ctx.depth_func = "<"; self.p_b.draw([q], 0.34, KG.BLAU, emis=1.1)
         Wt.schluss(cam, t, 0.25)
-        a = R.end(None, bloom=0.6 if not offen else 0.5, thr=0.95, vig=0.38); R.lights = []; R.shadow(None); return a
+        u = ramp(ta, 836.0, 842.0)                                                                                 # Schluss von k10: bloom 0.55, thr 1.0, vig 0.35 – weich zu den Werten dieser Szene
+        a = R.end(None, bloom=(0.55 + 0.05 * u) if not offen else 0.5, thr=1.0 - 0.05 * u, vig=0.35 + 0.03 * u); R.lights = []; R.shadow(None); return a
 
     def lupe_folger(self, ta, t):
         """Lupe: derselbe Ort wie die blaue Marke. Er geht dicht an den Hauswaenden, bleibt stehen, geht weiter; vorn in der Gasse der Fackelschein."""
@@ -392,11 +425,11 @@ class Szene:
         qm = self.folger(869.9)[0]; p = (0.75 * q[0] + 0.25 * qm[0], 0.75 * q[1] + 0.25 * qm[1], 0.75 * q[2] + 0.25 * qm[2])   # die Kamera geht fast mit
         lc = KG.lupencam(p, az - self.SEITE * (124.0 - 8.0 * ramp(ta, 866.6, 873.9)), 7.0, 7.6, 1.0, 30)       # von schraeg vorn aus der Gasse: er im Halbprofil vor der Hauswand
         F, J, fl = self.fackeln(ta); fm = F[-6:].mean(0)
-        e_ = lc.eye; R.lights = [((e_[0], e_[1], e_[2] + 3.0), 30.0, (0.33, 0.39, 0.55)), ((q[0] + 11.0 * math.cos(w), q[1] + 11.0 * math.sin(w), q[2] + 2.4), 22.0, (0.80, 0.47, 0.20))]   # Mondlicht-Aufhellung; Fackelschein von vorn            # Fackelschein von vorn aus der Gasse
+        e_ = lc.eye; R.lights = [((e_[0], e_[1], e_[2] + 3.0), 30.0, (0.20, 0.24, 0.34)), ((q[0] + 11.0 * math.cos(w), q[1] + 11.0 * math.sin(w), q[2] + 2.4), 22.0, (0.80, 0.47, 0.20))]   # Mondlicht-Aufhellung; Fackelschein von vorn            # Fackelschein von vorn aus der Gasse
         def extra(hell):
             hell(2.6); self.fo_geh.draw(q[0], q[1], q[2], w, d, stehend=steht); hell(1.0); R.draw(self.m_haus); R.draw(self.m_deckel)
             self.p_f.draw(F, 0.42 * fl, FACKEL, emis=1.7)
-        L = Wt.lupenbild(lc, t, extra=extra, nacht=0.60, volk=False, kaiphas=False, wege=False, himmel_=True); R.lights = []; return L
+        L = self.mit_mond(HELL_L, lambda: Wt.lupenbild(lc, t, extra=extra, nacht=NACHT, volk=False, kaiphas=False, wege=False, himmel_=True)); R.lights = []; return L
 
     def frame(self, t):
         R = self.R; Wt = self.W; ta = A0 + t; cam = self.kamera(ta)
@@ -410,8 +443,9 @@ class Szene:
         o = Overlay(cam)
         self.schrift_aussen(o, cam, ta, L, aL, 1.0 - ramp(ta, T_AUF0 - 0.3, T_AUF0 + 0.5) if ta < 890 else ramp(ta, T_ZU1 - 0.2, A1))
         if ta > T_AUF0: self.schrift_innen(o, cam, ta, wo)
-        tag = 4 if ta < 874.8 else 5
-        KG.uhr(o, tag, 1.0, zusatz="NIGHT" if ta < 874.8 else "1 A.M.", marke=(5, "PASSOVER", 1.0) if tag == 4 else None)
+        mn = 39.0 + 81.0 * ramp(ta, 836.5, 874.8); mn = 39 if mn < 40 else int(mn // 5 * 5); tag = 4 if mn < 60 else 5     # die Uhr laeuft weiter: k10 endet bei ≈ 11:39 PM, Ankunft 1 Uhr
+        zus = "1 A.M." if mn >= 120 else ("≈ 11:%02d PM" % mn if mn < 60 else ("MIDNIGHT" if mn == 60 else "≈ 12:%02d AM" % (mn - 60)))
+        KG.uhr(o, tag, 1.0, zusatz=zus, marke=(5, "PASSOVER", 1.0) if tag == 4 else None)
         im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k10 endet auf K_10_11, k12 beginnt auf K_11_12

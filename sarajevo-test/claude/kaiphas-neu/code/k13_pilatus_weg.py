@@ -14,7 +14,7 @@ ANNAHMEN (im Bild als "assumed" gekennzeichnet, wo es darauf ankommt):
   - Zahl und Tracht der Priester und Wachen, der Richterstuhl (bema, Joh 19,13) auf der Terrasse, die Uebergabe an roemische Soldaten am Fuss
     der Treppe: frei gestaltet. Dass Pilatus mehrmals hinein- und herausgeht, steht in Joh 18,29.33.38; 19,4.9.13.
 python3 code/k13_pilatus_weg.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
-import heapq, math, os, sys
+import math, os, sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,10 +28,11 @@ import k_gemein as KG
 A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "the last blue dot …" 971,1 – "… between the two." 1048,0
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
-def sonne_el(ta): return float(np.interp(ta, [971.0, 988.0, 995.0, 1000.0, 1012.0, 1048.4], [-5.0, -3.2, -0.6, 2.6, 8.0, 15.0]))
+def nacht_a(ta): return 0.55 * (1.0 - ease(ramp(ta, 974.0, 995.0)))          # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
+def sonne_el(ta): return float(np.interp(ta, [971.0, 985.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-4.2, -3.0, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
-T_FUSS, T_TOR = 1030.4, 1039.6       # der Gefangene am Fuss der Treppe / im Tor
-PX_KEYS = [(1030.0, -613.4), (1034.1, -613.4), (1038.9, -604.35), (1042.4, -604.35), (1045.0, -609.4), (1045.3, -609.4), (1048.0, -604.35), (1060.0, -604.35)]   # Pilatus: x auf der Terrasse
+T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
+PX_KEYS = [(1030.0, -613.4), (1033.6, -613.4), (1038.4, -604.35), (1042.4, -604.35), (1045.0, -609.4), (1045.3, -609.4), (1048.0, -604.35), (1060.0, -604.35)]   # Pilatus: x auf der Terrasse
 
 
 def glatt_s(keys, ta, b=0.7):
@@ -91,11 +92,9 @@ class Szene:
     name = "k13"; DUR = A1 - A0; out = "k13_pilatus_weg.mp4"
 
     def __init__(self):
-        hs = stadt.haeuser
-        def haeuser_merken(g, G): hs(g, G); self._ghaus = g
-        stadt.haeuser = haeuser_merken
+        zurueck = self._freiraeumen()
         try: self.W = Wt = KG.Welt()
-        finally: stadt.haeuser = hs
+        finally: zurueck()
         self.R = R = Wt.R; self.S = Wt.S; self.G = G = Wt.G
         self.Rk = Rahmen(stadt.KAIPHAS, stadt.KAIPHAS_DREH); self.zk = float(G.h(*stadt.KAIPHAS)) + 0.3
         self.zp = zp = float(G.zplatz); self.zt = zp + 3.2; self.x1 = stadt.PALAST[2]; self.yT = stadt.PALAST_TERRASSE[1]
@@ -113,62 +112,62 @@ class Szene:
                 d = sg * (y - yT) - 13.0
                 if 0.0 < d <= 5.6: return zt - 0.4 * (int(d / 0.8) + 1)
         if a_ - 2 <= x <= c_ and b_ <= y <= d_: return zp + 0.03
-        z = float(self.G.h(x, y)) + 0.05
-        if x < c_ + 3.0 and b_ <= y <= d_: u = (x - c_) / 3.0; return zp + 0.03 + (z - zp - 0.03) * u
+        z = float(self.G.h(x, y)) + 0.24
+        dd = max(x - c_, b_ - y, y - d_)
+        if dd < 3.0 and x > a_ - 2: return zp + 0.03 + (z - zp - 0.03) * (dd / 3.0)
         kx, ky = (x - stadt.KAIPHAS[0]) * self.Rk.c + (y - stadt.KAIPHAS[1]) * self.Rk.s, -(x - stadt.KAIPHAS[0]) * self.Rk.s + (y - stadt.KAIPHAS[1]) * self.Rk.c
         if kx < 29.0 and abs(ky) < 20: return self.zk
         if kx < 33.8 and abs(ky) < 20: return max(z, self.zk - (kx - 29.0) / 4.8 * 1.6)
         return z
 
-    # -------------------------------------------------------------------------------------------- der Weg zwischen den Haeusern (ANNAHME)
+    # -------------------------------------------------------------------------------------------- der Weg (ANNAHME): eine Gasse zur Strasse an der Palastmauer
+    def gasse(self):
+        """Linienzug der Gasse vom Vorplatz am Tor des Kaiphas nach Nordwesten zur Strasse entlang der Palastmauer und auf ihr nach Norden bis vor den
+        Platz. Im Stadtmodell stehen die Haeuser der Oberstadt hier Wand an Wand: die Szene raeumt die Gasse frei (siehe _freiraeumen)."""
+        Rk = Rahmen(stadt.KAIPHAS, stadt.KAIPHAS_DREH); x1 = stadt.PALAST[2]; b_ = stadt.PALAST_PLATZ[1]; xs = x1 + 8.2
+        return np.array([tuple(Rk.P(31.0, 0.0)), tuple(Rk.P(34.0, 14.0)), (-556.0, -588.0), (-580.0, -570.0), (xs + 3.0, -553.0), (xs, -535.0), (xs, -440.0), (xs + 2.0, b_ - 22.0), (x1 + 14.0, b_ - 4.0)])
+
+    def _freiraeumen(self):
+        """Haengt sich in stadt.hausblock/hausdetails: Haeuser, die in der Gasse stuenden (Regel wie bei stadt.GASSEN: Abstand <= groesste halbe
+        Seite + 2,7 m), werden deckungsgleich auf ihr naechstes Nachbarhaus gesetzt (gleiche Masse und Farbe – nichts flimmert, die Zufallsfolge
+        des Modells bleibt unveraendert). Gibt eine Funktion zurueck, die alles wieder zuruecksetzt."""
+        hb, hd, hs = stadt.hausblock, stadt.hausdetails, stadt.haeuser; L = self.gasse(); merk = {}
+        def tausch(x, y, hx, hy, *rest):
+            A = [np.array(a_, float) for a_ in (x, y, hx, hy) + rest]
+            if "i" not in merk:
+                weg = stadt.dist_linie(A[0], A[1], L) <= np.maximum(A[2], A[3]) + 2.7; i = np.where(weg)[0]; k = np.where(~weg)[0]
+                merk["i"] = i; merk["j"] = np.array([k[int(np.argmin(np.hypot(A[0][k] - A[0][q], A[1][k] - A[1][q])))] for q in i], int); print("k13 Gasse: %d Haeuser versetzt" % len(i), flush=True)
+            for a_ in A:
+                if len(merk["i"]): a_[merk["i"]] = a_[merk["j"]]
+            return A
+        def hausblock(g, G, x, y, hx, hy, dreh, h, ton, r, **kw):
+            if kw.get("tuer") != 1.0: return hb(g, G, x, y, hx, hy, dreh, h, ton, r, **kw)                 # der Leerlauf fuer die Zufallsfolge bleibt
+            x, y, hx, hy, dreh, h, ton = tausch(x, y, hx, hy, dreh, h, ton); return hb(g, G, x, y, hx, hy, dreh, h, ton, r, **kw)
+        def hausdetails(g, G, x, y, hx, hy, dreh, h, zf, ton, ober, r):
+            x, y, hx, hy, dreh, h, ton, ob = tausch(x, y, hx, hy, dreh, h, ton, ober); return hd(g, G, x, y, hx, hy, dreh, h, zf, ton, ob > 0.5, r)
+        def haeuser(g, G):
+            hs(g, G); self._ghaus = g
+            if len(merk.get("i", ())):
+                for k_ in ("x", "y", "z", "dreh"): stadt.HAUS[k_] = np.array(stadt.HAUS[k_]); stadt.HAUS[k_][merk["i"]] = stadt.HAUS[k_][merk["j"]]          # auch die Lampen an den Tueren
+        stadt.hausblock, stadt.hausdetails, stadt.haeuser = hausblock, hausdetails, haeuser
+        def zurueck(): stadt.hausblock, stadt.hausdetails, stadt.haeuser = hb, hd, hs
+        return zurueck
+
     def _route(self):
-        G = self.G; Rk = self.Rk; D = self._ghaus.data(); T = D[:, :3].reshape(-1, 3, 3).astype(float); N = D[::3, 3:6]
-        X0, X1, Y0, Y1, d = -700.0, -440.0, -670.0, -250.0, 1.0; nx, ny = int((X1 - X0) / d), int((Y1 - Y0) / d); occ = np.zeros((ny, nx), bool)
-        c = T.mean(1); k = (N[:, 2] > 0.5) & (c[:, 0] > X0 - 5) & (c[:, 0] < X1 + 5) & (c[:, 1] > Y0 - 5) & (c[:, 1] < Y1 + 5); T = T[k]; c = c[k]
-        k = c[:, 2] > G.h(c[:, 0], c[:, 1]) + 1.2; T = T[k]                                  # Daecher, Mauerkronen, Treppen, Baumkronen = belegt
-        e = np.maximum(np.linalg.norm(T[:, 0] - T[:, 1], axis=1), np.maximum(np.linalg.norm(T[:, 1] - T[:, 2], axis=1), np.linalg.norm(T[:, 2] - T[:, 0], axis=1)))
-        for n in (2, 4, 8, 16, 32, 64):
-            m = (e <= 0.7 * n) & (e > 0.7 * n / 2 if n > 2 else True); Tm = T[m]
-            if not len(Tm): continue
-            for i in range(n + 1):
-                for j in range(n + 1 - i):
-                    u, v = i / n, j / n; p = Tm[:, 0] * (1 - u - v) + Tm[:, 1] * u + Tm[:, 2] * v
-                    ix = ((p[:, 0] - X0) / d).astype(int); iy = ((p[:, 1] - Y0) / d).astype(int); ok = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny); occ[iy[ok], ix[ok]] = True
-        XX, YY = np.meshgrid(X0 + (np.arange(nx) + 0.5) * d, Y0 + (np.arange(ny) + 0.5) * d)
-        kx = (XX - stadt.KAIPHAS[0]) * Rk.c + (YY - stadt.KAIPHAS[1]) * Rk.s; ky = -(XX - stadt.KAIPHAS[0]) * Rk.s + (YY - stadt.KAIPHAS[1]) * Rk.c
-        occ |= (np.abs(kx) < 25.5) & (np.abs(ky) < 23.0); occ |= XX < self.x1 + 0.5                       # Haus des Kaiphas, Palast
-        a_, b_, c_, d_ = stadt.PALAST_PLATZ; occ |= (XX < c_) & ((YY < b_) | (YY > d_)) & (XX > a_ - 3) & (np.abs(YY - (b_ + d_) / 2) < (d_ - b_) / 2 + 2)
-        def dil(o): q = o.copy(); q[1:] |= o[:-1]; q[:-1] |= o[1:]; q[:, 1:] |= o[:, :-1]; q[:, :-1] |= o[:, 1:]; return q
-        o1 = dil(occ); dist = np.full(occ.shape, 5.0); o = o1.copy()
-        for r_ in range(1, 5): dist[o & (dist > r_ - 0.5)] = np.minimum(dist[o & (dist > r_ - 0.5)], r_ - 1.0); o = dil(o)
-        dist[o1] = 0.0
-        start = Rk.P(31.0, 0.0); ziel = (c_ + 4.0, self.yT)
-        def zelle(p): return (int((p[1] - Y0) / d), int((p[0] - X0) / d))
-        s, z = zelle(start), zelle(ziel)
-        for (iy, ix) in (s, z): o1[max(0, iy - 3):iy + 4, max(0, ix - 3):ix + 4] = False; dist[max(0, iy - 3):iy + 4, max(0, ix - 3):ix + 4] = np.maximum(dist[max(0, iy - 3):iy + 4, max(0, ix - 3):ix + 4], 2.0)
-        if os.environ.get("K13_DBG"): Image.fromarray((np.stack([occ, o1, np.zeros_like(occ)], 2)[::-1] * 255).astype(np.uint8)).resize((nx * 3, ny * 3), Image.NEAREST).save(os.environ["K13_DBG"]); print("k13 dbg", occ.mean(), o1.mean(), s, z, flush=True)
-        kost = 1.0 + 2.4 / (dist + 0.6); best = {s: 0.0}; vor = {}; H = [(0.0, s)]; nb = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0), (-1, -1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (1, 1, 1.414)]
-        while H:
-            f, p = heapq.heappop(H)
-            if p == z: break
-            gp = best[p]
-            if f > gp + math.hypot(p[0] - z[0], p[1] - z[1]) + 1e-6: continue
-            for dy, dx, w in nb:
-                q = (p[0] + dy, p[1] + dx)
-                if not (0 <= q[0] < ny and 0 <= q[1] < nx) or o1[q]: continue
-                if dy and dx and (o1[p[0] + dy, p[1]] or o1[p[0], p[1] + dx]): continue
-                gq = gp + w * kost[q]
-                if gq < best.get(q, 1e18): best[q] = gq; vor[q] = p; heapq.heappush(H, (gq + math.hypot(q[0] - z[0], q[1] - z[1]), q))
-        assert z in vor, "k13: kein Weg zwischen den Haeusern gefunden"
-        L = [z]
-        while L[-1] != s: L.append(vor[L[-1]])
-        P = np.array([(X0 + (ix + 0.5) * d, Y0 + (iy + 0.5) * d) for iy, ix in L[::-1]])
-        for _ in range(3): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4.0                      # Treppchen des Rasters glaetten (bleibt in der Gassenmitte)
+        G = self.G; Rk = self.Rk; a_, b_, c_, d_ = stadt.PALAST_PLATZ; L = self.gasse()
+        g = Geo(); stadt.band(g, G, L, 4.6, (0.72, 0.67, 0.56), 0.2); self.m_gasse = self.R.mesh(g)
         hof = [tuple(Rk.P(9.0, 0.0)), tuple(Rk.P(16.0, 0.0)), tuple(stadt.KAIPHAS_TOR[:2]), tuple(Rk.P(27.5, 0.0))]
-        self.pE = (c_ - 2.0, self.yT); self.pB = (c_ - 14.0, self.yT)                          # Eintritt auf den Platz; hier trennen sich die Wege
-        R_ = np.concatenate([np.array(hof), P, np.array([self.pE, self.pB])]); self.route, _ = KG.weg(R_, 1.0); self.LB = _laenge(self.route)
-        self.L_tor = _laenge(np.array(hof[:3])); print("k13 Weg: Tor des Kaiphas bis Platzmitte %.0f m (Sprecher: 500 m)" % (self.LB - self.L_tor + 8.0), flush=True)
+        self.pE = (self.x1 + 15.0, b_ + 3.0); self.pB = (self.x1 + 16.0, b_ + 9.0)             # Eintritt auf den Platz (von Sueden); hier trennen sich die Wege
+        Ls, _ = KG.weg(L, 5.0)
+        for _ in range(3): Ls[1:-1] = (Ls[:-2] + 2 * Ls[1:-1] + Ls[2:]) / 4.0                 # wie stadt.band rundet
+        R_ = np.concatenate([np.array(hof), Ls, np.array([self.pE, self.pB])]); self.route, _ = KG.weg(R_, 1.0); self.LB = _laenge(self.route)
+        self.L_tor = _laenge(np.array(hof[:3])); print("k13 Weg: Tor des Kaiphas bis Treppenfuss rund %.0f m (Sprecher: 500 m)" % (self.LB - self.L_tor + 16.0), flush=True)
         z3 = np.array([self.boden(x, y) for x, y in self.route]); self.route3 = np.concatenate([self.route, z3[:, None]], 1); self.l_weg = self.R.lines(self.route3 + np.array([0, 0, 1.2]))
+        # Probe: liegt auf dem Weg noch etwas vom Haeusernetz (Daecher, Mauerkronen)? Nur Meldung.
+        D = self._ghaus.data(); T = D[:, :3].reshape(-1, 3, 3).astype(float); N = D[::3, 3:6]; c = T.mean(1); k = (N[:, 2] > 0.5) & (c[:, 0] > -700) & (c[:, 0] < -440) & (c[:, 1] > -670) & (c[:, 1] < -250)
+        c = c[k]; c = c[c[:, 2] > G.h(c[:, 0], c[:, 1]) + 1.2]; P = self.route[int(self.L_tor) + 6:]
+        dmin = np.array([np.hypot(c[:, 0] - q[0], c[:, 1] - q[1]).min() for q in P[::2]]); eng = P[::2][dmin < 1.2]
+        print("k13 Weg: kleinster Abstand zu einem Dach/einer Mauer %.1f m; Stellen unter 1,2 m: %d %s" % (dmin.min(), len(eng), np.round(eng[:6], 0).tolist()), flush=True)
 
     # -------------------------------------------------------------------------------------------- wer geht wohin
     def _ensemble(self):
@@ -177,12 +176,11 @@ class Szene:
         yS = yT - 13.0 - 5.6                                                        # Fuss der Suedtreppe
         self.yL0, self.yL1 = yS - 2.0, yT + 13.0 + 5.6 + 2.0
         xw = x1 + 1.55                                                              # Gang auf der Terrasse zwischen Mauer und Saeulen
-        tail = [(self.XL + 4.0, yS + 3.0), (x1 + 7.5, yS - 3.6), (x1 + 2.3, yS - 3.4), (x1 + 2.0, yS), (x1 + 2.0, yT - 13.0), (xw, yT - 10.5), (xw, yT - 1.6), (x1 + 0.4, yT), (x1 - 2.6, yT)]
+        tail = [(x1 + 12.0, yS - 3.6), (x1 + 7.5, yS - 3.7), (x1 + 2.3, yS - 3.4), (x1 + 2.0, yS), (x1 + 2.0, yT - 13.0), (xw, yT - 10.5), (xw, yT - 1.6), (x1 + 0.4, yT), (x1 - 2.6, yT)]
         tail = np.concatenate([KG.glatt(np.array([self.pB] + tail[:3]), 2), np.array(tail[3:5]), KG.glatt(np.array(tail[4:]), 2)[1:]])
         self.jp = np.concatenate([self.route[:-1], KG.weg(tail, 0.5)[0]]); jl = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.jp, axis=0), axis=1))])
         def s_bei(p): k = np.where(jl > self.LB - 1)[0]; return float(jl[k[int(np.argmin(np.hypot(self.jp[k, 0] - p[0], self.jp[k, 1] - p[1])))]])
         self.sF = s_bei((x1 + 2.0, yS)); self.sO = s_bei((x1 + 2.0, yT - 13.0)); self.sG = s_bei((x1 + 0.2, yT)); self.sEnd = float(jl[-1]); self.sLin = self.sF - 3.3
-        v = 2.3; self.skeys = [(T_LOS - 30.0, 0.0), (T_LOS, 0.0), (1013.0, self.sF - 25.0 - 6.5 * v * 1.0), (1019.5, self.sF - 25.0), (T_FUSS, self.sF), (T_TOR, self.sG), (T_TOR + 1.4, self.sEnd), (1070.0, self.sEnd)]
         # Geher
         G_ = lambda fn, steh=None: KG.Geher(Wt, fn, n=12, schritt=1.4, steh=steh)
         self.g_jesus = G_(gefangener, gefangener(None)); self.g_wache = G_(wache, wache(None, arms=((0.05, 0.3), (0.05, 0.3))))
@@ -196,9 +194,14 @@ class Szene:
         self.priester = []
         for (x, y, off, art) in spots:
             P = np.concatenate([self.route, KG.weg(np.array([self.pB, (x, y)]), 0.5)[0][1:]]); g = self.g_kai if art == "k" else self.g_wache if art == "w" else self.g_pr[art]
-            self.priester.append((g, P, _laenge(P), off, r.uniform(-0.55, 0.55), art))
+            self.priester.append((g, P, _laenge(P), off - 5.0, r.uniform(-0.55, 0.55), art))
+        LK = self.priester[0][2]; JO = 12.5                                         # die Priester gehen voran, der Gefangene JO m hinter der Spitze
+        self.skeys = [(T_LOS - 30.0, 0.0), (T_LOS, 0.0), (1016.0, LK - 13.9), (1022.3, LK), (1040.0, LK + 39.0), (1070.0, LK + 39.0)]
+        self.jkeys = [(T_LOS - 30.0, -JO), (T_LOS, -JO), (1016.0, LK - 13.9 - JO), (1022.3, LK - JO), (T_FUSS, self.sF), (T_FUSS + 1.2, self.sF), (T_TOR, self.sG), (T_TOR + 1.4, self.sEnd), (1070.0, self.sEnd)]
+        print("k13: LB %.1f LK %.1f sF %.1f sG %.1f; Gefangener bei 1022,3: %.1f m vor dem Treppenfuss" % (self.LB, LK, self.sF, self.sG, self.sF - (LK - JO)), flush=True)
 
     def s_von(self, ta): return glatt_s(self.skeys, ta, 0.5)
+    def sj_von(self, ta): return max(0.0, glatt_s(self.jkeys, ta, 0.4))
 
     def _auf(self, P, s, lat=0.0, lat_aus=None):
         q, w = KG.auf_weg(P, s)
@@ -207,7 +210,7 @@ class Szene:
 
     def leute(self, ta):
         """Alle Bewegten dieses Bildes: Liste (name, Geher, x, y, z, ang, strecke, steht, farbe_marke)."""
-        s = self.s_von(ta); out = []; dunkel = (0.50, 0.46, 0.56)
+        sp = self.s_von(ta); s = self.sj_von(ta); out = []; dunkel = (0.50, 0.46, 0.56)
         if ta < T_TOR + 1.2:                                                         # der Gefangene (bis er im Tor verschwindet)
             x, y, z, w = self._auf(self.jp, s); out.append(("jesus", self.g_jesus, x, y, z, w, s, s <= 0.01, KG.BLAU))
         for k, sg in enumerate((1.0, -1.0)):                                         # zwei Tempelwachen neben ihm; sie bleiben vor der Linie
@@ -221,7 +224,7 @@ class Szene:
             if steht: w = w + math.pi * (1.0 - ramp(s, self.sF - 9.0, self.sF - 2.0)) * (1 if k == 0 else -1)      # sie schauen ihm entgegen
             out.append((f"rom{k}", self.g_rom, x, y, z, w, sr, steht, (0.85, 0.16, 0.10)))
         for i, (g, P, L, off, lat, art) in enumerate(self.priester):
-            si = float(np.clip(s - off, 0.0, L)); x, y, z, w = self._auf(P, si, lat, L); steht = si >= L - 0.02 or si <= 0.01
+            si = float(np.clip(sp - off, 0.0, L)); x, y, z, w = self._auf(P, si, lat, L); steht = si >= L - 0.02 or si <= 0.01
             if si > L - 2.5: w = w + ((math.pi - w + math.pi) % (2 * math.pi) - math.pi) * ease(ramp(si, L - 2.5, L - 0.05))          # am Ende: Blick zur Terrasse (Westen)
             out.append((f"pr{i}", g, x, y, z, w, si, steht, dunkel if art != "k" else (0.95, 0.90, 0.78)))
         return out
@@ -229,7 +232,7 @@ class Szene:
     def pil(self, ta):
         """Pilatus: (x, y, z, ang, strecke, steht, sichtbar, zeigt)."""
         x = glatt_s(PX_KEYS, ta, 0.30); v = glatt_s(PX_KEYS, ta + 0.1, 0.30) - glatt_s(PX_KEYS, ta - 0.1, 0.30)
-        wd = ease(ramp(ta, 1042.0, 1042.7)) * (1.0 - ease(ramp(ta, 1044.9, 1045.6))); st = float(np.trapz(np.abs(np.gradient([glatt_s(PX_KEYS, t_, 0.30) for t_ in np.linspace(1030.0, ta, 60)])))) if ta > 1030 else 0.0
+        wd = ease(ramp(ta, 1042.0, 1042.7)) * (1.0 - ease(ramp(ta, 1044.9, 1045.6))); st = float(np.sum(np.abs(np.diff([glatt_s(PX_KEYS, t_, 0.30) for t_ in np.arange(1030.0, ta + 0.05, 0.1)])))) if ta > 1030.2 else 0.0
         return x, self.yT, self.zt + 0.04, math.pi * wd, st, abs(v) < 0.02, x > self.x1 - 1.2, 1039.2 < ta < 1042.0
 
     # -------------------------------------------------------------------------------------------- was am Palast steht
@@ -272,10 +275,10 @@ class Szene:
         if da:
             if zeigt: R.draw(self.m_pil_zeig, M=innen.place(x, y, z, w))
             else: self.g_pil.draw(x, y, z, w, st, stehend=steht)
-        R.draw(self.m_kul); hell(1.0)
+        R.draw(self.m_kul); hell(1.0); R.draw(self.m_gasse)
 
     def welt(self, cam, ta, t, **kw):
-        return self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
+        return self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
 
     def bild_haupt(self, cam, ta, t):
         R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.12, cam)
@@ -299,23 +302,23 @@ class Szene:
         if ah > 0: R.line(self.l_hin, BERN, 2.5, 0.7 * ah, emis=1.2, dash=0.0, depth="vorn", vor=0.02)
         ai = ramp(ta, T_TOR + 0.6, T_TOR + 1.8)                                                                    # der Gefangene ist drinnen: blaue Marke hinter dem Tor
         if ai > 0:
-            q = (self.x1 - 5.0, self.yT, self.zt + 1.6); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.75 * ai, KG.BLAU, emis=0.9, alpha=0.75); R.ctx.depth_func = "<"
+            q = (self.x1 - 5.0, self.yT, self.zt + 1.6); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.5 * ai, KG.BLAU, emis=0.55, alpha=0.6); R.ctx.depth_func = "<"
         self.W.schluss(cam, t, 0.25)
         return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
 
     def lupe_priester(self, ta, t):
         p = (self.kspot[0] + 1.2, self.kspot[1], self.zp); lc = KG.lupencam(p, 143.0 - 8.0 * ramp(ta, 1023.4, 1030.4), 8.0, 9.0, 1.15, 30)
         def extra(hell): self.figuren(ta, hell, 1.7); self.R.line(self.l_lin, BERN, 3.0, 0.85, emis=1.3, dash=0.0)
-        return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), volk=False, kaiphas=False, wege=False, himmel_=True)
+        return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
 
     def lupe_pilatus(self, ta, t):
-        x, y, z, w, st, steht, da, zeigt = self.pil(ta); p = (self.x1 + 7.2, y, z); lc = KG.lupencam(p, 288.0 + 6.0 * ramp(ta, 1035.0, 1042.0), 5.0, 8.2, 1.25, 28)
+        x, y, z, w, st, steht, da, zeigt = self.pil(ta); p = (self.x1 + 7.2, y, z); lc = KG.lupencam(p, 286.0 + 8.0 * ramp(ta, 1037.0, 1042.3), 5.0, 6.6, 1.25, 28)
         def extra(hell): self.figuren(ta, hell, 1.25)
-        return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), volk=False, kaiphas=False, wege=False, himmel_=True)
+        return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
 
     def frame(self, t):
         R = self.R; ta = A0 + t; cam = self.kamera(ta)
-        a1 = pulse(ta, 1023.6, 1030.2, 0.6, 0.6); a2 = pulse(ta, 1035.2, 1042.0, 0.6, 0.6); L1 = L2 = None
+        a1 = pulse(ta, 1023.6, 1030.2, 0.6, 0.6); a2 = pulse(ta, 1037.3, 1042.3, 0.6, 0.6); L1 = L2 = None
         if a1 > 0: L1 = self.lupe_priester(ta, t)
         if a2 > 0: L2 = self.lupe_pilatus(ta, t)
         arr = self.bild_haupt(cam, ta, t)
@@ -349,15 +352,15 @@ class Szene:
         # der Weg
         a = pulse(ta, 1001.2, 1009.2, 0.5, 0.6)
         if a > 0: KG.tafel(o, "ABOUT 500 M", "north through the upper city  ·  route assumed", a, breite=560)
-        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.6, 1005.4, 0.35, 0.5), dx=120, dy=-120, size=26, sub="empty streets")
+        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.6, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26, sub="empty streets")
         KG.schild(o, pm, "HEROD'S PALACE", pulse(ta, 1005.8, 1009.4, 0.4, 0.4), dx=-40, dy=-150, size=28, fill=RED, sub="the prefect's residence in Jerusalem")
         an = stadt.kante(stadt.NW, stadt.NO)[0].P(54.0, 22.0)
         KG.schild(o, (an[0], an[1], stadt.HOF + 34), "WAY OF THE CROSS TODAY", pulse(ta, 1009.6, 1014.0, 0.4, 0.5), dx=70, dy=-120, size=26, fill=TEXT_DIM, sub="starts here  ·  later tradition")
         KG.schild(o, pm, "THE PRAETORIUM", pulse(ta, 1010.4, 1014.0, 0.4, 0.4), dx=-60, dy=-130, size=28, fill=AMBER, sub="most likely here")
         KG.schild(o, pm, "FOUNDATIONS EXCAVATED", pulse(ta, 1014.4, 1019.0, 0.4, 0.5), dx=-80, dy=-150, size=28, fill=AMBER, sub="Citadel  ·  Kishle  ·  Armenian Garden")
         # am Tor
-        KG.schild(o, (self.XL, self.yL0 + 4.0, zp + 0.1), "WOULD NOT ENTER", pulse(ta, 1024.4, 1030.6, 0.4, 0.5), dx=-200, dy=150, size=28, fill=AMBER, sub="ritual purity before the festival  ·  John 18:28")
-        if L1 is not None: KG.lupe(o, L1, (1500, 350), 225, cam.px((self.kspot[0], self.kspot[1], zp + 1.6)), 1.0, AMBER, "THE PRIESTS STOP OUTSIDE", None, seite="u", ein=a1)
+        KG.schild(o, (self.XL, self.yL0 + 4.0, zp + 0.1), "WOULD NOT ENTER", pulse(ta, 1024.4, 1030.6, 0.4, 0.5), dx=40, dy=140, size=28, fill=AMBER, sub="ritual purity before the festival  ·  John 18:28")
+        if L1 is not None: KG.lupe(o, L1, (1490, 415), 215, cam.px((self.kspot[0], self.kspot[1], zp + 1.6)), 1.0, AMBER, "THE PRIESTS STOP OUTSIDE", None, seite="u", ein=a1)
         Lt = self.leute(ta)
         if Lt and Lt[0][0] == "jesus":
             j = Lt[0]; KG.schild(o, (j[2], j[3], j[4] + 1.95), "THE PRISONER", pulse(ta, 1030.8, 1034.6, 0.3, 0.4), dx=-150, dy=-100, size=26, fill=KG.BLAU_T, dot=False)
