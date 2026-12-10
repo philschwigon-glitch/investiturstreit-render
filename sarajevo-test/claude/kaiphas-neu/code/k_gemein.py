@@ -690,7 +690,7 @@ class Welt:
                   auch ohne tag/sonne (Morgensonne im Osten; bei nacht der Vollmond), False unterdrueckt sie."""
         R = self.R; S = self.S
         if tag is not None: sonne = sonnenstand(tag)
-        licht_misch(R, nacht, sonne); e0 = self.e0 = dict(R.env)
+        (licht_misch(R, nacht) if sonne is None else licht_misch(R, nacht, sonne)); e0 = self.e0 = dict(R.env)
         if sonne is not None:
             nacht = max(nacht, R.himmel["nacht"]); d0 = self._sch["dir"]; d1 = np.array(e0["sunDir"], float)
             if float(d0 @ d1) / (np.linalg.norm(d0) * np.linalg.norm(d1)) < 0.99966: self.schatten(self._sch["volk"])
