@@ -168,7 +168,7 @@ class Szene:
         if a <= 0.004: return None
         G = self.G; fort = ease(ramp(ta, 1581.9, 1584.6)); Pp = []; kopf = []
         for P, u, _ in self.leg:
-            sk = 600.0 + (u[-1] - 600.0) * fort
+            sk = u[-1] - 2500.0 * (1.0 - fort)
             for j in range(self.leg_nk):
                 s = sk - j * 105.0 * (1.0 - 0.35 * fort)
                 if s < 0: continue
@@ -360,8 +360,8 @@ class Szene:
 
     def kamera(self, ta):
         if ta < 1574.0: return Cam(K_20_21[:3], *K_20_21[3:])
-        return campath([(1574.0, K_20_21), (1577.6, (70, -30, 44, 620, 292, 33, 36)), (1579.4, (60, -20, 44, 700, 288, 34, 36)), (1582.4, (-150, 300, 40, 3600, 236, 37, 36)),
-                        (1584.4, (-100, 200, 40, 3300, 240, 36, 36)), (1587.0, (20, 0, 46, 900, 262, 30, 36)), (1594.4, (20, 0, 44, 1150, 270, 33, 36))], ta)
+        return campath([(1574.0, K_20_21), (1577.6, (70, -30, 44, 620, 292, 33, 36)), (1579.4, (60, -20, 44, 700, 288, 34, 36)), (1582.4, (-150, 250, 40, 3100, 250, 40, 36)),
+                        (1584.4, (-100, 200, 40, 2900, 254, 39, 36)), (1587.0, (20, 0, 46, 900, 262, 30, 36)), (1594.4, (20, 0, 44, 1150, 270, 33, 36))], ta)
 
     # --------------------------------------------------------------------------------------------------- Bild
     def frame(self, t):
@@ -378,9 +378,9 @@ class Szene:
             if aL > 0:
                 def extra(hell): self.tempel(ta, hell, 1.0)
                 Wt.kp_kopf = (-0.05 + 0.22 * ramp(ta, 1575.4, 1576.3), 0.0)                 # der Kopf sinkt
-                L1 = Wt.kaiphas_lupe(t, seite=74 - 6 * ramp(ta, 1574.6, 1577.9), extra=extra, sonne=SONNE, voll=False)
+                L1 = Wt.kaiphas_lupe(t, extra=extra, sonne=SONNE)
             dk = 1.0 - 0.30 * ramp(ta, 1584.0, 1586.0) + 0.12 * ramp(ta, 1589.0, 1593.0)
-            hell = Wt.bild(cam, t, dk=dk, sonne=SONNE, kaiphas=ta < 1577.9, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1577.8, 1579.2), ohne_klotz=ta >= 1578.6)
+            hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1579.4, 1587.0, 2.5, 2.5), sonne=SONNE, kaiphas=ta < 1577.9, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1577.8, 1579.2), ohne_klotz=ta >= 1578.6)
             self.tempel(ta, hell, dk)
             a = pulse(ta, 1574.4, 1577.4, 0.5, 1.6); R.line(Wt.l_kp, (1.0, 0.72, 0.27), 2.6, a, emis=2.2, depth="vorn", vor=0.02)
             self.kopf = self.legionen(ta, hell)
