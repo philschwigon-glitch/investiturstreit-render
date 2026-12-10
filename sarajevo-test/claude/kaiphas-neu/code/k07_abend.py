@@ -11,28 +11,35 @@ import stadt
 from stadt import HOF, TA, SW, SO, Rahmen, kante
 import k_gemein as KG, innen, blase
 from drei import Geo
+from PIL import Image
 
 A0, A1 = 531.6, 590.5       # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
-NMAX = 0.54                 # tiefste "Nacht" im grossen Bild (Mischung Morgen/Nacht): das Modell bleibt lesbar (vorher 0.80 = zu dunkel)
-RO = np.array([0.0, 0.0, 2600.0])   # der Raum des Kaiphas steht (nur fuer die Lupe) weit ueber der Stadt, damit nichts vom Modell hineinragt
+
+RW, RD, RH = 7.0, 5.0, 3.0         # Zimmer des Kaiphas (nur in der Lupe; eigenes Bild mit Lampenlicht und Schatten)
+SONNE = [(551.9, 84.0, 25.0), (554.2, 150.0, 50.0), (556.4, 215.0, 48.0), (558.6, 250.0, 24.0), (561.5, 265.0, 7.0), (564.6, 271.0, -1.0), (566.4, 274.0, -4.0), (569.2, 277.0, -6.1)]   # (Zeit, Azimut, Hoehe): der Tag vergeht, 564 geht die Sonne im Westen unter
+
+def _welt(p, x, y, z=0.0, ang=0.0): return tuple((innen.place(x, y, z, ang) @ np.array([p[0], p[1], p[2], 1.0]))[:3])
 
 def _raum():
-    """Zimmer im Haus des Hohepriesters (Annahme: Oberstadt-Haus mit verputzten Waenden, Steinboden, Teppich, niedriger Tisch, Oellampen)."""
-    g = innen.room(7.0, 5.0, 4.4, wall=(0.74, 0.66, 0.52), floor=(0.50, 0.44, 0.36), open_=("s",), pattern=None)
-    innen.put(g, innen.rug(3.6, 2.0, (0.46, 0.17, 0.14)), 3.4, 2.5, 0.0)
-    innen.put(g, innen.table(1.1, 0.7, 0.42, (0.36, 0.24, 0.14)), 5.6, 3.6, 0.0)
-    for (x, y, h) in ((0.7, 4.2, 1.25), (6.3, 4.3, 1.25)):                                          # zwei Lampenstaender aus Bronze, je eine Flamme
-        st = Geo(); st.revolve(innen._chaikin([(1e-4, 0.0), (0.16, 0.0), (0.15, 0.03), (0.03, 0.06)], 1), 16, (0.42, 0.30, 0.14))
-        innen.limb(st, (0, 0, 0.05), (0, 0, h), 0.02, 0.016, (0.42, 0.30, 0.14), 10); st.revolve([(0.02, h), (0.10, h + 0.03), (0.11, h + 0.06), (1e-4, h + 0.05)], 16, (0.50, 0.36, 0.16))
-        st.sphere((0, 0, h + 0.12), 0.05, (1.0, 0.80, 0.42), 6.0, 10, 8); innen.put(g, st, x, y, 0.0)
-    tl = Geo(); tl.revolve([(1e-4, 0.0), (0.07, 0.0), (0.08, 0.03), (0.03, 0.05), (1e-4, 0.05)], 14, (0.60, 0.42, 0.26)); tl.sphere((0.05, 0, 0.09), 0.03, (1.0, 0.80, 0.42), 6.0, 8, 6)
-    innen.put(g, tl, 5.5, 3.6, 0.43)                                                                 # Tonlampe auf dem Tisch
-    for i, c in enumerate(((0.72, 0.66, 0.52), (0.62, 0.34, 0.22))):                                  # Schriftrollen auf dem Tisch
-        innen.limb(g, (5.75, 3.42 + 0.16 * i, 0.46), (6.05, 3.46 + 0.16 * i, 0.46), 0.035, 0.035, c, 10)
-    bk = Geo(); innen.rbox(bk, (-0.9, -0.25, 0.0), (0.9, 0.25, 0.40), (0.38, 0.26, 0.15), 0.02); innen.rbox(bk, (-0.86, -0.22, 0.40), (0.86, 0.22, 0.47), (0.40, 0.20, 0.34), 0.03)
-    innen.put(g, bk, 2.0, 4.55, 0.0)                                                                 # Bank mit Polster an der Rueckwand
-    return g
+    """Zimmer im Haus des Hohepriesters (Annahme: Oberstadt-Haus – Steinplatten, verputzte Mauern mit Wandnischen, Balkendecke, Tuer,
+    Fenster zur Nacht; Liege, Teppich, niedriger Tisch mit Schriftrollen, Oellampen). Gibt (Geo, [Flammenorte]) zurueck."""
+    g = innen.raum(RW, RD, RH, offen=("s",), tuer=("n", 3.6, 1.0, 2.1, 0.0), nischen=[("n", 1.5, 0.55, 1.15, 1.75), ("n", 5.7, 0.55, 1.15, 1.75), ("w", 2.6, 0.55, 1.15, 1.75)],
+                   fenster=[("e", 2.2, 0.7, 1.35, 2.25)], decke="balken")
+    fl = []
+    innen.put(g, innen.rug(3.8, 2.0, (0.46, 0.17, 0.14)), 3.3, 2.3, 0.004)
+    innen.put(g, innen.kline(2.0, 0.78, 0.42), 1.5, 4.35, 0.0)                                         # Liege unter der Nische an der Rueckwand
+    ti = innen.tisch_niedrig(0.95, 0.40); innen.put(g, ti, 5.6, 3.7, 0.0)
+    for i, c in enumerate(((0.80, 0.74, 0.58), (0.66, 0.38, 0.24), (0.76, 0.70, 0.54))):               # Schriftrollen auf dem Tisch
+        innen.limb(g, (5.42, 3.50 + 0.13 * i, 0.44), (5.74, 3.56 + 0.13 * i, 0.44), 0.032, 0.032, c, 10)
+    la = innen.oellampe(); innen.put(g, la, 5.78, 3.92, 0.40, 2.6); fl.append(_welt(la.flamme, 5.78, 3.92, 0.40, 2.6))
+    for (x, y) in ((0.75, 3.3), (6.25, 1.3)):                                                          # zwei Lampenstaender aus Bronze
+        st = innen.lampenstaender(1.30); innen.put(g, st, x, y, 0.0); fl.append(_welt(st.flamme, x, y, 0.0))
+    for i, q in enumerate(g.nischen):                                                                  # in den Nischen: Lampe, Krug, Lampe
+        if i == 1: innen.put(g, innen.krug(0.30), q[0], q[1], q[2])
+        else: l2 = innen.oellampe(); w_ = -1.57 if i == 0 else 0.0; innen.put(g, l2, q[0], q[1], q[2], w_); fl.append(_welt(l2.flamme, q[0], q[1], q[2], w_))
+    innen.put(g, innen.krug(0.42), 6.45, 4.45, 0.0); innen.put(g, innen.krug(0.34, henkel=False), 6.05, 4.55, 0.0)
+    return g, fl
 
 def _sym_menge(d, P, linie, s):          # die Menge – in ihrer Mitte der Eine (blau)
     for i, (x, y) in enumerate(((-1.0, 0.42), (-0.52, 0.55), (0.52, 0.55), (1.0, 0.42), (-0.78, -0.12), (0.78, -0.12), (-0.3, -0.3), (0.3, -0.3))):
@@ -58,7 +65,7 @@ class Szene:
         ok = (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
         self.mp = np.stack([x[ok], y[ok], np.full(ok.sum(), HOF + 0.02)], 1); self.mr = rad[ok]; self.mw = w[ok]; m = len(self.mp); self.n0 = int(np.searchsorted(self.mr, 34.0))
         pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.mc = pal[r.integers(0, 6, m)]; self.mph = r.uniform(0, 6.283, m)
-        self.p_fig = KG.Punkte(Wt, m, figur=True); self.p_li = KG.Punkte(Wt, m); self.p_bl = KG.Punkte(Wt, 13); self.p_pl = KG.Punkte(Wt, 4200)
+        self.p_fig = KG.Punkte(Wt, m, figur=True); self.p_li = KG.Punkte(Wt, m); self.p_bl = KG.Punkte(Wt, 13); 
         self.l_kj = R.lines(np.array([[kp[0], kp[1], kp[2] + 2.5], [J[0], J[1], HOF + 4.0]]))
         # sein Weg hinaus: Hof – Osttor – Kidron – ueber den Oelberg
         L = [(J[0], J[1], HOF + 1), (*T.P(190, -78), HOF + 1), (*T.P(197, -12), HOF + 1), (209.6, -6.5, HOF + 1)] + [(a, b, float(G.h(a, b)) + 2.0) for a, b in stadt.WEGE[0][1:9]]
@@ -68,9 +75,17 @@ class Szene:
         self.l_pil = R.lines(KG.bogen(self.pal, (J[0], J[1], HOF + 6), 170, 64))
         self.jl = (J[0], J[1], HOF + 6.0)
         kx, ky = stadt.KAIPHAS; self.haus = (kx, ky, float(G.h(kx, ky)) + 7.0)                         # sein Haus in der Oberstadt (Lage = Annahme)
-        self.m_raum = R.mesh(_raum()); self.kz = (kp[0], kp[1], kp[2] + 1.25)
+        gr, self.flammen = _raum(); self.m_raum = R.mesh(gr); self.kz = (kp[0], kp[1], kp[2] + 1.25)
+        # Pilgerlichter auf ALLEN Wegen bis zum Rand des Gelaendes (stadt.WEGE_LANG, Hoehe weg_h): je Weg fein abgetastet, ein Licht etwa alle 9 m
+        rl = np.random.default_rng(77); self.lw = []
+        for Wg in stadt.WEGE_LANG:
+            P = np.array(Wg, float); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); uf = np.arange(0.0, u[-1], 6.0)
+            xf = np.interp(uf, u, P[:, 0]); yf = np.interp(uf, u, P[:, 1]); zf = stadt.weg_h(G, xf, yf) + 2.3; n = int(u[-1] / 9.0)
+            self.lw.append((uf, xf, yf, zf, rl.uniform(0, uf[-1], n), rl.normal(0, 1.5, n), rl.uniform(3.0, 4.6, n)))
+        self.p_pl = KG.Punkte(Wt, sum(len(w_[4]) for w_ in self.lw))
         self.geh = KG.Geher(Wt, lambda ph: KG.kaiphas_figur(nod=0.30, walk=ph) if ph is not None else
                             KG.kaiphas_figur(nod=0.34, turn=-0.25, reach=(None, (0.155, -0.035, 1.435))), n=16, schritt=1.1)   # steht: rechte Hand am Bart
+        self.m_dreh = R.mesh(KG.kaiphas_figur(nod=0.32))                                               # beim Umdrehen: steht, Arme haengen
         self.az0 = Wt.kp_az - 28.0 + 360.0                                                             # Kamera hinter seiner rechten Schulter (er schaut zu Jesus)
         a = math.radians(Wt.kp_az); self.men = Wt.menge_um((kp[0] + 14 * math.sin(a), kp[1] + 14 * math.cos(a)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
 
@@ -78,33 +93,46 @@ class Szene:
         kz = self.kz; az0 = self.az0
         return KG.fahrt([(531.6, (*kz, 6.8, az0, 6, 38)), (536.8, (*kz, 9.0, az0 + 3, 8, 38)), (541.2, (105, -72, 42, 420, az0 + 20, 33, 36)),
                          (547.4, (-200, -170, 40, 1750, 300, 40, 34)), (550.4, (-205, -170, 40, 1700, 299, 40, 34)),
-                         (554.8, (105, -75, 42, 440, 318, 36, 36)), (558.8, (100, -75, 42, 430, 322, 35, 36)), (565.0, (330, 40, 60, 700, 380, 24, 36)), (567.6, (334, 44, 60, 690, 378, 24, 36)),
-                         (572.4, (-250, -380, 40, 1050, 334, 31, 36)), (577.4, (-235, -365, 40, 1120, 336, 30, 36)), (590.5, (-150, -290, 40, 1420, 343, 28, 36))], ta)
+                         (554.8, (105, -75, 42, 440, 296, 36, 36)), (558.4, (100, -75, 42, 430, 292, 35, 36)),
+                         (562.4, (300, 20, 50, 520, 266, 15, 36)), (567.4, (330, 40, 50, 560, 262, 15, 36)),     # Blick nach Westen: die Sonne geht hinter der Stadt unter, er kommt ueber den Oelberg
+                         (572.6, (-250, -380, 40, 1050, 304, 31, 36)), (577.4, (-235, -365, 40, 1120, 314, 30, 36)), (590.5, (-150, -290, 40, 1420, 343, 28, 36))], ta)
+
+    def sonne(self, ta):
+        T_ = [k[0] for k in SONNE]; return float(np.interp(ta, T_, [k[1] for k in SONNE])), float(np.interp(ta, T_, [k[2] for k in SONNE]))
+
+    def kgang(self, ta):
+        """Kaiphas im Zimmer: geht auf (570,0–573,0), dreht um, geht ab (573,5–575,0), bleibt stehen, Hand am Bart. -> (x, winkel, strecke, zustand)"""
+        if ta < 573.0: x = 1.7 + 2.7 * ramp(ta, 570.0, 573.0); return x, 0.0, x, "geht"
+        if ta < 573.5: return 4.4, math.pi * ease(ramp(ta, 573.0, 573.5)), 0.0, "dreht"
+        if ta < 575.0: x = 4.4 - 1.3 * ramp(ta, 573.5, 575.0); return x, math.pi, 4.4 + (4.4 - x), "geht"
+        return 3.1, math.pi + 0.95 * ease(ramp(ta, 575.0, 575.7)), 0.0, "steht"
 
     def raumbild(self, t, ta):
-        """Lupenbild: Kaiphas in seinem Zimmer. 570,6–574,6 geht er langsam; dann steht er, Hand am Bart."""
-        R = self.R; Wt = self.W; s = 1.7 + 0.55 * float(np.clip(ta - 570.2, 0, 4.6)) - 0.07 * float(np.clip(ta - 573.8, 0, 1.0)) ** 2 * 0
-        steht = ta > 574.8; x = min(s, 1.7 + 0.55 * 4.6); ang = -0.55 * ease(ramp(ta, 574.8, 575.6))
-        lc = drei.Cam((RO[0] + 1.75 + 0.5 * x, RO[1] + 2.5, RO[2] + 1.22), 6.3, 5.0 - 4.0 * ramp(ta, 570.0, 590.5), 4.0, 30.0)
-        def extra(hell):
-            P = R.prog; P["sunCol"].value = (0.62, 0.44, 0.24); P["skyCol"].value = (0.60, 0.45, 0.28); P["gndCol"].value = (0.30, 0.20, 0.11)   # Lampenlicht: warm
-            R.draw(self.m_raum, M=innen.tr(*RO)); P["skyCol"].value = (0.80, 0.64, 0.44)
-            self.geh.draw(RO[0] + x, RO[1] + 2.35, RO[2], ang, x, stehend=steht)
-        im = Wt.lupenbild(lc, t, extra=extra, nacht=1.0, volk=False, kaiphas=False)
-        q = lc.px((RO[0] + x, RO[1] + 2.35, RO[2] + 1.92))                                               # Scheitel -> Punkt im Lupenbild (-1..1)
-        return im, ((q[0] - 960) / 540.0, (q[1] - 540) / 540.0)
+        """Lupenbild: Kaiphas in seinem Zimmer – eigenes Innenbild, Licht nur von den Oellampen (Punktlichter, das erste wirft Schatten)."""
+        R = self.R; env, li = dict(R.env), list(R.lights); x, ang, weg_, zu = self.kgang(ta); y = 2.2
+        m = self.geh.ms if zu == "steht" else self.m_dreh if zu == "dreht" else self.geh.m[int((weg_ / self.geh.schritt) % 1.0 * self.geh.n) % self.geh.n]; M = innen.place(x, y, 0.0, ang)
+        lc = drei.Cam((2.4 + 0.32 * x, 2.5, 1.36), 7.3, 5.0 - 4.0 * ramp(ta, 570.0, 590.5), 4.0, 30.0)
+        F = self.flammen; R.lights = [innen.oellicht(F[2], ta, 0.95, 8.0, nr=0), innen.oellicht(F[1], ta, 0.85, 8.0, nr=1), innen.oellicht(F[0], ta, 0.55, 5.0, nr=2), innen.oellicht(F[4], ta, 0.45, 5.0, nr=3)]
+        R.shadow(R.lights[0][0], [self.m_raum, (m, M)], soft=0.06)
+        R.env = dict(sunDir=(0.3, -0.5, 0.8), sunCol=(0.07, 0.09, 0.15), skyCol=(0.10, 0.10, 0.14), gndCol=(0.045, 0.04, 0.05), stars=1.0, fogCol=(0.020, 0.028, 0.055), zenith=(0.010, 0.016, 0.04))
+        R.begin(lc, fog=0.0, innen=True); R.draw(self.m_raum); R.draw(m, M=M)
+        a = R.end(None, bloom=0.4, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
+        q = lc.px((x, y, 1.90))                                                                          # Scheitel -> Punkt im Lupenbild (-1..1)
+        return Image.fromarray(a[:, x0:x0 + h].copy()), ((q[0] - 960) / 540.0, (q[1] - 540) / 540.0)
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp; J = self.J
         cam = self.kamera(ta)
-        nacht = NMAX * ease(ramp(ta, 558.6, 568.0)); leer = ease(ramp(ta, 558.8, 566.0))                # Abend: es wird dunkel, der Hof leert sich
+        son = self.sonne(ta); leer = ease(ramp(ta, 558.8, 565.6))                                        # Abend: die Sonne geht unter, der Hof leert sich (weich)
         unruhe = pulse(ta, 544.0, 551.6, 0.5, 1.0); sold = pulse(ta, 545.2, 551.4, 0.8, 0.9)             # Option 1 (nur gedacht): Unruhe geht von der Menge aus, Soldaten rot
         aR1 = pulse(ta, 570.5, 577.3, 0.5, 0.5); aR2 = pulse(ta, 585.4, 590.15, 0.5, 0.4); aR = max(aR1, aR2); L = None
-        if aR > 0: L, kopf = self.raumbild(t, ta if aR1 > 0 else 590.0 - 0.0 * ta)
+        if aR > 0: L, kopf = self.raumbild(t, ta)
         Wt.kp_kopf = (-0.05, 0.0)                                                                        # er schaut hinueber zu Jesus (Welt.kp_az = Vorgabe)
-        hell = Wt.bild(cam, t, vk=1.0 - 0.9 * leer, sold=sold, nacht=nacht, volk=leer < 0.995, menge=self.men, kaiphas=(1.5 if ta < 562 else False))
+        hell = Wt.bild(cam, t, sold=sold, leer=leer, menge=self.men, menge_a=KG.nah_anteil(cam, self.men[2][:2] + (HOF,)), kaiphas=(1.5 if ta < 562 else False),
+                       sonne=son, himmel_=ta > 552.0)
+        nacht = R.himmel["nacht"]
         if nacht > 0.05:                                                                                 # Fensterlichter kraeftiger (die Stadt bleibt lesbar)
-            R.ctx.depth_func = "<="; hell(1.0); R.draw(S.m_licht, emis=1.6 * nacht / NMAX); R.ctx.depth_func = "<"
+            R.ctx.depth_func = "<="; hell(1.0); R.draw(S.m_licht, emis=1.6 * nacht); R.ctx.depth_func = "<"
         # die Menge um ihn (eigene Figuren + Lichter); Option 2: sie waechst Tag fuer Tag (556,2 · 556,9 · 557,6) – der Zuwachs leuchtet blau
         wuchs = (ease(ramp(ta, 556.1, 556.5)) + ease(ramp(ta, 556.8, 557.2)) + ease(ramp(ta, 557.5, 557.9))) / 3.0 * (1 - ramp(ta, 558.6, 560.0))
         rmax = 34.0 + 30.0 * wuchs; g = np.clip((rmax - self.mr) / 3.0, 0, 1) * (1 - leer); k = g > 0.01
@@ -139,7 +167,13 @@ class Szene:
         # "every day more pilgrims arrive" 577,4 – Lichter auf den Wegen zur Stadt
         a = ramp(ta, 577.4, 578.6)
         if a > 0:
-            Iw = Wt.walker(t); kk = Iw[:, 3] > 0.3; Q = Iw[kk, :3].copy(); Q[:, 2] += 2.4; self.p_pl.draw(Q[:4200], 2.6 * a, (1.0, 0.70, 0.30), emis=1.0)
+            Q = []
+            for (uf, xf, yf, zf, s0, lat, v) in self.lw:                                                 # zur Stadt hin; am Tor und am fernen Ende klein (kein Springen)
+                s_ = (s0 - v * t) % uf[-1]; x_ = np.interp(s_, uf, xf); y_ = np.interp(s_, uf, yf); i_ = np.clip(np.searchsorted(uf, s_), 1, len(uf) - 1)
+                dx = xf[i_] - xf[i_ - 1]; dy = yf[i_] - yf[i_ - 1]; dn = np.maximum(np.hypot(dx, dy), 1e-9)
+                Q.append(np.stack([x_ - dy / dn * lat, y_ + dx / dn * lat, np.interp(s_, uf, zf), np.clip(s_ / 14.0, 0, 1) * np.clip((uf[-1] - s_) / 60.0, 0, 1)], 1))
+            Q = np.concatenate(Q); dq = np.linalg.norm(Q[:, :3] - np.asarray(cam.eye)[None], axis=1)
+            self.p_pl.draw(Q[:, :3], 2.6 * a * Q[:, 3] * np.clip(dq / 1500.0, 1.0, 5.0) ** 0.85, (1.0, 0.70, 0.30), emis=1.0)
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))
 
         o = Overlay(cam)
@@ -159,9 +193,9 @@ class Szene:
             KG.lupe(o, L, m, r, o.cam.px(self.haus), al, AMBER, "CAIAPHAS" if big else None, "at home  ·  upper city (site assumed)" if big else None, seite="u")
             kx, ky = m[0] + kopf[0] * r, m[1] + kopf[1] * r - 6
             if big:
-                blase.zeichne_px(o, (kx, ky), "k07_menge", pulse(ta, 571.3, 574.3, 0.3, 0.3) * al, "l", 1.7)
-                blase.zeichne_px(o, (kx, ky), "k07_kreuze", pulse(ta, 574.5, 577.2, 0.3, 0.3) * al, "l", 1.7)
-            else: blase.zeichne_px(o, (kx, ky), "frage", pulse(ta, 587.0, 590.1, 0.3, 0.35) * al, "l", 1.5)
+                blase.zeichne_px(o, (kx, ky), "k07_menge", pulse(ta, 571.3, 574.3, 0.3, 0.3) * al, "l", 1.35, form="gedanke")
+                blase.zeichne_px(o, (kx, ky), "k07_kreuze", pulse(ta, 574.5, 577.2, 0.3, 0.3) * al, "l", 1.35, form="gedanke")
+            else: blase.zeichne_px(o, (kx, ky), "frage", pulse(ta, 587.0, 590.1, 0.3, 0.35) * al, "l", 1.15, form="gedanke")
         # die Bedingungen, aufs Wort
         a1 = pulse(ta, 572.7, 586.2, 0.35, 0.5); a2 = ramp(ta, 575.4, 575.75) * a1
         if a1 > 0:

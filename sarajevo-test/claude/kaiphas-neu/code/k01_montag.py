@@ -39,12 +39,63 @@ class Szene:
         # dreimal Rom: Boegen Palast -> Kaiphas, Antonia -> Kaiphas; Muenzen auf der Strasse nach Westen
         pal_ = (-676.0, -300.0, float(G.h(-676, -300)) + 30); self.pal = pal_
         self.l_amt = R.lines(KG.bogen(pal_, (kp[0], kp[1], kp[2] + 3), 150)); self.l_kleid = R.lines(KG.bogen(self.ant, (kp[0], kp[1], kp[2] + 3), 90))
-        P, u = KG.weg([(-610, -230), (-742, -215)] + stadt.WEGE[2][1:], 4.0); self.steuer = (P, u); nm = 90
+        P, u = KG.weg([(-610, -230), (-742, -215)] + list(stadt.WEGE_LANG[2][1:]), 4.0); self.steuer = (P, u); nm = 150      # bis zum Rand des Gelaendes (nichts endet in der Wiese)
         g = Geo(); kisten(g, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 1.0, (1.0, 0.72, 0.27), 1.6); self.m_mz = R.mesh(g, instances=np.zeros((nm, 7), np.float32)); self.nm = nm
         self.karte = Wt.karte
         d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); k_ = int(np.argmin(np.abs(w_ - 58) + np.hypot(d_[:, 0], d_[:, 1]) * 0.05))
         self.sold_k = k_; self.sold_lab = (float(S.sold[k_, 0]), float(S.sold[k_, 1]), float(S.sold[k_, 2]) + 2.0)       # ein Soldat im Nordosten: dort haengt das Schild im Blick des Kaiphas
         self.altar = Wt.altar; self.m_pk = Wt.m_pk
+        self.gedraenge_bau()
+        # vor Kaiphas (Osthof unter der Terrasse): beim Blick aus seinen Augen Figuren statt Kloetze, weich ueber die Entfernung der Kamera
+        self.mq = (*T.P(196, -26), HOF); self.m_vorn = Wt.menge_um(self.mq, r_nah=46.0, r_frei=0.0, blick=(*T.P(120, 0), HOF), n_max=420)
+
+    def gedraenge_bau(self):
+        """Lupe 0:03 ("so packed you can barely get through"): ein Stueck des Suedhofs mit dicht stehenden Pilgern (die Kloetze dieser Stelle
+        als Figuren, dazu weitere – Annahme: die Kloetze stehen fuer mehr Menschen, als einzeln gezeigt sind) und Gassen, durch die sich
+        einzelne langsam schieben."""
+        import innen
+        Wt = self.W; R = self.R; S = self.S; Rs_, Ls_ = kante(SW, SO); p = Rs_.P(Ls_ / 2 - 30, 112.0); p = np.array([float(p[0]), float(p[1])]); self.gd = (p[0], p[1], HOF)
+        tz = np.array(Wt.T.P(40, 0), float); self.gd_az = math.degrees(math.atan2(tz[0] - p[0], tz[1] - p[1])) + 14.0                    # Blick zum Tempelhaus, leicht daneben
+        a = math.radians(self.gd_az); vor = np.array([math.sin(a), math.cos(a)]); quer = np.array([vor[1], -vor[0]]); c = p + vor * 9.0; RN = 30.0
+        self.m_gd = Wt.menge_um((c[0], c[1]), r_nah=RN, r_frei=0.0, n_max=0)                                                              # ferne Kloetze; die nahen ersetzen wir selbst
+        # Gassen (quer zum Blick, leicht gewunden): hier schieben sich die Geher durch
+        xs = np.linspace(-16, 16, 65); self.gassen = []
+        for d0, amp, ph in ((-1.6, 0.55, 0.3), (1.9, 0.7, 1.9), (6.2, 0.8, 4.0), (11.5, 0.9, 0.9)):
+            self.gassen.append(np.array([p + quer * x + vor * (d0 + amp * math.sin(x * 0.42 + ph)) for x in xs]))
+        GA = np.concatenate(self.gassen)
+        v = S.volk; d = np.hypot(v[:, 0] - c[0], v[:, 1] - c[1]); P0 = v[d <= RN][:, :2]
+        r = np.random.default_rng(31); pts = [q for q in P0 if np.hypot(*(GA - q).T).min() > 0.62]
+        n_ziel = 1150; versuche = 0
+        while len(pts) < n_ziel and versuche < 60000:                                                                                 # auffuellen: dicht, aber keiner im andern (0,58 m) und keiner in der Gasse
+            versuche += 1; w = r.uniform(0, 6.283); rr = 23.0 * math.sqrt(r.random()); q = c + np.array([math.cos(w), math.sin(w)]) * rr
+            if np.hypot(*(GA - q).T).min() < 0.62: continue
+            A = np.array(pts)
+            if len(A) and np.hypot(A[:, 0] - q[0], A[:, 1] - q[1]).min() < 0.58: continue
+            pts.append(q)
+        pts = np.array(pts); F = [KG.pilger_figur(i, h=1.58 + 0.035 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)] + [KG.pilger_figur(i + 1, h=1.70, frau=(i == 1), nod=0.15) for i in range(2)]
+        g = Geo(); wt = math.atan2(vor[1], vor[0])
+        for q in pts:
+            k = int(r.integers(0, len(F))); w = wt + r.normal(0, 1.3) if r.random() < 0.6 else r.uniform(0, 6.283)
+            innen.put(g, F[k], q[0], q[1], HOF, w)
+        self.m_gdf = R.mesh(g); self.gd_n = len(pts)
+        self.geher = [KG.Geher(Wt, (lambda ph, i=i: KG.pilger_figur((2, 4, 0, 3)[i], h=(1.72, 1.60, 1.66, 1.74)[i], frau=(i == 1), walk=ph)), n=10, schritt=1.1) for i in range(4)]
+        self.gl = []                                                                                                                   # (Gasse, Start m, Richtung, Geher, Phase)
+        for gi in range(len(self.gassen)):
+            for j in range(4): self.gl.append((gi, 4.0 + j * (4.6 + 0.9 * ((gi + j) % 3)) + 1.3 * gi, 1 if gi % 2 == 0 else -1, (gi + j) % 4, 1.7 * j + 0.9 * gi))
+
+    def gedraenge_lupe(self, t, ein):
+        import innen
+        R = self.R; Wt = self.W; p = self.gd
+        lc = KG.lupencam(p, self.gd_az - 3.0 * ein + 0.25 * t, 15.0, 12.5, 1.25, 26.0)
+        def extra(hell):
+            hell(1.45); R.draw(self.m_gdf)
+            for (gi, s0, ri, k, ph) in self.gl:
+                P = self.gassen[gi]; L = 32.0
+                s = s0 + 0.42 * t + 0.30 * math.sin(0.9 * t + ph)                                                                    # langsam, stockend: schieben sich durch
+                s = s % L; s = s if ri > 0 else L - s; q, w = KG.auf_weg(P, s); w = w if ri > 0 else w + math.pi
+                self.geher[k].draw(q[0], q[1], HOF, w, strecke=s0 + 0.42 * t + 0.30 * math.sin(0.9 * t + ph))
+            hell(1.0)
+        return Wt.lupenbild(lc, t, extra=extra, menge=self.m_gd, kaiphas=False)
 
     # ---------------------------------------------------------------------------------------------------
     def landkarte(self, o, ta):
@@ -58,18 +109,19 @@ class Szene:
             q = px(lo, la); o.dot(q, r, col, a); o.text((q[0] + dx, q[1] + dy), name, "Inter-Bold.otf", size, col, a, anchor, 2.5)
         def mischen(A, B, u): return [a + (b - a) * u for a, b in zip(A, B)]
         if k1 > 0:                                                                 # Stueck fuer Stueck: das Land – Aegypten – Syrien – Rom
-            V = (34.6, 31.9, 5.2); VA = (32.9, 31.3, 10.5); VB = (33.6, 33.0, 15.5); VC = (24.6, 36.3, 35.0)
+            V = (34.6, 31.9, 5.2); VA = (32.7, 30.3, 11.5); VB = (33.6, 33.0, 15.5); VC = (24.6, 36.3, 35.0)
             v = mischen(V, VA, ease(ramp(ta, 8.5, 9.2))); v = mischen(v, VB, ease(ramp(ta, 9.85, 10.45))); v = mischen(v, VC, ease(ramp(ta, 10.85, 11.6)))
             im, px = self.karte.bild(v[0], v[1], v[2]); auf(im)
             for i, (lo, la) in enumerate(((35.57, 32.88), (35.30, 32.70), (34.76, 32.05), (35.45, 31.86), (35.10, 31.53), (34.90, 32.50), (35.9, 32.3), (34.47, 31.5))):     # aus dem ganzen Land
                 KG.strich(o, [px(lo, la), px(*J)], ramp(ta, 6.8 + 0.1 * i, 7.9 + 0.1 * i), AMBER, 2.4, k1 * 0.9)
                 o.dot(px(lo, la), 3.4, AMBER, k1 * ramp(ta, 6.8 + 0.1 * i, 7.1 + 0.1 * i))
-            for nm, L, t0, lab, off in (("EGYPT", [(29.9, 31.2), (32.5, 30.9), (34.3, 31.2), J], 9.1, (30.6, 30.2), (0, 0)),
+            for nm, L, t0, lab, off in (("EGYPT", [(31.0, 28.6), (31.3, 29.9), (32.6, 30.7), (34.2, 31.15), J], 9.1, (29.2, 28.6), (0, 0)),          # aus der Landesmitte (Niltal), durch das Delta
                                         ("SYRIA", [(36.16, 36.2), (36.5, 34.6), (36.0, 33.0), J], 10.25, (37.6, 35.0), (0, 0)),
                                         ("ROME", [(12.5, 41.9), (15.2, 38.6), (16.5, 36.6), (24.5, 34.3), (33.5, 32.4), J], 11.2, (12.5, 41.9), (16, -40))):
                 P = KG.glatt([px(*q) for q in L]); KG.strich(o, P, ease(ramp(ta, t0, t0 + 0.9)), AMBER, 3.0, k1, luecke=7)
                 q = px(*lab); a = k1 * ramp(ta, t0 - 0.05, t0 + 0.3)
                 if nm == "ROME": o.dot(q, 5.5, AMBER, a)
+                if nm == "EGYPT": o.dot(tuple(P[0]), 5.0, AMBER, a)
                 o.text((q[0] + off[0], q[1] + off[1]), nm, "Inter-Bold.otf", 30, TEXT, a, "l" if nm == "ROME" else "m", 6.0)
             ort(px, *J, "JERUSALEM", k1, AMBER, 26, r=6)
             o.text((96, 1000), "TODAY'S COASTLINES  ·  ROUTES SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, k1 * 0.9, "l", 1.5)
@@ -82,11 +134,11 @@ class Szene:
             a = k2 * ramp(ta, 55.9, 56.2); o.dot(q, 7, RED, a); o.text((q[0] - 18, q[1] + 60), "ROMAN PROVINCE SINCE AD 6", "Inter-Bold.otf", 20, RED, a, "r", 2.0)
             o.text((96, 1000), "TODAY'S COASTLINES", "Inter-Medium.otf", 16, TEXT_DIM, k2 * 0.9, "l", 1.5)
         else:                                                                      # "... freed the Jews from slavery in Egypt" (Egypt 73,5)
-            im, px = self.karte.bild(32.7, 30.6, 10.5 - 0.7 * ramp(ta, 69.2, 74.5)); auf(im)
-            q = px(30.3, 29.5); o.text(q, "EGYPT", "Inter-Bold.otf", 46, TEXT, k3 * ramp(ta, 69.8, 70.3), "m", 10.0)
+            im, px = self.karte.bild(32.5, 29.9, 11.5 - 0.7 * ramp(ta, 69.2, 74.5)); auf(im)
+            q = px(29.3, 28.3); o.text(q, "EGYPT", "Inter-Bold.otf", 46, TEXT, k3 * ramp(ta, 69.8, 70.3), "m", 10.0)
             q = px(31.2, 31.75); o.text(q, "NILE DELTA", "Inter-Medium.otf", 18, TEXT_DIM, k3 * ramp(ta, 69.8, 70.3), "m", 2.0)
-            q = px(32.0, 26.9); o.text(q, "NILE", "Inter-Medium.otf", 18, (110, 140, 185), k3 * ramp(ta, 69.8, 70.3), "l", 2.0)
-            P = KG.glatt([px(*q) for q in [(31.4, 30.6), (32.9, 29.9), (34.3, 30.0), (35.3, 30.9), J]])
+            q = px(31.5, 27.6); o.text(q, "NILE", "Inter-Medium.otf", 18, (110, 140, 185), k3 * ramp(ta, 69.8, 70.3), "l", 2.0)
+            P = KG.glatt([px(*q) for q in [(31.0, 28.7), (31.5, 29.9), (32.9, 30.0), (34.3, 30.1), (35.3, 30.9), J]])
             KG.strich(o, P, ease(ramp(ta, 71.3, 73.4)), AMBER, 3.5, k3, luecke=8); o.dot(tuple(P[0]), 6, AMBER, k3 * ramp(ta, 70.6, 71.0))
             ort(px, *J, "JERUSALEM", k3 * ramp(ta, 73.2, 73.6), AMBER, 28, r=7)
             o.text((96, 1000), "TODAY'S COASTLINES  ·  THE ROUTE OF THE EXODUS IS NOT KNOWN", "Inter-Medium.otf", 16, TEXT_DIM, k3 * 0.9, "l", 1.5)
@@ -98,10 +150,10 @@ class Szene:
         if ta < 36.4:                                                                                      # EINE Fahrt: Einstiegsbild – schnell nach vorn – im Bogen um ihn – in seine Augen – Blick ueber die Daecher – hinauf
             return KG.fahrt([(10.0, K0), (14.7, K0), (18.2, (*kz, 330, 292, 24, 34)), (21.2, (*kz, 170, 215, 30, 36)), (24.2, (*kz, 80, 128, 42, 36)),
                              (25.8, KG.blick((au[0], au[1], au[2] + 12), 112, 14, fov=38)), (27.1, KG.blick(au, 104, -19, fov=40)),
-                             (29.6, KG.blick(au, 82, -21, fov=40)), (32.2, KG.blick(au, 58, -19, fov=40)), (34.8, KG.blick(au, 32, -13, fov=39)), (36.4, KG.blick(au, 20, -9, fov=38)), (38.0, KG.blick(au, 16, -7, fov=38))], ta)
+                             (29.6, KG.blick(au, 82, -21, fov=40)), (32.2, KG.blick(au, 58, -19, fov=40)), (34.8, KG.blick(au, 44, -15, fov=39)), (36.4, KG.blick(au, 38, -10, fov=38)), (38.0, KG.blick(au, 36, -8, fov=38))], ta)
         if ta < 45.0:                                                                                      # aus seinen Augen hinauf in die Uebersicht (gerade Bahn nach Suedosten, ueber die Osthalle)
             E1 = drei.Cam((38, 112, 48), 560, -46, 36, 36); u = ease(ramp(ta, 36.4, 45.0)); u = u * u * (3 - 2 * u) if False else u
-            ey = np.array(au) + (E1.eye - np.array(au)) * (u ** 1.6); az = 20 + (-46 - 20) * ease(ramp(ta, 36.8, 44.2)); el = -9 + (36 + 9) * ease(ramp(ta, 36.6, 44.0))
+            ey = np.array(au) + (E1.eye - np.array(au)) * (u ** 1.6); az = 38 + (-46 - 38) * ease(ramp(ta, 38.2, 44.4)); el = -10 + (36 + 10) * ease(ramp(ta, 36.6, 44.0))
             d = 20 + 540 * u ** 1.6; return drei.Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 38 - 2 * u)
         if ta < 55.3: return campath([(45.0, (38, 112, 48, 560, -46, 36, 36)), (55.3, (38, 118, 48, 590, -43, 37, 36))], ta)
         if ta < 71.8: return campath([(55.3, (-250, -150, 40, 1750, 346, 40, 34)), (64.0, (-235, -140, 40, 1650, 349, 40, 34)), (71.8, (-150, -95, 40, 1250, 351, 37, 34))], ta)
@@ -114,12 +166,15 @@ class Szene:
         dk = 1.0 - 0.72 * ramp(ta, 74.3, 75.6); vk = 1.0 - 0.78 * ramp(ta, 79.7, 80.7)               # Welt, Volk
         hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
         # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
-        aL1 = pulse(ta, 19.2, 24.7, 0.4, 0.5); aL2 = pulse(ta, 31.9, 36.3, 0.4, 0.5); L1 = L2 = None
+        aL1 = pulse(ta, 19.0, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
+        aL0 = pulse(ta, 3.3, 6.7, 0.7, 0.5)                                                              # "the court is so packed you can barely get through" 3,6-6,2
+        if aL0 > 0: L0 = self.gedraenge_lupe(t, aL0)
         if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.2, 24.7))
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 31.9, 36.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
-        hell_ = Wt.bild(cam, t, dk=dk, vk=vk, sold=hell)
+        na = KG.nah_anteil(cam, self.mq, 75.0, 170.0) if 20.0 < ta < 42.0 else 0.0                       # aus seinen Augen: die Menge vor ihm als Figuren (weich ueber die Entfernung)
+        hell_ = Wt.bild(cam, t, dk=dk, vk=vk, sold=hell, menge=self.m_vorn if na > 0 else None, menge_a=na)
         if hell > 0 and ta > 60: hell_(max(dk, hell)); R.draw(self.m_rm, emis=hell, alpha=min(1.0, hell))
         hell_(dk)
         a = pulse(ta, 16.4, 25.2, 0.8, 0.8); R.line(self.l_kp, BERN, 2.6, a, emis=2.2, depth="vorn", vor=0.02)
@@ -150,8 +205,11 @@ class Szene:
         o.text((98, 986), "MONDAY MORNING  ·  PASSOVER WEEK, AROUND AD 30", "Inter-Medium.otf", 20, TEXT, pulse(ta, 1.3, 6.2, 0.6, 0.5), "l", 2.0)
         o.tag((15, 0, 100), "THE TEMPLE", pulse(ta, 1.8, 6.2, 0.5, 0.5), dx=-90, dy=-110, size=26)
         kk = (kp[0], kp[1], kp[2] + 2.0)
-        if L1 is not None: KG.lupe(o, L1, (1500, 610), 185, o.cam.px(kk), aL1, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u")
-        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "armed, on the colonnade roofs" if ta >= 33.2 else None, seite="u")
+        if L0 is not None: KG.lupe(o, L0, (470, 560), 205, o.cam.px((self.gd[0], self.gd[1], HOF + 1.0)), 1.0, AMBER, "THE OUTER COURT", "packed with pilgrims", seite="u", ein=aL0)
+        if L1 is not None:                                                                                 # die Lupe steht NEBEN ihm (folgt dem Anker), nie auf ihm
+            q = o.cam.px(kk); mx = float(np.clip(q[0] + 430, 300, 1640)); my = float(np.clip(q[1] + 40, 300, 700))
+            KG.lupe(o, L1, (mx, my), 185, q, 1.0, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u", ein=aL1)
+        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), 1.0, RED, "ROMAN SOLDIERS", "armed, on the colonnade roofs" if ta >= 33.2 else None, seite="u", ein=aL2)
         a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 912, 700, 1024), 0.85 * a); o.text((96, 928), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
         o.text((98, 978), "worn only at the great festivals", "Inter-Medium.otf", 21, TEXT, a, "l", 0.8, shadow=False)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", pulse(ta, 44.5, 53.6, 0.4, 0.5), dx=-110, dy=-70, size=30, fill=RED, sub="Roman garrison")
