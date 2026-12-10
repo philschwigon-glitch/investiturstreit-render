@@ -53,3 +53,10 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
   `S.volk` = Orte der Menge (13 000). Rauch blendet aus, wenn die Kamera nah ueber dem Altar steht (sonst riesige Schleier im Bild).
 - `code/prep_karte.py` -> `data/karte-levante.json` (Natural Earth, zugeschnitten; keine heutigen Stauseen). Bilder in `bilder/`.
 - Kamera nicht naeher als ~60 m an Figuren (sonst sieht man die Kloetze); nicht in/unter Hallendaecher geraten (Standbild pruefen).
+- Rendern auf Vast: `werkzeug/vast-miete.sh ANGEBOT URL(vast-lauf.sh am festen Commit) '{"SZENEN":"k01_montag:87.4","TEILE":"8","ZIEL":"vast-kaiphas","CRF":"19"}' LABEL 30 600`.
+  `vast-lauf.sh` rendert jede Szene in TEILE Stuecken zugleich und schiebt JEDES STUECK EINZELN (`<szene>.NN.mp4`) auf den Branch ZIEL;
+  hier mit `ffmpeg -f concat -c copy` zusammensetzen, Ton mit `-ss A0 -t DUR` darunter. Lehre vom 10.12.: Rendern dauerte nur ~2 min, aber
+  das Hochladen EINER grossen Datei (178 MB) blieb zweimal stumm haengen (GitHub nimmt nichts > 100 MB) – sah aus wie ein Haenger beim Rendern.
+  Fortschritt steht alle 20 s im Protokoll (`werkzeug/vast-protokoll.sh ID`). Maschine nach dem Lauf loeschen. Eine Maschine, die nach
+  ~6 min noch kein „apt rc“ zeigt, loeschen und eine andere mieten. Angebote: POST /api/v0/bundles/ (Filter ohne "q"-Huelle).
+- Musterminute: `ausgabe/muster/k01_montag_mit_ton.mp4` (1080p, mit Sprecher) – wartet auf Freigabe des Nutzers. Nur am Kontaktbogen geprueft.
