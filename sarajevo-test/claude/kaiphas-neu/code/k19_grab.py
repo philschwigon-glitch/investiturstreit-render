@@ -1,10 +1,10 @@
-"""k19 – Freitag, 15 Uhr bis zur Nacht vor dem Sonntag: die Grablegung (23:21,5–24:25,8). Sechs Stunden hat es gedauert; drei bleiben bis
+"""k19 – Freitag, 15 Uhr bis zur Nacht vor dem Sonntag: die Grablegung (23:21,7–24:24,75). Sechs Stunden hat es gedauert; drei bleiben bis
 Sonnenuntergang, danach darf niemand mehr begraben werden. Joseph von Arimathaea, selbst Mitglied des Hohen Rats, geht zurueck zum Palast und
 bittet Pilatus um den Leichnam (Mk 15,42-45: Pilatus laesst den Hauptmann bestaetigen, dass er tot ist). Wenige Schritte vom Kreuz, im Garten am
 Rand des Steinbruchs, ein neues Felsengrab (Joh 19,41). Sie legen ihn hinein, der Stein rollt vor den Eingang; zwei der Frauen sehen, wo (Mk 15,47).
 Sechs Uhr, Sonnenuntergang – der Sabbat, die Stadt steht still. Kaiphas hat es geschafft: kein Aufstand, keine Legionen (Joh 11,50).
 ANFANG: exakt K_18_19 = (GOLGATHA, Gelaende + 3; 150 m, az 200, el 32, fov 36), Nachmittag, Sonne tief im Westen (sonne(A0)), keine Blende.
-ENDE:   exakt K_19_20 = (Grab = GOLGATHA + (-40, +16), Gelaende + 2; 70 m, az 250, el 24, fov 36), Nacht vor dem Sonntag (Mond im Westen),
+ENDE:   exakt K_19_20 = (Grab = GOLGATHA + (-40, +16), Gelaende + 2; 70 m, az 250, el 24, fov 36), Nacht kurz vor der Daemmerung (Sonne (100, -9) wie k20, Mond tief im Westen),
         der Stein steht vor dem Eingang, keine Blende. Das Grab (Portal, Rollstein, Rinne) baut class Grab – k20 kann sie von hier nehmen.
 WUERDE: die Abnahme wird nicht gezeigt (die Kamera ist waehrenddessen am Palast); der Leichnam ist eine in Leinen gehuellte Gestalt auf einer
         Bahre; die Kreuze stehen nur klein im Bild.
@@ -29,21 +29,26 @@ import innen
 import k_gemein as KG
 import k15_urteil as K15            # pilatus(), soldat()
 import k07_abend as K7              # _raum(): Zimmer des Kaiphas
+import k17_golgatha as K17          # _kreuze(): dieselben Kreuze wie k17
 
-A0, A1 = 1401.5, 1465.8      # TONSPUR (quellen/wortzeiten-900-1777s.json): "It took six hours" 1401,9 – "…stayed shut this year too" 1465,6
+A0, A1 = 1401.7, 1464.75     # TONSPUR (quellen/wortzeiten-900-1777s.json): "It took six hours" 1401,9 – "…stayed shut this year too"; = Ende k18 / Anfang k20
 BERN = (1.0, 0.72, 0.27); HELL = (1.0, 0.88, 0.62); FELS = np.array([0.72, 0.67, 0.57]); LEINEN = (0.93, 0.91, 0.84)
 GX, GY = stadt.GOLGATHA; TX, TY = GX - 40.0, GY + 16.0; FA, TW = 0.35, 0.30          # Fels und Grab wie stadt.golgatha()
-NACHT_HELL = 2.1                                                                      # die Nacht im Bild aufgehellt (Mondlicht), wie k09/k10
+NACHT_HELL = 2.1                                                                      # die Sabbatnacht im Bild aufgehellt; am Schluss wieder 1.0 (wie k20)
+SONNE_A, SONNE_E = (238.0, 38.0), (100.0, -9.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
 
-# Tagesbruchteil (0.25 Aufgang, 0.5 Mittag, 0.75 Untergang): Freitag Nachmittag – Untergang 1447 – Sabbat (Nacht, Tag, Nacht) – vor dem Sonntagmorgen
-U_KEYS = [(A0, 0.688), (1431.0, 0.705), (1443.0, 0.728), (1445.5, 0.7385), (1447.0, 0.7475), (1448.6, 0.757), (1450.6, 0.776), (1452.6, 0.90), (1455.4, 1.25),
-          (1459.4, 1.75), (1461.4, 1.86), (A1, 2.20)]
-def tag_u(ta):
-    T = [k[0] for k in U_KEYS]; V = [k[1] for k in U_KEYS]; b = 0.5 * float(np.clip(min(ta - A0, A1 - ta) / 0.5, 0, 1))
-    return float(np.mean(np.interp(np.linspace(ta - b, ta + b, 9), T, V)))
+# Freitag: (Zeit, az, el) von 3 PM bis nach dem Untergang (1447,0); dann der Sabbat als Tagesbruchteil u (KG.sonnenstand); am Schluss weich auf SONNE_E
+S_KEYS = [(A0, 238.0, 38.0), (1431.0, 247.0, 27.0), (1440.0, 255.5, 16.5), (1443.5, 260.5, 10.0), (1445.5, 265.0, 4.6), (1447.0, 269.0, 0.6), (1448.6, 273.0, -4.0), (1450.6, 279.4, -9.4)]
+U_KEYS = [(1450.6, 0.776), (1452.6, 0.90), (1455.4, 1.25), (1459.4, 1.75), (1461.2, 1.86)]
 def sonne(ta):
-    """Sonnenstand (az, el). Anfang (247.7, 22) = tiefe warme Sonne im Westen; Ende (72, -18): Nacht, Mond bei az 252, 18 Grad hoch."""
-    return KG.sonnenstand(tag_u(ta))
+    """Sonnenstand (az, el). Anfang (238, 38) = 3 PM wie k18; Untergang im Westen bei 1447,0; Sabbat = ein Tageslauf; Ende (100, -9) wie k20:
+    Nacht kurz vor der Daemmerung, der Vollmond (gegenueber der Sonne) tief im Westen (az 280, 9 Grad hoch)."""
+    def roh(x):
+        if x <= 1450.6: return np.array([np.interp(x, [k[0] for k in S_KEYS], [k[i] for k in S_KEYS]) for i in (1, 2)])
+        if x <= 1461.2: return np.array(KG.sonnenstand(float(np.interp(x, [k[0] for k in U_KEYS], [k[1] for k in U_KEYS])))) - np.array([360.0, 0.0])
+        a = np.array(KG.sonnenstand(1.86)) - np.array([360.0, 0.0]); u = ease(ramp(x, 1461.2, A1)); return a + (np.array([SONNE_E[0] + 360.0, SONNE_E[1]]) - a) * u
+    b = 0.5 * float(np.clip(min(ta - A0, A1 - ta) / 0.5, 0, 1)); v = np.mean([roh(x) for x in np.linspace(ta - b, ta + b, 7)], axis=0)
+    return float(v[0]), float(v[1])
 
 T_MUT, T_GEHT, T_PAL, T_FREI, T_ZUR = 1414.6, 1419.5, 1423.0, 1429.2, 1430.4
 T_ZUG = 1431.2                 # der Zug zum Grab ist unterwegs
@@ -58,24 +63,22 @@ class Grab:
     """Das Felsengrab am Rand des Steinbruchs fuer die Nahsicht (k19, k20): Portal vor der Oeffnung des Stadtmodells, Rinne, Felsbank (ueberdeckt
     den im Modell liegenden Stein) und der Rollstein als eigenes Netz. Oertliche Koordinaten: x' aus der Felswand heraus (Wand bei x' = 0),
     y' entlang der Wand, Eingang bei y' = 0.  g = Grab(R, G); R.draw(g.m_bau); R.draw(g.m_stein, M=g.M(g.Y_ZU))   (Y_AUF = offen)."""
-    Y_AUF, Y_ZU, RS, XS = -1.95, -0.16, 0.95, 0.46
+    Y_AUF, Y_ZU, RS, XS = -1.85, 0.0, 0.80, 0.40                                         # wie k20.stein_ort() / k20.rollstein()
     def __init__(self, R, G):
         self.T = T = stadt.Rahmen((TX, TY), TW); self.zg = zg = float(G.h(TX, TY)); g = Geo()
         K = lambda x0, y0, z0, x1, y1, z1, col: T.kiste(g, x0, y0, zg + z0, x1, y1, zg + z1, col)
-        K(0.0, -0.56, 0.0, 0.24, 0.56, 1.60, (0.045, 0.04, 0.04))                                         # die Oeffnung (dunkel)
-        K(-0.2, -0.82, -0.3, 0.30, -0.56, 1.62, FELS * 0.90); K(-0.2, 0.56, -0.3, 0.30, 0.82, 1.62, FELS * 0.90); K(-0.2, -0.82, 1.60, 0.30, 0.82, 1.88, FELS * 0.87)   # Gewaende, Sturz
-        K(0.30, -3.2, -0.3, 0.66, 0.62, 0.035, FELS * 0.78)                                               # Rinne des Rollsteins
-        K(0.0, 0.64, -0.3, 1.34, 2.34, 0.47, FELS * 0.93); K(0.1, 0.9, 0.47, 1.0, 2.0, 0.60, FELS * 0.97) # Felsbank
+        K(0.0, -0.55, 0.0, 0.215, 0.55, 1.42, (0.045, 0.04, 0.04))                                        # die Oeffnung (dunkel, etwas hoeher als im Stadtmodell)
+        K(0.22, 0.62, -0.6, 1.42, 2.25, 0.44, FELS * 0.93); K(0.3, 0.8, 0.44, 1.1, 2.0, 0.60, FELS * 0.98) # Felsstufe wie k20 (ueberdeckt die liegende Scheibe)
         self.m_bau = R.mesh(g)
-        s = Geo(); r = self.RS; s.revolve([(1e-3, -0.13), (r - 0.06, -0.13), (r, -0.07), (r, 0.07), (r - 0.06, 0.13), (1e-3, 0.13)], 30, tuple(FELS * 1.04))
+        s = Geo(); r = self.RS; d = 0.30; s.revolve([(1e-3, -d / 2), (r * 0.94, -d / 2), (r, -d / 2 + 0.05), (r, d / 2 - 0.05), (r * 0.94, d / 2), (1e-3, d / 2)], 28, tuple(FELS * 1.04))
         rg = np.random.default_rng(8)
-        for k in range(9):                                                                                 # Meisselspuren (zeigen das Rollen)
-            a = rg.uniform(0, 6.28); d = rg.uniform(0.25, 0.8); c = (d * math.cos(a), d * math.sin(a))
-            innen.rbox(s, (c[0] - 0.07, c[1] - 0.035, 0.120), (c[0] + 0.07, c[1] + 0.035, 0.142), tuple(FELS * rg.uniform(0.70, 0.85)), 0.008)
+        for k in range(9):                                                                                 # flache Meisselspuren (zeigen das Rollen; aus der Ferne unsichtbar)
+            a = rg.uniform(0, 6.28); dd = rg.uniform(0.2, 0.62); c = (dd * math.cos(a), dd * math.sin(a))
+            innen.rbox(s, (c[0] - 0.06, c[1] - 0.03, d / 2 - 0.004), (c[0] + 0.06, c[1] + 0.03, d / 2 + 0.008), tuple(FELS * rg.uniform(0.80, 0.90)), 0.004)
         s2 = Geo(); innen.add(s2, s, innen.ry(math.pi / 2)); self.m_stein = R.mesh(s2)
     def P(self, x, y): return tuple(float(v) for v in self.T.P(x, y))
     def M(self, y):
-        wx, wy = self.T.P(self.XS, y); return innen.place(wx, wy, self.zg + 0.035 + self.RS, TW) @ innen.rx(-(y - self.Y_AUF) / self.RS)
+        wx, wy = self.T.P(self.XS, y); return innen.place(wx, wy, self.zg + self.RS, TW) @ innen.rx(-(y - self.Y_AUF) / self.RS)
     def lokal(self, x, y):
         dx, dy = x - TX, y - TY; c, s = math.cos(TW), math.sin(TW); return dx * c + dy * s, -dx * s + dy * c
 
@@ -98,18 +101,6 @@ def bahre():
     innen.add(g, Geo().sphere((0, 0, 0), 1.0, LEINEN, 0.0, 12, 8), innen.tr(-0.86, 0, 0.985) @ innen.sc(0.07, 0.11, 0.10))
     for x in (-0.45, 0.10, 0.52): innen.limb(g, (x, -0.19, 0.955 + 0.02 * (x > 0)), (x, 0.19, 0.955 + 0.02 * (x > 0)), 0.172 if x > -0.2 else 0.150, 0.172 if x > -0.2 else 0.150, (0.86, 0.83, 0.75), 14)   # Binden
     return g
-
-def kreuz():
-    """T-Kreuz, Pfahl im Ursprung, Balken laengs y (der Mann schaut nach +x)."""
-    g = Geo(); h = (0.30, 0.22, 0.15)
-    innen.rbox(g, (-0.08, -0.08, -0.3), (0.08, 0.08, 2.72), h, 0.01); innen.rbox(g, (-0.07, -1.0, 2.10), (0.07, 1.0, 2.26), tuple(c * 0.92 for c in h), 0.01)
-    return g
-
-def am_kreuz():
-    f = innen.figur(h=1.72, coat=(0.66, 0.52, 0.42), legs=(0.80, 0.76, 0.68), collar=False, hair=(0.17, 0.13, 0.10), style="lang", shoes=(0.66, 0.52, 0.42),
-                    reach=((0.02, 0.86, 1.60), (0.02, -0.86, 1.60)), nod=0.5)
-    return f
-
 
 class Szene:
     name = "k19"; DUR = A1 - A0; out = "k19_grab.mp4"
@@ -141,7 +132,7 @@ class Szene:
         self.s_tuer = float(s[int(np.argmax(lx < 0.30))]); self.L_bahre = float(s[-1])
         self.w_jos = W_([P(2.4, -22.0), P(2.3, -11.0), P(2.3, -2.4), P(2.0, 1.0), P(1.9, 2.9)]); self.L_jos = float(np.sum(np.linalg.norm(np.diff(self.w_jos, axis=0), axis=1)))
         self.w_aus = [W_([P(0.3, 0.0), P(1.2, 0.3), P(2.2, 1.6), P(2.7, 3.6)]), W_([P(0.3, 0.0), P(1.1, 0.5), P(1.5, 2.0), P(1.5, 3.9)])]
-        self.w_helf = [W_([P(2.5, -24.0), P(2.3, -12.0), P(1.9, -5.6), P(0.46, -3.45 + self.gr.Y_AUF + 1.95)]), W_([P(2.5, -24.0), P(2.6, -12.0), P(2.3, -6.0), P(1.02, -3.55)])]
+        self.w_helf = [W_([P(2.5, -24.0), P(2.3, -12.0), P(1.9, -5.6), P(0.40, -3.15)]), W_([P(2.5, -24.0), P(2.6, -12.0), P(2.3, -6.0), P(0.96, -3.25)])]
         self.w_frau = W_([P(5.3, -24.0), P(5.6, -13.0), P(5.4, -3.0), P(5.0, 2.4), P(4.95, 3.7)]); self.L_frau = float(np.sum(np.linalg.norm(np.diff(self.w_frau, axis=0), axis=1)))
         self.sitz = [P(4.2, 3.6), P(4.2, 2.3)]
         self.l_nah = self.R.lines(np.array(KG.bogen((*self.RF.P(-3.5, 0.5), self.zf + 1.0), (*P(1.5, -0.8), self.zg + 1.0), 3.0, 40)))
@@ -177,22 +168,24 @@ class Szene:
         self.g_schieb = G_(lambda ph: mann(4, ph, reach=((0.44, 0.17, 1.06), (0.44, -0.17, 1.20)), lean=0.22), mann(4, None, arms=((0.05, 0.3), (0.05, 0.3))))
         self.g_frau = G_(lambda ph: KG.pilger_figur(1, walk=ph, frau=True), KG.pilger_figur(1, frau=True))
         self.m_sitz = [M(KG.pilger_figur(1, frau=True, sitz=0.47, nod=0.05)), M(KG.pilger_figur(4, frau=True, sitz=0.47, nod=0.10, lean=0.16))]
-        self.m_bahre = M(bahre()); self.m_leib = M(am_kreuz())
+        self.m_bahre = M(bahre())
         self.m_jos_bitte = M(joseph(None, reach=((0.36, 0.20, 1.02), (0.36, -0.20, 1.02)), nod=0.12)); self.m_jos_dank = M(joseph(None, arms=((0.25, 0.9), (0.25, 0.9)), nod=0.38, lean=0.16))
         self.m_pil = [M(K15.pilatus(None)), M(K15.pilatus(None, turn=-0.85, reach=(None, (0.30, -0.36, 1.16)))), M(K15.pilatus(None, reach=(None, (0.46, -0.10, 1.34)), nod=0.06))]
         def hauptmann(**kw):
             g = K15.soldat(None, waffen=False, **kw); hd = np.asarray(g.head); hr = g.hr                   # Helmbusch quer (Centurio)
             for a in np.linspace(-1.0, 1.0, 9): innen.limb(g, (hd[0] - hr * 0.08, hd[1] + a * hr * 0.95, hd[2] + hr * 1.15), (hd[0] - hr * 0.08, hd[1] + a * hr * 1.25, hd[2] + hr * (1.75 - 0.45 * a * a)), 0.03, 0.012, (0.74, 0.14, 0.10), 6)
             return g
-        self.m_cent = [M(hauptmann(reach=((0.10, 0.28, 0.95), (0.10, -0.28, 0.95)))), M(hauptmann(reach=((0.10, 0.28, 0.95), (0.20, 0.02, 1.36)), nod=0.14))]
+        self.m_cent = [M(hauptmann(reach=((0.10, 0.28, 0.95), (0.10, -0.28, 0.95)))), M(hauptmann(reach=((0.10, 0.28, 0.95), (0.20, 0.02, 1.36))))]
         self.m_kai = M(KG.kaiphas_figur(nod=0.02, arms=((0.45, 1.25), (0.45, 1.25))))
 
     def _kulisse(self):
         R = self.R; g = Geo(); RF = self.RF; zr = self.zr; r = np.random.default_rng(19)
-        self.kreuze = [(*RF.P(dx, 0.1), zr, FA + math.pi / 2) for dx in (-1.75, 0.0, 1.75)]
-        for i, (x, y, z, a) in enumerate(self.kreuze):
-            innen.put(g, kreuz(), x, y, z, a)
-            if i == 1: innen.put(g, Geo(), x, y, z, a); t_ = Geo(); innen.rbox(t_, (0.075, -0.22, 2.36), (0.10, 0.22, 2.60), (0.84, 0.80, 0.70), 0.006); innen.put(g, t_, x, y, z, a)     # die Tafel
+        gp, gb = K17._kreuze(); self.m_pf = R.mesh(gp); self.m_kr = R.mesh(gb); self.M_kr = innen.place(GX, GY, zr, FA)     # dieselben Kreuze wie k17
+        gl = Geo(); holz = (0.30, 0.22, 0.15)                                                             # dieselben Balken ohne die Gestalten (nach der Abnahme)
+        for i, x in enumerate((-2.15, 0.0, 2.15)):
+            gl.box((x - 0.86, -0.075, 2.42 - 0.075), (x + 0.86, 0.075, 2.42 + 0.075), holz)
+            if i == 1: gl.box((x - 0.27, -0.115, 2.70), (x + 0.27, -0.085, 2.92), (0.80, 0.74, 0.60))
+        self.m_kr_leer = R.mesh(gl)
         for (dx, dy, a) in ((1.5, 5.6, 1.9), (-2.8, 5.9, 1.6)):                                            # zwei Wachen am Fuss des Felsens
             x, y = RF.P(dx, dy); innen.put(g, K15.soldat(None), x, y, self.h(x, y), FA + a)
         J0 = np.array(self.J0); self.leute = []
@@ -227,23 +220,23 @@ class Szene:
                      (1433.0, (mx + 2, my, zg + 3, 118, 262, 34, 36)), (1436.6, (*P(3.0, -3.5), zg + 1.5, 54, 257, 25, 36)),
                      (1439.4, (*P(1.4, -0.9), zg + 1.15, 24.5, 251, 14.5, 36)), (1442.8, (*P(1.4, -0.7), zg + 1.15, 23.5, 249, 14, 36)),
                      (1444.6, (*P(2.6, 1.2), zg + 1.1, 25.5, 262, 13, 36)), (1447.0, (*P(0.0, 0.0), zg + 5, 62, 268, 4.5, 36)), (1448.2, (*P(0.0, 0.0), zg + 6, 80, 268, 5.5, 36)),
-                     (1450.6, (-300, -200, 40, 1500, 263, 20, 36)), (1459.6, (-300, -200, 40, 1580, 255, 21, 36)), (1462.2, (-470, -40, 45, 760, 252, 24, 36)),
-                     (1464.4, (TX, TY, zg + 2, 170, 250.5, 24, 36)), (A1, self.K_19_20)]
+                     (1450.6, (-300, -200, 40, 1500, 263, 20, 36)), (1458.4, (-300, -200, 40, 1580, 255, 21, 36)), (1461.2, (-470, -40, 45, 760, 252, 24, 36)),
+                     (1463.0, (TX, TY, zg + 2, 190, 250.5, 24, 36)), (A1, self.K_19_20)]
 
     def kamera(self, ta): return KG.fahrt(self.keys, ta)
 
     # -------------------------------------------------------------------------------------------- Zeichnen
     def tagfaktor(self):
-        return 1.0 + (NACHT_HELL - 1.0) * float(self.R.himmel.get("nacht", 0.0))
+        return 1.0 + (self.nh - 1.0) * float(self.R.himmel.get("nacht", 0.0))
 
     def welt(self, cam, ta, t, lupe=False, **kw):
-        leer = ramp(ta, 1438.0, 1448.5); orig = KG.licht_misch
+        leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; self.nh = nh = 1.0 + (NACHT_HELL - 1.0) * (1.0 - ramp(ta, 1460.6, A1 - 0.3))
         def lm(R, nacht, sonne=None):
-            orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (NACHT_HELL - 1.0) * float(R.himmel["nacht"])
+            orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
             for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f for v in R.env[k])
         KG.licht_misch = lm
         try:
-            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=leer < 0.999, leer=leer, wege=(1.0 - ramp(ta, 1436.0, 1447.0)) if ta < 1447.0 else False, kaiphas=False, himmel_=True,
+            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=(1.0 - ramp(ta, 1436.0, 1447.0)) if ta < 1447.0 else False, kaiphas=ta > 1461.0, himmel_=True,
                                sold=0.0 if lupe else 0.55 * pulse(ta, 1453.3, 1457.2, 0.5, 0.9), **kw)
         finally: KG.licht_misch = orig
         return hell
@@ -273,7 +266,7 @@ class Szene:
                 L = float(np.sum(np.linalg.norm(np.diff(Wg, axis=0), axis=1))); s2 = float(np.clip(L - 1.35 * (T_E + 0.6 + 0.5 * k - ta), 0.0, L)); dy = (gr.Y_ZU - gr.Y_AUF) * ramp(ta, T_ROLL0, T_ROLL1)
                 if s2 < L - 1e-3: q, a = KG.auf_weg(Wg, s2); A.append(("g", self.g_schieb if False else self.g_mann[1 - k], q[0], q[1], bz(*q), a, s2, False)) if s2 > 0.05 else None
                 else:
-                    q = gr.P(0.46 + 0.56 * k, -3.45 - 0.10 * k + dy); a = TW + math.pi / 2 + 0.16 * k; drueckt = ta > T_ROLL0 - 0.7
+                    q = gr.P(0.40 + 0.56 * k, -3.15 - 0.10 * k + dy); a = TW + math.pi / 2 + 0.16 * k; drueckt = ta > T_ROLL0 - 0.7
                     if drueckt: A.append(("g", self.g_schieb, q[0], q[1], bz(*q), a, dy + 0.35 * k, False))
                     else: A.append(("g", self.g_mann[1 - k], q[0], q[1], bz(*q), a, 0.0, True))
             for k in range(2):                                                                              # die zwei Frauen folgen und setzen sich
@@ -295,8 +288,7 @@ class Szene:
                 if art == "g": m.draw(x, y, z, a, s, stehend=steht)
                 else: R.draw(m, M=P(x, y, z, a))
             R.draw(self.m_kul)
-            for i, (x, y, z, a) in enumerate(self.kreuze):
-                if (i == 1 and ta < T_FREI - 0.2) or (i != 1 and ta < 1437.5): R.draw(self.m_leib, M=P(x + 0.10 * math.cos(a), y + 0.10 * math.sin(a), z + 0.42, a))
+            R.draw(self.m_pf, M=self.M_kr); R.draw(self.m_kr if ta < T_FREI + 0.6 else self.m_kr_leer, M=self.M_kr)          # Abnahme nicht gezeigt (Kamera am Palast)
             yS = self.gr.Y_AUF + (self.gr.Y_ZU - self.gr.Y_AUF) * ramp(ta, T_ROLL0, T_ROLL1); R.draw(self.gr.m_stein, M=self.gr.M(yS))
         hell(1.0)
 
@@ -311,8 +303,8 @@ class Szene:
             d = float(np.linalg.norm(cam.eye - np.array(mk))); gr = float(np.clip(d / 150.0, 0.4, 4.0)) * float(np.clip((d - 50.0) / 40.0, 0, 1))
             if gr > 0.01:
                 q = (mk[0], mk[1], mk[2] + 3.0); R.ctx.depth_func = "1"; self.p_m.draw([q], 0.9 * gr, HELL, emis=0.8, alpha=0.5); R.ctx.depth_func = "<"; self.p_m.draw([q], 0.9 * gr, HELL, emis=1.1)
-        self.W.schluss(cam, t, 0.25)
-        return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
+        u = ramp(ta, A0, A0 + 3.0); self.W.schluss(cam, t, 0.42 - 0.10 * ramp(ta, A0, 1447.0))                                   # Anfang wie k18, Ende wie k20
+        return R.end(None, bloom=0.5, thr=1.0 - 0.05 * u, vig=0.35 + 0.01 * u)
 
     def lupe_welt(self, lc, ta, t):
         def extra(hell): self.figuren(ta, hell, 1.2, None)
@@ -365,7 +357,7 @@ class Szene:
         LJ = self.lupe_joseph(ta, t) if aJ > 0 else None; LP = self.saalbild(ta) if aP > 0 else None; LG = self.lupe_grab(ta, t) if aG > 0 else None; LK = self.zimmerbild(ta) if aK > 0 else None
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta, (LJ, aJ), (LP, aP), (LG, aG), (LK, aK))
         tag = 5 if ta < 1447.6 else 6 if ta < 1460.2 else 7
-        zus = "3 P.M." if ta < 1445.3 else "6 P.M.  ·  SUNSET" if ta < 1449.6 else "SABBATH" if ta < 1460.2 else "BEFORE DAWN"
+        zus = "3 PM" if ta < 1445.3 else "6 PM  ·  SUNSET" if ta < 1449.6 else "SABBATH" if ta < 1460.2 else "BEFORE DAWN"
         KG.uhr(o, tag, 1.0, zusatz=zus)
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
@@ -423,7 +415,7 @@ class Szene:
         if aq > 0:
             xq, yq, w_, h_ = 96, 800, 900, 92; o.plate((xq, yq, xq + w_, yq + h_), 0.9 * aq)
             o.text((xq + 28, yq + 16), "“ONE MAN … AND NOT THE WHOLE NATION”", "Inter-Bold.otf", 34, TEXT, aq, "l", 1.5, shadow=False); o.text((xq + 30, yq + 62), "JOHN 11:50", "Inter-Medium.otf", 16, TEXT_DIM, aq, "l", 2.0, shadow=False)
-        KG.tafel(o, "PASSOVER, AROUND AD 30", "no uprising", pulse(ta, 1462.3, 1465.3, 0.4, 0.6), breite=520)
+        KG.tafel(o, "PASSOVER, AROUND AD 30", "no uprising", pulse(ta, 1462.1, 1464.45, 0.4, 0.5), breite=520)
         KG.quelle(o, "MARK 15:42–47  ·  JOHN 19:38–42", pulse(ta, 1431.5, 1445.0, 0.5, 0.4))
 
 

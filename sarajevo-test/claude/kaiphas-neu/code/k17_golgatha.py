@@ -33,7 +33,7 @@ HEBR = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
 def K_16_17(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 120.0, 215.0, 30.0, 36.0)      # Schlusskamera von k16 (vereinbart)
-def K_17_18(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 520.0, 96.0, 30.0, 36.0)       # Schluss: von Westen ueber Golgatha und die Stadt zum Tempel
+def K_17_18(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 520.0, 96.0, 26.0, 36.0)       # Schluss: von Westen ueber Golgatha und die Stadt zum Tempel
 
 
 def _kreuze():
@@ -143,21 +143,21 @@ class Szene:
         o.text((px(35.68, 32.74)[0], px(35.68, 32.74)[1] - 10), "SEA OF GALILEE", "Inter-Medium.otf", 20, TEXT_DIM, a, "l", 1.5)
         am = a * ramp(ta, 1313.7, 1314.2); o.dot(m, 9, KG.BLAU_T, am); o.dot(m, 17, KG.BLAU_T, 0.0 if am <= 0 else 0.001, outline=KG.BLAU_T) if False else None
         o.text((m[0] - 20, m[1] - 20), "MAGDALA", "Inter-Bold.otf", 34, KG.BLAU_T, am, "r", 1.5); o.text((m[0] - 20, m[1] + 22), "fishing town on the lake", "Inter-Medium.otf", 20, TEXT, am * ramp(ta, 1314.9, 1315.3), "r", 0.8)
-        L = np.array([px(*q) for q in ((35.516, 32.825), (35.53, 32.70), (35.57, 32.50), (35.56, 32.20), (35.52, 31.95), (35.45, 31.86), (35.235, 31.778))])
+        L = np.array([px(*q) for q in ((35.516, 32.825), (35.49, 32.775), (35.50, 32.70), (35.545, 32.62), (35.565, 32.50), (35.56, 32.20), (35.53, 31.95), (35.46, 31.86), (35.235, 31.778))])
         KG.strich(o, KG.glatt(L, 3), ease(ramp(ta, 1314.4, 1316.2)), KG.BLAU_T, 3.0, a * 0.9, luecke=7.0)
         o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, a * 0.8, "l", 1.5)
 
     def frame(self, t):
         R = self.R; Wt = self.W; G = self.G; ta = A0 + t; cam = self.kamera(ta); son = self.sonne(ta)
-        dunkel = ease(ramp(ta, 1329.9, 1333.4)); dk = 1.0 - 0.66 * dunkel                                           # Mittag: "darkness falls over the land" – duesteres Grau, kein Schwarz
+        dunkel = ease(ramp(ta, 1329.9, 1333.4)); dk = 1.0 - 0.60 * dunkel                                           # Mittag: "darkness falls over the land" – duesteres Grau, kein Schwarz
         Sp = self.spoetter(ta)
         # ---- Lupen (schauen von den Kreuzen weg): die Spoetter am Strassenrand 1295,6–1301,6 · die Frauen 1306,6–1323,2
         aL1 = pulse(ta, 1295.6, 1301.7, 0.7, 0.6); aL2 = pulse(ta, 1306.6, 1323.3, 0.8, 0.7); L = None
         if aL1 > 0:
-            az = 90.0 - math.degrees(self.sp_blick) + 180.0                                                          # vom Felsen her auf ihre Gesichter
-            lc = KG.lupencam(self.sp_m, az + 14.0 - 6.0 * ramp(ta, 1295.6, 1301.7), 7.0, 10.5, 1.15, 28.0)
+            az = 90.0 - math.degrees(self.sp_blick) + 90.0                                                           # von der Seite (Sonnenseite): man sieht, wohin sie zeigen – der Felsen bleibt ausserhalb
+            lc = KG.lupencam(self.sp_m, az + 4.0 - 8.0 * ramp(ta, 1295.6, 1301.7), 7.0, 10.5, 1.15, 28.0)
             def ex(hell):
-                hell(2.3)
+                hell(1.7)
                 for k in range(7): R.draw(self.m_sp[k], M=innen.place(Sp[k][0], Sp[k][1], Sp[k][2], self.sp_blick + (0.12 * math.sin(k * 2.1))))
             L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
         elif aL2 > 0:
@@ -165,7 +165,7 @@ class Szene:
             p = self.fr_m if nah <= 0 else tuple(np.array(self.fr_m) + (np.array(self.fr[0]) - np.array(self.fr_m)) * 0.8 * nah)
             lc = KG.lupencam(p, az - 16.0 + 8.0 * ramp(ta, 1306.6, 1323.3), 6.0, 8.6 - 3.0 * nah, 1.15 + 0.2 * nah, 26.0)
             def ex(hell):
-                hell(2.1)
+                hell(1.5)
                 for k in range(5): R.draw(self.m_fr[k], M=innen.place(self.fr[k][0], self.fr[k][1], self.fr[k][2], self.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[k]))
             L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
         # ---- Hauptbild
@@ -177,7 +177,7 @@ class Szene:
                 e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
                 e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
         KG.licht_misch = misch
-        try: hell = Wt.bild(cam, t, dk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
+        try: hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
         finally: KG.licht_misch = orig
         hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr)
         ak = ease(ramp(ta, 1277.3, 1279.5))                                                                          # "They nail him to the cross": die Umrisse blenden ein, nichts wird gezeigt
@@ -200,7 +200,7 @@ class Szene:
         lb = ak * (1.0 - ease(ramp(ta, 1343.9, 1345.0)))
         if lb > 0:
             d = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); hell(1.0)
-            self.p_bl.draw(np.array([self.kopf]), 0.55 * lb * max(1.0, d / 130.0) ** 0.9, KG.BLAU, emis=0.9 + 0.5 * dunkel); hell(dk)
+            self.p_bl.draw(np.array([self.kopf]), 0.55 * lb * max(1.0, d / 130.0) ** 0.9, KG.BLAU, emis=0.55 + 0.35 * dunkel); hell(dk)
         Wt.schluss(cam, t, 0.42 * dk)
 
         o = Overlay(cam); zt = self.zt
@@ -219,11 +219,11 @@ class Szene:
         a = pulse(ta, 1288.1, 1294.6, 0.35, 0.5)
         for sx, lab in ((-2.15, True), (2.15, False)):
             p = (*self.T.P(sx, 0.0), zt + 2.7)
-            if lab: KG.schild(o, p, "TWO OTHERS", a, dx=-120, dy=-110, size=28, fill=TEXT, sub="Greek: lēstai – bandits, rebels" if ta >= 1290.9 else None)
+            if lab: KG.schild(o, p, "TWO OTHERS", a, dx=-120, dy=-110, size=28, fill=TEXT, )
             else: KG.schild(o, p, "", 0.0)
             q = cam.px(p)
             if q is not None and a > 0: o.dot((q[0], q[1]), 5.0, TEXT, a)
-        KG.quelle(o, "MARK 15:27", a)
+        a = pulse(ta, 1291.0, 1294.7, 0.3, 0.4); KG.tafel(o, "LĒSTAI", "bandits – the word then used for rebels", a, farbe=TEXT); KG.quelle(o, "MARK 15:27", a)
         # ---- die Vorbeigehenden 1295,2–1301,5
         if L is not None and aL1 > 0:
             KG.lupe(o, L, (1480, 650), 250, cam.px(self.sp_m[:2] + (self.sp_m[2] + 1.2,)), col=TEXT, titel="PASSERS-BY", unter="on the road by the quarry", seite="l", ein=aL1)

@@ -81,12 +81,13 @@ class Szene:
         self.m_tb = {gr: [R.mesh(KG.taube(flug=k / 6, gross=gr, col=(0.93, 0.93, 0.91))) for k in range(6)] for gr in (1.0, 2.6)}   # Lupe: echte Groesse; Totale: 2,6-fach, damit man sie sieht
         # ---- Schafe und Rinder (Grundlage: KG.schaf / KG.rind, in Lupe UND grossem Bild dieselben): laufen vor ihm her aus dem Streifen in den Hof
         na = 15; rind = np.arange(na) < 3
-        self.tier = dict(a=np.stack([r.uniform(136.6, 142.2, na), r.uniform(51.3, 52.6, na)], 1), b=np.stack([r.uniform(124.5, 133.5, na), r.uniform(54.5, 61.0, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
-                         d=r.uniform(2.4, 3.4, na), rind=rind, w=r.uniform(0, 6.283, na))
+        self.tier = dict(a=np.stack([r.uniform(133.5, 140.5, na), r.uniform(52.0, 53.3, na)], 1), b=np.stack([r.uniform(124.5, 133.5, na), r.uniform(54.5, 61.0, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
+                         d=r.uniform(2.4, 3.4, na), rind=rind, w=np.where(rind, self.ang + math.pi * r.integers(0, 2, na) + r.normal(0, 0.12, na), r.uniform(0, 6.283, na)))   # Rinder stehen laengs (nicht in die Kunden an den Tischen)
         for _ in range(40):                                                   # Start- und Zielplaetze: keine zwei Tiere ineinander
             for key, dmin in (("a", 1.15), ("b", 1.5)):
                 q = self.tier[key]; dd = q[:, None] - q[None]; L = np.hypot(dd[..., 0], dd[..., 1]) + np.eye(na) * 9; sh = (dd / L[..., None] * np.maximum(0, dmin + 0.5 * (rind[:, None] | rind[None]) - L)[..., None] * 0.5).sum(1)
-                q += sh; q[:, 1] = np.clip(q[:, 1], 51.0 if key == "a" else 54.0, 52.7 if key == "a" else 61.5)
+                q += sh; q[:, 1] = np.clip(q[:, 1], 52.0 if key == "a" else 54.0, 53.4 if key == "a" else 61.5)
+                if key == "a": q[:, 0] = np.clip(q[:, 0], 132.5, 140.6)
         wol = [(0.90, 0.87, 0.79), (0.84, 0.80, 0.70), (0.93, 0.91, 0.85)]; rc = [(0.50, 0.34, 0.22), (0.40, 0.27, 0.18)]
         self.m_schaf = [[R.mesh(KG.schaf(walk=k / 8, wolle=c)) for k in range(8)] + [R.mesh(KG.schaf(wolle=c))] for c in wol]
         self.m_rind = [[R.mesh(KG.rind(walk=k / 8, col=c)) for k in range(8)] + [R.mesh(KG.rind(col=c))] for c in rc]
@@ -191,7 +192,7 @@ class Szene:
         so = np.array([-dj[1], dj[0]]); eyeV = k2(kq - dj * 30 + so * 34, kp[2] + 36.0); self.KV1 = von(eyeV, k2(kq + dj * 24, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
         self.KE = (kp[0], kp[1], kp[2] + 1.25, 6.8, Wt.kp_az - 28 + 360, 6.0, 38.0)                                              # Schlusskamera = Anfang von k07 (mit dem Hauptfaden abgestimmt)
         a_ = math.radians(Wt.kp_az); self.vorn = Wt.menge_um((kp[0] + 14 * math.sin(a_), kp[1] + 14 * math.cos(a_)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
-        self.m_kpn = {}
+        self.m_kpn = {}; self.um_k = Wt.menge_um((kp[0] + 6 * math.sin(a_), kp[1] + 6 * math.cos(a_)), r_nah=30.0, r_frei=0.0, blick=Wt.jp, n_max=260)   # Kaiphas-Lupe von vorn: auch neben und hinter ihm Figuren statt Kloetze
         # Lupe "die Menge um ihn": die stehenden Pilger nah bei ihm als Figuren (dieselben Plaetze wie die Kloetze im grossen Bild), dazu die Herandraengenden (self.menge)
         self.kreis = Wt.menge_um(tuple(self.Jc[:2]), r_nah=15.0, r_frei=3.0, n_max=400)
         self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36)
@@ -382,13 +383,13 @@ class Szene:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             pt = ease(ramp(ta, 485.6, 487.6))                                       # beim Treiben: weiter weg und flacher – er bleibt in der Mitte, Tiere, Haendler und Zuschauer dahinter
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            f = f - np.array([math.cos(self.ang), math.sin(self.ang)]) * 3.0 * pt     # beim Treiben schaut die Lupe voraus: die Fliehenden und die Tiere bleiben im Bild
+            f = f - np.array([math.cos(self.ang), math.sin(self.ang)]) * 3.0 * pt + np.array([math.sin(self.ang), -math.cos(self.ang)]) * 1.8 * pt     # beim Treiben schaut die Lupe voraus: die Fliehenden und die Tiere bleiben im Bild
             L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 6 * pt, LDIST + 4.5 * pt, 0.9 + 0.3 * pt, LFOV), tw, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0:                                                           # erst von vorn-seitlich: man sieht sein Gesicht, er hebt den Kopf (504,5-505,5); dann schwenkt die Lupe ueber seine Schulter – wohin er schaut
             sw = ease(ramp(ta, 505.3, 506.9)); nk = round(nodK / 0.025) * 0.025
             if nk not in self.m_kpn: self.m_kpn[nk] = R.mesh(KG.kaiphas_figur(nod=nk))
             def extraK(hell): hell(2.1 - 0.5 * sw); R.draw(self.m_kpn[nk], M=Wt.kp_M()); hell(1.0)
-            LK = Wt.kaiphas_lupe(tw, seite=58 + 4 * ramp(ta, 501.4, 505.3) + 88 * sw, el=5 + 3 * sw, dist=5.6 + 2.8 * sw, hell=False, extra=extraK)
+            LK = Wt.kaiphas_lupe(tw, seite=58 + 4 * ramp(ta, 501.4, 505.3) + 88 * sw, el=5 + 3 * sw, dist=5.6 + 2.8 * sw, hell=False, extra=extraK, menge=self.um_k)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + SAZ - 8 * ramp(ta, 507.3, 512.3), -4.0, 6.6, 1.15), tw, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)

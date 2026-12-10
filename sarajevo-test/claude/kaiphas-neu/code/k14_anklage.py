@@ -448,7 +448,7 @@ class Szene:
         blase.zeichne(o, cam, pk, "k14_caesar", pulse(ta, 1116.9, 1119.2, 0.2, 0.3) * al, "r", 0.9)
         # Pilatus allein mit der Rechnung (1144,4–1153,8): Gedanken ueber seinem Kopf
         if pp is not None:
-            for t0, t1, sym in ((1146.8, 1147.75, "k14_beutel"), (1147.8, 1148.95, "k14_keule"), (1149.0, 1151.2, "k14_schwert"), (1152.6, 1154.3, "k14_ende")):
+            for t0, t1, sym in ((1146.8, 1147.75, "k14_beutel"), (1147.8, 1148.95, "k14_keule"), (1149.0, 1151.1, "k14_schwert"), (1151.3, 1152.7, "k14_ende")):
                 blase.zeichne(o, cam, pp, sym, pulse(ta, t0, t1, 0.15, 0.2) * al, "l", 1.15, form="gedanke")
 
     # -------------------------------------------------------------------------------------------- Karte des Reichs (1119,0–1145,2)
