@@ -42,8 +42,8 @@ class Szene:
             Rh.kiste(g, 7.9, y - 0.55, zc + 5.6, 8.12, y + 0.55, zc + 7.3, lit, 3.2); Rh.kiste(g, -8.12, y - 0.55, zc + 5.6, -7.9, y + 0.55, zc + 7.3, lit, 3.2)
         self.m_fen = R.mesh(g); self.p_bl = KG.Punkte(Wt, 13)
         r = np.random.default_rng(9); self.dach = np.array([[*Rh.P(-4.5 + 3.0 * (i % 4) + r.uniform(-0.6, 0.6), -3.0 + 3.0 * (i // 4) + r.uniform(-0.6, 0.6)), zc + 10.6] for i in range(12)])
-        tuer = Rh.P(8.6, -2.0); L = [(*Rh.P(3.0, -2.0), zc + 10.6), (*tuer, zc + 10.6), (*tuer, float(G.h(*tuer)) + 2.2)]
-        for (dx, dy) in ((14, 4), (30, 22), (52, 30), (80, 52)): q = (tuer[0] + dx, tuer[1] + dy); L.append((*q, float(G.h(*q)) + 2.2))
+        tuer = Rh.P(8.6, -2.0); L = [(*Rh.P(3.0, -2.0), zc + 10.6), (*tuer, zc + 10.6)]              # Marke bleibt auf Dachhoehe (in der Gasse waere sie verdeckt)
+        for (dx, dy) in ((14, 4), (30, 22), (52, 30), (80, 52)): q = (tuer[0] + dx, tuer[1] + dy); L.append((*q, max(float(G.h(*q)) + 9.5, zc + 9.0)))
         self.jw, self.jw_u = KG.weg(L, 1.5); self.l_jw = R.lines(self.jw)
         # --- Obergemach (eigene kleine Kulisse im Ursprung) ---
         stein = (0.70, 0.64, 0.52)
@@ -250,7 +250,7 @@ class Szene:
         hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 677.0, 681.0) * (0.75 + 0.25 * nacht))
         if ta > 700:                                                                          # zwoelf blaue Marken bleiben, eine loest sich und geht in die Gasse
             u = ease(ramp(ta, 718.2, 722.0)); s = u * self.jw_u[-1]; gz = max(1.0, cam.dist / 170.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
-            self.p_bl.draw(np.concatenate([self.dach, q[None]]), np.array([0.9 * gz] * 12 + [1.5 * gz * (1 - 0.6 * ramp(ta, 721.8, 723.3))]), KG.BLAU, emis=0.45)
+            self.p_bl.draw(np.concatenate([self.dach, q[None]]), np.array([0.9 * gz] * 12 + [2.0 * gz * (1 - 0.6 * ramp(ta, 721.8, 723.3))]), KG.BLAU, emis=0.45)
             R.line(self.l_jw, KG.BLAU, 2.4, 0.8 * (1 - ramp(ta, 721.8, 723.2)), emis=1.8, to=u, frm=max(0.0, u - 0.5), depth="vorn", vor=0.02)
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))
         o = Overlay(cam)

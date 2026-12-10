@@ -132,7 +132,7 @@ class Szene:
         nh = F(149.5, 56.0)[:2]; dn = np.hypot(self.gh[:, 0] - nh[0], self.gh[:, 1] - nh[1]); gy = -(self.gh[:, 0] - SW[0]) * Rs.s + (self.gh[:, 1] - SW[1]) * Rs.c           # Neugier: zum Rand hin
         zug = np.minimum(np.clip(1 - dn / 36.0, 0, 1) * 7.0, np.maximum(gy - 63.6, 0.0) * 1.6); self.g_nah = (nh - self.gh) / np.maximum(dn, 1e-6)[:, None] * zug[:, None]; self.g_nt = 477.2 + dn / 9.0 + r.uniform(0, 1.5, n)
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
-        self.rand = Wt.menge_um(tuple(F(149.0, 68.0)[:2]), r_nah=13.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=110)      # Lupe: die Zuschauer am Rand als Figuren
+        self.rand = Wt.menge_um(tuple(F(157.0, 68.0)[:2]), r_nah=17.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=150)      # Lupe: die Zuschauer am Rand als Figuren
         self.kreis = Wt.menge_um(tuple(self.Jc[:2]), r_nah=14.0, r_frei=3.0, n_max=70)
         # ---- Kaiphas an der Treppenecke: Blick zu Jesus, dann hinauf zu den Soldaten auf der Koenigshalle hinter ihm
         dj = (self.Jc[:2] - np.array(kp[:2])); self.dj = dj = dj / np.linalg.norm(dj); self.az_j = math.degrees(math.atan2(dj[0], dj[1]))
@@ -295,11 +295,11 @@ class Szene:
         # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
         Wt.kp_az = self.az_j; Wt.kp_kopf = (round((-0.05 - 0.45 * ease(ramp(ta, 504.7, 505.7)) + 0.40 * ease(ramp(ta, 513.0, 515.0))) / 0.05) * 0.05, 0.0)
         # Lupen: Jesus an den Tischen (466,8-495,4) · Kaiphas (501,4-507,0) · ein Soldat auf dem Dach (507,3-512,3) · die Menge um ihn (521,6-526,6)
-        aL1 = pulse(ta, 466.8, 495.4, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
+        aL1 = pulse(ta, 469.4, 495.4, 0.5, 0.6); aLK = pulse(ta, 501.4, 507.0, 0.4, 0.4); aL2 = pulse(ta, 507.3, 512.3, 0.4, 0.5); aL3 = pulse(ta, 521.6, 526.6, 0.5, 0.5); L1 = LK = L2 = L3 = None
         if aL1 > 0:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             def extra(hell): hell(1.15); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ + 5 * ramp(ta, 466.8, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=self.rand)
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ + 6 * ramp(ta, 469.4, 495.4), LEL, LDIST, 0.9, LFOV), t, extra=extra, menge=self.rand)
         if aLK > 0: LK = Wt.kaiphas_lupe(t, seite=114 + 36 * ease(ramp(ta, 505.0, 506.8)), el=8 + 2 * ramp(ta, 505.0, 506.8), dist=8.6)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))

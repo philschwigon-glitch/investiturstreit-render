@@ -91,7 +91,7 @@ class Szene:
         R = self.R; wand = (0.78, 0.73, 0.62); stein = (0.66, 0.62, 0.54)
         g = innen.room(11.0, 8.0, 3.7, wall=wand, floor=(0.58, 0.53, 0.45), open_=("s", "e"), pattern=None)
         self.C = C = np.array([5.6, 4.0]); self.seats = []
-        for i, phi in enumerate(list(np.radians(np.linspace(96, 164, 6))) + list(np.radians(np.linspace(196, 264, 6)))):
+        for i, phi in enumerate(list(np.radians(np.linspace(76, 162, 7))) + list(np.radians((198, 213)))):
             x, y = C[0] + 3.75 * math.cos(phi), C[1] + 3.75 * math.sin(phi); self.seats.append((x, y, phi + math.pi))
             b = Geo(); innen.rbox(b, (-0.30, -0.34, 0.0), (0.30, 0.34, 0.44), stein, 0.02); innen.put(g, b, x - 0.12 * math.cos(phi + math.pi), y - 0.12 * math.sin(phi + math.pi), 0.0, phi + math.pi)
         b = Geo(); innen.rbox(b, (-0.36, -0.42, 0.0), (0.36, 0.42, 0.50), (0.50, 0.36, 0.24), 0.02); innen.rbox(b, (-0.36, -0.42, 0.5), (-0.26, 0.42, 1.25), (0.50, 0.36, 0.24), 0.02); innen.put(g, b, 1.55, 4.0, 0.0, 0.0)   # sein Stuhl
@@ -100,7 +100,7 @@ class Szene:
             g.sphere((x, y, 1.60), 0.07, (1.0, 0.72, 0.34), 7.0, 10, 6)
         self.lampen = [((5.6, 4.0, 3.3), 13.0, tuple(c * 0.50 for c in WARM)), ((1.0, 1.0, 1.75), 7.0, tuple(c * 0.55 for c in WARM)), ((1.0, 7.0, 1.75), 7.0, tuple(c * 0.50 for c in WARM)), ((9.6, 7.0, 1.75), 7.5, tuple(c * 0.50 for c in WARM))]
         # Wachen des Hohepriesters (keine Roemer): dunkle Maentel, Stab
-        for (x, y) in ((6.95, 3.05), (6.95, 4.95)):
+        for (x, y) in ((6.85, 4.95),):
             w = KG.gewandfigur(1.78, (0.36, 0.34, 0.40), kopf=(0.30, 0.28, 0.32), bart=(0.2, 0.16, 0.12), guertel=(0.22, 0.18, 0.16), reach=(None, (0.26, -0.26, 1.15)))
             innen.limb(w, (0.26, -0.26, 0.0), (0.26, -0.26, 1.95), 0.022, 0.022, (0.36, 0.27, 0.18), 8); innen.put(g, w, x, y, 0.0, math.pi)
         self.jx = 5.75; j = KG.jesus_figur(reach=((0.21, 0.05, 0.93), (0.21, -0.05, 0.93)), nod=0.06)                 # gebundene Haende
@@ -119,7 +119,7 @@ class Szene:
         """Kaiphas zerreisst sein Gewand (u 0..1): beide Haende am Halsausschnitt, dann auseinander; im Riss das dunklere Untergewand."""
         e = ease(u); w = 0.045 + 0.13 * e; g = KG.kaiphas_figur(nod=-0.10 * e, reach=((0.185, w, 1.36 - 0.05 * e), (0.185, -w, 1.36 - 0.05 * e)), lean=-0.04 * e)
         if u > 0.02:
-            xf = 0.158; t_ = 0.42 * e; ww = 0.012 + 0.085 * e; c = (0.34, 0.27, 0.24)
+            xf = 0.166; t_ = 0.50 * e; ww = 0.015 + 0.10 * e; c = (0.26, 0.19, 0.20)
             g.tris([[(xf, ww, 1.43), (xf, -ww, 1.43), (xf + 0.012, 0.0, 1.43 - t_)]], c)
             g.tris([[(xf - 0.01, ww, 1.43), (xf + 0.004, ww * 1.5, 1.43 - t_ * 0.5), (xf + 0.012, 0.0, 1.43 - t_)], [(xf - 0.01, -ww, 1.43), (xf + 0.012, 0.0, 1.43 - t_), (xf + 0.004, -ww * 1.5, 1.43 - t_ * 0.5)]], (0.80, 0.78, 0.72))
         return g
@@ -129,7 +129,7 @@ class Szene:
 
     def fackeln(self, ta):
         """Orte der Fackeln (n, 3), Ort der blauen Marke (Jesus, mitten im Zug), Groessenfaktor der Flammen."""
-        s = self.s_von(ta); P = []
+        s = self.s_von(ta) + max(0.0, ta - 874.4) * 9.0; P = []                 # nach der Ankunft ruecken alle in den Hof nach
         for i in range(self.nt):
             si = s - self.off[i]
             if si >= self.s_end - 1.0:                                              # angekommen: im Hof verteilen
@@ -147,8 +147,8 @@ class Szene:
                          (875.4, (K[0], K[1], zk + 4, 210, 284, 38, 36)), (877.6, (K[0], K[1] + 6, zk + 6, 95, 280, 36, 36))], ta)
 
     def kamera_hof(self, ta):                                                       # Schluss: von oben am Haus hinab in den Hof; hier setzt k12 an
-        K = self.hofp; u = ease(ramp(ta, T_OUT0, A1 + 0.6))
-        return drei.Cam((K[0] + 4 * u, K[1], K[2] + 5 - 3.5 * u), 62 - 14 * u, 282, 44 - 8 * u, 36)
+        K = self.hofp; u = ease(ramp(ta, T_OUT0, A1 + 0.6)); q = self.Rk.P(12 + 8 * u, 0.0)
+        return drei.Cam((q[0], q[1], K[2] + 5 - 3.5 * u), 92 - 10 * u, 282, 46 - 7 * u, 36)
 
     def kamera_innen(self, ta):
         return KG.fahrt([(876.0, (5.4, 4.0, 1.5, 17.5, 20, 24, 36)), (879.5, (5.5, 4.0, 1.35, 13.5, 26, 17, 36)), (882.6, (5.6, 3.9, 1.20, 7.2, 34, 9, 36)), (885.4, (5.5, 4.0, 1.25, 9.5, 24, 12, 36)),
@@ -162,7 +162,7 @@ class Szene:
     def zeugen(self, ta):
         """(Geher, x, y, ang, strecke, steht) der beiden Zeugen."""
         out = []
-        for G_, (t0, t1), a, b in ((self.z1, (888.2, 890.7), (11.6, 1.3), (7.55, 2.05)), (self.z2, (889.6, 892.0), (11.8, 6.9), (7.75, 6.0))):
+        for G_, (t0, t1), a, b in ((self.z1, (888.2, 890.7), (11.6, 1.3), (8.0, 1.7)), (self.z2, (889.6, 892.0), (11.8, 6.9), (7.75, 6.0))):
             u = ease(ramp(ta, t0, t1)); L = math.hypot(b[0] - a[0], b[1] - a[1]); x = a[0] + (b[0] - a[0]) * u; y = a[1] + (b[1] - a[1]) * u
             ang = math.atan2(b[1] - a[1], b[0] - a[0]) if u < 0.97 else math.atan2(4.0 - y, 3.6 - x); out.append((G_, x, y, ang, L * u, u >= 0.97, ta >= t0 - 0.2))
         return out
@@ -214,7 +214,7 @@ class Szene:
             lc = KG.lupencam(self.pf, self.pf_az + 4 - 8 * ramp(ta, 866.6, 873.9), 9.0, 7.0, 1.0, 28)
             def extra(hell):
                 hell(3.4); R.draw(self.m_pf, M=innen.place(self.pf[0], self.pf[1], self.pf[2], self.pf_ang)); hell(1.0); F, J, fl = self.fackeln(ta); self.p_f.draw(F, 0.5 * fl, FACKEL, emis=1.6)
-            L = Wt.lupenbild(lc, t, extra=extra, nacht=0.62, volk=False, kaiphas=False)
+            L = Wt.lupenbild(lc, t, extra=extra, nacht=0.52, volk=False, kaiphas=False)
         arr = None; cam = None
         if wi < 0.999:
             cam = self.kamera(ta) if ta < 890 else self.kamera_hof(ta); arr = self.bild_aussen(cam, ta, t).astype(np.float32)

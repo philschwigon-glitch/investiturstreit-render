@@ -152,7 +152,7 @@ class Szene:
         self.az_s = 180 - math.degrees(Rs.a); self.a_sued = Rs.a - math.pi / 2                                          # Blick nach Sueden (zur Halle) / Gehrichtung dorthin
         self.p_tisch = loc(0, 0); self.p_lamm = loc(-6.5, 0.4); self.p_taube = loc(DOVE[0] + 0.3, DOVE[1])
         # Wege der Familie (Ursprung der Gruppe; Vater vorn links). Stufen ueber zT.
-        pa, pb = loc(27, 24), loc(17, 15); gt = loc(*GRP_T); gp = loc(*GRP_P)
+        pa, pb = loc(17, 19), loc(9.5, 12); gt = loc(*GRP_T); gp = loc(*GRP_P)
         self.wA = pfad([pa, pb]); self.wB = pfad([pb, loc(4, 6), loc(GRP_T[0], 4.2), gt]); self.wD = pfad([gt, loc(-1.5, 4.4), loc(-5.0, 4.6), gp])
         self.frau = T.P(121.0, -7.0); self.vat = T.P(77.6, -4.0)
         self.wF = pfad([gp, loc(-6.3, 9), T.P(181, -60), T.P(179.5, -8), T.P(176, 0), T.P(150, 0), T.P(126, -2), self.frau, T.P(119.5, -7.0)])
@@ -161,10 +161,8 @@ class Szene:
         self.m_vg = [R.mesh(familie(k / 8.0, rest=False)) for k in range(8)]; self.m_rg = [R.mesh(familie(k / 8.0, vater=False)) for k in range(8)]
         self.m_vs = R.mesh(familie(None, rest=False)); self.m_rs = R.mesh(familie(None, vater=False)); g = Geo(); lamm(g, 0, 0, 0); self.m_lamm = R.mesh(g)
         # Menge fuer die Lupen (und das Hauptbild): nahe Kloetze werden zu Figuren, Weg und Stand bleiben frei
-        mA = 0.5 * (self.wA[0] + self.wA[-1]); frei = tuple((float(q[0]), float(q[1]), 1.9) for q in self.wA[::8])
-        self.mengeA = Wt.menge_um((float(mA[0]), float(mA[1]), HOF), r_nah=17.0, r_frei=0.0, blick=T.P(XV, 0), n_max=70, frei=frei)
-        c = loc(-1.5, 1.2); frei = ((c[0], c[1], 9.6),) + tuple((float(q[0]), float(q[1]), 1.9) for q in self.wB[::8])
-        self.mengeS = Wt.menge_um(c, r_nah=17.0, r_frei=0.0, blick=c, n_max=70, frei=frei)
+        c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = ((c[0], c[1], 9.6),) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8]]))
+        self.mengeA = self.mengeS = Wt.menge_um(cm, r_nah=19.0, r_frei=0.0, blick=T.P(XV, 0), n_max=190, frei=frei)
         # Markt im Modell: Rahmen zum Aufleuchten (Wechslertische, Pferche, Taubenkaefige) + unser Stand
         def rahmen(x0, y0, x1, y1, z=HOF + 3.0, F=Rs): return R.lines(np.array([[*F.P(x, y), z] for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
         loR = Rahmen(st[:2], Rs.a)
@@ -181,7 +179,7 @@ class Szene:
         self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 14.9))
         hw = 16 * ELLE + 0.6; ax = XN - 38 * ELLE; self.l_altar = R.lines(ring(ax - hw, -hw, ax + hw, hw, ZA + 1.0)); self.ax = ax
         self.p_soreg = P3(T.P(172, -30), HOF + 1.2); self.p_frau = P3(T.P(117, 0), ZF + 2); self.p_alt = (*Wt.altar[:2], ZA + 6)
-        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = P3(Rs.P(222, 100), HOF + 1); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
+        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = loc(9, 15, 1.0); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
         # Schranke: Pfeiler mit Warntafeln (Josephus: "in gleichen Abstaenden"); die Tafel fuer die Lupe steht bei y = -6
         g = Geo(); ST = (0.80, 0.76, 0.66); self.ty = -6.0
         for yy in (-46, -26, -6, 14, 34):
@@ -272,9 +270,9 @@ class Szene:
         o.dot(N, 6, TEXT, ka); o.text((N[0] - 40, N[1] - 60), "GALILEE", "Inter-Bold.otf", 34, TEXT, ka, "r", 8.0)
         s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array(P), axis=0), axis=1))])
         for k in range(1, 5):                                                                                       # vier Naechte unterwegs (ungefaehr)
-            u = k / 4.6; a = ka * ramp(an, u, u + 0.04); q = (float(np.interp(u * s_[-1], s_, [p_[0] for p_ in P])), float(np.interp(u * s_[-1], s_, [p_[1] for p_ in P])))
+            u = k / 5.0; a = ka * ramp(an, u, u + 0.04); q = (float(np.interp(u * s_[-1], s_, [p_[0] for p_ in P])), float(np.interp(u * s_[-1], s_, [p_[1] for p_ in P])))
             o.dot(q, 5, (10, 15, 25), a, outline=AMBER); o.text((q[0] + 16, q[1] - 10), "night %d" % k, "Inter-Medium.otf", 18, TEXT, a, "l", 0.5)
-        q = px(35.46, 31.86); a = ka * ramp(an, 0.78, 0.84); o.text((q[0] + 18, q[1] + 6), "JERICHO", "Inter-Medium.otf", 19, TEXT, a, "l", 1.5)
+        q = px(35.46, 31.86); a = ka * ramp(an, 0.78, 0.84); o.text((q[0] + 20, q[1] + 16), "JERICHO", "Inter-Medium.otf", 19, TEXT, a, "l", 1.5)
         q = px(35.57, 32.40); o.text((q[0] - 22, q[1]), "JORDAN VALLEY", "Inter-Medium.otf", 18, TEXT_DIM, ka * ramp(an, 0.3, 0.4), "r", 3.0)
         a = ka * ramp(ta, 334.4, 335.0); o.plate((96, 800, 620, 916), 0.92 * a); o.text((118, 814), "4–5 DAYS ON FOOT", "Inter-Bold.otf", 40, AMBER, a, "l", 2.0, shadow=False)
         o.text((118, 872), "a usual pilgrim road  ·  route and time approximate", "Inter-Medium.otf", 19, TEXT, a, "l", 0.5, shadow=False)
@@ -448,7 +446,7 @@ class Szene:
             elif art == "K": KG.lupe(o, L, (1560, 250), 185, px(ank), aK, AMBER, "CAIAPHAS", "alone, once a year", seite="l")
         KG.tafel(o, "THANKS  ·  FORGIVENESS", "the two great reasons for a sacrifice", pulse(ta, 345.6, 349.6, 0.4, 0.4))
         KG.tafel(o, "≈ 100 KM ON FOOT", "too far to bring an animal along", pulse(ta, 350.2, 354.8, 0.4, 0.4))
-        KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 358.6, 0.4, 0.4), dx=-330, dy=-170, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
+        KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 358.6, 0.4, 0.4), dx=150, dy=150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
         KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 374.6, 378.3, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
         KG.schild(o, self.p_soreg, "THE BARRIER", pulse(ta, 378.5, 388.6, 0.4, 0.5), dx=-250, dy=190, size=28, fill=AMBER, sub="Jews only beyond this line")
         self.warntext(o, ta)

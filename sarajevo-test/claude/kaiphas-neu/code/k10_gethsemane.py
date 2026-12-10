@@ -18,6 +18,7 @@ BERN = (1.0, 0.72, 0.27); FEUER = (1.0, 0.60, 0.20); BLASS = (0.96, 0.90, 0.80)
 NACHT = 0.66                # heller als k07 (Rueckmeldung: Nacht muss lesbar bleiben) – Mondlicht
 PAL = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]
 JC = (0.80, 0.74, 0.62)     # Jesus' Gewand (wie KG.jesus_figur)
+HELL, HELL_L = 1.8, 2.4   # Aufhellung des Nachtbilds (Hauptbild, Lupe)
 NT = 26                     # Fackeln (Zahl frei: Mk 14,43 "eine Schar mit Schwertern und Stangen")
 
 def _lin(ta, keys):
@@ -224,16 +225,28 @@ class Szene:
         hell(1.0)
 
     # ------------------------------------------------------------------ Kamera
+    def welt(self, cam, f=1.0):
+        """Die Nachtstadt OHNE Tagesmenge und ohne Pilger auf den Wegen (es ist nach zehn), um f aufgehellt (Mondlicht – das Bild muss lesbar sein)."""
+        R = self.R; Wt = self.W; KG.licht_misch(R, NACHT)
+        for k_ in ("sunCol", "skyCol", "gndCol"): R.env[k_] = tuple(v * f for v in R.env[k_])
+        Wt.e0 = dict(R.env); R.begin(cam, fog=0.00016); self.S.draw(volk=0.0, rauch=0.0, nacht=NACHT); R.draw(self.S.m_sold); return Wt.hell
+
+    def lupenbild(self, cam, ta):
+        from PIL import Image
+        hell = self.welt(cam, HELL_L); self.figuren(ta, hell, 1.25); self.lichter(ta, cam, nah=True)
+        a = self.R.end(None, bloom=0.3, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
+        return Image.fromarray(a[:, x0:x0 + h].copy())
+
     def kamera(self, ta):
         g = self.hain; gs = (*self.gs, self.gh(*self.gs) + 1.5); gz = gs[2]
-        K3 = (gs[0] + 4, gs[1] + 2, gz, 84, 62, 33, 34); K6 = (gs[0] - 6, gs[1], gz, 92, 66, 34, 34)
-        return KG.fahrt([(723.4, (300, 70, 0, 760, 24, 27, 36)), (733.0, (320, 85, 0, 640, 30, 28, 36)), (738.5, (372, 122, gz, 330, 48, 30, 35)), (744.5, (g[0] - 6, g[1], gz, 150, 58, 32, 34)),
-                         (750.5, K3), (767.0, (gs[0] + 4, gs[1] + 2, gz, 78, 66, 33, 34)),
+        K3 = (gs[0] + 3, gs[1] + 1, gz, 84, 252, 33, 34); K6 = (gs[0] - 5, gs[1], gz, 90, 250, 34, 34)
+        return KG.fahrt([(723.4, (300, 66, 8, 560, 244, 22, 38)), (733.0, (320, 85, 8, 470, 246, 22, 38)), (738.5, (375, 125, gz, 260, 250, 28, 36)), (744.5, (g[0] - 6, g[1], gz, 130, 252, 32, 34)),
+                         (750.5, K3), (767.0, (gs[0] + 3, gs[1] + 1, gz, 78, 250, 33, 34)),
                          (771.0, (300, 66, 8, 300, 236, 11, 40)), (781.6, (296, 64, 8, 280, 234, 11, 40)),
-                         (784.4, (690, 100, 60, 1150, 78, 26, 36)), (789.2, (700, 100, 60, 1100, 80, 26, 36)),
-                         (792.4, K6), (812.8, (gs[0] - 6, gs[1], gz, 84, 70, 34, 34)),
-                         (816.5, (gs[0] + 10, gs[1] + 4, gz, 300, 72, 50, 34)), (829.5, (gs[0] + 10, gs[1] + 4, gz, 330, 76, 52, 34)),
-                         (833.2, (self.jw[0], self.jw[1], gz, 110, 80, 36, 34)), (835.8, (self.jw[0], self.jw[1], gz, 100, 81, 36, 34))], ta)
+                         (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.4, (650, 110, 40, 1450, 250, 60, 36)),
+                         (793.0, K6), (812.8, (gs[0] - 5, gs[1], gz, 84, 247, 34, 34)),
+                         (816.5, (gs[0] + 10, gs[1] + 4, gz, 300, 252, 52, 34)), (829.5, (gs[0] + 10, gs[1] + 4, gz, 330, 255, 54, 34)),
+                         (833.2, (self.jw[0], self.jw[1], gz, 110, 256, 36, 34)), (835.8, (self.jw[0], self.jw[1], gz, 100, 257, 36, 34))], ta)
 
     def lupencam(self, ta):
         """Welche Lupe laeuft: (alpha, Kamera, Ankerpunkt 3D, Titel, Unterzeile) oder None."""
@@ -258,10 +271,10 @@ class Szene:
     def frame(self, t):
         R = self.R; Wt = self.W; ta = A0 + t; cam = self.kamera(ta); kw = dict(nacht=NACHT, volk=False, kaiphas=False)
         Lp = self.lupencam(ta); L = None
-        if Lp is not None: L = Wt.lupenbild(Lp[1], t, extra=lambda hell: (self.figuren(ta, hell, 1.75), self.lichter(ta, Lp[1], nah=True)), dk=1.25, **kw)
-        hell = Wt.bild(cam, t, **kw)
+        if Lp is not None: L = self.lupenbild(Lp[1], ta)
+        hell = self.welt(cam, HELL)
         nah = cam.dist < 240
-        if nah and ta > 743.0: self.figuren(ta, hell, 1.6)
+        if nah and ta > 743.0: self.figuren(ta, hell, 1.2)
         hell(1.0); self.lichter(ta, cam)
         # Linien: Weg vom Tor in den Hain (zeichnet sich mit der Gruppe) · Heimweg nach Bethanien · Gebet · Fluchtweg
         sg = self.s_gruppe(ta); a = pulse(ta, 725.0, 749.0, 0.5, 1.5)
