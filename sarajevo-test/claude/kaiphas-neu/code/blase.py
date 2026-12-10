@@ -27,6 +27,7 @@ SYMBOLE = ("zelt", "haken", "frage", "ruf", "telefon", "ballon", "nein", "auge",
 SS = 4                           # Ueberabtastung der Kachel
 
 _cache = {}
+EXTRA = {}                       # eigene Symbole einer Szene: EXTRA["krone"] = fn(d, P, linie, s)  (P(x, y) -> Bildpunkt, Feld -1..1; d = ImageDraw)
 
 
 def _sym(d, name, cx, cy, s):
@@ -37,6 +38,7 @@ def _sym(d, name, cx, cy, s):
         pts = [P(*p) for p in pts]; d.line(pts, fill=col, width=w, joint="curve")
         r = w / 2
         for x, y in (pts[0], pts[-1]): d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+    if name in EXTRA: EXTRA[name](d, P, linie, s); return
     if name == "zelt":
         d.polygon([P(-1.15, 0.78), P(0, -0.82), P(1.15, 0.78)], fill=BERN)
         d.polygon([P(-0.30, 0.78), P(0, -0.05), P(0.30, 0.78)], fill=TINTE)                      # Eingang

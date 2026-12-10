@@ -124,38 +124,47 @@ def blick(auge, az, el, d=20.0, fov=38.0):
 
 # ---------------------------------------------------------------------------------------------------------
 # Figuren fuer Nahsichten (Lupe): Holzspielzeug-Stil aus innen.py, Gesichter nur angedeutet (glatter Kopf).
-def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0.22), guertel=None, mantel=None, arms=None, turn=0.0, nod=0.0, walk=None, skin=None, haar=(0.20, 0.16, 0.12)):
+def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0.22), guertel=None, mantel=None, arms=None, turn=0.0, nod=0.0, walk=None, skin=None, haar=(0.20, 0.16, 0.12), zorn=0.0, sitz=None, reach=None, lean=0.0):
     """Stehende Figur im langen Gewand (Blick nach +x, Fuesse auf z = 0). kopf: Farbe von Kopftuch/Turban (None = Haar), guertel: Farbe der
     Schaerpe, mantel: Farbe eines Ueberwurfs ueber die Schultern. Gibt Geo zurueck (g.head = Kopfmitte)."""
     import innen; from drei import Geo
     s = h / 1.75; kw = dict(h=h, coat=kleid, legs=kleid, skirt=0, collar=False, hair=haar, style="kurz", shoes=(0.42, 0.30, 0.20), turn=turn, nod=nod)
     if arms is not None: kw["arms"] = arms
     if walk is not None: kw["walk"] = walk
+    if zorn > 0: sk = skin or innen.SKIN; skin = tuple(a_ + (b_ - a_) * zorn for a_, b_ in zip(sk, (0.86, 0.22, 0.16)))   # zorn 0..1: der Kopf wird rot
     if skin is not None: kw["skin"] = skin
+    if reach is not None: kw["reach"] = reach
+    if lean: kw["lean"] = lean
+    if sitz is not None: kw.update(sit=True, seat=sitz, skirt=1)                # sitz = Sitzhoehe in m (z. B. 0.46 Hocker, 0.30 Polster)
     g = innen.figur(**kw); rock = Geo(); d = tuple(c * 0.90 for c in kleid)
-    rock.revolve(innen._chaikin([(0.19 * s, 1.02 * s), (0.215 * s, 0.80 * s), (0.25 * s, 0.45 * s), (0.30 * s, 0.07 * s), (0.27 * s, 0.05 * s)], 2), 20, d); innen.add(g, rock, innen.sc(0.80, 1, 1))
+    if sitz is None: rock.revolve(innen._chaikin([(0.19 * s, 1.02 * s), (0.215 * s, 0.80 * s), (0.25 * s, 0.45 * s), (0.30 * s, 0.07 * s), (0.27 * s, 0.05 * s)], 2), 20, d); innen.add(g, rock, innen.sc(0.80, 1, 1))
     if guertel is not None: gt = Geo(); gt.revolve([(0.222 * s, 1.00 * s), (0.228 * s, 1.03 * s), (0.228 * s, 1.08 * s), (0.220 * s, 1.11 * s)], 20, guertel); innen.add(g, gt, innen.sc(0.72, 1, 1))
     if mantel is not None: mt = Geo(); mt.revolve(innen._chaikin([(0.10 * s, 1.50 * s), (0.25 * s, 1.44 * s), (0.275 * s, 1.20 * s), (0.27 * s, 0.75 * s), (0.25 * s, 0.72 * s)], 2), 20, mantel); innen.add(g, mt, innen.sc(0.72, 1.02, 1))
+    if sitz is not None: guertel = mantel = None
     hd = np.asarray(g.head); hr = g.hr
     if bart is not None: innen.add(g, Geo().sphere((0, 0, 0), 1.0, bart, 0.0, 14, 8), innen.tr(hd[0] + hr * 0.42, hd[1], hd[2] - hr * 0.62) @ innen.sc(hr * 0.62, hr * 0.74, hr * 0.62))
     if kopf is not None: innen.add(g, Geo().sphere((0, 0, 0), 1.0, kopf, 0.0, 18, 10), innen.tr(hd[0] - hr * 0.10, hd[1], hd[2] + hr * 0.52) @ innen.sc(hr * 1.12, hr * 1.12, hr * 0.80))
     return g
 
-def kaiphas_figur():
-    """Am Werktag weisses Leinen mit bunter Schaerpe und Kopfbund (der Ornat liegt in der Antonia)."""
-    return gewandfigur(1.74, (0.95, 0.94, 0.88), kopf=(0.97, 0.96, 0.92), bart=(0.36, 0.33, 0.30), guertel=(0.42, 0.22, 0.50), arms=((0.05, 0.35), (0.05, 0.35)), nod=-0.22)
+def kaiphas_figur(nod=-0.22, turn=0.0, **kw):
+    """Am Werktag weisses Leinen mit bunter Schaerpe und Kopfbund (der Ornat liegt in der Antonia). nod < 0 = Kopf gehoben, turn = Kopf gedreht."""
+    if "sitz" not in kw: kw.setdefault("arms", ((0.05, 0.35), (0.05, 0.35)))
+    return gewandfigur(1.74, (0.95, 0.94, 0.88), kopf=(0.97, 0.96, 0.92), bart=(0.36, 0.33, 0.30), guertel=(0.42, 0.22, 0.50), nod=nod, turn=turn, **kw)
 
 def soldat_figur():
-    """Hilfstruppen-Soldat: rote Tunika (Rot = Rom), Helm, ovaler Schild, Lanze. Blick nach +x."""
+    """Hilfstruppen-Soldat: rote Tunika (Rot = Rom), Kettenhemd, Helm, ovaler Schild am linken Arm (die Hand liegt HINTER dem Schild),
+    Lanze senkrecht in der rechten Faust. Blick nach +x."""
     import innen; from drei import Geo
-    rot = (0.72, 0.12, 0.09); g = innen.figur(h=1.74, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17), arms=((0.25, 0.9), (0.15, 1.1)))
+    rot = (0.72, 0.12, 0.09); sx, sy = 0.24, -0.27
+    g = innen.figur(h=1.74, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17),
+                    reach=((0.17, 0.30, 1.06), (sx - 0.045, sy, 1.12)))
     rk = Geo(); rk.revolve([(0.20, 1.02), (0.235, 0.70), (0.25, 0.56), (0.22, 0.54)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, innen.sc(0.74, 1, 1))     # Tunika bis ans Knie
     pz = Geo(); pz.revolve([(0.215, 1.00), (0.232, 1.10), (0.238, 1.38), (0.20, 1.47)], 18, (0.50, 0.50, 0.53)); innen.add(g, pz, innen.sc(0.70, 1.02, 1))        # Kettenhemd
     hd = np.asarray(g.head); hr = g.hr
     innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.56), 0.0, 18, 10), innen.tr(hd[0] - hr * 0.08, hd[1], hd[2] + hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))   # Helm
-    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.58, 0.16, 0.10), 0.0, 20, 10), innen.tr(0.20, 0.36, 0.98) @ innen.sc(0.045, 0.30, 0.52))                          # ovaler Schild
-    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.70, 0.62, 0.36), 0.0, 10, 6), innen.tr(0.25, 0.36, 0.98) @ innen.sc(0.05, 0.07, 0.07))
-    innen.limb(g, (0.22, -0.30, 0.0), (0.22, -0.30, 2.30), 0.018, 0.018, (0.34, 0.26, 0.18), 8); innen.limb(g, (0.22, -0.30, 2.30), (0.22, -0.30, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)
+    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.58, 0.16, 0.10), 0.0, 24, 12), innen.tr(0.275, 0.30, 1.00) @ innen.sc(0.05, 0.34, 0.58))                          # ovaler Schild vor Arm und Hand
+    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.70, 0.62, 0.36), 0.0, 10, 6), innen.tr(0.33, 0.30, 1.00) @ innen.sc(0.05, 0.08, 0.08))                           # Schildbuckel
+    innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), 0.017, 0.017, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)   # Lanze in der Faust
     return g
 
 def lupe(o, bild, mitte, r, anker=None, alpha=1.0, col=None, titel=None, unter=None, seite="r", unterfarbe=None):
@@ -197,8 +206,11 @@ class Welt:
     def __init__(self):
         import stadt; from stadt import HOF, TA, Rahmen, kisten, oktaeder; from drei import Renderer, Geo; import innen
         self.R = R = Renderer(); licht(R); self.S = S = stadt.Stadt(R); S.schatten(); self.G = S.G; self.HOF = HOF
-        T = self.T = Rahmen((0, 0), TA); self.kp = kp = (*T.P(161.6, -24.0), HOF + 3.0)             # Kaiphas: Ostkante der Terrasse um den inneren Bezirk
-        g = Geo(); innen.put(g, kaiphas_figur(), kp[0], kp[1], kp[2], math.radians(90 - 62)); self.m_kp = R.mesh(g)   # er schaut nach Nordosten, hinauf zu den Daechern
+        # Kaiphas: Suedostecke der Terrasse um den inneren Bezirk (oben an den Stufen): freie Sicht in den Suedhof, zum Osttor und zu den Daechern
+        T = self.T = Rahmen((0, 0), TA); self.kp = kp = (*T.P(160.6, -43.6), HOF + 3.0)
+        Rs_, Ls_ = stadt.kante(stadt.SW, stadt.SO); self.jp = (*Rs_.P(Ls_ / 2, 100.0), HOF)          # Jesus im Suedhof (ab der Tischszene)
+        self.kp_az = math.degrees(math.atan2(self.jp[0] - kp[0], self.jp[1] - kp[1]))                # wohin er schaut (Grad, 0 = Nord): Vorgabe zu Jesus; je Bild setzbar
+        self._kpf = {}; self.kp_kopf = (-0.05, 0.0)                                                  # (nod, turn) des Kopfs; je Bild setzbar (nod < 0 = hinauf)
         a = np.linspace(0, 2 * math.pi, 49); self.l_kp = R.lines(np.stack([kp[0] + 2.4 * np.cos(a), kp[1] + 2.4 * np.sin(a), np.full(49, kp[2] + 0.12)], 1))
         r = np.random.default_rng(3); self.wege = []
         for L, n in zip(stadt.WEGE[:6] + [stadt.TAL_STRASSE[::-1]], (800, 520, 640, 640, 300, 520, 520)):
@@ -216,6 +228,23 @@ class Welt:
         self.altar = (*T.P(81.4 - 38 * stadt.ELLE, 0), HOF + 11.5)
         g = Geo(); kisten(g, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 1.0, (1, 1, 1), 3.0); self.m_pk = R.mesh(g, instances=np.zeros((1, 7), np.float32)); self._pk = {}
         self.karte = Karte(); self._sn = {}; self.e0 = dict(R.env)
+
+    @property
+    def m_kp(self):
+        k = (round(self.kp_kopf[0], 1), round(self.kp_kopf[1], 1))
+        if k not in self._kpf: self._kpf[k] = self.R.mesh(kaiphas_figur(nod=k[0], turn=k[1]))
+        return self._kpf[k]
+
+    def kp_M(self):
+        import innen; return innen.place(self.kp[0], self.kp[1], self.kp[2], math.radians(90 - self.kp_az))
+
+    def kaiphas_lupe(self, t, seite=150.0, el=10.0, dist=9.0, hell=1.6, voll=True, **kw):
+        """Lupenbild von Kaiphas. seite = Grad neben seiner Blickrichtung: 150 = ueber die Schulter, er schaut ueber den vollen Hof (Vorgabe);
+        70 = von vorn-seitlich (Gesicht, aber Mauer im Hintergrund). voll: die Menge vor ihm als Figuren statt Kloetze. VOR bild() aufrufen."""
+        if voll and "menge" not in kw:
+            a = math.radians(self.kp_az); q = (self.kp[0] + 14 * math.sin(a), self.kp[1] + 14 * math.cos(a))
+            kw["menge"] = self.menge_um(q, r_nah=24.0, r_frei=0.0, blick=self.jp, n_max=150)
+        return self.lupenbild(lupencam(self.kp, self.kp_az + 180 + seite, el, dist, 1.02), t, kaiphas=hell, **kw)
 
     def walker(self, t):
         G = self.G; out = []
@@ -249,6 +278,23 @@ class Welt:
             self._sn[k] = self.R.mesh(g)
         return self._sn[k]
 
+    def menge_um(self, p, r_nah=13.0, r_frei=1.5, blick=None, n_max=44, frei=()):
+        """Fuer die Lupe mitten im vollen Hof: (Netz der Klotz-Menge OHNE die Figuren naeher als r_nah an p, Netz mit schoenen Pilgerfiguren
+        an deren Stelle). blick: Punkt, zu dem die Nahen schauen (Vorgabe p). frei: weitere Kreise (x, y, r), die leer bleiben (Tisch, Weg).
+        Aufruf: W.lupenbild(cam, t, menge=W.menge_um(p)) – der Hof hinter der Lupe ist dann voll, aber keine Kloetze stehen im Vordergrund."""
+        import stadt, innen; from drei import Geo
+        key = (round(p[0]), round(p[1]), r_nah, None if blick is None else (round(blick[0]), round(blick[1])), tuple(frei))
+        if key not in self._sn:
+            v = self.S.volk; d = np.hypot(v[:, 0] - p[0], v[:, 1] - p[1]); fern = d > r_nah; nah = (~fern) & (d > r_frei)
+            for (fx, fy, fr) in frei: nah &= np.hypot(v[:, 0] - fx, v[:, 1] - fy) > fr
+            g = Geo(); stadt.figuren(g, v[fern, 0], v[fern, 1], np.full(int(fern.sum()), self.HOF), np.random.default_rng(7)); stadt.markt(g); m_fern = self.R.mesh(g)
+            idx = np.where(nah)[0]; idx = idx[np.argsort(d[idx])][:n_max]; r = np.random.default_rng(5); bl = p if blick is None else blick
+            F = [pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; g = Geo()
+            for j, i in enumerate(idx):
+                w = math.atan2(bl[1] - v[i, 1], bl[0] - v[i, 0]) + r.normal(0, 0.35); innen.put(g, F[int(r.integers(0, 6))], v[i, 0], v[i, 1], self.HOF, w)
+            self._sn[key] = (m_fern, self.R.mesh(g) if len(idx) else None, (p[0], p[1], r_nah))
+        return self._sn[key]
+
     def marke(self, p, groesse, col, emis=1.0):
         """Leuchtender Wuerfel als Wegpunkt (Farbe col 0..1)."""
         R = self.R; R.draw(R.instances(self.m_pk, np.array([[p[0], p[1], p[2], groesse, *col]], np.float32)), emis=emis)
@@ -257,7 +303,7 @@ class Welt:
         P = self.R.prog
         for k_ in ("sunCol", "skyCol", "gndCol"): P[k_].value = tuple(v * f for v in self.e0[k_])
 
-    def bild(self, cam, t, dk=1.0, vk=1.0, sold=0.0, nacht=0.0, fog=0.00016, kaiphas=True, volk=True, lichter=0.0, nah=None, ohne_klotz=False):
+    def bild(self, cam, t, dk=1.0, vk=1.0, sold=0.0, nacht=0.0, fog=0.00016, kaiphas=True, volk=True, lichter=0.0, nah=None, ohne_klotz=False, menge=None):
         """dk: Helligkeit der Welt, vk: der Menschen (0..1). sold: Soldaten rot leuchtend (0..1). nacht: 0 Morgen … 1 Nacht.
         lichter: Lichter ueber der Menge. nah: Netz aus soldaten_nah() statt der Klotz-Soldaten (nur fuer die Lupe, mit ohne_klotz=True)."""
         R = self.R; S = self.S
@@ -267,14 +313,19 @@ class Welt:
             R.env["fogCol"] = tuple(v * (0.35 + 0.65 * dk) for v in e0["fogCol"]); R.env["zenith"] = tuple(v * (0.35 + 0.65 * dk) for v in e0["zenith"])
         R.begin(cam, fog=fog); S.draw(volk=0.0, rauch=0.0, nacht=nacht)
         if volk:
-            self.hell(vk); R.draw(S.m_volk, emis=1.0 + 0.5 * (1 - dk) * vk); R.draw(R.instances(self.m_hw, self.hofgang(t)))
+            self.hell(vk); H_ = self.hofgang(t)
+            if menge is None: R.draw(S.m_volk, emis=1.0 + 0.5 * (1 - dk) * vk)
+            else:                                                             # Lupe im vollen Hof: ferne Kloetze, nahe als Figuren (etwas aufgehellt)
+                R.draw(menge[0]); H_ = H_[np.hypot(H_[:, 0] - menge[2][0], H_[:, 1] - menge[2][1]) > menge[2][2] + 2.0]
+                if menge[1] is not None: self.hell(vk * 1.5); R.draw(menge[1]); self.hell(vk)
+            R.draw(R.instances(self.m_hw, H_))
         self.hell(max(dk, sold))
         if not ohne_klotz:
             R.draw(S.m_sold)
             if sold > 0: R.ctx.depth_func = "<="; R.draw(S.m_sold, emis=1.0 + 15.0 * sold, glow=(0.5 * sold, 0.05 * sold, 0.03 * sold)); R.ctx.depth_func = "<"
         if nah is not None: self.hell(2.4); R.draw(nah, glow=(0.05 * sold, 0.0, 0.0))
         self.hell(dk); R.draw(R.instances(self.m_w, self.walker(t)))
-        if kaiphas and float(np.linalg.norm(cam.eye - np.array(self.kp))) > 3.0: self.hell(dk * (1.0 if kaiphas is True else kaiphas)); R.draw(self.m_kp); self.hell(dk)
+        if kaiphas and float(np.linalg.norm(cam.eye - np.array(self.kp))) > 3.0: self.hell(dk * (1.0 if kaiphas is True else kaiphas)); R.draw(self.m_kp, M=self.kp_M()); self.hell(dk)
         if lichter > 0: self.hell(1.0); R.draw(self.m_li, emis=lichter); self.hell(dk)
         return self.hell
 
@@ -297,9 +348,9 @@ def lupencam(p, az, el=8.0, dist=7.0, hoch=1.05, fov=24.0):
 BLAU = (0.36, 0.62, 1.0)                                                      # Blau = Jesus und die Juenger (Marken, Linien); BLAU_T fuer Schrift
 BLAU_T = (110, 170, 255)
 
-def jesus_figur(walk=None):
-    """Schlichtes ungefaerbtes Wollgewand, kein Kopftuch, dunkler Bart (kein Portraet; Gesicht nur angedeutet)."""
-    return gewandfigur(1.70, (0.80, 0.74, 0.62), bart=(0.20, 0.15, 0.11), guertel=(0.46, 0.34, 0.22), haar=(0.18, 0.13, 0.09), walk=walk)
+def jesus_figur(walk=None, zorn=0.0, **kw):
+    """Schlichtes ungefaerbtes Wollgewand, kein Kopftuch, dunkler Bart (kein Portraet; Gesicht nur angedeutet). zorn 0..1 = roter Kopf."""
+    return gewandfigur(1.70, (0.80, 0.74, 0.62), bart=(0.20, 0.15, 0.11), guertel=(0.46, 0.34, 0.22), haar=(0.18, 0.13, 0.09), walk=walk, zorn=zorn, **kw)
 
 def pilger_figur(i=0, h=1.68, walk=None, frau=False, kind=False):
     """Pilger in gedeckten Farben (i waehlt die Farbe). frau: Kopftuch und kein Bart; kind: klein, kein Bart."""
@@ -338,3 +389,19 @@ class Punkte:
         if n == 0: return
         I = np.concatenate([P, np.broadcast_to(np.asarray(groesse, np.float32).reshape(-1, 1), (n, 1)), np.broadcast_to(np.asarray(farbe, np.float32).reshape(-1, 3), (n, 3))], 1)
         self.R.draw(self.R.instances(self.m, I), emis=emis, alpha=alpha)
+
+
+class Geher:
+    """Gehende Figur fuer die Lupe: n Phasen des Gehzyklus als Netze. g = KG.Geher(W, lambda ph: KG.jesus_figur(walk=ph)); g.draw(x, y, z, ang, strecke)
+    strecke = zurueckgelegter Weg in m (bestimmt die Schrittphase; 1,4 m = ein Doppelschritt); steht er, strecke konstant lassen oder stehend=True."""
+    def __init__(self, W, fn, n=12, schritt=1.4, steh=None):
+        self.R = W.R; self.n = n; self.schritt = schritt; self.m = [W.R.mesh(fn(i / n)) for i in range(n)]; self.ms = W.R.mesh(steh if steh is not None else fn(None))
+    def draw(self, x, y, z, ang, strecke=0.0, stehend=False, **kw):
+        import innen; m = self.ms if stehend else self.m[int((strecke / self.schritt) % 1.0 * self.n) % self.n]
+        self.R.draw(m, M=innen.place(x, y, z, ang), **kw)
+
+def auf_weg(P, s):
+    """Punkt und Richtung (Bogenmass, fuer innen.place) auf dem Linienzug P (n, 2|3) bei Bogenlaenge s (m)."""
+    P = np.asarray(P, float); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]); s = float(np.clip(s, 0, L[-1]))
+    i = int(np.clip(np.searchsorted(L, s, "right") - 1, 0, len(P) - 2)); u = (s - L[i]) / max(L[i + 1] - L[i], 1e-9); q = P[i] + (P[i + 1] - P[i]) * u
+    return q, math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0])
