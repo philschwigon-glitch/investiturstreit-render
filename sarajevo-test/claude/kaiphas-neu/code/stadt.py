@@ -17,6 +17,10 @@ TA = math.radians(6.9)                        # Tempelachse: y' laeuft wie die O
 # Schauplaetze (x, y)
 GOLGATHA = (-545.0, 58.0); COENACULUM = (-596.0, -710.0); GETHSEMANE = (407.0, 144.0); SILOAH = (-38.0, -832.0)
 KAIPHAS = (-570.0, -620.0)                    # Annahme: Kuppe der Oberstadt (armenische Ueberlieferung); kein Befund
+KAIPHAS_DREH = 0.12                           # Drehung des Hauses (Rahmen(KAIPHAS, KAIPHAS_DREH)): x' zeigt zum Tor (Ostseite)
+KAIPHAS_TOR = (-546.2, -617.1, 0.0)           # Tor des Hauses zur Gasse (x, y, Boden); z setzt Gelaende()
+KAIPHAS_HOF = (-570.0, -620.0, 0.0)           # Mitte des Innenhofs (Feuer der Knechte, Mk 14,54); z setzt Gelaende()
+KAIPHAS_SAAL = (-571.8, -605.1, 0.0)          # Mitte des Saals im Obergeschoss des Nordfluegels (Fussboden 4,7 m ueber dem Hof); z setzt Gelaende()
 HANNAS = (-309.0, -312.0)                     # 'Palatial Mansion' im Herodianischen Viertel (Ritmeyer: Haus des Hannas; Zuweisung offen)
 PALAST = (-740.0, -560.0, -612.0, -215.0)     # x0, y0, x1, y1 Palast des Herodes / Praetorium (Lage: Zitadelle und suedlich davon)
 PALAST_PLATZ = (-610.0, -341.0, -566.0, -277.0)   # gepflasterter Platz vor dem Osttor des Palasts (angenommen; 'Lithostrotos', Joh 19,13)
@@ -56,12 +60,18 @@ class Gelaende:
         a_, b_, c_, d_ = PALAST_PLATZ; m_ = (X > a_ - 1) & (X < c_ + 1) & (Y > b_ - 1) & (Y < d_ + 1); self.zplatz = zp = float(np.median(z[m_]))
         m_ = (X > a_ - 12) & (X < c_ + 12) & (Y > b_ - 12) & (Y < d_ + 12); z = np.where(m_, np.minimum(z, zp - 0.6), z)
         PALAST_TERRASSE = (PALAST_TERRASSE[0], PALAST_TERRASSE[1], zp + 3.2); PALAST_HOF = (PALAST_HOF[0], PALAST_HOF[1], zp)
+        cx, cy, hx, hy, a = TEICHE[4]                          # Teich noerdlich des Palasts: Umgebung auf eine Hoehe bringen (am Hang stand er sonst als 20 m hoher leerer Kasten)
+        dd = np.maximum(np.maximum(np.abs(X - cx) - hx - 14, np.abs(Y - cy) - hy - 14), 0.0); w = np.clip(1 - dd / 45.0, 0, 1); w = w * w * (3 - 2 * w)
+        lvl = float(np.median(z[(np.abs(X - cx) < hx + 9) & (np.abs(Y - cy) < hy + 9)])); z = z + w * (lvl - z)
         self.sohle = []
         for (cx, cy, hx, hy, a) in TEICHE:                     # Teiche: Boden einebnen
             c_, s_ = math.cos(a), math.sin(a); lx = (X - cx) * c_ + (Y - cy) * s_; ly = -(X - cx) * s_ + (Y - cy) * c_
             m = (np.abs(lx) < hx + 7) & (np.abs(ly) < hy + 7); f = float(z[m].min()) - 3.0 if m.any() else 0.0; z = np.where(m, f, z); self.sohle.append(f)
         self.z = z; self.g = g; self.zs = gaussian_filter(z, 30.0, mode="nearest")                    # geglaettet: Ansatz fuer das Fernland
         self.Eo, Lo = kante(SO, NO); self.xo = Lo * 0.47
+        global KAIPHAS_TOR, KAIPHAS_HOF, KAIPHAS_SAAL
+        Rk = Rahmen(KAIPHAS, KAIPHAS_DREH); zk = float(self.h(*KAIPHAS)) + 0.3; f3 = lambda q, z_: (float(q[0]), float(q[1]), z_)
+        KAIPHAS_TOR = f3(Rk.P(24.0, 0.0), zk); KAIPHAS_HOF = f3(Rk.P(0.0, 0.0), zk); KAIPHAS_SAAL = f3(Rk.P(0.0, 15.0), zk + 4.7)
 
     def _bil(self, z, x, y):
         u = np.clip((x + self.r) / self.d, 0, len(self.g) - 1.001); v = np.clip((y + self.r) / self.d, 0, len(self.g) - 1.001)
@@ -78,9 +88,9 @@ class Gelaende:
         nah = (np.abs(x - 205) < 70) & (np.abs(y - 10) < 75)
         if np.any(nah):
             E = self.Eo; xs = (x - E.o[0]) * E.c + (y - E.o[1]) * E.s - self.xo; ys = -(x - E.o[0]) * E.s + (y - E.o[1]) * E.c
-            st = HOF - 9.5 - 0.5 * np.clip(-7.0 - xs, 0, 30) - 0.45 * np.clip(-6.5 - ys, 0, 6) * ((xs > -47) & (xs < -32))      # Oberflaeche von Absatz, Lauf und Stufen zum Weg
-            dd = np.hypot(np.maximum(np.maximum(-47.0 - xs, xs - 9.0), 0), np.maximum(np.maximum(-13.0 - ys, ys - 0.5), 0))
-            z = np.where(nah, np.minimum(z, st - 0.9 + 0.55 * np.maximum(dd - 5.0, 0) + 1e3 * (ys > 0.5)), z)
+            st = HOF - 9.5 - 0.5 * np.clip(-7.0 - xs, 0, 30) - 0.45 * np.clip(-6.5 - ys, 0, 6) * ((xs > -52) & (xs < -27))      # Oberflaeche von Absatz, Lauf und Stufen zum Weg
+            dd = np.hypot(np.maximum(np.maximum(-47.0 - xs, xs - 9.0), 0), np.maximum(np.maximum(-13.0 - ys, ys - 6.0), 0))
+            z = np.where(nah, np.minimum(z, st - 0.9 + 0.55 * np.maximum(dd - 5.0, 0) + 1e3 * (ys > 10.0)), z)    # auch ein Stueck hinter der Mauerflucht: sonst zieht das Netz einen Keil 'Sand' ueber die unteren Stufen
         return z
 
 def fernland(x, y, dout, r):
@@ -169,14 +179,15 @@ def kugeln(g, cx, cy, cz, rx, rz, col, seg=7, ringe=4):
     if col.ndim == 2: col = np.repeat(col, len(T), 0)
     g.tris(P, col, 0.0, N); return g
 
-def band(g, G, L, breite, col, hub=0.35):
-    """Weg als Band auf dem Gelaende."""
+def band(g, G, L, breite, col, hub=0.35, netz=False):
+    """Weg als Band auf dem Gelaende. netz=True: nie unter der gezeichneten Gelaendeflaeche (siehe netz_h) – noetig fuer alles jenseits von 1,1 km."""
+    H = (lambda x_, y_: np.maximum(G.h(x_, y_), netz_h(G, x_, y_))) if netz else G.h
     L = np.asarray(L, float); seg = np.linalg.norm(np.diff(L, axis=0), axis=1); s = np.concatenate([[0], np.cumsum(seg)])
     u = np.linspace(0, s[-1], max(2, int(s[-1] / 5.0)) + 1); P = np.stack([np.interp(u, s, L[:, 0]), np.interp(u, s, L[:, 1])], 1)
     for _ in range(3): P[1:-1] = (P[:-2] + P[1:-1] * 2 + P[2:]) / 4
     d = np.gradient(P, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); nrm = np.stack([-d[:, 1], d[:, 0]], 1)
     A = P + nrm * breite / 2; B = P - nrm * breite / 2
-    za = np.maximum(G.h(A[:, 0], A[:, 1]), G.h(P[:, 0], P[:, 1])) + hub; zb = np.maximum(G.h(B[:, 0], B[:, 1]), G.h(P[:, 0], P[:, 1])) + hub
+    za = np.maximum(H(A[:, 0], A[:, 1]), H(P[:, 0], P[:, 1])) + hub; zb = np.maximum(H(B[:, 0], B[:, 1]), H(P[:, 0], P[:, 1])) + hub
     A3 = np.column_stack([A, za]); B3 = np.column_stack([B, zb])
     g.quads(np.stack([B3[:-1], B3[1:], A3[1:], A3[:-1]], 1), col); return g
 
@@ -209,6 +220,65 @@ def ring(R, g, x0, y0, x1, y1, z0, z1, w, col, emi=0.0):
 def kante(A, B):
     A = np.asarray(A, float); B = np.asarray(B, float); d = B - A
     return Rahmen(A, math.atan2(d[1], d[0])), float(np.hypot(*d))
+
+NETZ = ((1100.0, 5.0, 0.0), (1700.0, 10.0, 0.0), (3500.0, 25.0, 0.3), (13000.0, 100.0, 1.6))     # Ringe des Gelaendenetzes: (halbe Kantenlaenge, Masche, Absenkung) – wie in gelaende_netz()
+def netz_h(G, x, y):
+    """Hoehe der GEZEICHNETEN Gelaendeflaeche (Dreiecke des Netzes). Weit draussen sind die Maschen 25 und 100 m gross, dort weicht die Flaeche um
+    Meter von G.h ab: Wege, Kreuze, Lichter und Figuren in der Ferne gehoeren auf max(G.h, netz_h)."""
+    x = np.atleast_1d(np.asarray(x, float)); y = np.atleast_1d(np.asarray(y, float)); r = np.maximum(np.abs(x), np.abs(y)); out = np.full(x.shape, -1e9); inn = 0.0
+    for (R_, d, senke_) in NETZ:
+        k = (r >= inn - d) & ((r <= R_ + 1e-6) | (R_ == NETZ[-1][0]))
+        if np.any(k):
+            nmax = 2 * R_ / d - 1; u = (x[k] + R_) / d; v = (y[k] + R_) / d; i = np.clip(np.floor(u), 0, nmax); j = np.clip(np.floor(v), 0, nmax); fu = np.clip(u - i, 0, 1); fv = np.clip(v - j, 0, 1)
+            xa = i * d - R_; ya = j * d - R_; z0 = G.h(xa, ya); z1 = G.h(xa + d, ya); z2 = G.h(xa + d, ya + d); z3 = G.h(xa, ya + d)
+            out[k] = np.maximum(out[k], np.where(fu >= fv, z0 + fu * (z1 - z0) + fv * (z2 - z1), z0 + fu * (z2 - z3) + fv * (z3 - z0)) - senke_)
+        inn = R_
+    return out
+
+def weg_h(G, x, y):
+    """Hoehe, auf der ein Weg liegt (ohne den Hub des Bandes): fuer Figuren, Kreuze und Lichter entlang WEGE_LANG."""
+    return np.maximum(G.h(x, y), netz_h(G, x, y))
+
+def treppe(g, R, x0, y0, x1, y1, richt, n, zt, dz, col, tief=-40.0, seiten=True):
+    """Treppenlauf im Rahmen R auf dem Rechteck [x0, x1] x [y0, y1]. richt = Richtung des Abstiegs ('+x', '-x', '+y', '-y'); n Stufen, jede dz tiefer;
+    die oberste Trittflaeche liegt dz unter zt, die Stufentiefe ist Laenge / n. Tritte und Setzstufen bekommen dieselbe Normale (die der Rampe):
+    sonst ergeben helle Tritte und dunkle Setzstufen aus der Ferne ein Streifenmuster, das beim Schwenk flimmert. Setzstufen nur leicht dunkler."""
+    ax = 0 if richt[1] == "x" else 1; sg = 1.0 if richt[0] == "+" else -1.0; lo, hi = (x0, x1) if ax == 0 else (y0, y1); a0 = lo if sg > 0 else hi; t = (hi - lo) / n
+    q0, q1 = (y0, y1) if ax == 0 else (x0, x1); i = np.arange(n); r0 = a0 + sg * t * i; r1 = a0 + sg * t * (i + 1); zi = zt - dz * (i + 1); col = np.asarray(col, float)
+    def W(r, q, z):
+        r = np.broadcast_to(np.asarray(r, float), (n,)); q = np.full(n, float(q)); wx, wy = R.P(r, q) if ax == 0 else R.P(q, r)
+        return np.stack([wx, wy, np.broadcast_to(np.asarray(z, float), (n,))], 1)
+    d = (np.array([R.c, R.s]) if ax == 0 else np.array([-R.s, R.c])) * sg; N = np.array([d[0] * dz / t, d[1] * dz / t, 1.0]); N /= np.linalg.norm(N)
+    tritt = np.stack([W(r0, q0, zi), W(r1, q0, zi), W(r1, q1, zi), W(r0, q1, zi)], 1)
+    setz = np.concatenate([np.stack([W(r0, q0, zi), W(r0, q1, zi), W(r0, q1, zi + dz), W(r0, q0, zi + dz)], 1), np.stack([W(r1, q0, zi - dz), W(r1, q1, zi - dz), W(r1, q1, zi), W(r1, q0, zi)], 1)[-1:]])
+    for Q, c, ziel in ((tritt, col, np.array([0, 0, 1.0])), (setz, col * 0.94, np.array([d[0], d[1], 0.0]))):
+        nn = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); f = (nn @ ziel) < 0; Q[f] = Q[f][:, ::-1]                     # Umlaufsinn nach aussen (der Zeichner dreht sonst die Normale)
+        T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0); g.tris(T, c, 0.0, np.broadcast_to(N, T.shape))
+    if seiten:
+        S = [np.stack([W(r0, q, tief), W(r1, q, tief), W(r1, q, zi), W(r0, q, zi)], 1) for q in (q0, q1)]
+        g.quads(np.concatenate(S + [np.stack([W(r1, q0, tief), W(r1, q1, tief), W(r1, q1, zi - dz), W(r1, q0, zi - dz)], 1)[-1:]]), col * 0.97)
+    return g
+
+def tiere(g, x, y, z, ang, gr, col, kopf=None):
+    """Einfache Vierbeiner (Schaf, Ziege, Rind): Rumpf, Hals, Kopf, vier Beine, Schwanz. gr = Massstab (1 = Schaf, rund 1,9 = Rind), ang = Blickrichtung."""
+    x, y, z, ang, gr = [np.atleast_1d(np.asarray(a, float)) for a in (x, y, z, ang, gr)]; n = len(x)
+    if n == 0: return g
+    ang = np.broadcast_to(ang, (n,)); gr = np.broadcast_to(gr, (n,)); z = np.broadcast_to(z, (n,)); col = np.asarray(col, np.float32)
+    if col.ndim == 1: col = np.broadcast_to(col, (n, 3))
+    kc = (col * 0.55 if kopf is None else np.broadcast_to(np.asarray(kopf, np.float32), (n, 3))).astype(np.float32); c, s = np.cos(ang), np.sin(ang)
+    def teil(lx, ly, hx, hy, z0, z1, cl): kisten(g, x + (lx * c - ly * s) * gr, y + (lx * s + ly * c) * gr, hx * gr, hy * gr, ang, z + z0 * gr, z + z1 * gr, np.asarray(cl, np.float32), boden=True)
+    teil(0.0, 0.0, 0.44, 0.17, 0.33, 0.68, col); teil(0.47, 0.0, 0.10, 0.10, 0.48, 0.80, col * 0.96); teil(0.63, 0.0, 0.14, 0.085, 0.60, 0.80, kc)       # Rumpf, Hals, Kopf
+    for lx in (-0.33, 0.33):
+        for ly in (-0.11, 0.11): teil(lx, ly, 0.045, 0.045, 0.0, 0.36, kc)
+    teil(-0.47, 0.0, 0.03, 0.03, 0.34, 0.62, kc); return g
+
+# Durchgaenge im inneren Tempelbezirk. DURCHGAENGE_T: Tempelkoordinaten (Rahmen((0, 0), TA): x' nach Osten in der Achse, y' nach Norden), Bodenhoehe,
+# halbe lichte Breite. DURCHGAENGE: dasselbe in Weltkoordinaten (x, y, Boden). Die Schranke (Soreg) hat je vier Luecken im Sueden und Norden (vor den
+# Toren der Hoefe) und eine im Osten in der Achse; Schoene Pforte (Osttor des Frauenhofs) und Nikanortor stehen offen.
+SOREG_X = (-0.8, 32.3, 65.4, 118.85)
+DURCHGAENGE_T = {"soreg_ost": (172.0, 0.0, HOF, 2.0), "schoene_pforte": (154.1, 0.0, HOF + 3.0, 3.6), "nikanor": (81.4, 0.0, HOF + 6.75, 4.2)}
+for _i, _x in enumerate(SOREG_X): DURCHGAENGE_T[f"soreg_sued_{_i + 1}"] = (_x, -55.0, HOF, 2.0); DURCHGAENGE_T[f"soreg_nord_{_i + 1}"] = (_x, 55.0, HOF, 2.0)
+_T0 = Rahmen((0, 0), TA); DURCHGAENGE = {k_: (float(_T0.P(v_[0], v_[1])[0]), float(_T0.P(v_[0], v_[1])[1]), v_[2]) for k_, v_ in DURCHGAENGE_T.items()}
 
 # ---------------------------------------------------------------------------------------------------------
 def gelaende_netz(G):
@@ -259,38 +329,72 @@ TORE = [(-436, -160, 5, "Gennath"), (-665, -865, 125, "Essener"), (-15, -965, 10
 TEICHE = [(40, 400, 26.5, 20, 0.12), (45, 348, 23.5, 26, 0.12), (100, 296, 55, 19, 0.11), (-182, 278, 26, 7, -0.6), (-595, -91, 36.5, 21.5, 0.0), (-10, -890, 34, 24, 0.2), (-38, -832, 10, 10, 0.2)]
 TAL_STRASSE = [(-45, -870), (-70, -800), (-95, -650), (-100, -500), (-100, -360), (-84, -240), (-108, -100), (-150, 150), (-175, 330)]
 OST_WEST = [(-600, -215), (-440, -195), (-330, -190), (-200, -145), (-110, -112)]
+# Gassen, an denen die Kamera entlangfaehrt (Verlauf angenommen): hier stehen keine Haeuser, der Boden ist als Band gezeichnet
+GASSEN = [[(138, -304), (100, -268), (40, -250)],                                                              # vom Kidrontor herauf zum Platz vor den Hulda-Toren
+          [(-100, -470), (-180, -498), (-300, -540), (-430, -585), (-520, -610), (-541.0, -616.5)],            # von der Talstrasse hinauf in die Oberstadt, bis vor das Tor des Kaiphas
+          [(-587.6, -712.9), (-573.6, -708.8), (-557.6, -690.8), (-535.6, -682.8), (-507.6, -660.8), (-502, -636), (-520, -610)]]   # vom Obergemach zur selben Gasse
+# Weg nach Gethsemane OHNE den Tempel: innen vor dem Kidrontor – Tor – hinab ins Tal – Talweg – Eingang des Hains (Punktfolge fuer Hin- und Rueckweg)
+WEG_GETHSEMANE = [(138.0, -304.0), (150.0, -312.0), (158.0, -318.0), (230.0, -330.0), (300.0, -200.0), (300.0, 80.0), (366.0, 136.0), (375.5, 138.3)]
 
 def stadt_maske(x, y):
     return inpoly(x, y, STADT) & ~inpoly(x, y, PLATT, 4.0)
 
-def mauer(g, G, L, hoehe=9.5, dicke=3.2, turm=75.0, col=STEIN_D, einfach=False, schritt=9.0):
+def mauer(g, G, L, hoehe=9.5, dicke=3.2, turm=75.0, col=STEIN_D, einfach=False, schritt=9.0, luecken=()):
+    """Mauer entlang des Linienzugs L. luecken: Tore (x, y, Richtung in Grad, ...) – dort bleibt die Mauer auf 15 m offen (der Torbau steht darin)."""
     L = np.asarray(L, float); seg = np.linalg.norm(np.diff(L, axis=0), axis=1); s = np.concatenate([[0], np.cumsum(seg)])
-    n = max(2, int(s[-1] / schritt)); u = np.linspace(0, s[-1], n + 1); P = np.stack([np.interp(u, s, L[:, 0]), np.interp(u, s, L[:, 1])], 1)
-    a, b = P[:-1], P[1:]; m = (a + b) / 2; d = b - a; ang = np.arctan2(d[:, 1], d[:, 0]); ln = np.linalg.norm(d, axis=1)
+    n = max(2, int(s[-1] / schritt)); u = np.linspace(0, s[-1], n + 1); pt = lambda u_: np.stack([np.interp(u_, s, L[:, 0]), np.interp(u_, s, L[:, 1])], 1); P = pt(u)
+    m0 = (P[:-1] + P[1:]) / 2; d0 = P[1:] - P[:-1]; ang0 = np.arctan2(d0[:, 1], d0[:, 0]); cut = []; uf = np.linspace(0, s[-1], int(s[-1]) + 2); Pf = pt(uf)
+    for t_ in luecken:
+        dd = np.hypot(Pf[:, 0] - t_[0], Pf[:, 1] - t_[1]); j = int(np.argmin(dd)); jj = int(np.argmin(np.hypot(m0[:, 0] - t_[0], m0[:, 1] - t_[1])))
+        if dd[j] < 6.0 and abs(math.cos(ang0[jj] - math.radians(t_[2]))) > 0.8: cut.append((uf[j] - 7.5, uf[j] + 7.5))
+    u2 = np.unique(np.clip(np.concatenate([u] + [np.array(c_) for c_ in cut]), 0, s[-1])); um = (u2[:-1] + u2[1:]) / 2; ok = (np.diff(u2) > 0.05)
+    for (c0, c1) in cut: ok &= ~((um > c0) & (um < c1))
+    P2 = pt(u2); a, b = P2[:-1][ok], P2[1:][ok]; m = (a + b) / 2; d = b - a; ang = np.arctan2(d[:, 1], d[:, 0]); ln = np.linalg.norm(d, axis=1)
     za, zb = G.h(a[:, 0], a[:, 1]), G.h(b[:, 0], b[:, 1]); top = np.maximum(za, zb) + hoehe
     kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.3, dicke / 2, ang, np.minimum(za, zb) - 4, top, col)
     if einfach: return
     kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.3, 0.35, ang, top, top + 1.1, col * 0.97)                     # Bruestung (mittig, schmal)
-    k = np.arange(0, n, max(1, int(turm / 9.0)))
+    k = np.arange(0, n, max(1, int(turm / 9.0))); m = m0; ang = ang0; um0 = (u[:-1] + u[1:]) / 2            # Tuerme an den alten Stellen, nur nicht im Tor
+    for (c0, c1) in cut: k = k[~((um0[k] > c0 - 9) & (um0[k] < c1 + 9))]
     zt = G.h(m[k, 0], m[k, 1])
     kisten(g, m[k, 0], m[k, 1], 4.6, 4.6, ang[k], zt - 4, zt + hoehe + 4.5, col * 1.03)
     kisten(g, m[k, 0], m[k, 1], 5.0, 5.0, ang[k], zt + hoehe + 4.5, zt + hoehe + 5.6, col)
 
 def tore(g, G):
-    """Stadttore: Torbau ueber der Mauer, dunkle Durchfahrt auf beiden Seiten. Form angenommen (einfacher Torturm)."""
+    """Stadttore: Torbau in der Mauer mit OFFENER Durchfahrt (4,4 m breit, 5 m hoch), Fluegel nach innen aufgeschlagen. Wo das Gelaende im Tor faellt,
+    liegen Stufen in der Durchfahrt. Form angenommen (einfacher Torturm)."""
+    HZ = np.array([0.30, 0.21, 0.13]); BO = PFLASTER * 0.9
     for (x, y, grad, name) in TORE:
-        R = Rahmen((x, y), math.radians(grad)); z = float(G.h(x, y))
-        R.kiste(g, -8, -4.5, z - 5, 8, 4.5, z + 16.5, STEIN_D * 1.04); R.kiste(g, -8.5, -5, z + 16.5, 8.5, 5, z + 17.7, STEIN_D)
-        for sg in (-1, 1): R.kiste(g, -2.0, sg * 4.5, z - 1, 2.0, sg * 4.75, z + 5.2, (0.10, 0.08, 0.07))
+        R = Rahmen((x, y), math.radians(grad)); za, z, zb = [float(G.h(*R.P(0, v))) for v in (-6.5, 0.0, 6.5)]; zh = max(za, z, zb) + 0.15; zl = min(za, zb) - 7
+        for sg in (-1, 1): R.kiste(g, sg * 2.2, -4.5, zl, sg * 8.0, 4.5, z + 16.5, STEIN_D * 1.04)
+        R.kiste(g, -2.2, -4.5, zh + 5.0, 2.2, 4.5, z + 16.5, STEIN_D * 1.04); R.kiste(g, -8.5, -5, z + 16.5, 8.5, 5, z + 17.7, STEIN_D)
+        for sg in (-1, 1): R.kiste(g, -3.0, sg * 4.5, zh + 5.0, 3.0, sg * 4.8, zh + 5.8, STEIN_D * 0.9)                    # Sturz
+        if abs(za - zb) > 0.8:                                                                                            # Stufen durch das Tor
+            n = max(3, int(round(abs(za - zb) / 0.2))); hub = max(0.15, z + 0.15 - (za + zb) / 2)
+            treppe(g, R, -2.2, -6.5, 2.2, 6.5, "-y" if za < zb else "+y", n, max(za, zb) + hub, abs(za - zb) / n, BO, tief=zl)
+        else: R.kiste(g, -2.2, -6.5, zl, 2.2, 6.5, zh, BO)
+        si = 1.0 if bool(inpoly(*[np.array([q]) for q in R.P(0, 12.0)], STADT)[0]) else -1.0
+        for sg in (-1, 1): R.kiste(g, sg * 2.02, si * 2.0, min(za, zb) - 1, sg * 2.16, si * 4.4, zh + 4.7, HZ)              # Fluegel, nach innen offen
 
 def teiche(g, G):
+    """Teiche: gemauertes Becken, Umgang mit Bruestung, vier umlaufende Stufen ins Wasser, Wasserspiegel 1,75 m unter dem Umgang (im Fruehjahr gefuellt).
+    Form der Einfassung angenommen; die Becken selbst sind belegt (siehe quellen/recherche-stadt.md)."""
     wasser = np.array([0.20, 0.36, 0.42])
-    for (cx, cy, hx, hy, a), f in zip(TEICHE, G.sohle):
+    for k, ((cx, cy, hx, hy, a), f) in enumerate(zip(TEICHE, G.sohle)):
         R = Rahmen((cx, cy), a); ex, ey = R.P(np.array([-hx - 9, hx + 9, hx + 9, -hx - 9]), np.array([-hy - 9, -hy - 9, hy + 9, hy + 9])); top = float(np.max(G.h(ex, ey))) + 0.6
         R.kiste(g, -hx - 9, -hy - 9, f - 1, hx + 9, hy + 9, f + 0.05, STEIN * 0.9); ring(R, g, -hx - 9, -hy - 9, hx + 9, hy + 9, f - 1, top, 8.0, STEIN * 0.95)
-        for i in range(4): ring(R, g, -hx - 1 + 0.0, -hy - 1, hx + 1, hy + 1, f, f + 3.2 - 0.0 * i, 1.0, STEIN * 0.93) if i == 0 else None
-        R.kiste(g, -hx, -hy, f, hx, hy, f + 2.6, wasser)
-        for i in range(5): R.kiste(g, -hx, -hy - 1 + 0.0, f, hx, -hy + 1.2 * (5 - i), f + 2.6 + 0.12 + 0.0 * i - 2.4 + 0.6 * (i + 0) , STEIN * (0.9 + 0.012 * i)) if False else None
+        for (p0, q0, p1, q1) in ((-hx - 9, -hy - 9, -3, -hy - 8.5), (3, -hy - 9, hx + 9, -hy - 8.5), (-hx - 9, hy + 8.5, -3, hy + 9), (3, hy + 8.5, hx + 9, hy + 9), (-hx - 9, -hy - 8.5, -hx - 8.5, hy + 8.5), (hx + 8.5, -hy - 8.5, hx + 9, hy + 8.5)):
+            R.kiste(g, p0, q0, top, p1, q1, top + 0.9, STEIN * 0.9)                                                         # Bruestung mit Zugang an beiden Laengsseiten
+        for i in range(4): ring(R, g, -hx - 1 + 0.6 * i, -hy - 1 + 0.6 * i, hx + 1 - 0.6 * i, hy + 1 - 0.6 * i, f, top - 0.4 * (i + 1), 0.6, STEIN * 0.93)   # Stufen ins Wasser
+        R.kiste(g, -hx + 1.38, -hy + 1.38, f, hx - 1.38, hy - 1.38, top - 1.75, wasser)
+        if k == 4:                                                                                                        # Teich am Palast: Traenken, Baeume, Baenke
+            r = np.random.default_rng(64); bx = np.concatenate([np.linspace(-hx - 14, hx + 14, 8)] * 2); by = np.concatenate([np.full(8, -hy - 14.0), np.full(8, hy + 14.0)])
+            px, py = R.P(bx + r.uniform(-2, 2, 16), by + r.uniform(-2, 2, 16)); px, py = np.asarray(px), np.asarray(py); z = G.h(px, py); rad = r.uniform(2.6, 3.8, 16)
+            kugeln(g, px, py, z + rad * 1.0, rad * 1.1, rad * 0.75, (np.array([0.33, 0.42, 0.27])[None] * (0.85 + 0.3 * r.random(16))[:, None]).astype(np.float32)); kisten(g, px, py, 0.28, 0.28, 0.0, z - 1, z + rad * 0.6, (0.22, 0.17, 0.12))
+            for (u_, v_) in ((-hx - 11.5, -8), (-hx - 11.5, 8), (hx + 11.5, -8), (hx + 11.5, 8)):
+                qx, qy = R.P(u_, v_); zq = float(G.h(qx, qy)); kisten(g, qx, qy, 0.6, 2.2, a, zq - 1, zq + 0.6, STEIN * 0.92); kisten(g, qx, qy, 0.42, 2.0, a, zq + 0.5, zq + 0.62, wasser)
+            for u_ in (-24, -12, 12, 24):
+                for v_ in (-hy - 5, hy + 5): R.kiste(g, u_ - 1.2, v_ - 0.3, top, u_ + 1.2, v_ + 0.3, top + 0.45, STEIN * 0.9)
 
 def graeber(g, G):
     """Grabmaeler im Kidrontal (Bene Hezir sicher; 'Zacharias' und 'Absalom' um 30 wahrscheinlich, nicht sicher)."""
@@ -362,19 +466,37 @@ def tempelberg(g):
         R.kiste(g, (xa + xb) / 2 - tb - 0.9, -0.5, HOF - 7.2, (xa + xb) / 2 + tb + 0.9, -0.3, HOF - 6.3, MARMOR * 0.9)
         R.kiste(g, (xa + xb) / 2 - 0.5, -0.5, HOF - 13, (xa + xb) / 2 + 0.5, -0.3, HOF - 7.2, MARMOR * 0.9)                # Mittelpfeiler
         R.kiste(g, xa, -4.0, -40, xb, 0.0, HOF - 13, STEIN)                                                                # Absatz vor dem Tor
-        for i in range(30): R.kiste(g, xa, -4.0 - 0.9 * (i + 1), -40, xb, -4.0 - 0.9 * i, HOF - 13 - 6.5 * (i + 1) / 30, STEIN * (0.985 + 0.02 * (i % 2)))
+        treppe(g, R, xa, -31.0, xb, -4.0, "-y", 30, HOF - 13, 6.5 / 30, STEIN)                                              # 30 Stufen (einfarbig, siehe treppe())
+        for u0, u1 in ((xa - 1.0, xa), (xb, xb + 1.0)):                                                                    # Wangen: gestufte Bruestung beidseits
+            for j in range(6): R.kiste(g, u0, -4.0 - 4.5 * (j + 1), -40, u1, -4.0 - 4.5 * j, HOF - 13 - 6.5 * j / 6 + 0.55, STEIN * 0.96)
     Rw, Lw = kante(NW, SW)
     Rw.kiste(g, Lw - 39 - 15.5, -14.5, -40, Lw - 39, 0, HOF - 0.6, STEIN)                                 # Bogen ueber der Talstrasse
-    for i in range(10): Rw.kiste(g, Lw - 39 + 3.4 * i, -14.5, -40, Lw - 39 + 3.4 * (i + 1), -8.0, HOF - 2.5 - 2.3 * i, STEIN * (0.98 + 0.01 * (i % 2)))
+    treppe(g, Rw, Lw - 39, -14.5, Lw - 5, -8.0, "+x", 92, HOF - 0.6, 22.6 / 92, STEIN * 0.985)             # Treppe vom Bogen hinab zur Talstrasse (92 Stufen statt 10 Bloecken)
+    for j in range(8):
+        for u0, u1 in ((-15.1, -14.5), (-8.0, -7.4)): Rw.kiste(g, Lw - 39 + 4.25 * j, u0, -40, Lw - 39 + 4.25 * (j + 1), u1, HOF - 0.6 - 22.6 * j / 8 + 1.0, STEIN * 0.96)
     wb = Lw - 156.0                                                                                       # Bruecke zur Oberstadt (Wilson-Bogen)
     Rw.kiste(g, wb - 6.5, -105, HOF - 3.0, wb + 6.5, 0, HOF - 0.4, STEIN)
     for yy in (-100, -75, -50, -25): Rw.kiste(g, wb - 6.5, yy - 3, -40, wb + 6.5, yy + 3, HOF - 3.0, STEIN * 0.97)
 
     # Innerer Bezirk
     T = Rahmen((0, 0), TA); E = ELLE
-    for i in range(4): T.kiste(g, -27 - 1.6 * (3 - i), -46 - 1.6 * (3 - i), HOF - 1, 163 + 1.6 * (3 - i), 46 + 1.6 * (3 - i), HOF + 0.75 * (i + 1), MARMOR * (0.93 + 0.01 * i))   # Chel, Stufen
-    T.kiste(g, -36, -55, HOF, 172, -54.6, HOF + 0.9, STEIN); T.kiste(g, -36, 54.6, HOF, 172, 55, HOF + 0.9, STEIN)       # Soreg (Schranke)
-    T.kiste(g, -36, -55, HOF, -35.6, 55, HOF + 0.9, STEIN); T.kiste(g, 171.6, -55, HOF, 172, 55, HOF + 0.9, STEIN)
+    CH = MARMOR * 0.95; T.kiste(g, -27, -46, HOF - 1, 163, 46, HOF + 3.0, MARMOR * 0.96)                # Chel: Terrasse, ringsum 12 Stufen von je einer halben Elle (Middot 2,3)
+    for (p0, q0, p1, q1, ri) in ((163, -46, 168.5, 46, "+x"), (-32.5, -46, -27, 46, "-x"), (-27, 46, 163, 51.5, "+y"), (-27, -51.5, 163, -46, "-y")):
+        treppe(g, T, p0, q0, p1, q1, ri, 11, HOF + 3.0, 0.25, CH, tief=HOF - 1, seiten=False)
+    for (ex_, ey_, sx_, sy_) in ((163, 46, 1, 1), (163, -46, 1, -1), (-27, 46, -1, 1), (-27, -46, -1, -1)):
+        for i in range(11): T.kiste(g, ex_, ey_, HOF - 1, ex_ + sx_ * 0.5 * (i + 1), ey_ + sy_ * 0.5 * (i + 1), HOF + 3.0 - 0.25 * (i + 1), CH)
+    def stuecke(a_, b_, mitten, hb=2.0):
+        p_ = a_; out = []
+        for m_ in sorted(mitten): out.append((p_, m_ - hb)); p_ = m_ + hb
+        return out + [(p_, b_)]
+    for (u0, u1) in stuecke(-36, 172, SOREG_X):                                                          # Soreg (Schranke) mit Durchgaengen, Pfosten an den Luecken
+        T.kiste(g, u0, -55, HOF, u1, -54.6, HOF + 0.9, STEIN); T.kiste(g, u0, 54.6, HOF, u1, 55, HOF + 0.9, STEIN)
+    T.kiste(g, -36, -55, HOF, -35.6, 55, HOF + 0.9, STEIN)
+    for (u0, u1) in stuecke(-55, 55, (0.0,)): T.kiste(g, 171.6, u0, HOF, 172, u1, HOF + 0.9, STEIN)
+    for xs_ in SOREG_X:
+        for sg in (-1, 1):
+            for sy_ in (-54.8, 54.8): T.kiste(g, xs_ + sg * 2.0 - 0.25, sy_ - 0.25, HOF, xs_ + sg * 2.0 + 0.25, sy_ + 0.25, HOF + 1.5, MARMOR * 0.92)
+    for sg in (-1, 1): T.kiste(g, 171.55, sg * 2.0 - 0.25, HOF, 172.05, sg * 2.0 + 0.25, HOF + 1.5, MARMOR * 0.92)
     ZF = HOF + 3.0; ZA = ZF + 3.75; ZH = ZA + 3.15; HW = 13.5; D = 3.6; y0 = 135 * E / 2
     xa, xn, xe = -16.8, 81.4, 152.3
     T.kiste(g, xa, -y0, ZF - 0.2, xn, y0, ZA, PFLASTER * 1.05)                                           # Boden des Priesterhofs
@@ -388,14 +510,19 @@ def tempelberg(g):
             T.kiste(g, xt - 2.6, sg * (y0 + D + 1.2), zb - 3, xt + 2.6, sg * (y0 + D + 1.45), zb + 10.5, GOLD * 0.55, 0.05)
     ring(T, g, xn + 2.2, -y0 - D - 0.4, xe + D + 0.4, y0 + D + 0.4, ZF + HW - 0.2, ZF + HW + 1.0, D + 0.8, W * 0.94)
     ring(T, g, xa - D - 0.4, -y0 - D - 0.4, xn + 1.4, y0 + D + 0.4, ZA + HW - 0.2, ZA + HW + 1.0, D + 0.8, W * 0.94)
-    T.kiste(g, xe, -y0 - D, ZF - 0.3, xe + D, y0 + D, ZF + HW, W); T.kiste(g, xa - D, -y0 - D, ZF - 0.3, xa, y0 + D, ZA + HW, W)
-    T.kiste(g, xn - 1.8, -y0 - D, ZF - 0.3, xn + 1.8, y0 + D, ZA + HW, W)                                # Trennmauer Frauenhof / Hof Israels
-    T.kiste(g, xe - 1, -9, ZF - 0.3, xe + D + 1.5, 9, ZF + HW + 5.5, W * 1.02)                           # Osttor (Schoene Pforte)
-    T.kiste(g, xe + D + 1.5, -3.6, ZF - 2, xe + D + 1.8, 3.6, ZF + 13.0, GOLD * 0.6, 0.08)
-    T.kiste(g, xn - 3.2, -10, ZF - 0.3, xn + 3.2, 10, ZA + HW + 7.0, W * 1.02)                           # Nikanortor
-    T.kiste(g, xn + 3.2, -4.2, ZF, xn + 3.5, 4.2, ZA + 13.5, GOLD * 0.7, 0.10)
-    cx, cy = T.P(xn + 3.2, 0)
-    for i in range(5): g.revolve([(13.0 - 1.5 * i, ZF - 0.2), (13.0 - 1.5 * i, ZF + 0.75 * (i + 1))], 28, MARMOR * (0.93 + 0.012 * i), center=(cx, cy, 0), smooth=False, cap=True)
+    T.kiste(g, xa - D, -y0 - D, ZF - 0.3, xa, y0 + D, ZA + HW, W)
+    for sg in (-1, 1):
+        T.kiste(g, xe, sg * 9.0, ZF - 0.3, xe + D, sg * (y0 + D), ZF + HW, W)                            # Ostmauer des Frauenhofs, beidseits des Tors
+        T.kiste(g, xn - 1.8, sg * 10.0, ZF - 0.3, xn + 1.8, sg * (y0 + D), ZA + HW, W)                   # Trennmauer Frauenhof / Hof Israels
+        T.kiste(g, xe - 1, sg * 3.6, ZF - 0.3, xe + D + 1.5, sg * 9.0, ZF + HW + 5.5, W * 1.02)          # Osttor (Schoene Pforte): zwei Pfeiler, offene Durchfahrt 7,2 x 10,5 m
+        T.kiste(g, xe + D + 1.5, sg * 3.45, ZF, xe + D + 5.0, sg * 3.6, ZF + 10.3, GOLD * 0.6, 0.08)       # Fluegel aus korinthischem Erz, nach aussen aufgeschlagen
+        T.kiste(g, xn - 3.2, sg * 4.2, ZF - 0.3, xn + 3.2, sg * 10.0, ZA + HW + 7.0, W * 1.02)           # Nikanortor: zwei Pfeiler, offene Durchfahrt 8,4 x 10,5 m
+        T.kiste(g, xn - 7.3, sg * 4.05, ZA, xn - 3.2, sg * 4.2, ZA + 10.3, GOLD * 0.7, 0.10)              # Fluegel, nach innen (Westen) aufgeschlagen
+    T.kiste(g, xe - 1, -3.6, ZF + 10.5, xe + D + 1.5, 3.6, ZF + HW + 5.5, W * 1.02); T.kiste(g, xe + D + 1.5, -3.6, ZF + 10.5, xe + D + 1.62, 3.6, ZF + 11.7, GOLD * 0.6, 0.08)
+    T.kiste(g, xn - 3.2, -4.2, ZA + 10.5, xn + 3.2, 4.2, ZA + HW + 7.0, W * 1.02); T.kiste(g, xn + 3.2, -4.2, ZA + 10.5, xn + 3.32, 4.2, ZA + 11.9, GOLD * 0.7, 0.10)
+    T.kiste(g, xn - 4.2, -10.0, ZF, xn + 3.2, 10.0, ZA + 0.03, PFLASTER * 1.05)                           # Schwelle und Boden in der Durchfahrt
+    cx, cy = T.P(xn + 3.2, 0)                                                                            # 15 Rundstufen vor dem Nikanortor (Middot 2,5)
+    for i in range(15): g.revolve([(13.0 - 0.4 * i, ZF - 0.2), (13.0 - 0.4 * i, ZF + 0.25 * (i + 1))], 28, MARMOR * 0.95, center=(cx, cy, 0), smooth=False, cap=True)
     for sx in (xn + 1.8, xe - 21):                                                                       # vier Eckkammern im Frauenhof (ohne Dach)
         for sy in (-y0, y0 - 21):
             for (a0, b0, a1, b1) in ((0, 0, 21, 0.8), (0, 20.2, 21, 21), (0, 0, 0.8, 21), (20.2, 0, 21, 21)):
@@ -419,7 +546,7 @@ def tempelberg(g):
     g.quads(np.array([rt, [rb[0], rt[0], rt[3], rb[3]], [rt[1], rb[1], rb[2], rt[2]]]), MARMOR * 0.93)
     # Heiligtum: Vorhalle 100 Ellen breit und hoch, dahinter 70 Ellen breit, Front nach Osten, Gold an der Front
     xv, xh, xw = xn - 76 * E, xn - 76 * E - 11.0, xn - 176 * E; HT = ZH + 100 * E
-    for i in range(4): T.kiste(g, xv, -20 + 0.0 * i, ZA - 0.1, xv + 5.6 - 1.4 * i, 20, ZA + 0.79 * (i + 1), MARMOR * (0.92 + 0.012 * i))
+    for i in range(12): T.kiste(g, xv, -20, ZA - 0.1, xv + 5.6 - 0.467 * i, 20, ZA + 3.16 * (i + 1) / 12, MARMOR * 0.95)           # 12 Stufen zur Vorhalle (Middot 3,6)
     T.kiste(g, xh, -50 * E, ZA - 0.2, xv, 50 * E, HT, MARMOR)
     T.kiste(g, xw, -35 * E, ZA - 0.2, xh, 35 * E, ZH + 60 * E, MARMOR * 0.985); T.kiste(g, xw + 1.5, -26 * E, ZH + 60 * E, xh, 26 * E, HT - 0.02, MARMOR)
     ring(T, g, xh - 0.5, -50 * E - 0.5, xv + 0.5, 50 * E + 0.5, HT - 1.4, HT + 1.6, 1.0, GOLD, 0.10)        # goldener Kranz
@@ -447,12 +574,12 @@ def tempelberg(g):
     Eo.kiste(g, Lo * 0.47 - 7, -5, -40, Lo * 0.47 + 7, 0, HOF - 9.5, STEIN)
     xo = Lo * 0.47; ZT = HOF - 9.5; Eo.kiste(g, xo - 7, -5.5, -40, xo + 7, 0.0, ZT, STEIN)                                 # Absatz vor dem Tor, Bruestung
     Eo.kiste(g, xo - 7, -5.5, ZT, xo + 7, -5.0, ZT + 1.0, STEIN * 0.96); Eo.kiste(g, xo + 6.5, -5.5, ZT, xo + 7, 0.0, ZT + 1.0, STEIN * 0.96)
-    for i in range(30):                                                                                                   # Lauf nach Sueden an der Mauer entlang bis auf den Hang (Form angenommen)
-        Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.0, -40, xo - 7 - 1.0 * i, 0.0, ZT - 0.5 * (i + 1), STEIN * (0.97 + 0.012 * (i % 2)))
-        Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, -5.0, ZT - 0.5 * i + 0.9, STEIN * 0.96)             # Wange aussen
+    treppe(g, Eo, xo - 37, -5.0, xo - 7, 0.0, "-x", 60, ZT, 0.25, STEIN * 0.975)                                           # Lauf nach Sueden an der Mauer entlang (Form angenommen): 60 Stufen
+    for i in range(30): Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, -5.0, ZT - 0.5 * i + 0.9, STEIN * 0.96)   # Wange aussen
     Eo.kiste(g, xo - 42, -6.5, -40, xo - 37, 0.0, ZT - 15.0, PFLASTER * 0.97); Eo.kiste(g, xo - 42.5, -6.5, -40, xo - 42, 0.0, ZT - 14.2, STEIN * 0.96)   # unterer Absatz: hier beginnt der Weg ins Kidrontal
 
-    for j in range(6): Eo.kiste(g, xo - 42.5, -6.5 - 0.9 * (j + 1), -40, xo - 37, -6.5 - 0.9 * j, ZT - 15.0 - 0.45 * (j + 1), STEIN * (0.97 + 0.012 * (j % 2)))   # sechs Stufen hinaus auf den Weg
+    treppe(g, Eo, xo - 42.5, -11.9, xo - 37, -6.5, "-y", 12, ZT - 15.0, 0.225, STEIN * 0.975)                              # zwoelf Stufen hinaus auf den Weg
+    for u0, u1 in ((xo - 43.0, xo - 42.5), (xo - 37.0, xo - 36.5)): Eo.kiste(g, u0, -11.9, -40, u1, -6.5, ZT - 15.0 + 0.5, STEIN * 0.96)
 
 def palast(g, G):
     """Palast des Herodes (an den Festen Sitz des Statthalters), nach Josephus, Bell. 5.176-183: Umfassungsmauer 30 Ellen hoch mit Tuermen,
@@ -573,6 +700,82 @@ def hausblock(g, G, x, y, hx, hy, dreh, h, ton, r, obergemach=0.0, tuer=0.6, bru
     return zf
 
 
+def hausdetails(g, G, x, y, hx, hy, dreh, h, zf, ton, ober, r):
+    """Was ein Haus von nah zum Haus macht: Aussentreppe aufs Dach, ummauerter Hof vor der Tuer mit Eingang (teils mit Baum), Pergola mit Matten auf dem
+    Dach, Vordach und Sturz an der Tuer. Verteilung frei, in der Oberstadt haeufiger (dort groessere Haeuser, Befund Herodianisches Viertel)."""
+    n = len(x); c, s = np.cos(dreh), np.sin(dreh); f32 = lambda a: np.asarray(a, np.float32); O = np.zeros(n)
+    P = lambda lx, ly, k: ((x + lx * c - ly * s)[k], (y + lx * s + ly * c)[k])
+    px, py = P(hx + 0.04, O, slice(None)); kisten(g, px, py, 0.09, 0.72, dreh, zf + 1.9, zf + 2.14, f32(ton * 1.07))            # Tuersturz
+    k = r.random(n) < np.where(ober, 0.50, 0.34); sg = np.where(r.random(n) < 0.5, 1.0, -1.0); ns = 7                        # Aussentreppe an einer Laengsseite
+    for i in range(ns):
+        px, py = P(-hx + (i + 0.5) * 1.6 * hx / ns, sg * (hy + 0.5), k)
+        kisten(g, px, py, (0.8 * hx / ns)[k], 0.5, dreh[k], (zf - 4.0)[k], (zf + h * (i + 1) / ns)[k], f32((ton * 0.86)[k]))
+    k = r.random(n) < np.where(ober, 0.38, 0.24); t = r.uniform(3.2, 4.6, n)                                                 # Hof vor der Tuer
+    def wand(lx, ly, ax, ay):
+        px, py = P(lx, ly, k); z = G.h(px, py); kisten(g, px, py, (ax + O)[k], (ay + O)[k], dreh[k], z - 2.5, zf[k] + 1.9, f32((ton * 0.88)[k]))
+    wand(hx + t / 2, hy - 0.13, t / 2, 0.13); wand(hx + t / 2, -(hy - 0.13), t / 2, 0.13); wand(hx + t, (hy + 0.7) / 2, 0.13, (hy - 0.7) / 2); wand(hx + t, -(hy + 0.7) / 2, 0.13, (hy - 0.7) / 2)
+    kb = k & (r.random(n) < 0.4); px, py = P(hx + t * 0.55, hy * 0.45, kb); z = G.h(px, py)
+    kugeln(g, px, py, z + 2.7, np.full(len(px), 1.5), np.full(len(px), 1.2), (0.31, 0.41, 0.25), seg=6, ringe=3); kisten(g, px, py, 0.13, 0.13, 0.0, z - 1, z + 2.0, (0.24, 0.18, 0.13))
+    k = r.random(n) < np.where(ober, 0.22, 0.11); zr = zf + h; tuch = 0.45 * ton + 0.55 * np.array([[0.72, 0.64, 0.46], [0.62, 0.52, 0.36], [0.56, 0.40, 0.30], [0.52, 0.50, 0.40]])[r.integers(0, 4, n)]   # Pergola auf dem Dach
+    for (ax, ay) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): px, py = P(ax * hx * 0.42 - hx * 0.25, ay * hy * 0.5, k); kisten(g, px, py, 0.1, 0.1, dreh[k], zr[k], (zr + 2.1)[k], HOLZ * 0.9)
+    px, py = P(-hx * 0.25, O, k); kisten(g, px, py, (hx * 0.5)[k], (hy * 0.58)[k], dreh[k], (zr + 2.1)[k], (zr + 2.22)[k], f32(tuch[k]), boden=True)       # Matten auf dem Gestell (keine einzelnen Latten: die flimmern aus der Ferne)
+    k = r.random(n) < 0.2; px, py = P(hx + 0.8, O, k); kisten(g, px, py, 0.8, 1.05, dreh[k], (zf + 2.3)[k], (zf + 2.36)[k], f32(tuch[k]), boden=True)   # Vordach
+    for sy in (-0.95, 0.95): px, py = P(hx + 1.5, sy + O, k); kisten(g, px, py, 0.08, 0.08, dreh[k], (zf - 2.0)[k], (zf + 2.3)[k], HOLZ * 0.9)
+
+def haus_kaiphas(g, G):
+    """Haus des Kaiphas – Lage und Form ANGENOMMEN: reiches Hofhaus der Oberstadt nach dem Muster der ausgegrabenen Haeuser im Herodianischen Viertel
+    ('Palatial Mansion': Raeume um einen gepflasterten Hof, Obergeschoss, Zisterne, Ritualbad). Tor zur Gasse im Osten (KAIPHAS_TOR), Innenhof
+    (KAIPHAS_HOF; Feuer der Knechte, 'unten im Hof', Mk 14,54.66), Saal im Obergeschoss des Nordfluegels (KAIPHAS_SAAL), Aussentreppe und Galerie."""
+    R = Rahmen(KAIPHAS, KAIPHAS_DREH); zk = float(G.h(*KAIPHAS)); F = zk + 0.3; OG = F + 4.7; M2 = MARMOR * 0.93; DK = (0.11, 0.09, 0.07); zu = zk - 8; ST = STEIN * 0.92
+    R.kiste(g, -24, -20, zu, 24, -10, zk + 9.5, M2); R.kiste(g, -24, 10, zu, 24, 20, zk + 10.6, M2 * 1.01); R.kiste(g, -24, -10, zu, -14, 10, zk + 9.5, M2 * 0.99)   # Sued-, Nord- (Saal), Westfluegel
+    for sg in (-1, 1): R.kiste(g, 14, sg * 2.2, zu, 24, sg * 10, zk + 7.0, M2 * 0.98)                                       # Torfluegel im Osten mit Durchfahrt
+    R.kiste(g, 14, -2.2, F + 4.3, 24, 2.2, zk + 7.0, M2 * 0.98); R.kiste(g, -14, -10, zu, 24, 10, F, PFLASTER)                # Sturz; Pflaster von Hof und Durchfahrt
+    for (a, b, c2, d2, zt) in ((-24, -20, 24, -10, zk + 9.5), (-24, 10, 24, 20, zk + 10.6), (-24, -10, -14, 10, zk + 9.5), (14, -10, 24, 10, zk + 7.0)):   # Daecher mit Bruestung
+        ring(R, g, a, b, c2, d2, zt, zt + 0.75, 0.3, M2 * 0.97); R.kiste(g, a + 0.3, b + 0.3, zt, c2 - 0.3, d2 - 0.3, zt + 0.06, PFLASTER * 0.93)
+    for (a, b, c2, d2) in ((-24.2, -20.2, 24.2, -20), (-24.2, 20, 24.2, 20.2), (-24.2, -20, -24, 20)): R.kiste(g, a, b, zu, c2, d2, zk + 1.3, ST)                 # Sockel aus Quadern
+    for sg in (-1, 1):                                                                                                    # Tor: Gewaende, Sturz, Fluegel nach innen offen
+        R.kiste(g, 24, sg * 2.2, zu, 24.4, sg * 3.0, F + 5.1, ST); R.kiste(g, 21.2, sg * 2.04, F, 23.7, sg * 2.17, F + 4.1, HOLZ * 0.85)
+        R.kiste(g, 24, sg * 3.0, zu, 24.2, sg * 10, zk + 1.3, ST)
+    R.kiste(g, 24, -3.0, F + 4.3, 24.4, 3.0, F + 5.1, ST)
+    R.kiste(g, 24, -5, zu, 29, 5, F, PFLASTER * 0.97); treppe(g, R, 29, -5, 33.8, 5, "+x", 8, F, 0.2, PFLASTER * 0.95, tief=zu)   # Vorplatz und Stufen zur Gasse
+    R.kiste(g, -14, 7.0, OG - 0.3, 14, 10, OG, M2 * 0.95); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], F, OG - 0.3, 0.28, M2)    # Galerie vor dem Saal, auf Saeulen
+    R.kiste(g, -12.4, 7.0, OG, 14, 7.2, OG + 0.95, M2 * 0.97); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], OG + 0.95, zk + 8.8, 0.18, M2)
+    R.kiste(g, -14, 6.8, zk + 8.8, 14, 10, zk + 9.0, HOLZ * 1.35)                                                          # Schattendach der Galerie
+    treppe(g, R, -14, -6.8, -12.4, 7.0, "-y", 20, OG, 4.7 / 20, M2 * 0.9, tief=F - 0.5)                                     # Aussentreppe im Hof am Westfluegel
+    for j in range(4): R.kiste(g, -12.4, 7.0 - 3.45 * (j + 1), F - 0.5, -12.2, 7.0 - 3.45 * j, OG - 4.7 * j / 4 + 0.9, M2 * 0.95)
+    for xx in (-8.0, 0.0, 8.0): R.kiste(g, xx - 0.65, 9.93, F, xx + 0.65, 10.0, F + 2.2, DK)                                 # Tueren und Fenster zum Hof
+    for xx in (-6.0, 6.0): R.kiste(g, xx - 0.9, 9.93, OG, xx + 0.9, 10.0, OG + 2.7, DK)
+    for xx in (-10.0, -2.0, 2.0, 10.0): R.kiste(g, xx - 0.5, 9.93, OG + 1.2, xx + 0.5, 10.0, OG + 2.6, DK)
+    for xx in (-6.0, 6.0): R.kiste(g, xx - 0.65, -10.0, F, xx + 0.65, -9.93, F + 2.2, DK)
+    for xx in (-9.0, -3.0, 3.0, 9.0): R.kiste(g, xx - 0.4, -10.0, F + 5.6, xx + 0.4, -9.93, F + 6.8, DK)
+    R.kiste(g, -14.0, -9.2, F, -13.93, -7.9, F + 2.2, DK)
+    for yy in (-6.0, 6.0): R.kiste(g, 13.93, yy - 0.65, F, 14.0, yy + 0.65, F + 2.2, DK)
+    for xx in np.arange(-18, 18.1, 6.0):                                                                                 # kleine Fenster nach aussen, nur oben
+        R.kiste(g, xx - 0.35, -20.07, zk + 6.2, xx + 0.35, -20.0, zk + 7.1, DK); R.kiste(g, xx - 0.45, 20.0, zk + 6.4, xx + 0.45, 20.07, zk + 7.8, DK)
+    for yy in np.arange(-15, 15.1, 6.0): R.kiste(g, -24.07, yy - 0.35, zk + 6.2, -24.0, yy + 0.35, zk + 7.1, DK)
+    for yy in (-6.5, 6.5): R.kiste(g, 24.0, yy - 0.35, zk + 4.7, 24.07, yy + 0.35, zk + 5.5, DK)
+    qx, qy = R.P(-8.0, -5.5); g.revolve([(0.95, F), (0.95, F + 0.8), (0.65, F + 0.8)], 12, ST, center=(qx, qy, 0), smooth=False); g.revolve([(0.65, F + 0.55), (0.03, F + 0.56)], 12, (0.07, 0.06, 0.05), center=(qx, qy, 0), smooth=False)   # Zisterne
+    ring(R, g, 8.6, -9.6, 13.4, -5.6, F, F + 0.5, 0.4, ST); R.kiste(g, 9.0, -9.2, F - 1, 13.0, -6.0, F + 0.1, (0.20, 0.36, 0.42))    # Ritualbad
+    for (jx, jy) in ((-11.0, -9.0), (-9.9, -9.2), (11.5, 5.5), (12.4, 6.1), (3.5, -9.2)): qx, qy = R.P(jx, jy); g.revolve([(0.2, F), (0.42, F + 0.5), (0.3, F + 0.95), (0.16, F + 1.05)], 8, (0.66, 0.46, 0.32), center=(qx, qy, 0))   # Vorratskruege
+    for (ax, ay) in ((-16, -18), (-4, -18), (-4, -12), (-16, -12)): R.kiste(g, ax - 0.08, ay - 0.08, zk + 9.5, ax + 0.08, ay + 0.08, zk + 11.7, HOLZ * 0.9)          # Pergola auf dem Suedfluegel
+    R.kiste(g, -16.4, -18.4, zk + 11.7, -3.6, -11.6, zk + 11.8, (0.70, 0.62, 0.45))
+
+def haus_obergemach(g, G):
+    """Haus mit dem Obergemach (Ort nach der Ueberlieferung, nicht belegt): zweistoeckig, das 'grosse Obergemach' (Mk 14,15) ueber eine Aussentreppe an der
+    Nordseite erreichbar, Tuer des Erdgeschosses im Osten. Form angenommen."""
+    R = Rahmen(COENACULUM, -0.1); zc = float(G.h(*COENACULUM)); M2 = MARMOR * 0.93; DK = (0.11, 0.09, 0.07); ZO = zc + 4.55
+    R.kiste(g, -8, -6, zc - 6, 8, 6, zc + 8.5, M2 * 0.97); ring(R, g, -8.3, -6.3, 8.3, 6.3, zc + 8.5, zc + 9.3, 0.55, M2 * 0.93); R.kiste(g, -7.75, -5.75, zc + 8.4, 7.75, 5.75, zc + 8.62, PFLASTER * 0.95)
+    ring(R, g, -8.1, -6.1, 8.1, 6.1, zc + 4.25, ZO, 0.1, M2 * 0.88); ring(R, g, -8.15, -6.15, 8.15, 6.15, zc - 6, zc + 1.0, 0.15, STEIN * 0.92)                # Gurtgesims, Sockel
+    for xx in (-5.0, -1.7, 1.7, 5.0): R.kiste(g, xx - 0.55, -6.05, zc + 5.6, xx + 0.55, -6.0, zc + 7.3, DK); R.kiste(g, xx - 0.55, 6.0, zc + 5.6, xx + 0.55, 6.05, zc + 7.3, DK)   # Fenster des Obergemachs
+    for yy in (-3.0, 0.0, 3.0): R.kiste(g, 8.0, yy - 0.55, zc + 5.6, 8.05, yy + 0.55, zc + 7.3, DK); R.kiste(g, -8.05, yy - 0.55, zc + 5.6, -8.0, yy + 0.55, zc + 7.3, DK)
+    R.kiste(g, 8.0, -2.65, zc + 0.1, 8.22, -1.35, zc + 2.25, DK); R.kiste(g, 8.0, -3.4, zc - 4, 9.7, -0.6, zc + 0.1, STEIN * 0.9); R.kiste(g, 9.7, -3.4, zc - 4, 10.5, -0.6, zc - 0.3, STEIN * 0.88)   # Tuer im Osten, zwei Stufen
+    treppe(g, R, -5.0, 6.0, 6.2, 7.4, "+x", 16, ZO, 4.0 / 16, M2 * 0.9, tief=zc - 4); R.kiste(g, -8.0, 6.0, zc - 4, -5.0, 7.4, ZO, M2 * 0.92)                   # Aussentreppe zum Obergemach, Podest
+    R.kiste(g, -8.0, 7.4, zc - 4, -5.0, 7.6, ZO + 0.9, M2 * 0.95); R.kiste(g, -8.2, 6.0, zc - 4, -8.0, 7.6, ZO + 0.9, M2 * 0.95)
+    for j in range(4): R.kiste(g, -5.0 + 2.8 * j, 7.4, zc - 4, -5.0 + 2.8 * (j + 1), 7.6, ZO - 1.0 * j + 0.9, M2 * 0.95)
+    R.kiste(g, -7.3, 6.0, ZO, -6.1, 6.22, ZO + 2.1, DK)                                                                    # Tuer des Obergemachs
+    for (ax, ay) in ((2.5, -4.5), (6.8, -4.5), (6.8, 0.0), (2.5, 0.0)): R.kiste(g, ax - 0.07, ay - 0.07, zc + 8.6, ax + 0.07, ay + 0.07, zc + 10.5, HOLZ * 0.9)   # Laubdach auf dem Dach
+    R.kiste(g, 2.2, -4.8, zc + 10.5, 7.1, 0.3, zc + 10.58, (0.66, 0.58, 0.42))
+
 HAUS = {}
 def haeuser(g, G):
     """Wohnhaeuser mit Flachdach: unten dicht und klein, in der Oberstadt groesser und heller."""
@@ -594,18 +797,18 @@ def haeuser(g, G):
     pal = np.array([[0.90, 0.87, 0.79], [0.95, 0.93, 0.88], [0.87, 0.80, 0.67], [0.83, 0.79, 0.72], [0.90, 0.83, 0.76]])      # Kalkstein, Kalkputz, Ocker, grau, roetlich
     pu = np.array([[0.80, 0.75, 0.65], [0.87, 0.84, 0.77], [0.76, 0.68, 0.54], [0.72, 0.68, 0.61], [0.79, 0.71, 0.62]])
     idx = _rng.choice(5, n, p=[0.44, 0.17, 0.15, 0.14, 0.10]); ton = (0.86 + 0.14 * _rng.random(n))[:, None] * np.where(ober[:, None], pal[idx], pu[idx]); ton = ton * (1 + _rng.normal(0, 0.02, (n, 3)))
-    z = hausblock(g, G, x, y, hx, hy, dreh, h, ton, _rng, obergemach=0.38)
+    hausblock(Geo(), G, x, y, hx, hy, dreh, h, ton, _rng, obergemach=0.38)                              # Leerlauf: haelt die Zufallsfolge (und damit alles Spaetere) wie bisher
+    Rk = Rahmen(KAIPHAS, KAIPHAS_DREH); kx = (x - KAIPHAS[0]) * Rk.c + (y - KAIPHAS[1]) * Rk.s; ky = -(x - KAIPHAS[0]) * Rk.s + (y - KAIPHAS[1]) * Rk.c
+    frei = ~((kx > 18) & (kx < 46) & (np.abs(ky) < 10)) & (np.hypot(x - COENACULUM[0], y - COENACULUM[1]) > 21)     # Vorplatz am Tor des Kaiphas, Platz ums Obergemach
+    for L in GASSEN: frei &= dist_linie(x, y, np.asarray(L, float)) > np.maximum(hx, hy) + 2.7
+    x, y, hx, hy, dreh, h, ton, ober = [a_[frei] for a_ in (x, y, hx, hy, dreh, h, ton, ober)]; r2 = np.random.default_rng(301)
+    z = hausblock(g, G, x, y, hx, hy, dreh, h, ton, r2, obergemach=0.38, tuer=1.0); hausdetails(g, G, x, y, hx, hy, dreh, h, z, ton, ober, r2)
     c, s = np.cos(dreh), np.sin(dreh)
     HAUS.update(x=x + c * (hx + 0.25), y=y + s * (hx + 0.25), z=z, dreh=dreh)
-    # Haus des Kaiphas (Annahme): grosses Hofhaus; Obergemach: zweistoeckiges Haus
-    R = Rahmen(KAIPHAS, 0.12); zk = float(G.h(*KAIPHAS)); M2 = MARMOR * 0.93
-    for (a, b, c2, d2, hh) in ((-24, -20, 24, -10, 9.5), (-24, 10, 24, 20, 9.5), (-24, -10, -14, 10, 9.5), (14, -10, 24, 10, 7.0)): R.kiste(g, a, b, zk - 5, c2, d2, zk + hh, M2)
-    R.kiste(g, -14, -10, zk - 5, 14, 10, zk + 0.3, PFLASTER)
+    haus_kaiphas(g, G); haus_obergemach(g, G); M2 = MARMOR * 0.93
     R3 = Rahmen(HANNAS, 0.1); zh = float(G.h(*HANNAS))
     for (a, b, c2, d2, hh) in ((-15, -13, 15, -6, 9.0), (-15, 6, 15, 13, 9.0), (-15, -6, -8, 6, 9.0), (8, -6, 15, 6, 6.5)): R3.kiste(g, a, b, zh - 8, c2, d2, zh + hh, M2)
     R3.kiste(g, -8, -6, zh - 8, 8, 6, zh + 0.3, PFLASTER)
-    R2 = Rahmen(COENACULUM, -0.1); zc = float(G.h(*COENACULUM))
-    R2.kiste(g, -8, -6, zc - 5, 8, 6, zc + 8.5, M2 * 0.97); R2.kiste(g, -8.3, -6.3, zc + 8.5, 8.3, 6.3, zc + 9.3, M2 * 0.93); R2.kiste(g, -7.7, -5.7, zc + 8.5, 7.7, 5.7, zc + 9.32, PFLASTER * 0.95)
     # lockere Bebauung noerdlich ausserhalb der Mauer
     m = 300; x = _rng.uniform(-380, 260, m); y = _rng.uniform(300, 700, m)
     ok = ~inpoly(x, y, STADT) & (dist_linie(x, y, MAUER2) > 25) & ~inpoly(x, y, PLATT, 70.0)
@@ -682,7 +885,7 @@ def ophel(g, G, seed=33):
     r = np.random.default_rng(seed); R, L = kante(SW, SO); Z = OPHEL
     u = np.arange(12, 232, 3.0); v = np.arange(-62, -2, 3.0); U, V = np.meshgrid(u, v); U, V = U.ravel(), V.ravel()
     k = ~(((U > 69) & (U < 136) | (U > 193.5) & (U < 211.5)) & (V > -32)); cx, cy = R.P(U[k], V[k])
-    kisten(g, cx, cy, 1.46, 1.46, R.a, Z - 6, Z + 0.04, (PFLASTER[None] * (0.92 + 0.12 * r.random(k.sum()))[:, None]).astype(np.float32))
+    kisten(g, cx, cy, 1.5, 1.5, R.a, Z - 6, Z + 0.04, (PFLASTER[None] * (0.95 + 0.06 * r.random(k.sum()))[:, None]).astype(np.float32))       # fugenlos (durch Fugen schien das dunkle Gelaende: Flimmern)
     R.kiste(g, 232, -64, -40, 234, -2, Z + 1.0, STEIN); R.kiste(g, 10, -64, -40, 234, -62, Z + 0.5, STEIN)                 # Stuetzmauer im Osten und Sueden
     wasser = np.array([0.20, 0.36, 0.42])
     for i, (bx, by) in enumerate(((146, -10), (160, -10), (174, -10), (146, -24), (160, -24), (174, -24), (186, -17))):    # Ritualbaeder: Becken mit Stufen, niedrige Einfassung
@@ -718,10 +921,9 @@ def markt(g, seed=21):
         a0, b0, a1, b1 = x0, 53.0, x0 + 9.0, 60.0; pf.append((a0, b0, a1, b1))
         for (p, q, u, v) in ((a0, b0, a1, b0 + 0.12), (a0, b1 - 0.12, a1, b1), (a0, b0, a0 + 0.12, b1), (a1 - 0.12, b0, a1, b1)): R.kiste(g, p, q, Z + 0.55, u, v, Z + 0.95, HOLZ)
         m = 14; ux = r.uniform(a0 + 0.8, a1 - 0.8, m); uy = r.uniform(b0 + 0.8, b1 - 0.8, m); cx, cy = R.P(ux, uy)
-        kugeln(g, cx, cy, np.full(m, Z + 0.55), np.full(m, 0.48), np.full(m, 0.36), (np.array([0.86, 0.83, 0.76])[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32), seg=6, ringe=3)
-        hx, hy = R.P(ux + 0.45 * np.cos(ux * 7), uy + 0.45 * np.sin(ux * 7)); kugeln(g, hx, hy, np.full(m, Z + 0.72), np.full(m, 0.17), np.full(m, 0.15), (0.28, 0.24, 0.20), seg=5, ringe=3)
-        ox, oy = R.P(np.array([x0 + 12.0, x0 + 14.6]), np.array([56.0, 57.5])); kisten(g, ox, oy, 1.0, 0.36, R.a + r.uniform(-0.4, 0.4, 2), Z + 0.55, Z + 1.35, (0.40, 0.27, 0.18))
-        kisten(g, ox, oy, 0.9, 0.08, R.a, Z, Z + 0.55, (0.34, 0.23, 0.16))
+        tiere(g, cx, cy, Z, ux * 7.0, 1.0, (np.array([0.86, 0.83, 0.76])[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32), kopf=(0.28, 0.24, 0.20))   # Schafe
+        ox, oy = R.P(np.array([x0 + 12.0, x0 + 14.6]), np.array([56.0, 57.5])); tiere(g, ox, oy, Z, R.a + r.uniform(-0.4, 0.4, 2), 1.9, np.array([[0.40, 0.27, 0.18], [0.52, 0.40, 0.28]], np.float32), kopf=(0.30, 0.20, 0.14))   # Rinder
+        for (qx, qy) in zip(ox, oy): kisten(g, qx + 1.5 * math.cos(R.a), qy + 1.5 * math.sin(R.a), 0.06, 0.06, 0.0, Z, Z + 1.1, HOLZ * 0.8)          # Pflock
     return pf
 
 OPH = []
@@ -790,11 +992,15 @@ def figuren(g, x, y, z, r, rot=False):
 # ---------------------------------------------------------------------------------------------------------
 # Umland: Doerfer, Terrassen, Haine, Weinberge, Zisternen, Pferche, Fernwege. Nichts davon ist einzeln belegt (ausser der Lage Bethaniens);
 # es zeigt, was im 1. Jh. im judaeischen Bergland zwischen den Orten lag. Siehe quellen/annahmen-modell.md.
-FERNWEGE = [[(2600, -900), (3100, -1050), (3900, -950), (4800, -1150), (6200, -950), (7800, -1200), (9800, -1000), (12500, -1300)],      # weiter nach Jericho
-            [(-200, -2900), (-350, -4200), (-900, -6000), (-1700, -8200), (-2000, -10500)],                                             # Sueden
-            [(-2200, -1600), (-2700, -2600), (-2300, -4500), (-1700, -8200)],                                                           # Bethlehem/Hebron
-            [(-2900, 300), (-4300, 480), (-6500, 300), (-9500, 700), (-12500, 500)],                                                    # Joppe
-            [(-380, 2900), (-500, 4500), (-300, 7000), (-600, 10500)]]                                                                  # Norden
+# Alle Wege laufen bis an den Rand des Gelaendes (+-13 km); keiner endet im Feld.
+FERNWEGE = [[(2600, -900), (3100, -1050), (3900, -950), (4800, -1150), (6200, -950), (7800, -1200), (9800, -1000), (12500, -1300), (13000, -1350)],      # weiter nach Jericho
+            [(-200, -2900), (-350, -4200), (-900, -6000), (-1700, -8200), (-2000, -10500), (-2150, -13000)],                             # Sueden (Hebron)
+            [(-2200, -1600), (-2700, -2600), (-2300, -4500), (-1700, -8200)],                                                           # Bethlehem (muendet in den Weg nach Sueden)
+            [(-2900, 300), (-4300, 480), (-6500, 300), (-9500, 700), (-12500, 500), (-13000, 480)],                                     # Joppe
+            [(-380, 2900), (-500, 4500), (-300, 7000), (-600, 10500), (-700, 13000)],                                                   # Norden (Damaskus)
+            [(-640, 800), (-760, 1150), (-1000, 1700), (-1500, 2300), (-2300, 3000), (-3600, 3700), (-5500, 4300), (-8000, 5200), (-10500, 5700), (-13000, 6400)]]   # vom Gennath-Tor nach Nordwesten (Richtung Beth-Horon/Lydda, Verlauf frei)
+# WEGE_LANG[i] = WEGE[i] samt Fortsetzung bis zum Rand (i = 0..5): fuer Lichterketten, Kreuze, Pilgerzuege ueber die ganze sichtbare Laenge. Hoehe: weg_h(G, x, y).
+WEGE_LANG = [WEGE[0] + FERNWEGE[0][1:], WEGE[1] + FERNWEGE[1][1:], WEGE[2] + FERNWEGE[3][1:], WEGE[3] + FERNWEGE[4][1:], WEGE[4] + FERNWEGE[5][1:], WEGE[5] + FERNWEGE[2][1:] + FERNWEGE[1][4:]]
 DOERFER = [((-2350, -1850), 12, 45), ((-1950, 1000), 9, 40), ((-620, 2500), 14, 50), ((2700, 2650), 18, 60), ((1250, -2300), 10, 40),
            ((-4300, 420), 14, 55), ((-500, -5200), 20, 70), ((-3600, -4300), 12, 50), ((-2500, 5200), 12, 50), ((-1700, -8200), 46, 110)]   # der letzte: Bethlehem (Lage grob)
 
@@ -851,7 +1057,7 @@ def umland(g, G, seed=71):
     bx, by = BETHANIEN; px, py = BETHPHAGE
     for L in ([(bx - 8, by + 6), (bx - 25, by + 45), (bx + 5, by + 80)], [(bx + 12, by - 6), (bx + 30, by - 55), (bx + 70, by - 95)], [(bx - 90, by + 20), (bx - 30, by + 30), (bx + 60, by + 25), (bx + 110, by + 5)],
               [(1296, -256), (px - 12, py - 30), (px, py + 20)]): band(g, G, L, 3.0, (0.70, 0.64, 0.52), 0.3)
-    for L in FERNWEGE: band(g, G, L, 6.0, (0.70, 0.64, 0.52), 1.3)
+    for L in FERNWEGE: band(g, G, L, 7.0, (0.73, 0.67, 0.54), 0.6, netz=True)
     # Felsengrab am Ortsrand von Bethanien: Hoehle mit vorgelegtem Stein (Joh 11,38)
     tx, ty = bx - 95, by + 75; zg = float(G.h(tx, ty)); e = 6.0; ga = math.atan2(float(G.h(tx, ty + e) - G.h(tx, ty - e)), float(G.h(tx + e, ty) - G.h(tx - e, ty)))
     T2 = Rahmen((tx, ty), ga + math.pi)                                                                  # x' zeigt hangabwaerts
@@ -890,13 +1096,23 @@ def umland(g, G, seed=71):
     for i, (mx, my) in enumerate(((2650, -620), (2950, -1250), (3100, 200), (2500, 700), (3900, -700), (4800, -1500), (5600, -500), (1900, -1400), (-2600, -900), (-1200, 2700), (3300, 1900))):
         H = Rahmen((mx, my), r.uniform(0, 3.14)); mauer(g, G, [H.P(a, b) for a, b in ((-7, 1.2), (-7, 5), (7, 5), (7, -5), (-7, -5), (-7, -1.2))], hoehe=1.3, dicke=0.8, col=fels * 0.88, einfach=True, schritt=2.5)
         m = 26; u = np.concatenate([r.uniform(-6, 6, 10), r.normal(-22, 9, m - 10)]); v = np.concatenate([r.uniform(-4, 4, 10), r.normal(6, 9, m - 10)]); x, y = H.P(u, v); x, y = np.asarray(x), np.asarray(y); z = G.h(x, y)
-        col = np.where((r.random(m) < 0.7)[:, None], np.array([0.86, 0.83, 0.76]), np.array([0.24, 0.20, 0.17])); kisten(g, x, y, 0.5, 0.24, r.uniform(0, 3.14, m), z + 0.25, z + 0.85, col.astype(np.float32), boden=True)
+        col = np.where((r.random(m) < 0.7)[:, None], np.array([0.86, 0.83, 0.76]), np.array([0.24, 0.20, 0.17])); tiere(g, x, y, z, r.uniform(0, 3.14, m) * 2, 1.0, col.astype(np.float32))
         qx, qy = H.P(-14.0, -3.0); z = float(G.h(qx, qy)); kisten(g, qx, qy, 0.26, 0.2, 0.0, z, z + 1.45, (0.55, 0.44, 0.33)); oktaeder(g, np.array([qx]), np.array([qy]), z + 1.6, 0.14, 0.15, (0.62, 0.47, 0.36))   # Hirte
     # Wueste Juda: Dornstraeucher und Bloecke
     n = 7000; x = r.uniform(1500, 10500, n); y = r.uniform(-9500, 9500, n); k = frei(x, y, 5.0) & (r.random(n) < np.clip(0.25 + (x - 1500) / 2500.0, 0, 1)); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); s = r.uniform(0.7, 1.8, n)
     oktaeder(g, x, y, z + s * 0.45, s, s * 0.7, (np.array([0.40, 0.41, 0.27])[None] * (0.8 + 0.4 * r.random(n))[:, None]).astype(np.float32))
     n = 1500; x = r.uniform(1300, 9000, n); y = r.uniform(-8000, 8000, n); k = frei(x, y, 5.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y)
     kisten(g, x, y, r.uniform(0.6, 2.4, n), r.uniform(0.5, 1.8, n), r.uniform(0, 3.14, n), z - 1, z + r.uniform(0.3, 1.4, n), (fels[None] * (0.88 + 0.2 * r.random(n))[:, None]).astype(np.float32))
+
+def osthang(g, G, seed=88):
+    """Hang unter der Ostmauer des Tempels: Felsbloecke, Gestruepp und Lesesteinmauern, damit die Flaeche nicht wie eine Sandboeschung wirkt (frei)."""
+    r = np.random.default_rng(seed); Eo, Lo = kante(SO, NO); fels = np.array([0.72, 0.67, 0.57]); n = 3400; u = r.uniform(-60, Lo + 60, n); v = -r.uniform(3.0, 120.0, n); x, y = Eo.P(u, v); x, y = np.asarray(x), np.asarray(y)
+    k = (dist_linie(x, y, np.asarray(WEGE[0], float)) > 6) & (dist_linie(x, y, np.asarray(WEGE[6], float)) > 6) & ~((u > G.xo - 56) & (u < G.xo + 13) & (v > -19)) & ~inpoly(x, y, STADT, 6.0)
+    x, y = x[k], y[k]; n = len(x); z = G.h(x, y); a = r.random(n); b = a < 0.62; s_ = r.uniform(0.7, 1.9, n)
+    kugeln(g, x[b], y[b], z[b] + s_[b] * 0.25, s_[b] * 0.75, s_[b] * 0.5, (np.array([0.36, 0.40, 0.25])[None] * (0.8 + 0.4 * r.random(int(b.sum())))[:, None]).astype(np.float32), seg=6, ringe=3)
+    b = ~b; m = int(b.sum()); kisten(g, x[b], y[b], r.uniform(0.3, 1.1, m), r.uniform(0.3, 0.8, m), r.uniform(0, 3.14, m), z[b] - 1.5, z[b] + r.uniform(0.15, 0.7, m), (fels[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32))
+    m = 90; u = r.uniform(-40, Lo + 40, m); v = -r.uniform(14.0, 110.0, m); x, y = Eo.P(u, v); x, y = np.asarray(x), np.asarray(y); k = (dist_linie(x, y, np.asarray(WEGE[0], float)) > 14) & ~((u > G.xo - 60) & (u < G.xo + 16) & (v > -26))
+    terrassen(g, G, r, x[k], y[k], stufe=4.0)
 
 # ---------------------------------------------------------------------------------------------------------
 class Stadt:
@@ -905,13 +1121,15 @@ class Stadt:
         self.R = R; self.G = G = Gelaende()
         g = gelaende_netz(G); self.m_gel = R.mesh(g)
         g = Geo(); tempelberg(g); palast(g, G); golgatha(g, G)
-        mauer(g, G, MAUER1_N, turm=63.0); mauer(g, G, MAUER1_S, turm=63.0); mauer(g, G, MAUER2, turm=93.0)    # Josephus: 60 und 14 Tuerme
+        mauer(g, G, MAUER1_N, turm=63.0, luecken=TORE); mauer(g, G, MAUER1_S, turm=63.0, luecken=TORE); mauer(g, G, MAUER2, turm=93.0, luecken=TORE)    # Josephus: 60 und 14 Tuerme
         tore(g, G); teiche(g, G); graeber(g, G); gethsemane(g, G); OPH[:] = ophel(g, G)
         self.m_bau = R.mesh(g)
         g = Geo(); haeuser(g, G); self.m_haus = R.mesh(g)
         g = Geo(); baeume(g, G)
-        for L in WEGE: band(g, G, L, 5.0, (0.70, 0.64, 0.52))
-        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); self.zelte = zelte(g, G); umland(g, G)
+        for L in WEGE: band(g, G, L, 5.0, (0.70, 0.64, 0.52), netz=True)
+        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); band(g, G, OST_WEST, 5.0, (0.72, 0.67, 0.56), 0.22)
+        for L in GASSEN: band(g, G, L, 4.6, (0.72, 0.67, 0.56), 0.2)
+        self.zelte = zelte(g, G); umland(g, G); osthang(g, G)
         self.m_baum = R.mesh(g)
         g = Geo(); lichter(g, G); self.m_licht = R.mesh(g)
         g = Geo(); fackelzug(g, G, [(209.6, -6.5), (236, -4), (266, 30), (300, 80), (368, 137)]); self.m_fackel = R.mesh(g)

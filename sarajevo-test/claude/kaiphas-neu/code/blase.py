@@ -11,8 +11,14 @@ Symbole: zelt, haken, frage, ruf, telefon, ballon, nein, auge, segel.  Kein Text
 Die Blase wird beim Einblenden leicht groesser (kein Aufploppen). Liegt der Punkt hinter der Kamera oder
 ausserhalb des Bildes, wird nichts gezeichnet. `blase.zeichne_px(o, (x, y), ...)` nimmt Bildpunkte statt 3D.
 `blase.wechsel(o, cam, ta, [(t0, t1, punkt3d, symbol, seite), ...])` = mehrere Blasen im Takt.
+
+Rueckmeldung 4 (Kaiphas): Blasen an Weltpunkten ruckeln nicht mehr – die Kachel wird auf Bruchteile eines Bildpunkts genau eingesetzt
+(`einsetzen`), der Rand klemmt weich (die Blase gleitet an den Bildrand und blendet aus, wenn der Punkt das Bild verlaesst).
+form="gedanke" = Gedankenblase (Wolke, drei Blaeschen statt Zipfel). gross < 1 ist sauber lesbar (ab etwa 0.45).
+`einsetzen(o, kachel, x, y)` und `fein(o, x0, y0, x1, y1, fn)` sind auch fuer andere bewegte Tafeln da (KG.lupe, KG.schild).
 """
 import math
+import numpy as np
 from PIL import Image, ImageDraw
 import drei
 from drei import QS, W, H, pulse
@@ -88,11 +94,47 @@ def _sym(d, name, cx, cy, s):
         raise ValueError(f"blase: unbekanntes Symbol {name!r} (bekannt: {', '.join(SYMBOLE)})")
 
 
-def _kachel(symbol, seite, gross):
+def einsetzen(o, kachel, x, y, alpha=1.0):
+    """RGBA-Kachel (in Overlay-Aufloesung) so einsetzen, dass ihre linke obere Ecke am Bildpunkt (x, y) liegt – logische Pixel, Bruchteile
+    erlaubt: die Kachel wird um den Bruchteil verschoben neu abgetastet (bilinear, mit vormultipliziertem Alpha). Nichts springt um ganze
+    Pixel, wenn (x, y) einem Weltpunkt folgt. Teile ausserhalb des Bildes werden abgeschnitten."""
+    if alpha <= 0.004: return
+    X, Y = x * QS, y * QS; ix, iy = int(math.floor(X)), int(math.floor(Y)); fx, fy = X - ix, Y - iy
+    A = np.asarray(kachel.convert("RGBA"), np.float32) / 255.0; A[..., :3] *= A[..., 3:4]; h, w = A.shape[:2]
+    B = np.zeros((h + 1, w + 1, 4), np.float32)
+    for dy, dx, g in ((0, 0, (1 - fx) * (1 - fy)), (0, 1, fx * (1 - fy)), (1, 0, (1 - fx) * fy), (1, 1, fx * fy)):
+        if g > 1e-4: B[dy:dy + h, dx:dx + w] += A * g
+    if alpha < 0.999: B *= alpha
+    x0, y0 = max(0, -ix), max(0, -iy); x1, y1 = min(w + 1, o.im.size[0] - ix), min(h + 1, o.im.size[1] - iy)
+    if x1 <= x0 or y1 <= y0: return
+    B = B[y0:y1, x0:x1]; box = (ix + x0, iy + y0, ix + x1, iy + y1)
+    D = np.asarray(o.im.crop(box), np.float32) / 255.0; D[..., :3] *= D[..., 3:4]; D = B + D * (1.0 - B[..., 3:4])
+    D[..., :3] /= np.maximum(D[..., 3:4], 1e-6); o.im.paste(Image.fromarray(np.clip(D * 255.0 + 0.5, 0, 255).astype(np.uint8), "RGBA"), box[:2]); o.used = True
+
+
+def fein(o, x0, y0, x1, y1, fn, alpha=1.0, ss=4):
+    """Geglaettet und auf Bruchteile genau zeichnen: fn(d, P) malt mit ImageDraw d in eine ss-fach ueberabgetastete Kachel ueber dem
+    Rechteck (x0, y0)-(x1, y1) (logische Pixel); P(x, y) rechnet logische Bildpunkte in Kachelpunkte um, P.k = Massstab (fuer Breiten).
+    Fuer Linien, Ringe und Punkte, die einem Weltpunkt folgen (PIL allein zeichnet ungeglaettet auf ganzen Pixeln)."""
+    if alpha <= 0.004: return
+    k = QS * ss; X0, Y0 = int(math.floor(x0 * QS)), int(math.floor(y0 * QS)); w = int(math.ceil(x1 * QS)) - X0 + 1; h = int(math.ceil(y1 * QS)) - Y0 + 1
+    if w <= 0 or h <= 0 or w > 4 * W * QS or h > 4 * H * QS: return
+    im = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0)); P = lambda x, y: (x * k - X0 * ss, y * k - Y0 * ss); P.k = k
+    fn(ImageDraw.Draw(im), P); einsetzen(o, im.resize((w, h), Image.BOX), X0 / QS, Y0 / QS, alpha)
+
+
+def weich_klemmen(v, lo, hi, k=60.0):
+    """v in [lo, hi] halten, aber ohne Knick: ab k vor der Grenze wird der Weg immer kuerzer (stetig, mit stetiger Geschwindigkeit)."""
+    if v < lo + k: v = lo + k * math.exp((v - lo) / k - 1.0)
+    if v > hi - k: v = hi - k * math.exp((hi - v) / k - 1.0)
+    return v
+
+
+def _kachel(symbol, seite, gross, form="sprech"):
     """Fertige Blase als RGBA-Kachel in Ausgabeaufloesung; dazu der Ankerpunkt (Zipfelspitze) in der Kachel."""
-    key = (symbol, seite, round(gross, 2), QS)
+    key = (symbol, seite, round(gross, 2), QS, form)
     if key in _cache: return _cache[key]
-    k = gross * QS * SS
+    k = gross * QS * SS; form_ = form
     bw, bh, zh, pad = 92 * k, 66 * k, 17 * k, 10 * k           # Blase, Zipfelhoehe, Rand fuer den Schatten
     Wk, Hk = int(bw + 2 * pad), int(bh + zh + 2 * pad)
     im = Image.new("RGBA", (Wk, Hk), (0, 0, 0, 0))
@@ -100,7 +142,15 @@ def _kachel(symbol, seite, gross):
     zx = x0 + bw * (0.74 if seite == "l" else 0.26)            # Zipfel sitzt auf der Seite der Figur
     tip = (zx + (9 * k if seite == "l" else -9 * k), y1 + zh)
     zipfel = [(zx - 9 * k, y1 - 2 * k), (zx + 9 * k, y1 - 2 * k), tip]
+    def wolke(d, dx, dy, fill, grow=0.0):                        # Gedankenblase: Wolke aus Kreisen, drei Blaeschen zum Kopf hin
+        d.rounded_rectangle((x0 + dx + 8 * k, y0 + dy + 8 * k, x1 + dx - 8 * k, y1 + dy - 8 * k), 14 * k, fill=fill)
+        B = [(0.14, 0.26, 15), (0.36, 0.14, 17), (0.60, 0.13, 16), (0.84, 0.25, 15), (0.90, 0.55, 15), (0.82, 0.80, 14), (0.60, 0.88, 15), (0.37, 0.87, 16), (0.15, 0.78, 14), (0.09, 0.52, 14)]
+        for u, v, rr in B:
+            cx_, cy_, rr = x0 + bw * u + dx, y0 + bh * v + dy, rr * k + grow; d.ellipse((cx_ - rr * 1.25, cy_ - rr, cx_ + rr * 1.25, cy_ + rr), fill=fill)
+        for u, rr in ((0.30, 6.2), (0.62, 4.4), (0.90, 3.0)):
+            cx_ = zx + (tip[0] - zx) * u + dx; cy_ = y1 + 1 * k + (tip[1] - y1 - 4 * k) * u + dy; rr = rr * k + grow * 0.8; d.ellipse((cx_ - rr, cy_ - rr, cx_ + rr, cy_ + rr), fill=fill)
     def form(d, dx, dy, fill, grow=0.0):
+        if form_ == "gedanke": wolke(d, dx, dy, fill, grow); return
         d.rounded_rectangle((x0 + dx - grow, y0 + dy - grow, x1 + dx + grow, y1 + dy + grow), r + grow, fill=fill)
         if grow:
             g = grow * 1.9; z = [(zx - 9 * k - g, y1 - 2 * k), (zx + 9 * k + g, y1 - 2 * k), (tip[0] + (g * 0.5 if seite == "l" else -g * 0.5), tip[1] + g * 1.5)]
@@ -110,36 +160,37 @@ def _kachel(symbol, seite, gross):
     d = ImageDraw.Draw(im)
     form(d, 0, 0, (*RAND, 255), 2.2 * k)                         # Bernsteinrand
     form(d, 0, 0, (*GRUND, 255))
-    _sym(d, symbol, (x0 + x1) / 2, (y0 + y1) / 2, bh * 0.335)
+    _sym(d, symbol, (x0 + x1) / 2, (y0 + y1) / 2, bh * (0.335 if form_ != "gedanke" else 0.30) * (1.0 + 0.16 * min(max(1.0 - gross, 0.0), 0.5)))
     out = im.resize((max(1, Wk // SS), max(1, Hk // SS)), Image.LANCZOS)
     _cache[key] = (out, (tip[0] / SS, tip[1] / SS))
     return _cache[key]
 
 
-def zeichne_px(o, xy, symbol, a, seite="l", gross=1.0):
-    """Blase mit der Zipfelspitze am Bildpunkt xy (logische Pixel 1920x1080)."""
+def zeichne_px(o, xy, symbol, a, seite="l", gross=1.0, form="sprech"):
+    """Blase mit der Zipfelspitze am Bildpunkt xy (logische Pixel 1920x1080, Bruchteile erlaubt – kein Springen)."""
     if a <= 0.01: return
     a = min(1.0, float(a)); g = gross * (0.86 + 0.14 * a)       # waechst beim Einblenden leicht
-    im, (ax, ay) = _kachel(symbol, seite, g)
-    if a < 0.995:
-        im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))
-    X, Y = int(round(xy[0] * QS - ax)), int(round(xy[1] * QS - ay))
-    lay = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); lay.paste(im, (X, Y)); o.im.alpha_composite(lay); o.used = True
+    g = round(g * 100) / 100 if a < 0.995 else gross            # wenige Groessenstufen im Speicher
+    im, (ax, ay) = _kachel(symbol, seite, g, form)
+    einsetzen(o, im, xy[0] - ax / QS, xy[1] - ay / QS, a)
 
 
-def zeichne(o, cam, punkt3d, symbol, a, seite="l", gross=1.0):
-    """Blase ueber einem Weltpunkt (Scheitel der Figur). Die Spitze endet 10 Bildpunkte ueber dem Punkt."""
+def zeichne(o, cam, punkt3d, symbol, a, seite="l", gross=1.0, form="sprech"):
+    """Blase ueber einem Weltpunkt (Scheitel der Figur). Die Spitze endet 10 Bildpunkte ueber dem Punkt. Am Bildrand gleitet sie weich an
+    die Kante; liegt der Punkt ausserhalb, blendet sie aus (nichts springt, nichts ploppt weg)."""
     if a <= 0.01: return
     q = cam.px(punkt3d)
-    if q is None or not (-40 < q[0] < W + 40 and 20 < q[1] < H + 60): return
-    x = min(max(q[0], 70 * gross), W - 70 * gross); y = max(q[1] - 10, 104 * gross)
-    zeichne_px(o, (x, y), symbol, a, seite, gross)
+    if q is None: return
+    raus = max(-q[0], q[0] - W, 20 - q[1], q[1] - H - 20, 0.0); a = a * (1.0 - min(raus / 90.0, 1.0))
+    if a <= 0.01: return
+    x = weich_klemmen(q[0], 56 * gross, W - 56 * gross, 50.0); y = max(q[1] - 10, 0.0); y = y if y > 94 * gross + 50 else 94 * gross + 50 * math.exp((y - 94 * gross) / 50.0 - 1.0)
+    zeichne_px(o, (x, y), symbol, a, seite, gross, form)
 
 
-def wechsel(o, cam, ta, folge, fi=0.22, fo=0.30, gross=1.0):
+def wechsel(o, cam, ta, folge, fi=0.22, fo=0.30, gross=1.0, form="sprech"):
     """Wortwechsel im Takt: folge = [(t0, t1, punkt3d, symbol, seite), ...] (Zeiten wie ta)."""
     for t0, t1, p, sym, seite in folge:
-        zeichne(o, cam, p, sym, pulse(ta, t0, t1, fi, fo), seite, gross)
+        zeichne(o, cam, p, sym, pulse(ta, t0, t1, fi, fo), seite, gross, form)
 
 
 if __name__ == "__main__":      # Pruefbild: python3 blase.py /pfad/bild.png
