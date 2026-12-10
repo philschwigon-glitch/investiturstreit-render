@@ -88,3 +88,9 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - k01: Gewand = Bernstein-Marke; liegt in der Festung, wandert bei „collect“ zu Kaiphas, bei „hands them back“ zurück, Umriss der Antonia blitzt rot. Das KI-Bild des Gewands ist raus.
 - Szenen bis Minute 10 (Zeiten aus dem Ton, `quellen/wortzeiten-84-640s.json`): k02_damals 85,3–164,5 · k03_einsatz –249,2 · k04_galilaea –326,3 · k05_opfer –454,1 ·
   k06_tische –531,6 · k07_abend –590,5 („Wednesday“ beginnt 590,7). Übergänge: k01→k02 nahtlos, k03→k04 unter der Landkarte, sonst kurze Kapitelblende (0,4 s).
+
+## Stand 10.12. (3. Runde, 0:00–15:14 gerendert)
+- Szenen `k01`–`k11` (0–914,2 s), Grenzen: 85,3 · 164,5 · 249,2 · 326,3 · 454,1 · 531,6 · 590,5 · 668,0 · 723,4 · 835,8 · 914,2. Wortzeiten: `quellen/wortzeiten-*.json`. Rückmeldung: `quellen/rueckmeldung-3.md`.
+- Grundlage `k_gemein.py`: Kaiphas an der Treppenecke (`W.kp`, `W.kp_az`, `W.kp_kopf`, `W.kaiphas_lupe`), `W.jp`, `W.menge_um` (Lupe im vollen Hof), `Geher`, `auf_weg`, `soldat_figur` (Speer in der Hand). `SCALE` muss ganzzahlig sein.
+- Bekannte Mängel in der Grundlage: `gewandfigur(sitz=…)` zeichnet Gürtel/Überwurf auf Stehhöhe (Szenen übergeben `guertel=None`); `zorn` färbt auch Hände/Füße; `Welt.bild` hat keinen Schalter für die Klotz-Pilger auf den Wegen (k02/k04 ersetzen `walker` lokal); `stadt.py`: Schranke und Tore ohne Öffnung, Haus des Kaiphas ohne Tor, keine echten Gassen.
+- Vast: drei bis vier Maschinen parallel (je Szene ca. 3–5 min); Maschinen ohne Ausgabe nach 5 min löschen und neu mieten; Push-Aussetzer (Port 22) holt der nächste Push nach.
