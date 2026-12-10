@@ -314,7 +314,7 @@ class Szene:
         return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
 
     def lupe_spott(self, ta, t):
-        PM = self.PM; zc = self.zc(PM[1]); lc = KG.lupencam((PM[0], PM[1] - 0.9, zc), 268.0 + 10.0 * ramp(ta, 1199.0, 1211.5), 6.0, 8.6, 1.12, 30)
+        PM = self.PM; zc = self.zc(PM[1]); lc = KG.lupencam((PM[0], PM[1] - 0.6, zc), 268.0 + 10.0 * ramp(ta, 1199.0, 1211.5), 6.0, 7.8, 1.12, 30)
         def extra(hell): self.figuren(ta, hell, 1.2, None, True)
         return self.W.lupenbild(lc, t, extra=extra, sonne=sonne(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
 

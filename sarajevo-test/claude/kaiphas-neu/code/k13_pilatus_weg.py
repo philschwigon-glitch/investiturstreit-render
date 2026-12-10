@@ -24,11 +24,13 @@ import stadt
 from stadt import Rahmen
 import innen
 import k_gemein as KG
+import k12_petrus as K12
 
 A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "the last blue dot …" 971,1 – "… between the two." 1048,0
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
-def nacht_a(ta): return 0.55 * (1.0 - ease(ramp(ta, 975.0, 1000.0)))          # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
+NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
+def nacht_a(ta): return NACHT_K12 * (1.0 - ease(ramp(ta, 975.0, 1000.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
 def sonne_el(ta): return float(np.interp(ta, [971.0, 985.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-4.2, -3.0, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
 T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
@@ -93,8 +95,9 @@ class Szene:
 
     def __init__(self):
         zurueck = self._freiraeumen()
-        try: self.W = Wt = KG.Welt()
+        try: self.K12 = K12.Szene()                                                 # dieselbe Welt wie k11/k12 (Haus des Kaiphas, Hof, Lampen): der Anfang ist das Schlussbild von k12
         finally: zurueck()
+        self.K = self.K12.K; self.W = Wt = self.K12.W
         self.R = R = Wt.R; self.S = Wt.S; self.G = G = Wt.G
         self.Rk = Rahmen(stadt.KAIPHAS, stadt.KAIPHAS_DREH); self.zk = float(G.h(*stadt.KAIPHAS)) + 0.3
         self.zp = zp = float(G.zplatz); self.zt = zp + 3.2; self.x1 = stadt.PALAST[2]; self.yT = stadt.PALAST_TERRASSE[1]
@@ -249,7 +252,7 @@ class Szene:
         P = [(x1 + 0.6, self.yL0, zp + 0.06), (self.XL, self.yL0, zp + 0.06), (self.XL, self.yL1, zp + 0.06), (x1 + 0.6, self.yL1, zp + 0.06)]
         self.l_lin = R.lines(np.array(KG.weg(np.array(P), 0.5)[0]))
         self.l_hin = R.lines(np.array([(x1 + 0.3, yT, zt + 0.07), (x1 + 8.2, yT, zt + 0.07)]))
-        self.tor = (x1 - 0.1, yT, zt + 1.3); self.petrus = (*self.Rk.P(29.5, 3.0), self.zk - 1.2)
+        self.tor = (x1 - 0.1, yT, zt + 1.3)
 
     # -------------------------------------------------------------------------------------------- Kamera: EINE Fahrt, einmal um die Oberstadt
     def _kamera(self):
@@ -276,6 +279,8 @@ class Szene:
             if zeigt: R.draw(self.m_pil_zeig, M=innen.place(x, y, z, w))
             else: self.g_pil.draw(x, y, z, w, st, stehend=steht)
         R.draw(self.m_kul); hell(1.0); R.draw(self.m_gasse)
+        K = self.K; R.draw(K.m_haus); R.draw(K.m_deckel)                             # das Haus des Kaiphas (k11 zeichnet es selbst, im Modell ist es dort ausgespart)
+        if cam is not None and float(np.linalg.norm(cam.eye - np.array(K.feuer))) < 420: K.hof_zeichnen(ta, hell)
 
     def welt(self, cam, ta, t, **kw):
         return self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
@@ -294,8 +299,6 @@ class Szene:
             if J: self.p_b.draw([(J[2], J[3], J[4] + 2.4)], 1.0 * gr * am, KG.BLAU, emis=0.8, alpha=0.5)
             R.ctx.depth_func = "<"; self.p_m.draw(P, 0.34 * gr * am, np.array(C), emis=0.55)
             if J: self.p_b.draw([(J[2], J[3], J[4] + 2.4)], 1.0 * gr * am, KG.BLAU, emis=1.1)
-        ab = 1.0 - ramp(ta, 971.6, 973.6)                                                                          # "the last blue dot has gone dark"
-        if ab > 0: R.ctx.depth_func = "1"; self.p_b.draw([self.petrus + np.array([0, 0, 3.0])], 4.2 * ab, KG.BLAU, emis=0.9 * ab, alpha=0.8 * ab); R.ctx.depth_func = "<"
         al = pulse(ta, 1021.8, A1 + 5, 0.8, 0.5)                                                                   # die Linie vor Terrasse und Treppen
         if al > 0: R.line(self.l_lin, BERN, 3.0, 0.85 * al, emis=1.3, to=ease(ramp(ta, 1021.8, 1023.4)), dash=0.0, depth="vorn", vor=0.02)
         ah = pulse(ta, 1044.6, A1 + 5, 0.5, 0.5)
@@ -305,6 +308,15 @@ class Szene:
             q = (self.x1 - 5.0, self.yT, self.zt + 1.6); R.ctx.depth_func = "1"; self.p_b.draw([q], 0.5 * ai, KG.BLAU, emis=0.55, alpha=0.6); R.ctx.depth_func = "<"
         self.W.schluss(cam, t, 0.25)
         return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
+
+    def bild_k12(self, cam, ta, f):
+        """Das Schlussbild von k12 (dessen eigene Zeichenfolge, Zeit laeuft weiter); die blaue Marke am Tor mit Staerke f (1 = wie k12, 0 = erloschen)."""
+        pb = self.K12.p_b; orig = pb.draw
+        def draw(P, groesse, farbe, emis=1.0, alpha=1.0):
+            if f > 0.004: orig(P, groesse * (0.45 + 0.55 * f), farbe, emis=emis * f, alpha=alpha * f)
+        pb.draw = draw
+        try: return self.K12.bild_haupt(cam, ta, ta - K12.A0)
+        finally: del pb.draw
 
     def lupe_priester(self, ta, t):
         p = (self.kspot[0] + 1.2, self.kspot[1], self.zp); lc = KG.lupencam(p, 143.0 - 8.0 * ramp(ta, 1023.4, 1030.4), 5.0, 7.4, 1.3, 30)
@@ -317,13 +329,17 @@ class Szene:
         return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
 
     def frame(self, t):
-        R = self.R; ta = A0 + t; cam = self.kamera(ta)
+        R = self.R; ta = A0 + t; cam = self.kamera(ta); t = ta - K12.A0             # die Zeit der Welt (Rauch, Flackern) laeuft aus k12 weiter
         a1 = pulse(ta, 1023.6, 1030.2, 0.6, 0.6); a2 = pulse(ta, 1037.3, 1042.3, 0.6, 0.6); L1 = L2 = None
         if a1 > 0: L1 = self.lupe_priester(ta, t)
         if a2 > 0: L2 = self.lupe_pilatus(ta, t)
-        arr = self.bild_haupt(cam, ta, t)
+        u = ease(ramp(ta, 973.4, 978.4))                                            # erst wenn die Marke erloschen ist, beginnt die Daemmerung (weiche Ueberblendung)
+        arr = self.bild_haupt(cam, ta, t).astype(np.float32) if u > 0 else None
+        if u < 1:
+            a12 = self.bild_k12(cam, ta, 1.0 - ease(ramp(ta, 971.1, 973.3))).astype(np.float32); arr = a12 if arr is None else a12 * (1 - u) + arr * u
+        arr = np.clip(arr, 0, 255).astype(np.uint8)
         o = Overlay(cam); self.schrift(o, cam, ta, L1, a1, L2, a2)
-        KG.uhr(o, 5, 1.0, zusatz="DAWN" if ta < 997.1 else "6 A.M.")
+        KG.uhr(o, 5, 1.0, zusatz="COCKCROW" if ta < 975.0 else ("DAWN" if ta < 997.1 else "6 A.M."))
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k12 endet auf K_12_13, k14 beginnt auf K_13_14
@@ -331,7 +347,8 @@ class Szene:
     # -------------------------------------------------------------------------------------------- Schrift
     def schrift(self, o, cam, ta, L1, a1, L2, a2):
         G = self.G; x1 = self.x1; yT = self.yT; zp = self.zp; zt = self.zt; K = stadt.KAIPHAS
-        KG.schild(o, (self.petrus[0], self.petrus[1], self.petrus[2] + 6), "THE LAST OF THE ELEVEN", (1.0 - ramp(ta, 972.4, 974.0)), dx=110, dy=-90, size=26, fill=KG.BLAU_T, dot=False)
+        pq = self.K12.petrus_ort(ta, 2.5)
+        KG.schild(o, pq, "THE LAST OF THE ELEVEN", pulse(ta, 971.15, 973.6, 0.3, 0.6), dx=110, dy=-90, size=26, fill=KG.BLAU_T, dot=False)
         KG.schild(o, (K[0], K[1], self.zk + 12), "HOUSE OF THE HIGH PRIEST", pulse(ta, 974.0, 977.6, 0.4, 0.5) + pulse(ta, T_LOS - 0.2, 1001.5, 0.4, 0.4), dx=-120, dy=-130, size=28, fill=AMBER, sub="location assumed")
         pm = ((stadt.PALAST[0] + x1) / 2, (stadt.PALAST[1] + stadt.PALAST[3]) / 2, zp + 26)
         KG.schild(o, pm, "PONTIUS PILATE", pulse(ta, 980.4, 986.6, 0.4, 0.5), dx=-60, dy=-150, size=30, fill=RED, sub="Roman prefect · at the festival in Herod's palace")

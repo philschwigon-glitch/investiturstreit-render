@@ -227,7 +227,7 @@ class Szene:
         # Innenraeume (Lupen)
         gs, self.fl_s = _saal(); self.m_saal = R.mesh(gs); self.sw, self.sd = gs.w, gs.d; self.m_zelle = R.mesh(_zelle()); self.m_villa = R.mesh(_villa())
         # Linien: der Satz der Anklaeger (rot) – von Kaiphas zu Pilatus und weiter nach Westen aus dem Bild
-        self.l_satz = R.lines(KG.bogen((-598.4, yT, zp + 1.9), (PX, yT, zt + 1.85), 1.6, 32)); self.l_west = R.lines(KG.bogen((PX, yT, zt + 1.9), (-2600.0, yT + 380.0, 420.0), 260.0, 96))
+        self.l_satz = R.lines(KG.bogen((-598.4, yT, zp + 1.9), (PX, yT, zt + 1.85), 1.6, 32)); self.l_west = R.lines(KG.bogen((PX, yT, zt + 1.9), (-2600.0, yT + 160.0, 150.0), 40.0, 96))
         self.l_hin = R.lines(np.array([[PX, yT, zt + 0.06], [-611.6, yT, zt + 0.06]]))
         # Karte
         self.kv = (24.4, 36.7, 36.0); self._karte = None
@@ -453,7 +453,7 @@ class Szene:
         u = ease(ramp(ta, 1119.3, 1121.4)); G_ = [(J[0] + (Rm[0] - J[0]) * s, J[1] + (Rm[1] - J[1]) * s - 60.0 * 4 * s * (1 - s)) for s in np.linspace(0, 1, 60)]
         KG.strich(o, G_, u, RED, 3.2, a * (1 - 0.55 * ramp(ta, 1124.4, 1126.0)))
         o.dot(Rm, 7, TEXT, a * ramp(ta, 1120.9, 1121.4)); o.text((Rm[0] - 16, Rm[1] - 30), "ROME", "Inter-Bold.otf", 24, TEXT, a * ramp(ta, 1120.9, 1121.4), "r", 1.5)
-        mi = G_[30]; a23 = a * pulse(ta, 1119.6, 1136.0, 0.4, 0.6)
+        mi = G_[30]; a23 = a * pulse(ta, 1120.3, 1136.0, 0.5, 0.6)
         if a23 > 0.004: o.plate((mi[0] - 112, mi[1] - 74, mi[0] + 112, mi[1] - 8), 0.85 * a23); o.text((mi[0], mi[1] - 68), "2,300 KM", "Inter-Bold.otf", 30, RED, a23, "m", 1.5, shadow=False); o.text((mi[0], mi[1] - 32), "as the crow flies", "Inter-Medium.otf", 17, TEXT_DIM, a23, "m", 0.8, shadow=False)
         # 1122,4 Tiberius: Capri, Lupe ins Zimmer
         aC = a * ramp(ta, 1122.2, 1122.8); o.dot(C, 6, AMBER, aC)
@@ -461,7 +461,7 @@ class Szene:
         # 1124,5 "letters from the provinces": der Seeweg (schematisch, gestrichelt)
         S_ = [px(*q) for q in KG.glatt(self.see, 2)]; aS = a * ramp(ta, 1124.3, 1125.4) * (1 - ramp(ta, 1143.6, 1144.6))
         KG.strich(o, S_, 1.0, AMBER, 2.0, 0.55 * aS, luecke=7.0)
-        o.text((S_[len(S_) // 2][0], S_[len(S_) // 2][1] + 16), "by sea  ·  weeks each way (route schematic)", "Inter-Medium.otf", 17, TEXT_DIM, aS * (1 - ramp(ta, 1139.0, 1139.6)), "m", 0.8)
+        o.text((S_[int(len(S_) * 0.36)][0], S_[int(len(S_) * 0.36)][1] + 18), "by sea  ·  weeks each way (route schematic)", "Inter-Medium.otf", 17, TEXT_DIM, aS * (1 - ramp(ta, 1139.0, 1139.6)), "m", 0.8)
         # 1129,8 die Beschwerde reist nach Westen; 1132,8 die Ruege kommt zurueck
         u1 = ease(ramp(ta, 1129.6, 1132.5)); a1 = a * pulse(ta, 1129.4, 1133.0, 0.25, 0.4); _brief(o, *_auf(S_, u1), AMBER, a1)
         u2 = ease(ramp(ta, 1132.9, 1135.6)); a2 = a * pulse(ta, 1132.8, 1136.4, 0.25, 0.6); _brief(o, *_auf(S_, 1.0 - u2), RED, a2)
