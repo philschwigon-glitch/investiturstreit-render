@@ -33,7 +33,7 @@ class Szene:
         # Weg der Gruppe: Bethanien – Oelberg – Kidron – Treppe am Osttor – Tor – Hof
         L = np.array(stadt.WEGE[0][::-1], float); L = L[1:]; L = np.concatenate([[[2300.0, -767.0]], L]); P, u = KG.weg(L, 4.0); z = G.h(P[:, 0], P[:, 1]) + 0.6
         Eo, Lo = kante(SO, NO); xo = Lo * 0.47; ZT = HOF - 9.5; self.Eo = Eo; self.xo = xo
-        tor = [(*Eo.P(xo - 36, -2.6), ZT - 14.5), (*Eo.P(xo - 7, -2.6), ZT + 0.3), (*Eo.P(xo, -2.6), ZT + 0.3), (*Eo.P(xo, 1.5), ZT + 0.3), (*Eo.P(xo, 17), HOF + 0.3), (*Eo.P(xo - 8, 24), HOF + 0.3), (*Eo.P(xo - 22, 27), HOF + 0.3), (*Eo.P(xo - 90, 27), HOF + 0.3)]   # im Hof nach Sueden, Richtung Koenigshalle (zwischen Osthalle und Terrasse sind nur ~35 m)
+        tor = [(*Eo.P(xo - 36, -2.6), ZT - 14.5), (*Eo.P(xo - 7, -2.6), ZT + 0.3), (*Eo.P(xo, -2.6), ZT + 0.3), (*Eo.P(xo, 1.5), ZT + 0.3), (*Eo.P(xo, 17), HOF + 0.3), (*Eo.P(xo - 6, 26), HOF + 0.3), (*Eo.P(xo - 20, 31), HOF + 0.3), (*Eo.P(xo - 90, 31), HOF + 0.3)]   # im Hof nach Sueden, Richtung Koenigshalle (zwischen Osthalle und Terrasse sind nur ~35 m)
         Q = np.concatenate([np.stack([P[:, 0], P[:, 1], z], 1), KG.weg(tor, 1.0)[0]]); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))])
         self.Q, self.s = Q, s; self.n_str = len(P)
         self.s_kamm = float(s[np.argmin(np.hypot(Q[:, 0] - 1000, Q[:, 1] + 40))]); self.s_fuss = float(s[len(P) - 1]); self.s_tor = float(s[len(P) + 60]); self.s_ende = float(s[-1])
@@ -129,9 +129,9 @@ class Szene:
 
     def kamera(self, ta):
         b = self.bet; kp = self.W.kp
-        return KG.fahrt([(249.2, (1250, -390, 0, 3300, 286, 62, 38)), (286.5, (1250, -390, 0, 3300, 286, 62, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
+        return KG.fahrt([(249.2, (1180, -385, 0, 4000, 286, 60, 38)), (286.5, (1180, -385, 0, 4000, 286, 60, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
                          (298.2, (1050, -80, 60, 1200, 284, 25, 34)), (302.5, (700, 80, 50, 900, 278, 23, 35)), (307.0, (470, 150, 30, 640, 274, 22, 36)), (312.6, (270, 40, 22, 430, 271, 23, 36)),
-                         (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (172, -14, HOF, 290, 272, 42, 36)), (326.3, (165, -20, HOF, 270, 273, 45, 36)), (328.0, (163, -22, HOF, 265, 273, 45, 36))], ta)
+                         (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (172, -14, HOF, 290, 272, 46, 36)), (326.3, (165, -20, HOF, 270, 273, 52, 36)), (328.0, (163, -22, HOF, 265, 273, 53, 36))], ta)
 
     def frame(self, t):
         Wt = self.W; R = self.R; ta = A0 + t; cam = self.kamera(ta); Eo, xo = self.Eo, self.xo
@@ -140,7 +140,7 @@ class Szene:
         if aL > 0:
             M = innen.place(gp[0], gp[1], HOF + 0.03, ang)
             def extra(hell): hell(2.1); R.draw(self.m_grp, M=M); hell(1.0)
-            L1 = Wt.lupenbild(KG.lupencam((gp[0] + math.cos(ang) * -1.2, gp[1] + math.sin(ang) * -1.2, HOF), 90 - math.degrees(ang) + 180 + 22 - 8 * ramp(ta, 322.0, 326.3), 6.0, 9.5, 1.0, fov=26), t, extra=extra, volk=False)
+            L1 = Wt.lupenbild(KG.lupencam((gp[0] + math.cos(ang) * -1.2, gp[1] + math.sin(ang) * -1.2, HOF), 90 - math.degrees(ang) + 180 - 20 + 8 * ramp(ta, 322.0, 326.3), 6.0, 8.5, 1.0, fov=26), t, extra=extra, volk=False)
         sold = max(pulse(ta, 312.3, 316.6, 0.5, 1.2), 0.0)
         hell = Wt.bild(cam, t, sold=sold)
         R.draw(self.m_bet)
@@ -162,7 +162,7 @@ class Szene:
             for i in range(12):
                 q = self.ort(max(0.0, sg - ab * (1.4 + 0.75 * i))); w = self.ort(max(0.0, sg - ab * (1.4 + 0.75 * i)) + 1.0) - q; n = np.array([-w[1], w[0]]) / max(1e-6, math.hypot(w[0], w[1]))
                 P.append(q + np.array([*(n * ab * 0.42 * (1 if i % 2 else -1)), 0.3])); G.append(max(1.2, d * 0.0058))
-            self.pk.draw(np.array(P), np.array(G) * aG, KG.BLAU, emis=0.55)
+            self.pk.draw(np.array(P), np.array(G) * aG, KG.BLAU, emis=0.3)
         a = pulse(ta, 320.0, 326.3, 0.5, 0.1); R.line(Wt.l_kp, BERN, 3.0, a, emis=2.2, depth="vorn", vor=0.02)
         Wt.schluss(cam, t)
 
@@ -179,7 +179,7 @@ class Szene:
         KG.quelle(o, "MARK 11  ·  JOHN 12", pulse(ta, 307.6, 314.6, 0.3, 0.5))
         KG.schild(o, self.tor3, "EAST GATE", pulse(ta, 318.5, 322.0, 0.4, 0.5), dx=-60, dy=-120, size=24)
         KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 320.0, 326.3, 0.4, 0.2), dx=-110, dy=110, size=26, fill=AMBER, dot=False)
-        if L1 is not None: KG.lupe(o, L1, (470, 560), 200, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), aL, BT, "JESUS OF NAZARETH", "with twelve followers from Galilee", seite="u")
+        if L1 is not None: KG.lupe(o, L1, (1330, 740), 200, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), aL, BT, "JESUS OF NAZARETH", "with twelve followers from Galilee", seite="u")
         self.landkarte(o, ta)
         gestern = 295.0 <= ta < 317.4
         KG.uhr(o, 0 if gestern else 1, ramp(ta, 250.3, 251.0), marke=(5, "PASSOVER", 1.0))   # k03 endet ohne Uhr

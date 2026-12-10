@@ -40,7 +40,6 @@ def stand_netz():
     innen.rbox(g, (0.30, 0.10, 0.79), (0.62, 0.32, 0.93), (0.30, 0.20, 0.12), 0.015)                                     # Kaestchen
     innen.put(g, KG.pilger_figur(4, 1.72), 0.0, -0.85, 0.0, math.pi / 2)                                                  # Wechsler hinter dem Tisch
     lamm(g, -3.3, 1.9, 0.5); lamm(g, -4.0, 1.2, 2.4)
-    innen.put(g, KG.pilger_figur(1, 1.70), -4.9, 0.5, 0.0, 0.9)                                                           # Haendler bei den Laemmern
     cx, cy = -6.6, 1.2                                                                                                   # Taubenkaefig auf einem Bock
     innen.rbox(g, (cx - 0.45, cy - 0.32, 0.62), (cx + 0.45, cy + 0.32, 0.68), holz, 0.01)
     for px in (-0.38, 0.38):
@@ -76,7 +75,7 @@ class Szene:
         g0 = P3(Eo.P(xo, 19.5), HOF); self.stand = st = P3(Rs.P(203.0, 48.0), HOF); self.st_v = P3(Rs.P(203.0, 48.85), HOF)
         self.g0 = np.array(g0); self.w1a, self.u1a = KG.weg([g0, P3(T.P(179.5, -20), HOF), P3(T.P(178, -62), HOF)], 0.5); self.w1b, self.u1b = KG.weg([P3(T.P(178, -62), HOF), P3(T.P(146, -96), HOF)], 0.25)
         self.w2, self.u2 = KG.weg([self.st_v, P3(Rs.P(203, 70), HOF), P3(T.P(178, -62), HOF), P3(T.P(178, 0), HOF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(152, 0), ZF), P3(T.P(118, 0), ZF)], 1.0)
-        self.w3, self.u3 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(96, 0), ZF), P3(T.P(85.5, 0), ZA), P3(T.P(76, 0), ZA)], 0.5)
+        self.w3, self.u3 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(96, 0), ZF), P3(T.P(85.5, 0), ZA), P3(T.P(77, 0), ZA), P3(T.P(73, -10), ZA)], 0.5)
         self.w4, self.u4 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(152, 0), ZF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(178, 0), HOF), P3(T.P(179.5, 20), HOF), g0], 1.0)
         self.pk = KG.Punkte(Wt, 8); self.strom = KG.Punkte(Wt, 900)
         # Netze fuer die Lupen
@@ -94,7 +93,7 @@ class Szene:
         self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 14.9))
         hw = 16 * ELLE + 0.6; ax = XN - 38 * ELLE; self.l_altar = R.lines(ring(ax - hw, -hw, ax + hw, hw, ZA + 1.0)); self.ax = ax
         self.p_soreg = P3(T.P(172, -30), HOF + 1.2); self.p_frau = P3(T.P(117, 0), ZF + 2); self.p_alt = (*Wt.altar[:2], ZA + 6)
-        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = P3(Rs.P(120, 105), HOF + 1); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
+        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = P3(Rs.P(222, 100), HOF + 1); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
         # Stroeme: von den Toren zum Altarhof und zurueck
         self.wege = [KG.weg([P3(Eo.P(xo, 19.5), HOF), P3(T.P(178, 6), HOF), P3(T.P(165, 2), HOF + 2.9), P3(T.P(152, 2), ZF), P3(T.P(98, 2), ZF), P3(T.P(80, 2), ZA)], 2.0),
                      KG.weg([P3(Rs.P(100, 42), HOF), P3(Rs.P(110, 90), HOF), P3(T.P(178, -62), HOF), P3(T.P(178, -3), HOF), P3(T.P(165, -3), HOF + 2.9), P3(T.P(152, -3), ZF), P3(T.P(98, -3), ZF), P3(T.P(80, -3), ZA)], 2.0),
@@ -124,7 +123,7 @@ class Szene:
     def kamera(self, ta):
         T = self.T; st = self.stand; al = self.W.altar; g0 = self.g0
         if ta < 352.3: return campath([(326.3, (*T.P(176, -34), HOF + 2, 185, 28, 33, 34)), (352.3, (*T.P(166, -66), HOF + 2, 150, 36, 34, 34))], ta)     # Osttor von innen; ab 349,6 liegt die Karte darueber
-        fx, fy = T.P(60, 0); hx, hy = T.P(XV - 6, 0)
+        hx, hy = T.P(XV - 6, 42)
         return KG.fahrt([(352.3, (st[0] - 12, st[1] + 6, HOF + 3, 150, 172, 30, 34)), (364.0, (st[0] - 16, st[1] + 6, HOF + 3, 128, 178, 29, 34)), (371.5, (st[0] - 18, st[1] + 8, HOF + 3, 132, 182, 30, 34)),
                          (378.5, (*T.P(110, -8), HOF + 6, 400, 283, 50, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(120, 0), HOF + 6, 380, 276, 44, 34)),
@@ -155,39 +154,37 @@ class Szene:
         for i, s in enumerate(Z):
             rot = ta >= 381.2 and i >= 3                                                                           # "… will pay with his life"
             o.text((x0 + w / 2, y0 + 30 + i * 46), s, "Inter-Bold.otf", 31, (150, 30, 22) if rot else ink, a * ramp(ta, 378.8 + 0.12 * i, 379.2 + 0.12 * i), "m", 3.0, shadow=False)
-        o.text((x0, y0 + h + 22), "WARNING INSCRIPTION OF THE TEMPLE  ·  Greek, here in translation", "Inter-Medium.otf", 17, TEXT, a, "l", 1.2)
-        b = a * ramp(ta, 386.0, 386.5); o.plate((x0, y0 + h + 54, x0 + w, y0 + h + 104), 0.9 * b); o.text((x0 + 18, y0 + h + 66), "FOUND IN JERUSALEM, 1871  ·  today in Istanbul", "Inter-Bold.otf", 21, AMBER, b, "l", 1.0, shadow=False)
+        o.plate((x0, y0 + h + 12, x0 + w, y0 + h + 50), 0.9 * a); o.text((x0 + 18, y0 + h + 21), "WARNING INSCRIPTION OF THE TEMPLE  ·  Greek, here in translation", "Inter-Medium.otf", 17, TEXT, a, "l", 1.0, shadow=False)
+        b = a * ramp(ta, 386.0, 386.5); o.plate((x0, y0 + h + 58, x0 + w, y0 + h + 108), 0.9 * b); o.text((x0 + 18, y0 + h + 70), "FOUND IN JERUSALEM, 1871  ·  today in Istanbul", "Inter-Bold.otf", 21, AMBER, b, "l", 1.0, shadow=False)
 
     def grundriss(self, o, ta):
         """Das Heiligtum im Grundriss (das Modell hat kein Inneres): Vorhalle – Heiliges – Allerheiligstes. Masse nach Mischna Middot 4."""
         a = pulse(ta, 422.6, 454.1, 0.7, 0.01)
         if a <= 0: return
-        x0, y0, w, h = 1090, 560, 760, 430; o.plate((x0, y0, x0 + w, y0 + h), 0.92 * a)
-        o.text((x0 + 24, y0 + 16), "THE SANCTUARY  ·  floor plan", "Inter-Bold.otf", 20, TEXT, a, "l", 1.5, shadow=False)
-        k = 5.6; cy = y0 + 215; xe = x0 + w - 150                                                                 # 1 Elle = 5,6 Bildpunkte; Eingang rechts (Osten)
+        x0, y0, w, h = 960, 500, 900, 500; o.plate((x0, y0, x0 + w, y0 + h), 0.92 * a)
+        o.text((x0 + 24, y0 + 16), "THE SANCTUARY  ·  floor plan", "Inter-Bold.otf", 22, TEXT, a, "l", 1.5, shadow=False)
+        k = 8.0; cy = y0 + 262; xe = x0 + w - 200                                                                 # 1 Elle = 5,6 Bildpunkte; Eingang rechts (Osten)
         X = lambda e: xe - e * k; lay = o._layer(); d = ImageDraw.Draw(lay); A = int(255 * a)
         def rect(e0, e1, hw, fill, outline=(150, 165, 195), wd=2): d.rectangle([X(e1) * QS, (cy - hw * k) * QS, X(e0) * QS, (cy + hw * k) * QS], fill=(*fill, A), outline=(*outline, A), width=wd * QS)
         rect(0, 11, 14, (40, 48, 66)); rect(11, 51, 10, (58, 52, 40)); hell = ramp(ta, 423.8, 424.6); rect(51, 71, 10, (6, 8, 13), outline=tuple(int(150 + (v - 150) * hell) for v in (255, 184, 70)), wd=2 + int(2 * hell))
         d.rectangle([X(11.4) * QS, (cy - 5 * k) * QS, X(10.6) * QS, (cy + 5 * k) * QS], fill=(9, 14, 25, A)); d.rectangle([X(0.4) * QS, (cy - 5 * k) * QS, X(-0.4) * QS, (cy + 5 * k) * QS], fill=(9, 14, 25, A))   # Eingaenge
         for yy in np.linspace(-9.5, 9.5, 12)[::1]: d.line([X(51) * QS, (cy + yy * k) * QS, X(51) * QS, (cy + (yy + 0.9) * k) * QS], fill=(150, 70, 170, A), width=4 * QS)     # Vorhang
         o.im.alpha_composite(lay); o.used = True
-        o.text((X(5.5), cy + 14 * k + 10), "PORCH", "Inter-Medium.otf", 15, TEXT_DIM, a, "m", 1.0, shadow=False)
-        o.text((X(31), cy - 12), "HOLY PLACE", "Inter-Bold.otf", 19, TEXT, a, "m", 1.5, shadow=False); o.text((X(31), cy + 10 * k + 10), "lampstand · table · incense altar", "Inter-Medium.otf", 15, TEXT_DIM, a, "m", 0.5, shadow=False)
-        o.text((X(51), cy - 10 * k - 26), "VEIL", "Inter-Medium.otf", 15, (190, 120, 210), a, "m", 1.0, shadow=False)
-        b = a * ramp(ta, 424.0, 424.6); o.text((X(61), cy - 10 * k - 62), "HOLY OF HOLIES", "Inter-Bold.otf", 24, AMBER, b, "m", 1.5, shadow=False)
-        o.text((X(61), cy + 10 * k + 10), "20 × 20 cubits  ·  about 10 m", "Inter-Medium.otf", 15, TEXT_DIM, b, "m", 0.5, shadow=False)
-        o.text((X(61), cy - 10), "EMPTY", "Inter-Bold.otf", 17, TEXT_DIM, a * ramp(ta, 426.6, 427.1), "m", 3.0, shadow=False)
-        o.text((xe + 26, cy - 34), "EAST", "Inter-Medium.otf", 14, TEXT_DIM, a, "l", 1.0, shadow=False); o.text((xe + 26, cy - 14), "court of", "Inter-Medium.otf", 15, TEXT_DIM, a, "l", 0.5, shadow=False); o.text((xe + 26, cy + 6), "the priests", "Inter-Medium.otf", 15, TEXT_DIM, a, "l", 0.5, shadow=False)
+        o.text((X(5.5), cy + 14 * k + 10), "PORCH", "Inter-Medium.otf", 18, TEXT_DIM, a, "m", 1.0, shadow=False)
+        o.text((X(31), cy - 12), "HOLY PLACE", "Inter-Bold.otf", 24, TEXT, a, "m", 1.5, shadow=False); o.text((X(31), cy + 10 * k + 10), "lampstand · table · incense altar", "Inter-Medium.otf", 18, TEXT_DIM, a, "m", 0.5, shadow=False)
+        o.text((X(51), cy - 10 * k - 30), "VEIL", "Inter-Medium.otf", 18, (190, 120, 210), a, "m", 1.0, shadow=False)
+        b = a * ramp(ta, 424.0, 424.6); o.text((X(61), cy - 10 * k - 78), "HOLY OF HOLIES", "Inter-Bold.otf", 30, AMBER, b, "m", 1.5, shadow=False)
+        o.text((X(71), cy + 10 * k + 40), "20 × 20 cubits  ·  about 10 m each way", "Inter-Medium.otf", 18, AMBER, b, "l", 0.5, shadow=False)
+        o.text((X(61), cy - 10), "EMPTY", "Inter-Bold.otf", 22, TEXT_DIM, a * ramp(ta, 426.6, 427.1), "m", 3.0, shadow=False)
+        o.text((xe + 26, cy - 44), "EAST", "Inter-Medium.otf", 16, TEXT_DIM, a, "l", 1.0, shadow=False); o.text((xe + 26, cy - 20), "court of", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False); o.text((xe + 26, cy + 2), "the priests", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.5, shadow=False)
         # "the high priest" 438,9 · "Caiaphas goes in alone" 441,9 · "he stands between this people and their God" 450,7
-        c = a * ramp(ta, 438.9, 439.4); u = ease(ramp(ta, 441.9, 445.6)); kx = X(-7 + 66 * u); o.dot((kx, cy), 8, AMBER, c)
-        if u < 0.05: o.text((kx, cy + 16), "CAIAPHAS", "Inter-Bold.otf", 15, AMBER, c, "m", 1.0, shadow=False)
+        c = a * ramp(ta, 438.9, 439.4); u = ease(ramp(ta, 441.9, 445.6)); kx = X(-7 + 66 * u); o.dot((kx, cy), 9, AMBER, c); self.kdot = (kx, cy)
+        if u < 0.05: o.text((kx, cy + 16), "CAIAPHAS", "Inter-Bold.otf", 17, AMBER, c, "m", 1.0, shadow=False)
         e = a * ramp(ta, 450.7, 451.3)
         if e > 0:
-            for i in range(9):
-                for j in range(3): o.dot((xe + 34 + j * 15 + (i % 2) * 6, cy + 46 + i * 0 + (i - 4) * 0 + 0 + (i * 13) - 0), 3.2, TEXT, e * 0.0)
             KG.strich(o, [(xe + 20, cy), (X(-7 + 66) + 12, cy)], ease(ramp(ta, 450.7, 451.9)), AMBER, 2.4, e, luecke=5)
-            o.text((xe + 26, cy + 34), "THE PEOPLE", "Inter-Bold.otf", 15, TEXT, e, "l", 1.0, shadow=False)
-        o.text((x0 + 24, y0 + h - 34), "Dimensions: Mishnah Middot 4  ·  1 cubit ≈ 0.52 m", "Inter-Medium.otf", 14, TEXT_DIM, a * 0.9, "l", 0.5, shadow=False)
+            o.text((xe + 26, cy + 44), "THE PEOPLE", "Inter-Bold.otf", 18, TEXT, e, "l", 1.0, shadow=False)
+        o.text((x0 + 24, y0 + h - 34), "Dimensions: Mishnah Middot 4  ·  1 cubit ≈ 0.52 m", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "l", 0.5, shadow=False)
 
     # ---------------------------------------------------------------------------------------------------
     def frame(self, t):
@@ -227,7 +224,7 @@ class Szene:
             for k, (Wp, u) in enumerate(self.wege):
                 ph = self.s_ph[k::3]; s = ((ph + (ta - 410.0) * 0.045) % 1.0); s = np.where(s < 0.5, s * 2, 2 - s * 2) * u[-1]                     # hin und zurueck
                 q = np.stack([np.interp(s, u, Wp[:, j]) for j in range(3)], 1); q[:, :2] += np.random.default_rng(k).normal(0, 1.4, (len(q), 2)); q[:, 2] += 2.0; P.append(q)
-            self.strom.draw(np.concatenate(P), 1.5 * a, BERN, emis=a)
+            self.strom.draw(np.concatenate(P), 1.15 * a, BERN, emis=0.3 * a)
         Wt.schluss(cam, t)
 
         o = Overlay(cam)
@@ -237,20 +234,20 @@ class Szene:
             elif aW > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(0, 0, 2.0)), aW, AMBER, "MONEY CHANGERS", None, seite="u")
             elif aL > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(-3.6, 1.6, 1.5)), aL, AMBER, "A LAMB", "the Passover sacrifice", seite="u")
             elif aT > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(-6.6, 1.2, 1.6)), aT, AMBER, "TWO DOVES", "the offering of the poor", seite="u")
-            elif aK > 0: KG.lupe(o, L, (420, 560), 185, o.cam.px((Wt.kp[0], Wt.kp[1], Wt.kp[2] + 2)), aK, AMBER, "CAIAPHAS", "high priest", seite="u")
         g0 = self.g0; KG.schild(o, (g0[0] + 17, g0[1] + 2, HOF + 14), "EAST GATE", pulse(ta, 328.3, 333.4, 0.4, 0.5), dx=-110, dy=-90, size=26)
         KG.tafel(o, "THANKS  ·  FORGIVENESS", "the two great reasons for a sacrifice", pulse(ta, 345.6, 349.6, 0.4, 0.4))
         self.karte(o, ta)
-        KG.schild(o, self.p_hof if ta >= 373 else self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 359.0, 0.4, 0.4), dx=-120, dy=-150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
+        KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 359.0, 0.4, 0.4), dx=130, dy=-150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
         KG.tafel(o, "TYRIAN SILVER", "the coin the temple accepts  ·  everything else is changed here", pulse(ta, 361.4, 366.9, 0.4, 0.4))
-        KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 375.0, 380.6, 0.4, 0.5), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
+        KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 374.6, 378.3, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
         KG.schild(o, self.p_soreg, "THE BARRIER", pulse(ta, 378.5, 388.6, 0.4, 0.5), dx=90, dy=150, size=28, fill=AMBER, sub="Jews only beyond this line")
         self.warntafel(o, ta)
         KG.schild(o, self.p_frau, "COURT OF THE WOMEN", pulse(ta, 389.2, 396.6, 0.4, 0.5), dx=120, dy=170, size=28, fill=AMBER)
         KG.schild(o, self.p_alt, "THE ALTAR", pulse(ta, 394.2, 407.6, 0.4, 0.6), dx=-130, dy=-150, size=32, fill=AMBER, sub="priests only" if ta >= 396.7 else None)
         KG.tafel(o, "PASSOVER NIGHT", "the lamb is eaten at home, in memory of the exodus from Egypt", pulse(ta, 409.6, 415.8, 0.4, 0.4))
         KG.schild(o, self.p_front, "THE SANCTUARY", pulse(ta, 420.6, 426.5, 0.5, 0.5), dx=-150, dy=-120, size=32, fill=AMBER)
-        self.grundriss(o, ta)
+        self.kdot = None; self.grundriss(o, ta)
+        if L is not None and aK > 0: KG.lupe(o, L, (1640, 330), 150, self.kdot, aK, AMBER, "CAIAPHAS", None, seite="l")
         a = pulse(ta, 434.6, 449.5, 0.4, 0.5); KG.tafel(o, "ONE DAY A YEAR", "the Day of Atonement (Yom Kippur)" if ta >= 436.4 else None, a)
         ua = ramp(ta, 420.2, 421.0); KG.uhr(o, 1, ua, marke=(5, "PASSOVER", 1.0))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=ramp(ta, 326.3, 326.7) * (1 - ramp(ta, 453.7, 454.1)))

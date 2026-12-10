@@ -68,12 +68,12 @@ class Szene:
         self.tier = dict(a=np.stack([r.uniform(137.2, 143.0, na), r.uniform(50.7, 52.6, na)], 1), b=np.stack([r.uniform(130.0, 140.3, na), r.uniform(54.2, 60.8, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
                          d=r.uniform(2.4, 3.4, na), s=np.where(rind, 0.92, 0.50), c=np.where(rind[:, None], np.array([[0.42, 0.28, 0.18]]), np.array([[0.88, 0.85, 0.78]]) * r.uniform(0.85, 1.05, (na, 1))))
         # ---- Jesus (blau) und die Zwoelf: Klotzfiguren im grossen Bild, Figuren in der Lupe
-        self.Jc = F(142.0, 82.0)                                              # wo er spaeter im Hof steht und spricht
+        self.Jc = F(Ls / 2, 100.0)                                           # wo er im Hof steht und spricht (k07 schliesst hier an: Rs.P(Ls/2, 100))
         j0 = np.array([*T.P(178, -72)]); f2 = lambda x, y: F(x, y)[:2]
         self.jk = [(466.2, j0), (469.7, f2(163.0, 63.0)), (470.6, f2(162.4, 52.8)), (471.3, f2(158.5, 50.7)), (474.1, f2(158.5, 50.7)), (474.7, f2(156.4, 49.85)), (477.4, f2(156.4, 49.85)),
                    (480.5, f2(153.2, 49.85)), (482.25, f2(153.2, 49.85)), (482.65, f2(149.5, 50.45)), (483.2, f2(147.5, 50.4)), (483.7, f2(146.3, 49.8)), (486.1, f2(146.3, 49.8)),
-                   (486.9, f2(144.3, 51.2)), (490.4, f2(141.0, 52.5)), (494.1, f2(141.0, 52.5)), (495.4, f2(142.6, 58.0)), (498.2, self.Jc[:2])]
-        self.zk = self.jk[:13] + [(495.2, f2(146.3, 49.8)), (495.9, f2(143.4, 53.0)), (496.7, f2(142.6, 60.0)), (499.0, self.Jc[:2])]     # die Zwoelf bleiben stehen, als er die Tiere treibt
+                   (486.9, f2(144.3, 51.2)), (490.4, f2(141.0, 52.5)), (494.1, f2(141.0, 52.5)), (495.4, f2(142.6, 58.0)), (498.6, self.Jc[:2])]
+        self.zk = self.jk[:13] + [(495.2, f2(146.3, 49.8)), (495.9, f2(143.4, 53.0)), (496.7, f2(142.6, 60.0)), (499.4, self.Jc[:2])]     # die Zwoelf bleiben stehen, als er die Tiere treibt
         self.blick_k = ([465.5, 471.3, 474.6, 477.4, 478.6, 480.4, 482.2, 482.7, 483.7, 486.0, 487.0, 490.5, 494.0, 498.0], [-110, -135, -90, -90, -180, -90, -90, -180, -110, -110, -200, -210, -270, -300])
         self.zoff = np.stack([r.uniform(-2.5, 2.5, 12), r.uniform(1.4, 2.85, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
         self.p_blau = KG.Punkte(Wt, 13, figur=True)
@@ -144,11 +144,11 @@ class Szene:
             u = min(1.0, max(0.0, (ta - t0) / 0.85)); zi = 0.25 + 0.42 * lv; zf = 0.25 if lv else 0.31; th = (math.pi if lv else math.pi / 2) * u
             p = F(x + dx * u, TY - weit * u ** 0.8, zi + (zf - zi) * u ** 2 + 0.22 * math.sin(math.pi * u) * (1 - u)); R.draw(self.m_kaefig, M=innen.place(p[0], p[1], p[2], a) @ innen.rx(th))
         mz = self.muenzen(ta)
-        if len(mz): self.p_mzn.draw(mz[:, :3], mz[:, 3] * (0.55 if lupe else 1.5), (1.0, 0.84, 0.42), emis=1.0)
+        if len(mz): self.p_mzn.draw(mz[:, :3], mz[:, 3] * (0.55 if lupe else 1.5), (1.0, 0.84, 0.42), emis=0.22 if lupe else 1.0)
         tau = ta - self.tb["t"]; k = (tau > 0) & (tau < 4.5)
         if k.any():
             tt = tau[k]; q = self.tb["p"][k] + self.tb["v"][k, :2] * tt[:, None] + np.stack([np.sin(tt * 3 + np.arange(k.sum())) * 0.4, np.zeros(k.sum())], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
-            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), 0.30 * (1 - tt / 4.5) + 0.05, (0.95, 0.95, 0.93), emis=1.0)
+            self.p_tb.draw(np.stack([px, py, HOF + 0.8 + self.tb["v"][k, 2] * tt], 1), (0.11 if lupe else 0.30) * (1 - tt / 4.5) + 0.04, (0.95, 0.95, 0.93), emis=0.15 if lupe else 0.7)
         tr_ = self.tier; u = np.clip((ta - tr_["t"]) / tr_["d"], 0, 1); u = 1 - (1 - u) ** 2.2; q = tr_["a"] + (tr_["b"] - tr_["a"]) * u[:, None]
         q = q + 0.12 * np.stack([np.sin(ta * 1.3 + np.arange(len(u))), np.cos(ta * 1.1 + np.arange(len(u)) * 2)], 1); px, py = self.Rs.P(q[:, 0], q[:, 1])
         I = np.concatenate([np.stack([px, py, HOF + 0.30 + tr_["s"] * 0.72 + 0.07 * np.abs(np.sin(ta * 9 + np.arange(len(u)))) * (u > 0) * (u < 1), tr_["s"]], 1), tr_["c"]], 1)
@@ -166,7 +166,7 @@ class Szene:
         if a <= 0: return
         P = np.concatenate([[[j[0], j[1], HOF + 0.03]], np.concatenate([z, np.full((12, 1), HOF + 0.03)], 1)]); gr = np.concatenate([[1.3], np.full(12, 1.12)]) * a
         self.p_blau.draw(P, gr, np.concatenate([[[0.30, 0.52, 1.0]], np.tile([[0.50, 0.66, 0.95]], (12, 1))]), emis=1.0)
-        s = float(np.clip(camdist / 75.0, 0.5, 3.2)) * a; self.W.marke((j[0], j[1], HOF + 2.5 + 0.6 * s), s, KG.BLAU, emis=1.0)
+        s = float(np.clip(camdist / 75.0, 0.5, 3.2)) * a; self.W.marke((j[0], j[1], HOF + 2.5 + 0.6 * s), s, KG.BLAU, emis=0.3)
         self.p_hd.draw(hd, 1.12, self.hd_c)
 
     def menge(self, ta):
@@ -219,8 +219,8 @@ class Szene:
                 for k in range(12):
                     v = (k / 12 + 0.22 * (ta - 460.3)) % 1.0
                     if v < to: P.append(b[int(v * (len(b) - 1))])
-            if P: self.p_mz.draw(np.array(P), cam.dist / 110.0, BERN, emis=a)
-            for h in self.haus: Wt.marke(h, cam.dist / 60.0 * ramp(ta, 462.2, 462.9), BERN, emis=a)
+            if P: self.p_mz.draw(np.array(P), cam.dist / 230.0, BERN, emis=0.5 * a)
+            for h in self.haus: Wt.marke(h, cam.dist / 110.0 * ramp(ta, 462.2, 462.9), BERN, emis=0.6 * a)
         hell(1.0); Wt.schluss(cam, t)
 
         o = Overlay(cam)
