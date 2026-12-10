@@ -24,7 +24,7 @@ UN = 1.86                                                                       
 BERN = (1.0, 0.72, 0.27)
 IN_ENV = dict(sunCol=(0.20, 0.23, 0.33), skyCol=(0.15, 0.145, 0.16), gndCol=(0.055, 0.05, 0.045))     # im Saal: schwaches Mondlicht durch die offene Wand
 CR_ENV = dict(sunDir=(-0.75, 0.2, 0.30), sunCol=(1.10, 0.55, 0.30), skyCol=(0.30, 0.22, 0.24), gndCol=(0.10, 0.07, 0.06), fogCol=(0.50, 0.30, 0.24), zenith=(0.16, 0.14, 0.24), stars=0.0)
-PUTZ = (0.80, 0.75, 0.64); BODEN = (0.56, 0.52, 0.46); SILBER = (0.86, 0.88, 0.92); BANK = (0.60, 0.56, 0.49)
+PUTZ = (0.80, 0.75, 0.64); BODEN = (0.56, 0.52, 0.46); SILBER = (0.60, 0.62, 0.67); BANK = (0.60, 0.56, 0.49)
 RW, RD, RH = 9.0, 6.5, 4.2; TY0, TY1 = 2.55, 3.85; TH = 2.25   # Saal (lokal: x 0..RW, y 0..RD, offene Seite y = 0); Tuer in der Wand x = RW
 TISCH = (3.7, 3.0, 0.58)                                      # Tischmitte, Plattenhoehe
 
@@ -103,7 +103,7 @@ class Szene:
         self.frag = [(a, b, float(G.h(a, b)) + 10.0) for a, b in ((stadt.GETHSEMANE[0] + 40, stadt.GETHSEMANE[1]), (760.0, 90.0), (1250.0, -230.0))]
         self.l_such = [R.lines(KG.bogen(self.kh, f, 260 + 60 * i, 64)) for i, f in enumerate(self.frag)]
         # im Tempel: die Nahen als Figuren (weich ueber die Entfernung), Jesus und die Zwoelf in der Mitte
-        self.men = Wt.menge_um((J[0], J[1]), r_nah=30.0, r_frei=4.2, blick=(J[0], J[1]), n_max=150)
+        self.men = Wt.menge_um((J[0], J[1]), r_nah=22.0, r_frei=4.2, blick=(J[0], J[1]), n_max=320)
         self.m_jes = R.mesh(KG.jesus_figur(arms=((0.15, 0.40), (0.95, 0.80)), turn=0.2)); bl = ((0.36, 0.48, 0.72), (0.44, 0.54, 0.74), (0.30, 0.40, 0.62), (0.52, 0.60, 0.76))
         self.m_jue = [R.mesh(KG.gewandfigur(1.62 + 0.03 * (i % 5), bl[i % 4], bart=(0.22, 0.17, 0.13) if i % 3 else (0.40, 0.34, 0.28), mantel=tuple(c * 0.8 for c in bl[(i + 1) % 4]) if i % 2 else None, turn=0.3 * math.sin(i * 1.9), nod=0.05)) for i in range(12)]
         self.jue = [(J[0] + (2.2 + 0.9 * (i % 2)) * math.cos(0.5236 * i + 0.3), J[1] + (2.2 + 0.9 * (i % 2)) * math.sin(0.5236 * i + 0.3)) for i in range(12)]
@@ -125,7 +125,7 @@ class Szene:
         self.K = [(592.0, (300, 20, 60, 1000, 76, 12, 36)), (595.3, (300, 20, 60, 960, 78, 12, 36)), (597.5, (320, 25, 50, 700, 80, 14, 36)), (599.6, (J[0] + 12, J[1] + 3, HOF + 2, 115, 72, 24, 36)),
                   (600.9, (J[0] + 12, J[1] + 3, HOF + 2, 125, 74, 23, 36)), (602.5, (280, 10, 50, 900, 80, 13, 36)), (603.5, (260, 0, 50, 960, 82, 14, 36)),
                   (605.3, (kh[0], kh[1], kh[2] - 6, 420, 150, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 166, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
-                 [(662.3, (kh[0], kh[1], kh[2] - 4, 300, 120, 30, 36)), (664.6, (-100, -300, 60, 1500, 84, 24, 36)), (668.0, (150, -150, 60, 1900, 80, 21, 36))]
+                 [(661.7, (*self.W3((4.5, 3.4, 1.3)), 60, 172, 26, 36)), (663.2, (kh[0], kh[1], kh[2] - 4, 320, 130, 32, 36)), (665.2, (-100, -300, 60, 1500, 86, 24, 36)), (668.0, (150, -150, 60, 1900, 80, 21, 36))]
 
     def cam(self, ta):
         c = KG.fahrt(self.K, ta); u = ease(ramp(ta, 590.8, 593.0))
@@ -208,8 +208,8 @@ class Szene:
         self.j_still = R.mesh(KG.gewandfigur(arms=((0.10, 0.30), (0.12, 0.35)), nod=0.10, **jk))
         self.jweg = np.array([(RW + 2.4, 3.25), (RW - 0.3, 3.22), (7.55, 3.12), (5.75, 2.72)])
         # 30 Silberstuecke (drei Reihen zu zehn) und der Beutel
-        g = Geo(); g.revolve([(0.0, 0.0), (0.024, 0.0), (0.026, 0.0025), (0.026, 0.0055), (0.023, 0.008), (0.020, 0.0065), (0.0, 0.0072)], 20, SILBER, 0.10); self.m_mz = R.mesh(g, instances=np.zeros((30, 7), np.float32))
-        self.mz = np.array([self.W3((self.mzx(i % 10), self.mzy(i // 10), TISCH[2] + 0.001)) for i in range(30)])
+        g = Geo(); g.revolve([(0.0, 0.0), (0.024, 0.0), (0.026, 0.0025), (0.026, 0.0055), (0.023, 0.008), (0.020, 0.0065), (0.0, 0.0072)], 20, SILBER, 0.0); self.m_mz = R.mesh(g, instances=np.zeros((30, 7), np.float32))
+        rj = np.random.default_rng(30).uniform(-0.005, 0.005, (30, 2)); self.mz = np.array([self.W3((self.mzx(i % 10) + rj[i, 0], self.mzy(i // 10) + rj[i, 1], TISCH[2] + 0.001)) for i in range(30)])
         g = Geo(); g.revolve(innen._chaikin([(0.0, 0.0), (0.085, 0.004), (0.105, 0.05), (0.085, 0.11), (0.030, 0.150), (0.024, 0.165), (0.050, 0.205), (0.0, 0.200)], 2), 16, (0.44, 0.31, 0.20)); g.revolve([(0.031, 0.150), (0.037, 0.158), (0.031, 0.166)], 12, (0.26, 0.18, 0.11))
         self.m_beutel = R.mesh(g)
 
@@ -290,7 +290,7 @@ class Szene:
             if da > 0:
                 s = u * self.ein_u[-1]; steht = ease(ramp(u, 0.94, 1.0)); ff = fa * ramp(u, 0.985, 1.0)
                 def ort(s_): return np.array([np.interp(max(s_, 0.0), self.ein_u, self.ein[:, k_]) for k_ in range(3)])
-                gz = float(np.clip(np.linalg.norm(np.asarray(cam.eye, float) - ort(s)) / 1000.0, 0.10, 1.4)); gro = (15.0 - 6.0 * u) * gz * (1 - 0.45 * ff)
+                gz = float(np.clip(np.linalg.norm(np.asarray(cam.eye, float) - ort(s)) / 1000.0, 0.22, 1.4)); gro = (15.0 - 6.0 * u) * gz * (1 - 0.45 * ff)
                 Pb = [ort(s)] + [(ort(s - 5.0 - 3.2 * i) + np.array([math.sin(i * 2.4) * 3.0, math.cos(i * 1.7) * 3.0, 0])) * (1 - steht) + np.array([self.jue[i][0], self.jue[i][1], HOF + 1.0]) * steht for i in range(12)]
                 Pb = np.array(Pb); Pb[:, 2] += 2.4 * ff
                 if ff > 0.01:                                                                              # nah: Jesus und die Zwoelf als Figuren

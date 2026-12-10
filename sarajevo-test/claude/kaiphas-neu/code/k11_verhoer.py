@@ -219,7 +219,7 @@ class Szene:
         I.limb(w, (0.26, -0.26, 0.0), (0.26, -0.26, 1.95), 0.022, 0.022, (0.36, 0.27, 0.18), 8); I.put(g, w, self.wp[0], self.wp[1], 0.0, math.pi + 0.25)
         self.m_room = R.mesh(g)
         # der Gefangene: Haende vorn deutlich gebunden (dicker Strick, mehrfach gewickelt, ein Ende haengt)
-        self.jx = CM[0]; j = KG.jesus_figur(reach=((0.235, 0.050, 0.90), (0.235, -0.050, 0.90)), nod=0.05); seil = (0.50, 0.40, 0.25)
+        self.jx = CM[0]; self.JW = math.pi + 0.55; j = KG.jesus_figur(reach=((0.235, 0.050, 0.90), (0.235, -0.050, 0.90)), nod=0.05); seil = (0.72, 0.60, 0.38)
         for dx in (-0.028, 0.0, 0.028): I.limb(j, (0.232 + dx, -0.10, 0.905), (0.232 + dx, 0.10, 0.905), 0.046, 0.046, seil, 12)
         I.limb(j, (0.25, 0.0, 0.95), (0.25, 0.0, 0.855), 0.022, 0.022, seil, 8); I.limb(j, (0.262, 0.02, 0.87), (0.275, 0.035, 0.66), 0.016, 0.013, seil, 8)
         self.m_jesus = R.mesh(j)
@@ -270,7 +270,7 @@ class Szene:
         kx1 = self.KX1
         innen_ = [inn(877.4, 6.6, 4.4, 1.2, 40.0, -14, 44), inn(879.3, 6.4, 4.2, 1.45, 17.5, 16, 25), inn(882.4, 6.8, 4.1, 1.22, 6.6, 33, 9), inn(885.4, 6.6, 4.2, 1.25, 9.5, 24, 12),
                   inn(888.6, 7.3, 4.2, 1.3, 14.0, -8, 20), inn(895.6, 7.6, 4.2, 1.3, 12.6, -16, 18), inn(897.6, 6.9, 4.2, 1.35, 8.6, 14, 11), inn(900.8, 5.9, 4.2, 1.35, 9.2, -8, 12),
-                  inn(905.0, 5.9, 4.2, 1.38, 7.8, -4, 10), inn(907.6, 5.6, 4.15, 1.38, 6.2, -24, 9), inn(908.8, kx1 + 0.12, 4.2, 1.30, 3.5, -38, 5), inn(910.3, kx1 + 0.12, 4.2, 1.30, 3.3, -44, 5),
+                  inn(905.0, 5.9, 4.2, 1.38, 7.8, -4, 10), inn(907.6, 5.6, 4.15, 1.38, 6.2, -24, 9), inn(908.8, kx1 + 0.10, 3.5, 1.30, 3.5, -30, 5), inn(910.3, kx1 + 0.10, 3.5, 1.30, 3.3, -36, 5),
                   inn(911.6, 6.2, 4.3, 1.35, 9.5, -30, 13), inn(912.8, 6.6, 4.4, 1.4, 15.5, -34, 24)]
         k = self.K_11_12; self.keys = aussen + innen_ + [(A1, (k[0], k[1], k[2], k[3], k[4], k[5], k[6]))]
 
@@ -290,7 +290,7 @@ class Szene:
             q, w = KG.auf_weg(self.P, max(si, 0.0)); lat = self.lat[i] * (0.45 if si > self.s_kt - 14 else 1.0); p = np.array((q[0] - math.sin(w) * lat, q[1] + math.cos(w) * lat, q[2] + 2.3))
             if a0 < 1: p = np.array((*self.ring[i], self.ring_z[i])) * (1 - a0) + p * a0   # am Anfang: der Ring um den Gefangenen loest sich in den Zug auf
             P.append(tuple(p))
-        qj, _ = KG.auf_weg(self.P, float(np.clip(s - self.jo, 0, self.s_end))); fl = 1.0 + 0.16 * np.sin(ta * 9.0 + self.ph)
+        qj, _ = KG.auf_weg(self.P, float(np.clip(s - self.jo, 0, self.s_end))); qj = np.array(self.geth) * (1 - a0) + np.asarray(qj, float) * a0; fl = 1.0 + 0.16 * np.sin(ta * 9.0 + self.ph)
         return np.array(P), (qj[0], qj[1], qj[2] + 1.6), fl
 
     def folger(self, ta):
@@ -302,7 +302,9 @@ class Szene:
         x, y = q[0] - math.sin(w) * lat, q[1] + math.cos(w) * lat
         return (x, y, float(self.G.h(x, y)) + 0.05), w, d, abs(v) < 0.035
 
-    def kx(self, ta): return self.KX0 + (self.KX1 - self.KX0) * ease(ramp(ta, 898.3, 900.9))             # Kaiphas tritt vor
+    def kx(self, ta): return self.KX0 + (self.KX1 - self.KX0) * ease(ramp(ta, 898.3, 900.9))             # Kaiphas tritt vor (leicht schraeg, dem Gefangenen gegenueber)
+    def ky(self, ta): return CM[1] - 0.75 * ease(ramp(ta, 898.3, 900.9))
+    def kw(self, ta): return math.atan2(CM[1] - self.ky(ta), self.jx - self.kx(ta)) * ease(ramp(ta, 898.3, 900.9))
 
     def zeugen(self, ta):
         """(Geher, x, y, ang, strecke, steht, da) der beiden Zeugen."""
@@ -317,7 +319,7 @@ class Szene:
         """Kopfdrehung (rad, + = links) des Ratsherrn i: er schaut zum jeweils Sprechenden (Gefangener – Zeugen – Gefangener – Kaiphas …)."""
         x, y, f = self.seats[i]; d = self.rat_d[i]
         def zu(px, py): return float(np.clip(_wickel(math.atan2(py - y, px - x) - f), -1.05, 1.05))
-        tj = 0.0; tz = zu(9.5, 4.1); tk = zu(self.kx(ta), CM[1]); folge = [(888.5, tz), (896.0, tj), (898.5, tk), (905.2, tj), (907.9, tk)]; v = tj
+        tj = 0.0; tz = zu(9.5, 4.1); tk = zu(self.kx(ta), self.ky(ta)); folge = [(888.5, tz), (896.0, tj), (898.5, tk), (905.2, tj), (907.9, tk)]; v = tj
         for (t0, ziel) in folge: v = v + (ziel - v) * ease(ramp(ta, t0 + d, t0 + d + 0.55))
         return v
 
@@ -331,7 +333,7 @@ class Szene:
         elif 898.3 < ta < 900.9 and self.KX0 + 0.01 < kx < self.KX1 - 0.01: mk = self.k_geh.m[int(((kx - self.KX0) / 1.4) % 1.0 * 12) % 12]
         elif uf > 0: mk = self.k_frage[int(round(ease(uf) * 5))]
         else: mk = self.k_steh
-        dyn = [(mk, Mr @ I.place(kx, CM[1], 0.0, 0.0)), (self.m_jesus, Mr @ I.place(self.jx, CM[1], 0.0, math.pi))]
+        dyn = [(mk, Mr @ I.place(kx, self.ky(ta), 0.0, self.kw(ta))), (self.m_jesus, Mr @ I.place(self.jx, CM[1], 0.0, self.JW))]
         for (G_, x, y, ang, st, steht, da) in self.zeugen(ta):
             if da: dyn.append((G_.ms if steht else G_.m[int((st / 1.4) % 1.0 * 12) % 12], Mr @ I.place(x, y, 0.0, ang)))
         for i, (x, y, f) in enumerate(self.seats):
@@ -462,7 +464,7 @@ class Szene:
             o.line([(mx - 8, my + 15), (mx + 8, my - 15)], RED, 4.0, un)
         blase.zeichne(o, cam, kopf(self.jx, CM[1], 1.84), "k11_punkte", aa * pulse(ta, 896.3, 898.6, 0.22, 0.3), "l", 0.9)
         # die eine Frage und die Antwort (Mk 14,61–62)
-        aq = aa * pulse(ta, 903.2, 907.6, 0.25, 0.4); qk = cam.px(kopf(self.kx(ta), CM[1], 2.0))
+        aq = aa * pulse(ta, 903.2, 907.6, 0.25, 0.4); qk = cam.px(kopf(self.kx(ta), self.ky(ta), 2.0))
         if aq > 0 and qk:
             x, y = qk[0] - 250, max(150, qk[1] - 120); o.plate((x, y, x + 440, y + 64), 0.92 * aq, border=AMBER); o.text((x + 220, y + 14), "ARE YOU THE MESSIAH?", "Inter-Bold.otf", 32, AMBER, aq, "m", 1.5, shadow=False)
             o.line([(x + 250, y + 64), (qk[0], qk[1] - 12)], AMBER, 2.0, aq * 0.9)
@@ -471,7 +473,7 @@ class Szene:
             x, y = qj[0] + 40, max(150, qj[1] - 115); o.plate((x, y, x + 170, y + 64), 0.92 * ai, border=KG.BLAU_T); o.text((x + 85, y + 14), "I AM.", "Inter-Bold.otf", 32, KG.BLAU_T, ai, "m", 1.5, shadow=False)
             o.line([(x + 40, y + 64), (qj[0], qj[1] - 12)], KG.BLAU_T, 2.0, ai * 0.9)
         KG.quelle(o, "MARK 14:55–64", aa * pulse(ta, 888.4, 913.0, 0.5, 0.3))
-        blase.zeichne(o, cam, kopf(self.kx(ta), CM[1], 1.96), "k11_zeugen", aa * pulse(ta, 910.6, 912.4, 0.2, 0.3), "r", 0.95)
+        blase.zeichne(o, cam, kopf(self.kx(ta), self.ky(ta), 1.96), "k11_zeugen", aa * pulse(ta, 910.6, 912.4, 0.2, 0.3), "r", 0.95)
         KG.tafel(o, "HE TEARS HIS ROBE", "the sign: blasphemy", aa * pulse(ta, 908.6, 910.4, 0.3, 0.3))
         KG.tafel(o, "THE ROOM AGREES", None, aa * pulse(ta, 912.6, 913.4, 0.2, 0.25))
 
