@@ -354,9 +354,8 @@ class Szene:
             if offen: del R.begin
         la = self.lampen_aus(ta)
         if la < 0.999: hell(1.0); R.draw(self.m_aus, emis=NACHT * (1.0 - la))
-        hell(1.0); R.stein = 1.0; R.draw(self.m_haus)
+        hell(1.0); R.draw(self.m_haus)                                             # wie im Modell (m_haus): ohne Quaderfugen
         if not offen: R.draw(self.m_deckel)
-        R.stein = 0.0
         if offen:
             R.draw(self.m_room, M=self.Mr)
             for m, M in dyn: R.draw(m, M=M)
@@ -393,7 +392,7 @@ class Szene:
         F, J, fl = self.fackeln(ta); fm = F[-6:].mean(0)
         e_ = lc.eye; R.lights = [((e_[0], e_[1], e_[2] + 3.0), 30.0, (0.33, 0.39, 0.55)), ((q[0] + 11.0 * math.cos(w), q[1] + 11.0 * math.sin(w), q[2] + 2.4), 22.0, (0.80, 0.47, 0.20))]   # Mondlicht-Aufhellung; Fackelschein von vorn            # Fackelschein von vorn aus der Gasse
         def extra(hell):
-            hell(2.6); self.fo_geh.draw(q[0], q[1], q[2], w, d, stehend=steht); hell(1.0); R.stein = 1.0; R.draw(self.m_haus); R.draw(self.m_deckel); R.stein = 0.0
+            hell(2.6); self.fo_geh.draw(q[0], q[1], q[2], w, d, stehend=steht); hell(1.0); R.draw(self.m_haus); R.draw(self.m_deckel)
             self.p_f.draw(F, 0.42 * fl, FACKEL, emis=1.7)
         L = Wt.lupenbild(lc, t, extra=extra, nacht=0.60, volk=False, kaiphas=False, wege=False, himmel_=True); R.lights = []; return L
 

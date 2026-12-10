@@ -112,11 +112,11 @@ class Szene:
                    ((138.6, 49.85), (484.1, (138.7, 50.6)), (485.3, gasse(138.7, 50.6, (137.4, 63.2), 0.0), 3.2))]
         # Haendler: hinter ihren Tischen (Suedseite). (Platz, Schreck, Flucht, Haltung am Ende)
         self.hd = [((156.4, 47.85), (T1[0] + 0.25, (156.9, 46.9)), (478.4, [(156.9, 46.9), (158.4, 47.0)], 1.2), "bueck"),
-                   ((153.2, 47.85), (T2[0] + 0.2, (153.0, 46.9)), (482.4, [(153.0, 46.9), (150.0, 46.2), (130.0, 46.2)], 3.6), "steh"),
+                   ((153.2, 47.85), (T2[0] + 0.2, (153.0, 46.9)), (482.4, [(153.0, 46.9), (150.0, 46.2), (131.5, 46.2)], 3.4), "steh"),
                    ((146.9, 47.85), (484.0, (148.5, 47.15)), None, "arme"),
-                   ((145.3, 47.85), (484.2, (145.0, 46.9)), (485.0, [(145.0, 46.9), (142.0, 46.7), (125.0, 46.7)], 3.6), "steh"),
-                   ((141.2, 47.85), (487.6, (141.0, 47.2)), (489.4, [(141.0, 47.2), (120.0, 47.2)], 3.6), "steh"),
-                   ((138.4, 47.85), (487.9, (138.2, 47.7)), (489.9, [(138.2, 47.7), (115.0, 47.7)], 3.6), "steh")]
+                   ((145.3, 47.85), (484.2, (145.0, 46.9)), (485.0, [(145.0, 46.9), (142.0, 46.9), (129.6, 47.3)], 3.2), "steh"),
+                   ((141.2, 47.85), (487.6, (141.0, 47.2)), (489.4, [(141.0, 47.2), (133.0, 46.4), (127.4, 46.3)], 2.8), "steh"),
+                   ((138.4, 47.85), (487.9, (138.2, 47.7)), (489.9, [(138.2, 47.7), (131.0, 47.9), (125.6, 47.7)], 2.8), "steh")]
         self._bahnen()
         # ---- Figuren fuer die Lupe (Holzspielzeug): Jesus in Stufen des Zorns, gehend, greifend; Pilger stehend, gehend, erschrocken
         JF = lambda **kw: R.mesh(KG.jesus_figur(**kw))
@@ -387,7 +387,8 @@ class Szene:
             i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bW[0, max(0, i0 - 24):i0 + 25].mean(0)                 # folgt ihm weich (Mittel ueber 2,4 s)
             pt = ease(ramp(ta, 485.6, 487.6))                                       # beim Treiben: weiter weg und flacher – er bleibt in der Mitte, Tiere, Haendler und Zuschauer dahinter
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 7 * pt, LDIST + 2.5 * pt, 0.9 + 0.3 * pt, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
+            f = f - np.array([math.cos(self.ang), math.sin(self.ang)]) * 3.0 * pt     # beim Treiben schaut die Lupe voraus: die Fliehenden und die Tiere bleiben im Bild
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 6 * pt, LDIST + 4.5 * pt, 0.9 + 0.3 * pt, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0:                                                           # erst von vorn-seitlich: man sieht sein Gesicht, er hebt den Kopf (504,5-505,5); dann schwenkt die Lupe ueber seine Schulter – wohin er schaut
             sw = ease(ramp(ta, 505.3, 506.9)); nk = round(nodK / 0.025) * 0.025
             if nk not in self.m_kpn: self.m_kpn[nk] = R.mesh(KG.kaiphas_figur(nod=nk))

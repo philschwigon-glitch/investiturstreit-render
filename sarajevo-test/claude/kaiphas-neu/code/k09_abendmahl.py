@@ -75,8 +75,8 @@ class Szene:
         for (x, y) in ((-1.35, -0.9), (-1.75, -1.9), (-1.4, -2.45), (1.4, -1.0), (1.72, -1.6), (1.38, -2.4), (-1.3, 0.7), (-0.5, 0.72), (0.45, 0.4), (1.35, 0.74), (-1.72, 0.1), (1.74, 0.05)): auf_tisch(innen.becher(col=ton), x, y)
         auf_tisch(innen.krug(0.30), -1.6, 0.55, 0.5); auf_tisch(innen.krug(0.30), 1.5, 0.2, 2.2); auf_tisch(innen.krug(0.26), -1.45, -2.0, 1.2)
         for (x, y) in ((-1.62, -0.05), (0.5, 0.62), (1.6, -1.3)): l = innen.oellampe(); auf_tisch(l, x, y, 0.5)
-        st = innen.lampenstaender(1.25); self.lampen = []                                     # Lampenstaender: im U, in den Ecken
-        for (x, y) in ((TX + 0.2, TY - 0.9), (TX - 3.9, TY + 2.9), (TX + 3.9, TY + 2.9)): innen.put(g, st, x, y, 0.0, 0.0); self.lampen.append((x + st.flamme[0], y, st.flamme[2]))
+        st = innen.lampenstaender(1.25); st0 = innen.lampenstaender(0.72); self.lampen = []                                     # Lampenstaender: im U, in den Ecken
+        for k, (x, y) in enumerate(((TX + 0.1, TY - 0.5), (TX - 3.9, TY + 2.9), (TX + 3.9, TY + 2.9))): q = st if k else st0; innen.put(g, q, x, y, 0.0, 0.0); self.lampen.append((x + q.flamme[0], y, q.flamme[2]))
         self.lampen.append((TX + 4.4, TY - 4.6, 2.2)); self.nischenlicht = Lm
         for (x, y, hh, a_) in ((0.7, RD - 0.7, 0.85, 0.0), (1.35, RD - 0.6, 0.70, 0.8), (RW - 0.8, RD - 0.7, 0.85, 0.5), (RW - 0.7, RD - 1.5, 0.62, 1.4), (0.6, 1.2, 0.8, 0.2)): innen.put(g, innen.krug(hh), x, y, 0.0, a_)   # Vorratskruege
         bk = Geo(); bk.revolve([(0.001, 0.02), (0.16, 0.02), (0.30, 0.16), (0.27, 0.16), (0.15, 0.05), (0.001, 0.05)], 20, (0.56, 0.42, 0.22)); innen.put(g, bk, TX + 0.9, TY - 4.3, 0.0)   # Waschbecken, Krug, Tuch
@@ -137,7 +137,7 @@ class Szene:
                 rL = np.array([x + 0.34 * fx - 0.17 * fy, y + 0.34 * fy + 0.17 * fx, MAT + 0.36]); rR = np.array([x + 0.34 * fx + 0.17 * fy, y + 0.34 * fy - 0.17 * fx, MAT + 0.36])
                 HL = rL + (HL - rL) * k; HR = rR + (HR - rR) * k
                 g_ = pulse(ta, 698.0, 701.4, 0.4, 0.5)                                                                         # "this is my body … my blood": beide Haende offen erhoben
-                if g_ > 0: HL = HL + (np.array([x + 0.42 * fx - 0.30 * fy, y + 0.42 * fy + 0.30 * fx, MAT + 0.92]) - HL) * g_; HR = HR + (np.array([x + 0.42 * fx + 0.30 * fy, y + 0.42 * fy - 0.30 * fx, MAT + 0.92]) - HR) * g_ * ramp(ta, 699.8, 700.3)
+                if g_ > 0: HL = HL + (np.array([x + 0.50 * fx - 0.36 * fy, y + 0.50 * fy + 0.36 * fx, MAT + 0.60]) - HL) * g_; HR = HR + (np.array([x + 0.50 * fx + 0.36 * fy, y + 0.50 * fy - 0.36 * fx, MAT + 0.60]) - HR) * g_ * ramp(ta, 699.8, 700.3)
                 reach = (innen.lokal(HL, x, y, z, w), innen.lokal(HR, x, y, z, w)); lean = 0.06 + 0.14 * b * (1 - c * 0.6) * (1 - f); nod = 0.10 * b * (1 - f) + 0.02
                 s_ = pulse(ta, 702.6, 715.0, 0.5, 1.0); nod = nod + 0.12 * s_; turn = 0.5 * math.sin((ta - 702.8) * 0.9) * pulse(ta, 702.8, 705.4, 0.4, 0.5)
                 q = pulse(ta, 709.0, 713.8, 0.5, 0.5); turn = turn * (1 - q) + self.zu(0, P1, 1.0) * q                              # er sieht Petrus an
@@ -285,7 +285,7 @@ class Szene:
         if ta < 700: return KG.fahrt([(668.0, (-150, -230, 30, 1500, 294, 19, 36)), (671.2, (-180, -250, 80, 1470, 286, 7.5, 36)), (677.0, (-200, -280, 80, 1400, 284, 8, 36)), (683.5, (-250, -360, 50, 1250, 286, 13, 36)),
                                       (687.4, (-380, -520, 40, 820, 292, 19, 36)), (690.2, (h[0], h[1], zo, 230, 310, 20, 35)), (692.6, (h[0], h[1], zo, 30, 326, 14, 36))], ta)
         a = self.atuer
-        return KG.fahrt([(719.0, (a[0] + 4, a[1] - 2, a[2] - 1, 52, 146, 36, 36)), (721.3, (a[0] + 12, a[1] + 2, a[2] - 2, 100, 126, 19, 36)), (723.4, (h[0] + 120, h[1] + 40, self.hz + 40, 560, 106, 3.5, 36))], ta)
+        return KG.fahrt([(719.0, (a[0] + 4, a[1] - 2, a[2] - 1, 52, 146, 36, 36)), (721.3, (a[0] + 8, a[1] + 2, a[2] - 2, 66, 134, 28, 36)), (723.4, (h[0] + 80, h[1] + 25, self.hz + 30, 360, 107, 4.5, 36))], ta)
 
     def stadtbild(self, ta, t, cam):
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None)
@@ -300,7 +300,7 @@ class Szene:
         nacht = R.himmel["nacht"]; hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 675.5, 680.0) * (0.75 + 0.25 * nacht))
         if ta > 700:                                                                          # die Tuer zur Aussentreppe geht auf, einer tritt heraus und geht die Stufen hinab in die Gassen
             R.draw(self.m_atuer, emis=pulse(ta, 719.3, 721.6, 0.3, 0.8))
-            u = ease(ramp(ta, 719.9, 723.3)); s = u * self.jw_u[-1]; gz = max(0.5, cam.dist / 110.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
+            u = ease(ramp(ta, 719.9, 723.3)); s = u * self.jw_u[-1]; gz = max(0.8, cam.dist / 90.0); q = np.array([np.interp(s, self.jw_u, self.jw[:, k]) for k in range(3)])
             self.p_bl.draw(q[None], np.array([1.5 * gz]), KG.BLAU, emis=0.6)
             R.line(self.l_jw, KG.BLAU, 2.4, 0.8, emis=1.8, to=u, frm=max(0.0, u - 0.4), depth="vorn", vor=0.02)
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))

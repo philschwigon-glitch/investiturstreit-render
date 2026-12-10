@@ -84,12 +84,12 @@ class Szene:
             if sonne is not None and self.zs_w > 0:                              # Zeitraffer: Sonnenlauf, weich aus dem festen Morgen heraus und wieder hinein
                 a = dict(R_.env); orig(R_, nacht, sonne); b = dict(R_.env); w = self.zs_w; k = self.zs_k
                 for k_ in ("sunCol", "skyCol", "gndCol"):                        # je schneller die Tage laufen, desto weicher das Licht (schwache Schatten, kein Flackern)
-                    f_ = (1 - 0.30 * k) if k_ == "sunCol" else (1 + 0.22 * k); b[k_] = tuple(v * f_ for v in b[k_])
+                    f_ = (1 - 0.25 * k) if k_ == "sunCol" else (1 + 0.10 * k); b[k_] = tuple(v * f_ for v in b[k_])
                 e = {}
                 for k_ in a:
                     if isinstance(a[k_], tuple): e[k_] = tuple(x + (y - x) * w for x, y in zip(a[k_], b[k_]))
                     else: e[k_] = a[k_] + (b[k_] - a[k_]) * w
-                d = np.array(e["sunDir"], float); e["sunDir"] = tuple(d / np.linalg.norm(d)); R_.env = e
+                d = np.array(e["sunDir"], float); e["sunDir"] = tuple(d / np.linalg.norm(d)); R_.env = e; hm = dict(R_.himmel); hm["sonne"] = self.zs_show; R_.himmel = hm
             if self.rb > 0:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
@@ -517,7 +517,8 @@ class Szene:
         if not (T0 < ta < T1): return None, 0.0, 0.0
         u = (ta - T0) / (T1 - T0); p = N_ * u * u * u * (u * (6 * u - 15) + 10); v = N_ * 30 * u * u * (1 - u) ** 2 / (T1 - T0)
         az = 84.0 - 360.0 * p; el = 29.18 + 40.0 * math.cos(math.radians(az - 180.0)); k = float(np.clip((v - 0.25) / 0.9, 0, 1)); k = k * k * (3 - 2 * k)
-        el = el * (1 - k) + k * (7.0 + (el + 10.82) * 0.40)
+        self.zs_show = (az % 360.0, el)                                                                # die Scheibe am Himmel laeuft den ganzen Bogen (geht wirklich unter)
+        el = el * (1 - k) + k * (16.0 + (el + 10.82) * 0.27)                                           # das Licht selbst schwankt nur wenig
         if el < 3.0: el = 3.0 - 2.0 * math.tanh((3.0 - el) / 3.0)                                     # nie ganz Nacht: die Sonne taucht nur an den Horizont
         return (az % 360.0, el), min(1.0, ramp(ta, T0, T0 + 0.3), 1 - ramp(ta, T1 - 0.3, T1)), k
 
@@ -638,7 +639,7 @@ class Szene:
         zr = pulse(ta, 86.2, 90.6, 0.4, 0.5); son, self.zs_w, self.zs_k = self.sonne(ta)               # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
         alt = 88.35 <= ta < 110.0                                                                     # die Menge von damals (andere Leute, Staende an der Osthalle)
         sold = 1.0 - ramp(ta, 85.9, 87.3)
-        dk = 0.28 + 0.72 * ramp(ta, 85.7, 87.1) - 0.28 * ramp(ta, 89.4, 90.9) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
+        dk = 0.28 + 0.72 * ramp(ta, 85.7, 87.1) - 0.28 * ramp(ta, 88.6, 90.0) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
         vk = 0.22 + 0.78 * ramp(ta, 85.7, 87.1) - 0.15 * ramp(ta, 100.6, 103.0)
         if ta >= 110.0: dk = 1.0; vk = 1.0; sold = 0.0
         nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag

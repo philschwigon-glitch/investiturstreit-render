@@ -111,7 +111,7 @@ class Szene:
         # die Elf: im Bogen noerdlich und westlich von ihm, Fuesse zur Mitte; schlafend liegen sie strahlenfoermig (Kopf aussen)
         r = np.random.default_rng(4); L = []; A = []
         for i in range(11):
-            th = math.radians(68 + 13.6 * i + r.uniform(-2, 2)); rad = 2.2 + 1.25 * (i % 2) + r.uniform(0, 0.25); p = fr(self.je_l + rad * np.array([math.cos(th), math.sin(th)])); L.append(p); A.append(th + r.uniform(-0.12, 0.12))
+            th = math.radians(66 + 15.5 * i + r.uniform(-1.5, 1.5)); rad = 2.3 + 1.6 * (i % 2) + r.uniform(0, 0.2); p = fr(self.je_l + rad * np.array([math.cos(th), math.sin(th)])); L.append(p); A.append(th + r.uniform(-0.07, 0.07))
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp]); self.gth = np.array(A) + ga       # Richtung nach aussen (Welt)
         self.glage = ["seite", "ruecken", "seite", "seite", "ruecken", "seite", "bauch", "seite", "ruecken", "seite", "seite"]
         self.hinten = np.array([P2(*fr(self.jw_l - (math.cos(self.wdg) * (2.3 + 1.2 * (i % 3)) + math.sin(self.wdg) * (i - 5) * 0.95,
@@ -437,7 +437,7 @@ class Szene:
             e = np.array(cam.eye[:2]); z = np.array(cam.target[:2]); d = z - e; L = float(np.hypot(*d)); d /= L; g = Geo(); r = np.random.default_rng(3); tf = math.tan(math.radians(cam.fov * 0.5)) * 1.25
             for (ux, uy, rad) in self.B3:
                 x, y = self.Rg.P(ux, uy); v = np.array([x, y]) - e; u = float(v @ d); q = abs(float(v[0] * d[1] - v[1] * d[0])); rr = rad * 1.45 + 1.6
-                if u < L + rr + 10.0 and q < rr + max(u, 0.0) * tf: continue                                   # vor/ueber den Figuren im Bild
+                if u < L + rr + 34.0 and q < rr + max(u, 0.0) * tf: continue                                   # vor/ueber den Figuren im Bild
                 if float(np.hypot(*v)) < rr + 3.0: continue                                                                                # ueber der Kamera
                 zz = self.gh(x, y); c = np.array([0.40, 0.46, 0.36]) * (0.85 + 0.25 * r.random())
                 stadt.kisten(g, x, y, 0.55, 0.45, r.uniform(0, 3), zz - 1, zz + 1.6, (0.30, 0.25, 0.20)); stadt.kisten(g, x + 0.2, y - 0.15, 0.4, 0.5, r.uniform(0, 3), zz + 1.2, zz + 2.6, (0.33, 0.27, 0.21))
@@ -488,7 +488,7 @@ class Szene:
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
         if a > 0: z = self.P2(16.3, 12.6); return a, self.lcam(z, 78.0, 9.6, 38.0, 1.5, 0.9), an, None, None, "A1"          # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
-        if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 279.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
+        if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
         if a > 0: p = self.loc(1.55, -0.75); return a, self.lcam(p, 281.0, 7.4, 32.0, 1.5, 1.1), (p[0], p[1], jz + 1.2), None, None, "D"   # D: das Schwert
         a = pulse(ta, 830.9, 835.2, 0.5, 0.45)

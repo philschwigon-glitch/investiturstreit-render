@@ -174,7 +174,7 @@ class Szene:
         dk = 1.0 - 0.72 * ramp(ta, 74.3, 75.6); vk = 1.0 - 0.78 * ramp(ta, 79.7, 80.7)               # Welt, Volk
         hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
         # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
-        aL1 = pulse(ta, 19.0, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
+        aL1 = pulse(ta, 19.4, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
         aL0 = pulse(ta, 3.3, 6.7, 0.7, 0.5)                                                              # "the court is so packed you can barely get through" 3,6-6,2
         if aL0 > 0: L0 = self.gedraenge_lupe(t, aL0)
         if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.0, 24.9), menge=self.m_vorn)

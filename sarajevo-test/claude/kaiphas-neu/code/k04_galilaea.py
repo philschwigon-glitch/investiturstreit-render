@@ -34,7 +34,7 @@ VORN = [(-3.6, -0.85), (-4.9, 0.75)]                         # "die vorangingen"
 HINTEN = [(2.1, 0.80), (2.4, -0.75), (3.6, 0.05), (4.2, 1.25), (4.5, -1.15), (5.7, 0.55), (6.1, -0.60), (7.3, 1.05), (7.6, -0.20)]   # neun dahinter; der zwoelfte fuehrt den Esel
 VOLK_H = [(9.6, 0.7), (10.3, -0.9), (11.6, 0.1), (12.4, 1.2), (13.1, -0.6), (14.6, 0.5)]            # Pilger, die sich anschliessen
 FUEHRER = (-1.75, -0.62)                                     # rechts vor dem Kopf des Esels (von der Lupenkamera aus hinter dem Tier)
-SONNE_M = (84.0, 25.0); SONNE_G = (205.0, 48.0)              # Morgen (Vorgabe der Welt) / gestern am fruehen Nachmittag (Mk 11,11: als er im Tempel ankam, war es schon spaet)
+SONNE_M = (84.0, 25.0); SONNE_G = (190.0, 55.0)              # Morgen (Vorgabe der Welt) / gestern um Mittag (Tageszeit des Einzugs nicht ueberliefert; Mk 11,11: bei der Ankunft im Tempel war es schon spaet)
 
 ESEL = (0.55, 0.50, 0.45); SEIL = (0.34, 0.25, 0.16)
 MANTEL1 = (0.60, 0.30, 0.22); MANTEL2 = (0.74, 0.64, 0.46); MANTEL3 = (0.40, 0.44, 0.56)
@@ -295,7 +295,7 @@ class Szene:
         """Sonnenstand: Morgen (wie die Welt) – gestern Nachmittag (295–316) – Morgen. None = Vorgabe der Welt."""
         u = ease(ramp(ta, 292.4, 295.4)) - ease(ramp(ta, 314.8, 317.6))
         if u <= 0: return None
-        return (SONNE_M[0] + (SONNE_G[0] - SONNE_M[0]) * u, SONNE_M[1] + (SONNE_G[1] - SONNE_M[1]) * u + 7.0 * math.sin(math.pi * u))
+        return (SONNE_M[0] + (SONNE_G[0] - SONNE_M[0]) * u, SONNE_M[1] + (SONNE_G[1] - SONNE_M[1]) * u + 4.0 * math.sin(math.pi * u))
 
     def stand(self, s, lat, zf):
         q = self.ort(s); w = self.ort(s + 0.6) - self.ort(s - 0.6); a = math.atan2(w[1], w[0]); x = q[0] - math.sin(a) * lat; y = q[1] + math.cos(a) * lat; return x, y, zf(x, y), a
@@ -345,9 +345,9 @@ class Szene:
         self.volk_zeichnen(ta, t, hell_, heller); self.zug(self.gruppe_s(ta), self.zweg, True, hell_, heller, self.sonne(ta) or SONNE_M)
 
     SHOTS = [(299.0, 300.9, (80, 70), (7.0, 6.6), (6, 6), 1.20, 30, 0.8),            # von links, fast im Profil: er reitet
-             (300.5, 305.7, (219, 215), (14.0, 11.5), (12, 11), 2.5, 32, 1.5),        # von hinten rechts: vor ihnen die Stadt und der Tempel
-             (305.3, 309.2, (147, 128), (10.5, 9.0), (17, 15), 1.5, 32, 2.5),         # von hinten links: der Weg vor ihm, Volk, Maentel und Zweige
-             (308.8, 314.6, (60, 42), (7.4, 6.2), (8, 7), 1.30, 30, 0.6)]             # von vorn links: nah an Jesus, hinter ihm die Winkenden
+             (300.5, 305.7, (221, 216), (11.5, 9.5), (11, 10), 2.3, 32, 1.2),        # von hinten rechts: vor ihnen die Stadt und der Tempel
+             (305.3, 309.2, (146, 126), (10.5, 9.0), (15, 13), 1.4, 32, 1.0),         # von hinten links: der Weg vor ihm, Volk, Maentel und Zweige
+             (308.8, 314.6, (58, 40), (7.2, 6.0), (7, 6), 1.25, 30, 0.5)]             # von vorn links: nah an Jesus, hinter ihm die Winkenden
     def einzug_lupe(self, ta, t):
         """Lupe des Einzugs: vier Einstellungen, weich ueberblendet (0,4 s). Winkel = Standort der Kamera um die Gruppe, von der Gehrichtung aus nach links."""
         sE = self.gruppe_s(ta); out = None; son = self.sonne(ta); kw = dict(sonne=son, himmel_=False) if son is not None else {}
@@ -454,7 +454,7 @@ class Szene:
         # die Menge saeumt den Weg (305,6–312): Lichter gehen auf, wo die Linie hinkommt; am Ort der Lupe stehen stattdessen die Figuren
         aC = pulse(ta, 305.0, 314.8, 0.3, 1.2)
         if aC > 0:
-            vorn = sl + 110 + 300 * ramp(ta, 305.6, 308.0); k = self.mg_s < vorn; gr = np.clip((vorn - self.mg_s) / 60, 0, 1) * max(d, 330.0) * 0.0042
+            vorn = sl + 110 + 300 * ramp(ta, 305.6, 308.0); k = self.mg_s < vorn; gr = np.clip((vorn - self.mg_s) / 60, 0, 1) * max(d, 330.0) * 0.0042 * (1.0 - 0.6 * aN)
             self.menge.draw(self.mg[k], gr[k] * 0.8, BERN, emis=0.5 * aC)
         if aN > 0.02 and ta < 316.4: self.einzug(ta, t, hell, 1.0)
         if imhof and ta >= 321.0: self.zug(sg, zhof, False, hell, 1.6, sichtbar=lambda s_: s_ > self.s_hof + 0.5)
@@ -491,7 +491,7 @@ class Szene:
         if L3 is not None: K3.Zuhause.zeige(o, L3, aK)
         gestern = 295.0 <= ta < 317.4
         KG.uhr(o, 0 if gestern else 1, ramp(ta, 250.3, 251.0), marke=(5, "PASSOVER", 1.0))   # k03 endet ohne Uhr
-        if gestern: o.text((KG.UX0 - 14, KG.UY + 46), "YESTERDAY · AFTERNOON", "Inter-Bold.otf", 16, AMBER, ramp(ta, 295.0, 295.4), "l", 1.5, shadow=False)
+        if gestern: o.text((KG.UX0 - 14, KG.UY + 46), "YESTERDAY", "Inter-Bold.otf", 16, AMBER, ramp(ta, 295.0, 295.4), "l", 1.5, shadow=False)
         elif ta >= 317.4: o.text((KG.UX0 + KG.UDX, KG.UY + 46), "THIS MORNING", "Inter-Bold.otf", 16, AMBER, ramp(ta, 317.4, 317.8), "m", 1.5, shadow=False)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=1.0)
 
