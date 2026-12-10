@@ -28,8 +28,8 @@ import k_gemein as KG
 A0, A1 = 1464.75, 1554.4    # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "… this year too" endet 1464,7; k21 beginnt bei 1554,4
 # ---- ANFANGSBILD (massgeblich fuer das Ende von k19): Kamera K_19_20 = (GOLGATHA.x-40, GOLGATHA.y+16, G.h+2, 70, 250, 24, 36); Stein ZU (Szene.stein_ort(False))
 START_SONNE = (100.0, -3.0)          # W.bild(sonne=START_SONNE): Vordaemmerung, Licht kommt flach von Osten
-START_HELL = 2.6                     # danach sunCol, skyCol, gndCol der Umgebung mal START_HELL * START_TON (siehe Szene.aussen)
-START_TON = (0.80, 0.95, 1.22)       # kuehles Blaugrau; blendet bis 1471,5 auf 1 (Sonnenaufgang)
+START_HELL = 4.2                     # danach sunCol, skyCol, gndCol der Umgebung mal START_HELL * START_TON (siehe Szene.aussen)
+START_TON = (0.80, 0.95, 1.22)       # kuehles Blaugrau; blendet 1468,0–1473,5 auf 1 (Sonnenaufgang)
 PI = math.pi
 K_19_20_OHNE_Z = (stadt.GOLGATHA[0] - 40.0, stadt.GOLGATHA[1] + 16.0, 70.0, 250.0, 24.0, 36.0)
 K_20_21 = (0.0, 0.0, 40.0, 2600.0, 270.0, 38.0, 36.0)
@@ -184,7 +184,7 @@ class Szene:
         return m
 
     def zeichne_grab(self, ta, hell, f=1.0, cam=None):
-        R = self.R; zg = self.zg; auf = ta >= 1470.0                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
+        R = self.R; zg = self.zg; auf = ta >= 1469.5                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
         hell(1.0 * f); R.draw(self.m_stufe); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
         marken = []
         for (art, i, x, y, w, s) in self.frauen(ta):
@@ -320,7 +320,7 @@ class Szene:
         im_hof = T_HOF - 4.5 <= ta <= 1526.5; ma = 0.0
         if im_hof: ma = KG.nah_anteil(cam, (self.PA[0], self.PA[1], HOF), 55.0, 120.0)
         Wt.kp_az = self.azK; Wt.kp_kopf = (-0.05, 0.0)
-        ua = 1.0 - ease(ramp(ta, A0 + 0.6, 1471.5))
+        ua = 1.0 - ease(ramp(ta, 1468.0, 1473.5))
         if ua > 0:                                                                                    # Vordaemmerung lesbar: Umgebungslicht anheben und kuehl toenen
             beg = R.begin
             def begin(*a_, **k_):
@@ -449,7 +449,7 @@ class Szene:
         ta = A0 + t; R = self.R
         ai = ramp(ta, *T_REIN) * (1.0 - ramp(ta, *T_RAUS)); ai = float(np.clip((ta - T_REIN[0]) / (T_REIN[1] - T_REIN[0]), 0, 1)) * (1.0 - float(np.clip((ta - T_RAUS[0]) / (T_RAUS[1] - T_RAUS[0]), 0, 1))); ai = ai * ai * (3 - 2 * ai)
         aK = pulse(ta, 1475.3, 1478.3, 0.5, 0.5); LK = self.kammerbild(ta) if aK > 0 else None
-        aS = pulse(ta, 1468.9, 1473.4, 0.5, 0.5); LS = None
+        aS = pulse(ta, 1468.2, 1473.4, 0.5, 0.5); LS = None
         if aS > 0:                                                                                    # ruhiger Blick nach Osten: die Sonne geht ueber dem Oelberg auf
             LS = self.W.lupenbild(drei.Cam((500.0, 0.0, 95.0), 1500.0, 97.0, 3.0, 30.0), t, sonne=sonne(ta), wege=False, kaiphas=False)
         arr_i = cam_i = None
