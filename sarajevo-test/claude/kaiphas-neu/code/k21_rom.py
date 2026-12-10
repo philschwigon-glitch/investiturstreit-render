@@ -177,7 +177,7 @@ class Szene:
                 c, si = math.cos(w), math.sin(w); ox = -self.leg_off[:, 0] * c - self.leg_off[:, 1] * si; oy = -self.leg_off[:, 0] * si + self.leg_off[:, 1] * c
                 px = x + ox; py = y + oy; Pp.append(np.stack([px, py, G.h(px, py) + 3.0], 1))
                 if j == 0: kopf.append((x, y, float(G.h(x, y)) + 20))
-        hell(1.0); self.p_leg.draw(np.concatenate(Pp), 9.5, ROT, emis=1.0 * a, alpha=min(1.0, a * 1.2))
+        hell(1.0); self.p_leg.draw(np.concatenate(Pp), 9.5, ROT, emis=0.22 * a, alpha=min(1.0, a * 1.2))
         return kopf
 
     # --------------------------------------------------------------------------------------------------- Karten

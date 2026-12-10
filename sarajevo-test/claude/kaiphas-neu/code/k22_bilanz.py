@@ -176,7 +176,7 @@ class Szene:
         self.l_k = kreis((self.kh[0], self.kh[1], self.kh[2] + 9.0), 34.0); self.l_p = kreis((self.pal[0] - 30, self.pal[1], self.pal[2] + 12.0), 60.0)
         self.l_g = kreis((gx, gy, self.gol[2]), 20.0); self.l_t = kreis((tx, ty, self.grab[2] + 4.5), 13.0); self.l_t2 = kreis((tx, ty, self.grab[2] + 4.5), 19.0)
         g, t = self.grab, None
-        self.keys1 = [(1623.6, K_21_22), (1627.2, (-330.0, -250.0, 60.0, 1080.0, 287.0, 38.0, 36.0)), (1631.6, (-390.0, -230.0, 60.0, 980.0, 283.0, 39.0, 36.0)),
+        self.keys1 = [(1623.6, K_21_22), (1627.0, (-430.0, -285.0, 60.0, 1180.0, 274.0, 42.0, 36.0)), (1631.6, (-470.0, -280.0, 60.0, 1120.0, 271.0, 43.0, 36.0)),
                       (1636.2, (g[0] + 70.0, g[1] - 25.0, g[2] + 2.0, 330.0, 289.0, 32.0, 36.0)), (1641.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)),
                       (1646.2, (self.kh[0] + 20.0, self.kh[1] + 40.0, self.kh[2], 440.0, 297.0, 40.0, 36.0)), (1657.8, (self.kh[0] + 5.0, self.kh[1] + 30.0, self.kh[2], 350.0, 302.0, 42.0, 36.0))]
         self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (1674.6, (g[0] + 60.0, g[1] - 16.0, g[2] + 2.0, 300.0, 291.0, 33.0, 36.0)),
@@ -306,8 +306,8 @@ class Szene:
              (1628.6, "THE GOVERNOR", "Pontius Pilate  ·  Tacitus  ·  Josephus  ·  inscription from Caesarea", RED, "DOCUMENTED"),
              (1629.9, "THE CROSS", "Tacitus, Annals 15.44  ·  Josephus, Antiquities 18.63–64  ·  gospels", BLAU_T, "DOCUMENTED"),
              (1634.4, "THE TOMB", "what happened in it  ·  reported by the gospels only", TEXT, "OPEN")]
-        x0, y0, x1 = 1196, 150, 1852; n = sum(1 for z in Z if ta >= z[0] - 0.05); h5 = ramp(ta, 1636.5, 1637.0)
-        hh = 64 + 92 * ease(min(1.0, sum(ramp(ta, z[0] - 0.05, z[0] + 0.3) for z in Z) / 1.0 if n <= 1 else 1.0)) * 0 + 92 * sum(ease(ramp(ta, z[0] - 0.05, z[0] + 0.3)) for z in Z) + 52 * ease(h5)
+        x0, y0, x1 = 1120, 150, 1852; n = sum(1 for z in Z if ta >= z[0] - 0.05); h5 = ramp(ta, 1636.5, 1637.0)
+        hh = 64 + 92 * sum(ease(ramp(ta, z[0] - 0.05, z[0] + 0.3)) for z in Z) + 52 * ease(h5)
         o.plate((x0, y0, x1, y0 + hh + 14), 0.88 * a); o.text((x0 + 30, y0 + 22), "THAT NIGHT  ·  WHAT THE SOURCES CONFIRM", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 2.5, shadow=False)
         y = y0 + 66
         for (tz, titel, unter, col, status) in Z:
@@ -316,7 +316,7 @@ class Szene:
             if status == "OPEN": o.dot((x0 + 42, y + 18), 11, PLATTE, az, outline=TEXT)
             else: _haken(o, x0 + 31, y + 18, GRUEN, az)
             o.text((x0 + 72, y), titel, "Inter-Bold.otf", 27, col, az, "l", 1.5, shadow=False); o.text((x1 - 28, y + 6), status, "Inter-Bold.otf", 15, GRUEN if status != "OPEN" else TEXT, az, "r", 2.5, shadow=False)
-            o.text((x0 + 72, y + 42), unter, "Inter-Medium.otf", 16, TEXT_DIM, az, "l", 0.4, shadow=False); y += 92
+            o.text((x0 + 72, y + 42), unter, "Inter-Medium.otf", 18, TEXT_DIM, az, "l", 0.4, shadow=False); y += 92
         a5 = a * h5
         if a5 > 0:
             o.text((x0 + 72, y - 6), "CANNOT BE PROVEN", "Inter-Bold.otf", 19, TEXT, a5, "l", 2.0, shadow=False)
@@ -346,11 +346,11 @@ class Szene:
         o = Overlay(cam); ab = pulse(ta, 1624.5, 1641.5, 0.5, 0.5); nah = ramp(ta, 1632.5, 1635.5)
         if not voll:
             KG.tafel(o, "DOCUMENTED", "by Roman and Jewish sources outside the Bible", pulse(ta, 1624.4, 1631.6, 0.4, 0.4), farbe=GRUEN)
-            KG.schild(o, (self.kh[0], self.kh[1], self.kh[2] + 12), "CAIAPHAS", ab * ramp(ta, 1627.0, 1627.4) * (1 - nah), dx=-150, dy=40, size=26, fill=AMBER, sub="house of the high priest  ·  site assumed")
-            KG.schild(o, (self.pal[0] - 30, self.pal[1], self.pal[2] + 14), "PILATE", ab * ramp(ta, 1628.6, 1629.0) * (1 - nah), dx=-170, dy=-30, size=26, fill=RED, sub="the governor's residence")
-            KG.schild(o, self.gol, "THE CROSS", ab * ramp(ta, 1629.9, 1630.3) * (1 - 0.0), dx=-150, dy=-90, size=26, fill=BLAU_T, sub="Golgotha  ·  outside the wall")
+            KG.schild(o, (self.kh[0], self.kh[1], self.kh[2] + 12), "CAIAPHAS", ab * ramp(ta, 1627.0, 1627.4) * (1 - nah), dx=70, dy=70, size=26, fill=AMBER, sub="house of the high priest  ·  site assumed")
+            KG.schild(o, (self.pal[0] - 30, self.pal[1], self.pal[2] + 14), "PILATE", ab * ramp(ta, 1628.6, 1629.0) * (1 - nah), dx=80, dy=60, size=26, fill=RED, sub="the governor's residence")
+            KG.schild(o, self.gol, "THE CROSS", ab * ramp(ta, 1629.9, 1630.3), dx=-190, dy=70, size=26, fill=BLAU_T, sub="Golgotha  ·  outside the wall")
             gt = (self.grab[0], self.grab[1], self.grab[2] + 5.0)
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1634.4, 1641.6, 0.4, 0.4), dx=-170, dy=70, size=30, fill=TEXT, sub="the one open point")
+            KG.schild(o, gt, "THE TOMB", pulse(ta, 1634.4, 1641.6, 0.4, 0.4), dx=90, dy=-80, size=30, fill=TEXT, sub="the one open point")
             self.bilanz(o, ta)
             # Petrus: zwei Rueckblicke
             KG.tafel(o, "PETER", "the same man, before and after", pulse(ta, 1645.0, 1657.2, 0.4, 0.4), farbe=BLAU_T)
@@ -363,8 +363,8 @@ class Szene:
             # die Erklaerung der Bibel – als Glaubensaussage gekennzeichnet
             ae = pulse(ta, 1671.0, 1678.6, 0.4, 0.5)
             KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "“he was raised … he appeared to Cephas”  ·  1 Corinthians 15:4–5  ·  Luke 24:34", ae, farbe=BLAU_T)
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1677.6, 0.4, 0.5), dx=-170, dy=70, size=28, fill=TEXT, sub="belief  ·  not a finding")
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1705.5, 1710.3, 0.4, 0.4), dx=-170, dy=70, size=28, fill=TEXT, sub="still open  ·  no proof either way")
+            KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1677.6, 0.4, 0.5), dx=90, dy=-80, size=28, fill=TEXT, sub="belief  ·  not a finding")
+            KG.schild(o, gt, "THE TOMB", pulse(ta, 1705.5, 1710.3, 0.4, 0.4), dx=90, dy=-80, size=28, fill=TEXT, sub="still open  ·  no proof either way")
         if kr > 0: self.karte_rom(o, ta, kr)
         if kp > 0 and kw < 0.999: self.karte_apg(o, ta, kp if not voll or kw <= 0 else 1.0)
         if kw > 0: self.karte_welt(o, ta, kw)

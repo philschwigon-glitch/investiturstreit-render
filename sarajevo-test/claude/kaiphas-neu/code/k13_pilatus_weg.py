@@ -4,7 +4,7 @@ geht ueber dem Oelberg auf; der Zug fuehrt den Gefangenen durch die Oberstadt na
 Antonia, wo der Kreuzweg heute beginnt). Am Tor bleiben die Priester draussen (Joh 18,28: Reinheit vor dem Fest), nur der Gefangene wird
 hineingefuehrt, Pilatus kommt heraus (Joh 18,29) und geht zwischen beiden hin und her.
 ANFANG: exakt das Schlussbild von k12 (K_12_13 = (-420, -480, 70, 900, 250, 40, 36), dessen eigene Zeichenfolge und Nacht, Uhr "COCKCROW",
-        blaue Marke am Tor des Kaiphas); die Marke verlischt 971,1–973,3, ab 971,2 blendet das Bild weich (bis 975,2) ins Morgengrauen, das von da an stetig heller wird.
+        blaue Marke am Tor des Kaiphas); die Marke verlischt 971,1–973,3, ab 971,0 blendet das Bild weich (bis 975,0) ins Morgengrauen, das von da an stetig heller wird.
         Die Szene baut dafuer auf k12_petrus.Szene (und damit k11) auf. Einzige Abweichung vom Bild von k12: die freigeraeumte Gasse (7 Haeuser).
 ENDE:   K_13_14 (siehe _kamera; Blick von Ost-Suedost auf Terrasse und Platz, frueher Morgen): Pilatus oben an der Bruestung, die Priester unten
         auf dem Platz, der Gefangene IM Palast (blaue Marke hinter dem Tor) – so sagt es der Text ("inside the palace: the accused").
@@ -36,7 +36,7 @@ SONNE_AZ = 97.0
 NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
 def nacht_a(ta): return 0.30 * (1.0 - ease(ramp(ta, 993.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
 NACHT_A1 = float(os.environ.get("K13_NA", "0.30")); UB0, UB1 = 989.0, 996.0; FUELL = float(os.environ.get("K13_FUELL", "6"))
-FT = [989.0, 993.0, 995.0, 996.5, 1000.0, 1002.0, 1004.0, 1010.0, 1020.0, 1034.0, 1048.4]; FV = [float(x) for x in os.environ.get("K13_FV", "8.2 8.2 8.5 7.6 3.8 3.05 2.95 2.95 2.25 1.25 1.0").split()]; GT = [971.0, 975.0, 977.0, 979.0, 984.0, 989.0, 996.0]; GV = [float(x) for x in os.environ.get("K13_GV", "1.3 1.22 1.2 1.21 1.26 1.22 1.2").split()]
+FT = [989.0, 993.0, 995.0, 996.5, 1000.0, 1002.0, 1004.0, 1010.0, 1020.0, 1034.0, 1048.4]; FV = [float(x) for x in os.environ.get("K13_FV", "8.2 8.2 8.5 7.6 3.8 3.05 2.95 2.95 2.25 1.25 1.0").split()]; GT = [971.0, 975.0, 977.0, 979.0, 984.0, 989.0, 996.0]; GV = [float(x) for x in os.environ.get("K13_GV", "1.25 1.22 1.2 1.21 1.26 1.22 1.2").split()]
 def hell_a(ta): return float(np.interp(ta, GT, GV))      # Rezeptur A: Aufhellung des Mondlichts (gemessen: sonst sinkt die mittlere Bildhelligkeit unter die des k12-Schlussbilds)
 def fuell(ta): return float(np.interp(ta, FT, FV))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
 def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0]))
@@ -303,7 +303,7 @@ class Szene:
 
     def welt(self, cam, ta, t, **kw):
         if self._rez == "A":                                                         # Morgengrauen: die Mondnacht von k12 wird stetig heller (gleiche Rezeptur, sinkender Nachtanteil)
-            K = self.K; Wt = self.W; n = NACHT_K12 + (NACHT_A1 - NACHT_K12) * ramp(ta, 971.2, 996.0); d0 = Wt._sch["dir"]; d1 = np.array(K.mdir, float)
+            K = self.K; Wt = self.W; n = NACHT_K12 + (NACHT_A1 - NACHT_K12) * ramp(ta, 971.0, 996.0); d0 = Wt._sch["dir"]; d1 = np.array(K.mdir, float)
             if float(d0 @ d1) / (np.linalg.norm(d0) * np.linalg.norm(d1)) < 0.99966: K.mondlicht(K11.HELL * hell_a(ta), n); Wt.schatten(False)      # Schattenkarte des Mondes (nach einem Bild der Rezeptur B)
             return K.mit_mond(K11.HELL * hell_a(ta), lambda: Wt.bild(cam, t, nacht=n, volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
         S = self.W.S; sd = S.__dict__.pop("draw", None)                              # B: die Stadt wie am Tag (k11 daempft die Bauten fuer die Nacht)
@@ -364,7 +364,7 @@ class Szene:
         a1 = pulse(ta, 1023.6, 1030.2, 0.6, 0.6); a2 = pulse(ta, 1037.3, 1042.3, 0.6, 0.6); L1 = L2 = None
         if a1 > 0: L1 = self.lupe_priester(ta, t)
         if a2 > 0: L2 = self.lupe_pilatus(ta, t)
-        u = ease(ramp(ta, 971.2, 975.2))                                            # waehrend die Marke verlischt, beginnt schon die Daemmerung (weiche Ueberblendung; k12s Nachtbild wuerde mit der abrueckenden Kamera sonst dunkler)
+        u = ease(ramp(ta, 971.0, 975.0))                                            # waehrend die Marke verlischt, beginnt schon die Daemmerung (weiche Ueberblendung; k12s Nachtbild wuerde mit der abrueckenden Kamera sonst dunkler)
         arr = None; ub = ease(ramp(ta, UB0, UB1))                                   # Rezeptur A (helle Daemmerung) -> B (Sonnenstand, Sonnenaufgang)
         if u > 0:
             if ub < 1: arr = self.bild_haupt(cam, ta, t, "A").astype(np.float32)

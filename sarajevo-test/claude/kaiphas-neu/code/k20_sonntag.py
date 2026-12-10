@@ -264,7 +264,7 @@ class Szene:
         fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
         self.keys1 = [(A0, k0), (1465.5, k0), g(1469.0, fp(1469.6), 1.2, 24.0, 236, 12.0), g(1471.8, fp(1472.2), 1.2, 18.0, 238, 11.0), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 234, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
-                      g(1479.0, T2.P(4.0, -4.0), 1.0, 46.0, 240, 32), g(1481.8, (-588, -200), 0.0, 620.0, 186, 36), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
+                      g(1477.9, T2.P(1.6, -2.0), 1.0, 19.0, 249, 17), g(1479.0, T2.P(3.0, -3.0), 1.0, 46.0, 251, 30), g(1481.8, (-585, -40), 0.0, 430.0, 184, 26), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
                       g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
                       (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
                       (1513.9, (PA[0], PA[1], HOF + 1.6, 37.0, azK + 35, 17.0, 36.0)), (1519.6, (PA[0], PA[1], HOF + 1.5, 22.0, azK + 60, 13.0, 36.0)), (1522.5, (PA[0], PA[1], HOF + 1.5, 32.0, azK + 68, 19.0, 36.0)),
@@ -350,7 +350,7 @@ class Szene:
         KG.schild(o, p0, "THE WOMEN", pulse(ta, 1469.6, 1473.4, 0.4, 0.5) * aus, dx=-150, dy=-110, size=28, fill=TEXT, sub="Mark 16:1–8")
         pg = (*T2.P(0.3, 0.0), zg + 1.5)
         KG.quelle(o, "AS THE GOSPELS REPORT · MARK 16 · JOHN 20", pulse(ta, 1472.6, 1481.4, 0.5, 0.5))
-        KG.schild(o, self.elf[0], "HIS FOLLOWERS", pulse(ta, 1479.0, 1487.4, 0.5, 0.6), dx=90, dy=-90, size=28, fill=KG.BLAU_T, sub="say he has appeared to them")
+        KG.schild(o, self.elf[0], "HIS FOLLOWERS", pulse(ta, 1479.0, 1487.4, 0.5, 0.6), dx=-300, dy=70, size=28, fill=KG.BLAU_T, sub="say he has appeared to them")
         # der offene Ring: nicht belegbar
         ar = ramp(ta, T_RING, T_RING + 1.2) * (1.0 - ramp(ta, 1494.0, 1496.0))
         if ar > 0:
