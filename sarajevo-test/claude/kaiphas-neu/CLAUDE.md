@@ -60,3 +60,9 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
   Fortschritt steht alle 20 s im Protokoll (`werkzeug/vast-protokoll.sh ID`). Maschine nach dem Lauf loeschen. Eine Maschine, die nach
   ~6 min noch kein „apt rc“ zeigt, loeschen und eine andere mieten. Angebote: POST /api/v0/bundles/ (Filter ohne "q"-Huelle).
 - Musterminute: `ausgabe/muster/k01_montag_mit_ton.mp4` (1080p, mit Sprecher) – wartet auf Freigabe des Nutzers. Nur am Kontaktbogen geprueft.
+
+## Stand 10.12. (Nacht): Musterminute überarbeitet (nach Rückmeldung des Nutzers)
+- Wünsche des Nutzers (gelten für den ganzen Film): **keine harten Schnitte bei Annäherungen** – die Kamera fährt hin; Soldaten immer sichtbar, beim Wort rot; Rauch steigt; viele Pilger auch außerhalb des Hofs; **Landkarte kurz zeigen, wo Orte genannt werden** („unsere Stärke“); Schilder groß und klar, Römisches kräftig rot; nichts „schwebt“ (Uhr-Tafel wächst mit); keine leeren, unlogischen Flächen (Südseite!).
+- Umgesetzt in `k01_montag.py`: eine Fahrt 0–24,5 s zu Kaiphas (Landkarte liegt 6,3–14,3 s darüber), Kartenwechsel als weiche Überblendung (Kameraschnitte nur unter der Karte), `KG.Karte`, `KG.schild`, `KG.strich`, animierter Rauch (`Szene.rauch`), Bilder `kaiphas`, `soldaten`, `gewand`.
+- `stadt.py`: `ophel()` (Platz, Freitreppe, Bäder), `OPHEL`, Osttreppe an der Mauer entlang, Menge 19 000.
+- Offen: Mauern ohne Quader/Gesimse (aus der Nähe kahl), Soldaten ohne Schild/Speer, keine Bewegung im Hof, Ton-Auswahlseite.

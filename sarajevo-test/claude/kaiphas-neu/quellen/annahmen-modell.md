@@ -49,3 +49,10 @@ Musterminute k01 (0:00–1:27), 10.12.
 - Karte Aegypten–Jerusalem: Kuesten von heute (Natural Earth), der Bogen ist ein Zeichen, kein ueberlieferter Weg (steht im Bild).
 - 'TAXES · to Rome': Zeichen (Muenzen auf der Strasse nach Westen), kein belegter Transportweg.
 - Bild `bilder/gewand.png`: KI-Zeichnung (Higgsfield), im Bild als 'AI illustration · not a photograph' gekennzeichnet.
+
+## Südseite, Osttreppe, Landkarten (Stand 10.12., Überarbeitung der Musterminute)
+
+- **Platz vor den Hulda-Toren**: Gelände südlich der Südmauer auf 718,5 m abgesenkt (der heutige Schutt lag um 30 n. Chr. nicht). Torschwellen 725 m (13 m unter dem Hof). **Belegt** (Grabungen B. Mazar/Ben-Dov am Ophel): monumentale Freitreppe vor dem westlichen (Doppel-)Tor, etwa 64 m breit, 30 Stufen; Ritualbäder (Mikwen) zwischen den Treppen; Dreifachtor im Osten mit schmalerer Treppe. **Angenommen**: Zahl und Lage der Bäder (7), Bauten/Läden an der Mauer westlich der Treppe, Pflaster und Stützmauer des Platzes, Dichte der Pilger.
+- **Osttor (Schuschan-Tor)**: Absatz vor dem Tor und ein Treppenlauf an der Mauer entlang nach Süden bis auf den Hang. **Angenommen** (die Mischna nennt nur das Tor und eine Brücke/Rampe zum Ölberg; die Form ist nicht überliefert).
+- **Landkarten** (0:06, 0:56, 1:11): Küsten von **heute** (Natural Earth 1:10 Mio.); steht im Bild. Pilgerwege aus Ägypten, Syrien, Rom sind **schematisch** (Apg 2,9–11 und Philo, Spec. 1,69 belegen Pilger aus der Diaspora; die Linien sind keine belegten Routen). „Roman province since AD 6“: **belegt** (Josephus, Ant. 18,1–2). Weg des Auszugs aus Ägypten: **nicht bekannt**, steht im Bild; Start im Nildelta (Land Goschen nach Gen 47 im östlichen Delta – Lage nicht gesichert).
+- **Gezeichnete Bilder** `kaiphas.png`, `soldaten.png` (Higgsfield, als „AI illustration“ gekennzeichnet): Stimmungsbilder; der Tempel darin entspricht nicht dem Modell. Kaiphas im Amt etwa 18–36 n. Chr. (**belegt**, Josephus, Ant. 18,35 und 18,95); sein Aussehen ist **nicht überliefert**. Am Werktag weißes Leinen statt Ornat: **angenommen** (der Ornat lag in der Antonia).
