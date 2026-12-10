@@ -326,7 +326,7 @@ class Szene:
         if 493.5 < ta < 520.0:                                               # sie machen ihm Platz, wenn er durch die Menge geht
             j = self.jesus(ta); dq = P - j; dn = np.maximum(np.hypot(dq[:, 0], dq[:, 1]), 1e-6); P = P + dq / dn[:, None] * np.maximum(0.0, 3.4 - dn)[:, None] * (1 - ramp(ta, 518.0, 520.0))
         e = ease(ramp(ta, 529.8, 531.3)); P = P + (self.gz - self.gt) * e    # Schlussanflug: auf die Plaetze und Groessen, mit denen k07 beginnt
-        return P, u, 1.0 + (self.g_end - 1.0) * e
+        return P, u, (1.0 + (self.g_end - 1.0) * e) * ease(ramp(ta, 461.4, 464.6))   # am Anfang gibt es sie noch nicht (Bild wie Ende k05); sie wachsen in der Stadt-Totale (Kamera 1 km weit weg)
 
     def menge(self, ta, lupe=False):
         """Die Menge, die sich um ihn sammelt. Grosses Bild: Klotzfiguren + Lichter. Lupe: DIESELBEN Orte – nah bei ihm als Figuren (gehen heran, stehen,
@@ -369,6 +369,9 @@ class Szene:
 
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
+        # Zeit der bewegten Hofgaenger/Pilger: am Anfang wie am Ende von k05 (dort Szenenzeit 127,8), am Ende wie am Anfang von k07 (0) – an beiden
+        # Schnitten steht jeder Klotz, wo er im Nachbarbild steht (sie gehen dazwischen 1,65-mal so schnell; Kloetze haben keine Blickrichtung)
+        tw = (A0 - 326.3) * (1.0 - t / self.DUR)
         cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0)) * (1 - ramp(ta, 525.5, 529.0))      # am Schluss ohne rotes Leuchten (k07 beginnt so)
         # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
         Wt.kp_az = self.az_j; nodK = -0.05 - 0.55 * ease(ramp(ta, 504.5, 505.5)) + 0.55 * ease(ramp(ta, 513.0, 515.0)); Wt.kp_kopf = (round(nodK / 0.05) * 0.05, 0.0)     # am Schluss wieder -0.05 (wie k07)
@@ -380,23 +383,25 @@ class Szene:
             pt = ease(ramp(ta, 485.6, 487.6))                                       # beim Treiben: weiter weg und flacher – er bleibt in der Mitte, Tiere, Haendler und Zuschauer dahinter
             def extra(hell): hell(1.35); self.zeug(ta, hell, lupe=True); self.figuren(ta, True)
             f = f - np.array([math.cos(self.ang), math.sin(self.ang)]) * 3.0 * pt     # beim Treiben schaut die Lupe voraus: die Fliehenden und die Tiere bleiben im Bild
-            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 6 * pt, LDIST + 4.5 * pt, 0.9 + 0.3 * pt, LFOV), t, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
+            L1 = Wt.lupenbild(KG.lupencam((f[0], f[1], HOF), LAZ - 6 * ramp(ta, 470.7, 492.2) - 10 * pt, LEL - 6 * pt, LDIST + 4.5 * pt, 0.9 + 0.3 * pt, LFOV), tw, extra=extra, menge=(self.m_fern, self.rand[1], (f[0], f[1], 45.0)))   # keine wandernden Klotzfiguren im Nahbereich
         if aLK > 0:                                                           # erst von vorn-seitlich: man sieht sein Gesicht, er hebt den Kopf (504,5-505,5); dann schwenkt die Lupe ueber seine Schulter – wohin er schaut
             sw = ease(ramp(ta, 505.3, 506.9)); nk = round(nodK / 0.025) * 0.025
             if nk not in self.m_kpn: self.m_kpn[nk] = R.mesh(KG.kaiphas_figur(nod=nk))
             def extraK(hell): hell(2.1 - 0.5 * sw); R.draw(self.m_kpn[nk], M=Wt.kp_M()); hell(1.0)
-            LK = Wt.kaiphas_lupe(t, seite=58 + 4 * ramp(ta, 501.4, 505.3) + 88 * sw, el=5 + 3 * sw, dist=5.6 + 2.8 * sw, hell=False, extra=extraK)
+            LK = Wt.kaiphas_lupe(tw, seite=58 + 4 * ramp(ta, 501.4, 505.3) + 88 * sw, el=5 + 3 * sw, dist=5.6 + 2.8 * sw, hell=False, extra=extraK)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]); az_ = math.degrees(math.atan2(d_[0], d_[1]))
-            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + SAZ - 8 * ramp(ta, 507.3, 512.3), -4.0, 6.6, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
+            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + SAZ - 8 * ramp(ta, 507.3, 512.3), -4.0, 6.6, 1.15), tw, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
         if aL3 > 0:                                                           # die Menge um ihn: dieselben Menschen an denselben Orten wie im grossen Bild, als Figuren; er spricht
             def extra3(hell):
                 hell(1.2); self.menge(ta, lupe=True)
                 hell(1.5); R.draw(self.m_jspr[int(ta * 7.0) % 24], M=innen.place(self.Jc[0], self.Jc[1], HOF + 0.03, 0.25 + 0.3 * math.sin(0.8 * ta))); hell(1.2); z = self.zwoelf(ta)
                 for i in range(12): R.draw(self.m_hoer[i % 4][i % 3], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, math.atan2(self.Jc[1] - z[i, 1], self.Jc[0] - z[i, 0])))
-            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 15.0, 11.5 - 1.0 * ramp(ta, 521.0, 526.9), 1.15, 34), t, extra=extra3, menge=self.kreis, vk=0.8)
-        hell = Wt.bild(cam, t, sold=sold, menge=self.vorn, menge_a=aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
-        hell(1.0); self.zeug(ta, hell); self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
+            L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 15.0, 11.5 - 1.0 * ramp(ta, 521.0, 526.9), 1.15, 34), tw, extra=extra3, menge=self.kreis, vk=0.8)
+        hell = Wt.bild(cam, tw, sold=sold, menge=self.vorn, menge_a=aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
+        hell(1.0)
+        if ta >= 462.6: self.zeug(ta, hell)                                   # eigene Tische, Kaefige, Tiere: erst in der Stadt-Totale (1 km entfernt) dazu – am Schnitt von k05 her aendert sich nichts
+        self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
         if a > 0:
@@ -416,7 +421,7 @@ class Szene:
         if a > 0: R.line(Wt.l_kp, BERN, 3.0, a, emis=2.2, depth="vorn", vor=0.02)
         a = pulse(ta, 502.2, 505.4, 0.4, 0.6)
         if a > 0: R.line(self.l_blick, BERN, 2.4, a * 0.85, emis=2.0, to=ramp(ta, 502.2, 503.4), depth="vorn", vor=0.01)
-        hell(1.0); Wt.schluss(cam, t)
+        hell(1.0); Wt.schluss(cam, A0 - 326.3 + t)                             # Altarrauch laeuft von k05 her weiter
 
         o = Overlay(cam)
         o.tag(np.array(Wt.altar) + (0, 0, 3), "THE ALTAR", pulse(ta, 454.5, 459.6, 0.4, 0.6), dx=70, dy=-90, size=26)
