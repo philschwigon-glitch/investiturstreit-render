@@ -311,7 +311,8 @@ class Szene:
         n = len(self.volk) if ta < 1195 else 140; a = self.volk_nah(ta, cam)
         if a < 0.996: self.p_v.draw(self.volk[:n], self.volk_g[:n] * (1.0 - a), self.volk_c[:n], emis=1.0)
         if a > 0.004:
-            hell(1.0 + 0.18 * a)
+            az = math.radians(sonne(ta)[0]); v = np.asarray(cam.target, float) - np.asarray(cam.eye, float); gl = max(0.0, float(v[0] * math.sin(az) + v[1] * math.cos(az)) / float(np.hypot(v[0], v[1]) + 1e-6))
+            hell(1.0 + (0.15 + 0.85 * gl) * a)                                            # im Gegenlicht (Blick nach Osten) aufhellen, sonst stehen sie fast schwarz da
             for (m, ix, I) in self.vf:
                 J = I[ix < n].copy(); J[:, 3] *= a
                 if len(J): self.R.draw(self.R.instances(m, J))
