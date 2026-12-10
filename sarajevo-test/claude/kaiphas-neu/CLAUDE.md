@@ -94,3 +94,18 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Grundlage `k_gemein.py`: Kaiphas an der Treppenecke (`W.kp`, `W.kp_az`, `W.kp_kopf`, `W.kaiphas_lupe`), `W.jp`, `W.menge_um` (Lupe im vollen Hof), `Geher`, `auf_weg`, `soldat_figur` (Speer in der Hand). `SCALE` muss ganzzahlig sein.
 - Bekannte Mängel in der Grundlage: `gewandfigur(sitz=…)` zeichnet Gürtel/Überwurf auf Stehhöhe (Szenen übergeben `guertel=None`); `zorn` färbt auch Hände/Füße; `Welt.bild` hat keinen Schalter für die Klotz-Pilger auf den Wegen (k02/k04 ersetzen `walker` lokal); `stadt.py`: Schranke und Tore ohne Öffnung, Haus des Kaiphas ohne Tor, keine echten Gassen.
 - Vast: drei bis vier Maschinen parallel (je Szene ca. 3–5 min); Maschinen ohne Ausgabe nach 5 min löschen und neu mieten; Push-Aussetzer (Port 22) holt der nächste Push nach.
+
+## Stand 10.12. (4. Runde: alle 23 Szenen, 0:00–29:36)
+- Rückmeldung des Nutzers: `quellen/rueckmeldung-4.md`. Alle Szenen k01–k11 überarbeitet, k12–k23 neu (bis zum Ende der Tonspur, 1776,1 s).
+- Szenengrenzen (s): k01 0 · k02 85,3 · k03 164,5 · k04 249,2 · k05 326,3 · k06 454,1 · k07 531,6 · k08 590,5 · k09 668,0 · k10 723,4 · k11 835,8 · k12 914,2 ·
+  k13 971,0 · k14 1048,4 · k15 1158,0 · k16 1222,6 · k17 1275,6 · k18 1345,2 · k19 1401,7 · k20 1464,75 · k21 1554,4 · k22 1623,7 · k23 1716,5 · Ende 1776,3.
+- Übergänge ohne Blende: jede Szene endet auf der Anfangskamera der nächsten (Konstanten `K_nn_mm` in den Dateien, Licht und Aufstellung gleich).
+  Abhängigkeiten: k04 nutzt k03, k08 nutzt k07, k12 importiert k11, k13 baut auf k12, k14 importiert k15, k16 baut k17 auf, k18 importiert k17,
+  k19 importiert k07/k15/k17/k18/k20, k22 zeichnet das Schlussbild von k21 (Landkarte), k23 rechnet mit der Szenenzeit von k22 weiter (`T_K22`).
+  Wer eine Szene am Anfang/Ende ändert, muss die Nachbarn mit Standbild-Vergleich prüfen.
+- Figuren (`code/k_gemein.py`): Augen, Bart bis zum Hals, dickere Eselbeine. Golgatha im Stadtmodell als gebrochener Fels. In der Nähe (< ~120 m) echte
+  Figuren statt Klötze; Lupe zeigt dieselben Figuren am selben Ort wie das Hauptbild.
+- Kreuzigung/Geißelung nur aus der Distanz, ohne blutige Details. Annahmen der Szenen: `quellen/annahmen-modell.md` (Abschnitt 4. Runde).
+- Speicher: 2–3 GB je Szenenprozess; lokal höchstens 3–4 Prüfläufe zugleich. Videos nur auf Vast (`werkzeug/vast-miete.sh`, `vast-lauf.sh`).
+- Bekannte Schwächen: Posenwechsel teils stufig (k10, k12, k15); einige schnelle Fahrten (k03-Start, k11-Ausfahrt, k14-/k15-Schluss, k21-Brand);
+  k13 und k16 versetzen Häuser/Mauer nur lokal (gehört nach `stadt.py`); Wochenuhr springt k09→k10. Alles nur an Standbildern geprüft, Ton nie gehört.
