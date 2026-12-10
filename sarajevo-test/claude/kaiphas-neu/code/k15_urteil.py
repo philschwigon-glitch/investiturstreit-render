@@ -176,7 +176,7 @@ class Szene:
         self.g_kai = G_(lambda ph: KG.kaiphas_figur(nod=0.0, walk=ph), KG.kaiphas_figur(nod=-0.10), 8); self.g_wache = G_(wache, wache(None, arms=((0.05, 0.3), (0.05, 0.3))), 8)
         self.g_pr = [G_(lambda ph, i=i: priester(i, ph), priester(i, None, arms=((0.05, 0.3), (0.05, 0.3)), nod=-0.04 * i), 8) for i in range(3)]
         M = R.mesh
-        self.m_pil_sitz = M(pilatus(None, sitz=0.54, arms=((0.55, 0.9), (0.55, 0.9)), lean=0.02)); self.m_pil_urteil = M(pilatus(None, sitz=0.54, reach=(None, (0.55, -0.20, 1.34)), lean=0.06, nod=0.05))
+        self.m_pil_sitz = M(pilatus(None, sitz=0.54, arms=((0.55, 0.9), (0.55, 0.9)), lean=0.02)); self.m_pil_urteil = M(pilatus(None, sitz=0.54, reach=(None, (0.30, -0.50, 1.50)), lean=0.06, nod=0.05))
         self.m_j_saeule = M(jesus(None, mantel=None, saeule=True)); self.m_j_ohne = M(jesus(None, mantel=None))
         self.m_j_purpur = M(jesus(None, mantel="purpur", nod=0.0)); self.m_j_kranz = M(jesus(None, mantel="purpur", kranz=True, nod=0.0))
         self.m_s_ohne = M(soldat(None, reach=((0.10, 0.28, 0.95), (0.10, -0.28, 0.95)), waffen=False))
@@ -352,7 +352,7 @@ class Szene:
             xq, yq, w_, h_ = 96, 786, 690, 92; o.plate((xq, yq, xq + w_, yq + h_), 0.9 * aq)
             o.text((xq + 28, yq + 16), "“HAIL, KING OF THE JEWS!”", "Inter-Bold.otf", 34, TEXT, aq, "l", 1.5, shadow=False); o.text((xq + 30, yq + 62), "MARK 15:18", "Inter-Medium.otf", 16, TEXT_DIM, aq, "l", 2.0, shadow=False)
         S(o, (x1 - 0.2, yT, zt + 3.4), "THE SAME GATE", pulse(ta, 1215.7, 1218.4, 0.3, 0.4), dx=-170, dy=-150, size=26, dot=False)
-        S(o, (bx, by, zt + 0.6), "THE JUDGMENT SEAT", pulse(ta, 1218.9, 1221.2, 0.3, 0.4), dx=150, dy=-130, size=26, fill=AMBER, dot=False)
+        S(o, (bx, by, zt + 0.6), "THE JUDGMENT SEAT", pulse(ta, 1218.9, 1220.5, 0.3, 0.4), dx=150, dy=-130, size=26, fill=AMBER, dot=False)
         KG.quelle(o, "JOHN 19:13–16", pulse(ta, 1161.5, 1180.0, 0.5, 0.4)); KG.quelle(o, "MARK 15:15–20  ·  JOSEPHUS, JEWISH WAR 2.306; 5.449", pulse(ta, 1188.0, 1214.0, 0.5, 0.4))
 
 

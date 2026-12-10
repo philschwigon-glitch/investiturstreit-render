@@ -230,7 +230,7 @@ class Szene:
         self.l_satz = R.lines(KG.bogen((-598.4, yT, zp + 1.9), (PX, yT, zt + 1.85), 1.6, 32)); self.l_west = R.lines(KG.bogen((PX, yT, zt + 1.9), (-2600.0, yT + 380.0, 420.0), 260.0, 96))
         self.l_hin = R.lines(np.array([[PX, yT, zt + 0.06], [-611.6, yT, zt + 0.06]]))
         # Karte
-        self.kv = (23.6, 37.4, 36.0); self._karte = None
+        self.kv = (24.4, 36.7, 36.0); self._karte = None
         self.JER = (35.23, 31.78); self.ROM = (12.48, 41.89); self.CAPRI = (14.24, 40.55)
         self.see = [(35.23, 31.78), (34.89, 32.50), (33.6, 33.25), (31.0, 33.8), (27.5, 34.2), (24.4, 34.3), (21.0, 35.3), (18.2, 36.6), (16.4, 37.4), (15.72, 37.95), (15.62, 38.22), (15.55, 38.55), (15.1, 39.4), (14.5, 40.2), (14.24, 40.55)]
 
@@ -457,7 +457,7 @@ class Szene:
         if a23 > 0.004: o.plate((mi[0] - 112, mi[1] - 74, mi[0] + 112, mi[1] - 8), 0.85 * a23); o.text((mi[0], mi[1] - 68), "2,300 KM", "Inter-Bold.otf", 30, RED, a23, "m", 1.5, shadow=False); o.text((mi[0], mi[1] - 32), "as the crow flies", "Inter-Medium.otf", 17, TEXT_DIM, a23, "m", 0.8, shadow=False)
         # 1122,4 Tiberius: Capri, Lupe ins Zimmer
         aC = a * ramp(ta, 1122.2, 1122.8); o.dot(C, 6, AMBER, aC)
-        if Lt is not None and aT > 0: KG.lupe(o, Lt, (520, 330), 215, C, a, AMBER, "TIBERIUS", "emperor  ·  on Capri since AD 26", seite="u", ein=aT)
+        if Lt is not None and aT > 0: KG.lupe(o, Lt, (300, 615), 180, C, a, AMBER, "TIBERIUS", "emperor  ·  on Capri since AD 26", seite="u", ein=aT)
         # 1124,5 "letters from the provinces": der Seeweg (schematisch, gestrichelt)
         S_ = [px(*q) for q in KG.glatt(self.see, 2)]; aS = a * ramp(ta, 1124.3, 1125.4) * (1 - ramp(ta, 1143.6, 1144.6))
         KG.strich(o, S_, 1.0, AMBER, 2.0, 0.55 * aS, luecke=7.0)

@@ -852,7 +852,7 @@ def esel(walk=None, gross=1.0, col=(0.52, 0.47, 0.42), decke=None):
     Rueckgabe: Geo mit .sitz = (x, y, z) der Sitzflaeche fuer gewandfigur(reiten=g.sitz[2]) und .kopf (Kopfmitte)."""
     import innen; from drei import Geo
     hell = (0.80, 0.76, 0.70); dk = tuple(c * 0.55 for c in col)
-    g, Hd, (a, b) = _vierbeiner(walk, 1.12, 0.80, (0.215, 0.235), 0.72, (0.058, 0.036), col, tuple(c * 0.9 for c in col), (0.20, 0.17, 0.15), (0.40, 0.95, 0.135, 0.095), (0.30, 0.10, 0.55))
+    g, Hd, (a, b) = _vierbeiner(walk, 1.12, 0.80, (0.215, 0.235), 0.72, (0.072, 0.046), col, tuple(c * 0.9 for c in col), (0.20, 0.17, 0.15), (0.40, 0.95, 0.135, 0.095), (0.30, 0.10, 0.55))
     _ell(g, hell, innen.tr(0, 0, 0.72) @ innen.sc(0.44, 0.19, 0.15))                            # heller Bauch
     _ell(g, col, Hd @ innen.tr(0.10, 0, 0.02) @ innen.sc(0.19, 0.098, 0.115), 16, 10); _ell(g, hell, Hd @ innen.tr(0.26, 0, -0.005) @ innen.sc(0.095, 0.074, 0.080), 14, 8)   # Kopf, helles Maul
     for side in (1, -1):                                                                        # lange Ohren

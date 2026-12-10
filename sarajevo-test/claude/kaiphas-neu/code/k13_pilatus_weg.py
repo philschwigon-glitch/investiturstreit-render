@@ -28,7 +28,7 @@ import k_gemein as KG
 A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "the last blue dot …" 971,1 – "… between the two." 1048,0
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
-def nacht_a(ta): return 0.55 * (1.0 - ease(ramp(ta, 974.0, 995.0)))          # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
+def nacht_a(ta): return 0.55 * (1.0 - ease(ramp(ta, 975.0, 1000.0)))          # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
 def sonne_el(ta): return float(np.interp(ta, [971.0, 985.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-4.2, -3.0, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
 T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
@@ -290,9 +290,9 @@ class Szene:
         am = ramp(ta, T_LOS - 1.0, T_LOS + 0.3)
         if gr > 0.01 and am > 0:
             P = [(x, y, z + 1.9) for (n_, g, x, y, z, w, st, steht, col) in L if n_ != "jesus" and not n_.startswith("rom")]; C = [col for (n_, g, x, y, z, w, st, steht, col) in L if n_ != "jesus" and not n_.startswith("rom")]
-            R.ctx.depth_func = "1"; self.p_m.draw(P, 0.42 * gr * am, np.array(C), emis=0.5, alpha=0.30)
+            R.ctx.depth_func = "1"; self.p_m.draw(P, 0.34 * gr * am, np.array(C), emis=0.4, alpha=0.30)
             if J: self.p_b.draw([(J[2], J[3], J[4] + 2.4)], 1.0 * gr * am, KG.BLAU, emis=0.8, alpha=0.5)
-            R.ctx.depth_func = "<"; self.p_m.draw(P, 0.42 * gr * am, np.array(C), emis=0.8)
+            R.ctx.depth_func = "<"; self.p_m.draw(P, 0.34 * gr * am, np.array(C), emis=0.55)
             if J: self.p_b.draw([(J[2], J[3], J[4] + 2.4)], 1.0 * gr * am, KG.BLAU, emis=1.1)
         ab = 1.0 - ramp(ta, 971.6, 973.6)                                                                          # "the last blue dot has gone dark"
         if ab > 0: R.ctx.depth_func = "1"; self.p_b.draw([self.petrus + np.array([0, 0, 3.0])], 4.2 * ab, KG.BLAU, emis=0.9 * ab, alpha=0.8 * ab); R.ctx.depth_func = "<"
@@ -307,7 +307,7 @@ class Szene:
         return R.end(None, bloom=0.6, thr=0.95, vig=0.38)
 
     def lupe_priester(self, ta, t):
-        p = (self.kspot[0] + 1.2, self.kspot[1], self.zp); lc = KG.lupencam(p, 143.0 - 8.0 * ramp(ta, 1023.4, 1030.4), 8.0, 9.0, 1.15, 30)
+        p = (self.kspot[0] + 1.2, self.kspot[1], self.zp); lc = KG.lupencam(p, 143.0 - 8.0 * ramp(ta, 1023.4, 1030.4), 5.0, 7.4, 1.3, 30)
         def extra(hell): self.figuren(ta, hell, 1.7); self.R.line(self.l_lin, BERN, 3.0, 0.85, emis=1.3, dash=0.0)
         return self.W.lupenbild(lc, t, extra=extra, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True)
 
@@ -332,7 +332,7 @@ class Szene:
     def schrift(self, o, cam, ta, L1, a1, L2, a2):
         G = self.G; x1 = self.x1; yT = self.yT; zp = self.zp; zt = self.zt; K = stadt.KAIPHAS
         KG.schild(o, (self.petrus[0], self.petrus[1], self.petrus[2] + 6), "THE LAST OF THE ELEVEN", (1.0 - ramp(ta, 972.4, 974.0)), dx=110, dy=-90, size=26, fill=KG.BLAU_T, dot=False)
-        KG.schild(o, (K[0], K[1], self.zk + 12), "HOUSE OF THE HIGH PRIEST", pulse(ta, 974.0, 977.6, 0.4, 0.5) + pulse(ta, T_LOS - 0.2, 1003.2, 0.4, 0.5), dx=-120, dy=-130, size=28, fill=AMBER, sub="location assumed")
+        KG.schild(o, (K[0], K[1], self.zk + 12), "HOUSE OF THE HIGH PRIEST", pulse(ta, 974.0, 977.6, 0.4, 0.5) + pulse(ta, T_LOS - 0.2, 1001.5, 0.4, 0.4), dx=-120, dy=-130, size=28, fill=AMBER, sub="location assumed")
         pm = ((stadt.PALAST[0] + x1) / 2, (stadt.PALAST[1] + stadt.PALAST[3]) / 2, zp + 26)
         KG.schild(o, pm, "PONTIUS PILATE", pulse(ta, 980.4, 986.6, 0.4, 0.5), dx=-60, dy=-150, size=30, fill=RED, sub="Roman prefect · at the festival in Herod's palace")
         KG.tafel(o, "DEATH SENTENCE: ONLY THE PREFECT", "John 18:31  ·  Josephus, Jewish War 2.117", pulse(ta, 977.4, 986.4, 0.4, 0.5))
@@ -352,7 +352,7 @@ class Szene:
         # der Weg
         a = pulse(ta, 1001.2, 1009.2, 0.5, 0.6)
         if a > 0: KG.tafel(o, "ABOUT 500 M", "north through the upper city  ·  route assumed", a, breite=560)
-        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.6, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26, sub="empty streets")
+        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.9, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26, sub="empty streets")
         KG.schild(o, pm, "HEROD'S PALACE", pulse(ta, 1005.8, 1009.4, 0.4, 0.4), dx=-40, dy=-150, size=28, fill=RED, sub="the prefect's residence in Jerusalem")
         an = stadt.kante(stadt.NW, stadt.NO)[0].P(54.0, 22.0)
         KG.schild(o, (an[0], an[1], stadt.HOF + 34), "WAY OF THE CROSS TODAY", pulse(ta, 1009.6, 1014.0, 0.4, 0.5), dx=70, dy=-120, size=26, fill=TEXT_DIM, sub="starts here  ·  later tradition")
