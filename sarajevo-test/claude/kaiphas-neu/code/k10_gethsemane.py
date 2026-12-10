@@ -80,7 +80,7 @@ class Szene:
                 if best is None or d > best[0]: best = (d, ux, uy)
         self.gl = gl = np.array(best[1:]); P2 = lambda a, b: np.array(Rg.P(a, b), float)
         self.gs = gs = P2(*gl); self.ein = ein = P2(-32.0, 0.0)
-        self.je_l = gl + (4.2, 1.0); self.jw_l = gl + (-4.6, -0.6); self.js_l = np.array([16.0, 9.5])           # Jesus: oestlich der Gruppe / westlich (zur Pforte) / Gebetsplatz (Lichtung)
+        self.je_l = gl + (4.2, 1.0); self.jw_l = gl + (-4.6, -0.6); self.js_l = np.array([15.5, 6.0])           # Jesus: oestlich der Gruppe / westlich (zur Pforte) / Gebetsplatz (Lichtung)
         self.je, self.jw, self.js = P2(*self.je_l), P2(*self.jw_l), P2(*self.js_l)
         # elf Plaetze im lockeren Kreis; von Staemmen weggerueckt
         r = np.random.default_rng(4); L = []
@@ -88,7 +88,7 @@ class Szene:
             w = i * 2 * math.pi / 11 + r.uniform(-0.15, 0.15); rad = 2.1 + 1.5 * (i % 2) + r.uniform(0, 0.4); p = gl + (rad * math.cos(w), rad * math.sin(w) * 0.85)
             for _ in range(4):
                 dv = p - B; dd = np.hypot(dv[:, 0], dv[:, 1]); k = int(np.argmin(dd))
-                if dd[k] < 1.3: p = B[k] + dv[k] / max(dd[k], 1e-3) * 1.35
+                if dd[k] < 2.5: p = B[k] + dv[k] / max(dd[k], 1e-3) * 2.6
             L.append(p)
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp])
         self.gang = np.array([_ang(p, gs) + r.uniform(-0.5, 0.5) for p in self.gp]); self.gart = np.array([0, 1, 0, 2, 1, 0, 2, 0, 1, 2, 0])    # Schlafhaltung: 0 sitzend zusammengesunken, 1 liegend, 2 sitzend
@@ -239,32 +239,49 @@ class Szene:
 
     def kamera(self, ta):
         g = self.hain; gs = (*self.gs, self.gh(*self.gs) + 1.5); gz = gs[2]
-        K3 = (gs[0] + 3, gs[1] + 1, gz, 84, 252, 33, 34); K6 = (gs[0] - 5, gs[1], gz, 90, 250, 34, 34)
-        return KG.fahrt([(723.4, (300, 66, 8, 560, 244, 22, 38)), (733.0, (320, 85, 8, 470, 246, 22, 38)), (738.5, (375, 125, gz, 260, 250, 28, 36)), (744.5, (g[0] - 6, g[1], gz, 130, 252, 32, 34)),
-                         (750.5, K3), (767.0, (gs[0] + 3, gs[1] + 1, gz, 78, 250, 33, 34)),
+        K3 = (gs[0] + 3, gs[1] + 1, gz, 84, 296, 36, 34); K6 = (gs[0] - 5, gs[1], gz, 90, 292, 37, 34)
+        return KG.fahrt([(723.4, (300, 66, 8, 560, 244, 22, 38)), (733.0, (320, 85, 8, 470, 246, 22, 38)), (738.5, (375, 125, gz, 260, 250, 28, 36)), (744.5, (g[0] - 6, g[1], gz, 130, 280, 34, 34)),
+                         (750.5, K3), (767.0, (gs[0] + 3, gs[1] + 1, gz, 78, 290, 36, 34)),
                          (771.0, (300, 66, 8, 300, 236, 11, 40)), (781.6, (296, 64, 8, 280, 234, 11, 40)),
                          (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.4, (650, 110, 40, 1450, 250, 60, 36)),
-                         (793.0, K6), (812.8, (gs[0] - 5, gs[1], gz, 84, 247, 34, 34)),
-                         (816.5, (gs[0] + 10, gs[1] + 4, gz, 300, 252, 52, 34)), (829.5, (gs[0] + 10, gs[1] + 4, gz, 330, 255, 54, 34)),
-                         (833.2, (self.jw[0], self.jw[1], gz, 110, 256, 36, 34)), (835.8, (self.jw[0], self.jw[1], gz, 100, 257, 36, 34))], ta)
+                         (793.0, K6), (812.8, (gs[0] - 5, gs[1], gz, 84, 286, 37, 34)),
+                         (816.5, (gs[0] + 10, gs[1] + 4, gz, 300, 280, 52, 34)), (829.5, (gs[0] + 10, gs[1] + 4, gz, 330, 276, 54, 34)),
+                         (833.2, (self.jw[0], self.jw[1], gz, 110, 280, 38, 34)), (835.8, (self.jw[0], self.jw[1], gz, 100, 282, 38, 34))], ta)
+
+    def lcam(self, ziel, az, dist, fov=30.0, augh=1.35, zielh=1.0):
+        """Lupenkamera knapp ueber dem Boden (unter den Baumkronen): Auge augh ueber dem Gelaende AM AUGPUNKT (der Hang steigt nach Osten)."""
+        a = math.radians(az); ex, ey = ziel[0] - math.sin(a) * dist, ziel[1] - math.cos(a) * dist; ez = self.gh(ex, ey) + augh; tz = self.gh(ziel[0], ziel[1]) + zielh
+        return drei.Cam((ziel[0], ziel[1], tz), math.hypot(dist, ez - tz), az, math.degrees(math.atan2(ez - tz, dist)), fov)
+
+    def frei_az(self, ziel, az0, dist, kand=(0, 12, -12, 24, -24, 36, -36, 180, 168, 192, 156, 204)):
+        """Azimut nahe az0, bei dem weder das Auge noch die Sichtlinie nah an einem Stamm (Krone!) liegt."""
+        Bw = np.array([self.Rg.P(*b) for b in self.B]); best = None
+        for k in kand:
+            a = math.radians(az0 + k); d = 1e9
+            for u in (1.0, 0.8, 0.6, 0.4):
+                q = (ziel[0] - math.sin(a) * dist * u, ziel[1] - math.cos(a) * dist * u); d = min(d, float(np.min(np.hypot(Bw[:, 0] - q[0], Bw[:, 1] - q[1]))) + (1.0 - u) * 1.5)
+            if d > 3.3: return az0 + k
+            if best is None or d > best[0]: best = (d, az0 + k)
+        return best[1]
 
     def lupencam(self, ta):
-        """Welche Lupe laeuft: (alpha, Kamera, Ankerpunkt 3D, Titel, Unterzeile) oder None."""
-        jx, jy, jz, ja, art, st = self.jesus(ta); wdg = math.degrees(self.wd); az_w = 90.0 - wdg                 # Kamera-Azimut fuer den Blick zur Pforte
+        """Welche Lupe laeuft: (alpha, Kamera, Ankerpunkt 3D, Titel, Unterzeile) oder None. Kameras stehen fest (kein Flug durch Baumkronen)."""
+        jx, jy, jz, ja, art, st = self.jesus(ta); az_w = 90.0 - math.degrees(self.wd); P2 = lambda a, b: np.array(self.Rg.P(a, b), float)
+        if not hasattr(self, "_laz"):
+            c, s = math.cos(self.wd), math.sin(self.wd); self._pc = self.jw + np.array([c * 1.2, s * 1.2]); self._pd = self.jw + np.array([c * 2.2 - s * 1.6, s * 2.2 + c * 1.6])
+            self._laz = dict(B=self.frei_az(self.gs, az_w + 50, 13.0), C=self.frei_az(self._pc, az_w + 90, 8.0), D=self.frei_az(self._pd, az_w + 90, 9.0))
         a = pulse(ta, 750.6, 767.6, 0.5, 0.5)
-        if a > 0:                                                                                                # A: er bittet sie zu wachen, geht weiter, wirft sich nieder; sie schlafen
-            az = _az(self.js, self.gs) + 24 - 10 * ramp(ta, 750.6, 767.6); d = 10.5 + 2.5 * pulse(ta, 753.5, 765.4, 1.0, 1.0)
-            return a, KG.lupencam((jx, jy, jz), az, 7.0, d, 0.85, 30.0), (jx, jy, jz + 1.2), None, None
+        if a > 0:                                                                                                # A: er bittet sie zu wachen, geht weiter (auf die Kamera zu), wirft sich nieder; hinten schlafen sie
+            e = P2(23.5, 8.6); z = P2(10.5, 3.6) + (P2(12.5, 4.6) - P2(10.5, 3.6)) * ramp(ta, 753.5, 757.0); d = float(np.hypot(*(z - e)))
+            return a, self.lcam(z, _az(e, z), d, 36.0, 1.45, 0.75), (jx, jy, jz + 1.2), None, None
         a = pulse(ta, 790.0, 799.4, 0.5, 0.35)
-        if a > 0: return a, KG.lupencam((jx, jy, jz), az_w + 28 - 8 * ramp(ta, 790, 799.4), 7.0, 11.5, 0.95, 30.0), (jx, jy, jz + 1.2), None, None
+        if a > 0: return a, self.lcam(self.gs, self._laz["B"], 13.0 - ramp(ta, 790, 799.4), 34.0), (jx, jy, jz + 1.2), None, None
         a = pulse(ta, 799.5, 804.5, 0.35, 0.3)
-        if a > 0:                                                                                                # C: das Zeichen
-            c, s = math.cos(self.wd), math.sin(self.wd); p = self.jw + np.array([c * 0.9, s * 0.9]); return a, KG.lupencam((p[0], p[1], jz), az_w + 78 - 10 * ramp(ta, 799.5, 804.5), 5.0, 7.6, 1.05, 28.0), (jx, jy, jz + 1.2), "JUDAS", "one of the twelve"
+        if a > 0: return a, self.lcam(self._pc, self._laz["C"], 8.0 - 0.6 * ramp(ta, 799.5, 804.5), 30.0), (jx, jy, jz + 1.2), "JUDAS", "one of the twelve"     # C: das Zeichen
         a = pulse(ta, 804.6, 813.2, 0.3, 0.3)
-        if a > 0:                                                                                                # D: das Schwert
-            c, s = math.cos(self.wd), math.sin(self.wd); p = self.jw + np.array([c * 2.0 - s * 1.2, s * 2.0 + c * 1.2]); return a, KG.lupencam((p[0], p[1], jz), az_w + 100 + 8 * ramp(ta, 804.6, 813.2), 6.0, 8.6, 1.05, 30.0), (p[0], p[1], jz + 1.2), None, None
+        if a > 0: return a, self.lcam(self._pd, self._laz["D"], 9.0, 32.0), (self._pd[0], self._pd[1], jz + 1.2), None, None                              # D: das Schwert
         a = ramp(ta, 832.4, 832.9)
-        if a > 0: return a, KG.lupencam((jx, jy, jz), az_w + 150 - 12 * ramp(ta, 832.4, 835.8), 8.0, 8.4, 1.0, 30.0), (jx, jy, jz + 1.2), None, None
+        if a > 0: return a, self.lcam(self._pc, self._laz["C"], 8.6 - 0.6 * ramp(ta, 832.4, 835.8), 32.0), (jx, jy, jz + 1.2), None, None
         return None
 
     # ------------------------------------------------------------------ Bild
@@ -329,7 +346,7 @@ class Szene:
 
     def lichter(self, ta, cam, nah=False):
         """Leuchtende Marken: die Zwoelf (blau), die Fackeln (warm), der junge Mann (blass). Groesse waechst mit dem Kameraabstand."""
-        gro = float(np.clip(cam.dist * 0.0068, 0.30, 6.5)); hz = 2.25 + gro * 0.5; jx, jy, jz, ja, art, st = self.jesus(ta)
+        gro = float(np.clip(cam.dist * 0.0068, 0.30, 6.5)); hz = 2.25 + gro * 0.5 + 4.2 * ramp(ta, 741.5, 744.5) * (1 - ramp(ta, 813.4, 815.0) * 0.0); jx, jy, jz, ja, art, st = self.jesus(ta)
         if ta < 744.6:                                                                                           # unterwegs: Kette auf dem Weg, sammelt sich dann am Platz
             sg = self.s_gruppe(ta); u = ease(ramp(ta, 742.6, 744.6)); Pb = []; Gb = []
             for i in range(12):
