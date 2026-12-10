@@ -112,7 +112,7 @@ class Szene:
         finally: stadt.kugeln, stadt.kisten = ku, ki
         self.m_garten = R.mesh(g)
         self.gh = lambda x, y: float(G.h(x, y))
-        KG.licht(R, "nacht"); R.env["sunDir"] = KG._richtung(*MOND); Wt.schatten(False); self.mdir = tuple(R.env["sunDir"])    # Schattenkarte des Mondes (einmal)
+        self.mdir = KG._richtung(*MOND); self._sd = None                                                               # Schattenkarte des Mondes: siehe mondlicht()
         self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); self.ga = ga = 0.18; self.B3 = _baeume(); self.B = self.B3[:, :2]; self._lb = {}
         P2 = self.P2 = lambda a, b: np.array(Rg.P(a, b), float)
         assert np.allclose(P2(1, 0) - P2(0, 0), (math.cos(ga), math.sin(ga)), atol=1e-6)
@@ -431,16 +431,33 @@ class Szene:
             M = innen.place(P[i, 0], P[i, 1], P[i, 2], A[i]); q = (M @ np.array([*FLAMME, 1.0]))[:3]
             R.lights.append(innen.oellicht(q, ta, 1.25, 15.0, (1.0, 0.56, 0.24), nr=n))
 
+    def mondlicht(self, ta, f):
+        """Licht setzen. Am Anfang genau das Licht vom Schluss von k09 (Vollmond tief im Osten: sonne=(288, -5.9), Himmel/Boden 2,3-fach, Mond
+        1,65-fach aufgehellt), dann weich in die Mondnacht dieser Szene (Mond im Suedosten, 40 Grad hoch). Solange der Mond wandert, wird die
+        Schattenkarte je Bild neu gerechnet. Rueckgabe: (Anteil dieser Szene 0..1, Helligkeit der Bauten)."""
+        R = self.R; b = ease(ramp(ta, 724.0, 727.6)); m = ease(ramp(ta, 726.2, 733.5))
+        KG.licht_misch(R, NACHT); B = dict(R.env); B["sunDir"] = self.mdir
+        for k_ in ("sunCol", "skyCol", "gndCol"): B[k_] = tuple(v * f for v in B[k_])
+        hm = dict(R.himmel); hm["mond"] = MOND
+        if b < 1.0 or m < 1.0:
+            KG.licht(R, sonne=(288.0, -5.9)); A = dict(R.env); hA = dict(R.himmel)
+            for k_ in ("skyCol", "gndCol", "sunCol"): A[k_] = tuple(c * (2.3 if k_ != "sunCol" else 1.65) for c in A[k_])
+            E = {k_: (tuple(x + (y - x) * b for x, y in zip(A[k_], B[k_])) if isinstance(A[k_], tuple) else A[k_] + (B[k_] - A[k_]) * b) for k_ in A}
+            maz = 108.0 + (MOND[0] - 108.0) * m; E["sunDir"] = KG._richtung(maz, 9.0 + (MOND[1] - 9.0) * m)
+            hm = dict(sonne=hA["sonne"], mond=(maz, 5.9 + (MOND[1] - 5.9) * m), nacht=hA["nacht"] + (hm["nacht"] - hA["nacht"]) * b); B = E
+        R.env = B; R.himmel = hm; d = np.array(B["sunDir"], float); d /= np.linalg.norm(d)
+        if self._sd is None or float(d @ self._sd) < 0.99999: self.W.schatten(False); self._sd = d
+        return b, 1.0 + (0.72 - 1.0) * b
+
     def welt(self, cam, ta, f=1.0, lupe=None):
         """Die Nachtstadt OHNE Tagesmenge und ohne Pilger auf den Wegen (es ist nach zehn), um f aufgehellt (Mondlicht – das Bild muss lesbar sein).
         Mond und Sterne am Himmel; das Gold der Tempelfront leuchtet nachts nicht. lupe = Schluessel: statt des Baum-Netzes der Stadt nur die
         Oelbaeume des Hains, die NICHT zwischen Kamera und Figuren oder ueber der Kamera stehen."""
-        R = self.R; Wt = self.W; S = self.S; KG.licht_misch(R, NACHT); R.env["sunDir"] = self.mdir; R.himmel["mond"] = MOND
-        for k_ in ("sunCol", "skyCol", "gndCol"): R.env[k_] = tuple(v * f for v in R.env[k_])
+        R = self.R; Wt = self.W; S = self.S; b, bau = self.mondlicht(ta, f)
         Wt.e0 = dict(R.env); self.fackellicht(ta); R.begin(cam, fog=0.00016); KG.himmel(R, cam)
-        dunkel = 1.0 - 0.92 * NACHT
+        nt = 0.7102 + (NACHT - 0.7102) * b; dunkel = 1.0 - 0.92 * nt
         if lupe is None:
-            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=NACHT); R.draw(S.m_sold)
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
         else:
             R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); Wt.hell(1.0); R.draw(self.m_garten); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
         return Wt.hell
@@ -476,9 +493,9 @@ class Szene:
         h = self.haus; c0 = self.P2(16.6, 11.2); gz = self.gh(*c0) + 1.2; jw = self.jw; az_n = self.azg(290.0) + 360.0      # Nahsicht: von Nord-Nordwest ueber die Mauer auf die Lichtung
         KN = lambda dist, daz=0.0, el=37.0, p=c0: (p[0], p[1], gz, dist, az_n + daz, el, 34)
         auge = (*self.P2(44.0, 46.0), gz + 21.0); KT = KG.blick(auge, 222.0, 13.0, 62.0, 40.0); KT2 = KG.blick(auge, 220.5, 13.0, 62.0, 40.0)                               # von oberhalb des Hains ueber die Lichtung hinweg zum Stadttor
-        K = [(723.4, (h[0] + 60, h[1] + 60, h[2], 620, 304, 15, 36)),                                                       # = Schlusskamera k09 (K_09_10)
-             (727.6, (-40, -330, 20, 720, 286, 26, 38)), (732.0, (230, -200, 0, 640, 268, 27, 38)), (737.2, (330, 0, 0, 520, 256, 25, 38)),
-             (741.5, (390, 120, gz, 280, 240, 28, 36)), (745.5, (c0[0], c0[1], gz, 120, 215, 34, 34)), (750.2, KN(54)), (767.2, KN(50, -4)),
+        K = [(723.4, (h[0] + 80, h[1] + 25, h[2] - 9.0 + 30.0, 360, 107, 4.5, 36)),                                         # = Schlusskamera k09 (K_09_10): Blick nach Osten, den Zwoelf nach
+             (727.6, (20, -330, 10, 560, 86, 21, 37)), (732.0, (270, -160, 0, 540, 70, 25, 38)), (737.2, (350, 40, 0, 470, 66, 26, 38)),
+             (741.5, (395, 125, gz, 250, 92, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 124, 34, 34)), (750.2, KN(54)), (767.2, KN(50, -4)),
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
