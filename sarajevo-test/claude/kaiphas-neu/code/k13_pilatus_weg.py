@@ -34,7 +34,8 @@ BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
 NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
 def nacht_a(ta): return NACHT_K12 * (1.0 - ease(ramp(ta, 991.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
-def fuell(ta): return 1.0 + 1.6 * (1.0 - ease(ramp(ta, 991.0, 1003.0)))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
+NACHT_A1 = 0.40; UB0, UB1 = 985.0, 996.0; FUELL = float(os.environ.get("K13_FUELL", "2.6"))
+def fuell(ta): return 1.0 + FUELL * (1.0 - ease(ramp(ta, 996.0, 1006.0)))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
 def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
 T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
@@ -95,7 +96,7 @@ def priester(i, walk=None, **kw):
 
 
 class Szene:
-    name = "k13"; DUR = A1 - A0; out = "k13_pilatus_weg.mp4"
+    name = "k13"; DUR = A1 - A0; out = "k13_pilatus_weg.mp4"; _rez = "B"
 
     def __init__(self):
         zurueck = self._freiraeumen()
@@ -298,9 +299,16 @@ class Szene:
         finally: KG.licht_misch = orig
 
     def welt(self, cam, ta, t, **kw):
+        if self._rez == "A":                                                         # Morgengrauen: die Mondnacht von k12 wird stetig heller (gleiche Rezeptur, sinkender Nachtanteil)
+            return self.W.bild(cam, t, nacht=NACHT_K12 + (NACHT_A1 - NACHT_K12) * ease(ramp(ta, 973.4, 996.0)), volk=False, kaiphas=False, wege=False, himmel_=False, **kw)
         return self.mit_fuell(ta, lambda: self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
 
-    def bild_haupt(self, cam, ta, t):
+    def bild_haupt(self, cam, ta, t, rez="B"):
+        self._rez = rez
+        try: return self._bild_haupt(cam, ta, t)
+        finally: self._rez = "B"
+
+    def _bild_haupt(self, cam, ta, t):
         R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.12, cam)
         s = self.s_von(ta); L = self.leute(ta); J = L[0] if L and L[0][0] == "jesus" else None
         # der Weg und die Marken (aus der Ferne): blaue Marke im Ring der dunklen
@@ -349,7 +357,10 @@ class Szene:
         if a1 > 0: L1 = self.lupe_priester(ta, t)
         if a2 > 0: L2 = self.lupe_pilatus(ta, t)
         u = ease(ramp(ta, 973.4, 978.4))                                            # erst wenn die Marke erloschen ist, beginnt die Daemmerung (weiche Ueberblendung)
-        arr = self.bild_haupt(cam, ta, t).astype(np.float32) if u > 0 else None
+        arr = None; ub = ease(ramp(ta, UB0, UB1))                                   # Rezeptur A (helle Daemmerung) -> B (Sonnenstand, Sonnenaufgang)
+        if u > 0:
+            if ub < 1: arr = self.bild_haupt(cam, ta, t, "A").astype(np.float32)
+            if ub > 0: b_ = self.bild_haupt(cam, ta, t, "B").astype(np.float32); arr = b_ if arr is None else arr * (1 - ub) + b_ * ub
         if u < 1:
             a12 = self.bild_k12(cam, ta, 1.0 - ease(ramp(ta, 971.1, 973.3))).astype(np.float32); arr = a12 if arr is None else a12 * (1 - u) + arr * u
         arr = np.clip(arr, 0, 255).astype(np.uint8)
