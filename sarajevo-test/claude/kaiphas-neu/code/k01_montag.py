@@ -17,23 +17,8 @@ class Szene:
     name = "k01"; DUR = A1 - A0; out = "k01_montag.mp4"
 
     def __init__(self):
-        self.R = R = Renderer(); KG.licht(R); self.S = S = stadt.Stadt(R); S.schatten(); G = S.G
-        T = Rahmen((0, 0), TA); self.kp = kp = (*T.P(161.6, -24.0), HOF + 3.0)                      # Kaiphas: Ostkante der Terrasse um den inneren Bezirk (Morgensonne), ueber dem Hof
-        g = Geo(); w = (0.96, 0.95, 0.90)                                                            # weisses Leinen (am Werktag kein Ornat – der liegt in der Antonia)
-        kisten(g, kp[0], kp[1], 0.30, 0.22, TA, kp[2], kp[2] + 1.52, w, 1.6); oktaeder(g, np.array([kp[0]]), np.array([kp[1]]), kp[2] + 1.66, 0.15, 0.16, (0.70, 0.55, 0.42), 0.6)
-        kisten(g, kp[0], kp[1], 0.17, 0.17, TA, kp[2] + 1.76, kp[2] + 1.90, w, 1.6)
-        self.m_kp = R.mesh(g)
-        a = np.linspace(0, 2 * math.pi, 49); self.l_kp = R.lines(np.stack([kp[0] + 2.4 * np.cos(a), kp[1] + 2.4 * np.sin(a), np.full(49, kp[2] + 0.12)], 1))
-        # Pilger auf den Wegen zur Stadt (bewegt)
-        r = np.random.default_rng(3); self.wege = []
-        for L, n in zip(stadt.WEGE[:6] + [stadt.TAL_STRASSE[::-1]], (800, 520, 640, 640, 300, 520, 520)):
-            P, u = KG.weg(L, 4.0); k = u <= 1500.0; P, u = P[k], u[k]
-            self.wege.append((P, u, r.uniform(0, u[-1], n), r.normal(0, 1.5, n), r.uniform(0.9, 1.4, n)))
-        nw = sum(len(w_[2]) for w_ in self.wege); pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]])
-        self.wt = pal[r.integers(0, len(pal), nw)]; g = Geo(); kisten(g, 0.0, 0.0, 0.30, 0.22, 0.0, 0.0, 1.5, (1, 1, 1)); oktaeder(g, np.array([0.0]), np.array([0.0]), 1.64, 0.15, 0.16, (0.8, 0.62, 0.5))
-        self.m_w = R.mesh(g, instances=np.zeros((nw, 7), np.float32))
-        # Lichter der Menge (100 000 als Lichter): ein Punkt ueber jeder Figur
-        g = Geo(); v = S.volk; kisten(g, v[:, 0], v[:, 1], 0.13, 0.13, 0.0, HOF + 1.95, HOF + 2.2, (1.0, 0.74, 0.34), 3.0); self.m_li = R.mesh(g)
+        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T; self.kp = kp = Wt.kp
+        self.m_kp, self.l_kp, self.m_li = Wt.m_kp, Wt.l_kp, Wt.m_li
         g = Geo(); sd = S.sold                                                                       # rote Marken ueber den Soldaten (der Reihe nach)
         for i in range(len(sd)): kisten(g, sd[i:i + 1, 0], sd[i:i + 1, 1], 0.55, 0.55, 0.0, sd[i:i + 1, 2] + 2.3, sd[i:i + 1, 2] + 3.4, (1.0, 0.25, 0.2), 7.0)
         self.m_rm = R.mesh(g); self.rm_n = len(g.data()) // len(sd)
@@ -56,32 +41,12 @@ class Szene:
         self.l_amt = R.lines(KG.bogen(pal_, (kp[0], kp[1], kp[2] + 3), 150)); self.l_kleid = R.lines(KG.bogen(self.ant, (kp[0], kp[1], kp[2] + 3), 90))
         P, u = KG.weg([(-610, -230), (-742, -215)] + stadt.WEGE[2][1:], 4.0); self.steuer = (P, u); nm = 90
         g = Geo(); kisten(g, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 1.0, (1.0, 0.72, 0.27), 1.6); self.m_mz = R.mesh(g, instances=np.zeros((nm, 7), np.float32)); self.nm = nm
-        self.karte = KG.Karte()
+        self.karte = Wt.karte
         d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); k_ = int(np.argmin(np.abs(w_ - 58) + np.hypot(d_[:, 0], d_[:, 1]) * 0.05))
-        self.sold_lab = (float(S.sold[k_, 0]), float(S.sold[k_, 1]), float(S.sold[k_, 2]) + 2.0)       # ein Soldat im Nordosten: dort haengt das Schild im Blick des Kaiphas
-        # Rauch ueber dem Altar: Ballen steigen auf, werden groesser und duenner
-        g = Geo(); stadt.kugeln(g, np.array([0.0]), np.array([0.0]), np.array([0.0]), np.array([1.0]), np.array([0.9]), np.array([[0.74, 0.72, 0.70]], np.float32), seg=10, ringe=7)
-        self.nr = 340; self.m_rk = R.mesh(g, instances=np.zeros((self.nr, 7), np.float32)); rr = np.random.default_rng(11); self.r_ph = rr.random(self.nr); self.r_xy = rr.normal(0, 1.0, (self.nr, 2)); self.r_g = rr.uniform(0.85, 1.2, self.nr)
-        self.altar = (*T.P(81.4 - 38 * ELLE, 0), HOF + 11.5)
-        g = Geo(); kisten(g, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 1.0, (1.0, 0.72, 0.27), 3.0); self.m_pk = R.mesh(g, instances=np.zeros((1, 7), np.float32))
+        self.sold_k = k_; self.sold_lab = (float(S.sold[k_, 0]), float(S.sold[k_, 1]), float(S.sold[k_, 2]) + 2.0)       # ein Soldat im Nordosten: dort haengt das Schild im Blick des Kaiphas
+        self.altar = Wt.altar; self.m_pk = Wt.m_pk
 
     # ---------------------------------------------------------------------------------------------------
-    def walker(self, t):
-        G = self.S.G; out = []
-        for (P, u, s0, lat, v) in self.wege:
-            s = (s0 - v * t) % u[-1]                                                 # zur Stadt hin (Wege sind von der Stadt weg angelegt)
-            x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1]); i = np.clip(np.searchsorted(u, s), 1, len(u) - 1); d = P[i] - P[i - 1]; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
-            x = x - d[:, 1] * lat; y = y + d[:, 0] * lat
-            sc = 1.5 * np.clip(s / 12.0, 0, 1) * np.clip((u[-1] - s) / 40.0, 0, 1)   # am Tor und am fernen Ende klein werden (kein Springen)
-            out.append(np.stack([x, y, G.h(x, y) + 0.3, sc], 1))
-        return np.concatenate([np.concatenate(out), self.wt], 1)
-
-    def rauch(self, t):
-        u = (self.r_ph + t / 34.0) % 1.0; ax, ay, az = self.altar                                    # ein Ballen braucht 34 s bis oben
-        x = ax - 34 * u ** 1.6 + self.r_xy[:, 0] * (0.8 + 4 * u); y = ay + 10 * u ** 1.6 + self.r_xy[:, 1] * (0.8 + 4 * u); z = az + 2 + 150 * u ** 1.05
-        rad = (4.2 + 6.5 * u ** 0.8) * self.r_g * np.clip(u / 0.03, 0, 1) * np.clip((1 - u) / 0.35, 0, 1) ** 0.6
-        gr = (0.42 + 0.62 * u ** 0.7)[:, None] * np.ones(3)[None]; return np.concatenate([np.stack([x, y, z, rad], 1), gr], 1)
-
     def landkarte(self, o, ta):
         """Drei kurze Blicke auf die Landkarte: Pilgerwege (0:06), Rom (0:56), Aegypten (1:11). Gibt die Deckkraft zurueck."""
         J = (35.23, 31.78)
@@ -143,34 +108,30 @@ class Szene:
         return campath([(71.8, (40, -45, 42, 330, 300, 29, 36)), (85.3, (40, -20, 44, 430, 307, 36, 36))], ta)
 
     def frame(self, t):
-        R = self.R; S = self.S; ta = A0 + t; kp = self.kp; P = R.prog
+        R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp; P = R.prog
         cam = self.kamera(ta)
         # Schluss: erst alles dunkler ausser den Menschen (100 000), dann alles dunkel ausser den Soldaten
         dk = 1.0 - 0.72 * ramp(ta, 74.3, 75.6); vk = 1.0 - 0.78 * ramp(ta, 79.7, 80.7)               # Welt, Volk
-        KG.licht(R); e0 = dict(R.env)
-        if dk < 1.0:
-            for k_ in ("sunCol", "skyCol", "gndCol"): R.env[k_] = tuple(v * dk for v in e0[k_])
-            R.env["fogCol"] = tuple(v * (0.35 + 0.65 * dk) for v in e0["fogCol"]); R.env["zenith"] = tuple(v * (0.35 + 0.65 * dk) for v in e0["zenith"])
-        R.begin(cam, fog=0.00016)
-        S.draw(volk=0.0, rauch=0.0)
-        def hell_(f):
-            for k_ in ("sunCol", "skyCol", "gndCol"): P[k_].value = tuple(v * f for v in e0[k_])
-        hell_(vk); R.draw(S.m_volk, emis=1.0 + 0.5 * (1 - dk) * vk)                                    # die Menschen bleiben hell
         hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
-        hell_(max(dk, hell)); R.draw(S.m_sold)
-        if hell > 0:
-            R.ctx.depth_func = "<="; R.draw(S.m_sold, emis=1.0 + 15.0 * hell, glow=(0.5 * hell, 0.05 * hell, 0.03 * hell)); R.ctx.depth_func = "<"
-            if ta > 60: R.draw(self.m_rm, emis=hell, alpha=min(1.0, hell))
-        hell_(dk); R.draw(R.instances(self.m_w, self.walker(t)))
-        nah = float(np.linalg.norm(cam.eye - np.array(kp)))
-        if nah > 9.0: R.draw(self.m_kp, emis=0.3 + 1.2 * ramp(ta, 16.5, 18.5))
+        # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
+        aL1 = pulse(ta, 19.2, 24.7, 0.4, 0.5); aL2 = pulse(ta, 31.9, 36.3, 0.4, 0.5); L1 = L2 = None
+        if aL1 > 0: L1 = Wt.lupenbild(KG.lupencam(kp, 250 + 8 * ramp(ta, 19.2, 24.7), 5.0, 6.6, 1.02), t, kaiphas=2.3)
+        if aL2 > 0:
+            sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
+            L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 31.9, 36.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
+        hell_ = Wt.bild(cam, t, dk=dk, vk=vk, sold=hell)
+        if hell > 0 and ta > 60: hell_(max(dk, hell)); R.draw(self.m_rm, emis=hell, alpha=min(1.0, hell))
+        hell_(dk)
         a = pulse(ta, 16.4, 25.2, 0.8, 0.8); R.line(self.l_kp, BERN, 2.6, a, emis=2.2, depth="vorn", vor=0.02)
         a = max(pulse(ta, 46.5, 53.6, 0.8, 0.6), pulse(ta, 57.0, 64.5, 0.6, 0.8)) * 0.9; R.line(self.l_kp, BERN, 3.0, a, emis=2.2, depth="vorn", vor=0.02)
         a = max(pulse(ta, 43.7, 53.6, 0.8, 0.6), pulse(ta, 61.0, 64.5, 0.5, 0.8)); R.line(self.l_ant, ROT, 2.6, a, emis=2.4, depth="vorn", vor=0.01)
-        hin = ease(ramp(ta, 49.2, 50.7)); rueck = ease(ramp(ta, 51.9, 53.0)); a = pulse(ta, 47.2, 53.6, 0.4, 0.5); kopf = hin * (1 - rueck)   # "he has to go and collect them" 49,1-50,6 · "he hands them back" 52,0-52,9
-        R.line(self.l_weg, BERN, 2.0, a * 0.45, emis=1.6, depth="vorn", vor=0.01); R.line(self.l_weg, BERN, 4.0, a, emis=2.4, to=kopf, depth="vorn", vor=0.012)
+        # Das Gewand (Bernstein-Marke) liegt in der Festung; "he has to go and collect them" 49,1-50,6: es wandert zu ihm und bleibt;
+        # "he hands them back" 52,0-52,9: es wandert zurueck in die Festung und ist wieder unter Verschluss (Umriss blitzt rot).
+        a = pulse(ta, 43.9, 53.6, 0.5, 0.5); self.gw = None
         if a > 0:
-            q = self.wegp[int(round(kopf * (len(self.wegp) - 1)))]; R.draw(R.instances(self.m_pk, np.array([[q[0], q[1], q[2] + 0.5, 5.0, 1, 1, 1]], np.float32)), emis=a)
+            u = 1.0 - ease(ramp(ta, 49.2, 50.6)) + ease(ramp(ta, 52.0, 52.9)); R.line(self.l_weg, BERN, 2.2, a * 0.6, emis=1.6, depth="vorn", vor=0.01)
+            q = self.wegp[int(round(u * (len(self.wegp) - 1)))]; self.gw = (q[0], q[1], q[2] + 3.0); Wt.marke((q[0], q[1], q[2] + 0.5), 6.0, (1.0, 0.72, 0.27), emis=a)
+        a = pulse(ta, 52.8, 53.6, 0.15, 0.5); R.line(self.l_ant, ROT, 5.0, a, emis=3.0, depth="vorn", vor=0.01)
         a = ramp(ta, 80.0, 81.2); R.line(self.l_ring, ROT, 3.0, a * 0.9, emis=2.4, depth="vorn", vor=0.01)
         # dreimal Rom: "Rome takes the taxes" 57,2 · "Rome decides who gets to be high priest" 58,7 · "and Rome decides when he's allowed to get dressed" 61,1
         a = pulse(ta, 57.2, 64.6, 0.3, 0.8)
@@ -182,22 +143,24 @@ class Szene:
         R.line(self.l_kleid, ROT, 3.0, pulse(ta, 61.1, 64.6, 0.3, 0.8), emis=2.4, to=ramp(ta, 61.3, 62.4), depth="vorn", vor=0.01)
         a = ramp(ta, 74.5, 76.0) * (1 - ramp(ta, 79.7, 80.5))
         if a > 0: hell_(1.0); R.draw(self.m_li, emis=a)
-        hell_(dk); ar = np.array(self.altar); ra = 0.42 * float(np.clip((np.linalg.norm(cam.eye - ar) - 140) / 120, 0, 1))      # Rauch zuletzt (durchscheinend)
-        if ra > 0: m = R.instances(self.m_rk, self.rauch(t)); R.draw(m, depth_only=True); R.ctx.depth_func = "<="; R.draw(m, alpha=ra); R.ctx.depth_func = "<"
+        hell_(dk); Wt.schluss(cam, t)
 
         o = Overlay(cam); G = S.G; hz = lambda p, dz=0: (p[0], p[1], float(G.h(p[0], p[1])) + dz)
         o.text((96, 930), "JERUSALEM", "Inter-Bold.otf", 44, TEXT, pulse(ta, 0.9, 6.2, 0.6, 0.5), "l", 6.0)
         o.text((98, 986), "MONDAY MORNING  ·  PASSOVER WEEK, AROUND AD 30", "Inter-Medium.otf", 20, TEXT, pulse(ta, 1.3, 6.2, 0.6, 0.5), "l", 2.0)
         o.tag((15, 0, 100), "THE TEMPLE", pulse(ta, 1.8, 6.2, 0.5, 0.5), dx=-90, dy=-110, size=26)
         kk = (kp[0], kp[1], kp[2] + 2.0)
-        KG.schild(o, kk, "CAIAPHAS", pulse(ta, 19.5, 25.0, 0.4, 0.6), dx=110, dy=-150, size=36, fill=AMBER, sub="high priest" if ta >= 21.0 else None, dot=False)
-        KG.schild(o, self.sold_lab, "ROMAN SOLDIERS", pulse(ta, 31.7, 35.8, 0.4, 0.5), dx=-200, dy=150, size=30, fill=RED, sub="armed, on the colonnade roofs" if ta >= 33.2 else None)
-        o.picture("gewand", ta, 39.4, 46.6, where="l", width=430, y=120, caption="THE VESTMENTS  ·  AI ILLUSTRATION")
+        if L1 is not None: KG.lupe(o, L1, (1500, 610), 185, o.cam.px(kk), aL1, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u")
+        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "armed, on the colonnade roofs" if ta >= 33.2 else None, seite="u")
+        a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 912, 700, 1024), 0.85 * a); o.text((96, 928), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
+        o.text((98, 978), "worn only at the great festivals", "Inter-Medium.otf", 21, TEXT, a, "l", 0.8, shadow=False)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", pulse(ta, 44.5, 53.6, 0.4, 0.5), dx=-110, dy=-70, size=30, fill=RED, sub="Roman garrison")
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 46.8, 53.6, 0.4, 0.5), dx=120, dy=-50, size=24, fill=AMBER, dot=False)
-        m = self.wegp[int(len(self.wegp) * 0.5)]
-        KG.schild(o, tuple(m), "7 DAYS BEFORE EACH FESTIVAL", pulse(ta, 47.3, 53.6, 0.4, 0.5), dx=-120, dy=150, size=26, fill=AMBER,
-                  sub="he hands them back" if ta >= 51.9 else ("he has to collect them" if ta >= 49.1 else None), dot=False)
+        if self.gw is not None:
+            KG.schild(o, self.gw, "THE VESTMENTS", pulse(ta, 44.2, 53.6, 0.4, 0.5), dx=120, dy=(-60 if ta < 49.9 or ta > 52.4 else 90), size=24, fill=AMBER,
+                      sub="under ROMAN LOCK" if (ta < 49.2 or ta >= 52.9) else None, subfill=RED, dot=False)
+        a = pulse(ta, 47.3, 53.6, 0.4, 0.5); o.plate((70, 892, 760, 1024), 0.85 * a); o.text((96, 908), "7 DAYS BEFORE EACH FESTIVAL", "Inter-Bold.otf", 32, AMBER, a, "l", 1.5, shadow=False)
+        o.text((98, 964), "handed back after the festival" if ta >= 52.0 else ("collected from the fortress" if ta >= 49.1 else ""), "Inter-Medium.otf", 22, TEXT, a, "l", 0.8, shadow=False)
         Pm, u = self.steuer; q = Pm[np.searchsorted(u, 330)]
         KG.schild(o, hz(q, 6), "TAXES", pulse(ta, 57.6, 64.6, 0.25, 0.8), dx=-70, dy=-90, size=30, sub="go to ROME", subfill=RED)
         KG.schild(o, self.pal, "THE OFFICE", pulse(ta, 59.3, 64.6, 0.25, 0.8), dx=70, dy=130, size=30, sub="named by the ROMAN GOVERNOR", subfill=RED)
