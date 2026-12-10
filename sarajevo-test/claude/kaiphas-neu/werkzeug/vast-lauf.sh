@@ -19,9 +19,11 @@ for eintrag in ${SZENEN:?}; do
   for i in $(seq 0 $((N - 1))); do
     read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
     mkdir -p $W/aus/$sz/t$i; echo "file 't$i/$(printf %02d $i).mp4'" >> $W/aus/$sz/liste.txt
-    (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $W/aus/$sz/t$i/$(printf %02d $i).mp4) &
-  done; wait
-  (cd $W/aus/$sz && ffmpeg -nostdin -y -loglevel error -f concat -safe 0 -i liste.txt -c copy $sz.mp4) || { echo "FEHLER $sz"; tail -5 $W/aus/$sz/t0.log; continue; }
+    (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i timeout -s ABRT ${FRIST:-900} python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $W/aus/$sz/t$i/$(printf %02d $i).mp4) &
+  done
+  ( while sleep 20; do echo "lauf $(( $(date +%s) - t )) s: $(for i in $(seq 0 $((N - 1))); do tail -c 300 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -1 | cut -c1-40; done | tr '\n' '|')"; done ) & WD=$!
+  wait $(jobs -p | grep -v $WD); kill $WD
+  (cd $W/aus/$sz && ffmpeg -nostdin -y -loglevel error -f concat -safe 0 -i liste.txt -c copy $sz.mp4) || { echo "FEHLER $sz"; tail -30 $W/aus/$sz/t0.log; (cd $W/erg && cp $W/aus/$sz/t*.log . && git add -A && git commit -q -m "Fehler $sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z); continue; }
   (cd $W/erg && cp $W/aus/$sz/$sz.mp4 . && tail -1 $W/aus/$sz/t0.log > $sz.log && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz nach $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz")
 done
 echo "ALLES nach $(( $(date +%s) - T0 )) s"
