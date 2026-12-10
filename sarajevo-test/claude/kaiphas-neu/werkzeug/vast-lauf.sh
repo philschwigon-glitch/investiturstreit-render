@@ -4,7 +4,7 @@
 # Umgebung: RENDER_DEPLOY_SEED (Vast-Kontovariable), SZENEN ("k01_montag:87.4 k02_x:120.0" = Name:Dauer in s), TEILE (Vorgabe 8), ZIEL, SCALE.
 set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $W; T0=$(date +%s)
 B=claude/sarajevo-1914-video-nxtfnk; P=sarajevo-test/claude/kaiphas-neu; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-kaiphas}
-apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter > $W/apt.log 2>&1; echo "apt rc $?"
+apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter fonts-dejavu-core > $W/apt.log 2>&1; echo "apt rc $?"
 pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography > $W/pip.log 2>&1; echo "pip rc $?"
 git clone -q --depth 1 --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/bilder $P/werkzeug) || { echo "FEHLER Klon"; exit 1; }
 echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc)"

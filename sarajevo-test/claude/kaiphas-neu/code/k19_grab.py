@@ -205,6 +205,8 @@ class Szene:
         hell(f); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c)
         if lupe:                                                                                           # in der Lupe: Figuren statt Kloetze, am selben Ort
             for j, q in enumerate(k.sp_ziel): R.draw(k.m_sp[j], M=innen.place(q[0], q[1], q[2], k.sp_blick))
+            for q in k.sold[self.rest]: R.draw(self.m_sold, M=innen.place(q[0], q[1], q[2], math.atan2(GY - q[1], GX - q[0])))
+            R.draw(self.m_cent18, M=innen.place(*self.cp, self.c_ang))
         else:
             k.p_g.draw(k.sp_ziel, 1.1 * weg, k.sp_c); k.p_s.draw(k.sold[self.rest], 1.12 * weg, K17.ROT_K, emis=1.0)
             if weg >= 1.0: R.draw(self.m_cent18, M=innen.place(*self.cp, self.c_ang))
@@ -303,7 +305,7 @@ class Szene:
             R.draw(self.gr.m_bau)
             fl = [(a[2], a[3], a[4], 0.40) for a in A if a[0] == "g" or a[1] is not self.m_bahre]
             if tagl > 0.05 and fl: innen.schatten(R, cam, fl, 0.42 * tagl)
-        self.golgatha(ta, hell, 1.0, lupe=cam is None)
+        self.golgatha(ta, hell, 1.0, lupe=cam is None or float(np.linalg.norm(cam.eye - np.array([*self.J0, self.h(*self.J0)]))) < 105.0)
         hell(heller / max(1.0, f * 0.75))
         if nah:
             for (art, m, x, y, z, a, s, steht) in A:
