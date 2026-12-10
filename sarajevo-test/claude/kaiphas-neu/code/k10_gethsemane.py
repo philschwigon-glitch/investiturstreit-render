@@ -18,7 +18,7 @@ BERN = (1.0, 0.72, 0.27); FEUER = (1.0, 0.60, 0.20); BLASS = (0.96, 0.90, 0.80)
 NACHT = 0.66                # heller als k07 (Rueckmeldung: Nacht muss lesbar bleiben) – Mondlicht
 PAL = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]
 JC = (0.80, 0.74, 0.62)     # Jesus' Gewand (wie KG.jesus_figur)
-HELL, HELL_L = 1.8, 1.7   # Aufhellung des Nachtbilds (Hauptbild, Lupe)
+HELL, HELL_L = 1.8, 2.0   # Aufhellung des Nachtbilds (Hauptbild, Lupe)
 NT = 26                     # Fackeln (Zahl frei: Mk 14,43 "eine Schar mit Schwertern und Stangen")
 
 def _lin(ta, keys):
@@ -41,7 +41,7 @@ def _baeume():
     for i in range(len(ux)):
         if (ux[i] > 12 and uy[i] > 4) or (ux[i] < -22 and abs(uy[i]) < 5): continue
         if all((ux[i] - ux[j]) ** 2 + (uy[i] - uy[j]) ** 2 > 49 for j in keep): keep.append(i)
-    return np.stack([ux[keep][:n], uy[keep][:n]], 1)
+    ux, uy = ux[keep][:n], uy[keep][:n]; rad = r.uniform(3.0, 4.4, len(ux)); return np.stack([ux, uy, rad], 1)
 
 def junger(i, **kw):
     c = PAL[i % 6]; return KG.gewandfigur(1.64 + 0.025 * (i % 4), c, kopf=(0.86, 0.82, 0.74) if i % 2 else None, bart=(0.22, 0.17, 0.13), **kw)
@@ -71,7 +71,7 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G; T = Wt.T
         self.gh = lambda x, y: float(G.h(x, y))
-        self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); B = _baeume(); self.B = B
+        self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); self.B3 = _baeume(); B = self.B3[:, :2]; self.B = B; self._lb = {}
         # freier Platz fuer die Gruppe (moeglichst weit von Staemmen), tief im Hain
         best = None
         for ux in np.arange(2.0, 11.01, 0.5):
@@ -114,7 +114,7 @@ class Szene:
         Lf = np.column_stack([Lf, G.h(Lf[:, 0], Lf[:, 1]) + 3.0]); self.l_flucht = R.lines(Lf); self.fl = Lf; self.fl_ende = tuple(Lf[-1]); self.fl_kamm = (560.0, 175.0, self.gh(560, 175) + 8)
         self.l_gj = R.lines(KG.bogen((*self.je, self.gh(*self.je) + 1.5), (*self.js, self.gh(*self.js) + 1.5), 3.0, 24))
         # Marken
-        self.p_bl = KG.Punkte(Wt, 13); self.p_fk = KG.Punkte(Wt, NT + 2, emi=4.0); self.p_x = KG.Punkte(Wt, 4)
+        self.p_bl = KG.Punkte(Wt, 13); self.p_fk = KG.Punkte(Wt, NT + 2, emi=4.0); self.p_x = KG.Punkte(Wt, 4); self.p_sp = KG.Punkte(Wt, 80)
         self.tor = (209.6, -6.5, HOF + 3.0); self.tal = (300.0, 80.0, self.gh(300, 80) + 4); self.hain = (*stadt.GETHSEMANE, self.gh(*stadt.GETHSEMANE) + 9)
         # Figuren
         self.g_j = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph)); self.m_jknie = R.mesh(jesus_knie(0.30, 0.55)); self.m_jlieg = R.mesh(jesus_knie(1.22, 0.25, reach=((0.78, 0.17, 0.10), (0.78, -0.17, 0.10))))
@@ -130,7 +130,7 @@ class Szene:
         # Flucht: Richtungen im Gartenrahmen (nach Osten/Norden/Sueden – weg von der Pforte), Reichweite, Verloeschen
         r = np.random.default_rng(12); self.fw = Rg.a + np.linspace(-1.75, 1.75, 11)[r.permutation(11)]; self.fr = r.uniform(75, 135, 11); self.ft0 = 813.4 + 0.13 * np.arange(11); self.ftd = 828.7 + 0.19 * r.permutation(11)
         self.tj = r.uniform(-0.8, 0.8, NT); self.tph = r.uniform(0, 6.28, NT)
-        self.wd = _ang(self.jw, ein); self.ring0 = self.wd; self.lupencam(800.0); az = math.radians(self._laz['C']); self.ring0 = math.atan2(math.cos(az), math.sin(az))   # Ring bleibt zur Lupenkamera hin offen
+        self.wd = _ang(self.jw, ein); self.ring0 = self.wd; az = math.radians(90.0 - math.degrees(self.wd) + 62); self._auge = None; self._warm = 0.0; self.ring0 = math.atan2(math.cos(az), math.sin(az))   # Ring bleibt zur Lupenkamera hin offen
         self.hinten = np.array([P2(self.jw_l[0] + 2.2 + 1.3 * (i % 3), self.jw_l[1] + (i - 5) * 1.05) for i in range(11)])
         self._x = 0                                                                             # Richtung Gruppe -> Pforte (Westen)
 
@@ -214,37 +214,58 @@ class Szene:
 
     # ------------------------------------------------------------------ Figuren zeichnen (Hauptbild nah und Lupe)
     def figuren(self, ta, hell, f=1.0, wachen=True):
-        R = self.R; hell(f)
+        R = self.R; hell(f); w = self._warm; gl = (0.20 * w, 0.10 * w, 0.025 * w); au = self._auge                 # Fackelschein: warm auf den Figuren (nur Lupe)
+        nahe = lambda x, y: au is not None and math.hypot(x - au[0], y - au[1]) < 1.9                             # niemand steht der Lupenkamera vor der Linse
         jx, jy, jz, ja, art, st = self.jesus(ta)
-        if art in ("steh", "geh"): self.g_j.draw(jx, jy, jz, ja, st, stehend=(art == "steh"))
-        else: R.draw({"knie": self.m_jknie, "lieg": self.m_jlieg, "arm": self.m_jarm, "bind": self.m_jbind}[art], M=innen.place(jx, jy, jz, ja))
+        if art in ("steh", "geh"): self.g_j.draw(jx, jy, jz, ja, st, stehend=(art == "steh"), glow=gl)
+        else: R.draw({"knie": self.m_jknie, "lieg": self.m_jlieg, "arm": self.m_jarm, "bind": self.m_jbind}[art], M=innen.place(jx, jy, jz, ja), glow=gl)
         pt = self.petrus(ta)
         for i, (art, x, y, z, a, st, v) in enumerate(self.junger_stand(ta)):
-            if i == 0 and pt is not None: R.draw(pt[4], M=innen.place(*pt[:4])); continue
+            if i == 0 and pt is not None: R.draw(pt[4], M=innen.place(*pt[:4]), glow=gl); continue
+            if nahe(x, y): continue
             if art == "lauf":
-                if st < 60.0: self.g_lauf[i % 3].draw(x, y, z, a, st * 0.55)
-            elif art != "weg": R.draw({"sitz": self.m_sitz, "schlaf": self.m_schlaf, "lieg": self.m_lieg, "steh": self.m_steh}[art][i % 6], M=innen.place(x, y, z, a))
+                if st < 60.0: self.g_lauf[i % 3].draw(x, y, z, a, st * 0.55, glow=gl)
+            elif art != "weg": R.draw({"sitz": self.m_sitz, "schlaf": self.m_schlaf, "lieg": self.m_lieg, "steh": self.m_steh}[art][i % 6], M=innen.place(x, y, z, a), glow=gl)
         ju = self.judas(ta)
-        if ju is not None: self.g_judas.draw(ju[0], ju[1], ju[2], ju[3], ju[5], stehend=not ju[4])
+        if ju is not None: self.g_judas.draw(ju[0], ju[1], ju[2], ju[3], ju[5], stehend=not ju[4], glow=gl)
         if wachen and ta > 771.0:
-            P, A, V, d = self.fackeln(ta); hell(f * 1.15); kx = self.knecht()
+            P, A, V, d = self.fackeln(ta); hell(f * 1.15); kx = self.knecht(); gw = (0.30 * w, 0.15 * w, 0.04 * w)
             for i in range(NT):
-                if V[i] < 0.5: continue
-                if i == 1 and ta > 803.5: R.draw(self.m_knecht if ta < 806.9 else self.m_knecht2, M=innen.place(*kx)); continue
-                R.draw(self.m_wf if i % 3 != 2 else self.m_wk, M=innen.place(P[i, 0], P[i, 1], P[i, 2], A[i]))
+                if V[i] < 0.5 or nahe(P[i, 0], P[i, 1]): continue
+                if i == 1 and ta > 803.5: R.draw(self.m_knecht if ta < 806.9 else self.m_knecht2, M=innen.place(*kx), glow=gw); continue
+                R.draw(self.m_wf if i % 3 != 2 else self.m_wk, M=innen.place(P[i, 0], P[i, 1], P[i, 2], A[i]), glow=gw)
         hell(1.0)
 
     # ------------------------------------------------------------------ Kamera
-    def welt(self, cam, f=1.0):
-        """Die Nachtstadt OHNE Tagesmenge und ohne Pilger auf den Wegen (es ist nach zehn), um f aufgehellt (Mondlicht – das Bild muss lesbar sein)."""
-        R = self.R; Wt = self.W; KG.licht_misch(R, NACHT)
+    def welt(self, cam, f=1.0, lupe=None):
+        """Die Nachtstadt OHNE Tagesmenge und ohne Pilger auf den Wegen (es ist nach zehn), um f aufgehellt (Mondlicht – das Bild muss lesbar sein).
+        lupe = Schluessel: statt des Baum-Netzes der Stadt nur die Oelbaeume des Hains, die NICHT zwischen Kamera und Figuren stehen."""
+        R = self.R; Wt = self.W; S = self.S; KG.licht_misch(R, NACHT)
         for k_ in ("sunCol", "skyCol", "gndCol"): R.env[k_] = tuple(v * f for v in R.env[k_])
-        Wt.e0 = dict(R.env); R.begin(cam, fog=0.00016); self.S.draw(volk=0.0, rauch=0.0, nacht=NACHT); R.draw(self.S.m_sold); return Wt.hell
+        Wt.e0 = dict(R.env); R.begin(cam, fog=0.00016)
+        if lupe is None: S.draw(volk=0.0, rauch=0.0, nacht=NACHT); R.draw(S.m_sold)
+        else:
+            R.draw(S.m_gel); R.stein = 1.0; R.draw(S.m_bau); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
+        return Wt.hell
 
-    def lupenbild(self, cam, ta):
+    def lupenbaeume(self, key, cam):
+        """Oelbaeume des Hains fuer eine Lupe (feste Kamera): alle, deren Krone nicht in der Sichtlinie Auge -> Ziel (und kurz dahinter) haengt."""
+        if key not in self._lb:
+            e = np.array(cam.eye[:2]); z = np.array(cam.target[:2]); d = z - e; L = float(np.hypot(*d)); d /= L; g = Geo(); r = np.random.default_rng(3); n = 0
+            for (ux, uy, rad) in self.B3:
+                x, y = self.Rg.P(ux, uy); v = np.array([x, y]) - e; u = float(np.clip(v @ d, 0.0, L + 3.0)); q = float(np.hypot(*(v - d * u)))
+                if q < rad + 2.2 + 0.15 * u or float(np.hypot(*v)) < rad + 3.5: continue                                                             # Krone ragte ins Bild / ueber die Figuren
+                zz = self.gh(x, y); c = np.array([0.40, 0.46, 0.36]) * (0.85 + 0.25 * r.random()); n += 1
+                stadt.kisten(g, x, y, 0.55, 0.45, r.uniform(0, 3), zz - 1, zz + 1.6, (0.30, 0.25, 0.20)); stadt.kisten(g, x + 0.2, y - 0.15, 0.4, 0.5, r.uniform(0, 3), zz + 1.2, zz + 2.6, (0.33, 0.27, 0.21))
+                stadt.kugeln(g, np.array([x, x + 1.4, x - 1.2]), np.array([y, y + 0.8, y - 1.0]), np.array([zz + 3.6, zz + 3.0, zz + 3.2]), np.array([rad, rad * 0.6, rad * 0.55]), np.array([rad * 0.55, rad * 0.4, rad * 0.4]), np.tile(c, (3, 1)).astype(np.float32))
+            self._lb[key] = self.R.mesh(g)
+        return self._lb[key]
+
+    def lupenbild(self, Lp, ta):
         from PIL import Image
-        hell = self.welt(cam, HELL_L); self.figuren(ta, hell, 1.75); self.lichter(ta, cam, nah=True)
-        a = self.R.end(None, bloom=0.3, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
+        cam = Lp[1]; self._auge = np.array(cam.eye[:2]); self._warm = ramp(ta, 794.5, 798.0)
+        hell = self.welt(cam, HELL_L, lupe=Lp[5]); self.figuren(ta, hell, 2.0); self.lichter(ta, cam, nah=True); self._auge = None; self._warm = 0.0
+        a = self.R.end(None, bloom=0.4, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
     def kamera(self, ta):
@@ -275,30 +296,30 @@ class Szene:
         return best[1]
 
     def lupencam(self, ta):
-        """Welche Lupe laeuft: (alpha, Kamera, Ankerpunkt 3D, Titel, Unterzeile) oder None. Kameras stehen fest (kein Flug durch Baumkronen)."""
-        jx, jy, jz, ja, art, st = self.jesus(ta); az_w = 90.0 - math.degrees(self.wd); P2 = lambda a, b: np.array(self.Rg.P(a, b), float)
-        if not hasattr(self, "_laz"):
-            c, s = math.cos(self.wd), math.sin(self.wd); self._pc = self.jw + np.array([c * 0.5, s * 0.5]); self._pd = self.jw + np.array([c * 2.2 - s * 1.6, s * 2.2 + c * 1.6])
-            self._laz = dict(B=self.frei_az(self.gs, az_w + 50, 13.0), C=self.frei_az(self._pc, az_w + 90, 7.4), D=self.frei_az(self._pd, az_w + 90, 6.8))
+        """Welche Lupe laeuft: (alpha, Kamera, Ankerpunkt 3D, Titel, Unterzeile, Schluessel) oder None. Feste, tiefe, nahe Kameras; die Baeume in der
+        Sichtlinie werden in der Lupe weggelassen (lupenbaeume)."""
+        jx, jy, jz, ja, art, st = self.jesus(ta); az_w = 90.0 - math.degrees(self.wd); c, s = math.cos(self.wd), math.sin(self.wd); an = (jx, jy, jz + 1.2)
+        loc = lambda f, l: self.jw + np.array([c * f - s * l, s * f + c * l])                                    # f = Richtung Pforte, l = links davon
         a = pulse(ta, 750.6, 767.6, 0.5, 0.5)
-        if a > 0:                                                                                                # A: er bittet sie zu wachen, geht weiter (auf die Kamera zu), wirft sich nieder; hinten schlafen sie
-            e = P2(21.0, 9.8); z = P2(11.5, 4.6) + (P2(14.0, 5.6) - P2(11.5, 4.6)) * ramp(ta, 753.5, 757.0); d = float(np.hypot(*(z - e)))
-            return a, self.lcam(z, _az(e, z), d, 32.0, 1.45, 0.75), (jx, jy, jz + 1.2), None, None
+        if a > 0:
+            if ta < 753.75 or ta >= 764.7:                                                                       # A1/A3: bei den Elf (wach – spaeter schlafend)
+                z = self.je + (self.gs - self.je) * 0.45; return a, self.lcam(z, _az(self.je, self.gs) + 38, 7.6, 34.0, 1.25, 0.75), an, None, None, "A1"
+            return a, self.lcam(self.js, _az(self.js, self.gs) + 30, 5.8 - 0.5 * ramp(ta, 753.8, 763.0), 34.0, 0.95, 0.55), an, None, None, "A2"   # A2: das Gebet, von der Seite; hinten die Schlafenden
         a = pulse(ta, 790.0, 796.8, 0.5, 0.35)
-        if a > 0: return a, self.lcam(self.gs, self._laz["B"], 13.0 - ramp(ta, 790, 796.8), 34.0), (jx, jy, jz + 1.2), None, None
+        if a > 0: return a, self.lcam(self.gs, az_w + 40, 9.5 - 0.8 * ramp(ta, 790, 796.8), 34.0, 1.3, 0.8), an, None, None, "B"
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
-        if a > 0: return a, self.lcam(self._pc, self._laz["C"], 6.8 - 0.8 * ramp(ta, 796.9, 804.5), 30.0), (jx, jy, jz + 1.2), "JUDAS" if ta > 799.9 else None, "one of the twelve"     # C: das Zeichen
+        if a > 0: return a, self.lcam(loc(0.32, 0.0), az_w + 62, 4.9 - 0.5 * ramp(ta, 796.9, 804.5), 30.0, 1.3, 1.0), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.2, 0.3, 0.3)
-        if a > 0: return a, self.lcam(self._pd, self._laz["D"], 6.8, 30.0), (self._pd[0], self._pd[1], jz + 1.2), None, None                              # D: das Schwert
+        if a > 0: p = loc(2.45, 1.65); return a, self.lcam(p, az_w + 90, 5.0, 30.0, 1.3, 1.05), (p[0], p[1], jz + 1.2), None, None, "D"                 # D: das Schwert
         a = ramp(ta, 832.4, 832.9)
-        if a > 0: return a, self.lcam(self._pc, self._laz["C"], 7.4 - 0.5 * ramp(ta, 832.4, 835.8), 32.0), (jx, jy, jz + 1.2), None, None
+        if a > 0: return a, self.lcam(loc(0.32, 0.0), az_w + 62, 5.6 - 0.4 * ramp(ta, 832.4, 835.8), 32.0, 1.3, 1.0), an, None, None, "C"
         return None
 
     # ------------------------------------------------------------------ Bild
     def frame(self, t):
         R = self.R; Wt = self.W; ta = A0 + t; cam = self.kamera(ta); kw = dict(nacht=NACHT, volk=False, kaiphas=False)
         Lp = self.lupencam(ta); L = None
-        if Lp is not None: L = self.lupenbild(Lp[1], ta)
+        if Lp is not None: L = self.lupenbild(Lp, ta)
         hell = self.welt(cam, HELL)
         nah = cam.dist < 240
         if nah and ta > 743.0: self.figuren(ta, hell, 1.2)
@@ -368,7 +389,13 @@ class Szene:
         else:
             Pb = [(jx, jy, jz + hz + (0.0 if art in ("steh", "geh", "arm", "bind") else -1.0))]; Gb = [gro * (1.0 + 0.25 * ramp(ta, 831.8, 832.6))]; bl = 1.0 if ta < 832 else 1.0
             for i, (art_, x, y, z, a, st_, v) in enumerate(self.junger_stand(ta)):
-                tief = 1.0 if art_ in ("sitz", "schlaf", "lieg") else 0.0; Pb.append((x, y, z + hz - 0.9 * tief)); Gb.append(gro * (0.72 if ta > 813.4 else 0.55) * v * (0.75 if art_ in ("schlaf", "lieg") else 1.0))
+                tief = 1.0 if art_ in ("sitz", "schlaf", "lieg") else 0.0; Pb.append((x, y, z + hz - 0.9 * tief)); Gb.append(gro * (0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (0.75 if art_ in ("schlaf", "lieg") else 1.0))
+            if ta > 813.4 and not nah:                                                                         # kurze Spuren hinter den Fliehenden
+                Sp = []; Sg = []
+                for k in range(1, 7):
+                    for (art_, x, y, z, a, st_, v) in self.junger_stand(ta - 0.22 * k):
+                        if art_ == "lauf": Sp.append((x, y, z + hz)); Sg.append(gro * 0.5 * (1 - k / 7.5) * float(1.0 - ramp(ta, 828.2, 829.0)))
+                if Sp: self.p_sp.draw(np.array(Sp), np.array(Sg), KG.BLAU, emis=0.35)
             if nah: Gb = [g_ * 0.0 for g_ in Gb]                                                                 # in der Lupe sprechen die Figuren selbst
             self.p_bl.draw(np.array(Pb), np.array(Gb), KG.BLAU, emis=0.6)
         if ta > 771.0:

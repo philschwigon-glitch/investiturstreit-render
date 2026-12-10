@@ -17,7 +17,7 @@ A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
 T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
-SAZ = float(os.environ.get("SAZ", 60))
+SAZ = float(os.environ.get("SAZ", 22))
 LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
 
 def _ausruf(d, P, linie, s):
@@ -140,7 +140,7 @@ class Szene:
         d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); dw = np.abs((w_ - self.az_j + 180) % 360 - 180); far = np.hypot(d_[:, 0], d_[:, 1])
         self.sold_k = int(np.argmin(dw + np.where(far > 110, 0, 99))); sd = S.sold[self.sold_k]; self.sold_lab = (float(sd[0]), float(sd[1]), float(sd[2]) + 2.0)
         k2 = lambda q, z: np.array([q[0], q[1], z]); kq = np.array(kp[:2])
-        so = np.array([-dj[1], dj[0]]); eyeV = k2(kq - dj * 42 + so * 48, kp[2] + 27.0); self.KV1 = von(eyeV, k2(kq + dj * 45, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
+        so = np.array([-dj[1], dj[0]]); eyeV = k2(kq - dj * 30 + so * 34, kp[2] + 36.0); self.KV1 = von(eyeV, k2(kq + dj * 45, HOF + 2.0)); self.KV2 = von(eyeV + (0, 0, 4.0), 0.55 * k2(kq + dj * 45, HOF + 2.0) + 0.45 * np.array(self.sold_lab))
         self.KE = (kp[0], kp[1], kp[2] + 1.25, 6.8, Wt.kp_az - 28 + 360, 6.0, 38.0)                                              # Schlusskamera = Anfang von k07 (mit dem Hauptfaden abgestimmt)
         a_ = math.radians(Wt.kp_az); self.vorn = Wt.menge_um((kp[0] + 14 * math.sin(a_), kp[1] + 14 * math.cos(a_)), r_nah=24.0, r_frei=0.0, blick=Wt.jp, n_max=150)
         self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36)
@@ -280,15 +280,21 @@ class Szene:
         F = self.F; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2); m = F(146.5, 50.6, 1.0)
         keys = [(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
                 (468.4, (30, -170, 40, 360, 222, 34, 36)), (471.3, (*S1, 85, 185, 32, 36)), (483.0, (*F(151.5, 50.0, 1.0), 84, 181, 32, 36)), (494.1, (*m, 88, 177, 32, 36)),
-                (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5),
-                (504.6, self.KV1), (507.4, self.KV1), (512.2, self.KV2),             # hinter Kaiphas an der Treppenecke: sein Blick zu Jesus, dann hinauf zu den Daechern
-                (519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.7, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 115, self.KE[4], 26, 37)), (531.6, self.KE)]  # ueber die Menge – und ohne Schnitt zurueck zu Kaiphas an die Treppenkante
-        K = []; az = None
-        for t_, v in keys:
-            v = list(v)
-            if az is not None: v[4] = az + ((v[4] - az + 180) % 360 - 180)
-            az = v[4]; K.append((t_, tuple(v)))
-        return KG.fahrt(K, ta)
+                (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)]
+        kv = list(self.KV1); kv[3] *= 0.93
+        k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.9, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 62, self.KE[4], 36, 37)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        def stetig(keys, az=None):
+            K = []
+            for t_, v in keys:
+                v = list(v)
+                if az is not None: v[4] = az + ((v[4] - az + 180) % 360 - 180)
+                az = v[4]; K.append((t_, tuple(v)))
+            return K
+        if ta < 500.8: return KG.fahrt(stetig(keys), ta)
+        if ta < 519.5: return campath(stetig(k2_), ta)
+        return KG.fahrt(stetig(k3), ta)
+
 
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
