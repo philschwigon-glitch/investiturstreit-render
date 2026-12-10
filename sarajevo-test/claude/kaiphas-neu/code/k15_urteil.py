@@ -206,6 +206,14 @@ class Szene:
             if all(np.hypot(*(p - q)) > 0.75 for q in P[-60:]): P.append(p)
         self.volk = np.array([(p[0], p[1], self.zp + 0.03) for p in P]); pal = np.array([(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)])
         self.volk_c = pal[r.integers(0, 6, len(P))] * r.uniform(0.85, 1.1, (len(P), 1)); self.volk_g = r.uniform(1.0, 1.16, len(P))
+        # dieselben Leute als Figuren (wenn die Kamera nah ist): je Farbe Mann/Frau als Exemplar-Netz, Blick zur Terrasse; Orte/Farben = die Kloetze
+        vi = np.argmin(np.linalg.norm(self.volk_c[:, None] / np.linalg.norm(self.volk_c, axis=1)[:, None, None] - (pal / np.linalg.norm(pal, axis=1)[:, None])[None], axis=2), axis=1)
+        ton = np.clip(self.volk_c.sum(1) / pal[vi].sum(1), 0.85, 1.1); art = vi * 2 + (np.arange(len(P)) % 3 == 0); self.vf = []
+        for k in range(12):
+            ix = np.where(art == k)[0]
+            if not len(ix): continue
+            g = Geo(); innen.put(g, KG.pilger_figur(k // 2, frau=bool(k % 2), turn=(0.25, -0.2, 0.0, 0.3, -0.3, 0.1)[k // 2] * (1 - 2 * (k % 2)), nod=-0.04), 0, 0, 0, math.pi)
+            I = np.concatenate([self.volk[ix], (self.volk_g[ix] / 1.1)[:, None], np.repeat(ton[ix][:, None], 3, 1)], 1).astype(np.float32); self.vf.append((R.mesh(g, instances=I), ix, I))
 
     def _kulisse(self):
         R = self.R; x1 = self.x1; yT = self.yT; zt = self.zt + 0.04; zp = self.zp + 0.03; g = Geo()
@@ -294,11 +302,23 @@ class Szene:
     def welt(self, cam, ta, t, **kw):
         return self.W.bild(cam, t, sonne=sonne(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
 
-    def volk_zeichnen(self, ta):
-        n = len(self.volk) if ta < 1195 else 140; self.p_v.draw(self.volk[:n], self.volk_g[:n], self.volk_c[:n], emis=1.0)
+    def volk_nah(self, ta, cam):
+        """0 = Kloetze (Anfang wie k14-Ende, Schluss wie k16-Anfang, und in der Ferne), 1 = Figuren (Kamera naeher als ~120 m). Weich, >= 1 s."""
+        d = float(np.linalg.norm(np.asarray(cam.eye, float) - np.array([self.kspot[0] + 14.0, self.yT, self.zp])))
+        return float(ease(ramp(ta, A0 + 0.35, A0 + 1.75)) * (1.0 - ease(ramp(d, 95.0, 240.0))) * (1.0 - ramp(ta, A1 - 1.6, A1 - 0.5)))
+
+    def volk_zeichnen(self, ta, cam, hell):
+        n = len(self.volk) if ta < 1195 else 140; a = self.volk_nah(ta, cam)
+        if a < 0.996: self.p_v.draw(self.volk[:n], self.volk_g[:n] * (1.0 - a), self.volk_c[:n], emis=1.0)
+        if a > 0.004:
+            hell(1.0 + 0.18 * a)
+            for (m, ix, I) in self.vf:
+                J = I[ix < n].copy(); J[:, 3] *= a
+                if len(J): self.R.draw(self.R.instances(m, J))
+            hell(1.0)
 
     def bild_haupt(self, cam, ta, t):
-        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.1, cam); self.volk_zeichnen(ta)
+        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.1, cam); self.volk_zeichnen(ta, cam, hell)
         x, y, z, w, st, steht, verst, i = self.gef(ta)
         al = 0.75 * (1.0 - ramp(ta, 1181.0, 1184.0)) + 0.5 * ramp(ta, 1215.5, 1217.0)                       # die Linie, die die Anklaeger nicht ueberschreiten (k13)
         if al > 0: R.line(self.l_lin, BERN, 3.0, al, emis=1.3, dash=0.0, depth="vorn", vor=0.02)

@@ -155,6 +155,18 @@ class Szene:
             gr = (0.13 + 0.30 * u ** 0.8)[:, None] * np.array([1.0, 0.96, 0.92])[None]
             hell(1.0); m = R.instances(Wt.m_rk, np.concatenate([np.stack([x, y, z, rad], 1), gr], 1).astype(np.float32)); R.draw(m, depth_only=True); R.ctx.depth_func = "<="; R.draw(m, alpha=0.78 * q); R.ctx.depth_func = "<"
 
+    def kaiphas_bild(self, t, ta):
+        """Lupenbild: Kaiphas von vorn (Kamera 25 Grad neben seiner Blickrichtung, 7,5 m – weiter seitlich steckt sie in einer Mauer).
+        Absetzung 1575,4–1576,5: Ueberblendung von der Figur mit Kopfbund und Schaerpe zur selben Figur ohne beides, Kopf gesenkt (Sinnbild)."""
+        Wt = self.W; R = self.R
+        if not hasattr(self, "_kf"):
+            self._kf = (R.mesh(KG.kaiphas_figur(nod=-0.05)), R.mesh(KG.kaiphas_figur(nod=0.24, kopf=None, guertel=None, schaerpe=False, saum=None)))
+        cam = KG.lupencam(Wt.kp, Wt.kp_az + 180 + 25, 9.0, 7.5, 1.02); M = Wt.kp_M(); u = ease(ramp(ta, 1575.4, 1576.5)); B = []
+        for i in ((0,) if u <= 0 else ((1,) if u >= 1 else (0, 1))):
+            def extra(hell, i=i): self.tempel(ta, hell, 1.0); hell(1.6); R.draw(self._kf[i], M=M); hell(1.0)
+            B.append(Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False))
+        return B[0] if len(B) == 1 else Image.blend(B[0], B[1], u)
+
     # --------------------------------------------------------------------------------------------------- Legionen
     def legionen_bau(self):
         G = self.G; self.leg = []; nk = 10; off = np.array([(i * 13.0, (j - 1.5) * 13.0) for i in range(6) for j in range(4)])
@@ -376,9 +388,7 @@ class Szene:
         else:
             leer = ramp(ta, 1577.8, 1579.6); aL = pulse(ta, 1574.6, 1577.9, 0.6, 0.5)
             if aL > 0:
-                def extra(hell): self.tempel(ta, hell, 1.0)
-                Wt.kp_kopf = (-0.05 + 0.22 * ramp(ta, 1575.4, 1576.3), 0.0)                 # der Kopf sinkt
-                L1 = Wt.kaiphas_lupe(t, extra=extra, sonne=SONNE)
+                L1 = self.kaiphas_bild(t, ta)
             dk = 1.0 - 0.30 * ramp(ta, 1584.0, 1586.0) + 0.12 * ramp(ta, 1589.0, 1593.0)
             hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1579.4, 1587.0, 2.5, 2.5), sonne=SONNE, kaiphas=ta < 1577.9, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1577.8, 1579.2), ohne_klotz=ta >= 1578.6)
             self.tempel(ta, hell, dk)
@@ -391,7 +401,7 @@ class Szene:
             # Kaiphas verliert das Amt (36/37)
             if L1 is not None:
                 g_ = ramp(ta, 1575.5, 1576.5)
-                if g_ > 0: L1 = Image.blend(L1, L1.convert("L").convert("RGB").point(lambda v_: int(v_ * 0.8)), 0.85 * g_)
+                if g_ > 0: L1 = Image.blend(L1, L1.convert("L").convert("RGB").point(lambda v_: int(v_ * 0.9)), 0.45 * g_)
                 q = cam.px((kp[0], kp[1], kp[2] + 2.0)); aL = pulse(ta, 1574.6, 1577.9, 0.6, 0.5)
                 KG.lupe(o, L1, (1420, 560), 200, q, 1.0, AMBER if g_ < 0.5 else (150, 150, 150), "CAIAPHAS", "removed from office" if ta >= 1575.3 else "high priest", seite="u", ein=aL)
             a = pulse(ta, 1574.5, 1577.8, 0.4, 0.4); KG.tafel(o, "AD %d" % int(self.jahr(ta)) if self.jahr(ta) < 36.4 else "AD 36/37", "Caiaphas loses his office", a, gross=44, breite=470); KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 18.95", a)
