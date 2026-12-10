@@ -210,7 +210,7 @@ class Szene:
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
         if a > 0:
-            R.line(self.l_inn, BERN, 3.2, a, emis=2.2, frm=1 - min(1.0, u / 0.35), depth=False); R.line(self.l_aus, BERN, 3.2, a, emis=2.2, frm=1 - max(0.0, (u - 0.35) / 0.65), depth="vorn", vor=0.02)
+            R.line(self.l_inn, BERN, 3.2, a, emis=2.2, frm=1 - min(1.0, u / 0.35), depth=False); R.line(self.l_aus, BERN, 3.2, a, emis=2.2, frm=1 - max(0.0, (u - 0.35) / 0.65), depth=False)
         a = pulse(ta, 460.2, 465.2, 0.3, 0.6)                                 # "... take their cut" (463): die Boegen sind bei 462,9 angekommen
         if a > 0:
             to = ramp(ta, 460.3, 462.9); P = []
@@ -225,7 +225,7 @@ class Szene:
 
         o = Overlay(cam)
         o.tag(np.array(Wt.altar) + (0, 0, 3), "THE ALTAR", pulse(ta, 454.5, 459.6, 0.4, 0.6), dx=70, dy=-90, size=26)
-        KG.schild(o, F(150, 44, 4), "THE STALLS", pulse(ta, 456.2, 465.0, 0.35, 0.6), dx=-90, dy=70 if ta < 461 else 150, size=30, fill=AMBER, sub="where every sacrifice starts" if ta < 460.0 else None)
+        KG.schild(o, F(150, 44, 4), "THE STALLS", pulse(ta, 456.2, 465.0, 0.35, 0.6), dx=-90, dy=70 if ta < 461 else 150, size=30, fill=AMBER)
         KG.schild(o, self.haus[0], "THE HIGH-PRIESTLY FAMILIES", pulse(ta, 462.6, 465.2, 0.3, 0.5), dx=-60, dy=-110, size=28, fill=AMBER, sub="their houses in the Upper City")
         j = self.jesus(ta); jp = (j[0], j[1], HOF + 2.2)
         KG.schild(o, jp, "JESUS", pulse(ta, 465.5, 471.6, 0.4, 0.5), dx=90, dy=-90, size=30, fill=KG.BLAU_T, sub="and the twelve", dot=False)
