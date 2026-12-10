@@ -160,7 +160,7 @@ class Szene:
         Absetzung 1575,4–1576,5: Ueberblendung von der Figur mit Kopfbund und Schaerpe zur selben Figur ohne beides, Kopf gesenkt (Sinnbild)."""
         Wt = self.W; R = self.R
         if not hasattr(self, "_kf"):
-            self._kf = (R.mesh(KG.kaiphas_figur(nod=-0.05)), R.mesh(KG.kaiphas_figur(nod=0.24, kopf=None, guertel=None, schaerpe=False, saum=None)))
+            self._kf = (R.mesh(KG.kaiphas_figur(nod=-0.05)), R.mesh(KG.kaiphas_figur(nod=0.06, kopf=None, guertel=None, schaerpe=False, saum=None)))
         cam = KG.lupencam(Wt.kp, Wt.kp_az + 180 + 25, 9.0, 7.5, 1.02); M = Wt.kp_M(); u = ease(ramp(ta, 1575.4, 1576.5)); B = []
         for i in ((0,) if u <= 0 else ((1,) if u >= 1 else (0, 1))):
             def extra(hell, i=i): self.tempel(ta, hell, 1.0); hell(1.6); R.draw(self._kf[i], M=M); hell(1.0)

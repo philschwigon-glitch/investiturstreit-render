@@ -355,7 +355,7 @@ class Szene:
         kv = list(self.KV1); kv[3] *= 0.93
         k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
         az_ = math.radians(self.KE[4]); li = (-math.cos(az_), math.sin(az_))     # Schlussanflug: steil von oben in den Gang vor der Treppe, das Ziel erst links neben Kaiphas (Hofseite) – die hohe Mauer des inneren Bezirks bleibt am Rand
-        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.3, (self.kp[0] + 10 * li[0], self.kp[1] + 10 * li[1], self.kp[2] + 2.0, 72, self.KE[4] + 6, 54, 37)), (530.2, (self.kp[0] + 4.5 * li[0], self.kp[1] + 4.5 * li[1], self.kp[2] + 1.5, 17, self.KE[4] + 3, 31, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.3, (self.kp[0] + 7 * li[0], self.kp[1] + 7 * li[1], self.kp[2] + 2.0, 72, self.KE[4] + 6, 54, 37)), (530.2, (self.kp[0] + 4.5 * li[0], self.kp[1] + 4.5 * li[1], self.kp[2] + 1.5, 17, self.KE[4] + 3, 31, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
         def stetig(keys, az=None):
             K = []
             for t_, v in keys:
