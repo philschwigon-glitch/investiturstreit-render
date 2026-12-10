@@ -383,6 +383,9 @@ class Szene:
         R.hide = 0.0; h.setze_blick(blick); h._lf = []; h._tr = self.tv.setze(t)
         volk = self.m.setze(t, cam); h._st = [volk]; e = np.asarray(cam.eye, float); sv = self.sv.setze(t) if ta < 8.0 or e[1] < -200 else []; fest = [h.berg, h.saeulen, h.fest, h.antonia, self.tor] + h.posten; kai = [h.kaiphas[h._k]]
         alle = fest + h.innen_volk + volk + kai + sv + h._tr + h.stadt.schatten + [self.speer_s]
+        if self._wahl(ta) == 6:                                                              # Rueckmeldung 35: Totale - Schatten heller und warm statt blaugrau
+            wa = [float(x) for x in os.environ.get("TOT_AMB", "1.25,1.05,0.80,1.5").split(",")]
+            R.env.update(skyCol=tuple(c * hell * 0.86 * w for c, w in zip(H.TAG["skyCol"], wa[:3])), gndCol=tuple(c * hell * wa[3] for c in H.TAG["gndCol"]))
         R.sonne(alle, (-60, -40, 0), 520.0, size=8192, soft=0.9)
         # Nahe Schattenkarte STETIG gefuehrt (Rueckmeldung 29, M2 c): Mitte vor der Kamera, Radius waechst mit der Hoehe ueber Grund - kein Umschalten
         # zwischen Tal, Hof und Luftbild mehr (das sprang bei 0:18 mitsamt dem Dunst).
@@ -394,7 +397,9 @@ class Szene:
         bl = np.asarray(cam.target, float) - e; bl /= max(np.linalg.norm(bl), 1e-6); gegen = max(0.0, float(bl @ sd)) ** 3
         ende = ease(ramp(ta, 86.94, 87.6)); frei = pulse(ta, 78.82, 80.3, 0.5, 0.9)                                   # "end": kuehl und entsaettigt; "freedom": das Licht bricht durch
         R.look.update(belichtung=0.55 * (1.0 - 0.28 * gegen) * (1.0 + 0.12 * frei), saett=1.0 - 0.6 * ende, kuehl=ende, vol=0.5 + 1.0 * frei)                                # ins Gegenlicht: abblenden statt ueberstrahlen
-        R.begin(cam, fog=mix(0.00028, mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)), tal_w))       # im Tal und in der Hoehe wenig Dunst, stetig ueberblendet
+        dunst = mix(0.00028, mix(0.0011, 0.00028, ramp(e[2], 25.0, 90.0)), tal_w)
+        if self._wahl(ta) == 6: dunst = float(os.environ.get("TOT_FOG", 0.0011))                # Rueckmeldung 35: Totale mit dem Dunst der Testfahrt 2 (golden zur Sonne hin)
+        R.begin(cam, fog=dunst)       # im Tal und in der Hoehe wenig Dunst, stetig ueberblendet
         h.draw(cam, t, blick=blick, glut_kaiphas=gk, glut_posten=gp, glut_antonia=ga * 0.3); R.draw(self.tor)
         for m in sv: R.draw(m, sway=1.0)
         if 49.0 <= ta < 53.55:

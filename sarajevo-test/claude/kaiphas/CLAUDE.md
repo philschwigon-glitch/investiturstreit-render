@@ -50,6 +50,11 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
   Einstellung (`SONNE_AZ` in `c00_hof.py`), in einer Fahrt höchstens 1 °/s Drift; Höhe, Farbe, Stärke, Dunst, Grading bleiben. Menge im
   Gegenlicht, Totale 64–69 s mindestens Dreiviertel-Gegenlicht von links mit langen Schatten. A/B gegen Testfahrt 2 committen.
 - Die Flimmermessung (sieben Stellen, CRF 4, 64er-Referenz) gilt nur am Endstand (Bahn, Menge, Licht), danach erst der Vollrender.
+- Geschichte vor perfekter Kamera (Rückmeldung 35, Projektleitung): einfacher Weg oder harter Schnitt statt aufwendiger Fahrt; keine
+  Einzelmessungen je Stelle mehr, nur EINE Schlussmessung vor dem Vollrender. Ziel: zügig eine runde, gut erzählte Version.
+- Keine leeren Einstellungen (Rückmeldung 35): kahle Mauer, leerer Raum nur mit Handlung (Diener mit Lampe, Rauch, Licht durch die Tür),
+  sonst kürzen. Figuren nah nie frontal und starr: Halbtotale, Silhouette im Gegenlicht, Variation in Haltung und Tempo. Kaiphas ist als
+  Person im Bild, wo der Sprecher ihn nennt. Hof im Gegenlicht bleibt wie 8b53fae; Totale warm wie Testfahrt 2 (Himmel, goldener Dunst).
 - Niemand geht im Gleichschritt (Rückmeldung 31): eigene Schrittlänge und schwankendes Tempo je Mensch, Gewicht aufs Standbein.
 - Kaiphas steht am Südrand im Osten vor der Königlichen Halle. Gelände von Hand nach Grabungswerten (Orientierung: Ritmeyer). Kammer: verdeckter Schnitt durch dunkle Maueröffnung.
 - Das Jerusalem-Modell ist das Herzstück: dort echter Aufwand (Grundriss, Proportionen, Architektur, Belebung, bester Forschungsstand);
@@ -70,7 +75,7 @@ Drittes Erklärvideo des Kanals, Baukasten aus `../ballonflucht-1979/code` über
 Stehen in `UEBERGABE.md` (Abschnitte 1, 2, 5, 7, 8) – dort nachlesen, diese Datei hält nur die Regeln.
 Kurz: Szenen `python3 code/cXX.py still OUT t | sheet OUT t1 … | video [t0 t1]`, Prüfvideo
 `python3 werkzeug/schnittfassung.py RENDERORDNER ausgabe --hoehe 720`. Farben: Rom = Rot, Hervorhebung = Bernstein, Jünger später = blaue Lichter.
-Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 34).
+Annahmen in `quellen/entscheidungen.md`, Rückmeldungen in `quellen/rueckmeldung-N.md` (zuletzt 35).
 
 ## Quellen: Gewichtung (Rückmeldungen 14, 15)
 - Maße und Lage: Josephus, Middot, Ritmeyer (Plan; BAR 15:6, 1989). Befunde in `quellen/faktencheck.md` D–F.
