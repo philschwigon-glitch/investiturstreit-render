@@ -23,7 +23,12 @@ for eintrag in ${SZENEN:?}; do
   done
   ( while sleep 20; do echo "lauf $(( $(date +%s) - t )) s: $(for i in $(seq 0 $((N - 1))); do tail -c 300 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -1 | cut -c1-40; done | tr '\n' '|')"; done ) & WD=$!
   wait $(jobs -p | grep -v $WD); kill $WD
-  (cd $W/aus/$sz && ffmpeg -nostdin -y -loglevel error -f concat -safe 0 -i liste.txt -c copy $sz.mp4) || { echo "FEHLER $sz"; tail -30 $W/aus/$sz/t0.log; (cd $W/erg && cp $W/aus/$sz/t*.log . && git add -A && git commit -q -m "Fehler $sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z); continue; }
-  (cd $W/erg && cp $W/aus/$sz/$sz.mp4 . && tail -1 $W/aus/$sz/t0.log > $sz.log && git add -A && git commit -q -m "$sz" && git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "FERTIG $sz nach $(( $(date +%s) - t )) s, Push ok" || echo "FEHLER Push $sz")
+  echo "gerendert nach $(( $(date +%s) - t )) s: $(cd $W/aus/$sz && du -ch t*/*.mp4 | tail -1)"
+  # jedes Stueck einzeln schieben (GitHub nimmt nichts ueber 100 MB; so sieht man auch, wie weit der Upload ist). Lokal: ffmpeg -f concat -c copy
+  for i in $(seq 0 $((N - 1))); do
+    f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; [ -f $f ] || { echo "FEHLER $sz Stueck $i"; tail -20 $W/aus/$sz/t$i.log; continue; }
+    (cd $W/erg && cp $f $sz.$(printf %02d $i).mp4 && git add -A && git commit -q -m "$sz $i" && timeout 300 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push $sz $i ok ($(stat -c %s $f) B, $(( $(date +%s) - t )) s)" || echo "FEHLER Push $sz $i ($(stat -c %s $f) B)")
+  done
+  echo "FERTIG $sz nach $(( $(date +%s) - t )) s"
 done
 echo "ALLES nach $(( $(date +%s) - T0 )) s"
