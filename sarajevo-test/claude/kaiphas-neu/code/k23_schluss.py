@@ -99,10 +99,10 @@ class Szene:
         if ta < 1744.0:
             K = K_22_23; u = (ta - (A0 + 0.3)) / (1737.6 - A0 - 0.3); g = trap(u); kh = self.kh
             p = np.array([K[0] + (-400 - K[0]) * g, K[1] + (-430 - K[1]) * g, K[2] + (62 - K[2]) * g]); d = math.exp(math.log(K[3]) + (math.log(760.0) - math.log(K[3])) * g)
-            az = K[4] + (228.0 - K[4]) * g; el = K[5] + (10.0 - K[5]) * ease(ramp(ta, 1721.0, 1732.5))
-            v = ease(ramp(ta, 1736.3, 1739.9))                                                        # hinab zum Hof des Hohepriesters
+            az = K[4] + (228.0 - K[4]) * g; el = K[5] + (12.0 - K[5]) * ease(ramp(ta, 1721.0, 1732.5))
+            v = ease(ramp(ta, 1736.0, 1739.9))                                                        # hinab zum Hof des Hohepriesters
             p = p + (np.array([kh[0], kh[1], kh[2] + 1.0]) - p) * v; d = math.exp(math.log(d) + (math.log(105.0) - math.log(d)) * v)
-            return drei.Cam(p, d, az + 5.0 * v, el + 16.0 * v, K[6])
+            return drei.Cam(p, d, az + 5.0 * v, el + 20.5 * v, K[6])
         zt = self.zt                                                                                   # Oelgarten bei Nacht, dann langsam zurueck: ganz Jerusalem
         return KG.fahrt([(1744.0, (300, -80, zt, 640, 14, 37, 38)), (1756.0, (302, -76, zt, 615, 15, 36, 38)), (1764.4, (304, -72, zt, 590, 16, 35, 38)),
                          (1770.4, (130, -100, 40, 1250, 24, 25, 37)), (1776.3, (0, -100, 40, 2000, 32, 18, 36))], ta)

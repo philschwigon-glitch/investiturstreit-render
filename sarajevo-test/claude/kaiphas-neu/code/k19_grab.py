@@ -38,19 +38,19 @@ A0, A1 = K18.A1, K20.A0     # 1401,7 – 1464,75     # TONSPUR (quellen/wortzeit
 BERN = (1.0, 0.72, 0.27); HELL = (1.0, 0.88, 0.62); FELS = np.array([0.72, 0.67, 0.57]); LEINEN = (0.93, 0.91, 0.84)
 GX, GY = stadt.GOLGATHA; TX, TY = GX - 40.0, GY + 16.0; FA, TW = 0.35, 0.30          # Fels und Grab wie stadt.golgatha()
 NACHT_HELL = 2.1                                                                      # die Sabbatnacht im Bild aufgehellt; am Schluss wieder 1.0 (wie k20)
-SONNE_A, SONNE_E = K18.SONNE, K20.sonne(K20.A0)
-NACHT_ENDE = float(getattr(K20, "NACHT_HELL", 1.0))                                   # Aufhellung der Nacht im Schlussbild = die von k20 (falls k20 sie so nennt; sonst 1.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
+SONNE_A, SONNE_E = K18.SONNE, K20.START_SONNE                                         # Ende = Anfang k20: Vordaemmerung, Umgebung x START_HELL x START_TON
+T_DAEMM = 1460.4                                                                      # ab hier geht die Sabbatnacht stetig in die Vordaemmerung von k20 ueber
 
 # Freitag: (Zeit, az, el) von 3 PM bis nach dem Untergang (1447,0); dann der Sabbat als Tagesbruchteil u (KG.sonnenstand); am Schluss weich auf SONNE_E
 S_KEYS = [(A0, *SONNE_A), (1431.0, 254.0, 27.0), (1440.0, 261.0, 15.5), (1443.5, 264.5, 9.5), (1445.5, 267.0, 4.6), (1447.0, 269.0, 0.6), (1448.6, 273.0, -4.0), (1450.6, 279.4, -9.4)]
 U_KEYS = [(1450.6, 0.776), (1452.6, 0.90), (1455.4, 1.25), (1459.4, 1.75), (1461.2, 1.86)]
 def sonne(ta):
-    """Sonnenstand (az, el). Anfang = k18.SONNE (246, 39) = 3 PM; Untergang im Westen bei 1447,0; Sabbat = ein Tageslauf; Ende (100, -9) wie k20:
-    Nacht kurz vor der Daemmerung, der Vollmond (gegenueber der Sonne) tief im Westen (az 280, 9 Grad hoch)."""
+    """Sonnenstand (az, el). Anfang = k18.SONNE (246, 39) = 3 PM; Untergang im Westen bei 1447,0; Sabbat = ein Tageslauf; Ende = K20.START_SONNE (100, -3):
+    Vordaemmerung, das Licht kommt flach von Osten."""
     def roh(x):
         if x <= 1450.6: return np.array([np.interp(x, [k[0] for k in S_KEYS], [k[i] for k in S_KEYS]) for i in (1, 2)])
-        if x <= 1461.2: return np.array(KG.sonnenstand(float(np.interp(x, [k[0] for k in U_KEYS], [k[1] for k in U_KEYS])))) - np.array([360.0, 0.0])
-        a = np.array(KG.sonnenstand(1.86)) - np.array([360.0, 0.0]); u = ease(ramp(x, 1461.2, A1)); return a + (np.array([SONNE_E[0] + 360.0, SONNE_E[1]]) - a) * u
+        if x <= 1461.2: return np.array(KG.sonnenstand(float(np.interp(x, [k[0] for k in U_KEYS], [k[1] for k in U_KEYS]))))
+        a = np.array(KG.sonnenstand(1.86)); u = ease(ramp(x, 1461.2, A1)); return a + (np.array([SONNE_E[0] + 720.0, SONNE_E[1]]) - a) * u
     b = 0.5 * float(np.clip(min(ta - A0, A1 - ta) / 0.5, 0, 1)); v = np.mean([roh(x) for x in np.linspace(ta - b, ta + b, 7)], axis=0)
     return float(v[0]), float(v[1])
 
@@ -111,7 +111,7 @@ class Szene:
         self.zp = float(G.zplatz); self.PT = (stadt.PALAST[2] + 5.0, stadt.PALAST_TERRASSE[1])
         self.h = lambda x, y: float(G.h(x, y))
         orig = KG.Welt; KG.Welt = lambda: Wt                                                      # k17 auf DERSELBEN Welt (wie k18): Aufstellung auf Golgatha
-        try: self.k17 = K17.Szene()
+        try: self.k17 = K17.Szene(); self.k20 = K20.Szene()                                       # k20: die drei Frauen am Schluss (Geher, Weg, Marken)
         finally: KG.Welt = orig
         self._wege(); self._figuren(); self._kulisse(); self._saal(); self._zimmer(); self._kamera()
         self.p_m = KG.Punkte(Wt, 4)
@@ -200,7 +200,7 @@ class Szene:
         i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
         x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1)
         hell(f)
-        if not lupe: k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c)                 # in der Lupe keine Kloetze (wie k18)
+        if not lupe: hell(f * (1.0 + 0.5 * pulse(ta, 1409.5, 1422.5, 2.5, 2.0))); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr * weg, k.g_c); hell(f)   # nah an der Kamera heller                 # in der Lupe keine Kloetze (wie k18)
         if lupe:                                                                                           # in der Lupe: Figuren statt Kloetze, am selben Ort
             for j, q in enumerate(k.sp_ziel): R.draw(k.m_sp[j], M=innen.place(q[0], q[1], q[2], k.sp_blick))
             for q in k.sold[self.rest]: R.draw(self.m_sold, M=innen.place(q[0], q[1], q[2], math.atan2(GY - q[1], GX - q[0])))
@@ -251,16 +251,39 @@ class Szene:
 
     def welt(self, cam, ta, t, lupe=False, **kw):
         leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; garten = ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6))    # Garten im Gegenlicht: Himmelslicht angehoben
-        self.nh = nh = NACHT_HELL + (NACHT_ENDE - NACHT_HELL) * ramp(ta, 1460.6, A1 - 0.3)
+        self.nh = nh = NACHT_HELL + (1.0 - NACHT_HELL) * ramp(ta, T_DAEMM, A1 - 0.3); ue = self.ue(ta); R_ = self.R; beg = R_.begin
         def lm(R, nacht, sonne=None):
             orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
             for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5 * w_) * garten) for v, w_ in zip(R.env[k], (1.16, 1.0, 0.80)))   # warm (Abendhimmel)
+        def begin(*a_, **k_):                                                                              # Vordaemmerung wie K20.Szene.aussen (dieselbe Stelle, dieselben Konstanten)
+            for key in ("sunCol", "skyCol", "gndCol"): R_.env[key] = tuple(v * (1.0 + (K20.START_HELL * c - 1.0) * ue) for v, c in zip(R_.env[key], K20.START_TON))
+            return beg(*a_, **k_)
         KG.licht_misch = lm
+        if ue > 0: R_.begin = begin
         try:
-            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=False if lupe or ta >= 1447.0 else (1.0 - ramp(ta, 1436.0, 1447.0)), kaiphas=ta > 1461.0, himmel_=True,
+            hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=False if lupe else 0.0 if ta >= 1447.0 else (1.0 - ramp(ta, 1436.0, 1447.0)) * (1.0 - 0.999 * pulse(ta, 1409.0, 1423.0, 2.5, 2.0)),   # die dunklen Kloetze weichen, solange die Kamera nah ist kaiphas=ta > 1461.0, himmel_=True,
                                sold=0.0 if lupe else 0.55 * pulse(ta, 1453.3, 1457.2, 0.5, 0.9), **kw)
-        finally: KG.licht_misch = orig
+        finally:
+            KG.licht_misch = orig
+            if ue > 0: del R_.begin
         return hell
+
+    def ue(self, ta): return ease(ramp(ta, T_DAEMM, A1 - 0.25))
+
+    def frauen20(self, ta, hell, cam):
+        """Die drei Frauen von k20 (Mk 16,1) kommen in der Vordaemmerung durch den Garten und sind am Schluss genau dort, wo k20 beginnt
+        (K20.Szene.frauen(A0)); blaue Lichter wie in K20.Szene.zeichne_grab. Sie kommen ins Modell, waehrend die Kamera noch weit ueber der Stadt ist."""
+        k = self.k20; R = self.R
+        if ta < 1455.5: return
+        marken = []
+        for i in range(3):
+            lag = (0.0, 2.3, 3.4)[i]; seit = (0.0, 0.7, -0.7)[i]; s = k.LF - 21.0 - lag - 1.1 * (A1 - ta) * (0.35 + 0.65 * ramp(A1 - ta, 0.0, 2.5))
+            q, _ = KG.auf_weg(k.wegF, s); a, _ = KG.auf_weg(k.wegF, s - 0.6); b, _ = KG.auf_weg(k.wegF, s + 0.6); w = math.atan2(b[1] - a[1], b[0] - a[0])
+            x = q[0] - seit * math.sin(w); y = q[1] + seit * math.cos(w); z = self.h(x, y); hell((1.5, 1.35, 1.45)[i]); k.gF[i].draw(x, y, z, w, s); marken.append((x, y, z + 2.15))
+        if cam is not None:
+            d = float(np.linalg.norm(cam.eye - np.array(marken[0]))); gr = float(np.clip(d / 110.0, 0.10, 1.0))
+            R.ctx.depth_func = "1"; k.p_b.draw(marken, gr, KG.BLAU, emis=0.7, alpha=0.4); R.ctx.depth_func = "<"; k.p_b.draw(marken, gr, KG.BLAU, emis=1.1, alpha=1.0)
+        hell(1.0)
 
     def akteure(self, ta):
         """Alle Bewegten dieses Bildes: Liste (art, netz/geher, x, y, z, ang, strecke, steht)."""
@@ -305,11 +328,12 @@ class Szene:
             fl = [(a[2], a[3], a[4], 0.40) for a in A if a[0] == "g" or a[1] is not self.m_bahre]
             if tagl > 0.05 and fl: innen.schatten(R, cam, fl, 0.42 * tagl)
         self.golgatha(ta, hell, 1.0, lupe=cam is None)
-        hell(heller / max(1.0, f * 0.75))
+        e_ = self.ue(ta); hell((heller / max(1.0, f * 0.75)) * (1.0 - e_) + e_)
         if nah:
             for (art, m, x, y, z, a, s, steht) in A:
                 if art == "g": m.draw(x, y, z, a, s, stehend=steht)
                 else: R.draw(m, M=P(x, y, z, a))
+            self.frauen20(ta, hell, cam); hell((heller / max(1.0, f * 0.75)) * (1.0 - e_) + e_)
             yS = self.gr.Y_AUF + (self.gr.Y_ZU - self.gr.Y_AUF) * ramp(ta, T_ROLL0, T_ROLL1); R.draw(self.gr.m_stein, M=self.gr.M(yS))
         hell(1.0)
 
