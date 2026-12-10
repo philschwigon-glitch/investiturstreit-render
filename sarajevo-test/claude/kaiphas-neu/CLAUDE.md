@@ -77,3 +77,14 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Umgesetzt: `KG.fahrt` (Fahrt ohne Halt an Schlüsselbildern), `KG.blick` (Schlüsselbild aus Augpunkt), `Szene.kamera`, Abdunklung über `R.env` + `R.prog[...]` je Zeichenschritt,
   Quader-/Plattenfugen im Shader (`R.stein`, nur `m_bau`), Soldaten mit Schild und Lanze direkt an der Dachkante (Brüstung 0,35 m), Osttreppe mit Wange und unterem Absatz, Weg schließt an.
 - Geminis Hinweise geprüft: Antonia hat bereits vier Türme (SO 70 Ellen), Soreg, Altar mit Rampe, keine dritte Mauer – schon im Modell.
+
+## Stand 10.12. (3. Runde): Lupe und die ersten 10 Minuten
+- Auftrag des Nutzers: **Lupenansicht wie im Sarajevo-Film** (runder vergrößerter Ausschnitt mit Führungslinie), z. B. auf Kaiphas, wenn er vorgestellt wird; dazu die Gewand-Logik
+  (43–53 s) richtigstellen; danach die ersten 10 Minuten im selben Stil durchanimieren.
+- `k_gemein.py`: `Welt` (Renderer, Stadt, Kaiphas-Figur, Pilger auf Wegen, **bewegte Menge im Hof** `hofgang`, Rauch, Lichter; `bild()`, `schluss()`, `lupenbild()`),
+  `lupe()`, `lupencam()`, Figuren für die Lupe (`gewandfigur`, `kaiphas_figur`, `soldat_figur`, `jesus_figur`, `pilger_figur` – Holzspielzeug-Stil aus `innen.py`),
+  `tafel`, `quelle`, `blende`, `Punkte` (viele Marken/Klotzfiguren), `licht_misch` (Abend), Farben `BLAU`/`BLAU_T` (Jesus und die Jünger).
+- Lupenbild wird VOR dem Hauptbild gerendert (gleiche Puffer). Schöne Soldaten nur in der Lupe (`Welt.soldaten_nah`), sonst Klötze (290 Figuren à 32 000 Ecken wären zu viel).
+- k01: Gewand = Bernstein-Marke; liegt in der Festung, wandert bei „collect“ zu Kaiphas, bei „hands them back“ zurück, Umriss der Antonia blitzt rot. Das KI-Bild des Gewands ist raus.
+- Szenen bis Minute 10 (Zeiten aus dem Ton, `quellen/wortzeiten-84-640s.json`): k02_damals 85,3–164,5 · k03_einsatz –249,2 · k04_galilaea –326,3 · k05_opfer –454,1 ·
+  k06_tische –531,6 · k07_abend –590,5 („Wednesday“ beginnt 590,7). Übergänge: k01→k02 nahtlos, k03→k04 unter der Landkarte, sonst kurze Kapitelblende (0,4 s).
