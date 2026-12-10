@@ -549,14 +549,14 @@ def markt(g, seed=21):
         kisten(g, ox, oy, 0.9, 0.08, R.a, Z, Z + 0.55, (0.34, 0.23, 0.16))
     return pf
 
-def menge(g, G, n=5200, seed=7):
+def menge(g, G, n=13000, seed=7, gs=None):
     """Festpilger im Hof der Heiden (statisch, fuer Standbilder) und Soldaten auf den Hallendaechern (rot)."""
-    r = np.random.default_rng(seed); x = r.uniform(-160, 230, n * 3); y = r.uniform(-240, 280, n * 3); T = Rahmen((0, 0), TA)
+    r = np.random.default_rng(seed); x = r.uniform(-160, 230, n * 4); y = r.uniform(-240, 280, n * 4); T = Rahmen((0, 0), TA)
     ok = inpoly(x, y, PLATT) & (dist_linie(x, y, np.concatenate([PLATT, PLATT[:1]])) > 19)
     xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; ok &= ~((xl > -38) & (xl < 174) & (np.abs(yl) < 57))
     Rs, Ls = kante(SW, SO); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; ok &= ys > 41
     ok &= ~((ys > 47) & (ys < 62))
-    dichte = 0.35 + 0.65 * (ys < 150) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
+    dichte = 0.55 + 0.45 * (ys < 190) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
     x, y = x[ok][:n], y[ok][:n]; figuren(g, x, y, np.full(len(x), HOF), r)
     # Soldaten: Dachkante der Hallen (innen), alle ~5 m
     B = 30 * ELLE; HS = 25 * ELLE; sx, sy, sz = [], [], []
@@ -564,8 +564,10 @@ def menge(g, G, n=5200, seed=7):
         R, L = kante(a, b); u = np.arange(B + 4, L - B - 4, 5.2); px, py = R.P(u, np.full(len(u), B - 1.2)); sx.append(px); sy.append(py); sz.append(np.full(len(u), HOF + HS + 1.5 + 0.06 * k))
     u = np.arange(22, Ls - 22, 5.2); px, py = Rs.P(u, np.full(len(u), 36.5)); sx.append(px); sy.append(py); sz.append(np.full(len(u), HOF + 15.45))
     sx, sy, sz = np.concatenate(sx), np.concatenate(sy), np.concatenate(sz)
-    figuren(g, sx, sy, sz, r, rot=True)
-    return len(x), len(sx)
+    if gs is None: figuren(g, sx, sy, sz, r, rot=True)
+    else:                                                                   # eigenes Netz, ein Soldat nach dem anderen (zum Aufleuchten der Reihe nach)
+        for i in range(len(sx)): figuren(gs, sx[i:i + 1], sy[i:i + 1], sz[i:i + 1], r, rot=True)
+    return np.stack([x, y], 1), np.stack([sx, sy, sz], 1)
 
 FEUER = np.array([1.0, 0.58, 0.22])
 def lichter(g, G, seed=3):
@@ -622,17 +624,20 @@ class Stadt:
         g = Geo(); rauch(g); self.m_rauch = R.mesh(g)
         self.m_volk = None
         if menschen:
-            g = Geo(); self.zahl = menge(g, G); markt(g); self.m_volk = R.mesh(g)
+            g = Geo(); gs = Geo(); self.volk, self.sold = menge(g, G, gs=gs); markt(g); self.m_volk = R.mesh(g); self.m_sold = R.mesh(gs)
+            self.sold_n = len(gs.data()) // len(self.sold)                  # Eckpunkte je Soldat
 
-    def netze(self): return [m for m in (self.m_gel, self.m_bau, self.m_haus, self.m_baum, self.m_volk) if m is not None]
+    def netze(self): return [m for m in (self.m_gel, self.m_bau, self.m_haus, self.m_baum, self.m_volk, getattr(self, 'm_sold', None)) if m is not None]
 
     def schatten(self, center=(-150, -250, 30), radius=1500.0, soft=1.0, size=8192):
         self.R.sonne(self.netze(), center, radius, size, soft)
 
-    def draw(self, volk=1.0, nacht=0.0, fackeln=0.0, rauch=0.24):
+    def draw(self, volk=1.0, nacht=0.0, fackeln=0.0, rauch=0.24, soldaten=1.0):
         R = self.R
         R.draw(self.m_gel); R.draw(self.m_bau); R.draw(self.m_haus); R.draw(self.m_baum)
-        if self.m_volk is not None and volk > 0: R.draw(self.m_volk)
+        if self.m_volk is not None and volk > 0:
+            R.draw(self.m_volk)
+            if soldaten > 0: R.draw(self.m_sold, emis=soldaten)
         if nacht > 0: R.draw(self.m_licht, emis=nacht)
         if fackeln > 0: R.draw(self.m_fackel, emis=fackeln)
         if rauch > 0: R.draw(self.m_rauch, depth_only=True); R.ctx.depth_func = "<="; R.draw(self.m_rauch, alpha=rauch); R.ctx.depth_func = "<"

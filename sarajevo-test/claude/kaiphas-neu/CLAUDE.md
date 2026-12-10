@@ -44,3 +44,12 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Weitere Schauplaetze (Obergemach, Hof des Kaiphas, Praetorium, Weg nach Golgatha) bekommen ihren Detail-Durchgang, wenn ihre Szene dran ist.
 - Offen: Drehbuch-Freigabe; Grotte wirkt noch wie ein Kasten; Steinbruch noch wenig lesbar; Lampen nachts klein;
   Warrens Felslinien-Karte (Commons, URL im Gelaendebericht) koennte die Punktschaetzungen ersetzen. Alles nur an Standbildern geprueft.
+
+## Stand 10.12. (spaet): Drehbuch freigegeben, Musterminute
+- Der Nutzer hat das Drehbuch freigegeben („Kannst loslegen“). Naechster Halt: Freigabe der Musterminute, dann der Rest am Stueck.
+- `code/k01_montag.py` = Szene 0:00–1:27,4 (Drehbuch Nr. 1–5). `code/k_gemein.py`: `licht`, `uhr` (Woche, Klammer, Marke), `weg`, `bogen`.
+  Szenen heissen `kNN_name.py`, Zeiten = Sekunden der Aufnahme, Ton wird mit `ffmpeg -ss A0 -t DUR` unterlegt.
+- stadt.py: Soldaten als eigenes Netz (`m_sold`, `sold`, `sold_n` Eckpunkte je Soldat -> der Reihe nach aufleuchten mit `count`),
+  `S.volk` = Orte der Menge (13 000). Rauch blendet aus, wenn die Kamera nah ueber dem Altar steht (sonst riesige Schleier im Bild).
+- `code/prep_karte.py` -> `data/karte-levante.json` (Natural Earth, zugeschnitten; keine heutigen Stauseen). Bilder in `bilder/`.
+- Kamera nicht naeher als ~60 m an Figuren (sonst sieht man die Kloetze); nicht in/unter Hallendaecher geraten (Standbild pruefen).

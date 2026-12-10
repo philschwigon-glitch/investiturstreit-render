@@ -38,3 +38,14 @@ Gethsemane (10.12.)
   Presse (Mahlstein, Pressbalken), Eingang im Westen zum Weg hin. Die Grotte ist als Felsstufe mit Oeffnung gezeigt (wirkt noch wie ein Kasten).
 - Fackelzug: vom Osttor des Tempels ueber die Aussentreppe und den Kidron zum Eingang. Die Bibel nennt den Weg der Truppe nicht – angenommen.
 - Aussentreppe am Osttor: gebaut (26 Stufen); eine Treppe/Bruecke dort ist nur in der Mischna (Para 3,6) angedeutet, Form angenommen.
+
+Musterminute k01 (0:00–1:27), 10.12.
+- Belegt: Gewand des Hohepriesters in der Antonia unter roemischem Verschluss; sieben Tage vor jedem Fest abgeholt, nach dem Fest
+  zurueckgegeben (Josephus, Ant. 18,90–95; erst Vitellius gab es 36/37 frei). Kaiphas eingesetzt um 18 durch den Statthalter Valerius
+  Gratus (Ant. 18,35). Soldaten auf den Hallendaechern an den Festen (Bell. 2,224; 5,244). Brustschild mit zwoelf Steinen in vier Reihen (Ex 28).
+- Angenommen: Kaiphas' Standort (Ostkante der Terrasse um den inneren Bezirk), in weissem Leinen; sein Weg zur Festung; Zahl und Abstand
+  der Soldaten (alle ~5 m); die Menge im Modell (13 000 Figuren stehen fuer die Pilger; '≈ 100,000' ist die Zahl des Sprechers –
+  Schaetzungen der Forschung reichen von einigen Zehntausend bis mehreren Hunderttausend). Jahr 'around AD 30' (ueblich: 30 oder 33).
+- Karte Aegypten–Jerusalem: Kuesten von heute (Natural Earth), der Bogen ist ein Zeichen, kein ueberlieferter Weg (steht im Bild).
+- 'TAXES · to Rome': Zeichen (Muenzen auf der Strasse nach Westen), kein belegter Transportweg.
+- Bild `bilder/gewand.png`: KI-Zeichnung (Higgsfield), im Bild als 'AI illustration · not a photograph' gekennzeichnet.
