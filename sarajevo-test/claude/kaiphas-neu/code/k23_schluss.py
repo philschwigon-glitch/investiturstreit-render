@@ -155,7 +155,7 @@ class Szene:
             Wt.marke((kh[0] + 3.3, kh[1] - 2.4, kh[2] + 2.4 * gr), 0.42 * gr * af, KG.BLAU, emis=1.2)
         # der Oelgarten: die Fackeln kommen durch das Tor im Suedosten, der Eine bleibt; der Weg nach Osten ist offen
         if ta >= 1744.0:
-            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.48 * ramp(ta, 1748.0, 1776.3)); Q = []
+            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.37 * ramp(ta, 1748.0, 1776.3)); Q = []
             for i in range(40):
                 s = kopf - 6.0 * (i // 2) + self.ftj[i]
                 if s < 2.0: continue
@@ -197,7 +197,7 @@ class Szene:
         if ta >= T_KARTE[1] - 0.2:
             KG.schild(o, (self.jw[0], self.jw[1], self.jw[2] + 10), "THE OLIVE GROVE", pulse(ta, 1749.6, 1755.6, 0.5, 0.6), dx=-150, dy=-130, size=28, fill=KG.BLAU_T, sub="Thursday night", dot=False)
             KG.schild(o, self.wueste, "THE DESERT", pulse(ta, 1753.4, 1759.0, 0.4, 0.7), dx=-70, dy=100, size=28, sub="at his back  ·  the road east")
-            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.48 * ramp(ta, 1748.0, 1776.3)); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
+            uf, xf, yf, zf = self.fw; kopf = uf[-1] * (0.30 + 0.37 * ramp(ta, 1748.0, 1776.3)); fk = (float(np.interp(kopf, uf, xf)), float(np.interp(kopf, uf, yf)), float(np.interp(kopf, uf, zf)) + 6)
             KG.schild(o, fk, "THE TORCHES", pulse(ta, 1761.3, 1765.2, 0.35, 0.6), dx=-120, dy=110, size=28, fill=(255, 170, 80), dot=False)
             KG.quelle(o, "MARK 14:41–42  ·  JOHN 18:4", pulse(ta, 1759.4, 1765.0, 0.5, 0.6))
         fade = 1.0 - ease(ramp(ta, T_AB, 1776.15))

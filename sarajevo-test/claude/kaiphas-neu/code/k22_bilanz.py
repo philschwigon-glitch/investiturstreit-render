@@ -26,6 +26,8 @@ BELEGE UND ANNAHMEN:
 - Weltkarte: Punktefelder nur SCHEMATISCH (grobe Gewichtung nach Weltregionen), keine Statistik je Land. Kuesten von heute.
 - Die beiden Rueckblick-Lupen sind eigene kleine Kulissen (Hof mit Kohlenbecken wie in k11/k12, Saal wie in k20; Figurenfarben von dort);
   Lage des Hauses des Hohepriesters angenommen (stadt.KAIPHAS_*); dass das zweite Verhoer im selben Haus stattfand, ist angenommen.
+- Anfang: k21 endet auf der Landkarte mit dem 200-km-Kreis; k22 zeichnet genau dieses Bild (K21.Szene.land bei 1623,7), blendet die
+  Beschriftung aus, zoomt in der Karte auf Jerusalem und blendet 1625,5–1626,7 in die Fahrt ueber die Oberstadt.
 - K_22_23 ist wie vorgegeben uebernommen (Azimut 82 = Blick nach OSTEN: die Kamera steht westlich der Stadt, die Abendsonne im Ruecken).
 python3 code/k22_bilanz.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import json, math, os, sys
@@ -35,10 +37,11 @@ import drei
 from drei import Overlay, run, ramp, pulse, ease, AMBER, RED, TEXT, TEXT_DIM, Geo
 import stadt
 import k_gemein as KG, innen
+import types, k21_rom as K21                                  # nur die Zeichenfunktion der Landkarte (kein zweites Weltmodell)
 from PIL import Image, ImageDraw
 
-A0, A1 = 1623.6, 1716.5      # TONSPUR: "(200 kilometers) across" 1622,9 | "a great deal" 1624,2 … "(what it actually) says" 1715,8 | "because suppose" 1717,0
-K_21_22 = (0.0, 0.0, 40.0, 1500.0, 300.0, 34.0, 36.0)      # Anschluss an k21: Tag, Sonne (150, 50), intakter Tempel, voller Hof
+A0, A1 = 1623.7, 1716.5      # k21 endet bei 1623,7 auf der Landkarte. TONSPUR: "(200 kilometers) across" 1622,9 | "a great deal" 1624,2 … "(what it actually) says" 1715,8 | "because suppose" 1717,0
+K_21_22 = (35.45, 32.45, 5.6)                              # Anschluss an k21: KEINE 3D-Kamera, sondern dessen Landkarte mit dem 200-km-Kreis (K21.Szene.land bei 1623,7)
 K_22_23 = (0.0, 0.0, 40.0, 1300.0, 82.0, 26.0, 36.0)       # Schluss: k23 beginnt genau hier, Sonne (255, 22)
 SONNE_A, SONNE_E = (150.0, 50.0), (255.0, 22.0)
 BLAU_T = KG.BLAU_T; GRUEN = (120, 210, 150); PLATTE = (10, 15, 25)
@@ -97,7 +100,7 @@ SP = (5.3, 3.5); SK = (8.5, 3.9)                                                
 
 def _saal():
     """Saal (frei, wie k20): Kaiphas auf dem Stuhl, Ratsherren auf der Bank, Johannes, zwei Wachen. -> (Geo, Flammenorte)"""
-    g = innen.raum(11.0, 8.0, 4.4, offen=("s",), fenster=[("n", 2.6, 0.8, 2.0, 3.2), ("n", 8.4, 0.8, 2.0, 3.2)], nischen=[("w", 2.4, 0.6, 1.2, 1.8), ("w", 5.6, 0.6, 1.2, 1.8), ("e", 6.3, 0.6, 1.2, 1.8)],
+    g = innen.raum(11.0, 8.0, 4.4, offen=("s", "e"), fenster=[("n", 2.6, 0.8, 2.0, 3.2), ("n", 8.4, 0.8, 2.0, 3.2)], nischen=[("w", 2.4, 0.6, 1.2, 1.8), ("w", 5.6, 0.6, 1.2, 1.8), ("e", 6.3, 0.6, 1.2, 1.8)],
                    decke="balken", wand=(0.78, 0.67, 0.52))
     innen.put(g, innen.rug(5.2, 3.0, (0.48, 0.20, 0.16)), 5.4, 3.8, 0.004)
     innen.rbox(g, (7.5, 2.6, 0.0), (9.8, 5.2, 0.18), (0.56, 0.50, 0.42), 0.02)                    # Podest
@@ -178,7 +181,7 @@ class Szene:
         self.l_k = kreis((self.kh[0], self.kh[1], self.kh[2] + 9.0), 34.0); self.l_p = kreis((self.pal[0] - 30, self.pal[1], self.pal[2] + 12.0), 60.0)
         self.l_g = kreis((gx, gy, self.gol[2]), 20.0); self.l_t = kreis((tx, ty, self.grab[2] + 4.5), 13.0); self.l_t2 = kreis((tx, ty, self.grab[2] + 4.5), 19.0)
         g, t = self.grab, None
-        self.keys1 = [(1623.6, K_21_22), (1627.0, (-430.0, -60.0, 60.0, 1200.0, 274.0, 42.0, 36.0)), (1631.6, (-470.0, -50.0, 60.0, 1150.0, 271.0, 43.0, 36.0)),
+        self.keys1 = [(1625.2, (-300.0, -60.0, 50.0, 2100.0, 274.0, 56.0, 36.0)), (1628.0, (-430.0, -60.0, 60.0, 1200.0, 274.0, 42.0, 36.0)), (1631.6, (-470.0, -50.0, 60.0, 1150.0, 271.0, 43.0, 36.0)),
                       (1636.2, (g[0] + 70.0, g[1] - 25.0, g[2] + 2.0, 330.0, 289.0, 32.0, 36.0)), (1641.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)),
                       (1646.2, (self.kh[0] + 20.0, self.kh[1] + 40.0, self.kh[2], 440.0, 297.0, 40.0, 36.0)), (1657.8, (self.kh[0] + 5.0, self.kh[1] + 30.0, self.kh[2], 350.0, 302.0, 42.0, 36.0))]
         self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (1674.6, (g[0] + 60.0, g[1] - 16.0, g[2] + 2.0, 300.0, 291.0, 33.0, 36.0)),
@@ -190,7 +193,7 @@ class Szene:
         gs, self.sfl = _saal(); self.m_saal = R.mesh(gs); self.m_ps = [R.mesh(_petrus_saal(i, self.NP)) for i in range(self.NP)]
         gf = Geo(); gf.sphere((0, 0, 0), 1.0, (1.0, 0.62, 0.20), 7.0, 10, 8); self.m_fl = R.mesh(gf); rr = np.random.default_rng(5)
         self.fl_o = [(rr.uniform(-0.3, 0.3), rr.uniform(-0.3, 0.3), rr.uniform(0, 6.28), rr.uniform(0.8, 1.2)) for _ in range(7)]
-        self.karte = Wt.karte; self._kb = {}; self.welt = Weltkarte(); self._wb = (None, None)
+        self.karte = Wt.karte; self._kb = {}; self._k21 = types.SimpleNamespace(karte=Wt.karte, _karten={}, medaillon=lambda: None); self.welt = Weltkarte(); self._wb = (None, None)
 
     # ------------------------------------------------------------------------------------------------ Kamera, Licht
     def kamera(self, ta):
@@ -216,7 +219,7 @@ class Szene:
     def lupe_saal(self, ta):
         R = self.R; env, li = dict(R.env), list(R.lights); f1, f2 = self.sfl
         m = self.m_ps[int((ta * 0.75) % 1.0 * self.NP) % self.NP]; M = innen.place(SP[0], SP[1], 0.0, math.atan2(SK[1] - SP[1], SK[0] - SP[0]))
-        lc = drei.Cam((6.9, 4.2, 1.30), 10.6 - 0.5 * ramp(ta, 1652.0, 1657.5), 6.0 - 3.0 * ramp(ta, 1652.0, 1657.5), 12.0, 30.0)
+        lc = drei.Cam((6.7, 4.1, 1.30), 10.2 - 0.5 * ramp(ta, 1652.0, 1657.5), 318.0 + 3.0 * ramp(ta, 1652.0, 1657.5), 12.0, 30.0)
         R.lights = [innen.oellicht(f1, ta, 0.9, 8.0, nr=0), innen.oellicht(f2, ta, 0.7, 8.0, nr=1)]; R.shadow(R.lights[0][0], [self.m_saal, (m, M)], soft=0.07)
         R.env = dict(sunDir=(0.30, -0.75, 0.60), sunCol=(0.62, 0.58, 0.52), skyCol=(0.36, 0.36, 0.38), gndCol=(0.16, 0.14, 0.12), stars=0.0, fogCol=(0.62, 0.70, 0.82), zenith=(0.36, 0.52, 0.80))
         R.begin(lc, fog=0.0, innen=True); R.draw(self.m_saal); R.draw(m, M=M)
@@ -228,6 +231,14 @@ class Szene:
         key = (round(lon, 3), round(lat, 3), round(br, 3))
         if key not in self._kb: self._kb = {key: self.karte.bild(lon, lat, br)}
         im, px = self._kb[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True; return px
+
+    def karte_anfang(self, o, ta, ka):
+        """Anschluss an k21: dessen Schlussbild (Landkarte mit Kreis), die Beschriftung geht, die Karte zoomt auf Jerusalem, dann Ueberblendung."""
+        f = ramp(ta, 1624.2, 1624.9); u = ease(ramp(ta, 1624.5, 1626.3))
+        if f <= 0: K21.Szene.land(self._k21, o, K21.A1, ka); return
+        br = math.exp(math.log(K_21_22[2]) + (math.log(1.1) - math.log(K_21_22[2])) * u); lon = K_21_22[0] + (J[0] - K_21_22[0]) * u ** 0.7; lat = K_21_22[1] + (J[1] - K_21_22[1]) * u ** 0.7
+        px = self._karte(o, lon, lat, br, ka); q = px(*J); o.dot(q, 5.5, BLAU_T, ka); o.text((q[0] + 16, q[1] + 6), "JERUSALEM", "Inter-Bold.otf", 26, TEXT, ka, "l", 3.0)
+        if f < 1: K21.Szene.land(self._k21, o, K21.A1, ka * (1 - f))
 
     def karte_rom(self, o, ta, ka):
         """Fruehe Ueberlieferung: Petrus stirbt in Rom. Blau = die Juenger."""
@@ -302,7 +313,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bilanz-Tafel
     def bilanz(self, o, ta):
-        a = pulse(ta, 1624.5, 1641.5, 0.5, 0.5)
+        a = pulse(ta, 1626.0, 1641.5, 0.5, 0.5)
         if a <= 0: return
         Z = [(1627.0, "THE HIGH PRIEST", "Caiaphas  ·  Josephus, Ant. 18.35, 18.95", AMBER, "DOCUMENTED"),
              (1628.6, "THE GOVERNOR", "Pontius Pilate  ·  Tacitus  ·  Josephus  ·  Caesarea inscription", RED, "DOCUMENTED"),
@@ -329,8 +340,9 @@ class Szene:
         R = self.R; Wt = self.W
         kr = ramp(ta, T_ROM[0], T_ROM[0] + 0.7) * (1 - ramp(ta, T_ROM[1], T_ROM[1] + 0.8)); kp = ramp(ta, T_APG[0], T_APG[0] + 0.8) * (1 - ramp(ta, T_APG[1], T_APG[1] + 1.1))
         kw = ramp(ta, T_WELT[0], T_WELT[0] + 1.1) * (1 - ramp(ta, T_WELT[1], T_WELT[1] + 0.8))
-        if not mit_karten: kr = kp = kw = 0.0
-        voll = max(kr, kp, kw) >= 0.999 or (T_APG[1] <= ta <= T_WELT[0] + 1.1)                       # zwischen den beiden Karten ist die Welt nie zu sehen
+        km = 1 - ramp(ta, 1625.5, 1626.7)
+        if not mit_karten: kr = kp = kw = km = 0.0
+        voll = max(kr, kp, kw, km) >= 0.999 or (T_APG[1] <= ta <= T_WELT[0] + 1.1)                       # zwischen den beiden Karten ist die Welt nie zu sehen
         aL1 = ramp(ta, 1646.3, 1647.2) * (1 - ramp(ta, 1656.7, 1657.4)); aL2 = ramp(ta, 1652.2, 1653.1) * (1 - ramp(ta, 1656.7, 1657.4)); L1 = L2 = None
         if aL1 > 0 and not voll: L1 = self.lupe_hof(ta)
         if aL2 > 0 and not voll: L2 = self.lupe_saal(ta)
@@ -338,16 +350,16 @@ class Szene:
             hell = Wt.bild(cam, t, sonne=self.sonne(ta), himmel_=True); hell(1.0)
             def kreis(ln, col, a, w=3.0):
                 if a > 0.004: R.line(ln, col, w, a, emis=2.2, depth="vorn", vor=0.01)
-            ab = pulse(ta, 1624.5, 1641.5, 0.5, 0.5)
+            ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5)
             kreis(self.l_k, AMBER, max(ab * ramp(ta, 1627.0, 1627.4), pulse(ta, 1645.2, 1657.4, 0.5, 0.5)))
             kreis(self.l_p, RED, ab * ramp(ta, 1628.6, 1629.0)); kreis(self.l_g, BLAU_T, max(ab * ramp(ta, 1629.9, 1630.3), 0.6 * pulse(ta, 1669.6, 1678.6, 0.4, 0.5)))
             at = max(pulse(ta, 1632.2, 1643.0, 0.5, 0.6), pulse(ta, 1669.6, 1679.2, 0.3, 0.6), pulse(ta, 1704.9, 1711.6, 0.2, 0.4)); p = 0.5 + 0.5 * math.sin((ta - 1632.0) * 2.4)
             kreis(self.l_t, TEXT, at * (0.75 + 0.25 * p), 3.6); kreis(self.l_t2, TEXT, at * 0.45 * (1 - p), 2.2)
             Wt.schluss(cam, t, 0.42)
         else: R.begin(cam, fog=0.00016)
-        o = Overlay(cam); ab = pulse(ta, 1624.5, 1641.5, 0.5, 0.5); nah = ramp(ta, 1632.5, 1635.5)
+        o = Overlay(cam); ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5); nah = ramp(ta, 1631.0, 1631.7)
         if not voll:
-            KG.tafel(o, "DOCUMENTED", "by Roman and Jewish sources outside the Bible", pulse(ta, 1624.4, 1631.6, 0.4, 0.4), farbe=GRUEN)
+            KG.tafel(o, "DOCUMENTED", "by Roman and Jewish sources outside the Bible", pulse(ta, 1626.2, 1631.6, 0.4, 0.4), farbe=GRUEN)
             KG.schild(o, (self.kh[0], self.kh[1], self.kh[2] + 12), "CAIAPHAS", ab * ramp(ta, 1627.0, 1627.4) * (1 - nah), dx=70, dy=70, size=26, fill=AMBER, sub="house of the high priest  ·  site assumed")
             KG.schild(o, (self.pal[0] - 30, self.pal[1], self.pal[2] + 14), "PILATE", ab * ramp(ta, 1628.6, 1629.0) * (1 - nah), dx=80, dy=60, size=26, fill=RED, sub="the governor's residence")
             KG.schild(o, self.gol, "THE CROSS", ab * ramp(ta, 1629.9, 1630.3), dx=20, dy=110, size=26, fill=BLAU_T, sub="Golgotha  ·  outside the wall")
@@ -367,6 +379,7 @@ class Szene:
             KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "“he was raised … he appeared to Cephas”  ·  1 Corinthians 15:4–5  ·  Luke 24:34", ae, farbe=BLAU_T)
             KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1677.6, 0.4, 0.5), dx=90, dy=-80, size=28, fill=TEXT, sub="belief  ·  not a finding")
             KG.schild(o, gt, "THE TOMB", pulse(ta, 1705.5, 1710.3, 0.4, 0.4), dx=90, dy=-80, size=28, fill=TEXT, sub="still open  ·  no proof either way")
+        if km > 0: self.karte_anfang(o, ta, km)
         if kr > 0: self.karte_rom(o, ta, kr)
         if kp > 0 and kw < 0.999: self.karte_apg(o, ta, kp if not voll or kw <= 0 else 1.0)
         if kw > 0: self.karte_welt(o, ta, kw)

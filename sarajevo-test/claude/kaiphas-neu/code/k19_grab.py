@@ -32,12 +32,14 @@ import k15_urteil as K15            # pilatus(), soldat()
 import k07_abend as K7              # _raum(): Zimmer des Kaiphas
 import k17_golgatha as K17          # die ganze Aufstellung auf Golgatha (Kreuze, Soldaten, Frauen, Vorbeigehende) wie k17/k18
 import k18_vorhang as K18           # SONNE (3 PM), _centurio()
+import k20_sonntag as K20           # Anschluss am Ende: sonne(A0), rollstein(); Lage des Steins wie K20.Szene.stein_ort()
 
-A0, A1 = 1401.7, 1464.75     # TONSPUR (quellen/wortzeiten-900-1777s.json): "It took six hours" 1401,9 – "…stayed shut this year too"; = Ende k18 / Anfang k20
+A0, A1 = K18.A1, K20.A0     # 1401,7 – 1464,75     # TONSPUR (quellen/wortzeiten-900-1777s.json): "It took six hours" 1401,9 – "…stayed shut this year too"; = Ende k18 / Anfang k20
 BERN = (1.0, 0.72, 0.27); HELL = (1.0, 0.88, 0.62); FELS = np.array([0.72, 0.67, 0.57]); LEINEN = (0.93, 0.91, 0.84)
 GX, GY = stadt.GOLGATHA; TX, TY = GX - 40.0, GY + 16.0; FA, TW = 0.35, 0.30          # Fels und Grab wie stadt.golgatha()
 NACHT_HELL = 2.1                                                                      # die Sabbatnacht im Bild aufgehellt; am Schluss wieder 1.0 (wie k20)
-SONNE_A, SONNE_E = K18.SONNE, (100.0, -9.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
+SONNE_A, SONNE_E = K18.SONNE, K20.sonne(K20.A0)
+NACHT_ENDE = float(getattr(K20, "NACHT_HELL", 1.0))                                   # Aufhellung der Nacht im Schlussbild = die von k20 (falls k20 sie so nennt; sonst 1.0)                                       # Anfang = k18.SONNE (3 PM); Ende = k20.sonne(A0): Nacht vor der Daemmerung
 
 # Freitag: (Zeit, az, el) von 3 PM bis nach dem Untergang (1447,0); dann der Sabbat als Tagesbruchteil u (KG.sonnenstand); am Schluss weich auf SONNE_E
 S_KEYS = [(A0, *SONNE_A), (1431.0, 254.0, 27.0), (1440.0, 261.0, 15.5), (1443.5, 264.5, 9.5), (1445.5, 267.0, 4.6), (1447.0, 269.0, 0.6), (1448.6, 273.0, -4.0), (1450.6, 279.4, -9.4)]
@@ -72,15 +74,10 @@ class Grab:
         K(0.0, -0.55, 0.0, 0.215, 0.55, 1.42, (0.045, 0.04, 0.04))                                        # die Oeffnung (dunkel, etwas hoeher als im Stadtmodell)
         K(0.22, 0.62, -0.6, 1.42, 2.25, 0.44, FELS * 0.93); K(0.3, 0.8, 0.44, 1.1, 2.0, 0.60, FELS * 0.98) # Felsstufe wie k20 (ueberdeckt die liegende Scheibe)
         self.m_bau = R.mesh(g)
-        s = Geo(); r = self.RS; d = 0.30; s.revolve([(1e-3, -d / 2), (r * 0.94, -d / 2), (r, -d / 2 + 0.05), (r, d / 2 - 0.05), (r * 0.94, d / 2), (1e-3, d / 2)], 28, tuple(FELS * 1.04))
-        rg = np.random.default_rng(8)
-        for k in range(9):                                                                                 # flache Meisselspuren (zeigen das Rollen; aus der Ferne unsichtbar)
-            a = rg.uniform(0, 6.28); dd = rg.uniform(0.2, 0.62); c = (dd * math.cos(a), dd * math.sin(a))
-            innen.rbox(s, (c[0] - 0.06, c[1] - 0.03, d / 2 - 0.004), (c[0] + 0.06, c[1] + 0.03, d / 2 + 0.008), tuple(FELS * rg.uniform(0.93, 0.98)), 0.004)
-        s2 = Geo(); innen.add(s2, s, innen.ry(math.pi / 2)); self.m_stein = R.mesh(s2)
+        self.m_stein = R.mesh(K20.rollstein(self.RS, 0.30))                                               # derselbe Stein wie k20 (steht auf z = 0)
     def P(self, x, y): return tuple(float(v) for v in self.T.P(x, y))
     def M(self, y):
-        wx, wy = self.T.P(self.XS, y); return innen.place(wx, wy, self.zg + self.RS, TW) @ innen.rx(-(y - self.Y_AUF) / self.RS)
+        wx, wy = self.T.P(self.XS, y); return innen.place(wx, wy, self.zg, TW) @ innen.tr(0, 0, self.RS) @ innen.rx(-(y - self.Y_AUF) / self.RS) @ innen.tr(0, 0, -self.RS)
     def lokal(self, x, y):
         dx, dy = x - TX, y - TY; c, s = math.cos(TW), math.sin(TW); return dx * c + dy * s, -dx * s + dy * c
 
@@ -110,7 +107,7 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.G = G = Wt.G; self.gr = gr = Grab(R, G); self.zg = zg = gr.zg
         self.zf = zf = float(G.h(GX, GY)); self.zr = max(761.0 - stadt.Z0, zf + 4.8); self.RF = stadt.Rahmen((GX, GY), FA)
-        self.K_18_19 = (GX, GY, zf + 3.0, 150.0, 200.0, 32.0, 36.0); self.K_19_20 = (TX, TY, zg + 2.0, 70.0, 250.0, 24.0, 36.0)
+        self.K_18_19 = (GX, GY, zf + 3.0, 150.0, 200.0, 32.0, 36.0); self.K_19_20 = (TX, TY, zg + 2.0, 70.0, 250.0, 24.0, 36.0)    # = K20.Szene.K_19_20 (dort erst in der Instanz; gleiche Formel)
         self.zp = float(G.zplatz); self.PT = (stadt.PALAST[2] + 5.0, stadt.PALAST_TERRASSE[1])
         self.h = lambda x, y: float(G.h(x, y))
         orig = KG.Welt; KG.Welt = lambda: Wt                                                      # k17 auf DERSELBEN Welt (wie k18): Aufstellung auf Golgatha
@@ -254,7 +251,7 @@ class Szene:
 
     def welt(self, cam, ta, t, lupe=False, **kw):
         leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; garten = ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6))    # Garten im Gegenlicht: Himmelslicht angehoben
-        self.nh = nh = 1.0 + (NACHT_HELL - 1.0) * (1.0 - ramp(ta, 1460.6, A1 - 0.3))
+        self.nh = nh = NACHT_HELL + (NACHT_ENDE - NACHT_HELL) * ramp(ta, 1460.6, A1 - 0.3)
         def lm(R, nacht, sonne=None):
             orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
             for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5 * w_) * garten) for v, w_ in zip(R.env[k], (1.16, 1.0, 0.80)))   # warm (Abendhimmel)
