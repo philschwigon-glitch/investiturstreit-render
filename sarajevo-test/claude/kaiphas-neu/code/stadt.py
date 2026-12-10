@@ -19,6 +19,11 @@ GOLGATHA = (-545.0, 58.0); COENACULUM = (-596.0, -710.0); GETHSEMANE = (407.0, 1
 KAIPHAS = (-570.0, -620.0)                    # Annahme: Kuppe der Oberstadt (armenische Ueberlieferung); kein Befund
 HANNAS = (-309.0, -312.0)                     # 'Palatial Mansion' im Herodianischen Viertel (Ritmeyer: Haus des Hannas; Zuweisung offen)
 PALAST = (-740.0, -560.0, -612.0, -215.0)     # x0, y0, x1, y1 Palast des Herodes / Praetorium (Lage: Zitadelle und suedlich davon)
+PALAST_PLATZ = (-610.0, -341.0, -566.0, -277.0)   # gepflasterter Platz vor dem Osttor des Palasts (angenommen; 'Lithostrotos', Joh 19,13)
+PALAST_TERRASSE = (-605.0, -309.0, 0.0)       # Standplatz einer Figur auf der Terrasse ueber dem Platz; z setzt Gelaende() (Hoehe des Platzes + 3,2 m)
+PALAST_HOF = (-586.0, -309.0, 0.0)            # Mitte des Platzes davor (fuer eine Menge); z setzt Gelaende()
+BETHANIEN = (2300.0, -767.0)                  # el-Azarije am Osthang des Oelbergs, 15 Stadien von Jerusalem (Joh 11,18)
+BETHPHAGE = (1330.0, -175.0)                  # am Weg ueber den Oelberg (Mk 11,1); genaue Lage unbekannt
 
 STEIN = np.array([0.86, 0.81, 0.72]); STEIN_D = np.array([0.72, 0.67, 0.58]); MARMOR = np.array([0.97, 0.96, 0.93])
 GOLD = np.array([0.93, 0.64, 0.20]); FEUER0 = np.array([1.0, 0.55, 0.18]); HOLZ = np.array([0.42, 0.30, 0.19]); PFLASTER = np.array([0.80, 0.77, 0.70]); ERDE = np.array([0.52, 0.46, 0.36])
@@ -44,17 +49,47 @@ class Gelaende:
         xs_ = (X - SW[0]) * e_[0] + (Y - SW[1]) * e_[1]; ys_ = -(X - SW[0]) * e_[1] + (Y - SW[1]) * e_[0]
         wx = np.clip((xs_ - 5) / 25, 0, 1) * np.clip((240 - xs_) / 25, 0, 1); wy = np.clip((ys_ + 95) / 40, 0, 1) * (ys_ < 14)
         z = np.where((wx * wy) > 0, z - (wx * wy) * np.maximum(z - OPHEL, 0), z)
+        m_ = (xs_ > -6) & (xs_ < 248) & (ys_ > -80) & (ys_ < 14); z = np.where(m_, np.minimum(z, OPHEL - 0.7), z)          # unter dem Pflaster liegt das Gelaende sicher tiefer
+        global PALAST_TERRASSE, PALAST_HOF
+        j0 = int(round((-360 + self.r) / self.d)); i0 = int(round((-700 + self.r) / self.d)); zb = float(z[j0, i0]) + 1.5          # Palast: Podium (siehe palast())
+        m_ = (X > PALAST[0] - 12) & (X < PALAST[2] + 12) & (Y > PALAST[1] - 12) & (Y < PALAST[3] + 30); z = np.where(m_, np.minimum(z, zb - 0.8), z)
+        a_, b_, c_, d_ = PALAST_PLATZ; m_ = (X > a_ - 1) & (X < c_ + 1) & (Y > b_ - 1) & (Y < d_ + 1); self.zplatz = zp = float(np.median(z[m_]))
+        m_ = (X > a_ - 12) & (X < c_ + 12) & (Y > b_ - 12) & (Y < d_ + 12); z = np.where(m_, np.minimum(z, zp - 0.6), z)
+        PALAST_TERRASSE = (PALAST_TERRASSE[0], PALAST_TERRASSE[1], zp + 3.2); PALAST_HOF = (PALAST_HOF[0], PALAST_HOF[1], zp)
         self.sohle = []
         for (cx, cy, hx, hy, a) in TEICHE:                     # Teiche: Boden einebnen
             c_, s_ = math.cos(a), math.sin(a); lx = (X - cx) * c_ + (Y - cy) * s_; ly = -(X - cx) * s_ + (Y - cy) * c_
             m = (np.abs(lx) < hx + 7) & (np.abs(ly) < hy + 7); f = float(z[m].min()) - 3.0 if m.any() else 0.0; z = np.where(m, f, z); self.sohle.append(f)
-        self.z = z; self.g = g
+        self.z = z; self.g = g; self.zs = gaussian_filter(z, 30.0, mode="nearest")                    # geglaettet: Ansatz fuer das Fernland
+        self.Eo, Lo = kante(SO, NO); self.xo = Lo * 0.47
+
+    def _bil(self, z, x, y):
+        u = np.clip((x + self.r) / self.d, 0, len(self.g) - 1.001); v = np.clip((y + self.r) / self.d, 0, len(self.g) - 1.001)
+        i = u.astype(int); j = v.astype(int); fu = u - i; fv = v - j
+        return z[j, i] * (1 - fu) * (1 - fv) + z[j, i + 1] * fu * (1 - fv) + z[j + 1, i] * (1 - fu) * fv + z[j + 1, i + 1] * fu * fv
 
     def h(self, x, y):
-        x = np.asarray(x, float); y = np.asarray(y, float)
-        u = np.clip((x + self.r) / self.d, 0, len(self.g) - 1.001); v = np.clip((y + self.r) / self.d, 0, len(self.g) - 1.001)
-        i = u.astype(int); j = v.astype(int); fu = u - i; fv = v - j; z = self.z
-        return z[j, i] * (1 - fu) * (1 - fv) + z[j, i + 1] * fu * (1 - fv) + z[j + 1, i] * (1 - fu) * fv + z[j + 1, i + 1] * fu * fv
+        """Gelaendehoehe. Innerhalb von +-r das vermessene Raster; ausserhalb frei fortgesetzt (fernland). An der Osttreppe ist der Hang
+        so weit abgetragen, dass die Stufen frei liegen."""
+        x = np.asarray(x, float); y = np.asarray(y, float); z = self._bil(self.z, x, y)
+        dout = np.maximum(np.maximum(np.abs(x), np.abs(y)) - self.r, 0.0)
+        if np.any(dout > 0):
+            w = np.clip(dout / 800.0, 0, 1); w = w * w * (3 - 2 * w); z = z * (1 - w) + w * (self._bil(self.zs, x, y) + fernland(x, y, dout, self.r))
+        nah = (np.abs(x - 205) < 70) & (np.abs(y - 10) < 75)
+        if np.any(nah):
+            E = self.Eo; xs = (x - E.o[0]) * E.c + (y - E.o[1]) * E.s - self.xo; ys = -(x - E.o[0]) * E.s + (y - E.o[1]) * E.c
+            st = HOF - 9.5 - 0.5 * np.clip(-7.0 - xs, 0, 30) - 0.45 * np.clip(-6.5 - ys, 0, 6) * ((xs > -47) & (xs < -32))      # Oberflaeche von Absatz, Lauf und Stufen zum Weg
+            dd = np.hypot(np.maximum(np.maximum(-47.0 - xs, xs - 9.0), 0), np.maximum(np.maximum(-13.0 - ys, ys - 0.5), 0))
+            z = np.where(nah, np.minimum(z, st - 0.9 + 0.55 * np.maximum(dd - 5.0, 0) + 1e3 * (ys > 0.5)), z)
+        return z
+
+def fernland(x, y, dout, r):
+    """Zuschlag zur geglaetteten Randhoehe ausserhalb des vermessenen Rasters. Frei (nur der grosse Zug stimmt): im Westen, Norden und Sueden
+    Bergland auf gleicher Hoehe, nach Osten Abfall durch die Wueste Juda zum Jordangraben (rund 45 m je km), von Wadis zerfurcht."""
+    a = np.clip(dout / 1500.0, 0, 1)
+    hz = 34 * np.sin(x * 0.0021 + 1.3 * np.sin(y * 0.0013 + 0.5)) * np.sin(y * 0.0017 + 0.9) + 20 * np.sin(x * 0.0043 + 2.0) * np.sin(y * 0.0051 + 0.8 * np.sin(x * 0.002)) + 7 * np.sin(x * 0.011 + y * 0.004) * np.sin(y * 0.013)
+    ost = np.clip(x - r, 0, None); wadi = 1 - np.abs(np.sin(y * 0.0024 + 0.7 * np.sin(x * 0.0013) + 1.0))
+    return a * hz - 0.045 * ost - np.clip(ost / 2500.0, 0, 1) * 55 * wadi ** 2 + 0.006 * np.clip(-x - r, 0, None)
 
 # Talachsen: (x, y, Sohlenhoehe um 30 in m ue. M.), dazu die halbe Breite der Eintiefung. Werte: quellen/recherche-gelaende.md, Tabelle 7
 TAELER = [([(330, 420, 690), (305, 100, 677), (292, 0, 675), (272, -250, 666), (205, -420, 650), (150, -548, 638), (95, -750, 626), (50, -950, 612), (50, -1250, 598), (80, -1700, 580)], 70.0),   # Kidron
