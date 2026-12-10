@@ -109,7 +109,7 @@ def _saal():
     innen.rbox(g, (1.6, 6.85, 0.0), (8.0, 7.35, 0.44), (0.42, 0.30, 0.20), 0.02); innen.rbox(g, (1.6, 6.85, 0.44), (8.0, 7.35, 0.50), (0.36, 0.30, 0.50), 0.02)     # Bank mit Polster
     for i, x in enumerate((2.2, 3.3, 4.4, 5.5, 6.6, 7.6)):
         innen.put(g, ratsherr(i, sitz=0.50, turn=(-0.5 if x < 4.4 else 0.25 if x < 6 else 0.6), nod=0.04), x, 7.0, 0.0, -math.pi / 2)
-    innen.put(g, johannes(nod=0.03), 4.1, 5.0, 0.0, 0.08)
+    innen.put(g, johannes(nod=0.03), 4.5, 2.4, 0.0, 0.25)
     for (x, y, a) in ((1.5, 2.3, 0.3), (2.0, 5.6, -0.2)):
         f = wache(reach=(None, (0.26, -0.26, 1.15))); innen.limb(f, (0.26, -0.26, 0.0), (0.26, -0.26, 1.95), 0.022, 0.022, (0.36, 0.27, 0.18), 8); innen.put(g, f, x, y, 0.0, a)
     fl = []

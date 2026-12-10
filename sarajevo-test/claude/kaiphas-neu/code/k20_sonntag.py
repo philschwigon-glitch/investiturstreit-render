@@ -25,14 +25,19 @@ from stadt import Rahmen
 import innen, blase
 import k_gemein as KG
 
-A0, A1 = 1464.75, 1554.6    # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "… this year too" endet 1464,7; "Thirty years later" beginnt 1554,86
+A0, A1 = 1464.75, 1554.4    # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "… this year too" endet 1464,7; k21 beginnt bei 1554,4
+# ---- ANFANGSBILD (massgeblich fuer das Ende von k19): Kamera K_19_20 = (GOLGATHA.x-40, GOLGATHA.y+16, G.h+2, 70, 250, 24, 36); Stein ZU (Szene.stein_ort(False))
+START_SONNE = (100.0, -3.0)          # W.bild(sonne=START_SONNE): Vordaemmerung, Licht kommt flach von Osten
+START_HELL = 2.6                     # danach sunCol, skyCol, gndCol der Umgebung mal START_HELL * START_TON (siehe Szene.aussen)
+START_TON = (0.80, 0.95, 1.22)       # kuehles Blaugrau; blendet bis 1471,5 auf 1 (Sonnenaufgang)
 PI = math.pi
+K_19_20_OHNE_Z = (stadt.GOLGATHA[0] - 40.0, stadt.GOLGATHA[1] + 16.0, 70.0, 250.0, 24.0, 36.0)
 K_20_21 = (0.0, 0.0, 40.0, 2600.0, 270.0, 38.0, 36.0)
 SONNE_ENDE = (150.0, 50.0)
 FELS = (0.72, 0.67, 0.57)
 # ---- Zeiten (aufs Wort)
-T_GEH = (A0 + 0.4, 1474.2)     # "early on Sunday the women go to the tomb" 1469,35–1471,9
-T_BEUG = 1474.6              # "the stone is gone" 1473,8 · "the tomb is empty" 1475,2–1476,3
+T_GEH = (A0 + 0.4, 1474.6)     # "early on Sunday the women go to the tomb" 1469,35–1471,9
+T_BEUG = 1475.0              # "the stone is gone" 1473,8 · "the tomb is empty" 1475,2–1476,3
 T_LAUF = (1477.1, 1481.6)    # sie laufen zurueck; "his followers say he has appeared to them alive" 1477,1–1481,2
 T_RING = 1482.0              # "this is the one point no excavation and no Roman writer can confirm" 1481,6–1486,7
 T_BRIEF = (1490.4, 1503.6)   # "how early the claim was made" · "a letter from around the year 55" 1494,0 · "Peter is on it" 1498,7 · "500" 1500,3–1502,8
@@ -50,9 +55,9 @@ ZITAT = [(1544.33, "WE"), (1544.52, "CANNOT"), (1545.04, "STOP"), (1545.46, "SPE
 
 
 def sonne(ta):
-    """Sonnenstand (az, el) der Szene. ANFANG (Abgleich mit k19): (100, -9) = Nacht kurz vor der Daemmerung, der Vollmond tief im Westen.
+    """Sonnenstand (az, el) der Szene. ANFANG = START_SONNE (Vordaemmerung).
     Aufgang 1469–1472, Vormittag am Wochenfest (118, 44), am Schluss SONNE_ENDE."""
-    E = [(A0, -9.0), (1466.3, -8.0), (1469.2, -1.0), (1471.0, 3.6), (1473.0, 5.6), (1477.0, 8.0), (1482.0, 11.0), (1490.0, 16.0), (1503.5, 44.0), (1548.0, 44.0), (1551.5, 50.0), (A1, 50.0)]
+    E = [(A0, START_SONNE[1]), (1468.4, -1.2), (1469.4, 0.0), (1471.0, 2.6), (1473.4, 5.2), (1477.0, 8.0), (1482.0, 11.0), (1490.0, 16.0), (1503.5, 44.0), (1548.0, 44.0), (1551.5, 50.0), (A1, 50.0)]
     Z = [(A0, 100.0), (1490.0, 104.0), (1503.5, 118.0), (1548.0, 118.0), (1551.5, 150.0), (A1, 150.0)]
     f = lambda L: float(np.interp(ta, [k[0] for k in L], [k[1] for k in L]))
     return (f(Z), f(E))
@@ -159,7 +164,7 @@ class Szene:
             lag = (0.0, 2.3, 3.4)[i]; seit = (0.0, 0.7, -0.7)[i]
             if ta < T_GEH[1] + 0.25 * i:
                 u = ramp(ta, T_GEH[0] - 0.4, T_GEH[1] + 0.25 * i); u = 0.5 * u + 0.5 * (ta - (T_GEH[0] - 0.4)) / (T_GEH[1] + 0.25 * i - T_GEH[0] + 0.4); u = float(np.clip(u, 0, 1))
-                s0 = self.LF - 17.5 - lag; s1 = self.LF - (0.0, 1.6, 2.4)[i]; s = mix(s0, s1, u); q, w = KG.auf_weg(self.wegF, s); a, _ = KG.auf_weg(self.wegF, s - 0.6); b, _ = KG.auf_weg(self.wegF, s + 0.6); w = math.atan2(b[1] - a[1], b[0] - a[0])
+                s0 = self.LF - 21.0 - lag; s1 = self.LF - (0.0, 1.6, 2.4)[i]; s = mix(s0, s1, u); q, w = KG.auf_weg(self.wegF, s); a, _ = KG.auf_weg(self.wegF, s - 0.6); b, _ = KG.auf_weg(self.wegF, s + 0.6); w = math.atan2(b[1] - a[1], b[0] - a[0])
                 e = self.endF[i]; v = ramp(s, s1 - 3.0, s1); x = mix(q[0] - seit * math.sin(w), e[0], v); y = mix(q[1] + seit * math.cos(w), e[1], v)
                 out.append(("geh", i, x, y, w, s)); continue
             e = self.endF[i]; zu = math.atan2(self.TG[1] - e[1], self.TG[0] - e[0])                 # sie stehen vor der Oeffnung
@@ -178,15 +183,20 @@ class Szene:
         if m is None: m = self.mF[key] = self.R.mesh(frau(i, **kw))
         return m
 
-    def zeichne_grab(self, ta, hell, f=1.0):
-        R = self.R; zg = self.zg; auf = ta >= 1468.4                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
+    def zeichne_grab(self, ta, hell, f=1.0, cam=None):
+        R = self.R; zg = self.zg; auf = ta >= 1470.0                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
         hell(1.0 * f); R.draw(self.m_stufe); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
+        marken = []
         for (art, i, x, y, w, s) in self.frauen(ta):
             z = float(self.W.G.h(x, y)); hell((1.5, 1.35, 1.45)[i] * f)
-            if art == "geh": self.gF[i].draw(x, y, z, w, s)
+            if art == "geh": self.gF[i].draw(x, y, z, w, s); marken.append((x, y, z + 2.15))
             elif art == "lauf": self.gL[i].draw(x, y, z, w, s)
             else: R.draw(self._fpose(i, ta), M=innen.place(x, y, z, w))
         if ta >= T_GEH[1] + 0.3: hell(1.3 * f); R.draw(self.m_kruege)                                 # die Gefaesse stehen abgestellt vor der Felswand
+        am = 1.0 - ramp(ta, 1472.6, 1473.8)
+        if marken and am > 0 and cam is not None:                                                     # blaue Lichter ueber den Frauen, solange sie klein im Bild sind
+            d = float(np.linalg.norm(cam.eye - np.array(marken[0]))); gr = float(np.clip(d / 110.0, 0.10, 1.0))
+            R.ctx.depth_func = "1"; self.p_b.draw(marken, gr, KG.BLAU, emis=0.7, alpha=0.4 * am); R.ctx.depth_func = "<"; self.p_b.draw(marken, gr, KG.BLAU, emis=1.1, alpha=am)
         hell(1.0)
 
     # -------------------------------------------------------------------------------------------- Saal
@@ -264,7 +274,7 @@ class Szene:
         fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
         KS = stadt.KAIPHAS_SAAL; zK = float(G.h(KS[0], KS[1])); azH = azK + 64 + math.degrees(_wickel(math.radians(200.0 - azK - 64)))
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
-        self.keys1 = [(A0, k0), (1465.5, k0), g(1469.0, fp(1469.6), 1.2, 24.0, 236, 12.0), g(1471.8, fp(1472.2), 1.2, 18.0, 238, 11.0), g(1474.4, T2.P(1.6, -1.0), 1.0, 13.0, 234, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
+        self.keys1 = [(A0, k0), (1465.3, k0), g(1467.6, fp(1468.2), 1.2, 30.0, 242, 17.0), g(1470.0, fp(1470.5), 1.2, 19.0, 229, 12.0), g(1472.4, fp(1472.8), 1.2, 16.0, 232, 11.0), g(1474.8, T2.P(1.6, -1.0), 1.0, 13.0, 236, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
                       g(1477.9, T2.P(1.6, -2.0), 1.0, 19.0, 249, 17), g(1479.0, T2.P(3.0, -3.0), 1.0, 46.0, 251, 30), g(1481.8, (-585, -130), 0.0, 430.0, 184, 24), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
                       g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
                       (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
@@ -310,9 +320,17 @@ class Szene:
         im_hof = T_HOF - 4.5 <= ta <= 1526.5; ma = 0.0
         if im_hof: ma = KG.nah_anteil(cam, (self.PA[0], self.PA[1], HOF), 55.0, 120.0)
         Wt.kp_az = self.azK; Wt.kp_kopf = (-0.05, 0.0)
+        ua = 1.0 - ease(ramp(ta, A0 + 0.6, 1471.5))
+        if ua > 0:                                                                                    # Vordaemmerung lesbar: Umgebungslicht anheben und kuehl toenen
+            beg = R.begin
+            def begin(*a_, **k_):
+                for key in ("sunCol", "skyCol", "gndCol"): R.env[key] = tuple(v * (1.0 + (START_HELL * c - 1.0) * ua) for v, c in zip(R.env[key], START_TON))
+                return beg(*a_, **k_)
+            R.begin = begin
         hell = Wt.bild(cam, t, dk=dk, sonne=so, menge=self.menge if im_hof else None, menge_a=ma, kaiphas=1.5 if ta > 1500 else True, wege=float(ramp(ta, 1474.0, 1486.0)) if ta < 1486.0 else True,
                        leer=0.75 * (1.0 - ramp(ta, 1484.0, 1500.0)))
-        if ta < 1492.0: self.zeichne_grab(ta, hell)
+        if ua > 0: del R.begin
+        if ta < 1492.0: self.zeichne_grab(ta, hell, cam=cam)
         # die Elf (blau): "he has appeared to them" – ihre Lichter gehen in der Stadt wieder an
         ue = ramp(ta, 1478.6, 1480.2) * (1.0 - ramp(ta, 1487.0, 1489.5))
         if ue > 0:
@@ -430,7 +448,10 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; R = self.R
         ai = ramp(ta, *T_REIN) * (1.0 - ramp(ta, *T_RAUS)); ai = float(np.clip((ta - T_REIN[0]) / (T_REIN[1] - T_REIN[0]), 0, 1)) * (1.0 - float(np.clip((ta - T_RAUS[0]) / (T_RAUS[1] - T_RAUS[0]), 0, 1))); ai = ai * ai * (3 - 2 * ai)
-        aK = pulse(ta, 1475.0, 1478.3, 0.5, 0.5); LK = self.kammerbild(ta) if aK > 0 else None
+        aK = pulse(ta, 1475.3, 1478.3, 0.5, 0.5); LK = self.kammerbild(ta) if aK > 0 else None
+        aS = pulse(ta, 1468.9, 1473.4, 0.5, 0.5); LS = None
+        if aS > 0:                                                                                    # ruhiger Blick nach Osten: die Sonne geht ueber dem Oelberg auf
+            LS = self.W.lupenbild(drei.Cam((500.0, 0.0, 95.0), 1500.0, 97.0, 3.0, 30.0), t, sonne=sonne(ta), wege=False, kaiphas=False)
         arr_i = cam_i = None
         if ai > 0: arr_i, cam_i = self.innenbild(ta)
         if ai < 1:
@@ -447,6 +468,7 @@ class Szene:
                 a7 = 1.0 - ramp(ta, 1546.5, 1547.5); x1 = 1920 - 44; x0 = x1 - 470; y0 = 42
                 o.plate((x0, y0, x1, y0 + 78), 0.88 * a7); o.text((x0 + 24, y0 + 14), "A FEW WEEKS AFTER THAT NIGHT", "Inter-Bold.otf", 20, AMBER, a7, "l", 1.5, shadow=False)
                 o.text((x0 + 24, y0 + 44), "COUNCIL CHAMBER · LOCATION ASSUMED", "Inter-Medium.otf", 15, TEXT_DIM, a7, "l", 0.8, shadow=False)
+        if LS is not None: KG.lupe(o, LS, (300, 330), 200, anker=None, ein=aS, titel="SUNRISE", unter="looking east · Mount of Olives", seite="u")
         if LK is not None:
             pg = cam.px((*self.T2.P(0.3, 0.0), self.zg + 0.7)); KG.lupe(o, LK, (1470, 400), 215, anker=None if pg is None else (pg[0], pg[1]), ein=aK, titel="INSIDE THE TOMB", unter="the bench is empty · the linen cloths remain", seite="u")
         im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
