@@ -19,14 +19,22 @@ Belegt / gemessen
 Angenommen / strittig (im Film nicht als gesichert ausgeben)
 - Zweite Mauer: kein Mauerstueck je gefunden; gebaut ist die ueblichste Linie (Avi-Yonah/Ritmeyer), ~95 m oestlich an Golgatha vorbei.
 - Erste Mauer im Sueden und Osten: Verlauf +-30 m nach einer Rekonstruktionskarte. Tore: belegt nur Gennath- und Essenertor; die anderen
-  vier und die Form aller Tore sind angenommen. Osttor des Tempels: Durchgang gebaut, Treppe/Rampe davor fehlt noch.
-- Koenigshalle ueber die ganze Suedseite (Ritmeyer); der Faktencheck nennt ~180 m – Entscheidung des Nutzers offen.
+  vier und die Form aller Tore sind angenommen. Osttor des Tempels: Durchgang und Aussentreppe gebaut (Form angenommen).
 - Teich Israel (Datierung strittig) ist gebaut. 'Zacharias'- und 'Absalom'-Grab: um 30 wahrscheinlich, nicht sicher.
 - Haus des Kaiphas: kein Befund; gebaut auf der Kuppe der Oberstadt (-570,-620). 'Palatial Mansion' (-309,-312) als grosses Hofhaus (Ritmeyer: Hannas).
 - Obergemach (Coenaculum): Ueberlieferung. Stufenstrasse im Tyropoeon: Pflaster fruehestens 30/31 – als Talweg gezeigt.
 - Wohnhaeuser, Gassen, Baeume, Gaerten, Pilgerzelte, Bruchkanten des Steinbruchs: frei erzeugt (Art und Dichte, kein Einzelbefund).
 - Form von Wechslertischen, Taubenkaefigen, Sonnensegeln: nicht ueberliefert.
 
-Offene Entscheidungen fuer den Nutzer
-- Nikanor-Tor: Josephus und Mischna widersprechen sich (Bronzetor unten oder oben an den 15 Stufen) – eine Lesart waehlen.
-- Zaehlung der Woche: Schlachtung der Laemmer am Donnerstag (Synoptiker) oder Freitag (Johannes).
+Entscheidungen des Nutzers (10.12., nach meiner Empfehlung)
+- Koenigshalle ueber die ganze Suedseite (Ritmeyer) – so gebaut.
+- Nikanor-Tor oben an den 15 Stufen (Lesart der Mischna) – so gebaut.
+- Zaehlung der Woche bleibt offen: Die Laemmer-Szene bekommt keinen Wochentag in der Uhr; beim Abendmahl liegt kein Lamm auf dem Tisch.
+
+Gethsemane (10.12.)
+- Belegt: Name = 'Oelpresse'; 'Garten' jenseits des Kidron (Joh 18,1), am Oelberg (Mk 14,26.32), Jesus ging oft dorthin (Joh 18,2; Lk 22,39).
+  Grotte am Fuss des Oelbergs mit Spuren der Oelgewinnung aus der Zeit des Zweiten Tempels (Corbo 1956); Ritualbad daneben (Fund gemeldet 2020).
+- Angenommen: genaue Lage (unbekannt; gebaut am ueberlieferten Ort), Umriss und Mauer des Hains, Zahl und Stellung der Oelbaeume, Form der
+  Presse (Mahlstein, Pressbalken), Eingang im Westen zum Weg hin. Die Grotte ist als Felsstufe mit Oeffnung gezeigt (wirkt noch wie ein Kasten).
+- Fackelzug: vom Osttor des Tempels ueber die Aussentreppe und den Kidron zum Eingang. Die Bibel nennt den Weg der Truppe nicht – angenommen.
+- Aussentreppe am Osttor: gebaut (26 Stufen); eine Treppe/Bruecke dort ist nur in der Mischna (Para 3,6) angedeutet, Form angenommen.

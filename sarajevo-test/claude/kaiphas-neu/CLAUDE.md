@@ -37,5 +37,10 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Eingebaut: Taeler vertieft (`TAELER`, `MULDEN` in stadt.py), Mauern/Tore/Teiche neu (`MAUER*`, `TORE`, `TEICHE`), Graeber im Kidron,
   Pilgerzelte, Gaerten im Norden, Golgatha mit Steinbruch/Garten/Grab, Markt im Tempel, Schlachtplatz, Becken, Rauch, Vorhang, Antonia/Palast
   nach Josephus. Der Look (Tag hell/warm, Nacht dunkel) ist vom Nutzer freigegeben.
-- Offen: Drehbuch-Freigabe; Entscheidungen (Koenigshalle, Nikanor-Tor, Wochenzaehlung); Treppe am Osttor; Lampen nachts schwach;
+- Entschieden (Nutzer, 10.12.): Koenigshalle ganze Suedseite; Nikanor-Tor oben an den 15 Stufen; Wochenzaehlung offen lassen
+  (Laemmer-Szene ohne Wochentag in der Uhr, beim Abendmahl kein Lamm auf dem Tisch).
+- Gethsemane (`gethsemane()`): ummauerter Olivenhain, Oelpresse vor Felsgrotte, Ritualbad; Weg fuehrt aussen herum zum Westeingang, Fackelzug
+  endet dort. Aussentreppe am Osttor, gestufter Steinbruch, Kohlenfeuer in den Hoefen. Look-Bilder 1–9 in `ausgabe/look/`.
+- Weitere Schauplaetze (Obergemach, Hof des Kaiphas, Praetorium, Weg nach Golgatha) bekommen ihren Detail-Durchgang, wenn ihre Szene dran ist.
+- Offen: Drehbuch-Freigabe; Grotte wirkt noch wie ein Kasten; Steinbruch noch wenig lesbar; Lampen nachts klein;
   Warrens Felslinien-Karte (Commons, URL im Gelaendebericht) koennte die Punktschaetzungen ersetzen. Alles nur an Standbildern geprueft.

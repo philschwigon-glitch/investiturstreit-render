@@ -28,7 +28,9 @@ EINST = [(-40, -60, 40, 1250, 316, 12, 32),      # 0 Totale von Suedosten
          (95, -165, 39, 75, 200, 28, 40),          # 8 Markt vor der Koenigshalle
          (62, 8, 46, 85, 255, 35, 40),             # 9 Altar, Schlachtplatz, Vorhalle
          (150, -350, 0, 900, 5, 16, 36),           # 10 Kidrontal von Sueden
-         (-150, -450, 10, 800, 12, 20, 36)]        # 11 Tyropoeon von Sueden
+         (-150, -450, 10, 800, 12, 20, 36),        # 11 Tyropoeon von Sueden
+         (405, 140, 6, 115, 75, 27, 38),           # 12 Gethsemane nah
+         (330, 120, 0, 420, 265, 14, 36)]          # 13 Gethsemane mit Kidron und Tempel
 
 class Look:
     name = "look"; DUR = len(EINST); out = "look.mp4"
@@ -51,7 +53,7 @@ class Look:
                     o.tag(hz(stadt.GETHSEMANE, 4), "GETHSEMANE", dx=60, dy=-50, size=19); o.tag(hz((-300, -600), 12), "UPPER CITY", dx=-150, dy=120, size=19, dot=False)
                 self.uhr(o, 0)
             if int(t) == 7:
-                o.tag(hz(stadt.GETHSEMANE, 4), "GETHSEMANE", dx=80, dy=-90, size=22)
+                o.tag(hz((372, 138), 3), "GETHSEMANE", dx=80, dy=-90, size=22)
                 self.uhr(o, 4, "NIGHT")
         return R.end(o.im if o.used else None, bloom=1.0 if n else 0.5, thr=0.8 if n else 1.0, vig=0.45 if n else 0.35)
 
