@@ -94,9 +94,9 @@ class Szene:
         self.g_ft = 490.8 + r.uniform(0, 0.8, n); pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.g_c = pal[r.integers(0, 6, n)]
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
         # ---- Soldat fuer die Lupe: im Suedosten, wohin Kaiphas hinaufschaut
-        d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])) % 360; self.sold_k = int(np.argmin(np.abs(w_ - 133) + np.hypot(d_[:, 0], d_[:, 1]) * 0.05))
+        d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])) % 360; self.sold_k = int(np.argmin(np.abs(w_ - 118) + np.hypot(d_[:, 0], d_[:, 1]) * 0.05))
         self.sold_lab = (float(S.sold[self.sold_k, 0]), float(S.sold[self.sold_k, 1]), float(S.sold[self.sold_k, 2]) + 2.0)
-        self.E1 = np.array([205.0, -115.0, HOF + 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 230, 57, 36); self.E2 = Cam(self.K6[:3], *self.K6[3:]).eye
+        self.E1 = self.au + np.array([15.0, 60.0, 150.0]); self.K5 = von(self.E1, self.Jc + (0, 0, 2)); self.K6 = (*(self.Jc + (0, 0, 2)), 300, 215, 57, 36); self.E2 = Cam(self.K6[:3], *self.K6[3:]).eye
 
     # ---------------------------------------------------------------------------------------------------
     def jesus(self, ta): return stueck(self.jk, ta)
@@ -173,8 +173,8 @@ class Szene:
         fl = np.array([ease((ta - t) / 1.6) for t in self.g_ft])[:, None]; u = np.clip((ta - self.g_s) / self.g_d, 0, 1); u = u * u * (3 - 2 * u)
         h = self.gh + self.g_fl * fl; P = h + (self.gt - h) * u[:, None]; Pz = np.concatenate([P, np.full((len(P), 1), HOF + 0.02)], 1)
         self.p_g.draw(Pz, 1.12, self.g_c)
-        k = u > 0.97
-        if k.any(): L = Pz[k].copy(); L[:, 2] = HOF + 2.0; self.p_gl.draw(L, 0.36, (1.0, 0.74, 0.34), emis=min(1.0, 0.6 + 0.4 * ramp(ta, 521.4, 524.0)))
+        k = (u > 0.97) & (np.arange(len(u)) % 2 == 0)
+        if k.any(): L = Pz[k].copy(); L[:, 2] = HOF + 2.0; self.p_gl.draw(L, 0.26, (1.0, 0.74, 0.34), emis=0.35)
 
     def kamera(self, ta):
         F = self.F; au = self.au; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2)
@@ -182,16 +182,16 @@ class Szene:
             m = F(146.5, 50.6, 1.0)
             return KG.fahrt([(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
                              (468.4, (30, -170, 40, 360, 222, 34, 36)), (471.3, (*S1, 85, 185, 32, 36)), (483.0, (*F(151.5, 50.0, 1.0), 84, 181, 32, 36)), (494.1, (*m, 88, 177, 32, 36)),
-                             (497.6, (*(0.5 * (m + Jz)), 150, 222, 40, 36)), (500.8, self.K5)], ta)
-        if ta < 504.4:                                                        # hinunter in seine Augen (gerade Augbahn von Suedosten, ueber dem offenen Hof)
-            u = ease(ramp(ta, 500.8, 504.4)); w = 1 - (1 - u) ** 1.6; ey = self.E1 + (au - self.E1) * w; az = self.K5[4] + (215 - self.K5[4]) * ease(ramp(ta, 500.8, 504.2))
-            el = self.K5[5] + (3 - self.K5[5]) * ease(ramp(ta, 500.9, 504.3)); d = self.K5[3] + (20 - self.K5[3]) * w; return Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 36 + 4 * u)
-        if ta < 512.4:                                                        # "he's looking up" 505,0: von den Staenden hinauf zu den Daechern im Suedosten
-            az = 215 + (135 - 215) * ease(ramp(ta, 504.7, 510.6)); el = 3 + (-15 - 3) * ease(ramp(ta, 504.9, 508.6)); return Cam(KG.blick(au, az, el, 20.0)[:3], 20.0, az, el, 40)
+                             (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)], ta)
+        if ta < 504.6:                                                        # hinunter in seine Augen (gerade Augbahn von Norden oben). Von seinem Platz sieht er die Tische nicht – nur den Suedosten des Hofs
+            u = ease(ramp(ta, 500.8, 504.6)); w = 1 - (1 - u) ** 1.6; ey = self.E1 + (au - self.E1) * w; az = self.K5[4] + (160 - self.K5[4]) * ease(ramp(ta, 500.8, 504.5))
+            el = self.K5[5] + (1 - self.K5[5]) * ease(ramp(ta, 500.9, 504.5)); d = self.K5[3] + (20 - self.K5[3]) * w; return Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 36 + 4 * u)
+        if ta < 512.4:                                                        # "he's looking up" 505,0: hinauf zu den Daechern im Suedosten
+            az = 160 + (118 - 160) * ease(ramp(ta, 504.9, 509.6)); el = 1 + (-15 - 1) * ease(ramp(ta, 504.9, 508.0)); return Cam(KG.blick(au, az, el, 20.0)[:3], 20.0, az, el, 40)
         if ta < 519.5:                                                        # aus seinen Augen hinauf ueber den Suedhof
-            u = ease(ramp(ta, 512.4, 519.5)); w = u ** 1.6; ey = au + (self.E2 - au) * w; az = 135 + (230 - 135) * ease(ramp(ta, 512.6, 519.3)); el = -15 + (57 + 15) * ease(ramp(ta, 512.5, 519.1))
+            u = ease(ramp(ta, 512.4, 519.5)); w = u ** 1.6; ey = au + (self.E2 - au) * w; az = 118 + (215 - 118) * ease(ramp(ta, 512.6, 519.4)); el = -15 + (57 + 15) * ease(ramp(ta, 512.5, 519.2))
             d = 20 + 280 * w; return Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 40 - 4 * u)
-        return campath([(519.5, self.K6), (531.6, (*Jz, 272, 236, 57, 36))], ta)
+        return campath([(519.5, self.K6), (531.6, (*Jz, 272, 221, 57, 36))], ta)
 
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
