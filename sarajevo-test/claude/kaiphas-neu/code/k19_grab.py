@@ -52,10 +52,10 @@ def sonne(ta):
 
 T_MUT, T_GEHT, T_PAL, T_FREI, T_ZUR = 1414.6, 1419.5, 1423.0, 1429.2, 1430.4
 T_ZUG = 1431.2                 # der Zug zum Grab ist unterwegs
-T_E = 1438.1                   # die Bahre ist im Eingang ("cut into the rock")
-T_AUS = 1440.1                 # die Traeger kommen wieder heraus
-T_ROLL0, T_ROLL1 = 1440.8, 1442.6
-T_SITZ = 1439.3                # die Frauen setzen sich
+T_E = 1439.7                   # die Bahre ist im Eingang ("cut into the rock")
+T_AUS = 1440.8                 # die Traeger kommen wieder heraus
+T_ROLL0, T_ROLL1 = 1441.3, 1443.1
+T_SITZ = 1440.6                # die Frauen setzen sich
 T_SONNE = 1447.0
 
 
@@ -230,10 +230,11 @@ class Szene:
         return 1.0 + (self.nh - 1.0) * float(self.R.himmel.get("nacht", 0.0))
 
     def welt(self, cam, ta, t, lupe=False, **kw):
-        leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; self.nh = nh = 1.0 + (NACHT_HELL - 1.0) * (1.0 - ramp(ta, 1460.6, A1 - 0.3))
+        leer = ramp(ta, 1438.0, 1448.5) * (1.0 - 0.25 * ramp(ta, 1461.0, A1)); orig = KG.licht_misch; garten = ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6))    # Garten im Gegenlicht: Himmelslicht angehoben
+        self.nh = nh = 1.0 + (NACHT_HELL - 1.0) * (1.0 - ramp(ta, 1460.6, A1 - 0.3))
         def lm(R, nacht, sonne=None):
             orig(R, nacht, sonne) if sonne is not None else orig(R, nacht); f = 1.0 + (nh - 1.0) * float(R.himmel["nacht"])
-            for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f for v in R.env[k])
+            for k in ("sunCol", "skyCol", "gndCol"): R.env[k] = tuple(v * f * (1.0 + (0.25 if k == "sunCol" else 1.5) * garten) for v in R.env[k])
         KG.licht_misch = lm
         try:
             hell = self.W.bild(cam, t, sonne=sonne(ta), volk=True, leer=leer, wege=(1.0 - ramp(ta, 1436.0, 1447.0)) if ta < 1447.0 else False, kaiphas=ta > 1461.0, himmel_=True,
@@ -293,7 +294,7 @@ class Szene:
         hell(1.0)
 
     def bild_haupt(self, cam, ta, t):
-        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.08, cam)
+        R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.08 + 0.35 * ramp(ta, 1430.0, 1434.0) * (1.0 - ramp(ta, 1447.6, 1450.6)), cam)
         ar = pulse(ta, T_GEHT + 0.2, T_ZUR + 1.6, 0.4, 0.6)
         if ar > 0: R.line(self.l_route, BERN, 3.2, 0.9 * ar, emis=1.3, to=max(0.02, ramp(ta, T_GEHT + 0.2, T_PAL)), dash=0.0, depth="vorn", vor=0.02)
         an = pulse(ta, 1432.8, 1438.6, 0.5, 0.6)
@@ -307,7 +308,7 @@ class Szene:
         return R.end(None, bloom=0.5, thr=1.0 - 0.05 * u, vig=0.35 + 0.01 * u)
 
     def lupe_welt(self, lc, ta, t):
-        def extra(hell): self.figuren(ta, hell, 1.2, None)
+        def extra(hell): self.figuren(ta, hell, 1.2 + 0.35 * ramp(ta, 1430.0, 1434.0), None)
         return self.welt_lupe(lc, ta, t, extra)
 
     def welt_lupe(self, lc, ta, t, extra):
@@ -353,7 +354,7 @@ class Szene:
 
     def frame(self, t):
         ta = A0 + t; cam = self.kamera(ta)
-        aJ = pulse(ta, 1413.9, 1419.5, 0.6, 0.6); aP = pulse(ta, 1423.0, 1430.7, 0.6, 0.6); aG = pulse(ta, 1438.6, 1443.2, 0.6, 0.6); aK = pulse(ta, 1450.9, 1457.6, 0.7, 0.7)
+        aJ = pulse(ta, 1413.9, 1419.5, 0.6, 0.6); aP = pulse(ta, 1423.0, 1430.7, 0.6, 0.6); aG = pulse(ta, 1438.9, 1443.7, 0.6, 0.6); aK = pulse(ta, 1450.9, 1457.6, 0.7, 0.7)
         LJ = self.lupe_joseph(ta, t) if aJ > 0 else None; LP = self.saalbild(ta) if aP > 0 else None; LG = self.lupe_grab(ta, t) if aG > 0 else None; LK = self.zimmerbild(ta) if aK > 0 else None
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta, (LJ, aJ), (LP, aP), (LG, aG), (LK, aK))
         tag = 5 if ta < 1447.6 else 6 if ta < 1460.2 else 7

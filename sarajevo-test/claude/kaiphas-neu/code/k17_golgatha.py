@@ -180,7 +180,7 @@ class Szene:
         try: hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
         finally: KG.licht_misch = orig
         dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); kon = dunkel * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # im Dunkeln und aus der Ferne: fahle Kontur, damit die Umrisse lesbar bleiben
-        gl = (0.16 * kon, 0.18 * kon, 0.23 * kon)
+        gl = (0.62 * kon, 0.68 * kon, 0.84 * kon)
         hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr, glow=gl)
         ak = ease(ramp(ta, 1277.3, 1279.5))                                                                          # "They nail him to the cross": die Umrisse blenden ein, nichts wird gezeigt
         if ak > 0: R.draw(self.m_kr, M=self.M_kr, alpha=ak, glow=gl)

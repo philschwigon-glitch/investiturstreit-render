@@ -463,7 +463,7 @@ class Szene:
         # am Tor
         if L1 is not None:
             p = self.lupe_ziel(ta); tit, unt = ("THE CROSSBEAM", "he is to carry it himself") if ta < 1241.6 else ("A MAN FROM THE FIELDS", "Mark 15:21") if ta < 1246.0 else ("FORCED TO CARRY IT", "behind him  ·  Luke 23:26")
-            KG.lupe(o, L1, (1470, 420), 235, cam.px((p[0], p[1], p[2] + 1.3)), 1.0, KG.BLAU if ta < 1241.6 else AMBER, tit, unt, seite="u", ein=a1)
+            KG.lupe(o, L1, (1470, 420), 235, cam.px((p[0], p[1], p[2] + 1.3)), 1.0, KG.BLAU_T if ta < 1241.6 else AMBER, tit, unt, seite="u", ein=a1)
         KG.tafel(o, "THE CROSSBEAM", "patibulum  ·  the upright post waits at the site", pulse(ta, 1236.2, 1241.2, 0.4, 0.5), breite=640)
         si = [q for q in L if q[0] == "simon"]
         if si: q = si[0]; S(o, (q[2], q[3], q[4] + 1.95), "SIMON OF CYRENE", pulse(ta, 1247.9, 1252.6, 0.3, 0.6), dx=-190, dy=-130, size=28, fill=AMBER, sub="a pilgrim  ·  Mark 15:21", dot=False)
