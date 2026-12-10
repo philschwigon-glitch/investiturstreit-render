@@ -3,12 +3,15 @@ Praefekt darf hinrichten (Joh 18,31; Josephus, Bell. 2.117). Die Anklage, die Ro
 geht ueber dem Oelberg auf; der Zug fuehrt den Gefangenen durch die Oberstadt nach Norden zum Palast des Herodes am Westrand der Stadt (nicht zur
 Antonia, wo der Kreuzweg heute beginnt). Am Tor bleiben die Priester draussen (Joh 18,28: Reinheit vor dem Fest), nur der Gefangene wird
 hineingefuehrt, Pilatus kommt heraus (Joh 18,29) und geht zwischen beiden hin und her.
-ANFANG: exakt K_12_13 = (-420, -480, 70, 900, 250, 40, 36) im Morgengrauen (Sonne 5 Grad unter dem Horizont), keine Blende.
+ANFANG: exakt das Schlussbild von k12 (K_12_13 = (-420, -480, 70, 900, 250, 40, 36), dessen eigene Zeichenfolge und Nacht, Uhr "COCKCROW",
+        blaue Marke am Tor des Kaiphas); die Marke verlischt 971,1–973,3, DANACH erst blendet das Bild weich (973,4–978,4) ins Morgengrauen.
+        Die Szene baut dafuer auf k12_petrus.Szene (und damit k11) auf. Einzige Abweichung vom Bild von k12: die freigeraeumte Gasse (7 Haeuser).
 ENDE:   K_13_14 (siehe _kamera; Blick von Ost-Suedost auf Terrasse und Platz, frueher Morgen): Pilatus oben an der Bruestung, die Priester unten
         auf dem Platz, der Gefangene IM Palast (blaue Marke hinter dem Tor) – so sagt es der Text ("inside the palace: the accused").
 ANNAHMEN (im Bild als "assumed" gekennzeichnet, wo es darauf ankommt):
-  - Weg des Zugs nicht ueberliefert; im Modell zwischen den Haeusern gesucht (keine Figur geht durch ein Haus). Der Sprecher nennt 500 m;
-    die Laenge im Modell steht im Protokoll (print) und im Bericht.
+  - Weg des Zugs nicht ueberliefert. Im Modell stehen die Haeuser der Oberstadt Wand an Wand; die Szene raeumt eine Gasse vom Vorplatz des
+    Kaiphas zur Strasse an der Palastmauer frei (7 Haeuser, siehe _freiraeumen) – keine Figur geht durch ein Haus. Der Sprecher nennt 500 m,
+    im Modell sind es rund 340 m (Lage des Hauses angenommen); im Bild steht die Zahl des Sprechers mit "route assumed".
   - Lage des Hauses des Kaiphas (stadt.KAIPHAS) und Form von Platz, Terrasse, Treppen, Tor des Palasts (stadt.palast) angenommen;
     Praetorium = Palast des Herodes ist die heute ueberwiegende Ansicht (Fundamente: Zitadelle/Kishle/Armenischer Garten), nicht gesichert.
   - Zahl und Tracht der Priester und Wachen, der Richterstuhl (bema, Joh 19,13) auf der Terrasse, die Uebergabe an roemische Soldaten am Fuss
@@ -30,8 +33,9 @@ A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-17
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
 SONNE_AZ = 97.0
 NACHT_K12 = K12.NACHT_ENDE   # Nachtanteil, mit dem k12 endet
-def nacht_a(ta): return NACHT_K12 * (1.0 - ease(ramp(ta, 975.0, 1000.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
-def sonne_el(ta): return float(np.interp(ta, [971.0, 985.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-4.2, -3.0, -2.3, 1.2, 4.0, 8.5, 15.0]))
+def nacht_a(ta): return NACHT_K12 * (1.0 - ease(ramp(ta, 991.0, 1003.0)))     # Rest der Mondnacht (blaues Licht), der im Morgengrauen vergeht
+def fuell(ta): return 1.0 + 1.6 * (1.0 - ease(ramp(ta, 991.0, 1003.0)))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
+def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0]))
 T_LOS = 999.2                # "they lead him out of the high priest's house"
 T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
 PX_KEYS = [(1030.0, -613.4), (1033.6, -613.4), (1038.4, -604.35), (1042.4, -604.35), (1045.0, -609.4), (1045.3, -609.4), (1048.0, -604.35), (1060.0, -604.35)]   # Pilatus: x auf der Terrasse
@@ -282,8 +286,19 @@ class Szene:
         K = self.K; R.draw(K.m_haus); R.draw(K.m_deckel)                             # das Haus des Kaiphas (k11 zeichnet es selbst, im Modell ist es dort ausgespart)
         if cam is not None and float(np.linalg.norm(cam.eye - np.array(K.feuer))) < 420: K.hof_zeichnen(ta, hell)
 
+    def mit_fuell(self, ta, fn):
+        """Ruft fn() auf; solange setzt KG.licht_misch das Himmels- und Bodenlicht um fuell(ta) herauf (Morgengrauen)."""
+        f = fuell(ta); orig = KG.licht_misch
+        if f <= 1.001: return fn()
+        def lm(R, nacht, sonne=None):
+            orig(R, nacht, sonne)
+            for k_ in ("skyCol", "gndCol"): R.env[k_] = tuple(v * f for v in R.env[k_])
+        KG.licht_misch = lm
+        try: return fn()
+        finally: KG.licht_misch = orig
+
     def welt(self, cam, ta, t, **kw):
-        return self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
+        return self.mit_fuell(ta, lambda: self.W.bild(cam, t, sonne=(SONNE_AZ, sonne_el(ta)), nacht=nacht_a(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw))
 
     def bild_haupt(self, cam, ta, t):
         R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.12, cam)

@@ -353,7 +353,8 @@ class Szene:
                 (497.6, (*(0.5 * (m + Jz)), 150, 196, 40, 36)), (500.8, self.K5)]
         kv = list(self.KV1); kv[3] *= 0.93
         k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
-        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.5, (self.kp[0], self.kp[1], self.kp[2] + 2.0, 66, self.KE[4] + 34, 33, 37)), (530.2, (self.kp[0], self.kp[1], self.kp[2] + 1.5, 22, self.KE[4] + 20, 14, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        az_ = math.radians(self.KE[4]); li = (-math.cos(az_), math.sin(az_))     # Schlussanflug: steil von oben in den Gang vor der Treppe, das Ziel erst links neben Kaiphas (Hofseite) – die hohe Mauer des inneren Bezirks bleibt am Rand
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.3, (self.kp[0] + 10 * li[0], self.kp[1] + 10 * li[1], self.kp[2] + 2.0, 72, self.KE[4] + 6, 54, 37)), (530.2, (self.kp[0] + 4.5 * li[0], self.kp[1] + 4.5 * li[1], self.kp[2] + 1.5, 17, self.KE[4] + 3, 31, 38)), (531.6, self.KE)]   # ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
         def stetig(keys, az=None):
             K = []
             for t_, v in keys:
@@ -368,7 +369,7 @@ class Szene:
 
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
-        cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0))
+        cam = self.kamera(ta); sold = ramp(ta, 506.6, 507.4) * (1 - 0.5 * ramp(ta, 514.0, 519.0)) * (1 - ramp(ta, 525.5, 529.0))      # am Schluss ohne rotes Leuchten (k07 beginnt so)
         # Kaiphas' Kopf: erst zu Jesus, bei "he's looking up" (505,0) hinauf zu den Daechern
         Wt.kp_az = self.az_j; nodK = -0.05 - 0.55 * ease(ramp(ta, 504.5, 505.5)) + 0.55 * ease(ramp(ta, 513.0, 515.0)); Wt.kp_kopf = (round(nodK / 0.05) * 0.05, 0.0)     # am Schluss wieder -0.05 (wie k07)
         aV = ease(ramp(ta, 525.2, 528.2))                                      # die Figuren vor Kaiphas wachsen im Anflug (kein hartes Umschalten)

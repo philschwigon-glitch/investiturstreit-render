@@ -399,12 +399,14 @@ class Szene:
         def fig(**kw):                                                           # die Streifen sitzen am Rumpf (vor der Lage im Raum angebracht)
             g = orig(**kw); s_ = kw.get("h", 1.75) / 1.75
             for k in (-1, 1):
-                P = [(g.T @ np.array([x_ * s_, k * y_ * s_, z_ * s_, 1.0]))[:3] for (x_, y_, z_) in ((0.128, 0.060, 0.55), (0.158, 0.068, 0.40), (0.166, 0.074, 0.22), (0.168, 0.078, 0.10))]
-                for a_, b_ in zip(P, P[1:]): innen.limb(g, a_, b_, 0.019, 0.019, purpur, 6)
+                P = [(g.T @ np.array([x_ * s_, k * y_ * s_, z_ * s_, 1.0]))[:3] for (x_, y_, z_) in ((0.132, 0.062, 0.55), (0.164, 0.070, 0.40), (0.172, 0.076, 0.22), (0.174, 0.080, 0.10))]
+                for a_, b_ in zip(P, P[1:]): innen.limb(g, a_, b_, 0.027, 0.027, purpur, 8)
             return g
         innen.figur = fig
         try:
-            if pose == "gelagert": f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=True, saum=purpur)
+            if pose == "gelagert":                                               # wie in k09: 46 Grad auf die linke Seite, Rumpf aufgerichtet; die Rechte hebt den Becher
+                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=46.0, lean=0.30, saum=purpur, arms=(None, (1.05, 1.55)), nod=-0.12)
+                hx, hy, hz = f.hands[1]; innen.add(f, innen.becher(0.12), innen.tr(hx, hy, hz + 0.01))
             else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
         finally: innen.figur = orig
         return f
@@ -413,10 +415,10 @@ class Szene:
         """Pilatus speist im Palast des Herodes: Speisesaal (Triclinium) mit drei Liegen um die gedeckte Tafel, Saeulen zum Garten, Diener, Musikant.
         Einrichtung, Gaeste und Saal frei gestaltet (die Frau des Pilatus ist nur in Mt 27,19 erwaehnt)."""
         R = self.R; c = self.pi = (-7000.0, 4000.0, 2600.0); cx, cy, cz = c; g = Geo(); boden(g, (cx, cy, cz - 0.75), (0.38, 0.47, 0.27), seed=9, huegel=(0.40, 0.44, 0.28)); marm = (0.90, 0.87, 0.80)
-        w_, d_, h_ = 11.0, 7.6, 4.3; x0, y0 = cx - 5.5, cy - 3.6; rot = (0.70, 0.26, 0.19)
+        w_, d_, h_ = 11.0, 7.6, 4.3; x0, y0 = cx - 5.5, cy - 3.6; rot = (0.80, 0.36, 0.26)
         rm = innen.raum(w=w_, d=d_, h=h_, wand=rot, boden=(0.86, 0.83, 0.76), offen=("s", "e", "w"), nischen=[("n", 1.6, 0.7, 1.35, 2.35), ("n", 9.4, 0.7, 1.35, 2.35)], platte=0.92, sockel=0.7)
         innen.put(g, rm, x0, y0, cz); yn = y0 + d_
-        g.box((x0 - 0.3, yn - 0.03, cz), (x0 + w_ + 0.3, yn + 0.05, cz + 0.95), (0.20, 0.17, 0.17))                                    # dunkler Sockel, davor: gemalte Felder
+        g.box((x0 - 0.3, yn - 0.03, cz), (x0 + w_ + 0.3, yn + 0.05, cz + 0.95), (0.42, 0.33, 0.28), 0.18)                                    # dunkler Sockel, davor: gemalte Felder
         for (a_, b_) in ((2.4, 4.6), (4.9, 6.1), (6.4, 8.6)):
             for (p0, p1) in (((a_, 1.25), (b_, 1.31)), ((a_, 3.25), (b_, 3.31)), ((a_, 1.25), (a_ + 0.06, 3.31)), ((b_ - 0.06, 1.25), (b_, 3.31))):
                 g.box((x0 + p0[0], yn - 0.014, cz + p0[1]), (x0 + p1[0], yn + 0.05, cz + p1[1]), (0.90, 0.74, 0.36))
@@ -431,31 +433,44 @@ class Szene:
         n = 36; x = x0 - rr.uniform(3, 46, n); y = cy + rr.choice([-1, 1], n) * rr.uniform(5.5, 30, n); stadt.kugeln(g, x, y, np.full(n, cz + 2.4), np.full(n, 1.0), np.full(n, 3.5), np.array([0.20, 0.32, 0.20]), 8, 5)
         n = 60; x = x0 - rr.uniform(2.2, 16, n); y = cy + rr.choice([-1, 1], n) * rr.uniform(2.9, 3.5, n); stadt.kugeln(g, x, y, np.full(n, cz - 0.55), np.full(n, 0.18), np.full(n, 0.18), np.array([0.80, 0.30, 0.34]), 6, 4)
         g.box((x0 - 60, cy - 34, cz - 0.75), (x0 - 46, cy + 34, cz + 6.0), (0.86, 0.80, 0.68))                                         # Fluegel des Palasts jenseits des Gartens
-        # Triclinium: drei Liegen im U um die Tafel, offen zum Betrachter
-        K = innen.kline(l=2.15, b=0.86, h=0.44); hk = 0.44; tx, ty = cx - 0.1, cy + 0.35
-        def liege(x, y, ang, fig, pol=None):
-            M = innen.place(x, y, cz, ang); innen.add(g, K if pol is None else innen.kline(l=2.15, b=0.86, h=0.44, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.10, 0.0, hk))
-        liege(tx - 1.72, ty - 0.1, math.pi / 2, self.pilatus("gelagert"), pol=(0.46, 0.12, 0.36))
-        liege(tx + 0.25, ty + 1.78, 0.0, KG.gewandfigur(1.62, (0.62, 0.50, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=True, saum=(0.86, 0.70, 0.30)))
-        liege(tx + 0.35, ty - 1.86, math.pi, KG.gewandfigur(1.78, (0.66, 0.16, 0.12), bart=None, haar=(0.22, 0.17, 0.12), gelagert=True, saum=(0.86, 0.70, 0.30)))
-        innen.put(g, innen.festtafel(dm=1.42, h=0.46, reich=True, seed=4), tx, ty, cz)
-        innen.put(g, innen.rug(4.6, 4.4, (0.50, 0.20, 0.16)), tx, ty, cz + 0.004)
-        # Anrichte an der Nordwand: noch mehr Schuesseln, Kruege, Amphoren
-        ax, ay = cx + 3.3, yn - 0.75; innen.put(g, innen.tisch_niedrig(dm=1.9, h=0.62, rund=False, bronze=True), ax, ay, cz)
+        for (a_, b_) in ((2.5, 4.5), (6.5, 8.5)): g.box((x0 + a_ + 0.1, yn - 0.008, cz + 1.35), (x0 + b_ - 0.1, yn + 0.05, cz + 3.2), (0.92, 0.84, 0.64), 0.22)        # helle Wandfelder
+        for i in range(9):                                                                                                               # Vorhang rechts (Falten), an einer Stange
+            xv = x0 + 9.9 + 0.13 * i; g.box((xv, yn - 0.10 - 0.035 * (i % 2), cz + 0.12), (xv + 0.125, yn - 0.02, cz + 3.5), (0.84, 0.62, 0.26) if i % 2 else (0.74, 0.52, 0.20), 0.2)
+        innen.limb(g, (x0 + 9.7, yn - 0.07, cz + 3.55), (x0 + 11.0, yn - 0.07, cz + 3.55), 0.025, 0.025, innen.BRONZE, 8)
+        # Triclinium: drei Liegen im U um die Tafel, das U ist zum Betrachter (Ostsuedost) offen; alle drei sind von vorn-seitlich zu sehen
+        hk = 0.44; tx, ty = cx - 0.1, cy + 0.35; self.pi_k = []
+        def liege(theta, fig, pol):
+            th = math.radians(theta); x, y = tx + 2.05 * math.cos(th), ty + 2.05 * math.sin(th); M = innen.place(x, y, cz, th - math.pi / 2)
+            innen.add(g, innen.kline(l=2.15, b=0.86, h=hk, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.10, 0.0, hk)); self.pi_k.append((x, y, th))
+        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38))
+        liege(68.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=46.0, lean=0.30, saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18))
+        liege(232.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=46.0, lean=0.30, saum=(0.80, 0.66, 0.30), arms=(None, (0.75, 1.2))), (0.50, 0.22, 0.18))
+        # die Tafel: runde Platte auf drei schlichten gedrechselten Beinen, voll gedeckt
+        dm, ht = 1.56, 0.46; tb = Geo(); holz = (0.46, 0.31, 0.18)
+        tb.revolve(innen._chaikin([(1e-3, ht - 0.05), (dm / 2 - 0.04, ht - 0.05), (dm / 2, ht - 0.03), (dm / 2, ht - 0.008), (dm / 2 - 0.012, ht), (1e-3, ht)], 1), 40, holz)
+        bein = Geo(); bein.revolve(innen._chaikin([(0.030, 0.0), (0.050, 0.03), (0.034, 0.09), (0.052, 0.17), (0.036, 0.26), (0.048, ht - 0.10), (0.044, ht - 0.05)], 2), 14, tuple(c * 0.82 for c in holz))
+        for k in range(3): a_ = k * 2.094 + 0.5; innen.put(tb, bein, (dm / 2 - 0.16) * math.cos(a_), (dm / 2 - 0.16) * math.sin(a_), 0.0)
+        for i, (was, a_, q, r_) in enumerate((("brot", 0.0, 0.0, 0.19), ("trauben", 0.4, 0.50, 0.17), ("fisch", 1.45, 0.50, 0.18), ("fleisch", 2.5, 0.50, 0.17), ("feigen", 3.55, 0.50, 0.15), ("granat", 4.6, 0.50, 0.15), ("oliven", 5.6, 0.50, 0.13))):
+            innen.put(tb, innen.schale(r_, was, seed=4 + i, col=innen.BRONZE if i % 2 else innen.TON), q * math.cos(a_), q * math.sin(a_), ht, a_)
+        innen.put(tb, innen.krug(0.30, col=innen.BRONZE), 0.26 * math.cos(3.0), 0.26 * math.sin(3.0), ht, 0.4)
+        for a_ in (0.95, 2.0, 3.05, 4.1, 5.1): innen.put(tb, innen.becher(0.10), 0.70 * math.cos(a_), 0.70 * math.sin(a_), ht)
+        innen.put(g, tb, tx, ty, cz); innen.put(g, innen.rug(6.0, 5.8, (0.52, 0.24, 0.18)), tx, ty, cz + 0.004)
+        # Anrichte an der Nordwand: noch mehr Schuesseln, Kruege, Amphoren; zwei Lampenstaender
+        ax, ay = cx + 2.9, yn - 0.75; innen.put(g, innen.tisch_niedrig(dm=1.9, h=0.62, rund=False, bronze=True), ax, ay, cz)
         for i, (was, dx) in enumerate((("fleisch", -0.66), ("feigen", -0.22), ("trauben", 0.22), ("brot", 0.66))): innen.put(g, innen.schale(0.17, was, seed=30 + i), ax + dx, ay, cz + 0.62)
         for i, dx in enumerate((-0.45, 0.0, 0.45)): innen.put(g, innen.krug(0.30, col=innen.BRONZE if i == 1 else innen.TON), ax + dx, ay + 0.36, cz + 0.62, 0.7 * i)
         for i, (dx, dy) in enumerate(((1.5, 0.1), (1.95, -0.25), (1.6, -0.6))): innen.put(g, innen.krug(0.85 + 0.08 * i), ax + dx, ay + dy, cz, 1.1 * i)
-        for (lx, ly) in ((x0 + 1.2, yn - 0.9), (cx + 5.0, cy - 2.6)): innen.put(g, innen.lampenstaender(1.45), lx, ly, cz)
+        for (lx, ly) in ((x0 + 1.3, yn - 0.9), (ax - 1.5, yn - 0.6), (cx + 5.0, cy + 0.6)): innen.put(g, innen.lampenstaender(1.5), lx, ly, cz)
         # Diener mit Weinkrug, Diener mit Platte, Musikant mit Leier
         d1 = KG.gewandfigur(1.66, (0.72, 0.66, 0.52), bart=None, haar=(0.14, 0.11, 0.09), haltend="r", guertel=(0.40, 0.30, 0.20)); innen.add(d1, innen.krug(0.32), innen.tr(d1.halt[0] + 0.02, d1.halt[1], d1.halt[2] - 0.16))
-        innen.put(g, d1, tx - 1.55, ty + 1.75, cz, -0.75)
+        innen.put(g, d1, tx + 3.15 * math.cos(1.92), ty + 3.15 * math.sin(1.92), cz, 1.92 + math.pi)
         d2 = KG.gewandfigur(1.70, (0.64, 0.60, 0.50), bart=None, haar=(0.20, 0.15, 0.11), haltend=True, guertel=(0.40, 0.30, 0.20)); innen.add(d2, innen.schale(0.22, "fleisch", seed=41, col=innen.BRONZE), innen.tr(d2.halt[0] + 0.06, d2.halt[1], d2.halt[2] + 0.02))
-        innen.put(g, d2, cx + 2.35, cy + 2.2, cz, math.pi + 0.55)
+        innen.put(g, d2, tx + 2.9, ty + 0.9, cz, math.pi + 0.3)
         mu = KG.gewandfigur(1.64, (0.50, 0.58, 0.62), bart=None, haar=(0.16, 0.12, 0.10), haarstil="nacken", sitz=0.44, haltend=True); hx, hy, hz = mu.halt
         for k in (-1, 1): innen.limb(mu, (hx + 0.05, hy + k * 0.06, hz - 0.12), (hx + 0.07, hy + k * 0.16, hz + 0.34), 0.016, 0.012, (0.46, 0.30, 0.16), 6)
         innen.limb(mu, (hx + 0.07, hy - 0.17, hz + 0.32), (hx + 0.07, hy + 0.17, hz + 0.32), 0.012, 0.012, (0.46, 0.30, 0.16), 6); innen.add(mu, Geo().sphere((0, 0, 0), 1.0, (0.50, 0.33, 0.18), 0.0, 12, 8), innen.tr(hx + 0.05, hy, hz - 0.12) @ innen.sc(0.07, 0.13, 0.10))
         for k in range(5): innen.limb(mu, (hx + 0.075, hy - 0.08 + 0.04 * k, hz - 0.06), (hx + 0.075, hy - 0.10 + 0.05 * k, hz + 0.32), 0.003, 0.003, (0.92, 0.88, 0.74), 4)
-        mx, my = x0 + 2.2, yn - 1.5; g.box((mx - 0.24, my - 0.22, cz), (mx + 0.20, my + 0.22, cz + 0.44), (0.40, 0.27, 0.16)); innen.put(g, mu, mx, my, cz, -0.95)
+        mx, my = tx - 3.7, ty + 0.2; g.box((mx - 0.24, my - 0.22, cz), (mx + 0.20, my + 0.22, cz + 0.44), (0.40, 0.27, 0.16)); innen.put(g, mu, mx, my, cz, -0.25)
         self.m_pi = R.mesh(g)
 
     # ---------------------------------------------------------------------------------------------------
@@ -570,7 +585,9 @@ class Szene:
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus speist im Palast
-        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] + 0.35, c[1] + 0.75, c[2]), 300 + 6 * ramp(ta, 142.9, 149.9), 21.0, 11.2, 0.8, 30)
+        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.1, c[1] + 0.75, c[2]), 297 + 6 * ramp(ta, 142.9, 149.9), 22.0, 10.6, 0.8, 30)
+        if os.environ.get("K02_SEITE") and hasattr(self, "pi_k"):                                      # Pruefansicht: von der Seite auf Polsterhoehe (Kontakt Figur/Liege)
+            kx, ky, kth = self.pi_k[int(os.environ["K02_SEITE"])]; cam = KG.lupencam((kx, ky, c[2]), math.degrees(-kth) + 90.0 + 180.0, 1.0, 4.2, 0.62, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.9 < ta < 155.4:

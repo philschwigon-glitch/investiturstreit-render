@@ -1,0 +1,338 @@
+"""k18 – Der Vorhang, der Hauptmann, der Satz des Tacitus (22:25,5–23:21,7). Drehbuch Nr. 46–47.
+Text: "Three of the gospels report what happens at that same moment, 600 meters to the east, in the temple. In front of the innermost room,
+the one only Caiaphas may enter, hangs a heavy curtain. It tears from top to bottom. The room where God lives is standing open. There's no
+source for that outside the Bible … The only Roman who says anything about this death in the gospels is standing right at the cross. He's the
+centurion in charge of the execution. In Mark he says: 'Truly this man was the Son of God.' And this is the moment Rome itself wrote down.
+A Roman senator, a man who despises Christians, later records one dry sentence: this Christus was executed under the emperor Tiberius by
+Pontius Pilate."
+
+Ablauf: Golgatha (duester, 3 PM) – Linie 600 m nach Osten – Front des Heiligtums – Ueberblendung in den Innenraum (Hekhal): der Vorhang
+reisst von oben nach unten, die Haelften schwingen auseinander, dahinter Dunkel – zurueck nach Golgatha (es wird wieder hell): der Centurio
+in der Lupe – Landkarte Jerusalem–Rom, Tacitus am Schreibtisch (Lupe), sein Satz lateinisch/englisch aufs Wort – zurueck auf K_18_19.
+
+ANNAHMEN / REKONSTRUKTION (im Bild dezent gekennzeichnet):
+- Innenraum des Heiligtums: Masse nach Mischna Middot 4,6–7 (Hekhal 40 x 20 Ellen, 40 hoch); goldverkleidete Waende, Leuchter (Sueden),
+  Schaubrottisch (Norden), Raeucheraltar: Josephus, Bell. 5,215–218. Einzelformen frei.
+- Vorhang: Farben Blau, Purpur, Scharlach, Leinen (Josephus, Bell. 5,212–214, dort fuer den Vorhang am Eingang beschrieben; fuer den inneren
+  Vorhang 5,219 nur genannt). Groesse (hier 9,6 x 20,2 m) und Muster sind angenommen. Der Raum dahinter war leer (Bell. 5,219): nur Dunkel.
+- Das Zerreissen berichten nur die Evangelien (Mk 15,38; Mt 27,51; Lk 23,45) – Tafel GOSPELS ONLY.
+- Golgatha: drei Kreuze auf dem Felssporn nur als ferne Umrisse (eigene schlichte Geometrie – mit k17 abgleichen); Centurio auf der Stufe
+  unter dem Felskopf, Helmbusch quer (Rangzeichen), Rebstock; drei Soldaten am Fuss des Felsens. Standorte frei.
+- Tacitus, Annalen 15,44 (geschrieben um 116): "auctor nominis eius Christus Tiberio imperitante per procuratorem Pontium Pilatum supplicio
+  adfectus erat". Schreibzimmer und Figur frei gestaltet. Kuesten der Karte von heute.
+- Licht: 3 PM (Sonne 238 Grad / 38 Grad). Die Finsternis (Mk 15,33: bis zur neunten Stunde) weicht ab 1362 weich. DUESTER/duester() ist die
+  Stelle, an der die Stimmung des k17-Endes eingetragen wird.
+python3 code/k18_vorhang.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
+import math, os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drei
+from drei import Overlay, run, ramp, pulse, ease, AMBER, RED, TEXT, TEXT_DIM, Geo
+import stadt
+from stadt import HOF, TA, ELLE, Rahmen
+import k_gemein as KG, innen
+from PIL import Image
+
+A0, A1 = 1345.5, 1401.7      # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "dies" 1344,1 | "three (of the gospels)" 1345,54 … "Pilate" 1400,75–1401,2 | "it (took six hours)" 1401,89
+T_IN, T_OUT = 1353.1, 1370.75                 # Ueberblendung in den Innenraum und zurueck
+T_RISS0, T_RISS1 = 1358.85, 1360.95           # "It tears" 1358,74 … "top" 1360,32 "to bottom" 1360,91
+MAP_EIN, MAP_AUS = 1386.45, 1400.95           # Landkarte: "And this is the moment Rome itself wrote down" 1386,43
+SONNE = (238.0, 38.0)                         # 3 PM
+DUESTER = dict(sun=(0.20, 0.23, 0.30), sky=(0.42, 0.46, 0.58), fog=(0.17, 0.19, 0.25), zen=(0.07, 0.08, 0.12))   # Finsternis: Faktoren fuer Sonne/Himmelslicht, Zielfarben Dunst/Zenit
+
+def duester(ta):
+    """Anteil der Finsternis 0..1: am Anfang voll (Anschluss an k17), weicht nach dem Tod weich (1362–1379)."""
+    return 1.0 - ease(ramp(ta, 1362.0, 1379.0))
+
+GOLD = (0.72, 0.52, 0.19); GOLD_D = (0.50, 0.35, 0.13); ZEDER = (0.24, 0.15, 0.09)
+HL, HB, HH = 40 * ELLE, 20 * ELLE, 40 * ELLE          # Hekhal: 21 x 10,5 x 21 m (lokal: x = nach Westen zum Vorhang, y = nach Sueden, z = hoch)
+VX, VW, VH = HL - 0.45, 4.8, 20.2                     # Vorhang: Ebene, halbe Breite, Hoehe (Annahme)
+VF = np.array([[0.16, 0.24, 0.52], [0.40, 0.14, 0.42], [0.66, 0.12, 0.10], [0.82, 0.78, 0.68]])   # Blau, Purpur, Scharlach, Leinen
+
+def _halle():
+    """Der Hekhal im Schnitt (Ostwand offen/hinter der Kamera). Gibt (Geo, Flammenorte, Ort des Raeucheraltars) zurueck."""
+    g = Geo(); r = np.random.default_rng(5); K = innen._kasten; b = HB / 2
+    Q, C = [], []
+    for i in range(20):                                                                           # Boden: Steinplatten in einer Ebene, Tonwerte
+        for j in range(10):
+            x0, y0 = i * HL / 20, -b + j * HB / 10; Q.append([(x0, y0, 0), (x0 + HL / 20, y0, 0), (x0 + HL / 20, y0 + HB / 10, 0), (x0, y0 + HB / 10, 0)]); C.append(np.array([0.62, 0.55, 0.42]) * r.uniform(0.9, 1.06))
+    g.quads(np.array(Q), np.array(C, np.float32))
+    K(g, (-1.0, -b - 0.6, -0.6), (HL + 12.0, b + 0.6, -0.03), (0.12, 0.10, 0.09))
+    for s in (-1, 1):                                                                             # Laengswaende: Gold, Sockel aus Marmor, Pilaster, Gesims
+        K(g, (-1.0, s * b, 0), (HL + 0.5, s * (b + 0.6), HH + 0.5), GOLD)
+        K(g, (-1.0, s * (b - 0.09), 0), (HL - 0.55, s * b, 1.25), (0.78, 0.74, 0.66)); K(g, (-1.0, s * (b - 0.13), 1.25), (HL - 0.55, s * b, 1.42), GOLD_D)
+        for x in np.arange(1.3, HL - 1.0, 2.6): innen.rbox(g, (x - 0.28, s * (b - 0.16) if s > 0 else s * b, 1.42), (x + 0.28, s * b if s > 0 else s * (b - 0.16), 18.6), tuple(c * 1.06 for c in GOLD), 0.03)
+        K(g, (-1.0, s * (b - 0.26), 18.6), (HL - 0.55, s * b, 19.3), GOLD_D); K(g, (-1.0, s * (b - 0.16), 19.3), (HL - 0.55, s * b, 19.75), tuple(c * 1.1 for c in GOLD))
+        for x in np.arange(2.6, HL - 1.0, 2.6): K(g, (x - 0.8, s * (b - 0.05), 4.0), (x + 0.8, s * b, 16.5), tuple(c * 0.90 for c in GOLD))   # Felder zwischen den Pilastern
+    K(g, (-1.0, -b - 0.6, HH), (HL + 0.5, b + 0.6, HH + 0.5), ZEDER)                              # Decke: Zedernbalken
+    for x in np.arange(0.6, HL - 0.6, 1.75): K(g, (x - 0.2, -b, HH - 0.38), (x + 0.2, b, HH + 0.1), tuple(c * 1.25 for c in ZEDER))
+    K(g, (-1.0, -b, 0), (-0.5, b, HH), (0.40, 0.30, 0.14))                                        # Ostwand (hinter der Kamera)
+    for s in (-1, 1): K(g, (HL - 0.5, s * (VW + 0.12), 0), (HL + 0.5, s * b, HH), GOLD_D)         # Trennwand zum Allerheiligsten: Pfosten und Sturz
+    K(g, (HL - 0.5, -VW - 0.12, VH + 0.12), (HL + 0.5, VW + 0.12, HH), GOLD_D)
+    innen.limb(g, (VX - 0.02, -VW - 0.25, VH + 0.02), (VX - 0.02, VW + 0.25, VH + 0.02), 0.07, 0.07, (0.80, 0.60, 0.22), 12)     # Stange
+    dk = (0.030, 0.028, 0.032)                                                                    # das Allerheiligste: leer und dunkel (20 x 20 Ellen)
+    x0, x1 = HL + 0.5, HL + 0.5 + HB
+    g.quads(np.array([[(x0, -b, 0.004), (x1, -b, 0.004), (x1, b, 0.004), (x0, b, 0.004)], [(x1, -b, 0), (x1, b, 0), (x1, b, HH), (x1, -b, HH)],
+                      [(x0, -b + 0.01, 0), (x1, -b + 0.01, 0), (x1, -b + 0.01, HH), (x0, -b + 0.01, HH)], [(x0, b - 0.01, 0), (x1, b - 0.01, 0), (x1, b - 0.01, HH), (x0, b - 0.01, HH)],
+                      [(x0, -b, HH - 0.01), (x1, -b, HH - 0.01), (x1, b, HH - 0.01), (x0, b, HH - 0.01)]]), dk)
+    # Leuchter (Sueden): Fuss, Schaft, drei Bogenpaare, sieben Lampen
+    fl = []; mx, my = 14.6, 3.1; go = (0.86, 0.64, 0.22)
+    g.revolve(innen._chaikin([(0.26, 0.0), (0.27, 0.04), (0.10, 0.10), (0.045, 0.22), (0.04, 0.30)], 1), 14, go, center=(mx, my, 0))
+    innen.limb(g, (mx, my, 0.28), (mx, my, 1.62), 0.035, 0.03, go, 10)
+    for rad in (0.24, 0.44, 0.64):
+        a = np.linspace(math.pi, 2 * math.pi, 15); P = [(mx, my + rad * math.cos(w), 1.58 + rad * math.sin(w) * 0.9 - 0.0) for w in a]
+        for p, q in zip(P[:-1], P[1:]): innen.limb(g, p, q, 0.022, 0.022, go, 8)
+    for yy in (-0.64, -0.44, -0.24, 0.0, 0.24, 0.44, 0.64):
+        g.sphere((mx, my + yy, 1.63), 0.045, go, 0.0, 10, 6); g.sphere((mx, my + yy, 1.72), 0.022, (1.0, 0.74, 0.32), 7.0, 8, 6); fl.append((mx, my + yy, 1.74))
+    # Schaubrottisch (Norden): goldener Tisch, zwoelf Brote in zwei Stapeln
+    tx, ty = 14.4, -3.1; innen.rbox(g, (tx - 0.52, ty - 0.27, 0.70), (tx + 0.52, ty + 0.27, 0.78), go, 0.02)
+    for sx in (-1, 1):
+        for sy in (-1, 1): innen.rbox(g, (tx + sx * 0.44 - 0.04, ty + sy * 0.20 - 0.04, 0), (tx + sx * 0.44 + 0.04, ty + sy * 0.20 + 0.04, 0.70), GOLD_D, 0.01)
+    for sx in (-1, 1):
+        for k in range(6): innen.rbox(g, (tx + sx * 0.25 - 0.17, ty - 0.11, 0.785 + 0.05 * k), (tx + sx * 0.25 + 0.17, ty + 0.11, 0.825 + 0.05 * k), (0.78, 0.62, 0.38), 0.018)
+    # Raeucheraltar (Mitte, vor dem Vorhang)
+    ax = 17.6; innen.rbox(g, (ax - 0.27, -0.27, 0), (ax + 0.27, 0.27, 1.02), go, 0.02); innen.rbox(g, (ax - 0.31, -0.31, 0.96), (ax + 0.31, 0.31, 1.05), GOLD_D, 0.015)
+    for sx in (-1, 1):
+        for sy in (-1, 1): innen.limb(g, (ax + sx * 0.26, sy * 0.26, 1.04), (ax + sx * 0.27, sy * 0.27, 1.18), 0.04, 0.012, go, 8)
+    g.sphere((ax, 0, 1.07), 0.11, (1.0, 0.42, 0.14), 3.0, 10, 6)
+    return g, fl, (ax, 0.0, 1.15)
+
+def _vorhang(seite, ta):
+    """Eine Haelfte des Vorhangs (seite = -1 / +1) zur Zeit ta: Stoff mit Falten; der Riss laeuft von oben nach unten (T_RISS0..T_RISS1),
+    die gerissenen Teile raffen sich zur Aussenkante und schwingen unten auseinander."""
+    nu, nz = 34, 64; u = np.linspace(0, 1, nu)[None, :]; z = np.linspace(0.06, VH, nz)[:, None]
+    p = ramp(ta, T_RISS0, T_RISS1) ** 1.25; zr = VH + 0.8 - (VH + 2.4) * p                        # Hoehe der Rissspitze
+    torn = np.clip((z - zr) / 1.4, 0, 1); S = ease(ramp(ta, T_RISS1 - 0.5, T_RISS1 + 4.6)); tief = (1 - z / VH) ** 0.8
+    schw = 0.035 * math.sin(2.1 * (ta - T_RISS1)) * math.exp(-max(ta - T_RISS1, 0) / 2.6) * (ta > T_RISS1)
+    o = torn * (0.035 + (0.30 * S + schw) * tief + 0.05 * S)                                      # Oeffnung je Hoehe (oben an der Stange haengt der Stoff)
+    zack = 0.045 * np.sin(z * 8.7) + 0.03 * np.sin(z * 21.3 + 1.0)                                # ausgefranste Risskante (beide Haelften passen aneinander)
+    ya = VW - (1 - u) * VW * (1 - o); y = seite * ya + zack * (1 - u) ** 3 * (0.25 + 0.75 * torn)
+    amp = 0.085 + 0.30 * o; ph = 2 * math.pi * (u * 5.5 * (1.0 if seite > 0 else 1.07) + 0.13 * seite)
+    x = VX - 0.02 + amp * np.sin(ph) + 0.03 * np.sin(z * 0.9 + u * 3.0 + seite) - (0.75 * o * (1 - u) ** 2) - 0.10 * torn * (1 - u) ** 2 * math.sin(3.0 * (ta - T_RISS0) + 2.0 * seite) * math.exp(-max(ta - T_RISS1, 0) / 3.0)
+    P = np.stack([x + 0 * z, y + 0 * z, z + 0 * u], -1)
+    uu = (seite * (1 - u) * VW + 0 * z)[:-1, :-1]; zz = (z + 0 * u)[:-1, :-1]                     # Muster haengt am Stoff (nicht am Ort)
+    idx = (np.floor((uu + zz) / 1.5).astype(int) + 2 * np.floor((uu - zz) / 1.5).astype(int)) % 4; C = VF[idx] * (0.92 + 0.10 * np.sin(zz * 3.0 + uu * 2.0))[..., None]
+    C[(zz < 0.45) | (zz > VH - 0.5)] = (0.78, 0.58, 0.20)                                         # goldene Borten
+    g = Geo(); innen.gitter(g, P.transpose(1, 0, 2), C.transpose(1, 0, 2), wrap=False, out=(-200.0, 0, 10.0)); return g
+
+def _centurio(nod):
+    """Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel ueber der linken Schulter, Rebstock in der Rechten.
+    Kein Schild, keine Lanze. nod < 0 = er blickt hinauf."""
+    rot = (0.72, 0.12, 0.09)
+    g = innen.figur(h=1.78, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17), nod=nod, reach=((0.10, 0.26, 1.02), (0.20, -0.27, 1.00)))
+    rk = Geo(); rk.revolve([(0.20, 1.04), (0.235, 0.72), (0.25, 0.58), (0.22, 0.56)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, innen.sc(0.74, 1, 1))
+    pz = Geo(); pz.revolve([(0.215, 1.02), (0.232, 1.12), (0.238, 1.40), (0.20, 1.50)], 18, (0.56, 0.56, 0.58)); innen.add(g, pz, innen.sc(0.70, 1.02, 1))
+    Hd, hr = g.Hd, g.hr; E = lambda col: Geo().sphere((0, 0, 0), 1.0, col, 0.0, 18, 10)
+    innen.add(g, E((0.66, 0.62, 0.50)), Hd @ innen.tr(-hr * 0.08, 0, hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))                     # Helm
+    innen.add(g, E((0.78, 0.13, 0.09)), Hd @ innen.tr(-hr * 0.08, 0, hr * 1.28) @ innen.sc(hr * 0.16, hr * 1.30, hr * 0.52))                     # Busch quer
+    mt = Geo(); mt.revolve(innen._chaikin([(0.10, 1.50), (0.26, 1.44), (0.275, 1.10), (0.27, 0.62), (0.25, 0.56)], 2), 20, (0.60, 0.10, 0.08)); innen.add(g, mt, innen.tr(-0.05, 0.04, 0) @ innen.sc(0.62, 0.98, 1))   # Mantel im Ruecken
+    innen.limb(g, (0.20, -0.27, 0.62), (0.26, -0.27, 1.34), 0.014, 0.017, (0.36, 0.26, 0.16), 8)                                                 # Rebstock (vitis)
+    return g
+
+def _kreuze(G):
+    """Drei Kreuze auf dem Felskopf von Golgatha (nur fuer die ferne Ansicht: schlichte Umrisse)."""
+    g = Geo(); x, y = stadt.GOLGATHA; zf = float(G.h(x, y)); zt = max(761.0 - stadt.Z0, zf + 4.8); Rg = Rahmen((x, y), 0.35); holz = (0.30, 0.22, 0.15); leib = (0.56, 0.46, 0.38)
+    for xs, hh in ((-1.75, 2.9), (0.0, 3.3), (1.75, 2.9)):
+        px, py = Rg.P(xs, 0.0); Rg.kiste(g, xs - 0.09, -0.09, zt - 0.3, xs + 0.09, 0.09, zt + hh, holz); Rg.kiste(g, xs - 0.95, -0.07, zt + hh - 0.55, xs + 0.95, 0.07, zt + hh - 0.38, holz)
+        fx, fy = Rg.P(xs, -0.20); zb = zt + hh - 0.46                                               # Umriss des Koerpers
+        innen.capsule(g, (fx, fy, zb - 0.10), (fx, fy, zb - 0.78), 0.15, 0.13, leib, 10); g.sphere((fx, fy, zb + 0.10), 0.11, leib, 0.0, 10, 6)
+        for s in (-1, 1): a_ = Rg.P(xs + s * 0.82, -0.14); innen.capsule(g, (fx, fy, zb - 0.14), (a_[0], a_[1], zb), 0.045, 0.04, leib, 8)
+        innen.capsule(g, (fx, fy, zb - 0.78), (fx, fy, zb - 1.55), 0.12, 0.07, leib, 10); innen.capsule(g, (fx, fy, zb - 0.62), (fx, fy, zb - 0.92), 0.16, 0.15, (0.80, 0.76, 0.66), 10)
+    return g, Rg, zt, zf
+
+def _zimmer():
+    """Schreibzimmer in Rom (frei gestaltet): Putzwaende, Fenster, Regal mit Buchrollen, Tisch, Hocker, Lampe. -> (Geo, Flammenort, Tischhoehe)"""
+    g = innen.raum(5.4, 4.2, 3.0, offen=("s",), fenster=[("e", 2.0, 0.8, 1.2, 2.2)], nischen=[("n", 1.3, 0.9, 0.9, 1.5), ("n", 1.3, 0.9, 1.65, 2.25), ("n", 4.2, 0.6, 1.1, 1.7)], decke="balken", wand=(0.74, 0.52, 0.38))
+    innen.put(g, innen.rug(3.0, 1.8, (0.20, 0.26, 0.40)), 2.7, 2.0, 0.004); innen.put(g, innen.table(1.5, 0.8, 0.74), 2.9, 2.2, 0.0); innen.put(g, innen.chair(seat=0.46), 2.9, 3.0, 0.0, -math.pi / 2)
+    r = np.random.default_rng(2)
+    for i, q in enumerate(g.nischen[:2]):                                                         # Buchrollen im Regal
+        for k in range(7): innen.limb(g, (q[0] - 0.36 + 0.12 * k, q[1] - 0.02, q[2] + 0.05 + 0.0), (q[0] - 0.36 + 0.12 * k, q[1] - 0.20, q[2] + 0.05), 0.045, 0.045, tuple(np.array([0.80, 0.72, 0.52]) * r.uniform(0.8, 1.05)), 10)
+    q = g.nischen[2]; innen.put(g, innen.krug(0.30), q[0], q[1], q[2])
+    for k in range(3): innen.limb(g, (3.30, 2.30 + 0.10 * k, 0.775), (3.55, 2.34 + 0.10 * k, 0.775), 0.03, 0.03, (0.80, 0.72, 0.52), 10)   # Rollen auf dem Tisch
+    innen.rbox(g, (2.62, 2.26, 0.742), (3.12, 2.52, 0.752), (0.88, 0.83, 0.68), 0.004)                # das Blatt, auf dem er schreibt
+    la = innen.oellampe(BRONZE if False else innen.BRONZE); innen.put(g, la, 2.32, 2.05, 0.74, 0.4); st = innen.lampenstaender(1.35); innen.put(g, st, 4.7, 3.5, 0.0)
+    f1 = tuple((innen.place(2.32, 2.05, 0.74, 0.4) @ np.array([*la.flamme, 1.0]))[:3]); f2 = tuple((innen.place(4.7, 3.5, 0.0) @ np.array([*st.flamme, 1.0]))[:3])
+    return g, (f1, f2)
+
+class Szene:
+    name = "k18"; DUR = A1 - A0; out = "k18_vorhang.mp4"
+
+    def __init__(self):
+        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T
+        gx, gy = stadt.GOLGATHA; self.gz = gz = float(G.h(gx, gy)); self.gol = (gx, gy, gz)
+        self.K_17_18 = (gx, gy, gz + 3.0, 520.0, 262.0, 30.0, 36.0)                               # Anschluss an k17 (3 PM, duester)
+        self.K_18_19 = (gx, gy, gz + 3.0, 150.0, 200.0, 32.0, 36.0)                               # Schluss: k19 beginnt genau hier
+        gk, Rg, zt, zf = _kreuze(G); self.m_kreuz = R.mesh(gk); self.zt = zt; self.Rg = Rg
+        xv = 81.4 - 76 * ELLE; ZH = HOF + 3.0 + 3.75 + 3.15; self.front = (*T.P(xv, 0.0), ZH + 11.0)   # Eingang des Heiligtums (Ostfront)
+        self.kopf = (*Rg.P(0.0, 0.0), zt + 2.4)
+        a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 70.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
+        # Centurio: auf der Stufe unter dem Felskopf, Blick zum mittleren Kreuz; drei Soldaten am Fuss des Felsens
+        cx, cy = Rg.P(0.9, -1.95); self.cp = (cx, cy, zt - 0.5); self.c_ang = 0.35 + math.pi / 2 + 0.35
+        self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.10 - 0.40 * i / (self.NN - 1))) for i in range(self.NN)]
+        self.m_sold = R.mesh(KG.soldat_figur()); self.sold = []
+        for (xs, ys, an) in ((-3.2, -5.4, 1.2), (1.4, -6.0, 2.3), (4.6, -5.0, 2.9)):
+            px, py = Rg.P(xs, ys); self.sold.append((px, py, float(G.h(px, py)), an))
+        r = np.random.default_rng(18); n = 26; wx = gx + r.uniform(18, 70, n); wy = gy + r.uniform(-45, 35, n)                                    # Zuschauer in der Mulde, zur Stadt hin (Klotzfiguren)
+        self.zus = np.stack([wx, wy, G.h(wx, wy)], 1); self.p_zus = KG.Punkte(Wt, n, figur=True)
+        pal = np.array([[0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55]]); self.zc = pal[r.integers(0, 4, n)]
+        # Innenraum
+        gh, self.fl, self.altar = _halle(); self.m_halle = R.mesh(gh)
+        self.m_v0 = [R.mesh(_vorhang(s, T_RISS0 - 1.0)) for s in (-1, 1)]; self.m_v1 = [R.mesh(_vorhang(s, T_RISS1 + 30.0)) for s in (-1, 1)]; self._tmp = []
+        # Tacitus
+        gz_, self.zfl = _zimmer(); self.m_zim = R.mesh(gz_); self.NT = 8; self.m_tac = []
+        for i in range(self.NT):
+            w = 2 * math.pi * i / self.NT; hand = (0.34 + 0.035 * math.cos(w), -0.10 + 0.05 * math.sin(w), 0.80 + 0.012 * max(0.0, math.sin(2 * w)))
+            f = KG.gewandfigur(1.72, (0.93, 0.91, 0.86), bart=None, haar=(0.55, 0.53, 0.50), haarstil="kurz", ueberwurf=(0.90, 0.88, 0.82), saum=(0.42, 0.12, 0.36), sitz=0.46, lean=0.22, nod=0.42,
+                               reach=((0.36, 0.20, 0.79), hand), sandalen=(0.32, 0.22, 0.14))
+            innen.limb(f, (hand[0] + 0.02, hand[1], hand[2] - 0.04), (hand[0] - 0.03, hand[1] - 0.02, hand[2] + 0.12), 0.006, 0.008, (0.30, 0.22, 0.12), 6)   # Rohrfeder
+            self.m_tac.append(R.mesh(f))
+        self.karte = Wt.karte; self._kb = {}
+
+    # ------------------------------------------------------------------------------------------------ Kameras
+    def cam_stadt(self, ta):
+        g = self.gol; f = self.front; a0 = 262.0; af = 270.0 - math.degrees(TA) - 0.0                # Blick auf die Ostfront: entlang der Tempelachse nach Westen
+        if ta < 1362.0:
+            return KG.fahrt([(1345.5, self.K_17_18), (1347.4, (g[0] + 8, g[1], g[2] + 4, 500, a0, 29, 36)), (1350.6, ((g[0] + f[0]) / 2 + 120, (g[1] + f[1]) / 2, 50, 330, af + 1, 22, 36)),
+                             (1352.4, (f[0], f[1], f[2] - 2, 96, af, 7, 36)), (1354.0, (f[0], f[1], f[2] - 4, 40, af, 2, 36))], ta)
+        if ta < 1393.0:
+            return KG.fahrt([(1370.0, (g[0], g[1], self.zt + 1.0, 210, 258, 22, 36)), (1377.0, (g[0], g[1], self.zt + 0.5, 118, 250, 18, 36)), (1386.6, (g[0], g[1], self.zt + 0.5, 126, 243, 19, 36))], ta)
+        return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])
+
+    def cam_innen(self, ta):
+        return KG.fahrt([(1352.4, (VX, 0.0, 9.6, 21.6, 90, -17, 56)), (1358.6, (VX, 0.0, 10.2, 20.4, 90, -19, 56)), (1361.2, (VX, 0.0, 9.8, 19.6, 90, -18, 55)),
+                         (1366.2, (VX, 0.15, 5.4, 11.5, 91, -7, 48)), (1371.4, (VX + 0.5, 0.2, 4.4, 9.2, 91.5, -4, 46))], ta)
+
+    # ------------------------------------------------------------------------------------------------ Innenraum
+    def _temp(self, geo):
+        m = self.R.mesh(geo); self._tmp.append(m); return m
+
+    def _frei(self):
+        R = self.R
+        for m in self._tmp:
+            vbo = R._vbo.pop(id(m[0]), None); sv = R._svao.pop(id(m[0]), None)
+            for x in (sv, m[0], vbo):
+                if x is not None: x.release()
+        self._tmp = []
+
+    def innenbild(self, ta, cam):
+        R = self.R; env, li = dict(R.env), list(R.lights); d = duester(ta)
+        if ta < T_RISS0 - 0.05: V = self.m_v0
+        elif ta > T_RISS1 + 12.0: V = self.m_v1
+        else: V = [self._temp(_vorhang(s, ta)) for s in (-1, 1)]
+        F = self.fl; tag = 0.34 + 0.50 * (1 - d)                                                      # Tageslicht durch den Eingang (waechst, wenn die Finsternis weicht)
+        R.lights = [innen.oellicht(F[3], ta, 1.5, 17.0, nr=0), innen.oellicht(F[0], ta, 0.8, 12.0, nr=1), innen.oellicht(F[6], ta, 0.8, 12.0, nr=2), innen.oellicht(self.altar, ta, 0.55, 8.0, (1.0, 0.45, 0.2), nr=3)]
+        R.shadow(R.lights[0][0], [self.m_halle] + V, dir=(0.8, -0.45, 0.4), fov=150.0, soft=0.08, far=45.0)
+        R.env = dict(sunDir=(-0.86, -0.12, 0.50), sunCol=(0.60 * tag, 0.58 * tag, 0.56 * tag), skyCol=(0.20 * tag + 0.04, 0.17 * tag + 0.03, 0.12 * tag + 0.02), gndCol=(0.10, 0.075, 0.045), stars=0.0, fogCol=(0.02, 0.016, 0.012), zenith=(0.02, 0.016, 0.012))
+        R.begin(cam, fog=0.0, innen=True); R.draw(self.m_halle)
+        for m in V: R.draw(m)
+        R.env, R.lights = env, li
+        o = Overlay(cam)
+        KG.schild(o, (VX - 0.6, 0.0, 12.5), "THE INNERMOST ROOM", pulse(ta, 1353.4, 1357.0, 0.35, 0.4), dx=150, dy=-70, size=30, fill=AMBER, sub="behind the curtain  ·  only the high priest may enter", dot=False)
+        KG.tafel(o, "THE CURTAIN", "torn from top to bottom  ·  Mark 15:38", pulse(ta, 1357.3, 1365.3, 0.35, 0.4))
+        KG.tafel(o, "GOSPELS ONLY", "no Roman or Jewish historian mentions it", pulse(ta, 1365.9, 1371.4, 0.35, 0.4))
+        o.text((1824, 1040), "INTERIOR: RECONSTRUCTION  ·  CURTAIN SIZE AND PATTERN ASSUMED", "Inter-Medium.otf", 15, TEXT_DIM, 0.9 * pulse(ta, 1353.6, 1371.2, 0.4, 0.4), "r", 1.2)
+        KG.uhr(o, 5, 1.0, zusatz="3 PM")
+        a = R.end(o.im if o.used else None, bloom=0.55, thr=0.95, vig=0.45); R.shadow(None); self._frei(); return a
+
+    # ------------------------------------------------------------------------------------------------ Lupen
+    def tacitus_lupe(self, ta):
+        R = self.R; env, li = dict(R.env), list(R.lights); f1, f2 = self.zfl
+        m = self.m_tac[int((ta * 1.7) % 1.0 * self.NT) % self.NT]; M = innen.place(2.9, 2.92, 0.0, -math.pi / 2)
+        lc = drei.Cam((2.85, 2.5, 1.02), 4.6, 28.0 - 5.0 * ramp(ta, 1389.5, 1396.0), 12.0, 30.0)
+        R.lights = [innen.oellicht(f1, ta, 1.0, 7.0, nr=0), innen.oellicht(f2, ta, 0.7, 7.0, nr=1)]; R.shadow(R.lights[0][0], [self.m_zim, (m, M)], soft=0.06)
+        R.env = dict(sunDir=(0.7, -0.4, 0.6), sunCol=(0.22, 0.21, 0.20), skyCol=(0.17, 0.16, 0.16), gndCol=(0.07, 0.06, 0.05), stars=0.0, fogCol=(0.42, 0.50, 0.62), zenith=(0.30, 0.42, 0.62))
+        R.begin(lc, fog=0.0, innen=True); R.draw(self.m_zim); R.draw(m, M=M)
+        a = R.end(None, bloom=0.4, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
+        return Image.fromarray(a[:, x0:x0 + h].copy())
+
+    def extras(self, hell, f=1.0):
+        R = self.R; hell(f); R.draw(self.m_kreuz)
+        for (x, y, z, an) in self.sold: R.draw(self.m_sold, M=innen.place(x, y, z, an))
+        R.draw(self.m_cent[self._ci], M=innen.place(*self.cp, self.c_ang)); self.p_zus.draw(self.zus, 1.1, self.zc)
+
+    # ------------------------------------------------------------------------------------------------ Stadtbild (mit Karte)
+    def stadtbild(self, ta, t, cam):
+        R = self.R; Wt = self.W; d = duester(ta); ka = ramp(ta, MAP_EIN, MAP_EIN + 0.7) * (1 - ramp(ta, MAP_AUS, MAP_AUS + 0.65))
+        self._ci = int(round(ease(ramp(ta, 1381.6, 1383.0)) * (self.NN - 1)))
+        orig = KG.licht_misch
+        def misch(R_, nacht_, sonne=None):
+            orig(R_, nacht_, sonne); e = dict(R_.env)
+            if d > 0:
+                e["sunCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["sunCol"], DUESTER["sun"])); e["skyCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["skyCol"], DUESTER["sky"]))
+                e["gndCol"] = tuple(c * (1 + (f - 1) * d) for c, f in zip(e["gndCol"], DUESTER["sky"]))
+                e["fogCol"] = tuple(a + (b - a) * d for a, b in zip(e["fogCol"], DUESTER["fog"])); e["zenith"] = tuple(a + (b - a) * d for a, b in zip(e["zenith"], DUESTER["zen"]))
+            R_.env = e
+        KG.licht_misch = misch
+        try:
+            aL = pulse(ta, 1375.4, 1386.2, 0.5, 0.5); L = None
+            if aL > 0 and ka < 0.999:
+                lc = KG.lupencam(self.cp, 118.0 - 6.0 * ramp(ta, 1375.4, 1386.2), el=5.0, dist=4.3 - 0.5 * ease(ramp(ta, 1381.0, 1384.0)), hoch=1.30, fov=24.0)
+                L = Wt.lupenbild(lc, t, extra=lambda h: self.extras(h, 1.5), sonne=SONNE, kaiphas=False, himmel_=False)
+            if ka < 0.999:
+                hell = Wt.bild(cam, t, sonne=SONNE, kaiphas=False, himmel_=True, fog=0.00016); self.extras(hell)
+                hell(1.0); R.line(self.l_600, AMBER, 3.0, pulse(ta, 1348.9, 1353.4, 0.2, 0.5), emis=2.4, to=ease(ramp(ta, 1349.0, 1351.4)), depth="vorn", vor=0.01)
+                Wt.schluss(cam, t, 0.42)
+            else: R.begin(cam, fog=0.00016)
+        finally: KG.licht_misch = orig
+        o = Overlay(cam)
+        KG.tafel(o, "MATTHEW  ·  MARK  ·  LUKE", "at that same moment", pulse(ta, 1345.9, 1352.2, 0.4, 0.4))
+        mid = tuple((np.array(self.kopf) + np.array(self.front)) / 2 + np.array([0, 0, 62.0]))
+        KG.schild(o, mid, "≈ 600 M", pulse(ta, 1349.2, 1352.4, 0.3, 0.4), dx=40, dy=-70, size=32, fill=AMBER, sub="east  ·  the temple", dot=False)
+        KG.schild(o, (self.gol[0], self.gol[1], self.zt + 3.6), "GOLGOTHA", pulse(ta, 1345.9, 1349.6, 0.4, 0.4) * (1 - ka), dx=-90, dy=-90, size=26)
+        if L is not None:
+            KG.lupe(o, L, (1420, 500), 250, cam.px((self.cp[0], self.cp[1], self.cp[2] + 1.2))[:2], 1.0, RED, "THE CENTURION", "in charge of the execution" if ta >= 1378.6 else None, seite="u", ein=aL)
+        KG.tafel(o, "“TRULY THIS MAN WAS THE SON OF GOD.”", "the centurion  ·  Mark 15:39", pulse(ta, 1382.4, 1386.3, 0.3, 0.35), farbe=TEXT)
+        if ka > 0: self.landkarte(o, ta, ka)
+        KG.uhr(o, 5, 1.0 - ka, zusatz="3 PM")
+        return o
+
+    def landkarte(self, o, ta, ka):
+        """Rom schreibt es auf: Karte Jerusalem–Rom, Tacitus in der Lupe, sein Satz (lateinisch, englisch aufs Wort), Zeitstrahl AD 30 – c. 116."""
+        J = (35.23, 31.78); Rm = (12.5, 41.9); br = 35.0 - 1.2 * ramp(ta, MAP_EIN, MAP_AUS); key = round(br, 2)
+        if key not in self._kb: self._kb = {key: self.karte.bild(23.6, 36.2, br)}
+        im, px = self._kb[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
+        q = px(*J); o.dot(q, 6, AMBER, ka); o.text((q[0] + 16, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
+        o.text((q[0] + 16, q[1] + 2), "AD 30", "Inter-Medium.otf", 18, TEXT_DIM, ka, "l", 1.5)
+        P = KG.glatt([px(*p) for p in [J, (33.5, 32.4), (24.5, 34.3), (16.5, 36.6), (15.2, 38.6), Rm]])
+        KG.strich(o, P, ease(ramp(ta, 1387.2, 1388.9)), RED, 3.4, ka, luecke=7)
+        r_ = px(*Rm); a = ka * ramp(ta, 1387.7, 1388.1); o.dot(r_, 8, RED, a); o.text((r_[0] + 18, r_[1] - 52), "ROME", "Inter-Bold.otf", 40, RED, a, "l", 5.0)
+        o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9, "l", 1.5)
+        aT = pulse(ta, 1389.9, MAP_AUS + 0.2, 0.5, 0.45)
+        if aT > 0:
+            KG.lupe(o, self.tacitus_lupe(ta), (430, 590), 215, r_, 1.0, RED, "TACITUS", "Roman senator and historian", seite="u", ein=aT * ka)
+        # Zeitstrahl: "later records"
+        aZ = ka * ramp(ta, 1393.4, 1393.9) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6)); x0, x1, yz = 800, 1720, 636
+        if aZ > 0:
+            u = ease(ramp(ta, 1393.5, 1395.0)); o.line([(x0, yz), (x0 + (x1 - x0) * u, yz)], TEXT_DIM, 2.0, aZ); o.dot((x0, yz), 6, AMBER, aZ)
+            o.text((x0, yz - 44), "AD 30", "Inter-Bold.otf", 24, AMBER, aZ, "m", 2.0); o.text((x0, yz + 16), "the crucifixion", "Inter-Medium.otf", 17, TEXT_DIM, aZ, "m", 0.8)
+            a2 = aZ * ramp(u, 0.92, 1.0); o.dot((x1, yz), 6, RED, a2); o.text((x1, yz - 44), "c. AD 116", "Inter-Bold.otf", 24, RED, a2, "m", 2.0); o.text((x1, yz + 16), "the Annals", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 0.8)
+            o.text(((x0 + x1) / 2, yz - 34), "≈ 85 YEARS LATER", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 2.0)
+        # der Satz
+        aS = ka * ramp(ta, 1395.5, 1396.1) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6))
+        if aS > 0:
+            bx0, by0, bx1, by1 = 760, 716, 1760, 980; o.plate((bx0, by0, bx1, by1), 0.92 * aS)
+            teile = [("“Christus", 1396.55, "Christus"), ("was executed", 1397.3, "supplicio adfectus erat"), ("in the reign of Tiberius", 1398.2, "Tiberio imperitante"), ("by the procurator Pontius Pilatus.”", 1399.95, "per procuratorem Pontium Pilatum")]
+            f1 = drei.font("Inter-Bold.otf", 36); QS = drei.QS; x = bx0 + 36; y = by0 + 34
+            for i, (s, tz, _) in enumerate(teile):
+                wd = f1.getlength(s) / QS
+                if x + wd > bx1 - 36: x = bx0 + 36; y += 56
+                aw = ramp(ta, tz, tz + 0.3); o.text((x, y), s, "Inter-Bold.otf", 36, AMBER if aw < 1 or ta < tz + 1.0 else TEXT, aS * (0.16 + 0.84 * aw), "l", 0.0, shadow=False); x += wd + 12
+            lat = [("auctor nominis eius ", None), ("Christus ", 0), ("Tiberio imperitante ", 2), ("per procuratorem Pontium Pilatum ", 3), ("supplicio adfectus erat", 1)]
+            f2 = drei.font("Inter-Medium.otf", 21); x = bx0 + 36; y = by0 + 166
+            for s, k in lat:
+                an = 0.0 if k is None else ramp(ta, teile[k][1], teile[k][1] + 0.3)
+                o.text((x, y), s, "Inter-Medium.otf", 21, TEXT if an > 0.5 else TEXT_DIM, aS * (0.75 + 0.25 * an), "l", 0.0, shadow=False); x += f2.getlength(s) / QS
+            o.text((bx0 + 36, by1 - 44), "TACITUS  ·  ANNALS 15.44  ·  WRITTEN c. AD 116", "Inter-Bold.otf", 17, RED, aS, "l", 2.0, shadow=False)
+
+    def frame(self, t):
+        R = self.R; ta = A0 + t                                                                       # keine Auf-/Abblende: k17 endet auf K_17_18, k19 beginnt auf K_18_19
+        inn = ramp(ta, T_IN - 0.45, T_IN + 0.45) * (1 - ramp(ta, T_OUT - 0.45, T_OUT + 0.45)); A = None
+        if inn < 1.0:
+            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
+            if inn <= 0: return A
+            A = A.copy()
+        B = self.innenbild(ta, self.cam_innen(ta))
+        if A is None: return B
+        return (A.astype(np.float32) * (1 - inn) + B.astype(np.float32) * inn + 0.5).astype(np.uint8)
+
+if __name__ == "__main__": run(Szene())

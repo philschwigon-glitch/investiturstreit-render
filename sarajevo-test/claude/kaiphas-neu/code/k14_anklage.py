@@ -4,8 +4,11 @@ juedische Volk"), drinnen der Angeklagte, Pilatus geht zwischen beiden hin und h
 "… so bist du des Kaisers Freund nicht" (Joh 19,12); 2 300 km westlich Tiberius; die Beschwerde der Jerusalemer ueber Pilatus und die
 Ruege des Kaisers (Philo, Legatio ad Gaium 299–305; die Liste "Bestechungen … Hinrichtungen ohne Urteil" ebd. 302; die Knueppel: Josephus,
 Bell. 2.175–177, siehe k02); "ein paar Jahre spaeter": Abberufung 36/37 (Josephus, Ant. 18.88–89).
-Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): Anfang 1045,0 (mitten im Satz "… and Pilate / walking back and forth between
-the two", OHNE Schnitt aus k13), Ende 1158,2 (zwischen "… what will happen to him" 1157,9 und "Pilate has the prisoner brought out" 1158,5).
+Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): Anfang 1048,4 ("… between the two." endet 1048,0, "Outside:" beginnt 1048,76),
+Ende 1158,0 ("… what will happen to him" endet 1157,9, "Pilate has the prisoner brought out" beginnt 1158,5).
+ANSCHLUSS: Anfang = Schlussbild von k13 (K_13_14, Sonne 97/15 Grad, Linie, Schilder INSIDE/OUTSIDE blenden hier aus), Ende = Anfangsbild von k15
+(K_14_15, Sonne 104/30 Grad, Pilatus an der Bruestung, Anklaeger an der Linie, 330 Leute als Kloetze). Aufstellung, Figuren und Kulisse kommen
+deshalb aus k15_urteil (dieselben Netze und Orte wie k13/k15); k14 baut nur dazu, was es selbst braucht (Posen, Saal, Zelle, Villa, Karte).
 
 ANNAHMEN (im Bild dezent gekennzeichnet, wo sie eine Aussage tragen):
 - Praetorium = Palast des Herodes; Platz, Terrasse und Tor im Osten sind Rekonstruktion des Modells (stadt.palast). Der Wechsel
@@ -14,7 +17,7 @@ ANNAHMEN (im Bild dezent gekennzeichnet, wo sie eine Aussage tragen):
   Die Barabbas-Wahl steht deshalb als zwei Lupen nebeneinander (Saal / Zelle); wo Barabbas einsass, ist unbekannt (Schild sagt es).
 - Groesse der Menge unbekannt: etwa 300 Figuren ("a few hundred assumed"). Die Passah-Amnestie ist nur in den Evangelien bezeugt (Schild).
 - Tiberius lebte seit 26 n. Chr. auf Capri; 2 300 km = Luftlinie Jerusalem–Rom. Der Seeweg der Briefe ist schematisch (gestrichelt).
-- Pilatus: weisse Tunika, Toga mit Purpursaum (wie k02); die Soldaten rot (Rom), Jesus blau nur in Schrift/Ring.
+- Pilatus wie k13/k15 (weisse Tunika mit Purpurstreifen, roter Mantel); die Soldaten rot (Rom); Blau = Jesus (Marke, Schrift).
 python3 code/k14_anklage.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -24,16 +27,16 @@ from drei import Cam, Overlay, Geo, run, ramp, pulse, ease, AMBER, RED, TEXT, TE
 import stadt
 import innen, blase
 import k_gemein as KG
+import k15_urteil as K15
 from PIL import Image
 
-A0, A1 = 1045.0, 1158.2
-TAG0, TAG1 = 0.300, 0.372                        # frueher Morgen -> Vormittag (Sonnenhoehe etwa 18 -> 40 Grad)
+A0, A1 = 1048.4, 1158.0
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
-# Uebergangskameras (Ziel = Mitte des Platzes + 2 m). Der Auftrag nannte az 120 bzw. 100: das schaut vom Palast ueber das Dach der Vorhalle
-# (die Terrasse waere verdeckt). Gemeint ist der Blick von Osten AUF die Terrasse: az 300 bzw. 280 (sonst wie vereinbart).
-K_13_14 = lambda h: (h[0], h[1], h[2] + 2.0, 60.0, 300.0, 26.0, 36.0)
-K_14_15 = lambda h: (h[0], h[1], h[2] + 2.0, 90.0, 280.0, 34.0, 36.0)
-PX, GX = -604.9, -612.4                          # Pilatus: an der Bruestung / im Tor verschwunden (x; y = Mitte der Terrasse)
+def sonne(ta): return float(np.interp(ta, [A0, A1], [97.0, 104.0])), float(np.interp(ta, [A0, A1], [15.0, 30.0]))   # k13 endet mit (97, 15), k15 beginnt mit (104, 30)
+# Uebergangskameras: K_13_14 wie in k13_pilatus_weg._kamera, K_14_15 wie in k15_urteil (Mitte PALAST_PLATZ; Blick vom Palast nach Osten)
+K_13_14 = lambda h, zp: (h[0] - 6.0, h[1], zp + 2.6, 52.0, 291.0, 24.0, 36.0)
+K_14_15 = lambda zp: (K15._PM[0], K15._PM[1], zp + 2.0, 90.0, 100.0, 34.0, 36.0)
+PX, GX = -604.35, -612.4                          # Pilatus: an der Bruestung / im Tor verschwunden (x; y = Mitte der Terrasse)
 
 # ---------------------------------------------------------------------------------------------- Symbole der Blasen
 T_, R_, B_, G_ = blase.TINTE, blase.ROT, blase.BERN, blase.GRUEN
@@ -77,31 +80,21 @@ for n_, f_ in (("krone", _s_krone), ("krone_frage", _s_krone_frage), ("volk", _s
 
 # ---------------------------------------------------------------------------------------------- Figuren
 POSE = dict(                                      # (Arm links, Arm rechts, nod, turn, lean)
-    steht=((0.05, 0.25), (0.05, 0.25), 0.05, 0.0, 0.0), hoert=((0.25, 1.35), (0.25, 1.35), 0.22, 0.0, 0.03), fragt=((0.05, 0.25), (1.15, 0.55), 0.05, 0.0, 0.04),
+    steht=((0.05, 0.3), (0.05, 0.3), 0.0, 0.0, 0.0), hoert=((0.25, 1.35), (0.25, 1.35), 0.22, 0.0, 0.03), fragt=((0.05, 0.25), (1.15, 0.55), 0.05, 0.0, 0.04),
     staunt=((0.45, 0.95), (0.55, 1.05), -0.12, 0.0, -0.07), kinn=((0.20, 1.20), (0.95, 2.25), 0.20, 0.0, 0.0), bietet=((0.9, 0.35), (1.25, 0.25), 0.12, 0.0, 0.05),
     sorgt=((0.85, 0.45), (0.85, 0.45), 0.42, 0.0, 0.20), weicht=((0.30, 0.9), (0.30, 0.9), 0.10, 0.35, -0.08),
-    k_steht=((0.05, 0.35), (0.05, 0.35), -0.22, 0.0, 0.0), k_zeigt=((0.05, 0.35), (2.05, 0.22), -0.34, 0.0, -0.03), k_ruft=((1.9, 0.5), (2.15, 0.22), -0.34, 0.0, -0.03))
+    k_steht=((0.05, 0.35), (0.05, 0.35), -0.10, 0.0, 0.0), k_zeigt=((0.05, 0.35), (2.05, 0.22), -0.34, 0.0, -0.03), k_ruft=((1.9, 0.5), (2.15, 0.22), -0.34, 0.0, -0.03))
 
 def _mix(a, b, u): return tuple(_mix(x, y, u) if isinstance(x, tuple) else x + (y - x) * u for x, y in zip(a, b))
 
-def pilatus(pose=None, walk=None):
-    """Praefekt: weisse Tunika, Toga (Ueberwurf) mit Purpursaum, bartlos, kurzes Haar – wie in k02."""
-    kw = dict(kopf=None, bart=None, haar=(0.26, 0.21, 0.16), haarstil="kurz", ueberwurf=(0.94, 0.92, 0.86), saum=(0.46, 0.12, 0.36), guertel=(0.46, 0.12, 0.36), sandalen=(0.34, 0.22, 0.14), falten=0.05)
-    if walk is not None: return KG.gewandfigur(1.76, (0.95, 0.94, 0.90), walk=walk, **kw)
-    al, ar, nod, turn, lean = pose; return KG.gewandfigur(1.76, (0.95, 0.94, 0.90), arms=(al, ar), nod=nod, turn=turn, lean=lean, **kw)
+def pilatus(pose):
+    """Pilatus (Figur aus k15) in einer Pose aus POSE."""
+    al, ar, nod, turn, lean = pose; return K15.pilatus(None, arms=(al, ar), nod=nod, turn=turn, lean=lean)
 
-def priester(i, u=0.0):
-    """Priester der Anklage (u 0..1: Arm zum Ruf erhoben)."""
-    c = [(0.93, 0.91, 0.84), (0.88, 0.86, 0.78), (0.95, 0.94, 0.90), (0.84, 0.80, 0.70)][i % 4]; b = [(0.30, 0.26, 0.22), (0.55, 0.53, 0.50), (0.20, 0.16, 0.13), (0.72, 0.70, 0.68)][(i * 3) % 4]
-    arms = _mix(((0.05, 0.3), (0.05, 0.3)), (((2.5, 0.45), (0.3, 0.9)) if i % 2 else ((0.3, 0.9), (2.4, 0.4))), u)
-    return KG.gewandfigur(1.64 + 0.03 * (i % 5), c, kopf=(0.96, 0.95, 0.90), kopfart=("turban" if i % 3 else "bund"), bart=b, guertel=[(0.30, 0.34, 0.56), (0.50, 0.24, 0.22), (0.36, 0.44, 0.30)][i % 3],
-                          schaerpe=(i % 2 == 0), arms=arms, nod=-0.18 - 0.1 * u, turn=0.12 * math.sin(i * 2.1))
-
-def jesus(nod=0.10):
-    """Der Angeklagte: die Haende vor dem Leib gebunden (Strick)."""
-    g = KG.jesus_figur(reach=((0.17, 0.045, 0.93), (0.17, -0.045, 0.93)), nod=nod)
-    for k in (-1, 1): innen.limb(g, (0.165, k * 0.075, 0.955), (0.165, k * 0.005, 0.955), 0.034, 0.034, (0.52, 0.42, 0.28), 10)
-    innen.limb(g, (0.17, -0.02, 0.93), (0.19, 0.0, 0.62), 0.009, 0.009, (0.52, 0.42, 0.28), 6); return g
+def rufer(art, u):
+    """Anklaeger (Figuren aus k15: Priester 0–2, Wache "w") mit zum Ruf erhobenem Arm (u 0..1)."""
+    arms = _mix(((0.05, 0.3), (0.05, 0.3)), (((2.5, 0.45), (0.3, 0.9)) if art in (1, "w") else ((0.3, 0.9), (2.4, 0.4))), u)
+    return K15.wache(None, arms=arms) if art == "w" else K15.priester(art, None, arms=arms, nod=-0.04 * art - 0.12 * u)
 
 def barabbas(walk=None, kette=True):
     kw = dict(kopf=None, bart=(0.16, 0.12, 0.09), haar=(0.15, 0.11, 0.08), haarstil="lang", guertel=(0.26, 0.19, 0.13), sandalen=None, falten=0.06)
