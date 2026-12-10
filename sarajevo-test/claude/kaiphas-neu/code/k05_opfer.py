@@ -40,7 +40,7 @@ def stand_netz():
     innen.rbox(g, (0.30, 0.10, 0.79), (0.62, 0.32, 0.93), (0.30, 0.20, 0.12), 0.015)                                     # Kaestchen
     innen.put(g, KG.pilger_figur(4, 1.72), 0.0, -0.85, 0.0, math.pi / 2)                                                  # Wechsler hinter dem Tisch
     lamm(g, -3.3, 1.9, 0.5); lamm(g, -4.0, 1.2, 2.4)
-    innen.put(g, KG.pilger_figur(1, 1.70), -4.3, 2.3, 0.0, -0.5)                                                           # Haendler bei den Laemmern
+    innen.put(g, KG.pilger_figur(1, 1.70), -4.9, 0.5, 0.0, 0.9)                                                           # Haendler bei den Laemmern
     cx, cy = -6.6, 1.2                                                                                                   # Taubenkaefig auf einem Bock
     innen.rbox(g, (cx - 0.45, cy - 0.32, 0.62), (cx + 0.45, cy + 0.32, 0.68), holz, 0.01)
     for px in (-0.38, 0.38):
@@ -73,11 +73,11 @@ class Szene:
         Eo, Lo = kante(SO, NO); Rs, Ls = kante(SW, SO); self.Rs = Rs; xo = Lo * 0.47
         P3 = lambda q, z: (float(q[0]), float(q[1]), z)
         # Wege der Familie
-        g0 = P3(Eo.P(xo, 21.0), HOF); self.stand = st = P3(Rs.P(203.0, 48.0), HOF); self.st_v = P3(Rs.P(203.0, 48.85), HOF)
-        d = np.array(self.st_v[:2]) - np.array(g0[:2]); d /= np.linalg.norm(d); self.w1 = (np.array(g0), np.array([g0[0] + d[0] * 40, g0[1] + d[1] * 40, HOF]))
-        self.w2, self.u2 = KG.weg([self.st_v, P3(Rs.P(203, 70), HOF), P3(T.P(183, -38), HOF), P3(T.P(178, 0), HOF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(152, 0), ZF), P3(T.P(118, 0), ZF)], 1.0)
+        g0 = P3(Eo.P(xo, 19.5), HOF); self.stand = st = P3(Rs.P(203.0, 48.0), HOF); self.st_v = P3(Rs.P(203.0, 48.85), HOF)
+        self.g0 = np.array(g0); self.w1a, self.u1a = KG.weg([g0, P3(T.P(179.5, -20), HOF), P3(T.P(178, -62), HOF)], 0.5); self.w1b, self.u1b = KG.weg([P3(T.P(178, -62), HOF), P3(T.P(146, -96), HOF)], 0.25)
+        self.w2, self.u2 = KG.weg([self.st_v, P3(Rs.P(203, 70), HOF), P3(T.P(178, -62), HOF), P3(T.P(178, 0), HOF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(152, 0), ZF), P3(T.P(118, 0), ZF)], 1.0)
         self.w3, self.u3 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(96, 0), ZF), P3(T.P(85.5, 0), ZA), P3(T.P(76, 0), ZA)], 0.5)
-        self.w4, self.u4 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(152, 0), ZF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(178, 0), HOF), P3(T.P(195, 20), HOF), g0], 1.0)
+        self.w4, self.u4 = KG.weg([P3(T.P(118, 0), ZF), P3(T.P(152, 0), ZF), P3(T.P(165, 0), HOF + 2.9), P3(T.P(178, 0), HOF), P3(T.P(179.5, 20), HOF), g0], 1.0)
         self.pk = KG.Punkte(Wt, 8); self.strom = KG.Punkte(Wt, 900)
         # Netze fuer die Lupen
         self.m_gang = [R.mesh(familie(k / 8.0)) for k in range(8)]; self.m_rest = R.mesh(familie(None, vater=False)); self.m_vater = R.mesh(familie(None, rest=False))
@@ -94,19 +94,20 @@ class Szene:
         self.l_prie = R.lines(ring(-16.8 - 1.8, -Y0 - 1.8, XN - 1.8, Y0 + 1.8, ZA + 14.9))
         hw = 16 * ELLE + 0.6; ax = XN - 38 * ELLE; self.l_altar = R.lines(ring(ax - hw, -hw, ax + hw, hw, ZA + 1.0)); self.ax = ax
         self.p_soreg = P3(T.P(172, -30), HOF + 1.2); self.p_frau = P3(T.P(117, 0), ZF + 2); self.p_alt = (*Wt.altar[:2], ZA + 6)
-        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = P3(Rs.P(150, 44), HOF + 3); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
+        self.p_hof = P3(T.P(150, -95), HOF + 1); self.p_markt = P3(Rs.P(120, 105), HOF + 1); self.p_front = P3(T.P(XV, 0), ZH + 30 * ELLE)
         # Stroeme: von den Toren zum Altarhof und zurueck
-        self.wege = [KG.weg([P3(Eo.P(xo, 21), HOF), P3(T.P(180, 6), HOF), P3(T.P(165, 2), HOF + 2.9), P3(T.P(152, 2), ZF), P3(T.P(98, 2), ZF), P3(T.P(80, 2), ZA)], 2.0),
-                     KG.weg([P3(Rs.P(100, 42), HOF), P3(Rs.P(110, 90), HOF), P3(T.P(182, -30), HOF), P3(T.P(178, -3), HOF), P3(T.P(165, -3), HOF + 2.9), P3(T.P(152, -3), ZF), P3(T.P(98, -3), ZF), P3(T.P(80, -3), ZA)], 2.0),
-                     KG.weg([P3(T.P(-80, 130), HOF), P3(T.P(100, 110), HOF), P3(T.P(190, 60), HOF), P3(T.P(178, 5), HOF), P3(T.P(165, 4), HOF + 2.9), P3(T.P(152, 4), ZF), P3(T.P(98, 4), ZF), P3(T.P(80, 4), ZA)], 2.0)]
+        self.wege = [KG.weg([P3(Eo.P(xo, 19.5), HOF), P3(T.P(178, 6), HOF), P3(T.P(165, 2), HOF + 2.9), P3(T.P(152, 2), ZF), P3(T.P(98, 2), ZF), P3(T.P(80, 2), ZA)], 2.0),
+                     KG.weg([P3(Rs.P(100, 42), HOF), P3(Rs.P(110, 90), HOF), P3(T.P(178, -62), HOF), P3(T.P(178, -3), HOF), P3(T.P(165, -3), HOF + 2.9), P3(T.P(152, -3), ZF), P3(T.P(98, -3), ZF), P3(T.P(80, -3), ZA)], 2.0),
+                     KG.weg([P3(T.P(-80, 130), HOF), P3(T.P(100, 110), HOF), P3(T.P(178, 62), HOF), P3(T.P(178, 5), HOF), P3(T.P(165, 4), HOF + 2.9), P3(T.P(152, 4), ZF), P3(T.P(98, 4), ZF), P3(T.P(80, 4), ZA)], 2.0)]
         self.s_ph = np.random.default_rng(8).random(900)
 
     # ---------------------------------------------------------------------------------------------------
     def familie_ort(self, ta):
         """Ort des Vaters, Gehrichtung (Winkel), Ort der uebrigen, 'geht'."""
-        if ta < 350.6:
-            a, b = self.w1; u = np.clip((ta - 327.2) / (349.6 - 327.2), 0, 1); u = u * (2 - u) * 0.5 + u * 0.5; p = a + (b - a) * u; d = b - a
-            return p, math.atan2(d[1], d[0]), p, u < 0.999
+        if ta < 350.6:                                                    # durchs Tor, zuegig den schmalen Streifen entlang (327,2–333,2), dann langsam in den Hof
+            if ta < 333.2: Wp, u, s = self.w1a, self.u1a, ease(ramp(ta, 327.2, 333.6)) * self.u1a[-1]
+            else: Wp, u, s = self.w1b, self.u1b, (ta - 333.2) / (350.6 - 333.2) * self.u1b[-1]
+            i = int(np.clip(np.searchsorted(u, s), 1, len(u) - 1)); p = Wp[i]; d = Wp[i] - Wp[i - 1]; return p, math.atan2(d[1], d[0]), p, True
         if ta < 372.0: return np.array(self.st_v), self.Rs.a - math.pi / 2, np.array(self.loc(2.0, 2.4)), False
         if ta < 391.5:
             s = ease(ramp(ta, 372.0, 388.4)) * self.u2[-1]; i = int(np.clip(np.searchsorted(self.u2, s), 1, len(self.u2) - 1)); p = self.w2[i]; d = self.w2[i] - self.w2[i - 1]
@@ -121,8 +122,8 @@ class Szene:
         return p, math.atan2(d[1], d[0]), rest, True
 
     def kamera(self, ta):
-        T = self.T; st = self.stand; al = self.W.altar; g0 = self.w1[0]
-        if ta < 352.3: return campath([(326.3, (g0[0] - 14, g0[1] - 8, HOF + 2, 150, 98, 30, 34)), (352.3, (g0[0] - 26, g0[1] - 18, HOF + 2, 120, 92, 31, 34))], ta)     # Osttor von innen; ab 349,6 liegt die Karte darueber
+        T = self.T; st = self.stand; al = self.W.altar; g0 = self.g0
+        if ta < 352.3: return campath([(326.3, (*T.P(176, -34), HOF + 2, 185, 28, 33, 34)), (352.3, (*T.P(166, -66), HOF + 2, 150, 36, 34, 34))], ta)     # Osttor von innen; ab 349,6 liegt die Karte darueber
         fx, fy = T.P(60, 0); hx, hy = T.P(XV - 6, 0)
         return KG.fahrt([(352.3, (st[0] - 12, st[1] + 6, HOF + 3, 150, 172, 30, 34)), (364.0, (st[0] - 16, st[1] + 6, HOF + 3, 128, 178, 29, 34)), (371.5, (st[0] - 18, st[1] + 8, HOF + 3, 132, 182, 30, 34)),
                          (378.5, (*T.P(110, -8), HOF + 6, 400, 283, 50, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
@@ -199,11 +200,11 @@ class Szene:
             elif ta < 350.6 or ta >= 412.0 or ta < 391.5: R.draw(self.m_gang[int(ta * 1.7 * 8) % 8] if geht else self.m_gang[0], M=Mf)
             hell(1.0)
         # Lupen: Familie (328,6–348,6) · Wechsler (359,5–364,6) · Lamm (367,1–369,2) · Tauben (369,3–371,9) · Kaiphas (439,2–449,5)
-        aF = pulse(ta, 328.8, 348.8, 0.5, 0.6); aW = pulse(ta, 359.5, 366.9, 0.4, 0.3); aL = pulse(ta, 367.0, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 371.9, 0.3, 0.4); aK = pulse(ta, 439.2, 449.6, 0.5, 0.6)
-        L = None; ex = lambda hell: figuren(hell, 1.5)
-        if aF > 0: L = Wt.lupenbild(KG.lupencam(pv, 90 - math.degrees(ang) + 180 + 28 - 10 * ramp(ta, 328.8, 348.8), 7.0, 11.5, 0.92, 24), t, extra=ex, volk=False)
+        aF = pulse(ta, 333.0, 348.9, 0.5, 0.6); aW = pulse(ta, 359.5, 366.9, 0.4, 0.3); aL = pulse(ta, 367.0, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 371.9, 0.3, 0.4); aK = pulse(ta, 439.2, 449.6, 0.5, 0.6)
+        L = None; ex = lambda hell: figuren(hell, 2.0 if ta < 350 else 1.5)
+        if aF > 0: L = Wt.lupenbild(KG.lupencam(pv, 90 - math.degrees(ang) + 180 + 30 - 12 * ramp(ta, 333.0, 348.9), 9.0, 11.0, 0.92, 24), t, extra=ex, volk=False)
         elif aW > 0: L = Wt.lupenbild(KG.lupencam(self.p_tisch, self.az_s - 24 + 6 * ramp(ta, 359.5, 366.9), 13.0, 8.2, 0.95, 24), t, extra=ex, volk=False)
-        elif aL > 0: L = Wt.lupenbild(KG.lupencam(self.p_lamm, self.az_s + 14, 14.0, 6.0, 0.55, 24), t, extra=ex, volk=False)
+        elif aL > 0: L = Wt.lupenbild(KG.lupencam(self.p_lamm, self.az_s + 10, 13.0, 6.4, 0.60, 24), t, extra=ex, volk=False)
         elif aT > 0: L = Wt.lupenbild(KG.lupencam(self.p_taube, self.az_s - 12, 10.0, 4.6, 0.95, 24), t, extra=ex, volk=False)
         elif aK > 0: L = Wt.lupenbild(KG.lupencam(Wt.kp, 250 + 8 * ramp(ta, 439.2, 449.6), 5.0, 6.6, 1.02), t, kaiphas=2.3)
 
@@ -214,7 +215,7 @@ class Szene:
             gr = 2.2 + 1.2 * ramp(ta, 374.0, 378.0); dz = 2.6
             if am_stand or ta < 350.6 or ta >= 412.0 or ta < 391.5: P = [(pv[0], pv[1], pv[2] + dz)]
             else: P = [(pv[0], pv[1], pv[2] + dz), (pr[0] + 2.5, pr[1] + 2.5, pr[2] + dz)]
-            self.pk.draw(np.array(P), gr * a, BERN, emis=1.0)
+            self.pk.draw(np.array(P), gr * a, BERN, emis=0.45)
         # die Ringe
         Lr = lambda ln, t0, t1, w=3.0: R.line(ln, BERN, w, pulse(ta, t0, t1, 0.5, 0.8), emis=2.3, to=ease(ramp(ta, t0, t0 + 1.2)), depth="vorn", vor=0.03)
         Lr(self.l_hof, 374.5, 381.0); Lr(self.l_soreg, 378.3, 388.8, 3.6); Lr(self.l_frau, 388.9, 396.0); Lr(self.l_prie, 392.2, 399.0, 2.4); Lr(self.l_altar, 393.8, 408.0, 3.2)
@@ -232,12 +233,12 @@ class Szene:
         o = Overlay(cam)
         if L is not None:
             pk3 = (pv[0], pv[1], pv[2] + 3.6)
-            if aF > 0: KG.lupe(o, L, (1500, 600), 190, o.cam.px(pk3), aF, AMBER, "A PILGRIM FAMILY", "days on the road to offer a sacrifice" if ta >= 333.5 else None, seite="u")
+            if aF > 0: KG.lupe(o, L, (1500, 600), 190, o.cam.px(pk3), aF, AMBER, "A PILGRIM FAMILY", "days on the road to offer a sacrifice", seite="u")
             elif aW > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(0, 0, 2.0)), aW, AMBER, "MONEY CHANGERS", None, seite="u")
             elif aL > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(-3.6, 1.6, 1.5)), aL, AMBER, "A LAMB", "the Passover sacrifice", seite="u")
             elif aT > 0: KG.lupe(o, L, (1500, 520), 190, o.cam.px(self.loc(-6.6, 1.2, 1.6)), aT, AMBER, "TWO DOVES", "the offering of the poor", seite="u")
             elif aK > 0: KG.lupe(o, L, (420, 560), 185, o.cam.px((Wt.kp[0], Wt.kp[1], Wt.kp[2] + 2)), aK, AMBER, "CAIAPHAS", "high priest", seite="u")
-        g0 = self.w1[0]; KG.schild(o, (g0[0] + 14, g0[1] - 3, HOF + 12), "EAST GATE", pulse(ta, 330.3, 336.6, 0.4, 0.5), dx=-90, dy=-110, size=26)
+        g0 = self.g0; KG.schild(o, (g0[0] + 17, g0[1] + 2, HOF + 14), "EAST GATE", pulse(ta, 328.3, 333.4, 0.4, 0.5), dx=-110, dy=-90, size=26)
         KG.tafel(o, "THANKS  ·  FORGIVENESS", "the two great reasons for a sacrifice", pulse(ta, 345.6, 349.6, 0.4, 0.4))
         self.karte(o, ta)
         KG.schild(o, self.p_hof if ta >= 373 else self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 359.0, 0.4, 0.4), dx=-120, dy=-150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)

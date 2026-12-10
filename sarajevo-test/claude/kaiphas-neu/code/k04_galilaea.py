@@ -33,7 +33,7 @@ class Szene:
         # Weg der Gruppe: Bethanien – Oelberg – Kidron – Treppe am Osttor – Tor – Hof
         L = np.array(stadt.WEGE[0][::-1], float); L = L[1:]; L = np.concatenate([[[2300.0, -767.0]], L]); P, u = KG.weg(L, 4.0); z = G.h(P[:, 0], P[:, 1]) + 0.6
         Eo, Lo = kante(SO, NO); xo = Lo * 0.47; ZT = HOF - 9.5; self.Eo = Eo; self.xo = xo
-        tor = [(*Eo.P(xo - 36, -2.6), ZT - 14.5), (*Eo.P(xo - 7, -2.6), ZT + 0.3), (*Eo.P(xo, -2.6), ZT + 0.3), (*Eo.P(xo, 1.5), ZT + 0.3), (*Eo.P(xo, 17), HOF + 0.3), (*Eo.P(xo - 4, 40), HOF + 0.3), (*Eo.P(xo - 10, 85), HOF + 0.3)]
+        tor = [(*Eo.P(xo - 36, -2.6), ZT - 14.5), (*Eo.P(xo - 7, -2.6), ZT + 0.3), (*Eo.P(xo, -2.6), ZT + 0.3), (*Eo.P(xo, 1.5), ZT + 0.3), (*Eo.P(xo, 17), HOF + 0.3), (*Eo.P(xo - 8, 24), HOF + 0.3), (*Eo.P(xo - 22, 27), HOF + 0.3), (*Eo.P(xo - 90, 27), HOF + 0.3)]   # im Hof nach Sueden, Richtung Koenigshalle (zwischen Osthalle und Terrasse sind nur ~35 m)
         Q = np.concatenate([np.stack([P[:, 0], P[:, 1], z], 1), KG.weg(tor, 1.0)[0]]); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))])
         self.Q, self.s = Q, s; self.n_str = len(P)
         self.s_kamm = float(s[np.argmin(np.hypot(Q[:, 0] - 1000, Q[:, 1] + 40))]); self.s_fuss = float(s[len(P) - 1]); self.s_tor = float(s[len(P) + 60]); self.s_ende = float(s[-1])
@@ -64,7 +64,7 @@ class Szene:
         """Bogenlaenge der Spitze: gestern Bethanien -> Kamm (297,9) -> Fuss der Treppe (313,0); heute morgen Treppe -> Tor -> Hof."""
         if ta < 316.5:
             return float(np.interp(ta, [295.0, 295.6, 297.9, 305.6, 313.0], [0.0, 0.0, self.s_kamm, self.s_kamm + 0.42 * (self.s_fuss - self.s_kamm), self.s_fuss]))
-        return float(np.interp(ta, [318.3, 320.2, 322.0, 326.3], [self.s_fuss - 30, self.s_tor - 8, self.s_tor + 34, self.s_ende - 6]))
+        return float(np.interp(ta, [318.3, 320.6, 322.3, 326.3, 330.0], [self.s_fuss - 30, self.s_tor - 8, self.s_tor + 32, self.s_tor + 48, self.s_tor + 62]))
 
     def reise(self, ta):
         T = [k[0] for k in REISE]; i = int(np.clip(np.searchsorted(T, ta, "right") - 1, 0, len(T) - 2)); u = ease(ramp(ta, T[i], T[i + 1]))
@@ -76,8 +76,8 @@ class Szene:
         v = _mix(V0, V1, ease(ramp(ta, 255.3, 257.0))); v = _mix(v, V2, ease(ramp(ta, 278.1, 280.3))); v = _mix(v, V3, ease(ramp(ta, 283.0, 285.4)))
         im, px = self.W.karte.bild(*v); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         nah = ramp(ta, 255.6, 257.0) * (1 - ramp(ta, 278.1, 279.4)); weit = 1 - nah; sued = ramp(ta, 283.4, 285.2); QS = drei.QS
-        def name(lo, la, s, a, col=TEXT, size=22, seite="r", r=4.5, dy=-12):
-            q = px(lo, la); o.dot(q, r, col, a * ka); o.text((q[0] + (12 if seite == "r" else -12), q[1] + dy), s, "Inter-Bold.otf", size, col, a * ka, "l" if seite == "r" else "r", 2.0)
+        def name(lo, la, s, a, col=TEXT, size=22, seite="r", r=4.5, dy=-12, dx=12, sp=2.0):
+            q = px(lo, la); o.dot(q, r, col, a * ka); o.text((q[0] + (dx if seite == "r" else -dx), q[1] + dy), s, "Inter-Bold.otf", size, col, a * ka, "l" if seite == "r" else "r", sp)
         # Namen der Landschaft
         q = px(35.38, 33.03); o.text(q, "GALILEE", "Inter-Bold.otf", 40, TEXT, ka * ramp(ta, 249.9, 250.5) * weit * (1 - ramp(ta, 281.5, 283.0)), "m", 10.0)
         q = px(35.07, 32.98); o.text(q, "GALILEE", "Inter-Bold.otf", 34, TEXT_DIM, ka * nah * 0.9, "m", 12.0)
@@ -90,7 +90,7 @@ class Szene:
         if a > 0:
             A_, B_ = px(*J), px(*NAZ); KG.strich(o, [A_, B_], ease(ramp(ta, 251.4, 252.8)), AMBER, 3.0, a * ka, luecke=7)
             m = ((A_[0] + B_[0]) / 2, (A_[1] + B_[1]) / 2); a2 = a * ka * ramp(ta, 252.3, 252.8); o.plate((m[0] + 22, m[1] - 26, m[0] + 196, m[1] + 26), 0.9 * a2); o.text((m[0] + 38, m[1] - 17), "≈ 100 KM", "Inter-Bold.otf", 28, AMBER, a2, "l", 1.5, shadow=False)
-        name(*J, "JERUSALEM", (1 - nah), AMBER, 26, r=6.5, seite="l" if sued > 0.5 else "r")
+        name(*J, "JERUSALEM", (1 - nah), AMBER, 26, r=6, seite="l" if sued > 0.5 else "r", dy=-30, dx=14, sp=2.5)   # wie das letzte Bild von k03
         name(*NAZ, "NAZARETH", ramp(ta, 254.8, 255.2) * (1 - ramp(ta, 281.5, 283.0)), TEXT, 24 + 4 * nah, seite="l", r=5.5)
         for i, (s, lo, la, se) in enumerate(DOERFER): name(lo, la, s, nah * ramp(ta, 256.4 + 0.15 * i, 257.0 + 0.15 * i) * 0.85, TEXT_DIM, 17, seite=se, r=3.2, dy=-10)
         # Schwarm: erst Dutzende, dann Tausende
@@ -124,14 +124,14 @@ class Szene:
             if a > 0: o.plate((b[0] - 62, b[1] - 128, b[0] + 62, b[1] - 80), 0.9 * a); o.text((b[0], b[1] - 119), "KING?", "Inter-Bold.otf", 26, AMBER, a, "m", 3.0, shadow=False)
         a = ka * pulse(ta, 270.2, 278.2, 0.3, 0.5); KG.tafel(o, "5,000", "followed him out into the wilderness", a, gross=56)
         KG.quelle(o, "AS TOLD IN THE GOSPELS  ·  MARK 6  ·  JOHN 6" if ta < 276.4 else "JOHN 6:15", a)
-        o.text((1824, 1036), "TODAY'S COASTLINES  ·  ROUTES SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "r", 1.5)
+        o.text((1824, 1036), "TODAY'S COASTLINES  ·  ROUTES SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * ramp(ta, 249.5, 250.2), "r", 1.5)
         return ka
 
     def kamera(self, ta):
         b = self.bet; kp = self.W.kp
-        return KG.fahrt([(249.2, (1250, -330, 0, 2900, 286, 52, 38)), (286.5, (1250, -330, 0, 2900, 286, 52, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
+        return KG.fahrt([(249.2, (1250, -390, 0, 3300, 286, 62, 38)), (286.5, (1250, -390, 0, 3300, 286, 62, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
                          (298.2, (1050, -80, 60, 1200, 284, 25, 34)), (302.5, (700, 80, 50, 900, 278, 23, 35)), (307.0, (470, 150, 30, 640, 274, 22, 36)), (312.6, (270, 40, 22, 430, 271, 23, 36)),
-                         (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (165, -10, HOF, 300, 272, 40, 36)), (326.3, (150, -12, HOF, 285, 273, 42, 36)), (328.0, (145, -12, HOF, 280, 273, 42, 36))], ta)
+                         (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (172, -14, HOF, 290, 272, 42, 36)), (326.3, (165, -20, HOF, 270, 273, 45, 36)), (328.0, (163, -22, HOF, 265, 273, 45, 36))], ta)
 
     def frame(self, t):
         Wt = self.W; R = self.R; ta = A0 + t; cam = self.kamera(ta); Eo, xo = self.Eo, self.xo
@@ -140,7 +140,7 @@ class Szene:
         if aL > 0:
             M = innen.place(gp[0], gp[1], HOF + 0.03, ang)
             def extra(hell): hell(2.1); R.draw(self.m_grp, M=M); hell(1.0)
-            L1 = Wt.lupenbild(KG.lupencam((gp[0] + math.cos(ang) * -1.2, gp[1] + math.sin(ang) * -1.2, HOF), 90 - math.degrees(ang) + 180 + 26 - 8 * ramp(ta, 322.0, 326.3), 7.0, 10.5, 1.0, fov=24), t, extra=extra, volk=False)
+            L1 = Wt.lupenbild(KG.lupencam((gp[0] + math.cos(ang) * -1.2, gp[1] + math.sin(ang) * -1.2, HOF), 90 - math.degrees(ang) + 180 + 22 - 8 * ramp(ta, 322.0, 326.3), 6.0, 9.5, 1.0, fov=26), t, extra=extra, volk=False)
         sold = max(pulse(ta, 312.3, 316.6, 0.5, 1.2), 0.0)
         hell = Wt.bild(cam, t, sold=sold)
         R.draw(self.m_bet)
@@ -182,7 +182,7 @@ class Szene:
         if L1 is not None: KG.lupe(o, L1, (470, 560), 200, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), aL, BT, "JESUS OF NAZARETH", "with twelve followers from Galilee", seite="u")
         self.landkarte(o, ta)
         gestern = 295.0 <= ta < 317.4
-        KG.uhr(o, 0 if gestern else 1, 1.0, marke=(5, "PASSOVER", 1.0))
+        KG.uhr(o, 0 if gestern else 1, ramp(ta, 250.3, 251.0), marke=(5, "PASSOVER", 1.0))   # k03 endet ohne Uhr
         if gestern: o.text((KG.UX0 - 14, KG.UY + 46), "YESTERDAY", "Inter-Bold.otf", 16, AMBER, ramp(ta, 295.0, 295.4), "l", 1.5, shadow=False)
         elif ta >= 317.4: o.text((KG.UX0 + KG.UDX, KG.UY + 46), "THIS MORNING", "Inter-Bold.otf", 16, AMBER, ramp(ta, 317.4, 317.8), "m", 1.5, shadow=False)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=1.0 - ramp(ta, 325.9, 326.3))

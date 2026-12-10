@@ -44,7 +44,7 @@ class Szene:
         Rw, Lw = kante(NW, SW); q.append(np.stack(Rw.P(r.uniform(60, Lw - 80, n - n // 2), np.full(n - n // 2, 22.0)), 1)); self.s_src = np.concatenate(q)
         d = np.linalg.norm(self.s_dst - self.s_src, axis=1); self.s_t0 = 98.0 + 0.9 * r.random(n) + d / 420.0; self.p_rot = KG.Punkte(Wt, n)
         # 121,3: Kreuze an den Strassen vor der Stadt (2 000; aus grossem Abstand, nur als Zeichen)
-        g = Geo(); g.box((-0.035, -0.035, 0.0), (0.035, 0.035, 1.0), (1, 1, 1)); g.box((-0.26, -0.03, 0.72), (0.26, 0.03, 0.80), (1, 1, 1))
+        g = Geo(); g.box((-0.05, -0.05, 0.0), (0.05, 0.05, 1.0), (1, 1, 1)); g.box((-0.28, -0.05, 0.70), (0.28, 0.05, 0.80), (1, 1, 1))
         kr = []; je = 2000 // 6
         for wi, L in enumerate(stadt.WEGE[:6]):
             P, u = KG.weg(L, 1.0); s = np.linspace(45.0, 1380.0, je + (2000 - 6 * je if wi == 0 else 0)); x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1])
@@ -103,7 +103,7 @@ class Szene:
 
     def kamera(self, ta):
         if ta < 110.0: return campath([(85.3, (40, -20, 44, 430, 307, 36, 36)), (110.0, (40, -5, 44, 500, 317, 40, 36))], ta)          # Hof (ab 104,6 unter der Landkarte)
-        return KG.fahrt([(110.0, (-300, -120, 30, 2000, 350, 50, 36)), (121.3, (-300, -120, 30, 2000, 350, 50, 36)), (132.0, (-470, -160, 30, 1600, 345, 45, 36)),
+        return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
                          (139.5, (-330, -210, 40, 1350, 340, 41, 36)), (145.5, (-400, -270, 45, 880, 333, 35, 36)), (150.3, (-640, -300, 50, 560, 304, 31, 36)),
                          (155.2, (-690, -330, 48, 500, 312, 35, 36)), (164.5, (-682, -372, 46, 400, 322, 40, 36))], ta)
 
@@ -130,7 +130,7 @@ class Szene:
             hell(dk)
             a = 1 - ramp(ta, 129.6, 132.2)                                                             # Kreuze: wachsen von der Stadt aus die Strassen entlang, verblassen bei "today"
             if ta < 132.3:
-                sc = 10.0 * np.array([ramp(ta, 121.5 + s / 1380.0 * 3.6, 122.3 + s / 1380.0 * 3.6) for s in self.kr[:, 3]]); I = np.concatenate([self.kr[:, :3], sc[:, None], np.tile(np.array([[0.13, 0.10, 0.09]]), (len(sc), 1))], 1)
+                sc = 12.0 * np.array([ramp(ta, 121.5 + s / 1380.0 * 3.6, 122.3 + s / 1380.0 * 3.6) for s in self.kr[:, 3]]); I = np.concatenate([self.kr[:, :3], sc[:, None], np.tile(np.array([[0.13, 0.10, 0.09]]), (len(sc), 1))], 1)
                 R.draw(R.instances(self.m_kr, I), alpha=a)
             R.draw(self.m_pil)
             R.line(self.l_geh, BERN, 4.0, pulse(ta, 145.7, 150.6, 0.3, 0.8), emis=2.2, to=ramp(ta, 145.9, 147.4), depth="vorn", vor=0.02)
@@ -141,7 +141,7 @@ class Szene:
             a = ramp(ta, 155.0, 156.4)
             if a > 0:                                                                                  # Protest: Lichter; 157,2 einzelne werden rot; 162,5 die Lichter gehen aus
                 rot = self.pr_rot & (ta >= self.pr_t); an = rot | (ta < self.pr_aus); col = np.where(rot[:, None], np.array([[1.0, 0.20, 0.14]]), np.array([[1.0, 0.72, 0.30]]))
-                gr = np.where(rot, 2.6 + 1.6 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 2.0) * an; self.p_pr.draw(self.pr, gr, col, emis=a)
+                gr = np.where(rot, 1.9 + 1.6 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 1.15) * an; self.p_pr.draw(self.pr, gr, col, emis=0.5 * a)
         hell(dk); Wt.schluss(cam, t)
 
         o = Overlay(cam); kp = Wt.kp
@@ -160,8 +160,7 @@ class Szene:
         KG.tafel(o, "FLAVIUS JOSEPHUS", "Jewish historian, born AD 37  ·  Jewish War 2.75  ·  Antiquities 17.295", pulse(ta, 137.0, 141.6, 0.3, 0.5), gross=36)
         KG.schild(o, self.pal_m, "HEROD'S PALACE", pulse(ta, 146.3, 150.4, 0.3, 0.5), dx=-90, dy=-120, size=28, fill=RED, sub="seat of the Roman governor")
         m = self.gehweg[int(len(self.gehweg) * 0.42)]; KG.schild(o, tuple(m), "10 MIN ON FOOT", pulse(ta, 147.3, 150.4, 0.25, 0.5), dx=70, dy=110, size=28, fill=AMBER, dot=False)
-        KG.schild(o, (15, 0, 100), "THE TEMPLE", pulse(ta, 145.8, 150.0, 0.3, 0.5), dx=60, dy=-90, size=24)
-        if L1 is not None: KG.lupe(o, L1, (330, 520), 175, cam.px((self.pil[0], self.pil[1], self.pil[2] + 1.6)), aL, RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None, seite="u")
+        if L1 is not None: KG.lupe(o, L1, (300, 640), 175, cam.px((self.pil[0], self.pil[1], self.pil[2] + 1.6)), aL, RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None, seite="u")
         KG.tafel(o, "THE EMPEROR'S IMAGE, BY NIGHT", "military standards brought into Jerusalem  ·  ≈ AD 26  ·  Josephus, Jewish War 2.169", pulse(ta, 151.3, 155.1, 0.3, 0.3), farbe=RED, gross=34)
         KG.tafel(o, "A PROTEST BEFORE PILATE", "Josephus, Jewish War 2.175–177", pulse(ta, 155.5, 164.1, 0.3, 0.3), gross=34)
         KG.schild(o, self.pr_m, "SOLDIERS IN PLAIN CLOTHES", pulse(ta, 158.0, 164.1, 0.3, 0.3), dx=120, dy=-150, size=28, fill=RED, sub="clubs under their cloaks" if ta >= 160.3 else None, dot=False)
