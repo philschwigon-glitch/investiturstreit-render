@@ -6,7 +6,7 @@ Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json). Wochenuhr: in der Opfe
 python3 code/k05_opfer.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drei
 from drei import Cam, Overlay, Geo, run, ramp, pulse, campath, ease, AMBER, RED, TEXT, TEXT_DIM, QS
@@ -469,8 +469,7 @@ class Szene:
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
         elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.9, -0.5), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 4.2, 1.1, 52), t, extra=hof(1.5))
-        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -6.5), ZA), az_w + 55 - 5 * ramp(ta, 400.0, 407.6), 13.0, 29.0, 3.6, 46), t, extra=(lambda hell: eigenes(hell, 1.25, True)))
-            from PIL import ImageEnhance; L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
+        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -6.5), ZA), az_w + 55 - 5 * ramp(ta, 400.0, 407.6), 13.0, 29.0, 3.6, 46), t, extra=(lambda hell: eigenes(hell, 1.25, True))); L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
