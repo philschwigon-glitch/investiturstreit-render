@@ -216,7 +216,6 @@ def gelaende_netz(G):
     g = Geo()
     def stueck(xs, ys, senke=0.0):
         X, Y = np.meshgrid(xs, ys); Z = G.h(X, Y) - senke
-        rr = np.maximum(np.abs(X), np.abs(Y)); Z = Z + np.clip((rr - G.r) / 6000.0, 0, 1) * 0          # ausserhalb: Randhoehe halten
         P = np.stack([X, Y, Z], -1); st = xs[1] - xs[0]
         gy, gx = np.gradient(Z, st); Nn = np.stack([-gx, -gy, np.ones_like(Z)], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
         Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
@@ -227,16 +226,19 @@ def gelaende_netz(G):
         gruen = np.array([0.40, 0.46, 0.24]); fels = np.array([0.66, 0.61, 0.50]); feld = np.array([0.58, 0.55, 0.34])
         w = np.clip(0.25 + 0.55 * f, 0, 1)[:, None]; c = ERDE[None] * (1 - w) + gruen[None] * w                 # Fruehling: Gruen auf den Haengen
         w3 = (np.clip((f3 - 0.62) / 0.2, 0, 1) * 0.6)[:, None]; c = c * (1 - w3) + feld[None] * w3
+        wo = np.clip((m[:, 0] - 1300.0) / 3600.0, 0, 1)[:, None] * (0.75 + 0.25 * f[:, None]); c = c * (1 - wo) + np.array([0.71, 0.64, 0.49])[None] * wo   # nach Osten: Wueste Juda
         nzg = NQ[:, :, 2].mean(1); steil = (np.clip((0.975 - nzg) / 0.16, 0, 1) ** 1.3 * 0.85)[:, None]; c = c * (1 - steil) + fels * steil   # geglaettete Neigung: keine Kachelflecken
         return Q, c, m, NQ
     kern = np.arange(-1100, 1101, 5.0); Q, c, m, NQ = stueck(kern, kern)                               # Stadt und Taeler: 5 m
     st = stadt_maske(m[:, 0], m[:, 1])                                                                  # in der Stadt: heller Gassenboden
-    c = np.where(st[:, None], np.array([0.60, 0.56, 0.48])[None] * np.ones((len(m), 1)), c)
+    c = np.where(st[:, None], np.array([0.69, 0.67, 0.63])[None] * (0.95 + 0.07 * np.sin(m[:, 0] * 0.9) * np.sin(m[:, 1] * 1.1))[:, None], c)   # Gassen: Pflaster und festgetretener Kalk, grauer als das Umland
     glatt(g, Q, NQ, c)
     fein = np.arange(-1700, 1701, 10.0); Q, c, m, NQ = stueck(fein, fein); ring_ = (np.abs(m[:, 0]) > 1100) | (np.abs(m[:, 1]) > 1100)
     glatt(g, Q[ring_], NQ[ring_], c[ring_])
-    grob = np.arange(-14000, 14001, 100.0); Q, c, m, NQ = stueck(grob, grob, 1.5)
-    aussen = (np.abs(m[:, 0]) > 1640) | (np.abs(m[:, 1]) > 1640)
+    mitte = np.arange(-3500, 3501, 25.0); Q, c, m, NQ = stueck(mitte, mitte, 0.3); ring_ = (np.abs(m[:, 0]) > 1680) | (np.abs(m[:, 1]) > 1680)
+    glatt(g, Q[ring_], NQ[ring_], c[ring_])
+    grob = np.arange(-13000, 13001, 100.0); Q, c, m, NQ = stueck(grob, grob, 1.6)
+    aussen = (np.abs(m[:, 0]) > 3400) | (np.abs(m[:, 1]) > 3400)
     glatt(g, Q[aussen], NQ[aussen], c[aussen])
     return g
 
@@ -450,19 +452,126 @@ def tempelberg(g):
         Eo.kiste(g, xo - 7 - 1.0 * (i + 1), -5.5, -40, xo - 7 - 1.0 * i, -5.0, ZT - 0.5 * i + 0.9, STEIN * 0.96)             # Wange aussen
     Eo.kiste(g, xo - 42, -6.5, -40, xo - 37, 0.0, ZT - 15.0, PFLASTER * 0.97); Eo.kiste(g, xo - 42.5, -6.5, -40, xo - 42, 0.0, ZT - 14.2, STEIN * 0.96)   # unterer Absatz: hier beginnt der Weg ins Kidrontal
 
+    for j in range(6): Eo.kiste(g, xo - 42.5, -6.5 - 0.9 * (j + 1), -40, xo - 37, -6.5 - 0.9 * j, ZT - 15.0 - 0.45 * (j + 1), STEIN * (0.97 + 0.012 * (j % 2)))   # sechs Stufen hinaus auf den Weg
+
 def palast(g, G):
-    """Palast des Herodes mit drei Tuermen am Nordende (Sitz des Statthalters an Festtagen). Aufteilung angenommen."""
-    x0, y0, x1, y1 = PALAST; zb = float(G.h(-700, -360)) + 1.5; R = Rahmen((0, 0), 0.0)
-    R.kiste(g, x0, y0, zb - 25, x1, y1, zb, PFLASTER * 0.97)
-    for (a, b, c, d) in ((x0, y0, x1, y0 + 2.5), (x0, y1 - 2.5, x1, y1), (x0, y0, x0 + 2.5, y1), (x1 - 2.5, y0, x1, y1)): R.kiste(g, a, b, zb, c, d, zb + 11, STEIN)
-    for (a, b, c, d, h) in ((x0 + 12, y0 + 14, x1 - 12, y0 + 95, 17), (x0 + 12, y1 - 120, x1 - 12, y1 - 40, 17)):
-        R.kiste(g, a, b, zb, c, d, zb + h, MARMOR * 0.96); R.kiste(g, a + 14, b + 14, zb + h - 6, c - 14, d - 14, zb + h + 0.02, PFLASTER)   # Innenhof angedeutet
-        R.kiste(g, a - 0.4, b - 0.4, zb + h, c + 0.4, d + 0.4, zb + h + 1.0, MARMOR * 0.93); R.kiste(g, a + 13.6, b + 13.6, zb + h, c - 13.6, d - 13.6, zb + h + 1.02, PFLASTER * 0.98)
-    xs = np.arange(x0 + 14, x1 - 12, 7.0); ys = np.arange(y0 + 108, y1 - 132, 7.0)                       # Garten: Baeume
-    X, Y = np.meshgrid(xs, ys); kugeln(g, X.ravel(), Y.ravel(), np.full(X.size, zb + 2.6), np.full(X.size, 2.6), np.full(X.size, 2.6), np.array([0.25, 0.36, 0.22]))
-    for (tx, ty, s, h) in ((x0 + 2, y1 + 3, 13.1, 42), (x0 + 40, y1 + 3, 21, 47), (x1 - 20, y1 + 3, 10.5, 29)):   # Hippikus 25 Ellen/80 hoch, Phasael 40/90, Mariamne 20/55 (Josephus)
-        R.kiste(g, tx, ty, zb - 25, tx + s, ty + s, zb + h * 0.55, STEIN); R.kiste(g, tx + 2, ty + 2, zb + h * 0.55, tx + s - 2, ty + s - 2, zb + h, MARMOR * 0.95)
+    """Palast des Herodes (an den Festen Sitz des Statthalters), nach Josephus, Bell. 5.176-183: Umfassungsmauer 30 Ellen hoch mit Tuermen,
+    zwei grosse Wohnfluegel (Caesareum, Agrippeum) um Saeulenhoefe, dazwischen Gaerten mit Wegen, Kanaelen, Becken mit Wasserspeiern und
+    Taubentuermen; am Nordende die drei Tuerme (Bell. 5.161-175) und das Lager der Besatzung (Bell. 5.245; 2.329). Vom Oberbau ist nichts
+    erhalten (nur Podium und Stuetzmauern): Aufteilung, Masse, Terrasse und Platz im Osten sind angenommen."""
+    x0, y0, x1, y1 = PALAST; zb = float(G.h(-700, -360)) + 1.5; R = Rahmen((0, 0), 0.0); r = np.random.default_rng(52)
+    M = MARMOR * 0.96; WA = np.array([0.20, 0.38, 0.44]); GR = np.array([0.38, 0.46, 0.26]); DK = (0.13, 0.10, 0.08); HM = 30 * ELLE; yT = PALAST_TERRASSE[1]
+    R.kiste(g, x0, y0, zb - 25, x1, y1, zb, PFLASTER * 0.97)                                                # Podium
+    ring(R, g, x0, y0, x1, y1, zb, zb + HM, 2.6, STEIN)                                                     # Umfassungsmauer
+    tu = [(tx, ty) for ty in np.linspace(y0, y1, 9)[:-1] for tx in (x0, x1) if not (tx == x1 and abs(ty - yT) < 22)] + [(tx, y0) for tx in np.linspace(x0, x1, 4)[1:-1]]
+    for (tx, ty) in tu:
+        R.kiste(g, tx - 4.5, ty - 4.5, zb - 25, tx + 4.5, ty + 4.5, zb + HM + 4.0, STEIN * 0.98); R.kiste(g, tx - 4.9, ty - 4.9, zb + HM + 4.0, tx + 4.9, ty + 4.9, zb + HM + 5.0, STEIN * 0.94)
+    # Kasernenhof im Norden, hinter den drei Tuermen
+    yk = y1 - 50.0
+    R.kiste(g, x0 + 2.6, yk, zb, x1 - 2.6, y1 - 2.6, zb + 0.06, PFLASTER * 0.88)
+    for (a, c_, sg) in ((x0 + 4, x0 + 15, 1), (x1 - 15, x1 - 4, -1)):
+        R.kiste(g, a, yk + 4, zb, c_, y1 - 6, zb + 5.5, STEIN * 1.02); R.kiste(g, a - 0.3, yk + 3.7, zb + 5.5, c_ + 0.3, y1 - 5.7, zb + 6.0, STEIN * 0.95)
+        xf = c_ if sg > 0 else a
+        for yy in np.arange(yk + 8, y1 - 9, 5.5): R.kiste(g, xf - 0.07, yy - 0.6, zb + 0.06, xf + 0.07, yy + 0.6, zb + 2.3, DK)
+    R.kiste(g, x0 + 34, y1 - 11, zb, x1 - 34, y1 - 5, zb + 4.6, STEIN * 1.0); R.kiste(g, x0 + 33.7, y1 - 11.3, zb + 4.6, x1 - 33.7, y1 - 4.7, zb + 5.0, STEIN * 0.94)   # Magazin / Staelle
+    R.kiste(g, x0 + 2.6, yk - 1.4, zb, x1 - 2.6, yk, zb + 7.0, STEIN); R.kiste(g, -679, yk - 1.5, zb, -673, yk + 0.1, zb + 4.6, DK)                                 # Quermauer mit Tor
+    # die beiden Fluegel
+    def fluegel(ya, yb):
+        a, c_ = x0 + 12.0, x1 - 12.0; w = 15.0; h1 = 15.5
+        ring(R, g, a, ya, c_, yb, zb, zb + h1, w, M)
+        ring(R, g, a - 0.4, ya - 0.4, c_ + 0.4, yb + 0.4, zb + h1, zb + h1 + 1.0, 0.8, M * 0.93)                 # Attika
+        ring(R, g, a + 0.7, ya + 0.7, c_ - 0.7, yb - 0.7, zb + h1 - 0.1, zb + h1 + 0.03, w - 1.4, PFLASTER * 0.96)  # Dachflaeche
+        for (px, py) in ((a, ya), (c_ - w, ya), (a, yb - w), (c_ - w, yb - w)):                                     # Eckbauten
+            R.kiste(g, px + 1.0, py + 1.0, zb + h1 - 0.1, px + w - 1.0, py + w - 1.0, zb + h1 + 4.6, M * 0.99); R.kiste(g, px + 0.6, py + 0.6, zb + h1 + 4.6, px + w - 0.6, py + w - 0.6, zb + h1 + 5.3, M * 0.92)
+        ia, ic, iya, iyb = a + w, c_ - w, ya + w, yb - w
+        R.kiste(g, ia, iya, zb, ic, iyb, zb + 0.08, MARMOR * 0.90)                                                # Hof
+        xs = np.arange(ia + 3.6, ic - 3.5, 4.0); ys = np.arange(iya + 3.6, iyb - 3.5, 4.0)
+        R.saeulen(g, xs, [iya + 3.6, ys[-1]], zb, zb + 6.5, 0.42, MARMOR); R.saeulen(g, [ia + 3.6, xs[-1]], ys[1:-1], zb, zb + 6.5, 0.42, MARMOR)
+        ring(R, g, ia - 0.3, iya - 0.3, ic + 0.3, iyb + 0.3, zb + 6.5, zb + 7.1, 5.0, M * 0.90)                     # Dach der Saeulenhalle
+        cx, cy = (ia + ic) / 2, (iya + iyb) / 2
+        R.kiste(g, ia + 8.5, iya + 8.5, zb, ic - 8.5, iyb - 8.5, zb + 0.16, GR)                                   # begruenter Hof
+        ring(R, g, cx - 14, cy - 5, cx + 14, cy + 5, zb, zb + 0.65, 0.6, M); R.kiste(g, cx - 13.4, cy - 4.4, zb, cx + 13.4, cy + 4.4, zb + 0.45, WA)   # Becken
+        R.kiste(g, cx - 0.35, cy - 0.35, zb, cx + 0.35, cy + 0.35, zb + 2.4, (0.45, 0.33, 0.16))                   # bronzener Wasserspeier
+        tx = np.array([ia + 12, ic - 12, ia + 12, ic - 12, cx - 22, cx + 22]); ty = np.array([iya + 12, iya + 12, iyb - 12, iyb - 12, cy, cy])
+        kugeln(g, tx, ty, np.full(6, zb + 3.4), np.full(6, 2.6), np.full(6, 2.3), np.array([0.27, 0.38, 0.22])); kisten(g, tx, ty, 0.25, 0.25, 0.0, zb, zb + 2.0, (0.25, 0.19, 0.13))
+        for xf in (a, c_):                                                                                        # Fensterreihen der Aussenseiten
+            for zz in (zb + 4.2, zb + 10.2):
+                yy = np.arange(ya + 4, yb - 3, 5.0); kisten(g, np.full(len(yy), xf), yy, 0.07, 0.55, 0.0, zz, zz + 1.8, DK)
+        for yf in (ya, yb):
+            for zz in (zb + 4.2, zb + 10.2):
+                xx = np.arange(a + 4, c_ - 3, 5.0); kisten(g, xx, np.full(len(xx), yf), 0.55, 0.07, 0.0, zz, zz + 1.8, DK)
+    yn0, yn1 = yk - 87.0, yk - 5.0; ys0, ys1 = y0 + 38.0, y0 + 120.0
+    fluegel(yn0, yn1); fluegel(ys0, ys1)
+    # Garten zwischen den Fluegeln
+    ga, gb = ys1 + 4.0, yn0 - 4.0; cx, cy = (x0 + x1) / 2, (ga + gb) / 2
+    R.kiste(g, x0 + 15.5, ga, zb, x1 - 15.5, gb, zb + 0.10, GR)
+    R.kiste(g, cx - 2.5, ga, zb, cx + 2.5, gb, zb + 0.17, PFLASTER * 1.02); R.kiste(g, x0 + 15.5, cy - 2.5, zb, x1 - 15.5, cy + 2.5, zb + 0.19, PFLASTER * 1.0)   # Wege
+    for sg in (-1, 1):                                                                                           # Saeulenhallen an West- und Ostmauer
+        xa = x0 + 13.5 if sg < 0 else x1 - 13.5; xw = x0 + 2.3 if sg < 0 else x1 - 2.3
+        R.saeulen(g, [xa], np.arange(ga + 2, gb - 1, 4.0), zb, zb + 6.0, 0.40, MARMOR); R.kiste(g, min(xw, xa + sg * 0.9), ga, zb + 6.0, max(xw, xa + sg * 0.9), gb, zb + 6.6, M * 0.90)
+        R.kiste(g, min(xw, xa + sg * 2.0), ga, zb, max(xw, xa + sg * 2.0), gb, zb + 0.12, PFLASTER * 0.97)
+        yc = cy + sg * 17.0                                                                                      # Kanaele
+        R.kiste(g, x0 + 22, yc - 1.7, zb, x1 - 22, yc + 1.7, zb + 0.42, M * 0.92); R.kiste(g, x0 + 22.5, yc - 1.2, zb, x1 - 22.5, yc + 1.2, zb + 0.47, WA)
+        R.kiste(g, cx - 2.5, yc - 2.2, zb, cx + 2.5, yc + 2.2, zb + 0.75, PFLASTER * 1.02)                           # Steg
+        px, py = (x0 + 24, ga + 7) if sg < 0 else (x1 - 24, gb - 7)                                               # Taubenturm
+        g.revolve([(2.3, zb), (2.0, zb + 7.0), (2.5, zb + 7.2), (0.1, zb + 8.8)], 12, M * 0.95, center=(px, py, 0), smooth=False)
+    g.revolve([(6.0, zb), (6.0, zb + 0.85), (5.3, zb + 0.85), (5.3, zb + 0.5)], 20, M, center=(cx, cy, 0), smooth=False)   # rundes Becken in der Mitte
+    g.revolve([(5.3, zb + 0.6), (0.05, zb + 0.61)], 20, WA, center=(cx, cy, 0), smooth=False); R.kiste(g, cx - 0.4, cy - 0.4, zb, cx + 0.4, cy + 0.4, zb + 3.0, (0.45, 0.33, 0.16))
+    X, Y = np.meshgrid(np.arange(x0 + 24, x1 - 22, 7.5), [cy - 30, cy - 9, cy + 9, cy + 30]); X, Y = X.ravel(), Y.ravel(); k = (np.abs(X - cx) > 5) & (np.hypot(X - cx, Y - cy) > 10)
+    X, Y = X[k], Y[k]; n = len(X); rad = r.uniform(2.3, 3.0, n)
+    kugeln(g, X, Y, zb + 1.6 + rad, rad, rad * 0.85, (np.array([0.25, 0.37, 0.21])[None] * (0.85 + 0.3 * r.random(n))[:, None]).astype(np.float32)); kisten(g, X, Y, 0.25, 0.25, 0.0, zb, zb + 2.2, (0.25, 0.19, 0.13))
+    yz = np.arange(ga + 5, gb - 4, 7.0); yz = yz[np.abs(yz - cy) > 9]; xz = np.concatenate([np.full(len(yz), cx - 4.2), np.full(len(yz), cx + 4.2)]); yz = np.concatenate([yz, yz])
+    kugeln(g, xz, yz, np.full(len(xz), zb + 4.4), np.full(len(xz), 1.05), np.full(len(xz), 4.4), np.array([0.17, 0.27, 0.17]))                # Zypressen am Mittelweg
+    # Wirtschaftshof im Sueden
+    R.kiste(g, x0 + 6, y0 + 6, zb, x0 + 44, y0 + 18, zb + 6.0, STEIN * 1.03); R.kiste(g, x1 - 50, y0 + 6, zb, x1 - 6, y0 + 16, zb + 5.0, STEIN * 1.01); R.kiste(g, x1 - 50.3, y0 + 5.7, zb + 5.0, x1 - 5.7, y0 + 16.3, zb + 5.4, STEIN * 0.94)
+    R.kiste(g, x0 + 5.7, y0 + 5.7, zb + 6.0, x0 + 44.3, y0 + 18.3, zb + 6.4, STEIN * 0.94)
+    # die drei Tuerme: Hippikus 25 Ellen im Geviert/80 hoch, Phasael 40/90, Mariamne 20/55 (Josephus)
+    for (tx, ty, s, h) in ((x0 + 2, y1 + 3, 13.1, 42), (x0 + 40, y1 + 3, 21, 47), (x1 - 20, y1 + 3, 10.5, 29)):
+        R.kiste(g, tx, ty, zb - 25, tx + s, ty + s, zb + h * 0.55, STEIN); R.kiste(g, tx - 0.5, ty - 0.5, zb + h * 0.55, tx + s + 0.5, ty + s + 0.5, zb + h * 0.55 + 1.0, STEIN * 0.95)   # massiver Sockel mit Umgang
+        R.kiste(g, tx + 2, ty + 2, zb + h * 0.55 + 1.0, tx + s - 2, ty + s - 2, zb + h, MARMOR * 0.95)
         R.kiste(g, tx + 1.6, ty + 1.6, zb + h, tx + s - 1.6, ty + s - 1.6, zb + h + 1.2, MARMOR * 0.92)
+        for zz in (zb + h * 0.55 + 4.0, zb + h * 0.55 + 9.0):
+            if zz + 2 < zb + h:
+                for q in np.arange(tx + 3.5, tx + s - 3.0, 2.5): R.kiste(g, q - 0.35, ty + 1.93, zz, q + 0.35, ty + s - 1.93, zz + 1.5, DK)
+    # Platz vor dem Osttor mit Terrasse (Standort einer Figur: PALAST_TERRASSE; Menge: PALAST_HOF)
+    a_, b_, c_, d_ = PALAST_PLATZ; zp = G.zplatz; zt = zp + 3.2
+    R.kiste(g, x1 - 1, b_, zp - 12, a_, d_, zp, PFLASTER * 0.95)
+    U, V = np.meshgrid(np.arange(a_ + 2, c_, 4.0), np.arange(b_ + 2, d_, 4.0)); U, V = U.ravel(), V.ravel()
+    kisten(g, U, V, 2.0, 2.0, 0.0, zp - 12, zp + 0.03, (PFLASTER[None] * (0.93 + 0.10 * r.random(len(U)))[:, None]).astype(np.float32))
+    R.kiste(g, x1 - 0.5, yT - 13, zp - 12, x1 + 9, yT + 13, zt, STEIN * 1.02); R.kiste(g, x1 + 0.3, yT - 12.6, zt - 0.2, x1 + 8.5, yT + 12.6, zt + 0.04, MARMOR * 0.92)
+    R.kiste(g, x1 + 8.6, yT - 13, zt, x1 + 9, yT + 13, zt + 0.95, STEIN * 0.97)                                    # Bruestung zum Platz
+    for sg in (-1, 1):
+        for i in range(7):
+            ya_ = yT + sg * (13 + 0.8 * i); R.kiste(g, x1 - 0.5, min(ya_, ya_ + sg * 0.8), zp - 12, x1 + 4.5, max(ya_, ya_ + sg * 0.8), zt - 0.4 * (i + 1), STEIN * (0.98 + 0.015 * (i % 2)))
+    R.saeulen(g, [x1 + 3.2], yT + np.arange(-10, 10.1, 4.0), zt + 0.04, zt + 7.0, 0.45, MARMOR)
+    R.kiste(g, x1 - 0.5, yT - 11.6, zt + 7.0, x1 + 4.3, yT + 11.6, zt + 7.9, M); R.kiste(g, x1 - 0.5, yT - 12.0, zt + 7.9, x1 + 4.7, yT + 12.0, zt + 8.3, M * 0.92)
+    R.kiste(g, x1 - 0.2, yT - 2.2, zt + 0.04, x1 + 0.09, yT + 2.2, zt + 4.8, DK)                                    # Tor
+
+def hausblock(g, G, x, y, hx, hy, dreh, h, ton, r, obergemach=0.0, tuer=0.6, bruestung=0.55, fenster=0.45):
+    """Haeuser mit Flachdach, jedes auf einem eigenen Sockel: der Sockel reicht bis unter den tiefsten Punkt des Gelaendes unter dem Haus,
+    der Fussboden liegt am hoechsten. Dazu Dachbruestung (Dtn 22,8), Tuer, Fenster, Obergemach bei einem Teil. Gibt die Fussbodenhoehe zurueck."""
+    x, y, hx, hy, dreh, h = [np.asarray(a, float) for a in (x, y, hx, hy, dreh, h)]; n = len(x); ton = np.asarray(ton, float)
+    if n == 0: return np.zeros(0)
+    c, s = np.cos(dreh), np.sin(dreh); Z = [G.h(x, y)]
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)): Z.append(G.h(x + sx * hx * c - sy * hy * s, y + sx * hx * s + sy * hy * c))
+    Z = np.stack(Z); zlo = Z.min(0); zf = Z.max(0) + 0.15; f32 = lambda a: np.asarray(a, np.float32)
+    kisten(g, x, y, hx + 0.3, hy + 0.3, dreh, zlo - 1.5, zf, f32(ton * 0.80))                                    # Sockel aus Bruchstein
+    kisten(g, x, y, hx, hy, dreh, zf - 0.2, zf + h, f32(ton))
+    kisten(g, x, y, hx - 0.35, hy - 0.35, dreh, zf + h - 0.1, zf + h + 0.012, f32(ton * 0.90))                    # Dachflaeche
+    k = r.random(n) < bruestung; t = 0.14
+    for (ox, oy, ax, ay) in ((hx - t, 0 * hx, 0 * hx + t, hy), (-(hx - t), 0 * hx, 0 * hx + t, hy), (0 * hx, hy - t, hx - 2 * t, 0 * hx + t), (0 * hx, -(hy - t), hx - 2 * t, 0 * hx + t)):
+        kisten(g, (x + ox * c - oy * s)[k], (y + ox * s + oy * c)[k], ax[k], ay[k], dreh[k], (zf + h)[k], (zf + h + 0.6)[k], f32((ton * 0.96)[k]))
+    k = r.random(n) < obergemach; ox = r.uniform(-1.2, 1.2, n); oy = r.uniform(-1.2, 1.2, n)
+    kisten(g, (x + ox)[k], (y + oy)[k], (hx * 0.45)[k], (hy * 0.5)[k], dreh[k], (zf + h)[k], (zf + h + r.uniform(2.2, 3.2, n))[k], f32((ton * 1.03)[k]))
+    k = r.random(n) < tuer; dk = (0.16, 0.13, 0.10)
+    kisten(g, (x + c * hx)[k], (y + s * hx)[k], 0.06, 0.5, dreh[k], zf[k], (zf + 1.9)[k], dk)
+    vx, vy = x + c * (hx + 0.95), y + s * (hx + 0.95); zv = G.h(vx, vy); k2 = k & (zf - zv > 0.45)                  # Stufe vor der Tuer, wo der Hang abfaellt
+    kisten(g, vx[k2], vy[k2], 0.65, 0.8, dreh[k2], zv[k2] - 0.8, (zf - 0.18)[k2], f32((ton * 0.78)[k2]))
+    for sg in (-1, 1):
+        k = r.random(n) < fenster; off = r.uniform(-0.5, 0.5, n) * hx; zz = zf + np.minimum(h * 0.55, h - 1.3)
+        kisten(g, (x + off * c - sg * hy * s)[k], (y + off * s + sg * hy * c)[k], 0.3, 0.05, dreh[k], zz[k], (zz + 0.65)[k], dk)
+    return zf
+
 
 HAUS = {}
 def haeuser(g, G):
@@ -477,22 +586,17 @@ def haeuser(g, G):
     ok &= ~((xs_ > 8) & (xs_ < 236) & (ys_ > -66) & (ys_ < 5))                                          # Platz vor den Hulda-Toren
     for (cx, cy, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - cx, y - cy) > max(hx_, hy_) + 16
     ok &= np.hypot(x - HANNAS[0], y - HANNAS[1]) > 26; ok &= np.hypot(x - KAIPHAS[0], y - KAIPHAS[1]) > 34; ok &= np.hypot(x - COENACULUM[0], y - COENACULUM[1]) > 16
-    ok &= _rng.random(n) > 0.06
+    ok &= _rng.random(n) > 0.06; a_, b_, c_, d_ = PALAST_PLATZ; ok &= ~((x > a_ - 8) & (x < c_ + 7) & (y > b_ - 7) & (y < d_ + 7))
     x, y = x[ok], y[ok]; n = len(x); ober = (x < -230) & (y < -130)
     dreh = 0.25 * np.sin(x * 0.004 + 1.0) + 0.2 * np.sin(y * 0.005) + _rng.normal(0, 0.05, n)
     hx = np.where(ober, _rng.uniform(4.2, 5.6, n), _rng.uniform(3.2, 5.2, n)); hy = np.where(ober, _rng.uniform(4.2, 5.6, n), _rng.uniform(3.2, 5.2, n))
-    h = np.where(ober, _rng.uniform(5.5, 9.5, n), _rng.uniform(3.4, 7.5, n)); z = G.h(x, y)
-    ton = (0.84 + 0.16 * _rng.random(n))[:, None] * np.where(ober[:, None], np.array([0.90, 0.87, 0.79]), np.array([0.80, 0.75, 0.65]))
-    ton = ton * (1 + _rng.normal(0, 0.02, (n, 3)))
-    kisten(g, x, y, hx, hy, dreh, z - 5, z + h, ton.astype(np.float32))
-    kisten(g, x, y, hx - 0.35, hy - 0.35, dreh, z + h - 0.1, z + h + 0.012, (ton * 0.90).astype(np.float32))   # Dachflaeche (leicht abgesetzt)
-    k = _rng.random(n) < 0.38                                                                           # Obergemach auf dem Dach
-    ox = _rng.uniform(-1.2, 1.2, n); oy = _rng.uniform(-1.2, 1.2, n)
-    kisten(g, (x + ox)[k], (y + oy)[k], (hx * 0.45)[k], (hy * 0.5)[k], dreh[k], (z + h)[k], (z + h + _rng.uniform(2.2, 3.2, n))[k], (ton * 1.03)[k].astype(np.float32))
-    k2 = _rng.random(n) < 0.5                                                                           # dunkle Tuer/Fenster an einer Seite
+    h = np.where(ober, _rng.uniform(5.5, 9.5, n), _rng.uniform(3.4, 7.5, n))
+    pal = np.array([[0.90, 0.87, 0.79], [0.95, 0.93, 0.88], [0.87, 0.80, 0.67], [0.83, 0.79, 0.72], [0.90, 0.83, 0.76]])      # Kalkstein, Kalkputz, Ocker, grau, roetlich
+    pu = np.array([[0.80, 0.75, 0.65], [0.87, 0.84, 0.77], [0.76, 0.68, 0.54], [0.72, 0.68, 0.61], [0.79, 0.71, 0.62]])
+    idx = _rng.choice(5, n, p=[0.44, 0.17, 0.15, 0.14, 0.10]); ton = (0.86 + 0.14 * _rng.random(n))[:, None] * np.where(ober[:, None], pal[idx], pu[idx]); ton = ton * (1 + _rng.normal(0, 0.02, (n, 3)))
+    z = hausblock(g, G, x, y, hx, hy, dreh, h, ton, _rng, obergemach=0.38)
     c, s = np.cos(dreh), np.sin(dreh)
     HAUS.update(x=x + c * (hx + 0.25), y=y + s * (hx + 0.25), z=z, dreh=dreh)
-    kisten(g, (x + c * hx * 1.0)[k2] + 0.0, (y + s * hx * 1.0)[k2], 0.06, 0.55, dreh[k2], (z + 0.2)[k2], (z + 2.1)[k2], (0.16, 0.13, 0.10))
     # Haus des Kaiphas (Annahme): grosses Hofhaus; Obergemach: zweistoeckiges Haus
     R = Rahmen(KAIPHAS, 0.12); zk = float(G.h(*KAIPHAS)); M2 = MARMOR * 0.93
     for (a, b, c2, d2, hh) in ((-24, -20, 24, -10, 9.5), (-24, 10, 24, 20, 9.5), (-24, -10, -14, 10, 9.5), (14, -10, 24, 10, 7.0)): R.kiste(g, a, b, zk - 5, c2, d2, zk + hh, M2)
@@ -506,8 +610,8 @@ def haeuser(g, G):
     m = 300; x = _rng.uniform(-380, 260, m); y = _rng.uniform(300, 700, m)
     ok = ~inpoly(x, y, STADT) & (dist_linie(x, y, MAUER2) > 25) & ~inpoly(x, y, PLATT, 70.0)
     for (cx, cy, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - cx, y - cy) > max(hx_, hy_) + 16
-    x, y = x[ok], y[ok]; z = G.h(x, y); m = len(x)
-    kisten(g, x, y, _rng.uniform(3.2, 5, m), _rng.uniform(3.2, 5, m), _rng.uniform(0, 1.5, m), z - 4, z + _rng.uniform(3.2, 6, m), (np.array([0.76, 0.69, 0.56]) * (0.85 + 0.15 * _rng.random(m))[:, None]).astype(np.float32))
+    x, y = x[ok], y[ok]; m = len(x)
+    hausblock(g, G, x, y, _rng.uniform(3.2, 5, m), _rng.uniform(3.2, 5, m), _rng.uniform(0, 1.5, m), _rng.uniform(3.2, 6, m), (np.array([0.76, 0.69, 0.56]) * (0.85 + 0.15 * _rng.random(m))[:, None]), _rng)
 
 def baeume(g, G):
     """Oelbaeume am Oelberg und im Kidrontal, lockere Baeume um die Stadt, Garten bei Golgatha."""
@@ -684,6 +788,111 @@ def figuren(g, x, y, z, r, rot=False):
         kisten(g, x - sa * 0.36, y + ca * 0.36, 0.045, 0.045, a, z + 2.35, z + 2.65, (0.75, 0.75, 0.78), emi)
 
 # ---------------------------------------------------------------------------------------------------------
+# Umland: Doerfer, Terrassen, Haine, Weinberge, Zisternen, Pferche, Fernwege. Nichts davon ist einzeln belegt (ausser der Lage Bethaniens);
+# es zeigt, was im 1. Jh. im judaeischen Bergland zwischen den Orten lag. Siehe quellen/annahmen-modell.md.
+FERNWEGE = [[(2600, -900), (3100, -1050), (3900, -950), (4800, -1150), (6200, -950), (7800, -1200), (9800, -1000), (12500, -1300)],      # weiter nach Jericho
+            [(-200, -2900), (-350, -4200), (-900, -6000), (-1700, -8200), (-2000, -10500)],                                             # Sueden
+            [(-2200, -1600), (-2700, -2600), (-2300, -4500), (-1700, -8200)],                                                           # Bethlehem/Hebron
+            [(-2900, 300), (-4300, 480), (-6500, 300), (-9500, 700), (-12500, 500)],                                                    # Joppe
+            [(-380, 2900), (-500, 4500), (-300, 7000), (-600, 10500)]]                                                                  # Norden
+DOERFER = [((-2350, -1850), 12, 45), ((-1950, 1000), 9, 40), ((-620, 2500), 14, 50), ((2700, 2650), 18, 60), ((1250, -2300), 10, 40),
+           ((-4300, 420), 14, 55), ((-500, -5200), 20, 70), ((-3600, -4300), 12, 50), ((-2500, 5200), 12, 50), ((-1700, -8200), 46, 110)]   # der letzte: Bethlehem (Lage grob)
+
+def dorf(g, G, mitte, n, rad, seed, weg=None, hoefe=0.6):
+    """Dorf: kleine Bruchsteinhaeuser mit Flachdach und ummauerten Hoefen (Bauweise nach laendlichen Befunden der Zeit; Grundriss frei)."""
+    r = np.random.default_rng(seed); cx, cy = mitte; P = []
+    for _ in range(n * 40):
+        a = r.uniform(0, 6.283); d = rad * r.random() ** 0.7; q = (cx + d * math.cos(a) * 1.25, cy + d * math.sin(a) * 0.8)
+        if weg is not None and float(dist_linie(q[0], q[1], weg)) < 8.0: continue
+        if all((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2 > 15.0 ** 2 for b in P): P.append(q)
+        if len(P) >= n: break
+    P = np.array(P); x, y = P[:, 0], P[:, 1]; m = len(x); dreh = r.uniform(-0.3, 0.3, m) + r.choice([0.0, 1.5708, 3.1416, -1.5708], m)
+    hx = r.uniform(3.0, 4.6, m); hy = r.uniform(2.8, 4.2, m); h = np.where(r.random(m) < 0.2, r.uniform(5.2, 6.2, m), r.uniform(2.8, 3.6, m))
+    ton = np.array([0.80, 0.74, 0.62])[None] * (0.86 + 0.2 * r.random(m))[:, None]; ton[r.random(m) < 0.2] = np.array([0.90, 0.88, 0.82])
+    zf = hausblock(g, G, x, y, hx, hy, dreh, h, ton, r, obergemach=0.15)
+    k = r.random(m) < hoefe; nk = int(k.sum()); c, s = np.cos(dreh[k]), np.sin(dreh[k]); xk, yk, hk = x[k], y[k], hx[k]; wk = hy[k] + r.uniform(0.3, 1.6, nk); t = r.uniform(4.0, 6.5, nk)
+    def wand(lx, ly, ax, ay):
+        px = xk + lx * c - ly * s; py = yk + lx * s + ly * c; z = G.h(px, py); kisten(g, px, py, ax, ay, dreh[k], z - 1.5, z + 1.7, np.array([0.70, 0.65, 0.54]))
+    wand(hk + t, 0 * t, 0.25, wk); wand(hk + t * 0.72, wk, t * 0.28, 0.25); wand(hk + t / 2, -wk, t / 2, 0.25)       # Hofmauer, an einer Seite mit Eingang
+    return x, y, zf
+
+def oelbaeume(g, G, x, y, r, seg=7, ringe=4, stamm=True):
+    n = len(x)
+    if n == 0: return
+    z = G.h(x, y); rad = r.uniform(2.2, 3.8, n); col = (np.array([0.38, 0.44, 0.33])[None] * (0.82 + 0.3 * r.random(n))[:, None]).astype(np.float32)
+    kugeln(g, x, y, z + rad * 0.95, rad * 1.1, rad * 0.72, col, seg=seg, ringe=ringe)
+    if stamm: kisten(g, x, y, 0.3, 0.3, 0.0, z - 1, z + rad * 0.5, (0.24, 0.19, 0.14))
+
+def terrassen(g, G, r, x, y, stufe=5.0):
+    """Trockenmauern von Feldterrassen: kurze Mauerstuecke laengs der Hoehenlinien, alle 'stufe' Meter Hoehe eine."""
+    e = 8.0; gx = (G.h(x + e, y) - G.h(x - e, y)) / (2 * e); gy = (G.h(x, y + e) - G.h(x, y - e)) / (2 * e); sl = np.hypot(gx, gy); k = (sl > 0.07) & (sl < 0.42)
+    x, y, gx, gy, sl = x[k], y[k], gx[k], gy[k], sl[k]; z = G.h(x, y); dz = np.round(z / stufe) * stufe - z
+    x = x + gx / sl * dz / sl; y = y + gy / sl * dz / sl; z = G.h(x, y); n = len(x)
+    kisten(g, x, y, r.uniform(5, 11, n), 0.45, np.arctan2(gy, gx) + math.pi / 2, z - 2.2, z + 0.8, (np.array([0.66, 0.61, 0.51])[None] * (0.9 + 0.18 * r.random(n))[:, None]).astype(np.float32))
+
+def umland(g, G, seed=71):
+    r = np.random.default_rng(seed); fels = np.array([0.72, 0.67, 0.57]); W0 = np.asarray(WEGE[0], float); DK = (0.07, 0.06, 0.05)
+    alle = [np.asarray(L, float) for L in WEGE + FERNWEGE]; orte = [(BETHANIEN, 125.0), (BETHPHAGE, 70.0)] + [(c_, rd * 1.4) for c_, n_, rd in DOERFER]
+    def frei(x, y, weg=7.0, ort=1.0):
+        ok = ~inpoly(x, y, STADT, 35.0) & ~inpoly(x, y, PLATT, 70.0) & (np.hypot(x - GETHSEMANE[0], y - GETHSEMANE[1]) > 60) & (np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) > 90)
+        for L in alle: ok &= dist_linie(x, y, L) > weg
+        for (c_, rd) in orte: ok &= np.hypot(x - c_[0], y - c_[1]) > rd * ort
+        for (tx, ty, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - tx, y - ty) > max(hx_, hy_) + 20
+        return ok
+    # Doerfer und ihre Gassen
+    dorf(g, G, BETHANIEN, 46, 95.0, 5, W0); dorf(g, G, BETHPHAGE, 16, 48.0, 6, W0)
+    for (c_, n_, rd) in DOERFER: dorf(g, G, c_, n_, rd, n_ + 3)
+    bx, by = BETHANIEN; px, py = BETHPHAGE
+    for L in ([(bx - 8, by + 6), (bx - 25, by + 45), (bx + 5, by + 80)], [(bx + 12, by - 6), (bx + 30, by - 55), (bx + 70, by - 95)], [(bx - 90, by + 20), (bx - 30, by + 30), (bx + 60, by + 25), (bx + 110, by + 5)],
+              [(1296, -256), (px - 12, py - 30), (px, py + 20)]): band(g, G, L, 3.0, (0.70, 0.64, 0.52), 0.3)
+    for L in FERNWEGE: band(g, G, L, 6.0, (0.70, 0.64, 0.52), 1.3)
+    # Felsengrab am Ortsrand von Bethanien: Hoehle mit vorgelegtem Stein (Joh 11,38)
+    tx, ty = bx - 95, by + 75; zg = float(G.h(tx, ty)); e = 6.0; ga = math.atan2(float(G.h(tx, ty + e) - G.h(tx, ty - e)), float(G.h(tx + e, ty) - G.h(tx - e, ty)))
+    T2 = Rahmen((tx, ty), ga + math.pi)                                                                  # x' zeigt hangabwaerts
+    T2.kiste(g, -9, -6, zg - 4, 0, 6, zg + 3.6, fels * 0.96); T2.kiste(g, -8, -5, zg + 3.6, -1.5, 5, zg + 4.5, fels * 0.92); T2.kiste(g, 0, -0.55, zg - 0.4, 0.2, 0.55, zg + 1.15, DK)
+    T2.kiste(g, 0, -5, zg - 6, 5, 5, zg - 0.4, fels * 0.9)                                                # Vorhof
+    qx, qy = T2.P(0.5, 1.5); g.revolve([(0.8, zg - 0.4), (0.8, zg - 0.05)], 14, fels * 1.05, center=(qx, qy, 0), smooth=False, cap=True)
+    # Zisternen, Dreschplaetze
+    for (qx, qy) in ((bx + 20, by + 28), (bx - 50, by - 20), (bx + 75, by + 40), (px + 10, py - 5), (1800, -470), (2050, -700), (1500, 420), (2600, -500), (-2330, -1840), (-1940, 1010), (2710, 2640)):
+        z = float(G.h(qx, qy)); g.revolve([(1.5, z - 1.0), (1.5, z + 0.7), (1.0, z + 0.7)], 12, fels * 1.03, center=(qx, qy, 0), smooth=False); g.revolve([(1.0, z + 0.55), (0.03, z + 0.56)], 12, DK, center=(qx, qy, 0), smooth=False)
+        kisten(g, qx + 2.6, qy, 0.5, 1.2, 0.3, z - 0.8, z + 0.55, fels * 0.95)                             # Traenktrog
+    for (qx, qy) in ((bx + 130, by + 60), (px - 55, py + 30), (bx - 60, by - 120)):
+        z = float(max(G.h(qx + a, qy + b) for a in (-6, 0, 6) for b in (-6, 0, 6))); g.revolve([(6.6, z - 3.0), (6.6, z + 0.25), (0.05, z + 0.32)], 18, (0.78, 0.72, 0.56), center=(qx, qy, 0), smooth=False)
+    # Terrassen: dicht am Oelberg und um die Doerfer, lockerer rings um die Stadt
+    n = 11000; x = r.uniform(330, 3350, n); y = r.uniform(-2300, 2100, n); k = frei(x, y) & (r.random(n) < np.clip(1.15 - (x - 1800) / 2600.0, 0.25, 1)); terrassen(g, G, r, x[k], y[k])
+    n = 9000; x = r.uniform(-3350, 330, n); y = r.uniform(-3350, 3350, n); f = np.sin(x * 0.004 + 1.0) * np.sin(y * 0.005) + 0.4 * np.sin(x * 0.011 + y * 0.007); k = frei(x, y) & (f > -0.1); terrassen(g, G, r, x[k], y[k])
+    # Olivenhaine: in Reihen bei den Doerfern, locker auf den Haengen; nach Osten duenner
+    for (c_, rd, nn) in ((BETHANIEN, 330.0, 16), (BETHPHAGE, 200.0, 8), ((1750, -330), 160.0, 5), ((2000, 250), 200.0, 6), ((-2350, -1850), 200.0, 5), ((-1950, 1000), 180.0, 5), ((2700, 2650), 220.0, 6)):
+        for _ in range(nn):
+            a = r.uniform(0, 6.283); d = r.uniform(0.35, 1.0) * rd; mx, my = c_[0] + d * math.cos(a), c_[1] + d * math.sin(a); w = r.uniform(0, 3.14); H = Rahmen((mx, my), w)
+            U, V = np.meshgrid(np.arange(-3, 4) * 8.5, np.arange(-2, 3) * 8.5); x, y = H.P(U.ravel() + r.normal(0, 0.7, U.size), V.ravel() + r.normal(0, 0.7, U.size)); x, y = np.asarray(x), np.asarray(y)
+            k = frei(x, y, 6.0, 0.75); oelbaeume(g, G, x[k], y[k], r)
+    n = 2600; x = r.uniform(1700, 3400, n); y = r.uniform(-3300, 3300, n); k = frei(x, y, 6.0) & (r.random(n) < np.clip(1.2 - (x - 1700) / 1500.0, 0.12, 1)) & (np.sin(x * 0.006) * np.sin(y * 0.007 + 1) > -0.3); oelbaeume(g, G, x[k], y[k], r)
+    n = 5200; x = r.uniform(-8500, 3400, n); y = r.uniform(-9500, 9500, n); k = ((np.abs(x) > 1700) | (np.abs(y) > 1700)) & frei(x, y, 8.0) & ((x < 1700) | (np.abs(y) > 3300)) & (np.sin(x * 0.0023 + 1) * np.sin(y * 0.0029) + r.normal(0, 0.4, n) > -0.1)
+    oelbaeume(g, G, x[k], y[k], r, seg=5, ringe=3, stamm=False)
+    # Weinberge: Mauer, Turm, Kelter (vgl. Mk 12,1), Rebzeilen laengs des Hangs; daneben einzelne Feigenbaeume
+    for (mx, my) in ((bx - 170, by + 150), (bx + 150, by - 150), (bx + 40, by + 210), (px + 95, py + 60), (1620, -360), (1900, -640), (-1500, -1500), (-1300, 1900), (700, 1900)):
+        e = 10.0; ga = math.atan2(float(G.h(mx, my + e) - G.h(mx, my - e)), float(G.h(mx + e, my) - G.h(mx - e, my))); H = Rahmen((mx, my), ga + math.pi / 2)
+        U, V = np.meshgrid(np.arange(-15, 15.1, 5.0), np.arange(-14, 14.1, 2.8)); x, y = H.P(U.ravel(), V.ravel()); z = G.h(x, y)
+        kisten(g, x, y, 2.5, 0.45, H.a, z - 0.6, z + 1.05, (np.array([0.27, 0.40, 0.20])[None] * (0.85 + 0.3 * r.random(len(z)))[:, None]).astype(np.float32))
+        mauer(g, G, [H.P(a, b) for a, b in ((-19, 2), (-19, 17.5), (19, 17.5), (19, -17.5), (-19, -17.5), (-19, -2))], hoehe=1.2, dicke=0.7, col=fels * 0.9, einfach=True, schritt=3.0)
+        qx, qy = H.P(-15.5, 14.0); z = float(G.h(qx, qy)); kisten(g, qx, qy, 1.6, 1.6, H.a, z - 2, z + 5.2, fels * 1.0); kisten(g, qx, qy, 1.9, 1.9, H.a, z + 5.2, z + 5.6, HOLZ * 1.2)     # Waechterturm mit Laubdach
+        qx, qy = H.P(15.0, -14.5); z = float(G.h(qx, qy)); kisten(g, qx, qy, 1.6, 1.2, H.a, z - 1, z + 0.35, fels * 1.08); kisten(g, qx, qy, 1.2, 0.8, H.a, z, z + 0.37, (0.30, 0.16, 0.18))  # Kelter
+        fx, fy = H.P(r.uniform(-30, 30, 4), np.array([24.0, -25.0, 26.0, -24.0])); fx, fy = np.asarray(fx), np.asarray(fy); z = G.h(fx, fy)
+        kugeln(g, fx, fy, z + 3.0, np.full(4, 3.3), np.full(4, 2.5), np.array([0.24, 0.40, 0.18])); kisten(g, fx, fy, 0.3, 0.3, 0.0, z - 1, z + 1.8, (0.30, 0.26, 0.22))
+    # Hirten: Pferche aus Lesesteinen, Schafe und Ziegen
+    for i, (mx, my) in enumerate(((2650, -620), (2950, -1250), (3100, 200), (2500, 700), (3900, -700), (4800, -1500), (5600, -500), (1900, -1400), (-2600, -900), (-1200, 2700), (3300, 1900))):
+        H = Rahmen((mx, my), r.uniform(0, 3.14)); mauer(g, G, [H.P(a, b) for a, b in ((-7, 1.2), (-7, 5), (7, 5), (7, -5), (-7, -5), (-7, -1.2))], hoehe=1.3, dicke=0.8, col=fels * 0.88, einfach=True, schritt=2.5)
+        m = 26; u = np.concatenate([r.uniform(-6, 6, 10), r.normal(-22, 9, m - 10)]); v = np.concatenate([r.uniform(-4, 4, 10), r.normal(6, 9, m - 10)]); x, y = H.P(u, v); x, y = np.asarray(x), np.asarray(y); z = G.h(x, y)
+        col = np.where((r.random(m) < 0.7)[:, None], np.array([0.86, 0.83, 0.76]), np.array([0.24, 0.20, 0.17])); kisten(g, x, y, 0.5, 0.24, r.uniform(0, 3.14, m), z + 0.25, z + 0.85, col.astype(np.float32), boden=True)
+        qx, qy = H.P(-14.0, -3.0); z = float(G.h(qx, qy)); kisten(g, qx, qy, 0.26, 0.2, 0.0, z, z + 1.45, (0.55, 0.44, 0.33)); oktaeder(g, np.array([qx]), np.array([qy]), z + 1.6, 0.14, 0.15, (0.62, 0.47, 0.36))   # Hirte
+    # Wueste Juda: Dornstraeucher und Bloecke
+    n = 7000; x = r.uniform(1500, 10500, n); y = r.uniform(-9500, 9500, n); k = frei(x, y, 5.0) & (r.random(n) < np.clip(0.25 + (x - 1500) / 2500.0, 0, 1)); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); s = r.uniform(0.7, 1.8, n)
+    oktaeder(g, x, y, z + s * 0.45, s, s * 0.7, (np.array([0.40, 0.41, 0.27])[None] * (0.8 + 0.4 * r.random(n))[:, None]).astype(np.float32))
+    n = 1500; x = r.uniform(1300, 9000, n); y = r.uniform(-8000, 8000, n); k = frei(x, y, 5.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y)
+    kisten(g, x, y, r.uniform(0.6, 2.4, n), r.uniform(0.5, 1.8, n), r.uniform(0, 3.14, n), z - 1, z + r.uniform(0.3, 1.4, n), (fels[None] * (0.88 + 0.2 * r.random(n))[:, None]).astype(np.float32))
+
+# ---------------------------------------------------------------------------------------------------------
 class Stadt:
     """Baut alle Netze einmal. draw() zeichnet sie; schatten() setzt die Schattenkarte der Sonne."""
     def __init__(self, R, menschen=True):
@@ -696,7 +905,7 @@ class Stadt:
         g = Geo(); haeuser(g, G); self.m_haus = R.mesh(g)
         g = Geo(); baeume(g, G)
         for L in WEGE: band(g, G, L, 5.0, (0.70, 0.64, 0.52))
-        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); self.zelte = zelte(g, G)
+        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); self.zelte = zelte(g, G); umland(g, G)
         self.m_baum = R.mesh(g)
         g = Geo(); lichter(g, G); self.m_licht = R.mesh(g)
         g = Geo(); fackelzug(g, G, [(209.6, -6.5), (236, -4), (266, 30), (300, 80), (368, 137)]); self.m_fackel = R.mesh(g)

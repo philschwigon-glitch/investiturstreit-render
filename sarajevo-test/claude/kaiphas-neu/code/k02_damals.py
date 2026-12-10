@@ -15,6 +15,60 @@ import k_gemein as KG
 
 A0, A1 = 85.3, 164.5
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); J = (35.23, 31.78)
+import blase
+from PIL import Image, ImageDraw
+
+def _flamme(d, P, linie, s):                                                # Sprechblase: Flamme (das Feuer von Jericho)
+    d.polygon([P(0, -1.0), P(0.5, -0.25), P(0.78, 0.35), P(0.45, 0.92), P(-0.45, 0.92), P(-0.78, 0.35), P(-0.35, -0.1), P(-0.3, -0.55)], fill=(232, 96, 44))
+    d.polygon([P(0.02, -0.25), P(0.36, 0.38), P(0.22, 0.84), P(-0.22, 0.84), P(-0.36, 0.42)], fill=(255, 200, 92))
+def _waage(d, P, linie, s):                                                 # Sprechblase: Waage (Gerechtigkeit)
+    linie([(0, -0.85), (0, 0.8)]); linie([(-0.5, 0.82), (0.5, 0.82)]); linie([(-0.9, -0.6), (0.9, -0.6)])
+    for k in (-1, 1): linie([(k * 0.9, -0.6), (k * 0.55, 0.15)]); linie([(k * 0.9, -0.6), (k * 1.25, 0.15)]); d.pieslice([*P(k * 0.9 - 0.42, -0.25), *P(k * 0.9 + 0.42, 0.55)], 0, 180, fill=(255, 184, 70))
+blase.EXTRA["flamme"] = _flamme; blase.EXTRA["waage"] = _waage
+
+PAL = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]
+def mensch(i, ruf=False, mantel=None, walk=None, arms=None, **kw):
+    """Pilger/Staedter (i waehlt Farbe und Art). ruf: eine Faust erhoben."""
+    c = PAL[i % 6]; h = 1.60 + 0.03 * (i % 6)
+    if arms is None: arms = ((2.75, 0.5), (0.1, 0.3)) if ruf else None
+    if i % 3 == 1: return KG.gewandfigur(h - 0.08, c, kopf=tuple(min(1.0, x * 1.15) for x in c), bart=None, mantel=mantel or tuple(x * 0.8 for x in c), arms=arms, walk=walk, **kw)
+    return KG.gewandfigur(h, c, kopf=((0.86, 0.82, 0.72) if i % 2 else None), mantel=mantel, arms=arms, walk=walk, **kw)
+
+def soldat(walk=None, lanze=True, schild=True, zeichen=False, tempo="walk"):
+    """Wie KG.soldat_figur, aber mit Gehphase; zeichen: statt Lanze ein Feldzeichen (Stange mit Scheiben und Kaiserbild) in der Faust."""
+    rot = (0.72, 0.12, 0.09); sx, sy = 0.24, -0.27; kw = {}
+    if walk is not None: kw = dict(walk=walk, tempo=tempo)
+    g = innen.figur(h=1.74, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17),
+                    reach=((0.17, 0.30, 1.06) if schild else None, (sx - 0.045, sy, 1.12)), **kw)
+    rk = Geo(); rk.revolve([(0.20, 1.02), (0.235, 0.70), (0.25, 0.56), (0.22, 0.54)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, innen.sc(0.74, 1, 1))
+    pz = Geo(); pz.revolve([(0.215, 1.00), (0.232, 1.10), (0.238, 1.38), (0.20, 1.47)], 18, (0.50, 0.50, 0.53)); innen.add(g, pz, innen.sc(0.70, 1.02, 1))
+    hd = np.asarray(g.head); hr = g.hr
+    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.56), 0.0, 18, 10), innen.tr(hd[0] - hr * 0.08, hd[1], hd[2] + hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))
+    if schild:
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.58, 0.16, 0.10), 0.0, 24, 12), innen.tr(0.275, 0.30, 1.00) @ innen.sc(0.05, 0.34, 0.58))
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.70, 0.62, 0.36), 0.0, 10, 6), innen.tr(0.33, 0.30, 1.00) @ innen.sc(0.05, 0.08, 0.08))
+    if zeichen:
+        gold = (0.86, 0.66, 0.24); innen.limb(g, (sx, sy, 0.0), (sx, sy, 3.25), 0.02, 0.02, (0.34, 0.26, 0.18), 8)
+        for z_ in (2.25, 2.52, 2.79): innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.5, 16, 8), innen.tr(sx, sy, z_) @ innen.sc(0.035, 0.13, 0.13))            # Scheiben mit dem Bild des Kaisers
+        g.box((sx - 0.02, sy - 0.22, 3.02), (sx + 0.02, sy + 0.22, 3.08), gold, 0.5); innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.6, 12, 8), innen.tr(sx, sy, 3.3) @ innen.sc(0.05, 0.09, 0.12))
+    elif lanze:
+        innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), 0.017, 0.017, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)
+    return g
+
+def az_von(d):                                                              # Blickrichtung (dx, dy) -> Kamerawinkel in Grad
+    return math.degrees(math.atan2(d[0], d[1]))
+
+def lpx(lcam, mitte, r, p3):
+    """Bildpunkt eines Weltpunkts INNERHALB der Lupe (fuer Sprechblasen/Marken ueber Figuren in der Lupe)."""
+    q = lcam.px(p3)
+    if q is None: return None
+    x = mitte[0] - r + (q[0] - (drei.W - drei.H) / 2) / drei.H * 2 * r; y = mitte[1] - r + q[1] / drei.H * 2 * r
+    return (x, y) if math.hypot(x - mitte[0], y - mitte[1]) < r - 30 else None
+
+def boden(g, c, col, r=700.0, seed=1, huegel=(0.50, 0.44, 0.30)):
+    """Kulisse abseits des Stadtmodells (hoch am Himmel, nur in der Lupe zu sehen): Bodenplatte und ferne Huegel ringsum."""
+    x, y, z = c; g.box((x - r, y - r, z - 3), (x + r, y + r, z), col); rr = np.random.default_rng(seed); n = 46; a = np.linspace(0, 6.283, n, endpoint=False) + rr.uniform(0, 0.1, n)
+    d = rr.uniform(0.55, 0.9, n) * r; rx = rr.uniform(70, 150, n); stadt.kugeln(g, x + d * np.cos(a), y + d * np.sin(a), np.full(n, z - 4.0), rx, rx * rr.uniform(0.16, 0.34, n), np.array(huegel), 10, 5)
 
 class Szene:
     name = "k02"; DUR = A1 - A0; out = "k02_damals.mp4"
