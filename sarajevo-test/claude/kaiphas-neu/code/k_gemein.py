@@ -266,7 +266,7 @@ def bartfarbe(i): return BAERTE[(int(i) * 7 + 3) % len(BAERTE)]
 
 def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0.22), guertel=None, mantel=None, arms=None, turn=0.0, nod=0.0, walk=None, skin=None,
                 haar=(0.20, 0.16, 0.12), zorn=0.0, sitz=None, reach=None, lean=None, liegend=None, kniend=False, gelagert=False, haltend=None, reiten=None,
-                ueberwurf=None, kopfart="bund", sandalen=None, haarstil="kurz", saum=None, schaerpe=False, falten=0.045, nase=True, pole=None, tempo="walk"):
+                ueberwurf=None, kopfart="bund", sandalen=None, haarstil="kurz", saum=None, schaerpe=False, falten=0.045, nase=True, pole=None, tempo="walk", _pose=None):
     """Figur im langen Gewand (Blick nach +x, Fuesse auf z = 0). Gibt Geo zurueck mit .head (Kopfmitte), .hands (links, rechts), .Hd (Kopfmatrix),
     .halt (Punkt zwischen den Haenden bzw. die haltende Hand), .hr (Kopfradius).
     Kleidung: kleid = Farbe; guertel = Farbe der Schaerpe (schaerpe=True: zwei Enden haengen vorn herab); mantel = Ueberwurf ueber BEIDE Schultern;
@@ -309,6 +309,7 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
     elif pose == "gelagert": kw.update(sit=True, seat=0.02 * s, beine=((0.405, 0.085), (0.80, -0.03), -0.9)); lean = lean - 0.82; kw["nod"] = nod + 0.68
     elif walk is not None: kw["walk"] = walk
     kw["lean"] = lean
+    if _pose is not None: pose = "misch"; kw.pop("walk", None); kw.update(_pose["kw"])          # stufenlos zwischen zwei Posen (pose_misch)
     hip = (kw["seat"] + 0.09 * s) if kw.get("sit") else None
     # Arme: Vorgaben je Pose, wenn die Szene nichts verlangt
     if reach is not None: kw["reach"] = reach
@@ -337,7 +338,10 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
     g = innen.figur(**kw); Tm = g.T; hip = g.hip_z; d = tuple(c * 0.90 for c in kleid); kn = (g.knees[0] + g.knees[1]) / 2; fu = (g.feet[0] + g.feet[1]) / 2
     wt = (Tm @ np.array([0, 0, 0.11 * s, 1.0]))[:3]; top = ((wt[0], wt[2]), (0.134 * s, 0.196 * s)); dkn = abs(g.knees[0][0] - g.knees[1][0]) / 2; dfu = abs(g.feet[0][0] - g.feet[1][0]) / 2
     # Rock: Stoffschlauch von der Taille an den Beinen entlang
-    if pose in ("steh", "lieg_ruecken", "lieg_bauch"):
+    if pose == "misch":
+        (pa, ma, fa), (pb, mb, fb) = [_rock_pfad(q_, top, hip, kn, fu, s, dkn, dfu) for q_ in _pose["rock"]]; u_ = _pose["u"]; L_ = lambda a_, b_: [tuple(np.asarray(x_, float) + (np.asarray(y_, float) - np.asarray(x_, float)) * u_) for x_, y_ in zip(a_, b_)]
+        _gewand(g, L_(pa, pb), L_(ma, mb), d, saum, falten * (fa + (fb - fa) * u_))
+    elif pose in ("steh", "lieg_ruecken", "lieg_bauch"):
         fl = 0.80 if pose != "steh" else 1.0                                                    # liegend faellt der Stoff flacher
         _gewand(g, [top[0], (0.0, hip - 0.02 * s), (kn[0], kn[2]), (fu[0], 0.045 * s)], [top[1], (0.160 * s * fl, 0.212 * s), ((0.196 * fl) * s + dkn * 0.8, 0.250 * s), ((0.236 * fl) * s + dfu * 0.75, 0.296 * s)], d, saum, falten)
     elif pose in ("sitz", "lieg_seite"):
@@ -352,7 +356,8 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
         _gewand(g, [top[0], (-0.03 * s, hip), (0.22 * s, 0.14 * s), (0.50 * s, 0.085 * s)], [top[1], (0.185 * s, 0.230 * s), (0.150 * s, 0.245 * s), (0.110 * s, 0.240 * s)], d, saum, falten * 0.5)
     else:                                                                                       # aufrecht kniend / ein Knie: Zelt bis zum Boden
         _gewand(g, [top[0], (0.0, hip), (-0.085 * s, 0.035 * s)], [top[1], (0.170 * s, 0.218 * s), (0.325 * s, 0.275 * s)], d, saum, falten)
-    kurz = pose in ("sitz", "reiten", "knie_fersen", "gelagert", "lieg_seite")
+    kurz = pose in ("sitz", "reiten", "knie_fersen", "gelagert", "lieg_seite"); kz = 1.0 if kurz else 0.0
+    if pose == "misch": kz = float(_pose["kurz"]); kurz = kz > 0.5
     if guertel is not None:
         gt = Geo(); gt.revolve(innen._chaikin([(0.196 * s, 0.085 * s), (0.209 * s, 0.105 * s), (0.211 * s, 0.185 * s), (0.200 * s, 0.215 * s), (0.188 * s, 0.218 * s)], 1), 24, guertel); innen.add(g, gt, Tm @ innen.sc(0.715, 1, 1))
         if schaerpe and not kurz:                                                               # zwei Enden der Schaerpe, vorn links, mit Fransenrand
@@ -360,8 +365,8 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
                 M_ = Tm @ innen.tr(0.146 * s, yo * s, 0.10 * s) @ innen.ry(-0.135); innen.rbox(g, (M_ @ np.array([0, -w_ * s / 2, -zl * s, 1]))[:3], (M_ @ np.array([0.014 * s, w_ * s / 2, 0.0, 1]))[:3], guertel, 0.004)
                 innen.rbox(g, (M_ @ np.array([-0.001, -w_ * s / 2, -(zl + 0.03) * s, 1]))[:3], (M_ @ np.array([0.015 * s, w_ * s / 2, -zl * s, 1]))[:3], tuple(c * 0.7 for c in guertel), 0.004)
     if mantel is not None:
-        zu = 0.00 if kurz else -0.16; mt = Geo(); mt.revolve(innen._chaikin([(0.10 * s, 0.62 * s), (0.25 * s, 0.56 * s), (0.275 * s, 0.32 * s), (0.272 * s, (zu + 0.03) * s), (0.25 * s, zu * s)], 2), 22, mantel); innen.add(g, mt, Tm @ innen.sc(0.72, 1.02, 1))
-    if ueberwurf is not None: _ueberwurf(g, Tm, s, ueberwurf, unten=(-0.05 if kurz else -0.52), arm_frei=(reach is None and "reach" not in kw) or pose == "sitz", bahnen=pose not in ("gelagert", "lieg_seite", "lieg_ruecken", "lieg_bauch"))
+        zu = -0.16 * (1.0 - kz); mt = Geo(); mt.revolve(innen._chaikin([(0.10 * s, 0.62 * s), (0.25 * s, 0.56 * s), (0.275 * s, 0.32 * s), (0.272 * s, (zu + 0.03) * s), (0.25 * s, zu * s)], 2), 22, mantel); innen.add(g, mt, Tm @ innen.sc(0.72, 1.02, 1))
+    if ueberwurf is not None: _ueberwurf(g, Tm, s, ueberwurf, unten=-0.52 + 0.47 * kz, arm_frei=(reach is None and "reach" not in kw) or pose == "sitz", bahnen=pose not in ("gelagert", "lieg_seite", "lieg_ruecken", "lieg_bauch"))
     Hd = g.Hd; hr = g.hr; E = lambda *a: Geo().sphere((0, 0, 0), 1.0, a[0], 0.0, a[1] if len(a) > 1 else 16, a[2] if len(a) > 2 else 10)
     if nase: innen.add(g, E(tuple(c * 0.97 for c in (hk or sk)), 10, 6), Hd @ innen.tr(hr * 0.93, 0, -hr * 0.10) @ innen.sc(hr * 0.15, hr * 0.12, hr * 0.20))
     if bart is not None:                                                                        # Kinnbart + Backenbart, sitzt am Kopf
@@ -390,6 +395,104 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
         if pose.startswith("lieg"): x0 = -float(g.data()[:, 0].min())
         g = _trafo(g, innen.tr(x0, 0, -zmin))
     return g
+
+def _rock_pfad(pose, top, hip, kn, fu, s, dkn, dfu):
+    """Rockpfad (4 Punkte) und Masse fuer eine Pose am GEGEBENEN Skelett (wie die Zweige in gewandfigur) -> (pfad, masse, Faltenfaktor)."""
+    if pose == "sitz":
+        e = fu - kn; e = e / max(np.linalg.norm(e), 1e-9); en = fu + e * 0.01 * s
+        return [top[0], (-0.02 * s, hip + 0.01 * s), (kn[0] + 0.01 * s, kn[2] + 0.012 * s), (en[0], en[2])], [top[1], (0.150 * s, 0.215 * s), (0.122 * s, 0.224 * s), (0.132 * s, 0.240 * s)], 0.7
+    if pose == "fersen": return [top[0], (-0.03 * s, hip), (0.22 * s, 0.14 * s), (0.50 * s, 0.085 * s)], [top[1], (0.185 * s, 0.230 * s), (0.150 * s, 0.245 * s), (0.110 * s, 0.240 * s)], 0.5
+    if pose == "knie": return [top[0], (0.0, hip), (-0.0425 * s, (hip + 0.035 * s) / 2), (-0.085 * s, 0.035 * s)], [top[1], (0.170 * s, 0.218 * s), (0.2475 * s, 0.2465 * s), (0.325 * s, 0.275 * s)], 1.0
+    return [top[0], (0.0, hip - 0.02 * s), (kn[0], kn[2]), (fu[0], 0.045 * s)], [top[1], (0.160 * s, 0.212 * s), (0.196 * s + dkn * 0.8, 0.250 * s), (0.236 * s + dfu * 0.75, 0.296 * s)], 1.0
+
+_POSEN = {"steh": dict(hip=0.88, knie=(0.0, -0.42), fuss=(0.0, -0.81), zehen=0.0, lean=0.0, arms=((0.08, 0.15), (0.08, 0.15)), kurz=0.0, nod=0.0),
+          "sitz": dict(hip=None, knie=(0.43, -0.02), fuss=(0.46, None), zehen=0.0, lean=0.10, arms=((-0.05, 1.25), (-0.05, 1.25)), kurz=1.0, nod=0.0),
+          "knie": dict(hip=0.50, knie=(0.12, -0.40), fuss=(-0.30, -0.43), zehen=math.pi, lean=0.0, arms=((0.75, 1.55), (0.75, 1.55)), kurz=0.0, nod=0.0),
+          "fersen": dict(hip=0.25, knie=(0.40, -0.19), fuss=(0.02, -0.19), zehen=math.pi, lean=0.0, arms=((0.30, 0.75), (0.30, 0.75)), kurz=1.0, nod=0.0)}
+
+def pose_misch(a="steh", b="sitz", u=0.5, figur=None, fest="b", **kw):
+    """STUFENLOSE POSEN (6. Runde): eine Figur irgendwo ZWISCHEN zwei Posen. u = 0 ist Pose a, u = 1 Pose b; dazwischen werden die Gelenk-
+    winkel (Oberschenkel, Unterschenkel, Fuss, Rumpfneigung, Arme, Kopf) gemischt – die Glieder behalten ihre Laenge, die Fuesse bleiben am
+    Boden, die Huefte senkt sich von selbst, der Rock folgt den Beinen, und in der Mitte beugt sich der Rumpf etwas vor (wie beim Hinsetzen).
+        a, b   = "steh" | "sitz" | "knie" (aufrecht auf beiden Knien) | "fersen" (Fersensitz) – oder ein dict mit pose= und eigenen Werten:
+                 dict(pose="sitz", sitz=0.30, arms=((0.2, 1.0), (0.2, 1.0)), nod=0.3, turn=0.0, lean=0.15)   (sitz = Sitzhoehe in m)
+        figur  = pilger_figur (Vorgabe) | jesus_figur | kaiphas_figur | gewandfigur ...; kw gehen dorthin (i=3, frau=True, h=1.7 ...)
+        fest   = "b": die Fuesse stehen dort, wo sie in Pose b stehen (die Figur setzt sich an Ort und Stelle; bei u = 1 liegt die Huefte
+                 bei x = 0 wie bei gewandfigur(sitz=...)); "a": Fuesse wie in Pose a; None: Huefte bleibt bei x = 0.
+    Aufruf je Bild (u weich fuehren, z. B. u = drei.ease(ramp(ta, t0, t0 + 1.6))):
+        g = KG.pose_misch("steh", "sitz", u, i=2);  R.draw(R.mesh(g), M=innen.place(x, y, z, ang))        # einfach, aber baut je Bild ein Netz
+        F = KG.PosenFolge(W, "steh", "knie", n=24, i=2);  F.draw(u, x, y, z, ang)                        # besser: 25 Stufen einmal bauen
+    Fuer die Ruhelage davor/danach dieselbe Folge mit u = 0 bzw. 1 zeichnen (nicht auf gewandfigur(sitz=..) umschalten: dort liegen die Haende
+    per Greifziel auf den Oberschenkeln, hier per Winkel – ein kleiner Sprung). Schaerpen-Enden (Kaiphas) schalten bei u = 0,5.
+    Allgemeiner Weg fuer ZWEI NETZE GLEICHER BAUART (gleiche Eckpunktzahl): netz_misch(g0, g1, u) mischt Eckpunkt fuer Eckpunkt."""
+    import innen
+    A = dict(_POSEN[a if isinstance(a, str) else a.get("pose", "steh")]); B = dict(_POSEN[b if isinstance(b, str) else b.get("pose", "steh")])
+    na = a if isinstance(a, str) else a.get("pose", "steh"); nb = b if isinstance(b, str) else b.get("pose", "steh")
+    if not isinstance(a, str): A.update({k_: v_ for k_, v_ in a.items() if k_ != "pose"})
+    if not isinstance(b, str): B.update({k_: v_ for k_, v_ in b.items() if k_ != "pose"})
+    u = float(np.clip(u, 0.0, 1.0)); fn = figur or pilger_figur; L = lambda x_, y_: x_ + (y_ - x_) * u
+    h = kw.get("h", 1.74 if fn in (jesus_figur, kaiphas_figur) else 1.72 if fn is gewandfigur else 1.68)
+    if fn is pilger_figur: h = (h if h < 1.4 else 1.2) if kw.get("kind") else h - 0.08 if kw.get("frau") else h
+    s = h / 1.75
+    def skel(P):                                                              # -> Winkel/Laengen von Ober- und Unterschenkel, Fusshoehe (m bei 1,75)
+        hip = P["hip"] if P["hip"] is not None else P.get("sitz", 0.46) / s + 0.09; kx, kz = P["knie"]; fx, fz = P["fuss"]
+        if fz is None: fz = 0.07 - hip
+        return dict(w1=math.atan2(kx, -kz), l1=math.hypot(kx, kz), w2=math.atan2(fx - kx, -(fz - kz)), l2=math.hypot(fx - kx, fz - kz), fz=hip + fz, fx=fx)
+    Sa, Sb = skel(A), skel(B); w1 = L(Sa["w1"], Sb["w1"]); w2 = L(Sa["w2"], Sb["w2"]); l1 = L(Sa["l1"], Sb["l1"]); l2 = L(Sa["l2"], Sb["l2"]); uz = float(np.clip((u - 0.55) / 0.45, 0, 1)) if B["zehen"] > A["zehen"] else float(np.clip(u / 0.45, 0, 1)); uz = uz * uz * (3 - 2 * uz)
+    ze = A["zehen"] + (B["zehen"] - A["zehen"]) * uz                    # der Fuss kippt erst, wenn das Knie fast unten ist (bzw. gleich beim Aufstehen)
+    kx, kz = l1 * math.sin(w1), -l1 * math.cos(w1); fx, fz = kx + l2 * math.sin(w2), kz - l2 * math.cos(w2)
+    hip = max(L(Sa["fz"], Sb["fz"]) + 0.13 * max(0.0, math.sin(ze)) - fz, 0.085 - kz)   # Fuss am Boden (auf den Zehen etwas hoeher), Knie nie unter dem Boden -> Hueftgelenk
+    bogen_ = math.sin(math.pi * u); vor = 0.22 if "sitz" in (na, nb) else 0.12 if na != nb else 0.0
+    arms = tuple((L(A["arms"][k_][0], B["arms"][k_][0]), L(A["arms"][k_][1], B["arms"][k_][1])) for k_ in (0, 1))
+    pk = dict(kw=dict(sit=True, seat=(hip - 0.09) * s, beine=((kx, kz), (fx, fz), ze)), rock=(na, nb), u=u, kurz=L(A["kurz"], B["kurz"]))
+    kw2 = dict(kw); kw2.pop("walk", None)
+    kw2.update(arms=arms, lean=L(A["lean"], B["lean"]) + vor * bogen_, nod=L(A["nod"], B["nod"]) + 0.5 * vor * bogen_, turn=L(A.get("turn", 0.0), B.get("turn", 0.0)), _pose=pk)
+    g = fn(**kw2); dx = 0.0 if fest is None else ((Sb["fx"] if fest == "b" else Sa["fx"]) - fx) * s
+    if abs(dx) > 1e-6: g = _trafo(g, innen.tr(dx, 0, 0))
+    g.dx = dx; g.u = u; return g
+
+def netz_misch(g0, g1, u):
+    """Zwei Netze GLEICHER Bauart (dieselbe Funktion, dieselben Teile, nur andere Winkel/Masse -> gleiche Eckpunktzahl) Eckpunkt fuer Eckpunkt
+    mischen: Orte und Farben linear, Normalen neu genormt. Gibt Eckpunktdaten (n, 10) zurueck -> R.mesh(...). Gut fuer kleine Aenderungen
+    (Kopf heben, Arm heben um < 40 Grad, Tuer, Deckel); bei grossen Drehungen schrumpfen die Glieder unterwegs – dann pose_misch nehmen
+    oder ueber eine Zwischenpose gehen. Beispiel: d = KG.netz_misch(KG.pilger_figur(1, nod=0.4), KG.pilger_figur(1, nod=-0.2), u)."""
+    d0 = g0.data() if hasattr(g0, "data") else np.asarray(g0, np.float32); d1 = g1.data() if hasattr(g1, "data") else np.asarray(g1, np.float32)
+    if d0.shape != d1.shape: raise ValueError("netz_misch: Netze haben verschiedene Bauart (%d / %d Eckpunkte)" % (len(d0), len(d1)))
+    u = float(np.clip(u, 0, 1)); d = d0 + (d1 - d0) * u; n = np.linalg.norm(d[:, 3:6], axis=1, keepdims=True); d[:, 3:6] /= np.maximum(n, 1e-9); return d.astype(np.float32)
+
+class PosenFolge:
+    """n + 1 Stufen von pose_misch(a, b, ...) als Netze (beim ersten Gebrauch gebaut). F = KG.PosenFolge(W, "steh", "sitz", n=24, i=2)
+    F.draw(u, x, y, z, ang, **kw)   zeichnet die Stufe zu u (0..1); kw wie R.draw (emis, glow ...). F.figur(u) = das Geo (Haende, Kopf ...)."""
+    def __init__(self, W, a="steh", b="sitz", n=24, **kw):
+        self.R = W.R if hasattr(W, "R") else W; self.a, self.b, self.n, self.kw = a, b, int(n), kw; self._g = {}; self._m = {}
+    def _k(self, u): return int(round(float(np.clip(u, 0, 1)) * self.n))
+    def figur(self, u):
+        k = self._k(u)
+        if k not in self._g: self._g[k] = pose_misch(self.a, self.b, k / self.n, **self.kw)
+        return self._g[k]
+    def netz(self, u):
+        k = self._k(u)
+        if k not in self._m: self._m[k] = self.R.mesh(self.figur(u))
+        return self._m[k]
+    def draw(self, u, x, y, z, ang, **kw):
+        import innen; self.R.draw(self.netz(u), M=innen.place(x, y, z, ang), **kw)
+
+def ruhe_M(i, t, staerke=1.0, hoch=0.0):
+    """LEBEN IM STEHEN (6. Runde): kleine Zusatzmatrix fuer eine stehende/sitzende Figur – sie verlagert langsam das Gewicht (neigt sich um
+    etwa 1 Grad aus den Fuessen) und dreht sich ein wenig um die Hochachse (+-2,5 Grad); jede Figur i mit eigener Phase und eigenem Tempo
+    (0,2–0,45 Hz). Die Fuesse (z = hoch in Figurkoordinaten) bleiben stehen, nichts durchdringt etwas.
+        R.draw(netz, M=innen.place(x, y, z, ang) @ KG.ruhe_M(i, t))            # i = Nummer der Figur, t = Szenenzeit in s
+    staerke 0..2 (0 = still). Fuer Sitzende hoch = Sitzhoehe (dann schwankt nur der Oberkoerper sichtbar)."""
+    r = np.random.default_rng(1000 + int(i)); f1, f2, f3 = r.uniform(0.20, 0.45, 3); p1, p2, p3 = r.uniform(0, 6.283, 3); st = float(staerke)
+    sx = 0.016 * st * math.sin(6.283 * f1 * t + p1) + 0.006 * st * math.sin(6.283 * f1 * 2.3 * t + p2); sy = 0.020 * st * math.sin(6.283 * f2 * t + p2)
+    w = 0.045 * st * math.sin(6.283 * f3 * 0.7 * t + p3); c, s_ = math.cos(w), math.sin(w)
+    M = np.array([[c, -s_, sx, -sx * hoch], [s_, c, sy, -sy * hoch], [0, 0, 1.0, 0], [0, 0, 0, 1.0]]); return M
+
+def _ruhe_gruppe(k, t, z0, staerke=1.0):
+    """Wie ruhe_M, aber fuer ein ganzes Teilnetz in Weltkoordinaten (viele Figuren auf Hoehe z0): nur Neigen aus den Fuessen (Scherung)."""
+    r = np.random.default_rng(2000 + int(k)); f1, f2 = r.uniform(0.20, 0.45, 2); p1, p2, p3 = r.uniform(0, 6.283, 3); st = float(staerke)
+    sx = 0.017 * st * math.sin(6.283 * f1 * t + p1) + 0.007 * st * math.sin(6.283 * f2 * 2.1 * t + p3); sy = 0.017 * st * math.sin(6.283 * f2 * t + p2) + 0.007 * st * math.sin(6.283 * f1 * 1.7 * t + p3)
+    M = np.eye(4); M[0, 2] = sx; M[0, 3] = -sx * z0; M[1, 2] = sy; M[1, 3] = -sy * z0; return M
 
 def kaiphas_figur(nod=-0.22, turn=0.0, **kw):
     """Am Werktag weisses Leinen mit bunter Schaerpe (zwei Enden haengen vorn) und gewickeltem Kopfbund mit farbigem Band (der Ornat liegt in
@@ -719,10 +822,11 @@ class Welt:
                 D, P = vd; weg = np.zeros(len(v) + 1, bool); weg[:len(v)] = ~fern; w_ = weg[P]; m_fern = self.R.mesh(D[~w_]); m_klotz = self.R.mesh(D[w_]) if w_.any() else None
             else: g = Geo(); stadt.figuren(g, v[fern, 0], v[fern, 1], np.full(int(fern.sum()), self.HOF), np.random.default_rng(7)); stadt.markt(g); m_fern = self.R.mesh(g)
             idx = np.where(nah)[0]; idx = idx[np.argsort(d[idx])][:n_max]; r = np.random.default_rng(5); bl = p if blick is None else blick
-            F = [pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; g = Geo()
+            F = [pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; NG = 8; gg = [Geo() for _ in range(NG)]   # 8 Teilnetze: jedes schwankt fuer sich (ruhe)
             for j, i in enumerate(idx):
-                w = math.atan2(bl[1] - v[i, 1], bl[0] - v[i, 0]) + r.normal(0, 0.35); innen.put(g, F[int(r.integers(0, 6))], v[i, 0], v[i, 1], self.HOF, w)
-            m = _Menge((m_fern, self.R.mesh(g) if len(idx) else None, (p[0], p[1], r_nah))); m.klotz = m_klotz; self._sn[key] = m
+                w = math.atan2(bl[1] - v[i, 1], bl[0] - v[i, 0]) + r.normal(0, 0.35); innen.put(gg[(j * 5 + 3) % NG], F[int(r.integers(0, 6))], v[i, 0], v[i, 1], self.HOF, w)
+            teile = [(k_, self.R.mesh(q_)) for k_, q_ in enumerate(gg) if q_.p]
+            m = _Menge((m_fern, teile[0][1] if teile else None, (p[0], p[1], r_nah))); m.klotz = m_klotz; m.teile = teile; self._sn[key] = m
         return self._sn[key]
 
     def _zs(self, f):
@@ -775,7 +879,7 @@ class Welt:
         for k_ in ("sunCol", "skyCol", "gndCol"): P[k_].value = tuple(v * f for v in self.e0[k_])
 
     def bild(self, cam, t, dk=1.0, vk=1.0, sold=0.0, nacht=0.0, fog=0.00016, kaiphas=True, volk=True, lichter=0.0, nah=None, ohne_klotz=False, menge=None,
-             wege=True, leer=0.0, menge_a=1.0, tag=None, sonne=None, himmel_=None):
+             wege=True, leer=0.0, menge_a=1.0, tag=None, sonne=None, himmel_=None, ruhe=1.0):
         """dk: Helligkeit der Welt, vk: der Menschen (0..1). sold: Soldaten rot leuchtend (0..1). nacht: 0 Morgen … 1 Nacht.
         lichter: Lichter ueber der Menge. nah: Netz aus soldaten_nah() statt der Klotz-Soldaten (nur fuer die Lupe, mit ohne_klotz=True).
         NEU (Rueckmeldung 4):
@@ -786,7 +890,9 @@ class Welt:
                   Kloetze und die Figuren wachsen. Ueber Zeit (ramp) oder ueber Entfernung fuehren: menge_a=KG.nah_anteil(cam, p).
         tag     = Tagesbruchteil (0.25 Aufgang, 0.5 Mittag, 0.75 Untergang, siehe tageslauf): Licht, Himmel, Sonnenscheibe/Mond und die
                   Schattenkarte folgen; nacht wird daraus bestimmt. sonne = (az, el) setzt den Stand direkt. himmel_ = True zeichnet Sonne/Mond
-                  auch ohne tag/sonne (Morgensonne im Osten; bei nacht der Vollmond), False unterdrueckt sie."""
+                  auch ohne tag/sonne (Morgensonne im Osten; bei nacht der Vollmond), False unterdrueckt sie.
+        NEU (6. Runde): ruhe = 0..2: die nahen Figuren aus menge_um() verlagern langsam das Gewicht (8 Gruppen, jede mit eigener Phase,
+                  0,2–0,45 Hz, Kopf bewegt sich ~3 cm; Fuesse bleiben stehen). 0 = still wie bisher. Eigene Figuren: KG.ruhe_M(i, t)."""
         R = self.R; S = self.S
         if tag is not None: sonne = sonnenstand(tag)
         (licht_misch(R, nacht) if sonne is None else licht_misch(R, nacht, sonne)); e0 = self.e0 = dict(R.env)
@@ -821,7 +927,11 @@ class Welt:
                 if kl is not None and a_ < 0.995: R.draw(kl, M=self._zs((1 - a_) * (1 - lz)))
                 dH = np.hypot(H_[:, 0] - menge[2][0], H_[:, 1] - menge[2][1]) - (menge[2][2] + 2.0)             # Hofgaenger (Kloetze) am Rand der Figuren-Zone: ueber 4 m weich
                 H_[:, 3] *= (1 - a_) + a_ * np.clip(dH / 4.0, 0.0, 1.0); H_ = H_[H_[:, 3] > 0.02]                # schrumpfen statt schalten ('Mensch aus dem Nichts', 5. Runde)
-                if menge[1] is not None and a_ > 0.005: self.hell(vk * (1.0 + 0.5 * a_)); R.draw(menge[1], M=None if (a_ >= 0.995 and lz <= 0) else self._zs(a_ * (1 - lz))); self.hell(vk)
+                if menge[1] is not None and a_ > 0.005:
+                    self.hell(vk * (1.0 + 0.5 * a_)); Mz = None if (a_ >= 0.995 and lz <= 0) else self._zs(a_ * (1 - lz))
+                    for k_, mt_ in (getattr(menge, "teile", None) or [(0, menge[1])]):
+                        Mr = _ruhe_gruppe(k_, t, self.HOF, ruhe) if ruhe else None; R.draw(mt_, M=Mz if Mr is None else Mr if Mz is None else Mz @ Mr)
+                    self.hell(vk)
             R.draw(R.instances(self.m_hw, H_))
         self.hell(max(dk, sold))
         if not ohne_klotz:
