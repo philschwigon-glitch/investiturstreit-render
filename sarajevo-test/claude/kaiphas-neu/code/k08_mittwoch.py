@@ -112,7 +112,8 @@ def gewinn(u):
     v = u % 1.0
     if 0.30 <= v <= 0.70: return 1.0
     T = NACHT if (v < 0.225 or v > 0.775) else NACHT + (90.7 - NACHT) * glatt((v - 0.225) / 0.075) if v < 0.30 else 81.6 + (NACHT - 81.6) * glatt((v - 0.70) / 0.075)
-    g = float(T / np.interp(v, _GU, _GB)); return g ** 1.35 if g > 1 else g                    # im Loch staerker heben (gemessen: sonst bleibt eine Delle von 20–30 %)
+    g = float(T / np.interp(v, _GU, _GB)) * float(np.interp(v, [0.74, 0.75, 0.76, 0.77, 0.78, 0.787, 0.80, 0.84], [1.0, 1.15, 1.0, 0.85, 0.95, 1.02, 1.10, 1.0]))   # Nachmessung am Abend (602–603 s, 594,3 s): Buckel bei 0,77 weg, Loch bei 0,75 und 0,79 zu
+    return g ** 1.35 if g > 1 else g                    # im Loch staerker heben (gemessen: sonst bleibt eine Delle von 20–30 %)
 def tagu(ta): return float(np.mean(np.interp(ta + np.linspace(-0.22, 0.22, 7), [k[0] for k in TU], [k[1] for k in TU])))
 
 

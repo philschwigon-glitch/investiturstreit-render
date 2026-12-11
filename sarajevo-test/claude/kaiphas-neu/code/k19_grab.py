@@ -187,42 +187,56 @@ class Szene:
         self.m_kai = M(KG.kaiphas_figur(nod=0.02, arms=((0.45, 1.25), (0.45, 1.25))))
 
     def _kulisse(self):
-        R = self.R; k = self.k17; gl = Geo(); holz = (0.30, 0.22, 0.15)                                    # die Balken von k17 ohne die Gestalten (nach der Abnahme)
-        for i, x in enumerate((-2.15, 0.0, 2.15)):
-            gl.box((x - 0.86, -0.075, 2.42 - 0.075), (x + 0.86, 0.075, 2.42 + 0.075), holz)
-            if i == 1: gl.box((x - 0.27, -0.115, 2.70), (x + 0.27, -0.085, 2.92), (0.80, 0.74, 0.60))
-        self.m_kr_leer = R.mesh(gl)
-        self.ci = 1; c = k.sold[self.ci]; self.cp = (float(c[0]), float(c[1]), float(c[2])); self.c_ang = math.atan2(GY - c[1], GX - c[0])   # Centurio wie k18 (Stand am Schluss)
-        self.m_cent18 = R.mesh(K18._centurio(-0.50)); self.m_sold = R.mesh(KG.soldat_figur()); self.rest = np.array([i for i in range(len(k.sold)) if i != self.ci])
-        # 5. Runde: KEINE Kloetze mehr auf Golgatha – Vorbeigehende, Frauen, Soldaten sind in Hauptbild und Lupe dieselben Figuren am selben Ort
-        self.g_geh = [KG.Geher(self.W, (lambda ph, i=i: KG.pilger_figur(i, walk=ph, frau=(i == 4))), n=8, schritt=1.4) for i in range(5)]
-        self.m_fr = [R.mesh(KG.pilger_figur((4, 1, 3, 0, 2)[i], frau=True, arms=((0.3, 1.1), (0.3, 1.1)) if i % 2 else ((0.05, 0.2), (0.05, 0.2)), nod=0.10)) for i in range(5)]
-        self.m_mutter = R.mesh(KG.pilger_figur(3, frau=True, nod=0.25, arms=((0.4, 1.3), (0.4, 1.3)))); self.m_joh = R.mesh(K20.johannes(arms=((0.05, 0.2), (0.6, 0.9))))
+        """Golgatha wie k17.aufstellung (5. Runde: echte Figuren, Kreuze blicken nach +y' = Nordnordwest). k18 zeigt bis zur Landkarte
+        k17.aufstellung und danach DIESES Bild – also dieselben Leute am selben Ort. Dazu: leere Kreuze (Balken, Tafel, Fussstuetze wie
+        K17._kreuz, ohne Gestalt) und die Abgaenge – jeder, der hier stand, geht sichtbar zur Strasse und auf ihr zum Tor (Lk 23,48)."""
+        R = self.R; k = self.k17; self.m_leer = []
+        for i in range(3):
+            g = Geo(); g.box((-0.95, 0.06, 1.94), (0.95, 0.20, 2.08), tuple(c * 0.92 for c in K17.HOLZ)); g.box((-0.11, 0.085, 0.40), (0.11, 0.30, 0.50), K17.HOLZ)
+            if i == 1: g.box((-0.27, 0.085, 2.60), (0.27, 0.115, 2.84), (0.80, 0.74, 0.60))                # die Tafel: Vorderseite (+y'), wie K17._kreuz
+            self.m_leer.append(R.mesh(g))
+        self.m_cent18 = R.mesh(K18._centurio(-0.50))                                                       # Centurio wie am Schluss von k18 (Ort: k17.sold[1], noerdlich vor den Kreuzen)
+        Lp = float(k.su[-1]); su = np.linspace(0.0, Lp, 400); rd = np.stack([np.interp(su, k.su, k.sp[:, 0]), np.interp(su, k.su, k.sp[:, 1])], 1)
+        def abgang(x, y, w, t0, steh, geher, nord=False):
+            i = int(np.argmin(np.hypot(rd[:, 0] - x, rd[:, 1] - y))); j = int(np.clip(i + (4 if nord else -4), 1, len(rd) - 2))       # schraeg auf die Strasse, dann auf ihr weiter
+            P = np.vstack([[(x, y)], rd[j:] if nord else rd[j::-1]]); P = np.vstack([P[:1], KG.glatt(P[:6], 2)[1:], P[6:]]) if len(P) > 7 else P
+            return dict(p=(x, y), w=w, t0=t0, steh=steh, g=geher, P=P, L=float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1))))
+        self.ab = []
+        for j, (x, y, z, w, typ, art, mitte) in enumerate(k.zu):                                           # Zuschauer (zusammengerueckt wie seit der Finsternis), zuletzt seine Mutter mit den beiden
+            trio = j >= k.n_zu - 3
+            if not trio: x = x + (mitte[0] - x) * 0.4; y = y + (mitte[1] - y) * 0.4
+            self.ab.append(abgang(x, y, w, (1409.0 + 0.5 * (j - k.n_zu + 3)) if trio else 1403.4 + 0.55 * j, k.netz(typ, art), k.geher[typ]))
+        for kk, (x, y, z, w, geht, st) in enumerate(k.spoetter(A0)):                                       # die sieben am Strassenrand
+            self.ab.append(abgang(x, y, w, 1402.6 + 0.7 * kk, k.m_sp[kk], k.geher[k.sp_typ[kk]], nord=kk % 2 == 1))
+        sx, sy, sz, sw = k.simon_ort; self.ab.append(abgang(sx, sy, sw, 1406.0, k.m_simon, k.g_simon))
 
     def golgatha(self, ta, hell, f=1.0, lupe=False):
-        """Die Aufstellung von k17/k18 am selben Ort, als Figuren (5. Runde: keine Kloetze). Was sich aendert, aendert sich, waehrend die Kamera am
-        Palast ist (1424–1431: die Gestalten sind von den Kreuzen genommen, seine Mutter und zwei der Frauen sind gegangen); die Uebrigen gehen,
-        waehrend die Kamera am Grab ist (1440) – nichts schrumpft oder verschwindet im Bild."""
-        R = self.R; k = self.k17; G = self.G; t17 = ta - K17.A0; ab = ta >= T_FREI + 0.6; P = innen.place
-        hell(0.92 * f); R.draw(k.m_pf, M=k.M_kr); R.draw(self.m_kr_leer if ab else k.m_kr, M=k.M_kr); hell(f)
-        if ta < 1449.6:                                                                                     # Vorbeigehende auf der Strasse (bis zum Sabbat)
-            s = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s, k.su, k.sp[:, 0]); y = np.interp(s, k.su, k.sp[:, 1])
-            i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
-            x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1); z = stadt.weg_z(G, x, y)
-            for j in range(len(s)):
-                if gr[j] < 0.02: continue
-                g = self.g_geh[j % 5]; w = math.atan2(dy[j], dx[j]) + (0.0 if k.g_v[j] > 0 else math.pi)
-                R.draw(g.m[int((abs(k.g_s0[j] + k.g_v[j] * t17) / g.schritt) % 1.0 * g.n) % g.n], M=P(float(x[j]), float(y[j]), float(z[j]), w) @ innen.sc(float(gr[j]), float(gr[j]), float(gr[j])))
-        if ta >= 1440.0: hell(1.0); return
-        for j, q in enumerate(k.sp_ziel): R.draw(k.m_sp[j], M=P(q[0], q[1], q[2], k.sp_blick))
-        for q in k.sold[self.rest]: R.draw(self.m_sold, M=P(q[0], q[1], q[2], math.atan2(GY - q[1], GX - q[0])))
-        R.draw(self.m_cent18, M=P(*self.cp, self.c_ang))
-        fr = k.fr[2:] if ab else k.fr; i0 = 2 if ab else 0
-        for j, q in enumerate(fr): R.draw(self.m_fr[i0 + j], M=P(q[0], q[1], q[2], math.atan2(GY - q[1], GX - q[0])))
+        """Golgatha zur Tonzeit ta. Bis A0 genau k17.aufstellung (Stand 15 Uhr). Danach gehen die Zuschauer, die sieben und Simon nacheinander
+        sichtbar fort (1402,6–1412: zur Strasse, dann zum Tor). Waehrend die Kamera am Palast ist (ab 1429,8): die Gestalten sind abgenommen, die
+        Soldaten abgezogen, zwei der Frauen 'von fern' gehen mit zum Grab; die drei anderen bleiben, bis die Kamera am Grab ist (1440)."""
+        R = self.R; k = self.k17; P = innen.place; ab = ta >= T_FREI + 0.6
+        hell(min(f, 1.0)); R.draw(k.m_fels); hell(f * 0.95)
+        for i in range(3): M = k.kreuz_M(i, ta); R.draw(k.m_p[i], M=M); R.draw(self.m_leer[i] if ab else k.m_b[i], M=M)
+        hell(f)
         if not ab:
-            m = k.mutter; wm = math.atan2(GY - m[1], GX - m[0]); R.draw(self.m_mutter, M=P(m[0], m[1], m[2], wm)); R.draw(self.m_joh, M=P(m[0] - 0.9, m[1] + 0.3, m[2], wm))
-        hell(1.0); Q = fr.copy(); Q[:, 2] += 2.3; k.p_bl.draw(Q, 0.34 * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(len(Q)))), KG.BLAU, emis=0.9)
-        if not ab: k.p_bl.draw(np.array([[k.mutter[0], k.mutter[1], k.mutter[2] + 2.3]]), 0.34, KG.BLAU, emis=0.9)
+            R.draw(k.m_kleid, M=P(*k.T.P(0.0, -3.55), k.zb, 0.4))
+            for kk in range(13):
+                x, y, z, w, m = k.soldat(kk, ta); R.draw(self.m_cent18 if kk == 1 else k.m_wache_nah if (lupe and m is k.m_wache) else m, M=P(x, y, z, w))
+        for a in self.ab:
+            s = 1.25 * (ta - a["t0"])
+            if s <= 0.0: R.draw(a["steh"], M=P(a["p"][0], a["p"][1], self.zs(*a["p"]), a["w"])); continue
+            if s >= a["L"] - 0.5: continue                                                                 # am Tor (weit weg) angekommen
+            q, w = KG.auf_weg(a["P"], s); gs = float(np.clip(min(s / 0.4, (a["L"] - 0.5 - s) / 3.0), 0.0, 1.0)); g = a["g"]
+            w = a["w"] + ((w - a["w"] + math.pi) % (2 * math.pi) - math.pi) * min(1.0, s / 1.2)             # dreht sich im Losgehen
+            R.draw(g.m[int((s / g.schritt) % 1.0 * g.n) % g.n], M=P(q[0], q[1], self.zs(q[0], q[1]), w, 0.4 + 0.6 * gs if s > 1.0 else 1.0))
+        if ta < 1440.0:
+            for j in range(2 if ab else 0, 5): R.draw(k.m_fr[j], M=P(k.fr[j][0], k.fr[j][1], k.fr[j][2], k.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[j]))
+        if ta < 1449.6: k.strasse(ta, 1.0, 0.0)                                                            # Gruppen auf der Strasse (bis zum Sabbat)
+        hell(1.0)
+        if ta < 1440.0:
+            Q = k.fr[2 if ab else 0:].copy(); Q[:, 2] += 2.3; k.p_bl.draw(Q, 0.34 * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(len(Q)))), KG.BLAU, emis=0.9)
+            mu = self.ab[k.n_zu - 3]
+            if ta < mu["t0"]: k.p_bl.draw(np.array([[k.mutter[0], k.mutter[1], k.mutter[2] + 2.3]]), 0.34, KG.BLAU, emis=0.9)
 
     def _saal(self):
         """Saal im Palast (nur in der Lupe; ANNAHME): Marmorboden, helle Waende, zwei Saeulen, Fenster nach Norden, Tisch mit Rollen."""
