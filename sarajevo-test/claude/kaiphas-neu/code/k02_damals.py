@@ -606,8 +606,8 @@ class Szene:
         Sonnenaufgang), es wird weich dunkel, die naechste Sonne kommt von oben ins Bild und sinkt wieder. Die Lichtrichtung (Schatten) bleibt
         fest; Helligkeit von Welt und Himmel folgen einer glatten Kosinuskurve. Setzt zs_show (Scheibe), zs_dim (Welt), zs_n (Nacht 0..1)."""
         if not (self.ZT0 < ta < self.ZT1): self.zs_n = 0.0; return 0.0
-        p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = q / 0.6
-        self.zs_show = (SON01[0] + 6.0 * (d - 2 * self.ZP0), 33.0 - 37.0 * d) if d < 1.12 else (SON01[0], -12.0)
+        p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = (q if q < 0.66 else q - 1.0) / 0.6                # ueber den Tageswechsel hinweg stetig: die naechste Sonne kommt von weit oben
+        self.zs_show = (SON01[0] + 6.0 * (d - self.ZP0 / 0.6), 33.0 - 37.0 * d)
         self.zs_n = 0.5 - 0.5 * math.cos(2 * math.pi * (p - self.ZP0)); self.zs_dim = 1.0 - 0.30 * self.zs_n
         return 1.0
 

@@ -30,7 +30,7 @@ PUTZ = (0.80, 0.75, 0.64); BODEN = (0.56, 0.52, 0.46); SILBER = (0.60, 0.62, 0.6
 RW, RD, RH = 9.0, 6.5, 4.2; TY0, TY1 = 2.55, 3.85; TH = 2.25   # Saal (lokal: x 0..RW, y 0..RD, offene Seite y = 0); Tuer in der Wand x = RW
 TISCH = (3.7, 3.0, 0.58)                                      # Tischmitte, Plattenhoehe
 RM, RF = 46.0, 13.0                                           # Menge um Jesus: Halbmesser der dichten Menge / der echten Figuren (m)
-FRAG = ((385.0, 35.0), (520.0, -190.0), (500.0, 300.0))       # "where this man is at night": drei Stellen am Oelberg (Lk 21,37; genaue Stelle unbekannt)
+FRAG = ((420.0, 140.0), (480.0, -180.0), (400.0, -450.0))       # "where this man is at night": drei Stellen am Oelberg (Lk 21,37; genaue Stelle unbekannt)
 JZIEL = (4.95, 2.20)                                          # hier bleibt Judas stehen: vor der rechten Tischecke (verdeckt weder Kaiphas noch den Schatzmeister)
 
 
@@ -150,11 +150,12 @@ class Szene:
         gx, gy = np.meshgrid(q * 0.98, q * 0.85); gx = gx + 0.49 * (np.arange(len(q))[:, None] % 2); x = J[0] + gx.ravel() + r.normal(0, 0.16, gx.size); y = J[1] + gy.ravel() + r.normal(0, 0.16, gx.size)
         rad = np.hypot(x - J[0], y - J[1]); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; mx = self.markt.xy
         ok = (rad > 3.7) & (rad < RM - 0.5 - 5.0 * r.random(len(x)) ** 2) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
-        ok &= np.sqrt(((np.stack([x, y], 1)[:, None, :] - mx[None, ::1]) ** 2).sum(-1)).min(1) > 1.1 if len(mx) else True
-        x, y, rad = x[ok], y[ok], rad[ok]; w = np.arctan2(J[1] - y, J[0] - x); nah = rad < RF; self.n_menge = (int(nah.sum()), int((~nah).sum()))
-        F = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5), nod=-0.04) for i in range(6)]; g = Geo()
-        for k in np.where(nah)[0]: innen.put(g, F[int(r.integers(0, 6))], x[k], y[k], HOF, w[k] + r.normal(0, 0.14))
-        self.m_hoerer = R.mesh(g); g = Geo(); xf, yf, wf = x[~nah], y[~nah], w[~nah] + r.normal(0, 0.2, int((~nah).sum())); n = len(xf); h = r.uniform(1.5, 1.75, n)
+        x, y, rad = x[ok], y[ok], rad[ok]; mn = mx[np.hypot(mx[:, 0] - J[0], mx[:, 1] - J[1]) < RM + 2].astype(np.float32)             # nicht in die Marktleute hinein
+        if len(mn): ok = np.array([float(np.hypot(mn[:, 0] - a_, mn[:, 1] - b_).min()) > 1.1 for a_, b_ in zip(x, y)]); x, y, rad = x[ok], y[ok], rad[ok]
+        w = np.arctan2(J[1] - y, J[0] - x); nah = rad < RF; self.n_menge = (int(nah.sum()), int((~nah).sum()))
+        F = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5), nod=-0.04) for i in range(6)]
+        self.m_hoerer = [R.mesh(f) for f in F]; self.hoerer = [(int(r.integers(0, 6)), innen.place(x[k], y[k], HOF, w[k] + r.normal(0, 0.14))) for k in np.where(nah)[0]]   # je Figur eine Matrix (kein Riesennetz)
+        g = Geo(); xf, yf, wf = x[~nah], y[~nah], w[~nah] + r.normal(0, 0.2, int((~nah).sum())); n = len(xf); h = r.uniform(1.5, 1.75, n)
         pal = np.array([[0.86, 0.82, 0.72], [0.72, 0.62, 0.46], [0.55, 0.44, 0.33], [0.80, 0.76, 0.66], [0.42, 0.42, 0.50], [0.62, 0.36, 0.28]])
         col = pal[r.choice(6, n, p=[0.3, 0.22, 0.16, 0.2, 0.07, 0.05])] * (0.85 + 0.25 * r.random(n))[:, None]
         stadt.kisten(g, xf, yf, 0.19, 0.26, wf, np.full(n, HOF), HOF + h - 0.22, col.astype(np.float32), 0.0); stadt.oktaeder(g, xf, yf, HOF + h - 0.10, 0.13, 0.14, (0.62, 0.47, 0.36), 0.0)
@@ -184,15 +185,15 @@ class Szene:
     def _kamera(self):
         J = self.J; kh = self.kh; tx, ty = TISCH[0] + 0.36, TISCH[1] + 0.05
         saal = [(607.9, (4.4, 3.7, 1.25, 11.0, -5, 13, 36)), (613.0, (4.3, 3.8, 1.20, 9.8, -3, 12, 36)), (618.6, (4.5, 3.9, 1.25, 9.4, 3, 12, 36)), (628.6, (5.4, 4.0, 1.45, 6.6, 12, 9, 36)), (635.4, (5.5, 4.0, 1.50, 6.2, 15, 8, 36)),
-                (638.4, (6.6, 3.6, 1.30, 8.6, 20, 11, 36)), (645.0, (6.8, 3.5, 1.30, 7.6, 24, 10, 36)), (650.0, (5.8, 3.3, 1.30, 7.0, 18, 11, 36)), (653.4, (5.4, 3.2, 1.25, 7.0, 15, 13, 36)),
+                (638.4, (5.9, 3.6, 1.30, 8.6, 12, 11, 36)), (645.0, (6.0, 3.5, 1.30, 7.6, 14, 10, 36)), (650.0, (5.6, 3.3, 1.30, 7.0, 13, 11, 36)), (653.4, (5.2, 3.2, 1.25, 7.0, 12, 13, 36)),   # Runde 5: flacherer Winkel – die Saeule der offenen Seite bleibt ausserhalb des Bildes
                 (656.0, (tx, ty, 0.60, 2.15, 6, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 4, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
         # Runde 5: EIN ruhiger Bogen um die Stadt (Azimut waechst stetig, < 15 Grad/s): Sued (k07) – der Oelberg kommt ins Bild – ueber dem Hof
         # ("thousands": 210–250 m, die ganze Menge im Bild) – weiter zum Haus des Hohepriesters; am Schluss derselbe Drehsinn bis auf die Anfangskamera von k09.
         d = self.daz
         self.K = [(590.5, K7_CAM), (593.5, (-60, -220, 40, 1450, 8, 26, 36)), (596.0, (150, -80, 45, 1300, 38, 22, 36)), (598.0, (240, -20, 48, 800, 62, 22, 36)),
-                  (599.5, (J[0] + 5, J[1], HOF + 2, 210, 78, 27, 36)), (601.5, (J[0] + 5, J[1], HOF + 2, 250, 92, 26, 36)), (603.5, (150, -60, 50, 800, 116, 20, 36)),
-                  (605.3, (kh[0], kh[1], kh[2] - 6, 420, 146, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 161, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
-                 [(661.9, (*self.W3((4.5, 3.4, 1.3)), 70, d + 44, 24, 36)), (663.6, (kh[0] + 40, kh[1] + 60, kh[2], 520, d + 69, 27, 36)), (665.6, (-250, -330, 40, 1250, d + 96, 23, 36)), (668.0, K9_CAM)]
+                  (599.5, (J[0] + 5, J[1], HOF + 2, 210, 78, 27, 36)), (601.5, (J[0] + 5, J[1], HOF + 2, 250, 94, 26, 36)), (603.5, (150, -60, 50, 800, 119, 20, 36)),
+                  (605.3, (kh[0], kh[1], kh[2] - 6, 420, 143, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 160, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
+                 [(661.9, (*self.W3((4.5, 3.4, 1.3)), 70, d + 44, 24, 36)), (663.6, (kh[0] + 40, kh[1] + 60, kh[2], 520, d + 69, 27, 36)), (665.6, (-120, -290, 40, 1380, d + 96, 25, 36)), (668.0, K9_CAM)]
 
     def cam(self, ta): return KG.fahrt(self.K, ta)
 
@@ -358,7 +359,9 @@ class Szene:
         if ta < 604 and dl > 0.004:
             # bei Tag: die dichte Menge um ihn (waechst mit dem Morgen wie die uebrige Hofmenge, Lk 21,38) und das Marktvolk zwischen den Staenden.
             # Annahme: nach der Vertreibung am Montag (k06, Mk 11,15) laeuft der Handel fuer die Festopfer an den folgenden Tagen wieder.
-            Mz = Wt._zs(glatt(dl)); hell(0.2 + 0.8 * dl); R.draw(self.m_dicht, M=Mz); R.draw(self.markt.m, M=Mz); hell((0.2 + 0.8 * dl) * 1.12); R.draw(self.m_hoerer, M=Mz); hell(1.0)
+            Mz = Wt._zs(glatt(dl)); hell(0.2 + 0.8 * dl); R.draw(self.m_dicht, M=Mz); R.draw(self.markt.m, M=Mz); hell((0.2 + 0.8 * dl) * 1.12)
+            for k, M in self.hoerer: R.draw(self.m_hoerer[k], M=Mz @ M)
+            hell(1.0)
         if ta < 640:
             # die blaue Marke mit den Zwoelf: herein (u 0→1), steht, hinaus (1→0) – Dienstag im Flug, Mittwoch im Takt des Sprechers
             if ta < 595.3: u = ease(ramp(ta, 592.5, 593.1)) * (1 - ease(ramp(ta, 593.4, 594.0))); da = ramp(ta, 592.4, 592.7) * (1 - ramp(ta, 593.9, 594.2))
@@ -375,14 +378,14 @@ class Szene:
                 hell(1.0); self.p_bl.draw(Pb, np.array([gro] + [gro * 0.42] * 12) * da, KG.BLAU, emis=0.6)
                 R.line(self.l_ein, KG.BLAU, 3.2, 0.8 * da * (1.0 if 0.02 < u < 0.985 else 0.0), emis=2.0, to=u, frm=max(0.0, u - 0.22), depth="vorn", vor=0.02)
         else:
-            for i, ln in enumerate(self.l_such): R.line(ln, KG.BLAU, 2.4, 0.8 * pulse(ta, 663.4 + 0.4 * i, 666.7, 0.4, 0.5), emis=2.0, to=ease(ramp(ta, 663.4 + 0.4 * i, 664.8 + 0.4 * i)), dash=14.0, depth="vorn", vor=0.02)
+            for i, ln in enumerate(self.l_such): R.line(ln, KG.BLAU, 2.4, 0.8 * pulse(ta, 663.6 + 0.3 * i, 666.8, 0.4, 0.5), emis=2.0, to=ease(ramp(ta, 663.6 + 0.3 * i, 665.4 + 0.3 * i)), dash=14.0, depth="vorn", vor=0.02)
         hell(1.0); Wt.schluss(cam, tw, 0.42 * (0.4 + 0.6 * dl))
         o = Overlay(cam)
         if ta < 640:
             KG.schild(o, self.oel, "MOUNT OF OLIVES", pulse(ta, 595.9, 597.9, 0.3, 0.4), dx=-60, dy=-110, size=26)
             KG.schild(o, kh, "HOUSE OF THE HIGH PRIEST", ramp(ta, 604.0, 604.7) * (1 - ramp(ta, 606.6, 607.2)), dx=80, dy=-120, size=28, fill=AMBER, sub="location assumed · upper city")
         else:
-            for i, f in enumerate(self.frag): blase.zeichne(o, cam, f, "k8_nacht", pulse(ta, 664.4 + 0.4 * i, 666.7, 0.3, 0.5), "l" if i % 2 == 0 else "r", 0.95)
+            for i, f in enumerate(self.frag): blase.zeichne(o, cam, f, "k8_nacht", pulse(ta, 665.3 + 0.3 * i, 666.8, 0.3, 0.4), "l" if i % 2 == 0 else "r", 0.95)
         self.uhr(o, ta)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 

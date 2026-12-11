@@ -1058,7 +1058,7 @@ def golgatha_garten(g, G, seed=47):
     kisten(g, px, py, 0.55, 0.42, T2.a, z - 0.3, z + 0.13, (0.45, 0.37, 0.27))                                                             # Beetdamm (folgt dem Boden in 0,8-m-Stuecken)
     n = len(px); pr = r.uniform(0.16, 0.30, n); kp = r.random(n) < 0.86; gp = (np.array([0.36, 0.50, 0.22])[None] * r.uniform(0.8, 1.2, n)[:, None]).astype(np.float32)
     kugeln(g, (px + r.normal(0, 0.1, n))[kp], (py + r.normal(0, 0.1, n))[kp], (z + 0.13 + pr * 0.6)[kp], pr[kp], (pr * 0.8)[kp], gp[kp], seg=5, ringe=3)
-    ox, oy = T2.P(np.array([6.3, 6.5, 18.0, 27.5, 30.8, 30.0, 17.0, 9.5, 23.5]), np.array([9.5, -3.2, 10.2, 10.0, 3.0, -4.0, -9.0, -9.3, -8.6]))       # Oelbaeume am Rand des Gartens
+    ox, oy = T2.P(np.array([24.0, 28.5, 30.8, 29.5, 23.5]), np.array([10.6, 9.6, 3.0, -4.2, -8.8]))       # Oelbaeume am OSTRAND des Gartens (vor dem Grab bleibt der Blick frei: Kameras von k19/k20)
     oliven(g, G, ox, oy, r.uniform(2.3, 3.2, len(ox)), r)
     # 4) Strasse an der Mauer: Randsteine beidseits, locker gesetzt
     Pm = band_mitte(WEGE[4]); d = np.gradient(Pm, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); kk = np.arange(len(Pm)); kf = np.arange(0, len(Pm) - 1, 0.22)

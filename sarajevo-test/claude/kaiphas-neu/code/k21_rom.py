@@ -1,31 +1,53 @@
 """k21 – Was daraus wurde (1554,4–1623,7 s der Tonspur; 25:54–27:04). Text (Wortzeiten gemessen):
-  1554,9 "Thirty years later, these people are in Rome."                        Karte: blaue Punkte von Jerusalem bis Rom, Jahr 30 -> 60
-  1558,5 "The senator who recorded the execution writes that down too ..."      Tacitus, Annalen 15,44 (Zitat aufs Wort)
-  1574,3 "Caiaphas loses his office a few years after that night."              Stadt, Lupe Kaiphas, Jahr -> 36/37 (Josephus, Ant. 18,95)
+  1554,9 "Thirty years later, these people are in Rome."                        Karte: blaue Punkte von Jerusalem bis Rom, Jahr 30 -> 60;
+                                                                                LUPE in Rom: Hausversammlung der Anhaenger Jesu ("Christians")
+  1558,5 "The senator who recorded the execution writes that down too ..."      zweite kleine Lupe: Tacitus schreibt; Zitat Ann. 15,44 aufs Wort
+  1574,3 "Caiaphas loses his office a few years after that night."              Stadt, grosse Lupe Kaiphas (Kopfbund und Schaerpe fallen weg),
+                                                                                Zeitleiste AD 30 – 36/37 – 66 – 70 – TODAY (Josephus, Ant. 18,95)
   1577,9 "And forty years on, the great revolt breaks out after all. Rome comes with its legions and burns the temple to the ground.
-          It has never been rebuilt."                                           Modell: Jahr 66 -> 70, rote Legionen, Brand, Truemmer
-  1589,0 "He handed over one man so that wouldn't happen. It happened anyway."
+          It has never been rebuilt."                                           EINE ruhige Totale: rote Kolonnen, vier Lager, Belagerungsring,
+                                                                                Brand, Truemmer; dann langsam naeher an den leeren Tempelberg
+  1589,0 "He handed over one man so that wouldn't happen. It happened anyway."  Lupe (Rueckblende): der Gefangene vor Pilatus auf dem Richterstuhl
+                                                                                (Aufstellung und Figuren aus k15), dann die Zeile ueber den Truemmern
   1594,1 "And the name he wanted to get rid of? Eleven men have become 2.3 billion people. The majority in 120 countries. The words of this
-          man ... exist in more than 4,000 languages. And the year on your phone right now is counted from his birth."   Weltkarte, Zaehler
+          man ... exist in more than 4,000 languages. And the year on your phone right now is counted from his birth."   Weltkarte, Zaehler;
+                                                                                1603,5 Lupe: er lehrt im Tempelhof (er schrieb nichts auf)
   1614,3 "All that goes back to a man with no office and no soldiers, whose entire public life fits inside a circle 200 kilometers across."
-                                                                                Karte des Landes, Kreis mit 200 km Durchmesser
+                                                                                Karte zoomt auf Jerusalem -> wird zum Modell -> Fahrt hinab zum
+                                                                                Einzug mit dem Esel (Figuren und Volk aus k04) -> wieder hinauf
+                                                                                in die Karte -> Kreis mit 200 km Durchmesser
 Anfang: exakt K_20_21 (Stadt von Westen, Tag, Sonne (150, 50), voller Hof), keine Blende. Ende: Landkarte mit dem Kreis (siehe K_21_22 unten),
-keine Blende – k22 ("One point on this map stays open") beginnt auf genau dieser Karte.
+keine Blende – k22 ("One point on this map stays open") beginnt auf genau dieser Karte (k22 ruft Szene.land(…, A1, …) auf).
+
+QUELLEN: Tacitus, Ann. 15,44 (um 116 geschrieben, ueber das Jahr 64: "quos … vulgus Chrestianos appellabat"; "repressaque in praesens
+  exitiabilis superstitio rursum erumpebat, non modo per Iudaeam … sed per urbem etiam") · Josephus, Ant. 18,95 (Vitellius setzt Kaiphas ab,
+  36/37) · Josephus, Bell. 5,40-70 (vier Legionen V, X, XII, XV unter Titus; die X. auf dem Oelberg), 5,502-509 (Belagerungswall rings um
+  die Stadt, 39 Stadien, in drei Tagen), 6,249-266 (Brand des Tempels) · Joh 11,50; 18,14 · Mk 11,1-10 (Einzug) · Pew Research Center 2020.
 
 ANNAHMEN / DARSTELLUNG (nicht ueberliefert oder vereinfacht):
   - Ausbreitung: Orte und Reihenfolge nach der Apostelgeschichte und den Paulusbriefen (Antiochia, Zypern, Tarsus, Ikonion, Ephesus, Troas,
     Philippi, Thessalonich, Athen, Korinth, Puteoli, Rom); die Linien sind schematisch (Land = durchgezogen, See = gestrichelt), keine
     genauen Strassen. "AD 60" ist gerundet (Roemerbrief um 57, Brand Roms und Tacitus' Bericht dazu 64).
-  - Tacitus, Ann. 15,44: "repressaque in praesens exitiabilis superstitio rursum erumpebat, non modo per Iudaeam ... sed per urbem etiam";
-    die englische Fassung folgt dem Sprecher.
-  - Jahr 70: Die vier Legionen (V, X, XII, XV; Josephus, Bell. 5,40-70) kommen im Zeitraffer als rote Bloecke aus Norden, Westen und Osten
-    (X. Legion ueber den Oelberg) – Wege, Lagerplaetze und Tempo frei. Brand und Einsturz sind ein Sinnbild in wenigen Sekunden: das
-    Heiligtum und der innere Bezirk sinken zu Schutt, die Hallen bleiben im Modell stehen (tatsaechlich brannten auch sie). Keine Menschen.
+  - Lupe "IN ROME": frei gestaltet. Die fruehen Gemeinden trafen sich in Privathaeusern (Roem 16,5; Apg 2,46); hier ein Raum in einem
+    Mietshaus, ein Dutzend Leute, einer liest aus einer Rolle vor, Brot und Becher auf dem Tisch, eine Oellampe. Kein bestimmtes Haus,
+    keine bestimmten Personen. Lupe "TACITUS": ein Senator in der Toga (Tunika mit Purpurstreifen) am Schreibtisch, um 116 – frei.
+  - Kaiphas' Absetzung: als Sinnbild (derselbe Mann ohne Kopfbund und Schaerpe, Kopf gesenkt); wie sie vor sich ging, ist nicht ueberliefert.
+  - Jahr 70: Die vier Legionen kommen im Zeitraffer als rote Bloecke aus Norden, Nordwesten, Westen und Osten (X. Legion ueber den Oelberg) –
+    Wege und Tempo frei. Die vier roten Rechtecke (Lager) stehen SCHEMATISCH am Ende der Wege, der rote Ring (Belagerungswall, Bell. 5,502 ff.)
+    folgt nur grob dem bei Josephus beschriebenen Verlauf. Brand und Einsturz sind ein Sinnbild in wenigen Sekunden: das Heiligtum und der
+    innere Bezirk sinken zu Schutt, die Hallen bleiben im Modell stehen (tatsaechlich brannten auch sie). Keine Menschen. Das Stadtmodell
+    zeigt den Stand um 30 (ohne die dritte Mauer von 41-44).
+  - Rueckblende Pilatus: dieselbe Aufstellung wie k15 (Richterstuhl auf der Terrasse; Praetorium = Herodespalast ist eine Annahme).
+  - Lupe "er lehrt im Tempelhof": frei (Mk 12,35; 14,49 "taeglich im Tempel"): er steht im Suedhof, zwei Dutzend Zuhoerer; der Hof ist sonst
+    leer gezeichnet (keine Klotzfiguren im nahen Bild).
+  - Einzug: Figuren, Volk, Weg und Mittagslicht aus k04 (dort die Annahmen). Die Karte geht bei rund 3 km Bildbreite in das Modell ueber;
+    auf der Karte sind dann die Mauern (stadt.MAUER*) und der Weg von Bethanien als Linien zu sehen.
   - Weltkarte: Kuesten von heute (Natural Earth, vereinfacht; data/karte-welt.json). Die blauen Punkte sind SCHEMATISCH nach groben
     Weltregionen gewichtet, keine Statistik je Land. 2,3 Mrd. und "Mehrheit in 120 Laendern": Pew Research Center (Stand 2020).
     "Mehr als 4.000 Sprachen" folgt dem Sprechertext (Bibeluebersetzungen, mindestens Teile) – von mir nicht nachgeprueft.
-    Die Jahreszaehlung "nach Christi Geburt" wurde im 6. Jh. berechnet (Dionysius Exiguus) – im Bild als "as reckoned in the 6th century".
+    Die Jahreszaehlung "nach Christi Geburt" wurde erst im 6. Jh. berechnet (Dionysius Exiguus) – steht seit Runde 5 nicht mehr im Bild.
   - Kreis: Mitte 35,45 O / 32,45 N, Radius 100 km – umfasst Galilaea, die Gegend von Tyrus und Caesarea Philippi und Jerusalem (schematisch).
+    See Genezareth: Umriss SEE aus k04 (Kapernaum liegt am Ufer).
   - Die Wochenuhr der frueheren Szenen wird hier nicht gezeigt (statt dessen Zeitleiste der Jahre).
 python3 code/k21_rom.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import json, math, os, sys
@@ -39,12 +61,66 @@ from stadt import HOF, TA, Rahmen, kisten
 import k_gemein as KG
 import innen
 
+
 A0, A1 = 1554.4, 1623.7
 SONNE = (150.0, 50.0)
 K_20_21 = (0, 0, 40, 2600, 270, 38, 36)                 # Anfang (= Ende von k20)
 K_21_22 = (35.45, 32.45, 5.6)                           # Ende: KEINE 3D-Kamera, sondern die Landkarte Karte.bild(lon, lat, breite) mit dem Kreis
 ROT = (1.0, 0.30, 0.24); BLAU_T = KG.BLAU_T; J = (35.23, 31.78); ROM = (12.5, 41.9)
 T_NEU, T_FALL = 1562.0, 1585.9                          # ab T_NEU (unter der Karte) eigenes Tempelnetz; bei T_FALL faellt sein Schatten weg
+T_E0, T_E1 = 1615.5, 1620.6                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
+B_IN, B_OUT = 0.030, 0.060                              # Bildbreite der Karte (Grad), bei der sie in das Modell uebergeht / aus ihm zurueckkommt
+DOM = (35.2354, 31.7780)                                # Ursprung des Stadtmodells (Felsendom)
+def lonlat(x, y):
+    """Modellmeter -> (lon, lat)."""
+    return DOM[0] + x / (111320.0 * math.cos(math.radians(DOM[1]))), DOM[1] + y / 110900.0
+
+def _ansicht(ta, Z):
+    """Ausschnitt der Landkarte (lon, lat, breite): 1613,5–1616,0 vom Mittelmeer auf den Punkt Z am Oelberg, ab 1619,8 hinaus auf K_21_22."""
+    if ta < 1618.0:
+        u = ease(ramp(ta, 1613.5, 1616.0)); b = math.exp(math.log(58.0) + (math.log(B_IN) - math.log(58.0)) * u); f = b / 58.0 * (1.0 - u); C = (21.0, 35.0)
+    else:
+        u = ease(ramp(ta, 1619.8, 1621.6)); b = math.exp(math.log(B_OUT) + (math.log(K_21_22[2]) - math.log(B_OUT)) * u); f = b / K_21_22[2] * u ** 0.7; C = K_21_22
+        if u >= 1.0: return K_21_22
+    return (Z[0] + (C[0] - Z[0]) * f, Z[1] + (C[1] - Z[1]) * f, b)
+
+# ---------------------------------------------------------------------------------------------------- zwei kleine Innenraeume fuer die Lupen
+_TUN = [(0.80, 0.74, 0.62), (0.62, 0.50, 0.38), (0.50, 0.54, 0.44), (0.70, 0.44, 0.32), (0.46, 0.46, 0.56), (0.86, 0.82, 0.72), (0.56, 0.40, 0.30)]
+def _roemer(i, frau=False, **kw):
+    """Leute in Rom: schlichte Tunika/Mantel, Maenner ohne Kopfbedeckung, Frauen mit Tuch (frei)."""
+    c = _TUN[i % len(_TUN)]; san = (0.32, 0.22, 0.14)
+    if frau: return KG.gewandfigur(1.60 + 0.02 * (i % 3), c, kopf=tuple(v * 0.8 for v in _TUN[(i + 3) % len(_TUN)]), kopfart="tuch", bart=None, sandalen=san, **kw)
+    return KG.gewandfigur(1.68 + 0.03 * (i % 3), c, kopf=None, bart=((0.26, 0.21, 0.17) if i % 3 else None), haar=((0.22, 0.18, 0.14) if i % 4 else (0.55, 0.53, 0.50)), sandalen=san, **kw)
+
+def _rom_raum():
+    """Hausversammlung in Rom (frei): Raum in einem Mietshaus, einer liest aus einer Rolle, die anderen sitzen. -> (Geo, Flammenorte, Kamera)"""
+    g = innen.raum(6.6, 5.4, 3.0, offen=("s", "e"), tuer=("n", 5.5, 1.0, 2.1, 0.0), fenster=[("w", 2.9, 0.7, 1.5, 2.3)], nischen=[("n", 1.6, 0.5, 1.2, 1.7)], decke="balken", wand=(0.74, 0.60, 0.46))
+    holz = (0.42, 0.30, 0.20)
+    innen.rbox(g, (0.5, 4.80, 0.0), (3.7, 5.25, 0.44), holz, 0.02); innen.rbox(g, (0.12, 0.9, 0.0), (0.56, 4.0, 0.44), holz, 0.02)                      # Baenke an Nord- und Westwand
+    innen.put(g, innen.tisch_niedrig(0.9, 0.36), 2.9, 2.7, 0.0); innen.put(g, innen.schale(0.16, "brot"), 2.85, 2.75, 0.36); innen.put(g, innen.becher(0.10), 3.12, 2.52, 0.36)
+    innen.put(g, innen.krug(0.62), 6.0, 4.7, 0.0); L = (4.75, 3.85)
+    f = _roemer(0, haltend=True, nod=0.20); h = f.halt; innen.put(f, innen.paper(0.20, 0.32), h[0] + 0.02, h[1], h[2] + 0.02); innen.put(g, f, L[0], L[1], 0.0, math.atan2(2.7 - L[1], 2.4 - L[0]))
+    zu = lambda x, y: math.atan2(L[1] - y, L[0] - x)
+    for i, x in enumerate((0.95, 1.75, 2.55, 3.35)): innen.put(g, _roemer(i + 1, frau=(i == 1), sitz=0.44, guertel=None, turn=0.55, nod=0.02), x, 4.98, 0.0, -math.pi / 2)
+    for i, y in enumerate((1.4, 2.3, 3.2)): innen.put(g, _roemer(i + 4, frau=(i == 2), sitz=0.44, guertel=None, turn=0.35), 0.36, y, 0.0, 0.0)
+    for i, (x, y) in enumerate(((1.9, 1.5), (3.2, 1.2), (4.3, 1.8))): innen.put(g, _roemer(i + 2, frau=(i == 0), kniend="fersen"), x, y, 0.0, zu(x, y))
+    innen.put(g, _roemer(5, frau=True), 5.75, 2.7, 0.0, zu(5.75, 2.7)); innen.put(g, KG.pilger_figur(2, 1.15, kind=True), 5.45, 2.25, 0.0, zu(5.45, 2.25))
+    st = innen.lampenstaender(1.35); innen.put(g, st, 4.15, 4.95, 0.0); fl = [tuple((innen.place(4.15, 4.95, 0.0) @ np.array([*st.flamme, 1.0]))[:3])]
+    return g, fl, drei.Cam((3.45, 3.0, 1.0), 9.0, 322.0, 13.0, 30.0)
+
+def _tacitus_raum():
+    """Tacitus am Schreibtisch (frei; um 116): Tunika mit Purpurstreifen, Toga, graues Haar, bartlos. -> (Geo, Flammenorte, Kamera)"""
+    g = innen.raum(4.8, 4.2, 3.0, offen=("s", "e"), fenster=[("n", 3.5, 0.8, 1.4, 2.4)], nischen=[("w", 1.3, 0.9, 0.9, 1.5), ("w", 2.9, 0.9, 0.9, 1.5)], decke="balken", wand=(0.64, 0.30, 0.23))
+    for q in g.nischen:                                                                                                                                   # Buchrollen in den Wandnischen
+        for k in range(5): innen.limb(g, (q[0] - 0.06, q[1] - 0.26 + 0.13 * k, q[2] + 0.045 + 0.07 * (k % 2)), (q[0] + 0.14, q[1] - 0.26 + 0.13 * k, q[2] + 0.045 + 0.07 * (k % 2)), 0.04, 0.04, (0.86, 0.80, 0.66), 10)
+    innen.put(g, innen.table(1.1, 0.72, 0.72), 2.78, 2.2, 0.0); innen.put(g, innen.chair(seat=0.46), 1.98, 2.2, 0.0, 0.0)
+    weiss = (0.94, 0.93, 0.88); f = KG.gewandfigur(1.74, weiss, kopf=None, bart=None, haar=(0.60, 0.58, 0.56), saum=(0.45, 0.10, 0.38), ueberwurf=(0.90, 0.88, 0.82), guertel=None, sandalen=(0.34, 0.22, 0.14),
+                                                  sitz=0.46, lean=0.16, nod=0.30, reach=((0.40, 0.17, 0.775), (0.47, -0.10, 0.80)))
+    hr = np.asarray(f.hands[1], float); innen.limb(f, (hr[0] + 0.03, hr[1], hr[2] - 0.06), (hr[0] - 0.03, hr[1] - 0.02, hr[2] + 0.09), 0.006, 0.004, (0.25, 0.20, 0.16), 6)   # Schreibrohr
+    innen.put(g, f, 1.92, 2.2, 0.0, 0.0); innen.put(g, innen.paper(0.26, 0.52), 2.52, 2.2, 0.722); innen.put(g, innen.becher(0.06, (0.20, 0.18, 0.16)), 2.80, 1.98, 0.72)
+    la = innen.oellampe(); innen.put(g, la, 2.95, 2.42, 0.72); fl = [tuple((innen.place(2.95, 2.42, 0.72) @ np.array([*la.flamme, 1.0]))[:3] + np.array([0, 0, 0.25]))]
+    innen.put(g, innen.krug(0.6), 4.2, 3.6, 0.0)
+    return g, fl, drei.Cam((2.4, 2.25, 0.92), 4.7, 322.0, 12.0, 30.0)
 
 # Wege der Ausbreitung (lon, lat); True = Seeweg (gestrichelt)
 WEGE_A = [
@@ -79,7 +155,8 @@ class Szene:
         g = Geo(); g.sphere((0, 0, 0), 1.0, (1.0, 1.0, 1.0), 1.0, 10, 7); self.nf = 110; self.m_fl = R.mesh(g, instances=np.zeros((self.nf, 7), np.float32))
         r = np.random.default_rng(5); self.f_ph = r.random(self.nf); self.f_uv = np.stack([r.uniform(-18, 42, self.nf), r.uniform(-30, 30, self.nf)], 1); self.f_h = r.uniform(0.25, 1.0, self.nf); self.f_g = r.uniform(0.7, 1.3, self.nf)
         r = np.random.default_rng(6); self.q_ph = r.random(Wt.nr); self.q_xy = r.normal(0, 1.0, (Wt.nr, 2)); self.q_g = r.uniform(0.8, 1.25, Wt.nr)
-        self._welt = None; self._wd = None; self._med = None; self._karten = {}
+        self._welt = None; self._wd = None; self._karten = {}
+        self._k4 = self._k15 = self._LR = self._LT = self._LJ = self._LE = self._pr = self._ziel = None; self._ein = False
         self.punkte_bau()
 
     # --------------------------------------------------------------------------------------------------- Tempel: heil / Schutt
@@ -108,9 +185,10 @@ class Szene:
             kisten(g, x, y, 3.2, 1.6, TA + (0.0 if abs(ub - ua) > abs(vb - va) else 1.5708), HOF - 0.5, HOF + hh * r.uniform(0.35, 1.0, n), (ru * 0.8).astype(np.float32))
         self.m_schutt = R.mesh(g)
 
-    def zustand(self, ta):
-        """Welches Tempelnetz und welche Schatten gelten (haengt nur von der Zeit ab – auch bei Rendern in Stuecken richtig)."""
-        S = self.S; Wt = self.W; z = 0 if ta < T_NEU else (1 if ta < T_FALL else 2)
+    def zustand(self, ta, fest=None):
+        """Welches Tempelnetz und welche Schatten gelten (haengt nur von der Zeit ab – auch bei Rendern in Stuecken richtig). fest = 0: heil
+        (Rueckblende Einzug)."""
+        S = self.S; Wt = self.W; z = (0 if ta < T_NEU else (1 if ta < T_FALL else 2)) if fest is None else fest
         if z == self._zu: return z
         self._zu = z
         if z == 0:
@@ -164,21 +242,122 @@ class Szene:
         cam = KG.lupencam(Wt.kp, Wt.kp_az + 180 + 25, 9.0, 7.5, 1.02); M = Wt.kp_M(); u = ease(ramp(ta, 1575.4, 1576.5)); B = []
         for i in ((0,) if u <= 0 else ((1,) if u >= 1 else (0, 1))):
             def extra(hell, i=i): self.tempel(ta, hell, 1.0); hell(1.6); R.draw(self._kf[i], M=M); hell(1.0)
-            B.append(Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False))
+            B.append(Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False, menge=Wt.menge_um(Wt.kp)))            # die Nahen als Figuren, keine Kloetze im Vordergrund
         return B[0] if len(B) == 1 else Image.blend(B[0], B[1], u)
 
-    # --------------------------------------------------------------------------------------------------- Legionen
+    # --------------------------------------------------------------------------------------------------- Bausteine anderer Szenen (erst bei Bedarf)
+    def _fremd(self, modul):
+        """Szene eines anderen Kapitels auf DERSELBEN Welt aufbauen (wie k19 es mit k17/k20 tut)."""
+        import importlib
+        M = importlib.import_module(modul); orig = KG.Welt; KG.Welt = lambda: self.W
+        try: s = M.Szene()
+        finally: KG.Welt = orig
+        return M, s
+
+    def k4(self):
+        if self._k4 is None: self.K4, self._k4 = self._fremd("k04_galilaea")
+        return self._k4
+
+    def k15(self):
+        if self._k15 is None: self.K15, self._k15 = self._fremd("k15_urteil")
+        return self._k15
+
+    def heil(self, f):
+        """f() mit dem HEILEN Tempel ausfuehren (Rueckblenden in den Lupen nach dem Jahr 70)."""
+        S = self.S; alt = S.m_bau; hat = S.__dict__.pop("netze", None); S.m_bau = self.m_bau0
+        try: return f()
+        finally:
+            S.m_bau = alt
+            if hat is not None: S.netze = hat
+
+    def _innenbild(self, netz, lc, flammen):
+        """Innenraum im Lampenlicht rendern (Muster k22.lupe_saal) -> quadratisches Bild. VOR dem Hauptbild aufrufen."""
+        R = self.R; env, li = dict(R.env), list(R.lights)
+        R.lights = [innen.oellicht(f, 0.0, 0.95 if i == 0 else 0.7, 8.0, nr=i) for i, f in enumerate(flammen)]; R.shadow(R.lights[0][0], [netz], soft=0.07)
+        R.env = dict(sunDir=(0.30, -0.75, 0.60), sunCol=(0.62, 0.58, 0.52), skyCol=(0.36, 0.36, 0.38), gndCol=(0.16, 0.14, 0.12), stars=0.0, fogCol=(0.62, 0.70, 0.82), zenith=(0.36, 0.52, 0.80))
+        R.begin(lc, fog=0.0, innen=True); R.draw(netz)
+        a = R.end(None, bloom=0.35, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
+        return Image.fromarray(a[:, x0:x0 + h].copy())
+
+    def rom_bild(self):
+        if self._LR is None: g, fl, lc = _rom_raum(); self._LR = self._innenbild(self.R.mesh(g), lc, fl)
+        return self._LR
+
+    def tacitus_bild(self):
+        if self._LT is None: g, fl, lc = _tacitus_raum(); self._LT = self._innenbild(self.R.mesh(g), lc, fl)
+        return self._LT
+
+    def pilatus_bild(self, t, ta):
+        """Rueckblende: der Gefangene steht vor Pilatus auf dem Richterstuhl – Aufstellung, Figuren und Licht aus k15 (dort 1166–1170 s)."""
+        k = self.k15(); K15 = self.K15; u = ramp(ta, 1588.8, 1592.8); ta15 = 1166.2 + 4.0 * u; bx, by = k.bema
+        cam = drei.Cam((bx - 0.4, by - 3.6, k.zt + 1.2), 18.0 - 1.5 * u, 260.0 + 4.0 * u, 12.0, 30.0)      # von Osten: links der Gefangene, rechts der Richterstuhl
+        return self.heil(lambda: self.W.lupenbild(cam, t, extra=lambda hell: k.figuren(ta15, hell, 1.2, None, True), sonne=K15.sonne(ta15), volk=False, kaiphas=False, wege=False, himmel_=True))
+
+    def predigt_bild(self, t, ta):
+        """Lupe: er lehrt im Suedhof des Tempels (frei gestellt), zwei Dutzend Zuhoerer; hinter ihm das Heiligtum."""
+        Wt = self.W; R = self.R; T = self.T; z = HOF + 0.03
+        if self._pr is None:
+            p = np.array(T.P(118.0, -96.0)); s = np.array(T.P(12.0, 0.0)); d = (s - p) / np.linalg.norm(s - p); n_ = np.array([-d[1], d[0]]); pj = p + 2.2 * d; g = Geo(); r = np.random.default_rng(33); pos = []
+            innen.put(g, KG.jesus_figur(reach=((0.30, 0.28, 1.05), (0.44, -0.22, 1.34)), nod=-0.02), pj[0], pj[1], z, math.atan2(-d[1], -d[0]))
+            for i in range(400):
+                if len(pos) >= 24: break
+                w = r.uniform(-1.3, 1.3); rad = 2.5 + 4.2 * r.random(); q = pj + rad * (math.cos(w) * (-d) + math.sin(w) * n_)
+                if any(np.hypot(q[0] - a[0], q[1] - a[1]) < 0.85 for a in pos): continue
+                k = len(pos); pos.append(q); sitzt = rad < 4.6 and abs(w) < 0.95
+                f = KG.pilger_figur(k, 1.60 + 0.03 * (k % 4), frau=(k % 4 == 1), kind=(k % 11 == 6), sandalen=(0.32, 0.22, 0.14), **(dict(kniend="fersen") if sitzt else {}))
+                innen.put(g, f, q[0], q[1], z, math.atan2(pj[1] - q[1], pj[0] - q[0]) + r.normal(0, 0.12))
+            self._pr = (R.mesh(g), pj, d)
+        m, pj, d = self._pr; u = ramp(ta, 1603.3, 1609.8); pc = pj - 2.0 * d
+        cam = KG.lupencam((pc[0], pc[1], z), math.degrees(math.atan2(-d[0], d[1])) + 14.0 - 5.0 * u, 9.0, 16.5 - 1.5 * u, 1.3, 30.0)
+        def extra(hell): hell(1.25); R.draw(m); hell(1.0)
+        return self.heil(lambda: Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False, wege=False, volk=False, leer=1.0, ohne_klotz=True))
+
+    # --------------------------------------------------------------------------------------------------- Einzug (Figuren, Volk, Licht aus k04)
+    def ta4(self, ta): return 307.2 + (ta - 1616.0)                                          # Zeit in k04: das Volk steht am Weg (305,3–315,2)
+
+    def ziel(self):
+        """Der Punkt am Westhang des Oelbergs, auf den Karte und Kamera zielen (wo der Zug bei 1618,6 ist)."""
+        if self._ziel is None: k = self.k4(); self._ziel = tuple(float(v) for v in k.ort(k.gruppe_s(self.ta4(1618.6))))
+        return self._ziel
+
+    def ein_licht(self, an):
+        """Zustand fuer den Einzug: heiler Tempel, Mittagssonne und grosse Schattenkarte von k04 – bzw. zurueck."""
+        if an:
+            k = self.k4()
+            if self._zu != 0 or not self._ein: self.zustand(0.0, 0); k._eig = None
+            k.schatten_fuer(self.K4.SONNE_G); self._ein = True
+        elif self._ein:
+            self._k4.schatten_fuer(None); self._ein = False; self._zu = -1
+
+    def einzug_bild(self, t, bleibt):
+        """Standbild des Einzugs fuer die Lupe links neben dem Kreis (einmal gerendert): Einstellung 4 aus k04 (von vorn links)."""
+        if self._LE is None:
+            k = self.k4(); self.ein_licht(True); self._LE = k.einzug_lupe(310.4, 310.4 - self.K4.A0)
+            if not bleibt: self.ein_licht(False)
+        return self._LE
+
+    def kam_einzug(self, ta):
+        x, y, z = self.ziel()
+        return KG.fahrt([(1615.2, (x, y, z, 2457.0, 360, 88, 36)), (1616.3, (x, y, z, 1500.0, 357, 74, 36)), (1617.5, (x, y, z + 2, 430.0, 345, 34, 35)), (1618.5, (x, y, z + 3, 150.0, 334, 15.5, 34)),
+                         (1619.2, (x, y, z + 3, 138.0, 332, 15, 34)), (1620.0, (x, y, z + 3, 520.0, 345, 48, 35)), (1620.8, (x, y, z, 1800.0, 356, 80, 36))], ta)
+
+    # --------------------------------------------------------------------------------------------------- Legionen, Lager, Belagerungsring
     def legionen_bau(self):
-        G = self.G; self.leg = []; nk = 10; off = np.array([(i * 13.0, (j - 1.5) * 13.0) for i in range(6) for j in range(4)])
+        G = self.G; R = self.R; self.leg = []; nk = 10; off = np.array([(i * 13.0, (j - 1.5) * 13.0) for i in range(6) for j in range(4)]); lager = []
         for L, name in (([(-300, 6200), (-330, 3200), (-350, 1700), (-380, 1050)], "N"), ([(-6600, 500), (-3200, 260), (-1700, 120), (-1180, 60)], "W"),
                         ([(7200, -900), (3300, -700), (1700, -250), (900, 160)], "O"), ([(-2700, 5600), (-1700, 2700), (-1150, 1500), (-900, 900)], "NW")):
             P, u = KG.weg(L, 6.0); self.leg.append((P, u, name))
-        self.leg_off = off; self.leg_nk = nk; self.p_leg = KG.Punkte(self.W, len(self.leg) * nk * len(off), emi=3.0)
+            a = np.array(L[-2], float); b = np.array(L[-1], float); e = (b - a) / np.linalg.norm(b - a); n_ = np.array([-e[1], e[0]]); c = b - 150.0 * e                     # Lager: Rechteck um das Ende der Kolonne
+            Q = np.array([c + sx * 190.0 * e + sy * 105.0 * n_ for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]); Q = np.concatenate([np.linspace(Q[i], Q[i + 1], 12) for i in range(4)])
+            lager.append(np.stack([Q[:, 0], Q[:, 1], G.h(Q[:, 0], Q[:, 1]) + 5.0], 1))
+        self.leg_off = off; self.leg_nk = nk; self.p_leg = KG.Punkte(self.W, len(self.leg) * nk * len(off), emi=3.0); self.l_lager = R.lines(lager)
+        ring = [(-560, 860), (-100, 900), (330, 760), (640, 330), (700, -300), (520, -900), (120, -1260), (-450, -1270), (-900, -1020), (-1040, -420), (-1000, 260), (-800, 700)]     # Bell. 5,502 ff., grob
+        Q = KG.glatt(np.array(ring + ring[:2], float), 3); Q = Q[6:-6]; Q = np.concatenate([Q, Q[:1]]); self.l_ring = R.lines(np.stack([Q[:, 0], Q[:, 1], G.h(Q[:, 0], Q[:, 1]) + 6.0], 1))
 
     def legionen(self, ta, hell):
-        a = ramp(ta, 1581.7, 1582.5) * (1.0 - ramp(ta, 1590.5, 1593.5))
+        a = ramp(ta, 1580.9, 1581.7) * (1.0 - ramp(ta, 1590.5, 1593.5))
         if a <= 0.004: return None
-        G = self.G; fort = ease(ramp(ta, 1581.9, 1584.6)); Pp = []; kopf = []
+        G = self.G; R = self.R; fort = ease(ramp(ta, 1581.1, 1583.8)); Pp = []; kopf = []
         for P, u, _ in self.leg:
             sk = u[-1] - 2500.0 * (1.0 - fort)
             for j in range(self.leg_nk):
@@ -189,16 +368,20 @@ class Szene:
                 c, si = math.cos(w), math.sin(w); ox = -self.leg_off[:, 0] * c - self.leg_off[:, 1] * si; oy = -self.leg_off[:, 0] * si + self.leg_off[:, 1] * c
                 px = x + ox; py = y + oy; Pp.append(np.stack([px, py, G.h(px, py) + 3.0], 1))
                 if j == 0: kopf.append((x, y, float(G.h(x, y)) + 20))
-        hell(1.0); self.p_leg.draw(np.concatenate(Pp), 9.5, ROT, emis=0.22 * a, alpha=min(1.0, a * 1.2))
+        hell(1.0)
+        if Pp: self.p_leg.draw(np.concatenate(Pp), 9.5, ROT, emis=0.22 * a, alpha=min(1.0, a * 1.2))
+        aus = 1.0 - ramp(ta, 1590.5, 1593.5)
+        R.line(self.l_lager, ROT, 3.0, aus * ramp(ta, 1583.2, 1583.9), emis=2.2, depth="vorn", vor=0.02)
+        R.line(self.l_ring, ROT, 3.0, aus * ramp(ta, 1583.5, 1583.8), emis=2.0, depth="vorn", vor=0.02, to=float(ramp(ta, 1583.5, 1584.9)))
         return kopf
 
     # --------------------------------------------------------------------------------------------------- Karten
     def mittelmeer(self, o, ta, ka):
-        """1554,9–1574: Ausbreitung bis Rom, dann Tacitus."""
+        """1554,9–1574: Ausbreitung bis Rom (Lupe: wer 'these people' sind), dann Tacitus."""
         v = [33.6 + (24.6 - 33.6) * ease(ramp(ta, 1555.0, 1556.9)), 33.2 + (37.5 - 33.2) * ease(ramp(ta, 1555.0, 1556.9)), math.exp(math.log(13.0) + (math.log(35.0) - math.log(13.0)) * ease(ramp(ta, 1555.0, 1556.9)))]
         v[2] -= 0.8 * ramp(ta, 1557.0, 1574.0)
         im, px = self.karte.bild(*v); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        fort = (ta - 1555.15) / (1557.35 - 1555.15); ges = 0.0; Ls = []
+        fort = (ta - 1555.15) / (1557.35 - 1555.15); Ls = []
         for L, see, _ in WEGE_A:
             P = KG.glatt([px(*q) for q in L], 2); n = float(np.linalg.norm(np.diff(np.array(L), axis=0), axis=1).sum()); Ls.append((P, see, n))
         # Reihenfolge: Antiochia und Damaskus zugleich, dann Zypern und Kleinasien, Troas, Makedonien, Griechenland, See, Rom
@@ -226,20 +409,24 @@ class Szene:
             if a > 0:
                 q = px(lo, la); r_ = 30 + 10 * math.sin((ta - t0) * 4.0); P = [(q[0] + r_ * math.cos(w), q[1] + r_ * math.sin(w)) for w in np.linspace(0, 6.2832, 49)]; o.line(P, AMBER, 3.0, a)
         q = px(35.0, 31.4); o.text((q[0] + 26, q[1] + 34), "JUDEA", "Inter-Bold.otf", 24, AMBER, ka * pulse(ta, 1570.3, 1573.9, 0.25, 0.4), "l", 4.0)
-        # Jahr
-        a = ka * pulse(ta, 1554.9, 1558.4, 0.3, 0.4); jahr = int(round(30 + 30 * np.clip((ta - 1554.95) / (1557.3 - 1554.95), 0, 1)))
-        KG.tafel(o, ("AD %d" % jahr) if jahr < 60 else "≈ AD 60", "30 years on: followers in Rome" if ta >= 1557.2 else "years after the crucifixion", a, gross=44, breite=520)
-        # Tacitus
-        a = ka * pulse(ta, 1558.5, 1573.9, 0.4, 0.4)
+        # Jahr (zaehlt 30 -> 60), oben links
+        a = ka * pulse(ta, 1554.9, 1558.6, 0.3, 0.5); jahr = int(round(30 + 30 * np.clip((ta - 1554.95) / (1557.3 - 1554.95), 0, 1)))
+        if a > 0: o.plate((70, 44, 356, 122), 0.88 * a); o.text((96, 56), ("AD %d" % jahr) if jahr < 60 else "≈ AD 60", "Inter-Bold.otf", 44, AMBER, a, "l", 2.0, shadow=False)
+        # Lupe in Rom: "these people" = die Anhaenger Jesu (1557,4); bleibt, solange Tacitus ueber sie schreibt
+        aR = ka * pulse(ta, 1557.1, 1573.9, 0.6, 0.4)
+        if aR > 0 and self._LR is not None:
+            KG.lupe(o, self._LR, (300, 650), 200, px(*ROM), 1.0, BLAU_T, "IN ROME", "followers of Jesus  ·  “Christians”", seite="u", ein=aR)
+        # Tacitus: kleine Lupe und das Zitat aufs Wort
+        a = ka * pulse(ta, 1558.5, 1573.9, 0.5, 0.4)
         if a > 0:
-            x0, y0 = 70, 760; o.plate((x0, y0, x0 + 900, 1024), 0.9 * a)
-            o.text((x0 + 26, y0 + 16), "TACITUS", "Inter-Bold.otf", 34, AMBER, a, "l", 3.0, shadow=False)
-            o.text((x0 + 232, y0 + 26), "Roman senator  ·  Annals 15.44  ·  c. AD 116", "Inter-Medium.otf", 20, TEXT_DIM, a, "l", 0.8, shadow=False)
+            if self._LT is not None: KG.lupe(o, self._LT, (770, 800), 132, None, 1.0, AMBER, None, None, ein=a)
+            x0, y0 = 940, 690; o.plate((x0, y0, x0 + 500, y0 + 60 + 172 * ease(ramp(ta, 1564.2, 1564.7))), 0.9 * a)                  # waechst erst mit dem Zitat
+            o.text((x0 + 24, y0 + 14), "TACITUS", "Inter-Bold.otf", 28, AMBER, a, "l", 3.0, shadow=False)
+            o.text((x0 + 186, y0 + 22), "Annals 15.44  ·  c. AD 116", "Inter-Medium.otf", 18, TEXT_DIM, a, "l", 0.8, shadow=False)
             for i, (s, t0, col) in enumerate((("“This superstition", 1564.6, TEXT), ("was checked for a moment", 1566.2, TEXT), ("and then broke out again,", 1568.6, TEXT),
                                                ("first in Judea", 1570.3, AMBER), ("and then even in Rome.”", 1572.3, AMBER))):
-                o.text((x0 + 28, y0 + 70 + 37 * i), s, "Inter-Medium.otf", 28, col, a * ramp(ta, t0, t0 + 0.3), "l", 0.6, shadow=False)
-        o.text((96, 1046), "TODAY'S COASTLINES  ·  ROUTES SCHEMATIC, AFTER ACTS AND THE LETTERS OF PAUL", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * (1 - 0.0), "l", 1.5)
-
+                o.text((x0 + 26, y0 + 58 + 33 * i), s, "Inter-Medium.otf", 25, col, a * ramp(ta, t0, t0 + 0.3), "l", 0.6, shadow=False)
+        o.text((96, 1046), "ROUTES SCHEMATIC  ·  AFTER ACTS AND THE LETTERS OF PAUL", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
     def punkte_bau(self):
         """Blaue Punkte der Weltkarte: auf Land, grob nach Weltregionen gewichtet (schematisch), nach Entfernung von Jerusalem geordnet."""
         d = json.load(open(os.path.join(drei.ROOT, "data", "karte-welt.json"))); self.wland = [np.array(r_, float) for r_ in d["land"]]
@@ -276,27 +463,26 @@ class Szene:
                 dr.ellipse((x - r2, y - r2, x + r2, y + r2), fill=(*BLAU_T, 46)); dr.ellipse((x - r1, y - r1, x + r1, y + r1), fill=(*BLAU_T, 255))
             self._wd = (n, im)
         im = self._wd[1].copy(); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        q = self.welt_px(*J); a = ka * ramp(ta, 1594.4, 1594.9)
-        o.dot(q, 5.5, AMBER, a * (1 - ramp(ta, 1596.3, 1596.8))); o.text((q[0] + 14, q[1] - 34), "JERUSALEM", "Inter-Bold.otf", 22, TEXT, a * (1 - ramp(ta, 1598.2, 1599.0)), "l", 3.0)
+        q = self.welt_px(*J); a = ka * ramp(ta, 1594.4, 1594.9); aJ = pulse(ta, 1603.4, 1609.8, 0.5, 0.5)
+        o.dot(q, 5.5, AMBER, a * max(1 - ramp(ta, 1596.3, 1596.8), aJ)); o.text((q[0] + 14, q[1] - 34), "JERUSALEM", "Inter-Bold.otf", 22, TEXT, a * (1 - ramp(ta, 1598.2, 1599.0)), "l", 3.0)
         a11 = ka * pulse(ta, 1596.3, 1598.4, 0.3, 0.6)
         if a11 > 0:
             for i in range(11):
                 w = 2 * math.pi * i / 11; rr = 15 + 5 * (i % 2); o.dot((q[0] + rr * math.cos(w), q[1] + rr * math.sin(w)), 3.0, BLAU_T, a11)
-        # Zaehler
+        # Zaehler (eine Zeile darunter, nicht mehr)
         a = ka * ramp(ta, 1596.3, 1596.7)
         if a > 0:
             wert = 11.0 * (2.3e9 / 11.0) ** u; s = "≈ 2.3 BILLION" if u >= 1 else _zahl(wert)
-            o.plate((70, 836, 640, 1024), 0.9 * a); o.text((96, 852), s, "Inter-Bold.otf", 58, BLAU_T, a, "l", 2.0, shadow=False)
-            o.text((98, 930), "ELEVEN MEN" if ta < 1597.7 else "people who call themselves Christians", "Inter-Bold.otf" if ta < 1597.7 else "Inter-Medium.otf", 23, TEXT, a, "l", 1.2 if ta < 1597.7 else 0.6, shadow=False)
-            o.text((98, 970), "today  ·  about 3 in 10 people on earth", "Inter-Medium.otf", 20, TEXT_DIM, a * ramp(ta, 1599.5, 1600.0), "l", 0.6, shadow=False)
+            o.plate((70, 880, 640, 1024), 0.9 * a); o.text((96, 894), s, "Inter-Bold.otf", 58, BLAU_T, a, "l", 2.0, shadow=False)
+            o.text((98, 972), "ELEVEN MEN" if ta < 1597.7 else "CHRISTIANS TODAY", "Inter-Bold.otf", 22, TEXT, a, "l", 1.6, shadow=False)
         a = ka * ramp(ta, 1600.4, 1600.8)
         if a > 0:
-            o.plate((664, 880, 1110, 1024), 0.9 * a); o.text((690, 894), "120 COUNTRIES", "Inter-Bold.otf", 40, AMBER, a * ramp(ta, 1601.0, 1601.4), "l", 1.5, shadow=False)
-            o.text((692, 954), "where they are the majority", "Inter-Medium.otf", 22, TEXT, a, "l", 0.6, shadow=False)
-        a = ka * ramp(ta, 1603.5, 1603.9)
-        if a > 0:
-            o.plate((1134, 880, 1560, 1024), 0.9 * a); o.text((1160, 894), "> 4,000 LANGUAGES", "Inter-Bold.otf", 34, AMBER, a * ramp(ta, 1606.9, 1607.4), "l", 1.2, shadow=False)
-            o.text((1162, 952), "he never wrote a book himself" if ta < 1606.5 else "his words, translated at least in part", "Inter-Medium.otf", 21, TEXT, a, "l", 0.5, shadow=False)
+            o.plate((664, 934, 1110, 1024), 0.9 * a); o.text((690, 950), "MAJORITY IN", "Inter-Bold.otf", 22, TEXT, a, "l", 1.6, shadow=False)
+            o.text((690, 978), "120 COUNTRIES", "Inter-Bold.otf", 34, AMBER, a * ramp(ta, 1601.0, 1601.4), "l", 1.5, shadow=False)
+        a = ka * ramp(ta, 1606.6, 1607.0)
+        if a > 0: o.plate((1134, 934, 1560, 1024), 0.9 * a); o.text((1160, 960), "> 4,000 LANGUAGES", "Inter-Bold.otf", 34, AMBER, a * ramp(ta, 1606.9, 1607.4), "l", 1.2, shadow=False)
+        # Lupe: "the words of this man, who never wrote a book himself" (1603,5–1608,8) – er lehrt im Tempelhof
+        if aJ > 0 and self._LJ is not None: KG.lupe(o, self._LJ, (1490, 320), 205, q, 1.0, BLAU_T, "JERUSALEM  ·  TEMPLE COURT", None, seite="u", ein=ka * aJ)
         a = ka * ramp(ta, 1610.0, 1610.4)
         if a > 0:                                                                             # Telefon: "the year on your phone ... is counted from his birth"
             x0, y0 = 1584, 792; lay = o._layer(); dr = ImageDraw.Draw(lay); c = int(255 * a)
@@ -304,65 +490,61 @@ class Szene:
             dr.rounded_rectangle([v * QS for v in (x0 + 44, y0 + 10, x0 + 84, y0 + 18)], 4 * QS, fill=(150, 165, 195, c)); o.im.alpha_composite(lay); o.used = True
             o.text((x0 + 64, y0 + 62), "THIS", "Inter-Bold.otf", 26, TEXT, a, "m", 2.0, shadow=False); o.text((x0 + 64, y0 + 96), "YEAR", "Inter-Bold.otf", 26, TEXT, a, "m", 2.0, shadow=False)
             a2 = a * ramp(ta, 1612.0, 1612.5); o.text((x0 + 64, y0 + 150), "A.D.", "Inter-Bold.otf", 30, BLAU_T, a2, "m", 2.0, shadow=False)
-            o.text((x0 + 64, y0 + 190), "anno Domini", "Inter-Medium.otf", 15, TEXT_DIM, a2, "m", 0.3, shadow=False)
             o.text((x0 + 150, y0 + 150), "counted from", "Inter-Medium.otf", 20, TEXT, a2, "l", 0.5); o.text((x0 + 150, y0 + 178), "his birth", "Inter-Bold.otf", 22, BLAU_T, a2, "l", 0.8)
-            o.text((x0 + 150, y0 + 208), "(as reckoned in", "Inter-Medium.otf", 14, TEXT_DIM, a2, "l", 0.3); o.text((x0 + 150, y0 + 226), "the 6th century)", "Inter-Medium.otf", 14, TEXT_DIM, a2, "l", 0.3)
-        o.text((96, 1046), "TODAY'S COASTLINES  ·  DOTS SCHEMATIC  ·  FIGURES: PEW RESEARCH CENTER (DATA FOR 2020)", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * ramp(ta, 1596.5, 1597.0), "l", 1.5)
+        o.text((96, 1046), "FIGURES: PEW RESEARCH CENTER (2020)  ·  DOTS SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * ramp(ta, 1596.5, 1597.0), "l", 1.5)
 
-    def medaillon(self):
-        """Stehende Figur (Jesus) vor der Landschaft oestlich der Stadt – einmal gerendert."""
-        if self._med is None:
-            Wt = self.W; G = self.G; p = (1420.0, 520.0); z = float(G.h(*p)); m = self.R.mesh(KG.jesus_figur(turn=0.25, nod=-0.03)); M = innen.place(p[0], p[1], z, math.radians(200))
-            def extra(hell): hell(1.5); self.R.draw(m, M=M); hell(1.0)
-            self._med = Wt.lupenbild(KG.lupencam((p[0], p[1], z), 62, 5.0, 6.6, 1.08), 0.0, extra=extra, sonne=SONNE, kaiphas=False, wege=False, volk=False, leer=1.0, ohne_klotz=True)
-        return self._med
+    def medaillon(self): return None                                                        # (bis Runde 4: stehende Figur; k22 uebergibt weiter einen Platzhalter)
 
     def land(self, o, ta, ka):
-        """1614–1623,7: vom Mittelmeer auf das Land; kein Amt, keine Soldaten; Kreis von 200 km."""
-        u = ease(ramp(ta, 1614.6, 1618.6)); v = (21.0 + (K_21_22[0] - 21.0) * u ** 0.75, 35.0 + (K_21_22[1] - 35.0) * u ** 0.75, math.exp(math.log(58.0) + (math.log(K_21_22[2]) - math.log(58.0)) * u))
-        key = tuple(round(x, 4) for x in v)
+        """1613,3–1623,7: die Landkarte zoomt auf Jerusalem (dort uebernimmt das Modell: Einzug), kommt zurueck und zeigt den Kreis von 200 km.
+        ACHTUNG: k22 ruft land(ns, o, A1, ka) mit einem Platzhalter-Objekt auf (nur karte, _karten, medaillon) – bei ta = A1 darf hier nichts
+        anderes von self gebraucht werden."""
+        from k04_galilaea import SEE
+        v = K_21_22 if ta >= 1621.6 else _ansicht(ta, lonlat(*self.ziel()[:2]))
+        key = tuple(round(x, 5) for x in v)
         if key not in self._karten:
             if len(self._karten) > 3: self._karten.clear()
-            self._karten[key] = self.karte.bild(*v)
+            im, px = self.karte.bild(*v); Sg = KG.glatt(np.array(SEE + SEE[:1]), 2); ImageDraw.Draw(im).polygon([tuple(c_ * QS for c_ in px(*q)) for q in Sg], fill=(9, 14, 25), outline=(104, 122, 152))
+            self._karten[key] = (im, px)
         im, px = self._karten[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        nah = ramp(ta, 1617.6, 1618.6); c = px(K_21_22[0], K_21_22[1]); kmpx = (px(K_21_22[0], K_21_22[1] - 1.0)[1] - c[1]) / 111.2               # Pixel je km
+        stadt_a = ramp(-math.log(v[2]), -math.log(0.9), -math.log(0.14)); nah = ramp(ta, 1620.9, 1621.6); c = px(K_21_22[0], K_21_22[1]); kmpx = (px(K_21_22[0], K_21_22[1] - 1.0)[1] - c[1]) / 111.2      # Pixel je km
+        if stadt_a > 0 and ka > 0:                                                            # ganz nah: Mauern der Stadt und der Weg von Bethanien (dieselben Linien wie im Modell)
+            for L in (stadt.MAUER1_N, stadt.MAUER1_S, stadt.MAUER2): o.line([px(*lonlat(x, y)) for x, y in L], (176, 168, 150), 2.6, ka * stadt_a)
+            k = self.k4(); o.line([px(*lonlat(q[0], q[1])) for q in k.Q[:k.n_str:6]], BLAU_T, 2.6, ka * stadt_a)
         # Orte
-        for (lo, la), nm, t0, dx, dy, gr in ((J, "JERUSALEM", 1614.4, 16, 6, 26), ((35.30, 32.70), "NAZARETH", 1618.5, -14, -8, 21), ((35.575, 32.88), "CAPERNAUM", 1618.8, 16, -26, 21)):
-            q = px(lo, la); a = ka * ramp(ta, t0, t0 + 0.4) * (1.0 if nm == "JERUSALEM" else nah)
-            o.dot(q, 5.5 if nm == "JERUSALEM" else 4.5, BLAU_T, a); o.text((q[0] + dx, q[1] + dy), nm, "Inter-Bold.otf", gr, TEXT, a * (nah if nm == "JERUSALEM" else 1.0) if nm != "JERUSALEM" else a, "l" if dx > 0 else "r", 3.0)
-        q = px(35.59, 32.80); o.text((q[0] + 30, q[1] + 22), "SEA OF GALILEE", "Inter-Medium.otf", 15, (110, 140, 185), ka * nah * ramp(ta, 1618.9, 1619.4), "l", 1.5)
-        o.text(px(35.33, 32.97), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1618.6, 1619.2), "m", 6.0)
-        # Kreis: "fits inside a circle (1620,2) 200 kilometers across (1621,6-1623,3)"
-        a = ka * ramp(ta, 1619.9, 1620.3)
+        for (lo, la), nm, t0, dx, dy, gr in ((J, "JERUSALEM", 1613.6, 16, 6, 26), ((35.30, 32.70), "NAZARETH", 1621.0, -14, -8, 21), ((35.575, 32.88), "CAPERNAUM", 1621.2, 16, -26, 21)):
+            q = px(lo, la); a = ka * ramp(ta, t0, t0 + 0.4) * (1.0 - stadt_a)
+            o.dot(q, 5.5 if nm == "JERUSALEM" else 4.5, BLAU_T, a); o.text((q[0] + dx, q[1] + dy), nm, "Inter-Bold.otf", gr, TEXT, a, "l" if dx > 0 else "r", 3.0)
+        o.text(px(35.33, 32.97), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1621.3, 1621.8), "m", 6.0)
+        # Kreis: "fits inside a circle (1620,4–1621,1) 200 kilometers across (1621,6–1622,9)"
+        a = ka * ramp(ta, 1620.8, 1621.1)
         if a > 0:
             r_ = 100.0 * kmpx; w = np.linspace(-math.pi / 2, 1.5 * math.pi, 181); P = np.stack([c[0] + r_ * np.cos(w), c[1] + r_ * np.sin(w)], 1)
-            KG.strich(o, P, ramp(ta, 1620.0, 1621.5), BLAU_T, 3.6, a)
-            a2 = a * ramp(ta, 1621.5, 1622.0); yy = c[1] + r_ * 0.36; xx = r_ * math.sqrt(1 - 0.36 ** 2)
-            KG.strich(o, [(c[0] - r_, c[1] + r_ + 46), (c[0] + r_, c[1] + r_ + 46)], ramp(ta, 1621.5, 1622.2), TEXT, 2.0, a2)
+            KG.strich(o, P, ramp(ta, 1620.9, 1622.0), BLAU_T, 3.6, a)
+            a2 = a * ramp(ta, 1621.6, 1622.0)
+            KG.strich(o, [(c[0] - r_, c[1] + r_ + 46), (c[0] + r_, c[1] + r_ + 46)], ramp(ta, 1621.6, 1622.2), TEXT, 2.0, a2)
             for sx in (-1, 1): o.line([(c[0] + sx * r_, c[1] + r_ + 36), (c[0] + sx * r_, c[1] + r_ + 56)], TEXT, 2.0, a2)
             o.text((c[0], c[1] + r_ + 60), "200 KM", "Inter-Bold.otf", 34, TEXT, a2, "m", 4.0)
-        # Medaillon und Schilder: "a man with no office (1616,0) and no soldiers (1617,2)"
-        aM = ka * pulse(ta, 1614.9, 1623.0, 0.7, 0.8)
-        if aM > 0:
-            KG.lupe(o, self.medaillon(), (430, 420), 190, None, 1.0, BLAU_T, None, None, ein=aM)
-            o.text((430, 640), "JESUS OF NAZARETH", "Inter-Bold.otf", 28, BLAU_T, aM, "m", 3.0)
-            for s, t0, yy in (("NO OFFICE", 1616.0, 690), ("NO SOLDIERS", 1617.2, 738)):
-                a = aM * ramp(ta, t0 - 0.1, t0 + 0.3); o.plate((300, yy, 560, yy + 40), 0.85 * a); o.text((430, yy + 7), s, "Inter-Bold.otf", 24, TEXT, a, "m", 3.0, shadow=False)
-            a = aM * ramp(ta, 1618.6, 1619.1); o.plate((250, 800, 610, 876), 0.85 * a); o.text((430, 808), "HIS ENTIRE PUBLIC LIFE", "Inter-Bold.otf", 22, AMBER, a, "m", 2.5, shadow=False)
-            o.text((430, 842), "Galilee  ·  Judea  ·  the roads between", "Inter-Medium.otf", 18, TEXT, a, "m", 0.5, shadow=False)
-        o.text((96, 1046), "TODAY'S COASTLINES  ·  CIRCLE SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * nah, "l", 1.5)
+        # links: der Einzug als Bild (statt des Medaillons und der drei Tafeln bis Runde 4); vor dem Ende wieder weg
+        aM = ka * pulse(ta, 1620.9, 1623.1, 0.5, 0.5)
+        if aM > 0 and getattr(self, "_LE", None) is not None: KG.lupe(o, self._LE, (320, 430), 185, px(*J), 1.0, BLAU_T, None, None, ein=aM)
 
     # --------------------------------------------------------------------------------------------------- Zeitleiste und Kamera
     def leiste(self, o, ta, a):
-        """Zeitleiste der Jahre oben rechts (statt der Wochenuhr)."""
+        """Zeitleiste der Jahre oben rechts: Jahreszahlen an den Marken, die aktuelle Marke gross und farbig, darunter EIN Stichwort."""
         if a <= 0.004: return
-        x0, x1, y = 1296, 1836, 76; o.plate((x0 - 30, 34, x1 + 30, 116), 0.85 * a); o.line([(x0, y), (x1 - 96, y)], TEXT_DIM, 2.0, a); o.line([(x1 - 70, y), (x1, y)], TEXT_DIM, 2.0, a)
-        for sx in (0, 9): o.line([(x1 - 92 + sx, y + 8), (x1 - 84 + sx, y - 8)], TEXT_DIM, 2.0, a)                                             # Bruch der Achse vor "TODAY"
-        P = {30: x0, 36.5: x0 + 80, 66: x0 + 300, 70: x0 + 360, 9999: x1}
+        x0, x1, y = 1170, 1790, 82; o.plate((x0 - 56, 30, x1 + 70, 182), 0.88 * a); o.line([(x0, y), (x1 - 110, y)], TEXT_DIM, 2.5, a); o.line([(x1 - 84, y), (x1, y)], TEXT_DIM, 2.5, a)
+        for sx in (0, 9): o.line([(x1 - 106 + sx, y + 9), (x1 - 98 + sx, y - 9)], TEXT_DIM, 2.5, a)                                            # Bruch der Achse vor "TODAY"
+        P = {30: x0, 36.5: x0 + 110, 66: x0 + 340, 70: x0 + 430, 9999: x1}
+        akt = 30 if ta < 1574.9 else 36.5 if ta < 1579.4 else 66 if ta < 1583.4 else 70 if ta < 1587.0 else 9999
         for j, s in ((30, "AD 30"), (36.5, "36/37"), (66, "66"), (70, "70"), (9999, "TODAY")):
-            o.line([(P[j], y - 7), (P[j], y + 7)], TEXT_DIM, 2.0, a); o.text((P[j], y + 14), s, "Inter-Medium.otf", 15, TEXT_DIM, a, "m", 0.8, shadow=False)
+            an = j == akt; col = (RED if j == 70 else AMBER) if an else TEXT_DIM
+            o.line([(P[j], y - 9), (P[j], y + 9)], col, 3.0 if an else 2.0, a); o.text((P[j], y + 16), s, "Inter-Bold.otf" if an else "Inter-Medium.otf", 26 if an else 18, col, a, "m", 1.0, shadow=False)
         j = self.jahr(ta); xs = np.interp(min(j, 70.0), [30, 36.5, 66, 70], [P[30], P[36.5], P[66], P[70]]) if j <= 70 else P[70] + (P[9999] - P[70]) * min(1.0, (j - 70) / 1930.0)
-        o.dot((xs, y), 7.0, AMBER, a)
+        o.dot((xs, y), 8.0, RED if akt == 70 else AMBER, a)
+        s = {30: "", 36.5: "CAIAPHAS REMOVED FROM OFFICE", 66: "REVOLT AGAINST ROME", 70: "THE TEMPLE DESTROYED", 9999: "NEVER REBUILT"}[akt]
+        t0 = {30: 0.0, 36.5: 1574.9, 66: 1579.4, 70: 1583.4, 9999: 1587.0}[akt]
+        o.text(((x0 + x1) / 2 + 7, y + 62), s, "Inter-Bold.otf", 22, RED if akt == 70 else TEXT, a * ramp(ta, t0, t0 + 0.35), "m", 2.5, shadow=False)
 
     def jahr(self, ta):
         if ta < 1575.5: return 30 + 6.5 * ramp(ta, 1574.5, 1575.5)
@@ -371,62 +553,67 @@ class Szene:
         return 70 + 1930 * ramp(ta, 1586.8, 1588.4) ** 2
 
     def kamera(self, ta):
+        """Ruhig: 1574–1578 langsam naeher (Kaiphas), bis 1582 hinaus in EINE Totale (Legionen, Ring, Brand), ab 1585 langsam an den Tempelberg."""
         if ta < 1574.0: return Cam(K_20_21[:3], *K_20_21[3:])
-        return campath([(1574.0, K_20_21), (1577.6, (70, -30, 44, 620, 292, 33, 36)), (1579.4, (60, -20, 44, 700, 288, 34, 36)), (1582.4, (-150, 250, 40, 3100, 250, 40, 36)),
-                        (1584.4, (-100, 200, 40, 2900, 254, 39, 36)), (1587.0, (20, 0, 46, 900, 262, 30, 36)), (1594.4, (20, 0, 44, 1150, 270, 33, 36))], ta)
+        if T_E0 - 0.3 <= ta <= T_E1 + 0.2: return self.kam_einzug(ta)
+        return KG.fahrt([(1574.0, K_20_21), (1578.2, (0, 0, 40, 1950, 272, 36, 36)), (1582.2, (-100, 150, 40, 3400, 263, 42, 36)), (1585.2, (-90, 130, 40, 3250, 264, 41, 36)),
+                         (1589.4, (20, 0, 46, 1400, 267, 34, 36)), (1594.4, (20, 0, 44, 1250, 270, 33, 36))], ta)
 
     # --------------------------------------------------------------------------------------------------- Bild
     def frame(self, t):
         R = self.R; Wt = self.W; ta = A0 + t; kp = Wt.kp
         kA = pulse(ta, 1554.75, 1574.5, 0.55, 0.6)                                           # Karte Mittelmeer
-        kB = ramp(ta, 1593.5, 1594.3)                                                         # Weltkarte (bleibt bis zum Ende unter der Landkarte)
-        kC = ramp(ta, 1613.9, 1614.8)                                                         # Landkarte
-        zu = self.zustand(ta); cam = self.kamera(ta)
-        o = None; L1 = None
-        if max(kA, kB) >= 0.999:                                                              # Karte deckt alles: die Welt nicht rendern
+        kB = ramp(ta, 1593.5, 1594.3)                                                         # Weltkarte
+        kC = ramp(ta, 1613.3, 1614.0)                                                         # Landkarte (deckt die Weltkarte; ueber dem Einzug durchsichtig)
+        ez = T_E0 <= ta < T_E1; kM = (1.0 - ramp(ta, T_E0 + 0.1, 1616.3) + ramp(ta, 1619.8, T_E1 - 0.1)) if ez else 1.0
+        # ---- Lupenbilder (immer VOR dem Hauptbild)
+        L1 = LP = None
+        if kA > 0 and ta >= 1556.8: self.rom_bild()
+        if kA > 0 and ta >= 1558.2: self.tacitus_bild()
+        self._LJ = self.predigt_bild(t, ta) if 1603.3 < ta < 1609.9 else None
+        if 1620.8 <= ta < 1623.2: self.einzug_bild(t, ez)
+        self.ein_licht(ez)
+        zu = self.zustand(ta, 0 if ez else None); cam = self.kamera(ta)
+        if ez:                                                                                # das Modell am Tag des Einzugs (Licht, Volk, Zug aus k04)
+            k = self.k4(); ta4 = self.ta4(ta); d = float(np.linalg.norm(cam.eye - np.array(self.ziel())))
+            hell = Wt.bild(cam, t, sonne=self.K4.SONNE_G, himmel_=False, wege=0.0, kaiphas=False)
+            R.line(k.l_str, KG.BLAU, 2.6, 0.75 * ramp(d, 260.0, 600.0), emis=1.8, depth="vorn", vor=0.05)
+            k.einzug(ta4, ta4 - self.K4.A0, hell, 1.0); hell(1.0)
+        elif max(kA, kB) >= 0.999:                                                            # Karte deckt alles: die Welt nicht rendern
             R.begin(cam, fog=0.00016)
         else:
-            leer = ramp(ta, 1577.8, 1579.6); aL = pulse(ta, 1574.6, 1577.9, 0.6, 0.5)
-            if aL > 0:
-                L1 = self.kaiphas_bild(t, ta)
+            leer = ramp(ta, 1578.4, 1580.2); aL = pulse(ta, 1574.5, 1578.7, 0.6, 0.6)
+            if aL > 0: L1 = self.kaiphas_bild(t, ta)
+            if 1588.8 < ta < 1592.9: LP = self.pilatus_bild(t, ta)
             dk = 1.0 - 0.30 * ramp(ta, 1584.0, 1586.0) + 0.12 * ramp(ta, 1589.0, 1593.0)
-            hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1579.4, 1587.0, 2.5, 2.5), sonne=SONNE, kaiphas=ta < 1577.9, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1577.8, 1579.2), ohne_klotz=ta >= 1578.6)
+            hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1580.0, 1588.0, 2.5, 2.5), sonne=SONNE, kaiphas=ta < 1578.7, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1578.4, 1579.8), ohne_klotz=ta >= 1579.2)
             self.tempel(ta, hell, dk)
-            a = pulse(ta, 1574.4, 1577.4, 0.5, 1.6); R.line(Wt.l_kp, (1.0, 0.72, 0.27), 2.6, a, emis=2.2, depth="vorn", vor=0.02)
+            a = pulse(ta, 1574.4, 1578.2, 0.5, 1.2); R.line(Wt.l_kp, (1.0, 0.72, 0.27), 2.6, a, emis=2.2, depth="vorn", vor=0.02)
             self.kopf = self.legionen(ta, hell)
             self.brand(ta, hell); hell(dk)
-            if ta < 1578.5: Wt.schluss(cam, t, staerke=0.42 * (1 - ramp(ta, 1577.6, 1578.5)))
+            if ta < 1579.2: Wt.schluss(cam, t, staerke=0.42 * (1 - ramp(ta, 1578.2, 1579.2)))
         o = Overlay(cam)
-        if max(kA, kB) < 0.999:
-            # Kaiphas verliert das Amt (36/37)
+        if not ez and max(kA, kB) < 0.999:
+            # Kaiphas verliert das Amt (36/37): grosse Lupe, vier Sekunden
             if L1 is not None:
                 g_ = ramp(ta, 1575.5, 1576.5)
                 if g_ > 0: L1 = Image.blend(L1, L1.convert("L").convert("RGB").point(lambda v_: int(v_ * 0.9)), 0.45 * g_)
-                q = cam.px((kp[0], kp[1], kp[2] + 2.0)); aL = pulse(ta, 1574.6, 1577.9, 0.6, 0.5)
-                KG.lupe(o, L1, (1420, 560), 200, q, 1.0, AMBER if g_ < 0.5 else (150, 150, 150), "CAIAPHAS", "removed from office" if ta >= 1575.3 else "high priest", seite="u", ein=aL)
-            a = pulse(ta, 1574.5, 1577.8, 0.4, 0.4); KG.tafel(o, "AD %d" % int(self.jahr(ta)) if self.jahr(ta) < 36.4 else "AD 36/37", "Caiaphas loses his office", a, gross=44, breite=470); KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 18.95", a)
-            # Aufstand und Zerstoerung
-            j = self.jahr(ta); a = pulse(ta, 1577.9, 1593.4, 0.4, 0.5)
-            if a > 0:
-                if ta < 1586.8: s = "AD %d" % int(round(j))
-                else: s = "AD %d" % int(round(j)) if j < 1999 else "TODAY"
-                unter = ("the great revolt against Rome" if ta < 1582.3 else ("Rome comes with four legions" if ta < 1584.1 else ("the temple is burned to the ground" if ta < 1586.7 else "never rebuilt"))) if ta >= 1579.5 else "forty years on"
-                KG.tafel(o, s, unter, a, gross=44, breite=520, farbe=RED if 1579.5 <= ta < 1586.8 else None)
-                KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 5–6  ·  MARCH AND FIRE COMPRESSED INTO SECONDS", a * ramp(ta, 1582.0, 1582.6))
-            if getattr(self, "kopf", None):
-                a = pulse(ta, 1582.4, 1587.0, 0.4, 0.6)
-                for i, kq in enumerate(self.kopf[:3]): KG.schild(o, kq, "ROMAN LEGIONS" if i == 0 else "LEGION", a if i == 0 else a * 0.0, dx=80, dy=-70, size=26, fill=RED)
+                q = cam.px((kp[0], kp[1], kp[2] + 2.0)); aL = pulse(ta, 1574.5, 1578.7, 0.6, 0.6)
+                KG.lupe(o, L1, (1440, 560), 250, q, 1.0, AMBER if g_ < 0.5 else (150, 150, 150), "CAIAPHAS", "removed from office" if ta >= 1575.3 else "high priest", seite="u", ein=aL)
+            KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 18.95", pulse(ta, 1574.6, 1578.6, 0.4, 0.4))
+            KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 5–6  ·  YEARS COMPRESSED INTO SECONDS", pulse(ta, 1581.4, 1588.6, 0.5, 0.5))
+            if getattr(self, "kopf", None): KG.schild(o, self.kopf[0], "TITUS  ·  FOUR LEGIONS", pulse(ta, 1582.4, 1586.6, 0.4, 0.6), dx=90, dy=-80, size=28, fill=RED)
             KG.schild(o, (self.mitte[0], self.mitte[1], HOF + 70), "THE TEMPLE", pulse(ta, 1584.2, 1586.4, 0.3, 0.5), dx=-120, dy=-90, size=26, fill=TEXT)
-            # "He handed over one man so that wouldn't happen (1589,0-1592,1). It happened anyway (1592,5-1593,6)."
-            a = pulse(ta, 1589.0, 1593.6, 0.4, 0.4)
-            if a > 0:
-                o.plate((560, 150, 1360, 290), 0.88 * a); o.text((960, 166), "ONE MAN, SO THE WHOLE NATION WOULD NOT PERISH", "Inter-Bold.otf", 25, AMBER, a, "m", 1.6, shadow=False)
-                o.text((960, 206), "his reasoning that week  ·  John 11:50", "Inter-Medium.otf", 18, TEXT_DIM, a, "m", 0.5, shadow=False)
-                o.text((960, 240), "IT HAPPENED ANYWAY.", "Inter-Bold.otf", 30, RED, a * ramp(ta, 1592.4, 1592.8), "m", 3.0, shadow=False)
+            # "He handed over one man so that wouldn't happen (1589,0–1592,1)": Rueckblende als Lupe. "It happened anyway (1592,5–1593,6)."
+            if LP is not None:
+                k = self._k15; q = cam.px((self.K15._PM[0], self.K15._PM[1], k.zp + 4.0))
+                KG.lupe(o, LP, (480, 560), 250, q, 1.0, AMBER, "BEFORE PILATE", "that Friday  ·  John 11:50; 18:14", seite="u", ein=pulse(ta, 1588.9, 1592.8, 0.5, 0.5))
+            a = pulse(ta, 1592.4, 1593.8, 0.3, 0.3)
+            if a > 0: o.plate((570, 196, 1030, 256), 0.88 * a); o.text((800, 208), "IT HAPPENED ANYWAY.", "Inter-Bold.otf", 30, RED, a, "m", 3.0, shadow=False)
             self.leiste(o, ta, pulse(ta, 1574.3, 1593.6, 0.5, 0.5))
         if kA > 0: self.mittelmeer(o, ta, kA)
         if kB > 0 and kC < 0.999: self.weltkarte(o, ta, kB)
-        if kC > 0: self.land(o, ta, kC)
+        if kC * kM > 0: self.land(o, ta, kC * kM)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 
 if __name__ == "__main__": run(Szene())

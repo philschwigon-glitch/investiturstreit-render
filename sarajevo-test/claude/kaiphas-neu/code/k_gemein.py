@@ -708,7 +708,7 @@ class Welt:
             for (fx, fy, fr) in frei: nah &= np.hypot(v[:, 0] - fx, v[:, 1] - fy) > fr
             vd = self._volkdaten(); m_klotz = None
             if rand > 0 and n_max > 0 and vd:                                                           # auslaufender Rand: einzelne Figuren jenseits von r_nah
-                ring_ = fern & (d < r_nah + rand) & (np.random.default_rng(23).random(len(v)) > ((d - r_nah) / rand) ** 0.7)
+                ring_ = fern & (d < r_nah + rand) & (np.random.default_rng(23).random(len(v)) > np.clip((d - r_nah) / rand, 0, 1) ** 0.7)
                 for (fx, fy, fr) in frei: ring_ &= np.hypot(v[:, 0] - fx, v[:, 1] - fy) > fr
                 frei_n = n_max - int(nah.sum())
                 if frei_n > 0:

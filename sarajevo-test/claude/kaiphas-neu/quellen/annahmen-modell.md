@@ -110,3 +110,28 @@ Musterminute k01 (0:00–1:27), 10.12.
 - **k21 Rom:** Ausbreitung: Orte nach Apostelgeschichte und Paulusbriefen, Linien schematisch, „AD 60“ gerundet. Jahr 70: Wege, Lagerplätze und Tempo der vier Legionen frei; Brand und Einsturz sind ein Sinnbild in wenigen Sekunden, die Hallen bleiben im Modell stehen (tatsächlich brannten auch sie), keine Menschen. Weltkarte: Küsten von heute, blaue Punkte schematisch nach groben Weltregionen, keine Statistik je Land; „mehr als 4.000 Sprachen“ folgt dem Sprechertext und ist nicht nachgeprüft. Kreis: Radius 100 km um 35,45 O / 32,45 N, schematisch.
 - **k22 Bilanz:** Das Grab wird als offen geführt (nur die Evangelien berichten); „er erschien dem Kephas“ als Aussage der Bibel gekennzeichnet („BELIEF“), nicht als Beleg. Petrus’ Tod in Rom und die Zeit unter Nero sind frühe Überlieferung. „A few thousand“ ist eine Schätzung, ebenso die 2,3 Mrd.; Orte der Mittelmeerkarte und Punktefelder der Weltkarte schematisch. Die beiden Rückblick-Lupen sind eigene kleine Kulissen; Lage des Hauses des Hohepriesters und dass das zweite Verhör im selben Haus stattfand: angenommen.
 - **k23 Schluss:** Ufer, Boot, Kohlenfeuer mit Fisch und Brot nach Joh 21,9 frei gestaltet; Ort am See nicht überliefert (Marke am Nordwestufer, im Bild „site not recorded“). Leute am Feuer im Hof als Klotzfiguren, Lage des Hauses Annahme; Fackelzug durch das Stadttor im Südosten wie k10 (Annahme). Weg nach Osten = Straße über den Ölberg Richtung Jericho; Mondstand schematisch (Vollmond gegenüber der Sonne).
+
+## Modell, 5. Runde
+
+Alles in diesem Abschnitt ist ANGENOMMEN, soweit nicht anders vermerkt (code/stadt.py, code/k_gemein.py).
+
+- **Golgatha, Landschaft** (`golgatha`, `golgatha_garten`, `golgatha_boden`, `gol_plan`): Belegt sind nur der aufgegebene Steinbruch, der
+  stehengelassene Felssporn, Felsgräber in der Nähe und Spuren von Gartenbau (Grabungen unter der Grabeskirche; Joh 19,41 „ein Garten“).
+  Frei erfunden sind: Lage und Umriss des Feldgartens vor dem Grab (rund 29 × 24 m, Trockenmauer aus Feldsteinen, Beetreihen, Ölbäume am
+  Ostrand, niedrige Sitzmauer gegenüber dem Grab), Verlauf der vier Trampelpfade (Straße–Grab, Straße–Fels, Fels–Grab, von Norden),
+  Lage der gebrochenen Felskanten (sie sitzen an den Stufen des Geländemodells), Geröll, Büsche, Randsteine der Straße, die Flecken des
+  Bodens. Das Grab ist als in eine Felsbank gehauene Front mit gehauenem Rahmen gezeigt; Form der Bank frei.
+- **Ölbäume** (`oliven`): alte Bäume mit kurzem, geteiltem Stamm und breiter Krone – in Gethsemane (Standorte unverändert) und im Umkreis
+  von 270 m um Golgatha. Zahl und Standorte frei.
+- **Neustadt im Norden**: Der Streifen zwischen y = 376 und dem Nordbogen der Zweiten Mauer war bis zur 4. Runde leer (Lücke im Raster,
+  kein Befund). Jetzt dicht bebaut wie die übrige Neustadt. Bebauungsdichte dort nicht belegt.
+- **Zweite Mauer am Gennath-Tor** (`MAUER2_BAU`): Die Mauer setzt an der Ostflanke des Torbaus an (Bell. 5.146: sie begann „beim Tor
+  Gennath“); der genaue Anschluss ist unbekannt. Bis zur 4. Runde nur in k16.
+- **Gassen Kaiphas–Prätorium und Prätorium–Gennath-Tor** (`gassen_szenen`): im Modell freigehalten (vorher nur in k13/k16). Verlauf frei.
+- **Schranke (Soreg)**: 0,9 m breit gezeichnet (vorher 0,4 m), damit sie aus der Höhe nicht flimmert; die Breite ist nicht überliefert
+  (Höhe 3 Ellen nach Bell. 5.193; im Modell 0,9 m – unverändert).
+- **Wegbänder**: liegen im Nahbereich 0,10 m über dem Gelände (vorher 0,35 m); rein zeichnerisch.
+- **Figuren** (k_gemein): Bartfarben gemischt (Braun-, Grautöne, Schwarz selten) – frei. `geisselfigur`: nackter Oberkörper, Lendentuch,
+  Striemen als dunkelrote Streifen (stilisiert); dass Verurteilte zur Geißelung entkleidet wurden, ist belegt, Aussehen frei.
+  `soldat_figur(fern=True)`: Helmbusch quer, roter Mantel, großer heller Schild – Zeichen für die Lesbarkeit aus der Höhe, nicht die
+  belegte Ausrüstung der Hilfstruppen in Judäa (die ist im Einzelnen unbekannt).
