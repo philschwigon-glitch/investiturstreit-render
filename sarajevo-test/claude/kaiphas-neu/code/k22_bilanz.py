@@ -175,9 +175,9 @@ def _rom():
     g = Geo(); r = np.random.default_rng(7); sand = (0.66, 0.58, 0.44); stein = (0.82, 0.78, 0.70)
     g.quads([[(-300, -400, 0), (300, -400, 0), (300, 400, 0), (-300, 400, 0)]], sand)
     g.box((11.0, -150.0, 0.0), (15.0, 150.0, 1.5), stein); g.box((10.8, -150.0, 1.5), (15.2, 150.0, 1.72), tuple(c * 0.92 for c in stein))            # spina
-    g.revolve([(1.9, 1.72), (1.9, 3.4), (1.25, 3.4), (0.92, 24.0), (0.0, 25.6)], 4, (0.72, 0.52, 0.44), center=(13.0, -4.2, 0), smooth=False)         # Obelisk (roter Granit)
-    for y in (-34.0, -24.0, 9.0, 19.0, 32.0): innen.put(g, innen.saeule(4.2, 0.36), 13.0, y, 1.72)
-    for k in range(3): g.revolve([(1.0, 1.72), (0.75, 4.6), (0.0, 6.4)], 12, (0.86, 0.74, 0.48), center=(12.0 + 1.0 * k, 48.0 + 2.3 * (k % 2), 0), smooth=False)   # Wendemarken
+    g.revolve([(2.3, 1.72), (2.3, 4.6), (1.42, 4.6), (0.98, 28.2), (0.0, 29.9)], 4, (0.72, 0.52, 0.44), center=(13.0, 110.0, 0), smooth=False)         # Obelisk (roter Granit)
+    for y in (-34.0, -24.0, 22.0, 52.0, 84.0, 132.0): innen.put(g, innen.saeule(4.2, 0.36), 13.0, y, 1.72)
+    for k in range(3): g.revolve([(1.0, 1.72), (0.75, 4.6), (0.0, 6.4)], 12, (0.86, 0.74, 0.48), center=(12.0 + 1.0 * k, 146.0 + 2.3 * (k % 2), 0), smooth=False)   # Wendemarken
     for i in range(6): g.box((46.0 + 2.2 * i, -260.0, 0.0), (48.2 + 2.2 * i, 260.0, 1.4 + 0.8 * i), tuple(c * (0.90 - 0.012 * i) for c in stein))    # Sitzstufen gegenueber
     g.box((59.2, -260.0, 0.0), (60.4, 260.0, 7.4), tuple(c * 0.74 for c in stein))
     for (x, y, rx_, ry_, rz_, c) in ((230, 40, 150, 330, 24, (0.46, 0.50, 0.33)), (260, -260, 140, 240, 33, (0.42, 0.47, 0.32))):                     # der Huegel dahinter
@@ -186,11 +186,12 @@ def _rom():
         x = r.uniform(120, 190); y = r.uniform(-260, 260); z = 9.0 + 0.12 * (x - 120) + r.uniform(-2, 2); h = r.uniform(11, 16)
         innen.limb(g, (x, y, z - 4), (x, y, z + h), 0.7, 0.45, (0.36, 0.26, 0.20), 6); innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.20, 0.33, 0.20), 0.0, 10, 6), innen.tr(x, y, z + h) @ innen.sc(7.5, 7.5, 2.6))
     holz = (0.30, 0.21, 0.14)
-    g.box((0.0, -0.10, 0.0), (0.20, 0.10, 3.15), holz); g.box((-0.09, -1.05, 1.02), (0.0, 1.05, 1.22), tuple(c * 1.1 for c in holz))                 # Pfahl, Querbalken unten
-    for k in range(3): innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c * 0.95 for c in sand), 0.0, 8, 5), innen.tr(0.1 + 0.3 * math.cos(2.1 * k), 0.3 * math.sin(2.1 * k), 0.0) @ innen.sc(0.34, 0.30, 0.16))
+    k_ = Geo(); k_.box((0.0, -0.10, 0.0), (0.20, 0.10, 3.15), holz); k_.box((-0.09, -1.05, 1.02), (0.0, 1.05, 1.22), tuple(c * 1.1 for c in holz))                 # Pfahl, Querbalken unten
+    for k in range(3): innen.add(k_, Geo().sphere((0, 0, 0), 1.0, tuple(c * 0.95 for c in sand), 0.0, 8, 5), innen.tr(0.1 + 0.3 * math.cos(2.1 * k), 0.3 * math.sin(2.1 * k), 0.0) @ innen.sc(0.34, 0.30, 0.16))
     f = KG.geisselfigur(reach=((0.03, 0.74, 1.40), (0.03, -0.74, 1.40)), bart=(0.62, 0.60, 0.57), haar=(0.60, 0.58, 0.55))                           # alter Mann, Arme zur Seite
-    innen.add(g, f, innen.tr(-0.20, 0.0, 2.52) @ innen.rz(math.pi) @ innen.rx(math.pi))                                                             # kopfunter, Gesicht zur Kamera, Ruecken am Pfahl
-    for z in (2.38, 2.30): innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.54, 0.40), 0.0, 10, 6), innen.tr(-0.07, 0.0, z) @ innen.sc(0.20, 0.16, 0.035))   # Strick um die Knoechel
+    innen.add(k_, f, innen.tr(-0.20, 0.0, 2.52) @ innen.rz(math.pi) @ innen.rx(math.pi))                                                             # kopfunter, Gesicht zur Kamera, Ruecken am Pfahl
+    for z in (2.38, 2.30): innen.add(k_, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.54, 0.40), 0.0, 10, 6), innen.tr(-0.07, 0.0, z) @ innen.sc(0.20, 0.16, 0.035))   # Strick um die Knoechel
+    innen.add(g, k_, innen.rz(math.radians(76.0)))                                                                                                  # das Kreuz steht der Kamera zugewandt
     for (x, y, a) in ((-1.9, 3.3, -1.1), (0.6, -3.7, 1.75), (3.6, 4.4, -2.3)): innen.put(g, KG.soldat_figur(), x, y, 0.0, a)
     return g
 
@@ -205,8 +206,6 @@ class Garten:
     def __init__(self, R):
         self.R = R; g = Geo(); r = np.random.default_rng(12); gras = np.array([0.36, 0.52, 0.26])
         g.quads([[(-400, -400, 0), (400, -400, 0), (400, 400, 0), (-400, 400, 0)]], tuple(gras))
-        for i in range(70):                                                                               # Rasen: flache Flecken, leicht verschieden gruen
-            x, y = r.uniform(-26, 22), r.uniform(-24, 24); c = gras * r.uniform(0.95, 1.06); innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 10, 4), innen.tr(x, y, -0.02) @ innen.sc(r.uniform(1.2, 3.2), r.uniform(1.2, 3.2), 0.05))
         holz = (0.52, 0.38, 0.26); dk = (0.20, 0.21, 0.23)
         for k in range(4): innen.rbox(g, (-0.30 + 0.135 * k, -0.95, 0.415), (-0.185 + 0.135 * k, 0.95, 0.455), holz, 0.008)                      # Bank: Sitzlatten
         for k in range(3): innen.rbox(g, (-0.395 - 0.03 * k, -0.95, 0.56 + 0.15 * k), (-0.36 - 0.03 * k, 0.95, 0.68 + 0.15 * k), holz, 0.008)    # Lehne
@@ -339,7 +338,7 @@ class Szene:
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
     def lupe_rom(self, ta):
-        u = ramp(ta, *T_HIN); lc = drei.Cam((0.6, 0.4, 3.0), 19.5 - 1.5 * u, 76.0 + 2.5 * u, 2.5, 32.0)       # mittlere Distanz, Blick nach Osten auf die spina
+        u = ramp(ta, *T_HIN); lc = drei.Cam((1.2, 1.6, 4.0), 20.5 - 1.5 * u, 13.0 + 2.0 * u, -6.0, 34.0)      # mittlere Distanz, Blick schraeg die spina entlang: der Obelisk steht ganz im Bild
         env = dict(sunDir=(-0.50, -0.62, 0.60), sunCol=(0.28, 0.24, 0.20), skyCol=(0.52, 0.56, 0.66), gndCol=(0.34, 0.30, 0.24), stars=0.0, fogCol=(0.90, 0.84, 0.76), zenith=(0.40, 0.56, 0.82))
         a = _aussen(self.R, lc, [self.m_rom], (-52.0, -64.0, 50.0), (1.0, 0.86, 0.68), env, fog=0.0011); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())

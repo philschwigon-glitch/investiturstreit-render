@@ -123,6 +123,9 @@ class Szene:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
         KG.licht_misch = misch
+        orig_h = KG.himmel
+        def himmel_(R_, cam_, staerke=1.0): orig_h(R_, cam_, staerke * (self.zs_vis if self.zs_w > 0 else 1.0))     # Zeitraffer: Scheibe und Schein verblassen weich, bevor sie hinter dem Oelberg verschwinden
+        KG.himmel = himmel_; self.zs_vis = 1.0
         # Anschluss an k01: roter Ring auf den Hallendaechern, rote Marken ueber den Soldaten
         B = 30 * ELLE; HS = 25 * ELLE; rg = []
         for a_, b_ in [(NO, NW), (NW, SW), (SO, NO)]:
@@ -599,7 +602,7 @@ class Szene:
     ZT0, ZT1, ZN, ZP0 = 85.5, 90.9, 4, 8.0 / 37.0 * 0.6                        # Zeitraffer: Beginn, Ende, Zahl der Tage, Anfangsphase (Sonne 25 Grad hoch)
     def zlauf(self, ta):
         """Fortschritt 0..1 des Zeitraffers: weich an- und auslaufend (Trapez: je 18 % der Zeit beschleunigen/bremsen)."""
-        u = ramp(ta, self.ZT0, self.ZT1); k = 0.18
+        u = min(1.0, max(0.0, (ta - self.ZT0) / (self.ZT1 - self.ZT0))); k = 0.18
         v = u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k); return v / (1 - k)
     def sonne(self, ta):
         """Zeitraffer RUECKWAERTS (85,5–90,9): VIER Tage. Blick nach Osten: die Morgensonne SINKT hinter den Oelberg (rueckwaerts laufender
@@ -609,6 +612,7 @@ class Szene:
         p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = q / 0.6
         el = 33.0 - 37.0 * d if q < 0.66 else 75.0 - 42.0 * (q - 0.66) / 0.34                         # nach dem Untergang kommt die naechste Sonne von weit oben (ihr Schein tritt weich ins Bild)
         self.zs_show = (SON01[0] + 6.0 * (min(d, 1.1) - self.ZP0 / 0.6) * (el < 34.0), el)
+        self.zs_vis = float(np.clip((el - 0.5) / 9.0, 0, 1)) ** 0.8
         self.zs_n = 0.5 - 0.5 * math.cos(2 * math.pi * (p - self.ZP0)); self.zs_dim = 1.0 - 0.24 * self.zs_n
         return 1.0
 

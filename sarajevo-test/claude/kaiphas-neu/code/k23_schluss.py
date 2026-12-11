@@ -35,7 +35,7 @@ SONNE0 = (252.0, 9.0)
 NMAX = 0.60                                                  # Nacht wie k07: 0,6 zwischen Tag und Vollmond, kuehl getoent – das Modell bleibt lesbar
 T_KARTE = (1739.0, 1748.7)                                   # Landkarte unter den beiden Lupen
 T_AB = 1773.7                                                # Abblende 1773,7–1776,2
-JW = (385.0, 140.5)                                          # der Eine im Hain: auf dem freien Platz hinter dem Eingang (Joh 18,4: er geht ihnen entgegen) – 38 m westlich der Stelle aus k10
+JW = (377.6, 138.8)                                          # der Eine im Hain: IM EINGANG des Hains (Joh 18,4: er geht ihnen entgegen) – 45 m westlich der Stelle aus k10; von dort ist der Blick ins Tal frei
 WARM = (1.0, 0.62, 0.25)
 PF = lambda **kw: KG.gewandfigur(1.72, (0.44, 0.50, 0.62), bart=(0.24, 0.19, 0.15), mantel=(0.28, 0.36, 0.56), sandalen=(0.30, 0.2, 0.13), **kw)   # Petrus wie k12
 
@@ -97,7 +97,7 @@ class Szene:
         self.m_jesus = R.mesh(KG.jesus_figur(turn=0.0, nod=0.06, reach=(None, (0.50, -0.20, 1.02))))                 # steht am Feuer, die Rechte offen zu ihm hin
         self.m_petrus = [R.mesh(PF(nod=n_)) for n_ in np.linspace(0.42, 0.02, 7)]                                    # Kopf gesenkt -> er sieht auf (in Stufen)
         self.m_jhain = R.mesh(KG.jesus_figur()); self.traeger = KG.Geher(Wt, _traeger, n=10)                         # im Hain: er steht; die Fackeltraeger gehen
-        self.karte = Wt.karte; self._kb = None
+        self.karte = Wt.karte; self._kb = None; self._lh = 1.0
 
     # ---------------------------------------------------------------------------------------------------
     def sonne(self, ta):
@@ -140,18 +140,19 @@ class Szene:
 
     def sichtbild(self, ta, t, Q, kopf, kw):
         """Lupe AUS SEINER SICHT: ueber seine Schulter aus dem Hain auf die naeher kommende Fackelkette (dieselben Orte wie im Hauptbild)."""
-        R = self.R; w_ = math.radians(238.0); d = np.array([math.sin(w_), math.cos(w_)])          # Blick fest nach Westsuedwest: Kidrontal, dahinter die Ostmauer des Tempels (kein Mitschwenken)
-        q = np.array([-d[1], d[0]])
-        auge = np.array([JW[0] - 3.6 * d[0] + 0.9 * q[0], JW[1] - 3.6 * d[1] + 0.9 * q[1], self.jb + 2.25]); ziel = np.array([JW[0] + 9.0 * d[0] + 0.5 * q[0], JW[1] + 9.0 * d[1] + 0.5 * q[1], self.jb + 1.45])
-        v = ziel - auge; lc = drei.Cam(tuple(ziel), float(np.linalg.norm(v)), math.degrees(math.atan2(v[0], v[1])), math.degrees(math.atan2(-v[2], math.hypot(v[0], v[1]))), 47.0)
+        R = self.R; w_ = math.radians(233.0); d = np.array([math.sin(w_), math.cos(w_)]); q = np.array([-d[1], d[0]])   # Blick fest nach Westsuedwest: der Weg im Kidrontal, dahinter die Ostmauer des Tempels
+        auge = np.array([JW[0] - 5.5 * d[0] + 1.1 * q[0], JW[1] - 5.5 * d[1] + 1.1 * q[1], self.jb + 2.5]); ziel = np.array([JW[0] + 30.0 * d[0] + 1.5 * q[0], JW[1] + 30.0 * d[1] + 1.5 * q[1], self.jb + 1.3])
+        v = ziel - auge; lc = drei.Cam(tuple(ziel), float(np.linalg.norm(v)), math.degrees(math.atan2(v[0], v[1])), math.degrees(math.atan2(-v[2], math.hypot(v[0], v[1]))), 35.0)
         def extra(hell):
-            hell(1.7); R.draw(self.m_jhain, M=innen.place(JW[0], JW[1], self.jb, math.atan2(d[1], d[0])))
-            hell(3.6)
+            hell(1.5); R.draw(self.m_jhain, M=innen.place(JW[0], JW[1], self.jb, math.atan2(d[1], d[0])))
+            hell(2.6)
             for (x, y, z, ang, s, fl) in Q: self.traeger.draw(x, y, z, ang, strecke=s)
             hell(1.0)
             if len(Q):
                 c, s_ = np.cos(Q[:, 3]), np.sin(Q[:, 3]); P = np.stack([Q[:, 0] + 0.33 * c + 0.26 * s_, Q[:, 1] + 0.33 * s_ - 0.26 * c, Q[:, 2] + 2.06], 1); self.p_mk.draw(P, 0.85 * Q[:, 5], WARM, emis=2.8)
-        return self.W.lupenbild(lc, t + T_K22, extra=extra, **kw)
+        self._lh = 2.3                                                                                # die Lupe ist heller als das Hauptbild (Mondlicht)
+        try: return self.W.lupenbild(lc, t + T_K22, extra=extra, **kw)
+        finally: self._lh = 1.0
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; b = ease(ramp(ta, *T_STADT))
@@ -178,6 +179,8 @@ class Szene:
                 if um: R_.env["sunCol"] = tuple(c * (1.0 + 0.7 * ease(ramp(ta, 1764.4, 1771.0))) for c in R_.env["sunCol"])
                 R_.env["sunDir"] = b_["sunDir"] if um else a_["sunDir"]; R_.env["stars"] = max(a_["stars"], ws)
                 hm["nacht"] = max(hm["nacht"], 0.85 * ws); R_.himmel = hm
+                if self._lh != 1.0:
+                    for k_ in ("sunCol", "skyCol", "gndCol"): R_.env[k_] = tuple(c * self._lh for c in R_.env[k_])
         kw = dict(leer=1.0, volk=False, wege=0.0, kaiphas=False, sonne=son, himmel_=True, fog=0.00016 - 0.00008 * ramp(ta, 1728.0, 1740.0))   # Abend: Hof und Wege sind leer
         Q = None
         if ta >= 1744.0: Q, kopf = self.fackeln(ta)
@@ -221,20 +224,19 @@ class Szene:
             self.schrift(o, 470, "DENIED  3×", "Mark 14:66–72", TEXT, aH * ramp(ta, 1737.7, 1738.2))
         if LU is not None:                                                                              # rechts: das zweite Feuer am See – gleiche Bildsprache
             KG.lupe(o, LU, (1450, 440), 250, Sx, col=BL, ein=aU)
-            a3 = aU * ramp(ta, 1745.9, 1746.3); x0, x1 = self.schrift(o, 1450, "“DO YOU LOVE ME?”  3×", "John 21:15–17", BL, a3, nur_platte=True)
-            o.text((x0, 734), "“DO YOU LOVE ME?”", "Inter-Bold.otf", 34, BL, a3 * ramp(ta, 1747.4, 1747.8), "l", 1.5, shadow=False); o.text((x1, 734), "3×", "Inter-Bold.otf", 34, BL, a3, "r", 1.5, shadow=False)
+            self.schrift(o, 1450, "“DO YOU LOVE ME?”  3×", "John 21:15–17", BL, aU * ramp(ta, 1747.0, 1747.5))   # die ganze Tafel auf einmal, zum Wort "do you love me" 1747,5
         if ta >= T_KARTE[1] - 0.2:
             KG.schild(o, (self.jw[0], self.jw[1], self.jw[2] + 10), "THE OLIVE GROVE", pulse(ta, 1749.6, 1753.2, 0.5, 0.5), dx=-150, dy=-130, size=28, fill=BL, dot=False)
             KG.schild(o, self.wueste, "THE DESERT", pulse(ta, 1753.4, 1758.6, 0.4, 0.7), dx=-70, dy=100, size=28, sub="the road east")
             if LS is not None:
-                an = cam.px(self.jw); KG.lupe(o, LS, (1500, 300), 235, None if an is None else an[:2], col=BL, ein=aS)
+                an = cam.px(self.jw); KG.lupe(o, LS, (1480, 360), 300, None if an is None else an[:2], col=BL, ein=aS)
             KG.quelle(o, "JOHN 18:1–4  ·  MARK 14:42", pulse(ta, 1757.0, 1766.0, 0.5, 0.6))
         fade = 1.0 - ease(ramp(ta, T_AB, 1776.15))
         B = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=fade)                    # am Ende die einzige Abblende des Videos
         if A is None: return B
         return (A.astype(np.float32) * (1 - b) + B.astype(np.float32) * b + 0.5).astype(np.uint8)
 
-    def schrift(self, o, mx, titel, stelle, col, a, nur_platte=False):
+    def schrift(self, o, mx, titel, stelle, col, a, nur_platte=False):  # nur_platte: unbenutzt
         """Tafel unter einer Lupe: eine grosse Zeile, darunter klein die Stelle. -> (x links, x rechts) des Textes"""
         w = drei.font("Inter-Bold.otf", 34).getlength(titel) / drei.QS + 1.5 * (len(titel) - 1); x0, x1 = mx - w / 2, mx + w / 2
         if a > 0:

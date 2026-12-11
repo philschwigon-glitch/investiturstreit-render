@@ -196,7 +196,7 @@ class Szene:
         return m
 
     def zeichne_grab(self, ta, hell, f=1.0, cam=None):
-        R = self.R; zg = self.zg; auf = ta >= 1469.5                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
+        R = self.R; zg = self.zg; auf = ta >= 1469.0                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
         hell(1.0 * f); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
         marken = []
         for (art, i, x, y, w, s) in self.frauen(ta):
@@ -299,19 +299,18 @@ class Szene:
         k0 = (self.TG[0], self.TG[1], zg + 2.0, 70.0, 250.0, 24.0, 36.0); self.K_19_20 = k0
         def g(t, p, hz, d, az, el, fov=36): return (t, (float(p[0]), float(p[1]), float(G.h(p[0], p[1])) + hz, d, az, el, fov))
         fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
-        KS = stadt.KAIPHAS_SAAL; zK = float(G.h(KS[0], KS[1])); azH = azK + 64 + math.degrees(_wickel(math.radians(200.0 - azK - 64))); azH2 = azK + 52 + math.degrees(_wickel(math.radians(200.0 - azK - 52)))
+        KS = stadt.KAIPHAS_SAAL; zK = float(G.h(KS[0], KS[1])); azH = azK + 64 + math.degrees(_wickel(math.radians(200.0 - azK - 64))); azH2 = azK + 50 + math.degrees(_wickel(math.radians(200.0 - azK - 50))); azD = 185.0 + 0.6 * math.degrees(_wickel(math.radians(azK - 185.0))); azK = 185.0 + math.degrees(_wickel(math.radians(azK - 185.0)))
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
         # 5. Runde: wenige, lange Einstellungen. (1) die Frauen kommen · (2) am Grab, die Kamera steht fast (1474,6–1477,6) · (3) EIN Zurueckfahren auf
         # den Garten (Ring) · (4) weiter hinaus ueber die Stadt (Brief) · (5) EINE Fahrt hinunter zu Kaiphas · (6) hinueber zu Petrus, langsamer Bogen,
         # die Festnahme im selben Bild bis 1523,3 · (7) ruhig hinueber zum Haus des Hohepriesters, Ankunft 1528,3
-        self.keys1 = [(A0, k0), (1465.6, k0), g(1470.2, T2.P(2.8, -5.5), 1.2, 25.0, 240, 15.0), g(1474.6, T2.P(1.5, -0.8), 1.0, 12.5, 240, 13.0), g(1477.6, T2.P(1.5, -0.9), 1.0, 12.0, 243, 12.5),
+        self.keys1 = [(A0, k0), g(1468.4, fp(1468.6), 1.2, 18.0, 240, 14.0), g(1471.0, fp(1471.2), 1.2, 16.5, 240, 13.0), g(1474.6, T2.P(1.5, -0.8), 1.0, 12.5, 240, 13.0), g(1477.6, T2.P(1.5, -0.9), 1.0, 12.0, 243, 12.5),
                       g(1482.2, self.TG, 1.0, 120.0, 215, 38), g(1490.0, self.TG, 1.0, 140.0, 204, 41),
-                      g(1497.0, (-520, -100), 0.0, 620.0, 192, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
-                      (1506.6, (*vor(30.0), HOF + 4.0, 230.0, (185.0 + azK) / 2 if abs(azK - 185.0) < 180 else azK, 30.0, 36.0)),
-                      (1509.2, (*vor(14.0), HOF + 3.6, 30.0, azK, 15.0, 36.0)), (1510.8, (*vor(15.0), HOF + 3.5, 32.0, azK + 3, 15.5, 36.0)),
-                      (1514.2, (PA[0], PA[1], HOF + 1.6, 30.0, azK + 35, 16.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.5, 23.0, azK + 52, 16.0, 36.0)),
-                      (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 52 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
-        self.kL1 = (*vor(12.0), HOF + 4.2, 23.0, azK, 14.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 95.0, azK + 6, 27.0, 36.0)
+                      g(1497.0, self.TG, 0.0, 560.0, 192, 47), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
+                      (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(22.0), HOF + 3.0, 62.0, azK, 30.0, 36.0)), (1511.0, (*vor(22.0), HOF + 3.0, 60.0, azK + 2, 30.0, 36.0)),
+                      (1514.4, (PA[0], PA[1], HOF + 1.4, 28.0, azK + 35, 26.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.4, 26.0, azK + 50, 26.0, 36.0)),
+                      (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 50 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
+        self.kL1 = (*vor(22.0), HOF + 3.0, 60.0, azK, 30.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 110.0, azK + 5, 30.0, 36.0)
         self.keys2 = [(1546.5, self.kL1), (1548.4, self.kL1), (1551.2, self.kL2)]
 
     def kamera(self, ta):
@@ -481,7 +480,7 @@ class Szene:
         ta = A0 + t; R = self.R
         ai = ramp(ta, *T_REIN) * (1.0 - ramp(ta, *T_RAUS)); ai = float(np.clip((ta - T_REIN[0]) / (T_REIN[1] - T_REIN[0]), 0, 1)) * (1.0 - float(np.clip((ta - T_RAUS[0]) / (T_RAUS[1] - T_RAUS[0]), 0, 1))); ai = ai * ai * (3 - 2 * ai)
         aK = pulse(ta, 1475.3, 1478.3, 0.5, 0.5); LK = self.kammerbild(ta) if aK > 0 else None
-        aS = pulse(ta, 1468.2, 1473.4, 0.5, 0.5); LS = None
+        aS = 0.0; LS = None                                                                       # 5. Runde: Lupe 'SUNRISE' entfaellt (lag ueber dem Schild der Frauen; das Licht zeigt es)
         if aS > 0:                                                                                    # ruhiger Blick nach Osten: die Sonne geht ueber dem Oelberg auf
             LS = self.W.lupenbild(drei.Cam((500.0, 0.0, 95.0), 1500.0, 97.0, 3.0, 30.0), t, sonne=sonne(ta), wege=False, kaiphas=False)
         arr_i = cam_i = None
