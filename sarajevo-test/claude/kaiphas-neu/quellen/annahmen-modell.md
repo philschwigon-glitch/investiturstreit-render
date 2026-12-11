@@ -148,3 +148,14 @@ Alles in diesem Abschnitt ist ANGENOMMEN, soweit nicht anders vermerkt (code/sta
 - k21: Lager und Belagerungsring des Titus schematisch (Josephus, Bell. 5,502 ff.); Modell zeigt den Stand um 30 ohne Dritte Mauer.
 - k22: Petrus' Tod kopfunter in Rom = frühe Überlieferung (1 Clem 5; Petrusakten 37; Origenes bei Eusebius 3,1), Ort/Kulisse angenommen; Garten von heute frei gestaltet.
 - k23: Fackelzug etwa vierfach zeitgerafft; Jesus steht am Eingang des Hains (Joh 18,4).
+
+## Annahmen der Szenen, 6. Runde
+
+- **k05, Blut am Altar:** Priester in einer Reihe reichen die Schale weiter, der vorderste gießt sie an den Sockel des Altars (Mischna Pesachim 5,6). Seite (Ost), Zahl der Priester im Bild und Form der Schale sind angenommen.
+- **k05, Hohepriester mit Schale** (Versöhnungstag-Bild): goldene Schale, Form angenommen.
+- **k06, Tempelreinigung:** Tische, Hocker, Taubenkäfige, Geißel aus Stricken nach Mk 11,15 f. und Joh 2,14 f.; Zahl der Händler, Kunden, Tiere und alle Einzelhandlungen sind angenommen.
+- **k09, Lagerung:** Liegen zu Tisch belegt (Mk 14,18; Joh 13,23; Mischna Pesachim 10,1); Haltung und Abstände angenommen.
+- **k10, Gethsemane:** Abstände (Drei ~7,5 m von den Acht, Jesus ~16 m weiter) sind angenommen; Lk 22,41 nennt nur „einen Steinwurf“.
+- **k15/k16, Gewand:** Nach Mk 15,20 trägt er wieder die eigenen Kleider; Blutflecken, eingerissene Schulter sind Darstellung, nicht überliefert.
+- **k21, Revolte 66 und Belagerung 70:** Brandorte, Wege der Aufständischen und der Kolonnen sowie die Einbruchstelle sind schematisch; belegt sind nur Aufstand, vier Legionen unter Titus und der Brand des Tempels (Josephus, Jüdischer Krieg 2 und 5–6). Jahre sind auf Sekunden gerafft.
+- **k22, Ölberg (Apg 1,4–12):** Der genaue Ort ist nicht überliefert; gezeigt wird eine freie Stelle nahe der Kuppe, die Elf im Kreis.

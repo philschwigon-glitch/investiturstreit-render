@@ -120,3 +120,15 @@ Arbeitsliste: `quellen/rueckmeldung-5.md`. Alles nur an Standbildern und Bild-zu
 - **Abhängigkeiten zwischen Szenen (neu):** k02 importiert `K_01_02`/`SONNE_01_02` aus k01 und `lagerfigur` aus k09; k04–k06 nutzen `Marktvolk` aus k03; k07 zeichnet bis 592,0 mit Kamera/Uhr von k08; k08 kennt `K9_CAM`, `K9_SONNE`; k16 lädt k15 (`K15.jesus(flecken=True, kranz=True)`); k17 stellt `aufstellung`, `soldat`, `kreuz_M`, `strasse`, `m_fels` für k18/k19; k18 lädt k19 (Schlussbild); k21 nutzt k04 (Einzug, See-Umriss `SEE`) und k15 (Pilatus-Rückblende); k22 beginnt auf der k21-Schlusskarte; k23 importiert `k22_bilanz` (Garten, Grenze 1716,5 liegt mitten in der Gartenfahrt).
 - **Bekannte Schwächen:** Posenwechsel in Stufen (Setzen, Knien, Kopfheben); k13 Fahrt 1012–1014 s und k18 Fahrt 1345–1354 s schnell; k16-Anfang Kamera noch in Bewegung; k21 Zoom in den Einzug sehr schnell; k23 Fackelkette etwa vierfach gerafft, Jesus dort am Haineingang (45 m von der k10-Stelle); k10 baut den Hain selbst (weicht leicht vom Stadtmodell in k09/k11 ab); Golgatha-Boden nah grob gefleckt; ferne Mengen bleiben Klötze.
 - **Speicher:** k05, k20, k21 brauchen viel RAM (≥ 6 GB je Prozess); auf Vast Maschinen mit ≥ 48 GB wählen.
+
+## Stand 11.12. (6. Runde: Rückmeldung des Nutzers + neun eigene Punkte)
+
+Arbeitsliste: `quellen/rueckmeldung-6.md`. Alles nur an Standbildern und Bild-zu-Bild-Messungen geprüft.
+
+- **Basis:** `stadt.menschen()`/`mensch_form()` – ferne Mengen als Menschenform (60 Dreiecke) statt Klötze; `stadt.felsen()`; Golgatha-Boden an Eckpunkten gefärbt; Pflasterfelder ohne Ritzen.
+  `k_gemein`: `Welt.bild(ruhe=1.0)` (Menge wiegt sich; `ruhe=0` stellt ab), `ruhe_M`, `pose_misch`, `PosenFolge`, `netz_misch` (stufenlose Posen).
+- **Flimmern an Wänden (k14/k15):** Ursache war die wandernde Sonne (Schattenkarte springt in 0,1°-Schritten). Regel: Sonne steht still, solange das Modell nah zu sehen ist; sie wandert nur unter Karten oder in weiten Flügen. k10 mittelt 724–742,4 s drei Teilbilder je Bild (Bewegungsunschärfe).
+- **Neue Abhängigkeiten:** k02 braucht k01 zwingend (`cam_01_02`, `licht_01_02`; der Schwenk 83,9–87,0 s läuft über die Grenze – Bildschritt dort ~17 % ist normal). k16 liest `OHNE_GEWAND` aus k15 (Schalter/Umgebungsvariable: nackter Oberkörper statt eingerissenem Gewand).
+- **Szenen:** k06 Tempelreinigung mit naher Hauptkamera (29 Figuren je Bild neu gebaut, keine Lupe); k21 Revolte 66 und Legionen 70 im Modell; k22 Ölberg-Szene (Apg 1,8) vor der Weltkarte; Fristzähler in k06, k13, k15/k16.
+- **Speicher:** k05 ~6 GB, k06 ~5,5 GB, k10 mehr als bisher; Menge 3,5 Mio. Eckpunkte.
+- **Bekannte Schwächen:** Legionen in k21 als schematische rote Bänder und sehr schnell; Blutflecken am Gewand wie aufgesetzte Scheiben; Rocksaum bei Fersensitz; Schattenkanten an Säulen grob gestuft; Exemplar-Figuren blicken alle gleich; k17-Arbeiter wechseln hart zwischen Stehen und Knien.
