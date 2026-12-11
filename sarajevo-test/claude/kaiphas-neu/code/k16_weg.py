@@ -46,6 +46,7 @@ BERN = (1.0, 0.72, 0.27); ROT = K15.ROT; HOLZ = K17.HOLZ
 _PM = ((stadt.PALAST_PLATZ[0] + stadt.PALAST_PLATZ[2]) / 2, (stadt.PALAST_PLATZ[1] + stadt.PALAST_PLATZ[3]) / 2)
 GOL = stadt.GOLGATHA
 V_ZUG = getattr(K15, "V_ZUG", 1.9)       # Tempo des Zugs auf der Terrasse (wie k15)
+T_K15 = 1223.95                          # bis hierher das Bild von k15 (Ende k15 = Anfang k16); der Wechsel liegt unter den Bildtafeln
 T_BILD0, T_BILD1 = 1223.5, 1227.0        # die Bildtafeln ("In paintings it's a long road up a mountain" 1223,0–1226,9)
 T_RAFF0, T_RAFF1 = 1225.2, 1233.2        # Zeitraffer 1: Platz – Gassen – vor das Tor
 T_HALT = 1239.6                          # "after the flogging he can't"
@@ -162,7 +163,7 @@ class Szene:
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.G = G = Wt.G                 # die Gassen und die Zweite Mauer stehen seit Runde 5 im Stadtmodell (kein lokaler Umbau mehr)
         self.zp = float(G.zplatz); self.zt = self.zp + 3.2; self.x1 = stadt.PALAST[2]; self.yT = stadt.PALAST_TERRASSE[1]
         welt_ = KG.Welt; KG.Welt = lambda: Wt                                        # k17 auf DERSELBEN Welt aufbauen (kein zweites Stadtmodell)
-        try: self.k17 = K17.Szene()
+        try: self.k17 = K17.Szene(); self.k15 = K15.Szene()                           # k15: sein Schlussbild steht am Anfang (bis die Bildtafeln decken)
         finally: KG.Welt = welt_
         self._route(); self._figuren(); self._kulisse(); self._kamera()
         self.p_b = KG.Punkte(Wt, 2); self.p_m = KG.Punkte(Wt, 8); self.p_v = KG.Punkte(Wt, 400, figur=True)
@@ -447,6 +448,7 @@ class Szene:
         return self.W.bild(cam, ta - K17.A0, sonne=sonne(ta), volk=False, kaiphas=False, wege=False, himmel_=True, **kw)
 
     def bild_haupt(self, cam, ta, t):
+        if ta < T_K15: return self.k15.bild_haupt(cam, ta, ta - K15.A0)                                           # Anschluss: bis die Bildtafeln decken, zeichnet k15 sein eigenes Schlussbild weiter
         R = self.R; hell = self.welt(cam, ta, t); self.figuren(ta, hell, 1.1, cam)
         g = np.clip(1.0 - (ta - A0 - self.volk_t[:140]) / 1.6, 0, 1)                                             # der Platz leert sich (weich)
         if g.max() > 0: self.p_v.draw(self.volk[:140], self.volk_g[:140] * g, self.volk_c[:140], emis=1.0)
@@ -491,7 +493,7 @@ class Szene:
         ab = pulse(ta, T_BILD0, T_BILD1, 0.35, 0.3)                                                                 # die Bildtafeln; darunter steigt die Kamera zur Karte
         if ab > 0:
             import blase
-            o.plate((-10, -10, drei.W + 10, drei.H + 10), 0.90 * ab, fill=(14, 12, 10), border=(14, 12, 10), radius=0)
+            o.plate((-10, -10, drei.W + 10, drei.H + 10), 0.95 * ab, fill=(14, 12, 10), border=(14, 12, 10), radius=0)
             for k, im in enumerate(self.tafeln):
                 ak = ab * ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 0.4); blase.einsetzen(o, im, 96 + 588 * k, 150 - 8 * ease(ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 1.2)), ak)
             o.text((960, 880), "OWN DRAWING  ·  IN THE MANNER OF LATE-MEDIEVAL PANEL PAINTINGS", "Inter-Medium.otf", 16, TEXT_DIM, 0.9 * ab, "m", 2.0)

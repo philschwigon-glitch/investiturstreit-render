@@ -350,7 +350,7 @@ class Szene:
         return KG.fahrt([(1275.6, K_16_17(G)), (1279.4, (GX, GY, z + 4, 64, 317, 28, 36)), (1283.4, (GX, GY, z + 5, 62, 288, 25, 36)), (1288.4, (GX, GY + 2, z + 5, 60, 226, 21, 36)),
                          (1294.6, (GX + 10, GY + 10, z + 4, 84, 208, 23, 36)), (1297.8, (GX + 22, GY + 16, z + 3, 92, 214, 25, 36)), (1301.8, (GX + 22, GY + 16, z + 3, 95, 216, 25, 36)),
                          (1307.4, (GX - 18, GY + 24, z + 2, 150, 152, 25, 36)), (1313.0, (GX - 22, GY + 28, z + 2, 158, 141, 26, 36)), (1323.4, (GX - 16, GY + 20, z + 2, 140, 136, 26, 36)),
-                         (1327.8, (GX - 2, GY + 8, z + 3, 96, 128, 25, 36)), (1336.0, (GX, GY, z + 3, 120, 112, 21, 36)), (1345.2, K_17_18(G))], ta)
+                         (1327.8, (GX - 2, GY + 8, z + 3, 96, 128, 25, 36)), (1336.0, (GX, GY, z + 3, 100, 112, 21, 36)), (1345.2, K_17_18(G))], ta)
 
     def sonne(self, ta):
         T_ = [k[0] for k in SONNE]; return float(np.interp(ta, T_, [k[1] for k in SONNE])), float(np.interp(ta, T_, [k[2] for k in SONNE]))
@@ -399,7 +399,7 @@ class Szene:
 
         o = Overlay(cam); zt = self.zt
         ka = pulse(ta, 1313.3, 1316.9, 0.45, 0.45)
-        if L is not None and aL0 > 0: KG.lupe(o, L, (1480, 560), 270, cam.px((*self.T.P(0.0, -2.0), self.zb + 0.4)), col=RED, titel="NINE O'CLOCK", unter="Mark 15:24–25", seite="l", ein=aL0)
+        if L is not None and aL0 > 0: KG.lupe(o, L, (1490, 470), 270, cam.px((*self.T.P(0.0, -2.0), self.zb + 0.4)), col=RED, titel="NINE O'CLOCK", unter="Mark 15:24–25", seite="u", ein=aL0)
         # ---- die Tafel in drei Sprachen 1280,3–1287,7 (Bild)
         at = pulse(ta, 1280.3, 1287.7, 0.5, 0.5)
         if at > 0:
@@ -411,7 +411,7 @@ class Szene:
             if q is not None: aq = at * ramp(ta, T_HOCH[1][1], T_HOCH[1][1] + 0.5); o.line([(q[0], q[1]), (x0, y0 + 165)], AMBER, 1.6, 0.7 * aq); o.dot((q[0], q[1]), 4.5, AMBER, aq)
         # ---- die drei 1288,1–1294,7: "two others" · "the word people used back then for rebels"
         if L is not None and aL3 > 0:
-            KG.lupe(o, L, (1470, 560), 285, cam.px((GX, GY, zt + 2.0)), col=TEXT, titel="LĒSTAI" if ta >= 1291.0 else "TWO OTHERS", unter="“bandits”  ·  rebels  ·  Mark 15:27" if ta >= 1291.0 else None, seite="l", ein=aL3)
+            KG.lupe(o, L, (1490, 475), 275, cam.px((GX, GY, zt + 2.0)), col=TEXT, titel="LĒSTAI" if ta >= 1291.0 else "TWO OTHERS", unter="“bandits”  ·  rebels  ·  Mark 15:27" if ta >= 1291.0 else None, seite="u", ein=aL3)
         # ---- die Vorbeigehenden 1295,6–1301,7
         if L is not None and aL1 > 0:
             KG.lupe(o, L, (1480, 600), 250, cam.px(self.sp_m[:2] + (self.sp_m[2] + 1.2,)), col=TEXT, titel="PASSERS-BY", seite="l", ein=aL1)
