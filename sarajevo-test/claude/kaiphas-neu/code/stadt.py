@@ -721,6 +721,15 @@ def palast(g, G):
     R.saeulen(g, [x1 + 3.2], yT + np.arange(-10, 10.1, 4.0), zt + 0.04, zt + 7.0, 0.45, MARMOR)
     R.kiste(g, x1 - 0.5, yT - 11.6, zt + 7.0, x1 + 4.3, yT + 11.6, zt + 7.9, M); R.kiste(g, x1 - 0.5, yT - 12.0, zt + 7.9, x1 + 4.7, yT + 12.0, zt + 8.3, M * 0.92)
     R.kiste(g, x1 - 0.2, yT - 2.2, zt + 0.04, x1 + 0.09, yT + 2.2, zt + 4.8, DK)                                    # Tor
+    # Torbau (7. Runde; ANNAHME): hinter dem Tor geht das Gebaeude weiter – ein Trakt verbindet die Umfassungsmauer mit dem Ostarm des
+    # Nordfluegels (vorher klaffte dort ein 9 m breiter Zwischenraum, 10 m tief unter der Schwelle des Tors). Seine Stirnseiten liegen IN
+    # der Mauer bzw. hinter der Attika des Fluegels (keine deckungsgleichen Flaechen); Oberkante unter den Marken der Szenen (zb + 17,5).
+    ta_, tb_ = x1 - 13.2, x1 - 1.3; hT = HM + 0.9
+    R.kiste(g, ta_, yT - 9.0, zb, tb_, yT + 9.0, zb + hT, M * 0.98); R.kiste(g, ta_ - 0.3, yT - 9.3, zb + hT, tb_ + 0.3, yT + 9.3, zb + hT + 0.35, M * 0.92)
+    R.kiste(g, ta_ + 0.5, yT - 8.5, zb + hT + 0.35, tb_ - 0.5, yT + 8.5, zb + hT + 0.42, PFLASTER * 0.96)
+    for yf in (yT - 9.0, yT + 9.0):
+        for zz in (zb + 4.2, zb + 10.2):
+            xx = np.array([x1 - 9.6, x1 - 6.4]); kisten(g, xx, np.full(2, yf), 0.55, 0.07, 0.0, zz, zz + 1.8, DK)
 
 def hausblock(g, G, x, y, hx, hy, dreh, h, ton, r, obergemach=0.0, tuer=0.6, bruestung=0.55, fenster=0.45):
     """Haeuser mit Flachdach, jedes auf einem eigenen Sockel: der Sockel reicht bis unter den tiefsten Punkt des Gelaendes unter dem Haus,

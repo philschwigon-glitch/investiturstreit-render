@@ -17,16 +17,33 @@ A0, A1 = 0.0, 85.3          # Zeiten aus der TONSPUR gemessen (Wortzeiten); das 
 # (KG.licht "morgen", Sonne az 84 / 25 Grad hoch), Sonnenscheibe an (himmel_=True), dk = vk = 1, Soldaten nicht mehr rot, kein Schild.
 # k02 beginnt genau so: W.bild(drei.Cam(K_01_02[:3], *K_01_02[3:]), t, himmel_=True) mit der Szenenzeit von k01 (85,3) fuer Menge und Rauch.
 AUGE_01_02 = (-330.0, -40.0, 170.0)
-K_01_02 = KG.blick(AUGE_01_02, 86.0, -14.0, 300.0, 36.0)
+K_01_02 = KG.blick(AUGE_01_02, 86.0, -8.0, 300.0, 36.0)       # (nur noch Bezugswert; die Kamera kommt aus cam_01_02)
 SONNE_01_02 = (84.0, 25.0)
 # Runde 6 (Nachbesserung): der Schwenk in den Himmel laeuft als EINE Kurve ueber die Szenengrenze (83,9 -> SW1, k02 zeichnet ihn zu Ende);
 # Kamera und Licht kommen fuer beide Szenen aus diesen zwei Funktionen. Spitze ca. 14 Grad/s.
 SW0, SW1, LI1 = 83.9, 87.0, 86.0
-def cam_01_02(ta):
-    """Schlusskamera von k01 (ab 74 s) bis zum Ende des Schwenks in k02 (SW1): dort genau K_01_02."""
+ZIEL_02 = (40.0, -18.0, 44.0, 436.0, 308.4, 36.2, 36.0)     # Vogelperspektive von Suedosten in k02 (dort erstes Schluesselbild der Fahrt)
+DR1 = 93.6                                                  # Ende der Drehung (in k02)
+EL_OBEN = -8.0                                              # so weit hebt sich der Blick (Horizont bleibt im unteren Bildteil, der Hof ist nicht im Bild)
+def _trapez(u, k):
+    u = min(1.0, max(0.0, u)); return (u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k)) / (1 - k)
+def cam_01_02(ta, ziel=None):
+    """Schlusskamera von k01 (ab 74 s) und – Runde 7 – die Drehung AN EINEM STUECK bis DR1 in k02 (kein Schnitt, keine Ueberblendung):
+    ab SW0 hebt sich der Blick (bis EL_OBEN) und dreht zugleich von Osten ueber Norden nach Nordwesten; das Auge umrundet den Tempel von
+    Westen ueber Sueden nach Suedosten. Ab SW1 senkt sich der Blick in den Hof; bei DR1 steht die Kamera genau auf `ziel` (k02 uebergibt seine
+    mitlaufende Fahrt; Vorgabe ZIEL_02 – bis 90,7 s dasselbe)."""
     e0 = np.array((-345.0, -52.0, 160.0)); w = ramp(ta, 74.0, SW1); ey = e0 + (np.array(AUGE_01_02) - e0) * w
     u = min(1.0, max(0.0, (ta - SW0) / (SW1 - SW0))); k = 0.25; v = (u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k)) / (1 - k)
-    kb = KG.blick(ey, 84.0 + 2.0 * w, 20.0 - 1.0 * ramp(ta, 74.0, SW0) + (-14.0 - 19.0) * v, 300.0, 36.0); return drei.Cam(kb[:3], *kb[3:])
+    az = 84.0 + 2.0 * w; el = 20.0 - 1.0 * ramp(ta, 74.0, SW0) + (EL_OBEN - 19.0) * v
+    if ta <= SW0: kb = KG.blick(ey, az, el, 300.0, 36.0); return drei.Cam(kb[:3], *kb[3:])
+    z = ziel if ziel is not None else drei.Cam(ZIEL_02[:3], *ZIEL_02[3:])
+    va = _trapez((ta - SW0) / (DR1 - SW0), 0.10); ve = _trapez((ta - SW1) / (DR1 - 0.1 - SW1), 0.25)
+    C = np.array((0.0, -40.0)); pb = ey[:2] - C; pz = z.eye[:2] - C; wb = math.atan2(pb[0], pb[1]); wz = math.atan2(pz[0], pz[1])
+    while wz > wb: wz -= 2 * math.pi
+    wi = wb + (wz - wb) * va; r = np.hypot(*pb) + (np.hypot(*pz) - np.hypot(*pb)) * va
+    au = (C[0] + r * math.sin(wi), C[1] + r * math.cos(wi), ey[2] + (z.eye[2] - ey[2]) * va)
+    kb = KG.blick(au, az + (z.az - 360.0 - az) * va, el + (z.el - el) * ve, math.exp(math.log(300.0) + (math.log(z.dist) - math.log(300.0)) * va), 36.0)
+    return drei.Cam(kb[:3], *kb[3:])
 def licht_01_02(ta):
     """(dk, vk, sold) am Schluss von k01 und in den ersten 0,7 s von k02: Welt dunkel, Volk dunkel, Soldaten rot – und weich zurueck ins Morgenlicht (83,95 -> LI1)."""
     aus = ramp(ta, 83.95, LI1); return 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus), 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus), ramp(ta, 79.9, 80.9) * (1 - aus)

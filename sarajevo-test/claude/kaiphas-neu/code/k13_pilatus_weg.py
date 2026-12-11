@@ -29,6 +29,7 @@ import innen
 import k_gemein as KG
 import k12_petrus as K12
 import k11_verhoer as K11
+from k15_urteil import torfluegel       # 7. Runde: das Tor hat Fluegel (dieselben wie k14/k15)
 
 A0, A1 = 971.0, 1048.4       # Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "the last blue dot …" 971,1 – "… between the two." 1048,0
 BERN = (1.0, 0.72, 0.27); GRUEN = (70, 190, 120)
@@ -246,6 +247,15 @@ class Szene:
         wd = ease(ramp(ta, 1042.0, 1042.7)) * (1.0 - ease(ramp(ta, 1044.9, 1045.6))); st = float(np.sum(np.abs(np.diff([glatt_s(PX_KEYS, t_, 0.30) for t_ in np.arange(1030.0, ta + 0.05, 0.1)])))) if ta > 1030.2 else 0.0
         return x, self.yT, self.zt + 0.04, math.pi * wd, st, abs(v) < 0.02, x > self.x1 - 1.2, 1039.2 < ta < 1042.0
 
+    def tor_auf(self, ta):
+        """Das Tor zur Terrasse, 0 zu .. 1 offen (7. Runde): zu, bis Pilatus herauskommt (Ebene des Tors rund 1034,3); die Fluegel schwingen 1032,0–1033,5 auf und
+        bleiben offen – der Gefangene wird 1037,2 hineingefuehrt; k14 beginnt mit offenem Tor und schliesst es 1050,4–1052,4."""
+        return ramp(ta, 1032.0, 1033.5)
+    def tor_zeichnen(self, u):
+        """wie k15.Szene.tor_zeichnen: zwei Fluegel vor der dunklen Torflaeche des Modells, sie schwingen nach aussen bis 86 Grad."""
+        x = self.x1 + 0.17; z = self.zt + 0.06; a = math.pi / 2 * (1.0 - 0.955 * ease(float(np.clip(u, 0, 1))))
+        self.R.draw(self.m_tor, M=innen.place(x, self.yT - 2.16, z, a)); self.R.draw(self.m_tor, M=innen.place(x, self.yT + 2.16, z, -a))
+
     # -------------------------------------------------------------------------------------------- was am Palast steht
     def _kulisse(self):
         R = self.R; x1 = self.x1; yT = self.yT; zt = self.zt + 0.04; zp = self.zp + 0.03; g = Geo()
@@ -257,6 +267,7 @@ class Szene:
             innen.limb(g, (bx - 0.26, by + sg * 0.27, zt + 0.26), (bx + 0.26, by + sg * 0.27, zt + 0.74), 0.028, 0.028, br, 8); innen.limb(g, (bx + 0.26, by + sg * 0.27, zt + 0.26), (bx - 0.26, by + sg * 0.27, zt + 0.74), 0.028, 0.028, br, 8)
         innen.rbox(g, (bx - 0.28, by - 0.30, zt + 0.72), (bx + 0.28, by + 0.30, zt + 0.80), (0.50, 0.12, 0.34), 0.02)
         self.m_kul = R.mesh(g); self.bema = (bx, by, zt + 1.4)
+        self.m_tor = R.mesh(torfluegel(2.14, 4.62))
         P = [(x1 + 0.6, self.yL0, zp + 0.06), (self.XL, self.yL0, zp + 0.06), (self.XL, self.yL1, zp + 0.06), (x1 + 0.6, self.yL1, zp + 0.06)]
         self.l_lin = R.lines(np.array(KG.weg(np.array(P), 0.5)[0]))
         self.l_hin = R.lines(np.array([(x1 + 0.3, yT, zt + 0.07), (x1 + 8.2, yT, zt + 0.07)]))
@@ -302,7 +313,7 @@ class Szene:
         if da:
             if zeigt: R.draw(self.m_pil_zeig, M=innen.place(x, y, z, w))
             else: self.g_pil.draw(x, y, z, w, st, stehend=steht)
-        R.draw(self.m_kul); hell(1.0); R.draw(self.m_gasse)
+        R.draw(self.m_kul); self.tor_zeichnen(self.tor_auf(ta)); hell(1.0); R.draw(self.m_gasse)
         K = self.K; R.draw(K.m_haus); R.draw(K.m_deckel)                             # das Haus des Kaiphas (k11 zeichnet es selbst, im Modell ist es dort ausgespart)
         if cam is not None and float(np.linalg.norm(cam.eye - np.array(K.feuer))) < 420: K.hof_zeichnen(ta, hell)
 

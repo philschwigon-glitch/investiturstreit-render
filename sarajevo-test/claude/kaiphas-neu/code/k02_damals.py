@@ -24,6 +24,7 @@ import k_gemein as KG
 A0, A1 = 85.3, 164.5
 import k01_montag as _k01                                                   # Anschluss an k01: Schlussbild, Sonne, gemeinsamer Schwenk (cam_01_02, licht_01_02)
 K01 = tuple(_k01.K_01_02); SON01 = tuple(_k01.SONNE_01_02)
+DR1 = _k01.DR1; assert tuple(_k01.ZIEL_02) == (40, -18, 44, 436, 308.4, 36.2, 36)   #                                                              # Runde 7: Drehung an einem Stueck (statt Ueberblendung)
 UEB0, UEB1 = 90.9, 92.1                                                            # Ueberblendung Himmel -> Vogelperspektive von Suedosten
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); J = (35.23, 31.78)
 import blase
@@ -615,16 +616,14 @@ class Szene:
         return 1.0
 
     def kamera(self, ta):
-        # Runde 6: ab 92,1 wieder die Vogelperspektive von SUEDOSTEN (Tempelfront, Tor mit dem Adler im Hauptbild). Der Wechsel vom Blick
-        # in den Osthimmel dorthin ist eine weiche Ueberblendung 90,9–92,1 (frame() rechnet in dieser Zeit beide Kameras, self._ost waehlt).
-        if (ta >= UEB1 or (self._ost and ta >= UEB0 - 0.2)) and ta < 110.0:
-            return KG.fahrt([(UEB0 - 0.2, (40, -18, 44, 436, 308.4, 36.2, 36)), (97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)),
-                             (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
-        if ta < _k01.SW1: return _k01.cam_01_02(ta)                                                   # der Schwenk aus k01 laeuft hier zu Ende (gemeinsame Kurve)
-        if ta < UEB1:                                                                                  # Himmel (Zeitreise) – Blick senkt sich Richtung Hof (wird 90,9–92,1 ueberblendet)
-            e0 = Cam(K01[:3], *K01[3:]).eye; B = lambda dx, dy, dz, az, el, d: KG.blick((e0[0] + dx, e0[1] + dy, e0[2] + dz), az, el, d, 36.0)
-            ka = B(30, -12, 35, 82, 29, 380)
-            return campath([(_k01.SW1, K01), (90.5, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka)], ta)
+        # Runde 7 (Rueckmeldung des Nutzers): KEIN Schnitt und KEINE Ueberblendung mehr. Die Kamera dreht sich an EINEM Stueck vom Blick in den
+        # Osthimmel (Schwenk aus k01) ueber Norden nach Nordwesten und umrundet dabei den Tempel von Westen ueber Sueden nach Suedosten (DR0–DR1);
+        # der Blick bleibt bis 88,2 am Himmel (dort laufen Sonne und Jahreszahl zurueck, die Menge wechselt unsichtbar) und senkt sich dann in den Hof.
+        # Am Ende steht sie genau auf der bisherigen Fahrt (Vogelperspektive von Suedosten, Tor mit dem Adler).
+        FA = [(UEB0 - 0.2, (40, -18, 44, 436, 308.4, 36.2, 36)), (97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)),
+              (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))]
+        if DR1 <= ta < 110.0: return KG.fahrt(FA, ta)
+        if ta < DR1: return _k01.cam_01_02(ta, KG.fahrt(FA, ta))                                      # gemeinsame Kurve aus k01 (Heben, Drehen, Senken), Ziel = diese Fahrt
         return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
                          (139.5, (-330, -210, 40, 1350, 340, 41, 36)), (145.5, (-400, -270, 45, 880, 333, 35, 36)), (150.3, (-640, -300, 50, 560, 304, 31, 36)),
                          (155.2, (-690, -330, 48, 500, 312, 35, 36)), (164.5, (-682, -372, 46, 400, 322, 40, 36))], ta)
@@ -755,17 +754,14 @@ class Szene:
 
     def frame(self, t):
         ta = A0 + t
-        if not (UEB0 < ta < UEB1): self._ost = False; return self._frame(t)
-        u = ease(ramp(ta, UEB0, UEB1)); self._ost = False; A = np.asarray(self._frame(t), np.float32)
-        self._ost = True; B = self._frame(t); self._ost = False
-        return np.clip(A * (1 - u) + np.asarray(B, np.float32) * u + 0.5, 0, 255).astype(np.asarray(B).dtype)
+        return self._frame(t)                                                                        # Runde 7: keine Ueberblendung zweier Kameras mehr
 
     def _frame(self, t):
         Wt = self.W; R = self.R; S = self.S; ta = A0 + t; cam = self.kamera(ta)
         self.rb = ramp(ta, 87.6, 90.4) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
         self.zs_dim = 1.0; self.zs_w = self.sonne(ta)                                                 # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
         tw = ta if ta < 110.0 else t                                                                  # Weltzeit (Rauch, Menge): bis zur Landkarte die von k01 (nahtlos), danach wie bisher (Anschluss k03)
-        alt = 88.0 <= ta < 110.0                                                                      # die Menge von damals (andere Leute, Staende an der Osthalle) – wechselt, waehrend man in den Himmel schaut
+        alt = 87.0 <= ta < 110.0                                                                      # die Menge von damals (andere Leute, Staende an der Osthalle) – wechselt, waehrend man in den Himmel schaut
         sold = 0.0
         dk = 1.0 - 0.12 * ramp(ta, 88.6, 90.0) - 0.22 * ramp(ta, 92.6, 94.4) + 0.18 * ramp(ta, 100.2, 102.5)
         vk = 1.0 - 0.15 * ramp(ta, 100.6, 103.0)
@@ -841,12 +837,13 @@ class Szene:
         # Rueckblende: Jahr statt Wochenuhr
         if ta < 101.0: KG.tafel(o, "≈ 4 BC", "the same court, 33 years earlier", pulse(ta, 90.7, 101.0, 0.5, 0.3) * (1 - aj), gross=44)
         else: KG.tafel(o, "≈ 3,000 DEAD", None, pulse(ta, 101.0, 104.7, 0.3, 0.4), gross=44)
-        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 92.2, 94.4, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, dot=True)
+        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 92.8, 94.6, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, dot=True)
         N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.5, 101.0, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="Archelaus, son of Herod")
         self.landkarte(o, ta)
         def lupe(name, mitte, r, anker, col, titel, unter=None, seite="u"):
             if name in L: KG.lupe(o, L[name][1], mitte, r, anker, L[name][0], col, titel, unter, seite=seite)
-        lupe("recht", LM, LR, cam.px((self.pj[0], self.pj[1], HOF + 1.5)), AMBER, "“JUSTICE!”")
+        an = cam.px((self.pj[0], self.pj[1], HOF + 1.5))                                              # Fuehrungslinie erst, wenn der Ankerpunkt im Bild liegt (Kamera senkt sich noch)
+        lupe("recht", LM, LR, an if an is not None and 60 < an[0] < 1860 and 60 < an[1] < 1000 else None, AMBER, "“JUSTICE!”")
         if "recht" in L:                                                                              # Sprechblasen ueber den Rufern: Feuer und Waage (klein, dicht am Kopf)
             a_, _, lc = L["recht"]; n_ = 0
             for (x, y, w, i) in self.ruf_p:

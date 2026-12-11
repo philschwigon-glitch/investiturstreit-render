@@ -277,7 +277,7 @@ class Szene:
                     dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.k17.kopf))); kon = d * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # fahle Kontur wie k17
                     self.extras(hell, ta, dk, cam=cam, glow=(0.62 * kon, 0.68 * kon, 0.84 * kon))
                     hell(1.0); R.line(self.l_600, AMBER, 3.0, pulse(ta, 1348.9, 1353.4, 0.2, 0.5), emis=2.4, to=ease(ramp(ta, 1349.0, 1351.4)), depth="vorn", vor=0.01)
-                    Wt.schluss(cam, t, 0.42 * dk)
+                    hell(dk); Wt.schluss(cam, ta - 1158.0, 0.42 * dk)                                       # 7. Runde: dieselbe Rauch-Zeit wie k16/k17 (vorher sprang die Rauchsaeule bei 1345,2 um 69,6 s Phase)
                 else: R.begin(cam, fog=0.00016)
             finally: KG.licht_misch = orig
         o = Overlay(cam); self.k17.stunden(o, K17.A1, (1 - ka) * (1 - ramp(ta, 1345.7, 1346.5)))        # Stundenleiste von k17 steht noch und blendet aus

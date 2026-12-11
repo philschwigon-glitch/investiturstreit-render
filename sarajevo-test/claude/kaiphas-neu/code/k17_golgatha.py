@@ -423,7 +423,7 @@ class Szene:
         finally: KG.licht_misch = orig
         dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); kon = dunkel * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # im Dunkeln und aus der Ferne: fahle Kontur, damit die Kreuze lesbar bleiben
         self.aufstellung(ta, hell, dk, glow=(0.62 * kon, 0.68 * kon, 0.84 * kon)); self.marken(ta, hell, cam, dk, dunkel)
-        Wt.schluss(cam, t, 0.42 * dk)
+        Wt.schluss(cam, ta - 1158.0, 0.42 * dk)                                                   # 7. Runde: Rauch-Zeit wie k16 (zaehlt ab k15-Anfang) – die Ballen springen an den Grenzen nicht mehr
 
         o = Overlay(cam); zt = self.zt
         ka = pulse(ta, 1313.3, 1316.9, 0.45, 0.45)

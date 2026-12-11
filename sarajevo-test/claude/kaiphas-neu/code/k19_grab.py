@@ -209,6 +209,55 @@ class Szene:
         for kk, (x, y, z, w, geht, st) in enumerate(k.spoetter(A0)):                                       # die sieben am Strassenrand
             self.ab.append(abgang(x, y, w, 1402.6 + 0.7 * kk, k.m_sp[kk], k.geher[k.sp_typ[kk]], nord=kk % 2 == 1))
         sx, sy, sz, sw = k.simon_ort; self.ab.append(abgang(sx, sy, sw, 1406.0, k.m_simon, k.g_simon))
+        self._lanze()
+
+    # -------------------------------------------------------------------------------------------- 7. Runde: der Lanzenstich (Joh 19,33-34)
+    def _lanze(self):
+        """Einer der Wachsoldaten (k17 Nr. 7, stand auf der Felsbank hinter den Kreuzen) senkt die Lanze, geht zwischen den Kreuzen hindurch
+        nach vorn und stoesst sie kurz in die Seite des Mittleren – NACH dem Tod (Joh 19,33-34: 'als sie sahen, dass er schon gestorben war').
+        Tonzeit: 'It took six hours. That's fast. Even Pilate is surprised.' (1401,9-1406,5; Mk 15,44: Pilatus laesst den Tod bestaetigen).
+        ANNAHMEN: welcher Soldat, von welcher Seite (hier die linke Koerperseite; Johannes nennt keine), Weg und Haltung. Zurueckhaltend:
+        kurze Beruehrung, kein Blut, die Lupe schaut von HINTEN auf die Kreuze. Lanze = eigenes Netz (stufenlos gefuehrt), die Figur in 25 Stufen."""
+        R = self.R; k = self.k17; LAENGE = 2.82; self.lz_T = (1398.8, 1399.9, 1405.0, 1405.5, 1405.62, 1405.84, 1406.3, 1406.9, 1408.0)
+        g = Geo(); innen.limb(g, (0, 0, 0), (0, 0, 2.30), 0.034, 0.034, (0.34, 0.26, 0.18), 8); innen.limb(g, (0, 0, 2.30), (0, 0, LAENGE), 0.07, 0.004, (0.86, 0.86, 0.88), 8); self.m_lanze = R.mesh(g)
+        tip = np.array([-0.19, 0.36]); f = np.array([0.8, -0.6]); li = np.array([-f[1], f[0]])               # Ziel (Rahmen des Sporns), Blickrichtung des Soldaten, seine Linke
+        Ht = np.array([0.40, -0.27, 1.18]); sh = 1.80; zt_l = 1.68 + (k.zt - k.zb)                            # Faust beim Stoss, Griff 1,80 m ueber dem Lanzenschuh, Hoehe der Spitze ueber seinen Fuessen
+        sn = (zt_l - Ht[2]) / (LAENGE - sh); cs = math.sqrt(1.0 - sn * sn); self.lz_d = d1 = np.array([cs, 0.0, sn]); vor = Ht[0] + (LAENGE - sh) * cs
+        W2 = tip - vor * f - Ht[1] * li; self.lz_w1 = math.atan2(f[1], f[0]) + K17.FELS_A
+        W0 = np.array(k.s_end[7], float); P = KG.glatt(np.array([W0, (-1.12, -1.6), (-1.14, 0.75), W2]), 3); self.lz_P = np.array([k.T.P(*q) for q in P]); self.lz_Pl = P
+        self.lz_L = float(np.sum(np.linalg.norm(np.diff(self.lz_P, axis=0), axis=1))); self.lz_w0 = K17.FELS_A - math.pi / 2
+        H0 = np.array([0.24, -0.27, 1.12]); Hr = Ht - np.array([0.38, 0.0, 0.0]); self.lz_H = (H0, Hr, Ht); self.lz_sh = sh
+        sch = (0.17, 0.30, 1.06); fig = lambda H, walk=None: KG.soldat_figur(walk=walk, fern=True, speer=False, reach=(sch, (float(H[0]) - 0.045, float(H[1]), float(H[2]))))
+        self.lz_N = 12; self.m_lz = [R.mesh(fig(self._lz_pose(p)[0])) for p in np.linspace(0.0, 2.0, 2 * self.lz_N + 1)]
+        self.g_lz = KG.Geher(self.W, lambda ph: fig(Hr, ph), n=16, steh=fig(Hr))
+        mid = (tip + W2) / 2; self.lz_ziel = (*k.T.P(*mid), k.zb); self.lz_az = 90.0 - math.degrees(math.atan2(8.33, 3.46) + K17.FELS_A)
+
+    def _lz_pose(self, p):
+        """p: 0 = Lanze senkrecht (Wache) … 1 = gesenkt, bereit … 2 = gestossen. -> (Faust, Richtung, Griffhoehe am Schaft) in Figurkoordinaten."""
+        H0, Hr, Ht = self.lz_H; d1 = self.lz_d
+        if p <= 1.0:
+            u = p * p * (3.0 - 2.0 * p); a = (math.pi / 2) + (math.atan2(d1[2], d1[0]) - math.pi / 2) * u; d = np.array([math.cos(a), 0.0, math.sin(a)]); sh = 1.12 + (self.lz_sh - 1.12) * u
+            H = H0 + (Hr - H0) * u; H[2] = max(H[2], sh * d[2] + 0.02); return H, d, sh
+        return Hr + (Ht - Hr) * (p - 1.0), d1, self.lz_sh
+
+    def lanzer(self, ta):
+        """(x, y, z, Richtung, Figurnetz, Lanzenmatrix im Figurrahmen) zur Tonzeit ta."""
+        k = self.k17; t0, t1, t2, t3, t4, t5, t6, t7, t8 = self.lz_T; sm = lambda u: u * u * (3.0 - 2.0 * u)
+        T = t2 - t1; b = 0.5; v = self.lz_L / (T - b); x_ = float(np.clip(ta - t1, 0.0, T))                    # Trapez: 0,5 s anlaufen, 0,5 s auslaufen
+        s = v * (x_ * x_ / (2 * b) if x_ < b else (x_ - b / 2) if x_ < T - b else (T - b) - (T - x_) ** 2 / (2 * b))
+        p = sm(ramp(ta, t0, t1)) + sm(ramp(ta, t4, t5)) - sm(ramp(ta, t6, t7)) - sm(ramp(ta, t7, t8))
+        q, w = KG.auf_weg(self.lz_P, s); dw = lambda a, b_: (b_ - a + math.pi) % (2 * math.pi) - math.pi
+        if s <= 0.0: w = self.lz_w0
+        elif s < self.lz_L - 1e-6:
+            Lp = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.lz_P, axis=0), axis=1))]); wa = [KG.auf_weg(self.lz_P, float(np.clip(s + e, 0, self.lz_L - 1e-3)))[1] for e in (-0.25, 0.0, 0.25)]
+            w = wa[1] + (dw(wa[1], wa[0]) + dw(wa[1], wa[2])) / 3.0; w = self.lz_w0 + dw(self.lz_w0, w) * sm(min(1.0, s / 0.9))
+        wend = KG.auf_weg(self.lz_P, self.lz_L - 1e-3)[1]
+        if s >= self.lz_L - 1e-6: w = wend + dw(wend, self.lz_w1) * sm(ramp(ta, t2 - 0.15, t3))
+        ql = self.lz_Pl[0] + (self.lz_Pl[-1] - self.lz_Pl[0]) * 0.0; z = k.zb
+        geht = 0.0 < s < self.lz_L - 1e-6
+        m = self.g_lz.m[int((s / self.g_lz.schritt) % 1.0 * self.g_lz.n) % self.g_lz.n] if geht else self.m_lz[int(round(float(np.clip(p, 0.0, 2.0)) * self.lz_N))]
+        H, d, sh = self._lz_pose(float(np.clip(p, 0.0, 2.0))); B = H - sh * d; M = np.eye(4); M[:3, 0] = (d[2], 0.0, -d[0]); M[:3, 2] = d; M[:3, 3] = B
+        return float(q[0]), float(q[1]), z, w, m, M
 
     def golgatha(self, ta, hell, f=1.0, lupe=False):
         """Golgatha zur Tonzeit ta. Bis A0 genau k17.aufstellung (Stand 15 Uhr). Danach gehen die Zuschauer, die sieben und Simon nacheinander
@@ -221,6 +270,8 @@ class Szene:
         if not ab:
             R.draw(k.m_kleid, M=P(*k.T.P(0.0, -3.55), k.zb, 0.4))
             for kk in range(13):
+                if kk == 7:                                                                                # 7. Runde: er fuehrt die Lanze (Joh 19,34)
+                    x, y, z, w, m, ML = self.lanzer(ta); MF = P(x, y, z, w); R.draw(m, M=MF); R.draw(self.m_lanze, M=MF @ ML); continue
                 x, y, z, w, m = k.soldat(kk, ta); R.draw(self.m_cent18 if kk == 1 else k.m_wache_nah if (lupe and m is k.m_wache) else m, M=P(x, y, z, w))
         for a in self.ab:
             s = 1.25 * (ta - a["t0"])
@@ -390,6 +441,10 @@ class Szene:
         x, y, z, w, s, steht, sicht, _ = self.jos(ta); lc = KG.lupencam((x, y, z), 104.0, 8.0, 7.0, 1.12, 30)             # 5. Runde: Lupenkamera dreht nicht mehr (die Strasse 'wanderte' durchs Bild)
         return self.lupe_welt(lc, ta, t)
 
+    def lupe_lanze(self, ta, t):
+        lc = KG.lupencam(self.lz_ziel, self.lz_az + 3.0 * ramp(ta, 1402.2, 1408.6), 9.0, 9.4, 1.30, 30)           # von HINTEN (Sueden) auf die Kreuze: man sieht Pfahl und Balken, den Soldaten von vorn
+        return self.lupe_welt(lc, ta, t)
+
     def lupe_grab(self, ta, t):
         q = self.gr.P(1.0, -0.9); lc = KG.lupencam((q[0], q[1], self.zg), 236.0 + 8.0 * ramp(ta, 1438.4, 1443.0), 9.0, 10.5, 0.95, 30)
         return self.lupe_welt(lc, ta, t)
@@ -427,7 +482,9 @@ class Szene:
         aJ = pulse(ta, 1413.9, 1419.5, 0.6, 0.6); aP = pulse(ta, 1423.0, 1430.7, 0.6, 0.6); aG = 0.0;                                            # 5. Runde: Lupe 'THE STONE' entfaellt (zeigte dasselbe wie das Hauptbild)
         aK = pulse(ta, 1450.9, 1457.6, 0.7, 0.7)
         LJ = self.lupe_joseph(ta, t) if aJ > 0 else None; LP = self.saalbild(ta) if aP > 0 else None; LG = self.lupe_grab(ta, t) if aG > 0 else None; LK = self.zimmerbild(ta) if aK > 0 else None
+        aS = pulse(ta, 1402.2, 1408.6, 0.5, 0.5); LS = self.lupe_lanze(ta, t) if aS > 0 else None
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta, (LJ, aJ), (LP, aP), (LG, aG), (LK, aK))
+        if LS is not None: KG.lupe(o, LS, (1470, 500), 245, cam.px((self.lz_ziel[0], self.lz_ziel[1], self.lz_ziel[2] + 1.3)), 1.0, RED, "THE SPEAR", "John 19:33–34  ·  he is already dead", seite="u", ein=aS)
         tag = 5 if ta < 1447.6 else 6 if ta < 1460.2 else 7
         zus = "3 PM" if ta < 1421.0 else "4 PM" if ta < 1434.0 else "5 PM" if ta < 1445.3 else "6 PM  ·  SUNSET" if ta < 1449.6 else "SABBATH" if ta < 1460.2 else "BEFORE DAWN"
         KG.uhr(o, tag, 1.0, zusatz=zus)

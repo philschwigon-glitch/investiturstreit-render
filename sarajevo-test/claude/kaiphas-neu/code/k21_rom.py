@@ -75,6 +75,7 @@ SONNE = (150.0, 50.0)
 K_20_21 = (0, 0, 40, 2600, 270, 38, 36)                 # Anfang (= Ende von k20)
 K_21_22 = (35.45, 32.45, 5.6)                           # Ende: KEINE 3D-Kamera, sondern die Landkarte Karte.bild(lon, lat, breite) mit dem Kreis
 ROT = (1.0, 0.30, 0.24); BLAU_T = KG.BLAU_T; J = (35.23, 31.78); ROM = (12.5, 41.9)
+T_ROT_AUS = 1588.2                                       # 7. Runde: ab 11:14 im dritten Teil (914,2 + 674) blenden rote Striche und Legionen aus
 T_NEU, T_FALL = 1562.0, 1586.7                          # ab T_NEU (unter der Karte) eigenes Tempelnetz; bei T_FALL faellt sein Schatten weg
 T_E0, T_E1 = 1614.9, 1620.9                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
 B_IN, B_OUT = 0.030, 0.060                              # Bildbreite der Karte (Grad), bei der sie in das Modell uebergeht / aus ihm zurueckkommt
@@ -214,14 +215,14 @@ class Szene:
         """Heiligtum und innerer Bezirk (heil, brennend, sinkend) und Schutt – nach Wt.bild()."""
         if self._zu == 0: return
         R = self.R; f = self.feuer(ta); s1 = 1.0 - 0.96 * ease(ramp(ta, 1585.7, 1587.5)); s2 = 1.0 - 0.94 * ease(ramp(ta, 1586.2, 1587.9))
-        ru = ramp(ta, 1586.0, 1588.0); gl = (0.55 * f, 0.17 * f, 0.03 * f); ko = (0.07, 0.06, 0.05, 0.75 * ramp(ta, 1585.2, 1587.2))
+        ru = ramp(ta, 1586.0, 1588.0); gl = (0.55 * f, 0.17 * f, 0.03 * f); ko = (0.07, 0.06, 0.05, 0.75 * ramp(ta, 1584.8, 1587.0))
         hell(dk); R.stein = 1.0
         if s1 > 0.045: R.draw(self.m_heil, M=self.sink(s1), glow=gl, tint=ko)
         if s2 > 0.065: R.draw(self.m_hof, M=self.sink(s2), glow=tuple(0.5 * q for q in gl), tint=(ko[0], ko[1], ko[2], ko[3] * 0.8))
         R.stein = 0.0
         if ru > 0: R.draw(self.m_schutt, M=self.sink(max(0.02, ru)), glow=tuple(0.35 * q * (1 - ramp(ta, 1587.6, 1590.4)) for q in (0.55, 0.17, 0.03)))
 
-    def feuer(self, ta): return ramp(ta, 1585.0, 1585.8) * (1.0 - ramp(ta, 1587.2, 1589.0))        # 'burns (1584,4) the temple (1585,0)': erst wenn die Kolonnen im Hof stehen
+    def feuer(self, ta): return ramp(ta, 1584.4, 1585.3) * (1.0 - ramp(ta, 1587.2, 1589.0))        # 'burns (1584,4) the temple (1585,0)': erst wenn die Kolonnen im Hof stehen
 
     def brand(self, ta, hell):
         """Flammen und Rauch ueber dem Heiligtum (nach allem anderen)."""
@@ -231,9 +232,9 @@ class Szene:
             z = HOF + 4 + 54 * self.f_h * s1 + 34 * u; rad = (2.4 + 5.2 * (1 - u)) * self.f_g * f * np.clip(u / 0.08, 0, 1)
             col = np.stack([np.ones(self.nf), 0.72 - 0.42 * u, 0.22 - 0.17 * u], 1)
             hell(1.0); R.draw(R.instances(self.m_fl, np.concatenate([np.stack([x, y, z, rad], 1), col], 1).astype(np.float32)), emis=3.2, alpha=0.9 * f, lit=0.0)
-        q = ramp(ta, 1585.1, 1586.4) * (1.0 - 0.80 * ramp(ta, 1588.0, 1591.5)) * (1.0 - ramp(ta, 1592.6, 1594.2))
+        q = ramp(ta, 1584.6, 1585.9) * (1.0 - 0.80 * ramp(ta, 1588.0, 1591.5)) * (1.0 - ramp(ta, 1592.6, 1594.2))
         if q > 0.004:
-            mx, my, _ = self.mitte; u = (self.q_ph + (ta - 1584.9) / 13.0) % 1.0; alt = np.clip((ta - 1585.1) / 13.0, 0, 1)                    # die Saeule waechst erst hoch
+            mx, my, _ = self.mitte; u = (self.q_ph + (ta - 1584.4) / 13.0) % 1.0; alt = np.clip((ta - 1584.6) / 13.0, 0, 1)                    # die Saeule waechst erst hoch
             x = mx - 150 * u ** 1.4 + self.q_xy[:, 0] * (5 + 34 * u); y = my + 60 * u ** 1.4 + self.q_xy[:, 1] * (5 + 34 * u); z = HOF + 14 + 560 * u ** 1.05
             rad = (9 + 44 * u ** 0.8) * self.q_g * np.clip(u / 0.04, 0, 1) * np.clip((1 - u) / 0.3, 0, 1) ** 0.6 * (u <= alt + 0.02)
             gr = (0.13 + 0.30 * u ** 0.8)[:, None] * np.array([1.0, 0.96, 0.92])[None]
@@ -399,44 +400,67 @@ class Szene:
         return np.where(inn, zi, za)
 
     def legionen_bau(self):
-        """Vier Kolonnen (Anmarsch, Lager), Belagerungsring; danach der Durchbruch: die zwei Kolonnen im Norden durch die Zweite Mauer und
-        ueber die Antonia in den Tempelhof (Bell. 5.302, 5.331–347; 6.23–93, 6.149–168), spaeter die westliche in die Oberstadt (Bell. 6.374–407).
-        Die Zehnte Legion bleibt am Oelberg (Bell. 5.70). Die Dritte Mauer (Agrippa, nach 41) fehlt im Modell (Stadt des Jahres 30)."""
+        """Vier Kolonnen (Anmarsch, Lager), Belagerungsring; danach ziehen ALLE hinein (7. Runde: keine bleibt draussen stehen):
+        N  ueber die geschleifte Antonia GANZ in den Tempelhof, rings um das Heiligtum (Bell. 6.23–93, 6.149–168, 6.249–266);
+        NW durch das Nordtor / die Zweite Mauer in das Nordviertel und weiter in die Stadt (Bell. 5.302, 5.331–347);
+        W  am Hippikus in die Oberstadt (Bell. 6.374–407);  O (die Zehnte vom Oelberg, Bell. 5.70) am Kidrontor in die Unterstadt (Bell. 6.363: Ophel
+        und Unterstadt). Wege, Tore und Reihenfolge sind SCHEMATISCH; Jahre in Sekunden gerafft. Jeder Block hat sein eigenes Ziel (self.leg_ziel) –
+        dort erloeschen die Aufstandsmarken. Die Dritte Mauer (Agrippa, nach 41) fehlt im Modell (Stadt des Jahres 30)."""
         G = self.G; R = self.R; self.leg = []; nk = 10; off = np.array([(i * 13.0, (j - 1.5) * 13.0) for i in range(6) for j in range(4)]); lager = []
-        T = self.T; zn = T.P(30.0, 98.0); zw = T.P(96.0, 100.0)
-        for L, name, L2, t_ein in (([(-300, 6200), (-330, 3200), (-350, 1700), (-380, 1050)], "N", [(-345, 500), (-230, 400), (-20, 300), (-6, 240), zn], (1583.8, 1585.1)),
-                                   ([(-6600, 500), (-3200, 260), (-1700, 120), (-1180, 60)], "W", [(-900, -160), (-742, -215), (-640, -250), (-520, -330)], (1586.0, 1587.8)),
-                                   ([(7200, -900), (3300, -700), (1700, -250), (900, 160)], "O", [], None),
-                                   ([(-2700, 5600), (-1700, 2700), (-1150, 1500), (-900, 900)], "NW", [(-469, 431), (-330, 370), (-120, 330), (30, 300), (40, 245), zw], (1583.9, 1585.2))):
-            P, u = KG.weg(L + [tuple(float(v) for v in q) for q in L2], 6.0); ul = float(np.linalg.norm(np.diff(np.array(L, float), axis=0), axis=1).sum()); self.leg.append((P, u, name, ul, t_ein))
+        T = self.T; N = stadt.kante(stadt.NW, stadt.NO)[0]; tp = lambda u, v: tuple(float(q) for q in T.P(u, v))
+        ant = tuple(float(q) for q in N.P(54, 22)); ein_ = tuple(float(q) for q in N.P(54, -34))                    # ueber die Antonia, dann 34 m im Hof
+        def schweif(spine, slot):                                                                                       # Rueckgrat bis zum naechsten Punkt, dann zum Ziel
+            k = int(np.argmin([math.hypot(slot[0] - q[0], slot[1] - q[1]) for q in spine])); return list(spine[:k + 1]) + [slot]
+        # Tempelhof: je Block ein Weg in den Nordhof oder durch den Westgang in den Suedhof (Heiligtum und innere Hoefe, u -56..186, |v| < 72, bleiben frei) – die vordersten gehen am weitesten
+        # (T: u nach Osten, v nach Norden; Plattform u -93..199, v -227..~245; frei sind der Nordhof v 72..230 und der Suedhof v -72..-190, im Westen nur ein schmaler Gang)
+        w_ = [tp(-76, 110), tp(-76, -85)]
+        tN = [w_ + [tp(140, -110)], w_ + [tp(105, -160)], w_ + [tp(60, -105)], w_ + [tp(20, -160)], w_ + [tp(-20, -110)],
+              [tp(100, 120)], [tp(80, 185)], [tp(15, 115)], [tp(-20, 185)], [tp(-70, 125)]]
+        sNW = [(-400, 400), (-340, 300), (-330, 150), (-340, 0), (-400, -100), (-432, -200), (-390, -300)]
+        tNW = [schweif(sNW, q) for q in ((-330, -380), (-300, -250), (-400, -300), (-260, 30), (-380, 60), (-250, 180), (-390, 220), (-230, 330), (-300, 420), (-380, 380))]
+        sW = [(-690, -235), (-600, -250), (-540, -400), (-520, -560), (-500, -720), (-430, -850)]
+        tW = [schweif(sW, q) for q in ((-330, -860), (-460, -900), (-580, -820), (-400, -700), (-600, -640), (-460, -560), (-560, -470), (-440, -420), (-680, -380), (-520, -300))]
+        sO = [(100, -330), (50, -430), (0, -540), (10, -690), (-20, -830)]
+        tO = [schweif(sO, q) for q in ((-130, -900), (-150, -760), (-230, -640), (-120, -600), (-240, -480), (-100, -440), (-190, -340), (20, -700), (-10, -560), (40, -440))]
+        self.leg_ziel = []; self.leg_tan = []
+        for L, name, L2, tails, t_ein, eng in (([(-300, 6200), (-330, 3200), (-340, 1500), (-330, 800)], "N", [(-200, 520), (ant[0], ant[1] + 60.0), ant, ein_], tN, (1583.25, 1584.45), 0.55),
+                                               ([(-6600, 500), (-3200, 260), (-1700, 60), (-1080, -120)], "W", [(-860, -190), (-742, -215)], tW, (1583.6, 1585.45), 0.8),
+                                               ([(7200, -900), (3300, -700), (1500, -150), (720, 60)], "O", [(420, -200), (230, -330), (150, -312)], tO, (1583.5, 1585.35), 0.8),
+                                               ([(-2700, 5600), (-1700, 2700), (-1050, 1200), (-780, 640)], "NW", [(-560, 480), (-469, 431)], tNW, (1583.4, 1585.25), 0.8)):
+            ul = float(np.linalg.norm(np.diff(np.array(L, float), axis=0), axis=1).sum()); B = []
+            for j in range(nk):
+                P, u = KG.weg(L + [tuple(float(v) for v in q) for q in L2 + tails[j]], 6.0); B.append((P, u)); self.leg_ziel.append(tuple(float(v) for v in tails[j][-1]))
+                self.leg_tan.append(t_ein[0] + 0.045 * j + 0.92 * (t_ein[1] - t_ein[0] - 0.045 * (nk - 1)))                                     # wann der Block (fast) an seinem Ziel steht
+            self.leg.append((B, name, ul, t_ein, eng))
             a = np.array(L[-2], float); b = np.array(L[-1], float); e = (b - a) / np.linalg.norm(b - a); n_ = np.array([-e[1], e[0]]); c = b - 150.0 * e                     # Lager: Rechteck um das Ende der Kolonne
             Q = np.array([c + sx * 190.0 * e + sy * 105.0 * n_ for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]); Q = np.concatenate([np.linspace(Q[i], Q[i + 1], 12) for i in range(4)])
             lager.append(np.stack([Q[:, 0], Q[:, 1], G.h(Q[:, 0], Q[:, 1]) + 5.0], 1))
             if name == "N": self.leg_schild = (float(c[0]), float(c[1]), float(G.h(c[0], c[1])) + 20.0)
+        self.leg_ziel = np.array(self.leg_ziel, float); self.leg_tan = np.array(self.leg_tan, float)
         self.leg_off = off; self.leg_nk = nk; self.p_leg = KG.Punkte(self.W, len(self.leg) * nk * len(off), emi=3.0); self.l_lager = R.lines(lager)
         ring = [(-560, 860), (-100, 900), (330, 760), (640, 330), (700, -300), (520, -900), (120, -1260), (-450, -1270), (-900, -1020), (-1040, -420), (-1000, 260), (-800, 700)]     # Bell. 5,502 ff., grob
         Q = KG.glatt(np.array(ring + ring[:2], float), 3); Q = Q[6:-6]; Q = np.concatenate([Q, Q[:1]]); self.l_ring = R.lines(np.stack([Q[:, 0], Q[:, 1], G.h(Q[:, 0], Q[:, 1]) + 6.0], 1))
 
     def legionen(self, ta, hell):
-        a = ramp(ta, 1581.3, 1582.0) * (1.0 - ramp(ta, 1590.5, 1593.5))
+        aus = 1.0 - ramp(ta, T_ROT_AUS, T_ROT_AUS + 0.8)                                      # 7. Runde: ab 11:14 (1588,2) blenden Kolonnen, Lager und Ring weich aus
+        a = ramp(ta, 1581.3, 1582.0) * aus
         if a <= 0.004: return None
-        G = self.G; R = self.R; fort = ease(ramp(ta, 1581.6, 1583.5)); Pp = []; kopf = []
-        for P, u, _, ul, t_ein in self.leg:
-            ein = ease(ramp(ta, *t_ein)) if t_ein else 0.0
-            sk = ul - 2500.0 * (1.0 - fort) + (u[-1] - ul) * ein; eng = 1.0 - 0.5 * ein
+        G = self.G; R = self.R; fort = ease(ramp(ta, 1581.5, 1583.2)); Pp = []; kopf = []
+        for B, _, ul, t_ein, eng1 in self.leg:
             for j in range(self.leg_nk):
-                s = sk - j * 105.0 * (1.0 - 0.35 * fort) * (1.0 - 0.5 * ein)
+                P, u = B[j]; ein = ease(ramp(ta, t_ein[0] + 0.045 * j, t_ein[1] - 0.045 * (self.leg_nk - 1 - j)))
+                s0 = ul - 2500.0 * (1.0 - fort) - j * 105.0 * (1.0 - 0.35 * fort); s = s0 + (u[-1] - s0) * ein; eng = 1.0 + (eng1 - 1.0) * ein
                 if s < 0: continue
-                x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1]); sa = max(0.0, s - 10.0); sb = min(u[-1], s + 10.0)
+                x = np.interp(s, u, P[:, 0]); y = np.interp(s, u, P[:, 1]); sa = max(0.0, s - 14.0); sb = min(u[-1], s + 1.0)
                 w = math.atan2(np.interp(sb, u, P[:, 1]) - np.interp(sa, u, P[:, 1]), np.interp(sb, u, P[:, 0]) - np.interp(sa, u, P[:, 0]))
-                c, si = math.cos(w), math.sin(w); ox = -self.leg_off[:, 0] * eng * c - self.leg_off[:, 1] * eng * si; oy = -self.leg_off[:, 0] * eng * si + self.leg_off[:, 1] * eng * c
+                c, si = math.cos(w), math.sin(w); mi = 32.5 * ein                                                         # am Ziel steht der Block MITTIG auf seinem Platz
+                ox = -(self.leg_off[:, 0] - mi) * eng * c - self.leg_off[:, 1] * eng * si; oy = -(self.leg_off[:, 0] - mi) * eng * si + self.leg_off[:, 1] * eng * c
                 px = x + ox; py = y + oy; q = float(np.clip((s - ul) / 150.0, 0, 1)); Pp.append(np.stack([px, py, (G.h(px, py) + 3.0) * (1 - q) + self.hz(px, py) * q], 1))
                 if j == 0: kopf.append((x, y, float(G.h(x, y)) + 20))
         hell(1.0)
         if Pp: self.p_leg.draw(np.concatenate(Pp), 9.5, ROT, emis=0.22 * a, alpha=min(1.0, a * 1.2))
-        aus = 1.0 - ramp(ta, 1590.5, 1593.5)
-        R.line(self.l_lager, ROT, 3.0, aus * ramp(ta, 1583.0, 1583.5), emis=2.2, depth="vorn", vor=0.02)
-        R.line(self.l_ring, ROT, 3.0, aus * ramp(ta, 1583.2, 1583.5), emis=2.0, depth="vorn", vor=0.02, to=float(ramp(ta, 1583.2, 1584.2)))
+        R.line(self.l_lager, ROT, 3.0, aus * ramp(ta, 1582.8, 1583.3), emis=2.2, depth="vorn", vor=0.02)
+        R.line(self.l_ring, ROT, 3.0, aus * ramp(ta, 1583.0, 1583.3), emis=2.0, depth="vorn", vor=0.02, to=float(ramp(ta, 1583.0, 1584.0)))
         return kopf
 
     # --------------------------------------------------------------------------------------------------- Aufstand im Jahr 66
@@ -467,6 +491,9 @@ class Szene:
         A = stadtpunkte(n); A[:150] = Z[:150] + r.normal(0, 30.0, (150, 2))                                                    # ein Teil ist schon im Hof
         k = np.argsort(np.hypot(A[:, 0] - 30, A[:, 1]))[::1]; self.rv_A = A; self.rv_Z = Z
         self.rv_t = r.uniform(0.0, 1.0, n); self.rv_ph = r.uniform(0, 6.283, n); self.rv_g = r.uniform(5.2, 7.0, n)
+        # 7. Runde: jede Marke erlischt, sobald der naechste rote Block an seinem Platz steht (naeher = frueher); im Hof zuerst (Kolonne N), danach brennt der Tempel
+        d = np.hypot(Z[:, 0][:, None] - self.leg_ziel[:, 0][None], Z[:, 1][:, None] - self.leg_ziel[:, 1][None]); k = np.argmin(d, 1)
+        self.rv_aus = self.leg_tan[k] - 0.25 + np.clip(d[np.arange(n), k] / 160.0, 0, 1) * 0.45 + r.uniform(0, 0.12, n)
         self.p_rv = KG.Punkte(self.W, n, emi=3.0)
         # Besatzung: auf den Daechern der West- und Nordhalle nahe der Antonia, in der Antonia, im Palast
         N = stadt.kante(stadt.NW, stadt.NO)[0]; Wk = stadt.kante(stadt.SW, stadt.NW)[0]; Lw = float(np.hypot(stadt.NW[0] - stadt.SW[0], stadt.NW[1] - stadt.SW[1]))
@@ -480,13 +507,13 @@ class Szene:
         self.m_rvr = self.R.mesh(g, instances=np.zeros((self.rv_nk, 7), np.float32)); self.rv_k = r.random((self.rv_nk, 4))
 
     def revolte(self, ta, hell):
-        a = ramp(ta, 1579.1, 1579.7) * (1.0 - ramp(ta, 1584.3, 1585.5))
+        a = ramp(ta, 1579.1, 1579.7) * (1.0 - ramp(ta, 1585.6, 1586.0))
         if a <= 0.004: return
         R = self.R; G = self.G
         u = (lambda q: q * q * (3 - 2 * q))(np.clip((ta - 1579.5 - 0.7 * self.rv_t) / 1.7, 0, 1))[:, None]; P = self.rv_A + (self.rv_Z - self.rv_A) * u
         w = self.rv_ph + ta * (1.6 + 0.8 * self.rv_t); P = P + 5.0 * np.stack([np.cos(w), np.sin(1.3 * w)], 1)                                      # sie bleiben in Bewegung
-        f = ease(ramp(ta, 1584.0, 1585.2)); c = np.array(self.mitte[:2]); P = P + f * 0.25 * (P - c) * (np.hypot(*(self.rv_Z - c).T) < 330)[:, None]         # im Jahr 70 weichen sie vor den Kolonnen
-        hell(1.0); self.p_rv.draw(np.stack([P[:, 0], P[:, 1], self.hz(P[:, 0], P[:, 1])], 1), self.rv_g, (1.0, 0.72, 0.27), emis=0.20 * a, alpha=a)
+        gr = self.rv_g * (1.0 - np.clip((ta - self.rv_aus) / 0.30, 0, 1)); m = gr > 0.05                                                               # 'ruhig gestellt': sie erloeschen, wo Rot ankommt
+        if m.any(): hell(1.0); self.p_rv.draw(np.stack([P[m, 0], P[m, 1], self.hz(P[m, 0], P[m, 1])], 1), gr[m], (1.0, 0.72, 0.27), emis=0.20 * a, alpha=a)
         ab = ramp(ta, 1579.4, 1579.9) * (1.0 - ramp(ta, 1581.3, 1582.0))
         if ab > 0.004:
             ub = ease(ramp(ta, 1580.1, 1581.2)); Q = self.rb_A + (self.rb_Z - self.rb_A) * ub; zb = np.where(self.rb_h < 0, G.h(Q[:, 0], Q[:, 1]) + 22.0, self.rb_h + (HOF + 33.0 - self.rb_h) * ub)

@@ -412,7 +412,7 @@ class Szene:
         self.zug_L = float(np.sum(np.linalg.norm(np.diff(self.zug, axis=0), axis=1))); self.zug_s0 = 4.7                # Bogenlaenge am Tor (x1 + 0,1)
         self.zug_ds = (1.4, 0.0, -1.4, -2.8, -4.2)                                                                      # ein Soldat voran, der Gefangene, drei dahinter
         # der unsichtbare Weg durch den Fluegel (schematisch, ueber den Daechern)
-        self.l_in = self.R.lines(np.array([(p[0], p[1], self.zb + 17.5) for p in KG.weg(np.array([(x1 - 1.5, yT), (x1 - 7.0, yT), (x1 - 7.0, yN + 7.5), (xd, yN + 7.5), (xd, yN + 0.5)]), 0.5)[0]]))
+        self.l_in = self.R.lines(np.array([(p[0], p[1], self.zb + 17.5) for p in KG.weg(np.array([(x1 - 1.5, yT), (x1 - 19.5, yT), (x1 - 19.5, yN + 7.5), (xd, yN + 7.5), (xd, yN + 0.5)]), 0.5)[0]]))
         # Pilatus: zum Richterstuhl (wie bisher) und nach dem Urteil vom Stuhl herab und ins Tor
         self.p0 = np.array([x1 + 7.6, yT + 1.0]); self.p1 = np.array([bx - 0.05, by])
         self.gp = Gang([(bx - 0.05, by), (bx - 0.2, yT + 3.5), (x1 + 4.7, yT + 1.3), (x1 + 3.2, yT), (x1 - 1.6, yT)], 1184.0, v=1.45, n=2)
