@@ -48,7 +48,7 @@ T_ROM = (1657.3, 1669.5)       # Karte Jerusalem–Rom: "according to early trad
 T_APG = 1678.9                 # ab hier Karten bis zum Garten: Apg 1,8 "you will receive power" 1679,6 … "whole Roman Empire" –1695,1
 T_ZOOM = (1696.0, 1703.2)      # "now put it next to today's map" 1696,1: stetig vom Mittelmeer auf die ganze Welt … "to the ends of the earth" 1703,4
 T_LESER = (1707.2, 1711.2)     # die Karte zoomt auf EINEN Punkt ("a reason to sit up and take notice" 1708,3)
-T_BLENDE = (1709.8, 1711.2)    # Ueberblendung Karte -> Garten von heute ("your reason to open a book" 1711,3)
+T_BLENDE = (1709.3, 1711.2)    # Ueberblendung Karte -> Garten von heute ("your reason to open a book" 1711,3)
 T_HIN = (1659.3, 1662.5)       # Lupe in Rom: "he ends up dying in Rome" 1659,5–1661,6
 ZITAT = [(1679.6, "“YOU WILL RECEIVE POWER"), (1680.7, "WHEN THE HOLY SPIRIT"), (1682.2, "COMES UPON YOU,"), (1683.4, "AND YOU WILL BE MY WITNESSES"), (1685.4, "IN JERUSALEM,"),
          (1686.4, "IN ALL JUDEA AND SAMARIA,"), (1688.6, "AND TO THE ENDS OF THE EARTH.”")]
@@ -199,7 +199,7 @@ class Garten:
         self.R = R; g = Geo(); r = np.random.default_rng(12); gras = np.array([0.36, 0.52, 0.26])
         g.quads([[(-400, -400, 0), (400, -400, 0), (400, 400, 0), (-400, 400, 0)]], tuple(gras))
         for i in range(70):                                                                               # Rasen: flache Flecken, leicht verschieden gruen
-            x, y = r.uniform(-26, 22), r.uniform(-24, 24); c = gras * r.uniform(0.86, 1.14); innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 10, 4), innen.tr(x, y, -0.02) @ innen.sc(r.uniform(1.2, 3.2), r.uniform(1.2, 3.2), 0.05))
+            x, y = r.uniform(-26, 22), r.uniform(-24, 24); c = gras * r.uniform(0.95, 1.06); innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 10, 4), innen.tr(x, y, -0.02) @ innen.sc(r.uniform(1.2, 3.2), r.uniform(1.2, 3.2), 0.05))
         holz = (0.52, 0.38, 0.26); dk = (0.20, 0.21, 0.23)
         for k in range(4): innen.rbox(g, (-0.30 + 0.135 * k, -0.95, 0.415), (-0.185 + 0.135 * k, 0.95, 0.455), holz, 0.008)                      # Bank: Sitzlatten
         for k in range(3): innen.rbox(g, (-0.395 - 0.03 * k, -0.95, 0.56 + 0.15 * k), (-0.36 - 0.03 * k, 0.95, 0.68 + 0.15 * k), holz, 0.008)    # Lehne
@@ -234,7 +234,7 @@ class Garten:
         return _aussen(self.R, self.cam(ta), [self.m, self.m_leser[k]], (63.0, -50.0, 38.0), (1.22, 0.98, 0.72), self.env, fog=0.0012, bloom=0.4)
 
 # ---------------------------------------------------------------------------------------------------- Weltkarte
-BR_M, BR_W = 58.0 * 1.03, 372.0                                    # Bildbreite in Laengengraden: Mittelmeer (Ende der Apg-Karte) / ganze Erde
+BR_M, BR_W = 48.5 * 1.03, 372.0                                    # Bildbreite in Laengengraden: Mittelmeer (Ende der Apg-Karte) / ganze Erde
 class Weltkarte:
     """Weltkarte im Stil der Landkarte (dunkel, helle Kueste), ZOOMBAR: dieselbe Abbildung wie KG.Karte.bild, aber mit festem Breitenfaktor
     C = cos 36,2 Grad (Mitte der Mittelmeerkarte) – am Anfang deckt sie sich mit der Mittelmeerkarte, am Ende ist die ganze Erde im Bild
@@ -245,7 +245,9 @@ class Weltkarte:
         ms = 4; mk = Image.new("L", (360 * ms, 180 * ms), 0); dm = ImageDraw.Draw(mk)
         for A in land:
             if A[:, 1].max() < -60: continue                                                     # ohne Antarktis
-            rel = np.degrees(np.unwrap(np.radians(A[:, 0] - self.LON0))); rel -= 360.0 * round(float(rel.mean()) / 360.0); self.ringe.append((rel + self.LON0, A[:, 1].copy()))
+            rel = np.degrees(np.unwrap(np.radians(A[:, 0] - self.LON0))); rel -= 360.0 * round(float(rel.mean()) / 360.0); Q = np.stack([rel + self.LON0, A[:, 1]], 1)
+            if len(Q) > 24: Q = np.asarray(KG.glatt(np.concatenate([Q, Q[:2]]), 2), float)            # die Kuestenlinie der Daten ist gestuft (Raster) – Ecken abrunden
+            self.ringe.append((Q[:, 0].copy(), Q[:, 1].copy()))
             if A[:, 0].max() - A[:, 0].min() < 300: dm.polygon([((a + 180) * ms, (90 - b) * ms) for a, b in A], fill=255)
         M = np.asarray(mk) > 0
         # Gewichte je Weltregion (grob, schematisch): Kasten (lon0, lon1, lat0, lat1, Gewicht)
@@ -377,8 +379,8 @@ class Szene:
 
     def karte_apg(self, o, ta, ka):
         """Der Satz waechst auf der Karte mit: Jerusalem – Judaea – Samarien – (Zoom) das Mittelmeer mit den Orten der ersten Gemeinden."""
-        u = ease(ramp(ta, 1688.4, 1691.6)); br = math.exp(math.log(5.4) + (math.log(58.0) - math.log(5.4)) * u) * (1.0 + 0.03 * ramp(ta, 1691.6, T_ZOOM[0]))
-        lon = J[0] + (22.6 - J[0]) * u ** 1.5; lat = 31.55 + (36.2 - 31.55) * u ** 1.5; px = self._karte(o, lon, lat, br, ka); k = 1.0 - ramp(u, 0.25, 0.7)
+        u = ease(ramp(ta, 1688.4, 1691.6)); br = math.exp(math.log(5.4) + (math.log(48.5) - math.log(5.4)) * u) * (1.0 + 0.03 * ramp(ta, 1691.6, T_ZOOM[0]))
+        lon = J[0] + (21.3 - J[0]) * u ** 1.5; lat = 31.55 + (36.2 - 31.55) * u ** 1.5; px = self._karte(o, lon, lat, br, ka); k = 1.0 - ramp(u, 0.25, 0.7)
         q = px(*J); grad = abs(px(J[0], J[1] + 1.0)[1] - q[1])                                        # Bildpunkte je Breitengrad
         def ring(lo, la, km, col, a, w=2.6):
             if a <= 0.004: return
@@ -403,10 +405,10 @@ class Szene:
     def welt_ansicht(self, ta):
         """(lon, lat, Breite) der Weltkarte: STETIG vom Mittelmeer auf die ganze Erde (T_ZOOM), spaeter auf den EINEN Punkt (T_LESER)."""
         u = trap((ta - T_ZOOM[0]) / (T_ZOOM[1] - T_ZOOM[0])); w = ease(ramp(u, 0.15, 1.0))
-        br = math.exp(math.log(BR_M) + (math.log(BR_W) - math.log(BR_M)) * u); lon = 22.6 + (12.0 - 22.6) * w; lat = 36.2 + (12.0 - 36.2) * w
+        br = math.exp(math.log(BR_M) + (math.log(BR_W) - math.log(BR_M)) * u); lon = 21.3 + (12.0 - 21.3) * w; lat = 36.2 + (12.0 - 36.2) * w
         v = ease(ramp(ta, *T_LESER))
         if v > 0:
-            b2 = math.exp(math.log(BR_W) + (math.log(20.0) - math.log(BR_W)) * v); q = (BR_W - b2) / (BR_W - 20.0); lon += (self.leser[0] - lon) * q; lat += (self.leser[1] - lat) * q; br = b2
+            b2 = math.exp(math.log(BR_W) + (math.log(100.0) - math.log(BR_W)) * v); q = (BR_W - b2) / (BR_W - 100.0); lon += (self.leser[0] - lon) * q; lat += (self.leser[1] - lat) * q; br = b2
         return lon, lat, br, u
 
     def karte_welt(self, o, ta, ka):
@@ -414,7 +416,7 @@ class Szene:
         die blauen Punkte von Jerusalem bis an die Enden der Erde aus. Dann: das Grab bleibt offen – und die Karte zoomt auf EINEN Punkt."""
         Wk = self.welt; QS = drei.QS; lon, lat, br, u = self.welt_ansicht(ta); im, px = Wk.bild(lon, lat, br)
         im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        fa = 1.0 - ramp(ta, T_ZOOM[0], T_ZOOM[0] + 1.4)
+        fa = 1.0 - ramp(ta, T_ZOOM[0], T_ZOOM[0] + 0.9)
         if fa > 0: self._karte(o, lon, lat, br * Wk.C / math.cos(math.radians(lat)), ka * fa)             # die feinere Mittelmeerkarte blendet aus (gleiche Abbildung)
         lay = o._layer(); d = ImageDraw.Draw(lay); gz = 1.0 - 0.55 * u
         for (a, b) in ORTE[1:]:

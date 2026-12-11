@@ -1,18 +1,32 @@
 """k15 – Freitag, Vormittag: das Urteil (19:18,0–20:22,6). Pilatus laesst den Gefangenen herausbringen und setzt sich auf den Richterstuhl, draussen
 auf dem gepflasterten Platz (Joh 19,13). Vier Gruende stehen um ihn: "Koenig" genannt · am Passa · nach einem Aufstand · die Anklaeger drohen mit
-dem Kaiser. Urteil: Kreuzigung. Die Soldaten fuehren ihn noch einmal hinein, in den Innenhof; die ganze Wache wird zusammengerufen (Mk 15,16).
-Geisselung (NUR aus grosser Hoehe, als Andeutung: ein Arm hebt sich, die Kamera steigt weg), dann der Spott: Purpurmantel, Kranz, Kniefall
-(Mk 15,17-19; die Lupe zurueckhaltend, er steht aufrecht). Mantel wieder ab, hinaus durch dasselbe Tor, am Richterstuhl vorbei. Kurz vor neun.
-ANFANG: exakt K_14_15 = (Mitte PALAST_PLATZ, Platzhoehe + 2; 90 m, az 100, el 34, fov 36), Vormittag, keine Blende.
-ENDE:   exakt K_15_16 = (Mitte PALAST_PLATZ, Platzhoehe + 10; 420 m, az 200, el 42, fov 36), keine Blende. Der Zug (Gefangener, vier Soldaten)
-        ist dann auf der Terrasse noerdlich des Richterstuhls, kurz vor der Nordtreppe, Richtung Platz/Norden.
+dem Kaiser. Urteil: Kreuzigung (Joh 19,16). Die Soldaten fuehren ihn noch einmal hinein, in den Innenhof; die ganze Wache wird zusammengerufen
+(Mk 15,16). 5. RUNDE (Wunsch des Nutzers): die Geisselung ist jetzt zu sehen, stilisiert – am Pfahl, mit nacktem Oberkoerper (Lendentuch), zwei
+Soldaten holen abwechselnd aus (Mk 15,15; Joh 19,1; Geisselung vor der Kreuzigung: Josephus, Bell. 2.306; 5.449); danach dunkelrote Striemen auf
+Ruecken und Schultern. Der Spott: Purpurmantel umgehaengt, Kranz aus Dornen, Kniefall ZU IHM HIN, "Heil dir, Koenig der Juden" (Mk 15,17-19).
+Dann "zogen sie ihm seine eigenen Kleider wieder an" (Mk 15,20) und fuehren ihn hinaus: durch die Tuer des Hofs, durch dasselbe Tor auf die
+Terrasse, am (jetzt leeren) Richterstuhl vorbei. Kurz vor neun (Mk 15,25: dritte Stunde).
+ANFANG: exakt K_14_15 = (Mitte PALAST_PLATZ, Platzhoehe + 2; 90 m, az 100, el 34, fov 36), Sonne (104, 30), keine Blende. Tor ZU, Pilatus an der
+        Bruestung, elf Anklaeger an der Linie, 330 Leute auf dem Platz ALS FIGUREN (keine Kloetze mehr; k14 zeichnet dieselben mit Volk.draw).
+ENDE:   exakt K_15_16 = (Mitte PALAST_PLATZ, Platzhoehe + 10; 420 m, az 200, el 42, fov 36), Sonne (108, 36), keine Blende. Schlussbild: der
+        Gefangene im EIGENEN Gewand (helles Kleid, blauer Mantel, dunkle Flecken am Ruecken, Dornenkranz, Haende vorn gebunden) geht auf der
+        Terrasse nach Norden, gerade westlich neben dem Richterstuhl (rund x1 + 4,45 / yT + 5,5), 1,9 m/s; ein Soldat 1,4 m vor ihm, drei hinter
+        ihm (1,4 / 2,8 / 4,2 m). Der Richterstuhl ist LEER (Pilatus ist nach dem Urteil aufgestanden und ins Tor gegangen), das Tor ist wieder zu.
+        140 Leute auf dem Platz (aus 420 m als Kloetze – der Wechsel Figur/Klotz liegt jenseits von 300 m).
 ANNAHMEN:
   - Praetorium = Palast des Herodes (heute ueberwiegende Ansicht; nicht gesichert). Platz, Terrasse, Tor, Richterstuhl (bema) wie in k13.
-  - "Innenhof" = Saeulenhof des Nordfluegels gleich hinter dem Tor (im Bild: "which courtyard: assumed"); Pfahl/Saeule, Aufstellung und Zahl
-    der Soldaten (rund 40 statt einer ganzen Kohorte), Reihenfolge der Handgriffe: frei gestaltet nach Mk 15,15-20.
-  - Der Mantel: Purpur (Mk/Joh; Mt: scharlachrot = Soldatenmantel) – hier ein rotvioletter Soldatenmantel. Der Kranz als schlichter Ring.
-  - Nach dem Spott traegt er wieder den eigenen Mantel (Mk 15,20); der Kranz wird danach nicht mehr gezeigt (Figuren dann nur noch klein).
-  - Zahl der Leute auf dem Platz (einige Hundert) und dass die Priester nach dem Urteil gehen: angenommen.
+    Die Torfluegel (Holz, nach aussen) sind hier ergaenzt; im Stadtmodell ist das Tor nur eine dunkle Flaeche.
+  - "Innenhof" = Saeulenhof des Nordfluegels (im Bild: "location assumed"). Der Pfahl steht an der Nordseite vor der Saeulenhalle, die Tuer in
+    der Nordwand: frei gestaltet. Der Weg vom Tor in den Hof fuehrt durch den Fluegel und ist nicht zu sehen (duenne blaue Linie ueber den
+    Daechern); die Zeit dafuer ist gerafft (rund 1,2 s statt etwa einer Minute).
+  - Zahl der Soldaten (rund 40 statt einer ganzen Kohorte, Mk 15,16 "speira"), zwei Geisselnde, Zahl der Schlaege (sieben im Bild), fuenf
+    Kniende, Reihenfolge der Handgriffe: frei gestaltet nach Mk 15,15-20. Geissel: kurzer Griff mit drei Riemen (flagrum).
+  - Der Mantel: Purpur (Mk/Joh; Mt: scharlachrot = Soldatenmantel) – hier ein rotvioletter Soldatenmantel. Der Kranz als geflochtener Ring.
+  - Nach dem Spott traegt er wieder das eigene Gewand (Mk 15,20). Der Kranz bleibt auf dem Kopf: Mt 27,31 / Mk 15,20 nennen nur den Mantel –
+    ANNAHME (so auch die Bildtradition). Die Flecken am Ruecken sind Andeutung, kein Befund.
+  - Vier Soldaten als Geleit (Joh 19,23: vier Teile der Kleider). Zahl der Leute auf dem Platz (einige Hundert), dass die Priester nach dem
+    Urteil gehen und dass Pilatus danach hineingeht: angenommen.
+PRUEFUNG: Szene.log sammelt je Bild alle Figurenorte; kn/r5/k1415_abstand.py prueft sie in 0,5-s-Schritten gegen Saeulen, Waende, Richterstuhl.
 python3 code/k15_urteil.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np

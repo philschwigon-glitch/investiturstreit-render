@@ -21,7 +21,7 @@ BERN = (1.0, 0.72, 0.27); FEUER = (1.0, 0.60, 0.20); BLASS = (0.96, 0.90, 0.80)
 NACHT = 0.84                # Mondnacht, lesbar (Rueckmeldung 3)
 PAL = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.50, 0.47, 0.42), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]
 PETER_C = (0.40, 0.48, 0.64)  # der mit dem Schwert: schieferblaues Gewand (Blau = Juenger) – klar von Jesus (helles Gewand) zu trennen
-HELL, HELL_L = 1.7, 1.8     # Aufhellung des Nachtbilds (Hauptbild, Lupe)
+HELL, HELL_L = 1.7, 1.35     # Aufhellung des Nachtbilds (Hauptbild, Lupe)
 NT = 26                     # Fackeltraeger/Wachen (Zahl frei: Mk 14,43 "eine Schar mit Schwertern und Stangen")
 MOND = (129.3, 40.2)        # Vollmond (Pessach) gegen 22–23 Uhr im Suedosten: Schatten fallen nach Nordwesten
 FLAMME = (0.35, -0.27, 1.98)  # Ort der Flamme an der Figur wache()
@@ -92,26 +92,31 @@ class Folge:
     def netz(self, u):
         return self.m[int(round(float(np.clip(u, 0, 1)) * (self.n - 1)))]
 
+class _Teil:
+    """Nur der Anfang eines Netzes in der Schattenkarte (m_bau OHNE den Hain der Stadt – den baut diese Szene selbst)."""
+    def __init__(self, vao, n): self.vao = vao; self.n = int(n)
+    def render(self): self.vao.render(vertices=self.n)
+
+def _rollen(w):
+    c, s_ = math.cos(w), math.sin(w); M = np.eye(4); M[1, 1] = c; M[1, 2] = -s_; M[2, 1] = s_; M[2, 2] = c; return M
+
+NEUE_BAEUME = [(3.6, 20.6, 2.9), (10.4, 20.2, 2.7)]   # zwei junge Oelbaeume an der Nordmauer (nur in dieser Szene): darunter sitzen die Acht
+
 class Szene:
     name = "k10"; DUR = A1 - A0; out = "k10_gethsemane.mp4"
 
     def __init__(self):
         # Die Oelbaeume des Hains stecken im Netz m_bau der Stadt (stadt.gethsemane). Fuer die Lupen wird m_bau nur BIS zum Hain gezeichnet
         # (count=self.n_bau; danach kaeme nur noch der Ophel) und der Hain ohne Baeume (m_garten) plus die Baeume, die nicht stoeren, ergaenzt.
+        # Runde 5b: Der Hain wird in dieser Szene ganz selbst gebaut (self._hain: Trockenmauer, Pforte, Pfad, Felsstufe mit Grotte, Kollergang,
+        # Balkenpresse unter Schutzdach, Ritualbad, Feldsteine, Gras; dieselben Oelbaeume an denselben Orten) – in Haupt- UND Lupenbild.
         orig = stadt.gethsemane; merk = {}
         def _merk(g, G_, *a, **k): merk["n"] = sum(len(x) for x in g.p); return orig(g, G_, *a, **k)
         stadt.gethsemane = _merk
         try: self.W = Wt = KG.Welt()
         finally: stadt.gethsemane = orig
         self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G; self.n_bau = merk["n"]
-        g = Geo(); ku, ki = stadt.kugeln, stadt.kisten; nb = len(_baeume())
-        def ki2(g_, cx, cy, hx, *a, **k):
-            if np.ndim(cx) > 0 and np.size(cx) == nb and np.ndim(hx) == 0 and hx in (0.55, 0.4): return None      # Staemme
-            return ki(g_, cx, cy, hx, *a, **k)
-        stadt.kugeln = lambda *a, **k: None; stadt.kisten = ki2
-        try: orig(g, G)
-        finally: stadt.kugeln, stadt.kisten = ku, ki
-        self.m_garten = R.mesh(g)
+        g = Geo(); stadt.ophel(g, G); self.m_ophel = R.mesh(g)                                                          # der Ophel kommt in m_bau NACH dem Hain: eigenes Netz
         self.gh = lambda x, y: float(G.h(x, y))
         self.mdir = KG._richtung(*MOND); self._sd = None                                                               # Schattenkarte des Mondes: siehe mondlicht()
         self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); self.ga = ga = 0.18; self.B3 = _baeume(); self.B = self.B3[:, :2]; self._lb = {}
@@ -119,7 +124,11 @@ class Szene:
         assert np.allclose(P2(1, 0) - P2(0, 0), (math.cos(ga), math.sin(ga)), atol=1e-6)
         fr = self.frei
         # ---- Orte auf der Lichtung vor der Oelpresse (Gartenrahmen ux nach Ost-Nordost, uy nach Nord-Nordwest; baumfrei ist ux > 12, uy > 4)
-        self.je_l = np.array([17.5, 12.5]); self.js_l = np.array([22.0, 8.3]); self.jw_l = np.array([16.8, 9.0])     # bei den Elf / Gebet / Festnahme
+        # Runde 5b (Mk 14,32–35): die Acht an der Nordmauer unter Baeumen · die Drei unter dem alten Oelbaum am Rand der Lichtung · Jesus "ein
+        # wenig weiter" allein bei einem Felsblock unter dem naechsten Baum (weg von der Presse). Festnahme (jw) und Weg der Fackeln unveraendert.
+        self.baum3 = np.array([9.2, 7.8]); self.mitte_l = np.array([11.5, 7.5])
+        self.je_l = np.array([15.0, 6.4]); self.js_l = np.array([19.3, -0.5]); self.jw_l = np.array([16.8, 9.0])      # bei den Drei / Gebet / Festnahme
+        self.fb_l = np.array([17.85, -0.85])                                                                           # der Felsblock, vor dem er kniet
         self.je, self.js, self.jw = P2(*self.je_l), P2(*self.js_l), P2(*self.jw_l)
         self.wdg = math.radians(192.0); self.wd = self.wdg + ga                                                         # wohin er den Fackeln entgegensieht (Richtung des Wegs)
         self.fv = np.array([math.cos(self.wd), math.sin(self.wd)]); self.lv = np.array([-self.fv[1], self.fv[0]])       # f = den Wachen entgegen, l = links davon (Sueden)
@@ -128,15 +137,15 @@ class Szene:
         r = np.random.default_rng(4); L = []; A = []
         # Runde 5 (Mk 14,32–33): die DREI (Petrus = 0, Jakobus, Johannes) bleiben bei ihm auf der Lichtung; die ACHT sitzen fuer sich,
         # 6–9 m weiter noerdlich unter den Baeumen, abseits des Wegs der Fackeln (Annahme: die Quellen sagen nur "setzt euch hierher"). Alle elf sind danach bei der Festnahme bei ihm.
-        acht_m = np.array([15.6, 19.6])
+        mauer_n = lambda ux: 26.0 - (ux + 30.0) * 4.0 / 66.0                                                           # Nordmauer im Gartenrahmen
         for i in range(11):
-            if i < 3:
-                th = math.radians((118, 163, 208)[i] + r.uniform(-1.5, 1.5)); rad = 2.5 + 0.5 * (i % 2) + r.uniform(0, 0.2); p = fr(self.je_l + rad * np.array([math.cos(th), math.sin(th)]))
-            else:
-                k = i - 3; q = acht_m + ((k % 4 - 1.5) * 2.3 + r.uniform(-0.3, 0.3), (k // 4 - 0.5) * 2.8 + r.uniform(-0.3, 0.3)); p = fr(q, 1.6); d_ = p - acht_m; th = math.atan2(d_[1], d_[0])
-            L.append(p); A.append(th + r.uniform(-0.07, 0.07))
+            if i < 3:                                                                                                  # Ruecken am Stamm, Gesicht zur Lichtung
+                ph = math.radians((-12, 48, -68)[i] + r.uniform(-3, 3)); p = self.baum3 + (1.32 + 0.08 * i) * np.array([math.cos(ph), math.sin(ph)]); th = ph + math.pi
+            else:                                                                                                      # Ruecken an der Mauer, in zwei lockeren Gruppen
+                k = i - 3; ux = 5.4 + 1.42 * k + (0.9 if k >= 4 else 0.0) + r.uniform(-0.15, 0.15); p = np.array([ux, mauer_n(ux) - 0.86 - r.uniform(0, 0.12)]); th = math.radians(86.5 + r.uniform(-9, 9))
+            L.append(p); A.append(th)
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp]); self.gth = np.array(A) + ga       # Richtung nach aussen (Welt)
-        self.glage = ["nick", "seite", "nick", "seite", "nick", "seite", "nick", "nick", "seite", "seite", "nick"]                # nick = im Sitzen zusammengesunken
+        self.gtief = r.uniform(0.62, 1.0, 11); self.groll = np.array([0.0, 0.22, -0.2, 0.26, 0.0, -0.24, 0.0, 0.28, -0.18, 0.0, 0.2])   # wie tief jeder zusammensinkt, zur Seite gekippt (an den Nachbarn / die Mauer)
         self.hinten = np.array([P2(*fr(self.jw_l - (math.cos(self.wdg) * (2.3 + 1.2 * (i % 3)) + math.sin(self.wdg) * (i - 5) * 0.95,
                                                     math.sin(self.wdg) * (2.3 + 1.2 * (i % 3)) - math.cos(self.wdg) * (i - 5) * 0.95))) for i in range(11)])
         # ---- der Weg: Obergemach – Gassen – Stadttor im Suedosten – Kidrontal – Pforte des Hains – Lichtung (Ende = jw)
@@ -157,6 +166,7 @@ class Szene:
         Lh2, uh = KG.weg([tuple(self.ein)] + list(stadt.WEGE[0][5:10]), 6.0); Lh2 = np.column_stack([Lh2, G.h(Lh2[:, 0], Lh2[:, 1]) + 2.5]); self.l_heim = R.lines(Lh2)
         Lf, uf = KG.weg([tuple(self.jw), tuple(P2(15.0, 21.0)), tuple(P2(24.0, 27.0)), (440, 205)] + list(stadt.WEGE[0][7:12]), 6.0); kf = uf <= 900.0; Lf = Lf[kf]
         Lf = np.column_stack([Lf, G.h(Lf[:, 0], Lf[:, 1]) + 3.0]); self.l_flucht = R.lines(Lf); self.fl_ende = tuple(Lf[-1]); self.fl_kamm = (560.0, 175.0, self.gh(560, 175) + 8)
+        self._hain(Hd)
         self.l_gj = R.lines(KG.bogen((*self.je, self.gh(*self.je) + 1.5), (*self.js, self.gh(*self.js) + 1.5), 2.0, 24))
         # ---- Marken
         self.p_bl = KG.Punkte(Wt, 13); self.p_fk = KG.Punkte(Wt, NT + 2, emi=4.0); self.p_x = KG.Punkte(Wt, 4); self.p_sp = KG.Punkte(Wt, 80)
@@ -172,10 +182,10 @@ class Szene:
         self.m_jweck = R.mesh(KG.jesus_figur(lean=0.22, nod=0.25, reach=(None, (0.50, -0.16, 0.92))))
         self.f_jarm = Folge(R, lambda u: KG.jesus_figur(turn=-0.25 * u, reach=(None, _mix((0.10, -0.27, 0.86), (0.56, -0.20, 1.34), u))), 5)
         self.m_jbind = R.mesh(KG.jesus_figur(nod=0.25, reach=((0.24, 0.045, 0.92), (0.24, -0.045, 0.92))))
-        self.m_steh = [R.mesh(junger(i)) for i in range(6)]; self.m_sitz = [R.mesh(junger(i, sitz=0.14, nod=0.05)) for i in range(6)]
-        self.m_nick = [R.mesh(junger(i, sitz=0.14, lean=0.55, nod=0.75)) for i in range(6)]
-        self.m_lieg = {(i % 6, lg): None for i, lg in enumerate(self.glage) if lg != "nick"}
-        for key in self.m_lieg: self.m_lieg[key] = R.mesh(schlaefer(*key))
+        self.m_steh = [R.mesh(junger(i)) for i in range(6)]
+        # Runde 5b: Schlaf = im Sitzen zusammensinken (Folge, weich) – kein Sprung mehr in eine liegende Figur; Aufstehen ueber Zwischenlagen
+        self.f_nick = [Folge(R, (lambda i: (lambda u: junger(i, sitz=0.14, lean=0.10 + 0.46 * u, nod=0.05 + 0.72 * u)))(i), 3) for i in range(6)]
+        self.f_auf = [Folge(R, (lambda i: (lambda u: junger(i, sitz=0.14 + 0.50 * u, lean=0.10 + 0.22 * math.sin(math.pi * u), nod=0.05)))(i), 3) for i in range(6)]
         self.g_lauf = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph)))(i), n=8) for i in range(3)]
         self.g_renn = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph, tempo="fast", lean=0.12)))(i), n=10, schritt=3.4, steh=junger(i)) for i in range(3)]
         # Petrus: geht mit gezogenem Schwert vor, holt aus, schlaegt, senkt die Klinge
@@ -227,6 +237,113 @@ class Szene:
         self.ecken = np.array([(-34, -24), (34, -26), (36, 22), (-30, 26)], float); self.fmauer = np.array([self._bis_mauer(self._u(self.hinten[i]), wf[i]) for i in range(11)])
         self.jm_l = np.array([12.6, 13.4]); self.jm = P2(*self.jm_l); self.jm_w = math.radians(118.0); self.jm_mauer = self._bis_mauer(self.jm_l, self.jm_w)
         self._auge = None; self._warm = 0.0; self._nahlupe = False
+        self.B3 = np.vstack([self.B3, NEUE_BAEUME]); self.B = self.B3[:, :2]                                         # erst jetzt: Wachen-Plaetze (S1/S2, k11!) sind ohne die neuen Baeume gerechnet
+
+    # ------------------------------------------------------------------ der Hain (Runde 5b)
+    def _hain(self, Hd):
+        """Gethsemane = 'Oelkelter' (gat schemanim): ummauerter Oelgarten. Alles frei angenommen (Lage der Teile wie in stadt.gethsemane, damit
+        die Totale zu k09/k11 passt): Trockenmauer mit Pforte im Westen, Trampelpfad aus Trittsteinen, Felsstufe mit Grotte im Osten, davor der
+        Kollergang (rundes Becken, aufrechter Mahlstein an der Deichsel) und die Balkenpresse (Hebelbalken, Korbstapel, Steingewichte) unter
+        einem Schutzdach, Ritualbad, Feldsteine, Grasbueschel, Steinkraenze um die Staemme."""
+        R = self.R; G = self.G; P2 = self.P2; ga = self.ga; gh = self.gh; ki = stadt.kisten; ku = stadt.kugeln; r = np.random.default_rng(21); g = Geo()
+        fels = np.array([0.72, 0.67, 0.57]); HOLZ = np.array(stadt.HOLZ, float); Rg = self.Rg; Hd = np.asarray(Hd, float)
+        fl = lambda n: np.asarray(n, np.float32)
+        # Mauer und Pforte
+        stadt.trockenmauer(g, G, np.array([P2(-32, 4), P2(-30, 26), P2(36, 22), P2(34, -26), P2(-34, -24), P2(-33, -4)]), hoehe=1.3, dicke=0.75, r=np.random.default_rng(5), col=fels * 0.93, lagen=4)
+        for sg in (-4.6, 4.6):
+            px, py = P2(-32.5, sg); z = gh(px, py)
+            for k in range(4): ki(g, px, py, 0.44 - 0.03 * k, 0.42 - 0.03 * k, ga + r.uniform(-0.12, 0.12), z - 0.6 if k == 0 else z + 0.55 * k, z + 0.55 * (k + 1), fels * r.uniform(0.9, 1.02))
+        zt = gh(*P2(-30.5, 4.4)); Rg.kiste(g, -32.1, 4.30, zt + 0.12, -28.9, 4.42, zt + 1.45, HOLZ * 0.9)                # Torfluegel, nach innen offen
+        for a_ in (-31.9, -30.5, -29.1): Rg.kiste(g, a_ - 0.07, 4.24, zt + 0.08, a_ + 0.07, 4.48, zt + 1.5, HOLZ * 0.75)
+        # Trampelpfad: Trittsteine und helle, getretene Erde
+        for q in Hd[::1]:
+            for k in range(2):
+                o = r.uniform(-0.75, 0.75, 2); x, y = P2(q[0] + o[0], q[1] + o[1]); z = gh(x, y)
+                ki(g, x, y, r.uniform(0.26, 0.5), r.uniform(0.2, 0.36), r.uniform(0, 3.1), z - 0.3, z + 0.035 + 0.02 * r.random(), np.array([0.66, 0.62, 0.52]) * r.uniform(0.86, 1.05))
+        # Felsstufe mit Grotte (Ostseite): gebrochener Fels statt eines glatten Kastens
+        gx, gy = P2(26, 14); zg = gh(gx, gy); H = stadt.Rahmen((gx, gy), ga)
+        H.kiste(g, 3.3, -8.3, zg - 3, 11, 7.3, zg + 4.2, fels * 0.95)
+        for y in np.arange(-8.6, 8.0, 1.75):
+            x0 = 1.9 + r.uniform(0.0, 0.8); tor_ = abs(y) < 2.5; cx_, cy_ = H.P((x0 + 4.4) / 2, y + r.uniform(-0.15, 0.15))
+            ki(g, cx_, cy_, (4.4 - x0) / 2, r.uniform(0.85, 1.1), ga + r.uniform(-0.2, 0.2), zg + 2.4 if tor_ else zg - 2.0, zg + r.uniform(3.1, 4.6) - (0.9 if abs(y) > 7 else 0.0), fels * r.uniform(0.86, 1.05))
+        for y in np.arange(-7.4, 7.0, 2.4):
+            cx_, cy_ = H.P(7.0 + r.uniform(-1.3, 1.2), y + r.uniform(-0.3, 0.3)); ki(g, cx_, cy_, r.uniform(1.6, 2.4), r.uniform(1.1, 1.5), ga + r.uniform(-0.35, 0.35), zg + 3.0, zg + r.uniform(4.6, 5.6), fels * r.uniform(0.9, 1.03))
+        H.kiste(g, 1.95, -2.45, zg - 0.3, 3.4, 2.45, zg + 2.42, (0.05, 0.045, 0.045))                                     # Grottenoeffnung
+        for sg in (-1, 1): cx_, cy_ = H.P(2.05, sg * 2.95); ki(g, cx_, cy_, 0.5, 0.5, ga + 0.1 * sg, zg - 1.0, zg + 2.7, fels * 1.02)
+        ys = np.concatenate([r.uniform(-9.4, -3.6, 7), r.uniform(-9.6, -8.6, 2)]); xs = r.uniform(1.35, 2.3, len(ys)); bx, by = H.P(xs, ys); rx = r.uniform(0.45, 1.0, len(ys))
+        ku(g, bx, by, G.h(bx, by) + rx * 0.22, rx, rx * r.uniform(0.55, 0.8, len(ys)), fl(fels[None] * r.uniform(0.85, 1.05, len(ys))[:, None]))
+        # Kollergang: rundes Becken, aufrechter Mahlstein an der Deichsel um den Mittelpfosten
+        px, py = H.P(-5, -1); zp = gh(px, py)
+        g.revolve([(2.0, zp - 0.4), (2.0, zp + 0.55), (1.62, zp + 0.55), (1.5, zp + 0.25)], 20, fels * 1.03, center=(px, py, 0), smooth=False); g.revolve([(1.5, zp + 0.25), (0.05, zp + 0.29)], 20, (0.20, 0.19, 0.11), center=(px, py, 0), smooth=False)
+        wm = ga + 2.3; n_ = np.array([math.cos(wm), math.sin(wm), 0.0]); c_ = np.array([px, py, zp + 0.27 + 0.74]) + n_ * 0.95
+        innen.limb(g, c_ - n_ * 0.19, c_ + n_ * 0.19, 0.74, 0.74, tuple(fels * 1.1), seg=20); innen.limb(g, c_ - n_ * 0.21, c_ + n_ * 0.21, 0.13, 0.13, tuple(HOLZ * 0.7))
+        innen.limb(g, (px, py, zp + 0.2), (px, py, zp + 1.55), 0.12, 0.10, tuple(HOLZ)); innen.limb(g, np.array([px, py, zp + 1.03]) - n_ * 0.3, np.array([px, py, zp + 0.98]) + n_ * 2.75, 0.065, 0.055, tuple(HOLZ * 1.05))
+        # Balkenpresse unter dem Schutzdach (am Fels, Nordostecke der Lichtung)
+        qx, qy = H.P(-2, 5.5); zq = gh(qx, qy); H3 = stadt.Rahmen((qx, qy), ga); Q3 = lambda a_, b_, c__: np.array([*H3.P(a_, b_), zq + c__])
+        for sg in (-1, 1): H3.kiste(g, sg * 0.34 - 0.16, 2.85, zq - 0.4, sg * 0.34 + 0.16, 3.35, zq + 2.0, fels * 0.97)     # Widerlager: zwei Steinpfeiler
+        innen.limb(g, Q3(0, 3.3, 1.72), Q3(0, -3.3, 1.18), 0.15, 0.11, tuple(HOLZ))                                       # Hebelbalken
+        g.revolve([(0.92, zq - 0.3), (0.92, zq + 0.32), (0.78, zq + 0.32), (0.72, zq + 0.24), (0.05, zq + 0.26)], 16, fels * 1.04, center=(*H3.P(0, 1.2), 0), smooth=False)   # Pressbett mit Rinne
+        for k in range(6): g.revolve([(0.05, zq + 0.30 + 0.12 * k), (0.56, zq + 0.30 + 0.12 * k), (0.56, zq + 0.40 + 0.12 * k), (0.05, zq + 0.41 + 0.12 * k)], 14, (0.56, 0.46, 0.28) if k % 2 else (0.46, 0.38, 0.24), center=(*H3.P(0, 1.2), 0), smooth=False)   # Pressmatten (Koerbe)
+        H3.kiste(g, -0.45, 0.8, zq + 1.03, 0.45, 1.6, zq + 1.12, HOLZ * 0.85)
+        for k, yy in enumerate((-2.3, -2.75, -3.15)):                                                                     # Steingewichte am Balkenende
+            a_ = Q3(0, yy, 1.26 - 0.036 * k * 1.2); innen.limb(g, a_, Q3(0, yy, 0.62), 0.016, 0.016, (0.45, 0.38, 0.26)); wx, wy = H3.P(0, yy); ku(g, np.array([wx]), np.array([wy]), np.array([zq + 0.40]), np.array([0.27]), np.array([0.25]), fl([fels * (0.9 + 0.05 * k)]))
+        g.revolve([(0.36, zq - 0.2), (0.42, zq + 0.34), (0.30, zq + 0.34), (0.26, zq + 0.12), (0.03, zq + 0.12)], 12, fels * 0.98, center=(*H3.P(0.72, 0.1), 0), smooth=False)   # Auffangbecken
+        for k, (a_, b_) in enumerate(((-0.75, 3.9), (0.1, 4.25), (0.8, 3.95))):                                           # Oelkruege am Fels
+            zz = gh(*H3.P(a_, b_)); g.revolve([(0.10, zz), (0.24, zz + 0.25), (0.25, zz + 0.5), (0.12, zz + 0.72), (0.14, zz + 0.84), (0.03, zz + 0.84)], 10, (0.62, 0.42, 0.28) if k != 1 else (0.55, 0.38, 0.27), center=(*H3.P(a_, b_), 0))
+        for a_ in (-1.0, 1.0):                                                                                            # Schutzdach: vier Pfosten, Stangen, Reisig
+            for b_ in (0.25, 3.75): innen.limb(g, Q3(a_, b_, -0.3), Q3(a_, b_, 2.62 if a_ < 0 else 2.92), 0.07, 0.06, tuple(HOLZ * 0.9))
+        for b_ in np.linspace(0.05, 3.95, 7): innen.limb(g, Q3(-1.3, b_, 2.56), Q3(1.3, b_, 2.99), 0.045, 0.04, tuple(HOLZ * 0.8))
+        for k in range(26):
+            a_ = r.uniform(-1.2, 1.2); b_ = r.uniform(0.1, 3.9); x, y = H3.P(a_, b_); ki(g, x, y, r.uniform(0.3, 0.55), r.uniform(0.12, 0.2), ga + r.uniform(-0.5, 0.5), zq + 2.80 + 0.165 * a_, zq + 2.86 + 0.165 * a_ + 0.03 * r.random(), np.array([0.44, 0.39, 0.24]) * r.uniform(0.8, 1.1))
+        # Ritualbad (wie im Stadtmodell)
+        mx, my = P2(22, -18); zm = gh(mx, my); M_ = stadt.Rahmen((mx, my), ga)
+        stadt.ring(M_, g, -2.6, -2.0, 2.6, 2.0, zm - 1, zm + 0.35, 0.5, fels * 0.95); M_.kiste(g, -2.1, -1.5, zm - 1, 2.1, 1.5, zm - 0.25, (0.20, 0.36, 0.42))
+        for i in range(3): M_.kiste(g, -2.1 + 0.7 * i, -1.5, zm - 1, -1.4 + 0.7 * i, 1.5, zm + 0.2 - 0.25 * i, fels * 0.9)
+        # der Felsblock am Gebetsplatz
+        bx, by = P2(*self.fb_l); zb = gh(bx, by); ku(g, np.array([bx, bx + 0.5, bx - 0.25]), np.array([by, by - 0.45, by + 0.55]), np.array([zb + 0.2, zb + 0.1, zb + 0.08]), np.array([0.66, 0.42, 0.3]), np.array([0.5, 0.32, 0.22]), fl([fels * 1.0, fels * 0.9, fels * 0.94]))
+        # Steinkraenze um die Staemme, Feldsteine, Grasbueschel (nicht auf dem Pfad, nicht dort, wo jemand sitzt oder kniet)
+        alle = np.vstack([self.B3, NEUE_BAEUME])
+        for (ux, uy, rad) in alle:
+            w = np.arange(9) * 0.698 + r.uniform(0, 1); x, y = P2(ux + 1.02 * np.cos(w), uy + 1.02 * np.sin(w)); x = np.asarray(x); y = np.asarray(y); z = G.h(x, y)
+            ki(g, x, y, r.uniform(0.14, 0.24, 9), r.uniform(0.12, 0.2, 9), w + r.uniform(-0.4, 0.4, 9), z - 0.3, z + r.uniform(0.1, 0.22, 9), fl(fels[None] * r.uniform(0.82, 1.02, 9)[:, None]))
+        orte = np.vstack([self.gp_l, [self.je_l, self.js_l, self.jw_l, self.fb_l]])
+        def ok(u, pfad=1.5, platz=0.0):
+            if abs(u[0]) > 30 and abs(u[1]) < 5.5: return False
+            if np.min(np.hypot(Hd[:, 0] - u[0], Hd[:, 1] - u[1])) < pfad or np.min(np.hypot(orte[:, 0] - u[0], orte[:, 1] - u[1])) < 1.3: return False
+            if np.hypot(u[0] - 21, u[1] - 13) < 2.6 or (u[0] > 22.5 and u[1] > 15) or u[0] > 27 and 4 < u[1] < 23 or (abs(u[0] - 22) < 3.4 and abs(u[1] + 18) < 2.8): return False
+            return np.hypot(*(u - self.jw_l)) > platz
+        U = [u for u in np.column_stack([r.uniform(-32, 34, 900), r.uniform(-23.5, 21.5, 900)]) if ok(u)]; U = np.array(U); x, y = P2(U[:, 0], U[:, 1]); x = np.asarray(x); y = np.asarray(y); n = len(U)
+        nah_j = np.hypot(U[:, 0] - self.jw_l[0], U[:, 1] - self.jw_l[1]) < 11.0; rx = r.uniform(0.2, 0.5, n) * np.where(nah_j, 0.6, 1.0); rz = rx * r.uniform(0.45, 0.7, n)
+        gr = np.array([0.33, 0.39, 0.25]); cg = gr[None] * r.uniform(0.75, 1.1, n)[:, None] + np.array([0.08, 0.06, 0.0])[None] * r.random(n)[:, None]
+        ku(g, x, y, G.h(x, y) + rz * 0.25, rx, rz, fl(cg), seg=6, ringe=3)
+        U = np.array([u for u in np.column_stack([r.uniform(-32, 34, 420), r.uniform(-23.5, 21.5, 420)]) if ok(u, 1.2, 10.5)]); x, y = P2(U[:, 0], U[:, 1]); x = np.asarray(x); y = np.asarray(y); n = len(U); z = G.h(x, y); hs = r.uniform(0.08, 0.26, n)
+        ki(g, x, y, hs * r.uniform(0.9, 1.6, n), hs * r.uniform(0.7, 1.2, n), r.uniform(0, 3.1, n), z - 0.3, z + hs * 0.8, fl(fels[None] * r.uniform(0.8, 1.05, n)[:, None]))
+        E = np.array([(-30, 26), (36, 22), (34, -26), (-34, -24)], float)                                                 # grosse Bloecke innen an der Mauer
+        for k in range(4):
+            a_, b_ = E[k], E[(k + 1) % 4]; m_ = E.mean(0)
+            for t_ in r.uniform(0.04, 0.96, 6):
+                u = a_ + (b_ - a_) * t_; u = u + (m_ - u) / np.hypot(*(m_ - u)) * r.uniform(1.3, 2.0)
+                if not ok(u, 2.2) or (k == 0 and 3.5 < u[0] < 19): continue
+                x, y = P2(*u); rr = r.uniform(0.4, 0.8); ku(g, np.array([x]), np.array([y]), np.array([gh(x, y) + rr * 0.25]), np.array([rr]), np.array([rr * r.uniform(0.55, 0.8)]), fl([fels * r.uniform(0.85, 1.0)]))
+        self.m_hain = R.mesh(g)
+        g = Geo()
+        for i, (ux, uy, rad) in enumerate(alle): self._olive(g, i, ux, uy, rad)
+        self.m_oliven = R.mesh(g)
+
+    def _olive(self, g, i, ux, uy, rad):
+        x, y = self.P2(ux, uy); stadt.oliven(g, self.G, np.array([x]), np.array([y]), rad * 1.05, np.random.default_rng(109 + i))
+
+    def _schatten(self):
+        """Schattenkarte des Mondes mit DEM Hain dieser Szene (statt W.schatten: dort wuerfe der Hain des Stadtmodells Schatten); weicher Rand."""
+        import inspect
+        R = self.R; S = self.S; key = id(S.m_bau[0])
+        if not isinstance(R._svao.get(key), _Teil):
+            if not hasattr(R, "sprog"): R.sprog = R.ctx.program(vertex_shader=drei.SH_VS, fragment_shader=drei.SH_FS)
+            R._svao[key] = _Teil(R.ctx.vertex_array(R.sprog, [(R._vbo[key], "3f 28x", "p")]), self.n_bau)
+        kw = {k: v.default for k, v in inspect.signature(S.schatten).parameters.items() if v.default is not inspect.Parameter.empty}
+        netze = [m for m in (S.m_gel, S.m_bau, S.m_haus, S.m_baum, getattr(S, "m_sold", None), self.m_ophel, self.m_hain, self.m_oliven) if m is not None]
+        R.sonne(netze, kw.get("center", (-150, -250, 30)), kw.get("radius", 1500.0), kw.get("size", 8192), 2.4)
+        self.W._sch = dict(volk=False, dir=np.array(R.env["sunDir"], float))
 
     # ------------------------------------------------------------------ Gelaende, Hindernisse
     def _u(self, p):
@@ -279,20 +396,20 @@ class Szene:
 
     def jesus(self, ta):
         """(x, y, z, ang, art, strecke, u); art: steh | geh | ein | hoch | tief | weck | arm | bind"""
-        je, jw, js = self.je, self.jw, self.js; mitte = self.P2(15.2, 14.2); a_gr = _ang(je, mitte); a_tal = _ang(je, self.tor2)
+        je, jw, js = self.je, self.jw, self.js; mitte = self.P2(*self.mitte_l); a_gr = _ang(je, mitte); a_tal = _ang(je, self.tor2)
         def aufw(a, b, u):
             p = a + (b - a) * u; return (p[0], p[1], self.gh(*p), _ang(a, b), "geh" if 0.0 < u < 1.0 else "steh", float(np.hypot(*(b - a))) * u, 0.0)
         st = lambda p, w, art="steh", u=0.0: (p[0], p[1], self.gh(*p), w, art, 0.0, u)
-        if ta < 753.5: return st(je, a_gr)
-        if ta < 755.7: return aufw(je, js, ramp(ta, 753.5, 755.7))
-        if ta < 763.9:
+        if ta < 752.7: return st(je, a_gr)
+        if ta < 756.0: return aufw(je, js, ramp(ta, 752.7, 756.0))                                                    # "ein wenig weiter" (Mk 14,35): gut 8 m
+        if ta < 763.6:
             a_pr = _ang(js, (0.0, 0.0))                                                                             # er betet zum Tempel hin gewandt (Annahme; so sieht ihn die Kamera von der Seite statt von hinten)
             # 755,7 ein Knie · 756,0 beide Knie, Haende heben sich · 757,0–758,4 sinkt auf die Fersen und beugt sich tief · … · 762,2 richtet sich auf · 763,6 ein Knie
-            if ta < 756.0 or ta >= 763.55: return st(js, a_pr, "ein")
-            if ta < 757.0: return st(js, a_pr, "hoch", ease(ramp(ta, 756.0, 756.7)))
-            if ta < 762.9: return st(js, a_pr, "tief", ease(ramp(ta, 757.0, 758.4)) * (1.0 - ease(ramp(ta, 761.6, 762.9))) * (0.94 + 0.06 * math.sin((ta - 758.4) * 1.6)))
-            return st(js, a_pr, "hoch", 0.6 * (1.0 - ramp(ta, 762.9, 763.55)))
-        if ta < 766.0: return aufw(js, je, ramp(ta, 763.9, 766.0))
+            if ta < 756.3 or ta >= 763.3: return st(js, a_pr, "ein")
+            if ta < 757.2: return st(js, a_pr, "hoch", ease(ramp(ta, 756.3, 756.95)))
+            if ta < 762.7: return st(js, a_pr, "tief", ease(ramp(ta, 757.2, 758.5)) * (1.0 - ease(ramp(ta, 761.5, 762.7))) * (0.94 + 0.06 * math.sin((ta - 758.5) * 1.6)))
+            return st(js, a_pr, "hoch", 0.6 * (1.0 - ramp(ta, 762.7, 763.3)))
+        if ta < 767.0: return aufw(js, je, ramp(ta, 763.6, 767.0))
         if ta < 790.2: return st(je, _dreh(a_gr, a_tal, ease(ramp(ta, 768.2, 770.2))))
         if ta < 793.2:
             q = je + (mitte - je) * 0.45
@@ -327,12 +444,11 @@ class Szene:
         out = []
         for i in range(11):
             x, y = self.gp[i]; z = self.gz[i]; th = self.gth[i]; t1 = 758.6 + 0.42 * i; t2 = 790.9 + 0.22 * i
-            if ta < t1: art = "sitz"; a = th + math.pi
-            elif ta < t1 + 0.6: art = "nick"; a = th + math.pi
-            elif ta < t2: art, a = ("nick", th + math.pi) if self.glage[i] == "nick" else ("lieg", th)
-            elif ta < t2 + 0.5: art = "sitz"; a = th + math.pi
+            if ta < t2 + 0.7:                                                                                   # sitzt, sinkt in den Schlaf (weich), schreckt hoch
+                u = ease(ramp(ta, t1, t1 + 2.0)) * self.gtief[i] * (1.0 - ease(ramp(ta, t2, t2 + 0.7))); out.append(("nick", x, y, z, th + math.pi, u, 1.0)); continue
+            elif ta < t2 + 1.5: out.append(("auf", x, y, z, th + math.pi, ease(ramp(ta, t2 + 0.7, t2 + 1.5)), 1.0)); continue
             elif ta < self.ft0[i]:                                                                              # sie stehen auf und folgen ihm, bleiben hinter ihm
-                q = self.hinten[i]; t3 = 793.6 + 0.12 * i; d_ = q - self.gp[i]; L = float(np.hypot(*d_)); u = ramp(ta, t3, t3 + L / 1.7); art = "lauf" if 0.0 < u < 1.0 else "steh"
+                q = self.hinten[i]; t3 = max(793.6 + 0.12 * i, t2 + 1.5); d_ = q - self.gp[i]; L = float(np.hypot(*d_)); u = ramp(ta, t3, t3 + L / 1.7); art = "lauf" if 0.0 < u < 1.0 else "steh"
                 x, y = self.frei_w(self.gp[i] + d_ * u); z = self.gh(x, y); a = math.atan2(d_[1], d_[0]) if art == "lauf" else (th + math.pi if u <= 0 else self.wd + 0.25 * math.sin(i * 2.1))
                 out.append((art, x, y, z, a, L * u, 1.0)); continue
             else:
@@ -400,8 +516,9 @@ class Szene:
             elif art == "renn":
                 if i == 0: R.draw(self.m_pet, M=pl(x, y, z, a), glow=gl) if st < 0.4 else self.g_renn[0].draw(x, y, z, a, st, glow=gl)
                 else: self.g_renn[i % 3].draw(x, y, z, a, st, glow=gl)
-            elif art == "lieg": R.draw(self.m_lieg[(i % 6, self.glage[i])], M=pl(x, y, z, a), glow=gl)
-            else: R.draw({"sitz": self.m_sitz, "nick": self.m_nick, "steh": self.m_steh}[art][i % 6], M=pl(x, y, z, a), glow=gl)
+            elif art == "nick": R.draw(self.f_nick[i % 6].netz(st / 1.0), M=pl(x, y, z, a) @ _rollen(self.groll[i] * st), glow=gl)
+            elif art == "auf": R.draw(self.f_auf[i % 6].netz(st), M=pl(x, y, z, a), glow=gl)
+            else: R.draw(self.m_steh[i % 6], M=pl(x, y, z, a), glow=gl)
         ju = self.judas(ta)
         if ju is not None:
             if ju[4] is not None: R.draw(ju[4], M=pl(*ju[:4]), glow=gl)
@@ -465,8 +582,12 @@ class Szene:
             E = {k_: (tuple(x + (y - x) * b for x, y in zip(A[k_], B[k_])) if isinstance(A[k_], tuple) else A[k_] + (B[k_] - A[k_]) * b) for k_ in A}
             maz = 108.0 + (MOND[0] - 108.0) * m; E["sunDir"] = KG._richtung(maz, 9.0 + (MOND[1] - 9.0) * m)
             hm = dict(sonne=hA["sonne"], mond=(maz, 5.9 + (MOND[1] - 5.9) * m), nacht=hA["nacht"] + (hm["nacht"] - hA["nacht"]) * b); B = E
+        c = ease(ramp(ta, 739.5, 746.0)) * (1.0 - ease(ramp(ta, 829.5, 835.2)))                                         # im Hain: kuehles, blaues Mondlicht (am Anfang/Ende wie k09/k11)
+        if c > 0:
+            B = dict(B)
+            for k_, tn in (("sunCol", (0.80, 0.95, 1.24)), ("skyCol", (0.78, 0.92, 1.22)), ("gndCol", (0.74, 0.88, 1.14))): B[k_] = tuple(v * (1.0 + (t_ - 1.0) * c) for v, t_ in zip(B[k_], tn))
         R.env = B; R.himmel = hm; d = np.array(B["sunDir"], float); d /= np.linalg.norm(d)
-        if self._sd is None or float(d @ self._sd) < 0.99999: self.W.schatten(False); self._sd = d
+        if self._sd is None or float(d @ self._sd) < 0.99999: self._schatten(); self._sd = d
         return b, 1.0 + (0.72 - 1.0) * b
 
     def welt(self, cam, ta, f=1.0, lupe=None):
@@ -479,9 +600,9 @@ class Szene:
         R.begin(cam, fog=0.00016); R._sun = s3; KG.himmel(R, cam)
         nt = 0.7102 + (NACHT - 0.7102) * b; dunkel = 1.0 - 0.92 * nt
         if lupe is None:
-            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); R.draw(self.m_ophel, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(self.m_hain); R.draw(self.m_oliven); R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
         else:
-            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); Wt.hell(1.0); R.draw(self.m_garten); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); Wt.hell(1.0); R.stein = 0.0; R.draw(self.m_hain); R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
         return Wt.hell
 
     def lupenbaeume(self, key, cam):
@@ -489,13 +610,11 @@ class Szene:
         nichts haengt ueber der Kamera oder in der Sichtlinie (Rueckmeldung 4: 'oben versperrt etwas das Bild')."""
         if key not in self._lb:
             e = np.array(cam.eye[:2]); z = np.array(cam.target[:2]); d = z - e; L = float(np.hypot(*d)); d /= L; g = Geo(); r = np.random.default_rng(3); tf = math.tan(math.radians(cam.fov * 0.5)) * 1.25
-            for (ux, uy, rad) in self.B3:
+            for i, (ux, uy, rad) in enumerate(self.B3):
                 x, y = self.Rg.P(ux, uy); v = np.array([x, y]) - e; u = float(v @ d); q = abs(float(v[0] * d[1] - v[1] * d[0])); rr = rad * 1.45 + 1.6
-                if u < L + rr * 0.6 + 3.0 and q < rr + max(u, 0.0) * tf: continue                               # vor/ueber den Figuren im Bild (Runde 5: die Baeume HINTER den Figuren bleiben – sonst kahler Hang mit Schattenflecken)
+                if u < (L - 0.8 if key in ("A1", "A2") else L + rr * 0.6 + 3.0) and q < rr + max(u, 0.0) * tf: continue   # A1/A2: der Baum, unter dem sie sitzen / hinter dem Beter, bleibt                               # vor/ueber den Figuren im Bild (Runde 5: die Baeume HINTER den Figuren bleiben – sonst kahler Hang mit Schattenflecken)
                 if float(np.hypot(*v)) < rr + 3.0: continue                                                                                # ueber der Kamera
-                zz = self.gh(x, y); c = np.array([0.40, 0.46, 0.36]) * (0.85 + 0.25 * r.random())
-                stadt.kisten(g, x, y, 0.55, 0.45, r.uniform(0, 3), zz - 1, zz + 1.6, (0.30, 0.25, 0.20)); stadt.kisten(g, x + 0.2, y - 0.15, 0.4, 0.5, r.uniform(0, 3), zz + 1.2, zz + 2.6, (0.33, 0.27, 0.21))
-                stadt.kugeln(g, np.array([x, x + 1.4, x - 1.2]), np.array([y, y + 0.8, y - 1.0]), np.array([zz + 3.6, zz + 3.0, zz + 3.2]), np.array([rad, rad * 0.6, rad * 0.55]), np.array([rad * 0.55, rad * 0.4, rad * 0.4]), np.tile(c, (3, 1)).astype(np.float32))
+                self._olive(g, i, ux, uy, rad)                                                                   # derselbe Baum wie im Hauptbild
             self._lb[key] = self.R.mesh(g)
         return self._lb[key]
 
@@ -518,7 +637,7 @@ class Szene:
         auge = (*self.P2(44.0, 46.0), gz + 21.0); KT = KG.blick(auge, 222.0, 13.0, 62.0, 40.0); KT2 = KG.blick(auge, 220.5, 13.0, 62.0, 40.0)                               # von oberhalb des Hains ueber die Lichtung hinweg zum Stadttor
         K = [(723.4, (h[0] + 80, h[1] + 25, h[2] - 9.0 + 30.0, 360, 107, 4.5, 36)),                                         # = Schlusskamera k09 (K_09_10): Blick nach Osten, den Zwoelf nach
              (725.3, (-230, -520, 60, 470, 97, 13, 36)), (727.8, (40, -340, 20, 560, 80, 21, 37)), (732.0, (290, -130, 0, 540, 56, 25, 38)), (737.2, (350, 30, 0, 480, 42, 26, 38)),
-             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (756.2, KN(38, -2, 37.0, self.P2(19.6, 10.6))), (763.4, KN(36, -3, 37.0, self.P2(19.6, 10.6))), (767.2, KN(50, -4)),
+             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (756.2, KN(40, -2, 37.0, self.P2(15.6, 4.2))), (763.4, KN(38, -3, 37.0, self.P2(15.6, 4.2))), (767.2, KN(50, -4)),
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
@@ -537,11 +656,11 @@ class Szene:
         jx, jy, jz, ja, art, st, ju_ = self.jesus(ta); an = (jx, jy, jz + 1.2)
         a = pulse(ta, 750.4, 767.7, 0.6, 0.5)
         if a > 0:
-            if ta < 753.7 or ta >= 764.4:                                                                       # A1/A3: bei den Elf (wach – spaeter liegen sie schlafend am Boden)
-                z = self.P2(16.3, 13.3); return a, self.lcam(z, 78.0, 9.2, 38.0, 1.5, 0.8), an, None, None, "A1"
-            return a, self.lcam(self.js, 52.0, 5.8 - 0.5 * ramp(ta, 754.0, 763.0), 36.0, 1.15, 0.55), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
+            if ta < 753.9 or ta >= 764.6:                                                                       # A1/A3: bei den Drei unter dem Oelbaum (wach – spaeter schlafend)
+                return a, self.lcam(self.P2(12.3, 7.5), 193.0, 8.2, 38.0, 1.5, 0.9), an, None, None, "A1"
+            return a, self.lcam(self.js - self.P2(0, 0) + self.P2(-0.35, -0.1), 287.0, 5.9 - 0.4 * ramp(ta, 754.0, 763.0), 38.0, 1.2, 0.75), an, None, None, "A2"    # A2: das Gebet im Profil; dahinter Oelbaum, Hain, Nachthimmel
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
-        if a > 0: z = self.P2(16.3, 12.6); return a, self.lcam(z, 78.0, 9.6, 38.0, 1.5, 0.9), an, None, None, "A1"          # B: er weckt sie
+        if a > 0: return a, self.lcam(self.P2(12.3, 7.5), 193.0, 8.2, 38.0, 1.5, 0.9), an, None, None, "A1"                  # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
         if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
@@ -631,7 +750,7 @@ class Szene:
         else:
             Pb = [(jx, jy, jz)]; Vb = [1.0 + 0.25 * ramp(ta, 830.0, 831.0)]
             for i, (art_, x, y, z, a, st_, v) in enumerate(self.junger_stand(ta)):
-                Pb.append((x, y, z)); Vb.append((0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (0.75 if art_ in ("nick", "lieg") else 1.0))
+                Pb.append((x, y, z)); Vb.append((0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (1.0 - 0.25 * st_ if art_ == "nick" else 1.0))
             Pb = np.array(Pb); g_, dd = gr(Pb); Pb[:, 2] += 2.25 + g_ * 0.5 + 4.2; self.p_bl.draw(Pb, g_ * np.array(Vb), KG.BLAU, emis=0.6)
             if ta > 813.4:                                                                                       # kurze Spuren hinter den Fliehenden
                 Sp = []
