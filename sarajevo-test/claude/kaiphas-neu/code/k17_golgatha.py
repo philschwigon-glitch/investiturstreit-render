@@ -70,10 +70,20 @@ def _kreuz(i):
     gb.box((-0.11, 0.085, 0.40), (0.11, 0.30, 0.50), HOLZ)                                                           # Fussstuetze
     innen.put(gb, haengender(i), 0.0, 0.30, 0.50, math.pi / 2); return gp, gb
 
-def centurio(nod=-0.3, **kw):
-    """Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel, Rebstock (vitis) in der Rechten. Kein Schild, keine Lanze."""
-    kw.setdefault("reach", ((0.10, 0.26, 1.02), (0.20, -0.27, 1.00))); g = KG.soldat_figur(fern=True, speer=False, schild=False, nod=nod, **kw)
-    if kw.get("walk") is None: innen.limb(g, (0.20, -0.27, 0.62), (0.26, -0.27, 1.34), 0.016, 0.02, (0.36, 0.26, 0.16), 8)
+def centurio(nod=-0.3, walk=None):
+    """Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel ueber der linken Schulter, Rebstock (vitis) in der
+    Rechten. Kein Schild, keine Lanze. nod < 0 = er blickt hinauf."""
+    rot = (0.72, 0.12, 0.09)
+    g = innen.figur(h=1.78, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17), nod=nod, walk=walk, tempo=KG.GANG,
+                    reach=(None, None) if walk is not None else ((0.10, 0.26, 1.02), (0.20, -0.27, 1.00)))
+    T = g.T @ innen.tr(0, 0, -0.90)
+    rk = Geo(); rk.revolve([(0.20, 1.04), (0.235, 0.72), (0.25, 0.58), (0.22, 0.56)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, T @ innen.sc(0.74, 1, 1))
+    pz = Geo(); pz.revolve([(0.215, 1.02), (0.232, 1.12), (0.238, 1.40), (0.20, 1.50)], 18, (0.56, 0.56, 0.58)); innen.add(g, pz, T @ innen.sc(0.70, 1.02, 1))
+    Hd, hr = g.Hd, g.hr; E = lambda col: Geo().sphere((0, 0, 0), 1.0, col, 0.0, 18, 10)
+    innen.add(g, E((0.66, 0.62, 0.50)), Hd @ innen.tr(-hr * 0.08, 0, hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))                     # Helm
+    innen.add(g, E((0.78, 0.13, 0.09)), Hd @ innen.tr(-hr * 0.08, 0, hr * 1.28) @ innen.sc(hr * 0.16, hr * 1.30, hr * 0.52))                     # Busch quer
+    mt = Geo(); mt.revolve(innen._chaikin([(0.10, 1.50), (0.26, 1.44), (0.275, 1.10), (0.27, 0.62), (0.25, 0.56)], 2), 20, (0.60, 0.10, 0.08)); innen.add(g, mt, T @ innen.tr(-0.05, 0.04, 0) @ innen.sc(0.62, 0.98, 1))   # Mantel im Ruecken
+    if walk is None: innen.limb(g, (0.20, -0.27, 0.62), (0.26, -0.27, 1.34), 0.014, 0.017, (0.36, 0.26, 0.16), 8)                                # Rebstock (vitis)
     return g
 
 def simon(walk=None, balken=False, **kw):

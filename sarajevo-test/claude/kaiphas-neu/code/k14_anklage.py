@@ -254,8 +254,8 @@ class Szene:
         return x, 0.0, None, (a, b, ramp(ta, P_[i][0], P_[i][0] + 0.7)), True
 
     def tor_auf(self, ta):
-        """Das Tor (Fluegel aus k15): offen, wenn Pilatus hineingeht (Ebene des Tors 1076,4), herauskommt (1085,7) und wenn Barabbas freikommt (1109,4)."""
-        return max(pulse(ta, 1074.8, 1078.6, 0.9, 1.0), pulse(ta, 1084.4, 1088.8, 0.9, 1.0), pulse(ta, 1108.2, 1112.6, 0.9, 1.0))
+        """Das Tor (Fluegel aus k15): am Anfang offen wie am Ende von k13 (dunkle Oeffnung), schliesst 1050,4–1052,4; danach offen, wenn Pilatus hineingeht (Ebene des Tors 1076,4), herauskommt (1085,7) und wenn Barabbas freikommt (1109,4)."""
+        return max(1.0 - ramp(ta, 1050.4, 1052.4), pulse(ta, 1074.8, 1078.6, 0.9, 1.0), pulse(ta, 1084.4, 1088.8, 0.9, 1.0), pulse(ta, 1108.2, 1112.6, 0.9, 1.0))
 
     def kai(self, ta):
         """Kaiphas vor seiner Gruppe: tritt vor (1063,2), zeigt hinauf (Vorwuerfe), ruft den Satz (1110,7–1118,6)."""
