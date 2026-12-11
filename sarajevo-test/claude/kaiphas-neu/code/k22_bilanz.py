@@ -329,12 +329,12 @@ class Szene:
                       (1646.2, (self.kh[0] + 20.0, self.kh[1] + 40.0, self.kh[2], 440.0, 297.0, 40.0, 36.0)), (1657.8, (self.kh[0] + 5.0, self.kh[1] + 30.0, self.kh[2], 350.0, 302.0, 42.0, 36.0))]
         self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (T_BERG[0], (g[0] + 58.0, g[1] - 15.5, g[2] + 2.0, 295.0, 291.0, 33.0, 36.0))]
         # Apg 1,8 als Szene (Rueckmeldung 6): der Auferstandene und die Elf auf dem Oelberg, Blick ueber das Kidrontal auf Tempel und Stadt
-        ox, oy = OELBERG; hz = lambda x, y: float(max(np.asarray(stadt.weg_h(G, np.array([x]), np.array([y])), float)[0], G.h(x, y))); oz = hz(ox, oy); self.berg = (ox, oy, oz); self.k_berg = (ox + 2.2, oy, oz + 0.9, 12.5, 268.0, 15.0, 38.0)
+        ox, oy = OELBERG; hz = lambda x, y: float(max(np.asarray(stadt.weg_h(G, np.array([x]), np.array([y])), float)[0], G.h(x, y))); oz = hz(ox, oy); self.berg = (ox, oy, oz); self.k_berg = (ox + 2.8, oy, oz + 0.6, 15.0, 268.0, 17.0, 38.0)
         lo, hi = np.array((0.26, -0.26, 0.96)), np.array((0.47, -0.30, 1.38))
         self.m_jb = [R.mesh(KG.jesus_figur(nod=0.03, reach=((0.30, 0.30, 1.04), tuple(lo + (hi - lo) * u)))) for u in np.linspace(0, 1, 7)]   # die Rechte hebt sich beim ersten Wort
         r_ = np.random.default_rng(8); self.elf = []; kl = ((0.50, 0.55, 0.66), (0.42, 0.48, 0.60), (0.56, 0.58, 0.64), (0.46, 0.52, 0.62), (0.60, 0.62, 0.68)); mt = ((0.28, 0.36, 0.56), (0.30, 0.40, 0.60), None, (0.24, 0.32, 0.50), None)
-        for i, w in enumerate((30, 46, 62, 78, 94, 110, -30, -47, -64, -81, -98)):                          # Halbkreis um ihn, zur Kamera hin eine Luecke
-            w = math.radians(w + r_.uniform(-3, 3)); rr = 3.3 + r_.uniform(-0.25, 0.35); x, y = ox + rr * math.cos(w), oy + rr * math.sin(w)
+        for i, w in enumerate((16, 30, 44, 58, 73, 90, -16, -30, -44, -59, -76)):                          # Halbkreis um ihn, zur Kamera hin eine Luecke
+            w = math.radians(w + r_.uniform(-2, 2)); rr = 4.2 + r_.uniform(-0.3, 0.3); x, y = ox + rr * math.cos(w), oy + rr * math.sin(w)
             f = petrus(nod=-0.04) if i == 0 else johannes(nod=-0.04) if i == 6 else KG.gewandfigur(1.62 + 0.14 * r_.random(), kl[i % 5], bart=tuple(c * (0.7 + 0.6 * r_.random()) for c in (0.24, 0.19, 0.15)), mantel=mt[i % 5], sandalen=(0.30, 0.2, 0.13), nod=-0.05 + 0.04 * r_.random(), turn=r_.uniform(-0.15, 0.15))
             self.elf.append((R.mesh(f), innen.place(x, y, hz(x, y), w + math.pi + r_.uniform(-0.12, 0.12))))
         # Kulissen: die beiden Rueckblick-Lupen, Rom, der Garten

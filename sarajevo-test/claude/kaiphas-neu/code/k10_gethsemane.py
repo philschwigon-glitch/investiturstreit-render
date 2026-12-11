@@ -365,14 +365,23 @@ class Szene:
         R = self.R; S = self.S; key = id(S.m_bau[0]); c = round(self._cs(ta), 3); eigen = self._hainmodus(ta)[2]; self._schm = (eigen, c)
         if not eigen:
             if isinstance(R._svao.get(key), _Teil): del R._svao[key]
-            self.W.schatten(False); return
+            self.W.schatten(False); self._st0 = 1.0; return
         if not isinstance(R._svao.get(key), _Teil):
             if not hasattr(R, "sprog"): R.sprog = R.ctx.program(vertex_shader=drei.SH_VS, fragment_shader=drei.SH_FS)
             R._svao[key] = _Teil(R.ctx.vertex_array(R.sprog, [(R._vbo[key], "3f 28x", "p")]), self.n_bau)
         kw = {k: v.default for k, v in inspect.signature(S.schatten).parameters.items() if v.default is not inspect.Parameter.empty}
         netze = [m for m in (S.m_gel, S.m_bau, S.m_haus, S.m_baum, getattr(S, "m_sold", None), self.m_ophel, self.m_hain, self.m_oliven) if m is not None]
         R.sonne(netze, kw.get("center", (-150, -250, 30)), kw.get("radius", 1500.0), kw.get("size", 8192), kw.get("soft", 1.0) + (2.4 - kw.get("soft", 1.0)) * c, 1.0 - 0.2 * c)
-        self.W._sch = dict(volk=False, dir=np.array(R.env["sunDir"], float))
+        self.W._sch = dict(volk=False, dir=np.array(R.env["sunDir"], float)); self._st0 = 1.0 - 0.2 * c
+
+    def _schattenstaerke(self, ta):
+        """Runde 6: Solange der Mond in wenigen Sekunden vom Stand von k09 in den Suedosten wandert (726–733,5 s), fegten die Schlagschatten aller
+        Baeume und Straeucher sichtbar ueber den Hang und die Schattenkarte wurde je Bild neu gerastert – das flackerte. Die Schlagschatten blenden
+        deshalb vorher weich aus und erst wieder ein, wenn der Mond steht (das Licht selbst wandert weiter)."""
+        R = self.R; k = 1.0 - ease(ramp(ta, 724.0, 725.8)) * (1.0 - ease(ramp(ta, 733.6, 736.6)))
+        if R._sun is None: return
+        R._sun = tuple(R._sun[:3]) + (self._st0 * k,) + tuple(R._sun[4:])
+        if getattr(R, "_sunarg", None) is not None: a_ = list(R._sunarg); a_[5] = self._st0 * k; R._sunarg = tuple(a_)
 
     # ------------------------------------------------------------------ Gelaende, Hindernisse
     def _u(self, p):
@@ -624,7 +633,7 @@ class Szene:
         Mond und Sterne am Himmel; das Gold der Tempelfront leuchtet nachts nicht. lupe = Schluessel: statt des Baum-Netzes der Stadt nur die
         Oelbaeume des Hains, die NICHT zwischen Kamera und Figuren oder ueber der Kamera stehen."""
         R = self.R; Wt = self.W; S = self.S; b, bau = self.mondlicht(ta, f)
-        Wt.e0 = dict(R.env); self.fackellicht(ta); s3 = R._sun
+        self._schattenstaerke(ta); Wt.e0 = dict(R.env); self.fackellicht(ta); s3 = R._sun
         if lupe is not None and s3 is not None and len(s3) == 4 and getattr(self, "_sun_lupe", None) is not None: R._sun = tuple(s3[:3]) + (s3[3] * self._sun_lupe,) + tuple(s3[4:])
         R.begin(cam, fog=0.00016); R._sun = s3; KG.himmel(R, cam)
         nt = 0.7102 + (NACHT - 0.7102) * b; dunkel = 1.0 - 0.92 * nt
