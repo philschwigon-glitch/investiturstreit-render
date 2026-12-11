@@ -37,6 +37,25 @@ from drei import Overlay, Geo, run, ramp, pulse, ease, AMBER, RED, TEXT, TEXT_DI
 import stadt
 import innen
 import k_gemein as KG
+import blase
+
+def _sym_urteil(d, P, linie, s):                                                # 6. Runde: Sprechblase des Pilatus – das Urteil (rotes Kreuz, ein Wort)
+    w = max(3, int(s * 0.30)); linie([(0.0, -1.08), (0.0, 0.34)], blase.ROT, w); linie([(-0.62, -0.62), (0.62, -0.62)], blase.ROT, w)
+    f = drei.font("Inter-Bold.otf", 10).font_variant(size=int(s * 0.46)); t = "CRUCIFIXION"; b = d.textbbox((0, 0), t, font=f); q = P(0.0, 0.50); d.text((q[0] - (b[2] - b[0]) / 2 - b[0], q[1]), t, font=f, fill=blase.TINTE)
+blase.EXTRA["k15_urteil"] = _sym_urteil
+
+def frist_kurz(o, ta):
+    """6. Runde: die Frist aus k09 (Do 18 Uhr → Fr 18 Uhr) kurz wieder zeigen – bei "shortly before nine" (1220,7): noch gut neun Stunden bis
+    Sonnenuntergang. Laeuft ueber die Grenze k15/k16 (k16 ruft dieselbe Funktion), endet, bevor dort die Bildtafeln kommen."""
+    a = pulse(ta, 1220.5, 1223.4, 0.35, 0.45)
+    if a <= 0: return
+    x0, x1, y = 610, 1310, 968; rest = 9 * 3600 + 12 * 60 - max(0.0, ta - 1220.5); hh = int(rest // 3600); mm = int(rest % 3600 // 60); ss = int(rest % 60)
+    o.plate((x0 - 56, y - 96, x1 + 56, y + 58), 0.86 * a)
+    o.text((960, y - 86), f"{hh:02d}:{mm:02d}:{ss:02d}", "Inter-Bold.otf", 40, AMBER, a, "m", 3.0, shadow=False); o.text((960 + 150, y - 66), "UNTIL SUNSET", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 1.5, shadow=False)
+    u = 1.0 - rest / 86400.0; o.line([(x0, y + 8), (x1, y + 8)], TEXT_DIM, 3.0, 0.6 * a); o.line([(x0, y + 8), (x0 + (x1 - x0) * u, y + 8)], AMBER, 5.0, a)
+    for i in range(25): xx = x0 + (x1 - x0) * i / 24; o.line([(xx, y + 2), (xx, y + (16 if i % 6 == 0 else 12))], TEXT_DIM, 1.5, 0.7 * a)
+    o.dot((x0 + (x1 - x0) * u, y + 8), 7, AMBER, a); o.dot((x1, y + 8), 7, TEXT, a)
+    o.text((x0, y + 26), "THU 6 PM", "Inter-Bold.otf", 18, AMBER, a, "m", 1.5, shadow=False); o.text((x1, y + 26), "FRI 6 PM  ·  SABBATH BEGINS", "Inter-Bold.otf", 18, TEXT, a, "m", 1.5, shadow=False)
 
 A0, A1 = 1158.0, 1222.6      # TONSPUR (quellen/wortzeiten-900-1777s.json): "Pilate has the prisoner brought out" 1158,5 – "shortly before nine" 1222,3
 BERN = (1.0, 0.72, 0.27); ROT = (0.72, 0.12, 0.09); PURPUR = (0.50, 0.11, 0.30)
@@ -675,7 +694,7 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; cam = self.kamera(ta)
         arr = self.bild_haupt(cam, ta, t); o = Overlay(cam); self.schrift(o, cam, ta)
-        KG.uhr(o, 5, 1.0, zusatz="SHORTLY BEFORE 9 A.M." if ta >= 1220.7 else "MORNING")
+        KG.uhr(o, 5, 1.0, zusatz="SHORTLY BEFORE 9 A.M." if ta >= 1220.7 else "MORNING"); frist_kurz(o, ta)
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k14 endet auf K_14_15, k16 beginnt auf K_15_16
@@ -690,7 +709,7 @@ class Szene:
         S(o, pb, "AT PASSOVER", pulse(ta, 1168.6, e, 0.3, 0.5), dx=170, dy=-240, size=27, fill=AMBER, dot=False)
         S(o, pb, "AFTER AN UPRISING", pulse(ta, 1169.9, e, 0.3, 0.5), dx=-460, dy=-110, size=27, fill=AMBER, dot=False)
         S(o, pb, "THREAT: “THE EMPEROR”", pulse(ta, 1171.7, e, 0.3, 0.5), dx=230, dy=-120, size=27, fill=RED, dot=False)
-        KG.tafel(o, "SENTENCE: CRUCIFIXION", None, pulse(ta, T_URTEIL + 0.2, 1179.6, 0.35, 0.5), farbe=RED, breite=560)
+        blase.zeichne(o, cam, (bx, by, zt + 1.84), "k15_urteil", pulse(ta, T_URTEIL + 0.1, 1179.8, 0.22, 0.4), "l", 1.5)                     # 6. Runde: Pilatus spricht das Urteil (Blase statt Tafel)
         S(o, (self.xd - 14, self.yN - 16, self.zb + 1.0), "INNER COURTYARD", pulse(ta, 1184.9, 1188.6, 0.4, 0.5), dx=-200, dy=-120, size=28, fill=RED, sub="location assumed")
         KG.tafel(o, "FLOGGING", None, pulse(ta, 1190.2, 1197.2, 0.5, 0.5), farbe=RED, breite=330)
         aq = pulse(ta, 1204.7, 1207.4, 0.25, 0.5)

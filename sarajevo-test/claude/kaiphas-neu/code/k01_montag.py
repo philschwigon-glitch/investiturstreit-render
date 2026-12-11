@@ -25,11 +25,11 @@ SW0, SW1, LI1 = 83.9, 87.0, 86.0
 def cam_01_02(ta):
     """Schlusskamera von k01 (ab 74 s) bis zum Ende des Schwenks in k02 (SW1): dort genau K_01_02."""
     e0 = np.array((-345.0, -52.0, 160.0)); w = ramp(ta, 74.0, SW1); ey = e0 + (np.array(AUGE_01_02) - e0) * w
-    u = ramp(ta, SW0, SW1); k = 0.25; v = (u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k)) / (1 - k)
+    u = min(1.0, max(0.0, (ta - SW0) / (SW1 - SW0))); k = 0.25; v = (u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k)) / (1 - k)
     kb = KG.blick(ey, 84.0 + 2.0 * w, 20.0 - 1.0 * ramp(ta, 74.0, SW0) + (-14.0 - 19.0) * v, 300.0, 36.0); return drei.Cam(kb[:3], *kb[3:])
 def licht_01_02(ta):
     """(dk, vk, sold) am Schluss von k01 und in den ersten 0,7 s von k02: Welt dunkel, Volk dunkel, Soldaten rot – und weich zurueck ins Morgenlicht (83,95 -> LI1)."""
-    aus = ease(ramp(ta, 83.95, LI1)); return 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus), 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus), ramp(ta, 79.9, 80.9) * (1 - aus)
+    aus = ramp(ta, 83.95, LI1); return 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus), 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus), ramp(ta, 79.9, 80.9) * (1 - aus)
 KAIPHAS_AB = 39.6
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
 

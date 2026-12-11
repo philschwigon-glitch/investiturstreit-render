@@ -220,7 +220,7 @@ class Szene:
         self.g_var = r.integers(0, 6, n); self.g_pose = r.integers(0, 3, n); self.g_dw = r.normal(0, 0.18, n)
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
         self.rand = None
-        self.nahm = Wt.menge_um(tuple(F(152.0, 70.0)[:2]), r_nah=36.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=420, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
+        self.nahm = Wt.menge_um(tuple(F(152.0, 70.0)[:2]), r_nah=32.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=240, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
                                 frei=tuple((*F(x_, y_)[:2], 7.5) for x_ in np.arange(112.0, 190.1, 7.0) for y_ in (50.0, 58.0)))
         # ---- Kaiphas an der Treppenecke: Blick zu Jesus, dann hinauf zu den Soldaten auf der Koenigshalle hinter ihm
         dj = (self.Jc[:2] - np.array(kp[:2])); self.dj = dj = dj / np.linalg.norm(dj); self.az_j = math.degrees(math.atan2(dj[0], dj[1]))

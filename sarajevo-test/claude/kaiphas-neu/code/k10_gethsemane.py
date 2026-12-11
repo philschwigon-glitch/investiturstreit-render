@@ -721,7 +721,23 @@ class Szene:
 
     # ------------------------------------------------------------------ Bild
     def frame(self, t):
-        R = self.R; Wt = self.W; ta = A0 + t; cam = self.kamera(ta)
+        """Runde 6: Waehrend des schnellen Flugs ueber das Tal (724–742 s) wandern die vielen kleinen dunklen Baeume und Straeucher je Bild um
+        8–10 Pixel – das stroboskopiert ("flackert"), obwohl das Modell selbst ruhig steht (bei stehender Kamera aendern sich < 0,03 % der Pixel).
+        Dort wird jedes Bild aus drei Teilbildern (Verschluss rund 2/3 der Bildzeit) gemittelt = Bewegungsunschaerfe; Schilder und Uhr bleiben scharf."""
+        ta = A0 + t; g = ease(ramp(ta, 724.0, 725.2)) * (1.0 - ease(ramp(ta, 741.2, 742.4)))
+        if g <= 0.0: return self._frame(t)
+        acc = None; ov = None
+        for dt in (-g / 90.0, 0.0, g / 90.0):
+            self._teil = dt; im, o_ = self._frame(t); a = np.asarray(im, np.float32)[..., :3]; acc = a if acc is None else acc + a
+            if dt == 0.0: ov = o_
+        self._teil = None; acc /= 3.0
+        if ov is not None:
+            o_ = np.asarray(ov, np.float32); al = o_[..., 3:4] / 255.0; acc = acc * (1.0 - al) + o_[..., :3] * al
+        from PIL import Image
+        return Image.fromarray(np.clip(acc + 0.5, 0, 255).astype(np.uint8)) if not isinstance(im, np.ndarray) else np.clip(acc + 0.5, 0, 255).astype(np.uint8)
+
+    def _frame(self, t):
+        R = self.R; Wt = self.W; ta = A0 + t; teil = getattr(self, "_teil", None); cam = self.kamera(ta + (teil or 0.0))
         Lp = self.lupencam(ta); L = None
         if Lp is not None: L = self.lupenbild(Lp, ta)
         hell = self.welt(cam, ta, HELL)
@@ -785,6 +801,7 @@ class Szene:
         # Anfang = Schlussstand der Uhr von k09 (Klammer "24 H", Marke "SABBATH · SUNSET"); die Klammer geht weich, die Marke wechselt ueber Null
         if ta < 725.6: KG.uhr(o, 4, 1.0, marke=(5, "SABBATH · SUNSET", 1.0 - ramp(ta, 724.9, 725.6)), spanne=(4, 5, "24 H", 1.0 - ramp(ta, 724.4, 725.4), 1.0))
         else: KG.uhr(o, 4, 1.0, zusatz=zus if ta > 726.8 else None, marke=(5, "PASSOVER", ramp(ta, 725.6, 726.4)))
+        if teil is not None: return R.end(None, bloom=0.55, thr=1.0, vig=0.35), (o.im if o.used else None)
         return R.end(o.im if o.used else None, bloom=0.55, thr=1.0, vig=0.35)
 
     def lichter(self, ta, cam):
