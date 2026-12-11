@@ -5,17 +5,20 @@ Rand des Steinbruchs, ein neues Felsengrab (Joh 19,41). Sie legen ihn hinein, de
 Sechs Uhr, Sonnenuntergang – der Sabbat, die Stadt steht still. Kaiphas hat es geschafft: kein Aufstand, keine Legionen (Joh 11,50).
 ANFANG: exakt K_18_19 = (GOLGATHA, Gelaende + 3; 150 m, az 200, el 32, fov 36), Nachmittag, Sonne tief im Westen (sonne(A0)), keine Blende.
 ENDE:   exakt K_19_20 = (Grab = GOLGATHA + (-40, +16), Gelaende + 2; 70 m, az 250, el 24, fov 36), Nacht kurz vor der Daemmerung (Sonne (100, -9) wie k20, Mond tief im Westen),
-        der Stein steht vor dem Eingang, keine Blende. Das Grab (Portal, Rollstein, Rinne) baut class Grab – k20 kann sie von hier nehmen.
+        der Stein steht vor dem Eingang, keine Blende. Das Grab (dunkle Oeffnung, Rollstein) baut class Grab – k20 kann sie von hier nehmen.
 WUERDE: die Abnahme wird nicht gezeigt (die Kamera ist waehrenddessen am Palast); der Leichnam ist eine in Leinen gehuellte Gestalt auf einer
         Bahre; die Kreuze stehen nur klein im Bild.
 ANNAHMEN:
   - Golgatha/Grab an der Stelle der Grabeskirche (Modell stadt.golgatha); Praetorium = Palast des Herodes; Weg dorthin durch das Gennath-Tor.
     Die "350 m" nennt der Sprecher; der gezeichnete Weg im Modell ist laenger (Linie: "route assumed").
-  - Kreuze, Soldaten, Centurio, Frauen, Vorbeigehende: Netze und Orte aus k17/k18 importiert (Anschluss). Joseph tritt aus der Gruppe am
+  - Kreuze, Soldaten, Centurio, Frauen, Vorbeigehende: Orte aus k17/k18 importiert (Anschluss); seit der 5. Runde in Hauptbild UND Lupe als
+    Figuren (keine Kloetze, W.bild(wege=False)); sie gehen ab, waehrend die Kamera woanders ist (1440 / 1449,6). Joseph tritt aus der Gruppe am
     Strassenrand. Zahl und Stand der Helfer (Markus nennt nur Joseph; Joh 19,39 dazu Nikodemus).
-  - Das Grab: Eingang 1,1 x 1,6 m (im Stadtmodell 1,25 m hoch; hier ein eigenes Portal davor), Rollstein 1,9 m, laeuft in einer Rinne. Der im
-    Stadtmodell flach liegende Stein ist von einer Felsbank ueberdeckt. Bahre und zwei Traeger frei gestaltet.
-  - Die zwei Frauen sitzen auf einer niedrigen Gartenmauer gegenueber dem Eingang (Mt 27,61: "sassen dem Grab gegenueber").
+  - Das Grab: Eingang 1,1 x 1,6 m (im Stadtmodell 1,25 m hoch; hier ein eigenes Portal davor), Rollstein 1,6 m. Die Felsstufe neben dem Eingang ist seit der 5. Runde weg (das Stadtmodell
+    hat die gehauene Front, keine liegende Scheibe mehr). Bahre und zwei Traeger frei gestaltet; alle kommen auf dem Trampelpfad vom Fels
+    (stadt.gol_plan) und bleiben zwischen Felswand und Sitzmauer.
+  - Die zwei Frauen sitzen auf der niedrigen Gartenmauer des Stadtmodells (x' = 4,3; Hoehe 0,47) gegenueber dem Eingang (Mt 27,61).
+  - 5. Runde: 15 statt 20 Schluesselbilder; Lupe "THE STONE" und vier Tafeln gestrichen; die Lupenkamera bei Joseph dreht nicht mehr.
   - Saal des Pilatus und Zimmer des Kaiphas (aus k07) frei eingerichtet; Kaiphas am Sabbatabend zu Hause: angenommen.
   - Der Sabbat laeuft als EIN ruhiger Tageslauf im Zeitraffer (Nacht – Tag – Nacht) ueber der stillen Stadt.
 python3 code/k19_grab.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
@@ -64,8 +67,7 @@ T_SONNE = 1447.0
 
 
 class Grab:
-    """Das Felsengrab am Rand des Steinbruchs fuer die Nahsicht (k19, k20): Portal vor der Oeffnung des Stadtmodells, Rinne, Felsbank (ueberdeckt
-    den im Modell liegenden Stein) und der Rollstein als eigenes Netz. Oertliche Koordinaten: x' aus der Felswand heraus (Wand bei x' = 0),
+    """Das Felsengrab am Rand des Steinbruchs fuer die Nahsicht (k19): dunkle Oeffnung vor der des Stadtmodells und der Rollstein als eigenes Netz. Oertliche Koordinaten: x' aus der Felswand heraus (Wand bei x' = 0),
     y' entlang der Wand, Eingang bei y' = 0.  g = Grab(R, G); R.draw(g.m_bau); R.draw(g.m_stein, M=g.M(g.Y_ZU))   (Y_AUF = offen)."""
     Y_AUF, Y_ZU, RS, XS = -1.85, 0.0, 0.80, 0.40                                         # wie k20.stein_ort() / k20.rollstein()
     def __init__(self, R, G):

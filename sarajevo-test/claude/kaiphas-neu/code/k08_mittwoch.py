@@ -3,7 +3,7 @@ Runde 5 (Rueckmeldung des Nutzers, quellen/rueckmeldung-5.md Block 2):
 - Zeituebergang Montagnacht -> Mittwoch OHNE Bildwechsel am stehenden Ort: die Kamera faehrt in einem ruhigen Bogen weiter, die Wochenuhr waechst und
   ihr Zeiger gleitet sichtbar von MON ueber TUE nach WED (uhr_lauf), dazu zieht der Dienstag als Sonnenlauf vorbei (Helligkeit ausgeglichen: gewinn()).
   Bei 590,5 bildgleich mit dem Ende von k07 (k07 zeichnet als Gast mit dieser Kamera und dieser Uhr), gemischt wird nur das Licht.
-- "surrounded by thousands" (598,9): dichte, zu ihm gewandte Menge von rund 6.900 Menschen um Jesus (innen ~590 echte Figuren, aussen Klotzfiguren),
+- "surrounded by thousands" (598,9): dichte, zu ihm gewandte Menge von rund 6.900 Menschen um Jesus (innen ~590 echte Figuren, aussen Klotzfiguren; der Rand laeuft unregelmaessig und weich in die Hofmenge aus),
   Kamera 210–250 m. Lk 21,38 (das Volk kommt frueh zu ihm in den Tempel); Mk 12,37 (die grosse Menge hoert ihn gern). Die Zahl ist eine Annahme.
 - Flug zum Haus des Hohepriesters (Lage = Annahme, Oberstadt), die Nordwand des Saals oeffnet sich – Mk 14,1–2 · Joh 11,50 (bei Johannes faellt der
   Satz schon VOR der Festwoche im Rat, Joh 11,47–53; der Sprecher sagt "in that room") · die Rechnung mit den 2.000 Kreuzen (Josephus, Bell. 2,75).
@@ -38,7 +38,7 @@ CR_ENV = dict(sunDir=(-0.75, 0.2, 0.30), sunCol=(1.10, 0.55, 0.30), skyCol=(0.30
 PUTZ = (0.80, 0.75, 0.64); BODEN = (0.56, 0.52, 0.46); SILBER = (0.60, 0.62, 0.67); BANK = (0.60, 0.56, 0.49)
 RW, RD, RH = 9.0, 6.5, 4.2; TY0, TY1 = 2.55, 3.85; TH = 2.25   # Saal (lokal: x 0..RW, y 0..RD, offene Seite y = 0); Tuer in der Wand x = RW
 TISCH = (3.7, 3.0, 0.58)                                      # Tischmitte, Plattenhoehe
-RM, RF = 46.0, 13.0                                           # Menge um Jesus: Halbmesser der dichten Menge / der echten Figuren (m)
+RM, RF = 13.5, 13.0                                           # Menge um Jesus: nur der Kern (RM) ersetzt die Hofmenge, bis RF echte Figuren; weiter aussen kommt die dichte Menge ZUR Hofmenge hinzu und laeuft weich aus
 FRAG = ((420.0, 140.0), (480.0, -180.0), (400.0, -450.0))       # "where this man is at night": drei Stellen am Oelberg (Lk 21,37; genaue Stelle unbekannt)
 JZIEL = (4.95, 2.20)                                          # hier bleibt Judas stehen: vor der rechten Tischecke (verdeckt weder Kaiphas noch den Schatzmeister)
 
@@ -112,7 +112,7 @@ def gewinn(u):
     v = u % 1.0
     if 0.30 <= v <= 0.70: return 1.0
     T = NACHT if (v < 0.225 or v > 0.775) else NACHT + (90.7 - NACHT) * glatt((v - 0.225) / 0.075) if v < 0.30 else 81.6 + (NACHT - 81.6) * glatt((v - 0.70) / 0.075)
-    return float(T / np.interp(v, _GU, _GB))
+    g = float(T / np.interp(v, _GU, _GB)); return g ** 1.35 if g > 1 else g                    # im Loch staerker heben (gemessen: sonst bleibt eine Delle von 20–30 %)
 def tagu(ta): return float(np.mean(np.interp(ta + np.linspace(-0.22, 0.22, 7), [k[0] for k in TU], [k[1] for k in TU])))
 
 
@@ -168,12 +168,22 @@ class Szene:
         # dichte, zu ihm gewandte Menge die verstreute Hofmenge – innen (bis RF) echte Figuren, die zuhoeren, aussen Klotzfiguren (Kamera bleibt > 200 m entfernt).
         # Zahl = Annahme (das Wort des Sprechers; kein Zaehler im Bild).
         self.men = Wt.menge_um((J[0], J[1]), r_nah=RM, r_frei=RM, blick=(J[0], J[1]), n_max=1)             # raeumt nur den Kreis frei (keine eigenen Figuren)
-        self.markt = K3.Marktvolk(Wt); Rs, _ = kante(SW, SO); r = np.random.default_rng(83); q = np.arange(-60, 61)
+        self.markt = K3.Marktvolk(Wt); Rs, _ = kante(SW, SO); r = np.random.default_rng(83); q = np.arange(-84, 85)
         gx, gy = np.meshgrid(q * 0.98, q * 0.85); gx = gx + 0.49 * (np.arange(len(q))[:, None] % 2); x = J[0] + gx.ravel() + r.normal(0, 0.16, gx.size); y = J[1] + gy.ravel() + r.normal(0, 0.16, gx.size)
         rad = np.hypot(x - J[0], y - J[1]); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; mx = self.markt.xy
-        ok = (rad > 3.7) & (rad < RM - 0.5 - 11.0 * r.random(len(x)) ** 2) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
-        x, y, rad = x[ok], y[ok], rad[ok]; mn = mx[np.hypot(mx[:, 0] - J[0], mx[:, 1] - J[1]) < RM + 2].astype(np.float32)             # nicht in die Marktleute hinein
+        # Nachbesserung: kein Kreis mit Kante – der dichte Kern hat einen unregelmaessigen Rand (R0 je Richtung, dazu grobes Rauschen), dahinter nimmt die
+        # Dichte ueber rund 32 m weich bis auf die Dichte des uebrigen Hofs ab; wer zu nah an einem Menschen der Hofmenge stuende, entfaellt.
+        th = np.arctan2(y - J[1], x - J[0]); R0 = 21.0 + 5.0 * np.sin(2 * th + 0.7) + 3.5 * np.sin(3 * th + 2.1) + 2.5 * np.sin(5 * th + 4.0)
+        ns = 4.0 * np.sin(x * 0.21 + 1.3) * np.sin(y * 0.17 + 0.4) + 3.0 * np.sin(x * 0.09 - y * 0.13)
+        pd = 1.0 - np.clip((rad + ns - R0) / 32.0, 0, 1); pd = pd * pd * (3 - 2 * pd)
+        ok = (rad > 3.7) & (r.random(len(x)) < pd ** 1.4) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
+        x, y, rad = x[ok], y[ok], rad[ok]; mn = mx[np.hypot(mx[:, 0] - J[0], mx[:, 1] - J[1]) < 85.0].astype(np.float32)             # nicht in die Marktleute hinein
         if len(mn): ok = np.array([float(np.hypot(mn[:, 0] - a_, mn[:, 1] - b_).min()) > 1.1 for a_, b_ in zip(x, y)]); x, y, rad = x[ok], y[ok], rad[ok]
+        vv = self.S.volk; vv = vv[np.hypot(vv[:, 0] - J[0], vv[:, 1] - J[1]) > RM][:, :2].astype(np.float32)                                  # die stehende Hofmenge ausserhalb des Kerns bleibt
+        vv = vv[np.argsort(vv[:, 0])]
+        def frei_(a_, b_):
+            i0, i1 = np.searchsorted(vv[:, 0], [a_ - 0.75, a_ + 0.75]); return i0 == i1 or float(np.abs(vv[i0:i1, 1] - b_).min()) > 0.75
+        ok = np.array([frei_(a_, b_) for a_, b_ in zip(x, y)]); x, y, rad = x[ok], y[ok], rad[ok]
         w = np.arctan2(J[1] - y, J[0] - x); nah = rad < RF; self.n_menge = (int(nah.sum()), int((~nah).sum()))
         F = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5), nod=-0.04) for i in range(6)]
         self.m_hoerer = [R.mesh(f) for f in F]; self.hoerer = [(int(r.integers(0, 6)), innen.place(x[k], y[k], HOF, w[k] + r.normal(0, 0.14))) for k in np.where(nah)[0]]   # je Figur eine Matrix (kein Riesennetz)
@@ -208,7 +218,7 @@ class Szene:
         J = self.J; kh = self.kh; tx, ty = TISCH[0] + 0.36, TISCH[1] + 0.05
         saal = [(607.9, (4.4, 3.7, 1.25, 11.0, -5, 13, 36)), (613.0, (4.3, 3.8, 1.20, 9.8, -3, 12, 36)), (618.6, (4.5, 3.9, 1.25, 9.4, 3, 12, 36)), (628.6, (5.4, 4.0, 1.45, 6.6, 12, 9, 36)), (635.4, (5.5, 4.0, 1.50, 6.2, 15, 8, 36)),
                 (638.4, (5.6, 3.6, 1.30, 8.6, 12, 11, 36)), (645.0, (5.7, 3.5, 1.30, 7.6, 14, 10, 36)), (650.0, (5.6, 3.3, 1.30, 7.0, 13, 11, 36)), (653.4, (5.2, 3.2, 1.25, 7.0, 12, 13, 36)),   # Runde 5: flacherer Winkel – die Saeule der offenen Seite bleibt ausserhalb des Bildes
-                (656.0, (tx, ty, 0.60, 2.15, 24, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 26, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
+                (656.0, (tx - 0.1, ty - 0.12, 0.60, 2.7, 24, 60, 36)), (658.6, (tx - 0.1, ty - 0.12, 0.60, 2.6, 26, 62, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
         # Runde 5: EIN ruhiger Bogen um die Stadt (Azimut waechst stetig, < 15 Grad/s): Sued (k07) – der Oelberg kommt ins Bild – ueber dem Hof
         # ("thousands": 210–250 m, die ganze Menge im Bild) – weiter zum Haus des Hohepriesters; am Schluss derselbe Drehsinn bis auf die Anfangskamera von k09.
         d = self.daz
@@ -357,6 +367,10 @@ class Szene:
             for k_, f in (("sunCol", 2.1), ("skyCol", 2.1), ("gndCol", 2.1), ("fogCol", 1.6), ("zenith", 1.3)): R_.env[k_] = tuple(v * (1 + (f - 1) * n) for v in R_.env[k_])
             for k_ in ("sunCol", "skyCol", "gndCol"): R_.env[k_] = tuple(v * gw for v in R_.env[k_])
             R_.env["fogCol"] = tuple(v * gw ** 0.5 for v in R_.env["fogCol"])
+            if gw > 1.0:                                                                                   # Daemmerung: das stark angehobene Rot-Braun entsaettigen (kuehles Grau-Blau statt trueber Brauntoene)
+                h_ = min(1.0, (gw - 1.0) / 0.8) * 0.75
+                for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
+                    c_ = R_.env[k_]; m_ = sum(c_) / 3.0; R_.env[k_] = tuple(a_ + (m_ * f_ - a_) * h_ for a_, f_ in zip(c_, (0.88, 0.97, 1.15)))
         KG.licht_misch = heller
         try: hell = Wt.bild(cam, tw, vk=0.2 + 0.8 * dl, kaiphas=False, tag=u, leer=1.0 - dl, volk=dl > 0.004, **kw)
         finally: KG.licht_misch = orig
@@ -383,7 +397,8 @@ class Szene:
         if ta < 604 and dl > 0.004:
             # bei Tag: die dichte Menge um ihn (waechst mit dem Morgen wie die uebrige Hofmenge, Lk 21,38) und das Marktvolk zwischen den Staenden.
             # Annahme: nach der Vertreibung am Montag (k06, Mk 11,15) laeuft der Handel fuer die Festopfer an den folgenden Tagen wieder.
-            Mz = Wt._zs(glatt(dl)); hell(0.2 + 0.8 * dl); R.draw(self.m_dicht, M=Mz); R.draw(self.markt.m, M=Mz); hell((0.2 + 0.8 * dl) * 1.12)
+            Mz = Wt._zs(glatt(dl)); vk_ = 0.2 + 0.8 * dl; hell(vk_); R.draw(self.markt.m, M=Mz)
+            hell(vk_ * 1.22); R.draw(self.m_dicht, M=Mz); hell(vk_ * 1.22)                         # etwas heller: dicht an dicht sieht man kaum hellen Boden – die Menge soll nicht als dunkler Fleck wirken
             for k, M in self.hoerer: R.draw(self.m_hoerer[k], M=Mz @ M)
             hell(1.0)
         if ta < 640:

@@ -37,7 +37,9 @@ from PIL import Image
 A0, A1 = 1345.2, 1401.7      # = K17.A1; Zeiten aus der TONSPUR (quellen/wortzeiten-900-1777s.json): "dies" 1344,1 | "three (of the gospels)" 1345,54 … "Pilate" 1400,75–1401,2 | "it (took six hours)" 1401,89
 T_IN, T_OUT = 1353.1, 1370.75                 # Ueberblendung in den Innenraum und zurueck
 T_RISS0, T_RISS1 = 1358.85, 1360.95           # "It tears" 1358,74 … "top" 1360,32 "to bottom" 1360,91
-MAP_EIN, MAP_AUS = 1386.45, 1400.95           # Landkarte: "And this is the moment Rome itself wrote down" 1386,43
+MAP_EIN, MAP_AUS = 1386.45, 1396.1            # Landkarte: "And this is the moment Rome itself wrote down" 1386,43; ab 1396,1 blendet sie auf das Schlussbild ueber
+T_K19 = 1391.0                                # ab hier (unter der Landkarte) zeichnet k18 das Bild von k19: Ende k18 = Anfang k19
+T_SATZ_AUS = 1401.05                          # der Satz blendet aus ("Pilate" 1400,75–1401,2); ab 1401,45 steht das Bild ohne Schrift
 SONNE = (246.0, 39.0)                         # 3 PM, wie am Ende von k17 (K17.SONNE[-1])
 
 def duester(ta):
@@ -118,7 +120,7 @@ def _vorhang(seite, ta):
     g = Geo(); innen.gitter(g, P.transpose(1, 0, 2), C.transpose(1, 0, 2), wrap=False, out=(-200.0, 0, 10.0)); return g
 
 def _centurio(nod):
-    """Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel ueber der linken Schulter, Rebstock in der Rechten.
+    """(= K17.centurio; hier belassen, weil k19 K18._centurio aufruft.) Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel ueber der linken Schulter, Rebstock in der Rechten.
     Kein Schild, keine Lanze. nod < 0 = er blickt hinauf."""
     rot = (0.72, 0.12, 0.09)
     g = innen.figur(h=1.78, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17), nod=nod, reach=((0.10, 0.26, 1.02), (0.20, -0.27, 1.00)))
@@ -163,8 +165,7 @@ class Szene:
         a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 45.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
         # Centurio = der Soldat Nr. 1 von k17 (am Fuss des Felsens, gleicher Ort), Blick zu den Kreuzen; die anderen Soldaten bleiben, wo k17 sie hat
         self.ci = 1; c = k.sold[self.ci]; self.cp = (float(c[0]), float(c[1]), float(c[2])); self.c_ang = math.atan2(gy - c[1], gx - c[0])
-        self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.10 - 0.40 * i / (self.NN - 1))) for i in range(self.NN)]
-        self.m_sold = R.mesh(KG.soldat_figur()); self.rest = np.array([i for i in range(len(k.sold)) if i != self.ci])
+        self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.34 - 0.16 * i / (self.NN - 1))) for i in range(self.NN)]      # Anfang = k17 (-0,34), Schluss = k19 (-0,50)
         # Innenraum
         gh, self.fl, self.altar = _halle(); self.m_halle = R.mesh(gh)
         self.m_v0 = [R.mesh(_vorhang(s, T_RISS0 - 1.0)) for s in (-1, 1)]; self.m_v1 = [R.mesh(_vorhang(s, T_RISS1 + 30.0)) for s in (-1, 1)]; self._tmp = []
@@ -177,16 +178,21 @@ class Szene:
             innen.limb(f, (hand[0] + 0.02, hand[1], hand[2] - 0.04), (hand[0] - 0.03, hand[1] - 0.02, hand[2] + 0.12), 0.006, 0.008, (0.30, 0.22, 0.12), 6)   # Rohrfeder
             self.m_tac.append(R.mesh(f))
         self.karte = Wt.karte; self._kb = {}
+        # Schlussbild = k19 selbst (auf derselben Welt und demselben k17): was k19 bei 1401,7 zeigt, zeigt k18 ab dem Ende der Landkarte
+        import k19_grab as K19
+        o1, o2 = KG.Welt, K17.Szene; KG.Welt = lambda: Wt; K17.Szene = lambda: k
+        try: self.k19 = K19.Szene()
+        finally: KG.Welt, K17.Szene = o1, o2
 
     # ------------------------------------------------------------------------------------------------ Kameras
     def cam_stadt(self, ta):
         g = self.gol; f = self.haus; k0 = self.K_17_18; ae = 90.0 - math.degrees(TA)                 # Blick nach Osten entlang der Tempelachse (von hinten ueber das Heiligtum)
         if ta < 1362.0:
-            return KG.fahrt([(A0, k0), (1346.6, (k0[0] + 10, k0[1], k0[2] + 2, 510, 96.0, 26, 36)), (1350.4, ((g[0] + f[0]) / 2 + 60, (g[1] + f[1]) / 2, 52, 330, (96.0 + ae) / 2, 28, 36)),
+            return KG.fahrt([(A0, k0), (1347.4, (k0[0] + 30, k0[1], k0[2] + 6, 290, 96.0, 17, 36)), (1350.4, ((g[0] + f[0]) / 2 + 60, (g[1] + f[1]) / 2, 52, 330, (96.0 + ae) / 2, 28, 36)),
                              (1352.5, (f[0], f[1], f[2] - 4, 130, ae, 34, 36)), (1354.0, (f[0], f[1], f[2] - 6, 84, ae, 38, 36))], ta)
-        if ta < 1393.0:
-            return KG.fahrt([(1370.0, (g[0], g[1], self.zt + 1.0, 170, 258, 20, 36)), (1377.0, (g[0] - 6, g[1] - 3, self.zt + 0.8, 80, 250, 14, 36)), (1386.6, (g[0] - 6, g[1] - 3, self.zt + 0.8, 86, 244, 15, 36))], ta)
-        return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])
+        if ta < T_K19:                                                                               # der Centurio steht noerdlich vor den Kreuzen: von Nordosten, mittlere Distanz, fast stehend
+            return KG.fahrt([(1370.0, (g[0], g[1] + 3, self.zt + 0.5, 120, 232, 19, 36)), (1377.0, (g[0] - 1, g[1] + 5, self.zt + 0.2, 74, 226, 15, 36)), (1386.6, (g[0] - 1, g[1] + 5, self.zt + 0.2, 78, 221, 15, 36))], ta)
+        return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])                                         # Schluss: steht (= Anfang k19)
 
     def cam_innen(self, ta):
         return KG.fahrt([(1352.4, (VX, 0.0, 9.6, 21.6, 90, -17, 56)), (1358.6, (VX, 0.0, 10.2, 20.4, 90, -19, 56)), (1361.2, (VX, 0.0, 9.8, 19.6, 90, -18, 55)),
@@ -218,7 +224,7 @@ class Szene:
         R.env, R.lights = env, li
         o = Overlay(cam)
         KG.schild(o, (VX - 0.6, 0.0, 12.5), "THE INNERMOST ROOM", pulse(ta, 1353.4, 1357.0, 0.35, 0.4), dx=150, dy=-70, size=30, fill=AMBER, sub="behind the curtain  ·  only the high priest may enter", dot=False)
-        KG.tafel(o, "THE CURTAIN", "torn from top to bottom  ·  Mark 15:38", pulse(ta, 1357.3, 1365.3, 0.35, 0.4))
+        KG.quelle(o, "MARK 15:38  ·  MATTHEW 27:51  ·  LUKE 23:45", pulse(ta, 1357.3, 1365.3, 0.35, 0.4), y=1000)
         KG.tafel(o, "GOSPELS ONLY", "no Roman or Jewish historian mentions it", pulse(ta, 1365.9, 1371.4, 0.35, 0.4))
         o.text((1824, 1040), "INTERIOR: RECONSTRUCTION  ·  CURTAIN SIZE AND PATTERN ASSUMED", "Inter-Medium.otf", 15, TEXT_DIM, 0.9 * pulse(ta, 1353.6, 1371.2, 0.4, 0.4), "r", 1.2)
         KG.uhr(o, 5, 1.0, zusatz="3 PM")
@@ -235,28 +241,18 @@ class Szene:
         a = R.end(None, bloom=0.4, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
-    def extras(self, hell, ta, dk, lupe=False):
-        """Alles, was k17 auf Golgatha zeigt, am selben Ort und in derselben Helligkeit (Stand k17-Ende): Kreuze, Vorbeigehende, die sieben am
-        Strassenrand, Soldaten, die Frauen von fern, seine Mutter. Das blaue Licht ueber dem mittleren Kreuz ist in k17 erloschen."""
-        R = self.R; k = self.k17; G = self.S.G; d = duester(ta); t17 = ta - K17.A0
-        hell(dk * 0.92); R.draw(k.m_pf, M=k.M_kr); R.draw(k.m_kr, M=k.M_kr)
-        s = (k.g_s0 + k.g_v * t17) % k.su[-1]; x = np.interp(s, k.su, k.sp[:, 0]); y = np.interp(s, k.su, k.sp[:, 1])
-        i = np.clip(np.searchsorted(k.su, s), 1, len(k.su) - 1); dx = k.sp[i, 0] - k.sp[i - 1, 0]; dy = k.sp[i, 1] - k.sp[i - 1, 1]; dn = np.hypot(dx, dy)
-        x = x - dy / dn * k.g_lat; y = y + dx / dn * k.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((k.su[-1] - s) / 8.0, 0, 1)
-        hell(dk); k.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr, k.g_c); k.p_g.draw(k.sp_ziel, 1.1, k.sp_c)
-        if lupe:                                                                                    # schoene Soldaten nur in der Lupe, am selben Ort wie die Kloetze
-            for q in k.sold[self.rest]: R.draw(self.m_sold, M=innen.place(q[0], q[1], q[2], math.atan2(self.gol[1] - q[1], self.gol[0] - q[0])))
-        else: k.p_s.draw(k.sold[self.rest], 1.12, K17.ROT_K, emis=1.0)
-        R.draw(self.m_cent[self._ci], M=innen.place(*self.cp, self.c_ang))
-        k.p_f.draw(k.fr, 1.08, k.fr_c)
-        k.p_f.draw(np.array([k.mutter, (k.mutter[0] - 0.9, k.mutter[1] + 0.3, k.mutter[2])]), np.array([1.05, 1.1]), np.array([(0.52, 0.52, 0.64), (0.62, 0.56, 0.48)]))
-        hell(1.0); Q = k.fr.copy(); Q[:, 2] += 2.3; k.p_bl.draw(Q, 0.34 * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(5))), KG.BLAU, emis=0.9 * (1 - 0.3 * d))
-        k.p_bl.draw(np.array([[k.mutter[0], k.mutter[1], k.mutter[2] + 2.3]]), 0.34, KG.BLAU, emis=0.9 * (1 - 0.3 * d)); hell(dk)
+    def extras(self, hell, ta, dk, lupe=False, cam=None, glow=(0.0, 0.0, 0.0)):
+        """Golgatha = k17.aufstellung(ta): dieselbe Funktion der Tonzeit wie in k16/k17 (Felsbank, Kreuze, Soldaten, Zuschauer, Frauen, Leute auf der
+        Strasse – echte Figuren, keine Kloetze). Nur der Centurio hat hier ein eigenes Netz (er hebt den Kopf)."""
+        k = self.k17; k.aufstellung(ta, hell, dk, lupe=lupe, glow=glow, cent=self.m_cent[self._ci], fern=not lupe)
+        if cam is not None: k.marken(ta, hell, cam, dk, duester(ta))
 
     # ------------------------------------------------------------------------------------------------ Stadtbild (mit Karte)
     def stadtbild(self, ta, t, cam):
-        R = self.R; Wt = self.W; d = duester(ta); dk = 1.0 - 0.60 * d; ka = ramp(ta, MAP_EIN, MAP_EIN + 0.7) * (1 - ramp(ta, MAP_AUS, MAP_AUS + 0.65))
-        self._ci = int(round(ease(ramp(ta, 1381.6, 1383.0)) * (self.NN - 1))); self._vig = 0.35 + 0.15 * d
+        """Gibt (Bild oder None, Overlay) zurueck. Bis zur Landkarte: Golgatha wie k17. Nach der Landkarte (ab T_K19): das Bild von k19 selbst
+        (k19.bild_haupt), damit das Ende von k18 und der Anfang von k19 dasselbe zeigen."""
+        R = self.R; Wt = self.W; d = duester(ta); dk = 1.0 - 0.60 * d; ka = ramp(ta, MAP_EIN, MAP_EIN + 0.7) * (1 - ramp(ta, MAP_AUS, MAP_AUS + 0.7))
+        self._ci = int(round(ease(ramp(ta, 1381.6, 1383.0)) * (self.NN - 1))); self._vig = 0.35 + 0.15 * d; A = None
         orig = KG.licht_misch
         def misch(R_, nacht_, sonne=None):                                                            # Finsternis: dieselbe Rezeptur wie k17.frame (dunkel = d)
             orig(R_, nacht_, sonne)
@@ -264,75 +260,83 @@ class Szene:
                 e = dict(R_.env); d_ = d
                 e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
                 e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
-        KG.licht_misch = misch
-        try:
-            aL = pulse(ta, 1375.4, 1386.2, 0.5, 0.5); L = None
-            if aL > 0 and ka < 0.999:
-                az = 90.0 - math.degrees(self.c_ang) + 158.0                                          # von schraeg vorn: die Lupe schaut VON den Kreuzen WEG
-                lc = KG.lupencam(self.cp, az - 6.0 * ramp(ta, 1375.4, 1386.2), el=5.0, dist=4.3 - 0.5 * ease(ramp(ta, 1381.0, 1384.0)), hoch=1.30, fov=24.0)
-                L = Wt.lupenbild(lc, t, extra=lambda h: self.extras(h, ta, 1.5, lupe=True), sonne=SONNE, kaiphas=False, wege=False, himmel_=False)
-            if ka < 0.999:
-                hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=SONNE, kaiphas=False, himmel_=True, fog=0.00016 + 0.00010 * d); self.extras(hell, ta, dk)
-                hell(1.0); R.line(self.l_600, AMBER, 3.0, pulse(ta, 1348.9, 1353.4, 0.2, 0.5), emis=2.4, to=ease(ramp(ta, 1349.0, 1351.4)), depth="vorn", vor=0.01)
-                Wt.schluss(cam, t, 0.42 * dk)
-            else: R.begin(cam, fog=0.00016)
-        finally: KG.licht_misch = orig
+        aL = pulse(ta, 1375.4, 1386.2, 0.5, 0.5); L = None
+        if ta >= T_K19:
+            if ka < 0.999: A = self.k19.bild_haupt(cam, ta, ta - A1)                                  # k19 fuer Zeiten vor seinem Anfang: Stand wie bei 1401,7, die Leute auf der Strasse gehen weiter
+            else: R.begin(cam, fog=0.00016); A = R.end(None, bloom=0.0, thr=1.0, vig=0.0)
+        else:
+            KG.licht_misch = misch
+            try:
+                if aL > 0 and ka < 0.999:
+                    az = 90.0 - math.degrees(self.c_ang) + 158.0                                      # von schraeg vorn: die Lupe schaut VON den Kreuzen WEG
+                    lc = KG.lupencam(self.cp, az - 6.0 * ramp(ta, 1375.4, 1386.2), el=5.0, dist=4.3 - 0.5 * ease(ramp(ta, 1381.0, 1384.0)), hoch=1.30, fov=24.0)
+                    L = Wt.lupenbild(lc, t, extra=lambda h: self.extras(h, ta, 1.5, lupe=True), sonne=SONNE, kaiphas=False, wege=False, himmel_=False)
+                if ka < 0.999:
+                    hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=SONNE, kaiphas=False, himmel_=True, wege=False, fog=0.00016 + 0.00010 * d)
+                    dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.k17.kopf))); kon = d * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # fahle Kontur wie k17
+                    self.extras(hell, ta, dk, cam=cam, glow=(0.62 * kon, 0.68 * kon, 0.84 * kon))
+                    hell(1.0); R.line(self.l_600, AMBER, 3.0, pulse(ta, 1348.9, 1353.4, 0.2, 0.5), emis=2.4, to=ease(ramp(ta, 1349.0, 1351.4)), depth="vorn", vor=0.01)
+                    Wt.schluss(cam, t, 0.42 * dk)
+                else: R.begin(cam, fog=0.00016)
+            finally: KG.licht_misch = orig
         o = Overlay(cam); self.k17.stunden(o, K17.A1, (1 - ka) * (1 - ramp(ta, 1345.7, 1346.5)))        # Stundenleiste von k17 steht noch und blendet aus
-        KG.tafel(o, "MATTHEW  ·  MARK  ·  LUKE", "at that same moment", pulse(ta, 1345.9, 1352.2, 0.4, 0.4))
+        KG.tafel(o, "MATTHEW  ·  MARK  ·  LUKE", "at that same moment", pulse(ta, 1346.3, 1349.0, 0.4, 0.4))
         mid = tuple((np.array(self.kopf) + np.array(self.front)) / 2 + np.array([0, 0, 40.0]))
         KG.schild(o, mid, "≈ 600 M", pulse(ta, 1349.2, 1352.4, 0.3, 0.4), dx=40, dy=-70, size=32, fill=AMBER, sub="east  ·  the temple", dot=False)
-        KG.schild(o, (self.gol[0], self.gol[1], self.zt + 3.6), "GOLGOTHA", pulse(ta, 1345.9, 1349.6, 0.4, 0.4) * (1 - ka), dx=-90, dy=-90, size=26)
         if L is not None:
             KG.lupe(o, L, (1420, 500), 250, cam.px((self.cp[0], self.cp[1], self.cp[2] + 1.2))[:2], 1.0, RED, "THE CENTURION", "in charge of the execution" if ta >= 1378.6 else None, seite="u", ein=aL)
-        KG.tafel(o, "“TRULY THIS MAN WAS THE SON OF GOD.”", "the centurion  ·  Mark 15:39", pulse(ta, 1382.4, 1386.3, 0.3, 0.35), farbe=TEXT)
+        KG.quelle(o, "MARK 15:39", pulse(ta, 1380.6, 1386.3, 0.4, 0.35))
         if ka > 0: self.landkarte(o, ta, ka)
+        self.satz(o, ta)
         KG.uhr(o, 5, 1.0 - ka, zusatz="3 PM")
-        return o
+        return A, o
 
     def landkarte(self, o, ta, ka):
-        """Rom schreibt es auf: Karte Jerusalem–Rom, Tacitus in der Lupe, sein Satz (lateinisch, englisch aufs Wort), Zeitstrahl AD 30 – c. 116."""
-        J = (35.23, 31.78); Rm = (12.5, 41.9); br = 35.0 - 1.2 * ramp(ta, MAP_EIN, MAP_AUS); key = round(br, 2)
-        if key not in self._kb: self._kb = {key: self.karte.bild(23.6, 33.6, br)}
+        """Rom schreibt es auf: Karte Jerusalem–Rom, Tacitus in der Lupe, darunter der Zeitstrahl AD 30 – c. AD 116 (Jahrzehnte beschriftet)."""
+        J = (35.23, 31.78); Rm = (12.5, 41.9); br = 38.0 - 1.0 * ramp(ta, MAP_EIN, MAP_AUS + 0.7); key = round(br, 2)
+        if key not in self._kb: self._kb = {key: self.karte.bild(23.6, 34.4, br)}
         im, px = self._kb[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         q = px(*J); o.dot(q, 6, AMBER, ka); o.text((q[0] + 16, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
-        o.text((q[0] + 16, q[1] + 2), "AD 30", "Inter-Medium.otf", 18, TEXT_DIM, ka, "l", 1.5)
         P = KG.glatt([px(*p) for p in [J, (33.5, 32.4), (24.5, 34.3), (16.5, 36.6), (15.2, 38.6), Rm]])
         KG.strich(o, P, ease(ramp(ta, 1387.2, 1388.9)), RED, 3.4, ka, luecke=7)
         r_ = px(*Rm); a = ka * ramp(ta, 1387.7, 1388.1); o.dot(r_, 8, RED, a); o.text((r_[0] + 20, r_[1] - 26), "ROME", "Inter-Bold.otf", 40, RED, a, "l", 5.0)
         o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9, "l", 1.5)
-        aT = pulse(ta, 1389.9, MAP_AUS + 0.2, 0.5, 0.45)
+        aT = pulse(ta, 1389.9, MAP_AUS + 0.1, 0.5, 0.45)
         if aT > 0:
-            KG.lupe(o, self.tacitus_lupe(ta), (430, 590), 215, r_, 1.0, RED, "TACITUS", "Roman senator and historian", seite="u", ein=aT * ka)
-        # Zeitstrahl: "later records"
-        aZ = ka * ramp(ta, 1393.4, 1393.9) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6)); x0, x1, yz = 760, 1430, 690
+            KG.lupe(o, self.tacitus_lupe(ta), (330, 400), 205, r_, 1.0, RED, "TACITUS", "Roman senator and historian", seite="u", ein=aT * ka)
+        # ---- Zeitstrahl: "later records" 1393,4 – ein breites Band, Jahrzehnte beschriftet, die rote Strecke laeuft von 30 bis 116
+        aZ = ka * ramp(ta, 1392.3, 1392.9); x0, x1, yz = 300, 1620, 902; X = lambda j: x0 + (x1 - x0) * (j - 30) / 90.0
         if aZ > 0:
-            u = ease(ramp(ta, 1393.5, 1395.0)); o.line([(x0, yz), (x0 + (x1 - x0) * u, yz)], TEXT_DIM, 2.0, aZ); o.dot((x0, yz), 6, AMBER, aZ)
-            o.text((x0, yz - 44), "AD 30", "Inter-Bold.otf", 24, AMBER, aZ, "m", 2.0); o.text((x0, yz - 70), "the crucifixion", "Inter-Medium.otf", 17, TEXT_DIM, aZ, "m", 0.8)
-            a2 = aZ * ramp(u, 0.92, 1.0); o.dot((x1, yz), 6, RED, a2); o.text((x1, yz - 44), "c. AD 116", "Inter-Bold.otf", 24, RED, a2, "m", 2.0); o.text((x1, yz - 70), "the Annals", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 0.8)
-            o.text(((x0 + x1) / 2, yz + 14), "≈ 85 YEARS LATER", "Inter-Medium.otf", 17, TEXT_DIM, a2, "m", 2.0)
-        # der Satz
-        aS = ka * ramp(ta, 1395.5, 1396.1) * (1 - ramp(ta, MAP_AUS + 0.15, MAP_AUS + 0.6))
-        if aS > 0:
-            bx0, by0, bx1, by1 = 740, 742, 1790, 1016; o.plate((bx0, by0, bx1, by1), min(1.0, 1.1 * aS))
-            teile = [("“Christus", 1396.55, "Christus"), ("was executed", 1397.3, "supplicio adfectus erat"), ("in the reign of Tiberius", 1398.2, "Tiberio imperitante"), ("by the procurator Pontius Pilatus.”", 1399.95, "per procuratorem Pontium Pilatum")]
-            f1 = drei.font("Inter-Bold.otf", 36); QS = drei.QS; x = bx0 + 36; y = by0 + 34
-            for i, (s, tz, _) in enumerate(teile):
-                wd = f1.getlength(s) / QS
-                if x + wd > bx1 - 36: x = bx0 + 36; y += 56
-                aw = ramp(ta, tz, tz + 0.3); o.text((x, y), s, "Inter-Bold.otf", 36, AMBER if aw < 1 or ta < tz + 1.0 else TEXT, aS * (0.16 + 0.84 * aw), "l", 0.0, shadow=False); x += wd + 12
-            lat = [("auctor nominis eius ", None), ("Christus ", 0), ("Tiberio imperitante ", 2), ("\n", None), ("per procuratorem Pontium Pilatum ", 3), ("supplicio adfectus erat", 1)]
-            f2 = drei.font("Inter-Medium.otf", 24); x = bx0 + 36; y = by0 + 150
-            for s, k in lat:
-                if s == "\n": x = bx0 + 36; y += 34; continue
-                an = 0.0 if k is None else ramp(ta, teile[k][1], teile[k][1] + 0.3)
-                o.text((x, y), s, "Inter-Medium.otf", 24, TEXT if an > 0.5 else TEXT_DIM, aS * (0.75 + 0.25 * an), "l", 0.0, shadow=False); x += f2.getlength(s) / QS
-            o.text((bx0 + 36, by1 - 44), "TACITUS  ·  ANNALS 15.44  ·  WRITTEN c. AD 116", "Inter-Bold.otf", 17, RED, aS, "l", 2.0, shadow=False)
+            o.plate((170, 760, 1750, 1004), 0.93 * aZ); o.line([(x0, yz), (x1, yz)], TEXT_DIM, 2.5, aZ)
+            for j in range(30, 121, 10):
+                o.line([(X(j), yz - 11), (X(j), yz + 11)], TEXT_DIM, 2.5, aZ); o.text((X(j), yz + 26), ("AD %d" % j) if j == 30 else str(j), "Inter-Medium.otf", 24, TEXT_DIM, aZ, "m", 1.0, shadow=False)
+            u = ease(ramp(ta, 1393.4, 1395.2)); je = 30 + 86 * u
+            o.dot((X(30), yz), 11, AMBER, aZ); o.text((X(30), yz - 118), "AD 30", "Inter-Bold.otf", 40, AMBER, aZ, "m", 2.0, shadow=False); o.text((X(30), yz - 62), "THE CRUCIFIXION", "Inter-Medium.otf", 20, TEXT, aZ, "m", 1.5, shadow=False)
+            if u > 0: o.line([(X(30), yz), (X(je), yz)], RED, 9.0, aZ); o.dot((X(je), yz), 11, RED, aZ); o.dot((X(30), yz), 11, AMBER, aZ)
+            a2 = aZ * ramp(u, 0.9, 1.0)
+            o.text((X(116), yz - 118), "c. AD 116", "Inter-Bold.otf", 40, RED, a2, "m", 2.0, shadow=False); o.text((X(116), yz - 62), "TACITUS WRITES", "Inter-Medium.otf", 20, TEXT, a2, "m", 1.5, shadow=False)
+            o.text(((X(30) + X(116)) / 2, yz - 104), "≈ 85 YEARS", "Inter-Bold.otf", 34, TEXT, a2, "m", 3.0, shadow=False)
+
+    def satz(self, o, ta):
+        """Der Satz des Tacitus, englisch, Stueck fuer Stueck aufs Wort; steht ueber dem Schlussbild und ist bei 1401,45 weg."""
+        aS = ramp(ta, 1396.0, 1396.5) * (1 - ramp(ta, T_SATZ_AUS, T_SATZ_AUS + 0.4))
+        if aS <= 0: return
+        bx0, by0, bx1, by1 = 330, 800, 1590, 1004; o.plate((bx0, by0, bx1, by1), 0.93 * aS)
+        teile = [("“Christus", 1396.55), ("was executed", 1397.3), ("in the reign of Tiberius", 1398.2), ("by the procurator Pontius Pilatus.”", 1399.95)]
+        f1 = drei.font("Inter-Bold.otf", 40); QS = drei.QS; x = bx0 + 40; y = by0 + 30
+        for s, tz in teile:
+            wd = f1.getlength(s) / QS
+            if x + wd > bx1 - 40: x = bx0 + 40; y += 58
+            aw = ramp(ta, tz, tz + 0.3); o.text((x, y), s, "Inter-Bold.otf", 40, AMBER if aw < 1 or ta < tz + 1.0 else TEXT, aS * (0.14 + 0.86 * aw), "l", 0.0, shadow=False); x += wd + 13
+        o.text((bx0 + 40, by1 - 44), "TACITUS  ·  ANNALS 15.44  ·  c. AD 116", "Inter-Bold.otf", 18, RED, aS, "l", 2.0, shadow=False)
 
     def frame(self, t):
         R = self.R; ta = A0 + t                                                                       # keine Auf-/Abblende: k17 endet auf K_17_18, k19 beginnt auf K_18_19
         inn = ramp(ta, T_IN - 0.45, T_IN + 0.45) * (1 - ramp(ta, T_OUT - 0.45, T_OUT + 0.45)); A = None
         if inn < 1.0:
-            cam = self.cam_stadt(ta); o = self.stadtbild(ta, t, cam); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=self._vig)
+            cam = self.cam_stadt(ta); A, o = self.stadtbild(ta, t, cam)
+            if A is None: A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=self._vig)
+            elif o.used: im = Image.fromarray(A).convert("RGBA"); im.alpha_composite(o.im); A = np.asarray(im.convert("RGB"))     # wie k19.frame
             if inn <= 0: return A
             A = A.copy()
         B = self.innenbild(ta, self.cam_innen(ta))

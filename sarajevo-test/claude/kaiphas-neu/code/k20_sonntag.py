@@ -7,6 +7,12 @@ sie festnehmen, und Petrus steht vor ihm und dem Rat (Apg 4): "We cannot stop sp
 Namen in seinem Tempel jeden Tag – die blauen Lichter im Hof werden mehr.
 ANFANG: exakt K_19_20 (Grab mit Stein davor, Nacht kurz vor der Daemmerung, keine Blende). ENDE: exakt K_20_21 = (0, 0, 40, 2600, 270, 38, 36),
 Tag, Sonne (150, 50), keine Blende.
+5. RUNDE: Die Felsstufe am Grab ist weg (das Stadtmodell hat jetzt die gehauene Front); der Stein wechselt bei 1469,0 auf 'offen', waehrend das
+Grab ausserhalb des Bildes ist. Fahrt in Abschnitten mit echten Halten (Szene.abschn). Im Tempelhof stehen ueberall, wo die Kamera nah ist,
+FIGUREN statt Kloetze (Szene._nahmenge: jeder am Ort seines Klotzes; dazu ~190 eigene Zuhoerer dicht um die Zwoelf); die Gasse der Tempelwache
+oeffnet sich erst, wenn sie kommt (Szene.hof_figuren). Zwoelf Apostel (elf + Matthias, Apg 1,26); festgenommen werden Petrus und Johannes
+(Apg 4,1–3). Festnahme im Bild bis 1523,3, Ankunft am Haus des Hohepriesters 1528,4; im Saal vier ruhige Einstellungen mit weicher Ueberblendung.
+Die Grabwache (nur Mt 27,62–66) wird nicht gezeigt.
 ANNAHMEN: Lage von Golgatha und Grab nach der Grabeskirche (stadt.golgatha); Form des Grabs (Kammer mit Bank), Rollstein als aufrechte Scheibe
 und sein Platz neben der Oeffnung frei gestaltet. Drei Frauen nach Markus 16,1 (der Sprecher sagt nur "the women"); ihr Weg durch den Garten,
 die Salbgefaesse in den Haenden und dass eine sich hineinbeugt, sind gestaltet. Ort der Zwoelf im Tempel: der aeussere Hof ("that same court";
@@ -341,14 +347,14 @@ class Szene:
         self.keys1 = [(A0, k0), g(1468.4, fp(1468.6), 1.2, 18.0, 240, 14.0), g(1471.0, fp(1471.2), 1.2, 16.5, 240, 13.0), g(1474.6, T2.P(1.5, -0.8), 1.0, 12.5, 240, 13.0), g(1477.6, T2.P(1.5, -0.9), 1.0, 12.0, 243, 12.5),
                       g(1482.2, self.TG, 1.0, 120.0, 215, 38), g(1490.0, self.TG, 1.0, 140.0, 204, 41),
                       g(1497.0, self.TG, 0.0, 560.0, 192, 47), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
-                      (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(22.0), HOF + 3.0, 56.0, azK, 40.0, 36.0)), (1511.0, (*vor(22.0), HOF + 3.0, 55.0, azK + 2, 40.0, 36.0)),
+                      (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(7.0), HOF + 3.0, 56.0, azK, 40.0, 36.0)), (1511.0, (*vor(7.0), HOF + 3.0, 55.0, azK + 2, 40.0, 36.0)),
                       (1514.4, (PA[0], PA[1], HOF + 1.4, 28.0, azK + 35, 33.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.4, 26.5, azK + 50, 33.0, 36.0)),
                       (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 50 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
         # KG.fahrt haelt nur am ersten und letzten Schluesselbild einer Liste an; damit die Kamera an den Halten wirklich ruht (und davor nicht
         # 'Schwung holt'), ist die Fahrt an den Halten in Abschnitte geteilt
         Ts = [k[0] for k in self.keys1]; cut = [0, Ts.index(1477.6), Ts.index(1511.0), Ts.index(1514.4), Ts.index(1523.3), len(Ts) - 1]
         self.abschn = [self.keys1[a:b + 1] for a, b in zip(cut[:-1], cut[1:])]
-        self.kL1 = (*vor(22.0), HOF + 3.0, 55.0, azK, 40.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 150.0, azK + 5, 42.0, 36.0)
+        self.kL1 = (*vor(7.0), HOF + 3.0, 55.0, azK, 40.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 150.0, azK + 5, 42.0, 36.0)
         self.keys2 = [(1546.5, self.kL1), (1548.4, self.kL1), (1551.2, self.kL2)]
 
     def kamera(self, ta):
