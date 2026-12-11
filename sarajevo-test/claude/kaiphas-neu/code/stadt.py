@@ -1127,8 +1127,9 @@ def menge(g, G, n=19000, seed=7, gs=None):
     Rs, Ls = kante(SW, SO); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; ok &= ys > 41
     ok &= ~((ys > 47) & (ys < 62))
     dichte = 0.7 + 0.3 * (ys < 220) + 0.3 * np.sin(x * 0.05) * np.sin(y * 0.04); ok &= r.random(len(x)) < dichte
-    x, y = x[ok][:n], y[ok][:n]; figuren(g, x, y, np.full(len(x), HOF), r)
-    if OPH: figuren(g, OPH[0], OPH[1], OPH[2], r)
+    from drei import Geo; ex = Geo()                                         # Rumpf/Schultern der Hofmenge: ans ENDE (die ersten 54 Eckpunkte je Person bleiben wie frueher)
+    x, y = x[ok][:n], y[ok][:n]; figuren(g, x, y, np.full(len(x), HOF), r, extra=ex)
+    if OPH: figuren(g, OPH[0], OPH[1], OPH[2], r, voll=False)                  # Platz/Treppe: nur die Grundform (k09 greift ihre 54 Eckpunkte)
     # Soldaten: Dachkante der Hallen (innen), alle ~5 m
     B = 30 * ELLE; HS = 25 * ELLE; sx, sy, sz = [], [], []
     for k, (a, b) in enumerate([(NO, NW), (NW, SW), (SO, NO)]):
@@ -1138,6 +1139,7 @@ def menge(g, G, n=19000, seed=7, gs=None):
     if gs is None: figuren(g, sx, sy, sz, r, rot=True)
     else:                                                                   # eigenes Netz, ein Soldat nach dem anderen (zum Aufleuchten der Reihe nach)
         for i in range(len(sx)): figuren(gs, sx[i:i + 1], sy[i:i + 1], sz[i:i + 1], r, rot=True)
+    g.volk_extra = (sum(len(q) for q in g.p), len(x), MENSCH_EXTRA); g.p += ex.p; g.n += ex.n; g.c += ex.c; g.e += ex.e      # (erster Eckpunkt, Personen, Eckpunkte je Person)
     return np.stack([x, y], 1), np.stack([sx, sy, sz], 1)
 
 FEUER = np.array([1.0, 0.58, 0.22])
@@ -1166,19 +1168,75 @@ def fackelzug(g, G, L, n=46, seed=5):
     u = np.sort(r.uniform(0, s[-1], n)); x = np.interp(u, s, L[:, 0]) + r.normal(0, 1.2, n); y = np.interp(u, s, L[:, 1]) + r.normal(0, 1.2, n)
     kisten(g, x, y, 0.22, 0.22, 0.0, G.h(x, y) + 2.0, G.h(x, y) + 2.6, FEUER, 9.0)
 
-def figuren(g, x, y, z, r, rot=False):
+MENSCH_EXTRA = 18 * 3        # Eckpunkte je Person in den Zusatzteilen (Rumpf mit Schultern); die Grundform hat wie frueher 54
+
+def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None, voll=True, tuch=None):
+    """Einfache Menschenform fuer ferne Mengen (6. Runde, statt Kiste + Oktaeder): ausgestelltes Gewand (5-eckiger Kegelstumpf bis zum
+    Hals), Kopf (Oktaeder, glatt schattiert, obere Haelfte = Kopftuch/Haar) – das sind wie frueher 10 + 8 Dreiecke = 54 Eckpunkte je Person
+    in derselben Blockfolge (30 n Gewand, 24 n Kopf; daran haengen Welt._volkdaten und k09). voll: dazu Rumpf mit Schultern und
+    haengenden Armen (6-eckig, 18 Dreiecke) – nach g oder, wenn extra gegeben ist, in dieses zweite Geo (Person fuer Person, je
+    MENSCH_EXTRA Eckpunkte). x, y, z Fusspunkt, h Scheitelhoehe - 0.04, a Blickwinkel, col (n, 3) Gewandfarbe. Insgesamt 36 Dreiecke."""
+    x, y, z, h, a = [np.atleast_1d(np.asarray(v_, float)) for v_ in (x, y, z, h, a)]; n = len(x)
+    if n == 0: return g
+    z = np.broadcast_to(z, (n,)); h = np.broadcast_to(h, (n,)); a = np.broadcast_to(a, (n,)); col = np.broadcast_to(np.asarray(col, np.float32), (n, 3))
+    emi_ = np.broadcast_to(np.asarray(emi, np.float32), (n,)); ca, sa = np.cos(a), np.sin(a); zc = z + h - 0.10; zn = zc - 0.09
+    zu = (np.abs(np.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1.0)                           # Zufall je Person aus dem Ort (keine neue Zufallsfolge)
+    def ring(m, rq, rt, zz, dreh=0.0):                                                           # Ellipse: rq quer (Schultern), rt tief; (n, m, 3) und Normalen
+        w = np.arange(m) * (2 * math.pi / m) + dreh; lx = np.cos(w)[None] * np.reshape(rt, (-1, 1)); ly = np.sin(w)[None] * np.reshape(rq, (-1, 1))
+        P = np.stack([x[:, None] + lx * ca[:, None] - ly * sa[:, None], y[:, None] + lx * sa[:, None] + ly * ca[:, None], np.broadcast_to(np.reshape(zz, (-1, 1)), lx.shape)], 2)
+        nx = np.cos(w)[None] * np.ones((n, 1)); ny = np.sin(w)[None] * np.ones((n, 1))
+        N = np.stack([nx * ca[:, None] - ny * sa[:, None], nx * sa[:, None] + ny * ca[:, None], np.full(nx.shape, 0.28)], 2); return P, N / np.linalg.norm(N, axis=2, keepdims=True)
+    def mantel(P0, N0, P1, N1):                                                                  # (n, m, 4, 3): Vierecke zwischen zwei Ringen
+        i = np.arange(P0.shape[1]); j = (i + 1) % P0.shape[1]
+        return np.stack([P0[:, i], P0[:, j], P1[:, j], P1[:, i]], 2), np.stack([N0[:, i], N0[:, j], N1[:, j], N1[:, i]], 2)
+    # Gewand: unten weit, zum Hals schmal (5 Vierecke; Reihenfolge wie bei kisten: erst alle ersten, dann alle zweiten Dreiecke)
+    P0, N0 = ring(5, 0.27, 0.22, z, 0.3); P1, N1 = ring(5, 0.075, 0.07, zn, 0.3); Q, NQ = mantel(P0, N0, P1, N1)
+    saum = (0.80 + 0.10 * zu)[:, None] * col; CQ = np.stack([saum, saum, col, col], 1)[:, None].repeat(5, 1)      # zum Saum etwas dunkler (Staub, Schatten)
+    T = np.concatenate([Q[:, :, [0, 1, 2]].reshape(-1, 3, 3), Q[:, :, [0, 2, 3]].reshape(-1, 3, 3)]); NT = np.concatenate([NQ[:, :, [0, 1, 2]].reshape(-1, 3, 3), NQ[:, :, [0, 2, 3]].reshape(-1, 3, 3)])
+    CT = np.concatenate([CQ[:, :, [0, 1, 2]].reshape(-1, 3, 3), CQ[:, :, [0, 2, 3]].reshape(-1, 3, 3)])
+    g.tris(T, CT, np.repeat(emi_, 5).repeat(2).reshape(2, -1).reshape(-1) if False else np.concatenate([np.repeat(emi_, 5)] * 2), NT)
+    # Kopf: Oktaeder, glatt; oben Tuch/Haar, unten Haut
+    C = np.stack([x, y, zc], 1); rk, rz = 0.115, 0.135; kopf = np.broadcast_to(np.asarray(kopf, np.float32), (n, 3))
+    if tuch is None:
+        hell = col * 0.55 + 0.45 * np.array([0.90, 0.87, 0.80], np.float32); haar = np.array([0.16, 0.12, 0.09], np.float32)[None] * (0.8 + 0.8 * zu)[:, None]
+        tuch = np.where((zu < 0.62)[:, None], hell * (0.82 + 0.3 * ((zu * 7.0) % 1.0))[:, None], haar)
+    tuch = np.broadcast_to(np.asarray(tuch, np.float32), (n, 3)); T, CT, NT = [], [], []
+    D4 = np.array([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]], float); up_ = np.array([0, 0, 1.0])
+    for k in range(4):
+        d0 = np.stack([D4[k][0] * ca - D4[k][1] * sa, D4[k][0] * sa + D4[k][1] * ca, 0 * ca], 1); k1 = (k + 1) % 4
+        d1 = np.stack([D4[k1][0] * ca - D4[k1][1] * sa, D4[k1][0] * sa + D4[k1][1] * ca, 0 * ca], 1); U = np.broadcast_to(up_, (n, 3))
+        T.append(np.stack([C + d0 * rk, C + d1 * rk, C + U * rz], 1)); NT.append(np.stack([d0, d1, U], 1)); CT.append(np.stack([kopf * 0.5 + tuch * 0.5, kopf * 0.5 + tuch * 0.5, tuch], 1) if k != 0 else np.stack([kopf, tuch, tuch], 1))
+        T.append(np.stack([C + d1 * rk, C + d0 * rk, C - U * rz], 1)); NT.append(np.stack([d1, d0, -U], 1)); CT.append(np.stack([kopf, kopf, kopf], 1))
+    g.tris(np.concatenate(T), np.concatenate(CT), np.tile(emi_ * 0.5, 8), np.concatenate(NT))
+    if voll:                                                                                     # Rumpf: Schultern breit, Arme haengen an (6-eckig), laeuft unten ins Gewand
+        ge = g if extra is None else extra; zs = zc - 0.27; zh = z + 0.52 * (h - 0.22); f = ((zn - zh) / np.maximum(zn - z, 1e-6))
+        Ph, Nh = ring(6, (0.075 + 0.195 * f) * 1.04, (0.07 + 0.15 * f) * 1.02, zh); Ps, Ns = ring(6, 0.225, 0.125, zs); Q, NQ = mantel(Ph, Nh, Ps, Ns)
+        T = np.concatenate([Q[:, :, [0, 1, 2]], Q[:, :, [0, 2, 3]]], 1).reshape(-1, 3, 3); NT = np.concatenate([NQ[:, :, [0, 1, 2]], NQ[:, :, [0, 2, 3]]], 1).reshape(-1, 3, 3)
+        i = np.arange(6); j = (i + 1) % 6; H = np.broadcast_to(np.stack([x, y, zn + 0.03], 1)[:, None], (n, 6, 3)); Nu = Ns.copy(); Nu[:, :, 2] = 1.2; Nu /= np.linalg.norm(Nu, axis=2, keepdims=True)
+        T2 = np.stack([Ps[:, i], Ps[:, j], H], 2).reshape(-1, 3, 3); NT2 = np.stack([Nu[:, i], Nu[:, j], np.broadcast_to(up_, (n, 6, 3))], 2).reshape(-1, 3, 3)
+        TT = np.concatenate([T.reshape(n, 12, 3, 3), T2.reshape(n, 6, 3, 3)], 1).reshape(-1, 3, 3); NN = np.concatenate([NT.reshape(n, 12, 3, 3), NT2.reshape(n, 6, 3, 3)], 1).reshape(-1, 3, 3)
+        ge.tris(TT, np.repeat(col, 18, 0), np.repeat(emi_, 18), NN)
+    return g
+
+def figuren(g, x, y, z, r, rot=False, extra=None, voll=True):
+    """Menschen der Menge (statisch). 6. Runde: Menschenform statt Klotz (menschen()); Zufallsfolge, Orte, Hoehen und Farben wie bisher."""
     n = len(x); a = r.uniform(0, 6.28, n); h = r.uniform(1.5, 1.75, n)
     if rot: col = np.tile(np.array([0.78, 0.10, 0.08]), (n, 1)); emi = 0.25
     else:
         pal = np.array([[0.86, 0.82, 0.72], [0.72, 0.62, 0.46], [0.55, 0.44, 0.33], [0.80, 0.76, 0.66], [0.42, 0.42, 0.50], [0.62, 0.36, 0.28]])
         col = pal[r.choice(len(pal), n, p=[0.3, 0.22, 0.16, 0.2, 0.07, 0.05])] * (0.85 + 0.25 * r.random(n))[:, None]; emi = 0.0
-    kisten(g, x, y, 0.26, 0.19, a, z, z + h - 0.22, col.astype(np.float32), emi)
-    oktaeder(g, x, y, z + h - 0.10, 0.13, 0.14, (0.62, 0.47, 0.36) if not rot else (0.70, 0.66, 0.60), emi * 0.5)
+    if rot: menschen(g, x, y, z, h, a, col.astype(np.float32), (0.70, 0.66, 0.60), emi, tuch=(0.62, 0.60, 0.58))
+    else: menschen(g, x, y, z, h, a, col.astype(np.float32), (0.62, 0.47, 0.36), emi, extra=extra, voll=voll)
     if rot:                                                # Hilfstruppen: ovaler Schild (als Tafel), Lanze
         ca, sa = np.cos(a), np.sin(a)
         kisten(g, x + ca * 0.30 - sa * 0.10, y + sa * 0.30 + ca * 0.10, 0.05, 0.30, a, z + 0.45, z + 1.35, (0.62, 0.20, 0.12), emi)
         kisten(g, x - sa * 0.36, y + ca * 0.36, 0.03, 0.03, a, z, z + 2.35, (0.30, 0.24, 0.18), 0.0)
         kisten(g, x - sa * 0.36, y + ca * 0.36, 0.045, 0.045, a, z + 2.35, z + 2.65, (0.75, 0.75, 0.78), emi)
+
+def mensch_form(col=(1, 1, 1), kopf=(0.8, 0.62, 0.5), h=1.64, tuch=None):
+    """Eine Menschenform am Ursprung (fuer Exemplar-Netze: Pilger auf den Wegen, Hofgaenger, KG.Punkte(figur=True)). Geo zurueck."""
+    from drei import Geo
+    g = Geo(); menschen(g, [0.0], [0.0], [0.0], [h], [0.0], np.array([col], np.float32), kopf, tuch=tuch); return g
 
 # ---------------------------------------------------------------------------------------------------------
 # Umland: Doerfer, Terrassen, Haine, Weinberge, Zisternen, Pferche, Fernwege. Nichts davon ist einzeln belegt (ausser der Lage Bethaniens);

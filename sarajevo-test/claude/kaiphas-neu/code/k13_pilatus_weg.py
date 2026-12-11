@@ -270,12 +270,27 @@ class Szene:
         k = self.K_13_14
         self.keys = [(A0, (-420, -480, 70, 900, 610, 40, 36)), (976.5, (-480, -470, 70, 820, 588, 38, 36)), (981.8, (-610, -420, 75, 640, 562, 34, 36)), (988.0, (-610, -440, 75, 660, 524, 27, 36)),
                      (994.0, (-590, -460, 80, 700, 482, 17, 36)), (998.6, (-570, -480, 84, 700, 458, 12.5, 36)), (1002.6, (-575, -520, 74, 600, 440, 30, 36)), (1007.0, (-590, -450, 72, 700, 420, 38, 36)),
-                     (1011.2, (-430, -110, 62, 1000, 398, 42, 36)), (1013.6, (-440, -120, 62, 990, 392, 42, 36)), (1016.6, (-610, -340, 72, 520, 362, 40, 36)),   # Runde 6: ruhiger (kein Hinein-und-wieder-Hinaus)
+                     (1011.2, (-440, -140, 62, 1040, 398, 45, 36)), (1013.6, (-450, -150, 62, 1030, 392, 45, 36)), (1016.6, (-610, -340, 72, 520, 362, 40, 36)),   # Runde 6: ruhiger (kein Hinein-und-wieder-Hinaus)
                      (1019.6, (-600, yT - 10, zp + 10, 250, 336, 35, 36)), (1022.2, (-596, yT - 3, zp + 2, 120, 316, 29, 36)), (1025.0, (x1 + 14, yT - 6, zp + 1.6, 62, 300, 23, 36)),
                      (1027.4, (x1 + 12, yT - 9, zp + 1.6, 42, 296, 21, 36)), (1031.8, (x1 + 7, yT - 13, zp + 2.6, 36, 300, 22, 36)),
                      (1036.2, (x1 + 7, yT - 2, zp + 3.6, 31, 297, 20, 36)), (1040.2, (x1 + 11, yT - 1, zp + 2.6, 40, 293, 22, 36)), (1044.4, (x1 + 8, yT, zp + 3.2, 37, 295, 22, 36)), (A1, k)]
 
     def kamera(self, ta): return KG.fahrt(self.keys, ta)
+
+    def frist(self, o, ta):
+        """Runde 6: die Frist aus k09 (Do 18 Uhr -> Fr 18 Uhr) kurz wieder zeigen, bei "six in the morning": die Haelfte ist um, 12 Stunden bleiben."""
+        a = pulse(ta, 997.2, 1000.7, 0.4, 0.4)
+        if a <= 0: return
+        A, T, D = drei.AMBER, drei.TEXT, drei.TEXT_DIM; x0, x1, y = 560, 1360, 950; o.plate((x0 - 60, y - 62, x1 + 60, y + 62), 0.86 * a)
+        rest = 12 * 3600 - max(0.0, ta - 997.1); hh = int(rest // 3600); mm = int(rest % 3600 // 60); ss = int(rest % 60)
+        o.text((960, y - 52), f"{hh:02d}:{mm:02d}:{ss:02d}", "Inter-Bold.otf", 40, A, a, "m", 3.0, shadow=False)
+        xn = x0 + (x1 - x0) * (1 - rest / 86400.0); u = ease(ramp(ta, 997.2, 998.4))
+        o.line([(x0, y + 8), (x1, y + 8)], D, 3.0, 0.6 * a); o.line([(x0, y + 8), (x0 + (xn - x0) * u, y + 8)], A, 5.0, a)
+        for i in range(25): xx = x0 + (x1 - x0) * i / 24; o.line([(xx, y + 2), (xx, y + (16 if i % 6 == 0 else 12))], D, 1.5, 0.7 * a)
+        o.dot((x0 + (xn - x0) * u, y + 8), 7, A, a)
+        o.text((x0, y + 26), "THU 6 PM", "Inter-Bold.otf", 18, D, a, "m", 1.5, shadow=False)
+        o.text((xn, y + 26), "FRI 6 AM", "Inter-Bold.otf", 18, A, a * ramp(u, 0.8, 1.0), "m", 1.5, shadow=False)
+        o.text((x1, y + 26), "FRI 6 PM  ·  SABBATH BEGINS", "Inter-Bold.otf", 18, T, a, "m", 1.5, shadow=False); o.dot((x1, y + 8), 7, T, a)
 
     # -------------------------------------------------------------------------------------------- Bilder
     def figuren(self, ta, hell, heller=1.0, cam=None):
@@ -375,6 +390,7 @@ class Szene:
         arr = np.clip(arr, 0, 255).astype(np.uint8)
         o = Overlay(cam); self.schrift(o, cam, ta, L1, a1, L2, a2)
         KG.uhr(o, 5, 1.0, zusatz="COCKCROW" if ta < 975.0 else ("DAWN" if ta < 997.1 else "6 A.M."))
+        self.frist(o, ta)
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k12 endet auf K_12_13, k14 beginnt auf K_13_14
