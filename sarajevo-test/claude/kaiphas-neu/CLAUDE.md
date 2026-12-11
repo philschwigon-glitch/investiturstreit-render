@@ -109,3 +109,14 @@ Anlage und Stimmung, keine Masse), `quellen/faktencheck-tempel-recherche.md` (Ba
 - Speicher: 2–3 GB je Szenenprozess; lokal höchstens 3–4 Prüfläufe zugleich. Videos nur auf Vast (`werkzeug/vast-miete.sh`, `vast-lauf.sh`).
 - Bekannte Schwächen: Posenwechsel teils stufig (k10, k12, k15); einige schnelle Fahrten (k03-Start, k11-Ausfahrt, k14-/k15-Schluss, k21-Brand);
   k13 und k16 versetzen Häuser/Mauer nur lokal (gehört nach `stadt.py`); Wochenuhr springt k09→k10. Alles nur an Standbildern geprüft, Ton nie gehört.
+
+## Stand 11.12. (5. Runde: alle 23 Szenen überarbeitet)
+
+Arbeitsliste: `quellen/rueckmeldung-5.md`. Alles nur an Standbildern und Bild-zu-Bild-Messungen geprüft.
+
+- **Renderer (`drei.py`):** Sonnen-Schattenkarte wird neu gerechnet, sobald die Sonnenrichtung > 0,1° abweicht (vorher sprangen Schatten alle ~10 s); PCF 16 Proben.
+- **Stadt (`stadt.py`):** Golgatha neu (Feldgarten, Trockenmauer, Ölbäume, Felsblöcke, Trampelpfade, Grab in Felsbank), Nordfläche bebaut, deckungsgleiche Flächen getrennt; `weg_z`, `gol_plan`, `gol_lokal`, `gol_frei`.
+- **Figuren (`k_gemein.py`):** `soldat_figur`, `geisselfigur`, `kniende_figur`, `lesende_figur`, `tuer`/`tuer_M`, `bartfarbe`, `Welt.menge_um(rand=)`.
+- **Abhängigkeiten zwischen Szenen (neu):** k02 importiert `K_01_02`/`SONNE_01_02` aus k01 und `lagerfigur` aus k09; k04–k06 nutzen `Marktvolk` aus k03; k07 zeichnet bis 592,0 mit Kamera/Uhr von k08; k08 kennt `K9_CAM`, `K9_SONNE`; k16 lädt k15 (`K15.jesus(flecken=True, kranz=True)`); k17 stellt `aufstellung`, `soldat`, `kreuz_M`, `strasse`, `m_fels` für k18/k19; k18 lädt k19 (Schlussbild); k21 nutzt k04 (Einzug, See-Umriss `SEE`) und k15 (Pilatus-Rückblende); k22 beginnt auf der k21-Schlusskarte; k23 importiert `k22_bilanz` (Garten, Grenze 1716,5 liegt mitten in der Gartenfahrt).
+- **Bekannte Schwächen:** Posenwechsel in Stufen (Setzen, Knien, Kopfheben); k13 Fahrt 1012–1014 s und k18 Fahrt 1345–1354 s schnell; k16-Anfang Kamera noch in Bewegung; k21 Zoom in den Einzug sehr schnell; k23 Fackelkette etwa vierfach gerafft, Jesus dort am Haineingang (45 m von der k10-Stelle); k10 baut den Hain selbst (weicht leicht vom Stadtmodell in k09/k11 ab); Golgatha-Boden nah grob gefleckt; ferne Mengen bleiben Klötze.
+- **Speicher:** k05, k20, k21 brauchen viel RAM (≥ 6 GB je Prozess); auf Vast Maschinen mit ≥ 48 GB wählen.

@@ -135,3 +135,16 @@ Alles in diesem Abschnitt ist ANGENOMMEN, soweit nicht anders vermerkt (code/sta
   Striemen als dunkelrote Streifen (stilisiert); dass Verurteilte zur Geißelung entkleidet wurden, ist belegt, Aussehen frei.
   `soldat_figur(fern=True)`: Helmbusch quer, roter Mantel, großer heller Schild – Zeichen für die Lesbarkeit aus der Höhe, nicht die
   belegte Ausrüstung der Hilfstruppen in Judäa (die ist im Einzelnen unbekannt).
+
+## Annahmen der Szenen, 5. Runde
+
+- k02: Zeitreise zählt von AD 30 (nicht 33) auf 4 BC; Stadtbild von Sepphoris frei gestaltet; Feldzeichen wird in der Lupe schon bei Nacht enthüllt (Josephus: am Morgen bemerkt).
+- k05: Familie bringt kein Lamm mit (kauft es am Stand, passend zum Sprecher).
+- k08: „Tausende" um Jesus – Zahl nicht überliefert (Lk 21,38 nur „alles Volk"); Markt läuft Mittwoch wieder.
+- k10: Aufbau des Hains (Ölpresse, Kollergang, Ritualbad), Plätze der Acht und der Drei, Gebetsrichtung zum Tempel; junger Mann (Mk 14,51–52) ist keiner der Zwölf.
+- k14/k15: Ort der Geißelung im Innenhof, geraffter Weg durch den Palastflügel; Dornenkranz bleibt auf dem Weg (Mk 15,20 nennt nur den Kleiderwechsel).
+- k16–k18: Felsbank und Stufen auf Golgatha; Kreuze blicken nach Nordnordwest; Bildtafeln am Anfang von k16 sind eigene Zeichnungen.
+- k19/k20: Grabwache (nur Mt 27,62–66) nicht gezeigt; zwölf Apostel mit Matthias, festgenommen Petrus und Johannes (Apg 4,1–3).
+- k21: Lager und Belagerungsring des Titus schematisch (Josephus, Bell. 5,502 ff.); Modell zeigt den Stand um 30 ohne Dritte Mauer.
+- k22: Petrus' Tod kopfunter in Rom = frühe Überlieferung (1 Clem 5; Petrusakten 37; Origenes bei Eusebius 3,1), Ort/Kulisse angenommen; Garten von heute frei gestaltet.
+- k23: Fackelzug etwa vierfach zeitgerafft; Jesus steht am Eingang des Hains (Joh 18,4).
