@@ -403,7 +403,7 @@ TORE = [(-436, -160, 5, "Gennath"), (-665, -865, 125, "Essener"), (-15, -965, 10
 # Teiche: (x, y, halbe Laenge, halbe Breite, Winkel)
 TEICHE = [(40, 400, 26.5, 20, 0.12), (45, 348, 23.5, 26, 0.12), (100, 296, 55, 19, 0.11), (-182, 278, 26, 7, -0.6), (-595, -91, 36.5, 21.5, 0.0), (-10, -890, 34, 24, 0.2), (-38, -832, 10, 10, 0.2)]
 TAL_MASKE = [(-45, -870), (-70, -800), (-95, -650), (-100, -500), (-100, -360), (-84, -240), (-108, -100), (-150, 150), (-175, 330)]     # alter Verlauf: nur noch Maske des Haeuserrasters (haelt die Zufallsfolge)
-TAL_STRASSE = TAL_MASKE[:-1] + [(-158, 232)]     # Rueckmeldung 7: die Strasse lief quer ueber den Teich an der Antonia – sie endet jetzt an dessen Suedrand
+TAL_STRASSE = [(-66, -868), (-73, -800)] + TAL_MASKE[2:-1] + [(-158, 232)]     # Rueckmeldung 7: die Strasse lief quer ueber den Teich an der Antonia (endet jetzt an dessen Suedrand) und ueber die Einfassung der Siloah-Teiche (beginnt jetzt westlich davon)
 OST_WEST = [(-600, -215), (-440, -195), (-330, -190), (-200, -145), (-110, -112)]
 # Gassen, an denen die Kamera entlangfaehrt (Verlauf angenommen): hier stehen keine Haeuser, der Boden ist als Band gezeichnet
 GASSEN = [[(138, -304), (100, -268), (40, -250)],                                                              # vom Kidrontor herauf zum Platz vor den Hulda-Toren
@@ -801,6 +801,7 @@ def hausdetails(g, G, x, y, hx, hy, dreh, h, zf, ton, ober, r):
         px, py = P(-hx + (i + 0.5) * 1.6 * hx / ns, sg * (hy + 0.5), k)
         kisten(g, px, py, (0.8 * hx / ns)[k], 0.5, dreh[k], (zf - 4.0)[k], (zf + h * (i + 1) / ns)[k], f32((ton * 0.86)[k]))
     k = r.random(n) < np.where(ober, 0.38, 0.24); t = r.uniform(3.2, 4.6, n)                                                 # Hof vor der Tuer
+    k &= ~haus_im_weg(x + (hx + t / 2) * c, y + (hx + t / 2) * s, t / 2 + 0.2, hy, dreh)                                      # ... aber nie in eine Strasse hinein (Rueckmeldung 7)
     def wand(lx, ly, ax, ay):
         px, py = P(lx, ly, k); z = G.h(px, py); kisten(g, px, py, (ax + O)[k], (ay + O)[k], dreh[k], z - 2.5, zf[k] + 1.9, f32((ton * 0.88)[k]))
     wand(hx + t / 2, hy - 0.13, t / 2, 0.13); wand(hx + t / 2, -(hy - 0.13), t / 2, 0.13); wand(hx + t, (hy + 0.7) / 2, 0.13, (hy - 0.7) / 2); wand(hx + t, -(hy + 0.7) / 2, 0.13, (hy - 0.7) / 2)
@@ -809,7 +810,7 @@ def hausdetails(g, G, x, y, hx, hy, dreh, h, zf, ton, ober, r):
     k = r.random(n) < np.where(ober, 0.22, 0.11); zr = zf + h; tuch = 0.45 * ton + 0.55 * np.array([[0.72, 0.64, 0.46], [0.62, 0.52, 0.36], [0.56, 0.40, 0.30], [0.52, 0.50, 0.40]])[r.integers(0, 4, n)]   # Pergola auf dem Dach
     for (ax, ay) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): px, py = P(ax * hx * 0.42 - hx * 0.25, ay * hy * 0.5, k); kisten(g, px, py, 0.1, 0.1, dreh[k], zr[k], (zr + 2.1)[k], HOLZ * 0.9)
     px, py = P(-hx * 0.25, O, k); kisten(g, px, py, (hx * 0.5)[k], (hy * 0.58)[k], dreh[k], (zr + 2.1)[k], (zr + 2.22)[k], f32(tuch[k]), boden=True)       # Matten auf dem Gestell (keine einzelnen Latten: die flimmern aus der Ferne)
-    k = r.random(n) < 0.2; px, py = P(hx + 0.8, O, k); kisten(g, px, py, 0.8, 1.05, dreh[k], (zf + 2.3)[k], (zf + 2.36)[k], f32(tuch[k]), boden=True)   # Vordach
+    k = (r.random(n) < 0.2) & ~haus_im_weg(x + (hx + 0.9) * c, y + (hx + 0.9) * s, 0.9, 1.1, dreh); px, py = P(hx + 0.8, O, k); kisten(g, px, py, 0.8, 1.05, dreh[k], (zf + 2.3)[k], (zf + 2.36)[k], f32(tuch[k]), boden=True)   # Vordach
     for sy in (-0.95, 0.95): px, py = P(hx + 1.5, sy + O, k); kisten(g, px, py, 0.08, 0.08, dreh[k], (zf - 2.0)[k], (zf + 2.3)[k], HOLZ * 0.9)
 
 def haus_kaiphas(g, G):
@@ -1347,7 +1348,7 @@ def dorf(g, G, mitte, n, rad, seed, weg=None, hoefe=0.6):
     for _ in range(n * 40):
         a = r.uniform(0, 6.283); d = rad * r.random() ** 0.7; q = (cx + d * math.cos(a) * 1.25, cy + d * math.sin(a) * 0.8)
         if weg is not None and float(dist_linie(q[0], q[1], weg)) < 8.0: continue
-        if not bool(weg_frei(np.array([q[0]]), np.array([q[1]]), 7.0)[0]): continue                      # Rueckmeldung 7: kein Haus auf einem Weg oder Dorfweg
+        if not bool(weg_frei(np.array([q[0]]), np.array([q[1]]), 11.5)[0]): continue                      # Rueckmeldung 7: kein Haus auf einem Weg oder Dorfweg
         if all((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2 > 11.5 ** 2 for b in P): P.append(q)
         if len(P) >= n: break
     P = np.array(P); x, y = P[:, 0], P[:, 1]; m = len(x); dreh = r.uniform(-0.3, 0.3, m) + r.choice([0.0, 1.5708, 3.1416, -1.5708], m)
@@ -1379,7 +1380,7 @@ def terrassen(g, G, r, x, y, stufe=5.0, schritte=9):
         px, py, ok0 = nx, ny, lebt.copy(); x = nx - ri * gy / sl * 8.0; y = ny + ri * gx / sl * 8.0
     A = np.concatenate(A); B = np.concatenate(B); C = np.concatenate(C); d = B - A; ln = np.hypot(d[:, 0], d[:, 1]); k = (ln > 2) & (ln < 14); A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
     k = np.ones(len(A), bool)                                                                             # Rueckmeldung 7: am Weg bleibt eine Luecke (keine Mauer quer ueber einen Weg)
-    for u_ in np.linspace(-0.03, 1.03, 9): k &= weg_frei(A[:, 0] + d[:, 0] * u_, A[:, 1] + d[:, 1] * u_, 2.2)
+    for u_ in np.linspace(-0.03, 1.03, 9): k &= weg_frei(A[:, 0] + d[:, 0] * u_, A[:, 1] + d[:, 1] * u_, 9.0)     # 9 m: auch ein Pilgerzug neben dem Weg stoesst nicht an ein Mauerende
     A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
     m = (A + B) / 2; z = np.minimum(G.h(A[:, 0], A[:, 1]), G.h(B[:, 0], B[:, 1]))
     kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.2, 0.45, np.arctan2(d[:, 1], d[:, 0]), z - 2.2, z + 0.9, C.astype(np.float32))
