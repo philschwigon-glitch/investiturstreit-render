@@ -81,7 +81,7 @@ def band_glatt(g, P, Z, hw, col, tief=6.0):
 def jesus_balken(walk=None):
     """Der Verurteilte traegt den Querbalken (patibulum) quer ueber beiden Schultern, die Arme darueber gehakt; gebeugt, langsam. Eigenes Gewand
     mit dunklen Flecken am Ruecken, Dornenkranz (wie am Ende von k15)."""
-    j = K15.jesus(walk, kranz=True, flecken=True, gebunden=False, reach=((-0.02, 0.60, 1.43), (-0.02, -0.60, 1.43)), lean=0.30, nod=0.28, tempo="schleichen" if walk is not None else "walk")
+    j = K15.jesus_weg(walk, gebunden=False, reach=((-0.02, 0.60, 1.43), (-0.02, -0.60, 1.43)), lean=0.30, nod=0.28, tempo="schleichen" if walk is not None else "walk")
     a, b = np.asarray(j.hands[0], float), np.asarray(j.hands[1], float); m = (a + b) / 2; d = (a - b) / max(float(np.linalg.norm(a - b)), 1e-6)
     off = np.array([-0.075, 0.0, 0.035]); innen.limb(j, m + off - d * 0.93, m + off + d * 0.93, 0.085, 0.085, HOLZ, 4); return j
 
@@ -243,7 +243,7 @@ class Szene:
 
     # -------------------------------------------------------------------------------------------- wer geht wo
     def _figuren(self):
-        Wt = self.W; R = self.R; M = R.mesh; k7 = self.k17; J = lambda ph=None, **kw: K15.jesus(ph, kranz=True, flecken=True, **kw)
+        Wt = self.W; R = self.R; M = R.mesh; k7 = self.k17; J = lambda ph=None, **kw: K15.jesus_weg(ph, **kw)                  # 6. Runde: Fassung des Schalters K15.OHNE_GEWAND
         G_ = lambda fn, steh=None, n=8: KG.Geher(Wt, fn, n=n, schritt=1.4, steh=steh)
         self.g_j0 = G_(lambda ph: J(ph, nod=0.14), J(None, nod=0.14), 12)                                         # gebunden, wie am Ende von k15
         self.g_jb = G_(jesus_balken, jesus_balken(None)); self.g_j = G_(lambda ph: J(ph, gebunden=False, nod=0.24, lean=0.14, tempo="schleichen"), J(None, gebunden=False, nod=0.24, lean=0.12))
@@ -497,7 +497,7 @@ class Szene:
             for k, im in enumerate(self.tafeln):
                 ak = ab * ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 0.4); blase.einsetzen(o, im, 96 + 588 * k, 150 - 8 * ease(ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 1.2)), ak)
             o.text((960, 880), "OWN DRAWING  ·  IN THE MANNER OF LATE-MEDIEVAL PANEL PAINTINGS", "Inter-Medium.otf", 16, TEXT_DIM, 0.9 * ab, "m", 2.0)
-        self.k17.stunden(o, K17.A0, ramp(ta, A1 - 1.2, A1 - 0.3)); KG.uhr(o, 5, 1.0 - ab, zusatz="SHORTLY BEFORE 9 A.M." if ta < A1 - 0.6 else "9 AM")
+        self.k17.stunden(o, K17.A0, ramp(ta, A1 - 1.2, A1 - 0.3)); KG.uhr(o, 5, 1.0 - ab, zusatz="SHORTLY BEFORE 9 A.M." if ta < A1 - 0.6 else "9 AM"); K15.frist_kurz(o, ta)
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k15 endet auf K_15_16, k17 beginnt auf K_16_17

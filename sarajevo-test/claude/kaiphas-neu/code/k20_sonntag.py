@@ -413,8 +413,9 @@ class Szene:
         def hofgang(t_): H_ = hg(t_); H_[:, 3] *= 0.0; return H_
         Wt.hofgang = hofgang; M = Wt.kp_M()
         def extra(hell): hell(1.12); self.hof_figuren(ta); hell(1.6); R.draw(m, M=M); hell(1.0)
+        F0 = self.F; fx = np.array([f[0] for f in F0]); fy = np.array([f[1] for f in F0]); ok = self._sicht(lc, fx, fy, 1e5) > 0; self.F = [f for f, o_ in zip(F0, ok) if o_]   # nur die im Blickkegel der Lupe (Rechenzeit)
         try: return Wt.lupenbild(lc, t, extra=extra, sonne=sonne(ta), menge=self.menge, menge_a=1.0, kaiphas=False)
-        finally: del Wt.hofgang
+        finally: del Wt.hofgang; self.F = F0
 
     def aussen(self, ta, t):
         R = self.R; Wt = self.W; cam = self.kamera(ta); so = sonne(ta); HOF = Wt.HOF

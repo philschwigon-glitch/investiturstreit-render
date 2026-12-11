@@ -199,7 +199,7 @@ class Szene:
         r = np.random.default_rng(41); self.K0 = N.kspot; self.zf = zf = zp + 0.03
         self.pp = [(q[0], q[1]) for q in N.priester[1:]]; arts = [q[2] for q in N.priester[1:]]
         self.m_pr = []
-        for u in (0.0, 0.34, 0.67, 1.0):
+        for u in np.linspace(0.0, 1.0, 10):                                           # 6. Runde: 10 statt 4 Stufen
             g = Geo()
             for (x, y), art in zip(self.pp, arts): innen.put(g, rufer(art, u), x, y, zf, math.pi)
             self.m_pr.append(R.mesh(g))
@@ -225,7 +225,8 @@ class Szene:
 
     # -------------------------------------------------------------------------------------------- Posen (weich, in Stufen zwischengespeichert)
     def _pose_mesh(self, cache, fn, a, b, u):
-        u = round(float(np.clip(u, 0, 1)) * 5) / 5.0; key = (a, b, u) if 0 < u < 1 else ((a,) if u <= 0 else (b,))
+        u = round(float(np.clip(u, 0, 1)) * 16) / 16.0;      # 6. Runde: 16 statt 5 Zwischenstufen (kein Ruckeln beim Setzen/Aufstehen)
+         key = (a, b, u) if 0 < u < 1 else ((a,) if u <= 0 else (b,))
         if key not in cache: cache[key] = self.R.mesh(fn(POSE[a] if u <= 0 else POSE[b] if u >= 1 else _mix(POSE[a], POSE[b], ease(u))))
         return cache[key]
 
@@ -383,7 +384,7 @@ class Szene:
         if ta < 1126.0 or float(np.linalg.norm(cam.eye[:2] - np.array([self.x1, yT]))) < 45.0: innen.schatten(R, cam, fl, 0.42, ringe=8)   # k15 zeichnet keine Bodenflecken: in der Schlusstotale keine
         V.draw(hell, cam, sonne(ta)[0], P=P3, modus=modus, wahl=u > 0); hell(hf)
         # Priester (rufen 1110,7–1118,6), Tempelwachen, Kulisse (Soldaten, Richterstuhl), Hauptfiguren
-        pr = pulse(ta, 1110.7, 1118.6, 0.5, 0.6); R.draw(self.m_pr[int(round(pr * 3))])
+        pr = pulse(ta, 1110.7, 1118.6, 0.5, 0.6); R.draw(self.m_pr[int(round(ease(pr) * (len(self.m_pr) - 1)))])
         if not unter:
             for (x, y, w) in self.wachen: N.g_wache.draw(x, y, self.zf, w, 0.0, stehend=True)
         B.nah(); R.draw(N.m_kul); N.tor_zeichnen(self.tor_auf(ta)); hell(1.0)

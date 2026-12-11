@@ -47,7 +47,7 @@ blase.EXTRA["k15_urteil"] = _sym_urteil
 def frist_kurz(o, ta):
     """6. Runde: die Frist aus k09 (Do 18 Uhr → Fr 18 Uhr) kurz wieder zeigen – bei "shortly before nine" (1220,7): noch gut neun Stunden bis
     Sonnenuntergang. Laeuft ueber die Grenze k15/k16 (k16 ruft dieselbe Funktion), endet, bevor dort die Bildtafeln kommen."""
-    a = pulse(ta, 1220.5, 1223.4, 0.35, 0.45)
+    a = pulse(ta, 1220.5, 1223.05, 0.35, 0.4)
     if a <= 0: return
     x0, x1, y = 610, 1310, 968; rest = 9 * 3600 + 12 * 60 - max(0.0, ta - 1220.5); hh = int(rest // 3600); mm = int(rest % 3600 // 60); ss = int(rest % 60)
     o.plate((x0 - 56, y - 96, x1 + 56, y + 58), 0.86 * a)
@@ -127,6 +127,16 @@ def soldat(walk=None, reach=None, waffen=True, turn=0.0):
     return g
 
 RUHE = ((0.06, 0.27, 0.83), (0.06, -0.27, 0.83))            # Haende eines Soldaten ohne Waffen, haengend
+
+def soldat_hocke(v, nod=0.0):
+    """6. Runde: stufenloses Niedergehen, v = 0 (steht) .. 1 (tiefe Hocke, aus der das Knie zu Boden geht). Beine mit fester Laenge (Knie nach vorn)."""
+    kw = dict(h=1.74, coat=ROT, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17), nod=nod)
+    hz = 0.81 - 0.36 * v; fx = 0.02 - 0.04 * v; L = 0.42; d = math.hypot(fx, hz); hh = math.sqrt(max(L * L - d * d / 4, 0.0)); kx = fx / 2 + hh * hz / d; kz = -hz / 2 + hh * fx / d
+    g = innen.figur(sit=True, seat=hz + 0.07 - 0.09, beine=((kx, kz), (fx, -hz)), arms=((0.06 + 0.29 * v, 0.27 + 0.23 * v), (0.06 + 0.84 * v, 0.27 + 0.63 * v)), lean=0.10 * min(1.0, 3.0 * v) + 0.08 * math.sin(math.pi * v), **kw)
+    s = 1.74 / 1.75; M = g.T @ innen.tr(0, 0, -0.88 * s)
+    rk = Geo(); rk.revolve([(0.20, 1.02), (0.235, 0.80), (0.245, 0.70), (0.22, 0.68)], 18, tuple(c * 0.85 for c in ROT)); innen.add(g, rk, M @ innen.sc(0.74, 1, 1))
+    pz = Geo(); pz.revolve([(0.215, 1.00), (0.232, 1.10), (0.238, 1.38), (0.20, 1.47)], 18, (0.50, 0.50, 0.53)); innen.add(g, pz, M @ innen.sc(0.70, 1.02, 1))
+    _helm(g); return g
 
 def soldat_tief(stufe, nod=0.0):
     """Soldat ohne Waffen, der sich niederlaesst: stufe 1, 2 = in die Hocke, 3 = kniet auf einem Knie (Blick nach +x). Kettenhemd und Rock
@@ -231,14 +241,13 @@ def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, fl
 # (auch von aussen: Umgebungsvariable OHNE_GEWAND=1)
 OHNE_GEWAND = os.environ.get("OHNE_GEWAND", "0") == "1"
 
-def jesus_weg(walk=None, gebunden=True, reach=None, nod=0.14, lean=None, tempo="walk"):
-    if OHNE_GEWAND: return jesus_nackt(walk=walk, striemen=18, kranz=True, nod=nod + 0.06, lean=0.08 if lean is None else lean, reach=reach, gebunden=gebunden and reach is None, tempo=tempo)
-    kw = dict(tempo=tempo)
-    if lean is not None: kw["lean"] = lean
-    if reach is not None: kw["reach"] = reach
-    return jesus(walk, mantel=None, kranz=True, flecken=2, riss=True, gebunden=gebunden and reach is None, nod=nod, **kw)
+def jesus_weg(walk=None, gebunden=True, nod=0.14, tempo="walk", **kw):
+    """Der Gefangene auf dem Weg, in der Fassung des Schalters OHNE_GEWAND. kw wie bei jesus(): reach, arms, lean, kniend."""
+    frei = (not gebunden) or kw.get("reach") is not None or "arms" in kw
+    if OHNE_GEWAND: return jesus_nackt(walk=walk, striemen=18, kranz=True, nod=nod + 0.06, lean=kw.get("lean", 0.08), reach=kw.get("reach"), arms=kw.get("arms"), kniend=bool(kw.get("kniend")), gebunden=not frei, tempo=tempo)
+    return jesus(walk, mantel=None, kranz=True, flecken=2, riss=True, gebunden=not frei, nod=nod, tempo=tempo, **kw)
 
-def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, nod=0.12, lean=0.04, reach=None, gebunden=False, tempo="walk"):
+def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, nod=0.12, lean=0.04, reach=None, gebunden=False, tempo="walk", arms=None, kniend=False):
     """Der Gefangene ohne Gewand: nackter Oberkoerper, Lendentuch, barfuss (zur Geisselung wurde entkleidet; Mk 15,20 setzt es voraus).
     saeule: Haende oben am Pfahl (0,66 m vor ihm) festgebunden. striemen = Zahl dunkelroter Streifen auf Ruecken und Schultern.
     mantel: der Purpurmantel der Soldaten ueber beiden Schultern; kranz: Dornenkranz."""
@@ -248,7 +257,9 @@ def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, 
     else:
         if walk is not None: kw.update(walk=walk, tempo=KG.GANG if tempo == "walk" else tempo)
         if gebunden: reach = ((0.235, 0.050, 0.90), (0.235, -0.050, 0.90))
+        if kniend: kw.update(kneel=True)
         if reach is not None: kw.update(reach=reach)
+        elif arms is not None: kw.update(arms=arms)
         elif walk is None: kw.update(arms=((0.06, 0.25), (0.06, 0.25)))
     g = innen.figur(**kw); T = g.T; Hd = g.Hd; hr = g.hr; E = lambda c, a=16, b=10: Geo().sphere((0, 0, 0), 1.0, c, 0.0, a, b)
     lt = Geo(); lt.revolve(innen._chaikin([(0.196, 0.13), (0.214, 0.10), (0.224, -0.02), (0.232, -0.20), (0.220, -0.27), (0.200, -0.275)], 1), 24, (0.80, 0.76, 0.66)); innen.add(g, lt, innen.tr(0, 0, g.hip_z) @ innen.sc(0.72 * s, s, s))
@@ -439,17 +450,18 @@ class Szene:
         self.g_jd = G_(lambda ph: jesus_weg(ph), jesus_weg(None))            # wieder im eigenen Gewand
         # Pilatus: setzt sich (Stufen), sitzt, hebt die Hand zum Urteil (Stufen)
         sitz = dict(sitz=0.54, arms=((0.55, 0.9), (0.55, 0.9)), lean=0.02); g0 = pilatus(None, **sitz); h0 = np.asarray(g0.hands[1], float); h1 = np.array([0.30, -0.50, 1.50])
-        self.m_pil_setz = [M(pilatus(None, sitz=z, arms=((0.35, 0.6), (0.35, 0.6)), lean=0.10)) for z in (0.82, 0.70, 0.60)] + [M(g0)]
-        self.m_pil_urt = [M(g0)] + [M(pilatus(None, sitz=0.54, reach=(None, tuple(h0 + (h1 - h0) * u)), lean=0.02 + 0.04 * u, nod=0.05 * u)) for u in (0.3, 0.65, 1.0)]
+        NS = 14                                                                    # 6. Runde: 14 statt 4 Stufen je Posenwechsel (bei 30 Bildern/s praktisch stufenlos)
+        self.m_pil_setz = [M(pilatus(None, sitz=0.86 - 0.32 * u, arms=((0.20 + 0.35 * u, 0.45 + 0.45 * u), (0.20 + 0.35 * u, 0.45 + 0.45 * u)), lean=0.02 + 0.10 * math.sin(math.pi * u))) for u in np.linspace(0, 1, NS)[:-1]] + [M(g0)]
+        self.m_pil_urt = [M(g0)] + [M(pilatus(None, sitz=0.54, reach=(None, tuple(h0 + (h1 - h0) * u)), lean=0.02 + 0.04 * u, nod=0.05 * u)) for u in np.linspace(0, 1, NS)[1:]]
         self.m_pil_sitz = self.m_pil_urt[0]; self.m_pil_urteil = self.m_pil_urt[-1]
         # der Gefangene am Pfahl (Zahl der Striemen waechst mit den Schlaegen), beim Spott
         self.m_j_pfahl = [M(jesus_nackt(saeule=True, striemen=n, nod=0.20 + 0.035 * i, lean=0.10 + 0.018 * i)) for i, n in enumerate((0, 3, 5, 8, 10, 13, 15, 18))]
         self.m_j_n = M(jesus_nackt(striemen=18, nod=0.22, lean=0.07)); self.m_j_purpur = M(jesus_nackt(striemen=18, mantel=True, nod=0.16, lean=0.05)); self.m_j_kranz = M(jesus_nackt(striemen=18, mantel=True, kranz=True, nod=0.16, lean=0.05))
         # Soldaten: Geissel (8 Stufen eines Schlags), Handgriffe (je 4 Stufen von der Ruhe zur Geste), Niederknien (4 Stufen)
-        self.m_geissel = [M(soldat_geissel(i / 8.0)) for i in range(8)]
-        def geste(ziel): return [M(soldat(None, reach=tuple(tuple(np.array(r) + (np.array(z) - np.array(r)) * u) for r, z in zip(RUHE, ziel)), waffen=False)) for u in (0.0, 0.35, 0.7, 1.0)]
+        self.m_geissel = [M(soldat_geissel(i / 24.0)) for i in range(24)]
+        def geste(ziel): return [M(soldat(None, reach=tuple(tuple(np.array(r) + (np.array(z) - np.array(r)) * u) for r, z in zip(RUHE, ziel)), waffen=False)) for u in np.linspace(0, 1, NS)]
         self.m_beide = geste(((0.46, 0.20, 1.50), (0.46, -0.20, 1.50))); self.m_hand = geste(((0.12, 0.28, 0.98), (0.50, 0.12, 1.70)))
-        self.m_knie = [self.m_beide[0], M(soldat_tief(1, 0.08)), M(soldat_tief(2, 0.16)), M(soldat_tief(3, 0.25))]
+        self.m_knie = [self.m_beide[0]] + [M(soldat_hocke(v, 0.2 * v)) for v in np.linspace(0, 1, NS)[1:-1]] + [M(soldat_tief(3, 0.25))]
         # --- Zufallsfolge der 4. Runde, unveraendert durchlaufen: k16 geht dieselbe Folge nach und erhaelt so dieselben Orte der Menge
         r = np.random.default_rng(15); hx0, hy0, hx1, hy1 = self.hof; Ca = self.C_alt
         for (n, rad) in ((13, 5.4), (17, 7.3), (12, 9.1)):
@@ -544,7 +556,7 @@ class Szene:
     # -------------------------------------------------------------------------------------------- Zeichnen
     def pil(self, ta):
         """Pilatus: (x, y, z, winkel, strecke, art, stufe) – art "geht", "steht", "setz" (Stufe 0..3), "urt" (Stufe 0..3), None = fort."""
-        bx, by = self.bema; zt = self.zt + 0.04; p0, p1 = self.p0, self.p1; L = float(np.linalg.norm(p1 - p0)); st = lambda u: int(round(float(np.clip(u, 0, 1)) * 3))
+        bx, by = self.bema; zt = self.zt + 0.04; p0, p1 = self.p0, self.p1; L = float(np.linalg.norm(p1 - p0)); st = lambda u: int(round(ease(float(np.clip(u, 0, 1))) * (len(self.m_pil_setz) - 1)))
         if ta < 1159.7: return p0[0], p0[1], zt, 0.0, 0.0, "steht", 0
         if ta < 1161.9:
             u = trapez(lin(ta, 1159.7, 1161.9)); q = p0 + (p1 - p0) * u; w = math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * (1.0 - ease(ramp(ta, 1161.2, 1161.9)))
@@ -557,7 +569,7 @@ class Szene:
         x, y, w, s, g = self.gp.ort(ta); w = wmittel(lambda t: self.gp.ort(t)[2] if t > self.gp.t0 else 0.0, ta)
         return x, y, zt + 0.26 * (1.0 - ease(ramp(s, 1.0, 1.6))), w, s, "geht", 0
 
-    def _stufe(self, u): return int(round(float(np.clip(u, 0, 1)) * 3))
+    def _stufe(self, u, n=14): return int(round(ease(float(np.clip(u, 0, 1))) * (n - 1)))
 
     def figuren(self, ta, hell, heller=1.0, cam=None):
         R = self.R; hell(heller); P = innen.place; x1 = self.x1; yT = self.yT; C = self.C; PM = self.PM; log = self.log; xd, yN = self.xd, self.yN
@@ -633,7 +645,7 @@ class Szene:
                     if ta < gg.t1: Gh(nm, self.g_ohne, x, y, self.zc(x, y), wmittel(lambda t, gg=gg: gg.ort(t)[2] if t < gg.t1 else bl, ta), s)
                     else:
                         c = (ta - T_GEISSEL) / P_GEISSEL - vers; aus = 0 <= c < nmax
-                        if aus: Z(nm, self.m_geissel[int((c % 1.0) * 8) % 8], F_[0], F_[1], self.zc(*F_), bl)
+                        if aus: Z(nm, self.m_geissel[int((c % 1.0) * 24) % 24], F_[0], F_[1], self.zc(*F_), bl)
                         elif T_NACKT - 0.7 < ta < T_NACKT + 0.5: Z(nm, self.m_beide[self._stufe(pulse(ta, T_NACKT - 0.7, T_NACKT + 0.5, 0.4, 0.4))], F_[0], F_[1], self.zc(*F_), bl)
                         else: Z(nm, self.m_geissel[0], F_[0], F_[1], self.zc(*F_), bl)
             elif ta < T_WEG - 0.1 or (ta < T_WEG + 0.75):

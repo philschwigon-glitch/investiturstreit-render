@@ -1168,21 +1168,21 @@ def fackelzug(g, G, L, n=46, seed=5):
     u = np.sort(r.uniform(0, s[-1], n)); x = np.interp(u, s, L[:, 0]) + r.normal(0, 1.2, n); y = np.interp(u, s, L[:, 1]) + r.normal(0, 1.2, n)
     kisten(g, x, y, 0.22, 0.22, 0.0, G.h(x, y) + 2.0, G.h(x, y) + 2.6, FEUER, 9.0)
 
-MENSCH_EXTRA = 18 * 3        # Eckpunkte je Person in den Zusatzteilen (Rumpf mit Schultern); die Grundform hat wie frueher 54
+MENSCH_EXTRA = 42 * 3        # Eckpunkte je Person in den Zusatzteilen (Rumpf mit Schultern, runder Kopf); die Grundform hat wie frueher 54
 
 def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None, voll=True, tuch=None):
     """Einfache Menschenform fuer ferne Mengen (6. Runde, statt Kiste + Oktaeder): ausgestelltes Gewand (5-eckiger Kegelstumpf bis zum
     Hals), Kopf (Oktaeder, glatt schattiert, obere Haelfte = Kopftuch/Haar) – das sind wie frueher 10 + 8 Dreiecke = 54 Eckpunkte je Person
     in derselben Blockfolge (30 n Gewand, 24 n Kopf; daran haengen Welt._volkdaten und k09). voll: dazu Rumpf mit Schultern und
-    haengenden Armen (6-eckig, 18 Dreiecke) – nach g oder, wenn extra gegeben ist, in dieses zweite Geo (Person fuer Person, je
-    MENSCH_EXTRA Eckpunkte). x, y, z Fusspunkt, h Scheitelhoehe - 0.04, a Blickwinkel, col (n, 3) Gewandfarbe. Insgesamt 36 Dreiecke."""
+    haengenden Armen (6-eckig, 18 Dreiecke) und ein runder Kopf (6 x 3, 24 Dreiecke) – nach g oder, wenn extra gegeben ist, in dieses zweite Geo (Person fuer Person, je
+    MENSCH_EXTRA Eckpunkte). x, y, z Fusspunkt, h Scheitelhoehe - 0.04, a Blickwinkel, col (n, 3) Gewandfarbe. Insgesamt 60 Dreiecke."""
     x, y, z, h, a = [np.atleast_1d(np.asarray(v_, float)) for v_ in (x, y, z, h, a)]; n = len(x)
     if n == 0: return g
     z = np.broadcast_to(z, (n,)); h = np.broadcast_to(h, (n,)); a = np.broadcast_to(a, (n,)); col = np.broadcast_to(np.asarray(col, np.float32), (n, 3))
     emi_ = np.broadcast_to(np.asarray(emi, np.float32), (n,)); ca, sa = np.cos(a), np.sin(a); zc = z + h - 0.10; zn = zc - 0.09
     zu = (np.abs(np.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1.0)                           # Zufall je Person aus dem Ort (keine neue Zufallsfolge)
     def ring(m, rq, rt, zz, dreh=0.0):                                                           # Ellipse: rq quer (Schultern), rt tief; (n, m, 3) und Normalen
-        w = np.arange(m) * (2 * math.pi / m) + dreh; lx = np.cos(w)[None] * np.reshape(rt, (-1, 1)); ly = np.sin(w)[None] * np.reshape(rq, (-1, 1))
+        w = np.arange(m) * (2 * math.pi / m) + dreh; e1 = np.ones((n, 1)); lx = np.cos(w)[None] * np.reshape(rt, (-1, 1)) * e1; ly = np.sin(w)[None] * np.reshape(rq, (-1, 1)) * e1
         P = np.stack([x[:, None] + lx * ca[:, None] - ly * sa[:, None], y[:, None] + lx * sa[:, None] + ly * ca[:, None], np.broadcast_to(np.reshape(zz, (-1, 1)), lx.shape)], 2)
         nx = np.cos(w)[None] * np.ones((n, 1)); ny = np.sin(w)[None] * np.ones((n, 1))
         N = np.stack([nx * ca[:, None] - ny * sa[:, None], nx * sa[:, None] + ny * ca[:, None], np.full(nx.shape, 0.28)], 2); return P, N / np.linalg.norm(N, axis=2, keepdims=True)
@@ -1196,7 +1196,8 @@ def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None
     CT = np.concatenate([CQ[:, :, [0, 1, 2]].reshape(-1, 3, 3), CQ[:, :, [0, 2, 3]].reshape(-1, 3, 3)])
     g.tris(T, CT, np.concatenate([np.repeat(emi_, 5)] * 2), NT)
     # Kopf: Oktaeder, glatt; oben Tuch/Haar, unten Haut
-    C = np.stack([x, y, zc], 1); rk, rz = 0.115, 0.135; kopf = np.broadcast_to(np.asarray(kopf, np.float32), (n, 3))
+    C = np.stack([x, y, zc], 1); rk, rz = (0.085, 0.10) if voll else (0.115, 0.135);    # voll: der runde Kopf (unten) umschliesst das Oktaeder
+    kopf = np.broadcast_to(np.asarray(kopf, np.float32), (n, 3))
     if tuch is None:
         hell = col * 0.55 + 0.45 * np.array([0.90, 0.87, 0.80], np.float32); haar = np.array([0.16, 0.12, 0.09], np.float32)[None] * (0.8 + 0.8 * zu)[:, None]
         tuch = np.where((zu < 0.62)[:, None], hell * (0.82 + 0.3 * ((zu * 7.0) % 1.0))[:, None], haar)
@@ -1215,7 +1216,17 @@ def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None
         i = np.arange(6); j = (i + 1) % 6; H = np.broadcast_to(np.stack([x, y, zn + 0.03], 1)[:, None], (n, 6, 3)); Nu = Ns.copy(); Nu[:, :, 2] = 1.2; Nu /= np.linalg.norm(Nu, axis=2, keepdims=True)
         T2 = np.stack([Ps[:, i], Ps[:, j], H], 2).reshape(-1, 3, 3); NT2 = np.stack([Nu[:, i], Nu[:, j], np.broadcast_to(up_, (n, 6, 3))], 2).reshape(-1, 3, 3)
         TT = np.concatenate([T.reshape(n, 12, 3, 3), T2.reshape(n, 6, 3, 3)], 1).reshape(-1, 3, 3); NN = np.concatenate([NT.reshape(n, 12, 3, 3), NT2.reshape(n, 6, 3, 3)], 1).reshape(-1, 3, 3)
-        ge.tris(TT, np.repeat(col, 18, 0), np.repeat(emi_, 18), NN)
+        ge_T = [TT.reshape(n, 18, 3, 3)]; ge_N = [NN.reshape(n, 18, 3, 3)]; ge_C = [np.broadcast_to(col[:, None, None], (n, 18, 3, 3))]
+        rr = 0.128; c30 = rr * 0.866; Pa, Na = ring(6, c30, c30, zc - 0.5 * rr * 1.08, math.pi / 6); Pb, Nb = ring(6, c30, c30, zc + 0.5 * rr * 1.08, math.pi / 6)      # runder Kopf: 6 x 3
+        Na[:, :, 2] = -0.577; Nb[:, :, 2] = 0.577; Na /= np.linalg.norm(Na, axis=2, keepdims=True); Nb /= np.linalg.norm(Nb, axis=2, keepdims=True)
+        Q, NQ = mantel(Pa, Na, Pb, Nb); Zt = np.broadcast_to((C + up_ * rr * 1.08)[:, None], (n, 6, 3)); Zb = np.broadcast_to((C - up_ * rr * 1.08)[:, None], (n, 6, 3)); U6 = np.broadcast_to(up_, (n, 6, 3))
+        Tk = np.concatenate([Q[:, :, [0, 1, 2]], Q[:, :, [0, 2, 3]], np.stack([Pb[:, i], Pb[:, j], Zt], 2), np.stack([Pa[:, j], Pa[:, i], Zb], 2)], 1)
+        Nk = np.concatenate([NQ[:, :, [0, 1, 2]], NQ[:, :, [0, 2, 3]], np.stack([Nb[:, i], Nb[:, j], U6], 2), np.stack([Na[:, j], Na[:, i], -U6], 2)], 1)
+        vorn = np.zeros(6, bool); vorn[5] = True; hint = np.zeros(6, bool); hint[2] = True                     # Viereck 5 = Gesicht, Viereck 2 = Nacken
+        cm = np.where(vorn[None, :, None], kopf[:, None], tuch[:, None]); cb = np.where(hint[None, :, None], tuch[:, None], kopf[:, None]); ct = np.broadcast_to(tuch[:, None], (n, 6, 3))
+        Ck = np.concatenate([cm, cm, ct, cb], 1)[:, :, None].repeat(3, 2)
+        ge_T.append(Tk); ge_N.append(Nk); ge_C.append(Ck)
+        ge.tris(np.concatenate(ge_T, 1).reshape(-1, 3, 3), np.concatenate(ge_C, 1).reshape(-1, 3, 3), np.repeat(emi_, 42), np.concatenate(ge_N, 1).reshape(-1, 3, 3))
     return g
 
 def figuren(g, x, y, z, r, rot=False, extra=None, voll=True):

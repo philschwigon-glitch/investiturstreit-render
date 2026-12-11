@@ -139,7 +139,11 @@ class Szene:
                    (494.1, 498.6, [(142.0, 52.4), (141.8, 58.0), JcS])]
         self.zl = self.jl[:4] + [(495.0, 499.8, [(146.3, 49.85), (140.5, 50.6), (138.5, 53.5), (138.0, 61.0), JcS])]                       # die Zwoelf bleiben stehen, als er die Tiere treibt
         self.blick_k = ([465.5, 471.3, 474.3, 475.0, 477.9, 478.6, 480.4, 482.2, 482.7, 483.8, 486.0, 487.0, 490.5, 494.0, 498.0], [-110, -150, -150, -90, -90, -180, -90, -90, -180, -100, -100, -200, -210, -270, -300])
-        self.zoff = np.stack([r.uniform(2.3, 4.0, 12), r.uniform(0.0, 2.0, 12)], 1); self.zlag = 0.15 + 0.07 * np.arange(12)
+        self.zoff = np.stack([r.uniform(2.3, 4.0, 12), r.uniform(0.0, 2.0, 12)], 1)
+        zo = np.stack([np.linspace(1.9, 5.6, 12)[r.permutation(12)], r.uniform(0.2, 3.3, 12)], 1)      # 6. Runde: lockerer (aus der Naehe standen sie ineinander) – mindestens 0,85 m Abstand
+        for _ in range(200):
+            dd = zo[:, None] - zo[None]; L = np.hypot(dd[..., 0], dd[..., 1]) + np.eye(12) * 9; zo += (dd / L[..., None] * np.maximum(0, 0.85 - L)[..., None] * 0.5).sum(1); zo[:, 0] = np.clip(zo[:, 0], 1.8, 6.2); zo[:, 1] = np.clip(zo[:, 1], 0.15, 3.5)
+        self.zoff = zo; self.zlag = 0.15 + 0.07 * np.arange(12)
         self.zoff2 = np.stack([r.uniform(-2.4, 2.4, 12), r.uniform(1.3, 2.7, 12)], 1)                                         # im Hof stehen sie wieder dicht bei ihm
         # Kunden: (Platz, [Schreck: Zeit, wohin], Flucht: Zeit, Weg, m/s). Sie fliehen durch die Luecke westlich des Pferchs (x 144) an den Rand des Hofs und schauen von dort zu.
         gasse = lambda x0, y0, ziel, dx=0.0: [(x0, y0), (144.0 + dx, 51.0), (143.95 + dx, 53.4), (143.95 + dx, 60.6), ziel]      # dx = eigene Spur, damit niemand durch den anderen laeuft
@@ -220,8 +224,13 @@ class Szene:
         self.g_var = r.integers(0, 6, n); self.g_pose = r.integers(0, 3, n); self.g_dw = r.normal(0, 0.18, n)
         self.p_g = KG.Punkte(Wt, n, figur=True); self.p_gl = KG.Punkte(Wt, n)
         self.rand = None
-        self.nahm = Wt.menge_um(tuple(F(152.0, 70.0)[:2]), r_nah=32.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=240, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
-                                frei=tuple((*F(x_, y_)[:2], 7.5) for x_ in np.arange(112.0, 190.1, 7.0) for y_ in (50.0, 58.0)))
+        cap = []; mesh0 = R.mesh
+        def mesh_cap(geo, *a_, **k_): cap.append(geo); return mesh0(geo, *a_, **k_)
+        R.mesh = mesh_cap
+        try: self.nahm = self._nahm(cap)
+        finally: del R.mesh
+        self._tiere_nah(cap)
+
         # ---- Kaiphas an der Treppenecke: Blick zu Jesus, dann hinauf zu den Soldaten auf der Koenigshalle hinter ihm
         dj = (self.Jc[:2] - np.array(kp[:2])); self.dj = dj = dj / np.linalg.norm(dj); self.az_j = math.degrees(math.atan2(dj[0], dj[1]))
         d_ = S.sold[:, :2] - np.array(kp[:2]); w_ = np.degrees(np.arctan2(d_[:, 0], d_[:, 1])); dw = np.abs((w_ - self.az_j + 180) % 360 - 180); far = np.hypot(d_[:, 0], d_[:, 1])
@@ -238,6 +247,33 @@ class Szene:
 
     # ---------------------------------------------------------------------------------------------------
         self._markt()
+    def _nahm(self, cap):
+        Wt = self.W; F = self.F
+        return Wt.menge_um(tuple(F(152.0, 70.0)[:2]), r_nah=32.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=240, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
+                                frei=tuple((*F(x_, y_)[:2], 7.5) for x_ in np.arange(112.0, 190.1, 7.0) for y_ in (50.0, 58.0)))
+
+    def _tiere_nah(self, cap):
+        """Die Schafe und Rinder des Stadtmodells (Pferche neben den Tischen) sind Kloetze im Netz der Hofmenge. Fuer die Nahsicht werden die im
+        Umkreis herausgeloest: als Kloetze schrumpfen sie beim Heranfahren, an ihrer Stelle wachsen KG.schaf / KG.rind (dieselben Orte)."""
+        Wt = self.W; R = self.R; self.tn = None
+        if not cap or isinstance(cap[0], Geo): return
+        rec = []; t0 = stadt.tiere
+        def t_rec(g, cx, cy, Z, ang, gross, *a_, **k_):
+            n0 = len(g.data()); t0(g, cx, cy, Z, ang, gross, *a_, **k_); cx = np.atleast_1d(cx); rec.append((n0, len(g.data()), cx, np.atleast_1d(cy), np.broadcast_to(np.asarray(ang, float), cx.shape), float(gross)))
+        stadt.tiere = t_rec
+        try: gm = Geo(); stadt.markt(gm)
+        finally: stadt.tiere = t0
+        Dm = gm.data(); nM = len(Dm); arr = np.asarray(cap[0])
+        if len(arr) < nM or not np.allclose(arr[-nM:, :3], Dm[:, :3], atol=1e-3): return
+        from scipy.spatial import cKDTree
+        mi = self.F(150.0, 52.0)[:2]; weg = np.zeros(len(arr), bool); T = []; off = len(arr) - nM
+        for (n0, n1, cx, cy, ang, gross) in rec:
+            nah = np.hypot(cx - mi[0], cy - mi[1]) < 50.0
+            if not nah.any(): continue
+            k = cKDTree(np.stack([cx, cy], 1)).query(Dm[n0:n1, :2])[1]; weg[off + n0:off + n1] = nah[k]; T += [(cx[i], cy[i], ang[i], gross > 1.5) for i in np.where(nah)[0]]
+        if not weg.any(): return
+        alt = self.nahm; neu = KG._Menge((R.mesh(arr[~weg]), alt[1], alt[2])); neu.klotz = alt.klotz; self.nahm = neu; self.m_tierk = R.mesh(arr[weg]); self.tn = T
+
     def _markt(self):
         """Marktvolk aus k03 (steht still, ein Netz). Bis zur Stadt-Totale (462,6) vollstaendig wie am Ende von k05; danach ohne alle, die dort stehen,
         wo k06 seine eigenen Figuren, Tische und Tiere bewegt (kein Doppel, niemand steht in Tieren oder im Fluchtweg)."""
@@ -508,7 +544,7 @@ class Szene:
         """6. Runde: die Kamera steht nah an den Tischen (wie vorher nur die Lupe) und folgt ihm weich: von Westen gesehen, er kommt auf uns zu;
         hinter ihm die Zwoelf, der Hof und die Menge."""
         i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bS[0, max(0, i0 - 30):i0 + 31].mean(0); pt = ease(ramp(ta, 485.6, 488.0))
-        p = self.F(f[0] - 1.0 - 2.5 * pt, f[1] + 0.6 + 1.6 * pt, 1.0); return (*p, NDIST + 5.0 * pt, NAZ + 8 * ramp(ta, 474.0, 492.0), NEL, 36)
+        p = self.F(f[0] - 1.0 - 2.5 * pt, f[1] + 2.2 + 1.2 * pt, 1.0); return (*p, NDIST + 5.0 * pt, NAZ + 8 * ramp(ta, 474.0, 492.0), NEL, 36)
 
     def kamera(self, ta):
         F = self.F; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2); m = F(146.5, 50.6, 1.0)
@@ -572,9 +608,15 @@ class Szene:
                     q = mk["p"][i]; w = self._wmix(mk["w0"][i], math.atan2(j_[1] - q[1], j_[0] - q[0]) + mk["dw"][i], ease(ramp(ta, mk["t"][i], mk["t"][i] + 0.8)))
                     R.draw(self.m_hoer[mk["c"][i]][mk["pose"][i]], M=innen.place(q[0], q[1], HOF + 0.03, w) @ innen.sc(1, 1, an))
                 hell(1.0)
+            if nahe and self.tn:                                             # Schafe und Rinder der Pferche: Kloetze schrumpfen, Tiere wachsen
+                if an < 0.996: R.draw(self.m_tierk, M=Wt._zs(1 - an))
+                if an > 0.01:
+                    hell(1.2)
+                    for i, (x_, y_, w_, rd) in enumerate(self.tn): R.draw((self.m_rind[i % 2] if rd else self.m_schaf[i % 3])[8], M=innen.place(x_, y_, HOF + 0.03, w_) @ innen.sc(1, 1, an))
+                    hell(1.0)
         hell(1.0)
         if ta >= 462.6: hell(1.0 + 0.25 * an); self.zeug(ta, hell, a=an); hell(1.0)   # eigene Tische, Kaefige, Tiere: erst in der Stadt-Totale (1 km entfernt) dazu – am Schnitt von k05 her aendert sich nichts
-        hell(1.0 + 0.25 * an); self.menge(ta, nah=(an, self.F(150.0, 62.0)[:2], 46.0, self.jesus(ta))); hell(1.0 + 0.3 * an); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))), a=an); hell(1.0)
+        hell(1.0 + 0.3 * an); self.menge(ta, nah=(an, self.F(150.0, 62.0)[:2], 46.0, self.jesus(ta))); hell(1.0 + 0.4 * an); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))), a=an); hell(1.0)
         aS = ramp(float(np.linalg.norm(cam.eye - np.array(kp))), 45.0, 75.0)
         if aS > 0: R.line(self.l_rand, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.25, 0.24, 0.27), 2.2, 0.8 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)
         if aS > 0: R.line(self.l_soreg, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.34, 0.32, 0.33), 2.0, 0.85 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)

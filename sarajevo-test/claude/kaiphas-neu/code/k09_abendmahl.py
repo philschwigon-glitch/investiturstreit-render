@@ -199,7 +199,7 @@ class Szene:
     def auf(self, i, ta):
         if i == 0: return ease(ramp(ta, 693.5, 694.6))
         if i == 1: return ease(ramp(ta, 708.1, 709.1)) * (1 - ease(ramp(ta, 714.9, 715.9)))
-        if i == 12: return ramp(ta, 716.3, 717.2)
+        if i == 12: return ramp(ta, 715.9, 717.2)
         return 0.0
 
     def pose(self, i, ta):
@@ -250,6 +250,12 @@ class Szene:
         au = po["auf"]; kw = dict(turn=po["turn"], nod=po["nod"])
         if i == 12 and au >= 0.6:                                                             # der Eine: aus dem Seitsitz auf ein Knie, dann steht er
             u = (au - 0.6) / 0.4
+            # Runde 6: stufenlos – der Seitsitz geht Eckpunkt fuer Eckpunkt in den Stand ueber (vorher zwei Stufen: ein Knie, dann Stand)
+            A = self.gewand_lieg(i, 1.0, po["turn"], po["nod"], arm_r=po["arm"], reach=po["reach"], rk=po["rk"], vor=po["lean"], tw=self.tw(i, au))
+            B = self.gewand(i, reach=((0.10, 0.24, 0.76), (0.10, -0.24, 0.76)), lean=0.22 * math.sin(math.pi * u), **kw); dA = np.asarray(A.data(), np.float64); dB = np.asarray(B.data(), np.float64)
+            if dA.shape == dB.shape:
+                v = ease(u); d = dA * (1 - v) + dB * v; d[:, 3:6] /= np.maximum(np.linalg.norm(d[:, 3:6], axis=1, keepdims=True), 1e-9); q = innen.add(Geo(), d.astype(dA.dtype if dA.dtype != np.float64 else np.float32))
+                q.head = np.asarray(A.head, float) * (1 - v) + np.asarray(B.head, float) * v; return q
             if u < 0.45: kw.update(kniend="einbein", lean=0.25)
             else: kw.update(lean=0.30 * (1 - (u - 0.45) / 0.55))
             return self.gewand(i, **kw)

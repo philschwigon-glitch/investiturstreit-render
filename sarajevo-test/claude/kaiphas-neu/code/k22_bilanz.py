@@ -344,9 +344,9 @@ class Szene:
         r_ = np.random.default_rng(8); self.elf = []; kl = ((0.50, 0.55, 0.66), (0.42, 0.48, 0.60), (0.56, 0.58, 0.64), (0.46, 0.52, 0.62), (0.60, 0.62, 0.68)); mt = ((0.28, 0.36, 0.56), (0.30, 0.40, 0.60), None, (0.24, 0.32, 0.50), None)
         g_ = Geo(); g_.sphere((0, 0, 0), 1.0, (0.0, 0.0, 0.0), 0.0, 20, 6); self.m_fleck = R.mesh(g_); self.flecke = [innen.place(ox, oy, oz + 0.09, math.radians(120.0)) @ innen.tr(0.55, 0, 0) @ innen.sc(0.85, 0.34, 0.015)]
         # lockerer Kreis um ihn, zur Kamera hin offen (Winkel: 0 = zur Kamera/Osten): die Naeheren im Halbprofil, die hinter ihm von vorn; er spricht zu denen rechts vorn
-        self.jw = math.radians(48.0)
-        for i, w in enumerate((50, 74, 98, 122, 146, 168, 196, 220, 246, 272, 300)):
-            w = math.radians(w + r_.uniform(-3, 3)); rr = 3.6 + r_.uniform(-0.3, 0.3); x, y = ox + rr * math.cos(w), oy + rr * math.sin(w); self.flecke.append(innen.place(x, y, hz(x, y) + 0.09, math.radians(120.0)) @ innen.tr(0.55, 0, 0) @ innen.sc(0.85, 0.34, 0.015))
+        self.jw = math.radians(25.0)
+        for i, (w, rr) in enumerate(((52, 3.5), (78, 4.3), (102, 3.5), (126, 4.0), (150, 3.5), (170, 4.0), (194, 3.6), (218, 4.1), (244, 3.5), (268, 4.3), (296, 3.5))):
+            w = math.radians(w + r_.uniform(-2, 2)); rr += r_.uniform(-0.12, 0.12); x, y = ox + rr * math.cos(w), oy + rr * math.sin(w); self.flecke.append(innen.place(x, y, hz(x, y) + 0.09, math.radians(120.0)) @ innen.tr(0.55, 0, 0) @ innen.sc(0.85, 0.34, 0.015))
             f = petrus(nod=-0.04) if i == 1 else johannes(nod=-0.04) if i == 9 else KG.gewandfigur(1.62 + 0.14 * r_.random(), kl[i % 5], bart=tuple(c * (0.7 + 0.6 * r_.random()) for c in (0.24, 0.19, 0.15)), mantel=mt[i % 5], sandalen=(0.30, 0.2, 0.13), nod=-0.05 + 0.04 * r_.random(), turn=r_.uniform(-0.15, 0.15))
             self.elf.append((R.mesh(f), innen.place(x, y, hz(x, y), w + math.pi + r_.uniform(-0.12, 0.12))))
         # Kulissen: die beiden Rueckblick-Lupen, Rom, der Garten
@@ -362,7 +362,8 @@ class Szene:
         if ta <= T_BERG[0]: return KG.fahrt(self.keys2, ta)
         # EIN Flug rueckwaerts (Blick bleibt nach Westen): vom Grab ueber Stadt und Tempel auf den Oelberg; dort steht die Kamera fast still (ganz langsam naeher)
         a = np.array(self.keys2[-1][1], float); b = np.array(self.k_berg, float); u = ramp(ta, *T_BERG); u = u * u * u * (u * (6 * u - 15) + 10)
-        v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u + 1.5 * (4 * u * (1 - u)) ** 2) * (1.0 - 0.04 * ramp(ta, T_BERG[1], 1687.0) ** 2)
+        v = a + (b - a) * u; v[:3] = a[:3] + (b[:3] - a[:3]) * (1 - (1 - u) ** 3)                          # der Zielpunkt ist frueh am Ort, der Abstand schrumpft danach: die Kamera naehert sich stetig von Osten (fliegt nicht ueber die Gruppe hinweg)
+        v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u + 1.5 * (4 * u * (1 - u)) ** 2) * (1.0 - 0.04 * ramp(ta, T_BERG[1], 1687.0) ** 2)
         v[2] += 30.0 * (4 * u * (1 - u)) ** 2; return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
 
     # ------------------------------------------------------------------------------------------------ die Lupen

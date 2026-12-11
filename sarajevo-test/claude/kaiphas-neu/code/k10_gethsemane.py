@@ -85,12 +85,42 @@ def wache(fackel=True, keule_links=False, reach=None, **kw):
     return g
 
 class Folge:
-    """Kleine Bewegung als Reihe von Netzen: fn(u) fuer u = 0..1."""
-    def __init__(self, R, fn, n=6):
-        n = max(n, 2) * 2 - 1                                                                              # Runde 5: doppelt so viele Zwischenlagen (Posenwechsel weich)
-        self.R = R; self.n = n; self.m = [R.mesh(fn(i / (n - 1))) for i in range(n)]
+    """Kleine Bewegung als Reihe von Netzen: fn(u) fuer u = 0..1 (oder geos = fertige Schluesselhaltungen). Runde 6: zwischen den Schluesselhaltungen
+    wird Eckpunkt fuer Eckpunkt ueberblendet (stufenlos) – vorausgesetzt, alle Haltungen haben dasselbe Netz; sonst wie bisher die naechste Stufe."""
+    def __init__(self, R, fn=None, n=6, geos=None):
+        if geos is None: n = max(n, 2) * 2 - 1; geos = [fn(i / (n - 1)) for i in range(n)]
+        self.R = R; self.n = len(geos); self.D = [np.asarray(g.data(), np.float32).copy() for g in geos]; self.m = [R.mesh(g) for g in geos]
+        self.glatt = all(d.shape == self.D[0].shape for d in self.D); self.tmp = {}
     def netz(self, u):
-        return self.m[int(round(float(np.clip(u, 0, 1)) * (self.n - 1)))]
+        x = float(np.clip(u, 0, 1)) * (self.n - 1); k = min(int(x), self.n - 2); f = x - k
+        if not self.glatt or f < 0.004 or f > 0.996: return self.m[int(round(x))]
+        key = round(x, 3); m = self.tmp.get(key)
+        if m is not None: return m
+        if len(self.tmp) >= 4:                                                                             # alte Zwischennetze freigeben
+            for alt in self.tmp.values():
+                vao = alt[0]; vb = self.R._vbo.pop(id(vao), None); self.R._svao.pop(id(vao), None); vao.release()
+                if vb is not None: vb.release()
+            self.tmp = {}
+        d = self.D[k] * (1 - f) + self.D[k + 1] * f; nn = d[:, 3:6]; d[:, 3:6] = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
+        m = self.R.mesh(innen.add(Geo(), d)); self.tmp[key] = m; return m
+
+def _stueck(ta, keys):
+    """Stueckweise weich (ease je Abschnitt) zwischen (Zeit, Wert)-Paaren."""
+    if ta <= keys[0][0]: return keys[0][1]
+    for (t0, v0), (t1, v1) in zip(keys[:-1], keys[1:]):
+        if ta < t1: return v0 + (v1 - v0) * ease((ta - t0) / (t1 - t0))
+    return keys[-1][1]
+
+LAGE = ["seite", None, "ruecken", "seite", "ruecken", None, "seite", "seite", None, "ruecken", "seite"]   # Runde 6: wer sich hinlegt (None = sinkt im Sitzen zusammen)
+
+def _liegend(i, lage, sitz_d):
+    """Liegende Figur (wie in Runde 4) so gedreht und verschoben, dass das Becken dort liegt, wo es im Sitzen war, und der Kopf HINTER dem
+    Sitzenden zu liegen kommt (er laesst sich nach hinten sinken): gleiche Eckpunktfolge wie die sitzende Figur -> stufenlos ueberblendbar."""
+    c = PAL[i % 6]; g = KG.gewandfigur(1.64 + 0.025 * (i % 4), c, kopf=(0.86, 0.82, 0.74) if i % 2 else None, bart=(0.22, 0.17, 0.13), guertel=tuple(x * 0.6 for x in c), liegend=lage)
+    d = np.asarray(g.data(), np.float32).copy(); st = np.asarray(junger(i).data(), np.float32)
+    if d.shape != sitz_d.shape or st.shape != d.shape: return None
+    d[:, [0, 1, 3, 4]] *= -1.0; h = float(st[:, 2].max()); bk = (st[:, 2] > 0.48 * h) & (st[:, 2] < 0.58 * h)
+    d[:, 0] += float(sitz_d[bk, 0].mean() - d[bk, 0].mean()); d[:, 1] += float(sitz_d[bk, 1].mean() - d[bk, 1].mean()); return innen.add(Geo(), d)
 
 class _Teil:
     """Nur der Anfang eines Netzes in der Schattenkarte (m_bau OHNE den Hain der Stadt – den baut diese Szene selbst)."""
@@ -100,7 +130,7 @@ class _Teil:
 def _rollen(w):
     c, s_ = math.cos(w), math.sin(w); M = np.eye(4); M[1, 1] = c; M[1, 2] = -s_; M[2, 1] = s_; M[2, 2] = c; return M
 
-NEUE_BAEUME = [(3.0, 20.6, 2.8), (18.6, 20.9, 2.6)]   # zwei junge Oelbaeume an der Nordmauer (nur in dieser Szene): darunter sitzen die Acht
+NEUE_BAEUME = [(3.0, 20.6, 2.8)]   # ein junger Oelbaum an der Nordmauer (nur in dieser Szene); Runde 6: der zweite stand ueber dem neuen Platz der Acht
 
 class Szene:
     name = "k10"; DUR = A1 - A0; out = "k10_gethsemane.mp4"
@@ -141,23 +171,26 @@ class Szene:
         # ---- Orte auf der Lichtung vor der Oelpresse (Gartenrahmen ux nach Ost-Nordost, uy nach Nord-Nordwest; baumfrei ist ux > 12, uy > 4)
         # Runde 5b (Mk 14,32–35): die Acht an der Nordmauer unter Baeumen · die Drei unter dem alten Oelbaum am Rand der Lichtung · Jesus "ein
         # wenig weiter" allein bei einem Felsblock unter dem naechsten Baum (weg von der Presse). Festnahme (jw) und Weg der Fackeln unveraendert.
-        self.baum3 = np.array([9.2, 7.8]); self.mitte_l = np.array([14.5, 6.3])
-        self.je_l = np.array([17.1, 5.9]); self.js_l = np.array([19.3, -0.5]); self.jw_l = np.array([16.8, 9.0])      # bei den Drei / Gebet / Festnahme
-        self.fb_l = np.array([17.85, -0.85])                                                                           # der Felsblock, vor dem er kniet
+        self.baum3 = np.array([9.2, 7.8]); self.mitte_l = np.array([17.9, 10.6])
+        self.je_l = np.array([19.8, 8.6]); self.js_l = np.array([22.0, -4.6]); self.jw_l = np.array([16.8, 9.0])      # bei den Drei / Gebet / Festnahme
+        self.fb_l = np.array([20.55, -4.95])                                                                           # der Felsblock, vor dem er kniet
         self.je, self.js, self.jw = P2(*self.je_l), P2(*self.js_l), P2(*self.jw_l)
         self.wdg = math.radians(192.0); self.wd = self.wdg + ga                                                         # wohin er den Fackeln entgegensieht (Richtung des Wegs)
         self.fv = np.array([math.cos(self.wd), math.sin(self.wd)]); self.lv = np.array([-self.fv[1], self.fv[0]])       # f = den Wachen entgegen, l = links davon (Sueden)
         self.loc = lambda f, l: self.jw + self.fv * f + self.lv * l
         # die Elf: im Bogen noerdlich und westlich von ihm, Fuesse zur Mitte; schlafend liegen sie strahlenfoermig (Kopf aussen)
         r = np.random.default_rng(4); L = []; A = []
+        # Runde 6 (Mk 14,32–35; Lk 22,41): alles in EINEM Bild. Die ACHT lagern als lockere Gruppe am Nordwestrand der Lichtung, gleich dort, wo der Weg
+        # vom Eingang auf die Lichtung tritt; die DREI rund 7 m weiter zu ihm hin; er betet rund 15 m ("einen Steinwurf") weiter suedlich am Felsblock.
+        ACHT = [(12.2, 15.6), (14.8, 15.5), (17.2, 15.7), (13.5, 17.6), (16.1, 17.5), (12.2, 19.5), (14.9, 19.4), (17.4, 19.5)]
         # Runde 5 (Mk 14,32–33): die DREI (Petrus = 0, Jakobus, Johannes) bleiben bei ihm auf der Lichtung; die ACHT sitzen fuer sich,
         # 6–9 m weiter noerdlich unter den Baeumen, abseits des Wegs der Fackeln (Annahme: die Quellen sagen nur "setzt euch hierher"). Alle elf sind danach bei der Festnahme bei ihm.
         mauer_n = lambda ux: 26.0 - (ux + 30.0) * 4.0 / 66.0                                                           # Nordmauer im Gartenrahmen
         for i in range(11):
             if i < 3:                                                                                                  # am Rand der Krone des alten Baums (darunter saehe sie die Kamera von oben nicht), Gesicht zu ihm
-                p = np.array([(14.5, 6.3), (14.3, 7.8), (14.2, 4.7)][i]) + r.uniform(-0.1, 0.1, 2); d_ = self.je_l - p; th = math.atan2(d_[1], d_[0]) + math.pi + r.uniform(-0.2, 0.2)
+                p = np.array([(17.8, 11.6), (18.9, 10.2), (17.0, 9.9)][i]) + r.uniform(-0.1, 0.1, 2); d_ = self.js_l - p; th = math.atan2(d_[1], d_[0]) + math.pi + r.uniform(-0.2, 0.2)
             else:                                                                                                      # vor der Nordmauer zwischen zwei jungen Baeumen, in zwei lockeren Gruppen
-                k = i - 3; ux = 6.2 + 1.3 * k + (1.3 if k >= 4 else 0.0) + r.uniform(-0.15, 0.15); p = np.array([ux, mauer_n(ux) - 2.0 - 0.9 * (k % 2) - r.uniform(0, 0.2)]); th = math.radians(86.5 + r.uniform(-25, 25))
+                k = i - 3; r.uniform(-0.15, 0.15); p = np.array(ACHT[k]) + r.uniform(-0.12, 0.12, 2); th = math.radians(105.0 + r.uniform(-22, 22))
             L.append(p); A.append(th)
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp]); self.gth = np.array(A) + ga       # Richtung nach aussen (Welt)
         self.gtief = r.uniform(0.62, 1.0, 11); self.groll = np.array([0.0, 0.22, -0.2, 0.26, 0.0, -0.24, 0.0, 0.28, -0.18, 0.0, 0.2])   # wie tief jeder zusammensinkt, zur Seite gekippt (an den Nachbarn / die Mauer)
@@ -191,18 +224,25 @@ class Szene:
         self.g_j = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph))
         # Gebet (Runde 5): ein Knie – beide Knie, Haende erhoben – auf den Fersen tief vorgebeugt, Stirn und Unterarme am Boden (Mk 14,35; Mt 26,39;
         # Lk 22,41). Kein flach liegender Koerper mehr (wirkte wie ein Gegenstand). Folgen = weiche Uebergaenge.
-        self.m_jein = R.mesh(KG.jesus_figur(kniend="einbein", nod=0.10))
-        self.f_jhoch = Folge(R, lambda u: KG.jesus_figur(kniend=True, nod=0.15 - 0.40 * u, reach=(_mix((0.16, 0.24, 0.80), (0.30, 0.30, 1.42), u), _mix((0.16, -0.24, 0.80), (0.30, -0.30, 1.42), u))), 5)
-        self.f_jtief = Folge(R, lambda u: KG.jesus_figur(kniend="fersen", lean=0.25 + 0.95 * u, nod=0.25 + 0.35 * u, reach=(_mix((0.34, 0.20, 0.52), (0.74, 0.17, 0.07), u), _mix((0.34, -0.20, 0.52), (0.74, -0.17, 0.07), u))), 6)
-        self.m_jweck = R.mesh(KG.jesus_figur(lean=0.22, nod=0.25, reach=(None, (0.50, -0.16, 0.92))))
+        HL, HR = (0.10, 0.24, 0.76), (0.10, -0.24, 0.76); J_ = KG.jesus_figur                                          # haengende Haende (wie im Stand)
+        # Runde 6: EINE stufenlose Folge fuer das Gebet: Stand – auf die Fersen – Haende erhoben – vorgebeugt – tief, Stirn und Unterarme am Boden
+        self.f_jbet = Folge(R, geos=[J_(reach=(HL, HR)), J_(kniend="fersen", lean=0.05, nod=0.10, reach=((0.20, 0.20, 0.62), (0.20, -0.20, 0.62))), J_(kniend="fersen", lean=0.0, nod=-0.25, reach=((0.30, 0.30, 1.10), (0.30, -0.30, 1.10))),
+                                     J_(kniend="fersen", lean=0.25, nod=0.25, reach=((0.34, 0.20, 0.52), (0.34, -0.20, 0.52))), J_(kniend="fersen", lean=1.20, nod=0.60, reach=((0.74, 0.17, 0.07), (0.74, -0.17, 0.07)))])
+        self.f_jweck = Folge(R, geos=[J_(reach=(None, HR)), J_(lean=0.22, nod=0.25, reach=(None, (0.50, -0.16, 0.92)))])
         self.f_jarm = Folge(R, lambda u: KG.jesus_figur(turn=-0.25 * u, reach=(None, _mix((0.10, -0.27, 0.86), (0.56, -0.20, 1.34), u))), 5)
-        self.m_jbind = R.mesh(KG.jesus_figur(nod=0.25, reach=((0.24, 0.045, 0.92), (0.24, -0.045, 0.92))))
+        self.f_jbind = Folge(R, geos=[J_(reach=(HL, HR)), J_(nod=0.25, reach=((0.24, 0.045, 0.92), (0.24, -0.045, 0.92)))])
         self.m_steh = [R.mesh(junger(i)) for i in range(6)]
         # Runde 5b: Schlaf = im Sitzen zusammensinken (Folge, weich) – kein Sprung mehr in eine liegende Figur; Aufstehen ueber Zwischenlagen
-        self.f_nick = [Folge(R, (lambda i: (lambda u: junger(i, sitz=0.14, lean=0.10 + 0.46 * u, nod=0.05 + 0.72 * u)))(i), 3) for i in range(6)]
-        self.f_auf = [Folge(R, (lambda i: (lambda u: junger(i, sitz=0.14 + 0.50 * u, lean=0.10 + 0.22 * math.sin(math.pi * u), nod=0.05)))(i), 3) for i in range(6)]
-        self.g_lauf = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph)))(i), n=8) for i in range(3)]
-        self.g_renn = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph, tempo="fast", lean=0.12)))(i), n=10, schritt=3.4, steh=junger(i)) for i in range(3)]
+        self.f_schlaf = []; self.f_wach = []                                                                           # Runde 6: je Juenger sitzen – zusammensinken – (zuruecklehnen – liegen); Aufschrecken rueckwaerts, alles stufenlos
+        for i in range(11):
+            gt = self.gtief[i]; t_ = i % 6; S_ = junger(t_, sitz=0.14, lean=0.10, nod=0.05); N_ = junger(t_, sitz=0.14, lean=0.10 + 0.46 * gt, nod=0.05 + 0.72 * gt)
+            L_ = _liegend(t_, LAGE[i], np.asarray(S_.data(), np.float32)) if LAGE[i] else None
+            if L_ is None: self.f_schlaf.append(Folge(R, geos=[S_, N_])); self.f_wach.append(Folge(R, geos=[N_, S_])); continue
+            Z_ = junger(t_, sitz=0.14, lean=-0.10, nod=0.30); K_ = junger(t_, sitz=0.14, lean=-0.85, nod=0.12)
+            self.f_schlaf.append(Folge(R, geos=[S_, N_, Z_, K_, L_])); self.f_wach.append(Folge(R, geos=[L_, K_, S_]))
+        self.f_auf = [Folge(R, geos=[junger(i, sitz=0.14, lean=0.10, nod=0.05), junger(i, sitz=0.30, lean=0.40, nod=0.05), junger(i, lean=0.30), junger(i)]) for i in range(6)]
+        self.g_lauf = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph)))(i), n=8) for i in range(6)]
+        self.g_renn = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph, tempo="fast", lean=0.12)))(i), n=10, schritt=3.4, steh=junger(i)) for i in range(6)]
         # Petrus: geht mit gezogenem Schwert vor, holt aus, schlaegt, senkt die Klinge
         self.g_pet = KG.Geher(Wt, lambda ph: petrus((0.20, -0.30, 0.92), (0.35, 0, -0.9), walk=ph), n=8)
         self.m_pet = R.mesh(petrus())
@@ -438,24 +478,23 @@ class Szene:
         def aufw(a, b, u):
             p = a + (b - a) * u; return (p[0], p[1], self.gh(*p), _ang(a, b), "geh" if 0.0 < u < 1.0 else "steh", float(np.hypot(*(b - a))) * u, 0.0)
         st = lambda p, w, art="steh", u=0.0: (p[0], p[1], self.gh(*p), w, art, 0.0, u)
-        if ta < 752.7: return st(je, a_gr)
-        if ta < 756.0: return aufw(je, js, ramp(ta, 752.7, 756.0))                                                    # "ein wenig weiter" (Mk 14,35): gut 8 m
+        if ta < 749.2: return st(je, a_gr)
+        if ta < 756.0: return aufw(je, js, ramp(ta, 749.2, 756.0))                                                    # "ein wenig weiter" (Mk 14,35): gut 8 m
         if ta < 763.6:
             a_pr = _ang(js, (0.0, 0.0))                                                                             # er betet zum Tempel hin gewandt (Annahme; so sieht ihn die Kamera von der Seite statt von hinten)
-            # 755,7 ein Knie · 756,0 beide Knie, Haende heben sich · 757,0–758,4 sinkt auf die Fersen und beugt sich tief · … · 762,2 richtet sich auf · 763,6 ein Knie
-            if ta < 756.3 or ta >= 763.3: return st(js, a_pr, "ein")
-            if ta < 757.2: return st(js, a_pr, "hoch", ease(ramp(ta, 756.3, 756.95)))
-            if ta < 762.7: return st(js, a_pr, "tief", ease(ramp(ta, 757.2, 758.5)) * (1.0 - ease(ramp(ta, 761.5, 762.7))) * (0.94 + 0.06 * math.sin((ta - 758.5) * 1.6)))
-            return st(js, a_pr, "hoch", 0.6 * (1.0 - ramp(ta, 762.7, 763.3)))
-        if ta < 767.0: return aufw(js, je, ramp(ta, 763.6, 767.0))
-        if ta < 790.2: return st(je, _dreh(a_gr, a_tal, ease(ramp(ta, 768.2, 770.2))))
+            # Runde 6, stufenlos: 756,0 sinkt auf die Fersen · 757,0 Haende erhoben · 757,3–758,6 beugt sich tief · 761,5 richtet sich auf · 763,6 steht
+            p_ = _stueck(ta, [(756.0, 0.0), (756.6, 1.0), (757.1, 2.0), (757.3, 2.0), (757.9, 3.0), (758.6, 4.0), (761.5, 4.0), (762.3, 3.0), (762.9, 1.0), (763.6, 0.0)])
+            if p_ > 3.5: p_ -= 0.05 * (1.0 + math.sin((ta - 758.6) * 1.6)) * pulse(ta, 758.6, 761.5, 0.5, 0.5)
+            return st(js, _dreh(_ang(je, js), a_pr, ease(ramp(ta, 756.0, 756.6))) if ta < 760 else _dreh(a_pr, _ang(js, je), ease(ramp(ta, 762.9, 763.6))), "bet", p_ / 4.0)
+        if ta < 769.4: return aufw(js, je, ramp(ta, 763.6, 769.4))
+        if ta < 790.2: return st(je, _dreh(_ang(js, je), a_tal, ease(ramp(ta, 769.4, 770.6))))
         if ta < 793.2:
             q = je + (mitte - je) * 0.45
             if ta < 791.0: return aufw(je, q, ramp(ta, 790.2, 791.0))
-            return st(q, a_gr, "weck" if ta < 792.6 else "steh")
+            return st(q, a_gr, "weck", pulse(ta, 791.0, 793.1, 0.5, 0.45))
         if ta < 796.4: return aufw(je + (mitte - je) * 0.45, jw, ramp(ta, 793.2, 796.4))
         if 811.5 < ta < 813.5: return st(jw, _dreh(self.wd, _ang(jw, self.pet_k), 0.55 * pulse(ta, 811.5, 813.5, 0.5, 0.4)), "arm", pulse(ta, 811.5, 813.5, 0.5, 0.4))
-        return st(jw, self.wd, "bind" if ta > 832.2 else "steh")
+        return st(jw, self.wd, "bind", ease(ramp(ta, 831.6, 832.5))) if ta > 831.6 else st(jw, self.wd)
 
     def fackeln(self, ta):
         """Je Wache: Ort (n, 3; Fuss), Blickwinkel, sichtbar (0..1), geht (bool), Strecke; dazu der Abstand der Spitze bis zu ihm (Gehweg)."""
@@ -482,11 +521,13 @@ class Szene:
         out = []
         for i in range(11):
             x, y = self.gp[i]; z = self.gz[i]; th = self.gth[i]; t1 = 758.6 + 0.42 * i; t2 = 790.9 + 0.22 * i
-            if ta < t2 + 0.7:                                                                                   # sitzt, sinkt in den Schlaf (weich), schreckt hoch
-                u = ease(ramp(ta, t1, t1 + 2.0)) * self.gtief[i] * (1.0 - ease(ramp(ta, t2, t2 + 0.7))); out.append(("nick", x, y, z, th + math.pi, u, 1.0)); continue
-            elif ta < t2 + 1.5: out.append(("auf", x, y, z, th + math.pi, ease(ramp(ta, t2 + 0.7, t2 + 1.5)), 1.0)); continue
+            if ta < t2:                                                                                         # sitzt, sinkt zusammen, legt sich hin (weich)
+                a_ = ease(ramp(ta, t1, t1 + 2.0)); b_ = _stueck(ta, [(t1 + 2.4, 0.0), (t1 + 3.3, 1.0), (t1 + 4.3, 2.0), (t1 + 5.6, 3.0)])
+                out.append(("schlaf", x, y, z, th + math.pi, (a_ + b_) / 4.0 if LAGE[i] else a_, 1.0)); continue
+            elif ta < t2 + 0.9: out.append(("wach", x, y, z, th + math.pi, ease(ramp(ta, t2, t2 + 0.9)), 1.0)); continue   # schreckt hoch
+            elif ta < t2 + 1.8: out.append(("auf", x, y, z, th + math.pi, ramp(ta, t2 + 0.9, t2 + 1.8), 1.0)); continue
             elif ta < self.ft0[i]:                                                                              # sie stehen auf und folgen ihm, bleiben hinter ihm
-                q = self.hinten[i]; t3 = max(793.6 + 0.12 * i, t2 + 1.5); d_ = q - self.gp[i]; L = float(np.hypot(*d_)); u = ramp(ta, t3, t3 + L / 1.7); art = "lauf" if 0.0 < u < 1.0 else "steh"
+                q = self.hinten[i]; t3 = max(793.6 + 0.12 * i, t2 + 1.8); d_ = q - self.gp[i]; L = float(np.hypot(*d_)); u = ramp(ta, t3, t3 + L / 1.7); art = "lauf" if 0.0 < u < 1.0 else "steh"
                 x, y = self.frei_w(self.gp[i] + d_ * u); z = self.gh(x, y); a = math.atan2(d_[1], d_[0]) if art == "lauf" else (th + math.pi if u <= 0 else self.wd + 0.25 * math.sin(i * 2.1))
                 out.append((art, x, y, z, a, L * u, 1.0)); continue
             else:
@@ -538,11 +579,11 @@ class Szene:
         jx, jy, jz, ja, art, st, ju_ = self.jesus(ta)
         if art in ("steh", "geh"): self.g_j.draw(jx, jy, jz, ja, st, stehend=(art == "steh"), glow=gl)
         elif art == "arm": R.draw(self.f_jarm.netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
-        elif art in ("hoch", "tief", "ein"):
-            c_, s_ = math.cos(ja), math.sin(ja); jz = max(self.gh(jx + c_ * d_, jy + s_ * d_) for d_ in (-0.3, 0.0, 0.4, 0.8)) + 0.01                  # nichts versinkt im Hang
-            hell(f * 1.08); R.draw(self.m_jein if art == "ein" else (self.f_jhoch if art == "hoch" else self.f_jtief).netz(ju_), M=pl(jx, jy, jz, ja), glow=gl); hell(f)
-        else: R.draw({"weck": self.m_jweck, "bind": self.m_jbind}[art], M=pl(jx, jy, jz, ja), glow=gl)
-        if art == "bind": R.draw(self.m_strick, M=pl(jx, jy, jz, ja))
+        elif art == "bet":
+            c_, s_ = math.cos(ja), math.sin(ja); jz = jz + (max(self.gh(jx + c_ * d_, jy + s_ * d_) for d_ in (-0.3, 0.0, 0.4, 0.8)) + 0.01 - jz) * min(1.0, ju_ * 4.0)                  # nichts versinkt im Hang
+            hell(f * 1.08); R.draw(self.f_jbet.netz(ju_), M=pl(jx, jy, jz, ja), glow=gl); hell(f)
+        else: R.draw({"weck": self.f_jweck, "bind": self.f_jbind}[art].netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
+        if art == "bind" and ju_ > 0.8: R.draw(self.m_strick, M=pl(jx, jy, jz, ja))
         pt = self.petrus_stand(ta)
         for i, (art, x, y, z, a, st, v) in enumerate(self.junger_stand(ta)):
             if i == 0 and pt is not None:
@@ -550,11 +591,12 @@ class Szene:
                 else: R.draw(pt[4], M=pl(*pt[:4]), glow=gl)
                 continue
             if nahe(x, y) or art == "weg": continue
-            if art == "lauf": self.g_lauf[i % 3].draw(x, y, z, a, st, glow=gl)
+            if art == "lauf": self.g_lauf[i % 6].draw(x, y, z, a, st, glow=gl)
             elif art == "renn":
                 if i == 0: R.draw(self.m_pet, M=pl(x, y, z, a), glow=gl) if st < 0.4 else self.g_renn[0].draw(x, y, z, a, st, glow=gl)
-                else: self.g_renn[i % 3].draw(x, y, z, a, st, glow=gl)
-            elif art == "nick": R.draw(self.f_nick[i % 6].netz(st / 1.0), M=pl(x, y, z, a) @ _rollen(self.groll[i] * st), glow=gl)
+                else: self.g_renn[i % 6].draw(x, y, z, a, st, glow=gl)
+            elif art == "schlaf": R.draw(self.f_schlaf[i].netz(st), M=pl(x, y, z, a) @ _rollen(0.0 if LAGE[i] else self.groll[i] * st), glow=gl)
+            elif art == "wach": R.draw(self.f_wach[i].netz(st), M=pl(x, y, z, a) @ _rollen(0.0 if LAGE[i] else self.groll[i] * (1 - st)), glow=gl)
             elif art == "auf": R.draw(self.f_auf[i % 6].netz(st), M=pl(x, y, z, a), glow=gl)
             else: R.draw(self.m_steh[i % 6], M=pl(x, y, z, a), glow=gl)
         ju = self.judas(ta)
@@ -703,10 +745,10 @@ class Szene:
         a = pulse(ta, 750.4, 767.7, 0.6, 0.5)
         if a > 0:
             if ta < 753.9 or ta >= 764.6:                                                                       # A1/A3: bei den Drei unter dem Oelbaum (wach – spaeter schlafend)
-                return a, self.lcam(self.P2(15.6, 6.3), 206.0, 8.0, 38.0, 1.5, 0.9), an, None, None, "A1"
+                return a, self.lcam(self.P2(18.3, 10.3), 98.0, 8.5, 38.0, 1.5, 0.9), an, None, None, "A1"
             return a, self.lcam(self.js - self.P2(0, 0) + self.P2(-0.45, 0.2), 115.0, 6.0 - 0.4 * ramp(ta, 754.0, 763.0), 38.0, 1.25, 0.75), an, None, None, "A2"    # A2: das Gebet im Profil, vom Mond beschienen; dahinter die drei Schlafenden, Oelbaeume, Mauer
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
-        if a > 0: return a, self.lcam(self.P2(15.6, 6.3), 206.0, 8.0, 38.0, 1.5, 0.9), an, None, None, "A1"                  # B: er weckt sie
+        if a > 0: return a, self.lcam(self.P2(18.3, 10.3), 98.0, 8.5, 38.0, 1.5, 0.9), an, None, None, "A1"                  # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
         if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
@@ -821,7 +863,7 @@ class Szene:
         else:
             Pb = [(jx, jy, jz)]; Vb = [1.0 + 0.25 * ramp(ta, 830.0, 831.0)]
             for i, (art_, x, y, z, a, st_, v) in enumerate(self.junger_stand(ta)):
-                Pb.append((x, y, z)); Vb.append((0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (1.0 - 0.25 * st_ if art_ == "nick" else 1.0))
+                Pb.append((x, y, z)); Vb.append((0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (1.0 - 0.25 * st_ if art_ == "schlaf" else 1.0))
             Pb = np.array(Pb); g_, dd = gr(Pb); Pb[:, 2] += 2.25 + g_ * 0.5 + 4.2; gb = g_ * np.array(Vb); w11 = ease(ramp(ta, 830.6, 835.4))
             if w11 > 0:                                                                                           # Schluss: die Marke des Einen wird zur Marke, mit der k11 beginnt (Ort, Groesse, Leuchten)
                 g11 = float(np.clip(np.linalg.norm(eye - self.j11) / 190.0, 0.55, 7.5)) * 0.42; q = Pb[0] + (self.j11 - Pb[0]) * w11; gq = gb[0] + (1.15 * g11 - gb[0]) * w11

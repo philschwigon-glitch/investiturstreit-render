@@ -99,7 +99,7 @@ def _arbeiter(art, k=0):
     drueckt mit beiden Haenden nieder), 'hoch' (steht, stemmt mit beiden Armen), 'los' (kniet, wirft das Los), 'steh'."""
     S = lambda **kw: KG.soldat_figur(speer=False, schild=False, **kw)
     if art == "hammer":
-        hz = (0.50, 0.78, 1.08)[k]; g = S(kneel=True, lean=0.30 - 0.06 * k, nod=0.35, reach=((0.52, 0.10, 0.40), (0.42 - 0.10 * k, -0.20, hz)))
+        hz = float(np.interp(k, [0, 1, 2], [0.50, 0.78, 1.08])); g = S(kneel=True, lean=0.30 - 0.06 * k, nod=0.35, reach=((0.52, 0.10, 0.40), (0.42 - 0.10 * k, -0.20, hz)))
         h = np.asarray(g.hands[1], float); a = 0.55 * k; d = np.array([math.cos(a), 0.0, -math.sin(a)]); u = np.array([math.sin(a), 0.0, math.cos(a)])
         innen.limb(g, tuple(h - u * 0.05), tuple(h + u * 0.24), 0.016, 0.016, (0.40, 0.29, 0.18), 8); p = h + u * 0.24; innen.limb(g, tuple(p - d * 0.07), tuple(p + d * 0.07), 0.034, 0.034, (0.30, 0.30, 0.33), 8); return g
     if art == "halt": return S(kneel=True, lean=0.42, nod=0.35, reach=((0.50, 0.14, 0.42), (0.50, -0.14, 0.42)))
@@ -109,10 +109,17 @@ def _arbeiter(art, k=0):
 
 GEHER = [lambda ph, i=i, h=h: KG.pilger_figur(i, h=h, walk=ph) for i, h in enumerate((1.70, 1.66, 1.74, 1.68, 1.72, 1.64))] + \
         [lambda ph, i=i: KG.pilger_figur(i, h=1.66, frau=True, walk=ph) for i in (2, 4, 0, 5)] + [lambda ph: KG.pilger_figur(1, kind=True, walk=ph)]
-def _steher(i, art):
-    """Stehende Figur des Typs i (wie GEHER): 'ruhe', 'auf' (blickt zum Himmel), 'schirm' (Hand ueber den Augen), 'zeigt', 'haende' (vor der Brust), 'klage' (Hand am Kopf)."""
-    kw = dict(ruhe=dict(nod=0.0), auf=dict(nod=-0.42), schirm=dict(nod=-0.34, arms=((0.1, 0.2), (1.75, 2.25))), zeigt=dict(nod=-0.12, arms=((0.05, 0.1), (1.25, 0.25))),
-              haende=dict(nod=0.12, arms=((0.75, 1.9), (0.75, 1.9))), klage=dict(nod=0.28, arms=((1.9, 2.5), (0.3, 0.6))))[art]
+_ARME = ((0.08, 0.15), (0.08, 0.15))                                 # haengende Arme (Vorgabe von innen.figur)
+_POSEN = dict(ruhe=dict(nod=0.0), auf=dict(nod=-0.42), schirm=dict(nod=-0.34, arms=((0.1, 0.2), (1.75, 2.25))), zeigt=dict(nod=-0.12, arms=((0.05, 0.1), (1.25, 0.25))),
+              haende=dict(nod=0.12, arms=((0.75, 1.9), (0.75, 1.9))), klage=dict(nod=0.28, arms=((1.9, 2.5), (0.3, 0.6))))
+def _pose_mix(a, b, u):
+    """Zwischenhaltung zweier Posen (nod, turn, arms) – 6. Runde: Haltungswechsel stufenlos statt als Sprung."""
+    A, B = a.get("arms", _ARME), b.get("arms", _ARME); k = dict(a); k.update(nod=a.get("nod", 0.0) + (b.get("nod", 0.0) - a.get("nod", 0.0)) * u, turn=a.get("turn", 0.0) + (b.get("turn", 0.0) - a.get("turn", 0.0)) * u)
+    k["arms"] = tuple((x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u) for x, y in zip(A, B)); return k
+def _steher(i, art, art2=None, u=0.0):
+    """Stehende Figur des Typs i (wie GEHER): 'ruhe', 'auf' (blickt zum Himmel), 'schirm' (Hand ueber den Augen), 'zeigt', 'haende' (vor der Brust), 'klage' (Hand am Kopf).
+    art2, u: Zwischenhaltung auf dem Weg von art nach art2 (u 0..1)."""
+    kw = dict(_POSEN[art]) if (art2 is None or u <= 0) else _pose_mix(_POSEN[art], _POSEN[art2], u)
     if i < 6: return KG.pilger_figur(i, h=(1.70, 1.66, 1.74, 1.68, 1.72, 1.64)[i], **kw)
     if i < 10: return KG.pilger_figur((2, 4, 0, 5)[i - 6], h=1.66, frau=True, **kw)
     return KG.pilger_figur(1, kind=True, **kw)
@@ -178,7 +185,7 @@ class Szene:
         self.sold = np.array(P, float)                                                                               # Stand am Schluss (Nr. 1 = Centurio)
         self.s_arb = {4: ((1.55, -2.0), math.pi), 5: ((-1.55, -2.0), 0.0), 6: ((-0.8, -0.95), 0.0)}                    # beim Nageln (Ort, Blick im Rahmen)
         self.s_hub = {4: (1.0, -1.25), 5: (-1.0, -1.25), 6: (-0.8, -0.95)}                                           # beim Aufrichten
-        M = R.mesh; self.m_wache = M(KG.soldat_figur(fern=True)); self.m_steh = M(_arbeiter("steh")); self.m_hammer = [M(_arbeiter("hammer", k)) for k in range(3)]
+        M = R.mesh; self.m_wache = M(KG.soldat_figur(fern=True)); self.m_steh = M(_arbeiter("steh")); self.m_hammer = [M(_arbeiter("hammer", k)) for k in np.linspace(0, 2, 17)]      # 6. Runde: 17 statt 3 Stufen
         self.m_halt = M(_arbeiter("halt")); self.m_hoch = M(_arbeiter("hoch")); self.m_los = [M(_arbeiter("los", k)) for k in range(2)]; self.m_cent = M(centurio(-0.34)); self.m_wache_nah = M(KG.soldat_figur())
         self.p_s = KG.Punkte(self.W, 13, figur=True)
 
@@ -191,7 +198,7 @@ class Szene:
         (ax, ay), aw = self.s_arb[k]; hx, hy = self.s_hub[k]; t0, t1 = T_HOCH[1]
         if ta < T_NAGEL: return (*T.P(ax, ay), self.zb, aw + FELS_A, self.m_steh)
         if ta < t0 - 0.1:
-            if k == 4: u = ((ta - T_NAGEL) / 0.9) % 1.0; m = self.m_hammer[1 if u < 0.30 else 2 if u < 0.62 else 0 if u < 0.76 else 1]
+            if k == 4: u = ((ta - T_NAGEL) / 0.9) % 1.0; m = self.m_hammer[int(round(8 * float(np.interp(u, [0.0, 0.42, 0.58, 0.68, 0.78, 1.0], [1.0, 2.0, 2.0, 0.0, 0.0, 1.0]))))]
             else: m = self.m_halt
             return (*T.P(ax, ay), self.zb, aw + FELS_A, m)
         if ta < t1 + 0.5:
@@ -205,6 +212,14 @@ class Szene:
         def netz(i, art):
             if (i, art) not in self.m_art: self.m_art[(i, art)] = R.mesh(_steher(i, art))
             return self.m_art[(i, art)]
+        NW = 10                                                                                                      # Zwischenstufen eines Haltungswechsels (0,8 s = 24 Bilder)
+        def netz2(i, art, art2, u):
+            k = int(round(float(np.clip(u, 0, 1)) * NW))
+            if k <= 0 or art == art2: return netz(i, art)
+            if k >= NW: return netz(i, art2)
+            if (i, art, art2, k) not in self.m_art: self.m_art[(i, art, art2, k)] = R.mesh(_steher(i, art, art2, k / NW))
+            return self.m_art[(i, art, art2, k)]
+        self.netz2 = netz2; self.NW = NW
         self.netz = netz; self.zu = []                                                                               # Zuschauer: (x, y, z, Blick, Typ, Art, Gruppe-Mitte)
         for (cx, cy, n) in ((13.0, 22.0, 4), (23.0, 13.0, 4), (-13.5, -19.0, 3), (28.0, 27.0, 3)):
             for j in range(n):
@@ -254,10 +269,17 @@ class Szene:
         for k, (a, b) in enumerate(((4.6, 0.0), (4.2, 1.25), (4.9, -1.2), (3.6, 2.5), (3.9, -2.5), (3.0, 0.7), (2.9, -1.0))):
             x, y = q0 + d * a + nrm * b; self.sp_ziel.append((x, y, float(G.h(x, y))))
         self.sp_ziel = np.array(self.sp_ziel); self.sp_c = pal[[1, 3, 5, 0, 2, 4, 1]]; self.sp_m = (*(q0 + d * 4.0), float(G.h(*(q0 + d * 4.0)))); self.sp_typ = (1, 3, 5, 0, 2, 4, 6)
-        self.m_sp = [R.mesh(KG.pilger_figur(1, h=1.66, arms=((0.05, 0.1), (1.25, 0.25)), turn=0.0, nod=-0.12)),         # zeigt hinueber
-                     R.mesh(KG.pilger_figur(3, turn=-0.25, nod=-0.10)), R.mesh(KG.pilger_figur(5, h=1.64, arms=((0.9, 1.5), (0.1, 0.1)), nod=-0.15)),     # Hand am Mund (ruft)
-                     R.mesh(KG.pilger_figur(0, h=1.70, turn=0.35, nod=-0.05)), R.mesh(KG.pilger_figur(2, h=1.74, arms=((0.2, 0.3), (1.0, 1.9)), turn=-0.1, nod=-0.2)),  # schuettelt die Faust
-                     R.mesh(KG.pilger_figur(4, h=1.72, turn=0.5)), R.mesh(KG.pilger_figur(2, h=1.66, frau=True, turn=-0.5, nod=0.05))]
+        self.sp_pose = [dict(arms=((0.05, 0.1), (1.25, 0.25)), turn=0.0, nod=-0.12), dict(turn=-0.25, nod=-0.10), dict(arms=((0.9, 1.5), (0.1, 0.1)), nod=-0.15), dict(turn=0.35, nod=-0.05),   # zeigt · steht · ruft · steht
+                        dict(arms=((0.2, 0.3), (1.0, 1.9)), turn=-0.1, nod=-0.2), dict(turn=0.5), dict(turn=-0.5, nod=0.05)]                                                             # Faust · steht · Frau
+        self._sp_cache = {}; self.m_sp = [self.sp_netz(k, 0.0) for k in range(7)]
+
+    def sp_netz(self, k, u):
+        """Spoetter k: u = 0 seine Spotthaltung, u = 1 blickt zum Himmel auf / Hand ueber den Augen (Finsternis); dazwischen stufenlos."""
+        q = int(round(float(np.clip(u, 0, 1)) * self.NW))
+        if (k, q) not in self._sp_cache:
+            kw = _pose_mix(self.sp_pose[k], _POSEN[("auf", "schirm")[k % 2]], q / self.NW) if q else self.sp_pose[k]
+            self._sp_cache[(k, q)] = self.R.mesh(KG.pilger_figur(2, h=1.66, frau=True, **kw) if k == 6 else KG.pilger_figur((1, 3, 5, 0, 2, 4)[k], h=(1.66, 1.68, 1.64, 1.70, 1.74, 1.72)[k], **kw))
+        return self._sp_cache[(k, q)]
 
     def wz(self, x, y): return float(np.atleast_1d(stadt.weg_z(self.G, np.atleast_1d(float(x)), np.atleast_1d(float(y))))[0])
 
@@ -294,16 +316,19 @@ class Szene:
         if ta >= T_LIEGT[1]: R.draw(self.m_kleid, M=P(*self.T.P(0.0, -3.55), self.zb, 0.4))
         if soldaten:
             for k in range(13):
-                x, y, z, w, m = self.soldat(k, ta); R.draw(cent if (k == 1 and cent is not None) else self.m_wache_nah if (lupe and m is self.m_wache) else m, M=P(x, y, z, w))
+                x, y, z, w, m = self.soldat(k, ta)
+                if m is self.m_wache and dunkel > 0: w += 0.60 * dunkel * math.sin(0.85 * (ta - T_DUNKEL) + 1.9 * k)                 # 6. Runde: die Wachen sehen sich um
+                R.draw(cent if (k == 1 and cent is not None) else self.m_wache_nah if (lupe and m is self.m_wache) else m, M=P(x, y, z, w))
         if zuschauer:
             for j, (x, y, z, w, typ, art, mitte) in enumerate(self.zu):
                 e = ease(ramp(ta, T_DUNKEL + 0.6 + 0.13 * j, T_DUNKEL + 2.6 + 0.13 * j)) if j < self.n_zu - 3 else 0.0
                 if e > 0: x = x + (mitte[0] - x) * 0.4 * e; y = y + (mitte[1] - y) * 0.4 * e                         # sie ruecken zusammen
-                R.draw(self.netz(typ, art if dunkel < 0.5 or j >= self.n_zu - 3 else ("auf", "schirm")[j % 2]), M=P(x, y, z, w))
+                ep = ease(ramp(ta, T_DUNKEL + 0.4 + 0.17 * j, T_DUNKEL + 1.2 + 0.17 * j)) * (1.0 - ease(ramp(ta, T_HELL + 5.0 + 0.15 * j, T_HELL + 6.0 + 0.15 * j))) if j < self.n_zu - 3 else 0.0
+                R.draw(self.netz2(typ, art, ("auf", "schirm")[j % 2], ep), M=P(x, y, z, w))                                 # 6. Runde: einer nach dem andern, stufenlos
             if ta >= 1273.2: self.simon(ta)
         for k, (x, y, z, w, geht, st) in enumerate(self.spoetter(ta)):
             if geht: self.geher[self.sp_typ[k]].draw(x, y, z, w, st)
-            else: R.draw(self.m_sp[k] if dunkel < 0.5 else self.netz(self.sp_typ[k], ("auf", "schirm")[k % 2]), M=P(x, y, z, w))
+            else: R.draw(self.sp_netz(k, ease(ramp(ta, T_DUNKEL + 0.3 + 0.2 * k, T_DUNKEL + 1.1 + 0.2 * k)) * (1.0 - ease(ramp(ta, T_HELL + 5.0 + 0.2 * k, T_HELL + 6.0 + 0.2 * k)))), M=P(x, y, z, w))
         for k in range(5): R.draw(self.m_fr[k], M=P(self.fr[k][0], self.fr[k][1], self.fr[k][2], self.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[k]))
         if leute > 0.01 and fern: self.strasse(ta, leute, dunkel)
         hell(dk)
@@ -326,7 +351,9 @@ class Szene:
                 if gs <= 0.02: continue
                 q = self.weg_xy(sm); q2 = self.weg_xy(min(sm + 1.0, Lp)); q1 = self.weg_xy(max(sm - 1.0, 0.0)); w = math.atan2(q2[1] - q1[1], q2[0] - q1[0]); x = q[0] - math.sin(w) * lat * eng; y = q[1] + math.cos(w) * lat * eng
                 z = self.wz(x, y); wr = w if ri > 0 else w + math.pi
-                if steht and T_DUNKEL < ta < g["tw"] + 2.0: R.draw(self.netz(typ, art), M=innen.place(x, y, z, wr + 0.5 * math.sin(typ * 1.9 + da * 3.0), gs))
+                if steht and T_DUNKEL < ta < g["tw"] + 2.0:
+                    eu = ease(ramp(ta, g["tr"] + 0.6, g["tr"] + 1.5)) * (1.0 - ease(ramp(ta, g["tw"] + 1.0, g["tw"] + 2.0)))               # 6. Runde: stufenlos aufblicken
+                    R.draw(self.netz2(typ, "ruhe", art, eu), M=innen.place(x, y, z, wr + 0.5 * eu * math.sin(typ * 1.9 + da * 3.0), gs))
                 else: gh = self.geher[typ]; R.draw(gh.ms if steht else gh.m[int(((s + da * 1.3 + typ * 0.37) / gh.schritt) % 1.0 * gh.n) % gh.n], M=innen.place(x, y, z, wr, gs))
 
     def _titulus(self):

@@ -94,7 +94,7 @@ class Akteur:
 
 
 def q05(v): return round(float(v) / 0.025) * 0.025
-def q10(u): return round(float(u) * 20) / 20.0
+def q10(u): return round(float(u) * 40) / 40.0                                            # Runde 6: doppelt so fein (40 Stufen)
 
 
 class Szene:
@@ -121,7 +121,7 @@ class Szene:
             return f
         self.w1 = Akteur(self, wache, (6.9, 11.4), [(958.9, 961.4, [(6.9, 11.4), (7.0, 9.4), (7.15, 8.2)]), (965.6, 975.0, [(7.15, 8.2), (5.8, 8.9), (-7.8, 8.9)])], schritt=1.3, ang0=-PI / 2)
         self.w2 = Akteur(self, wache, (5.1, 11.4), [(958.4, 960.9, [(5.1, 11.4), (5.0, 9.4), (4.85, 8.2)]), (965.6, 975.0, [(4.85, 8.2), (3.2, 8.6), (-10.2, 8.6)])], schritt=1.3, ang0=-PI / 2)
-        self.hahn_p = (11.5, 6.92, K.zk + 9.0); self.m_hahn = [R.mesh(hahn(i / 5.0)) for i in range(6)]
+        self.hahn_p = (11.5, 6.92, K.zk + 9.0); self.m_hahn = [R.mesh(hahn(i / 20.0)) for i in range(21)]
         self.p_b = KG.Punkte(Wt, 2); self._hk = {}
         self._kamera()
 
@@ -180,10 +180,18 @@ class Szene:
             key = tuple(sorted(kw.items())); r = self._hk.get(key)
             if r is None: hd = np.asarray(A.fn(**kw).head, float); r = self._hk[key] = ((float(hd[0]) + 0.115, 0.065, float(hd[2]) - 0.01), (float(hd[0]) + 0.115, -0.065, float(hd[2]) - 0.01))
             return A.netz(reach=r, **kw)
-        if u < 0.25: m = A.netz(lean=0.22, nod=0.30, arms=((0.6, 1.6), (0.6, 1.6)))
-        elif u < 0.5: m = A.netz(kniend="einbein", lean=0.20, nod=0.35, arms=((0.9, 2.1), (0.9, 2.1)))
-        elif u < 0.75: m = weint(kniend=True, lean=0.20, nod=0.40)
-        else: m = weint(kniend="fersen", lean=q05(0.34 + wg), nod=0.50)
+        if u >= 1.0: m = weint(kniend="fersen", lean=q05(0.34 + wg), nod=0.50)
+        else:                                                                                        # Runde 6: stufenlos – das Netz des Stehenden geht Punkt fuer Punkt in das des Knienden ueber (gleicher Aufbau)
+            i = int(round(ease(u) * 32)); m = self._hk.get(("morph", i))
+            if m is None:
+                if "d0" not in self._hk:
+                    weint(kniend="fersen", lean=0.34, nod=0.50); r = self._hk[tuple(sorted(dict(kniend="fersen", lean=0.34, nod=0.50).items()))]
+                    self._hk["d0"] = A.fn(lean=0.10, nod=0.12, arms=((0.3, 0.9), (0.3, 0.9))).data(); self._hk["d1"] = A.fn(reach=r, kniend="fersen", lean=0.34, nod=0.50).data()
+                d0, d1 = self._hk["d0"], self._hk["d1"]
+                if d0.shape != d1.shape: m = A.netz(lean=0.10, nod=0.12, arms=((0.3, 0.9), (0.3, 0.9))) if i < 16 else weint(kniend="fersen", lean=0.34, nod=0.50)
+                else:
+                    w = i / 32.0; d = d0 * (1 - w) + d1 * w; n = d[:, 3:6]; d[:, 3:6] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); m = self.R.mesh(d.astype(np.float32))
+                self._hk[("morph", i)] = m
         return (m, x, y, 0.0, a_)
 
     def _steh(self, A, ta, ziel, t_dreh, kw):
@@ -238,7 +246,7 @@ class Szene:
                 m, x, y, z, ang = e; p = self.w(x, y, z); R.draw(m, M=innen.place(p[0], p[1], p[2], ang + st))
         uk = ease(ramp(ta, T_HAHN[0], T_HAHN[0] + 0.3)) * (1 - ease(ramp(ta, T_HAHN[1] - 0.3, T_HAHN[1]))); hp = self.Rk.P(*self.hahn_p[:2])
         if ta < 934.0: hell(1.0); return                                                           # der Hahn kommt, solange das Dach nicht im Bild ist
-        hell(2.2 * faktor); R.draw(self.m_hahn[int(round(uk * 5))], M=innen.place(float(hp[0]), float(hp[1]), self.hahn_p[2], st - PI / 2 - 0.35)); hell(1.0)
+        hell(2.2 * faktor); R.draw(self.m_hahn[int(round(uk * 20))], M=innen.place(float(hp[0]), float(hp[1]), self.hahn_p[2], st - PI / 2 - 0.35)); hell(1.0)
 
     def petrus_ort(self, ta, hoch=0.0):
         x, y = self.petrus.lage(ta)[:2]; return self.w(x, y, hoch)
