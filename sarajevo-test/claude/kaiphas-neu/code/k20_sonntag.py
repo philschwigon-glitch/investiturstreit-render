@@ -363,7 +363,7 @@ class Szene:
                 if ta <= L[-1][0]: return KG.fahrt(L, ta)
             return KG.fahrt(self.abschn[-1], ta)
         if ta <= 1551.2: return KG.fahrt(self.keys2, ta)
-        a = np.array(self.kL2, float); b = np.array(K_20_21, float); b[4] = a[4] + _wickel(math.radians(b[4] - a[4])) * 180 / PI; u = (ta - 1551.2) / (A1 - 1551.2); u = min(1.0, u * u * (2.0 - u))
+        a = np.array(self.kL2, float); b = np.array(K_20_21, float); b[4] = a[4] + _wickel(math.radians(b[4] - a[4])) * 180 / PI; u = (ta - 1551.2) / (A1 - 1551.2); u = min(1.0, max(0.0, u)); u = u * u * (3.0 - 2.0 * u)
         v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u); return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
 
     # -------------------------------------------------------------------------------------------- Tempelhof

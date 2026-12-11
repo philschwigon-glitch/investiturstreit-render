@@ -116,7 +116,22 @@ class Szene:
         try: self.W = Wt = KG.Welt()
         finally: stadt.gethsemane = orig
         self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G; self.n_bau = merk["n"]
-        g = Geo(); stadt.ophel(g, G); self.m_ophel = R.mesh(g)                                                          # der Ophel kommt in m_bau NACH dem Hain: eigenes Netz
+        g = Geo(); stadt.ophel(g, G); self.m_ophel = R.mesh(g)
+        g = Geo(); orig(g, G); self.m_orig = R.mesh(g); self._schm = None                                              # der Hain des Stadtmodells: am Anfang und am Ende (wie k09/k11), dazwischen weich ueberblendet
+        # Anschluss an k09 (dessen Schlussbild): erleuchtete Fenster des Obergemachs, blaue Marke am Ende ihres Wegs, Tafel – klingen hier aus
+        cx, cy = stadt.COENACULUM; zc = float(G.h(cx, cy)); ZO = zc + 4.55; g = Geo(); Rh = stadt.Rahmen(stadt.COENACULUM, -0.1); lit = (1.0, 0.72, 0.36)
+        for x in (-5.0, -1.7, 1.7, 5.0):
+            Rh.kiste(g, x - 0.55, -6.12, zc + 5.6, x + 0.55, -5.9, zc + 7.3, lit, 3.2); Rh.kiste(g, x - 0.55, 5.9, zc + 5.6, x + 0.55, 6.12, zc + 7.3, lit, 3.2)
+        for y in (-3.0, 0.0, 3.0):
+            Rh.kiste(g, 7.9, y - 0.55, zc + 5.6, 8.12, y + 0.55, zc + 7.3, lit, 3.2); Rh.kiste(g, -8.12, y - 0.55, zc + 5.6, -7.9, y + 0.55, zc + 7.3, lit, 3.2)
+        self.m_fen9 = R.mesh(g)
+        L9 = [(*Rh.P(-6.7, 6.35), ZO + 1.0), (*Rh.P(-6.7, 6.7), ZO + 1.0), (*Rh.P(-5.0, 6.7), ZO + 1.0), (*Rh.P(6.2, 6.7), ZO - 3.0), (*Rh.P(8.5, 6.9), ZO - 3.0)]
+        for (dx, dy) in ((11, 14), (14, 30), (12, 52), (18, 80)): q = Rh.P(dx, dy); L9.append((*q, float(G.h(*q)) + 1.6))
+        jw9, _u9 = KG.weg(L9, 0.5); self.l_jw9 = R.lines(jw9); self.q9 = np.array(jw9[-1], float); self.p_b9 = KG.Punkte(Wt, 2)
+        # Anschluss an k11 (dessen Anfangsbild): Fackelring RING0, blaue Marke bei JW0, Flackern wie dort
+        import k11_verhoer as K11
+        self.r11 = np.array(K11.RING0, float); j0 = K11.JW0; self.j11 = np.array([j0[0], j0[1], float(G.h(*j0)) + 1.6]); rr = np.random.default_rng(8); rr.uniform(0, 46, 26); rr.normal(0, 0.8, 26); ph = rr.uniform(0, 6.28, 26)
+        ri = np.argsort(-((self.r11[:, 0] - j0[0]) * (375.5 - j0[0]) + (self.r11[:, 1] - j0[1]) * (138.3 - j0[1]))); self.ri11 = ri; self.ph11 = np.zeros(26); self.ph11[ri] = ph; self.F11 = K11.FACKEL                                                          # der Ophel kommt in m_bau NACH dem Hain: eigenes Netz
         self.gh = lambda x, y: float(G.h(x, y))
         self.mdir = KG._richtung(*MOND); self._sd = None                                                               # Schattenkarte des Mondes: siehe mondlicht()
         self.Rg = Rg = Rahmen(stadt.GETHSEMANE, 0.18); self.ga = ga = 0.18; self.B3 = _baeume(); self.B = self.B3[:, :2]; self._lb = {}
@@ -237,6 +252,7 @@ class Szene:
         self.ecken = np.array([(-34, -24), (34, -26), (36, 22), (-30, 26)], float); self.fmauer = np.array([self._bis_mauer(self._u(self.hinten[i]), wf[i]) for i in range(11)])
         self.jm_l = np.array([12.6, 13.4]); self.jm = P2(*self.jm_l); self.jm_w = math.radians(118.0); self.jm_mauer = self._bis_mauer(self.jm_l, self.jm_w)
         self._auge = None; self._warm = 0.0; self._nahlupe = False
+        assert float(np.abs(self.r11[:, :2] - self.S2).max()) < 0.6, "RING0 in k11 passt nicht mehr zu S2"
         self.B3 = np.vstack([self.B3, NEUE_BAEUME]); self.B = self.B3[:, :2]                                         # erst jetzt: Wachen-Plaetze (S1/S2, k11!) sind ohne die neuen Baeume gerechnet
 
     # ------------------------------------------------------------------ der Hain (Runde 5b)
@@ -333,16 +349,29 @@ class Szene:
     def _olive(self, g, i, ux, uy, rad):
         x, y = self.P2(ux, uy); stadt.oliven(g, self.G, np.array([x]), np.array([y]), rad * 1.05, np.random.default_rng(109 + i))
 
-    def _schatten(self):
-        """Schattenkarte des Mondes mit DEM Hain dieser Szene (statt W.schatten: dort wuerfe der Hain des Stadtmodells Schatten); weicher Rand."""
+    def _cs(self, ta):
+        """0..1: Lichtstimmung des Hains (kuehles Mondlicht, weiche Schatten) – an beiden Enden 0 = genau wie k09/k11."""
+        return ease(ramp(ta, 740.0, 746.0)) * (1.0 - ease(ramp(ta, 823.0, 829.0)))
+
+    def _hainmodus(self, ta):
+        """(Anteil eigener Hain, Anteil Hain des Stadtmodells, eigene Schatten?) – Wechsel nur aus grosser Entfernung, in zwei weichen Schritten."""
+        if ta < 737.5: return ramp(ta, 735.5, 737.5), 1.0, False
+        if ta < 832.5: return 1.0, max(1.0 - ramp(ta, 737.5, 739.5), ramp(ta, 830.0, 832.5)), True
+        return 1.0 - ramp(ta, 832.5, 835.2), 1.0, False
+
+    def _schatten(self, ta):
+        """Schattenkarte des Mondes. Mitte der Szene: mit DEM Hain dieser Szene, weicher und etwas schwaecher; Anfang/Ende: genau W.schatten (wie k09/k11)."""
         import inspect
-        R = self.R; S = self.S; key = id(S.m_bau[0])
+        R = self.R; S = self.S; key = id(S.m_bau[0]); c = round(self._cs(ta), 3); eigen = self._hainmodus(ta)[2]; self._schm = (eigen, c)
+        if not eigen:
+            if isinstance(R._svao.get(key), _Teil): del R._svao[key]
+            self.W.schatten(False); return
         if not isinstance(R._svao.get(key), _Teil):
             if not hasattr(R, "sprog"): R.sprog = R.ctx.program(vertex_shader=drei.SH_VS, fragment_shader=drei.SH_FS)
             R._svao[key] = _Teil(R.ctx.vertex_array(R.sprog, [(R._vbo[key], "3f 28x", "p")]), self.n_bau)
         kw = {k: v.default for k, v in inspect.signature(S.schatten).parameters.items() if v.default is not inspect.Parameter.empty}
         netze = [m for m in (S.m_gel, S.m_bau, S.m_haus, S.m_baum, getattr(S, "m_sold", None), self.m_ophel, self.m_hain, self.m_oliven) if m is not None]
-        R.sonne(netze, kw.get("center", (-150, -250, 30)), kw.get("radius", 1500.0), kw.get("size", 8192), 2.4, 0.8)
+        R.sonne(netze, kw.get("center", (-150, -250, 30)), kw.get("radius", 1500.0), kw.get("size", 8192), kw.get("soft", 1.0) + (2.4 - kw.get("soft", 1.0)) * c, 1.0 - 0.2 * c)
         self.W._sch = dict(volk=False, dir=np.array(R.env["sunDir"], float))
 
     # ------------------------------------------------------------------ Gelaende, Hindernisse
@@ -565,7 +594,7 @@ class Szene:
         P, A, V, Gt, St, d = self.fackeln(ta)
         for n, i in enumerate((0, 9, 16, 21)):
             if V[i] < 0.5 or i % 3 == 2: continue
-            M = innen.place(P[i, 0], P[i, 1], P[i, 2], A[i]); q = (M @ np.array([*FLAMME, 1.0]))[:3]
+            M = innen.place(P[i, 0], P[i, 1], P[i, 2], A[i]); q = (M @ np.array([*FLAMME, 1.0]))[:3]; q = q + (self.r11[self.ri11[i]] - q) * ease(ramp(ta, 830.6, 835.4))   # Schluss: Lichter dorthin, wo k11 sie hat
             R.lights.append(innen.oellicht(q, ta, 1.25, 15.0, (1.0, 0.56, 0.24), nr=n))
 
     def mondlicht(self, ta, f):
@@ -582,12 +611,12 @@ class Szene:
             E = {k_: (tuple(x + (y - x) * b for x, y in zip(A[k_], B[k_])) if isinstance(A[k_], tuple) else A[k_] + (B[k_] - A[k_]) * b) for k_ in A}
             maz = 108.0 + (MOND[0] - 108.0) * m; E["sunDir"] = KG._richtung(maz, 9.0 + (MOND[1] - 9.0) * m)
             hm = dict(sonne=hA["sonne"], mond=(maz, 5.9 + (MOND[1] - 5.9) * m), nacht=hA["nacht"] + (hm["nacht"] - hA["nacht"]) * b); B = E
-        c = ease(ramp(ta, 739.5, 746.0)) * (1.0 - ease(ramp(ta, 829.5, 835.2)))                                         # im Hain: kuehles, blaues Mondlicht (am Anfang/Ende wie k09/k11)
+        c = self._cs(ta)                                                                                                # im Hain: kuehles, blaues Mondlicht (am Anfang/Ende wie k09/k11)
         if c > 0:
             B = dict(B)
             for k_, tn in (("sunCol", (1.03, 1.10, 1.30)), ("skyCol", (1.0, 1.10, 1.34)), ("gndCol", (0.98, 1.08, 1.28))): B[k_] = tuple(v * (1.0 + (t_ - 1.0) * c) for v, t_ in zip(B[k_], tn))
         R.env = B; R.himmel = hm; d = np.array(B["sunDir"], float); d /= np.linalg.norm(d)
-        if self._sd is None or float(d @ self._sd) < 0.99999: self._schatten(); self._sd = d
+        if self._sd is None or float(d @ self._sd) < 0.99999 or self._schm != (self._hainmodus(ta)[2], round(c, 3)): self._schatten(ta); self._sd = d
         return b, 1.0 + (0.72 - 1.0) * b
 
     def welt(self, cam, ta, f=1.0, lupe=None):
@@ -600,7 +629,15 @@ class Szene:
         R.begin(cam, fog=0.00016); R._sun = s3; KG.himmel(R, cam)
         nt = 0.7102 + (NACHT - 0.7102) * b; dunkel = 1.0 - 0.92 * nt
         if lupe is None:
-            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); R.draw(self.m_ophel, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(self.m_hain); R.draw(self.m_oliven); R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
+            R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); R.draw(self.m_ophel, emis=dunkel); ae, ao, _e = self._hainmodus(ta)
+            def _o(al): R.stein = 1.0; Wt.hell(bau); R.draw(self.m_orig, emis=dunkel, alpha=al); Wt.hell(1.0); R.stein = 0.0
+            def _m(al): R.stein = 0.0; Wt.hell(1.0); R.draw(self.m_hain, alpha=al); R.draw(self.m_oliven, alpha=al)
+            if ao >= 0.999: _o(1.0)
+            elif ae >= 0.999: _m(1.0)
+            Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum)
+            if ao >= 0.999 and ae > 0.004: _m(ae)
+            elif ae >= 0.999 and ao > 0.004 and ao < 0.999: _o(ao)
+            R.stein = 0.0; Wt.hell(1.0); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
         else:
             R.draw(S.m_gel); R.stein = 1.0; Wt.hell(0.72); R.draw(S.m_bau, emis=dunkel, count=self.n_bau); Wt.hell(1.0); R.stein = 0.0; R.draw(self.m_hain); R.draw(S.m_haus); R.draw(S.m_licht, emis=NACHT); R.draw(self.lupenbaeume(lupe, cam))
         return Wt.hell
@@ -680,9 +717,14 @@ class Szene:
         if Lp is not None: L = self.lupenbild(Lp, ta)
         hell = self.welt(cam, ta, HELL)
         dj = float(np.linalg.norm(np.asarray(cam.eye, float)[:2] - self.jw)); nah = dj < 330 and cam.dist < 400
-        if nah and ta > 742.6: self._warm = ramp(ta, 794.0, 797.5) * (1 - ramp(dj, 120, 260)); self.figuren(ta, hell, 2.15); self._warm = 0.0
+        if nah and ta > 742.6: self._warm = ramp(ta, 794.0, 797.5) * (1 - ramp(dj, 120, 260)); self.figuren(ta, hell, 1.7 + 0.45 * self._cs(ta)); self._warm = 0.0
         hell(1.0); self.lichter(ta, cam)
         # Linien: Weg vom Haus durch die Stadt, zum Tor hinaus, durchs Tal in den Hain · Heimweg nach Bethanien · Gebet · Fluchtweg
+        if ta < 726.6:                                                                                           # Schlussbild von k09 klingt aus: Fenster, blaue Marke mit Wegstueck
+            R.draw(self.m_fen9, emis=(0.75 + 0.25 * R.himmel["nacht"]) * (1.0 - ease(ramp(ta, 723.5, 726.5)))); a9 = 1.0 - ramp(ta, 723.5, 724.4)
+            if a9 > 0:
+                self.p_b9.draw(self.q9[None], np.array([1.5 * max(0.8, cam.dist / 90.0) * a9]), KG.BLAU, emis=0.6)
+                R.line(self.l_jw9, KG.BLAU, 2.4, 0.8 * a9, emis=1.8, to=1.0, frm=0.6, depth="vorn", vor=0.02)
         sg = self.s_gruppe(ta); a = pulse(ta, 723.9, 749.0, 0.5, 1.5)
         R.line(self.l_weg, KG.BLAU, 2.6, 0.75 * a, emis=1.8, to=max(sg, 0.0) / self.s_end, depth="vorn", vor=0.02)
         R.line(self.l_heim, KG.BLAU, 2.2, 0.55 * pulse(ta, 733.1, 738.8, 0.3, 0.6), emis=1.4, to=ease(ramp(ta, 733.1, 735.8)), dash=10.0, depth="vorn", vor=0.02)
@@ -693,6 +735,9 @@ class Szene:
 
         o = Overlay(cam); jx, jy, jz, ja, art, st, ju_ = self.jesus(ta)
         if L is not None: KG.lupe(o, L, (440, 610), 250, o.cam.px(Lp[2]), 1.0, KG.BLAU_T, Lp[3], Lp[4], seite="u", ein=Lp[0])
+        a9 = 1.0 - ramp(ta, 723.6, 724.4)                                                                        # Tafel vom Schluss von k09 blendet aus
+        if a9 > 0:
+            o.plate((560, 836, 1360, 990), 0.86 * a9); o.text((960, 862), "“AND IT WAS NIGHT.”", "Inter-Bold.otf", 50, TEXT, a9, "m", 3.0, shadow=False); o.text((960, 940), "JOHN 13:30", "Inter-Medium.otf", 22, AMBER, a9, "m", 3.0, shadow=False)
         KG.schild(o, self.tor, "CITY GATE", max(pulse(ta, 725.8, 729.3, 0.3, 0.4), pulse(ta, 770.4, 777.6, 0.4, 0.5)), dx=-110, dy=-120, size=26, sub="assumed")
         KG.schild(o, self.tal, "KIDRON VALLEY", pulse(ta, 729.8, 733.4, 0.3, 0.4), dx=110, dy=90, size=26)
         KG.schild(o, self.fl_kamm, "MOUNT OF OLIVES", max(pulse(ta, 733.8, 738.6, 0.3, 0.5), pulse(ta, 783.4, 789.5, 0.4, 0.4)), dx=(-190 if ta < 760 else 80), dy=(70 if ta < 760 else -90), size=26,
@@ -751,7 +796,12 @@ class Szene:
             Pb = [(jx, jy, jz)]; Vb = [1.0 + 0.25 * ramp(ta, 830.0, 831.0)]
             for i, (art_, x, y, z, a, st_, v) in enumerate(self.junger_stand(ta)):
                 Pb.append((x, y, z)); Vb.append((0.55 + 0.45 * ramp(ta, 813.4, 815.0)) * v * (1.0 - 0.25 * st_ if art_ == "nick" else 1.0))
-            Pb = np.array(Pb); g_, dd = gr(Pb); Pb[:, 2] += 2.25 + g_ * 0.5 + 4.2; self.p_bl.draw(Pb, g_ * np.array(Vb), KG.BLAU, emis=0.6)
+            Pb = np.array(Pb); g_, dd = gr(Pb); Pb[:, 2] += 2.25 + g_ * 0.5 + 4.2; gb = g_ * np.array(Vb); w11 = ease(ramp(ta, 830.6, 835.4))
+            if w11 > 0:                                                                                           # Schluss: die Marke des Einen wird zur Marke, mit der k11 beginnt (Ort, Groesse, Leuchten)
+                g11 = float(np.clip(np.linalg.norm(eye - self.j11) / 190.0, 0.55, 7.5)) * 0.42; q = Pb[0] + (self.j11 - Pb[0]) * w11; gq = gb[0] + (1.15 * g11 - gb[0]) * w11
+                self.R.ctx.depth_func = "1"; self.p_bl.draw(q[None], gq, KG.BLAU, emis=0.8, alpha=0.5 * w11); self.R.ctx.depth_func = "<"; self.p_bl.draw(q[None], gq, KG.BLAU, emis=0.6 + 0.5 * w11)
+                if len(Pb) > 1: self.p_bl.draw(Pb[1:], gb[1:], KG.BLAU, emis=0.6)
+            else: self.p_bl.draw(Pb, gb, KG.BLAU, emis=0.6)
             if ta > 813.4:                                                                                       # kurze Spuren hinter den Fliehenden
                 Sp = []
                 for k in range(1, 7):
@@ -760,7 +810,11 @@ class Szene:
                 if Sp: Sp = np.array(Sp); g_, dd = gr(Sp[:, :3]); Q = Sp[:, :3].copy(); Q[:, 2] += 2.25 + g_ * 0.5 + 4.2; self.p_sp.draw(Q, g_ * Sp[:, 3], KG.BLAU, emis=0.35)
         if ta > 771.0:
             P, A, V, Gt, St, d = self.fackeln(ta); g_, dd = gr(P, 0.0034, 0.0, 3.0); Q = P.copy(); Q[:, 2] += 2.3 + g_ * 0.3
-            self.p_fk.draw(Q, g_ * V * (1.0 + 0.22 * np.sin(ta * 11.0 + self.tph)), FEUER, emis=1.1)
+            gf = g_ * V * (1.0 + 0.22 * np.sin(ta * 11.0 + self.tph)); w11 = ease(ramp(ta, 830.6, 835.4))
+            if w11 > 0:                                                                                           # Schluss: Fackelmarken genau auf den Ring, mit dem k11 beginnt
+                g11 = float(np.clip(np.linalg.norm(eye - self.j11) / 190.0, 0.55, 7.5)) * 0.42; Q = Q + (self.r11 - Q) * w11; gf = gf + (0.50 * g11 * (1.0 + 0.16 * np.sin(ta * 9.0 + self.ph11)) - gf) * w11
+                col = tuple(a_ + (b_ - a_) * w11 for a_, b_ in zip(FEUER, self.F11)); self.R.ctx.depth_func = "1"; self.p_fk.draw(Q, gf, col, emis=0.9, alpha=0.30 * w11); self.R.ctx.depth_func = "<"; self.p_fk.draw(Q, gf, col, emis=1.1 + 0.4 * w11)
+            else: self.p_fk.draw(Q, gf, FEUER, emis=1.1)
         jm = self.jung(ta)
         if jm is not None:
             a = pulse(ta, 822.6, 828.6, 0.3, 0.6); q = np.array([[jm[0], jm[1], jm[2]]]); g_, dd = gr(q); q[:, 2] += 2.25 + g_ * 0.5 + 4.2; self.p_x.draw(q, g_ * 0.6 * a, BLASS, emis=0.7)
