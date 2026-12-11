@@ -7,7 +7,7 @@ Auswahlseite mit Hörproben (je Abschnitt Varianten unter der Stimme). Die gewä
 |---|---|---|---|
 | A Auftakt | 0–85,3 | A1 Duduk über tiefen Streichern | ab 0, aus bis 85,3 |
 | B Vorgeschichte | 85,3–326,3 | B3 Klavier-Ostinato mit Cello | 86–326 |
-| C Opfer im Tempel | 326,3–454,1 | Duduk-Stück von Envato (lädt der Nutzer) | noch offen |
+| C Opfer im Tempel | 326,3–454,1 | „Duduk Atmosphere“ (Envato, vom Nutzer lizenziert, nicht im Repository) | 327–454, ohne Wiederholung |
 | D Tische | 454,1–531,6 | D3 Staccato-Streicher mit Pauken | 454,5–531,6, kurzes Ende |
 | E Abend, Mittwoch | 531,6–668,0 | E3 schleichendes Pizzicato | 537–667,5 (5 s Ruhe davor) |
 | F Abendmahl, Gethsemane | 668,0–835,8 | F1 Duduk über Streicherteppich | 669–803 (aus beim Kuss, 803,4) |
@@ -21,5 +21,6 @@ Auswahlseite mit Hörproben (je Abschnitt Varianten unter der Stimme). Die gewä
 | M Bilanz, Schluss | 1623,7–1776,3 | M3 warmes Streicher-Adagio | 1625–1758; letzter Satz (ab 1759,2) ohne Musik |
 
 Die Stücke sind 45–75 s lang und werden mit 4-s-Überblendung wiederholt (B gut fünfmal, H dreieinhalbmal).
-Pegel: Musik 12–17 dB unter der Stimme (je Abschnitt, gemessen am Mittelwert). Nichts davon ist gehört worden – Urteil des Nutzers abwarten.
+Pegel (2. Entwurf, nach Rückmeldung „allgemein sehr laut“): nach Lautheit gemessen (EBU R128). Stimme −14,1 LUFS; Musik 19–22 LU darunter
+(D 17, L 18, G 25). Der 1. Entwurf lag rechnerisch rund 6–8 dB höher. Nichts davon ist gehört worden – Urteil des Nutzers abwarten.
 Mit Musik muss der Ton neu kodiert werden (nicht mehr `-c copy`).
