@@ -125,22 +125,56 @@ class Szene:
         an = self.aP + PI / 2; ca, sa = math.cos(an), math.sin(an); cp, sp_ = math.cos(self.aP), math.sin(self.aP)
         self.wS = [(PA[0] + (15.0 + 1.5 * (i // 2)) * ca + (0.75 if i % 2 else -0.75) * cp, PA[1] + (15.0 + 1.5 * (i // 2)) * sa + (0.75 if i % 2 else -0.75) * sp_) for i in range(6)]
         self.wZ = [(PA[0] + rr * math.cos(self.aP + w), PA[1] + rr * math.sin(self.aP + w)) for w, rr in ((1.15, 0.95), (2.1, 1.0), (1.57, 2.1), (2.35, 2.15), (0.75, 1.9), (2.9, 1.9))]
-        gasse = tuple((PA[0] + m * ca, PA[1] + m * sa, 2.0) for m in np.arange(4.0, 40.0, 2.5))
-        self.menge = Wt.menge_um((PA[0], PA[1], HOF), r_nah=30.0, r_frei=10.5, blick=PA, n_max=150, frei=gasse, rand=8.0)
-        # Zuhoerer dicht um die Zwoelf (Apg 2–4: 'das Volk lief zusammen'): eigene Figuren im Halbkreis VOR Petrus, 4–10,5 m, alle ihm zugewandt
+        # Zuhoerer dicht um die Zwoelf (Apg 2–4: 'das Volk lief zusammen'): eigene Figuren, 4,3–11 m, ihm zugewandt; vorn dicht (1/m²), nach aussen
+        # duenner bis zur Dichte der Hofmenge (0,3/m²) – kein leerer Ring mehr; hinter den Zwoelf nur wenige. Die Hofmenge selbst: _nahmenge().
         r = np.random.default_rng(2020); Z = []; zwp = [(PA[0], PA[1]), self.pJ] + [(x, y) for (x, y, i) in self.zw] + list(self.wZ)
-        for _ in range(4000):
-            if len(Z) >= 150: break
-            w = self.aP + r.uniform(-2.25, 2.25); rr = 4.3 + 6.2 * r.random() ** 0.75; x = PA[0] + rr * math.cos(w); y = PA[1] + rr * math.sin(w)
+        for _ in range(9000):
+            if len(Z) >= 190: break
+            w = r.uniform(-PI, PI); rr = math.sqrt(r.uniform(4.3 ** 2, 11.0 ** 2)); vorn = abs(w) < 2.25
+            if r.random() > (1.0 - 0.7 * (rr - 4.3) / 6.7 if vorn else (0.3 if rr > 6.5 else 0.0)): continue
+            x = PA[0] + rr * math.cos(self.aP + w); y = PA[1] + rr * math.sin(self.aP + w)
             if any(math.hypot(x - a, y - b) < 0.62 for a, b, *_ in Z) or any(math.hypot(x - a, y - b) < 1.0 for a, b in zwp): continue
-            if abs((x - PA[0]) * cp + (y - PA[1]) * sp_) < 1.9 and (x - PA[0]) * ca + (y - PA[1]) * sa > 0: continue                 # die Gasse der Wache bleibt frei
             Z.append((x, y, math.atan2(PA[1] - y, PA[0] - x) + r.normal(0, 0.18), int(r.integers(0, 14))))
         typ = [KG.pilger_figur(i % 6, h=1.60 + 0.02 * i, frau=(i % 4 == 1), kind=(i == 11), nod=(-0.06, 0.0, 0.05)[i % 3],
                                arms=(((0.05, 0.2), (0.05, 0.2)), ((0.3, 1.1), (0.3, 1.1)), ((0.05, 0.2), (0.9, 1.5)))[i % 3]) for i in range(14)]
-        self.m_typ = [R.mesh(t) for t in typ]; self.zuh = [(self.m_typ[i], innen.place(x, y, HOF, w)) for (x, y, w, i) in Z]     # je Figur ein Zeichenaufruf (spart Speicher)
+        self.m_typ = [R.mesh(t) for t in typ]; self.Z0 = Z; self.gas = (ca, sa, cp, sp_)
         v = np.asarray(Wt.S.volk, float); d = np.hypot(v[:, 0] - PA[0], v[:, 1] - PA[1]); k = np.argsort(d + np.random.default_rng(9).uniform(0, 420, len(v)))[:400]
         self.blauV = np.stack([v[k, 0], v[k, 1], np.full(len(k), HOF + 2.45)], 1)
-        self._innen(); self._grabkammer(); self._kamera(); self._dots = None
+        self._innen(); self._grabkammer(); self._kamera(); self._nahmenge(); self._dots = None
+
+    # -------------------------------------------------------------------------------------------- Hofmenge als Figuren
+    def _sicht(self, cam, x, y, dmax):
+        """Anteil 0..1: im Blickkegel der Kamera (40 Grad um die Blickachse, weiter als jede Bildecke) und naeher als dmax (aussen weich)."""
+        e = np.asarray(cam.eye, float); f = np.asarray(cam.target, float) - e; f /= np.linalg.norm(f); d = np.stack([x - e[0], y - e[1], np.full(len(x), self.W.HOF + 1.0 - e[2])], 1)
+        n = np.linalg.norm(d, axis=1); c = (d @ f) / np.maximum(n, 1e-6); return np.where(c > math.cos(math.radians(40.0)), np.clip((dmax - n) / (0.2 * dmax), 0, 1), 0.0)
+
+    def _nahmenge(self):
+        """5. Runde (Nachbesserung): ueberall, wo die Kamera der Hofmenge nah kommt (Kaiphas 1508–1511 und 1546–1551, Flug hinueber, Prediger
+        1514–1523), stehen statt der Kloetze Figuren – jeder am Ort SEINES Klotzes (W._volkdaten), je Figur ein Zeichenaufruf mit einem von 14
+        Netzen (kein grosses Netz: Speicher). Auswahl: alle, die in einer dieser Einstellungen im Blickkegel und naeher als ~75 m sind; der Rand
+        laeuft zufaellig aus. Die Hofgaenger (bewegte Kloetze) werden im selben Bereich je Bild ausgeblendet (aussen weich)."""
+        Wt = self.W; v = np.asarray(Wt.S.volk, float); PA = self.PA; HOF = Wt.HOF; vd = Wt._volkdaten(); x, y = v[:, 0], v[:, 1]
+        self.t_nah = [(tt, 78.0) for tt in np.arange(1508.4, 1523.4, 0.3)] + [(tt, 84.0) for tt in np.arange(1546.5, 1550.6, 0.3)]
+        a = np.zeros(len(v))
+        for tt, dm in self.t_nah: a = np.maximum(a, self._sicht(self.kamera(float(tt)), x, y, dm))
+        dA = np.hypot(x - PA[0], y - PA[1]); a = np.maximum(a, np.clip((42.0 - dA) / 6.0, 0, 1)); nah = (np.random.default_rng(31).random(len(v)) < a)
+        weg = nah.copy(); nah &= dA > 11.0                                                              # innen stehen die eigenen Zuhoerer (Z0); die Kloetze dort entfallen
+        if not vd: self.menge = Wt.menge_um((PA[0], PA[1], HOF), r_nah=30.0, r_frei=11.0, blick=PA, n_max=150, rand=8.0); self.F = [(x_, y_, w_, i_) for (x_, y_, w_, i_) in self.Z0]; return
+        D, P = vd; w_ = np.zeros(len(v) + 1, bool); w_[:len(v)] = weg | (dA <= 11.0); self.menge = KG._Menge((self.W.R.mesh(D[~w_[P]]), None, (PA[0], PA[1], -50.0)))
+        r = np.random.default_rng(32); idx = np.where(nah)[0]; zu = np.arctan2(PA[1] - y[idx], PA[0] - x[idx]); tm = np.arctan2(-y[idx], -x[idx]) + r.normal(0, 1.0, len(idx))   # fern von Petrus: zum Heiligtum hin, locker
+        u = np.clip((dA[idx] - 20.0) / 14.0, 0, 1) * (r.random(len(idx)) < 0.85); w = np.where(u > 0.5, tm, zu + r.normal(0, 0.3, len(idx)))
+        self.F = list(self.Z0) + [(float(x[i]), float(y[i]), float(w[k]), int(r.integers(0, 14))) for k, i in enumerate(idx)]
+        print("k20: %d Hoffiguren (%d eigene Zuhoerer)" % (len(self.F), len(self.Z0)), flush=True)
+
+    def hof_figuren(self, ta):
+        """Zeichnet die Figuren der Hofmenge. Die Gasse der Wache oeffnet sich erst, wenn sie kommt: wer naeher als 1,7 m an ihrer Linie steht,
+        weicht 5 m vor dem ersten Mann weich zur Seite (bis 1,9 m von der Mitte) und bleibt dort. Wo die Wache vorher wartet (14,5–19,5 m), ist frei."""
+        R = self.R; PA = self.PA; HOF = self.W.HOF; ca, sa, cp, sp_ = self.gas; kopf = 16.5 - 2.05 * (ta - T_FEST[0])
+        for (x, y, w, i) in self.F:
+            al = (x - PA[0]) * ca + (y - PA[1]) * sa; la = (x - PA[0]) * cp + (y - PA[1]) * sp_
+            if 1.2 < al < 19.5 and abs(la) < 1.9:
+                u = 1.0 if al >= 14.5 else ease(float(np.clip((al - kopf + 5.0) / 3.0, 0, 1))); d = (1.9 - abs(la)) * u * (1.0 if la >= 0 else -1.0); x += d * cp; y += d * sp_
+            R.draw(self.m_typ[i], M=innen.place(x, y, HOF, w))
 
     # -------------------------------------------------------------------------------------------- Grab
     def stein_ort(self, offen):
@@ -339,8 +373,6 @@ class Szene:
         if nah > 0.01 and T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2:
             hell(1.35); R.draw(self.pet_hof(ta), M=innen.place(PA[0], PA[1], HOF, self.aP)); hell(1.25); R.draw(self.m_joh, M=innen.place(self.pJ[0], self.pJ[1], HOF, self.aP - 0.25))
             for (x, y, i) in self.zw: R.draw(self.m_jue[i % 3], M=innen.place(x, y, HOF, self.aP + 0.5 * math.sin(i * 2.3)))
-            hell(1.12)
-            for m_, M_ in self.zuh: R.draw(m_, M=M_)
             if ta >= T_FEST[0]:                                                                       # die Tempelwache kommt (Apg 4,1–3: festgenommen werden Petrus und Johannes)
                 hell(1.15)
                 for i in range(6):
