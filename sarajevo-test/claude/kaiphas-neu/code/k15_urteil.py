@@ -161,9 +161,33 @@ def _kranz(j):
 
 BLUT = (0.47, 0.09, 0.08)                                    # dunkelrot (Striemen, Flecken) – kein leuchtendes Rot
 
-def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, flecken=False, **kw):
+def _rumpf_p(j, ps, z, off=0.0, schulter=0.0):
+    """Punkt auf dem Rumpf: ps = Winkel (0 vorn, pi Ruecken, -pi/2 rechte Seite), z = Hoehe ueber der Huefte (m bei 1,75), off = Abstand von der Haut."""
+    s = 1.74 / 1.75; r = float(KG._rumpf_r(z)); sch = schulter * max(-math.sin(ps), 0.0) ** 3 * float(np.clip((z - 0.36) / 0.10, 0, 1))
+    return (j.T @ np.array([(r * 0.66 + off + sch * 0.25) * math.cos(ps) * s, (r + off + sch) * math.sin(ps) * s, z * s, 1.0]))[:3]
+
+def _riss(j):
+    """6. Runde: das Gewand ist an der RECHTEN Schulter eingerissen – Schulter und ein Stueck Ruecken liegen frei (Haut mit dunklen Striemen),
+    der Rand ist ausgefranst, zwei Fetzen haengen herab. Stilisiert, ohne Wunden im Einzelnen."""
+    hs = innen.SKIN; rg = np.random.default_rng(21); k = 15; m = 7; A = np.linspace(-math.pi + 0.30, -0.55, k); P = np.zeros((m, k, 3)); unten = []
+    for i, ps in enumerate(A):
+        zu = float(np.clip(0.345 + 0.022 * math.sin(6.5 * ps) + 0.012 * rg.uniform(-1, 1) - 0.11 * (abs(ps) > 1.9), 0.21, 0.40))                  # hinten tiefer gerissen
+        for q, v in enumerate(np.linspace(0, 1, m)): P[q, i] = _rumpf_p(j, ps, zu + (0.598 - zu) * v, 0.060 - 0.016 * v, 0.088)
+        unten.append(P[0, i])
+    innen.gitter(j, P, tuple(c * 0.97 for c in hs), wrap=False)
+    kl = (0.84, 0.79, 0.68)
+    for a_, b_ in zip(unten, unten[1:]): innen.limb(j, a_, b_, 0.013, 0.013, tuple(c * 0.62 for c in kl), 5)                    # ausgefranster, dunkler Rand
+    for i in (2, 9, 12):                                                                                                       # Fetzen
+        p = np.asarray(unten[i]); innen.limb(j, p, p + (j.T[:3, :3] @ np.array([0.0, -0.012, -0.13 - 0.05 * (i % 2)])), 0.024, 0.006, tuple(c * 0.80 for c in kl), 5)
+    for n in range(6):                                                                                                         # Striemen auf der freien Haut
+        a0 = rg.uniform(-2.75, -1.5); a1 = a0 + rg.uniform(0.5, 0.9); z0 = rg.uniform(0.40, 0.56); z1 = z0 - rg.uniform(0.05, 0.14)
+        pts = [_rumpf_p(j, a0 + (a1 - a0) * u, max(z0 + (z1 - z0) * u, 0.36 if (a0 + (a1 - a0) * u) > -1.9 else 0.27), 0.062 - 0.016 * float(np.clip((z0 + (z1 - z0) * u - 0.3) / 0.3, 0, 1)), 0.088) for u in np.linspace(0, 1, 6)]
+        for a_, b_ in zip(pts, pts[1:]): innen.limb(j, a_, b_, 0.011, 0.011, tuple(c * rg.uniform(0.9, 1.1) for c in BLUT), 5)
+
+def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, flecken=False, riss=False, **kw):
     """Der Gefangene im eigenen Gewand: Haende vorn gebunden (wie k11/k13). mantel: "blau" (eigener), "purpur", None. kranz: Dornenkranz.
-    flecken: dunkle Flecken am Ruecken (nach der Geisselung, Mk 15,20: wieder im eigenen Gewand)."""
+    flecken: dunkle Flecken am Ruecken (nach der Geisselung, Mk 15,20: wieder im eigenen Gewand); flecken=2: gross, auch an Schultern und Seiten.
+    riss: Gewand an der rechten Schulter eingerissen (siehe _riss)."""
     mw = dict(ueberwurf=KG.JESUS_MANTEL if mantel == "blau" else PURPUR if mantel == "purpur" else None)
     if saeule: j = KG.jesus_figur(walk=None, reach=((0.36, 0.07, 1.30), (0.36, -0.07, 1.30)), nod=0.18, **mw); return j
     if not gebunden: j = KG.jesus_figur(walk=walk, **mw, **kw)
@@ -173,21 +197,40 @@ def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, fl
         innen.limb(j, (0.25, 0.0, 0.95), (0.25, 0.0, 0.855), 0.022, 0.022, seil, 8)
     if kranz: _kranz(j)
     if flecken:
-        rg = np.random.default_rng(8); s = 1.74 / 1.75
-        for (y, z, a, b, dr) in ((0.06, 0.45, 0.095, 0.020, 0.5), (-0.07, 0.42, 0.085, 0.018, -0.6), (0.01, 0.33, 0.105, 0.022, 0.45), (-0.05, 0.24, 0.080, 0.018, -0.5), (0.09, 0.27, 0.070, 0.017, 0.7), (-0.11, 0.33, 0.060, 0.016, -0.4), (0.03, 0.17, 0.075, 0.016, 0.3)):
+        rg = np.random.default_rng(8); s = 1.74 / 1.75; gr = 1.0; F = [(0.06, 0.45, 0.095, 0.020, 0.5), (-0.07, 0.42, 0.085, 0.018, -0.6), (0.01, 0.33, 0.105, 0.022, 0.45), (-0.05, 0.24, 0.080, 0.018, -0.5), (0.09, 0.27, 0.070, 0.017, 0.7), (-0.11, 0.33, 0.060, 0.016, -0.4), (0.03, 0.17, 0.075, 0.016, 0.3)]
+        if flecken == 2:                                                                                                        # 6. Runde: deutlich – groesser, dazu Schultern, Seiten und tiefer am Ruecken
+            gr = 1.55; F += [(0.15, 0.50, 0.075, 0.022, 0.2), (0.22, 0.40, 0.070, 0.020, 0.9), (0.26, 0.28, 0.060, 0.018, 0.8), (0.12, 0.10, 0.085, 0.018, -0.4), (-0.06, 0.06, 0.080, 0.018, 0.5), (0.30, 0.47, 0.055, 0.020, 0.4), (-0.20, 0.20, 0.065, 0.017, -0.8), (0.02, -0.04, 0.070, 0.016, 0.3)]
+        for (y, z, a, b, dr) in F:
             r = float(max(KG._rumpf_r(z), 0.19)) + 0.043 + 0.03 * (0.45 - z); ps = math.pi - y / r                                # schraege dunkle Streifen, die durch den Stoff schlagen
-            innen.add(j, Geo().sphere((0, 0, 0), 1.0, tuple(c * rg.uniform(0.75, 0.95) for c in BLUT), 0.0, 12, 8), j.T @ innen.tr(0.70 * r * math.cos(ps) * s, r * math.sin(ps) * s, z * s) @ innen.rz(ps) @ innen.rx(dr) @ innen.sc(0.016, a, b))
+            innen.add(j, Geo().sphere((0, 0, 0), 1.0, tuple(c * rg.uniform(0.75, 0.95) for c in BLUT), 0.0, 12, 8), j.T @ innen.tr(0.70 * r * math.cos(ps) * s, r * math.sin(ps) * s, z * s) @ innen.rz(ps) @ innen.rx(dr) @ innen.sc(0.016, a * (1 + 0.25 * (gr > 1)), b * gr))
+    if riss: _riss(j)
     return j
 
-def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, nod=0.12, lean=0.04):
+# 6. Runde – der Gefangene AUF DEM WEG (k15 ab dem Abnehmen des Purpurmantels, k16 bis zur Entkleidung auf Golgatha). EIN Schalter fuer beide Fassungen:
+#   OHNE_GEWAND = False: eigenes Gewand (Mk 15,20), deutlich blutfleckig, an der rechten Schulter eingerissen (Striemen sichtbar), Dornenkranz, ohne Mantel
+#   OHNE_GEWAND = True : nackter Oberkoerper mit Striemen und Lendentuch wie nach der Geisselung, Dornenkranz
+# (auch von aussen: Umgebungsvariable OHNE_GEWAND=1)
+OHNE_GEWAND = os.environ.get("OHNE_GEWAND", "0") == "1"
+
+def jesus_weg(walk=None, gebunden=True, reach=None, nod=0.14, lean=None, tempo="walk"):
+    if OHNE_GEWAND: return jesus_nackt(walk=walk, striemen=18, kranz=True, nod=nod + 0.06, lean=0.08 if lean is None else lean, reach=reach, gebunden=gebunden and reach is None, tempo=tempo)
+    kw = dict(tempo=tempo)
+    if lean is not None: kw["lean"] = lean
+    if reach is not None: kw["reach"] = reach
+    return jesus(walk, mantel=None, kranz=True, flecken=2, riss=True, gebunden=gebunden and reach is None, nod=nod, **kw)
+
+def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, nod=0.12, lean=0.04, reach=None, gebunden=False, tempo="walk"):
     """Der Gefangene ohne Gewand: nackter Oberkoerper, Lendentuch, barfuss (zur Geisselung wurde entkleidet; Mk 15,20 setzt es voraus).
     saeule: Haende oben am Pfahl (0,66 m vor ihm) festgebunden. striemen = Zahl dunkelroter Streifen auf Ruecken und Schultern.
     mantel: der Purpurmantel der Soldaten ueber beiden Schultern; kranz: Dornenkranz."""
     s = 1.74 / 1.75; hs = innen.SKIN; bart = (0.20, 0.15, 0.11)
     kw = dict(h=1.74, coat=hs, legs=hs, collar=False, hair=(0.19, 0.13, 0.09), style="nacken", shoes=hs, skin=hs, nod=nod, lean=lean)
     if saeule: kw.update(reach=((0.50, 0.07, 1.52), (0.50, -0.07, 1.52)), pole=((0.2, 0.9, -0.6), (0.2, -0.9, -0.6)))
-    elif walk is not None: kw.update(walk=walk, tempo=KG.GANG)
-    else: kw.update(arms=((0.06, 0.25), (0.06, 0.25)))
+    else:
+        if walk is not None: kw.update(walk=walk, tempo=KG.GANG if tempo == "walk" else tempo)
+        if gebunden: reach = ((0.235, 0.050, 0.90), (0.235, -0.050, 0.90))
+        if reach is not None: kw.update(reach=reach)
+        elif walk is None: kw.update(arms=((0.06, 0.25), (0.06, 0.25)))
     g = innen.figur(**kw); T = g.T; Hd = g.Hd; hr = g.hr; E = lambda c, a=16, b=10: Geo().sphere((0, 0, 0), 1.0, c, 0.0, a, b)
     lt = Geo(); lt.revolve(innen._chaikin([(0.196, 0.13), (0.214, 0.10), (0.224, -0.02), (0.232, -0.20), (0.220, -0.27), (0.200, -0.275)], 1), 24, (0.80, 0.76, 0.66)); innen.add(g, lt, innen.tr(0, 0, g.hip_z) @ innen.sc(0.72 * s, s, s))
     innen.limb(g, (0.150 * s, 0.05, g.hip_z + 0.06), (0.160 * s, 0.07, g.hip_z - 0.16), 0.030, 0.022, (0.74, 0.70, 0.60), 8)                    # das verknotete Ende
@@ -203,6 +246,8 @@ def jesus_nackt(walk=None, saeule=False, striemen=0, mantel=False, kranz=False, 
             for a_, b_ in zip(pts, pts[1:]): innen.limb(g, a_, b_, 0.011, 0.011, tuple(c * rg.uniform(0.9, 1.1) for c in BLUT), 5)
     if saeule:                                                                                                                          # Strick um die Handgelenke
         for hnd in g.hands: innen.limb(g, np.asarray(hnd) + np.array([-0.05, 0, -0.03]), np.asarray(hnd) + np.array([0.02, 0, 0.02]), 0.050, 0.050, (0.72, 0.60, 0.38), 10)
+    if gebunden and not saeule:
+        for dx in (-0.028, 0.0, 0.028): innen.limb(g, (0.232 + dx, -0.10, 0.905), (0.232 + dx, 0.10, 0.905), 0.046, 0.046, (0.72, 0.60, 0.38), 12)
     if mantel:
         KG._ueberwurf(g, T, s, PURPUR, unten=-0.36, arm_frei=True)                                                                      # wie ein Himation ueber die linke Schulter geworfen: Brust und rechte Schulter bleiben frei
     if kranz: _kranz(g)
@@ -372,7 +417,7 @@ class Szene:
         self.g_pr = [G_(lambda ph, i=i: priester(i, ph), priester(i, None, arms=((0.05, 0.3), (0.05, 0.3)), nod=-0.04 * i), 8) for i in range(3)]
         self.g_ohne = G_(lambda ph: soldat(ph, waffen=False), soldat(None, reach=RUHE, waffen=False))                 # Soldat ohne Schild und Lanze
         self.g_jn = G_(lambda ph: jesus_nackt(walk=ph, striemen=18, nod=0.22, lean=0.08), jesus_nackt(striemen=18, nod=0.22, lean=0.07))   # nach der Geisselung
-        self.g_jd = G_(lambda ph: jesus(ph, kranz=True, flecken=True, nod=0.14), jesus(None, kranz=True, flecken=True, nod=0.14))            # wieder im eigenen Gewand
+        self.g_jd = G_(lambda ph: jesus_weg(ph), jesus_weg(None))            # wieder im eigenen Gewand
         # Pilatus: setzt sich (Stufen), sitzt, hebt die Hand zum Urteil (Stufen)
         sitz = dict(sitz=0.54, arms=((0.55, 0.9), (0.55, 0.9)), lean=0.02); g0 = pilatus(None, **sitz); h0 = np.asarray(g0.hands[1], float); h1 = np.array([0.30, -0.50, 1.50])
         self.m_pil_setz = [M(pilatus(None, sitz=z, arms=((0.35, 0.6), (0.35, 0.6)), lean=0.10)) for z in (0.82, 0.70, 0.60)] + [M(g0)]
