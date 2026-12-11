@@ -108,7 +108,7 @@ class Szene:
     name = "k02"; DUR = A1 - A0; out = "k02_damals.mp4"
     LM = (330, 410); LR = 200                                                    # Lupe ueber dem Hof (oben links)
     LM2 = (1560, 560); LR2 = 215                                                 # Lupe rechts (Karte, Stadt, Palast)
-    KW, KS = 3, 260.0                                                            # Kreuz-Lupe: Strasse (Nummer in stadt.WEGE_LANG) und Stelle (m ab Tor)
+    KW, KS = 2, 170.0                                                            # Kreuz-Lupe: Strasse (Nummer in stadt.WEGE_LANG) und Stelle (m ab Tor)
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self.rb = 0.0; T = Wt.T
@@ -428,11 +428,11 @@ class Szene:
         k = Geo(); k.box((-0.085, -0.085, -0.4), (0.085, 0.085, 2.75), holz); k.box((-0.86, -0.075, 2.35), (0.86, 0.075, 2.50), holz); f = -0.20
         innen.capsule(k, (0, f, 1.22), (0, f + 0.02, 1.92), 0.150, 0.165, dunkel, 12); k.sphere((0.03, f - 0.06, 2.12), 0.115, dunkel, 0.0, 12, 8)
         for s_ in (1, -1): innen.capsule(k, (s_ * 0.17, f + 0.03, 1.93), (s_ * 0.78, -0.10, 2.36), 0.050, 0.042, dunkel, 8); innen.capsule(k, (s_ * 0.07, f, 1.24), (s_ * 0.05, f - 0.03, 0.50), 0.078, 0.055, dunkel, 8)
-        for i in range(16):
-            q, w = KG.auf_weg(L, self.KS - 40.0 + 9.0 * i + (4.5 if i % 2 else 0.0)); sg = 1 if i % 2 == 0 else -1; nx, ny = -math.sin(w) * sg, math.cos(w) * sg; x, y = q[0] + nx * 5.2, q[1] + ny * 5.2
-            innen.put(g, k, x, y, float(stadt.weg_h(G, np.array([x]), np.array([y]))[0]), math.atan2(-nx, ny) + math.pi)
-        q, w = KG.auf_weg(L, self.KS + 14.0); z = float(stadt.weg_h(G, np.array([q[0]]), np.array([q[1]]))[0])
-        for sg in (-1, 1): innen.put(g, soldat(), q[0] - math.sin(w) * sg * 1.6, q[1] + math.cos(w) * sg * 1.6, z, w + math.pi + 0.3 * sg)
+        for i in range(7):
+            q, w = KG.auf_weg(L, self.KS - 52.0 + 8.0 * i + (4.0 if i % 2 else 0.0)); sg = 1 if i % 2 == 0 else -1; nx, ny = -math.sin(w) * sg, math.cos(w) * sg; x, y = q[0] + nx * 4.4, q[1] + ny * 4.4
+            innen.put(g, k, x, y, float(stadt.weg_h(G, np.array([x]), np.array([y]))[0]), w + math.pi / 2 + 0.25 * sg)                 # Blick zur Strasse hinaus (den Ankommenden entgegen)
+        q, w = KG.auf_weg(L, self.KS - 7.0); z = float(stadt.weg_h(G, np.array([q[0]]), np.array([q[1]]))[0])
+        for sg in (-1, 1): innen.put(g, soldat(), q[0] - math.sin(w) * sg * 1.6, q[1] + math.cos(w) * sg * 1.6, z, w + 0.3 * sg)
         self.m_kw = R.mesh(g)
 
     def bau_marsch(self):
@@ -616,7 +616,7 @@ class Szene:
             e0 = Cam(K01[:3], *K01[3:]).eye; B = lambda dx, dy, dz, az, el, d: KG.blick((e0[0] + dx, e0[1] + dy, e0[2] + dz), az, el, d, 36.0)
             ka = B(30, -12, 35, 82, 29, 380); kb = B(36, -15, 37, 80.5, 30, 380)
             if ta < 95.0: return campath([(85.3, K01), (90.3, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka), (95.0, kb)], ta) if ta < 92.9 else KG.fahrt([(92.9, ka), (95.0, kb)], ta)
-            u = ramp(ta, 95.0, 97.0) ** 2; kc = B(170, 0, 190, 68, 10, 380); return Cam(*(lambda v: (v[:3], *v[3:]))([a + (b - a) * u for a, b in zip(kb, kc)]))
+            u = ramp(ta, 95.0, 97.0) ** 1.6; kc = B(170, 0, 190, 68, 10, 380); return Cam(*(lambda v: (v[:3], *v[3:]))([a + (b - a) * u for a, b in zip(kb, kc)]))
         if ta < 110.0:
             return KG.fahrt([(97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
         return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
@@ -680,8 +680,8 @@ class Szene:
         # 124,5 "crucified": Kreuze beiderseits der Strasse (nah)
         if 124.0 < ta < 130.5:
             Lw = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; q, w = KG.auf_weg(Lw, self.KS); z = float(stadt.weg_h(self.S.G, np.array([q[0]]), np.array([q[1]]))[0])
-            cam = KG.lupencam((q[0], q[1], z), az_von((-math.cos(w), -math.sin(w))) + 14 - 5 * ramp(ta, 124.2, 130.4), 5.0, 15.0, 2.0, 38)
-            zeig("kreuz", pulse(ta, 124.3, 130.3, 0.4, 0.5), cam, wege=False, dk=0.82, extra=lambda h_: (h_(0.9), R.draw(self.m_kw), h_(1.0)))
+            cam = KG.lupencam((q[0], q[1], z), az_von((-math.cos(w), -math.sin(w))) + 14 - 5 * ramp(ta, 124.2, 130.4), 6.0, 17.0, 2.2, 38)
+            zeig("kreuz", pulse(ta, 124.3, 130.3, 0.4, 0.5), cam, wege=False, extra=lambda h_: (h_(1.15), R.draw(self.m_kw), h_(1.0)))
         # 133,8 Josephus schreibt
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
@@ -751,7 +751,7 @@ class Szene:
         tw = ta if ta < 110.0 else t                                                                  # Weltzeit (Rauch, Menge): bis zur Landkarte die von k01 (nahtlos), danach wie bisher (Anschluss k03)
         alt = 88.0 <= ta < 110.0                                                                      # die Menge von damals (andere Leute, Staende an der Osthalle) – wechselt, waehrend man in den Himmel schaut
         sold = 0.0
-        dk = 1.0 - 0.28 * ramp(ta, 88.6, 90.0) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
+        dk = 1.0 - 0.12 * ramp(ta, 88.6, 90.0) - 0.22 * ramp(ta, 92.6, 94.4) + 0.18 * ramp(ta, 100.2, 102.5)
         vk = 1.0 - 0.15 * ramp(ta, 100.6, 103.0)
         dk *= self.zs_dim; vk *= self.zs_dim
         if ta >= 110.0: dk = 1.0; vk = 1.0
@@ -822,7 +822,7 @@ class Szene:
             j = 30 - int(round(33 * self.zlauf(ta))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"
             o.text((480, 250), txt, "Inter-Bold.otf", 150, AMBER, zr, "m", 6.0)
         # Rueckblende: Jahr statt Wochenuhr
-        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "the same court, 33 years earlier", pulse(ta, 90.7, 101.0, 0.5, 0.3), gross=44)
+        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "the same court, 33 years earlier", pulse(ta, 90.7, 101.0, 0.5, 0.3) * (1 - aj), gross=44)
         else: KG.tafel(o, "≈ 3,000 DEAD", None, pulse(ta, 101.0, 104.7, 0.3, 0.4), gross=44)
         KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 91.6, 93.6, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, dot=True)
         N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.5, 101.0, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="Archelaus, son of Herod")
@@ -843,7 +843,7 @@ class Szene:
         lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, None)
         lupe("sepph", (1480, 650), 215, getattr(self, "sep_px", None), RED, None)
         if "kreuz" in L:
-            Lw = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; q, _ = KG.auf_weg(Lw, self.KS); lupe("kreuz", LM2, LR2 + 15, cam.px((q[0], q[1], float(stadt.weg_h(S.G, np.array([q[0]]), np.array([q[1]]))[0]) + 2.0)), RED, None)
+            Lw = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; q, _ = KG.auf_weg(Lw, self.KS); lupe("kreuz", (360, 420), LR2 + 15, cam.px((q[0], q[1], float(stadt.weg_h(S.G, np.array([q[0]]), np.array([q[1]]))[0]) + 2.0)), RED, None)
         KG.tafel(o, "2,000 CRUCIFIED", None, pulse(ta, 124.3, 132.4, 0.3, 0.6), gross=44)
         lupe("jos", LM2, LR2 + 25, None, AMBER, "FLAVIUS JOSEPHUS", "born AD 37  ·  writing in Rome")
         KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 2.75  ·  ANTIQUITIES 17.295", pulse(ta, 134.2, 138.9, 0.3, 0.4), y=1040)

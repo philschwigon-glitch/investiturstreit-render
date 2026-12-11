@@ -519,7 +519,8 @@ def tempelberg(g):
 
     # Innerer Bezirk
     T = Rahmen((0, 0), TA); E = ELLE
-    CH = MARMOR * 0.95; T.kiste(g, -27, -46, HOF - 1, 163, 46, HOF + 3.0, MARMOR * 0.96)                # Chel: Terrasse, ringsum 12 Stufen von je einer halben Elle (Middot 2,3)
+    CH = MARMOR * 0.95; g.quads(np.array([[(*T.P(-27, -46), HOF + 3.0), (*T.P(163, -46), HOF + 3.0), (*T.P(163, 46), HOF + 3.0), (*T.P(-27, 46), HOF + 3.0)]]), MARMOR * 0.96)   # nur die Deckflaeche: die Seiten laegen in der Ebene der obersten Setzstufe (flimmernde Kante, 5. Runde)
+                   # Chel: Terrasse, ringsum 12 Stufen von je einer halben Elle (Middot 2,3)
     for (p0, q0, p1, q1, ri) in ((163, -46, 168.5, 46, "+x"), (-32.5, -46, -27, 46, "-x"), (-27, 46, 163, 51.5, "+y"), (-27, -51.5, 163, -46, "-y")):
         treppe(g, T, p0, q0, p1, q1, ri, 11, HOF + 3.0, 0.25, CH, tief=HOF - 1, seiten=False)
     for (ex_, ey_, sx_, sy_) in ((163, 46, 1, 1), (163, -46, 1, -1), (-27, 46, -1, 1), (-27, -46, -1, -1)):
@@ -528,10 +529,11 @@ def tempelberg(g):
         p_ = a_; out = []
         for m_ in sorted(mitten): out.append((p_, m_ - hb)); p_ = m_ + hb
         return out + [(p_, b_)]
+    SOREG_C = (STEIN + PFLASTER) / 2 * 1.02                                                              # Schranke: 0,9 m breit (vorher 0,4 – aus der Hoehe duenner als ein Bildpunkt, flimmerte) und im Ton naeher am Pflaster
     for (u0, u1) in stuecke(-36, 172, SOREG_X):                                                          # Soreg (Schranke) mit Durchgaengen, Pfosten an den Luecken
-        T.kiste(g, u0, -55, HOF, u1, -54.6, HOF + 0.9, STEIN); T.kiste(g, u0, 54.6, HOF, u1, 55, HOF + 0.9, STEIN)
-    T.kiste(g, -36, -55, HOF, -35.6, 55, HOF + 0.9, STEIN)
-    for (u0, u1) in stuecke(-55, 55, (0.0,)): T.kiste(g, 171.6, u0, HOF, 172, u1, HOF + 0.9, STEIN)
+        T.kiste(g, u0, -55.25, HOF, u1, -54.35, HOF + 0.9, SOREG_C); T.kiste(g, u0, 54.35, HOF, u1, 55.25, HOF + 0.9, SOREG_C)
+    T.kiste(g, -36.25, -55.25, HOF, -35.35, 55.25, HOF + 0.9, SOREG_C)
+    for (u0, u1) in stuecke(-55.25, 55.25, (0.0,)): T.kiste(g, 171.35, u0, HOF, 172.25, u1, HOF + 0.9, SOREG_C)
     for xs_ in SOREG_X:
         for sg in (-1, 1):
             for sy_ in (-54.8, 54.8): T.kiste(g, xs_ + sg * 2.0 - 0.25, sy_ - 0.25, HOF, xs_ + sg * 2.0 + 0.25, sy_ + 0.25, HOF + 1.5, MARMOR * 0.92)
@@ -607,7 +609,7 @@ def tempelberg(g):
     N.kiste(g, -6, 10, FE, 5, 35, HA, STEIN_D); N.kiste(g, 103, 10, FE, 114, 35, HA, STEIN_D)
     N.kiste(g, 5, 10, FE, 103, 35, FE + 0.4, PFLASTER * 0.95)
     for (tx, ty, th) in ((-6, 0.5, 50), (100, 0.5, 70), (-6, 31, 50), (100, 31, 50)):
-        N.kiste(g, tx, ty, FE, tx + 14, ty + 14, FE + th * ELLE, STEIN_D * 1.03); N.kiste(g, tx - 0.5, ty - 0.5, FE + th * ELLE, tx + 14.5, ty + 14.5, FE + th * ELLE + 1.2, STEIN_D)
+        N.kiste(g, tx - 0.3, ty - 0.3, FE, tx + 14.3, ty + 14.3, FE + th * ELLE, STEIN_D * 1.03); N.kiste(g, tx - 0.5, ty - 0.5, FE + th * ELLE, tx + 14.5, ty + 14.5, FE + th * ELLE + 1.2, STEIN_D)
     for i in range(9): N.kiste(g, 20 + 1.3 * i, -3.5, HOF, 21.3 + 1.3 * i + 1.0, 0.5, HOF + 15.5 - 0.0 - 1.6 * i if False else HOF + 1.2 + 1.55 * i, STEIN_D * 0.98)   # Treppe von der Antonia auf das Hallendach (Bell. 5.243)
     Eo, Lo = kante(SO, NO); Eo.kiste(g, Lo * 0.47 - 5, -0.35, HOF - 9.5, Lo * 0.47 + 5, 0.0, HOF - 1.0, (0.10, 0.09, 0.08))   # Osttor (Susa-Tor) zum Kidron
     Eo.kiste(g, Lo * 0.47 - 7, -5, -40, Lo * 0.47 + 7, 0, HOF - 9.5, STEIN)
@@ -768,7 +770,7 @@ def haus_kaiphas(g, G):
     R = Rahmen(KAIPHAS, KAIPHAS_DREH); zk = float(G.h(*KAIPHAS)); F = zk + 0.3; OG = F + 4.7; M2 = MARMOR * 0.93; DK = (0.11, 0.09, 0.07); zu = zk - 8; ST = STEIN * 0.92
     R.kiste(g, -24, -20, zu, 24, -10, zk + 9.5, M2); R.kiste(g, -24, 10, zu, 24, 20, zk + 10.6, M2 * 1.01); R.kiste(g, -24, -10, zu, -14, 10, zk + 9.5, M2 * 0.99)   # Sued-, Nord- (Saal), Westfluegel
     for sg in (-1, 1): R.kiste(g, 14, sg * 2.2, zu, 24, sg * 10, zk + 7.0, M2 * 0.98)                                       # Torfluegel im Osten mit Durchfahrt
-    R.kiste(g, 14, -2.2, F + 4.3, 24, 2.2, zk + 7.0, M2 * 0.98); R.kiste(g, -14, -10, zu, 24, 10, F, PFLASTER)                # Sturz; Pflaster von Hof und Durchfahrt
+    R.kiste(g, 14, -2.2, F + 4.3, 24, 2.2, zk + 7.0, M2 * 0.98); R.kiste(g, -14, -10, zu, 23.97, 10, F, PFLASTER)                # Sturz; Pflaster von Hof und Durchfahrt
     for (a, b, c2, d2, zt) in ((-24, -20, 24, -10, zk + 9.5), (-24, 10, 24, 20, zk + 10.6), (-24, -10, -14, 10, zk + 9.5), (14, -10, 24, 10, zk + 7.0)):   # Daecher mit Bruestung
         ring(R, g, a, b, c2, d2, zt, zt + 0.75, 0.3, M2 * 0.97); R.kiste(g, a + 0.3, b + 0.3, zt, c2 - 0.3, d2 - 0.3, zt + 0.06, PFLASTER * 0.93)
     for (a, b, c2, d2) in ((-24.2, -20.2, 24.2, -20), (-24.2, 20, 24.2, 20.2), (-24.2, -20, -24, 20)): R.kiste(g, a, b, zu, c2, d2, zk + 1.3, ST)                 # Sockel aus Quadern
@@ -776,11 +778,11 @@ def haus_kaiphas(g, G):
         R.kiste(g, 24, sg * 2.2, zu, 24.4, sg * 3.0, F + 5.1, ST); R.kiste(g, 21.2, sg * 2.04, F, 23.7, sg * 2.17, F + 4.1, HOLZ * 0.85)
         R.kiste(g, 24, sg * 3.0, zu, 24.2, sg * 10, zk + 1.3, ST)
     R.kiste(g, 24, -3.0, F + 4.3, 24.4, 3.0, F + 5.1, ST)
-    R.kiste(g, 24, -5, zu, 29, 5, F, PFLASTER * 0.97); treppe(g, R, 29, -5, 33.8, 5, "+x", 8, F, 0.2, PFLASTER * 0.95, tief=zu)   # Vorplatz und Stufen zur Gasse
-    R.kiste(g, -14, 7.0, OG - 0.3, 14, 10, OG, M2 * 0.95); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], F, OG - 0.3, 0.28, M2)    # Galerie vor dem Saal, auf Saeulen
-    R.kiste(g, -12.4, 7.0, OG, 14, 7.2, OG + 0.95, M2 * 0.97); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], OG + 0.95, zk + 8.8, 0.18, M2)
-    R.kiste(g, -14, 6.8, zk + 8.8, 14, 10, zk + 9.0, HOLZ * 1.35)                                                          # Schattendach der Galerie
-    treppe(g, R, -14, -6.8, -12.4, 7.0, "-y", 20, OG, 4.7 / 20, M2 * 0.9, tief=F - 0.5)                                     # Aussentreppe im Hof am Westfluegel
+    R.kiste(g, 23.97, -5, zu, 29, 5, F, PFLASTER * 0.97); treppe(g, R, 29, -5, 33.8, 5, "+x", 8, F, 0.2, PFLASTER * 0.95, tief=zu)   # Vorplatz und Stufen zur Gasse
+    R.kiste(g, -14.2, 7.0, OG - 0.3, 14.2, 10.2, OG, M2 * 0.95); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], F, OG - 0.3, 0.28, M2)    # Galerie vor dem Saal, auf Saeulen
+    R.kiste(g, -12.4, 7.0, OG, 14.2, 7.2, OG + 0.95, M2 * 0.97); R.saeulen(g, np.arange(-12, 12.1, 4.0), [7.35], OG + 0.95, zk + 8.8, 0.18, M2)
+    R.kiste(g, -14.2, 6.8, zk + 8.8, 14, 10.2, zk + 9.0, HOLZ * 1.35)                                                          # Schattendach der Galerie
+    treppe(g, R, -14.06, -6.8, -12.4, 7.0, "-y", 20, OG, 4.7 / 20, M2 * 0.9, tief=F - 0.5)                                     # Aussentreppe im Hof am Westfluegel
     for j in range(4): R.kiste(g, -12.4, 7.0 - 3.45 * (j + 1), F - 0.5, -12.2, 7.0 - 3.45 * j, OG - 4.7 * j / 4 + 0.9, M2 * 0.95)
     for xx in (-8.0, 0.0, 8.0): R.kiste(g, xx - 0.65, 9.93, F, xx + 0.65, 10.0, F + 2.2, DK)                                 # Tueren und Fenster zum Hof
     for xx in (-6.0, 6.0): R.kiste(g, xx - 0.9, 9.93, OG, xx + 0.9, 10.0, OG + 2.7, DK)
