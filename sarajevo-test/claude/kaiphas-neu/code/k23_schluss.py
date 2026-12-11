@@ -35,7 +35,7 @@ SONNE0 = (252.0, 9.0)
 NMAX = 0.60                                                  # Nacht wie k07: 0,6 zwischen Tag und Vollmond, kuehl getoent – das Modell bleibt lesbar
 T_KARTE = (1739.0, 1748.7)                                   # Landkarte unter den beiden Lupen
 T_AB = 1773.7                                                # Abblende 1773,7–1776,2
-JW = (377.6, 138.8)                                          # der Eine im Hain: IM EINGANG des Hains (Joh 18,4: er geht ihnen entgegen) – 45 m westlich der Stelle aus k10; von dort ist der Blick ins Tal frei
+JW = (369.7, 137.4)                                          # der Eine im Hain: IM EINGANG des Hains (Joh 18,4: er geht ihnen entgegen) – 45 m westlich der Stelle aus k10; von dort ist der Blick ins Tal frei
 WARM = (1.0, 0.62, 0.25)
 PF = lambda **kw: KG.gewandfigur(1.72, (0.44, 0.50, 0.62), bart=(0.24, 0.19, 0.15), mantel=(0.28, 0.36, 0.56), sandalen=(0.30, 0.2, 0.13), **kw)   # Petrus wie k12
 
