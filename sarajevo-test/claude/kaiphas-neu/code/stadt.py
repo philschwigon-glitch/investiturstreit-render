@@ -1194,7 +1194,7 @@ def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None
     saum = (0.80 + 0.10 * zu)[:, None] * col; CQ = np.stack([saum, saum, col, col], 1)[:, None].repeat(5, 1)      # zum Saum etwas dunkler (Staub, Schatten)
     T = np.concatenate([Q[:, :, [0, 1, 2]].reshape(-1, 3, 3), Q[:, :, [0, 2, 3]].reshape(-1, 3, 3)]); NT = np.concatenate([NQ[:, :, [0, 1, 2]].reshape(-1, 3, 3), NQ[:, :, [0, 2, 3]].reshape(-1, 3, 3)])
     CT = np.concatenate([CQ[:, :, [0, 1, 2]].reshape(-1, 3, 3), CQ[:, :, [0, 2, 3]].reshape(-1, 3, 3)])
-    g.tris(T, CT, np.repeat(emi_, 5).repeat(2).reshape(2, -1).reshape(-1) if False else np.concatenate([np.repeat(emi_, 5)] * 2), NT)
+    g.tris(T, CT, np.concatenate([np.repeat(emi_, 5)] * 2), NT)
     # Kopf: Oktaeder, glatt; oben Tuch/Haar, unten Haut
     C = np.stack([x, y, zc], 1); rk, rz = 0.115, 0.135; kopf = np.broadcast_to(np.asarray(kopf, np.float32), (n, 3))
     if tuch is None:
@@ -1205,8 +1205,8 @@ def menschen(g, x, y, z, h, a, col, kopf=(0.62, 0.47, 0.36), emi=0.0, extra=None
     for k in range(4):
         d0 = np.stack([D4[k][0] * ca - D4[k][1] * sa, D4[k][0] * sa + D4[k][1] * ca, 0 * ca], 1); k1 = (k + 1) % 4
         d1 = np.stack([D4[k1][0] * ca - D4[k1][1] * sa, D4[k1][0] * sa + D4[k1][1] * ca, 0 * ca], 1); U = np.broadcast_to(up_, (n, 3))
-        T.append(np.stack([C + d0 * rk, C + d1 * rk, C + U * rz], 1)); NT.append(np.stack([d0, d1, U], 1)); CT.append(np.stack([kopf * 0.5 + tuch * 0.5, kopf * 0.5 + tuch * 0.5, tuch], 1) if k != 0 else np.stack([kopf, tuch, tuch], 1))
-        T.append(np.stack([C + d1 * rk, C + d0 * rk, C - U * rz], 1)); NT.append(np.stack([d1, d0, -U], 1)); CT.append(np.stack([kopf, kopf, kopf], 1))
+        T.append(np.stack([C + d0 * rk, C + d1 * rk, C + U * rz], 1)); NT.append(np.stack([d0, d1, U], 1)); CT.append(np.stack([kopf if k == 0 else tuch, kopf if k1 == 0 else tuch, tuch], 1))
+        T.append(np.stack([C + d1 * rk, C + d0 * rk, C - U * rz], 1)); NT.append(np.stack([d1, d0, -U], 1)); CT.append(np.stack([tuch if k1 == 2 else kopf, tuch if k == 2 else kopf, kopf], 1))
     g.tris(np.concatenate(T), np.concatenate(CT), np.tile(emi_ * 0.5, 8), np.concatenate(NT))
     if voll:                                                                                     # Rumpf: Schultern breit, Arme haengen an (6-eckig), laeuft unten ins Gewand
         ge = g if extra is None else extra; zs = zc - 0.27; zh = z + 0.52 * (h - 0.22); f = ((zn - zh) / np.maximum(zn - z, 1e-6))

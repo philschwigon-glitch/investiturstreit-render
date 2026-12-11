@@ -613,7 +613,7 @@ class Welt:
             P, u = weg(L, 4.0); k = u <= 1500.0; P, u = P[k], u[k]
             self.wege.append((P, u, r.uniform(0, u[-1], n), r.normal(0, 1.5, n), r.uniform(0.9, 1.4, n)))
         nw = sum(len(w_[2]) for w_ in self.wege); pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]])
-        self.wt = pal[r.integers(0, len(pal), nw)]; g = Geo(); kisten(g, 0.0, 0.0, 0.30, 0.22, 0.0, 0.0, 1.5, (1, 1, 1)); oktaeder(g, np.array([0.0]), np.array([0.0]), 1.64, 0.15, 0.16, (0.8, 0.62, 0.5))
+        self.wt = pal[r.integers(0, len(pal), nw)]; g = stadt.mensch_form(h=1.76, tuch=(0.80, 0.78, 0.74))                # Menschenform (6. Runde) statt Klotz; Exemplarfarbe faerbt das Gewand
         self.g_fig = g; self.m_w = R.mesh(g, instances=np.zeros((nw, 7), np.float32))
         nh = 2600; k = r.choice(len(S.volk), nh, replace=False); self.h0 = S.volk[k].copy(); w = r.uniform(0, 6.283, nh); self.hd = np.stack([np.cos(w), np.sin(w)], 1)   # Bewegung im Hof
         self.hA = r.uniform(4, 9, nh); self.hv = r.uniform(0.5, 1.1, nh); self.hp = r.uniform(0, 4, nh); self.ht = pal[r.integers(0, len(pal), nh)]
@@ -686,6 +686,8 @@ class Welt:
                 g = Geo(); v, _ = stadt.menge(g, self.G, gs=Geo()); stadt.markt(g); D = g.data(); n = len(v)
                 if n == len(self.S.volk) and np.allclose(v, self.S.volk) and len(D) >= 54 * n:
                     P = np.full(len(D), -1, np.int32); q = np.repeat(np.arange(n), 5); P[:30 * n] = np.repeat(np.concatenate([q, q]), 3); P[30 * n:54 * n] = np.repeat(np.tile(np.arange(n), 8), 3)
+                    ve = getattr(g, "volk_extra", None)                                             # 6. Runde: Rumpf/Schultern der Hofmenge stehen am Ende, Person fuer Person
+                    if ve and ve[1] == n: P[ve[0]:ve[0] + n * ve[2]] = np.repeat(np.arange(n), ve[2])
                     k = np.random.default_rng(1).integers(0, n, 400); ok = True
                     for i in k[:40]: ok &= bool(np.abs(D[P == i][:, :2].mean(0) - v[i]).max() < 0.6)
                     if ok: self._vdat = (D, P)
