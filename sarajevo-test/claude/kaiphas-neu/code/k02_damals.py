@@ -2,6 +2,14 @@
 Bell. 2.10–13, Ant. 17.213–218), Aufstand im Land und Varus mit den Legionen aus Syrien (Sepphoris verbrannt, 2 000 Gekreuzigte;
 Bell. 2.66–75, Ant. 17.286–295), Josephus als Quelle, Pilatus im Palast (10 Minuten zu Fuss), Feldzeichen bei Nacht (Bell. 2.169–174),
 Soldaten in Zivil unter den Protestierenden (Bell. 2.175–177). Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json).
+Runde 5: Anfang = Schlussbild von k01 (K_01_02: Blick von Westen ueber Tempel und Oelberg in den Morgenhimmel). Zeitreise: die Sonne laeuft
+viermal RUECKWAERTS ueber den Himmel (sinkt im Osten), Tag/Nacht als weiche Sinuskurve, die Jahreszahl zaehlt AD 30 -> 4 BC (der Film datiert
+die Woche auf etwa 30 n. Chr.). Dann senkt sich der Blick in denselben Hof; bei "executed" steigt die Kamera nach Osten und kommt in Jericho an
+(Karte Jerusalem–Jericho). Neue Lupen: Sepphoris brennt, die Bewohner werden weggefuehrt (Ant. 17.289; Stadtbild frei gestaltet), Kreuze
+beiderseits der Strasse (Bell. 2.75; Gestalten nur als dunkle Umrisse). Pilatus und Gaeste liegen laengs auf den Klinen (linker Ellbogen
+auf dem Kissen, Kopf zum Tisch, Fuesse nach hinten aussen). Feldzeichen: Bell. 2.169–174, Ant. 18.55–59 – bei Nacht und VERHUELLT in die
+Stadt gebracht; in der Lupe faellt das Tuch, damit man das Kaiserbild (imago, Bildscheibe an der Stange) sieht (Stilisierung: nach Josephus
+sah man die Bilder erst am Morgen). Form der Standarte frei nach roemischen Signa.
 python3 code/k02_damals.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -14,6 +22,11 @@ import innen
 import k_gemein as KG
 
 A0, A1 = 85.3, 164.5
+try:                                                                        # Anschluss an k01 (Runde 5); Rueckfall, falls die Konstanten fehlen
+    import k01_montag as _k01
+    K01 = tuple(_k01.K_01_02); SON01 = tuple(_k01.SONNE_01_02)
+except Exception:
+    K01 = KG.blick((-330.0, -40.0, 170.0), 86.0, -14.0, 300.0, 36.0); SON01 = (84.0, 25.0)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); J = (35.23, 31.78)
 import blase
 from PIL import Image, ImageDraw
@@ -48,12 +61,26 @@ def soldat(walk=None, lanze=True, schild=True, zeichen=False, tempo="walk"):
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.58, 0.16, 0.10), 0.0, 24, 12), innen.tr(0.275, 0.30, 1.00) @ innen.sc(0.05, 0.34, 0.58))
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.70, 0.62, 0.36), 0.0, 10, 6), innen.tr(0.33, 0.30, 1.00) @ innen.sc(0.05, 0.08, 0.08))
     if zeichen:
-        gold = (0.86, 0.66, 0.24); innen.limb(g, (sx, sy, 0.0), (sx, sy, 3.25), 0.02, 0.02, (0.34, 0.26, 0.18), 8)
-        for z_ in (2.25, 2.52, 2.79): innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.5, 16, 8), innen.tr(sx, sy, z_) @ innen.sc(0.035, 0.13, 0.13))            # Scheiben mit dem Bild des Kaisers
-        g.box((sx - 0.02, sy - 0.22, 3.02), (sx + 0.02, sy + 0.22, 3.08), gold, 0.5); innen.add(g, Geo().sphere((0, 0, 0), 1.0, gold, 0.6, 12, 8), innen.tr(sx, sy, 3.3) @ innen.sc(0.05, 0.09, 0.12))
+        gold = (0.90, 0.70, 0.26); dkl = (0.36, 0.25, 0.10); innen.limb(g, (sx, sy, 0.0), (sx, sy, 3.52), 0.022, 0.022, (0.34, 0.26, 0.18), 8)
+        E_ = lambda col, emi=0.5, sg=18: Geo().sphere((0, 0, 0), 1.0, col, emi, sg, 10)
+        zi = 2.98; innen.add(g, E_(gold, 0.6, 28), innen.tr(sx, sy, zi) @ innen.sc(0.030, 0.235, 0.235))                               # die Bildscheibe (imago) ...
+        for k_ in range(16): a_ = k_ * math.pi / 8; innen.add(g, E_(tuple(c * 0.82 for c in gold), 0.4, 8), innen.tr(sx, sy + 0.235 * math.cos(a_), zi + 0.235 * math.sin(a_)) @ innen.sc(0.040, 0.040, 0.040))   # Kranz
+        for k_ in (-1, 1):                                                                                                             # ... mit dem Brustbild des Kaisers (dunkles Relief, beide Seiten)
+            innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.030, sy, zi + 0.050) @ innen.sc(0.016, 0.072, 0.088))
+            innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.028, sy, zi - 0.105) @ innen.sc(0.014, 0.135, 0.062))
+            innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.030, sy, zi - 0.030) @ innen.sc(0.014, 0.036, 0.040))
+        g.box((sx - 0.02, sy - 0.30, 3.28), (sx + 0.02, sy + 0.30, 3.33), gold, 0.5)                                                   # Querholz mit zwei Baendern
+        for k_ in (-1, 1): g.box((sx - 0.012, sy + k_ * 0.29 - 0.028, 3.02), (sx + 0.012, sy + k_ * 0.29 + 0.028, 3.28), (0.62, 0.12, 0.10), 0.3)
+        for z_ in (2.56, 2.30): innen.add(g, E_(gold, 0.5), innen.tr(sx, sy, z_) @ innen.sc(0.030, 0.115, 0.115))                      # zwei schlichte Scheiben (phalerae)
+        innen.add(g, E_(gold, 0.5, 12), innen.tr(sx, sy, 2.10) @ innen.sc(0.04, 0.10, 0.045)); innen.limb(g, (sx, sy, 3.33), (sx, sy, 3.60), 0.04, 0.004, gold, 8, 0.5)
     elif lanze:
         innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), 0.017, 0.017, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)
     return g
+
+def tuch():
+    """Das Tuch ueber dem Feldzeichen (Ant. 18.56: verhuellt hereingebracht): Sack um den oberen Teil der Stange (Mass wie in soldat())."""
+    g = Geo(); q = Geo(); q.revolve(innen._chaikin([(0.10, 1.93), (0.30, 2.02), (0.34, 2.60), (0.36, 3.15), (0.30, 3.45), (0.10, 3.64), (1e-3, 3.66)], 2), 20, (0.52, 0.47, 0.40))
+    innen.add(g, q, innen.tr(0.24 - 0.045, -0.27, 0.0) @ innen.sc(0.42, 1.0, 1.0)); return g
 
 def az_von(d):                                                              # Blickrichtung (dx, dy) -> Kamerawinkel in Grad
     return math.degrees(math.atan2(d[0], d[1]))
