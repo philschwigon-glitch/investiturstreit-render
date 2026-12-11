@@ -9,6 +9,8 @@ hinter ihm (noerdlich) der, der geht (Joh 13,26: er reicht ihm den Bissen – al
 hinueber). Ort des Hauses nicht ueberliefert (gezeigt: stadt.COENACULUM, Ueberlieferung); Raum und Einrichtung frei; ungesaeuertes Flachbrot, Becher,
 Schalen, Bitterkraeuter; kein Lamm auf dem Tisch (Wochenzaehlung offen). Jesus richtet sich zum Brotbrechen auf (frei). Die Tuer des Raums liegt hier
 in der Westwand (am Modell: Nordseite mit Aussentreppe).
+Haltung (Nachbesserung): Becken und Beine liegen auf der Matratze (Knie leicht gebeugt), der Rumpf ist seitlich aufgerichtet, der linke Unterarm
+liegt flach auf einem Rollkissen, der Kopf ist am Hals aufrecht (lagerfigur biegt die stehende Gewandfigur). Aufrichten = Seitsitz (frei).
 python3 code/k09_abendmahl.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -25,12 +27,12 @@ T_IN, T_OUT = 692.0, 719.6  # Vollbild Innenraum (Ueberblendung je 0,8 s um dies
 BERN = (1.0, 0.72, 0.27)
 RW, RD, RH = 13.4, 11.8, 3.3  # "ein grosses Obergemach" (Mk 14,15) – die Kamera steht IM Raum (kein Puppenhaus)
 TX, TY = 6.6, 7.6           # Mitte des Tisch-U
-MAT, TH = 0.22, 0.36        # Hoehe der Polster, der Tische
-VOR = 0.82                  # Rumpf der Gelagerten: aus der Senkrechten nach vorn (zum Tisch) geneigt – rund 35 Grad ueber der Liege, auf den Ellbogen gestuetzt
-ROLL = 44.0                 # auf die linke Seite gedreht (Grad)
-PHI = math.radians(30)      # Koerperachse schraeg zum Tisch: Kopf am Tisch, Fuesse nach hinten und zur Brustseite
-B_LIEG = ((-0.40, -0.015), (-0.80, -0.030), math.pi); SEAT_LIEG = 0.02     # Beine nach hinten ausgestreckt (m bei 1,75; Sitzhoehe ueber der Liege)
-B_ZIEL = {0: (((0.40, -0.19), (0.02, -0.19), math.pi), 0.16), 1: (((0.12, -0.40), (-0.30, -0.43), math.pi), 0.41), 12: (((0.12, -0.40), (-0.30, -0.43), math.pi), 0.41)}   # Fersensitz / kniend
+MAT, TH = 0.28, 0.40        # Hoehe der Polster (Matratzen auf niedrigem Gestell), der Tische (rund 12 cm hoeher)
+RT, RT1 = 40.0, 5.0         # Rumpf der Gelagerten: Grad aus der Senkrechten zur linken Seite geneigt (Schulter rund 40 cm ueber dem Polster) / aufgerichtet
+KOPF = 14.0                 # der Kopf bleibt am Hals aufgerichtet: nur so viele Grad zur Seite geneigt
+HUEFT, KNIE = 0.42, 0.85    # Beine liegen auf der linken Seite: Oberschenkel leicht nach vorn, Knie gebeugt (Bogenmass)
+TISCH = math.radians(50)    # der Tisch liegt so weit links der Brustrichtung: der Koerper liegt schraeg, Kopf am Tisch, Fuesse nach hinten aussen
+TW0 = 0.22; TW1 = {0: 0.62, 1: 0.50, 12: 0.22}   # Drehung des Rumpfs in der Taille zum Tisch hin (gelagert / aufgerichtet)
 BLAUE = [(0.40, 0.54, 0.80), (0.30, 0.44, 0.74), (0.54, 0.66, 0.88), (0.26, 0.38, 0.66), (0.46, 0.58, 0.80), (0.36, 0.52, 0.80)]
 
 def _hand(d, P, linie, s):                                                                   # Schwurhand (erhobene Hand)
@@ -39,22 +41,48 @@ def _hand(d, P, linie, s):                                                      
     d.rounded_rectangle((*P(-0.80, 0.05), *P(-0.36, 0.30)), radius=int(0.1 * s), fill=blase.BERN)
 blase.EXTRA["schwur"] = _hand
 
-def lagerfigur(fn, h, roll, vor, nod, turn, arm_r=None, reach_r=None, beine=B_LIEG, seat=SEAT_LIEG, stuetz=1.0, **kw):
-    """Zu Tisch gelagerte Figur (eigene Pose, k_gemein bleibt unveraendert): liegt auf der LINKEN Seite (roll Grad), Rumpf um vor aus der Senkrechten nach
-    VORN geneigt (Kopf und Blick nach +x = zum Tisch), Beine nach -x ausgestreckt, linker Unterarm liegt vorn auf (Ellbogen stuetzt). Technik: die
-    Pose "gelagert" von KG.gewandfigur (Rock, Drehung auf die Seite, Auflage z = 0) wird benutzt, Beine/Rumpfneigung/Kopf werden fuer diesen einen
-    Aufruf an innen.figur ersetzt. Huefte bei x = y = 0."""
-    s = h / 1.75; rho = math.radians(roll); hip = seat * s + 0.09 * s; ab = np.array([0.0, math.sin(rho), -math.cos(rho)]); e2 = np.array([0.0, math.cos(rho), math.sin(rho)])
-    S = (innen.tr(0, 0, hip) @ innen.ry(vor) @ np.array([0, 0.245 * s, 0.50 * s, 1.0]))[:3]; l1 = 0.30 * s
-    D = float(-ab @ S) - (float(-ab @ np.array([0, 0.20 * s, hip])) - 0.09 * s) - 0.062 * s; D = min(max(D, 0.05 * s), l1 * 0.98)
-    v = np.array([0.80, 0, 0]) + 0.60 * e2; v /= np.linalg.norm(v); el = S + ab * D + v * math.sqrt(max(l1 * l1 - D * D, 0.0)); w = np.array([0.93, 0, 0]) - 0.37 * e2; ha = el + w / np.linalg.norm(w) * 0.30 * s
-    orig = innen.figur
-    def f(**k): k["beine"] = beine; k["seat"] = seat * s; k["lean"] = vor; k["nod"] = nod; return orig(**k)
-    innen.figur = f
-    try:
-        if stuetz > 0.5: return fn(gelagert=roll, turn=turn, reach=(tuple(ha), reach_r), pole=(tuple(ab), None), arms=((0, 0), arm_r if arm_r is not None else (0.10, 0.95)), **kw)
-        return fn(gelagert=roll, turn=turn, arms=((0.25, 0.8), arm_r if arm_r is not None else (0.30, 0.75)), reach=(None, reach_r) if reach_r is not None else None, **kw)
-    finally: innen.figur = orig
+def _sm(z, a, b): t = np.clip((z - a) / (b - a), 0.0, 1.0); return t * t * (3 - 2 * t)
+
+def _dreh(P, N, ax, ang, piv):
+    """Punkte P (und Normalen N) je Eckpunkt um den Winkel ang (Feld) um die Achse ax durch piv drehen – wie innen.rx/ry/rz."""
+    i, j = {"x": (1, 2), "y": (2, 0), "z": (0, 1)}[ax]; c, s = np.cos(ang), np.sin(ang)
+    for A, o in ((P, piv), (N, (0.0, 0.0, 0.0))):
+        a = A[:, i] - o[i]; b = A[:, j] - o[j]; A[:, i] = c * a - s * b + o[i]; A[:, j] = s * a + c * b + o[j]
+
+def lagerfigur(fn, h, hoch=0.0, turn=0.0, nod=0.0, arm_r=None, reach=None, rk=1.0, vor=0.0, tw=TW0, greif=False):
+    """Zu Tisch gelagerte Figur (eigene Pose; k_gemein und innen bleiben unveraendert). Die STEHENDE Gewandfigur wird Eckpunkt fuer Eckpunkt
+    gebogen: Beine und Becken liegen auf der LINKEN Seite auf dem Polster (Knie leicht gebeugt), der Rumpf ist in der Taille zur Seite
+    aufgerichtet (RT Grad aus der Senkrechten) und stuetzt sich auf den linken Unterarm, der flach auf dem Kissen liegt (Oberarm senkrecht
+    unter der Schulter); der Kopf ist am Hals wieder aufgerichtet (nur KOPF Grad geneigt) und dreht mit turn/nod wie sonst.
+    Lagerkoordinaten der Rueckgabe: +x = Brust, +y = Kopfende, -y = Fuesse, z = 0 Liegeflaeche; das Becken liegt bei x = y = 0.
+    hoch 0..1 = richtet den Rumpf auf (Seitsitz: die Beine bleiben liegen). reach = (links, rechts) Handziele in Lagerkoordinaten (rk = Gewicht),
+    arm_r = (Schulter, Ellbogen) fuer den rechten Arm, greif = die Rechte greift zum Tisch. Rueckgabe wie gewandfigur, dazu .ell (linker Ellbogen)."""
+    s = h / 1.75; hip = 0.88 * s; hp = 0.20 * s; zn = hip + 0.615 * s; rt = math.radians(RT + (RT1 - RT) * hoch); kt = math.radians(KOPF) * (1 - hoch); ez = np.array([0, 0, 1.0])
+    Mt = innen.tr(0, 0, hp) @ innen.rx(-rt) @ innen.rz(tw) @ innen.ry(vor) @ innen.tr(0, 0, -hip); Mi = np.linalg.inv(Mt)
+    Mh = Mt @ innen.tr(0, 0, zn) @ innen.rx(rt - kt) @ innen.tr(0, 0, -zn)
+    fig = lambda q: (Mi @ np.append(np.asarray(q, float), 1.0))[:3]; welt = lambda q: (Mt @ np.append(np.asarray(q, float), 1.0))[:3]
+    SL = np.array([0, 0.245 * s, hip + 0.50 * s]); Sw = welt(SL); l1 = 0.30 * s; L2 = 0.30 * s
+    c = min(1.0, max(-0.2, (Sw[2] - 0.125 * s) / l1)); elw = Sw + l1 * (-c * ez + math.sqrt(1 - c * c) * np.array([0, 1.0, 0]))        # Ellbogen: senkrecht unter der Schulter, auf dem Kissen
+    f = np.array([math.cos(-0.30), math.sin(-0.30), 0.0]); b = min(1.0, max(0.0, (elw[2] - 0.085 * s) / L2)); hw = elw + L2 * (-b * ez + math.sqrt(1 - b * b) * f)   # Unterarm flach vor der Brust (nicht auf den Tisch)
+    kopf = (Mh @ np.array([0, 0, hip + 0.79 * s, 1.0]))[:3]; rw = welt((0.19 * s, -0.04 * s, hip + 0.22 * s)); pr = (-0.2, -1.0, -0.3)                 # die Rechte ruht vor dem Leib
+    if greif: rw = np.array([kopf[0] + 0.20 * math.cos(TISCH) + 0.10, kopf[1] + 0.20 * math.sin(TISCH) - 0.12, (TH - MAT) + 0.07]); pr = (0.2, -1.0, -0.6)
+    if reach is not None:
+        if reach[0] is not None: hw = hw + (np.asarray(reach[0], float) - hw) * rk; elw = elw + (welt(SL + np.array([0.05, 0.10, -0.29]) * s) - elw) * rk
+        if reach[1] is not None: rw = rw + (np.asarray(reach[1], float) - rw) * rk; pr = (-0.35, -0.75, -1.0)
+    kw = dict(turn=turn, nod=nod, reach=(tuple(fig(hw)), None if (arm_r is not None and (reach is None or reach[1] is None)) else tuple(fig(rw))), pole=(tuple(fig(elw) - SL), pr), arms=((0, 0), arm_r if arm_r is not None else (0.2, 0.4)))
+    g = fn(**kw); d = g.data().copy(); P = d[:, :3].astype(np.float64); N = d[:, 3:6].astype(np.float64); z0 = P[:, 2].copy()
+    ax, ay = np.abs(P[:, 0]) / s, np.abs(P[:, 1]) / s; bein = (ax <= 0.092) & (ay <= 0.192); fuss = (z0 < 0.14 * s) & (P[:, 0] / s > -0.11) & (P[:, 0] / s < 0.176) & (ay <= 0.185)
+    rock = (z0 < 0.50 * s) & ~bein & ~fuss; P[rock, 2] = 0.19 * s + np.maximum(z0[rock] - 0.045 * s, 0.0) * (0.31 / 0.455); z0 = P[:, 2].copy()   # der Rock ist hochgerutscht: Knoechel und Fuesse sichtbar
+    eng = 1 - _sm(z0, 0.30 * s, 0.80 * s); P[:, 1] *= 1 - 0.32 * eng; P[:, 0] *= 1 - 0.18 * eng                # die Beine liegen aufeinander, der Rock faellt schmal
+    _dreh(P, N, "y", KNIE * (1 - _sm(z0, 0.38 * s, 0.54 * s)), (0, 0, 0.46 * s))                          # Knie: Unterschenkel nach hinten
+    _dreh(P, N, "y", -HUEFT * (1 - _sm(z0, 0.72 * s, 0.94 * s)), (0, 0, hip))                             # Huefte: Oberschenkel nach vorn
+    _dreh(P, N, "x", (rt - kt) * _sm(z0, zn - 0.035 * s, zn + 0.035 * s), (0, 0, zn))                     # Hals: Kopf wieder aufrichten
+    wt = _sm(z0, hip - 0.08 * s, hip + 0.18 * s)                                                          # Taille: Beine liegen (90 Grad), Rumpf aufgerichtet
+    _dreh(P, N, "y", vor * wt, (0, 0, hip)); _dreh(P, N, "z", tw * wt, (0, 0, 0)); _dreh(P, N, "x", -(math.pi / 2 + (rt - math.pi / 2) * wt), (0, 0, hip))
+    P[:, 2] += hp - hip; P[:, 2] = np.maximum(P[:, 2], 0.004)                                             # der Stoff liegt flach auf dem Polster auf
+    d[:, :3] = P; d[:, 3:6] = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); q = innen.add(Geo(), d)
+    q.head = (Mh @ np.append(np.asarray(g.head, float), 1.0))[:3]; q.hands = [welt(g.hands[0]), welt(g.hands[1])]; q.ell = elw; q.hr = getattr(g, "hr", 0.12); q.s = s
+    return q
 
 def _wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
 def _r(v, n=2): return None if v is None else round(float(v), n)
@@ -88,9 +116,16 @@ class Szene:
             if k in (0, 1, 2, 4): l = innen.oellampe(); innen.put(g, l, q[0], q[1], q[2], 0.0); Lm.append((q[0] + l.flamme[0], q[1], q[2] + l.flamme[2]))
             else: innen.put(g, innen.krug(0.34), q[0], q[1], q[2], 0.6)
         innen.put(g, innen.rug(8.6, 7.4, (0.44, 0.20, 0.16)), TX, TY - 0.4, 0.0)
-        pol = (0.50, 0.24, 0.18); pol2 = (0.44, 0.26, 0.30)                                   # Polster im U (offen nach Sueden)
-        innen.rbox(g, (TX - 3.55, TY + 0.98, 0.0), (TX + 3.55, TY + 2.55, MAT), pol, 0.06)
-        innen.rbox(g, (TX - 3.55, TY - 3.75, 0.0), (TX - 1.98, TY + 0.94, MAT), pol2, 0.06); innen.rbox(g, (TX + 1.98, TY - 3.0, 0.0), (TX + 3.55, TY + 0.94, MAT), pol2, 0.06)
+        # Polster im U (offen nach Sueden): niedriges Holzgestell, darauf helle Matratzen mit Streifen – klar abgesetzt vom roten Teppich
+        hell = (0.78, 0.70, 0.52); strf = (0.52, 0.30, 0.22); holz = tuple(c * 0.75 for c in innen.WOOD)
+        def liege(x0, y0, x1, y1, laengs):
+            innen.rbox(g, (x0 + 0.04, y0 + 0.04, 0.0), (x1 - 0.04, y1 - 0.04, 0.11), holz, 0.01); a = x0 if laengs == "x" else y0; e = x1 if laengs == "x" else y1; k = 0
+            while a < e - 1e-6:
+                w_ = min(0.11 if k % 2 else 0.62, e - a); col = strf if k % 2 else hell
+                if laengs == "x": innen.rbox(g, (a, y0, 0.11), (a + w_, y1, MAT), col, 0.035)
+                else: innen.rbox(g, (x0, a, 0.11), (x1, a + w_, MAT), col, 0.035)
+                a += w_; k += 1
+        liege(TX - 3.55, TY + 0.98, TX + 3.55, TY + 2.55, "x"); liege(TX - 3.55, TY - 3.75, TX - 1.98, TY + 0.98, "y"); liege(TX + 1.98, TY - 3.0, TX + 3.55, TY + 0.98, "y")
         tuch = (0.80, 0.76, 0.66); self.zt = zt = TH + 0.008                                  # drei niedrige Tische im U
         innen.put(g, innen.table(4.4, 0.70, TH, innen.WOOD, cloth=tuch), TX, TY + 0.55, 0.0)
         innen.put(g, innen.table(0.70, 2.70, TH, innen.WOOD, cloth=tuch), TX - 1.55, TY - 1.25, 0.0); innen.put(g, innen.table(0.70, 2.70, TH, innen.WOOD, cloth=tuch), TX + 1.55, TY - 1.25, 0.0)
@@ -112,49 +147,52 @@ class Szene:
         g = Geo(); innen.put(g, innen.becher(col=(0.74, 0.54, 0.24)), 0, 0, 0, 0.0, 1.9); self.m_kelch = R.mesh(g)
         # --- Plaetze: Kopfpunkt am Tisch + Richtung zum Tisch. 0 = Jesus, 1 = Petrus, 12 = der, der geht ---
         # Kopfpunkt = am Polsterrand (nie ueber der Tischplatte). Westliege von Nord nach Sued: 12 (geht spaeter), 0 Jesus, 2 (Joh 13,23), 3.
-        K = {12: ((-2.14, 0.05), 0.0), 0: ((-2.14, -0.75), 0.0), 2: ((-2.14, -1.55), 0.0), 3: ((-2.14, -2.35), 0.0)}
-        for k, x in zip((1, 4, 5, 6, 7), (-1.7, -0.85, 0.0, 0.85, 1.7)): K[k] = ((x, 1.14), -math.pi / 2)
-        for k, y in zip((8, 9, 10, 11), (0.05, -0.75, -1.55, -2.35)): K[k] = ((2.14, y), math.pi)
+        K = {12: ((-2.06, 0.05), 0.0), 0: ((-2.06, -0.75), 0.0), 2: ((-2.06, -1.55), 0.0), 3: ((-2.06, -2.35), 0.0)}
+        for k, x in zip((1, 4, 5, 6, 7), (-1.7, -0.85, 0.0, 0.85, 1.7)): K[k] = ((x, 1.06), -math.pi / 2)
+        for k, y in zip((8, 9, 10, 11), (0.05, -0.75, -1.55, -2.35)): K[k] = ((2.06, y), math.pi)
         self.kleid = [None] + [BLAUE[(i * 5 + 2) % 6] for i in range(12)]
         self.kopf = [None] + [((0.84, 0.82, 0.78) if i % 3 == 0 else None) for i in range(12)]; self.bart = [None] + [((0.24, 0.19, 0.15), (0.34, 0.30, 0.27), (0.16, 0.12, 0.10))[i % 3] for i in range(12)]
         self.hoehe = [1.70] + [1.64 + 0.02 * ((i * 7) % 6) for i in range(12)]
         self.pl = []; self.ctr = []; self.kissen = []
-        for i in range(13):                                                                  # Huefte so legen, dass der Kopf am Polsterrand liegt
-            (hx, hy), ca = K[i]; ha = ca + PHI; g0 = self.gewand_lieg(i, ROLL, VOR, -0.92, 0.0); c_, s_ = math.cos(ha), math.sin(ha); kx, ky = g0.head[0], g0.head[1]
+        for i in range(13):                                                                  # Becken so legen, dass der Kopf am Polsterrand liegt; Brustrichtung = Tischrichtung - TISCH
+            (hx, hy), ca = K[i]; ha = ca - TISCH; g0 = self.gewand_lieg(i, 0.0, 0.6, 0.0); c_, s_ = math.cos(ha), math.sin(ha); kx, ky = g0.head[0], g0.head[1]
             px, py = TX + hx - (c_ * kx - s_ * ky), TY + hy - (s_ * kx + c_ * ky); self.pl.append((px, py, ha)); self.ctr.append(ca)
-            e = g0.hands[0]; self.kissen.append((px + c_ * (e[0] - 0.20) - s_ * (e[1] + 0.03), py + s_ * (e[0] - 0.20) + c_ * (e[1] + 0.03), ha))
+            e = (np.asarray(g0.ell) + np.asarray(g0.hands[0])) / 2; self.kissen.append((px + c_ * e[0] - s_ * e[1], py + s_ * e[0] + c_ * e[1], ha - 0.30))
         g = Geo()
-        for k, (x, y, w_) in enumerate(self.kissen):                                         # Kissen unter dem linken Ellbogen
-            innen.add(g, Geo().sphere((0, 0, 0), 1.0, ((0.74, 0.60, 0.34), (0.62, 0.36, 0.26), (0.70, 0.66, 0.54))[k % 3], 0.0, 16, 8), innen.place(x, y, MAT + 0.045, w_) @ innen.sc(0.25, 0.19, 0.062))
+        for k, (x, y, w_) in enumerate(self.kissen):                                         # dickes Rollkissen unter dem linken Unterarm
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, ((0.86, 0.80, 0.62), (0.70, 0.42, 0.30), (0.80, 0.74, 0.60))[k % 3], 0.0, 18, 10), innen.place(x, y, MAT + 0.012, w_) @ innen.sc(0.27, 0.15, 0.068))
         self.m_kissen = R.mesh(g)
         self.ph = r.uniform(0, 6.283, 13); self.dyn = {}; self.kopfp = [np.array([p[0], p[1], 1.0]) for p in self.pl]
-        J = self.pl[0]; jy = TY + K[0][0][1]; self.j_auf = (TX - 2.48, jy, 0.0)               # Jesus aufgerichtet: kniet auf den Fersen, Blick zum Tisch (Osten)
-        self.brot0 = np.array([TX - 1.72, jy, zt]); self.kelch0 = np.array([TX - 1.62, jy + 0.38, zt])
-        p1 = self.pl[1]; self.p_auf = (TX - 1.7, TY + 1.55, math.atan2(J[1] - (TY + 1.55), J[0] - (TX - 1.7)))                  # Petrus kniet aufrecht, zu Jesus gewandt
+        J = self.pl[0]; jy = J[1] + 0.05; self.j_auf = (J[0], J[1], J[2] + 0.30)               # Jesus richtet sich auf (Seitsitz), Brust zum Tisch (Osten)
+        self.brot0 = np.array([J[0] + 0.62, jy, zt]); self.kelch0 = np.array([J[0] + 0.72, jy + 0.40, zt])
+        p1 = self.pl[1]; self.p_auf = (p1[0], p1[1], p1[2] + 0.25)                                                             # Petrus richtet sich auf, zu Jesus gewandt
         p12 = self.pl[12]; self.g_auf = (p12[0] - 0.15, p12[1], math.pi * 0.85)                                                # der Eine steht auf (auf dem Polster)
         ty = TY - 2.4; self.gw = np.array([(self.g_auf[0], self.g_auf[1]), (TX - 3.95, p12[1] + 0.15), (TX - 4.45, p12[1] - 0.5), (TX - 4.45, ty + 0.9), (1.3, ty + 0.05), (0.25, ty), (-0.9, ty)])
         self.gw_L = float(np.sum(np.linalg.norm(np.diff(self.gw, axis=0), axis=1)))
         self.geher = KG.Geher(Wt, lambda ph: self.gewand(12, walk=ph), n=12)
-        hx, hy = 1.55, 0.55; self.kelchweg = np.array([(TX - 1.62, self.kelch0[1]), (TX - hx, TY + hy), (TX + hx, TY + hy), (TX + hx, TY - 2.3)])
+        hx, hy = 1.55, 0.55; self.kelchweg = np.array([(self.kelch0[0], self.kelch0[1]), (TX - hx, TY + hy), (TX + hx, TY + hy), (TX + hx, TY - 2.3)])
 
     # ---------- Figuren ----------
     def gewand(self, i, **kw):
         if i == 0: return KG.jesus_figur(**kw)
         return KG.gewandfigur(self.hoehe[i], self.kleid[i], kopf=self.kopf[i], bart=self.bart[i], guertel=tuple(c * 0.6 for c in self.kleid[i]), sandalen=(0.42, 0.30, 0.20), **kw)
 
-    def gewand_lieg(self, i, roll, vor, nod, turn, **kw):
+    def gewand_lieg(self, i, hoch=0.0, turn=0.0, nod=0.0, **kw):
         fn = KG.jesus_figur if i == 0 else (lambda **k: self.gewand(i, **k))
-        return lagerfigur(fn, self.hoehe[i] if i else 1.74, roll, vor, nod, turn, **kw)
+        return lagerfigur(fn, self.hoehe[i] if i else 1.74, hoch, turn, nod, **kw)
+
+    def tw(self, i, auf=0.0):
+        return TW0 + (TW1.get(i, TW0) - TW0) * min(1.0, auf / (0.6 if i == 12 else 1.0))
 
     def ort(self, i, auf):
         """Ort (x, y, z, Winkel) der Figur i; auf 0..1 = vom Lagern zum Aufrichten."""
         p = self.pl[i]
         if auf <= 0: return (p[0], p[1], MAT, p[2])
-        q = (self.j_auf, self.p_auf, self.g_auf)[(0, 1, 12).index(i)]; u = ease(min(1.0, auf / 0.7)); return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, MAT, p[2] + _wrap(q[2] - p[2]) * u)
+        q = (self.j_auf, self.p_auf, self.g_auf)[(0, 1, 12).index(i)]; u = ease(min(1.0, auf / 0.7)) if i != 12 else ease(max(0.0, (auf - 0.6) / 0.4)); return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, MAT, p[2] + _wrap(q[2] - p[2]) * u)
 
-    def zu(self, i, ziel, auf=0.0, grenze=0.95):
-        """Kopfdrehung der Figur i zum Punkt ziel. Gelagert zeigt die Brust nach vorn-rechts: der Kopf blickt ohne Drehung etwa 17 Grad rechts der Koerperachse."""
-        x, y, _, w = self.ort(i, auf); basis = w - 0.30 * (1.0 - min(1.0, auf / 0.6)); grenze = grenze * (0.58 + 0.42 * min(1.0, auf / 0.6)); return float(np.clip(_wrap(math.atan2(ziel[1] - y, ziel[0] - x) - basis), -grenze, grenze))
+    def zu(self, i, ziel, auf=0.0, grenze=1.05):
+        """Kopfdrehung der Figur i zum Punkt ziel (bezogen auf die Brustrichtung samt Drehung in der Taille)."""
+        x, y, _, w = self.ort(i, auf); basis = w + self.tw(i, auf); return float(np.clip(_wrap(math.atan2(ziel[1] - y, ziel[0] - x) - basis), -grenze, grenze))
 
     def auf(self, i, ta):
         if i == 0: return ease(ramp(ta, 693.5, 694.6))
@@ -165,18 +203,18 @@ class Szene:
     def pose(self, i, ta):
         """Haltung der Figur i zur Zeit ta (dict) oder None (sie ist als Geher unterwegs)."""
         ph = self.ph[i]; J = self.j_auf; P1 = self.pl[1]; au = self.auf(i, ta); mitte = (TX, TY - 0.6)
-        turn = self.zu(i, mitte, au) * 0.55 + 0.10 * math.sin(ta * 0.5 + ph); nod = 0.03 * math.sin(ta * 0.37 + ph * 2); arm = None; reach = None; lean = 0.0
+        turn = self.zu(i, mitte, au) * 0.85 + 0.08 * math.sin(ta * 0.5 + ph); nod = 0.04 + 0.03 * math.sin(ta * 0.37 + ph * 2); arm = None; reach = None; lean = 0.0; rk = 1.0
         if i == 0:
             b = ramp(ta, 694.9, 695.5); c = ramp(ta, 695.5, 695.9); f = ramp(ta, 697.0, 697.6); x, y, z, w = self.ort(0, au)
-            if au >= 0.999:
-                HL, HR = self.brothaende(ta); k = b * (1 - f); fx, fy = math.cos(w), math.sin(w)
+            if au >= 0.5:
+                rk = ease((au - 0.5) / 0.5); t0 = turn * (1 - au); HL, HR = self.brothaende(ta); k = b * (1 - f); fx, fy = math.cos(w + self.tw(0, au)), math.sin(w + self.tw(0, au))
                 rL = np.array([x + 0.34 * fx - 0.17 * fy, y + 0.34 * fy + 0.17 * fx, MAT + 0.36]); rR = np.array([x + 0.34 * fx + 0.17 * fy, y + 0.34 * fy - 0.17 * fx, MAT + 0.36])
                 HL = rL + (HL - rL) * k; HR = rR + (HR - rR) * k
                 g_ = pulse(ta, 698.0, 701.4, 0.4, 0.5)                                                                         # "this is my body … my blood": beide Haende offen erhoben
                 if g_ > 0: HL = HL + (np.array([x + 0.50 * fx - 0.36 * fy, y + 0.50 * fy + 0.36 * fx, MAT + 0.60]) - HL) * g_; HR = HR + (np.array([x + 0.50 * fx + 0.36 * fy, y + 0.50 * fy - 0.36 * fx, MAT + 0.60]) - HR) * g_ * ramp(ta, 699.8, 700.3)
                 reach = (innen.lokal(HL, x, y, z, w), innen.lokal(HR, x, y, z, w)); lean = 0.06 + 0.14 * b * (1 - c * 0.6) * (1 - f); nod = 0.10 * b * (1 - f) + 0.02
                 s_ = pulse(ta, 702.6, 715.0, 0.5, 1.0); nod = nod + 0.12 * s_; turn = 0.5 * math.sin((ta - 702.8) * 0.9) * pulse(ta, 702.8, 705.4, 0.4, 0.5)
-                q = pulse(ta, 709.0, 713.8, 0.5, 0.5); turn = turn * (1 - q) + self.zu(0, P1, 1.0) * q                              # er sieht Petrus an
+                q = pulse(ta, 709.0, 713.8, 0.5, 0.5); turn = turn * (1 - q) + self.zu(0, P1, 1.0) * q; turn = turn * rk + t0 * (1 - rk)   # er sieht Petrus an
             else: turn = turn * (1 - au)
         else:
             a = ease(ramp(ta, 695.0 + 0.1 * (i % 4), 695.7 + 0.1 * (i % 4))) * (1 - ease(ramp(ta, 701.6, 702.6)))               # Brot/Becher: alle schauen zu ihm
@@ -199,30 +237,19 @@ class Szene:
             if i == 12:
                 if ta >= 717.2: return None
                 nod = nod + 0.20 * ramp(ta, 714.2, 715.6); turn = turn * (1 - ramp(ta, 714.2, 715.2))
-        return dict(auf=_r(au, 3), turn=_r(turn), nod=_r(nod), arm=None if arm is None else (_r(arm[0]), _r(arm[1])), lean=_r(lean),
+        return dict(auf=_r(au, 3), turn=_r(turn), nod=_r(nod), arm=None if arm is None else (_r(arm[0]), _r(arm[1])), lean=_r(lean), rk=_r(rk),
                     reach=None if reach is None else tuple(tuple(_r(c_, 3) for c_ in h_) for h_ in reach))
 
     def bau(self, i, po):
-        """Geo der Figur i fuer die Haltung po: gelagert – richtet sich auf (Rumpf hoch) – Endhaltung (0 kniet auf den Fersen, 1 kniet aufrecht, 12 steht auf)."""
+        """Geo der Figur i fuer die Haltung po: gelagert – richtet sich auf (Seitsitz: Beine bleiben liegen, Rumpf aufrecht, zum Tisch gedreht); 12 steht danach auf."""
         au = po["auf"]; kw = dict(turn=po["turn"], nod=po["nod"])
-        if au < 0.6:
-            v = ease(au / 0.6); bz, sz = B_ZIEL.get(i, (B_LIEG, SEAT_LIEG)); mix = lambda a, b: a + (b - a) * v
-            beine = (tuple(mix(a, b) for a, b in zip(B_LIEG[0], bz[0])), tuple(mix(a, b) for a, b in zip(B_LIEG[1], bz[1])), math.pi)
-            arm = po["arm"]
-            if arm is None and i in (4, 6): arm = (2.15, 0.25)                         # einige haben die Rechte am Tisch
-            return self.gewand_lieg(i, mix(ROLL, 3.0), mix(VOR, 0.10), po["nod"] - 0.92 * (1 - v), po["turn"], arm_r=arm, beine=beine, seat=mix(SEAT_LIEG, sz), stuetz=1.0 if v < 0.45 else 0.0)
-        else:
+        if i == 12 and au >= 0.6:                                                             # der Eine: aus dem Seitsitz auf ein Knie, dann steht er
             u = (au - 0.6) / 0.4
-            if i == 0:
-                kw.update(kniend="fersen", lean=po["lean"])
-                if po["reach"] is not None: kw["reach"] = po["reach"]
-            elif i == 1:
-                kw.update(kniend=True, lean=0.05)
-                if po["arm"] is not None: kw["arms"] = ((0.3, 0.9), po["arm"])
-            else:
-                if u < 0.45: kw.update(kniend="einbein", lean=0.25)
-                else: kw.update(lean=0.30 * (1 - (u - 0.45) / 0.55))
-        return self.gewand(i, **kw)
+            if u < 0.45: kw.update(kniend="einbein", lean=0.25)
+            else: kw.update(lean=0.30 * (1 - (u - 0.45) / 0.55))
+            return self.gewand(i, **kw)
+        hoch = ease(min(1.0, au / 0.6)) if i == 12 else au
+        return self.gewand_lieg(i, hoch, po["turn"], po["nod"], arm_r=po["arm"], reach=po["reach"], rk=po["rk"], vor=po["lean"], tw=self.tw(i, au), greif=(i in (4, 9) and po["arm"] is None and au <= 0))
 
     def netz(self, i, po):
         key = tuple(sorted(po.items(), key=lambda kv: kv[0])); alt = self.dyn.get(i)

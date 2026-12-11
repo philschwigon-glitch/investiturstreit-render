@@ -58,6 +58,7 @@ class Szene:
     name = "k07"; DUR = A1 - A0; out = "k07_abend.mp4"
 
     def __init__(self):
+        self.cam_gast = None; self.uhr_gast = None                                                     # nur wenn k08 diese Szene als Gast zeichnet (Zeituebergang 590,5–592): dessen Kamera und dessen laufende Wochenuhr
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; T = Wt.T; self.kp = kp = Wt.kp
         Rs, Ls = kante(SW, SO); self.J = J = np.array([Wt.jp[0], Wt.jp[1], HOF])                      # Jesus: Suedhof, vor den Staenden (wie am Ende von k06)
         # Menge um ihn: Scheibe, von innen nach aussen sortiert (waechst "Tag fuer Tag"); nicht in die Staende, nicht in den inneren Bezirk
@@ -123,7 +124,7 @@ class Szene:
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp; J = self.J
-        cam = self.kamera(ta)
+        cam = self.cam_gast(ta) if self.cam_gast else self.kamera(ta)
         son = self.sonne(ta); leer = ease(ramp(ta, 558.8, 565.6))                                        # Abend: die Sonne geht unter, der Hof leert sich (weich)
         unruhe = pulse(ta, 544.0, 551.6, 0.5, 1.0); sold = pulse(ta, 545.2, 551.4, 0.8, 0.9)             # Option 1 (nur gedacht): Unruhe geht von der Menge aus, Soldaten rot
         aR1 = pulse(ta, 570.5, 577.3, 0.5, 0.5); aR2 = pulse(ta, 585.4, 590.15, 0.5, 0.4); aR = max(aR1, aR2); L = None
@@ -194,20 +195,20 @@ class Szene:
         Wt.schluss(cam, t, 0.42 * (1 - 0.6 * nacht))
 
         o = Overlay(cam)
-        KG.schild(o, self.jl, "JESUS OF NAZARETH", pulse(ta, 534.4, 540.9, 0.4, 0.5), dx=(-120 if ta > 538.5 else -330), dy=(-150 if ta > 538.5 else 70), size=30, fill=KG.BLAU_T, sub="and the crowd around him" if ta >= 539.2 else None, dot=False)
+        KG.schild(o, self.jl, "JESUS OF NAZARETH", pulse(ta, 534.4, 540.9, 0.4, 0.5), dx=(-120 if ta > 538.5 else -330), dy=(-150 if ta > 538.5 else 70), size=30, fill=KG.BLAU_T, dot=False)
         KG.schild(o, (kp[0], kp[1], kp[2] + 2.0), "CAIAPHAS", pulse(ta, 538.6, 541.1, 0.5, 0.4), dx=90, dy=-70, size=28, fill=AMBER, dot=False)
         # die zwei Moeglichkeiten – als Gedankenspiel gekennzeichnet; rechts oben bleibt stehen, welche schon verworfen ist
-        KG.tafel(o, "OPTION 1  ·  ARREST HIM HERE", "what would follow – a possibility", pulse(ta, 541.2, 551.5, 0.4, 0.5), farbe=RED)
+        KG.tafel(o, "OPTION 1  ·  ARREST HIM HERE", None, pulse(ta, 541.2, 551.5, 0.4, 0.5), farbe=RED)
         KG.schild(o, self.jl, "REVOLT", pulse(ta, 546.9, 551.4, 0.3, 0.6), dx=140, dy=-120, size=30, fill=RED, dot=False)
-        KG.schild(o, self.pal, "PILATE", pulse(ta, 549.4, 551.5, 0.25, 0.6), dx=90, dy=-110, size=30, fill=RED, sub="10 MIN ON FOOT", subfill=RED)
-        KG.tafel(o, "OPTION 2  ·  LET HIM GO ON", "what would follow – a possibility", pulse(ta, 551.9, 558.5, 0.4, 0.5), farbe=KG.BLAU_T)
-        KG.schild(o, self.jl, "THE CROWD", pulse(ta, 555.9, 558.5, 0.3, 0.5), dx=-130, dy=-150, size=28, fill=KG.BLAU_T, sub="bigger every day", dot=False)
+        KG.schild(o, self.pal, "PILATE", pulse(ta, 549.4, 551.5, 0.25, 0.6), dx=90, dy=-110, size=30, fill=RED)
+        KG.tafel(o, "OPTION 2  ·  LET HIM GO ON", None, pulse(ta, 551.9, 558.5, 0.4, 0.5), farbe=KG.BLAU_T)
+        KG.schild(o, self.jl, "THE CROWD", pulse(ta, 555.9, 558.5, 0.3, 0.5), dx=-130, dy=-150, size=28, fill=KG.BLAU_T, dot=False)
         # Abend: nur der Ort wird benannt (Lk 21,37: Oelberg; Mk 11,11: Bethanien – wo genau, bleibt offen)
-        KG.schild(o, self.oel, "MOUNT OF OLIVES", pulse(ta, 564.3, 568.4, 0.5, 0.6), dx=-110, dy=-120, size=28, sub="outside the city walls")
+        KG.schild(o, self.oel, "MOUNT OF OLIVES", pulse(ta, 564.3, 568.4, 0.5, 0.6), dx=-110, dy=-120, size=28)
         # Nacht: Kaiphas in seinem Haus (Lupe = Blick ins Zimmer), Gedankenblase mit Bildern
         if L is not None:
             big = aR1 > 0; m = (1330, 520) if big else (1500, 560); r = 300 if big else 215; al = aR1 if big else aR2
-            KG.lupe(o, L, m, r, o.cam.px(self.haus), al, AMBER, "CAIAPHAS" if big else None, "at home  ·  upper city (site assumed)" if big else None, seite="u")
+            KG.lupe(o, L, m, r, o.cam.px(self.haus), al, AMBER, "CAIAPHAS" if big else None, "at home  ·  site assumed" if big else None, seite="u")
             kx, ky = m[0] + kopf[0] * r, m[1] + kopf[1] * r - 6
             if big:
                 blase.zeichne_px(o, (kx, ky), "k07_menge", pulse(ta, 571.3, 574.3, 0.3, 0.3) * al, "l", 1.35, form="gedanke")
@@ -221,7 +222,8 @@ class Szene:
         # Uhr: "four more days to the festival" 554,2 · Tage zaehlen 556–558 · "the night of the festival" 580,2 · "he has four days" 586,6
         sp = max(pulse(ta, 554.2, 558.6, 0.2, 0.6), ramp(ta, 586.6, 586.9)); ant = ramp(ta, 554.2, 555.0) if ta < 570 else ramp(ta, 586.6, 587.5)
         rot = max(pulse(ta, 554.2, 558.6, 0.2, 0.6), pulse(ta, 580.2, 584.6, 0.3, 0.8) * (0.75 + 0.25 * math.sin((ta - 580.2) * 5.0)), ramp(ta, 586.6, 586.9))
-        KG.uhr(o, 1, 1.0, marke=(5, "PASSOVER", 1.0), spanne=(1, 5, "4 DAYS", sp, ant), rot=rot)
+        if self.uhr_gast: self.uhr_gast(o, ta)
+        else: KG.uhr(o, 1, 1.0, marke=(5, "PASSOVER", 1.0), spanne=(1, 5, "4 DAYS", sp, ant), rot=rot)
         for i, tz in ((2, 556.2), (3, 556.9), (4, 557.6)):
             o.dot((KG.UX0 + i * KG.UDX, KG.UY + 28), 7.0, AMBER, pulse(ta, tz, 558.7, 0.15, 0.5))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)                             # kein Auf-/Abblenden: k06 endet hier, k08 beginnt mit dieser Totale

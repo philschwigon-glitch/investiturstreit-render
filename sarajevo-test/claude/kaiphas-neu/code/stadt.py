@@ -974,7 +974,7 @@ def golgatha_boden(m, c, steil):
     d = np.where(ing[:, None], np.array([0.53, 0.45, 0.33])[None] * (0.9 + 0.16 * reihe * ((lx > 7.4) & (lx < 30.5)))[:, None], d)                        # Gartenerde
     d = mix(d, pfad, (1 - _stufe(dp + 0.9 * (n1 - 0.5), 0.55, 1.35)) * 0.92)                                                                              # Trampelpfade
     d = d * (0.93 + 0.14 * n3)[:, None]
-    wr = _stufe(np.minimum(np.minimum(x - FEIN[0], FEIN[2] - x), np.minimum(y - FEIN[1], FEIN[3] - y)), 0.0, 9.0)
+    wr = _stufe(np.minimum(x - FEIN[0], FEIN[2] - x), 0.0, 32.0) * _stufe(np.minimum(y - FEIN[1], FEIN[3] - y), 0.0, 32.0); d = d * 0.82 + c * 0.18      # weich in das Umland auslaufen (kein helles Rechteck aus der Ferne)
     return c * (1 - wr[:, None]) + d * wr[:, None]
 
 def oliven(g, G, x, y, rad, r, hell=1.0, z=None):

@@ -111,7 +111,7 @@ def stand_netz():
     innen.put(g, KG.pilger_figur(5, 1.66), cx - 0.2, cy - 1.0, 0.0, math.pi / 2)
     return g
 
-FAM = ((0.45, 0.50), (0.25, -0.50), (-0.55, 0.05), (-0.30, -1.10))           # Vater, Mutter, zwei Kinder (lokal, +x = Gehrichtung)
+FAM = ((0.30, -0.55), (0.20, 0.40), (0.62, -0.08), (0.28, 0.86))            # Vater, Mutter, grosses Kind, kleines Kind an der Hand der Mutter (lokal, +x = Gehrichtung)
 def fleisch(g, p):
     """Was die Familie vom Opfer mitnimmt: flache Holzschale mit dem Fleisch, halb mit einem Leinentuch bedeckt (in den Haenden des Vaters)."""
     x, y, z = (float(v) for v in p); sch = Geo(); sch.revolve([(0.0, -0.045), (0.12, -0.04), (0.19, 0.0), (0.205, 0.03), (0.185, 0.03), (0.11, -0.01), (0.0, -0.015)], 16, (0.46, 0.32, 0.19)); innen.add(g, sch, innen.tr(x, y, z))
@@ -119,15 +119,66 @@ def fleisch(g, p):
         ell(g, (x + dx, y + dy, z + 0.035), (rx_, ry_, rz_), c)
     ell(g, (x - 0.07, y - 0.02, z + 0.06), (0.12, 0.15, 0.035), (0.90, 0.87, 0.78))                                      # Tuch
 
+ERD = ((0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.50, 0.47, 0.50), (0.66, 0.42, 0.30), (0.58, 0.55, 0.42), (0.70, 0.58, 0.44), (0.88, 0.84, 0.76), (0.45, 0.36, 0.28), (0.62, 0.50, 0.46))
+BAERTE = ((0.22, 0.17, 0.13), (0.36, 0.26, 0.17), (0.50, 0.42, 0.34), (0.72, 0.70, 0.66), (0.42, 0.26, 0.15), (0.30, 0.24, 0.20), None)
+
 def familie(walk=None, vater=True, rest=True, traegt=False):
+    """Vater (Wanderstab links, Buendel auf dem Ruecken), Mutter mit dem kleinen Kind an der Hand, das groessere Kind geht zwischen den Eltern voraus."""
     g = Geo(); ph = (lambda k: None if walk is None else (walk + 0.23 * k) % 1.0)
+    sw = (lambda k, a=0.36: 0.0 if walk is None else a * math.sin(2 * math.pi * ph(k)))                               # Armschwung im Schritt
     if vater:
-        v = KG.pilger_figur(0, 1.74, walk=ph(0), haltend=True) if traegt else KG.pilger_figur(0, 1.74, walk=ph(0))
-        if traegt: fleisch(v, v.halt)
+        if traegt: v = KG.pilger_figur(0, 1.74, walk=ph(0), haltend=True); fleisch(v, v.halt)
+        else:
+            v = KG.gewandfigur(1.74, ERD[0], bart=BAERTE[1], kopf=(0.86, 0.82, 0.74), guertel=(0.42, 0.30, 0.20), sandalen=(0.32, 0.22, 0.14), walk=ph(0), haltend="r", turn=0.22)
+            h = v.halt; innen.limb(v, (h[0] + 0.03, h[1], 0.0), (h[0] - 0.02, h[1], 1.78), 0.016, 0.014, (0.40, 0.29, 0.17), 8)                         # Wanderstab
+        ell(v, (-0.17, 0.0, 1.20), (0.12, 0.19, 0.17), (0.56, 0.46, 0.33)); innen.limb(v, (-0.12, 0.15, 1.12), (0.10, -0.14, 1.44), 0.018, 0.018, (0.40, 0.30, 0.20), 6)   # Buendel, Riemen schraeg ueber die Brust
         innen.put(g, v, *FAM[0])
     if rest:
-        innen.put(g, KG.pilger_figur(4, 1.68, walk=ph(1), frau=True), *FAM[1])
-        innen.put(g, KG.pilger_figur(2, 1.28, walk=ph(2), kind=True), *FAM[2]); innen.put(g, KG.pilger_figur(5, 1.05, walk=ph(3), kind=True), *FAM[3])
+        dy = FAM[3][1] - FAM[1][1]; hz = 0.70                                                                           # die Haende treffen sich zwischen Mutter und Kind
+        innen.put(g, KG.gewandfigur(1.60, (0.66, 0.50, 0.44), kopf=(0.90, 0.86, 0.76), kopfart="tuch", bart=None, mantel=(0.52, 0.40, 0.36), sandalen=(0.32, 0.22, 0.14), walk=ph(1),
+                                    arms=((0, 0), (0.08 - sw(1), 0.30)), reach=((0.06, dy / 2 - 0.02, hz), None), turn=0.30, nod=0.10), *FAM[1])
+        innen.put(g, KG.gewandfigur(1.02, ERD[6], bart=None, haar=(0.24, 0.17, 0.11), walk=ph(3), arms=((0.08 + sw(3), 0.30), (0, 0)), reach=(None, (0.0, -dy / 2 + 0.02, hz)), turn=-0.25, nod=-0.12), *FAM[3])
+        k = KG.gewandfigur(1.34, ERD[2], bart=None, haar=(0.20, 0.14, 0.10), guertel=(0.46, 0.34, 0.22), walk=ph(2), arms=((0.08 + sw(2, 0.45), 0.35), (0.08 - sw(2, 0.45), 0.35)), nod=-0.10)
+        ell(k, (-0.13, 0.0, 0.95), (0.08, 0.12, 0.11), (0.60, 0.50, 0.36)); innen.put(g, k, *FAM[2])
+    return g
+
+def leute_typen():
+    """Stehende Leute fuer das Nahbild: Maenner (Bartfarben, Kopfbedeckungen, Armhaltungen gemischt), Frauen, wenige Kinder; einige tragen Korb oder Krug."""
+    def korb(f):
+        h = f.halt; k = Geo(); k.revolve([(0.0, -0.10), (0.13, -0.10), (0.19, 0.06), (0.17, 0.06), (0.0, 0.0)], 12, (0.62, 0.48, 0.28)); innen.add(f, k, innen.tr(h[0] + 0.05, h[1], h[2] + 0.02)); return f
+    M = []; F = []; K = []
+    arme = (None, None, ((0.10, 0.90), (0.10, 0.90)), ((0.30, 1.25), (0.05, 0.30)), None, ((0.05, 0.30), (0.45, 1.35)), None, ((0.15, 1.10), (0.15, 1.10)))
+    kopf = (None, (0.86, 0.82, 0.74), (0.80, 0.74, 0.62), None, (0.90, 0.88, 0.82), (0.60, 0.50, 0.40), None, (0.74, 0.70, 0.62))
+    for i in range(10):
+        kw = dict(bart=BAERTE[i % len(BAERTE)], kopf=kopf[i % 8], kopfart=("tuch" if i % 4 == 2 else "bund"), turn=(-0.5, 0.0, 0.35, 0.0, -0.25, 0.55, 0.0, 0.2, -0.4, 0.0)[i], nod=(0.0, 0.08, 0.0, -0.06, 0.12, 0.0, 0.0, 0.05, 0.0, -0.05)[i])
+        if i % 3 == 0: kw["ueberwurf"] = ERD[(i + 4) % len(ERD)]
+        if i == 7: M.append(korb(KG.gewandfigur(1.62 + 0.014 * i, ERD[i], haltend=True, **kw)))
+        else: M.append(KG.gewandfigur(1.62 + 0.014 * i, ERD[i], arms=arme[i % 8], **kw))
+    for i in range(6):
+        c = ERD[(i * 3 + 1) % len(ERD)]; kw = dict(kopf=tuple(min(1.0, x * (1.12 if i % 2 else 0.86)) for x in c), kopfart="tuch", bart=None, mantel=tuple(x * (0.8 if i % 2 else 1.08) for x in ERD[(i + 5) % len(ERD)]), turn=(0.4, 0.0, -0.45, 0.0, 0.25, -0.2)[i])
+        F.append(korb(KG.gewandfigur(1.56 + 0.012 * i, c, haltend=True, **kw)) if i == 3 else KG.gewandfigur(1.54 + 0.014 * i, c, arms=arme[(i + 2) % 8], **kw))
+    for i in range(3): K.append(KG.gewandfigur((1.08, 1.30, 1.20)[i], ERD[(i * 4 + 1) % len(ERD)], bart=None, haar=(0.22, 0.16, 0.11), turn=(0.3, -0.3, 0.0)[i], nod=-0.1))
+    return M, F, K
+
+def leute_netz(xy, z, blick, r, typen, tiere=0.0):
+    """Gemischte Menge an den Orten xy: Gruppen, die einander zugewandt stehen, viele schauen zu blick (Punkt oder Winkel), der Rest irgendwohin; wenige Schafe."""
+    M, F, K = typen; g = Geo(); n = len(xy); w = np.zeros(n); frei = np.ones(n, bool)
+    for i in r.permutation(n):
+        if not frei[i]: continue
+        frei[i] = False; q = r.random()
+        wb = (blick if np.isscalar(blick) else math.atan2(blick[1] - xy[i, 1], blick[0] - xy[i, 0]))
+        if q < 0.42:                                                                                                  # Grueppchen: zwei bis vier, einander zugewandt
+            dd = np.hypot(xy[:, 0] - xy[i, 0], xy[:, 1] - xy[i, 1]); nb = [j for j in np.argsort(dd)[1:4] if frei[j] and dd[j] < 1.9][:int(r.integers(1, 4))]
+            if nb:
+                grp = [i] + nb; c = xy[grp].mean(0)
+                for j in grp: frei[j] = False; w[j] = math.atan2(c[1] - xy[j, 1], c[0] - xy[j, 0]) + r.normal(0, 0.25)
+                continue
+        w[i] = wb + r.normal(0, 0.45) if q < 0.80 else r.uniform(0, 2 * math.pi)
+    for i in range(n):
+        q = r.random(); L = K if q < 0.07 else (F if q < 0.40 else M); innen.put(g, L[int(r.integers(0, len(L)))], float(xy[i, 0]), float(xy[i, 1]), z, float(w[i]))
+        if tiere and r.random() < tiere:
+            sx, sy = xy[i, 0] + 0.75 * math.cos(w[i] + 1.2), xy[i, 1] + 0.75 * math.sin(w[i] + 1.2); dd = np.hypot(xy[:, 0] - sx, xy[:, 1] - sy); dd[i] = 9
+            if dd.min() > 0.85: innen.put(g, KG.schaf(lamm=bool(r.random() < 0.4)), float(sx), float(sy), z, float(w[i] + r.normal(0, 0.5)))
     return g
 
 def priester(bart=(0.30, 0.26, 0.22), **kw):
@@ -156,6 +207,7 @@ def perspektive(src, quad, size):
     out = src.convert("RGBA").transform(size, Image.PERSPECTIVE, tuple(c), Image.BICUBIC); m = Image.new("L", size, 0); ImageDraw.Draw(m).polygon([tuple(q) for q in quad], fill=255); out.putalpha(m)
     return out
 
+NHV = float(os.environ.get('K05V', 0.3)); NHF = float(os.environ.get('K05F', 0.6))
 class Szene:
     name = "k05"; DUR = A1 - A0; out = "k05_opfer.mp4"
 
@@ -170,7 +222,8 @@ class Szene:
         self.p_tisch = loc(0, 0); self.p_lamm = loc(-6.5, 0.4); self.p_taube = loc(DOVE[0] + 0.3, DOVE[1])
         # Wege der Familie (Ursprung der Gruppe; Vater vorn links). Stufen ueber zT.
         pa, pb = loc(17, 19), loc(9.5, 12); gt = loc(*GRP_T); gp = loc(*GRP_P)
-        self.wA = pfad([pa, pb]); self.wB = pfad([pb, loc(4, 6), loc(GRP_T[0], 4.2), gt]); self.wD = pfad([gt, loc(-1.5, 4.4), loc(-5.0, 4.6), gp])
+        pa0 = tuple(np.array(pa) + 7.0 * (np.array(pa) - np.array(pb)) / np.linalg.norm(np.array(pa) - np.array(pb))); self.fa = 0.5 * (np.array([*pa[:2], HOF]) + np.array([*pb[:2], HOF]))
+        self.wA = pfad([pa0, pb]); self.wB = pfad([pb, loc(4, 6), loc(GRP_T[0], 4.2), gt]); self.wD = pfad([gt, loc(-1.5, 4.4), loc(-5.0, 4.6), gp])
         self.frau = T.P(121.0, -7.0); self.vat = T.P(76.6, -0.6)
         self.wF = pfad([gp, loc(-6.3, 9), T.P(181, -60), T.P(179.5, -8), T.P(176, 0), T.P(150, 0), T.P(126, -2), self.frau, T.P(119.5, -7.0)])
         self.wG = pfad([T.P(119.5, -7.0), T.P(100, -1.2), T.P(86, -1.2), self.vat, T.P(76.0, -0.6)], rund=False); self.wI = self.wG[::-1].copy()
@@ -183,10 +236,24 @@ class Szene:
         c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = tuple((*loc(x, y)[:2], r_) for x, y, r_ in ((0, 0.2, 3.1), (-6.5, 0.5, 3.7), (GRP_P[0], GRP_P[1] + 0.3, 2.0), (6.4, 0.2, 2.8), (-3, 4.5, 1.8))) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8], self.wD[::8]]))
         self.mengeA = self.mengeS = Wt.menge_um(cm, r_nah=19.0, r_frei=0.0, blick=T.P(XV, 0), n_max=190, frei=frei)
         # 5. Runde: die Szene BEGINNT nah bei der Familie (Wunsch des Nutzers) – dort von Anfang an Figuren statt Kloetze, der Weg bleibt frei
-        w0 = self.wA[12] - self.wA[0]; self.az_n = (math.degrees(math.atan2(-w0[0], -w0[1])) + 28.0) % 360          # Blick der Nahkamera: den Gehenden schraeg von vorn ins Gesicht
-        e0 = Cam((self.wA[0][0], self.wA[0][1], HOF + 1.15), 9.0, self.az_n, 9.0).eye                                # zwischen Kamera und Familie steht niemand
-        gasse = tuple((float(self.wA[0][0] + (e0[0] - self.wA[0][0]) * u), float(self.wA[0][1] + (e0[1] - self.wA[0][1]) * u), 2.1) for u in np.linspace(0.15, 1.5, 9))
-        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=36.0, r_frei=0.0, blick=T.P(XV, 0), n_max=560, frei=tuple((float(q[0]), float(q[1]), 3.1) for q in self.wA[::6]) + gasse)
+        tt = np.linspace(326.3, 349.5, 233); vv = 0.657 + (1.0 - 0.657) * (1 - np.array([ease(ramp(x, 330.8, 333.8)) for x in tt])); ss = np.concatenate([[0], np.cumsum(0.5 * (vv[1:] + vv[:-1]) * np.diff(tt))]); self._uA = (tt, ss / ss[-1])
+        self.az_n = float(os.environ.get("K05AZ", 0)) or (math.degrees(math.atan2(-(self.wA[12] - self.wA[0])[0], -(self.wA[12] - self.wA[0])[1])) - 47.0) % 360   # Nahkamera: schraeg von vorn auf der Sonnenseite (Morgensonne aus Osten: die Gesichter haben Seitenlicht)
+        typen = self.typen = leute_typen(); rn = np.random.default_rng(55)
+        gm = self.familie_ort(328.0)["g"]; RN = 44.0; self.mengeN = Wt.menge_um((float(gm[0]), float(gm[1])), r_nah=RN, r_frei=0.0, n_max=0, rand=0)             # nur zum Wegnehmen der Kloetze: die Nahen baut die Szene selbst (gemischt)
+        v = np.asarray(Wt.S.volk)[:, :2]; dd = np.hypot(v[:, 0] - gm[0], v[:, 1] - gm[1]); ok = dd <= RN
+        ax = self.wA[-1][:2] - self.wA[0][:2]; La = float(np.linalg.norm(ax)); ax = ax / La; nx = np.array([-ax[1], ax[0]]); self.gasse = (self.wA[0][:2].copy(), ax, nx, La)
+        rel = v - self.wA[0][:2]; sa = rel @ ax; sn = rel @ nx; ok &= ~((np.abs(sn) < 3.3) & (sa > -14) & (sa < La + 5))                                  # die Gasse der Gehenden
+        for ta_ in (326.3, 328.0, 329.6):                                                                               # zwischen Kamera und Familie steht niemand
+            c_ = self.kamera(ta_); q_ = self.familie_ort(ta_)["g"][:2]; e_ = np.asarray(c_.eye)[:2]
+            for u in np.linspace(0.0, 1.25, 8): ok &= np.hypot(v[:, 0] - (q_[0] + (e_[0] - q_[0]) * u), v[:, 1] - (q_[1] + (e_[1] - q_[1]) * u)) > 1.6 + 0.8 * u
+        fig = ok & (rn.random(len(v)) < np.clip((RN - dd) / 14.0, 0, 1)); kl = ok & ~fig                                 # Rand weich: von 30 bis 44 m immer weniger Figuren, dazwischen Kloetze (kein Kreis)
+        self.m_nah = R.mesh(leute_netz(v[fig], HOF, T.P(XV, 0), rn, typen, tiere=0.035)); g = Geo(); stadt.figuren(g, v[kl, 0], v[kl, 1], np.full(int(kl.sum()), HOF), rn); self.m_nah_kl = R.mesh(g)
+        if os.environ.get("K05D"): print("nah: Figuren", int(fig.sum()), "Kloetze", int(kl.sum()), "az", round(self.az_n, 1))
+        # Mitgehende und Entgegenkommende in der Gasse (echte Schritte): (Art, Versatz laengs zur Familie bzw. Start, quer, Richtung)
+        gt_ = [lambda ph: KG.gewandfigur(1.70, ERD[4], bart=BAERTE[2], kopf=(0.80, 0.74, 0.62), ueberwurf=ERD[8], walk=ph), lambda ph: KG.pilger_figur(2, 1.66, walk=ph, frau=True),
+               lambda ph: KG.gewandfigur(1.66, ERD[7], bart=BAERTE[3], kopfart="tuch", kopf=(0.90, 0.88, 0.82), walk=ph), lambda ph: KG.gewandfigur(1.72, ERD[1], bart=BAERTE[4], walk=ph)]
+        self.geh_n = [[R.mesh(f(k / 8.0)) for k in range(8)] for f in gt_]; self.m_schafg = [R.mesh(KG.schaf(walk=k / 8.0)) for k in range(8)]
+        self.mitgeher = ((0, 5.2, 1.15, 1), (1, 6.0, 0.25, 1), (2, 10.5, -1.0, 1), (3, -4.6, -1.2, 1), (1, -8.0, 0.8, 1), (3, 15.0, 2.5, -1), (2, 24.0, -2.5, -1), (0, 33.0, 2.4, -1), (1, 34.2, 2.6, -1))
         # 5. Runde: Kaeufer zwischen Tischen, Kaefigen und Pferchen (dieselben Orte wie in k03/k06: K3.marktvolk). Nah am Stand Figuren, sonst Kloetze.
         self.m_mk_fern = self.m_mk_klotz = self.m_mk_fig = None
         if K3 is not None and hasattr(K3, "marktvolk"):
@@ -194,8 +261,7 @@ class Szene:
             def kl(m):
                 g = Geo(); stadt.figuren(g, xy[m, 0], xy[m, 1], np.full(int(m.sum()), HOF), rr_); return R.mesh(g)
             self.m_mk_fern = kl(~nah_); self.m_mk_klotz = kl(nah_) if nah_.any() else None
-            F_ = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; g = Geo()
-            for (x, y) in xy[nah_]: innen.put(g, F_[int(rr_.integers(0, 6))], float(x), float(y), HOF, self.a_sued + rr_.normal(0, 0.7))
+            g = leute_netz(xy[nah_], HOF, self.a_sued, rr_, typen)
             self.m_mk_fig = R.mesh(g) if nah_.any() else None
         self.mk3 = K3.Marktvolk(Wt) if (K3 is not None and hasattr(K3, "Marktvolk")) else None                  # dieselben Kloetze wie k03/k06 (ab 430 s, damit das Ende bildgleich zu k06 ist)
         self._mf = 1.0
@@ -303,13 +369,17 @@ class Szene:
         u = ramp(ta, 441.9, 444.9); f = u * u * (2 - u); v = ramp(ta, 444.9, 448.2); a = 0.42; g = a * v + (3 - 2 * a) * v * v + (a - 2) * v ** 3
         return 3.75 * f, -8.0 + 19.0 * f + 50.0 * g, ease(ramp(ta, 441.0, 442.6))
 
+    def u_A(self, ta):
+        """Anteil des ersten Wegs: im Nahbild am Anfang zuegiger Schritt (1,0 m/s), danach ruhiger (damit die Zeiten am Stand bleiben)."""
+        return float(np.interp(ta, self._uA[0], self._uA[1]))
+
     def familie_ort(self, ta):
         """-> dict: g (Ort der Gruppe), ang, s (Strecke fuer die Schrittphase), geht; Vater getrennt: v, vang, vs, vgeht; lamm (Ort, Winkel) oder None."""
         def auf(Wp, u):
             L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Wp[:, :2], axis=0), axis=1))]); s = float(np.clip(u, 0, 1)) * L[-1]; q, an = KG.auf_weg(Wp, s)
             i = int(np.clip(np.searchsorted(L, s, "right") - 1, 0, len(Wp) - 2)); q = np.array([q[0], q[1], max(Wp[i][2], Wp[i + 1][2]) if 0 < u < 1 else q[2]]); return q, an, s
         d = dict(v=None, lamm=None, geht=False, vgeht=False, vs=0.0)
-        if ta < 349.5: d["g"], d["ang"], d["s"] = auf(self.wA, (ta - 326.3) / (349.5 - 326.3)); d["geht"] = True
+        if ta < 349.5: d["g"], d["ang"], d["s"] = auf(self.wA, self.u_A(ta)); d["geht"] = True
         elif ta < 357.3: d["g"], d["ang"], d["s"] = auf(self.wB, ease(ramp(ta, 349.5, 357.3))); d["geht"] = ta < 357.0
         elif ta < 364.6: d["g"], d["ang"], d["s"] = np.array(self.wB[-1]), self.a_sued, 0.0
         elif ta < 366.8:
@@ -337,13 +407,11 @@ class Szene:
         return np.array([vp[0] + c * FAM[0][0] - s_ * FAM[0][1], vp[1] + s_ * FAM[0][0] + c * FAM[0][1], vp[2]])
 
     def kamera(self, ta):
-        T = self.T; st = self.stand; al = self.W.altar; fa = 0.5 * (self.wA[0] + self.wA[-1])
+        T = self.T; st = self.stand; al = self.W.altar; fa = self.fa
         hx, hy = T.P(XV + 3.0, 7.0)
         if ta >= 450.4: return KG.fahrt([(450.4, (96, -62, 40, 330, 271, 43, 36)), (454.1, (70, -80, 40, 430, 268, 40, 36))], ta)          # unter dem Schnittbild hinaus in den Suedhof (Anschluss k06)
-        g0 = self.familie_ort(326.3)["g"]; g1 = self.familie_ort(329.4)["g"]; az0 = self.az_n; print("az_n", round(az0, 1)) if os.environ.get("K05D") else None
-        if ta < 335.3:                                                                                                # 5. Runde: nah bei der Familie beginnen, dann ruhig hinaus; der Sprung auf die alte Bahn liegt unter der deckenden Karte
-            return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.0, 6.2, az0, 8.0, 34)), (329.3, (g1[0], g1[1], HOF + 1.1, 8.2, az0 - 2, 10.0, 34)), (333.4, (fa[0], fa[1], HOF + 2, 120, az0 - 12, 38, 34)), (335.3, (fa[0], fa[1], HOF + 2, 130, az0 - 14, 39, 34))], ta)
-        return KG.fahrt([(332.4, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
+        az0 = self.az_n; K_ = [(x, (*self.familie_ort(x)["g"][:2], HOF + 1.05, 6.4 + 0.5 * (x - 326.3), az0 - 1.0 * (x - 326.3), 7.0 + 0.8 * (x - 326.3), 34)) for x in (326.3, 327.3, 328.3, 329.3)]   # 5. Runde: nah bei der Familie beginnen (Kamera geht mit), dann ruhig hinaus in die alte Totale
+        return KG.fahrt(K_ + [(333.6, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss an die alte Bahn ohne Sprung
                          (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (369.0, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
                          (376.4, (*T.P(98, -6), HOF + 6, 420, 283, 52, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(110, 4), HOF + 6, 350, 276, 42, 34)),
@@ -469,6 +537,12 @@ class Szene:
                 R.draw(self.m_mk_fern); mf = self._mf
                 if self.m_mk_klotz is not None and mf < 0.995: R.draw(self.m_mk_klotz, M=None if mf <= 0.005 else Wt._zs(1 - mf))
                 if self.m_mk_fig is not None and mf > 0.005: R.draw(self.m_mk_fig, M=None if mf >= 0.995 else Wt._zs(mf))
+            if ta < 335.3:                                                                                            # Nahbild am Anfang: gemischte Leute, Mitgehende, Entgegenkommende
+                R.draw(self.m_nah_kl); hell(f); R.draw(self.m_nah); o_, ax, nx, La = self.gasse; sf = self.u_A(ta) * La; wa = math.atan2(ax[1], ax[0])
+                for k_, (art_, ds, qu, ri) in enumerate(self.mitgeher):
+                    sl = sf + ds if ri > 0 else ds - 0.95 * (ta - 326.3); q_ = o_ + ax * sl + nx * qu
+                    R.draw(self.geh_n[art_][int(((sl + 0.37 * k_) / 1.4) % 1.0 * 8) % 8], M=innen.place(q_[0], q_[1], HOF + 0.03, wa if ri > 0 else wa + math.pi))
+                    if k_ == 2: q_ = q_ + ax * 0.9 - nx * 0.75; R.draw(self.m_schafg[int((sl / 0.9) % 1.0 * 8) % 8], M=innen.place(q_[0], q_[1], HOF + 0.03, wa))   # einer fuehrt ein Schaf mit
             if ta >= 451.5: hell(1.0); return                                                                         # unter dem deckenden Schnittbild: alles Eigene weg – das Ende ist bildgleich zum Anfang von k06
             R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
             self.geh_p.draw(rp[0], rp[1], rp[2], ra, rs, stehend=rsteht); self.feuer(ta, rauch); hell(f)
@@ -508,7 +582,7 @@ class Szene:
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
         nh = 1 - ease(ramp(ta, 329.4, 331.9))                                                                     # Nahbild gegen die Morgensonne: Menschen aufhellen (Licht vom hellen Pflaster)
-        hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai, vk=1.0 + 0.75 * nh); self._mf = ma; eigenes(hell, 1.0 + 1.0 * nh)
+        hell = Wt.bild(cam, t, menge=mg, menge_a=(1.0 if ta < 335.3 else ma), kaiphas=kai, vk=1.0 + NHV * nh); self._mf = ma; eigenes(hell, 1.0 + NHF * nh)
         # die Ringe
         def Lr(ln, t0, t1, w=3.0):                                                                                    # dunkle Unterlage, damit der Ring auch auf sonnigem Marmor steht
             a = pulse(ta, t0, t1, 0.5, 0.8); to = ease(ramp(ta, t0, t0 + 0.9))

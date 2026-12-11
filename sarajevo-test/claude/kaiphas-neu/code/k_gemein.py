@@ -258,6 +258,12 @@ def _ueberwurf(g, T, s, col, unten=-0.52, arm_frei=True, bahnen=True):
     if arm_frei and bahnen: bahn(28, 74, lambda ta: zo(ta) - 0.02, max(unten, -0.30), 0.045, 9.0, k=8)   # kurzes Ende vorn links
     innen.add(g, q, T); return g
 
+GANG = (0.70, 0.62, 0.075, 0.045, 0.30, 0.22, 0.04)     # Gehen im langen Gewand (wie innen.GAITS): Schritt 0,70 m (Doppelschritt 1,40 m = Geher.schritt: die Fuesse
+                                                        # rutschen nicht mehr), Fuss weniger hoch, Armschwung kleiner (0,30 statt 0,45 rad) und Ellbogen lockerer
+BAERTE = ((0.36, 0.26, 0.17), (0.25, 0.19, 0.14), (0.44, 0.33, 0.23), (0.56, 0.54, 0.51), (0.30, 0.22, 0.15), (0.25, 0.19, 0.14), (0.40, 0.29, 0.19),
+          (0.70, 0.69, 0.66), (0.33, 0.25, 0.18), (0.48, 0.45, 0.42), (0.13, 0.11, 0.10))    # Braun, Dunkelbraun, Hellbraun, Grau …; Schwarz nur einmal unter elf
+def bartfarbe(i): return BAERTE[(int(i) * 7 + 3) % len(BAERTE)]
+
 def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0.22), guertel=None, mantel=None, arms=None, turn=0.0, nod=0.0, walk=None, skin=None,
                 haar=(0.20, 0.16, 0.12), zorn=0.0, sitz=None, reach=None, lean=None, liegend=None, kniend=False, gelagert=False, haltend=None, reiten=None,
                 ueberwurf=None, kopfart="bund", sandalen=None, haarstil="kurz", saum=None, schaerpe=False, falten=0.045, nase=True, pole=None, tempo="walk"):
@@ -282,6 +288,7 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
       reiten  = Sitzhoehe in m (Tierruecken, z. B. esel().sitz[2]): rittlings, Beine haengen beidseits herab. Tier und Reiter an denselben
                 Ort setzen (Reiter um esel().sitz[0] nach vorn) – oder gleich esel_mit_reiter() nehmen."""
     import innen; from drei import Geo
+    if tempo == "walk": tempo = GANG
     s = h / 1.75; sk = skin or innen.SKIN; hk = None
     if zorn > 0: hk = tuple(a_ + (b_ - a_) * zorn for a_, b_ in zip(sk, (0.86, 0.22, 0.16)))
     kw = dict(h=h, coat=kleid, legs=kleid, skirt=0, collar=False, hair=haar, style=haarstil, shoes=(0.42, 0.30, 0.20), turn=turn, nod=nod, skin=sk, skin_head=hk, sandalen=sandalen, tempo=tempo)
@@ -358,8 +365,8 @@ def gewandfigur(h=1.72, kleid=(0.93, 0.91, 0.84), kopf=None, bart=(0.30, 0.26, 0
     Hd = g.Hd; hr = g.hr; E = lambda *a: Geo().sphere((0, 0, 0), 1.0, a[0], 0.0, a[1] if len(a) > 1 else 16, a[2] if len(a) > 2 else 10)
     if nase: innen.add(g, E(tuple(c * 0.97 for c in (hk or sk)), 10, 6), Hd @ innen.tr(hr * 0.93, 0, -hr * 0.10) @ innen.sc(hr * 0.15, hr * 0.12, hr * 0.20))
     if bart is not None:                                                                        # Kinnbart + Backenbart, sitzt am Kopf
-        innen.add(g, E(bart, 18, 10), Hd @ innen.tr(hr * 0.16, 0, -hr * 0.66) @ innen.sc(hr * 0.76, hr * 0.80, hr * 0.40))
-        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.34, 0, -hr * 0.98) @ innen.sc(hr * 0.56, hr * 0.62, hr * 0.44))
+        innen.add(g, E(bart, 18, 10), Hd @ innen.tr(hr * 0.20, 0, -hr * 0.68) @ innen.sc(hr * 0.72, hr * 0.63, hr * 0.36))          # 5. Runde: an den Wangen schmaler (keine 'Maske')
+        innen.add(g, E(tuple(c * 0.92 for c in bart), 16, 10), Hd @ innen.tr(hr * 0.36, 0, -hr * 0.98) @ innen.sc(hr * 0.52, hr * 0.50, hr * 0.42))
     if nase:                                                                                    # Augen: zwei kleine dunkle Punkte (Gesicht nur angedeutet)
         for sy in (1, -1): innen.add(g, E((0.10, 0.08, 0.07), 8, 6), Hd @ innen.tr(hr * 0.885, sy * hr * 0.34, hr * 0.12) @ innen.sc(hr * 0.055, hr * 0.068, hr * 0.082))
     if kopf is not None:
@@ -391,21 +398,100 @@ def kaiphas_figur(nod=-0.22, turn=0.0, **kw):
     a = dict(kopf=(0.97, 0.96, 0.92), kopfart="turban", bart=(0.42, 0.40, 0.38), guertel=(0.42, 0.22, 0.50), schaerpe=True, saum=(0.36, 0.30, 0.56), sandalen=(0.30, 0.20, 0.13)); a.update(kw)
     return gewandfigur(1.74, (0.95, 0.94, 0.88), nod=nod, turn=turn, **a)
 
-def soldat_figur():
+def soldat_figur(walk=None, fern=False, speer=True, schild=True, tempo="walk", **kw):
     """Hilfstruppen-Soldat: rote Tunika (Rot = Rom), Kettenhemd, Helm, ovaler Schild am linken Arm (die Hand liegt HINTER dem Schild),
-    Lanze senkrecht in der rechten Faust. Blick nach +x."""
+    Lanze senkrecht in der rechten Faust. Blick nach +x. Ohne Argumente wie bisher.
+    walk = Phase des Gehzyklus (die Arme halten Schild und Lanze still). fern=True: fuer die Vogelperspektive und kleine Abbildung – roter
+    Helmbusch quer, roter Mantel (sagum) auf den Schultern, groesserer, heller Schild, der oben etwas nach aussen kippt (von oben als Oval zu
+    sehen), dickere Lanze mit heller Spitze: auch 12 Bildpunkte gross noch Helm, Schild, Speer. speer/schild=False: ohne (z. B. mit Hammer, Geissel)."""
     import innen; from drei import Geo
     rot = (0.72, 0.12, 0.09); sx, sy = 0.24, -0.27
+    if tempo == "walk": tempo = GANG
     g = innen.figur(h=1.74, coat=rot, legs=(0.62, 0.47, 0.36), collar=False, hair=(0.2, 0.16, 0.12), style="kurz", shoes=(0.36, 0.25, 0.17),
-                    reach=((0.17, 0.30, 1.06), (sx - 0.045, sy, 1.12)))
-    rk = Geo(); rk.revolve([(0.20, 1.02), (0.235, 0.70), (0.25, 0.56), (0.22, 0.54)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, innen.sc(0.74, 1, 1))     # Tunika bis ans Knie
-    pz = Geo(); pz.revolve([(0.215, 1.00), (0.232, 1.10), (0.238, 1.38), (0.20, 1.47)], 18, (0.50, 0.50, 0.53)); innen.add(g, pz, innen.sc(0.70, 1.02, 1))        # Kettenhemd
-    hd = np.asarray(g.head); hr = g.hr
-    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.56), 0.0, 18, 10), innen.tr(hd[0] - hr * 0.08, hd[1], hd[2] + hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))   # Helm
-    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.58, 0.16, 0.10), 0.0, 24, 12), innen.tr(0.275, 0.30, 1.00) @ innen.sc(0.05, 0.34, 0.58))                          # ovaler Schild vor Arm und Hand
-    innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.70, 0.62, 0.36), 0.0, 10, 6), innen.tr(0.33, 0.30, 1.00) @ innen.sc(0.05, 0.08, 0.08))                           # Schildbuckel
-    innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), 0.017, 0.017, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)   # Lanze in der Faust
+                    reach=kw.pop("reach", ((0.17, 0.30, 1.06) if schild else None, (sx - 0.045, sy, 1.12) if speer else None)), walk=walk, tempo=tempo, **kw)
+    T = g.T @ innen.tr(0, 0, -0.88)                                                                   # Tunika, Kettenhemd, Mantel sitzen am Rumpf (heben sich im Gehen mit)
+    rk = Geo(); rk.revolve([(0.20, 1.02), (0.235, 0.70), (0.25, 0.56), (0.22, 0.54)], 18, tuple(c * 0.85 for c in rot)); innen.add(g, rk, T @ innen.sc(0.74, 1, 1))     # Tunika bis ans Knie
+    pz = Geo(); pz.revolve([(0.215, 1.00), (0.232, 1.10), (0.238, 1.38), (0.20, 1.47)], 18, (0.50, 0.50, 0.53)); innen.add(g, pz, T @ innen.sc(0.70, 1.02, 1))        # Kettenhemd
+    hr = g.hr; E = lambda c, a_=18, b_=10: Geo().sphere((0, 0, 0), 1.0, c, 0.0, a_, b_)
+    innen.add(g, E((0.66, 0.64, 0.60) if fern else (0.62, 0.60, 0.56)), g.Hd @ innen.tr(-hr * 0.08, 0, hr * 0.40) @ innen.sc(hr * 1.10, hr * 1.08, hr * 0.95))            # Helm
+    if fern:
+        innen.add(g, E((0.80, 0.14, 0.10), 14, 8), g.Hd @ innen.tr(-hr * 0.08, 0, hr * 1.30) @ innen.sc(hr * 0.22, hr * 1.25, hr * 0.42))                                # Helmbusch quer
+        innen.add(g, E((0.66, 0.11, 0.09), 14, 8), T @ innen.tr(-0.10, 0, 1.36) @ innen.sc(0.20, 0.30, 0.16))                                                            # Mantel auf den Schultern
+        innen.rbox(g, (-0.26, -0.24, 0.62), (-0.15, 0.24, 1.38), (0.62, 0.10, 0.08), 0.04)                                                                               # … und den Ruecken hinab
+    if schild:
+        if fern:
+            M = innen.tr(0.30, 0.40, 1.00) @ innen.rx(-0.45)
+            innen.add(g, E((0.80, 0.20, 0.12), 24, 12), M @ innen.sc(0.075, 0.42, 0.66)); innen.add(g, E((0.92, 0.80, 0.40), 12, 6), M @ innen.tr(0.07, 0, 0) @ innen.sc(0.06, 0.12, 0.12))
+            innen.add(g, E((0.92, 0.80, 0.40), 20, 6), M @ innen.sc(0.068, 0.445, 0.69))                                                                                 # heller Rand
+        else:
+            innen.add(g, E((0.58, 0.16, 0.10), 24, 12), innen.tr(0.275, 0.30, 1.00) @ innen.sc(0.05, 0.34, 0.58))                          # ovaler Schild vor Arm und Hand
+            innen.add(g, E((0.70, 0.62, 0.36), 10, 6), innen.tr(0.33, 0.30, 1.00) @ innen.sc(0.05, 0.08, 0.08))                           # Schildbuckel
+    if speer:
+        rr = 0.034 if fern else 0.017
+        innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), rr, rr, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62 + 0.2 * fern), 0.035 + 0.035 * fern, 0.004, (0.86, 0.86, 0.88) if fern else (0.78, 0.78, 0.80), 8)   # Lanze in der Faust
     return g
+
+def geisselfigur(h=1.74, striemen=0.0, kranz=False, tuch=(0.86, 0.82, 0.74), skin=None, haar=(0.19, 0.13, 0.09), bart=(0.20, 0.15, 0.11), walk=None, tempo="walk", seed=3, **kw):
+    """Mann mit nacktem Oberkoerper und Lendentuch (Geisselung, Weg zum Kreuz, am Kreuz). Blick nach +x, Fuesse auf z = 0, barfuss.
+    striemen = 0..1: stilisierte Spuren der Geisselung – duenne dunkelrote Streifen schraeg ueber Ruecken, Schultern und (weniger) Brust; kein
+    Blut, keine Wunden. kranz=True: Dornenkranz (dunkler Reif) um den Kopf. Weitere Argumente wie innen.figur: lean (vorgebeugt), arms, reach,
+    nod, turn, kneel, sit/seat, pole. Gibt Geo zurueck mit .head .hands .Hd .T .hr (wie innen.figur)."""
+    import innen; from drei import Geo
+    sk = skin or innen.SKIN; s = h / 1.75
+    if tempo == "walk": tempo = GANG
+    g = innen.figur(h=h, coat=sk, legs=sk, collar=False, hair=haar, style="nacken", shoes=sk, skin=sk, walk=walk, tempo=tempo, **kw)
+    lt = Geo(); lt.revolve([(0.150 * s, 0.13 * s), (0.212 * s, 0.10 * s), (0.226 * s, -0.04 * s), (0.215 * s, -0.20 * s), (0.17 * s, -0.215 * s)], 18, tuch); innen.add(g, lt, g.T @ innen.sc(0.78, 1, 1))   # Lendentuch
+    innen.rbox(g, (0.10 * s, -0.05 * s, g.hip_z - 0.36 * s), (0.17 * s, 0.07 * s, g.hip_z + 0.06 * s), tuple(c * 0.93 for c in tuch), 0.02 * s)                                                # Zipfel vorn
+    hr = g.hr; E = lambda c, a_=16, b_=8: Geo().sphere((0, 0, 0), 1.0, c, 0.0, a_, b_)
+    if bart is not None:
+        innen.add(g, E(bart, 18, 10), g.Hd @ innen.tr(hr * 0.20, 0, -hr * 0.68) @ innen.sc(hr * 0.72, hr * 0.63, hr * 0.36)); innen.add(g, E(tuple(c * 0.92 for c in bart)), g.Hd @ innen.tr(hr * 0.36, 0, -hr * 0.98) @ innen.sc(hr * 0.52, hr * 0.50, hr * 0.42))
+    if kranz:
+        kr = Geo(); kr.revolve([(hr * 1.02, -hr * 0.07), (hr * 1.13, 0.0), (hr * 1.02, hr * 0.07)], 14, (0.30, 0.22, 0.13)); innen.add(g, kr, g.Hd @ innen.tr(0, 0, hr * 0.42) @ innen.ry(-0.12))
+    n = int(round(22 * float(np.clip(striemen, 0, 1))))
+    if n:
+        r = np.random.default_rng(seed); rot = (0.46, 0.10, 0.08)
+        for i in range(n):
+            vorn = i % 4 == 3; z0 = r.uniform(0.16, 0.46) * s; y0 = r.uniform(-0.15, 0.03) * s; dy = r.uniform(0.10, 0.17) * s; dz = r.uniform(-0.07, 0.09) * s; x = (0.118 if vorn else -0.112) * s * (1.0 if z0 < 0.36 * s else 0.93)
+            a = (g.T @ np.array([x, y0, z0, 1.0]))[:3]; b = (g.T @ np.array([x, y0 + dy, z0 + dz, 1.0]))[:3]; innen.limb(g, tuple(a), tuple(b), 0.0085 * s, 0.006 * s, tuple(c * r.uniform(0.85, 1.1) for c in rot), 6)
+    return g
+
+def kniende_figur(i=0, art="fersen", beten=True, **kw):
+    """Kniende Figur im Gewand (pilger_figur i): art = "fersen" (sitzt auf den Fersen), True/"auf" (aufrecht auf beiden Knien) oder "einbein".
+    beten=True: Unterarme vor dem Koerper, Kopf gesenkt. Weitere Argumente wie gewandfigur (frau=, kopf=, bart=, turn= …)."""
+    kw.setdefault("nod", 0.30 if beten else 0.0)
+    if beten: kw.setdefault("haltend", True)
+    return pilger_figur(i, kniend=True if art in (True, "auf") else art, **kw)
+
+def lesende_figur(i=0, modern=False, sitz=0.46, buch=(0.30, 0.16, 0.12), **kw):
+    """Sitzende Figur, die liest (Blick nach +x, Sitzflaeche auf z = sitz, Kopf gesenkt). modern=False: antik, im Gewand (pilger_figur i), haelt eine
+    offene Schriftrolle (zwei Staebe, heller Bogen dazwischen). modern=True: heutige Kleidung, aufgeschlagenes Buch (Bibel) in beiden Haenden.
+    Weitere Argumente: antik wie gewandfigur, modern wie innen.figur (coat=, legs=, hair=, style=, skirt= …)."""
+    import innen; from drei import Geo
+    if not modern:
+        kw.setdefault("nod", 0.42); g = pilger_figur(i, sitz=sitz, haltend=True, **kw); p = np.asarray(g.halt, float); perg = (0.90, 0.85, 0.70)
+        innen.rbox(g, (p[0] - 0.085, p[1] - 0.15, p[2] + 0.012), (p[0] + 0.085, p[1] + 0.15, p[2] + 0.022), perg, 0.004)
+        for sg in (-1, 1): innen.limb(g, (p[0] - 0.10, p[1] + sg * 0.165, p[2] + 0.03), (p[0] + 0.10, p[1] + sg * 0.165, p[2] + 0.03), 0.022, 0.022, perg, 8); innen.limb(g, (p[0] - 0.13, p[1] + sg * 0.165, p[2] + 0.03), (p[0] + 0.13, p[1] + sg * 0.165, p[2] + 0.03), 0.008, 0.008, (0.36, 0.26, 0.17), 6)
+        return g
+    a = dict(h=1.74, coat=(0.30, 0.38, 0.50), legs=(0.22, 0.24, 0.30), hair=(0.24, 0.18, 0.12), nod=0.45, lean=0.12); a.update(kw); s = a["h"] / 1.75; z = sitz + 0.30 * s
+    g = innen.figur(sit=True, seat=sitz, reach=((0.33 * s, 0.11 * s, z), (0.33 * s, -0.11 * s, z)), **a); hl, hr_ = [np.asarray(q, float) for q in g.hands]; m = (hl + hr_) / 2
+    innen.add(g, innen.book(buch, 0.30, 0.22, 0.03, open_=True), innen.tr(m[0] + 0.02, m[1], m[2] + 0.025) @ innen.ry(-0.45) @ innen.rz(math.pi / 2)); return g
+
+def tuer(b=0.95, h=2.05, winkel=0.0, col=None, zwei=False, dicke=0.055):
+    """Holztuer mit Drehwinkel als Geo: Angel bei (0, 0), geschlossen liegt das Blatt entlang +x (in der Wandflucht y = 0), winkel (Bogenmass) oeffnet
+    es zur Seite +y. zwei=True: zwei Fluegel fuer eine Oeffnung der Breite 2 b (Angeln bei x = 0 und x = 2 b), beide oeffnen nach +y.
+    Bewegte Tuer: je Bild neu bauen ist teuer – besser EIN Blatt als Netz (m = R.mesh(KG.tuer(b, h))) und mit M=KG.tuer_M(x, y, z, richtung, winkel)
+    zeichnen. Die Wandoeffnung selbst dunkel hinterlegen; das Blatt 2 cm vor/hinter der Wandebene anschlagen (nie deckungsgleich)."""
+    import innen; from drei import Geo
+    g = Geo(); t = innen.tuer_antik(b, h, col, dicke) if col is not None else innen.tuer_antik(b, h, dicke=dicke); innen.add(g, t, innen.rz(winkel))
+    if zwei: innen.add(g, t, innen.tr(2 * b, 0, 0) @ innen.rz(math.pi - winkel))
+    return g
+
+def tuer_M(x, y, z, richtung, winkel=0.0, rechts=False, b=0.95):
+    """Matrix fuer ein Tuerblatt aus tuer(): Angel am Punkt (x, y, z), Wandflucht in Richtung 'richtung' (Bogenmass), um 'winkel' geoeffnet.
+    rechts=True: der zweite Fluegel einer Doppeltuer (Angel 2 b weiter in Wandrichtung, oeffnet zur selben Seite)."""
+    import innen
+    if rechts: return innen.place(x + 2 * b * math.cos(richtung), y + 2 * b * math.sin(richtung), z, richtung) @ innen.rz(math.pi - winkel)
+    return innen.place(x, y, z, richtung + winkel)
 
 def lupe(o, bild, mitte, r, anker=None, alpha=1.0, col=None, titel=None, unter=None, seite="r", unterfarbe=None, ein=None):
     """Lupe wie im Sarajevo-Film: runder, vergroesserter Ausschnitt (bild = quadratisches PIL-Bild aus Welt.lupenbild) mit Ring;
@@ -606,18 +692,27 @@ class Welt:
             except Exception as e: print("k_gemein: Menge je Person nicht verfuegbar (%s) – alter Weg" % e)
         return self._vdat
 
-    def menge_um(self, p, r_nah=13.0, r_frei=1.5, blick=None, n_max=44, frei=()):
+    def menge_um(self, p, r_nah=13.0, r_frei=1.5, blick=None, n_max=44, frei=(), rand=6.0):
         """Fuer die Lupe mitten im vollen Hof: (Netz der Klotz-Menge OHNE die Figuren naeher als r_nah an p, Netz mit schoenen Pilgerfiguren
         an deren Stelle, (x, y, r_nah)). blick: Punkt, zu dem die Nahen schauen (Vorgabe p). frei: weitere Kreise (x, y, r), die leer bleiben.
         Aufruf: W.lupenbild(cam, t, menge=W.menge_um(p)) – der Hof hinter der Lupe ist dann voll, aber keine Kloetze stehen im Vordergrund.
         Die fernen Kloetze sind dieselben wie in S.m_volk (nichts springt beim Umschalten); die Rueckgabe traegt ausserdem .klotz = Netz der
-        ersetzten Kloetze: W.bild(..., menge=m, menge_a=a) blendet damit weich um (a = 0: alles Kloetze wie ohne menge, 1: Figuren)."""
+        ersetzten Kloetze: W.bild(..., menge=m, menge_a=a) blendet damit weich um (a = 0: alles Kloetze wie ohne menge, 1: Figuren).
+        rand (5. Runde): im Ring r_nah … r_nah + rand werden – solange n_max nicht erreicht ist – zufaellig immer weniger Leute zu Figuren
+        (aussen fast keine): der Rand der Zone ist dann keine Reihe Kloetze neben Figuren mehr, sondern laeuft aus. Wer am Rand der Zone
+        Kloetze dicht an der Kamera hat, nimmt r_nah groesser und n_max hoeher. rand=0: scharfer Rand wie bis zur 4. Runde."""
         import stadt, innen; from drei import Geo
-        key = (round(p[0]), round(p[1]), r_nah, None if blick is None else (round(blick[0]), round(blick[1])), tuple(frei), r_frei, n_max)
+        key = (round(p[0]), round(p[1]), r_nah, None if blick is None else (round(blick[0]), round(blick[1])), tuple(frei), r_frei, n_max, rand)
         if key not in self._sn:
             v = self.S.volk; d = np.hypot(v[:, 0] - p[0], v[:, 1] - p[1]); fern = d > r_nah; nah = (~fern) & (d > r_frei)
             for (fx, fy, fr) in frei: nah &= np.hypot(v[:, 0] - fx, v[:, 1] - fy) > fr
             vd = self._volkdaten(); m_klotz = None
+            if rand > 0 and n_max > 0 and vd:                                                           # auslaufender Rand: einzelne Figuren jenseits von r_nah
+                ring_ = fern & (d < r_nah + rand) & (np.random.default_rng(23).random(len(v)) > ((d - r_nah) / rand) ** 0.7)
+                for (fx, fy, fr) in frei: ring_ &= np.hypot(v[:, 0] - fx, v[:, 1] - fy) > fr
+                frei_n = n_max - int(nah.sum())
+                if frei_n > 0:
+                    ir = np.where(ring_)[0]; ir = ir[np.argsort(d[ir])][:frei_n]; nah[ir] = True; fern[ir] = False
             if vd:
                 D, P = vd; weg = np.zeros(len(v) + 1, bool); weg[:len(v)] = ~fern; w_ = weg[P]; m_fern = self.R.mesh(D[~w_]); m_klotz = self.R.mesh(D[w_]) if w_.any() else None
             else: g = Geo(); stadt.figuren(g, v[fern, 0], v[fern, 1], np.full(int(fern.sum()), self.HOF), np.random.default_rng(7)); stadt.markt(g); m_fern = self.R.mesh(g)
@@ -722,9 +817,8 @@ class Welt:
                 kl = getattr(menge, "klotz", None); a_ = float(np.clip(menge_a, 0, 1)) if kl is not None else 1.0; a_ = a_ * a_ * (3 - 2 * a_)
                 R.draw(menge[0], M=None if lz <= 0 else self._zs(1 - lz))
                 if kl is not None and a_ < 0.995: R.draw(kl, M=self._zs((1 - a_) * (1 - lz)))
-                dz = np.hypot(H_[:, 0] - menge[2][0], H_[:, 1] - menge[2][1]) <= menge[2][2] + 2.0
-                if a_ >= 0.995: H_ = H_[~dz]
-                else: H_[dz, 3] *= 1 - a_
+                dH = np.hypot(H_[:, 0] - menge[2][0], H_[:, 1] - menge[2][1]) - (menge[2][2] + 2.0)             # Hofgaenger (Kloetze) am Rand der Figuren-Zone: ueber 4 m weich
+                H_[:, 3] *= (1 - a_) + a_ * np.clip(dH / 4.0, 0.0, 1.0); H_ = H_[H_[:, 3] > 0.02]                # schrumpfen statt schalten ('Mensch aus dem Nichts', 5. Runde)
                 if menge[1] is not None and a_ > 0.005: self.hell(vk * (1.0 + 0.5 * a_)); R.draw(menge[1], M=None if (a_ >= 0.995 and lz <= 0) else self._zs(a_ * (1 - lz))); self.hell(vk)
             R.draw(R.instances(self.m_hw, H_))
         self.hell(max(dk, sold))
@@ -818,7 +912,7 @@ def pilger_figur(i=0, h=1.68, walk=None, frau=False, kind=False, **kw):
     pal = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.46, 0.46, 0.55), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]; c = pal[i % len(pal)]
     if kind: return gewandfigur(h if h < 1.4 else 1.2, c, bart=None, walk=walk, **kw)
     if frau: return gewandfigur(h - 0.08, c, kopf=tuple(min(1.0, x * 1.15) for x in c), kopfart="tuch", bart=None, mantel=tuple(x * 0.8 for x in c), walk=walk, **kw)
-    return gewandfigur(h, c, kopf=(0.86, 0.82, 0.74) if i % 2 else None, bart=(0.22, 0.17, 0.13), walk=walk, **kw)
+    kw.setdefault("bart", bartfarbe(i)); return gewandfigur(h, c, kopf=(0.86, 0.82, 0.74) if i % 2 else None, walk=walk, **kw)
 
 # ------------------------------------------------------------------------------------------------ Tiere
 def _ell(g, col, M, seg=18, ringe=10):

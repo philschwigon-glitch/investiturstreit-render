@@ -12,9 +12,10 @@ import drei
 from drei import Overlay, Geo, run, ramp, pulse, ease, AMBER, RED, TEXT, TEXT_DIM
 from PIL import Image
 import stadt
-from stadt import HOF
+from stadt import HOF, SW, SO, kante
 import k_gemein as KG
 import innen, blase
+import k03_einsatz as K3   # Marktvolk (Runde 5): bei Tag stehen wieder Kaeufer zwischen den Staenden (Annahme, siehe modell())
 import k07_abend as K7     # das Schlussbild von k07 wird am Anfang mit dessen eigenem Code gezeichnet (gleiches Licht, gleiche Lichterketten)
 
 A0, A1 = 590.5, 668.0       # Zeiten aus der TONSPUR (quellen/wortzeiten-588-918s.json)
@@ -28,6 +29,9 @@ CR_ENV = dict(sunDir=(-0.75, 0.2, 0.30), sunCol=(1.10, 0.55, 0.30), skyCol=(0.30
 PUTZ = (0.80, 0.75, 0.64); BODEN = (0.56, 0.52, 0.46); SILBER = (0.60, 0.62, 0.67); BANK = (0.60, 0.56, 0.49)
 RW, RD, RH = 9.0, 6.5, 4.2; TY0, TY1 = 2.55, 3.85; TH = 2.25   # Saal (lokal: x 0..RW, y 0..RD, offene Seite y = 0); Tuer in der Wand x = RW
 TISCH = (3.7, 3.0, 0.58)                                      # Tischmitte, Plattenhoehe
+RM, RF = 46.0, 13.0                                           # Menge um Jesus: Halbmesser der dichten Menge / der echten Figuren (m)
+FRAG = ((385.0, 35.0), (520.0, -190.0), (500.0, 300.0))       # "where this man is at night": drei Stellen am Oelberg (Lk 21,37; genaue Stelle unbekannt)
+JZIEL = (4.95, 2.20)                                          # hier bleibt Judas stehen: vor der rechten Tischecke (verdeckt weder Kaiphas noch den Schatzmeister)
 
 
 # ---------------------------------------------------------------- eigene Zeichen fuer die Sprechblasen
@@ -83,9 +87,37 @@ def kmix(a, b, u):
     """Zwei Kamera-Tupel mischen (Abstand logarithmisch)."""
     a = np.array(a, float); b = np.array(b, float); v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u); return tuple(v)
 
-# Tagesbruchteil ueber der Zeit: Nacht (Mo/Di) – Dienstag im Flug – Nacht – Mittwoch im Takt des Sprechers – Nacht zum Donnerstag
-TU = [(590.5, 0.17), (591.2, 0.18), (593.0, 0.243), (593.7, 0.36), (594.4, 0.70), (594.95, 0.80), (595.6, 1.18), (596.0, 1.240), (597.6, 1.31), (600.6, 1.60), (601.6, 1.715), (603.0, 1.785), (603.9, UN), (700.0, UN)]
+# Tagesbruchteil ueber der Zeit (0 = Mitternacht zum Dienstag): Nacht Mo/Di – der Dienstag zieht vorbei (Mittag 593,2) – Nacht – Mittwoch im Takt
+# des Sprechers (595,8 "in the morning" · 602,1 "in the evening") – Nacht zum Donnerstag (der Mond wandert ab 663,9) – Donnerstagmorgen (k09)
+TU = [(590.5, 0.17), (591.8, 0.215), (592.5, 0.27), (593.2, 0.50), (593.9, 0.73), (594.4, 0.80), (595.0, 1.19), (595.5, 1.245), (597.6, 1.31), (600.6, 1.60), (601.6, 1.715), (603.0, 1.785), (603.9, UN),
+      (663.9, UN), (666.4, 2.215), (667.3, 2.295), (668.2, 2.31)]
 def tagu(ta): return float(np.mean(np.interp(ta + np.linspace(-0.22, 0.22, 7), [k[0] for k in TU], [k[1] for k in TU])))
+
+
+def uhr_lauf(o, tagf, G=1.0, marke=None, spanne=None, rot=0.0, ziel=None, spur=None, zusatz=None, tief=None, puls=0.0):
+    """Die Wochenuhr wie KG.uhr (bei G = 1 und ganzem tagf deckungsgleich), aber mit GLEITENDEM Zeiger und in der Groesse G – die Tafel bleibt
+    oben rechts verankert und waechst nach links unten. tagf = Ort des Zeigers (1.0 = MON … 3.0 = WED), spur = (von_tag, alpha): Strich vom
+    Ausgangstag bis zum Zeiger, ziel = (tag, alpha): der Zieltag wird hell, zusatz = ("6 PM", alpha) unter dem Zeiger, puls = Zeiger kurz groesser."""
+    A = drei.AMBER; HV = KG._mix(A, drei.RED, rot); xr, yt = 1920 - 44, KG.UY - 22; dx = KG.UDX * G; x0 = xr - 26 * G - 7 * dx; y = yt + 22 * G; yy = y + 28 * G
+    if tief is None: tief = max(marke[2] if marke is not None else 0.0, spanne[3] if spanne is not None else 0.0, zusatz[1] if zusatz else 0.0)
+    o.plate((x0 - 26 * G, yt, xr, y + (46 + 58 * tief) * G), 0.88)
+    o.line([(x0, yy), (x0 + 7 * dx, yy)], TEXT_DIM, 1.2 * G, 0.5)
+    for i, s_ in enumerate(KG.TAGE):
+        x = x0 + i * dx; w = float(np.clip(1.0 - abs(i - tagf), 0, 1)); mk = marke is not None and marke[0] == i and marke[2] > 0.5; z = ziel[1] if ziel is not None and ziel[0] == i else 0.0
+        col = KG._mix(KG._mix(TEXT if mk else TEXT_DIM, TEXT, z), A, w); r0 = 4.5 if mk else 3.0 + 1.5 * z
+        o.text((x, y - 8 * G), s_, "Inter-Bold.otf" if w > 0.5 or mk or z > 0.5 else "Inter-Medium.otf", int(round(19 * G)), col, 1.0, "m", 1.0, shadow=False)
+        o.dot((x, yy), (r0 + (5.5 - r0) * w) * G, col, 1.0)
+    xz = x0 + tagf * dx
+    if spur is not None and spur[1] > 0.004 and abs(tagf - spur[0]) > 0.02: o.line([(x0 + spur[0] * dx, yy), (xz, yy)], A, 3.0 * G, spur[1])
+    if abs(tagf - round(tagf)) > 0.004 or puls > 0: o.dot((xz, yy), 5.5 * G * (1.0 + 0.45 * puls), A, 1.0)
+    if zusatz and zusatz[1] > 0.004: o.text((xz, y + 58 * G), zusatz[0], "Inter-Medium.otf", int(round(15 * G)), A, zusatz[1], "m", 1.0)
+    if spanne is not None and spanne[3] > 0.004:
+        a, b, txt, al, u = spanne; xa, xb = x0 + a * dx, x0 + a * dx + (b - a) * dx * u
+        o.line([(xa, yy), (xb, yy)], HV, (3.0 + 2.0 * rot) * G, al)
+        if u > 0.6: o.text(((xa + x0 + b * dx) / 2 - 20 * G, y + 44 * G), txt, "Inter-Bold.otf", int(round((15 + 3 * rot) * G)), HV, al * ramp(u, 0.6, 1.0), "m", 1.5)
+    if marke is not None and marke[2] > 0.004:
+        xm = x0 + marke[0] * dx; o.line([(xm, y + 34 * G), (xm, y + 70 * G)], HV, (2.0 + rot) * G, marke[2]); o.dot((xm, yy), (6.5 + 3 * rot) * G, HV, marke[2])
+        o.text((xm, y + 76 * G), marke[1], "Inter-Bold.otf", int(round((17 + 4 * rot) * G)), HV, marke[2], "m", 2.0, shadow=False)
 
 
 class Szene:
@@ -104,14 +136,29 @@ class Szene:
         # sein Weg: ueber den Oelberg herab – Kidron – Osttor – Suedhof (morgens herein, abends hinaus)
         L = [(a, b, float(G.h(a, b)) + 2.0) for a, b in stadt.WEGE[0][1:9]][::-1] + [(209.6, -6.5, HOF + 1), (*T.P(197, -12), HOF + 1), (*T.P(190, -78), HOF + 1), (J[0], J[1], HOF + 1)]
         self.ein, self.ein_u = KG.weg(L, 3.0); self.l_ein = R.lines(self.ein)
-        self.p_bl = KG.Punkte(Wt, 13); r = np.random.default_rng(81); n = 700; rad = 6.0 + 30.0 * np.sqrt(r.random(n)); w = r.uniform(0, 6.283, n)
-        self.ring = np.stack([J[0] + rad * np.cos(w), J[1] + rad * np.sin(w), np.full(n, HOF + 2.05)], 1); self.ring_ph = r.uniform(0, 6.283, n); self.p_li = KG.Punkte(Wt, n)
+        self.p_bl = KG.Punkte(Wt, 13)
         self.oel = (560.0, 175.0, float(G.h(560, 175)) + 8)
         kx, ky = stadt.KAIPHAS; self.kh = (kx, ky, float(G.h(kx, ky)) + 11.0); self.haus7 = (kx, ky, float(G.h(kx, ky)) + 7.0)
-        self.frag = [(a, b, float(G.h(a, b)) + 10.0) for a, b in ((stadt.GETHSEMANE[0] + 40, stadt.GETHSEMANE[1]), (760.0, 90.0), (1250.0, -230.0))]
+        self.frag = [(a, b, float(G.h(a, b)) + 10.0) for a, b in FRAG]                                      # wo ist er nachts? Lk 21,37: "am Oelberg" – wo genau, sagt keine Quelle (drei Stellen am Hang = Annahme)
         self.l_such = [R.lines(KG.bogen(self.kh, f, 260 + 60 * i, 64)) for i, f in enumerate(self.frag)]
         # im Tempel: die Nahen als Figuren (weich ueber die Entfernung), Jesus und die Zwoelf in der Mitte
-        self.men = Wt.menge_um((J[0], J[1]), r_nah=22.0, r_frei=4.2, blick=(J[0], J[1]), n_max=220)
+        # "surrounded by thousands" (Lk 21,38: "alles Volk machte sich frueh auf zu ihm, um ihn im Tempel zu hoeren"): im Umkreis von RM Metern ersetzt eine
+        # dichte, zu ihm gewandte Menge die verstreute Hofmenge – innen (bis RF) echte Figuren, die zuhoeren, aussen Klotzfiguren (Kamera bleibt > 200 m entfernt).
+        # Zahl = Annahme (das Wort des Sprechers; kein Zaehler im Bild).
+        self.men = Wt.menge_um((J[0], J[1]), r_nah=RM, r_frei=RM, blick=(J[0], J[1]), n_max=1)             # raeumt nur den Kreis frei (keine eigenen Figuren)
+        self.markt = K3.Marktvolk(Wt); Rs, _ = kante(SW, SO); r = np.random.default_rng(83); q = np.arange(-60, 61)
+        gx, gy = np.meshgrid(q * 0.98, q * 0.85); gx = gx + 0.49 * (np.arange(len(q))[:, None] % 2); x = J[0] + gx.ravel() + r.normal(0, 0.16, gx.size); y = J[1] + gy.ravel() + r.normal(0, 0.16, gx.size)
+        rad = np.hypot(x - J[0], y - J[1]); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; mx = self.markt.xy
+        ok = (rad > 3.7) & (rad < RM - 0.5 - 5.0 * r.random(len(x)) ** 2) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
+        ok &= np.sqrt(((np.stack([x, y], 1)[:, None, :] - mx[None, ::1]) ** 2).sum(-1)).min(1) > 1.1 if len(mx) else True
+        x, y, rad = x[ok], y[ok], rad[ok]; w = np.arctan2(J[1] - y, J[0] - x); nah = rad < RF; self.n_menge = (int(nah.sum()), int((~nah).sum()))
+        F = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5), nod=-0.04) for i in range(6)]; g = Geo()
+        for k in np.where(nah)[0]: innen.put(g, F[int(r.integers(0, 6))], x[k], y[k], HOF, w[k] + r.normal(0, 0.14))
+        self.m_hoerer = R.mesh(g); g = Geo(); xf, yf, wf = x[~nah], y[~nah], w[~nah] + r.normal(0, 0.2, int((~nah).sum())); n = len(xf); h = r.uniform(1.5, 1.75, n)
+        pal = np.array([[0.86, 0.82, 0.72], [0.72, 0.62, 0.46], [0.55, 0.44, 0.33], [0.80, 0.76, 0.66], [0.42, 0.42, 0.50], [0.62, 0.36, 0.28]])
+        col = pal[r.choice(6, n, p=[0.3, 0.22, 0.16, 0.2, 0.07, 0.05])] * (0.85 + 0.25 * r.random(n))[:, None]
+        stadt.kisten(g, xf, yf, 0.19, 0.26, wf, np.full(n, HOF), HOF + h - 0.22, col.astype(np.float32), 0.0); stadt.oktaeder(g, xf, yf, HOF + h - 0.10, 0.13, 0.14, (0.62, 0.47, 0.36), 0.0)
+        self.m_dicht = R.mesh(g)
         self.m_jes = R.mesh(KG.jesus_figur(arms=((0.15, 0.40), (0.95, 0.80)), turn=0.2)); bl = ((0.36, 0.48, 0.72), (0.44, 0.54, 0.74), (0.30, 0.40, 0.62), (0.52, 0.60, 0.76))
         self.m_jue = [R.mesh(KG.gewandfigur(1.62 + 0.03 * (i % 5), bl[i % 4], bart=(0.22, 0.17, 0.13) if i % 3 else (0.40, 0.34, 0.28), mantel=tuple(c * 0.8 for c in bl[(i + 1) % 4]) if i % 2 else None, turn=0.3 * math.sin(i * 1.9), nod=0.05)) for i in range(12)]
         self.jue = [(J[0] + (2.2 + 0.9 * (i % 2)) * math.cos(0.5236 * i + 0.3), J[1] + (2.2 + 0.9 * (i % 2)) * math.sin(0.5236 * i + 0.3)) for i in range(12)]
@@ -138,16 +185,16 @@ class Szene:
         J = self.J; kh = self.kh; tx, ty = TISCH[0] + 0.36, TISCH[1] + 0.05
         saal = [(607.9, (4.4, 3.7, 1.25, 11.0, -5, 13, 36)), (613.0, (4.3, 3.8, 1.20, 9.8, -3, 12, 36)), (618.6, (4.5, 3.9, 1.25, 9.4, 3, 12, 36)), (628.6, (5.4, 4.0, 1.45, 6.6, 12, 9, 36)), (635.4, (5.5, 4.0, 1.50, 6.2, 15, 8, 36)),
                 (638.4, (6.6, 3.6, 1.30, 8.6, 20, 11, 36)), (645.0, (6.8, 3.5, 1.30, 7.6, 24, 10, 36)), (650.0, (5.8, 3.3, 1.30, 7.0, 18, 11, 36)), (653.4, (5.4, 3.2, 1.25, 7.0, 15, 13, 36)),
-                (656.0, (tx, ty, 0.60, 2.15, 6, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 2, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 2, 14, 36))]
-        self.K = [(592.0, (300, 20, 60, 1000, 76, 12, 36)), (595.3, (300, 20, 60, 960, 78, 12, 36)), (597.5, (320, 25, 50, 700, 80, 14, 36)), (599.6, (J[0] + 12, J[1] + 3, HOF + 2, 115, 72, 24, 36)),
-                  (600.9, (J[0] + 12, J[1] + 3, HOF + 2, 125, 74, 23, 36)), (602.5, (280, 10, 50, 900, 80, 13, 36)), (603.5, (260, 0, 50, 960, 82, 14, 36)),
-                  (605.3, (kh[0], kh[1], kh[2] - 6, 420, 150, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 166, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
-                 [(661.7, (*self.W3((4.5, 3.4, 1.3)), 60, 172, 26, 36)), (663.2, (kh[0], kh[1], kh[2] - 4, 320, 130, 32, 36)), (665.2, (-100, -300, 60, 1500, 86, 24, 36)), (668.0, (150, -150, 60, 1900, 80, 21, 36))]
+                (656.0, (tx, ty, 0.60, 2.15, 6, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 4, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
+        # Runde 5: EIN ruhiger Bogen um die Stadt (Azimut waechst stetig, < 15 Grad/s): Sued (k07) – der Oelberg kommt ins Bild – ueber dem Hof
+        # ("thousands": 210–250 m, die ganze Menge im Bild) – weiter zum Haus des Hohepriesters; am Schluss derselbe Drehsinn bis auf die Anfangskamera von k09.
+        d = self.daz
+        self.K = [(590.5, K7_CAM), (593.5, (-60, -220, 40, 1450, 8, 26, 36)), (596.0, (150, -80, 45, 1300, 38, 22, 36)), (598.0, (240, -20, 48, 800, 62, 22, 36)),
+                  (599.5, (J[0] + 5, J[1], HOF + 2, 210, 78, 27, 36)), (601.5, (J[0] + 5, J[1], HOF + 2, 250, 92, 26, 36)), (603.5, (150, -60, 50, 800, 116, 20, 36)),
+                  (605.3, (kh[0], kh[1], kh[2] - 6, 420, 146, 34, 36)), (606.7, (*self.W3((4.5, 3.4, 1.3)), 55, 161, 22, 36))] + [(a, self.wk(k)) for a, k in saal] + \
+                 [(661.9, (*self.W3((4.5, 3.4, 1.3)), 70, d + 44, 24, 36)), (663.6, (kh[0] + 40, kh[1] + 60, kh[2], 520, d + 69, 27, 36)), (665.6, (-250, -330, 40, 1250, d + 96, 23, 36)), (668.0, K9_CAM)]
 
-    def cam(self, ta):
-        c = KG.fahrt(self.K, ta); u = ease(ramp(ta, 591.3, 593.3))
-        if u >= 1.0: return c
-        return drei.Cam(*(lambda v: (v[:3], v[3], v[4], v[5], v[6]))(kmix(K7_CAM, (*c.target, c.dist, c.az, c.el, c.fov), u)))
+    def cam(self, ta): return KG.fahrt(self.K, ta)
 
     # ---------------------------------------------------------------- der Saal im Haus des Hohepriesters
     def _raum(self):
@@ -196,16 +243,19 @@ class Szene:
         kleid = ((0.93, 0.91, 0.85), (0.90, 0.87, 0.78), (0.93, 0.91, 0.85), (0.86, 0.82, 0.70), (0.93, 0.91, 0.85), (0.88, 0.85, 0.76), (0.93, 0.91, 0.85), (0.84, 0.80, 0.70))
         ueb = ((0.62, 0.52, 0.34), None, (0.44, 0.30, 0.30), (0.56, 0.42, 0.34), None, (0.40, 0.42, 0.36), (0.50, 0.38, 0.52), None)
         sitz = [(1.7 + i * 1.45, RD - 0.36, -math.pi / 2) for i in range(5)] + [(0.36, 1.75 + i * 1.5, 0.0) for i in range(3)]
-        self.koepfe = []; self.runde = []; self.NK = 7
+        # Runde 5: jeder Sitzende hat NK Kopfstellungen ueber SEINEN ganzen Blickbereich (Kaiphas – Tuer – Judas auf seinem Weg – Muenzen auf dem Tisch);
+        # im Bild folgt der Blick dem Ziel (blick()). Kopfdrehung hoechstens 1,2 rad, der Oberkoerper neigt sich mit.
+        self.koepfe = []; self.runde = []; self.NK = 13; self.mzziel = (TISCH[0] + 0.36, TISCH[1] + 0.06)
+        ziele = [kp, self.tuerp, self.mzziel] + [tuple(q) for q in np.array([(RW + 2.4, 3.25), (RW - 0.3, 3.22), (7.55, 3.12), JZIEL])] + [tuple(np.array((7.55, 3.12)) + (np.array(JZIEL) - np.array((7.55, 3.12))) * f) for f in (0.25, 0.5, 0.75)]
         for i, (x, y, a) in enumerate(sitz):
-            w0 = wrap(math.atan2(kp[1] - y, kp[0] - x) - a); w1 = wrap(math.atan2(self.tuerp[1] - y, self.tuerp[0] - x) - a); alt = i in (1, 4, 6); M = self.ML(x, y, 0.0, a); L = []
+            W_ = [float(np.clip(wrap(math.atan2(q[1] - y, q[0] - x) - a), -1.2, 1.2)) for q in ziele]; lo, hi = min(W_), max(W_); alt = i in (1, 4, 6); M = self.ML(x, y, 0.0, a); L = []
             for k in range(self.NK):
-                u = k / (self.NK - 1); tu = float(np.clip(w0 + (w1 - w0) * u, -1.15, 1.15))
+                tu = lo + (hi - lo) * k / (self.NK - 1); u = abs(tu - W_[0]) / max(hi - lo, 1e-6)
                 f = KG.gewandfigur(1.66 + 0.03 * (i % 4), kleid[i], kopf=(0.95, 0.94, 0.90) if i % 3 != 1 else (0.72, 0.62, 0.44), kopfart="turban" if i % 3 == 0 else "bund", bart=(0.80, 0.79, 0.76) if alt else (0.26, 0.22, 0.19),
                                    ueberwurf=ueb[i], mantel=None if ueb[i] else (0.60, 0.50, 0.40) if i == 1 else None, sitz=0.46, turn=tu, nod=0.04 + 0.07 * (i % 2) - 0.05 * u, lean=0.03 + 0.05 * (i % 3) + 0.07 * u)
                 L.append(R.mesh(f))
                 if k == 0: hd = np.asarray(f.head); self.koepfe.append(tuple((M @ np.array([hd[0], hd[1], hd[2] + f.hr + 0.06, 1.0]))[:3]))
-            self.runde.append((L, M))
+            self.runde.append((L, M, (x, y, a, lo, hi)))
         # Kaiphas steht: ruhig – redet (rechte Hand erhoben) – denkt (Hand am Bart); die Haltungen gehen in Stufen ineinander ueber
         PN = np.array([-0.02, 0.0, 0.05, 0.35, 0.05, 0.35]); PR = np.array([-0.08, 0.15, 0.10, 0.30, 1.05, 0.95]); PD = np.array([0.16, -0.10, 0.25, 1.90, 0.10, 0.35])
         def kfig(p): return R.mesh(KG.kaiphas_figur(nod=p[0], turn=p[1], arms=((p[2], p[3]), (p[4], p[5]))))
@@ -215,15 +265,17 @@ class Szene:
         self.mzx = lambda c: TISCH[0] + 0.05 + 0.068 * c; self.mzy = lambda r_: TISCH[1] - 0.02 + 0.08 * r_
         kw = dict(h=1.70, kleid=(0.88, 0.84, 0.74), kopf=(0.70, 0.60, 0.42), bart=(0.22, 0.19, 0.16), ueberwurf=(0.50, 0.40, 0.24))
         f0 = KG.gewandfigur(turn=-0.5, nod=0.05, **kw); h0 = np.asarray(f0.hands[1], float)
+        sx, sy, sa = self.spos; self.s_t0 = t0 = float(np.clip(wrap(math.atan2(JZIEL[1] - sy, JZIEL[0] - sx) - sa), -1.1, 1.1))      # sein Blick zu Judas (wenn der am Tisch steht)
+        self.s_blick = [R.mesh(KG.gewandfigur(turn=-0.5 + 1.6 * k / 10, nod=0.05, **kw)) for k in range(11)]                       # Kopf von -0,5 (zur Westbank) bis 1,1 (zur Tuer)
         def greif(c, u):
             z = np.array([self.mzx(c), self.mzy(1), TISCH[2] + 0.07]) - np.array([self.spos[0], self.spos[1], 0.0]); zf = np.array([-z[1], z[0], z[2]])       # Figur schaut nach -y: fx = -dy, fy = dx
-            return KG.gewandfigur(turn=-0.5 * (1 - u), nod=0.05 + 0.40 * u, lean=0.34 * u, reach=(None, tuple(h0 + (zf - h0) * u)), **kw)
+            return KG.gewandfigur(turn=t0 * (1 - u), nod=0.05 + 0.40 * u, lean=0.34 * u, reach=(None, tuple(h0 + (zf - h0) * u)), **kw)
         self.s_steh = R.mesh(f0); self.s_ein = [R.mesh(greif(0, k / 5)) for k in range(1, 5)]; self.s_aus = [R.mesh(greif(9, k / 5)) for k in range(1, 5)]; self.s_zahl = [R.mesh(greif(c, 1.0)) for c in range(10)]
         # Judas: Blau = der Kreis um Jesus
         jk = dict(h=1.70, kleid=(0.30, 0.46, 0.80), bart=(0.20, 0.15, 0.11), guertel=(0.20, 0.26, 0.42), haar=(0.18, 0.13, 0.09), ueberwurf=(0.24, 0.36, 0.66), sandalen=(0.30, 0.20, 0.13))
         self.judas = KG.Geher(self.W, lambda ph: KG.gewandfigur(walk=ph, **jk), n=16, steh=KG.gewandfigur(arms=((0.15, 0.5), (0.95, 0.75)), turn=0.1, **jk))
         self.j_still = R.mesh(KG.gewandfigur(arms=((0.10, 0.30), (0.12, 0.35)), nod=0.10, **jk))
-        self.jweg = np.array([(RW + 2.4, 3.25), (RW - 0.3, 3.22), (7.55, 3.12), (5.75, 2.72)])
+        self.jweg = np.array([(RW + 2.4, 3.25), (RW - 0.3, 3.22), (7.55, 3.12), JZIEL])
         # 30 Silberstuecke (drei Reihen zu zehn) und der Beutel
         g = Geo(); g.revolve([(0.0, 0.0), (0.024, 0.0), (0.026, 0.0025), (0.026, 0.0055), (0.023, 0.008), (0.020, 0.0065), (0.0, 0.0072)], 20, SILBER, 0.0); self.m_mz = R.mesh(g, instances=np.zeros((30, 7), np.float32))
         rj = np.random.default_rng(30).uniform(-0.005, 0.005, (30, 2)); self.mz = np.array([self.W3((self.mzx(i % 10) + rj[i, 0], self.mzy(i // 10) + rj[i, 1], TISCH[2] + 0.001)) for i in range(30)])
@@ -260,20 +312,22 @@ class Szene:
         self.p_pl.draw(Q[:, :3], 2.6 * a * Q[:, 3] * np.clip(dq / 1500.0, 1.0, 5.0) ** 0.85, (1.0, 0.70, 0.30), emis=1.0)
 
     def start7(self, ta, t):
-        """Das Schlussbild von k07, von k07 selbst gezeichnet (seine Zeit laeuft weiter, die Kamera steht)."""
-        self.R.lights = []; self.R.shadow(None); return self.k7.frame(ta - K7.A0)
+        """Die Nacht von k07, von k07 selbst gezeichnet (seine Zeit laeuft weiter) – mit DIESER Kamera und DIESER Uhr: bei 590,5 bildgleich mit dem Ende von k07."""
+        k7 = self.k7; k7.cam_gast = self.cam; k7.uhr_gast = self.uhr
+        self.R.lights = []; self.R.shadow(None); return k7.frame(ta - K7.A0)
 
-    def k9(self, ta, t):
-        """Das Anfangsbild von k09 (Donnerstag): Ziel der letzten Ueberblendung."""
-        R = self.R; Wt = self.W; R.lights = []; R.shadow(None); cam = drei.Cam(K9_CAM[:3], *K9_CAM[3:]); t9 = ta - A1
+    def k9(self, ta, t, cam):
+        """Das Anfangsbild von k09 (Donnerstagmorgen, Licht und Hof wie dort bei 668,0) aus der LAUFENDEN Kamera: Ziel der letzten Lichtueberblendung;
+        bei 668,0 steht die Kamera auf K9_CAM."""
+        R = self.R; Wt = self.W; R.lights = []; R.shadow(None); t9 = ta - A1
         Wt.bild(cam, t9, vk=1.0, volk=True, kaiphas=False, leer=0.0, wege=1.0, sonne=K9_SONNE)
-        Wt.schluss(cam, t9, 0.42); o = Overlay(cam); KG.uhr(o, 4, 1.0, zusatz="6 PM", marke=(5, "SABBATH · SUNSET", 0.0), spanne=(4, 5, "24 H", 0.0, 0.0), rot=0.0)
+        Wt.schluss(cam, t9, 0.42); o = Overlay(cam); self.uhr(o, ta)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 
     def tagwelt(self, cam, ta, t, **kw):
         """Stadt im Sonnenlauf: Licht, Himmel, Schatten folgen dem Tagesbruchteil; nachts Fensterlichter und die Lichter auf den Wegen."""
         R = self.R; Wt = self.W; R.lights = []; u = tagu(ta); el = KG.sonnenstand(u)[1]; dl = glatt((el + 4.0) / 12.0); tw = t + K7_DAUER
-        if ta < 604.2: Wt._sch["dir"] = -np.array(KG._richtung(*KG.sonnenstand(u)), float) if el > -3 else Wt._sch["dir"]          # im Zeitraffer wandern die Schatten in jedem Bild
+        if ta < 604.2 or ta > 663.8: Wt._sch["dir"] = -np.array(KG._richtung(*KG.sonnenstand(u)), float) if el > -3 else Wt._sch["dir"]          # im Zeitraffer wandern die Schatten in jedem Bild
         orig = KG.licht_misch
         def heller(R_, nacht, sonne=None):                                                                 # die Nacht bleibt lesbar (wie in k07): Mondlicht kraeftiger
             orig(R_, nacht, sonne); n = R_.himmel["nacht"]
@@ -299,11 +353,15 @@ class Szene:
     # ---------------------------------------------------------------- Modell: Zeitraffer, Anflug und Schluss
     def modell(self, ta, t, cam):
         R = self.R; Wt = self.W; J = self.J; kh = self.kh; R.shadow(None)
-        fa = KG.nah_anteil(cam, J, 200.0, 480.0) if ta < 604 else 0.0
-        hell, dl, tw = self.tagwelt(cam, ta, t, **(dict(menge=self.men, menge_a=fa) if ta < 604 else {}))
+        fa = KG.nah_anteil(cam, J, 260.0, 520.0) if ta < 604 else 0.0
+        hell, dl, tw = self.tagwelt(cam, ta, t, **(dict(menge=self.men, menge_a=1.0) if ta < 604 else {}))
+        if ta < 604 and dl > 0.004:
+            # bei Tag: die dichte Menge um ihn (waechst mit dem Morgen wie die uebrige Hofmenge, Lk 21,38) und das Marktvolk zwischen den Staenden.
+            # Annahme: nach der Vertreibung am Montag (k06, Mk 11,15) laeuft der Handel fuer die Festopfer an den folgenden Tagen wieder.
+            Mz = Wt._zs(glatt(dl)); hell(0.2 + 0.8 * dl); R.draw(self.m_dicht, M=Mz); R.draw(self.markt.m, M=Mz); hell((0.2 + 0.8 * dl) * 1.12); R.draw(self.m_hoerer, M=Mz); hell(1.0)
         if ta < 640:
             # die blaue Marke mit den Zwoelf: herein (u 0→1), steht, hinaus (1→0) – Dienstag im Flug, Mittwoch im Takt des Sprechers
-            if ta < 595.3: u = ease(ramp(ta, 593.1, 593.8)) * (1 - ease(ramp(ta, 594.2, 594.9))); da = ramp(ta, 593.0, 593.3) * (1 - ramp(ta, 594.7, 595.0))
+            if ta < 595.3: u = ease(ramp(ta, 592.5, 593.1)) * (1 - ease(ramp(ta, 593.4, 594.0))); da = ramp(ta, 592.4, 592.7) * (1 - ramp(ta, 593.9, 594.2))
             else: u = ease(ramp(ta, 595.9, 598.0)) * (1 - ease(ramp(ta, 601.3, 603.4))); da = ramp(ta, 595.7, 596.2) * (1 - ramp(ta, 603.0, 603.6))
             if da > 0:
                 s = u * self.ein_u[-1]; steht = ease(ramp(u, 0.94, 1.0)); ff = fa * ramp(u, 0.985, 1.0)
@@ -316,31 +374,37 @@ class Szene:
                     for i, (x, y) in enumerate(self.jue): R.draw(self.m_jue[i], M=innen.place(x, y, HOF, math.atan2(J[1] - y, J[0] - x) + 0.5 * math.sin(i * 2.1), ff))
                 hell(1.0); self.p_bl.draw(Pb, np.array([gro] + [gro * 0.42] * 12) * da, KG.BLAU, emis=0.6)
                 R.line(self.l_ein, KG.BLAU, 3.2, 0.8 * da * (1.0 if 0.02 < u < 0.985 else 0.0), emis=2.0, to=u, frm=max(0.0, u - 0.22), depth="vorn", vor=0.02)
-            la = (pulse(ta, 598.0, 601.6, 0.5, 0.6) + 0.7 * pulse(ta, 593.7, 594.3, 0.2, 0.3)) * (1 - fa)
-            if la > 0: hell(1.0); self.p_li.draw(self.ring, 0.34 * (1.0 + 0.3 * np.sin(ta * 5.0 + self.ring_ph)), BERN, emis=0.8 * la)
         else:
-            for i, ln in enumerate(self.l_such): R.line(ln, KG.BLAU, 2.4, 0.8 * pulse(ta, 664.6 + 0.5 * i, 668.5, 0.4, 0.2), emis=2.0, to=ease(ramp(ta, 664.6 + 0.5 * i, 666.0 + 0.5 * i)), dash=14.0, depth="vorn", vor=0.02)
+            for i, ln in enumerate(self.l_such): R.line(ln, KG.BLAU, 2.4, 0.8 * pulse(ta, 663.4 + 0.4 * i, 666.7, 0.4, 0.5), emis=2.0, to=ease(ramp(ta, 663.4 + 0.4 * i, 664.8 + 0.4 * i)), dash=14.0, depth="vorn", vor=0.02)
         hell(1.0); Wt.schluss(cam, tw, 0.42 * (0.4 + 0.6 * dl))
         o = Overlay(cam)
         if ta < 640:
             KG.schild(o, self.oel, "MOUNT OF OLIVES", pulse(ta, 595.9, 597.9, 0.3, 0.4), dx=-60, dy=-110, size=26)
-            KG.schild(o, (J[0], J[1], HOF + 6), "IN THE TEMPLE", pulse(ta, 598.3, 601.0, 0.3, 0.4), dx=-230, dy=-150, size=28, fill=KG.BLAU_T, sub="surrounded by thousands", dot=False)
             KG.schild(o, kh, "HOUSE OF THE HIGH PRIEST", ramp(ta, 604.0, 604.7) * (1 - ramp(ta, 606.6, 607.2)), dx=80, dy=-120, size=28, fill=AMBER, sub="location assumed · upper city")
         else:
-            KG.schild(o, kh, "HOUSE OF THE HIGH PRIEST", ramp(ta, 661.2, 661.8) * (1 - ramp(ta, 663.4, 664.2)), dx=80, dy=-120, size=28, fill=AMBER, sub="location assumed · upper city")
-            for i, f in enumerate(self.frag): blase.zeichne(o, cam, f, "k8_nacht", pulse(ta, 665.4 + 0.5 * i, 668.6, 0.3, 0.2), "l" if i % 2 == 0 else "r", 0.95)
+            for i, f in enumerate(self.frag): blase.zeichne(o, cam, f, "k8_nacht", pulse(ta, 664.4 + 0.4 * i, 666.7, 0.3, 0.5), "l" if i % 2 == 0 else "r", 0.95)
         self.uhr(o, ta)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 
     def uhr(self, o, ta):
-        tag = 1 if ta < 590.7 else (2 if ta < 591.0 else 3)                                                # "Wednesday" 590,7: der Zeiger springt ueber Dienstag auf Mittwoch
-        KG.uhr(o, tag, 1.0, marke=(5, "PASSOVER", 1.0), spanne=(1, 3, "2 DAYS", pulse(ta, 591.9, 595.4, 0.25, 0.5), ramp(ta, 591.9, 592.7)), rot=0.7 * pulse(ta, 590.7, 592.0, 0.1, 0.8))
+        """Die Woche laeuft sichtbar: 590,5 (wie am Ende von k07: MON, "4 DAYS" rot) – die Tafel waechst, bei "Wednesday" (590,7) wird WED hell, der Zeiger
+        gleitet im Takt des Sonnenlaufs ueber TUE (Dienstagmittag 593,2) nach WED (595,5, kurzer Puls), die Tafel geht zurueck. Am Schluss dasselbe
+        von WED nach THU ("Thursday" 666,6); bei 668,0 steht sie genau wie am Anfang von k09 (THU, "6 PM")."""
+        if 596.5 <= ta <= 665.8: KG.uhr(o, 3, 1.0, marke=(5, "PASSOVER", 1.0)); return
+        if ta < 596.5:
+            G = 1.0 + 0.7 * ease(ramp(ta, 590.5, 591.3)) * (1 - ease(ramp(ta, 595.8, 596.5))); a4 = 1.0 - ramp(ta, 590.5, 591.1); x = ramp(ta, 590.9, 595.5)
+            uhr_lauf(o, 1.0 + 2.0 * (0.5 * x + 0.5 * glatt(x)), G, marke=(5, "PASSOVER", 1.0), spanne=(1, 5, "4 DAYS", a4, 1.0), rot=a4, tief=1.0,
+                     ziel=(3, pulse(ta, 590.7, 595.4, 0.2, 0.2)), spur=(1, 0.9 * (1 - ramp(ta, 595.9, 596.4))), puls=pulse(ta, 595.3, 596.1, 0.2, 0.5))
+        else:
+            G = 1.0 + 0.7 * ease(ramp(ta, 665.8, 666.5)) * (1 - ease(ramp(ta, 667.35, 667.95))); x = ramp(ta, 666.5, 667.4)
+            uhr_lauf(o, 3.0 + glatt(x), G, marke=(5, "PASSOVER", 1.0 - ramp(ta, 667.0, 667.5)), zusatz=("6 PM", ramp(ta, 667.4, 667.9)), tief=1.0,
+                     ziel=(4, pulse(ta, 666.5, 667.3, 0.15, 0.2)), spur=(3, 0.9 * (1 - ramp(ta, 667.5, 667.9))), puls=pulse(ta, 667.3, 667.95, 0.15, 0.4))
 
     # ---------------------------------------------------------------- der Saal
     def judas_ort(self, ta):
         P = self.jweg; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-        s = L[2] * ease(ramp(ta, 637.3, 641.2)) + (L[3] - L[2]) * ease(ramp(ta, 645.4, 647.2)); q, ang = KG.auf_weg(P, s)
-        steht = not (637.3 < ta < 641.2 or 645.4 < ta < 647.2); return q, ang, s, steht
+        s = L[2] * ease(ramp(ta, 637.3, 641.2)) + (L[3] - L[2]) * ease(ramp(ta, 645.2, 647.4)); q, ang = KG.auf_weg(P, s)
+        steht = not (637.3 < ta < 641.2 or 645.2 < ta < 647.4); return q, ang, s, steht
 
     def saal(self, ta, t, cam):
         R = self.R; kx, ky = self.kpos
@@ -348,25 +412,31 @@ class Szene:
         tz = ease(ramp(ta, 635.9, 637.2))                                                                    # die Tuer geht auf
         # Kaiphas: Richtung (zur Runde – dreht sich zur Tuer – zum Tisch) und Haltung
         aK = math.pi + 0.42 + 0.12 * math.sin(ta * 0.5); aT = math.atan2(self.tuerp[1] - ky, self.tuerp[0] - kx); aM = math.atan2(TISCH[1] - ky, TISCH[0] - kx) + 2 * math.pi
-        dreh = ease(ramp(ta, 636.6, 638.2)); zur = ease(ramp(ta, 653.2, 655.0)); ang = aK + wrap(aT - aK) * dreh + wrap(aM - aT) * zur
+        (jx, jy), jang, js, jsteht = self.judas_ort(ta)
+        aJ = math.atan2(jy - ky, jx - kx); dreh = ease(ramp(ta, 636.6, 638.2)); zur = ease(ramp(ta, 655.2, 656.6))                  # er wendet sich zur Tuer, folgt Judas mit dem Koerper, erst beim Zaehlen zum Tisch
+        ang = aK + wrap(aJ - aK) * dreh; ang = ang + wrap(aM - ang) * zur
         wr = ease(ramp(ta, 618.7, 619.6)) * (1 - ease(ramp(ta, 628.5, 629.4))); wd = ease(ramp(ta, 629.5, 630.5)) * (1 - ease(ramp(ta, 635.4, 636.3)))
         mk = self.k_denk[int(round(wd * 8))] if wd > 0 else self.k_rede[int(round(wr * (0.86 + 0.14 * math.sin(ta * 2.4)) * 8))]
-        (jx, jy), jang, js, jsteht = self.judas_ort(ta)
         MT = self.ML(self.tuer[0], self.tuer[1], 0.03, self.tuer[2] - 1.47 * tz)
         # der Schatzmeister: 654,0 beugt sich vor, 654,6–657,9 zaehlt (je Muenze 0,11 s), richtet sich wieder auf
         kn = (ta - 654.6) / 0.11; nm = int(np.clip(math.floor(kn) + 1, 0, 30)) if ta >= 654.6 else 0
-        if ta < 654.0 or ta > 658.9: ms = self.s_steh
+        sx, sy, sa = self.spos; sb = -0.5 + (float(np.clip(wrap(math.atan2(jy - sy, jx - sx) - sa), -0.5, 1.1)) + 0.5) * ease(ramp(ta, 636.5, 637.4))      # der Schatzmeister sieht Judas an (Kopf folgt ihm)
+        if ta < 654.0 or ta > 658.9: ms = self.s_blick[int(round((sb + 0.5) / 1.6 * 10))]
         elif ta < 654.6: ms = ([self.s_steh] + self.s_ein + [self.s_zahl[0]])[int(round(ease(ramp(ta, 654.0, 654.6)) * 5))]
         elif ta < 658.0: ms = self.s_zahl[int(np.clip(kn, 0, 29)) % 10]
         else: ms = ([self.s_zahl[9]] + self.s_aus[::-1] + [self.s_steh])[int(round(ease(ramp(ta, 658.0, 658.9)) * 5))]
         netze = [(self.m_raum, self.MW), (mk, self.ML(kx, ky, 0.0, ang)), (ms, self.ML(*self.spos[:2], 0.0, self.spos[2])), (self.m_tuer, MT)]
-        for i, (L, M) in enumerate(self.runde):                                                             # die Koepfe drehen sich zur Tuer (einer nach dem anderen) und spaeter zurueck zum Tisch
-            p_ = ease(ramp(ta, 636.2 + 0.09 * ((i * 5) % 8), 636.9 + 0.09 * ((i * 5) % 8))) * (1 - ease(ramp(ta, 653.2 + 0.07 * i, 654.0 + 0.07 * i)))
-            netze.append((L[int(round(p_ * (self.NK - 1)))], M))
+        for i, (L, M, (x, y, a, lo, hi)) in enumerate(self.runde):
+            # Blick: zu Kaiphas – die Tuer geht auf: einer nach dem anderen dreht sich hin – ALLE folgen Judas mit Kopf und Oberkoerper, solange er im Raum
+            # geht und spricht (bis 655) – beim Zaehlen (654,6–657,9) auf die Muenzen
+            def w(q): return float(np.clip(wrap(math.atan2(q[1] - y, q[0] - x) - a), lo, hi))
+            p1 = ease(ramp(ta, 636.2 + 0.09 * ((i * 5) % 8), 636.9 + 0.09 * ((i * 5) % 8))); p2 = ease(ramp(ta, 655.0 + 0.07 * i, 655.9 + 0.07 * i))
+            tu = w(self.kpos) + (w((jx, jy)) - w(self.kpos)) * p1; tu = tu + (w(self.mzziel) - tu) * p2
+            netze.append((L[int(round((tu - lo) / max(hi - lo, 1e-6) * (self.NK - 1)))], M))
         if ta > 636.4:
             if not jsteht: jm = self.judas.m[int((js / self.judas.schritt) % 1.0 * self.judas.n) % self.judas.n]; ja = jang
-            else: jm = self.judas.ms if 647.2 <= ta < 650.6 else self.j_still; ja = jang if ta < 641.2 else math.atan2(ky - jy, kx - jx)
-            if 641.2 <= ta < 645.4: ja = jang + wrap(math.atan2(ky - jy, kx - jx) - jang) * ease(ramp(ta, 641.2, 642.0))
+            else: jm = self.judas.ms if 647.4 <= ta < 650.6 else self.j_still; ja = jang if ta < 641.2 else jang + wrap(math.atan2(ky - jy, kx - jx) - jang) * ease(ramp(ta, 647.4, 648.1))
+            if 641.2 <= ta < 645.2: ja = jang + wrap(math.atan2(ky - jy, kx - jx) - jang) * ease(ramp(ta, 641.2, 642.0))
             netze.append((jm, self.ML(jx, jy, 0.0, ja)))
         self.lampen = [innen.oellicht(self.fl[0], ta, 1.25, 9.5), innen.oellicht(self.fl[1], ta, 0.85, 7.5, nr=1), innen.oellicht(self.fl[2], ta, 0.50, 4.5, nr=2), (self.W3((4.5, -2.5, 3.0)), 12.0, (0.07, 0.085, 0.13))]
         R.shadow(self.lampen[0][0], netze, soft=0.06)
@@ -394,10 +464,10 @@ class Szene:
         # Judas
         jh = self.W3((jx, jy, 1.86))
         if ta > 637.0:
-            KG.schild(o, jh, "ONE OF THE TWELVE" if ta < 644.3 else "JUDAS", pulse(ta, 639.5, 643.9, 0.3, 0.3) if ta < 644.3 else pulse(ta, 645.4, 649.6, 0.3, 0.4), dx=90, dy=-120, size=28, fill=KG.BLAU_T, sub="from the inner circle" if ta < 644.3 else None, dot=False)
+            KG.schild(o, jh, "ONE OF THE TWELVE" if ta < 644.3 else "JUDAS", pulse(ta, 639.5, 643.9, 0.3, 0.3) if ta < 644.3 else pulse(ta, 645.4, 649.6, 0.3, 0.4), dx=90, dy=-120, size=28, fill=KG.BLAU_T, dot=False)
             blase.zeichne(o, cam, jh, "k8_muenze", pulse(ta, 647.4, 650.5, 0.25, 0.3), "r", 0.9)
             blase.zeichne(o, cam, jh, "frage", pulse(ta, 650.9, 653.4, 0.25, 0.3), "r", 0.85)
-            KG.tafel(o, "MOTIVE UNKNOWN", "the sources give no reason", pulse(ta, 651.4, 653.8, 0.3, 0.3))
+            KG.tafel(o, "MOTIVE UNKNOWN", None, pulse(ta, 651.4, 653.8, 0.3, 0.3))
         # 30 Silberstuecke: Zaehler, und jede Muenze blitzt kurz auf
         a = pulse(ta, 654.5, 660.0, 0.3, 0.4)
         if a > 0:
@@ -411,9 +481,11 @@ class Szene:
     def frame(self, t):
         ta = A0 + t; d = 0.5; cam = self.cam(ta)
         def misch(a, b, u): return (a.astype(np.float32) * (1 - u) + b.astype(np.float32) * u + 0.5).astype(np.uint8)
-        if ta < 590.85: return self.start7(ta, t)
-        if ta < 591.4: return misch(self.start7(ta, t), self.modell(ta, t, cam), ease(ramp(ta, 590.85, 591.4)))
-        if ta > 667.25: return misch(self.modell(ta, t, cam), self.k9(ta, t), ease(ramp(ta, 667.25, 667.97)))
+        # Zeituebergang (Runde 5): KEIN Bildwechsel am stehenden Ort mehr – Kamera und Uhr sind in beiden Bildern dieselben, gemischt wird nur das LICHT
+        # (k07-Nacht -> Nacht des Tageslaufs, 590,6–592,0; danach daemmert der Dienstag). Am Schluss ebenso: Morgen des Tageslaufs -> Licht von k09.
+        if ta < 590.6: return self.start7(ta, t)
+        if ta < 592.0: return misch(self.start7(ta, t), self.modell(ta, t, cam), ease(ramp(ta, 590.6, 592.0)))
+        if ta > 666.9: return misch(self.modell(ta, t, cam), self.k9(ta, t, cam), ease(ramp(ta, 666.9, 667.95)))
         if ta < T_IN - d or ta > T_OUT + d: return self.modell(ta, t, cam)
         if T_IN + d < ta < T_OUT - d: return self.saal(ta, t, cam)
         u = ease(ramp(ta, T_IN - d, T_IN + d)) if ta < 630 else 1.0 - ease(ramp(ta, T_OUT - d, T_OUT + d))   # die Nordwand loest sich auf / schliesst sich

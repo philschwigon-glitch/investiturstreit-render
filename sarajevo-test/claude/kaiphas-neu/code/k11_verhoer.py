@@ -71,13 +71,16 @@ class _Teil(Rahmen):
     def kiste(self, g, x0, y0, z0, x1, y1, z1, col, emi=0.0):
         K = lambda ziel, a, b, c, d, e, f: Rahmen.kiste(self, ziel, a, b, c, d, e, f, col, emi)
         OG, top = self.OG, self.top; xa, xb = min(x0, x1), max(x0, x1); ya, yb = min(y0, y1), max(y0, y1)
+        if xb - xa > 20 and ya >= 6.7 and abs(yb - 10.0) < 0.02 and z0 >= OG - 0.35:   # Galerieplatte und Schattendach endeten genau in der Saalwand (y' = 10) und
+            x0, x1 = (xa - 0.2 if abs(xa + 14.0) < 0.02 else xa), (xb + 0.2 if abs(xb - 14.0) < 0.02 else xb)   # in den Fluegelwaenden (x' = +-14): zwei Flaechen in einer Ebene
+            y0, y1 = ya, 10.2; xa, xb, yb = x0, x1, y1                                  # flackerten bei Kamerafahrt (Runde 5) -> 0,2 m in die Wand hinein
         def quer(z_0, z_1):                                                      # in x' an den Schnittkanten teilen
             if xa < CX0: K(g, xa, y0, z_0, min(xb, CX0), y1, z_1)
             if xb > CX1: K(g, max(xa, CX1), y0, z_0, xb, y1, z_1)
             if xb > CX0 and xa < CX1: K(self.gd, max(xa, CX0), y0, z_0, min(xb, CX1), y1, z_1)
-        if ya >= 9.9 and yb <= 20.3 and z1 > OG + 0.5 and z0 < OG - 1.0 and xb - xa > 40: K(g, x0, y0, z0, x1, y1, OG - 0.4); quer(OG - 0.4, z1); return    # Nordfluegel: unten bleibt, oben teilen
+        if ya >= 9.9 and yb <= 20.3 and z1 > OG + 0.5 and z0 < OG - 1.0 and xb - xa > 40: K(g, x0, y0, z0, x1, y1, OG - 0.38); quer(OG - 0.4, z1); return    # Nordfluegel: unten bleibt, oben teilen
         if ya >= 9.9 and z0 >= OG - 0.01: quer(z0, z1); return                    # Dach, Bruestung, Fenster und Tueren des Obergeschosses am Nordfluegel
-        if ya >= 6.7 and yb <= 10.01 and z0 >= OG - 0.01:                         # Galerie vor dem Saal: Bruestung und Schattendach
+        if ya >= 6.7 and yb <= 10.3 and z0 >= OG - 0.01:                         # Galerie vor dem Saal: Bruestung und Schattendach
             quer(z0, z1); return
         K(g, x0, y0, z0, x1, y1, z1)
     def saeulen(self, g, xs, ys, z0, z1, r, col):
@@ -103,8 +106,8 @@ class Szene:
         g = Geo(); gd = Geo(); RahmenAlt = stadt.Rahmen; teil = _Teil(stadt.KAIPHAS, stadt.KAIPHAS_DREH, gd, zk); stadt.Rahmen = lambda o, a: teil
         try: orig(g, G)
         finally: stadt.Rahmen = RahmenAlt
-        PF = stadt.PFLASTER; Rahmen.kiste(teil, g, CX0, 10.0, OG - 0.4, CX1, 10.23, OG - 0.006, PF * 0.95)       # Schwelle zwischen Galerie und Saal
-        Rahmen.kiste(teil, g, 6.9, 10.0, OG - 0.4, CX1, 20.0, OG - 0.02, PF * 0.80)                              # Boden des Vorraums oestlich des Saals
+        PF = stadt.PFLASTER; Rahmen.kiste(teil, g, CX0, 10.04, OG - 0.4, CX1, 10.23, OG - 0.006, PF * 0.95)       # Schwelle zwischen Galerie und Saal
+        Rahmen.kiste(teil, g, 6.9, 10.04, OG - 0.4, CX1, 20.0, OG - 0.02, PF * 0.80)                              # Boden des Vorraums oestlich des Saals
         self.m_haus = R.mesh(g); self.m_deckel = R.mesh(gd)
         netze0 = S.netze; S.netze = lambda: netze0() + [self.m_haus, self.m_deckel]                               # das Haus wirft seinen Mondschatten
         self.mdir = KG._richtung(*MOND); self.mondlicht(HELL); Wt.schatten(False)                                 # Schattenkarte des Mondes (wie k10)
