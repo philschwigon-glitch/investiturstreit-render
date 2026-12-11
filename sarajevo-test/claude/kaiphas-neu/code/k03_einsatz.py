@@ -213,6 +213,56 @@ def _blase(o, cam, p3, sym, a, seite, form, gross=BL_G):
     if q is None: return
     im, (ax, ay) = blase._kachel(sym, seite, gross, form); blase.einsetzen(o, im, q[0] - ax / drei.QS, q[1] - 4 - ay / drei.QS, min(1.0, float(a)))
 
+# ---- Marktvolk (Runde 5): Kaeufer zwischen Staenden, Kaefigen und Pferchen ----
+# Die Grundmenge (stadt.menge) laesst den Streifen der Kaefige und Pferche vor der Koenigshalle frei (47–62 m vor der Suedmauer): dort stand niemand.
+# marktvolk() liefert die fehlenden Menschen in Weltkoordinaten; Marktvolk(W) zeichnet sie als Klotzfiguren wie die uebrige Menge (samt Lichtern).
+# k05/k06: "import k03_einsatz as K3; self.markt = K3.Marktvolk(W)" und je Bild nach W.bild(...): self.markt.draw(hell, vk, dk, lichter).
+def marktvolk(seed=31):
+    """-> (xy [n,2] Welt, art [n]): 0 = Schlange am Wechslertisch, 1 = an den Taubenkaefigen, 2 = am Pferchzaun, 3 = bei den Rindern, 4 = in den Gaengen."""
+    r = np.random.default_rng(seed); Rs, L = kante(stadt.SW, stadt.SO); X = []; Y = []; A = []
+    def dazu(x, y, a): X.extend(np.atleast_1d(x)); Y.extend(np.atleast_1d(y)); A.extend([a] * len(np.atleast_1d(x)))
+    pf = [(x0, 53.0, x0 + 9.0, 60.0) for x0 in np.arange(52, L - 60, 31.0)]; kf = [(x0 - 0.6, 49.0, x0 + 3.6, 51.6) for x0 in np.arange(40, L - 50, 31.0)]
+    rd = [(x0 + q, w) for x0 in np.arange(52, L - 60, 31.0) for q, w in ((12.0, 56.0), (14.6, 57.5))]
+    for x in np.arange(34, L - 34, 4.4):                                             # Schlangen an den Tischen der vorderen Reihe (nach Norden, leicht schief)
+        if r.random() < 0.42:
+            m = int(r.integers(3, 7)); dazu(x + r.normal(0, 0.18, m) + np.arange(m) * r.normal(0, 0.12), 46.1 + 0.62 * np.arange(m) + r.normal(0, 0.08, m), 0)
+    for (a0, b0, a1, b1) in kf:                                                      # Kaeufer vor den Taubenkaefigen (Halbkreis nach Norden)
+        m = int(r.integers(5, 9)); w = r.uniform(0.15, 2.99, m); dazu((a0 + a1) / 2 + np.cos(w) * r.uniform(2.6, 4.2, m), b1 - 0.9 + np.sin(w) * r.uniform(1.2, 2.6, m), 1)
+    for (a0, b0, a1, b1) in pf:                                                      # am Zaun der Schafpferche, ringsum
+        m = int(r.integers(10, 16)); u = r.uniform(0, 2 * (a1 - a0) + 2 * (b1 - b0), m); d = r.uniform(0.45, 1.1, m)
+        for ui, di in zip(u, d):
+            if ui < a1 - a0: dazu(a0 + ui, b0 - di, 2)
+            elif ui < (a1 - a0) + (b1 - b0): dazu(a1 + di, b0 + ui - (a1 - a0), 2)
+            elif ui < 2 * (a1 - a0) + (b1 - b0): dazu(a0 + ui - (a1 - a0) - (b1 - b0), b1 + di, 2)
+            else: dazu(a0 - di, b0 + ui - 2 * (a1 - a0) - (b1 - b0), 2)
+    for (cx, cy) in rd:                                                              # bei den Rindern: Haendler und zwei, drei Kaeufer
+        m = int(r.integers(2, 5)); w = r.uniform(0, 6.283, m); dazu(cx + np.cos(w) * r.uniform(2.3, 3.2, m), cy + np.sin(w) * r.uniform(2.3, 3.2, m), 3)
+    n = 900; gx = r.uniform(30, L - 30, n); gy = r.uniform(47.2, 62.5, n)             # Gaenge: locker verteilt, kleine Gruppen
+    gx = gx + r.normal(0, 0.5, n); gy = gy + r.normal(0, 0.4, n)
+    dazu(gx, gy, 4); X = np.array(X, float); Y = np.array(Y, float); A = np.array(A)
+    ok = np.ones(len(X), bool)
+    for (a0, b0, a1, b1) in pf: ok &= ~((X > a0 - 0.4) & (X < a1 + 0.4) & (Y > b0 - 0.4) & (Y < b1 + 0.4))
+    for (a0, b0, a1, b1) in kf: ok &= ~((X > a0 - 0.5) & (X < a1 + 0.5) & (Y > b0 - 0.3) & (Y < b1 + 0.5))
+    for (cx, cy) in rd: ok &= np.hypot(X - cx, Y - cy) > 2.0
+    ok &= ~((A == 4) & (r.random(len(X)) > 0.62)); X, Y, A = X[ok], Y[ok], A[ok]
+    keep = np.ones(len(X), bool); zell = {}                                          # niemand steht in einem anderen (0,55 m Mindestabstand)
+    for i in np.argsort(A, kind="stable"):
+        c = (int(X[i] / 0.55), int(Y[i] / 0.55)); nb = [zell.get((c[0] + dx, c[1] + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        if any(j is not None and math.hypot(X[i] - X[j], Y[i] - Y[j]) < 0.55 for j in nb): keep[i] = False
+        else: zell[c] = i
+    X, Y, A = X[keep], Y[keep], A[keep]; wx, wy = Rs.P(X, Y); return np.stack([wx, wy], 1), A
+
+class Marktvolk:
+    """Die Menschen aus marktvolk() als Klotzfiguren (wie stadt.figuren) und ihre Lichter. draw() NACH W.bild(...) aufrufen."""
+    def __init__(self, W, seed=31):
+        self.W = W; R = W.R; self.xy, self.art = marktvolk(seed); v = self.xy; n = len(v)
+        g = drei.Geo() if hasattr(drei, "Geo") else stadt.Geo(); stadt.figuren(g, v[:, 0], v[:, 1], np.full(n, HOF), np.random.default_rng(seed + 1)); self.m = R.mesh(g)
+        g = drei.Geo() if hasattr(drei, "Geo") else stadt.Geo(); stadt.kisten(g, v[:, 0], v[:, 1], 0.13, 0.13, 0.0, HOF + 1.95, HOF + 2.2, (1.0, 0.74, 0.34), 3.0); self.m_li = R.mesh(g)
+    def draw(self, hell, vk=1.0, dk=1.0, lichter=0.0):
+        R = self.W.R; hell(vk); R.draw(self.m, emis=1.0 + 0.5 * (1 - dk) * vk)
+        if lichter > 0: hell(1.0); R.draw(self.m_li, emis=lichter)
+        hell(dk)
+
 class Zuhause:
     """Kaiphas zu Hause (Lupe unten links bei "the first reports came from Galilee"): Steinhaus der Oberstadt – Plattenboden, dicke verputzte Mauern,
     Wandnischen mit Oellampe und Krug, Tisch mit Schriftrolle, Lampenstaender (warmes Punktlicht mit Schatten). Die Tuer geht auf, ein Bote GEHT
@@ -290,6 +340,7 @@ class Szene:
         for a_, b_ in [(NO, NW), (NW, stadt.SW), (stadt.SO, NO)]:
             Rk, L = kante(a_, b_); rg.append(np.array([[*Rk.P(x, B + 0.5), HOF + HS + 2.6] for x in (B, L - B)]))
         self.heim = Zuhause(Wt); self._med = None
+        self.markt = Marktvolk(Wt)
         self.bl = []; rr = np.random.default_rng(11); V = S.volk[rr.choice(len(S.volk), min(len(S.volk), 6000), replace=False)]; besetzt = []
         V = V[[Wt.im_hof(x, y) for x, y in V]]
         def frei(p3, b0, b1):                                                                # keine zwei Blasen uebereinander, solange beide stehen
@@ -332,7 +383,7 @@ class Szene:
     def kamera(self, ta):
         kp = self.kp; kz = (kp[0], kp[1], kp[2] + 2); T = self.W.T
         def au(x, y, h): return (*T.P(x, y), HOF + h)
-        return KG.fahrt([(164.5, (-682, -372, 46, 400, 322, 40, 36)), (166.6, (kz[0] - 190, kz[1] - 90, kz[2] + 10, 380, 331, 34, 36)), (169.2, (*kz, 250, 341, 31, 36)), (172.6, (40, 70, 46, 600, 350, 37, 36)), (181.6, (40, 76, 46, 620, 356, 38, 36)),
+        return KG.fahrt([(164.5, (-682, -372, 46, 400, 322, 40, 36)), (170.0, (kz[0] - 20, kz[1] + 10, kz[2] + 6, 330, 340, 33, 36)), (174.4, (40, 70, 46, 600, 350, 37, 36)), (181.6, (40, 76, 46, 620, 356, 38, 36)),
                          (190.6, (40, 10, 42, 640, 415, 50, 36)), (195.8, (40, 0, 42, 600, 432, 52, 36)), (198.8, (*T.P(60, -125), HOF, 270, 440, 30, 37)),
                          (201.5, KG.blick(au(-95, -125, 48), 443, 15, fov=38)), (214.0, KG.blick(au(-40, -125, 38), 444, 12, fov=38)), (228.5, KG.blick(au(25, -125, 38), 444, 12, fov=38)),
                          (237.2, KG.blick(au(45, -125, 42), 442, 13, fov=38)), (240.6, (60, -40, 50, 330, 404, 24, 36)), (244.0, (0, 500, 40, 1500, 364, 16, 34)), (249.2, (0, 560, 40, 1650, 360, 18, 34))], ta)
@@ -346,18 +397,19 @@ class Szene:
         li = max(pulse(ta, 169.3, 181.5, 0.8, 0.4) * (1 - tot), pulse(ta, 190.9, 239.6, 0.8, 1.5) * 0.9)
         vk = (1.0 - 0.6 * tot * ww) * (1.0 - 0.45 * ruhe)
         sold = max(ww, pulse(ta, 190.9, 196.6, 0.5, 0.8), pulse(ta, 232.6, 239.0, 0.3, 0.8))
-        aL = max(pulse(ta, 166.6, 170.4, 0.5, 0.5), pulse(ta, 177.9, 181.6, 0.4, 0.4)); L1 = None
+        aL = max(pulse(ta, 167.6, 170.8, 0.5, 0.5), pulse(ta, 177.9, 181.6, 0.4, 0.4)); L1 = None
         aT = pulse(ta, 182.0, 190.6, 0.35, 0.5); aK = aT * ramp(ta, 185.5, 185.9); aH = ramp(ta, 247.6, 248.2); LH = None
         if aL > 0 or aK > 0: L1 = Wt.kaiphas_lupe(t, seite=128, el=8, dist=7.6)
         if aT > 0: self.medaillons()
         if aH > 0: LH = self.heim.bild(ta)
         hell = Wt.bild(cam, t, dk=dk, vk=vk, sold=sold, lichter=li)
+        self.markt.draw(hell, vk, dk, li)
         if ww > 0 and ta >= 171.3:                                                           # rote Marken aus der Antonia
             u = np.clip((ta - 171.4 - self.verz) / 2.6, 0, 1); u = u * u * (3 - 2 * u); P = self.start + (self.ziel - self.start) * u[:, None]
             hell(1.0); self.rote.draw(np.concatenate([P, np.full((self.nr, 1), HOF + 0.3)], 1), 2.6 * (u > 0) * ww, (1.0, 0.22, 0.17), emis=ww)
             R.line(self.l_ant, ROT, 2.8, ww * ramp(ta, 171.2, 171.6), emis=2.4, depth="vorn", vor=0.01)
             R.line(self.l_tmp, ROT, 4.0, ww, emis=2.6, to=ramp(ta, 176.5, 177.3), depth="vorn", vor=0.01)
-        a = max(pulse(ta, 166.0, 170.4, 0.4, 0.6), pulse(ta, 185.5, 190.4, 0.4, 0.4), pulse(ta, 199.0, 202.5, 0.5, 0.8)); R.line(Wt.l_kp, BERN, 2.8, a, emis=2.2, depth="vorn", vor=0.02)
+        a = max(pulse(ta, 167.2, 170.8, 0.4, 0.6), pulse(ta, 185.5, 190.4, 0.4, 0.4), pulse(ta, 199.0, 202.5, 0.5, 0.8)); R.line(Wt.l_kp, BERN, 2.8, a, emis=2.2, depth="vorn", vor=0.02)
         a = pulse(ta, 177.9, 181.6, 0.3, 0.5); R.line(Wt.l_kp, ROT, 3.2, a, emis=2.4, depth="vorn", vor=0.02)
         a = ramp(ta, 243.9, 244.5)
         if a > 0:
@@ -371,7 +423,7 @@ class Szene:
         o = Overlay(cam); kk = (kp[0], kp[1], kp[2] + 2.0)
         if L1 is not None and aL > 0:
             weg = ramp(ta, 180.2, 180.6); m = (1480, 600)
-            KG.lupe(o, L1, m, 185, o.cam.px(kk), aL, RED if ta > 177 else AMBER, "CAIAPHAS", "high priest", seite="u")
+            KG.lupe(o, L1, m, 185, o.cam.px(kk), aL, RED if ta > 177 else AMBER, "CAIAPHAS", None, seite="u")
             if weg > 0:
                 for s_ in (1, -1): KG.strich(o, [(m[0] - 131, m[1] - 131 * s_), (m[0] + 131, m[1] + 131 * s_)], weg, RED, 7.0, aL)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", ww * pulse(ta, 171.4, 176.3, 0.3, 0.4), dx=-90, dy=-70, size=28, fill=RED, sub="Roman garrison")
@@ -390,15 +442,15 @@ class Szene:
                 o.line([(X(j0) + 3, yy), (X(j0 + 1) - 3, yy)], TEXT, 20, b * 0.9); o.line([(X(j0 + 1) - 3, yy - 16), (X(j0 + 1) - 3, yy + 16)], RED, 5, b)
                 KG.lupe(o, self._med[i], (mx, yy), 35, None, b, RED if ab > 0.5 else TEXT_DIM)                                   # die Person; rot durchgestrichen = abgesetzt
                 KG.strich(o, [(mx - 25, yy + 25), (mx + 25, yy - 25)], ab, RED, 5.0, b)
-                o.text((mx + 52, yy - 17), nm, "Inter-Bold.otf", 25, TEXT, b, "l", 1.5, shadow=False); o.text((mx + 66 + 20 * len(nm), yy - 15), "≈ 1 year · removed", "Inter-Medium.otf", 22, TEXT_DIM, b, "l", 0.5, shadow=False)
+                o.text((mx + 52, yy - 17), nm, "Inter-Bold.otf", 25, TEXT, b, "l", 1.5, shadow=False); o.text((mx + 66 + 20 * len(nm), yy - 15), "≈ 1 year", "Inter-Medium.otf", 22, TEXT_DIM, b, "l", 0.5, shadow=False)
             g_ = ease(ramp(ta, 185.6, 187.4)); b = aK; yy = yk; mk = (X(36) - 60, yk - 150)
             if b > 0:
                 o.line([(X(18) + 3, yy), (X(18) + 3 + (X(36) - X(18) - 6) * max(g_, 0.02), yy)], AMBER, 24, b)
                 o.line([(mk[0], mk[1] + 80), (mk[0], yy - 12)], AMBER, 2.5, b); KG.lupe(o, L1, mk, 80, o.cam.px(kk), b, AMBER)                                                                   # derselbe Kaiphas, der unten im Hof steht (Linie dorthin)
                 o.text((X(18) + 8, yy + 22), "CAIAPHAS", "Inter-Bold.otf", 30, AMBER, b, "l", 2.0, shadow=False)
-                o.text((X(36), yy + 24), "AD 18 – 36  ·  18 YEARS", "Inter-Bold.otf", 26, AMBER, b * ramp(g_, 0.9, 1.0), "r", 1.0, shadow=False)
+                o.text((X(36), yy + 24), "18 YEARS", "Inter-Bold.otf", 26, AMBER, b * ramp(g_, 0.9, 1.0), "r", 1.0, shadow=False)
                 c = a * ramp(ta, 187.5, 187.9); o.line([(X(30), yy - 24), (X(30), ya)], TEXT, 2.0, c); o.text((X(30), yy - 54), "NOW · AD 30", "Inter-Bold.otf", 22, TEXT, c, "m", 1.5, shadow=False)
-            o.text((x0 - 30, ya + 56), "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE  ·  FIGURES: NO PORTRAITS SURVIVE", "Inter-Medium.otf", 18, TEXT_DIM, a * 0.85, "l", 2.0, shadow=False)
+            o.text((x0 - 30, ya + 56), "JOSEPHUS  ·  ANTIQUITIES 18.33–35  ·  YEARS APPROXIMATE", "Inter-Medium.otf", 18, TEXT_DIM, a * 0.85, "l", 2.0, shadow=False)
         for (b0, b1, p, sym, form, seite) in self.bl: _blase(o, cam, p, sym, pulse(ta, b0, b1, 0.35, 0.45), seite, form)
         KG.tafel(o, "MESSIAH", "Hebrew mashiach – “the anointed one”", pulse(ta, 214.9, 221.6, 0.35, 0.6))
         # drei Zutaten, aufs Wort

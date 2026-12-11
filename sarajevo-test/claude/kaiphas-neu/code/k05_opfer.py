@@ -176,6 +176,8 @@ class Szene:
         # Menge fuer die Lupen (und das Hauptbild): nahe Kloetze werden zu Figuren, Weg und Stand bleiben frei
         c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = tuple((*loc(x, y)[:2], r_) for x, y, r_ in ((0, 0.2, 3.1), (-6.5, 0.5, 3.7), (GRP_P[0], GRP_P[1] + 0.3, 2.0), (6.4, 0.2, 2.8), (-3, 4.5, 1.8))) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8], self.wD[::8]]))
         self.mengeA = self.mengeS = Wt.menge_um(cm, r_nah=19.0, r_frei=0.0, blick=T.P(XV, 0), n_max=190, frei=frei)
+        # 5. Runde: die Szene BEGINNT nah bei der Familie (Wunsch des Nutzers) – dort von Anfang an Figuren statt Kloetze, der Weg bleibt frei
+        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=34.0, r_frei=0.0, blick=T.P(XV, 0), n_max=520, frei=tuple((float(q[0]), float(q[1]), 1.9) for q in self.wA[::6]))
         # Markt im Modell: Rahmen zum Aufleuchten (Wechslertische, Pferche, Taubenkaefige) + unser Stand
         def rahmen(x0, y0, x1, y1, z=HOF + 3.0, F=Rs): return R.lines(np.array([[*F.P(x, y), z] for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
         loR = Rahmen(st[:2], Rs.a)
@@ -317,7 +319,9 @@ class Szene:
         T = self.T; st = self.stand; al = self.W.altar; fa = 0.5 * (self.wA[0] + self.wA[-1])
         hx, hy = T.P(XV + 3.0, 7.0)
         if ta >= 450.4: return KG.fahrt([(450.4, (96, -62, 40, 330, 271, 43, 36)), (454.1, (70, -80, 40, 430, 268, 40, 36))], ta)          # unter dem Schnittbild hinaus in den Suedhof (Anschluss k06)
-        return KG.fahrt([(326.3, (120, -90, HOF, 285, 276, 55, 36)), (332.4, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
+        g0 = self.familie_ort(326.3)["g"]; g1 = self.familie_ort(329.4)["g"]; az0 = float(os.environ.get("K05AZ", "292"))
+        return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.15, 7.6, az0, 7.5, 34)), (329.4, (g1[0], g1[1], HOF + 1.25, 10.5, az0 + 3, 10.0, 34)),             # 5. Runde: nah bei der Familie beginnen, dann ruhig hinaus
+                         (333.6, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
                          (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (369.0, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
                          (376.4, (*T.P(98, -6), HOF + 6, 420, 283, 52, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(110, 4), HOF + 6, 350, 276, 42, 34)),
@@ -450,10 +454,10 @@ class Szene:
                 R.draw(self.m_tuer, M=innen.place(*self.hs, TA + math.pi / 2 - tuer)); R.draw(self.m_tuer, M=innen.place(*self.hn, TA - math.pi / 2 + tuer))
                 if aKf > 0: hell(max(f, 1.7)); self.geh_k.draw(kq[0], kq[1], kq[2], k_ang, sK, stehend=not (0.02 < sK < 3.74), alpha=aKf)
             hell(1.0)
-        mg = self.mengeA if ta < 374.6 else None; ma = ramp(ta, 326.6, 328.6) * (1 - ramp(ta, 372.4, 374.4)); kai = ta < 413.0     # Menge: Kloetze <-> Figuren nur weich (menge_a)
+        mg = self.mengeN if ta < 335.3 else (self.mengeA if ta < 374.6 else None); ma = 1 - ramp(ta, 372.4, 374.4); kai = ta < 413.0     # Menge: Kloetze <-> Figuren nur weich (menge_a)
         # Lupen (alle im vollen Hof bzw. am Ort im Modell)
         ka = pulse(ta, 332.3, 338.5, 0.5, 0.6)
-        aF = pulse(ta, 328.4, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)
+        aF = pulse(ta, 338.0, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)
         aI = pulse(ta, 379.6, 388.4, 0.5, 0.4); aFr = pulse(ta, 388.7, 392.3, 0.35, 0.35); aP = pulse(ta, 396.5, 399.6, 0.35, 0.35); aB = pulse(ta, 400.0, 407.6, 0.4, 0.4); aH = pulse(ta, 408.2, 413.3, 0.4, 0.4)
         aK = pulse(ta, 439.2, 446.4, 0.5, 0.6)
         L = None; art = None; ank = None; hof = lambda f: (lambda hell: eigenes(hell, f))
@@ -499,7 +503,7 @@ class Szene:
 
         o = Overlay(cam)
         # dezenter Ring statt Punktmarke: wo die Familie (bzw. der Vater) gerade ist – nur wenn keine Lupe ohnehin dorthin zeigt
-        a = ramp(ta, 327.0, 328.0) * fam_a * (1 - ka)
+        a = ramp(ta, 331.4, 332.4) * fam_a * (1 - ka)
         if a > 0 and art not in ("F", "Fr", "P", "H"):
             for q3 in ([pv] if d["v"] is None else [pv, d["g"]]):
                 q = cam.px((q3[0], q3[1], q3[2] + 1.0))

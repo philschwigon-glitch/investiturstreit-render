@@ -60,7 +60,15 @@ class Szene:
         # ---- "take their cut": Boegen von den Staenden zu den Haeusern der Priesterfamilien in der Oberstadt
         self.haus = [np.array([*p, float(G.h(*p)) + 9.0]) for p in (stadt.HANNAS, stadt.KAIPHAS)]
         self.bg = [KG.bogen(F(x, 44, 3.0), h, 110 + 40 * k, 60) for x in (70, 215) for k, h in enumerate(self.haus)]
-        self.l_bg = [R.lines(b) for b in self.bg]; self.p_mz = KG.Punkte(Wt, 64)
+        self.l_bg = [R.lines(b) for b in self.bg]; self.p_mz = KG.Punkte(Wt, 64); self._bgl = {}
+        # ---- Schranke (Soreg): 0,4 m dick – aus der Hoehe schmaler als ein Bildpunkt, sie flimmerte als gestrichelte dunkle Linie (Rueckmeldung 5, 504 s).
+        # Eine geglaettete Linie fester Breite auf ihrer Krone haelt sie ruhig (nur aus der Ferne gezeichnet).
+        def _st(a_, b_, mitten):
+            p_ = a_; out = []
+            for m_ in sorted(mitten): out.append((p_, m_ - 2.0)); p_ = m_ + 2.0
+            return out + [(p_, b_)]
+        sg = [[(u0, y_), (u1, y_)] for (u0, u1) in _st(-36, 172, stadt.SOREG_X) for y_ in (-54.8, 54.8)] + [[(-35.8, -55), (-35.8, 55)]] + [[(171.8, u0), (171.8, u1)] for (u0, u1) in _st(-55, 55, (0.0,))]
+        self.l_soreg = R.lines([np.array([[*T.P(*q), HOF + 0.92] for q in seg]) for seg in sg])
         # ---- eigene Tische (kippbar), Hocker, Kaefige
         g = Geo(); g.box((-0.95, -0.42, 0.72), (0.95, 0.42, 0.80), HOLZ); g.box((-0.80, -0.30, 0.0), (0.80, 0.30, 0.72), tuple(c * 0.7 for c in HOLZ)); self.m_tisch = R.mesh(g)
         g = Geo(); g.box((-0.5, -0.2, 0.80), (0.1, 0.16, 0.85), (0.92, 0.80, 0.45), 0.6); g.box((0.3, -0.1, 0.80), (0.7, 0.2, 0.84), (0.92, 0.80, 0.45), 0.6); self.m_geld = R.mesh(g)
@@ -228,6 +236,11 @@ class Szene:
         u = float(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1.001)); i = int(u); f = u - i
         return self.bW[sl, i] * (1 - f) + self.bW[sl, i + 1] * f, self.bL[sl, i] * (1 - f) + self.bL[sl, i + 1] * f, self.bV[sl, i], self.bA[sl, i]
 
+    def bg_ort(self, b, v):
+        """Punkt auf dem Bogen b beim Anteil v (0..1) der Bogenlaenge, linear zwischen den Stuetzpunkten."""
+        k = id(b)
+        if k not in self._bgl: L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(b, axis=0), axis=1))]); self._bgl[k] = L / L[-1]
+        L = self._bgl[k]; return np.array([np.interp(v, L, b[:, i]) for i in range(3)])
     def jesus(self, ta): return self.ort(ta, slice(0, 1))[0][0]
     def richtung(self, ta): return self.ang + math.radians(float(np.interp(ta, *self.blick_k)))
     def zwoelf(self, ta): return self.ort(ta, self.iz)[0]
@@ -403,6 +416,8 @@ class Szene:
         hell(1.0)
         if ta >= 462.6: self.zeug(ta, hell)                                   # eigene Tische, Kaefige, Tiere: erst in der Stadt-Totale (1 km entfernt) dazu – am Schnitt von k05 her aendert sich nichts
         self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
+        aS = ramp(float(np.linalg.norm(cam.eye - np.array(kp))), 45.0, 75.0)
+        if aS > 0: R.line(self.l_soreg, (0.34, 0.32, 0.33), 2.0, 0.85 * aS, emis=1.0, depth="vorn", vor=0.004)
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
         if a > 0:
@@ -414,7 +429,7 @@ class Szene:
                 R.line(l, BERN, 2.6, a * 0.9, emis=2.2, to=to, depth="vorn", vor=0.02)
                 for k in range(12):
                     v = (k / 12 + 0.22 * (ta - 460.3)) % 1.0
-                    if v < to: P.append(b[int(v * (len(b) - 1))])
+                    if v < to: P.append(self.bg_ort(b, v))                 # stetig entlang der Bogenlaenge (vorher: Sprung von Stuetzpunkt zu Stuetzpunkt = Ruckeln)
             if P: self.p_mz.draw(np.array(P), cam.dist / 230.0, BERN, emis=0.5 * a)
             for h in self.haus: Wt.marke(h, cam.dist / 110.0 * ramp(ta, 462.2, 462.9), BERN, emis=0.6 * a)
         # Kaiphas: Ring um seinen Platz und die Blicklinie zu Jesus (freie Sicht von der Treppenecke; mit Tiefentest gezeichnet)
