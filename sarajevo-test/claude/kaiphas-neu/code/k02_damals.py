@@ -82,12 +82,11 @@ def tuch():
     g = Geo(); q = Geo(); q.revolve(innen._chaikin([(0.10, 1.93), (0.30, 2.02), (0.34, 2.60), (0.36, 3.15), (0.30, 3.45), (0.10, 3.64), (1e-3, 3.66)], 2), 20, (0.40, 0.36, 0.31))
     innen.add(g, q, innen.tr(0.24 - 0.045, -0.27, 0.0) @ innen.sc(0.42, 1.0, 1.0)); return g
 
-LAG = (34.0, -0.05, -0.02)                                                    # Lagerung zu Tisch: Seitneigung (Grad), Rumpf (flach zurueckgelehnt), Kopf
-def lagern(f):
-    """Gelagerte Figur so legen, dass sie MITTEN und LAENGS auf der Kline liegt: quer mittig (vorher hing der Oberkoerper bis 27 cm ueber die
-    Kante), Becken und Beine auf dem Polster (der stuetzende Ellbogen sinkt 2–4 cm ins Kissen). Gibt (Figur, Ellbogenpunkt) zurueck."""
-    D = f.data(); x, y, z = D[:, 0], D[:, 1], D[:, 2]; ys = -(y.min() + y.max()) / 2; zs = -float(z[x > -0.12].min()) - 0.012; i = int(np.argmin(np.where(x < -0.3, z, 9.0)))
-    return KG._trafo(f, innen.tr(0.0, ys, zs)), (float(x[i]), float(y[i]) + ys)
+def lager(fn, h, **kw):
+    """Zu Tisch gelagerte Figur mit der Technik aus k09 (lagerfigur biegt die stehende Gewandfigur: linke Seite, linker Unterarm auf dem Kissen,
+    Kopf aufrecht). Lagerkoordinaten: +x Brust, +y Kopfende, z = 0 Polster, Becken im Ursprung."""
+    import k09_abendmahl as K9
+    return K9.lagerfigur(fn, h, **kw)
 
 def az_von(d):                                                              # Blickrichtung (dx, dy) -> Kamerawinkel in Grad
     return math.degrees(math.atan2(d[0], d[1]))
@@ -486,8 +485,8 @@ class Szene:
         innen.figur = fig
         try:
             if pose == "gelagert":                                               # wie in k09: 46 Grad auf die linke Seite, Rumpf aufgerichtet; die Rechte hebt den Becher
-                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=LAG[0], lean=LAG[1], saum=purpur, arms=(None, (0.70, 1.45)), nod=LAG[2])
-                hx, hy, hz = f.hands[1]; innen.add(f, innen.becher(0.12), innen.tr(hx, hy, hz + 0.01))
+                f = lager(lambda **kw: KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), saum=purpur, **kw), 1.74, reach=(None, (0.40, 0.26, 0.46)), turn=-0.25)   # die Rechte haelt den Becher vor der Brust
+                hx, hy, hz = f.hands[1]; innen.add(f, innen.becher(0.12), innen.tr(hx + 0.02, hy, hz + 0.02))
             else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
         finally: innen.figur = orig
         return f
@@ -520,13 +519,14 @@ class Szene:
         innen.limb(g, (x0 + 9.7, yn - 0.07, cz + 3.55), (x0 + 11.0, yn - 0.07, cz + 3.55), 0.025, 0.025, innen.BRONZE, 8)
         # Triclinium: drei Liegen im U um die Tafel, das U ist zum Betrachter (Ostsuedost) offen; alle drei sind von vorn-seitlich zu sehen
         hk = 0.44; tx, ty = cx - 0.1, cy + 0.35; self.pi_k = []
-        def liege(theta, fig, pol, dl):                                               # Kopfende zum Tisch gedreht, Fuesse nach hinten aussen; die Figur liegt auf der linken Seite, Brust zum Tisch
-            th = math.radians(theta); x, y = tx + 1.80 * math.cos(th), ty + 1.80 * math.sin(th); M = innen.place(x, y, cz, th - math.pi / 2 + math.radians(dl)); fig, el = lagern(fig)
-            innen.add(g, innen.kline(l=2.35, b=1.02, h=hk, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.06, 0.0, hk)); self.pi_k.append((x, y, th))
-            innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.84, 0.70, 0.40), 0.0, 18, 10), M @ innen.tr(0.06 + el[0] - 0.04, el[1] + 0.02, hk + 0.045) @ innen.sc(0.25, 0.21, 0.085))   # Kissen unter dem linken Ellbogen
-        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38), 20.0)
-        liege(76.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18), 24.0)
-        liege(236.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.80, 0.66, 0.30)), (0.50, 0.22, 0.18), -4.0)
+        def liege(theta, fig, pol, dl, rad=1.86):                                         # Kline tangential, Kopfende um dl Grad zum Tisch gedreht; Brust zum Tisch, Fuesse nach hinten aussen
+            th = math.radians(theta); x, y = tx + rad * math.cos(th), ty + rad * math.sin(th); M = innen.place(x, y, cz, th + math.pi / 2 + math.radians(dl)); F = M @ innen.tr(-0.16, 0.10, hk) @ innen.rz(math.pi / 2)
+            innen.add(g, innen.kline(l=2.35, b=1.02, h=hk, polster=pol), M); e = (np.asarray(fig.ell) + np.asarray(fig.hands[0])) / 2; wk = math.atan2(fig.hands[0][1] - fig.ell[1], fig.hands[0][0] - fig.ell[0])
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.84, 0.70, 0.40), 0.0, 18, 10), F @ innen.tr(e[0], e[1], 0.036) @ innen.rz(wk) @ innen.sc(0.27, 0.15, 0.062))   # Rollkissen unter dem linken Unterarm
+            innen.add(g, fig, F); self.pi_k.append((x, y, th))
+        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38), 16.0)
+        liege(66.0, lager(lambda **kw: KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), saum=(0.86, 0.70, 0.30), **kw), 1.62, turn=-0.35), (0.50, 0.22, 0.18), 30.0, 2.05)
+        liege(234.0, lager(lambda **kw: KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), saum=(0.80, 0.66, 0.30), **kw), 1.78, turn=0.2, greif=False), (0.50, 0.22, 0.18), 30.0, 2.05)
         # die Tafel: runde Platte auf drei schlichten gedrechselten Beinen, voll gedeckt
         dm, ht = 1.56, 0.46; tb = Geo(); holz = (0.46, 0.31, 0.18)
         tb.revolve(innen._chaikin([(1e-3, ht - 0.05), (dm / 2 - 0.04, ht - 0.05), (dm / 2, ht - 0.03), (dm / 2, ht - 0.008), (dm / 2 - 0.012, ht), (1e-3, ht)], 1), 40, holz)
@@ -691,7 +691,7 @@ class Szene:
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
         # 142,9 Pilatus speist im Palast
-        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.4, c[1] + 0.6, c[2]), 297 + 6 * ramp(ta, 142.9, 149.9), 20.0, 9.4, 0.8, 30)
+        c = getattr(self, "pi", (0, 0, 0)); cam = KG.lupencam((c[0] - 0.35, c[1] + 0.45, c[2]), 284 + 6 * ramp(ta, 142.9, 149.9), 27.0, 9.6, 0.7, 30)
         if os.environ.get("K02_SEITE") and hasattr(self, "pi_k"):                                      # Pruefansicht: von der Seite auf Polsterhoehe (Kontakt Figur/Liege)
             kx, ky, kth = self.pi_k[int(os.environ["K02_SEITE"])]; cam = KG.lupencam((kx, ky, c[2]), math.degrees(-kth) + 90.0 + 180.0, 1.0, 4.2, 0.62, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))

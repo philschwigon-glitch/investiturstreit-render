@@ -248,7 +248,7 @@ class Szene:
         self.keys = [(A0, self.K_18_19), (1411.5, (GX + 6, GY - 4, zf + 2.6, 128, 208, 30, 36)),
                      (1415.6, (J[0] - 2, J[1], zJ + 1.3, 66, 226, 23, 36)), (1419.6, (J[0] - 1, J[1] - 1, zJ + 1.3, 64, 224, 23, 36)),
                      (1422.6, (-505, -125, 45, 560, 196, 52, 36)), (1426.0, (*pal, 185, 251, 39, 36)), (1430.2, (*pal, 178, 253, 38, 36)),
-                     (1433.4, (mx + 2, my, zg + 3, 112, 260, 33, 36)), (1437.6, (*tg, 27.0, 253, 15, 36)), (1444.8, (*P(2.0, 0.4), zg + 1.1, 25.5, 257, 14, 36)),
+                     (1433.4, (mx + 2, my, zg + 3, 112, 260, 33, 36)), (1437.6, (*tg, 21.0, 253, 15, 36)), (1444.8, (*P(2.0, 0.4), zg + 1.1, 20.0, 257, 14, 36)),
                      (1447.4, (*P(0.0, 0.0), zg + 5, 66, 277, 4.8, 36)),
                      (1450.8, (-300, -200, 40, 1500, 263, 20, 36)), (1458.4, (-300, -200, 40, 1560, 256, 21, 36)),
                      (1462.6, (TX, TY, zg + 2, 240, 250.4, 24, 36)), (A1, self.K_19_20)]
@@ -451,7 +451,7 @@ class Szene:
         S(o, pm, "≈ 45 M", pulse(ta, 1433.4, 1437.2, 0.4, 0.5), dx=-40, dy=-110, size=28, fill=AMBER, sub="from the rock of the crosses", dot=False)
         S(o, (*P(14.0, 6.0), self.h(*P(14.0, 6.0)) + 0.6), "THE GARDEN", pulse(ta, 1434.3, 1436.9, 0.4, 0.4), dx=150, dy=-150, size=26, sub="John 19:41", dot=False)
         S(o, (*P(0.2, 0.0), zg + 1.9), "A NEW TOMB", pulse(ta, 1437.2, 1439.6, 0.4, 0.4), dx=-230, dy=-120, size=28, fill=AMBER)
-        q = self.sitz[0]; S(o, ((q[0] + self.sitz[1][0]) / 2, (q[1] + self.sitz[1][1]) / 2, zg + 1.35), "TWO OF THE WOMEN", pulse(ta, 1443.0, 1445.4, 0.35, 0.4), dx=-560, dy=-230, size=26, fill=KG.BLAU_T,
+        q = self.sitz[0]; S(o, ((q[0] + self.sitz[1][0]) / 2, (q[1] + self.sitz[1][1]) / 2, zg + 1.35), "TWO OF THE WOMEN", pulse(ta, 1443.0, 1445.4, 0.35, 0.4), dx=-300, dy=-250, size=26, fill=KG.BLAU_T,
                             sub="Mary Magdalene and Mary the mother of Joses  ·  Mark 15:47", dot=False)
         # Kaiphas: Bilanz
         kh = stadt.KAIPHAS_SAAL; pk = (kh[0], kh[1], kh[2] + 8.0)

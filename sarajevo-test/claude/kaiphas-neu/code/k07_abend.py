@@ -1,6 +1,9 @@
 """k07 – Die Zwickmuehle und der Abend (8:51,6–9:50,5). Drehbuch Nr. 20–21: zwei Moeglichkeiten (festnehmen / gewaehren lassen), Abend:
-der Mann geht ueber den Oelberg hinaus, Nacht: Kaiphas allein in seinem Haus (Raum in der Lupe, Gedankenblase), vier Tage.
-3. Runde: Beginn OHNE Schnitt nah bei Kaiphas an der Treppenecke (Welt.kp), Blick ueber seine Schulter zu Jesus; Nacht heller (Mond, Fenster).
+der Mann geht ueber den Oelberg hinaus (Lk 21,37; Mk 11,11.19), Nacht: Kaiphas allein in seinem Haus (Raum in der Lupe, Gedankenblase), vier Tage.
+Die zwei "Optionen" sind ein Gedankenspiel des Sprechers (keine Quelle); Mk 14,1–2 traegt nur "nicht am Fest, sonst Aufruhr". Haus und Zimmer = Annahme.
+Beginn OHNE Schnitt nah bei Kaiphas an der Treppenecke (Welt.kp), wie das Ende von k06 (samt blauer Marke ueber Jesus, die dann wegsinkt).
+Runde 5: Unterzeilen gestrichen, die den Sprecher wiederholen; der Markt bleibt leer (am selben Tag vertrieben, k06 – Mk 11,15); k08 zeichnet das
+Ende dieser Szene als Gast weiter (cam_gast/uhr_gast) – wer hier Schlusskamera, Nachtlicht oder Uhr aendert, muss k08 pruefen.
 python3 code/k07_abend.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -165,6 +168,8 @@ class Szene:
             la = 0.55 * pulse(ta, 531.0, 562.0, 0.3, 3.0) * (0.35 + 0.65 * ramp(ta, 537.0, 541.0))        # nah bei Kaiphas zurueckhaltend
             if la > 0: hell(1.0); self.p_li.draw(Q, gr, col, emis=la * (1.0 + 0.8 * unruhe + 0.6 * neu.max(initial=0)))
         hell(1.0)
+        wm = 1.0 - ease(ramp(ta, 532.0, 533.8))                                                          # Runde 5: die blaue Marke ueber Jesus steht am Ende von k06 noch – hier dieselbe, sie sinkt weich weg (kein Sprung am Schnitt)
+        if wm > 0: sm = float(np.clip(np.linalg.norm(np.asarray(cam.eye, float) - J) / 75.0, 0.5, 3.2)) * wm; Wt.marke((J[0], J[1], HOF + 2.5 + 0.6 * sm), sm, KG.BLAU, emis=0.3)
         a = pulse(ta, 534.2, 540.9, 0.6, 0.5)
         R.line(self.l_kp_(), BERN, 2.6, pulse(ta, 538.4, 541.2, 0.8, 0.4), emis=2.2, depth="vorn", vor=0.02)
         R.line(self.l_kj, BERN, 2.0, a * 0.75, emis=1.6, to=ease(ramp(ta, 534.2, 535.6)), depth="vorn", vor=0.02)   # Blicklinie: von der Terrassenecke frei ueber den Hof (keine Mauer dazwischen)
