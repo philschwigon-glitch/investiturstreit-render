@@ -10,7 +10,7 @@ Tag, Sonne (150, 50), keine Blende.
 5. RUNDE: Die Felsstufe am Grab ist weg (das Stadtmodell hat jetzt die gehauene Front); der Stein wechselt bei 1469,0 auf 'offen', waehrend das
 Grab ausserhalb des Bildes ist. Fahrt in Abschnitten mit echten Halten (Szene.abschn). Im Tempelhof stehen ueberall, wo die Kamera nah ist,
 FIGUREN statt Kloetze (Szene._nahmenge: jeder am Ort seines Klotzes; dazu ~190 eigene Zuhoerer dicht um die Zwoelf); die Gasse der Tempelwache
-oeffnet sich erst, wenn sie kommt (Szene.hof_figuren). ELF Apostel im Bild (Wunsch des Nutzers, 7. Runde: Judas fehlt; Apg 2,14 zaehlt mit Matthias zwoelf); festgenommen werden Petrus und Johannes
+oeffnet sich erst, wenn sie kommt (Szene.hof_figuren). ZWOELF Apostel an Pfingsten (Apg 2,14, mit Matthias; am Ostersonntag im Obergemach elf); festgenommen werden Petrus und Johannes
 (Apg 4,1–3). Festnahme im Bild bis 1523,3, Ankunft am Haus des Hohepriesters 1528,4; im Saal vier ruhige Einstellungen mit weicher Ueberblendung.
 Die Grabwache (nur Mt 27,62–66) wird nicht gezeigt.
 ANNAHMEN: Lage von Golgatha und Grab nach der Grabeskirche (stadt.golgatha); Form des Grabs (Kammer mit Bank), Rollstein als aufrechte Scheibe
@@ -124,7 +124,7 @@ class Szene:
         self.PA = PA = (float(Wt.jp[0]), float(Wt.jp[1])); kp = Wt.kp; self.azK = math.degrees(math.atan2(PA[0] - kp[0], PA[1] - kp[1])) % 360.0
         self.m_pet = {}; self.m_kl = {}; self.m_joh = R.mesh(johannes(arms=((0.1, 0.2), (0.5, 1.6)))); self.m_jue = [R.mesh(juenger(i, arms=((0.05, 0.15), (0.05, 0.15)) if i != 1 else ((0.4, 1.5), (0.4, 1.5)))) for i in range(3)]
         self.aP = math.radians(90.0 - (self.azK + 35.0 + 180.0))                 # Petrus schaut zur Kamera der Naheinstellung
-        a0 = self.aP + PI; self.zw = [(PA[0] + rr * math.cos(a0 + w), PA[1] + rr * math.sin(a0 + w), i) for i, (w, rr) in enumerate(((-1.25, 2.2), (-0.85, 3.3), (-0.5, 2.5), (-0.15, 3.5), (0.2, 2.6), (0.55, 3.4), (0.9, 2.4), (1.25, 3.2), (-1.6, 3.4)))]   # 7. Runde (Nutzer): ELF auf dem Platz – Petrus, Johannes und neun weitere (Judas fehlt; Matthias, Apg 1,26, wird nicht gezeigt)
+        a0 = self.aP + PI; self.zw = [(PA[0] + rr * math.cos(a0 + w), PA[1] + rr * math.sin(a0 + w), i) for i, (w, rr) in enumerate(((-1.25, 2.2), (-0.85, 3.3), (-0.5, 2.5), (-0.15, 3.5), (0.2, 2.6), (0.55, 3.4), (0.9, 2.4), (1.25, 3.2), (-1.6, 3.4), (1.62, 2.5)))]   # ZWOELF an Pfingsten (Nutzer, 11.12.: quellentreu) – Petrus, Johannes und zehn weitere: Judas fehlt, Matthias ist nachgewaehlt (Apg 1,26; 2,14 'Petrus mit den Elf')
         self.pJ = (PA[0] + 1.0 * math.cos(self.aP + 1.9), PA[1] + 1.0 * math.sin(self.aP + 1.9))
         self.gW = KG.Geher(Wt, lambda ph: wache(walk=ph), n=10, schritt=1.45, steh=wache(arms=((0.3, 1.0), (0.3, 1.0))))
         # 5. Runde: die Wache kommt von der Seite durch eine Gasse (15 m, 2 m/s) statt in 2 s ueber 30 m; je drei treten zu Petrus und zu Johannes
