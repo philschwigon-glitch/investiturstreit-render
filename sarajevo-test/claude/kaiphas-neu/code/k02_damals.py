@@ -520,13 +520,13 @@ class Szene:
         # Triclinium: drei Liegen im U um die Tafel, das U ist zum Betrachter (Ostsuedost) offen; alle drei sind von vorn-seitlich zu sehen
         hk = 0.44; tx, ty = cx - 0.1, cy + 0.35; self.pi_k = []
         def liege(theta, fig, pol, dl, rad=1.86):                                         # Kline tangential, Kopfende um dl Grad zum Tisch gedreht; Brust zum Tisch, Fuesse nach hinten aussen
-            th = math.radians(theta); x, y = tx + rad * math.cos(th), ty + rad * math.sin(th); M = innen.place(x, y, cz, th + math.pi / 2 + math.radians(dl)); F = M @ innen.tr(-0.16, 0.10, hk) @ innen.rz(math.pi / 2)
+            th = math.radians(theta); x, y = tx + rad * math.cos(th), ty + rad * math.sin(th); M = innen.place(x, y, cz, th + math.pi / 2 - math.radians(dl)); F = M @ innen.tr(-0.16, 0.10, hk) @ innen.rz(math.pi / 2)
             innen.add(g, innen.kline(l=2.35, b=1.02, h=hk, polster=pol), M); e = (np.asarray(fig.ell) + np.asarray(fig.hands[0])) / 2; wk = math.atan2(fig.hands[0][1] - fig.ell[1], fig.hands[0][0] - fig.ell[0])
             innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.84, 0.70, 0.40), 0.0, 18, 10), F @ innen.tr(e[0], e[1], 0.036) @ innen.rz(wk) @ innen.sc(0.27, 0.15, 0.062))   # Rollkissen unter dem linken Unterarm
             innen.add(g, fig, F); self.pi_k.append((x, y, th))
-        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38), 16.0)
-        liege(66.0, lager(lambda **kw: KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), saum=(0.86, 0.70, 0.30), **kw), 1.62, turn=-0.35), (0.50, 0.22, 0.18), 30.0, 2.05)
-        liege(234.0, lager(lambda **kw: KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), saum=(0.80, 0.66, 0.30), **kw), 1.78, turn=0.2, greif=False), (0.50, 0.22, 0.18), 30.0, 2.05)
+        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38), 18.0, 2.0)
+        liege(66.0, lager(lambda **kw: KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), saum=(0.86, 0.70, 0.30), **kw), 1.62, turn=-0.35), (0.50, 0.22, 0.18), 26.0, 2.1)
+        liege(234.0, lager(lambda **kw: KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), saum=(0.80, 0.66, 0.30), **kw), 1.78, turn=0.2, greif=False), (0.50, 0.22, 0.18), 26.0, 2.1)
         # die Tafel: runde Platte auf drei schlichten gedrechselten Beinen, voll gedeckt
         dm, ht = 1.56, 0.46; tb = Geo(); holz = (0.46, 0.31, 0.18)
         tb.revolve(innen._chaikin([(1e-3, ht - 0.05), (dm / 2 - 0.04, ht - 0.05), (dm / 2, ht - 0.03), (dm / 2, ht - 0.008), (dm / 2 - 0.012, ht), (1e-3, ht)], 1), 40, holz)

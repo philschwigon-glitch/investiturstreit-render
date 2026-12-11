@@ -136,9 +136,11 @@ class Szene:
         n = 1
         while n < 30 and zt - ST_H * n > float(G.h(*T.P(0.0, ST_Y0 - ST_T * (n - 0.5)))) + 0.12: n += 1
         self.st_n = n; self.st_fuss = ST_Y0 - ST_T * n
-        T.kiste(g, -3.5, ST_Y0, self.zf - 3, 3.5, -1.5, self.zb, fels * 1.01)                                         # Felsbank vor der Kuppe (Suedseite)
+        self.fels_k = K_ = []                                                                                        # dieselben Kisten im Rahmen der Kreuze: k19 zeichnet m_pf und bekommt so Bank und Stufen mit
+        def kiste(x0, y0, z0, x1, y1, z1, c): T.kiste(g, x0, y0, z0, x1, y1, z1, c); K_.append(((x0, y0, z0 - zt), (x1, y1, z1 - zt), tuple(float(v) for v in c)))
+        kiste(-3.5, ST_Y0, self.zf - 3, 3.5, -1.5, self.zb, fels * 1.01)                                         # Felsbank vor der Kuppe (Suedseite)
         for k in range(1, n + 1):
-            b = 1.7 + 0.25 * math.sin(k * 1.7); dx = 0.2 * math.sin(k * 2.3); T.kiste(g, -b + dx, ST_Y0 - ST_T * k - 0.02 * (k % 3), self.zf - 3, b + dx, ST_Y0 - ST_T * (k - 1), self.zb - ST_H * k, fels * float(r.uniform(0.93, 1.03)))
+            b = 1.7 + 0.25 * math.sin(k * 1.7); dx = 0.2 * math.sin(k * 2.3); kiste(-b + dx, ST_Y0 - ST_T * k - 0.02 * (k % 3), self.zf - 3, b + dx, ST_Y0 - ST_T * (k - 1), self.zb - ST_H * k, fels * float(r.uniform(0.93, 1.03)))
         self.m_fels = self.R.mesh(g)
 
     def stufe_z(self, yl):
@@ -158,6 +160,7 @@ class Szene:
         R = self.R; self.m_p = []; self.m_b = []; ga = Geo(); gb_ = Geo()
         for i in range(3):
             gp, gb = _kreuz(i); self.m_p.append(R.mesh(gp)); self.m_b.append(R.mesh(gb)); innen.add(ga, gp, innen.tr(KX[i], 0, 0)); innen.add(gb_, gb, innen.tr(KX[i], 0, 0))
+        for q0, q1, c in self.fels_k: ga.box(q0, q1, c)
         self.m_pf = R.mesh(ga); self.m_kr = R.mesh(gb_)                                                              # alle drei stehend (Stand am Schluss; fuer k19)
         k = Geo(); k.sphere((0, 0, 0.07), 1.0, (0.46, 0.41, 0.34), 0.0, 12, 6); g2 = Geo(); innen.add(g2, k, innen.sc(0.30, 0.22, 0.08)); self.m_kleid = R.mesh(g2)
 
