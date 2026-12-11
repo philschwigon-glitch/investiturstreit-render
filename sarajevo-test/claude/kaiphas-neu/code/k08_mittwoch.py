@@ -1,9 +1,18 @@
-"""k08 – Mittwoch: der Rat im Haus des Hohepriesters, Judas (9:50,5–11:08,0). Drehbuch Nr. 22–23:
-Beginn auf der Schlusskamera von k07 (Nacht) – Zeitraffer zweier Tage mit Sonnenlauf (morgens kommt er ueber den Huegel, abends
-verschwindet er) – Flug zum Haus des Hohepriesters, die Nordwand des Saals im Obergeschoss oeffnet sich (Schnittmodell an Ort und Stelle:
-der Saal steht im Stadtmodell bei stadt.KAIPHAS_SAAL, ringsum die Nachtstadt) – Mk 14,2 · Joh 11,50 · die Rechnung mit den 2.000 Kreuzen –
-die Tuer geht auf: Judas, 30 Silberstuecke (Mt 26,15) – Schluss: die Nacht oestlich der Stadt (wo ist er nachts?), weiche Ueberblendung
-auf das Anfangsbild von k09.
+"""k08 – Mittwoch: der Rat im Haus des Hohepriesters, Judas (9:50,5–11:08,0). Drehbuch Nr. 22–23.
+Runde 5 (Rueckmeldung des Nutzers, quellen/rueckmeldung-5.md Block 2):
+- Zeituebergang Montagnacht -> Mittwoch OHNE Bildwechsel am stehenden Ort: die Kamera faehrt in einem ruhigen Bogen weiter, die Wochenuhr waechst und
+  ihr Zeiger gleitet sichtbar von MON ueber TUE nach WED (uhr_lauf), dazu zieht der Dienstag als Sonnenlauf vorbei (Helligkeit ausgeglichen: gewinn()).
+  Bei 590,5 bildgleich mit dem Ende von k07 (k07 zeichnet als Gast mit dieser Kamera und dieser Uhr), gemischt wird nur das Licht.
+- "surrounded by thousands" (598,9): dichte, zu ihm gewandte Menge von rund 6.900 Menschen um Jesus (innen ~590 echte Figuren, aussen Klotzfiguren),
+  Kamera 210–250 m. Lk 21,38 (das Volk kommt frueh zu ihm in den Tempel); Mk 12,37 (die grosse Menge hoert ihn gern). Die Zahl ist eine Annahme.
+- Flug zum Haus des Hohepriesters (Lage = Annahme, Oberstadt), die Nordwand des Saals oeffnet sich – Mk 14,1–2 · Joh 11,50 (bei Johannes faellt der
+  Satz schon VOR der Festwoche im Rat, Joh 11,47–53; der Sprecher sagt "in that room") · die Rechnung mit den 2.000 Kreuzen (Josephus, Bell. 2,75).
+- Judas (Mk 14,10–11; Mt 26,14–16; 30 Silberstuecke nur bei Matthaeus): ALLE im Raum wenden sich ihm zu und folgen ihm mit dem Blick, bis die Muenzen
+  gezaehlt werden. Runde, Saal und Schatzmeister sind frei gestaltet (Annahme).
+- Schluss: aus dem Haus hinaus, weiter im selben Drehsinn; Suchlinien zu drei Stellen am Oelberg ("where this man is at night" – Lk 21,37; Lk 22,39;
+  die genaue Stelle nennt keine Quelle); bei "Thursday" (666,6) laeuft der Zeiger von WED nach THU, der Morgen daemmert, die Kamera kommt bei 668,0
+  auf der Anfangskamera von k09 zur Ruhe (dort bildgleich: Licht, Hof, Uhr wie k09).
+Text ausgeduennt: keine Unterzeilen, die den Sprecher wiederholen; Quellenstellen bleiben.
 python3 code/k08_mittwoch.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -198,8 +207,8 @@ class Szene:
     def _kamera(self):
         J = self.J; kh = self.kh; tx, ty = TISCH[0] + 0.36, TISCH[1] + 0.05
         saal = [(607.9, (4.4, 3.7, 1.25, 11.0, -5, 13, 36)), (613.0, (4.3, 3.8, 1.20, 9.8, -3, 12, 36)), (618.6, (4.5, 3.9, 1.25, 9.4, 3, 12, 36)), (628.6, (5.4, 4.0, 1.45, 6.6, 12, 9, 36)), (635.4, (5.5, 4.0, 1.50, 6.2, 15, 8, 36)),
-                (638.4, (5.9, 3.6, 1.30, 8.6, 12, 11, 36)), (645.0, (6.0, 3.5, 1.30, 7.6, 14, 10, 36)), (650.0, (5.6, 3.3, 1.30, 7.0, 13, 11, 36)), (653.4, (5.2, 3.2, 1.25, 7.0, 12, 13, 36)),   # Runde 5: flacherer Winkel – die Saeule der offenen Seite bleibt ausserhalb des Bildes
-                (656.0, (tx, ty, 0.60, 2.15, 6, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 4, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
+                (638.4, (5.6, 3.6, 1.30, 8.6, 12, 11, 36)), (645.0, (5.7, 3.5, 1.30, 7.6, 14, 10, 36)), (650.0, (5.6, 3.3, 1.30, 7.0, 13, 11, 36)), (653.4, (5.2, 3.2, 1.25, 7.0, 12, 13, 36)),   # Runde 5: flacherer Winkel – die Saeule der offenen Seite bleibt ausserhalb des Bildes
+                (656.0, (tx, ty, 0.60, 2.15, 24, 40, 36)), (658.6, (tx, ty, 0.60, 2.0, 26, 42, 36)), (660.5, (4.5, 3.6, 1.30, 11.5, 28, 14, 36))]
         # Runde 5: EIN ruhiger Bogen um die Stadt (Azimut waechst stetig, < 15 Grad/s): Sued (k07) – der Oelberg kommt ins Bild – ueber dem Hof
         # ("thousands": 210–250 m, die ganze Menge im Bild) – weiter zum Haus des Hohepriesters; am Schluss derselbe Drehsinn bis auf die Anfangskamera von k09.
         d = self.daz

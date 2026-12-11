@@ -449,9 +449,9 @@ class Szene:
             KG.lupe(o, Pl[0], (540, 440), 240, cam.px((self.PT[0], self.PT[1], self.zp + 6.0)), 1.0, RED, "BEFORE PILATE", "Mark 15:43–45", seite="u", ein=Pl[1])
         pm = KG.bogen((*self.RF.P(-3.5, 0.5), self.zf + 1.0), (*P(1.5, -0.8), zg + 1.0), 3.0, 3)[1]
         S(o, pm, "≈ 45 M", pulse(ta, 1433.4, 1437.2, 0.4, 0.5), dx=-40, dy=-110, size=28, fill=AMBER, sub="from the rock of the crosses", dot=False)
-        S(o, (*P(14.0, 6.0), self.h(*P(14.0, 6.0)) + 0.6), "THE GARDEN", pulse(ta, 1434.7, 1438.4, 0.4, 0.5), dx=150, dy=-150, size=26, sub="John 19:41", dot=False)
-        S(o, (*P(0.2, 0.0), zg + 1.9), "A NEW TOMB", pulse(ta, 1436.6, 1438.9, 0.4, 0.4), dx=-230, dy=-120, size=28, fill=AMBER)
-        q = self.sitz[0]; S(o, ((q[0] + self.sitz[1][0]) / 2, (q[1] + self.sitz[1][1]) / 2, zg + 1.35), "TWO OF THE WOMEN", pulse(ta, 1443.3, 1445.6, 0.35, 0.4), dx=150, dy=-170, size=26, fill=KG.BLAU_T,
+        S(o, (*P(14.0, 6.0), self.h(*P(14.0, 6.0)) + 0.6), "THE GARDEN", pulse(ta, 1434.3, 1436.9, 0.4, 0.4), dx=150, dy=-150, size=26, sub="John 19:41", dot=False)
+        S(o, (*P(0.2, 0.0), zg + 1.9), "A NEW TOMB", pulse(ta, 1437.2, 1439.6, 0.4, 0.4), dx=-230, dy=-120, size=28, fill=AMBER)
+        q = self.sitz[0]; S(o, ((q[0] + self.sitz[1][0]) / 2, (q[1] + self.sitz[1][1]) / 2, zg + 1.35), "TWO OF THE WOMEN", pulse(ta, 1443.0, 1445.4, 0.35, 0.4), dx=-560, dy=-230, size=26, fill=KG.BLAU_T,
                             sub="Mary Magdalene and Mary the mother of Joses  ·  Mark 15:47", dot=False)
         # Kaiphas: Bilanz
         kh = stadt.KAIPHAS_SAAL; pk = (kh[0], kh[1], kh[2] + 8.0)

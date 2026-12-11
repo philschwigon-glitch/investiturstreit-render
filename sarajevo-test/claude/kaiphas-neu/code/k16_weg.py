@@ -274,12 +274,12 @@ class Szene:
             for sg in (-1, 1):
                 if r.random() < (0.9 if nah else 0.45 if draussen else 0.7):
                     rand = float(np.interp(s - (self.s_tor - u4[-1]), u4, hw4)) if nah else 2.6 if draussen else 2.25
-                    for reihe in range(2 if nah else 1):
-                        if reihe and r.random() < 0.35: continue
-                        lat = sg * (rand - 0.45 - 0.75 * reihe - (r.uniform(0.0, 0.9) if nah else r.uniform(0.0, 0.2)))
+                    for reihe in range(3 if nah else 1):
+                        if reihe and r.random() < 0.4: continue
+                        lat = sg * (r.uniform(1.9, max(2.3, rand - 0.4)) if nah else rand - 0.45 - r.uniform(0.0, 0.25))
                         x, y, z, w = self.auf(s + r.uniform(-0.3, 0.3), lat); zz = z if not draussen else float(self.G.h(x, y))
                         self.zus.append((x, y, zz, w - sg * math.pi / 2 + r.uniform(-0.45, 0.45), int(r.integers(0, 11)), ("ruhe", "ruhe", "zeigt", "haende", "klage", "ruhe")[int(r.integers(0, 6))]))
-            s += 0.85 if nah else r.uniform(2.6, 4.4) if draussen else r.uniform(1.3, 2.2)
+            s += r.uniform(0.7, 1.5) if nah else r.uniform(2.6, 4.4) if draussen else r.uniform(1.3, 2.2)
         print("k16: %d Schaulustige am Weg, %d im Zug" % (len(self.zus), len(Z) + 6), flush=True)
         self._volk15()
 
