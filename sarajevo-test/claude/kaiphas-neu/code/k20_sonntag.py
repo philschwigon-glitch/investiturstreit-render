@@ -310,11 +310,18 @@ class Szene:
                       (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(22.0), HOF + 3.0, 62.0, azK, 30.0, 36.0)), (1511.0, (*vor(22.0), HOF + 3.0, 60.0, azK + 2, 30.0, 36.0)),
                       (1514.4, (PA[0], PA[1], HOF + 1.4, 28.0, azK + 35, 26.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.4, 26.0, azK + 50, 26.0, 36.0)),
                       (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 50 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
+        # KG.fahrt haelt nur am ersten und letzten Schluesselbild einer Liste an; damit die Kamera an den Halten wirklich ruht (und davor nicht
+        # 'Schwung holt'), ist die Fahrt an den Halten in Abschnitte geteilt
+        Ts = [k[0] for k in self.keys1]; cut = [0, Ts.index(1477.6), Ts.index(1511.0), Ts.index(1514.4), Ts.index(1523.3), len(Ts) - 1]
+        self.abschn = [self.keys1[a:b + 1] for a, b in zip(cut[:-1], cut[1:])]
         self.kL1 = (*vor(22.0), HOF + 3.0, 60.0, azK, 30.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 110.0, azK + 5, 30.0, 36.0)
         self.keys2 = [(1546.5, self.kL1), (1548.4, self.kL1), (1551.2, self.kL2)]
 
     def kamera(self, ta):
-        if ta < 1530.0: return KG.fahrt(self.keys1, ta)
+        if ta < 1530.0:
+            for L in self.abschn:
+                if ta <= L[-1][0]: return KG.fahrt(L, ta)
+            return KG.fahrt(self.abschn[-1], ta)
         if ta <= 1551.2: return KG.fahrt(self.keys2, ta)
         a = np.array(self.kL2, float); b = np.array(K_20_21, float); b[4] = a[4] + _wickel(math.radians(b[4] - a[4])) * 180 / PI; u = (ta - 1551.2) / (A1 - 1551.2); u = min(1.0, u * u * (2.0 - u))
         v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u); return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
@@ -351,7 +358,7 @@ class Szene:
         R = self.R; Wt = self.W; cam = self.kamera(ta); so = sonne(ta); HOF = Wt.HOF
         dk = 1.0 - 0.50 * pulse(ta, T_BRIEF[0] - 0.4, T_BRIEF[1] + 0.2, 1.2, 1.4)
         im_hof = T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2; ma = 0.0
-        if im_hof: ma = KG.nah_anteil(cam, (self.PA[0], self.PA[1], HOF), 55.0, 120.0)
+        if im_hof: ma = 1.0                                                                           # 5. Runde: kein Umwandeln Klotz -> Figur im Bild; der Tausch geschieht bei 1502,7 aus 1 km Hoehe
         Wt.kp_az = self.azK; Wt.kp_kopf = (-0.05, 0.0)
         ua = 1.0 - ease(ramp(ta, 1468.0, 1473.5))
         if ua > 0:                                                                                    # Vordaemmerung lesbar: Umgebungslicht anheben und kuehl toenen
