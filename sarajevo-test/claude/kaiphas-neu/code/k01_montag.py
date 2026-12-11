@@ -1,4 +1,5 @@
-"""k01 – Montagmorgen im Tempel (0:00–1:25,3). Drehbuch Nr. 1–5: Totale, Kaiphas, Soldaten auf den Daechern, das Gewand in der Antonia,
+"""k01 – Montagmorgen im Tempel (0:00–1:25,3). Runde 5: Aegypten-Linien ab Kairo, Text ausgeduennt, Schluss hebt den Blick nach Osten
+in den Morgenhimmel (K_01_02, Uebergabe an die Zeitreise von k02). Drehbuch Nr. 1–5: Totale, Kaiphas, Soldaten auf den Daechern, das Gewand in der Antonia,
 dreimal Rom, Passah (Karte Aegypten), 100 000 unter den Soldaten.
 python3 code/k01_montag.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
@@ -189,9 +190,19 @@ class Szene:
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
             L2 = Wt.lupenbild(KG.lupencam(sd, az_ + 24 - 6 * ramp(ta, 31.9, 36.3), -4.0, 6.4, 1.15), t, sold=0.25, nah=Wt.soldaten_nah(self.sold_k), ohne_klotz=True)
-        na = KG.nah_anteil(cam, self.mq, 75.0, 170.0) if 20.0 < ta < 42.0 else 0.0                       # aus seinen Augen: die Menge vor ihm als Figuren (weich ueber die Entfernung)
-        hell_ = Wt.bild(cam, t, dk=dk, vk=vk, sold=hell, menge=self.m_vorn if na > 0 else None, menge_a=na, kaiphas=not (25.6 < ta < KAIPHAS_AB),
-                        himmel_=True if ta >= 71.8 else None)      # Kaiphas: beim Blick aus seinen Augen und beim Aufsteigen nicht zeichnen (tauchte bei 36,6 links auf)
+        na = KG.nah_anteil(cam, self.mq, 75.0, 170.0) if 20.0 < ta < 42.0 else 0.0
+        if 25.6 < ta < 42.0: na = max(na, 1.0 - ramp(ta, 39.9, 42.0))      # Runde 5: beim Aufsteigen bleiben die Figuren Figuren (bei 37-38 s wuchs links ein Klotz ins Bild); Wechsel erst aus > 150 m                       # aus seinen Augen: die Menge vor ihm als Figuren (weich ueber die Entfernung)
+        hg = Wt.hofgang
+        if na > 0:                                                                                       # Hofgaenger (Kloetze), die den Rand der Figuren-Zone kreuzen, sprangen ins Bild (37-38 s links):
+            mz = self.m_vorn[2]                                                                          # am Rand ueber 4 m weich schrumpfen lassen
+            def hofgang_weich(t_):
+                H_ = hg(t_); d_ = np.hypot(H_[:, 0] - mz[0], H_[:, 1] - mz[1]); H_[:, 3] *= np.clip((d_ - (mz[2] + 2.0)) / 4.0, 0.0, 1.0) * na + (1 - na); return H_
+            Wt.hofgang = hofgang_weich
+        try:
+            hell_ = Wt.bild(cam, t, dk=dk, vk=vk, sold=hell, menge=self.m_vorn if na > 0 else None, menge_a=na, kaiphas=not (25.6 < ta < KAIPHAS_AB),
+                            himmel_=True if ta >= 71.8 else None)      # Kaiphas: beim Blick aus seinen Augen und beim Aufsteigen nicht zeichnen (tauchte bei 36,6 links auf)
+        finally:
+            if "hofgang" in Wt.__dict__: del Wt.hofgang
         if hell > 0 and ta > 60: hell_(max(dk, hell)); R.draw(self.m_rm, emis=hell, alpha=min(1.0, hell))
         hell_(dk)
         a = pulse(ta, 16.4, 25.2, 0.8, 0.8); R.line(self.l_kp, BERN, 2.6, a, emis=2.2, depth="vorn", vor=0.02)
@@ -222,27 +233,25 @@ class Szene:
         o.text((98, 986), "MONDAY MORNING  ·  PASSOVER WEEK, AROUND AD 30", "Inter-Medium.otf", 20, TEXT, pulse(ta, 1.3, 6.2, 0.6, 0.5), "l", 2.0)
         o.tag((15, 0, 100), "THE TEMPLE", pulse(ta, 1.8, 6.2, 0.5, 0.5), dx=-90, dy=-110, size=26)
         kk = (kp[0], kp[1], kp[2] + 2.0)
-        if L0 is not None: KG.lupe(o, L0, (470, 560), 205, o.cam.px((self.gd[0], self.gd[1], HOF + 1.0)), 1.0, AMBER, "THE OUTER COURT", "packed with pilgrims", seite="u", ein=aL0)
+        if L0 is not None: KG.lupe(o, L0, (470, 560), 205, o.cam.px((self.gd[0], self.gd[1], HOF + 1.0)), 1.0, AMBER, "THE OUTER COURT", None, seite="u", ein=aL0)
         if L1 is not None:                                                                                 # die Lupe steht NEBEN ihm (folgt dem Anker), nie auf ihm
             q = o.cam.px(kk); mx = float(np.clip(q[0] + 430, 300, 1640)); my = float(np.clip(q[1] + 40, 300, 700))
             KG.lupe(o, L1, (mx, my), 185, q, 1.0, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u", ein=aL1)
-        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), 1.0, RED, "ROMAN SOLDIERS", "armed, on the colonnade roofs" if ta >= 33.2 else None, seite="u", ein=aL2)
-        a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 912, 700, 1024), 0.85 * a); o.text((96, 928), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
-        o.text((98, 978), "worn only at the great festivals", "Inter-Medium.otf", 21, TEXT, a, "l", 0.8, shadow=False)
+        if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), 1.0, RED, "ROMAN SOLDIERS", None, seite="u", ein=aL2)
+        a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 940, 700, 1024), 0.85 * a); o.text((96, 960), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", pulse(ta, 44.5, 53.6, 0.4, 0.5), dx=-110, dy=-70, size=30, fill=RED, sub="Roman garrison")
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 46.8, 53.6, 0.4, 0.5), dx=120, dy=-50, size=24, fill=AMBER, dot=False)
         if self.gw is not None:
             KG.schild(o, self.gw, "THE VESTMENTS", pulse(ta, 44.2, 53.6, 0.4, 0.5), dx=120, dy=(-60 if ta < 49.9 or ta > 52.4 else 90), size=24, fill=AMBER,
                       sub="under ROMAN LOCK" if (ta < 49.2 or ta >= 52.9) else None, subfill=RED, dot=False)
-        a = pulse(ta, 47.3, 53.6, 0.4, 0.5); o.plate((70, 892, 760, 1024), 0.85 * a); o.text((96, 908), "7 DAYS BEFORE EACH FESTIVAL", "Inter-Bold.otf", 32, AMBER, a, "l", 1.5, shadow=False)
-        o.text((98, 964), "handed back after the festival" if ta >= 52.0 else ("collected from the fortress" if ta >= 49.1 else ""), "Inter-Medium.otf", 22, TEXT, a, "l", 0.8, shadow=False)
+        a = pulse(ta, 47.3, 53.6, 0.4, 0.5); o.plate((70, 940, 760, 1024), 0.85 * a); o.text((96, 958), "7 DAYS BEFORE EACH FESTIVAL", "Inter-Bold.otf", 32, AMBER, a, "l", 1.5, shadow=False)
         Pm, u = self.steuer; q = Pm[np.searchsorted(u, 330)]
         KG.schild(o, hz(q, 6), "TAXES", pulse(ta, 57.6, 64.6, 0.25, 0.8), dx=-70, dy=-90, size=30, sub="go to ROME", subfill=RED)
         KG.schild(o, self.pal, "THE OFFICE", pulse(ta, 59.3, 64.6, 0.25, 0.8), dx=70, dy=130, size=30, sub="named by the ROMAN GOVERNOR", subfill=RED)
         KG.schild(o, self.ant, "THE VESTMENTS", pulse(ta, 62.0, 64.6, 0.25, 0.8), dx=90, dy=-90, size=30, sub="under ROMAN LOCK", subfill=RED)
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 57.4, 64.6, 0.4, 0.8), dx=110, dy=60, size=24, fill=AMBER, dot=False)
         a = ramp(ta, 74.6, 75.1) * (1 - ramp(ta, 82.6, 83.2)); o.plate((70, 892, 640, 1024), 0.85 * a); o.text((96, 908), "≈ 100,000", "Inter-Bold.otf", 60, AMBER, a, "l", 3.0, shadow=False); o.text((98, 986), "PILGRIMS IN THE CITY FOR THE FESTIVAL", "Inter-Medium.otf", 20, TEXT, a, "l", 2.0, shadow=False)
-        KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", ramp(ta, 80.2, 80.8) * (1 - ramp(ta, 83.6, 84.2)), dx=-70, dy=-130, size=30, fill=RED, sub="right above their heads" if ta >= 82.8 else None)
+        KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", ramp(ta, 80.2, 80.8) * (1 - ramp(ta, 83.6, 84.2)), dx=150, dy=-120, size=30, fill=RED)
         self.landkarte(o, ta)
         # Uhr: "in four days" 12,4 · "it's Passover" 13,5 – kurz rot, damit der Blick nach oben geht; noch einmal bei "celebrate Passover" 68,1
         ua = ramp(ta, 12.1, 12.6); rot = max(pulse(ta, 12.4, 16.0, 0.3, 1.2), pulse(ta, 67.9, 69.6, 0.3, 0.8))

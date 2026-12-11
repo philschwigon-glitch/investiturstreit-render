@@ -21,11 +21,17 @@ A0, A1 = 249.2, 326.3
 BERN = (1.0, 0.72, 0.27); ROT = (1.0, 0.33, 0.27); BT = KG.BLAU_T
 J = (35.23, 31.78); NAZ = (35.30, 32.70); JER = (35.46, 31.86); BET = (35.26, 31.77)
 # der blaue Punkt in Galilaea: (Zeit, Laenge, Breite) – Reihenfolge der Orte ist frei gewaehlt ("von Dorf zu Dorf"), keine Reiseroute
-REISE = [(254.9, *NAZ), (255.9, *NAZ), (257.0, 35.35, 32.63), (257.5, 35.35, 32.63), (258.7, 35.34, 32.75), (259.3, 35.34, 32.75), (260.8, 35.515, 32.825), (261.4, 35.515, 32.825),
-         (262.8, 35.575, 32.88), (264.0, 35.575, 32.88), (265.2, 35.63, 32.91), (266.4, 35.63, 32.91), (267.4, 35.60, 32.895), (268.2, 35.60, 32.895), (270.0, 35.71, 32.90), (281.0, 35.71, 32.90)]
-DOERFER = [("NAIN", 35.35, 32.63, "r"), ("CANA", 35.34, 32.75, "r"), ("MAGDALA", 35.515, 32.825, "l"), ("CAPERNAUM", 35.575, 32.88, "l"), ("BETHSAIDA", 35.63, 32.91, "r")]
-SUED = [(35.71, 32.90), (35.66, 32.78), (35.585, 32.70), (35.57, 32.45), (35.56, 32.15), (35.53, 31.95), JER]        # durchs Jordantal (schematisch)
-SCHLUSS = (120.0, -90.0, HOF, 285.0, 276.0, 55.0, 36.0)      # letzte Kamera (326,3 s): von oben auf den Suedhof – k05 schliesst ohne Schnitt an
+# 5. Runde: der Punkt geht UM den See (Westufer: Magdala – Ebene Gennesaret – Kapernaum – Bethsaida), nie ueber Wasser.
+MAG = (35.507, 32.825); KAP = (35.572, 32.889); BSD = (35.632, 32.912); WUE = (35.715, 32.895)
+REISE = [(254.9, *NAZ), (255.9, *NAZ), (257.0, 35.35, 32.63), (257.5, 35.35, 32.63), (258.7, 35.34, 32.75), (259.3, 35.34, 32.75), (260.8, *MAG), (261.4, *MAG),
+         (261.85, 35.510, 32.850), (262.3, 35.530, 32.874), (262.8, *KAP), (264.0, *KAP), (264.6, 35.600, 32.901), (265.2, *BSD), (266.4, *BSD), (266.9, 35.600, 32.901), (267.4, *KAP), (268.2, *KAP),
+         (268.8, 35.600, 32.901), (269.3, *BSD), (270.0, *WUE), (281.0, *WUE)]
+DOERFER = [("NAIN", 35.35, 32.63, "r"), ("CANA", 35.34, 32.75, "r"), ("MAGDALA", *MAG, "l"), ("CAPERNAUM", *KAP, "l"), ("BETHSAIDA", *BSD, "r")]
+SUED = [WUE, (35.705, 32.80), (35.685, 32.715), (35.625, 32.655), (35.585, 32.56), (35.57, 32.42), (35.56, 32.15), (35.53, 31.95), JER]   # oestlich am See vorbei, dann durchs Jordantal (schematisch)
+# See Genezareth: eigener Umriss (die Kuestendatei 1:10 Mio. zeichnet ihn zu grob und zu weit nach Norden – Kapernaum laege im Wasser). Ufer von heute, vereinfacht.
+SEE = [(35.566, 32.878), (35.590, 32.886), (35.612, 32.887), (35.632, 32.876), (35.644, 32.852), (35.650, 32.815), (35.648, 32.778), (35.640, 32.747), (35.625, 32.723), (35.602, 32.709),
+       (35.577, 32.706), (35.561, 32.716), (35.548, 32.740), (35.538, 32.765), (35.530, 32.790), (35.521, 32.810), (35.518, 32.830), (35.524, 32.850), (35.542, 32.867)]
+SCHLUSS = (120.0, -90.0, HOF, 285.0, 276.0, 55.0, 36.0)      # letzte Kamera (ab 325,5 s ruhig stehend bis 326,3): von oben auf den Suedhof. 5. Runde: k05 beginnt mit einem bewussten Schnitt (nah bei der Familie)
 V0 = (35.25, 32.25, 4.4); V1 = (35.47, 32.80, 1.25); V2 = (35.35, 32.20, 3.0); V3 = (35.36, 31.83, 0.70)
 
 # ------------------------------------------------------------------------------------------------ der Zug (Meter: zurueck, seitlich; links = +)
@@ -73,7 +79,7 @@ def _zweig(g, fuss, spitze, palme=True, seed=0):
 def esel_e(walk=None):
     """Esel wie KG.esel, aber mit laengerem Schritt (0,92 m je Zyklus), Halfter und Zuegel-Ansatz. Rueckgabe: Geo mit .sitz, .kinn (Ring am Halfter), .Hd."""
     col = ESEL; hell = (0.82, 0.78, 0.72); dk = tuple(c * 0.55 for c in col); E = KG._ell
-    g, Hd, (a, b) = KG._vierbeiner(walk, 1.12, 0.80, (0.215, 0.235), 0.72, (0.058, 0.036), col, tuple(c * 0.9 for c in col), (0.20, 0.17, 0.15), (0.40, 0.95, 0.135, 0.095), (0.30, 0.10, 0.55), schritt=SCHRITT_E / 4 / 0.72, hub=0.085)
+    g, Hd, (a, b) = KG._vierbeiner(walk, 1.12, 0.80, (0.215, 0.235), 0.72, (0.076, 0.050), col, tuple(c * 0.9 for c in col), (0.20, 0.17, 0.15), (0.40, 0.95, 0.135, 0.095), (0.30, 0.10, 0.55), schritt=SCHRITT_E / 4 / 0.72, hub=0.085)
     E(g, hell, innen.tr(0, 0, 0.72) @ innen.sc(0.44, 0.19, 0.15))
     E(g, col, Hd @ innen.tr(0.10, 0, 0.02) @ innen.sc(0.19, 0.098, 0.115), 16, 10); E(g, hell, Hd @ innen.tr(0.26, 0, -0.005) @ innen.sc(0.095, 0.074, 0.080), 14, 8)
     for side in (1, -1):
@@ -205,6 +211,7 @@ class Szene:
         self.l_3km = R.lines(KG.bogen((Q[0][0], Q[0][1], Q[0][2] + 10), (60.0, 0.0, HOF + 70), 260, 80))
         self.grab = (Q[0][0] + 95, Q[0][1] - 20, float(G.h(Q[0][0] + 95, Q[0][1] - 20)) + 2)
         self.pk = KG.Punkte(Wt, 16); self.menge = KG.Punkte(Wt, 900); r = np.random.default_rng(5)
+        self.markt = K3.Marktvolk(Wt)                                                            # 5. Runde: Kaeufer zwischen den Staenden (wie k03/k05/k06)
         k = np.sort(r.integers(int(np.searchsorted(s, self.s_kamm)) + 20, len(P) - 4, 900)); d = Q[np.minimum(k + 1, len(Q) - 1), :2] - Q[k, :2]; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
         lat = r.uniform(5, 16, 900) * r.choice([-1, 1], 900); x = Q[k, 0] - d[:, 1] * lat; y = Q[k, 1] + d[:, 0] * lat
         self.mg = np.stack([x, y, G.h(x, y) + 1.2], 1); self.mg_s = s[k]; fern = (self.mg_s < self.s_A - 34) | (self.mg_s > self.s_A + 43); self.mg = self.mg[fern]; self.mg_s = self.mg_s[fern]   # am Ort der Lupe stehen Figuren
@@ -296,8 +303,10 @@ class Szene:
 
     def hofcam(self, ta):
         """Lupenkamera im Suedhof: von Sueden auf die Gruppe (die Morgensonne kommt von rechts), dahinter Terrasse und Heiligtum."""
-        sg = self.gruppe_s(ta); q = self.ort(sg - 1.8); v = self.ort(sg + 2.0) - self.ort(sg - 2.0); ang = math.atan2(v[1], v[0])
-        return KG.lupencam((q[0], q[1], HOF), 90 - math.degrees(ang) + 180 - (102 - 12 * ramp(ta, 321.9, 326.1)), 4.0, 13.0 - 1.0 * ramp(ta, 321.9, 326.1), 1.75, fov=30)
+        # 5. Runde: die Lupenkamera STEHT (fester Ort, die Gruppe geht durchs Bild). Vorher fuhr und schwenkte sie mit – die schmalen Klotzfiguren
+        # an der Schattenkante dahinter flimmerten dabei von Bild zu Bild (Rueckmeldung 5, 5:22).
+        sg = self.gruppe_s(324.1); q = self.ort(sg - 2.6); v = self.ort(sg + 2.0) - self.ort(sg - 2.0); ang = math.atan2(v[1], v[0])
+        return KG.lupencam((q[0], q[1], HOF), 90 - math.degrees(ang) + 180 - 96, 4.5, 15.5, 1.7, fov=30)
 
     def sonne(self, ta):
         """Sonnenstand: Morgen (wie die Welt) – gestern Nachmittag (295–316) – Morgen. None = Vorgabe der Welt."""
@@ -388,7 +397,15 @@ class Szene:
         ka = 1.0 - ramp(ta, 286.5, 287.6)
         if ka <= 0: return 0.0
         v = _mix(V0, V1, ease(ramp(ta, 255.3, 257.0))); v = _mix(v, V2, ease(ramp(ta, 278.1, 280.3))); v = _mix(v, V3, ease(ramp(ta, 283.0, 285.4)))
-        im, px = self.W.karte.bild(*v); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
+        im, px = self.W.karte.bild(*v); QS_ = drei.QS; dr = ImageDraw.Draw(im)
+        for A in self.W.karte.seen:                                                                   # groben See der Kuestendatei uebermalen, eigenen Umriss zeichnen, Jordan neu
+            if abs(A[:, 0].mean() - 35.59) < 0.12 and abs(A[:, 1].mean() - 32.80) < 0.15: dr.polygon([tuple(c * QS_ for c in px(*q)) for q in A], fill=(34, 42, 58), outline=(34, 42, 58), width=3 * QS_)
+        for A in self.W.karte.fluss:
+            k = (A[:, 0] > 35.3) & (A[:, 0] < 35.9) & (A[:, 1] > 32.55) & (A[:, 1] < 33.05) & ~((A[:, 1] > 32.71) & (A[:, 1] < 32.885))
+            for teil in (k & (A[:, 1] >= 32.8), k & (A[:, 1] < 32.8)):
+                if teil.sum() > 1: dr.line([tuple(c * QS_ for c in px(*q)) for q in A[teil]], fill=(70, 100, 142), width=max(2, int(1.6 * QS_)))
+        Sg = KG.glatt(np.array(SEE + SEE[:1]), 2); dr.polygon([tuple(c * QS_ for c in px(*q)) for q in Sg], fill=(9, 14, 25), outline=(104, 122, 152))
+        im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         nah = ramp(ta, 255.6, 257.0) * (1 - ramp(ta, 278.1, 279.4)); weit = 1 - nah; sued = ramp(ta, 283.4, 285.2); QS = drei.QS
         def name(lo, la, s, a, col=TEXT, size=22, seite="r", r=4.5, dy=-12, dx=12, sp=2.0):
             q = px(lo, la); o.dot(q, r, col, a * ka); o.text((q[0] + (dx if seite == "r" else -dx), q[1] + dy), s, "Inter-Bold.otf", size, col, a * ka, "l" if seite == "r" else "r", sp)
@@ -438,15 +455,15 @@ class Szene:
             if a > 0: o.plate((b[0] - 62, b[1] - 128, b[0] + 62, b[1] - 80), 0.9 * a); o.text((b[0], b[1] - 119), "KING?", "Inter-Bold.otf", 26, AMBER, a, "m", 3.0, shadow=False)
         a = ka * pulse(ta, 270.2, 278.2, 0.3, 0.5); KG.tafel(o, "5,000", "followed him out into the wilderness", a, gross=56)
         KG.quelle(o, "AS TOLD IN THE GOSPELS  ·  MARK 6  ·  JOHN 6" if ta < 276.4 else "JOHN 6:15", a)
-        o.text((1824, 1036), "TODAY'S COASTLINES  ·  ROUTES SCHEMATIC", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9 * ramp(ta, 249.5, 250.2), "r", 1.5)
         return ka
 
     def kamera(self, ta):
         g0 = self.ort(self.s_A + 4.0); g1 = self.ort(self.s_A + 11.0)
+        if ta >= 325.5: return drei.Cam(SCHLUSS[:3], *SCHLUSS[3:])                                   # 5. Runde: die letzten 0,8 s steht die Kamera
+        if ta > 322.6: u = (ta - 322.6) / 2.9; ta = 322.6 + 2.9 * (u + u * u - u * u * u)             # weich auslaufen (Tempo 1 -> 0)
         return KG.fahrt([(249.2, (1180, -385, 0, 4000, 286, 60, 38)), (286.5, (1180, -385, 0, 4000, 286, 60, 38)), (290.8, (1800, -560, 0, 1700, 288, 40, 37)), (295.0, (2050, -660, -20, 1150, 290, 31, 36)),
                          (297.8, (1050, -80, 60, 1200, 284, 25, 34)), (300.8, (g0[0] - 22, g0[1] - 6, g0[2] + 4, 215, 267, 19, 34)), (305.6, (g0[0] - 20, g0[1] - 5, g0[2] + 4, 185, 265, 17.5, 34)), (311.6, (g1[0] - 16, g1[1] - 4, g1[2] + 4, 158, 263, 16, 34)),
-                         (314.3, (270, 40, 22, 430, 271, 23, 36)), (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (323.0, (170, -30, HOF, 300, 273, 46, 36)), (326.3, SCHLUSS),
-                         (328.0, (SCHLUSS[0] - 6, SCHLUSS[1] - 6, HOF, SCHLUSS[3] - 8, 277, 56.5, 36))], ta)
+                         (314.3, (270, 40, 22, 430, 271, 23, 36)), (316.5, (235, 0, 30, 400, 270, 27, 36)), (320.2, (190, -8, HOF, 340, 271, 36, 36)), (322.6, (172, -28, HOF, 302, 273, 45, 36)), (325.5, SCHLUSS), (326.3, SCHLUSS), (328.0, SCHLUSS)], ta)
 
     def frame(self, t):
         Wt = self.W; R = self.R; ta = A0 + t; cam = self.kamera(ta)
@@ -463,6 +480,7 @@ class Szene:
         sold = max(pulse(ta, 312.3, 316.6, 0.5, 1.2), 0.0)
         d = float(np.linalg.norm(cam.eye - gp)); aN = (1.0 - ramp(d, 300.0, 470.0)) if 298.0 < ta < 316.4 else 0.0    # nah am Zug: Figuren statt Marken
         hell = Wt.bild(cam, t, sold=sold, wege=1.0 - pulse(ta, 298.4, 314.4, 1.4, 1.6), **skw)
+        if ta > 286.0: self.markt.draw(hell, 1.0, 1.0, 0.0)
         a = pulse(ta, 292.6, 296.0, 0.3, 0.8)
         if a > 0: Wt.marke(self.grab, 9.0, BERN, emis=a)
         # 3 km: Bethanien – Tempel
@@ -491,21 +509,20 @@ class Szene:
 
         o = Overlay(cam); kp = Wt.kp
         b3 = (self.bet[0], self.bet[1], self.bet[2] + 12)
-        KG.schild(o, b3, "BETHANY", pulse(ta, 287.2, 298.0, 0.4, 0.6), dx=-90, dy=-110, size=30, sub="≈ 3 KM from the temple" if ta >= 288.6 else None)
+        KG.schild(o, b3, "BETHANY", pulse(ta, 287.2, 298.0, 0.4, 0.6), dx=-90, dy=-110, size=30, sub="≈ 3 KM" if ta >= 288.6 else None)
         KG.schild(o, (60.0, 0.0, HOF + 70), "THE TEMPLE", pulse(ta, 287.6, 296.0, 0.4, 0.6), dx=-80, dy=-90, size=24, fill=AMBER)
         KG.schild(o, (1000.0, -40.0, 92.0), "MOUNT OF OLIVES", pulse(ta, 296.4, 300.2, 0.4, 0.6), dx=-100, dy=100, size=26)
         KG.schild(o, self.grab, "THE TOMB", pulse(ta, 292.8, 296.0, 0.3, 0.6), dx=110, dy=-60, size=24, fill=AMBER)
         KG.quelle(o, "JOHN 11", pulse(ta, 290.6, 295.0, 0.3, 0.4))
         if ta < 315:
-            KG.schild(o, tuple(gp + np.array([0, 0, 2.6 + d * 0.012 * (1 - aN)])), "JESUS", pulse(ta, 297.9, 312.6, 0.4, 0.6), dx=-150, dy=-110, size=28, fill=BT, sub="on a donkey" if ta >= 299.2 else None, dot=False)
+            KG.schild(o, tuple(gp + np.array([0, 0, 2.6 + d * 0.012 * (1 - aN)])), "JESUS", pulse(ta, 297.9, 312.6, 0.4, 0.6), dx=-150, dy=-110, size=28, fill=BT, dot=False)
         KG.quelle(o, "ZECHARIAH 9:9", pulse(ta, 302.2, 305.4, 0.3, 0.3))
         KG.quelle(o, "MARK 11  ·  JOHN 12", pulse(ta, 305.6, 314.6, 0.3, 0.5))
-        KG.schild(o, self.tor3, "EAST GATE", pulse(ta, 318.3, 321.6, 0.4, 0.5), dx=-60, dy=-120, size=24, sub="gate not recorded – shown: east gate")
-        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 320.0, 326.3, 0.4, 0.2), dx=-110, dy=110, size=26, fill=AMBER, dot=False)
-        if L1 is not None: KG.lupe(o, L1, (1430, 690), 235, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), col=BT, titel="JESUS OF NAZARETH", unter="with twelve followers from Galilee", seite="u", ein=ease(aL))
+        KG.schild(o, self.tor3, "EAST GATE", pulse(ta, 318.3, 321.6, 0.4, 0.5), dx=-60, dy=-120, size=24, sub="gate assumed")
+        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 320.0, 326.3, 0.4, 0.2), dx=-250, dy=90, size=26, fill=AMBER, dot=False)
+        if L1 is not None: KG.lupe(o, L1, (1430, 690), 235, o.cam.px(tuple(gp + np.array([0, 0, 2.0]))), col=BT, titel="JESUS AND THE TWELVE", seite="u", ein=ease(aL))
         if L2 is not None:
-            unter = "from Bethany over the Mount of Olives" if ta < 305.5 else "cloaks and branches on the road  ·  Mark 11"
-            KG.lupe(o, L2, (1545, 690), 262, o.cam.px(tuple(gp + np.array([0, 0, 1.6]))), col=BT, titel="THE ENTRY", unter=unter, seite="u", ein=ease(aE))
+            KG.lupe(o, L2, (1545, 690), 262, o.cam.px(tuple(gp + np.array([0, 0, 1.6]))), col=BT, titel="THE ENTRY", seite="u", ein=ease(aE))
         self.landkarte(o, ta)
         if L3 is not None: K3.Zuhause.zeige(o, L3, aK)
         gestern = 295.0 <= ta < 317.4

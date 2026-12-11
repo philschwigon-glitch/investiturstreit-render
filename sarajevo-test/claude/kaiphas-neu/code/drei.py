@@ -215,8 +215,10 @@ void main(){
     if (u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
       float acc = 0.0;
       float sb = 0.00025 + 0.0014 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0));      // flach beschienene Flaechen: mehr Abstand, sonst Fleckenmuster
-      for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - sb));
-      ss = mix(1.0, acc / 12.0, sunSh);
+      // 4x4 Proben im gleichmaessigen Raster (jede Probe ist schon eine weiche 2x2-Abfrage): glatter Halbschatten. Die frueheren 12 verstreuten
+      // Proben liessen bei schmalen Schattenwerfern (Pfosten, Saeulen, Mauerkanten) ein fleckiges Muster stehen, das bei Fahrt wanderte.
+      for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(sunTex, vec3(u.xy + (vec2(float(i), float(j)) - 1.5) * (sunSoft * 0.56), u.z - sb));
+      ss = mix(1.0, acc / 16.0, sunSh);
     }
   }
   vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;

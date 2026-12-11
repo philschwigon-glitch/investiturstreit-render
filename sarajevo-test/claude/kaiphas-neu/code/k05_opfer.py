@@ -13,6 +13,8 @@ from drei import Cam, Overlay, Geo, run, ramp, pulse, campath, ease, AMBER, RED,
 import stadt, innen
 from stadt import HOF, ELLE, TA, NW, NO, SW, SO, Rahmen, kante
 import k_gemein as KG
+try: import k03_einsatz as K3                                                # Marktvolk (5. Runde): Kaeufer zwischen Staenden und Pferchen
+except Exception: K3 = None
 
 A0, A1 = 326.3, 454.1
 BERN = (1.0, 0.72, 0.27)
@@ -177,7 +179,21 @@ class Szene:
         c = loc(-1.5, 1.2); cm = loc(4.5, 7.5); frei = tuple((*loc(x, y)[:2], r_) for x, y, r_ in ((0, 0.2, 3.1), (-6.5, 0.5, 3.7), (GRP_P[0], GRP_P[1] + 0.3, 2.0), (6.4, 0.2, 2.8), (-3, 4.5, 1.8))) + tuple((float(q[0]), float(q[1]), 1.9) for q in np.concatenate([self.wA[::8], self.wB[::8], self.wD[::8]]))
         self.mengeA = self.mengeS = Wt.menge_um(cm, r_nah=19.0, r_frei=0.0, blick=T.P(XV, 0), n_max=190, frei=frei)
         # 5. Runde: die Szene BEGINNT nah bei der Familie (Wunsch des Nutzers) – dort von Anfang an Figuren statt Kloetze, der Weg bleibt frei
-        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=34.0, r_frei=0.0, blick=T.P(XV, 0), n_max=520, frei=tuple((float(q[0]), float(q[1]), 1.9) for q in self.wA[::6]))
+        w0 = self.wA[12] - self.wA[0]; self.az_n = (math.degrees(math.atan2(-w0[0], -w0[1])) + 28.0) % 360          # Blick der Nahkamera: den Gehenden schraeg von vorn ins Gesicht
+        e0 = Cam((self.wA[0][0], self.wA[0][1], HOF + 1.15), 9.0, self.az_n, 9.0).eye                                # zwischen Kamera und Familie steht niemand
+        gasse = tuple((float(self.wA[0][0] + (e0[0] - self.wA[0][0]) * u), float(self.wA[0][1] + (e0[1] - self.wA[0][1]) * u), 2.1) for u in np.linspace(0.15, 1.5, 9))
+        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=36.0, r_frei=0.0, blick=T.P(XV, 0), n_max=560, frei=tuple((float(q[0]), float(q[1]), 2.6) for q in self.wA[::6]) + gasse)
+        # 5. Runde: Kaeufer zwischen Tischen, Kaefigen und Pferchen (dieselben Orte wie in k03/k06: K3.marktvolk). Nah am Stand Figuren, sonst Kloetze.
+        self.m_mk_fern = self.m_mk_klotz = self.m_mk_fig = None
+        if K3 is not None and hasattr(K3, "marktvolk"):
+            xy, _art = K3.marktvolk(); dd = np.hypot(xy[:, 0] - st[0], xy[:, 1] - st[1]); nah_ = dd < 26.0; rr_ = np.random.default_rng(32)
+            def kl(m):
+                g = Geo(); stadt.figuren(g, xy[m, 0], xy[m, 1], np.full(int(m.sum()), HOF), rr_); return R.mesh(g)
+            self.m_mk_fern = kl(~nah_); self.m_mk_klotz = kl(nah_) if nah_.any() else None
+            F_ = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; g = Geo()
+            for (x, y) in xy[nah_]: innen.put(g, F_[int(rr_.integers(0, 6))], float(x), float(y), HOF, self.a_sued + rr_.normal(0, 0.7))
+            self.m_mk_fig = R.mesh(g) if nah_.any() else None
+        self._mf = 1.0
         # Markt im Modell: Rahmen zum Aufleuchten (Wechslertische, Pferche, Taubenkaefige) + unser Stand
         def rahmen(x0, y0, x1, y1, z=HOF + 3.0, F=Rs): return R.lines(np.array([[*F.P(x, y), z] for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
         loR = Rahmen(st[:2], Rs.a)
@@ -319,9 +335,10 @@ class Szene:
         T = self.T; st = self.stand; al = self.W.altar; fa = 0.5 * (self.wA[0] + self.wA[-1])
         hx, hy = T.P(XV + 3.0, 7.0)
         if ta >= 450.4: return KG.fahrt([(450.4, (96, -62, 40, 330, 271, 43, 36)), (454.1, (70, -80, 40, 430, 268, 40, 36))], ta)          # unter dem Schnittbild hinaus in den Suedhof (Anschluss k06)
-        g0 = self.familie_ort(326.3)["g"]; g1 = self.familie_ort(329.4)["g"]; az0 = float(os.environ.get("K05AZ", "292"))
-        return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.15, 7.6, az0, 7.5, 34)), (329.4, (g1[0], g1[1], HOF + 1.25, 10.5, az0 + 3, 10.0, 34)),             # 5. Runde: nah bei der Familie beginnen, dann ruhig hinaus
-                         (333.6, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
+        g0 = self.familie_ort(326.3)["g"]; g1 = self.familie_ort(329.4)["g"]; az0 = self.az_n; print("az_n", round(az0, 1)) if os.environ.get("K05D") else None
+        if ta < 335.3:                                                                                                # 5. Runde: nah bei der Familie beginnen, dann ruhig hinaus; der Sprung auf die alte Bahn liegt unter der deckenden Karte
+            return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.1, 7.4, az0, 9.0, 34)), (329.2, (g1[0], g1[1], HOF + 1.2, 9.6, az0 - 2, 11.0, 34)), (333.4, (fa[0], fa[1], HOF + 2, 150, az0 - 12, 38, 34)), (335.3, (fa[0], fa[1], HOF + 2, 165, az0 - 14, 39, 34))], ta)
+        return KG.fahrt([(332.4, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
                          (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (369.0, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
                          (376.4, (*T.P(98, -6), HOF + 6, 420, 283, 52, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
                          (408.0, (al[0], al[1], ZA + 6, 172, 290, 34, 34)), (414.0, (*T.P(110, 0), HOF + 6, 330, 282, 46, 34)), (420.0, (*T.P(110, 4), HOF + 6, 350, 276, 42, 34)),
@@ -440,7 +457,12 @@ class Szene:
         rp, ra, rs, rsteht = self.rampe(ta)
         k_ang = TA + math.pi * ease(ramp(ta, 440.4, 441.6))                                                           # er schaut erst zum Volk, dreht sich dann zur Tuer
         def eigenes(hell, f=1.0, rauch=False):
-            hell(f); R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
+            hell(f)
+            if self.m_mk_fern is not None:                                                                            # Marktvolk: fern Kloetze, am Stand Figuren (weich wie die Menge)
+                R.draw(self.m_mk_fern); mf = self._mf
+                if self.m_mk_klotz is not None and mf < 0.995: R.draw(self.m_mk_klotz, M=None if mf <= 0.005 else Wt._zs(1 - mf))
+                if self.m_mk_fig is not None and mf > 0.005: R.draw(self.m_mk_fig, M=None if mf >= 0.995 else Wt._zs(mf))
+            R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
             self.geh_p.draw(rp[0], rp[1], rp[2], ra, rs, stehend=rsteht); self.feuer(ta, rauch); hell(f)
             if fam_a > 0:
                 if d["v"] is None: R.draw(Vg[ph(d["s"])] if d["geht"] else Vs, M=Mg, alpha=fam_a)
@@ -460,7 +482,7 @@ class Szene:
         aF = pulse(ta, 338.0, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)
         aI = pulse(ta, 379.6, 388.4, 0.5, 0.4); aFr = pulse(ta, 388.7, 392.3, 0.35, 0.35); aP = pulse(ta, 396.5, 399.6, 0.35, 0.35); aB = pulse(ta, 400.0, 407.6, 0.4, 0.4); aH = pulse(ta, 408.2, 413.3, 0.4, 0.4)
         aK = pulse(ta, 439.2, 446.4, 0.5, 0.6)
-        L = None; art = None; ank = None; hof = lambda f: (lambda hell: eigenes(hell, f))
+        self._mf = 1.0; L = None; art = None; ank = None; hof = lambda f: (lambda hell: eigenes(hell, f))
         az_w = 270 - math.degrees(TA)                                                                                 # Blick entlang der Tempelachse nach Westen
         if aF > 0 and ka < 1:
             art = "F"; ank = (pv[0], pv[1], pv[2] + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], HOF), 286 - 14 * ramp(ta, 328.4, 349.2), 9.0, 11.5, 0.95, 26), t, extra=hof(1.5), menge=self.mengeA)
@@ -477,7 +499,8 @@ class Szene:
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
-        hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai); eigenes(hell)
+        nh = 1 - ease(ramp(ta, 329.4, 332.6))                                                                     # Nahbild gegen die Morgensonne: Menschen aufhellen (Licht vom hellen Pflaster)
+        hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai, vk=1.0 + 0.75 * nh); self._mf = ma; eigenes(hell, 1.0 + 1.0 * nh)
         # die Ringe
         def Lr(ln, t0, t1, w=3.0):                                                                                    # dunkle Unterlage, damit der Ring auch auf sonnigem Marmor steht
             a = pulse(ta, t0, t1, 0.5, 0.8); to = ease(ramp(ta, t0, t0 + 0.9))

@@ -16,6 +16,7 @@ from drei import Cam, Overlay, Geo, run, ramp, pulse, campath, ease, AMBER, RED,
 import stadt, innen
 from stadt import HOF, SW, SO, kante, kisten
 import k_gemein as KG, blase
+import k03_einsatz as K3                                               # Marktvolk (Runde 5): Kaeufer zwischen Staenden und Pferchen, dieselben wie in k03/k05
 
 A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
@@ -69,6 +70,8 @@ class Szene:
             return out + [(p_, b_)]
         sg = [[(u0, y_), (u1, y_)] for (u0, u1) in _st(-36, 172, stadt.SOREG_X) for y_ in (-54.8, 54.8)] + [[(-35.8, -55), (-35.8, 55)]] + [[(171.8, u0), (171.8, u1)] for (u0, u1) in _st(-55, 55, (0.0,))]
         self.l_soreg = R.lines([np.array([[*T.P(*q), HOF + 0.92] for q in seg]) for seg in sg])
+        # oberste Setzstufe am Rand der Terrasse (y = -46,25 / x = 163,25, 3 m ueber dem Hof): dieselbe Sache – steil von oben nur ein Bruchteil eines Bildpunkts
+        self.l_rand = R.lines([np.array([[*T.P(*q), HOF + 2.9] for q in seg]) for seg in ([(-27.0, -46.45), (163.45, -46.45)], [(163.45, -46.45), (163.45, -4.0)])])
         # ---- eigene Tische (kippbar), Hocker, Kaefige
         g = Geo(); g.box((-0.95, -0.42, 0.72), (0.95, 0.42, 0.80), HOLZ); g.box((-0.80, -0.30, 0.0), (0.80, 0.30, 0.72), tuple(c * 0.7 for c in HOLZ)); self.m_tisch = R.mesh(g)
         g = Geo(); g.box((-0.5, -0.2, 0.80), (0.1, 0.16, 0.85), (0.92, 0.80, 0.45), 0.6); g.box((0.3, -0.1, 0.80), (0.7, 0.2, 0.84), (0.92, 0.80, 0.45), 0.6); self.m_geld = R.mesh(g)
@@ -207,6 +210,19 @@ class Szene:
         blase.EXTRA.setdefault("ausruf", _ausruf); blase.EXTRA.setdefault("muenzen", _muenzen)
 
     # ---------------------------------------------------------------------------------------------------
+        self._markt()
+    def _markt(self):
+        """Marktvolk aus k03 (steht still, ein Netz). Bis zur Stadt-Totale (462,6) vollstaendig wie am Ende von k05; danach ohne alle, die dort stehen,
+        wo k06 seine eigenen Figuren, Tische und Tiere bewegt (kein Doppel, niemand steht in Tieren oder im Fluchtweg)."""
+        Wt = self.W; R = self.R; self.markt = K3.Marktvolk(Wt); v = self.markt.xy; zone = []
+        for ta in np.arange(463.0, 531.7, 1.0): zone.append(np.asarray(self.ort(ta)[0])[:, :2])
+        tr_ = self.tier
+        for u in np.linspace(0, 1, 9): q = tr_["a"] + (tr_["b"] - tr_["a"]) * u; zone.append(np.stack(self.Rs.P(q[:, 0], q[:, 1]), 1))
+        zone.append(np.array([self.F(x, TY, 0.0)[:2] for x in self.tx])); zone = np.concatenate(zone)
+        d = np.sqrt(((v[:, None, :] - zone[None, ::2, :]) ** 2).sum(-1)).min(1); fl = np.array([self.F(x, y, 0)[:2] for x in np.arange(120.0, 160.1, 2.0) for y in np.arange(46.0, 64.1, 2.0)])
+        d2 = np.sqrt(((v[:, None, :] - fl[None]) ** 2).sum(-1)).min(1); ok = (d > 3.2) & (d2 > 1.6); self.markt_n = (len(v), int(ok.sum()))
+        g = Geo(); stadt.figuren(g, v[ok, 0], v[ok, 1], np.full(int(ok.sum()), HOF), np.random.default_rng(32)); self.m_markt2 = R.mesh(g); self.markt_xy = v
+
     def _bahnen(self):
         """Alle Personen auf einem Zeitraster (0,05 s): Ort (Welt), Weglaenge (fuer den Schritt), Tempo, Laufrichtung."""
         tg = self.tg = np.arange(460.0, 533.0, 0.05); Rs = self.Rs
@@ -381,6 +397,7 @@ class Szene:
         return KG.fahrt(stetig(k3), ta)
 
 
+    T_MARKT_AUS = 528.6
     def frame(self, t):
         R = self.R; Wt = self.W; S = Wt.S; ta = A0 + t; kp = self.kp; F = self.F
         # Zeit der bewegten Hofgaenger/Pilger: am Anfang wie am Ende von k05 (dort Szenenzeit 127,8), am Ende wie am Anfang von k07 (0) – an beiden
@@ -414,10 +431,16 @@ class Szene:
             L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 15.0, 11.5 - 1.0 * ramp(ta, 521.0, 526.9), 1.15, 34), tw, extra=extra3, menge=self.kreis, vk=0.8)
         hell = Wt.bild(cam, tw, sold=sold, menge=self.vorn, menge_a=aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
         hell(1.0)
+        # Marktvolk: bis 462,6 ganz (wie k05), dann ohne die Leute im Spielfeld der Szene; ab 528,6 ist der Markt nicht mehr im Bild (k07 zeichnet ihn nicht)
+        if ta < 462.6: self.markt.draw(hell, 1.0, 1.0, 0.0)
+        elif ta < self.T_MARKT_AUS:                                           # schrumpft 525,6-528,6 weg, solange die Kamera weit oben ist (Kloetze von wenigen Bildpunkten)
+            f = 1.0 - ease(ramp(ta, self.T_MARKT_AUS - 3.0, self.T_MARKT_AUS)); R.draw(self.m_markt2, M=innen.tr(0, 0, HOF) @ innen.sc(1, 1, max(f, 0.001)) @ innen.tr(0, 0, -HOF))
+        hell(1.0)
         if ta >= 462.6: self.zeug(ta, hell)                                   # eigene Tische, Kaefige, Tiere: erst in der Stadt-Totale (1 km entfernt) dazu – am Schnitt von k05 her aendert sich nichts
         self.menge(ta); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))))
         aS = ramp(float(np.linalg.norm(cam.eye - np.array(kp))), 45.0, 75.0)
-        if aS > 0: R.line(self.l_soreg, (0.34, 0.32, 0.33), 2.0, 0.85 * aS, emis=1.0, depth="vorn", vor=0.004)
+        if aS > 0: R.line(self.l_rand, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.25, 0.24, 0.27), 2.2, 0.8 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)
+        if aS > 0: R.line(self.l_soreg, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.34, 0.32, 0.33), 2.0, 0.85 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)
         # Weg zum Altar: leuchtet vom Altar her rueckwaerts auf (454,4-456,6); bei "doesn't go inward" noch einmal blass
         a = max(pulse(ta, 454.3, 460.4, 0.3, 0.8), 0.45 * pulse(ta, 465.3, 470.2, 0.4, 0.8)); u = ramp(ta, 454.4, 456.6)
         if a > 0:
@@ -459,8 +482,8 @@ class Szene:
         if LK is not None: KG.lupe(o, LK, (1470, 410), 200, o.cam.px(kopfk), aLK, AMBER, "CAIAPHAS", "on the steps of the inner courts", seite="u")
         if L2 is not None: KG.lupe(o, L2, (420, 330), 190, o.cam.px(self.sold_lab), aL2, RED, "ROMAN SOLDIERS", "on the colonnade roofs", seite="u")
         KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 502.6, 506.6, 0.4, 0.4), dx=-150, dy=-120, size=26, fill=KG.BLAU_T, dot=False)
-        KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 518.6, 528.4, 0.5, 0.6), dx=150, dy=-170, size=28, fill=KG.BLAU_T, dot=False)
-        if L3 is not None: KG.lupe(o, L3, (350, 640), 245, o.cam.px((self.Jc[0], self.Jc[1], HOF + 2.2)), aL3, KG.BLAU_T, "THE CROWD", "pressing in to hear him", seite="u")
+        KG.schild(o, (self.Jc[0], self.Jc[1], HOF + 3), "JESUS", pulse(ta, 518.6, 521.4, 0.5, 0.5), dx=150, dy=-170, size=28, fill=KG.BLAU_T, dot=False)
+        if L3 is not None: KG.lupe(o, L3, (350, 640), 245, o.cam.px((self.Jc[0], self.Jc[1], HOF + 2.2)), aL3, KG.BLAU_T, "THE CROWD", None, seite="u")
         KG.tafel(o, "MARK 11:18", "“the whole crowd was spellbound by his teaching”", pulse(ta, 527.3, 531.3, 0.4, 0.4), gross=30)
         KG.uhr(o, 1, 1.0, marke=(5, "PASSOVER", 1.0))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35, fade=1.0)      # keine Blenden: k05 endet auf der Anfangskamera (70, -80, 40, 430, 268, 40, 36), k07 uebernimmt die Schlusskamera (self.KE)
