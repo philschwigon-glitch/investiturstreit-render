@@ -22,11 +22,8 @@ import innen
 import k_gemein as KG
 
 A0, A1 = 85.3, 164.5
-try:                                                                        # Anschluss an k01 (Runde 5); Rueckfall, falls die Konstanten fehlen
-    import k01_montag as _k01
-    K01 = tuple(_k01.K_01_02); SON01 = tuple(_k01.SONNE_01_02)
-except Exception:
-    K01 = KG.blick((-330.0, -40.0, 170.0), 86.0, -14.0, 300.0, 36.0); SON01 = (84.0, 25.0)
+import k01_montag as _k01                                                   # Anschluss an k01: Schlussbild, Sonne, gemeinsamer Schwenk (cam_01_02, licht_01_02)
+K01 = tuple(_k01.K_01_02); SON01 = tuple(_k01.SONNE_01_02)
 UEB0, UEB1 = 90.9, 92.1                                                            # Ueberblendung Himmel -> Vogelperspektive von Suedosten
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); J = (35.23, 31.78)
 import blase
@@ -623,13 +620,11 @@ class Szene:
         if (ta >= UEB1 or (self._ost and ta >= UEB0 - 0.2)) and ta < 110.0:
             return KG.fahrt([(UEB0 - 0.2, (40, -18, 44, 436, 308.4, 36.2, 36)), (97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)),
                              (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
-        if ta < 97.0:                                                                                  # Himmel (Zeitreise) – Blick senkt sich Richtung Hof (wird 90,9–92,1 ueberblendet)
+        if ta < _k01.SW1: return _k01.cam_01_02(ta)                                                   # der Schwenk aus k01 laeuft hier zu Ende (gemeinsame Kurve)
+        if ta < UEB1:                                                                                  # Himmel (Zeitreise) – Blick senkt sich Richtung Hof (wird 90,9–92,1 ueberblendet)
             e0 = Cam(K01[:3], *K01[3:]).eye; B = lambda dx, dy, dz, az, el, d: KG.blick((e0[0] + dx, e0[1] + dy, e0[2] + dz), az, el, d, 36.0)
-            ka = B(30, -12, 35, 82, 29, 380); kb = B(36, -15, 37, 80.5, 30, 380)
-            if ta < 95.0: return campath([(85.3, K01), (90.5, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka), (95.0, kb)], ta) if ta < 92.9 else KG.fahrt([(92.9, ka), (95.0, kb)], ta)
-            u = ramp(ta, 95.0, 97.0) ** 1.6; kc = B(170, 0, 190, 68, 10, 380); return Cam(*(lambda v: (v[:3], *v[3:]))([a + (b - a) * u for a, b in zip(kb, kc)]))
-        if ta < 110.0:
-            return KG.fahrt([(97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
+            ka = B(30, -12, 35, 82, 29, 380)
+            return campath([(_k01.SW1, K01), (90.5, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka)], ta)
         return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
                          (139.5, (-330, -210, 40, 1350, 340, 41, 36)), (145.5, (-400, -270, 45, 880, 333, 35, 36)), (150.3, (-640, -300, 50, 560, 304, 31, 36)),
                          (155.2, (-690, -330, 48, 500, 312, 35, 36)), (164.5, (-682, -372, 46, 400, 322, 40, 36))], ta)
@@ -775,6 +770,7 @@ class Szene:
         dk = 1.0 - 0.12 * ramp(ta, 88.6, 90.0) - 0.22 * ramp(ta, 92.6, 94.4) + 0.18 * ramp(ta, 100.2, 102.5)
         vk = 1.0 - 0.15 * ramp(ta, 100.6, 103.0)
         dk *= self.zs_dim; vk *= self.zs_dim
+        if ta < _k01.LI1: d1, v1, sold = _k01.licht_01_02(ta); dk *= d1; vk *= v1                    # Licht von k01 klingt aus (dunkle Welt, rote Soldaten -> Morgen)
         if ta >= 110.0: dk = 1.0; vk = 1.0
         nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag
         L = self.lupen(t, ta) if not (104.9 < ta < 109.7) else {}

@@ -76,7 +76,7 @@ K_20_21 = (0, 0, 40, 2600, 270, 38, 36)                 # Anfang (= Ende von k20
 K_21_22 = (35.45, 32.45, 5.6)                           # Ende: KEINE 3D-Kamera, sondern die Landkarte Karte.bild(lon, lat, breite) mit dem Kreis
 ROT = (1.0, 0.30, 0.24); BLAU_T = KG.BLAU_T; J = (35.23, 31.78); ROM = (12.5, 41.9)
 T_NEU, T_FALL = 1562.0, 1586.7                          # ab T_NEU (unter der Karte) eigenes Tempelnetz; bei T_FALL faellt sein Schatten weg
-T_E0, T_E1 = 1615.2, 1620.8                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
+T_E0, T_E1 = 1614.9, 1620.9                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
 B_IN, B_OUT = 0.030, 0.060                              # Bildbreite der Karte (Grad), bei der sie in das Modell uebergeht / aus ihm zurueckkommt
 DOM = (35.2354, 31.7780)                                # Ursprung des Stadtmodells (Felsendom)
 def lonlat(x, y):
@@ -86,7 +86,7 @@ def lonlat(x, y):
 def _ansicht(ta, Z):
     """Ausschnitt der Landkarte (lon, lat, breite): 1613,5–1616,0 vom Mittelmeer auf den Punkt Z am Oelberg, ab 1619,8 hinaus auf K_21_22."""
     if ta < 1618.0:
-        u = ease(ramp(ta, 1613.5, 1615.7)); b = math.exp(math.log(58.0) + (math.log(B_IN) - math.log(58.0)) * u); f = b / 58.0 * (1.0 - u); C = (21.0, 35.0)
+        u = ease(ramp(ta, 1613.5, 1615.4)); b = math.exp(math.log(58.0) + (math.log(B_IN) - math.log(58.0)) * u); f = b / 58.0 * (1.0 - u); C = (21.0, 35.0)
     else:
         u = ease(ramp(ta, 1620.1, 1621.7)); b = math.exp(math.log(B_OUT) + (math.log(K_21_22[2]) - math.log(B_OUT)) * u); f = b / K_21_22[2] * u ** 0.7; C = K_21_22
         if u >= 1.0: return K_21_22
@@ -311,7 +311,7 @@ class Szene:
             xs = np.arange(-60.0, 60.01, 1.0); ys = np.arange(-3.0, 60.01, 1.0); X, Y = np.meshgrid(xs[:-1], ys[:-1]); X = X.ravel(); Y = Y.ravel()
             def ecke(dx, dy): return np.stack([X + dx, Y + dy, zb(X + dx, Y + dy)], 1)
             Q = np.stack([ecke(0, 0), ecke(1, 0), ecke(1, 1), ecke(0, 1)], 1); k = np.clip((Y - 1.0 + r.normal(0, 0.8, len(Y))) / 3.0, 0, 1)[:, None]
-            col = (1 - k) * np.array([0.72, 0.66, 0.54]) + k * np.array([0.50, 0.53, 0.31]); col = col * (0.90 + 0.16 * r.random((len(Y), 1)))
+            col = (1 - k) * np.array([0.72, 0.66, 0.54]) + k * np.array([0.50, 0.53, 0.31]); col = col * (0.96 + 0.07 * r.random((len(Y), 1)))
             g.quads(Q, col.astype(np.float32))
             g.quads(np.array([[[-9000, -9000, -0.16], [9000, -9000, -0.16], [9000, 0.4, -0.16], [-9000, 0.4, -0.16]]], float), (0.20, 0.40, 0.55))                  # der See
             xs = np.linspace(-9000, 9000, 61); hh = 210 + 130 * np.sin(xs / 1700.0) + 70 * np.sin(xs / 610.0 + 1.0) + 40 * np.sin(xs / 290.0)                    # Hoehen am Ostufer (Golan), 8 km
@@ -345,8 +345,8 @@ class Szene:
                 f = KG.pilger_figur(k, 1.60 + 0.03 * (k % 4), frau=(k % 4 == 1), kind=(k % 9 == 6), sandalen=(0.32, 0.22, 0.14), **({} if steht else dict(kniend="fersen")))
                 innen.put(g, f, q[0], q[1], float(zb(q[0], q[1])) + 0.02, math.atan2(pj[1] - q[1], pj[0] - q[0]) + r.normal(0, 0.10))
             m = R.mesh(g); env = dict(R.env); hm = dict(R.himmel); li = list(R.lights)
-            KG.licht(R, sonne=(118.0, 44.0)); R.lights = []; R.sonne([m], (0.0, 4.0, 0.0), 26.0, 4096, 0.05)
-            cam = Cam((0.4, 4.2, 1.5), 21.0, 12.0, 15.0, 30.0)
+            KG.licht(R, sonne=(292.0, 40.0)); R.lights = []; R.sonne([m], (0.0, 4.0, 0.0), 26.0, 4096, 0.05)
+            cam = Cam((0.8, 3.0, 1.5), 19.0, 196.0, 12.0, 30.0)
             R.begin(cam, fog=0.00009); KG.himmel(R, cam); R.draw(m)
             a = R.end(None, bloom=0.3, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2; self._pr = Image.fromarray(a[:, x0:x0 + h].copy())
             R.env = env; R.himmel = hm; R.lights = li; self._zu = -1                              # zustand() setzt gleich danach Licht und Schatten der Stadt neu
@@ -378,15 +378,16 @@ class Szene:
         return self._LE
 
     def kam_einzug(self, ta):
-        """Von senkrecht oben (Norden oben, wie die Karte) hinab bis 24 m vor den Zug, von vorn links (dort steht in k04 kein Volk und kein Baum
+        """Von senkrecht oben (Norden oben, wie die Karte) hinab bis rund 60 m vor den Zug, von vorn links (dort steht in k04 kein Volk und kein Baum
         im Weg – dieselbe Seite wie die Lupenkamera dort), kurz halten, wieder hinauf."""
         x, y, z = self.ziel()
         if self._zaz is None:
             k = self.k4(); s = k.gruppe_s(self.ta4(1618.9)); w = k.ort(s + 1.0) - k.ort(s - 1.0); aw = math.degrees(math.atan2(w[1], w[0])); self._zaz = (90.0 - aw + 180.0 - 50.0 + 180.0) % 360.0 + 180.0
         az = self._zaz
-        return KG.fahrt([(1614.9, (x, y, z, 2457.0, 360, 88, 36)), (1615.9, (x, y, z, 1500.0, 360 + 0.05 * (az - 360), 76, 36)), (1617.0, (x, y, z + 1, 330.0, 360 + 0.5 * (az - 360), 38, 35)),
-                         (1617.8, (x, y, z + 1.3, 62.0, 360 + 0.92 * (az - 360), 15, 34)), (1618.6, (x, y, z + 1.3, 27.0, az, 11, 34)), (1619.5, (x, y, z + 1.3, 23.0, az + 3, 10.5, 34)),
-                         (1620.2, (x, y, z + 2, 420.0, 360 + 0.5 * (az - 360), 50, 35)), (1621.0, (x, y, z, 1900.0, 360, 82, 36))], ta)
+        # 6. Runde (ruhiger): frueher los, nur bis 62 m hinab (vorher 23 m), dort gut 3 s fast stehend (langsam auf 50 m); KEINE Fahrt wieder hinauf –
+        # die Landkarte blendet 1620,2–1620,8 weich ueber das nahe Bild und zoomt selbst hinaus.
+        return KG.fahrt([(1614.5, (x, y, z, 2457.0, 360, 88, 36)), (1615.5, (x, y, z, 1300.0, 360 + 0.05 * (az - 360), 74, 36)), (1616.3, (x, y, z + 1, 330.0, 360 + 0.5 * (az - 360), 40, 35)),
+                         (1617.0, (x, y, z + 1.3, 95.0, 360 + 0.92 * (az - 360), 20, 34)), (1617.6, (x, y, z + 1.3, 62.0, az, 15, 34)), (1621.1, (x, y, z + 1.3, 50.0, az + 4, 13.5, 34))], ta)
 
     # --------------------------------------------------------------------------------------------------- Legionen, Lager, Belagerungsring
     def hz(self, x, y):
@@ -694,7 +695,7 @@ class Szene:
         kA = pulse(ta, 1554.75, 1574.5, 0.55, 0.6)                                           # Karte Mittelmeer
         kB = ramp(ta, 1593.5, 1594.3)                                                         # Weltkarte
         kC = ramp(ta, 1613.3, 1614.0)                                                         # Landkarte (deckt die Weltkarte; ueber dem Einzug durchsichtig)
-        ez = T_E0 <= ta < T_E1; kM = (1.0 - ramp(ta, T_E0 + 0.1, 1615.9) + ramp(ta, 1620.1, T_E1 - 0.1)) if ez else 1.0
+        ez = T_E0 <= ta < T_E1; kM = (1.0 - ramp(ta, T_E0 + 0.1, T_E0 + 0.7) + ramp(ta, 1620.2, T_E1 - 0.1)) if ez else 1.0
         # ---- Lupenbilder (immer VOR dem Hauptbild)
         L1 = LP = None
         if kA > 0 and ta >= 1556.8: self.rom_bild()

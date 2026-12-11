@@ -19,6 +19,17 @@ A0, A1 = 0.0, 85.3          # Zeiten aus der TONSPUR gemessen (Wortzeiten); das 
 AUGE_01_02 = (-330.0, -40.0, 170.0)
 K_01_02 = KG.blick(AUGE_01_02, 86.0, -14.0, 300.0, 36.0)
 SONNE_01_02 = (84.0, 25.0)
+# Runde 6 (Nachbesserung): der Schwenk in den Himmel laeuft als EINE Kurve ueber die Szenengrenze (83,9 -> SW1, k02 zeichnet ihn zu Ende);
+# Kamera und Licht kommen fuer beide Szenen aus diesen zwei Funktionen. Spitze ca. 14 Grad/s.
+SW0, SW1, LI1 = 83.9, 87.0, 86.0
+def cam_01_02(ta):
+    """Schlusskamera von k01 (ab 74 s) bis zum Ende des Schwenks in k02 (SW1): dort genau K_01_02."""
+    e0 = np.array((-345.0, -52.0, 160.0)); w = ramp(ta, 74.0, SW1); ey = e0 + (np.array(AUGE_01_02) - e0) * w
+    u = ramp(ta, SW0, SW1); k = 0.25; v = (u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k)) / (1 - k)
+    kb = KG.blick(ey, 84.0 + 2.0 * w, 20.0 - 1.0 * ramp(ta, 74.0, SW0) + (-14.0 - 19.0) * v, 300.0, 36.0); return drei.Cam(kb[:3], *kb[3:])
+def licht_01_02(ta):
+    """(dk, vk, sold) am Schluss von k01 und in den ersten 0,7 s von k02: Welt dunkel, Volk dunkel, Soldaten rot – und weich zurueck ins Morgenlicht (83,95 -> LI1)."""
+    aus = ease(ramp(ta, 83.95, LI1)); return 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus), 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus), ramp(ta, 79.9, 80.9) * (1 - aus)
 KAIPHAS_AB = 39.6
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
 
@@ -171,17 +182,15 @@ class Szene:
             d = 20 + 540 * u ** 1.6; return drei.Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 38 - 2 * u)
         if ta < 55.3: return campath([(45.0, (38, 112, 48, 560, -46, 36, 36)), (55.3, (38, 118, 48, 590, -43, 37, 36))], ta)
         if ta < 71.8: return campath([(55.3, (-250, -150, 40, 1750, 346, 40, 34)), (64.0, (-235, -140, 40, 1650, 349, 40, 34)), (71.8, (-150, -95, 40, 1250, 351, 37, 34))], ta)
-        # Schluss (Runde 5): von Westen ueber den vollen Hof nach Osten; Runde 6: bis 84,0 bleibt der Blick auf den Soldaten ("right above their heads"), dann hebt er sich zuegig in den Morgenhimmel (K_01_02)
-        ey = np.array((-345.0, -52.0, 160.0)) + (np.array(AUGE_01_02) - np.array((-345.0, -52.0, 160.0))) * ramp(ta, 74.0, 85.3)
-        u = ease(ramp(ta, 83.9, 85.3)); return drei.Cam(*(lambda k: (k[:3], *k[3:]))(KG.blick(ey, 84.0 + 2.0 * ramp(ta, 74.0, 85.3), 20.0 - 1.0 * ramp(ta, 74.0, 83.9) + (-14.0 - 19.0) * u, 300.0, 36.0)))
+        # Schluss (Runde 5): von Westen ueber den vollen Hof nach Osten; Runde 6: bis 83,9 bleibt der Blick auf den Soldaten ("right above their heads"), dann hebt er sich ruhig in den Morgenhimmel – der Schwenk endet erst in k02 (cam_01_02)
+        return cam_01_02(ta)
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp; P = R.prog
         cam = self.kamera(ta)
         # Schluss: erst alles dunkler ausser den Menschen (100 000), dann alles dunkel ausser den Soldaten
-        aus = ease(ramp(ta, 83.95, 85.25))                                                               # zum Schluss alles zurueck ins Morgenlicht (Uebergabe an k02)
-        dk = 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus); vk = 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus)               # Welt, Volk
-        hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9) * (1 - aus))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
+        dk, vk, hs = licht_01_02(ta); aus = ramp(ta, 84.5, 85.25)                                        # Licht laeuft in k02 weiter zurueck ins Morgenlicht; Glut und Ring (nur k01) sind vor der Grenze aus
+        hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), hs)                                                  # Soldaten: immer da, rot wenn von ihnen die Rede ist
         # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
         aL1 = pulse(ta, 19.4, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
         aL0 = pulse(ta, 3.3, 6.7, 0.7, 0.5)                                                              # "the court is so packed you can barely get through" 3,6-6,2
@@ -203,7 +212,7 @@ class Szene:
                             himmel_=True if ta >= 71.8 else None)      # Kaiphas: beim Blick aus seinen Augen und beim Aufsteigen nicht zeichnen (tauchte bei 36,6 links auf)
         finally:
             if "hofgang" in Wt.__dict__: del Wt.hofgang
-        if hell > 0 and ta > 60: hell_(max(dk, hell)); R.draw(self.m_rm, emis=hell, alpha=min(1.0, hell))
+        if hell * (1 - aus) > 0 and ta > 60: hell_(max(dk, hell)); R.draw(self.m_rm, emis=hell * (1 - aus), alpha=min(1.0, hell * (1 - aus)))
         hell_(dk)
         a = pulse(ta, 16.4, 25.2, 0.8, 0.8); R.line(self.l_kp, BERN, 2.6, a, emis=2.2, depth="vorn", vor=0.02)
         a = max(pulse(ta, 46.5, 53.6, 0.8, 0.6), pulse(ta, 57.0, 64.5, 0.6, 0.8)) * 0.9; R.line(self.l_kp, BERN, 3.0, a, emis=2.2, depth="vorn", vor=0.02)

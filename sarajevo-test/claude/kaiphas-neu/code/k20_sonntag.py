@@ -70,8 +70,8 @@ def sonne(ta):
 
 def mix(a, b, u): return a + (b - a) * u
 def mixa(A, B, u): return tuple(tuple(mix(x, y, u) for x, y in zip(p, q)) for p, q in zip(A, B))
-def q05(v): return round(float(v) / 0.05) * 0.05
-def q10(u): return round(float(u) * 10) / 10.0
+def q05(v): return round(float(v) / 0.0125) * 0.0125                                # 6. Runde: Posen in feinen Stufen (vorher 0,05 bzw. 0,1 – sichtbar ruckweise)
+def q10(u): return round(float(u) * 40) / 40.0
 def _wickel(a): return (a + PI) % (2 * PI) - PI
 
 def rollstein(r=0.80, d=0.30):
@@ -122,7 +122,7 @@ class Szene:
         cx, cy = stadt.COENACULUM; r = np.random.default_rng(5); self.elf = np.array([(cx + r.uniform(-9, 9), cy + r.uniform(-7, 7), float(G.h(cx, cy)) + 9.0) for _ in range(11)])
         # ---------------- Tempelhof
         self.PA = PA = (float(Wt.jp[0]), float(Wt.jp[1])); kp = Wt.kp; self.azK = math.degrees(math.atan2(PA[0] - kp[0], PA[1] - kp[1])) % 360.0
-        self.m_pet = {}; self.m_joh = R.mesh(johannes(arms=((0.1, 0.2), (0.5, 1.6)))); self.m_jue = [R.mesh(juenger(i, arms=((0.05, 0.15), (0.05, 0.15)) if i != 1 else ((0.4, 1.5), (0.4, 1.5)))) for i in range(3)]
+        self.m_pet = {}; self.m_kl = {}; self.m_joh = R.mesh(johannes(arms=((0.1, 0.2), (0.5, 1.6)))); self.m_jue = [R.mesh(juenger(i, arms=((0.05, 0.15), (0.05, 0.15)) if i != 1 else ((0.4, 1.5), (0.4, 1.5)))) for i in range(3)]
         self.aP = math.radians(90.0 - (self.azK + 35.0 + 180.0))                 # Petrus schaut zur Kamera der Naheinstellung
         a0 = self.aP + PI; self.zw = [(PA[0] + rr * math.cos(a0 + w), PA[1] + rr * math.sin(a0 + w), i) for i, (w, rr) in enumerate(((-1.25, 2.2), (-0.85, 3.3), (-0.5, 2.5), (-0.15, 3.5), (0.2, 2.6), (0.55, 3.4), (0.9, 2.4), (1.25, 3.2), (-1.6, 3.4), (1.6, 3.6)))]
         self.pJ = (PA[0] + 1.0 * math.cos(self.aP + 1.9), PA[1] + 1.0 * math.sin(self.aP + 1.9))
@@ -392,6 +392,30 @@ class Szene:
             gr = float(np.clip(d / 130.0, 0.20, 7.0)) * (1.0 - 0.45 * nah); R.ctx.depth_func = "1"; self.p_b.draw(P, gr * ein, KG.BLAU, emis=0.8, alpha=0.45 * blau); R.ctx.depth_func = "<"; self.p_b.draw(P, gr * ein, KG.BLAU, emis=1.15, alpha=blau)
 
     # -------------------------------------------------------------------------------------------- Bilder
+    KL = ((1508.6, 1512.0), (1548.0, 1552.0))                                                         # Lupe auf Kaiphas (6. Runde: er ist im steilen Hauptbild sehr klein)
+    def kai_lupe_a(self, ta): return max(pulse(ta, *self.KL[0], 0.5, 0.5), pulse(ta, *self.KL[1], 0.5, 0.5))
+
+    def kai_lupe(self, ta, t):
+        """Lupenbild: Kaiphas an seinem Platz (derselbe Ort wie im Hauptbild), dieselbe Hofmenge als Figuren. 1509: er schaut ueber den Hof zu den
+        Predigern hinueber; 1548–1552: von vorn – er hoert hin (Kopf zu ihnen gedreht), dann senkt er den Kopf, die Hand am Bart. Vor aussen()."""
+        Wt = self.W; R = self.R; kp = Wt.kp; PA = self.PA; zwei = ta > 1530.0; Wt.kp_az = self.azK
+        tp = float(np.clip(_wickel(math.atan2(PA[1] - kp[1], PA[0] - kp[0]) - math.radians(90.0 - self.azK)), -0.75, 0.75))
+        if not zwei: key = (0, q10(ease(ramp(ta, 1509.2, 1510.4)))); kw = dict(nod=q05(-0.05 - 0.07 * key[1]), turn=q05(tp * key[1]))
+        else:
+            u = q10(ease(ramp(ta, 1550.6, 1551.6))); h = q10(ease(ramp(ta, 1549.4, 1550.6))); key = (1, u, h)
+            kw = dict(nod=q05(-0.06 + 0.20 * u), turn=q05(tp * (1.0 - 0.55 * u)))
+            if h > 0: kw["reach"] = (None, (0.10 + 0.07 * h, -0.20 + 0.15 * h, 0.86 + 0.52 * h))
+        m = self.m_kl.get(key)
+        if m is None: m = self.m_kl[key] = R.mesh(KG.kaiphas_figur(**kw))
+        if not zwei: lc = KG.lupencam(kp, self.azK + 180 + 118 - 6.0 * ramp(ta, 1508.6, 1512.0), 11.0, 8.6, 1.05, 30.0)
+        else: lc = KG.lupencam(kp, self.azK + 180 + 42 + 5.0 * ramp(ta, 1548.0, 1552.0), 8.0, 7.4, 1.08, 30.0)
+        hg = Wt.hofgang
+        def hofgang(t_): H_ = hg(t_); H_[:, 3] *= 0.0; return H_
+        Wt.hofgang = hofgang; M = Wt.kp_M()
+        def extra(hell): hell(1.12); self.hof_figuren(ta); hell(1.6); R.draw(m, M=M); hell(1.0)
+        try: return Wt.lupenbild(lc, t, extra=extra, sonne=sonne(ta), menge=self.menge, menge_a=1.0, kaiphas=False)
+        finally: del Wt.hofgang
+
     def aussen(self, ta, t):
         R = self.R; Wt = self.W; cam = self.kamera(ta); so = sonne(ta); HOF = Wt.HOF
         dk = 1.0 - 0.50 * pulse(ta, T_BRIEF[0] - 0.4, T_BRIEF[1] + 0.2, 1.2, 1.4)
@@ -408,7 +432,7 @@ class Szene:
         hg = Wt.hofgang; dPA = float(np.linalg.norm(np.asarray(cam.eye, float) - np.array([self.PA[0], self.PA[1], HOF]))); gang = float(ramp(dPA, 520.0, 700.0)) if ta >= T_HOF - 8.0 else 1.0
         if gang < 1.0:                                                                                # 6. Runde: die Hofgaenger (bewegte Kloetze) schrumpften je nach Kameralage am Rand des Blickkegels –
             def hofgang(t_):                                                                          # im Flug ueber die Menge 'versanken' sie im Boden. Jetzt: solange die Kamera im Hof ist, gibt es KEINE
-                H_ = hg(t_); H_[:, 3] *= gang; return H_                                              # Hofgaenger; sie verschwinden/kommen nur, waehrend die Kamera 520–700 m entfernt ist (dort wenige Pixel gross)
+                H_ = hg(t_); H_[:, 3] *= (np.random.default_rng(77).random(len(H_)) < gang); return H_                                              # Hofgaenger; sie fallen einzeln (zufaellig, ganz – kein Schrumpfen) weg, waehrend die Kamera 520–700 m entfernt ist
             Wt.hofgang = hofgang
         hell = Wt.bild(cam, t, dk=dk, sonne=so, menge=self.menge if im_hof else None, menge_a=ma, kaiphas=1.5 if ta > 1500 else True, wege=float(ramp(ta, 1474.0, 1486.0)) if ta < 1486.0 else True,
                        leer=0.75 * (1.0 - ramp(ta, 1484.0, 1500.0)))
@@ -497,11 +521,9 @@ class Szene:
         # ---- Tempelhof
         KG.quelle(o, "ACTS 2–4", pulse(ta, 1509.5, 1526.0, 0.5, 0.5) * aus)
         HOF = self.W.HOF; PA = self.PA
-        KG.schild(o, (*self.W.kp[:2], self.W.kp[2] + 2.0), "CAIAPHAS", pulse(ta, 1508.4, 1511.4, 0.5, 0.5), dx=90, dy=-80, size=28, fill=AMBER)
         KG.schild(o, (PA[0], PA[1], HOF + 2.9), "PETER AND THE OTHERS", pulse(ta, 1513.0, 1517.6, 0.5, 0.5) * aus, dx=110, dy=-150, size=28, fill=KG.BLAU_T)
         KG.schild(o, (PA[0], PA[1], HOF + 2.9), "ARRESTED", pulse(ta, 1520.6, 1523.8, 0.4, 0.5) * aus, dx=110, dy=-150, size=28, fill=TEXT, sub="Peter and John · Acts 4:1–3")
         KG.schild(o, (*stadt.KAIPHAS_SAAL[:2], float(self.W.G.h(*stadt.KAIPHAS_SAAL[:2])) + 9.0), "BEFORE THE COUNCIL", pulse(ta, 1526.6, 1528.7, 0.4, 0.3) * aus, dx=-330, dy=90, size=28, fill=AMBER, sub="location assumed · Acts 4:5–7")
-        KG.schild(o, (*self.W.kp[:2], self.W.kp[2] + 2.0), "CAIAPHAS", pulse(ta, 1548.0, 1551.4, 0.4, 0.5), dx=90, dy=-80, size=28, fill=AMBER)
 
     def schrift_innen(self, o, cam, ta, a):
         px, py = self.px, self.py
@@ -537,6 +559,7 @@ class Szene:
             LS = self.W.lupenbild(drei.Cam((500.0, 0.0, 95.0), 1500.0, 97.0, 3.0, 30.0), t, sonne=sonne(ta), wege=False, kaiphas=False)
         arr_i = cam_i = None
         if ai > 0: arr_i, cam_i = self.innenbild(ta)
+        aKp = self.kai_lupe_a(ta) if ai < 0.5 else 0.0; LKp = self.kai_lupe(ta, t) if aKp > 0 else None
         if ai < 1:
             arr, cam = self.aussen(ta, t)
             if arr_i is not None: arr = arr.astype(np.float32) * (1 - ai) + arr_i.astype(np.float32) * ai
@@ -546,6 +569,8 @@ class Szene:
         elif ai < 1: pass
         if ai >= 0.5: self.schrift_innen(o, cam_i, ta, (ai - 0.5) * 2)
         if LS is not None: KG.lupe(o, LS, (300, 330), 200, anker=None, ein=aS, titel="SUNRISE", unter=None, seite="u")
+        if LKp is not None:
+            kp = self.W.kp; pg = cam.px((kp[0], kp[1], kp[2] + 1.3)); KG.lupe(o, LKp, (1545, 640), 210, anker=None if pg is None else (pg[0], pg[1]), col=AMBER, titel="CAIAPHAS", unter=None, seite="u", ein=aKp)
         if LK is not None:
             pg = cam.px((*self.T2.P(0.3, 0.0), self.zg + 0.7)); KG.lupe(o, LK, (1470, 400), 215, anker=None if pg is None else (pg[0], pg[1]), ein=aK, titel="INSIDE THE TOMB", unter="as reported · John 20:5–7", seite="u")
         im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")

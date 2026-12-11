@@ -165,7 +165,7 @@ class Szene:
         a, b = np.array(self.kopf), np.array(self.front); self.l_600 = R.lines(KG.bogen(tuple(a), tuple(b), 45.0, 96)); self.d600 = float(np.hypot(*(b - a)[:2]))
         # Centurio = der Soldat Nr. 1 von k17 (am Fuss des Felsens, gleicher Ort), Blick zu den Kreuzen; die anderen Soldaten bleiben, wo k17 sie hat
         self.ci = 1; c = k.sold[self.ci]; self.cp = (float(c[0]), float(c[1]), float(c[2])); self.c_ang = math.atan2(gy - c[1], gx - c[0])
-        self.NN = 6; self.m_cent = [R.mesh(_centurio(-0.34 - 0.16 * i / (self.NN - 1))) for i in range(self.NN)]      # Anfang = k17 (-0,34), Schluss = k19 (-0,50)
+        self.NN = 29; self.m_cent = [R.mesh(_centurio(-0.34 - 0.16 * i / (self.NN - 1))) for i in range(self.NN)]      # Anfang = k17 (-0,34), Schluss = k19 (-0,50)
         # Innenraum
         gh, self.fl, self.altar = _halle(); self.m_halle = R.mesh(gh)
         self.m_v0 = [R.mesh(_vorhang(s, T_RISS0 - 1.0)) for s in (-1, 1)]; self.m_v1 = [R.mesh(_vorhang(s, T_RISS1 + 30.0)) for s in (-1, 1)]; self._tmp = []
@@ -188,8 +188,9 @@ class Szene:
     def cam_stadt(self, ta):
         g = self.gol; f = self.haus; k0 = self.K_17_18; ae = 90.0 - math.degrees(TA)                 # Blick nach Osten entlang der Tempelachse (von hinten ueber das Heiligtum)
         if ta < 1362.0:
-            return KG.fahrt([(A0, k0), (1347.4, (k0[0] + 30, k0[1], k0[2] + 6, 290, 96.0, 17, 36)), (1350.4, ((g[0] + f[0]) / 2 + 60, (g[1] + f[1]) / 2, 52, 330, (96.0 + ae) / 2, 28, 36)),
-                             (1352.5, (f[0], f[1], f[2] - 4, 130, ae, 34, 36)), (1354.0, (f[0], f[1], f[2] - 6, 84, ae, 38, 36))], ta)
+            ym = (g[1] + f[1]) / 2                                                                   # Runde 6: kein Flug zum Tempel – ruhig steigen, Golgatha vorn, Tempel hinten; der Wechsel nach innen ist die Blende bei T_IN
+            return KG.fahrt([(A0, k0), (1349.2, (k0[0] + 90, k0[1] * 0.6 + ym * 0.4, k0[2] + 16, 300, 96.0 * 0.6 + ae * 0.4, 17, 36)),
+                             (1354.4, (k0[0] + 230, ym, k0[2] + 34, 420, ae, 22, 36))], ta)
         if ta < T_K19:                                                                               # der Centurio steht noerdlich vor den Kreuzen: von Nordosten, mittlere Distanz, fast stehend
             return KG.fahrt([(1370.0, (g[0], g[1] + 3, self.zt + 0.5, 120, 232, 19, 36)), (1377.0, (g[0] - 1, g[1] + 5, self.zt + 0.2, 74, 226, 15, 36)), (1386.6, (g[0] - 1, g[1] + 5, self.zt + 0.2, 78, 221, 15, 36))], ta)
         return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])                                         # Schluss: steht (= Anfang k19)
