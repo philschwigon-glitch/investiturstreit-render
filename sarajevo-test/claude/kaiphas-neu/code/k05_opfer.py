@@ -193,6 +193,7 @@ class Szene:
             F_ = [KG.pilger_figur(i, h=1.60 + 0.03 * i, frau=(i % 3 == 1), kind=(i == 5)) for i in range(6)]; g = Geo()
             for (x, y) in xy[nah_]: innen.put(g, F_[int(rr_.integers(0, 6))], float(x), float(y), HOF, self.a_sued + rr_.normal(0, 0.7))
             self.m_mk_fig = R.mesh(g) if nah_.any() else None
+        self.mk3 = K3.Marktvolk(Wt) if (K3 is not None and hasattr(K3, "Marktvolk")) else None                  # dieselben Kloetze wie k03/k06 (ab 430 s, damit das Ende bildgleich zu k06 ist)
         self._mf = 1.0
         # Markt im Modell: Rahmen zum Aufleuchten (Wechslertische, Pferche, Taubenkaefige) + unser Stand
         def rahmen(x0, y0, x1, y1, z=HOF + 3.0, F=Rs): return R.lines(np.array([[*F.P(x, y), z] for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]))
@@ -458,10 +459,13 @@ class Szene:
         k_ang = TA + math.pi * ease(ramp(ta, 440.4, 441.6))                                                           # er schaut erst zum Volk, dreht sich dann zur Tuer
         def eigenes(hell, f=1.0, rauch=False):
             hell(f)
-            if self.m_mk_fern is not None:                                                                            # Marktvolk: fern Kloetze, am Stand Figuren (weich wie die Menge)
+            if ta >= 430.0:                                                                                           # Markt nicht im Bild (Kamera am Heiligtum): Wechsel auf die Kloetze von k03/k06
+                if self.mk3 is not None: R.draw(self.mk3.m)
+            elif self.m_mk_fern is not None:                                                                            # Marktvolk: fern Kloetze, am Stand Figuren (weich wie die Menge)
                 R.draw(self.m_mk_fern); mf = self._mf
                 if self.m_mk_klotz is not None and mf < 0.995: R.draw(self.m_mk_klotz, M=None if mf <= 0.005 else Wt._zs(1 - mf))
                 if self.m_mk_fig is not None and mf > 0.005: R.draw(self.m_mk_fig, M=None if mf >= 0.995 else Wt._zs(mf))
+            if ta >= 451.5: hell(1.0); return                                                                         # unter dem deckenden Schnittbild: alles Eigene weg – das Ende ist bildgleich zum Anfang von k06
             R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
             self.geh_p.draw(rp[0], rp[1], rp[2], ra, rs, stehend=rsteht); self.feuer(ta, rauch); hell(f)
             if fam_a > 0:
@@ -476,7 +480,7 @@ class Szene:
                 R.draw(self.m_tuer, M=innen.place(*self.hs, TA + math.pi / 2 - tuer)); R.draw(self.m_tuer, M=innen.place(*self.hn, TA - math.pi / 2 + tuer))
                 if aKf > 0: hell(max(f, 1.7)); self.geh_k.draw(kq[0], kq[1], kq[2], k_ang, sK, stehend=not (0.02 < sK < 3.74), alpha=aKf)
             hell(1.0)
-        mg = self.mengeN if ta < 335.3 else (self.mengeA if ta < 374.6 else None); ma = 1 - ramp(ta, 372.4, 374.4); kai = ta < 413.0     # Menge: Kloetze <-> Figuren nur weich (menge_a)
+        mg = self.mengeN if ta < 335.3 else (self.mengeA if ta < 374.6 else None); ma = 1 - ramp(ta, 372.4, 374.4); kai = ta < 413.0 or ta >= 451.5     # Menge: Kloetze <-> Figuren nur weich (menge_a)
         # Lupen (alle im vollen Hof bzw. am Ort im Modell)
         ka = pulse(ta, 332.3, 338.5, 0.5, 0.6)
         aF = pulse(ta, 338.0, 349.2, 0.5, 0.5) * (1 - ka); aW = pulse(ta, 358.2, 364.5, 0.4, 0.3); aL = pulse(ta, 365.3, 369.25, 0.3, 0.25); aT = pulse(ta, 369.3, 372.0, 0.3, 0.4)

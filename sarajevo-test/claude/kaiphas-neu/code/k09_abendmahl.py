@@ -26,8 +26,8 @@ BERN = (1.0, 0.72, 0.27)
 RW, RD, RH = 13.4, 11.8, 3.3  # "ein grosses Obergemach" (Mk 14,15) – die Kamera steht IM Raum (kein Puppenhaus)
 TX, TY = 6.6, 7.6           # Mitte des Tisch-U
 MAT, TH = 0.22, 0.36        # Hoehe der Polster, der Tische
-VOR = 0.86                  # Rumpf der Gelagerten: aus der Senkrechten nach vorn (zum Tisch) geneigt – rund 35 Grad ueber der Liege, auf den Ellbogen gestuetzt
-ROLL = 36.0                 # auf die linke Seite gedreht (Grad)
+VOR = 0.82                  # Rumpf der Gelagerten: aus der Senkrechten nach vorn (zum Tisch) geneigt – rund 35 Grad ueber der Liege, auf den Ellbogen gestuetzt
+ROLL = 44.0                 # auf die linke Seite gedreht (Grad)
 PHI = math.radians(30)      # Koerperachse schraeg zum Tisch: Kopf am Tisch, Fuesse nach hinten und zur Brustseite
 B_LIEG = ((-0.40, -0.015), (-0.80, -0.030), math.pi); SEAT_LIEG = 0.02     # Beine nach hinten ausgestreckt (m bei 1,75; Sitzhoehe ueber der Liege)
 B_ZIEL = {0: (((0.40, -0.19), (0.02, -0.19), math.pi), 0.16), 1: (((0.12, -0.40), (-0.30, -0.43), math.pi), 0.41), 12: (((0.12, -0.40), (-0.30, -0.43), math.pi), 0.41)}   # Fersensitz / kniend
@@ -52,7 +52,7 @@ def lagerfigur(fn, h, roll, vor, nod, turn, arm_r=None, reach_r=None, beine=B_LI
     def f(**k): k["beine"] = beine; k["seat"] = seat * s; k["lean"] = vor; k["nod"] = nod; return orig(**k)
     innen.figur = f
     try:
-        if stuetz > 0.5: return fn(gelagert=roll, turn=turn, reach=(tuple(ha), reach_r), pole=(tuple(ab), None), arms=((0, 0), arm_r if arm_r is not None else (-0.15, 0.35)), **kw)
+        if stuetz > 0.5: return fn(gelagert=roll, turn=turn, reach=(tuple(ha), reach_r), pole=(tuple(ab), None), arms=((0, 0), arm_r if arm_r is not None else (0.10, 0.95)), **kw)
         return fn(gelagert=roll, turn=turn, arms=((0.25, 0.8), arm_r if arm_r is not None else (0.30, 0.75)), reach=(None, reach_r) if reach_r is not None else None, **kw)
     finally: innen.figur = orig
 
@@ -209,7 +209,7 @@ class Szene:
             v = ease(au / 0.6); bz, sz = B_ZIEL.get(i, (B_LIEG, SEAT_LIEG)); mix = lambda a, b: a + (b - a) * v
             beine = (tuple(mix(a, b) for a, b in zip(B_LIEG[0], bz[0])), tuple(mix(a, b) for a, b in zip(B_LIEG[1], bz[1])), math.pi)
             arm = po["arm"]
-            if arm is None and i in (4, 6, 9, 11, 3): arm = (2.15, 0.25)                         # einige haben die Rechte am Tisch
+            if arm is None and i in (4, 6): arm = (2.15, 0.25)                         # einige haben die Rechte am Tisch
             return self.gewand_lieg(i, mix(ROLL, 3.0), mix(VOR, 0.10), po["nod"] - 0.92 * (1 - v), po["turn"], arm_r=arm, beine=beine, seat=mix(SEAT_LIEG, sz), stuetz=1.0 if v < 0.45 else 0.0)
         else:
             u = (au - 0.6) / 0.4
@@ -246,7 +246,8 @@ class Szene:
     # ---------- Innenbild ----------
     def cam_innen(self, ta):
         jx, jy = self.j_auf[0], self.j_auf[1]; px, py = self.p_auf[0], self.p_auf[1]
-        return KG.fahrt([(691.0, (TX, TY - 0.5, 0.35, 6.4, -90, 22, 50)), (693.7, (TX - 0.1, TY - 0.45, 0.35, 6.1, -87, 21, 50)), (695.9, (jx + 0.55, jy, 0.72, 3.6, -62, 15, 34)),   # erst ruhig von oben ueber das offene Ende des U (Liegeordnung) (697.3, (jx + 0.6, jy, 0.74, 3.5, -58, 15, 34)),
+        # erst ruhig schraeg von oben ueber das offene (suedliche) Ende des U: die Liegeordnung; dann nah zu Brot und Becher
+        return KG.fahrt([(691.0, (TX, TY - 0.3, 0.35, 6.3, -14, 24, 50)), (693.7, (TX - 0.1, TY - 0.3, 0.35, 6.1, -10, 23, 50)), (696.6, (jx + 0.6, jy, 0.72, 3.6, -50, 15, 34)), (697.5, (jx + 0.6, jy, 0.74, 3.5, -48, 15, 34)),
                          (701.6, (jx + 0.9, jy + 0.5, 0.75, 5.2, -52, 14, 34)), (704.8, (TX - 0.3, TY - 0.6, 0.75, 8.0, -40, 14, 36)), (707.9, (TX - 0.2, TY - 0.5, 0.75, 7.6, -36, 14, 36)),
                          (709.6, (px + 0.7, py - 1.0, 0.85, 5.6, -10, 13, 34)), (713.4, (px + 0.6, py - 1.0, 0.85, 5.2, -6, 13, 34)),
                          (716.4, (TX - 2.6, TY - 1.9, 0.9, 7.0, -50, 14, 36)), (720.2, (TX - 3.2, TY - 2.2, 0.95, 6.4, -58, 13, 36))], ta)

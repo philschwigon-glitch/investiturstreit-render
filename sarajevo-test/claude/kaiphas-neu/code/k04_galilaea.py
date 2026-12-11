@@ -397,7 +397,7 @@ class Szene:
         ka = 1.0 - ramp(ta, 286.5, 287.6)
         if ka <= 0: return 0.0
         v = _mix(V0, V1, ease(ramp(ta, 255.3, 257.0))); v = _mix(v, V2, ease(ramp(ta, 278.1, 280.3))); v = _mix(v, V3, ease(ramp(ta, 283.0, 285.4)))
-        im, px = self.W.karte.bild(*v); QS_ = drei.QS; dr = ImageDraw.Draw(im)
+        im, px = self.W.karte.bild(*v); QS_ = drei.QS; us = ease(ramp(ta, 249.6, 251.4)); im0 = im.copy() if us < 1 else None; dr = ImageDraw.Draw(im)   # k03 endet mit dem groben See: weich umblenden
         for A in self.W.karte.seen:                                                                   # groben See der Kuestendatei uebermalen, eigenen Umriss zeichnen, Jordan neu
             if abs(A[:, 0].mean() - 35.59) < 0.12 and abs(A[:, 1].mean() - 32.80) < 0.15: dr.polygon([tuple(c * QS_ for c in px(*q)) for q in A], fill=(34, 42, 58), outline=(34, 42, 58), width=3 * QS_)
         for A in self.W.karte.fluss:
@@ -405,6 +405,7 @@ class Szene:
             for teil in (k & (A[:, 1] >= 32.8), k & (A[:, 1] < 32.8)):
                 if teil.sum() > 1: dr.line([tuple(c * QS_ for c in px(*q)) for q in A[teil]], fill=(70, 100, 142), width=max(2, int(1.6 * QS_)))
         Sg = KG.glatt(np.array(SEE + SEE[:1]), 2); dr.polygon([tuple(c * QS_ for c in px(*q)) for q in Sg], fill=(9, 14, 25), outline=(104, 122, 152))
+        if im0 is not None: im = Image.blend(im0, im, us)
         im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
         nah = ramp(ta, 255.6, 257.0) * (1 - ramp(ta, 278.1, 279.4)); weit = 1 - nah; sued = ramp(ta, 283.4, 285.2); QS = drei.QS
         def name(lo, la, s, a, col=TEXT, size=22, seite="r", r=4.5, dy=-12, dx=12, sp=2.0):

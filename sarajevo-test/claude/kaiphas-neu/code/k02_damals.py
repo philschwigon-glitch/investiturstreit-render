@@ -105,11 +105,12 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self.rb = 0.0; T = Wt.T
         orig = KG.licht_misch
-        self.zs_w = 0.0; self.zs_k = 0.0
+        self.zs_w = 0.0; self.zs_n = 0.0
         def misch(R_, nacht, sonne=None):                                        # Rueckblende: Licht kuehler und entsaettigt (nur diese Szene)
             orig(R_, nacht)
-            if sonne is not None and self.zs_w > 0:                              # Zeitraffer: das Licht bleibt fest (ruhig); nur die Scheibe am Himmel wandert
-                hm = dict(R_.himmel); hm["sonne"] = self.zs_show; hm["nacht"] = 0.0; R_.himmel = hm
+            if self.zs_w > 0:                                                    # Zeitraffer: Lichtrichtung bleibt fest (ruhig); die Scheibe wandert, der Himmel wird weich dunkler/blauer
+                hm = dict(R_.himmel); hm["sonne"] = self.zs_show; hm["nacht"] = 0.0; R_.himmel = hm; n_ = self.zs_n
+                for k_ in ("fogCol", "zenith"): c = R_.env[k_]; R_.env[k_] = (c[0] * (1 - 0.50 * n_), c[1] * (1 - 0.43 * n_), c[2] * (1 - 0.30 * n_))
             if self.rb > 0:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
@@ -157,12 +158,8 @@ class Szene:
         self.s_ang = math.atan2(self.s_dir[1], self.s_dir[0]); self.s_q1 = q1
         # --- Kulissen abseits des Modells (nur in der Lupe): Feuer bei Jericho, Marschkolonne, Josephus, Pilatus
         self._gebaut = set(); self.pr_m = (stadt.PALAST_HOF[0], stadt.PALAST_HOF[1], stadt.PALAST_HOF[2] + 3)
-        im, px = Wt.karte.bild(35.38, 31.83, 5.6); QS = drei.QS; w_, h_ = 330 * QS, 200 * QS; X0 = (im.size[0] - w_) // 2; Y0 = (im.size[1] - h_) // 2; im = im.crop((X0, Y0, X0 + w_, Y0 + h_)).convert("RGBA"); d_ = ImageDraw.Draw(im)
-        P_ = lambda lo, la: (px(lo, la)[0] * QS - X0, px(lo, la)[1] * QS - Y0); a_, b_ = P_(*J), P_(35.44, 31.87); d_.line([a_, b_], fill=(255, 84, 69), width=3 * QS)
-        for q_, nm, col, dx in ((a_, "JERUSALEM", (232, 236, 244), -8), (b_, "JERICHO", (255, 84, 69), 10)):
-            d_.ellipse((q_[0] - 5 * QS, q_[1] - 5 * QS, q_[0] + 5 * QS, q_[1] + 5 * QS), fill=col); f_ = drei.font("Inter-Bold.otf", 15)
-            d_.text((q_[0] + dx * QS, q_[1] + (9 if dx < 0 else -26) * QS), nm, font=f_, fill=col, anchor="ra" if dx < 0 else "la")
-        self.im_jer = im
+        im, px = Wt.karte.bild(35.34, 31.83, 3.3); QS = drei.QS; w_, h_ = 470 * QS, 270 * QS; X0 = (im.size[0] - w_) // 2; Y0 = (im.size[1] - h_) // 2; self.im_jer = im.crop((X0, Y0, X0 + w_, Y0 + h_)).convert("RGBA")
+        self.jer_px = lambda lo, la: (px(lo, la)[0] - X0 / QS, px(lo, la)[1] - Y0 / QS)                 # Ort im Kartenausschnitt (Bildpunkte ab dessen linker oberer Ecke)
         # --- 121,3: Kreuze an den Strassen vor der Stadt (2 000; aus grossem Abstand, nur als Zeichen)
         g = Geo(); g.box((-0.075, -0.075, 0.0), (0.075, 0.075, 1.0), (1, 1, 1)); g.box((-0.34, -0.075, 0.68), (0.34, 0.075, 0.82), (1, 1, 1))
         kr = []
@@ -354,11 +351,17 @@ class Szene:
                 o_ = -2.7 + 0.9 * j; z0 = cz + 0.36 * k
                 if k % 2: g.box((cx - 3.0, cy + o_ - 0.17, z0), (cx + 3.0, cy + o_ + 0.17, z0 + 0.34), (0.30, 0.21, 0.13))
                 else: g.box((cx + o_ - 0.17, cy - 3.0, z0), (cx + o_ + 0.17, cy + 3.0, z0 + 0.34), (0.34, 0.24, 0.15))
-        a = np.linspace(0, 6.283, 44, endpoint=False); stadt.figuren(g, cx + 14 * np.cos(a), cy + 14 * np.sin(a), np.full(44, cz), rr, rot=True)               # Soldaten im Kreis
-        vx = cx - 9.0 + rr.uniform(-1.6, 1.6, 14); vy = cy - 6.5 + rr.uniform(-1.6, 1.6, 14); kisten(g, vx, vy, 0.26, 0.19, rr.uniform(0, 6.28, 14), np.full(14, cz), np.full(14, cz + 1.5), (0.90, 0.88, 0.80))   # die Verurteilten (helle Gewaender)
-        a = np.linspace(0, 6.283, 8, endpoint=False); stadt.figuren(g, cx - 9.0 + 3.4 * np.cos(a), cy - 6.5 + 3.4 * np.sin(a), np.full(8, cz), rr, rot=True)
-        m = 520; a = rr.uniform(2.6, 6.6, m); d = rr.uniform(24, 44, m) + rr.exponential(5.0, m); zx = cx + d * np.cos(a); zy = cy + d * np.sin(a); k_ = (np.abs(zx - cx) < 45) & (zy > cy - 39) & (zy < cy + 50)
-        stadt.figuren(g, zx[k_], zy[k_], np.full(int(k_.sum()), cz), rr)                                                               # Zuschauer, weit weg
+        f = soldat(); 
+        for a in np.linspace(0, 6.283, 26, endpoint=False): innen.put(g, f, cx + 13 * math.cos(a), cy + 13 * math.sin(a), cz, a + math.pi)        # Soldaten im Kreis, Blick zum Holzstoss
+        vx, vy = cx - 9.0, cy - 6.5                                                                                                    # die Verurteilten (helle Gewaender), bewacht
+        for i in range(10): a = i * 0.628; d = 0.55 + 0.9 * (i % 2); innen.put(g, KG.gewandfigur(1.60 + 0.03 * (i % 4), (0.92, 0.90, 0.82), nod=0.3, arms=((0.25, 0.1), (0.25, 0.1)), bart=(0.3, 0.26, 0.22) if i % 3 == 0 else None), vx + d * math.cos(a), vy + d * math.sin(a), cz, 0.6 + 0.3 * math.sin(i * 2.1))
+        for a in np.linspace(0, 6.283, 6, endpoint=False): innen.put(g, f, vx + 3.6 * math.cos(a), vy + 3.6 * math.sin(a), cz, a + math.pi)
+        m = 400; a = rr.uniform(2.6, 6.6, m); d = rr.uniform(24, 40, m) + rr.exponential(4.0, m); zx = cx + d * np.cos(a); zy = cy + d * np.sin(a); k_ = (np.abs(zx - cx) < 45) & (zy > cy - 39) & (zy < cy + 50)
+        zu = []                                                                                                                        # Zuschauer, weit weg: echte Figuren (einzeln gezeichnet), Blick zum Feuer
+        for x_, y_ in zip(zx[k_], zy[k_]):
+            if len(zu) >= 130: break
+            if all((x_ - q[0]) ** 2 + (y_ - q[1]) ** 2 > 1.0 for q in zu): zu.append((x_, y_, math.atan2(cy - y_, cx - x_) + rr.normal(0, 0.25), int(rr.integers(0, 6))))
+        self.fe_zu = zu; self.m_zu = [R.mesh(mensch(i)) for i in range(6)]
         # Palmenhaine (Jericho, "die Palmenstadt"): Reihen mit Luecken
         U, V = np.meshgrid(np.arange(-560, 560, 13.0), np.arange(-520, 520, 13.0)); px = cx + U.ravel() + rr.normal(0, 2.2, U.size); py_ = cy + V.ravel() + rr.normal(0, 2.2, U.size)
         dx, dy = px - cx, py_ - cy; k_ = (rr.random(U.size) < 0.62) & ~((np.abs(dx) < 58) & (dy > -52) & (dy < 64)) & ~((dx > -125) & (dx < 122) & (dy > 46) & (dy < 162)) & ~((np.abs(dx) < 9) & (dy < -40))
@@ -377,9 +380,10 @@ class Szene:
 
     def jericho(self, t, ta):
         """Ganzes Bild aus der Vogelperspektive ueber dem Platz in Jericho (wird VOR dem Hauptbild gerendert und weich darueber geblendet)."""
-        self.brauch("feuer"); Wt = self.W; R = self.R; c = self.fe; u = ramp(ta, 95.7, 98.4)
-        cam = Cam((c[0] - 4.0, c[1] + 20.0, c[2]), 182.0 - 16.0 * u, 338.0 + 5.0 * u, 35.0, 36.0)
+        self.brauch("feuer"); Wt = self.W; R = self.R; c = self.fe; u = ramp(ta, 95.5, 98.4); u = 1 - (1 - u) ** 2.2                    # Ankunft: die Kamera kommt von Suedwesten herab und wird langsamer
+        cam = Cam((c[0] - 3.0, c[1] + 14.0 * (1 - u) + 3.0, c[2] + 1.0), math.exp(math.log(520.0) + (math.log(118.0) - math.log(520.0)) * u), 38.0 - 22.0 * u, 20.0 + 14.0 * u, 36.0)
         hell = Wt.bild(cam, t, volk=False, kaiphas=False, wege=False); hell(1.0); R.draw(self.m_fe)
+        for (x_, y_, w_, k_) in self.fe_zu: R.draw(self.m_zu[k_], M=innen.place(x_, y_, c[2], w_))
         R.draw(self.m_fl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0)); R.draw(self.m_fl[int(ta * 9 + 2) % 4], M=innen.place(c[0], c[1], c[2] + 0.2, 1.3) @ innen.sc(0.8, 0.8, 0.75) @ innen.tr(-c[0], -c[1], -c[2]))
         self.rauchsaeule(c, t, n=90, hoch=70.0)
         return Image.fromarray(R.end(None, bloom=0.5, thr=1.0, vig=0.35)), cam
@@ -539,29 +543,34 @@ class Szene:
         # 112,9 "in Galilee they burned an entire city": Sepphoris
         a = ka * ramp(ta, 114.1, 114.5); q = px(35.28, 32.75); gl = pulse(ta, 114.2, 118.6, 0.4, 1.5)
         o.dot(q, 10 + 16 * gl * (0.8 + 0.2 * math.sin(ta * 9)), RED, a * 0.30); o.dot(q, 7, RED, a)
-        o.text((q[0] + 24, q[1] - 16), "SEPPHORIS", "Inter-Bold.otf", 30, RED, a, "l", 2.5); o.text((q[0] + 26, q[1] + 24), "burned  ·  its people sold as slaves", "Inter-Medium.otf", 19, TEXT, a * ramp(ta, 116.0, 116.5), "l", 0.8)
+        o.text((q[0] + 24, q[1] - 16), "SEPPHORIS", "Inter-Bold.otf", 30, RED, a, "l", 2.5); self.sep_px = q
         a = ka * ramp(ta, 105.0, 105.5) * (1 - ramp(ta, 108.5, 109.2)) + ka * ramp(ta, 113.0, 113.5); ort(*J, "JERUSALEM", a, RED if ta >= 120.8 else TEXT, 28, dx=18, dy=-8, r=6 + 3 * ramp(ta, 120.6, 121.0))
-        o.text((96, 1000), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC  ·  4 BC, AFTER JOSEPHUS, ANTIQUITIES 17.286–295", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
+        o.text((96, 1000), "ROUTE SCHEMATIC  ·  JOSEPHUS, ANTIQUITIES 17.286–295", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
         return ka
 
+    ZT0, ZT1, ZN, ZP0 = 85.55, 90.75, 4, 8.0 / 37.0 * 0.6                        # Zeitraffer: Beginn, Ende, Zahl der Tage, Anfangsphase (Sonne 25 Grad hoch)
+    def zlauf(self, ta):
+        """Fortschritt 0..1 des Zeitraffers: weich an- und auslaufend (Trapez: je 18 % der Zeit beschleunigen/bremsen)."""
+        u = ramp(ta, self.ZT0, self.ZT1); k = 0.18
+        v = u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k); return v / (1 - k)
     def sonne(self, ta):
-        """Zeitraffer 86,2–90,6: DREI Tage ziehen gleichmaessig vorbei (0,68 je Sekunde). Das Licht (Richtung, Schatten) bleibt fest; die Helligkeit
-        folgt einer glatten Sinuskurve mit kleiner Amplitude (nachts hoechstens ~20 % dunkler); die Sonnenscheibe zieht jedes Mal auf derselben
-        Bahn von links nach rechts ueber den sichtbaren Himmel (stilisiert). Rueckgabe: (Sonnenstand fuers Licht, gewicht, 0) oder (None, 0, 0)."""
-        T0, T1, N_ = 86.2, 90.6, 3.0
-        if not (T0 < ta < T1): return None, 0.0, 0.0
-        p = N_ * (ta - T0) / (T1 - T0); w = min(1.0, ramp(ta, T0, T0 + 0.6), 1 - ramp(ta, T1 - 0.6, T1)); w = w * w * (3 - 2 * w); d = (p % 1.0) / 0.78
-        self.zs_show = (283.0 + 56.0 * d, 10.5 * math.sin(math.pi * d) - 1.8) if d < 1 else (339.0, -8.0)
-        self.zs_dim = 1.0 - 0.20 * w * (0.5 - 0.5 * math.cos(2 * math.pi * (p - 0.39)))                  # 1 am Mittag, 0,8 um Mitternacht
-        return (84.0, 25.0), w, 0.0
+        """Zeitraffer RUECKWAERTS (85,55–90,75): VIER Tage. Blick nach Osten: die Morgensonne SINKT hinter den Oelberg (rueckwaerts laufender
+        Sonnenaufgang), es wird weich dunkel, die naechste Sonne kommt von oben ins Bild und sinkt wieder. Die Lichtrichtung (Schatten) bleibt
+        fest; Helligkeit von Welt und Himmel folgen einer glatten Kosinuskurve. Setzt zs_show (Scheibe), zs_dim (Welt), zs_n (Nacht 0..1)."""
+        if not (self.ZT0 < ta < self.ZT1): self.zs_n = 0.0; return 0.0
+        p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = q / 0.6
+        self.zs_show = (SON01[0] + 6.0 * (d - 2 * self.ZP0), 33.0 - 37.0 * d) if d < 1.12 else (SON01[0], -12.0)
+        self.zs_n = 0.5 - 0.5 * math.cos(2 * math.pi * (p - self.ZP0)); self.zs_dim = 1.0 - 0.30 * self.zs_n
+        return 1.0
 
     def kamera(self, ta):
+        if ta < 97.0:                                                                                  # Himmel (Zeitreise) – hinab in den Hof – nach Osten hinauf (Jericho); Schnitt bei 97,0 unter dem Jericho-Bild
+            e0 = Cam(K01[:3], *K01[3:]).eye; B = lambda dx, dy, dz, az, el, d: KG.blick((e0[0] + dx, e0[1] + dy, e0[2] + dz), az, el, d, 36.0)
+            ka = B(30, -12, 35, 82, 29, 380); kb = B(36, -15, 37, 80.5, 30, 380)
+            if ta < 95.0: return campath([(85.3, K01), (90.3, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka), (95.0, kb)], ta) if ta < 92.9 else KG.fahrt([(92.9, ka), (95.0, kb)], ta)
+            u = ramp(ta, 95.0, 97.0) ** 2; kc = B(170, 0, 190, 68, 10, 380); return Cam(*(lambda v: (v[:3], *v[3:]))([a + (b - a) * u for a, b in zip(kb, kc)]))
         if ta < 110.0:
-            c = KG.fahrt([(85.3, (40, -20, 44, 430, 307, 36, 36)), (92.0, (40, -17, 44, 440, 309, 36.5, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
-            b = math.sin(math.pi * ramp(ta, 85.8, 90.9)) ** 2                                         # Zeitraffer: weit hinaus (Horizont und Himmel im Bild) und zurueck
-            if b <= 0: return c
-            v = np.array([*c.target, math.log(c.dist), c.az, c.el, c.fov]); w = np.array([10.0, -40.0, 46.0, math.log(1180.0), 311.0, 8.5, 36.0]); v = v + (w - v) * b
-            return Cam(v[:3], math.exp(v[3]), v[4], v[5], v[6])
+            return KG.fahrt([(97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
         return KG.fahrt([(110.0, (-480, 230, 30, 1300, 345, 43, 36)), (121.3, (-480, 230, 30, 1300, 345, 43, 36)), (132.0, (-540, 60, 30, 1050, 338, 41, 36)),
                          (139.5, (-330, -210, 40, 1350, 340, 41, 36)), (145.5, (-400, -270, 45, 880, 333, 35, 36)), (150.3, (-640, -300, 50, 560, 304, 31, 36)),
                          (155.2, (-690, -330, 48, 500, 312, 35, 36)), (164.5, (-682, -372, 46, 400, 322, 40, 36))], ta)
@@ -670,29 +679,29 @@ class Szene:
 
     def frame(self, t):
         Wt = self.W; R = self.R; S = self.S; ta = A0 + t; cam = self.kamera(ta)
-        self.rb = ramp(ta, 88.0, 90.4) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
-        zr = pulse(ta, 86.2, 90.6, 0.4, 0.5); self.zs_dim = 1.0; son, self.zs_w, self.zs_k = self.sonne(ta)               # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
-        alt = 88.35 <= ta < 110.0                                                                     # die Menge von damals (andere Leute, Staende an der Osthalle)
-        sold = 1.0 - ramp(ta, 85.9, 87.3)
-        dk = 0.28 + 0.72 * ramp(ta, 85.7, 87.1) - 0.28 * ramp(ta, 88.6, 90.0) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
-        vk = 0.22 + 0.78 * ramp(ta, 85.7, 87.1) - 0.15 * ramp(ta, 100.6, 103.0)
+        self.rb = ramp(ta, 87.6, 90.4) * (1 - ramp(ta, 130.0, 133.0))                                 # Rueckblende 4 v. Chr.
+        self.zs_dim = 1.0; self.zs_w = self.sonne(ta)                                                 # Zeitraffer rueckwaerts: die Sonne laeuft, die Jahre zaehlen zurueck
+        tw = ta if ta < 110.0 else t                                                                  # Weltzeit (Rauch, Menge): bis zur Landkarte die von k01 (nahtlos), danach wie bisher (Anschluss k03)
+        alt = 88.0 <= ta < 110.0                                                                      # die Menge von damals (andere Leute, Staende an der Osthalle) – wechselt, waehrend man in den Himmel schaut
+        sold = 0.0
+        dk = 1.0 - 0.28 * ramp(ta, 88.6, 90.0) - 0.24 * ramp(ta, 92.6, 94.4) + 0.30 * ramp(ta, 100.2, 102.5)
+        vk = 1.0 - 0.15 * ramp(ta, 100.6, 103.0)
         dk *= self.zs_dim; vk *= self.zs_dim
-        if ta >= 110.0: dk = 1.0; vk = 1.0; sold = 0.0
+        if ta >= 110.0: dk = 1.0; vk = 1.0
         nacht = 0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4))                         # nur die Feldzeichen bei Nacht; der Protest spielt am Tag
-        L = self.lupen(t, ta) if not (104.9 < ta < 109.7 or 113.2 < ta < 121.6) else {}
-        aj = pulse(ta, 95.75, 98.35, 0.55, 0.55); jb = self.jericho(t, ta) if aj > 0.004 else None      # "executed": Vogelperspektive ueber Jericho
-        if 104.9 < ta < 121.6 or aj > 0.996:                                                          # unter der Landkarte / unter dem Jericho-Bild: kein Stadtbild noetig
+        L = self.lupen(t, ta) if not (104.9 < ta < 109.7) else {}
+        aj = pulse(ta, 95.55, 98.35, 0.75, 0.55); jb = self.jericho(t, ta) if aj > 0.004 else None      # "executed": Ankunft ueber Jericho
+        if 105.33 < ta < 121.17 or aj > 0.996:                                                        # NUR wenn Landkarte / Jericho-Bild voll decken: kein Stadtbild noetig (vorher blinkte der Uebergang bei 104,9)
             R.begin(cam); hell = Wt.hell
         else:
-            leer = ramp(ta, 86.5, 88.3) * (1 - ramp(ta, 88.5, 90.0)) + ramp(ta, 99.6, 103.4) if ta < 110.0 else 0.0
-            hell = Wt.bild(cam, t, dk=dk, vk=vk, sold=sold, nacht=nacht, menge=self.m_nix if alt else None, leer=min(1.0, leer), sonne=son, himmel_=(son is not None))
-            if alt:                                                                                   # die Menge von damals: waechst herein; 99,6 ff. duennt sie von Norden her aus
-                hell(vk); K = self.KG_; R.draw(self.m_st, M=self._zs(HOF, ease(ramp(ta, 88.4, 89.6))))
+            leer = ramp(ta, 99.6, 103.4) if 88.0 <= ta < 110.0 else 0.0
+            hell = Wt.bild(cam, tw, dk=dk, vk=vk, sold=sold, nacht=nacht, menge=self.m_nix if alt else None, leer=min(1.0, leer), himmel_=(ta < 97.0))
+            if alt:                                                                                   # die Menge von damals; 99,6 ff. duennt sie von Norden her aus
+                hell(vk); K = self.KG_; R.draw(self.m_st)
                 for k_ in range(K):
-                    f = ease(ramp(ta, 88.4 + 1.1 * k_ / K, 89.2 + 1.1 * k_ / K)) * (1 - ease(ramp(ta, 99.5 + 3.0 * k_ / K, 100.5 + 3.0 * k_ / K)))
+                    f = 1 - ease(ramp(ta, 99.5 + 3.0 * k_ / K, 100.5 + 3.0 * k_ / K))
                     if f > 0.012: R.draw(self.m_gr[k_], M=None if f > 0.999 else self._zs(HOF, f))
                 if ta > 99.7: self.brauch("tote"); hell(1.25); self.lieg.draw(ramp(ta, 99.8, 103.2)); R.draw(self.m_tot, M=self._zs(HOF, ease(ramp(ta, 100.2, 101.0))))
-            if sold > 0: hell(max(dk, sold)); R.draw(self.m_rm, emis=sold, alpha=min(1.0, sold)); R.line(self.l_ring, ROT, 3.0, sold * 0.9, emis=2.4, depth="vorn", vor=0.01)
             hell(1.0)
             if ta < 110.0:
                 if alt: self.adler(ta, hell)
@@ -721,36 +730,39 @@ class Szene:
                 if a > 0:                                                                              # Protest: 157,7 einzelne werden rot (Soldaten in Zivil)
                     rot = self.pr_rot & (ta >= self.pr_t); col = np.array([[1.0, 0.20, 0.14]])
                     gr = np.where(rot, 1.3 + 1.3 * np.clip(1 - (ta - self.pr_t) / 0.8, 0, 1), 0.0); self.p_pr.draw(self.pr[rot], gr[rot], col, emis=0.6 * a) if rot.any() else None
-            hell(dk); Wt.schluss(cam, t, staerke=0.42 * (1 - pulse(ta, 85.8, 92.2, 0.9, 1.8)))
+            hell(dk); Wt.schluss(cam, tw, staerke=0.42 * (1 - pulse(ta, 85.6, 92.6, 1.0, 1.6)))
 
         o = Overlay(cam); kp = Wt.kp; LM, LR, LM2, LR2 = self.LM, self.LR, self.LM2, self.LR2
         if jb is not None:                                                                            # Jericho: ganzes Bild, weich ueber den Hof geblendet (kein Schnitt)
             im, jc = jb; im = im.convert("RGBA")
             if im.size != o.im.size: im = im.resize(o.im.size, Image.BILINEAR)
             a_ = aj * aj * (3 - 2 * aj); im.putalpha(int(round(255 * a_))); o.im.alpha_composite(im); o.used = True; c = self.fe; oc = o.cam; o.cam = jc
-            KG.schild(o, (c[0], c[1], c[2] + 5.0), "BURNED ALIVE", a_, dx=150, dy=-170, size=32, fill=RED, sub="the young men and their teachers")
-            o.cam = oc; X, Y = 1500, 770; o.plate((X - 5, Y - 5, X + 335, Y + 205), 0.9 * a_); mp = self.im_jer
-            if a_ < 0.995: mp = mp.copy(); mp.putalpha(mp.getchannel("A").point(lambda v_: int(v_ * a_)))
-            lay = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); lay.paste(mp, (int(X * drei.QS), int(Y * drei.QS))); o.im.alpha_composite(lay)
+            KG.schild(o, (c[0], c[1], c[2] + 5.0), "BURNED ALIVE", a_ * ramp(ta, 96.6, 97.0), dx=150, dy=-170, size=32, fill=RED)
+            o.cam = oc
+        am = pulse(ta, 94.9, 98.35, 0.4, 0.55)                                                           # Karte: wohin die Fahrt geht (Linie waechst von Jerusalem nach Jericho)
+        if am > 0:
+            X, Y = 1378, 742; o.plate((X - 5, Y - 5, X + 475, Y + 275), 0.92 * am); mp = self.im_jer
+            if am < 0.995: mp = mp.copy(); mp.putalpha(mp.getchannel("A").point(lambda v_: int(v_ * am)))
+            lay = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); lay.paste(mp, (int(X * drei.QS), int(Y * drei.QS))); o.im.alpha_composite(lay); o.used = True
+            a_ = self.jer_px(*J); b_ = self.jer_px(35.444, 31.871); a_ = (X + a_[0], Y + a_[1]); b_ = (X + b_[0], Y + b_[1]); ul = ease(ramp(ta, 95.2, 96.7))
+            KG.strich(o, [a_, ((a_[0] + b_[0]) / 2, (a_[1] + b_[1]) / 2 - 6), b_], ul, RED, 4.0, am)
+            o.dot(a_, 6, TEXT, am); o.text((a_[0] - 12, a_[1] + 10), "JERUSALEM", "Inter-Bold.otf", 19, TEXT, am, "r", 1.5)
+            o.dot(b_, 7, RED, am * ramp(ta, 96.3, 96.7)); o.text((b_[0] + 12, b_[1] - 30), "JERICHO", "Inter-Bold.otf", 22, RED, am * ramp(ta, 95.4, 95.8), "l", 1.5); o.text((b_[0] + 12, b_[1] - 4), "≈ 25 km", "Inter-Medium.otf", 17, TEXT, am * ramp(ta, 95.4, 95.8), "l", 0.8)
         aj_ = 1 - aj
-        # Anschluss an k01 (blendet in der ersten Sekunde aus)
-        a = 1 - ramp(ta, 85.3, 86.1)
-        if a > 0:
-            o.plate((70, 892, 640, 1024), 0.85 * a); o.text((96, 908), "≈ 100,000", "Inter-Bold.otf", 60, AMBER, a, "l", 3.0, shadow=False); o.text((98, 986), "PILGRIMS IN THE CITY FOR THE FESTIVAL", "Inter-Medium.otf", 20, TEXT, a, "l", 2.0, shadow=False)
-            KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", a, dx=-70, dy=-130, size=30, fill=RED, sub="right above their heads")
-        # Zeitraffer rueckwaerts: die Jahreszahl laeuft sichtbar zurueck (AD 30 … 4 BC) – unten in der Mitte, der Himmel bleibt frei
+        # Zeitreise: die Jahreszahl laeuft gross am Himmel zurueck (AD 30 … 4 BC), im Takt der Sonnenlaeufe
+        zr = pulse(ta, 85.7, 91.0, 0.5, 0.6)
         if zr > 0:
-            j = 30 - int(round(33 * ease(ramp(ta, 86.6, 90.0)))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"; o.plate((760, 838, 1160, 984), 0.82 * zr)
-            o.text((960, 848), txt, "Inter-Bold.otf", 84, AMBER, zr, "m", 4.0, shadow=False); o.text((960, 948), "◀◀   YEARS EARLIER", "Inter-Medium.otf", 19, TEXT, zr, "m", 3.0, shadow=False)
+            j = 30 - int(round(33 * self.zlauf(ta))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"
+            o.text((480, 250), txt, "Inter-Bold.otf", 150, AMBER, zr, "m", 6.0)
         # Rueckblende: Jahr statt Wochenuhr
-        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "Passover, weeks after the death of King Herod", pulse(ta, 90.3, 101.0, 0.5, 0.3), gross=44)
-        else: KG.tafel(o, "≈ 3,000 DEAD", "in the temple court  ·  Passover, 4 BC", pulse(ta, 101.0, 104.7, 0.3, 0.4), gross=44)
-        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 90.3, 92.6, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, sub="then a boy", dot=True)
-        N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.5, 101.0, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="sent in by Archelaus, Herod's son")
+        if ta < 101.0: KG.tafel(o, "≈ 4 BC", "the same court, 33 years earlier", pulse(ta, 90.7, 101.0, 0.5, 0.3), gross=44)
+        else: KG.tafel(o, "≈ 3,000 DEAD", None, pulse(ta, 101.0, 104.7, 0.3, 0.4), gross=44)
+        KG.schild(o, (kp[0], kp[1], kp[2] + 2), "CAIAPHAS", pulse(ta, 91.6, 93.6, 0.4, 0.4), dx=110, dy=-90, size=24, fill=AMBER, dot=True)
+        N, _ = kante(NW, NO); KG.schild(o, (*N.P(170, -120), HOF + 3), "THE KING'S SOLDIERS", pulse(ta, 98.5, 101.0, 0.3, 0.4), dx=120, dy=-150, size=28, fill=RED, sub="Archelaus, son of Herod")
         self.landkarte(o, ta)
         def lupe(name, mitte, r, anker, col, titel, unter=None, seite="u"):
             if name in L: KG.lupe(o, L[name][1], mitte, r, anker, L[name][0], col, titel, unter, seite=seite)
-        lupe("recht", LM, LR, cam.px((self.pj[0], self.pj[1], HOF + 1.5)), AMBER, "“JUSTICE!”", "for the men Herod had put to death")
+        lupe("recht", LM, LR, cam.px((self.pj[0], self.pj[1], HOF + 1.5)), AMBER, "“JUSTICE!”")
         if "recht" in L:                                                                              # Sprechblasen ueber den Rufern: Feuer und Waage (klein, dicht am Kopf)
             a_, _, lc = L["recht"]; n_ = 0
             for (x, y, w, i) in self.ruf_p:
@@ -759,19 +771,19 @@ class Szene:
                 if q is not None and q[1] > LM[1] - LR + 95: t0 = 91.7 + 0.32 * n_; blase.zeichne_px(o, (q[0], q[1]), "flamme" if n_ % 2 == 0 else "waage", a_ * pulse(ta, t0, t0 + 1.5, 0.2, 0.3), "l" if n_ % 2 else "r", 0.46)
                 n_ += 1
         lupe("adler", LM, LR, cam.px(self.ad), AMBER, "THE GOLDEN EAGLE", "cut down from the temple gate")
-        KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING NOT RECORDED – SHOWN AT JERICHO, WHERE HEROD HELD THE TRIAL", pulse(ta, 94.2, 98.3, 0.3, 0.3), y=1040)
-        lupe("sturm", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, "INTO THE CROWD")
-        lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, "ON THE MARCH SOUTH")
-        KG.tafel(o, "2,000 CRUCIFIED", "along the roads into Jerusalem  ·  4 BC", pulse(ta, 124.3, 132.4, 0.3, 0.6), gross=44)
-        lupe("jos", LM2, LR2 + 25, None, AMBER, "FLAVIUS JOSEPHUS", "Jewish historian, born AD 37  ·  writing in Rome")
+        KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING ASSUMED", pulse(ta, 94.2, 98.3, 0.3, 0.3), y=1040)
+        lupe("sturm", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, None)
+        lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, None)
+        KG.tafel(o, "2,000 CRUCIFIED", None, pulse(ta, 124.3, 132.4, 0.3, 0.6), gross=44)
+        lupe("jos", LM2, LR2 + 25, None, AMBER, "FLAVIUS JOSEPHUS", "born AD 37  ·  writing in Rome")
         KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 2.75  ·  ANTIQUITIES 17.295", pulse(ta, 134.2, 138.9, 0.3, 0.4), y=1040)
         KG.schild(o, self.pal_m, "HEROD'S PALACE", pulse(ta, 146.3, 150.4, 0.3, 0.5), dx=-90, dy=-120, size=28, fill=RED, sub="seat of the Roman governor")
         m = self.gehweg[int(len(self.gehweg) * 0.42)]; KG.schild(o, tuple(m), "10 MIN ON FOOT", pulse(ta, 147.3, 150.4, 0.25, 0.5), dx=70, dy=110, size=28, fill=AMBER, dot=False)
         lupe("pil", (330, 590), 235, cam.px(self.pal_in), RED, "PONTIUS PILATE", "Roman prefect of Judaea, AD 26–36" if ta >= 144.6 else None)
-        KG.tafel(o, "THE EMPEROR'S IMAGE, BY NIGHT", "military standards brought into Jerusalem  ·  ≈ AD 26  ·  Josephus, Jewish War 2.169", pulse(ta, 151.3, 155.1, 0.3, 0.3), farbe=RED, gross=34)
-        lupe("fz", (1630, 470), 200, cam.px(self.fz_kopf) if hasattr(self, "fz_kopf") else None, RED, "THE STANDARDS", "each bearing the emperor's image")
+        KG.tafel(o, "THE EMPEROR'S IMAGE", "≈ AD 26  ·  Josephus, Jewish War 2.169–174", pulse(ta, 151.2, 155.1, 0.3, 0.3), farbe=RED, gross=34)
+        lupe("fz", (1630, 470), 200, cam.px(self.fz_kopf) if hasattr(self, "fz_kopf") else None, RED, "ROMAN STANDARDS")
         KG.tafel(o, "A PROTEST BEFORE PILATE", "Josephus, Jewish War 2.175–177", pulse(ta, 155.5, 164.1, 0.3, 0.3), gross=34)
-        lupe("prot", (1630, 470), 215, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", "clubs under their cloaks" if ta >= 160.3 else None)
+        lupe("prot", (1630, 470), 215, cam.px(self.pr_m), RED if ta >= 157.9 else AMBER, "SOLDIERS IN PLAIN CLOTHES" if ta >= 157.9 else "THE CROWD BEFORE PILATE", None)
         ua = (1 - ramp(ta, 85.9, 86.5)) + ramp(ta, 133.6, 134.8) * (1 - ramp(ta, 150.4, 151.4))
         if ta < 104.6 or ta > 121.2: KG.uhr(o, 1, ua, marke=(5, "PASSOVER", 1.0))
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)

@@ -87,6 +87,7 @@ def wache(fackel=True, keule_links=False, reach=None, **kw):
 class Folge:
     """Kleine Bewegung als Reihe von Netzen: fn(u) fuer u = 0..1."""
     def __init__(self, R, fn, n=6):
+        n = max(n, 2) * 2 - 1                                                                              # Runde 5: doppelt so viele Zwischenlagen (Posenwechsel weich)
         self.R = R; self.n = n; self.m = [R.mesh(fn(i / (n - 1))) for i in range(n)]
     def netz(self, u):
         return self.m[int(round(float(np.clip(u, 0, 1)) * (self.n - 1)))]
@@ -125,10 +126,17 @@ class Szene:
         self.loc = lambda f, l: self.jw + self.fv * f + self.lv * l
         # die Elf: im Bogen noerdlich und westlich von ihm, Fuesse zur Mitte; schlafend liegen sie strahlenfoermig (Kopf aussen)
         r = np.random.default_rng(4); L = []; A = []
+        # Runde 5 (Mk 14,32–33): die DREI (Petrus = 0, Jakobus, Johannes) bleiben bei ihm auf der Lichtung; die ACHT sitzen fuer sich,
+        # 6–9 m weiter noerdlich unter den Baeumen, abseits des Wegs der Fackeln (Annahme: die Quellen sagen nur "setzt euch hierher"). Alle elf sind danach bei der Festnahme bei ihm.
+        acht_m = np.array([15.6, 19.6])
         for i in range(11):
-            th = math.radians(66 + 15.5 * i + r.uniform(-1.5, 1.5)); rad = 2.3 + 1.6 * (i % 2) + r.uniform(0, 0.2); p = fr(self.je_l + rad * np.array([math.cos(th), math.sin(th)])); L.append(p); A.append(th + r.uniform(-0.07, 0.07))
+            if i < 3:
+                th = math.radians((118, 163, 208)[i] + r.uniform(-1.5, 1.5)); rad = 2.5 + 0.5 * (i % 2) + r.uniform(0, 0.2); p = fr(self.je_l + rad * np.array([math.cos(th), math.sin(th)]))
+            else:
+                k = i - 3; q = acht_m + ((k % 4 - 1.5) * 2.3 + r.uniform(-0.3, 0.3), (k // 4 - 0.5) * 2.8 + r.uniform(-0.3, 0.3)); p = fr(q, 1.6); d_ = p - acht_m; th = math.atan2(d_[1], d_[0])
+            L.append(p); A.append(th + r.uniform(-0.07, 0.07))
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp]); self.gth = np.array(A) + ga       # Richtung nach aussen (Welt)
-        self.glage = ["seite", "ruecken", "seite", "seite", "ruecken", "seite", "bauch", "seite", "ruecken", "seite", "seite"]
+        self.glage = ["nick", "seite", "ruecken", "seite", "nick", "seite", "ruecken", "nick", "seite", "seite", "nick"]                # nick = im Sitzen zusammengesunken
         self.hinten = np.array([P2(*fr(self.jw_l - (math.cos(self.wdg) * (2.3 + 1.2 * (i % 3)) + math.sin(self.wdg) * (i - 5) * 0.95,
                                                     math.sin(self.wdg) * (2.3 + 1.2 * (i % 3)) - math.cos(self.wdg) * (i - 5) * 0.95))) for i in range(11)])
         # ---- der Weg: Obergemach – Gassen – Stadttor im Suedosten – Kidrontal – Pforte des Hains – Lichtung (Ende = jw)
@@ -156,13 +164,17 @@ class Szene:
         cx, cy = stadt.COENACULUM; self.haus = (cx, cy, self.gh(cx, cy) + 9.0)
         # ---- Figuren
         self.g_j = KG.Geher(Wt, lambda ph: KG.jesus_figur(walk=ph))
-        self.m_jknie = R.mesh(KG.jesus_figur(kniend=True, nod=0.15)); self.m_jfers = R.mesh(KG.jesus_figur(kniend="fersen", lean=0.45, nod=0.35)); self.m_jlieg = R.mesh(KG.jesus_figur(liegend="bauch"))
+        # Gebet (Runde 5): ein Knie – beide Knie, Haende erhoben – auf den Fersen tief vorgebeugt, Stirn und Unterarme am Boden (Mk 14,35; Mt 26,39;
+        # Lk 22,41). Kein flach liegender Koerper mehr (wirkte wie ein Gegenstand). Folgen = weiche Uebergaenge.
+        self.m_jein = R.mesh(KG.jesus_figur(kniend="einbein", nod=0.10))
+        self.f_jhoch = Folge(R, lambda u: KG.jesus_figur(kniend=True, nod=0.15 - 0.40 * u, reach=(_mix((0.16, 0.24, 0.80), (0.30, 0.30, 1.42), u), _mix((0.16, -0.24, 0.80), (0.30, -0.30, 1.42), u))), 5)
+        self.f_jtief = Folge(R, lambda u: KG.jesus_figur(kniend="fersen", lean=0.25 + 0.95 * u, nod=0.25 + 0.35 * u, reach=(_mix((0.34, 0.20, 0.52), (0.74, 0.17, 0.07), u), _mix((0.34, -0.20, 0.52), (0.74, -0.17, 0.07), u))), 6)
         self.m_jweck = R.mesh(KG.jesus_figur(lean=0.22, nod=0.25, reach=(None, (0.50, -0.16, 0.92))))
         self.f_jarm = Folge(R, lambda u: KG.jesus_figur(turn=-0.25 * u, reach=(None, _mix((0.10, -0.27, 0.86), (0.56, -0.20, 1.34), u))), 5)
         self.m_jbind = R.mesh(KG.jesus_figur(nod=0.25, reach=((0.24, 0.045, 0.92), (0.24, -0.045, 0.92))))
         self.m_steh = [R.mesh(junger(i)) for i in range(6)]; self.m_sitz = [R.mesh(junger(i, sitz=0.14, nod=0.05)) for i in range(6)]
         self.m_nick = [R.mesh(junger(i, sitz=0.14, lean=0.55, nod=0.75)) for i in range(6)]
-        self.m_lieg = {(i % 6, lg): None for i, lg in enumerate(self.glage)}
+        self.m_lieg = {(i % 6, lg): None for i, lg in enumerate(self.glage) if lg != "nick"}
         for key in self.m_lieg: self.m_lieg[key] = R.mesh(schlaefer(*key))
         self.g_lauf = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph)))(i), n=8) for i in range(3)]
         self.g_renn = [KG.Geher(Wt, (lambda i: (lambda ph: junger(i, walk=ph, tempo="fast", lean=0.12)))(i), n=10, schritt=3.4, steh=junger(i)) for i in range(3)]
@@ -266,7 +278,7 @@ class Szene:
         return _glatt(ta, [(723.7, 0.0), (727.5, self.s_tor), (731.6, self.s_tal), (736.6, self.s_tal2), (739.8, self.s_ein), (743.0, self.s_end)], 0.4)
 
     def jesus(self, ta):
-        """(x, y, z, ang, art, strecke, u); art: steh | geh | knie | fers | lieg | weck | arm | bind"""
+        """(x, y, z, ang, art, strecke, u); art: steh | geh | ein | hoch | tief | weck | arm | bind"""
         je, jw, js = self.je, self.jw, self.js; mitte = self.P2(15.2, 14.2); a_gr = _ang(je, mitte); a_tal = _ang(je, self.tor2)
         def aufw(a, b, u):
             p = a + (b - a) * u; return (p[0], p[1], self.gh(*p), _ang(a, b), "geh" if 0.0 < u < 1.0 else "steh", float(np.hypot(*(b - a))) * u, 0.0)
@@ -274,7 +286,11 @@ class Szene:
         if ta < 753.5: return st(je, a_gr)
         if ta < 755.7: return aufw(je, js, ramp(ta, 753.5, 755.7))
         if ta < 763.9:
-            art = "knie" if (ta < 756.3 or ta > 763.3) else "fers" if (ta < 756.9 or ta > 762.8) else "lieg"; return st(js, _ang(je, js), art)
+            # 755,7 ein Knie · 756,0 beide Knie, Haende heben sich · 757,0–758,4 sinkt auf die Fersen und beugt sich tief · … · 762,2 richtet sich auf · 763,6 ein Knie
+            if ta < 756.0 or ta >= 763.55: return st(js, _ang(je, js), "ein")
+            if ta < 757.0: return st(js, _ang(je, js), "hoch", ease(ramp(ta, 756.0, 756.7)))
+            if ta < 762.9: return st(js, _ang(je, js), "tief", ease(ramp(ta, 757.0, 758.4)) * (1.0 - ease(ramp(ta, 761.6, 762.9))) * (0.94 + 0.06 * math.sin((ta - 758.4) * 1.6)))
+            return st(js, _ang(je, js), "hoch", 0.6 * (1.0 - ramp(ta, 762.9, 763.55)))
         if ta < 766.0: return aufw(js, je, ramp(ta, 763.9, 766.0))
         if ta < 790.2: return st(je, _dreh(a_gr, a_tal, ease(ramp(ta, 768.2, 770.2))))
         if ta < 793.2:
@@ -312,7 +328,7 @@ class Szene:
             x, y = self.gp[i]; z = self.gz[i]; th = self.gth[i]; t1 = 758.6 + 0.42 * i; t2 = 790.9 + 0.22 * i
             if ta < t1: art = "sitz"; a = th + math.pi
             elif ta < t1 + 0.6: art = "nick"; a = th + math.pi
-            elif ta < t2: art = "lieg"; a = th
+            elif ta < t2: art, a = ("nick", th + math.pi) if self.glage[i] == "nick" else ("lieg", th)
             elif ta < t2 + 0.5: art = "sitz"; a = th + math.pi
             elif ta < self.ft0[i]:                                                                              # sie stehen auf und folgen ihm, bleiben hinter ihm
                 q = self.hinten[i]; t3 = 793.6 + 0.12 * i; d_ = q - self.gp[i]; L = float(np.hypot(*d_)); u = ramp(ta, t3, t3 + L / 1.7); art = "lauf" if 0.0 < u < 1.0 else "steh"
@@ -367,7 +383,10 @@ class Szene:
         jx, jy, jz, ja, art, st, ju_ = self.jesus(ta)
         if art in ("steh", "geh"): self.g_j.draw(jx, jy, jz, ja, st, stehend=(art == "steh"), glow=gl)
         elif art == "arm": R.draw(self.f_jarm.netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
-        else: R.draw({"knie": self.m_jknie, "fers": self.m_jfers, "lieg": self.m_jlieg, "weck": self.m_jweck, "bind": self.m_jbind}[art], M=pl(jx, jy, jz, ja), glow=gl)
+        elif art in ("hoch", "tief", "ein"):
+            c_, s_ = math.cos(ja), math.sin(ja); jz = max(self.gh(jx + c_ * d_, jy + s_ * d_) for d_ in (-0.3, 0.0, 0.4, 0.8)) + 0.01                  # nichts versinkt im Hang
+            R.draw(self.m_jein if art == "ein" else (self.f_jhoch if art == "hoch" else self.f_jtief).netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
+        else: R.draw({"weck": self.m_jweck, "bind": self.m_jbind}[art], M=pl(jx, jy, jz, ja), glow=gl)
         if art == "bind": R.draw(self.m_strick, M=pl(jx, jy, jz, ja))
         pt = self.petrus_stand(ta)
         for i, (art, x, y, z, a, st, v) in enumerate(self.junger_stand(ta)):
@@ -454,7 +473,9 @@ class Szene:
         Mond und Sterne am Himmel; das Gold der Tempelfront leuchtet nachts nicht. lupe = Schluessel: statt des Baum-Netzes der Stadt nur die
         Oelbaeume des Hains, die NICHT zwischen Kamera und Figuren oder ueber der Kamera stehen."""
         R = self.R; Wt = self.W; S = self.S; b, bau = self.mondlicht(ta, f)
-        Wt.e0 = dict(R.env); self.fackellicht(ta); R.begin(cam, fog=0.00016); KG.himmel(R, cam)
+        Wt.e0 = dict(R.env); self.fackellicht(ta); s3 = R._sun
+        if lupe is not None and s3 is not None and len(s3) == 4 and getattr(self, "_sun_lupe", None) is not None: R._sun = tuple(s3[:3]) + (s3[3] * self._sun_lupe,) + tuple(s3[4:])
+        R.begin(cam, fog=0.00016); R._sun = s3; KG.himmel(R, cam)
         nt = 0.7102 + (NACHT - 0.7102) * b; dunkel = 1.0 - 0.92 * nt
         if lupe is None:
             R.draw(S.m_gel); R.stein = 1.0; Wt.hell(bau); R.draw(S.m_bau, emis=dunkel); Wt.hell(1.0); R.stein = 0.0; R.draw(S.m_haus); R.draw(S.m_baum); R.draw(S.m_licht, emis=nt); R.draw(S.m_sold)
@@ -480,7 +501,8 @@ class Szene:
     def lupenbild(self, Lp, ta):
         from PIL import Image
         cam = Lp[1]; self._auge = np.array(cam.eye[:2]); self._warm = ramp(ta, 794.0, 797.5)
-        hell = self.welt(cam, ta, HELL_L, lupe=Lp[5]); self.figuren(ta, hell, 2.0); self._auge = None; self._warm = 0.0
+        sun = self.R._sun; self._sun_lupe = 0.22                                                                          # in der Lupe fehlen die Baeume vor der Kamera: ihr Schlagschatten laege sonst als schwarzer Fleck im Gras
+        hell = self.welt(cam, ta, HELL_L, lupe=Lp[5]); self.figuren(ta, hell, 2.0); self._auge = None; self._warm = 0.0; self._sun_lupe = None
         a = self.R.end(None, bloom=0.4, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
@@ -547,11 +569,11 @@ class Szene:
 
         o = Overlay(cam); jx, jy, jz, ja, art, st, ju_ = self.jesus(ta)
         if L is not None: KG.lupe(o, L, (440, 610), 250, o.cam.px(Lp[2]), 1.0, KG.BLAU_T, Lp[3], Lp[4], seite="u", ein=Lp[0])
-        KG.schild(o, self.tor, "CITY GATE", max(pulse(ta, 725.8, 729.3, 0.3, 0.4), pulse(ta, 770.4, 777.6, 0.4, 0.5)), dx=-110, dy=-120, size=26, sub="assumed – gate not recorded")
+        KG.schild(o, self.tor, "CITY GATE", max(pulse(ta, 725.8, 729.3, 0.3, 0.4), pulse(ta, 770.4, 777.6, 0.4, 0.5)), dx=-110, dy=-120, size=26, sub="assumed")
         KG.schild(o, self.tal, "KIDRON VALLEY", pulse(ta, 729.8, 733.4, 0.3, 0.4), dx=110, dy=90, size=26)
         KG.schild(o, self.fl_kamm, "MOUNT OF OLIVES", max(pulse(ta, 733.8, 738.6, 0.3, 0.5), pulse(ta, 783.4, 789.5, 0.4, 0.4)), dx=(-190 if ta < 760 else 80), dy=(70 if ta < 760 else -90), size=26,
                   sub="his way home: to Bethany" if ta < 760 else None)
-        KG.schild(o, self.hain, "GETHSEMANE", pulse(ta, 741.6, 749.6, 0.4, 0.5), dx=-110, dy=-130, size=30, sub="olive grove · exact site not known")
+        KG.schild(o, self.hain, "GETHSEMANE", pulse(ta, 741.6, 749.6, 0.4, 0.5), dx=-110, dy=-130, size=30, sub="exact site not known")
         KG.tafel(o, "JUDAS KNOWS THE PLACE", None, pulse(ta, 745.5, 749.9, 0.3, 0.4)); KG.quelle(o, "JOHN 18:2", pulse(ta, 745.5, 749.9, 0.3, 0.4))
         KG.tafel(o, "‘FEAR AND ANGUISH’", None, pulse(ta, 760.9, 763.6, 0.3, 0.3)); KG.quelle(o, "MARK 14:33", pulse(ta, 757.3, 763.6, 0.3, 0.3))
         a3 = pulse(ta, 765.9, 767.7, 0.2, 0.3)                                                                   # "three times"
@@ -563,13 +585,13 @@ class Szene:
         P, Af, V, Gt, St, d = self.fackeln(ta); a = pulse(ta, 777.9, 782.4, 0.25, 0.5)
         if a > 0:
             q = (P[0, 0], P[0, 1], P[0, 2] + 3.0); KG.schild(o, q, "%d m" % (int(round(d / 10.0)) * 10), a, dx=120, dy=-90, size=34, fill=AMBER, dot=False)
-        KG.schild(o, self.fl_ende, "15 MIN UPHILL", pulse(ta, 786.3, 789.0, 0.3, 0.4), dx=-60, dy=-110, size=30, fill=AMBER, sub="then the desert  ·  not taken")
+        KG.schild(o, self.fl_ende, "15 MIN UPHILL", pulse(ta, 786.3, 789.0, 0.3, 0.4), dx=-60, dy=-110, size=30, fill=AMBER, sub="not taken")
         KG.quelle(o, "MARK 14:42", pulse(ta, 791.4, 795.2, 0.3, 0.3))
         KG.tafel(o, "THE SIGNAL: A KISS", None, pulse(ta, 798.6, 804.4, 0.3, 0.3)); KG.quelle(o, "MARK 14:44–45", pulse(ta, 798.6, 804.4, 0.3, 0.3))
         KG.quelle(o, "MARK 14:47", pulse(ta, 804.8, 809.5, 0.3, 0.2))
-        KG.tafel(o, "JOHN: IT WAS PETER", "the other gospels give no name", pulse(ta, 809.7, 813.2, 0.25, 0.3)); KG.quelle(o, "JOHN 18:10", pulse(ta, 809.7, 813.2, 0.25, 0.3))
+        KG.tafel(o, "JOHN: IT WAS PETER", None, pulse(ta, 809.7, 813.2, 0.25, 0.3)); KG.quelle(o, "JOHN 18:10", pulse(ta, 809.7, 813.2, 0.25, 0.3))
         KG.quelle(o, "MARK 14:50", pulse(ta, 813.6, 822.2, 0.3, 0.3))
-        KG.tafel(o, "A YOUNG MAN ESCAPES", "leaving his clothes behind", pulse(ta, 822.7, 828.2, 0.3, 0.3)); KG.quelle(o, "MARK 14:51–52", pulse(ta, 822.7, 828.2, 0.3, 0.3))
+        KG.tafel(o, "A YOUNG MAN ESCAPES", "not one of the twelve", pulse(ta, 822.7, 828.2, 0.3, 0.3)); KG.quelle(o, "MARK 14:51–52", pulse(ta, 822.7, 828.2, 0.3, 0.3))
         # die Elf und der Eine: Punktreihe, die verlischt
         a = ramp(ta, 813.4, 814.0) * (1 - ramp(ta, 834.6, 835.4))
         if a > 0:
@@ -582,7 +604,9 @@ class Szene:
         if ta < 767.6: zus = "≈ 10 PM"
         else:
             mn = 30 + int(np.clip((self.d_tor - d) / 72.0, 0, 9)) if ta > 778.3 else 30; zus = "≈ 11:%02d PM" % mn
-        KG.uhr(o, 4, 1.0, zusatz=zus, marke=(5, "PASSOVER", 1.0))
+        # Anfang = Schlussstand der Uhr von k09 (Klammer "24 H", Marke "SABBATH · SUNSET"); die Klammer geht weich, die Marke wechselt ueber Null
+        if ta < 725.6: KG.uhr(o, 4, 1.0, marke=(5, "SABBATH · SUNSET", 1.0 - ramp(ta, 724.9, 725.6)), spanne=(4, 5, "24 H", 1.0 - ramp(ta, 724.4, 725.4), 1.0))
+        else: KG.uhr(o, 4, 1.0, zusatz=zus if ta > 726.8 else None, marke=(5, "PASSOVER", ramp(ta, 725.6, 726.4)))
         return R.end(o.im if o.used else None, bloom=0.55, thr=1.0, vig=0.35)
 
     def lichter(self, ta, cam):

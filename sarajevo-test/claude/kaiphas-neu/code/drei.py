@@ -215,10 +215,8 @@ void main(){
     if (u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
       float acc = 0.0;
       float sb = 0.00025 + 0.0014 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0));      // flach beschienene Flaechen: mehr Abstand, sonst Fleckenmuster
-      // 4x4 Proben im gleichmaessigen Raster (jede Probe ist schon eine weiche 2x2-Abfrage): glatter Halbschatten. Die frueheren 12 verstreuten
-      // Proben liessen bei schmalen Schattenwerfern (Pfosten, Saeulen, Mauerkanten) ein fleckiges Muster stehen, das bei Fahrt wanderte.
-      for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(sunTex, vec3(u.xy + (vec2(float(i), float(j)) - 1.5) * (sunSoft * 0.56), u.z - sb));
-      ss = mix(1.0, acc / 16.0, sunSh);
+      for (int k = 0; k < 12; k++) acc += texture(sunTex, vec3(u.xy + PD[k] * sunSoft, u.z - sb));
+      ss = mix(1.0, acc / 12.0, sunSh);
     }
   }
   vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;
@@ -419,7 +417,6 @@ class Renderer:
             if key not in self._svao: self._svao[key] = ctx.vertex_array(self.sprog, [(self._vbo[key], "3f 28x", "p")])
             self._svao[key].render()
         self._sun = (VP, soft / (2 * radius), max(0.35, 2.2 * 2 * radius / size), staerke)
-        self._sunarg = (list(meshes), tuple(center), radius, size, soft, staerke, d.copy())     # begin() rechnet die Karte nach, wenn die Sonne weiterwandert
 
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
@@ -494,10 +491,6 @@ class Renderer:
             self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
         else: self.prog["shOn"].value = 0.0
         if self._sun is not None and inn == 0:
-            # Die Schattenkarte folgt der Sonne in JEDEM Bild: frueher blieb sie stehen, bis die Szene sie (erst nach 1,5 Grad) neu rechnen liess -
-            # das Licht wanderte stetig, die Schatten sprangen alle paar Sekunden ein Stueck weiter.
-            sa = getattr(self, "_sunarg", None); sdn = np.asarray(self.env["sunDir"], float); sdn = sdn / max(np.linalg.norm(sdn), 1e-9)
-            if sa is not None and float(sdn @ sa[6]) < 0.99999998 and sdn[2] > -0.2: self.sonne(*sa[:6])        # > 0,01 Grad
             self.prog["sunVP"].write((self._sun[0] @ Tp).T.astype("f4").tobytes()); self.prog["sunSoft"].value = self._sun[1]
             self.prog["sunNb"].value = self._sun[2]; self.prog["sunSh"].value = self._sun[3]; self._sunfbo[0].use(6)
         else: self.prog["sunSh"].value = 0.0

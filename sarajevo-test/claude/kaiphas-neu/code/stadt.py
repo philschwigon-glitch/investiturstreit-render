@@ -179,17 +179,37 @@ def kugeln(g, cx, cy, cz, rx, rz, col, seg=7, ringe=4):
     if col.ndim == 2: col = np.repeat(col, len(T), 0)
     g.tris(P, col, 0.0, N); return g
 
-def band(g, G, L, breite, col, hub=0.35, netz=False):
-    """Weg als Band auf dem Gelaende. netz=True: nie unter der gezeichneten Gelaendeflaeche (siehe netz_h) – noetig fuer alles jenseits von 1,1 km."""
-    H = (lambda x_, y_: np.maximum(G.h(x_, y_), netz_h(G, x_, y_))) if netz else G.h
+WEG_HUB = 0.10; WEG_NAH = 1050.0             # Wegbaender im Nahbereich (|x|, |y| < 1050 m): 0,10 m ueber der gezeichneten Gelaendeflaeche; draussen 0,35 m (grobe Maschen)
+def band_mitte(L):
+    """Mittellinie eines Wegbands: alle 5 m abgetastet, dreimal 1-2-1 geglaettet (so zeichnet band())."""
     L = np.asarray(L, float); seg = np.linalg.norm(np.diff(L, axis=0), axis=1); s = np.concatenate([[0], np.cumsum(seg)])
     u = np.linspace(0, s[-1], max(2, int(s[-1] / 5.0)) + 1); P = np.stack([np.interp(u, s, L[:, 0]), np.interp(u, s, L[:, 1])], 1)
     for _ in range(3): P[1:-1] = (P[:-2] + P[1:-1] * 2 + P[2:]) / 4
+    return P
+
+def weg_hub(x, y, hub=0.35, nah=WEG_HUB):
+    """Hub eines Wegbands ueber der gezeichneten Gelaendeflaeche: nah (Stadt und Umgebung) 0,10 m, jenseits von 1,1 km der alte Wert."""
+    r = np.maximum(np.abs(np.asarray(x, float)), np.abs(np.asarray(y, float))); w = np.clip((r - WEG_NAH) / 50.0, 0, 1); return nah + (hub - nah) * w
+
+def band(g, G, L, breite, col, hub=0.35, netz=False, nah=None):
+    """Weg als Band auf dem Gelaende. netz=True: nie unter der gezeichneten Gelaendeflaeche (siehe netz_h) – noetig fuer alles jenseits von 1,1 km.
+    nah=None: wie bisher (Raender alle 5 m auf max(Rand, Mitte) + hub).  nah=Hub (z. B. WEG_HUB): im Nahbereich liegt das Band alle 1,25 m und in drei
+    Spuren (Rand, Mitte, Rand) genau 'nah' ueber der GEZEICHNETEN Gelaendeflaeche – Figuren auf weg_h() stehen dann nur noch 'nah' tief, auf weg_z() gar nicht."""
+    H = (lambda x_, y_: np.maximum(G.h(x_, y_), netz_h(G, x_, y_))) if netz else G.h
+    P = band_mitte(L)
     d = np.gradient(P, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); nrm = np.stack([-d[:, 1], d[:, 0]], 1)
     A = P + nrm * breite / 2; B = P - nrm * breite / 2
     za = np.maximum(H(A[:, 0], A[:, 1]), H(P[:, 0], P[:, 1])) + hub; zb = np.maximum(H(B[:, 0], B[:, 1]), H(P[:, 0], P[:, 1])) + hub
-    A3 = np.column_stack([A, za]); B3 = np.column_stack([B, zb])
-    g.quads(np.stack([B3[:-1], B3[1:], A3[1:], A3[:-1]], 1), col); return g
+    if nah is None:
+        A3 = np.column_stack([A, za]); B3 = np.column_stack([B, zb])
+        g.quads(np.stack([B3[:-1], B3[1:], A3[1:], A3[:-1]], 1), col); return g
+    k = np.arange(len(P)); kf = np.linspace(0, len(P) - 1, (len(P) - 1) * 4 + 1); ip = lambda V: np.stack([np.interp(kf, k, V[:, i]) for i in range(V.shape[1])], 1)
+    Af, Bf, Pf = ip(A), ip(B), ip(P); zaf = np.interp(kf, k, za); zbf = np.interp(kf, k, zb)
+    w = np.clip((np.maximum(np.abs(Pf[:, 0]), np.abs(Pf[:, 1])) - WEG_NAH) / 50.0, 0, 1)                 # 0 = nah, 1 = fern (alte Regel)
+    Hn = lambda Q: np.maximum(G.h(Q[:, 0], Q[:, 1]), netz_h(G, Q[:, 0], Q[:, 1])) + nah
+    z_a = Hn(Af) * (1 - w) + zaf * w; z_b = Hn(Bf) * (1 - w) + zbf * w; z_m = Hn(Pf) * (1 - w) + (zaf + zbf) / 2 * w
+    A3 = np.column_stack([Af, z_a]); B3 = np.column_stack([Bf, z_b]); M3 = np.column_stack([Pf, z_m])
+    g.quads(np.stack([B3[:-1], B3[1:], M3[1:], M3[:-1]], 1), col); g.quads(np.stack([M3[:-1], M3[1:], A3[1:], A3[:-1]], 1), col); return g
 
 # Wege vor der Stadt (Verlauf frei nach dem Gelaende; Richtungen: Jericho/Bethanien, Bethlehem, Joppe, Damaskus)
 WEGE = [[(209.6, -6.5), (236, -4), (266, 30), (300, 80), (366, 136), (372, 190), (440, 205), (560, 175), (760, 90), (1000, -40), (1300, -260), (1700, -500), (2600, -900)],      # Osttor - Gethsemane - Oelberg - Bethanien/Jericho
@@ -221,6 +241,7 @@ def kante(A, B):
     A = np.asarray(A, float); B = np.asarray(B, float); d = B - A
     return Rahmen(A, math.atan2(d[1], d[0])), float(np.hypot(*d))
 
+FEIN = (-640.0, -30.0, -470.0, 150.0)        # Fenster um Golgatha, in dem das Gelaendenetz 0,5 m fein ist und der Boden 'gemalt' wird (golgatha_boden)
 NETZ = ((1100.0, 5.0, 0.0), (1700.0, 10.0, 0.0), (3500.0, 25.0, 0.3), (13000.0, 100.0, 1.6))     # Ringe des Gelaendenetzes: (halbe Kantenlaenge, Masche, Absenkung) – wie in gelaende_netz()
 def netz_h(G, x, y):
     """Hoehe der GEZEICHNETEN Gelaendeflaeche (Dreiecke des Netzes). Weit draussen sind die Maschen 25 und 100 m gross, dort weicht die Flaeche um
@@ -233,11 +254,19 @@ def netz_h(G, x, y):
             xa = i * d - R_; ya = j * d - R_; z0 = G.h(xa, ya); z1 = G.h(xa + d, ya); z2 = G.h(xa + d, ya + d); z3 = G.h(xa, ya + d)
             out[k] = np.maximum(out[k], np.where(fu >= fv, z0 + fu * (z1 - z0) + fv * (z2 - z1), z0 + fu * (z2 - z3) + fv * (z3 - z0)) - senke_)
         inn = R_
+    fz = (x >= FEIN[0]) & (x <= FEIN[2]) & (y >= FEIN[1]) & (y <= FEIN[3])                              # Golgatha: dort ist das Netz 0,5 m fein = G.h
+    if np.any(fz): out[fz] = G.h(x[fz], y[fz])
     return out
 
 def weg_h(G, x, y):
-    """Hoehe, auf der ein Weg liegt (ohne den Hub des Bandes): fuer Figuren, Kreuze und Lichter entlang WEGE_LANG."""
+    """Hoehe der gezeichneten Gelaendeflaeche unter einem Weg (ohne den Hub des Bandes): fuer Figuren, Kreuze und Lichter entlang WEGE_LANG.
+    Wer genau AUF dem Band stehen soll, nimmt weg_z()."""
     return np.maximum(G.h(x, y), netz_h(G, x, y))
+
+def weg_z(G, x, y, hub=0.35):
+    """Oberkante eines Wegbands an (x, y) – fuer Figuren, die AUF einem Weg, einer Strasse oder Gasse des Stadtmodells gehen (Stadt.__init__ zeichnet
+    alle Baender mit nah=WEG_HUB): gezeichnete Gelaendeflaeche + 0,10 m im Nahbereich, + hub (0,35) jenseits von 1,1 km. Neben dem Weg: weg_h()/G.h."""
+    return weg_h(G, x, y) + weg_hub(x, y, hub)
 
 def treppe(g, R, x0, y0, x1, y1, richt, n, zt, dz, col, tief=-40.0, seiten=True):
     """Treppenlauf im Rahmen R auf dem Rechteck [x0, x1] x [y0, y1]. richt = Richtung des Abstiegs ('+x', '-x', '+y', '-y'); n Stufen, jede dz tiefer;
