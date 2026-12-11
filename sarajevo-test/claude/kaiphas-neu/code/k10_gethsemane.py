@@ -136,7 +136,7 @@ class Szene:
                 k = i - 3; q = acht_m + ((k % 4 - 1.5) * 2.3 + r.uniform(-0.3, 0.3), (k // 4 - 0.5) * 2.8 + r.uniform(-0.3, 0.3)); p = fr(q, 1.6); d_ = p - acht_m; th = math.atan2(d_[1], d_[0])
             L.append(p); A.append(th + r.uniform(-0.07, 0.07))
         self.gp_l = np.array(L); self.gp = np.array([P2(*p) for p in L]); self.gz = np.array([self.gh(*p) for p in self.gp]); self.gth = np.array(A) + ga       # Richtung nach aussen (Welt)
-        self.glage = ["nick", "seite", "ruecken", "seite", "nick", "seite", "ruecken", "nick", "seite", "seite", "nick"]                # nick = im Sitzen zusammengesunken
+        self.glage = ["nick", "seite", "nick", "seite", "nick", "seite", "nick", "nick", "seite", "seite", "nick"]                # nick = im Sitzen zusammengesunken
         self.hinten = np.array([P2(*fr(self.jw_l - (math.cos(self.wdg) * (2.3 + 1.2 * (i % 3)) + math.sin(self.wdg) * (i - 5) * 0.95,
                                                     math.sin(self.wdg) * (2.3 + 1.2 * (i % 3)) - math.cos(self.wdg) * (i - 5) * 0.95))) for i in range(11)])
         # ---- der Weg: Obergemach – Gassen – Stadttor im Suedosten – Kidrontal – Pforte des Hains – Lichtung (Ende = jw)
@@ -286,11 +286,12 @@ class Szene:
         if ta < 753.5: return st(je, a_gr)
         if ta < 755.7: return aufw(je, js, ramp(ta, 753.5, 755.7))
         if ta < 763.9:
+            a_pr = _ang(js, (0.0, 0.0))                                                                             # er betet zum Tempel hin gewandt (Annahme; so sieht ihn die Kamera von der Seite statt von hinten)
             # 755,7 ein Knie · 756,0 beide Knie, Haende heben sich · 757,0–758,4 sinkt auf die Fersen und beugt sich tief · … · 762,2 richtet sich auf · 763,6 ein Knie
-            if ta < 756.0 or ta >= 763.55: return st(js, _ang(je, js), "ein")
-            if ta < 757.0: return st(js, _ang(je, js), "hoch", ease(ramp(ta, 756.0, 756.7)))
-            if ta < 762.9: return st(js, _ang(je, js), "tief", ease(ramp(ta, 757.0, 758.4)) * (1.0 - ease(ramp(ta, 761.6, 762.9))) * (0.94 + 0.06 * math.sin((ta - 758.4) * 1.6)))
-            return st(js, _ang(je, js), "hoch", 0.6 * (1.0 - ramp(ta, 762.9, 763.55)))
+            if ta < 756.0 or ta >= 763.55: return st(js, a_pr, "ein")
+            if ta < 757.0: return st(js, a_pr, "hoch", ease(ramp(ta, 756.0, 756.7)))
+            if ta < 762.9: return st(js, a_pr, "tief", ease(ramp(ta, 757.0, 758.4)) * (1.0 - ease(ramp(ta, 761.6, 762.9))) * (0.94 + 0.06 * math.sin((ta - 758.4) * 1.6)))
+            return st(js, a_pr, "hoch", 0.6 * (1.0 - ramp(ta, 762.9, 763.55)))
         if ta < 766.0: return aufw(js, je, ramp(ta, 763.9, 766.0))
         if ta < 790.2: return st(je, _dreh(a_gr, a_tal, ease(ramp(ta, 768.2, 770.2))))
         if ta < 793.2:
@@ -538,13 +539,17 @@ class Szene:
         if a > 0:
             if ta < 753.7 or ta >= 764.4:                                                                       # A1/A3: bei den Elf (wach – spaeter liegen sie schlafend am Boden)
                 z = self.P2(16.3, 13.3); return a, self.lcam(z, 78.0, 9.2, 38.0, 1.5, 0.8), an, None, None, "A1"
-            return a, self.lcam(self.js, 84.0, 5.8 - 0.5 * ramp(ta, 754.0, 763.0), 36.0, 1.15, 0.55), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
+            return a, self.lcam(self.js, 52.0, 5.8 - 0.5 * ramp(ta, 754.0, 763.0), 36.0, 1.15, 0.55), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
         if a > 0: z = self.P2(16.3, 12.6); return a, self.lcam(z, 78.0, 9.6, 38.0, 1.5, 0.9), an, None, None, "A1"          # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)
         if a > 0: return a, self.lcam(self.loc(0.35, 0.0), 286.0, 5.2 - 0.6 * ramp(ta, 797.5, 803.0), 30.0, 1.5, 1.25), an, "JUDAS" if ta > 799.9 else None, "one of the twelve", "C2"   # C: das Zeichen
         a = pulse(ta, 804.6, 813.3, 0.3, 0.3)
         if a > 0: p = self.loc(1.95, -0.75); return a, self.lcam(p, 281.0, 8.2, 32.0, 1.5, 1.1), (p[0], p[1], jz + 1.2), None, None, "D"   # D: das Schwert
+        a = pulse(ta, 821.3, 829.2, 0.4, 0.4)                                                                    # F (Runde 5): der junge Mann – KEIN Juenger der Zwoelf (Mk 14,51 f.); von hinten, er laeuft von der Kamera weg
+        if a > 0:
+            jm = self.jung(ta); q = self.jm if jm is None else np.array(jm[:2]); q = self.jm + (q - self.jm) * 0.35
+            return a, self.lcam(q, 104.0, 9.5, 36.0, 1.6, 1.0), (self.jm[0], self.jm[1], self.gh(*self.jm) + 1.2), None, None, "F"
         a = pulse(ta, 831.4, 835.2, 0.5, 0.45)
         if a > 0: return a, self.lcam(self.loc(0.3, 0.2), 284.0, 5.6, 32.0, 1.5, 1.1), an, None, None, "E"     # E: sie binden ihm die Haende
         return None

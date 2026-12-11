@@ -63,15 +63,15 @@ def soldat(walk=None, lanze=True, schild=True, zeichen=False, tempo="walk"):
     if zeichen:
         gold = (0.90, 0.70, 0.26); dkl = (0.36, 0.25, 0.10); innen.limb(g, (sx, sy, 0.0), (sx, sy, 3.52), 0.022, 0.022, (0.34, 0.26, 0.18), 8)
         E_ = lambda col, emi=0.5, sg=18: Geo().sphere((0, 0, 0), 1.0, col, emi, sg, 10)
-        zi = 2.98; innen.add(g, E_(gold, 0.6, 28), innen.tr(sx, sy, zi) @ innen.sc(0.030, 0.235, 0.235))                               # die Bildscheibe (imago) ...
-        for k_ in range(16): a_ = k_ * math.pi / 8; innen.add(g, E_(tuple(c * 0.82 for c in gold), 0.4, 8), innen.tr(sx, sy + 0.235 * math.cos(a_), zi + 0.235 * math.sin(a_)) @ innen.sc(0.040, 0.040, 0.040))   # Kranz
+        zi = 2.98; innen.add(g, E_(gold, 0.22, 28), innen.tr(sx, sy, zi) @ innen.sc(0.030, 0.235, 0.235))                               # die Bildscheibe (imago) ...
+        for k_ in range(16): a_ = k_ * math.pi / 8; innen.add(g, E_(tuple(c * 0.82 for c in gold), 0.2, 8), innen.tr(sx, sy + 0.235 * math.cos(a_), zi + 0.235 * math.sin(a_)) @ innen.sc(0.040, 0.040, 0.040))   # Kranz
         for k_ in (-1, 1):                                                                                                             # ... mit dem Brustbild des Kaisers (dunkles Relief, beide Seiten)
             innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.030, sy, zi + 0.050) @ innen.sc(0.016, 0.072, 0.088))
             innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.028, sy, zi - 0.105) @ innen.sc(0.014, 0.135, 0.062))
             innen.add(g, E_(dkl, 0.0), innen.tr(sx + k_ * 0.030, sy, zi - 0.030) @ innen.sc(0.014, 0.036, 0.040))
-        g.box((sx - 0.02, sy - 0.30, 3.28), (sx + 0.02, sy + 0.30, 3.33), gold, 0.5)                                                   # Querholz mit zwei Baendern
+        g.box((sx - 0.02, sy - 0.30, 3.28), (sx + 0.02, sy + 0.30, 3.33), gold, 0.2)                                                   # Querholz mit zwei Baendern
         for k_ in (-1, 1): g.box((sx - 0.012, sy + k_ * 0.29 - 0.028, 3.02), (sx + 0.012, sy + k_ * 0.29 + 0.028, 3.28), (0.62, 0.12, 0.10), 0.3)
-        for z_ in (2.56, 2.30): innen.add(g, E_(gold, 0.5), innen.tr(sx, sy, z_) @ innen.sc(0.030, 0.115, 0.115))                      # zwei schlichte Scheiben (phalerae)
+        for z_ in (2.56, 2.30): innen.add(g, E_(gold, 0.2), innen.tr(sx, sy, z_) @ innen.sc(0.030, 0.115, 0.115))                      # zwei schlichte Scheiben (phalerae)
         innen.add(g, E_(gold, 0.5, 12), innen.tr(sx, sy, 2.10) @ innen.sc(0.04, 0.10, 0.045)); innen.limb(g, (sx, sy, 3.33), (sx, sy, 3.60), 0.04, 0.004, gold, 8, 0.5)
     elif lanze:
         innen.limb(g, (sx, sy, 0.0), (sx, sy, 2.30), 0.017, 0.017, (0.34, 0.26, 0.18), 8); innen.limb(g, (sx, sy, 2.30), (sx, sy, 2.62), 0.035, 0.004, (0.78, 0.78, 0.80), 8)
@@ -79,11 +79,10 @@ def soldat(walk=None, lanze=True, schild=True, zeichen=False, tempo="walk"):
 
 def tuch():
     """Das Tuch ueber dem Feldzeichen (Ant. 18.56: verhuellt hereingebracht): Sack um den oberen Teil der Stange (Mass wie in soldat())."""
-    g = Geo(); q = Geo(); q.revolve(innen._chaikin([(0.10, 1.93), (0.30, 2.02), (0.34, 2.60), (0.36, 3.15), (0.30, 3.45), (0.10, 3.64), (1e-3, 3.66)], 2), 20, (0.52, 0.47, 0.40))
+    g = Geo(); q = Geo(); q.revolve(innen._chaikin([(0.10, 1.93), (0.30, 2.02), (0.34, 2.60), (0.36, 3.15), (0.30, 3.45), (0.10, 3.64), (1e-3, 3.66)], 2), 20, (0.40, 0.36, 0.31))
     innen.add(g, q, innen.tr(0.24 - 0.045, -0.27, 0.0) @ innen.sc(0.42, 1.0, 1.0)); return g
 
-PIL_W = [float(v) for v in os.environ.get("K02_PILW", "1.5708 24").split()]     # Kline: Grundwinkel (Bogenmass, relativ zum Radius) und Schraege (Grad)
-LAG = (34.0, -0.20, 0.06)                                                    # Lagerung zu Tisch: Seitneigung (Grad), Rumpf (flach zurueckgelehnt), Kopf
+LAG = (34.0, -0.05, -0.02)                                                    # Lagerung zu Tisch: Seitneigung (Grad), Rumpf (flach zurueckgelehnt), Kopf
 def lagern(f):
     """Gelagerte Figur so legen, dass sie MITTEN und LAENGS auf der Kline liegt: quer mittig (vorher hing der Oberkoerper bis 27 cm ueber die
     Kante), Becken und Beine auf dem Polster (der stuetzende Ellbogen sinkt 2–4 cm ins Kissen). Gibt (Figur, Ellbogenpunkt) zurueck."""
@@ -484,7 +483,7 @@ class Szene:
         innen.figur = fig
         try:
             if pose == "gelagert":                                               # wie in k09: 46 Grad auf die linke Seite, Rumpf aufgerichtet; die Rechte hebt den Becher
-                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=LAG[0], lean=LAG[1], saum=purpur, arms=(None, (0.95, 1.45)), nod=LAG[2])
+                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=LAG[0], lean=LAG[1], saum=purpur, arms=(None, (0.70, 1.45)), nod=LAG[2])
                 hx, hy, hz = f.hands[1]; innen.add(f, innen.becher(0.12), innen.tr(hx, hy, hz + 0.01))
             else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
         finally: innen.figur = orig
@@ -518,13 +517,13 @@ class Szene:
         innen.limb(g, (x0 + 9.7, yn - 0.07, cz + 3.55), (x0 + 11.0, yn - 0.07, cz + 3.55), 0.025, 0.025, innen.BRONZE, 8)
         # Triclinium: drei Liegen im U um die Tafel, das U ist zum Betrachter (Ostsuedost) offen; alle drei sind von vorn-seitlich zu sehen
         hk = 0.44; tx, ty = cx - 0.1, cy + 0.35; self.pi_k = []
-        def liege(theta, fig, pol):                                                # Kopfende zum Tisch gedreht, Fuesse nach hinten aussen; die Figur liegt auf der linken Seite, Brust zum Tisch
-            th = math.radians(theta); x, y = tx + 2.12 * math.cos(th), ty + 2.12 * math.sin(th); M = innen.place(x, y, cz, th + PIL_W[0] + math.radians(PIL_W[1])); fig, el = lagern(fig)
+        def liege(theta, fig, pol, dl):                                               # Kopfende zum Tisch gedreht, Fuesse nach hinten aussen; die Figur liegt auf der linken Seite, Brust zum Tisch
+            th = math.radians(theta); x, y = tx + 1.80 * math.cos(th), ty + 1.80 * math.sin(th); M = innen.place(x, y, cz, th - math.pi / 2 + math.radians(dl)); fig, el = lagern(fig)
             innen.add(g, innen.kline(l=2.35, b=1.02, h=hk, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.06, 0.0, hk)); self.pi_k.append((x, y, th))
             innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.84, 0.70, 0.40), 0.0, 18, 10), M @ innen.tr(0.06 + el[0] - 0.04, el[1] + 0.02, hk + 0.045) @ innen.sc(0.25, 0.21, 0.085))   # Kissen unter dem linken Ellbogen
-        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38))
-        liege(76.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18))
-        liege(224.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.80, 0.66, 0.30), arms=(None, (0.75, 1.2))), (0.50, 0.22, 0.18))
+        liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38), 20.0)
+        liege(76.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18), 24.0)
+        liege(236.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.80, 0.66, 0.30)), (0.50, 0.22, 0.18), -4.0)
         # die Tafel: runde Platte auf drei schlichten gedrechselten Beinen, voll gedeckt
         dm, ht = 1.56, 0.46; tb = Geo(); holz = (0.46, 0.31, 0.18)
         tb.revolve(innen._chaikin([(1e-3, ht - 0.05), (dm / 2 - 0.04, ht - 0.05), (dm / 2, ht - 0.03), (dm / 2, ht - 0.008), (dm / 2 - 0.012, ht), (1e-3, ht)], 1), 40, holz)
@@ -694,10 +693,10 @@ class Szene:
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
         if 150.5 < ta < 155.4:
             kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 2.2); G = self.S.G
-            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 38, 1.0, 8.6, 2.05, 30)
-            ft = 1 - 0.91 * ease(ramp(ta, 151.2, 152.1)); Mt = innen.tr(0, 0, 1.93) @ innen.sc(1, 1, ft) @ innen.tr(0, 0, -1.93)     # das Tuch gleitet an der Stange herab
+            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 38, 1.0, 9.6, 2.05, 30)
+            ft = 1 - 0.91 * ease(ramp(ta, 151.2, 152.1)); fq = 0.5 + 0.5 * ft; Mt = innen.tr(0.195, -0.27, 1.93) @ innen.sc(fq, fq, ft) @ innen.tr(-0.195, 0.27, -1.93)     # das Tuch gleitet an der Stange herab
             def zeichen(h_):
-                h_(3.4 + 2.0 * ramp(ta, 151.2, 152.4))
+                h_(1.0 + 2.3 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)))
                 for j in range(14):
                     s_ = kopf - 2.2 * (j // 2); q_, w_ = KG.auf_weg(self.fz, s_); lat = (j % 2 - 0.5) * 1.7; x = q_[0] - math.sin(w_) * lat; y = q_[1] + math.cos(w_) * lat; z = float(G.h(x, y)) + 0.3
                     (self.g_fz if j < 4 else self.g_marsch).draw(x, y, z, w_, s_ + 0.3 * (j % 2))
