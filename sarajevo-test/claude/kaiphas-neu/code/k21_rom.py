@@ -286,10 +286,12 @@ class Szene:
         return self._LT
 
     def pilatus_bild(self, t, ta):
-        """Rueckblende: der Gefangene steht vor Pilatus auf dem Richterstuhl – Aufstellung, Figuren und Licht aus k15 (dort 1166–1170 s)."""
-        k = self.k15(); K15 = self.K15; u = ramp(ta, 1588.8, 1592.8); ta15 = 1166.2 + 4.0 * u; bx, by = k.bema
-        cam = drei.Cam((bx - 1.3, by - 5.0, k.zt + 1.2), 14.0 - 1.0 * u, 336.0 + 5.0 * u, 12.0, 30.0)      # von Suedsuedosten: vorn der Gefangene, dahinter der Richterstuhl
-        return self.heil(lambda: self.W.lupenbild(cam, t, extra=lambda hell: k.figuren(ta15, hell, 1.2, None, True), sonne=K15.sonne(ta15), volk=False, kaiphas=False, wege=False, himmel_=True))
+        """Rueckblende: der Gefangene steht vor Pilatus auf dem Richterstuhl – Aufstellung, Figuren und Licht aus k15 (dort 1168–1172 s: Pilatus
+        sitzt, der Gefangene steht bei JT, ein Soldat oestlich, einer westlich von ihm). Kamera von Suedsuedosten: die zwei Soldaten stehen im Bild
+        links und rechts neben ihm, der Richterstuhl rechts dahinter (nachgerechnet: keiner verdeckt den anderen)."""
+        k = self.k15(); K15 = self.K15; u = ramp(ta, 1588.8, 1592.8); ta15 = 1168.0 + 4.0 * u; xj, yj = k.JT[0], k.JT[1]
+        cam = drei.Cam((xj + 0.5, yj + 2.6, k.zt + 1.15), 13.0 - 1.0 * u, 338.0 + 3.0 * u, 16.0, 30.0)
+        return self.heil(lambda: self.W.lupenbild(cam, t, extra=lambda hell: k.figuren(ta15, hell, 1.2, cam), sonne=K15.sonne(ta15), volk=False, kaiphas=False, wege=False, himmel_=True))
 
     def predigt_bild(self, t, ta):
         """Lupe: er lehrt im Suedhof des Tempels (frei gestellt), zwei Dutzend Zuhoerer; hinter ihm das Heiligtum."""
@@ -590,12 +592,12 @@ class Szene:
             if aL > 0: L1 = self.kaiphas_bild(t, ta)
             if 1588.8 < ta < 1592.9: LP = self.pilatus_bild(t, ta)
             dk = 1.0 - 0.30 * ramp(ta, 1584.0, 1586.0) + 0.12 * ramp(ta, 1589.0, 1593.0)
-            hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1580.0, 1588.0, 2.5, 2.5), sonne=SONNE, kaiphas=ta < 1578.7, volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1578.4, 1579.8), ohne_klotz=ta >= 1579.2)
+            hell = Wt.bild(cam, t, dk=dk, fog=0.00016 - 0.00007 * pulse(ta, 1580.0, 1588.0, 2.5, 2.5), sonne=SONNE, kaiphas=(1.5 if ta < 1560.0 else ta < 1578.7), volk=leer < 0.999, leer=leer, wege=1.0 - ramp(ta, 1578.4, 1579.8), ohne_klotz=ta >= 1579.2)
             self.tempel(ta, hell, dk)
             a = pulse(ta, 1574.4, 1578.2, 0.5, 1.2); R.line(Wt.l_kp, (1.0, 0.72, 0.27), 2.6, a, emis=2.2, depth="vorn", vor=0.02)
             self.kopf = self.legionen(ta, hell)
             self.brand(ta, hell); hell(dk)
-            if ta < 1579.2: Wt.schluss(cam, t, staerke=0.42 * (1 - ramp(ta, 1578.2, 1579.2)))
+            if ta < 1579.2: Wt.schluss(cam, t, staerke=(0.32 if ta < 1560.0 else 0.42) * (1 - ramp(ta, 1578.2, 1579.2)))   # bis 1560 wie am Ende von k20
         o = Overlay(cam)
         if not ez and max(kA, kB) < 0.999:
             # Kaiphas verliert das Amt (36/37): grosse Lupe, vier Sekunden
@@ -618,6 +620,6 @@ class Szene:
         if kA > 0: self.mittelmeer(o, ta, kA)
         if kB > 0 and kC < 0.999: self.weltkarte(o, ta, kB)
         if kC * kM > 0: self.land(o, ta, kC * kM)
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
+        return R.end(o.im if o.used else None, bloom=0.5, thr=0.95 if ta < 1560.0 else 1.0, vig=0.36 if ta < 1560.0 else 0.35)   # bis 1560 (dann unter der Karte) wie k20
 
 if __name__ == "__main__": run(Szene())

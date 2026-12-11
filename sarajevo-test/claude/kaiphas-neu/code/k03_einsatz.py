@@ -14,7 +14,7 @@ from stadt import HOF, ELLE, NW, NO, kante
 import innen, blase
 import k_gemein as KG
 
-A0, A1 = 164.5, 249.2          # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
+A0, A1 = 164.5, 249.2; A1K2 = 164.5          # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
 
 # ---- Sprechblasen ohne Text: woran die Leute im Hof beim Wort "Messias" denken (eigene Zeichnungen, blase.EXTRA) ----
@@ -388,7 +388,26 @@ class Szene:
                          (201.5, KG.blick(au(-95, -125, 48), 443, 15, fov=38)), (214.0, KG.blick(au(-40, -125, 38), 444, 12, fov=38)), (228.5, KG.blick(au(25, -125, 38), 444, 12, fov=38)),
                          (237.2, KG.blick(au(45, -125, 42), 442, 13, fov=38)), (240.6, (60, -40, 50, 330, 404, 24, 36)), (244.0, (0, 500, 40, 1500, 364, 16, 34)), (249.2, (0, 560, 40, 1650, 360, 18, 34))], ta)
 
+    UEB = 1.3                                                                                # Anschluss an k02: so lange blendet dessen Schlussbild (Protest vor dem Palast) weich aus
+
+    def _k02(self):
+        """k02 auf DERSELBEN Welt (nur fuer die ersten 1,3 s; erst bauen, wenn ein solches Bild verlangt wird). k02 ersetzt beim Aufbau
+        KG.licht_misch/KG.himmel – die werden danach zurueckgesetzt (am k02-Ende wirken sie ohnehin nicht)."""
+        if getattr(self, "k2", None) is None:
+            import k02_damals as K2
+            w0, l0, h0 = KG.Welt, KG.licht_misch, KG.himmel; KG.Welt = lambda *a_, **k_: self.W
+            try: self.k2 = K2.Szene(); self.k2.brauch("protest")
+            finally: KG.Welt, KG.licht_misch, KG.himmel = w0, l0, h0
+        return self.k2
+
     def frame(self, t):
+        ta = A0 + t
+        if ta >= A0 + self.UEB: return self._frame(t, None)
+        u = ease(ramp(ta, A0 + 0.15, A0 + self.UEB)); A = self._frame(t, self._k02())         # erstes Bild = Schlussbild von k02, dann weiche Ueberblendung
+        if u <= 0: return A
+        B = self._frame(t, None); return np.clip(np.asarray(A, np.float32) * (1 - u) + np.asarray(B, np.float32) * u + 0.5, 0, 255).astype(np.asarray(A).dtype)
+
+    def _frame(self, t, k2):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp
         cam = self.kamera(ta)
         ww = pulse(ta, 170.6, 181.9, 0.8, 0.6)                                              # die Rechnung: "if a revolt breaks out … Rome comes"
@@ -403,7 +422,10 @@ class Szene:
         if aT > 0: self.medaillons()
         if aH > 0: LH = self.heim.bild(ta)
         hell = Wt.bild(cam, t, dk=dk, vk=vk, sold=sold, lichter=li)
-        self.markt.draw(hell, vk, dk, li)
+        if k2 is None: self.markt.draw(hell, vk, dk, li)
+        else:                                                                                # wie k02 bei 164,5: Menge vor dem Palast, die Getroffenen am Boden, rote Marken
+            k2.protest(A1K2, hell, False); rot = k2.pr_rot & (A1K2 >= k2.pr_t)
+            if rot.any(): k2.p_pr.draw(k2.pr[rot], np.where(rot, 1.3 + 1.3 * np.clip(1 - (A1K2 - k2.pr_t) / 0.8, 0, 1), 0.0)[rot], np.array([[1.0, 0.20, 0.14]]), emis=0.6)
         if ww > 0 and ta >= 171.3:                                                           # rote Marken aus der Antonia
             u = np.clip((ta - 171.4 - self.verz) / 2.6, 0, 1); u = u * u * (3 - 2 * u); P = self.start + (self.ziel - self.start) * u[:, None]
             hell(1.0); self.rote.draw(np.concatenate([P, np.full((self.nr, 1), HOF + 0.3)], 1), 2.6 * (u > 0) * ww, (1.0, 0.22, 0.17), emis=ww)
@@ -464,7 +486,7 @@ class Szene:
             im, px = Wt.karte.bild(35.25, 32.25, 4.4); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
             q = px(35.23, 31.78); o.dot(q, 6, AMBER, ka); o.text((q[0] + 14, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
         rot = max(pulse(ta, 222.6, 226.5, 0.3, 0.8), pulse(ta, 234.5, 236.5, 0.2, 0.6))                    # "every year at Passover" · "a festival of liberation"
-        KG.uhr(o, 1, 1.0 - ka, marke=(5, "PASSOVER", 1.0), rot=rot)
+        KG.uhr(o, 1, (1.0 - ka) * ramp(ta, A0 + 0.3, A0 + 1.3), marke=(5, "PASSOVER", 1.0), rot=rot)   # k02 endet ohne Uhr: sie blendet weich ein
         if LH is not None: Zuhause.zeige(o, LH, aH)                                          # "the first reports came from Galilee": Kaiphas zu Hause (k04 fuehrt das fort)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 
