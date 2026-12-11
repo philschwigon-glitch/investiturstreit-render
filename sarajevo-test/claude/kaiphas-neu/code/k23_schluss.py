@@ -150,7 +150,7 @@ class Szene:
             hell(1.0)
             if len(Q):
                 c, s_ = np.cos(Q[:, 3]), np.sin(Q[:, 3]); P = np.stack([Q[:, 0] + 0.33 * c + 0.26 * s_, Q[:, 1] + 0.33 * s_ - 0.26 * c, Q[:, 2] + 2.06], 1); self.p_mk.draw(P, 0.85 * Q[:, 5], WARM, emis=2.8)
-        self._lh = 2.3                                                                                # die Lupe ist heller als das Hauptbild (Mondlicht)
+        self._lh = 1.9                                                                                # die Lupe ist heller als das Hauptbild (Mondlicht)
         try: return self.W.lupenbild(lc, t + T_K22, extra=extra, **kw)
         finally: self._lh = 1.0
 

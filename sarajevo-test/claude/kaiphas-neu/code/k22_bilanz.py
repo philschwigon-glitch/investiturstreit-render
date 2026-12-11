@@ -192,7 +192,7 @@ def _rom():
     innen.add(k_, f, innen.tr(-0.20, 0.0, 2.52) @ innen.rz(math.pi) @ innen.rx(math.pi))                                                             # kopfunter, Gesicht zur Kamera, Ruecken am Pfahl
     for z in (2.38, 2.30): innen.add(k_, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.54, 0.40), 0.0, 10, 6), innen.tr(-0.07, 0.0, z) @ innen.sc(0.20, 0.16, 0.035))   # Strick um die Knoechel
     innen.add(g, k_, innen.rz(math.radians(76.0)))                                                                                                  # das Kreuz steht der Kamera zugewandt
-    for (x, y, a) in ((-1.9, 3.3, -1.1), (0.6, -3.7, 1.75), (3.6, 4.4, -2.3)): innen.put(g, KG.soldat_figur(), x, y, 0.0, a)
+    for (x, y, a) in ((-1.9, 3.3, -1.1), (4.6, -2.6, 2.6), (3.6, 4.4, -2.3)): innen.put(g, KG.soldat_figur(), x, y, 0.0, a)
     return g
 
 # ---------------------------------------------------------------------------------------------------- Kulisse 4: ein Garten, heute

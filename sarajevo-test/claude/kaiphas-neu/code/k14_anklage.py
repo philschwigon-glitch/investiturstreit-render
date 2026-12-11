@@ -273,6 +273,17 @@ class Szene:
         d = yT - 13.0 - q[1]; z = zt if d <= 0 else max(zp, zt - 0.4 * math.ceil(min(d, 5.6) / 0.8)) if d < 5.61 else zp
         return q[0], q[1], z, w, s, s >= u[-1] - 1e-6
 
+    def orte(self, ta, log):
+        """Fuer die Abstandspruefung (kn/r5/k1415_abstand.py): Orte der Hauptfiguren und der Menge zur Zeit ta als (name, x, y, radius)."""
+        yT = self.yT; px_, pw, ps, ppose, psicht = self.pil_aussen(ta)
+        if psicht: log.append(("pilatus", px_ - (0.05 if ta >= 1126.0 else 0.0), yT + (1.0 if ta >= 1126.0 else 0.0), 0.30))
+        log.append(("kaiphas", self.kai(ta)[0], self.K0[1], 0.30))
+        if 1109.2 <= ta < 1126.0: b = self.bar_weg(ta); log.append(("barabbas", b[0], b[1], 0.30))
+        for (x, y, w) in self.wachen: log.append(("wache", x, y, 0.30))
+        for s_ in self.sold: log.append(("soldat", s_[0], s_[1], 0.30))
+        n = len(self.cp); u = np.ones(n) if ta >= 1126.0 else np.clip((ta - (self.arr - self.cdur)) / self.cdur, 0.0, 1.0); Pk = self.cs + (self.cp - self.cs) * u[:, None]
+        for i in np.nonzero(u > 0)[0]: log.append(("volk", float(Pk[i, 0]), float(Pk[i, 1]), 0.28))
+
     # -------------------------------------------------------------------------------------------- Innenbilder (Lupen)
     def _innen(self, lc, teile, lights, env, sch_dir=(0, 0, -1), sch_fov=150.0):
         R = self.R; e0, l0 = dict(R.env), list(R.lights); R.lights = lights; R.shadow(lights[0][0], teile, dir=sch_dir, fov=sch_fov, soft=0.06); R.env = env
