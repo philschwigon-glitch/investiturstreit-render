@@ -211,6 +211,9 @@ out vec4 f;
 // Linie je Bildpunkt nur abgetastet: war sie schmaler als ein Bildpunkt, blitzte sie bei Kamerafahrt (Flimmern auf Waenden).
 float fugeI(float x, float w){ float f = fract(x); return floor(x) * w * 0.5 + (f < w ? f - f * f / (2.0 * w) : w * 0.5); }
 float fuge(float x, float w, float fw){ float a = x - 0.5 * fw; float b0 = floor(a); return clamp((fugeI(a + fw - b0, w) - fugeI(a - b0, w)) / fw, 0.0, 1.0); }
+// Ton je Stein (Zufallswert je Zelle), an den Zellgrenzen ueber die Breite eines Bildpunkts in den Nachbarn ueberblendet (sonst harte, bei Fahrt kriechende Stufen)
+float tonH(float c, float r){ return fract(sin(dot(vec2(c, r), vec2(12.9898, 78.233))) * 43758.5453); }
+float tonX(float x, float fx, float r){ float c = floor(x), f = fract(x); float t = tonH(c, r); t = mix(t, tonH(c - 1.0, r), clamp(0.5 - f / fx, 0.0, 0.5)); return mix(t, tonH(c + 1.0, r), clamp(0.5 - (1.0 - f) / fx, 0.0, 0.5)); }
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
   float ss = 1.0;
@@ -262,12 +265,14 @@ void main(){
       float fh = max(fwidth(h), 1e-4), fa = max(fwidth(al0), 1e-4);   // Ableitung OHNE den Lagenversatz: sonst sprang sie an jeder Lagerfuge, und dort fielen einzelne Bildpunkte aus dem Muster
       float fd = clamp(1.0 - max(fh, fa) * 3.0, 0.0, 1.0);
       float fu = (1.0 - fuge(h, 0.07, fh)) * (1.0 - fuge(al, 0.035, fa));
-      float hs = fract(sin(dot(vec2(floor(al), row), vec2(12.9898, 78.233))) * 43758.5453);
+      float fr = fract(h); float hs = tonX(al, fa, row);
+      hs = mix(hs, tonX(al0 + mod(row - 1.0, 2.0) * 0.5, fa, row - 1.0), clamp(0.5 - fr / fh, 0.0, 0.5)); hs = mix(hs, tonX(al0 + mod(row + 1.0, 2.0) * 0.5, fa, row + 1.0), clamp(0.5 - (1.0 - fr) / fh, 0.0, 0.5));
       base *= mix(1.0, (0.80 + 0.20 * fu) * (0.93 + 0.13 * hs), stn * fd);
     } else if (N.z > 0.5) {                                // Boden: Platten 1,6 m
       vec2 q = vp.xy / 1.6; vec2 fq = max(fwidth(q), vec2(1e-4)); float fd = clamp(1.0 - max(fq.x, fq.y) * 3.0, 0.0, 1.0);
       float fu = (1.0 - fuge(q.x, 0.05, fq.x)) * (1.0 - fuge(q.y, 0.05, fq.y));
-      float hs = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
+      float cy = floor(q.y), fy = fract(q.y); float hs = tonX(q.x, fq.x, cy);
+      hs = mix(hs, tonX(q.x, fq.x, cy - 1.0), clamp(0.5 - fy / fq.y, 0.0, 0.5)); hs = mix(hs, tonX(q.x, fq.x, cy + 1.0), clamp(0.5 - (1.0 - fy) / fq.y, 0.0, 0.5));
       base *= mix(1.0, (0.86 + 0.14 * fu) * (0.95 + 0.09 * hs), stn * fd);
     }
   }

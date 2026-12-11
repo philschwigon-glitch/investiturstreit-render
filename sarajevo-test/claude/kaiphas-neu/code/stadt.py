@@ -221,6 +221,37 @@ WEGE = [[(209.6, -6.5), (236, -4), (266, 30), (300, 80), (366, 136), (372, 190),
         [(158, -318), (230, -330), (300, -200), (300, 80)],
         [(366, 136), (374, 138)]]                                                                              # Kidrontor - Talweg
 
+_WEGNETZ = []
+def wegnetz():
+    """Alle Wegbaender des Modells als (Mittellinie wie gezeichnet, Breite): Wege vor der Stadt, Fernwege, Strassen und Gassen, Dorfwege."""
+    bx, by = BETHANIEN; px, py = BETHPHAGE
+    dorfwege = ([(bx - 8, by + 6), (bx - 25, by + 45), (bx + 5, by + 80)], [(bx + 12, by - 6), (bx + 30, by - 55), (bx + 70, by - 95)], [(bx - 90, by + 20), (bx - 30, by + 30), (bx + 60, by + 25), (bx + 110, by + 5)], [(1296, -256), (px - 12, py - 30), (px, py + 20)])
+    return [(L, 5.0) for L in WEGE] + [(WEG_GETHSEMANE, 5.0), (TAL_STRASSE, 8.0), (OST_WEST, 5.0)] + [(L, 4.6) for L in GASSEN] + [(L, 7.0) for L in FERNWEGE] + [(L, 3.0) for L in dorfwege]
+
+def weg_frei(x, y, rand=1.5):
+    """True, wo (x, y) NICHT auf einem Weg liegt: Abstand zur Mittellinie > halbe Wegbreite + rand (rand: Zahl oder Feld, z. B. Kronenradius).
+    Rueckmeldung 7: nichts darf quer ueber einem Weg liegen oder darauf stehen (Feldmauern, Bloecke, Baeume, Zelte)."""
+    from scipy.spatial import cKDTree
+    if not _WEGNETZ:
+        for b in sorted(set(b_ for _, b_ in wegnetz())):
+            Q = []
+            for L, b_ in wegnetz():
+                if b_ != b: continue
+                P = band_mitte(L); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); t = np.arange(0, u[-1] + 0.4, 0.4); Q.append(np.stack([np.interp(t, u, P[:, 0]), np.interp(t, u, P[:, 1])], 1))
+            _WEGNETZ.append((cKDTree(np.concatenate(Q)), b))
+    x = np.asarray(x, float); y = np.asarray(y, float); ok = np.ones(x.shape, bool)
+    if x.size == 0: return ok
+    Q = np.stack([x.ravel(), y.ravel()], 1); rand = np.broadcast_to(np.asarray(rand, float), x.shape)
+    for T, b in _WEGNETZ: ok &= T.query(Q)[0].reshape(x.shape) > b / 2 + rand
+    return ok
+
+def haus_im_weg(x, y, hx, hy, dreh, rand=0.3):
+    """True fuer Rechtecke (Mitte, halbe Seiten, Drehung), deren Umriss in einen Weg ragt (12 Punkte des Umrisses geprueft)."""
+    c, s = np.cos(dreh), np.sin(dreh); im = np.zeros(np.shape(x), bool)
+    for u, v in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-0.5, -1), (0.5, -1), (-0.5, 1), (0.5, 1), (-1, -0.5), (-1, 0.5), (1, -0.5), (1, 0.5)):
+        im |= ~weg_frei(x + u * hx * c - v * hy * s, y + u * hx * s + v * hy * c, rand)
+    return im
+
 class Rahmen:
     """Gedrehtes Achsenkreuz: Ursprung o, x' in Richtung Winkel a."""
     def __init__(self, o, a): self.o = np.asarray(o, float); self.a = a; self.c, self.s = math.cos(a), math.sin(a)
@@ -371,7 +402,8 @@ STADT = np.array(MAUER1_N[:3] + MAUER2[1:] + [NW, SW, SO] + MAUER1_S[::-1][1:] +
 TORE = [(-436, -160, 5, "Gennath"), (-665, -865, 125, "Essener"), (-15, -965, 10, "Siloah"), (-742, -215, 90, "Hippikus"), (-469, 431, 80, "Nord"), (150, -312, 55, "Kidron")]
 # Teiche: (x, y, halbe Laenge, halbe Breite, Winkel)
 TEICHE = [(40, 400, 26.5, 20, 0.12), (45, 348, 23.5, 26, 0.12), (100, 296, 55, 19, 0.11), (-182, 278, 26, 7, -0.6), (-595, -91, 36.5, 21.5, 0.0), (-10, -890, 34, 24, 0.2), (-38, -832, 10, 10, 0.2)]
-TAL_STRASSE = [(-45, -870), (-70, -800), (-95, -650), (-100, -500), (-100, -360), (-84, -240), (-108, -100), (-150, 150), (-175, 330)]
+TAL_MASKE = [(-45, -870), (-70, -800), (-95, -650), (-100, -500), (-100, -360), (-84, -240), (-108, -100), (-150, 150), (-175, 330)]     # alter Verlauf: nur noch Maske des Haeuserrasters (haelt die Zufallsfolge)
+TAL_STRASSE = TAL_MASKE[:-1] + [(-158, 232)]     # Rueckmeldung 7: die Strasse lief quer ueber den Teich an der Antonia – sie endet jetzt an dessen Suedrand
 OST_WEST = [(-600, -215), (-440, -195), (-330, -190), (-200, -145), (-110, -112)]
 # Gassen, an denen die Kamera entlangfaehrt (Verlauf angenommen): hier stehen keine Haeuser, der Boden ist als Band gezeichnet
 GASSEN = [[(138, -304), (100, -268), (40, -250)],                                                              # vom Kidrontor herauf zum Platz vor den Hulda-Toren
@@ -461,6 +493,7 @@ def zelte(g, G, seed=17):
     x, y = x[ok], y[ok]; n = len(x); z = G.h(x, y); a = r.uniform(0, 3.14, n)
     col = np.array([[0.22, 0.19, 0.16], [0.30, 0.25, 0.20], [0.70, 0.64, 0.52], [0.56, 0.48, 0.38]])[r.choice(4, n, p=[0.4, 0.25, 0.2, 0.15])]
     c, s_ = np.cos(a), np.sin(a); L = r.uniform(1.6, 2.6, n); B = r.uniform(1.2, 1.7, n); H = r.uniform(1.5, 2.0, n)
+    k = weg_frei(x, y, 4.2); x, y, z, c, s_, L, B, H, col = [v[k] for v in (x, y, z, c, s_, L, B, H, col)]; n = len(x)     # kein Zelt auf einem Weg (nach dem Wuerfeln gefiltert)
     P = lambda lx, ly, lz: np.stack([x + lx * c - ly * s_, y + lx * s_ + ly * c, z + lz], 1)
     A0, A1, B0, B1 = P(-L, -B, -0.3), P(L, -B, -0.3), P(-L, B, -0.3), P(L, B, -0.3); F0, F1 = P(-L, 0 * B, H), P(L, 0 * B, H)
     g.quads(np.concatenate([np.stack([A0, A1, F1, F0], 1), np.stack([B1, B0, F0, F1], 1)]), np.concatenate([col, col * 0.92]).astype(np.float32))
@@ -847,7 +880,7 @@ def haeuser(g, G):
     n = len(x); x = x + _rng.uniform(-2.2, 2.2, n); y = y + _rng.uniform(-2.2, 2.2, n)
     ok = stadt_maske(x, y) & ~inpoly(x, y, np.array([(PALAST[0] - 14, PALAST[1] - 14), (PALAST[2] + 14, PALAST[1] - 14), (PALAST[2] + 14, PALAST[3] + 40), (PALAST[0] - 14, PALAST[3] + 40)]))
     for L in (MAUER1_N, MAUER1_S, MAUER2): ok &= dist_linie(x, y, L) > 11
-    ok &= dist_linie(x, y, TAL_STRASSE) > 8; ok &= dist_linie(x, y, OST_WEST) > 7
+    ok &= dist_linie(x, y, TAL_MASKE) > 8; ok &= dist_linie(x, y, OST_WEST) > 7
     ok &= dist_linie(x, y, np.concatenate([PLATT, PLATT[:1]])) > 22
     Rs_, Ls_ = kante(SW, SO); xs_ = (x - SW[0]) * Rs_.c + (y - SW[1]) * Rs_.s; ys_ = -(x - SW[0]) * Rs_.s + (y - SW[1]) * Rs_.c
     ok &= ~((xs_ > 8) & (xs_ < 236) & (ys_ > -66) & (ys_ < 5))                                          # Platz vor den Hulda-Toren
@@ -870,6 +903,7 @@ def haeuser(g, G):
     # INS naechste freie Nachbarhaus (etwas kleiner, also unsichtbar) – Zahl und Reihenfolge der Haeuser (HAUS, Lichter, Zufallsfolgen) bleiben.
     weg = np.zeros(len(x), bool); gr_ = np.maximum(hx, hy)
     for L, rand in gassen_szenen(): weg |= dist_linie(x, y, np.asarray(L, float)) <= gr_ + rand
+    weg |= haus_im_weg(x, y, hx + 0.9, hy + 0.9, dreh)                                                   # Rueckmeldung 7: kein Haus (samt Stufen/Anbauten) ragt in eine Strasse oder Gasse
     x, y, hx, hy, dreh, h, ton = [a_.copy() for a_ in (x, y, hx, hy, dreh, h, ton)]; ja = np.where(~weg)[0]
     for i in np.where(weg)[0]:
         j = ja[int(np.argmin(np.hypot(x[ja] - x[i], y[ja] - y[i])))]; x[i], y[i], hx[i], hy[i], dreh[i], h[i], ton[i] = x[j], y[j], hx[j] - 0.06, hy[j] - 0.06, dreh[j], h[j] - 0.5, ton[j]
@@ -883,10 +917,11 @@ def haeuser(g, G):
     # Neustadt zwischen dem bisherigen Raster (bis y = 376) und dem Nordbogen der Zweiten Mauer: bis zur 4. Runde leer (Luecke des Rasters, kein Befund).
     # Annahme: dicht bebaut wie die uebrige Neustadt, einzelne Hoefe/Gaerten frei. Eigener Zufallsgenerator, NICHT in HAUS (Indizes bleiben).
     rN = np.random.default_rng(777); X, Y = np.meshgrid(np.arange(-480, -100, step), np.arange(376 + step, 510, step)); x = X.ravel(); y = Y.ravel(); n = len(x)
-    x = x + rN.uniform(-2.2, 2.2, n); y = y + rN.uniform(-2.2, 2.2, n); ok = stadt_maske(x, y) & (dist_linie(x, y, MAUER2) > 11) & (dist_linie(x, y, TAL_STRASSE) > 8) & (rN.random(n) > 0.10)
+    x = x + rN.uniform(-2.2, 2.2, n); y = y + rN.uniform(-2.2, 2.2, n); ok = stadt_maske(x, y) & (dist_linie(x, y, MAUER2) > 11) & (dist_linie(x, y, TAL_MASKE) > 8) & (rN.random(n) > 0.10)
     for (cx, cy, hx_, hy_, a_) in TEICHE: ok &= np.hypot(x - cx, y - cy) > max(hx_, hy_) + 16
     x, y = x[ok], y[ok]; n = len(x); dreh = 0.25 * np.sin(x * 0.004 + 1.0) + 0.2 * np.sin(y * 0.005) + rN.normal(0, 0.05, n)
     hx = rN.uniform(3.2, 5.2, n); hy = rN.uniform(3.2, 5.2, n); h = rN.uniform(3.4, 7.5, n); idx = rN.choice(5, n, p=[0.44, 0.17, 0.15, 0.14, 0.10]); ton = (0.86 + 0.14 * rN.random(n))[:, None] * pu[idx] * (1 + rN.normal(0, 0.02, (n, 3)))
+    k = ~haus_im_weg(x, y, hx + 0.9, hy + 0.9, dreh); x, y, hx, hy, dreh, h, ton = [v[k] for v in (x, y, hx, hy, dreh, h, ton)]; n = len(x)
     zN = hausblock(g, G, x, y, hx, hy, dreh, h, ton, rN, obergemach=0.38, tuer=1.0); hausdetails(g, G, x, y, hx, hy, dreh, h, zN, ton, np.zeros(n, bool), rN)
     # lockere Bebauung noerdlich ausserhalb der Mauer
     m = 300; x = _rng.uniform(-380, 260, m); y = _rng.uniform(300, 700, m)
@@ -910,7 +945,7 @@ def baeume(g, G):
     gx = GOLGATHA[0] + _rng.uniform(-75, -18, 40); gy = GOLGATHA[1] + _rng.uniform(-45, 45, 40)             # Garten westlich des Felsens
     x = np.concatenate([x, x2[ok], gx]); y = np.concatenate([y, y2[ok], gy]); n = len(x); z = G.h(x, y); r = _rng.uniform(2.2, 4.0, n)
     col = np.array([0.33, 0.40, 0.27])[None] * (0.8 + 0.4 * _rng.random(n))[:, None] + np.array([0.05, 0.05, 0.04])[None] * _rng.random(n)[:, None]
-    nah = (np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) < 270) & (x < -440); weg = nah & gol_frei(x, y, pfad=3.5, garten=3.0); fern = ~nah   # um Golgatha: Oelbaeume statt Kugeln; nichts auf Pfaden, am Fels, im Feldgarten
+    nah = (np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) < 270) & (x < -440); weg = nah & gol_frei(x, y, pfad=3.5, garten=3.0); fern = ~nah & weg_frei(x, y, np.maximum(1.5, r * 1.1))   # kein Baum auf oder ueber einem Weg; um Golgatha: Oelbaeume statt Kugeln; nichts auf Pfaden, am Fels, im Feldgarten
     kugeln(g, x[fern], y[fern], (z + r * 0.9)[fern], (r * 1.1)[fern], (r * 0.75)[fern], col.astype(np.float32)[fern])
     kisten(g, x[fern], y[fern], 0.28, 0.28, 0.0, (z - 1)[fern], (z + r * 0.5)[fern], (0.22, 0.17, 0.12))
     k = nah & ~weg; oliven(g, G, x[k], y[k], r[k] * 0.9, np.random.default_rng(52))
@@ -1312,6 +1347,7 @@ def dorf(g, G, mitte, n, rad, seed, weg=None, hoefe=0.6):
     for _ in range(n * 40):
         a = r.uniform(0, 6.283); d = rad * r.random() ** 0.7; q = (cx + d * math.cos(a) * 1.25, cy + d * math.sin(a) * 0.8)
         if weg is not None and float(dist_linie(q[0], q[1], weg)) < 8.0: continue
+        if not bool(weg_frei(np.array([q[0]]), np.array([q[1]]), 7.0)[0]): continue                      # Rueckmeldung 7: kein Haus auf einem Weg oder Dorfweg
         if all((q[0] - b[0]) ** 2 + (q[1] - b[1]) ** 2 > 11.5 ** 2 for b in P): P.append(q)
         if len(P) >= n: break
     P = np.array(P); x, y = P[:, 0], P[:, 1]; m = len(x); dreh = r.uniform(-0.3, 0.3, m) + r.choice([0.0, 1.5708, 3.1416, -1.5708], m)
@@ -1328,6 +1364,7 @@ def oelbaeume(g, G, x, y, r, seg=7, ringe=4, stamm=True):
     n = len(x)
     if n == 0: return
     z = G.h(x, y); rad = r.uniform(2.2, 3.8, n); col = (np.array([0.43, 0.49, 0.37])[None] * (0.85 + 0.3 * r.random(n))[:, None]).astype(np.float32)
+    k = weg_frei(x, y, np.maximum(1.5, rad * 1.1)); x, y, z, rad, col = x[k], y[k], z[k], rad[k], col[k]     # kein Baum auf oder ueber einem Weg
     kugeln(g, x, y, z + rad * 0.95, rad * 1.1, rad * 0.72, col, seg=seg, ringe=ringe)
     if stamm: kisten(g, x, y, 0.3, 0.3, 0.0, z - 1, z + rad * 0.5, (0.24, 0.19, 0.14))
 
@@ -1341,6 +1378,9 @@ def terrassen(g, G, r, x, y, stufe=5.0, schritte=9):
         if i > 0: k = lebt & ok0; A.append(np.stack([px[k], py[k]], 1)); B.append(np.stack([nx[k], ny[k]], 1)); C.append(col[k])
         px, py, ok0 = nx, ny, lebt.copy(); x = nx - ri * gy / sl * 8.0; y = ny + ri * gx / sl * 8.0
     A = np.concatenate(A); B = np.concatenate(B); C = np.concatenate(C); d = B - A; ln = np.hypot(d[:, 0], d[:, 1]); k = (ln > 2) & (ln < 14); A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
+    k = np.ones(len(A), bool)                                                                             # Rueckmeldung 7: am Weg bleibt eine Luecke (keine Mauer quer ueber einen Weg)
+    for u_ in np.linspace(-0.03, 1.03, 9): k &= weg_frei(A[:, 0] + d[:, 0] * u_, A[:, 1] + d[:, 1] * u_, 2.2)
+    A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
     m = (A + B) / 2; z = np.minimum(G.h(A[:, 0], A[:, 1]), G.h(B[:, 0], B[:, 1]))
     kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.2, 0.45, np.arctan2(d[:, 1], d[:, 0]), z - 2.2, z + 0.9, C.astype(np.float32))
 
@@ -1401,18 +1441,19 @@ def umland(g, G, seed=71):
         col = np.where((r.random(m) < 0.7)[:, None], np.array([0.86, 0.83, 0.76]), np.array([0.24, 0.20, 0.17])); tiere(g, x, y, z, r.uniform(0, 3.14, m) * 2, 1.0, col.astype(np.float32))
         qx, qy = H.P(-14.0, -3.0); z = float(G.h(qx, qy)); kisten(g, qx, qy, 0.26, 0.2, 0.0, z, z + 1.45, (0.55, 0.44, 0.33)); oktaeder(g, np.array([qx]), np.array([qy]), z + 1.6, 0.14, 0.15, (0.62, 0.47, 0.36))   # Hirte
     # Wueste Juda: Dornstraeucher und Bloecke
-    n = 7000; x = r.uniform(1500, 10500, n); y = r.uniform(-9500, 9500, n); k = frei(x, y, 5.0) & (r.random(n) < np.clip(0.25 + (x - 1500) / 2500.0, 0, 1)); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); s = r.uniform(0.7, 1.8, n)
-    oktaeder(g, x, y, z + s * 0.45, s, s * 0.7, (np.array([0.40, 0.41, 0.27])[None] * (0.8 + 0.4 * r.random(n))[:, None]).astype(np.float32))
-    n = 1500; x = r.uniform(1300, 9000, n); y = r.uniform(-8000, 8000, n); k = frei(x, y, 5.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y)
-    kisten(g, x, y, r.uniform(0.6, 2.4, n), r.uniform(0.5, 1.8, n), r.uniform(0, 3.14, n), z - 1, z + r.uniform(0.3, 1.4, n), (fels[None] * (0.88 + 0.2 * r.random(n))[:, None]).astype(np.float32))
+    n = 7000; x = r.uniform(1500, 10500, n); y = r.uniform(-9500, 9500, n); k = frei(x, y, 5.0) & (r.random(n) < np.clip(0.25 + (x - 1500) / 2500.0, 0, 1)); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); s = r.uniform(0.7, 1.8, n); w_ = weg_frei(x, y, s + 0.5)
+    oktaeder(g, x[w_], y[w_], (z + s * 0.45)[w_], s[w_], (s * 0.7)[w_], (np.array([0.40, 0.41, 0.27])[None] * (0.8 + 0.4 * r.random(n))[:, None]).astype(np.float32)[w_])
+    n = 1500; x = r.uniform(1300, 9000, n); y = r.uniform(-8000, 8000, n); k = frei(x, y, 5.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); w_ = weg_frei(x, y, 4.0)
+    A_ = [r.uniform(0.6, 2.4, n), r.uniform(0.5, 1.8, n), r.uniform(0, 3.14, n), z - 1, z + r.uniform(0.3, 1.4, n), (fels[None] * (0.88 + 0.2 * r.random(n))[:, None]).astype(np.float32)]; kisten(g, x[w_], y[w_], *[v[w_] for v in A_])
 
 def osthang(g, G, seed=88):
     """Hang unter der Ostmauer des Tempels: Felsbloecke, Gestruepp und Lesesteinmauern, damit die Flaeche nicht wie eine Sandboeschung wirkt (frei)."""
     r = np.random.default_rng(seed); Eo, Lo = kante(SO, NO); fels = np.array([0.72, 0.67, 0.57]); n = 3400; u = r.uniform(-60, Lo + 60, n); v = -r.uniform(3.0, 120.0, n); x, y = Eo.P(u, v); x, y = np.asarray(x), np.asarray(y)
     k = (dist_linie(x, y, np.asarray(WEGE[0], float)) > 6) & (dist_linie(x, y, np.asarray(WEGE[6], float)) > 6) & ~((u > G.xo - 56) & (u < G.xo + 13) & (v > -19)) & ~inpoly(x, y, STADT, 6.0)
-    x, y = x[k], y[k]; n = len(x); z = G.h(x, y); a = r.random(n); b = a < 0.62; s_ = r.uniform(0.7, 1.9, n)
+    x, y = x[k], y[k]; n = len(x); z = G.h(x, y); a = r.random(n); b = a < 0.62; s_ = r.uniform(0.7, 1.9, n); wf = weg_frei(x, y, 2.6); b &= wf
     kugeln(g, x[b], y[b], z[b] + s_[b] * 0.25, s_[b] * 0.75, s_[b] * 0.5, (np.array([0.36, 0.40, 0.25])[None] * (0.8 + 0.4 * r.random(int(b.sum())))[:, None]).astype(np.float32), seg=6, ringe=3)
-    b = ~b; m = int(b.sum()); kisten(g, x[b], y[b], r.uniform(0.3, 1.1, m), r.uniform(0.3, 0.8, m), r.uniform(0, 3.14, m), z[b] - 1.5, z[b] + r.uniform(0.15, 0.7, m), (fels[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32))
+    b = (a >= 0.62); m = int(b.sum()); w_ = wf[b]; A_ = [r.uniform(0.3, 1.1, m), r.uniform(0.3, 0.8, m), r.uniform(0, 3.14, m), z[b] - 1.5, z[b] + r.uniform(0.15, 0.7, m), (fels[None] * (0.85 + 0.2 * r.random(m))[:, None]).astype(np.float32)]
+    kisten(g, x[b][w_], y[b][w_], *[v[w_] for v in A_])
     m = 90; u = r.uniform(-40, Lo + 40, m); v = -r.uniform(14.0, 110.0, m); x, y = Eo.P(u, v); x, y = np.asarray(x), np.asarray(y); k = (dist_linie(x, y, np.asarray(WEGE[0], float)) > 14) & ~((u > G.xo - 60) & (u < G.xo + 16) & (v > -26))
     terrassen(g, G, r, x[k], y[k], stufe=4.0)
 
