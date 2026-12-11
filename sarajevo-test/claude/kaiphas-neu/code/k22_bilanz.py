@@ -42,13 +42,14 @@ from PIL import Image, ImageDraw
 
 A0, A1 = 1623.7, 1716.5      # k21 endet bei 1623,7 auf der Landkarte. TONSPUR: "(200 kilometers) across" 1622,9 | "a great deal" 1624,2 … "(what it actually) says" 1715,8 | "because suppose" 1717,0
 K_21_22 = (35.45, 32.45, 5.6)                              # Anschluss an k21: KEINE 3D-Kamera, sondern dessen Landkarte mit dem 200-km-Kreis (K21.Szene.land bei 1623,7)
-K_22_23 = (0.0, 0.0, 40.0, 1300.0, 82.0, 26.0, 36.0)       # Schluss: k23 beginnt genau hier, Sonne (255, 22)
-SONNE_A, SONNE_E = (150.0, 50.0), (255.0, 22.0)
+SONNE_A = (150.0, 50.0)                                    # Schluss: KEINE Stadtkamera mehr – k22 endet im Garten von heute (Garten.cam), k23 beginnt dort
 BLAU_T = KG.BLAU_T; GRUEN = (120, 210, 150); PLATTE = (10, 15, 25)
 T_ROM = (1657.3, 1669.5)       # Karte Jerusalem–Rom: "according to early tradition" 1657,6 … "made up himself" –1669,6
-T_APG = (1678.9, 1696.2)       # Karte Apg 1,8: "you will receive power" 1679,6 … "whole Roman Empire" –1695,8
-T_WELT = (1696.2, 1705.0)      # Weltkarte: "now put it next to today's map" 1696,1 … "to the ends of the earth" –1704,6
-T_BLENDE = (1710.4, 1711.4)    # Ueberblendung Grab -> Schlusstotale (zwischen zwei Saetzen)
+T_APG = 1678.9                 # ab hier Karten bis zum Garten: Apg 1,8 "you will receive power" 1679,6 … "whole Roman Empire" –1695,1
+T_ZOOM = (1696.0, 1703.2)      # "now put it next to today's map" 1696,1: stetig vom Mittelmeer auf die ganze Welt … "to the ends of the earth" 1703,4
+T_LESER = (1707.2, 1711.2)     # die Karte zoomt auf EINEN Punkt ("a reason to sit up and take notice" 1708,3)
+T_BLENDE = (1709.8, 1711.2)    # Ueberblendung Karte -> Garten von heute ("your reason to open a book" 1711,3)
+T_HIN = (1659.3, 1662.5)       # Lupe in Rom: "he ends up dying in Rome" 1659,5–1661,6
 ZITAT = [(1679.6, "“YOU WILL RECEIVE POWER"), (1680.7, "WHEN THE HOLY SPIRIT"), (1682.2, "COMES UPON YOU,"), (1683.4, "AND YOU WILL BE MY WITNESSES"), (1685.4, "IN JERUSALEM,"),
          (1686.4, "IN ALL JUDEA AND SAMARIA,"), (1688.6, "AND TO THE ENDS OF THE EARTH.”")]
 J = (35.23, 31.78); ROM = (12.5, 41.9)
@@ -122,25 +123,131 @@ def _petrus_saal(i, n):
     """Petrus spricht: die rechte Hand hebt und senkt sich (n Phasen)."""
     w = 2 * math.pi * i / n; return petrus(reach=((0.20, 0.24, 0.98), (0.40 + 0.05 * math.cos(w), -0.20, 1.28 + 0.07 * math.sin(w))), nod=-0.03)
 
+# ---------------------------------------------------------------------------------------------------- Lupen-Kulisse 1 als Klasse (auch k23)
+class Hof:
+    """Der Hof bei Nacht mit Petrus am Kohlenfeuer (Lupenbild). k22 (BEFORE) und k23 (DENIED) zeigen dieselbe Kulisse."""
+    NP = 8
+    def __init__(self, R):
+        self.R = R; self.m_hof = R.mesh(_hof()); self.m_ph = [R.mesh(_petrus_hof(i, self.NP)) for i in range(self.NP)]
+        gf = Geo(); gf.sphere((0, 0, 0), 1.0, (1.0, 0.62, 0.20), 7.0, 10, 8); self.m_fl = R.mesh(gf); rr = np.random.default_rng(5)
+        self.fl_o = [(rr.uniform(-0.3, 0.3), rr.uniform(-0.3, 0.3), rr.uniform(0, 6.28), rr.uniform(0.8, 1.2)) for _ in range(7)]
+    def bild(self, ta, u):
+        """u = 0..1: die Kamera rueckt in dieser Zeit ein wenig naeher."""
+        R = self.R; env, li = dict(R.env), list(R.lights); hm = dict(R.himmel) if hasattr(R, "himmel") else None; fx, fy = HF
+        ap = math.atan2(HM[1] - HP[1], HM[0] - HP[0]); m = self.m_ph[int((ta * 0.9) % 1.0 * self.NP) % self.NP]
+        lc = drei.Cam((5.25, 4.0, 1.12), 8.6 - 0.5 * u, 327.0 + 3.0 * u, 13.0, 30.0)
+        R.lights = [innen.oellicht((fx, fy, 0.75), ta, 1.0, 11.0, (1.0, 0.56, 0.24), nr=5)]; R.shadow(None)
+        R.env = dict(sunDir=(0.55, -0.45, 0.60), sunCol=(0.20, 0.24, 0.36), skyCol=(0.13, 0.16, 0.25), gndCol=(0.06, 0.06, 0.08), stars=1.0, fogCol=(0.03, 0.04, 0.08), zenith=(0.02, 0.03, 0.07))
+        R.begin(lc, fog=0.0, innen=True); R.draw(self.m_hof); R.draw(m, M=innen.place(HP[0], HP[1], 0.0, ap))
+        for (ox, oy, ph, s) in self.fl_o:
+            h = 0.5 + 0.5 * math.sin(ta * 7.0 * s + ph); R.draw(self.m_fl, M=innen.place(fx + ox, fy + oy, 0.40 + 0.16 * h) @ innen.sc(0.09 * s, 0.09 * s, 0.16 + 0.12 * h))
+        a = R.end(None, bloom=0.6, thr=0.95, vig=0.0); R.env, R.lights = env, li
+        if hm is not None: R.himmel = hm
+        h, w = a.shape[:2]; x0 = (w - h) // 2; return Image.fromarray(a[:, x0:x0 + h].copy())
+
+def _aussen(R, lc, netze, son, lichtfarbe, env, fog=0.0006, bloom=0.3):
+    """Kleine Aussenkulisse rendern: die Sonne als fernes Punktlicht mit Schatten (wie das Ufer in k23). netze = [Netz | (Netz, M)]. -> Bildfeld"""
+    env0, li = dict(R.env), list(R.lights); hm = dict(R.himmel) if hasattr(R, "himmel") else None
+    R.lights = [(son, 500.0, lichtfarbe)]; R.shadow(son, netze, dir=tuple(-c for c in son), fov=42.0, soft=0.03, far=140.0); R.env = env
+    R.begin(lc, fog=fog, innen=True)
+    for n in netze:
+        if isinstance(n[1], np.ndarray): R.draw(n[0], M=n[1])
+        else: R.draw(n)
+    a = R.end(None, bloom=bloom, thr=1.0, vig=0.0); R.env, R.lights = env0, li; R.shadow(None)
+    if hm is not None: R.himmel = hm
+    return a
+
+# ---------------------------------------------------------------------------------------------------- Kulisse 3: Rom, die Hinrichtung
+def _rom():
+    """Rom unter Nero, stilisiert und aus mittlerer Distanz: ein Kreuz KOPFUNTER auf dem Sand der Rennbahn, dahinter die Mittelmauer (spina) mit
+    dem Obelisken, Sitzstufen, der Huegel. QUELLENLAGE: Tod des Petrus in Rom = frueh bezeugt (1 Clem 5, um 96; Joh 21,18-19 deutet einen Tod
+    'mit ausgestreckten Haenden' an). KOPFUNTER = spaetere Ueberlieferung (Petrusakten 37-38, Ende 2. Jh.; Origenes bei Eusebius, Hist. eccl.
+    3,1). ORT = Annahme nach der Ueberlieferung: Zirkus des Nero am Vatikan (Tacitus, Ann. 15,44: Hinrichtungen in Neros Gaerten und Zirkus;
+    Gaius um 200 bei Eusebius 2,25: Grabmal 'am Vatikan'); der Obelisk stand dort auf der spina (Plinius, Nat. hist. 36,74). Form des Kreuzes,
+    Stricke statt Naegel, Wachen und Kulisse frei. Keine Wunden, kein Blut."""
+    g = Geo(); r = np.random.default_rng(7); sand = (0.66, 0.58, 0.44); stein = (0.82, 0.78, 0.70)
+    g.quads([[(-300, -400, 0), (300, -400, 0), (300, 400, 0), (-300, 400, 0)]], sand)
+    g.box((11.0, -150.0, 0.0), (15.0, 150.0, 1.5), stein); g.box((10.8, -150.0, 1.5), (15.2, 150.0, 1.72), tuple(c * 0.92 for c in stein))            # spina
+    g.revolve([(1.9, 1.72), (1.9, 3.4), (1.25, 3.4), (0.92, 24.0), (0.0, 25.6)], 4, (0.72, 0.52, 0.44), center=(13.0, -7.0, 0), smooth=False)         # Obelisk (roter Granit)
+    for y in (-34.0, -24.0, 9.0, 19.0, 32.0): innen.put(g, innen.saeule(4.2, 0.36), 13.0, y, 1.72)
+    for k in range(3): g.revolve([(1.0, 1.72), (0.75, 4.6), (0.0, 6.4)], 12, (0.86, 0.74, 0.48), center=(12.0 + 1.0 * k, 48.0 + 2.3 * (k % 2), 0), smooth=False)   # Wendemarken
+    for i in range(6): g.box((46.0 + 2.2 * i, -260.0, 0.0), (48.2 + 2.2 * i, 260.0, 1.4 + 0.8 * i), tuple(c * (0.90 - 0.012 * i) for c in stein))    # Sitzstufen gegenueber
+    g.box((59.2, -260.0, 0.0), (60.4, 260.0, 7.4), tuple(c * 0.74 for c in stein))
+    for (x, y, rx_, ry_, rz_, c) in ((230, 40, 150, 330, 46, (0.46, 0.50, 0.33)), (260, -260, 140, 240, 62, (0.42, 0.47, 0.32))):                     # der Huegel dahinter
+        innen.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 24, 12), innen.tr(x, y, 0.0) @ innen.sc(rx_, ry_, rz_))
+    for i in range(16):                                                                                                                           # Schirmpinien am Hang
+        x = r.uniform(120, 190); y = r.uniform(-260, 260); z = 22.0 + 0.24 * (x - 120) + r.uniform(-3, 3); h = r.uniform(11, 16)
+        innen.limb(g, (x, y, z - 4), (x, y, z + h), 0.7, 0.45, (0.36, 0.26, 0.20), 6); innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.20, 0.33, 0.20), 0.0, 10, 6), innen.tr(x, y, z + h) @ innen.sc(7.5, 7.5, 2.6))
+    holz = (0.30, 0.21, 0.14)
+    g.box((0.0, -0.10, 0.0), (0.20, 0.10, 3.15), holz); g.box((-0.09, -1.05, 1.02), (0.0, 1.05, 1.22), tuple(c * 1.1 for c in holz))                 # Pfahl, Querbalken unten
+    for k in range(3): innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c * 0.95 for c in sand), 0.0, 8, 5), innen.tr(0.1 + 0.3 * math.cos(2.1 * k), 0.3 * math.sin(2.1 * k), 0.0) @ innen.sc(0.34, 0.30, 0.16))
+    f = KG.geisselfigur(reach=((0.03, 0.74, 1.40), (0.03, -0.74, 1.40)), bart=(0.62, 0.60, 0.57), haar=(0.60, 0.58, 0.55))                           # alter Mann, Arme zur Seite
+    innen.add(g, f, innen.tr(-0.20, 0.0, 2.52) @ innen.rz(math.pi) @ innen.rx(math.pi))                                                             # kopfunter, Gesicht zur Kamera, Ruecken am Pfahl
+    for z in (2.38, 2.30): innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.54, 0.40), 0.0, 10, 6), innen.tr(-0.07, 0.0, z) @ innen.sc(0.20, 0.16, 0.035))   # Strick um die Knoechel
+    for (x, y, a) in ((-1.9, 3.3, -1.1), (0.6, -3.7, 1.75), (3.6, 4.4, -2.3)): innen.put(g, KG.soldat_figur(), x, y, 0.0, a)
+    return g
+
+# ---------------------------------------------------------------------------------------------------- Kulisse 4: ein Garten, heute
+class Garten:
+    """HEUTE, irgendwo: ein Garten am spaeten Nachmittag, eine Bank unter einem Baum, jemand liest in einer aufgeschlagenen Bibel (KG.lesende_figur,
+    heutige schlichte Kleidung). Frei gestaltet – kein bestimmter Ort, keine bestimmte Person. k22 endet hier, k23 beginnt hier (dieselbe
+    Kamerafahrt cam(ta) ueber die Szenengrenze 1716,5 hinweg; Licht und Aufstellung fest)."""
+    NICK = (0.47, 0.40, 0.32, 0.24, 0.16, 0.10, 0.06)
+    KEYS = [(1709.0, (0.2, 0.2, 1.3, 34.0, 291.0, 27.0, 30.0)), (1713.0, (0.1, 0.1, 1.1, 17.5, 296.0, 16.0, 30.0)), (1716.5, (0.05, 0.0, 1.02, 11.8, 300.0, 10.5, 30.0)),
+            (1720.5, (0.05, 0.0, 1.02, 8.9, 303.5, 8.0, 30.0)), (1725.5, (0.05, 0.0, 1.04, 7.4, 306.0, 7.0, 30.0))]
+    def __init__(self, R):
+        self.R = R; g = Geo(); r = np.random.default_rng(12); gras = np.array([0.36, 0.52, 0.26])
+        g.quads([[(-400, -400, 0), (400, -400, 0), (400, 400, 0), (-400, 400, 0)]], tuple(gras))
+        for i in range(70):                                                                               # Rasen: flache Flecken, leicht verschieden gruen
+            x, y = r.uniform(-26, 22), r.uniform(-24, 24); c = gras * r.uniform(0.86, 1.14); innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 10, 4), innen.tr(x, y, -0.02) @ innen.sc(r.uniform(1.2, 3.2), r.uniform(1.2, 3.2), 0.05))
+        holz = (0.52, 0.38, 0.26); dk = (0.20, 0.21, 0.23)
+        for k in range(4): innen.rbox(g, (-0.30 + 0.135 * k, -0.95, 0.415), (-0.185 + 0.135 * k, 0.95, 0.455), holz, 0.008)                      # Bank: Sitzlatten
+        for k in range(3): innen.rbox(g, (-0.395 - 0.03 * k, -0.95, 0.56 + 0.15 * k), (-0.36 - 0.03 * k, 0.95, 0.68 + 0.15 * k), holz, 0.008)    # Lehne
+        for y in (-0.82, 0.82):
+            innen.rbox(g, (-0.30, y - 0.03, 0.0), (-0.24, y + 0.03, 0.42), dk, 0.006); innen.rbox(g, (0.16, y - 0.03, 0.0), (0.22, y + 0.03, 0.42), dk, 0.006)
+            innen.limb(g, (-0.34, y, 0.40), (-0.47, y, 1.0), 0.028, 0.028, dk, 8); innen.rbox(g, (-0.32, y - 0.035, 0.60), (0.20, y + 0.035, 0.64), holz, 0.008)
+        tx, ty = -1.9, 1.5; rinde = (0.34, 0.26, 0.20)                                                    # der Baum: Stamm, drei Aeste, Krone aus Ballen
+        g.revolve([(0.46, -0.1), (0.34, 0.5), (0.29, 2.0), (0.26, 3.1)], 12, rinde, center=(tx, ty, 0), smooth=True)
+        for (dx, dy) in ((1.5, -0.8), (-1.3, 1.0), (0.2, 1.6)): innen.limb(g, (tx, ty, 2.9), (tx + dx, ty + dy, 4.3), 0.20, 0.11, rinde, 8)
+        for i in range(15):
+            a = r.uniform(0, 6.28); d = r.uniform(0.0, 2.5); z = r.uniform(4.2, 5.9) - 0.22 * d; c = np.array([0.25, 0.44, 0.21]) * r.uniform(0.85, 1.2)
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c), 0.0, 12, 8), innen.tr(tx + 0.4 + d * math.cos(a), ty - 0.3 + d * math.sin(a), z) @ innen.sc(r.uniform(1.5, 2.1), r.uniform(1.5, 2.1), r.uniform(1.0, 1.4)))
+        hecke = np.array([0.17, 0.32, 0.17])
+        for i, y in enumerate(np.arange(-30.0, 30.0, 2.0)): innen.rbox(g, (-10.2 - 0.12 * (i % 2), y, -0.1), (-8.9, y + 2.02, 1.75 + 0.07 * ((i * 7) % 3)), tuple(hecke * (0.92 + 0.05 * ((i * 5) % 4))), 0.25)
+        for i, x in enumerate(np.arange(-10.0, 24.0, 2.0)): innen.rbox(g, (x, 12.0, -0.1), (x + 2.02, 13.2 + 0.1 * (i % 2), 1.7 + 0.07 * ((i * 3) % 3)), tuple(hecke * (0.90 + 0.05 * ((i * 3) % 4))), 0.25)
+        for i in range(26):                                                                               # Beet vor der Hecke: Stauden und Blueten
+            y = r.uniform(-12, 11); x = -8.4 + r.uniform(0, 0.9); s_ = r.uniform(0.28, 0.5)
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.22, 0.40, 0.20), 0.0, 8, 5), innen.tr(x, y, s_ * 0.6) @ innen.sc(s_, s_, s_ * 0.8))
+            for k in range(3): innen.add(g, Geo().sphere((0, 0, 0), 1.0, ((0.92, 0.86, 0.50), (0.90, 0.90, 0.92), (0.80, 0.48, 0.62))[(i + k) % 3], 0.0, 6, 4), innen.tr(x + 0.2 + r.uniform(-0.1, 0.2), y + r.uniform(-0.3, 0.3), s_ * 1.25 + r.uniform(-0.1, 0.1)) @ innen.sc(0.07, 0.07, 0.06))
+        g.box((-24.0, -9.0, 0.0), (-15.0, 3.0, 5.6), (0.90, 0.88, 0.83))                                  # das Haus hinter der Hecke
+        g.tris([[(-14.6, -9.4, 5.6), (-14.6, 3.4, 5.6), (-14.6, -3.0, 8.6)]], (0.86, 0.84, 0.80)); g.quads([[(-14.5, -9.6, 5.5), (-24.5, -9.6, 5.5), (-24.5, -3.0, 8.75), (-14.5, -3.0, 8.75)], [(-24.5, 3.6, 5.5), (-14.5, 3.6, 5.5), (-14.5, -3.0, 8.75), (-24.5, -3.0, 8.75)]], (0.46, 0.30, 0.25))
+        for y in (-6.8, -1.6): g.box((-15.0, y, 2.9), (-14.94, y + 1.5, 4.5), (0.20, 0.26, 0.34)); g.box((-15.0, y - 0.08, 2.82), (-14.97, y + 1.58, 4.58), (0.97, 0.96, 0.93))
+        for (x, y, h) in ((-19.0, 16.0, 9.0), (-30.0, 9.0, 11.0), (-13.0, -22.0, 8.0), (8.0, 21.0, 9.5), (-28.0, -18.0, 12.0)):               # Baeume der Nachbarn
+            innen.limb(g, (x, y, 0), (x, y, h * 0.55), 0.4, 0.28, rinde, 8); innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(np.array([0.22, 0.38, 0.20]) * r.uniform(0.9, 1.15)), 0.0, 12, 8), innen.tr(x, y, h * 0.72) @ innen.sc(h * 0.36, h * 0.36, h * 0.34))
+        for (x, y) in ((1.3, -0.4), (2.4, -0.9), (3.5, -1.1), (4.7, -1.6)): innen.rbox(g, (x - 0.38, y - 0.30, 0.0), (x + 0.38, y + 0.30, 0.035), (0.66, 0.64, 0.60), 0.02)   # Trittplatten zur Bank
+        self.m = R.mesh(g); self.m_leser = [R.mesh(KG.lesende_figur(modern=True, sitz=0.455, nod=n, coat=(0.30, 0.40, 0.56), legs=(0.26, 0.29, 0.36), hair=(0.26, 0.19, 0.13))) for n in self.NICK]
+        self.env = dict(sunDir=(0.70, -0.56, 0.44), sunCol=(0.26, 0.22, 0.17), skyCol=(0.50, 0.56, 0.68), gndCol=(0.24, 0.30, 0.18), stars=0.0, fogCol=(0.86, 0.84, 0.80), zenith=(0.34, 0.52, 0.82))
+    def cam(self, ta): return KG.fahrt(self.KEYS, ta)
+    def bild(self, ta):
+        """Vollbild. Der Leser hebt 1721,4-1722,8 langsam den Kopf ("what would that mean for you") – in k22 noch gesenkt."""
+        k = int(np.clip((ta - 1721.4) / 1.4 * (len(self.NICK) - 1) + 0.5, 0, len(self.NICK) - 1))
+        return _aussen(self.R, self.cam(ta), [self.m, self.m_leser[k]], (63.0, -50.0, 38.0), (1.22, 0.98, 0.72), self.env, fog=0.0012, bloom=0.4)
+
 # ---------------------------------------------------------------------------------------------------- Weltkarte
+BR_M, BR_W = 58.0 * 1.03, 372.0                                    # Bildbreite in Laengengraden: Mittelmeer (Ende der Apg-Karte) / ganze Erde
 class Weltkarte:
-    """Weltkarte im Stil der Landkarte (dunkel, helle Kueste), abstandstreue Zylinderkarte. punkte(): blaue Punktefelder, SCHEMATISCH gewichtet."""
-    LON0, LAT0, BREITE = 12.0, 14.0, 356.0
+    """Weltkarte im Stil der Landkarte (dunkel, helle Kueste), ZOOMBAR: dieselbe Abbildung wie KG.Karte.bild, aber mit festem Breitenfaktor
+    C = cos 36,2 Grad (Mitte der Mittelmeerkarte) – am Anfang deckt sie sich mit der Mittelmeerkarte, am Ende ist die ganze Erde im Bild
+    (alle Kontinente; ohne Antarktis). Kuesten von heute (Natural Earth). Punkte: SCHEMATISCH nach Weltregionen gewichtet, keine Statistik."""
+    LON0 = 12.0; C = math.cos(math.radians(36.2))
     def __init__(self):
-        d = json.load(open(os.path.join(drei.ROOT, "data", "karte-welt.json"))); land = [np.array(r, float) for r in d["land"]]
-        W, H, QS = drei.W, drei.H, drei.QS; self.k = k = W * QS / self.BREITE
-        def P(A): return np.stack([(((A[:, 0] - self.LON0 + 180.0) % 360.0) - 180.0) * k + W * QS / 2, (self.LAT0 - A[:, 1]) * k + H * QS / 2], 1)
-        im = Image.new("RGB", (W * QS, H * QS), (9, 14, 25)); dr = ImageDraw.Draw(im); kueste = (104, 122, 152)
+        d = json.load(open(os.path.join(drei.ROOT, "data", "karte-welt.json"))); land = [np.array(r, float) for r in d["land"]]; self.ringe = []
         ms = 4; mk = Image.new("L", (360 * ms, 180 * ms), 0); dm = ImageDraw.Draw(mk)
         for A in land:
             if A[:, 1].max() < -60: continue                                                     # ohne Antarktis
-            rel = np.degrees(np.unwrap(np.radians(A[:, 0] - self.LON0))); rel -= 360.0 * round(float(rel.mean()) / 360.0)      # Ringe ueber den Kartenrand: beidseitig zeichnen
-            for ver in (-360.0, 0.0, 360.0):
-                Q = np.stack([(rel + ver) * k + W * QS / 2, (self.LAT0 - A[:, 1]) * k + H * QS / 2], 1)
-                if Q[:, 0].max() < 0 or Q[:, 0].min() > W * QS: continue
-                dr.polygon([tuple(q) for q in Q], fill=(34, 42, 58)); dr.line([tuple(q) for q in Q] + [tuple(Q[0])], fill=kueste, width=max(1, int(1.2 * QS)))
+            rel = np.degrees(np.unwrap(np.radians(A[:, 0] - self.LON0))); rel -= 360.0 * round(float(rel.mean()) / 360.0); self.ringe.append((rel + self.LON0, A[:, 1].copy()))
             if A[:, 0].max() - A[:, 0].min() < 300: dm.polygon([((a + 180) * ms, (90 - b) * ms) for a, b in A], fill=255)
-        self.im = im; M = np.asarray(mk) > 0
+        M = np.asarray(mk) > 0
         # Gewichte je Weltregion (grob, schematisch): Kasten (lon0, lon1, lat0, lat1, Gewicht)
         K = [(-128, -62, 24, 54, 1.0), (-118, -34, -42, 24, 1.5), (-10, 40, 36, 66, 1.5), (40, 140, 50, 66, 0.30), (-17, 48, -35, 9, 1.5), (30, 48, 3, 16, 1.0), (117, 127, 5, 19, 2.2),
              (112, 154, -40, -11, 0.30), (166, 179, -47, -34, 0.5), (125, 130, 34, 39, 1.2), (95, 141, -10, 5, 0.30), (68, 90, 8, 22, 0.14), (100, 122, 22, 40, 0.10), (24, 37, 22, 32, 0.12), (140, 151, -10, -2, 1.2)]
@@ -150,18 +257,31 @@ class Weltkarte:
         idx = r.choice(p.size, n, replace=False, p=p); lo = LO.ravel()[idx] + r.uniform(-0.12, 0.12, n); la = LA.ravel()[idx] + r.uniform(-0.12, 0.12, n)
         dl = np.radians(lo - J[0]); a_, b_ = np.radians(la), math.radians(J[1])
         dist = np.degrees(np.arccos(np.clip(np.sin(a_) * math.sin(b_) + np.cos(a_) * math.cos(b_) * np.cos(dl), -1, 1)))                 # Grossbogen ab Jerusalem (Grad)
-        self.dist = dist + r.uniform(0, 14, n); o = np.argsort(self.dist); self.dist = self.dist[o]; self.xy = np.array([self.px(a, b) for a, b in zip(lo[o], la[o])]); self.gr = r.uniform(0.8, 1.25, n)
-    def px(self, lon, lat):
-        W, H, QS = drei.W, drei.H, drei.QS; return (((((lon - self.LON0 + 180.0) % 360.0) - 180.0) * self.k + W * QS / 2) / QS, ((self.LAT0 - lat) * self.k + H * QS / 2) / QS)
-    def bild(self, reich):
-        """Karte mit allen Punkten, die naeher als `reich` Grad an Jerusalem liegen (frisch entzuendete heller)."""
-        QS = drei.QS; im = self.im.copy()
-        if reich > 0:
-            d = ImageDraw.Draw(im, "RGBA"); n = int(np.searchsorted(self.dist, reich))
-            for (x, y), di, g in zip(self.xy[:n], self.dist[:n], self.gr[:n]):
-                neu = float(np.clip(1.0 - (reich - di) / 22.0, 0, 1)); rr = (2.3 + 2.2 * neu) * g * QS; cx, cy = x * QS, y * QS
-                d.ellipse((cx - rr * 2.2, cy - rr * 2.2, cx + rr * 2.2, cy + rr * 2.2), fill=(70, 130, 255, 26)); d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(int(120 + 110 * neu), int(180 + 60 * neu), 255, 235))
-        return im
+        dist = dist + r.uniform(0, 14, n); o = np.argsort(dist); self.dist = dist[o]; self.lo = lo[o]; self.la = la[o]; self.gr = r.uniform(0.8, 1.25, n); self._c = (None, None)
+    def px(self, lon, lat, lon0, lat0, breite):
+        k = drei.W / (breite * self.C); return (((np.asarray(lon, float) - lon0 + 180.0) % 360.0) - 180.0) * self.C * k + drei.W / 2, (lat0 - np.asarray(lat, float)) * k + drei.H / 2
+    def bild(self, lon0, lat0, breite):
+        """Ausschnitt: Mitte (lon0, lat0), Bildbreite in Laengengraden (am Breitenkreis 36,2). -> (Bild RGB in Overlay-Aufloesung, px(lon, lat))"""
+        W, H, QS = drei.W, drei.H, drei.QS; key = (round(lon0, 4), round(lat0, 4), round(breite, 4))
+        if self._c[0] != key:
+            k = W * QS / (breite * self.C); im = Image.new("RGB", (W * QS, H * QS), (9, 14, 25)); dr = ImageDraw.Draw(im); Ps = []
+            for lo, la in self.ringe:
+                y = (lat0 - la) * k + H * QS / 2
+                if y.max() < 0 or y.min() > H * QS: continue
+                for ver in (-360.0, 0.0, 360.0):
+                    x = (lo + ver - lon0) * self.C * k + W * QS / 2
+                    if x.max() >= 0 and x.min() <= W * QS: Ps.append(list(zip(x.tolist(), y.tolist())))
+            for Q in Ps: dr.polygon(Q, fill=(34, 42, 58))
+            for Q in Ps: dr.line(Q + [Q[0]], fill=(104, 122, 152), width=max(1, int(round(1.5 * QS))))
+            self._c = (key, im)
+        return self._c[1], (lambda lon, lat: self.px(lon, lat, lon0, lat0, breite))
+
+def trap(u, a=0.2):
+    """0..1 mit sanftem Anlauf und Auslauf, dazwischen gleichmaessig."""
+    u = float(np.clip(u, 0, 1)); v = 1.0 / (1.0 - a)
+    if u < a: return 0.5 * v * u * u / a
+    if u > 1 - a: return 1.0 - 0.5 * v * (1 - u) ** 2 / a
+    return 0.5 * v * a + v * (u - a)
 
 def _haken(o, x, y, col, a, s=1.0):
     o.line([(x, y + 1 * s), (x + 7 * s, y + 9 * s), (x + 21 * s, y - 9 * s)], col, 3.6 * s, a)
@@ -180,42 +300,25 @@ class Szene:
             return R.lines(np.stack([x, y, z], 1), closed=True)
         self.l_k = kreis((self.kh[0], self.kh[1], self.kh[2] + 9.0), 34.0); self.l_p = kreis((self.pal[0] - 30, self.pal[1], self.pal[2] + 12.0), 60.0)
         self.l_g = kreis((gx, gy, self.gol[2]), 20.0); self.l_t = kreis((tx, ty, self.grab[2] + 4.5), 13.0); self.l_t2 = kreis((tx, ty, self.grab[2] + 4.5), 19.0)
-        g, t = self.grab, None
+        g = self.grab
         self.keys1 = [(1625.2, (-300.0, -60.0, 50.0, 2100.0, 274.0, 56.0, 36.0)), (1628.0, (-430.0, -60.0, 60.0, 1200.0, 274.0, 42.0, 36.0)), (1631.6, (-470.0, -50.0, 60.0, 1150.0, 271.0, 43.0, 36.0)),
                       (1636.2, (g[0] + 70.0, g[1] - 25.0, g[2] + 2.0, 330.0, 289.0, 32.0, 36.0)), (1641.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)),
                       (1646.2, (self.kh[0] + 20.0, self.kh[1] + 40.0, self.kh[2], 440.0, 297.0, 40.0, 36.0)), (1657.8, (self.kh[0] + 5.0, self.kh[1] + 30.0, self.kh[2], 350.0, 302.0, 42.0, 36.0))]
         self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (1674.6, (g[0] + 60.0, g[1] - 16.0, g[2] + 2.0, 300.0, 291.0, 33.0, 36.0)),
                       (1679.8, (-250.0, -60.0, 40.0, 2300.0, 290.0, 54.0, 36.0))]
-        self.keys3 = [(1704.9, (g[0] + 10.0, g[1] - 6.0, g[2] + 2.0, 250.0, 74.0, 29.0, 36.0)), (1711.5, (g[0] + 16.0, g[1] - 6.0, g[2] + 2.0, 300.0, 77.0, 28.0, 36.0))]
-        self.keys4 = [(1710.3, (-30.0, 4.0, 40.0, 1130.0, 80.6, 23.6, 36.0)), (1715.5, K_22_23), (1716.6, K_22_23)]
-        # Kulissen der beiden Rueckblick-Lupen
-        self.m_hof = R.mesh(_hof()); self.NP = 8; self.m_ph = [R.mesh(_petrus_hof(i, self.NP)) for i in range(self.NP)]
+        # Kulissen: die beiden Rueckblick-Lupen, Rom, der Garten
+        self.hof = Hof(R); self.NP = Hof.NP
         gs, self.sfl = _saal(); self.m_saal = R.mesh(gs); self.m_ps = [R.mesh(_petrus_saal(i, self.NP)) for i in range(self.NP)]
-        gf = Geo(); gf.sphere((0, 0, 0), 1.0, (1.0, 0.62, 0.20), 7.0, 10, 8); self.m_fl = R.mesh(gf); rr = np.random.default_rng(5)
-        self.fl_o = [(rr.uniform(-0.3, 0.3), rr.uniform(-0.3, 0.3), rr.uniform(0, 6.28), rr.uniform(0.8, 1.2)) for _ in range(7)]
-        self.karte = Wt.karte; self._kb = {}; self._k21 = types.SimpleNamespace(karte=Wt.karte, _karten={}, medaillon=lambda: None); self.welt = Weltkarte(); self._wb = (None, None)
+        self.m_rom = R.mesh(_rom()); self.garten = Garten(R)
+        self.karte = Wt.karte; self._kb = {}; self._k21 = types.SimpleNamespace(karte=Wt.karte, _karten={}, medaillon=lambda: None); self.welt = Wk = Weltkarte()
+        self.leser = (float(Wk.lo[int(np.argmin((Wk.lo - 9.0) ** 2 + (Wk.la - 49.0) ** 2))]), float(Wk.la[int(np.argmin((Wk.lo - 9.0) ** 2 + (Wk.la - 49.0) ** 2))]))   # EIN Punkt der Karte (beliebig gewaehlt)
 
     # ------------------------------------------------------------------------------------------------ Kamera, Licht
     def kamera(self, ta):
         if ta < 1663.0: return KG.fahrt(self.keys1, ta)
-        if ta < 1690.0: return KG.fahrt(self.keys2, ta)
-        return KG.fahrt(self.keys3, ta)
+        return KG.fahrt(self.keys2, ta)
 
-    def sonne(self, ta): return SONNE_A if ta < 1690.0 else SONNE_E
-
-    # ------------------------------------------------------------------------------------------------ die beiden Lupen
-    def lupe_hof(self, ta):
-        R = self.R; env, li = dict(R.env), list(R.lights); fx, fy = HF
-        ap = math.atan2(HM[1] - HP[1], HM[0] - HP[0]); m = self.m_ph[int((ta * 0.9) % 1.0 * self.NP) % self.NP]
-        lc = drei.Cam((5.25, 4.0, 1.12), 8.6 - 0.5 * ramp(ta, 1646.0, 1657.5), 327.0 + 3.0 * ramp(ta, 1646.0, 1657.5), 13.0, 30.0)
-        R.lights = [innen.oellicht((fx, fy, 0.75), ta, 1.0, 11.0, (1.0, 0.56, 0.24), nr=5)]; R.shadow(None)
-        R.env = dict(sunDir=(0.55, -0.45, 0.60), sunCol=(0.20, 0.24, 0.36), skyCol=(0.13, 0.16, 0.25), gndCol=(0.06, 0.06, 0.08), stars=1.0, fogCol=(0.03, 0.04, 0.08), zenith=(0.02, 0.03, 0.07))
-        R.begin(lc, fog=0.0, innen=True); R.draw(self.m_hof); R.draw(m, M=innen.place(HP[0], HP[1], 0.0, ap))
-        for (ox, oy, ph, s) in self.fl_o:
-            h = 0.5 + 0.5 * math.sin(ta * 7.0 * s + ph); R.draw(self.m_fl, M=innen.place(fx + ox, fy + oy, 0.40 + 0.16 * h) @ innen.sc(0.09 * s, 0.09 * s, 0.16 + 0.12 * h))
-        a = R.end(None, bloom=0.6, thr=0.95, vig=0.0); R.env, R.lights = env, li; h, w = a.shape[:2]; x0 = (w - h) // 2
-        return Image.fromarray(a[:, x0:x0 + h].copy())
-
+    # ------------------------------------------------------------------------------------------------ die Lupen
     def lupe_saal(self, ta):
         R = self.R; env, li = dict(R.env), list(R.lights); f1, f2 = self.sfl
         m = self.m_ps[int((ta * 0.75) % 1.0 * self.NP) % self.NP]; M = innen.place(SP[0], SP[1], 0.0, math.atan2(SK[1] - SP[1], SK[0] - SP[0]))
@@ -224,6 +327,12 @@ class Szene:
         R.env = dict(sunDir=(0.30, -0.75, 0.60), sunCol=(0.62, 0.58, 0.52), skyCol=(0.36, 0.36, 0.38), gndCol=(0.16, 0.14, 0.12), stars=0.0, fogCol=(0.62, 0.70, 0.82), zenith=(0.36, 0.52, 0.80))
         R.begin(lc, fog=0.0, innen=True); R.draw(self.m_saal); R.draw(m, M=M)
         a = R.end(None, bloom=0.35, thr=1.0, vig=0.0); R.env, R.lights = env, li; R.shadow(None); h, w = a.shape[:2]; x0 = (w - h) // 2
+        return Image.fromarray(a[:, x0:x0 + h].copy())
+
+    def lupe_rom(self, ta):
+        u = ramp(ta, *T_HIN); lc = drei.Cam((0.6, 0.4, 3.0), 19.5 - 1.5 * u, 76.0 + 2.5 * u, 2.5, 32.0)       # mittlere Distanz, Blick nach Osten auf die spina
+        env = dict(sunDir=(-0.50, -0.62, 0.60), sunCol=(0.28, 0.24, 0.20), skyCol=(0.52, 0.56, 0.66), gndCol=(0.34, 0.30, 0.24), stars=0.0, fogCol=(0.90, 0.84, 0.76), zenith=(0.40, 0.56, 0.82))
+        a = _aussen(self.R, lc, [self.m_rom], (-52.0, -64.0, 50.0), (1.0, 0.86, 0.68), env, fog=0.0011); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
     # ------------------------------------------------------------------------------------------------ Karten
@@ -240,24 +349,22 @@ class Szene:
         px = self._karte(o, lon, lat, br, ka); q = px(*J); o.dot(q, 5.5, BLAU_T, ka); o.text((q[0] + 16, q[1] + 6), "JERUSALEM", "Inter-Bold.otf", 26, TEXT, ka, "l", 3.0)
         if f < 1: K21.Szene.land(self._k21, o, K21.A1, ka * (1 - f))
 
-    def karte_rom(self, o, ta, ka):
-        """Fruehe Ueberlieferung: Petrus stirbt in Rom. Blau = die Juenger."""
+    def karte_rom(self, o, ta, ka, L):
+        """Fruehe Ueberlieferung: Petrus stirbt in Rom (Lupe: Kreuz kopfunter). Danach zwei kurze Saetze NACHEINANDER. Blau = die Juenger."""
         px = self._karte(o, 23.6, 36.9, 35.0 - 1.0 * ramp(ta, *T_ROM), ka)
         q = px(*J); o.dot(q, 6, BLAU_T, ka); o.text((q[0] + 16, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, TEXT, ka, "l", 2.5)
         P = KG.glatt([px(*p) for p in [J, (33.5, 32.4), (24.5, 34.3), (16.5, 36.6), (15.2, 38.6), ROM]])
-        KG.strich(o, P, ease(ramp(ta, 1658.0, 1660.4)), BLAU_T, 3.4, ka, luecke=7)
-        r_ = px(*ROM); a = ka * ramp(ta, 1660.2, 1660.7); o.dot(r_, 8, BLAU_T, a); o.text((r_[0] + 20, r_[1] - 26), "ROME", "Inter-Bold.otf", 40, TEXT, a, "l", 5.0)
-        o.text((r_[0] + 22, r_[1] + 24), "PETER  ·  executed, by early tradition", "Inter-Medium.otf", 20, BLAU_T, a, "l", 0.8)
-        o.text((r_[0] + 22, r_[1] + 52), "1 Clement 5 (c. AD 96)  ·  under Nero, c. AD 64–67", "Inter-Medium.otf", 17, TEXT_DIM, a, "l", 0.8)
-        o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9, "l", 1.5)
-        # "People die for what they believe to be true – hardly anyone for what he knows he made up"
-        a1 = ka * ramp(ta, 1662.7, 1663.2); a2 = ka * ramp(ta, 1666.0, 1666.5); x0, y0 = 96, 800
-        if a1 > 0:
-            o.plate((x0, y0, x0 + 800, y0 + 196), 0.9 * a1)
-            o.text((x0 + 34, y0 + 26), "DYING FOR SOMETHING …", "Inter-Bold.otf", 17, TEXT_DIM, a1, "l", 2.5, shadow=False)
-            o.text((x0 + 34, y0 + 64), "BELIEVED TO BE TRUE", "Inter-Bold.otf", 28, TEXT, a1, "l", 1.5, shadow=False); o.text((x0 + 766, y0 + 70), "many do", "Inter-Medium.otf", 22, TEXT_DIM, a1 * ramp(ta, 1664.0, 1664.4), "r", 0.8, shadow=False)
-            o.line([(x0 + 34, y0 + 116), (x0 + 766, y0 + 116)], (52, 66, 90), 1.5, a1)
-            o.text((x0 + 34, y0 + 134), "KNOWN TO BE MADE UP", "Inter-Bold.otf", 28, AMBER, a2, "l", 1.5, shadow=False); o.text((x0 + 766, y0 + 140), "hardly anyone", "Inter-Medium.otf", 22, AMBER, a2 * ramp(ta, 1667.0, 1667.4), "r", 0.8, shadow=False)
+        KG.strich(o, P, ease(ramp(ta, 1657.9, 1659.5)), BLAU_T, 3.4, ka, luecke=7)
+        r_ = px(*ROM); a = ka * ramp(ta, 1659.3, 1659.8); o.dot(r_, 8, BLAU_T, a); o.text((r_[0] + 20, r_[1] - 26), "ROME", "Inter-Bold.otf", 40, TEXT, a, "l", 5.0)
+        if L is not None:
+            KG.lupe(o, L, (1190, 400), 250, r_, 1.0, BLAU_T, "CRUCIFIED HEAD DOWN  ·  EARLY TRADITION", "1 Clement 5 (death in Rome)  ·  Acts of Peter 37  ·  Origen in Eusebius, Hist. eccl. 3.1", seite="u",
+                    ein=ka * ramp(ta, T_HIN[0], T_HIN[0] + 0.9) * (1 - ramp(ta, T_HIN[1] - 0.6, T_HIN[1])))
+        # "People die for all sorts of things they believe to be true" 1662,6 | "but hardly anyone dies for something he knows he made up himself" 1666,0
+        for (s_, col, a_) in (("MANY DIE FOR WHAT THEY BELIEVE TO BE TRUE", TEXT, pulse(ta, 1662.7, 1665.8, 0.4, 0.35)), ("HARDLY ANYONE DIES FOR WHAT HE MADE UP HIMSELF", AMBER, pulse(ta, 1666.0, 1669.5, 0.4, 0.5))):
+            a_ *= ka
+            if a_ > 0:
+                w = drei.font("Inter-Bold.otf", 42).getlength(s_) / drei.QS + 1.5 * (len(s_) - 1) + 90
+                o.plate((960 - w / 2, 944, 960 + w / 2, 1036), 0.9 * a_); o.text((960, 964), s_, "Inter-Bold.otf", 42, col, a_, "m", 1.5, shadow=False)
 
     def _zitat(self, o, ta, a):
         if a <= 0: return
@@ -266,11 +373,11 @@ class Szene:
             wd = f1.getlength(s) / QS
             if x + wd > bx1 - 30: x = bx0 + 34; y += 44
             aw = ramp(ta, tz, tz + 0.3); o.text((x, y), s, "Inter-Bold.otf", 30, BLAU_T if ta < tz + 1.2 else TEXT, a * (0.13 + 0.87 * aw), "l", 0.0, shadow=False); x += wd + 11
-        o.text((bx0 + 34, by1 - 36), "ACTS 1:8  ·  HIS LAST WORDS TO THESE MEN, AS THE BIBLE HANDS THEM DOWN", "Inter-Bold.otf", 16, TEXT_DIM, a, "l", 2.0, shadow=False)
+        o.text((bx0 + 34, by1 - 36), "ACTS 1:8", "Inter-Bold.otf", 16, TEXT_DIM, a, "l", 2.0, shadow=False)
 
     def karte_apg(self, o, ta, ka):
         """Der Satz waechst auf der Karte mit: Jerusalem – Judaea – Samarien – (Zoom) das Mittelmeer mit den Orten der ersten Gemeinden."""
-        u = ease(ramp(ta, 1688.4, 1691.6)); br = math.exp(math.log(5.4) + (math.log(58.0) - math.log(5.4)) * u) * (1.0 + 0.03 * ramp(ta, 1691.6, T_APG[1]))
+        u = ease(ramp(ta, 1688.4, 1691.6)); br = math.exp(math.log(5.4) + (math.log(58.0) - math.log(5.4)) * u) * (1.0 + 0.03 * ramp(ta, 1691.6, T_ZOOM[0]))
         lon = J[0] + (22.6 - J[0]) * u ** 1.5; lat = 31.55 + (36.2 - 31.55) * u ** 1.5; px = self._karte(o, lon, lat, br, ka); k = 1.0 - ramp(u, 0.25, 0.7)
         q = px(*J); grad = abs(px(J[0], J[1] + 1.0)[1] - q[1])                                        # Bildpunkte je Breitengrad
         def ring(lo, la, km, col, a, w=2.6):
@@ -289,27 +396,55 @@ class Szene:
         am = ka * ramp(ta, 1691.2, 1691.8)
         if am > 0:
             r_ = px(*ROM); o.text((r_[0] - 16, r_[1] - 34), "ROME", "Inter-Bold.otf", 24, TEXT, am, "r", 3.0)
-            KG.tafel(o, "A FEW THOUSAND", "believers in the whole Roman Empire  ·  estimate", am * (1 - ramp(ta, T_APG[1] - 0.5, T_APG[1])), farbe=BLAU_T)
-            o.text((1824, 1040), "PLACES NAMED IN ACTS AND THE LETTERS  ·  SCHEMATIC  ·  TODAY'S COASTLINES", "Inter-Medium.otf", 15, TEXT_DIM, am * ka * 0.9, "r", 1.2)
+            c = px(19.0, 34.6); o.text((c[0], c[1]), "R O M A N   E M P I R E", "Inter-Bold.otf", 30, TEXT_DIM, ka * ramp(ta, 1693.3, 1693.8), "m", 5.0)
+            KG.tafel(o, "A FEW THOUSAND", "estimate  ·  places named in Acts and the letters", am, farbe=BLAU_T)
         self._zitat(o, ta, ka * ramp(ta, 1679.3, 1679.8) * (1 - ramp(ta, 1690.2, 1690.9)))
 
+    def welt_ansicht(self, ta):
+        """(lon, lat, Breite) der Weltkarte: STETIG vom Mittelmeer auf die ganze Erde (T_ZOOM), spaeter auf den EINEN Punkt (T_LESER)."""
+        u = trap((ta - T_ZOOM[0]) / (T_ZOOM[1] - T_ZOOM[0])); w = ease(ramp(u, 0.15, 1.0))
+        br = math.exp(math.log(BR_M) + (math.log(BR_W) - math.log(BR_M)) * u); lon = 22.6 + (12.0 - 22.6) * w; lat = 36.2 + (12.0 - 36.2) * w
+        v = ease(ramp(ta, *T_LESER))
+        if v > 0:
+            b2 = math.exp(math.log(BR_W) + (math.log(20.0) - math.log(BR_W)) * v); q = (BR_W - b2) / (BR_W - 20.0); lon += (self.leser[0] - lon) * q; lat += (self.leser[1] - lat) * q; br = b2
+        return lon, lat, br, u
+
     def karte_welt(self, o, ta, ka):
-        """Die Karte von heute: Jerusalem, Judaea – und dann die blauen Felder bis an die Enden der Erde. Zaehler 2,3 Mrd."""
-        Wk = self.welt; u = ease(ramp(ta, 1700.5, 1703.6)); reich = round(182.0 * u, 1)
-        if self._wb[0] != reich: self._wb = (reich, Wk.bild(reich))
-        im = self._wb[1].convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        q = Wk.px(*J); aj = ka * ramp(ta, 1698.2, 1698.6); o.dot(q, 13, BLAU_T, aj * 0.25); o.dot(q, 5, TEXT, aj)
-        o.text((q[0] + 16, q[1] - 34), "JERUSALEM", "Inter-Bold.otf", 22, TEXT, aj, "l", 2.0)
-        a1 = ka * ramp(ta, 1699.3, 1699.7); o.text((q[0] + 16, q[1] - 6), "JUDEA", "Inter-Bold.otf", 18, BLAU_T, a1, "l", 3.0)
-        aw = ka * pulse(ta, 1703.3, 1704.9, 0.3, 0.7); r = 30 + 1500 * ease(ramp(ta, 1703.3, 1704.9)); n = 96
-        if aw > 0: o.line([(q[0] + r * math.cos(2 * math.pi * i / n), q[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)], BLAU_T, 3.0, aw * 0.8)
-        o.text((96, 930), "TODAY", "Inter-Bold.otf", 44, TEXT, ka * ramp(ta, 1697.0, 1697.5), "l", 8.0)
-        az = ka * ramp(ta, 1700.9, 1701.3)
+        """"Now put it next to today's map": dieselbe Karte faehrt stetig zurueck, bis die ganze Erde im Bild ist; ab "2.3 billion" breiten sich
+        die blauen Punkte von Jerusalem bis an die Enden der Erde aus. Dann: das Grab bleibt offen – und die Karte zoomt auf EINEN Punkt."""
+        Wk = self.welt; QS = drei.QS; lon, lat, br, u = self.welt_ansicht(ta); im, px = Wk.bild(lon, lat, br)
+        im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
+        fa = 1.0 - ramp(ta, T_ZOOM[0], T_ZOOM[0] + 1.4)
+        if fa > 0: self._karte(o, lon, lat, br * Wk.C / math.cos(math.radians(lat)), ka * fa)             # die feinere Mittelmeerkarte blendet aus (gleiche Abbildung)
+        lay = o._layer(); d = ImageDraw.Draw(lay); gz = 1.0 - 0.55 * u
+        for (a, b) in ORTE[1:]:
+            x, y = px(a, b); x *= QS; y *= QS; r2 = 14 * gz * QS; r1 = 6.5 * gz * QS
+            d.ellipse((x - r2, y - r2, x + r2, y + r2), fill=(*BLAU_T, int(56 * ka))); d.ellipse((x - r1, y - r1, x + r1, y + r1), fill=(*BLAU_T, int(255 * ka)))
+        reich = 205.0 * ease(ramp(ta, 1700.4, 1704.4)); n = int(np.searchsorted(Wk.dist, reich))
+        if n > 0:
+            X, Y = px(Wk.lo[:n], Wk.la[:n]); zl = 1.0 + 1.3 * ease(ramp(ta, *T_LESER))
+            for x, y, di, g in zip(X * QS, Y * QS, Wk.dist[:n], Wk.gr[:n]):
+                if not (-20 < x < drei.W * QS + 20 and -20 < y < drei.H * QS + 20): continue
+                neu = float(np.clip(1.0 - (reich - di) / 26.0, 0, 1)); rr = (2.4 + 2.2 * neu) * g * QS * zl
+                d.ellipse((x - rr * 2.2, y - rr * 2.2, x + rr * 2.2, y + rr * 2.2), fill=(70, 130, 255, int(30 * ka))); d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(int(120 + 110 * neu), int(180 + 60 * neu), 255, int(235 * ka)))
+        o.im.alpha_composite(lay)
+        q = px(*J); aj = ka * ramp(ta, 1698.2, 1698.6) * (1 - ramp(ta, 1700.6, 1701.2)); ag = ka * pulse(ta, 1705.3, 1707.3, 0.4, 0.5)
+        o.dot(q, 13, BLAU_T, max(aj, ag) * 0.25); o.dot(q, 5, TEXT, max(ka * ramp(ta, 1698.2, 1698.6) * (1 - ramp(ta, 1707.3, 1708.0)), 0))
+        o.text((q[0] + 18, q[1] - 40), "JERUSALEM", "Inter-Bold.otf", 26, TEXT, aj, "l", 2.0); o.text((q[0] + 18, q[1] - 6), "JUDEA", "Inter-Bold.otf", 22, BLAU_T, aj * ramp(ta, 1699.3, 1699.7), "l", 3.0)
+        if ag > 0:                                                                                          # "that doesn't prove what happened in that tomb" 1705,3
+            p = 0.5 + 0.5 * math.sin((ta - 1705.3) * 2.4); n_ = 48; rr = 17 + 5 * p
+            o.line([(q[0] + rr * math.cos(2 * math.pi * i / n_), q[1] + rr * math.sin(2 * math.pi * i / n_)) for i in range(n_ + 1)], TEXT, 3.0, ag)
+            o.plate((q[0] + 34, q[1] - 30, q[0] + 356, q[1] + 30), 0.9 * ag); o.text((q[0] + 52, q[1] - 17), "THE TOMB  ·  STILL OPEN", "Inter-Bold.otf", 24, TEXT, ag, "l", 1.5, shadow=False)
+        v = ramp(ta, T_LESER[0], T_LESER[0] + 1.0)
+        if v > 0:                                                                                           # der EINE Punkt
+            c = px(*self.leser); rr = 16 + 30 * ease(ramp(ta, *T_LESER)); n_ = 48
+            o.line([(float(c[0]) + rr * math.cos(2 * math.pi * i / n_), float(c[1]) + rr * math.sin(2 * math.pi * i / n_)) for i in range(n_ + 1)], TEXT, 3.0, ka * v)
+        KG.tafel(o, "TODAY", None, ka * pulse(ta, 1696.5, 1700.6, 0.4, 0.3), farbe=TEXT)
+        az = ka * ramp(ta, 1700.9, 1701.3) * (1 - ramp(ta, 1706.8, 1707.4))
         if az > 0:
-            v = 2.3e9 * ease(ramp(ta, 1700.9, 1702.7)); s = "≈ 2.3 BILLION" if v >= 2.295e9 else ("%.1f BILLION" % (v / 1e9) if v >= 1e9 else "%d MILLION" % (int(v / 1e7) * 10))
-            o.plate((640, 866, 1280, 1016), 0.88 * az); o.text((960, 884), s, "Inter-Bold.otf", 62, BLAU_T, az, "m", 2.0, shadow=False)
-            o.text((960, 970), "Christians today  ·  estimate: Pew Research Center", "Inter-Medium.otf", 20, TEXT, az, "m", 0.8, shadow=False)
-        o.text((1824, 1040), "DOT FIELDS SCHEMATIC, NOT A STATISTIC  ·  TODAY'S COASTLINES", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9, "r", 1.2)
+            w = 2.3e9 * ease(ramp(ta, 1700.9, 1702.7)); s = "≈ 2.3 BILLION" if w >= 2.295e9 else ("%.1f BILLION" % (w / 1e9) if w >= 1e9 else "%d MILLION" % (int(w / 1e7) * 10))
+            KG.tafel(o, s, "Christians today  ·  estimate: Pew Research Center", az, farbe=BLAU_T, breite=600, gross=52)
+        o.text((1824, 1040), "DOTS SCHEMATIC, NOT A STATISTIC  ·  TODAY'S COASTLINES", "Inter-Medium.otf", 15, TEXT_DIM, ka * 0.9 * (1 - ramp(ta, 1706.8, 1707.4)), "r", 1.2)
 
     # ------------------------------------------------------------------------------------------------ Bilanz-Tafel
     def bilanz(self, o, ta):
@@ -319,10 +454,10 @@ class Szene:
              (1628.6, "THE GOVERNOR", "Pontius Pilate  ·  Tacitus  ·  Josephus  ·  Caesarea inscription", RED, "DOCUMENTED"),
              (1629.9, "THE CROSS", "Tacitus, Ann. 15.44  ·  Josephus, Ant. 18.63–64  ·  gospels", BLAU_T, "DOCUMENTED"),
              (1634.4, "THE TOMB", "what happened in it  ·  reported by the gospels only", TEXT, "OPEN")]
-        x0, y0, x1 = 1216, 150, 1852; n = sum(1 for z in Z if ta >= z[0] - 0.05); h5 = ramp(ta, 1636.5, 1637.0)
-        hh = 64 + 92 * sum(ease(ramp(ta, z[0] - 0.05, z[0] + 0.3)) for z in Z) + 52 * ease(h5)
-        o.plate((x0, y0, x1, y0 + hh + 14), 0.88 * a); o.text((x0 + 30, y0 + 22), "THAT NIGHT  ·  WHAT THE SOURCES CONFIRM", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 2.5, shadow=False)
-        y = y0 + 66
+        x0, y0, x1 = 1216, 150, 1852; h5 = ramp(ta, 1636.5, 1637.0)
+        hh = 22 + 92 * sum(ease(ramp(ta, z[0] - 0.05, z[0] + 0.3)) for z in Z) + 52 * ease(h5)
+        if hh < 40: return
+        o.plate((x0, y0, x1, y0 + hh + 14), 0.88 * a); y = y0 + 26                                        # (Kopfzeile entfaellt – Rueckmeldung 5)
         for (tz, titel, unter, col, status) in Z:
             az = a * ramp(ta, tz, tz + 0.3)
             if az <= 0: break
@@ -336,63 +471,52 @@ class Szene:
             o.text((x0 + 322, y - 6), "·  CANNOT BE DISPROVEN", "Inter-Bold.otf", 19, TEXT, a * ramp(ta, 1639.7, 1640.1), "l", 2.0, shadow=False)
 
     # ------------------------------------------------------------------------------------------------ Stadtbild
-    def stadtbild(self, ta, t, cam, mit_karten=True):
+    def stadtbild(self, ta, t, cam):
         R = self.R; Wt = self.W
-        kr = ramp(ta, T_ROM[0], T_ROM[0] + 0.7) * (1 - ramp(ta, T_ROM[1], T_ROM[1] + 0.8)); kp = ramp(ta, T_APG[0], T_APG[0] + 0.8) * (1 - ramp(ta, T_APG[1], T_APG[1] + 1.1))
-        kw = ramp(ta, T_WELT[0], T_WELT[0] + 1.1) * (1 - ramp(ta, T_WELT[1], T_WELT[1] + 0.8))
-        km = 1 - ramp(ta, 1625.5, 1626.7)
-        if not mit_karten: kr = kp = kw = km = 0.0
-        voll = max(kr, kp, kw, km) >= 0.999 or (T_APG[1] <= ta <= T_WELT[0] + 1.1)                       # zwischen den beiden Karten ist die Welt nie zu sehen
-        aL1 = ramp(ta, 1646.3, 1647.2) * (1 - ramp(ta, 1656.7, 1657.4)); aL2 = ramp(ta, 1652.2, 1653.1) * (1 - ramp(ta, 1656.7, 1657.4)); L1 = L2 = None
-        if aL1 > 0 and not voll: L1 = self.lupe_hof(ta)
+        kr = ramp(ta, T_ROM[0], T_ROM[0] + 0.7) * (1 - ramp(ta, T_ROM[1], T_ROM[1] + 0.8)); kp = ramp(ta, T_APG, T_APG + 0.8); km = 1 - ramp(ta, 1625.5, 1626.7)
+        voll = max(kr, kp, km) >= 0.999
+        aL1 = ramp(ta, 1646.3, 1647.2) * (1 - ramp(ta, 1656.7, 1657.4)); aL2 = ramp(ta, 1652.2, 1653.1) * (1 - ramp(ta, 1656.7, 1657.4)); L1 = L2 = L3 = None
+        if aL1 > 0 and not voll: L1 = self.hof.bild(ta, ramp(ta, 1646.0, 1657.5))
         if aL2 > 0 and not voll: L2 = self.lupe_saal(ta)
+        if kr > 0 and T_HIN[0] <= ta <= T_HIN[1]: L3 = self.lupe_rom(ta)
         if not voll:
-            hell = Wt.bild(cam, t, sonne=self.sonne(ta), himmel_=True); hell(1.0)
+            hell = Wt.bild(cam, t, sonne=SONNE_A, himmel_=True); hell(1.0)
             def kreis(ln, col, a, w=3.0):
                 if a > 0.004: R.line(ln, col, w, a, emis=2.2, depth="vorn", vor=0.01)
             ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5)
             kreis(self.l_k, AMBER, max(ab * ramp(ta, 1627.0, 1627.4), pulse(ta, 1645.2, 1657.4, 0.5, 0.5)))
             kreis(self.l_p, RED, ab * ramp(ta, 1628.6, 1629.0)); kreis(self.l_g, BLAU_T, max(ab * ramp(ta, 1629.9, 1630.3), 0.6 * pulse(ta, 1669.6, 1678.6, 0.4, 0.5)))
-            at = max(pulse(ta, 1632.2, 1643.0, 0.5, 0.6), pulse(ta, 1669.6, 1679.2, 0.3, 0.6), pulse(ta, 1704.9, 1711.6, 0.2, 0.4)); p = 0.5 + 0.5 * math.sin((ta - 1632.0) * 2.4)
+            at = max(pulse(ta, 1632.2, 1643.0, 0.5, 0.6), pulse(ta, 1669.6, 1679.2, 0.3, 0.6)); p = 0.5 + 0.5 * math.sin((ta - 1632.0) * 2.4)
             kreis(self.l_t, TEXT, at * (0.75 + 0.25 * p), 3.6); kreis(self.l_t2, TEXT, at * 0.45 * (1 - p), 2.2)
             Wt.schluss(cam, t, 0.42)
         else: R.begin(cam, fog=0.00016)
         o = Overlay(cam); ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5); nah = ramp(ta, 1631.0, 1631.7)
         if not voll:
-            KG.tafel(o, "DOCUMENTED", "by Roman and Jewish sources outside the Bible", pulse(ta, 1626.2, 1631.6, 0.4, 0.4), farbe=GRUEN)
-            KG.schild(o, (self.kh[0], self.kh[1], self.kh[2] + 12), "CAIAPHAS", ab * ramp(ta, 1627.0, 1627.4) * (1 - nah), dx=70, dy=70, size=26, fill=AMBER, sub="house of the high priest  ·  site assumed")
-            KG.schild(o, (self.pal[0] - 30, self.pal[1], self.pal[2] + 14), "PILATE", ab * ramp(ta, 1628.6, 1629.0) * (1 - nah), dx=80, dy=60, size=26, fill=RED, sub="the governor's residence")
-            KG.schild(o, self.gol, "THE CROSS", ab * ramp(ta, 1629.9, 1630.3), dx=20, dy=110, size=26, fill=BLAU_T, sub="Golgotha  ·  outside the wall")
+            KG.schild(o, (self.kh[0], self.kh[1], self.kh[2] + 12), "CAIAPHAS", ab * ramp(ta, 1627.0, 1627.4) * (1 - nah), dx=70, dy=70, size=26, fill=AMBER, sub="site assumed")
+            KG.schild(o, (self.pal[0] - 30, self.pal[1], self.pal[2] + 14), "PILATE", ab * ramp(ta, 1628.6, 1629.0) * (1 - nah), dx=80, dy=60, size=26, fill=RED)
+            KG.schild(o, self.gol, "THE CROSS", ab * ramp(ta, 1629.9, 1630.3), dx=20, dy=110, size=26, fill=BLAU_T)
             gt = (self.grab[0], self.grab[1], self.grab[2] + 5.0)
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1634.4, 1641.6, 0.4, 0.4), dx=90, dy=-80, size=30, fill=TEXT, sub="the one open point")
+            KG.schild(o, gt, "THE TOMB", pulse(ta, 1634.4, 1641.6, 0.4, 0.4), dx=90, dy=-80, size=30, fill=TEXT)
             self.bilanz(o, ta)
-            # Petrus: zwei Rueckblicke
-            KG.tafel(o, "PETER", "the same man, before and after", pulse(ta, 1645.0, 1657.2, 0.4, 0.4), farbe=BLAU_T)
-            if L1 is not None:
-                KG.lupe(o, L1, (500, 430), 262, cam.px((self.kh[0], self.kh[1], self.kh[2] + 2))[:2], 1.0, BLAU_T, "BEFORE THAT SUNDAY", "Thursday night  ·  the courtyard", seite="u", ein=aL1)
-                o.plate((300, 832, 700, 908), 0.85 * aL1 * ramp(ta, 1648.6, 1649.0)); o.text((500, 846), "“I DO NOT KNOW THIS MAN.”", "Inter-Bold.otf", 22, TEXT, aL1 * ramp(ta, 1648.6, 1649.0), "m", 1.5, shadow=False); o.text((500, 878), "Mark 14:71", "Inter-Medium.otf", 16, TEXT_DIM, aL1 * ramp(ta, 1648.6, 1649.0), "m", 1.0, shadow=False)
-            if L2 is not None:
-                KG.lupe(o, L2, (1420, 430), 262, cam.px((self.ks[0], self.ks[1], self.ks[2] + 2))[:2], 1.0, BLAU_T, "AFTER IT", "weeks later  ·  before the high priest", seite="u", ein=aL2)
-                o.plate((1210, 832, 1630, 908), 0.85 * aL2 * ramp(ta, 1655.5, 1655.9)); o.text((1420, 846), "“WE CANNOT STOP SPEAKING.”", "Inter-Bold.otf", 22, TEXT, aL2 * ramp(ta, 1655.5, 1655.9), "m", 1.5, shadow=False); o.text((1420, 878), "Acts 4:20", "Inter-Medium.otf", 16, TEXT_DIM, aL2 * ramp(ta, 1655.5, 1655.9), "m", 1.0, shadow=False)
+            # Petrus: zwei Rueckblicke – nur BEFORE / AFTER und je das Zitat mit Stelle (Rueckmeldung 5)
+            for (L, aL, mx, anker, titel, zitat, stelle, tz) in ((L1, aL1, 500, self.kh, "BEFORE", "“I DO NOT KNOW THIS MAN.”", "Mark 14:71", 1648.6), (L2, aL2, 1420, self.ks, "AFTER", "“WE CANNOT STOP SPEAKING.”", "Acts 4:20", 1655.3)):
+                if L is None: continue
+                KG.lupe(o, L, (mx, 420), 262, cam.px((anker[0], anker[1], anker[2] + 2))[:2], 1.0, BLAU_T, titel, None, seite="u", ein=aL); az = aL * ramp(ta, tz, tz + 0.4)
+                o.plate((mx - 240, 770, mx + 240, 862), 0.88 * az); o.text((mx, 784), zitat, "Inter-Bold.otf", 27, TEXT, az, "m", 1.5, shadow=False); o.text((mx, 826), stelle, "Inter-Medium.otf", 20, TEXT_DIM, az, "m", 1.0, shadow=False)
             # die Erklaerung der Bibel – als Glaubensaussage gekennzeichnet
-            ae = pulse(ta, 1671.0, 1678.6, 0.4, 0.5)
-            KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "“he was raised … he appeared to Cephas”  ·  1 Corinthians 15:4–5  ·  Luke 24:34", ae, farbe=BLAU_T)
+            KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "1 Corinthians 15:4–5  ·  Luke 24:34", pulse(ta, 1671.0, 1678.6, 0.4, 0.5), farbe=BLAU_T)
             KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1677.6, 0.4, 0.5), dx=90, dy=-80, size=28, fill=TEXT, sub="belief  ·  not a finding")
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1705.5, 1710.3, 0.4, 0.4), dx=90, dy=-80, size=28, fill=TEXT, sub="still open  ·  no proof either way")
         if km > 0: self.karte_anfang(o, ta, km)
-        if kr > 0: self.karte_rom(o, ta, kr)
-        if kp > 0 and kw < 0.999: self.karte_apg(o, ta, kp if not voll or kw <= 0 else 1.0)
-        if kw > 0: self.karte_welt(o, ta, kw)
+        if kr > 0: self.karte_rom(o, ta, kr, L3)
+        if kp > 0: (self.karte_apg if ta < T_ZOOM[0] else self.karte_welt)(o, ta, kp)
         return o
 
     def frame(self, t):
-        R = self.R; ta = A0 + t; b = ease(ramp(ta, *T_BLENDE)); A = None                              # keine Auf-/Abblende: k21 endet auf K_21_22, k23 beginnt auf K_22_23
+        R = self.R; ta = A0 + t; b = ease(ramp(ta, *T_BLENDE)); A = None       # keine Auf-/Abblende: k21 endet auf K_21_22; k23 beginnt im Garten (Garten.cam)
         if b < 1.0:
             o = self.stadtbild(ta, t, self.kamera(ta)); A = R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
             if b <= 0: return A
-            A = A.copy()
-        cam = KG.fahrt(self.keys4, ta); hell = self.W.bild(cam, t, sonne=SONNE_E, himmel_=True); self.W.schluss(cam, t, 0.42)
-        B = R.end(None, bloom=0.5, thr=1.0, vig=0.35)
+        B = self.garten.bild(ta)
         if A is None: return B
         return (A.astype(np.float32) * (1 - b) + B.astype(np.float32) * b + 0.5).astype(np.uint8)
 

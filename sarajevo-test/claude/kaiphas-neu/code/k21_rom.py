@@ -68,7 +68,7 @@ K_20_21 = (0, 0, 40, 2600, 270, 38, 36)                 # Anfang (= Ende von k20
 K_21_22 = (35.45, 32.45, 5.6)                           # Ende: KEINE 3D-Kamera, sondern die Landkarte Karte.bild(lon, lat, breite) mit dem Kreis
 ROT = (1.0, 0.30, 0.24); BLAU_T = KG.BLAU_T; J = (35.23, 31.78); ROM = (12.5, 41.9)
 T_NEU, T_FALL = 1562.0, 1585.9                          # ab T_NEU (unter der Karte) eigenes Tempelnetz; bei T_FALL faellt sein Schatten weg
-T_E0, T_E1 = 1615.5, 1620.6                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
+T_E0, T_E1 = 1615.2, 1620.8                             # in dieser Zeit ist unter der Landkarte das Modell mit dem Einzug zu sehen
 B_IN, B_OUT = 0.030, 0.060                              # Bildbreite der Karte (Grad), bei der sie in das Modell uebergeht / aus ihm zurueckkommt
 DOM = (35.2354, 31.7780)                                # Ursprung des Stadtmodells (Felsendom)
 def lonlat(x, y):
@@ -78,9 +78,9 @@ def lonlat(x, y):
 def _ansicht(ta, Z):
     """Ausschnitt der Landkarte (lon, lat, breite): 1613,5–1616,0 vom Mittelmeer auf den Punkt Z am Oelberg, ab 1619,8 hinaus auf K_21_22."""
     if ta < 1618.0:
-        u = ease(ramp(ta, 1613.5, 1616.0)); b = math.exp(math.log(58.0) + (math.log(B_IN) - math.log(58.0)) * u); f = b / 58.0 * (1.0 - u); C = (21.0, 35.0)
+        u = ease(ramp(ta, 1613.5, 1615.7)); b = math.exp(math.log(58.0) + (math.log(B_IN) - math.log(58.0)) * u); f = b / 58.0 * (1.0 - u); C = (21.0, 35.0)
     else:
-        u = ease(ramp(ta, 1619.8, 1621.6)); b = math.exp(math.log(B_OUT) + (math.log(K_21_22[2]) - math.log(B_OUT)) * u); f = b / K_21_22[2] * u ** 0.7; C = K_21_22
+        u = ease(ramp(ta, 1620.1, 1621.7)); b = math.exp(math.log(B_OUT) + (math.log(K_21_22[2]) - math.log(B_OUT)) * u); f = b / K_21_22[2] * u ** 0.7; C = K_21_22
         if u >= 1.0: return K_21_22
     return (Z[0] + (C[0] - Z[0]) * f, Z[1] + (C[1] - Z[1]) * f, b)
 
@@ -156,18 +156,16 @@ class Szene:
         r = np.random.default_rng(5); self.f_ph = r.random(self.nf); self.f_uv = np.stack([r.uniform(-18, 42, self.nf), r.uniform(-30, 30, self.nf)], 1); self.f_h = r.uniform(0.25, 1.0, self.nf); self.f_g = r.uniform(0.7, 1.3, self.nf)
         r = np.random.default_rng(6); self.q_ph = r.random(Wt.nr); self.q_xy = r.normal(0, 1.0, (Wt.nr, 2)); self.q_g = r.uniform(0.8, 1.25, Wt.nr)
         self._welt = None; self._wd = None; self._karten = {}
-        self._k4 = self._k15 = self._LR = self._LT = self._LJ = self._LE = self._pr = self._ziel = None; self._ein = False
+        self._k4 = self._k15 = self._LR = self._LT = self._LJ = self._LE = self._pr = self._ziel = self._zaz = None; self._ein = False
         self.punkte_bau()
 
     # --------------------------------------------------------------------------------------------------- Tempel: heil / Schutt
     def tempel_bau(self):
-        """Das Bauten-Netz noch einmal bauen und teilen: Grundnetz OHNE inneren Bezirk (bleibt), das Heiligtum und der uebrige innere Bezirk als
+        """Das Bauten-Netz der Basis (aus dem Grafikspeicher zurueckgelesen) teilen: Grundnetz OHNE inneren Bezirk (bleibt), das Heiligtum und der uebrige innere Bezirk als
         zwei eigene Netze (sinken beim Brand), dazu Schutt. So laesst sich der Tempel im Jahr 70 entfernen, ohne stadt.py zu aendern."""
         R = self.R; S = self.S; G = self.G; T = self.T
-        g = Geo(); stadt.tempelberg(g); stadt.palast(g, G); stadt.golgatha(g, G)
-        stadt.mauer(g, G, stadt.MAUER1_N, turm=63.0, luecken=stadt.TORE); stadt.mauer(g, G, stadt.MAUER1_S, turm=63.0, luecken=stadt.TORE); stadt.mauer(g, G, stadt.MAUER2, turm=93.0, luecken=stadt.TORE)
-        stadt.tore(g, G); stadt.teiche(g, G); stadt.graeber(g, G); stadt.gethsemane(g, G); stadt.ophel(g, G)
-        d = g.data().reshape(-1, 10); tri = d.reshape(-1, 3, 10); p = tri[:, :, :3]; c = p.mean(1)
+        d = np.frombuffer(R._vbo[id(S.m_bau[0])].read(), np.float32).reshape(-1, 10).copy()          # GENAU das Bauten-Netz der Basis (nichts doppelt, folgt jeder Aenderung in stadt.py)
+        tri = d.reshape(-1, 3, 10); p = tri[:, :, :3]; c = p.mean(1)
         ex = np.array(T.P(1, 0)) - np.array(T.P(0, 0)); ey = np.array(T.P(0, 1)) - np.array(T.P(0, 0)); u = c[:, :2] @ ex; v = c[:, :2] @ ey
         innen_ = (u > -48) & (u < 178.5) & (np.abs(v) < 64) & (p[:, :, 2].max(1) > HOF + 0.3)
         heil = innen_ & (u > -26) & (u < 46) & (np.abs(v) < 43)                               # das Heiligtum selbst (mit Vorhalle)
@@ -242,7 +240,7 @@ class Szene:
         cam = KG.lupencam(Wt.kp, Wt.kp_az + 180 + 25, 9.0, 7.5, 1.02); M = Wt.kp_M(); u = ease(ramp(ta, 1575.4, 1576.5)); B = []
         for i in ((0,) if u <= 0 else ((1,) if u >= 1 else (0, 1))):
             def extra(hell, i=i): self.tempel(ta, hell, 1.0); hell(1.6); R.draw(self._kf[i], M=M); hell(1.0)
-            B.append(Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False, menge=Wt.menge_um(Wt.kp)))            # die Nahen als Figuren, keine Kloetze im Vordergrund
+            B.append(Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False, menge=Wt.menge_um(Wt.kp, r_nah=42.0)))            # die Nahen als Figuren, keine Kloetze im Vordergrund
         return B[0] if len(B) == 1 else Image.blend(B[0], B[1], u)
 
     # --------------------------------------------------------------------------------------------------- Bausteine anderer Szenen (erst bei Bedarf)
@@ -290,7 +288,7 @@ class Szene:
     def pilatus_bild(self, t, ta):
         """Rueckblende: der Gefangene steht vor Pilatus auf dem Richterstuhl – Aufstellung, Figuren und Licht aus k15 (dort 1166–1170 s)."""
         k = self.k15(); K15 = self.K15; u = ramp(ta, 1588.8, 1592.8); ta15 = 1166.2 + 4.0 * u; bx, by = k.bema
-        cam = drei.Cam((bx - 0.4, by - 3.6, k.zt + 1.2), 18.0 - 1.5 * u, 260.0 + 4.0 * u, 12.0, 30.0)      # von Osten: links der Gefangene, rechts der Richterstuhl
+        cam = drei.Cam((bx - 1.3, by - 5.0, k.zt + 1.2), 14.0 - 1.0 * u, 336.0 + 5.0 * u, 12.0, 30.0)      # von Suedsuedosten: vorn der Gefangene, dahinter der Richterstuhl
         return self.heil(lambda: self.W.lupenbild(cam, t, extra=lambda hell: k.figuren(ta15, hell, 1.2, None, True), sonne=K15.sonne(ta15), volk=False, kaiphas=False, wege=False, himmel_=True))
 
     def predigt_bild(self, t, ta):
@@ -308,7 +306,7 @@ class Szene:
                 innen.put(g, f, q[0], q[1], z, math.atan2(pj[1] - q[1], pj[0] - q[0]) + r.normal(0, 0.12))
             self._pr = (R.mesh(g), pj, d)
         m, pj, d = self._pr; u = ramp(ta, 1603.3, 1609.8); pc = pj - 2.0 * d
-        cam = KG.lupencam((pc[0], pc[1], z), math.degrees(math.atan2(-d[0], d[1])) + 14.0 - 5.0 * u, 9.0, 16.5 - 1.5 * u, 1.3, 30.0)
+        cam = KG.lupencam((pc[0], pc[1], z), math.degrees(math.atan2(d[0], d[1])) + 14.0 - 5.0 * u, 10.0, 13.5 - 1.2 * u, 1.3, 30.0)
         def extra(hell): hell(1.25); R.draw(m); hell(1.0)
         return self.heil(lambda: Wt.lupenbild(cam, t, extra=extra, sonne=SONNE, kaiphas=False, wege=False, volk=False, leer=1.0, ohne_klotz=True))
 
@@ -317,7 +315,7 @@ class Szene:
 
     def ziel(self):
         """Der Punkt am Westhang des Oelbergs, auf den Karte und Kamera zielen (wo der Zug bei 1618,6 ist)."""
-        if self._ziel is None: k = self.k4(); self._ziel = tuple(float(v) for v in k.ort(k.gruppe_s(self.ta4(1618.6))))
+        if self._ziel is None: k = self.k4(); self._ziel = tuple(float(v) for v in k.ort(k.gruppe_s(self.ta4(1618.9))))
         return self._ziel
 
     def ein_licht(self, an):
@@ -337,9 +335,15 @@ class Szene:
         return self._LE
 
     def kam_einzug(self, ta):
+        """Von senkrecht oben (Norden oben, wie die Karte) hinab bis 24 m vor den Zug, von vorn links (dort steht in k04 kein Volk und kein Baum
+        im Weg – dieselbe Seite wie die Lupenkamera dort), kurz halten, wieder hinauf."""
         x, y, z = self.ziel()
-        return KG.fahrt([(1615.2, (x, y, z, 2457.0, 360, 88, 36)), (1616.3, (x, y, z, 1500.0, 357, 74, 36)), (1617.5, (x, y, z + 2, 430.0, 345, 34, 35)), (1618.5, (x, y, z + 3, 150.0, 334, 15.5, 34)),
-                         (1619.2, (x, y, z + 3, 138.0, 332, 15, 34)), (1620.0, (x, y, z + 3, 520.0, 345, 48, 35)), (1620.8, (x, y, z, 1800.0, 356, 80, 36))], ta)
+        if self._zaz is None:
+            k = self.k4(); s = k.gruppe_s(self.ta4(1618.9)); w = k.ort(s + 1.0) - k.ort(s - 1.0); aw = math.degrees(math.atan2(w[1], w[0])); self._zaz = (90.0 - aw + 180.0 - 50.0 + 180.0) % 360.0 + 180.0
+        az = self._zaz
+        return KG.fahrt([(1614.9, (x, y, z, 2457.0, 360, 88, 36)), (1615.9, (x, y, z, 1500.0, 360 + 0.05 * (az - 360), 76, 36)), (1617.0, (x, y, z + 1, 330.0, 360 + 0.5 * (az - 360), 38, 35)),
+                         (1617.8, (x, y, z + 1.3, 62.0, 360 + 0.92 * (az - 360), 15, 34)), (1618.6, (x, y, z + 1.3, 27.0, az, 11, 34)), (1619.5, (x, y, z + 1.3, 23.0, az + 3, 10.5, 34)),
+                         (1620.2, (x, y, z + 2, 420.0, 360 + 0.5 * (az - 360), 50, 35)), (1621.0, (x, y, z, 1900.0, 360, 82, 36))], ta)
 
     # --------------------------------------------------------------------------------------------------- Legionen, Lager, Belagerungsring
     def legionen_bau(self):
@@ -500,33 +504,33 @@ class Szene:
         ACHTUNG: k22 ruft land(ns, o, A1, ka) mit einem Platzhalter-Objekt auf (nur karte, _karten, medaillon) – bei ta = A1 darf hier nichts
         anderes von self gebraucht werden."""
         from k04_galilaea import SEE
-        v = K_21_22 if ta >= 1621.6 else _ansicht(ta, lonlat(*self.ziel()[:2]))
+        v = K_21_22 if ta >= 1621.7 else _ansicht(ta, lonlat(*self.ziel()[:2]))
         key = tuple(round(x, 5) for x in v)
         if key not in self._karten:
             if len(self._karten) > 3: self._karten.clear()
             im, px = self.karte.bild(*v); Sg = KG.glatt(np.array(SEE + SEE[:1]), 2); ImageDraw.Draw(im).polygon([tuple(c_ * QS for c_ in px(*q)) for q in Sg], fill=(9, 14, 25), outline=(104, 122, 152))
             self._karten[key] = (im, px)
         im, px = self._karten[key]; im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
-        stadt_a = ramp(-math.log(v[2]), -math.log(0.9), -math.log(0.14)); nah = ramp(ta, 1620.9, 1621.6); c = px(K_21_22[0], K_21_22[1]); kmpx = (px(K_21_22[0], K_21_22[1] - 1.0)[1] - c[1]) / 111.2      # Pixel je km
+        stadt_a = ramp(-math.log(v[2]), -math.log(0.9), -math.log(0.14)); nah = ramp(ta, 1621.0, 1621.7); c = px(K_21_22[0], K_21_22[1]); kmpx = (px(K_21_22[0], K_21_22[1] - 1.0)[1] - c[1]) / 111.2      # Pixel je km
         if stadt_a > 0 and ka > 0:                                                            # ganz nah: Mauern der Stadt und der Weg von Bethanien (dieselben Linien wie im Modell)
             for L in (stadt.MAUER1_N, stadt.MAUER1_S, stadt.MAUER2): o.line([px(*lonlat(x, y)) for x, y in L], (176, 168, 150), 2.6, ka * stadt_a)
             k = self.k4(); o.line([px(*lonlat(q[0], q[1])) for q in k.Q[:k.n_str:6]], BLAU_T, 2.6, ka * stadt_a)
         # Orte
-        for (lo, la), nm, t0, dx, dy, gr in ((J, "JERUSALEM", 1613.6, 16, 6, 26), ((35.30, 32.70), "NAZARETH", 1621.0, -14, -8, 21), ((35.575, 32.88), "CAPERNAUM", 1621.2, 16, -26, 21)):
+        for (lo, la), nm, t0, dx, dy, gr in ((J, "JERUSALEM", 1613.6, 16, 6, 26), ((35.30, 32.70), "NAZARETH", 1621.1, -14, -8, 21), ((35.575, 32.88), "CAPERNAUM", 1621.3, 16, -26, 21)):
             q = px(lo, la); a = ka * ramp(ta, t0, t0 + 0.4) * (1.0 - stadt_a)
             o.dot(q, 5.5 if nm == "JERUSALEM" else 4.5, BLAU_T, a); o.text((q[0] + dx, q[1] + dy), nm, "Inter-Bold.otf", gr, TEXT, a, "l" if dx > 0 else "r", 3.0)
-        o.text(px(35.33, 32.97), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1621.3, 1621.8), "m", 6.0)
+        o.text(px(35.33, 32.97), "GALILEE", "Inter-Bold.otf", 22, TEXT_DIM, ka * nah * ramp(ta, 1621.4, 1621.9), "m", 6.0)
         # Kreis: "fits inside a circle (1620,4–1621,1) 200 kilometers across (1621,6–1622,9)"
-        a = ka * ramp(ta, 1620.8, 1621.1)
+        a = ka * ramp(ta, 1620.9, 1621.2)
         if a > 0:
             r_ = 100.0 * kmpx; w = np.linspace(-math.pi / 2, 1.5 * math.pi, 181); P = np.stack([c[0] + r_ * np.cos(w), c[1] + r_ * np.sin(w)], 1)
-            KG.strich(o, P, ramp(ta, 1620.9, 1622.0), BLAU_T, 3.6, a)
+            KG.strich(o, P, ramp(ta, 1621.0, 1622.1), BLAU_T, 3.6, a)
             a2 = a * ramp(ta, 1621.6, 1622.0)
             KG.strich(o, [(c[0] - r_, c[1] + r_ + 46), (c[0] + r_, c[1] + r_ + 46)], ramp(ta, 1621.6, 1622.2), TEXT, 2.0, a2)
             for sx in (-1, 1): o.line([(c[0] + sx * r_, c[1] + r_ + 36), (c[0] + sx * r_, c[1] + r_ + 56)], TEXT, 2.0, a2)
             o.text((c[0], c[1] + r_ + 60), "200 KM", "Inter-Bold.otf", 34, TEXT, a2, "m", 4.0)
         # links: der Einzug als Bild (statt des Medaillons und der drei Tafeln bis Runde 4); vor dem Ende wieder weg
-        aM = ka * pulse(ta, 1620.9, 1623.1, 0.5, 0.5)
+        aM = ka * pulse(ta, 1621.0, 1623.1, 0.5, 0.5)
         if aM > 0 and getattr(self, "_LE", None) is not None: KG.lupe(o, self._LE, (320, 430), 185, px(*J), 1.0, BLAU_T, None, None, ein=aM)
 
     # --------------------------------------------------------------------------------------------------- Zeitleiste und Kamera
@@ -565,13 +569,13 @@ class Szene:
         kA = pulse(ta, 1554.75, 1574.5, 0.55, 0.6)                                           # Karte Mittelmeer
         kB = ramp(ta, 1593.5, 1594.3)                                                         # Weltkarte
         kC = ramp(ta, 1613.3, 1614.0)                                                         # Landkarte (deckt die Weltkarte; ueber dem Einzug durchsichtig)
-        ez = T_E0 <= ta < T_E1; kM = (1.0 - ramp(ta, T_E0 + 0.1, 1616.3) + ramp(ta, 1619.8, T_E1 - 0.1)) if ez else 1.0
+        ez = T_E0 <= ta < T_E1; kM = (1.0 - ramp(ta, T_E0 + 0.1, 1615.9) + ramp(ta, 1620.1, T_E1 - 0.1)) if ez else 1.0
         # ---- Lupenbilder (immer VOR dem Hauptbild)
         L1 = LP = None
         if kA > 0 and ta >= 1556.8: self.rom_bild()
         if kA > 0 and ta >= 1558.2: self.tacitus_bild()
         self._LJ = self.predigt_bild(t, ta) if 1603.3 < ta < 1609.9 else None
-        if 1620.8 <= ta < 1623.2: self.einzug_bild(t, ez)
+        if 1620.9 <= ta < 1623.2: self.einzug_bild(t, ez)
         self.ein_licht(ez)
         zu = self.zustand(ta, 0 if ez else None); cam = self.kamera(ta)
         if ez:                                                                                # das Modell am Tag des Einzugs (Licht, Volk, Zug aus k04)

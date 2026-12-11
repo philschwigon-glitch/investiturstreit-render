@@ -7,7 +7,11 @@ Morgensonne aufgehellt) und faehrt dann hinaus; der Wechsel auf die alte Kamerab
 Pferchen (k03_einsatz.marktvolk; am Stand Figuren, sonst Kloetze; ab 430 s die Kloetze von k03/k06). Ab 451,5 s (unter dem Schnittbild) ist alles Eigene aus,
 das Schlussbild ist bildgleich zum Anfang von k06. Text ausgeduennt (Unterzeilen der Lupen und Tafeln). Annahme: Aussehen/Zusammensetzung der Familie frei.
 Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json). Wochenuhr: in der Opfer-Szene aus (Entscheidung des Nutzers), ab 7:00 wieder an.
-python3 code/k05_opfer.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
+python3 code/k05_opfer.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]Nachbesserung 5. Runde (Anfangsbild): Familie dicht nebeneinander und im Schritt (Vater mit Wanderstab und Buendel, Mutter fuehrt das kleine Kind
+an der Hand, das groessere aussen); KEIN Lamm am Anfang – laut Sprecher kauft die Familie es erst am Stand (368 s). Kamera schraeg von vorn auf der
+Sonnenseite, geht mit und faehrt ohne Sprung in die alte Totale. Umstehende gemischt (leute_typen/leute_netz: Grueppchen, Blickrichtungen,
+Bartfarben, Koerbe, wenige Schafe), Mitgehende/Entgegenkommende mit echten Schritten; Rand der Figurenzone laeuft von 24 bis 40 m aus.
+"""
 import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
