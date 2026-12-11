@@ -312,15 +312,15 @@ _T0 = Rahmen((0, 0), TA); DURCHGAENGE = {k_: (float(_T0.P(v_[0], v_[1])[0]), flo
 # ---------------------------------------------------------------------------------------------------------
 def gelaende_netz(G):
     """Gelaende: Mitte fein (10 m), aussen grob und bis weit hinter den Rand fortgesetzt (Dunst)."""
-    g = Geo()
+    g = Geo(); gitter = {}
     def stueck(xs, ys, senke=0.0, rand=0.0):
         X, Y = np.meshgrid(xs, ys); Z = G.h(X, Y) - senke
         if rand:                                                                                        # feines Stueck: Randhoehen auf die Kanten der groben Maschen (rand m) legen – keine Ritzen
             kx = np.arange(xs[0], xs[-1] + 0.01, rand); ky = np.arange(ys[0], ys[-1] + 0.01, rand)
             for j in (0, -1): Z[j, :] = np.interp(xs, kx, G.h(kx, np.full(len(kx), ys[j])))
             for i in (0, -1): Z[:, i] = np.interp(ys, ky, G.h(np.full(len(ky), xs[i]), ky))
-        P = np.stack([X, Y, Z], -1); st = xs[1] - xs[0]
-        gy, gx = np.gradient(Z, st); Nn = np.stack([-gx, -gy, np.ones_like(Z)], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
+        P = np.stack([X, Y, Z], -1); st = xs[1] - xs[0]; gitter["P"] = P
+        gy, gx = np.gradient(Z, st); Nn = np.stack([-gx, -gy, np.ones_like(Z)], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True); gitter["N"] = Nn
         Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
         NQ = np.stack([Nn[:-1, :-1], Nn[:-1, 1:], Nn[1:, 1:], Nn[1:, :-1]], 2).reshape(-1, 4, 3)
         m = Q.mean(1); nz = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); nz = np.abs(nz[:, 2]) / np.maximum(np.linalg.norm(nz, axis=1), 1e-9)
@@ -338,7 +338,12 @@ def gelaende_netz(G):
     fz = (m[:, 0] > FEIN[0]) & (m[:, 0] < FEIN[2]) & (m[:, 1] > FEIN[1]) & (m[:, 1] < FEIN[3])           # Golgatha: eigenes, feines Stueck (unten)
     glatt(g, Q[~fz], NQ[~fz], c[~fz])
     fx = np.arange(FEIN[0], FEIN[2] + 0.01, 0.5); fy = np.arange(FEIN[1], FEIN[3] + 0.01, 0.5); Q, c, m, NQ = stueck(fx, fy, rand=5.0)
-    nzg = NQ[:, :, 2].mean(1); c = golgatha_boden(m, c, np.clip((0.972 - nzg) / 0.05, 0, 1)); glatt(g, Q, NQ, c)
+    # 6. Runde: Bodenfarbe an den ECKPUNKTEN rechnen und ueber die Flaeche interpolieren – die 0,5-m-Kacheln sind nah nicht mehr als Pixel zu sehen
+    Pv, Nv = gitter["P"], gitter["N"]; ny_, nx_ = Pv.shape[:2]; cq = c.reshape(ny_ - 1, nx_ - 1, 3); cp = np.pad(cq, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    cv = (cp[:-1, :-1] + cp[:-1, 1:] + cp[1:, :-1] + cp[1:, 1:]) / 4.0; nb = np.pad(Nv[:, :, 2], 1, mode="edge"); nzv = (nb[:-2, 1:-1] + nb[2:, 1:-1] + nb[1:-1, :-2] + nb[1:-1, 2:] + nb[1:-1, 1:-1]) / 5.0
+    dv = golgatha_boden(Pv.reshape(-1, 3), cv.reshape(-1, 3), np.clip((0.972 - nzv.ravel()) / 0.05, 0, 1)).reshape(ny_, nx_, 3)
+    CQ = np.stack([dv[:-1, :-1], dv[:-1, 1:], dv[1:, 1:], dv[1:, :-1]], 2).reshape(-1, 4, 3)
+    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]], 0).astype(np.float32), 0.0, np.concatenate([NQ[:, [0, 1, 2]], NQ[:, [0, 2, 3]]], 0))
     fein = np.arange(-1700, 1701, 10.0); Q, c, m, NQ = stueck(fein, fein); ring_ = (np.abs(m[:, 0]) > 1100) | (np.abs(m[:, 1]) > 1100)
     glatt(g, Q[ring_], NQ[ring_], c[ring_])
     mitte = np.arange(-3500, 3501, 25.0); Q, c, m, NQ = stueck(mitte, mitte, 0.3); ring_ = (np.abs(m[:, 0]) > 1680) | (np.abs(m[:, 1]) > 1680)
@@ -475,7 +480,9 @@ def tempelberg(g):
         cx, cy = R.P(xs, np.full(n, -0.35)); kisten(g, cx, cy, 1.2, 0.35, R.a, HOF - 9, HOF + 15.2, STEIN * 1.03)
     Tp = Rahmen((0, 0), TA); u = np.arange(-260, 300, 6.0); X, Y = np.meshgrid(u, u); px, py = Tp.P(X.ravel(), Y.ravel())
     ok = inpoly(px, py, PLATT) & (dist_linie(px, py, np.concatenate([PLATT, PLATT[:1]])) > 5.0); px, py = px[ok], py[ok]
-    kisten(g, px, py, 2.93, 2.93, TA, HOF - 0.5, HOF + 0.03, (PFLASTER[None] * (0.93 + 0.10 * _rng.random(len(px)))[:, None]).astype(np.float32))
+    # 6. Runde: Felder stossen aneinander (vorher 14 cm breite, verschattete Ritzen = harte schwarze Striche aus der Naehe, Flimmern aus der Ferne);
+    # die Felder unterscheiden sich nur noch im Ton, die feinen Plattenfugen (1,6 m) zeichnet der Shader und blendet sie mit der Entfernung aus
+    kisten(g, px, py, 3.0, 3.0, TA, HOF - 0.5, HOF + 0.03, (PFLASTER[None] * (0.955 + 0.06 * _rng.random(len(px)))[:, None]).astype(np.float32))
     # Hallen an West-, Nord-, Ostseite (doppelt, 30 Ellen breit, Saeulen 25 Ellen), Flachdach
     B = 30 * ELLE; HS = 25 * ELLE
     for k, (a, b) in enumerate([(NO, NW), (NW, SW), (SO, NO)]):
@@ -960,11 +967,11 @@ def golgatha_boden(m, c, steil):
     """Bodenfarbe im feinen Fenster um Golgatha: Flecken aus Gras, trockenem Gras, Erde und Geroell, getretene Erde um den Fels, Trampelpfade,
     staubige Raender der Strasse, Gartenerde mit Beetreihen. m: Mitten der Vierecke, c: Farbe des groben Netzes (am Fensterrand bleibt sie)."""
     x, y = m[:, 0], m[:, 1]; T2, pfade, gar = gol_plan(); lx, ly = gol_lokal(x, y); u = x + 4.0 * np.sin(y * 0.19) + 1.5 * np.sin(y * 0.53 + 1.0); v = y + 4.0 * np.sin(x * 0.17 + 2.0) + 1.5 * np.sin(x * 0.61)   # verzogen: keine Kaestchen
-    n1 = rausch(u, v, 9.0, 1) * 0.55 + rausch(u, v, 3.7, 2) * 0.3 + rausch(x, y, 1.3, 6) * 0.15; n2 = rausch(u, v, 17.0, 3); n3 = rausch(x, y, 0.8, 4); n4 = rausch(u, v, 31.0, 5)
+    n1 = rausch(u, v, 9.0, 1) * 0.55 + rausch(u, v, 3.7, 2) * 0.3 + rausch(x, y, 1.3, 6) * 0.15; n2 = rausch(u, v, 17.0, 3); n3 = rausch(u * 0.9 + v * 0.44, v * 0.9 - u * 0.44, 1.7, 4) * 0.65 + rausch(u * 0.8 - v * 0.6, v * 0.8 + u * 0.6, 0.9, 7) * 0.35; n4 = rausch(u, v, 31.0, 5)
     gras = np.array([0.41, 0.47, 0.25]); trocken = np.array([0.63, 0.59, 0.38]); erde = np.array([0.63, 0.55, 0.42]); geroell = np.array([0.72, 0.68, 0.59]); pfad = np.array([0.78, 0.73, 0.62])
     mix = lambda c_, ziel, w_: c_ * (1 - w_[:, None]) + ziel[None] * w_[:, None]
     d = np.repeat(trocken[None], len(x), 0); d = mix(d, gras, _stufe(n1 + 0.3 * (n4 - 0.5), 0.36, 0.64) * 0.85); d = mix(d, erde, _stufe(n2, 0.5, 0.8) * 0.7)
-    d = mix(d, geroell, (n3 > 0.83) * 0.55 * _stufe(n2, 0.35, 0.6)); d = mix(d, geroell * 0.95, np.clip(steil, 0, 1) * (0.25 + 0.4 * _stufe(n1, 0.3, 0.7)))
+    d = mix(d, geroell, _stufe(n3, 0.62, 0.80) * 0.45 * _stufe(n2, 0.35, 0.6)); d = mix(d, geroell * 0.95, np.clip(steil, 0, 1) * (0.25 + 0.4 * _stufe(n1, 0.3, 0.7)))
     dr = np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) * (1 + 0.35 * (n1 - 0.5)); d = mix(d, pfad * 0.97, (1 - _stufe(dr, 13.0, 25.0)) * 0.85)                  # um den Fels: festgetreten
     d = mix(d, pfad * 0.95, (1 - _stufe(dist_linie(x, y, band_mitte(WEGE[4])) + 2.0 * (n1 - 0.5), 2.4, 6.0)) * 0.8)                                       # Strassenrand
     d = mix(d, pfad * 0.97, ((lx > -0.5) & (lx < 4.6 + 1.5 * n1) & (np.abs(ly) < 4.5 + 2.0 * n1)) * 0.85)                                                # Vorplatz des Grabs
@@ -973,7 +980,7 @@ def golgatha_boden(m, c, steil):
     ing = inpoly(x, y, gar); reihe = 0.5 + 0.5 * np.sin((lx - 9.0) / 3.0 * 2 * math.pi + math.pi / 2)
     d = np.where(ing[:, None], np.array([0.53, 0.45, 0.33])[None] * (0.9 + 0.16 * reihe * ((lx > 7.4) & (lx < 30.5)))[:, None], d)                        # Gartenerde
     d = mix(d, pfad, (1 - _stufe(dp + 0.9 * (n1 - 0.5), 0.55, 1.35)) * 0.92)                                                                              # Trampelpfade
-    d = d * (0.93 + 0.14 * n3)[:, None]
+    d = d * (0.955 + 0.09 * n3)[:, None]
     wr = _stufe(np.minimum(x - FEIN[0], FEIN[2] - x), 0.0, 32.0) * _stufe(np.minimum(y - FEIN[1], FEIN[3] - y), 0.0, 32.0); d = d * 0.82 + c * 0.18      # weich in das Umland auslaufen (kein helles Rechteck aus der Ferne)
     return c * (1 - wr[:, None]) + d * wr[:, None]
 
@@ -1009,15 +1016,39 @@ def trockenmauer(g, G, L, hoehe=0.9, dicke=0.55, r=None, col=(0.70, 0.66, 0.57),
         kisten(g, px, py, ln * 0.47, dicke / 2 * r.uniform(0.78, 1.06, n), w, z + k * ch - (0.5 if k == 0 else 0.02), z + (k + 1) * ch + r.uniform(-0.05, 0.05, n) * (1.0 if k < lagen - 1 else 1.6), c)
     return g
 
+def felsen(g, cx, cy, hx, hy, ang, z0, z1, col, fase=None, kipp=1.0, seed=0):
+    """Felsbloecke statt glatter Quader (6. Runde): wie kisten(), aber mit gebrochener (abgefaster, ungleicher) Oberkante, leicht verzogenem
+    Grundriss, schwach gekippter Oberflaeche und Farbwechsel je Flaeche und Block (waermer/grauer, Oberseite heller). Die Oberkante bleibt
+    bei z1 (nie hoeher; mit kipp=0 genau eben – fuer Bloecke, auf denen etwas steht). fase = Breite der Bruchkante (Vorgabe aus der Groesse).
+    Eigener Zufall aus seed und Anzahl: die Zufallsfolgen der Aufrufer bleiben unveraendert."""
+    cx, cy, hx, hy, ang, z0, z1 = [np.atleast_1d(np.asarray(a, float)) for a in (cx, cy, hx, hy, ang, z0, z1)]
+    n = max(len(a) for a in (cx, cy, hx, hy, ang, z0, z1))
+    if len(cx) == 0: return g
+    cx, cy, hx, hy, ang, z0, z1 = [np.broadcast_to(a, (n,)) for a in (cx, cy, hx, hy, ang, z0, z1)]; r = np.random.default_rng(900 + 17 * seed + n)
+    col = np.broadcast_to(np.asarray(col, np.float32), (n, 3)); f = np.clip(0.24 * np.minimum(hx, hy), 0.05, 0.42) if fase is None else np.broadcast_to(np.asarray(fase, float), (n,))
+    f = np.minimum(f, 0.6 * np.maximum(z1 - z0, 0.05)); c, s_ = np.cos(ang), np.sin(ang); E = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float)
+    j0 = r.uniform(0.90, 1.06, (n, 4, 2)); ein = r.uniform(0.55, 1.5, (n, 4)); ab = r.uniform(0.5, 1.3, (n, 4)); dz = r.uniform(0.0, 0.35, (n, 4)) * kipp
+    def ring(lx, ly, z): return np.stack([cx[:, None] + lx * c[:, None] - ly * s_[:, None], cy[:, None] + lx * s_[:, None] + ly * c[:, None], z], 2)
+    lx0 = E[None, :, 0] * hx[:, None] * j0[:, :, 0]; ly0 = E[None, :, 1] * hy[:, None] * j0[:, :, 1]
+    B = ring(lx0, ly0, np.repeat(z0[:, None], 4, 1)); Mi = ring(lx0, ly0, z1[:, None] - f[:, None] * ab)
+    lx1 = lx0 - E[None, :, 0] * f[:, None] * ein; ly1 = ly0 - E[None, :, 1] * f[:, None] * ein; T = ring(lx1, ly1, z1[:, None] - f[:, None] * dz)
+    k = np.arange(4); k1 = (k + 1) % 4; ton = r.uniform(-1, 1, n)[:, None] * np.array([0.035, 0.0, -0.045])[None]; cb = np.clip(col * (1 + ton), 0, 1)
+    fs = r.uniform(0.86, 1.0, (n, 4)); ff = r.uniform(0.93, 1.04, (n, 4))
+    g.quads(np.stack([B[:, k], B[:, k1], Mi[:, k1], Mi[:, k]], 2).reshape(-1, 4, 3), (cb[:, None] * fs[:, :, None]).reshape(-1, 3))
+    g.quads(np.stack([Mi[:, k], Mi[:, k1], T[:, k1], T[:, k]], 2).reshape(-1, 4, 3), (cb[:, None] * ff[:, :, None]).reshape(-1, 3))
+    g.quads(T.reshape(-1, 4, 3), np.clip(cb * r.uniform(1.0, 1.07, n)[:, None] + np.array([0.012, 0.008, 0.0])[None], 0, 1)); return g
+
 def golgatha(g, G):
     """Aufgegebener Steinbruch vor der Zweiten Mauer, als Garten genutzt; stehengelassener Felssporn (sichtbarer Rest 7 x 3 m, 4,8 m hoch;
     Kuppe 761 m); Felsgrab rund 43 m west-nordwestlich (Lage nach der Grabeskirche). Hier: Felssporn und Felsbank des Grabs.
     Bruchkanten, Geroell, Garten, Baeume: golgatha_garten(). Bodenfarben und Pfade: golgatha_boden()."""
     x, y = GOLGATHA; fels = np.array([0.72, 0.67, 0.57]); zf = float(G.h(x, y)); zt = max(761.0 - Z0, zf + 4.8)
-    R = Rahmen((x, y), 0.35); R.kiste(g, -5.5, -3.2, zf - 3, 5.5, 3.2, zt - 1.6, fels); R.kiste(g, -4.2, -2.2, zt - 1.6, 3.6, 2.4, zt - 0.5, fels * 0.97); R.kiste(g, -2.6, -1.5, zt - 0.5, 2.6, 1.5, zt, fels * 1.02)
+    R = Rahmen((x, y), 0.35)
+    for (ax_, ay_, az_, bx_, by_, bz_, fc_, fa_) in ((-5.5, -3.2, zf - 3, 5.5, 3.2, zt - 1.6, 1.0, 0.30), (-4.2, -2.2, zt - 1.6, 3.6, 2.4, zt - 0.5, 0.97, 0.22), (-2.6, -1.5, zt - 0.5, 2.6, 1.5, zt, 1.02, 0.10)):   # Stufen wie bisher (Hoehen/Flaechen fuer die Kreuze), Kanten gebrochen
+        qx_, qy_ = R.P((ax_ + bx_) / 2, (ay_ + by_) / 2); felsen(g, qx_, qy_, (bx_ - ax_) / 2, (by_ - ay_) / 2, R.a, az_, bz_, fels * fc_, fase=fa_, kipp=0.0, seed=1)
     rf = np.random.default_rng(41); m_ = 70; wa = rf.uniform(0, 6.28, m_); wd = rf.uniform(1.5, 10.5, m_)                                # gebrochener Fels statt Stufenblock: Bloecke, die nach aussen abfallen
     fx, fy = R.P(wd * np.cos(wa) * 1.25, wd * np.sin(wa) * 0.8); fz = zf + (zt - zf) * np.clip(1.08 - wd / 9.5, 0.06, 0.97) * rf.uniform(0.8, 1.0, m_)
-    kisten(g, fx, fy, rf.uniform(0.9, 2.4, m_), rf.uniform(0.7, 1.8, m_), rf.uniform(0, 3.14, m_), zf - 3, fz, (fels[None] * rf.uniform(0.88, 1.06, m_)[:, None]).astype(np.float32))
+    felsen(g, fx, fy, rf.uniform(0.9, 2.4, m_), rf.uniform(0.7, 1.8, m_), rf.uniform(0, 3.14, m_), zf - 3, fz, (fels[None] * rf.uniform(0.88, 1.06, m_)[:, None]).astype(np.float32), seed=2)
     tx, ty = x - 40, y + 16; zg = float(G.h(tx, ty)); T2 = Rahmen((tx, ty), GRAB_DREH); rt = np.random.default_rng(43)                    # Grab: in die Felsbank gehauene Front mit niedriger Oeffnung
     T2.kiste(g, -9, -3.3, zg - 3, 0, 3.3, zg + 3.3, fels * 0.98); T2.kiste(g, -9, -6, zg - 3, -0.5, 6, zg + 3.0, fels * 0.95); T2.kiste(g, 0, -0.55, zg, 0.2, 0.55, zg + 1.25, (0.06, 0.05, 0.05))
     for (y0_, y1_, x1_, h_) in ((-6.2, -4.6, -0.2, 2.5), (-4.8, -3.3, 0.22, 3.0), (3.3, 4.7, 0.18, 2.7), (4.5, 6.3, -0.25, 3.2), (-2.4, 0.6, -0.9, 3.9), (0.4, 3.1, -1.6, 4.3), (-3.2, -1.9, -1.4, 3.6)):   # gebrochene Wand seitlich und ueber der glatten Front
@@ -1025,7 +1056,7 @@ def golgatha(g, G):
     T2.kiste(g, 0, -1.05, zg + 1.46, 0.16, 1.05, zg + 1.9, fels * 0.90); T2.kiste(g, 0, -1.05, zg - 0.3, 0.12, -0.6, zg + 1.46, fels * 0.92); T2.kiste(g, 0, 0.6, zg - 0.3, 0.12, 1.05, zg + 1.46, fels * 0.92)   # gehauener Rahmen
     def bloecke(lx, ly, hx, hy, top, dreh=0.25):
         n = len(lx); px, py = T2.P(lx, ly); zb = G.h(px, py)
-        kisten(g, px, py, hx, hy, T2.a + rt.normal(0, dreh, n), np.minimum(zb, zg) - 3.0, top, (fels[None] * rt.uniform(0.88, 1.05, n)[:, None]).astype(np.float32))
+        felsen(g, px, py, hx, hy, T2.a + rt.normal(0, dreh, n), np.minimum(zb, zg) - 3.0, top, (fels[None] * rt.uniform(0.88, 1.05, n)[:, None]).astype(np.float32), seed=3)
     n = 16; hx = rt.uniform(0.8, 2.0, n); bloecke(np.minimum(rt.uniform(-8.0, -2.6, n), -2.0 - hx * 1.15), rt.uniform(-5.0, 5.0, n), hx, rt.uniform(0.7, 1.6, n), zg + 3.0 + rt.uniform(0.2, 1.5, n))   # auf der Bank
     for sg in (-1, 1):                                                                                                                   # die Felsbank laeuft seitlich aus
         n = 12; ay = rt.uniform(0, 12, n); hx = rt.uniform(1.6, 3.0, n); lx = np.minimum(rt.uniform(-6.5, -2.0, n), 0.1 - hx * 1.2 - 0.12 * ay)
@@ -1042,13 +1073,15 @@ def golgatha_garten(g, G, seed=47):
     e = 4.0; z = G.h(x, y); zx0, zx1, zy0, zy1 = G.h(x - e, y), G.h(x + e, y), G.h(x, y - e), G.h(x, y + e); lap = (zx0 + zx1 + zy0 + zy1) / 4 - z; ang = np.arctan2(zy1 - zy0, zx1 - zx0); nei = np.hypot(zx1 - zx0, zy1 - zy0) / (2 * e)
     aussen = ~inpoly(x, y, STADT, 14.0) & ~gol_frei(x, y) & (np.hypot(x - gx, y - gy) < 135)
     k = aussen & (lap < -0.24) & (r.random(len(x)) < 0.42); n = int(k.sum()); hx = r.uniform(0.9, 1.9, n); hy = r.uniform(1.3, 2.7, n)
-    kisten(g, x[k], y[k], hx, hy, ang[k] + r.normal(0, 0.22, n), z[k] - 4.0, z[k] + r.uniform(0.05, 0.5, n), (fels[None] * r.uniform(0.86, 1.06, n)[:, None]).astype(np.float32))
+    wk_ = ang[k] + r.normal(0, 0.22, n); ob_ = r.uniform(0.05, 0.5, n); cf_ = (fels[None] * r.uniform(0.86, 1.06, n)[:, None]).astype(np.float32)
+    b_ = (ob_ > 0.20) & (lap[k] < -0.30)                                                                # 6. Runde: nur an deutlichen Stufen, kleiner und hoeher aus dem Boden: keine losen Platten mehr
+    felsen(g, x[k][b_], y[k][b_], hx[b_] * 0.72, hy[b_] * 0.66, wk_[b_], z[k][b_] - 4.0, z[k][b_] + ob_[b_] + 0.15, cf_[b_], seed=4)
     k = aussen & (nei > 0.27) & (lap > -0.12) & (r.random(len(x)) < 0.0); n = int(k.sum()); hx = r.uniform(0.6, 1.3, n); hy = r.uniform(0.8, 1.9, n)     # einzelne Baenke im Hang
     kisten(g, x[k], y[k], hx, hy, ang[k] + r.normal(0, 0.3, n), z[k] - 3.0, z[k] + nei[k] * hx * 0.9 + r.uniform(0.1, 0.4, n), (fels[None] * r.uniform(0.84, 1.02, n)[:, None]).astype(np.float32))
     # 2) Geroell in Gruppen (klein: stoert keine Figur)
     m = 70; cx = r.uniform(FEIN[0] - 10, FEIN[2], m); cy = r.uniform(FEIN[1] - 10, FEIN[3] + 10, m); q = r.integers(4, 10, m); x = np.repeat(cx, q) + r.normal(0, 1.5, q.sum()); y = np.repeat(cy, q) + r.normal(0, 1.5, q.sum())
     k = ~gol_frei(x, y, pfad=1.6, fels=15.0, garten=0.8) & ~inpoly(x, y, STADT, 6.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); gr_ = r.uniform(0.12, 0.36, n)
-    kisten(g, x, y, gr_, gr_ * r.uniform(0.6, 1.0, n), r.uniform(0, 3.14, n), z - 0.6, z + gr_ * r.uniform(0.6, 1.1, n), (fels[None] * r.uniform(0.86, 1.08, n)[:, None]).astype(np.float32))
+    felsen(g, x, y, gr_, gr_ * r.uniform(0.6, 1.0, n), r.uniform(0, 3.14, n), z - 0.6, z + gr_ * r.uniform(0.6, 1.1, n), (fels[None] * r.uniform(0.86, 1.08, n)[:, None]).astype(np.float32), seed=5)
     # 3) Feldgarten: Trockenmauer (West = niedrige Sitzmauer gegenueber dem Grab, Luecke = Eingang), Beetreihen, junge Pflanzen
     trockenmauer(g, G, gar[:2], hoehe=0.47, dicke=0.6, r=r, lagen=2); trockenmauer(g, G, gar[2:4], hoehe=0.47, dicke=0.6, r=r, lagen=2)
     trockenmauer(g, G, np.concatenate([gar[3:], gar[:1]]), hoehe=0.85, dicke=0.6, r=r, lagen=3)

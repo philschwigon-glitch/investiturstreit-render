@@ -189,8 +189,8 @@ class Szene:
         g = self.gol; f = self.haus; k0 = self.K_17_18; ae = 90.0 - math.degrees(TA)                 # Blick nach Osten entlang der Tempelachse (von hinten ueber das Heiligtum)
         if ta < 1362.0:
             ym = (g[1] + f[1]) / 2                                                                   # Runde 6: kein Flug zum Tempel – ruhig steigen, Golgatha vorn, Tempel hinten; der Wechsel nach innen ist die Blende bei T_IN
-            return KG.fahrt([(A0, k0), (1349.2, (k0[0] + 90, k0[1] * 0.6 + ym * 0.4, k0[2] + 16, 300, 96.0 * 0.6 + ae * 0.4, 17, 36)),
-                             (1354.4, (k0[0] + 170, ym, k0[2] + 30, 480, ae, 25, 36))], ta)
+            return KG.fahrt([(A0, k0), (1349.2, (k0[0] + 60, k0[1] * 0.6 + ym * 0.4, k0[2] + 10, 330, 96.0 * 0.6 + ae * 0.4, 20, 36)),
+                             (1354.4, (k0[0] + 120, ym, k0[2] + 20, 540, ae, 31, 36))], ta)
         if ta < T_K19:                                                                               # der Centurio steht noerdlich vor den Kreuzen: von Nordosten, mittlere Distanz, fast stehend
             return KG.fahrt([(1370.0, (g[0], g[1] + 3, self.zt + 0.5, 120, 232, 19, 36)), (1377.0, (g[0] - 1, g[1] + 5, self.zt + 0.2, 74, 226, 15, 36)), (1386.6, (g[0] - 1, g[1] + 5, self.zt + 0.2, 78, 221, 15, 36))], ta)
         return drei.Cam(self.K_18_19[:3], *self.K_18_19[3:])                                         # Schluss: steht (= Anfang k19)

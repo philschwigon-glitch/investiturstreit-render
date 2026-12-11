@@ -23,7 +23,7 @@ ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
 T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
 SAZ = float(os.environ.get("SAZ", 22))
-NAZ, NEL, NDIST = float(os.environ.get("NAZ", 62)), float(os.environ.get("NEL", 24)), float(os.environ.get("NDIST", 15.0))   # 6. Runde: Hauptkamera nah an den Tischen (Blickrichtung, Neigung, Abstand)
+NAZ, NEL, NDIST = float(os.environ.get("NAZ", 62)), float(os.environ.get("NEL", 24)), float(os.environ.get("NDIST", 13.5))   # 6. Runde: Hauptkamera nah an den Tischen (Blickrichtung, Neigung, Abstand)
 LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
 
 def _ausruf(d, P, linie, s):
@@ -347,7 +347,7 @@ class Szene:
             for _ in range(5):                                               # Wurf, dann Spruenge mit halber Kraft
                 tf = (vz + np.sqrt(vz ** 2 + 19.6 * z0)) / 9.8; fl = rest < tf; z = np.where(fl & (rest >= 0), z0 + vz * rest - 4.9 * rest ** 2, z)
                 rest = np.where(fl, -1.0, rest - tf); vz = 0.45 * np.sqrt(vz ** 2 + 19.6 * z0); z0 = np.zeros(len(tau))
-            d = m["v"][k] * (0.9 * (1 - np.exp(-tau / 0.9)))[:, None]; fx = m["p"][k, 0] + d[:, 0]; fy = np.maximum(m["p"][k, 1] + d[:, 1], 46.2)
+            d = m["v"][k] * (0.9 * (1 - np.exp(-tau / 0.9)))[:, None]; fx = m["p"][k, 0] + d[:, 0]; fy = m["p"][k, 1] + d[:, 1]; lim = 46.45 + 0.9 * ((m["g"][k] * 977.0) % 1.0); fy = np.where(fy < lim, lim + (lim - fy) * 0.3, fy)   # prallen an den Staenden ab (vorher lagen sie dort in einer Linie)
             px, py = self.Rs.P(fx, fy); out.append(np.stack([px, py, HOF + 0.05 + np.maximum(z, 0), m["g"][k]], 1))
         return np.concatenate(out) if out else np.zeros((0, 4))
 
