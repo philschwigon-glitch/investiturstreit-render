@@ -21,7 +21,7 @@ BERN = (1.0, 0.72, 0.27); FEUER = (1.0, 0.60, 0.20); BLASS = (0.96, 0.90, 0.80)
 NACHT = 0.84                # Mondnacht, lesbar (Rueckmeldung 3)
 PAL = [(0.76, 0.66, 0.50), (0.60, 0.48, 0.36), (0.84, 0.80, 0.70), (0.50, 0.47, 0.42), (0.66, 0.40, 0.30), (0.52, 0.56, 0.44)]
 PETER_C = (0.40, 0.48, 0.64)  # der mit dem Schwert: schieferblaues Gewand (Blau = Juenger) – klar von Jesus (helles Gewand) zu trennen
-HELL, HELL_L = 1.7, 2.1     # Aufhellung des Nachtbilds (Hauptbild, Lupe)
+HELL, HELL_L = 1.7, 1.8     # Aufhellung des Nachtbilds (Hauptbild, Lupe)
 NT = 26                     # Fackeltraeger/Wachen (Zahl frei: Mk 14,43 "eine Schar mit Schwertern und Stangen")
 MOND = (129.3, 40.2)        # Vollmond (Pessach) gegen 22–23 Uhr im Suedosten: Schatten fallen nach Nordwesten
 FLAMME = (0.35, -0.27, 1.98)  # Ort der Flamme an der Figur wache()
@@ -385,7 +385,7 @@ class Szene:
         elif art == "arm": R.draw(self.f_jarm.netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
         elif art in ("hoch", "tief", "ein"):
             c_, s_ = math.cos(ja), math.sin(ja); jz = max(self.gh(jx + c_ * d_, jy + s_ * d_) for d_ in (-0.3, 0.0, 0.4, 0.8)) + 0.01                  # nichts versinkt im Hang
-            R.draw(self.m_jein if art == "ein" else (self.f_jhoch if art == "hoch" else self.f_jtief).netz(ju_), M=pl(jx, jy, jz, ja), glow=gl)
+            hell(f * 1.3); R.draw(self.m_jein if art == "ein" else (self.f_jhoch if art == "hoch" else self.f_jtief).netz(ju_), M=pl(jx, jy, jz, ja), glow=gl); hell(f)
         else: R.draw({"weck": self.m_jweck, "bind": self.m_jbind}[art], M=pl(jx, jy, jz, ja), glow=gl)
         if art == "bind": R.draw(self.m_strick, M=pl(jx, jy, jz, ja))
         pt = self.petrus_stand(ta)
@@ -490,7 +490,7 @@ class Szene:
             e = np.array(cam.eye[:2]); z = np.array(cam.target[:2]); d = z - e; L = float(np.hypot(*d)); d /= L; g = Geo(); r = np.random.default_rng(3); tf = math.tan(math.radians(cam.fov * 0.5)) * 1.25
             for (ux, uy, rad) in self.B3:
                 x, y = self.Rg.P(ux, uy); v = np.array([x, y]) - e; u = float(v @ d); q = abs(float(v[0] * d[1] - v[1] * d[0])); rr = rad * 1.45 + 1.6
-                if u < L + rr + 34.0 and q < rr + max(u, 0.0) * tf: continue                                   # vor/ueber den Figuren im Bild
+                if u < L + rr * 0.6 + 3.0 and q < rr + max(u, 0.0) * tf: continue                               # vor/ueber den Figuren im Bild (Runde 5: die Baeume HINTER den Figuren bleiben – sonst kahler Hang mit Schattenflecken)
                 if float(np.hypot(*v)) < rr + 3.0: continue                                                                                # ueber der Kamera
                 zz = self.gh(x, y); c = np.array([0.40, 0.46, 0.36]) * (0.85 + 0.25 * r.random())
                 stadt.kisten(g, x, y, 0.55, 0.45, r.uniform(0, 3), zz - 1, zz + 1.6, (0.30, 0.25, 0.20)); stadt.kisten(g, x + 0.2, y - 0.15, 0.4, 0.5, r.uniform(0, 3), zz + 1.2, zz + 2.6, (0.33, 0.27, 0.21))
@@ -501,8 +501,8 @@ class Szene:
     def lupenbild(self, Lp, ta):
         from PIL import Image
         cam = Lp[1]; self._auge = np.array(cam.eye[:2]); self._warm = ramp(ta, 794.0, 797.5)
-        sun = self.R._sun; self._sun_lupe = 0.22                                                                          # in der Lupe fehlen die Baeume vor der Kamera: ihr Schlagschatten laege sonst als schwarzer Fleck im Gras
-        hell = self.welt(cam, ta, HELL_L, lupe=Lp[5]); self.figuren(ta, hell, 2.0); self._auge = None; self._warm = 0.0; self._sun_lupe = None
+        sun = self.R._sun; self._sun_lupe = 0.55                                                                          # in der Lupe fehlen die Baeume vor der Kamera: ihr Schlagschatten laege sonst als schwarzer Fleck im Gras
+        hell = self.welt(cam, ta, HELL_L, lupe=Lp[5]); self.figuren(ta, hell, 1.7); self._auge = None; self._warm = 0.0; self._sun_lupe = None
         a = self.R.end(None, bloom=0.4, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2
         return Image.fromarray(a[:, x0:x0 + h].copy())
 
@@ -517,7 +517,7 @@ class Szene:
         auge = (*self.P2(44.0, 46.0), gz + 21.0); KT = KG.blick(auge, 222.0, 13.0, 62.0, 40.0); KT2 = KG.blick(auge, 220.5, 13.0, 62.0, 40.0)                               # von oberhalb des Hains ueber die Lichtung hinweg zum Stadttor
         K = [(723.4, (h[0] + 80, h[1] + 25, h[2] - 9.0 + 30.0, 360, 107, 4.5, 36)),                                         # = Schlusskamera k09 (K_09_10): Blick nach Osten, den Zwoelf nach
              (725.3, (-230, -520, 60, 470, 97, 13, 36)), (727.8, (40, -340, 20, 560, 80, 21, 37)), (732.0, (290, -130, 0, 540, 56, 25, 38)), (737.2, (350, 30, 0, 480, 42, 26, 38)),
-             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (767.2, KN(50, -4)),
+             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (756.2, KN(38, -2, 37.0, self.P2(19.6, 10.6))), (763.4, KN(36, -3, 37.0, self.P2(19.6, 10.6))), (767.2, KN(50, -4)),
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
@@ -538,7 +538,7 @@ class Szene:
         if a > 0:
             if ta < 753.7 or ta >= 764.4:                                                                       # A1/A3: bei den Elf (wach – spaeter liegen sie schlafend am Boden)
                 z = self.P2(16.3, 13.3); return a, self.lcam(z, 78.0, 9.2, 38.0, 1.5, 0.8), an, None, None, "A1"
-            return a, self.lcam(self.js, 118.0, 6.6 - 0.6 * ramp(ta, 754.0, 763.0), 36.0, 0.9, 0.6), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
+            return a, self.lcam(self.js, 84.0, 5.8 - 0.5 * ramp(ta, 754.0, 763.0), 36.0, 1.15, 0.55), an, None, None, "A2"    # A2: das Gebet, von vorn-seitlich; hinten die Elf
         a = pulse(ta, 790.0, 796.6, 0.5, 0.35)
         if a > 0: z = self.P2(16.3, 12.6); return a, self.lcam(z, 78.0, 9.6, 38.0, 1.5, 0.9), an, None, None, "A1"          # B: er weckt sie
         a = pulse(ta, 796.9, 804.5, 0.35, 0.3)

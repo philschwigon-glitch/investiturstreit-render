@@ -82,6 +82,14 @@ def tuch():
     g = Geo(); q = Geo(); q.revolve(innen._chaikin([(0.10, 1.93), (0.30, 2.02), (0.34, 2.60), (0.36, 3.15), (0.30, 3.45), (0.10, 3.64), (1e-3, 3.66)], 2), 20, (0.52, 0.47, 0.40))
     innen.add(g, q, innen.tr(0.24 - 0.045, -0.27, 0.0) @ innen.sc(0.42, 1.0, 1.0)); return g
 
+PIL_W = [float(v) for v in os.environ.get("K02_PILW", "1.5708 24").split()]     # Kline: Grundwinkel (Bogenmass, relativ zum Radius) und Schraege (Grad)
+LAG = (34.0, -0.20, 0.06)                                                    # Lagerung zu Tisch: Seitneigung (Grad), Rumpf (flach zurueckgelehnt), Kopf
+def lagern(f):
+    """Gelagerte Figur so legen, dass sie MITTEN und LAENGS auf der Kline liegt: quer mittig (vorher hing der Oberkoerper bis 27 cm ueber die
+    Kante), Becken und Beine auf dem Polster (der stuetzende Ellbogen sinkt 2–4 cm ins Kissen). Gibt (Figur, Ellbogenpunkt) zurueck."""
+    D = f.data(); x, y, z = D[:, 0], D[:, 1], D[:, 2]; ys = -(y.min() + y.max()) / 2; zs = -float(z[x > -0.12].min()) - 0.012; i = int(np.argmin(np.where(x < -0.3, z, 9.0)))
+    return KG._trafo(f, innen.tr(0.0, ys, zs)), (float(x[i]), float(y[i]) + ys)
+
 def az_von(d):                                                              # Blickrichtung (dx, dy) -> Kamerawinkel in Grad
     return math.degrees(math.atan2(d[0], d[1]))
 
@@ -101,6 +109,7 @@ class Szene:
     name = "k02"; DUR = A1 - A0; out = "k02_damals.mp4"
     LM = (330, 410); LR = 200                                                    # Lupe ueber dem Hof (oben links)
     LM2 = (1560, 560); LR2 = 215                                                 # Lupe rechts (Karte, Stadt, Palast)
+    KW, KS = 0, 300.0                                                            # Kreuz-Lupe: Strasse (Nummer in stadt.WEGE_LANG) und Stelle (m ab Tor)
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self.rb = 0.0; T = Wt.T
@@ -192,7 +201,7 @@ class Szene:
         self.g_lauf = KG.Geher(self.W, lambda ph: soldat(walk=ph, tempo="jog"), n=10, schritt=2.2, steh=soldat())
 
     def bau_fz(self):
-        self.brauch("marsch"); self.g_fz = KG.Geher(self.W, lambda ph: soldat(walk=ph, schild=False, zeichen=True))
+        self.brauch("marsch"); self.g_fz = KG.Geher(self.W, lambda ph: soldat(walk=ph, schild=False, zeichen=True)); self.m_tuch = self.R.mesh(tuch())
 
     def bau_protest(self):
         """Protest vor Pilatus auf dem Platz: ferne Kloetze, nahe Figuren (weichen spaeter zurueck), Soldaten in Zivil, Getroffene, Pilatus auf der Terrasse."""
@@ -388,6 +397,45 @@ class Szene:
         self.rauchsaeule(c, t, n=90, hoch=70.0)
         return Image.fromarray(R.end(None, bloom=0.5, thr=1.0, vig=0.35)), cam
 
+    def bau_sepph(self):
+        """Sepphoris, 4 v. Chr. (Kulisse, frei gestaltet): ummauerte Stadt auf dem Huegel (der Ort lag 'wie ein Vogel' auf der Kuppe), sie brennt;
+        vorn auf der Strasse werden Bewohner weggefuehrt (Ant. 17.289: Stadt verbrannt, Einwohner versklavt). Keine Gewalt im Bild."""
+        self.brauch("marsch"); R = self.R; c = self.se = (0.0, 7000.0, 2600.0); cx, cy, cz = c; g = Geo(); boden(g, c, (0.50, 0.47, 0.30), seed=11, huegel=(0.42, 0.44, 0.27)); rr = np.random.default_rng(14)
+        hx, hy, hr, hh = cx, cy + 95.0, 105.0, 24.0; hz = lambda x, y: cz - 5.0 + (hh + 5.0) * np.sqrt(np.clip(1 - ((x - hx) ** 2 + (y - hy) ** 2) / hr ** 2, 0, 1))
+        stadt.kugeln(g, np.array([hx]), np.array([hy]), np.array([cz - 5.0]), np.array([hr]), np.array([hh + 5.0]), np.array([0.50, 0.46, 0.30]), 40, 12)
+        g.box((cx - 500, cy - 43.2, cz), (cx + 500, cy - 36.8, cz + 0.06), (0.70, 0.64, 0.50))                                           # Strasse im Vordergrund
+        n = 150; a = rr.uniform(0, 6.283, n); d = 62.0 * np.sqrt(rr.random(n)); x = hx + d * np.cos(a); y = hy + d * np.sin(a); bx = rr.uniform(2.6, 4.6, n); by = rr.uniform(2.6, 4.6, n); h = rr.uniform(3.0, 6.5, n)
+        z0 = hz(x, y); col = np.array([0.84, 0.78, 0.66]); kisten(g, x, y, bx, by, rr.uniform(0, 1.57, n), z0 - 3.0, z0 + h, tuple(col)); self.se_h = np.stack([x, y, z0 + h], 1)
+        kisten(g, x[::3], y[::3], bx[::3] + 0.3, by[::3] + 0.3, 0.0, z0[::3] + h[::3], z0[::3] + h[::3] + 0.25, (0.60, 0.50, 0.38))
+        a = np.linspace(0, 6.283, 48, endpoint=False); x = hx + 70 * np.cos(a); y = hy + 70 * np.sin(a); z0 = hz(x, y); kisten(g, x, y, 0.9, 4.7, a, z0 - 4.0, z0 + 5.0, (0.78, 0.72, 0.60))   # Stadtmauer
+        kisten(g, x[::6], y[::6], 2.2, 2.2, a[::6], z0[::6] - 4.0, z0[::6] + 8.0, (0.74, 0.68, 0.56))
+        n = 70; a = rr.uniform(0, 6.283, n); d = rr.uniform(120, 330, n); x = cx + d * np.cos(a); y = cy + 40 + d * np.sin(a); k_ = np.abs(y - cy + 40) > 9; x, y = x[k_], y[k_]; n = len(x)
+        kisten(g, x, y, 0.16, 0.16, 0.0, np.full(n, cz), np.full(n, cz + 2.4), (0.36, 0.28, 0.2)); stadt.kugeln(g, x, y, np.full(n, cz + 3.6), np.full(n, 2.3), np.full(n, 1.9), np.array([0.34, 0.42, 0.24]), 8, 4)
+        self.m_se = R.mesh(g); self.m_sfl = []; k = rr.choice(len(self.se_h), 46, replace=False); self.se_f = self.se_h[k]
+        for v_ in range(4):                                                                                                              # Flammen auf den Daechern (4 Fassungen)
+            g = Geo(); r2 = np.random.default_rng(40 + v_)
+            for (x, y, z) in self.se_f:
+                for j in range(4):
+                    dx, dy = r2.uniform(-1.8, 1.8, 2); h = r2.uniform(3.0, 8.0); colf = [(1.0, 0.45, 0.10), (1.0, 0.62, 0.16), (1.0, 0.80, 0.30)][j % 3]
+                    innen.add(g, Geo().sphere((0, 0, 0), 1.0, colf, 3.2, 8, 5), innen.tr(x + dx, y + dy, z - 0.5 + h / 2) @ innen.sc(1.1, 1.1, h / 2))
+            self.m_sfl.append(R.mesh(g))
+        self.se_r = [(hx - 30, hy - 10, float(hz(hx - 30, hy - 10)) + 4), (hx + 22, hy + 6, float(hz(hx + 22, hy + 6)) + 4), (hx - 2, hy - 30, float(hz(hx - 2, hy - 30)) + 4)]
+        self.g_gef = [KG.Geher(self.W, (lambda ph, i=i: mensch(i, walk=ph, nod=0.34, arms=((0.35, 0.05), (0.35, 0.05)))), n=8) for i in (0, 1, 2)]
+
+    def bau_kreuzweg(self):
+        """Lupe 'crucified': ein Stueck der Strasse vor der Stadt (wirklicher Ort im Modell), Kreuze beiderseits in einer Reihe (Bell. 2.75).
+        Gestalten nur als dunkle Umrisse, ein Ton, keine Einzelheiten; zwei Wachen auf der Strasse."""
+        R = self.R; G = self.S.G; L = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; g = Geo(); holz = (0.30, 0.22, 0.15); dunkel = (0.25, 0.19, 0.16)
+        k = Geo(); k.box((-0.085, -0.085, -0.4), (0.085, 0.085, 2.75), holz); k.box((-0.86, -0.075, 2.35), (0.86, 0.075, 2.50), holz); f = -0.20
+        innen.capsule(k, (0, f, 1.22), (0, f + 0.02, 1.92), 0.150, 0.165, dunkel, 12); k.sphere((0.03, f - 0.06, 2.12), 0.115, dunkel, 0.0, 12, 8)
+        for s_ in (1, -1): innen.capsule(k, (s_ * 0.17, f + 0.03, 1.93), (s_ * 0.78, -0.10, 2.36), 0.050, 0.042, dunkel, 8); innen.capsule(k, (s_ * 0.07, f, 1.24), (s_ * 0.05, f - 0.03, 0.50), 0.078, 0.055, dunkel, 8)
+        for i in range(16):
+            q, w = KG.auf_weg(L, self.KS - 40.0 + 9.0 * i + (4.5 if i % 2 else 0.0)); sg = 1 if i % 2 == 0 else -1; nx, ny = -math.sin(w) * sg, math.cos(w) * sg; x, y = q[0] + nx * 5.2, q[1] + ny * 5.2
+            innen.put(g, k, x, y, float(stadt.weg_h(G, np.array([x]), np.array([y]))[0]), math.atan2(-nx, ny) + math.pi)
+        q, w = KG.auf_weg(L, self.KS + 14.0); z = float(stadt.weg_h(G, np.array([q[0]]), np.array([q[1]]))[0])
+        for sg in (-1, 1): innen.put(g, soldat(), q[0] - math.sin(w) * sg * 1.6, q[1] + math.cos(w) * sg * 1.6, z, w + math.pi + 0.3 * sg)
+        self.m_kw = R.mesh(g)
+
     def bau_marsch(self):
         """Die Legionen auf dem Marsch nach Sueden (Kuestenstrasse; Landschaft frei gebaut)."""
         R = self.R; c = self.ma = (7000.0, 4000.0, 2600.0); g = Geo(); boden(g, c, (0.52, 0.50, 0.32), seed=5, huegel=(0.44, 0.44, 0.28)); rr = np.random.default_rng(6)
@@ -436,7 +484,7 @@ class Szene:
         innen.figur = fig
         try:
             if pose == "gelagert":                                               # wie in k09: 46 Grad auf die linke Seite, Rumpf aufgerichtet; die Rechte hebt den Becher
-                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=46.0, lean=0.30, saum=purpur, arms=(None, (1.05, 1.55)), nod=-0.12)
+                f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), gelagert=LAG[0], lean=LAG[1], saum=purpur, arms=(None, (0.95, 1.45)), nod=LAG[2])
                 hx, hy, hz = f.hands[1]; innen.add(f, innen.becher(0.12), innen.tr(hx, hy, hz + 0.01))
             else: f = KG.gewandfigur(1.74, weiss, bart=None, haar=(0.26, 0.21, 0.16), arms=((0.05, 0.3), (0.05, 0.3)), saum=purpur, ueberwurf=mantel)
         finally: innen.figur = orig
@@ -470,12 +518,13 @@ class Szene:
         innen.limb(g, (x0 + 9.7, yn - 0.07, cz + 3.55), (x0 + 11.0, yn - 0.07, cz + 3.55), 0.025, 0.025, innen.BRONZE, 8)
         # Triclinium: drei Liegen im U um die Tafel, das U ist zum Betrachter (Ostsuedost) offen; alle drei sind von vorn-seitlich zu sehen
         hk = 0.44; tx, ty = cx - 0.1, cy + 0.35; self.pi_k = []
-        def liege(theta, fig, pol):
-            th = math.radians(theta); x, y = tx + 1.92 * math.cos(th), ty + 1.92 * math.sin(th); M = innen.place(x, y, cz, th - math.pi / 2)
-            innen.add(g, innen.kline(l=2.15, b=0.86, h=hk, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.10, 0.0, hk - 0.04)); self.pi_k.append((x, y, th))
+        def liege(theta, fig, pol):                                                # Kopfende zum Tisch gedreht, Fuesse nach hinten aussen; die Figur liegt auf der linken Seite, Brust zum Tisch
+            th = math.radians(theta); x, y = tx + 2.12 * math.cos(th), ty + 2.12 * math.sin(th); M = innen.place(x, y, cz, th + PIL_W[0] + math.radians(PIL_W[1])); fig, el = lagern(fig)
+            innen.add(g, innen.kline(l=2.35, b=1.02, h=hk, polster=pol), M); innen.add(g, fig, M @ innen.tr(0.06, 0.0, hk)); self.pi_k.append((x, y, th))
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.84, 0.70, 0.40), 0.0, 18, 10), M @ innen.tr(0.06 + el[0] - 0.04, el[1] + 0.02, hk + 0.045) @ innen.sc(0.25, 0.21, 0.085))   # Kissen unter dem linken Ellbogen
         liege(150.0, self.pilatus("gelagert"), (0.46, 0.14, 0.38))
-        liege(76.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=46.0, lean=0.30, nod=-0.12, saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18))
-        liege(224.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=46.0, lean=0.30, saum=(0.80, 0.66, 0.30), arms=(None, (0.75, 1.2))), (0.50, 0.22, 0.18))
+        liege(76.0, KG.gewandfigur(1.62, (0.64, 0.56, 0.70), bart=None, kopf=(0.90, 0.86, 0.76), kopfart="tuch", haar=(0.16, 0.12, 0.10), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.86, 0.70, 0.30)), (0.50, 0.22, 0.18))
+        liege(224.0, KG.gewandfigur(1.78, (0.56, 0.36, 0.30), bart=None, haar=(0.22, 0.17, 0.12), gelagert=LAG[0], lean=LAG[1], nod=LAG[2], saum=(0.80, 0.66, 0.30), arms=(None, (0.75, 1.2))), (0.50, 0.22, 0.18))
         # die Tafel: runde Platte auf drei schlichten gedrechselten Beinen, voll gedeckt
         dm, ht = 1.56, 0.46; tb = Geo(); holz = (0.46, 0.31, 0.18)
         tb.revolve(innen._chaikin([(1e-3, ht - 0.05), (dm / 2 - 0.04, ht - 0.05), (dm / 2, ht - 0.03), (dm / 2, ht - 0.008), (dm / 2 - 0.012, ht), (1e-3, ht)], 1), 40, holz)
@@ -585,9 +634,11 @@ class Szene:
         if 99.5 < ta < 110.0: self.brauch("tote")
         if 98.0 < ta < 100.8: self.brauch("sturm")
         if 109.5 < ta < 113.2: self.brauch("fz")
+        if 113.9 < ta < 119.0: self.brauch("sepph")
+        if 123.9 < ta < 130.6: self.brauch("kreuzweg")
         if 133.4 < ta < 139.2: self.brauch("josephus")
         if 142.6 < ta < 150.2: self.brauch("pilatus")
-        if 150.6 < ta < 155.6: self.brauch("fz")
+        if 150.2 < ta < 155.6: self.brauch("fz")
         if 154.4 < ta: self.brauch("protest")
         # 91,4 "demanding justice": zehn Rufer vorn, die Menge von damals ringsum
         if 91.3 < ta < 94.1:
@@ -617,6 +668,21 @@ class Szene:
             for j in range(48): self.g_marsch.draw(x0 - 1.9 * (j // 3), c[1] + (j % 3 - 1) * 1.25, c[2] + 0.06, 0.0, x0 + 0.23 * (j % 3) + 0.11 * (j // 3 % 2))
             h_(1.0)
         zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, wege=False, extra=marsch)
+        # 114,3 Sepphoris brennt; vorn werden die Bewohner weggefuehrt
+        if 114.0 < ta < 118.9:
+            c = self.se; xk = c[0] - 9.0 + 1.0 * (ta - 114.0); cam = KG.lupencam((c[0] + 1.0, c[1] - 40.0, c[2]), 356 + 5 * ramp(ta, 114.2, 118.8), 5.5, 27.0, 5.4, 36)
+            def sepph(h_):
+                h_(1.0); R.draw(self.m_se); R.draw(self.m_sfl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0))
+                for j in range(14): self.g_gef[j % 3].draw(xk - 1.5 * (j // 2) - 0.3 * (j % 2), c[1] - 40.0 + (j % 2 - 0.5) * 1.3, c[2] + 0.06, 0.0, xk + 0.37 * j)
+                for j, (dx, dy) in enumerate(((1.8, 0.0), (-3.0, 2.3), (-7.5, -2.3), (-12.4, 0.0))): self.g_marsch.draw(xk + dx, c[1] - 40.0 + dy, c[2] + 0.06, 0.0, xk + 0.3 * j)
+                h_(1.0)
+                for q in self.se_r: self.rauchsaeule(q, t, n=60, hoch=70.0)
+            zeig("sepph", pulse(ta, 114.2, 118.8, 0.35, 0.4), cam, volk=False, wege=False, extra=sepph)
+        # 124,5 "crucified": Kreuze beiderseits der Strasse (nah)
+        if 124.0 < ta < 130.5:
+            Lw = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; q, w = KG.auf_weg(Lw, self.KS); z = float(stadt.weg_h(self.S.G, np.array([q[0]]), np.array([q[1]]))[0])
+            cam = KG.lupencam((q[0], q[1], z), az_von((-math.cos(w), -math.sin(w))) + 14 - 5 * ramp(ta, 124.2, 130.4), 5.0, 15.0, 2.0, 38)
+            zeig("kreuz", pulse(ta, 124.3, 130.3, 0.4, 0.5), cam, wege=False, dk=0.82, extra=lambda h_: (h_(0.9), R.draw(self.m_kw), h_(1.0)))
         # 133,8 Josephus schreibt
         c = getattr(self, "jo", (0, 0, 0)); cam = KG.lupencam((c[0] + 2.2, c[1] + 2.25, c[2]), 318 + 10 * ramp(ta, 133.6, 139.0), 15.0, 6.6, 1.0, 30)
         zeig("jos", pulse(ta, 133.7, 138.9, 0.35, 0.4), cam, volk=False, wege=False, extra=lambda h_: (h_(1.25), R.draw(self.m_jo), R.draw(self.m_jf[int(abs(math.sin(ta * 1.1)) * 3.99)]), h_(1.0)))
@@ -626,16 +692,18 @@ class Szene:
             kx, ky, kth = self.pi_k[int(os.environ["K02_SEITE"])]; cam = KG.lupencam((kx, ky, c[2]), math.degrees(-kth) + 90.0 + 180.0, 1.0, 4.2, 0.62, 30)
         zeig("pil", pulse(ta, 142.9, 149.9, 0.4, 0.5), cam, volk=False, wege=False, extra=lambda h_: (h_(1.18), R.draw(self.m_pi), h_(1.0)))
         # 151,0 die Feldzeichen (Nacht): Traeger an der Spitze der Kolonne
-        if 150.9 < ta < 155.4:
-            kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 5.0); G = self.S.G
-            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 33, 7.0, 12.0, 1.5, 30)
+        if 150.5 < ta < 155.4:
+            kopf = self.fz_u[-1] - 250.0 * (1 - ease(ramp(ta, 150.6, 155.0))); q, w = KG.auf_weg(self.fz, kopf - 2.2); G = self.S.G
+            cam = KG.lupencam((q[0], q[1], float(G.h(q[0], q[1])) + 0.3), az_von((-math.cos(w), -math.sin(w))) + 38, 1.0, 8.6, 2.05, 30)
+            ft = 1 - 0.91 * ease(ramp(ta, 151.2, 152.1)); Mt = innen.tr(0, 0, 1.93) @ innen.sc(1, 1, ft) @ innen.tr(0, 0, -1.93)     # das Tuch gleitet an der Stange herab
             def zeichen(h_):
-                h_(3.0 + 2.0 * ramp(ta, 151.5, 153.0))
-                for j in range(12):
-                    s_ = kopf - 2.2 * (j // 2); q_, w_ = KG.auf_weg(self.fz, s_); lat = (j % 2 - 0.5) * 1.5; x = q_[0] - math.sin(w_) * lat; y = q_[1] + math.cos(w_) * lat
-                    (self.g_fz if j < 6 else self.g_marsch).draw(x, y, float(G.h(x, y)) + 0.3, w_, s_ + 0.3 * (j % 2))
+                h_(3.4 + 2.0 * ramp(ta, 151.2, 152.4))
+                for j in range(14):
+                    s_ = kopf - 2.2 * (j // 2); q_, w_ = KG.auf_weg(self.fz, s_); lat = (j % 2 - 0.5) * 1.7; x = q_[0] - math.sin(w_) * lat; y = q_[1] + math.cos(w_) * lat; z = float(G.h(x, y)) + 0.3
+                    (self.g_fz if j < 4 else self.g_marsch).draw(x, y, z, w_, s_ + 0.3 * (j % 2))
+                    if j < 4: R.draw(self.m_tuch, M=innen.place(x, y, z, w_) @ Mt)
                 h_(1.0)
-            zeig("fz", pulse(ta, 151.0, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)), wege=False, extra=zeichen)
+            zeig("fz", pulse(ta, 150.6, 155.2, 0.3, 0.3), cam, nacht=0.86 * ramp(ta, 150.3, 152.6) * (1 - ramp(ta, 155.0, 156.4)), wege=False, extra=zeichen)
         # 156,0 der Protest auf dem Platz; 157,7 Soldaten in Zivil; 160,5 die Knueppel; 161,0 der Schlag
         ph = self.hofp; cam = KG.lupencam(ph, 252 + 8 * ramp(ta, 156.0, 163.6), 13.0 + 3.0 * ramp(ta, 160.8, 162.2), 15.0, 1.2, 30)
         zeig("prot", pulse(ta, 156.0, 164.0, 0.3, 0.5), cam, wege=False, extra=lambda h_: self.protest(ta, h_, True))
@@ -774,6 +842,9 @@ class Szene:
         KG.quelle(o, "JOSEPHUS  ·  ANTIQUITIES 17.149–167  ·  PLACE OF THE BURNING ASSUMED", pulse(ta, 94.2, 98.3, 0.3, 0.3), y=1040)
         lupe("sturm", LM, LR, cam.px((self.ps[0], self.ps[1], HOF + 1.5)), RED, None)
         lupe("marsch", (1480, 640), 205, getattr(self, "kopf_px", None), RED, None)
+        lupe("sepph", (1480, 650), 215, getattr(self, "sep_px", None), RED, None)
+        if "kreuz" in L:
+            Lw = np.asarray(stadt.WEGE_LANG[self.KW], float)[:, :2]; q, _ = KG.auf_weg(Lw, self.KS); lupe("kreuz", LM2, LR2 + 15, cam.px((q[0], q[1], float(stadt.weg_h(S.G, np.array([q[0]]), np.array([q[1]]))[0]) + 2.0)), RED, None)
         KG.tafel(o, "2,000 CRUCIFIED", None, pulse(ta, 124.3, 132.4, 0.3, 0.6), gross=44)
         lupe("jos", LM2, LR2 + 25, None, AMBER, "FLAVIUS JOSEPHUS", "born AD 37  ·  writing in Rome")
         KG.quelle(o, "JOSEPHUS  ·  JEWISH WAR 2.75  ·  ANTIQUITIES 17.295", pulse(ta, 134.2, 138.9, 0.3, 0.4), y=1040)

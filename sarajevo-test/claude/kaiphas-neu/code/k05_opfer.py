@@ -1,7 +1,11 @@
 """k05 – Eine Pilgerfamilie, das Opfer, das Heiligtum (5:26,3–7:34,1). Drehbuch Nr. 14–16: eine Familie in der Menge (Lupen im vollen Hof),
 Karte mit dem Pilgerweg, Wechsler, Laemmerpferch, Tauben, der Tempel als Ringe (Schranke mit Warntafel aus Stein, Frauenhof, Altar),
 das Allerheiligste (Grundriss auf Schwarz; Kaiphas geht im Modell durch die Tuer), Schnittbild "zwischen dem Volk und seinem Gott".
-3. Runde (quellen/rueckmeldung-3.md): kein Schnitt am Anfang/Ende, keine gelbe Punktmarke, nichts steht in Tischen oder Stufen.
+3. Runde (quellen/rueckmeldung-3.md): keine gelbe Punktmarke, nichts steht in Tischen oder Stufen.
+5. Runde (quellen/rueckmeldung-5.md): Die Szene BEGINNT mit einem Schnitt nah bei der Familie (Blick nach Osten, den Gehenden ins Gesicht; Menschen gegen die
+Morgensonne aufgehellt) und faehrt dann hinaus; der Wechsel auf die alte Kamerabahn liegt unter der deckenden Landkarte (335,3). Kaeufer zwischen Staenden und
+Pferchen (k03_einsatz.marktvolk; am Stand Figuren, sonst Kloetze; ab 430 s die Kloetze von k03/k06). Ab 451,5 s (unter dem Schnittbild) ist alles Eigene aus,
+das Schlussbild ist bildgleich zum Anfang von k06. Text ausgeduennt (Unterzeilen der Lupen und Tafeln). Annahme: Aussehen/Zusammensetzung der Familie frei.
 Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json). Wochenuhr: in der Opfer-Szene aus (Entscheidung des Nutzers), ab 7:00 wieder an.
 python3 code/k05_opfer.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
@@ -182,7 +186,7 @@ class Szene:
         w0 = self.wA[12] - self.wA[0]; self.az_n = (math.degrees(math.atan2(-w0[0], -w0[1])) + 28.0) % 360          # Blick der Nahkamera: den Gehenden schraeg von vorn ins Gesicht
         e0 = Cam((self.wA[0][0], self.wA[0][1], HOF + 1.15), 9.0, self.az_n, 9.0).eye                                # zwischen Kamera und Familie steht niemand
         gasse = tuple((float(self.wA[0][0] + (e0[0] - self.wA[0][0]) * u), float(self.wA[0][1] + (e0[1] - self.wA[0][1]) * u), 2.1) for u in np.linspace(0.15, 1.5, 9))
-        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=36.0, r_frei=0.0, blick=T.P(XV, 0), n_max=560, frei=tuple((float(q[0]), float(q[1]), 2.6) for q in self.wA[::6]) + gasse)
+        self.mengeN = Wt.menge_um(tuple(float(v) for v in self.wA[len(self.wA) // 5]), r_nah=36.0, r_frei=0.0, blick=T.P(XV, 0), n_max=560, frei=tuple((float(q[0]), float(q[1]), 3.1) for q in self.wA[::6]) + gasse)
         # 5. Runde: Kaeufer zwischen Tischen, Kaefigen und Pferchen (dieselben Orte wie in k03/k06: K3.marktvolk). Nah am Stand Figuren, sonst Kloetze.
         self.m_mk_fern = self.m_mk_klotz = self.m_mk_fig = None
         if K3 is not None and hasattr(K3, "marktvolk"):
@@ -338,7 +342,7 @@ class Szene:
         if ta >= 450.4: return KG.fahrt([(450.4, (96, -62, 40, 330, 271, 43, 36)), (454.1, (70, -80, 40, 430, 268, 40, 36))], ta)          # unter dem Schnittbild hinaus in den Suedhof (Anschluss k06)
         g0 = self.familie_ort(326.3)["g"]; g1 = self.familie_ort(329.4)["g"]; az0 = self.az_n; print("az_n", round(az0, 1)) if os.environ.get("K05D") else None
         if ta < 335.3:                                                                                                # 5. Runde: nah bei der Familie beginnen, dann ruhig hinaus; der Sprung auf die alte Bahn liegt unter der deckenden Karte
-            return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.1, 7.4, az0, 9.0, 34)), (329.2, (g1[0], g1[1], HOF + 1.2, 9.6, az0 - 2, 11.0, 34)), (333.4, (fa[0], fa[1], HOF + 2, 150, az0 - 12, 38, 34)), (335.3, (fa[0], fa[1], HOF + 2, 165, az0 - 14, 39, 34))], ta)
+            return KG.fahrt([(326.3, (g0[0], g0[1], HOF + 1.0, 6.2, az0, 8.0, 34)), (329.3, (g1[0], g1[1], HOF + 1.1, 8.2, az0 - 2, 10.0, 34)), (333.4, (fa[0], fa[1], HOF + 2, 120, az0 - 12, 38, 34)), (335.3, (fa[0], fa[1], HOF + 2, 130, az0 - 14, 39, 34))], ta)
         return KG.fahrt([(332.4, (fa[0], fa[1], HOF + 2, 135, 300, 36, 34)), (349.5, (fa[0] - 3, fa[1] - 3, HOF + 2, 112, 306, 34, 34)),   # Anschluss k04; hinunter zur Familie
                          (357.0, (st[0] - 3, st[1] + 4, HOF + 3, 140, 174, 30, 34)), (364.0, (st[0] - 5, st[1] + 4, HOF + 3, 122, 178, 29, 34)), (369.0, (st[0] - 4, st[1] + 6, HOF + 3, 126, 182, 30, 34)),
                          (376.4, (*T.P(98, -6), HOF + 6, 420, 283, 52, 34)), (391.0, (*T.P(96, 0), HOF + 6, 370, 279, 49, 34)), (398.0, (al[0], al[1], ZA + 4, 190, 284, 36, 34)),
@@ -362,7 +366,7 @@ class Szene:
         q = px(35.455, 31.865); a = ka * ramp(an, 0.78, 0.84); o.dot(q, 4, TEXT, a); o.text((q[0] + 20, q[1] + 16), "JERICHO", "Inter-Medium.otf", 19, TEXT, a, "l", 1.5)
         q = px(35.525, 32.40); o.text((q[0] - 22, q[1]), "JORDAN VALLEY", "Inter-Medium.otf", 18, TEXT_DIM, ka * ramp(an, 0.3, 0.4), "r", 3.0)
         a = ka * ramp(ta, 334.4, 335.0); o.plate((96, 800, 620, 916), 0.92 * a); o.text((118, 814), "4–5 DAYS ON FOOT", "Inter-Bold.otf", 40, AMBER, a, "l", 2.0, shadow=False)
-        o.text((118, 872), "a usual pilgrim road  ·  route and time approximate", "Inter-Medium.otf", 19, TEXT, a, "l", 0.5, shadow=False)
+        o.text((118, 872), "route and time approximate", "Inter-Medium.otf", 19, TEXT, a, "l", 0.5, shadow=False)
         q = px(34.45, 32.35); o.text(q, "MEDITERRANEAN", "Inter-Medium.otf", 18, (110, 140, 185), ka, "m", 5.0); q = px(35.64, 32.81); o.text((q[0] + 14, q[1] - 10), "SEA OF GALILEE", "Inter-Medium.otf", 16, (110, 140, 185), ka, "l", 1.5)
         q = px(35.50, 31.50); o.text((q[0] + 26, q[1]), "DEAD SEA", "Inter-Medium.otf", 16, (110, 140, 185), ka, "l", 1.5)
         o.text((96, 1000), "TODAY'S COASTLINES", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
@@ -443,9 +447,9 @@ class Szene:
         rr = 62 + 4 * pu; d.ellipse([(kx - rr) * QS, (yb - 44 - rr) * QS, (kx + rr) * QS, (yb - 44 + rr) * QS], outline=(255, 184, 70, A), width=int(3 * QS)); o.im.alpha_composite(lay)
         o.text((kx, 440), "CAIAPHAS", "Inter-Bold.otf", 28, AMBER, c, "m", 2.0, shadow=False); o.line([(kx, 478), (kx, yb - 44 - 70)], AMBER, 2.0, c * 0.8)
         b = a * ramp(ta, 450.2, 450.8); KG.strich(o, [(kx - 70, yb - 44), (1000, yb - 44)], ease(ramp(ta, 450.2, 451.2)), AMBER, 2.6, b, luecke=6)
-        o.text((505, 470), "THIS PEOPLE", "Inter-Bold.otf", 60, TEXT, b, "m", 7.0, shadow=False); o.text((505, 548), "in the courts outside", "Inter-Medium.otf", 23, TEXT_DIM, b, "m", 1.0, shadow=False)
+        o.text((505, 470), "THIS PEOPLE", "Inter-Bold.otf", 60, TEXT, b, "m", 7.0, shadow=False); 
         e = a * ramp(ta, 451.8, 452.3); KG.strich(o, [(kx + 70, yb - 44), (1690, yb - 44)], ease(ramp(ta, 451.8, 452.5)), AMBER, 2.6, e, luecke=6)
-        o.text((1640, 250), "THEIR GOD", "Inter-Bold.otf", 56, AMBER, e, "m", 6.0, shadow=False); o.text((1640, 326), "the Holy of Holies  ·  empty and dark", "Inter-Medium.otf", 23, TEXT_DIM, e, "m", 1.0, shadow=False)
+        o.text((1640, 250), "THEIR GOD", "Inter-Bold.otf", 56, AMBER, e, "m", 6.0, shadow=False); o.text((1640, 326), "the Holy of Holies", "Inter-Medium.otf", 23, TEXT_DIM, e, "m", 1.0, shadow=False)
         o.text((96, 1000), "SCHEMATIC SECTION  ·  not to scale", "Inter-Medium.otf", 16, TEXT_DIM, a * 0.9, "l", 1.5, shadow=False)
 
     # ---------------------------------------------------------------------------------------------------
@@ -503,7 +507,7 @@ class Szene:
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
         elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
-        nh = 1 - ease(ramp(ta, 329.4, 332.6))                                                                     # Nahbild gegen die Morgensonne: Menschen aufhellen (Licht vom hellen Pflaster)
+        nh = 1 - ease(ramp(ta, 329.4, 331.9))                                                                     # Nahbild gegen die Morgensonne: Menschen aufhellen (Licht vom hellen Pflaster)
         hell = Wt.bild(cam, t, menge=mg, menge_a=ma, kaiphas=kai, vk=1.0 + 0.75 * nh); self._mf = ma; eigenes(hell, 1.0 + 1.0 * nh)
         # die Ringe
         def Lr(ln, t0, t1, w=3.0):                                                                                    # dunkle Unterlage, damit der Ring auch auf sonnigem Marmor steht
@@ -536,27 +540,28 @@ class Szene:
                 q = cam.px((q3[0], q3[1], q3[2] + 1.0))
                 if q is not None: lay = o._layer(); dd = ImageDraw.Draw(lay); dd.ellipse([(q[0] - 15) * QS, (q[1] - 15) * QS, (q[0] + 15) * QS, (q[1] + 15) * QS], outline=(255, 184, 70, int(215 * a)), width=int(2.4 * QS)); o.im.alpha_composite(lay); o.used = True
         self.karte(o, ta)
+        KG.schild(o, (pv[0], pv[1], pv[2] + 1.9), "A PILGRIM FAMILY", pulse(ta, 328.7, 331.9, 0.4, 0.4), dx=150, dy=-150, size=30, fill=AMBER)       # Nahbild am Anfang (5. Runde)
         if L is not None:
             px = lambda p3: cam.px(p3)
-            if art == "F": KG.lupe(o, L, (1500, 520), 200, px(ank), aF, AMBER, "A PILGRIM FAMILY", "days on the road to offer a sacrifice" if ta > 338 else None, seite="u")
+            if art == "F": KG.lupe(o, L, (1500, 520), 200, px(ank), aF, AMBER, "A PILGRIM FAMILY", None, seite="u")
             elif art == "W": KG.lupe(o, L, (1500, 500), 200, px(ank), aW, AMBER, "MONEY CHANGERS", "only Tyrian silver counts in the temple" if ta >= 361.2 else None, seite="u")
-            elif art == "L": KG.lupe(o, L, (1500, 500), 200, px(ank), aL, AMBER, "A LAMB", "the Passover sacrifice", seite="u")
+            elif art == "L": KG.lupe(o, L, (1500, 500), 200, px(ank), aL, AMBER, "A LAMB", None, seite="u")
             elif art == "T": KG.lupe(o, L, (1500, 500), 200, px(ank), aT, AMBER, "TWO DOVES", "the offering of the poor", seite="u")
             elif art == "I": KG.lupe(o, L, (1510, 450), 215, px(ank), aI, AMBER, None, None)
-            elif art == "Fr": KG.lupe(o, L, (1500, 500), 190, px(ank), aFr, AMBER, "COURT OF THE WOMEN", "the women stay here", seite="u")
-            elif art == "P": KG.lupe(o, L, (1500, 500), 190, px(ank), aP, AMBER, "THE PRIESTS", "only they serve at the altar", seite="u")
-            elif art == "B": KG.lupe(o, L, (1470, 470), 240, px(ank), aB, AMBER, "THE GREAT ALTAR", "fire on top  ·  the blood is poured out at its base", seite="u")
-            elif art == "H": KG.lupe(o, L, (1500, 480), 200, px(ank), aH, AMBER, "THE MEAT", "taken home for the Passover meal", seite="u")
-            elif art == "K": KG.lupe(o, L, (1560, 250), 185, px(ank), aK, AMBER, "CAIAPHAS", "alone, once a year", seite="l")
-        KG.tafel(o, "THANKS  ·  FORGIVENESS", "the two great reasons for a sacrifice", pulse(ta, 345.6, 349.6, 0.4, 0.4))
-        KG.tafel(o, "≈ 100 KM ON FOOT", "too far to bring an animal along", pulse(ta, 350.2, 354.8, 0.4, 0.4))
-        KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 358.6, 0.4, 0.4), dx=150, dy=150, size=30, fill=AMBER, sub="open to everyone" if ta >= 357.2 else None)
-        KG.schild(o, self.p_hof, "COURT OF THE GENTILES", pulse(ta, 376.6, 378.5, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER, sub="open to everyone")
+            elif art == "Fr": KG.lupe(o, L, (1500, 500), 190, px(ank), aFr, AMBER, "COURT OF THE WOMEN", None, seite="u")
+            elif art == "P": KG.lupe(o, L, (1500, 500), 190, px(ank), aP, AMBER, "THE PRIESTS", None, seite="u")
+            elif art == "B": KG.lupe(o, L, (1470, 470), 240, px(ank), aB, AMBER, "THE GREAT ALTAR", None, seite="u")
+            elif art == "H": KG.lupe(o, L, (1500, 480), 200, px(ank), aH, AMBER, "THE MEAT", None, seite="u")
+            elif art == "K": KG.lupe(o, L, (1560, 250), 185, px(ank), aK, AMBER, "CAIAPHAS", None, seite="l")
+        KG.tafel(o, "THANKS  ·  FORGIVENESS", None, pulse(ta, 345.6, 349.6, 0.4, 0.4))
+        KG.tafel(o, "≈ 100 KM ON FOOT", None, pulse(ta, 350.2, 354.8, 0.4, 0.4))
+        KG.schild(o, self.p_markt, "COURT OF THE GENTILES", pulse(ta, 355.6, 358.6, 0.4, 0.4), dx=150, dy=150, size=30, fill=AMBER)
+        KG.schild(o, self.p_hof, "OPEN TO EVERYONE", pulse(ta, 376.6, 378.5, 0.4, 0.4), dx=110, dy=120, size=26, fill=AMBER)
         KG.schild(o, self.p_soreg, "THE BARRIER", pulse(ta, 378.5, 388.6, 0.4, 0.5), dx=-250, dy=190, size=28, fill=AMBER, sub="Jews only beyond this line")
         self.warntext(o, ta)
         KG.schild(o, self.p_isr, "COURT OF ISRAEL", pulse(ta, 392.4, 394.3, 0.35, 0.4), dx=-260, dy=150, size=26, fill=AMBER, sub="men only")
         KG.schild(o, self.p_alt, "THE ALTAR", pulse(ta, 394.2, 407.6, 0.4, 0.6), dx=-130, dy=-150, size=32, fill=AMBER, sub="priests only" if ta >= 396.7 else None)
-        KG.tafel(o, "PASSOVER NIGHT", "the lamb is eaten at home, in memory of the exodus from Egypt", pulse(ta, 409.6, 415.8, 0.4, 0.4))
+        KG.tafel(o, "PASSOVER NIGHT", "the lamb is eaten at home", pulse(ta, 409.6, 415.8, 0.4, 0.4))
         KG.schild(o, self.p_front, "THE SANCTUARY", pulse(ta, 420.6, 426.5, 0.5, 0.5), dx=-150, dy=-120, size=32, fill=AMBER)
         self.grundriss(o, ta)
         a = pulse(ta, 434.6, 448.4, 0.4, 0.5); KG.tafel(o, "ONE DAY A YEAR", "the Day of Atonement (Yom Kippur)" if ta >= 436.4 else None, a)

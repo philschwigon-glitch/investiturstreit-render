@@ -313,8 +313,12 @@ _T0 = Rahmen((0, 0), TA); DURCHGAENGE = {k_: (float(_T0.P(v_[0], v_[1])[0]), flo
 def gelaende_netz(G):
     """Gelaende: Mitte fein (10 m), aussen grob und bis weit hinter den Rand fortgesetzt (Dunst)."""
     g = Geo()
-    def stueck(xs, ys, senke=0.0):
+    def stueck(xs, ys, senke=0.0, rand=0.0):
         X, Y = np.meshgrid(xs, ys); Z = G.h(X, Y) - senke
+        if rand:                                                                                        # feines Stueck: Randhoehen auf die Kanten der groben Maschen (rand m) legen – keine Ritzen
+            kx = np.arange(xs[0], xs[-1] + 0.01, rand); ky = np.arange(ys[0], ys[-1] + 0.01, rand)
+            for j in (0, -1): Z[j, :] = np.interp(xs, kx, G.h(kx, np.full(len(kx), ys[j])))
+            for i in (0, -1): Z[:, i] = np.interp(ys, ky, G.h(np.full(len(ky), xs[i]), ky))
         P = np.stack([X, Y, Z], -1); st = xs[1] - xs[0]
         gy, gx = np.gradient(Z, st); Nn = np.stack([-gx, -gy, np.ones_like(Z)], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
         Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)
@@ -331,7 +335,10 @@ def gelaende_netz(G):
     kern = np.arange(-1100, 1101, 5.0); Q, c, m, NQ = stueck(kern, kern)                               # Stadt und Taeler: 5 m
     st = stadt_maske(m[:, 0], m[:, 1])                                                                  # in der Stadt: heller Gassenboden
     c = np.where(st[:, None], np.array([0.69, 0.67, 0.63])[None] * (0.95 + 0.07 * np.sin(m[:, 0] * 0.9) * np.sin(m[:, 1] * 1.1))[:, None], c)   # Gassen: Pflaster und festgetretener Kalk, grauer als das Umland
-    glatt(g, Q, NQ, c)
+    fz = (m[:, 0] > FEIN[0]) & (m[:, 0] < FEIN[2]) & (m[:, 1] > FEIN[1]) & (m[:, 1] < FEIN[3])           # Golgatha: eigenes, feines Stueck (unten)
+    glatt(g, Q[~fz], NQ[~fz], c[~fz])
+    fx = np.arange(FEIN[0], FEIN[2] + 0.01, 0.5); fy = np.arange(FEIN[1], FEIN[3] + 0.01, 0.5); Q, c, m, NQ = stueck(fx, fy, rand=5.0)
+    nzg = NQ[:, :, 2].mean(1); c = golgatha_boden(m, c, np.clip((0.972 - nzg) / 0.05, 0, 1)); glatt(g, Q, NQ, c)
     fein = np.arange(-1700, 1701, 10.0); Q, c, m, NQ = stueck(fein, fein); ring_ = (np.abs(m[:, 0]) > 1100) | (np.abs(m[:, 1]) > 1100)
     glatt(g, Q[ring_], NQ[ring_], c[ring_])
     mitte = np.arange(-3500, 3501, 25.0); Q, c, m, NQ = stueck(mitte, mitte, 0.3); ring_ = (np.abs(m[:, 0]) > 1680) | (np.abs(m[:, 1]) > 1680)
@@ -351,6 +358,9 @@ MAUER1_N = [(-700, -195), (-560, -185), GENNATH, (-330, -165), (-200, -120), (-9
 MAUER1_S = [(-742, -205), (-748, -400), (-745, -560), (-720, -720), (-665, -865), (-560, -930), (-400, -975), (-200, -1000), (-15, -965),
             (45, -880), (62, -750), (42, -550), (95, -390), (180, -270), (223, -185)]
 MAUER2 = [GENNATH, (-452, 100), (-469, 431), (-400, 490), (-293, 500), (-185, 400), (-118, 300)]
+_RG = Rahmen(GENNATH, math.radians(5))         # Torbau des Gennath-Tors (wie tore())
+MAUER2_BAU = [_RG.P(7.0, 3.5), (-442.2, -60.0)] + MAUER2[1:]   # GEBAUTER Verlauf: die Zweite Mauer setzt an der Ostflanke des Torbaus an (Bell. 5.146: 'beim Tor Gennath');
+                                               # MAUER2 selbst bleibt (Stadtumriss, Abstaende, Zufallsfolgen). Bis zur 4. Runde nur oertlich in k16.
 STADT = np.array(MAUER1_N[:3] + MAUER2[1:] + [NW, SW, SO] + MAUER1_S[::-1][1:] + [MAUER1_N[0]])
 # Tore: (x, y, Richtung der Mauer in Grad, Name). Namentlich fuer das 1. Jh. belegt: Gennath- und Essenertor; die uebrigen sind angenommen.
 TORE = [(-436, -160, 5, "Gennath"), (-665, -865, 125, "Essener"), (-15, -965, 10, "Siloah"), (-742, -215, 90, "Hippikus"), (-469, 431, 80, "Nord"), (150, -312, 55, "Kidron")]
@@ -860,8 +870,10 @@ def baeume(g, G):
     gx = GOLGATHA[0] + _rng.uniform(-75, -18, 40); gy = GOLGATHA[1] + _rng.uniform(-45, 45, 40)             # Garten westlich des Felsens
     x = np.concatenate([x, x2[ok], gx]); y = np.concatenate([y, y2[ok], gy]); n = len(x); z = G.h(x, y); r = _rng.uniform(2.2, 4.0, n)
     col = np.array([0.33, 0.40, 0.27])[None] * (0.8 + 0.4 * _rng.random(n))[:, None] + np.array([0.05, 0.05, 0.04])[None] * _rng.random(n)[:, None]
-    kugeln(g, x, y, z + r * 0.9, r * 1.1, r * 0.75, col.astype(np.float32))
-    kisten(g, x, y, 0.28, 0.28, 0.0, z - 1, z + r * 0.5, (0.22, 0.17, 0.12))
+    nah = (np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) < 270) & (x < -440); weg = nah & gol_frei(x, y, pfad=3.5, garten=3.0); fern = ~nah   # um Golgatha: Oelbaeume statt Kugeln; nichts auf Pfaden, am Fels, im Feldgarten
+    kugeln(g, x[fern], y[fern], (z + r * 0.9)[fern], (r * 1.1)[fern], (r * 0.75)[fern], col.astype(np.float32)[fern])
+    kisten(g, x[fern], y[fern], 0.28, 0.28, 0.0, (z - 1)[fern], (z + r * 0.5)[fern], (0.22, 0.17, 0.12))
+    k = nah & ~weg; oliven(g, G, x[k], y[k], r[k] * 0.9, np.random.default_rng(52))
 
 def gethsemane(g, G, seed=9):
     """Gethsemane ('Oelpresse'): eingefriedeter Olivenhain am Fuss des Oelbergs jenseits des Kidron (Mk 14,32; Joh 18,1 'Garten', in den man
@@ -877,9 +889,8 @@ def gethsemane(g, G, seed=9):
         if (ux[i] > 12 and uy[i] > 4) or (ux[i] < -22 and abs(uy[i]) < 5): continue                       # Platz vor der Grotte und am Eingang frei
         if all((ux[i] - ux[j]) ** 2 + (uy[i] - uy[j]) ** 2 > 49 for j in keep): keep.append(i)
     ux, uy = ux[keep][:n], uy[keep][:n]; x, y = R.P(ux, uy); z = G.h(x, y); m = len(x); rad = r.uniform(3.0, 4.4, m)
-    kisten(g, x, y, 0.55, 0.45, r.uniform(0, 3, m), z - 1, z + 1.6, (0.30, 0.25, 0.20)); kisten(g, x + 0.2, y - 0.15, 0.4, 0.5, r.uniform(0, 3, m), z + 1.2, z + 2.6, (0.33, 0.27, 0.21))   # dicker, knorriger Stamm
-    col = (np.array([0.40, 0.46, 0.36])[None] * (0.85 + 0.25 * r.random(m))[:, None]).astype(np.float32)   # silbriges Olivgruen
-    kugeln(g, x, y, z + 3.6, rad, rad * 0.55, col); kugeln(g, x + 1.4, y + 0.8, z + 3.0, rad * 0.6, rad * 0.4, col * 0.93); kugeln(g, x - 1.2, y - 1.0, z + 3.2, rad * 0.55, rad * 0.4, col * 1.05)
+    r.uniform(0, 3, m); r.uniform(0, 3, m); r.random(m)                                                   # Zufallsfolge wie bisher (k10 zaehlt mit)
+    oliven(g, G, x, y, rad * 1.05, np.random.default_rng(seed + 100))                                     # alte Oelbaeume: knorriger, geteilter Stamm, mehrteilige Krone (5. Runde)
     gx, gy = R.P(26, 14); zg = float(G.h(gx, gy)); H = Rahmen((gx, gy), R.a)                              # Felsstufe mit Grottenoeffnung am Hang (Ostseite)
     H.kiste(g, 2, -9, zg - 3, 11, 8, zg + 4.5, fels); H.kiste(g, 4, -7, zg + 4.5, 11, 6, zg + 5.6, fels * 0.96); H.kiste(g, 1.8, -2.6, zg - 0.2, 2.0, 2.6, zg + 2.4, (0.06, 0.05, 0.05))
     px, py = H.P(-5, -1); zp = float(G.h(px, py))                                                         # Oelpresse: runde Wanne, aufrechter Mahlstein, Pressbalken mit Gewichten
@@ -892,24 +903,146 @@ def gethsemane(g, G, seed=9):
     ring(M_, g, -2.6, -2.0, 2.6, 2.0, zm - 1, zm + 0.35, 0.5, fels * 0.95); M_.kiste(g, -2.1, -1.5, zm - 1, 2.1, 1.5, zm - 0.25, (0.20, 0.36, 0.42))
     for i in range(3): M_.kiste(g, -2.1 + 0.7 * i, -1.5, zm - 1, -1.4 + 0.7 * i, 1.5, zm + 0.2 - 0.25 * i, fels * 0.9)
 
+def rausch(x, y, s, k=0):
+    """Weiches Zufallsfeld 0..1 (Gitterweite s Meter), ohne Zufallsgenerator – fuer Bodenflecken."""
+    u = np.asarray(x, float) / s; v = np.asarray(y, float) / s; i = np.floor(u); j = np.floor(v); fu = u - i; fv = v - j; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv)
+    h = lambda a_, b_: (np.sin(a_ * 127.1 + b_ * 311.7 + k * 74.7) * 43758.5453) % 1.0
+    return (h(i, j) * (1 - fu) + h(i + 1, j) * fu) * (1 - fv) + (h(i, j + 1) * (1 - fu) + h(i + 1, j + 1) * fu) * fv
+
+def _stufe(v, a, b): t = np.clip((np.asarray(v, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+GRAB_DREH = 0.3
+GARTEN_L = [(4.3, 12.5), (4.3, 1.6), (4.3, -1.6), (4.3, -4.0), (7.5, -6.0), (7.5, -11.0), (21.0, -11.0), (30.0, -6.0), (33.0, 2.0), (32.0, 12.5)]   # Feldgarten vor dem Grab, oertlich (Rahmen des Grabs); Luecke (4.3, +-1.6) = Eingang
+def gol_plan():
+    """Golgatha, 5. Runde: Rahmen des Grabs, Trampelpfade (Weltkoordinaten), Umriss des Feldgartens. Alles frei angenommen (quellen/annahmen-modell.md)."""
+    gx, gy = GOLGATHA; T2 = Rahmen((gx - 40, gy + 16), GRAB_DREH); P = lambda a_, b_: tuple(float(v) for v in T2.P(a_, b_))
+    pfade = [np.array([(-492.0, -70.0), P(24, -34), P(19.5, -16.5), P(6, -15), P(3.2, -12.5), P(2.8, -6), P(2.0, -1.9)]),        # von der Strasse zum Grab (= Weg der Frauen in k20)
+             np.array([(-499.5, 50.0), (-512.0, 53.0), (-524.0, 55.0), (-534.0, 57.0)]),                                         # von der Strasse zum Fels
+             np.array([(-553.0, 63.0), P(28, -22), P(19.5, -16.5)]),                                                             # vom Fels zum Grab
+             np.array([(gx - 66.0, gy + 86.0), (-580.0, 120.0), (-552.0, 100.0), (-547.0, 74.0)])]                               # von Norden (Standort der Frauen 'von ferne', k17)
+    return T2, pfade, np.array([P(a_, b_) for a_, b_ in GARTEN_L])
+
+def gol_lokal(x, y):
+    gx, gy = GOLGATHA; dx = np.asarray(x, float) - (gx - 40); dy = np.asarray(y, float) - (gy + 16); c, s_ = math.cos(GRAB_DREH), math.sin(GRAB_DREH); return dx * c + dy * s_, -dx * s_ + dy * c
+
+def gol_frei(x, y, pfad=3.0, fels=24.0, garten=1.5):
+    """True, wo bei Golgatha NICHTS stehen darf: um den Fels (Figuren von k17), Strasse, Trampelpfade, Vorplatz und Fels des Grabs, Feldgarten."""
+    T2, pfade, gar = gol_plan(); x = np.asarray(x, float); y = np.asarray(y, float); lx, ly = gol_lokal(x, y)
+    zu = (np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) < fels) | (dist_linie(x, y, np.asarray(WEGE[4], float)) < 6.5) | ((lx > -18) & (lx < 7.5) & (np.abs(ly) < 18)) | inpoly(x, y, gar, garten)
+    for L in pfade: zu |= dist_linie(x, y, L) < pfad
+    return zu
+
+def golgatha_boden(m, c, steil):
+    """Bodenfarbe im feinen Fenster um Golgatha: Flecken aus Gras, trockenem Gras, Erde und Geroell, getretene Erde um den Fels, Trampelpfade,
+    staubige Raender der Strasse, Gartenerde mit Beetreihen. m: Mitten der Vierecke, c: Farbe des groben Netzes (am Fensterrand bleibt sie)."""
+    x, y = m[:, 0], m[:, 1]; T2, pfade, gar = gol_plan(); lx, ly = gol_lokal(x, y)
+    n1 = rausch(x, y, 7.0, 1) * 0.6 + rausch(x, y, 2.3, 2) * 0.4; n2 = rausch(x, y, 15.0, 3); n3 = rausch(x, y, 0.8, 4); n4 = rausch(x, y, 31.0, 5)
+    gras = np.array([0.41, 0.47, 0.25]); trocken = np.array([0.63, 0.59, 0.38]); erde = np.array([0.63, 0.55, 0.42]); geroell = np.array([0.72, 0.68, 0.59]); pfad = np.array([0.78, 0.73, 0.62])
+    mix = lambda c_, ziel, w_: c_ * (1 - w_[:, None]) + ziel[None] * w_[:, None]
+    d = np.repeat(trocken[None], len(x), 0); d = mix(d, gras, _stufe(n1 + 0.25 * (n4 - 0.5), 0.44, 0.60) * 0.9); d = mix(d, erde, _stufe(n2, 0.58, 0.72) * 0.8)
+    d = mix(d, geroell, (n3 > 0.83) * 0.55 * _stufe(n2, 0.35, 0.6)); d = mix(d, geroell * 0.97, np.clip(steil, 0, 1) * 0.9)
+    dr = np.hypot(x - GOLGATHA[0], y - GOLGATHA[1]) * (1 + 0.35 * (n1 - 0.5)); d = mix(d, pfad * 0.97, (1 - _stufe(dr, 13.0, 25.0)) * 0.85)                  # um den Fels: festgetreten
+    d = mix(d, pfad * 0.95, (1 - _stufe(dist_linie(x, y, band_mitte(WEGE[4])) + 2.0 * (n1 - 0.5), 2.4, 6.0)) * 0.8)                                       # Strassenrand
+    d = mix(d, pfad * 0.97, ((lx > -0.5) & (lx < 4.6 + 1.5 * n1) & (np.abs(ly) < 4.5 + 2.0 * n1)) * 0.85)                                                # Vorplatz des Grabs
+    dp = np.full(x.shape, 1e9)
+    for L in pfade: dp = np.minimum(dp, dist_linie(x, y, L))
+    ing = inpoly(x, y, gar); reihe = 0.5 + 0.5 * np.sin((lx - 9.0) / 3.0 * 2 * math.pi + math.pi / 2)
+    d = np.where(ing[:, None], np.array([0.53, 0.45, 0.33])[None] * (0.9 + 0.16 * reihe * ((lx > 7.4) & (lx < 30.5)))[:, None], d)                        # Gartenerde
+    d = mix(d, pfad, (1 - _stufe(dp + 0.9 * (n1 - 0.5), 0.55, 1.35)) * 0.92)                                                                              # Trampelpfade
+    d = d * (0.93 + 0.14 * n3)[:, None]
+    wr = _stufe(np.minimum(np.minimum(x - FEIN[0], FEIN[2] - x), np.minimum(y - FEIN[1], FEIN[3] - y)), 0.0, 9.0)
+    return c * (1 - wr[:, None]) + d * wr[:, None]
+
+def oliven(g, G, x, y, rad, r, hell=1.0, z=None):
+    """Alte Oelbaeume: kurzer, knorriger, geteilter Stamm (versetzte, gedrehte Bloecke und zwei Aeste), breite Krone aus fuenf flachen Ballen in
+    silbrigem Olivgruen. x, y: Standorte, rad: Kronenradius (2,2-4,4 m), r: eigener Zufallsgenerator."""
+    x = np.atleast_1d(np.asarray(x, float)); y = np.atleast_1d(np.asarray(y, float)); n = len(x)
+    if n == 0: return g
+    rad = np.broadcast_to(np.asarray(rad, float), (n,)); z = G.h(x, y) if z is None else z; s = rad / 3.3; a0 = r.uniform(0, 6.28, n)
+    st = np.array([0.33, 0.27, 0.21]); cs = (st[None] * r.uniform(0.85, 1.12, n)[:, None]).astype(np.float32)
+    kisten(g, x, y, 0.36 * s, 0.29 * s, a0, z - 1.0, z + 0.95 * s, cs); kisten(g, x + 0.14 * s * np.cos(a0), y + 0.14 * s * np.sin(a0), 0.27 * s, 0.24 * s, a0 + 0.7, z + 0.8 * s, z + 1.75 * s, cs * 1.05)
+    kisten(g, x - 0.22 * s * np.cos(a0 + 1.2), y - 0.22 * s * np.sin(a0 + 1.2), 0.20 * s, 0.17 * s, a0 + 0.3, z - 0.3, z + 0.55 * s, cs * 0.92)                      # Wurzelanlauf
+    for k_, (da, ab) in enumerate(((0.4, 0.55), (2.6, 0.5), (4.5, 0.45))):                                                                                 # Aeste zur Krone
+        kisten(g, x + ab * s * np.cos(a0 + da), y + ab * s * np.sin(a0 + da), 0.15 * s, 0.13 * s, a0 + da, z + 1.45 * s, z + 2.5 * s, cs * 0.97)
+    gr = np.array([0.40, 0.46, 0.35]) * hell; col = (gr[None] * (0.84 + 0.26 * r.random(n))[:, None] + np.array([0.03, 0.03, 0.05])[None] * r.random(n)[:, None]).astype(np.float32)
+    kugeln(g, x, y, z + 3.05 * s, rad * 0.62, rad * 0.36, col * 1.06)
+    for k_ in range(4):
+        da = a0 + k_ * 1.571 + r.uniform(-0.4, 0.4, n); ab = rad * r.uniform(0.42, 0.6, n); rr = rad * r.uniform(0.44, 0.6, n)
+        kugeln(g, x + ab * np.cos(da), y + ab * np.sin(da), z + (2.35 + 0.5 * r.random(n)) * s, rr, rr * 0.58, col * (0.9 + 0.05 * k_), seg=7, ringe=4)
+    return g
+
+def trockenmauer(g, G, L, hoehe=0.9, dicke=0.55, r=None, col=(0.70, 0.66, 0.57), lagen=3):
+    """Trockenmauer aus einzelnen Feldsteinen entlang des Linienzugs L (Weltkoordinaten): 'lagen' Lagen versetzter, leicht verdrehter Steine,
+    Oberkante hoehe ueber dem Gelaende AN JEDEM STEIN (folgt dem Hang, keine langen Waende)."""
+    r = np.random.default_rng(5) if r is None else r; L = np.asarray(L, float); seg = np.linalg.norm(np.diff(L, axis=0), axis=1); su = np.concatenate([[0], np.cumsum(seg)]); col = np.asarray(col, float)
+    if su[-1] < 0.5: return g
+    ch = hoehe / lagen
+    for k in range(lagen):
+        ln = r.uniform(0.38, 0.78, int(su[-1] / 0.38) + 4); u = np.cumsum(ln) - ln / 2 - r.uniform(0, 0.4); m = (u > 0.15) & (u < su[-1] - 0.15); u, ln = u[m], ln[m]; n = len(u)
+        i = np.clip(np.searchsorted(su, u) - 1, 0, len(seg) - 1); t = (u - su[i]) / seg[i]; px = L[i, 0] + (L[i + 1, 0] - L[i, 0]) * t; py = L[i, 1] + (L[i + 1, 1] - L[i, 1]) * t
+        w = np.arctan2(L[i + 1, 1] - L[i, 1], L[i + 1, 0] - L[i, 0]) + r.normal(0, 0.09, n); px = px + r.normal(0, 0.035, n); py = py + r.normal(0, 0.035, n); z = G.h(px, py)
+        c = (col[None] * r.uniform(0.82, 1.1, n)[:, None] * (1 + r.normal(0, 0.02, (n, 3)))).astype(np.float32)
+        kisten(g, px, py, ln * 0.47, dicke / 2 * r.uniform(0.78, 1.06, n), w, z + k * ch - (0.5 if k == 0 else 0.02), z + (k + 1) * ch + r.uniform(-0.05, 0.05, n) * (1.0 if k < lagen - 1 else 1.6), c)
+    return g
+
 def golgatha(g, G):
     """Aufgegebener Steinbruch vor der Zweiten Mauer, als Garten genutzt; stehengelassener Felssporn (sichtbarer Rest 7 x 3 m, 4,8 m hoch;
-    Kuppe 761 m); Felsgrab rund 43 m west-nordwestlich (Lage nach der Grabeskirche). Form der Bruchkanten frei."""
-    x, y = GOLGATHA; fels = np.array([0.72, 0.67, 0.57]); zf = float(G.h(x, y)); zt = max(761.0 - Z0, zf + 4.8); r = np.random.default_rng(4)
+    Kuppe 761 m); Felsgrab rund 43 m west-nordwestlich (Lage nach der Grabeskirche). Hier: Felssporn und Felsbank des Grabs.
+    Bruchkanten, Geroell, Garten, Baeume: golgatha_garten(). Bodenfarben und Pfade: golgatha_boden()."""
+    x, y = GOLGATHA; fels = np.array([0.72, 0.67, 0.57]); zf = float(G.h(x, y)); zt = max(761.0 - Z0, zf + 4.8)
     R = Rahmen((x, y), 0.35); R.kiste(g, -5.5, -3.2, zf - 3, 5.5, 3.2, zt - 1.6, fels); R.kiste(g, -4.2, -2.2, zt - 1.6, 3.6, 2.4, zt - 0.5, fels * 0.97); R.kiste(g, -2.6, -1.5, zt - 0.5, 2.6, 1.5, zt, fels * 1.02)
     rf = np.random.default_rng(41); m_ = 70; wa = rf.uniform(0, 6.28, m_); wd = rf.uniform(1.5, 10.5, m_)                                # gebrochener Fels statt Stufenblock: Bloecke, die nach aussen abfallen
     fx, fy = R.P(wd * np.cos(wa) * 1.25, wd * np.sin(wa) * 0.8); fz = zf + (zt - zf) * np.clip(1.08 - wd / 9.5, 0.06, 0.97) * rf.uniform(0.8, 1.0, m_)
     kisten(g, fx, fy, rf.uniform(0.9, 2.4, m_), rf.uniform(0.7, 1.8, m_), rf.uniform(0, 3.14, m_), zf - 3, fz, (fels[None] * rf.uniform(0.88, 1.06, m_)[:, None]).astype(np.float32))
-    n = 26; a = r.uniform(0, 6.28, n); rad = 75 * r.uniform(0.86, 1.08, n); bx, by = x + rad * np.cos(a), y + rad * np.sin(a) * 0.85           # Bruchkanten am Rand der Mulde
-    k = ~inpoly(bx, by, STADT, 12.0); bx, by, a = bx[k], by[k], a[k]; zb = G.h(bx, by)
-    kisten(g, bx, by, r.uniform(2, 5, len(bx)), r.uniform(1.5, 3, len(bx)), a + 1.57 + r.normal(0, 0.3, len(bx)), zb - 6, zb + r.uniform(1.5, 4.5, len(bx)), (fels[None] * (0.9 + 0.15 * r.random(len(bx)))[:, None]).astype(np.float32))
-    m = 26; sx = x + r.uniform(-60, 45, m); sy = y + r.uniform(-50, 50, m); zs = G.h(sx, sy)                                             # stehengebliebene Bloecke und Stufen im Bruch
-    kisten(g, sx, sy, r.uniform(1.5, 4, m), r.uniform(1.2, 3, m), r.uniform(0, 3, m), zs - 2, zs + r.uniform(0.5, 1.8, m), fels * 0.95)
-    tx, ty = x - 40, y + 16; zg = float(G.h(tx, ty)); T2 = Rahmen((tx, ty), 0.3)                                                          # Grab: Felswand mit niedriger Oeffnung und Rollstein
+    tx, ty = x - 40, y + 16; zg = float(G.h(tx, ty)); T2 = Rahmen((tx, ty), GRAB_DREH); rt = np.random.default_rng(43)                    # Grab: in die Felsbank gehauene Front mit niedriger Oeffnung
     T2.kiste(g, -9, -6, zg - 3, 0, 6, zg + 4.2, fels * 0.96); T2.kiste(g, 0, -0.55, zg, 0.2, 0.55, zg + 1.25, (0.06, 0.05, 0.05))
-    cx, cy = T2.P(0.45, 1.4); g.revolve([(0.75, zg + 0.02), (0.75, zg + 0.35)], 14, fels * 1.05, center=(cx, cy, 0), smooth=False, cap=True)
-    for i in range(7):                                                                                                                   # Beete: niedrige Trockenmauern
-        T2.kiste(g, 4 + 5.0 * i, -14, zg - 1, 4.4 + 5.0 * i, 14, float(G.h(*T2.P(4 + 5.0 * i, 0))) + 0.45, fels * 0.85)
+    T2.kiste(g, 0, -1.05, zg + 1.46, 0.16, 1.05, zg + 1.9, fels * 0.90); T2.kiste(g, 0, -1.05, zg - 0.3, 0.12, -0.6, zg + 1.46, fels * 0.92); T2.kiste(g, 0, 0.6, zg - 0.3, 0.12, 1.05, zg + 1.46, fels * 0.92)   # gehauener Rahmen
+    def bloecke(lx, ly, hx, hy, top, dreh=0.25):
+        n = len(lx); px, py = T2.P(lx, ly); zb = G.h(px, py)
+        kisten(g, px, py, hx, hy, T2.a + rt.normal(0, dreh, n), np.minimum(zb, zg) - 3.0, top, (fels[None] * rt.uniform(0.88, 1.05, n)[:, None]).astype(np.float32))
+    n = 16; hx = rt.uniform(0.8, 2.0, n); bloecke(np.minimum(rt.uniform(-8.0, -1.4, n), -0.7 - hx * 1.15), rt.uniform(-5.0, 5.0, n), hx, rt.uniform(0.7, 1.6, n), zg + 4.2 + rt.uniform(0.15, 0.95, n))   # auf der Bank
+    for sg in (-1, 1):                                                                                                                   # die Felsbank laeuft seitlich aus
+        n = 12; ay = rt.uniform(0, 12, n); hx = rt.uniform(1.6, 3.0, n); lx = np.minimum(rt.uniform(-6.5, -2.0, n), 0.1 - hx * 1.2 - 0.12 * ay)
+        bloecke(lx, sg * (6.0 + ay), hx, rt.uniform(1.2, 2.4, n), np.maximum(G.h(*T2.P(lx, sg * (6.0 + ay))), zg) + 4.2 * np.clip(1.02 - ay / 12.5, 0.12, 1) * rt.uniform(0.75, 1.0, n))
+    n = 22; lx = rt.uniform(-17.5, -8.0, n); ly = rt.uniform(-14, 14, n)                                                                  # Ruecken: faellt nach hinten ab
+    bloecke(lx, ly, rt.uniform(1.4, 2.8, n), rt.uniform(1.2, 2.4, n), np.maximum(G.h(*T2.P(lx, ly)), zg) + 4.2 * np.clip(1.0 - (-lx - 8.0) / 9.0, 0.08, 1) * rt.uniform(0.6, 1.0, n), 0.6)
+
+def golgatha_garten(g, G, seed=47):
+    """Golgatha, Landschaft: gebrochene Felskanten an den Stufen des alten Steinbruchs, Geroell, Feldgarten mit Trockenmauer, Beetreihen und
+    Oelbaeumen vor dem Grab, Randsteine der Strasse, Buesche. Alles frei angenommen; nichts steht auf Wegen, Pfaden oder um den Fels (gol_frei)."""
+    r = np.random.default_rng(seed); gx, gy = GOLGATHA; fels = np.array([0.72, 0.67, 0.57]); T2, pfade, gar = gol_plan()
+    # 1) Bruchkanten: an den oberen Kanten der Gelaendestufen sitzen gebrochene Bloecke – Oberkante knapp ueber dem Boden, nie schwebend
+    xs = np.arange(FEIN[0] - 30, FEIN[2] + 12, 3.0); ys = np.arange(FEIN[1] - 20, FEIN[3] + 30, 3.0); X, Y = np.meshgrid(xs, ys); x = X.ravel() + r.uniform(-1.2, 1.2, X.size); y = Y.ravel() + r.uniform(-1.2, 1.2, X.size)
+    e = 4.0; z = G.h(x, y); zx0, zx1, zy0, zy1 = G.h(x - e, y), G.h(x + e, y), G.h(x, y - e), G.h(x, y + e); lap = (zx0 + zx1 + zy0 + zy1) / 4 - z; ang = np.arctan2(zy1 - zy0, zx1 - zx0); nei = np.hypot(zx1 - zx0, zy1 - zy0) / (2 * e)
+    aussen = ~inpoly(x, y, STADT, 14.0) & ~gol_frei(x, y) & (np.hypot(x - gx, y - gy) < 135)
+    k = aussen & (lap < -0.17) & (r.random(len(x)) < 0.62); n = int(k.sum()); hx = r.uniform(0.9, 1.9, n); hy = r.uniform(1.3, 2.7, n)
+    kisten(g, x[k], y[k], hx, hy, ang[k] + r.normal(0, 0.22, n), z[k] - 4.0, z[k] + r.uniform(0.05, 0.5, n), (fels[None] * r.uniform(0.86, 1.06, n)[:, None]).astype(np.float32))
+    k = aussen & (nei > 0.24) & (lap > -0.12) & (r.random(len(x)) < 0.16); n = int(k.sum()); hx = r.uniform(0.6, 1.3, n); hy = r.uniform(0.8, 1.9, n)     # einzelne Baenke im Hang
+    kisten(g, x[k], y[k], hx, hy, ang[k] + r.normal(0, 0.3, n), z[k] - 3.0, z[k] + nei[k] * hx * 0.9 + r.uniform(0.1, 0.4, n), (fels[None] * r.uniform(0.84, 1.02, n)[:, None]).astype(np.float32))
+    # 2) Geroell in Gruppen (klein: stoert keine Figur)
+    m = 110; cx = r.uniform(FEIN[0] - 10, FEIN[2], m); cy = r.uniform(FEIN[1] - 10, FEIN[3] + 10, m); q = r.integers(4, 10, m); x = np.repeat(cx, q) + r.normal(0, 1.5, q.sum()); y = np.repeat(cy, q) + r.normal(0, 1.5, q.sum())
+    k = ~gol_frei(x, y, pfad=1.6, fels=15.0, garten=0.8) & ~inpoly(x, y, STADT, 6.0); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); gr_ = r.uniform(0.14, 0.5, n) ** 1.0
+    kisten(g, x, y, gr_, gr_ * r.uniform(0.6, 1.0, n), r.uniform(0, 3.14, n), z - 0.6, z + gr_ * r.uniform(0.45, 0.95, n), (fels[None] * r.uniform(0.86, 1.08, n)[:, None]).astype(np.float32))
+    # 3) Feldgarten: Trockenmauer (West = niedrige Sitzmauer gegenueber dem Grab, Luecke = Eingang), Beetreihen, junge Pflanzen
+    trockenmauer(g, G, gar[:2], hoehe=0.47, dicke=0.6, r=r, lagen=2); trockenmauer(g, G, gar[2:4], hoehe=0.47, dicke=0.6, r=r, lagen=2)
+    trockenmauer(g, G, np.concatenate([gar[3:], gar[:1]]), hoehe=0.85, dicke=0.6, r=r, lagen=3)
+    for (a_, b_) in ((4.3, 1.6), (4.3, -1.6)): px, py = T2.P(a_, b_); kisten(g, px, py, 0.36, 0.33, T2.a + 0.1, float(G.h(px, py)) - 0.5, float(G.h(px, py)) + 0.72, fels * 0.9)        # Torsteine
+    lx = np.arange(9.0, 30.5, 3.0); ly = np.arange(-9.2, 11.4, 0.8); LX, LY = np.meshgrid(lx, ly); LX = LX.ravel(); LY = LY.ravel(); px, py = T2.P(LX, LY)
+    k = inpoly(px, py, gar, -1.4); px, py = px[k], py[k]; z = G.h(px, py)
+    kisten(g, px, py, 0.55, 0.42, T2.a, z - 0.3, z + 0.13, (0.45, 0.37, 0.27))                                                             # Beetdamm (folgt dem Boden in 0,8-m-Stuecken)
+    n = len(px); pr = r.uniform(0.16, 0.30, n); kp = r.random(n) < 0.86; gp = (np.array([0.36, 0.50, 0.22])[None] * r.uniform(0.8, 1.2, n)[:, None]).astype(np.float32)
+    kugeln(g, (px + r.normal(0, 0.1, n))[kp], (py + r.normal(0, 0.1, n))[kp], (z + 0.13 + pr * 0.6)[kp], pr[kp], (pr * 0.8)[kp], gp[kp], seg=5, ringe=3)
+    ox, oy = T2.P(np.array([6.3, 6.5, 18.0, 27.5, 30.8, 30.0, 17.0, 9.5, 23.5]), np.array([9.5, -3.2, 10.2, 10.0, 3.0, -4.0, -9.0, -9.3, -8.6]))       # Oelbaeume am Rand des Gartens
+    oliven(g, G, ox, oy, r.uniform(2.3, 3.2, len(ox)), r)
+    # 4) Strasse an der Mauer: Randsteine beidseits, locker gesetzt
+    Pm = band_mitte(WEGE[4]); d = np.gradient(Pm, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); kk = np.arange(len(Pm)); kf = np.arange(0, len(Pm) - 1, 0.22)
+    qx = np.interp(kf, kk, Pm[:, 0]); qy = np.interp(kf, kk, Pm[:, 1]); nx = np.interp(kf, kk, -d[:, 1]); ny = np.interp(kf, kk, d[:, 0]); sg = np.where(r.random(len(kf)) < 0.5, -1.0, 1.0) * r.uniform(2.75, 3.25, len(kf))
+    x = qx + nx * sg; y = qy + ny * sg; k = (y > FEIN[1] - 100) & (y < FEIN[3] + 60) & (r.random(len(x)) < 0.8); x, y = x[k], y[k]; n = len(x); z = G.h(x, y); gr_ = r.uniform(0.16, 0.34, n)
+    kisten(g, x, y, gr_ * 1.4, gr_, np.arctan2(ny[k], nx[k]) + 1.57 + r.normal(0, 0.2, n), z - 0.5, z + gr_ * r.uniform(0.7, 1.2, n) + WEG_HUB, (fels[None] * r.uniform(0.9, 1.1, n)[:, None]).astype(np.float32))
+    # 5) Buesche und Grasbueschel
+    m = 260; x = r.uniform(FEIN[0], FEIN[2], m); y = r.uniform(FEIN[1], FEIN[3], m); k = ~gol_frei(x, y, pfad=2.2, fels=20.0) & (rausch(x, y, 7.0, 1) * 0.6 + rausch(x, y, 2.3, 2) * 0.4 > 0.47); x, y = x[k], y[k]; n = len(x)
+    br = r.uniform(0.35, 0.95, n); cb = (np.array([0.33, 0.41, 0.22])[None] * r.uniform(0.8, 1.25, n)[:, None] + np.array([0.08, 0.06, 0.0])[None] * r.random(n)[:, None]).astype(np.float32)
+    kugeln(g, x, y, G.h(x, y) + br * 0.45, br, br * 0.62, cb, seg=6, ringe=3)
 
 def ophel(g, G, seed=33):
     """Platz vor den Hulda-Toren: Pflaster, Ritualbaeder zwischen den Treppen (Befund), Bauten an der Mauer und Brunnen (angenommen).
@@ -1152,15 +1285,15 @@ class Stadt:
     def __init__(self, R, menschen=True):
         self.R = R; self.G = G = Gelaende()
         g = gelaende_netz(G); self.m_gel = R.mesh(g)
-        g = Geo(); tempelberg(g); palast(g, G); golgatha(g, G)
-        mauer(g, G, MAUER1_N, turm=63.0, luecken=TORE); mauer(g, G, MAUER1_S, turm=63.0, luecken=TORE); mauer(g, G, MAUER2, turm=93.0, luecken=TORE)    # Josephus: 60 und 14 Tuerme
+        g = Geo(); tempelberg(g); palast(g, G)
+        mauer(g, G, MAUER1_N, turm=63.0, luecken=TORE); mauer(g, G, MAUER1_S, turm=63.0, luecken=TORE); mauer(g, G, MAUER2_BAU, turm=93.0, luecken=TORE)    # Josephus: 60 und 14 Tuerme
         tore(g, G); teiche(g, G); graeber(g, G); gethsemane(g, G); OPH[:] = ophel(g, G)
         self.m_bau = R.mesh(g)
         g = Geo(); haeuser(g, G); self.m_haus = R.mesh(g)
-        g = Geo(); baeume(g, G)
-        for L in WEGE: band(g, G, L, 5.0, (0.70, 0.64, 0.52), netz=True)
-        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25); band(g, G, OST_WEST, 5.0, (0.72, 0.67, 0.56), 0.22)
-        for L in GASSEN: band(g, G, L, 4.6, (0.72, 0.67, 0.56), 0.2)
+        g = Geo(); baeume(g, G); golgatha(g, G); golgatha_garten(g, G)                                    # Golgatha hier (nicht bei den Bauten): Fels ohne Quaderfugen
+        for L in WEGE: band(g, G, L, 5.0, (0.70, 0.64, 0.52), netz=True, nah=WEG_HUB)
+        band(g, G, TAL_STRASSE, 8.0, (0.72, 0.67, 0.56), 0.25, nah=WEG_HUB); band(g, G, OST_WEST, 5.0, (0.72, 0.67, 0.56), 0.22, nah=WEG_HUB)
+        for L in GASSEN: band(g, G, L, 4.6, (0.72, 0.67, 0.56), 0.2, nah=WEG_HUB)
         self.zelte = zelte(g, G); umland(g, G); osthang(g, G)
         self.m_baum = R.mesh(g)
         g = Geo(); lichter(g, G); self.m_licht = R.mesh(g)
