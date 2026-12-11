@@ -108,7 +108,7 @@ class Szene:
     name = "k02"; DUR = A1 - A0; out = "k02_damals.mp4"
     LM = (330, 410); LR = 200                                                    # Lupe ueber dem Hof (oben links)
     LM2 = (1560, 560); LR2 = 215                                                 # Lupe rechts (Karte, Stadt, Palast)
-    KW, KS = 0, 300.0                                                            # Kreuz-Lupe: Strasse (Nummer in stadt.WEGE_LANG) und Stelle (m ab Tor)
+    KW, KS = 3, 260.0                                                            # Kreuz-Lupe: Strasse (Nummer in stadt.WEGE_LANG) und Stelle (m ab Tor)
 
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self.rb = 0.0; T = Wt.T
@@ -400,7 +400,7 @@ class Szene:
         """Sepphoris, 4 v. Chr. (Kulisse, frei gestaltet): ummauerte Stadt auf dem Huegel (der Ort lag 'wie ein Vogel' auf der Kuppe), sie brennt;
         vorn auf der Strasse werden Bewohner weggefuehrt (Ant. 17.289: Stadt verbrannt, Einwohner versklavt). Keine Gewalt im Bild."""
         self.brauch("marsch"); R = self.R; c = self.se = (0.0, 7000.0, 2600.0); cx, cy, cz = c; g = Geo(); boden(g, c, (0.50, 0.47, 0.30), seed=11, huegel=(0.42, 0.44, 0.27)); rr = np.random.default_rng(14)
-        hx, hy, hr, hh = cx, cy + 95.0, 105.0, 24.0; hz = lambda x, y: cz - 5.0 + (hh + 5.0) * np.sqrt(np.clip(1 - ((x - hx) ** 2 + (y - hy) ** 2) / hr ** 2, 0, 1))
+        hx, hy, hr, hh = cx - 45.0, cy + 75.0, 100.0, 20.0; hz = lambda x, y: cz - 5.0 + (hh + 5.0) * np.sqrt(np.clip(1 - ((x - hx) ** 2 + (y - hy) ** 2) / hr ** 2, 0, 1))
         stadt.kugeln(g, np.array([hx]), np.array([hy]), np.array([cz - 5.0]), np.array([hr]), np.array([hh + 5.0]), np.array([0.50, 0.46, 0.30]), 40, 12)
         g.box((cx - 500, cy - 43.2, cz), (cx + 500, cy - 36.8, cz + 0.06), (0.70, 0.64, 0.50))                                           # Strasse im Vordergrund
         n = 150; a = rr.uniform(0, 6.283, n); d = 62.0 * np.sqrt(rr.random(n)); x = hx + d * np.cos(a); y = hy + d * np.sin(a); bx = rr.uniform(2.6, 4.6, n); by = rr.uniform(2.6, 4.6, n); h = rr.uniform(3.0, 6.5, n)
@@ -669,9 +669,9 @@ class Szene:
         zeig("marsch", pulse(ta, 109.9, 113.0, 0.3, 0.3), cam, volk=False, wege=False, extra=marsch)
         # 114,3 Sepphoris brennt; vorn werden die Bewohner weggefuehrt
         if 114.0 < ta < 118.9:
-            c = self.se; xk = c[0] - 9.0 + 1.0 * (ta - 114.0); cam = KG.lupencam((c[0] + 1.0, c[1] - 40.0, c[2]), 356 + 5 * ramp(ta, 114.2, 118.8), 5.5, 27.0, 5.4, 36)
+            c = self.se; xk = c[0] + 2.5 + 1.0 * (ta - 116.5); cam = KG.lupencam((c[0] - 1.0, c[1] - 40.0, c[2]), 328 + 6 * ramp(ta, 114.2, 118.8), -1.5, 14.5, 3.3, 42)
             def sepph(h_):
-                h_(1.0); R.draw(self.m_se); R.draw(self.m_sfl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0))
+                h_(1.45); R.draw(self.m_se); R.draw(self.m_sfl[int(ta * 9) % 4], emis=1.0, glow=(0.25, 0.08, 0.0))
                 for j in range(14): self.g_gef[j % 3].draw(xk - 1.5 * (j // 2) - 0.3 * (j % 2), c[1] - 40.0 + (j % 2 - 0.5) * 1.3, c[2] + 0.06, 0.0, xk + 0.37 * j)
                 for j, (dx, dy) in enumerate(((1.8, 0.0), (-3.0, 2.3), (-7.5, -2.3), (-12.4, 0.0))): self.g_marsch.draw(xk + dx, c[1] - 40.0 + dy, c[2] + 0.06, 0.0, xk + 0.3 * j)
                 h_(1.0)
