@@ -46,8 +46,8 @@ BERN = (1.0, 0.72, 0.27); ROT = K15.ROT; HOLZ = K17.HOLZ
 _PM = ((stadt.PALAST_PLATZ[0] + stadt.PALAST_PLATZ[2]) / 2, (stadt.PALAST_PLATZ[1] + stadt.PALAST_PLATZ[3]) / 2)
 GOL = stadt.GOLGATHA
 V_ZUG = getattr(K15, "V_ZUG", 1.9)       # Tempo des Zugs auf der Terrasse (wie k15)
-T_K15 = 1223.95                          # bis hierher das Bild von k15 (Ende k15 = Anfang k16); der Wechsel liegt unter den Bildtafeln
-T_BILD0, T_BILD1 = 1223.5, 1227.0        # die Bildtafeln ("In paintings it's a long road up a mountain" 1223,0–1226,9)
+T_K15 = 1223.5                           # bis hierher das Bild von k15 (Ende k15 = Anfang k16); der Wechsel liegt unter den Bildtafeln
+T_BILD0, T_BILD1 = 1223.0, 1227.0        # die Bildtafeln ("In paintings it's a long road up a mountain" 1223,0–1226,9)
 T_RAFF0, T_RAFF1 = 1225.2, 1233.2        # Zeitraffer 1: Platz – Gassen – vor das Tor
 T_HALT = 1239.6                          # "after the flogging he can't"
 T_KNIE = 1240.3
@@ -406,7 +406,7 @@ class Szene:
         zp = self.zp; G = self.G; st = self.s_tor; U = lambda u, dz=1.3: (lambda q: (q[0], q[1], q[2] + dz))(self.auf(st + u))
         self.K_15_16 = (_PM[0], _PM[1], zp + 10.0, 420.0, 200.0, 42.0, 36.0)
         zg = float(G.h(*GOL)); self.K_16_17 = k = K17.K_16_17(G); gx, gy = stadt.GENNATH; zt_ = self.tor[2]
-        self.keys = [(A0, (*self.K_15_16[:4], 560.0, *self.K_15_16[5:])), (1226.8, (-520, -135, 66, 700, 622, 62, 36)), (1229.8, (-512, -140, 66, 640, 636, 60, 36)), (1232.6, (-470, -185, 68, 300, 682, 44, 36)),
+        self.keys = [(A0, (*self.K_15_16[:4], 560.0, *self.K_15_16[5:])), (1223.3, (*self.K_15_16[:4], 560.0, *self.K_15_16[5:])), (1226.8, (-520, -135, 66, 700, 622, 62, 36)), (1229.8, (-512, -140, 66, 640, 636, 60, 36)), (1232.6, (-470, -185, 68, 300, 682, 44, 36)),
                      (1235.4, (*U(-12.0), 46, 730, 30, 36)), (1240.6, (*U(-10.0), 34, 738, 27, 36)), (1247.0, (*U(-9.0), 34, 744, 27, 36)), (1250.8, (*U(-6.0), 42, 738, 31, 36)),
                      (1253.8, (gx - 6, gy + 14, zt_ + 4, 170, 712, 30, 36)), (1257.4, (-486, -40, 60, 300, 690, 33, 36)), (1262.0, (GOL[0] + 12, GOL[1] - 10, zg + 3, 150, 672, 31, 36)),
                      (1267.6, (GOL[0] - 12, GOL[1] + 6, zg + 3, 150, 660, 38, 36)), (A1, (k[0], k[1], k[2], k[3], k[4] + 360.0, k[5], k[6]))]
@@ -497,7 +497,7 @@ class Szene:
             for k, im in enumerate(self.tafeln):
                 ak = ab * ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 0.4); blase.einsetzen(o, im, 96 + 588 * k, 150 - 8 * ease(ramp(ta, T_BILD0 + 0.5 * k, T_BILD0 + 0.5 * k + 1.2)), ak)
             o.text((960, 880), "OWN DRAWING  ·  IN THE MANNER OF LATE-MEDIEVAL PANEL PAINTINGS", "Inter-Medium.otf", 16, TEXT_DIM, 0.9 * ab, "m", 2.0)
-        self.k17.stunden(o, K17.A0, ramp(ta, A1 - 1.2, A1 - 0.3)); KG.uhr(o, 5, 1.0, zusatz="SHORTLY BEFORE 9 A.M." if ta < A1 - 0.6 else "9 AM")
+        self.k17.stunden(o, K17.A0, ramp(ta, A1 - 1.2, A1 - 0.3)); KG.uhr(o, 5, 1.0 - ab, zusatz="SHORTLY BEFORE 9 A.M." if ta < A1 - 0.6 else "9 AM")
         im = Image.fromarray(arr).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k15 endet auf K_15_16, k17 beginnt auf K_16_17
