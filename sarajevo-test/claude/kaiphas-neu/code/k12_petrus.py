@@ -285,7 +285,7 @@ class Szene:
             p = self.petrus_ort(ta); LW = self.lupenbild(KG.lupencam(p, 338 - st - 12 * ramp(ta, 967.3, 971.0), 9.0, 5.6, 0.75, 26), ta, t, faktor=0.7, fuell=(0.22, 0.26, 0.38))
         arr = self.bild_haupt(cam, ta, t)
         o = Overlay(cam); kopf = lambda h=1.75: self.petrus_ort(ta, h)
-        KG.schild(o, kopf(1.95), "PETER", pulse(ta, 923.9, 928.6, 0.4, 0.5), dx=80, dy=-90, size=30, fill=KG.BLAU_T, sub="one of the Eleven")
+        KG.schild(o, kopf(1.95), "PETER", pulse(ta, 923.9, 928.6, 0.4, 0.5), dx=80, dy=-90, size=30, fill=KG.BLAU_T)
         # der Zaehler: drei Mal
         n = 3 if ta >= T_N3 else (2 if ta >= T_N2 else (1 if ta >= T_N1 else 0)); az_ = ramp(ta, T_N1 - 0.1, T_N1 + 0.3) * (1 - ramp(ta, 961.0, 962.0))
         if az_ > 0:
