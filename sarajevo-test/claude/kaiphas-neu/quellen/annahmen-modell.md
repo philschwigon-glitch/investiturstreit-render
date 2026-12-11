@@ -164,6 +164,6 @@ Alles in diesem Abschnitt ist ANGENOMMEN, soweit nicht anders vermerkt (code/sta
 
 - **Prätorium, Torbau:** Zwischen Umfassungsmauer und Nordflügel des Palasts steht ein Torbau (18 m breit), damit das Tor hinter dem Richterstuhl ins Gebäude führt. Nicht überliefert, bauliche Annahme.
 - **k19, Lanzenstich (Joh 19,33–34):** nach dem Tod, bei 1405,5 s. Welcher Soldat, sein Weg und die Körperseite (hier links; Überlieferung meist rechts, Johannes nennt keine) sind angenommen.
-- **k20, Pfingsten:** Auf Wunsch des Nutzers elf Jünger auf dem Platz. Apg 2,14 nennt „Petrus mit den Elf“ (zwölf mit Matthias, Apg 1,26).
+- **k20, Pfingsten:** Zwölf Apostel auf dem Platz (Petrus mit den Elf, Apg 2,14; mit Matthias, Apg 1,26). Zuvor elf; vom Nutzer nach Empfehlung auf zwölf geändert. Am Ostersonntag im Obergemach bleiben es elf.
 - **k21, Legionen 70:** Vier Kolonnen ziehen durch Antonia, Nordtor, Hippikus-Tor und Kidrontor ein; die Wege sind schematisch (Josephus nennt die Antonia als Einbruchstelle zum Tempel).
 - **Umland:** Feldmauern halten 45 m Abstand zu allen Wegen (Darstellungsregel, keine Quelle).

@@ -28,3 +28,7 @@ Mit Musik muss der Ton neu kodiert werden (nicht mehr `-c copy`).
 ## Endstand 11.12. (Wahl des Nutzers)
 Grundwert 27 LU unter der Stimme (Abstufungen wie oben: A/F/I/K 26, B 29, E 28, D 24, L 25, G 32). Abschnitt J doch mit J1
 (kaum hörbare Cello-Obertöne, 1336–1464 s, 32 LU darunter). Mischung als MP3 256 kbit/s, unter die 18 4K-Teile gelegt (Bild kopiert).
+
+## Auslieferung
+
+4K mit Musik in 18 Teilen verschickt (Zusammenfügen durch den Nutzer). Teil 13 (k20) nach der Änderung auf zwölf Apostel neu gebaut. Geprüft: Längen und Einzelbilder; der Ton wurde nicht angehört.

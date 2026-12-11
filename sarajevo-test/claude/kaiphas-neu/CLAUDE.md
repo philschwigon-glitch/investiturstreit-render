@@ -141,5 +141,5 @@ Arbeitsliste: `quellen/rueckmeldung-7.md`. Nur an Standbildern und Messungen gep
 - **drei.py:** Steinfugen werden über die Bildpunktbreite gemittelt (kein Flimmern an Wänden). Regel bleibt: Sonne steht still, sobald das Modell nah ist (jetzt auch k13 ab 1020 s).
 - **k01/k02:** eine Drehung 83,9–93,6 s (`cam_01_02` in k01, Spitze 19,6°/s) statt Überblendung; k01-Ende dreht schon mit.
 - **k19:** Lanzenstich mit Lupe 1402,2–1408,6 s. **k17/k18:** Rauch mit gemeinsamer Zeitbasis (ab 1158,0 s) und gleicher Helligkeit.
-- **k20:** elf Jünger (Wunsch des Nutzers). **k21:** alle Kolonnen ziehen ein, Rot blendet 1588,2–1589,0 s aus. **k22:** Halbkreis vor ihm am Ölberg. **k23:** `JW` 8 m vor dem Haineingang.
+- **k20:** am Coenaculum (Ostersonntag) elf; an Pfingsten ZWÖLF Apostel (Apg 1,26; 2,14 – Entscheidung des Nutzers nach Empfehlung, 4K-Stücke auf `vast-kaiphas-4ke`). **k21:** alle Kolonnen ziehen ein, Rot blendet 1588,2–1589,0 s aus. **k22:** Halbkreis vor ihm am Ölberg. **k23:** `JW` 8 m vor dem Haineingang.
 - **4K:** `SCALE=2` (3840×2160) an k06 und k22 getestet, ~6 GB je Prozess; Stücke werden größer (GitHub-Grenze 100 MB je Datei beachten: mehr TEILE oder höherer CRF).
