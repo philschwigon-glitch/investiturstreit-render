@@ -175,7 +175,7 @@ class Szene:
             nd = 0.10 * (1 - ud) - 0.36 * uh * (1 - us) + 0.30 * us
             return (A.netz(arms=arme, lean=q05(-0.05 * max(u2, u3) + 0.10 * us), nod=q05(nd), turn=q05(tn)), x, y, 0.0, a_ - 0.70 * uh)
         # draussen an der Mauer: er sinkt auf die Knie, das Gesicht in den Haenden
-        u = ramp(ta, T_RAUS[1], T_RAUS[1] + 1.1); a_ = mix(ang, -PI / 2 + 0.1, ease(ramp(ta, T_RAUS[1], T_RAUS[1] + 0.6))); wg = 0.04 * math.sin((ta - 969.0) * 4.2)
+        u = ramp(ta, T_RAUS[1], T_RAUS[1] + 1.4); a_ = mix(ang, -PI / 2 + 0.1, ease(ramp(ta, T_RAUS[1], T_RAUS[1] + 0.6))); wg = 0.04 * math.sin((ta - 969.0) * 4.2)
         def weint(**kw):                                                                             # die Haende vor dem Gesicht (Ort des Kopfes aus der Pose)
             key = tuple(sorted(kw.items())); r = self._hk.get(key)
             if r is None: hd = np.asarray(A.fn(**kw).head, float); r = self._hk[key] = ((float(hd[0]) + 0.115, 0.065, float(hd[2]) - 0.01), (float(hd[0]) + 0.115, -0.065, float(hd[2]) - 0.01))

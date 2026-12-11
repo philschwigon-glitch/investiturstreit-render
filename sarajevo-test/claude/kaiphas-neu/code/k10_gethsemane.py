@@ -520,7 +520,7 @@ class Szene:
         """Je Juenger: (art, x, y, z, ang, strecke, sicht) – art: sitz | nick | lieg | steh | lauf | renn | weg"""
         out = []
         for i in range(11):
-            x, y = self.gp[i]; z = self.gz[i]; th = self.gth[i]; t1 = 758.6 + 0.42 * i; t2 = 790.9 + 0.22 * i
+            x, y = self.gp[i]; z = self.gz[i]; th = self.gth[i]; t1 = 757.6 + 0.30 * i; t2 = 790.9 + 0.22 * i
             if ta < t2:                                                                                         # sitzt, sinkt zusammen, legt sich hin (weich)
                 a_ = ease(ramp(ta, t1, t1 + 2.0)); b_ = _stueck(ta, [(t1 + 2.4, 0.0), (t1 + 3.3, 1.0), (t1 + 4.3, 2.0), (t1 + 5.6, 3.0)])
                 out.append(("schlaf", x, y, z, th + math.pi, (a_ + b_) / 4.0 if LAGE[i] else a_, 1.0)); continue
@@ -725,7 +725,7 @@ class Szene:
         auge = (*self.P2(44.0, 46.0), gz + 21.0); KT = KG.blick(auge, 222.0, 13.0, 62.0, 40.0); KT2 = KG.blick(auge, 220.5, 13.0, 62.0, 40.0)                               # von oberhalb des Hains ueber die Lichtung hinweg zum Stadttor
         K = [(723.4, (h[0] + 80, h[1] + 25, h[2] - 9.0 + 30.0, 360, 107, 4.5, 36)),                                         # = Schlusskamera k09 (K_09_10): Blick nach Osten, den Zwoelf nach
              (725.3, (-230, -520, 60, 470, 97, 13, 36)), (727.8, (40, -340, 20, 560, 80, 21, 37)), (732.0, (290, -130, 0, 540, 56, 25, 38)), (737.2, (350, 30, 0, 480, 42, 26, 38)),
-             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(54)), (756.2, KN(42, -2, 37.0, self.P2(16.6, 4.6))), (763.4, KN(40, -3, 37.0, self.P2(16.6, 4.6))), (767.2, KN(50, -4)),
+             (741.5, (395, 125, gz, 250, 64, 29, 36)), (745.5, (c0[0], c0[1], gz, 115, 118, 34, 34)), (750.2, KN(46, 0, 37.0, self.P2(17.5, 8.0))), (756.2, KN(38, -2, 37.0, self.P2(18.0, 6.5))), (763.4, KN(37, -3, 37.0, self.P2(18.0, 6.5))), (767.2, KN(46, -4, 37.0, self.P2(17.5, 8.0))),   # Runde 6: naeher, alle drei Gruppen im Bild
              (770.6, KT), (771.6, KT), (781.0, KT2), (781.9, KT2),
              (785.4, (640, 110, 40, 1500, 250, 60, 36)), (789.2, (650, 110, 40, 1450, 250, 60, 36)),
              (793.0, KN(50, 3)), (800.0, KN(40, 0, 36, jw)), (813.2, KN(36, -3, 36, jw)),
