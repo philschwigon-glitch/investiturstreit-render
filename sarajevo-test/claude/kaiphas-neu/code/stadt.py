@@ -1380,7 +1380,7 @@ def terrassen(g, G, r, x, y, stufe=5.0, schritte=9):
         px, py, ok0 = nx, ny, lebt.copy(); x = nx - ri * gy / sl * 8.0; y = ny + ri * gx / sl * 8.0
     A = np.concatenate(A); B = np.concatenate(B); C = np.concatenate(C); d = B - A; ln = np.hypot(d[:, 0], d[:, 1]); k = (ln > 2) & (ln < 14); A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
     k = np.ones(len(A), bool)                                                                             # Rueckmeldung 7: am Weg bleibt eine Luecke (keine Mauer quer ueber einen Weg)
-    for u_ in np.linspace(-0.03, 1.03, 9): k &= weg_frei(A[:, 0] + d[:, 0] * u_, A[:, 1] + d[:, 1] * u_, 9.0)     # 9 m: auch ein Pilgerzug neben dem Weg stoesst nicht an ein Mauerende
+    for u_ in np.linspace(-0.03, 1.03, 9): k &= weg_frei(A[:, 0] + d[:, 0] * u_, A[:, 1] + d[:, 1] * u_, 45.0)    # 45 m: Feldmauern nahe am Weg wirken aus flachem Blick wie Balken quer ueber dem Weg (Rueckmeldung 7, k04 bei 311 s: Mauern 17 und 42 m neben dem Weg)
     A, B, C, d, ln = A[k], B[k], C[k], d[k], ln[k]
     m = (A + B) / 2; z = np.minimum(G.h(A[:, 0], A[:, 1]), G.h(B[:, 0], B[:, 1]))
     kisten(g, m[:, 0], m[:, 1], ln / 2 + 0.2, 0.45, np.arctan2(d[:, 1], d[:, 0]), z - 2.2, z + 0.9, C.astype(np.float32))

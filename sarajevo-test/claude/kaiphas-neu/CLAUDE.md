@@ -132,3 +132,14 @@ Arbeitsliste: `quellen/rueckmeldung-6.md`. Alles nur an Standbildern und Bild-zu
 - **Szenen:** k06 Tempelreinigung mit naher Hauptkamera (29 Figuren je Bild neu gebaut, keine Lupe); k21 Revolte 66 und Legionen 70 im Modell; k22 Ölberg-Szene (Apg 1,8) vor der Weltkarte; Fristzähler in k06, k13, k15/k16.
 - **Speicher:** k05 ~6 GB, k06 ~5,5 GB, k10 mehr als bisher; Menge 3,5 Mio. Eckpunkte.
 - **Bekannte Schwächen:** Legionen in k21 als schematische rote Bänder und sehr schnell; Blutflecken am Gewand wie aufgesetzte Scheiben; Rocksaum bei Fersensitz; Schattenkanten an Säulen grob gestuft; Exemplar-Figuren blicken alle gleich; k17-Arbeiter wechseln hart zwischen Stehen und Knien.
+
+## Stand 11.12. (7. Runde, danach 4K)
+
+Arbeitsliste: `quellen/rueckmeldung-7.md`. Nur an Standbildern und Messungen geprüft.
+
+- **stadt.py:** `wegnetz()`, `weg_frei()`, `haus_im_weg()` – nichts steht auf oder dicht an Wegen (Feldmauern 45 m Abstand, nach dem Würfeln gefiltert); Talstraße endet am Antonia-Teich; Torbau am Prätorium (`palast`).
+- **drei.py:** Steinfugen werden über die Bildpunktbreite gemittelt (kein Flimmern an Wänden). Regel bleibt: Sonne steht still, sobald das Modell nah ist (jetzt auch k13 ab 1020 s).
+- **k01/k02:** eine Drehung 83,9–93,6 s (`cam_01_02` in k01, Spitze 19,6°/s) statt Überblendung; k01-Ende dreht schon mit.
+- **k19:** Lanzenstich mit Lupe 1402,2–1408,6 s. **k17/k18:** Rauch mit gemeinsamer Zeitbasis (ab 1158,0 s) und gleicher Helligkeit.
+- **k20:** elf Jünger (Wunsch des Nutzers). **k21:** alle Kolonnen ziehen ein, Rot blendet 1588,2–1589,0 s aus. **k22:** Halbkreis vor ihm am Ölberg. **k23:** `JW` 8 m vor dem Haineingang.
+- **4K:** `SCALE=2` (3840×2160) an k06 und k22 getestet, ~6 GB je Prozess; Stücke werden größer (GitHub-Grenze 100 MB je Datei beachten: mehr TEILE oder höherer CRF).

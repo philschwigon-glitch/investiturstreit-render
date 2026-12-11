@@ -159,3 +159,11 @@ Alles in diesem Abschnitt ist ANGENOMMEN, soweit nicht anders vermerkt (code/sta
 - **k15/k16, Gewand:** Nach Mk 15,20 trägt er wieder die eigenen Kleider; Blutflecken, eingerissene Schulter sind Darstellung, nicht überliefert.
 - **k21, Revolte 66 und Belagerung 70:** Brandorte, Wege der Aufständischen und der Kolonnen sowie die Einbruchstelle sind schematisch; belegt sind nur Aufstand, vier Legionen unter Titus und der Brand des Tempels (Josephus, Jüdischer Krieg 2 und 5–6). Jahre sind auf Sekunden gerafft.
 - **k22, Ölberg (Apg 1,4–12):** Der genaue Ort ist nicht überliefert; gezeigt wird eine freie Stelle nahe der Kuppe, die Elf im Kreis.
+
+## Annahmen der Szenen, 7. Runde
+
+- **Prätorium, Torbau:** Zwischen Umfassungsmauer und Nordflügel des Palasts steht ein Torbau (18 m breit), damit das Tor hinter dem Richterstuhl ins Gebäude führt. Nicht überliefert, bauliche Annahme.
+- **k19, Lanzenstich (Joh 19,33–34):** nach dem Tod, bei 1405,5 s. Welcher Soldat, sein Weg und die Körperseite (hier links; Überlieferung meist rechts, Johannes nennt keine) sind angenommen.
+- **k20, Pfingsten:** Auf Wunsch des Nutzers elf Jünger auf dem Platz. Apg 2,14 nennt „Petrus mit den Elf“ (zwölf mit Matthias, Apg 1,26).
+- **k21, Legionen 70:** Vier Kolonnen ziehen durch Antonia, Nordtor, Hippikus-Tor und Kidrontor ein; die Wege sind schematisch (Josephus nennt die Antonia als Einbruchstelle zum Tempel).
+- **Umland:** Feldmauern halten 45 m Abstand zu allen Wegen (Darstellungsregel, keine Quelle).
