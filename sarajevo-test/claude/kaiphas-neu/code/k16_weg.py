@@ -411,7 +411,7 @@ class Szene:
                      (1253.8, (gx - 6, gy + 14, zt_ + 4, 170, 712, 30, 36)), (1257.4, (-486, -40, 60, 300, 690, 33, 36)), (1262.0, (GOL[0] + 12, GOL[1] - 10, zg + 3, 150, 672, 31, 36)),
                      (1267.6, (GOL[0] - 12, GOL[1] + 6, zg + 3, 150, 660, 38, 36)), (A1, (k[0], k[1], k[2], k[3], k[4] + 360.0, k[5], k[6]))]
 
-    def kamera(self, ta): return KG.fahrt(self.keys, ta)
+    def kamera(self, ta): return KG.fahrt(self.keys[1:], max(ta, self.keys[1][0]))      # 6. Runde: bis 1223,3 steht die Kamera wirklich still (vorher schwang die Kurve zwischen zwei gleichen Schluesselbildern leicht aus)
 
     # -------------------------------------------------------------------------------------------- Bilder
     def _geh(self, g, x, y, z, w, st, steht, gs=1.0):
