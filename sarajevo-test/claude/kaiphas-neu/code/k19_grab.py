@@ -110,7 +110,7 @@ class Szene:
         self.zp = float(G.zplatz); self.PT = (stadt.PALAST[2] + 5.0, stadt.PALAST_TERRASSE[1])
         self.h = lambda x, y: float(G.h(x, y))
         Pm = stadt.band_mitte(stadt.WEGE[4])
-        self.zs = lambda x, y: float(stadt.weg_z(G, x, y)) if float(stadt.dist_linie(np.array([x]), np.array([y]), Pm)[0]) < 2.6 else float(G.h(x, y))   # auf der Strasse: Oberkante des Wegbands
+        self.zs = lambda x, y: float(np.ravel(stadt.weg_z(G, np.array([float(x)]), np.array([float(y)])))[0]) if float(stadt.dist_linie(np.array([x]), np.array([y]), Pm)[0]) < 2.6 else float(G.h(x, y))   # auf der Strasse: Oberkante des Wegbands
         orig = KG.Welt; KG.Welt = lambda: Wt                                                      # k17 auf DERSELBEN Welt (wie k18): Aufstellung auf Golgatha
         try: self.k17 = K17.Szene(); self.k20 = K20.Szene()                                       # k20: die drei Frauen am Schluss (Geher, Weg, Marken)
         finally: KG.Welt = orig
