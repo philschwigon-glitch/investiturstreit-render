@@ -32,6 +32,7 @@ RT, RT1 = 40.0, 5.0         # Rumpf der Gelagerten: Grad aus der Senkrechten zur
 KOPF = 14.0                 # der Kopf bleibt am Hals aufgerichtet: nur so viele Grad zur Seite geneigt
 HUEFT, KNIE = 0.42, 0.85    # Beine liegen auf der linken Seite: Oberschenkel leicht nach vorn, Knie gebeugt (Bogenmass)
 TISCH = math.radians(50)    # der Tisch liegt so weit links der Brustrichtung: der Koerper liegt schraeg, Kopf am Tisch, Fuesse nach hinten aussen
+RT6, KIS = 29.0, 0.12        # Runde 6: Rumpfneigung der Gelagerten im Obergemach, Zusatzhoehe des Armpolsters (Anteil der Koerpergroesse)
 TW0 = 0.22; TW1 = {0: 0.62, 1: 0.50, 12: 0.22}   # Drehung des Rumpfs in der Taille zum Tisch hin (gelagert / aufgerichtet)
 BLAUE = [(0.40, 0.54, 0.80), (0.30, 0.44, 0.74), (0.54, 0.66, 0.88), (0.26, 0.38, 0.66), (0.46, 0.58, 0.80), (0.36, 0.52, 0.80)]
 
@@ -49,7 +50,7 @@ def _dreh(P, N, ax, ang, piv):
     for A, o in ((P, piv), (N, (0.0, 0.0, 0.0))):
         a = A[:, i] - o[i]; b = A[:, j] - o[j]; A[:, i] = c * a - s * b + o[i]; A[:, j] = s * a + c * b + o[j]
 
-def lagerfigur(fn, h, hoch=0.0, turn=0.0, nod=0.0, arm_r=None, reach=None, rk=1.0, vor=0.0, tw=TW0, greif=False):
+def lagerfigur(fn, h, hoch=0.0, turn=0.0, nod=0.0, arm_r=None, reach=None, rk=1.0, vor=0.0, tw=TW0, greif=False, rt0=RT, knie=KNIE, hueft=HUEFT, kis=0.0):
     """Zu Tisch gelagerte Figur (eigene Pose; k_gemein und innen bleiben unveraendert). Die STEHENDE Gewandfigur wird Eckpunkt fuer Eckpunkt
     gebogen: Beine und Becken liegen auf der LINKEN Seite auf dem Polster (Knie leicht gebeugt), der Rumpf ist in der Taille zur Seite
     aufgerichtet (RT Grad aus der Senkrechten) und stuetzt sich auf den linken Unterarm, der flach auf dem Kissen liegt (Oberarm senkrecht
@@ -57,13 +58,13 @@ def lagerfigur(fn, h, hoch=0.0, turn=0.0, nod=0.0, arm_r=None, reach=None, rk=1.
     Lagerkoordinaten der Rueckgabe: +x = Brust, +y = Kopfende, -y = Fuesse, z = 0 Liegeflaeche; das Becken liegt bei x = y = 0.
     hoch 0..1 = richtet den Rumpf auf (Seitsitz: die Beine bleiben liegen). reach = (links, rechts) Handziele in Lagerkoordinaten (rk = Gewicht),
     arm_r = (Schulter, Ellbogen) fuer den rechten Arm, greif = die Rechte greift zum Tisch. Rueckgabe wie gewandfigur, dazu .ell (linker Ellbogen)."""
-    s = h / 1.75; hip = 0.88 * s; hp = 0.20 * s; zn = hip + 0.615 * s; rt = math.radians(RT + (RT1 - RT) * hoch); kt = math.radians(KOPF) * (1 - hoch); ez = np.array([0, 0, 1.0])
+    s = h / 1.75; hip = 0.88 * s; hp = 0.20 * s; zn = hip + 0.615 * s; rt = math.radians(rt0 + (RT1 - rt0) * hoch); kt = math.radians(KOPF) * (1 - hoch); ez = np.array([0, 0, 1.0])
     Mt = innen.tr(0, 0, hp) @ innen.rx(-rt) @ innen.rz(tw) @ innen.ry(vor) @ innen.tr(0, 0, -hip); Mi = np.linalg.inv(Mt)
     Mh = Mt @ innen.tr(0, 0, zn) @ innen.rx(rt - kt) @ innen.tr(0, 0, -zn)
     fig = lambda q: (Mi @ np.append(np.asarray(q, float), 1.0))[:3]; welt = lambda q: (Mt @ np.append(np.asarray(q, float), 1.0))[:3]
     SL = np.array([0, 0.245 * s, hip + 0.50 * s]); Sw = welt(SL); l1 = 0.30 * s; L2 = 0.30 * s
-    c = min(1.0, max(-0.2, (Sw[2] - 0.125 * s) / l1)); elw = Sw + l1 * (-c * ez + math.sqrt(1 - c * c) * np.array([0, 1.0, 0]))        # Ellbogen: senkrecht unter der Schulter, auf dem Kissen
-    f = np.array([math.cos(-0.30), math.sin(-0.30), 0.0]); b = min(1.0, max(0.0, (elw[2] - 0.085 * s) / L2)); hw = elw + L2 * (-b * ez + math.sqrt(1 - b * b) * f)   # Unterarm flach vor der Brust (nicht auf den Tisch)
+    c = min(1.0, max(-0.2, (Sw[2] - (0.125 + kis) * s) / l1)); elw = Sw + l1 * (-c * ez + math.sqrt(1 - c * c) * np.array([0, 1.0, 0]))        # Ellbogen: senkrecht unter der Schulter, auf dem Kissen
+    f = np.array([math.cos(-0.30), math.sin(-0.30), 0.0]); b = min(1.0, max(0.0, (elw[2] - (0.085 + kis) * s) / L2)); hw = elw + L2 * (-b * ez + math.sqrt(1 - b * b) * f)   # Unterarm flach vor der Brust (nicht auf den Tisch)
     kopf = (Mh @ np.array([0, 0, hip + 0.79 * s, 1.0]))[:3]; rw = welt((0.19 * s, -0.04 * s, hip + 0.22 * s)); pr = (-0.2, -1.0, -0.3)                 # die Rechte ruht vor dem Leib
     if greif: rw = np.array([kopf[0] + 0.20 * math.cos(TISCH) + 0.10, kopf[1] + 0.20 * math.sin(TISCH) - 0.12, (TH - MAT) + 0.07]); pr = (0.2, -1.0, -0.6)
     if reach is not None:
@@ -74,8 +75,8 @@ def lagerfigur(fn, h, hoch=0.0, turn=0.0, nod=0.0, arm_r=None, reach=None, rk=1.
     ax, ay = np.abs(P[:, 0]) / s, np.abs(P[:, 1]) / s; bein = (ax <= 0.092) & (ay <= 0.192); fuss = (z0 < 0.14 * s) & (P[:, 0] / s > -0.11) & (P[:, 0] / s < 0.176) & (ay <= 0.185)
     rock = (z0 < 0.50 * s) & ~bein & ~fuss; P[rock, 2] = 0.19 * s + np.maximum(z0[rock] - 0.045 * s, 0.0) * (0.31 / 0.455); z0 = P[:, 2].copy()   # der Rock ist hochgerutscht: Knoechel und Fuesse sichtbar
     eng = 1 - _sm(z0, 0.30 * s, 0.80 * s); P[:, 1] *= 1 - 0.32 * eng; P[:, 0] *= 1 - 0.18 * eng                # die Beine liegen aufeinander, der Rock faellt schmal
-    _dreh(P, N, "y", KNIE * (1 - _sm(z0, 0.38 * s, 0.54 * s)), (0, 0, 0.46 * s))                          # Knie: Unterschenkel nach hinten
-    _dreh(P, N, "y", -HUEFT * (1 - _sm(z0, 0.72 * s, 0.94 * s)), (0, 0, hip))                             # Huefte: Oberschenkel nach vorn
+    _dreh(P, N, "y", knie * (1 - _sm(z0, 0.38 * s, 0.54 * s)), (0, 0, 0.46 * s))                          # Knie: Unterschenkel nach hinten
+    _dreh(P, N, "y", -hueft * (1 - _sm(z0, 0.72 * s, 0.94 * s)), (0, 0, hip))                             # Huefte: Oberschenkel nach vorn
     _dreh(P, N, "x", (rt - kt) * _sm(z0, zn - 0.035 * s, zn + 0.035 * s), (0, 0, zn))                     # Hals: Kopf wieder aufrichten
     wt = _sm(z0, hip - 0.08 * s, hip + 0.18 * s)                                                          # Taille: Beine liegen (90 Grad), Rumpf aufgerichtet
     _dreh(P, N, "y", vor * wt, (0, 0, hip)); _dreh(P, N, "z", tw * wt, (0, 0, 0)); _dreh(P, N, "x", -(math.pi / 2 + (rt - math.pi / 2) * wt), (0, 0, hip))
@@ -91,7 +92,7 @@ class Szene:
     name = "k09"; DUR = A1 - A0; out = "k09_abendmahl.mp4"
 
     def __init__(self):
-        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G
+        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; G = S.G; self._vl = None
         cx, cy = stadt.COENACULUM; zc = float(G.h(cx, cy)); self.haus = (cx, cy, zc + 9.0); self.hz = zc; ZO = zc + 4.55
         # --- Haus im Modell: erleuchtete Fenster des Obergeschosses, Licht in der Tuer zur Aussentreppe, Weg des Einen ---
         g = Geo(); Rh = stadt.Rahmen(stadt.COENACULUM, -0.1); lit = (1.0, 0.72, 0.36)
@@ -147,9 +148,9 @@ class Szene:
         g = Geo(); innen.put(g, innen.becher(col=(0.74, 0.54, 0.24)), 0, 0, 0, 0.0, 1.9); self.m_kelch = R.mesh(g)
         # --- Plaetze: Kopfpunkt am Tisch + Richtung zum Tisch. 0 = Jesus, 1 = Petrus, 12 = der, der geht ---
         # Kopfpunkt = am Polsterrand (nie ueber der Tischplatte). Westliege von Nord nach Sued: 12 (geht spaeter), 0 Jesus, 2 (Joh 13,23), 3.
-        K = {12: ((-2.06, 0.05), 0.0), 0: ((-2.06, -0.75), 0.0), 2: ((-2.06, -1.55), 0.0), 3: ((-2.06, -2.35), 0.0)}
-        for k, x in zip((1, 4, 5, 6, 7), (-1.7, -0.85, 0.0, 0.85, 1.7)): K[k] = ((x, 1.06), -math.pi / 2)
-        for k, y in zip((8, 9, 10, 11), (0.05, -0.75, -1.55, -2.35)): K[k] = ((2.06, y), math.pi)
+        K = {12: ((-2.06, 0.20), 0.0), 0: ((-2.06, -0.72), 0.0), 2: ((-2.06, -1.64), 0.0), 3: ((-2.06, -2.56), 0.0)}   # Runde 6: rund 0,92 m je Platz (vorher 0,80)
+        for k, x in zip((1, 4, 5, 6, 7), (-1.9, -0.95, 0.0, 0.95, 1.9)): K[k] = ((x, 1.06), -math.pi / 2)
+        for k, y in zip((8, 9, 10, 11), (0.20, -0.72, -1.64, -2.56)): K[k] = ((2.06, y), math.pi)
         self.kleid = [None] + [BLAUE[(i * 5 + 2) % 6] for i in range(12)]
         self.kopf = [None] + [((0.84, 0.82, 0.78) if i % 3 == 0 else None) for i in range(12)]; self.bart = [None] + [((0.24, 0.19, 0.15), (0.34, 0.30, 0.27), (0.16, 0.12, 0.10))[i % 3] for i in range(12)]
         self.hoehe = [1.70] + [1.64 + 0.02 * ((i * 7) % 6) for i in range(12)]
@@ -160,7 +161,7 @@ class Szene:
             e = (np.asarray(g0.ell) + np.asarray(g0.hands[0])) / 2; self.kissen.append((px + c_ * e[0] - s_ * e[1], py + s_ * e[0] + c_ * e[1], ha - 0.30))
         g = Geo()
         for k, (x, y, w_) in enumerate(self.kissen):                                         # dickes Rollkissen unter dem linken Unterarm
-            innen.add(g, Geo().sphere((0, 0, 0), 1.0, ((0.86, 0.80, 0.62), (0.70, 0.42, 0.30), (0.80, 0.74, 0.60))[k % 3], 0.0, 18, 10), innen.place(x, y, MAT + 0.012, w_) @ innen.sc(0.27, 0.15, 0.068))
+            innen.add(g, Geo().sphere((0, 0, 0), 1.0, ((0.86, 0.80, 0.62), (0.70, 0.42, 0.30), (0.80, 0.74, 0.60))[k % 3], 0.0, 18, 10), innen.place(x, y, MAT + 0.012, w_) @ innen.sc(0.27, 0.17, 0.068 + KIS * 0.80))
         self.m_kissen = R.mesh(g)
         self.ph = r.uniform(0, 6.283, 13); self.dyn = {}; self.kopfp = [np.array([p[0], p[1], 1.0]) for p in self.pl]
         J = self.pl[0]; jy = J[1] + 0.05; self.j_auf = (J[0], J[1], J[2] + 0.30)               # Jesus richtet sich auf (Seitsitz), Brust zum Tisch (Osten)
@@ -179,7 +180,8 @@ class Szene:
 
     def gewand_lieg(self, i, hoch=0.0, turn=0.0, nod=0.0, **kw):
         fn = KG.jesus_figur if i == 0 else (lambda **k: self.gewand(i, **k))
-        return lagerfigur(fn, self.hoehe[i] if i else 1.74, hoch, turn, nod, **kw)
+        # Runde 6: entspannter gelagert – Rumpf hoeher aufgestuetzt (dickes Polster unter dem Unterarm), Knie und Hueften staerker und je Person verschieden gebeugt
+        return lagerfigur(fn, self.hoehe[i] if i else 1.74, hoch, turn, nod, rt0=RT6 + 3.0 * (((i * 5) % 3) - 1), knie=1.00 + 0.10 * ((i * 3) % 4), hueft=0.55 + 0.10 * ((i * 5) % 3), kis=KIS, **kw)
 
     def tw(self, i, auf=0.0):
         return TW0 + (TW1.get(i, TW0) - TW0) * min(1.0, auf / (0.6 if i == 12 else 1.0))
@@ -203,7 +205,10 @@ class Szene:
     def pose(self, i, ta):
         """Haltung der Figur i zur Zeit ta (dict) oder None (sie ist als Geher unterwegs)."""
         ph = self.ph[i]; J = self.j_auf; P1 = self.pl[1]; au = self.auf(i, ta); mitte = (TX, TY - 0.6)
-        turn = self.zu(i, mitte, au) * 0.85 + 0.08 * math.sin(ta * 0.5 + ph); nod = 0.04 + 0.03 * math.sin(ta * 0.37 + ph * 2); arm = None; reach = None; lean = 0.0; rk = 1.0
+        NB = {1: 4, 4: 1, 5: 6, 6: 5, 7: 8, 8: 7, 9: 10, 10: 9, 11: 10, 2: 3, 3: 2, 12: 2}
+        turn = self.zu(i, mitte, au) * 0.85 + 0.08 * math.sin(ta * 0.5 + ph)
+        if i in NB and i != 12: gs = 0.5 + 0.5 * math.sin(ta * 0.21 + (i // 2) * 1.7); gs = gs * gs * (3 - 2 * gs); turn = turn * (1 - 0.75 * gs) + self.zu(i, self.pl[NB[i]], au) * 0.75 * gs   # Tischgespraech: Nachbarn wenden sich einander zu
+        nod = 0.04 + 0.03 * math.sin(ta * 0.37 + ph * 2); arm = None; reach = None; lean = 0.0; rk = 1.0
         if i == 0:
             b = ramp(ta, 694.9, 695.5); c = ramp(ta, 695.5, 695.9); f = ramp(ta, 697.0, 697.6); x, y, z, w = self.ort(0, au)
             if au >= 0.5:
@@ -221,7 +226,7 @@ class Szene:
             turn = turn * (1 - a) + self.zu(i, J, au) * a
             v = ease(ramp(ta, 704.4 + 0.07 * ((i * 5) % 7), 704.9 + 0.07 * ((i * 5) % 7)))                                       # "betray": Koepfe fahren herum
             w = ease(ramp(ta, 706.0 + 0.12 * ((i * 3) % 5), 706.8 + 0.12 * ((i * 3) % 5))) * (1 - ramp(ta, 707.9, 708.4))        # Stille: man sieht einander an
-            nb = self.pl[{1: 4, 4: 1, 5: 6, 6: 5, 7: 8, 8: 7, 9: 10, 10: 9, 11: 10, 2: 3, 3: 2, 12: 2}[i]]
+            nb = self.pl[NB[i]]
             if v > 0: turn = turn * (1 - v) + (self.zu(i, J, au) * (1 - w) + self.zu(i, nb, au) * w) * v; nod = nod * (1 - v) - 0.10 * v * (1 - w)
             if i != 1:
                 q = ease(ramp(ta, 708.3 + 0.05 * i, 708.9 + 0.05 * i)) * (1 - ease(ramp(ta, 713.6, 714.2)))                      # Petrus spricht: alle sehen zu ihm
@@ -354,7 +359,35 @@ class Szene:
         a = self.atuer
         return KG.fahrt([(719.0, (a[0] + 4, a[1] - 2, a[2] - 1, 52, 146, 36, 36)), (721.3, (a[0] + 8, a[1] + 2, a[2] - 2, 66, 134, 28, 36)), (723.4, (h[0] + 80, h[1] + 25, self.hz + 30, 360, 107, 4.5, 36))], ta)
 
+    def _volk_leer(self, lz, em):
+        """Ersetzt Welt._volk_leer (6. Runde): die Menge duennt wie dort in 24 Gruppen aus, aber JEDER schrumpft um seine eigene Standhoehe.
+        Vorher schrumpften alle um das Hofniveau – wer tiefer stand (Platz und Treppe suedlich/westlich des Tempelbergs), rutschte dabei nicht
+        weg, sondern blieb bis zuletzt stehen und verschwand dann auf einen Schlag."""
+        Wt = self.W; R = self.R; vd = Wt._volkdaten()
+        if not vd: R.draw(Wt.S.m_volk, M=Wt._zs(1 - lz), emis=em); return
+        if self._vl is None:
+            D, P = vd; P = P.copy(); K = 24; n = len(Wt.S.volk); m_ = len(stadt.OPH[0]) if stadt.OPH else 0
+            if m_ and len(D) >= 54 * (n + m_):                                               # die Pilger auf Platz und Treppe (stadt.ophel) stehen gleich dahinter, gleich aufgebaut
+                q = np.repeat(np.arange(m_), 5) + n; o = 54 * n; P[o:o + 30 * m_] = np.repeat(np.concatenate([q, q]), 3); P[o + 30 * m_:o + 54 * m_] = np.repeat(np.tile(np.arange(m_) + n, 8), 3)
+                mx = np.zeros(m_); np.add.at(mx, P[o:o + 54 * m_] - n, D[o:o + 54 * m_, 0]); mx /= 54.0
+                if np.abs(mx - np.asarray(stadt.OPH[0])).max() > 0.6: P[o:o + 54 * m_] = -1; m_ = 0   # Aufbau passt nicht: wie bisher stehen lassen
+            else: m_ = 0
+            N = n + m_; gr = np.random.default_rng(23).integers(0, K, N); zb = np.full(N, 1e9); ok = P >= 0
+            np.minimum.at(zb, P[ok], D[ok, 2]); zq = np.round(zb / 0.05) * 0.05; zq[np.abs(zb - Wt.HOF) < 0.3] = Wt.HOF
+            self._vl = []; G_ = np.where(ok, gr[np.maximum(P, 0)], -1); Z_ = np.where(ok, zq[np.maximum(P, 0)], 0.0)
+            for k in range(K):
+                for z in np.unique(Z_[G_ == k]): self._vl.append((k, float(z), R.mesh(D[(G_ == k) & (Z_ == z)])))
+            self._vl_rest = R.mesh(D[~ok]) if (~ok).any() else None
+        for k, z, m in self._vl:
+            # im Hof wie bisher; draussen (z != Hof) gehen sie etwas frueher und ueber dieselbe Zeit verteilt
+            a0 = k / 24 * 0.84; f = 1.0 - ease(ramp(lz, a0, a0 + 0.16))
+            if f <= 0.012: continue
+            if f > 0.999: R.draw(m, emis=em); continue
+            M = np.eye(4); M[2, 2] = f; M[2, 3] = z * (1 - f); R.draw(m, M=M, emis=em)
+        if self._vl_rest is not None: R.draw(self._vl_rest, emis=em)
+
     def stadtbild(self, ta, t, cam):
+        self.W._volk_leer = self._volk_leer
         R = self.R; Wt = self.W; R.lights = []; R.shadow(None)
         sonne = self.sonne(ta); leer = ease(ramp(ta, 672.6, 681.5))                        # der Hof leert sich ueber 9 s ("everything stops" 679,5)
         auf_ = 1.0 + 0.9 * pulse(ta, 672.0, 689.0, 1.5, 5.0) + 1.3 * ramp(ta, 719.0, 721.0); alt = KG.licht_misch   # Daemmerung und Mondnacht lesbar halten (Grundlage wird sonst zu dunkel)
@@ -362,7 +395,7 @@ class Szene:
             alt(R_, nacht_) if sonne_ is None else alt(R_, nacht_, sonne_)
             for k_ in ("skyCol", "gndCol", "sunCol"): R_.env[k_] = tuple(c * (auf_ if k_ != "sunCol" else 1.0 + 0.5 * (auf_ - 1.0)) for c in R_.env[k_])
         KG.licht_misch = heller
-        try: hell = Wt.bild(cam, t, vk=1.0 - 0.6 * leer, volk=leer < 0.999, kaiphas=False, leer=leer, wege=1.0 - ramp(ta, 673.0, 680.0), sonne=sonne)
+        try: hell = Wt.bild(cam, t, vk=1.0 - 0.6 * leer, volk=True, kaiphas=False, leer=leer, wege=1.0 - ramp(ta, 673.0, 680.0), sonne=sonne)
         finally: KG.licht_misch = alt
         nacht = R.himmel["nacht"]; hell(1.0); R.draw(self.m_fen, emis=ramp(ta, 675.5, 680.0) * (0.75 + 0.25 * nacht))
         if ta > 700:                                                                          # die Tuer zur Aussentreppe geht auf, einer tritt heraus und geht die Stufen hinab in die Gassen

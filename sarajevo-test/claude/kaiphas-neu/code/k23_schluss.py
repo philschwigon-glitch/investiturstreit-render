@@ -77,7 +77,21 @@ class Szene:
     name = "k23"; DUR = A1 - A0; out = "k23_schluss.mp4"
 
     def __init__(self):
-        self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G
+        # Rueckmeldung 6: zwei Feldterrassen-Mauern des Umlands liefen 43 m und 110 m vor dem Hain QUER ueber den Weg (in der Lupe aus seiner Sicht) – nur in dieser Szene weglassen
+        kis = stadt.kisten; ter = stadt.terrassen
+        def kis2(g_, cx, cy, hx, hy, ang, z0, z1, col, *a_, **k_):
+            cx = np.asarray(cx, float); cy_ = np.asarray(cy, float); m = np.ones(len(cx), bool)
+            for (wx, wy, wr) in ((331.0, 125.0, 34.0), (270.0, 30.0, 16.0), (270.0, 55.0, 16.0), (270.0, 80.0, 16.0), (275.0, 102.0, 16.0), (281.0, 120.0, 14.0)): m &= np.hypot(cx - wx, cy_ - wy) > wr
+            f = lambda v: (np.asarray(v)[m] if np.ndim(v) >= 1 and len(v) == len(cx) else v)
+            return kis(g_, cx[m], f(cy), f(hx), f(hy), f(ang), f(z0), f(z1), f(col), *a_, **k_)
+        def ter2(*a_, **k_):
+            stadt.kisten = kis2
+            try: return ter(*a_, **k_)
+            finally: stadt.kisten = kis
+        stadt.terrassen = ter2
+        try: self.W = Wt = KG.Welt()
+        finally: stadt.terrassen = ter
+        self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G
         kh = stadt.KAIPHAS; self.kh = (kh[0], kh[1], float(G.h(*kh)) + 0.3)
         r = np.random.default_rng(3); self.p_mk = KG.Punkte(Wt, 40)
         # Fackelzug: stadt.WEG_GETHSEMANE ab dem Stadttor (wie k10)

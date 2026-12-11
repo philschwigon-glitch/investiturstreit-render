@@ -52,7 +52,9 @@ K_21_22 = (35.45, 32.45, 5.6)                              # Anschluss an k21: K
 SONNE_A = (150.0, 50.0)                                    # Schluss: KEINE Stadtkamera mehr – k22 endet im Garten von heute (Garten.cam), k23 beginnt dort
 BLAU_T = KG.BLAU_T; GRUEN = (120, 210, 150); PLATTE = (10, 15, 25)
 T_ROM = (1657.3, 1669.5)       # Karte Jerusalem–Rom: "according to early tradition" 1657,6 … "made up himself" –1669,6
-T_APG = 1678.9                 # ab hier Karten bis zum Garten: Apg 1,8 "you will receive power" 1679,6 … "whole Roman Empire" –1695,1
+T_APG = 1684.6                 # ab hier Karten bis zum Garten ("in Jerusalem" 1685,4 … "whole Roman Empire" –1695,1); davor 1679,6–1685 die SZENE auf dem Oelberg (Apg 1,4–12)
+T_BERG = (1674.2, 1679.7)      # Flug vom Grab rueckwaerts ueber den Tempel auf den Oelberg; "you will receive power" 1679,6
+OELBERG = (700.0, 115.5)       # Standort der Szene: Westhang des Oelbergs AUF dem Weg nach Bethanien (stadt.WEGE[0]; Lk 24,50), Blick ueber das Kidrontal auf den Tempel (genaue Stelle nicht ueberliefert; Apg 1,12: "einen Sabbatweg von Jerusalem")
 T_ZOOM = (1696.0, 1703.2)      # "now put it next to today's map" 1696,1: stetig vom Mittelmeer auf die ganze Welt … "to the ends of the earth" 1703,4
 T_LESER = (1707.2, 1711.2)     # die Karte zoomt auf EINEN Punkt ("a reason to sit up and take notice" 1708,3)
 T_BLENDE = (1709.3, 1711.2)    # Ueberblendung Karte -> Garten von heute ("your reason to open a book" 1711,3)
@@ -298,7 +300,20 @@ class Szene:
     name = "k22"; DUR = A1 - A0; out = "k22_bilanz.mp4"
 
     def __init__(self):
-        self.W = Wt = KG.Welt(); self.R = R = Wt.R; G = Wt.S.G; self.G = G
+        # Lichtung fuer die Oelberg-Szene: Baeume, Bueschel und Feldmauern des Umlands am Standort und in der Blickachse weglassen (nur in dieser Szene; aus der Ferne nicht zu sehen)
+        kis, kug = stadt.kisten, stadt.kugeln; A_ = np.array((OELBERG[0] - 60.0, OELBERG[1] - 10.0)); B_ = np.array((OELBERG[0] + 22.0, OELBERG[1]))
+        def frei(cx, cy):
+            q = np.stack([np.asarray(cx, float), np.asarray(cy, float)], 1) - A_; d = B_ - A_; u = np.clip(q @ d / (d @ d), 0, 1); return np.hypot(*(q - u[:, None] * d).T) > 17.0
+        def filt(fn):
+            def neu(g_, cx, cy, *a_, **k_):
+                if np.ndim(cx) == 0: return fn(g_, cx, cy, *a_, **k_)
+                m = frei(cx, cy); f = lambda v: (np.asarray(v)[m] if np.ndim(v) >= 1 and len(v) == len(m) else v)
+                return fn(g_, f(cx), f(cy), *[f(v) for v in a_], **k_)
+            return neu
+        stadt.kisten, stadt.kugeln = filt(kis), filt(kug)
+        try: self.W = Wt = KG.Welt()
+        finally: stadt.kisten, stadt.kugeln = kis, kug
+        self.R = R = Wt.R; G = Wt.S.G; self.G = G
         gx, gy = stadt.GOLGATHA; gz = float(G.h(gx, gy)); self.gol = (gx, gy, max(761.0 - stadt.Z0, gz + 4.8) + 1.0)
         tx, ty = gx - 40.0, gy + 16.0; self.grab = (tx, ty, float(G.h(tx, ty)))
         kh = stadt.KAIPHAS_HOF; self.kh = (kh[0], kh[1], kh[2]); ks = stadt.KAIPHAS_SAAL; self.ks = (ks[0], ks[1], ks[2])
@@ -312,8 +327,16 @@ class Szene:
         self.keys1 = [(1625.2, (-300.0, -60.0, 50.0, 2100.0, 274.0, 56.0, 36.0)), (1628.0, (-430.0, -60.0, 60.0, 1200.0, 274.0, 42.0, 36.0)), (1631.6, (-470.0, -50.0, 60.0, 1150.0, 271.0, 43.0, 36.0)),
                       (1636.2, (g[0] + 70.0, g[1] - 25.0, g[2] + 2.0, 330.0, 289.0, 32.0, 36.0)), (1641.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)),
                       (1646.2, (self.kh[0] + 20.0, self.kh[1] + 40.0, self.kh[2], 440.0, 297.0, 40.0, 36.0)), (1657.8, (self.kh[0] + 5.0, self.kh[1] + 30.0, self.kh[2], 350.0, 302.0, 42.0, 36.0))]
-        self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (1674.6, (g[0] + 60.0, g[1] - 16.0, g[2] + 2.0, 300.0, 291.0, 33.0, 36.0)),
-                      (1679.8, (-250.0, -60.0, 40.0, 2300.0, 290.0, 54.0, 36.0))]
+        self.keys2 = [(1669.4, (g[0] + 40.0, g[1] - 12.0, g[2] + 2.0, 235.0, 292.0, 30.0, 36.0)), (T_BERG[0], (g[0] + 58.0, g[1] - 15.5, g[2] + 2.0, 295.0, 291.0, 33.0, 36.0))]
+        # Apg 1,8 als Szene (Rueckmeldung 6): der Auferstandene und die Elf auf dem Oelberg, Blick ueber das Kidrontal auf Tempel und Stadt
+        ox, oy = OELBERG; hz = lambda x, y: float(max(np.asarray(stadt.weg_h(G, np.array([x]), np.array([y])), float)[0], G.h(x, y))); oz = hz(ox, oy); self.berg = (ox, oy, oz); self.k_berg = (ox + 2.2, oy, oz + 0.9, 12.5, 268.0, 15.0, 38.0)
+        lo, hi = np.array((0.26, -0.26, 0.96)), np.array((0.47, -0.30, 1.38))
+        self.m_jb = [R.mesh(KG.jesus_figur(nod=0.03, reach=((0.30, 0.30, 1.04), tuple(lo + (hi - lo) * u)))) for u in np.linspace(0, 1, 7)]   # die Rechte hebt sich beim ersten Wort
+        r_ = np.random.default_rng(8); self.elf = []; kl = ((0.50, 0.55, 0.66), (0.42, 0.48, 0.60), (0.56, 0.58, 0.64), (0.46, 0.52, 0.62), (0.60, 0.62, 0.68)); mt = ((0.28, 0.36, 0.56), (0.30, 0.40, 0.60), None, (0.24, 0.32, 0.50), None)
+        for i, w in enumerate((30, 46, 62, 78, 94, 110, -30, -47, -64, -81, -98)):                          # Halbkreis um ihn, zur Kamera hin eine Luecke
+            w = math.radians(w + r_.uniform(-3, 3)); rr = 3.3 + r_.uniform(-0.25, 0.35); x, y = ox + rr * math.cos(w), oy + rr * math.sin(w)
+            f = petrus(nod=-0.04) if i == 0 else johannes(nod=-0.04) if i == 6 else KG.gewandfigur(1.62 + 0.14 * r_.random(), kl[i % 5], bart=tuple(c * (0.7 + 0.6 * r_.random()) for c in (0.24, 0.19, 0.15)), mantel=mt[i % 5], sandalen=(0.30, 0.2, 0.13), nod=-0.05 + 0.04 * r_.random(), turn=r_.uniform(-0.15, 0.15))
+            self.elf.append((R.mesh(f), innen.place(x, y, hz(x, y), w + math.pi + r_.uniform(-0.12, 0.12))))
         # Kulissen: die beiden Rueckblick-Lupen, Rom, der Garten
         self.hof = Hof(R); self.NP = Hof.NP
         gs, self.sfl = _saal(); self.m_saal = R.mesh(gs); self.m_ps = [R.mesh(_petrus_saal(i, self.NP)) for i in range(self.NP)]
@@ -324,7 +347,11 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Kamera, Licht
     def kamera(self, ta):
         if ta < 1663.0: return KG.fahrt(self.keys1, ta)
-        return KG.fahrt(self.keys2, ta)
+        if ta <= T_BERG[0]: return KG.fahrt(self.keys2, ta)
+        # EIN Flug rueckwaerts (Blick bleibt nach Westen): vom Grab ueber Stadt und Tempel auf den Oelberg; dort steht die Kamera fast still (ganz langsam naeher)
+        a = np.array(self.keys2[-1][1], float); b = np.array(self.k_berg, float); u = ramp(ta, *T_BERG); u = u * u * u * (u * (6 * u - 15) + 10)
+        v = a + (b - a) * u; v[3] = math.exp(math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u + 1.5 * (4 * u * (1 - u)) ** 2) * (1.0 - 0.07 * ramp(ta, T_BERG[1], 1687.0) ** 2)
+        v[2] += 30.0 * (4 * u * (1 - u)) ** 2; return drei.Cam(v[:3], v[3], v[4], v[5], v[6])
 
     # ------------------------------------------------------------------------------------------------ die Lupen
     def lupe_saal(self, ta):
@@ -443,10 +470,7 @@ class Szene:
             p = 0.5 + 0.5 * math.sin((ta - 1705.3) * 2.4); n_ = 48; rr = 17 + 5 * p
             o.line([(q[0] + rr * math.cos(2 * math.pi * i / n_), q[1] + rr * math.sin(2 * math.pi * i / n_)) for i in range(n_ + 1)], TEXT, 3.0, ag)
             o.plate((q[0] + 34, q[1] - 30, q[0] + 356, q[1] + 30), 0.9 * ag); o.text((q[0] + 52, q[1] - 17), "THE TOMB  ·  STILL OPEN", "Inter-Bold.otf", 24, TEXT, ag, "l", 1.5, shadow=False)
-        v = ramp(ta, T_LESER[0], T_LESER[0] + 1.0)
-        if v > 0:                                                                                           # der EINE Punkt
-            c = px(*self.leser); rr = 16 + 30 * ease(ramp(ta, *T_LESER)); n_ = 48
-            o.line([(float(c[0]) + rr * math.cos(2 * math.pi * i / n_), float(c[1]) + rr * math.sin(2 * math.pi * i / n_)) for i in range(n_ + 1)], TEXT, 3.0, ka * v)
+        # (kein Kreis am Zielpunkt des Zooms – Rueckmeldung 6: einfach hineinzoomen und in den Garten ueberblenden)
         KG.tafel(o, "TODAY", None, ka * pulse(ta, 1696.5, 1700.6, 0.4, 0.3), farbe=TEXT)
         az = ka * ramp(ta, 1700.9, 1701.3) * (1 - ramp(ta, 1706.8, 1707.4))
         if az > 0:
@@ -488,14 +512,17 @@ class Szene:
         if aL2 > 0 and not voll: L2 = self.lupe_saal(ta)
         if kr > 0 and T_HIN[0] <= ta <= T_HIN[1]: L3 = self.lupe_rom(ta)
         if not voll:
-            hell = Wt.bild(cam, t, sonne=SONNE_A, himmel_=True); hell(1.0)
+            hell = Wt.bild(cam, t, sonne=SONNE_A, himmel_=True, wege=1.0 - ramp(ta, T_BERG[0] + 0.3, T_BERG[0] + 2.0)); hell(1.0)   # auf dem Oelberg keine Klotz-Pilger auf dem Weg
             def kreis(ln, col, a, w=3.0):
                 if a > 0.004: R.line(ln, col, w, a, emis=2.2, depth="vorn", vor=0.01)
             ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5)
             kreis(self.l_k, AMBER, max(ab * ramp(ta, 1627.0, 1627.4), pulse(ta, 1645.2, 1657.4, 0.5, 0.5)))
-            kreis(self.l_p, RED, ab * ramp(ta, 1628.6, 1629.0)); kreis(self.l_g, BLAU_T, max(ab * ramp(ta, 1629.9, 1630.3), 0.6 * pulse(ta, 1669.6, 1678.6, 0.4, 0.5)))
-            at = max(pulse(ta, 1632.2, 1643.0, 0.5, 0.6), pulse(ta, 1669.6, 1679.2, 0.3, 0.6)); p = 0.5 + 0.5 * math.sin((ta - 1632.0) * 2.4)
+            kreis(self.l_p, RED, ab * ramp(ta, 1628.6, 1629.0)); kreis(self.l_g, BLAU_T, max(ab * ramp(ta, 1629.9, 1630.3), 0.6 * pulse(ta, 1669.6, 1676.4, 0.4, 0.5)))
+            at = max(pulse(ta, 1632.2, 1643.0, 0.5, 0.6), pulse(ta, 1669.6, 1676.6, 0.3, 0.6)); p = 0.5 + 0.5 * math.sin((ta - 1632.0) * 2.4)
             kreis(self.l_t, TEXT, at * (0.75 + 0.25 * p), 3.6); kreis(self.l_t2, TEXT, at * 0.45 * (1 - p), 2.2)
+            if T_BERG[0] + 1.5 < ta:                                                                       # die Zwoelf auf dem Oelberg (echte Figuren)
+                hell(1.0); k = int(round(6 * ease(ramp(ta, 1679.2, 1680.5)))); R.draw(self.m_jb[k], M=innen.place(*self.berg, 0.0))
+                for (m_, M_) in self.elf: R.draw(m_, M=M_)
             Wt.schluss(cam, t, 0.42)
         else: R.begin(cam, fog=0.00016)
         o = Overlay(cam); ab = pulse(ta, 1626.0, 1641.5, 0.5, 0.5); nah = ramp(ta, 1631.0, 1631.7)
@@ -512,8 +539,11 @@ class Szene:
                 KG.lupe(o, L, (mx, 420), 262, cam.px((anker[0], anker[1], anker[2] + 2))[:2], 1.0, BLAU_T, titel, None, seite="u", ein=aL); az = aL * ramp(ta, tz, tz + 0.4)
                 o.plate((mx - 240, 770, mx + 240, 862), 0.88 * az); o.text((mx, 784), zitat, "Inter-Bold.otf", 27, TEXT, az, "m", 1.5, shadow=False); o.text((mx, 826), stelle, "Inter-Medium.otf", 20, TEXT_DIM, az, "m", 1.0, shadow=False)
             # die Erklaerung der Bibel – als Glaubensaussage gekennzeichnet
-            KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "1 Corinthians 15:4–5  ·  Luke 24:34", pulse(ta, 1671.0, 1678.6, 0.4, 0.5), farbe=BLAU_T)
-            KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1677.6, 0.4, 0.5), dx=90, dy=-80, size=28, fill=TEXT, sub="belief  ·  not a finding")
+            KG.tafel(o, "THE BIBLE'S OWN EXPLANATION", "1 Corinthians 15:4–5  ·  Luke 24:34", pulse(ta, 1671.0, 1677.2, 0.4, 0.5), farbe=BLAU_T)
+            ao = pulse(ta, 1677.9, T_APG + 0.2, 0.5, 0.5)                                                  # Ortsangabe oben links (unten steht das Zitat)
+            if ao > 0.004: o.plate((70, 64, 492, 162), 0.85 * ao); o.text((96, 78), "MOUNT OF OLIVES", "Inter-Bold.otf", 32, BLAU_T, ao, "l", 1.5, shadow=False); o.text((98, 124), "Acts 1:4–12  ·  before the ascension", "Inter-Medium.otf", 21, TEXT, ao, "l", 0.8, shadow=False)
+            self._zitat(o, ta, ramp(ta, 1679.3, 1679.8) * (1 - kp))
+            KG.schild(o, gt, "THE TOMB", pulse(ta, 1670.4, 1676.2, 0.4, 0.5), dx=90, dy=-80, size=28, fill=TEXT, sub="belief  ·  not a finding")
         if km > 0: self.karte_anfang(o, ta, km)
         if kr > 0: self.karte_rom(o, ta, kr, L3)
         if kp > 0: (self.karte_apg if ta < T_ZOOM[0] else self.karte_welt)(o, ta, kp)

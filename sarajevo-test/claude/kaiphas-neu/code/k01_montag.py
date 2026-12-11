@@ -151,8 +151,8 @@ class Szene:
             a = k2 * ramp(ta, 55.9, 56.2); o.dot(q, 7, RED, a); o.text((q[0] - 18, q[1] + 60), "ROMAN PROVINCE SINCE AD 6", "Inter-Bold.otf", 20, RED, a, "r", 2.0)
             o.text((96, 1000), "TODAY'S COASTLINES", "Inter-Medium.otf", 16, TEXT_DIM, k2 * 0.9, "l", 1.5)
         else:                                                                      # "... freed the Jews from slavery in Egypt" (Egypt 73,5)
-            im, px = self.karte.bild(32.5, 29.9, 11.5 - 0.7 * ramp(ta, 69.2, 74.5)); auf(im)
-            q = px(29.3, 28.3); o.text(q, "EGYPT", "Inter-Bold.otf", 46, TEXT, k3 * ramp(ta, 69.8, 70.3), "m", 10.0)
+            im, px = self.karte.bild(33.0, 30.75, 12.8 - 0.6 * ramp(ta, 69.2, 74.5)); auf(im)                 # Runde 6: weiter heraus und nach Norden – Kairo und Jerusalem frei, nichts unter der Wochenuhr
+            q = px(30.2, 28.9); o.text(q, "EGYPT", "Inter-Bold.otf", 46, TEXT, k3 * ramp(ta, 69.8, 70.3), "m", 10.0)
             P = KG.glatt([px(*q) for q in [(31.25, 30.05), (32.6, 29.95), (34.3, 30.1), (35.3, 30.9), J]])                     # ab Kairo (Runde 5)
             KG.strich(o, P, ease(ramp(ta, 71.3, 73.4)), AMBER, 3.5, k3, luecke=8); o.dot(tuple(P[0]), 6, AMBER, k3 * ramp(ta, 70.6, 71.0))
             ort(px, *J, "JERUSALEM", k3 * ramp(ta, 73.2, 73.6), AMBER, 28, r=7)
@@ -171,15 +171,15 @@ class Szene:
             d = 20 + 540 * u ** 1.6; return drei.Cam(KG.blick(ey, az, el, d)[:3], d, az, el, 38 - 2 * u)
         if ta < 55.3: return campath([(45.0, (38, 112, 48, 560, -46, 36, 36)), (55.3, (38, 118, 48, 590, -43, 37, 36))], ta)
         if ta < 71.8: return campath([(55.3, (-250, -150, 40, 1750, 346, 40, 34)), (64.0, (-235, -140, 40, 1650, 349, 40, 34)), (71.8, (-150, -95, 40, 1250, 351, 37, 34))], ta)
-        # Schluss (Runde 5): von Westen ueber den vollen Hof nach Osten; ab 81,6 hebt sich der Blick ruhig in den Morgenhimmel (K_01_02)
+        # Schluss (Runde 5): von Westen ueber den vollen Hof nach Osten; Runde 6: bis 84,0 bleibt der Blick auf den Soldaten ("right above their heads"), dann hebt er sich zuegig in den Morgenhimmel (K_01_02)
         ey = np.array((-345.0, -52.0, 160.0)) + (np.array(AUGE_01_02) - np.array((-345.0, -52.0, 160.0))) * ramp(ta, 74.0, 85.3)
-        u = ease(ramp(ta, 81.6, 85.3)); return drei.Cam(*(lambda k: (k[:3], *k[3:]))(KG.blick(ey, 84.0 + 2.0 * ramp(ta, 74.0, 85.3), 20.0 - 1.0 * ramp(ta, 74.0, 81.6) + (-14.0 - 19.0) * u, 300.0, 36.0)))
+        u = ease(ramp(ta, 83.9, 85.3)); return drei.Cam(*(lambda k: (k[:3], *k[3:]))(KG.blick(ey, 84.0 + 2.0 * ramp(ta, 74.0, 85.3), 20.0 - 1.0 * ramp(ta, 74.0, 83.9) + (-14.0 - 19.0) * u, 300.0, 36.0)))
 
     def frame(self, t):
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp; P = R.prog
         cam = self.kamera(ta)
         # Schluss: erst alles dunkler ausser den Menschen (100 000), dann alles dunkel ausser den Soldaten
-        aus = ease(ramp(ta, 83.4, 85.2))                                                               # zum Schluss alles zurueck ins Morgenlicht (Uebergabe an k02)
+        aus = ease(ramp(ta, 83.95, 85.25))                                                               # zum Schluss alles zurueck ins Morgenlicht (Uebergabe an k02)
         dk = 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus); vk = 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus)               # Welt, Volk
         hell = max(pulse(ta, 31.4, 35.6, 0.4, 0.8), ramp(ta, 79.9, 80.9) * (1 - aus))                               # Soldaten: immer da, rot wenn von ihnen die Rede ist
         # Lupen (wie im Sarajevo-Film): Kaiphas, als er vorgestellt wird; ein Soldat, als von den Bewaffneten die Rede ist
@@ -251,7 +251,7 @@ class Szene:
         KG.schild(o, self.ant, "THE VESTMENTS", pulse(ta, 62.0, 64.6, 0.25, 0.8), dx=90, dy=-90, size=30, sub="under ROMAN LOCK", subfill=RED)
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 57.4, 64.6, 0.4, 0.8), dx=110, dy=60, size=24, fill=AMBER, dot=False)
         a = ramp(ta, 74.6, 75.1) * (1 - ramp(ta, 82.6, 83.2)); o.plate((70, 892, 640, 1024), 0.85 * a); o.text((96, 908), "≈ 100,000", "Inter-Bold.otf", 60, AMBER, a, "l", 3.0, shadow=False); o.text((98, 986), "PILGRIMS IN THE CITY FOR THE FESTIVAL", "Inter-Medium.otf", 20, TEXT, a, "l", 2.0, shadow=False)
-        KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", ramp(ta, 80.2, 80.8) * (1 - ramp(ta, 83.6, 84.2)), dx=150, dy=-120, size=30, fill=RED)
+        KG.schild(o, (-120, 60, HOF + 16), "ROMAN SOLDIERS", ramp(ta, 80.2, 80.8) * (1 - ramp(ta, 84.0, 84.5)), dx=150, dy=-120, size=30, fill=RED)
         self.landkarte(o, ta)
         # Uhr: "in four days" 12,4 · "it's Passover" 13,5 – kurz rot, damit der Blick nach oben geht; noch einmal bei "celebrate Passover" 68,1
         ua = ramp(ta, 12.1, 12.6); rot = max(pulse(ta, 12.4, 16.0, 0.3, 1.2), pulse(ta, 67.9, 69.6, 0.3, 0.8))

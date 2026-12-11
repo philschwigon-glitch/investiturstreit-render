@@ -41,7 +41,10 @@ import k_gemein as KG
 A0, A1 = 1158.0, 1222.6      # TONSPUR (quellen/wortzeiten-900-1777s.json): "Pilate has the prisoner brought out" 1158,5 – "shortly before nine" 1222,3
 BERN = (1.0, 0.72, 0.27); ROT = (0.72, 0.12, 0.09); PURPUR = (0.50, 0.11, 0.30)
 _PM = ((stadt.PALAST_PLATZ[0] + stadt.PALAST_PLATZ[2]) / 2, (stadt.PALAST_PLATZ[1] + stadt.PALAST_PLATZ[3]) / 2)
-def sonne(ta): return float(np.interp(ta, [A0, A1], [104.0, 108.0])), float(np.interp(ta, [A0, A1], [30.0, 36.0]))
+# 6. Runde: Sonne steht still (104/30), solange die Kamera nah ist; sie rueckt erst im Schlussflug (ab 1216,5) auf 108/36 (Anfang k16).
+# Grund wie in k14: stetig wandernde Sonne = Schattenkanten, die alle 0,1 Grad einen Satz machen.
+_ST = [A0, 1216.5, 1221.6, A1]
+def sonne(ta): return float(np.interp(ta, _ST, [104.0, 104.0, 108.0, 108.0])), float(np.interp(ta, _ST, [30.0, 30.0, 36.0, 36.0]))
 
 T_RAUS0, T_RAUS1 = 1158.5, 1162.9        # "has the prisoner brought out" (1,8 m/s)
 T_SITZ = 1162.1                          # "takes his place on the judgment seat"

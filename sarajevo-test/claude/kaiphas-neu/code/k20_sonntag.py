@@ -405,14 +405,15 @@ class Szene:
                 for key in ("sunCol", "skyCol", "gndCol"): R.env[key] = tuple(v * (1.0 + (START_HELL * c - 1.0) * ua) for v, c in zip(R.env[key], START_TON))
                 return beg(*a_, **k_)
             R.begin = begin
-        hg = Wt.hofgang
-        if im_hof:                                                                                    # Hofgaenger (bewegte Kloetze) im Nahbereich der Kamera und um die Prediger ausblenden
-            def hofgang(t_):
-                H_ = hg(t_); a_ = np.maximum(self._sicht(cam, H_[:, 0], H_[:, 1], 84.0), np.clip((44.0 - np.hypot(H_[:, 0] - self.PA[0], H_[:, 1] - self.PA[1])) / 4.0, 0, 1)); H_[:, 3] *= 1.0 - a_; return H_
+        hg = Wt.hofgang; dPA = float(np.linalg.norm(np.asarray(cam.eye, float) - np.array([self.PA[0], self.PA[1], HOF]))); gang = float(ramp(dPA, 520.0, 700.0)) if ta >= T_HOF - 8.0 else 1.0
+        if gang < 1.0:                                                                                # 6. Runde: die Hofgaenger (bewegte Kloetze) schrumpften je nach Kameralage am Rand des Blickkegels –
+            def hofgang(t_):                                                                          # im Flug ueber die Menge 'versanken' sie im Boden. Jetzt: solange die Kamera im Hof ist, gibt es KEINE
+                H_ = hg(t_); H_[:, 3] *= gang; return H_                                              # Hofgaenger; sie verschwinden/kommen nur, waehrend die Kamera 520–700 m entfernt ist (dort wenige Pixel gross)
             Wt.hofgang = hofgang
         hell = Wt.bild(cam, t, dk=dk, sonne=so, menge=self.menge if im_hof else None, menge_a=ma, kaiphas=1.5 if ta > 1500 else True, wege=float(ramp(ta, 1474.0, 1486.0)) if ta < 1486.0 else True,
                        leer=0.75 * (1.0 - ramp(ta, 1484.0, 1500.0)))
-        if im_hof: del Wt.hofgang; hell(1.12); self.hof_figuren(ta); hell(1.0)
+        if gang < 1.0: del Wt.hofgang
+        if im_hof: hell(1.12); self.hof_figuren(ta); hell(1.0)
         if ua > 0: del R.begin
         if ta < 1492.0: self.zeichne_grab(ta, hell, cam=cam)
         # die Elf (blau): "he has appeared to them" – ihre Lichter gehen in der Stadt wieder an

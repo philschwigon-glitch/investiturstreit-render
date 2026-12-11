@@ -411,10 +411,10 @@ class Szene:
         R = self.R; S = self.S; Wt = self.W; ta = A0 + t; kp = self.kp
         cam = self.kamera(ta)
         ww = pulse(ta, 170.6, 181.9, 0.8, 0.6)                                              # die Rechnung: "if a revolt breaks out … Rome comes"
-        ruhe = ramp(ta, 239.1, 242.5)                                                        # "all that's missing …": es wird still
-        dk = 1.0 - 0.45 * ww - 0.32 * ruhe - 0.3 * pulse(ta, 190.9, 196.4, 0.8, 0.8); tot = ramp(ta, 175.0, 176.4)
-        li = max(pulse(ta, 169.3, 181.5, 0.8, 0.4) * (1 - tot), pulse(ta, 190.9, 239.6, 0.8, 1.5) * 0.9)
-        vk = (1.0 - 0.6 * tot * ww) * (1.0 - 0.45 * ruhe)
+        ruhe = ramp(ta, 239.1, 242.5)                                                        # "all that's missing …": nur noch ein Hauch ruhiger – es bleibt heller Tag (6. Runde: wirkte wie Nacht)
+        dk = 1.0 - 0.45 * ww - 0.04 * ruhe - 0.3 * pulse(ta, 190.9, 196.4, 0.8, 0.8); tot = ramp(ta, 175.0, 176.4)
+        li = max(pulse(ta, 169.3, 181.5, 0.8, 0.4) * (1 - tot), pulse(ta, 190.9, 242.2, 0.8, 2.6) * 0.9)
+        vk = (1.0 - 0.6 * tot * ww) * (1.0 - 0.10 * ruhe)
         sold = max(ww, pulse(ta, 190.9, 196.6, 0.5, 0.8), pulse(ta, 232.6, 239.0, 0.3, 0.8))
         aL = max(pulse(ta, 167.6, 170.8, 0.5, 0.5), pulse(ta, 177.9, 181.6, 0.4, 0.4)); L1 = None
         aT = pulse(ta, 182.0, 190.6, 0.35, 0.5); aK = aT * ramp(ta, 185.5, 185.9); aH = ramp(ta, 247.6, 248.2); LH = None
@@ -486,7 +486,11 @@ class Szene:
             im, px = Wt.karte.bild(35.25, 32.25, 4.4); im = im.convert("RGBA"); im.putalpha(int(255 * ka)); o.im.alpha_composite(im); o.used = True
             q = px(35.23, 31.78); o.dot(q, 6, AMBER, ka); o.text((q[0] + 14, q[1] - 30), "JERUSALEM", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
         rot = max(pulse(ta, 222.6, 226.5, 0.3, 0.8), pulse(ta, 234.5, 236.5, 0.2, 0.6))                    # "every year at Passover" · "a festival of liberation"
-        KG.uhr(o, 1, (1.0 - ka) * ramp(ta, A0 + 0.3, A0 + 1.3), marke=(5, "PASSOVER", 1.0), rot=rot)   # k02 endet ohne Uhr: sie blendet weich ein
+        fr, f0 = 0.0, 0.0                                                                    # 6. Runde: die Frist kurz wieder zeigen – "doesn't know if he can hold it" · "and this year there is someone"
+        for a0_, a1_ in ((199.4, 202.7), (242.8, 245.5)):
+            if a0_ - 0.1 < ta < a1_ + 0.1: fr = pulse(ta, a0_, a1_, 0.3, 0.6); f0 = a0_
+        sp = (1, 5, "4 DAYS", fr, ramp(ta, f0, f0 + 0.8)) if fr > 0 else None
+        KG.uhr(o, 1, (1.0 - ka) * ramp(ta, A0 + 0.3, A0 + 1.3), marke=(5, "PASSOVER", 1.0), spanne=sp, rot=max(rot, 0.8 * fr))   # k02 endet ohne Uhr: sie blendet weich ein
         if LH is not None: Zuhause.zeige(o, LH, aH)                                          # "the first reports came from Galilee": Kaiphas zu Hause (k04 fuehrt das fort)
         return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35)
 

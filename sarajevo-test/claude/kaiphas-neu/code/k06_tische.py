@@ -73,13 +73,36 @@ class Szene:
         # oberste Setzstufe am Rand der Terrasse (y = -46,25 / x = 163,25, 3 m ueber dem Hof): dieselbe Sache – steil von oben nur ein Bruchteil eines Bildpunkts
         self.l_rand = R.lines([np.array([[*T.P(*q), HOF + 2.9] for q in seg]) for seg in ([(-27.0, -46.45), (163.45, -46.45)], [(163.45, -46.45), (163.45, -4.0)])])
         # ---- eigene Tische (kippbar), Hocker, Kaefige
-        g = Geo(); g.box((-0.95, -0.42, 0.72), (0.95, 0.42, 0.80), HOLZ); g.box((-0.80, -0.30, 0.0), (0.80, 0.30, 0.72), tuple(c * 0.7 for c in HOLZ)); self.m_tisch = R.mesh(g)
-        g = Geo(); g.box((-0.5, -0.2, 0.80), (0.1, 0.16, 0.85), (0.92, 0.80, 0.45), 0.6); g.box((0.3, -0.1, 0.80), (0.7, 0.2, 0.84), (0.92, 0.80, 0.45), 0.6); self.m_geld = R.mesh(g)
+        # 6. Runde: aus der Naehe gesehen – Tisch mit Beinen und Zarge (kein Klotz), Muenzstapel, Schale, Waage; Hocker mit Beinen; Kaefig aus Staeben
+        HD = tuple(c * 0.7 for c in HOLZ); g = Geo(); g.box((-0.95, -0.42, 0.74), (0.95, 0.42, 0.80), HOLZ)
+        for sx in (-0.86, 0.80):
+            for sy in (-0.36, 0.30): g.box((sx, sy, 0.0), (sx + 0.07, sy + 0.07, 0.74), HD)
+        g.box((-0.86, -0.36, 0.62), (0.87, -0.33, 0.74), HD); g.box((-0.86, 0.34, 0.62), (0.87, 0.37, 0.74), HD); g.box((-0.86, -0.36, 0.62), (-0.83, 0.37, 0.74), HD); g.box((0.84, -0.36, 0.62), (0.87, 0.37, 0.74), HD)
+        g.box((-0.84, -0.02, 0.22), (0.85, 0.02, 0.27), HD); self.m_tisch = R.mesh(g)
+        g = Geo(); GELD = (0.92, 0.80, 0.45); rg = np.random.default_rng(3)
+        for k in range(9):                                                   # Muenzstapel
+            cx, cy, hh = rg.uniform(-0.75, 0.05), rg.uniform(-0.28, 0.25), rg.uniform(0.02, 0.09); g.box((cx - 0.028, cy - 0.028, 0.80), (cx + 0.028, cy + 0.028, 0.80 + hh), GELD, 0.5)
+        g.box((0.30, -0.16, 0.80), (0.62, 0.14, 0.815), (0.50, 0.38, 0.26)); g.box((0.34, -0.12, 0.815), (0.58, 0.10, 0.84), GELD, 0.5)                      # flache Holzschale voll Muenzen
+        g.box((0.74, -0.02, 0.80), (0.77, 0.02, 1.08), (0.42, 0.36, 0.28)); g.box((0.62, -0.012, 1.06), (0.89, 0.012, 1.08), (0.42, 0.36, 0.28))          # kleine Waage
+        for wx in (0.64, 0.87): g.box((wx - 0.05, -0.05, 0.92), (wx + 0.05, 0.05, 0.93), (0.62, 0.52, 0.30)); g.box((wx - 0.003, -0.003, 0.93), (wx + 0.003, 0.003, 1.06), (0.3, 0.26, 0.2))
+        self.m_geld = R.mesh(g)
         self.tx = [156.4, 153.2, 141.2, 138.4]                                # Tisch 1 und 2 kippen, 3 und 4 bleiben stehen
-        g = Geo(); g.box((-0.18, -0.18, -0.21), (0.18, 0.18, 0.21), tuple(c * 1.15 for c in HOLZ)); self.m_hocker = R.mesh(g)
+        HH = tuple(c * 1.15 for c in HOLZ); g = Geo(); g.box((-0.19, -0.19, 0.16), (0.19, 0.19, 0.21), HH)
+        for sx in (-0.17, 0.12):
+            for sy in (-0.17, 0.12): g.box((sx, sy, -0.21), (sx + 0.05, sy + 0.05, 0.16), tuple(c * 0.8 for c in HH))
+        self.m_hocker = R.mesh(g)
         self.hocker = [(148.6, 49.7, 482.75), (146.9, 49.7, 483.3)]          # x, y, Zeit des Tritts
-        g = Geo(); g.box((-0.32, -0.26, -0.20), (0.32, 0.26, 0.20), tuple(c * 1.25 for c in HOLZ)); g.box((-0.14, -0.10, 0.20), (0.12, 0.10, 0.215), (0.92, 0.92, 0.90)); self.m_kaefig = R.mesh(g)
-        self.kaefig = [(147.3, 0), (147.3, 1), (146.45, 0), (146.45, 1), (145.6, 0), (144.75, 0)]
+        def kaefig_geo(voll):                                                 # Weidenkaefig: Boden, Deckel, Staebe ringsum; voll = eine Taube sitzt darin
+            KH = tuple(c * 1.25 for c in HOLZ); g = Geo(); g.box((-0.32, -0.26, -0.20), (0.32, 0.26, -0.17), KH); g.box((-0.32, -0.26, 0.17), (0.32, 0.26, 0.20), KH)
+            for sx in np.linspace(-0.31, 0.29, 7):
+                for sy in (-0.26, 0.24): g.box((sx, sy, -0.17), (sx + 0.02, sy + 0.02, 0.17), KH)
+            for sy in np.linspace(-0.18, 0.16, 3):
+                for sx in (-0.32, 0.30): g.box((sx, sy, -0.17), (sx + 0.02, sy + 0.02, 0.17), KH)
+            if voll: innen.add(g, KG.taube(col=(0.93, 0.93, 0.91)), innen.tr(-0.05, 0.0, -0.17))
+            return g
+        self.m_kaefig = R.mesh(kaefig_geo(True)); self.m_kaefig0 = R.mesh(kaefig_geo(False))
+        g = Geo(); g.box((-0.5, -0.5, 0.0), (0.5, 0.5, 1.0), (0.50, 0.40, 0.26)); self.m_stab = R.mesh(g)
+        self.kaefig = [(147.3, 0), (147.3, 1), (146.45, 0), (146.45, 1), (145.6, 0), (144.75, 0)]                # der letzte wird gerettet: Haendler 4 packt ihn und laeuft damit davon
         r = np.random.default_rng(6)
         self.kf = [(483.9 + 0.2 * i + 0.1 * r.random(), 0.95 + 0.5 * lv + 0.3 * r.random(), r.uniform(-0.25, 0.25)) for i, (x, lv) in enumerate(self.kaefig)]
         # ---- Muenzen (springen ueber das Pflaster) und Tauben (fliegen auf)
@@ -88,11 +111,14 @@ class Szene:
             self.mz.append(dict(t=t0 + 0.72 * du + r.uniform(0, 0.25, nm), p=np.stack([x + r.uniform(-0.9, 0.9, nm), np.full(nm, TY - 0.55) - r.uniform(0, 0.3, nm)], 1),
                                 v=np.stack([r.normal(0, 1.5, nm), -r.uniform(0.6, 4.6, nm) * np.where(r.random(nm) < 0.2, -0.6, 1.0)], 1), vz=r.uniform(0.8, 3.4, nm), g=r.uniform(0.09, 0.13, nm)))
         self.p_mzn = KG.Punkte(Wt, 2 * nm)
-        nt = 14; self.tb = dict(p=np.stack([r.uniform(144.6, 147.5, nt), np.full(nt, TY - 0.6)], 1), t=484.3 + r.uniform(0, 1.2, nt), v=np.stack([r.normal(0, 2.0, nt), r.uniform(1.0, 4.5, nt), r.uniform(2.6, 4.6, nt)], 1))
-        self.m_tb = {gr: [R.mesh(KG.taube(flug=k / 6, gross=gr, col=(0.93, 0.93, 0.91))) for k in range(6)] for gr in (1.0, 2.6)}   # Lupe: echte Groesse; Totale: 2,6-fach, damit man sie sieht
+        nt = 26; self.tb = dict(p=np.stack([r.uniform(144.6, 147.5, nt), np.full(nt, TY - 0.6)], 1), t=484.3 + r.uniform(0, 1.9, nt), v=np.stack([r.normal(0, 2.0, nt), r.uniform(1.0, 4.5, nt), r.uniform(2.6, 4.6, nt)], 1))
+        for i in range(5): self.tb["p"][i] = (self.kaefig[i][0], TY - 0.35 * self.kf[i][1]); self.tb["t"][i] = self.kf[i][0] + 0.3          # aus den fallenden Kaefigen
+        self.tb_land = np.arange(nt) % 4 == 3                                 # jede vierte flattert nur kurz auf, landet auf dem Pflaster und trippelt davon
+        self.tb["v"][self.tb_land] = np.stack([r.normal(0, 1.2, int(self.tb_land.sum())), r.uniform(1.6, 3.2, int(self.tb_land.sum())), r.uniform(2.4, 3.4, int(self.tb_land.sum()))], 1)
+        self.m_tb = [R.mesh(KG.taube(flug=k / 6, col=(0.93, 0.93, 0.91))) for k in range(6)]; self.m_tbw = [R.mesh(KG.taube(walk=k / 6, col=(0.93, 0.93, 0.91))) for k in range(6)]
         # ---- Schafe und Rinder (Grundlage: KG.schaf / KG.rind, in Lupe UND grossem Bild dieselben): laufen vor ihm her aus dem Streifen in den Hof
-        na = 15; rind = np.arange(na) < 3
-        self.tier = dict(a=np.stack([r.uniform(133.5, 140.5, na), r.uniform(52.0, 53.3, na)], 1), b=np.stack([r.uniform(124.5, 133.5, na), r.uniform(54.5, 61.0, na)], 1), t=487.0 + r.uniform(0, 0.9, na),
+        na = 19; rind = np.arange(na) < 3
+        self.tier = dict(a=np.stack([r.uniform(133.5, 140.5, na), r.uniform(52.0, 53.3, na)], 1), b=np.stack([r.uniform(117.0, 133.5, na), r.uniform(54.5, 61.5, na)], 1), t=487.0 + r.uniform(0, 1.1, na),
                          d=r.uniform(2.4, 3.4, na), rind=rind, w=np.where(rind, self.ang + math.pi * r.integers(0, 2, na) + r.normal(0, 0.12, na), r.uniform(0, 6.283, na)))   # Rinder stehen laengs (nicht in die Kunden an den Tischen)
         for _ in range(40):                                                   # Start- und Zielplaetze: keine zwei Tiere ineinander
             for key, dmin in (("a", 1.15), ("b", 1.5)):
@@ -126,7 +152,7 @@ class Szene:
         self.hd = [((156.4, 47.85), (T1[0] + 0.25, (156.9, 46.9)), (478.4, [(156.9, 46.9), (158.4, 47.0)], 1.2), "bueck"),
                    ((153.2, 47.85), (T2[0] + 0.2, (153.0, 46.9)), (482.4, [(153.0, 46.9), (150.0, 46.2), (131.5, 46.2)], 3.4), "steh"),
                    ((146.9, 47.85), (484.0, (148.5, 47.15)), None, "arme"),
-                   ((145.3, 47.85), (484.2, (145.0, 46.9)), (485.0, [(145.0, 46.9), (142.0, 46.9), (129.6, 47.3)], 3.2), "steh"),
+                   ((145.3, 47.85), (484.0, (144.9, 48.22)), (485.0, [(144.9, 48.22), (143.4, 46.9), (129.6, 47.3)], 3.0), "trag"),
                    ((141.2, 47.85), (487.6, (141.0, 47.2)), (489.4, [(141.0, 47.2), (133.0, 46.4), (127.4, 46.3)], 2.8), "steh"),
                    ((138.4, 47.85), (487.9, (138.2, 47.7)), (489.9, [(138.2, 47.7), (131.0, 47.9), (125.6, 47.7)], 2.8), "steh")]
         self._bahnen()

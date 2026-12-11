@@ -38,7 +38,11 @@ from PIL import Image
 
 A0, A1 = 1048.4, 1158.0
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
-def sonne(ta): return float(np.interp(ta, [A0, A1], [97.0, 104.0])), float(np.interp(ta, [A0, A1], [15.0, 30.0]))   # k13 endet mit (97, 15), k15 beginnt mit (104, 30)
+# 6. Runde: Die Sonne steht still, solange das Modell zu sehen ist (97/15), und steigt NUR unter der Reichskarte (deckt 1120,0–1144,2) auf 104/30.
+# Vorher stieg sie stetig (0,15 Grad/s): drei.py rechnet die Schattenkarte in 0,1-Grad-Schritten nach, bei 15 Grad Sonnenhoehe sprang jede
+# Schattenkante alle 0,7 s um bis zu 0,3 m – das war das "Flimmern" der hellen Wand hinter Pilatus.
+_ST = [A0, 1120.4, 1129.6, A1]
+def sonne(ta): return float(np.interp(ta, _ST, [97.0, 97.0, 104.0, 104.0])), float(np.interp(ta, _ST, [15.0, 15.0, 30.0, 30.0]))   # k13 endet mit (97, 15), k15 beginnt mit (104, 30)
 # Uebergangskameras: K_13_14 wie in k13_pilatus_weg._kamera, K_14_15 wie in k15_urteil (Mitte PALAST_PLATZ; Blick vom Palast nach Osten)
 K_13_14 = lambda h, zp: (h[0] - 6.0, h[1], zp + 2.6, 52.0, 291.0, 24.0, 36.0)
 K_14_15 = lambda zp: (K15._PM[0], K15._PM[1], zp + 2.0, 90.0, 100.0, 34.0, 36.0)
