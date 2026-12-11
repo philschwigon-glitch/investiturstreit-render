@@ -341,14 +341,14 @@ class Szene:
         self.keys1 = [(A0, k0), g(1468.4, fp(1468.6), 1.2, 18.0, 240, 14.0), g(1471.0, fp(1471.2), 1.2, 16.5, 240, 13.0), g(1474.6, T2.P(1.5, -0.8), 1.0, 12.5, 240, 13.0), g(1477.6, T2.P(1.5, -0.9), 1.0, 12.0, 243, 12.5),
                       g(1482.2, self.TG, 1.0, 120.0, 215, 38), g(1490.0, self.TG, 1.0, 140.0, 204, 41),
                       g(1497.0, self.TG, 0.0, 560.0, 192, 47), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
-                      (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(22.0), HOF + 3.0, 62.0, azK, 30.0, 36.0)), (1511.0, (*vor(22.0), HOF + 3.0, 60.0, azK + 2, 30.0, 36.0)),
-                      (1514.4, (PA[0], PA[1], HOF + 1.4, 28.0, azK + 35, 26.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.4, 26.0, azK + 50, 26.0, 36.0)),
+                      (1506.6, (*vor(30.0), HOF + 4.0, 300.0, azD, 40.0, 36.0)), (1509.4, (*vor(22.0), HOF + 3.0, 56.0, azK, 40.0, 36.0)), (1511.0, (*vor(22.0), HOF + 3.0, 55.0, azK + 2, 40.0, 36.0)),
+                      (1514.4, (PA[0], PA[1], HOF + 1.4, 28.0, azK + 35, 33.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.4, 26.5, azK + 50, 33.0, 36.0)),
                       (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 50 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
         # KG.fahrt haelt nur am ersten und letzten Schluesselbild einer Liste an; damit die Kamera an den Halten wirklich ruht (und davor nicht
         # 'Schwung holt'), ist die Fahrt an den Halten in Abschnitte geteilt
         Ts = [k[0] for k in self.keys1]; cut = [0, Ts.index(1477.6), Ts.index(1511.0), Ts.index(1514.4), Ts.index(1523.3), len(Ts) - 1]
         self.abschn = [self.keys1[a:b + 1] for a, b in zip(cut[:-1], cut[1:])]
-        self.kL1 = (*vor(22.0), HOF + 3.0, 60.0, azK, 30.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 110.0, azK + 5, 30.0, 36.0)
+        self.kL1 = (*vor(22.0), HOF + 3.0, 55.0, azK, 40.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 150.0, azK + 5, 42.0, 36.0)
         self.keys2 = [(1546.5, self.kL1), (1548.4, self.kL1), (1551.2, self.kL2)]
 
     def kamera(self, ta):
@@ -373,12 +373,12 @@ class Szene:
         if nah > 0.01 and T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2:
             hell(1.35); R.draw(self.pet_hof(ta), M=innen.place(PA[0], PA[1], HOF, self.aP)); hell(1.25); R.draw(self.m_joh, M=innen.place(self.pJ[0], self.pJ[1], HOF, self.aP - 0.25))
             for (x, y, i) in self.zw: R.draw(self.m_jue[i % 3], M=innen.place(x, y, HOF, self.aP + 0.5 * math.sin(i * 2.3)))
-            if ta >= T_FEST[0]:                                                                       # die Tempelwache kommt (Apg 4,1–3: festgenommen werden Petrus und Johannes)
+            if True:                                                                                  # die Tempelwache wartet am Rand (15–18 m) und kommt ab T_FEST[0] (Apg 4,1–3: festgenommen werden Petrus und Johannes)
                 hell(1.15)
                 for i in range(6):
                     a = np.array(self.wS[i]); b = np.array(self.wZ[i]); L = float(np.linalg.norm(b - a)); s_ = float(np.clip(2.05 * (ta - T_FEST[0] - 0.12 * i), 0.0, L)); u = s_ / L
                     q = a + (b - a) * u; w = math.atan2(b[1] - a[1], b[0] - a[0]) if u < 0.999 else math.atan2((PA[1] if i % 2 == 0 else self.pJ[1]) - q[1], (PA[0] if i % 2 == 0 else self.pJ[0]) - q[0])
-                    self.gW.draw(float(q[0]), float(q[1]), HOF, w, s_, stehend=u >= 0.999)
+                    self.gW.draw(float(q[0]), float(q[1]), HOF, w, s_, stehend=u >= 0.999 or s_ <= 0.0)
             hell(1.0)
         # blaue Marken: die Zwoelf – nah klein ueber den Koepfen, fern groesser
         if blau > 0.01 and ta >= T_HOF - 1.2:
@@ -389,7 +389,7 @@ class Szene:
     def aussen(self, ta, t):
         R = self.R; Wt = self.W; cam = self.kamera(ta); so = sonne(ta); HOF = Wt.HOF
         dk = 1.0 - 0.50 * pulse(ta, T_BRIEF[0] - 0.4, T_BRIEF[1] + 0.2, 1.2, 1.4)
-        im_hof = T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2; ma = 0.0
+        im_hof = ta >= T_HOF - 8.0 and float(np.linalg.norm(np.asarray(cam.eye, float) - np.array([self.PA[0], self.PA[1], HOF]))) < 520.0; ma = 0.0   # Tausch Klotz <-> Figur nur aus > 500 m
         if im_hof: ma = 1.0                                                                           # 5. Runde: kein Umwandeln Klotz -> Figur im Bild; der Tausch geschieht bei 1502,7 aus 1 km Hoehe
         Wt.kp_az = self.azK; Wt.kp_kopf = (-0.05, 0.0)
         ua = 1.0 - ease(ramp(ta, 1468.0, 1473.5))
@@ -399,8 +399,14 @@ class Szene:
                 for key in ("sunCol", "skyCol", "gndCol"): R.env[key] = tuple(v * (1.0 + (START_HELL * c - 1.0) * ua) for v, c in zip(R.env[key], START_TON))
                 return beg(*a_, **k_)
             R.begin = begin
+        hg = Wt.hofgang
+        if im_hof:                                                                                    # Hofgaenger (bewegte Kloetze) im Nahbereich der Kamera und um die Prediger ausblenden
+            def hofgang(t_):
+                H_ = hg(t_); a_ = np.maximum(self._sicht(cam, H_[:, 0], H_[:, 1], 84.0), np.clip((44.0 - np.hypot(H_[:, 0] - self.PA[0], H_[:, 1] - self.PA[1])) / 4.0, 0, 1)); H_[:, 3] *= 1.0 - a_; return H_
+            Wt.hofgang = hofgang
         hell = Wt.bild(cam, t, dk=dk, sonne=so, menge=self.menge if im_hof else None, menge_a=ma, kaiphas=1.5 if ta > 1500 else True, wege=float(ramp(ta, 1474.0, 1486.0)) if ta < 1486.0 else True,
                        leer=0.75 * (1.0 - ramp(ta, 1484.0, 1500.0)))
+        if im_hof: del Wt.hofgang; hell(1.12); self.hof_figuren(ta); hell(1.0)
         if ua > 0: del R.begin
         if ta < 1492.0: self.zeichne_grab(ta, hell, cam=cam)
         # die Elf (blau): "he has appeared to them" – ihre Lichter gehen in der Stadt wieder an
