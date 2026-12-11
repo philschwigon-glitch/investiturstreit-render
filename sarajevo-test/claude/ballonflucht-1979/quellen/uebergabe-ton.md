@@ -60,3 +60,11 @@ Bild beider Abschnitte mit `ffmpeg -f concat -c copy` aneinanderhängen; Ton: `t
 Abschnitt 2 anhängen (sonst liegt der Ton von Abschnitt 2 um 0,1 s zu spät); `-c:v copy -c:a aac -b:a 256k`. Lieferung: Chat nimmt höchstens
 500 MiB je Datei, Drive-Konnektor nur rund 7 MB – also in Stücken (`-f segment -segment_time 240`, verlustfrei); der Nutzer fügt sie mit
 LosslessCut zusammen.
+
+## Nachtrag 11.12.2026 – neue Musikauswahl des Nutzers (Auswahlseite)
+Der Nutzer hat auf einer Hörproben-Seite je Block eine von fünf erzeugten Varianten gewählt (Higgsfield, ElevenLabs Music, ohne Gesang,
+je 50 s; liegen NICHT im Repository): M1 = A5, M2 = B2, M3 = C1, M4 = D2, M5 = E1, M6 = F1, M7 = G1, M8 = H4. Die Envato-Stücke entfallen damit.
+Fertige Tonspur als WAV (48 kHz Stereo, 1723,77 s, an der Abschnittsgrenze auf die Bildlänge gekürzt) an den Nutzer geschickt:
+Stimme + Geräusche + Musik sowie die Musik allein. Pegel: Musik 27 LU unter Stimme + Geräuschen (−11,2 → −38,2 LUFS), wie auf der Seite.
+Einsätze wie in `werkzeug/ton_musik.py`, aber alle Stücke laufen mit 4 s Überblendung von vorn weiter (M4 und M5 je rund neunmal),
+M6 bricht am Sturz ab, M8 blendet am Schluss 8 s aus. Nichts davon ist abgehört. Noch offen: Ton unter das 4K-Bild legen.
