@@ -24,3 +24,7 @@ Die Stücke sind 45–75 s lang und werden mit 4-s-Überblendung wiederholt (B g
 Pegel (2. Entwurf, nach Rückmeldung „allgemein sehr laut“): nach Lautheit gemessen (EBU R128). Stimme −14,1 LUFS; Musik 19–22 LU darunter
 (D 17, L 18, G 25). Der 1. Entwurf lag rechnerisch rund 6–8 dB höher. Nichts davon ist gehört worden – Urteil des Nutzers abwarten.
 Mit Musik muss der Ton neu kodiert werden (nicht mehr `-c copy`).
+
+## Endstand 11.12. (Wahl des Nutzers)
+Grundwert 27 LU unter der Stimme (Abstufungen wie oben: A/F/I/K 26, B 29, E 28, D 24, L 25, G 32). Abschnitt J doch mit J1
+(kaum hörbare Cello-Obertöne, 1336–1464 s, 32 LU darunter). Mischung als MP3 256 kbit/s, unter die 18 4K-Teile gelegt (Bild kopiert).
