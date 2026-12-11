@@ -91,6 +91,19 @@ def kmix(a, b, u):
 # des Sprechers (595,8 "in the morning" · 602,1 "in the evening") – Nacht zum Donnerstag (der Mond wandert ab 663,9) – Donnerstagmorgen (k09)
 TU = [(590.5, 0.17), (591.8, 0.215), (592.5, 0.27), (593.2, 0.50), (593.9, 0.73), (594.4, 0.80), (595.0, 1.19), (595.5, 1.245), (597.6, 1.31), (600.6, 1.60), (601.6, 1.715), (603.0, 1.785), (603.9, UN),
       (663.9, UN), (666.4, 2.215), (667.3, 2.295), (668.2, 2.31)]
+# Helligkeitsausgleich (Runde 5): der Tageslauf hat kurz vor Sonnenaufgang und nach -untergang ein dunkles Loch (Sonne weg, Mond noch flach) und
+# eine sehr helle Mondnacht – im Zeitraffer waere das ein doppeltes Flackern. _GB = gemessene mittlere Bildhelligkeit ueber dem Tagesbruchteil
+# (Totale K7_CAM); gewinn(u) hebt/senkt das Licht so, dass die Helligkeit einsinnig von der Nacht (NACHT) zum Tag und zurueck laeuft.
+_D = [(0.222, 34.7), (0.224, 33.5), (0.226, 32.7), (0.228, 32.1), (0.23, 31.5), (0.232, 30.3), (0.234, 28.8), (0.236, 29.0), (0.238, 30.1), (0.24, 31.7), (0.242, 34.4), (0.244, 39.4), (0.246, 44.4), (0.248, 48.1), (0.25, 51.8),
+      (0.252, 55.4), (0.254, 59.0), (0.256, 60.1), (0.258, 61.6), (0.26, 63.1), (0.262, 64.6)]
+_G = [(0.0, 92.3), (0.1, 82.6), (0.12, 78.1), (0.14, 72.4), (0.16, 65.3), (0.18, 56.9), (0.2, 47.4), (0.21, 42.5)] + _D + [(0.27, 72.1), (0.28, 78.7), (0.29, 84.6), (0.3, 90.7), (0.7, 81.6), (0.71, 76.4), (0.72, 71.6), (0.73, 66.3)] + \
+     [(1.0 - a, b) for a, b in _D[::-1]][3:-3] + [(0.78, 43.6), (0.79, 52.6), (0.8, 58.0), (0.82, 67.9), (0.84, 76.3), (0.86, 82.9), (0.88, 87.6), (0.9, 90.6), (1.0, 92.3)]
+_GU = np.array([a for a, b in _G]); _GB = np.array([b for a, b in _G]); NACHT = 62.0; assert (np.diff(_GU) > 0).all()
+def gewinn(u):
+    v = u % 1.0
+    if 0.30 <= v <= 0.70: return 1.0
+    T = NACHT if (v < 0.225 or v > 0.775) else NACHT + (90.7 - NACHT) * glatt((v - 0.225) / 0.075) if v < 0.30 else 81.6 + (NACHT - 81.6) * glatt((v - 0.70) / 0.075)
+    return float(T / np.interp(v, _GU, _GB))
 def tagu(ta): return float(np.mean(np.interp(ta + np.linspace(-0.22, 0.22, 7), [k[0] for k in TU], [k[1] for k in TU])))
 
 
@@ -149,7 +162,7 @@ class Szene:
         self.markt = K3.Marktvolk(Wt); Rs, _ = kante(SW, SO); r = np.random.default_rng(83); q = np.arange(-60, 61)
         gx, gy = np.meshgrid(q * 0.98, q * 0.85); gx = gx + 0.49 * (np.arange(len(q))[:, None] % 2); x = J[0] + gx.ravel() + r.normal(0, 0.16, gx.size); y = J[1] + gy.ravel() + r.normal(0, 0.16, gx.size)
         rad = np.hypot(x - J[0], y - J[1]); ys = -(x - SW[0]) * Rs.s + (y - SW[1]) * Rs.c; xl = x * T.c + y * T.s; yl = -x * T.s + y * T.c; mx = self.markt.xy
-        ok = (rad > 3.7) & (rad < RM - 0.5 - 5.0 * r.random(len(x)) ** 2) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
+        ok = (rad > 3.7) & (rad < RM - 0.5 - 11.0 * r.random(len(x)) ** 2) & (ys > 64) & ~((xl > -42) & (xl < 180) & (np.abs(yl) < 60)) & stadt.inpoly(x, y, stadt.PLATT) & (stadt.dist_linie(x, y, np.concatenate([stadt.PLATT, stadt.PLATT[:1]])) > 19)
         x, y, rad = x[ok], y[ok], rad[ok]; mn = mx[np.hypot(mx[:, 0] - J[0], mx[:, 1] - J[1]) < RM + 2].astype(np.float32)             # nicht in die Marktleute hinein
         if len(mn): ok = np.array([float(np.hypot(mn[:, 0] - a_, mn[:, 1] - b_).min()) > 1.1 for a_, b_ in zip(x, y)]); x, y, rad = x[ok], y[ok], rad[ok]
         w = np.arctan2(J[1] - y, J[0] - x); nah = rad < RF; self.n_menge = (int(nah.sum()), int((~nah).sum()))
@@ -327,12 +340,14 @@ class Szene:
 
     def tagwelt(self, cam, ta, t, **kw):
         """Stadt im Sonnenlauf: Licht, Himmel, Schatten folgen dem Tagesbruchteil; nachts Fensterlichter und die Lichter auf den Wegen."""
-        R = self.R; Wt = self.W; R.lights = []; u = tagu(ta); el = KG.sonnenstand(u)[1]; dl = glatt((el + 4.0) / 12.0); tw = t + K7_DAUER
+        R = self.R; Wt = self.W; R.lights = []; u = tagu(ta); gw = gewinn(u); el = KG.sonnenstand(u)[1]; dl = glatt((el + 4.0) / 12.0); tw = t + K7_DAUER
         if ta < 604.2 or ta > 663.8: Wt._sch["dir"] = -np.array(KG._richtung(*KG.sonnenstand(u)), float) if el > -3 else Wt._sch["dir"]          # im Zeitraffer wandern die Schatten in jedem Bild
         orig = KG.licht_misch
         def heller(R_, nacht, sonne=None):                                                                 # die Nacht bleibt lesbar (wie in k07): Mondlicht kraeftiger
             orig(R_, nacht, sonne); n = R_.himmel["nacht"]
             for k_, f in (("sunCol", 2.1), ("skyCol", 2.1), ("gndCol", 2.1), ("fogCol", 1.6), ("zenith", 1.3)): R_.env[k_] = tuple(v * (1 + (f - 1) * n) for v in R_.env[k_])
+            for k_ in ("sunCol", "skyCol", "gndCol"): R_.env[k_] = tuple(v * gw for v in R_.env[k_])
+            R_.env["fogCol"] = tuple(v * gw ** 0.5 for v in R_.env["fogCol"])
         KG.licht_misch = heller
         try: hell = Wt.bild(cam, tw, vk=0.2 + 0.8 * dl, kaiphas=False, tag=u, leer=1.0 - dl, volk=dl > 0.004, **kw)
         finally: KG.licht_misch = orig

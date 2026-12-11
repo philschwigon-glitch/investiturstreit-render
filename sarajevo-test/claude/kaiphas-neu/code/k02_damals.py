@@ -118,7 +118,7 @@ class Szene:
             orig(R_, nacht)
             if self.zs_w > 0:                                                    # Zeitraffer: Lichtrichtung bleibt fest (ruhig); die Scheibe wandert, der Himmel wird weich dunkler/blauer
                 hm = dict(R_.himmel); hm["sonne"] = self.zs_show; hm["nacht"] = 0.0; R_.himmel = hm; n_ = self.zs_n
-                for k_ in ("fogCol", "zenith"): c = R_.env[k_]; R_.env[k_] = (c[0] * (1 - 0.50 * n_), c[1] * (1 - 0.43 * n_), c[2] * (1 - 0.30 * n_))
+                for k_ in ("fogCol", "zenith"): c = R_.env[k_]; R_.env[k_] = (c[0] * (1 - 0.34 * n_), c[1] * (1 - 0.28 * n_), c[2] * (1 - 0.17 * n_))
             if self.rb > 0:
                 for k_ in ("sunCol", "skyCol", "gndCol", "fogCol", "zenith"):
                     c = R_.env[k_]; l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; kalt = (l * 0.90, l * 0.98, l * 1.12); R_.env[k_] = tuple(a + (b - a) * 0.62 * self.rb for a, b in zip(c, kalt))
@@ -596,26 +596,27 @@ class Szene:
         o.text((96, 1000), "ROUTE SCHEMATIC  ·  JOSEPHUS, ANTIQUITIES 17.286–295", "Inter-Medium.otf", 16, TEXT_DIM, ka * 0.9, "l", 1.5)
         return ka
 
-    ZT0, ZT1, ZN, ZP0 = 85.55, 90.75, 4, 8.0 / 37.0 * 0.6                        # Zeitraffer: Beginn, Ende, Zahl der Tage, Anfangsphase (Sonne 25 Grad hoch)
+    ZT0, ZT1, ZN, ZP0 = 85.5, 90.9, 4, 8.0 / 37.0 * 0.6                        # Zeitraffer: Beginn, Ende, Zahl der Tage, Anfangsphase (Sonne 25 Grad hoch)
     def zlauf(self, ta):
         """Fortschritt 0..1 des Zeitraffers: weich an- und auslaufend (Trapez: je 18 % der Zeit beschleunigen/bremsen)."""
         u = ramp(ta, self.ZT0, self.ZT1); k = 0.18
         v = u * u / (2 * k) if u < k else (k / 2 + (u - k)) if u < 1 - k else (1 - k) - (1 - u) ** 2 / (2 * k); return v / (1 - k)
     def sonne(self, ta):
-        """Zeitraffer RUECKWAERTS (85,55–90,75): VIER Tage. Blick nach Osten: die Morgensonne SINKT hinter den Oelberg (rueckwaerts laufender
+        """Zeitraffer RUECKWAERTS (85,5–90,9): VIER Tage. Blick nach Osten: die Morgensonne SINKT hinter den Oelberg (rueckwaerts laufender
         Sonnenaufgang), es wird weich dunkel, die naechste Sonne kommt von oben ins Bild und sinkt wieder. Die Lichtrichtung (Schatten) bleibt
         fest; Helligkeit von Welt und Himmel folgen einer glatten Kosinuskurve. Setzt zs_show (Scheibe), zs_dim (Welt), zs_n (Nacht 0..1)."""
         if not (self.ZT0 < ta < self.ZT1): self.zs_n = 0.0; return 0.0
-        p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = (q if q < 0.66 else q - 1.0) / 0.6                # ueber den Tageswechsel hinweg stetig: die naechste Sonne kommt von weit oben
-        self.zs_show = (SON01[0] + 6.0 * (d - self.ZP0 / 0.6), 33.0 - 37.0 * d)
-        self.zs_n = 0.5 - 0.5 * math.cos(2 * math.pi * (p - self.ZP0)); self.zs_dim = 1.0 - 0.30 * self.zs_n
+        p = self.ZP0 + self.ZN * self.zlauf(ta); q = p % 1.0; d = q / 0.6
+        el = 33.0 - 37.0 * d if q < 0.66 else 75.0 - 42.0 * (q - 0.66) / 0.34                         # nach dem Untergang kommt die naechste Sonne von weit oben (ihr Schein tritt weich ins Bild)
+        self.zs_show = (SON01[0] + 6.0 * (min(d, 1.1) - self.ZP0 / 0.6) * (el < 34.0), el)
+        self.zs_n = 0.5 - 0.5 * math.cos(2 * math.pi * (p - self.ZP0)); self.zs_dim = 1.0 - 0.24 * self.zs_n
         return 1.0
 
     def kamera(self, ta):
         if ta < 97.0:                                                                                  # Himmel (Zeitreise) – hinab in den Hof – nach Osten hinauf (Jericho); Schnitt bei 97,0 unter dem Jericho-Bild
             e0 = Cam(K01[:3], *K01[3:]).eye; B = lambda dx, dy, dz, az, el, d: KG.blick((e0[0] + dx, e0[1] + dy, e0[2] + dz), az, el, d, 36.0)
             ka = B(30, -12, 35, 82, 29, 380); kb = B(36, -15, 37, 80.5, 30, 380)
-            if ta < 95.0: return campath([(85.3, K01), (90.3, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka), (95.0, kb)], ta) if ta < 92.9 else KG.fahrt([(92.9, ka), (95.0, kb)], ta)
+            if ta < 95.0: return campath([(85.3, K01), (90.5, B(0, 0, 0, K01[4] + 0.6, K01[5] + 1.2, K01[3])), (92.9, ka), (95.0, kb)], ta) if ta < 92.9 else KG.fahrt([(92.9, ka), (95.0, kb)], ta)
             u = ramp(ta, 95.0, 97.0) ** 1.6; kc = B(170, 0, 190, 68, 10, 380); return Cam(*(lambda v: (v[:3], *v[3:]))([a + (b - a) * u for a, b in zip(kb, kc)]))
         if ta < 110.0:
             return KG.fahrt([(97.0, (40, -13.5, 44, 451, 311, 37.6, 36)), (99.8, (40, -12, 44, 455, 312, 38, 36)), (103.4, (self.ps[0] + 6, self.ps[1] - 14, 40, 96, 322, 40, 36)), (110.0, (self.ps[0] + 6, self.ps[1] - 10, 40, 90, 324, 41, 36))], ta)
@@ -817,7 +818,7 @@ class Szene:
             o.dot(b_, 7, RED, am * ramp(ta, 96.3, 96.7)); o.text((b_[0] + 12, b_[1] - 30), "JERICHO", "Inter-Bold.otf", 22, RED, am * ramp(ta, 95.4, 95.8), "l", 1.5); o.text((b_[0] + 12, b_[1] - 4), "≈ 25 km", "Inter-Medium.otf", 17, TEXT, am * ramp(ta, 95.4, 95.8), "l", 0.8)
         aj_ = 1 - aj
         # Zeitreise: die Jahreszahl laeuft gross am Himmel zurueck (AD 30 … 4 BC), im Takt der Sonnenlaeufe
-        zr = pulse(ta, 85.7, 91.0, 0.5, 0.6)
+        zr = pulse(ta, 85.7, 91.3, 0.5, 0.6)
         if zr > 0:
             j = 30 - int(round(33 * self.zlauf(ta))); txt = f"AD {j}" if j >= 1 else f"{1 - j} BC"
             o.text((480, 250), txt, "Inter-Bold.otf", 150, AMBER, zr, "m", 6.0)

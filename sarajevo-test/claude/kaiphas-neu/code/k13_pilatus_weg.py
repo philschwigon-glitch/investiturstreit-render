@@ -383,9 +383,9 @@ class Szene:
         G = self.G; x1 = self.x1; yT = self.yT; zp = self.zp; zt = self.zt; K = stadt.KAIPHAS
         pq = self.K12.petrus_ort(ta, 2.5)
         KG.schild(o, pq, "THE LAST OF THE ELEVEN", pulse(ta, 971.15, 973.6, 0.3, 0.6), dx=110, dy=-90, size=26, fill=KG.BLAU_T, dot=False)
-        KG.schild(o, (K[0], K[1], self.zk + 12), "HOUSE OF THE HIGH PRIEST", pulse(ta, 974.0, 977.6, 0.4, 0.5) + pulse(ta, T_LOS - 0.2, 1001.5, 0.4, 0.4), dx=-120, dy=-130, size=28, fill=AMBER, sub="location assumed")
+        KG.schild(o, (K[0], K[1], self.zk + 12), "HOUSE OF THE HIGH PRIEST", pulse(ta, 974.0, 977.6, 0.4, 0.5) + pulse(ta, T_LOS - 0.2, 1001.5, 0.4, 0.4), dx=-120, dy=-130, size=28, fill=AMBER, sub="location assumed" if ta < 990.0 else None)
         pm = ((stadt.PALAST[0] + x1) / 2, (stadt.PALAST[1] + stadt.PALAST[3]) / 2, zp + 26)
-        KG.schild(o, pm, "PONTIUS PILATE", pulse(ta, 980.4, 986.6, 0.4, 0.5), dx=-60, dy=-150, size=30, fill=RED, sub="Roman prefect · at the festival in Herod's palace")
+        KG.schild(o, pm, "PONTIUS PILATE", pulse(ta, 980.4, 986.6, 0.4, 0.5), dx=-60, dy=-150, size=30, fill=RED, sub="Roman prefect")
         KG.tafel(o, "DEATH SENTENCE: ONLY THE PREFECT", "John 18:31  ·  Josephus, Jewish War 2.117", pulse(ta, 977.4, 986.4, 0.4, 0.5))
         # die Anklage, die Rom versteht
         ap = pulse(ta, 982.4, 996.8, 0.5, 0.6)
@@ -402,21 +402,21 @@ class Szene:
             if h_ > 0: o.line([(x0 + 672, y0 + 176), (x0 + 686, y0 + 192), (x0 + 714, y0 + 158)], RED, 5.0, h_)
         # der Weg
         a = pulse(ta, 1001.2, 1009.2, 0.5, 0.6)
-        if a > 0: KG.tafel(o, "ABOUT 500 M", "north through the upper city  ·  route assumed", a, breite=560)
-        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.9, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26, sub="empty streets")
+        if a > 0: KG.tafel(o, "ABOUT 500 M", "route assumed", a, breite=560)
+        KG.schild(o, (-470, -500, 78), "UPPER CITY", pulse(ta, 1001.9, 1005.4, 0.35, 0.5), dx=-220, dy=110, size=26)
         KG.schild(o, pm, "HEROD'S PALACE", pulse(ta, 1005.8, 1009.4, 0.4, 0.4), dx=-40, dy=-150, size=28, fill=RED, sub="the prefect's residence in Jerusalem")
         an = stadt.kante(stadt.NW, stadt.NO)[0].P(54.0, 22.0)
         KG.schild(o, (an[0], an[1], stadt.HOF + 34), "WAY OF THE CROSS TODAY", pulse(ta, 1010.2, 1014.0, 0.4, 0.5), dx=-300, dy=-50, size=26, fill=TEXT_DIM, sub="starts here  ·  later tradition")
         KG.schild(o, pm, "THE PRAETORIUM", pulse(ta, 1010.4, 1014.0, 0.4, 0.4), dx=-60, dy=-130, size=28, fill=AMBER, sub="most likely here")
         KG.schild(o, pm, "FOUNDATIONS EXCAVATED", pulse(ta, 1014.4, 1019.0, 0.4, 0.5), dx=-80, dy=-150, size=28, fill=AMBER, sub="Citadel  ·  Kishle  ·  Armenian Garden")
         # am Tor
-        KG.schild(o, (self.XL, self.yL0 + 4.0, zp + 0.1), "WOULD NOT ENTER", pulse(ta, 1024.4, 1030.6, 0.4, 0.5), dx=40, dy=140, size=28, fill=AMBER, sub="ritual purity before the festival  ·  John 18:28")
-        if L1 is not None: KG.lupe(o, L1, (1490, 415), 215, cam.px((self.kspot[0], self.kspot[1], zp + 1.6)), 1.0, AMBER, "THE PRIESTS STOP OUTSIDE", None, seite="u", ein=a1)
+        KG.schild(o, (self.XL, self.yL0 + 4.0, zp + 0.1), "WOULD NOT ENTER", pulse(ta, 1024.4, 1030.6, 0.4, 0.5), dx=40, dy=140, size=28, fill=AMBER, sub="ritual purity before the festival")
+        if L1 is not None: KG.lupe(o, L1, (1490, 415), 215, cam.px((self.kspot[0], self.kspot[1], zp + 1.6)), 1.0, AMBER, None, None, seite="u", ein=a1)
         Lt = self.leute(ta)
         if Lt and Lt[0][0] == "jesus":
             j = Lt[0]; KG.schild(o, (j[2], j[3], j[4] + 1.95), "THE PRISONER", pulse(ta, 1030.8, 1034.6, 0.3, 0.4), dx=-150, dy=-100, size=26, fill=KG.BLAU_T, dot=False)
         if L2 is not None:
-            px = self.pil(ta); KG.lupe(o, L2, (400, 400), 225, cam.px((px[0], px[1], px[2] + 1.6)) if px[6] else cam.px(self.tor), 1.0, RED, "PONTIUS PILATE", "comes out to them  ·  John 18:29", seite="u", ein=a2)
+            px = self.pil(ta); KG.lupe(o, L2, (400, 400), 225, cam.px((px[0], px[1], px[2] + 1.6)) if px[6] else cam.px(self.tor), 1.0, RED, "PONTIUS PILATE", None, seite="u", ein=a2)
         KG.schild(o, (self.kspot[0] + 3.0, self.kspot[1], zp + 2.0), "OUTSIDE: THE ACCUSERS", pulse(ta, 1038.9, A1 + 5, 0.4, 0.5) * (1.0 - 0.0), dx=120, dy=130, size=28, fill=AMBER, dot=False)
         KG.schild(o, (x1 - 0.2, yT, zt + 3.6), "INSIDE: THE ACCUSED", pulse(ta, 1042.2, A1 + 5, 0.4, 0.5), dx=-170, dy=-150, size=28, fill=KG.BLAU_T, dot=False)
         KG.quelle(o, "JOHN 18:28–29", pulse(ta, 1022.4, A1 + 5, 0.5, 0.3))

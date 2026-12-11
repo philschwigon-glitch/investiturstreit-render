@@ -293,8 +293,8 @@ class Szene:
         kx1 = self.KX1
         innen_ = [inn(877.4, 6.6, 4.4, 1.2, 40.0, -14, 44), inn(879.3, 6.4, 4.2, 1.45, 17.5, 16, 25), inn(882.4, 6.8, 4.1, 1.22, 6.6, 33, 9), inn(885.4, 6.6, 4.2, 1.25, 9.5, 24, 12),
                   inn(888.6, 7.3, 4.2, 1.3, 14.0, -8, 20), inn(895.6, 7.6, 4.2, 1.3, 12.6, -16, 18), inn(897.6, 6.9, 4.2, 1.35, 8.6, 14, 11), inn(900.8, 5.9, 4.2, 1.35, 9.2, -8, 12),
-                  inn(905.0, 5.9, 4.2, 1.38, 7.8, -18, 10), inn(907.4, 5.6, 4.0, 1.38, 6.0, -40, 9), inn(908.8, kx1 + 0.10, 3.5, 1.30, 3.6, -58, 5), inn(910.3, kx1 + 0.10, 3.5, 1.30, 3.4, -64, 5),
-                  inn(911.5, 6.0, 4.1, 1.35, 9.0, -44, 14), inn(912.6, 6.6, 4.4, 1.4, 20.0, -34, 27)]
+                  inn(905.0, 5.9, 4.2, 1.38, 7.8, -18, 10), inn(907.4, 5.6, 4.0, 1.38, 6.0, -40, 9), inn(908.8, kx1 + 0.10, 3.5, 1.30, 4.6, -58, 6), inn(910.0, kx1 + 0.10, 3.5, 1.30, 4.6, -62, 6),   # Runde 5: weniger nah, frueher los -> die Ausfahrt ist langsamer
+                  inn(911.3, 6.0, 4.1, 1.35, 10.0, -46, 14), inn(912.7, 6.6, 4.4, 1.4, 21.0, -34, 27)]
         k = self.K_11_12; self.keys = aussen + innen_ + [(A1, (k[0], k[1], k[2], k[3], k[4], k[5], k[6]))]
 
     def kamera(self, ta): return KG.fahrt(self.keys, ta)
@@ -458,15 +458,15 @@ class Szene:
         s = self.s_von(ta); F, J, fl = self.fackeln(ta)
         if ta > 900:                                                                # Schluss im Hof
             KG.schild(o, (self.pt[0], self.pt[1], self.pt[2] + 1.9), "AT THE GATE", aa, dx=110, dy=-90, size=26, fill=KG.BLAU_T, dot=False); return
-        KG.schild(o, (J[0], J[1], J[2] + 4), "THE ARREST PARTY", aa * pulse(ta, 836.6, 841.2, 0.4, 0.5), dx=-150, dy=-120, size=28, fill=AMBER, sub="torches · one prisoner", dot=False)
-        KG.schild(o, (150, -312, float(self.G.h(150, -312)) + 14), "THE SAME GATE", aa * pulse(ta, 841.3, 844.6, 0.35, 0.5), dx=110, dy=-70, size=26, sub="as two hours ago")
+        KG.schild(o, (J[0], J[1], J[2] + 4), "THE ARREST PARTY", aa * pulse(ta, 836.6, 841.2, 0.4, 0.5), dx=-150, dy=-120, size=28, fill=AMBER, dot=False)
+        KG.schild(o, (150, -312, float(self.G.h(150, -312)) + 14), "THE SAME GATE", aa * pulse(ta, 841.3, 844.6, 0.35, 0.5), dx=110, dy=-70, size=26)
         m = ((stadt.SW[0] + stadt.SO[0]) / 2, (stadt.SW[1] + stadt.SO[1]) / 2)
-        KG.schild(o, (m[0], m[1], stadt.HOF + 2), "TEMPLE WALL", aa * pulse(ta, 845.6, 848.6, 0.35, 0.5), dx=90, dy=-100, size=26)
+        pass  # Runde 5: Text ausgeduennt (TEMPLE WALL)
         KG.schild(o, (-110, -560, 30), "LOWER CITY", aa * pulse(ta, 848.2, 852.0, 0.35, 0.5), dx=90, dy=70, size=26)
-        KG.schild(o, (-420, -470, 70), "UPPER CITY", aa * pulse(ta, 850.8, 854.8, 0.35, 0.5), dx=-160, dy=-110, size=26, sub="where the rich live")
+        KG.schild(o, (-420, -470, 70), "UPPER CITY", aa * pulse(ta, 850.8, 854.8, 0.35, 0.5), dx=-160, dy=-110, size=26)
         a = aa * pulse(ta, 839.2, 861.4, 0.5, 0.6)
         if a > 0:                                                                   # Streckenzaehler aus der echten Weglaenge im Modell (bis zum Tor des Hauses)
-            km = float(np.clip(s, 0.0, self.s_kt)); KG.tafel(o, f"{int(km // 10 * 10):,} m".replace(",", " "), "route assumed · not recorded", a, breite=430)
+            km = float(np.clip(s, 0.0, self.s_kt)); KG.tafel(o, f"{int(km // 10 * 10):,} m".replace(",", " "), "route assumed", a, breite=430)
         a = aa * pulse(ta, 855.4, 861.6, 0.5, 0.5)                                 # die Stadt schlaeft
         if a > 0:
             for i, p in enumerate(self.zzz):
@@ -474,7 +474,7 @@ class Szene:
                 if q is None or not (40 < q[0] < 1880 and 150 < q[1] < 860): continue
                 ph = (ta * 0.45 + self.zph[i]) % 1.0; al = a * math.sin(math.pi * ph) * 0.85
                 for k_, (dx, dy, sz) in enumerate(((0, 0, 17), (12, -15, 21), (27, -33, 26))): o.text((q[0] + dx, q[1] + dy - 26 * ph), "z", "Inter-Bold.otf", sz, TEXT, al * (0.55 + 0.2 * k_), "m", 0, shadow=True)
-            KG.schild(o, (-250, -330, 60), "TENS OF THOUSANDS OF PILGRIMS", a * ramp(ta, 856.0, 856.6), dx=-40, dy=-170, size=28, sub="asleep", dot=False)
+            KG.schild(o, (-250, -330, 60), "TENS OF THOUSANDS OF PILGRIMS", a * ramp(ta, 856.0, 856.6), dx=-40, dy=-170, size=28, dot=False)
         a1 = aa * pulse(ta, 861.9, 866.2, 0.35, 0.5)                               # die erste Bedingung von Montagabend (k07): erfuellt
         if a1 > 0:
             o.plate((70, 900, 590, 1024), 0.85 * a1); o.text((96, 916), "1", "Inter-Bold.otf", 32, TEXT_DIM, a1, "l", 0, shadow=False); o.text((136, 916), "QUIETLY", "Inter-Bold.otf", 32, AMBER, a1, "l", 1.5, shadow=False)
@@ -489,7 +489,7 @@ class Szene:
 
     def schrift_innen(self, o, cam, ta, aa):
         def kopf(x, y, h=1.92): return self.welt_p(x, y, h)
-        KG.tafel(o, "THE HIGH PRIEST'S HOUSE  ·  1 A.M.", "who and how many were present is not known", aa * pulse(ta, 877.8, 885.2, 0.5, 0.5))
+        KG.tafel(o, "NIGHT HEARING", "who and how many were present is not known", aa * pulse(ta, 877.8, 885.2, 0.5, 0.5))
         KG.tafel(o, "NEEDED: A CHARGE THAT HOLDS", None, aa * pulse(ta, 885.8, 895.9, 0.4, 0.5))
         Z = self.zeugen(ta); p1 = kopf(Z[0][1], Z[0][2], 1.86); p2 = kopf(Z[1][1], Z[1][2], 1.82)
         b1 = pulse(ta, 891.4, 895.9, 0.22, 0.3); b2 = pulse(ta, 893.5, 895.9, 0.22, 0.3)
@@ -511,8 +511,8 @@ class Szene:
             o.line([(x + 40, y + 64), (qj[0], qj[1] - 12)], KG.BLAU_T, 2.0, ai * 0.9)
         KG.quelle(o, "MARK 14:55–64", aa * pulse(ta, 888.4, 913.0, 0.5, 0.3))
         blase.zeichne(o, cam, kopf(self.kx(ta), self.ky(ta), 1.96), "k11_zeugen", aa * pulse(ta, 910.6, 912.4, 0.2, 0.3), "r", 0.95)
-        KG.tafel(o, "HE TEARS HIS ROBE", "the sign: blasphemy", aa * pulse(ta, 908.6, 910.4, 0.3, 0.3))
-        KG.tafel(o, "THE ROOM AGREES", None, aa * pulse(ta, 912.6, 913.4, 0.2, 0.25))
+        KG.tafel(o, "HE TEARS HIS ROBE", None, aa * pulse(ta, 908.6, 910.4, 0.3, 0.3))
+        pass  # Runde 5: Text ausgeduennt (THE ROOM AGREES)
 
 
 if __name__ == "__main__": run(Szene())

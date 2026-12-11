@@ -1,18 +1,30 @@
-"""k17 – Golgatha (21:15,6–22:25,2). Drehbuch Nr. 43–45: neun Uhr, die Tafel in drei Sprachen, zwei andere, Spott der Vorbeigehenden,
-die Frauen aus Galilaea sehen von fern zu (Maria aus Magdala; Karte), Mittag: Finsternis, drei Uhr: der Ruf, der Tod.
-WUERDE: die Kreuzigung nur aus der Distanz (Hauptkamera 90–520 m), die Kreuze als dunkle Umrisse; kein Annageln (die Umrisse blenden weich
-ein), keine Nahaufnahme des Gekreuzigten, kein Blut. Die Lupen zeigen nur Umstehende und schauen VON den Kreuzen WEG.
-Annahmen (im Bild dezent gekennzeichnet, wo sie auffallen):
- - Ort = stadt.GOLGATHA (Felssporn im alten Steinbruch vor der Zweiten Mauer, Lage nach der Grabeskirche); drei Kreuze nebeneinander auf dem
-   Sporn, Blick zur Strasse/zum Tor (Hinrichtungen an belebten Wegen: Quintilian, Decl. 274) – Stellung und Form der Kreuze frei.
- - Die Aufschrift: Wortlaut nach Mk 15,26 ("Der Koenig der Juden"), drei Sprachen nach Joh 19,20; hebraeische/aramaeische, lateinische und
-   griechische Zeile sind REKONSTRUKTION (Tafel sagt es). Die hebraeische Zeile braucht eine Schrift mit hebraeischen Zeichen (DejaVu Sans);
-   fehlt sie auf dem Renderrechner, steht dort nur die Sprachangabe.
- - Stundenangaben nach Markus (15,25.33.34): dritte, sechste, neunte Stunde = etwa 9, 12, 15 Uhr; der Sonnenlauf im Bild ist gerafft.
- - "Finsternis ueber dem Land": nur als Bericht der Evangelien gezeigt (Licht geht weich zurueck, duesteres Grau), keine Deutung.
- - Standort der Frauen "von fern" (Mk 15,40): rund 110 m nordwestlich des Felsens, frei gewaehlt; Zahl der Frauen (fuenf) frei.
- - Seine Mutter beim Kreuz: nur Joh 19,25 – als eine Gestalt am Fuss des Felsens, so beschriftet.
- - Spoetter: Mk 15,29–31; Zahl und Stellung der Vorbeigehenden frei.
+"""k17 – Golgatha (21:15,6–22:25,2). Drehbuch Nr. 43–45: neun Uhr, sie nageln ihn ans Kreuz; die Tafel in drei Sprachen, zwei andere, Spott der
+Vorbeigehenden, die Frauen aus Galilaea sehen von fern zu (Maria aus Magdala; Karte), Mittag: Finsternis, drei Uhr: der Ruf, der Tod.
+5. RUNDE (Wunsch des Nutzers): die Kreuzigung wird GEZEIGT, stilisiert und zurueckhaltend – ein Soldat nagelt (Lupe, mittlere Distanz), das Kreuz
+wird aufgerichtet, eine ruhige Lupe auf die drei. Striemen nur als dunkelrote Streifen, kein Blut, keine Nahaufnahme von Wunden.
+DIE AUFSTELLUNG (aufstellung(ta, hell, …)) ist EINE Funktion der Tonzeit und wird von k16 (Schluss), k17 und k18 gleich aufgerufen: Kreuze,
+Soldaten, Zuschauer, Vorbeigehende stehen deshalb an den Szenengrenzen am selben Ort. k19 sollte dieselbe Funktion nehmen (die alten Felder
+m_pf, m_kr, sold, fr, mutter, g_s0 … gibt es weiter, sie zeigen den Stand am Schluss).
+QUELLEN / ANNAHMEN:
+ - Ort = stadt.GOLGATHA (Felssporn im alten Steinbruch vor der Zweiten Mauer, Lage nach der Grabeskirche). Die Szene setzt an die Suedflanke
+   des Sporns eine Felsbank und grob gehauene Stufen (Steinbruch), damit Menschen hinaufkommen und oben Platz ist – frei angenommen, gehoert
+   eigentlich nach stadt.golgatha().
+ - Wer dabei war: ein Centurio fuehrt das Kommando (Mk 15,39.44 f.); je Verurteiltem vier Soldaten (Joh 19,23: "vier Teile, jedem Soldaten
+   einen" – ein Quaternio, vgl. Apg 12,4) -> zwoelf Soldaten und der Centurio; ANNAHME, dass auch die beiden anderen je vier Bewacher hatten.
+   Zwei andere werden mit ihm hinausgefuehrt und gekreuzigt (Lk 23,32 f.; Mk 15,27: "lestai"). Eine grosse Menge folgt, darunter klagende
+   Frauen (Lk 23,27); das Volk steht und sieht zu (Lk 23,35); Vorbeigehende spotten (Mk 15,29–31); die Frauen aus Galilaea von fern (Mk 15,40);
+   beim Kreuz seine Mutter, deren Schwester, Maria des Klopas, Maria aus Magdala und der Juenger (nur Joh 19,25 f.).
+ - Ablauf des Kreuzigens: ANNAHME. Die Pfaehle liegen bereit, der getragene Querbalken wird am Boden aufgesetzt, er wird liegend angenagelt
+   (Naegel: Joh 20,25; Fund von Giv'at ha-Mivtar), dann wird das Kreuz aufgerichtet. Ebenso gut moeglich: stehender Pfahl, der Balken wird
+   hinaufgezogen. Kreuzform (T mit Kopfstueck fuer die Tafel), Lendentuch (roemisch wohl nackt; hier aus Zurueckhaltung), Dornenkranz am Kreuz
+   (Mk 15,17 nennt ihn bei der Verspottung, danach nicht mehr): Annahmen. Die Soldaten losen um die Kleider (Mk 15,24; Joh 19,23 f.) und
+   halten Wache (Mt 27,36).
+ - Die Aufschrift: Wortlaut nach Mk 15,26, drei Sprachen nach Joh 19,20; die Zeilen sind REKONSTRUKTION (Tafel sagt es). Die hebraeische Zeile
+   braucht DejaVu Sans; fehlt sie, steht dort nur die Sprachangabe.
+ - Stunden nach Markus (15,25.33.34): dritte, sechste, neunte Stunde = etwa 9, 12, 15 Uhr; der Sonnenlauf im Bild ist gerafft.
+ - "Finsternis ueber dem Land": nur als Bericht der Evangelien (Licht geht weich zurueck). Wie die Leute reagieren (stehen bleiben, aufblicken,
+   zusammenruecken, zur Stadt eilen) ist frei gestaltet; Lk 23,48 (die Menge kehrt um und schlaegt sich an die Brust) steht dahinter.
+ - Standort der Frauen "von fern": rund 110 m nordwestlich, frei; Zahl (fuenf) frei. Simon von Kyrene bleibt als Zuschauer: frei.
 python3 code/k17_golgatha.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
@@ -27,31 +39,74 @@ A0, A1 = 1275.6, 1345.2     # Zeiten aus der TONSPUR (quellen/wortzeiten-900-177
 GX, GY = stadt.GOLGATHA
 FELS_A = 0.35               # Drehung des Felssporns (wie stadt.golgatha)
 ROT_K = (0.78, 0.17, 0.13)
+HOLZ = (0.33, 0.23, 0.14)
 # (Zeit, Azimut, Hoehe) der Sonne: 9 Uhr – Mittag – 15 Uhr (gerafft)
 SONNE = [(1275.6, 112.0, 38.0), (1327.0, 172.0, 60.0), (1328.6, 180.0, 61.0), (1331.4, 186.0, 61.0), (1334.2, 243.0, 41.0), (1345.2, 246.0, 39.0)]
 HEBR = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+KX = (-2.15, 0.0, 2.15)     # die drei Kreuze nebeneinander auf der Kuppe (x' = Laengsachse des Sporns), Blick nach +y' (Nordnordwest: Garten, Grab)
+T_LIEGT = (1263.4, 1273.6, 1264.6)                                   # ab wann der Verurteilte auf dem liegenden Kreuz liegt (die beiden anderen im Zeitraffer von k16)
+T_HOCH = ((1264.2, 1266.2), (1279.5, 1282.3), (1265.6, 1267.6))      # Aufrichten (Kippen um den Fuss des Pfahls)
+T_NAGEL = 1273.9            # ab hier wird genagelt (bis T_HOCH[1][0])
+T_DUNKEL = 1330.4           # "darkness falls over the land" (Wort 1329,5–1330,8): ab hier reagieren die Leute
+T_HELL = 1362.0             # k18: die Finsternis weicht
+ST_Y0, ST_T, ST_H = -4.6, 0.6, 0.4                                   # Stufen an der Suedflanke: Beginn (y'), Auftritt, Steigung
 
 
-def K_16_17(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 120.0, 215.0, 30.0, 36.0)      # Schlusskamera von k16 (vereinbart)
-def K_17_18(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 520.0, 96.0, 26.0, 36.0)       # Schluss: von Westen ueber Golgatha und die Stadt zum Tempel
+def K_16_17(G): return (GX, GY, float(G.h(GX, GY)) + 3.0, 72.0, 322.0, 30.0, 36.0)      # Schlusskamera von k16: von Suedosten auf Stufen und Felsbank
+def K_17_18(G): return (GX + 40.0, GY, float(G.h(GX, GY)) + 8.0, 190.0, 96.0, 12.0, 36.0)       # Schluss: von Westen ueber Golgatha und die Stadt zum Tempel
 
 
-def _kreuze():
-    """(Pfosten, Balken + Umrisse) im Rahmen des Felssporns: drei Kreuze nebeneinander (x' = Laengsachse des Sporns), Blick nach -y'.
-    Gestalten nur als dunkle Umrisse (ein Ton, keine Einzelheiten)."""
-    holz = (0.30, 0.22, 0.15); dunkel = (0.26, 0.20, 0.16); gp = Geo(); gb = Geo()
-    for i, x in enumerate((-2.15, 0.0, 2.15)):
-        mitte = i == 1; ho = 3.02 if mitte else 2.52; zb = 2.42
-        gp.box((x - 0.085, -0.085, -0.3), (x + 0.085, 0.085, ho), holz)
-        gb.box((x - 0.86, -0.075, zb - 0.075), (x + 0.86, 0.075, zb + 0.075), holz)
-        if mitte: gb.box((x - 0.27, -0.115, 2.70), (x + 0.27, -0.085, 2.92), (0.80, 0.74, 0.60))                    # die Tafel ueber dem Kopf (hell, ohne Schrift)
-        f = -0.20                                                                                                   # Gestalt vor dem Pfosten (Blick nach -y')
-        innen.capsule(gb, (x, f, 1.22), (x, f + 0.02, 1.92), 0.150, 0.165, dunkel, 12)
-        gb.sphere((x + (0.03 if i != 2 else -0.03), f - 0.06, 2.13), 0.115, dunkel, 0.0, 12, 8)
-        for s in (1, -1):
-            innen.capsule(gb, (x + s * 0.17, f + 0.03, 1.93), (x + s * 0.78, -0.10, 2.34), 0.050, 0.042, dunkel, 8)
-            innen.capsule(gb, (x + s * 0.07, f, 1.24), (x + s * 0.05, f - 0.03, 0.50), 0.078, 0.055, dunkel, 8)
-    return gp, gb
+def haengender(i):
+    """Der Verurteilte i (1 = Jesus) in Kreuzhaltung, Blick nach +x, Fuesse auf z = 0: Lendentuch; bei Jesus angedeutete Striemen und Dornenkranz."""
+    haut = ((0.72, 0.55, 0.43), None, (0.66, 0.49, 0.37))[i]; haar = ((0.14, 0.11, 0.09), (0.19, 0.13, 0.09), (0.30, 0.22, 0.15))[i]
+    return KG.geisselfigur(h=(1.70, 1.74, 1.72)[i], striemen=0.8 if i == 1 else 0.0, kranz=i == 1, skin=haut, haar=haar, bart=haar, nod=(0.22, 0.34, 0.18)[i], turn=(-0.35, 0.22, 0.4)[i],
+                           reach=((-0.10, 0.80, 1.50), (-0.10, -0.80, 1.50)), tuch=((0.70, 0.66, 0.58), (0.86, 0.82, 0.74), (0.62, 0.56, 0.48))[i])
+
+def _kreuz(i):
+    """(Pfahl, Querbalken + Gestalt [+ Tafel]) im Rahmen des einen Kreuzes: Fuss im Ursprung, Blick nach +y'."""
+    gp = Geo(); gb = Geo(); mitte = i == 1; ho = 3.0 if mitte else 2.5
+    gp.box((-0.085, -0.085, -0.3), (0.085, 0.085, ho), HOLZ); gb.box((-0.95, 0.06, 1.94), (0.95, 0.20, 2.08), tuple(c * 0.92 for c in HOLZ))
+    if mitte: gb.box((-0.27, 0.085, 2.60), (0.27, 0.115, 2.84), (0.80, 0.74, 0.60))                                  # die Tafel ueber dem Kopf (hell, ohne Schrift)
+    gb.box((-0.11, 0.085, 0.40), (0.11, 0.30, 0.50), HOLZ)                                                           # Fussstuetze
+    innen.put(gb, haengender(i), 0.0, 0.30, 0.50, math.pi / 2); return gp, gb
+
+def centurio(nod=-0.3, **kw):
+    """Centurio: rote Tunika, Kettenhemd, Helm mit QUEREM Busch (Rangzeichen), roter Mantel, Rebstock (vitis) in der Rechten. Kein Schild, keine Lanze."""
+    kw.setdefault("reach", ((0.10, 0.26, 1.02), (0.20, -0.27, 1.00))); g = KG.soldat_figur(fern=True, speer=False, schild=False, nod=nod, **kw)
+    if kw.get("walk") is None: innen.limb(g, (0.20, -0.27, 0.62), (0.26, -0.27, 1.34), 0.016, 0.02, (0.36, 0.26, 0.16), 8)
+    return g
+
+def simon(walk=None, balken=False, **kw):
+    """Simon von Kyrene (frei gestaltet): ockerfarbenes Gewand, Kopftuch, Arbeitsguertel. balken: der Balken auf der rechten Schulter."""
+    a = dict(kopf=(0.86, 0.80, 0.66), kopfart="tuch", bart=(0.16, 0.12, 0.10), guertel=(0.36, 0.26, 0.16), sandalen=(0.30, 0.2, 0.13), saum=(0.50, 0.36, 0.16)); a.update(kw)
+    if balken: a["reach"] = ((0.30, -0.10, 1.50), (0.34, -0.22, 1.47)); a.setdefault("lean", 0.10)
+    g = KG.gewandfigur(1.76, (0.74, 0.58, 0.30), walk=walk, skin=(0.62, 0.45, 0.33), **a)
+    if balken: innen.limb(g, (-0.78, -0.215, 1.49), (1.02, -0.215, 1.60), 0.085, 0.085, HOLZ, 4)
+    return g
+
+def _arbeiter(art, k=0):
+    """Soldat ohne Schild und Lanze bei der Arbeit: 'hammer' (kniet, Hammer in der Rechten, k = 0 Schlag / 1 halb / 2 ausgeholt), 'halt' (kniet,
+    drueckt mit beiden Haenden nieder), 'hoch' (steht, stemmt mit beiden Armen), 'los' (kniet, wirft das Los), 'steh'."""
+    S = lambda **kw: KG.soldat_figur(speer=False, schild=False, **kw)
+    if art == "hammer":
+        hz = (0.50, 0.78, 1.08)[k]; g = S(kneel=True, lean=0.30 - 0.06 * k, nod=0.35, reach=((0.52, 0.10, 0.40), (0.42 - 0.10 * k, -0.20, hz)))
+        h = np.asarray(g.hands[1], float); a = 0.55 * k; d = np.array([math.cos(a), 0.0, -math.sin(a)]); u = np.array([math.sin(a), 0.0, math.cos(a)])
+        innen.limb(g, tuple(h - u * 0.05), tuple(h + u * 0.24), 0.016, 0.016, (0.40, 0.29, 0.18), 8); p = h + u * 0.24; innen.limb(g, tuple(p - d * 0.07), tuple(p + d * 0.07), 0.034, 0.034, (0.30, 0.30, 0.33), 8); return g
+    if art == "halt": return S(kneel=True, lean=0.42, nod=0.35, reach=((0.50, 0.14, 0.42), (0.50, -0.14, 0.42)))
+    if art == "hoch": return S(lean=0.16, nod=-0.25, reach=((0.46, 0.22, 1.62), (0.46, -0.22, 1.62)))
+    if art == "los": return S(kneel=True, lean=0.22, nod=0.30, reach=((0.50 if k else 0.30, 0.16, 0.50), (0.30 if k else 0.52, -0.16, 0.34 if k else 0.50)))
+    return S(reach=((0.10, 0.27, 0.96), (0.10, -0.27, 0.96)))
+
+GEHER = [lambda ph, i=i, h=h: KG.pilger_figur(i, h=h, walk=ph) for i, h in enumerate((1.70, 1.66, 1.74, 1.68, 1.72, 1.64))] + \
+        [lambda ph, i=i: KG.pilger_figur(i, h=1.66, frau=True, walk=ph) for i in (2, 4, 0, 5)] + [lambda ph: KG.pilger_figur(1, kind=True, walk=ph)]
+def _steher(i, art):
+    """Stehende Figur des Typs i (wie GEHER): 'ruhe', 'auf' (blickt zum Himmel), 'schirm' (Hand ueber den Augen), 'zeigt', 'haende' (vor der Brust), 'klage' (Hand am Kopf)."""
+    kw = dict(ruhe=dict(nod=0.0), auf=dict(nod=-0.42), schirm=dict(nod=-0.34, arms=((0.1, 0.2), (1.75, 2.25))), zeigt=dict(nod=-0.12, arms=((0.05, 0.1), (1.25, 0.25))),
+              haende=dict(nod=0.12, arms=((0.75, 1.9), (0.75, 1.9))), klage=dict(nod=0.28, arms=((1.9, 2.5), (0.3, 0.6))))[art]
+    if i < 6: return KG.pilger_figur(i, h=(1.70, 1.66, 1.74, 1.68, 1.72, 1.64)[i], **kw)
+    if i < 10: return KG.pilger_figur((2, 4, 0, 5)[i - 6], h=1.66, frau=True, **kw)
+    return KG.pilger_figur(1, kind=True, **kw)
+ARTEN = ("ruhe", "auf", "schirm", "zeigt", "haende", "klage")
 
 
 class Szene:
@@ -60,45 +115,206 @@ class Szene:
     def __init__(self):
         self.W = Wt = KG.Welt(); self.R = R = Wt.R; self.S = S = Wt.S; self.G = G = S.G
         zf = float(G.h(GX, GY)); self.zt = zt = max(761.0 - stadt.Z0, zf + 4.8); self.zf = zf                     # Kuppe des Sporns (wie stadt.golgatha)
-        self.T = T = stadt.Rahmen((GX, GY), FELS_A)
-        gp, gb = _kreuze(); self.m_pf = R.mesh(gp); self.m_kr = R.mesh(gb); self.M_kr = innen.place(GX, GY, zt, FELS_A)
+        self.T = T = stadt.Rahmen((GX, GY), FELS_A); self.M_kr = innen.place(GX, GY, zt, FELS_A); self.zb = zt - 0.02
+        self._fels(); self._kreuze(); self._soldaten(); self._zuschauer(); self._strasse()
         self.kopf = (GX, GY, zt + 3.6)                                                                             # stilles blaues Licht ueber dem mittleren Kreuz
-        # die Strasse vom Gennath-Tor am Steinbruch vorbei (stadt.WEGE[4]): Vorbeigehende als Klotzfiguren
-        P = np.array(stadt.WEGE[4][:5], float); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); self.sp = P; self.su = u
-        r = np.random.default_rng(1717); n = 54; self.g_s0 = r.uniform(0, u[-1], n); self.g_v = r.uniform(0.9, 1.4, n) * np.where(r.random(n) < 0.6, 1, -1); self.g_lat = r.normal(0, 1.3, n)
-        pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.g_c = pal[r.integers(0, 6, n)]
-        self.p_g = KG.Punkte(Wt, n + 40, figur=True)
-        # die stehen bleiben (Mk 15,29): Gruppe am Strassenrand, dem Felsen zugewandt – Ort fuer Hauptbild UND Lupe
-        s0 = float(np.interp(GY - 22.0, P[:, 1], u)); q0 = self.weg_xy(s0); d = np.array([GX - q0[0], GY - q0[1]]); d /= np.linalg.norm(d); nrm = np.array([-d[1], d[0]])
-        self.sp_ziel = []; self.sp_blick = math.atan2(d[1], d[0])
-        for k, (a, b) in enumerate(((2.6, 0.0), (2.2, 1.25), (2.9, -1.2), (1.6, 2.5), (1.9, -2.5), (0.9, 0.7), (0.7, -1.0))):
-            x, y = q0 + d * a + nrm * b; self.sp_ziel.append((x, y, self.wh(x, y)))
-        self.sp_ziel = np.array(self.sp_ziel); self.sp_von = np.array([self.weg_xy(s0 - 26.0 - 2.5 * k) if k % 2 == 0 else self.weg_xy(s0 + 24.0 + 2.5 * k) for k in range(7)])
-        self.sp_c = pal[[1, 3, 5, 0, 2, 4, 1]]; self.sp_m = (*q0 + d * 2.2, float(G.h(*(q0 + d * 2.2))))
-        self.m_sp = [R.mesh(KG.pilger_figur(1, arms=((0.05, 0.1), (1.25, 0.25)), turn=0.0, nod=-0.12)),                # zeigt hinueber
-                     R.mesh(KG.pilger_figur(3, turn=-0.25, nod=-0.10)), R.mesh(KG.pilger_figur(5, h=1.74, arms=((0.9, 1.5), (0.1, 0.1)), nod=-0.15)),     # Hand am Mund (ruft)
-                     R.mesh(KG.pilger_figur(0, h=1.62, turn=0.35, nod=-0.05)), R.mesh(KG.pilger_figur(2, arms=((0.2, 0.3), (1.0, 1.9)), turn=-0.1, nod=-0.2)),  # schuettelt die Faust
-                     R.mesh(KG.pilger_figur(4, h=1.70, turn=0.5)), R.mesh(KG.pilger_figur(1, h=1.66, turn=-0.5, nod=0.05))]
-        # Soldaten (rot) am Fuss des Felsens
-        self.sold = np.array([(*T.P(x, y), 0.0) for x, y in ((-7.0, -13.2), (0.5, -14.0), (7.5, -13.0), (18.5, -2.5), (-18.5, -1.5), (2.0, 13.5))]); self.sold[:, 2] = G.h(self.sold[:, 0], self.sold[:, 1])
-        self.p_s = KG.Punkte(Wt, len(self.sold), figur=True)
-        # die Frauen "von fern": rund 110 m nordwestlich; in der Lupe von vorn (Kamera schaut vom Felsen weg)
+        self.p_bl = KG.Punkte(Wt, 12); self.tit = self._titulus(); self._karte = None
+
+    # -------------------------------------------------------------------------------------------- Felsbank und Stufen (Annahme)
+    def _fels(self):
+        G = self.G; T = self.T; zt = self.zt; g = Geo(); fels = np.array([0.72, 0.67, 0.57]); r = np.random.default_rng(171)
+        n = 1
+        while n < 30 and zt - ST_H * n > float(G.h(*T.P(0.0, ST_Y0 - ST_T * (n - 0.5)))) + 0.12: n += 1
+        self.st_n = n; self.st_fuss = ST_Y0 - ST_T * n
+        T.kiste(g, -3.5, ST_Y0, self.zf - 3, 3.5, -1.5, self.zb, fels * 1.01)                                         # Felsbank vor der Kuppe (Suedseite)
+        for k in range(1, n + 1):
+            b = 1.7 + 0.25 * math.sin(k * 1.7); dx = 0.2 * math.sin(k * 2.3); T.kiste(g, -b + dx, ST_Y0 - ST_T * k - 0.02 * (k % 3), self.zf - 3, b + dx, ST_Y0 - ST_T * (k - 1), self.zb - ST_H * k, fels * float(r.uniform(0.93, 1.03)))
+        self.m_fels = self.R.mesh(g)
+
+    def stufe_z(self, yl):
+        """Hoehe auf Felsbank und Stufen bei y' (fuer |x'| < 1,5)."""
+        if yl >= ST_Y0: return self.zb
+        return self.zb - ST_H * min(self.st_n, int(math.floor((ST_Y0 - yl) / ST_T)) + 1)
+
+    def boden(self, xl, yl):
+        """Standhoehe im Rahmen des Sporns: Felsbank/Stufen oder das Gelaende."""
+        if abs(xl) <= 3.5 and -1.5 >= yl >= ST_Y0: return self.zb
+        if abs(xl) <= 2.6 and abs(yl) <= 1.5: return self.zt
+        if abs(xl) <= 1.6 and ST_Y0 > yl >= self.st_fuss: return self.stufe_z(yl)
+        return float(self.G.h(*self.T.P(xl, yl)))
+
+    # -------------------------------------------------------------------------------------------- die drei Kreuze
+    def _kreuze(self):
+        R = self.R; self.m_p = []; self.m_b = []; ga = Geo(); gb_ = Geo()
+        for i in range(3):
+            gp, gb = _kreuz(i); self.m_p.append(R.mesh(gp)); self.m_b.append(R.mesh(gb)); innen.add(ga, gp, innen.tr(KX[i], 0, 0)); innen.add(gb_, gb, innen.tr(KX[i], 0, 0))
+        self.m_pf = R.mesh(ga); self.m_kr = R.mesh(gb_)                                                              # alle drei stehend (Stand am Schluss; fuer k19)
+        k = Geo(); k.sphere((0, 0, 0.07), 1.0, (0.46, 0.41, 0.34), 0.0, 12, 6); g2 = Geo(); innen.add(g2, k, innen.sc(0.30, 0.22, 0.08)); self.m_kleid = R.mesh(g2)
+
+    def kreuz_M(self, i, ta):
+        a = (math.pi / 2) * (1.0 - ease(ramp(ta, *T_HOCH[i]))); return self.M_kr @ innen.tr(KX[i], 0.0, 0.09 * math.sin(a)) @ innen.rx(a)
+
+    # -------------------------------------------------------------------------------------------- zwoelf Soldaten und der Centurio
+    def _soldaten(self):
+        R = self.R; T = self.T
+        E = {0: (-8.5, -13.0), 2: (8.5, -12.5), 3: (-15.0, -6.0), 8: (15.0, -5.0), 9: (16.5, 6.0), 10: (-16.5, 7.0), 11: (9.5, 10.6), 12: (-9.5, 12.2), 1: (-1.5, 11.6),
+             4: (1.15, -3.3), 5: (-1.2, -3.4), 6: (0.0, -4.15), 7: (-2.95, -3.9)}
+        self.s_end = np.array([E[k] for k in range(13)]); P = []
+        for k in range(13):
+            xl, yl = self.s_end[k]; P.append((*T.P(xl, yl), self.boden(xl, yl)))
+        self.sold = np.array(P, float)                                                                               # Stand am Schluss (Nr. 1 = Centurio)
+        self.s_arb = {4: ((1.55, -2.0), math.pi), 5: ((-1.55, -2.0), 0.0), 6: ((-0.8, -0.95), 0.0)}                    # beim Nageln (Ort, Blick im Rahmen)
+        self.s_hub = {4: (1.0, -1.25), 5: (-1.0, -1.25), 6: (-0.8, -0.95)}                                           # beim Aufrichten
+        M = R.mesh; self.m_wache = M(KG.soldat_figur(fern=True)); self.m_steh = M(_arbeiter("steh")); self.m_hammer = [M(_arbeiter("hammer", k)) for k in range(3)]
+        self.m_halt = M(_arbeiter("halt")); self.m_hoch = M(_arbeiter("hoch")); self.m_los = [M(_arbeiter("los", k)) for k in range(2)]; self.m_cent = M(centurio(-0.34)); self.m_wache_nah = M(KG.soldat_figur())
+        self.p_s = KG.Punkte(self.W, 13, figur=True)
+
+    def soldat(self, k, ta):
+        """(x, y, z, Richtung, Netz) des Soldaten k zur Tonzeit ta."""
+        T = self.T; xl, yl = self.s_end[k]; aus = math.atan2(yl, xl) + FELS_A; zu = aus + math.pi
+        if k == 1: return (*self.sold[1], zu, self.m_cent)
+        if k == 7: return (*self.sold[7], FELS_A - math.pi / 2, self.m_wache)
+        if k not in self.s_arb: return (*self.sold[k], aus if k in (0, 2, 3, 8) else zu if k in (11, 12) else aus, self.m_wache)
+        (ax, ay), aw = self.s_arb[k]; hx, hy = self.s_hub[k]; t0, t1 = T_HOCH[1]
+        if ta < T_NAGEL: return (*T.P(ax, ay), self.zb, aw + FELS_A, self.m_steh)
+        if ta < t0 - 0.1:
+            if k == 4: u = ((ta - T_NAGEL) / 0.9) % 1.0; m = self.m_hammer[1 if u < 0.30 else 2 if u < 0.62 else 0 if u < 0.76 else 1]
+            else: m = self.m_halt
+            return (*T.P(ax, ay), self.zb, aw + FELS_A, m)
+        if ta < t1 + 0.5:
+            e = ease(ramp(ta, t0 - 0.1, t0 + 0.5)); return (*T.P(ax + (hx - ax) * e, ay + (hy - ay) * e), self.zb, math.pi / 2 + FELS_A, self.m_hoch if ta > t0 + 0.3 else self.m_steh)
+        e = ease(ramp(ta, t1 + 0.5, t1 + 3.2)); x = hx + (xl - hx) * e; y = hy + (yl - hy) * e; w = math.atan2(-3.55 - y, 0.0 - x) + FELS_A      # zum Kleiderhaufen
+        return (*T.P(x, y), self.zb, w, self.m_steh if e < 1 else self.m_los[int(ta / 1.7 + k) % 2 if k == 4 else 0])
+
+    # -------------------------------------------------------------------------------------------- Zuschauer, Spoetter, die Frauen, Simon
+    def _zuschauer(self):
+        R = self.R; T = self.T; G = self.G; r = np.random.default_rng(1723); self.m_art = {}
+        def netz(i, art):
+            if (i, art) not in self.m_art: self.m_art[(i, art)] = R.mesh(_steher(i, art))
+            return self.m_art[(i, art)]
+        self.netz = netz; self.zu = []                                                                               # Zuschauer: (x, y, z, Blick, Typ, Art, Gruppe-Mitte)
+        for (cx, cy, n) in ((13.0, 22.0, 4), (23.0, 13.0, 4), (-13.5, -19.0, 3), (28.0, 27.0, 3)):
+            for j in range(n):
+                a = 2 * math.pi * j / n + r.uniform(-0.3, 0.3); xl = cx + 1.0 * math.cos(a) * r.uniform(0.7, 1.2); yl = cy + 0.8 * math.sin(a) * r.uniform(0.7, 1.2); x, y = T.P(xl, yl)
+                self.zu.append([x, y, float(G.h(x, y)), math.atan2(GY - y, GX - x) + r.uniform(-0.2, 0.2), int(r.integers(0, 10)), ("ruhe", "ruhe", "haende", "klage", "zeigt")[int(r.integers(0, 5))], T.P(cx, cy)])
+        mx, my = T.P(3.8, 14.6); self.mutter = (mx, my, float(G.h(mx, my)))                                         # Joh 19,25 f.: seine Mutter, eine der Frauen, der Juenger
+        for (dx, dy, typ, art) in ((0.0, 0.0, 9, "haende"), (-0.85, 0.35, 7, "klage"), (0.8, 0.5, 2, "ruhe")):
+            x, y = T.P(3.8 + dx, 14.6 + dy); self.zu.append([x, y, float(G.h(x, y)), math.atan2(GY - y, GX - x), typ, art, (mx, my)])
+        self.n_zu = len(self.zu); sx, sy = T.P(-7.0, -16.5); self.simon_ort = (sx, sy, float(G.h(sx, sy)), math.atan2(GY - sy, GX - sx)); self.m_simon = R.mesh(simon(None, arms=((0.05, 0.3), (0.05, 0.3)), nod=-0.1))
+        self.g_simon = KG.Geher(self.W, simon, n=8, steh=simon(None, arms=((0.05, 0.3), (0.05, 0.3))))
+        # die Frauen "von fern": rund 110 m nordwestlich; in der Lupe von vorn
         self.fr0 = f0 = np.array([GX - 66.0, GY + 86.0]); df = np.array([GX - f0[0], GY - f0[1]]); df /= np.linalg.norm(df); nf = np.array([-df[1], df[0]]); self.fr_blick = math.atan2(df[1], df[0])
         self.fr = np.array([(*(f0 + df * a + nf * b), 0.0) for a, b in ((1.1, 0.0), (0.2, 0.95), (0.1, -1.0), (-0.8, 0.2), (-0.6, 1.9))]); self.fr[:, 2] = G.h(self.fr[:, 0], self.fr[:, 1])
         self.fr_c = np.array([(0.70, 0.42, 0.34), (0.62, 0.56, 0.50), (0.50, 0.50, 0.60), (0.74, 0.66, 0.52), (0.56, 0.46, 0.40)])
         self.m_fr = [R.mesh(KG.gewandfigur(1.60, (0.70, 0.42, 0.34), kopf=(0.84, 0.70, 0.58), kopfart="tuch", bart=None, mantel=(0.56, 0.32, 0.27), arms=((0.75, 1.9), (0.75, 1.9)), nod=-0.08)),   # Maria aus Magdala: Haende vor der Brust
                      R.mesh(KG.pilger_figur(2, h=1.66, frau=True, turn=-0.2, nod=0.05)), R.mesh(KG.pilger_figur(3, h=1.68, frau=True, turn=0.25, nod=0.25, arms=((0.6, 2.2), (0.1, 0.1)))),
                      R.mesh(KG.pilger_figur(0, h=1.70, frau=True, nod=0.10)), R.mesh(KG.pilger_figur(5, h=1.64, frau=True, turn=-0.45, nod=0.15))]
-        self.p_f = KG.Punkte(Wt, 8, figur=True); self.p_bl = KG.Punkte(Wt, 12)
-        self.fr_m = (f0[0], f0[1], float(G.h(*f0)))
-        mx, my = T.P(-3.6, -15.6); self.mutter = (mx, my, float(G.h(mx, my)))                                         # Joh 19,25: seine Mutter beim Kreuz
-        self.tit = self._titulus(); self._karte = None
+        self.p_f = KG.Punkte(self.W, 8, figur=True); self.fr_m = (f0[0], f0[1], float(G.h(*f0)))
 
-    def wh(self, x, y):
-        return float(np.atleast_1d(stadt.weg_h(self.G, np.atleast_1d(float(x)), np.atleast_1d(float(y))))[0])
+    # -------------------------------------------------------------------------------------------- die Strasse: kleine Gruppen, die sieben, die stehen bleiben
+    def _strasse(self):
+        Wt = self.W; R = self.R; G = self.G
+        P = np.vstack([np.array([stadt.GENNATH], float), stadt.band_mitte(stadt.WEGE[4])[1:]]); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); self.sp = P; self.su = u; Lp = float(u[-1])
+        self.geher = [KG.Geher(Wt, f, n=8) for f in GEHER]; r = np.random.default_rng(1717); self.gr = []; ng = 30
+        self.tt = tt = np.arange(1236.0, 1470.0, 0.1)
+        for g in range(ng):
+            s0 = Lp * (g + r.uniform(0.15, 0.85)) / ng; nord = r.random() < 0.55; v = r.uniform(1.0, 1.3) * (1 if nord else -1); n = int(r.choice([1, 2, 2, 2, 3, 3, 4, 5])); lat0 = r.uniform(-0.9, 0.9); mit = []
+            for j in range(n):
+                typ = int(r.integers(0, 10)) if j else int(r.integers(0, 9)); typ = 10 if (j >= 2 and r.random() < 0.25) else typ
+                mit.append((-0.95 * (j // 2) + r.uniform(-0.2, 0.2), float(np.clip(lat0 + (0.42 if j % 2 else -0.42) * (n > 1) + r.uniform(-0.12, 0.12), -1.9, 1.9)), typ, ("auf", "schirm", "auf")[int(r.integers(0, 3))]))
+            typ = "abc"[int(r.choice([0, 0, 1, 1, 1, 2]))]; tr_ = T_DUNKEL + r.uniform(0.3, 2.2); tw = T_HELL + r.uniform(2.0, 9.0)
+            f = 1.0 - np.clip((tt - tr_) / 0.6, 0, 1) + np.clip((tt - tw) / 1.5, 0, 1); vel = v * f
+            if typ == "b": vel = np.where((tt > tr_ + 1.6) & (tt < tw + 1.5), -2.2 * np.clip((tt - tr_ - 1.6) / 0.6, 0, 1), vel)                      # zur Stadt (dem Tor zu), eilig
+            s = s0 + np.concatenate([[0], np.cumsum(vel[:-1] * 0.1)]); s -= np.interp(A0, tt, s) - s0                                                # s0 gilt bei A0
+            ri = np.sign(vel); last = np.sign(v)
+            for q in range(len(ri)):
+                if ri[q] == 0: ri[q] = last
+                else: last = ri[q]
+            self.gr.append(dict(s=s, ri=ri, vel=vel, mit=mit, typ=typ, tr=tr_, tw=tw))
+        self.m_auf = {}
+        # legacy (k19 bis zur Umstellung auf aufstellung()): Klotz-Vorbeigehende wie in Runde 4
+        n = 54; self.g_s0 = r.uniform(0, u[-1], n); self.g_v = r.uniform(0.9, 1.4, n) * np.where(r.random(n) < 0.6, 1, -1); self.g_lat = r.normal(0, 1.3, n)
+        pal = np.array([[0.90, 0.86, 0.76], [0.76, 0.66, 0.50], [0.60, 0.48, 0.36], [0.84, 0.80, 0.70], [0.46, 0.46, 0.55], [0.66, 0.40, 0.30]]); self.g_c = pal[r.integers(0, 6, n)]; self.p_g = KG.Punkte(Wt, n + 40, figur=True)
+        # die stehen bleiben und spotten (Mk 15,29): Gruppe am Strassenrand nordoestlich des Felsens – Ort fuer Hauptbild UND Lupe
+        s0 = float(np.interp(GY + 20.0, P[:, 1], u)); self.sp_s0 = s0; q0 = self.weg_xy(s0); d = np.array([GX - q0[0], GY - q0[1]]); d /= np.linalg.norm(d); nrm = np.array([-d[1], d[0]])
+        self.sp_ziel = []; self.sp_blick = math.atan2(d[1], d[0]); self.sp_d = d
+        for k, (a, b) in enumerate(((4.6, 0.0), (4.2, 1.25), (4.9, -1.2), (3.6, 2.5), (3.9, -2.5), (3.0, 0.7), (2.9, -1.0))):
+            x, y = q0 + d * a + nrm * b; self.sp_ziel.append((x, y, float(G.h(x, y))))
+        self.sp_ziel = np.array(self.sp_ziel); self.sp_c = pal[[1, 3, 5, 0, 2, 4, 1]]; self.sp_m = (*(q0 + d * 4.0), float(G.h(*(q0 + d * 4.0)))); self.sp_typ = (1, 3, 5, 0, 2, 4, 6)
+        self.m_sp = [R.mesh(KG.pilger_figur(1, h=1.66, arms=((0.05, 0.1), (1.25, 0.25)), turn=0.0, nod=-0.12)),         # zeigt hinueber
+                     R.mesh(KG.pilger_figur(3, turn=-0.25, nod=-0.10)), R.mesh(KG.pilger_figur(5, h=1.64, arms=((0.9, 1.5), (0.1, 0.1)), nod=-0.15)),     # Hand am Mund (ruft)
+                     R.mesh(KG.pilger_figur(0, h=1.70, turn=0.35, nod=-0.05)), R.mesh(KG.pilger_figur(2, h=1.74, arms=((0.2, 0.3), (1.0, 1.9)), turn=-0.1, nod=-0.2)),  # schuettelt die Faust
+                     R.mesh(KG.pilger_figur(4, h=1.72, turn=0.5)), R.mesh(KG.pilger_figur(2, h=1.66, frau=True, turn=-0.5, nod=0.05))]
+
+    def wz(self, x, y): return float(np.atleast_1d(stadt.weg_z(self.G, np.atleast_1d(float(x)), np.atleast_1d(float(y))))[0])
 
     def weg_xy(self, s):
         return np.array([np.interp(s, self.su, self.sp[:, 0]), np.interp(s, self.su, self.sp[:, 1])])
+
+    def spoetter(self, ta):
+        """Die sieben: (x, y, z, Richtung, geht?, Strecke). Sie kommen auf der Strasse (von Sueden und von Norden), treten 1294–1296,4 an den Rand und
+        bleiben; bei der Finsternis weichen sie zur Strasse zurueck."""
+        out = []; G = self.G
+        for k in range(7):
+            an = 1295.2 + 0.18 * k; z = self.sp_ziel[k]; ri = 1 if k % 2 == 0 else -1; s_an = self.sp_s0 - ri * (1.5 + 0.5 * k); lat = (0.9 if k % 2 == 0 else -0.9)
+            if ta < an - 3.0:                                                                                        # auf der Strasse
+                s = s_an - ri * 1.25 * (an - 3.0 - ta); q = self.weg_xy(s); q2 = self.weg_xy(s + ri); w = math.atan2(q2[1] - q[1], q2[0] - q[0]); x, y = q[0] - math.sin(w) * lat * ri, q[1] + math.cos(w) * lat * ri
+                out.append((x, y, self.wz(x, y), w, True, s)); continue
+            q = self.weg_xy(s_an); q2 = self.weg_xy(s_an + ri); w0 = math.atan2(q2[1] - q[1], q2[0] - q[0]); p0 = np.array([q[0] - math.sin(w0) * lat * ri, q[1] + math.cos(w0) * lat * ri])
+            e = ramp(ta, an - 3.0, an); p = p0 + (z[:2] - p0) * e; rueck = ease(ramp(ta, T_DUNKEL + 0.8 + 0.25 * k, T_DUNKEL + 3.4 + 0.25 * k)); p = p - self.sp_d * 2.2 * rueck
+            w = math.atan2(z[1] - p0[1], z[0] - p0[0]) if e < 1 else self.sp_blick + 0.12 * math.sin(k * 2.1)
+            zz = float(G.h(p[0], p[1])) * e + self.wz(p[0], p[1]) * (1 - e); out.append((p[0], p[1], zz, w, e < 1, 3.0 * 1.25 * e + k))
+        return out
+
+    # -------------------------------------------------------------------------------------------- ALLES auf Golgatha zur Tonzeit ta
+    def aufstellung(self, ta, hell, dk=1.0, lupe=False, glow=(0.0, 0.0, 0.0), soldaten=True, zuschauer=True, leute=1.0, cent=None, kreuze=True, fern=True, welt=None):
+        """Zeichnet Felsbank, Kreuze, Soldaten, Zuschauer, Spoetter, die Frauen und die Gruppen auf der Strasse fuer die Tonzeit ta (eine Funktion der
+        Zeit: in k16, k17, k18 dieselbe). hell = Rueckgabe von Welt.bild(); dk = Helligkeit der Figuren. soldaten/zuschauer=False: k16 zeichnet den
+        Zug selbst, bis er angekommen ist. leute = Groesse der Leute auf der Strasse (0..1). cent = anderes Netz fuer den Centurio (k18)."""
+        R = self.R; G = self.G; P = innen.place; dunkel = ease(ramp(ta, T_DUNKEL, T_DUNKEL + 3.0)) * (1.0 - ease(ramp(ta, T_HELL, T_HELL + 12.0)))
+        hell(min(dk, 1.0) if welt is None else welt); R.draw(self.m_fels); hell(dk * 0.95)
+        if kreuze:
+            for i in range(3):
+                M = self.kreuz_M(i, ta); R.draw(self.m_p[i], M=M, glow=glow)
+                if ta >= T_LIEGT[i]: R.draw(self.m_b[i], M=M, glow=glow)
+        hell(dk)
+        if ta >= T_LIEGT[1]: R.draw(self.m_kleid, M=P(*self.T.P(0.0, -3.55), self.zb, 0.4))
+        if soldaten:
+            for k in range(13):
+                x, y, z, w, m = self.soldat(k, ta); R.draw(cent if (k == 1 and cent is not None) else self.m_wache_nah if (lupe and m is self.m_wache) else m, M=P(x, y, z, w))
+        if zuschauer:
+            for j, (x, y, z, w, typ, art, mitte) in enumerate(self.zu):
+                e = ease(ramp(ta, T_DUNKEL + 0.6 + 0.13 * j, T_DUNKEL + 2.6 + 0.13 * j)) if j < self.n_zu - 3 else 0.0
+                if e > 0: x = x + (mitte[0] - x) * 0.4 * e; y = y + (mitte[1] - y) * 0.4 * e                         # sie ruecken zusammen
+                R.draw(self.netz(typ, art if dunkel < 0.5 or j >= self.n_zu - 3 else ("auf", "schirm")[j % 2]), M=P(x, y, z, w))
+            if ta >= 1273.2: self.simon(ta)
+        for k, (x, y, z, w, geht, st) in enumerate(self.spoetter(ta)):
+            if geht: self.geher[self.sp_typ[k]].draw(x, y, z, w, st)
+            else: R.draw(self.m_sp[k] if dunkel < 0.5 else self.netz(self.sp_typ[k], ("auf", "schirm")[k % 2]), M=P(x, y, z, w))
+        for k in range(5): R.draw(self.m_fr[k], M=P(self.fr[k][0], self.fr[k][1], self.fr[k][2], self.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[k]))
+        if leute > 0.01 and fern: self.strasse(ta, leute, dunkel)
+        hell(dk)
+
+    def simon(self, ta):
+        """Simon von Kyrene: legt den Balken ab (k16), steigt die Stufen hinab und bleibt als Zuschauer suedwestlich am Fuss des Felsens."""
+        T = self.T; K = [(1273.2, (-1.1, -3.2)), (1274.2, (-0.9, ST_Y0)), (1279.6, (-0.6, self.st_fuss - 0.6)), (1284.6, (-7.0, -16.5))]; tk = [k[0] for k in K]
+        if ta >= tk[-1]: R = self.R; R.draw(self.m_simon, M=innen.place(*self.simon_ort)); return
+        f = lambda t_: (float(np.interp(t_, tk, [k[1][0] for k in K])), float(np.interp(t_, tk, [k[1][1] for k in K])))
+        xl, yl = f(ta); a = f(ta - 0.1); b = f(ta + 0.1); x, y = T.P(xl, yl); wa = T.P(*a); wb = T.P(*b); st = float(np.interp(ta, tk, [0.0, 1.4, 9.4, 17.5]))
+        self.g_simon.draw(x, y, self.boden(xl, yl), math.atan2(wb[1] - wa[1], wb[0] - wa[0]), st)
+
+    def strasse(self, ta, gross=1.0, dunkel=0.0):
+        """Die Gruppen auf der Strasse (echte Figuren). Bei der Finsternis: a bleibt stehen und blickt auf, b eilt zur Stadt, c rueckt zusammen."""
+        R = self.R; G = self.G; Lp = float(self.su[-1]); tq = float(np.clip(ta, self.tt[0], self.tt[-1])); iq = int(np.clip((tq - self.tt[0]) / 0.1, 0, len(self.tt) - 1))
+        for g in self.gr:
+            s = float(np.interp(tq, self.tt, g["s"])); ri = float(g["ri"][iq]); steht = abs(float(g["vel"][iq])) < 0.08; eng = 1.0 - 0.45 * ease(ramp(ta, g["tr"], g["tr"] + 2.0)) * (1.0 - ramp(ta, g["tw"], g["tw"] + 2.0)) * (g["typ"] != "b")
+            for (da, lat, typ, art) in g["mit"]:
+                sm = (s + ri * da * eng) % Lp; gs = gross * float(np.clip(min(sm - 1.0, Lp - sm) / 3.0, 0, 1))
+                if gs <= 0.02: continue
+                q = self.weg_xy(sm); q2 = self.weg_xy(min(sm + 1.0, Lp)); q1 = self.weg_xy(max(sm - 1.0, 0.0)); w = math.atan2(q2[1] - q1[1], q2[0] - q1[0]); x = q[0] - math.sin(w) * lat * eng; y = q[1] + math.cos(w) * lat * eng
+                z = self.wz(x, y); wr = w if ri > 0 else w + math.pi
+                if steht and T_DUNKEL < ta < g["tw"] + 2.0: R.draw(self.netz(typ, art), M=innen.place(x, y, z, wr + 0.5 * math.sin(typ * 1.9 + da * 3.0), gs))
+                else: gh = self.geher[typ]; R.draw(gh.ms if steht else gh.m[int(((s + da * 1.3 + typ * 0.37) / gh.schritt) % 1.0 * gh.n) % gh.n], M=innen.place(x, y, z, wr, gs))
 
     def _titulus(self):
         """Die Tafel in drei Sprachen als Bild (Holztafel, eingeritzte Schrift). Rekonstruktion."""
@@ -115,24 +331,105 @@ class Szene:
             if txt: tw = d.textlength(txt, font=f); d.text(((w - tw) / 2, y + 10 * QS), txt, font=f, fill=tinte)
         return im
 
+
     def kamera(self, ta):
         G = self.G; z = self.zf
-        return KG.fahrt([(1275.6, K_16_17(G)), (1281.0, (GX, GY, z + 4, 98, 219, 24, 36)), (1288.2, (GX + 2, GY, z + 5, 84, 212, 19, 36)),
-                         (1294.2, (GX + 12, GY - 12, z + 4, 118, 176, 22, 36)), (1297.6, (GX + 20, GY - 18, z + 3, 140, 152, 24, 36)), (1301.6, (GX + 20, GY - 18, z + 3, 146, 150, 24, 36)),
-                         (1306.4, (GX - 16, GY + 22, z + 2, 176, 148, 25, 36)), (1312.8, (GX - 20, GY + 26, z + 2, 190, 147, 26, 36)), (1323.4, (GX - 18, GY + 22, z + 2, 184, 146, 26, 36)),
-                         (1327.4, (GX - 6, GY + 6, z + 3, 150, 140, 26, 36)), (1335.0, (GX, GY, z + 3, 150, 122, 27, 36)), (1345.2, K_17_18(G))], ta)
+        return KG.fahrt([(1275.6, K_16_17(G)), (1279.4, (GX, GY, z + 4, 64, 317, 28, 36)), (1283.4, (GX, GY, z + 5, 62, 288, 25, 36)), (1288.4, (GX, GY + 2, z + 5, 60, 226, 21, 36)),
+                         (1294.6, (GX + 10, GY + 10, z + 4, 84, 208, 23, 36)), (1297.8, (GX + 22, GY + 16, z + 3, 92, 214, 25, 36)), (1301.8, (GX + 22, GY + 16, z + 3, 95, 216, 25, 36)),
+                         (1307.4, (GX - 18, GY + 24, z + 2, 150, 152, 25, 36)), (1313.0, (GX - 22, GY + 28, z + 2, 158, 141, 26, 36)), (1323.4, (GX - 16, GY + 20, z + 2, 140, 136, 26, 36)),
+                         (1327.8, (GX - 2, GY + 8, z + 3, 96, 128, 25, 36)), (1336.0, (GX, GY, z + 3, 120, 112, 21, 36)), (1345.2, K_17_18(G))], ta)
 
     def sonne(self, ta):
         T_ = [k[0] for k in SONNE]; return float(np.interp(ta, T_, [k[1] for k in SONNE])), float(np.interp(ta, T_, [k[2] for k in SONNE]))
 
-    def spoetter(self, ta):
-        """Orte der sieben, die stehen bleiben: sie kommen auf der Strasse, treten 1294,0–1296,2 an den Rand und bleiben."""
-        P = []
-        for k in range(7):
-            an = 1295.2 + 0.18 * k; t_ = an - ta; z = self.sp_ziel[k]
-            if t_ <= 0: P.append(z); continue
-            v = self.sp_von[k]; s_ = min(1.0, t_ / 19.0); e = ease(1 - s_); q = v + (z[:2] - v) * e; P.append((q[0], q[1], self.wh(q[0], q[1])))
-        return np.array(P)
+    def marken(self, ta, hell, cam, dk, dunkel, ak=1.0):
+        """Die stillen blauen Lichter: ueber den Frauen (ab 1305,6), ueber seiner Mutter (ab 1323,6), ueber dem mittleren Kreuz (verlischt 1343,9–1345)."""
+        af = ramp(ta, 1305.6, 1306.6); am = ramp(ta, 1323.6, 1324.6); hell(1.0)
+        if af > 0: Q = self.fr.copy(); Q[:, 2] += 2.3; self.p_bl.draw(Q, 0.34 * af * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(5))), KG.BLAU, emis=0.9 * (1 - 0.3 * dunkel))
+        if am > 0: self.p_bl.draw(np.array([[self.mutter[0], self.mutter[1], self.mutter[2] + 2.3]]), 0.34 * am, KG.BLAU, emis=0.9 * (1 - 0.3 * dunkel))
+        lb = ak * ramp(ta, T_HOCH[1][1], T_HOCH[1][1] + 1.5) * (1.0 - ease(ramp(ta, 1343.9, 1345.0)))
+        if lb > 0:
+            d = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); self.p_bl.draw(np.array([self.kopf]), 0.55 * lb * max(1.0, d / 130.0) ** 0.9, KG.BLAU, emis=0.55 + 0.35 * dunkel)
+        hell(dk)
+
+    def frame(self, t):
+        R = self.R; Wt = self.W; G = self.G; ta = A0 + t; cam = self.kamera(ta); son = self.sonne(ta)
+        dunkel = ease(ramp(ta, 1329.9, 1333.4)); dk = 1.0 - 0.60 * dunkel                                           # Mittag: "darkness falls over the land" – duesteres Grau, kein Schwarz
+        # ---- Lupen: das Annageln 1276,0–1279,7 · die drei 1288,1–1294,7 · die Spoetter 1295,6–1301,7 · die Frauen 1306,6–1323,3
+        aL0 = pulse(ta, 1276.0, 1279.8, 0.5, 0.5); aL3 = pulse(ta, 1288.1, 1294.7, 0.6, 0.5); aL1 = pulse(ta, 1295.6, 1301.7, 0.7, 0.6); aL2 = pulse(ta, 1306.6, 1323.3, 0.8, 0.7); L = None
+        ex = lambda hell: self.aufstellung(ta, hell, 1.5, lupe=True, fern=False)
+        if aL0 > 0:
+            p = (*self.T.P(0.2, -1.9), self.zb); L = Wt.lupenbild(KG.lupencam(p, 38.0 + 8.0 * ramp(ta, 1276.0, 1279.8), 22.0, 8.6, 0.45, 30.0), t, extra=ex, sonne=son, wege=False, kaiphas=False)
+        elif aL3 > 0:
+            L = Wt.lupenbild(KG.lupencam((GX, GY, self.zt), 186.0 - 10.0 * ramp(ta, 1288.1, 1294.7), 3.0, 10.6, 1.62, 30.0), t, extra=ex, sonne=son, wege=False, kaiphas=False)
+        elif aL1 > 0:
+            az = 90.0 - math.degrees(self.sp_blick) + 90.0                                                           # von der Seite: man sieht, wohin sie zeigen
+            L = Wt.lupenbild(KG.lupencam(self.sp_m, az + 4.0 - 8.0 * ramp(ta, 1295.6, 1301.7), 7.0, 10.5, 1.15, 28.0), t, extra=ex, sonne=son, wege=False, kaiphas=False)
+        elif aL2 > 0:
+            az = 90.0 - math.degrees(self.fr_blick) + 180.0; nah = ease(ramp(ta, 1311.3, 1313.0))                     # 1311,5 "first among them": naeher an Maria aus Magdala
+            p = self.fr_m if nah <= 0 else tuple(np.array(self.fr_m) + (np.array(self.fr[0]) - np.array(self.fr_m)) * 0.8 * nah)
+            L = Wt.lupenbild(KG.lupencam(p, az - 16.0 + 8.0 * ramp(ta, 1306.6, 1323.3), 6.0, 8.6 - 3.0 * nah, 1.15 + 0.2 * nah, 26.0), t, extra=ex, sonne=son, wege=False, kaiphas=False)
+        # ---- Hauptbild
+        orig = KG.licht_misch
+        def misch(R_, nacht_, sonne=None):                                                                           # Finsternis: kuehles, duesteres Blaugrau (nur Farbe; die Staerke macht dk)
+            orig(R_, nacht_, sonne)
+            if dunkel > 0:
+                e = dict(R_.env); d_ = dunkel
+                e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
+                e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
+        KG.licht_misch = misch
+        try: hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=son, himmel_=True, kaiphas=False, wege=False, fog=0.00016 + 0.00010 * dunkel)
+        finally: KG.licht_misch = orig
+        dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); kon = dunkel * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # im Dunkeln und aus der Ferne: fahle Kontur, damit die Kreuze lesbar bleiben
+        self.aufstellung(ta, hell, dk, glow=(0.62 * kon, 0.68 * kon, 0.84 * kon)); self.marken(ta, hell, cam, dk, dunkel)
+        Wt.schluss(cam, t, 0.42 * dk)
+
+        o = Overlay(cam); zt = self.zt
+        ka = pulse(ta, 1313.3, 1316.9, 0.45, 0.45)
+        if L is not None and aL0 > 0: KG.lupe(o, L, (1480, 560), 270, cam.px((*self.T.P(0.0, -2.0), self.zb + 0.4)), col=RED, titel="NINE O'CLOCK", unter="Mark 15:24–25", seite="l", ein=aL0)
+        # ---- die Tafel in drei Sprachen 1280,3–1287,7 (Bild)
+        at = pulse(ta, 1280.3, 1287.7, 0.5, 0.5)
+        if at > 0:
+            import blase
+            x0, y0 = 1010.0, 440.0 - 10.0 * ease(ramp(ta, 1280.3, 1281.2)); blase.einsetzen(o, self.tit, x0, y0, at)
+            a2 = at * ramp(ta, 1285.6, 1286.0); o.plate((x0, y0 + 342, x0 + 820, y0 + 412), 0.88 * a2); o.text((x0 + 410, y0 + 356), "“THE KING OF THE JEWS”", "Inter-Bold.otf", 34, TEXT, a2, "m", 1.5, shadow=False)
+            KG.quelle(o, "MARK 15:26  ·  JOHN 19:20  ·  LETTERING RECONSTRUCTED", at)
+            q = cam.px((GX, GY, zt + 2.75)) if ta > T_HOCH[1][1] else None
+            if q is not None: aq = at * ramp(ta, T_HOCH[1][1], T_HOCH[1][1] + 0.5); o.line([(q[0], q[1]), (x0, y0 + 165)], AMBER, 1.6, 0.7 * aq); o.dot((q[0], q[1]), 4.5, AMBER, aq)
+        # ---- die drei 1288,1–1294,7: "two others" · "the word people used back then for rebels"
+        if L is not None and aL3 > 0:
+            KG.lupe(o, L, (1470, 560), 285, cam.px((GX, GY, zt + 2.0)), col=TEXT, titel="LĒSTAI" if ta >= 1291.0 else "TWO OTHERS", unter="“bandits”  ·  rebels  ·  Mark 15:27" if ta >= 1291.0 else None, seite="l", ein=aL3)
+        # ---- die Vorbeigehenden 1295,6–1301,7
+        if L is not None and aL1 > 0:
+            KG.lupe(o, L, (1480, 600), 250, cam.px(self.sp_m[:2] + (self.sp_m[2] + 1.2,)), col=TEXT, titel="PASSERS-BY", seite="l", ein=aL1)
+        a = pulse(ta, 1298.4, 1301.7, 0.3, 0.5); KG.tafel(o, "“HE SAVED OTHERS –", "HE CANNOT SAVE HIMSELF.”", a, farbe=TEXT, unterfarbe=TEXT, gross=30); KG.quelle(o, "MARK 15:29–31", a)
+        # ---- "Of the men from the olive grove almost none are here" 1302,0–1305,5: elf leere Ringe
+        a = pulse(ta, 1302.0, 1305.5, 0.3, 0.4)
+        if a > 0:
+            o.plate((70, 938, 560, 1024), 0.85 * a); o.text((96, 950), "THE ELEVEN", "Inter-Bold.otf", 26, KG.BLAU_T, a, "l", 1.5, shadow=False)
+            for k in range(11): o.dot((104 + k * 40, 1000), 9.0, (10, 15, 25), a * ramp(ta, 1302.1 + 0.05 * k, 1302.4 + 0.05 * k), outline=KG.BLAU_T)
+        # ---- die Frauen aus Galilaea 1305,7 · Maria aus Magdala 1311,5 · Karte 1313,3–1316,9
+        fp = (self.fr_m[0], self.fr_m[1], self.fr_m[2] + 2.6)
+        if L is not None and aL2 > 0 and ka < 0.999:
+            mag = ta >= 1311.5
+            KG.lupe(o, L, (1470, 600), 260, cam.px(fp), alpha=1.0 - ka, col=KG.BLAU_T, titel="MARY OF MAGDALA" if mag else "THE WOMEN FROM GALILEE", unter=None if mag else "a long way off  ·  Mark 15:40", seite="l", ein=aL2)
+        KG.quelle(o, "LUKE 8:2–3", pulse(ta, 1319.0, 1323.3, 0.35, 0.4))
+        if ka > 0: self.karte(ta, o, ka)
+        # ---- seine Mutter beim Kreuz (nur Johannes) 1324,4–1327,4
+        KG.schild(o, (self.mutter[0], self.mutter[1], self.mutter[2] + 2.3), "HIS MOTHER", pulse(ta, 1324.4, 1327.4, 0.35, 0.4), dx=-150, dy=110, size=28, fill=KG.BLAU_T, sub="John 19:25")
+        # ---- Mittag: Finsternis
+        KG.quelle(o, "MARK 15:33", pulse(ta, 1329.6, 1333.6, 0.5, 0.5))
+        # ---- der Ruf 1334,2–1342,4: aramaeisch (Umschrift nach Mk 15,34), dann die Uebersetzung aufs Wort
+        a = pulse(ta, 1336.5, 1342.9, 0.5, 0.6)
+        if a > 0:
+            o.text((960, 800), "“Eloi, Eloi, lema sabachthani?”", "Inter-Medium.otf", 34, KG.BLAU_T, a, "m", 0.5)
+            a2 = a * ramp(ta, 1338.1, 1338.6); a3 = a * ramp(ta, 1340.3, 1340.8)
+            o.text((960, 852), "My God, my God,", "Inter-Bold.otf", 36, TEXT, a2, "r", 0.5); o.text((972, 852), "why have you forsaken me?", "Inter-Bold.otf", 36, TEXT, a3, "l", 0.5)
+            o.text((960, 902), "ARAMAIC  ·  MARK 15:34", "Inter-Medium.otf", 15, TEXT_DIM, a * 0.9, "m", 1.5)
+        # ---- die Stunden: 9 Uhr (dritte) – Mittag (sechste) – 15 Uhr (neunte); nach Markus
+        self.stunden(o, ta, 1.0 - ka)
+        KG.uhr(o, 5, 1.0, zusatz="9 AM" if ta < 1327.6 else "NOON" if ta < 1332.7 else "3 PM")
+        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35 + 0.15 * dunkel)                         # keine Blenden: k16 endet hier, k18 beginnt mit der Schlusstotale
 
     def karte(self, ta, o, ka):
         if self._karte is None: self._karte = self.W.karte.bild(35.33, 32.32, 3.6)
@@ -146,119 +443,6 @@ class Szene:
         L = np.array([px(*q) for q in ((35.516, 32.825), (35.49, 32.775), (35.50, 32.70), (35.545, 32.62), (35.565, 32.50), (35.56, 32.20), (35.53, 31.95), (35.46, 31.86), (35.235, 31.778))])
         KG.strich(o, KG.glatt(L, 3), ease(ramp(ta, 1314.4, 1316.2)), KG.BLAU_T, 3.0, a * 0.9, luecke=7.0)
         o.text((96, 1040), "TODAY'S COASTLINES  ·  ROUTE SCHEMATIC", "Inter-Medium.otf", 15, TEXT_DIM, a * 0.8, "l", 1.5)
-
-    def frame(self, t):
-        R = self.R; Wt = self.W; G = self.G; ta = A0 + t; cam = self.kamera(ta); son = self.sonne(ta)
-        dunkel = ease(ramp(ta, 1329.9, 1333.4)); dk = 1.0 - 0.60 * dunkel                                           # Mittag: "darkness falls over the land" – duesteres Grau, kein Schwarz
-        Sp = self.spoetter(ta)
-        # ---- Lupen (schauen von den Kreuzen weg): die Spoetter am Strassenrand 1295,6–1301,6 · die Frauen 1306,6–1323,2
-        aL1 = pulse(ta, 1295.6, 1301.7, 0.7, 0.6); aL2 = pulse(ta, 1306.6, 1323.3, 0.8, 0.7); L = None
-        if aL1 > 0:
-            az = 90.0 - math.degrees(self.sp_blick) + 90.0                                                           # von der Seite (Sonnenseite): man sieht, wohin sie zeigen – der Felsen bleibt ausserhalb
-            lc = KG.lupencam(self.sp_m, az + 4.0 - 8.0 * ramp(ta, 1295.6, 1301.7), 7.0, 10.5, 1.15, 28.0)
-            def ex(hell):
-                hell(1.7)
-                for k in range(7): R.draw(self.m_sp[k], M=innen.place(Sp[k][0], Sp[k][1], Sp[k][2], self.sp_blick + (0.12 * math.sin(k * 2.1))))
-            L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
-        elif aL2 > 0:
-            az = 90.0 - math.degrees(self.fr_blick) + 180.0; nah = ease(ramp(ta, 1311.3, 1313.0))                     # 1311,5 "first among them": naeher an Maria aus Magdala
-            p = self.fr_m if nah <= 0 else tuple(np.array(self.fr_m) + (np.array(self.fr[0]) - np.array(self.fr_m)) * 0.8 * nah)
-            lc = KG.lupencam(p, az - 16.0 + 8.0 * ramp(ta, 1306.6, 1323.3), 6.0, 8.6 - 3.0 * nah, 1.15 + 0.2 * nah, 26.0)
-            def ex(hell):
-                hell(1.5)
-                for k in range(5): R.draw(self.m_fr[k], M=innen.place(self.fr[k][0], self.fr[k][1], self.fr[k][2], self.fr_blick + (0.0, 0.12, -0.15, 0.05, 0.3)[k]))
-            L = Wt.lupenbild(lc, t, extra=ex, sonne=son, wege=False, kaiphas=False)
-        # ---- Hauptbild
-        orig = KG.licht_misch
-        def misch(R_, nacht_, sonne=None):                                                                           # Finsternis: kuehles, duesteres Blaugrau (nur Farbe; die Staerke macht dk)
-            orig(R_, nacht_, sonne)
-            if dunkel > 0:
-                e = dict(R_.env); d_ = dunkel
-                e["sunCol"] = tuple(c * f for c, f in zip(e["sunCol"], (1 - 0.42 * d_, 1 - 0.30 * d_, 1 - 0.10 * d_))); e["skyCol"] = tuple(c * f for c, f in zip(e["skyCol"], (1 - 0.10 * d_, 1.0, 1 + 0.22 * d_)))
-                e["fogCol"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["fogCol"], (0.36, 0.40, 0.50))); e["zenith"] = tuple(c + (g_ - c) * 0.85 * d_ for c, g_ in zip(e["zenith"], (0.16, 0.20, 0.30))); R_.env = e
-        KG.licht_misch = misch
-        try: hell = Wt.bild(cam, t, dk=dk, vk=dk, sonne=son, himmel_=True, kaiphas=False, fog=0.00016 + 0.00010 * dunkel)
-        finally: KG.licht_misch = orig
-        dcam = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); kon = dunkel * (0.5 + 0.5 * ramp(dcam, 150.0, 450.0))   # im Dunkeln und aus der Ferne: fahle Kontur, damit die Umrisse lesbar bleiben
-        gl = (0.62 * kon, 0.68 * kon, 0.84 * kon)
-        hell(dk * 0.92); R.draw(self.m_pf, M=self.M_kr, glow=gl)
-        ak = ease(ramp(ta, 1277.3, 1279.5))                                                                          # "They nail him to the cross": die Umrisse blenden ein, nichts wird gezeigt
-        if ak > 0: R.draw(self.m_kr, M=self.M_kr, alpha=ak, glow=gl)
-        # Vorbeigehende auf der Strasse (laufen durch), die sieben Spoetter, Soldaten
-        s = (self.g_s0 + self.g_v * t) % self.su[-1]; x = np.interp(s, self.su, self.sp[:, 0]); y = np.interp(s, self.su, self.sp[:, 1])
-        i = np.clip(np.searchsorted(self.su, s), 1, len(self.su) - 1); dx = self.sp[i, 0] - self.sp[i - 1, 0]; dy = self.sp[i, 1] - self.sp[i - 1, 1]; dn = np.hypot(dx, dy)
-        x = x - dy / dn * self.g_lat; y = y + dx / dn * self.g_lat; gr = 1.1 * np.clip(s / 8.0, 0, 1) * np.clip((self.su[-1] - s) / 8.0, 0, 1)
-        hell(dk); self.p_g.draw(np.stack([x, y, stadt.weg_h(G, x, y)], 1), gr, self.g_c); self.p_g.draw(Sp, 1.1, self.sp_c)
-        self.p_s.draw(self.sold, 1.12, ROT_K, emis=1.0 + 0.5 * pulse(ta, 1277.0, 1281.0, 0.6, 1.5))
-        # die Frauen (Klotzfiguren am selben Ort wie in der Lupe), blau = die zu ihm gehoeren
-        af = ramp(ta, 1305.6, 1306.6); self.p_f.draw(self.fr, 1.08, self.fr_c)
-        if af > 0:
-            hell(1.0); Q = self.fr.copy(); Q[:, 2] += 2.3; self.p_bl.draw(Q, 0.34 * af * (1.0 + 0.15 * np.sin(ta * 2.0 + np.arange(5))), KG.BLAU, emis=0.9 * (1 - 0.3 * dunkel)); hell(dk)
-        am = ramp(ta, 1323.6, 1324.6)                                                                                # Joh 19,25: seine Mutter steht beim Kreuz
-        if am > 0:
-            self.p_f.draw(np.array([self.mutter, (self.mutter[0] - 0.9, self.mutter[1] + 0.3, self.mutter[2])]), np.array([1.05, 1.1]) * am, np.array([(0.52, 0.52, 0.64), (0.62, 0.56, 0.48)]))
-            hell(1.0); self.p_bl.draw(np.array([[self.mutter[0], self.mutter[1], self.mutter[2] + 2.3]]), 0.34 * am, KG.BLAU, emis=0.9 * (1 - 0.3 * dunkel)); hell(dk)
-        # das stille blaue Licht ueber dem mittleren Kreuz: brennt ruhig; "Then he dies" 1343,2–1344,6: es verlischt
-        lb = ak * (1.0 - ease(ramp(ta, 1343.9, 1345.0)))
-        if lb > 0:
-            d = float(np.linalg.norm(np.asarray(cam.eye) - np.array(self.kopf))); hell(1.0)
-            self.p_bl.draw(np.array([self.kopf]), 0.55 * lb * max(1.0, d / 130.0) ** 0.9, KG.BLAU, emis=0.55 + 0.35 * dunkel); hell(dk)
-        Wt.schluss(cam, t, 0.42 * dk)
-
-        o = Overlay(cam); zt = self.zt
-        ka = pulse(ta, 1313.3, 1316.9, 0.45, 0.45)
-        # ---- die Tafel in drei Sprachen 1279,5–1287,6 (Bild, nicht am Kreuz gezeigt)
-        at = pulse(ta, 1280.3, 1287.7, 0.5, 0.5)
-        if at > 0:
-            import blase
-            x0, y0 = 1010.0, 440.0 - 10.0 * ease(ramp(ta, 1280.3, 1281.2)); blase.einsetzen(o, self.tit, x0, y0, at)
-            o.text((x0 + 4, y0 - 34), "THE SIGN ABOVE HIS HEAD", "Inter-Bold.otf", 22, AMBER, at, "l", 1.5)
-            a2 = at * ramp(ta, 1285.6, 1286.0); o.plate((x0, y0 + 342, x0 + 820, y0 + 412), 0.88 * a2); o.text((x0 + 410, y0 + 356), "“THE KING OF THE JEWS”", "Inter-Bold.otf", 34, TEXT, a2, "m", 1.5, shadow=False)
-            o.text((x0 + 4, y0 + 424), "WORDING: MARK 15:26  ·  THREE LANGUAGES: JOHN 19:20  ·  LETTERING RECONSTRUCTED", "Inter-Medium.otf", 14, TEXT_DIM, at * 0.95, "l", 1.2)
-            q = cam.px((GX, GY, zt + 2.8))
-            if q is not None: o.line([(q[0], q[1]), (x0, y0 + 165)], AMBER, 1.6, 0.7 * at); o.dot((q[0], q[1]), 4.5, AMBER, at)
-        # ---- "two others" 1288,0 · "the word people used back then for rebels" 1291–1294
-        a = pulse(ta, 1288.1, 1294.6, 0.35, 0.5)
-        for sx, lab in ((-2.15, True), (2.15, False)):
-            p = (*self.T.P(sx, 0.0), zt + 2.7)
-            if lab: KG.schild(o, p, "TWO OTHERS", a, dx=-120, dy=-110, size=28, fill=TEXT, )
-            else: KG.schild(o, p, "", 0.0)
-            q = cam.px(p)
-            if q is not None and a > 0: o.dot((q[0], q[1]), 5.0, TEXT, a)
-        a = pulse(ta, 1291.0, 1294.7, 0.3, 0.4); KG.tafel(o, "LĒSTAI", "bandits – the word then used for rebels", a, farbe=TEXT); KG.quelle(o, "MARK 15:27", a)
-        # ---- die Vorbeigehenden 1295,2–1301,5
-        if L is not None and aL1 > 0:
-            KG.lupe(o, L, (1480, 650), 250, cam.px(self.sp_m[:2] + (self.sp_m[2] + 1.2,)), col=TEXT, titel="PASSERS-BY", unter="on the road by the quarry", seite="l", ein=aL1)
-        a = pulse(ta, 1298.4, 1301.7, 0.3, 0.5); KG.tafel(o, "“HE SAVED OTHERS –", "HE CANNOT SAVE HIMSELF.”", a, farbe=TEXT, unterfarbe=TEXT, gross=30); KG.quelle(o, "MARK 15:29–31", a)
-        # ---- "Of the men from the olive grove almost none are here" 1302,0–1305,2: elf leere Ringe
-        a = pulse(ta, 1302.0, 1305.5, 0.3, 0.4)
-        if a > 0:
-            o.plate((70, 938, 560, 1024), 0.85 * a); o.text((96, 950), "THE ELEVEN", "Inter-Bold.otf", 26, KG.BLAU_T, a, "l", 1.5, shadow=False)
-            o.text((300, 955), "almost none here", "Inter-Medium.otf", 20, TEXT, a * ramp(ta, 1303.6, 1304.0), "l", 0.8, shadow=False)
-            for k in range(11): o.dot((104 + k * 40, 1000), 9.0, (10, 15, 25), a * ramp(ta, 1302.1 + 0.05 * k, 1302.4 + 0.05 * k), outline=KG.BLAU_T)
-        # ---- die Frauen aus Galilaea 1305,7 · Maria aus Magdala 1311,5 · Karte 1313,3–1316,9 · nicht seine Mutter 1317,2 · eigenes Geld 1321,2
-        fp = (self.fr_m[0], self.fr_m[1], self.fr_m[2] + 2.6)
-        KG.schild(o, fp, "THE WOMEN FROM GALILEE", pulse(ta, 1305.8, 1311.2, 0.4, 0.4) * (1 - ka), dx=-90, dy=-120, size=28, fill=KG.BLAU_T, sub="standing a long way off  ·  Mark 15:40")
-        if L is not None and aL2 > 0 and ka < 0.999:
-            mag = ta >= 1311.5
-            KG.lupe(o, L, (1470, 640), 260, cam.px(fp), alpha=1.0 - ka, col=KG.BLAU_T, titel="MARY OF MAGDALA" if mag else "THE WOMEN", unter=("not his mother" if ta >= 1317.2 else "first among them") if mag else "site assumed", seite="l", ein=aL2)
-        a = pulse(ta, 1319.0, 1323.3, 0.35, 0.4); KG.tafel(o, "WITH HIM FROM THE BEGINNING", "supported him with their own money" if ta >= 1321.1 else None, a, farbe=KG.BLAU_T); KG.quelle(o, "LUKE 8:2–3", a * ramp(ta, 1321.1, 1321.5))
-        if ka > 0: self.karte(ta, o, ka)
-        # ---- seine Mutter beim Kreuz (nur Johannes) 1323,7–1327,3
-        KG.schild(o, (self.mutter[0], self.mutter[1], self.mutter[2] + 2.3), "HIS MOTHER", pulse(ta, 1324.4, 1327.4, 0.35, 0.4), dx=-110, dy=90, size=28, fill=KG.BLAU_T, sub="by the cross  ·  John 19:25")
-        # ---- Mittag: Finsternis 1330,2 · drei Uhr 1332,8
-        a = pulse(ta, 1330.2, 1334.0, 0.5, 0.5); KG.tafel(o, "DARKNESS OVER THE LAND", "as the gospels report", a); KG.quelle(o, "MARK 15:33", a)
-        # ---- der Ruf 1334,2–1342,4: aramaeisch (Umschrift nach Mk 15,34), dann die Uebersetzung aufs Wort
-        a = pulse(ta, 1336.5, 1342.9, 0.5, 0.6)
-        if a > 0:
-            o.text((960, 838), "ARAMAIC", "Inter-Medium.otf", 16, TEXT_DIM, a, "m", 2.5); o.text((960, 866), "“Eloi, Eloi, lema sabachthani?”", "Inter-Medium.otf", 34, KG.BLAU_T, a, "m", 0.5)
-            a2 = a * ramp(ta, 1338.1, 1338.6); a3 = a * ramp(ta, 1340.3, 1340.8)
-            o.text((960, 922), "My God, my God,", "Inter-Bold.otf", 36, TEXT, a2, "r", 0.5); o.text((972, 922), "why have you forsaken me?", "Inter-Bold.otf", 36, TEXT, a3, "l", 0.5)
-            o.text((960, 978), "MARK 15:34", "Inter-Medium.otf", 15, TEXT_DIM, a * 0.9, "m", 1.5)
-        # ---- die Stunden: 9 Uhr (dritte) – Mittag (sechste) – 15 Uhr (neunte); nach Markus
-        self.stunden(o, ta, 1.0 - ka)
-        KG.uhr(o, 5, 1.0, zusatz="9 AM" if ta < 1327.6 else "NOON" if ta < 1332.7 else "3 PM")
-        return R.end(o.im if o.used else None, bloom=0.5, thr=1.0, vig=0.35 + 0.15 * dunkel)                         # keine Blenden: k16 endet hier, k18 beginnt mit der Schlusstotale
 
     def stunden(self, o, ta, alpha):
         """Leiste rechts unten: THIRD HOUR 9 AM – SIXTH HOUR NOON – NINTH HOUR 3 PM, Marke wandert."""

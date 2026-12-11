@@ -43,8 +43,8 @@ T_RING = 1482.0              # "this is the one point no excavation and no Roman
 T_BRIEF = (1490.4, 1503.6)   # "how early the claim was made" · "a letter from around the year 55" 1494,0 · "Peter is on it" 1498,7 · "500" 1500,3–1502,8
 T_7W = 1507.9                # "seven weeks later at the next great festival" 1507,9–1510,4
 T_HOF = 1510.7               # "the men from the olive grove are back in the city … standing in the temple" –1519,7
-T_FEST = (1520.4, 1522.6)    # "Caiaphas has them arrested" 1520,6–1522,0
-T_REIN = (1525.1, 1526.0)    # Ueberblendung in den Saal: "a Galilean is standing in front of him and his council" 1525,2
+T_FEST = (1513.8, 1521.6)    # 5. Runde: die Wache geht ab 1513,8 durch die Gasse der Menge (2 m/s) und ist beim Wort da; Bild bleibt bis 1523,3 # "Caiaphas has them arrested" 1520,6–1522,0
+T_REIN = (1528.3, 1529.3)    # 5. Runde (Wunsch): erst ruhig hinueber, Ankunft im Saal 1528–1530 ('it's Peter' 1529,5) # Ueberblendung in den Saal: "a Galilean is standing in front of him and his council" 1525,2
 T_PETER = 1529.5             # "it's Peter"
 T_DREI = 1531.2              # "swore three times to a servant girl down in the courtyard" 1530,7–1536,5
 T_NICHTS = 1537.2            # "this time he denies nothing"
@@ -99,8 +99,6 @@ class Szene:
         # ---------------- Grab
         gx, gy = stadt.GOLGATHA; self.TG = TG = (gx - 40.0, gy + 16.0); self.zg = zg = float(G.h(*TG)); self.T2 = T2 = Rahmen(TG, 0.3)
         self.m_stein = R.mesh(rollstein())
-        g = Geo(); T2.kiste(g, 0.22, 0.62, zg - 0.6, 1.42, 2.25, zg + 0.44, tuple(c * 0.93 for c in FELS)); T2.kiste(g, 0.3, 0.8, zg + 0.44, 1.1, 2.0, zg + 0.60, tuple(c * 0.98 for c in FELS))
-        self.m_stufe = R.mesh(g)                                                  # Felsstufe neben dem Eingang (ueberdeckt die liegende Scheibe des Modells)
         g = Geo()
         for i, (xo, yo) in enumerate(((1.25, 1.15), (1.05, 1.75), (1.45, 1.6))): innen.put(g, innen.krug(0.20, (0.62, 0.44, 0.30)), *T2.P(xo + 0.35, yo - 3.6), zg)
         self.m_kruege = R.mesh(g)
@@ -123,9 +121,23 @@ class Szene:
         a0 = self.aP + PI; self.zw = [(PA[0] + rr * math.cos(a0 + w), PA[1] + rr * math.sin(a0 + w), i) for i, (w, rr) in enumerate(((-1.25, 2.2), (-0.85, 3.3), (-0.5, 2.5), (-0.15, 3.5), (0.2, 2.6), (0.55, 3.4), (0.9, 2.4), (1.25, 3.2), (-1.6, 3.4), (1.6, 3.6)))]
         self.pJ = (PA[0] + 1.0 * math.cos(self.aP + 1.9), PA[1] + 1.0 * math.sin(self.aP + 1.9))
         self.gW = KG.Geher(Wt, lambda ph: wache(walk=ph), n=10, schritt=1.45, steh=wache(arms=((0.3, 1.0), (0.3, 1.0))))
-        an = self.aP + PI / 2; self.wS = [(PA[0] + 30 * math.cos(an) + 1.6 * (i % 2) * math.cos(self.aP), PA[1] + 30 * math.sin(an) + 1.6 * (i % 2) * math.sin(self.aP)) for i in range(6)]
-        self.wZ = [(PA[0] + rr * math.cos(self.aP + w), PA[1] + rr * math.sin(self.aP + w)) for w, rr in ((1.2, 2.0), (0.6, 2.3), (1.9, 2.6), (2.6, 4.3), (-0.2, 2.6), (3.3, 4.4))]
-        self.menge = Wt.menge_um((PA[0], PA[1], HOF), r_nah=27.0, r_frei=5.2, blick=PA, n_max=120)
+        # 5. Runde: die Wache kommt von der Seite durch eine Gasse (15 m, 2 m/s) statt in 2 s ueber 30 m; je drei treten zu Petrus und zu Johannes
+        an = self.aP + PI / 2; ca, sa = math.cos(an), math.sin(an); cp, sp_ = math.cos(self.aP), math.sin(self.aP)
+        self.wS = [(PA[0] + (15.0 + 1.5 * (i // 2)) * ca + (0.75 if i % 2 else -0.75) * cp, PA[1] + (15.0 + 1.5 * (i // 2)) * sa + (0.75 if i % 2 else -0.75) * sp_) for i in range(6)]
+        self.wZ = [(PA[0] + rr * math.cos(self.aP + w), PA[1] + rr * math.sin(self.aP + w)) for w, rr in ((1.15, 0.95), (2.1, 1.0), (1.57, 2.1), (2.35, 2.15), (0.75, 1.9), (2.9, 1.9))]
+        gasse = tuple((PA[0] + m * ca, PA[1] + m * sa, 2.0) for m in np.arange(4.0, 40.0, 2.5))
+        self.menge = Wt.menge_um((PA[0], PA[1], HOF), r_nah=30.0, r_frei=10.5, blick=PA, n_max=150, frei=gasse, rand=8.0)
+        # Zuhoerer dicht um die Zwoelf (Apg 2–4: 'das Volk lief zusammen'): eigene Figuren im Halbkreis VOR Petrus, 4–10,5 m, alle ihm zugewandt
+        r = np.random.default_rng(2020); Z = []; zwp = [(PA[0], PA[1]), self.pJ] + [(x, y) for (x, y, i) in self.zw] + list(self.wZ)
+        for _ in range(4000):
+            if len(Z) >= 150: break
+            w = self.aP + r.uniform(-2.25, 2.25); rr = 4.3 + 6.2 * r.random() ** 0.75; x = PA[0] + rr * math.cos(w); y = PA[1] + rr * math.sin(w)
+            if any(math.hypot(x - a, y - b) < 0.62 for a, b, *_ in Z) or any(math.hypot(x - a, y - b) < 1.0 for a, b in zwp): continue
+            if abs((x - PA[0]) * cp + (y - PA[1]) * sp_) < 1.9 and (x - PA[0]) * ca + (y - PA[1]) * sa > 0: continue                 # die Gasse der Wache bleibt frei
+            Z.append((x, y, math.atan2(PA[1] - y, PA[0] - x) + r.normal(0, 0.18), int(r.integers(0, 14))))
+        typ = [KG.pilger_figur(i % 6, h=1.60 + 0.02 * i, frau=(i % 4 == 1), kind=(i == 11), nod=(-0.06, 0.0, 0.05)[i % 3],
+                               arms=(((0.05, 0.2), (0.05, 0.2)), ((0.3, 1.1), (0.3, 1.1)), ((0.05, 0.2), (0.9, 1.5)))[i % 3]) for i in range(14)]
+        self.m_typ = [R.mesh(t) for t in typ]; self.zuh = [(self.m_typ[i], innen.place(x, y, HOF, w)) for (x, y, w, i) in Z]     # je Figur ein Zeichenaufruf (spart Speicher)
         v = np.asarray(Wt.S.volk, float); d = np.hypot(v[:, 0] - PA[0], v[:, 1] - PA[1]); k = np.argsort(d + np.random.default_rng(9).uniform(0, 420, len(v)))[:400]
         self.blauV = np.stack([v[k, 0], v[k, 1], np.full(len(k), HOF + 2.45)], 1)
         self._innen(); self._grabkammer(); self._kamera(); self._dots = None
@@ -185,7 +197,7 @@ class Szene:
 
     def zeichne_grab(self, ta, hell, f=1.0, cam=None):
         R = self.R; zg = self.zg; auf = ta >= 1469.5                                                  # der Stein liegt zur Seite, sobald die Kamera vom Grab weg war
-        hell(1.0 * f); R.draw(self.m_stufe); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
+        hell(1.0 * f); x, y, z, a = self.stein_ort(auf); R.draw(self.m_stein, M=innen.place(x, y, z, a))
         marken = []
         for (art, i, x, y, w, s) in self.frauen(ta):
             z = float(self.W.G.h(x, y)); hell((1.5, 1.35, 1.45)[i] * f)
@@ -248,13 +260,28 @@ class Szene:
         return m
 
     def cam_innen(self, ta):
-        px, py = self.px, self.py
-        return KG.fahrt([(1525.0, (6.0, py, 1.30, 7.4, 250, 14, 40)), (1528.6, (5.6, py, 1.30, 6.9, 247, 13, 40)), (1530.4, (px - 0.1, py + 0.15, 1.45, 4.3, 68, 7, 36)), (1536.6, (px - 0.1, py + 0.2, 1.45, 3.7, 60, 6, 36)),
-                         (1539.2, (px - 0.2, py + 0.2, 1.42, 3.9, 55, 7, 36)), (1540.9, (2.1, py + 0.1, 1.20, 4.4, 243, 8, 36)), (1542.9, (2.0, py + 0.1, 1.20, 4.1, 240, 8, 36)),
-                         (1544.6, (3.9, py + 0.2, 1.30, 6.0, 290, 19, 40)), (1548.3, (3.7, py + 0.2, 1.30, 5.6, 286, 18, 40))], ta)
+        """5. Runde: vier ruhige Einstellungen statt einer Fahrt mit Reissschwenks (Schuss/Gegenschuss), dazwischen 0,6 s weiche Ueberblendung.
+        Gibt [(Kamera, Gewicht), …] zurueck (ein oder zwei Eintraege)."""
+        px, py = self.px, self.py; F = lambda a, b, t0, t1: KG.fahrt([(t0, a), (t1, b)], ta)
+        E = [(T_REIN[0] - 0.4, 1530.9, (6.0, py, 1.30, 7.4, 250, 14, 40), (5.8, py, 1.30, 7.1, 248, 13.5, 40)),                   # Saal: Petrus von hinten, Kaiphas auf dem Sitz
+             (1530.9, 1539.9, (px - 0.1, py + 0.15, 1.45, 4.3, 66, 7, 36), (px - 0.1, py + 0.2, 1.45, 3.8, 58, 6.5, 36)),          # Petrus von vorn ("it's Peter … denies nothing")
+             (1539.9, 1543.7, (2.1, py + 0.1, 1.20, 4.4, 243, 8, 36), (2.0, py + 0.1, 1.20, 4.1, 240, 8, 36)),                     # Kaiphas ("they forbid him")
+             (1543.7, T_RAUS[1] + 0.2, (px - 0.1, py + 0.25, 1.45, 4.6, 60, 7, 36), (px - 0.1, py + 0.25, 1.45, 4.2, 54, 6.5, 36))]  # Petrus und Johannes: die Antwort
+        out = []
+        for i, (t0, t1, a, b) in enumerate(E):
+            w = (1.0 if i == 0 else ease(ramp(ta, t0 - 0.3, t0 + 0.3))) * (1.0 if i == len(E) - 1 else 1.0 - ease(ramp(ta, t1 - 0.3, t1 + 0.3)))
+            if w > 0.002: out.append((F(a, b, t0 - 0.3, t1 + 0.3), w))
+        return out
 
     def innenbild(self, ta):
-        R = self.R; I = innen; cam = self.cam_innen(ta); RD = self.RD
+        C = self.cam_innen(ta); a, cam = self._innenbild(ta, C[0][0])
+        if len(C) > 1:
+            b, cam_b = self._innenbild(ta, C[1][0]); w = C[1][1] / (C[0][1] + C[1][1]); a = a.astype(np.float32) * (1 - w) + b.astype(np.float32) * w
+            if w > 0.5: cam = cam_b
+        return a, cam
+
+    def _innenbild(self, ta, cam):
+        R = self.R; I = innen; RD = self.RD
         F = [(self.kai_innen(ta), I.place(1.42, RD / 2, 0.16, 0.0), 1.0), (self.pet_innen(ta), I.place(self.px, self.py, 0.0, PI), 1.0), (self.m_jin, I.place(self.px + 0.75, self.py + 0.95, 0.0, PI - 0.15), 1.0),
              (self.m_win, I.place(11.7, RD / 2 - 1.3, 0.0, PI), 1.0), (self.m_win, I.place(11.7, RD / 2 + 1.3, 0.0, PI), 1.0)]
         R.lights = [((6.5, 1.3, 3.9), 17.0, (1.05, 0.98, 0.84)), ((2.8, 6.6, 3.6), 13.0, (0.46, 0.42, 0.36)), ((10.2, 6.4, 3.4), 13.0, (0.42, 0.38, 0.33)), ((3.4, self.py, 2.6), 8.0, (0.30, 0.27, 0.22))]
@@ -272,14 +299,18 @@ class Szene:
         k0 = (self.TG[0], self.TG[1], zg + 2.0, 70.0, 250.0, 24.0, 36.0); self.K_19_20 = k0
         def g(t, p, hz, d, az, el, fov=36): return (t, (float(p[0]), float(p[1]), float(G.h(p[0], p[1])) + hz, d, az, el, fov))
         fp = lambda ta_: [(f[2], f[3]) for f in self.frauen(ta_)][1]
-        KS = stadt.KAIPHAS_SAAL; zK = float(G.h(KS[0], KS[1])); azH = azK + 64 + math.degrees(_wickel(math.radians(200.0 - azK - 64)))
+        KS = stadt.KAIPHAS_SAAL; zK = float(G.h(KS[0], KS[1])); azH = azK + 64 + math.degrees(_wickel(math.radians(200.0 - azK - 64))); azH2 = azK + 52 + math.degrees(_wickel(math.radians(200.0 - azK - 52)))
         vor = lambda m: (kp[0] + m * math.sin(math.radians(azK)), kp[1] + m * math.cos(math.radians(azK)))
-        self.keys1 = [(A0, k0), (1465.3, k0), g(1467.6, fp(1468.2), 1.2, 30.0, 242, 17.0), g(1470.0, fp(1470.5), 1.2, 19.0, 229, 12.0), g(1472.4, fp(1472.8), 1.2, 16.0, 232, 11.0), g(1474.8, T2.P(1.6, -1.0), 1.0, 13.0, 236, 14), g(1476.8, T2.P(1.2, -0.4), 0.9, 9.6, 243, 11),
-                      g(1477.9, T2.P(1.6, -2.0), 1.0, 19.0, 249, 17), g(1479.0, T2.P(3.0, -3.0), 1.0, 46.0, 251, 30), g(1481.8, (-585, -130), 0.0, 430.0, 184, 24), g(1485.6, self.TG, 1.0, 150.0, 192, 40), g(1489.9, self.TG, 1.0, 135.0, 197, 42),
-                      g(1496.5, (-520, -100), 0.0, 600.0, 190, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
-                      (1506.7, (*vor(12.0), HOF + 4.2, 22.0, azK, 13.0, 36.0)), (1510.5, (*vor(60.0), HOF + 3.0, 110.0, azK + 8, 26.0, 36.0)),
-                      (1513.9, (PA[0], PA[1], HOF + 1.6, 31.0, azK + 35, 17.0, 36.0)), (1519.6, (PA[0], PA[1], HOF + 1.5, 18.0, azK + 58, 14.0, 36.0)), (1522.2, (PA[0], PA[1], HOF + 1.5, 22.0, azK + 64, 19.0, 36.0)), (1522.7, (PA[0], PA[1], HOF + 1.5, 23.0, azK + 64, 20.0, 36.0)),
-                      (1523.85, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 520.0, (azK + 64 + azH) / 2, 44.0, 36.0)), (1525.1, (KS[0], KS[1], zK + 6.0, 62.0, azH, 30.0, 36.0)), (1526.3, (KS[0], KS[1], zK + 6.0, 54.0, azH - 1.0, 30.0, 36.0))]
+        # 5. Runde: wenige, lange Einstellungen. (1) die Frauen kommen · (2) am Grab, die Kamera steht fast (1474,6–1477,6) · (3) EIN Zurueckfahren auf
+        # den Garten (Ring) · (4) weiter hinaus ueber die Stadt (Brief) · (5) EINE Fahrt hinunter zu Kaiphas · (6) hinueber zu Petrus, langsamer Bogen,
+        # die Festnahme im selben Bild bis 1523,3 · (7) ruhig hinueber zum Haus des Hohepriesters, Ankunft 1528,3
+        self.keys1 = [(A0, k0), (1465.6, k0), g(1470.2, T2.P(2.8, -5.5), 1.2, 25.0, 240, 15.0), g(1474.6, T2.P(1.5, -0.8), 1.0, 12.5, 240, 13.0), g(1477.6, T2.P(1.5, -0.9), 1.0, 12.0, 243, 12.5),
+                      g(1482.2, self.TG, 1.0, 120.0, 215, 38), g(1490.0, self.TG, 1.0, 140.0, 204, 41),
+                      g(1497.0, (-520, -100), 0.0, 620.0, 192, 48), (1503.4, (-300.0, -150.0, 40.0, 1100.0, 185.0, 50.0, 36.0)),
+                      (1506.6, (*vor(30.0), HOF + 4.0, 230.0, (185.0 + azK) / 2 if abs(azK - 185.0) < 180 else azK, 30.0, 36.0)),
+                      (1509.2, (*vor(14.0), HOF + 3.6, 30.0, azK, 15.0, 36.0)), (1510.8, (*vor(15.0), HOF + 3.5, 32.0, azK + 3, 15.5, 36.0)),
+                      (1514.2, (PA[0], PA[1], HOF + 1.6, 30.0, azK + 35, 16.0, 36.0)), (1523.3, (PA[0], PA[1], HOF + 1.5, 23.0, azK + 52, 16.0, 36.0)),
+                      (1526.0, ((PA[0] + KS[0]) / 2, (PA[1] + KS[1]) / 2, HOF, 480.0, (azK + 52 + azH2) / 2, 42.0, 36.0)), (1528.4, (KS[0], KS[1], zK + 6.0, 60.0, azH2, 30.0, 36.0)), (1529.6, (KS[0], KS[1], zK + 6.0, 56.0, azH2 - 0.6, 30.0, 36.0))]
         self.kL1 = (*vor(12.0), HOF + 4.2, 23.0, azK, 14.0, 36.0); self.kL2 = (*vor(45.0), HOF + 3.0, 95.0, azK + 6, 27.0, 36.0)
         self.keys2 = [(1546.5, self.kL1), (1548.4, self.kL1), (1551.2, self.kL2)]
 
@@ -291,7 +322,7 @@ class Szene:
 
     # -------------------------------------------------------------------------------------------- Tempelhof
     def pet_hof(self, ta):
-        w = 0.5 + 0.5 * math.sin((ta - 1513.0) * 2.1); u = q10(ease(ramp(ta, 1512.6, 1513.6)) * (1 - ease(ramp(ta, T_FEST[1] - 0.6, T_FEST[1] + 0.2)))); k = (u, q10(w) if u > 0 else 0.0); m = self.m_pet.get(k)
+        w = 0.5 + 0.5 * math.sin((ta - 1513.0) * 2.1); u = q10(ease(ramp(ta, 1512.6, 1513.6)) * (1 - ease(ramp(ta, 1521.4, 1522.4)))); k = (u, q10(w) if u > 0 else 0.0); m = self.m_pet.get(k)
         if m is None:
             arme = mixa(((0.05, 0.15), (0.05, 0.15)), ((1.0 + 0.5 * k[1], 1.2), (1.9 - 0.5 * k[1], 0.5)), u); m = self.m_pet[k] = self.R.mesh(petrus(arms=arme, nod=-0.08, turn=q05(0.35 * (k[1] - 0.5) * u)))
         return m
@@ -299,14 +330,17 @@ class Szene:
     def zeichne_hof(self, ta, cam, hell, blau=1.0):
         R = self.R; HOF = self.W.HOF; PA = self.PA; d = float(np.linalg.norm(cam.eye - np.array([PA[0], PA[1], HOF])))
         nah = 1.0 - ramp(d, 120.0, 260.0)
-        if nah > 0.01 and T_HOF - 3.0 <= ta <= 1526.5:
+        if nah > 0.01 and T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2:
             hell(1.35); R.draw(self.pet_hof(ta), M=innen.place(PA[0], PA[1], HOF, self.aP)); hell(1.25); R.draw(self.m_joh, M=innen.place(self.pJ[0], self.pJ[1], HOF, self.aP - 0.25))
             for (x, y, i) in self.zw: R.draw(self.m_jue[i % 3], M=innen.place(x, y, HOF, self.aP + 0.5 * math.sin(i * 2.3)))
-            if ta >= T_FEST[0] - 0.2:                                                                 # die Tempelwache kommt (Apg 4,1–3)
+            hell(1.12)
+            for m_, M_ in self.zuh: R.draw(m_, M=M_)
+            if ta >= T_FEST[0]:                                                                       # die Tempelwache kommt (Apg 4,1–3: festgenommen werden Petrus und Johannes)
                 hell(1.15)
                 for i in range(6):
-                    a = np.array(self.wS[i]); b = np.array(self.wZ[i]); L = float(np.linalg.norm(b - a)); u = ramp(ta, T_FEST[0] + 0.1 * i, T_FEST[1] + 0.3 + 0.1 * i); u = 0.5 * u + 0.5 * float(np.clip((ta - T_FEST[0] - 0.1 * i) / (T_FEST[1] + 0.2 - T_FEST[0]), 0, 1))
-                    q = a + (b - a) * u; w = math.atan2(b[1] - a[1], b[0] - a[0]) if u < 0.999 else math.atan2(PA[1] - q[1], PA[0] - q[0]); self.gW.draw(float(q[0]), float(q[1]), HOF, w, u * L, stehend=u >= 0.999)
+                    a = np.array(self.wS[i]); b = np.array(self.wZ[i]); L = float(np.linalg.norm(b - a)); s_ = float(np.clip(2.05 * (ta - T_FEST[0] - 0.12 * i), 0.0, L)); u = s_ / L
+                    q = a + (b - a) * u; w = math.atan2(b[1] - a[1], b[0] - a[0]) if u < 0.999 else math.atan2((PA[1] if i % 2 == 0 else self.pJ[1]) - q[1], (PA[0] if i % 2 == 0 else self.pJ[0]) - q[0])
+                    self.gW.draw(float(q[0]), float(q[1]), HOF, w, s_, stehend=u >= 0.999)
             hell(1.0)
         # blaue Marken: die Zwoelf – nah klein ueber den Koepfen, fern groesser
         if blau > 0.01 and ta >= T_HOF - 1.2:
@@ -317,7 +351,7 @@ class Szene:
     def aussen(self, ta, t):
         R = self.R; Wt = self.W; cam = self.kamera(ta); so = sonne(ta); HOF = Wt.HOF
         dk = 1.0 - 0.50 * pulse(ta, T_BRIEF[0] - 0.4, T_BRIEF[1] + 0.2, 1.2, 1.4)
-        im_hof = T_HOF - 4.5 <= ta <= 1526.5; ma = 0.0
+        im_hof = T_HOF - 8.0 <= ta <= T_REIN[1] + 0.2; ma = 0.0
         if im_hof: ma = KG.nah_anteil(cam, (self.PA[0], self.PA[1], HOF), 55.0, 120.0)
         Wt.kp_az = self.azK; Wt.kp_kopf = (-0.05, 0.0)
         ua = 1.0 - ease(ramp(ta, 1468.0, 1473.5))
@@ -332,11 +366,11 @@ class Szene:
         if ua > 0: del R.begin
         if ta < 1492.0: self.zeichne_grab(ta, hell, cam=cam)
         # die Elf (blau): "he has appeared to them" – ihre Lichter gehen in der Stadt wieder an
-        ue = ramp(ta, 1478.6, 1480.2) * (1.0 - ramp(ta, 1487.0, 1489.5))
+        ue = ramp(ta, 1478.6, 1480.2) * (1.0 - ramp(ta, 1501.5, 1503.4))
         if ue > 0:
             d = float(np.linalg.norm(cam.eye - self.elf[0])); gr = float(np.clip(d / 130.0, 0.4, 7.0)); ein = np.array([ramp(ta, 1478.6 + 0.12 * i, 1479.3 + 0.12 * i) for i in range(11)])
             R.ctx.depth_func = "1"; self.p_b.draw(self.elf, gr * ein, KG.BLAU, emis=0.8, alpha=0.5 * ue); R.ctx.depth_func = "<"; self.p_b.draw(self.elf, gr * ein, KG.BLAU, emis=1.15, alpha=ue)
-        if ta > T_HOF - 4.5 and ta < 1530.0: self.zeichne_hof(ta, cam, hell)
+        if ta > T_HOF - 8.0 and ta < 1530.0: self.zeichne_hof(ta, cam, hell)
         if ta > 1546.0:                                                                               # "now he hears it in his own temple every day": aus zwoelf werden viele
             d = float(np.linalg.norm(cam.eye - np.array([self.PA[0], self.PA[1], HOF]))); n = int(12 + 388 * ease(ramp(ta, 1549.0, 1553.6))); gr = float(np.clip(d / 150.0, 0.30, 2.4)); af = 1.0 - ramp(ta, 1553.3, A1 - 0.15)
             ein = np.clip((12 + 388 * ease(ramp(ta, 1549.0, 1553.6))) - np.arange(n), 0, 1); R.ctx.depth_func = "1"; self.p_b.draw(self.blauV[:n], gr * ein, KG.BLAU, emis=0.5, alpha=0.25 * af); R.ctx.depth_func = "<"; self.p_b.draw(self.blauV[:n], gr * ein, KG.BLAU, emis=0.85, alpha=af)
@@ -369,7 +403,6 @@ class Szene:
         KG.schild(o, p0, "THE WOMEN", pulse(ta, 1469.6, 1473.4, 0.4, 0.5) * aus, dx=-150, dy=-110, size=28, fill=TEXT, sub="Mark 16:1–8")
         pg = (*T2.P(0.3, 0.0), zg + 1.5)
         KG.quelle(o, "AS THE GOSPELS REPORT · MARK 16 · JOHN 20", pulse(ta, 1472.6, 1481.4, 0.5, 0.5))
-        KG.schild(o, self.elf[0], "HIS FOLLOWERS", pulse(ta, 1479.0, 1487.4, 0.5, 0.6), dx=-300, dy=70, size=28, fill=KG.BLAU_T, sub="say he has appeared to them")
         # der offene Ring: nicht belegbar
         ar = ramp(ta, T_RING, T_RING + 1.2) * (1.0 - ramp(ta, 1494.0, 1496.0))
         if ar > 0:
@@ -411,18 +444,17 @@ class Szene:
                         y += 136
         KG.quelle(o, "1 CORINTHIANS 15:3–7 · WRITTEN ≈ AD 55", pulse(ta, 1494.2, T_BRIEF[1], 0.5, 0.5))
         # ---- Tempelhof
-        KG.quelle(o, "ACTS 2–5", pulse(ta, 1505.9, 1524.6, 0.5, 0.5) * aus)
+        KG.quelle(o, "ACTS 2–4", pulse(ta, 1509.5, 1526.0, 0.5, 0.5) * aus)
         HOF = self.W.HOF; PA = self.PA
-        KG.schild(o, (*self.W.kp[:2], self.W.kp[2] + 2.0), "CAIAPHAS", pulse(ta, 1504.6, 1508.4, 0.5, 0.5), dx=90, dy=-80, size=28, fill=AMBER)
-        KG.schild(o, (PA[0], PA[1], HOF + 2.9), "PETER AND THE OTHERS", pulse(ta, 1511.2, 1516.4, 0.5, 0.5) * aus, dx=110, dy=-120, size=28, fill=KG.BLAU_T, sub="the men from the olive grove")
-        KG.schild(o, (PA[0], PA[1], HOF + 2.9), "ARRESTED", pulse(ta, T_FEST[0] + 0.5, 1524.2, 0.4, 0.5) * aus, dx=110, dy=-120, size=28, fill=TEXT, sub="by the temple guard · Acts 4:1–3")
-        KG.schild(o, (*stadt.KAIPHAS_SAAL[:2], float(self.W.G.h(*stadt.KAIPHAS_SAAL[:2])) + 9.0), "BEFORE THE COUNCIL", pulse(ta, 1523.4, 1526.0, 0.4, 0.3) * aus, dx=-330, dy=90, size=28, fill=AMBER, sub="location assumed · Acts 4:5–7")
+        KG.schild(o, (*self.W.kp[:2], self.W.kp[2] + 2.0), "CAIAPHAS", pulse(ta, 1508.4, 1511.4, 0.5, 0.5), dx=90, dy=-80, size=28, fill=AMBER)
+        KG.schild(o, (PA[0], PA[1], HOF + 2.9), "PETER AND THE OTHERS", pulse(ta, 1513.0, 1517.6, 0.5, 0.5) * aus, dx=110, dy=-150, size=28, fill=KG.BLAU_T)
+        KG.schild(o, (PA[0], PA[1], HOF + 2.9), "ARRESTED", pulse(ta, 1520.6, 1523.8, 0.4, 0.5) * aus, dx=110, dy=-150, size=28, fill=TEXT, sub="Peter and John · Acts 4:1–3")
+        KG.schild(o, (*stadt.KAIPHAS_SAAL[:2], float(self.W.G.h(*stadt.KAIPHAS_SAAL[:2])) + 9.0), "BEFORE THE COUNCIL", pulse(ta, 1526.6, 1528.7, 0.4, 0.3) * aus, dx=-330, dy=90, size=28, fill=AMBER, sub="location assumed · Acts 4:5–7")
         KG.schild(o, (*self.W.kp[:2], self.W.kp[2] + 2.0), "CAIAPHAS", pulse(ta, 1548.0, 1551.4, 0.4, 0.5), dx=90, dy=-80, size=28, fill=AMBER)
 
     def schrift_innen(self, o, cam, ta, a):
         px, py = self.px, self.py
-        KG.schild(o, (px, py, 1.95), "PETER", pulse(ta, T_PETER, 1536.4, 0.35, 0.5) * a, dx=90, dy=-90, size=30, fill=KG.BLAU_T, sub="the Galilean from the courtyard")
-        KG.schild(o, (1.42, self.RD / 2, 1.85), "CAIAPHAS", pulse(ta, 1526.0, 1529.2, 0.4, 0.4) * a, dx=-190, dy=-90, size=28, fill=AMBER)
+        KG.schild(o, (px, py, 1.95), "PETER", pulse(ta, T_PETER, 1536.4, 0.35, 0.5) * a, dx=90, dy=-90, size=30, fill=KG.BLAU_T, )
         # der Zaehler aus der Nacht im Hof (wie k12): drei Mal – und heute keinmal
         az_ = pulse(ta, T_DREI - 0.3, T_VERBOT - 0.2, 0.4, 0.5) * a
         if az_ > 0:
@@ -433,7 +465,7 @@ class Szene:
             o.text((x0 + 210, y0 + 44), "DENIED 3 ×", "Inter-Bold.otf", 26, TEXT, az_ * ramp(ta, 1531.9, 1532.6), "l", 1.0, shadow=False)
             an = az_ * ramp(ta, T_NICHTS, T_NICHTS + 0.5); o.line([(x0 + 26, y0 + 96), (x0 + 494, y0 + 96)], TEXT_DIM, 1.0, 0.5 * az_)
             o.text((x0 + 26, y0 + 108), "TODAY · BEFORE THE COUNCIL", "Inter-Bold.otf", 17, TEXT_DIM, an, "l", 2.0, shadow=False); o.text((x0 + 420, y0 + 103), "0 ×", "Inter-Bold.otf", 26, AMBER, an, "l", 1.0, shadow=False)
-        KG.quelle(o, "ACTS 4:5–21", pulse(ta, 1526.4, 1547.2, 0.5, 0.4) * a)
+        KG.quelle(o, "ACTS 4:5–21", pulse(ta, T_REIN[1], 1547.2, 0.5, 0.4) * a)
         # das Zitat, Wort fuer Wort
         aq = pulse(ta, T_ANTW - 0.15, 1548.0, 0.3, 0.6) * a
         if aq > 0:
@@ -462,15 +494,9 @@ class Szene:
         if ai < 1 and ai < 0.5: self.schrift(o, cam, ta, ai * 2)
         elif ai < 1: pass
         if ai >= 0.5: self.schrift_innen(o, cam_i, ta, (ai - 0.5) * 2)
-        if ai <= 0.0 or ai >= 1.0 or True:
-            # Kalenderplatte bleibt auch im Saal stehen (oben rechts)
-            if ai >= 0.5:
-                a7 = 1.0 - ramp(ta, 1546.5, 1547.5); x1 = 1920 - 44; x0 = x1 - 470; y0 = 42
-                o.plate((x0, y0, x1, y0 + 78), 0.88 * a7); o.text((x0 + 24, y0 + 14), "A FEW WEEKS AFTER THAT NIGHT", "Inter-Bold.otf", 20, AMBER, a7, "l", 1.5, shadow=False)
-                o.text((x0 + 24, y0 + 44), "COUNCIL CHAMBER · LOCATION ASSUMED", "Inter-Medium.otf", 15, TEXT_DIM, a7, "l", 0.8, shadow=False)
-        if LS is not None: KG.lupe(o, LS, (300, 330), 200, anker=None, ein=aS, titel="SUNRISE", unter="looking east · Mount of Olives", seite="u")
+        if LS is not None: KG.lupe(o, LS, (300, 330), 200, anker=None, ein=aS, titel="SUNRISE", unter=None, seite="u")
         if LK is not None:
-            pg = cam.px((*self.T2.P(0.3, 0.0), self.zg + 0.7)); KG.lupe(o, LK, (1470, 400), 215, anker=None if pg is None else (pg[0], pg[1]), ein=aK, titel="INSIDE THE TOMB", unter="the bench is empty · the linen cloths remain", seite="u")
+            pg = cam.px((*self.T2.P(0.3, 0.0), self.zg + 0.7)); KG.lupe(o, LK, (1470, 400), 215, anker=None if pg is None else (pg[0], pg[1]), ein=aK, titel="INSIDE THE TOMB", unter="as reported · John 20:5–7", seite="u")
         im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
         if o.used: im.alpha_composite(o.im)
         return np.asarray(im.convert("RGB"))                                       # KEINE Blende: k19 endet auf K_19_20, k21 beginnt auf K_20_21

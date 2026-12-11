@@ -13,7 +13,11 @@ take notice. And maybe a reason to open the book for yourself one day and read w
 Ablauf: Stadt (K_21_22) – Fahrt ueber die Oberstadt: drei Marken an den ECHTEN Orten der frueheren Szenen (Haus des Kaiphas, Palast, Golgatha),
 rechts die Bilanz-Tafel (belegt / berichtet / offen) – das Grab mit offenem Ring – Haus des Kaiphas: zwei Rueckblick-Lupen (Hof bei Nacht /
 vor dem Rat) – Karte Jerusalem–Rom – zurueck zum Grab (die Erklaerung der Bibel, als Glaubensaussage gekennzeichnet) – Karte: Apg 1,8 waechst
-mit (Jerusalem, Judaea, Samarien, Mittelmeer) – Weltkarte heute, Zaehler 2,3 Mrd. – das Grab (Abendlicht) – Ueberblendung auf K_22_23.
+mit (Jerusalem, Judaea, Samarien, Mittelmeer mit den ersten Gemeinden) – 1696,0–1703,2 dieselbe Karte faehrt STETIG zurueck auf die ganze Erde,
+Zaehler 2,3 Mrd., die Punkte breiten sich aus – das Grab bleibt offen (Marke auf der Weltkarte) – 1707,2 Zoom auf EINEN Punkt, 1709,3–1711,2
+Ueberblendung in einen Garten von heute: jemand liest in der Bibel. k23 beginnt in diesem Garten (Garten.cam laeuft ueber die Grenze 1716,5).
+RUECKMELDUNG 5: Kopfzeile der Bilanz-Tafel und die Tafeln DOCUMENTED/PETER entfernt; Lupen nur BEFORE/AFTER + Zitat mit Stelle; Lupe in Rom
+(Kreuz kopfunter, siehe _rom); zwei kurze Saetze nacheinander statt einer Doppeltafel; Weltkarte statt Europa-Ausschnitt; Leser im Garten.
 
 BELEGE UND ANNAHMEN:
 - Kaiphas: Josephus, Ant. 18,35 (eingesetzt) und 18,95 (abgesetzt). Pilatus: Tacitus, Josephus, Philo; Inschrift aus Caesarea (gefunden 1961).
@@ -28,7 +32,10 @@ BELEGE UND ANNAHMEN:
   Lage des Hauses des Hohepriesters angenommen (stadt.KAIPHAS_*); dass das zweite Verhoer im selben Haus stattfand, ist angenommen.
 - Anfang: k21 endet auf der Landkarte mit dem 200-km-Kreis; k22 zeichnet genau dieses Bild (K21.Szene.land bei 1623,7), blendet die
   Beschriftung aus, zoomt in der Karte auf Jerusalem und blendet 1625,5–1626,7 in die Fahrt ueber die Oberstadt.
-- K_22_23 ist wie vorgegeben uebernommen (Azimut 82 = Blick nach OSTEN: die Kamera steht westlich der Stadt, die Abendsonne im Ruecken).
+- Petrus kopfunter gekreuzigt: spaetere Ueberlieferung (Petrusakten 37–38; Origenes bei Eusebius, Hist. eccl. 3,1) – im Bild als EARLY TRADITION
+  gekennzeichnet; Ort (Zirkus des Nero am Vatikan) und Kulisse angenommen, siehe _rom().
+- Der Punkt, auf den die Weltkarte zoomt (bei 9 Grad Ost, 49 Grad Nord), und der Garten sind frei gewaehlt – kein bestimmter Ort.
+- Die Kueste der Weltkarte (data/karte-welt.json) ist grob; sie wird gerundet und nur bis rund 100 Grad Bildbreite herangezoomt.
 python3 code/k22_bilanz.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import json, math, os, sys
 import numpy as np
@@ -168,15 +175,15 @@ def _rom():
     g = Geo(); r = np.random.default_rng(7); sand = (0.66, 0.58, 0.44); stein = (0.82, 0.78, 0.70)
     g.quads([[(-300, -400, 0), (300, -400, 0), (300, 400, 0), (-300, 400, 0)]], sand)
     g.box((11.0, -150.0, 0.0), (15.0, 150.0, 1.5), stein); g.box((10.8, -150.0, 1.5), (15.2, 150.0, 1.72), tuple(c * 0.92 for c in stein))            # spina
-    g.revolve([(1.9, 1.72), (1.9, 3.4), (1.25, 3.4), (0.92, 24.0), (0.0, 25.6)], 4, (0.72, 0.52, 0.44), center=(13.0, -7.0, 0), smooth=False)         # Obelisk (roter Granit)
+    g.revolve([(1.9, 1.72), (1.9, 3.4), (1.25, 3.4), (0.92, 24.0), (0.0, 25.6)], 4, (0.72, 0.52, 0.44), center=(13.0, -4.2, 0), smooth=False)         # Obelisk (roter Granit)
     for y in (-34.0, -24.0, 9.0, 19.0, 32.0): innen.put(g, innen.saeule(4.2, 0.36), 13.0, y, 1.72)
     for k in range(3): g.revolve([(1.0, 1.72), (0.75, 4.6), (0.0, 6.4)], 12, (0.86, 0.74, 0.48), center=(12.0 + 1.0 * k, 48.0 + 2.3 * (k % 2), 0), smooth=False)   # Wendemarken
     for i in range(6): g.box((46.0 + 2.2 * i, -260.0, 0.0), (48.2 + 2.2 * i, 260.0, 1.4 + 0.8 * i), tuple(c * (0.90 - 0.012 * i) for c in stein))    # Sitzstufen gegenueber
     g.box((59.2, -260.0, 0.0), (60.4, 260.0, 7.4), tuple(c * 0.74 for c in stein))
-    for (x, y, rx_, ry_, rz_, c) in ((230, 40, 150, 330, 46, (0.46, 0.50, 0.33)), (260, -260, 140, 240, 62, (0.42, 0.47, 0.32))):                     # der Huegel dahinter
+    for (x, y, rx_, ry_, rz_, c) in ((230, 40, 150, 330, 24, (0.46, 0.50, 0.33)), (260, -260, 140, 240, 33, (0.42, 0.47, 0.32))):                     # der Huegel dahinter
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.0, 24, 12), innen.tr(x, y, 0.0) @ innen.sc(rx_, ry_, rz_))
     for i in range(16):                                                                                                                           # Schirmpinien am Hang
-        x = r.uniform(120, 190); y = r.uniform(-260, 260); z = 22.0 + 0.24 * (x - 120) + r.uniform(-3, 3); h = r.uniform(11, 16)
+        x = r.uniform(120, 190); y = r.uniform(-260, 260); z = 9.0 + 0.12 * (x - 120) + r.uniform(-2, 2); h = r.uniform(11, 16)
         innen.limb(g, (x, y, z - 4), (x, y, z + h), 0.7, 0.45, (0.36, 0.26, 0.20), 6); innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.20, 0.33, 0.20), 0.0, 10, 6), innen.tr(x, y, z + h) @ innen.sc(7.5, 7.5, 2.6))
     holz = (0.30, 0.21, 0.14)
     g.box((0.0, -0.10, 0.0), (0.20, 0.10, 3.15), holz); g.box((-0.09, -1.05, 1.02), (0.0, 1.05, 1.22), tuple(c * 1.1 for c in holz))                 # Pfahl, Querbalken unten
