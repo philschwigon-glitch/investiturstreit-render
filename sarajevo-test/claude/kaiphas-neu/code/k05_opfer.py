@@ -186,6 +186,8 @@ def leute_netz(xy, z, blick, r, typen, tiere=0.0, teile=None):
             if dd.min() > 0.85: innen.put(g, KG.schaf(lamm=bool(r.random() < 0.4)), float(sx), float(sy), z, float(w[i] + r.normal(0, 0.5)))
     return G if teile else G[0]
 
+BLUT = (0.30, 0.035, 0.035)                                                # dunkles Rot, zurueckhaltend (Flaeche in der Schale, kurzer Guss)
+
 def priester(bart=(0.30, 0.26, 0.22), **kw):
     """Diensttuender Priester: weisses Leinen, weisser Kopfbund, bunte Schaerpe (2. Mose 28,40; Farben der Schaerpe nach Josephus, Ant. 3.154)."""
     return KG.gewandfigur(1.72, (0.95, 0.94, 0.89), kopf=(0.97, 0.96, 0.93), bart=bart, guertel=(0.36, 0.28, 0.60), **kw)
@@ -306,7 +308,12 @@ class Szene:
         g = Geo(); self.pr1 = T.P(73.4, -0.6)
         innen.put(g, priester(), *self.pr1, ZA + 0.02, TA); innen.put(g, priester((0.55, 0.53, 0.50)), *T.P(72.3, -3.4), ZA + 0.02, TA + 0.3); innen.put(g, priester(), *T.P(72.6, 2.0), ZA + 0.02, TA - 0.25)
         for (x, y, an) in ((ax + 6.5, 16.6, 1.6), (ax - 1.0, 16.6, 1.5), (ax + 2.5, -27.0, 1.2), (ax - 12.5, 3.0, 0.0)): innen.put(g, priester(), *T.P(x, y), ZA + 0.02, TA + an)
-        self.pr2 = T.P(ax + 9.7, 5.2); pb_ = priester(arms=((1.05, 0.9), (1.05, 0.9)), nod=0.25); ell(pb_, (0.36, 0.0, 1.08), (0.13, 0.13, 0.055), GOLDT); innen.put(g, pb_, *self.pr2, ZA + 0.02, TA + math.pi)    # Priester mit der Schale am Altar
+        # 6. Runde (Mischna Pesachim 5,6): die Priester stehen in einer Reihe und reichen die Schalen weiter; der letzte, dem Altar am naechsten, giesst
+        # das Blut an den Sockel (nicht ins Feuer). Der vorderste (pr2) und sein Nachbar werden je Bild gebaut (giessen()); der dritte steht mit voller Schale.
+        self.pr2 = T.P(ax + 9.25, 5.2); self.pr3 = T.P(ax + 9.25, 6.45); pb_ = priester(reach=((0.36, 0.13, 1.06), (0.36, -0.13, 1.06)), nod=0.2); ell(pb_, (0.36, 0.0, 1.08), (0.13, 0.13, 0.055), GOLDT)
+        ell(pb_, (0.36, 0.0, 1.118), (0.105, 0.105, 0.012), BLUT); innen.put(g, pb_, *T.P(ax + 9.25, 7.7), ZA + 0.02, TA + math.pi)
+        gs_ = Geo(); ell(gs_, (0, 0, 0), (0.13, 0.13, 0.055), GOLDT); self.m_schale = R.mesh(gs_); gs_ = Geo(); ell(gs_, (0, 0, 0.038), (0.105, 0.105, 0.012), BLUT); self.m_blutsp = R.mesh(gs_)
+        gs_ = Geo(); gs_.box((-0.5, -0.5, 0.0), (0.5, 0.5, 1.0), BLUT); self.m_strahl = R.mesh(gs_); gs_ = Geo(); ell(gs_, (0, 0, 0), (1.0, 1.0, 0.02), tuple(c * 0.8 for c in BLUT)); self.m_fleck = R.mesh(gs_); self._gz = (None, [])    # Priester mit der Schale am Altar
         self.m_priester = R.mesh(g); self.altar_bau()
         # Heiligtum: dunkles Inneres vor dem Vorhang, zwei goldene Tuerfluegel, Kaiphas davor
         zt_ = zT(XV + 1.2, 0)                                                                                         # die Stufe unter der Tuer (die Fluegel reichen bis auf sie hinab)
@@ -314,7 +321,9 @@ class Szene:
         g = Geo(); wl = 5 * ELLE; hl = 20 * ELLE + (ZH - zt_); innen.rbox(g, (0, -0.06, 0), (wl - 0.02, 0.06, hl), GOLDT, 0.02)
         for k in range(4): innen.rbox(g, (0.22, -0.085, 0.35 + k * hl / 4), (wl - 0.24, 0.085, (k + 1) * hl / 4 - 0.25), tuple(c * 0.86 for c in GOLDT), 0.03)
         self.m_tuer = R.mesh(g); self.hs = P3(T.P(XV + 1.17, -wl), zt_); self.hn = P3(T.P(XV + 1.17, wl), zt_)
-        self.geh_k = KG.Geher(Wt, lambda ph: KG.kaiphas_figur(walk=ph)); self.wK = np.array([[*T.P(x, 0), zT(x, 0) + 0.02] for x in np.arange(XV + 4.9, XV + 0.75, -0.1)])
+        def kai_schale(ph):                                                                                             # 6. Runde (3. Mose 16,14-15): er traegt die Schale mit dem Blut des Opfers hinein
+            f_ = KG.kaiphas_figur(walk=ph, haltend=True); h_ = np.asarray(f_.halt, float); ell(f_, (h_[0], h_[1], h_[2] + 0.02), (0.13, 0.13, 0.055), GOLDT); ell(f_, (h_[0], h_[1], h_[2] + 0.058), (0.105, 0.105, 0.012), BLUT); return f_
+        self.geh_k = KG.Geher(Wt, kai_schale); self.wK = np.array([[*T.P(x, 0), zT(x, 0) + 0.02] for x in np.arange(XV + 4.9, XV + 0.75, -0.1)])
         self.p_kai = P3(T.P(XV + 4.9, 0), zT(XV + 4.9, 0))
         # Stroeme: von den Toren zum Altarhof und zurueck
         self.strom = KG.Punkte(Wt, 900)
@@ -349,6 +358,37 @@ class Szene:
         fl = Geo(); fl.revolve([(0.0, 0.0), (0.42, 0.10), (0.50, 0.30), (0.36, 0.58), (0.16, 0.84), (0.0, 1.0)], 10, (1.0, 0.50, 0.10)); self.m_fl1 = R.mesh(fl)
         fl = Geo(); fl.revolve([(0.0, 0.0), (0.30, 0.10), (0.34, 0.30), (0.22, 0.58), (0.09, 0.84), (0.0, 1.0)], 10, (1.0, 0.86, 0.42)); self.m_fl2 = R.mesh(fl)
         self.m_puff = R.mesh(Geo().sphere((0, 0, 0), 1.0, (0.62, 0.60, 0.57), 0.0, 12, 8)); self.fl_r = np.random.default_rng(9).random((9, 4))
+
+    def giessen(self, ta):
+        """Zwei Priester am Fuss des Altars (Ostseite), jedes Bild neu gebaut – gleitende Bewegung: der hintere reicht die volle Schale nach links
+        weiter (400,9-401,6), der vordere nimmt sie, beugt sich vor und giesst sie an den Sockel (402,3-403,2: 'pour it out at the altar'),
+        richtet sich wieder auf. Kurzer dunkler Guss, kein Spritzen; am Sockel bleibt ein kleiner dunkler Fleck."""
+        R = self.R
+        if self._gz[0] != ta:
+            for m in self._gz[1]:
+                vbo = R._vbo.pop(id(m[0]), None); m[0].release()
+                if vbo is not None: vbo.release()
+            def sp(K, t_): ts = t_ + np.array([-0.12, -0.06, 0.0, 0.06, 0.12]); V = np.array([k[1] for k in K], float); return np.array([np.interp(ts, [k[0] for k in K], V[:, j]).mean() for j in range(V.shape[1])])
+            #        Schalenmitte x, y, z | Neigung des Koerpers | Nicken | Kopfdrehung | Kippen der Schale | Haende an der Schale (0..1)
+            HB = (0.36, 0.0, 1.08, 0.0, 0.20, 0.0, 0.0, 1.0); GB = (0.22, 0.625, 1.10, 0.0, 0.10, 0.55, 0.0, 1.0); RB = (0.10, 0.0, 0.78, 0.0, 0.05, 0.0, 0.0, 0.0)
+            B = sp([(390.0, HB), (400.9, HB), (401.55, GB), (401.75, GB), (402.5, RB), (460.0, RB)], ta)
+            RC = (0.10, 0.0, 0.78, 0.0, 0.05, 0.0, 0.0, 0.0); NC = (0.22, -0.625, 1.10, 0.0, 0.10, -0.55, 0.0, 1.0); HC = (0.36, 0.0, 1.08, 0.0, 0.20, 0.0, 0.0, 1.0)
+            PC = (0.62, 0.0, 0.74, 0.42, 0.42, 0.0, 1.25, 1.0); P0 = (0.56, 0.0, 0.84, 0.30, 0.35, 0.0, 0.0, 1.0)
+            C = sp([(390.0, RC), (400.9, RC), (401.55, NC), (401.75, NC), (402.3, HC), (402.5, P0), (402.8, PC), (403.2, PC), (403.55, P0), (404.1, HC), (460.0, HC)], ta)
+            def fig(h):
+                w = h[7]; hl = np.array([0.09, 0.24, 0.76]) * (1 - w) + np.array([h[0], h[1] + 0.13, h[2] - 0.02]) * w; hr = np.array([0.09, -0.24, 0.76]) * (1 - w) + np.array([h[0], h[1] - 0.13, h[2] - 0.02]) * w
+                return priester(reach=(tuple(hl), tuple(hr)), lean=float(h[3]), nod=float(h[4]), turn=float(h[5]))
+            mB = R.mesh(fig(B)); mC = R.mesh(fig(C)); MB = innen.place(*self.pr3, ZA + 0.02, TA + math.pi); MC = innen.place(*self.pr2, ZA + 0.02, TA + math.pi)
+            h, M = (B, MB) if ta < 401.65 else (C, MC); Ms = M @ innen.tr(h[0], h[1], h[2]) @ innen.ry(float(h[6]))                    # die Schale: erst in den Haenden des hinteren, dann des vorderen
+            self._gz = (ta, [mB, mC], MB, MC, Ms, C)
+        _, (mB, mC), MB, MC, Ms, C = self._gz
+        R.draw(mB, M=MB); R.draw(mC, M=MC); R.draw(self.m_schale, M=Ms)
+        voll = 1.0 - ramp(ta, 402.7, 403.1)
+        if voll > 0.02: R.draw(self.m_blutsp, M=Ms @ innen.sc(voll ** 0.5, voll ** 0.5, 1.0))
+        lip = (Ms @ np.array([0.125, 0.0, 0.0, 1.0]))[:3]; a = ramp(ta, 402.62, 402.78); b = ramp(ta, 403.02, 403.2); zb = ZA + 0.03                          # Guss: faellt von der Lippe der Schale, reisst oben ab
+        if a > 0 and b < 1: z1 = lip[2] - (lip[2] - zb) * b; z0 = lip[2] - (lip[2] - zb) * a; R.draw(self.m_strahl, M=innen.tr(lip[0], lip[1], z0) @ innen.sc(0.017, 0.017, max(z1 - z0, 1e-3)))
+        f = ease(ramp(ta, 402.75, 403.4))
+        if f > 0: lp = (innen.place(*self.pr2, ZA + 0.02, TA + math.pi) @ np.array([0.80, 0.0, 0.0, 1.0]))[:3]; R.draw(self.m_fleck, M=innen.tr(lp[0], lp[1], ZA + 0.025) @ innen.sc(0.26 * f, 0.20 * f, 1.0))
 
     def rampe(self, ta):
         """Der Priester mit dem Holz auf der Rampe (Sueden -> Altarhoehe): Ort, Winkel, Strecke, steht."""
@@ -548,7 +588,7 @@ class Szene:
                     R.draw(self.geh_n[art_][int(((sl + 0.37 * k_) / 1.4) % 1.0 * 8) % 8], M=innen.place(q_[0], q_[1], HOF + 0.03, wa if ri > 0 else wa + math.pi))
                     if k_ == 2: q_ = q_ + ax * 0.9 - nx * 0.75; R.draw(self.m_schafg[int((sl / 0.9) % 1.0 * 8) % 8], M=innen.place(q_[0], q_[1], HOF + 0.03, wa))   # einer fuehrt ein Schaf mit
             if ta >= 451.5: hell(1.0); return                                                                         # unter dem deckenden Schnittbild: alles Eigene weg – das Ende ist bildgleich zum Anfang von k06
-            R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah)
+            R.draw(self.m_stand, M=self.Mst); R.draw(self.m_schranke); R.draw(self.m_frauenhof); R.draw(self.m_priester); R.draw(self.m_altar_nah); self.giessen(ta)
             self.geh_p.draw(rp[0], rp[1], rp[2], ra, rs, stehend=rsteht); self.feuer(ta, rauch); hell(f)
             if fam_a > 0:
                 if d["v"] is None: R.draw(Vg[ph(d["s"])] if d["geht"] else Vs, M=Mg, alpha=fam_a)
@@ -581,9 +621,9 @@ class Szene:
             if all(e is not None for e in E): L = L.convert("RGBA"); L.alpha_composite(perspektive(self.tafel_dunkel, [((e[0] - 420) * f, e[1] * f) for e in E], L.size)); L = L.convert("RGB")
         elif aFr > 0: art = "Fr"; ank = (d["g"][0], d["g"][1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 16, 8.0, 12.0, 1.0, 26), t, extra=hof(2.4))
         elif aP > 0: art = "P"; ank = (pv[0], pv[1], ZA + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(74.9, -0.5), ZA), az_w - 30 + 5 * ramp(ta, 396.5, 399.6), 9.0, 4.2, 1.1, 52), t, extra=hof(1.5))
-        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); L = Wt.lupenbild(KG.lupencam((*T.P(self.ax + 0.5, -6.5), ZA), az_w + 54 + 5 * ramp(ta, 400.0, 407.6), 13.0, 27.5, 3.6, 46), t, extra=(lambda hell: eigenes(hell, 1.25, True))); L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
+        elif aB > 0: art = "B"; ank = (*Wt.altar[:2], ZA + 5.0); gl = ease(ramp(ta, 400.7, 402.0)); mix_ = lambda u_, v_: u_ + (v_ - u_) * gl; L = Wt.lupenbild(KG.lupencam((*T.P(mix_(self.ax + 0.5, self.ax + 8.9), mix_(-6.5, 5.55)), ZA), az_w + 54 + 5 * ramp(ta, 400.0, 407.6) + 16 * gl, mix_(13.0, 15.0), math.exp(mix_(math.log(27.5), math.log(6.2))), mix_(3.6, 0.95), mix_(46, 36)), t, extra=(lambda hell: eigenes(hell, 1.25, True))); L = ImageEnhance.Brightness(L).enhance(1.75)                                   # der Altarhof liegt morgens im Schatten der Ostmauer: die Lupe aufhellen
         elif aH > 0: art = "H"; ank = (pv[0], pv[1], ZF + 1.0); L = Wt.lupenbild(KG.lupencam((d["g"][0], d["g"][1], ZF), az_w + 22, 9.0, 9.5, 1.0, 28), t, extra=hof(1.7))
-        elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 2.9, 0), ZH - 2.4), az_w - 26 + 10 * ramp(ta, 439.2, 446.4), 7.0, 7.4, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
+        elif aK > 0: art = "K"; ank = (kq[0], kq[1], kq[2] + 1.0); L = Wt.lupenbild(KG.lupencam((*T.P(XV + 4.2 - 0.62 * sK, 0), ZH - 2.4), az_w + 50 + 8 * ramp(ta, 439.2, 446.4), 7.0, 6.6, 2.2, 46), t, extra=hof(1.5), kaiphas=False)
 
         nh = 1 - ease(ramp(ta, 329.4, 331.9))                                                                     # Nahbild gegen die Morgensonne: Menschen aufhellen (Licht vom hellen Pflaster)
         hell = Wt.bild(cam, t, menge=mg, menge_a=(1.0 if ta < 335.3 else ma), kaiphas=kai, vk=1.0 + NHV * nh); self._mf = ma; eigenes(hell, 1.0 + NHF * nh)
@@ -628,7 +668,7 @@ class Szene:
             elif art == "I": KG.lupe(o, L, (1510, 450), 215, px(ank), aI, AMBER, None, None)
             elif art == "Fr": KG.lupe(o, L, (1500, 500), 190, px(ank), aFr, AMBER, "COURT OF THE WOMEN", None, seite="u")
             elif art == "P": KG.lupe(o, L, (1500, 500), 190, px(ank), aP, AMBER, "THE PRIESTS", None, seite="u")
-            elif art == "B": KG.lupe(o, L, (1470, 470), 240, px(ank), aB, AMBER, "THE GREAT ALTAR", None, seite="u")
+            elif art == "B": KG.lupe(o, L, (1470, 470), 240, px(ank), aB, AMBER, "THE GREAT ALTAR", "Mishnah Pesachim 5:6" if ta >= 402.0 else None, seite="u")
             elif art == "H": KG.lupe(o, L, (1500, 480), 200, px(ank), aH, AMBER, "THE MEAT", None, seite="u")
             elif art == "K": KG.lupe(o, L, (1560, 250), 185, px(ank), aK, AMBER, "CAIAPHAS", None, seite="l")
         KG.tafel(o, "THANKS  ·  FORGIVENESS", None, pulse(ta, 345.6, 349.6, 0.4, 0.4))

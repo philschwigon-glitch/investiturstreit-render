@@ -7,6 +7,11 @@ Jesus, dann hinauf); am Ende KEIN Schnitt – die Kamera faehrt zu Kaiphas (self
 heran, er spricht); die Menge sammelt sich genau in die Aufstellung, mit der k07 beginnt (Formel von dort uebernommen – kein Sprung am Schnitt);
 kein hartes Umschalten der Menge mehr (menge_a); Schafe, Rinder, Tauben aus der Grundlage – in Lupe und grossem Bild dieselben; Kaiphas-Lupe
 erst von vorn-seitlich (er hebt den Kopf), dann ueber die Schulter; Schlussanflug von aussen (Hofseite), nicht an der Mauer entlang.
+6. Runde (quellen/rueckmeldung-6.md): die Tempelreinigung (471-494) spielt jetzt im GROSSEN Bild – die Kamera faehrt nah an die Tische (nahcam, von
+Osten) und folgt ihm; die Lupe entfaellt. Alle 29 Personen werden je Bild neu gebaut (darsteller: Haltungs-Spuren, gleitend gemischt, Schritt aus der
+Weglaenge); Tische mit Beinen, Kaefige aus Staeben, einer wird gerettet, Tauben fliegen auf / landen, Geissel aus Stricken (Joh 2,15), Marktvolk und
+Menge ringsum als Figuren (drehen sich um), Pferch-Tiere als KG.schaf/KG.rind. Fern <-> nah wird ueber die Entfernung gefuehrt (Anteil an), nie geschaltet.
+Schlusskamera ruht ab 531,25 auf self.KE. Braucht jetzt rund 5,5 GB je Prozess.
 python3 code/k06_tische.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]          (t = Sekunden der Aufnahme - 454,1)"""
 import math, os, sys
 import numpy as np
@@ -23,7 +28,7 @@ ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
 T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
 SAZ = float(os.environ.get("SAZ", 22))
-NAZ, NEL, NDIST = float(os.environ.get("NAZ", 62)), float(os.environ.get("NEL", 24)), float(os.environ.get("NDIST", 13.5))   # 6. Runde: Hauptkamera nah an den Tischen (Blickrichtung, Neigung, Abstand)
+NAZ, NEL, NDIST = float(os.environ.get("NAZ", 291)), float(os.environ.get("NEL", 24)), float(os.environ.get("NDIST", 13.5))   # 6. Runde: Hauptkamera nah an den Tischen (Blickrichtung, Neigung, Abstand)
 LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
 
 def _ausruf(d, P, linie, s):
@@ -249,8 +254,8 @@ class Szene:
         self._markt()
     def _nahm(self, cap):
         Wt = self.W; F = self.F
-        return Wt.menge_um(tuple(F(152.0, 70.0)[:2]), r_nah=32.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=240, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
-                                frei=tuple((*F(x_, y_)[:2], 7.5) for x_ in np.arange(112.0, 190.1, 7.0) for y_ in (50.0, 58.0)))
+        return Wt.menge_um(tuple(F(133.0, 68.0)[:2]), r_nah=32.0, r_frei=0.0, blick=tuple(F(150.0, 50.0)[:2]), n_max=240, rand=8.0,                # 6. Runde: Kamera nah an den Tischen – die Pilger ringsum als Figuren
+                                frei=tuple((*F(x_, y_)[:2], 7.5) for x_ in np.arange(92.0, 180.1, 7.0) for y_ in (50.0, 58.0)))
 
     def _tiere_nah(self, cap):
         """Die Schafe und Rinder des Stadtmodells (Pferche neben den Tischen) sind Kloetze im Netz der Hofmenge. Fuer die Nahsicht werden die im
@@ -266,9 +271,9 @@ class Szene:
         Dm = gm.data(); nM = len(Dm); arr = np.asarray(cap[0])
         if len(arr) < nM or not np.allclose(arr[-nM:, :3], Dm[:, :3], atol=1e-3): return
         from scipy.spatial import cKDTree
-        mi = self.F(150.0, 52.0)[:2]; weg = np.zeros(len(arr), bool); T = []; off = len(arr) - nM
+        mi = self.F(138.0, 52.0)[:2]; weg = np.zeros(len(arr), bool); T = []; off = len(arr) - nM
         for (n0, n1, cx, cy, ang, gross) in rec:
-            nah = np.hypot(cx - mi[0], cy - mi[1]) < 50.0
+            nah = np.hypot(cx - mi[0], cy - mi[1]) < 56.0
             if not nah.any(): continue
             k = cKDTree(np.stack([cx, cy], 1)).query(Dm[n0:n1, :2])[1]; weg[off + n0:off + n1] = nah[k]; T += [(cx[i], cy[i], ang[i], gross > 1.5) for i in np.where(nah)[0]]
         if not weg.any(): return
@@ -287,7 +292,7 @@ class Szene:
         self.markt_xy = v
         # 6. Runde: wer naeher als 48 m an den Tischen steht, wird beim Heranfahren zur Figur (dreht sich um, als es laut wird). Das Klotz-Netz wird dafuer
         # in "fern" und "nah" geteilt.
-        mi = self.F(150.0, 52.0)[:2]; q = v[ok]; dn = np.hypot(q[:, 0] - mi[0], q[:, 1] - mi[1]); nh = dn < 48.0
+        mi = self.F(138.0, 52.0)[:2]; q = v[ok]; dn = np.hypot(q[:, 0] - mi[0], q[:, 1] - mi[1]); nh = dn < 52.0
         g = Geo(); stadt.figuren(g, q[~nh, 0], q[~nh, 1], np.full(int((~nh).sum()), HOF), np.random.default_rng(32)); self.m_markt2 = R.mesh(g)
         g = Geo(); stadt.figuren(g, q[nh, 0], q[nh, 1], np.full(int(nh.sum()), HOF), np.random.default_rng(34)); self.m_markt2n = R.mesh(g); rr = np.random.default_rng(33); n_ = int(nh.sum()); t1 = self.F(self.tx[0], TY)[:2]
         art = self.markt.art[ok][nh]; self.mk = dict(p=q[nh], c=rr.integers(0, 6, n_), pose=rr.integers(0, 3, n_), w0=np.where(art < 2, self.ang - math.pi / 2 + rr.normal(0, 0.3, n_), rr.uniform(0, 6.283, n_)),
@@ -541,20 +546,20 @@ class Szene:
             M = innen.place(P[i, 0], P[i, 1], HOF + 0.03, w); R.draw(m, M=M if S_ is None else M @ S_)
 
     def nahcam(self, ta):
-        """6. Runde: die Kamera steht nah an den Tischen (wie vorher nur die Lupe) und folgt ihm weich: von Westen gesehen, er kommt auf uns zu;
-        hinter ihm die Zwoelf, der Hof und die Menge."""
+        """6. Runde: die Kamera steht nah an den Tischen (wie vorher nur die Lupe) und folgt ihm weich: von Osten gesehen (wie die Lupe der 3. Runde): er arbeitet sich nach Westen vor,
+        die Tiere laufen vor ihm her von uns weg; rechts der Hof mit der Menge, links die Staende."""
         i0 = int(np.clip((ta - self.tg[0]) / 0.05, 0, len(self.tg) - 1)); f = self.bS[0, max(0, i0 - 30):i0 + 31].mean(0); pt = ease(ramp(ta, 485.6, 488.0))
-        p = self.F(f[0] - 1.0 - 2.5 * pt, f[1] + 2.2 + 1.2 * pt, 1.0); return (*p, NDIST + 5.0 * pt, NAZ + 8 * ramp(ta, 474.0, 492.0), NEL, 36)
+        p = self.F(f[0] - 0.8 - 2.6 * pt, f[1] + 2.2 + 1.2 * pt, 1.0); return (*p, NDIST + 5.0 * pt, NAZ - 7 * ramp(ta, 474.0, 492.0), NEL, 36)
 
     def kamera(self, ta):
         F = self.F; S1 = F(154.5, 50.0, 1.0); Jz = self.Jc + (0, 0, 2); m = F(146.5, 50.6, 1.0)
         keys = [(454.1, (70, -80, 40, 430, 268, 40, 36)), (459.8, (60, -92, 40, 455, 266, 40, 36)), (463.4, (-130, -240, 40, 1080, 258, 36, 35)), (465.3, (-124, -234, 40, 1050, 257, 36, 35)),
-                (468.4, (*F(160.0, 54.0, 1.0), 230, NAZ + 150, 34, 36)), (471.3, (*self.nahcam(471.3)[:3], 46, NAZ + 40, 30, 36))] + [(t_, self.nahcam(t_)) for t_ in np.arange(474.0, 492.6, 1.5)] + [
-                (495.2, (*F(140.0, 60.0, 1.0), 60, NAZ - 30, 34, 36)), (497.9, (*(0.5 * (m + Jz)), 150, NAZ - 95, 40, 36)), (500.8, self.K5)]
+                (468.4, (*F(158.0, 54.0, 1.0), 230, 266, 34, 36)), (471.3, (*self.nahcam(471.3)[:3], 46, 280, 30, 36))] + [(t_, self.nahcam(t_)) for t_ in np.arange(474.0, 492.6, 1.5)] + [
+                (495.2, (*F(140.0, 60.0, 1.0), 60, 268, 34, 36)), (497.9, (*(0.5 * (m + Jz)), 150, 242, 40, 36)), (500.8, self.K5)]
         kv = list(self.KV1); kv[3] *= 0.93
         k2_ = [(500.8, self.K5), (504.6, self.KV1), (507.4, tuple(kv)), (512.2, self.KV2), (519.5, self.K6)]   # ueber Kaiphas' Ecke (von Suedosten): sein Blick zu Jesus, dann hinauf zu den Daechern
         az_ = math.radians(self.KE[4]); li = (-math.cos(az_), math.sin(az_))     # Schlussanflug: steil von oben in den Gang vor der Treppe, das Ziel erst links neben Kaiphas (Hofseite) – die hohe Mauer des inneren Bezirks bleibt am Rand
-        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.3, (self.kp[0] + 7 * li[0], self.kp[1] + 7 * li[1], self.kp[2] + 2.0, 72, self.KE[4] + 6, 54, 37)), (530.2, (self.kp[0] + 4.5 * li[0], self.kp[1] + 4.5 * li[1], self.kp[2] + 1.5, 17, self.KE[4] + 3, 31, 38)), (531.25, self.KE), (531.7, self.KE)]   # (6. Runde: sie steht schon 0,3 s vor dem Ende still) ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
+        k3 = [(519.5, self.K6), (524.6, (*Jz, 280, 219, 57, 36)), (528.0, (self.kp[0] + 7 * li[0], self.kp[1] + 7 * li[1], self.kp[2] + 2.0, 72, self.KE[4] + 6, 54, 37)), (529.75, (self.kp[0] + 4.5 * li[0], self.kp[1] + 4.5 * li[1], self.kp[2] + 1.5, 17, self.KE[4] + 3, 31, 38)), (531.25, self.KE)]   # (6. Runde: sie steht schon 0,3 s vor dem Ende still) ueber die Menge – und ohne Schnitt zu Kaiphas an die Treppenkante
         def stetig(keys, az=None):
             K = []
             for t_, v in keys:
@@ -594,7 +599,7 @@ class Szene:
                 for i in range(12): R.draw(self.m_hoer[i % 4][i % 3], M=innen.place(z[i, 0], z[i, 1], HOF + 0.03, math.atan2(self.Jc[1] - z[i, 1], self.Jc[0] - z[i, 0])))
             L3 = Wt.lupenbild(KG.lupencam(self.Jc, 284 - 12 * ramp(ta, 521.0, 526.9), 15.0, 11.5 - 1.0 * ramp(ta, 521.0, 526.9), 1.15, 34), tw, extra=extra3, menge=self.kreis, vk=0.8)
         # 6. Runde: Anteil "nah" – die Kamera ist an den Tischen; Kloetze schrumpfen, Figuren wachsen (ueber die Entfernung gefuehrt, nie geschaltet)
-        tm = self.F(150.0, 50.0, 1.0); an = KG.nah_anteil(cam, tm, 75.0, 150.0) if 466.0 < ta < 501.0 else 0.0; an = an * an * (3 - 2 * an); self.darsteller(ta, an); nahe = an > 0.0
+        tm = self.F(146.0, 50.0, 1.0); an = KG.nah_anteil(cam, tm, 75.0, 150.0) if 466.0 < ta < 501.0 else 0.0; an = an * an * (3 - 2 * an); self.darsteller(ta, an); nahe = an > 0.0
         hell = Wt.bild(cam, tw, sold=sold, menge=self.nahm if nahe else self.vorn, menge_a=an if nahe else aV, kaiphas=1.0 + 0.5 * ramp(ta, 527.0, 530.5))                # kein hartes Umschalten: die Figuren vor Kaiphas wachsen weich (menge_a)
         hell(1.0)
         # Marktvolk: bis 462,6 ganz (wie k05), dann ohne die Leute im Spielfeld der Szene; ab 528,6 ist der Markt nicht mehr im Bild (k07 zeichnet ihn nicht)
@@ -616,7 +621,7 @@ class Szene:
                     hell(1.0)
         hell(1.0)
         if ta >= 462.6: hell(1.0 + 0.25 * an); self.zeug(ta, hell, a=an); hell(1.0)   # eigene Tische, Kaefige, Tiere: erst in der Stadt-Totale (1 km entfernt) dazu – am Schnitt von k05 her aendert sich nichts
-        hell(1.0 + 0.3 * an); self.menge(ta, nah=(an, self.F(150.0, 62.0)[:2], 46.0, self.jesus(ta))); hell(1.0 + 0.4 * an); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))), a=an); hell(1.0)
+        hell(1.0 + 0.3 * an); self.menge(ta, nah=(an, self.F(135.0, 62.0)[:2], 48.0, self.jesus(ta))); hell(1.0 + 0.4 * an); self.figuren(ta, False, float(np.linalg.norm(cam.eye - np.array([*self.jesus(ta), HOF]))), a=an); hell(1.0)
         aS = ramp(float(np.linalg.norm(cam.eye - np.array(kp))), 45.0, 75.0)
         if aS > 0: R.line(self.l_rand, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.25, 0.24, 0.27), 2.2, 0.8 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)
         if aS > 0: R.line(self.l_soreg, (1.0, 0.0, 0.0) if os.environ.get("DBG") else (0.34, 0.32, 0.33), 2.0, 0.85 * aS, emis=1.0, depth=False if os.environ.get("DBG") else "vorn", vor=0.004)

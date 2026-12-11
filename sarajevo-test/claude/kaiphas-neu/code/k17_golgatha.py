@@ -373,12 +373,12 @@ class Szene:
 
 
     def kamera(self, ta):
-        G = self.G; z = self.zf; FIN = self.T.P(7.0, 9.0)
+        G = self.G; z = self.zf; FIN = self.T.P(9.0, 12.5)
         return KG.fahrt([(1275.6, K_16_17(G)), (1279.4, (GX, GY, z + 4, 64, 317, 28, 36)), (1283.4, (GX, GY, z + 5, 62, 288, 25, 36)), (1288.4, (GX, GY + 2, z + 5, 60, 226, 21, 36)),
                          (1294.6, (GX + 10, GY + 10, z + 4, 84, 208, 23, 36)), (1297.8, (GX + 22, GY + 16, z + 3, 92, 214, 25, 36)), (1301.8, (GX + 22, GY + 16, z + 3, 95, 216, 25, 36)),
                          (1307.4, (GX - 18, GY + 24, z + 2, 150, 152, 25, 36)), (1313.0, (GX - 22, GY + 28, z + 2, 158, 141, 26, 36)), (1323.4, (GX - 16, GY + 20, z + 2, 140, 136, 26, 36)),
-                         (1327.2, (GX + 2, GY + 10, z + 2.5, 82, 126, 16, 36)), (1329.8, (*FIN, z + 2.4, 56, 120, 8.5, 36)), (1333.8, (*FIN, z + 2.4, 52, 116, 8.0, 36)),      # 6. Runde: Finsternis aus der Naehe, flach – Leute vorn, Kreuze vor dem Himmel
-                         (1337.2, (GX, GY, z + 3, 100, 112, 17, 36)), (1345.2, K_17_18(G))], ta)
+                         (1327.2, (GX + 2, GY + 12, z + 2.5, 84, 142, 17, 36)), (1329.8, (*FIN, z + 2.4, 45, 158, 10.0, 36)), (1333.8, (*FIN, z + 2.4, 42, 164, 9.5, 36)),      # 6. Runde: Finsternis aus der Naehe, flach – Leute vorn, Kreuze vor dem Himmel
+                         (1338.4, (GX, GY, z + 3, 100, 116, 17, 36)), (1345.2, K_17_18(G))], ta)
 
     def sonne(self, ta):
         T_ = [k[0] for k in SONNE]; return float(np.interp(ta, T_, [k[1] for k in SONNE])), float(np.interp(ta, T_, [k[2] for k in SONNE]))

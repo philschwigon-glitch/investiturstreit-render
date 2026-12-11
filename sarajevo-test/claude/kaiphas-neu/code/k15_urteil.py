@@ -198,20 +198,20 @@ def _rumpf_p(j, ps, z, off=0.0, schulter=0.0):
 def _riss(j):
     """6. Runde: das Gewand ist an der RECHTEN Schulter eingerissen – Schulter und ein Stueck Ruecken liegen frei (Haut mit dunklen Striemen),
     der Rand ist ausgefranst, zwei Fetzen haengen herab. Stilisiert, ohne Wunden im Einzelnen."""
-    hs = innen.SKIN; rg = np.random.default_rng(21); k = 15; m = 7; A = np.linspace(-math.pi + 0.30, -0.55, k); P = np.zeros((m, k, 3)); unten = []
+    hs = innen.SKIN; rg = np.random.default_rng(21); k = 15; m = 7; A = np.linspace(-2.45, -0.70, k); P = np.zeros((m, k, 3)); unten = []
     for i, ps in enumerate(A):
-        zu = float(np.clip(0.345 + 0.022 * math.sin(6.5 * ps) + 0.012 * rg.uniform(-1, 1) - 0.11 * (abs(ps) > 1.9), 0.21, 0.40))                  # hinten tiefer gerissen
-        for q, v in enumerate(np.linspace(0, 1, m)): P[q, i] = _rumpf_p(j, ps, zu + (0.598 - zu) * v, 0.060 - 0.016 * v, 0.088)
+        zu = float(np.clip(0.405 + 0.020 * math.sin(6.5 * ps) + 0.010 * rg.uniform(-1, 1) - 0.07 * ramp(-ps, 1.7, 2.3), 0.30, 0.44))                # hinten tiefer gerissen
+        for q, v in enumerate(np.linspace(0, 1, m)): P[q, i] = _rumpf_p(j, ps, zu + (0.598 - zu) * v, 0.046 - 0.010 * v, 0.088)
         unten.append(P[0, i])
     innen.gitter(j, P, tuple(c * 0.97 for c in hs), wrap=False)
     kl = (0.84, 0.79, 0.68)
     for a_, b_ in zip(unten, unten[1:]): innen.limb(j, a_, b_, 0.013, 0.013, tuple(c * 0.62 for c in kl), 5)                    # ausgefranster, dunkler Rand
-    for i in (2, 9, 12):                                                                                                       # Fetzen
-        p = np.asarray(unten[i]); innen.limb(j, p, p + (j.T[:3, :3] @ np.array([0.0, -0.012, -0.13 - 0.05 * (i % 2)])), 0.024, 0.006, tuple(c * 0.80 for c in kl), 5)
+    for i in (3, 11):                                                                                                          # Fetzen
+        p = np.asarray(unten[i]); innen.limb(j, p, p + (j.T[:3, :3] @ np.array([0.0, -0.008, -0.08 - 0.03 * (i % 2)])), 0.020, 0.006, tuple(c * 0.72 for c in kl), 5)
     for n in range(6):                                                                                                         # Striemen auf der freien Haut
-        a0 = rg.uniform(-2.75, -1.5); a1 = a0 + rg.uniform(0.5, 0.9); z0 = rg.uniform(0.40, 0.56); z1 = z0 - rg.uniform(0.05, 0.14)
-        pts = [_rumpf_p(j, a0 + (a1 - a0) * u, max(z0 + (z1 - z0) * u, 0.36 if (a0 + (a1 - a0) * u) > -1.9 else 0.27), 0.062 - 0.016 * float(np.clip((z0 + (z1 - z0) * u - 0.3) / 0.3, 0, 1)), 0.088) for u in np.linspace(0, 1, 6)]
-        for a_, b_ in zip(pts, pts[1:]): innen.limb(j, a_, b_, 0.011, 0.011, tuple(c * rg.uniform(0.9, 1.1) for c in BLUT), 5)
+        a0 = rg.uniform(-2.35, -1.6); a1 = a0 + rg.uniform(0.4, 0.7); z0 = rg.uniform(0.47, 0.56); z1 = z0 - rg.uniform(0.03, 0.09)
+        pts = [_rumpf_p(j, a0 + (a1 - a0) * u, max(z0 + (z1 - z0) * u, 0.43), 0.047 - 0.010 * float(np.clip((z0 + (z1 - z0) * u - 0.3) / 0.3, 0, 1)), 0.088) for u in np.linspace(0, 1, 6)]
+        for a_, b_ in zip(pts, pts[1:]): innen.limb(j, a_, b_, 0.011, 0.011, tuple(c * rg.uniform(0.7, 0.85) for c in BLUT), 5)
 
 def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, flecken=False, riss=False, **kw):
     """Der Gefangene im eigenen Gewand: Haende vorn gebunden (wie k11/k13). mantel: "blau" (eigener), "purpur", None. kranz: Dornenkranz.
@@ -228,10 +228,10 @@ def jesus(walk=None, mantel="blau", kranz=False, gebunden=True, saeule=False, fl
     if flecken:
         rg = np.random.default_rng(8); s = 1.74 / 1.75; gr = 1.0; F = [(0.06, 0.45, 0.095, 0.020, 0.5), (-0.07, 0.42, 0.085, 0.018, -0.6), (0.01, 0.33, 0.105, 0.022, 0.45), (-0.05, 0.24, 0.080, 0.018, -0.5), (0.09, 0.27, 0.070, 0.017, 0.7), (-0.11, 0.33, 0.060, 0.016, -0.4), (0.03, 0.17, 0.075, 0.016, 0.3)]
         if flecken == 2:                                                                                                        # 6. Runde: deutlich – groesser, dazu Schultern, Seiten und tiefer am Ruecken
-            gr = 1.55; F += [(0.15, 0.50, 0.075, 0.022, 0.2), (0.22, 0.40, 0.070, 0.020, 0.9), (0.26, 0.28, 0.060, 0.018, 0.8), (0.12, 0.10, 0.085, 0.018, -0.4), (-0.06, 0.06, 0.080, 0.018, 0.5), (0.30, 0.47, 0.055, 0.020, 0.4), (-0.20, 0.20, 0.065, 0.017, -0.8), (0.02, -0.04, 0.070, 0.016, 0.3)]
+            gr = 1.55; F += [(0.14, 0.50, 0.075, 0.022, 0.2), (0.16, 0.38, 0.070, 0.020, 0.9), (0.12, 0.10, 0.085, 0.018, -0.4), (-0.06, 0.06, 0.080, 0.018, 0.5), (-0.14, 0.20, 0.065, 0.017, -0.8), (0.02, -0.04, 0.070, 0.016, 0.3)]
         for (y, z, a, b, dr) in F:
-            r = float(max(KG._rumpf_r(z), 0.19)) + 0.043 + 0.03 * (0.45 - z); ps = math.pi - y / r                                # schraege dunkle Streifen, die durch den Stoff schlagen
-            innen.add(j, Geo().sphere((0, 0, 0), 1.0, tuple(c * rg.uniform(0.75, 0.95) for c in BLUT), 0.0, 12, 8), j.T @ innen.tr(0.70 * r * math.cos(ps) * s, r * math.sin(ps) * s, z * s) @ innen.rz(ps) @ innen.rx(dr) @ innen.sc(0.016, a * (1 + 0.25 * (gr > 1)), b * gr))
+            r = float(max(KG._rumpf_r(z), 0.19)) + 0.043 + 0.03 * (0.45 - z) - 0.014 * (gr > 1); ps = math.pi - y / r                # schraege dunkle Streifen, die durch den Stoff schlagen
+            innen.add(j, Geo().sphere((0, 0, 0), 1.0, tuple(c * rg.uniform(0.75, 0.95) * (0.78 if gr > 1 else 1.0) for c in BLUT), 0.0, 12, 8), j.T @ innen.tr(0.70 * r * math.cos(ps) * s, r * math.sin(ps) * s, z * s) @ innen.rz(ps) @ innen.rx(dr) @ innen.sc(0.016 if gr == 1 else 0.011, a * (1 + 0.25 * (gr > 1)), b * gr))
     if riss: _riss(j)
     return j
 
