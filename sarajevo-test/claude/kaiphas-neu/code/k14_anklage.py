@@ -225,8 +225,8 @@ class Szene:
 
     # -------------------------------------------------------------------------------------------- Posen (weich, in Stufen zwischengespeichert)
     def _pose_mesh(self, cache, fn, a, b, u):
-        u = round(float(np.clip(u, 0, 1)) * 16) / 16.0;      # 6. Runde: 16 statt 5 Zwischenstufen (kein Ruckeln beim Setzen/Aufstehen)
-         key = (a, b, u) if 0 < u < 1 else ((a,) if u <= 0 else (b,))
+        u = round(float(np.clip(u, 0, 1)) * 16) / 16.0      # 6. Runde: 16 statt 5 Zwischenstufen (kein Ruckeln beim Setzen/Aufstehen)
+        key = (a, b, u) if 0 < u < 1 else ((a,) if u <= 0 else (b,))
         if key not in cache: cache[key] = self.R.mesh(fn(POSE[a] if u <= 0 else POSE[b] if u >= 1 else _mix(POSE[a], POSE[b], ease(u))))
         return cache[key]
 

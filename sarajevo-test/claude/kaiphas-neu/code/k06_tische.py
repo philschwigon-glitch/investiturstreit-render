@@ -102,7 +102,7 @@ class Szene:
             if voll: innen.add(g, KG.taube(col=(0.93, 0.93, 0.91)), innen.tr(-0.05, 0.0, -0.17))
             return g
         self.m_kaefig = R.mesh(kaefig_geo(True)); self.m_kaefig0 = R.mesh(kaefig_geo(False))
-        g = Geo(); g.box((-0.5, -0.5, 0.0), (0.5, 0.5, 1.0), (0.50, 0.40, 0.26)); self.m_stab = R.mesh(g)
+        g = Geo(); g.box((-0.5, -0.5, 0.0), (0.5, 0.5, 1.0), (0.66, 0.55, 0.36)); self.m_stab = R.mesh(g)
         self.kaefig = [(147.3, 0), (147.3, 1), (146.45, 0), (146.45, 1), (145.6, 0), (144.75, 0)]                # der letzte wird gerettet: Haendler 4 packt ihn und laeuft damit davon
         r = np.random.default_rng(6)
         self.kf = [(483.9 + 0.2 * i + 0.1 * r.random(), 0.95 + 0.5 * lv + 0.3 * r.random(), r.uniform(-0.25, 0.25)) for i, (x, lv) in enumerate(self.kaefig)]
@@ -150,7 +150,7 @@ class Szene:
         self.kd = [((155.6, 49.85), (474.5, (155.1, 51.6)), (478.1, [(155.1, 51.6), (154.6, 52.6), (154.6, 60.6), (153.4, 62.0)], 2.6)),
                    ((152.4, 49.85), None, (478.9, gasse(152.4, 50.5, (146.2, 62.3), -0.45), 3.4)), ((154.0, 49.85), None, (479.5, gasse(154.0, 50.5, (148.6, 61.9), 0.45), 3.4)),
                    ((150.4, 51.5), None, (478.5, gasse(150.4, 51.5, (145.2, 63.7), -0.15), 3.0)), ((149.5, 52.3), None, (479.2, gasse(149.5, 52.3, (147.6, 63.6), 0.2), 3.0)),
-                   ((145.6, 49.9), (481.3, (145.3, 50.8)), (482.5, gasse(145.3, 50.8, (150.7, 62.1), -0.3), 3.4)), ((147.7, 49.9), (481.2, (147.6, 50.9)), (482.9, gasse(147.6, 50.9, (152.2, 63.3), -0.05), 3.4)),
+                   ((145.6, 49.9), (481.3, (145.3, 50.8)), (482.0, gasse(145.3, 50.8, (150.7, 62.1), -0.3), 3.4)), ((147.7, 49.9), (481.2, (147.6, 50.9)), (482.1, gasse(147.6, 50.9, (152.2, 63.3), -0.05), 3.4)),
                    ((141.9, 49.85), (483.9, (142.4, 50.6)), (484.5, gasse(142.4, 50.6, (143.6, 63.1), 0.4), 3.2)), ((140.6, 49.85), (484.0, (140.7, 50.6)), (484.9, gasse(140.7, 50.6, (139.8, 62.2), -0.4), 3.2)),
                    ((138.6, 49.85), (484.1, (138.7, 50.6)), (485.3, gasse(138.7, 50.6, (137.4, 63.2), 0.0), 3.2))]
         # Haendler: hinter ihren Tischen (Suedseite). (Platz, Schreck, Flucht, Haltung am Ende)
@@ -463,7 +463,7 @@ class Szene:
         j = P[0]; Z = HOF + 0.03; nk = len(self.kd); S_ = None if a > 0.995 else innen.sc(1, 1, a)
         for n in range(len(P)):
             h = self.haltung(n, ta); zu = math.atan2(j[1] - P[n, 1], j[0] - P[n, 0]); wg = float(np.clip((V[n] - 0.15) / 0.5, 0, 1)); wg = wg * wg * (3 - 2 * wg); wy = wg; kw = {}
-            if n == 0: typ = 0; yaw0 = self.richtung(ta); sch = 1.4; kw = dict(zorn=0.9 * ramp(ta, 471.6, 474.2) * (1 - 0.8 * ease(ramp(ta, 494.5, 498.6))))
+            if n == 0: typ = 0; yaw0 = self.richtung(ta); sch = 1.4; kw = dict(zorn=0.6 * ramp(ta, 471.6, 474.2) * (1 - 0.8 * ease(ramp(ta, 494.5, 498.6))))
             else:
                 typ = 1 + (n * 3 + 1) % 4; sch = 1.9; yaw0 = zu
                 if 13 <= n < 13 + nk:
@@ -496,7 +496,7 @@ class Szene:
                 M, h = self._strick; hv = (self.haltung(0, ta)[3:6] - self.haltung(0, ta - 0.16)[3:6]) / 0.16
                 for k in range(3):
                     d = np.array([-0.30 * hv[0] + 0.10, -0.30 * hv[1] + 0.05 * (k - 1), -0.30 * hv[2] - 1.0]); d /= np.linalg.norm(d); e1 = np.cross(d, (0.0, 1.0, 0.03)); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1)
-                    B = np.eye(4); B[:3, 0] = e1 * 0.014; B[:3, 1] = e2 * 0.014; B[:3, 2] = d * (0.58 + 0.05 * k) * f; B[:3, 3] = h + (0.0, 0.012 * (k - 1), -0.03); R.draw(self.m_stab, M=M @ B)
+                    B = np.eye(4); B[:3, 0] = e1 * 0.022; B[:3, 1] = e2 * 0.022; B[:3, 2] = d * (0.72 + 0.06 * k) * f; B[:3, 3] = h + (0.0, 0.012 * (k - 1), -0.03); R.draw(self.m_stab, M=M @ B)
         b = (1.0 - a) * ramp(ta, 464.6, 465.4)
         if b <= 0.01: return
         Pz = np.concatenate([P, np.full((len(P), 1), Z)], 1); gr = np.concatenate([[1.3], np.full(12, 1.12)]) * b
