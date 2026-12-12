@@ -208,3 +208,8 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - **10:58:** `s06` blendet am Schluss neue Route, vordere Wagen und Linienbeschriftungen aus; `s07` zeichnet Nr. 5 und den
   Wagen in den ersten 30 s genau wie am Ende von `s06` (`P_END`).
 - Der Nutzer wollte danach direkt die 4K-Fassung, ohne weitere 1080p-Prüfung.
+- **Rendern künftig über Vast.ai** (Wunsch des Nutzers, 12.12.2026): Ablauf in `../LEITFADEN-neues-video.md` Abschnitt 5 und 8,
+  Skripte in `../ballonflucht-1979/werkzeug/vast-*.sh` (für Sarajevo anpassen: CPU-Renderer, `SCALE=2`, `s07` mit `WORKERS=0`).
+  Braucht eine Umgebung, die `console.vast.ai` freigibt, und den Vast-Schlüssel als Network secret. Am 12.12. wurde 4K noch
+  einmal hier gerendert: Der Container wird neu gestartet, sobald kein überwachter Auftrag mehr läuft (Rendern nur als
+  Hintergrundauftrag der Sitzung starten, nicht mit `setsid`), und zwei 4K-Szenen gleichzeitig sprengen den Speicher.
