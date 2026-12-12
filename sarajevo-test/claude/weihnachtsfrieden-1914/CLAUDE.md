@@ -23,3 +23,12 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
   zeigen solche Fehler nicht.
 - `code/graben.py` = Stellung bei Tag (26.12.), eigener Nahbereich; `Graben.licht/schatten/bild`, `wenzl`, `p_deutsch`, `p_brit`. `ort.py`: Markisen, Läden, Turmuhr.
 - Vast: jeder Lauf braucht einen NEUEN `ZIEL`-Branch (zuletzt `vast-weihnacht-5`); Maschinenliste über `/api/v1/instances/`.
+
+## Stand 12.12. (vierte Fassung: 0–3:01, nach Rückmeldung zu Kamera/Sonne bei 24 s, Stadt bei 44 s, deutschem Brieftext)
+- `front.py`: Brief mit lesbarem deutschem Text (`BRIEF`, Pixel-Laufstrecken in Schreibfolge, `count`), Anfangskamera aus Schreibersicht.
+- `graben.py`: tiefe Sonne mit weichem Hof (viele dünne Schalen, Abstand 0,8·far), Kamera `k_e` = ein ruhiger Bogen 252°→190°.
+- `ort.py`: übrige Stadt an Gassen (`gasse()`), Häuser mit Seitenfenstern und Kaminen.
+- `code/heimat.py` (Bahnhof, Schulhof München, Lechfeld) + `code/w02_aufbruch.py` (76,2–181,6 s; `ta = t + A0`). Menschenmengen als Exemplar-Netze
+  (`R.instances`, Farbe je Mann = Hervorhebung), Marsch = 32 vorgebaute Schrittphasen. Schrift auf Flächen: `heimat.schrift` (Richtung u so wählen, dass u×v zum Betrachter zeigt).
+- Vast: `SZENEN":"w01_brief:76.2 w02_aufbruch:105.4"`, zuletzt `ZIEL` = `vast-weihnacht-7`. Skript liegt als `quellen/transkript.srt`.
+- Offen: Wortzeiten ab 76 s aus dem Ton messen; Brief-Wortlaut am Original prüfen; Übergang w01→w02 (Pfeile der Bündniskarte enden hart).

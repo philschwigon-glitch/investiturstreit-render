@@ -29,3 +29,23 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
   Frost und dünner Schnee nach den Berichten vom Weihnachtsfrieden; Sonne tief im Südwesten (Nachmittag) ist eine Lichtentscheidung.
   Der Graben der Nachtszene (aufgeschnittener Unterstand, `front.py`) ist gerade – die beiden Modelle stimmen im Verlauf nicht überein.
 - Schwandorf: Markisen, Fensterläden, Blumenkästen, Ladenschilder, Turmuhr und Gesimse am Kirchturm sind Ausschmückung (nicht belegt).
+
+## Nachtrag 12.12. (vierte Fassung: Minute 1 überarbeitet, neu 1:16–3:01)
+- **Brieftext im Bild** („Liebe Eltern! Es klingt kaum glaubhaft, was ich euch jetzt berichte, ist aber pure Wahrheit. Kaum fing es an Tag zu werden,
+  erschienen schon die Engländer und winkten uns zu …“): aus dem Gedächtnis nach dem veröffentlichten Brief wiedergegeben, passend zur englischen
+  Erzählung – VOR VERÖFFENTLICHUNG AM ORIGINAL PRÜFEN (Wortlaut, Anrede, Schreibung). Schrift ist eine Druck-Kursive, keine Kurrent.
+- Schwandorf: die übrige Stadt steht jetzt an Gassen längs und quer zum Markt – Verlauf der Gassen ERFUNDEN (kein Stadtplan verfügbar).
+- Karte „≈ 790 km“: Luftlinie Schwandorf–Dover (nächster Punkt Englands), gerundet.
+- Bahnhof (`code/heimat.py`): Empfangsgebäude, Vordach, Zug (Schlepptenderlok, Abteilwagen), Menge – SCHEMATISCH, nicht der echte Bahnhof Schwandorf.
+  Dass Wenzl im August vom Bahnhof Schwandorf abfährt, ist ein BILD für den Sprechertext (wann er eintrat, ist unbekannt – sagt der Sprecher selbst).
+  Kreideschrift „Weihnachten sind wir zu Haus!“ am Wagen: ERFUNDEN, dem Satz des Sprechers nachgebildet (Kreidesprüche an den Wagen sind 1914 belegt,
+  dieser Wortlaut nicht).
+- „Draft age: 20 · German army, 1914“ und „18 · most likely a volunteer“: nach dem Sprechertext („as a rule volunteered“).
+- Gliederung des Regiments: 3 Bataillone zu je 4 Kompanien (übliche Gliederung eines Infanterie-Regiments 1914); Wenzl in der 2. Kompanie laut Sprecher.
+- Schulhof München: Bau, Hof, Aufstellung in 12 Blöcken zu 250 Mann, Podest, Fahnen – SCHEMATISCH. Welche Schule, ist nicht dargestellt.
+  Die Männer tragen schon Feldgrau und Mütze (vereinfachend). Welche Männer bei „1 in 3“, „craftsmen“, „7 in 10“ aufleuchten, ist ausgelost;
+  der Anteil der Handwerker (hier etwa ein Viertel) ist NICHT belegt – der Sprecher sagt nur „a lot of them“.
+- König Ludwig III. (69 Jahre, weißer Bart, hellblauer Rock), Verabschiedung im selben Hof: Ort und Ablauf angenommen.
+- Lechfeld: flache Heide, Feldweg, Barackenlager, Marschkolonne (4 Mann breit, Tornister), Uhr 6:30–17:00, Nachtmarsch – Bild für den Sprechertext.
+  Gewehrausgabe aus Kisten, Unterricht vor einer Tafel „Der Feind“, leerer Schießstand, Feldaltar mit Geistlichem: Bilder für den Sprechertext, Einzelheiten erfunden.
+- Zeiten 76–182 s: nach den Zeiten des Skripts (nicht aus dem Ton nachgemessen; im ersten Teil stimmten sie auf ±0,3 s).
