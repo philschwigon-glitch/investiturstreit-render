@@ -33,7 +33,7 @@ class Szene:
     name = "w01_brief"; A0 = 0.0; DUR = 76.2; out = "w01_brief.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.K = K(); self._k = {}; self._sonne = False; W = F.W
-        bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0)                # nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung; self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)
+        bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)   # c_weit nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
         self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)),
                     (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]   # ruhig hinaus: Schwenk < ~16 Grad/s
