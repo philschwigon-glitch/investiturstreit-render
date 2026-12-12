@@ -34,16 +34,29 @@ def _rausch(x, y, zelle, seed=0):
     return (hsh(ix, iy) * (1 - fx) + hsh(ix + 1, iy) * fx) * (1 - fy) + (hsh(ix, iy + 1) * (1 - fx) + hsh(ix + 1, iy + 1) * fx) * fy
 
 MESSING = (0.74, 0.58, 0.24); PASPEL = (0.66, 0.13, 0.11)
-def augen(g):
-    """Zwei dunkle Punkte als Augen (Gesicht nur angedeutet)."""
-    hr = g.hr; e = Geo()
-    for sd in (1, -1): e.sphere((hr * 0.87, sd * hr * 0.36, hr * 0.10), hr * 0.085, (0.10, 0.08, 0.07), 0.0, 8, 6)
+WENZL_HAAR = (0.70, 0.54, 0.28)                                    # Josef Wenzl: strohblond, rote Wangen, Sommersprossen-Nase – in jeder Szene gleich
+_gesicht = [0]
+def augen(g, wenzl=False, art=None):
+    """Gesicht: Augen mit Brauen, Nase, Mund (Holzfiguren-Stil). art = Zahl -> Spielart (Vorgabe: reihum, damit nicht alle gleich aussehen); wenzl = sein Gesicht."""
+    hr = g.hr; e = Geo(); _gesicht[0] += 1; a = (_gesicht[0] if art is None else art) * 2.399; v = lambda k: math.sin(a * (k + 1.3))        # -1..1, je Merkmal anders
+    haut = np.array(I.SKIN, float); dk = (0.10, 0.08, 0.07); ab = 0.36 + 0.03 * v(1); gr = 0.085 * (1.18 if wenzl else 1.0 + 0.10 * v(2)); br = (0.36, 0.25, 0.14) if wenzl else tuple(np.array((0.16, 0.12, 0.09)) * (1.0 + 0.5 * max(0.0, v(6))))
+    for sd in (1, -1):
+        e.sphere((hr * 0.87, sd * hr * ab, hr * 0.10), hr * gr, dk, 0.0, 8, 6)
+        if wenzl: e.sphere((hr * 0.945, sd * hr * ab - hr * 0.02, hr * 0.13), hr * 0.028, (0.95, 0.95, 0.95), 0.2, 6, 4)
+        k = 0.10 * v(3) + (0.10 if wenzl else 0.0); y0, y1 = sd * hr * (ab - 0.15), sd * hr * (ab + 0.15); I.limb(e, (hr * 0.90, y0, hr * (0.27 + k * 0.5)), (hr * 0.83, y1, hr * (0.27 - k * 0.5)), hr * 0.028, hr * 0.022, br, 6)
+        if wenzl: e.sphere((hr * 0.80, sd * hr * 0.52, hr * -0.20), hr * 0.17, tuple(haut * (1.0, 0.80, 0.78)), 0.0, 8, 6)                  # Wangen
+    nl = 0.13 + (0.0 if wenzl else 0.04 * v(4)); e.sphere((hr * (0.97 + nl * 0.3), 0, hr * -0.12), hr * nl, tuple(haut * (0.93, 0.86, 0.84)), 0.0, 8, 6)
+    mw = 0.20 + (0.03 if wenzl else 0.05 * v(5)); I.limb(e, (hr * 0.865, -hr * mw, hr * -0.44), (hr * 0.865, hr * mw, hr * -0.44), hr * 0.03, hr * 0.03, (0.48, 0.24, 0.20), 6)
+    if not wenzl and v(7) > 0.45:                                                                                                         # Schnurrbart (etwa jeder Vierte)
+        for sd in (1, -1): I.limb(e, (hr * 0.93, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.30, hr * -0.36), hr * 0.06, hr * 0.03, br, 6)
     I.add(g, e, g.Hd); return g
-def soldat(deutsch=True, muetze=True, **kw):
+
+def soldat(deutsch=True, muetze=True, wenzl=False, **kw):
     """Soldat im Holzspielzeug-Stil. Deutsche: feldgrauer Rock mit Messingknoepfen, roter Kragenvorstoss, Schulterklappen und die
     schirmlose Feldmuetze (Besatzstreifen im Feld grau ueberzogen, roter Vorstoss am Deckel, zwei Kokarden) – keine Helme."""
     col = FELDGRAU if deutsch else KHAKI; kw.setdefault("coat", col); kw.setdefault("legs", tuple(c * 0.86 for c in col)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz")
-    g = augen(I.figur(**kw)); s = g.s; hr = g.hr; d = Geo()
+    if wenzl: kw["hair"] = WENZL_HAAR
+    g = augen(I.figur(**kw), wenzl); s = g.s; hr = g.hr; d = Geo()
     if deutsch:
         for z in (0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53):
             r = float(np.interp(z, [0.10, 0.28, 0.44, 0.53], [0.187, 0.20, 0.225, 0.215])) * s; d.sphere((0.66 * r + 0.003 * s, 0, z * s), 0.0125 * s, MESSING, 0.15, 8, 6)
@@ -272,7 +285,7 @@ class Front:
             if vbo is not None: vbo.release()
         sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
         tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.062, -0.052, 0.055 + 0.012 * hb)
-        f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), hair=(0.30, 0.22, 0.13), legs_fwd=0.36)
+        f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), wenzl=True, legs_fwd=0.36)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
 

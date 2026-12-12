@@ -7,7 +7,7 @@ uniform mat4 vp;uniform vec3 eye,sun,ambient,source,flame,haze;
 uniform float fog;
 in vec3 p,n,c;in float e;
 in vec4 pos,pose,act,kind;
-out vec3 light,relative;
+out vec3 light,relative,wp,normal;out vec4 shadowCoord;uniform mat4 lv;flat out float model;
 mat2 rot(float a){float u=cos(a),v=sin(a);return mat2(u,v,-v,u);}
 void main(){
  vec3 q=p,nn=normalize(n); float a=pose.x;
@@ -20,10 +20,17 @@ void main(){
  if(id==3.||id==4.){
  float side=id==3.?-1.:1.;
  float r=id==3.?act.y:act.z;
+ bool clap=r>3.;
+ float closing=clap?r-4.:0.;
+ if(clap)r=.94;
  mat2 v=rot(-.35*side*pose.y-r);
  vec2 center=vec2(0,1.31);
  if(q.z<1.07){
  mat2 u=rot(-.16-.37*abs(r));q.yz=vec2(0,1.07)+u*(q.yz-vec2(0,1.07));nn.yz=u*nn.yz;
+ }
+ if(clap){
+  float k=clamp((1.31-q.z)*1.84,0.,1.);
+  q.x-=side*.18*closing*k*k;
  }
  q.yz=center+v*(q.yz-center);nn.yz=v*nn.yz;
  }
@@ -52,21 +59,17 @@ void main(){
  vec3 tint=c*kind.xyz;
  vec3 col=tint*(ambient*(.87+.20*nn.z)+vec3(1.,.839,.66)*sunlit*ambient.r*1.04+flame*(.19+max(0.,dot(normalize(toL),nn)))/(1.+.38*l));
  col+=ambient*rim*.111+e*tint;
- light=col;relative=V*dist;
+ wp=q;normal=nn;shadowCoord=lv*vec4(q,1.);model=kind.w;light=col;relative=V*dist;
  gl_Position=vp*vec4(q,1.);
 }"""
-FS="""#version 330
-in vec3 light,relative;uniform float fog;uniform vec3 haze;out vec4 outColor;
-void main(){
- vec2 uv=gl_FragCoord.xy/vec2(1280.,720.)-.5;
- outColor=vec4((mix(light,haze,1.-exp(-length(relative)*fog))+.014)*(1.08-.42*dot(uv,uv)),1.);
-}"""
+import licht
+FS=licht.FS
 PALETTES={
  'day':((.68,.73,.77),(.82,.83,.76),.018,(0,0,0)),
  'eve':((.65,.56,.52),(.97,.72,.48),.032,(.73,.42,.18)),
  'mist':((.5,.57,.60),(.74,.736,.68),.066,(0,0,0)),
  'rain':((.42,.51,.58),(.46,.555,.595),.043,(.16,.11,.08)),
- 'night':((.30,.39,.56),(.063,.116,.21),.036,(1.60,.91,.39)),
+ 'night':((.34,.45,.66),(.066,.145,.265),.024,(1.60,.91,.39)),
  'room':((.39,.38,.43),(.12,.12,.17),.025,(1.96,1.26,.55)),
  'dawn':((.47,.53,.64),(.87,.64,.50),.034,(.81,.39,.17)),
  'snow':((.56,.64,.73),(.77,.823,.88),.035,(.65,.42,.22)),
@@ -76,13 +79,15 @@ class Studio:
   s.ctx=g=gl.create_standalone_context(backend='egl');s.p=g.program(vertex_shader=VS,fragment_shader=FS)
   s.fb=g.simple_framebuffer((W,H),components=4,samples=int(os.getenv('SAMPLES','4')));s.out=g.simple_framebuffer((W,H),components=4)
   g.enable(gl.DEPTH_TEST);s.pool={};s.groups=defaultdict(list);s.rng=np.random.default_rng(772)
-  s.particles=s.rng.random((620,3))
+  licht.init(s)
+  s.particles=s.rng.random((990,3))
  def store(s,key,data,bone=0):
   if key in s.pool:return
   g=s.ctx;d=data.data() if hasattr(data,'g') else data
   d,index=np.unique(d,axis=0,return_inverse=True);indices=g.buffer(index.astype("i4").tobytes())
   v=g.buffer(np.ascontiguousarray(d,'f'));b=g.buffer(reserve=64*4096)
   vao=g.vertex_array(s.p,[(v,'3f 3f 3f 1f','p','n','c','e'),(b,'4f 4f 4f 4f/i','pos','pose','act','kind')],indices)
+  s.svao[key]=g.vertex_array(s.shadow,[(v,"3f 28x","p"),(b,"4f 4f 4f 4f/i","pos","pose","act","kind")],indices)
   s.pool[key]=vao,b,bone,v
  def put(s,key,pos=(0,0,0),yaw=0,sc=1,tone=(1,1,1),pose=(0,0,0),act=(0,0,0,0)):
   s.groups[key].append((*pos,sc,yaw,*pose,*act,*tone,s.pool[key][2]))
@@ -96,14 +101,13 @@ class Studio:
   phase=seed*4.399+s.t*1.65
   sc=sc*(1+.037*sin(seed*1.75));f=0 if step==None else sin(step);b=0 if step==None else cos(step)
   pose=(f,b,look+.074*sin(phase*.63));act=(pitch-.027+.023*sin(phase),left+.02*cos(phase),right+.021*sin(phase+.33),lean+.012*sin(phase*.91))
-  shade=tint*(.94+.08*cos(seed*2.15));ton=(shade,shade,shade)
+  shade=tint*(.94+.08*cos(seed*2.15));ton=(shade*(1+.045*sin(seed*3)),shade,shade*(1+.075*cos(seed*2)))
   keys=rig(s,typ,lod)
   if shadow:
    x,y,z=pos;s.put('shade',(x+.052,y+.069,z+.008),yaw,sc)
   for key in keys:s.put(key,pos,yaw,sc,ton,pose,act)
  def finish(s,weather=''):
-  for key,rows in s.groups.items():
-   vao,b,_,_=s.pool[key];b.write(np.asarray(rows,'f').tobytes());vao.render(instances=len(rows))
+  licht.render(s)
   s.ctx.copy_framebuffer(s.out,s.fb)
   im=np.frombuffer(s.out.read(components=3,alignment=1),np.uint8).reshape(H,W,3)[::-1].copy()
   if weather:
@@ -119,7 +123,7 @@ class Studio:
 def makeRig(typ,low):
  uk=typ in ['uk','brit'];suit=typ in ('civ','old','boy','cleric','woman')
  coat={'de':'747d75','sax':'687870','uk':'8b7750','brit':'937648','boy':'a86b40','old':'56433e','civ':'446076','woman':'725359','cleric':'252733','off':'52605b','spike':'59675f','winter':'64727a'}.get(typ,COAT)
- boot='30272a';belt='493226';trim='9e4236' if not uk and not suit else '584436';N=6 if low else 14
+ boot='30272a';belt='493226';trim='9e4236' if not uk and not suit else '584436';N=7 if low else 20
  skin='e6ad7a' if typ not in ['uk','old','off'] else 'd5966c'
  k=Kit();k.lathe((0,0,0),[(.221,.66),(.185,1.01),(.229,1.29),(.196,1.39),(.116,1.44)],coat,n=N)
  if typ in ['woman','cleric']:k.lathe((0,0,0),[(.318,.086),(.24,.70),(.185,1.05)],coat,n=N)
@@ -138,12 +142,23 @@ def makeRig(typ,low):
    if typ=='winter':
     k.box((0,.236,1.156),(.306,.14,.245),'75624f')
     k.rod((-.18,.235,1.29),(.18,.235,1.29),.061,'998565')
+  if not suit:
+   for a in [-1,1]:
+    k.box((a*.118,-.184,1.038),(.108,.083,.05),'382922')
+    k.ball((a*.118,-.229,1.034),.009,GOLD,n=5)
+    k.rod((a*.16,-.145,1.34),(a*.115,-.178,1.1),.018,'583a2b',n=6)
+    k.ball((a*.164,-.032,1.404),.015,GOLD,n=6)
+   k.lathe((0,0,.68),[(.221,0),(.221,.014)],rgb(coat)*.7,n=N)
   for i in range(5):k.ball((0,-.211-i*.006,1.115+i*.062),.014,'e2ad59',n=6)
  yield 1,k
  k=Kit();k.lathe((0,0,1.45),[(.053,0),(.135,.047),(.169,.147),(.164,.251),(.129,.31),(.056,.341)],skin,n=N)
  k.lathe((0,.034,1.636),[(.153,.014),(.166,.092),(.107,.162)],'50372d',n=N)
+ if low:
+  for a in [-1,1]:k.box((a*.061,-.153,1.60),(.03,.033,.036),INK)
+  for z in [1.71,1.77]:k.box((0,-.18,z),(.033,.02,.026),GOLD)
  if not low:
   for a in [-1,1]:
+   k.ball((a*.064-.004,-.169,1.612),.0045,"fff1cc",.28,n=5)
    k.ball((a*.064,-.156,1.605),(.017,.013,.019),INK,n=7);k.ball((a*.158,0,1.59),(.026,.034,.04),skin,n=6)
    k.rod((a*.043,-.156,1.643),(a*.081,-.145,1.647),.005,'6c4530',n=5)
   if typ in ('off','old','brit'):
@@ -156,6 +171,7 @@ def makeRig(typ,low):
   if uk or typ in ('off','spike'):k.box((0,-.168,1.69),(.234,.124,.022),'453633')
   if not low:
    k.ball((0,-.18,1.711),.019,'f5d399',n=7);k.ball((0,-.196,1.711),.009,'473c35',n=6)
+   if not uk and typ!="spike":k.lathe((0,0,1.805),[(.193,0),(.192,.009)],trim,n=24)
    if not uk:k.ball((0,-.193,1.775),.015,'b83627',n=6)
  elif typ!='cleric':
   k.lathe((0,0,1.673),[(.234,0),(.234,.019),(.174,.029),(.151,.153)],'4e3a32' if typ!='boy' else '866349',n=N)
@@ -169,6 +185,7 @@ def makeRig(typ,low):
   k=Kit();x=a*.103
   k.lathe((x,0,.08),[(.079,0),(.086,.305),(.086,.355),(.096,.69)],'48483f' if not uk else '766549',n=7)
   k.lathe((x,0,.04),[(.081,0),(.085,.322)],boot,n=7)
+  if not low:k.lathe((x,0,.34),[(.093,0),(.093,.029)],'49362d',n=10)
   k.box((x,-.049,.056),(.157,.261,.112),boot)
   yield (5 if a<0 else 6),k
 @lru_cache(None)

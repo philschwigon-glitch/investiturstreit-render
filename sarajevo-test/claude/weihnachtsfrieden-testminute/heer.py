@@ -17,7 +17,7 @@ def printword(im,c,txt,a):
  f=ImageFont.truetype('/usr/share/fonts/truetype/artifacts/playfair-display/PlayfairDisplay_700Bold.ttf',88)
  p=Image.new('L',(870,204));g=ImageDraw.Draw(p);g.text((435,95),txt,font=f,anchor='mm',fill=255)
  g.line((42,179,826,179),fill=240,width=5)
- dst=np.float32([A(c.px((x,-.145,z))[:2])*2/3 for x,z in [(-.63,2.85),(.63,2.85),(.63,2.46),(-.63,2.46)]])
+ dst=np.float32([A(c.px((x,-.145,z))[:2]) for x,z in [(-.63,2.85),(.63,2.85),(.63,2.46),(-.63,2.46)]])
  M=cv.getPerspectiveTransform(np.float32([(0,0),(870,0),(870,204),(0,204)]),dst)
  mask=cv.warpPerspective(np.asarray(p),M,(W,H))
  x,y,w,h=cv.boundingRect(mask)
@@ -48,9 +48,9 @@ def numeral(im,t):
  for j in range(10):
   for i in range(10):
    col=gold if (j*10+i)*30<n else (62,67,72)
-   cv.circle(layer,(756+i*38,178+j*38),11,col,-1,cv.LINE_AA)
+   cv.circle(layer,(1134+i*57,267+j*57),16,col,-1,cv.LINE_AA)
  v=pulse(t,470.9,479,.55,.55);cv.addWeighted(im,1-v,layer,v,0,im)
- if v:mini(im,(925,576),f'{n:,} / 3,000',v,gold,28)
+ if v:mini(im,(1388,873),f'{n:,} / 3,000',v,gold,28)
 class Army(Base):
  def __call__(s,t):
   r=s.r
@@ -66,7 +66,7 @@ class Army(Base):
     if 74<=t<76:fade(im,t,74.28,76,'THE ENEMY')
     return im
    s.setup(t,'eve','yard',yard,76,87,(0,0,1.34,3.3,23,9,36),(0,.03,1.48,2.28,-17,6,36))
-   for j in [-2,-1,0,1,2]:r.man((j*.91,.38*abs(j),.02),.06*j,'boy' if not j else 'civ' if j%2 else 'old',j,look=.48*ramp(t,76.8,78.6)-.62*ramp(t,83.8,86.2),pitch=.19-.38*ramp(t,76.1,78.9))
+   for j in [-2,-1,0,1,2]:r.man((j*.91,.38*abs(j),.02),.06*j,'boy' if not j else 'civ' if j%2 else 'old',j,look=.48*ramp(t,76.8+.2*j,78.6+.2*j)-.62*ramp(t,83.8,86.2),pitch=.19-.38*ramp(t,76.1,78.9))
    return r.finish()
   if t<106:
    s.setup(t,'day' if t<95 else 'eve','yard',yard,87 if t<95 else 95,95 if t<95 else 106,*(((0,.3,1.32,6,31,15,37),(0,0,1.38,4,-6,9,36)) if t<95 else ((0,0,1,8,15,27,37),(0,0,1.15,4.2,-25,11,36))))
@@ -80,12 +80,15 @@ class Army(Base):
      x=(j-2)*1.22;r.man((x,.27,.018),0,'de',j,look=.38*sin(t*.71+j),right=.87*pulse(t,96+j*.4,101+j*.34,.71,.65))
      r.man((x,-1.19,.02),pi,['woman','old','boy','woman','civ'][j],j+6,right=.74*pulse(t,97+j*.29,103,.87,.82))
    im=r.finish();fade(im,t,87.6,90.23,'20','CONSCRIPTION AGE');fade(im,t,90.5,94.9,'18','VOLUNTEER');fade(im,t,101.95,106,'145 DAYS','TO CHRISTMAS EVE');return im
+  if 122.7<=t<127:
+   from muster import parade
+   return parade(s,t)
   if t<127:
    if t<118:
     s.setup(t,'day','yard',yard,111,118,(0,2,1.3,17,-22,38,38),(0,1,1.18,7.3,12,15,38))
     group(r,t,9,5,y=-2);r.man((0,-3.76,.013),pi,'off',pitch=.16,right=.78)
     im=r.finish();fade(im,t,111,115.9,'16TH BAVARIAN','RESERVE INFANTRY REGIMENT');return im
-   s.setup(t,'day','yard',yard,118,127,(0,0,1,6.2,22,12,36),(0,.36,1.1,13,-13,39,37))
+   s.setup(t,'day','yard',yard,118,122.7,(0,0,1.3,4.2,22,12,36),(0,.36,1.43,2.68,-13,6,37))
    group(r,t,8,5,x=-.35,y=0);im=r.finish()
    fade(im,t,118,122.4,'2ND COMPANY','DECEMBER 1914');fade(im,t,123.7,127,'3,000 MEN','MUNICH');return im
   if t<151:
@@ -124,14 +127,33 @@ class Army(Base):
     for j in range(3):r.man((j-1,0,.02),0,'de',j,pitch=-.29,lean=-.17)
     s.kit('coil',lambda k:[k.lathe((0,0,.03+i*.037),[(.24,0),(.24,.029),(.19,.035),(.19,0)],'aa8956',n=24) for i in range(5)])
     r.put('coil',(0,-.66,0));return r.finish()
-   s.setup(t,'dusk','yard',yard,190,201,(0,7,3,13,22,16,35),(0,8.6,4.1,6,-8,5,38))
-   for i in range(5):r.man((2-i,7,.01),0,'woman' if i%2 else 'civ',i,look=.43*sin(i+t))
+   if t<196:s.setup(t,'dusk','yard',yard,190,196,(0,7,2.1,13,22,16,35),(0,8.6,4.1,6,-8,5,38))
+   else:s.setup(t,'dusk','yard',yard,196,201,(0,7,1.34,6.6,-21,10,37),(0,7,1.46,2.51,13,5,34),(-1.3,5.86,1.92))
+   for i in range(5):r.man((2-i,7,.01),0,['woman','old','boy','woman','civ'][i],i,look=.43*sin(i+t),pitch=.26-.39*ramp(t,196+.22*i,198.8+.22*i))
    im=r.finish();fade(im,t,190.44,195,'BELGIUM','OCTOBER 1914');return im
   if 464<=t<479:
    s.setup(t,'dusk','lost',lambda k:yard(k,True),464,479,(-1,1,1,6,-18,18,36),(-1,1,1,15,13,39,37))
    for i in range(14):r.man((-4.6+i%4*1.03,i//4*1.12,.018),.21,'de',i,pitch=-.23)
    im=r.finish();fade(im,t,466,471,'GHELUVELT','31 OCT 1914');numeral(im,t);return im
   a,b=next((x,y) for x,y in [(304,311),(311,318),(318,325),(325,332),(332,337),(342,347),(392,398),(398,405)] if x<=t<y)
+  if a in (318,342) or 331.2<=t<337:
+   # Reverse angle toward the front rank. Start on paper, end on the listener.
+   if a==318:
+    U,V=(0,-3.18,1.16,6.42,150,15,37),(0,-2.14,1.52,3.98,187,6,36)
+   elif a==342:U,V=(0,-2.12,1.48,2.26,176,7,32),(-.49,-2.68,1.16,7.22,206,16,38)
+   else:U,V=(.12,-2.09,1.48,3.1,154,9,34),(0,-2.09,1.55,1.82,180,4,36)
+   start=a if a in (318,342) else 331.2
+   s.setup(t,'night','square',lambda k:yard(k,False,True),start,b,U,V,(.39,-1.21,1.93),.026)
+   s.kit('back',lambda k:[house(k,(j-3)*6.52,0,8.5 if j%2 else 6,'aa7152',6.5,False,True) for j in range(7)])
+   r.put('back',(0,-14,0),pi)
+   for i in range(-4,5):
+    for j in range(4):
+     seed=3*i+17*j
+     delay=.18*abs(i)+.09*j
+     r.man((i*1.03,-2.09-j*1.22,.014),pi-i*.056,'de',seed,look=.11*sin(t+i*1.37)+.35*sin(seed+2)*pulse(t,334+delay,336.9,.7,.66),pitch=-.09+.18*ramp(t,333.33+delay,334.13+delay)-.32*ramp(t,343.75+delay,346+delay),lod=j>1)
+   im=r.finish()
+   fade(im,t,333.16,336.32,'TAKE REVENGE','ARMY ORDER')
+   return im
   far=a in [304,325,398]
   s.setup(t,'night' if t<350 else 'mist','square',lambda k:yard(k,False,True),a,b,*(((0,-1,1,14,31,27,36),(0,-1,1.2,8,4,17,39)) if far else ((0,.0,1.24,4.6,-21,14,35),(0,.15,1.46,2.88,12,8,35))),(.68,-.58,1.61))
   s.kit('desk',lectern);r.put('desk');r.man((0,0,.02),.08,'off',look=.4*sin(t*.75),pitch=-.26+.26*ramp(t,a+2,a+4),left=.98,right=.75+.33*sin(t*1.5))

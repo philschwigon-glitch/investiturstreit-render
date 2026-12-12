@@ -43,6 +43,16 @@ def line(k):
 def station(k):
  floor(k,'796757');track(k,0);track(k,5.25)
  k.box((0,-3.93,.36),(160,4.59,.732),'9e8a70')
+ for x in range(-36,37,6):
+  k.lathe((x,8.16,0),[(.15,0),(.15,.55),(.072,.66),(.079,4.81),(.25,5.08)],'324142',n=8)
+  for a in [-1,1]:k.rod((x,8.16,3.55),(x+a*1.6,8.16,5.1),.065,'344342',n=5)
+ k.box((0,8.16,5.13),(81,3.97,.16),'434849')
+ for i in range(-12,13):
+  k.box((i*1.58,-1.8,.742),(1.57,.23,.033),'d3bc89')
+  for j in range(2):
+   x=7.6+i*.59;y=-4+.59*j
+   k.box((x,y,.95),(.53,.43,.423),'925e35')
+   for l in [-1,1]:k.box((x+l*.163,y,.958),(.043,.46,.434),'452f22')
  for x in range(-40,45,9):lamp(k,x,-5.24,.74);house(k,x,13,6,'935b3e',8.9,False,True)
 def water(k):
  floor(k,'5e8991');k.box((0,0,-.015),(320,6,.138),'70674c');track(k)
@@ -90,6 +100,15 @@ def compartment(k):
   k.box((i*3.74,0,1.37),(.19,3,2.74),'72432b')
   k.box((i*2.08,.24,.28),(.97,2.23,.56),'633524')
   k.box((i*2.53,.24,.85),(.13,2.25,1.21),'52312a')
+ for j in range(-3,4):
+  x=j*1.21
+  for a in [-1,1]:
+   k.box((x+a*.547,1.323,1.624),(.049,.057,1.36),'b17d49')
+   k.box((x+a*.547,1.27,1.16),(.074,.067,.136),'c89a5c')
+  k.box((x,1.332,2.184),(1.15,.087,.064),'a37845')
+  k.box((x,1.221,2.37),(1.18,.24,.048),'503728')
+  k.box((x,1.237,2.53),(.71,.275,.26),'937049')
+  for l in [-1,1]:k.box((x+l*.21,1.22,2.54),(.054,.305,.278),'422921')
  for j in range(7):
   x=(j-3)*1.21;k.box((x,1.43,1.39),(.114,.162,2.78),'39251d')
   k.box((x,1.43,.49),(1.21,.166,.982),'704734')
@@ -109,19 +128,39 @@ def slider(s,x,y,t,typ='de',occupied=True,z=0):
  if occupied:
   for i in range(6):
    yoke=(i-2.5)*.974;s.man((x+yoke,y-.761,1.04+z),0,typ,i,look=.47*sin(t*.71+i*1.37),right=.68 if i%2 else 0,lod=abs(x+yoke)>6,shadow=False)
+def orchard(k):
+ rng=random.Random(741)
+ for i in range(-11,12):
+  x=i*3.33
+  if i%4==0:house(k,x,13,rng.choice([5.4,8]),'b68b65')
+  tree(k,x,rng.uniform(3,8),rng.uniform(4.3,7.1),rng)
+  k.rod((x,-1,-1.4),(x,-1,1.02),.085,'544235')
+  for z in [.48,.87]:k.box((x,-1,z),(3.36,.097,.083),'67402a')
+ for j in range(6):k.box((0,j*6+18,j*.86),(160,7,2.4),'717b4f')
+def lonelycap(k):
+ k.lathe((0,0,0),[(.18,0),(.189,.109),(.161,.133)],'869084')
+ k.lathe((0,0,.006),[(.184,0),(.186,.037)],'743f39')
+ k.ball((0,-.188,.032),.016,'cdab79')
+ k.box((-.16,-.02,.002),(.52,.246,.007),'ccad7b')
 class Train(Base):
  def __init__(s):
   super().__init__();s.kit('coach',coach);s.kit('loco',engine)
   s.kit('steam',lambda k:k.ball((0,0,0),1,'948e83',.41,n=8))
   s.kit('outside',lambda k:[house(k,x*7.9,0,6,'844837',7.77,True,False) for x in range(-5,6)])
-  s.kit('grove',lambda k:[tree(k,i*3,0,5,random.Random(i)) for i in range(-9,10)])
+  s.kit('grove',orchard)
  def train(s,x,t):
   r=s.r;r.put('loco',(x,0,0))
   for j in range(1,7):slider(r,x-j*8.46,0,t,occupied=False)
-  for j in range(13):
-   v=(j+t*4)%13;r.put('steam',(x+2.72-.88*v,.09*sin(t+v),4.09+.37*v+.22*sin(.68*v)),0,.64+.14*sin(v*1.6)+v*.042)
+  for j in range(38):
+   v=(j*.497+t*4.9)%18.886
+   r.put('steam',(x+2.72-.91*v,.39*sin(2.3*v-t),4.01+.39*v+.34*sin(.85*v-t)),0,(.43+.097*v+.19*cos(v*3.1))*min(1,v+.22,18.886-v),tone=(.82+.13*sin(v*.41),)*3)
  def __call__(s,t):
   r=s.r
+  if 233<=t<242:
+   from erinnerung import table,page,printpage
+   s.setup(t,'room','archive',table,233,242,(0,0,1,2.76,18,45,38),(0,0,.94,2.19,-17,63,38),(-.72,-.27,1.34))
+   im=r.finish();printpage(im,s.c,page('1. Kompanie','Oktober 1914',2));glow(im,s.c,(-.779,-.211,1.144),87)
+   return im
   if t<206:
    s.setup(t,'dawn','station',station,201,206,(0,-2,1.6,14,-28,24,37),(0,-1.5,1.72,7.4,9,11,38))
    for j in [-1,0,1]:slider(r,j*8.46,0,t,occupied=j==0)
@@ -160,6 +199,8 @@ class Train(Base):
   a,b=next((x,y) for x,y in [(223,229),(229,236),(236,242),(251,260),(260,265),(284,290),(484,493)] if x<=t<y)
   across=a==251;empty=a==484;dark=a in [260,284]
   C,D=((-.8,.6,1.34,3.18,-21,12,38),(.26,.8,1.38,3.01,12,8,37)) if not across else ((-.34,1,1.58,2.50,11,1,32),(.21,1,1.58,2.35,-7,1,32))
+  if empty:C,D=((-1,.62,1.34,3.15,-21,12,38),(.44,1.24,1.109,1.43,12,17,35))
+  if a==229:C,D=((-.75,.7,1.51,1.68,42,6,36),(-.67,.82,1.55,1.47,66,8,35))
   s.setup(t,'night' if dark else 'dusk' if empty else 'day','cab',compartment,a,b,C,D,(1,0,2) if not dark else (-2,1.2,1.1))
   if across:
    for j in [-1,0,1]:slider(r,-(t-255)*1.21+j*8.46,4.97,t,'uk',True,z=-1.04)
@@ -171,7 +212,7 @@ class Train(Base):
    if across and j not in (0,1):continue
    r.man((x,.75+.08*j,0),pi+(.22 if j%2 else -.2),'de',j,look=.23*sin(t+j)+.48*ramp(t,a+2,a+4),lean=-.12,pitch=.19*sin(t*.9+j),right=.87)
   if empty:
-   s.kit('cap',lambda k:k.lathe((0,0,0),[(.18,0),(.189,.109),(.161,.133)],'869084'))
+   s.kit('cap',lonelycap)
    r.put('cap',(.47,1.35,1.035))
   im=r.finish()
   if a==223:fade(im,t,223.1,227.7,'DIE WACHT AM RHEIN')

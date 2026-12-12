@@ -120,7 +120,7 @@ class Graben:
         g = Geo(); typ = []
         for k in range(6):
             arme = ((0.50, 0.17, 1.26), (0.50, -0.17, 1.26)) if k % 3 == 0 else (((0.50, 0.17, 1.26), None) if k % 3 == 1 else None)    # Unterarme auf der Brustwehr
-            typ.append(soldat(h=r.uniform(1.69, 1.80), reach=arme, arms=((0.15, 0.3), (0.1, 0.2)), turn=r.uniform(-0.25, 0.25), nod=r.uniform(-0.05, 0.08), hair=tuple(c * r.uniform(0.7, 1.2) for c in (0.30, 0.22, 0.13))))
+            typ.append(soldat(wenzl=(k == 0), h=r.uniform(1.69, 1.80), reach=arme, arms=((0.15, 0.3), (0.1, 0.2)), turn=r.uniform(-0.25, 0.25), nod=r.uniform(-0.05, 0.08), hair=tuple(c * r.uniform(0.7, 1.2) for c in (0.30, 0.22, 0.13))))
         gew = Geo(); I.limb(gew, (0.0, 0.0, 0.0), (1.02, 0.0, 0.0), 0.030, 0.022, (0.26, 0.17, 0.10), 8); I.limb(gew, (0.95, 0.0, 0.0), (1.25, 0.0, 0.0), 0.012, 0.012, (0.16, 0.16, 0.18), 6)
         self.wenzl = None; orte = []
         for v in np.arange(-64.0, 64.0, 0.25):
