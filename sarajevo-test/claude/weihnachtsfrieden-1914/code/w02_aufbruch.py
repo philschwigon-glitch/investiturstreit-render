@@ -5,7 +5,7 @@ Zeiten = Sekunden der Aufnahme (Skriptzeiten; im ersten Teil passten sie auf ±0
 import math, datetime
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, heimat
+import drei, gemein as KG, heimat, innen as I
 from drei import Cam, Overlay, ramp, pulse, ease, AMBER, TEXT
 
 ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
@@ -30,11 +30,11 @@ class Szene:
         self.k_h = [(121.4, (hx, hy, 0.0, 300.0, 20.0, 56.0, 38.0)), (126.0, (hx, hy - 5.0, 0.0, 165.0, 9.0, 40.0, 38.0)), (133.0, (hx, hy - 10.0, 0.0, 125.0, -7.0, 33.0, 38.0)), (137.6, (hx - 20.0, hy - 25.0, 1.0, 62.0, 5.0, 24.0, 38.0)),
                     (139.6, (hw[0], hw[1], 1.5, 9.0, 13.0, 14.0, 38.0)), (141.8, (*hw, 2.6, 24.0, 6.0, 38.0)), (147.9, (hw[0], hw[1], hw[2] + 0.06, 1.2, -16.0, 9.0, 38.0))]
         kg = H.koenig
-        self.k_k = [(147.9, (kg[0], kg[1] + 5.0, kg[2] - 0.3, 17.0, 304.0, 7.0, 38.0)), (152.5, (kg[0], kg[1] + 9.0, kg[2] - 0.3, 27.0, 282.0, 11.0, 38.0))]
-        gw = H.gewehr; self.k_g = [(165.4, (*gw, 10.0, 62.0, 22.0, 38.0)), (171.0, (gw[0], gw[1], gw[2], 6.0, 28.0, 15.0, 38.0))]
-        un = H.unterricht; st = H.stand; self.k_u = [(170.9, (un[0], un[1] + 2.5, 1.5, 13.0, -26.0, 14.0, 38.0)), (173.4, (un[0], un[1] + 2.8, 1.6, 8.5, 0.0, 9.0, 38.0)), (175.0, (un[0] + 9.0, un[1] + 12.0, 1.4, 22.0, 20.0, 10.0, 38.0)), (176.9, (st[0], st[1], st[2], 38.0, 30.0, 11.0, 38.0))]
-        st = H.stand; self.k_s = [(174.0, (*st, 40.0, 6.0, 12.0, 38.0)), (176.8, (st[0], st[1] + 8, st[2], 30.0, 14.0, 10.0, 38.0))]
-        al = H.altar; pf = H.pfarrer; self.k_a = [(176.7, (al[0], al[1] - 4.0, 1.5, 32.0, 22.0, 21.0, 38.0)), (181.7, (pf[0], pf[1], pf[2], 7.5, -10.0, 7.0, 38.0))]
+        self.k_k = [(147.9, (kg[0], kg[1], kg[2] - 0.12, 2.1, 200.0, 2.0, 38.0)), (150.3, (kg[0], kg[1] + 0.3, kg[2] - 0.15, 3.2, 216.0, 5.0, 38.0)), (152.5, (kg[0], kg[1] + 7.0, kg[2] - 0.3, 22.0, 268.0, 10.0, 38.0))]
+        gw = H.gewehr; un = H.unterricht; st = H.stand; al = H.altar; pf = H.pfarrer                       # Lechfeld bei Tag: EINE Fahrt den Weg entlang (Gewehre -> Unterricht -> Schiessstand -> Feldaltar)
+        self.k_l = [(165.4, (*gw, 10.0, 62.0, 22.0, 38.0)), (169.8, (gw[0], gw[1], gw[2], 6.0, 30.0, 15.0, 38.0)), (171.2, ((gw[0] + un[0]) / 2, (gw[1] + un[1]) / 2, 1.3, 30.0, 12.0, 24.0, 38.0)),
+                    (172.6, (un[0], un[1] + 2.5, 1.5, 12.0, -8.0, 13.0, 38.0)), (174.4, (un[0], un[1] + 2.8, 1.6, 8.5, 6.0, 9.0, 38.0)), (176.0, (st[0], st[1], st[2], 36.0, 28.0, 12.0, 38.0)),
+                    (177.6, ((st[0] + al[0]) / 2, al[1] - 6.0, 1.5, 46.0, 30.0, 23.0, 38.0)), (179.0, (al[0], al[1] - 4.0, 1.5, 26.0, 20.0, 19.0, 38.0)), (181.7, (pf[0], pf[1], pf[2], 7.5, -10.0, 7.0, 38.0))]
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
 
     def karte(self, key):
@@ -62,6 +62,7 @@ class Szene:
             if self._sonne != wer:
                 if wer == "b": H.bahnhof_schatten()
                 elif wer == "h": H.hof_schatten()
+                elif wer == "l": H.lech_schatten()
                 else: R.sonne(())
                 self._sonne = wer
         bloom, vig = 0.45, 0.35
@@ -73,13 +74,15 @@ class Szene:
                 s_ = auf(t, a, b, 0.3)
                 if s_ > 0: gr, st = m, s_
             H.hof_bild(cam, gr, st, farbe=(1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45), t=t)
+            pa = auf(t, 141.9, 143.9, 0.35)                                                # die Pickelhaube, die sie NICHT bekamen: erscheint ueber Wenzls Kopf und vergeht
+            if pa > 0: hw = H.h_wenzl; R.draw(H.m_pickel, I.place(hw[0], hw[1], hw[2] + 0.17 + 0.10 * ramp(t, 143.2, 143.9), -math.pi / 2), alpha=0.6 * pa, emis=0.25, depth_write=False)
         elif t < 152.45:
-            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_k, t); H.hof_bild(cam, t=t)
+            H.hof_licht(); sonne("h"); kg = H.koenig; R.lights = [((kg[0] + 0.6, kg[1] + 2.6, kg[2] + 0.4), 7.0, tuple(c * (1 - ramp(t, 150.0, 151.3)) for c in (0.95, 0.85, 0.70)))]; cam = KG.fahrt(self.k_k, t); H.hof_bild(cam, t=t)
         elif t < 165.5:                                                                   # Marsch im Regen, dann Nacht
             n = ramp(t, 161.4, 163.0); H.lech_licht(n); sonne(None); u = ramp(t, 156.0, 165.5); x = heimat.LECH[0] + (t * 30 / H.NP) * H.schritt - 216.0
             cam = Cam((x - 9.0 - 6.0 * u, heimat.LECH[1], 1.25), 13.0 + 12.0 * u, 292.0 - 52.0 * u, 7.0 + 7.0 * u, 38.0); H.lech_bild(cam, t, weg=-216.0, fog=0.006 + 0.003 * n, nacht=n)
         else:
-            H.lech_licht(0.0); sonne(None); cam = KG.fahrt(self.k_g, t) if t < 171.0 else KG.fahrt(self.k_u, t) if t < 176.75 else KG.fahrt(self.k_a, t); H.lech_bild(cam, None, fog=0.0028)
+            H.lech_licht(0.0, tag=1.0); sonne("l"); cam = KG.fahrt(self.k_l, t); H.lech_bild(cam, None, fog=0.0022)
         o = Overlay(cam)
         # ---- 76,2–86,8 Karte: der naechste Englaender
         ka = 1 - ramp(t, 86.3, 87.0)
@@ -119,18 +122,15 @@ class Szene:
             o.dot(sp, 7, AMBER, ka, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 14), "SCHWANDORF", "Inter-Bold.otf", 24, AMBER, ka, "l", 2.0); name(o, px(10.6, 49.6), "BAVARIA", AMBER, ka * 0.8, 26)
             KG.strich(o, bez(sp, mp, 0.08), ease(ramp(t, 106.9, 108.6)), AMBER, 4.0, ka); a = ka * ramp(t, 108.3, 108.7); o.dot(mp, 9, TEXT, a, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 30, TEXT, a, "l", 2.5)
             a = ka * ramp(t, 106.6, 107.0); o.plate((740, 60, 1180, 126), a); o.text((960, 76), "SEPTEMBER 1914", "Inter-Bold.otf", 30, TEXT, a, "m", 3.0, shadow=False)
-            a = ka * auf(t, 109.9, 122.2); KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", "FORMED IN MUNICH · SEPTEMBER 1914", a)
-            a = ka * ramp(t, 113.5, 114.1)                                                    # Gliederung: 3 Bataillone zu je 4 Kompanien
+            a = ka * auf(t, 109.9, 113.4); KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", None, a)
+            a = ka * ramp(t, 113.5, 114.1)                                                    # Gliederung: 12 Kompanien – eine davon ist seine. Sonst nichts.
             if a > 0:
-                bx, by = 1130.0, 250.0; o.plate((bx - 40, by - 70, bx + 640, by + 470), 0.9 * a); o.text((bx, by - 46), "THE REGIMENT · 12 COMPANIES", "Inter-Bold.otf", 24, TEXT, a, "l", 2.5, shadow=False)
-                z2 = ramp(t, 118.8, 119.3)
-                for b_ in range(3):
-                    o.text((bx + b_ * 205 + 85, by + 6), ("I", "II", "III")[b_] + " BATTALION", "Inter-Medium.otf", 19, HELL, a, "m", 2.0, shadow=False)
-                    for k_ in range(4):
-                        n_ = b_ * 4 + k_ + 1; x_, y_ = bx + b_ * 205, by + 46 + k_ * 86; w2 = (n_ == 2) * z2
-                        o.plate((x_, y_, x_ + 170, y_ + 68), a, fill=tuple(int(c0 + (c1 - c0) * w2 * 0.55) for c0, c1 in zip((22, 30, 44), AMBER)), border=tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip((70, 84, 110), AMBER)))
-                        o.text((x_ + 85, y_ + 16), f"{n_}", "Inter-Bold.otf", 30, tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip(HELL, (255, 255, 255))), a, "m", 0.0, shadow=False)
-                o.text((bx, by + 408), "WENZL: JOINED WHEN?  UNKNOWN." if t < 118.7 else "BY CHRISTMAS: WENZL, 2ND COMPANY", "Inter-Bold.otf", 23, HELL if t < 118.7 else AMBER, a * (1 - pulse(t, 118.5, 118.9, 0.2, 0.2)), "l", 2.0, shadow=False)
+                bx, by = 1180.0, 330.0; z2 = ramp(t, 118.8, 119.3); o.plate((bx - 40, by - 80, bx + 560, by + 330), 0.9 * a); o.text((bx + 260, by - 54), "12 COMPANIES", "Inter-Bold.otf", 30, TEXT, a, "m", 4.0, shadow=False)
+                for n_ in range(1, 13):
+                    x_, y_ = bx + ((n_ - 1) % 4) * 135, by + 10 + ((n_ - 1) // 4) * 80; w2 = (n_ == 2) * z2; d_ = 1.0 - 0.55 * z2 * (n_ != 2)
+                    o.plate((x_, y_, x_ + 115, y_ + 62), a * d_, fill=tuple(int(c0 + (c1 - c0) * w2 * 0.6) for c0, c1 in zip((22, 30, 44), AMBER)), border=tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip((70, 84, 110), AMBER)))
+                    o.text((x_ + 57, y_ + 13), f"{n_}", "Inter-Bold.otf", 30, tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip(HELL, (255, 255, 255))), a * d_, "m", 0.0, shadow=False)
+                o.text((bx + 260, by + 268), "WENZL · 2ND COMPANY", "Inter-Bold.otf", 28, AMBER, a * z2, "m", 3.0, shadow=False)
         # ---- 121,7–147,7 Schulhof
         if 121.4 < t < 148.0:
             for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", None), (129.0, 131.15, "1 IN 3", "FARMERS"), (131.25, 132.85, "CRAFTSMEN", None), (132.95, 137.2, "7 IN 10", "UNTRAINED")):
@@ -158,11 +158,15 @@ class Szene:
             a = auf(t, 163.5, 165.3); KG.tafel(o, "40 KM", "AT NIGHT", a)
         # ---- 165,7–181,6 Gewehre, Unterricht, Feldgottesdienst
         a = auf(t, 168.5, 170.8); KG.tafel(o, "3 DAYS", "BEFORE DEPARTURE", a)
-        if 174.6 < t < 176.75: KG.schild(o, (H.stand[0], H.stand[1] + 24.0, 2.4), "SHOOTING RANGE", auf(t, 175.0, 176.75, 0.3) * 0.9, 80, -70, 24, TEXT)
+        if 174.6 < t < 177.4: KG.schild(o, (H.stand[0], H.stand[1] + 24.0, 2.4), "SHOOTING RANGE", auf(t, 175.0, 177.3, 0.3) * 0.9, 80, -70, 24, TEXT)
         a = ramp(t, 180.1, 180.5)
         if a > 0: o.plate((690, 930, 1230, 1022), a, border=ROT); o.text((960, 950), "“HOLY WAR”", "Inter-Bold.otf", 46, ROT, a, "m", 6.0, shadow=False)
+        for (z0, z1, key, ll) in ((86.0, 87.0, "en", SCHW), (121.1, 122.1, "by", MUC), (155.5, 156.5, "by", LECHF)):     # Karte -> Ort: der ganze Kartenauftrag waechst um den Ort herum und vergeht
+            if z0 < t < z1 and o.used:
+                p = self.karte(key)[1](*ll); k_ = o.im.width / 1920.0; sc = math.exp(2.4 * ease(ramp(t, z0, z1)) ** 1.5); cx, cy = p[0] * k_, p[1] * k_
+                o.im = o.im.transform(o.im.size, Image.AFFINE, (1 / sc, 0, cx - cx / sc, 0, 1 / sc, cy - cy / sc), Image.BILINEAR)
         fade = 1.0
-        for c in (94.7, 147.9, 165.5, 171.0, 176.75): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
+        for c in (94.7, 147.9, 165.5): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade * (1 - ramp(t, 181.3, 181.6)))
 
 if __name__ == "__main__":

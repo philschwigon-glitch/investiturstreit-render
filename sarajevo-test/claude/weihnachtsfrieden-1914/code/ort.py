@@ -243,7 +243,7 @@ class Ort:
             self.volk.append((typen[r.integers(len(typen))], I.place(x, y, z, zur(x, y) + r.uniform(-0.3, 0.3) if r.random() < 0.65 else r.uniform(0, 6.283))))
         # Wenzl, 18: Jacke, Schiebermuetze, die Zeitung in beiden Haenden – steht rechts vorn am Rand der Traube
         wx, wy, wz = self.markt(SB - 3.3, -2.5, 0.13); self.wenzel = (wx, wy, wz); zu = zur(wx, wy) - 0.25
-        f = augen(I.figur(h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.30, 0.22, 0.13), style="kurz", reach=((0.36, 0.25, 1.20), (0.36, -0.25, 1.20)), nod=0.42))
+        f = augen(I.figur(h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), style="kurz", reach=((0.36, 0.25, 1.20), (0.36, -0.25, 1.20)), nod=0.42), True)
         m = Geo(); hr = f.hr; m.revolve([(hr * 0.98, hr * 0.42), (hr * 1.10, hr * 0.74), (hr * 0.9, hr * 1.02), (0.01, hr * 1.10)], 18, (0.27, 0.25, 0.21)); m.box((hr * 0.7, -hr * 0.62, hr * 0.42), (hr * 1.5, hr * 0.62, hr * 0.50), (0.20, 0.18, 0.15)); I.add(f, m, f.Hd)
         hl, hr_ = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); mm = (hl + hr_) / 2                        # Zeitung: Blatt zwischen den Haenden, zum Leser geneigt
         O = mm + (0.20, 0.29, 0.20); U = np.array((0.0, -0.58, 0.0)); Vv = np.array((-0.20, 0.0, -0.36)); N = np.cross(Vv, U); N /= np.linalg.norm(N)
