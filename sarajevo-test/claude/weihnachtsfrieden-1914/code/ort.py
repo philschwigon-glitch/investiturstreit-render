@@ -7,11 +7,49 @@ import numpy as np
 import drei
 from drei import Geo
 import innen as I
-from front import _sm, _rausch, _glatt
+from front import _sm, _rausch, _glatt, augen
+from PIL import Image, ImageDraw, ImageFont
+
+def _schrift(groesse, fett=True):
+    for p in ("/usr/share/fonts/truetype/unifrakturmaguntia/UnifrakturMaguntia.ttf",) if fett == "fraktur" else ():
+        if os.path.exists(p): return ImageFont.truetype(p, groesse)
+    for p in ("/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf" if fett else "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        if os.path.exists(p): return ImageFont.truetype(p, groesse)
+    return ImageFont.load_default()
+def blatt(w, h, zeilen, spalten=0, seed=1, rahmen=True):
+    """Druckblatt als Graustufenbild (w x h Bildpunkte). zeilen = [(Text, Groesse, fett, Abstand danach)] oder ("-", 0, 0, Abstand) fuer eine Linie;
+    spalten > 0: der Rest wird mit Spalten aus Textbalken gefuellt (unleserlicher Fliesstext)."""
+    im = Image.new("L", (w, h), 255); d = ImageDraw.Draw(im); y = int(h * 0.05); r = np.random.default_rng(seed)
+    if rahmen: d.rectangle((int(w * 0.03), int(h * 0.022), int(w * 0.97), int(h * 0.978)), outline=0, width=max(2, w // 160))
+    for txt, gr, fett, ab in zeilen:
+        if txt == "-": d.line((w * 0.10, y, w * 0.90, y), fill=0, width=max(2, w // 200)); y += int(ab * h); continue
+        f = _schrift(int(gr * w), fett); b = d.textbbox((0, 0), txt, font=f); d.text(((w - (b[2] - b[0])) / 2 - b[0], y - b[1]), txt, fill=0, font=f); y += (b[3] - b[1]) + int(ab * h)
+    if spalten:
+        x0, x1 = w * 0.09, w * 0.91; sw = (x1 - x0) / spalten; lh = max(5, int(h * 0.017)); yy = y
+        while yy < h * 0.93:
+            for c in range(spalten):
+                x = x0 + c * sw + sw * 0.05; e = x0 + (c + 1) * sw - sw * 0.05
+                while x < e - 6: l = min(r.uniform(0.06, 0.22) * sw, e - x); d.rectangle((x, yy, x + l, yy + lh * 0.42), fill=0); x += l + sw * 0.035
+            yy += lh
+    return im
+def druck(g, im, O, U, V, N, papier=(0.92, 0.89, 0.78), tinte=(0.09, 0.08, 0.08), emi=0.25, hub=0.006):
+    """Druckbild als Geometrie: Papier-Rechteck (Ecke O oben links, U = ganze Breite, V = ganze Hoehe nach unten, N = Normale) und die Schrift
+    als flache Rechtecke je Bildzeile (Laufstrecken dunkler Punkte) knapp davor."""
+    O, U, V, N = (np.asarray(x, float) for x in (O, U, V, N)); A = np.asarray(im) < 128; H, W = A.shape
+    g.quads([[O, O + V, O + U + V, O + U], [O, O + U, O + U + V, O + V]], papier, emi); Q = []; P0 = O + N * hub
+    j = 0
+    while j < H:
+        k = j + 1
+        while k < H and k - j < 3 and np.array_equal(A[k], A[j]): k += 1                       # gleiche Zeilen zusammenfassen
+        d = np.diff(np.concatenate([[0], A[j].astype(np.int8), [0]])); a = np.where(d == 1)[0]; b = np.where(d == -1)[0]
+        for x0, x1 in zip(a, b): p = P0 + U * (x0 / W) + V * (j / H); q4 = [p, p + V * ((k - j) / H), p + U * ((x1 - x0) / W) + V * ((k - j) / H), p + U * ((x1 - x0) / W)]; Q.append(q4); Q.append(q4[::-1])
+        j = k
+    if Q: g.quads(Q, tinte)
+    return len(Q)
 
 M0, M1 = np.array((-160.0, 55.0)), np.array((95.0, -64.0))            # Achse des Marktplatzes: unten (West) -> oben (Ost, zur Kirche)
 NAAB = [(-560, 4000), (-520, 3000), (-640, 2200), (-500, 1500), (-380, 900), (-430, 300), (-380, -200), (-470, -800), (-620, -1500), (-520, -2300), (-640, -3200), (-560, -4000)]
-BLASTURM = (330.0, 95.0); KIRCHE = (158.0, -78.0)
+BLASTURM = (330.0, 95.0); KIRCHE = (150.0, -90.0)
 
 def haus(g, x, y, z, w, d, h, ang, col, roof, fenster=True, r=None):
     """Giebelhaus: First laengs d, Giebel nach vorn/hinten (lokal -y = vorn). ang in Grad."""
@@ -33,8 +71,8 @@ def buerger(frau=False, hut=True, r=None, **kw):
     """Buerger von 1914: Mann in dunklem Anzug mit Hut oder Schiebermuetze, Frau mit langem Rock."""
     r = r or np.random.default_rng(0); d = r.uniform(0.8, 1.15)
     if frau: kw.setdefault("coat", tuple(c * d for c in r.choice([(0.42, 0.36, 0.34), (0.30, 0.33, 0.42), (0.50, 0.46, 0.40)]))); kw.setdefault("skirt", 1); kw.setdefault("h", r.uniform(1.56, 1.66)); kw.setdefault("long_hair", False)
-    else: kw.setdefault("coat", tuple(c * d for c in r.choice([(0.20, 0.20, 0.22), (0.27, 0.23, 0.19), (0.24, 0.26, 0.30), (0.33, 0.30, 0.25)]))); kw.setdefault("legs", (0.17, 0.17, 0.19)); kw.setdefault("h", r.uniform(1.66, 1.80))
-    kw.setdefault("style", "kurz"); g = I.figur(**kw); hd = np.asarray(g.head, float); s = kw["h"] / 1.75
+    else: kw.setdefault("coat", tuple(c * d for c in r.choice([(0.24, 0.24, 0.27), (0.40, 0.30, 0.20), (0.26, 0.32, 0.44), (0.46, 0.40, 0.30), (0.52, 0.34, 0.22), (0.34, 0.38, 0.32), (0.50, 0.44, 0.36)]))); kw.setdefault("legs", tuple(c * 0.75 for c in (0.30, 0.29, 0.30))); kw.setdefault("h", r.uniform(1.66, 1.80))
+    kw.setdefault("style", "kurz"); g = augen(I.figur(**kw)); hd = np.asarray(g.head, float); s = kw["h"] / 1.75
     if hut and not frau:
         hc = tuple(c * 0.8 for c in kw["coat"]); g.revolve([(0.17 * s, 0.070 * s), (0.105 * s, 0.078 * s), (0.10 * s, 0.17 * s), (0.02 * s, 0.18 * s)], 16, hc, 0.0, tuple(hd))
     elif frau: g.sphere((hd[0] - 0.06 * s, hd[1], hd[2] + 0.07 * s), 0.07 * s, (0.26, 0.18, 0.12), 0.0, 10, 8)                      # Haarknoten
@@ -78,15 +116,26 @@ class Ort:
     def _stadt(self):
         R = self.R; r = self.rng; g = Geo(); WAND = [(0.80, 0.74, 0.60), (0.74, 0.66, 0.52), (0.84, 0.80, 0.70), (0.70, 0.60, 0.50), (0.78, 0.70, 0.62), (0.66, 0.64, 0.56)]; DACH = [(0.50, 0.24, 0.17), (0.44, 0.22, 0.16), (0.38, 0.21, 0.17), (0.30, 0.20, 0.18)]
         self.breite = lambda s: 30.0 - 14.0 * (s / self.ml)                                                               # Markt: unten 30 m breit, oben 16 m
+        PASTELL = [(0.92, 0.80, 0.52), (0.86, 0.64, 0.46), (0.94, 0.88, 0.72), (0.74, 0.60, 0.44), (0.88, 0.70, 0.62), (0.62, 0.74, 0.60), (0.92, 0.72, 0.50), (0.68, 0.76, 0.84), (0.96, 0.84, 0.60), (0.80, 0.52, 0.42)]
         for seite in (1, -1):                                                                                            # zwei geschlossene Hauszeilen, Giebel zum Platz
             s = -4.0
             while s < self.ml + 4:
-                w = r.uniform(7.5, 11.5); dd = r.uniform(13, 19); hh = r.uniform(7.2, 10.2); q = seite * (self.breite(np.clip(s, 0, self.ml)) / 2 + dd / 2); x, y, z = self.markt(s + w / 2, q)
-                if not (seite == 1 and 118 < s + w / 2 < 150): haus(g, x, y, z, w, dd, hh, self.az + (180 if seite == 1 else 0), np.array(WAND[r.integers(len(WAND))]) * r.uniform(0.92, 1.05), DACH[r.integers(len(DACH))], r=r)
-                s += w + 0.15
-        # Anschlagwand: glatte Hauswand an der Nordseite (s 118..150 frei = Rathaus, traufstaendig), Anschlag daran
-        x, y, z = self.markt(134.0, self.breite(134.0) / 2 + 7.0); haus(g, x, y, z, 14.0, 31.0, 8.6, self.az + 90, (0.82, 0.78, 0.66), (0.44, 0.22, 0.16), fenster=False)
-        self.anschlag = self.markt(134.0, self.breite(134.0) / 2 - 0.06, 1.75); self.vor = self.markt(134.0, self.breite(134.0) / 2 - 3.0)
+                w = r.uniform(7.5, 11.0); dd = r.uniform(12, 17); hh = r.uniform(6.6, 9.4); q = seite * (self.breite(np.clip(s, 0, self.ml)) / 2 + dd / 2); x, y, z = self.markt(s + w / 2, q)
+                lit = tuple((int(c), int(f)) for c in range(3) for f in range(3) if r.random() < 0.16)
+                I.put(g, I.house(w, dd, hh, tuple(np.array(PASTELL[r.integers(len(PASTELL))]) * r.uniform(0.94, 1.04)), DACH[r.integers(len(DACH))], lit=lit), x, y, z - 0.35, math.radians(self.az + (0 if seite == 1 else 180)))
+                s += w + 0.12
+        # Anschlagtafel mitten auf dem Markt (zwei Pfosten, Bretterwand, kleines Dach), Gesicht nach Westen (zur tiefen Sonne und zur Kamera)
+        SB = 96.0; self.SB = SB; bx, by, bz = self.markt(SB, 0.0, 0.12); c, s_ = self.ax; ql = self.qu; self.tafel = (bx, by, bz)
+        def Pb(q, zz, o=0.0, B=(bx, by, bz), A=(float(c), float(s_)), Ql=(float(ql[0]), float(ql[1]))): return np.array((B[0] + Ql[0] * q - A[0] * o, B[1] + Ql[1] * q - A[1] * o, B[2] + zz))
+        for q in (-1.55, 1.55): I.limb(g, Pb(q, 0.0, -0.06), Pb(q, 2.95, -0.06), 0.075, 0.07, (0.26, 0.18, 0.12))
+        for i, q in enumerate(np.arange(-1.5, 1.5, 0.25)): g.quads([[Pb(q, 1.0), Pb(q, 2.8), Pb(q + 0.252, 2.8), Pb(q + 0.252, 1.0)], [Pb(q + 0.252, 1.0, -0.05), Pb(q + 0.252, 2.8, -0.05), Pb(q, 2.8, -0.05), Pb(q, 1.0, -0.05)]], np.array((0.34, 0.23, 0.15)) * r.uniform(0.85, 1.1))
+        g.quads([[Pb(-1.75, 2.86, 0.22), Pb(1.75, 2.86, 0.22), Pb(1.75, 3.04, -0.08), Pb(-1.75, 3.04, -0.08)], [Pb(-1.75, 3.04, -0.08), Pb(1.75, 3.04, -0.08), Pb(1.75, 2.86, -0.30), Pb(-1.75, 2.86, -0.30)]], (0.30, 0.17, 0.14))
+        self.anschlag = tuple(float(v) for v in Pb(0.0, 1.93, 0.02)); self.vor = self.markt(SB - 3.0, 0.0)
+        for sl, sq in ((30, 9), (62, -8), (86, 8.2), (112, -7.2), (140, 6.4), (170, -5.8), (205, 5.2)):                   # Gaslaternen
+            x, y, z = self.markt(sl, sq, 0.12); I.limb(g, (x, y, z), (x, y, z + 3.3), 0.06, 0.04, (0.10, 0.11, 0.11)); g.box((x - 0.17, y - 0.17, z + 3.3), (x + 0.17, y + 0.17, z + 3.75), (0.95, 0.86, 0.60), 0.5); g.revolve([(0.26, 0.0), (0.03, 0.22)], 4, (0.10, 0.11, 0.11), 0.0, (x, y, z + 3.75))
+        for sl, sq in ((48, 0.0), (84, -5.6), (108, 5.0), (150, 0.0)):                                                   # Linden
+            x, y, z = self.markt(sl, sq, 0.1); I.limb(g, (x, y, z), (x, y, z + 3.4), 0.22, 0.15, (0.28, 0.20, 0.13))
+            for k in range(7): a_ = k * 0.9; rr_ = 1.3 if k < 6 else 0.0; g.sphere((x + math.cos(a_) * rr_, y + math.sin(a_) * rr_, z + 4.6 + (1.5 if k == 6 else 0.5 * math.sin(k * 2.1))), 1.75 if k < 6 else 2.0, np.array((0.20, 0.31, 0.13)) * r.uniform(0.85, 1.15), 0.0, 10, 7)
         n = 0; hs = []
         while n < 760:                                                                                                   # uebrige Stadt: Haeuser an schematischen Gassen (parallel/quer zum Markt)
             x, y = r.uniform(-900, 700), r.uniform(-800, 800)
@@ -98,20 +147,18 @@ class Ort:
         self.haeuser = np.array(hs)
         # Pfarrkirche St. Jakob (Langhaus, Turm mit Spitzhelm) am oberen Ende; Blasturm (Wachturm am Hang)
         kx, ky = KIRCHE; kz = float(self.h(kx, ky)); haus(g, kx, ky, kz, 16.0, 40.0, 13.0, self.az + 90, (0.86, 0.82, 0.72), (0.42, 0.22, 0.17), fenster=False)
-        tx, ty = kx - self.ax[0] * 25, ky - self.ax[1] * 25; g.box((tx - 4, ty - 4, kz - 2), (tx + 4, ty + 4, kz + 30), (0.84, 0.80, 0.70)); g.revolve([(5.4, 0.0), (4.2, 2.0), (1.4, 12.0), (0.05, 20.0)], 4, (0.24, 0.30, 0.28), 0.0, (tx, ty, kz + 30)); self.turm = (tx, ty, kz + 34)
+        tx, ty = kx - self.ax[0] * 24, ky - self.ax[1] * 24; g.box((tx - 4, ty - 4, kz - 2), (tx + 4, ty + 4, kz + 30), (0.84, 0.80, 0.70)); g.revolve([(5.4, 0.0), (4.2, 2.0), (1.4, 12.0), (0.05, 20.0)], 4, (0.24, 0.30, 0.28), 0.0, (tx, ty, kz + 30)); self.turm = (tx, ty, kz + 34)
         bx, by = BLASTURM; bz = float(self.h(bx, by)); g.box((bx - 4.2, by - 4.2, bz - 2), (bx + 4.2, by + 4.2, bz + 17), (0.74, 0.70, 0.60)); g.revolve([(6.6, 0.0), (0.05, 8.5)], 4, (0.46, 0.23, 0.17), 0.0, (bx, by, bz + 17)); self.blasturm = (bx, by, bz + 20)
         # Markt: Pflaster (duenne Platte folgt dem Gelaende), Brunnen, Anschlagtafel
         for s in np.arange(-6, self.ml + 6, 6.0):
-            b = self.breite(np.clip(s, 0, self.ml)) / 2 + 0.5; P = [self.markt(s, -b, 0.12), self.markt(s + 6, -b, 0.12), self.markt(s + 6, b, 0.12), self.markt(s, b, 0.12)]; g.quads([P], np.array((0.52, 0.49, 0.43)) * r.uniform(0.96, 1.04))
-        fx, fy, fz = self.markt(70.0, 0.0, 0.12); g.revolve([(2.4, 0.0), (2.4, 0.7), (2.1, 0.7), (2.1, 0.25), (0.3, 0.25), (0.3, 2.6), (0.05, 3.0)], 10, (0.60, 0.58, 0.54), 0.0, (fx, fy, fz)); self.brunnen = (fx, fy, fz)
+            b = self.breite(np.clip(s, 0, self.ml)) / 2 + 0.5; P = [self.markt(s, -b, 0.12), self.markt(s + 6, -b, 0.12), self.markt(s + 6, b, 0.12), self.markt(s, b, 0.12)]; g.quads([P], np.array((0.70, 0.66, 0.58)) * r.uniform(0.97, 1.03))
+        fx, fy, fz = self.markt(66.0, 0.0, 0.12); g.revolve([(2.4, 0.0), (2.4, 0.7), (2.1, 0.7), (2.1, 0.25), (0.3, 0.25), (0.3, 2.6), (0.05, 3.0)], 10, (0.60, 0.58, 0.54), 0.0, (fx, fy, fz)); self.brunnen = (fx, fy, fz)
         self.m_stadt = R.mesh(g)
-        # der Anschlag: weisses Blatt mit schwarzem Kopf und Zeilen (Wortlaut nicht lesbar – steht in der Tafel)
-        g = Geo(); c, s_ = self.ax; nq = -self.qu; ax_, ay_, az_ = self.anschlag
-        def Pp(u, v, o): return (ax_ + c * u + nq[0] * o, ay_ + s_ * u + nq[1] * o, az_ + v)
-        g.quads([[Pp(-0.9, -0.7, -0.02), Pp(0.9, -0.7, -0.02), Pp(0.9, 0.95, -0.02), Pp(-0.9, 0.95, -0.02)]], (0.30, 0.22, 0.15))       # Brett
-        g.quads([[Pp(0.42, -0.60, 0.03), Pp(-0.42, -0.60, 0.03), Pp(-0.42, 0.62, 0.03), Pp(0.42, 0.62, 0.03)]], (0.93, 0.90, 0.80), 0.35)
-        g.quads([[Pp(0.33, 0.40, 0.045), Pp(-0.33, 0.40, 0.045), Pp(-0.33, 0.53, 0.045), Pp(0.33, 0.53, 0.045)]], (0.08, 0.08, 0.08))
-        for i in range(8): w_ = 0.34 if i < 7 else 0.18; v = 0.28 - i * 0.105; g.quads([[Pp(0.34, v, 0.045), Pp(0.34 - 2 * w_, v, 0.045), Pp(0.34 - 2 * w_, v + 0.035, 0.045), Pp(0.34, v + 0.035, 0.045)]], (0.16, 0.15, 0.15))
+        # die Bekanntmachung (Wortlaut sinngemaess nach dem Mobilmachungsbefehl vom 1.8.1914; Gestaltung angenommen) und ein zweiter Zettel
+        g = Geo(); N = -np.array((self.ax[0], self.ax[1], 0.0)); U = -np.array((self.qu[0], self.qu[1], 0.0)); Vv = np.array((0.0, 0.0, -1.0))
+        im = blatt(760, 1040, [("Bekanntmachung.", 0.092, True, 0.022), ("-", 0, 0, 0.03), ("Mobilmachung", 0.128, True, 0.014), ("befohlen.", 0.104, True, 0.04), ("-", 0, 0, 0.035), ("Erster Mobilmachungstag:", 0.064, True, 0.018), ("2. August 1914.", 0.094, True, 0.05)], spalten=1, seed=3)
+        self.n_druck = druck(g, im, Pb(0.56, 2.68, 0.03), U * 1.12, Vv * 1.53, N, papier=(0.74, 0.70, 0.59), emi=0.0)
+        im = blatt(420, 560, [("Amtliches", 0.11, True, 0.03), ("-", 0, 0, 0.03)], spalten=2, seed=5); druck(g, im, Pb(-0.72, 2.45, 0.03), U * 0.66, Vv * 0.88, N, papier=(0.66, 0.62, 0.50), emi=0.0)
         self.m_anschlag = R.mesh(g)
         tg = Geo(); tg.revolve([(0.22, 0.0), (0.18, 2.6)], 6, (0.30, 0.22, 0.15)); tg.sphere((0, 0, 5.4), 3.2, (0.20, 0.36, 0.16), 0.0, 8, 6)
         pts = []; wx, wy = self.wald; k = r.choice(len(wx), min(len(wx), 5200), replace=False)
@@ -125,29 +172,36 @@ class Ort:
         pts = np.array(pts); self.m_baum = R.mesh(tg, instances=np.concatenate([pts[:, :2], self.h(pts[:, 0], pts[:, 1])[:, None] - 0.3, pts[:, 2:3], np.ones((len(pts), 3)) * r.uniform(0.8, 1.15, (len(pts), 1))], 1))
 
     def _leute(self):
-        """Menschen auf dem Markt (stehen; die Gruppe vor dem Anschlag schaut zur Wand), dazu der junge Wenzel mit der Zeitung am Brunnen."""
-        R = self.R; r = self.rng; self.volk = []; typen = [R.mesh(buerger(r=r)), R.mesh(buerger(r=r, hut=True, arms=((0.25, 0.5), (0.1, 0.2)))), R.mesh(buerger(frau=True, r=r)), R.mesh(buerger(r=r, arms=((0.0, 0.0), (0.9, 1.6)))), R.mesh(buerger(frau=True, r=r, arms=((0.5, 1.2), (0.5, 1.2))))]
-        vx, vy, vz = self.vor; wand = math.atan2(self.qu[1], self.qu[0])
-        for i in range(17):                                                                                              # Traube vor dem Anschlag, drei lockere Reihen
-            reihe = i % 3; u = (i // 3 - 2.5) * 0.95 + r.uniform(-0.25, 0.25); ab = 1.3 + reihe * 0.95 + r.uniform(-0.15, 0.15); x, y, z = self.markt(134.0 + u, self.breite(134.0) / 2 - ab, 0.13)
-            self.volk.append((typen[r.integers(len(typen))], I.place(x, y, z, wand + math.atan2(-u * 0.5, ab + 1) * 0.6 + r.uniform(-0.12, 0.12))))
-        for i in range(46):
-            s = r.uniform(6, self.ml - 6); q = r.uniform(-1, 1) * (self.breite(s) / 2 - 2.2); x, y, z = self.markt(s, q, 0.13)
-            if abs(s - 134) < 7 and q > 4 or math.hypot(x - self.brunnen[0], y - self.brunnen[1]) < 5.5: continue
-            zu = math.atan2(self.vor[1] - y, self.vor[0] - x) if r.random() < 0.6 else r.uniform(0, 6.283); self.volk.append((typen[r.integers(len(typen))], I.place(x, y, z, zu)))
-        # Wenzel, 18: Jacke, Schiebermuetze, die Zeitung in beiden Haenden – steht am Brunnenrand (2,9 m vom Brunnen, Blick zum Anschlag)
-        wx, wy, wz = self.markt(78.5, 3.0, 0.13); self.wenzel = (wx, wy, wz); zu = math.atan2(self.vor[1] - wy, self.vor[0] - wx)
-        f = I.figur(h=1.70, coat=(0.34, 0.30, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.30, 0.22, 0.13), style="kurz", reach=((0.36, 0.17, 1.22), (0.36, -0.17, 1.22)), nod=0.38)
-        hd = np.asarray(f.head, float); f.revolve([(0.115, 0.055), (0.125, 0.085), (0.10, 0.115), (0.02, 0.12)], 16, (0.26, 0.24, 0.20), 0.0, tuple(hd)); f.box((hd[0] + 0.07, hd[1] - 0.07, hd[2] + 0.055), (hd[0] + 0.16, hd[1] + 0.07, hd[2] + 0.067), (0.20, 0.18, 0.15))
-        hl, hr = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); m = (hl + hr) / 2                           # Zeitung: aufgeschlagenes Blatt zwischen den Haenden, zum Leser geneigt
-        Z = [m + (0.02, -0.27, -0.10), m + (0.02, 0.27, -0.10), m + (0.14, 0.27, 0.22), m + (0.14, -0.27, 0.22)]; f.quads([Z, Z[::-1]], (0.86, 0.84, 0.76), 0.2)
-        for i in range(7):
-            for sd in (-1, 1): a = m + (0.016 + 0.12 * (0.12 + i * 0.12) - 0.003, sd * 0.04, -0.10 + 0.32 * (0.12 + i * 0.12)); f.quads([[a, a + (0, sd * 0.19, 0), a + (0.004, sd * 0.19, 0.012), a + (0.004, 0, 0.012)][::(1 if sd > 0 else -1)]], (0.2, 0.2, 0.2))
-        self.m_wenzel = (R.mesh(f), I.place(wx, wy, wz, zu)); self.wenzel_az = math.degrees(zu)
+        """Menschen auf dem Markt: eine Traube im Halbkreis vor der Anschlagtafel (Ruecken zur Kamera), Einzelne und Paare am Rand; Wenzl mit der Zeitung."""
+        R = self.R; r = self.rng; self.volk = []; SB = self.SB
+        typen = [R.mesh(buerger(r=r)) for _ in range(4)] + [R.mesh(buerger(r=r, arms=((0.25, 0.5), (0.1, 0.2)))), R.mesh(buerger(frau=True, r=r)), R.mesh(buerger(frau=True, r=r)), R.mesh(buerger(r=r, hut=False)),
+                 R.mesh(buerger(r=r, arms=((0.0, 0.0), (1.0, 1.7)))), R.mesh(buerger(frau=True, r=r, arms=((0.5, 1.2), (0.5, 1.2)))), R.mesh(buerger(r=r, h=1.45, hut=False))]
+        zur = lambda x, y: math.atan2(self.tafel[1] - y, self.tafel[0] - x)
+        for reihe, (ab, n_) in enumerate(((2.1, 5), (3.1, 7), (4.2, 8), (5.4, 7))):                                      # vier lockere Boegen vor der Tafel; die Mitte bleibt fuer die Kamera frei
+            for i in range(n_):
+                w = (i - (n_ - 1) / 2) * (0.30 if reihe < 2 else 0.24) + r.uniform(-0.05, 0.05)
+                if abs(w) < 0.17: continue
+                d_ = ab + r.uniform(-0.2, 0.2); x, y, z = self.markt(SB - d_ * math.cos(w), d_ * math.sin(w) * 1.15, 0.13)
+                if math.hypot(x - self.markt(SB - 3.3, -2.5)[0], y - self.markt(SB - 3.3, -2.5)[1]) < 0.8: continue
+                self.volk.append((typen[r.integers(len(typen))], I.place(x, y, z, zur(x, y) + r.uniform(-0.1, 0.1))))
+        for i in range(60):
+            s = r.uniform(6, self.ml - 6); q = r.uniform(-1, 1) * (self.breite(s) / 2 - 2.0); x, y, z = self.markt(s, q, 0.13)
+            if (SB - 7.5 < s < SB + 2 and abs(q) < 6.5) or math.hypot(x - self.brunnen[0], y - self.brunnen[1]) < 4.5: continue
+            self.volk.append((typen[r.integers(len(typen))], I.place(x, y, z, zur(x, y) + r.uniform(-0.3, 0.3) if r.random() < 0.65 else r.uniform(0, 6.283))))
+        # Wenzl, 18: Jacke, Schiebermuetze, die Zeitung in beiden Haenden – steht rechts vorn am Rand der Traube
+        wx, wy, wz = self.markt(SB - 3.3, -2.5, 0.13); self.wenzel = (wx, wy, wz); zu = zur(wx, wy) - 0.25
+        f = augen(I.figur(h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.30, 0.22, 0.13), style="kurz", reach=((0.36, 0.25, 1.20), (0.36, -0.25, 1.20)), nod=0.42))
+        m = Geo(); hr = f.hr; m.revolve([(hr * 0.98, hr * 0.42), (hr * 1.10, hr * 0.74), (hr * 0.9, hr * 1.02), (0.01, hr * 1.10)], 18, (0.27, 0.25, 0.21)); m.box((hr * 0.7, -hr * 0.62, hr * 0.42), (hr * 1.5, hr * 0.62, hr * 0.50), (0.20, 0.18, 0.15)); I.add(f, m, f.Hd)
+        hl, hr_ = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); mm = (hl + hr_) / 2                        # Zeitung: Blatt zwischen den Haenden, zum Leser geneigt
+        O = mm + (0.20, 0.29, 0.20); U = np.array((0.0, -0.58, 0.0)); Vv = np.array((-0.20, 0.0, -0.36)); N = np.cross(Vv, U); N /= np.linalg.norm(N)
+        N = N if N[2] > 0 else -N
+        im = blatt(900, 640, [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)], spalten=4, seed=9, rahmen=False)
+        druck(f, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
+        self.zeitung = (O + U / 2 + Vv / 2, N); self.m_wenzel = (R.mesh(f), I.place(wx, wy, wz, zu)); self.wenzel_az = math.degrees(zu); self.wenzel_M = I.place(wx, wy, wz, zu)
 
-    def licht(self, sel=30.0):
+    def licht(self, sel=21.0):
         """Samstagabend, 1. August (gegen 19 Uhr Ortszeit): tiefe Sonne im Westnordwesten."""
-        import gemein; gemein.licht(self.R, sonne=(280.0, sel)); self.R.lights = []
+        import gemein; gemein.licht(self.R, sonne=(291.0, sel)); e = self.R.env; e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], (2.3, 1.75, 1.25))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], (2.8, 2.2, 1.7))); e["sunCol"] = tuple(c * 1.15 for c in e["sunCol"]); self.R.lights = []
     def schatten(self):
         self.R.sonne([self.m_stadt, self.m_gel], center=(0, 0, 370), radius=1100.0, soft=1.0)
     def bild(self, cam, fog=None, leute=True):

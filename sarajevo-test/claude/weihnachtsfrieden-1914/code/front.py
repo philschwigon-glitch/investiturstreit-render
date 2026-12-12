@@ -33,14 +33,31 @@ def _rausch(x, y, zelle, seed=0):
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
     return (hsh(ix, iy) * (1 - fx) + hsh(ix + 1, iy) * fx) * (1 - fy) + (hsh(ix, iy + 1) * (1 - fx) + hsh(ix + 1, iy + 1) * fx) * fy
 
-def soldat(deutsch=True, muetze=True, mantel=True, **kw):
-    """Soldat im Holzspielzeug-Stil. Deutsche des Regiments: Feldgrau und Wachstuchmuetze mit grauem Ueberzug (keine Helme)."""
+MESSING = (0.74, 0.58, 0.24); PASPEL = (0.66, 0.13, 0.11)
+def augen(g):
+    """Zwei dunkle Punkte als Augen (Gesicht nur angedeutet)."""
+    hr = g.hr; e = Geo()
+    for sd in (1, -1): e.sphere((hr * 0.87, sd * hr * 0.36, hr * 0.10), hr * 0.085, (0.10, 0.08, 0.07), 0.0, 8, 6)
+    I.add(g, e, g.Hd); return g
+def soldat(deutsch=True, muetze=True, **kw):
+    """Soldat im Holzspielzeug-Stil. Deutsche: feldgrauer Rock mit Messingknoepfen, roter Kragenvorstoss, Schulterklappen und die
+    schirmlose Feldmuetze (Besatzstreifen im Feld grau ueberzogen, roter Vorstoss am Deckel, zwei Kokarden) – keine Helme."""
     col = FELDGRAU if deutsch else KHAKI; kw.setdefault("coat", col); kw.setdefault("legs", tuple(c * 0.86 for c in col)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz")
-    g = I.figur(**kw); hd = np.asarray(g.head, float); s = kw.get("h", 1.75) / 1.75
-    if muetze:                                                                 # flache Muetze: grauer Ueberzug, kleiner Schirm nach vorn (+x)
-        tp = (0.42, 0.43, 0.41) if deutsch else tuple(c * 0.95 for c in KHAKI)
-        g.revolve([(0.098 * s, 0.045 * s), (0.106 * s, 0.075 * s), (0.110 * s, 0.125 * s), (0.02 * s, 0.135 * s)], 18, tp, 0.0, (hd[0], hd[1], hd[2]))
-        g.box((hd[0] + 0.07 * s, hd[1] - 0.07 * s, hd[2] + 0.050 * s), (hd[0] + 0.155 * s, hd[1] + 0.07 * s, hd[2] + 0.062 * s), (0.10, 0.10, 0.10))
+    g = augen(I.figur(**kw)); s = g.s; hr = g.hr; d = Geo()
+    if deutsch:
+        for z in (0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53):
+            r = float(np.interp(z, [0.10, 0.28, 0.44, 0.53], [0.187, 0.20, 0.225, 0.215])) * s; d.sphere((0.66 * r + 0.003 * s, 0, z * s), 0.0125 * s, MESSING, 0.15, 8, 6)
+        for sd in (1, -1):
+            d.box((-0.035 * s, sd * 0.125 * s, 0.566 * s), (0.045 * s, sd * 0.235 * s, 0.582 * s), tuple(c * 1.08 for c in col)); d.box((-0.04 * s, sd * 0.232 * s, 0.565 * s), (0.05 * s, sd * 0.240 * s, 0.584 * s), PASPEL)
+        I.add(g, d, g.T); nk = Geo(); nk.revolve([(0.093 * s, 0.644 * s), (0.099 * s, 0.654 * s), (0.093 * s, 0.664 * s)], 20, PASPEL); I.add(g, nk, g.T @ I.sc(0.84, 1, 1))
+    if muetze:
+        m = Geo(); gr = (0.43, 0.45, 0.42) if deutsch else tuple(c * 0.92 for c in KHAKI)
+        m.revolve([(hr * 0.975, hr * 0.42), (hr * 0.985, hr * 0.78)], 24, gr); m.revolve([(hr * 0.985, hr * 0.78), (hr * 1.05, hr * 1.00), (hr * 1.03, hr * 1.09), (hr * 0.5, hr * 1.15), (0.004, hr * 1.16)], 24, col)
+        if deutsch:
+            m.revolve([(hr * 1.045, hr * 0.985), (hr * 1.065, hr * 1.005), (hr * 1.04, hr * 1.025)], 24, PASPEL)
+            m.sphere((hr * 0.985, 0, hr * 0.60), 0.015 * s, (0.80, 0.84, 0.92), 0.1, 8, 6); m.sphere((hr * 1.02, 0, hr * 0.90), 0.015 * s, (0.75, 0.16, 0.14), 0.1, 8, 6)
+        else: m.box((hr * 0.8, -hr * 0.7, hr * 0.36), (hr * 1.55, hr * 0.7, hr * 0.44), (0.20, 0.17, 0.12))
+        I.add(g, m, g.Hd)
     return g
 
 class Front:
@@ -55,7 +72,9 @@ class Front:
         self._gelaende(); self._orte()
         z3 = lambda L, dz: np.stack([L[:, 0], L[:, 1], self.h(L[:, 0], L[:, 1]) + dz], 1)
         self.l_deutsch = R.lines(z3(self._dicht(self.dl), 1.2)); self.l_brit = R.lines(z3(self._dicht(self.bl), 1.2))
-        if fein: self._flicken(); self._kasten()
+        if fein: self._flicken(); self._flicken(False); self._kasten()
+        ohne = lambda L: [P for P in (L[L[:, 1] > self.y0 + 59.0], L[L[:, 1] < self.y0 - 59.0]) if len(P) > 1]
+        self.l_d_boden = R.lines(ohne(z3(self._dicht(self.dl, 6.0), 0.12))); self.l_b_boden = R.lines(z3(self._dicht(self.bl, 6.0), 0.12))
 
     def h(self, x, y):
         x = np.asarray(x, float); y = np.asarray(y, float); n = self.Z.shape[0] - 1
@@ -110,24 +129,25 @@ class Front:
     # ------------------------------------------------------------------------------------------- Nahbereich um den Unterstand
     def profil(self, u, v):
         """Hoehe relativ zum Gelaende im Nahbereich (u Ost, v Nord vom Unterstand): Graben mit Brustwehr (Westen = Feindseite) und Rueckenwehr."""
-        off = 2.2 * _sm(np.abs(v), 11.0, 15.0) * np.sign(np.sin(v / 8.5)); uu = u - off
-        gr = -1.9 * (1 - _sm(np.abs(uu), 0.75, 1.05)); bw = 0.50 * np.exp(-((uu + 1.9) / 0.75) ** 2); rw = 0.28 * np.exp(-((uu - 1.8) / 0.7) ** 2)
-        tr = sum(-0.9 * np.exp(-(((u - a) / c) ** 2 + ((v - b) / c) ** 2)) for a, b, c in ((-22, 14, 3.2), (-31, -18, 4.0), (-14, 33, 2.6), (17, -30, 3.4), (-40, 40, 3.0)))   # Granattrichter
+        uu = u
+        gr = -1.9 * (1 - _sm(np.abs(uu), 0.75, 1.05)) + 0.6 * ((uu > -0.76) & (uu < -0.2)); bw = 0.50 * np.exp(-((uu + 1.9) / 0.75) ** 2); rw = 0.28 * np.exp(-((uu - 1.8) / 0.7) ** 2)
+        tr = sum(-0.9 * np.exp(-(((u - a) / c) ** 2 + ((v - b) / c) ** 2)) for a, b, c in ((-22, 14, 3.2), (-31, -18, 4.0), (-14, 33, 2.6), (17, -30, 3.4), (-40, 40, 3.0), (-47, 3, 2.4), (-36, 21, 2.0), (-52, -30, 3.3), (-27, -44, 2.2), (-9, -24, 1.8), (-44, -9, 1.6), (22, 38, 2.6)))   # Granattrichter
         return gr + bw + rw + tr
 
-    def _flicken(self):
+    def _flicken(self, offen=True):
         """Gelaende 0,5 m fein im Loch des groben Netzes; davor (Sueden) die Schnittgrube, in der die Kamera steht."""
         R = self.R; D = 0.5; gx = np.arange(self.hx[0], self.hx[1] + D / 2, D); gy = np.arange(self.hy[0], self.hy[1] + D / 2, D); X, Y = np.meshgrid(gx, gy); U, V = X - self.x0, Y - self.y0
         rand = np.minimum(np.minimum(X - self.hx[0], self.hx[1] - X), np.minimum(Y - self.hy[0], self.hy[1] - Y)); w = _sm(rand, 0.0, 8.0)        # am Rand ins grobe Gelaende uebergehen
         flach = _sm(np.maximum(np.abs(U) - 8.0, np.maximum(-V - 14.0, V - 9.0)), 6.0, 0.0)                                                              # um den Kasten herum eben (z0)
         Zg = self.h(X, Y); Zb = Zg * (1 - flach) + self.z0 * flach
-        grube = 3.3 * _sm(V, -14.0, -5.0) * (V < 0.01) * _sm(np.abs(U), 11.0, 8.2)
-        Z = Zb + (self.profil(U, V) * (V > 0.01) - grube) * w
+        grube = 3.3 * _sm(V, -14.0, -5.0) * (V < 0.01) * (1.0 if offen else 0.0) * _sm(np.abs(U), 11.0, 8.2)
+        Z = Zb + (self.profil(U, V) * ((V > 0.01) if offen else 1.0) - grube) * w
         C = self.farbe(X, Y) * (0.80 + 0.25 * _rausch(X, Y, 1.7, 9))[..., None]; nah = np.exp(-(U / 14.0) ** 2)[..., None]; C = C * (1 - 0.55 * nah) + np.array(ERDE) * 0.9 * (0.55 * nah)       # zerwuehlte Erde an der Stellung
         C = np.where((grube > 0.2)[..., None], np.array(ERDE) * 0.8, C)
         P = np.stack([X, Y, Z], -1); mu, mv = U[:-1, :-1] + D / 2, V[:-1, :-1] + D / 2; k = ~((np.abs(mu) < 8.0) & (mv > 0.0) & (mv < 9.0))
         Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2)[k]; CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2)[k]
         g = Geo(); g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+        if not offen: self.m_flick_zu = R.mesh(g); return
         r = np.random.default_rng(3); dr = []                                                                                                      # Drahtverhau 14–22 m vor der Brustwehr
         for v in np.arange(-56, 57, 3.5):
             for u in (-15.0, -18.5, -22.0):
@@ -140,11 +160,11 @@ class Front:
 
     def _kasten(self):
         """Der aufgeschnittene Erdblock: u -8..8 (Ost), v 0..9 (Nord), Schnittflaeche bei v = 0 (Blick von Sueden). Graben |u| < 0,7, Sohle -1,9;
-        Unterstand in der Rueckwand: u 0,7..3,6, v 0..2,5, w -1,9..-0,25."""
-        R = self.R; g = Geo(); x0, y0, z0 = self.x0, self.y0, self.z0; r = np.random.default_rng(5); T = -3.3; e = 0.02
+        Unterstand in der Rueckwand: u 0,7..4,2, v 0..2,5, w -1,9..-0,25."""
+        R = self.R; g = Geo(); x0, y0, z0 = self.x0, self.y0, self.z0; r = np.random.default_rng(5); T = -3.3; e = 0.02; UE = 4.2
         def kb(u0, u1, v0, v1, w0, w1, col, emi=0.0): g.box((x0 + u0, y0 + v0, z0 + w0), (x0 + u1, y0 + v1, z0 + w1), col, emi)
         ob = tuple(c * 0.95 for c in (0.19, 0.17, 0.12))
-        for (u0, u1, v0, v1, w0, w1) in ((-8, -0.7, e, 9, T, 0), (-0.7, 0.7, e, 9, T, -1.9), (0.7, 8, e, 9, T, -1.9), (3.6, 8, e, 9, -1.9, 0), (0.7, 3.6, 2.5, 9, -1.9, 0), (0.7, 3.6, e, 2.5, -0.25, 0)):
+        for (u0, u1, v0, v1, w0, w1) in ((-8, -0.7, e, 9, T, 0), (-0.7, 0.7, e, 9, T, -1.9), (0.7, 8, e, 9, T, -1.9), (UE, 8, e, 9, -1.9, 0), (0.7, UE, 2.5, 9, -1.9, 0), (0.7, UE, e, 2.5, -0.25, 0)):
             kb(u0, u1, v0, v1, w0, w1, ob)
         def schnitt(u0, u1, w0, w1):                                                                                                               # Schnittflaeche: Erdschichten (oben Humus, darunter Lehm)
             n = max(2, int((u1 - u0) / 0.5)); us = np.linspace(u0, u1, n + 1); ws = np.linspace(w0, w1, max(2, int((w1 - w0) / 0.3)) + 1); Q = []; Cq = []
@@ -153,55 +173,84 @@ class Front:
                     Q.append([(x0 + a, y0, z0 + c_), (x0 + b, y0, z0 + c_), (x0 + b, y0, z0 + d_), (x0 + a, y0, z0 + d_)]); m = (c_ + d_) / 2
                     base = np.array((0.15, 0.12, 0.09)) if m > -0.35 else np.array(LEHM) * (0.92 if (int((m + 4) / 0.45) % 2) else 1.0); Cq.append(base * r.uniform(0.9, 1.1))
             g.quads(Q, np.array(Cq))
-        for a in ((-8, -0.7, T, 0), (-0.7, 0.7, T, -1.9), (0.7, 8, T, -1.9), (3.6, 8, -1.9, 0), (0.7, 3.6, -0.25, 0)): schnitt(*a)
+        for a in ((-8, -0.7, T, 0), (-0.7, 0.7, T, -1.9), (0.7, 8, T, -1.9), (UE, 8, -1.9, 0), (0.7, UE, -0.25, 0)): schnitt(*a)
         for v in np.arange(0.15, 9.0, 0.52):                                                                                                      # Brustwehr: Sandsaecke und Erde (Westen), Rueckenwehr
-            for lage, (uu, ww) in enumerate(((-1.45, 0.0), (-2.0, 0.0), (-1.72, 0.2), (-1.1, 0.02))):
+            for lage, (uu, ww) in enumerate(((-1.45, 0.0), (-2.0, 0.0), (-1.1, 0.02))):
                 I.rbox(g, (x0 + uu - 0.27, y0 + v, z0 + ww), (x0 + uu + 0.27, y0 + v + 0.47, z0 + ww + 0.21), np.array((0.36, 0.31, 0.22)) * r.uniform(0.85, 1.1), 0.06)
-        kb(1.1, 2.6, 2.6, 9, 0, 0.26, ERDE); kb(-3.2, -2.2, e, 9, 0, 0.16, ERDE)
-        kb(-0.7, -0.28, e, 9, -1.9, -1.45, tuple(c * 1.1 for c in LEHM))                                                                           # Schuetzenauftritt
-        kb(-0.28, 0.7, e, 9, -1.9, -1.80, (0.09, 0.10, 0.11), 0.0)                                                                                 # Wasser/Schlamm auf der Sohle
-        for v in np.arange(0.3, 9.0, 0.36): kb(-0.24, 0.62, v, v + 0.24, -1.80, -1.75, np.array(HOLZ) * r.uniform(0.8, 1.1))                       # Laufrost
-        for u in (-0.72, 0.66):                                                                                                                    # Faschinen/Bretter an den Waenden
+        kb(1.1, 2.6, 2.6, 9, 0, 0.26, ERDE); kb(-3.2, -2.3, e, 9, 0, 0.14, ERDE)
+        kb(-0.7, -0.22, e, 9, -1.9, -1.30, tuple(c * 1.1 for c in LEHM))                                                                           # Schuetzenauftritt
+        kb(-0.22, 0.7, e, 9, -1.9, -1.80, (0.09, 0.10, 0.11), 0.0)                                                                                 # Wasser/Schlamm auf der Sohle
+        for v in np.arange(0.3, 9.0, 0.36): kb(-0.18, 0.62, v, v + 0.24, -1.80, -1.75, np.array(HOLZ) * r.uniform(0.8, 1.1))                       # Laufrost
+        for u in (-0.72, 0.66):                                                                                                                    # Bretter an den Waenden
             for v in np.arange(0.2, 9.0, 1.6): kb(u, u + 0.06, v, v + 0.1, -1.9, -0.1, HOLZ)
         self.m_kasten = R.mesh(g)
         # ---- Unterstand (eigenes Netz: wirft Schatten im Kerzenlicht)
-        g = Geo(); kb(0.72, 3.58, e, 2.48, -1.9, -1.84, STROH)                                                                                     # Strohschuette
-        for u in (0.80, 3.48):
+        g = Geo(); kb(0.72, UE - 0.02, e, 2.48, -1.9, -1.84, STROH)                                                                                # Strohschuette
+        for u in (0.80, UE - 0.10):
             for v in (0.12, 2.36): I.limb(g, (x0 + u, y0 + v, z0 - 1.9), (x0 + u, y0 + v, z0 - 0.38), 0.07, 0.065, HOLZ)                             # Stempel
-        for v in np.arange(0.12, 2.5, 0.28): I.limb(g, (x0 + 0.62, y0 + v, z0 - 0.33), (x0 + 3.62, y0 + v, z0 - 0.33), 0.075, 0.07, np.array(HOLZ) * r.uniform(0.8, 1.1))   # Deckbalken
-        for w in np.arange(-1.8, -0.5, 0.26): kb(3.50, 3.56, 0.1, 2.4, w, w + 0.22, np.array(HOLZ) * r.uniform(0.75, 1.0))                         # Bretterwand hinten
-        kb(0.74, 3.5, 2.40, 2.46, -1.84, -0.42, tuple(c * 0.8 for c in LEHM))
-        tx, ty = 2.05, 1.05; self.tisch = self.W(tx, ty, -1.84 + 0.55)                                                                             # Kiste als Tisch, Kerze, Blatt
-        I.put(g, I.crate(0.62, 0.46, 0.55, HOLZ), x0 + tx, y0 + ty, z0 - 1.84, 0.0); I.put(g, I.crate(0.44, 0.40, 0.38, tuple(c * 0.9 for c in HOLZ)), x0 + tx - 0.62, y0 + ty, z0 - 1.84, 0.0)
-        kz = z0 - 1.84 + 0.55; kx, ky = x0 + tx + 0.20, y0 + ty + 0.13
-        g.revolve([(0.045, 0.0), (0.045, 0.012), (0.012, 0.014), (0.012, 0.10)], 12, (0.86, 0.82, 0.70), 0.25, (kx, ky, kz)); self.kerze = (kx, ky, kz + 0.14)
-        I.limb(g, (x0 + 3.3, y0 + 0.5, z0 - 1.84), (x0 + 3.47, y0 + 0.5, z0 - 0.62), 0.022, 0.016, (0.24, 0.17, 0.10)); kb(3.2, 3.42, 1.9, 2.3, -1.84, -1.5, (0.30, 0.31, 0.27))   # Gewehr an der Wand, Tornister
+        for v in np.arange(0.12, 2.5, 0.28): I.limb(g, (x0 + 0.62, y0 + v, z0 - 0.33), (x0 + UE + 0.02, y0 + v, z0 - 0.33), 0.075, 0.07, np.array(HOLZ) * r.uniform(0.8, 1.1))   # Deckbalken
+        for w in np.arange(-1.8, -0.5, 0.26): kb(UE - 0.10, UE - 0.04, 0.1, 2.4, w, w + 0.22, np.array(HOLZ) * r.uniform(0.75, 1.0))               # Bretterwand hinten
+        for u in np.arange(0.9, UE - 0.2, 0.30): kb(u, u + 0.26, 2.38, 2.44, -1.84, -0.44, np.array(HOLZ) * r.uniform(0.62, 0.85))                 # Bretterwand Nord
+        TH = 0.66; tx, ty = 2.10, 1.05; kz = z0 - 1.84 + TH; self.TH = TH                                                                          # Kiste als Tisch, kleinere als Sitz
+        I.put(g, I.crate(0.72, 0.58, TH, HOLZ), x0 + tx, y0 + ty, z0 - 1.84, 0.0); I.put(g, I.crate(0.44, 0.40, 0.42, tuple(c * 0.9 for c in HOLZ)), x0 + tx - 0.66, y0 + ty, z0 - 1.84, 0.0)
+        kx, ky = x0 + tx + 0.22, y0 + ty + 0.17                                                                                                    # Kerze in einer Flasche
+        g.revolve([(0.038, 0.0), (0.038, 0.10), (0.014, 0.15), (0.014, 0.19)], 14, (0.13, 0.22, 0.14), 0.05, (kx, ky, kz)); g.revolve([(0.011, 0.19), (0.011, 0.27)], 10, (0.88, 0.84, 0.72), 0.3, (kx, ky, kz)); self.kerze = (kx, ky, kz + 0.31)
+        g.revolve([(0.042, 0.0), (0.045, 0.085), (0.041, 0.085), (0.038, 0.006)], 14, (0.42, 0.45, 0.48), 0.0, (x0 + tx + 0.20, y0 + ty - 0.17, kz))   # Blechbecher
+        g.box((x0 + tx + 0.245, y0 + ty - 0.18, kz + 0.02), (x0 + tx + 0.275, y0 + ty - 0.16, kz + 0.07), (0.42, 0.45, 0.48))
+        ex, ey = x0 + tx - 0.02, y0 + ty + 0.20; g.box((ex - 0.055, ey - 0.08, kz), (ex + 0.055, ey + 0.08, kz + 0.004), (0.62, 0.58, 0.47), 0.0)  # Umschlag (Feldpost)
+        g.tris([[(ex + 0.055, ey - 0.08, kz + 0.0055), (ex + 0.055, ey + 0.08, kz + 0.0055), (ex - 0.005, ey, kz + 0.0055)]], (0.70, 0.66, 0.55))
+        I.limb(g, (x0 + UE - 0.3, y0 + 0.5, z0 - 1.84), (x0 + UE - 0.13, y0 + 0.5, z0 - 0.62), 0.022, 0.016, (0.24, 0.17, 0.10)); kb(UE - 0.42, UE - 0.2, 1.9, 2.3, -1.84, -1.5, (0.30, 0.31, 0.27))   # Gewehr, Tornister
+        I.rbox(g, (x0 + 0.95, y0 + 1.75, z0 - 1.84), (x0 + 2.9, y0 + 2.33, z0 - 1.62), (0.30, 0.31, 0.29), 0.09)                                    # Deckenlager an der Nordwand
         self.m_bude = R.mesh(g)
-        g = Geo(); g.sphere(self.kerze, 0.016, (1.0, 0.78, 0.42), 9.0, 8, 6); g.sphere((self.kerze[0], self.kerze[1], self.kerze[2] + 0.02), 0.009, (1.0, 0.9, 0.6), 12.0, 8, 6); self.m_flamme = R.mesh(g)
-        self.blatt_o = (x0 + tx - 0.06, y0 + ty - 0.03, kz + 0.004); g = Geo(); g.box((self.blatt_o[0] - 0.105, self.blatt_o[1] - 0.15, kz), (self.blatt_o[0] + 0.105, self.blatt_o[1] + 0.15, kz + 0.003), (0.86, 0.83, 0.74), 0.10); self.m_blatt = R.mesh(g)
-        # Schriftzeilen auf dem Blatt (unleserlich; der Wortlaut des Originals liegt nicht vor): 9 Zeilen quer zum Schreiber (er sitzt westlich, schaut nach Osten)
-        Ln = []
-        for i in range(9):
-            yy = self.blatt_o[1] + 0.125 - i * 0.028; xs = np.linspace(-0.085, 0.085 - (0.05 if i == 8 else 0.0), 60)
-            Ln.append(np.stack([self.blatt_o[0] + 0.0 * xs + (0.092 - i * 0.021) * 0 + 0.0, 0 * xs + yy, 0 * xs + kz + 0.0045], 1) + np.stack([0.004 * np.sin(xs * 420 + i), xs * 0, xs * 0], 1) + np.stack([xs * 0, xs * 0, xs * 0], 1))
-        # Zeilen laufen in y (von +y nach -y aus Sicht des Schreibers von links nach rechts), untereinander in +x … neu aufbauen:
-        Ln = []
-        for i in range(9):
-            xx = self.blatt_o[0] - 0.082 + i * 0.0195; ys = np.linspace(0.125, -0.125 + (0.09 if i == 8 else 0.0), 70)
-            Ln.append(np.stack([xx + 0.0035 * np.sin(ys * 400 + 1.7 * i) * (0.6 + 0.4 * np.sin(ys * 57 + i)), self.blatt_o[1] + ys, 0 * ys + kz + 0.0045], 1))
-        self.l_schrift = R.lines(Ln); self.zeilen = 9
-        self.sitz = (x0 + tx - 0.62, y0 + ty, z0 - 1.84); self._fig = {}
+        g = Geo(); g.sphere(self.kerze, 0.017, (1.0, 0.78, 0.42), 9.0, 8, 6); g.sphere((self.kerze[0], self.kerze[1], self.kerze[2] + 0.024), 0.010, (1.0, 0.9, 0.6), 12.0, 8, 6); self.m_flamme = R.mesh(g)
+        bx, by = x0 + tx - 0.07, y0 + ty - 0.04; self.blatt_o = (bx, by, kz + 0.004); g = Geo(); g.box((bx - 0.15, by - 0.105, kz), (bx + 0.15, by + 0.105, kz + 0.003), (0.80, 0.77, 0.67), 0.0); self.m_blatt = R.mesh(g)
+        # Schriftzeilen (unleserlich; der Wortlaut des Originals liegt nicht vor): 12 Zeilen, oben = vom Schreiber weg (+x), er schreibt von +y nach -y
+        Ln = []; self.zeilen = 12
+        for i in range(self.zeilen):
+            xx = bx + 0.125 - i * 0.0215; y = 0.088; ende = -0.088 + (0.07 if i in (3, 8) else 0.0)
+            while y > ende + 0.012:
+                wl = min(r.uniform(0.022, 0.055), y - ende); ys = np.linspace(y, y - wl, max(8, int(wl / 0.0007))); ph = r.uniform(0, 6.283)
+                Ln.append(np.stack([xx + 0.0026 * np.sin((y - ys) * 1150 + ph) * (0.55 + 0.45 * np.sin((y - ys) * 330 + 2 * ph)) + 0.0009 * np.sin((y - ys) * 2700), by + ys, 0 * ys + kz + 0.0046], 1)); y -= wl + r.uniform(0.005, 0.008)
+        ln_ = [float(np.linalg.norm(np.diff(a, axis=0), axis=1).sum()) for a in Ln]; st_ = np.concatenate([[0.0], np.cumsum(ln_)[:-1]]); self.l_worte = [(R.lines(a), float(b), float(c_)) for a, b, c_ in zip(Ln, st_, ln_)]; self._sp = np.concatenate(Ln); L = np.concatenate([np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]) for a in Ln]); off = np.cumsum([0.0] + [float(np.linalg.norm(np.diff(a, axis=0), axis=1).sum()) for a in Ln[:-1]])
+        self._sl = L + np.repeat(off, [len(a) for a in Ln]); self.sitz = (x0 + tx - 0.66, y0 + ty, z0 - 1.84); self._tmp = None
+        # ---- Posten am Tag (26.12.): stehen auf dem Auftritt und schauen ueber die Brustwehr nach Westen
+        self.posten = []; rr = np.random.default_rng(8)
+        for k, v in enumerate((1.3, 2.9, 4.6, 6.1, 7.9)):
+            f = soldat(h=rr.uniform(1.70, 1.80), reach=((0.34, 0.16, 1.48), (0.34, -0.16, 1.48)) if k % 2 == 0 else None, arms=((0.15, 0.3), (0.1, 0.2)), turn=rr.uniform(-0.3, 0.3), hair=tuple(c * rr.uniform(0.7, 1.2) for c in (0.30, 0.22, 0.13)))
+            self.posten.append((R.mesh(f), I.place(x0 - 0.46, y0 + v, z0 - 1.30, math.pi))); 
+        for v in np.concatenate([np.arange(-54, -2, 5.3), np.arange(12.5, 56, 5.3)]):
+            k = int(abs(v) * 7) % len(self.posten); self.posten.append((self.posten[k][0], I.place(x0 - 0.46 + rr.uniform(-0.04, 0.04), y0 + v + rr.uniform(-0.8, 0.8), z0 - 1.30, math.pi + rr.uniform(-0.25, 0.25))))
+        g = Geo()
+        for v in np.concatenate([np.arange(-58.0, -0.3, 0.52), np.arange(9.1, 58.0, 0.52)]):
+            for (uu, ww) in ((-1.45, 0.0), (-2.0, 0.0), (-1.1, 0.02)):
+                z = float(self.h(x0 + uu, y0 + v)) if abs(v - 4.5) > 19 else z0
+                I.rbox(g, (x0 + uu - 0.27, y0 + v, z + ww), (x0 + uu + 0.27, y0 + v + 0.47, z + ww + 0.21), np.array((0.36, 0.31, 0.22)) * rr.uniform(0.85, 1.1), 0.06)
+        ax, ay = x0 - 118.0, y0 + 38.0; az_ = float(self.h(ax, ay))                                                           # zerschossenes Gehoeft im Niemandsland (Annahme)
+        g.box((ax - 7, ay - 5, az_ - 0.5), (ax + 7, ay - 4.5, az_ + 2.6), (0.40, 0.30, 0.25)); g.box((ax - 7, ay - 5, az_ - 0.5), (ax - 6.5, ay + 5, az_ + 4.4), (0.38, 0.29, 0.24)); g.box((ax + 6.5, ay - 5, az_ - 0.5), (ax + 7, ay + 2, az_ + 1.5), (0.40, 0.30, 0.25)); g.box((ax - 3, ay + 1, az_ - 0.3), (ax + 4, ay + 4, az_ + 0.5), (0.30, 0.24, 0.20))
+        self.m_tag = R.mesh(g)
+        tg = Geo(); I.limb(tg, (0, 0, -0.3), (0.1, 0, 3.4), 0.16, 0.10, (0.17, 0.13, 0.10))                                                         # zerschossene Kopfweiden / kahle Baeume
+        for a_, l_, zz in ((0.3, 2.3, 3.2), (2.2, 1.9, 3.0), (4.1, 2.1, 3.3), (5.3, 1.4, 2.4)): I.limb(tg, (0.08, 0, zz), (0.08 + math.cos(a_) * l_ * 0.6, math.sin(a_) * l_ * 0.6, zz + l_), 0.07, 0.02, (0.17, 0.13, 0.10))
+        P = []
+        while len(P) < 46:
+            u, v = rr.uniform(-330, 60), rr.uniform(-260, 300)
+            if abs(u) > 9 and abs(u + 205) > 14: P.append((x0 + u, y0 + v, float(self.h(x0 + u, y0 + v)), rr.uniform(0.7, 1.5), 1, 1, 1))
+        self.m_weiden = R.mesh(tg, instances=np.array(P))
+        self.wenzl_tag = (x0 - 0.46, y0 + 4.6, z0 - 1.30 + 1.80)
 
-    def schreiber(self, nod=0.42, hand=0.5, zeile=0.3):
-        """Der Schreiber (sitzt auf der kleinen Kiste, Blick nach Osten zum Tisch). hand 0..1 = Lauf der Hand ueber die Zeile, zeile 0..1 = wie weit unten."""
-        key = (round(nod, 2), round(hand * 14), round(zeile * 8))
-        if key not in self._fig:
-            hy = 0.11 - 0.22 * (key[1] / 14.0); hx = 0.50 + 0.15 * (key[2] / 8.0)
-            f = soldat(h=1.70, sit=True, seat=0.38, lean=0.30 - 0.22 * max(0.0, 0.42 - nod), nod=key[0], reach=((0.52, 0.17, 0.585), (hx, hy, 0.60)), hair=(0.30, 0.22, 0.13), legs_fwd=0.36)
-            hr = np.asarray(f.hands[1], float); I.limb(f, hr + (0.0, 0.0, 0.02), hr + (0.045, -0.01, -0.035), 0.006, 0.003, (0.12, 0.10, 0.08))           # Bleistift
-            if len(self._fig) > 400: self._fig.clear()
-            self._fig[key] = self.R.mesh(f)
-        return self._fig[key], I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
+    def stift(self, p):
+        """Weltpunkt der Bleistiftspitze, wenn der Anteil p (0..1) der Schrift geschrieben ist."""
+        u = float(np.clip(p, 0, 1)) * self._sl[-1]; return np.array([np.interp(u, self._sl, self._sp[:, k]) for k in range(3)])
+    def schreiber(self, nod=0.40, p=0.3, heben=0.0):
+        """Der Schreiber (sitzt auf der kleinen Kiste, Blick nach Osten zum Tisch); die rechte Hand fuehrt den Bleistift an die Stelle p der Schrift.
+        heben 0..1: Hand hebt sich vom Blatt. Wird je Bild neu gebaut (das alte Netz wird freigegeben)."""
+        R = self.R
+        if self._tmp is not None:
+            vbo = R._vbo.pop(id(self._tmp[0]), None); self._tmp[0].release()
+            if vbo is not None: vbo.release()
+        tip = self.stift(p) - np.array(self.sitz) + (0.0, 0.0, 0.05 * heben); hand = tip + (-0.045, -0.035, 0.055)
+        f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), hair=(0.30, 0.22, 0.13), legs_fwd=0.36)
+        hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
+        self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
 
     # ------------------------------------------------------------------------------------------- Zeichnen
     def nachtlicht(self, hell=1.0):
@@ -211,17 +260,28 @@ class Front:
     def kerzenlicht(self, t, staerke=1.0):
         fl = 1.0 + 0.05 * math.sin(t * 9.1) + 0.035 * math.sin(t * 23.0 + 1.0)
         self.R.lights = [(self.kerze, 5.5, tuple(c * 1.75 * fl * staerke for c in (1.0, 0.60, 0.26)))]
-    def bild(self, cam, t, innen=1.0, fern=1.0, linie=1.0, schrift=1.0, fig=None, fog=None, brit=0.35, breit=9.0):
+    def taglicht(self):
+        """26. Dezember: klarer, kalter Frosttag – tiefe Wintersonne im Sueden, heller Dunst."""
+        self.R.env = dict(sunDir=(0.30, -0.86, 0.42), sunCol=(1.05, 0.98, 0.88), skyCol=(0.52, 0.58, 0.70), gndCol=(0.30, 0.31, 0.34), fogCol=(0.80, 0.83, 0.88), zenith=(0.50, 0.62, 0.80), stars=0.0); self.R.lights = []
+    def tagbild(self, cam, fog=None):
+        """Die Stellung bei Tag, von aussen (ohne Schnittgrube): Reif auf dem Boden, Posten an der Brustwehr, beide Graeben als dunkle Baender."""
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); reif = (0.84, 0.87, 0.92, 0.40)
+        R.draw(self.m_gel, tint=reif); R.draw(self.m_ort); R.draw(self.m_baum); R.draw(self.m_flick_zu, tint=reif); R.draw(self.m_kasten, tint=reif); R.draw(self.m_tag, tint=(0.86, 0.88, 0.92, 0.25)); R.draw(self.m_weiden)
+        for m, M in self.posten: R.draw(m, M)
+        R.line(self.l_draht, (0.20, 0.20, 0.22), 1.3, 0.9, depth=True)
+        R.line(self.l_d_boden, (0.24, 0.20, 0.16), 2.4, 0.95, emis=1.0, meters=True, depth="vorn", vor=0.25); R.line(self.l_b_boden, (0.24, 0.20, 0.16), 2.4, 0.95, emis=1.0, meters=True, depth="vorn", vor=0.25)
+    def bild(self, cam, t, innen=1.0, fern=1.0, linie=1.0, schrift=1.0, fig=None, fog=None, brit=0.35, breit=9.0, kerze=1.0):
         """Ein Bild der Front. innen = Anteil Kerzenlicht/Innenlicht (Unterstand), fern = grobes Gelaende und Orte zeichnen, linie = rote Frontlinie."""
-        R = self.R; self.kerzenlicht(t, innen)
-        if fig is None: fig = self.schreiber()
+        R = self.R; self.kerzenlicht(t, innen * kerze)
         if innen > 0: R.shadow(self.kerze, [fig, self.m_bude, self.m_kasten], dir=(-0.35, 0.0, -1.0), fov=165.0, soft=0.035, far=8.0)
         else: R.shadow(None)
         R.begin(cam, fog=fog, innen=innen if innen > 0 else False)
         if fern > 0: R.draw(self.m_gel); R.draw(self.m_ort); R.draw(self.m_baum); R.line(self.l_str, (0.42, 0.44, 0.50), 5.0, 0.35 * fern, meters=True, depth="vorn", vor=0.3)
         R.draw(self.m_flick); R.draw(self.m_kasten); R.draw(self.m_bude); R.draw(self.m_blatt); R.draw(fig[0], fig[1]); R.draw(self.m_flamme, emis=min(1.0, innen * 1.2 + 0.25))
         R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, 0.8, depth=True)
-        if schrift > 0: R.line(self.l_schrift, (0.10, 0.09, 0.12), 0.0035, 1.0, meters=True, to=schrift, depth="vorn", vor=0.002)
+        u_ = schrift * self._sl[-1]
+        for ln, st, le in self.l_worte:
+            if u_ > st: R.line(ln, (0.10, 0.09, 0.12), 0.0013, 1.0, meters=True, to=min(1.0, (u_ - st) / le), depth="vorn", vor=0.002)
         if linie > 0:
             R.line(self.l_deutsch, (1.0, 0.30, 0.24), breit, 0.9 * linie, emis=2.6, meters=True, depth="vorn", vor=0.3)
             R.line(self.l_brit, (0.80, 0.70, 0.46), breit * 0.7, brit * linie, emis=1.2, meters=True, depth="vorn", vor=0.3, dash=30.0)

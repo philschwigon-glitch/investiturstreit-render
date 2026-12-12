@@ -33,13 +33,16 @@ class Szene:
     name = "w01_brief"; A0 = 0.0; DUR = 76.2; out = "w01_brief.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.K = K(); self._k = {}; self._sonne = False; W = F.W
-        self.c_weit = ((F.x0, F.y0, F.z0), 2600.0, 14.0, 33.0, 38.0); self.c_nah = (*W(2.0, 1.0, -1.15), 3.3, 10.0, 9.0, 38.0)
-        self.k_a = [(0.0, (*W(2.1, 1.0, -1.2), 7.6, 0.0, 14.0, 38.0)), (9.4, (*W(2.1, 1.0, -1.22), 4.6, 6.5, 11.5, 38.0)), (10.6, (*W(2.0, 1.2, -0.9), 9.0, 8.0, 17.0, 38.0)), (11.6, (*W(0.0, 3.0, 0.0), 150.0, 11.0, 28.0, 38.0)), (12.7, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]
-        self.k_e = [(24.4, self.c_nah), (25.6, (*W(1.95, 1.0, -1.12), 3.5, 8.0, 9.0, 38.0)), (28.0, (*W(0.3, 1.6, -0.5), 6.5, -42.0, 12.0, 38.0)), (30.6, (*W(-14.0, 2.0, 0.2), 17.0, -85.0, 5.0, 38.0)), (31.4, (*W(-15.0, 2.0, 0.25), 18.5, -86.0, 5.5, 38.0)),
-                    (33.2, (*W(-20.0, 2.0, 0.0), 900.0, -80.0, 30.0, 38.0))]
-        na = math.degrees(math.atan2(O.qu[0], O.qu[1])); self.na = na
-        self.k_o = [(36.8, (0.0, 0.0, 360.0, 2500.0, 62.0, 21.0, 38.0)), (42.6, (*O.markt(100, 0), 620.0, 56.0, 27.0, 38.0)), (47.4, (*O.markt(118, 2), 150.0, 44.0, 33.0, 38.0)), (53.2, (*O.markt(116, 2), 132.0, 39.0, 34.0, 38.0))]
-        self.vor = (O.vor[0], O.vor[1], O.vor[2] + 1.2)
+        bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 2600.0, 14.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)
+        # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
+        self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)), (9.2, (*W(1.78, 1.05, -0.87), 2.0, -71.0, 8.0, 38.0)),
+                    (10.0, (*W(2.0, 1.0, -1.15), 3.0, -35.0, 6.0, 38.0)), (10.9, (*W(2.2, 1.0, -1.2), 6.6, -2.0, 13.0, 38.0)), (11.8, (*W(0.0, 3.0, 0.0), 150.0, 10.0, 28.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]
+        # 24,5–33: der 26. Dezember bei Tag – hinter den Posten an der Brustwehr, dann zurueck und hoch, bis beide Linien zu sehen sind
+        self.k_e = [(24.4, (*W(-5.0, 4.6, 0.2), 6.6, -80.0, 9.0, 38.0)), (27.6, (*W(-12.0, 4.6, 0.0), 17.0, -84.0, 13.0, 38.0)), (30.9, (*W(-70.0, 5.0, 0.0), 150.0, -86.0, 21.0, 38.0)), (33.3, (*W(-100.0, 5.0, 0.0), 900.0, -84.0, 34.0, 38.0))]
+        i = int(np.argmin(np.hypot(F.bl[:, 0] - F.x0, F.bl[:, 1] - F.y0 - 20.0))); self.brit = (float(F.bl[i, 0]), float(F.bl[i, 1]), float(F.h(F.bl[i, 0], F.bl[i, 1])) + 0.5); self.deut = W(0.0, 34.0, 0.5)
+        AZ = math.degrees(math.atan2(O.ax[0], O.ax[1])); an = O.anschlag; zp = tuple(float(v) for v in (O.wenzel_M @ np.append(O.zeitung[0], 1.0))[:3]); wz = 90.0 - O.wenzel_az
+        self.k_o = [(36.8, (0.0, 0.0, 360.0, 2500.0, 62.0, 21.0, 38.0)), (42.2, (*O.markt(100, 0), 760.0, 58.0, 26.0, 38.0)), (44.4, (*O.markt(96, 0, 2.0), 170.0, AZ - 8.0, 25.0, 38.0)), (45.9, (*O.markt(93.5, 0, 1.8), 24.0, AZ, 11.0, 38.0)),
+                    (46.9, (*an, 3.35, AZ, 2.0, 38.0)), (48.6, (*an, 3.0, AZ, 2.0, 38.0)), (50.2, (*zp, 0.92, wz + 35.0, 35.0, 38.0)), (51.9, (*zp, 0.80, wz + 32.0, 37.0, 38.0))]
 
     # ------------------------------------------------------------------------------------------------ Karten (einmal gezeichnet, dann nur geblendet)
     def karte(self, key):
@@ -63,28 +66,19 @@ class Szene:
         if a <= 0.004: return
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
 
-    def lupenbild(self, cam):
-        self.O.bild(cam); a = self.R.end(None, bloom=0.4, thr=1.0, vig=0.0); h, w = a.shape[:2]; x0 = (w - h) // 2; return Image.fromarray(a[:, x0:x0 + h])
-
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        R, F, O = self.R, self.F, self.O; o_karte = []; L1 = L2 = None
-        an_front = t < 37.3
+        R, F, O = self.R, self.F, self.O; an_front = t < 37.3; tag = 24.5 <= t < 37.3
         if an_front:
             if self._sonne: R.sonne(()); self._sonne = False
-            if t < 12.9: cam = KG.fahrt(self.k_a, t)
-            elif t < 24.4: cam = Cam(self.c_nah[:3], self.c_nah[3] + 0.25 * (1 - ramp(t, 19.0, 24.4)), self.c_nah[4] - 2.0 * (1 - ramp(t, 19.0, 24.4)), self.c_nah[5], 38.0)
-            else: cam = KG.fahrt(self.k_e, t)
-            p = (0.10 + 0.021 * t if t < 13 else 0.44 + 0.018 * (min(t, 24.8) - 19.0)) * F.zeilen; zl = int(p); hand = p - zl
-            hand = hand if t < 24.8 else hand * (1 - ramp(t, 24.8, 25.6)) + 0.5 * ramp(t, 24.8, 25.6)
-            nod = 0.42 - 0.40 * ease(ramp(t, 24.9, 26.6)); fig = F.schreiber(nod, hand, zl / 8.0)
-            F.nachtlicht(1.0); lin = ramp(t, 10.7, 11.9) * (1 - ramp(t, 13.0, 13.2)) + ramp(t, 32.0, 33.0)
-            F.bild(cam, t, innen=1.0, linie=lin, schrift=p / F.zeilen, fig=fig, breit=max(0.3, cam.dist * 0.0045))
+            if tag: cam = KG.fahrt(self.k_e, t); F.taglicht(); F.tagbild(cam)
+            else:
+                if t < 12.9: cam = KG.fahrt(self.k_a, t)
+                else: u = ramp(t, 19.0, 24.5); cam = Cam(self.c_halb[:3], self.c_halb[3] - 0.18 * u, self.c_halb[4] + 3.0 * u, self.c_halb[5], 38.0)
+                p = 0.22 + 0.0125 * t if t < 13 else 0.40 + 0.0125 * (t - 19.0)
+                F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 10.9, 12.0), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             if not self._sonne: O.licht(); O.schatten(); self._sonne = True
-            aL1 = ramp(t, 43.0, 44.0) * (1 - ramp(t, 49.0, 49.7)); aL2 = ramp(t, 49.3, 50.1)
-            if aL1 > 0: L1 = self.lupenbild(KG.lupencam(O.vor, self.na - 24 + 0.5 * (t - 43), 12.0, 10.5, 1.25, 26.0))
-            if aL2 > 0: L2 = self.lupenbild(KG.lupencam(O.wenzel, 90 - O.wenzel_az + 148 - 0.8 * (t - 49.5), 7.0, 5.2, 1.1, 24.0))
             cam = KG.fahrt(self.k_o, t); O.bild(cam)
         o = Overlay(cam); px = None
 
@@ -103,10 +97,13 @@ class Szene:
             a = ka * ramp(t, 17.2, 17.6); m = bez(fp, sp, -0.06)[20]; o.plate((m[0] - 100, m[1] - 74, m[0] + 100, m[1] - 22), a); o.text((m[0], m[1] - 64), "≈ 700 KM", "Inter-Bold.otf", 30, AMBER, a, "m", 2.0, shadow=False)
         # ---- 19,4–24,4 Josef Wenzel
         a = pulse(t, 21.2, 24.5, 0.35, 0.4)
-        if a > 0 and an_front: KG.schild(o, np.asarray(F.schreiber(0.42, 0.5, 0.5)[1][:3, 3]) + (0.0, 0.0, 1.30), "JOSEF WENZEL", a, -90, -110, 34, AMBER, "18 YEARS OLD" if t >= 22.95 else None)
+        if a > 0: KG.tafel(o, "JOSEF WENZL", "18 YEARS OLD" if t >= 22.95 else None, a)
         # ---- 24,5–31 zwei Tage vorher: Blick ueber die Brustwehr
         a = pulse(t, 24.6, 31.0, 0.4, 0.5)
         if a > 0: KG.tafel(o, "26 DECEMBER 1914", "TWO DAYS EARLIER", a)
+        if tag:
+            a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, F.wenzl_tag, "WENZL", a, 70, -70, 26, AMBER)
+            a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 24, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a, 70, -60, 24, KG.KHAKI_T)
         # ---- 32,4–37,9 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause
         ka = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.2, 37.9))
         if ka > 0:
@@ -119,20 +116,12 @@ class Szene:
         if not an_front:
             a = pulse(t, 38.0, 44.2, 0.4, 0.4)
             if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914" if t >= 40.2 else None, a)
-            a = ramp(t, 38.6, 39.2) * (1 - ramp(t, 42.2, 43.0))
+            a = ramp(t, 38.6, 39.2) * (1 - ramp(t, 41.6, 42.3))
             if a > 0: KG.schild(o, O.blasturm, "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, O.turm, "ST. JAKOB", a * 0.9, -60, -60, 22, TEXT); KG.schild(o, (-430.0, 300.0, 356.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
-            if L1 is not None: KG.lupe(o, L1, (520, 520), 250, o.cam.px(self.vor), 1.0, AMBER, None, None, seite="u", ein=ramp(t, 43.0, 44.0) * (1 - ramp(t, 49.0, 49.7)))
-            a = pulse(t, 47.0, 51.2, 0.3, 0.4)
+            a = pulse(t, 47.0, 49.4, 0.3, 0.35)
             if a > 0: KG.tafel(o, "MOBILIZATION", "GERMAN EMPIRE · 1 AUGUST 1914", a, farbe=ROT)
-            if L2 is not None: KG.lupe(o, L2, (1380, 500), 240, o.cam.px((O.wenzel[0], O.wenzel[1], O.wenzel[2] + 1.2)), 1.0, AMBER, "JOSEF WENZEL", None, seite="u", ein=ramp(t, 49.3, 50.1) * (1 - ramp(t, 51.0, 51.5)))
-            # 44,4–47 „all over the country“: Anschlaege im ganzen Reich
-            ka = ramp(t, 44.3, 44.9) * (1 - ramp(t, 46.7, 47.3))
-            if ka > 0:
-                im, px = self.karte("k3"); self.lege(o, im, ka); name(o, px(10.2, 52.9), "GERMAN EMPIRE", GRAU, ka * 0.9, 26)
-                for i, q in enumerate(STAEDTE[::-1]):
-                    a = ramp(t, 44.8 + 0.038 * i, 44.95 + 0.038 * i)
-                    if a > 0: p = px(*q); o.dot(p, 4 + 10 * (1 - a), ROT, ka * a * 0.35); o.dot(p, 4.5, ROT, ka * a, outline=(255, 255, 255) if i == 0 else None)
-                p = px(*SCHW); o.text((p[0] + 14, p[1] - 34), "SCHWANDORF", "Inter-Bold.otf", 22, AMBER, ka, "l", 2.0)
+            a = pulse(t, 49.7, 51.4, 0.3, 0.3)
+            if a > 0: KG.tafel(o, "JOSEF WENZL", "SUMMER 1914", a)
         # ---- 52,4–76,6 wie es dazu kam
         ka = ramp(t, 51.1, 51.7)
         if ka > 0:
@@ -157,8 +146,8 @@ class Szene:
             a = ka * pulse(t, 66.8, 70.5, 0.35, 0.5); p = px(-1.6, 52.9); o.text((p[0], p[1] + 34), "4 AUGUST", "Inter-Medium.otf", 21, TEXT, a, "m", 1.5)
             a = ka * ramp(t, 74.7, 75.0)
             if a > 0: o.plate((690, 930, 1230, 1022), a, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a, "m", 6.0, shadow=False)
-        nacht = an_front
-        return R.end(o.im if o.used else None, bloom=0.8 if nacht else 0.45, thr=0.8 if nacht else 1.0, vig=0.5 if nacht else 0.35, fade=ramp(t, 0.0, 1.0))
+        nacht = an_front and not tag
+        return R.end(o.im if o.used else None, bloom=0.8 if nacht else 0.45, thr=0.8 if nacht else 1.0, vig=0.5 if nacht else 0.35, fade=ramp(t, 0.0, 1.0) * (1.0 - pulse(t, 24.2, 24.8, 0.3, 0.3)))
 
 if __name__ == "__main__":
     drei.run(Szene())
