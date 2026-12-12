@@ -32,3 +32,8 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
   (`R.instances`, Farbe je Mann = Hervorhebung), Marsch = 32 vorgebaute Schrittphasen. Schrift auf Flächen: `heimat.schrift` (Richtung u so wählen, dass u×v zum Betrachter zeigt).
 - Vast: `SZENEN":"w01_brief:76.2 w02_aufbruch:105.4"`, zuletzt `ZIEL` = `vast-weihnacht-7`. Skript liegt als `quellen/transkript.srt`.
 - Offen: Wortzeiten ab 76 s aus dem Ton messen; Brief-Wortlaut am Original prüfen; Übergang w01→w02 (Pfeile der Bündniskarte enden hart).
+
+## Stand 12.12. (fünfte Fassung: Atmosphäre/Bewegung in w02)
+- `heimat.py`: `boden()` mit ortsfestem Rauschen, `wolken()` (Kuppel, mit der Kamera geführt, `lit=0`, ohne Tiefe), `kamm()` (Horizont-Kulisse, `lit=0` = ohne Nebel),
+  Winkende und Fahnen als vorgebaute Phasen (Bildnummer = Phase), Laternen als `R.lights` beim Nachtmarsch. Gegenlicht vermeiden (Königsszene von der Seite).
+- Tafeln ausgedünnt (nur benennen); Zeiten nach `quellen/wortzeiten-70-185s.json`. Übergang w01→w02: Pfeile blenden bis 76,0 s aus. `ZIEL` zuletzt `vast-weihnacht-8`.

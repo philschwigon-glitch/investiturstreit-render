@@ -30,9 +30,9 @@ class Szene:
         self.k_h = [(121.4, (hx, hy, 0.0, 300.0, 20.0, 56.0, 38.0)), (126.0, (hx, hy - 5.0, 0.0, 165.0, 9.0, 40.0, 38.0)), (133.0, (hx, hy - 10.0, 0.0, 125.0, -7.0, 33.0, 38.0)), (137.6, (hx - 20.0, hy - 25.0, 1.0, 62.0, 5.0, 24.0, 38.0)),
                     (139.6, (hw[0], hw[1], 1.5, 9.0, 13.0, 14.0, 38.0)), (141.8, (*hw, 2.6, 24.0, 6.0, 38.0)), (147.9, (hw[0], hw[1], hw[2] + 0.06, 1.2, -16.0, 9.0, 38.0))]
         kg = H.koenig
-        self.k_k = [(147.9, (kg[0], kg[1] + 1.0, kg[2], 8.5, 24.0, 9.0, 38.0)), (152.4, (kg[0], kg[1] + 4.0, kg[2], 11.5, -12.0, 13.0, 38.0))]
+        self.k_k = [(147.9, (kg[0], kg[1] + 5.0, kg[2] - 0.3, 17.0, 304.0, 7.0, 38.0)), (152.5, (kg[0], kg[1] + 9.0, kg[2] - 0.3, 27.0, 282.0, 11.0, 38.0))]
         gw = H.gewehr; self.k_g = [(165.4, (*gw, 10.0, 62.0, 22.0, 38.0)), (171.0, (gw[0], gw[1], gw[2], 6.0, 28.0, 15.0, 38.0))]
-        un = H.unterricht; self.k_u = [(170.9, (un[0], un[1] + 2.5, 1.5, 13.0, -26.0, 14.0, 38.0)), (174.0, (un[0], un[1] + 2.8, 1.6, 8.5, 2.0, 9.0, 38.0))]
+        un = H.unterricht; st = H.stand; self.k_u = [(170.9, (un[0], un[1] + 2.5, 1.5, 13.0, -26.0, 14.0, 38.0)), (173.4, (un[0], un[1] + 2.8, 1.6, 8.5, 0.0, 9.0, 38.0)), (175.0, (un[0] + 9.0, un[1] + 12.0, 1.4, 22.0, 20.0, 10.0, 38.0)), (176.9, (st[0], st[1], st[2], 38.0, 30.0, 11.0, 38.0))]
         st = H.stand; self.k_s = [(174.0, (*st, 40.0, 6.0, 12.0, 38.0)), (176.8, (st[0], st[1] + 8, st[2], 30.0, 14.0, 10.0, 38.0))]
         al = H.altar; pf = H.pfarrer; self.k_a = [(176.7, (al[0], al[1] - 4.0, 1.5, 32.0, 22.0, 21.0, 38.0)), (181.7, (pf[0], pf[1], pf[2], 7.5, -10.0, 7.0, 38.0))]
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
@@ -72,14 +72,14 @@ class Szene:
             for (a, b, m) in ((129.0, 131.15, H.los < 1 / 3), (131.25, 132.95, (H.los > 0.36) & (H.los < 0.62)), (133.05, 137.3, H.los2 < 0.7), (118.0, 121.0, H.komp == 1)):
                 s_ = auf(t, a, b, 0.3)
                 if s_ > 0: gr, st = m, s_
-            H.hof_bild(cam, gr, st, farbe=(1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45))
-        elif t < 152.2:
-            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_k, t); H.hof_bild(cam)
+            H.hof_bild(cam, gr, st, farbe=(1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45), t=t)
+        elif t < 152.45:
+            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_k, t); H.hof_bild(cam, t=t)
         elif t < 165.5:                                                                   # Marsch im Regen, dann Nacht
             n = ramp(t, 161.4, 163.0); H.lech_licht(n); sonne(None); u = ramp(t, 156.0, 165.5); x = heimat.LECH[0] + (t * 30 / H.NP) * H.schritt - 216.0
-            cam = Cam((x - 9.0 - 6.0 * u, heimat.LECH[1], 1.25), 13.0 + 12.0 * u, 292.0 - 34.0 * u, 7.0 + 8.0 * u, 38.0); H.lech_bild(cam, t, weg=-216.0, fog=0.006 + 0.004 * n)
+            cam = Cam((x - 9.0 - 6.0 * u, heimat.LECH[1], 1.25), 13.0 + 12.0 * u, 292.0 - 52.0 * u, 7.0 + 7.0 * u, 38.0); H.lech_bild(cam, t, weg=-216.0, fog=0.006 + 0.003 * n, nacht=n)
         else:
-            H.lech_licht(0.0); sonne(None); cam = KG.fahrt(self.k_g, t) if t < 171.0 else KG.fahrt(self.k_u, t) if t < 174.0 else KG.fahrt(self.k_s, t) if t < 176.75 else KG.fahrt(self.k_a, t); H.lech_bild(cam, None, fog=0.0028)
+            H.lech_licht(0.0); sonne(None); cam = KG.fahrt(self.k_g, t) if t < 171.0 else KG.fahrt(self.k_u, t) if t < 176.75 else KG.fahrt(self.k_a, t); H.lech_bild(cam, None, fog=0.0028)
         o = Overlay(cam)
         # ---- 76,2–86,8 Karte: der naechste Englaender
         ka = 1 - ramp(t, 86.3, 87.0)
@@ -99,8 +99,8 @@ class Szene:
         if 86.3 < t < 106.3:
             a = auf(t, 87.0, 94.5); KG.tafel(o, "DRAFT AGE: 20", "GERMAN ARMY, 1914", a)
             if t < 94.7:
-                a = auf(t, 89.4, 94.5); KG.schild(o, H.b_wenzl, "WENZL", a, 90, -70, 28, AMBER, sub="18" if t < 92.2 else "18 · MOST LIKELY A VOLUNTEER")
-            a = auf(t, 95.0, 100.2); KG.tafel(o, "AUGUST 1914", "THE MEN LEAVE FOR THE FRONT", a)
+                a = auf(t, 91.1, 94.5); KG.schild(o, H.b_wenzl, "WENZL", a, 90, -70, 28, AMBER, sub="18" if t < 93.3 else "18 · MOST LIKELY A VOLUNTEER")
+            a = auf(t, 95.0, 98.0); KG.tafel(o, "AUGUST 1914", None, a)
             a = auf(t, 100.5, 102.7); KG.tafel(o, "“HOME BY CHRISTMAS”", "THE PROMISE OF THAT SUMMER", a)
             # ---- 102,7–106,3 Zeitstrahl: 145 Tage bis Heiligabend
             za = auf(t, 102.6, 106.4, 0.4)
@@ -133,8 +133,7 @@ class Szene:
                 o.text((bx, by + 408), "WENZL: JOINED WHEN?  UNKNOWN." if t < 118.7 else "BY CHRISTMAS: WENZL, 2ND COMPANY", "Inter-Bold.otf", 23, HELL if t < 118.7 else AMBER, a * (1 - pulse(t, 118.5, 118.9, 0.2, 0.2)), "l", 2.0, shadow=False)
         # ---- 121,7–147,7 Schulhof
         if 121.4 < t < 148.0:
-            for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", "QUARTERED IN SCHOOLS · THE BARRACKS ARE FULL"), (129.0, 131.15, "1 IN 3", "COMES FROM A FARM"), (131.25, 132.95, "CRAFTSMEN", "MANY OF THE OTHERS"),
-                                     (133.05, 137.3, "7 IN 10", "NO MILITARY TRAINING AT ALL"), (137.45, 139.4, "AROUND 25", "THE AGE OF MOST OF THEM"), (141.5, 143.5, "NO HELMETS LEFT", None)):
+            for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", None), (129.0, 131.15, "1 IN 3", "FARMERS"), (131.25, 132.85, "CRAFTSMEN", None), (132.95, 137.2, "7 IN 10", "UNTRAINED")):
                 KG.tafel(o, ti, un, auf(t, a0_, a1_, 0.3))
             a = auf(t, 122.4, 128.6); KG.schild(o, (heimat.HOF[0] - 30.0, heimat.HOF[1] + 43.0, 14.0), "MUNICH", a * 0.9, -70, -60, 24, TEXT, sub="A SCHOOL AS BARRACKS")
             hw = H.h_wenzl; a = auf(t, 139.7, 143.4); KG.schild(o, hw, "WENZL", a, 110, -90, 28, AMBER, sub="18 · ONE OF THE YOUNGEST")
@@ -152,21 +151,18 @@ class Szene:
         # ---- 156,2–165,3 Marsch
         if 155.9 < t < 165.6:
             self.regnen(o, t, ramp(t, 155.9, 156.5) * (1 - ramp(t, 165.2, 165.6)))
-            a = auf(t, 156.5, 158.2); KG.tafel(o, "LECHFELD", "POURING RAIN", a)
-            a = auf(t, 158.3, 161.9)
+            a = auf(t, 156.5, 158.4); KG.tafel(o, "LECHFELD", None, a)
+            a = auf(t, 158.6, 161.7)
             if a > 0:
-                u = ramp(t, 158.6, 161.5); mi = int(round((6.5 + 10.5 * u) * 60 / 5.0)) * 5; o.plate((1560, 60, 1850, 150), a); o.text((1705, 78), f"{mi // 60:02d}:{mi % 60:02d}", "Inter-Bold.otf", 50, AMBER, a, "m", 3.0, shadow=False)
-                KG.tafel(o, "06:30 – 17:00", "ON THE MARCH", a)
-            a = auf(t, 162.6, 165.3); KG.tafel(o, "UP TO 40 KM", "AND AGAIN AT NIGHT", a)
+                u = ease(ramp(t, 158.9, 160.9)); mi = int(round((6.5 + 10.5 * u) * 60 / 5.0)) * 5; o.plate((1560, 60, 1850, 150), a); o.text((1705, 78), f"{mi // 60:02d}:{mi % 60:02d}", "Inter-Bold.otf", 50, AMBER, a, "m", 3.0, shadow=False)
+            a = auf(t, 163.5, 165.3); KG.tafel(o, "40 KM", "AT NIGHT", a)
         # ---- 165,7–181,6 Gewehre, Unterricht, Feldgottesdienst
-        a = auf(t, 166.0, 170.8); KG.tafel(o, "THE RIFLES ARRIVE", "3 DAYS BEFORE DEPARTURE" if t >= 168.3 else None, a)
-        a = auf(t, 171.3, 173.9); KG.tafel(o, "LESSONS ABOUT THE ENEMY", "WELL DOCUMENTED", a, farbe=ROT)
-        a = auf(t, 174.15, 176.6); KG.tafel(o, "SHOOTING PRACTICE", "HARDLY DOCUMENTED", a)
-        a = auf(t, 177.1, 179.5); KG.tafel(o, "FIELD SERVICE", "THE DIVISION'S CHAPLAIN", a)
-        a = ramp(t, 179.7, 180.1)
+        a = auf(t, 168.5, 170.8); KG.tafel(o, "3 DAYS", "BEFORE DEPARTURE", a)
+        if 174.6 < t < 176.75: KG.schild(o, (H.stand[0], H.stand[1] + 24.0, 2.4), "SHOOTING RANGE", auf(t, 175.0, 176.75, 0.3) * 0.9, 80, -70, 24, TEXT)
+        a = ramp(t, 180.1, 180.5)
         if a > 0: o.plate((690, 930, 1230, 1022), a, border=ROT); o.text((960, 950), "“HOLY WAR”", "Inter-Bold.otf", 46, ROT, a, "m", 6.0, shadow=False)
         fade = 1.0
-        for c in (94.7, 147.9, 165.5, 171.0, 174.0, 176.75): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
+        for c in (94.7, 147.9, 165.5, 171.0, 176.75): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade * (1 - ramp(t, 181.3, 181.6)))
 
 if __name__ == "__main__":

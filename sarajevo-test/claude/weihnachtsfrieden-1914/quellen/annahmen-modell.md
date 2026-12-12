@@ -49,3 +49,8 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
 - Lechfeld: flache Heide, Feldweg, Barackenlager, Marschkolonne (4 Mann breit, Tornister), Uhr 6:30–17:00, Nachtmarsch – Bild für den Sprechertext.
   Gewehrausgabe aus Kisten, Unterricht vor einer Tafel „Der Feind“, leerer Schießstand, Feldaltar mit Geistlichem: Bilder für den Sprechertext, Einzelheiten erfunden.
 - Zeiten 76–182 s: nach den Zeiten des Skripts (nicht aus dem Ton nachgemessen; im ersten Teil stimmten sie auf ±0,3 s).
+
+## Nachtrag 12.12. (fünfte Fassung: Atmosphäre und Bewegung 1:16–3:01)
+- Kulissen am Horizont sind Sinnbilder: Hügel hinter dem Bahnhof, Münchner Dächer mit den Türmen der Frauenkirche (Lage zur Schule frei gewählt),
+  Baumlinie und Alpenkette am Lechfeld. Wolken, winkende Angehörige mit Taschentüchern, wehende weiß-blaue Fahnen, Laternen beim Nachtmarsch: Ausschmückung.
+- Zeiten 76–182 s jetzt am Ton nachgemessen (`quellen/wortzeiten-70-185s.json`, pocketsphinx).

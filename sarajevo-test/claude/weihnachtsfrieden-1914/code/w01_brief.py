@@ -144,7 +144,7 @@ class Szene:
             for (lo, la, s, t0, col, gr) in ((17.5, 47.3, "AUSTRIA-HUNGARY", 56.7, GRAU, 22), (20.9, 43.9, "SERBIA", 57.7, mix(HELL), 18), (30.0, 53.0, "RUSSIA", 58.6, mix(HELL), 28), (10.3, 51.4, "GERMANY", 60.25, GRAU, 26), (2.4, 46.9, "FRANCE", 61.95, mix(HELL), 26),
                                          (3.0, 51.85, "BELGIUM", 65.4, mix(HELL), 18), (-1.6, 52.9, "BRITAIN", 67.85, mix(HELL), 24)):
                 p = px(lo, la); name(o, p, s, col, ka * ramp(t, t0, t0 + 0.4), gr)
-            pf = lambda A, B_, h, t0, col, d=0.9, lu=0.0: pfeil(o, bez(px(*A), px(*B_), h), ease(ramp(t, t0, t0 + d)), col, 4.0, ka * (1 - 0.55 * ramp(t, 69.0, 70.0)), lu)
+            pf = lambda A, B_, h, t0, col, d=0.9, lu=0.0: pfeil(o, bez(px(*A), px(*B_), h), ease(ramp(t, t0, t0 + d)), col, 4.0, ka * (1 - 0.55 * ramp(t, 69.0, 70.0)) * (1 - ramp(t, 75.2, 76.0)), lu)
             pf((16.9, 47.6), (20.3, 44.9), 0.10, 57.2, GRAU)                              # Oesterreich geht gegen Serbien vor
             pf((27.5, 50.6), (21.6, 45.0), -0.12, 59.0, mix(HELL), lu=7.0)                # Russland stellt sich hinter Serbien
             pf((12.6, 51.6), (15.6, 48.6), 0.10, 60.8, GRAU, lu=7.0)                      # Deutschland hinter Oesterreich
