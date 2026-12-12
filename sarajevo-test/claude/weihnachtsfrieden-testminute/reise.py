@@ -14,26 +14,33 @@ class Carto:
   dy,dx=np.gradient(cv.GaussianBlur(Z,(9,9),2))
   s.rel=np.uint8(np.clip((Z*.66+19*(-dx+dy))[:,:,None]+[42,67,65],7,170))
   cv.polylines(s.rel,[np.int32([(450+3521*(a-2.895),450+5545*(b-50.756)) for a,b in [(2.859,50.716),(2.87,50.731),(2.886,50.746),ME,(2.885,50.78),(2.882,50.791)]])],False,(130,132,103),2,cv.LINE_AA)
+  # North is positive Y in the elevation file
+  for level in range(10,160,10):
+   curves,_=cv.findContours(np.uint8(cv.GaussianBlur(Z,(13,13),3)>=level),cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE)
+   cv.drawContours(s.rel,curves,-1,(63,84,78),1,cv.LINE_AA)
+  s.vig=np.uint8(np.clip(s.at.vig*.99,0,1)*255)
+  s.vig=cv.merge([s.vig[:,:,0]]*3)
   s.cache={}
  def __call__(s,t):
   a,b=next((x,y) for x,y in RANGES if x<=t<y);u=ramp(t,a-.2,b+.2)
   if a in roads:lon,lat,width=roads[a][0];width*=1.08-.16*u
   elif a==60:lon,lat,width=mix((12.47,47.78,44.8),(7.8,49.6,34),ramp(t,63,69.8))
   elif a==347:
-   lon,lat,width=mix((5,49.4,16),(2.93,50.843,.35),ramp(t,356,366))
+   lon,lat,width=mix((5,49.4,16),(2.93,50.843,1.05),ramp(t,356,366))
   else:lon,lat,width=mix((4.9,50.2,9.8),(4.2,50.5,8),u)
-  k=W/width;l=k/cos(math.radians(lat));T=A([[k/125,0,640-(lon+12)*k],[0,l/184,360-(61-lat)*l]])
-  def xy(p):return A([640+k*(p[0]-lon),360-l*(p[1]-lat)])
+  k=W/width;l=k/cos(math.radians(lat));T=A([[k/125,0,960-(lon+12)*k],[0,l/184,540-(61-lat)*l]])
+  def xy(p):return A([960+k*(p[0]-lon),540-l*(p[1]-lat)])
   def drawpath(points,col,q=1,w=4):
    if q<=0:return
    p=A([xy(v) for v in points]);z=q*(len(p)-1);i=int(z)
    if i<len(p)-1:p=np.vstack([p[:i+1],mix(p[i],p[i+1],z-i)])
-   cv.polylines(im,[np.int32(p*16)],False,col,w,cv.LINE_AA,4)
-  def node(p,label,v=1,dy=-42,col=gold,dx=0):
+   cv.polylines(im,[np.int32(p*16)],False,(30,37,42),w+7,cv.LINE_AA,4)
+   cv.polylines(im,[np.int32(p*16)],False,col,w+2,cv.LINE_AA,4)
+  def node(p,label,v=1,dy=-58,col=gold,dx=0):
    if v<=0:return
    x,y=xy(p)
    if 0<x<W and 0<y<H:
-    cv.circle(im,(round(x),round(y)),round(12*v),col,2,cv.LINE_AA);cv.circle(im,(round(x),round(y)),round(6*v),white,-1,cv.LINE_AA)
+    cv.circle(im,(round(x),round(y)),round(17*v),col,2,cv.LINE_AA);cv.circle(im,(round(x),round(y)),round(8*v),white,-1,cv.LINE_AA)
     mini(im,(x+dx,y+dy),label,v,col,21)
   def tint(country,c,amount):
    if amount<=0:return
@@ -41,11 +48,11 @@ class Carto:
    for p in s.at.countries[country]:cv.fillPoly(mask,[np.int32((p@T[:,:2].T+T[:,2])*16)],c,cv.LINE_AA,4)
    cv.addWeighted(im,1-amount,mask,amount,0,im)
   if a in [652,768,807]:
-   im=cv.warpAffine(s.rel,np.float32([[k/3521,0,640+(2.895-lon)*k-450*k/3521],[0,-l/5545,360+(lat-50.756)*l+450*l/5545]]),(W,H),flags=cv.INTER_CUBIC,borderMode=cv.BORDER_REFLECT)
+   im=cv.warpAffine(s.rel,np.float32([[k/3521,0,960+(2.895-lon)*k-450*k/3521],[0,-l/5545,540+(lat-50.756)*l+450*l/5545]]),(W,H),flags=cv.INTER_CUBIC,borderMode=cv.BORDER_REFLECT)
    drawpath([(2.879,50.79),(2.886,50.77),(2.888,50.756),(2.899,50.748),(2.908,50.743),(2.913,50.722)],RED)
   else:
-   if width<8 and lon<8:
-    base=np.full((720,1280,3),(44,66,79),np.uint8)
+   if width<8:
+    base=np.full((1080,1920,3),(44,66,79),np.uint8)
     for name in (['GERMANY','BELGIUM','FRENCH REPUBLIC','KINGDOM OF THE NETHERLANDS'] if lon<8 else ['GERMANY','AUSTRIA-HUNGARY']):
      for path in s.at.countries[name]:
       pp=np.int32((path@T[:,:2].T+T[:,2])*8)
@@ -53,6 +60,21 @@ class Carto:
       cv.polylines(base,[pp],True,(109,132,141),2,cv.LINE_AA,3)
     im=base
    else:im=cv.warpAffine(s.at.tex,T,(W,H))
+  if width<8 and a not in (652,768,807):
+   step=10**math.floor(math.log10(width/3))
+   if width/step>10:step*=2
+   grid=im.copy()
+   for i in range(-12,13):
+    x=round(xy((step*(round(lon/step)+i),lat))[0]);y=round(xy((lon,step*(round(lat/step)+i)))[1])
+    cv.line(grid,(x,0),(x,H),(105,134,148),1);cv.line(grid,(0,y),(W,y),(105,134,148),1)
+   cv.addWeighted(im,.73,grid,.27,0,im)
+  cv.multiply(im,s.vig,im,scale=1/255)
+  if a in roads and a not in (80,758):
+   km=width*111.32*cos(math.radians(lat));bar=max(z for z in (.5,1,2,5,10,20,50,100,200) if z<roads[a][0][2]*111.32*cos(math.radians(lat))*.16)
+   x=W-86;left=x-round(W*bar/km)
+   cv.line(im,(left,991),(x,991),white,3,cv.LINE_AA)
+   for xx in (left,x):cv.line(im,(xx,981),(xx,992),white,3,cv.LINE_AA)
+   mini(im,((x+left)/2,950),f'{bar:g} KM',1,white,16)
   if a==60:
    for c,st in [('AUSTRIA-HUNGARY',58),('GERMANY',59.9),('KINGDOM OF SERBIA',58),('RUSSIA',58),('FRENCH REPUBLIC',61.45),('BELGIUM',64.6),('UNITED KINGDOM OF GREAT BRITAIN AND IRELAND',67.2)]:
     tint(c,(177,79,51) if c in ['GERMANY','AUSTRIA-HUNGARY'] else (69,140,183),.83*ramp(t,st,st+.66))
@@ -65,9 +87,9 @@ class Carto:
    if a==80:drawpath(front,RED)
    progress=ramp(t,a+.24,a+.67*(b-a))
    if a not in [758,807]:drawpath([p,q],gold,progress,3)
-   node(p,n,1,37 if p[1]<q[1] else -37,white)
-   node(q,m,ramp(t,a+.28*(b-a),a+.52*(b-a)),37 if q[1]<p[1] else -37)
-   if a in (529,768):mini(im,((xy(p)+xy(q))*.5)+[90,0],'10 KM' if a==529 else '< 3 KM',ramp(t,a+2,a+3))
+   node(p,n,1,55 if p[1]<q[1] else -55,white)
+   node(q,m,ramp(t,a+.28*(b-a),a+.52*(b-a)),55 if q[1]<p[1] else -55)
+   if a in (529,768):mini(im,((xy(p)+xy(q))*.5)+[155,0],'10 KM' if a==529 else '< 3 KM',ramp(t,a+2,a+3))
    if a==758:drawpath(front,RED)
    if a in [106,151]:fade(im,t,a,b,'BAVARIA','SEP 1914' if a==106 else 'OCT 1914')
    if a in [211,242,270,290]:fade(im,t,a,b,'OCT 1914','RAIL JOURNEY')

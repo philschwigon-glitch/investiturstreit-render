@@ -7,7 +7,7 @@ def cap(k,pos):
  k.add(h.data(),(0,0,-1.62),sc=(1,1,1))
 def caption(im,n,m,a):title(im,n,m,a)
 def intro(path):
- D.W=1280;D.H=720
+ D.W=1920;D.H=1080
  brief.head=cap;brief.stamp=caption
  v=cv.VideoCapture(str(path))
  desk=brief.Brief()
@@ -25,6 +25,6 @@ def intro(path):
  return frame
 if __name__=='__main__':
  if len(sys.argv)>2:
-  D.W=1280;D.H=720;brief.head=cap;brief.stamp=caption;d=brief.Brief()
+  D.W=1920;D.H=1080;brief.head=cap;brief.stamp=caption;d=brief.Brief()
   for f in sys.argv[2:]:Image.fromarray(d.frame(float(f))).resize((640,360)).save('/tmp/probe'+f+'.jpg',quality=95)
  else:movie(0,60,intro(sys.argv[1]))

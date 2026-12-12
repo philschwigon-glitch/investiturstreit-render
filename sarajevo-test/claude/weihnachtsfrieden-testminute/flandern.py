@@ -27,6 +27,10 @@ def landscape(k):
  Q=np.stack([a[:-1,:-1],a[:-1,1:],a[1:,1:],a[1:,:-1]],2).reshape(-1,4,3)
  cols=rgb('777042')*(.85+.049*np.sin(Q[:,0,0,None]*.72)+.08*np.cos(Q[:,0,1,None]))
  k.g.quads(Q,cols)
+ for i in range(620):
+  xx=r.uniform(-48,48);yy=r.uniform(-29,55)
+  if abs(xx)<6:continue
+  k.lathe((xx,yy,rolling(xx,yy)-.21),[(.4,0),(.22,.35),(.033,.56)],r.choice(['6b6731','756942','8e7741']),n=5)
  for i in range(110):
   x=r.uniform(-66,66);y=r.uniform(12,65)
   if abs(x)<14:continue
@@ -46,9 +50,12 @@ def duskroad(k):
   k.box((x,2.62,.68),(.114,.1,1.36),'9c774e');k.box((x,2.62,.926),(.74,.11,.08),'9c774e')
   k.lathe((x,2.62,1.36),[(.197,0),(.145,.147),(.038,.19),(.018,.28)],'28292b')
  for x in [-12,-4,4,11]:
+  for j in [-1,1]:
+   k.rod((x+1.21*j,8.59,3.8),(x+1.91*j,9.97,5.36),.086,'302729',n=5)
+   k.rod((x+2.1*j,8.55,3.72),(x+.18*j,9.86,5.27),.089,'302729',n=5)
   house(k,x,11.36,3.86,'48332a',5.81,True,True)
 def fire(k):
- k.lathe((0,0,0),[(.58,0),(.71,.56),(.43,1.19),(.018,2.52)],'f36a24',1.04,n=7)
+ k.lathe((0,0,0),[(.58,0),(.71,.56),(.43,1.19),(.14,1.72),(.018,2.12)],'f36a24',1.04,n=7)
  k.lathe((0,-.42,0),[(.34,0),(.328,.77),(.009,1.81)],'ffb43c',1.4,n=6)
 def empty(k):
  lanes(k,True);bench(k,0,-.8,.72,2.25,.84)
@@ -63,6 +70,8 @@ def memorial(k):
    k.lathe((x,y,.007),[(.554,0),(.34,.134)],'4b4032',n=8)
  for x in range(-16,22,4):tree(k,x,25,r.uniform(5,9),r,True)
 def trenchbed(k):
+ from boden import scars
+ scars(k)
  floor(k,'5e5742');rng=random.Random(7)
  for j in range(160):
   x=rng.uniform(-36,36);y=rng.uniform(-7,58)
@@ -100,6 +109,11 @@ class Battle(Base):
      r.put('flame',(x-1.76+j*.704,9.71+.28*cos(j),3.52),0,.71+.34*sin(3.2*t+j*4.12+x)+.15*cos(t*5.2+x))
      r.put('smoke',(x+.43*j,11+.25*j,5.98+.91*j+.18*sin(2*t+j)),0,1.11+.193*j)
    im=r.finish()
+   for x in [-12,-4,4,11]:
+    for j in range(34):
+     f=(j*.414+t*(.21+.048*sin(j)))%1
+     pt=s.c.px((x+2.3*sin(47*j)+f*f*2,8.76,3.7+4.3*f))
+     if pt:cv.circle(im,(int(16*pt[0]),int(16*pt[1])),int(33*sin(f*pi)),(255,176,65),-1,cv.LINE_AA,4)
    for x in [-12,-4,4,11]:glow(im,s.c,(x,8,4.05),174,1.42+.18*sin(t*4+x))
    fade(im,t,384.2,389,'29 OCT 1914','BEFORE DAWN');return im
   if 454<=t<464 or 493<=t<504:
@@ -122,7 +136,7 @@ class Battle(Base):
     for j in range(4):
      z=(t-504-j*2.36)/1.93
      if 0<z<1:
-      x,y,_=s.c.px((0,42*(z if j%2==0 else 1-z),1.3));cv.circle(im,(int(x*2/3),int(y*2/3)),10,(224,101,64),-1,cv.LINE_AA)
+      x,y,_=s.c.px((0,42*(z if j%2==0 else 1-z),1.3));cv.circle(im,(int(x),int(y)),10,(224,101,64),-1,cv.LINE_AA)
    fade(im,t,514.1,518.8,'30 DAYS','TO CHRISTMAS EVE');return im
   a,b=next((x,y) for x,y in [(405,410),(410,418),(418,425),(425,430),(430,439),(439,446),(446,450),(450,454)] if x<=t<y)
   C,D={
