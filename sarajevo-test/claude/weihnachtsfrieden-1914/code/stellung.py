@@ -159,7 +159,7 @@ class Stellung:
             vv = v + r.uniform(-1.2, 1.2); u = float(self.ub(vv)) + r.uniform(-0.2, 0.3); I.put(g, tom[int(r.integers(3))], self.x0 + u, self.y0 + vv, float(F.h(self.x0 + u, self.y0 + vv)) - 1.75, r.choice([0.0, math.pi / 2, -math.pi / 2]) + r.uniform(-0.3, 0.3))
         self.m_leute = self.R.mesh(g)
         uc = float(self.uc(4.5)); x, y = self.x0 + uc - 0.12, self.y0 + 4.5; zf = float(F.h(x, y)) - TIEF; self.w_fuss = (x, y, zf)
-        f = soldat(h=1.70, lean=0.05, nod=0.05, arms=((0.22, 0.5), (0.18, 0.4)), hair=(0.30, 0.22, 0.13)); g = Geo(); I.put(g, f, x, y, zf, -1.89); self.m_wenzl = self.R.mesh(g)
+        f = soldat(wenzl=True, h=1.70, lean=0.05, nod=0.05, arms=((0.22, 0.5), (0.18, 0.4))); g = Geo(); I.put(g, f, x, y, zf, -1.89); self.m_wenzl = self.R.mesh(g)
         self.wenzl = (x, y, zf + 1.66); self.w_brust = (x, y, zf + 1.15)
         self.p_wehr = self.P(uc - 2.6, 6.0, 0.75); ub = float(self.ub(6.0)); self.p_bwehr = self.P(ub + 2.4, 6.0, 0.6); self.p_bgraben = self.P(ub, 6.0, -0.6); self.p_rutsch = (self.x0 + float(self.uc(self.vs)) + 0.6, self.y0 + self.vs, zf + 0.9)
         m = 10.0; a = self.P(float(self.uc(m)), m, 1.7); b = self.P(float(self.ub(m)), m, 1.7); self.p_mass = tuple((np.array(a) + np.array(b)) / 2)
