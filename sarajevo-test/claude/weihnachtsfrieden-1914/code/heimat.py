@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 import drei, innen as I, front, ort
 from drei import Geo
 
-BHF = np.array((0.0, 0.0)); HOF = np.array((3000.0, 0.0)); LECH = np.array((6000.0, 0.0))
+MEL = np.array((-3000.0, 0.0)); BHF = np.array((0.0, 0.0)); HOF = np.array((3000.0, 0.0)); LECH = np.array((6000.0, 0.0))
 KREIDE = "Weihnachten sind wir zu Haus!"
 
 def schrift(g, text, hoehe, o, u, v, col, emi=0.0, font="LiberationSerif-Italic.ttf", mitte=True):
@@ -84,7 +84,7 @@ def bau(g, x, y, w, d, h, ang, col, roof, stock=3, achsen=8, r=None):
 
 class Heimat:
     def __init__(self, R):
-        self.R = R; self.r = np.random.default_rng(1916); self._bahnhof(); self._hof(); self._lech()
+        self.R = R; self.r = np.random.default_rng(1916); self._melde(); self._bahnhof(); self._hof(); self._lech()
 
     # ---------------------------------------------------------------------------------------- Bahnhof (August 1914)
     def _wagen(self, g, x0, L=9.2, col=(0.22, 0.30, 0.20)):
@@ -182,6 +182,68 @@ class Heimat:
 
     def himmel(self, cam, mesh, alpha=0.8):
         e = cam.eye; self.R.draw(mesh, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=alpha, lit=0.0, depth_write=False)
+    # ---------------------------------------------------------------------------------------- Meldestelle (August 1914)
+    def _melde(self):
+        """Kriegsfreiwillige melden sich: Schlange vor dem Schreibtisch am Kasernentor, Eintrag in die Liste, aerztliche Musterung (Messlatte), Kammer mit Uniformstapeln.
+        Ort und Einzelheiten sind Annahme (wo Wenzl sich meldete, ist nicht bekannt); Ablauf nach dem ueblichen Gang 1914: melden, mustern, eintragen, einkleiden."""
+        R = self.R; r = np.random.default_rng(88); g = Geo(); ox, oy = MEL; P = lambda x, y, z=0.0: (ox + x, oy + y, z)
+        boden(g, ox - 60, oy - 60, ox + 60, oy + 0.0, (0.52, 0.49, 0.44), 1.2, 0.0, r, 0.08, col2=(0.46, 0.44, 0.41))
+        wand = (0.80, 0.74, 0.60); g.box(P(-30, 0, 0), P(30, 12, 11.0), wand); g.box(P(-30.3, -0.25, 0), P(30.3, 0.0, 1.1), (0.55, 0.52, 0.47)); g.box(P(-30.4, -0.4, 11.0), P(30.4, 12.4, 11.5), (0.62, 0.58, 0.50))
+        g.tris([[P(-30.4, -0.4, 11.5), P(30.4, -0.4, 11.5), P(30.4, 6, 16.0)], [P(-30.4, -0.4, 11.5), P(30.4, 6, 16.0), P(-30.4, 6, 16.0)]], (0.42, 0.20, 0.16))
+        for st in range(3):
+            for a in range(-9, 10):
+                if st == 0 and abs(a) <= 0: continue
+                x = a * 3.0; z0 = 1.9 + st * 3.1; g.box(P(x - 0.62, -0.06, z0 - 0.08), P(x + 0.62, 0.0, z0 + 1.88), (0.90, 0.88, 0.80)); g.box(P(x - 0.5, -0.09, z0), P(x + 0.5, -0.05, z0 + 1.8), (0.14, 0.16, 0.20))
+        g.box(P(-1.7, -0.12, 0), P(1.7, 0.0, 3.5), (0.42, 0.40, 0.38)); g.box(P(-1.4, -0.16, 0), P(1.4, -0.1, 3.2), (0.10, 0.09, 0.08))                       # Tor, offen
+        g.box(P(-4.2, -0.14, 3.75), P(4.2, -0.04, 4.75), (0.93, 0.91, 0.84)); schrift(g, "Meldestelle für Freiwillige", 0.52, P(0, -0.16, 4.0), (1, 0, 0), (0, 0, 1), (0.10, 0.09, 0.09), 0.0, font="LiberationSerif-Bold.ttf")
+        for (x, c) in ((-6.5, (0.88, 0.80, 0.62)), (-8.0, (0.84, 0.30, 0.24)), (9.5, (0.88, 0.80, 0.62))): g.box(P(x - 0.45, -0.03, 1.5), P(x + 0.45, 0.0, 2.8), c); g.box(P(x - 0.33, -0.04, 2.45), P(x + 0.33, -0.03, 2.62), (0.12, 0.11, 0.10))   # Anschlaege
+        for sd in (-1, 1):                                                                                                               # weiss-blaue Schilderhaeuser
+            x = sd * 3.3; g.box(P(x - 0.55, -1.5, 0), P(x + 0.55, -0.4, 2.4), (0.90, 0.90, 0.92))
+            for k in range(6): g.box(P(x - 0.56, -1.51, k * 0.4), P(x + 0.56, -1.49, k * 0.4 + 0.2), (0.30, 0.52, 0.82))
+            g.tris([[P(x - 0.7, -1.6, 2.4), P(x + 0.7, -1.6, 2.4), P(x, -0.95, 3.0)]], (0.25, 0.25, 0.28)); I.put(g, front.soldat(h=1.80, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24)), ox + x + sd * 1.0, oy - 1.3, 0.0, -math.pi / 2)
+        # Schreibtisch im Freien: Feldwebel sitzt und schreibt, Schreiber steht daneben, die Liste liegt offen
+        tx, ty = 0.0, -5.2; g.box(P(tx - 1.3, ty - 0.5, 0.74), P(tx + 1.3, ty + 0.5, 0.80), (0.40, 0.29, 0.18))
+        for (a, b) in ((-1.2, -0.42), (1.2, -0.42), (-1.2, 0.42), (1.2, 0.42)): g.box(P(tx + a - 0.04, ty + b - 0.04, 0), P(tx + a + 0.04, ty + b + 0.04, 0.74), (0.34, 0.24, 0.15))
+        g.box(P(tx - 0.42, ty - 0.3, 0.80), P(tx + 0.42, ty + 0.3, 0.83), (0.93, 0.91, 0.84)); g.box(P(tx - 0.01, ty - 0.3, 0.83), P(tx + 0.01, ty + 0.3, 0.835), (0.3, 0.25, 0.2))
+        for k in range(9): g.box(P(tx - 0.36, ty + 0.22 - k * 0.055, 0.831), P(tx - 0.06 - 0.1 * (k % 3 == 2), ty + 0.235 - k * 0.055, 0.833), (0.2, 0.2, 0.3)); g.box(P(tx + 0.06, ty + 0.22 - k * 0.055, 0.831), P(tx + 0.3, ty + 0.235 - k * 0.055, 0.833), (0.2, 0.2, 0.3)) if k < 4 else None
+        g.box(P(tx + 0.7, ty - 0.1, 0.80), P(tx + 0.82, ty + 0.02, 0.9), (0.10, 0.10, 0.14)); g.box(P(tx - 1.1, ty - 0.3, 0.80), P(tx - 0.7, ty + 0.25, 0.92), (0.86, 0.84, 0.78))                           # Tintenfass, Papierstoss
+        g.box(P(tx - 0.25, ty + 0.75, 0.0), P(tx + 0.25, ty + 1.2, 0.46), (0.36, 0.26, 0.16))
+        I.put(g, front.soldat(h=1.78, sit=True, seat=0.46, nod=0.3, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), reach=((0.42, 0.12, 0.86), (0.40, -0.10, 0.86))), ox + tx, oy + ty + 0.95, 0.0, -math.pi / 2)
+        I.put(g, front.soldat(h=1.74, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), arms=((0.9, 1.5), (0.1, 0.2)), nod=0.2), ox + tx + 1.9, oy + ty + 0.7, 0.0, -math.pi * 0.7)
+        # Wenzl am Tisch: Muetze in der Linken, beugt sich vor und unterschreibt
+        wx, wy = tx + 0.1, ty - 0.95; w = front.augen(I.figur(h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=front.WENZL_HAAR, style="kurz", lean=0.22, nod=0.25, reach=(None, (0.46, -0.10, 0.90))), True); mz = Geo(); mz.revolve([(0.0, 0.0), (0.13, 0.0), (0.13, 0.05), (0.0, 0.07)], 14, (0.27, 0.25, 0.21)); I.add(w, mz, I.tr(*np.asarray(w.hands[0], float)) @ I.ry(1.2))
+        I.put(g, w, ox + wx, oy + wy, 0.0, math.pi / 2); self.m_wenzl = (ox + wx, oy + wy, 1.60)
+        # die Schlange: junge Maenner in Zivil, manche mit Pappkoffer oder Buendel; erst gerade nach Sueden, dann die Mauer entlang nach Osten
+        Q = [(wx + 0.05 * math.sin(k * 2.1), wy - 1.0 - 0.95 * k) for k in range(9)]; Q += [(wx + 0.9 + 0.95 * k, wy - 9.3 + 0.12 * math.sin(k * 1.7)) for k in range(26)]
+        for k, (x, y) in enumerate(Q):
+            zu = math.atan2((Q[k - 1][1] if k else ty) - y, (Q[k - 1][0] if k else tx) - x) + r.uniform(-0.25, 0.25); typ = r.integers(4)
+            f = ort.buerger(r=r, hut=r.random() < 0.75, h=r.uniform(1.62, 1.82), arms=((0.05, 0.1), (0.05, 0.1)) if typ else ((0.3, 1.3), (0.3, 1.3)), turn=r.uniform(-0.5, 0.5), nod=r.uniform(0, 0.15)); I.put(g, f, ox + x, oy + y, 0.0, zu)
+            if typ == 1: g.box(P(x + 0.3, y - 0.18, 0.0), P(x + 0.48, y + 0.32, 0.36), (0.44, 0.30, 0.18))
+            if typ == 2: g.sphere(P(x - 0.32, y + 0.1, 0.22), 0.22, (0.62, 0.58, 0.48), 0.0, 8, 6)
+        # Musterung: Messlatte an der Wand, Arzt im weissen Kittel, ein Mann in Hemdsaermeln wird gemessen; zwei warten
+        ax = 8.0; g.box(P(ax - 0.04, -0.5, 0), P(ax + 0.04, -0.42, 2.15), (0.86, 0.80, 0.62)); g.box(P(ax - 0.5, -0.9, 0), P(ax + 0.5, -0.3, 0.06), (0.40, 0.30, 0.20)); g.box(P(ax - 0.22, -0.85, 1.74), P(ax + 0.22, -0.45, 1.77), (0.40, 0.30, 0.20))
+        for k in range(21): g.box(P(ax - 0.045, -0.51, 0.1 * k), P(ax + (0.045 if k % 5 else 0.09), -0.5, 0.1 * k + 0.008), (0.1, 0.1, 0.1))
+        I.put(g, front.augen(I.figur(h=1.72, coat=(0.90, 0.88, 0.82), legs=(0.26, 0.24, 0.22), style="kurz", collar=False)), ox + ax, oy - 0.72, 0.0, -math.pi / 2)
+        I.put(g, front.augen(I.figur(h=1.76, coat=(0.94, 0.94, 0.92), legs=(0.20, 0.20, 0.22), hair=(0.6, 0.6, 0.6), style="kurz", arms=((1.5, 0.6), (0.1, 0.2)))), ox + ax + 0.95, oy - 1.0, 0.0, math.pi * 0.85)
+        for k in range(3): I.put(g, ort.buerger(r=r, hut=False, coat=(0.88, 0.86, 0.80)), ox + ax + 2.4 + k * 0.9, oy - 1.2 - 0.2 * (k % 2), 0.0, math.pi)
+        g.box(P(ax + 1.6, -0.9, 0), P(ax + 2.4, -0.4, 0.75), (0.40, 0.29, 0.18)); g.box(P(ax + 1.75, -0.8, 0.75), P(ax + 2.25, -0.5, 0.95), (0.25, 0.2, 0.18))
+        # Kammer: Tisch mit gefalteten feldgrauen Roecken, Stiefelreihe; ein Unteroffizier gibt aus, zwei gehen eingekleidet-beladen zum Tor
+        kx = -9.0; g.box(P(kx - 2.2, -3.2, 0.74), P(kx + 2.2, -2.2, 0.80), (0.40, 0.29, 0.18))
+        for (a, b) in ((-2.1, -3.1), (2.1, -3.1), (-2.1, -2.3), (2.1, -2.3)): g.box(P(kx + a - 0.04, b - 0.04, 0), P(kx + a + 0.04, b + 0.04, 0.74), (0.34, 0.24, 0.15))
+        for k in range(7):
+            for j in range(int(r.integers(2, 6))): g.box(P(kx - 2.0 + k * 0.6, -3.05, 0.80 + j * 0.07), P(kx - 1.5 + k * 0.6, -2.4, 0.86 + j * 0.07), tuple(np.array(front.FELDGRAU) * r.uniform(0.92, 1.08)))
+        for k in range(8): g.box(P(kx - 2.0 + k * 0.5, -1.7, 0.0), P(kx - 1.82 + k * 0.5, -1.4, 0.42), (0.10, 0.08, 0.07)); g.box(P(kx - 2.0 + k * 0.5, -1.95, 0.0), P(kx - 1.82 + k * 0.5, -1.7, 0.10), (0.10, 0.08, 0.07))
+        I.put(g, front.soldat(h=1.78, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), arms=((1.2, 0.5), (1.2, 0.5))), ox + kx, oy - 1.75, 0.0, -math.pi / 2)
+        for (x, y, zu) in ((kx + 0.2, -4.2, math.pi / 2), (kx - 3.6, -3.0, 0.5), (kx - 5.2, -1.6, 0.9)):
+            f = ort.buerger(r=r, hut=False, arms=((1.15, 0.9), (1.15, 0.9))); bd = Geo(); bd.box((0.22, -0.26, 0.98), (0.52, 0.26, 1.16), front.FELDGRAU); bd.box((0.24, -0.2, 1.16), (0.48, 0.2, 1.22), (0.10, 0.08, 0.07)); I.add(f, bd, np.eye(4)); I.put(g, f, ox + x, oy + y, 0.0, zu)
+        for i in range(16):                                                                                                               # Zuschauer: Frauen, Kinder, Alte am Rand
+            x, y = r.uniform(4, 26), r.uniform(-19, -14.5); I.put(g, ort.buerger(frau=r.random() < 0.65, r=r, **({"h": r.uniform(1.05, 1.35), "hut": False} if r.random() < 0.25 else {})), ox + x, oy + y, 0.0, math.pi / 2 + r.uniform(-0.5, 0.5))
+        for (x, y) in ((-16, -7), (15, -3.5), (-22, -3)): I.limb(g, P(x, y, 0), P(x, y, 3.0), 0.22, 0.16, (0.25, 0.19, 0.13), 8); g.sphere(P(x, y, 5.2), 2.6, (0.28, 0.40, 0.18), 0.0, 12, 8); g.sphere(P(x + 1.2, y + 0.6, 4.4), 1.8, (0.25, 0.37, 0.16), 0.0, 10, 7)
+        self.m_melde = R.mesh(g); k = Geo(); kamm(k, tuple(MEL), 420.0, 0, 360, lambda az: 14.0 + 10.0 * float(front._rausch(np.array(az * 9.0), np.array(3.0), 17.0, 61)), (0.62, 0.60, 0.56), col_oben=(0.50, 0.40, 0.36), n=240); self.m_mkul = R.mesh(k)
+    def melde_schatten(self): self.R.sonne([self.m_melde], center=(MEL[0], MEL[1] - 6, 0), radius=45.0, soft=0.12)
+    def melde_bild(self, cam):
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.0012); self.himmel(cam, self.m_wolken, 0.8); R.draw(self.m_mkul, lit=0.0); R.draw(self.m_melde)
+
     def bahnhof_licht(self):
         import gemein; gemein.licht(self.R, sonne=(118.0, 34.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.7 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.2 for c in e["gndCol"]); self.R.lights = []
     def bahnhof_schatten(self):
@@ -226,7 +288,7 @@ class Heimat:
         for i in range(40):
             tx_, ty_ = ox + r.uniform(-250, 250), oy + r.choice([r.uniform(-195, -85), r.uniform(70, 210)]); I.limb(g, (tx_, ty_, 0.0), (tx_, ty_, 4.0), 0.25, 0.17, (0.28, 0.20, 0.13), 8); g.sphere((tx_, ty_, 7.0), r.uniform(3.0, 4.6), np.array((0.34, 0.36, 0.15)) * r.uniform(0.8, 1.2), 0.0, 10, 7)
         # Koenig Ludwig III. (69 J.): gedrungen, weisser Vollbart, runde Brille, hohe Stirn, hellblauer Generalsrock mit Orden – nach den bekannten Bildnissen, vereinfacht
-        kg = front.soldat(muetze=False, coat=(0.36, 0.50, 0.72), legs=(0.14, 0.15, 0.20), h=1.66, hair=tuple(np.array(I.SKIN) * 1.0), style="kurz", arms=((0.1, 0.2), (0.15, 0.3))); hr = kg.hr; ex = Geo()
+        kg = front.soldat(muetze=False, nah=True, coat=(0.36, 0.50, 0.72), legs=(0.14, 0.15, 0.20), h=1.66, hair=tuple(np.array(I.SKIN) * 1.0), style="kurz", arms=((0.1, 0.2), (0.15, 0.3))); hr = kg.hr; ex = Geo()
         for (bx_, by_, bz_, br_) in ((0.55, 0.0, -0.62, 0.52), (0.50, 0.34, -0.50, 0.40), (0.50, -0.34, -0.50, 0.40), (0.62, 0.0, -0.95, 0.40), (0.30, 0.62, -0.25, 0.30), (0.30, -0.62, -0.25, 0.30), (0.80, 0.22, -0.33, 0.17), (0.80, -0.22, -0.33, 0.17)):
             ex.sphere((hr * bx_, hr * by_, hr * bz_), hr * br_, (0.93, 0.93, 0.91), 0.0, 10, 7)
         for (bx_, by_, bz_, br_) in ((-0.62, 0.50, 0.0, 0.50), (-0.62, -0.50, 0.0, 0.50), (-0.85, 0.0, -0.05, 0.50), (-0.1, 0.86, 0.05, 0.30), (-0.1, -0.86, 0.05, 0.30)): ex.sphere((hr * bx_, hr * by_, hr * bz_), hr * br_, (0.93, 0.93, 0.91), 0.0, 10, 7)   # weisser Haarkranz, Oberkopf kahl
@@ -344,9 +406,22 @@ class Heimat:
         def zelt(x, y, ang=0.0):
             b_, l_, h_ = 1.5, 2.3, 1.9; c1 = np.array((0.80, 0.78, 0.68)) * r.uniform(0.9, 1.04); c2 = c1 * 0.8; z = Geo()
             z.tris([[(-b_, -l_, 0), (b_, -l_, 0), (0, -l_, h_)], [(b_, l_, 0), (-b_, l_, 0), (0, l_, h_)]], c2 * 0.85); z.quads([[(-b_, l_, 0), (-b_, -l_, 0), (0, -l_, h_), (0, l_, h_)]], c1); z.quads([[(b_, -l_, 0), (b_, l_, 0), (0, l_, h_), (0, -l_, h_)]], c2); I.add(g, z, I.tr(x, y, 0) @ I.rz(ang))
-        for a in range(4):
-            for b in range(26): zelt(ox + 20.0 + b * 9.0, oy + 92.0 + a * 9.5, 0.0)
-        for b in range(20): zelt(ox - 30.0 + b * 12.0, oy - 22.0 - (b % 2) * 8.0, 0.2)
+        # Lager Lechfeld war ein fester Truppenuebungsplatz: Barackenreihen, Wasserturm, Wache am Lagertor (schematisch) – kein Zelt in der Schussbahn
+        for a in range(3):
+            for b in range(9):
+                bx_ = ox - 40.0 + b * 15.0; by_ = oy + 118.0 + a * 16.0
+                if ux + 8.0 < bx_ < ux + 56.0: continue
+                ort.haus(g, bx_, by_, 0.0, 11.0, 8.0, 3.0, 0.0, tuple(np.array((0.55, 0.47, 0.34)) * r.uniform(0.92, 1.06)), (0.24, 0.23, 0.24), fenster=True)
+        tx_, ty_ = ox + 62.0, oy + 104.0; I.limb(g, (tx_, ty_, 0), (tx_, ty_, 13.0), 1.6, 1.3, (0.62, 0.58, 0.52), 12); I.limb(g, (tx_, ty_, 13.0), (tx_, ty_, 17.0), 2.6, 2.6, (0.50, 0.46, 0.42), 14); g.revolve([(2.7, 0.0), (0.0, 2.0)], 14, (0.26, 0.25, 0.26), 0.0, (tx_, ty_, 17.0))
+        # die Schuetzen: sechs Mann liegen auf den Pritschen und zielen auf die Scheiben, ein Unteroffizier steht dahinter und sieht zu
+        self.schuetzen = []
+        for k_ in range(6):
+            x_ = sx + k_ * 4.8; f = front.soldat(h=r.uniform(1.68, 1.8), arms=((2.75, 0.25), (2.6, 0.5)), nod=-0.55); gw_ = Geo(); gw_.box((-0.03, -0.12, 1.55), (0.03, -0.06, 2.75), (0.30, 0.20, 0.12)); gw_.box((-0.012, -0.10, 2.2), (0.012, -0.075, 2.95), (0.10, 0.10, 0.11)); I.add(f, gw_, np.eye(4))
+            I.add(g, f, I.tr(x_, sy + 0.2, 0.30) @ I.rz(math.pi / 2) @ I.ry(math.pi / 2 - 0.10)); self.schuetzen.append((x_ + 0.09, sy + 0.2 + 2.95, 0.52))
+        I.put(g, front.soldat(h=1.80, arms=((0.25, 1.4), (0.25, 1.4))), sx + 13.0, sy - 2.2, 0.0, math.pi / 2); I.put(g, front.soldat(h=1.76, arms=((0.05, 0.1), (1.3, 1.6))), sx - 2.6, sy - 0.6, 0.0, math.pi / 2 - 0.5)
+        g.box((sx - 6, sy + 61, 0.0), (sx + 30, sy + 67, 5.5), (0.36, 0.32, 0.22)); g.box((sx - 8, sy + 60, 0.0), (sx + 32, sy + 62, 2.8), (0.38, 0.35, 0.24))                 # hoeherer Kugelfang
+        fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl); ra = Geo(); ra.sphere((0, 0, 0), 1.0, (0.85, 0.85, 0.86), 0.0, 8, 6); self.m_rauch = R.mesh(ra)
+        for b in range(20): zelt(ox - 30.0 + b * 12.0, oy - 26.0 - (b % 2) * 8.0, 0.2)
         def pyramide(x, y):
             for k_ in range(3): a_ = k_ * 2.094; I.limb(g, (x + math.cos(a_) * 0.32, y + math.sin(a_) * 0.32, 0.0), (x, y, 1.15), 0.03, 0.018, (0.30, 0.20, 0.12), 6)
         for i in range(40): pyramide(ox + 30.0 + i * 5.0 + r.uniform(-0.5, 0.5), oy + 16.0 + r.uniform(-0.6, 0.6))
@@ -390,11 +465,16 @@ class Heimat:
             self.R.env = dict(sunDir=(-0.55, -0.45, 0.50), sunCol=(1.05, 0.92, 0.72), skyCol=(0.62, 0.68, 0.78), gndCol=(0.34, 0.33, 0.30), fogCol=(0.74, 0.76, 0.78), zenith=(0.56, 0.62, 0.72), stars=0.0); self.R.lights = []; return
         self.R.env = dict(sunDir=(0.3, -0.5, 0.81), sunCol=tuple(c * k for c in (0.38, 0.38, 0.40)), skyCol=tuple(c * k * (b if i == 2 else 1) for i, c in enumerate((0.60, 0.64, 0.70))), gndCol=tuple(c * k for c in (0.30, 0.31, 0.32)),
                           fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in (0.62, 0.65, 0.69)), zenith=tuple(c * (1.0 - 0.80 * nacht) for c in (0.50, 0.54, 0.60)), stars=0.0); self.R.lights = []
-    def lech_bild(self, cam, t=None, weg=0.0, fog=0.004, nacht=0.0):
+    def lech_bild(self, cam, t=None, weg=0.0, fog=0.004, nacht=0.0, tag=None):
         """t gesetzt: die Kolonne marschiert; ihre Spitze steht bei x = LECH.x + weg + Schrittfolge."""
         R = self.R; R.shadow(None); x = LECH[0] + weg + ((t or 0.0) * 30 / self.NP) * self.schritt; lat = [(x - 3.0 - 34.0 * i, LECH[1] + 2.4 * (1 if i % 2 == 0 else -1), 1.25) for i in range(3)]
         R.lights = [(p, 9.0, tuple(c * 2.2 * nacht for c in (1.0, 0.70, 0.36))) for p in lat] if (t is not None and nacht > 0.01) else []
         R.begin(cam, fog=fog); self.himmel(cam, self.m_decke, 0.5 * (1 - 0.9 * nacht)); R.draw(self.m_alpen, lit=0.0, alpha=0.75 * (1 - nacht)); R.draw(self.m_lkul, lit=0.0, alpha=1 - 0.85 * nacht); R.draw(self.m_lech)
+        if t is None and tag is not None:                                                                                      # Schiessstand: Muendungsblitz (2 Bilder) und ein Woelkchen, jeder Schuetze in eigenem Takt
+            for i, p in enumerate(self.schuetzen):
+                d_ = (tag + i * 1.37) % (3.1 + 0.4 * i)
+                if d_ < 0.07: R.draw(self.m_blitz, I.place(p[0], p[1], p[2], 0.0, 0.16), emis=1.0, lit=0.0)
+                if d_ < 1.2: R.draw(self.m_rauch, I.place(p[0] + 0.25 * d_, p[1] + 0.3 + 0.5 * d_, p[2] + 0.35 * d_, 0.0, 0.14 + 0.38 * d_), alpha=0.32 * (1 - d_ / 1.2), depth_write=False)
         if t is not None:
             dauer = self.NP / 30.0; k = int(round(t * 30)) % self.NP
             if nacht > 0.01:

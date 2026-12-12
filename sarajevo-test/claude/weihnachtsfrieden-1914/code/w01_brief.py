@@ -37,7 +37,7 @@ class Szene:
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
         self.k_a = [(0.0, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0)), (2.8, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (5.3, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
                     (7.9, (*W(1.80, 1.04, -0.90), 1.75, -12.0, 13.0, 38.0)),
-                    (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]   # ruhig hinaus: Schwenk < ~16 Grad/s
+                    (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:])), (14.3, (F.x0, F.y0, F.z0, 2600.0, 0.0, 66.0, 38.0))]   # ruhig hinaus: Schwenk < ~16 Grad/s
         # 24,5–33: der 26. Dezember bei Tag – nah vor Wenzl und den Posten an der Brustwehr (von vorn, schraeg), dann zurueck und hoch, bis beide Linien zu sehen sind
         # (Blick ueber die Schulter nach Westen in die tiefe Sonne; dann EIN ruhiger Bogen: die Kamera kreist nach links und steigt, bis beide Linien zu sehen sind)
         g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0)))
@@ -45,8 +45,10 @@ class Szene:
                     (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
         self.brit = G.p_brit; self.deut = G.p_deutsch
         AZ = math.degrees(math.atan2(O.ax[0], O.ax[1])); an = O.anschlag; zp = tuple(float(v) for v in (O.wenzel_M @ np.append(O.zeitung[0], 1.0))[:3]); wz = 90.0 - O.wenzel_az
-        self.k_o = [(36.8, (0.0, 0.0, 360.0, 2500.0, 62.0, 21.0, 38.0)), (42.2, (*O.markt(100, 0), 760.0, 58.0, 26.0, 38.0)), (44.4, (*O.markt(96, 0, 2.0), 170.0, AZ - 8.0, 25.0, 38.0)), (45.9, (*O.markt(93.5, 0, 1.8), 24.0, AZ, 11.0, 38.0)),
-                    (46.9, (*an, 3.35, AZ, 2.0, 38.0)), (48.6, (*an, 3.0, AZ, 2.0, 38.0)), (50.2, (*zp, 0.92, wz + 35.0, 35.0, 38.0)), (51.9, (*zp, 0.80, wz + 32.0, 37.0, 38.0))]
+        Mw = O.wenzel_M; zb = tuple(float(v) for v in (Mw @ np.append(O.zbild[0], 1.0))[:3]); nw = Mw[:3, :3] @ O.zbild[1]; zd = O.zbild[2] / 2 / math.tan(math.radians(19.0)); zaz = math.degrees(math.atan2(-nw[0], -nw[1])); zel = math.degrees(math.asin(nw[2]))
+        zaz += 360.0 * round((wz + 35.0 - zaz) / 360.0)
+        self.k_o = [(36.6, (0.0, 0.0, 360.0, 5200.0, 30.0, 68.0, 38.0)), (39.4, (0.0, 0.0, 360.0, 2300.0, 52.0, 30.0, 38.0)), (42.2, (*O.markt(100, 0), 760.0, 58.0, 26.0, 38.0)), (44.4, (*O.markt(96, 0, 2.0), 170.0, AZ - 8.0, 25.0, 38.0)), (45.9, (*O.markt(93.5, 0, 1.8), 24.0, AZ, 11.0, 38.0)),
+                    (46.9, (*an, 3.35, AZ, 2.0, 38.0)), (48.6, (*an, 3.0, AZ, 2.0, 38.0)), (50.0, (*zp, 0.92, wz + 35.0, 35.0, 38.0)), (51.0, (*[(p + q) / 2 for p, q in zip(zp, zb)], 0.55, wz + 35.0, 35.0, 38.0)), (51.9, (*zb, 0.27, wz + 35.0, 35.0, 38.0))]
 
     # ------------------------------------------------------------------------------------------------ Karten (einmal gezeichnet, dann nur geblendet)
     def karte(self, key):
@@ -94,13 +96,15 @@ class Szene:
         a = pulse(t, 7.9, 12.3, 0.4, 0.4)
         if a > 0: KG.tafel(o, "28 DECEMBER 1914", "AT THE FRONT · BELGIUM" if t >= 11.2 else None, a)
         # ---- 12,6–19,6 Karte: der Brief geht nach Schwandorf
-        ka = ramp(t, 12.5, 13.1) * (1 - ramp(t, 19.2, 19.8))
+        ka = ramp(t, 12.5, 13.3) * (1 - ramp(t, 19.2, 19.8))
         if ka > 0:
             b = ramp(t, 15.9, 16.6); im, px = self.karte("k1a"); im = im if b <= 0 else Image.blend(im, self.karte("k1b")[0], b); self.lege(o, im, ka)
-            KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, ka); fp, sp = px(*FRONT_LL), px(*SCHW)
-            KG.strich(o, bez(fp, sp, -0.06), ramp(t, 12.9, 14.4), AMBER, 4.0, ka); o.dot(fp, 7, ROT, ka, outline=(255, 255, 255))
-            o.text((fp[0] - 16, fp[1] - 46), "THE FRONT", "Inter-Bold.otf", 24, ROT, ka * ramp(t, 12.7, 13.1), "r", 2.5)
-            a = ka * ramp(t, 14.3, 14.6); o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, a, "l", 2.5)
+            KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, ka); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
+            o.dot(fp, 7, ROT, ka, outline=(255, 255, 255)); o.text((fp[0] - 16, fp[1] - 46), "THE FRONT", "Inter-Bold.otf", 24, ROT, ka * ramp(t, 13.5, 13.9), "r", 2.5)
+            z = ease(ramp(t, 12.5, 14.1))                                                 # die Karte kommt aus dem Unterstand heraus: erst gross um den Frontpunkt in Bildmitte, dann ruhig auf ihren Platz
+            if z < 1: KG.zoom(o, fp, math.exp(1.6 * (1 - z)), (960 + (fp[0] - 960) * z, 540 + (fp[1] - 540) * z))
+            KG.weg(o, B, ease(ramp(t, 14.0, 15.6)), AMBER, ka); KG.ankunft(o, sp, t, 15.5, AMBER, ka)
+            a = ka * ramp(t, 15.5, 15.8); o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.plate((sp[0] + 14, sp[1] - 52, sp[0] + 236, sp[1] - 8), a * 0.9); o.text((sp[0] + 28, sp[1] - 44), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, a, "l", 2.5, shadow=False)
             bp = px(11.6, 48.55); name(o, (bp[0], bp[1]), "BAVARIA", AMBER, ka * ramp(t, 16.1, 16.5), 24)
             a = ka * ramp(t, 17.2, 17.6); m = bez(fp, sp, -0.06)[20]; o.plate((m[0] - 100, m[1] - 74, m[0] + 100, m[1] - 22), a); o.text((m[0], m[1] - 64), "≈ 700 KM", "Inter-Bold.otf", 30, AMBER, a, "m", 2.0, shadow=False)
         # ---- 19,4–24,4 Josef Wenzel
@@ -113,11 +117,12 @@ class Szene:
             a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, G.wenzl, "WENZL", a, -90, -80, 26, AMBER)
             a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, 30.3, 30.7), -250, -60, 30, KG.KHAKI_T)
         # ---- 32,4–37,9 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause
-        ka = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.2, 37.9))
+        ka = ramp(t, 32.5, 33.2) * (1 - ramp(t, 36.9, 37.8))
         if ka > 0:
             im, px = self.karte("k1a"); self.lege(o, im, ka); KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, ka * (1 - ramp(t, 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
-            u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, ka * 0.45); q = B[int(round(u * (len(B) - 1)))]; o.dot(tuple(q), 9, AMBER, ka, outline=(255, 255, 255))
-            o.dot(sp, 6, AMBER, ka); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
+            u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, ka * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, ka * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, ka, outline=(255, 255, 255))
+            KG.ankunft(o, sp, t, 35.9, AMBER, ka); o.dot(sp, 6, AMBER, ka); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
+            if t > 36.3: KG.zoom(o, sp, math.exp(1.8 * ease(ramp(t, 36.3, 37.9)) ** 1.4), (sp[0] + (960 - sp[0]) * ease(ramp(t, 36.3, 37.9)), sp[1] + (540 - sp[1]) * ease(ramp(t, 36.3, 37.9))))   # hinein nach Schwandorf
             d = datetime.date(1914, 12, 28) - datetime.timedelta(days=int(round(149 * u))); s = f"{d.day} {d.strftime('%B').upper()} 1914"
             o.plate((760, 70, 1160, 142), ka); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, ka, "m", 2.0, shadow=False)
         # ---- 37,8–52,4 Schwandorf, 1. August 1914
@@ -131,7 +136,7 @@ class Szene:
             a = pulse(t, 49.7, 51.4, 0.3, 0.3)
             if a > 0: KG.tafel(o, "JOSEF WENZL", "SUMMER 1914", a)
         # ---- 52,4–76,6 wie es dazu kam
-        ka = ramp(t, 51.1, 51.7)
+        ka = ramp(t, 51.2, 51.9)
         if ka > 0:
             T = [56.7, 58.6, 60.25, 61.95, 65.3, 67.85, 71.2]; n = sum(1 for x in T if t >= x); im, px = self.karte(f"s{n}")
             if n > 0:

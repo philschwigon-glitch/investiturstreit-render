@@ -250,6 +250,17 @@ class Ort:
         N = N if N[2] > 0 else -N
         im = blatt(900, 640, [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)], spalten=4, seed=9, rahmen=False)
         druck(f, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
+        # Bild in der Zeitung: eine kleine Europakarte (gleicher Ausschnitt wie die Buendniskarte der Szene) – die Kamera faehrt hinein, die Karte wird zur grossen Karte
+        import gemein; kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L").resize((128, 72), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)
+        u0, u1, v0, v1 = 0.20, 0.80, 0.40, 0.40 + 0.60 * 0.58 * 9 / 16 / float(np.linalg.norm(Vv)); Ob = O + U * u0 + Vv * v0; Ub = U * (u1 - u0); Vb = Vv * (v1 - v0)
+        f.quads([[Ob - Ub * 0.03 - Vb * 0.05 + N * 0.004, Ob - Ub * 0.03 + Vb * 1.05 + N * 0.004, Ob + Ub * 1.03 + Vb * 1.05 + N * 0.004, Ob + Ub * 1.03 - Vb * 0.05 + N * 0.004]], (0.15, 0.13, 0.11)); Q = [[] for _ in range(5)]
+        St = np.minimum((A_ * 5).astype(int), 4)
+        for j in range(72):
+            d_ = np.concatenate([[True], St[j, 1:] != St[j, :-1], [True]]); ix = np.where(d_)[0]
+            for x0, x1 in zip(ix[:-1], ix[1:]): p = Ob + N * 0.005 + Ub * (x0 / 128) + Vb * (j / 72); Q[St[j, x0]].append([p, p + Vb / 72, p + Ub * ((x1 - x0) / 128) + Vb / 72, p + Ub * ((x1 - x0) / 128)])
+        for k_, qq in enumerate(Q):
+            if qq: f.quads(qq, tuple(np.array((0.26, 0.23, 0.19)) + (np.array((0.80, 0.77, 0.68)) - np.array((0.26, 0.23, 0.19))) * (k_ / 4.0)))
+        self.zbild = (Ob + Ub / 2 + Vb / 2, N, float(np.linalg.norm(Vb)))
         self.zeitung = (O + U / 2 + Vv / 2, N); self.m_wenzel = (R.mesh(f), I.place(wx, wy, wz, zu)); self.wenzel_az = math.degrees(zu); self.wenzel_M = I.place(wx, wy, wz, zu)
 
     def licht(self, sel=21.0):

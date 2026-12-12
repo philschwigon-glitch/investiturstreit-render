@@ -251,3 +251,28 @@ def km(a, b):
     """Grosskreis-Entfernung zweier (lon, lat) in km."""
     la1, la2 = math.radians(a[1]), math.radians(b[1]); dl = math.radians(b[0] - a[0])
     return 6371.0 * math.acos(min(1.0, math.sin(la1) * math.sin(la2) + math.cos(la1) * math.cos(la2) * math.cos(dl)))
+
+# ---- Weg auf der Karte (Weihnachtsfrieden, sechste Fassung): weicher Schein, laufender Kopf, Ankunft mit Ringen; Karten-Zoom
+def auf_weg(P, u):
+    """Punkt bei Anteil u (0..1) der Bogenlaenge – stetig, nicht auf Stuetzpunkte gerastet."""
+    P = np.asarray(P, float); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); e = s[-1] * float(np.clip(u, 0, 1))
+    return (float(np.interp(e, s, P[:, 0])), float(np.interp(e, s, P[:, 1])))
+def weg(o, P, u, col, alpha=1.0, breite=4.0, kopf=True):
+    """Weglinie bis Anteil u: breiter schwacher Schein darunter, Linie, heller Kopf (solange unterwegs)."""
+    if alpha <= 0.004 or u <= 0: return
+    strich(o, P, u, col, breite * 3.4, alpha * 0.16); strich(o, P, u, col, breite * 1.9, alpha * 0.22); strich(o, P, u, col, breite, alpha)
+    if kopf and u < 1.0: q = auf_weg(P, u); o.dot(q, breite * 3.6, col, alpha * 0.28); o.dot(q, breite * 1.5, (255, 255, 255), alpha)
+def ankunft(o, p, t, t0, col, alpha=1.0, r=44.0):
+    """Zwei auslaufende Ringe am Ziel ab t0 (je 0,8 s)."""
+    from PIL import ImageDraw
+    for k in (0.0, 0.32):
+        v = (t - t0 - k) / 0.8
+        if 0.0 < v < 1.0 and alpha > 0.004:
+            lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; rr = (9.0 + r * (1 - (1 - v) ** 2)) * QS; x, y = p[0] * QS, p[1] * QS
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(*col, int(255 * alpha * (1 - v) ** 1.5)), width=max(1, int(3 * QS))); o.im.alpha_composite(lay); o.used = True
+def zoom(o, p, sc, nach=None):
+    """Den bisherigen Auftrag um den Bildpunkt p mit Faktor sc vergroessern; p erscheint bei `nach` (Vorgabe: bleibt, wo er ist)."""
+    from PIL import Image
+    if not o.used or abs(sc - 1.0) < 1e-4 and nach is None: return
+    k = o.im.width / 1920.0; px_, py_ = p[0] * k, p[1] * k; dx, dy = (px_, py_) if nach is None else (nach[0] * k, nach[1] * k)
+    o.im = o.im.transform(o.im.size, Image.AFFINE, (1 / sc, 0, px_ - dx / sc, 0, 1 / sc, py_ - dy / sc), Image.BICUBIC)
