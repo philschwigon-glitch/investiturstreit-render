@@ -28,17 +28,18 @@ class Szene:
     def __init__(self):
         self.R = drei.Renderer(); self.W = reise.Reise(self.R); self.K = K(); self._k = None; self._sonne = None; self._blatt = {}
         B = KG.blick
-        self.k_l = [(181.6, (-3.6, 6.0, 1.2, 17.0, -12.0, 9.0, 38.0)), (184.6, (-3.0, 5.4, 1.2, 15.0, -8.0, 8.0, 38.0)), (187.6, (0.95, 0.3, 1.16, 5.2, 6.0, 5.0, 38.0)), (195.5, (1.0, 0.3, 1.16, 4.7, 11.0, 4.0, 38.0)), (201.8, (1.2, 0.5, 1.2, 6.2, 15.0, 5.0, 38.0))]
+        self.k_l = [(181.6, (-6.0, 7.0, 1.2, 11.5, -14.0, 8.0, 38.0)), (184.6, (-4.2, 6.0, 1.2, 12.5, -9.0, 8.0, 38.0)), (187.6, (0.95, 0.3, 1.16, 5.2, 6.0, 5.0, 38.0)), (195.5, (1.0, 0.3, 1.16, 4.7, 11.0, 4.0, 38.0)), (201.8, (1.2, 0.5, 1.2, 6.2, 15.0, 5.0, 38.0))]
         self.k_g = [(203.6, (-2.0, -5.0, 1.0, 420.0, 0.0, 72.0, 38.0)), (206.3, (-2.0, -5.6, 2.0, 15.0, 8.0, 13.0, 38.0)), (207.3, (-2.0, -6.6, 2.28, 4.3, 12.0, 6.0, 38.0)), (209.9, (-2.0, -6.6, 2.32, 3.0, 17.0, 4.0, 38.0)), (213.3, (-2.0, -6.6, 2.32, 2.8, 19.0, 4.0, 38.0))]
-        self.k_r = [(213.0, (70.0, 300.0, 60.0, 2600.0, 0.0, 66.0, 38.0)), (215.2, (70.0, 300.0, 60.0, 2600.0, 0.0, 66.0, 38.0)), (218.6, B((96.0, -62.0, 4.0), -2.5, -9.0, 590.0)), (219.6, B((95.0, -61.0, 4.0), -3.5, -9.0, 590.0)),
-                    (221.6, B((self.xr(221.6) + 34.0, -17.0, 3.3), -10.0, -8.0, 590.0)), (223.2, B((self.xr(223.2) + 34.0, -17.0, 3.3), -10.0, -8.0, 590.0))]
-        self.k_i = [(223.1, B((0.27, -0.42, 2.0), -7.0, -13.0, 3.0)), (242.5, B((0.20, -0.12, 2.04), -5.0, -12.5, 3.0))]                    # im Abteil, bezogen auf die Abteilmitte
-        self.k_a = [(244.5, (0.0, -2.5, 0.0, 420.0, 40.0, 72.0, 38.0)), (247.6, (6.0, -2.5, 1.5, 46.0, 68.0, 30.0, 38.0)), (250.4, B((-2.7, -2.5, 2.85), 91.0, 5.0, 8.0)), (257.6, B((-2.5, -2.5, 2.85), 93.0, 4.0, 8.0)), (260.7, B((-2.3, -2.5, 2.85), 98.0, 4.0, 8.0))]   # bezogen auf Wenzls Fenster
+        self.k_r = [(213.0, (70.0, 150.0, 60.0, 2400.0, 0.0, 62.0, 38.0)), (215.2, (70.0, 150.0, 60.0, 2400.0, 0.0, 62.0, 38.0)), (218.6, B((100.0, -75.0, 5.0), -5.0, -13.0, 330.0, 50.0)), (219.6, B((99.0, -74.0, 5.0), -6.0, -13.0, 330.0, 50.0)),
+                    (221.6, B((self.xr(221.6) + 31.0, -13.0, 3.0), -14.0, -4.0, 330.0, 40.0)), (223.2, B((self.xr(223.2) + 31.0, -13.0, 3.0), -14.0, -4.0, 330.0, 40.0))]
+        self.k_i = [(223.1, B((0.32, -0.80, 2.34), -9.0, -6.0, 3.0)), (242.5, B((0.24, -0.55, 2.36), -7.0, -6.0, 3.0))]                    # im Abteil, bezogen auf die Abteilmitte
+        self.k_a = [(244.5, (0.0, -2.5, 0.0, 420.0, 62.0, 72.0, 38.0)), (247.7, B((-20.0, -2.5, 8.5), 90.0, 19.0, 8.0)), (250.4, B((-2.7, -2.5, 2.85), 91.0, 5.0, 8.0)), (251.6, B((-2.68, -2.5, 2.85), 91.2, 4.9, 8.0)),
+                    (257.6, B((-2.5, -2.5, 2.85), 93.0, 4.0, 8.0)), (260.7, B((-2.4, -2.5, 2.85), 94.5, 4.0, 8.0))]   # bezogen auf Wenzls Fenster
         self.k_b = [(261.9, (40.0, 0.0, 3.0, 300.0, 0.0, 60.0, 38.0)), (263.2, (34.2, -1.3, 4.9, 9.0, 12.0, 3.0, 38.0)), (265.0, (18.0, -1.3, 4.9, 10.0, 10.0, 3.0, 38.0)), (266.6, (0.0, -20.0, 1.0, 34.0, -8.0, 9.0, 38.0)),
                     (268.5, (-30.0, -12.0, 1.5, 30.0, -4.0, 8.0, 38.0)), (270.4, (-60.0, -11.0, 1.2, 26.0, 2.0, 8.0, 38.0)), (271.8, (-80.0, -11.0, 1.2, 26.0, 4.0, 8.0, 38.0))]
         self.k_w = [(272.5, (0.0, 20.0, 5.0, 420.0, 0.0, 62.0, 38.0)), (274.6, (0.0, 18.0, 6.0, 58.0, 0.0, 7.0, 38.0)), (279.5, (0.0, 26.0, 7.0, 44.0, 3.0, 4.0, 38.0)), (284.8, (0.0, 27.0, 7.5, 34.0, 6.0, 2.0, 38.0)),
                     (286.8, (2.0, 6.0, 4.0, 17.0, 8.0, -7.0, 38.0)), (289.8, (3.0, 8.0, 4.5, 16.0, 10.0, -8.0, 38.0))]
-        self.k_h = [(292.0, (0.0, 0.0, 0.0, 380.0, 0.0, 80.0, 38.0)), (295.0, B((2.0, -10.5, 5.0), -4.0, 22.0, 12.0)), (298.8, B((1.5, -10.2, 3.6), -2.0, 15.0, 12.0)), (301.8, B((0.0, -9.0, 19.5), 0.0, 6.0, 12.0)), (304.3, B((0.0, -8.5, 23.0), 0.0, 3.0, 12.0))]
+        self.k_h = [(292.0, B((0.0, -50.0, 380.0), 0.0, 82.0, 12.0)), (293.9, B((0.5, -6.0, 42.0), -1.0, 74.0, 12.0)), (294.7, B((1.5, -9.0, 15.0), -3.0, 46.0, 12.0)), (295.5, B((2.0, -10.5, 5.0), -4.0, 22.0, 12.0)), (298.8, B((1.5, -10.2, 3.6), -2.0, 15.0, 12.0)), (301.8, B((0.0, -9.0, 19.5), 0.0, 6.0, 12.0)), (304.3, B((0.0, -8.5, 23.0), 0.0, 3.0, 12.0))]
 
     # Zuglauf je Ort: x der Lokspitze (m)
     @staticmethod
@@ -46,7 +47,7 @@ class Szene:
     @staticmethod
     def xa(t): return -41.8 - 4.0 * (t - 250.0)                                     # vor Aachen, 4 m/s (Wenzls Fenster bei x = xa + 41.8)
     @staticmethod
-    def xg(t): return 14.0 + 2.5 * (t - 246.5)                                      # Gefangenenzug nach Osten, 2,5 m/s
+    def xg(t): return 20.0 + 2.5 * (t - 245.0)                                      # Gefangenenzug nach Osten, 2,5 m/s
     @staticmethod
     def xb(t): return -13.8 - 9.0 * (t - 265.0)                                     # Belgien, 9 m/s
     @staticmethod
@@ -55,7 +56,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Karte
     def karte(self):
         if self._k is None:
-            im, px = self.K.bild(7.0, 49.6, 12.0, {K.D: (GRAU, 0.6), K.B: (ROT, 0.30), K.F: (ROT, 0.30)}, fluesse=("Rhein", "Rhine", "Main", "Maas"))
+            im, px = self.K.bild(7.0, 49.6, 12.0, {K.D: (GRAU, 0.85), K.B: (ROT, 0.30), K.F: (ROT, 0.30)}, fluesse=("Rhein", "Rhine", "Main", "Maas"))
             P = KG.glatt(np.array([px(*p) for p in WEG]), 2); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); f = {}
             for k, p in ST.items(): i = int(np.argmin(np.linalg.norm(P - np.array(px(*p)), axis=1))); f[k] = (s[i] / s[-1], tuple(P[i]))
             self._k = (im, px, P, f)
@@ -76,7 +77,7 @@ class Szene:
             if a <= 0: continue
             lab = dict(lech="LECHFELD", rued="RÜDESHEIM", koeln="COLOGNE", aachen="AACHEN", luett="LIÈGE", loew="LOUVAIN", lille="LILLE")[k]; hell = ziel or (k == von and u1 == u0)
             o.dot(q, 7 if hell else 5, AMBER if hell else HELL, a, outline=(255, 255, 255) if hell else None)
-            oben = k in ("koeln", "loew", "lille", "rued"); o.text((q[0] + (-14 if k in ("lille",) else 14), q[1] + (-38 if oben else 12)), lab, "Inter-Bold.otf", 26 if hell else 19, AMBER if hell else HELL, a * (1.0 if hell else 0.8), "r" if k == "lille" else "l", 2.0)
+            oben = k in ("koeln", "loew", "lille", "rued"); li = k in ("lille", "lech"); o.text((q[0] + (-14 if li else 14), q[1] + (-38 if oben else 12)), lab, "Inter-Bold.otf", 26 if hell else 19, AMBER if hell else HELL, a * (1.0 if hell else 0.8), "r" if li else "l", 2.0)
         if von == "lech" and u1 == u0: mp = px(*MUC); o.dot(mp, 5, HELL, ka * 0.8); o.text((mp[0] + 14, mp[1] - 10), "MUNICH", "Inter-Bold.otf", 19, HELL, ka * 0.8, "l", 2.0)
         q = KG.auf_weg(P, u); o.dot(q, 15, AMBER, ka * 0.28); o.dot(q, 7, AMBER, ka, outline=(255, 255, 255))
         if u1 > u0: KG.ankunft(o, f[nach][1], t, t1 - 0.1, AMBER, ka)
@@ -87,7 +88,7 @@ class Szene:
     def geruecht(self, o, t, a):
         """Gedankenbild rechts: was den Maennern ERZAEHLT wird (rot = Feindbild) – als Geruecht gekennzeichnet."""
         if a <= 0.004: return
-        QS = drei.QS; x0, y0, x1, y1 = 1150, 150, 1820, 660; o.plate((x0, y0, x1, y1), 0.92 * a, border=ROT); lay = o._layer(); d = ImageDraw.Draw(lay); A = lambda v: int(255 * a * v)
+        QS = drei.QS; x0, y0, x1, y1 = 1150, 150, 1820, 660; o.plate((x0, y0, x1, y1), a, border=ROT); o.plate((x0, y0, x1, y1), a, border=ROT); lay = o._layer(); d = ImageDraw.Draw(lay); A = lambda v: int(255 * a * v)
         for (cx, cy, rr) in ((1112, 706, 17), (1066, 744, 12), (1030, 772, 8)): d.ellipse(((cx - rr) * QS, (cy - rr) * QS, (cx + rr) * QS, (cy + rr) * QS), fill=(10, 15, 25, A(0.9)), outline=(*ROT, A(1.0)), width=2 * QS)
         h1 = 1 - ramp(t, 195.7, 196.3); h2 = ramp(t, 196.1, 196.7)
         if h1 > 0:
@@ -130,7 +131,7 @@ class Szene:
             xx = x0 + (x1 - x0) * (datetime.date(1914, mo, 1) - d0).days / 145.0; o.line([(xx, y - 14), (xx, y + 14)], HELL, 2.0, za); o.text((xx + 8, y + 26), nm, "Inter-Medium.otf", 22, HELL, za, "l", 2.0)
         o.dot((x0, y), 7, HELL, za, outline=(255, 255, 255)); o.text((x0, y - 70), "1 AUGUST", "Inter-Bold.otf", 22, HELL, za * 0.8, "m", 2.0)
         o.dot((x1, y), 9, AMBER, za, outline=(255, 255, 255)); o.text((x1, y - 70), "24 DECEMBER", "Inter-Bold.otf", 26, AMBER, za, "m", 2.0); o.text((x1, y - 104), "CHRISTMAS EVE", "Inter-Medium.otf", 20, HELL, za, "m", 2.0)
-        o.dot((xm, y), 10, AMBER, za, outline=(255, 255, 255)); a = za * ramp(t, 211.3, 211.7); o.text((xm, y - 70), "21 OCTOBER", "Inter-Bold.otf", 26, AMBER, a, "m", 2.0)
+        o.dot((xm, y), 10, AMBER, za, outline=(255, 255, 255)); a = za * ramp(t, 211.3, 211.7); o.text((xm, y + 62), "21 OCTOBER", "Inter-Bold.otf", 26, AMBER, a, "m", 2.0)
         o.text((960, 330), f"{tage}", "Inter-Bold.otf", 150, AMBER, za, "m", 2.0); o.text((960, 500), "DAYS TO CHRISTMAS EVE", "Inter-Bold.otf", 36, TEXT, za, "m", 8.0)
 
     def noten(self, o, cam, t, xf, a):
@@ -181,7 +182,7 @@ class Szene:
         elif t < 271.65:
             W.bauen("belg"); W.nacht_licht(1.55); sonne(False); cam = KG.fahrt(self.k_b, t); xf = self.xb(t); W.belg_bild(cam, t, xf); bloom, vig = 0.6, 0.5
         elif t < 289.65:
-            W.bauen("loewen"); W.nacht_licht(1.75); sonne(False); cam = KG.fahrt(self.k_w, t); xf = self.xw(t); W.loewen_bild(cam, t, xf, glut=0.8 * ramp(t, 282.0, 283.6) * (1 - ramp(t, 288.2, 289.4))); bloom, vig = 0.7, 0.5
+            W.bauen("loewen"); W.nacht_licht(1.75); sonne(False); cam = KG.fahrt(self.k_w, t); xf = self.xw(t); W.loewen_bild(cam, t, xf, glut=0.5 * ramp(t, 282.0, 283.8) * (1 - ramp(t, 288.2, 289.4))); bloom, vig = 0.7, 0.5
         else:
             W.bauen("lille"); W.lille_licht(); sonne(False); cam = KG.fahrt(self.k_h, t); W.lille_bild(cam, t, schein=ramp(t, 298.6, 300.2)); bloom, vig = 0.9, 0.5
         o = Overlay(cam)
@@ -191,33 +192,33 @@ class Szene:
                                                         (271.2, 271.6, 272.8, 273.5, "luett", "loew", 271.5, 272.8, (272.5, 273.5)), (289.2, 289.6, 292.5, 293.3, "loew", "lille", 289.8, 291.5, (292.1, 293.3))):
             if a0 < t < b1: self.strecke(o, t, ramp(t, a0, a1) * (1 - ramp(t, b0, b1)), von, nach, t0, t1, tz)
         # ---- 181,6–201,5 Lechfeld: Stricke, Geruecht
-        if t < 201.8:
+        if t < 201.7:
             KG.schild(o, W.l_wenzl, "WENZL", auf(t, 182.3, 184.3), 90, -80, 28, AMBER)
             KG.tafel(o, "1 PER 3 MEN", "A READY-MADE NOOSE · IN ONE COMPANY", auf(t, 186.6, 189.0))
             self.geruecht(o, t, auf(t, 189.2, 201.2, 0.4))
         # ---- 201,8–213 Verladen, Zeitstrahl
         KG.tafel(o, "21 OCTOBER 1914", "EARLY HOURS · FREIGHT STATION", auf(t, 201.8, 206.5))
-        if 204.0 < t < 213.2:
+        if 201.7 <= t < 213.12:
             KG.schild(o, W.g_wenzl, "WENZL", auf(t, 207.0, 209.7), 100, -70, 28, AMBER)
             self.zeitstrahl(o, t, auf(t, 209.9, 213.2, 0.4))
         # ---- 215–223 Rhein
         if 213.12 <= t < 223.15:
             KG.tafel(o, "THE RHINE", "NEAR RÜDESHEIM", auf(t, 215.8, 218.9)); KG.schild(o, W.r_denkmal, "NIEDERWALD MONUMENT", auf(t, 216.5, 219.2), 90, -50, 26, TEXT)
-            KG.schild(o, W.r_wenzl, "WENZL", auf(t, 219.6, 221.0), 80, -90, 28, AMBER)
+            KG.schild(o, W.r_wenzl, "WENZL", auf(t, 219.6, 221.0), -80, -90, 28, AMBER)
             self.noten(o, cam, t, xf, ramp(t, 220.2, 220.8) * (1 - ramp(t, 222.6, 223.0))); KG.tafel(o, "“DIE WACHT AM RHEIN”", None, auf(t, 221.1, 223.0, 0.3))
         # ---- 223–242 der Mann am Fenster (unbenannt)
         if 223.15 <= t < 242.45:
             KG.tafel(o, "A MAN FROM THE 1ST COMPANY", None, auf(t, 223.7, 228.6)); self.blaetter(o, t)
-            p = W.r_mann; KG.schild(o, (p[0] + xab, p[1], p[2] - 0.05), "?", auf(t, 239.3, 241.9), 110, -30, 44, TEXT)
+            p = W.r_mann; KG.schild(o, (p[0] + xab, p[1], p[2]), "?", auf(t, 239.3, 241.9), 150, -20, 44, TEXT)
         # ---- 245–260 vor Aachen
         if 242.45 <= t < 260.55:
-            KG.schild(o, W._gz.tuer(self.xg(t), 2, -5.0), "BRITISH PRISONERS OF WAR", auf(t, 247.5, 250.0, 0.3), 80, -110, 26, KHAKI); KG.schild(o, W.a_wenzl, "WENZL", auf(t, 250.7, 254.4), -90, -110, 28, AMBER)
+            KG.tafel(o, "BRITISH PRISONERS OF WAR", None, auf(t, 247.4, 250.3), farbe=KHAKI); KG.schild(o, W.a_wenzl, "WENZL", auf(t, 250.7, 254.4), -90, -110, 28, AMBER)
         # ---- 262–271 Belgien bei Nacht
         if 260.55 <= t < 271.65:
             KG.schild(o, W.b_wenzl, "WENZL", auf(t, 262.9, 264.9), 90, -90, 28, AMBER)
         # ---- 273–289 Loewen
         if 271.65 <= t < 289.65:
-            KG.schild(o, (-34.0, 30.0, 15.0), "LOUVAIN", auf(t, 273.5, 276.7), -80, -70, 30, TEXT, sub="AROUND MIDNIGHT"); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 277.0, 279.7), 90, -70, 26, TEXT)
+            KG.tafel(o, "LOUVAIN", "AROUND MIDNIGHT", auf(t, 273.4, 276.7)); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 277.0, 279.7), 90, -70, 26, TEXT)
             KG.tafel(o, "BURNED · AUGUST 1914", "LOUVAIN UNIVERSITY LIBRARY", auf(t, 279.9, 285.0), farbe=ROT); KG.schild(o, W.w_strick, "ROPE", auf(t, 286.2, 289.2), 90, -80, 24, TEXT)
         # ---- 293–304 Lille
         if t >= 289.65:

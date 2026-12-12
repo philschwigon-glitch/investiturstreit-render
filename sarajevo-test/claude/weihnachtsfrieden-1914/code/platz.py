@@ -69,7 +69,13 @@ class ZoomKarte:
         im = im.reduce(self.SS); q = drei.QS
         return im, (lambda lon, lat: (((lon - lon0) * c * k + W * S / 2) / S, ((lat0 - lat) * k + H * S / 2) / S))
 
-def zoomweg(keys, t):
+def zoomweg(keys, t, weich=0.45, n=13):
+    """Wie _zoomweg, aber ueber ± weich Sekunden gemittelt (Hann-Gewichte): keine Knicke in der Fahrt an den Stuetzen."""
+    if weich <= 0: return _zoomweg(keys, t)
+    U = np.linspace(-1, 1, n); G = 0.5 + 0.5 * np.cos(np.pi * U); G /= G.sum(); V = np.array([_zoomweg(keys, t + u * weich) for u in U]); V[:, 2] = np.log(V[:, 2]); v = (V * G[:, None]).sum(0)
+    return float(v[0]), float(v[1]), float(math.exp(v[2]))
+
+def _zoomweg(keys, t):
     """Kartenfahrt: keys = [(Sekunde, lon, lat, breite)]. Die Breite laeuft weich (Hermite im Logarithmus, ohne Halt an den Stuetzen); die Mitte haengt je
     Abschnitt linear an der Breite (= reiner Zoom auf einen festen Bildpunkt, nichts schwimmt)."""
     T = np.array([k[0] for k in keys], float); V = np.array([k[1:] for k in keys], float); L = np.log(V[:, 2]); t = float(np.clip(t, T[0], T[-1])); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2))

@@ -72,7 +72,7 @@ def kamera(v): return Cam(v[:3], v[3], v[4], v[5], v[6])
 def _env(saz, sel, sun, sky, gnd, fogc, zen, wolke):
     return dict(sunDir=np.array(richtung(saz, sel)), sunCol=np.array(sun), skyCol=np.array(sky), gndCol=np.array(gnd), fogCol=np.array(fogc), zenith=np.array(zen), wolke=wolke)
 TAG = _env(215, 28, (1.00, 0.95, 0.85), (0.50, 0.55, 0.64), (0.30, 0.30, 0.30), (0.74, 0.78, 0.84), (0.42, 0.52, 0.70), 0.7)
-ABEND = _env(250, 10, (1.25, 0.80, 0.48), (0.44, 0.47, 0.60), (0.25, 0.23, 0.23), (0.88, 0.62, 0.42), (0.26, 0.34, 0.56), 0.45)
+ABEND = _env(250, 10, (1.12, 0.88, 0.64), (0.44, 0.47, 0.60), (0.25, 0.23, 0.23), (0.88, 0.62, 0.42), (0.26, 0.34, 0.56), 0.45)
 NACHT = _env(270, 12, (0.85, 0.42, 0.16), (0.20, 0.26, 0.42), (0.07, 0.08, 0.12), (0.035, 0.04, 0.065), (0.012, 0.018, 0.04), 0.0)
 DAEMMER = _env(125, 22, (0.14, 0.15, 0.17), (0.58, 0.61, 0.68), (0.36, 0.37, 0.40), (0.56, 0.59, 0.64), (0.52, 0.55, 0.60), 0.0)
 NEBEL = _env(140, 26, (0.10, 0.10, 0.10), (0.60, 0.62, 0.66), (0.34, 0.35, 0.37), (0.70, 0.72, 0.75), (0.64, 0.66, 0.70), 0.0)
@@ -172,13 +172,13 @@ class Gefecht:
         self.dorf = (-450.0, 0.0, float(hoehe(-450.0, 0.0)) + 10.0); self.kirche = (kx + 18.6, ky, kz + 36.0)
         # Tabakfeld: Reihen grosser Stauden (Nord–Sued), dazwischen britische Berufssoldaten, liegend, Front nach Osten
         st = Geo(); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.30, 0.40, 0.16), 0.0, 6, 4); I.add(st, s_, I.tr(0, 0, 0.40) @ I.sc(0.33, 0.33, 0.42)); I.add(st, s_, I.tr(0, 0, 0.85) @ I.sc(0.23, 0.23, 0.32))
-        xs = np.arange(TABAK[0], TABAK[1] + 0.1, 2.6); ys = np.arange(TABAK[2], TABAK[3] + 0.1, 1.0); XX, YY = np.meshgrid(xs, ys); XX = XX.ravel() + r.uniform(-0.12, 0.12, XX.size); YY = YY.ravel() + r.uniform(-0.15, 0.15, YY.size)
+        xs = np.arange(TABAK[0], TABAK[1] - 2.5, 2.6); ys = np.arange(TABAK[2], TABAK[3] + 0.1, 1.0); XX, YY = np.meshgrid(xs, ys); XX = XX.ravel() + r.uniform(-0.12, 0.12, XX.size); YY = YY.ravel() + r.uniform(-0.15, 0.15, YY.size)
         kopien(g, st, np.stack([XX, YY, hoehe(XX, YY)], 1), r.uniform(0.75, 1.15, XX.size), np.stack([r.uniform(0.8, 1.15, XX.size), r.uniform(0.85, 1.15, XX.size), r.uniform(0.7, 1.0, XX.size)], 1))
         b = Geo(); self.briten = []
         for i in range(34):
             x = TABAK[1] + 2.2 + 1.9 * (i % 2) + r.uniform(-0.2, 0.2); y = TABAK[2] + 3.0 + i * 2.2; z = float(hoehe(x, y))
             f = front.soldat(deutsch=False, h=r.uniform(1.70, 1.80), arms=((2.75, 0.25), (2.85, 0.35)), nod=-0.55); gw = Geo(); I.limb(gw, (0.05, -0.10, 1.25), (0.16, -0.06, 2.45), 0.03, 0.016, (0.26, 0.17, 0.10), 6); I.add(f, gw, np.eye(4))
-            I.add(b, f, I.tr(x - 1.0, y, z + 0.14) @ I.ry(math.pi / 2)); self.briten.append((x + 1.45, y - 0.06, z + 0.30))
+            I.add(b, f, I.tr(x - 1.0, y, float(hoehe(x - 1.0, y)) + 0.16) @ I.ry(math.pi / 2 + math.atan((float(hoehe(x - 1.0, y)) - float(hoehe(x + 0.7, y))) / 1.7))); self.briten.append((x + 1.45, y - 0.06, z + 0.30))
         self.m_brit = R.mesh(b); self.briten = np.array(self.briten); self.tabak = ((TABAK[0] + TABAK[1]) / 2, (TABAK[2] + TABAK[3]) / 2, float(hoehe(-245.0, -60.0)))
         # Graeber am Weg: frischer Erdhuegel, Holzkreuz, darauf ein Helm
         helm = pickelhaube(0.125, (0.16, 0.16, 0.15)); self.graeber = []
@@ -227,7 +227,7 @@ class Gefecht:
         self.kipp = []                                                                                 # 0 = liegt (Kopf nach Westen, Gesicht zum Boden) ... K-1 = steht
         for k in range(self.K):
             u = k / (self.K - 1); a = 2.7 * (1 - u) + 0.15 * u; f = gepaeck(front.soldat(h=1.74, arms=((a, 0.3), (a + 0.1, 0.35)), nod=-0.5 * (1 - u) + 0.06 * u, lean=0.10 * u))
-            g = Geo(); I.add(g, f, I.tr(0, 0, 0.15 * (1 - u)) @ I.ry(-(math.pi / 2) * (1 - u)) @ I.rz(math.pi)); self.kipp.append(R.mesh(g, instances=leer))
+            g = Geo(); I.add(g, f, I.tr(0, 0, 0.17 * (1 - u)) @ I.ry(-(math.pi / 2 - 0.13) * (1 - u)) @ I.rz(math.pi)); self.kipp.append(R.mesh(g, instances=leer))   # liegend: Kopf hangaufwaerts (die Haenge steigen hier nach Westen)
         self.ziel = []                                                                                 # Lager: Gewehr hochreissen (Front nach Norden)
         for k in range(8):
             u = k / 7.0; a = 0.5 + 1.75 * u; f = front.soldat(h=1.74, arms=((a, 0.25), (a, 0.5)), nod=-0.25 - 0.3 * u, lean=-0.08 * u); d = np.array((math.sin(a), 0.0, -math.cos(a))); s0 = np.array((0.06, -0.16, 1.40)); gw = Geo()
@@ -261,8 +261,8 @@ class Gefecht:
         # P = Wuerttemberger und Sachsen (Pickelhaube), ruecken von hinten (Osten) nach
         j, i = np.meshgrid(np.arange(44), np.arange(4)); n = j.size; x0 = 378.0 + 6.5 * i.ravel() + r.uniform(-0.7, 0.7, n); y0 = -100.0 + 3.6 * j.ravel() + r.uniform(-0.6, 0.6, n)
         self.P = trupp(x0, y0, np.full(n, -1e9), np.full(n, 1e9), weg2, 3); self.P["start"] = 438.0
-        x, y, z, _, _, _ = self.stand(self.B1, 398.0); self.wenzl = (float(x[self.iw]) - 1.5, float(y[self.iw]), float(z[self.iw]) + 0.50)
-        f = gepaeck(front.soldat(wenzl=True, h=1.72, arms=((2.35, 1.0), (2.45, 1.0)), nod=-1.0)); g = Geo(); I.add(g, f, I.tr(float(x[self.iw]), float(y[self.iw]), float(z[self.iw]) + 0.15) @ I.ry(-math.pi / 2) @ I.rz(math.pi)); self.m_wenzl = self.R.mesh(g)
+        x, y, z, _, _, _ = self.stand(self.B1, 398.0); self.wenzl = (float(x[self.iw]) - 1.5, float(y[self.iw]), float(hoehe(x[self.iw] - 1.5, y[self.iw])) + 0.42)
+        f = gepaeck(front.soldat(wenzl=True, h=1.72, arms=((2.35, 1.0), (2.45, 1.0)), nod=-1.0)); g = Geo(); sl = math.atan((float(hoehe(x[self.iw] - 1.7, y[self.iw])) - float(z[self.iw])) / 1.7); I.add(g, f, I.tr(float(x[self.iw]), float(y[self.iw]), float(z[self.iw]) + 0.17) @ I.ry(-(math.pi / 2 - sl)) @ I.rz(math.pi)); self.m_wenzl = self.R.mesh(g)
         # Muetze am Boden (Schlussbild) neben einem der Gefallenen auf dem Huegel
         x, y, z, k, _, _ = self.stand(self.B1, 460.0); lie = np.where(k == 0)[0]; i0 = lie[int(np.argmin(np.abs(y[lie] + 60.0) + np.abs(x[lie] - 300.0)))]
         f = front.soldat(h=1.74); self.muetze_ort = (float(x[i0]) - 2.6, float(y[i0]) - 1.1, float(hoehe(x[i0] - 2.6, y[i0] - 1.1)))
@@ -315,7 +315,7 @@ class Gefecht:
             I.add(q, front.soldat(h=1.72, sit=True, seat=0.40, arms=((0.9, 0.6), (0.9, 0.6))), I.tr(0.35, 0, 1.0)); self.m_kueche.append(R.mesh(q))
 
     def flug_ort(self, ta):
-        cx, cy, cz = self.lager_mitte; return np.array((cx + 30.0 * (376.9 - ta), cy + 52.0, cz + 62.0 + 0.6 * math.sin(ta * 0.8)))
+        cx, cy, cz = self.lager_mitte; return np.array((cx + 30.0 * (376.9 - ta), cy + 60.0, cz + 40.0 + 0.5 * math.sin(ta * 0.8)))
     def kueche_ort(self, ta):
         s = 14.0 + 1.5 * (ta - 379.0); p = self.gabel + self.weg_dir * s; return np.array((p[0], p[1], float(hoehe(p[0], p[1])) + 0.12)), s
 
@@ -381,7 +381,7 @@ class Gefecht:
             if 438.0 < ta and leb > 0.01: self.zeichne_trupp(self.P, ta, self.gang_p, leb)
             if ta > 453.0: R.draw(*self.m_muetze)
             def puls(k, f=1.1): return 0.18 + 0.82 * max(0.0, math.sin(2 * math.pi * (ta * f + k / 3.0))) ** 2
-            a = drei.ramp(ta, 429.6, 430.3) * (1 - drei.ramp(ta, 438.6, 439.6))                    # Maschinengewehre in der Muehle
+            a = drei.ramp(ta, 428.5, 429.2) * (1 - drei.ramp(ta, 438.6, 439.6))                    # Maschinengewehre in der Muehle
             if a > 0.01:
                 for k, ln in enumerate(self.l_mg): R.line(ln, ROT, 2.2, a * puls(k, 1.5), emis=1.6, depth=True)
                 for k, p in enumerate(self.luken): R.draw(self.m_blitz1, I.place(p[0], p[1], p[2], 0.0, 0.22 + 0.20 * puls(k * 1.5, 1.5)), lit=0.0, alpha=min(0.998, a))
