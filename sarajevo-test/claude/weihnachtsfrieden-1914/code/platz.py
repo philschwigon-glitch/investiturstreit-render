@@ -134,11 +134,11 @@ class Platz:
         for i in range(9): bx, by = ox - 6.0 + (i % 3) * 0.75, oy - 33.0 - (i // 3) * 0.55; g.box((bx, by, 0.0), (bx + 0.7, by + 0.5, 0.36 + 0.36 * (i % 2)), (0.40, 0.31, 0.19))
         # Offizier auf einer Kiste, Blatt in beiden Haenden; daneben ein Mann mit Handlaterne
         px_, py_ = ox - 10.0, oy - 29.0; g.box((px_ - 0.5, py_ - 0.4, 0.0), (px_ + 0.5, py_ + 0.4, 0.4), (0.40, 0.31, 0.19)); ang = math.radians(110.0)
-        of = front.soldat(h=1.80, coat=(0.31, 0.34, 0.31), nod=0.28, reach=((0.34, 0.11, 1.26), (0.34, -0.11, 1.26)))
+        of = front.soldat(nah=True, h=1.80, coat=(0.31, 0.34, 0.31), nod=0.28, reach=((0.34, 0.11, 1.26), (0.34, -0.11, 1.26)))
         bl = Geo(); A_, B_ = np.array((0.36, -0.13, 1.16)), np.array((0.43, -0.13, 1.44)); U_ = np.array((0, 0.26, 0)); bl.quads([[A_, A_ + U_, B_ + U_, B_], [A_ + U_, A_, B_, B_ + U_]], (0.93, 0.91, 0.84), 0.55)
         for j in range(9): z = 0.03 + j * 0.028; p0 = A_ + (B_ - A_) * (z / 0.288) + np.array((-0.004, 0.03, 0)); p1 = p0 + (0, 0.20 if j % 4 != 3 else 0.12, 0); bl.quads([[p0, p1, p1 + (B_ - A_) * 0.035, p0 + (B_ - A_) * 0.035]], (0.12, 0.11, 0.11))
         I.add(of, bl, np.eye(4)); I.put(g, of, px_, py_, 0.4, ang); self.offizier = (px_, py_, 0.4 + 1.66); self.blatt = welt((0.40, 0.0, 1.30), px_, py_, 0.4, ang)
-        lx, ly = px_ + 0.95, py_ + 0.45; lt = front.soldat(h=1.74, reach=((0.30, 0.20, 1.42), None)); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.04), (1.0, 0.80, 0.44), 3.0); la.box((-0.09, -0.09, -0.04), (0.09, 0.09, 0.0), (0.1, 0.1, 0.1)); la.box((-0.09, -0.09, -0.29), (0.09, 0.09, -0.26), (0.1, 0.1, 0.1))
+        lx, ly = px_ + 0.95, py_ + 0.45; lt = front.soldat(nah=True, h=1.74, reach=((0.30, 0.20, 1.42), None)); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.04), (1.0, 0.80, 0.44), 3.0); la.box((-0.09, -0.09, -0.04), (0.09, 0.09, 0.0), (0.1, 0.1, 0.1)); la.box((-0.09, -0.09, -0.29), (0.09, 0.09, -0.26), (0.1, 0.1, 0.1))
         I.add(lt, la, I.tr(*lt.hands[0])); I.put(g, lt, lx, ly, 0.0, ang + 0.5); self.hand_lat = welt(np.asarray(lt.hands[0], float) + (0.0, 0.0, -0.15), lx, ly, 0.0, ang + 0.5)
         for (dx_, dy_, a_) in ((2.4, -1.7, 1.8), (3.5, -1.3, 1.9), (1.5, -2.7, 1.7)): I.put(g, front.soldat(h=1.78, coat=(0.31, 0.34, 0.31)), px_ + dx_, py_ + dy_, 0.0, a_)        # Stab
         self.m_platz = R.mesh(g)

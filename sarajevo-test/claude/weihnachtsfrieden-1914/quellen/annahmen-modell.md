@@ -74,3 +74,9 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
 - **w07 Rache:** Frontverlauf vor der Einnahme; Appell auf dem Acker als Bild für die Zahlen; 750 Kreuze für „jeder Vierte“; Abteil mit neun Plätzen; Aufstellung der zwei Seiten als Schaubild.
 - **w08 Linie:** Grabenabstand hier 90 m (graben.py hat am selben Ort 140–190 m – WIDERSPRUCH, noch zu klären); Grabenverlauf und -tiefe, Wassertiefe, Ablösungsweg, Lichter im Dorf, Essenträger offen hinter der Rückenwehr;
   „3,000“ als Sollstärke stammt aus w02, nicht aus diesem Abschnitt des Sprechertexts.
+
+## Nachtrag siebte Fassung
+- Meldestelle (86–95 s): Wo und wie Wenzl sich meldete, ist nicht bekannt. Gezeigt ist der übliche Gang von 1914 als Sinnbild: Schlange vor dem Schreibtisch am Kasernentor, Eintrag in die Liste,
+  ärztliche Musterung (Messlatte), Ausgabe der Uniform. Gebäude, Schild „Meldestelle für Freiwillige“, Schilderhäuser und Zuschauer sind erfunden; die Einkleidung fand in Wirklichkeit meist erst später in der Kaserne statt.
+- Lechfeld: Barackenreihen und Wasserturm schematisch (fester Truppenübungsplatz); sechs Schützen am Schießstand mit Aufsicht – der Sprecher sagt nur, die Schießausbildung sei schlechter belegt als der Unterricht.
+- Ton: im Sprecher bei 290,12–290,32 s ein kurzes Bruchstück vor „Lille“ stummgeschaltet (`audio/..._lille.mp3`); Länge und alle Zeiten unverändert. Nur gemessen, nicht gehört.

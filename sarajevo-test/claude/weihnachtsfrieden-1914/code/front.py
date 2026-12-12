@@ -36,7 +36,14 @@ def _rausch(x, y, zelle, seed=0):
 MESSING = (0.74, 0.58, 0.24); PASPEL = (0.66, 0.13, 0.11)
 WENZL_HAAR = (0.70, 0.54, 0.28)                                    # Josef Wenzl: strohblond, rote Wangen, Sommersprossen-Nase – in jeder Szene gleich
 _gesicht = [0]
-def augen(g, wenzl=False, art=None):
+def augen(g, wenzl=False, art=None, nah=False):
+    """Gesicht. Vorgabe (Mengen, alles Ferne): nur zwei dunkle Punkte – ruhig, flimmert nicht. nah=True: ausgearbeitet, NUR fuer Einzelfiguren in Nahaufnahme."""
+    if not nah:
+        hr = g.hr; e = Geo()
+        for sd in (1, -1): e.sphere((hr * 0.87, sd * hr * 0.36, hr * 0.10), hr * 0.085, (0.10, 0.08, 0.07), 0.0, 8, 6)
+        I.add(g, e, g.Hd); return g
+    return _gesicht_nah(g, wenzl, art)
+def _gesicht_nah(g, wenzl=False, art=None):
     """Gesicht: Augen mit Brauen, Nase, Mund (Holzfiguren-Stil). art = Zahl -> Spielart (Vorgabe: reihum, damit nicht alle gleich aussehen); wenzl = sein Gesicht."""
     hr = g.hr; e = Geo(); _gesicht[0] += 1; a = (_gesicht[0] if art is None else art) * 2.399; v = lambda k: math.sin(a * (k + 1.3))        # -1..1, je Merkmal anders
     haut = np.array(I.SKIN, float); dk = (0.10, 0.08, 0.07); ab = 0.36 + 0.03 * v(1); gr = 0.085 * (1.18 if wenzl else 1.0 + 0.10 * v(2)); br = (0.36, 0.25, 0.14) if wenzl else tuple(np.array((0.16, 0.12, 0.09)) * (1.0 + 0.5 * max(0.0, v(6))))
@@ -51,12 +58,12 @@ def augen(g, wenzl=False, art=None):
         for sd in (1, -1): I.limb(e, (hr * 0.93, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.30, hr * -0.36), hr * 0.06, hr * 0.03, br, 6)
     I.add(g, e, g.Hd); return g
 
-def soldat(deutsch=True, muetze=True, wenzl=False, **kw):
+def soldat(deutsch=True, muetze=True, wenzl=False, nah=False, **kw):
     """Soldat im Holzspielzeug-Stil. Deutsche: feldgrauer Rock mit Messingknoepfen, roter Kragenvorstoss, Schulterklappen und die
     schirmlose Feldmuetze (Besatzstreifen im Feld grau ueberzogen, roter Vorstoss am Deckel, zwei Kokarden) – keine Helme."""
     col = FELDGRAU if deutsch else KHAKI; kw.setdefault("coat", col); kw.setdefault("legs", tuple(c * 0.86 for c in col)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz")
     if wenzl: kw["hair"] = WENZL_HAAR
-    g = augen(I.figur(**kw), wenzl); s = g.s; hr = g.hr; d = Geo()
+    g = augen(I.figur(**kw), wenzl, nah=nah); s = g.s; hr = g.hr; d = Geo()
     if deutsch:
         for z in (0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53):
             r = float(np.interp(z, [0.10, 0.28, 0.44, 0.53], [0.187, 0.20, 0.225, 0.215])) * s; d.sphere((0.66 * r + 0.003 * s, 0, z * s), 0.0125 * s, MESSING, 0.15, 8, 6)
