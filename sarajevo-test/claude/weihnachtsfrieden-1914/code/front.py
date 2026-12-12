@@ -252,6 +252,8 @@ class Front:
         heben 0..1: Hand hebt sich vom Blatt. Wird je Bild neu gebaut (das alte Netz wird freigegeben)."""
         R = self.R
         if self._tmp is not None:
+            sv = R._svao.pop(id(self._tmp[0]), None)                                # sonst nimmt die Schattenkarte bei gleicher Objektnummer ein totes Netz (einzelne gestreifte Bilder)
+            if sv is not None: sv.release()
             vbo = R._vbo.pop(id(self._tmp[0]), None); self._tmp[0].release()
             if vbo is not None: vbo.release()
         sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
