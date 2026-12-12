@@ -89,6 +89,8 @@ class WrongTurn(Scene):
         fl = window(t, self.T_DASH, self.T_DASH + 2.2, 0.3) + window(t, C[17], C[17] + 1.8, 0.3) + window(t, C[21], C[21] + 1.6, 0.3)
         rb = self.route_back(w)
         two = smooth(self.T_TWO, self.T_TWO + 0.6, t)
+        eo = 1 - smooth(self.DUR - 1.5, self.DUR - 0.4, t)       # Schluss: neue Route und vordere Wagen blenden aus, Kapitel 7 beginnt ohne sie
+        two *= eo
         if two > 0.01:                                             # die neue Route: durchgezogen, geradeaus
             new = [(x, w.quay_y(x) - 1.2 / MY) for x in range(2860, 1900, -15)]
             hot = window(t, C[23], C[24], 0.3)
@@ -120,7 +122,7 @@ class WrongTurn(Scene):
             (ux, uy), nx = self.CARS[i]
             x, y = f.scr(ux, uy)
             x2, y2 = f.scr(*nx)
-            f.car(i, x, y, 1.0, math.atan2(y2 - y, x2 - x))
+            f.car(i, x, y, eo, math.atan2(y2 - y, x2 - x))
         # Wagen-Umriss: wird langsamer und biegt ab
         u = (t - self.T_SLOW[0]) / (self.T_SLOW[1] - self.T_SLOW[0])
         if 0 <= u <= 1:
@@ -247,7 +249,7 @@ class WrongTurn(Scene):
         else:
             nix(f, "Tafel Zufall", 350, 250, [("PART OF THE PLAN", fb, PLAN, 2), ("FROM THE START", fb, PLAN, 2)], a)
         # zwei Linien
-        two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t)
+        two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t) * (1 - smooth(self.DUR - 1.5, self.DUR - 0.4, t))
         if two > 0.01:
             x, y = f.quay(2640, -8.5 / MY)
             label(f, "Route neu", x, y + 40, "NEW ROUTE", "Inter-Bold.otf", 22, NEWR, two, 4, check=False)

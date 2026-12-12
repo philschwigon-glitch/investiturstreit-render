@@ -58,7 +58,7 @@ MARGIN = 40                                            # Mindestabstand von Text
 MEN = [(2088, 8), (2105, 8), (2123, -7), (2145, 8), (2374, -7), (2700, 8)]
 # Einmuendungen auf der Nordseite (x von, bis): dort steht niemand, sonst fuehren Wagen durch die Zuschauer
 MOUTHS = [(1529, 1544.5), (1638, 1657), (2120, 2130), (2147.5, 2152), (2230, 2234.5), (2258, 2267), (2306.5, 2311), (2378.5, 2396.5), (2523.5, 2541.5)]
-PRINCIP_CORNER = (2378, 9)                             # nach der Bombe: Ecke Franz-Joseph-Strasse, Nordseite
+PRINCIP_CORNER = (2376.5, 9)                             # nach der Bombe: Ecke Franz-Joseph-Strasse, Nordseite
 CAR_GAP_M = 10.4                                       # Meter zwischen den Wagen
 ARCHDUKE = 2                                           # dritter Wagen (Index ab 0, vom Kopf der Kolonne)
 # Orte in Dateneinheiten

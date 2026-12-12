@@ -67,6 +67,8 @@ class FiveFeet(Scene):
         self.T_MEASURE = (C[17] + 0.2, C[20] - 0.2)                # Massangabe
         self.T_GHOST = (WT[18][5] - 0.2, WT[18][5] + 0.9)          # "went past him": ein Schemen rast vorbei
         self.T_STEP = C[20] + 0.1                                  # Princip tritt vor
+        self.T_WALK = (C[15] + 1.0, C[15] + 5.6)                   # "Now zoom in": er loest sich aus der Menge und geht zum Wagen
+        self.HIDE = None
         self.T_SHOT = (WT[20][4] - 0.25, WT[20][5] - 0.05)         # zwei Lichtblitze: "fires", "Twice"
         self.T_LEAVE = WT[24][7] - 0.3                             # "The car backs out and goes"
         self.T_RUN = (C[28], C[30] + 1.0)                          # die Uhr laeuft bis 11:30
@@ -87,6 +89,7 @@ class FiveFeet(Scene):
             quay = [(x, w.quay_y(x)) for x in range(2860, 2395, -4)]
             self.P_TURN = Path(quay + [(2390.5, 484.0), (2389.0, 490.0), (2381.5, 509.0), (2374.5, 528.0), (2366, 533), (2328, 532), (2260, 528)])
             self.P_ARCH = Path(quay + [CAR_HALT])
+            self.HIDE = (PRINCIP_CORNER[0], w.quay_y(PRINCIP_CORNER[0]) + 7.0)      # wie am Ende von Kapitel 4: Ecke, auf dem Gehsteig
             d = lambda x: float(np.interp(-x, -self.P_TURN.x[:len(quay)], self.P_TURN.s[:len(quay)]))
             self.D_CORNER = d(2396)
             self.D_FRZ = d(2398.5) + ARCHDUKE * CAR_GAP_M        # erster Wagen, wenn der dritte an der Ecke ist
@@ -152,10 +155,20 @@ class FiveFeet(Scene):
         return out, al
 
     def princip(self, t):
+        """Nr. 5 wartet zwischen den Zuschauern an der Ecke (derselbe Platz wie am Ende von Kapitel 4) und geht erst vor,
+        wenn der Wagen steht und das Bild heranzoomt; bei "steps up" noch ein halber Meter. Der Weg ist Darstellung, keine Quelle."""
         k = 0.5 * smooth(self.T_STEP, self.T_STEP + 0.8, t)          # ein halber Meter nach vorn
         dx, dy = (CAR_HALT[0] - PRINCIP_SHOT[0]) * MX, (CAR_HALT[1] - PRINCIP_SHOT[1]) * MY
         L = math.hypot(dx, dy)
-        return PRINCIP_SHOT[0] + dx / L * k / MX, PRINCIP_SHOT[1] + dy / L * k / MY
+        x, y = PRINCIP_SHOT[0] + dx / L * k / MX, PRINCIP_SHOT[1] + dy / L * k / MY
+        u = smoother((t - self.T_WALK[0]) / (self.T_WALK[1] - self.T_WALK[0]))
+        if u < 1 and self.HIDE is not None:
+            x, y = self.HIDE[0] + (x - self.HIDE[0]) * u, self.HIDE[1] + (y - self.HIDE[1]) * u
+        return x, y
+
+    def aim(self, t):
+        """Arm zum Wagen: hebt sich kurz vor dem ersten Schuss, sinkt nach dem zweiten."""
+        return smooth(self.T_SHOT[0] - 0.55, self.T_SHOT[0] - 0.15, t) * (1 - smooth(self.T_SHOT[1] + 0.9, self.T_SHOT[1] + 1.6, t))
 
     def draw(self, f):
         t, w, C = f.t, f.world, self.C
@@ -400,7 +413,7 @@ class FiveFeet(Scene):
                     sp.append((ux + (CAR_HALT[0] - ux) * 0.3, uy + (CAR_HALT[1] - uy) * 0.3, 1.3, 0.35 + 1.2 * age, (255, 244, 214), 1 - age / 0.4))
             title = "THE CAR · AND PRINCIP" if t < C[17] else "FIVE FEET APART" if t < C[18] else "45 MINUTES AGO HE HAD NO CHANCE" if t < C[19] else "STANDING STILL · 5 FEET" if t < C[20] else "HE STEPS UP" if t < self.T_SHOT[0] else "TWO SHOTS" if t < C[21] else "STILL SITTING UP STRAIGHT"
             inset(f, "Modell Ecke", self.LBOX, a, lerp5(A5, B5, u), "", cut=sweep(A5, B5),
-                  men=[(4, 1.0, 0.0, (ux, uy))], cars=[(CAR_HALT[0], CAR_HALT[1], self.HALT_ANG, True)], sparks=sp)
+                  men=[(4, 1.0, 0.0, (ux, uy), 0.0, CAR_HALT + (self.aim(t),))], cars=[(CAR_HALT[0], CAR_HALT[1], self.HALT_ANG, True)], sparks=sp)
         # Abfahrt
         a = window(t, C[23] + 0.2, C[25] - 0.2, 0.3)
         nix(f, "Tafel Konak", 360, 250, [("TO THE GOVERNOR'S RESIDENCE", fs, TEXT_WARM, 3), ("a few hundred metres away" if t >= C[24] else " " * 26, fm, TEXT, 0.5)], a)

@@ -3,7 +3,8 @@
 die Gegenfrage, Schluss an der Ecke, Ausblick auf das naechste Video. Aufruf siehe sarajevo.py."""
 from sarajevo import *
 from modell import picture
-from s05_five_feet import PLAN, RED, TURN
+from s05_five_feet import PLAN, RED, TURN, FiveFeet
+P_END = FiveFeet().princip(1e9)                          # Princips Platz am Ende von Kapitel 5 und 6
 
 EU = lonlat(11.0, 49.5)
 EU_W = 5.4e6
@@ -291,8 +292,12 @@ class ThirtySevenDays(Scene):
             age = t - t0
             if 0 <= age < 1.5:
                 f.ring(x, y, 30 + 150 * age / 1.5, 3.0, PLAN, 230 * city * (1 - age / 1.5))
-        f.man(4, *f.scr(PRINCIP_SHOT[0] - 1.5, PRINCIP_SHOT[1] + 2.5), alpha=city)
-        f.car(ARCHDUKE, *f.scr(CAR_HALT[0] + 2, CAR_HALT[1] - 0.5), city)
+        if t < 30:                                              # Anfang: genau wie am Ende von Kapitel 6 (kein Sprung im Uebergang)
+            f.man(4, *f.scr(*P_END), alpha=city)
+            f.car(ARCHDUKE, *f.scr(*CAR_HALT), city)
+        else:
+            f.man(4, *f.scr(PRINCIP_SHOT[0] - 1.5, PRINCIP_SHOT[1] + 2.5), alpha=city)
+            f.car(ARCHDUKE, *f.scr(CAR_HALT[0] + 2, CAR_HALT[1] - 0.5), city)
 
     def voices(self, f, a, t, t0, against, named, gone, sub, big=False):
         """Tafel: die Maenner in Wien, die den Krieg wollen (rote Punkte), und einer dagegen. Vereinfacht, keine Zaehlung."""
