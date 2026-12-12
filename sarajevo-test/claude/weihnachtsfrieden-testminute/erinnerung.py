@@ -14,6 +14,14 @@ def table(k):
  k.box((.92,.17,1.008),(.707,.062,.025),LEA)
  k.lathe((-.96,.31,.827),[(.125,0),(.125,.098),(.067,.137),(.067,.184)],'27282b')
  k.rod((-.85,-.54,.852),(-.58,.22,.852),.017,'36332e')
+ for i in range(3):
+  b=Kit();b.box((0,0,0),(.46,.252,.007),'ccaa74')
+  for j in [-1,1]:b.rod((j*.221,.115,.004),(0,-.041,.004),.003,'8c6543',n=4)
+  b.lathe((0,-.047,.005),[(.034,0),(.031,.01)],'912923',n=10)
+  k.add(b.data(),(-.923,.574,.846+i*.013),.3-.13*i)
+ k.lathe((-.96,.31,1.008),[(.067,0),(.067,.017),(.036,.017)],'b38443')
+ k.lathe((-.96,.31,1.023),[(.034,0),(.034,.004)],'14131c')
+ k.rod((-.59,.19,.852),(-.556,.292,.852),.012,'cd9c4a')
  candle(k,-.779,-.211,.833)
  k.lathe((1.13,-.442,.836),[(.139,0),(.14,.223),(.133,.229),(.112,.195)],'768185')
  k.lathe((1.13,-.442,1.048),[(.114,0),(.114,.004)],'2b201a')
@@ -46,6 +54,11 @@ def tannenbaum(k):
  for j in range(6):
   z=.5+.46*j;a=1.27-j*.163
   k.lathe((0,0,z),[(a,0),(.047,1.47-j*.085)],['234630','2f5b39','385931'][j%3],n=12)
+  for i in range(17):
+   th=i*2*pi/17+j*.32
+   for sign in (-1,1):
+    x,y=cos(th+sign*.057),sin(th+sign*.057)
+    k.rod((x*a*.37,y*a*.37,z+.57),(x*a*1.04,y*a*1.04,z+.018*cos(i*4)),.048*a,'31583f' if i%2 else '2b5038',n=4)
   for i in range(9):
    t=i*2*pi/9+j*.63;x=a*.94*cos(t);y=a*.94*sin(t)
    k.ball((x,y,z+.089),.066,'ffb94b' if i%2 else 'b3391d',.87 if i%2 else .21,n=6)
@@ -81,7 +94,14 @@ def page(name,sub,kind):
    d.line([(x-65,z-152),(x+59,z-152),(x+40,z-196),(x-57,z-192),(x-65,z-152)],fill=ink,width=6)
    d.line([(x-69,z+158),(x-56,z-43),(x-26,z-66),(x+42,z-58),(x+58,z+140)],fill=ink,width=6)
    for e in [-1,1]:d.ellipse((x+e*16-4,z-127,x+e*16+3,z-118),fill=ink)
+   for side in (-1,1):
+    d.line([(x+side*44,z-42),(x+side*62,z+6),(x+side*21,z+55)],fill=ink,width=4)
+    d.line([(x+side*14,z-59),(x,z-28),(x+side*28,z+8)],fill=ink,width=3)
+    for l in range(9):d.line([(x+side*(45-l*2),z+67+l*8),(x+side*55,z+50+l*8)],fill=ink,width=2)
+   for l in range(4):d.ellipse((x-3,z+20*l,x+3,z+20*l+6),fill=ink)
   for i in range(6):d.line([(67,718+27*i),(726,766+21*i)],fill=ink,width=4)
+  for i in range(11):
+   x=54+64*i;d.line([(x,712),(x+33,922),(x+56,906)],fill=ink,width=3)
   return np.asarray(p)
  else:
   write(143,name,81,script);write(254,sub,62,script)
@@ -103,7 +123,15 @@ def diary(t):
   amount=min(1.,max(0.,(t-869.15-j*1.41)/1.31))
   write.paste(0,(int(700*amount),0,700,110));p.paste((62,38,25),(59,370+105*j,759,480+105*j),write)
  return np.asarray(p)
+@lru_cache(None)
+def fibre():
+ y,x=np.ogrid[0:1060,0:800]
+ grain=np.random.default_rng(42).standard_normal((1060,800))*2.45
+ falloff=1.09-.29*(x/800)**1.37-.08*((y-701)/720)**2
+ edge=1-.26*np.exp(-x/24)-.135*np.exp(-(800-x)/18)
+ return np.uint8(np.clip((falloff*edge*217+grain)[:,:,None]*[1,.965,.91],0,255))
 def printpage(im,c,data):
+ data=cv.multiply(data,fibre(),scale=1/217)
  src=np.float32([(0,0),(799,0),(799,1059),(0,1059)])
  dst=np.float32([A(c.px((x,y,.863))[:2]) for x,y in [(-.42,.556),(.42,.556),(.42,-.557),(-.42,-.557)]])
  Hm=cv.getPerspectiveTransform(src,dst);p=cv.warpPerspective(data,Hm,(1920,1080))
@@ -131,7 +159,7 @@ class Archive(Base):
   s.kit('cross',medal);s.kit('parcel',parcel)
  def old(s,t,start,src):
   if start not in s.caps:
-   fn=next(f for f in OUT.glob('*.mp4') if 'part' not in f.name and int(f.name[:4])<=src<int(f.name[5:9]))
+   fn=next(f for f in OUT.glob('????-????.mp4') if 'part' not in f.name and int(f.name[:4])<=src<int(f.name[5:9]))
    v=cv.VideoCapture(str(fn));v.set(cv.CAP_PROP_POS_FRAMES,round((src-int(fn.name[:4]))*30));s.caps[start]=v
   v=s.caps[start];ok,p=v.read()
   if not ok:raise ValueError(t)
@@ -170,10 +198,24 @@ class Archive(Base):
    return im
   rows=[(665,669,'Dear Mother,','December 1914',0),(703,706.7,'IRON CROSS','2 DEC 1914',4),(706.7,710,'München','Dezember 1914',0),(719,724,'Headquarters','British Army',2),(724,729,'5 DEC 1914','II CORPS',1),(737,744,'Orders','5 December 1914',1),(799,807,'24 DEC 1914','18:30',1),(823,826,'English','Grammar',2),(826,829,'Français','Grammaire',2),(835,840,'Tagebuch','K. Zehmisch',2),(840,845,'24. Dezember','1914',0),(868,879,'Heiligabend','24. Dezember 1914',0),(890,894,'Armeebefehl','Oktober 1914',1),(894,897,'Heiligabend','24. Dezember 1914',0),(983,989,'B. Bairnsfather','December 1914',3)]
   a,b,n,sub,kind=next(row for row in rows if row[0]<=t<row[1])
-  s.setup(t,'room','papers',table,a,b,(0,0,.87,2.71,-18,51,36),(0,.044,.86,1.86,7,72,37),(-.68,-.38,1.46))
+  A0,B0=(0,0,.87,2.71,-18,51,36),(0,.044,.86,1.86,7,72,37)
+  if kind==2:A0,B0=(0,.05,.87,2.47,12,65,39),(0,.12,.87,1.64,-12,56,37)
+  if kind==1:A0,B0=(0,.225,.87,1.56,6,71,38),(0,.04,.86,2.35,-8,61,36)
+  if kind==3:A0,B0=(0,.16,.87,2.45,-11,48,38),(0,-.055,.87,1.51,1,77,39)
+  if n=='Heiligabend':A0,B0=(0,.11,.87,2.21,-10,62,38),(0,-.098,.87,1.55,0,84,38)
+  s.setup(t,'room','papers',table,a,b,A0,B0,(-.68,-.38,1.46+.022*sin(4*t)))
   if kind==4:r.put('cross')
+  if kind==2:
+   s.kit('spine',lambda k:(k.box((0,0,.842),(.86,1.12,.032),'b99a66'),k.box((-.43,0,.855),(.04,1.13,.052),'482922')))
+   r.put('spine')
   im=r.finish()
-  if kind!=4:printpage(im,s.c,diary(t if t<879 else 878) if n=='Heiligabend' else page(n,sub,kind))
+  if kind!=4:
+   paper=diary(t if t<879 else 878) if n=='Heiligabend' else page(n,sub,kind)
+   if kind==3:
+    paper=paper.copy()
+    progress=ramp(t,983.25,987.68)
+    paper[322:,int(800*progress):]=(236,211,162)
+   printpage(im,s.c,paper)
   glow(im,s.c,(-.779,-.211,1.144),118)
   for lo,hi,label,desc in [(703,706.7,n,sub),(719,724,'HORACE SMITH-DORRIEN','BRITISH ARMY'),(736.92,743.68,'5 DEC 1914','II CORPS'),(799,807,'BRITISH HQ','24 DEC 1914'),(834.9,839.28,'KURT ZEHMISCH','DIARY'),(868,877.6,'24 DEC 1914','ST. YVON'),(983,989,'BRUCE BAIRNSFATHER','27  /  ILLUSTRATOR')]:fade(im,t,lo,hi,label,desc)
   return im
