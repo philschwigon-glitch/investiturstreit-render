@@ -20,10 +20,17 @@ void main(){
  if(id==3.||id==4.){
  float side=id==3.?-1.:1.;
  float r=id==3.?act.y:act.z;
+ bool clap=r>3.;
+ float closing=clap?r-4.:0.;
+ if(clap)r=.94;
  mat2 v=rot(-.35*side*pose.y-r);
  vec2 center=vec2(0,1.31);
  if(q.z<1.07){
  mat2 u=rot(-.16-.37*abs(r));q.yz=vec2(0,1.07)+u*(q.yz-vec2(0,1.07));nn.yz=u*nn.yz;
+ }
+ if(clap){
+  float k=clamp((1.31-q.z)*1.84,0.,1.);
+  q.x-=side*.18*closing*k*k;
  }
  q.yz=center+v*(q.yz-center);nn.yz=v*nn.yz;
  }

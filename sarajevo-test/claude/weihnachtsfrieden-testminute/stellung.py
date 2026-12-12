@@ -83,7 +83,7 @@ def mates(r,t,side=0,count=5,typ=None,mode='wait',cut=0):
   x=j*1.41;y=side+.25*sin(j*3.71)
   b=mode=='clap';m=mode=='work';voice=mode=='song'
   r.man((x,y,-1.65),(-.95 if j>0 else .95) if mode=='wait' else (pi if side==0 else 0),typ or ('uk' if side else 'winter'),j,
-   left=.99+.3*sin(t*9+j) if b else .91+.35*sin(t*2+j) if m else .12, right=.9+.26*sin(t*9+j) if b else .8 if m else .39*voice,
+   left=4.55+.45*sin(t*14+j) if b else .91+.35*sin(t*2+j) if m else .12, right=4.55+.45*sin(t*14+j) if b else .8 if m else .39*voice,
    look=.52*sin(t*.71+j*5.21),lean=-.49-.23*sin(t*2+j) if m else -.075,pitch=.21*sin(2*t+j) if voice else -.14,shadow=False,lod=abs(j)>3)
 def over(u):return Cam((0,u*42.,.18),7.3+29*sin(pi*u),-26+52*u,36+10*sin(pi*u),44)
 def call(im,c,pos,when,t,colour=gold):
@@ -102,6 +102,10 @@ class Line(Base):
   s.kit('still',lambda k:(k.ball((0,0,.15),(.32,.79,.148),'625848'),k.ball((0,-.72,.13),.161,'716451')))
  def __call__(s,t):
   r=s.r;a,b=next((x,y) for x,y in RANGES if x<=t<y)
+  if 578.3<t<580.82:
+   s.setup(t,'dusk','village',village,578.3,580.82,(0,3,1.44,15,-18,31,37),(0,3,1.21,11,-7,26,37))
+   group(r,t,5,2,typ='winter')
+   im=r.finish();fade(im,t,578.32,580.82,'4 DAYS','IN THE VILLAGE');return im
   if a in (536,555,779):
    road=a!=536;day=a==779
    s.setup(t,'snow' if day else 'night' if road else 'dusk','path' if road else 'village',route if road else village,a,b,*(((0,-1,1,16,-32,37,38),(0,-14,1.1,10,19,17,38)) if a==555 else ((0,-11,1.1,13,-21,25,38),(0,-2,1.3,12,11,17,38)) if day else ((0,1.36,1.7,18,21,23,36),(0,0,1,7,-24,14,39))),fog=.022)
@@ -141,15 +145,18 @@ class Line(Base):
    elif a==764:C=(0,13,1,16,-22,27,38);D=(0,6,.86,13,9,24,36)
    elif a==773:C=(0,5,.3,9,-11,28,39);D=(-1,6,.1,15,12,33,39)
    elif a==879:camera=over(ramp(t,879,885))
-   elif a==918 and t>=924:camera=Cam((0,19,.1),47,-17+(t-924)*4,30,38)
+   elif a==918 and 924<=t<930:camera=Cam((0,19,.1),47,-17+(t-924)*4,30,38)
+   if a==918 and t>=935:camera=Cam((0,0,-.28),3.55-(t-935)*.23,82,12,35)
   if a>=813 and a!=845:mode='night'
   if a==897:
    if 900<=t<904 or 910.9<t<913.3:side=42;uk=True
    C=(0,side,-.25,4.7,80,17,37);D=(0,side,-.36,4.28,100,14,36)
   if a==829: C=(0,0,-.5,2.67,-82,11,34);D=(0,0,-.33,4.43,-75,18,38)
   if a==971:
-   if t>975:camera=over(ramp(t,974,982.3))
+   if t>975:side=42;uk=True;camera=over(ramp(t,974,979.1)) if t<979.1 else Cam((0,42,-.33),5.46-.49*(t-979),88,18,37)
    elif t>973:side=42;uk=True;C=(0,42,-.18,5,112,25,37);D=(0,42,-.18,7,87,27,38)
+  if a==971 and t<975:
+   C=(0,side,-.41,3.8,84,12,35);D=(0,side,-.46,4.76,90,16,36)
   if a==989:C=(0,42,-.44,6.1,96,23,38);D=(0,42,-.41,3.61,76,15,39)
   key='field'+str(wet);s.kit(key,lambda k:ground(k,wet,t>740))
   s.c=c=camera or cam(C,D,(t-a)/(b-a))
@@ -169,12 +176,13 @@ class Line(Base):
    if True:
     for i in [-1,1]:
      if 60<abs(c.az)<133 and i*c.eye[0]>0:continue
-     r.man((i*1.69,.36*(i)+team,-1.65),-i*pi/2,people,i,look=.34*sin(t+i),pitch=-.11,right=.83+.36*sin(t*9) if a==971 else .14,shadow=False)
-   officer=(813<=t<835 or 918<=t<930) and not team
+     r.man((i*1.69,.36*(i)+team,-1.65),-i*pi/2,people,i,look=.34*sin(t+i),pitch=-.11,left=4.55+.45*sin(t*14+i) if a==971 else .1,right=4.55+.45*sin(t*14+i) if a==971 else .14,shadow=False)
+   officer=(813<=t<835 or 918<=t<939) and not team
    yaw=-pi*.41 if c.eye[0]<0 else pi*.41
    if a==642:yaw=1.24
    hand=pulse(t,897.33,900,.65,.53)*1.78+1.17*pulse(t,908,911,.4,.7)
-   r.man((0,team,-1.65),yaw,'off' if officer else people,seed=3,look=.39*sin(t*.98)+.39*ramp(t,a+2,a+4),pitch=-.22+.22*sin(t*1.24),left=hand,right=.75 if a in (574,971) else .16,lean=-.2 if a in (669,845) else -.04,shadow=False)
+   if a==918 and t>=935:hand=.86*ramp(t,936.5,938.6)
+   r.man((0,team,-1.65),yaw,'off' if officer else people,seed=3,look=.39*sin(t*.98)+.39*ramp(t,a+2,a+4),pitch=-.22+.22*sin(t*1.24),left=4.55+.45*sin(t*14) if a==971 and t<975 else hand,right=4.55+.45*sin(t*14) if a==971 and t<975 else (.75 if a==574 else .16),lean=-.2 if a in (669,845) else -.04,shadow=False)
   im=r.finish(wx)
   if mode in ['night','dusk'] and c.dist<15:glow(im,c,(2.37,side+.84,-.41),50,.65)
   if a in (595,710,749):
