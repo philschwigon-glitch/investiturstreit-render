@@ -49,3 +49,13 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
   `w06_gheluvelt` (370,8; 95,8; `gefecht.py`), `w08_linie` (517,4; 88,6; `stellung.py`). Wortzeiten: `quellen/wortzeiten-178-614s.json`. Erste Fassung, gröber als w01/w02.
 - Vast zuletzt: `vast-weihnacht-11` (w01, w02), `-12` (w03, w04, w05, w08), `-13` (w06), `-15` (w07). Ein schneller Schwenk löst in der Ausreißersuche Serien aus (e ≈ c) – das ist kein Flimmern.
 - Offen: Grabenabstand w08 (90 m) gegen graben.py (140–190 m); Anschluss w05→w07 (Front westlich/östlich von Gheluvelt); Lupe „Klassenzimmer als Quartier“ in w02 fehlt noch.
+
+## Siebte Fassung (0–10:06) – Stand
+
+- Datei: `ausgabe/muster/w01_w08_v7_720p_mit_ton.mp4`; Ton immer `audio/Weihnachtsfrieden_1914_komplett_lille.mp3` (Bruchstück vor „Lille“ bei 290,12–290,32 s stummgeschaltet, nur gemessen).
+- Gesichter: Mengen bekommen zwei Augenpunkte (`augen(..., nah=False)`); ausgearbeitete Gesichter nur für Einzelfiguren (`nah=True`: König, Offizier in Lille, Wenzl am Fenster).
+- w02: Meldestelle statt winkender Menge (86–95 s), Wenzl als Punkt auf der Karte, Lechfeld in drei ruhigen Einstellungen mit weichen Überblendungen (`BLENDEN`), Schützen schießen am Schießstand.
+- w03: Rhein neu (Morgenlicht, Dunst, langsame Mitfahrt), Gefangenenwagen geschlossen mit Posten, Züge im Schritttempo, Schläfer in Lille mit anliegenden Armen. Annahmen: Wagenart/Luken/Posten, Burg/Ort/Schleppzug als Sinnbilder, Wenzls Schlaflage.
+- Kamera-Regel: Azimut wird numerisch interpoliert – kurze Wege mit negativen Winkeln angeben, sonst Reißschwenk.
+- Vast-Branches: `vast-weihnacht-16` (alle außer w03), `vast-weihnacht-17` (w03). Nächster: `-18`.
+- Geprüft: Dauern, Ausreißermessung (nur gewollte Übergänge), Standbilder. Nicht in Bewegung gesehen, Ton nicht gehört.
