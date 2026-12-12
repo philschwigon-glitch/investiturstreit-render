@@ -22,3 +22,10 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
 - Anschlagtafel mitten auf dem Markt; Wortlaut „Bekanntmachung. Mobilmachung befohlen. Erster Mobilmachungstag: 2. August 1914.“ sinngemäß nach dem Mobilmachungsbefehl, Gestaltung angenommen (Antiqua statt Fraktur).
 - Zeitung in Wenzls Händen: Titel „Schwandorfer Tagblatt“ und Überschrift „Wie es zum Kriege kam.“ sind erfunden (Sinnbild für den Sprechertext).
 - Schirmlose Feldmütze mit zwei Kokarden, roter Vorstoß, Messingknöpfe: nach der üblichen Ausstattung bayerischer Infanterie 1914, im Detail vereinfacht.
+
+## Nachtrag 12.12. (dritte Fassung der ersten Minute)
+- Tagszene 26. Dezember (`code/graben.py`): Verlauf des deutschen Grabens mit Feuerbuchten und Schulterwehren, Abstand der Linien (140–190 m), Sandsäcke,
+  Laufroste, Drahtpfähle, Trichter, Bäume, zerschossene Gehöfte, Zahl und Stellung der Posten: alles ANGENOMMEN (typischer Ausbau Ende 1914).
+  Frost und dünner Schnee nach den Berichten vom Weihnachtsfrieden; Sonne tief im Südwesten (Nachmittag) ist eine Lichtentscheidung.
+  Der Graben der Nachtszene (aufgeschnittener Unterstand, `front.py`) ist gerade – die beiden Modelle stimmen im Verlauf nicht überein.
+- Schwandorf: Markisen, Fensterläden, Blumenkästen, Ladenschilder, Turmuhr und Gesimse am Kirchturm sind Ausschmückung (nicht belegt).
