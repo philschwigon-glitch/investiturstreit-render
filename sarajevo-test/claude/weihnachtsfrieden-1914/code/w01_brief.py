@@ -33,10 +33,10 @@ class Szene:
     name = "w01_brief"; A0 = 0.0; DUR = 76.2; out = "w01_brief.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.K = K(); self._k = {}; self._sonne = False; W = F.W
-        bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 2600.0, 14.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)
+        bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0)                # nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung; self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
-        self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)), (9.2, (*W(1.78, 1.05, -0.87), 2.0, -71.0, 8.0, 38.0)),
-                    (10.0, (*W(2.0, 1.0, -1.15), 3.0, -35.0, 6.0, 38.0)), (10.9, (*W(2.2, 1.0, -1.2), 6.6, -2.0, 13.0, 38.0)), (11.8, (*W(0.0, 3.0, 0.0), 150.0, 10.0, 28.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]
+        self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)),
+                    (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]   # ruhig hinaus: Schwenk < ~16 Grad/s
         # 24,5–33: der 26. Dezember bei Tag – hinter den Posten an der Brustwehr, dann zurueck und hoch, bis beide Linien zu sehen sind
         self.k_e = [(24.4, (*W(-5.0, 4.6, 0.2), 6.6, -80.0, 9.0, 38.0)), (27.6, (*W(-12.0, 4.6, 0.0), 17.0, -84.0, 13.0, 38.0)), (30.9, (*W(-70.0, 5.0, 0.0), 150.0, -86.0, 21.0, 38.0)), (33.3, (*W(-100.0, 5.0, 0.0), 900.0, -84.0, 34.0, 38.0))]
         i = int(np.argmin(np.hypot(F.bl[:, 0] - F.x0, F.bl[:, 1] - F.y0 - 20.0))); self.brit = (float(F.bl[i, 0]), float(F.bl[i, 1]), float(F.h(F.bl[i, 0], F.bl[i, 1])) + 0.5); self.deut = W(0.0, 34.0, 0.5)
@@ -73,10 +73,10 @@ class Szene:
             if self._sonne: R.sonne(()); self._sonne = False
             if tag: cam = KG.fahrt(self.k_e, t); F.taglicht(); F.tagbild(cam)
             else:
-                if t < 12.9: cam = KG.fahrt(self.k_a, t)
+                if t < 16.0: cam = KG.fahrt(self.k_a, t)                                        # Wechsel zur Halbnahen erst unter der deckenden Karte
                 else: u = ramp(t, 19.0, 24.5); cam = Cam(self.c_halb[:3], self.c_halb[3] - 0.18 * u, self.c_halb[4] + 3.0 * u, self.c_halb[5], 38.0)
-                p = 0.22 + 0.0125 * t if t < 13 else 0.40 + 0.0125 * (t - 19.0)
-                F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 10.9, 12.0), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+                p = 0.22 + 0.0125 * t if t < 16.0 else 0.40 + 0.0125 * (t - 19.0)
+                F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 11.7, 12.5), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             if not self._sonne: O.licht(); O.schatten(); self._sonne = True
             cam = KG.fahrt(self.k_o, t); O.bild(cam)

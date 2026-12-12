@@ -240,6 +240,13 @@ class Front:
     def stift(self, p):
         """Weltpunkt der Bleistiftspitze, wenn der Anteil p (0..1) der Schrift geschrieben ist."""
         u = float(np.clip(p, 0, 1)) * self._sl[-1]; return np.array([np.interp(u, self._sl, self._sp[:, k]) for k in range(3)])
+    def hand_weg(self, p, fenster=0.006, n=33):
+        """Ruhiger Weg der Hand: Mittel der Stiftspitze ueber ein Fenster der Schrift (glaettet das Zittern der Buchstaben und die Spruenge
+        an Wortluecken und Zeilenwechseln). Rueckgabe: (Spitze, Handmitte ueber dem Blatt, Abheben 0..1)."""
+        w = np.hanning(n + 2)[1:-1]; w /= w.sum(); P = np.array([self.stift(p + d) for d in np.linspace(-fenster, fenster, n)]); m = (P * w[:, None]).sum(0)
+        fein = self.stift(p); d = fein - m; a = float(np.linalg.norm(d[:2])); lim = 0.004                       # die Spitze darf der Schrift nur wenige Millimeter folgen
+        if a > lim: d = d * (lim / a)
+        return m + d, m, float(np.clip((a - lim) / 0.02, 0.0, 1.0))
     def schreiber(self, nod=0.40, p=0.3, heben=0.0):
         """Der Schreiber (sitzt auf der kleinen Kiste, Blick nach Osten zum Tisch); die rechte Hand fuehrt den Bleistift an die Stelle p der Schrift.
         heben 0..1: Hand hebt sich vom Blatt. Wird je Bild neu gebaut (das alte Netz wird freigegeben)."""
@@ -247,7 +254,8 @@ class Front:
         if self._tmp is not None:
             vbo = R._vbo.pop(id(self._tmp[0]), None); self._tmp[0].release()
             if vbo is not None: vbo.release()
-        tip = self.stift(p) - np.array(self.sitz) + (0.0, 0.0, 0.05 * heben); hand = tip + (-0.045, -0.035, 0.055)
+        sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
+        tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.045, -0.035, 0.055 + 0.012 * hb)
         f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), hair=(0.30, 0.22, 0.13), legs_fwd=0.36)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
@@ -258,7 +266,7 @@ class Front:
         self.R.env = dict(sunDir=(0.3, -0.4, 0.86), sunCol=tuple(c * hell for c in (0.40, 0.52, 0.80)), skyCol=tuple(c * hell for c in (0.20, 0.27, 0.46)), gndCol=tuple(c * hell for c in (0.064, 0.080, 0.128)),
                           fogCol=(0.024, 0.034, 0.062), zenith=(0.008, 0.013, 0.030), stars=0.0)
     def kerzenlicht(self, t, staerke=1.0):
-        fl = 1.0 + 0.05 * math.sin(t * 9.1) + 0.035 * math.sin(t * 23.0 + 1.0)
+        fl = 1.0 + 0.018 * math.sin(t * 2.3) + 0.010 * math.sin(t * 5.1 + 1.0)                  # ruhige Flamme: langsam und schwach (schnelles Flackern wirkt wie ein Bildfehler)
         self.R.lights = [(self.kerze, 5.5, tuple(c * 1.75 * fl * staerke for c in (1.0, 0.60, 0.26)))]
     def taglicht(self):
         """26. Dezember: klarer, kalter Frosttag – tiefe Wintersonne im Sueden, heller Dunst."""
@@ -278,7 +286,8 @@ class Front:
         R.begin(cam, fog=fog, innen=innen if innen > 0 else False)
         if fern > 0: R.draw(self.m_gel); R.draw(self.m_ort); R.draw(self.m_baum); R.line(self.l_str, (0.42, 0.44, 0.50), 5.0, 0.35 * fern, meters=True, depth="vorn", vor=0.3)
         R.draw(self.m_flick); R.draw(self.m_kasten); R.draw(self.m_bude); R.draw(self.m_blatt); R.draw(fig[0], fig[1]); R.draw(self.m_flamme, emis=min(1.0, innen * 1.2 + 0.25))
-        R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, 0.8, depth=True)
+        da = 0.8 * (1.0 - float(np.clip((cam.dist - 60.0) / 140.0, 0.0, 1.0)))                                   # duenner Draht flimmert aus der Ferne: ausblenden
+        if da > 0.01: R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, da, depth=True)
         u_ = schrift * self._sl[-1]
         for ln, st, le in self.l_worte:
             if u_ > st: R.line(ln, (0.10, 0.09, 0.12), 0.0013, 1.0, meters=True, to=min(1.0, (u_ - st) / le), depth="vorn", vor=0.002)
