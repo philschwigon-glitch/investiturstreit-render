@@ -80,6 +80,9 @@ D.FS=D.FS.replace('uniform vec3 eye;', 'uniform sampler2D notice; uniform sample
   col*=1.+(.075*(h-.5)-.17*smoothstep(.41,.5,max(f.x,f.y)))*(1.-smoothstep(7.,24.,dist));
  }
  float fg =''')
+MARK_PATH=PchipInterpolator([35,37.7,40.5,43.5,46.6,48,50.7,52],[
+    [0,6,8,66,21,34,40],[0,6,7,48,13,28,40],[0,8,3,42,1,28,37],[0,-.7,1.97,13,-5,13,39],
+    [-.56,0,2.26,3.4,-8,6,37],[-.56,0,2.27,3.13,-6,5,36],[.637,0,2.29,2.47,3,4,35],[.64,0,2.29,2.34,4,4,35]])
 class Market:
  def __init__(s):
   rng=random.Random(12);k=Kit();r=s.r=D.Renderer();matlight(r,True)
@@ -142,9 +145,7 @@ class Market:
    if j%4==0:u.lathe((0,0,.13),[(.318,0),(.284,.28),(.21,.89)],'4e4240')
    k.add(u.data(),(x,y,0),rng.uniform(-2.2,2.2))
   s.fixed=k.mesh(r);r.sonne([s.fixed],center=(0,4,0),radius=42,size=3072,soft=1.15)
-  s.path=PchipInterpolator([35,37.7,40.5,43.5,46.6,48,50.7,52],[
-    [0,6,8,66,21,34,40],[0,6,7,48,13,28,40],[0,8,3,42,1,28,37],[0,-.7,1.97,13,-5,13,39],
-    [-.56,0,2.26,3.4,-8,6,37],[-.56,0,2.27,3.13,-6,5,36],[.637,0,2.29,2.47,3,4,35],[.64,0,2.29,2.34,4,4,35]])
+  s.path=MARK_PATH
  def frame(s,t):
   a=s.path(t);c=Cam(a[:3],*a[3:]);r=s.r
   poses=[]

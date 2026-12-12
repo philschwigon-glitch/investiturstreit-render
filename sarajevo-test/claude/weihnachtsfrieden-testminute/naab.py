@@ -10,6 +10,9 @@ MARK=A([-92.,369.]);F=A([.63,.777]);B=A([.777,-.63])
 def loc(a,b):return MARK+a*F+b*B
 def smooth(p):
  p=A(p);return PchipInterpolator(np.arange(len(p)),p)(np.linspace(0,len(p)-1,len(p)*9))
+def skycam(t):
+  u=ramp(t,35.22,41.59);v=1-(1-u)**1.1
+  return Cam(mix([-231,263,18],[-90,371,15],v),1490*(.183**u),16+22*u,52-12*u,39)
 class Valley:
  def __init__(s):
   rng=random.Random(93);rr=rng.uniform
@@ -120,8 +123,7 @@ class Valley:
   s.tex=r.ctx.texture((4096,4096),3,tex.tobytes());s.tex.build_mipmaps();r.prog['land'].value=7
   r.sonne([s.cast,s.surface],center=(-155,303,18),radius=655,size=4096,soft=1.5)
  def frame(s,t):
-  u=ramp(t,35.22,41.59);v=1-(1-u)**1.1
-  c=Cam(mix([-231,263,18],[-90,371,15],v),1490*(.183**u),16+22*u,52-12*u,39)
+  c=skycam(t)
   r=s.r;r.begin(c,fog=.00029);s.tex.use(7);r.prog['terrain'].value=1;r.draw(s.surface);r.prog['terrain'].value=0
   r.draw(s.cast);r.draw(s.trees)
   im=r.end(bloom=.36,thr=1.11,vig=.42).copy()
