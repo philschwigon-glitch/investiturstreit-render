@@ -51,7 +51,7 @@ M0, M1 = np.array((-160.0, 55.0)), np.array((95.0, -64.0))            # Achse de
 NAAB = [(-560, 4000), (-520, 3000), (-640, 2200), (-500, 1500), (-380, 900), (-430, 300), (-380, -200), (-470, -800), (-620, -1500), (-520, -2300), (-640, -3200), (-560, -4000)]
 BLASTURM = (330.0, 95.0); KIRCHE = (150.0, -90.0)
 
-def haus(g, x, y, z, w, d, h, ang, col, roof, fenster=True, r=None):
+def haus(g, x, y, z, w, d, h, ang, col, roof, fenster=True, r=None, seiten=False):
     """Giebelhaus: First laengs d, Giebel nach vorn/hinten (lokal -y = vorn). ang in Grad."""
     c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
     def T(p): return (x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c, z + p[2])
@@ -66,6 +66,12 @@ def haus(g, x, y, z, w, d, h, ang, col, roof, fenster=True, r=None):
             for i in range(n):
                 u = -a + (i + 0.5) * w / n; zz = 1.3 + fl * 2.9; an = r is not None and r.random() < 0.10
                 P = [T((u - 0.45, -b - 0.04, zz)), T((u + 0.45, -b - 0.04, zz)), T((u + 0.45, -b - 0.04, zz + 1.35)), T((u - 0.45, -b - 0.04, zz + 1.35))]; g.quads([P], lit if an else gl, 1.2 if an else 0.0)
+        if seiten:
+            m = max(2, int(d / 2.8))
+            for fl in range(int((h - 1.0) / 2.9)):
+                for i in range(m):
+                    v = -b + (i + 0.5) * d / m; zz = 1.3 + fl * 2.9
+                    g.quads([[T((a + 0.04, v - 0.42, zz)), T((a + 0.04, v + 0.42, zz)), T((a + 0.04, v + 0.42, zz + 1.3)), T((a + 0.04, v - 0.42, zz + 1.3))], [T((-a - 0.04, v + 0.42, zz)), T((-a - 0.04, v - 0.42, zz)), T((-a - 0.04, v - 0.42, zz + 1.3)), T((-a - 0.04, v + 0.42, zz + 1.3))]], gl)
 
 def buerger(frau=False, hut=True, r=None, **kw):
     """Buerger von 1914: Mann in dunklem Anzug mit Hut oder Schiebermuetze, Frau mit langem Rock."""
@@ -117,12 +123,30 @@ class Ort:
         R = self.R; r = self.rng; g = Geo(); WAND = [(0.80, 0.74, 0.60), (0.74, 0.66, 0.52), (0.84, 0.80, 0.70), (0.70, 0.60, 0.50), (0.78, 0.70, 0.62), (0.66, 0.64, 0.56)]; DACH = [(0.50, 0.24, 0.17), (0.44, 0.22, 0.16), (0.38, 0.21, 0.17), (0.30, 0.20, 0.18)]
         self.breite = lambda s: 30.0 - 14.0 * (s / self.ml)                                                               # Markt: unten 30 m breit, oben 16 m
         PASTELL = [(0.92, 0.80, 0.52), (0.86, 0.64, 0.46), (0.94, 0.88, 0.72), (0.74, 0.60, 0.44), (0.88, 0.70, 0.62), (0.62, 0.74, 0.60), (0.92, 0.72, 0.50), (0.68, 0.76, 0.84), (0.96, 0.84, 0.60), (0.80, 0.52, 0.42)]
+        MARKISE = [(0.72, 0.20, 0.16), (0.20, 0.42, 0.30), (0.22, 0.34, 0.56), (0.80, 0.56, 0.16)]; LADEN = [(0.22, 0.40, 0.28), (0.36, 0.24, 0.16), (0.24, 0.32, 0.46), (0.55, 0.20, 0.16)]; BLUME = [(0.85, 0.18, 0.16), (0.92, 0.50, 0.60), (0.95, 0.85, 0.30)]
         for seite in (1, -1):                                                                                            # zwei geschlossene Hauszeilen, Giebel zum Platz
             s = -4.0
             while s < self.ml + 4:
                 w = r.uniform(7.5, 11.0); dd = r.uniform(12, 17); hh = r.uniform(6.6, 9.4); q = seite * (self.breite(np.clip(s, 0, self.ml)) / 2 + dd / 2); x, y, z = self.markt(s + w / 2, q)
                 lit = tuple((int(c), int(f)) for c in range(3) for f in range(3) if r.random() < 0.16)
                 I.put(g, I.house(w, dd, hh, tuple(np.array(PASTELL[r.integers(len(PASTELL))]) * r.uniform(0.94, 1.04)), DACH[r.integers(len(DACH))], lit=lit), x, y, z - 0.35, math.radians(self.az + (0 if seite == 1 else 180)))
+                e = Geo(); yv = -dd / 2                                                                   # Zutaten an der Marktfront: Markise, Fensterlaeden, Blumenkaesten, Ladenschild
+                if r.random() < 0.5:
+                    f1 = MARKISE[r.integers(len(MARKISE))]; n_ = max(6, int((w - 1.6) / 0.42)); bw = (w - 1.6) / n_
+                    for i in range(n_):
+                        xa, xb = -w / 2 + 0.8 + i * bw, -w / 2 + 0.8 + (i + 1) * bw; c_ = f1 if i % 2 == 0 else (0.93, 0.90, 0.82); Q = [(xa, yv - 0.06, 2.62), (xb, yv - 0.06, 2.62), (xb, yv - 1.45, 2.12), (xa, yv - 1.45, 2.12)]
+                        e.quads([Q, Q[::-1]], c_); F_ = [(xa, yv - 1.45, 2.12), (xb, yv - 1.45, 2.12), (xb, yv - 1.45, 1.92), (xa, yv - 1.45, 1.92)]; e.quads([F_, F_[::-1]], c_)
+                    for xs in (-w / 2 + 0.85, w / 2 - 0.85): e.box((xs - 0.025, yv - 1.43, 0.0), (xs + 0.025, yv - 1.38, 2.12), (0.20, 0.18, 0.16))
+                else:
+                    lad = LADEN[r.integers(len(LADEN))]
+                    for fl in range(2):
+                        for c in range(3):
+                            xm = -w / 2 + (c + 0.5) * w / 3; z_ = 1.0 + fl * 2.7
+                            if z_ + 1.4 > hh or (fl == 0 and c == 1): continue
+                            for sd in (-1, 1): e.box((xm + sd * 0.66 - 0.21 * (sd < 0), yv - 0.045, z_), (xm + sd * 0.66 + 0.21 * (sd > 0), yv - 0.005, z_ + 1.3), lad)
+                            if fl == 1 and r.random() < 0.6: e.box((xm - 0.5, yv - 0.24, z_ - 0.20), (xm + 0.5, yv - 0.05, z_ - 0.04), (0.34, 0.22, 0.15)); [e.sphere((xm + dx_, yv - 0.15, z_ + 0.02), 0.10, BLUME[r.integers(len(BLUME))], 0.0, 6, 4) for dx_ in (-0.34, -0.11, 0.12, 0.35)]
+                if r.random() < 0.35: e.box((-1.5, yv - 0.07, 2.75), (1.5, yv - 0.01, 3.15), (0.20, 0.24, 0.20)); e.box((-1.42, yv - 0.085, 2.86), (1.42, yv - 0.07, 3.04), (0.86, 0.78, 0.52))     # Ladenschild (ohne Schrift)
+                I.put(g, e, x, y, z - 0.35, math.radians(self.az + (0 if seite == 1 else 180)))
                 s += w + 0.12
         # Anschlagtafel mitten auf dem Markt (zwei Pfosten, Bretterwand, kleines Dach), Gesicht nach Westen (zur tiefen Sonne und zur Kamera)
         SB = 96.0; self.SB = SB; bx, by, bz = self.markt(SB, 0.0, 0.12); c, s_ = self.ax; ql = self.qu; self.tafel = (bx, by, bz)
@@ -136,18 +160,47 @@ class Ort:
         for sl, sq in ((48, 0.0), (84, -5.6), (108, 5.0), (150, 0.0)):                                                   # Linden
             x, y, z = self.markt(sl, sq, 0.1); I.limb(g, (x, y, z), (x, y, z + 3.4), 0.22, 0.15, (0.28, 0.20, 0.13))
             for k in range(7): a_ = k * 0.9; rr_ = 1.3 if k < 6 else 0.0; g.sphere((x + math.cos(a_) * rr_, y + math.sin(a_) * rr_, z + 4.6 + (1.5 if k == 6 else 0.5 * math.sin(k * 2.1))), 1.75 if k < 6 else 2.0, np.array((0.20, 0.31, 0.13)) * r.uniform(0.85, 1.15), 0.0, 10, 7)
-        n = 0; hs = []
-        while n < 760:                                                                                                   # uebrige Stadt: Haeuser an schematischen Gassen (parallel/quer zum Markt)
-            x, y = r.uniform(-900, 700), r.uniform(-800, 800)
-            if r.random() > float(self.dichte(x, y)) * 1.5: continue
-            p = np.array((x, y)) - M0; s_, q_ = float(p @ self.ax), float(p @ self.qu)
-            if -25 < s_ < self.ml + 25 and abs(q_) < self.breite(np.clip(s_, 0, self.ml)) / 2 + 22: continue
-            if any((x - a) ** 2 + (y - b) ** 2 < 14.5 ** 2 for a, b in hs): continue
-            hs.append((x, y)); n += 1; w = r.uniform(7, 11); haus(g, x, y, float(self.h(x, y)), w, r.uniform(9, 14), r.uniform(4.6, 7.5), self.az + 90 * r.integers(4) + r.uniform(-8, 8), np.array(WAND[r.integers(len(WAND))]) * r.uniform(0.9, 1.05), DACH[r.integers(len(DACH))], fenster=False)
+        # uebrige Stadt: Gassen laengs und quer zum Markt (leicht geschwungen), Haeuser in Zeilen an den Gassen, Hoefe/Gaerten dahinter (SCHEMATISCH)
+        hs = []; ERDE = np.array((0.66, 0.61, 0.50)); L2 = lambda s_, q_: M0 + self.ax * s_ + self.qu * q_
+        def gasse(f, u0, u1, breit):
+            U = np.arange(u0, u1 + 0.1, 6.0); P = np.array([f(u) for u in U]); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; N_ = np.stack([-T_[:, 1], T_[:, 0]], 1)
+            ok = np.array([float(self.dichte(p[0], p[1])) > 0.05 for p in P])
+            for k in range(len(U) - 1):
+                if not (ok[k] and ok[k + 1]): continue
+                a_, b_ = P[k] - N_[k] * breit / 2, P[k + 1] - N_[k + 1] * breit / 2; c_, d_ = P[k + 1] + N_[k + 1] * breit / 2, P[k] + N_[k] * breit / 2
+                g.quads([[(*a_, float(self.h(*a_)) + 0.10), (*b_, float(self.h(*b_)) + 0.10), (*c_, float(self.h(*c_)) + 0.10), (*d_, float(self.h(*d_)) + 0.10)]], ERDE * r.uniform(0.96, 1.03))
+            for seite in (1, -1):
+                u = u0 + r.uniform(0, 6)
+                while u < u1:
+                    w = r.uniform(7.0, 11.5); d_ = r.uniform(8.5, 12.5); k = int(np.clip((u + w / 2 - u0) / 6.0, 0, len(U) - 1)); p = np.array(f(u + w / 2)) + N_[k] * seite * (breit / 2 + 1.2 + d_ / 2); u += w + (r.uniform(0.0, 1.2) if r.random() < 0.7 else r.uniform(5, 14))
+                    x, y = float(p[0]), float(p[1]); dch = float(self.dichte(x, y))
+                    if r.random() > dch * 2.6 + 0.04 or dch < 0.02: continue
+                    q = p - M0; s_, q_ = float(q @ self.ax), float(q @ self.qu)
+                    if -22 < s_ < self.ml + 22 and abs(q_) < self.breite(np.clip(s_, 0, self.ml)) / 2 + 24: continue
+                    if (x - KIRCHE[0]) ** 2 + (y - KIRCHE[1]) ** 2 < 36 ** 2 or (x - BLASTURM[0]) ** 2 + (y - BLASTURM[1]) ** 2 < 14 ** 2: continue
+                    if any((x - a) ** 2 + (y - b) ** 2 < 10.5 ** 2 for a, b in hs): continue
+                    hs.append((x, y)); th = math.degrees(math.atan2(T_[k][1], T_[k][0])); trauf = r.random() < 0.72; hh = r.uniform(4.8, 7.8) * (1.0 + 0.25 * dch)
+                    ang = (th - 90 if trauf else th + (180 if seite == 1 else 0)) + r.uniform(-3, 3); col = np.array((PASTELL if r.random() < 0.35 else WAND)[r.integers(6)]) * r.uniform(0.9, 1.05)
+                    haus(g, x, y, float(self.h(x, y)), d_ if trauf else w, w if trauf else d_, hh, ang, col, DACH[r.integers(len(DACH))], fenster=True, r=r, seiten=True)
+                    ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang)); kx_, ky_ = x + 1.2 * ca - 2.0 * (-sa), y + 1.2 * sa - 2.0 * ca; kz_ = float(self.h(x, y)) + hh        # Kamin
+                    g.box((kx_ - 0.35, ky_ - 0.35, kz_), (kx_ + 0.35, ky_ + 0.35, kz_ + 0.48 * (d_ if trauf else w) * 0.75 + 0.9), (0.52, 0.36, 0.30))
+        for i_, q0 in enumerate((48, -48, 96, -96, 150, -150, 210, -210, 280, -280, 360, -360)):
+            ph = r.uniform(0, 6.28); am = r.uniform(4, 10); gasse(lambda u, q0=q0, ph=ph, am=am: L2(u, q0 + am * math.sin(u / 95.0 + ph)), -620, 760, 5.5 if i_ < 4 else 4.5)
+        for i_, s0 in enumerate((-36, -100, -170, -250, -340, -440, 30, 100, 170, self.ml + 36, self.ml + 100, self.ml + 175, self.ml + 260, self.ml + 350, self.ml + 450)):
+            ph = r.uniform(0, 6.28); am = r.uniform(3, 9)
+            for (u0, u1) in ((-560, -24), (24, 560)) if 0 < s0 < self.ml else ((-560, 560),): gasse(lambda u, s0=s0, ph=ph, am=am: L2(s0 + am * math.sin(u / 80.0 + ph), u), u0, u1, 5.0 if i_ in (0, 9) else 4.2)
         self.haeuser = np.array(hs)
         # Pfarrkirche St. Jakob (Langhaus, Turm mit Spitzhelm) am oberen Ende; Blasturm (Wachturm am Hang)
         kx, ky = KIRCHE; kz = float(self.h(kx, ky)); haus(g, kx, ky, kz, 16.0, 40.0, 13.0, self.az + 90, (0.86, 0.82, 0.72), (0.42, 0.22, 0.17), fenster=False)
         tx, ty = kx - self.ax[0] * 24, ky - self.ax[1] * 24; g.box((tx - 4, ty - 4, kz - 2), (tx + 4, ty + 4, kz + 30), (0.84, 0.80, 0.70)); g.revolve([(5.4, 0.0), (4.2, 2.0), (1.4, 12.0), (0.05, 20.0)], 4, (0.24, 0.30, 0.28), 0.0, (tx, ty, kz + 30)); self.turm = (tx, ty, kz + 34)
+        for z_ in (kz + 13.0, kz + 21.5, kz + 29.6): g.box((tx - 4.18, ty - 4.18, z_), (tx + 4.18, ty + 4.18, z_ + 0.35), (0.72, 0.68, 0.58))                      # Gesimse
+        for (nx, ny) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ux, uy = -ny, nx; P_ = lambda a_, o_, z_: (tx + nx * (4.0 + o_) + ux * a_, ty + ny * (4.0 + o_) + uy * a_, z_)
+            def kb(a0, a1, z0_, z1_, o_, col):
+                p, q = P_(a0, 0.0, z0_), P_(a1, o_, z1_); g.box(tuple(np.minimum(p, q)), tuple(np.maximum(p, q)), col)
+            for a_ in (-1.5, 1.5): kb(a_ - 0.6, a_ + 0.6, kz + 23.0, kz + 27.4, 0.06, (0.16, 0.14, 0.13))                                                # Schalloeffnungen
+            kb(-1.9, 1.9, kz + 15.2, kz + 19.0, 0.08, (0.20, 0.18, 0.16)); kb(-1.7, 1.7, kz + 15.4, kz + 18.8, 0.12, (0.93, 0.90, 0.80))                     # Zifferblatt
+            kb(-0.07, 0.07, kz + 17.1, kz + 18.5, 0.16, (0.12, 0.11, 0.10)); kb(-0.07, 1.0, kz + 17.03, kz + 17.17, 0.16, (0.12, 0.11, 0.10))               # Zeiger (etwa 7 Uhr abends, vereinfacht)
         bx, by = BLASTURM; bz = float(self.h(bx, by)); g.box((bx - 4.2, by - 4.2, bz - 2), (bx + 4.2, by + 4.2, bz + 17), (0.74, 0.70, 0.60)); g.revolve([(6.6, 0.0), (0.05, 8.5)], 4, (0.46, 0.23, 0.17), 0.0, (bx, by, bz + 17)); self.blasturm = (bx, by, bz + 20)
         # Markt: Pflaster (duenne Platte folgt dem Gelaende), Brunnen, Anschlagtafel
         for s in np.arange(-6, self.ml + 6, 6.0):

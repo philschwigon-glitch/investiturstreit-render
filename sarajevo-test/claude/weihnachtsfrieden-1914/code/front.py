@@ -60,6 +60,8 @@ def soldat(deutsch=True, muetze=True, **kw):
         I.add(g, m, g.Hd)
     return g
 
+BRIEF = ["Liebe Eltern!", "Es klingt kaum glaubhaft,", "was ich euch jetzt", "berichte, ist aber", "pure Wahrheit. Kaum", "fing es an Tag zu", "werden, erschienen", "schon die Engländer", "und winkten uns zu …"]
+
 class Front:
     def __init__(self, R, fein=True):
         self.R = R; d = np.load(os.path.join(drei.ROOT, "data", "gelaende-front.npz")); self.Z = d["z"].astype(float); self.r = float(d["r"]); self.d = float(d["d"])
@@ -204,15 +206,27 @@ class Front:
         self.m_bude = R.mesh(g)
         g = Geo(); g.sphere(self.kerze, 0.017, (1.0, 0.78, 0.42), 9.0, 8, 6); g.sphere((self.kerze[0], self.kerze[1], self.kerze[2] + 0.024), 0.010, (1.0, 0.9, 0.6), 12.0, 8, 6); self.m_flamme = R.mesh(g)
         bx, by = x0 + tx - 0.07, y0 + ty - 0.04; self.blatt_o = (bx, by, kz + 0.004); g = Geo(); g.box((bx - 0.15, by - 0.105, kz), (bx + 0.15, by + 0.105, kz + 0.003), (0.80, 0.77, 0.67), 0.0); self.m_blatt = R.mesh(g)
-        # Schriftzeilen (unleserlich; der Wortlaut des Originals liegt nicht vor): 12 Zeilen, oben = vom Schreiber weg (+x), er schreibt von +y nach -y
-        Ln = []; self.zeilen = 12
-        for i in range(self.zeilen):
-            xx = bx + 0.125 - i * 0.0215; y = 0.088; ende = -0.088 + (0.07 if i in (3, 8) else 0.0)
-            while y > ende + 0.012:
-                wl = min(r.uniform(0.022, 0.055), y - ende); ys = np.linspace(y, y - wl, max(8, int(wl / 0.0007))); ph = r.uniform(0, 6.283)
-                Ln.append(np.stack([xx + 0.0026 * np.sin((y - ys) * 1150 + ph) * (0.55 + 0.45 * np.sin((y - ys) * 330 + 2 * ph)) + 0.0009 * np.sin((y - ys) * 2700), by + ys, 0 * ys + kz + 0.0046], 1)); y -= wl + r.uniform(0.005, 0.008)
-        ln_ = [float(np.linalg.norm(np.diff(a, axis=0), axis=1).sum()) for a in Ln]; st_ = np.concatenate([[0.0], np.cumsum(ln_)[:-1]]); self.l_worte = [(R.lines(a), float(b), float(c_)) for a, b, c_ in zip(Ln, st_, ln_)]; self._sp = np.concatenate(Ln); L = np.concatenate([np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]) for a in Ln]); off = np.cumsum([0.0] + [float(np.linalg.norm(np.diff(a, axis=0), axis=1).sum()) for a in Ln[:-1]])
-        self._sl = L + np.repeat(off, [len(a) for a in Ln]); self.sitz = (x0 + tx - 0.66, y0 + ty, z0 - 1.84); self._tmp = None
+        # Der Brief in deutscher Schreibschrift (kursive Antiqua statt Kurrent, damit man es lesen kann). Wortlaut nach dem veroeffentlichten Brief
+        # (aus dem Gedaechtnis wiedergegeben, siehe annahmen-modell.md). Zeilen: oben = vom Schreiber weg (+x); er schreibt von +y nach -y.
+        from PIL import Image, ImageDraw, ImageFont
+        fn = next((p for p in ("/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSerif-Italic.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf") if os.path.exists(p)), None)
+        font = ImageFont.truetype(fn, 96) if fn else ImageFont.load_default(); GR = 96; sk = 0.172 / 1080.0                                             # Meter je Bildpunkt (laengste Zeile ~1500 Punkte)
+        Qd, key, SP, SL = [], [], [], []; off = 0.0; zt = kz + 0.0046; self.zeilen = len(BRIEF)
+        for i, txt in enumerate(BRIEF):
+            wpx = int(font.getlength(txt)) + 40; im = Image.new("L", (wpx, GR * 2), 255); ImageDraw.Draw(im).text((10, GR // 2), txt, fill=0, font=font); A = np.asarray(im) < 140
+            cols = np.where(A.any(0))[0]; c0, c1 = int(cols[0]), int(cols[-1]); xx = bx + 0.118 - i * 0.0285; y0_ = by + 0.090 - (0.012 if i else 0.0); base = GR // 2 + int(GR * 0.72)       # Grundlinie
+            j = 0; H = A.shape[0]
+            while j < H:
+                k = j + 1
+                while k < H and k - j < 2 and np.array_equal(A[k], A[j]): k += 1
+                d = np.diff(np.concatenate([[0], A[j].astype(np.int8), [0]])); s0 = np.where(d == 1)[0]; s1 = np.where(d == -1)[0]
+                for p0, p1 in zip(s0, s1):
+                    X0, X1 = xx + (base - j) * sk, xx + (base - k) * sk; Y0, Y1 = y0_ - (p0 - c0) * sk, y0_ - (p1 - c0) * sk
+                    q4 = [(X0, Y0, zt), (X1, Y0, zt), (X1, Y1, zt), (X0, Y1, zt)]; Qd.append((q4, q4[::-1])); key.append(off + ((p0 + p1) / 2 - c0) * sk)
+                j = k
+            n_ = max(2, int((c1 - c0) * sk / 0.001)); u_ = np.linspace(0, (c1 - c0) * sk, n_); SP.append(np.stack([np.full(n_, xx + 0.0025), y0_ - u_, np.full(n_, zt)], 1)); SL.append(off + u_); off += (c1 - c0) * sk
+        o_ = np.argsort(np.array(key), kind="stable"); self._key = np.array(key)[o_]; QQ = np.array([q for n_ in o_ for q in Qd[n_]], np.float32); g = Geo(); g.tris(np.stack([QQ[:, [0, 1, 2]], QQ[:, [0, 2, 3]]], 1).reshape(-1, 3, 3), (0.10, 0.09, 0.12)); self.m_schrift = R.mesh(g)   # Dreiecke in Schreibfolge (fuer count)
+        self._sp = np.concatenate(SP); self._sl = np.concatenate(SL); self.sitz = (x0 + tx - 0.66, y0 + ty, z0 - 1.84); self._tmp = None
         # ---- Posten am Tag (26.12.): stehen auf dem Auftritt und schauen ueber die Brustwehr nach Westen
         self.posten = []; rr = np.random.default_rng(8)
         for k, v in enumerate((1.3, 2.9, 4.6, 6.1, 7.9)):
@@ -257,7 +271,7 @@ class Front:
             vbo = R._vbo.pop(id(self._tmp[0]), None); self._tmp[0].release()
             if vbo is not None: vbo.release()
         sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
-        tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.045, -0.035, 0.055 + 0.012 * hb)
+        tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.062, -0.052, 0.055 + 0.012 * hb)
         f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), hair=(0.30, 0.22, 0.13), legs_fwd=0.36)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
@@ -290,9 +304,8 @@ class Front:
         R.draw(self.m_flick); R.draw(self.m_kasten); R.draw(self.m_bude); R.draw(self.m_blatt); R.draw(fig[0], fig[1]); R.draw(self.m_flamme, emis=min(1.0, innen * 1.2 + 0.25))
         da = 0.8 * (1.0 - float(np.clip((cam.dist - 60.0) / 140.0, 0.0, 1.0)))                                   # duenner Draht flimmert aus der Ferne: ausblenden
         if da > 0.01: R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, da, depth=True)
-        u_ = schrift * self._sl[-1]
-        for ln, st, le in self.l_worte:
-            if u_ > st: R.line(ln, (0.10, 0.09, 0.12), 0.0013, 1.0, meters=True, to=min(1.0, (u_ - st) / le), depth="vorn", vor=0.002)
+        n_ = int(np.searchsorted(self._key, schrift * self._sl[-1]))
+        if n_ > 0: R.draw(self.m_schrift, count=12 * n_)
         if linie > 0:
             R.line(self.l_deutsch, (1.0, 0.30, 0.24), breit, 0.9 * linie, emis=2.6, meters=True, depth="vorn", vor=0.3)
             R.line(self.l_brit, (0.80, 0.70, 0.46), breit * 0.7, brit * linie, emis=1.2, meters=True, depth="vorn", vor=0.3, dash=30.0)

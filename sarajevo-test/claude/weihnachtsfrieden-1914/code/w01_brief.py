@@ -4,7 +4,7 @@ Zeiten = Sekunden der Aufnahme (aus dem Ton gemessen: quellen/wortzeiten-0-100s.
 import math, datetime
 import numpy as np
 from PIL import Image
-import drei, gemein as KG, front, ort
+import drei, gemein as KG, front, ort, graben
 from drei import Cam, Overlay, ramp, pulse, ease, AMBER, TEXT
 
 ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
@@ -32,14 +32,18 @@ def name(o, xy, s, col=HELL, alpha=1.0, size=22):
 class Szene:
     name = "w01_brief"; A0 = 0.0; DUR = 76.2; out = "w01_brief.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.K = K(); self._k = {}; self._sonne = False; W = F.W
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
         bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)   # c_weit nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
-        self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)),
+        self.k_a = [(0.0, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0)), (2.8, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (5.3, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
+                    (7.9, (*W(1.80, 1.04, -0.90), 1.75, -12.0, 13.0, 38.0)),
                     (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]   # ruhig hinaus: Schwenk < ~16 Grad/s
-        # 24,5–33: der 26. Dezember bei Tag – hinter den Posten an der Brustwehr, dann zurueck und hoch, bis beide Linien zu sehen sind
-        self.k_e = [(24.4, (*W(-5.0, 4.6, 0.2), 6.6, -80.0, 9.0, 38.0)), (27.6, (*W(-12.0, 4.6, 0.0), 17.0, -84.0, 13.0, 38.0)), (30.9, (*W(-70.0, 5.0, 0.0), 150.0, -86.0, 21.0, 38.0)), (33.3, (*W(-100.0, 5.0, 0.0), 900.0, -84.0, 34.0, 38.0))]
-        i = int(np.argmin(np.hypot(F.bl[:, 0] - F.x0, F.bl[:, 1] - F.y0 - 20.0))); self.brit = (float(F.bl[i, 0]), float(F.bl[i, 1]), float(F.h(F.bl[i, 0], F.bl[i, 1])) + 0.5); self.deut = W(0.0, 34.0, 0.5)
+        # 24,5–33: der 26. Dezember bei Tag – nah vor Wenzl und den Posten an der Brustwehr (von vorn, schraeg), dann zurueck und hoch, bis beide Linien zu sehen sind
+        # (Blick ueber die Schulter nach Westen in die tiefe Sonne; dann EIN ruhiger Bogen: die Kamera kreist nach links und steigt, bis beide Linien zu sehen sind)
+        g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0)))
+        self.k_e = [(24.4, (g[0] + da[0] * 5.0, g[1] + da[1] * 5.0, g[2] - 0.05, 7.3, 252.0, 3.0, 38.0)), (27.4, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 15.0, 241.0, 11.0, 38.0)),
+                    (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
+        self.brit = G.p_brit; self.deut = G.p_deutsch
         AZ = math.degrees(math.atan2(O.ax[0], O.ax[1])); an = O.anschlag; zp = tuple(float(v) for v in (O.wenzel_M @ np.append(O.zeitung[0], 1.0))[:3]); wz = 90.0 - O.wenzel_az
         self.k_o = [(36.8, (0.0, 0.0, 360.0, 2500.0, 62.0, 21.0, 38.0)), (42.2, (*O.markt(100, 0), 760.0, 58.0, 26.0, 38.0)), (44.4, (*O.markt(96, 0, 2.0), 170.0, AZ - 8.0, 25.0, 38.0)), (45.9, (*O.markt(93.5, 0, 1.8), 24.0, AZ, 11.0, 38.0)),
                     (46.9, (*an, 3.35, AZ, 2.0, 38.0)), (48.6, (*an, 3.0, AZ, 2.0, 38.0)), (50.2, (*zp, 0.92, wz + 35.0, 35.0, 38.0)), (51.9, (*zp, 0.80, wz + 32.0, 37.0, 38.0))]
@@ -68,17 +72,21 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        R, F, O = self.R, self.F, self.O; an_front = t < 37.3; tag = 24.5 <= t < 37.3
+        R, F, O, G = self.R, self.F, self.O, self.G; an_front = t < 37.3; tag = 24.5 <= t < 37.3
         if an_front:
-            if self._sonne: R.sonne(()); self._sonne = False
-            if tag: cam = KG.fahrt(self.k_e, t); F.taglicht(); F.tagbild(cam)
+            if tag:
+                G.licht()
+                if self._sonne != "g": G.schatten(); self._sonne = "g"
+                cam = KG.fahrt(self.k_e, t); G.bild(cam)
             else:
+                if self._sonne: R.sonne(()); self._sonne = None
                 if t < 16.0: cam = KG.fahrt(self.k_a, t)                                        # Wechsel zur Halbnahen erst unter der deckenden Karte
                 else: u = ramp(t, 19.0, 24.5); cam = Cam(self.c_halb[:3], self.c_halb[3] - 0.18 * u, self.c_halb[4] + 3.0 * u, self.c_halb[5], 38.0)
-                p = 0.22 + 0.0125 * t if t < 16.0 else 0.40 + 0.0125 * (t - 19.0)
+                p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
                 F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 11.7, 12.5), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
-            if not self._sonne: O.licht(); O.schatten(); self._sonne = True
+            O.licht()
+            if self._sonne != "o": O.schatten(); self._sonne = "o"
             cam = KG.fahrt(self.k_o, t); O.bild(cam)
         o = Overlay(cam); px = None
 
@@ -102,8 +110,8 @@ class Szene:
         a = pulse(t, 24.6, 31.0, 0.4, 0.5)
         if a > 0: KG.tafel(o, "26 DECEMBER 1914", "TWO DAYS EARLIER", a)
         if tag:
-            a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, F.wenzl_tag, "WENZL", a, 70, -70, 26, AMBER)
-            a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 24, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a, 70, -60, 24, KG.KHAKI_T)
+            a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, G.wenzl, "WENZL", a, -90, -80, 26, AMBER)
+            a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, 30.3, 30.7), -250, -60, 30, KG.KHAKI_T)
         # ---- 32,4–37,9 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause
         ka = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.2, 37.9))
         if ka > 0:
