@@ -60,35 +60,55 @@ def paper(news):
  for j in range(3 if news else 2):
   x=53+j*(235 if news else 354);width=216 if news else 329
   if j:line(x-11,345,x-11,905,2)
-  for i in range(44):
-   y=350+i*13;u=x
+  for i in range(33):
+   y=350+i*17;u=x
    while u<x+width-18:
-    v=min(x+width,u+rng.randint(12,58));line(u,y,v,y,rng.randint(3,6));u=v+7
+    v=min(x+width,u+rng.randint(12,58));line(u,y,v,y,rng.randint(4,7));u=v+7
  txt(944,'1914' if news else '1. August 1914',32)
  return np.asarray(im)
-def printplane(im,c,p,data):
- target=np.float32([c.px(pt)[:2] for pt in p]);x,y,w,h=cv.boundingRect(target)
- x=max(x,0);y=max(y,0);w=min(1920-x,w);h=min(1080-y,h)
- if w<2 or h<2:return
- H=cv.getPerspectiveTransform(np.float32([[0,0],[799,0],[799,999],[0,999]]),target-np.float32([x,y]))
- cv.warpPerspective(data,H,(w,h),dst=im[y:y+h,x:x+w],borderMode=cv.BORDER_TRANSPARENT)
+D.FS=D.FS.replace('uniform vec3 eye;', 'uniform sampler2D notice; uniform sampler2D gazette; uniform vec3 eye;').replace('float fg =','''
+ if(abs(vp.y+.097)<.00015 && vp.z>1.5 && abs(vp.x)<1.22){
+  vec2 uv=vec2(.5)+vec2(1.,-1.)*(vp.xz-vec2(-.59,2.32))/vec2(1.10,1.39);
+  vec2 st=vec2(.5)+vec2(1.,-1.)*(vp.xz-vec2(.647,2.27))/vec2(1.,1.26);
+  vec3 printCol=vp.x<0.?texture(notice,uv).rgb:texture(gazette,st).rgb;
+  col=pow(printCol,vec3(2.2))*(vec3(.86,.78,.71)+.48*col);
+ }
+ if(abs(vp.z+.005)<.00015){
+  vec2 p=vp.xy*vec2(3.4,5.1);p.x+=.5*mod(floor(p.y),2.);
+  vec2 f=abs(fract(p)-.5);
+  float h=fract(sin(dot(floor(p),vec2(131.,71.)))*231.);
+  col*=1.+(.075*(h-.5)-.17*smoothstep(.41,.5,max(f.x,f.y)))*(1.-smoothstep(7.,24.,dist));
+ }
+ float fg =''')
+MARK_PATH=PchipInterpolator([35,37.7,40.5,43.5,46.6,48,50.7,52],[
+    [0,6,8,66,21,34,40],[0,6,7,48,13,28,40],[0,8,3,42,1,28,37],[0,-.7,1.97,13,-5,13,39],
+    [-.56,0,2.26,3.4,-8,6,37],[-.56,0,2.27,3.13,-6,5,36],[.637,0,2.29,2.47,3,4,35],[.64,0,2.29,2.34,4,4,35]])
 class Market:
  def __init__(s):
   rng=random.Random(12);k=Kit();r=s.r=D.Renderer();matlight(r,True)
   r.env.update(sunDir=(-.37,-.89,.41),sunCol=(1.03,.76,.44),skyCol=(.44,.45,.53),fogCol=(.98,.8,.58))
   k.box((0,0,-.105),(400,420,.2),'a98e70')
-  for x in [-8.45,8.45]:
-   k.box((x,0,.068),(2.96,158,.14),'bca68d')
-   for j in range(-27,35):k.box((x*.833,j*1.1,.125),(.21,1.078,.12),'d3b99a')
   for x in [-1,1]:
-   for i in range(-4,7):
+   for i in range(-4,12):
     h=rng.choice([6.3,9,9.3]);p=rng.choice(['ce975c','efd6ae','a3b097','d99b7f','e6c286','c1b19d'])
-    k.add(house(8.35,h,p,rng.choice(['893a28','703828','924a33']),rng),(x*10,i*8.46,0),-x*pi/2)
-  church(k)
-  for i in range(29):
-   x=rng.choice([-1,1])*rng.uniform(22,80);y=rng.uniform(-15,94)
-   k.box((x,y,4),(8,9,8),'cfad83');k.box((x,y,8.31),(8.3,9.3,.7),'8e4737')
-  for x,y in [(-6,13),(6,18),(-6,3),(6,-14),(-6,-18)]:
+    y=i*8.46;w=13-.081*y
+    k.add(house(8.35,h,p,rng.choice(['893a28','703828','924a33']),rng),(x*w,y,0),-x*pi/2+x*.081)
+    for j in range(7):k.box((x*(w-2.7-.098*j),y+j*1.21,.025),(.22,1.20,.068),'d6bd97')
+  b=Kit();church(b);k.add(b.data(),(0,40,0),sc=1.27)
+  for y in [13,35,46]:
+   for a in [-1,1]:
+    x=a*(9-.079*y)
+    for j in range(4):k.box((x,y,.17+.317*j),(.7,.82,.302),rng.choice(['80512e','b37747']))
+    for j in [-1,1]:
+     k.rod((x-.37,y+j*.31,0),(x-.37,y+j*.31,1.29),.032,'512e19')
+     k.rod((x+.37,y+j*.31,0),(x+.37,y+j*.31,1.29),.032,'512e19')
+  for a in [-1,1]:
+   for i in range(10):
+    for j in range(3):
+     x0=a*(25+10*j-0.7*i);y0=14+i*9.5+2*j
+     k.box((x0,y0,4),(9.2,8.5,8),'c6a37b')
+     for m in [-1,1]:k.g.quads([[(x0-5,y0,12),(x0+5,y0,12),(x0+5,y0+4.6*m,8),(x0-5,y0+4.6*m,8)]],rgb('85412c'))
+  for x,y in [(-7.3,17),(7,21),(-8,3),(8,-14),(-8,-18)]:
    k.rod((x,y,0),(x,y,4.5),.126,'594032')
    for j in range(28):
     a=j*2.39;h=rng.uniform(3.2,5.9);rad=1.43-.45*abs(4.4-h)
@@ -102,36 +122,45 @@ class Market:
   for j in range(18):k.box((-1.306+j*.154,0,2.076),(.151,.145,2.14),rgb('623920')*rng.uniform(.7,1.18))
   for z in [1,3.146]:k.box((0,-.07,z),(3.27,.23,.116),LEA)
   k.box((0,0,3.288),(3.59,.66,.118),'5c3726')
-  s.pages=[]
+  for i,name in enumerate(['notice','gazette']):
+   tex=r.ctx.texture((800,1000),3,paper(i==1).tobytes());tex.build_mipmaps();tex.repeat_x=tex.repeat_y=False
+   setattr(s,name,tex);r.prog[name].value=7+i
   for x,z,w,h,news in [(-.59,2.32,1.1,1.39,False),(.647,2.27,1,1.26,True)]:
    k.box((x,-.087,z),(w+.03,.02,h+.03),'f6d79d')
-   s.pages.append(([(x+dx*w/2,-.1,z+dz*h/2) for dx,dz in [(-1,1),(1,1),(1,-1),(-1,-1)]],paper(news)))
+   for j in [-1,1]:
+    for l in [-1,1]:k.ball((x+.49*w*j,-.107,z+.49*h*l),.012,'442a1d')
   s.people=[]
   for i,(x,y) in enumerate([(-1.88,-1.4),(1.94,-1.55),(-.76,-1.97),(.53,-1.8),(-2.39,-2.36),(1.4,-2.78),(-.1,-3.52),(2.72,-2.03),(-1.59,-3.51),(3.2,-3.3),(-3.48,-1.3)]):
    u=Kit();man(u,rng.choice(['365065','85614b','46383a','40534c','785144','956032']) if i!=2 else 'b07238','hat' if i%3==0 else 'cap')
+   if i in [1,4,8]:
+    u.lathe((0,0,.135),[(.314,0),(.28,.28),(.209,.86)],['3b3441','665446','5b3e31'][i%3])
+    u.lathe((0,0,1.747),[(.239,0),(.232,.02),(.18,.046)],'b49966')
+   for j in range(6):
+    k.lathe((x+.064*j,y+.111*j,.001),[(.217-.005*j,0),(.212-.005*j,.002)],'785d4a',n=10)
    k.lathe((x,y,.006),[(.225,0),(.215,.006)],'745942',n=16)
    s.people.append((u.mesh(r),x,y,pi+math.atan2(x,-y),.96 if i!=3 else .82))
-  for j in range(29):
-   x=rng.choice([-1,1])*rng.uniform(3.9,6.3);y=rng.uniform(4.5,24)
+  for j in range(44):
+   x=rng.choice([-1,1])*rng.uniform(1.9,5.7);y=rng.uniform(5.5,57)
    u=Kit();man(u,rng.choice(['7a4440','3c5361','704738','806c58']),'hat' if j%2 else 'cap')
-   k.add(u.data(),(x,y,0),rng.uniform(-1.2,1.2))
+   if j%4==0:u.lathe((0,0,.13),[(.318,0),(.284,.28),(.21,.89)],'4e4240')
+   k.add(u.data(),(x,y,0),rng.uniform(-2.2,2.2))
   s.fixed=k.mesh(r);r.sonne([s.fixed],center=(0,4,0),radius=42,size=3072,soft=1.15)
-  s.path=PchipInterpolator([35,37.7,40.5,43.5,46.6,48,50.7,52],[
-    [0,6,8,66,21,34,40],[0,6,7,48,13,28,40],[0,2,4,25,5,21,40],[0,-.7,1.9,12,-8,17,39],
-    [-.56,0,2.26,3.4,-8,6,37],[-.56,0,2.27,3.13,-6,5,36],[.637,0,2.29,2.47,3,4,35],[.64,0,2.29,2.34,4,4,35]])
+  s.path=MARK_PATH
  def frame(s,t):
   a=s.path(t);c=Cam(a[:3],*a[3:]);r=s.r
   poses=[]
   for i,(g,x,y,b,h) in enumerate(s.people):
    m=M((x,y,0),b+.091*sin(i*3+t*1.8),h);m[0,2]=.027*sin(.95*t+i);m[2,2]+=.004*sin(2*t+i)
+   if i in [1,2,5,6,9]:
+    m[:3,:3]=m[:3,:3]@Rz((.51 if i%2 else -.54)*pulse(t,41.12+.18*i,44.31+.12*i,.57,.53))
    poses.append((g,m))
   r.begin(c,fog=.004,sky=1)
-  r.draw(s.fixed)
+  s.notice.use(7);s.gazette.use(8);r.draw(s.fixed)
   for g,m in poses:r.draw(g,m)
   im=r.end(bloom=.36,thr=1.1,vig=.42).copy()
-  for p,tex in s.pages:printplane(im,c,p,tex)
+
   stamp(im,'SCHWANDORF','BAVARIA',pulse(t,35.88,39.73,.67,.41))
-  stamp(im,'1 AUG 1914','SATURDAY EVENING',pulse(t,39.76,43.77,.41,.58))
+  stamp(im,'1 AUG 1914','SATURDAY EVENING',pulse(t,40.74,43.77,.41,.58))
   stamp(im,'MOBILIZATION','1 AUG 1914',pulse(t,46.54,48.69,.46,.39))
   return im
-if __name__=='__main__':main(Market,[(1068,1543,'market')])
+if __name__=='__main__':main(Market,[(1210,1543,'market')])
