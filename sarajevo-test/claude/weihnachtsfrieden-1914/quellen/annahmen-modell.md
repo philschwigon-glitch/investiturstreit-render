@@ -62,3 +62,15 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
 - Lechfeld: Zeltreihen, Gewehrpyramiden, übende Züge, Wagen, Fahnenmast und die Anordnung der Stationen entlang eines Wegs sind Annahme (dient der durchgehenden Kamerafahrt).
 - Zeitung „Schwandorfer Tagblatt“ mit Europakarte: erfundenes Blatt, Karte als erzählerisches Mittel.
 - Graben am 26.12.: Pappelreihe, Hecken und das zerschossene Dorf im Westen sind sinnbildlich gesetzt, nicht nach Karte.
+
+## Nachtrag Minuten 3–10 (Szenen w03–w08; alles Folgende ist erfunden, angenommen oder Sinnbild)
+- **w03 Bahnfahrt:** Streckenverlauf über Stuttgart, Mannheim, Mainz, Koblenz, Bonn, Düren, Tienen, Brüssel, Tournai (geglättet); Lage des Güterbahnhofs; Ablauf der Strickausgabe und dass Wenzl in der Reihe steht;
+  Gerüchtbild (Giebelhaus, Zivilisten-Umrisse); dass Wenzl Äpfel, Zigaretten und Bonbons trägt; Niederwalddenkmal überhöht und an den Strom gerückt; Blattaufschriften im Abteil; Gefangenenzug aus Güterwagen;
+  Brücke, Lokwrack, elf Gräber in Belgien; Bibliothek von Löwen als Sinnbild an der Bahn (steht in Wirklichkeit in der Innenstadt), rotes Glimmen = Rückgriff auf das Gerücht; Börsenhof Lille (Maße, Standbild, Zahl der Schlafenden).
+- **w04 Befehl:** Platz in Lille, Aufstellung, Offizier auf der Kiste, Laternen; Zeitung „Tagblatt“/„Englands Schuld“ und Blatt „Armeebefehl“ erfunden; der „Ring“ auf der Karte ist ein Sinnbild.
+- **w05 Ypern:** Pfeil des Plans, überflutete Fläche, Straßennetz, Wenzls Weg über Comines, Pfeil „zum Meer“ grob/schematisch; Front nach dem Stand Ende 1914.
+- **w06 Gheluvelt:** Gelände schematisch und überhöht (nicht das echte Höhenmodell); Lager des Vortags, Flugzeugtyp, Zahl der Gräber, Brandherde, Aufstellung und alle Kopfzahlen im Bild;
+  Wortlaute, die nicht vom Sprecher stammen: „EAST OF YPRES“, „LOST“, „VISIBILITY UNDER 40 M“, „FRIENDLY FIRE“, „NIGHT MARCH“ u. a.; Wenzls Platz in der vordersten Reihe.
+- **w07 Rache:** Frontverlauf vor der Einnahme; Appell auf dem Acker als Bild für die Zahlen; 750 Kreuze für „jeder Vierte“; Abteil mit neun Plätzen; Aufstellung der zwei Seiten als Schaubild.
+- **w08 Linie:** Grabenabstand hier 90 m (graben.py hat am selben Ort 140–190 m – WIDERSPRUCH, noch zu klären); Grabenverlauf und -tiefe, Wassertiefe, Ablösungsweg, Lichter im Dorf, Essenträger offen hinter der Rückenwehr;
+  „3,000“ als Sollstärke stammt aus w02, nicht aus diesem Abschnitt des Sprechertexts.

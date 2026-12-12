@@ -45,3 +45,7 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
   vergrößern = „hinein in den Ort“ / „heraus aus dem Ort“). Regel: Jeder Ortswechsel Wenzls läuft Karte -> Weg -> Zoom in den Ort.
 - w01: Zoom aus dem Unterstand auf die Karte (12,5–14,1 s), Zoom nach Schwandorf (36,3–37,9 s), Zeitung mit kleiner Europakarte (`ort.zbild`), Kamera fährt hinein -> Bündniskarte.
 - w02: König Ludwig III. nah (Vollbart, Brille, kahl), Kompanie-Tafel nur 12 Kästchen, Pickelhaube als Schemen, Lechfeld bei Tag = EINE Fahrt (`k_l`) an Zelten und Übungsgruppen vorbei.
+- Szenen 3–10 min: `w03_fahrt` (181,6; 122,6 s; `reise.py`), `w04_befehl` (304,2; 40,6), `w05_ypern` (344,8; 26,0), `w07_rache` (466,6; 50,8) – alle drei mit `platz.py`,
+  `w06_gheluvelt` (370,8; 95,8; `gefecht.py`), `w08_linie` (517,4; 88,6; `stellung.py`). Wortzeiten: `quellen/wortzeiten-178-614s.json`. Erste Fassung, gröber als w01/w02.
+- Vast zuletzt: `vast-weihnacht-11` (w01, w02), `-12` (w03, w04, w05, w08), `-13` (w06), `-14` (w07). Ein schneller Schwenk löst in der Ausreißersuche Serien aus (e ≈ c) – das ist kein Flimmern.
+- Offen: Grabenabstand w08 (90 m) gegen graben.py (140–190 m); Anschluss w05→w07 (Front westlich/östlich von Gheluvelt); Lupe „Klassenzimmer als Quartier“ in w02 fehlt noch.
