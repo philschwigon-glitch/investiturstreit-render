@@ -16,7 +16,10 @@ def hedge(k):
   for b in [-1,1]:k.rod((x,y,.78),(x+b*.28,y+.46*b,rng.uniform(1.38,1.94)),.024,'473524')
   for l in [-1,1]:
    k.rod((x,y,.42),(x+.14*l,y+.51*l,1.43),.029,'453421')
-   k.lathe((x+l*.17,y,.37),[(.49,0),(.44,.49),(.13,rng.uniform(.58,1.14))],rng.choice(['434421','675734','46442b']),n=7)
+   for j2 in range(3):
+    bx=x+l*rng.uniform(.08,.39);by=y+rng.uniform(-.24,.24);h=rng.uniform(.54,1.39)
+    k.lathe((bx,by,.12),[(.24,0),(.39,h*.42),(.31,h*.8),(.09,h)],rng.choice(['434421','675734','46442b','474731','393a27']),n=6)
+    if j2==1:k.rod((bx,by,h*.57),(bx+l*.19,by+.169,h+.34),.014,'332726',n=4)
 def field(k):
  ground(k,.125,True);nightlights(k);hedge(k)
 def small(k):
@@ -127,13 +130,13 @@ class Meeting(Base):
       give=pulse(t,968.22 if not uk else 968.76,971.08,.7,.52)
       strength=max(handshake,receive,give)
       target=A([cx,21.04 if uk else 20.96,1.222+handshake*.059*sin(10*t+j)])
-      contact=(target,strength);look=.15*sin(t*1.3+j)
+      contact=(target,strength);look=.10*sin(t*1.3+j)+(.26 if uk else -.26)*pulse(t,959+.14*j,961.46,.63,.54)
       if not j and not uk:
        if 964.54<t<967.14:
         v=pulse(t,964.54,967.14,.5,.68)
         r.put('pack',(cx,21+.19*(1-v),1.322-.26*(1-v)),0,.74+.26*v)
        if 968.48<t<970.78:r.put('cigars',(cx,21-.19*(1-ramp(t,968.48,969.44)),1.318))
-     s.actor(t,p,uk,j+.7*uk,pose,w,contact,face=look,pitch=-.29*pulse(t,961,970,.69,.65))
+     s.actor(t,p,uk,j+.7*uk,pose,w,contact,face=look,pitch=-.26*pulse(t,961+.31*j,963.37+.17*j,.69,.65)-.27*pulse(t,964.7+.23*j,970,.72,.86))
   elif t<1006:
    r.man((3.11,39.7-1.29*(t-1001),.014),0,'brit',2,step=t*6.28,look=.6*sin(t))
   elif t<1009:
