@@ -28,28 +28,31 @@ class Szene:
     def __init__(self):
         self.R = drei.Renderer(); self.W = reise.Reise(self.R); self.K = K(); self._k = None; self._sonne = None; self._blatt = {}
         B = KG.blick
-        self.k_l = [(181.6, (-6.0, 7.0, 1.2, 11.5, -14.0, 8.0, 38.0)), (184.6, (-4.2, 6.0, 1.2, 12.5, -9.0, 8.0, 38.0)), (187.6, (0.95, 0.3, 1.16, 5.2, 6.0, 5.0, 38.0)), (195.5, (1.0, 0.3, 1.16, 4.7, 11.0, 4.0, 38.0)), (201.8, (1.2, 0.5, 1.2, 6.2, 15.0, 5.0, 38.0))]
-        self.k_g = [(203.6, (-2.0, -5.0, 1.0, 420.0, 0.0, 72.0, 38.0)), (206.3, (-2.0, -5.6, 2.0, 15.0, 8.0, 13.0, 38.0)), (207.3, (-2.0, -6.6, 2.28, 4.3, 12.0, 6.0, 38.0)), (209.9, (-2.0, -6.6, 2.32, 3.0, 17.0, 4.0, 38.0)), (213.3, (-2.0, -6.6, 2.32, 2.8, 19.0, 4.0, 38.0))]
-        self.k_r = [(213.0, (70.0, 150.0, 60.0, 2400.0, 0.0, 62.0, 38.0)), (215.2, (70.0, 150.0, 60.0, 2400.0, 0.0, 62.0, 38.0)), (218.6, B((100.0, -75.0, 5.0), -5.0, -13.0, 330.0, 50.0)), (219.6, B((99.0, -74.0, 5.0), -6.0, -13.0, 330.0, 50.0)),
-                    (221.6, B((self.xr(221.6) + 31.0, -13.0, 3.0), -14.0, -4.0, 330.0, 40.0)), (223.2, B((self.xr(223.2) + 31.0, -13.0, 3.0), -14.0, -4.0, 330.0, 40.0))]
+        self.k_l = [(181.6, (-5.6, 6.6, 1.2, 11.8, -13.0, 8.0, 38.0)), (184.8, (-4.4, 6.0, 1.2, 12.2, -9.5, 8.0, 38.0)), (189.6, (0.95, 0.3, 1.16, 5.3, 6.0, 5.0, 38.0)), (201.8, (1.15, 0.45, 1.2, 5.6, 13.0, 5.0, 38.0))]   # eine Fahrt: von der Ausgabe zur Dreiergruppe
+        self.k_g = [(203.6, (-2.0, -5.0, 1.0, 420.0, 0.0, 72.0, 38.0)), (206.4, (-2.0, -5.9, 2.0, 11.0, 9.0, 12.0, 38.0)), (208.8, (-2.0, -6.6, 2.30, 3.5, 14.0, 5.0, 38.0)), (213.3, (-2.0, -6.6, 2.32, 3.0, 18.0, 4.0, 38.0))]   # Einflug und langsam heran an Wenzl
         self.k_i = [(223.1, B((0.32, -0.80, 2.34), -9.0, -6.0, 3.0)), (242.5, B((0.24, -0.55, 2.36), -7.0, -6.0, 3.0))]                    # im Abteil, bezogen auf die Abteilmitte
-        self.k_a = [(244.5, (0.0, -2.5, 0.0, 420.0, 62.0, 72.0, 38.0)), (247.7, B((-20.0, -2.5, 8.5), 90.0, 19.0, 8.0)), (250.4, B((-2.7, -2.5, 2.85), 91.0, 5.0, 8.0)), (251.6, B((-2.68, -2.5, 2.85), 91.2, 4.9, 8.0)),
-                    (257.6, B((-2.5, -2.5, 2.85), 93.0, 4.0, 8.0)), (260.7, B((-2.4, -2.5, 2.85), 94.5, 4.0, 8.0))]   # bezogen auf Wenzls Fenster
-        self.k_b = [(261.9, (40.0, 0.0, 3.0, 300.0, 0.0, 60.0, 38.0)), (263.2, (34.2, -1.3, 4.9, 9.0, 12.0, 3.0, 38.0)), (265.0, (18.0, -1.3, 4.9, 10.0, 10.0, 3.0, 38.0)), (266.6, (0.0, -20.0, 1.0, 34.0, -8.0, 9.0, 38.0)),
-                    (268.5, (-30.0, -12.0, 1.5, 30.0, -4.0, 8.0, 38.0)), (270.4, (-60.0, -11.0, 1.2, 26.0, 2.0, 8.0, 38.0)), (271.8, (-80.0, -11.0, 1.2, 26.0, 4.0, 8.0, 38.0))]
-        self.k_w = [(272.5, (0.0, 20.0, 5.0, 420.0, 0.0, 62.0, 38.0)), (274.6, (0.0, 18.0, 6.0, 58.0, 0.0, 7.0, 38.0)), (279.5, (0.0, 26.0, 7.0, 44.0, 3.0, 4.0, 38.0)), (284.8, (0.0, 27.0, 7.5, 34.0, 6.0, 2.0, 38.0)),
-                    (286.8, (2.0, 6.0, 4.0, 17.0, 8.0, -7.0, 38.0)), (289.8, (3.0, 8.0, 4.5, 16.0, 10.0, -8.0, 38.0))]
-        self.k_h = [(292.0, B((0.0, -50.0, 380.0), 0.0, 82.0, 12.0)), (293.9, B((0.5, -6.0, 42.0), -1.0, 74.0, 12.0)), (294.7, B((1.5, -9.0, 15.0), -3.0, 46.0, 12.0)), (295.5, B((2.0, -10.5, 5.0), -4.0, 22.0, 12.0)), (298.8, B((1.5, -10.2, 3.6), -2.0, 15.0, 12.0)), (301.8, B((0.0, -9.0, 19.5), 0.0, 6.0, 12.0)), (304.3, B((0.0, -8.5, 23.0), 0.0, 3.0, 12.0))]
+        self.k_a = [(244.5, (0.0, -2.8, 0.0, 420.0, 62.0, 72.0, 38.0)), (247.6, B((-15.0, -2.8, 8.0), 92.0, 20.0, 8.0, 42.0)), (250.2, B((-2.9, -2.05, 2.78), 104.0, 2.0, 8.0, 50.0)), (251.4, B((-2.9, -2.05, 2.78), 104.1, 2.0, 8.0, 50.0)),
+                    (260.7, B((-2.85, -2.05, 2.78), 105.0, 2.0, 8.0, 50.0))]   # bezogen auf Wenzls Fenster: nach dem Einflug steht die Kamera (faehrt mit dem Zug mit)
+        self.k_w = [(272.5, (0.0, 20.0, 5.0, 420.0, 0.0, 62.0, 38.0)), (274.8, (0.0, 19.0, 6.0, 56.0, 0.0, 6.0, 38.0)), (282.0, (0.5, 17.0, 5.6, 40.0, 3.0, 3.0, 38.0)), (289.8, (1.5, 10.0, 4.4, 25.0, 6.0, 0.0, 38.0))]   # eine Fahrt: langsam heran, die Ruine hinter dem Zug
+        self.k_h = [(291.5, B((2.9, -9.9, 5.0), -3.0, 26.0, 12.0)), (297.4, B((2.6, -9.9, 4.3), -2.0, 21.0, 12.0)), (299.9, B((1.4, -9.5, 11.0), -1.0, 13.0, 12.0)), (302.3, B((0.2, -9.0, 19.0), 0.0, 5.5, 12.0)), (304.3, B((0.0, -9.0, 20.2), 0.0, 5.0, 12.0))]   # nah bei den Schlafenden, dann EIN ruhiger Kranhub ueber die Daecher
 
     # Zuglauf je Ort: x der Lokspitze (m)
     @staticmethod
-    def xr(t): return 116.0 - 6.0 * (t - 215.0)                                    # Rhein, 6 m/s
+    def xr(t): return 228.0 - 6.0 * (t - 215.0)                                    # Rhein, 6 m/s
     @staticmethod
-    def xa(t): return -41.8 - 4.0 * (t - 250.0)                                     # vor Aachen, 4 m/s (Wenzls Fenster bei x = xa + 41.8)
+    def rcam(t):
+        """Rhein: EINE ruhige Fahrt – tief ueber dem Strom mit dem Zug mit (5 m/s), leicht steigend, Blick schraeg stromab zum Denkmal; Schwenk 0,5 Grad/s."""
+        u = min(1.0, max(0.0, (t - 213.0) / 10.2)); x = KG.blick((262.0 - 5.0 * (t - 215.9), -50.0, -1.2 + 2.9 * u), -28.5 + 5.0 * u, -7.0 - 1.5 * u, 60.0, 46.0); return Cam(x[:3], x[3], x[4], x[5], x[6])
     @staticmethod
-    def xg(t): return 20.0 + 2.5 * (t - 245.0)                                      # Gefangenenzug nach Osten, 2,5 m/s
+    def xa(t): return -41.8 - 1.1 * (t - 250.0)                                     # vor Aachen, Schritttempo 1,1 m/s (Wenzls Fenster bei x = xa + 41.8)
     @staticmethod
-    def xb(t): return -13.8 - 9.0 * (t - 265.0)                                     # Belgien, 9 m/s
+    def xg(t): return 16.0 + 0.8 * (t - 249.0)                                      # Gefangenenzug nach Osten, 0,8 m/s
+    @staticmethod
+    def xb(t): return -28.0 - 15.0 * (t - 266.8)                                    # Belgien, 15 m/s (Wenzls Fenster bei x = xb + 31.8)
+    @staticmethod
+    def bcam(t):
+        """Belgien: EINE Parallelfahrt neben dem Zug (gleiches Tempo, kein Schwenk) – Bruecke, Lokwrack und Graeber ziehen im Vordergrund vorbei."""
+        x = KG.blick((-15.0 * (t - 266.8), -41.0, 7.0), 0.0, 7.0, 40.0, 38.0); return Cam(x[:3], x[3], x[4], x[5], x[6])
     @staticmethod
     def xw(t): return 35.5 - 5.0 * (t - 273.0)                                      # Loewen, 5 m/s
 
@@ -174,13 +177,13 @@ class Szene:
         elif t < 213.12:
             W.bauen("gbf"); W.gbf_licht(); sonne(False); cam = KG.fahrt(self.k_g, t); W.gbf_bild(cam, t); bloom, vig = 0.8, 0.5
         elif t < 223.15:
-            W.bauen("rhein"); W.rhein_licht(); sonne(True); cam = KG.fahrt(self.k_r, t); xf = self.xr(t); W.rhein_bild(cam, t, xf, wer="wink" if t > 218.0 else "guck")
+            W.bauen("rhein"); W.rhein_licht(); sonne(True); cam = self.rcam(t); xf = self.xr(t); W.rhein_bild(cam, t, xf)
         elif t < 242.45:
             W.bauen("rhein"); W.rhein_licht(); sonne(True); xab = self.xr(t) + W.zug.S0 + 4 * W.zug.TEIL + reise.LW / 2; cam = versetzt(KG.fahrt(self.k_i, t), xab); W.rhein_bild(cam, t, self.xr(t), abteil=xab); vig = 0.5
         elif t < 260.55:
             W.bauen("aachen"); W.aachen_licht(); sonne(False); xf = self.xa(t); cam = versetzt(KG.fahrt(self.k_a, t), xf + 41.8); W.aachen_bild(cam, t, xf, self.xg(t))
         elif t < 271.65:
-            W.bauen("belg"); W.nacht_licht(1.55); sonne(False); cam = KG.fahrt(self.k_b, t); xf = self.xb(t); W.belg_bild(cam, t, xf); bloom, vig = 0.6, 0.5
+            W.bauen("belg"); W.nacht_licht(1.55); sonne(False); cam = self.bcam(t); xf = self.xb(t); W.belg_bild(cam, t, xf, v=15.0); bloom, vig = 0.6, 0.5
         elif t < 289.65:
             W.bauen("loewen"); W.nacht_licht(1.75); sonne(False); cam = KG.fahrt(self.k_w, t); xf = self.xw(t); W.loewen_bild(cam, t, xf, glut=0.5 * ramp(t, 282.0, 283.8) * (1 - ramp(t, 288.2, 289.4))); bloom, vig = 0.7, 0.5
         else:
@@ -215,15 +218,15 @@ class Szene:
             KG.tafel(o, "BRITISH PRISONERS OF WAR", None, auf(t, 247.4, 250.3), farbe=KHAKI); KG.schild(o, W.a_wenzl, "WENZL", auf(t, 250.7, 254.4), -90, -110, 28, AMBER)
         # ---- 262–271 Belgien bei Nacht
         if 260.55 <= t < 271.65:
-            KG.schild(o, W.b_wenzl, "WENZL", auf(t, 262.9, 264.9), 90, -90, 28, AMBER)
+            KG.schild(o, W.b_wenzl, "WENZL", auf(t, 262.9, 265.6), 90, -90, 28, AMBER)
         # ---- 273–289 Loewen
         if 271.65 <= t < 289.65:
             KG.tafel(o, "LOUVAIN", "AROUND MIDNIGHT", auf(t, 273.4, 276.7)); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 277.0, 279.7), 90, -70, 26, TEXT)
-            KG.tafel(o, "BURNED · AUGUST 1914", "LOUVAIN UNIVERSITY LIBRARY", auf(t, 279.9, 285.0), farbe=ROT); KG.schild(o, W.w_strick, "ROPE", auf(t, 286.2, 289.2), 90, -80, 24, TEXT)
+            KG.tafel(o, "BURNED · AUGUST 1914", "LOUVAIN UNIVERSITY LIBRARY", auf(t, 279.9, 285.0), farbe=ROT); KG.schild(o, W.w_wenzl, "WENZL", auf(t, 285.3, 288.6), 90, -90, 28, AMBER)
         # ---- 293–304 Lille
         if t >= 289.65:
-            KG.tafel(o, "LILLE", "COURTYARD OF THE STOCK EXCHANGE", auf(t, 293.5, 298.7)); KG.schild(o, W.i_wenzl, "WENZL", auf(t, 295.4, 298.5), 90, -90, 28, AMBER)
-            KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 300.6, 304.3), 0, -150, 26, TEXT, dot=False)
+            KG.tafel(o, "LILLE", "COURTYARD OF THE STOCK EXCHANGE", auf(t, 293.5, 298.7)); KG.schild(o, W.i_wenzl, "WENZL", auf(t, 293.8, 297.6), 90, -90, 28, AMBER)
+            KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 301.7, 304.3), 0, -150, 26, TEXT, dot=False)
         fade = ramp(t, self.A0, self.A0 + 0.3) * (1 - ramp(t, self.A0 + self.DUR - 0.3, self.A0 + self.DUR)) * (1.0 - max(0.0, 1.0 - abs(t - 223.15) / 0.3))
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade)
 
