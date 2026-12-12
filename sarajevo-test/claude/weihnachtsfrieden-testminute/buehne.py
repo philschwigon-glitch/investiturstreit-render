@@ -7,14 +7,14 @@ uniform mat4 vp;uniform vec3 eye,sun,ambient,source,flame,haze;
 uniform float fog;
 in vec3 p,n,c;in float e;
 in vec4 pos,pose,act,kind;
-out vec3 light;
+out vec3 light,relative;
 mat2 rot(float a){float u=cos(a),v=sin(a);return mat2(u,v,-v,u);}
 void main(){
  vec3 q=p,nn=normalize(n); float a=pose.x;
  if(kind.w>0.){
  float id=kind.w; float side=sign(q.x);
  if(id==2.){
- mat2 v=rot(act.x);q.yz=vec2(0,1.48)+v*(q.yz-vec2(0,1.48));nn.yz=v*nn.yz;
+ mat2 v=rot(-act.x);q.yz=vec2(0,1.48)+v*(q.yz-vec2(0,1.48));nn.yz=v*nn.yz;
  v=rot(pose.w);q.xy=v*q.xy;nn.xy=v*nn.xy;
  }
  if(id==3.||id==4.){
@@ -38,7 +38,7 @@ void main(){
  q.yz=center+v*(q.yz-center);nn.yz=v*nn.yz;
  }
  if(id<5.){
- mat2 v=rot(act.w);q.yz=vec2(0,.76)+v*(q.yz-vec2(0,.76));nn.yz=v*nn.yz;
+ mat2 v=rot(-act.w);q.yz=vec2(0,.76)+v*(q.yz-vec2(0,.76));nn.yz=v*nn.yz;
  q.z+=.017*pose.y*pose.y;
  }
  }
@@ -52,21 +52,21 @@ void main(){
  vec3 tint=c*kind.xyz;
  vec3 col=tint*(ambient*(.87+.20*nn.z)+vec3(1.,.839,.66)*sunlit*ambient.r*1.04+flame*(.19+max(0.,dot(normalize(toL),nn)))/(1.+.38*l));
  col+=ambient*rim*.111+e*tint;
- light=mix(col,haze,1.-exp(-dist*fog));
+ light=col;relative=V*dist;
  gl_Position=vp*vec4(q,1.);
 }"""
 FS="""#version 330
-in vec3 light;out vec4 outColor;
+in vec3 light,relative;uniform float fog;uniform vec3 haze;out vec4 outColor;
 void main(){
  vec2 uv=gl_FragCoord.xy/vec2(1280.,720.)-.5;
- outColor=vec4((light+.014)*(1.08-.42*dot(uv,uv)),1.);
+ outColor=vec4((mix(light,haze,1.-exp(-length(relative)*fog))+.014)*(1.08-.42*dot(uv,uv)),1.);
 }"""
 PALETTES={
  'day':((.68,.73,.77),(.82,.83,.76),.018,(0,0,0)),
  'eve':((.65,.56,.52),(.97,.72,.48),.032,(.73,.42,.18)),
  'mist':((.5,.57,.60),(.74,.736,.68),.066,(0,0,0)),
  'rain':((.42,.51,.58),(.46,.555,.595),.043,(.16,.11,.08)),
- 'night':((.237,.32,.49),(.063,.116,.21),.036,(1.60,.91,.39)),
+ 'night':((.30,.39,.56),(.063,.116,.21),.036,(1.60,.91,.39)),
  'room':((.39,.38,.43),(.12,.12,.17),.025,(1.96,1.26,.55)),
  'dawn':((.47,.53,.64),(.87,.64,.50),.034,(.81,.39,.17)),
  'snow':((.56,.64,.73),(.77,.823,.88),.035,(.65,.42,.22)),
