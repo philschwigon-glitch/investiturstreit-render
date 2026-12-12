@@ -23,7 +23,7 @@ class Szene:
         self.weg_t = np.where(bleibt, 1e9, 474.7 + 1.75 * r.random(n)); weg = np.where(~bleibt)[0]; tot = r.choice(weg, 750, replace=False)                              # jeder Vierte: 750 Kreuze
         self.kreuz_t = np.full(n, 1e9); self.kreuz_t[tot] = 479.5 + 1.0 * r.random(750)
         fx, fy = platz.FELD; W = F.wenzl
-        self.k_f = [(471.3, (fx, fy + 6.0, 0.0, 620.0, 6.0, 78.0, 38.0)), (474.0, (fx, fy + 4.0, 0.0, 175.0, 12.0, 44.0, 38.0)), (478.0, (fx - 2.0, fy + 2.0, 0.0, 140.0, 18.0, 34.0, 38.0)), (482.2, (fx - 6.0, fy - 2.0, 0.5, 112.0, 23.0, 27.0, 38.0))]
+        self.k_f = [(471.3, (fx, fy + 6.0, 0.0, 620.0, 6.0, 78.0, 38.0)), (474.0, (fx, fy + 4.0, 0.0, 175.0, 12.0, 44.0, 38.0)), (477.6, (fx - 2.0, fy + 2.0, 0.0, 150.0, 16.0, 38.0, 38.0)), (479.6, (W[0] + 4.0, W[1] + 8.0, 0.5, 74.0, 21.0, 25.0, 38.0)), (482.3, (W[0] + 2.0, W[1] + 5.0, 0.8, 40.0, 27.0, 15.0, 38.0))]
         ax, ay, az = Ab.mitte; w = Ab.wenzl
         self.k_a = [(481.8, (ax, ay, az + 0.05, 8.6, -9.0, 7.0, 38.0)), (486.5, (w[0], ay, az + 0.1, 6.6, -3.0, 5.0, 38.0)), (490.4, (w[0], ay, az + 0.12, 5.4, 3.0, 4.0, 38.0))]
         sx, sy = platz.SEITEN
@@ -47,11 +47,11 @@ class Szene:
         ta = t + self.A0; R, F, Ab = self.R, self.F, self.Ab; t = ta
         if t < 482.0:
             F.licht(); cam = KG.fahrt(self.k_f, t); da = 1.0 - np.clip((t - self.weg_t) / 0.9, 0.0, 1.0); kz = np.clip((t - self.kreuz_t) / 0.6, 0.0, 1.0); kz = kz * kz * (3 - 2 * kz)
-            F.bild(cam, t, da, kz, fog=0.0028 + 0.012 * (1 - ramp(t, 471.3, 473.4)))
+            F.bild(cam, t, da, kz, fog=0.0010 + 0.0030 * (1 - ramp(t, 471.3, 473.6)))
         elif t < 490.3:
             Ab.licht(); cam = KG.fahrt(self.k_a, t); Ab.bild(cam, ramp(t, 488.7, 489.9))
         else:
-            F.licht(); cam = KG.fahrt(self.k_s, t); F.seiten_bild(cam, t)
+            F.licht(); cam = KG.fahrt(self.k_s, t); F.seiten_bild(cam, t, fog=0.0016)
         o = Overlay(cam)
         # ---- 466,6–472,4 Karte: das Dorf ist genommen, Oberst List ist tot
         ka = 1 - ramp(t, 471.5, 472.6)

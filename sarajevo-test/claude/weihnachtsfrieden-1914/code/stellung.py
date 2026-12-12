@@ -94,6 +94,7 @@ class Stellung:
         g.quads([[(-W, -W, zr), (W, -W, zr), (W, c, zr), (-W, c, zr)], [(-W, e, zr), (W, e, zr), (W, W, zr), (-W, W, zr)], [(-W, c, zr), (a, c, zr), (a, e, zr), (-W, e, zr)], [(b, c, zr), (W, c, zr), (W, e, zr), (b, e, zr)]], (0.31, 0.31, 0.20))
         self.m_um = R.mesh(np.concatenate([d, g.data()]))
         z3 = lambda L, dz: np.stack([L[:, 0], L[:, 1], F.h(L[:, 0], L[:, 1]) + dz], 1); L = F._dicht(F.dl, 6.0); B = F._dicht(F.bl, 6.0)
+        v = L[:, 1] - self.y0; Lr = L.copy(); Lr[:, 0] += np.where(np.abs(v) < VB, self._glatt_uc(v), 0.0); self.l_rot = R.lines(z3(Lr, 1.2))                   # rote Linie: folgt im Nahbereich dem Graben
         self.l_boden = R.lines([z3(P, 0.15) for P in (L[L[:, 1] > self.y0 + 141.0], L[L[:, 1] < self.y0 - 141.0], B[B[:, 1] > self.y0 + 171.0], B[B[:, 1] < self.y0 - 171.0]) if len(P) > 1])
 
     def _band_daten(self, s, sl):
@@ -277,7 +278,7 @@ class Stellung:
         else: self.schanzer(s, bildnr); R.draw(self.m_gepaeck)
         kopf = self.traeger(*traeger) if traeger is not None else None
         if boden > 0.01: R.line(self.l_boden, (0.20, 0.16, 0.12), 2.6, 0.95 * boden, emis=1.0, meters=True, depth="vorn", vor=0.25)
-        if linie > 0.01: R.line(F.l_deutsch, (1.0, 0.30, 0.24), max(1.2, cam.dist * 0.0045), 0.9 * linie, emis=2.6, meters=True, depth="vorn", vor=0.3)
+        if linie > 0.01: R.line(self.l_rot, (1.0, 0.30, 0.24), max(1.2, cam.dist * 0.0045), 0.9 * linie, emis=2.6, meters=True, depth="vorn", vor=0.3)
         if weg_a > 0.01: R.line(self.l_weg, drei.AMBER, max(0.5, cam.dist * 0.0045), 0.95 * weg_a, emis=2.0, meters=True, to=weg, depth="vorn", vor=0.3)
         if mass > 0.01: R.line(self.l_mass, drei.AMBER, 3.0, mass, emis=2.0, depth=False)
         if punkt is not None:

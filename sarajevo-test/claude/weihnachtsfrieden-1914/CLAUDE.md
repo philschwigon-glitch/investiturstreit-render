@@ -37,3 +37,11 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - `heimat.py`: `boden()` mit ortsfestem Rauschen, `wolken()` (Kuppel, mit der Kamera geführt, `lit=0`, ohne Tiefe), `kamm()` (Horizont-Kulisse, `lit=0` = ohne Nebel),
   Winkende und Fahnen als vorgebaute Phasen (Bildnummer = Phase), Laternen als `R.lights` beim Nachtmarsch. Gegenlicht vermeiden (Königsszene von der Seite).
 - Tafeln ausgedünnt (nur benennen); Zeiten nach `quellen/wortzeiten-70-185s.json`. Übergang w01→w02: Pfeile blenden bis 76,0 s aus. `ZIEL` zuletzt `vast-weihnacht-10`. Vast: Karte mit 24 GB nehmen (auf 8 GB lief w02 mit 8 Teilen ins Zeitlimit); haengt der Lauf vor „Push Start ok“, erreicht die Maschine GitHub nicht -> loeschen, andere nehmen.
+
+## Stand 12.12. (sechste Fassung: Rückmeldung zu 0–3:01 eingebaut, Minuten 3–10 neu)
+- Gesichter: `front.augen(g, wenzl, art)` (Brauen, Nase, Mund, Spielarten); Wenzl überall strohblond mit roten Wangen (`soldat(wenzl=True)`, `WENZL_HAAR`).
+- Keine dunklen Scheiben mehr unter Figuren; Exemplar-Mengen werfen Schatten über `heimat.schattenkoerper` (unsichtbares statisches Netz für `R.sonne`).
+- Karten: `gemein.weg` (Weglinie mit Schein und Kopf), `gemein.ankunft` (Ringe am Ziel), `gemein.auf_weg` (stetiger Punkt), `gemein.zoom` (Kartenauftrag um einen Ort
+  vergrößern = „hinein in den Ort“ / „heraus aus dem Ort“). Regel: Jeder Ortswechsel Wenzls läuft Karte -> Weg -> Zoom in den Ort.
+- w01: Zoom aus dem Unterstand auf die Karte (12,5–14,1 s), Zoom nach Schwandorf (36,3–37,9 s), Zeitung mit kleiner Europakarte (`ort.zbild`), Kamera fährt hinein -> Bündniskarte.
+- w02: König Ludwig III. nah (Vollbart, Brille, kahl), Kompanie-Tafel nur 12 Kästchen, Pickelhaube als Schemen, Lechfeld bei Tag = EINE Fahrt (`k_l`) an Zelten und Übungsgruppen vorbei.

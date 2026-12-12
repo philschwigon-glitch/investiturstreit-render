@@ -54,3 +54,11 @@ das Weinbergmassiv liegt östlich der Altstadt, das Naabtal westlich (aus den H�
 - Kulissen am Horizont sind Sinnbilder: Hügel hinter dem Bahnhof, Münchner Dächer mit den Türmen der Frauenkirche (Lage zur Schule frei gewählt),
   Baumlinie und Alpenkette am Lechfeld. Wolken, winkende Angehörige mit Taschentüchern, wehende weiß-blaue Fahnen, Laternen beim Nachtmarsch: Ausschmückung.
 - Zeiten 76–182 s jetzt am Ton nachgemessen (`quellen/wortzeiten-70-185s.json`, pocketsphinx).
+
+## Nachtrag sechste Fassung
+- König Ludwig III.: Aussehen vereinfacht nach den bekannten Bildnissen (weißer Vollbart, runde Brille, kahler Oberkopf, hellblauer Rock). Rede/Haltung, Podest und Begleiter sind Annahme.
+- Mutter neben Wenzl am Bahnhof, Gepäckkarren, Milchkannen, Grün an den Wagen: Sinnbild, nicht belegt.
+- Zuschauer am Schulhof, Strohsackwagen, Offiziere vor den Bataillonen: Annahme.
+- Lechfeld: Zeltreihen, Gewehrpyramiden, übende Züge, Wagen, Fahnenmast und die Anordnung der Stationen entlang eines Wegs sind Annahme (dient der durchgehenden Kamerafahrt).
+- Zeitung „Schwandorfer Tagblatt“ mit Europakarte: erfundenes Blatt, Karte als erzählerisches Mittel.
+- Graben am 26.12.: Pappelreihe, Hecken und das zerschossene Dorf im Westen sind sinnbildlich gesetzt, nicht nach Karte.

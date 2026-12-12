@@ -155,8 +155,8 @@ class Platz:
         R.draw(R.instances(self.m_mann, np.concatenate([Pw, np.zeros((n, 1)), self.gr[:, None], self.tint], 1))); R.draw(*self.m_wenzl)
 
 # ------------------------------------------------------------------------------------------------ Acker bei Gheluvelt (nach dem Gefecht)
-def _kreuz(h=0.95):
-    g = Geo(); c = (0.44, 0.35, 0.24); g.box((-0.035, -0.03, 0.0), (0.035, 0.03, h), c); g.box((-0.26, -0.03, h * 0.62), (0.26, 0.03, h * 0.62 + 0.07), c); return g
+def _kreuz(h=1.15):
+    g = Geo(); c = (0.62, 0.52, 0.36); g.box((-0.045, -0.035, 0.0), (0.045, 0.035, h), c); g.box((-0.32, -0.035, h * 0.62), (0.32, 0.035, h * 0.62 + 0.09), c); return g
 def _baum(g, x, y, r, kahl=0.5):
     h = r.uniform(7, 12); I.limb(g, (x, y, 0), (x, y, h * 0.55), 0.26, 0.14, (0.20, 0.16, 0.12), 8)
     for k in range(3): g.sphere((x + r.uniform(-1, 1), y + r.uniform(-1, 1), h * (0.55 + 0.17 * k)), h * r.uniform(0.16, 0.24), np.array((0.34, 0.27, 0.14)) * r.uniform(0.75, 1.15), 0.0, 9, 6)
@@ -206,7 +206,7 @@ class Feld:
 
     def licht(self):
         """Grauer, dunstiger Tag Ende Oktober/November: kaum Sonne (schwach von Sueden, auf die Gesichter), helles Himmelslicht."""
-        self.R.env = dict(sunDir=(0.25, -0.62, 0.74), sunCol=(0.46, 0.45, 0.44), skyCol=(0.62, 0.65, 0.70), gndCol=(0.30, 0.30, 0.31), fogCol=(0.64, 0.66, 0.69), zenith=(0.52, 0.55, 0.60), stars=0.0); self.R.lights = []
+        self.R.env = dict(sunDir=(0.25, -0.62, 0.74), sunCol=(0.46, 0.45, 0.44), skyCol=(0.62, 0.65, 0.70), gndCol=(0.30, 0.30, 0.31), fogCol=(0.58, 0.60, 0.63), zenith=(0.46, 0.49, 0.54), stars=0.0); self.R.lights = []
     def _grund(self, cam, fog):
         R = self.R; R.shadow(None); R.begin(cam, fog=fog); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.5, lit=0.0, depth_write=False); R.draw(self.m_kul, lit=0.0); R.draw(self.m_feld)
     def bild(self, cam, t=0.0, da=None, kreuz=None, fog=0.0028):

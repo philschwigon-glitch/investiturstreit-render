@@ -95,7 +95,7 @@ class Szene:
                 o.plate((690, 930, 1230, 1022), a0, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a0, "m", 6.0, shadow=False)
             a = ka * ramp(t, 77.6, 78.2); sp = px(*SCHW); dp = px(*DOVER); name(o, px(-1.3, 52.7), "ENGLAND", ROT, a, 30); name(o, px(10.4, 51.4), "GERMANY", GRAU, a, 26)
             o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] + 10), "WENZL · SCHWANDORF", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
-            B = bez(sp, dp, 0.05); KG.strich(o, B, ease(ramp(t, 80.2, 81.8)), AMBER, 4.0, ka); a = ka * ramp(t, 81.6, 82.0); m = B[20]
+            B = bez(sp, dp, 0.05); KG.weg(o, B, ease(ramp(t, 80.2, 81.8)), AMBER, ka); KG.ankunft(o, dp, t, 81.7, ROT, ka); a = ka * ramp(t, 81.6, 82.0); m = B[20]
             o.plate((m[0] - 105, m[1] - 80, m[0] + 105, m[1] - 26), a); o.text((m[0], m[1] - 70), f"≈ {int(round(KG.km(SCHW, DOVER) / 10.0)) * 10} KM", "Inter-Bold.otf", 30, AMBER, a, "m", 2.0, shadow=False)
             a = ka * ramp(t, 83.6, 84.0); q = px(-1.3, 52.7); o.plate((q[0] - 150, q[1] + 44, q[0] + 150, q[1] + 104), a, border=ROT); o.text((q[0], q[1] + 56), "THE ENEMY", "Inter-Bold.otf", 30, ROT, a, "m", 4.0, shadow=False)
         # ---- 86,9–102,6 Bahnhof
@@ -120,7 +120,7 @@ class Szene:
         if ka > 0:
             im, px = self.karte("by"); self.lege(o, im, ka); sp, mp = px(*SCHW), px(*MUC)
             o.dot(sp, 7, AMBER, ka, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 14), "SCHWANDORF", "Inter-Bold.otf", 24, AMBER, ka, "l", 2.0); name(o, px(10.6, 49.6), "BAVARIA", AMBER, ka * 0.8, 26)
-            KG.strich(o, bez(sp, mp, 0.08), ease(ramp(t, 106.9, 108.6)), AMBER, 4.0, ka); a = ka * ramp(t, 108.3, 108.7); o.dot(mp, 9, TEXT, a, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 30, TEXT, a, "l", 2.5)
+            KG.weg(o, bez(sp, mp, 0.08), ease(ramp(t, 106.9, 108.6)), AMBER, ka); KG.ankunft(o, mp, t, 108.5, AMBER, ka); a = ka * ramp(t, 108.3, 108.7); o.dot(mp, 9, TEXT, a, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 30, TEXT, a, "l", 2.5)
             a = ka * ramp(t, 106.6, 107.0); o.plate((740, 60, 1180, 126), a); o.text((960, 76), "SEPTEMBER 1914", "Inter-Bold.otf", 30, TEXT, a, "m", 3.0, shadow=False)
             a = ka * auf(t, 109.9, 113.4); KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", None, a)
             a = ka * ramp(t, 113.5, 114.1)                                                    # Gliederung: 12 Kompanien – eine davon ist seine. Sonst nichts.
@@ -145,7 +145,7 @@ class Szene:
         ka = ramp(t, 151.9, 152.4) * (1 - ramp(t, 155.9, 156.5))
         if ka > 0:
             im, px = self.karte("by"); self.lege(o, im, ka); mp, lp = px(*MUC), px(*LECHF); o.dot(mp, 8, TEXT, ka, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 28, TEXT, ka, "l", 2.5)
-            KG.strich(o, bez(mp, lp, -0.25), ease(ramp(t, 152.5, 153.6)), AMBER, 4.0, ka); a = ka * ramp(t, 153.4, 153.8); o.dot(lp, 9, AMBER, a, outline=(255, 255, 255))
+            KG.weg(o, bez(mp, lp, -0.25), ease(ramp(t, 152.5, 153.6)), AMBER, ka); KG.ankunft(o, lp, t, 153.5, AMBER, ka); a = ka * ramp(t, 153.4, 153.8); o.dot(lp, 9, AMBER, a, outline=(255, 255, 255))
             o.plate((lp[0] - 330, lp[1] - 40, lp[0] - 24, lp[1] + 44), a); o.text((lp[0] - 312, lp[1] - 30), "LECHFELD", "Inter-Bold.otf", 30, AMBER, a, "l", 2.5, shadow=False); o.text((lp[0] - 312, lp[1] + 8), "TRAINING GROUND", "Inter-Medium.otf", 20, TEXT, a, "l", 1.5, shadow=False)
             KG.tafel(o, "10 DAYS", "9–18 OCTOBER 1914" if False else "OF TRAINING", ka * ramp(t, 153.9, 154.3))
         # ---- 156,2–165,3 Marsch
