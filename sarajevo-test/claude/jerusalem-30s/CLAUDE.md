@@ -11,3 +11,6 @@ Wortzeiten aus ../kaiphas-neu/quellen/wortzeiten-0-100s.json, mit transkript.srt
 - 24,5–30 über die Schulter in den Blick nach oben. Keine vorzeitige Beschriftung der Römer.
 
 Probe in Arbeit. Kein Umbau der Hauptfassung.
+## Prüflauf abgeschlossen
+Aufruf im Ordner: python schnitt.py alle (Python mit numpy, scipy, moderngl, mapbox-earcut, Pillow, opencv-python-headless, EGL, ffmpeg und Inter Bold). Lokaler CPU-Render, keine Mietmaschine. MP4 separat ausgeliefert. 1920 × 1080, 30 fps, 900 Bilder. AAC gegen die ersten 1 323 000 Samples der Aufnahme gemessen, Versatz 0. Bildfolge und Differenzen geprüft, keine Wiedergabe in Echtzeit. Größte Helligkeitsänderung beim Übergang zur Karte.
+Korrekturen: freie Sicht auf Kaiphas von der Terrasse, detaillierte Figuren an der Dachkante, Schatten aufgehellt. Schwächen: In der Totalen erscheint die Menge klein, die letzte Fahrt von der Lupe bis zur Schulter ist relativ schnell. Wege und Gesten bleiben Annahmen.
