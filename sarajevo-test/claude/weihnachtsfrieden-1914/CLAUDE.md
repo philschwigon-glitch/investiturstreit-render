@@ -36,4 +36,4 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 ## Stand 12.12. (fünfte Fassung: Atmosphäre/Bewegung in w02)
 - `heimat.py`: `boden()` mit ortsfestem Rauschen, `wolken()` (Kuppel, mit der Kamera geführt, `lit=0`, ohne Tiefe), `kamm()` (Horizont-Kulisse, `lit=0` = ohne Nebel),
   Winkende und Fahnen als vorgebaute Phasen (Bildnummer = Phase), Laternen als `R.lights` beim Nachtmarsch. Gegenlicht vermeiden (Königsszene von der Seite).
-- Tafeln ausgedünnt (nur benennen); Zeiten nach `quellen/wortzeiten-70-185s.json`. Übergang w01→w02: Pfeile blenden bis 76,0 s aus. `ZIEL` zuletzt `vast-weihnacht-8`.
+- Tafeln ausgedünnt (nur benennen); Zeiten nach `quellen/wortzeiten-70-185s.json`. Übergang w01→w02: Pfeile blenden bis 76,0 s aus. `ZIEL` zuletzt `vast-weihnacht-10`. Vast: Karte mit 24 GB nehmen (auf 8 GB lief w02 mit 8 Teilen ins Zeitlimit); haengt der Lauf vor „Push Start ok“, erreicht die Maschine GitHub nicht -> loeschen, andere nehmen.
