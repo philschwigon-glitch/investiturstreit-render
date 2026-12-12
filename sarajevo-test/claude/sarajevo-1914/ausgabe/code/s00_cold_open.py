@@ -23,6 +23,7 @@ DEATHS = [("AUSTRIA-HUNGARY", 18.6, 48.0, 1.8, 2.1, 1, True), ("GERMANY", 10.4, 
 
 
 class ColdOpen(Scene):
+    CREDIT_OSM = True
     name = "s00-cold-open"
     out = "ausgabe/cold-open.mp4"
     GEO = True
@@ -229,7 +230,7 @@ class ColdOpen(Scene):
         if f.col is not None:
             f.col["texts"].append(("Foto", (bx - 12, by - 12, bx + bw + 12, by + bh + 56)))
         f.text("Foto#a", (bx, by + bh + 12), "APPEL QUAY · 28 JUNE 1914", font("Inter-SemiBold.otf", 19), TEXT, a, 3, "l", shadow=False, check=False)
-        f.text("Foto#b", (bx + bw, by + bh + 14), "AI illustration · not a photograph", font("Inter-Medium.otf", 16), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
+        nix("Foto#b", (bx + bw, by + bh + 14), "AI illustration · not a photograph", font("Inter-Medium.otf", 16), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
 
     def draw_top(self, f):
         t = f.t
@@ -255,7 +256,7 @@ class ColdOpen(Scene):
             ma = 1 - smooth(self.T_M_OFF, self.T_M_OFF + 0.2, t)
             x, y = f.quay(2400, 34.0 / MY)
             label(f, "Mass", x - 30, y - 62, "LESS THAN 500 M", "Inter-Bold.otf", 26, TEXT, ma * smooth(self.T_M_LABEL, self.T_M_LABEL + 0.3, t), 4)
-            label(f, "Mass 2", x - 30, y - 30, "A FIVE-MINUTE WALK", "Inter-SemiBold.otf", 20, TEXT_DIM, ma * smooth(self.T_M_LABEL2, self.T_M_LABEL2 + 0.3, t), 3)
+            nix(f, "Mass 2", x - 30, y - 30, "A FIVE-MINUTE WALK", "Inter-SemiBold.otf", 20, TEXT_DIM, ma * smooth(self.T_M_LABEL2, self.T_M_LABEL2 + 0.3, t), 3)
         a = window(t, *self.T_M_CAR, 0.3)
         if a > 0.01:
             w = f.world
@@ -263,9 +264,9 @@ class ColdOpen(Scene):
             head = s0 + (s1 - s0) * smoother((t - self.T_GO) / (self.T_STOP - self.T_GO))
             ax, ay = w.along(head - ARCHDUKE * CAR_GAP_M)
             u = (t - self.T_M_CAR[0]) / (self.T_M_CAR[1] - self.T_M_CAR[0])
-            inset(f, "Modell Wagen", (W - 96 - 800, 204, 800, 560), a, (ax + 1.5, ay, 15.5 + 5.0 * u, 62.0 - 52.0 * smoother(u), 13.0 + 3.0 * u), "THE ARCHDUKE'S CAR",
+            inset(f, "Modell Wagen", (W - 96 - 800, 204, 800, 560), a, (ax + 1.5, ay, 15.5 + 5.0 * u, 62.0 - 52.0 * smoother(u), 13.0 + 3.0 * u), "",
                   cut=sweep(w.along(s0 - ARCHDUKE * CAR_GAP_M) + (15.5, 62.0, 13.0), w.along(s1 - ARCHDUKE * CAR_GAP_M) + (20.5, 10.0, 16.0)),
-                  note="Model · car and figures simplified", cars=head, portrait=(FOTO, "AI illustration", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (60, 0, 980, 688)))
+                  note="Model · car and figures simplified", cars=head, portrait=(FOTO, "", window(t, *self.T_PHOTO, 0.3), 1.34, 0.4, (60, 0, 980, 688)))
         # 3D-Einblendungen (Modell): Flug beim Zaehlen, dann die Maenner in der Menge
         a = window(t, *self.T_FLY, 0.3)
         if a > 0.01:
@@ -273,13 +274,13 @@ class ColdOpen(Scene):
             cur = max([i + 1 for i, tm in enumerate(self.T_MAN) if t >= tm - 0.5] or [0])
             k = smoother((t - (self.T_MAN[cur - 1] - 0.5)) / 0.55) if cur else 1.0
             px, py = (pts[max(cur - 1, 0)][j] + (pts[cur][j] - pts[max(cur - 1, 0)][j]) * k for j in (0, 1))
-            inset(f, "Modell Flug", (96, 150, 780, 470), a, (px, py, 40.0 + 14.0 * math.sin(math.pi * k) * (cur > 4), 20.0, 20.0), "ON THE QUAY",
+            inset(f, "Modell Flug", (96, 150, 780, 470), a, (px, py, 40.0 + 14.0 * math.sin(math.pi * k) * (cur > 4), 20.0, 20.0), "",
                   cut=[p + (40.0, 20.0, 20.0) for p in pts],
                   men=[(i, smooth(tm, tm + 0.3, t)) for i, tm in enumerate(self.T_MAN) if t >= tm - 0.1])
         a = smooth(self.T_STREET[0], self.T_STREET[0] + 0.3, t) if t < self.T_NEAR[1] else 0.0     # bleibt bis zum Schnitt zurueck
         if a > 0.01:
             u = min(1.0, (t - self.T_STREET[0]) / (self.T_STREET[1] - 0.6 - self.T_STREET[0]))
-            inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0), u), "IN THE CROWD",
+            inset(f, "Modell Menge", (1030, 206, 810, 520), a, lerp5((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0), u), "",
                   cut=sweep((2114, 407, 105.0, 8.0, 46.0), (2108, 409, 24.0, 34.0, 13.0)),
                   men=[(i, 1.0) for i in range(4)])
         # zweite Europa-Ansicht: vier Reiche, dann Tote je Land (Schaetzungen, Grenzen von 1914)
@@ -305,12 +306,12 @@ class ColdOpen(Scene):
                     bx, by = cx - bw - 18, cy + (55 if emp else 45)
                     d.rectangle([bx, by - hi_m * k * 14, bx + 8, by], fill=(AMBER if emp else GREY) + (int(255 * wa),))
             ta = wa * smooth(self.T_DEAD, self.T_DEAD + 0.4, t)
-            label(f, "Tote Titel", W / 2 - 60, 100, "DEATHS 1914–1918 · SOLDIERS AND CIVILIANS", "Inter-Bold.otf", 24, TEXT_WARM, ta, 4, check=chk)
-            label(f, "Tote Titel 2", W / 2 - 60, 134, "Borders of 1914 · estimates for all countries together range from 15 to 22 million", "Inter-Medium.otf", 22, TEXT, ta, 0.5, check=chk)
+            label(f, "Tote Titel", W / 2 - 60, 100, "DEATHS 1914–1918", "Inter-Bold.otf", 24, TEXT_WARM, ta, 4, check=chk)
+            nix(f, "Tote Titel 2", W / 2 - 60, 134, "Borders of 1914 · estimates for all countries together range from 15 to 22 million", "Inter-Medium.otf", 22, TEXT, ta, 0.5, check=chk)
         for j, (tx, tt) in enumerate(zip(("ONE STREET.", "ONE HOUR."), self.T_TITLE)):
             a = smooth(tt, tt + 0.35, t)
             if a > 0.01:
-                f.text("Titel %d" % j, (96, 210 + j * 84), tx, font("InterDisplay-Bold.otf", 66), TEXT_WARM, a, 4, "l")
+                nix("Titel %d" % j, (96, 210 + j * 84), tx, font("InterDisplay-Bold.otf", 66), TEXT_WARM, a, 4, "l")
 
 
 if __name__ == "__main__":

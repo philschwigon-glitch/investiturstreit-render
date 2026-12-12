@@ -228,17 +228,17 @@ class SafeRoute(Scene):
         # Zitat ueber Bild 2
         qa = window(t, C[3] - 0.1, C[4] - 0.2, 0.3)
         said = smooth(WT[3][7] - 0.1, WT[3][7] + 0.2, t)
-        strip([("“I come here as your guest,", fq, TEXT), ("and you greet me with bombs?”", fq, tuple(int(120 + (v - 120) * said) for v in TEXT_WARM)),
+        nix([("“I come here as your guest,", fq, TEXT), ("and you greet me with bombs?”", fq, tuple(int(120 + (v - 120) * said) for v in TEXT_WARM)),
                ("roughly, as reported", fn_, TEXT_DIM)], qa)
-        strip([("“Like nothing's happened.”", fq, TEXT)], window(t, C[1] + 1.6, C[2] - 0.2, 0.3))
-        strip([("FRANZ FERDINAND CUTS HIM OFF", fq, RED)], window(t, C[2] + 0.4, C[3] - 0.2, 0.3))
-        strip([("Sophie leans in, says something quietly", fq, SOPHIE)], window(t, C[4] + 0.5, calm - 0.1, 0.3))
-        strip([("…and he calms down", fq, SOPHIE)], window(t, calm + 0.2, C[5] - 0.2, 0.3))
-        strip([("HOW DO WE GET HIM OUT OF HERE?", fbig, TEXT_WARM)], window(t, C[5] + 1.2, C[6] - 0.5, 0.3))
+        nix([("“Like nothing's happened.”", fq, TEXT)], window(t, C[1] + 1.6, C[2] - 0.2, 0.3))
+        nix([("FRANZ FERDINAND CUTS HIM OFF", fq, RED)], window(t, C[2] + 0.4, C[3] - 0.2, 0.3))
+        nix([("Sophie leans in, says something quietly", fq, SOPHIE)], window(t, C[4] + 0.5, calm - 0.1, 0.3))
+        nix([("…and he calms down", fq, SOPHIE)], window(t, calm + 0.2, C[5] - 0.2, 0.3))
+        nix([("HOW DO WE GET HIM OUT OF HERE?", fbig, TEXT_WARM)], window(t, C[5] + 1.2, C[6] - 0.5, 0.3))
         if f.col is not None:
             f.col["texts"].append(("Innenansicht", (x0 - 10, y0 - 10, x0 + bw + 10, y0 + bh + 46)))
         f.text("Innenansicht#a", (x0, y0 + bh + 11), "INSIDE THE TOWN HALL", font("Inter-SemiBold.otf", 19), TEXT, a, 3, "l", shadow=False, check=False)
-        f.text("Innenansicht#b", (x0 + bw, y0 + bh + 13), "Illustration · AI-drawn, not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
+        nix("Innenansicht#b", (x0 + bw, y0 + bh + 13), "Illustration · AI-drawn, not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a * 0.9, 0.5, "r", shadow=False, check=False)
 
     def draw_top(self, f):
         t, C, w, z = f.t, self.C, f.world, f.z
@@ -250,7 +250,7 @@ class SafeRoute(Scene):
         a = window(t, *self.T_M_HALL, 0.35) if t > 0.4 else 1.0
         if a > 0.01:
             A5, B5 = (2842, 606, 96.0, 44.0, 20.0), (2838, 610, 120.0, 8.0, 30.0)
-            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, t / self.T_M_HALL[1]), "THE TOWN HALL", mark=True, cut=sweep(A5, B5),
+            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, t / self.T_M_HALL[1]), "TOWN HALL", mark=True, cut=sweep(A5, B5),
                   cars=[w.s_of_x(QUAY_EAST - 8) + (ARCHDUKE - i) * CAR_GAP_M for i in range(3)])
         self.inside(f)
         # Routen
@@ -264,11 +264,11 @@ class SafeRoute(Scene):
             x, y = f.scr(2290, 531)
             label(f, "Altstadt", x, y - 36, "INTO THE OLD TOWN", "Inter-SemiBold.otf", 20, TEXT, a * smooth(self.T_TURN[0] + 0.4, self.T_TURN[0] + 0.8, t) * (1 - 0.5 * dash), 3, check=chk)
             if t < self.T_DASH:
-                card(f, "Tafel Alt", 330, 250, [("THE PLANNED ROUTE", fs, TEXT_WARM, 3), ("narrow streets · crowds · slow" if t >= C[8] else " " * 30, fm, TEXT, 0.5)], a * (1 - smooth(self.T_DASH - 0.3, self.T_DASH, t)))
+                nix(f, "Tafel Alt", 330, 250, [("THE PLANNED ROUTE", fs, TEXT_WARM, 3), ("narrow streets · crowds · slow" if t >= C[8] else " " * 30, fm, TEXT, 0.5)], a * (1 - smooth(self.T_DASH - 0.3, self.T_DASH, t)))
             else:
                 l2 = "skip the turn" if t < self.T_NEW[0] else "straight down the quay, fast" if t < C[11] else "no stopping · all the way to the hospital"
                 l3 = "the Archduke wants to see the wounded" if C[12] <= t < C[13] else "wide road · high speed" if t >= C[14] else " " * 30
-                card(f, "Tafel Neu", 330, 250, [("NEW PLAN" if t < C[13] else "A GOOD PLAN", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5), (l3, fm, TEXT, 0.5)], (1 - off) * smooth(self.T_DASH, self.T_DASH + 0.3, t))
+                nix(f, "Tafel Neu", 330, 250, [("NEW PLAN" if t < C[13] else "A GOOD PLAN", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5), (l3, fm, TEXT, 0.5)], (1 - off) * smooth(self.T_DASH, self.T_DASH + 0.3, t))
             x, y = f.quay(1800, -8.5 / MY)
             label(f, "Spital", x, y - 34, "TO THE HOSPITAL", "Inter-Bold.otf", 22, NEWR, (1 - off) * smooth(self.T_HOSP, self.T_HOSP + 0.3, t), 4, check=chk)
         SBOX = (1150, 545, 660, 320)
@@ -279,16 +279,16 @@ class SafeRoute(Scene):
             u = (t - C[10]) / (C[15] - C[10])
             ph = ((t - C[10]) / 2.6) % 1.0
             s0, s1 = w.s_of_x(2640), w.s_of_x(2330)
-            inset(f, "Modell Quai", SBOX, a, lerp5(A5, B5, u), "THE QUAY: WIDE AND FAST", note="Model · heights assumed",
+            inset(f, "Modell Quai", SBOX, a, lerp5(A5, B5, u), "",
                   cut=sweep(A5, B5), cars=[s0 + (s1 - s0) * ph + (i - ARCHDUKE) * CAR_GAP_M * -1 for i in range(3)])
         a = window(t, self.T_THREE, self.T_ROUTE_OFF, 0.3)
         if a > 0.01:
             x, y = f.quay(2540, -52.0 / MY)
-            label(f, "Drei", x, y, "THREE OF THEM JUST WATCHED IT HAPPEN", "Inter-SemiBold.otf", 19, TEXT, a, 3, check=False)
+            nix(f, "Drei", x, y, "THREE OF THEM JUST WATCHED IT HAPPEN", "Inter-SemiBold.otf", 19, TEXT, a, 3, check=False)
         # die sechs
         a = window(t, self.T_ARREST, C[19] - 0.2, 0.3)
         l2 = "the others drift off into the crowd" if t >= C[18] else " " * 34
-        card(f, "Tafel Sechs", 330, 250, [("NO. 3 · ARRESTED", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Sechs", 330, 250, [("NO. 3 · ARRESTED", fs, TEXT_WARM, 3)], a)
         # Nr. 5
         if self.near(t):
             sa = window(t, self.T_START, C[23], 0.3)
@@ -307,19 +307,19 @@ class SafeRoute(Scene):
                 gc = [(gx, w.quay_y(gx) - 1.2 / MY, math.atan2((w.quay_y(gx - 2) - w.quay_y(gx)) * MY, -2 * MX), True)]
             if gc:
                 title = "THE CAR GOES STRAIGHT PAST"
-            inset(f, "Modell Ecke", (96, 206, 810, 520), a, lerp5(A5, B5, k), title, note="Model · heights and figures assumed", cut=sweep(A5, B5),
+            inset(f, "Modell Ecke", (96, 206, 810, 520), a, lerp5(A5, B5, k), "", cut=sweep(A5, B5),
                   men=[(4, 1.0, 0.0, (ux, uy))], cars=gc)
         a = window(t, self.T_FIVE + 1.2, C[26] - 0.5, 0.3)
         l2 = ("started on the riverside" if t < C[21] else "crosses the road. That's all." if t < C[22] else "stops outside Schiller's delicatessen" if t < C[23]
               else "the new route goes straight past him" if t < C[25] else "flat out · no chance · same as before")
-        card(f, "Tafel Nr. 5", 1500, 250, [("NO. 5 · GAVRILO PRINCIP", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        card(f, "Tafel Nr. 5", 1500, 250, [("NO. 5 · GAVRILO PRINCIP", fs, TEXT_WARM, 3)], a)
         if not self.near(t) and t > C[23]:
             a = smooth(C[23] + 0.8, C[23] + 1.2, t) * (1 - smooth(C[26] - 0.6, C[26], t))
             x, y = f.quay(2500, -8.5 / MY)
-            label(f, "Route neu", x, y - 34, "NEW ROUTE: STRAIGHT ON", "Inter-Bold.otf", 21, NEWR, a, 4, check=False)
+            label(f, "Route neu", x, y - 34, "NEW ROUTE", "Inter-Bold.otf", 21, NEWR, a, 4, check=False)
         # Abfahrt
         a = smooth(C[26] + 1.0, C[26] + 1.4, t)
-        card(f, "Tafel Abfahrt", 330, 250, [("ABOUT 10:45", fb, TEXT_WARM, 2), ("back in the car", fm, TEXT, 0.5), ("“the worst is behind them”" if t >= self.WORDT[27][7] else " " * 28, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Abfahrt", 330, 250, [("ABOUT 10:45", fb, TEXT_WARM, 2), ("back in the car", fm, TEXT, 0.5), ("“the worst is behind them”" if t >= self.WORDT[27][7] else " " * 28, fm, TEXT, 0.5)], a)
         x, y = f.scr(*TOWN_HALL)
         ha = (1 - window(t, C[6] + 1.0, C[26] + 0.9, 0.5)) * (1 - window(t, *self.T_M_HALL, 0.3) if t > 0.4 else 0.0)
         if ha > 0.01:

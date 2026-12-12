@@ -365,9 +365,9 @@ class Programme(Scene):
         if t < self.T_TL:
             if t >= self.T_LIVE:
                 l1, l2 = ("MANY SERBS LIVE IN BOSNIA", "Serbia would love to have it") if t >= self.T_WANT else ("MANY SERBS LIVE IN BOSNIA", " " * 30)
-                card(f, "Tafel Drei", 330, 250, [(l1, fs, (170, 226, 190), 3), (l2, fm, TEXT, 0.5), ("dots: illustration, not a count", font("Inter-Medium.otf", 15), TEXT_DIM, 0.5)], fa * window(t, self.T_LIVE, self.T_TL, 0.3))
+                nix(f, "Tafel Drei", 330, 250, [(l1, fs, (170, 226, 190), 3), (l2, fm, TEXT, 0.5)], fa * window(t, self.T_LIVE, self.T_TL, 0.3))
             else:
-                card(f, "Tafel Drei", 330, 250, [("THREE COUNTRIES", fb, TEXT_WARM, 2), ("an empire, a kingdom, and Bosnia in between", fm, TEXT, 0.5)], fa * window(t, self.T_BOSNIA[1] - 0.3, self.T_LIVE, 0.3))
+                nix(f, "Tafel Drei", 330, 250, [("THREE COUNTRIES", fb, TEXT_WARM, 2), ("an empire, a kingdom, and Bosnia in between", fm, TEXT, 0.5)], fa * window(t, self.T_BOSNIA[1] - 0.3, self.T_LIVE, 0.3))
         ea = fa * window(t, *self.T_ENEMY, 0.3)
         if ea > 0.01:                                       # "can't stand each other": zwei Pfeile gegeneinander an der Grenze
             ph = 0.5 + 0.5 * math.sin((t - self.T_ENEMY[0]) * 9.0)
@@ -376,7 +376,7 @@ class Programme(Scene):
                 f.line([lonlat(*a0), lonlat(*a1)], colr, 5.0 + 1.5 * ph, ea, arrow=True)
             f.flush_lines()
             x, y = f.scr(*lonlat(22.6, 46.4))
-            label(f, "Feinde", x, y, "NEIGHBOURS · ENEMIES", "Inter-Bold.otf", 22, RED, ea, 3, check=False)
+            nix(f, "Feinde", x, y, "NEIGHBOURS · ENEMIES", "Inter-Bold.otf", 22, RED, ea, 3, check=False)
 
     def timeline(self, f, a, t):
         """Zeitleiste 1878 (besetzt) - 1908 (annektiert) - 1914, Klammer "not even 6 years"."""
@@ -507,7 +507,7 @@ class Programme(Scene):
         for j, tx in enumerate(("ONE STREET.", "ONE HOUR.")):
             a = 1 - smooth(self.T_TITLE_OFF, self.T_TITLE_OFF + 0.6, t)
             if a > 0.01:
-                f.text("Titel %d" % j, (96, 210 + j * 84), tx, font("InterDisplay-Bold.otf", 66), TEXT_WARM, a, 4, "l")
+                nix("Titel %d" % j, (96, 210 + j * 84), tx, font("InterDisplay-Bold.otf", 66), TEXT_WARM, a, 4, "l")
         counter(f, [(AMBER, 1.0)] * 6, 1.0)
         fa = self.far(t)
         city = fa < 0.01
@@ -516,7 +516,7 @@ class Programme(Scene):
             label(f, "Appel Quay", x, y - 46, "APPEL QUAY", "Inter-Bold.otf", 26, TEXT_WARM, window(t, *self.T_QUAY, 0.4), 7)
             x, y = f.quay(2290)
             label(f, "Miljacka", x, y + 52, "Miljacka", "Inter-MediumItalic.otf", 24, (140, 184, 226), window(t, *self.T_RIVER, 0.4), 3)
-            label(f, "Fluss", x, y + 82, "shallow · in summer barely a stream", "Inter-Medium.otf", 18, (120, 160, 200), window(t, self.T_SHALLOW, self.T_RIVER[1], 0.4), 0.5)
+            nix(f, "Fluss", x, y + 82, "shallow · in summer barely a stream", "Inter-Medium.otf", 18, (120, 160, 200), window(t, self.T_SHALLOW, self.T_RIVER[1], 0.4), 0.5)
             x, y = f.scr(2300, 640)
             label(f, "Stadt", x, y, "C I T Y", "Inter-Bold.otf", 26, TEXT_DIM, window(t, *self.T_CITY, 0.4), 6)
             x, y = f.scr(*TOWN_HALL)
@@ -551,7 +551,7 @@ class Programme(Scene):
             u = smooth(self.C[4] - 0.7, self.C[4] + 1.1, t)
             dr = (t - self.T_M_RIVER[0]) * 1.5                 # langsame Fahrt
             inset(f, "Modell Fluss", self.BOX, a, lerp5((2225 + dr, qy(2225) - 16, 74.0, 62.0, 17.0), (2250, qy(2250) + 16, 120.0, -12.0, 26.0), u),
-                  "THE CITY SIDE" if t >= self.C[4] else "THE MILJACKA",
+                  "",
                   cut=sweep((2225, qy(2225) - 16, 74.0, 62.0, 17.0), (2250, qy(2250) + 16, 120.0, -12.0, 26.0)) + sweep((2235, qy(2225) - 16, 74.0, 62.0, 17.0), (2250, qy(2250) + 16, 120.0, -12.0, 26.0)))
         a = smooth(self.T_M_HALL[0], self.T_M_HALL[0] + 0.35, t) if t < self.T_CAR else 0.0        # bleibt bis zum Schnitt
         if a > 0.01:
@@ -571,29 +571,29 @@ class Programme(Scene):
                 w = f.world
                 ax, ay = w.along(w.s_of_x(MEN[0][0]) - CAR_STOP_M - ARCHDUKE * CAR_GAP_M)
                 u = (t - t0) / (t1 - t0)
-                title = "HERE: SIDE BY SIDE" if name != "Modell Paar" else "FRANZ FERDINAND AND SOPHIE" if t >= self.C[9] + 0.2 else "ARCHDUKE FRANZ FERDINAND"
+                title = ""
                 inset(f, name, self.LBOX, a, (ax + 1.0, ay, 12.5 - 1.5 * u, 30.0 - 44.0 * smoother(u), 13.0), title,
                       cut=sweep((ax + 1.0, ay, 12.5, 30.0, 13.0), (ax + 1.0, ay, 11.0, -14.0, 13.0)),
-                      note="Model · drawing: AI illustration, not a photograph", cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
+                      cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M,
                       portrait=("bilder/paar-im-wagen.png", "Sophie · Franz Ferdinand", smooth(self.C[9] + 0.2, self.C[9] + 0.7, t) if name == "Modell Paar" else 1.0, 1.33, 0.5))
                 if name == "Modell Paar 2":
-                    self.today(f, a * smooth(t0 + 0.5, t0 + 0.9, t))
+                    nix(f, a * smooth(t0 + 0.5, t0 + 0.9, t))
         # Tafeln in der Stadt
         Cc, WTt = self.C, self.WORDT
         CX, TOP = 1500, 760
         if self.T_FF[0] < t < self.T_FF[1] + 0.4:
             fm2 = font("Inter-Medium.otf", 28)              # groesser: am Handy lesbar
             if t < Cc[11]:
-                card(f, "Tafel S", CX, TOP, [("SIDE BY SIDE", fb, TEXT_WARM, 2), ("and that's unusual", fm2, TEXT, 0.5)], window(t, Cc[10], Cc[11], 0.3))
+                nix(f, "Tafel S", CX, TOP, [("SIDE BY SIDE", fb, TEXT_WARM, 2), ("and that's unusual", fm2, TEXT, 0.5)], window(t, Cc[10], Cc[11], 0.3))
             elif t < Cc[13]:
                 l2 = "not good enough for a future emperor" if t >= Cc[12] + 0.6 else " " * 44
-                card(f, "Tafel S", CX, TOP, [("SOPHIE", fb, self.SOPHIE, 2), ("a countess, but not royal", fm2, TEXT, 0.5), (l2, fm2, TEXT_WARM, 0.5)], window(t, Cc[11], Cc[13], 0.3))
+                nix(f, "Tafel S", CX, TOP, [("SOPHIE", fb, self.SOPHIE, 2), ("a countess, but not royal", fm2, TEXT, 0.5), (l2, fm2, TEXT_WARM, 0.5)], window(t, Cc[11], Cc[13], 0.3))
             elif t < Cc[14]:
-                card(f, "Tafel S", CX, TOP, [("HE MARRIED HER", fb, TEXT_WARM, 2), ("ANYWAY", fb, TEXT_WARM, 2)], window(t, Cc[13], Cc[14], 0.3))
+                nix(f, "Tafel S", CX, TOP, [("HE MARRIED HER", fb, TEXT_WARM, 2), ("ANYWAY", fb, TEXT_WARM, 2)], window(t, Cc[13], Cc[14], 0.3))
             else:
                 l2 = "×  their children can never inherit" if t >= Cc[15] + 0.2 else " " * 44
                 pa = window(t, Cc[14], self.T_FF[1], 0.3)
-                card(f, "Tafel S", CX, TOP, [("THE PRICE", font("Inter-Bold.otf", 30), RED, 3), ("×  she will never be empress", fm2, TEXT, 0.5), (l2, fm2, TEXT, 0.5)], pa)
+                nix(f, "Tafel S", CX, TOP, [("THE PRICE", font("Inter-Bold.otf", 30), RED, 3), ("×  she will never be empress", fm2, TEXT, 0.5), (l2, fm2, TEXT, 0.5)], pa)
                 if pa > 0.01:                               # Sinnbild: eine Krone, die durchgestrichen wird
                     k1 = ease_out_back(min(1.0, max(0.0, (t - Cc[14] - 0.15) / 0.45)))
                     k2 = smooth(Cc[14] + 0.9, Cc[14] + 1.35, t)
@@ -610,38 +610,38 @@ class Programme(Scene):
                     f.patch(CX, TOP - 62, 76, crown)
         if self.T_PAIR[0] < t < self.T_PAIR[1] + 0.4:
             if t < Cc[18]:
-                card(f, "Tafel S", CX, TOP, [("AN ARMY VISIT", fb, TEXT_WARM, 2), ("the court's rules don't apply", fm, TEXT, 0.5)], window(t, Cc[17] + 0.8, Cc[18], 0.3))
+                nix(f, "Tafel S", CX, TOP, [("AN ARMY VISIT", fb, TEXT_WARM, 2), ("the court's rules don't apply", fm, TEXT, 0.5)], window(t, Cc[17] + 0.8, Cc[18], 0.3))
             elif t < self.T_WHY[0]:
-                card(f, "Tafel S", CX, TOP, [("TODAY, FOR ONCE", fs, TEXT_WARM, 3), ("she rides right beside him,", fm, TEXT, 0.5), ("in an open car", fm, TEXT, 0.5)], window(t, Cc[18], self.T_WHY[0], 0.3))
+                nix(f, "Tafel S", CX, TOP, [("TODAY, FOR ONCE", fs, TEXT_WARM, 3), ("she rides right beside him,", fm, TEXT, 0.5), ("in an open car", fm, TEXT, 0.5)], window(t, Cc[18], self.T_WHY[0], 0.3))
             else:
-                card(f, "Tafel S", CX, TOP, [("WHY WOULD ANYONE", fb, RED, 2), ("WANT TO KILL HIM?", fb, RED, 2)], window(t, *self.T_WHY, 0.3))
+                nix(f, "Tafel S", CX, TOP, [("WHY WOULD ANYONE", fb, RED, 2), ("WANT TO KILL HIM?", fb, RED, 2)], window(t, *self.T_WHY, 0.3))
         a = window(t, *self.T_DAY, 0.4)
         if t < self.C[29]:
-            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("St Vitus Day: anniversary of the", fm, TEXT, 0.5), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
+            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
         else:
-            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("about the worst day", fm, RED, 0.5), ("for an Austrian prince's parade", fm, RED, 0.5)], a)
+            card(f, "Tafel Tag", 330, 250, [("28 JUNE · VIDOVDAN", fb, TEXT_WARM, 2), ("Battle of Kosovo, 1389", fm, TEXT, 0.5)], a)
         a = window(t, *self.T_ROUTE, 0.4)
         l2 = "announced ahead of time" if t >= self.C[31] else " " * 30
-        card(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Route", 330, 250, [("THE ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         a = window(t, self.T_POLICE + 0.5, self.T_ARMY[0], 0.4)
         if city:
             x, y = f.quay(self.POLICE[4][0], self.POLICE[4][1] / MY)
             label(f, "Polizei", x, y + 34, "CITY POLICE", "Inter-SemiBold.otf", 20, (170, 200, 255), a, 3)
         a = window(t, *self.T_ARMY, 0.4)
-        card(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("out in the hills, not in the city", fm, TEXT, 0.5), ("manoeuvres ended the day before", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Armee", 330, 250, [("THE ARMY", fs, TEXT_WARM, 3), ("out in the hills, not in the city", fm, TEXT, 0.5), ("manoeuvres ended the day before", fm, TEXT, 0.5)], a)
         aa = smooth(math.log(9000), math.log(30000), math.log(f.cw)) * window(t, self.T_ARMY[0] + 0.9, self.C[38] + 0.3, 0.3)
         if aa > 0.01:
             chk = f.cw > 0.9 * ARMY_W
             x, y = f.scr(*TARCIN)
             label(f, "Armee", x, y + 138, "THE ARMY", "Inter-Bold.otf", 26, RED, aa, 5, check=chk)
-            label(f, "Armee 2", x, y + 170, "on manoeuvres in the hills near Tarčin", "Inter-Medium.otf", 19, TEXT, aa, 0.5, check=chk)
+            nix(f, "Armee 2", x, y + 170, "on manoeuvres in the hills near Tarčin", "Inter-Medium.otf", 19, TEXT, aa, 0.5, check=chk)
             x, y = f.scr(2300, 457)
-            label(f, "Sarajevo 2", x, y - 34, "SARAJEVO · THE MOTORCADE", "Inter-Bold.otf", 24, TEXT_WARM, aa, 5, check=chk)
+            label(f, "Sarajevo 2", x, y - 34, "SARAJEVO", "Inter-Bold.otf", 24, TEXT_WARM, aa, 5, check=chk)
         if city:
             x2, y2 = f.quay(1760)
             label(f, "Keine Soldaten", x2, y2 - 60, "NO SOLDIERS HERE", "Inter-Bold.otf", 22, (190, 205, 235), window(t, self.T_CORDON + 0.2, self.DUR - 1.6, 0.3), 4)
         a = window(t, *self.T_NOSOLDIER, 0.4)
-        card(f, "Tafel Soldaten", 330, 250, [("ON THIS ROAD", fs, TEXT_WARM, 3), ("not one soldier", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Soldaten", 330, 250, [("ON THIS ROAD", fs, TEXT_WARM, 3), ("not one soldier", fm, TEXT, 0.5)], a)
 
 
 if __name__ == "__main__":

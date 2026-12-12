@@ -127,7 +127,7 @@ class ThirtySevenDays(Scene):
                     (C[2] + 2.4, bx, by, BK_W), (C[18] + 0.4, bx, by, BK_W * 0.93), (C[19] + 1.4, ex, ey, EU_W * 1.04), (self.T_PRISON - 0.2, ex, ey, EU_W * 0.95),
                     (self.T_PRISON + 1.5, TH[0] + 1.0e5, TH[1] - 1.6e5, 3.0e6), (C[36] - 0.4, TH[0] + 1.0e5, TH[1] - 1.6e5, 2.94e6),
                     (C[36] + 1.2, ex, ey, EU_W * 1.03), (self.T_CITY[0], ex, ey, EU_W * 0.95), (self.T_CITY[1], 2440, 502, 700),
-                    (C[46] + 1.2, 2405, 495, 380), (self.DUR, 2400, 494, 350)]
+                    (C[46] + 1.2, 2405, 495, 380), (self.DUR, 2389, 489, 215)]
 
     def camera(self, t):
         return cam_path(self.CAM, t)
@@ -327,8 +327,8 @@ class ThirtySevenDays(Scene):
             f.text("Stimmen#b", (bx + 420, by + 26), "AGAINST", f18, TEXT, a * against, 2, "m", shadow=False, check=False)
         if named:
             f.text("Stimmen#c", (bx + 420, by + 124), "Franz Ferdinand", font("Inter-SemiBold.otf", 19), TEXT_WARM, a, 0.5, "m", shadow=False, check=False)
-        f.text("Stimmen#e", (bx + bw / 2, by + 158), sub, font("Inter-SemiBold.otf", 22), TEXT, a, 0.5, "m", shadow=False, check=False)
-        f.text("Stimmen#d", (bx + bw / 2, by + 196), "Simplified · not a count of real people", font("Inter-Medium.otf", 16), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
+        nix("Stimmen#e", (bx + bw / 2, by + 158), sub, font("Inter-SemiBold.otf", 22), TEXT, a, 0.5, "m", shadow=False, check=False)
+        nix("Stimmen#d", (bx + bw / 2, by + 196), "Simplified · not a count of real people", font("Inter-Medium.otf", 16), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
 
     def geo_label(self, f, name, lo, la, text, size, colr, a, sp=4, bold=True, anchor="m"):
         x, y = f.scr(*lonlat(lo, la))
@@ -377,7 +377,7 @@ class ThirtySevenDays(Scene):
                     l2 = "it doesn't matter" if nm > 0.5 else "the investigator's answer"
                     lines, a = [("NO PROOF", fb, mix((130, 226, 170), (120, 128, 146), nm), 2), (l2, fm, mix(TEXT, RED, nm), 0.5)], window(t, self.T_NOPROOF, self.DAYS[0][0] - 0.3, 0.25)
                 if lines:
-                    card(f, "Tafel Nah", CX, TOP, lines, reg * a)
+                    nix(f, "Tafel Nah", CX, TOP, lines, reg * a)
                 self.voices(f, reg * window(t, *self.T_MEN, 0.3), t, C[6], 0.0, False, 0.0, "wanted to crush Serbia for years" if t < C[7] else "now they've got their reason")
             if reg > 0.01:
                 x, y = f.scr(*lonlat(18.2, 44.9))
@@ -392,20 +392,20 @@ class ThirtySevenDays(Scene):
                 a = reg * window(t, self.T_ULT[0] + 0.6, C[18], 0.3)
                 hrs = int(round(48 * (1 - smooth(self.T_ULT[0] + 1.2, self.T_NOTENOUGH, t))))
                 if t < C[13]:
-                    txt, colr = "A LIST OF DEMANDS · %02d HOURS LEFT" % hrs, TEXT
+                    txt, colr = "%02d HOURS LEFT" % hrs, TEXT
                 elif t < C[14]:
-                    txt, colr = "WRITTEN TO BE REFUSED · %02d HOURS LEFT" % hrs, TEXT_WARM
+                    txt, colr = "%02d HOURS LEFT" % hrs, TEXT_WARM
                 elif t < self.T_NOTENOUGH:
-                    txt, colr = "SERBIA ACCEPTS ALMOST EVERYTHING", (130, 226, 170)
+                    txt, colr = " ", (130, 226, 170)
                 elif t < self.T_WAR:
-                    txt, colr = "NOT ENOUGH", RED
+                    txt, colr = " ", RED
                 else:
                     txt, colr = "WAR", RED
                 label(f, "Ultimatum", x + 40, y - 10, txt, "Inter-Bold.otf", 24, colr, a, 3, "l", check=False)
                 a = reg * window(t, *self.T_ALONE, 0.3)
-                card(f, "Tafel Allein", 960, 190, [("THAT COULD HAVE BEEN IT", fb, TEXT_WARM, 2), ("one big country against one small one" if t >= self.WORDT[18][6] - 0.2 else " " * 40, fm, TEXT, 0.5)], a)
+                nix(f, "Tafel Allein", 960, 190, [("THAT COULD HAVE BEEN IT", fb, TEXT_WARM, 2), ("one big country against one small one" if t >= self.WORDT[18][6] - 0.2 else " " * 40, fm, TEXT, 0.5)], a)
             a = wideeu * window(t, C[19] + 1.2, C[20], 0.3)
-            card(f, "Tafel Niemand", CX, TOP - 240, [("NOBODY HERE", fb, TEXT_WARM, 2), ("IS ON THEIR OWN", fb, TEXT_WARM, 2)], a)
+            nix(f, "Tafel Niemand", CX, TOP - 240, [("NOBODY HERE", fb, TEXT_WARM, 2), ("IS ON THEIR OWN", fb, TEXT_WARM, 2)], a)
             fr_ = [(self.ST["RUSSIA"][4], 30.0, 56.2, "SERBIA'S BIG FRIEND"), (self.ST["GERMANY"][4], 10.3, 52.6, "AUSTRIA-HUNGARY'S BIG FRIEND"),
                    (self.ST["FRENCH REPUBLIC"][4], 3.4, 45.6, "RUSSIA'S PARTNER"), (self.ST[UK_][4], -1.6, 54.3, "BELGIUM'S PROTECTOR")]
             for j, (t0, lo, la, txt) in enumerate(fr_):
@@ -438,7 +438,7 @@ class ThirtySevenDays(Scene):
             a = wideeu * window(t, self.T_37 + 0.1, C[30] - 0.4, 0.35)
             if a > 0.01:
                 card(f, "Tafel 37", 960, 330, [("37 DAYS", font("InterDisplay-Bold.otf", 110), TEXT_WARM, 3),
-                                              ("28 June – 4 August 1914" if t < WT[29][2] else "from one street corner to the whole map", fq, TEXT, 0.5)], a, pad=(36, 22))
+                                              ("28 June – 4 August 1914", fq, TEXT, 0.5)], a, pad=(36, 22))
             # Princip
             a = fa * window(t, C[30] + 0.1, C[36] - 0.3, 0.35)
             if a > 0.01:
@@ -450,20 +450,19 @@ class ThirtySevenDays(Scene):
                 fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
                 f.img.alpha_composite(fr, (100, 560))
                 if t < C[31]:
-                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("does not hang", fq, TEXT, 0.5), (" " * 40, fm, TEXT, 0.5)]
+                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3)]
                 elif t < C[33]:
-                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("27 days short of 20", fq, TEXT, 0.5), ("too young for the death penalty" if t >= C[32] else " " * 40, fm, TEXT, 0.5)]
+                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3)]
                 elif t < C[34]:
-                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("20 YEARS", fb, TEXT_WARM, 2), ("in a fortress prison", fm, TEXT, 0.5)]
+                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("20 YEARS", fb, TEXT_WARM, 2)]
                 else:
-                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("dies of tuberculosis · April 1918", fq, TEXT, 0.5),
-                             ("about six months before the war ends" if t >= C[35] else " " * 40, fm, TEXT, 0.5)]
+                    lines = [("GAVRILO PRINCIP", fs, AMBER, 3), ("† APRIL 1918", fq, TEXT, 0.5)]
                 card(f, "Tafel Princip", 580, 600, lines, a)
             pa = fa * smooth(self.T_PRISON + 0.3, self.T_PRISON + 0.7, t) * (1 - smooth(C[36] - 0.4, C[36], t))
             if pa > 0.01:
                 x, y = f.scr(*TH)
                 label(f, "Festung", x + 22, y - 12, "THERESIENSTADT", "Inter-Bold.otf", 22, AMBER, pa, 3, "l", check=False)
-                label(f, "Festung 2", x + 22, y + 14, "fortress prison, Bohemia", "Inter-Medium.otf", 18, TEXT, pa, 0.5, "l", check=False)
+                nix(f, "Festung 2", x + 22, y + 14, "fortress prison, Bohemia", "Inter-Medium.otf", 18, TEXT, pa, 0.5, "l", check=False)
             # Gegenfrage
             a = wideeu * window(t, C[36] + 0.3, C[38] - 0.2, 0.3)
             if a > 0.01:
@@ -471,7 +470,7 @@ class ThirtySevenDays(Scene):
                     lines = [("WOULD THE WAR HAVE", fb, TEXT_WARM, 2), ("HAPPENED ANYWAY?", fb, TEXT_WARM, 2)]
                 else:
                     lines = [("“A POWDER KEG”", fb, TEXT_WARM, 2), ("any spark would have done it" if t >= WT[37][9] - 0.2 else " " * 30, fm, TEXT, 0.5)]
-                card(f, "Tafel Frage", CX, TOP, lines, a)
+                nix(f, "Tafel Frage", CX, TOP, lines, a)
             a = wideeu * window(t, C[38] + 0.6, C[44] - 0.2, 0.35)
             if a > 0.01:                                        # die Maenner in Wien, und der eine, der Nein sagte
                 sub = ("wanted to crush Serbia for years" if t < C[39] else "one man kept telling them no" if t < C[40]
@@ -487,18 +486,19 @@ class ThirtySevenDays(Scene):
                 ImageDraw.Draw(fr).rectangle([0, 0, pw + 7, ph + 7], outline=(52, 66, 90, 255), width=2)
                 fr.putalpha(fr.getchannel("A").point(lambda v: int(v * a)))
                 f.img.alpha_composite(fr, (200, 440))
-                f.text("Paar Hinweis", (200 + 120, 440 + 312), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=True, check=False)
+                nix("Paar Hinweis", (200 + 120, 440 + 312), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=True, check=False)
         if city > 0.01:
             nx = 1 - smooth(self.T_NEXT, self.T_NEXT + 0.8, t)
             a = city * nx * smooth(C[46] + 0.2, C[46] + 0.5, t)
             if a > 0.01:
                 if t < WT[46][5] - 0.2:
-                    lines = [("NOT A WRONG TURN", fb, TEXT_WARM, 2), (" " * 30, fm, TEXT, 0.5)]
+                    lines = []
                 elif t < C[47]:
-                    lines = [("THE RIGHT TURN", fb, PLAN, 2), (" " * 30, fm, TEXT, 0.5)]
+                    lines = [("THE RIGHT TURN", fb, PLAN, 2)]
                 else:
-                    lines = [("THE RIGHT TURN", fb, PLAN, 2), ("the one nobody cancelled", fq, TEXT, 0.5)]
-                card(f, "Tafel Schluss", 350, 250, lines, a)
+                    lines = [("THE RIGHT TURN", fb, PLAN, 2)]
+                if lines:
+                    card(f, "Tafel Schluss", 350, 250, lines, a)
         # Ausblick: eine andere Karte
         nx = smooth(self.T_NEXT, self.T_NEXT + 0.8, t)
         if nx > 0.01:
