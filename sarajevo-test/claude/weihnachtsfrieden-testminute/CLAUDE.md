@@ -1,4 +1,5 @@
 # Christmas Truce • Regie für die Testminute
+Mit Fassung 2 gelten die Ergänzungen in PRUEFUNG.md. Die Luftaufnahme aus naab.py gehört vor die Nahansicht in markt.py.
 
 740 Textsegmente, 33:07 Originalton. Nur 0–60 s produzieren. Keine Musik, keine Untertitel. Eigene Modellwelt mit dem OpenGL-Renderer der Jerusalem-Produktion. Keine Arbeit an der Hauptfassung.
 
