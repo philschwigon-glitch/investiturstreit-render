@@ -1,0 +1,173 @@
+"""w02 · Aufbruch (1:16,2–3:01,6): der naechste Englaender ist Hunderte Kilometer weit weg – Einberufung mit 20, Wenzl mit 18 – Abschied am Bahnhof
+(„Weihnachten zu Haus“) – 145 Tage – Muenchen: das 16. Bayerische Reserve-Infanterie-Regiment, 2. Kompanie – 3 000 Mann im Schulhof – Muetzen statt
+Helme – der Koenig – Lechfeld: Regenmarsch, Gewehre, Unterricht ueber den Feind, Feldgottesdienst.
+Zeiten = Sekunden der Aufnahme (Skriptzeiten; im ersten Teil passten sie auf ±0,3 s zum Ton – hier NICHT nachgemessen). ta = t + A0."""
+import math, datetime
+import numpy as np
+from PIL import Image, ImageDraw
+import drei, gemein as KG, heimat
+from drei import Cam, Overlay, ramp, pulse, ease, AMBER, TEXT
+
+ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
+K = KG.Karte1914
+SCHW = (12.109, 49.327); MUC = (11.575, 48.137); LECHF = (10.86, 48.19); DOVER = (1.31, 51.13)
+
+def bez(a, b, hoch=0.0, n=40):
+    a, b = np.asarray(a, float), np.asarray(b, float); m = (a + b) / 2 + np.array((-(b - a)[1], (b - a)[0])) * hoch; u = np.linspace(0, 1, n)[:, None]
+    return (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u ** 2 * b
+def name(o, xy, s, col=HELL, alpha=1.0, size=22):
+    o.text(xy, s, "Inter-Bold.otf", size, col, alpha, "m", 2.5)
+def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
+
+class Szene:
+    name = "w02_aufbruch"; A0 = 76.2; DUR = 105.4; out = "w02_aufbruch.mp4"
+    def __init__(self):
+        self.R = R = drei.Renderer(); self.H = H = heimat.Heimat(R); self.K = K(); self._k = {}; self._sonne = None; r = np.random.default_rng(7)
+        W = H.b_wenzl; kr = H.kreide
+        self.k_b1 = [(86.4, (*W, 3.0, 20.0, 4.0, 38.0)), (94.8, (W[0], W[1], W[2] - 0.05, 3.7, -14.0, 7.0, 38.0))]
+        self.k_b2 = [(94.6, (-8.0, 1.5, 1.8, 36.0, 97.0, 9.0, 38.0)), (99.4, (-6.0, 0.8, 1.9, 17.0, 118.0, 8.0, 38.0)), (101.2, (kr[0], kr[1], kr[2] + 0.1, 6.4, 168.0, 12.0, 38.0)), (106.4, (kr[0], kr[1], kr[2] + 0.1, 5.6, 176.0, 11.0, 38.0))]
+        hx, hy = heimat.HOF; hw = H.h_wenzl
+        self.k_h = [(121.4, (hx, hy, 0.0, 300.0, 20.0, 56.0, 38.0)), (126.0, (hx, hy - 5.0, 0.0, 165.0, 9.0, 40.0, 38.0)), (133.0, (hx, hy - 10.0, 0.0, 125.0, -7.0, 33.0, 38.0)), (137.6, (hx - 20.0, hy - 25.0, 1.0, 62.0, 5.0, 24.0, 38.0)),
+                    (139.6, (hw[0], hw[1], 1.5, 9.0, 13.0, 14.0, 38.0)), (141.8, (*hw, 2.6, 24.0, 6.0, 38.0)), (147.9, (hw[0], hw[1], hw[2] + 0.06, 1.2, -16.0, 9.0, 38.0))]
+        kg = H.koenig
+        self.k_k = [(147.9, (kg[0], kg[1] + 1.0, kg[2], 8.5, 24.0, 9.0, 38.0)), (152.4, (kg[0], kg[1] + 4.0, kg[2], 11.5, -12.0, 13.0, 38.0))]
+        gw = H.gewehr; self.k_g = [(165.4, (*gw, 10.0, 62.0, 22.0, 38.0)), (171.0, (gw[0], gw[1], gw[2], 6.0, 28.0, 15.0, 38.0))]
+        un = H.unterricht; self.k_u = [(170.9, (un[0], un[1] + 2.5, 1.5, 13.0, -26.0, 14.0, 38.0)), (174.0, (un[0], un[1] + 2.8, 1.6, 8.5, 2.0, 9.0, 38.0))]
+        st = H.stand; self.k_s = [(174.0, (*st, 40.0, 6.0, 12.0, 38.0)), (176.8, (st[0], st[1] + 8, st[2], 30.0, 14.0, 10.0, 38.0))]
+        al = H.altar; pf = H.pfarrer; self.k_a = [(176.7, (al[0], al[1] - 4.0, 1.5, 32.0, 22.0, 21.0, 38.0)), (181.7, (pf[0], pf[1], pf[2], 7.5, -10.0, 7.0, 38.0))]
+        self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
+
+    def karte(self, key):
+        if key not in self._k:
+            D, A, RU, Fr, GB, S, B = K.D, K.A, K.RU, K.F, K.GB, K.S, K.B; fl = ("Rhein", "Rhine", "Donau", "Danube")
+            if key == "s7": f = {A: (GRAU, 0.6), D: (GRAU, 0.95)}; f.update({k: (ROT, 0.95) for k in (RU, Fr, GB, S, B)}); r = self.K.bild(11.5, 50.2, 54.0, f)
+            elif key == "en": r = self.K.bild(6.0, 50.6, 19.0, {D: (GRAU, 0.85), GB: (ROT, 0.95)}, fluesse=fl)
+            else: r = self.K.bild(11.3, 48.95, 7.4, {D: (GRAU, 0.55)}, bayern=1.0, fluesse=fl)
+            self._k[key] = r
+        return self._k[key]
+    def lege(self, o, im, a):
+        if a <= 0.004: return
+        im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
+    def regnen(self, o, t, a):
+        if a <= 0.004: return
+        lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; P = self.regen
+        y = (P[:, 1] + t * 1900.0 * P[:, 2]) % 1300.0 - 110.0; x = P[:, 0] + (y - 500.0) * 0.16
+        for xx, yy, k in zip(x, y, P[:, 2]): L = 70.0 * k; d.line([(xx * QS, yy * QS), ((xx + L * 0.16) * QS, (yy + L) * QS)], fill=(205, 212, 224, int(70 * a * k)), width=max(1, int(1.6 * QS * k)))
+        o.im.alpha_composite(lay); o.used = True
+
+    # ------------------------------------------------------------------------------------------------ Bild
+    def frame(self, t):
+        ta = t + self.A0; R, H = self.R, self.H; t = ta
+        def sonne(wer):
+            if self._sonne != wer:
+                if wer == "b": H.bahnhof_schatten()
+                elif wer == "h": H.hof_schatten()
+                else: R.sonne(())
+                self._sonne = wer
+        bloom, vig = 0.45, 0.35
+        if t < 106.2:                                                                     # Bahnhof (unter der Karte bis 86,4)
+            H.bahnhof_licht(); sonne("b"); cam = KG.fahrt(self.k_b1, t) if t < 94.7 else KG.fahrt(self.k_b2, t); H.bahnhof_bild(cam, t)
+        elif t < 147.9:
+            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_h, t); gr, st = None, 0.0
+            for (a, b, m) in ((129.0, 131.15, H.los < 1 / 3), (131.25, 132.95, (H.los > 0.36) & (H.los < 0.62)), (133.05, 137.3, H.los2 < 0.7), (118.0, 121.0, H.komp == 1)):
+                s_ = auf(t, a, b, 0.3)
+                if s_ > 0: gr, st = m, s_
+            H.hof_bild(cam, gr, st, farbe=(1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45))
+        elif t < 152.2:
+            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_k, t); H.hof_bild(cam)
+        elif t < 165.5:                                                                   # Marsch im Regen, dann Nacht
+            n = ramp(t, 161.4, 163.0); H.lech_licht(n); sonne(None); u = ramp(t, 156.0, 165.5); x = heimat.LECH[0] + (t * 30 / H.NP) * H.schritt - 216.0
+            cam = Cam((x - 9.0 - 6.0 * u, heimat.LECH[1], 1.25), 13.0 + 12.0 * u, 292.0 - 34.0 * u, 7.0 + 8.0 * u, 38.0); H.lech_bild(cam, t, weg=-216.0, fog=0.006 + 0.004 * n)
+        else:
+            H.lech_licht(0.0); sonne(None); cam = KG.fahrt(self.k_g, t) if t < 171.0 else KG.fahrt(self.k_u, t) if t < 174.0 else KG.fahrt(self.k_s, t) if t < 176.75 else KG.fahrt(self.k_a, t); H.lech_bild(cam, None, fog=0.0028)
+        o = Overlay(cam)
+        # ---- 76,2–86,8 Karte: der naechste Englaender
+        ka = 1 - ramp(t, 86.3, 87.0)
+        if ka > 0:
+            b = ease(ramp(t, 76.6, 78.0)); im, px0 = self.karte("s7"); im2, px = self.karte("en"); self.lege(o, im if b <= 0 else Image.blend(im, im2, b), ka)
+            a0 = ka * (1 - ramp(t, 76.6, 77.4))
+            if a0 > 0:
+                for (lo, la, s, col, gr) in ((17.5, 47.3, "AUSTRIA-HUNGARY", GRAU, 22), (20.9, 43.9, "SERBIA", ROT, 18), (30.0, 53.0, "RUSSIA", ROT, 28), (10.3, 51.4, "GERMANY", GRAU, 26), (2.4, 46.9, "FRANCE", ROT, 26), (3.0, 51.85, "BELGIUM", ROT, 18), (-1.6, 52.9, "BRITAIN", ROT, 24)):
+                    name(o, px0(lo, la), s, col, a0, gr)
+                o.plate((690, 930, 1230, 1022), a0, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a0, "m", 6.0, shadow=False)
+            a = ka * ramp(t, 77.6, 78.2); sp = px(*SCHW); dp = px(*DOVER); name(o, px(-1.3, 52.7), "ENGLAND", ROT, a, 30); name(o, px(10.4, 51.4), "GERMANY", GRAU, a, 26)
+            o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] + 10), "WENZL · SCHWANDORF", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
+            B = bez(sp, dp, 0.05); KG.strich(o, B, ease(ramp(t, 80.2, 81.8)), AMBER, 4.0, ka); a = ka * ramp(t, 81.6, 82.0); m = B[20]
+            o.plate((m[0] - 105, m[1] - 80, m[0] + 105, m[1] - 26), a); o.text((m[0], m[1] - 70), f"≈ {int(round(KG.km(SCHW, DOVER) / 10.0)) * 10} KM", "Inter-Bold.otf", 30, AMBER, a, "m", 2.0, shadow=False)
+            a = ka * ramp(t, 83.6, 84.0); q = px(-1.3, 52.7); o.plate((q[0] - 150, q[1] + 44, q[0] + 150, q[1] + 104), a, border=ROT); o.text((q[0], q[1] + 56), "THE ENEMY", "Inter-Bold.otf", 30, ROT, a, "m", 4.0, shadow=False)
+        # ---- 86,9–102,6 Bahnhof
+        if 86.3 < t < 106.3:
+            a = auf(t, 87.0, 94.5); KG.tafel(o, "DRAFT AGE: 20", "GERMAN ARMY, 1914", a)
+            if t < 94.7:
+                a = auf(t, 89.4, 94.5); KG.schild(o, H.b_wenzl, "WENZL", a, 90, -70, 28, AMBER, sub="18" if t < 92.2 else "18 · MOST LIKELY A VOLUNTEER")
+            a = auf(t, 95.0, 100.2); KG.tafel(o, "AUGUST 1914", "THE MEN LEAVE FOR THE FRONT", a)
+            a = auf(t, 100.5, 102.7); KG.tafel(o, "“HOME BY CHRISTMAS”", "THE PROMISE OF THAT SUMMER", a)
+            # ---- 102,7–106,3 Zeitstrahl: 145 Tage bis Heiligabend
+            za = auf(t, 102.6, 106.4, 0.4)
+            if za > 0:
+                o.plate((-10, -10, 1930, 1090), 0.86 * za, border=(10, 15, 25), radius=0); x0, x1, y = 330.0, 1590.0, 600.0; u = ease(ramp(t, 103.0, 105.4)); tage = int(round(145 * u)); d0 = datetime.date(1914, 8, 1)
+                o.line([(x0, y), (x1, y)], (70, 84, 110), 6.0, za); o.line([(x0, y), (x0 + (x1 - x0) * u, y)], AMBER, 6.0, za)
+                for (mo, nm) in ((8, "AUG"), (9, "SEP"), (10, "OCT"), (11, "NOV"), (12, "DEC")):
+                    xx = x0 + (x1 - x0) * (datetime.date(1914, mo, 1) - d0).days / 145.0; o.line([(xx, y - 14), (xx, y + 14)], HELL, 2.0, za); o.text((xx + 8, y + 26), nm, "Inter-Medium.otf", 22, HELL, za, "l", 2.0)
+                o.dot((x0, y), 9, AMBER, za, outline=(255, 255, 255)); o.text((x0, y - 70), "1 AUGUST", "Inter-Bold.otf", 26, AMBER, za, "m", 2.0)
+                o.dot((x1, y), 9, AMBER if u >= 1 else HELL, za, outline=(255, 255, 255)); o.text((x1, y - 70), "24 DECEMBER", "Inter-Bold.otf", 26, AMBER if u >= 1 else HELL, za, "m", 2.0); o.text((x1, y - 104), "CHRISTMAS EVE", "Inter-Medium.otf", 20, HELL, za, "m", 2.0)
+                o.text((960, 330), f"{tage}", "Inter-Bold.otf", 150, AMBER, za, "m", 2.0); o.text((960, 500), "DAYS", "Inter-Bold.otf", 36, TEXT, za, "m", 8.0)
+        # ---- 106,4–121,6 Karte Bayern: Muenchen, das Regiment, die 2. Kompanie
+        ka = ramp(t, 106.0, 106.6) * (1 - ramp(t, 121.4, 122.1))
+        if ka > 0:
+            im, px = self.karte("by"); self.lege(o, im, ka); sp, mp = px(*SCHW), px(*MUC)
+            o.dot(sp, 7, AMBER, ka, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 14), "SCHWANDORF", "Inter-Bold.otf", 24, AMBER, ka, "l", 2.0); name(o, px(10.6, 49.6), "BAVARIA", AMBER, ka * 0.8, 26)
+            KG.strich(o, bez(sp, mp, 0.08), ease(ramp(t, 106.9, 108.6)), AMBER, 4.0, ka); a = ka * ramp(t, 108.3, 108.7); o.dot(mp, 9, TEXT, a, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 30, TEXT, a, "l", 2.5)
+            a = ka * ramp(t, 106.6, 107.0); o.plate((740, 60, 1180, 126), a); o.text((960, 76), "SEPTEMBER 1914", "Inter-Bold.otf", 30, TEXT, a, "m", 3.0, shadow=False)
+            a = ka * auf(t, 109.9, 122.2); KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", "FORMED IN MUNICH · SEPTEMBER 1914", a)
+            a = ka * ramp(t, 113.5, 114.1)                                                    # Gliederung: 3 Bataillone zu je 4 Kompanien
+            if a > 0:
+                bx, by = 1130.0, 250.0; o.plate((bx - 40, by - 70, bx + 640, by + 470), 0.9 * a); o.text((bx, by - 46), "THE REGIMENT · 12 COMPANIES", "Inter-Bold.otf", 24, TEXT, a, "l", 2.5, shadow=False)
+                z2 = ramp(t, 118.8, 119.3)
+                for b_ in range(3):
+                    o.text((bx + b_ * 205 + 85, by + 6), ("I", "II", "III")[b_] + " BATTALION", "Inter-Medium.otf", 19, HELL, a, "m", 2.0, shadow=False)
+                    for k_ in range(4):
+                        n_ = b_ * 4 + k_ + 1; x_, y_ = bx + b_ * 205, by + 46 + k_ * 86; w2 = (n_ == 2) * z2
+                        o.plate((x_, y_, x_ + 170, y_ + 68), a, fill=tuple(int(c0 + (c1 - c0) * w2 * 0.55) for c0, c1 in zip((22, 30, 44), AMBER)), border=tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip((70, 84, 110), AMBER)))
+                        o.text((x_ + 85, y_ + 16), f"{n_}", "Inter-Bold.otf", 30, tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip(HELL, (255, 255, 255))), a, "m", 0.0, shadow=False)
+                o.text((bx, by + 408), "WENZL: JOINED WHEN?  UNKNOWN." if t < 118.7 else "BY CHRISTMAS: WENZL, 2ND COMPANY", "Inter-Bold.otf", 23, HELL if t < 118.7 else AMBER, a * (1 - pulse(t, 118.5, 118.9, 0.2, 0.2)), "l", 2.0, shadow=False)
+        # ---- 121,7–147,7 Schulhof
+        if 121.4 < t < 148.0:
+            for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", "QUARTERED IN SCHOOLS · THE BARRACKS ARE FULL"), (129.0, 131.15, "1 IN 3", "COMES FROM A FARM"), (131.25, 132.95, "CRAFTSMEN", "MANY OF THE OTHERS"),
+                                     (133.05, 137.3, "7 IN 10", "NO MILITARY TRAINING AT ALL"), (137.45, 139.4, "AROUND 25", "THE AGE OF MOST OF THEM"), (141.5, 143.5, "NO HELMETS LEFT", None)):
+                KG.tafel(o, ti, un, auf(t, a0_, a1_, 0.3))
+            a = auf(t, 122.4, 128.6); KG.schild(o, (heimat.HOF[0] - 30.0, heimat.HOF[1] + 43.0, 14.0), "MUNICH", a * 0.9, -70, -60, 24, TEXT, sub="A SCHOOL AS BARRACKS")
+            hw = H.h_wenzl; a = auf(t, 139.7, 143.4); KG.schild(o, hw, "WENZL", a, 110, -90, 28, AMBER, sub="18 · ONE OF THE YOUNGEST")
+            a = auf(t, 143.7, 147.8); KG.schild(o, (hw[0] + 0.02, hw[1] - 0.09, hw[2] + 0.14), "OILCLOTH CAP", a, 130, -80, 28, AMBER, sub="WITH A GRAY COVER")
+        # ---- 148,3–152 der Koenig
+        if 147.9 <= t < 152.3:
+            a = auf(t, 148.3, 152.3); KG.tafel(o, "8 OCTOBER 1914", "THE KING SEES THEM OFF", a); KG.schild(o, H.koenig, "LUDWIG III", a, 110, -70, 28, TEXT, sub="KING OF BAVARIA")
+        # ---- 152,1–156,1 Karte: Lechfeld
+        ka = ramp(t, 151.9, 152.4) * (1 - ramp(t, 155.9, 156.5))
+        if ka > 0:
+            im, px = self.karte("by"); self.lege(o, im, ka); mp, lp = px(*MUC), px(*LECHF); o.dot(mp, 8, TEXT, ka, outline=(255, 255, 255)); o.text((mp[0] + 18, mp[1] - 16), "MUNICH", "Inter-Bold.otf", 28, TEXT, ka, "l", 2.5)
+            KG.strich(o, bez(mp, lp, -0.25), ease(ramp(t, 152.5, 153.6)), AMBER, 4.0, ka); a = ka * ramp(t, 153.4, 153.8); o.dot(lp, 9, AMBER, a, outline=(255, 255, 255))
+            o.plate((lp[0] - 330, lp[1] - 40, lp[0] - 24, lp[1] + 44), a); o.text((lp[0] - 312, lp[1] - 30), "LECHFELD", "Inter-Bold.otf", 30, AMBER, a, "l", 2.5, shadow=False); o.text((lp[0] - 312, lp[1] + 8), "TRAINING GROUND", "Inter-Medium.otf", 20, TEXT, a, "l", 1.5, shadow=False)
+            KG.tafel(o, "10 DAYS", "9–18 OCTOBER 1914" if False else "OF TRAINING", ka * ramp(t, 153.9, 154.3))
+        # ---- 156,2–165,3 Marsch
+        if 155.9 < t < 165.6:
+            self.regnen(o, t, ramp(t, 155.9, 156.5) * (1 - ramp(t, 165.2, 165.6)))
+            a = auf(t, 156.5, 158.2); KG.tafel(o, "LECHFELD", "POURING RAIN", a)
+            a = auf(t, 158.3, 161.9)
+            if a > 0:
+                u = ramp(t, 158.6, 161.5); mi = int(round((6.5 + 10.5 * u) * 60 / 5.0)) * 5; o.plate((1560, 60, 1850, 150), a); o.text((1705, 78), f"{mi // 60:02d}:{mi % 60:02d}", "Inter-Bold.otf", 50, AMBER, a, "m", 3.0, shadow=False)
+                KG.tafel(o, "06:30 – 17:00", "ON THE MARCH", a)
+            a = auf(t, 162.6, 165.3); KG.tafel(o, "UP TO 40 KM", "AND AGAIN AT NIGHT", a)
+        # ---- 165,7–181,6 Gewehre, Unterricht, Feldgottesdienst
+        a = auf(t, 166.0, 170.8); KG.tafel(o, "THE RIFLES ARRIVE", "3 DAYS BEFORE DEPARTURE" if t >= 168.3 else None, a)
+        a = auf(t, 171.3, 173.9); KG.tafel(o, "LESSONS ABOUT THE ENEMY", "WELL DOCUMENTED", a, farbe=ROT)
+        a = auf(t, 174.15, 176.6); KG.tafel(o, "SHOOTING PRACTICE", "HARDLY DOCUMENTED", a)
+        a = auf(t, 177.1, 179.5); KG.tafel(o, "FIELD SERVICE", "THE DIVISION'S CHAPLAIN", a)
+        a = ramp(t, 179.7, 180.1)
+        if a > 0: o.plate((690, 930, 1230, 1022), a, border=ROT); o.text((960, 950), "“HOLY WAR”", "Inter-Bold.otf", 46, ROT, a, "m", 6.0, shadow=False)
+        fade = 1.0
+        for c in (94.7, 147.9, 165.5, 171.0, 174.0, 176.75): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
+        return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade * (1 - ramp(t, 181.3, 181.6)))
+
+if __name__ == "__main__":
+    drei.run(Szene())
