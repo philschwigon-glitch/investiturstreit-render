@@ -213,3 +213,5 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
   Braucht eine Umgebung, die `console.vast.ai` freigibt, und den Vast-Schlüssel als Network secret. Am 12.12. wurde 4K noch
   einmal hier gerendert: Der Container wird neu gestartet, sobald kein überwachter Auftrag mehr läuft (Rendern nur als
   Hintergrundauftrag der Sitzung starten, nicht mit `setsid`), und zwei 4K-Szenen gleichzeitig sprengen den Speicher.
+- **Fertig am 12.12.2026:** `ausgabe/4k/sarajevo-1914-4k-v2.mp4` (3840×2160, 24 699 Bilder, 823,3 s, Musik leiser; nicht im Repo,
+  0,95 GB), dem Nutzer in drei Stücken geliefert (Upload-Grenze 400 MiB je Datei). 1080p-Prüffassung davor ohne die zweite Runde.
