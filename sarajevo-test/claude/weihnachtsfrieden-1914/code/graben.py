@@ -8,6 +8,7 @@ import drei, innen as I
 from drei import Geo
 from front import soldat, _rausch, _sm, ERDE
 
+SONNE = (-0.8596, -0.4963, 0.1219)                                     # Richtung zur Sonne: Azimut 240 Grad, 7 Grad hoch
 SCHNEE = np.array((0.86, 0.89, 0.95)); ERDE_T = np.array((0.34, 0.27, 0.21)); SACK = np.array((0.50, 0.45, 0.36)); HOLZ = (0.30, 0.22, 0.15)
 
 class Graben:
@@ -17,6 +18,7 @@ class Graben:
         r = np.random.default_rng(26)
         self.krater = [(u, v, c) for u, v, c in zip(r.uniform(-self.ab + 14, -13, 34), r.uniform(-190, 190, 34), r.uniform(1.6, 4.2, 34))] + [(r.uniform(9, 45), r.uniform(-180, 180), r.uniform(1.5, 3.0)) for _ in range(9)]
         self._boden(); self._ausbau(r); self._leute(r); self._feld(r)
+        g = Geo(); g.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.62), 1.0, 24, 16); self.m_sonne = R.mesh(g)
 
     # ------------------------------------------------------------------------------------------- Verlauf und Profil
     def uc(self, v):
@@ -137,7 +139,7 @@ class Graben:
         for v in np.arange(-70.0, 70.0, 6.5):
             vv = v + r.uniform(-2, 2); u = float(self.ub(vv)) + 0.45; I.add(g, tom[int(r.integers(3))], I.place(self.x0 + u, self.y0 + vv, self.z(u, vv) + 0.75, r.uniform(-0.3, 0.3)))
         self.m_leute = self.R.mesh(g)
-        self.p_deutsch = (self.x0 + float(self.uc(34.0)), self.y0 + 34.0, self.z(float(self.uc(34.0)) - 2.0, 34.0) + 0.6); self.p_brit = (self.x0 + float(self.ub(20.0)), self.y0 + 20.0, self.z(float(self.ub(20.0)) + 2.2, 20.0) + 0.6)
+        self.p_deutsch = (self.x0 + float(self.uc(-34.0)), self.y0 - 34.0, self.z(float(self.uc(-34.0)) - 2.0, -34.0) + 0.6); self.p_brit = (self.x0 + float(self.ub(-20.0)), self.y0 - 20.0, self.z(float(self.ub(-20.0)) + 2.2, -20.0) + 0.6)
 
     def _feld(self, r):
         """Kahle Baeume und Stuempfe, zerschossenes Gehoeft zwischen den Linien (Annahme)."""
@@ -148,14 +150,14 @@ class Graben:
                 a = q.uniform(0, 6.283); l_ = q.uniform(1.3, 2.6) * s; z1 = z + h_ * q.uniform(0.55, 1.0); e = (x + math.cos(a) * l_ * 0.75, y + math.sin(a) * l_ * 0.75, z1 + l_ * 0.75); I.limb(g, (x, y, z1), e, 0.075 * s, 0.035 * s, rinde, 6)
                 for _ in range(2): a2 = a + q.uniform(-0.9, 0.9); l2 = l_ * q.uniform(0.4, 0.7); I.limb(g, e, (e[0] + math.cos(a2) * l2 * 0.7, e[1] + math.sin(a2) * l2 * 0.7, e[2] + l2 * 0.7), 0.035 * s, 0.014 * s, rinde, 5)
         n = 0
-        while n < 110:
-            u, v = (r.uniform(-self.ab - 70, 70), r.uniform(-200, 200)) if n < 30 else (r.uniform(25, 520), r.uniform(-520, 420))
+        while n < 150:
+            u, v = (r.uniform(-self.ab - 70, 70), r.uniform(-200, 200)) if n < 30 else ((r.uniform(25, 520), r.uniform(-520, 420)) if n < 80 else (r.uniform(-self.ab - 520, -self.ab - 25), r.uniform(-520, 420)))
             if abs(u - float(self.uc(v))) < 7 or abs(u - float(self.ub(v))) < 7 or any((u - a) ** 2 + (v - c) ** 2 < (w + 2) ** 2 for a, c, w in self.krater): continue
             z = self.z(u, v); n += 1
             if n % 4 == 0: I.limb(g, (self.x0 + u, self.y0 + v, z - 0.2), (self.x0 + u + 0.1, self.y0 + v, z + r.uniform(0.6, 1.5)), 0.17, 0.14, rinde, 8)       # abgeschossener Stumpf
             else: baum(self.x0 + u, self.y0 + v, z, r.uniform(0.8, 1.35), 100 + n)
         zie = (0.40, 0.31, 0.27); sn = tuple(SCHNEE)
-        for hof, (du, dv) in enumerate(((-self.ab * 0.52, 62.0), (150.0, -150.0), (210.0, -40.0), (120.0, -330.0), (300.0, -230.0), (260.0, 120.0))):
+        for hof, (du, dv) in enumerate(((-self.ab * 0.52, 62.0), (150.0, -150.0), (210.0, -40.0), (120.0, -330.0), (300.0, -230.0), (260.0, 120.0), (-self.ab - 110.0, -90.0), (-self.ab - 190.0, 40.0), (-self.ab - 260.0, -200.0), (-self.ab - 150.0, -330.0))):
             ax, ay = self.x0 + du, self.y0 + dv; z = float(self.F.h(ax, ay))
             if hof == 0: self.hof = (ax, ay, z + 4.0)
             def wand(x0_, y0_, x1_, y1_, hs):
@@ -169,12 +171,15 @@ class Graben:
 
     # ------------------------------------------------------------------------------------------- Licht und Bild
     def licht(self):
-        """Frostklarer Nachmittag: tiefe Sonne im Suedwesten (die Posten schauen nach Westen ins Licht), blauer Dunst."""
-        self.R.env = dict(sunDir=(-0.652, -0.724, 0.225), sunCol=(1.30, 1.08, 0.84), skyCol=(0.50, 0.58, 0.74), gndCol=(0.40, 0.42, 0.48), fogCol=(0.80, 0.84, 0.90), zenith=(0.46, 0.60, 0.82), stars=0.0); self.R.lights = []
+        """Frostklarer Spaetnachmittag: die Sonne steht tief im Westsuedwesten ueber dem Niemandsland (die Posten schauen ins Licht), warmer Dunst."""
+        self.R.env = dict(sunDir=SONNE, sunCol=(1.45, 1.05, 0.70), skyCol=(0.50, 0.57, 0.74), gndCol=(0.42, 0.42, 0.47), fogCol=(0.93, 0.85, 0.79), zenith=(0.44, 0.56, 0.78), stars=0.0); self.R.lights = []
     def schatten(self):
         self.R.sonne([self.m_band, self.m_feld, self.m_ausbau, self.m_leute, self.m_feld2], center=(self.x0 - self.ab / 2, self.y0, self.F.z0), radius=300.0, soft=0.5)
     def bild(self, cam):
-        R = self.R; R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 420.0))
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 260.0))
+        e = np.array(cam.eye, float); D = 0.8 * cam.far; p = e + np.array(SONNE) * D                                           # Sonnenscheibe mit Hof im Dunst (ohne Nebel, ohne Tiefe)
+        for rad, al, em in [(900.0 * 0.945 ** k, 0.012 + 0.0012 * k, 1.0 + 0.02 * k) for k in range(44)] + [(70.0, 1.0, 3.4)]:                # weicher Hof aus vielen duennen Schalen
+            R.draw(self.m_sonne, I.place(p[0], p[1], p[2], 0.0, rad * D / 6000.0), alpha=al, emis=em, lit=0.0, depth_write=False)
         R.draw(self.m_um); R.draw(self.F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(self.F.m_baum); R.draw(self.m_feld); R.draw(self.m_band); R.draw(self.m_ausbau); R.draw(self.m_leute); R.draw(self.m_feld2)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))                                     # duenner Draht flimmert aus der Ferne: ausblenden
         if a > 0.01: R.line(self.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)

@@ -35,11 +35,14 @@ class Szene:
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.O = O = ort.Ort(R); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
         bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)   # c_weit nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
-        self.k_a = [(0.0, (bl[0] + 0.02, bl[1] - 0.02, bl[2], 0.60, -58.0, 43.0, 38.0)), (3.6, (*W(1.96, 1.03, -1.08), 0.98, -66.0, 28.0, 38.0)), (7.4, (*W(1.76, 1.05, -0.86), 1.82, -74.0, 9.5, 38.0)),
+        self.k_a = [(0.0, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0)), (2.8, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (5.3, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
+                    (7.9, (*W(1.80, 1.04, -0.90), 1.75, -12.0, 13.0, 38.0)),
                     (9.6, (*W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)), (11.0, (*W(2.2, 1.0, -1.2), 6.6, -22.0, 12.0, 38.0)), (12.0, (*W(0.0, 3.0, 0.0), 45.0, -6.0, 24.0, 38.0)), (12.8, (F.x0, F.y0, F.z0, *self.c_weit[1:]))]   # ruhig hinaus: Schwenk < ~16 Grad/s
         # 24,5–33: der 26. Dezember bei Tag – nah vor Wenzl und den Posten an der Brustwehr (von vorn, schraeg), dann zurueck und hoch, bis beide Linien zu sehen sind
-        g = G.wenzl; self.k_e = [(24.4, (g[0] + 0.1, g[1] - 0.5, g[2] - 0.22, 3.3, 138.0, 5.0, 38.0)), (26.2, (g[0], g[1] - 1.5, g[2] - 0.4, 7.5, 146.0, 11.0, 38.0)), (27.8, (g[0] - 1.0, g[1] - 3.0, g[2] - 0.6, 15.0, 152.0, 16.0, 38.0)),
-                    (30.6, (F.x0 - 80.0, F.y0 - 5.0, F.z0, 230.0, 170.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 180.0, 54.0, 38.0))]
+        # (Blick ueber die Schulter nach Westen in die tiefe Sonne; dann EIN ruhiger Bogen: die Kamera kreist nach links und steigt, bis beide Linien zu sehen sind)
+        g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0)))
+        self.k_e = [(24.4, (g[0] + da[0] * 5.0, g[1] + da[1] * 5.0, g[2] - 0.05, 7.3, 252.0, 3.0, 38.0)), (27.4, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 15.0, 241.0, 11.0, 38.0)),
+                    (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
         self.brit = G.p_brit; self.deut = G.p_deutsch
         AZ = math.degrees(math.atan2(O.ax[0], O.ax[1])); an = O.anschlag; zp = tuple(float(v) for v in (O.wenzel_M @ np.append(O.zeitung[0], 1.0))[:3]); wz = 90.0 - O.wenzel_az
         self.k_o = [(36.8, (0.0, 0.0, 360.0, 2500.0, 62.0, 21.0, 38.0)), (42.2, (*O.markt(100, 0), 760.0, 58.0, 26.0, 38.0)), (44.4, (*O.markt(96, 0, 2.0), 170.0, AZ - 8.0, 25.0, 38.0)), (45.9, (*O.markt(93.5, 0, 1.8), 24.0, AZ, 11.0, 38.0)),
@@ -79,7 +82,7 @@ class Szene:
                 if self._sonne: R.sonne(()); self._sonne = None
                 if t < 16.0: cam = KG.fahrt(self.k_a, t)                                        # Wechsel zur Halbnahen erst unter der deckenden Karte
                 else: u = ramp(t, 19.0, 24.5); cam = Cam(self.c_halb[:3], self.c_halb[3] - 0.18 * u, self.c_halb[4] + 3.0 * u, self.c_halb[5], 38.0)
-                p = 0.22 + 0.0125 * t if t < 16.0 else 0.40 + 0.0125 * (t - 19.0)
+                p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
                 F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 11.7, 12.5), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             O.licht()
