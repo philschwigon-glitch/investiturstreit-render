@@ -69,7 +69,7 @@ class Meeting(Base):
    angle=(1.515*(1-stand)+j*walk*.15 if stand<.01 else max(0,1.515*(1-stand*1.67))+j*walk*.385*stand)
    L=rz(rot)@rx(angle)
    joint=trans([0,0,.772]);joint[2]=.214*(1-stand)+cos(angle)*.772
-   if music:joint[2]=.772
+   if music:joint[2]=pos[2]+.772
    if stand<.25:
     limb=s.data[typ+('5' if j<0 else '6')][0];z=limb[:,2];mask=np.clip((.38-z)/.38,0,1)
     bend=.46*max(0.,j*walk)*(1-stand*4)
