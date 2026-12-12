@@ -114,6 +114,19 @@ class Model:
         qmin, qmax = self.quay.min(axis=0) - 40, self.quay.max(axis=0) + 40
         self._near = [(P, P.min(axis=0), P.max(axis=0)) for P, c, h, k, rad, no in self.build
                       if qmin[0] < c[0] < qmax[0] and qmin[1] < c[1] < qmax[1] and float(np.min(np.hypot(self.quay[:, 0] - c[0], self.quay[:, 1] - c[1]))) < rad + 16]
+        # Baulinie: Abstand der vordersten Fassade je Strassenabschnitt (Nordseite). In Luecken und Ruecksprungen stehen die
+        # Zuschauer nicht tiefer als die Nachbarhaeuser, sonst sieht es aus, als staenden sie im Haus.
+        def _first(ux):
+            a = 5.4
+            while a <= 12.0:
+                if self.blocked(*self.side(ux, a)):
+                    return a
+                a += 0.4
+            return 12.0
+        prof = [_first(1500 + 3 * k) for k in range(462)]
+        def _line(ux):
+            k = int(round((ux - 1500) / 3.0))
+            return min(prof[max(0, k - 6):k + 7] or [12.0])
         rnd = random.Random(1914)
         self.crowd = []
         grid = {}
@@ -126,6 +139,8 @@ class Model:
             off = self.free(ux, off)
             if off is None:
                 continue
+            if off > 0:
+                off = max(5.5, min(off, _line(ux) - 0.4))
             x, y = self.side(ux, off)
             rec = (x, y, rnd.randrange(len(COATS)), rnd.choice("hhhhccffswwk"), rnd.uniform(1.55, 1.82))
             cell = (int(x // 0.6), int(y // 0.6))                # Mindestabstand 0,55 m: zwei Figuren stecken nie ineinander,
@@ -558,7 +573,7 @@ class Model:
         for mm in men:
             i, hl = mm[0], mm[1]
             x, y = _m(*mm[3]) if len(mm) > 3 and mm[3] is not None else self.man_at(i)
-            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0, mm[4] if len(mm) > 4 else 0.0)))
+            items.append((math.hypot(x - C[0], y - C[1]) - 0.5, "m", (i, x, y, hl, mm[2] if len(mm) > 2 else 0.0, mm[4] if len(mm) > 4 else 0.0, mm[5] if len(mm) > 5 else None)))
         if cars is not None:
             for j, sj in enumerate(cars if isinstance(cars, (list, tuple)) else [cars - j * CAR_GAP_M for j in range(6)]):
                 if isinstance(sj, (list, tuple)):                # frei gesetzter Wagen: (ux, uy, Richtung im Bogenmass, Erzherzog?)
@@ -615,7 +630,7 @@ class Model:
                     r = max(5.0 * SSA, 0.11 * s)
                     d.polygon([(sx, sy - 1.16 * s), (sx - r, sy - 1.16 * s - 1.5 * r), (sx + r, sy - 1.16 * s - 1.5 * r)], fill=POLICE_BLUE, outline=INK)
             elif kind == "m":
-                i, x, y, hl, gr, zm = v
+                i, x, y, hl, gr, zm, aim = v
                 body = _mix(AMBER, (104, 112, 130), gr)
                 p, z = self.proj(cam, [[x, y, zm]])
                 if z[0] < 1.6:
@@ -625,6 +640,21 @@ class Model:
                 if abs(zm) < 0.05:
                     d.ellipse([sx - 0.34 * s, sy - 0.09 * s, sx + 0.34 * s, sy + 0.09 * s], fill=(92, 64, 22))
                 self.figure(d, sx, sy, s, body, "c" if i % 2 else "h", outline=INK)
+                if aim is not None and aim[2] > 0.01:            # ausgestreckter Arm zum Ziel (ux, uy, 0..1), in der Hand die Pistole
+                    tx, ty = _m(aim[0], aim[1])
+                    L = max(0.1, math.hypot(tx - x, ty - y))
+                    ex, ey = (tx - x) / L, (ty - y) / L
+                    k = aim[2]
+                    sh = [x + ex * 0.10, y + ey * 0.10, zm + 1.36]
+                    hand = [x + ex * (0.10 + 0.58 * k), y + ey * (0.10 + 0.58 * k), zm + 0.80 + 0.50 * k]
+                    tip = [hand[0] + ex * 0.20 * k, hand[1] + ey * 0.20 * k, hand[2] + 0.02]
+                    q, _ = self.proj(cam, [sh, hand, tip])
+                    wa = max(2, int(0.085 * s))
+                    d.line([tuple(q[0]), tuple(q[1])], fill=INK, width=wa + 2 * SSA)
+                    d.line([tuple(q[0]), tuple(q[1])], fill=tuple(int(c * 0.62) for c in body), width=wa)
+                    d.line([tuple(q[1]), tuple(q[2])], fill=(18, 20, 26), width=max(2, int(0.05 * s)))
+                    r = 0.045 * s
+                    d.ellipse([q[1][0] - r, q[1][1] - r, q[1][0] + r, q[1][1] + r], fill=SKIN)
                 if hl > 0.01:                                    # Nummer ueber dem Kopf
                     r = max(11.0 * SSA, 0.20 * s) * (0.6 + 0.4 * hl)
                     by = sy - 1.42 * s - r

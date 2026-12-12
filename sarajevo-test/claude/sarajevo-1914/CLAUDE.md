@@ -197,3 +197,14 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - Ton: `tafeln.tsv` neu erzeugt (gestrichene Tafeln haben keinen Ton mehr), `kamera.tsv` um die neue Fahrt in `s05` ergänzt.
 - Nicht umgesetzt (Entscheidung des Nutzers offen): echte Fotos statt KI-Bilder, stärkere Schuss-/Explosionseffekte,
   Bass-Akzente und Musikschnitt am Ende, Zoom-Übergänge zur Europakarte, Radumdrehung und Gehbewegung der Figuren.
+
+## Zweite Runde am 12.12.2026 (nach der 1080p-Prüffassung)
+- **4:58:** Zuschauer standen in Baulücken tiefer als die Nachbarfassaden und wirkten wie „im Haus“. `modell.py`: Baulinie je
+  Straßenabschnitt (`_line`), niemand steht tiefer als die nächste Fassade im Umkreis von rund 14 m.
+- **Nr. 5 in Kapitel 5:** wartet in der Menge an der Ecke (`HIDE`, derselbe Platz wie am Ende von Kapitel 4; `PRINCIP_CORNER`
+  jetzt x 2376,5), geht erst bei „Now zoom in“ zum Wagen (`T_WALK`), tritt bei „steps up“ einen halben Meter vor und hebt zu
+  den Schüssen den Arm (`aim`, sechstes Feld im `men`-Eintrag von `modell.py`). Der Weg ist Darstellung auf Wunsch des
+  Nutzers, keine Quelle; der Lageplan zeigt nur den Standort beim Schuss.
+- **10:58:** `s06` blendet am Schluss neue Route, vordere Wagen und Linienbeschriftungen aus; `s07` zeichnet Nr. 5 und den
+  Wagen in den ersten 30 s genau wie am Ende von `s06` (`P_END`).
+- Der Nutzer wollte danach direkt die 4K-Fassung, ohne weitere 1080p-Prüfung.

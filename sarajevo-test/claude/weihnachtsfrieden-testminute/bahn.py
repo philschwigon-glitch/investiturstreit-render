@@ -122,6 +122,11 @@ class Train(Base):
    v=(j+t*4)%13;r.put('steam',(x+2.72-.88*v,.09*sin(t+v),4.09+.37*v+.22*sin(.68*v)),0,.64+.14*sin(v*1.6)+v*.042)
  def __call__(s,t):
   r=s.r
+  if 233<=t<242:
+   from erinnerung import table,page,printpage
+   s.setup(t,'room','archive',table,233,242,(0,0,1,2.76,18,45,38),(0,0,.94,2.19,-17,63,38),(-.72,-.27,1.34))
+   im=r.finish();printpage(im,s.c,page('1. Kompanie','Oktober 1914',2));glow(im,s.c,(-.779,-.211,1.144),87)
+   return im
   if t<206:
    s.setup(t,'dawn','station',station,201,206,(0,-2,1.6,14,-28,24,37),(0,-1.5,1.72,7.4,9,11,38))
    for j in [-1,0,1]:slider(r,j*8.46,0,t,occupied=j==0)
