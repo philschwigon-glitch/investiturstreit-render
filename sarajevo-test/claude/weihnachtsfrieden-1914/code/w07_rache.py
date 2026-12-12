@@ -23,12 +23,12 @@ class Szene:
         self.weg_t = np.where(bleibt, 1e9, 474.7 + 1.75 * r.random(n)); weg = np.where(~bleibt)[0]; tot = r.choice(weg, 750, replace=False)                              # jeder Vierte: 750 Kreuze
         self.kreuz_t = np.full(n, 1e9); self.kreuz_t[tot] = 479.5 + 1.0 * r.random(750)
         fx, fy = platz.FELD; W = F.wenzl
-        self.k_f = [(471.3, (fx, fy + 6.0, 0.0, 620.0, 6.0, 78.0, 38.0)), (474.0, (fx, fy + 4.0, 0.0, 175.0, 12.0, 44.0, 38.0)), (477.6, (fx - 2.0, fy + 2.0, 0.0, 150.0, 16.0, 38.0, 38.0)), (479.6, (W[0] + 4.0, W[1] + 8.0, 0.5, 74.0, 21.0, 25.0, 38.0)), (482.3, (W[0] + 2.0, W[1] + 5.0, 0.8, 40.0, 27.0, 15.0, 38.0))]
+        self.k_f = [(471.3, (fx, fy + 6.0, 0.0, 620.0, 6.0, 78.0, 38.0)), (474.0, (fx, fy + 4.0, 0.0, 175.0, 12.0, 44.0, 38.0)), (477.6, (fx - 2.0, fy + 2.0, 0.0, 150.0, 16.0, 38.0, 38.0)), (479.6, (W[0] + 4.0, W[1] + 8.0, 0.5, 58.0, 21.0, 23.0, 38.0)), (482.3, (W[0] + 2.0, W[1] + 5.0, 0.8, 40.0, 27.0, 15.0, 38.0))]
         ax, ay, az = Ab.mitte; w = Ab.wenzl
         self.k_a = [(481.8, (ax, ay, az + 0.05, 8.6, -9.0, 7.0, 38.0)), (486.5, (w[0], ay, az + 0.1, 6.6, -3.0, 5.0, 38.0)), (490.4, (w[0], ay, az + 0.12, 5.4, 3.0, 4.0, 38.0))]
         sx, sy = platz.SEITEN
-        self.k_s = [(490.2, (sx - 9.0, sy, 1.2, 22.0, 318.0, 13.0, 38.0)), (495.2, (sx, sy, 1.0, 44.0, 0.0, 25.0, 38.0)), (499.0, (sx + 2.0, sy, 1.0, 40.0, 8.0, 22.0, 38.0)), (502.6, (sx + 7.0, sy, 1.1, 30.0, 24.0, 16.0, 38.0)),
-                    (506.0, (sx, sy, 1.0, 46.0, 0.0, 27.0, 38.0)), (517.5, (sx, sy, 1.0, 41.0, 0.0, 25.0, 38.0))]
+        self.k_s = [(490.2, (sx - 6.5, sy, 1.2, 12.5, 304.0, 9.0, 38.0)), (495.2, (sx, sy + 1.0, 1.0, 27.0, 0.0, 20.0, 38.0)), (499.0, (sx + 1.5, sy + 1.0, 1.0, 25.0, 8.0, 18.0, 38.0)), (502.6, (sx + 5.5, sy, 1.1, 16.0, 26.0, 12.0, 38.0)),
+                    (506.0, (sx, sy + 1.0, 1.0, 28.0, 0.0, 21.0, 38.0)), (517.5, (sx, sy + 1.0, 1.0, 25.5, 0.0, 20.0, 38.0))]
 
     def karte(self, u):
         """Nahkarte Gheluvelt (Ausschnitt wie am Ende von w05); u = 0..1: die Front rueckt ueber das Dorf nach Westen."""
@@ -76,7 +76,7 @@ class Szene:
             if a > 0:
                 u = ease(ramp(t, 494.0, 495.0)); x0, x1 = L[0] + 40, Rr[0] - 40; y = (L[1] + Rr[1]) / 2 - 10; xe = x0 + (x1 - x0) * u
                 blase.fein(o, x0 - 20, y - 30, x1 + 30, y + 30, lambda d, P: (d.line([P(x0, y), P(xe, y)], fill=c4(ROT, a), width=int(6 * P.k)), d.polygon([P(xe + 22, y), P(xe - 4, y - 15), P(xe - 4, y + 15)], fill=c4(ROT, a))))
-            KG.schild(o, (F.s_rechts[0] + 1.5, F.s_rechts[1] + 8.0, 1.8), "THE ENGLISH SIDE", auf(t, 499.0, 503.6, 0.3), 70, -90, 28, KHAKI)
+            KG.schild(o, (F.s_rechts[0] + 0.8, F.s_rechts[1] + 8.4, 1.8), "THE ENGLISH SIDE", auf(t, 499.0, 503.6, 0.3), 70, -90, 28, KHAKI)
             ua, ub = ease(ramp(t, 505.2, 506.5)), ease(ramp(t, 507.1, 508.4)); a = ramp(t, 505.1, 505.4) * (1 - ramp(t, 513.5, 514.0))
             if a > 0 and ua > 0:                                                             # Kreislauf: zwei Pfeile, ein Licht laeuft ruhig um
                 cx, cy = (L[0] + Rr[0]) / 2, (L[1] + Rr[1]) / 2 - 30; rx = (Rr[0] - L[0]) / 2 - 30; ry = rx * 0.50; lauf = ramp(t, 508.6, 509.4); ph = ((t - 505.2) / 3.4) % 1.0

@@ -352,7 +352,7 @@ class Reise:
             if wz: self.l_wenzl = (x, y, 1.64)
         # Dreiergruppen: drei Mann, EIN Strick mit Schlinge
         self.l_trios = []; S = Geo()
-        for j, (cx, cy, dr) in enumerate(((0.0, 0.0, 0.0), (4.4, 3.6, 0.25), (-4.6, 4.2, -0.2), (8.6, 1.6, 0.1), (2.2, 8.6, -0.1), (9.4, 8.2, 0.3))):
+        for j, (cx, cy, dr) in enumerate(((0.0, 0.0, 0.0), (4.4, 3.6, 0.25), (-4.6, 4.2, -0.2), (8.6, 1.6, 0.1), (3.6, 11.8, -0.1), (9.4, 8.2, 0.3))):
             for k in (-1, 0, 1):
                 arms = ((0.15, 0.3), (1.30, 0.75)) if k == 0 else ((0.1, 0.2), (0.1, 0.2)); f = sold(h=r.uniform(1.68, 1.80), turn=-0.75 * k, nod=0.12 if k else 0.05, arms=arms)
                 x = cx + k * 0.78 * math.cos(dr) + (0.0 if k else 0.0); y = cy + k * 0.78 * math.sin(dr) + (0.22 if k else 0.0); M = I.place(x, y, 0.0, -math.pi / 2 + dr - 0.35 * k); I.add(g, f, M)
@@ -379,7 +379,10 @@ class Reise:
         for xs in (-34.0, -6.0, 9.0):
             I.limb(g, (xs, -8.6, 1.0), (xs, -8.6, 5.0), 0.06, 0.045, (0.10, 0.11, 0.11)); g.box((xs - 0.05, -8.6, 4.9), (xs + 0.05, -7.6, 5.0), (0.10, 0.11, 0.11)); g.box((xs - 0.16, -7.8, 4.5), (xs + 0.16, -7.48, 4.9), (1.0, 0.82, 0.50), 2.6); self.g_lampen.append((xs, -7.64, 4.4))
         for (x0_, y_) in ((-70.0, 6.0), (-59.9, 6.0), (-20.0, 11.0), (-9.9, 11.0), (0.2, 11.0), (40.0, 6.0)): I.add(g, _gwagen(), I.tr(x0_, y_, 0.0))            # abgestellte Gueterwagen
-        for i in range(14): x_, y_ = r.uniform(-60, 10), r.uniform(-10.4, -9.2); k_ = r.uniform(0.5, 0.9); g.box((x_, y_, 1.0), (x_ + k_ * 1.4, y_ + k_, 1.0 + k_ * 0.8), np.array((0.44, 0.34, 0.20)) * r.uniform(0.8, 1.1))
+        for i in range(14):
+            x_, y_ = r.uniform(-60, 10), r.uniform(-10.4, -9.2); k_ = r.uniform(0.5, 0.9)
+            if abs(x_ + 2.0) < 6.0: continue
+            g.box((x_, y_, 1.0), (x_ + k_ * 1.4, y_ + k_, 1.0 + k_ * 0.8), np.array((0.44, 0.34, 0.20)) * r.uniform(0.8, 1.1))
         for i in range(34):                                                        # Mannschaft auf der Rampe, unterwegs zu den Tueren; Tornister auf dem Ruecken
             x_, y_ = r.uniform(-52, 8), r.uniform(-7.6, -2.6)
             if abs(x_ + 2.0) < 2.2 and y_ < -4.0: continue
@@ -447,11 +450,12 @@ class Reise:
         k = Geo(); kamm(k, (0, 0), 3400.0, 0, 360, lambda az: 150.0 + 190.0 * rausch1(az * 50.0, 420.0, 71) + 60.0 * rausch1(az * 50.0, 90.0, 72), (0.62, 0.62, 0.60), col_oben=(0.50, 0.54, 0.56), n=300); self.m_rkul = R.mesh(k)
         # Abteil von innen (dunkel): Nordwand mit offenem Fenster, Gepaecknetz, Bank; der Mann vom Fenster nur als Umriss von hinten
         a = Geo(); dk = (0.030, 0.026, 0.024); hz = (0.075, 0.052, 0.034)
-        for (x0, x1, z0, z1) in ((-3.2, 3.2, 0.9, 1.95), (-3.2, 3.2, 2.95, 3.4), (-3.2, -0.55, 1.95, 2.95), (0.55, 3.2, 1.95, 2.95)): a.box((x0, 1.32, z0), (x1, 1.40, z1), dk)
-        for (x0, x1, z0, z1) in ((-0.62, 0.62, 1.90, 1.96), (-0.62, 0.62, 2.94, 3.0), (-0.62, -0.55, 1.9, 3.0), (0.55, 0.62, 1.9, 3.0)): a.box((x0, 1.28, z0), (x1, 1.33, z1), hz)
+        for (x0, x1, z0, z1) in ((-3.2, 3.2, 0.9, 1.95), (-3.2, 3.2, 3.05, 3.4), (-3.2, -0.55, 1.95, 3.05), (0.55, 3.2, 1.95, 3.05)): a.box((x0, 1.32, z0), (x1, 1.40, z1), dk)
+        for (x0, x1, z0, z1) in ((-0.62, 0.62, 1.90, 1.96), (-0.62, 0.62, 3.04, 3.10), (-0.62, -0.55, 1.9, 3.1), (0.55, 0.62, 1.9, 3.1)): a.box((x0, 1.28, z0), (x1, 1.33, z1), hz)
         a.box((-3.2, -1.4, 0.9), (3.2, 1.4, 1.05), dk); a.box((-3.2, -1.4, 3.3), (3.2, 1.4, 3.4), dk)
         for sd in (-1, 1): a.box((sd * 0.95 - 0.03, -1.4, 1.05), (sd * 0.95 + 0.03, 1.32, 3.3), dk); a.box((sd * 0.95 - sd * 0.42 - 0.21, -1.4, 1.05), (sd * 0.95 - sd * 0.42 + 0.21, 1.0, 1.50), hz); a.box((sd * 0.92 - sd * 0.25 - 0.22, -1.4, 2.72), (sd * 0.92 - sd * 0.25 + 0.22, 1.2, 2.75), hz); a.box((sd * 0.70 - 0.16, 0.1, 2.75), (sd * 0.70 + 0.16, 0.7, 3.02), (0.05, 0.04, 0.03))
         f = sold(h=1.74, arms=((0.15, 0.3), (1.75, 0.55)), lean=0.06, art=2); d = gedreht(f, math.pi / 2).data().copy(); d[:, 6:9] *= 0.13; d[:, 9] = 0.0; b = Geo(); I.add(b, d, I.tr(-0.22, 0.86, 1.05)); I.add(a, b, np.eye(4))
+        f = sold(h=1.72, wenzl=True, lean=0.30, turn=0.3, arms=((2.5, 0.5), (0.75, 1.5)), spread=0.15); self.m_rwenzl = R.mesh(gedreht(f, -math.pi / 2)); self.r_fen = 1 * NA + 3
         self.m_abteil = R.mesh(a); self.r_mann = (-0.22, 0.86, 1.05 + 1.66)
     def rhein_licht(self):
         import gemein; gemein.licht(self.R, sonne=(116.0, 12.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.5 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.0 for c in e["gndCol"]); self.R.lights = []
@@ -460,7 +464,8 @@ class Reise:
     def rhein_bild(self, cam, t, xf, v=6.0, wer="guck", abteil=None):
         """abteil = x-Ort des Abteils (Kamera drinnen): dann wird der Zug nicht gezeichnet, nur die dunkle Kulisse des Abteils."""
         R = self.R; R.shadow(None); R.begin(cam, fog=0.00075); self.himmel(cam, self.m_wolken, 0.55); R.draw(self.m_rkul, lit=0.0, alpha=0.8); R.draw(self.m_rhein)
-        if abteil is None: self.zug.bild(xf, t=t, v=v, wer=wer, dampf=0.5)
+        if abteil is None:
+            Z = self.zug; Z.bild(xf, t=t, v=v, wer=wer, dampf=0.5, leer=(self.r_fen,)); p = Z.fenster(xf, self.r_fen); R.draw(self.m_rwenzl, I.tr(p[0], -1.12, 1.0)); self.r_wenzl = (p[0], -1.6, 2.6)
         else: R.draw(self.m_abteil, I.tr(abteil, 0.0, 0.0))
 
     # ---------------------------------------------------------------------------------------- vor Aachen: der Gegenzug
@@ -482,7 +487,7 @@ class Reise:
     def aachen_bild(self, cam, t, xf, xg, v=4.0, vg=2.5):
         """xf = Spitze unseres Zugs (Nordgleis, y = 0, nach Westen), xg = Spitze des Gefangenenzugs (Suedgleis, y = -5, nach Osten)."""
         R = self.R; Z = self.zug; R.shadow(None); R.begin(cam, fog=0.0011); self.himmel(cam, self.m_decke, 0.45); R.draw(self.m_akul, lit=0.0); R.draw(self.m_aachen)
-        Z.bild(xf, t=t, v=v, wer="guck", dampf=0.5, leer=(self.a_fen,)); p = Z.fenster(xf, self.a_fen); R.draw(self.m_awenzl, I.tr(p[0], 0.0 - 1.12, 1.0)); self.a_wenzl = (p[0], -1.62, 2.58)
+        Z.bild(xf, t=t, v=v, wer="guck", dampf=0.5, leer=(self.a_fen, self.a_fen - 1)); p = Z.fenster(xf, self.a_fen); R.draw(self.m_awenzl, I.tr(p[0], 0.0 - 1.12, 1.0)); self.a_wenzl = (p[0], -1.62, 2.58)
         self._gz.bild(xg, -5.0, t=t, v=vg)
 
     # ---------------------------------------------------------------------------------------- Belgien bei Nacht: Bruecke, Lokwrack, Graeber
@@ -507,19 +512,19 @@ class Reise:
             for k in range(9): g.sphere((sd * r.uniform(8.6, 12.8), yb + r.uniform(-4.2, 4.2), r.uniform(-0.2, 0.9)), r.uniform(0.35, 0.9), np.array((0.42, 0.40, 0.36)) * r.uniform(0.6, 1.0), 0.0, 6, 4)
         self.b_bruecke = (0.0, yb, 0.6)
         # Lokwrack am Fuss des Damms, auf der Seite; ausgebrannter Wagenrahmen
-        lk = _lok().data().copy(); lk[:, 6:9] = lk[:, 6:9] * 0.55 + np.array((0.10, 0.07, 0.05)) * 0.45; lx = -34.0; I.add(g, lk, I.tr(lx - 8.0, -13.6, 1.15) @ I.rz(0.16) @ I.rx(1.32)); self.b_lok = (lx, -13.0, 1.4)
+        lk = _lok().data().copy(); lk[:, 6:9] = lk[:, 6:9] * 0.55 + np.array((0.10, 0.07, 0.05)) * 0.45; lx = -30.0; I.add(g, lk, I.tr(lx - 8.0, -13.6, 1.15) @ I.rz(0.16) @ I.rx(1.32)); self.b_lok = (lx, -13.0, 1.4)
         q = Geo(); q.box((0, -1.2, 0.5), (8.6, 1.2, 0.85), (0.11, 0.09, 0.08))
         for xs in (0.1, 2.9, 5.7, 8.4): q.box((xs, -1.25, 0.85), (xs + 0.12, -1.13, r.uniform(1.6, 2.8)), (0.08, 0.07, 0.06)); q.box((xs, 1.13, 0.85), (xs + 0.12, 1.25, r.uniform(1.2, 2.6)), (0.08, 0.07, 0.06))
         I.add(g, q, I.tr(lx - 26.5, -15.2, 0.05) @ I.rz(-0.22) @ I.rx(0.25))
         # frische Graeber am Damm: Erdhuegel, schlichte Holzkreuze, unregelmaessig gesetzt
-        gx = -76.0; self.b_graeber = (gx, -11.0, 0.8); kz = (0.66, 0.58, 0.42)
+        gx = -60.0; self.b_graeber = (gx, -11.0, 0.8); kz = (0.66, 0.58, 0.42)
         for k in range(11):
             x = gx - 11.0 + k * 2.2 + r.uniform(-0.45, 0.45); y = -11.6 + r.uniform(-0.9, 0.9) - (2.3 if k % 4 == 3 else 0.0); z = float(gel(np.array(x), np.array(y))); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.30, 0.24, 0.16)) * r.uniform(0.9, 1.1), 0.0, 10, 6)
             I.add(g, s_, I.tr(x, y, z) @ I.rz(r.uniform(-0.15, 0.15)) @ I.sc(0.55, 1.05, 0.30)); a = r.uniform(-0.09, 0.09); xk, yk = x, y + 1.0
             I.add(g, Geo().box((-0.045, -0.03, 0.0), (0.045, 0.03, 1.25), kz, 0.12).box((-0.34, -0.03, 0.82), (0.34, 0.03, 0.92), kz, 0.12), I.tr(xk, yk, float(gel(np.array(xk), np.array(yk))) - 0.05) @ I.ry(a))
         for i in range(46):
             x = -400 + i * 17.7 + r.uniform(-4, 4)
-            if abs(x) > 16: pappel(g, x, yb - 5.5 + r.uniform(-0.6, 0.6), r.uniform(13, 19))
+            if abs(x) > 16: pappel(g, x, 15.0 + r.uniform(-0.8, 0.8), r.uniform(13, 19))
         for i in range(60): x, y = r.uniform(-400, 400), r.choice([r.uniform(-280, -45), r.uniform(25, 280)]); baum(g, x, y, r.uniform(3, 5), col=(0.08, 0.10, 0.07))
         for i in range(9):
             x, y = r.uniform(-380, 380), r.choice([r.uniform(-200, -60), r.uniform(40, 220)])
@@ -598,9 +603,9 @@ class Reise:
         for sp, xs in enumerate((-8.6, -5.9, -3.2, 3.2, 5.9, 8.6)):
             for ze in range(15):
                 y = -8.6 + ze * 1.18 + r.uniform(-0.08, 0.08)
-                if (sp, ze) == (3, 1): continue
+                if (sp, ze) == (3, 5): continue
                 I.add(g, V[int(r.integers(5))], I.place(xs + r.uniform(-0.12, 0.12) + 0.75, y, 0.0, r.uniform(-0.10, 0.10) + (math.pi if sp % 2 else 0.0) * 0))
-        wq = schlaefer(1, True, False); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.31, 0.34, 0.32), 0.0, 12, 6); I.add(wq, s_, I.tr(-0.50, 0.0, 0.16) @ I.sc(0.60, 0.30, 0.19)); wx, wy = 3.2 + 0.75, -8.6 + 1.18; I.add(g, wq, I.place(wx, wy, 0.0, 0.05)); self.i_wenzl = (wx - 1.66, wy, 0.32)
+        wq = schlaefer(1, True, False); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.31, 0.34, 0.32), 0.0, 12, 6); I.add(wq, s_, I.tr(-0.50, 0.0, 0.16) @ I.sc(0.60, 0.30, 0.19)); wx, wy = 3.2 + 0.75, -8.6 + 5 * 1.18; I.add(g, wq, I.place(wx, wy, 0.0, 0.05)); self.i_wenzl = (wx - 1.66, wy, 0.32)
         for (px, py) in ((0.0, -6.5), (0.3, 6.0), (-0.4, -2.6), (0.2, 3.0)):
             for k in range(3): a_ = k * 2.094 + px; gewehr(g, I.tr(px + 0.30 * math.cos(a_), py + 0.30 * math.sin(a_), 0.55) @ I.rz(a_ + math.pi) @ I.ry(-1.25))
         # Posten mit Laterne unter der Arkade (einzige warme Lichtquelle), zweite Laterne am Nordfluegel
