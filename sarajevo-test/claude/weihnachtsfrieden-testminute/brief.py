@@ -1,4 +1,14 @@
 from welt import *
+from scipy.interpolate import PchipInterpolator
+D.FS=D.FS.replace('uniform vec3 eye;', 'uniform sampler2D ink; uniform float written; uniform vec3 eye;').replace('float fg =','''
+ if(abs(vp.z-.867)<.0001 && abs(vp.x)<.195 && abs(vp.y+.207)<.248){
+  vec2 uv=vec2(.5-vp.x/.39,(vp.y+.455)/.496);
+  float row=(vp.y+.38)/.041;
+  float progress=floor(row+.64)+(.14-vp.x)/.28;
+  float a=texture(ink,uv).r*(1.-smoothstep(written-.007,written+.002,progress));
+  col*=mix(vec3(1.),vec3(.044,.026,.027),a);
+ }
+ float fg =''')
 class Brief:
  def __init__(s):
   s.r=r=D.Renderer();k=Kit();rng=random.Random(3)
@@ -42,6 +52,28 @@ class Brief:
   for j in range(12):
    def loop(a):return (x+.123*cos(a),y,1.213+.2*sin(a))
    k.rod(loop(pi*j/12),loop(pi*(j+1)/12),.006,'573b29')
+  # Field post gear, timber frame and bed
+  for x in [-1.6,1.6]:
+   k.box((x,.28,.42),(.63,1.94,.18),'3b251d')
+   k.box((x,.28,.55),(.6,1.86,.13),'6a6553')
+   for y in [-.57,1.07]:
+    k.box((x,y,.2),(.18,.18,.4),LEA)
+   k.rod((x-.28,.94,.71),(x+.28,.94,.71),.149,'84745c')
+   for j in range(7):k.box((x,-.55+j*.14,.64),(.645,.14,.08),['464a44','4c4e44'][j%2])
+  for x in [-1.25,1.25]:
+   k.box((x,1.08,1.97),(.58,.42,.072),LEA)
+   for j in range(3):
+    k.lathe((x-.17+j*.17,1.02,2.01),[(.059,0),(.059,.16),(.025,.205),(.025,.27)],['35433b','784137','635746'][j])
+  for x in [-.96,.96]:
+   for i in range(6):k.rod((x+i*.04*np.sign(x),1.205,1.395),(x*.83+i*.04*np.sign(x),1.23,2.53),.046,'554332')
+  k.box((0,1.21,1.459),(2.14,.28,.064),'644832')
+  for i in range(10):
+   x=rng.uniform(-1.04,1.04)
+   k.rod((x,1.49,1.48),(x+rng.uniform(-.13,.13),1.49,rng.uniform(1.51,1.76)),.009,'1c2936')
+  k.lathe((-.403,-.068,.86),[(.072,0),(.066,.077),(.042,.091),(.042,.112)],'1b2826')
+  k.lathe((-.403,-.068,.97),[(.047,0),(.046,.012)],GOLD)
+
+
   # seated writer
   k.lathe((0,.415,0),[(.23,.53),(.236,.91),(.284,1.219),(.232,1.296),(.14,1.34)],COAT)
   k.lathe((0,.387,1.298),[(.165,0),(.153,.083)],'783729')
@@ -58,36 +90,38 @@ class Brief:
   k.ball((.193,-.16,.914),(.094,.074,.047),FACE)
   s.fixed=k.mesh(r)
   h=Kit();head(h,(0,0,0));s.head=h.mesh(r)
-  s.ink=[]
-  for j in range(5):
-   path=[]
-   for i in range(255):
-    path.append([.14-i*.0011+.003*sin(.83*i+1.6),-.38+j*.041+sin(i*.83)*(.003+.003*sin(.17*i+j))+.011*sin(i*.243+j)**15+.002*cos(i*.09),.868])
-   s.ink.append(r.lines(A(path,'f')))
+  paper=Image.new('L',(1560,1984));g=ImageDraw.Draw(paper)
+  f=ImageFont.truetype('/usr/share/fonts/opentype/urw-base35/Z003-MediumItalic.otf',122)
+  for n,line in enumerate(['Liebe Eltern!', 'Es klingt kaum glaubhaft,','was ich euch jetzt berichte,','ist aber pure Wahrheit.', 'Kaum fing es an Tag', 'zu werden, erschienen']):
+   tile=Image.new('L',(1800,164));ImageDraw.Draw(tile).text((12,113),line,font=f,anchor='ls',fill=255,stroke_width=1)
+   tile=tile.crop((0,0,int(f.getlength(line)+36),164)).resize((1120 if n else 626,164))
+   paper.paste(tile,(220,187+n*164))
+  s.ink=r.ctx.texture(paper.size,1,paper.tobytes());s.ink.build_mipmaps();r.prog['ink'].value=7
+  s.path=PchipInterpolator([-1,1.9,5.25,8.6,11.4],[[.02,-.31,.887,.60,204,62,33],[0,-.303,.885,.707,177,56,33],[0,-.242,.91,1.23,91,46,34],[0,.036,1.12,2.38,29,25,35],[0,.15,1.15,3.54,10,16,36]])
   r.env.update(sunDir=(.1,.7,.5),sunCol=(.14,.23,.39),skyCol=(.073,.089,.147),gndCol=(.048,.033,.036),stars=0.)
  def frame(s,t):
   r=s.r;after=t>14
   if not after:
-   c=camera((0,-.27,.91,.85,-46,58,32),(0,.03,1.164,2.72,-8,23,34),ramp(t,-1.7,11.9))
+   a=s.path(t);c=Cam(a[:3],*a[3:])
   else:c=camera((0,.015,1.155,2.77,27,19,33),(0,.2,1.32,1.87,9,10,35),ramp(t,18.1,25.9))
-  u=1.6+t*.216 if not after else 4.12+(t-19)*.14;line=int(u);v=u-line
+  u=1.31+t*.26 if not after else 4.18+(t-19)*.14;line=int(u);v=u-line
   x=.14-.28*min(1,v*1.14)+.28*ramp(v,.89,1);y=-.38+.041*(line+ramp(v,.89,1))+.006*sin(135*v);z=.869+.024*pulse(v,.865,1,.05,.06)
-  hand=Kit();p=(x-.066,y+.018,z+.084)
+  hand=Kit();p=(x-.083,y+.014,z+.083)
   hand.rod((-.34,.078,.969),mix((-.34,.078,.969),p,.79),.066,COAT);hand.rod(mix((-.34,.078,.969),p,.78),mix((-.34,.078,.969),p,.93),.061,LEA);hand.ball(p,(.075,.068,.064),FACE)
-  hand.rod((x,y,z),(x-.126,y+.035,z+.319),.009,'331b0f')
-  hand.rod((x,y,z),(x-.012,y+.003,z+.03),.005,'865130')
+  hand.rod((x-.022,y+.003,z+.03),(x-.218,y+.032,z+.30),.009,'331b0f')
+  hand.rod((x,y,z),(x-.022,y+.003,z+.03),.003,'26201e')
   h=hand.data()
   if not hasattr(s,'arm'):s.arm=r.mesh(h)
   else:r._vbo[id(s.arm[0])].write(h.tobytes())
-  m=M((.009*sin(t),.295,1.523+.006*sin(t*2)),.36*x-.12)
+  m=M((.009*sin(t),.295,1.523+.006*sin(t*2)),.36*x-.12+.34*ramp(t,21.8,24.3))
   a=.39+.044*sin(t*1.58)-.23*(ramp(t,22,24) if after else 0)
   m[:3,:3]=m[:3,:3]@A([[1,0,0],[0,cos(a),-sin(a)],[0,sin(a),cos(a)]])
   light=(.54,-.055,1.114)
-  r.lights=[(light,2.35,tuple(A([1.71,1.,.44])*(1+.034*sin(8*t)+.021*sin(14*t)))),((-.4,.95,2.04),2.6,(.14,.27,.54)),((-.6,-.62,1.71),2.7,(.31,.2,.13))]
-  r.shadow(light,[(s.head,m),s.arm],dir=(-.6,.03,-.08),fov=132,soft=.012,size=512)
+  r.lights=[(light,2.35,tuple(A([1.71,1.,.44])*(1+.009*sin(4*t)))),((-.4,.95,2.04),2.6,(.14,.27,.54)),((-.6,-.62,1.71),2.7,(.31,.2,.13))]
+  r.shadow(light,[(s.head,m),s.arm],dir=(-.6,.03,-.08),fov=132,soft=.012,size=1024)
   r.begin(c,sky=0,innen=.97,fog=.019)
+  s.ink.use(7);r.prog['written'].value=line+min(1,v*1.14)
   r.draw(s.fixed);r.draw(s.head,m);r.draw(s.arm)
-  for j in range(line+1):r.line(s.ink[j],(.156,.089,.043),.00177,1,.66,meters=True,to=min(1,v*1.14) if j==line else 1)
   im=r.end(bloom=.83,thr=.93,vig=.56).copy()
   if after:stamp(im,'JOSEF WENZL','18 YEARS OLD' if t>=22.94 else ' ',pulse(t,21.04,24.5,.49,.35))
   else:stamp(im,'28 DEC 1914','BELGIUM' if t>=11.96 else 'FIELD POST',pulse(t,7.44,10.81,.55,.4))

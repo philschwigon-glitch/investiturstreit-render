@@ -135,7 +135,7 @@ class WrongTurn(Scene):
                 xx, yy = f.scr(*P.at(d - 3.0 * k * sp))
                 f.disc(xx, yy, (7.5 - k) * z, CAR, 150 * ga * (1 - k / 6) * sp)
             f.ring(x, y, 14.5 * z, 2.0 * z, CAR, 245 * ga)
-        px, py = f.scr(*PRINCIP_SHOT)
+        px, py = f.scr(*self.five.princip(1e9))        # derselbe Platz wie am Ende von Kapitel 5 (ein halber Meter vorgetreten)
         if t < self.T_BACK[0]:                                     # wie am Ende von Kapitel 5: die Menge um ihn
             for j in range(11):
                 ang = j * 2 * math.pi / 11 + 0.3
@@ -173,7 +173,7 @@ class WrongTurn(Scene):
         fq = font("Inter-SemiBold.otf", 28)
         a = window(t, C[0] + 0.3, C[3] - 0.2, 0.3)
         l2 = "you've been looking at this map the whole time" if C[1] <= t < C[2] else "maybe you've noticed something" if t >= C[2] else " " * 44
-        card(f, "Tafel Ende", 390, 250, [("WHERE THE STORY USUALLY ENDS", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Ende", 390, 250, [("WHERE THE STORY USUALLY ENDS", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         BOX = (1090, 204, 740, 460)
         a = window(t, C[3] + 0.5, C[9] - 0.2, 0.35)
         if a > 0.01:                                            # 3D-Einblendung: die Ecke, langsam umkreist
@@ -181,8 +181,8 @@ class WrongTurn(Scene):
             A5, B5 = tg + (30.0, -50.0, 26.0), tg + (20.0, 30.0, 20.0)
             u = (t - C[3]) / (C[9] - C[3])
             title = "“THE DRIVER GOT LOST”?" if t < C[4] else "“JUST BUYING A SANDWICH”?" if t < C[6] else "NO SANDWICH IN ANY 1914 ACCOUNT"
-            inset(f, "Modell Ecke", BOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
-                  men=[(4, 1.0, 0.0, PRINCIP_SHOT)], cars=[(CAR_HALT[0], CAR_HALT[1], self.five.HALT_ANG, True)])
+            inset(f, "Modell Ecke", BOX, a, lerp5(A5, B5, u), "", cut=sweep(A5, B5),
+                  men=[(4, 1.0, 0.0, self.five.princip(1e9))], cars=[(CAR_HALT[0], CAR_HALT[1], self.five.HALT_ANG, True)])
         a = window(t, C[16] + 0.3, C[19] - 0.2, 0.35)
         if a > 0.01:                                            # 3D-Einblendung: hier muss jeder Wagen langsam werden und abbiegen
             P = self.five.P_TURN
@@ -195,8 +195,8 @@ class WrongTurn(Scene):
                 (x0, y0), (x1, y1) = P.at(d), P.at(d + 1.5)
                 cars = [(x0, y0, math.atan2((y1 - y0) * MY, (x1 - x0) * MX), True)]
             title = "NOT SOME RANDOM SPOT" if t < C[17] else "ON THE ANNOUNCED ROUTE" if v < 0 else "EVERY CAR HAS TO SLOW DOWN HERE"
-            inset(f, "Modell Langsam", BOX, a, lerp5(A5, B5, u), title, note="Model · figures and car assumed", cut=sweep(A5, B5),
-                  men=[(4, 1.0, 0.0, PRINCIP_SHOT)], cars=cars)
+            inset(f, "Modell Langsam", BOX, a, lerp5(A5, B5, u), "", cut=sweep(A5, B5),
+                  men=[(4, 1.0, 0.0, self.five.princip(1e9))], cars=cars)
         # die zwei Behauptungen
         self.claim(f, "Behauptung 1", 236, "THE USUAL STORY · 1", "“The driver got lost.”", C[3] + 0.3, C[14] + 0.2, "No: he drove the announced route", C[16] - 0.2)
         self.claim(f, "Behauptung 2", 388, "THE USUAL STORY · 2", "“Princip was just buying a sandwich.”", WT[4][-3] - 0.3, C[6] + 0.4, "No witness from 1914 mentions one", C[9] - 0.2)
@@ -217,7 +217,7 @@ class WrongTurn(Scene):
         a = window(t, C[10] + 0.2, C[13] - 0.1, 0.3)
         if a > 0.01:
             l2 = "published before the visit" if t < C[11] else "the one anybody could know" if t < C[12] else "back along the quay, right at this bridge"
-            card(f, "Tafel Programm", 350, 392, [("THE DASHED LINE", fb, PLAN, 2), ("= THE ANNOUNCED ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+            nix(f, "Tafel Programm", 350, 392, [("THE DASHED LINE", fb, PLAN, 2), ("= THE ANNOUNCED ROUTE", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         if wide:
             a = window(t, C[9] + 1.8, C[12] + 0.6, 0.3)
             x, y = f.scr(*TOWN_HALL)
@@ -228,7 +228,7 @@ class WrongTurn(Scene):
             x, y = f.scr(2394.5, 462)
             label(f, "Latin Bridge", x + 26, y + 18, "LATIN BRIDGE", "Inter-SemiBold.otf", 20, TEXT, a, 3, "l")
         a = window(t, self.T_PULSE, C[14] - 0.2, 0.3)
-        card(f, "Tafel Ecke", 350, 392, [("RIGHT HERE", fb, PLAN, 2), ("at this corner", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Ecke", 350, 392, [("RIGHT HERE", fb, PLAN, 2), ("at this corner", fm, TEXT, 0.5)], a)
         # Princip
         a = window(t, C[16] + 0.3, C[19] - 0.2, 0.3)
         if a > 0.01:
@@ -238,14 +238,14 @@ class WrongTurn(Scene):
                 lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), (" " * 30, fm, TEXT, 0.5)]
             else:
                 lines = [("ON THE ANNOUNCED ROUTE", fb, AMBER, 2), ("at the one place where every car", fm, TEXT, 0.5), ("has to slow down and turn", fm, TEXT, 0.5)]
-            card(f, "Tafel Princip", 330, 236, lines, a)
+            nix(f, "Tafel Princip", 330, 236, lines, a)
         a = window(t, C[19] + 0.2, C[20] - 0.2, 0.3)
-        card(f, "Tafel Absicht", 350, 250, [("ON PURPOSE?", fb, TEXT_WARM, 2), ("We don't know." if t >= WT[19][5] - 0.2 else " " * 16, fq, TEXT, 0.5)], a)
+        nix(f, "Tafel Absicht", 350, 250, [("ON PURPOSE?", fb, TEXT_WARM, 2), ("We don't know." if t >= WT[19][5] - 0.2 else " " * 16, fq, TEXT, 0.5)], a)
         a = window(t, C[20] + 0.3, C[22] - 0.2, 0.3)
         if t < C[21]:
-            card(f, "Tafel Zufall", 350, 250, [("NOT BY ACCIDENT", fb, TEXT_WARM, 2), ("this corner was on the route", fm, TEXT, 0.5)], a)
+            nix(f, "Tafel Zufall", 350, 250, [("NOT BY ACCIDENT", fb, TEXT_WARM, 2), ("this corner was on the route", fm, TEXT, 0.5)], a)
         else:
-            card(f, "Tafel Zufall", 350, 250, [("PART OF THE PLAN", fb, PLAN, 2), ("FROM THE START", fb, PLAN, 2)], a)
+            nix(f, "Tafel Zufall", 350, 250, [("PART OF THE PLAN", fb, PLAN, 2), ("FROM THE START", fb, PLAN, 2)], a)
         # zwei Linien
         two = smooth(self.T_TWO + 1.2, self.T_TWO + 1.6, t)
         if two > 0.01:
@@ -259,7 +259,7 @@ class WrongTurn(Scene):
                 lines = [("THE NEW ONE", fb, NEWR, 2), ("would have saved him", fm, TEXT, 0.5)]
             else:
                 lines = [("THE NEW ONE", fb, NEWR, 2), ("never made it", fm, TEXT, 0.5), ("to the front seat", fm, TEXT, 0.5)]
-            card(f, "Tafel Zwei", 350, 250, lines, two)
+            nix(f, "Tafel Zwei", 350, 250, lines, two)
 
 
 if __name__ == "__main__":

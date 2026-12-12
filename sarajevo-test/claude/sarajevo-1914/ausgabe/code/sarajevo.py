@@ -829,7 +829,7 @@ def counter(f, states, alpha=1.0, title="", title_alpha=0.0):
     f.img.alpha_composite(lay.reduce(2))
     if f.col is not None:
         f.col["texts"].append(("Zaehler", (x0 - r - 3, y0 - r - 3, x0 + 5 * dx + r + 3, y0 + r + 3)))
-    if title and title_alpha > 0.01:
+    if False and title and title_alpha > 0.01:             # Titel unter den Punkten entfaellt (Rueckmeldung 12.12.2026)
         f.text("Zaehler-Titel", (x0 - r, y0 + 26), title, font("Inter-SemiBold.otf", 19), TEXT_DIM, alpha * title_alpha, 3, "l")
 
 
@@ -861,6 +861,14 @@ def label(f, name, x, y, text, fname, size, fill, alpha=1.0, spacing=0.0, anchor
     if check and f.col is not None and alpha > 0.05:
         f.col["texts"].append((name, box))
     return box
+
+
+def nix(*a, **k):
+    """Platzhalter fuer gestrichene Einblendungen (Rueckmeldung 12.12.2026: Text, den der Sprecher ohnehin sagt, entfaellt)."""
+    return (0, 0, 0, 0)
+
+
+OSM_CREDIT = "Map data © OpenStreetMap contributors"
 
 
 class Scene:
@@ -916,6 +924,18 @@ class Scene:
         self.C = [c[0] for c in self.CAPTIONS]     # Startzeiten
         self.E = [c[1] for c in self.CAPTIONS]     # Endzeiten
         self.timing()
+        self._credit_t0 = {}                       # Hinweis unten links: nur kurz beim ersten Erscheinen (Rueckmeldung 12.12.2026)
+        tt = 0.0
+        while tt <= self.DUR:
+            cr = self.credit(tt)
+            if cr is None:
+                cr = (OSM_CREDIT, self.clock(tt)[2])
+            if cr[1] > 0.3 and cr[0] not in self._credit_t0:
+                self._credit_t0[cr[0]] = tt
+            tt += 0.2
+
+    CREDIT_SECONDS = 4.5      # so lange steht ein Daten-/Kartenhinweis nach seinem ersten Erscheinen
+    CREDIT_OSM = False        # den OpenStreetMap-Hinweis zeigt nur die erste Szene des Films (kurz), sonst die Beschreibung
 
     def timing(self):
         """Hier legt die Szene ihre Bildereignisse fest, bezogen auf self.C / self.E."""
@@ -983,7 +1003,9 @@ class Scene:
                 f.text("Uhr-Vorsatz", (bb[0] - 16, 104), pre, font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r")
             f.text("Datum", (W - 86, 148), "SARAJEVO · 28 JUNE 1914", font("Inter-SemiBold.otf", 21), TEXT_DIM, ha * 0.92, 3, "r", shadow=False)
         cr = self.credit(t)
-        osm, oa = cr if cr else ("Map data © OpenStreetMap contributors", ha)
+        osm, oa = cr if cr else (OSM_CREDIT, ha)
+        c0 = self._credit_t0.get(osm)
+        oa = 0.0 if c0 is None or (osm == OSM_CREDIT and not self.CREDIT_OSM) else oa * window(t, c0 - 0.2, c0 + self.CREDIT_SECONDS, 0.6)
         if oa > 0.01:
             d = ImageDraw.Draw(f.img)
             fo = font("Inter-Medium.otf", 16)

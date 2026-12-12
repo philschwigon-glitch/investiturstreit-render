@@ -175,7 +175,7 @@ class SixMen(Scene):
         for i, (t0, t1) in enumerate(self.T_TAG):
             a = window(t, t0, t1, 0.25)
             if a > 0.01:                                    # feste Stelle unten links; der Ring zeigt, wer gemeint ist
-                line2 = [tx for tt, tx in self.LINES[i] if t >= tt][-1]
+                line2 = self.LINES[i][0][1]          # nur Name und Alter; der Rest wird gesprochen
                 card(f, "Tafel %d" % (i + 1), 480, 738, [("NO. %d · " % (i + 1) + TITLES[i], fr, TEXT_WARM, 3), (line2, fn, (255, 255, 255), 0.5)], a, pad=(24, 16))
         # 3D-Einblendungen (Modell): der jeweilige Mann mittig in der Menge, unten rechts sein Portraet
         qy = f.world.quay_y
@@ -192,19 +192,19 @@ class SixMen(Scene):
             push = 1.0 - 0.1 * smooth(self.T_MAN[cur], self.T_MAN[cur] + 4.0, t)       # langsam naeher
             cam5 = (cam5[0], cam5[1], cam5[2] * push + 9.0 * math.sin(math.pi * min(1.0, k)) * (cur > 0), cam5[3], cam5[4])
             pa = smooth(self.T_MAN[cur] + 0.5, self.T_MAN[cur] + 0.9, t)
-            inset(f, "Modell Maenner", self.BOX, a, cam5, "NO. %d IN THE CROWD" % (cur + 1), cut=shots,
-                  note="Model · portrait: AI illustration", men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
-                  portrait=(PORTRAITS[cur], NAMES[cur], pa))
+            inset(f, "Modell Maenner", self.BOX, a, cam5, "", cut=shots,
+                  men=[(i, 1.0 if i == cur else 0.0) for i in range(4)],
+                  portrait=(PORTRAITS[cur], "", pa))
         a = window(t, *self.T_M5, 0.35)
         if a > 0.01:
             u = smooth(self.T_M5[0], self.C[14] + 1.6, t)
             mx, my = man_xy(f.world, 4)
             cam5 = lerp5((2390, qy(2390) - 16, 74.0, -34.0, 32.0), (mx + 3, my, 22.0, -30.0, 17.0), u)     # erst Bruecke und Fluss, dann zu ihm
             cam5 = (cam5[0], cam5[1], cam5[2] - 2.0 * smooth(self.C[15], self.DUR, t), cam5[3] + 8.0 * smooth(self.C[15], self.DUR, t), cam5[4])
-            inset(f, "Modell Nr. 5", self.BOX, a, cam5, "NO. 5 · BY THE LATIN BRIDGE",
+            inset(f, "Modell Nr. 5", self.BOX, a, cam5, "",
                   cut=sweep((2390, qy(2390) - 16, 74.0, -34.0, 32.0), (mx + 3, my, 20.0, -22.0, 17.0)),
-                  note="Model · portrait: AI illustration", men=[(4, 1.0)],
-                  portrait=(PORTRAITS[4], "Gavrilo Princip", smooth(self.C[14] + 0.4, self.C[14] + 0.9, t) * (1 - smooth(self.T_FACE[0] - 0.2, self.T_FACE[0] + 0.3, t))))
+                  men=[(4, 1.0)],
+                  portrait=(PORTRAITS[4], "", smooth(self.C[14] + 0.4, self.C[14] + 0.9, t) * (1 - smooth(self.T_FACE[0] - 0.2, self.T_FACE[0] + 0.3, t))))
         a = window(t, *self.T_FACE, 0.4)
         if a > 0.01:                                        # "sent him home", "too small, too weak": sein Gesicht gross
             pw, ph = 336, 420
@@ -221,7 +221,7 @@ class SixMen(Scene):
             f.img.alpha_composite(pic, (bx, by))
             if f.col is not None:
                 f.col["texts"].append(("Gesicht", (bx - 8, by - 8, bx + pw + 8, by + ph + 40)))
-            f.text("Gesicht#a", (bx + pw / 2, by + ph + 20), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
+            nix("Gesicht#a", (bx + pw / 2, by + ph + 20), "AI illustration · not a photograph", font("Inter-Medium.otf", 15), TEXT_DIM, a, 0.5, "m", shadow=False, check=False)
         if self.near(t) and t < self.T_WIDE:
             x, y = f.scr(2175, 396)
             label(f, "Bruecke 1", x + 30, y + 150, "ĆUMURIJA BRIDGE", "Inter-SemiBold.otf", 20, TEXT, window(t, *self.T_BRIDGE1, 0.3), 3, "l")

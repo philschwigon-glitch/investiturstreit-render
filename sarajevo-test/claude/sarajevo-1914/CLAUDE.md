@@ -179,3 +179,21 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
 - **Zuschauerpunkte am Fluss:** standen im Wasser. Jetzt nur noch, wo zwischen Fahrbahn und Flussrand mindestens 3,2 m bleiben,
   als eine Reihe am Ufer (`World.river_gap`). Nur in den 4K-Fassungen und im neu gerenderten Kapitel 7 (1080p) enthalten.
 - Vast.ai wurde nicht benutzt (kein Zugang von hier, reine CPU-Arbeit); gerendert wurde in dieser Sitzung.
+
+## Überarbeitung nach Rückmeldung vom 12.12.2026
+- Rückmeldung im Wortlaut: `quellen/rueckmeldung-2026-12-12.md`. Der Nutzer bevorzugt die Fassung mit leiserer Musik
+  (−45/−45/−43/−43/−48 LUFS).
+- **Textregel (gilt für alle künftigen Szenen):** Der Zuschauer soll schauen, nicht lesen. Im Bild bleiben nur: Uhr/Datum
+  oben rechts, Namen von Personen, Orten und Ländern, Zahlen, der Zünder-Zähler, gezielte Kurzlabels. Nichts, was der
+  Sprecher ohnehin sagt; keine Hinweise wie „Model · … assumed“ oder „AI illustration“ (stehen in
+  `quellen/videobeschreibung-hinweise.md` für die YouTube-Beschreibung); Lupen ohne Titel.
+- Technik: `nix()` in `sarajevo.py` als Platzhalter für gestrichene Tafeln; Kartennachweise nur 4,5 s beim ersten
+  Erscheinen (`CREDIT_SECONDS`), OSM-Nachweis nur im Cold Open (`CREDIT_OSM`); `inset()` zeichnet keine Notiz mehr,
+  leerer Titel = keine Fußzeile.
+- Bildfehler behoben: Köpfe im Wagen flackerten beim Kreisen (feste Zeichenreihenfolge in `car`), Zuschauer sprangen
+  voreinander (Mindestabstand 0,55 m), getroffener Wagen hüpft und dreht sich bei der Explosion (`wreck`), Kolonne rollt
+  am Rathaus aus und bleibt stehen (kein Rücksprung zwischen `s03` und `s04`), `s05` beginnt mit der Schlussansicht von
+  `s04` und zoomt hinaus, die „5“ steht in `s06` exakt wie am Ende von `s05`, stärkere Schlussfahrt in `s07`.
+- Ton: `tafeln.tsv` neu erzeugt (gestrichene Tafeln haben keinen Ton mehr), `kamera.tsv` um die neue Fahrt in `s05` ergänzt.
+- Nicht umgesetzt (Entscheidung des Nutzers offen): echte Fotos statt KI-Bilder, stärkere Schuss-/Explosionseffekte,
+  Bass-Akzente und Musikschnitt am Ende, Zoom-Übergänge zur Europakarte, Radumdrehung und Gehbewegung der Figuren.

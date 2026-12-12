@@ -170,9 +170,9 @@ class SixMen2(Scene):
             mx, my = man_xy(w, 5)
             u = (t - self.T_M6[0]) / (self.T_M6[1] - self.T_M6[0])
             A5, B5 = (mx, my, 30.0, 26.0, 20.0), (mx, my, 16.0, 16.0, 12.0)
-            inset(f, "Modell Nr. 6", (1030, 206, 810, 520), a, lerp5(A5, B5, min(1.0, u * 1.4)), "NO. 6 IN THE CROWD",
+            inset(f, "Modell Nr. 6", (1030, 206, 810, 520), a, lerp5(A5, B5, min(1.0, u * 1.4)), "",
                   note="Model · exact spot not recorded", cut=sweep(A5, B5), men=[(5, 1.0)])
-            card(f, "Tafel 6", 470, 742, [("NO. 6 · TRIFKO GRABEŽ", fs, TEXT_WARM, 3), ("further down, towards the Town Hall", fm, TEXT, 0.5)], a)
+            card(f, "Tafel 6", 470, 742, [("NO. 6 · TRIFKO GRABEŽ", fs, TEXT_WARM, 3)], a)
         # Regionalansicht
         if fa > 0.01:
             chk = f.cw > 0.9 * REGION_W
@@ -188,16 +188,16 @@ class SixMen2(Scene):
             label(f, "Reich", x, y, "A U S T R I A - H U N G A R Y", "Inter-SemiBold.otf", 22, (222, 196, 150), fa * 0.8, 4, check=chk)
             a = fa * smooth(self.T_FLOW[0] + 0.3, self.T_FLOW[0] + 0.7, t)
             if t < self.T_THREE:
-                card(f, "Tafel Waffen", 330, 250, [("WHERE FROM?", fb, TEXT_WARM, 2), ("six young men, bombs and pistols", fm, TEXT, 0.5)], fa * window(t, self.T_OUT[1] - 0.4, self.T_THREE, 0.3))
+                nix(f, "Tafel Waffen", 330, 250, [("WHERE FROM?", fb, TEXT_WARM, 2), ("six young men, bombs and pistols", fm, TEXT, 0.5)], fa * window(t, self.T_OUT[1] - 0.4, self.T_THREE, 0.3))
             elif t < self.T_HAND[0]:
-                card(f, "Tafel Waffen", 330, 250, [("IN BELGRADE", fs, TEXT_WARM, 3), ("three of the six get the weapons", fm, TEXT, 0.5), ("and are shown how to use them", fm, TEXT, 0.5)], fa * window(t, self.T_THREE, self.T_HAND[0], 0.3))
+                nix(f, "Tafel Waffen", 330, 250, [("IN BELGRADE", fs, TEXT_WARM, 3), ("three of the six get the weapons", fm, TEXT, 0.5), ("and are shown how to use them", fm, TEXT, 0.5)], fa * window(t, self.T_THREE, self.T_HAND[0], 0.3))
             elif t < self.T_FLOW[0]:
                 k = smooth(self.T_OFF, self.T_OFF + 0.3, t)
-                card(f, "Tafel Waffen", 330, 250, [("THE BLACK HAND", fb, TEXT_WARM, 2), ("a secret group", fm, TEXT, 0.5), ("led by officers of the Serbian army", fm, tuple(int(110 + (v - 110) * k) for v in TEXT_WARM), 0.5)], fa * window(t, self.T_HAND[0], self.T_FLOW[0], 0.3))
+                card(f, "Tafel Waffen", 330, 250, [("THE BLACK HAND", fb, TEXT_WARM, 2)], fa * window(t, self.T_HAND[0], self.T_FLOW[0], 0.3))
             elif t < self.T_REM[0]:
-                card(f, "Tafel Waffen", 330, 250, [("SMUGGLED BACK", fb, RED, 2), ("men and weapons, across the border", fm, TEXT, 0.5)], fa * window(t, self.T_FLOW[0], self.T_REM[0], 0.3))
+                nix(f, "Tafel Waffen", 330, 250, [("SMUGGLED BACK", fb, RED, 2), ("men and weapons, across the border", fm, TEXT, 0.5)], fa * window(t, self.T_FLOW[0], self.T_REM[0], 0.3))
             else:
-                card(f, "Tafel Waffen", 330, 250, [("REMEMBER THIS LINE", fb, TEXT_WARM, 2), ("Belgrade → Sarajevo", fm, TEXT, 0.5)], fa * window(t, self.T_REM[0], self.T_BACK[0] + 0.3, 0.3))
+                nix(f, "Tafel Waffen", 330, 250, [("REMEMBER THIS LINE", fb, TEXT_WARM, 2), ("Belgrade → Sarajevo", fm, TEXT, 0.5)], fa * window(t, self.T_REM[0], self.T_BACK[0] + 0.3, 0.3))
             # drei der sechs (Nr. 3, 5, 6) in Belgrad, dann zurueck
             bx, by = f.scr(*BELGRADE)
             sx, sy = f.scr(2300, 457)
@@ -214,13 +214,13 @@ class SixMen2(Scene):
             return
         # Zyankali
         a = city * window(t, self.T_CAPS + 0.3, C[11] - 0.3, 0.3)
-        card(f, "Tafel Zyankali", 330, 250, [("CYANIDE", fb, TEXT_WARM, 2), ("one capsule each,", fm, TEXT, 0.5), ("for afterwards", fm, TEXT, 0.5), (" ", fb, TEXT, 0)], a)
+        card(f, "Tafel Zyankali", 330, 318, [("CYANIDE", fb, TEXT_WARM, 2), (" " * 34, fb, TEXT, 0)], a)
         if a > 0.01:                                        # sechs Kapseln, eine je Mann
             lay = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
             d = ImageDraw.Draw(lay)
             for i in range(6):
                 k = int(255 * a * smooth(self.T_CAPS + 0.3 + 0.12 * i, self.T_CAPS + 0.6 + 0.12 * i, t))
-                cx, cy = (330 + (i - 2.5) * 44) * 2, 398 * 2
+                cx, cy = (330 + (i - 2.5) * 44) * 2, 422 * 2
                 d.rounded_rectangle([cx - 34, cy - 15, cx + 34, cy + 15], radius=15, fill=(240, 244, 250, k), outline=INK + (k,), width=3)
                 d.rounded_rectangle([cx, cy - 15, cx + 34, cy + 15], radius=15, fill=RED + (k,), outline=INK + (k,), width=3)
                 d.rectangle([cx, cy - 12, cx + 14, cy + 12], fill=RED + (k,))
@@ -234,16 +234,16 @@ class SixMen2(Scene):
             label(f, "Fluss", x, y, "RIVER", "Inter-Bold.otf", 24, (150, 196, 240), a * smooth(self.T_RIVER, self.T_RIVER + 0.3, t), 6)
             x, y = f.quay(2500, 62.0 / MY)
             label(f, "Haeuser", x, y, "BUILDINGS", "Inter-Bold.otf", 24, TEXT, a * smooth(self.T_BUILD, self.T_BUILD + 0.3, t), 6)
-            card(f, "Tafel Kein Weg", 330, 250, [("NO WAY AROUND", fb, TEXT_WARM, 2), ("the car has to pass all six", fm, TEXT, 0.5)], a * smooth(self.T_NOWAY, self.T_NOWAY + 0.3, t))
+            nix(f, "Tafel Kein Weg", 330, 250, [("NO WAY AROUND", fb, TEXT_WARM, 2), ("the car has to pass all six", fm, TEXT, 0.5)], a * smooth(self.T_NOWAY, self.T_NOWAY + 0.3, t))
         a = city * smooth(C[11] + 0.9, C[11] + 1.3, t)
         if a > 0.01:                                        # Blick von der Strasse: so sehen es die Maenner
             x = 2135
             u = smoother((t - C[11] - 0.9) / (self.DUR - C[11] - 0.9))
             A5, B5 = (x, w.quay_y(x), 56.0, -90.0, 4.5), (x, w.quay_y(x), 92.0, -90.0, 9.0)
-            inset(f, "Modell Strasse", (1150, 470, 680, 380), a, lerp5(A5, B5, u), "FROM THEIR SIDE", note="Model · heights and figures assumed",
+            inset(f, "Modell Strasse", (1150, 470, 680, 380), a, lerp5(A5, B5, u), "",
                   cut=sweep(A5, B5), men=[(i, 1.0) for i in range(4)], cars=w.s_of_x(MEN[0][0]) - CAR_STOP_M)
         a = city * tries
-        card(f, "Tafel Versuche", 330, 250, [("SIX TRIES", fb, TEXT_WARM, 2), ("one for each man on the quay", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Versuche", 330, 250, [("SIX TRIES", fb, TEXT_WARM, 2), ("one for each man on the quay", fm, TEXT, 0.5)], a)
 
 
 if __name__ == "__main__":

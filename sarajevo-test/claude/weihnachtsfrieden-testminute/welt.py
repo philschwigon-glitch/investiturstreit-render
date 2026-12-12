@@ -12,7 +12,7 @@ from functools import lru_cache
 # Film grain, timber and snow texture in world coordinates
 D.FS=D.FS.replace('float fg =','''float n0=fract(sin(dot(floor(vp*105.),vec3(12.9898,78.233,37.719)))*43758.5453);
  float grain=sin(vp.y*242.+sin(vp.x*5.+vp.z*9.)+sin(vp.y*71.)*3.);
- col*=1.+(.05*grain+.085*(n0-.5))*(1.-smoothstep(1.,5.,dist));
+ col*=1.+(.032*grain*(1.-smoothstep(.4,2.,fwidth(vp.y)*242.)))*(1.-smoothstep(1.,5.,dist));
  float fg =''')
 D.FINAL_FS=D.FINAL_FS.replace('c *= fade;', '''c=pow(max(c,vec3(0.)),vec3(.87,.86,.84))*vec3(1.02,1.0,1.01)+vec3(.009,.013,.024);
  c *= fade;''')
@@ -45,6 +45,9 @@ INK='1a1718';COAT='545d51';LEA='492d20';RED='922e20';FACE='d99760';GOLD='dd9d46'
 def head(k,p,style='mil',turn=0):
  h=Kit();h.ball((0,0,0),(.163,.16,.202),FACE,n=24);h.ball((0,.047,.067),(.17,.148,.164),'553626',n=20)
  for side in (-1,1):h.ball((side*.154,0,-.013),(.027,.035,.045),FACE)
+ for a in [-1,1]:
+  h.ball((a*.065,-.145,-.013),(.013,.012,.018),INK)
+  h.ball((a*.065-.003,-.156,-.009),.0035,'ffe3aa')
  if style=='mil':
   h.lathe((0,0,0),[(.174,.058),(.181,.133),(.199,.175),(.192,.197),(.015,.207)],COAT,n=28)
   h.lathe((0,0,0),[(.177,.059),(.181,.109)],RED,n=30)

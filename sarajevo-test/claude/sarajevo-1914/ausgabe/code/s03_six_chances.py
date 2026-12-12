@@ -71,7 +71,8 @@ class SixChances(Scene):
         self.PATH = [(0.0, 1770), (C[7], 1960), (self.T_50, m[0] - 50 / MX), (self.T_20, m[0] - 20 / MX), (self.T_ONE, m[0]),
                      (C[11], m[0] + 5), (self.T_TWO, m[1]), (self.T_THROW, 2119), (self.T_HIT, 2121.5), (self.T_ROAD, 2123.5),
                      (self.T_EXP, 2129), (self.T_EXP + 2.5, 2138), (C[21], 2140), (self.T_GO, 2141), (self.T_4, m[3]),
-                     (self.T_5, m[4]), (self.T_6, m[5]), (self.T_ARRIVE, QUAY_EAST - 8), (self.DUR + 5, QUAY_EAST - 6)]
+                     (self.T_5, m[4]), (self.T_6, m[5]), (self.T_ARRIVE - 1.5, QUAY_EAST - 50), (self.T_ARRIVE + 0.8, QUAY_EAST - 12),
+                     (self.T_ARRIVE + 2.0, QUAY_EAST - 8), (self.DUR + 5, QUAY_EAST - 8)]      # rollt aus und steht dann still (kein Kriechen: Kapitel 4 beginnt am selben Platz)
         self.T_FAIL = [C[10] + 0.2, WT[12][-1] + 0.1, C[24] + 2.0, self.T_4 + 0.25, self.T_5 + 0.25, self.T_6 + 0.25]
         self.T_POLICE = (WT[11][5] - 0.2, C[12] - 0.2)        # "a policeman standing right by him"
         self.T_JUMP = (WT[21][6], WT[21][6] + 0.9)            # Sprung in den Fluss
@@ -243,10 +244,10 @@ class SixChances(Scene):
         if a > 0.01:
             ux, uy = w.along(ss[ARCHDUKE])
             u = (t - self.T_M_CAR[0]) / (self.T_M_CAR[1] - self.T_M_CAR[0])
-            title = ("THE THIRD CAR" if t < C[3] else "THE ROOF IS FOLDED DOWN" if t < C[4] else "FRANZ FERDINAND AND SOPHIE" if t < C[5]
-                     else "FACING THEM: GENERAL POTIOREK" if t < C[6] else "AT THE WHEEL: LEOPOLD LOJKA")
+            title = (" " if t < C[4] else "FRANZ FERDINAND AND SOPHIE" if t < C[5]
+                     else "GENERAL POTIOREK" if t < C[6] else "DRIVER: LEOPOLD LOJKA")       # nur Namen; " " haelt die Fusszeile der Tafel
             inset(f, "Modell Wagen", self.LBOX, a, (ux + 1.2, uy, 14.0 - 2.0 * u, 58.0 - 70.0 * smoother(u), 14.0), title,
-                  note="Model · car and figures simplified", cars=ss, cut=[(x, qy(x), 14.0, az, 14.0) for x in (1800, 1880, 1960) for az in (58.0, 20.0, -12.0)])
+                  cars=ss, cut=[(x, qy(x), 14.0, az, 14.0) for x in (1800, 1880, 1960) for az in (58.0, 20.0, -12.0)])
         # der Abstand
         ga = window(t, C[7] + 0.1, self.T_ONE + 0.1, 0.25)
         dist = (MEN[0][0] - self.arch_x(t)) * MX
@@ -260,18 +261,18 @@ class SixChances(Scene):
             shots = [man_xy(w, i) + (21.0, 12.0, 24.0) for i in (0, 1)]
             k = smoother((t - (C[12] - 0.1)) / 0.9)
             cam5 = tuple(p + (c - p) * k for p, c in zip(shots[0], shots[1]))
-            inset(f, "Modell Vorbei", self.BOX, a, cam5, "NO. %d · THE CAR IS RIGHT THERE" % (cur + 1), note="Model · position of the policeman assumed",
+            inset(f, "Modell Vorbei", self.BOX, a, cam5, "",
                   cut=shots, cars=ss, men=[(i, 1.0 if i == cur else 0.0, self.grey(i, t)) for i in range(4)],
                   police=[(MEN[0][0] - 9, 6.6)] if t >= self.T_POLICE[0] else [])
         a = window(t, C[10] + 0.1, C[11] - 0.1, 0.25)
-        card(f, "Tafel Nichts", 330, 250, [("NOTHING", fb, TEXT_WARM, 2), ("No. 1 freezes", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Nichts", 330, 250, [("NOTHING", fb, TEXT_WARM, 2), ("No. 1 freezes", fm, TEXT, 0.5)], a)
         a = window(t, *self.T_POLICE, 0.25)
         if a > 0.01:
             x, y = f.quay(MEN[0][0] - 9, MEN[0][1])
             label(f, "Polizist", x, y - 30 * z / 2.6 - 16, "POLICEMAN", "Inter-Bold.otf", 19, POLICE_BLUE, a, 3, check=False)
-            card(f, "Tafel Polizist", 330, 250, [("“A POLICEMAN", fs, TEXT_WARM, 3), ("WAS STANDING RIGHT BY ME”", fs, TEXT_WARM, 3), ("what No. 1 says later", fm, TEXT, 0.5)], a)
+            nix(f, "Tafel Polizist", 330, 250, [("“A POLICEMAN", fs, TEXT_WARM, 3), ("WAS STANDING RIGHT BY ME”", fs, TEXT_WARM, 3), ("what No. 1 says later", fm, TEXT, 0.5)], a)
         a = window(t, self.T_FAIL[1], C[13] - 0.2, 0.25)
-        card(f, "Tafel Nichts 2", 330, 250, [("NOTHING", fb, TEXT_WARM, 2), ("No. 2 does not move", fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Nichts 2", 330, 250, [("NOTHING", fb, TEXT_WARM, 2), ("No. 2 does not move", fm, TEXT, 0.5)], a)
         # die Bombe
         a = window(t, *self.T_M_BOMB, 0.3)
         if a > 0.01:
@@ -298,16 +299,16 @@ class SixChances(Scene):
                         sp.append((BOMB_X + 7.0 * age * math.cos(an), qy(BOMB_X) + 1.5 + 5.0 * age * math.sin(an), 0.3 + 4.0 * age - 5.0 * age * age,
                                    0.12, (255, 200, 120), 1 - age / 0.9))
             title = title if age < 1.2 else "PEOPLE DOWN · THE CAR BEHIND IS HIT"
-            inset(f, "Modell Bombe", self.BOX, a, lerp5(A5, B5, u), title, note="Model · path of the bomb simplified", cut=sweep(A5, B5),
+            inset(f, "Modell Bombe", self.BOX, a, lerp5(A5, B5, u), "", cut=sweep(A5, B5),
                   cars=ss, men=[(i, 1.0 if i == 2 else 0.0, self.grey(i, t)) for i in range(4)], sparks=sp, blast=bl, wreck=wr)
         if self.T_THROW <= t < self.T_EXP + 0.4:              # Zuender: zaehlt erzaehlerisch von 12 auf 0
             k = (t - self.T_THROW) / (self.T_EXP - self.T_THROW)
             n = max(0, math.ceil(12 * (1 - k)))
             a = window(t, self.T_THROW, self.T_EXP + 0.4, 0.2)
-            card(f, "Tafel Zuender", 330, 250, [("%d" % n, font("InterDisplay-Bold.otf", 84), RED if n <= 3 else TEXT_WARM, 2), ("SECONDS ON THE FUSE", fs, TEXT, 3), ("about 12 in all · shown slowed down", fm, TEXT_DIM, 0.5)], a)
+            card(f, "Tafel Zuender", 330, 250, [("%d" % n, font("InterDisplay-Bold.otf", 84), RED if n <= 3 else TEXT_WARM, 2), ("SECONDS", fs, TEXT, 3)], a)
         a = window(t, self.T_EXP + 0.6, C[21] - 0.2, 0.3)
         l2 = "but not the Archduke" if t >= self.WORDT[20][6] - 0.1 else " " * 28
-        card(f, "Tafel Verletzte", 330, 250, [("MORE THAN A DOZEN HURT", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Verletzte", 330, 250, [("MORE THAN A DOZEN HURT", fs, TEXT_WARM, 3), (l2, fm, TEXT, 0.5)], a)
         # der Fluss
         a = window(t, *self.T_M_RIVER, 0.3)
         if a > 0.01:
@@ -326,18 +327,18 @@ class SixChances(Scene):
                     an = q * 0.785
                     sp.append((MEN[2][0] + 2.2 * k2 * math.cos(an), qy(MEN[2][0]) + self.man3(w, t) + 1.6 * k2 * math.sin(an), -3.5 + 2.2 * k2 - 2.6 * k2 * k2,
                                0.16, (220, 236, 255), 1 - k2))
-            inset(f, "Modell Fluss", self.BOX, a, lerp5(A5, B5, u), "NO. 3 JUMPS INTO THE RIVER" if t < C[23] else "THE MILJACKA · A FEW INCHES DEEP", note="Model · wall height assumed",
+            inset(f, "Modell Fluss", self.BOX, a, lerp5(A5, B5, u), "",
                   cut=sweep(A5, B5), cars=ss, sparks=sp, men=[(2, 1.0, self.grey(2, t), (MEN[2][0], qy(MEN[2][0]) + self.man3(w, t)), zj)], wreck=(ARCHDUKE + 1, 1.0))
         a = window(t, C[21] + 0.3, C[25] - 0.2, 0.3)
         l2 = ("jumps into the river" if t < C[23] else "the cyanide only makes him sick" if t < self.T_OUT[0] else "dragged out and arrested")
-        card(f, "Tafel Nr. 3", 330, 250, [("NO. 3", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Nr. 3", 330, 250, [("NO. 3", fb, TEXT_WARM, 2), (l2, fm, TEXT, 0.5)], a)
         # Vollgas
         a = window(t, C[26], C[29] - 0.2, 0.25)
-        card(f, "Tafel Schnell", 330, 250, [("TOO FAST", fb, TEXT_WARM, 2), ("past No. 4, No. 5 and No. 6" if t >= C[27] else " " * 30, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Schnell", 330, 250, [("TOO FAST", fb, TEXT_WARM, 2), ("past No. 4, No. 5 and No. 6" if t >= C[27] else " " * 30, fm, TEXT, 0.5)], a)
         a = window(t, C[30], C[32] - 0.2, 0.3)
-        card(f, "Tafel Bilanz", 330, 250, [("SIX MEN · ONE STREET", fs, TEXT_WARM, 3), ("a couple of minutes", fm, TEXT, 0.5), ("the Archduke: not a scratch" if t >= self.WORDT[31][9] else " " * 30, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Bilanz", 330, 250, [("SIX MEN · ONE STREET", fs, TEXT_WARM, 3), ("a couple of minutes", fm, TEXT, 0.5), ("the Archduke: not a scratch" if t >= self.WORDT[31][9] else " " * 30, fm, TEXT, 0.5)], a)
         a = smooth(C[32], C[32] + 0.3, t)
-        card(f, "Tafel Plan", 330, 250, [("THE PLAN IS DEAD", fb, TEXT_WARM, 2), ("not even half past ten" if t >= C[33] else " " * 26, fm, TEXT, 0.5)], a)
+        nix(f, "Tafel Plan", 330, 250, [("THE PLAN IS DEAD", fb, TEXT_WARM, 2), ("not even half past ten" if t >= C[33] else " " * 26, fm, TEXT, 0.5)], a)
         # Rathaus
         ha = smooth(self.T_HALL, self.T_HALL + 0.8, t) * (1 - smooth(self.T_M_HALL[0] - 0.4, self.T_M_HALL[0] - 0.1, t))
         x, y = f.scr(*TOWN_HALL)
@@ -349,7 +350,7 @@ class SixChances(Scene):
         if a > 0.01:
             A5, B5 = (2838, 612, 150.0, 30.0, 26.0), (2842, 606, 96.0, 44.0, 20.0)
             u = (t - self.T_M_HALL[0]) / (self.DUR - self.T_M_HALL[0])
-            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, u), "AT THE TOWN HALL", mark=True, cut=sweep(A5, B5), cars=ss[:3])
+            inset(f, "Modell Rathaus", self.BOX, a, lerp5(A5, B5, u), "TOWN HALL", mark=True, cut=sweep(A5, B5), cars=ss[:3])
 
 
 if __name__ == "__main__":

@@ -116,6 +116,7 @@ class Model:
                       if qmin[0] < c[0] < qmax[0] and qmin[1] < c[1] < qmax[1] and float(np.min(np.hypot(self.quay[:, 0] - c[0], self.quay[:, 1] - c[1]))) < rad + 16]
         rnd = random.Random(1914)
         self.crowd = []
+        grid = {}
         pts = [(ux, off) for ux, off, rm, val in world.crowd_points()]
         for _ in range(2600):                                    # zweite Reihe, nur im Modell
             pts.append((rnd.uniform(1500, 2880), rnd.uniform(6.0, 10.6) if rnd.random() < 0.6 else -rnd.uniform(5.9, 8.8)))
@@ -126,7 +127,13 @@ class Model:
             if off is None:
                 continue
             x, y = self.side(ux, off)
-            self.crowd.append((x, y, rnd.randrange(len(COATS)), rnd.choice("hhhhccffswwk"), rnd.uniform(1.55, 1.82)))
+            rec = (x, y, rnd.randrange(len(COATS)), rnd.choice("hhhhccffswwk"), rnd.uniform(1.55, 1.82))
+            cell = (int(x // 0.6), int(y // 0.6))                # Mindestabstand 0,55 m: zwei Figuren stecken nie ineinander,
+            if any(math.hypot(x - q[0], y - q[1]) < 0.55        # sonst springt bei einer Kamerafahrt eine vor die andere
+                   for gx in (-1, 0, 1) for gy in (-1, 0, 1) for q in grid.get((cell[0] + gx, cell[1] + gy), ())):
+                continue
+            grid.setdefault(cell, []).append((x, y))
+            self.crowd.append(rec)
         self.crowd_xy = np.array([(c[0], c[1]) for c in self.crowd])
         self._hidden = {}
 
@@ -301,11 +308,11 @@ class Model:
             d.polygon([(x - 0.13 * s, hy - 0.05 * s), (x + 0.13 * s, hy - 0.05 * s), (x + 0.11 * s, hy - 0.17 * s), (x - 0.11 * s, hy - 0.17 * s)], fill=tuple(int(c * 0.6) for c in coat))
 
     # ------------------------------------------------------------------ Wagen (offener Tourenwagen, einfache Form)
-    def car(self, d, cam, x, y, ang, archduke, SSA, dmg=0.0):
+    def car(self, d, cam, x, y, ang, archduke, SSA, dmg=0.0, lift=0.0):
         ca, sa = math.cos(ang), math.sin(ang)
 
         def W(lx, ly, lz):
-            return (x + ca * lx - sa * ly, y + sa * lx + ca * ly, lz)
+            return (x + ca * lx - sa * ly, y + sa * lx + ca * ly, lz + (lift if lz > 0.05 else 0.0))
         body, trim = ((66, 78, 100), WARM) if archduke else ((52, 62, 82), (120, 132, 156))
         if dmg > 0:                                              # beschaedigt: russgeschwaerzt
             body, trim = _mix(body, (24, 22, 24), 0.8 * dmg), _mix(trim, (60, 50, 44), dmg)
@@ -343,6 +350,7 @@ class Model:
                 if z[0] > NEAR + 0.5:
                     self.bust(d, float(p[0][0]), float(p[0][1]), cam[4] / float(z[0]), coat, hat)
             parts.append((math.hypot(px - C[0], py - C[1]) - 0.1, fn))
+            return fn
 
         # Reihenfolge fest: Schatten, Raeder hinten, Karosserie, dann Lehne, Insassen und Scheibe von hinten nach vorn,
         # die kameranahe Bordwand noch einmal davor (die Insassen sitzen im Wagen), zuletzt die Raeder vorn
@@ -361,24 +369,27 @@ class Model:
             fn()
         parts.clear()
         dark = [(58, 64, 80), (70, 74, 86)]
+        # Reihenfolge NICHT nach Entfernung (Lehne und Koepfe liegen fast gleich weit: das flimmerte beim Umkreisen),
+        # sondern fest: von der kamerafernen Sitzreihe zur nahen, in jeder Reihe erst die ferne Seite
         box(-0.6, -0.45, -0.8, 0.8, 1.12, 1.42, (40, 46, 60))    # Lehne vorn
-        person(0.15, 0.4, dark[0], "cap")                        # Fahrer und Beifahrer
-        person(0.15, -0.4, dark[1], "cap")
+        lehne = parts.pop()[1]
+        fa_, fb_ = person(0.15, 0.4, dark[0], "cap"), person(0.15, -0.4, dark[1], "cap")       # Fahrer und Beifahrer
         if archduke:
-            person(-1.6, 0.4, (96, 136, 190), "plume")           # Franz Ferdinand: blauer Rock, gruene Federn
-            person(-1.6, -0.4, (236, 234, 226), "lady")          # Sophie: weisses Kleid, weisser Hut
+            ra_ = person(-1.6, 0.4, (96, 136, 190), "plume")     # Franz Ferdinand: blauer Rock, gruene Federn
+            rb_ = person(-1.6, -0.4, (236, 234, 226), "lady")    # Sophie: weisses Kleid, weisser Hut
         else:
-            person(-1.6, 0.4, dark[1], "cap")
-            person(-1.6, -0.4, dark[0], "cap")
+            ra_, rb_ = person(-1.6, 0.4, dark[1], "cap"), person(-1.6, -0.4, dark[0], "cap")
+        parts.clear()
+        front = ca * (C[0] - x) + sa * (C[1] - y) > 0             # Kamera vor dem Wagen?
 
         def screen():
             fr = [W(1.08, -0.8, 1.12), W(1.08, -0.8, 1.86), W(1.08, 0.8, 1.86), W(1.08, 0.8, 1.12)]
             p, z = self.proj(cam, fr)
             if z.min() > NEAR + 0.5:
                 d.line([tuple(q) for q in p], fill=(168, 136, 72), width=max(1, int(cam[4] / float(z.mean()) * 0.05)))
-        px, py, _ = W(1.08, 0, 0)
-        parts.append((math.hypot(px - C[0], py - C[1]), screen))
-        for _, fn in sorted(parts, key=lambda p: -p[0]):
+        vorn = [fb_, fa_] if side > 0 else [fa_, fb_]
+        hinten = [rb_, ra_] if side > 0 else [ra_, rb_]
+        for fn in (hinten + [lehne] + vorn + [screen]) if front else ([screen] + vorn + [lehne] + hinten):
             fn()
         k = 0.62 + 0.38 * max(0.0, (-sa * side) * 0.55 - (ca * side) * 0.83)
         self.poly(d, cam, [W(-2.3, 0.85 * side, 0.8), W(1.1, 0.85 * side, 0.8), W(1.1, 0.85 * side, 1.14), W(-2.3, 0.85 * side, 1.14)], tuple(int(c * k) for c in body), trim, SSA)
@@ -623,7 +634,9 @@ class Model:
                     d.text((sx, by + r * 0.04), str(i + 1), font=font("Inter-Bold.otf", max(8, int(r * 1.25))), fill=INK, anchor="mm")
             else:
                 j, x, y, ang = v
-                self.car(d, cam, x, y, ang + (0.10 * wreck[1] if wreck and wreck[0] == j else 0.0), j == ARCHDUKE, SSA, dmg=wreck[1] if wreck and wreck[0] == j else 0.0)
+                hit = wreck[1] if wreck and wreck[0] == j else 0.0   # getroffener Wagen: wird angehoben, zur Seite gedrueckt und verdreht
+                hop = math.sin(math.pi * min(1.0, hit * 1.6)) if hit < 0.625 else 0.0
+                self.car(d, cam, x - 0.5 * hit * math.sin(ang), y + 0.5 * hit * math.cos(ang), ang + 0.22 * hit, j == ARCHDUKE, SSA, dmg=hit, lift=0.45 * hop)
         if sparks:
             lay = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
             dl = ImageDraw.Draw(lay)
@@ -670,8 +683,9 @@ def picture(path, size, crop=None):
     return _pics[key]
 
 
-def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures assumed", portrait=None, **opts):
-    """3D-Einblendung als Tafel: box = (x, y, Breite, Hoehe) des Bildes; darunter Titel und Hinweis.
+def inset(f, name, box, alpha, cam5, title, note=None, portrait=None, **opts):
+    """3D-Einblendung als Tafel: box = (x, y, Breite, Hoehe) des Bildes; darunter der Titel (leer = Tafel ohne Schriftzeile).
+    note wird seit dem 12.12.2026 nicht mehr gezeichnet (Hinweise wie "Model · … assumed" stehen in der Videobeschreibung).
     portrait = (Bilddatei, Bildunterschrift, Deckkraft[, Seitenverhaeltnis, Hoehe als Anteil]): Bild unten rechts in der Tafel."""
     if alpha <= 0.01:
         return
@@ -682,23 +696,26 @@ def inset(f, name, box, alpha, cam5, title, note="Model · heights and figures a
         asp, sc = (portrait[3] if len(portrait) > 3 else 0.8), (portrait[4] if len(portrait) > 4 else 0.46)
         pw, ph = int(bh * sc * asp), int(bh * sc)
         pic = picture(portrait[0], (pw, ph), portrait[5] if len(portrait) > 5 else None).convert("RGBA")
-        fr = Image.new("RGBA", (pw + 8, ph + 34), (8, 12, 20, 255))
+        cap = 26 if portrait[1] else 0                       # Zeile unter dem Bild nur, wenn sie etwas benennt
+        fr = Image.new("RGBA", (pw + 8, ph + 8 + cap), (8, 12, 20, 255))
         fr.paste(pic, (4, 4))
         dd = ImageDraw.Draw(fr)
-        dd.rectangle([0, 0, pw + 7, ph + 33], outline=AMBER + (255,), width=2)
-        dd.text(((pw + 8) / 2, ph + 18), portrait[1], font=font("Inter-SemiBold.otf", 14), fill=TEXT, anchor="mm")
+        dd.rectangle([0, 0, pw + 7, ph + 7 + cap], outline=AMBER + (255,), width=2)
+        if cap:
+            dd.text(((pw + 8) / 2, ph + 18), portrait[1], font=font("Inter-SemiBold.otf", 14), fill=TEXT, anchor="mm")
         fr.putalpha(fr.getchannel("A").point(lambda v: int(v * portrait[2])))
-        im.alpha_composite(fr, (bw - pw - 8 - 14, bh - ph - 34 - 14))
+        im.alpha_composite(fr, (bw - pw - 8 - 14, bh - ph - 8 - cap - 14))
     im = Image.composite(im, Image.new("RGBA", (bw, bh), (4, 7, 14, 255)), _vig((bw, bh)))        # dunkler Rand: lenkt den Blick in die Mitte
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(lay).rectangle([x - 10, y - 10, x + bw + 10, y + bh + 46], fill=(8, 12, 20, int(244 * alpha)), outline=BUILD_LINE + (int(255 * alpha),), width=2)
+    foot = 46 if title else 10
+    ImageDraw.Draw(lay).rectangle([x - 10, y - 10, x + bw + 10, y + bh + foot], fill=(8, 12, 20, int(244 * alpha)), outline=BUILD_LINE + (int(255 * alpha),), width=2)
     f.img.alpha_composite(lay)
     im.putalpha(int(255 * alpha))
     f.img.alpha_composite(im, (x, y))
     if f.col is not None:
-        f.col["texts"].append((name, (x - 10, y - 10, x + bw + 10, y + bh + 46)))
-    f.text(name + "#a", (x, y + bh + 11), title, font("Inter-SemiBold.otf", 19), TEXT, alpha, 3, "l", shadow=False, check=False)
-    f.text(name + "#b", (x + bw, y + bh + 13), note, font("Inter-Medium.otf", 15), TEXT_DIM, alpha * 0.9, 0.5, "r", shadow=False, check=False)
+        f.col["texts"].append((name, (x - 10, y - 10, x + bw + 10, y + bh + foot)))
+    if title:
+        f.text(name + "#a", (x, y + bh + 11), title, font("Inter-SemiBold.otf", 19), TEXT, alpha, 3, "l", shadow=False, check=False)
 
 
 _vigs = {}
