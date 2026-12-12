@@ -127,14 +127,33 @@ class Army(Base):
     for j in range(3):r.man((j-1,0,.02),0,'de',j,pitch=-.29,lean=-.17)
     s.kit('coil',lambda k:[k.lathe((0,0,.03+i*.037),[(.24,0),(.24,.029),(.19,.035),(.19,0)],'aa8956',n=24) for i in range(5)])
     r.put('coil',(0,-.66,0));return r.finish()
-   s.setup(t,'dusk','yard',yard,190,201,(0,7,3,13,22,16,35),(0,8.6,4.1,6,-8,5,38))
-   for i in range(5):r.man((2-i,7,.01),0,'woman' if i%2 else 'civ',i,look=.43*sin(i+t))
+   if t<196:s.setup(t,'dusk','yard',yard,190,196,(0,7,2.1,13,22,16,35),(0,8.6,4.1,6,-8,5,38))
+   else:s.setup(t,'dusk','yard',yard,196,201,(0,7,1.34,6.6,-21,10,37),(0,7,1.46,2.51,13,5,34),(-1.3,5.86,1.92))
+   for i in range(5):r.man((2-i,7,.01),0,['woman','old','boy','woman','civ'][i],i,look=.43*sin(i+t),pitch=.26-.39*ramp(t,196+.22*i,198.8+.22*i))
    im=r.finish();fade(im,t,190.44,195,'BELGIUM','OCTOBER 1914');return im
   if 464<=t<479:
    s.setup(t,'dusk','lost',lambda k:yard(k,True),464,479,(-1,1,1,6,-18,18,36),(-1,1,1,15,13,39,37))
    for i in range(14):r.man((-4.6+i%4*1.03,i//4*1.12,.018),.21,'de',i,pitch=-.23)
    im=r.finish();fade(im,t,466,471,'GHELUVELT','31 OCT 1914');numeral(im,t);return im
   a,b=next((x,y) for x,y in [(304,311),(311,318),(318,325),(325,332),(332,337),(342,347),(392,398),(398,405)] if x<=t<y)
+  if a in (318,342) or 331.2<=t<337:
+   # Reverse angle toward the front rank. Start on paper, end on the listener.
+   if a==318:
+    U,V=(0,-3.18,1.16,6.42,150,15,37),(0,-2.14,1.52,3.98,187,6,36)
+   elif a==342:U,V=(0,-2.12,1.48,2.26,176,7,32),(-.49,-2.68,1.16,7.22,206,16,38)
+   else:U,V=(.12,-2.09,1.48,3.1,154,9,34),(0,-2.09,1.55,1.82,180,4,36)
+   start=a if a in (318,342) else 331.2
+   s.setup(t,'night','square',lambda k:yard(k,False,True),start,b,U,V,(.39,-1.21,1.93),.026)
+   s.kit('back',lambda k:[house(k,(j-3)*6.52,0,8.5 if j%2 else 6,'aa7152',6.5,False,True) for j in range(7)])
+   r.put('back',(0,-14,0),pi)
+   for i in range(-4,5):
+    for j in range(4):
+     seed=3*i+17*j
+     delay=.18*abs(i)+.09*j
+     r.man((i*1.03,-2.09-j*1.22,.014),pi-i*.056,'de',seed,look=.11*sin(t+i*1.37)+.35*sin(seed+2)*pulse(t,334+delay,336.9,.7,.66),pitch=-.09+.18*ramp(t,333.33+delay,334.13+delay)-.32*ramp(t,343.75+delay,346+delay),lod=j>1)
+   im=r.finish()
+   fade(im,t,333.16,336.32,'TAKE REVENGE','ARMY ORDER')
+   return im
   far=a in [304,325,398]
   s.setup(t,'night' if t<350 else 'mist','square',lambda k:yard(k,False,True),a,b,*(((0,-1,1,14,31,27,36),(0,-1,1.2,8,4,17,39)) if far else ((0,.0,1.24,4.6,-21,14,35),(0,.15,1.46,2.88,12,8,35))),(.68,-.58,1.61))
   s.kit('desk',lectern);r.put('desk');r.man((0,0,.02),.08,'off',look=.4*sin(t*.75),pitch=-.26+.26*ramp(t,a+2,a+4),left=.98,right=.75+.33*sin(t*1.5))
