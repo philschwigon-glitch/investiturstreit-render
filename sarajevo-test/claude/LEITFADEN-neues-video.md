@@ -1,5 +1,8 @@
 # Leitfaden für ein neues Video dieses Kanals
 
+> **Neuer und vollständiger: `handbuch/HANDBUCH.md`** (Stand 12.12.2026, Lehren aus Ballonflucht UND Kaiphas, für jede KI lesbar).
+> Dieser Leitfaden bleibt wegen der Schritt-für-Schritt-Angaben in Abschnitt 8 stehen.
+
 Für eine neue Claude-Code-Sitzung, die ein weiteres Erklärvideo im Stil von `sarajevo-1914` und `ballonflucht-1979` baut.
 Zusammengefasst aus sechs Rückmelderunden zur Ballonflucht (Stand 8.12.2026). Zuerst diesen Leitfaden lesen, dann
 `ballonflucht-1979/CLAUDE.md` (Technik und Merker im Detail) und `ballonflucht-1979/quellen/rueckmeldung-*.md` (Wortlaut des Nutzers).
