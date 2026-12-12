@@ -10,7 +10,7 @@ def build(audio,target):
   a,b=map(int,f.stem.split('-'))
   assert last==a,(last,f)
   v=probe(f)[0]
-  assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1280,720,'30/1',(b-a)*30),f
+  assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1920,1080,'30/1',(b-a)*30),f
   segments.append("file '"+str(f.resolve())+"'");last=b
  assert last==1020,last
  listing=out/'film.txt';listing.write_text('\n'.join(segments)+'\n')

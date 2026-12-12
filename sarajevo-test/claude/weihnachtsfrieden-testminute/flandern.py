@@ -122,7 +122,7 @@ class Battle(Base):
     for j in range(4):
      z=(t-504-j*2.36)/1.93
      if 0<z<1:
-      x,y,_=s.c.px((0,42*(z if j%2==0 else 1-z),1.3));cv.circle(im,(int(x*2/3),int(y*2/3)),10,(224,101,64),-1,cv.LINE_AA)
+      x,y,_=s.c.px((0,42*(z if j%2==0 else 1-z),1.3));cv.circle(im,(int(x),int(y)),10,(224,101,64),-1,cv.LINE_AA)
    fade(im,t,514.1,518.8,'30 DAYS','TO CHRISTMAS EVE');return im
   a,b=next((x,y) for x,y in [(405,410),(410,418),(418,425),(425,430),(430,439),(439,446),(446,450),(450,454)] if x<=t<y)
   C,D={

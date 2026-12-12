@@ -105,8 +105,8 @@ def diary(t):
  return np.asarray(p)
 def printpage(im,c,data):
  src=np.float32([(0,0),(799,0),(799,1059),(0,1059)])
- dst=np.float32([A(c.px((x,y,.863))[:2])*2/3 for x,y in [(-.42,.556),(.42,.556),(.42,-.557),(-.42,-.557)]])
- Hm=cv.getPerspectiveTransform(src,dst);p=cv.warpPerspective(data,Hm,(1280,720))
+ dst=np.float32([A(c.px((x,y,.863))[:2]) for x,y in [(-.42,.556),(.42,.556),(.42,-.557),(-.42,-.557)]])
+ Hm=cv.getPerspectiveTransform(src,dst);p=cv.warpPerspective(data,Hm,(1920,1080))
  mask=p[:,:,0]>0
  cv.copyTo(p,mask.astype('uint8'),im)
 def farmhouse(k):

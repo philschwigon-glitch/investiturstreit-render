@@ -5,6 +5,14 @@ def house(k,x,y,h,c,w=6,ruin=False,lit=False):
  k.box((x,y,h*.5),(w,2*d,h),c)
  k.box((x,y-d,h-.2),(w+.2,.27,.25),'dbc099')
  if not ruin:
+  for z in [.26,h-.48]:
+   k.box((x,y-d-.09,z),(w,.18,.16),'b69471')
+  for sign in (-1,1):
+   for j in range(int(h/2.5)):
+    for i in [-1,1]:
+     k.box((x+sign*(a+.017),y+i*1.35,1.48+2.52*j),(.058,.95,1.55),'293239')
+  k.box((x,y,h+2.4),(w+.34,.23,.17),'71382b')
+  k.box((x+1,y+.3,h+3.5),(.74,.67,.24),'623925')
   for b in (-1,1):
    k.g.quads([[(x-a-.13,y+b*3,h),(x+a+.13,y+b*3,h),(x+a+.13,y,h+2.4),(x-a-.13,y,h+2.4)]],rgb('873e2d'))
    k.g.tris([[(x+b*a,y-d,h),(x+b*a,y+d,h),(x+b*a,y,h+2.4)]],rgb(c))
@@ -15,8 +23,17 @@ def house(k,x,y,h,c,w=6,ruin=False,lit=False):
   for l in [-1,0,1]:
    p=x+l*w*.312;z=1.46+j*2.52
    if j==0 and l==0:
-    k.box((p,y-d-.11,1.14),(1.22,.23,2.28),'45342b');continue
+    k.box((p,y-d-.11,1.14),(1.22,.23,2.28),'45342b')
+    for b in (-1,1):k.box((p+b*.649,y-d-.16,1.17),(.11,.23,2.38),'d2b289')
+    k.box((p,y-d-.21,2.36),(1.54,.28,.16),'cab097')
+    k.box((p,y-d-.21,.116),(1.57,.79,.23),'99816a')
+    k.box((p,y-d-.24,1.94),(.98,.069,.34),'2b323a')
+    k.ball((p+.41,y-d-.274,1.03),.05,'e4ae58',n=5)
+    continue
    k.box((p,y-d-.062,z),(1.18,.15,1.78),'d4b992' if not ruin else '544034')
+   k.box((p,y-d-.148,z-.9),(1.34,.33,.109),'d4bc98')
+   if not ruin and int(abs(x)*2)%3==1:
+    for side in (-1,1):k.box((p+side*.8,y-d-.088,z),(.41,.104,1.73),'435752')
    glowing=lit and (int(x+j+l)%3!=0)
    k.box((p,y-d-.15,z),(.94,.07,1.57),'fdab49' if glowing else '243543',.69 if glowing else 0)
    k.box((p,y-d-.21,z),(.069,.07,1.6),'655449')
@@ -44,7 +61,7 @@ def candle(k,x,y,z):
 def glow(im,c,pt,radius=45,energy=1):
  a=c.px(pt)
  if not a:return
- x,y,z=a;x=round(x*2/3);y=round(y*2/3);r=int(radius)
+ x,y,z=a;x=round(x);y=round(y);r=int(radius*1.5)
  l=max(0,x-r);u=max(0,y-r);b=min(H,y+r);d=min(W,x+r)
  if l>=d or u>=b:return
  yy,xx=np.mgrid[u:b,l:d];a=((xx-x)**2+(yy-y)**2)/r**2
@@ -53,7 +70,7 @@ def tag(im,c,pt,txt,opacity=1,dx=76,dy=-75):
  if opacity<.01:return
  a=c.px(pt)
  if a is None:return
- x,y,_=a;x=round(x*2/3);y=round(y*2/3)
+ x,y,_=a;x=round(x);y=round(y)
  if not (0<x<W and 0<y<H and 107<x+dx<W-107 and 25<y+dy<H-25):return
  m=im.copy();cv.line(m,(x,y),(x+dx,y+dy),gold,2,cv.LINE_AA);cv.circle(m,(x,y),5,gold,-1,cv.LINE_AA);mini(m,(x+dx,y+dy),txt,1,gold,19)
  cv.addWeighted(im,1-opacity,m,opacity,0,im)
@@ -65,6 +82,9 @@ def yard(k,ruin=False,lit=False):
    b=Kit();house(b,0,0,8,rng.choice(['ab774f','b08a69','d2b58a']) if not ruin else '705349',6.3,ruin,lit)
    k.add(b.data(),(x*1.29,6-j*6.35,0),-math.copysign(pi/2,x))
   lamp(k,x*.78,3);lamp(k,x*.78,-6)
+ for b in (-1,1):
+  k.box((b*8.98,-6,.07),(1.85,29,.14),'a48d72')
+  for i in range(-14,7):k.box((b*8.05,i*1.41,.09),(.22,1.394,.18),'ad987c')
  for z in range(0):
   y=-15+z*1.12;k.box((0,y,.003),(19,.027,.008),'655445')
  for j in [-1,1]:
@@ -88,7 +108,7 @@ def group(s,t,w=7,n=4,typ='de',x=0,y=0,space=1.09,yaw=0,walk=0,z=.012):
  for j in range(n):
   for i in range(w):
    seed=1+i+j*w
-   s.man((x+(i-(w-1)/2)*space,y+j*1.26,z),yaw,typ,seed,step=t*6+seed*.12 if walk else None,look=.086*sin(seed+t),lod=j>1 or abs(i-w/2)>3)
+   s.man((x+(i-(w-1)/2)*space,y+j*1.26,z),yaw,typ,seed,step=t*6+seed*.12 if walk else None,look=.119*sin(seed+t)+.28*pulse(t%7,1+.33*(seed%7),4+.33*(seed%7),.7,.6)*cos(seed*2.35),lod=j>2 or abs(i-w/2)>4)
 class Base:
  def __init__(s):s.r=Studio()
  def kit(s,name,fn):

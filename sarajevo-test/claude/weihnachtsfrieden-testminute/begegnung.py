@@ -50,6 +50,7 @@ class Meeting(Base):
   if n not in r.pool:
    g=r.ctx;v=g.buffer(d.tobytes());b=g.buffer(reserve=64);ix=g.buffer(idx.astype('i4').tobytes())
    vao=g.vertex_array(r.p,[(v,'3f 3f 3f 1f','p','n','c','e'),(b,'4f 4f 4f 4f/i','pos','pose','act','kind')],ix)
+   r.svao[n]=g.vertex_array(r.shadow,[(v,"3f 28x","p"),(b,"4f 4f 4f 4f/i","pos","pose","act","kind")],ix)
    r.pool[n]=vao,b,0,v
   a=d.copy();a[:,:3]=d[:,:3]@T.T+offset;a[:,3:6]=d[:,3:6]@T.T
   r.pool[n][3].write(a.tobytes());r.put(n)

@@ -89,7 +89,7 @@ def over(u):return Cam((0,u*42.,.18),7.3+29*sin(pi*u),-26+52*u,36+10*sin(pi*u),4
 def call(im,c,pos,when,t,colour=gold):
  p=c.px(pos);a=pulse(t,when,when+1.6,.21,.53)
  if not p or not a:return
- x,y,z=p;x=int(x*2/3);y=int(y*2/3)
+ x,y,z=p;x=int(x);y=int(y)
  layer=im.copy()
  for j in range(3):
   radius=round(13+(t-when)*14+12*j)
@@ -187,8 +187,8 @@ class Line(Base):
   if mode in ['night','dusk'] and c.dist<15:glow(im,c,(2.37,side+.84,-.41),50,.65)
   if a in (595,710,749):
    for j,n in [(0,'GERMAN'),(42,'BRITISH')]:
-    x,y,_=c.px((0,j,0));mini(im,(x*2/3,y*2/3+(33 if not j else -33)),n,1,gold if not j else white)
-   if a==595:mini(im,(640,360),'< 100 M',ramp(t,597.72,598.58),gold,30)
+    x,y,_=c.px((0,j,0));mini(im,(x,y+(33 if not j else -33)),n,1,gold if not j else white)
+   if a==595:mini(im,(960,540),'< 100 M',ramp(t,597.72,598.58),gold,30)
   if a==619:
    for w in [620.22,622,623.67]:glow(im,c,(-8+4*(w-620),20,.5),140,pulse(t,w,w+.62,.14,.45))
    call(im,c,(0,42,.06),630.14,t)
