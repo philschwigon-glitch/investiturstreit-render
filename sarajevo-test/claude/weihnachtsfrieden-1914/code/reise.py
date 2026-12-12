@@ -1,0 +1,641 @@
+"""Schauplaetze der Bahnfahrt an die Front (21.–23. Oktober 1914), alle SCHEMATISCH (siehe quellen/annahmen-modell.md):
+Lechfeld (Strickausgabe), Gueterbahnhof bei Nacht, Rhein bei Ruedesheim mit dem Niederwalddenkmal, Strecke vor Aachen (Gegenzug mit
+britischen Gefangenen), Belgien bei Nacht (gesprengte Bruecke, Lokwrack, Graeber), Loewen (ausgebrannte Bibliothek), Lille (Hof der Boerse).
+Jeder Platz liegt um den Ursprung – die Plaetze werden nie zusammen gezeichnet. Der Zug faehrt immer nach Westen (-x); gesehen wird meist
+von Sueden, also faehrt er im Bild von rechts nach links – wie auf der Karte.
+boden/kamm/wolken/schrift/gedreht sind aus heimat.py uebernommen (dort wird gleichzeitig gearbeitet; hier bleibt der Stand fest)."""
+import math
+import numpy as np
+from PIL import Image, ImageDraw
+import drei, innen as I, front
+from drei import Geo
+
+GRUEN = (0.22, 0.30, 0.20); HANF = (0.82, 0.70, 0.44); HOLZ = (0.36, 0.26, 0.16); RUSS = (0.07, 0.075, 0.08); SCHOTTER = (0.36, 0.33, 0.30)
+
+# ------------------------------------------------------------------------------------------------ Baukasten (aus heimat.py)
+def schrift(g, text, hoehe, o, u, v, col, emi=0.0, font="LiberationSerif-Italic.ttf", mitte=True):
+    """Schrift als Flaeche: Zeilenlaeufe eines Schriftbilds -> schmale Vierecke. o = Ursprung (Mitte unten), u/v = Einheitsvektoren (u x v zeigt zum Betrachter)."""
+    f = drei.font(font, 64 / drei.QS); w = int(f.getlength(text)) + 8; im = Image.new("L", (w, 90), 0); ImageDraw.Draw(im).text((4, 4), text, font=f, fill=255)
+    A = np.asarray(im) > 110; k = hoehe / 64.0; o = np.asarray(o, float); u = np.asarray(u, float); v = np.asarray(v, float); Q = []
+    if mitte: o = o - u * w * k / 2
+    for y in range(0, 90, 2):
+        z = A[y] | A[min(89, y + 1)]; d = np.diff(np.concatenate([[0], z.astype(np.int8), [0]])); a = np.where(d == 1)[0]; b = np.where(d == -1)[0]
+        for x0, x1 in zip(a, b):
+            y0, y1 = (88 - y) * k, (90 - y) * k; Q.append([o + u * x0 * k + v * y0, o + u * x1 * k + v * y0, o + u * x1 * k + v * y1, o + u * x0 * k + v * y1])
+    if Q: g.quads(Q, col, emi)
+    return w * k
+
+def gedreht(f, ang):
+    g = Geo(); I.add(g, f, I.rz(ang)); return g
+
+def boden(g, x0, y0, x1, y1, col, zelle=4.0, z=0.0, streu=0.04, col2=None, col3=None, hoehe=None):
+    """Ebene Flaeche mit weich wechselnder Farbe (ortsfestes Rauschen). hoehe(XX, YY) -> z-Feld (sonst eben auf z)."""
+    st = min(zelle, max(1.0, (x1 - x0) / 280.0, (y1 - y0) / 280.0)) if zelle <= 5 else zelle / 2.5
+    X = np.linspace(x0, x1, max(2, int(round((x1 - x0) / st)) + 1)); Y = np.linspace(y0, y1, max(2, int(round((y1 - y0) / st)) + 1)); XX, YY = np.meshgrid(X, Y); col = np.asarray(col, float)
+    a = front._rausch(XX, YY, 38.0, 11); b = front._rausch(XX + 500, YY - 200, 7.0, 12); c = front._rausch(XX - 300, YY + 900, 1.9, 13)
+    C = col[None, None, :] * (1.0 + streu * 3.2 * (a - 0.5) + streu * 2.2 * (b - 0.5) + streu * 1.6 * (c - 0.5))[..., None]
+    if col2 is not None: m = np.clip((front._rausch(XX + 77, YY + 31, 55.0, 14) - 0.48) * 5.0, 0, 1)[..., None]; C = C * (1 - m) + np.asarray(col2, float) * (0.9 + 0.2 * b)[..., None] * m
+    if col3 is not None: m = np.clip((front._rausch(XX - 410, YY + 260, 140.0, 15) - 0.55) * 4.0, 0, 1)[..., None]; C = C * (1 - m) + np.asarray(col3, float) * (0.9 + 0.2 * b)[..., None] * m
+    ZZ = np.full_like(XX, z) if hoehe is None else hoehe(XX, YY)
+    P = np.stack([XX, YY, ZZ], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+
+def kamm(g, c, R_, az0, az1, hoehe, col, n=160, fuss=-8.0, col_oben=None):
+    """Kulisse am Horizont: Band im Abstand R_ um c von Azimut az0 bis az1 (Grad), Oberkante hoehe(az); beidseitig. Ohne Licht/Nebel zeichnen."""
+    A = np.radians(np.linspace(az0, az1, n)); H_ = np.array([hoehe(math.degrees(a)) for a in A]); col = np.asarray(col, float); co = col if col_oben is None else np.asarray(col_oben, float)
+    P0 = np.stack([c[0] + np.sin(A) * R_, c[1] + np.cos(A) * R_, np.full(n, fuss)], 1); P1 = P0.copy(); P1[:, 2] = H_
+    T = []; C = []
+    for i in range(n - 1):
+        for tri in ([P0[i], P0[i + 1], P1[i + 1]], [P0[i], P1[i + 1], P1[i]], [P0[i + 1], P0[i], P1[i + 1]], [P1[i + 1], P0[i], P1[i]]):
+            T.append(tri); C.append([co if p[2] > fuss + 1 else col for p in tri])
+    g.tris(np.array(T), np.array(C))
+
+def wolken(seed, n=44, grau=0.0, dicht=1.0, farbe=(0.97, 0.97, 0.99)):
+    """Wolkenfeld auf einer Einheitskuppel (mit der Kamera mitfuehren, ohne Licht/Nebel/Tiefe zeichnen)."""
+    r = np.random.default_rng(seed); g = Geo(); w = np.array(farbe) * (1 - 0.45 * grau)
+    for i in range(n):
+        az = r.uniform(0, 2 * math.pi); el = math.radians(r.uniform(5, 38)); d = math.cos(el); c = np.array((math.sin(az) * d, math.cos(az) * d, math.sin(el))); t_ = np.array((math.cos(az), -math.sin(az), 0.0)); gr = r.uniform(0.045, 0.11) * dicht
+        for k in range(int(r.integers(5, 10))):
+            o = c + t_ * r.uniform(-1.6, 1.6) * gr + np.array((0, 0, r.uniform(-0.12, 0.25) * gr)); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, w * r.uniform(0.9, 1.0), 0.0, 10, 6)
+            I.add(g, s_, I.tr(*o) @ I.rz(-az) @ I.sc(gr * r.uniform(0.7, 1.3), gr * 0.6, gr * r.uniform(0.28, 0.5)))
+    return g
+
+def sold(**kw):
+    """front.soldat; die Spielart des Gesichts (art) waehlt front selbst reihum."""
+    kw.pop("art", None); return front.soldat(**kw)
+
+def rausch1(a, zelle, seed):
+    return float(front._rausch(np.array(float(a)), np.array(0.0), zelle, seed))
+
+# ------------------------------------------------------------------------------------------------ eigene Bauteile
+def welt(M, p):
+    return tuple((np.asarray(M) @ np.array([p[0], p[1], p[2], 1.0]))[:3])
+
+def seil(g, P, r=0.012, col=HANF, emi=0.0):
+    for a, b in zip(P[:-1], P[1:]): I.limb(g, a, b, r, r, col, 6, emi)
+
+def schlinge(g, p, r=0.13, lang=0.26, col=HANF, emi=0.0, dick=0.013):
+    """Strick mit fertiger Schlinge, haengt von p senkrecht herab; die Schlinge steht in der x–z-Ebene (von Sueden/Norden gesehen offen)."""
+    x, y, z = p; seil(g, [(x, y, z), (x, y, z - lang)], dick, col, emi); I.limb(g, (x, y, z - lang), (x, y, z - lang - 0.11), dick * 2.3, dick * 2.3, col, 8, emi)
+    c = (x, y, z - lang - 0.11 - r); A = np.linspace(-math.pi / 2, 1.5 * math.pi, 19); seil(g, [(c[0] + math.cos(a) * r * 0.82, y, c[2] - math.sin(a) * r) for a in A], dick, col, emi)
+    return c
+
+def ring(g, c, R_, r, col, emi=0.0):
+    g.revolve([(R_ + r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)], 18, col, emi, c)
+
+def tornister(f, s=1.0):
+    """Tornister mit Mantelrolle auf den Ruecken einer stehenden Figur (Blick +x)."""
+    ge = Geo(); ge.box((-0.30, -0.17, 1.02), (-0.14, 0.17, 1.40), (0.36, 0.28, 0.18)); ge.box((-0.33, -0.20, 1.40), (-0.14, 0.20, 1.49), (0.40, 0.40, 0.36)); I.add(f, ge, np.eye(4)); return f
+
+def gewehr(g, M):
+    s_ = Geo(); s_.box((-0.62, -0.025, -0.03), (0.0, 0.025, 0.05), (0.30, 0.19, 0.11)); s_.box((-0.2, -0.02, 0.0), (0.62, 0.02, 0.045), (0.32, 0.21, 0.12)); s_.box((0.05, -0.011, 0.045), (0.64, 0.011, 0.068), (0.10, 0.10, 0.11)); I.add(g, s_, M)
+
+def baum(g, x, y, r, z=0.0, h=None, col=(0.34, 0.33, 0.15), kahl=False):
+    h = h or r * 1.3; I.limb(g, (x, y, z), (x, y, z + h), 0.09 * r, 0.06 * r, (0.25, 0.19, 0.13), 8)
+    if kahl:
+        for k in range(5): a = k * 2.4 + x; I.limb(g, (x, y, z + h * (0.7 + 0.06 * k)), (x + math.cos(a) * r * 0.7, y + math.sin(a) * r * 0.7, z + h + r * (0.5 + 0.2 * k)), 0.03 * r, 0.012 * r, (0.25, 0.19, 0.13), 5)
+    else: g.sphere((x, y, z + h + r * 0.6), r, col, 0.0, 10, 7)
+
+def pappel(g, x, y, h, col=(0.10, 0.13, 0.09)):
+    I.limb(g, (x, y, 0), (x, y, h * 0.3), 0.18, 0.14, (0.12, 0.10, 0.08), 6); g.revolve([(0.02, h * 0.2), (h * 0.085, h * 0.42), (h * 0.07, h * 0.75), (0.02, h)], 8, col, 0.0, (x, y, 0))
+
+def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, glas=(0.08, 0.09, 0.12), stock=None, hell=0.0, r=None):
+    """Giebelhaus: First laengs d, Giebel vorn (lokal -y) und hinten; treppe = Treppengiebel (Flandern). hell > 0: einzelne Fenster erleuchtet."""
+    q = Geo(); a, b = w / 2, d / 2; f = h + 0.5 * w; col = np.asarray(col, float); dk = col * 0.86
+    q.quads([[(-a, -b, -1.0), (a, -b, -1.0), (a, -b, h), (-a, -b, h)], [(a, b, -1.0), (-a, b, -1.0), (-a, b, h), (a, b, h)]], col); q.quads([[(a, -b, -1.0), (a, b, -1.0), (a, b, h), (a, -b, h)], [(-a, b, -1.0), (-a, -b, -1.0), (-a, -b, h), (-a, b, h)]], dk)
+    q.tris([[(-a, -b, h), (a, -b, h), (0, -b, f)], [(a, b, h), (-a, b, h), (0, b, f)]], col); ue = 0.25
+    q.quads([[(-a - ue, -b - ue, h - ue * 0.9), (-a - ue, b + ue, h - ue * 0.9), (0, b + ue, f + 0.04), (0, -b - ue, f + 0.04)], [(a + ue, b + ue, h - ue * 0.9), (a + ue, -b - ue, h - ue * 0.9), (0, -b - ue, f + 0.04), (0, b + ue, f + 0.04)]], roof)
+    if treppe:
+        n = 5
+        for sd in (-b - 0.02, b - 0.26):
+            for k in range(n):
+                u0 = a * (1 - (k + 1) / n); zz = h + (f - h) * (k + 1) / n + 0.5
+                q.box((-u0 - a / n, sd, h - 0.2), (-u0, sd + 0.28, zz), col); q.box((u0, sd, h - 0.2), (u0 + a / n, sd + 0.28, zz), col)
+            q.box((-a / n * 0.5, sd, h), (a / n * 0.5, sd + 0.28, f + 1.1), col)
+    if fenster:
+        st = stock or max(1, int(h / 2.9)); sg = h / st; n = max(2, int(w / 2.3)); m = max(2, int(d / 2.6)); k = 0
+        for fl in range(st):
+            z0 = fl * sg + sg * 0.32; z1 = z0 + sg * 0.48
+            for i in range(n):
+                u = -a + (i + 0.5) * w / n; e = hell if (hell > 0 and (r.random() < 0.18 if r is not None else False)) else 0.0; c_ = (1.0, 0.78, 0.42) if e else glas
+                if fl == 0 and i == n // 2: q.quads([[(u - 0.5, -b - 0.03, 0.0), (u + 0.5, -b - 0.03, 0.0), (u + 0.5, -b - 0.03, 2.1), (u - 0.5, -b - 0.03, 2.1)]], (0.20, 0.14, 0.10))
+                else: q.quads([[(u - 0.42, -b - 0.03, z0), (u + 0.42, -b - 0.03, z0), (u + 0.42, -b - 0.03, z1), (u - 0.42, -b - 0.03, z1)]], c_, e)
+                q.quads([[(u + 0.42, b + 0.03, z0), (u - 0.42, b + 0.03, z0), (u - 0.42, b + 0.03, z1), (u + 0.42, b + 0.03, z1)]], glas)
+            for i in range(m):
+                v = -b + (i + 0.5) * d / m
+                q.quads([[(a + 0.03, v - 0.42, z0), (a + 0.03, v + 0.42, z0), (a + 0.03, v + 0.42, z1), (a + 0.03, v - 0.42, z1)], [(-a - 0.03, v + 0.42, z0), (-a - 0.03, v - 0.42, z0), (-a - 0.03, v - 0.42, z1), (-a - 0.03, v + 0.42, z1)]], glas)
+    I.add(g, q, I.place(x, y, z, math.radians(ang)))
+
+def ruine(g, x, y, w, d, h, ang, col, r, z=0.0):
+    """Ausgebranntes Haus: Mauern ohne Dach mit ausgebrochener Krone, leere Fensterhoehlen, Schutt, verkohlte Balken."""
+    q = Geo(); a, b = w / 2, d / 2; col = np.asarray(col, float); th = 0.4
+    def mauer(p0, p1, nx, ny):
+        L = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); n = max(3, int(L / 1.3)); hh = h * (0.42 + 0.58 * r.random(n + 1)); hh[0] = hh[-1] = h * r.uniform(0.85, 1.05); hh = np.convolve(np.concatenate([hh[:1], hh, hh[-1:]]), [0.25, 0.5, 0.25], "valid")
+        for i in range(n):
+            u0, u1 = i / n, (i + 1) / n; c0 = (p0[0] + (p1[0] - p0[0]) * u0, p0[1] + (p1[1] - p0[1]) * u0); c1 = (p0[0] + (p1[0] - p0[0]) * u1, p0[1] + (p1[1] - p0[1]) * u1); hz = 0.5 * (hh[i] + hh[i + 1])
+            lo = (min(c0[0], c1[0]) - (th / 2 if nx else 0), min(c0[1], c1[1]) - (th / 2 if ny else 0), -0.5); hi = (max(c0[0], c1[0]) + (th / 2 if nx else 0), max(c0[1], c1[1]) + (th / 2 if ny else 0), hz)
+            q.box(lo, hi, col * r.uniform(0.80, 1.0))
+            for fl in range(int(h / 3.0)):
+                z0 = fl * 3.0 + 1.0; z1 = z0 + 1.5
+                if i % 2 == 1 and hz > z1 + 0.3:
+                    m = ((c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2); e = th / 2 + 0.02
+                    for sg in (1, -1):
+                        if nx: q.box((m[0] + sg * e - 0.005, m[1] - 0.42, z0), (m[0] + sg * e + 0.005, m[1] + 0.42, z1), (0.015, 0.015, 0.02)); q.box((m[0] + sg * e - 0.004, m[1] - 0.5, z1), (m[0] + sg * e + 0.004, m[1] + 0.5, z1 + 0.9), (0.05, 0.045, 0.045))
+                        else: q.box((m[0] - 0.42, m[1] + sg * e - 0.005, z0), (m[0] + 0.42, m[1] + sg * e + 0.005, z1), (0.015, 0.015, 0.02)); q.box((m[0] - 0.5, m[1] + sg * e - 0.004, z1), (m[0] + 0.5, m[1] + sg * e + 0.004, z1 + 0.9), (0.05, 0.045, 0.045))
+    mauer((-a, -b), (a, -b), 0, 1); mauer((-a, b), (a, b), 0, 1); mauer((-a, -b), (-a, b), 1, 0); mauer((a, -b), (a, b), 1, 0)
+    for k in range(int(w * d / 9)):
+        px, py = r.uniform(-a - 1.5, a + 1.5), r.uniform(-b - 2.0, b + 1.0); s_ = r.uniform(0.3, 0.9); q.sphere((px, py, 0.0), s_, col * r.uniform(0.5, 0.8), 0.0, 6, 4)
+    for k in range(3):
+        px, py = r.uniform(-a * 0.7, a * 0.7), r.uniform(-b * 0.7, b * 0.7); I.limb(q, (px, py, 0.1), (px + r.uniform(-2, 2), py + r.uniform(-2, 2), r.uniform(1.5, h * 0.7)), 0.11, 0.09, (0.035, 0.03, 0.03), 5)
+    I.add(g, q, I.place(x, y, z, math.radians(ang)))
+
+def bogenwand(g, x, y, ang, L, n, z0, zs, zt, pf, col, dicke=0.5, seg=10, z=0.0, fuellung=None):
+    """Wand ab (x, y) in Richtung ang (Grad) mit n Rundbogen-Oeffnungen: Pfeiler (Breite pf) von z0 bis zum Kaempfer zs, darueber Bogen und Mauer bis zt.
+    fuellung = (Geo, Farbe, emi): fuellt die Oeffnungen (eigenes Netz, z. B. Glut in den Fensterhoehlen)."""
+    q = Geo(); a = L / n; r = (a - pf) / 2; h = dicke / 2; col = np.asarray(col, float)
+    for i in range(n + 1):
+        u0 = max(0.0, i * a - pf / 2); u1 = min(L, i * a + pf / 2); q.box((u0, -h, z0), (u1, h, zt), col)
+    for i in range(n):
+        c = (i + 0.5) * a; A = np.linspace(0, math.pi, seg + 1)
+        for k in range(seg):
+            x0, x1 = c + r * math.cos(A[k + 1]), c + r * math.cos(A[k]); za, zb = zs + r * math.sin(A[k + 1]), zs + r * math.sin(A[k])
+            q.quads([[(x0, -h, za), (x1, -h, zb), (x1, -h, zt), (x0, -h, zt)], [(x1, h, zb), (x0, h, za), (x0, h, zt), (x1, h, zt)]], col); q.quads([[(x0, -h, za), (x0, h, za), (x1, h, zb), (x1, -h, zb)]], col * 0.7)
+        if fuellung is not None:
+            fg, fc, fe = fuellung; P = [(c - r, 0.0, z0), (c + r, 0.0, z0)] + [(c + r * math.cos(t_), 0.0, zs + r * math.sin(t_)) for t_ in A]; f_ = Geo(); m = (c, 0.0, (z0 + zs) / 2)
+            f_.tris([[m, P[k], P[k + 1]] for k in range(len(P) - 1)] + [[m, P[-1], P[0]]], fc, fe); I.add(fg, f_, I.place(x, y, z, math.radians(ang)))
+    I.add(g, q, I.place(x, y, z, math.radians(ang)))
+
+def gleis(g, x0, x1, y=0.0, z=0.0, schwellen=0.9, bett=True, dunkel=1.0):
+    """Gleis laengs x: Schotterbett, Schwellen (Abstand in m; 0 = keine – bei schneller Mitfahrt flimmern sie), zwei Schienen."""
+    if bett: boden(g, x0, y - 2.6, x1, y + 2.6, tuple(c * dunkel for c in SCHOTTER), 3.0, z + 0.02, 0.06)
+    for yy in (-0.72, 0.72): g.box((x0, y + yy - 0.04, z + 0.2), (x1, y + yy + 0.04, z + 0.34), tuple(c * dunkel for c in (0.50, 0.50, 0.52)))
+    if schwellen > 0:
+        for xs in np.arange(x0, x1, schwellen): g.box((xs, y - 1.3, z + 0.06), (xs + 0.26, y + 1.3, z + 0.2), tuple(c * dunkel for c in (0.22, 0.17, 0.12)))
+
+# ------------------------------------------------------------------------------------------------ Zuege
+def _lok():
+    """Schlepptenderlok (vereinfacht, aus heimat.py): faehrt nach -x, Pufferbohle vorn bei x = 0, Tender bis x = 15.8."""
+    g = Geo(); sw = RUSS; rot = (0.42, 0.10, 0.08); y = 0.0; x0 = 0.0
+    g.box((x0, y - 1.3, 0.75), (x0 + 9.6, y + 1.3, 1.15), rot); I.limb(g, (x0 + 2.6, y, 2.25), (x0 + 9.2, y, 2.25), 0.95, 0.95, sw, 22); g.box((x0, y - 1.38, 1.15), (x0 + 2.6, y + 1.38, 3.5), sw); g.box((x0 - 0.2, y - 1.45, 3.5), (x0 + 2.8, y + 1.45, 3.62), (0.12, 0.12, 0.13))
+    I.limb(g, (x0 + 8.4, y, 3.1), (x0 + 8.4, y, 4.05), 0.24, 0.30, sw, 14); I.limb(g, (x0 + 5.6, y, 3.1), (x0 + 5.6, y, 3.55), 0.36, 0.30, (0.62, 0.50, 0.22), 14)
+    for sd in (1, -1): g.box((x0 + 0.5, y + sd * 1.39 - 0.01, 2.3), (x0 + 1.6, y + sd * 1.39 + 0.01, 3.1), (0.10, 0.13, 0.16))
+    for xw in (x0 + 3.4, x0 + 5.2, x0 + 7.0):
+        for yy in (y - 0.78, y + 0.78): I.limb(g, (xw, yy - 0.07, 0.85), (xw, yy + 0.07, 0.85), 0.75, 0.75, rot, 22)
+    for yy in (y - 0.78, y + 0.78): I.limb(g, (x0 + 8.8, yy - 0.06, 0.55), (x0 + 8.8, yy + 0.06, 0.55), 0.45, 0.45, rot, 18); g.box((x0 + 3.2, yy + (0.1 if yy > y else -0.16), 0.8), (x0 + 7.2, yy + (0.16 if yy > y else -0.1), 0.9), (0.6, 0.6, 0.62))
+    g.box((x0 - 6.2, y - 1.35, 0.75), (x0 - 0.5, y + 1.35, 2.75), sw); g.box((x0 - 5.8, y - 1.0, 2.75), (x0 - 1.0, y + 1.0, 2.95), (0.05, 0.05, 0.05))
+    for xw in (x0 - 5.2, x0 - 3.3, x0 - 1.5):
+        for yy in (y - 0.78, y + 0.78): I.limb(g, (xw, yy - 0.06, 0.55), (xw, yy + 0.06, 0.55), 0.50, 0.50, rot, 18)
+    return gedreht_m(g, I.tr(9.6, 0, 0) @ I.rz(math.pi))
+
+def gedreht_m(f, M):
+    g = Geo(); I.add(g, f, M); return g
+
+LW = 9.2; NA = 5                                                                # Wagenlaenge, Abteile je Wagen
+def _wagen(col=GRUEN):
+    """Zweiachsiger Abteilwagen 3. Klasse, x = 0..LW, Gleismitte y = 0. Je Abteil eine Tuer mit OFFENEM Fenster (beide Seiten) – dort lehnen die Soldaten."""
+    g = Geo(); L = LW; y1 = 1.35; z0, z1 = 1.05, 3.25; zs, zt = 1.95, 2.85; a = L / NA; dk = tuple(c * 0.7 for c in col); inn = (0.085, 0.075, 0.065)
+    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), inn)
+    for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col)
+    for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
+    for sd in (1, -1):
+        def wand(xa, xb, za, zb):
+            g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
+        wand(0, L, z0, zs); wand(0, L, zt, z1); e = [0.0]
+        for i in range(NA): xm = (i + 0.5) * a; e += [xm - 0.36, xm + 0.36]
+        e.append(L)
+        for k in range(0, len(e), 2): wand(e[k], e[k + 1], zs, zt)
+        yo = sd * (y1 + 0.012)
+        for i in range(NA):
+            xm = (i + 0.5) * a
+            for dx in (-0.40, 0.40): g.box((xm + dx - 0.02, min(yo, sd * y1), 1.12), (xm + dx + 0.02, max(yo, sd * y1), 3.0), dk)
+            g.box((xm - 0.40, min(yo, sd * y1), zs - 0.05), (xm + 0.40, max(yo, sd * y1), zs), dk)
+            for dx in (-0.68, 0.68): g.box((xm + dx - 0.17, min(yo, sd * y1), 2.15), (xm + dx + 0.17, max(yo, sd * y1), 2.8), (0.07, 0.09, 0.12))
+        g.box((0.2, min(sd * y1, sd * (y1 + 0.3)), 0.78), (L - 0.2, max(sd * y1, sd * (y1 + 0.3)), 0.84), (0.20, 0.15, 0.10))
+    for i in range(1, NA): g.box((i * a - 0.03, -y1 + 0.06, z0), (i * a + 0.03, y1 - 0.06, z1), inn)
+    g.box((-0.1, -y1 - 0.08, z1), (L + 0.1, y1 + 0.08, z1 + 0.16), (0.16, 0.16, 0.17)); g.box((0.3, -y1 + 0.5, z1 + 0.16), (L - 0.3, y1 - 0.5, z1 + 0.36), (0.19, 0.19, 0.20))
+    for xw in (1.9, L - 1.9):
+        for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
+    for xb in (-0.28, L + 0.06):
+        for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
+    return g
+
+LG = 8.6
+def _gwagen(col=(0.40, 0.25, 0.17)):
+    """Gedeckter Gueterwagen, x = 0..LG, Schiebetueren auf beiden Seiten offen (Oeffnung 2 m in der Mitte)."""
+    g = Geo(); L = LG; y1 = 1.35; z0, z1 = 1.05, 3.20; inn = (0.10, 0.08, 0.06); col = np.asarray(col, float); m = L / 2
+    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), (0.22, 0.17, 0.12))
+    for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col)
+    for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
+    for sd in (1, -1):
+        for (xa, xb, za, zb) in ((0.0, m - 1.0, z0, z1), (m + 1.0, L, z0, z1), (m - 1.0, m + 1.0, 3.0, z1)):
+            g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
+        for xs in np.arange(0.45, L, 0.55):
+            if abs(xs - m) < 1.05: continue
+            g.box((xs - 0.012, min(sd * y1, sd * (y1 + 0.012)), z0), (xs + 0.012, max(sd * y1, sd * (y1 + 0.012)), z1), col * 0.72)
+        g.box((m - 3.05, min(sd * (y1 + 0.03), sd * (y1 + 0.09)), z0 + 0.05), (m - 1.05, max(sd * (y1 + 0.03), sd * (y1 + 0.09)), 3.0), col * 0.9)     # aufgeschobene Tuer
+        g.box((m - 3.2, min(sd * y1, sd * (y1 + 0.11)), 3.0), (m + 1.1, max(sd * y1, sd * (y1 + 0.11)), 3.06), (0.12, 0.12, 0.13))
+    g.box((-0.1, -y1 - 0.08, z1), (L + 0.1, y1 + 0.08, z1 + 0.12), (0.20, 0.19, 0.18)); g.box((0.0, -y1 + 0.45, z1 + 0.12), (L, y1 - 0.45, z1 + 0.24), (0.22, 0.21, 0.20))
+    for xw in (1.8, L - 1.8):
+        for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
+    for xb in (-0.28, L + 0.06):
+        for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
+    return g
+
+def _los(i, seed=0):
+    return float(np.modf(math.sin(i * 127.1 + seed * 311.7) * 43758.5453)[0] % 1.0)
+
+class Zug:
+    """Lok, Tender und n Abteilwagen; faehrt nach -x. Zugmass s: Lokspitze s = 0, Ort x = xf + s. Soldaten in den Tuerfenstern der Suedseite
+    (Exemplar-Netze): "wink" = winken mit der Muetze (NW Phasen), "guck" = lehnen hinaus, "gewehr" = Gewehr im Anschlag."""
+    S0 = 17.2; TEIL = 10.0
+    def __init__(self, R, n=12):
+        self.R = R; self.n = n; self.m_lok = R.mesh(_lok()); self.m_wagen = R.mesh(_wagen()); self.NW = 16; nf = n * NA; z = np.zeros((nf, 7), np.float32)
+        self.fen = np.array([self.S0 + w * self.TEIL + (j + 0.5) * LW / NA for w in range(n) for j in range(NA)])
+        self.m_wink = []
+        for k in range(self.NW):
+            ph = 2 * math.pi * k / self.NW; f = sold(h=1.70, lean=0.30, art=5, arms=((2.45 + 0.30 * math.sin(ph), 0.35 + 0.30 * math.sin(ph + 1.2)), (0.9, 1.2)), spread=0.10 + 0.08 * math.cos(ph), muetze=False)
+            mz = Geo(); mz.revolve([(0.0, -0.02), (0.11, -0.02), (0.12, 0.05), (0.0, 0.07)], 12, front.FELDGRAU, 0.0, tuple(f.hands[0] + np.array((0.0, 0.0, 0.08)))); I.add(f, mz, np.eye(4)); self.m_wink.append(R.mesh(gedreht(f, -math.pi / 2), instances=z))
+        self.m_guck = [R.mesh(gedreht(sold(h=1.70, lean=0.30, art=3 + 4 * k, turn=(-0.5, 0.45)[k], arms=((0.75, 1.5), (0.75, 1.5))), -math.pi / 2), instances=z) for k in range(2)]
+        f = sold(h=1.70, lean=0.16, art=9, arms=((1.35, 0.5), (1.1, 1.3))); gewehr(f, I.tr(0.42, -0.10, 1.30) @ I.ry(-0.10)); self.m_gewehr = R.mesh(gedreht(f, -math.pi / 2), instances=z)
+        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d)
+        self.besetzt = np.array([_los(i, 3) < 0.62 for i in range(nf)]); self.grp = np.array([int(_los(i, 5) * 3) for i in range(nf)]); self.gr = np.array([0.95 + 0.09 * _los(i, 7) for i in range(nf)])
+    def fenster(self, xf, i, y=0.0, z=0.0):
+        """Ort der Fensteroeffnung i (Mitte der Suedwand, Bruestungshoehe)."""
+        return (xf + self.fen[i], y - 1.35, z + 1.95)
+    def bild(self, xf, y=0.0, z=0.0, t=0.0, v=0.0, wer="guck", dampf=0.5, leer=(), hell=1.0):
+        R = self.R; R.draw(self.m_lok, I.tr(xf, y, z))
+        for w in range(self.n): R.draw(self.m_wagen, I.tr(xf + self.S0 + w * self.TEIL, y, z))
+        if wer:
+            ok = self.besetzt.copy(); ok[list(leer)] = False; n = len(self.fen)
+            inst = np.stack([xf + self.fen, np.full(n, y - 1.12), np.full(n, z + 1.0), self.gr, np.full(n, hell), np.full(n, hell), np.full(n, hell)], 1)
+            if wer == "wink":
+                k = int(round(t * 30 * 0.55))
+                for gr_ in range(3):
+                    m = ok & (self.grp == gr_)
+                    if m.any(): R.draw(R.instances(self.m_wink[(k + gr_ * 5) % self.NW], inst[m]))
+            elif wer == "gewehr": R.draw(R.instances(self.m_gewehr, inst[ok]))
+            else:
+                for gr_ in range(2):
+                    m = ok & (self.grp % 2 == gr_)
+                    if m.any(): R.draw(R.instances(self.m_guck[gr_], inst[m]))
+        if dampf > 0: rauch(R, self.m_dampf, (xf + 1.2, y, z + 4.1), -v, t, dampf)
+
+def rauch(R, m, p, vx, t, staerke=0.5, rate=3.0, dauer=7.0, hell=0.6):
+    """Dampf aus dem Schlot: Ballen bleiben in der Luft stehen, wo sie ausgestossen wurden (die Lok faehrt mit vx weiter), steigen und wachsen. Stetig in t."""
+    n0 = math.floor(t * rate)
+    for k in range(int(dauer * rate) + 1):
+        n = n0 - k; alter = t - n / rate; u = alter / dauer
+        if not 0 <= u < 1: continue
+        R.draw(m, I.place(p[0] - vx * alter + 0.5 * math.sin(n * 2.4) * u + 1.5 * u, p[1] + 0.9 * math.sin(n * 1.7) * u, p[2] + 0.2 + 8.5 * u ** 0.75, 0.0, 0.32 + 2.7 * u), alpha=staerke * (1 - u) ** 1.3 * min(1.0, alter * 5), lit=hell, depth_write=False)
+
+class Gefangenenzug:
+    """Gegenzug Richtung Osten (+x): Lok und gedeckte Gueterwagen mit offenen Schiebetueren, darin britische Kriegsgefangene (Khaki) und einzelne Posten."""
+    S0 = 17.2; TEIL = 10.0
+    def __init__(self, R, n=6):
+        self.R = R; self.n = n; self.m_lok = R.mesh(_lok()); self.m_wagen = R.mesh(_gwagen()); r = np.random.default_rng(14); self.m_leute = []; m = LG / 2
+        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d)
+        for v in range(3):                                                          # lokal ist der Wagen um 180° gedreht: Welt-Nord = lokal -y, Welt-West = lokal +x
+            g = Geo()
+            for sd in (-1, 1):
+                for k, dx in enumerate((-0.62, 0.0, 0.62)):
+                    if r.random() < (0.9 if sd < 0 else 0.7):
+                        f = sold(deutsch=False, sit=True, seat=0.46, h=r.uniform(1.68, 1.80), turn=(0.75 if sd < 0 else -0.5) * r.uniform(0.6, 1.1), arms=((0.5, 1.2), (0.5, 1.2)), muetze=r.random() < 0.85, art=int(r.integers(1, 30)))
+                        I.put(g, f, m + dx + r.uniform(-0.05, 0.05), sd * 1.08, 1.12 - 0.46, sd * math.pi / 2)
+                for k in range(2):
+                    if r.random() < 0.75: I.put(g, sold(deutsch=False, h=r.uniform(1.68, 1.82), turn=(0.6 if sd < 0 else -0.5), arms=((0.2, 0.5), (0.2, 0.5)), art=int(r.integers(1, 30))), m - 0.45 + k * 0.9, sd * 0.45, 1.12, sd * math.pi / 2 + r.uniform(-0.3, 0.3))
+            if v != 1:                                                              # Posten mit Gewehr am Tuerpfosten
+                f = sold(h=1.78, arms=((0.1, 0.2), (0.5, 1.6)), art=12); gewehr(f, I.tr(0.20, -0.26, 1.0) @ I.ry(-1.35)); I.put(g, f, m + 1.25, -0.85, 1.12, -math.pi / 2 + 0.5)
+            self.m_leute.append(R.mesh(g))
+    def bild(self, xf, y=0.0, z=0.0, t=0.0, v=0.0, dampf=0.45):
+        R = self.R; R.draw(self.m_lok, I.place(xf, y, z, math.pi))
+        for w in range(self.n):
+            M = I.place(xf - self.S0 - w * self.TEIL, y, z, math.pi); R.draw(self.m_wagen, M); R.draw(self.m_leute[w % 3], M)
+        if dampf > 0: rauch(R, self.m_dampf, (xf - 1.2, y, z + 4.1), v, t, dampf)
+    def tuer(self, xf, w, y=0.0):
+        return (xf - self.S0 - w * self.TEIL - LG / 2, y + 1.35, 2.3)
+
+# ------------------------------------------------------------------------------------------------ die Plaetze
+class Reise:
+    def __init__(self, R):
+        self.R = R; self._zug = None; self._gz = None; self._fertig = set(); self.m_wolken = None
+    @property
+    def zug(self):
+        if self._zug is None: self._zug = Zug(self.R)
+        return self._zug
+    def bauen(self, ort):
+        if ort not in self._fertig: getattr(self, "_" + ort)(); self._fertig.add(ort)
+        if self.m_wolken is None: self.m_wolken = self.R.mesh(wolken(3)); self.m_decke = self.R.mesh(wolken(5, 150, 0.5, 1.9))
+    def himmel(self, cam, mesh, alpha=0.8):
+        e = cam.eye; self.R.draw(mesh, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=alpha, lit=0.0, depth_write=False)
+
+    # ---------------------------------------------------------------------------------------- Lechfeld: die Stricke
+    def _lech(self):
+        R = self.R; r = np.random.default_rng(1918); g = Geo()
+        boden(g, -800, -600, 800, 600, (0.33, 0.36, 0.22), 12.0, 0.0, 0.07, col2=(0.44, 0.40, 0.25), col3=(0.27, 0.31, 0.19)); boden(g, -30, -16, 30, 22, (0.37, 0.34, 0.23), 1.0, 0.03, 0.09, col2=(0.31, 0.27, 0.19))
+        for i in range(14): haus(g, -230 + (i % 7) * 46.0, 120 + (i // 7) * 34.0, 9.0, 36.0, 3.2, 90.0, (0.50, 0.42, 0.30), (0.22, 0.22, 0.23), fenster=False)        # Barackenlager
+        for i in range(70): x, y = r.uniform(-650, 650), r.choice([-1, 1]) * r.uniform(70, 480); baum(g, x, y, r.uniform(2.2, 3.4), col=np.array((0.34, 0.33, 0.15)) * r.uniform(0.8, 1.15), h=2.6)
+        for i in range(1100):
+            x, y = r.uniform(-320, 320), r.uniform(-130, 130)
+            if abs(x) < 31 and -17 < y < 23: continue
+            g.sphere((x, y, 0.05), r.uniform(0.25, 0.6), np.array((0.40, 0.36, 0.20)) * r.uniform(0.7, 1.15), 0.0, 6, 4)
+        # Ausgabe: Tisch laengs Nord–Sued, dahinter (Westen) Offizier und Feldwebel, davor (Osten) die Reihe
+        tx, ty = -8.6, 8.0; g.box((tx - 0.45, ty - 1.3, 0.0), (tx + 0.45, ty + 1.3, 0.78), (0.44, 0.34, 0.20)); g.box((tx - 0.5, ty - 1.35, 0.78), (tx + 0.5, ty + 1.35, 0.82), (0.36, 0.27, 0.16))
+        for k in range(7): ring(g, (tx + 0.02 * math.sin(k), ty - 0.85 + (k % 3) * 0.75, 0.86 + 0.05 * (k // 3)), 0.17, 0.022, HANF)
+        g.box((tx - 2.6, ty + 1.9, 0.0), (tx - 1.2, ty + 2.9, 0.55), (0.44, 0.34, 0.20))
+        for k in range(5): ring(g, (tx - 1.9 + 0.03 * k, ty + 2.4, 0.60 + 0.05 * k), 0.19, 0.022, HANF)
+        of = sold(h=1.82, art=17, coat=tuple(c * 0.9 for c in front.FELDGRAU), arms=((0.1, 0.2), (1.35, 0.25))); sch = Geo(); sch.box((of.hr * 0.75, -of.hr * 0.75, of.hr * 0.36), (of.hr * 1.5, of.hr * 0.75, of.hr * 0.43), (0.06, 0.06, 0.07)); I.add(of, sch, of.Hd)
+        I.put(g, of, tx - 1.5, ty - 0.9, 0.0, 0.15); self.l_offizier = (tx - 1.5, ty - 0.9, 1.78)
+        fw = sold(h=1.78, art=21, arms=((1.2, 0.5), (1.2, 0.5))); M = I.place(tx - 0.95, ty + 0.35, 0.0, 0.0); I.add(g, fw, M); h_ = welt(M, fw.hands[1]); ring(g, (h_[0] + 0.1, h_[1], h_[2] - 0.02), 0.15, 0.02, HANF)
+        for k in range(11):
+            wz = k == 3; f = sold(h=1.72 if wz else r.uniform(1.66, 1.82), wenzl=wz, turn=0.55 if wz else r.uniform(-0.3, 0.3), arms=((0.9, 1.0), (0.9, 1.0)) if k == 0 else ((0.05, 0.1), (0.05, 0.1)))
+            x = tx + 1.15 + k * 0.92; y = ty + 0.35 + 0.12 * math.sin(k * 1.7); I.put(g, f, x, y, 0.0, math.pi)
+            if wz: self.l_wenzl = (x, y, 1.64)
+        # Dreiergruppen: drei Mann, EIN Strick mit Schlinge
+        self.l_trios = []; S = Geo()
+        for j, (cx, cy, dr) in enumerate(((0.0, 0.0, 0.0), (4.4, 3.6, 0.25), (-4.6, 4.2, -0.2), (8.6, 1.6, 0.1), (2.2, 8.6, -0.1), (9.4, 8.2, 0.3))):
+            for k in (-1, 0, 1):
+                arms = ((0.15, 0.3), (1.30, 0.75)) if k == 0 else ((0.1, 0.2), (0.1, 0.2)); f = sold(h=r.uniform(1.68, 1.80), turn=-0.75 * k, nod=0.12 if k else 0.05, arms=arms)
+                x = cx + k * 0.78 * math.cos(dr) + (0.0 if k else 0.0); y = cy + k * 0.78 * math.sin(dr) + (0.22 if k else 0.0); M = I.place(x, y, 0.0, -math.pi / 2 + dr - 0.35 * k); I.add(g, f, M)
+                if k == 0:
+                    h_ = welt(M, f.hands[1]); c = schlinge(S, (h_[0], h_[1] - 0.03, h_[2] + 0.02), 0.15 if j == 0 else 0.13, 0.20, emi=0.22 if j == 0 else 0.1, dick=0.016 if j == 0 else 0.013)
+                    hl = welt(M, f.hands[0]); ring(S, (hl[0], hl[1], hl[2] - 0.05), 0.12, 0.02, HANF, 0.1); self.l_trios.append(((cx, cy, 1.25), c))
+        I.add(g, S, np.eye(4)); self.m_lech = R.mesh(g)
+        k = Geo(); kamm(k, (0, 0), 950.0, 0, 360, lambda az: 9.0 + 14.0 * rausch1(az * 16.0, 23.0, 41), (0.47, 0.52, 0.50), col_oben=(0.40, 0.46, 0.44), n=300); self.m_lkul = R.mesh(k)
+    def lech_licht(self):
+        self.R.env = dict(sunDir=(0.3, -0.5, 0.81), sunCol=(0.38, 0.38, 0.40), skyCol=(0.60, 0.64, 0.70), gndCol=(0.30, 0.31, 0.32), fogCol=(0.62, 0.65, 0.69), zenith=(0.50, 0.54, 0.60), stars=0.0); self.R.lights = []
+    def lech_bild(self, cam, t=0.0):
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.0028); self.himmel(cam, self.m_decke, 0.5); R.draw(self.m_lkul, lit=0.0); R.draw(self.m_lech)
+
+    # ---------------------------------------------------------------------------------------- Gueterbahnhof, Nacht zum 21. Oktober
+    def _gbf(self):
+        R = self.R; r = np.random.default_rng(21); g = Geo()
+        boden(g, -400, -300, 400, 300, (0.20, 0.20, 0.19), 12.0, 0.0, 0.08, col2=(0.16, 0.17, 0.15)); gleis(g, -260, 260, 0.0); gleis(g, -260, 260, 6.0); gleis(g, -260, 260, 11.0)
+        g.box((-80, -11.0, 0.0), (60, -1.75, 1.0), (0.50, 0.48, 0.44)); g.box((-80, -1.9, 1.0), (60, -1.75, 1.02), (0.70, 0.68, 0.62))                          # Laderampe auf Hoehe des Wagenbodens
+        boden(g, -80, -11.0, 60, -1.9, (0.46, 0.44, 0.40), 1.0, 1.01, 0.07)
+        sx0, sx1 = 14.0, 48.0; g.box((sx0, -10.6, 1.0), (sx1, -5.2, 5.2), (0.46, 0.33, 0.24)); g.quads([[(sx0 - 0.6, -11.4, 5.0), (sx1 + 0.6, -11.4, 5.0), (sx1 + 0.6, -7.9, 6.6), (sx0 - 0.6, -7.9, 6.6)], [(sx1 + 0.6, -3.2, 5.0), (sx0 - 0.6, -3.2, 5.0), (sx0 - 0.6, -7.9, 6.6), (sx1 + 0.6, -7.9, 6.6)]], (0.16, 0.16, 0.17))
+        for xs in np.arange(sx0 + 4, sx1, 8.5): g.box((xs - 1.3, -10.66, 1.0), (xs + 1.3, -10.6, 3.6), (0.26, 0.19, 0.13)); g.box((xs - 1.3, -5.2, 1.0), (xs + 1.3, -5.14, 3.6), (0.26, 0.19, 0.13))
+        g.box((sx0 - 0.06, -9.9, 3.6), (sx0, -5.9, 4.5), (0.90, 0.88, 0.80)); schrift(g, "Güterabfertigung", 0.50, (sx0 - 0.09, -7.9, 3.78), (0, 1, 0), (0, 0, 1), (0.08, 0.08, 0.09), font="LiberationSerif-Bold.ttf")
+        self.g_lampen = []
+        for xs in (-34.0, -6.0, 9.0):
+            I.limb(g, (xs, -8.6, 1.0), (xs, -8.6, 5.0), 0.06, 0.045, (0.10, 0.11, 0.11)); g.box((xs - 0.05, -8.6, 4.9), (xs + 0.05, -7.6, 5.0), (0.10, 0.11, 0.11)); g.box((xs - 0.16, -7.8, 4.5), (xs + 0.16, -7.48, 4.9), (1.0, 0.82, 0.50), 2.6); self.g_lampen.append((xs, -7.64, 4.4))
+        for (x0_, y_) in ((-70.0, 6.0), (-59.9, 6.0), (-20.0, 11.0), (-9.9, 11.0), (0.2, 11.0), (40.0, 6.0)): I.add(g, _gwagen(), I.tr(x0_, y_, 0.0))            # abgestellte Gueterwagen
+        for i in range(14): x_, y_ = r.uniform(-60, 10), r.uniform(-10.4, -9.2); k_ = r.uniform(0.5, 0.9); g.box((x_, y_, 1.0), (x_ + k_ * 1.4, y_ + k_, 1.0 + k_ * 0.8), np.array((0.44, 0.34, 0.20)) * r.uniform(0.8, 1.1))
+        for i in range(34):                                                        # Mannschaft auf der Rampe, unterwegs zu den Tueren; Tornister auf dem Ruecken
+            x_, y_ = r.uniform(-52, 8), r.uniform(-7.6, -2.6)
+            if abs(x_ + 2.0) < 2.2 and y_ < -4.0: continue
+            f = tornister(sold(h=r.uniform(1.66, 1.82), step=r.uniform(-0.8, 0.8), lean=0.05, arms=((r.uniform(0.0, 0.5), 0.3), (r.uniform(0.0, 0.5), 0.3)))); I.put(g, f, x_, y_, 1.0, math.pi / 2 + r.uniform(-0.7, 0.7))
+        # Wenzl vorn an der Rampe: Manteltaschen voller Aepfel, Zigarettenschachtel in der Brusttasche, Tuete Bonbons in der Hand
+        w = tornister(sold(h=1.72, wenzl=True, turn=0.25, arms=((1.15, 1.35), (0.95, 1.5)), spread=0.12)); E = Geo(); s = w.s
+        for sd in (1, -1):
+            E.box((0.10 * s, sd * 0.11 * s - 0.085, 0.80 * s), (0.215 * s, sd * 0.11 * s + 0.085, 0.94 * s), tuple(c * 0.93 for c in front.FELDGRAU))
+            for k, (dx, dy, dz) in enumerate(((0.0, -0.045, 0.0), (0.0, 0.04, 0.01), (-0.03, 0.0, 0.035), (0.03, 0.0, 0.03))): E.sphere((0.16 * s + dx, sd * 0.11 * s + dy, 0.955 * s + dz), 0.042, ((0.78, 0.16, 0.10), (0.80, 0.62, 0.16), (0.62, 0.70, 0.20), (0.82, 0.24, 0.12))[(k + (sd > 0)) % 4], 0.0, 10, 7)
+        E.box((0.165 * s, 0.05, 1.27 * s), (0.20 * s, 0.13, 1.39 * s), (0.93, 0.92, 0.88)); E.box((0.166 * s, 0.05, 1.33 * s), (0.203 * s, 0.13, 1.36 * s), (0.70, 0.16, 0.12))
+        hl, hr_ = np.asarray(w.hands[0]), np.asarray(w.hands[1]); E.sphere(tuple(hl + (0.03, 0.0, 0.06)), 0.05, (0.80, 0.15, 0.10), 0.0, 12, 8); I.limb(E, tuple(hl + (0.03, 0.0, 0.10)), tuple(hl + (0.035, 0.0, 0.135)), 0.006, 0.004, (0.25, 0.18, 0.10), 5)
+        E.revolve([(0.035, -0.04), (0.075, 0.10), (0.07, 0.11)], 10, (0.93, 0.92, 0.88), 0.0, tuple(hr_ + (0.03, 0.0, 0.0)))
+        for k in range(7): a = k * 0.9; E.sphere(tuple(hr_ + (0.03 + 0.04 * math.cos(a) * (k > 0), 0.04 * math.sin(a) * (k > 0), 0.115 + 0.012 * (k == 0))), 0.022, ((0.85, 0.20, 0.18), (0.95, 0.80, 0.25), (0.35, 0.65, 0.30), (0.95, 0.55, 0.20))[k % 4], 0.25, 8, 6)
+        I.add(w, E, np.eye(4)); wx, wy = -2.0, -6.6; I.put(g, w, wx, wy, 1.0, -math.pi / 2 + 0.25); self.g_wenzl = (wx, wy, 1.0 + 1.64); self.g_mitte = (wx, wy, 2.3)
+        self.m_gbf = R.mesh(g); k = Geo(); kamm(k, (0, 0), 700.0, 0, 360, lambda az: 8.0 + 16.0 * rausch1(az * 14.0, 19.0, 51) + 9.0 * (rausch1(az * 14.0, 4.0, 52) > 0.62), (0.035, 0.045, 0.07), col_oben=(0.03, 0.04, 0.065), n=300); self.m_gkul = R.mesh(k)
+        self.g_xf = -58.0
+    def gbf_licht(self):
+        self.R.env = dict(sunDir=(0.3, -0.4, 0.86), sunCol=(0.30, 0.38, 0.58), skyCol=(0.16, 0.21, 0.36), gndCol=(0.05, 0.062, 0.10), fogCol=(0.028, 0.040, 0.075), zenith=(0.008, 0.013, 0.030), stars=0.25)
+        self.R.lights = [(p, 15.0, (2.6, 1.85, 1.0)) for p in self.g_lampen]
+    def gbf_bild(self, cam, t=0.0):
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.0022); R.draw(self.m_gkul, lit=0.0); R.draw(self.m_gbf); self.zug.bild(self.g_xf, t=t, v=0.0, wer="guck", dampf=0.4)
+
+    # ---------------------------------------------------------------------------------------- Rhein bei Ruedesheim, Niederwalddenkmal
+    DENKMAL = (70.0, 520.0)
+    @staticmethod
+    def rhein_h(x, y):
+        x = np.asarray(x, float); y = np.asarray(y, float); s = np.sin(np.clip((y - 46.0) / 440.0, 0, 1) * math.pi / 2) ** 1.15
+        d = np.hypot(x - 70.0, y - 520.0); fl = np.clip(1.0 - d / 90.0, 0, 1)
+        h = 186.0 * s * (0.86 + 0.22 * front._rausch(x, y, 260.0, 61) * (1 - fl)) + 14.0 * s * (front._rausch(x, y, 60.0, 62) - 0.5) * (1 - fl)
+        ufer = np.clip((-y - 7.0) / 7.0, 0, 1) * -3.2
+        return np.where(y < 46.0, ufer, h)
+    def _rhein(self):
+        R = self.R; r = np.random.default_rng(1883); g = Geo(); H = self.rhein_h; mx, my = self.DENKMAL; zm = float(H(mx, my)); self.r_zm = zm
+        # Hang: Weinberge im Herbstlaub, oben Wald; Terrassenmauern als dunkle Hoehenlinien
+        X = np.linspace(-1300, 1300, 372); Y = np.linspace(46, 900, 123); XX, YY = np.meshgrid(X, Y); ZZ = H(XX, YY); s = np.clip(ZZ / 186.0, 0, 1.2)
+        wein = np.array((0.60, 0.50, 0.17)); wein2 = np.array((0.42, 0.44, 0.16)); wald = np.array((0.24, 0.27, 0.11)); a = front._rausch(XX, YY, 90.0, 63)[..., None]; b = front._rausch(XX, YY, 11.0, 64)[..., None]
+        C = (wein * a + wein2 * (1 - a)) * (0.86 + 0.28 * b); ter = (np.mod(ZZ, 13.0) < 1.6)[..., None] & (s[..., None] < 0.9); C = np.where(ter, C * 0.62, C); wd = np.clip((s[..., None] - 0.88) * 9, 0, 1); C = C * (1 - wd) + wald * (0.8 + 0.4 * b) * wd
+        P = np.stack([XX, YY, ZZ], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+        g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+        boden(g, -1300, -14, 1300, 46, (0.40, 0.42, 0.24), 2.0, 0.0, 0.07, col2=(0.46, 0.42, 0.30), hoehe=lambda x, y: H(x, y))                                   # Uferstreifen
+        boden(g, -1300, -520, 1300, -14, (0.30, 0.40, 0.48), 12.0, -3.2, 0.05, col2=(0.36, 0.46, 0.54)); boden(g, -1300, -1500, 1300, -520, (0.36, 0.40, 0.22), 14.0, -1.0, 0.07, col2=(0.44, 0.42, 0.24)) # Strom, linkes Ufer
+        gleis(g, -900, 900, 0.0, 0.0, 0.9); boden(g, -900, 6.0, 900, 10.0, (0.58, 0.54, 0.46), 2.0, 0.03, 0.05)                                                 # Bahn und Uferstrasse
+        for xs in np.arange(-880, 900, 55.0): I.limb(g, (xs, 4.0, 0.0), (xs, 4.0, 7.5), 0.12, 0.08, (0.30, 0.22, 0.14), 6); g.box((xs - 0.8, 3.95, 6.8), (xs + 0.8, 4.05, 6.92), (0.30, 0.22, 0.14))
+        farben = ((0.86, 0.82, 0.70), (0.80, 0.74, 0.60), (0.90, 0.86, 0.76), (0.74, 0.66, 0.52)); dach = ((0.30, 0.30, 0.34), (0.26, 0.27, 0.31), (0.44, 0.24, 0.18))
+        for i in range(52):                                                        # Ruedesheim (Sinnbild): Haeuser am Ufer westlich der Denkmalachse, Kirchturm
+            x = -470 + i * 8.6 + r.uniform(-1.5, 1.5); y = r.choice([18.0, 31.0, 43.0]) + r.uniform(-2, 2)
+            if x > -30: break
+            haus(g, x, y, r.uniform(6.5, 8.5), r.uniform(8, 11), r.uniform(5.5, 8.0), r.choice([0.0, 90.0]), np.array(farben[int(r.integers(4))]) * r.uniform(0.9, 1.05), dach[int(r.integers(3))], z=float(H(x, y)))
+        g.box((-238, 30, 0), (-231, 37, 24), (0.80, 0.74, 0.62)); g.revolve([(5.2, 0.0), (0.05, 13.0)], 4, (0.28, 0.29, 0.33), 0.0, (-234.5, 33.5, 24.0)); haus(g, -222, 33.5, 11, 22, 10, 90.0, (0.80, 0.74, 0.62), (0.28, 0.29, 0.33), fenster=False)
+        for i in range(30): x = r.uniform(120, 900) if i % 2 else r.uniform(-900, -480); haus(g, x, r.uniform(16, 40), 7.5, 10, 6.0, r.choice([0.0, 90.0]), np.array(farben[int(r.integers(4))]) * r.uniform(0.9, 1.05), dach[int(r.integers(3))], z=float(H(x, 30)))
+        for i in range(1500):                                                      # Wald auf der Hoehe (Lichtung um das Denkmal), Baeume am Ufer
+            x, y = r.uniform(-1250, 1250), r.uniform(440, 880); z = float(H(x, y))
+            if z < 165 or (abs(x - mx) < 48 and y < my + 30): continue
+            rr = r.uniform(5, 8.5); g.sphere((x, y, z + rr * 0.9), rr, np.array(((0.25, 0.30, 0.12), (0.42, 0.34, 0.12), (0.50, 0.30, 0.10))[int(r.integers(3))]) * r.uniform(0.8, 1.15), 0.0, 8, 6)
+        for i in range(60): x = r.uniform(-900, 900); baum(g, x, r.uniform(-12.5, -6.5), r.uniform(2.0, 3.2), z=float(H(x, -9.0)), col=np.array((0.50, 0.44, 0.14)) * r.uniform(0.8, 1.15))
+        # Niederwalddenkmal (Sinnbild, ueberhoeht): gestufter Sockel, Germania mit erhobener Krone und Schwert, Blick nach Sueden ueber den Strom
+        st = (0.76, 0.72, 0.62); br = (0.30, 0.34, 0.27); z = zm - 2.0
+        g.box((mx - 24, my - 12, z), (mx + 24, my + 14, z + 7), st); g.box((mx - 15, my - 9, z + 7), (mx + 15, my + 10, z + 19), tuple(c * 0.96 for c in st)); g.box((mx - 16, my - 10, z + 19), (mx + 16, my + 11, z + 20.5), st)
+        g.box((mx - 7.5, my - 6, z + 20.5), (mx + 7.5, my + 7, z + 39), st); g.box((mx - 8.5, my - 7, z + 39), (mx + 8.5, my + 8, z + 40.6), st); g.box((mx - 11, my - 9.1, z + 9), (mx + 11, my - 9.0, z + 17), (0.34, 0.36, 0.30))
+        for sd in (-1, 1): g.revolve([(2.4, 0.0), (1.5, 5.0), (0.9, 8.5)], 10, br, 0.0, (mx + sd * 19.5, my - 9.5, z + 7)); g.sphere((mx + sd * 19.5, my - 9.5, z + 16.4), 1.2, br, 0.0, 8, 6)
+        zf = z + 40.6; g.revolve([(4.6, 0.0), (3.6, 6.0), (2.5, 10.5), (2.9, 13.0), (2.2, 15.2)], 14, br, 0.0, (mx, my, zf)); g.sphere((mx, my, zf + 17.0), 1.7, br, 0.0, 12, 8)
+        I.limb(g, (mx + 2.3, my, zf + 14.2), (mx + 5.0, my - 0.5, zf + 20.5), 0.75, 0.55, br, 8); ring(g, (mx + 5.2, my - 0.5, zf + 21.6), 1.1, 0.32, (0.56, 0.50, 0.26))
+        I.limb(g, (mx - 2.3, my, zf + 14.2), (mx - 4.2, my - 0.8, zf + 8.5), 0.75, 0.55, br, 8); I.limb(g, (mx - 4.3, my - 1.0, zf + 11.5), (mx - 4.7, my - 1.2, zf + 0.5), 0.28, 0.14, br, 6)
+        self.r_denkmal = (mx, my, zf + 8.0); self.m_rhein = R.mesh(g)
+        k = Geo(); kamm(k, (0, 0), 3400.0, 0, 360, lambda az: 150.0 + 190.0 * rausch1(az * 50.0, 420.0, 71) + 60.0 * rausch1(az * 50.0, 90.0, 72), (0.62, 0.62, 0.60), col_oben=(0.50, 0.54, 0.56), n=300); self.m_rkul = R.mesh(k)
+        # Abteil von innen (dunkel): Nordwand mit offenem Fenster, Gepaecknetz, Bank; der Mann vom Fenster nur als Umriss von hinten
+        a = Geo(); dk = (0.030, 0.026, 0.024); hz = (0.075, 0.052, 0.034)
+        for (x0, x1, z0, z1) in ((-3.2, 3.2, 0.9, 1.95), (-3.2, 3.2, 2.95, 3.4), (-3.2, -0.55, 1.95, 2.95), (0.55, 3.2, 1.95, 2.95)): a.box((x0, 1.32, z0), (x1, 1.40, z1), dk)
+        for (x0, x1, z0, z1) in ((-0.62, 0.62, 1.90, 1.96), (-0.62, 0.62, 2.94, 3.0), (-0.62, -0.55, 1.9, 3.0), (0.55, 0.62, 1.9, 3.0)): a.box((x0, 1.28, z0), (x1, 1.33, z1), hz)
+        a.box((-3.2, -1.4, 0.9), (3.2, 1.4, 1.05), dk); a.box((-3.2, -1.4, 3.3), (3.2, 1.4, 3.4), dk)
+        for sd in (-1, 1): a.box((sd * 0.95 - 0.03, -1.4, 1.05), (sd * 0.95 + 0.03, 1.32, 3.3), dk); a.box((sd * 0.95 - sd * 0.42 - 0.21, -1.4, 1.05), (sd * 0.95 - sd * 0.42 + 0.21, 1.0, 1.50), hz); a.box((sd * 0.92 - sd * 0.25 - 0.22, -1.4, 2.72), (sd * 0.92 - sd * 0.25 + 0.22, 1.2, 2.75), hz); a.box((sd * 0.70 - 0.16, 0.1, 2.75), (sd * 0.70 + 0.16, 0.7, 3.02), (0.05, 0.04, 0.03))
+        f = sold(h=1.74, arms=((0.15, 0.3), (1.75, 0.55)), lean=0.06, art=2); d = gedreht(f, math.pi / 2).data().copy(); d[:, 6:9] *= 0.13; d[:, 9] = 0.0; b = Geo(); I.add(b, d, I.tr(-0.22, 0.86, 1.05)); I.add(a, b, np.eye(4))
+        self.m_abteil = R.mesh(a); self.r_mann = (-0.22, 0.86, 1.05 + 1.66)
+    def rhein_licht(self):
+        import gemein; gemein.licht(self.R, sonne=(116.0, 12.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.5 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.0 for c in e["gndCol"]); self.R.lights = []
+    def rhein_schatten(self):
+        self.R.sonne([self.m_rhein], center=(0, 250, 60), radius=760.0, soft=0.5)
+    def rhein_bild(self, cam, t, xf, v=6.0, wer="guck", abteil=None):
+        """abteil = x-Ort des Abteils (Kamera drinnen): dann wird der Zug nicht gezeichnet, nur die dunkle Kulisse des Abteils."""
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.00075); self.himmel(cam, self.m_wolken, 0.55); R.draw(self.m_rkul, lit=0.0, alpha=0.8); R.draw(self.m_rhein)
+        if abteil is None: self.zug.bild(xf, t=t, v=v, wer=wer, dampf=0.5)
+        else: R.draw(self.m_abteil, I.tr(abteil, 0.0, 0.0))
+
+    # ---------------------------------------------------------------------------------------- vor Aachen: der Gegenzug
+    def _aachen(self):
+        R = self.R; r = np.random.default_rng(52); g = Geo()
+        boden(g, -900, -700, 900, 700, (0.36, 0.40, 0.22), 14.0, 0.0, 0.08, col2=(0.42, 0.36, 0.22), col3=(0.30, 0.36, 0.18)); boden(g, -900, -9.5, 900, 4.5, SCHOTTER, 3.0, 0.02, 0.06)
+        gleis(g, -900, 900, 0.0, 0.0, 0.9, bett=False); gleis(g, -900, 900, -5.0, 0.0, 0.9, bett=False)
+        for xs in np.arange(-880, 900, 60.0): I.limb(g, (xs, 6.0, 0.0), (xs, 6.0, 7.5), 0.12, 0.08, (0.30, 0.22, 0.14), 6); g.box((xs - 0.8, 5.95, 6.8), (xs + 0.8, 6.05, 6.92), (0.30, 0.22, 0.14))
+        for i in range(160):
+            x, y = r.uniform(-880, 880), r.choice([-1, 1]) * r.uniform(22, 500); baum(g, x, y, r.uniform(2.4, 4.2), col=np.array(((0.40, 0.36, 0.14), (0.30, 0.34, 0.14), (0.50, 0.34, 0.12))[int(r.integers(3))]) * r.uniform(0.8, 1.15))
+        for i in range(26):
+            x, y = r.uniform(-860, 860), r.choice([-1, 1]) * r.uniform(40, 420); haus(g, x, y, r.uniform(7, 10), r.uniform(9, 14), r.uniform(4.5, 6.5), r.uniform(0, 180), np.array((0.62, 0.40, 0.30)) * r.uniform(0.85, 1.1), (0.30, 0.20, 0.17))
+        for i in range(500): x, y = r.uniform(-880, 880), r.choice([r.uniform(-60, -11), r.uniform(8, 60)]); g.sphere((x, y, 0.05), r.uniform(0.3, 0.8), np.array((0.34, 0.38, 0.18)) * r.uniform(0.7, 1.15), 0.0, 6, 4)
+        self.m_aachen = R.mesh(g); k = Geo(); kamm(k, (0, 0), 1500.0, 0, 360, lambda az: 26.0 + 50.0 * rausch1(az * 20.0, 150.0, 81) + 20.0 * rausch1(az * 20.0, 35.0, 82), (0.46, 0.52, 0.46), col_oben=(0.36, 0.44, 0.36), n=300); self.m_akul = R.mesh(k)
+        self._gz = Gefangenenzug(R, 6)
+        f = sold(h=1.72, wenzl=True, lean=0.32, turn=-0.62, arms=((0.75, 1.5), (0.75, 1.5))); self.m_awenzl = R.mesh(gedreht(f, -math.pi / 2)); self.a_fen = 2 * NA + 2
+    def aachen_licht(self):
+        self.R.env = dict(sunDir=(-0.45, -0.55, 0.70), sunCol=(0.78, 0.74, 0.66), skyCol=(0.50, 0.55, 0.64), gndCol=(0.24, 0.25, 0.25), fogCol=(0.66, 0.69, 0.72), zenith=(0.44, 0.52, 0.64), stars=0.0); self.R.lights = []
+    def aachen_bild(self, cam, t, xf, xg, v=4.0, vg=2.5):
+        """xf = Spitze unseres Zugs (Nordgleis, y = 0, nach Westen), xg = Spitze des Gefangenenzugs (Suedgleis, y = -5, nach Osten)."""
+        R = self.R; Z = self.zug; R.shadow(None); R.begin(cam, fog=0.0011); self.himmel(cam, self.m_decke, 0.45); R.draw(self.m_akul, lit=0.0); R.draw(self.m_aachen)
+        Z.bild(xf, t=t, v=v, wer="guck", dampf=0.5, leer=(self.a_fen,)); p = Z.fenster(xf, self.a_fen); R.draw(self.m_awenzl, I.tr(p[0], 0.0 - 1.12, 1.0)); self.a_wenzl = (p[0], -1.62, 2.58)
+        self._gz.bild(xg, -5.0, t=t, v=vg)
+
+    # ---------------------------------------------------------------------------------------- Belgien bei Nacht: Bruecke, Lokwrack, Graeber
+    DAMM = 2.6
+    def _belg(self):
+        R = self.R; r = np.random.default_rng(1914); g = Geo(); D = self.DAMM; erd = (0.20, 0.19, 0.14)
+        def gel(x, y):
+            dm = np.clip(1.0 - (np.abs(y) - 3.2) / 5.5, 0, 1) * D; kan = np.clip(1.0 - (np.abs(x) - 5.0) / 4.0, 0, 1); return np.where(np.abs(y) < 9.5, dm * (1 - kan) + (-1.6) * kan, -1.6 * kan)
+        boden(g, -420, -9.5, 420, 9.5, erd, 1.0, 0.0, 0.08, hoehe=gel); boden(g, -420, -300, 420, -9.5, (0.17, 0.20, 0.13), 3.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel); boden(g, -420, 9.5, 420, 300, (0.17, 0.20, 0.13), 6.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel)
+        boden(g, -8.5, -300, 8.5, 300, (0.16, 0.22, 0.30), 2.0, -1.2, 0.05)                                                                                    # Kanal
+        for (x0, x1) in ((-420, -9.0), (9.0, 420)): gleis(g, x0, x1, 0.0, D - 0.02, 0.0, bett=True, dunkel=0.75)
+        g.box((-9.6, -2.0, D - 1.3), (9.6, 2.0, D + 0.05), (0.14, 0.14, 0.15)); gleis(g, -9.2, 9.2, 0.0, D - 0.02, 0.0, bett=False, dunkel=0.75)
+        for sd in (-1, 1): g.box((-9.6, sd * 2.0 - 0.12, D), (9.6, sd * 2.0 + 0.12, D + 1.3), (0.16, 0.16, 0.17)); g.box((sd * 9.3 - 1.2, -3.2, -1.6), (sd * 9.3 + 1.2, 3.2, D - 1.3), (0.40, 0.38, 0.34))
+        # Strassenbruecke suedlich der Bahn – gesprengt: beide Haelften der Fahrbahn haengen in den Kanal, Widerlager aufgerissen
+        yb = -24.0; boden(g, -420, yb - 2.6, -11.5, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07); boden(g, 11.5, yb - 2.6, 420, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07)
+        for sd in (-1, 1):
+            g.box((sd * 10.5 - 1.6, yb - 3.2, -1.6), (sd * 10.5 + 1.6, yb + 3.2, 0.9), (0.46, 0.43, 0.38)); q = Geo(); q.box((0.0, -2.5, -0.35), (9.2, 2.5, 0.0), (0.30, 0.28, 0.26))
+            for yy in (-2.5, 2.38): q.box((0.0, yy, 0.0), (9.2, yy + 0.12, 1.25), (0.20, 0.20, 0.21))
+            for xs in np.arange(0.0, 9.3, 1.15):
+                for yy in (-2.5, 2.38): q.box((xs, yy, 0.0), (xs + 0.1, yy + 0.12, 1.25), (0.20, 0.20, 0.21))
+            M = I.tr(sd * 9.2, yb, 0.75) @ (I.ry(0.36) if sd < 0 else I.rz(math.pi) @ I.ry(0.30)) @ I.rx(0.06 * sd); I.add(g, q, M)
+            for k in range(9): g.sphere((sd * r.uniform(8.6, 12.8), yb + r.uniform(-4.2, 4.2), r.uniform(-0.2, 0.9)), r.uniform(0.35, 0.9), np.array((0.42, 0.40, 0.36)) * r.uniform(0.6, 1.0), 0.0, 6, 4)
+        self.b_bruecke = (0.0, yb, 0.6)
+        # Lokwrack am Fuss des Damms, auf der Seite; ausgebrannter Wagenrahmen
+        lk = _lok().data().copy(); lk[:, 6:9] = lk[:, 6:9] * 0.55 + np.array((0.10, 0.07, 0.05)) * 0.45; lx = -34.0; I.add(g, lk, I.tr(lx - 8.0, -13.6, 1.15) @ I.rz(0.16) @ I.rx(1.32)); self.b_lok = (lx, -13.0, 1.4)
+        q = Geo(); q.box((0, -1.2, 0.5), (8.6, 1.2, 0.85), (0.11, 0.09, 0.08))
+        for xs in (0.1, 2.9, 5.7, 8.4): q.box((xs, -1.25, 0.85), (xs + 0.12, -1.13, r.uniform(1.6, 2.8)), (0.08, 0.07, 0.06)); q.box((xs, 1.13, 0.85), (xs + 0.12, 1.25, r.uniform(1.2, 2.6)), (0.08, 0.07, 0.06))
+        I.add(g, q, I.tr(lx - 26.5, -15.2, 0.05) @ I.rz(-0.22) @ I.rx(0.25))
+        # frische Graeber am Damm: Erdhuegel, schlichte Holzkreuze, unregelmaessig gesetzt
+        gx = -76.0; self.b_graeber = (gx, -11.0, 0.8); kz = (0.66, 0.58, 0.42)
+        for k in range(11):
+            x = gx - 11.0 + k * 2.2 + r.uniform(-0.45, 0.45); y = -11.6 + r.uniform(-0.9, 0.9) - (2.3 if k % 4 == 3 else 0.0); z = float(gel(np.array(x), np.array(y))); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.30, 0.24, 0.16)) * r.uniform(0.9, 1.1), 0.0, 10, 6)
+            I.add(g, s_, I.tr(x, y, z) @ I.rz(r.uniform(-0.15, 0.15)) @ I.sc(0.55, 1.05, 0.30)); a = r.uniform(-0.09, 0.09); xk, yk = x, y + 1.0
+            I.add(g, Geo().box((-0.045, -0.03, 0.0), (0.045, 0.03, 1.25), kz, 0.12).box((-0.34, -0.03, 0.82), (0.34, 0.03, 0.92), kz, 0.12), I.tr(xk, yk, float(gel(np.array(xk), np.array(yk))) - 0.05) @ I.ry(a))
+        for i in range(46):
+            x = -400 + i * 17.7 + r.uniform(-4, 4)
+            if abs(x) > 16: pappel(g, x, yb - 5.5 + r.uniform(-0.6, 0.6), r.uniform(13, 19))
+        for i in range(60): x, y = r.uniform(-400, 400), r.choice([r.uniform(-280, -45), r.uniform(25, 280)]); baum(g, x, y, r.uniform(3, 5), col=(0.08, 0.10, 0.07))
+        for i in range(9):
+            x, y = r.uniform(-380, 380), r.choice([r.uniform(-200, -60), r.uniform(40, 220)])
+            if i % 2: ruine(g, x, y, 9.0, 12.0, 5.5, r.uniform(0, 180), (0.36, 0.26, 0.22), r)
+            else: haus(g, x, y, 9.0, 12.0, 5.5, r.uniform(0, 180), (0.36, 0.26, 0.22), (0.12, 0.10, 0.10))
+        self.m_belg = R.mesh(g); k = Geo(); kamm(k, (0, 0), 900.0, 0, 360, lambda az: 7.0 + 15.0 * rausch1(az * 14.0, 24.0, 91), (0.030, 0.040, 0.065), col_oben=(0.026, 0.036, 0.060), n=300); self.m_bkul = R.mesh(k)
+        f = sold(h=1.72, wenzl=True, lean=0.16, arms=((1.35, 0.5), (1.1, 1.3))); gewehr(f, I.tr(0.42, -0.10, 1.30) @ I.ry(-0.10)); self.m_bwenzl = R.mesh(gedreht(f, -math.pi / 2)); self.b_fen = 1 * NA + 2
+    def nacht_licht(self, hell=1.0):
+        self.R.env = dict(sunDir=(0.35, -0.5, 0.80), sunCol=tuple(c * hell for c in (0.42, 0.54, 0.82)), skyCol=tuple(c * hell for c in (0.20, 0.27, 0.46)), gndCol=tuple(c * hell for c in (0.064, 0.080, 0.128)),
+                          fogCol=(0.026, 0.038, 0.070), zenith=(0.008, 0.013, 0.032), stars=0.35); self.R.lights = []
+    def belg_bild(self, cam, t, xf, v=9.0):
+        R = self.R; Z = self.zug; R.shadow(None); R.begin(cam, fog=0.0026); R.draw(self.m_bkul, lit=0.0); R.draw(self.m_belg)
+        Z.bild(xf, z=self.DAMM, t=t, v=v, wer="gewehr", dampf=0.35, leer=(self.b_fen,)); p = Z.fenster(xf, self.b_fen, z=self.DAMM); R.draw(self.m_bwenzl, I.tr(p[0], -1.12, self.DAMM + 1.0)); self.b_wenzl = (p[0], -1.55, self.DAMM + 2.62)
+
+    # ---------------------------------------------------------------------------------------- Loewen gegen Mitternacht
+    def _loewen(self):
+        R = self.R; r = np.random.default_rng(825); g = Geo(); zg = (0.40, 0.31, 0.27); st = (0.50, 0.47, 0.42)
+        boden(g, -420, -300, 420, 300, (0.20, 0.20, 0.19), 6.0, 0.0, 0.08, col2=(0.16, 0.17, 0.15)); gleis(g, -420, 420, 0.0, 0.0, 0.9, dunkel=0.8); gleis(g, -420, 420, -5.0, 0.0, 0.9, dunkel=0.8); boden(g, -420, 8.0, 420, 15.0, (0.30, 0.29, 0.27), 1.5, 0.03, 0.08)
+        # Bibliothek (Sinnbild, in Wirklichkeit in der Innenstadt): lange Halle ohne Dach, hohe leere Bogenfenster, Treppengiebel, Schutt und verkohlte Balken
+        L, d, y0 = 46.0, 13.0, 27.0; x0 = -L / 2; gl = Geo(); self.w_bib = (0.0, y0, 7.5)
+        bogenwand(g, x0, y0, 0.0, L, 8, 0.0, 8.2, 13.2, 1.5, st, 0.8, fuellung=(gl, (1.0, 0.16, 0.08), 1.6)); g.box((x0, y0 - 0.5, 0.0), (x0 + L, y0 + 0.5, 2.2), st); bogenwand(g, x0, y0 + d, 0.0, L, 8, 0.0, 8.2, 12.0, 1.5, np.array(st) * 0.8, 0.8); g.box((x0, y0 + d - 0.5, 0.0), (x0 + L, y0 + d + 0.5, 2.2), np.array(st) * 0.8)
+        for k in range(9): x = x0 + k * L / 8; g.box((x - 0.5, y0 - 0.95, 0.0), (x + 0.5, y0 - 0.4, 13.2 + (1.6 if k in (0, 8) else 0.0)), tuple(c * 1.05 for c in st))
+        zk = 13.2
+        for k in range(46):                                                         # ausgebrochene Mauerkrone
+            x = x0 + k * 1.0; hh = r.uniform(0.0, 1.5); g.box((x, y0 - 0.4, zk), (x + 1.0, y0 + 0.4, zk + hh), st)
+        for xe in (x0, x0 + L):
+            for k in range(6): w = d / 2 * (1 - k / 6); g.box((xe - 0.4, y0 + d / 2 - w, 0.0 if k == 0 else 11.0 + k * 1.4), (xe + 0.4, y0 + d / 2 + w, 12.4 + k * 1.4 - (r.uniform(0, 1.2) if k > 3 else 0)), tuple(c * 0.9 for c in st))
+        for k in range(26):
+            x, y = x0 + r.uniform(1, L - 1), y0 + r.uniform(1, d - 1); I.limb(g, (x, y, 0.3), (x + r.uniform(-4, 4), y + r.uniform(-3, 3), r.uniform(1.0, 7.0)), 0.16, 0.12, (0.03, 0.028, 0.028), 5)
+        for k in range(120): x, y = x0 + r.uniform(-3, L + 3), y0 + r.uniform(-5.5, d + 2); g.sphere((x, y, 0.0), r.uniform(0.4, 1.3) * (1.6 if y > y0 else 1.0), np.array(st) * r.uniform(0.45, 0.85), 0.0, 6, 4)
+        self.m_glut = R.mesh(gl)
+        for i in range(46):                                                         # ausgebrannte Haeuserzeilen beiderseits und dahinter
+            x = -400 + i * 17.6 + r.uniform(-2, 2); y = r.choice([24.0, 30.0]) + r.uniform(-2, 2)
+            if abs(x) < L / 2 + 9: continue
+            ruine(g, x, y, r.uniform(8, 12), r.uniform(9, 12), r.uniform(7, 12), r.choice([0.0, 90.0]) + r.uniform(-4, 4), np.array(zg) * r.uniform(0.75, 1.1), r)
+        for i in range(70):
+            x, y = r.uniform(-400, 400), r.uniform(50, 230)
+            if r.random() < 0.6: ruine(g, x, y, r.uniform(8, 12), r.uniform(9, 13), r.uniform(7, 11), r.choice([0.0, 90.0]), np.array(zg) * r.uniform(0.7, 1.05), r)
+            else: haus(g, x, y, r.uniform(8, 12), r.uniform(9, 13), r.uniform(7, 11), r.choice([0.0, 90.0]), np.array(zg) * r.uniform(0.7, 1.05), (0.10, 0.09, 0.10), treppe=r.random() < 0.5)
+        for i in range(16): x = -390 + i * 52 + r.uniform(-8, 8); baum(g, x, 17.5 + r.uniform(-1, 1), r.uniform(2.5, 3.5), kahl=True, h=5.0)
+        for i in range(24): x, y = r.uniform(-400, 400), r.uniform(-200, -30); haus(g, x, y, 9, 12, 6, r.uniform(0, 180), (0.30, 0.24, 0.22), (0.10, 0.09, 0.10))
+        self.m_loewen = R.mesh(g); k = Geo(); c_ = (0.030, 0.038, 0.062)
+        kamm(k, (0, 0), 800.0, -90, 90, lambda az: 10.0 + 12.0 * (rausch1(az * 30.0, 7.0, 95) > 0.5) * rausch1(az * 30.0, 3.0, 96) + 6.0 * rausch1(az * 30.0, 30.0, 97), c_, n=400)
+        for (az, b_, h_) in ((-14.0, 13.0, 52.0), (9.0, 7.0, 66.0), (11.2, 7.0, 66.0), (27.0, 9.0, 40.0)):                                                      # Tuerme der Stadt als Schattenriss (Sinnbild)
+            x_, y_ = math.sin(math.radians(az)) * 760, math.cos(math.radians(az)) * 760; k.box((x_ - b_ / 2, y_ - b_ / 2, 0), (x_ + b_ / 2, y_ + b_ / 2, h_), c_); k.revolve([(b_ * 0.6, 0.0), (0.05, b_ * 2.2)], 4, c_, 0.0, (x_, y_, h_))
+        self.m_wkul = R.mesh(k)
+        f = sold(h=1.72, lean=0.30, art=7, turn=0.4, arms=((0.75, 1.5), (0.75, 1.5))); T = Geo(); T.box((-0.30, -0.17, 1.02), (-0.14, 0.17, 1.40), (0.36, 0.28, 0.18)); T.box((-0.33, -0.20, 1.40), (-0.14, 0.20, 1.49), (0.40, 0.40, 0.36))
+        ring(T, (-0.34, 0.0, 1.20), 0.13, 0.022, HANF, 0.5); I.add(f, I.add(Geo(), T, I.ry(0.30)), np.eye(4)); self.m_wstrick = R.mesh(gedreht(f, -math.pi / 2)); self.w_fen = 2 * NA + 1
+    def loewen_bild(self, cam, t, xf, v=5.0, glut=0.0):
+        R = self.R; Z = self.zug; R.shadow(None); R.begin(cam, fog=0.0030); R.draw(self.m_wkul, lit=0.0); R.draw(self.m_loewen)
+        if glut > 0.003: R.draw(self.m_glut, alpha=min(0.98, glut), lit=0.0, depth_write=False)
+        Z.bild(xf, t=t, v=v, wer="guck", dampf=0.35, leer=(self.w_fen,)); p = Z.fenster(xf, self.w_fen); R.draw(self.m_wstrick, I.tr(p[0], -1.12, 1.0)); self.w_strick = (p[0], -1.25, 2.25)
+
+    # ---------------------------------------------------------------------------------------- Lille: Hof der Boerse
+    def _lille(self):
+        R = self.R; r = np.random.default_rng(1023); g = Geo(); zg = (0.50, 0.26, 0.20); st = (0.66, 0.58, 0.42); a = 12.0; tf = 6.5; zw = 11.0
+        boden(g, -a - 2.6, -a - 2.6, a + 2.6, a + 2.6, (0.36, 0.36, 0.38), 0.45, 0.0, 0.16, col2=(0.30, 0.30, 0.33)); boden(g, -420, -420, 420, 420, (0.14, 0.14, 0.15), 14.0, -0.05, 0.08)
+        for k, ang in enumerate((0.0, 90.0, 180.0, 270.0)):                         # vier Fluegel: unten Arkaden, darueber zwei Geschosse, steiles Dach mit Gauben
+            q = Geo(); bogenwand(q, -a, a, 0.0, 2 * a, 8, 0.0, 2.9, 4.6, 0.62, st, 0.6); q.box((-a - tf, a + 2.6, 0.0), (a + tf, a + 2.75, 4.6), tuple(c * 0.45 for c in zg)); q.box((-a - 0.3, a - 0.3, 4.2), (a + 0.3, a + 2.7, 4.6), (0.30, 0.25, 0.20))
+            q.box((-a - tf, a - 0.25, 4.6), (a + tf, a + tf, zw), zg); q.box((-a, a - 0.42, 4.6), (a, a - 0.25, 5.0), st); q.box((-a, a - 0.42, zw - 0.5), (a, a - 0.2, zw), st)
+            for i in range(8):
+                u = -a + (i + 0.5) * 3.0
+                for fl in range(2): z0 = 5.5 + fl * 2.75; q.box((u - 0.62, a - 0.30, z0 - 0.12), (u + 0.62, a - 0.24, z0 + 1.82), st); q.box((u - 0.5, a - 0.33, z0), (u + 0.5, a - 0.29, z0 + 1.7), (0.05, 0.06, 0.09))
+                q.box((u - 1.5 - 0.14, a - 0.40, 4.6), (u - 1.5 + 0.14, a - 0.25, zw), st)
+                q.box((u - 0.55, a + 0.5, zw + 0.6), (u + 0.55, a + 2.0, zw + 2.1), zg); q.box((u - 0.4, a + 0.47, zw + 0.9), (u + 0.4, a + 0.5, zw + 1.9), (0.05, 0.06, 0.09))
+            dk = (0.16, 0.17, 0.21); q.quads([[(-a - tf, a - 0.5, zw), (a + tf, a - 0.5, zw), (a + tf - 3.4, a + tf / 2, zw + 5.2), (-a - tf + 3.4, a + tf / 2, zw + 5.2)], [(a + tf, a + tf + 0.3, zw), (-a - tf, a + tf + 0.3, zw), (-a - tf + 3.4, a + tf / 2, zw + 5.2), (a + tf - 3.4, a + tf / 2, zw + 5.2)]], dk)
+            I.add(g, q, I.rz(math.radians(ang)))
+        I.limb(g, (0, 0, 0), (0, 0, 0.5), 1.3, 1.1, st, 12); I.limb(g, (0, 0, 0.5), (0, 0, 2.6), 0.5, 0.42, st, 10); f = sold(muetze=False, h=1.9, coat=(0.30, 0.33, 0.28), legs=(0.30, 0.33, 0.28), skin=(0.30, 0.33, 0.28), hair=(0.30, 0.33, 0.28), arms=((0.2, 0.4), (1.0, 1.4))); I.put(g, f, 0, 0, 2.6, -math.pi / 2)   # Standbild in der Hofmitte
+        # Schlafende in Reihen auf dem Pflaster: Kopf auf dem Tornister, Mantel ueber sich, Gewehre in Pyramiden
+        def schlaefer(art, wenzl=False, decke=True):
+            f = sold(h=1.72 if wenzl else r.uniform(1.66, 1.82), wenzl=wenzl, art=art, arms=((0.35, 1.7), (0.35, 1.7)) if art % 2 else ((0.1, 0.4), (0.4, 1.9)), turn=r.uniform(-0.5, 0.5), nod=0.1); q = Geo(); I.add(q, f, I.tr(0.0, 0.0, 0.13) @ I.ry(-math.pi / 2))
+            q.box((-1.52, -0.20, 0.0), (-1.22, 0.20, 0.13), (0.36, 0.28, 0.18))
+            if decke: s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.30, 0.33, 0.31)) * r.uniform(0.85, 1.1), 0.0, 12, 6); I.add(q, s_, I.tr(-0.62, 0.0, 0.16) @ I.sc(0.74, 0.30, 0.19))
+            return q
+        V = [schlaefer(k + 2) for k in range(5)]; self.i_schlaf = []
+        for sp, xs in enumerate((-8.6, -5.9, -3.2, 3.2, 5.9, 8.6)):
+            for ze in range(15):
+                y = -8.6 + ze * 1.18 + r.uniform(-0.08, 0.08)
+                if (sp, ze) == (3, 1): continue
+                I.add(g, V[int(r.integers(5))], I.place(xs + r.uniform(-0.12, 0.12) + 0.75, y, 0.0, r.uniform(-0.10, 0.10) + (math.pi if sp % 2 else 0.0) * 0))
+        wq = schlaefer(1, True, False); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.31, 0.34, 0.32), 0.0, 12, 6); I.add(wq, s_, I.tr(-0.50, 0.0, 0.16) @ I.sc(0.60, 0.30, 0.19)); wx, wy = 3.2 + 0.75, -8.6 + 1.18; I.add(g, wq, I.place(wx, wy, 0.0, 0.05)); self.i_wenzl = (wx - 1.66, wy, 0.32)
+        for (px, py) in ((0.0, -6.5), (0.3, 6.0), (-0.4, -2.6), (0.2, 3.0)):
+            for k in range(3): a_ = k * 2.094 + px; gewehr(g, I.tr(px + 0.30 * math.cos(a_), py + 0.30 * math.sin(a_), 0.55) @ I.rz(a_ + math.pi) @ I.ry(-1.25))
+        # Posten mit Laterne unter der Arkade (einzige warme Lichtquelle), zweite Laterne am Nordfluegel
+        f = sold(h=1.78, art=14, arms=((0.1, 0.2), (0.55, 1.0))); M = I.place(-10.2, -11.2, 0.0, 0.6); I.add(g, f, M); h_ = welt(M, f.hands[1]); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.06), (1.0, 0.78, 0.40), 2.6); la.box((-0.09, -0.09, -0.06), (0.09, 0.09, -0.02), (0.1, 0.1, 0.1)); I.add(g, la, I.tr(*h_))
+        I.add(g, la, I.tr(9.0, 12.9, 3.2)); self.i_lampen = [((h_[0], h_[1], h_[2] - 0.1), 13.0, (2.3, 1.6, 0.85)), ((9.0, 12.6, 3.0), 12.0, (1.5, 1.05, 0.55))]
+        # Stadt ringsum: Daecher, Gassen; im Westen der grosse Platz
+        for i in range(-9, 10):
+            for j in range(-9, 10):
+                x, y = i * 27.0 + r.uniform(-3, 3), j * 30.0 + r.uniform(-3, 3)
+                if (abs(x) < 34 and abs(y) < 34) or (-110 < x < -30 and abs(y) < 45): continue
+                haus(g, x, y, r.uniform(9, 14), r.uniform(18, 26), r.uniform(8, 13), r.choice([0.0, 90.0]), np.array(((0.44, 0.26, 0.22), (0.50, 0.44, 0.36), (0.40, 0.30, 0.26))[int(r.integers(3))]) * r.uniform(0.8, 1.1), (0.14, 0.14, 0.17), treppe=r.random() < 0.3, hell=1.2, r=r)
+        g.box((28.0, 30.0, 0.0), (36.0, 38.0, 46.0), (0.42, 0.36, 0.30)); g.revolve([(5.5, 0.0), (3.0, 5.0), (0.1, 14.0)], 8, (0.14, 0.15, 0.18), 0.0, (32.0, 34.0, 46.0))
+        self.m_lille = R.mesh(g); k = Geo(); kamm(k, (0, 0), 1400.0, 0, 360, lambda az: 9.0 + 12.0 * rausch1(az * 30.0, 13.0, 101), (0.028, 0.036, 0.060), n=300); self.m_ikul = R.mesh(k)
+        # Geschuetzfeuer im Norden: weicher Schein ueber dem Horizont, zwei Herde – als geschichtete Baender (unten hell, nach oben auslaufend)
+        self.m_schein = []
+        for (az0, br) in ((-13.0, 15.0), (12.0, 11.0)):
+            L_ = []
+            for (hh, c_) in ((34.0, (1.0, 0.80, 0.52)), (80.0, (1.0, 0.62, 0.34)), (150.0, (0.95, 0.48, 0.26)), (250.0, (0.80, 0.38, 0.24))):
+                q = Geo(); kamm(q, (0, 0), 1500.0, az0 - br * 1.6, az0 + br * 1.6, lambda az, hh=hh: 4.0 + hh * math.exp(-((az - az0) / br) ** 2), c_, n=60, fuss=4.0, col_oben=c_); L_.append(R.mesh(q))
+            self.m_schein.append(L_)
+    def lille_licht(self):
+        self.nacht_licht(1.25); self.R.env["stars"] = 0.7; self.R.lights = list(self.i_lampen)
+    @staticmethod
+    def donner(t):
+        """Staerke der beiden Feuerherde 0..1: ruhiges Grundglimmen und weiche Schuebe (Breite ~0,35 s) – stetig, kein Flackern einzelner Bilder."""
+        out = []
+        for j, T in enumerate(((0.9, 2.3, 2.75, 4.6, 6.1, 6.5, 8.4, 9.7, 11.0), (0.2, 1.6, 3.5, 3.9, 5.4, 7.3, 9.0, 9.35, 10.6))):
+            u = t % 12.0; s = 0.22 + 0.06 * math.sin(t * 0.9 + j * 2.0)
+            for k, tk in enumerate(T):
+                for d in (-12.0, 0.0, 12.0): s += (0.55 + 0.35 * _los(k, j + 20)) * math.exp(-((u - tk - d) / (0.30 + 0.12 * _los(k, j + 30))) ** 2)
+            out.append(min(1.0, s))
+        return out
+    def lille_bild(self, cam, t, schein=1.0):
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.0016)
+        if schein > 0.003:
+            for L_, s in zip(self.m_schein, self.donner(t)):
+                for m in L_: R.draw(m, lit=0.0, alpha=0.30 * s * schein, depth_write=False)
+        R.draw(self.m_ikul, lit=0.0); R.draw(self.m_lille)

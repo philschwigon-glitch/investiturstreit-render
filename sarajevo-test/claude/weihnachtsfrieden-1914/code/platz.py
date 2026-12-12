@@ -153,3 +153,109 @@ class Platz:
         R = self.R; n = len(self.P); R.shadow(None); R.begin(cam, fog=fog); R.draw(self.m_kul, lit=0.0); R.draw(self.m_platz)
         Pw = self.P + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1)
         R.draw(R.instances(self.m_mann, np.concatenate([Pw, np.zeros((n, 1)), self.gr[:, None], self.tint], 1))); R.draw(*self.m_wenzl)
+
+# ------------------------------------------------------------------------------------------------ Acker bei Gheluvelt (nach dem Gefecht)
+def _kreuz(h=0.95):
+    g = Geo(); c = (0.44, 0.35, 0.24); g.box((-0.035, -0.03, 0.0), (0.035, 0.03, h), c); g.box((-0.26, -0.03, h * 0.62), (0.26, 0.03, h * 0.62 + 0.07), c); return g
+def _baum(g, x, y, r, kahl=0.5):
+    h = r.uniform(7, 12); I.limb(g, (x, y, 0), (x, y, h * 0.55), 0.26, 0.14, (0.20, 0.16, 0.12), 8)
+    for k in range(3): g.sphere((x + r.uniform(-1, 1), y + r.uniform(-1, 1), h * (0.55 + 0.17 * k)), h * r.uniform(0.16, 0.24), np.array((0.34, 0.27, 0.14)) * r.uniform(0.75, 1.15), 0.0, 9, 6)
+
+class Feld:
+    """Flandrischer Acker bei Gheluvelt, grauer Spaetherbsttag (SCHEMATISCH): das Regiment tritt in 12 Bloecken an (wie im Schulhof), Blick nach Sueden.
+    420 m weiter oestlich dieselbe Flur als Buehne fuer das Schaubild „zwei Seiten gegenueber“ (Feldgrau links/West, Khaki rechts/Ost)."""
+    def __init__(self, R):
+        self.R = R; r = self.r = np.random.default_rng(1029); ox, oy = FELD; g = Geo(); erde = (0.33, 0.29, 0.21); gras = (0.33, 0.36, 0.21)
+        heimat.boden(g, ox - 500, oy - 420, ox + 900, oy + 520, erde, 12.0, 0.0, r, 0.08, col2=gras, col3=(0.27, 0.24, 0.18))
+        for cx_, cy_ in ((ox, oy + 3.0), (SEITEN[0], SEITEN[1])): heimat.boden(g, cx_ - 75, cy_ - 45, cx_ + 75, cy_ + 45, (0.35, 0.31, 0.23), 1.5, 0.03, r, 0.09, col2=(0.30, 0.31, 0.20))
+        for cx_, cy_ in ((ox, oy), (SEITEN[0], SEITEN[1])):
+            for i in range(700): x, y = cx_ + r.uniform(-140, 140), cy_ + r.uniform(-90, 110); g.sphere((x, y, 0.03), r.uniform(0.2, 0.5), np.array((0.36, 0.36, 0.20)) * r.uniform(0.7, 1.15), 0.0, 6, 4)     # Grasbueschel, Ruebenkraut
+            for sy in (-70.0, 96.0):                                                       # Weg mit Zaun und Baumreihe im Sueden, Hecke im Norden
+                for x in np.arange(cx_ - 220, cx_ + 221, 14.0): _baum(g, x + r.uniform(-3, 3), cy_ + sy + r.uniform(-2, 2), r)
+            for x in np.arange(cx_ - 120, cx_ + 121, 3.0): g.box((x - 0.05, cy_ - 58.05, 0.0), (x + 0.05, cy_ - 57.95, 1.1), (0.30, 0.24, 0.17))
+            for zz in (0.5, 0.95): g.box((cx_ - 120, cy_ - 58.03, zz), (cx_ + 120, cy_ - 57.97, zz + 0.07), (0.30, 0.24, 0.17))
+            # das Dorf im Norden: zerschossene Haeuser, Kirchturmstumpf (Sinnbild fuer Gheluvelt)
+            for i in range(16):
+                x, y = cx_ - 130 + i * 17.0 + r.uniform(-4, 4), cy_ + 150 + r.uniform(-14, 30); h = r.uniform(2.2, 6.0); w_, d_ = r.uniform(7, 10), r.uniform(9, 13); col = np.array((0.42, 0.34, 0.30)) * r.uniform(0.7, 1.1)
+                if r.random() < 0.45: ort.haus(g, x, y, 0.0, w_, d_, h, 180.0 + r.uniform(-12, 12), col, (0.20, 0.17, 0.16), False)
+                else:
+                    g.box((x - w_ / 2, y - d_ / 2, 0), (x - w_ / 2 + 0.4, y + d_ / 2, h), col); g.box((x - w_ / 2, y + d_ / 2 - 0.4, 0), (x + w_ / 2, y + d_ / 2, h * r.uniform(0.5, 1.2)), col * 0.9); g.box((x + w_ / 2 - 0.4, y - d_ / 2, 0), (x + w_ / 2, y + d_ / 2, h * 0.6), col)
+            g.box((cx_ + 30, cy_ + 172, 0), (cx_ + 37, cy_ + 179, 15.0), (0.40, 0.36, 0.33)); g.box((cx_ + 30, cy_ + 172, 15.0), (cx_ + 33.5, cy_ + 179, 19.0), (0.40, 0.36, 0.33)); ort.haus(g, cx_ + 33.5, cy_ + 192, 0.0, 9.0, 22.0, 7.0, 0.0, (0.40, 0.36, 0.33), (0.19, 0.17, 0.17), False)
+        for (cx, cy, a) in ((ox - 78.0, oy - 40.0, 0.3), (ox + 84.0, oy - 30.0, 2.0)):                 # Karren
+            k = Geo(); k.box((-1.4, -0.7, 0.75), (1.4, 0.7, 0.85), (0.34, 0.26, 0.17)); k.box((-1.4, -0.7, 0.85), (1.4, -0.64, 1.35), (0.36, 0.28, 0.18)); k.box((-1.4, 0.64, 0.85), (1.4, 0.7, 1.35), (0.36, 0.28, 0.18)); k.box((1.4, -0.06, 0.7), (3.2, 0.06, 0.78), (0.30, 0.22, 0.15))
+            for sd in (-0.78, 0.78): I.limb(k, (0.0, sd - 0.04, 0.6), (0.0, sd + 0.04, 0.6), 0.6, 0.6, (0.22, 0.17, 0.12), 18)
+            I.put(g, k, cx, cy, 0.0, a)
+        self.m_feld = R.mesh(g); self.m_decke = R.mesh(heimat.wolken(11, 150, 0.5, 1.9))
+        k = Geo(); hz = lambda az: 7.0 + 10.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 61)) + 5.0 * float(front._rausch(np.array(az * 16.0), np.array(3.0), 5.0, 62))
+        heimat.kamm(k, (ox + 200, oy), 1100.0, 0, 360, hz, (0.50, 0.53, 0.52), col_oben=(0.44, 0.47, 0.46), n=360); self.m_kul = R.mesh(k)
+        # das Regiment: 12 Bloecke, Blick nach Sueden
+        self.P, self.komp = reihen(ox, oy, r); n = len(self.P); self.gr = r.uniform(0.93, 1.05, n); self.tint = np.clip(1.0 + r.normal(0, 0.05, (n, 1)) + r.normal(0, 0.02, (n, 3)), 0.86, 1.14); self.sway = r.uniform(0, 6.28, n)
+        self.i_wenzl = int(np.where(self.komp == 3)[0][12]); p = self.P[self.i_wenzl]; self.wenzl = (float(p[0]), float(p[1]), 1.62)
+        self.m_mann = R.mesh(heimat.gedreht(front.soldat(arms=((0.05, 0.1), (0.05, 0.1))), -math.pi / 2), instances=np.zeros((n, 7), np.float32)); self.m_kreuz = R.mesh(_kreuz(), instances=np.zeros((n, 7), np.float32))
+        self.m_wenzl = (R.mesh(front.soldat(h=1.72 * 0.99, arms=((0.05, 0.1), (0.05, 0.1)))), I.place(p[0], p[1], 0.0, -math.pi / 2))
+        # zwei Seiten gegenueber: je 2 Glieder x 16, mit Luecken (dort ein Kreuz)
+        sx, sy = SEITEN; D_, B_, KD, KB = [], [], [], []; self.s_links = (sx - 13.5, sy, 1.4); self.s_rechts = (sx + 13.5, sy, 1.4)
+        for seite, L, Kz in ((-1, D_, KD), (1, B_, KB)):
+            for gl in range(2):
+                for i in range(16):
+                    p = (sx + seite * (13.0 + gl * 1.3) + r.uniform(-0.05, 0.05), sy + (i - 7.5) * 1.05 + r.uniform(-0.05, 0.05)); leer = r.random() < 0.34
+                    (Kz if leer else L).append((p[0], p[1], 0.0, 1.0 if leer else r.uniform(0.94, 1.04), *np.clip(1.0 + r.normal(0, 0.05, 1) + r.normal(0, 0.02, 3), 0.86, 1.14)))
+        self.s_d, self.s_b, self.s_kd, self.s_kb = (np.array(a, np.float32) for a in (D_, B_, KD, KB))
+        self.m_sd = R.mesh(front.soldat(arms=((0.05, 0.1), (0.05, 0.1))), instances=self.s_d); self.m_sb = R.mesh(heimat.gedreht(front.soldat(deutsch=False, arms=((0.05, 0.1), (0.05, 0.1))), math.pi), instances=self.s_b)
+        self.m_skd = R.mesh(_kreuz(), instances=self.s_kd); self.m_skb = R.mesh(_kreuz(), instances=self.s_kb)
+
+    def licht(self):
+        """Grauer, dunstiger Tag Ende Oktober/November: kaum Sonne (schwach von Sueden, auf die Gesichter), helles Himmelslicht."""
+        self.R.env = dict(sunDir=(0.25, -0.62, 0.74), sunCol=(0.46, 0.45, 0.44), skyCol=(0.62, 0.65, 0.70), gndCol=(0.30, 0.30, 0.31), fogCol=(0.64, 0.66, 0.69), zenith=(0.52, 0.55, 0.60), stars=0.0); self.R.lights = []
+    def _grund(self, cam, fog):
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.5, lit=0.0, depth_write=False); R.draw(self.m_kul, lit=0.0); R.draw(self.m_feld)
+    def bild(self, cam, t=0.0, da=None, kreuz=None, fog=0.0028):
+        """da = Feld (n) 0..1: wie sehr jeder Mann noch dasteht (verblasst im Dunst und verschwindet); kreuz = Feld (n) 0..1: Kreuz an seinem Platz."""
+        R = self.R; n = len(self.P); self._grund(cam, fog); da = np.ones(n) if da is None else np.asarray(da, float); da = da.copy(); da[self.i_wenzl] = 0.0
+        Pw = self.P + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1); T = self.tint * (1.0 + 1.25 * (1.0 - np.clip(da, 0, 1)) ** 1.5)[:, None]; s = self.gr * np.clip(da / 0.15, 0.0, 1.0)
+        k = s > 0.001; R.draw(R.instances(self.m_mann, np.concatenate([Pw, np.zeros((n, 1)), s[:, None], T], 1)[k])); R.draw(*self.m_wenzl)
+        if kreuz is not None:
+            k = kreuz > 0.001
+            if k.any(): R.draw(R.instances(self.m_kreuz, np.concatenate([self.P, np.zeros((n, 1)), kreuz[:, None], np.ones((n, 3))], 1)[k]))
+    def seiten_bild(self, cam, t=0.0, fog=0.0028):
+        R = self.R; self._grund(cam, fog)
+        for m, A, ph in ((self.m_sd, self.s_d, 0.0), (self.m_sb, self.s_b, 2.0)):
+            B = A.copy(); B[:, 0] += 0.012 * np.sin(t * 0.9 + A[:, 1] * 7.0 + ph); B[:, 1] += 0.012 * np.sin(t * 0.63 + A[:, 1] * 11.0 + ph); R.draw(R.instances(m, B))
+        R.draw(self.m_skd); R.draw(self.m_skb)
+
+# ------------------------------------------------------------------------------------------------ Wagenabteil (Erinnerung an die Fahrt)
+class Abteil:
+    """Aufgeschnittener Wagen 3. Klasse (SCHEMATISCH): eine Bankreihe an der Wand, neun Plaetze, Wenzl in der Mitte; Gepaecknetz mit Tornistern.
+    Die Nachbarn (self.fort) lassen sich ausblenden – ihre Plaetze bleiben leer."""
+    N = 9
+    def __init__(self, R):
+        self.R = R; r = np.random.default_rng(23); ox, oy = ABTEIL; g = Geo(); holz = (0.46, 0.33, 0.20); dunkel = (0.30, 0.21, 0.13); wand = (0.52, 0.42, 0.28); L = 3.25
+        g.box((ox - L, oy - 1.7, -0.12), (ox + L, oy + 0.62, 0.0), (0.26, 0.20, 0.14))
+        for i, y in enumerate(np.arange(-1.7, 0.6, 0.23)): g.box((ox - L, oy + y + 0.01, 0.0), (ox + L, oy + y + 0.22, 0.012), np.array((0.36, 0.27, 0.18)) * (0.92 + 0.14 * ((i * 7) % 5) / 5))
+        g.box((ox - L, oy + 0.56, 0.0), (ox + L, oy + 0.62, 2.35), wand)
+        for i, x in enumerate(np.arange(-L, L, 0.18)): g.box((ox + x + 0.008, oy + 0.545, 0.0), (ox + x + 0.172, oy + 0.56, 1.05), np.array(wand) * (0.86 + 0.16 * ((i * 5) % 7) / 7))                 # Bretterverkleidung
+        for sd in (-1, 1): g.box((ox + sd * L - 0.03, oy - 1.7, 0.0), (ox + sd * L + 0.03, oy + 0.62, 2.35), tuple(c * 0.9 for c in wand))
+        for x in (-2.44, -0.81, 0.81, 2.44):                                                                                                      # Fenster: heller, dunstiger Tag draussen
+            g.box((ox + x - 0.52, oy + 0.535, 1.18), (ox + x + 0.52, oy + 0.56, 1.95), (0.78, 0.82, 0.86), 0.9); g.box((ox + x - 0.58, oy + 0.525, 1.12), (ox + x + 0.58, oy + 0.545, 1.18), dunkel); g.box((ox + x - 0.58, oy + 0.525, 1.95), (ox + x + 0.58, oy + 0.545, 2.01), dunkel)
+            for sd in (-0.58, 0.52, -0.03): g.box((ox + x + sd, oy + 0.525, 1.12), (ox + x + sd + 0.06, oy + 0.545, 2.01), dunkel)
+        g.box((ox - L + 0.1, oy + 0.02, 0.40), (ox + L - 0.1, oy + 0.50, 0.46), holz); g.box((ox - L + 0.1, oy + 0.47, 0.46), (ox + L - 0.1, oy + 0.53, 1.08), holz)        # Bank
+        for i, x in enumerate(np.arange(-L + 0.1, L - 0.1, 0.11)): g.box((ox + x + 0.008, oy + 0.455, 0.50), (ox + x + 0.10, oy + 0.475, 1.06), np.array(holz) * (0.9 + 0.16 * ((i * 3) % 5) / 5))
+        for x in np.linspace(-L + 0.2, L - 0.2, 6): g.box((ox + x - 0.03, oy + 0.04, 0.0), (ox + x + 0.03, oy + 0.48, 0.40), dunkel)
+        g.box((ox - L + 0.1, oy + 0.16, 2.05), (ox + L - 0.1, oy + 0.56, 2.08), dunkel)                                                              # Gepaeckbrett
+        for x in np.linspace(-L + 0.2, L - 0.2, 8): g.box((ox + x - 0.015, oy + 0.16, 1.95), (ox + x + 0.015, oy + 0.18, 2.05), (0.5, 0.42, 0.2))
+        self.sitz = [(ox + (i - (self.N - 1) / 2) * 0.66, oy + 0.20) for i in range(self.N)]; self.i_wenzl = 4; self.fort = (2, 3, 5, 7)
+        for i, (x, y) in enumerate(self.sitz):                                                                                                       # Tornister mit Mantelrolle ueber jedem Platz
+            g.box((x - 0.17, oy + 0.20, 2.08), (x + 0.17, oy + 0.50, 2.40), np.array((0.36, 0.28, 0.18)) * r.uniform(0.85, 1.1)); I.limb(g, (x - 0.2, oy + 0.35, 2.44), (x + 0.2, oy + 0.35, 2.44), 0.07, 0.07, (0.40, 0.42, 0.38), 10)
+        def mann(i):
+            w = i == self.i_wenzl; f = front.soldat(h=1.72 * 0.99 if w else r.uniform(1.68, 1.82), sit=True, seat=0.46, nod=0.0 if w else r.uniform(0.0, 0.25), turn=0.0 if w else r.uniform(-0.5, 0.5), arms=((0.45, 1.15), (0.45, 1.15)))
+            m = Geo(); I.put(m, f, self.sitz[i][0], self.sitz[i][1], 0.0, -math.pi / 2 + (0.0 if w else r.uniform(-0.12, 0.12))); return m
+        for i in range(self.N):
+            if i not in self.fort and i != self.i_wenzl: I.add(g, mann(i), np.eye(4))
+        self.m_wagen = R.mesh(g); self.m_wenzl = R.mesh(mann(self.i_wenzl)); self.m_fort = [R.mesh(mann(i)) for i in self.fort]; x, y = self.sitz[self.i_wenzl]; self.wenzl = (x, y - 0.05, 1.30); self.mitte = (ox, oy, 1.1)
+    def licht(self):
+        self.R.env = dict(sunDir=(-0.35, -0.70, 0.62), sunCol=(0.95, 0.88, 0.76), skyCol=(0.46, 0.47, 0.50), gndCol=(0.22, 0.19, 0.16), fogCol=(0.035, 0.055, 0.098), zenith=(0.035, 0.055, 0.098), stars=0.0); self.R.lights = []
+    def bild(self, cam, fort=0.0):
+        """fort = 0..1: die Nachbarn verblassen."""
+        R = self.R; R.shadow(None); R.begin(cam, fog=1e-6); R.draw(self.m_wagen); R.draw(self.m_wenzl)
+        if fort < 0.996:
+            for m in self.m_fort: R.draw(m, alpha=1.0 - fort)

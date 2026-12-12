@@ -27,17 +27,16 @@ class Szene:
     name = "w04_befehl"; A0 = 304.2; DUR = 40.6; out = "w04_befehl.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.P = P = platz.Platz(R); self.K = K(); self._k = None; R.sonne(()); ox, oy = platz.LILLE; W = P.wenzl; O = P.offizier; B = P.blatt
-        self.k1 = [(304.2, (ox - 4.0, oy - 4.0, 0.0, 150.0, 16.0, 42.0, 38.0)), (307.2, (ox - 13.0, oy - 15.0, 0.5, 50.0, 26.0, 25.0, 38.0)), (309.4, (W[0], W[1], 1.45, 7.0, 42.0, 9.0, 38.0)), (311.2, (W[0], W[1], 1.48, 4.4, 50.0, 5.0, 38.0)),
-                   (315.0, (B[0], B[1], B[2] + 0.25, 6.4, 108.0, 5.0, 38.0)), (323.6, (B[0], B[1], B[2] + 0.28, 4.6, 118.0, 4.0, 38.0))]
+        self.k1 = [(304.2, (ox - 4.0, oy - 4.0, 0.0, 150.0, 16.0, 42.0, 38.0)), (307.2, (ox - 13.0, oy - 15.0, 0.5, 50.0, 26.0, 25.0, 38.0)), (309.2, (W[0], W[1], 1.45, 6.5, 28.0, 9.0, 38.0)), (310.8, (W[0], W[1], 1.48, 4.2, 32.0, 5.0, 38.0)),
+                   (315.6, (B[0], B[1], B[2] + 0.25, 6.4, 106.0, 5.0, 38.0)), (323.6, (B[0], B[1], B[2] + 0.28, 4.6, 118.0, 4.0, 38.0))]
         self.k2 = [(330.6, (W[0] + 2.2, W[1], 1.48, 10.0, 71.0, 5.0, 38.0)), (344.9, (W[0] + 0.6, W[1], 1.52, 5.2, 62.0, 4.0, 38.0))]
         S = drei.QS; w, h = 470 * S, 640 * S
         self.zeitung = papier(ort.blatt(w, h, [("Tagblatt", 0.15, "fraktur", 0.012), ("-", 0, 0, 0.012), ("August 1914", 0.032, False, 0.012), ("-", 0, 0, 0.03), ("Englands Schuld", 0.092, True, 0.03)], spalten=3, seed=4, rahmen=False), dreh=2.0)
         self.befehl = papier(ort.blatt(w, h, [("Armeebefehl", 0.105, True, 0.03), ("-", 0, 0, 0.05), ("Soldaten!", 0.06, True, 0.04)], spalten=1, seed=9, rahmen=True), (240, 238, 228), dreh=2.0)
-        d = ImageDraw.Draw(self.befehl)
 
     def ringkarte(self):
         if self._k is None:
-            f = {K.D: (GRAU, 0.95)}; f.update({k: (ROT, 0.95) for k in (K.GB, K.F, K.RU)}); self._k = self.K.bild(11.0, 52.6, 60.0, f)
+            f = {K.D: (GRAU, 0.95)}; f.update({k: (ROT, 0.95) for k in (K.GB, K.F, K.RU)}); self._k = self.K.bild(11.0, 50.2, 60.0, f)
         return self._k
 
     def frame(self, t):
@@ -45,10 +44,9 @@ class Szene:
         P.licht(t); cam = KG.fahrt(self.k1, t) if t < 327.0 else KG.fahrt(self.k2, t); P.bild(cam, t); o = Overlay(cam)
         # ---- 304,2–311,6 der Platz, Wenzl
         KG.tafel(o, "LILLE", "THE THIRD NIGHT" if t < 306.85 else "THE THIRD NIGHT · 1 A.M.", auf(t, 304.7, 308.9))
-        KG.schild(o, P.wenzl, "WENZL", auf(t, 309.2, 311.9), 100, -80, 28, AMBER)
+        KG.schild(o, P.wenzl, "WENZL", auf(t, 308.9, 311.3, 0.3), 100, -80, 28, AMBER)
         # ---- 312–318 der Befehl: vom Kronprinzen von Bayern
-        KG.tafel(o, "AN ORDER", None, auf(t, 310.0, 311.9, 0.3)) if False else None
-        KG.schild(o, P.blatt, "CROWN PRINCE OF BAVARIA", auf(t, 314.3, 318.3), -90, -110, 28, TEXT, sub="ARMY COMMANDER")
+        KG.schild(o, P.blatt, "CROWN PRINCE OF BAVARIA", auf(t, 314.8, 318.3), -90, -110, 28, TEXT, sub="ARMY COMMANDER")
         # ---- 318,7–322,6 „we now have the good fortune …“
         dk = max(auf(t, 318.2, 323.4, 0.4) * 0.62, auf(t, 330.6, 345.0, 0.5) * (0.50 + 0.28 * ramp(t, 337.6, 338.4)))
         if dk > 0: o.plate((-10, -10, 1930, 1090), dk, border=(10, 15, 25), radius=0)
@@ -58,12 +56,12 @@ class Szene:
         if ka > 0:
             im, px = self.ringkarte(); im = im.convert("RGBA"); im.putalpha(int(round(255 * ka))); o.im.alpha_composite(im); o.used = True
             platz.marke(o, px(-1.6, 53.0), "ENGLAND", 30, ROT, ka * ramp(t, 323.4, 323.8), sp=4.0); platz.marke(o, px(10.4, 51.2), "GERMANY", 28, HELL, ka * ramp(t, 325.9, 326.3), sp=4.0)
-            a = ka * ramp(t, 327.0, 327.5); platz.marke(o, px(2.5, 46.8), "FRANCE", 26, ROT, a, sp=4.0); platz.marke(o, px(33.0, 54.0), "RUSSIA", 28, ROT, a, sp=4.0)
+            a = ka * ramp(t, 327.0, 327.5); platz.marke(o, px(2.3, 47.6), "FRANCE", 26, ROT, a, sp=4.0); platz.marke(o, px(33.0, 54.0), "RUSSIA", 28, ROT, a, sp=4.0)
             u = ease(ramp(t, 326.4, 327.9)); eng = 1.0 - 0.10 * ramp(t, 329.6, 330.6)
             if u > 0:                                                                       # der „Ring“: Bogen von Frankreich ueber England bis Russland, nach Sueden offen
                 c = np.array(px(11.0, 51.3)); rx, ry = 610.0 * eng, 372.0 * eng; A = np.radians(np.linspace(228.0, 228.0 + 255.0 * u, 120)); Q = [(c[0] + math.sin(a_) * rx, c[1] - math.cos(a_) * ry) for a_ in A]
                 blase.fein(o, 0, 0, 1920, 1080, lambda d, P_: d.line([P_(*q) for q in Q], fill=(*ROT, int(235 * ka)), width=int(9 * P_.k), joint="curve"), ss=2)
-            o.plate((-10, 800, 1930, 1090), 0.78 * ka, border=(10, 15, 25), radius=0); platz.zitat(o, t, Z2, 945, 44, TEXT, ka, zeile=1.42)
+            o.plate((-10, 800, 1930, 1090), 0.78 * ka, border=(10, 15, 25), radius=0); platz.zitat(o, t, Z2, 945, 48, TEXT, ka, zeile=1.36)
         # ---- 333,3 „take revenge“ · 336,6 „at them“
         platz.zitat(o, t, [[("“take", 333.3), ("revenge”", 333.6)]], 520, 104, TEXT, auf(t, 333.0, 335.5, 0.3))
         platz.zitat(o, t, [[("“at", 336.6), ("them”", 336.9)]], 500, 168, ROT, auf(t, 336.3, 338.0, 0.3), d=0.12)

@@ -167,7 +167,24 @@ class Graben:
                     c0 = (min(p0[0], p1[0]) - d, min(p0[1], p1[1]) - d, z - 0.4); c1 = (max(p0[0], p1[0]) + d, max(p0[1], p1[1]) + d, z + h_); g.box(c0, c1, tuple(np.array(zie) * r.uniform(0.9, 1.08))); g.box((c0[0] - 0.03, c0[1] - 0.03, z + h_), (c1[0] + 0.03, c1[1] + 0.03, z + h_ + 0.07), sn)
             wand(-6, -4.5, 6, -4.5, (3.0, 3.2, 2.1, 1.2, 2.6, 3.1, 1.6, 0.8)); wand(-6, -4.5, -6, 4.5, (3.0, 4.4, 5.6, 4.6, 3.2, 1.4)); wand(6, -4.5, 6, 1.5, (0.8, 1.9, 1.1, 0.5)); wand(-6, 4.5, 1.0, 4.5, (1.4, 2.4, 1.0, 0.6))
             for k in range(4): I.limb(g, (ax - 5.6, ay - 3.5 + 2.2 * k, z + 3.0), (ax - 1.2 + r.uniform(-1, 1), ay - 3.5 + 2.2 * k + r.uniform(-0.5, 0.5), z + 0.3), 0.07, 0.07, (0.18, 0.14, 0.11), 6)   # heruntergebrochene Sparren
+        # Tiefe im Bild (Annahme, sinnbildlich): Pappelreihe an einer Strasse hinter der britischen Linie, Hecken zwischen den Feldern, ein zerschossenes Dorf mit Kirchturmstumpf
+        for i in range(46):
+            v = -330.0 + i * 15.0 + r.uniform(-2, 2); u = -self.ab - 150.0 + 0.18 * v + r.uniform(-1.5, 1.5); x, y = self.x0 + u, self.y0 + v; z = float(self.F.h(x, y)); h_ = r.uniform(9, 14) * (0.45 if i % 7 == 3 else 1.0)
+            I.limb(g, (x, y, z - 0.3), (x, y, z + h_), 0.22, 0.05, rinde, 6)
+            for k in range(9): a = r.uniform(0, 6.283); z1 = z + h_ * r.uniform(0.25, 0.95); I.limb(g, (x, y, z1), (x + math.cos(a) * 0.9, y + math.sin(a) * 0.9, z1 + r.uniform(1.4, 2.4)), 0.05, 0.015, rinde, 4)
+        for (u0, v0, u1, v1) in ((-self.ab * 0.5 - 30, -160, -self.ab * 0.5 + 20, -40), (-self.ab - 60, -120, -self.ab - 20, 90), (-self.ab - 330, 30, -self.ab - 120, 150), (40, 60, 130, 200), (-self.ab * 0.35, 80, -self.ab * 0.7, 190)):
+            n_ = int(math.hypot(u1 - u0, v1 - v0) / 1.3)
+            for i in range(n_):
+                if r.random() < 0.22: continue                                                                                                      # Luecken: zerschossen
+                a = i / n_; x, y = self.x0 + u0 + (u1 - u0) * a + r.uniform(-0.3, 0.3), self.y0 + v0 + (v1 - v0) * a + r.uniform(-0.3, 0.3); z = float(self.F.h(x, y)); rr = r.uniform(0.6, 1.0)
+                g.sphere((x, y, z + rr * 0.6), rr, tuple(np.array((0.20, 0.18, 0.15)) * r.uniform(0.85, 1.15)), 0.0, 7, 5); g.sphere((x, y, z + rr * 1.15), rr * 0.72, sn, 0.0, 7, 4)
+        dx, dy = self.x0 - self.ab - 420.0, self.y0 - 60.0; dz = float(self.F.h(dx, dy))
+        for i in range(26):
+            hx, hy = dx + r.uniform(-90, 90), dy + r.uniform(-140, 140); hz = float(self.F.h(hx, hy)); w_, d_, h_ = r.uniform(5, 9), r.uniform(6, 11), r.uniform(2.5, 6.0); c_ = tuple(np.array(zie) * r.uniform(0.85, 1.1))
+            g.box((hx - w_ / 2, hy - d_ / 2, hz - 0.4), (hx + w_ / 2, hy + d_ / 2, hz + h_ * 0.55), c_); g.box((hx - w_ / 2, hy - d_ / 2, hz + h_ * 0.55), (hx - w_ / 2 + 0.5, hy + d_ * r.uniform(-0.2, 0.5), hz + h_), c_); g.box((hx - w_ / 2 - 0.1, hy - d_ / 2 - 0.1, hz + h_ * 0.55), (hx + w_ / 2 + 0.1, hy + d_ / 2 + 0.1, hz + h_ * 0.55 + 0.12), sn)
+        g.box((dx - 4, dy - 4, dz - 0.4), (dx + 4, dy + 4, dz + 17.0), zie); g.box((dx - 4, dy - 4, dz + 17.0), (dx - 0.5, dy + 1.0, dz + 23.0), zie); g.box((dx - 4.1, dy - 4.1, dz + 17.0), (dx + 4.1, dy + 4.1, dz + 17.15), sn); g.box((dx - 4, dy + 4, dz - 0.4), (dx + 22, dy + 14, dz + 6.0), zie); g.box((dx - 4.1, dy + 3.9, dz + 6.0), (dx + 22.1, dy + 14.1, dz + 6.15), sn)
         self.m_feld2 = self.R.mesh(g)
+        import heimat; wk = heimat.wolken(31, n=26, grau=0.15, dicht=1.5); self.m_wolken = self.R.mesh(wk)
 
     # ------------------------------------------------------------------------------------------- Licht und Bild
     def licht(self):
@@ -180,6 +197,7 @@ class Graben:
         e = np.array(cam.eye, float); D = 0.8 * cam.far; p = e + np.array(SONNE) * D                                           # Sonnenscheibe mit Hof im Dunst (ohne Nebel, ohne Tiefe)
         for rad, al, em in [(900.0 * 0.945 ** k, 0.012 + 0.0012 * k, 1.0 + 0.02 * k) for k in range(44)] + [(70.0, 1.0, 3.4)]:                # weicher Hof aus vielen duennen Schalen
             R.draw(self.m_sonne, I.place(p[0], p[1], p[2], 0.0, rad * D / 6000.0), alpha=al, emis=em, lit=0.0, depth_write=False)
+        R.draw(self.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.55, lit=0.0, tint=(1.0, 0.90, 0.80, 0.6), depth_write=False)
         R.draw(self.m_um); R.draw(self.F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(self.F.m_baum); R.draw(self.m_feld); R.draw(self.m_band); R.draw(self.m_ausbau); R.draw(self.m_leute); R.draw(self.m_feld2)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))                                     # duenner Draht flimmert aus der Ferne: ausblenden
         if a > 0.01: R.line(self.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
