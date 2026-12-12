@@ -3,7 +3,7 @@ import sys, subprocess
 import cv2 as cv
 cv.setNumThreads(1)
 parts=[(0,329,'desk'),(315,584,'lettermap'),(564,744,'face'),
-       (728,1092,'frost'),(1068,1543,'market'),(1521,1800,'europe')]
+       (728,1092,'frost'),(1068,1231,'valley'),(1210,1543,'market'),(1521,1800,'europe')]
 def frames():
     streams={}
     for i in range(1800):
