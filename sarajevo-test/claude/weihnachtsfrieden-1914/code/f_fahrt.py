@@ -172,13 +172,25 @@ class Szene(W3.Szene):
             ph = (t * 0.9 + k * 0.25) % 1.0; p = q - d * (6.0 + 30.0 * ph) * gr + np.array((0.0, -7.0 - 20.0 * ph)) * gr; o.dot(tuple(p), (3.0 + 7.0 * ph) * gr, (226, 228, 232), a * 0.55 * (1 - ph) * min(1.0, ph * 6))
         for k in (3, 2, 1): o.dot(tuple(q - d * 10.5 * k * gr), 4.2 * gr, tuple(int(c * 0.72) for c in col), a, outline=(20, 24, 32))
         o.dot(tuple(q), 15.0 * gr, col, a * 0.26); o.dot(tuple(q), 6.5 * gr, col, a, outline=(255, 255, 255))
+    @staticmethod
+    def gestrichelt(o, P, col, breite, alpha, luecke):
+        """Wie gemein.strich(..., luecke=) – dieselben Striche an denselben Stellen –, aber nur die Striche im Bild und alle auf EINER Ebene. (gemein.strich legt je Strich
+        eine bildgrosse Ebene an; tief im Kartenzoom ist die Strecke ueber eine Million Bildpunkte lang = zehntausende Ebenen je Bild: das war die Renderzeit.)"""
+        if alpha <= 0.004: return
+        P = np.asarray(P, float); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); e = s[-1]
+        u0 = np.arange(0.0, e, luecke * 2.4); u1 = np.minimum(e, u0 + luecke * 1.4); x0, y0, x1, y1 = (np.interp(u, s, P[:, k]) for u in (u0, u1) for k in (0, 1))
+        k = (np.maximum(x0, x1) > -20) & (np.minimum(x0, x1) < drei.W + 20) & (np.maximum(y0, y1) > -20) & (np.minimum(y0, y1) < drei.H + 20)
+        if not k.any(): return
+        QS = drei.QS; lay = o._layer(); d = ImageDraw.Draw(lay); f = (*col, int(255 * alpha)); wd = max(1, int(round(breite * QS)))
+        for a0, b0, a1, b1 in zip(x0[k], y0[k], x1[k], y1[k]): d.line([(float(a0) * QS, float(b0) * QS), (float(a1) * QS, float(b1) * QS)], fill=f, width=wd)
+        o.im.alpha_composite(lay); o.used = True
     def karte(self, o, t, hop, st, ka, cam, w, ort):
         """Karte dieses Bilds (je Bild neu als Vektor gezeichnet): st = (lon0, lat0, Breite in Grad), ka = Deckkraft im Loch. Liefert die Gesamtdeckkraft."""
         von, nach, aus, ein, rs, kt = hop; r = WELT[w][0]; c = math.cos(math.radians(self.ll_st[w][1])); bm = st[2] * 111320.0 * c; A = ease(ramp(bm, 1.0 * r, 1.9 * r)); px = None
         if A > 0.004:
             im, px = self.K.bild(st[0], st[1], st[2], self.KF, fluesse=("Rhein", "Rhine", "Main", "Maas")); q = px(*self.ll_st[w]); KG.karte_legen(o, im, A, (q[0], q[1], r / bm * 1920.0, ka))
             u = self.zug_u(t); Q = np.array([px(*p) for p in self.P_ll]); al = A * ka; n = int(np.searchsorted(self.s_ll, u)); zq = px(*self.auf_strecke(u))
-            KG.strich(o, Q, 1.0, (120, 132, 150), 2.0, al * 0.55, luecke=5.0)                                                         # die ganze Strecke gestrichelt, das Gefahrene bernsteinfarben
+            self.gestrichelt(o, Q, (120, 132, 150), 2.0, al * 0.55, 5.0)                                                         # die ganze Strecke gestrichelt, das Gefahrene bernsteinfarben
             if n >= 1: G = np.vstack([Q[:n], [zq]]); KG.strich(o, G, 1.0, AMBER, 9.0, al * 0.18); KG.strich(o, G, 1.0, AMBER, 3.6, al)
             weit = ramp(st[2], 0.10, 0.45)
             for (lo, la, s_, col, gr) in ((9.9, 50.9, "GERMANY", GRAU, 28), (4.75, 50.33, "BELGIUM", ROT, 24), (3.2, 49.9, "FRANCE", ROT, 26)):
