@@ -6,7 +6,7 @@ Barackenfeld als langer Streifen im Sueden, Windschutz-Waldstreifen, Heide nach 
 PLAUSIBEL (aus Luftbild 1944/45 und Postkarten): Lagerstrasse 45 m westlich am Turm, Kaserne, Chaussee mit Allee, Barackenraster.
 ANGENOMMEN: Einzelbauten im Massivbau-Viertel, Exerzierplatz, Schiessbahnen (Lage und Schussrichtung unbekannt), Orte von Feldaltar, Unterricht, Gewehrausgabe."""
 import math, json, os, numpy as np
-import drei, innen as I, front, heimat, ort
+import drei, innen as I, front, heimat, ort, bauten
 from drei import Geo
 
 FG = np.array(front.FELDGRAU); HAUT = np.array(I.SKIN)
@@ -227,10 +227,10 @@ class Lechfeld:
             if -820 < y0 < -540 or abs(y0 - MARSCH_Y) < 70: continue
             ph = r.uniform(0, 6.3); dy = r.uniform(-0.25, 0.25); band(g, [(x, y0 + dy * (x - 440) + 45 * math.sin(x * 0.004 + ph)) for x in np.arange(440.0, 2400.0, 70.0)], 3.2, (0.30, 0.27, 0.19), 0.08, r)
         # ---- Barackenfeld: zwei Spalten beiderseits der Mittleren Lagerstrasse, Reihenabstand 17 m, alle 13 Reihen eine Quergasse
-        self.baracken = []; Lb = (BF[2] - BF[0]) / 2 - 10.0
+        self.baracken = []; self.kamin_b = []; Lb = (BF[2] - BF[0]) / 2 - 10.0
         for k, yy in enumerate(np.arange(BF[3] - 8.0, BF[1] + 6.0, -17.0)):
             if k % 13 == 12: weg(BF[0], yy, BF[2], yy, 6.0); continue
-            for cx in (BF[0] + Lb / 2, BF[2] - Lb / 2): baracke(g, cx, yy, r, L=Lb); self.baracken.append((cx, yy))
+            for cx in (BF[0] + Lb / 2, BF[2] - Lb / 2): bauten.baracke(g, cx, yy, r, L=Lb, nr=len(self.baracken) + 1, rauch=self.kamin_b, seite=1 if cx < MSTR else -1); self.baracken.append((cx, yy))
             if k % 2 == 0:
                 for sd in (-1, 1): baum(g, MSTR + sd * 6.6, yy + 8.5, r, "klein", 1.25)
         # ---- Wasserturm (steht noch; runder Ziegelschaft, auskragender Behaelter mit hellem Band, flacher Abschluss), Maschinenhaus, Schornstein
@@ -251,7 +251,7 @@ class Lechfeld:
                 yy += d_ + r.uniform(11, 19)
         for (bx, by, bd, st) in self.massiv:
             heimat.bau(g, bx, by, 14.0, bd, 4.2 * st + 1.0, 0.0, tuple(putz * r.uniform(0.92, 1.05)), dach if r.random() < 0.7 else (0.30, 0.30, 0.33), stock=st, achsen=max(4, int(bd / 4.5)), r=r)
-            g.box((bx - 17, by - bd / 2 - 7, 0.0), (bx + 17, by - bd / 2 - 6, 1.2), (0.22, 0.30, 0.18)); g.box((bx + 16, by - bd / 2 - 7, 0.0), (bx + 17, by + bd / 2 + 6, 1.2), (0.22, 0.30, 0.18))                         # Hecken, Gartenbaeume
+            bauten.massiv_zier(g, bx, by, 14.0, bd, 4.2 * st + 1.0, r); g.box((bx - 17, by - bd / 2 - 7, 0.0), (bx + 17, by - bd / 2 - 6, 1.2), (0.22, 0.30, 0.18)); g.box((bx + 16, by - bd / 2 - 7, 0.0), (bx + 17, by + bd / 2 + 6, 1.2), (0.22, 0.30, 0.18))                         # Hecken, Gartenbaeume
             for k in range(3): baum(g, bx + r.uniform(11, 15) * float(r.choice([-1, 1])), by + r.uniform(-bd / 2, bd / 2), r, "laub", 0.8)
         for k in range(9):                                                                                                     # Wagenschuppen/Staelle am Ostrand (ANGENOMMEN)
             y0 = 250.0 + k * 44.0; g.box((160.0, y0, 0.0), (172.0, y0 + 34.0, 3.4), (0.52, 0.44, 0.34)); g.quads([[(159.4, y0 - 0.4, 3.3), (166.0, y0 - 0.4, 5.0), (166.0, y0 + 34.4, 5.0), (159.4, y0 + 34.4, 3.3)], [(172.6, y0 + 34.4, 3.3), (166.0, y0 + 34.4, 5.0), (166.0, y0 - 0.4, 5.0), (172.6, y0 - 0.4, 3.3)]], (0.28, 0.28, 0.30))
@@ -296,17 +296,16 @@ class Lechfeld:
             for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
         wallfahrtskirche(g, -337.0, -2376.0)
         # ---- Graben (Quartier des Regiments, BELEGT: Privatquartiere bei den Bauern): Strassendorf, Hoefe giebelstaendig, Stadel dahinter (Aussehen ANGENOMMEN)
-        self.graben = (-1980.0, 627.0); band(g, [(-1985, 250), (-1975, 627), (-1990, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []
+        self.graben = (-1980.0, 627.0); band(g, [(-1985, 250), (-1975, 627), (-1990, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []; self.kamine = []
         for (ax_, ay_, bx_, by_) in ((-1985.0, 262.0, -1975.0, 600.0), (-1975.0, 654.0, -1990.0, 1000.0), (-1660.0, 613.0, -1955.0, 626.0), (-2005.0, 632.0, -2240.0, 690.0)):
-            n_ = int(math.hypot(bx_ - ax_, by_ - ay_) / 31.0); ang = math.degrees(math.atan2(by_ - ay_, bx_ - ax_))
+            n_ = int(math.hypot(bx_ - ax_, by_ - ay_) / 37.0); ang = math.degrees(math.atan2(by_ - ay_, bx_ - ax_))
             for i in range(n_):
                 for sd in (-1, 1):
                     if r.random() < 0.12: continue
-                    u = (i + 0.5) / n_; px, py = ax_ + (bx_ - ax_) * u, ay_ + (by_ - ay_) * u; nx, ny = -math.sin(math.radians(ang)) * sd, math.cos(math.radians(ang)) * sd; d_ = r.uniform(17, 22); hx, hy = px + nx * (6.5 + d_ / 2), py + ny * (6.5 + d_ / 2)
-                    ort.haus(g, hx, hy, 0.0, r.uniform(9, 11), d_, r.uniform(5.0, 6.2), ang + 90, tuple(np.array((0.88, 0.85, 0.76)) * r.uniform(0.9, 1.04)), tuple(np.array((0.52, 0.28, 0.20)) * r.uniform(0.8, 1.1)), fenster=True, r=r, seiten=True); self.hoefe.append((px + nx * 5.0, py + ny * 5.0, hx, hy))
-                    sx2, sy2 = px + nx * (30 + d_) + r.uniform(-4, 4), py + ny * (30 + d_) + r.uniform(-4, 4); ort.haus(g, sx2, sy2, 0.0, r.uniform(10, 13), r.uniform(16, 24), r.uniform(5.5, 7.0), ang + (0 if r.random() < 0.6 else 90), tuple(np.array((0.42, 0.31, 0.21)) * r.uniform(0.85, 1.1)), tuple(np.array((0.40, 0.25, 0.19)) * r.uniform(0.8, 1.1)), fenster=False)
-                    for k in range(int(r.integers(1, 5))): baum(g, px + nx * r.uniform(24, 70) + r.uniform(-12, 12), py + ny * r.uniform(24, 70) + r.uniform(-12, 12), r, "klein", 1.1)
-                    B(g, hx - 13, hy - 13, hx + 13, hy + 13, (0.40, 0.37, 0.27), 9.0, 0.05, r, 0.05)
+                    u = (i + 0.5) / n_; px, py = ax_ + (bx_ - ax_) * u, ay_ + (by_ - ay_) * u; nx, ny = -math.sin(math.radians(ang)) * sd, math.cos(math.radians(ang)) * sd; 
+                    hf, O_, (hw, hd) = bauten.bauernhof(r); th = math.atan2(-nx, ny); hx, hy = px + nx * (8.6 + hd / 2), py + ny * (8.6 + hd / 2); bauten.setzen(g, hf, hx, hy, th); self.hoefe.append((px + nx * 2.7, py + ny * 2.7, hx, hy))
+                    for (kx_, ky_, kz_) in O_["kamin"]: self.kamine.append((hx + kx_ * math.cos(th) - ky_ * math.sin(th), hy + kx_ * math.sin(th) + ky_ * math.cos(th), kz_))
+                    B(g, hx - 20, hy - 20, hx + 20, hy + 20, (0.40, 0.37, 0.27), 9.0, 0.04, r, 0.05)
         # ---- Gefangenenlager (BELEGT: am 12.10. marschierte das Regiment „durch das Franzosenlager am Lechfeld“; Lage im Barackenfeld, Zaun ANGENOMMEN)
         self.zaun = []; yz0, yz1 = BF[1] - 5.0, BF[3] - 8.0 - 12 * 17.0 - 7.0
         for (x0, x1) in ((BF[0] - 3.0, MSTR - 9.0), (MSTR + 9.0, BF[2] + 3.0)):

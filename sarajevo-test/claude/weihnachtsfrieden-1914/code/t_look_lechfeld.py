@@ -14,7 +14,7 @@ V = {  # Ziel, Abstand, az, el, fov, messe, nacht, t, Schattenmitte/-radius, Reg
  'a_totale': ((40, 60, 10), 520, 172, 16, 40, 0, 0, 12, ((60, -200, 0), 800), 0, []),
  'b_ankunft': ((MS, -440, 0), 120, 196, 27, 36, 0, 0, 96, ((MS, -470, 0), 300), 1, [(W.franz_p, 285, 9, 9.5, 1.2, (1560, 300), 170, "PRISONERS OF WAR", "FRENCH · LECHFELD", "l")]),
  'c_ausgabe': ((gx + 16, gy, 0), 80, 318, 33, 30, 0, 0, 12, ((gx, gy, 0), 250), 0, [((gx + 8.4, gy, 0), 78, 12, 6.6, 1.2, (1500, 320), 230, "WENZL", "GEWEHR 98", "l")]),
- 'd_graben': ((-1985, 600, 0), 190, 330, 27, 36, 0, 0, 150, ((-1985, 600, 0), 300), 0, [(W.hof_p, None, 8, 7.0, 1.1, (380, 330), 170, "GRABEN", "QUARTERS", "r")]),
+ 'd_graben': ((-1985, 600, 0), 190, 330, 27, 36, 0, 0, 150, ((-1985, 600, 0), 300), 0, [(W.hof_p, None, 7, 7.5, 1.15, (380, 330), 170, "GRABEN", "QUARTERS", "r")]),
  'e_messe': ((32, 44, 4), 160, 178, 19, 36, 1, 0, 12, ((30, 30, 0), 330), 0, [(W.pfarrer, 187, 4, 6.5, 1.3, (1560, 330), 230, "DIVISIONAL CHAPLAIN", "FIELD SERVICE", "l")]),
  'f_stricke': ((18, 84, 0), 62, 338, 30, 34, 1, 0, 12, ((30, 60, 0), 200), 0, [(W.strick, 14, 7, 4.6, 1.1, (1540, 320), 230, "A NOOSE", "FOR EVERY THREE MEN", "l")]),
  'g_schiessen':((640, -672, 0), 260, 60, 22, 36, 0, 0, 12, ((650, -670, 0), 400), 0, []),
@@ -24,13 +24,16 @@ V = {  # Ziel, Abstand, az, el, fov, messe, nacht, t, Schattenmitte/-radius, Reg
  'm_bahnhof': ((-185, 600, 0), 150, 300, 24, 36, 0, 0, 62, ((-150, 560, 0), 350), 0, []),
  'n_flieger': (W.leben.flieger(30)[:3], 150, 210, 28, 36, 0, 0, 30, ((900, -300, 0), 700), 0, []),
  'o_traenke': ((-8, -40, 0), 70, 20, 30, 34, 0, 0, 30, ((0, -40, 0), 200), 0, [(W.traenke_p, 200, 8, 9.0, 1.2, (1560, 300), 170, "WATERING THE HORSES", None, "l")]),
+ 'q_hof': ((W.hof_p[0] + 14, W.hof_p[1] + 4, 0), 75, 300, 26, 34, 0, 0, 150, ((W.hof_p[0], W.hof_p[1], 0), 150), 0, []),
+ 'r_baracke': ((MS - 20, -300, 0), 62, 140, 28, 34, 0, 0, 30, ((MS, -300, 0), 150), 0, []),
+ 's_massiv': ((0, 330, 0), 110, 200, 28, 34, 0, 0, 30, ((0, 330, 0), 250), 0, []),
  'i_kueche': ((300, -260, 0), 150, 200, 24, 36, 0, 0, 40, ((300, -330, 0), 400), 0, [(W.kueche_p, 60, 8, 8.0, 1.1, (1560, 300), 170, "FIELD KITCHEN", None, "l")]),
 }
 import math
 for n in (sys.argv[2:] or V):
     tg, d, az, el, fv, ms, na, t, (sc, sr), rg, LU = V[n]; cam = Cam(tg, d, az, el, fv); L = []
     for (p, laz, lel, ld, lh, mi, rr, ti, un, se) in LU:
-        if laz is None: h_ = min(W.hoefe, key=lambda q: abs(q[0] - p[0]) + abs(q[1] - p[1])); laz = math.degrees(math.atan2(h_[2] - h_[0], h_[3] - h_[1])) + 200
+        if laz is None: h_ = min(W.hoefe, key=lambda q: abs(q[0] - p[0]) + abs(q[1] - p[1])); laz = math.degrees(math.atan2(h_[2] - h_[0], h_[3] - h_[1])) + 50
         L.append((lbild(p, laz, lel, ld, lh, t=t, messe=bool(ms), na=na), p, mi, rr, ti, un, se))
     W.licht(na); W.schatten(bool(ms), center=sc, radius=sr); W.bild(cam, t, messe=bool(ms), nacht=na, dritte=1.0 if n == 'f_stricke' else 0.0); o = Overlay(cam)
     if rg: regen(o, t)

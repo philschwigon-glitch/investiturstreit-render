@@ -165,7 +165,7 @@ class Leben:
         self.nG = 11; self.gaense = [R.mesh(heimat.gedreht(gans(), a), instances=Z(self.nG)) for a in (0.0, math.pi / 2, math.pi, -math.pi / 2)]
         self.m_flug = R.mesh(doppeldecker()); pr = Geo(); pr.revolve([(0.0, 0.0), (1.2, 0.0)], 14, (0.5, 0.45, 0.35)); self.m_prop = R.mesh(pr)
         self.kinder = R.mesh(heimat.gedreht(LF.mann(0.15, col=(0.42, 0.33, 0.26), muetze=False, gepaeck=False, gewehr=False, haar=(0.55, 0.42, 0.22)), math.pi / 2), instances=Z(12)), R.mesh(heimat.gedreht(LF.mann(0.65, col=(0.42, 0.33, 0.26), muetze=False, gepaeck=False, gewehr=False, haar=(0.55, 0.42, 0.22)), math.pi / 2), instances=Z(12))
-        self.kam = [(b[0], b[1], 5.6) for b in W.baracken[::3]]
+        self.kam = [(p[0] + q[0], p[1] + q[1], q[2]) for p, q in zip([b for b in W.baracken for _ in (0,)], W.kamin_b)][::3] + list(W.kamine)
 
     def _schaefer(self):
         LF = self.LF; g = LF.mann(None, col=(0.22, 0.24, 0.30), hut=(0.16, 0.14, 0.13), gepaeck=False, gewehr=False); g.box((-0.26, -0.26, 1.66), (0.30, 0.26, 1.685), (0.16, 0.14, 0.13)); I.limb(g, (0.32, -0.3, 0.0), (0.26, -0.28, 2.0), 0.02, 0.02, HOLZ, 4)
