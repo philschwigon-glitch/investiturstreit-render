@@ -112,8 +112,8 @@ class Befehl:
         hof = 1 - sma(9.0, 13.0, np.maximum(np.abs(XX), np.abs(YY))); n1 = LF._hash(np.floor(XX / 2.0), np.floor(YY / 2.0), 3); n2 = np.sin(XX * 0.11 + 1.3) * np.sin(YY * 0.09 + 0.4)
         C = np.array((0.150, 0.150, 0.160))[None, None] * (1 - mk[..., None]) + np.array((0.34, 0.34, 0.36))[None, None] * mk[..., None]; C = C * (1 - hof[..., None]) + np.array((0.36, 0.36, 0.38))[None, None] * hof[..., None]
         C = C * (0.94 + 0.10 * n1 + 0.05 * n2)[..., None]; gl = np.zeros_like(XX)
-        for (lx, ly, _) in self.kand + self.lam: gl += np.exp(-((XX - lx) ** 2 + (YY - ly) ** 2) / 30.0)
-        C = C * (1 + np.minimum(gl, 1.4)[..., None] * np.array((1.7, 1.2, 0.6))[None, None]); bo = Geo(); LF._netz(bo, XX, YY, C, 0.0)
+        for (lx, ly, _) in self.kand + self.lam: gl += np.exp(-((XX - lx) ** 2 + (YY - ly) ** 2) / 46.0)
+        C = C * (1 + np.minimum(gl, 1.0)[..., None] * np.array((0.95, 0.66, 0.30))[None, None]); bo = Geo(); LF._netz(bo, XX, YY, C, 0.0)
         bo.quads([[(-900, -900, -0.06), (900, -900, -0.06), (900, 900, -0.06), (-900, 900, -0.06)]], (0.10, 0.10, 0.11)); self.m_boden = R.mesh(bo)
         bx, by = MITTE[0], -112.0                                                                                                         # Brunnen im Sueden des Platzes
         g.revolve([(3.0, 0.0), (3.0, 0.7), (2.7, 0.7), (2.7, 0.35), (0.0, 0.35)], 16, (0.46, 0.45, 0.42), 0.0, (bx, by, 0.0)); I.limb(g, (bx, by, 0.3), (bx, by, 2.6), 0.45, 0.3, (0.46, 0.45, 0.42), 10); g.sphere((bx, by, 2.9), 0.5, (0.40, 0.42, 0.40), 0.0, 10, 6)
@@ -287,7 +287,7 @@ class Befehl:
         for m, an in self.m_fen: R.draw(m, emis=sm(an, an + 0.7, t))
         # das Regiment
         gr = self.gr * (t >= self.da); T = self.tint
-        if rot > 0: k = sma(0.0, 14.0, rot * 96.0 - self.dist)[:, None]; T = T * (1 + (np.array((1.75, 0.62, 0.52)) - 1) * 0.8 * k)
+        if rot > 0: k = sma(0.0, 14.0, rot * 96.0 - self.dist)[:, None]; T = T * (1 + (np.array((2.9, 0.55, 0.45)) - 1) * k)
         Pw = self.P0 + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1)
         for w, m in self.m_mann.items():
             k = self.ang == w; R.draw(R.instances(m, np.concatenate([Pw[k], np.zeros((int(k.sum()), 1)), gr[k][:, None], T[k]], 1)))
