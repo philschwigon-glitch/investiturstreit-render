@@ -279,6 +279,15 @@ class Leben:
             for sy_, d, fb in ((-0.55, 0.0, KF[0]), (0.55, 1.3, KF[2])): I.put(pg, kuh(0.25, None if k == 8 else ph + d, joch=True, farbe=fb), 0.0, sy_, 0.0)
             I.limb(pg, (1.05, -0.75, 1.42), (1.05, 0.75, 1.42), 0.05, 0.05, HOLZ, 6); I.limb(pg, (1.0, 0, 1.38), (-2.2, 0, 0.85), 0.04, 0.04, HOLZ, 5); self.m_kgesp.append(R.mesh(pg))
         lw = Geo(); bauten.leiterwagen(lw, 0.0, 0.0, 0.0); mi = Geo(); mi.sphere((0, 0, 0), 1.0, (0.30, 0.24, 0.16), 0.0, 9, 6); I.add(lw, mi, I.tr(0, 0, 1.25) @ I.sc(1.7, 0.72, 0.55)); self.m_lwagen = R.mesh(lw)
+        # Menschen an der Gewehrausgabe: die Schlangen ruecken mit Schritten auf, wer sein Gewehr hat, geht ab; Einzelne schlendern zwischen den Gruppen
+        mk = dict(gepaeck=False, gewehr=False); self.m_ms = R.mesh(LF.mann(None, **mk)); self.m_mg = [R.mesh(LF.mann(k / 8.0, **mk)) for k in range(8)]; self.m_mgg = [R.mesh(LF.mann(k / 8.0, gepaeck=False, gewehr=True)) for k in range(8)]
+        gx, gy = LF.AUSG; self.schl = []
+        for k in range(3):
+            y0 = gy - 13.0 + k * 13.0; sd = 1 if k != 0 else -1
+            self.schl.append([(gx + 30.0, y0 + sd * 8.0), (gx + 22.0, y0 + sd * 7.0), (gx + 14.0, y0 + sd * 5.0), (gx + 10.2, y0 + sd * 2.6)] + [(gx + 9.75 + a * 1.05, y0) for a in range(7)] + [(gx + 9.75 + 6 * 1.05 + 4.5, y0 + 0.4), (gx + 9.75 + 6 * 1.05 + 9.0, y0 - 0.6)])
+        fig = np.array(W.aus_fig); self.wa = np.array([(gx + r.uniform(19, 50), gy + r.uniform(-25, 25)) for _ in range(14)])
+        self.h_leute = Herde(R, lambda v, kopf, gang, amp: LF.mann(None if gang is None else gang / (2 * math.pi), gepaeck=False, gewehr=(v == 1)), 14, r, farben=2, tempo=1.15, schritt=1.5, T=(9.0, 20.0), streu=7.0, gr=(0.95, 1.05), kopf_geh=0.0, schau=0.0, meide=fig)
+        self.h_leute.NK = 1
         self.nG = 11; self.gaense = [R.mesh(heimat.gedreht(gans(), a), instances=Z(self.nG)) for a in (0.0, math.pi / 2, math.pi, -math.pi / 2)]
         self.m_flug = R.mesh(doppeldecker()); pr = Geo(); pr.revolve([(0.0, 0.0), (1.2, 0.0)], 14, (0.5, 0.45, 0.35)); self.m_prop = R.mesh(pr)
         self.kinder = R.mesh(heimat.gedreht(LF.mann(0.15, col=(0.42, 0.33, 0.26), muetze=False, gepaeck=False, gewehr=False, haar=(0.55, 0.42, 0.22)), math.pi / 2), instances=Z(12)), R.mesh(heimat.gedreht(LF.mann(0.65, col=(0.42, 0.33, 0.26), muetze=False, gepaeck=False, gewehr=False, haar=(0.55, 0.42, 0.22)), math.pi / 2), instances=Z(12))
@@ -348,6 +357,18 @@ class Leben:
             nh = (cam.target[0], cam.target[1], 330.0); self.h_gkuehe.zeichne(t, lambda i, tt: self.gK[i], nah=nh); self.h_gpferde.zeichne(t, lambda i, tt: self.gP[i], nah=nh); self.h_huhn.zeichne(t, lambda i, tt: self.gH[i], nah=(nh[0], nh[1], 150.0))
             x, y, an, weg, steht = self.kuhgespann(t); R.draw(self.m_lwagen, I.place(x, y, 0.0, an)); R.draw(self.m_kgesp[8 if steht else int(weg / 0.95 * 8) % 8], I.place(x + math.cos(an) * 4.3, y + math.sin(an) * 4.3, 0.0, an))
             R.draw(self.m_bauer[0 if steht else int(weg / 1.5 * 8) % 8], I.place(x + math.cos(an) * 5.0 + math.sin(an) * 1.5, y + math.sin(an) * 5.0 - math.cos(an) * 1.5, 0.0, an))
+        gx, gy = LF.AUSG
+        if tag and (cam.eye[0] - gx) ** 2 + (cam.eye[1] - gy) ** 2 < 500.0 ** 2:
+            self.h_leute.zeichne(t, lambda i, tt: self.wa[i]); TZ = 7.0
+            for k, Pf in enumerate(self.schl):
+                tk = t + 2.3 * k + 100.0; c = math.floor(tk / TZ); p = tk / TZ - c
+                for a in range(1, len(Pf)):                                                                               # wer auf Platz a steht, geht in diesem Takt auf Platz a-1 (Pf[0] = Abgang)
+                    A, B = Pf[a], Pf[a - 1]; weit = a < 4 or a > 10; e = p if weit else _sm(p / 0.3); d = math.hypot(B[0] - A[0], B[1] - A[1]); an = math.atan2(B[1] - A[1], B[0] - A[0]); N = max(1, int(round(d / 1.5)))
+                    for b in (-1, 1):
+                        pid = c + a + 1000 * b + 77 * k; jx, jy = 0.3 * (_h(pid, 1.0) - 0.5), 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42
+                        geht = 0.0 < e < 1.0; q = N * e; m = (self.m_mgg if a < 4 else self.m_mg)[int(q * 8) % 8] if geht and 0.04 < q < N - 0.04 else (self.m_mgg[0] if a < 4 else self.m_ms)
+                        if a < 4 and not geht: m = self.m_mgg[0]
+                        g_ = 0.95 + 0.1 * _h(pid, 3.0); R.draw(m, I.place(A[0] + (B[0] - A[0]) * e + jx, A[1] + (B[1] - A[1]) * e + jy, 0.0, an if (geht or weit) else math.pi) @ I.sc(g_, g_, g_))
         # Kinder laufen in Graben neben der Kolonne her
         for nm, x, y in kol:
             if x < -1900 and tag:

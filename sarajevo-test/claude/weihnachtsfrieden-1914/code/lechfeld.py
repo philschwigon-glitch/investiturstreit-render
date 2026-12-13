@@ -538,6 +538,7 @@ class Lechfeld:
             g.box((sx_ - 1.0, sy_ - 0.25, 0.0), (sx_ - 0.5, sy_ + 0.25, 0.42), (0.47, 0.38, 0.22)); I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
             if k != 1:                                                                                                         # an den Nachbartischen dieselbe Handlung, in einem anderen Augenblick eingefroren (Haende sitzen am Gewehr)
                 import momente; mo = momente.Momente.__new__(momente.Momente); mo.LF = sys.modules[__name__]; mo.gew = momente.gewehr98(); I.add(g, mo.ausgabe(3.6 if k == 0 else 6.0, leute=(20 + k, 30 + k, False)), I.tr(gx + 7.5, y0, 0.0))
+        self.aus_fig = []
         kahl = [(gx + 8.0, gy - 13.0 + k * 13.0, 5.0) for k in range(3)] + [(gx + 13.0, gy - 13.0 + k * 13.0, 3.2) for k in range(3)] + [(STR + 4.0, gy - 19.0 + k * 13.0, 3.5) for k in range(3)]
         def sack(x_, y_):                                                                                                      # abgelegter Rucksack: rund, mit Klappe und gerolltem Mantel
             s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.47, 0.46, 0.36)) * r.uniform(0.9, 1.08), 0.0, 8, 5); I.add(g, s_, I.tr(x_, y_, 0.15) @ I.rz(r.uniform(0, 3.1)) @ I.sc(0.24, 0.19, 0.17))
@@ -552,7 +553,7 @@ class Lechfeld:
                 if sitzt: sack(px_, py_)
                 f = landser("fuss" if (hat and not sitzt and r.random() < 0.5) else None, rucksack=not sitzt and r.random() < 0.4, nah=False, h=r.uniform(1.64, 1.82), sit=sitzt, seat=0.30, legs_fwd=0.36, turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.05, 0.2),
                             arms=((r.uniform(0.0, 0.9), r.uniform(0.2, 1.3)), (r.uniform(0.0, 0.9), r.uniform(0.2, 1.3))))
-                I.put(g, f, px_, py_, 0.0, a_ + math.pi + r.uniform(-0.3, 0.3))
+                I.put(g, f, px_, py_, 0.0, a_ + math.pi + r.uniform(-0.3, 0.3)); self.aus_fig.append((px_, py_))
             if r.random() < 0.6:
                 for m in range(int(r.integers(3, 7))): sack(cx_ + r.uniform(1.8, 3.0), cy_ + r.uniform(-1.2, 1.2))
             kahl.append((cx_, cy_, 2.6))
@@ -630,7 +631,7 @@ class Lechfeld:
         self.franz = [(R.mesh(rot(mann(None, col=(0.17, 0.20, 0.34), hose=(0.62, 0.17, 0.14), hut=(0.66, 0.15, 0.13), gepaeck=False, gewehr=False), 0.0 if sd < 0 else math.pi), instances=np.zeros((len(Fz[sd]), 7), np.float32)), np.array(Fz[sd])) for sd in (1, -1)]
         Po = [(MSTR + sd * 7.6, yy) for yy in np.arange(self.zaun[0][3] - 20, self.zaun[0][1], -60.0) for sd in (-1, 1)]; self.posten = (R.mesh(mann(None, gepaeck=False), instances=np.zeros((len(Po), 7), np.float32)), np.array(Po))
         Gr = [(h[0] + r.uniform(-1.5, 1.5), h[1] + r.uniform(-1.5, 1.5)) for h in self.hoefe for _ in range(int(r.integers(0, 4)))]; E = E + Gr
-        sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + Q + W + Wt + E + Po + Fz[1] + Fz[-1]
+        sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + W + Wt + E + Po + Fz[1] + Fz[-1]
         self.m_sk = R.mesh(heimat.schattenkoerper(sk[len(S['n']) + len(S['o']) + len(S['w']):], 1.7)); self.m_skm = R.mesh(heimat.schattenkoerper(sk, 1.7))
 
     def licht(self, nacht=0.0, stimmung="tag"):
@@ -681,7 +682,7 @@ class Lechfeld:
             exemplare(m, P, T)
         if not messe: R.draw(self.m_unt)
         else: R.draw(self.m_altar)
-        m, P = self.schlange; exemplare(m, P); m, P = self.fertig; exemplare(m, P, None if gl[0] != "ausgabe" else np.ones((len(P), 3)) * (1 - gl[1]) + AMB * gl[1])
+        m, P = self.fertig; exemplare(m, P, None if gl[0] != "ausgabe" else np.ones((len(P), 3)) * (1 - gl[1]) + AMB * gl[1])
         m, P = self.posten; exemplare(m, P)
         for m, P in self.franz: exemplare(m, P)
         m, P = self.lieger; exemplare(m, P, z=0.24); m, P = self.warter; exemplare(m, P); m, P = self.einzel; exemplare(m, P)
