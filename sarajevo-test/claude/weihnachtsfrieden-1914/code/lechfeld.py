@@ -129,7 +129,7 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
     return g
 
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, **kw):
-    kw.setdefault("h", 1.74); return ausruestung(front.soldat(muetze=False, wenzl=wenzl, nah=nah, **kw), gewehr, rucksack, muetze)
+    kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12)); return ausruestung(front.soldat(muetze=False, wenzl=wenzl, nah=nah, **kw), gewehr, rucksack, muetze)
 
 def franzose(nah=True, **kw):
     """Franzoesischer Gefangener 1914: dunkelblauer Mantel (Capote) mit zurueckgeknoepften Schoessen, krapprote Hose, rotes Kaeppi mit blauem Bund."""
