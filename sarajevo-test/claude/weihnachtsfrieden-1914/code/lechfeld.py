@@ -368,8 +368,9 @@ class Lechfeld:
         for k in range(3):
             y0 = gy - 12.0 + k * 12.0; g.box((gx + 7.0, y0 - 2.2, 0.0), (gx + 8.0, y0 + 2.2, 0.85), (0.44, 0.34, 0.20))
             for j in range(6): g.box((gx + 2.6 + (j % 2) * 1.5, y0 - 2.0 + (j // 2) * 1.4, 0.0), (gx + 3.9 + (j % 2) * 1.5, y0 - 0.9 + (j // 2) * 1.4, 0.45 + 0.45 * (j % 3 == 0)), np.array((0.48, 0.38, 0.22)) * r.uniform(0.9, 1.1))
-            fw = landser(None, rucksack=False, h=1.80, nah=(k == 1), arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
-            we = landser(None, rucksack=False, h=1.72, wenzl=(k == 1), nah=(k == 1), arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
+            if k != 1:
+                fw = landser(None, rucksack=False, h=1.80, nah=False, arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
+                we = landser(None, rucksack=False, h=1.72, nah=False, arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
             for j in range(4): I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0 - 1.6 + j * 0.28, 0.9) @ I.rz(math.pi / 2 + 0.05 * j))
         self.wenzl = (gx + 8.9, gy, 0.0)
         wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, MSTR + 2.0, -600.0, math.pi / 2, r, "plane"); wagen(g, STR + 6.0, 300.0, math.pi / 2, r, "plane")
@@ -382,8 +383,7 @@ class Lechfeld:
         for j in range(9): I.put(g, franzose(h=r.uniform(1.62, 1.76), turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.1, 0.2), arms=((r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)), (r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)))), MSTR + 10.2 + (j % 2) * 1.1 + r.uniform(-0.2, 0.2), fy_ - 2.6 + j * 0.62, 0.0, math.pi + r.uniform(-0.3, 0.3))
         I.put(g, landser("fuss", h=1.78), MSTR + 7.4, fy_ + 2.2, 0.0, math.pi * 0.5)
         h_ = min([q for q in self.hoefe if q[2] > q[0] + 3], key=lambda q: abs(q[0] + 1985) + abs(q[1] - 560)); self.hof_p = (h_[0], h_[1], 0.0); wk = math.atan2(h_[3] - h_[1], h_[2] - h_[0])          # Hof in Graben: Baeuerin mit Schuessel, drei Mann
-        I.put(g, front.augen(I.figur(h=1.62, coat=(0.30, 0.24, 0.22), legs=(0.22, 0.20, 0.20), skirt=1, style="dutt", hair=(0.35, 0.26, 0.18), arms=((1.2, 0.7), (1.2, 0.7))), False, nah=True), h_[0] + math.cos(wk) * 0.9, h_[1] + math.sin(wk) * 0.9, 0.0, wk + math.pi)
-        for j in (-1, 0, 1): I.put(g, landser(None, rucksack=False, arms=((1.1, 0.8), (1.1, 0.8)) if j == 0 else ((0.2, 0.3), (0.2, 0.3)), turn=-0.3 * j), h_[0] - math.cos(wk) * 0.9 - math.sin(wk) * j * 0.8, h_[1] - math.sin(wk) * 0.9 + math.cos(wk) * j * 0.8, 0.0, wk)
+        self.hof_wk = wk                                                                                                         # die Gruppe selbst kommt bewegt aus momente.py
         kp = self.kuechen[1]; self.kueche_p = (kp[0], kp[1] - 2.2, 0.0)                                                          # Feldkueche: Koch mit Kelle, Schlange mit Kochgeschirr
         I.put(g, landser(None, rucksack=False, muetze=True, arms=((1.3, 0.5), (0.3, 0.4))), kp[0] + 0.2, kp[1] - 1.2, 0.0, -math.pi / 2)
         for j in range(7): I.put(g, landser(None, rucksack=False, arms=((1.0, 1.0), (0.2, 0.3)), nod=0.1), kp[0] + 0.3 + (j % 2) * 0.1, kp[1] - 2.6 - j * 0.85, 0.0, math.pi / 2)
@@ -395,7 +395,7 @@ class Lechfeld:
         ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
-        self._mengen(); self.leben = leben.Leben(self)
+        self._mengen(); self.leben = leben.Leben(self); import momente; self.momente = momente.Momente(self)
 
     # ------------------------------------------------------------------------------------------------ Menschen
     def _mengen(self):
@@ -477,7 +477,7 @@ class Lechfeld:
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[seg[0]]; K = self.kol[:48]; je.setdefault(seg[0], []).append(np.stack([seg[1] + c * K[:, 0] - s * K[:, 1], seg[2] + s * K[:, 0] + c * K[:, 1]], 1))
         for nm, Ps in je.items(): exemplare(self.m_gang[nm][k], np.concatenate(Ps)[:1500])
         self.spitzen = self.kolonnen(t)
-        self.leben.zeichne(cam, t, nacht, self.spitzen)
+        self.leben.zeichne(cam, t, nacht, self.spitzen); self.momente.zeichne(cam, t)
         gl = glut or (None, 0.0)
         for nm in ("n", "o", "w"):
             if not messe: break

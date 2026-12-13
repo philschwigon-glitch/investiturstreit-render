@@ -171,6 +171,8 @@ class Leben:
         LF = self.LF; g = LF.mann(None, col=(0.22, 0.24, 0.30), hut=(0.16, 0.14, 0.13), gepaeck=False, gewehr=False); g.box((-0.26, -0.26, 1.66), (0.30, 0.26, 1.685), (0.16, 0.14, 0.13)); I.limb(g, (0.32, -0.3, 0.0), (0.26, -0.28, 2.0), 0.02, 0.02, HOLZ, 4)
         g.box((-0.16, -0.22, 0.55), (0.14, 0.22, 0.9), (0.20, 0.22, 0.28)); return g
 
+    def schaefer_ort(self, t, nacht=0.0):
+        hx, hy = self.herde(t); return (hx - 34.0, hy - 12.0, 0.3)
     def herde(self, t): return (880.0 + 0.10 * t + 14 * math.sin(t * 0.021), 150.0 - 0.05 * t + 9 * math.sin(t * 0.017 + 1.0))
     def zug(self, t):
         """Kopf des Zuges (y): faehrt von Norden ein und haelt am Bahnsteig (ab t = 75 s steht er)."""
@@ -188,7 +190,6 @@ class Leben:
         hx, hy = self.herde(t) if tag else W.pferch; ko = 1.0 if tag else 0.28
         P = np.stack([hx + self.sO[:, 0] * ko + 2.2 * np.sin(t * 0.11 + self.sP), hy + self.sO[:, 1] * ko + 2.2 * np.cos(t * 0.09 + self.sP * 1.7)], 1)
         for a in range(4): ex(self.schafe[a], P[self.sA == a], self.sG[self.sA == a])
-        sx, sy = hx - 34.0 * ko, hy - 12.0 * ko; R.draw(self.m_schaefer, I.place(sx, sy, 0.0, 0.3))
         wa = 2.4 + 0.9 * math.sin(t * 0.21); wb = 2.4 + 0.9 * math.sin((t + 0.1) * 0.21); dx, dy = hx + 44 * math.cos(wa) * ko, hy + 26 * math.sin(wa) * ko; R.draw(self.m_hund, I.place(dx, dy, 0.03 * abs(math.sin(t * 9)), math.atan2(26 * math.sin(wb) - 26 * math.sin(wa), 44 * math.cos(wb) - 44 * math.cos(wa)) if abs(math.cos(t * 0.21)) > 0.05 else 0.0))
         # Voegel
         if tag:
