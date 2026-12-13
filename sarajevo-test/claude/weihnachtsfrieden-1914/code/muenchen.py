@@ -13,7 +13,7 @@ SX = (-315.0, -205.0, -95.0, 95.0, 205.0, 315.0); SY = (-291.0, -181.0, -71.0, 9
 BREIT = 7.0; HAUPT = 9.5
 def sm(a, b, x): x = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 
-def mietshaus(r, L, d, hh, putz, rot, laden=False):
+def mietshaus(r, L, d, hh, putz, rot, laden=False, licht=0.0):
     """Blockrandhaus, lokal: Strassenfront bei -x (Laenge L laengs y), First laengs y, Traufe zur Strasse; 4–5 Geschosse, Fensterachsen, Haustuer, Kamine."""
     h = Geo(); a, b = d / 2, L / 2; putz = np.asarray(putz, float); f = hh + 0.42 * d; h.box((-a, -b, 0.0), (a, b, hh), putz); h.box((-a - 0.05, -b - 0.02, 0.0), (a + 0.05, b + 0.02, 0.9), putz * 0.74); h.box((-a - 0.06, -b, hh - 0.5), (a + 0.06, b, hh - 0.25), putz * 1.08)
     for e, yy in ((-1, -b), (1, b)): h.tris([[(-a, yy, hh), (a, yy, hh), (0, yy, f)][::-e]], putz * 0.95)
@@ -25,7 +25,7 @@ def mietshaus(r, L, d, hh, putz, rot, laden=False):
                 if fl == 0 and sd < 0:
                     if i == tk: B.tuer(h, -a, y, -1, 0, w=1.3, hh=2.5, stufe=False); continue
                     if laden: h.quads([[(-a - 0.05, y + 0.95, 0.6), (-a - 0.05, y - 0.95, 0.6), (-a - 0.05, y - 0.95, 2.6), (-a - 0.05, y + 0.95, 2.6)]], B.GLAS); h.box((-a - 0.10, y - 1.1, 2.6), (-a - 0.03, y + 1.1, 2.9), (0.22, 0.18, 0.14)); continue
-                B.fenster(h, sd * a, y, 1.5 + fl * 3.3, sd, 0, w=1.0, hh=1.75)
+                B.fenster(h, sd * a, y, 1.5 + fl * 3.3, sd, 0, w=1.0, hh=1.75, licht=licht > 0 and r.random() < licht)
     for k in range(2 + int(L > 16)): B.kamin(h, r.uniform(-a * 0.5, a * 0.5), -b + L * (k + 0.5) / (2 + int(L > 16)), hh + 0.3 * (f - hh), f + 1.0)
     return h
 
