@@ -33,7 +33,7 @@ def name(o, xy, s, col=HELL, alpha=1.0, size=22):
 class Szene:
     name = "a_brief"; A0 = 0.0; DUR = 76.2; out = "a_brief.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); self.S = S = SW.Schwandorf(R); self.L = SL.Stadtleben(S); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.S = S = SW.Schwandorf(R); self.L = SL.Stadtleben(S); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
         bl = F.blatt_o; self.c_weit = ((F.x0, F.y0, F.z0), 320.0, 4.0, 33.0, 38.0); self.c_halb = (*W(1.76, 1.05, -0.84), 1.85, -75.0, 8.0, 38.0)   # c_weit nicht weiter hinaus: in grosser Hoehe flimmern Draht und Bodenkoernung
         # 0–9: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn; dann hinaus durch die Schnittflaeche und hoch
         self.k_a = [(0.0, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0)), (2.8, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (5.3, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
@@ -47,7 +47,7 @@ class Szene:
         self.brit = G.p_brit; self.deut = G.p_deutsch
         P = S.markt; self.k_o = [(36.6, (SW.KERN[0], SW.KERN[1], 365.0, 5200.0, 30.0, 68.0, 38.0)), (39.8, (*P(0.5), 900.0, 26.0, 42.0, 38.0)), (44.2, (*P(0.47), 165.0, 32.0, 38.0, 36.0)), (52.4, (*P(0.45), 135.0, 40.0, 36.0, 36.0))]   # EINE Bewegung: aus der Karte hinab ueber die Stadt bis ueber den Markt (Vogelperspektive)
         tf = self.L.tafeln[1]; self.c_plakat = KG.lupencam((tf[0] + tf[3] * 0.4, tf[1] + tf[4] * 0.4, tf[2]), math.degrees(math.atan2(-tf[3], -tf[4])) + 14.0, 11.0, 9.5, 1.75, 24.0)
-        b = self.L.wenzl_blick; self.c_wenzl = KG.lupencam(self.L.wenzl, math.degrees(math.atan2(-math.cos(b), -math.sin(b))) - 50.0, 13.0, 4.6, 0.95, 24.0)
+        b = self.L.wenzl_blick; self.c_wenzl = KG.lupencam(self.L.wenzl, math.degrees(math.atan2(-math.cos(b), -math.sin(b))) - 72.0, 7.0, 4.2, 0.95, 24.0)
 
     def l_plakat(self, t): return ramp(t, 44.3, 44.9) * (1 - ramp(t, 48.1, 48.7))
     def l_wenzl(self, t): return ramp(t, 48.8, 49.4) * (1 - ramp(t, 51.3, 51.9))
@@ -91,7 +91,7 @@ class Szene:
             S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0
             if self._sonne != "o": R.sonne([S.m_stadt, S.m_fein, Lb.m_klein], center=(SW.KERN[0], SW.KERN[1], 365.0), radius=520.0, soft=0.5); self._sonne = "o"
             for (ein, lc) in ((self.l_plakat(t), self.c_plakat), (self.l_wenzl(t), self.c_wenzl)):                       # Lupe zuerst (eigene Kamera), dann das Hauptbild
-                if ein > 0.004: S.bild(lc, tw, fog=0.0002); Lb.bild(tw, zu); a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
+                if ein > 0.004: S.bild(lc, tw, fog=0.0002); Lb.bild(tw, zu); a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); a_ = np.clip(a_.astype(np.float32) * (1.45 if lc is self.c_wenzl else 1.0), 0, 255).astype(np.uint8); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
             cam = KG.fahrt(self.k_o, t); S.bild(cam, tw); Lb.bild(tw, zu)
         o = Overlay(cam); px = None
 

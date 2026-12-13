@@ -293,7 +293,10 @@ class Front:
             if vbo is not None: vbo.release()
         sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
         tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.062, -0.052, 0.055 + 0.012 * hb)
-        f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), wenzl=True, legs_fwd=0.36)
+        kw = dict(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), wenzl=True, legs_fwd=0.36)
+        if getattr(self, "neu", False):
+            import lechfeld; f = lechfeld.landser(None, rucksack=False, nah=True, art=2, **kw)      # neue Figur (Gesicht wie in Muenchen/Lechfeld)
+        else: f = soldat(**kw)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
 
