@@ -146,6 +146,17 @@ Zeiten in Filmzeit, gerundet. **H** = Haupteinstellung, **L** = Lupe, **A** = Au
 
 Belegt ist nach dem Sprechertext der Unterricht, die Predigt und die Stricke. Das Schießen bleibt bewusst klein.
 
+**Nachtrag 13.12. nach der Quellenrecherche** (`recherche-lechfeld-lage.md`, `recherche-regiment-okt1914.md`) – der Sprechertext bleibt, das Bild richtet sich nach den Quellen:
+- **Echter Ort:** Lager im Lagerraster um den Wasserturm (steht noch), Bahn 205 m westlich, Barackenfeld als langer Streifen südlich, Bahnhof und Massivbauten im Norden, Heide bis zum Lech, Alpen im Süden. Orte Graben, Klosterlechfeld (Wallfahrtskirche), Untermeitingen, Schwabstadl nach Karte.
+- **2:32–2:45 Marsch:** Die Zeiten „6.30 bis 5 Uhr, strömender Regen“ gehören laut Hitlers Brief zum Anmarsch aus München (10.–12.10.: Alling – Biwak – Lechfeld). Bild: Reliefkarte mit dem Dreitagesmarsch (Daten als Marken), dann Ankunft: die Kolonne zieht auf der Mittleren Lagerstraße **durch das Franzosenlager** (belegt, 12.10., 13 Uhr), Gefangene in Blau-Rot am Zaun. L klein: „die ersten Franzosen“. Nacht: Laternenkette auf dem Heideweg, A „42 KM“ steht NICHT im Bild (Sprecher sagt 40) – nur die Schleife.
+- **Quartier:** Dorf Graben, Privatquartiere (belegt). L klein beim Überflug: Soldaten vor einem Hof.
+- **2:45 Gewehre:** Gewehr 98 kam drei Tage vor der Abfahrt, vorher ältere Gewehre (belegt). Ort der Ausgabe angenommen (Lagerstraße am Turm).
+- **2:50 Feindbild/Schießen:** Schießen nur als kleine Lupe (kaum belegt). Unterricht als Block vor der Tafel bleibt Sinnbild.
+- **2:57 Feldgottesdienst:** Wiese nördlich des Wasserturms (Ort angenommen, Wiese belegt). Es predigte der **evangelische** Divisionspfarrer Oscar Daumiller: schwarzer Talar, weißes Beffchen, schlichter Altartisch mit Kreuz. Fahnenweihe am So 18.10. (belegt) – Fahnen am Altar.
+- **3:01 Stricke:** belegt für EINE Kompanie (Tagebuch Bassenheim). Im Bild leuchtet deshalb nur eine Kompanie (jeder dritte Mann), nicht das ganze Viereck.
+- **3:07 „aus den Fenstern“:** in keiner Quelle für das Lechfeld belegt – bleibt als gezeichnetes Gerücht erkennbar (nicht als Unterrichtsszene).
+- **Lupen:** je Einstellung eine große für den Hauptmoment, dazu kleine ergänzende (Gefangene am Zaun, Hof in Graben, Feldküche, Schütze, Schlinge), nie zwei zugleich groß.
+
 ### F. Die Fahrt (3:22–4:52) – Stationen an der Reliefkarte
 | Zeit | Sprecher | Bild |
 |---|---|---|

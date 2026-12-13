@@ -31,9 +31,9 @@ def band(g, pts, b, col, z, r=None, teil=60.0):
     for i in range(len(P) - 1):
         Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
     g.quads(Q, np.array(C))
-def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14)):
+def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None):
     """Einfache Menschenform fuer Exemplar-Mengen (Blick +x). phase = Gehzyklus 0..1 (None = steht)."""
-    g = Geo(); col = np.asarray(col, float); hose = col * 0.84; a = 0.0 if phase is None else 0.50 * math.sin(2 * math.pi * phase)
+    g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * math.sin(2 * math.pi * phase)
     if liegt:
         g.box((-1.0, -0.19, 0.0), (-0.1, 0.19, 0.22), hose); g.box((-0.1, -0.21, 0.0), (0.5, 0.21, 0.26), col); g.sphere((0.62, 0, 0.2), 0.11, HAUT, 0.0, 6, 4); I.limb(g, (0.62, 0, 0.27), (0.62, 0, 0.33), 0.125, 0.12, (0.43, 0.45, 0.42), 8)
         I.limb(g, (0.35, 0.08, 0.2), (1.55, 0.02, 0.26), 0.022, 0.016, (0.26, 0.17, 0.10), 5); return g
@@ -114,11 +114,11 @@ class Lechfeld:
         L_ = lambda pts: [lager(p[0], p[1]) for p in pts]
         heide = (0.36, 0.34, 0.20); B(g, -G, -G, G, G, heide, 80.0, 0.0, r, 0.06, col2=(0.42, 0.37, 0.22), col3=(0.27, 0.30, 0.18))
         B(g, -420, -1760, 1260, 1000, heide, 4.0, 0.05, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.29, 0.31, 0.18))
-        B(g, CHAUS + 6, -1525, 226, 905, (0.38, 0.39, 0.25), 3.0, 0.10, r, 0.05, col2=(0.42, 0.40, 0.28))                              # Lagerboden (kurzes Gras, Kies)
+        B(g, CHAUS + 6, -1525, 226, 905, (0.365, 0.36, 0.22), 3.0, 0.10, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.31, 0.34, 0.19))                              # Lagerboden (kurzes Gras, Kies)
         B(g, *WIESE, (0.34, 0.41, 0.21), 2.0, 0.13, r, 0.06, col2=(0.40, 0.42, 0.22))                                                # gemaehte Wiese noerdlich des Turms
         B(g, *EX, (0.45, 0.40, 0.29), 1.5, 0.10, r, 0.11, col2=(0.37, 0.37, 0.24), col3=(0.50, 0.45, 0.33))                          # Exerzierplatz, zertreten
         # ---- Aecker und Wiesen westlich der Bahn und suedlich des Lagers (Streifenflur; die Heide oestlich blieb unbebaut)
-        fc = np.array(((0.50, 0.45, 0.26), (0.33, 0.27, 0.19), (0.30, 0.39, 0.20), (0.39, 0.41, 0.22), (0.44, 0.38, 0.23), (0.36, 0.31, 0.21)))
+        fc = np.array(((0.46, 0.42, 0.26), (0.35, 0.30, 0.21), (0.33, 0.39, 0.21), (0.39, 0.40, 0.23), (0.42, 0.38, 0.24), (0.37, 0.33, 0.22)))
         def flur(x0, x1, y0, y1):
             y = y0
             while y < y1:
@@ -184,8 +184,8 @@ class Lechfeld:
             yy = 200.0
             while yy < 870:
                 d_ = r.uniform(26, 44)
-                if r.random() < 0.82 and min(abs(yy + d_ / 2 - q) for q in (420.0, 660.0, 579.0 if cx < -50 else 9e9)) > d_ / 2 + 8: self.massiv.append((cx + r.uniform(-4, 4), yy + d_ / 2, d_, int(r.integers(2, 4))))
-                yy += d_ + r.uniform(16, 30)
+                if r.random() < 0.93 and min(abs(yy + d_ / 2 - q) for q in (420.0, 660.0, 579.0 if cx < -50 else 9e9)) > d_ / 2 + 8: self.massiv.append((cx + r.uniform(-4, 4), yy + d_ / 2, d_, int(r.integers(2, 4))))
+                yy += d_ + r.uniform(11, 19)
         for (bx, by, bd, st) in self.massiv:
             heimat.bau(g, bx, by, 14.0, bd, 4.2 * st + 1.0, 0.0, tuple(putz * r.uniform(0.92, 1.05)), dach if r.random() < 0.7 else (0.30, 0.30, 0.33), stock=st, achsen=max(4, int(bd / 4.5)), r=r)
             g.box((bx - 17, by - bd / 2 - 7, 0.0), (bx + 17, by - bd / 2 - 6, 1.2), (0.22, 0.30, 0.18)); g.box((bx + 16, by - bd / 2 - 7, 0.0), (bx + 17, by + bd / 2 + 6, 1.2), (0.22, 0.30, 0.18))                         # Hecken, Gartenbaeume
@@ -225,13 +225,33 @@ class Lechfeld:
             if EX[0] - 4 < x < EX[2] + 4 and EX[1] - 4 < y < EX[3] + 4 or abs(y - MARSCH_Y) < 6 or FEUER[0] - 20 < x < ZIEL_X + 36 and abs(y - FEUER[1] - 28) < 46 or abs(x - UNT[0]) < 22 and abs(y - UNT[1]) < 20 or x < BF[2] + 16 and y < BF[3]: continue
             g.sphere((x, y, 0.1), r.uniform(0.4, 1.1), np.array(((0.44, 0.38, 0.20), (0.30, 0.32, 0.18), (0.48, 0.34, 0.26))[int(r.integers(3))]) * r.uniform(0.8, 1.15), 0.0, 5, 3)
         # ---- Orte (Lage aus OSM): Graben, Klosterlechfeld mit Wallfahrtskirche, Untermeitingen, Schwabstadl, Siedlung am Bahnhof
-        for (dx, dy, n, sx_, sy_) in ((-1980.0, 627.0, 60, 170.0, 110.0), (-520.0, -2440.0, 46, 110.0, 90.0), (-2035.0, -2575.0, 50, 150.0, 110.0), (1992.0, -2412.0, 8, 50.0, 40.0), (-262.0, 590.0, 14, 18.0, 90.0)):
+        for (dx, dy, n, sx_, sy_) in ((-520.0, -2440.0, 46, 110.0, 90.0), (-2035.0, -2575.0, 50, 150.0, 110.0), (1992.0, -2412.0, 8, 50.0, 40.0), (-262.0, 590.0, 14, 18.0, 90.0)):
             for i in range(n):
                 x, y = dx + r.normal(0, sx_), dy + r.normal(0, sy_)
                 if x > BAHN - 22 and x < CHAUS + 14 or abs(x + 337) < 70 and abs(y + 2395) < 75: continue
                 ort.haus(g, x, y, 0.0, r.uniform(8, 11), r.uniform(12, 18), r.uniform(4.5, 6.5), r.uniform(0, 180), tuple(np.array((0.86, 0.82, 0.72)) * r.uniform(0.85, 1.05)), tuple(np.array((0.50, 0.27, 0.20)) * r.uniform(0.8, 1.1)), fenster=False)
             for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
         wallfahrtskirche(g, -337.0, -2376.0)
+        # ---- Graben (Quartier des Regiments, BELEGT: Privatquartiere bei den Bauern): Strassendorf, Hoefe giebelstaendig, Stadel dahinter (Aussehen ANGENOMMEN)
+        self.graben = (-1980.0, 627.0); band(g, [(-1985, 250), (-1975, 627), (-1990, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []
+        for (ax_, ay_, bx_, by_) in ((-1985.0, 262.0, -1975.0, 600.0), (-1975.0, 654.0, -1990.0, 1000.0), (-1660.0, 613.0, -1955.0, 626.0), (-2005.0, 632.0, -2240.0, 690.0)):
+            n_ = int(math.hypot(bx_ - ax_, by_ - ay_) / 31.0); ang = math.degrees(math.atan2(by_ - ay_, bx_ - ax_))
+            for i in range(n_):
+                for sd in (-1, 1):
+                    if r.random() < 0.12: continue
+                    u = (i + 0.5) / n_; px, py = ax_ + (bx_ - ax_) * u, ay_ + (by_ - ay_) * u; nx, ny = -math.sin(math.radians(ang)) * sd, math.cos(math.radians(ang)) * sd; d_ = r.uniform(17, 22); hx, hy = px + nx * (6.5 + d_ / 2), py + ny * (6.5 + d_ / 2)
+                    ort.haus(g, hx, hy, 0.0, r.uniform(9, 11), d_, r.uniform(5.0, 6.2), ang + 90, tuple(np.array((0.88, 0.85, 0.76)) * r.uniform(0.9, 1.04)), tuple(np.array((0.52, 0.28, 0.20)) * r.uniform(0.8, 1.1)), fenster=False); self.hoefe.append((px + nx * 5.0, py + ny * 5.0, hx, hy))
+                    sx2, sy2 = px + nx * (30 + d_) + r.uniform(-4, 4), py + ny * (30 + d_) + r.uniform(-4, 4); ort.haus(g, sx2, sy2, 0.0, r.uniform(10, 13), r.uniform(16, 24), r.uniform(5.5, 7.0), ang + (0 if r.random() < 0.6 else 90), tuple(np.array((0.42, 0.31, 0.21)) * r.uniform(0.85, 1.1)), tuple(np.array((0.40, 0.25, 0.19)) * r.uniform(0.8, 1.1)), fenster=False)
+                    for k in range(int(r.integers(1, 5))): baum(g, px + nx * r.uniform(24, 70) + r.uniform(-12, 12), py + ny * r.uniform(24, 70) + r.uniform(-12, 12), r, "klein", 1.1)
+                    B(g, hx - 13, hy - 13, hx + 13, hy + 13, (0.40, 0.37, 0.27), 9.0, 0.05, r, 0.05)
+        # ---- Gefangenenlager (BELEGT: am 12.10. marschierte das Regiment „durch das Franzosenlager am Lechfeld“; Lage im Barackenfeld, Zaun ANGENOMMEN)
+        self.zaun = []; yz0, yz1 = BF[1] - 5.0, BF[3] - 8.0 - 12 * 17.0 - 7.0
+        for (x0, x1) in ((BF[0] - 3.0, MSTR - 9.0), (MSTR + 9.0, BF[2] + 3.0)):
+            self.zaun.append((x0, yz0, x1, yz1))
+            for (u0, v0, u1, v1) in ((x0, yz0, x1, yz0), (x1, yz0, x1, yz1), (x1, yz1, x0, yz1), (x0, yz1, x0, yz0)):
+                n_ = int(math.hypot(u1 - u0, v1 - v0) / 4.0)
+                for i in range(n_): px, py = u0 + (u1 - u0) * i / n_, v0 + (v1 - v0) * i / n_; g.box((px - 0.08, py - 0.08, 0.0), (px + 0.08, py + 0.08, 2.5), (0.36, 0.28, 0.19))
+                for zz in (1.0, 1.7, 2.4): g.box((min(u0, u1) - 0.035, min(v0, v1) - 0.035, zz), (max(u0, u1) + 0.035, max(v0, v1) + 0.035, zz + 0.06), (0.26, 0.24, 0.22))
         for (kx, ky) in ((-2283.0, 727.0), (-2216.0, -2512.0)): ort.haus(g, kx + 14, ky, 0.0, 11.0, 26.0, 9.0, 90.0, (0.90, 0.87, 0.78), (0.50, 0.27, 0.20), fenster=False); g.box((kx - 3.5, ky - 3.5, 0.0), (kx + 3.5, ky + 3.5, 24.0), (0.90, 0.87, 0.78)); g.revolve([(4.6, 24.0), (0.0, 36.0)], 4, (0.42, 0.24, 0.20), center=(kx, ky, 0))
         for k in range(2): g.box((1960.0 + k * 70, -2330.0, 0.0), (1990.0 + k * 70, -2318.0, 4.0), (0.62, 0.58, 0.50)); g.box((1954.0 + k * 70, -2336.0, 0.0), (1996.0 + k * 70, -2334.0, 3.0), (0.36, 0.33, 0.21))                      # Pulvermagazine mit Wall
         # ---- Exerzierplatz: Fahnenmast, Latrinen-/Geraeteschuppen am Rand, Gewehrstaender
@@ -292,7 +312,7 @@ class Lechfeld:
         self.m_welt = R.mesh(g)
         # ---- Kulissen am Horizont (ohne Licht): Auwald am Lech, Alpenkette im Sueden
         k = Geo(); heimat.kamm(k, (0, 0), 3800.0, 0, 360, lambda az: 16.0 + 30.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)) + 46.0 * max(0.0, 1 - ((az - 95.0) / 75.0) ** 2), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
-        SA = 180.0 - ACHSE; alp = lambda az: max(0.0, 1 - ((az - SA) / 80.0) ** 2) * (90.0 + 150.0 * float(front._rausch(np.array(az * 40.0), np.array(0.0), 130.0, 42)) + 60.0 * float(front._rausch(np.array(az * 40.0), np.array(7.0), 31.0, 43)) + 30.0 * float(front._rausch(np.array(az * 40.0), np.array(3.0), 9.0, 44)))
+        SA = 180.0 - ACHSE; alp = lambda az: max(0.0, 1 - ((az - SA) / 80.0) ** 2) * (90.0 + 150.0 * float(front._rausch(np.array(az * 40.0), np.array(0.0), 130.0, 42)) + 34.0 * float(front._rausch(np.array(az * 40.0), np.array(7.0), 31.0, 43)) + 9.0 * float(front._rausch(np.array(az * 40.0), np.array(3.0), 9.0, 44)))
         ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
@@ -335,7 +355,16 @@ class Lechfeld:
         self.zuege = ZUEGE
         E = [(STR + r.uniform(-1.8, 1.8), r.uniform(-700, 880)) for _ in range(40)] + [(MSTR + r.uniform(-3.4, 3.4), r.uniform(BF[1], BF[3])) for _ in range(70)] + [(float(r.choice([40.0, 120.0])) + r.uniform(-2, 2), r.uniform(180, 890)) for _ in range(30)] + [(BAHN + 12.5 + r.uniform(0, 4), r.uniform(548, 610)) for _ in range(14)] + [(r.uniform(CHAUS, 150), float(r.choice([175.0, 420.0, 660.0, 579.0])) + r.uniform(-2, 2)) for _ in range(24)]
         self.einzel = (R.mesh(mann(None, gepaeck=False, gewehr=False), instances=np.zeros((len(E), 7), np.float32)), np.array(E))
-        sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + Q + W + Wt + E
+        # Franzoesische Gefangene (dunkelblauer Mantel, krapprote Hose, rotes Kaeppi) hinter dem Zaun an der Mittleren Lagerstrasse; Landsturm-Posten davor
+        Fz = {1: [], -1: []}
+        for i in range(760):
+            sd = 1 if i % 2 else -1; yy = self.zaun[0][3] - abs(r.normal(0, 260)) if i < 560 else r.uniform(self.zaun[0][1] + 5, self.zaun[0][3] - 5)
+            if yy < self.zaun[0][1] + 4 or min(abs(yy - by) for _, by in self.baracken) < 5.2: continue
+            Fz[sd].append((MSTR + sd * (9.8 + abs(r.normal(0, 5.0)) if i < 560 else r.uniform(12, 95)), yy))
+        self.franz = [(R.mesh(rot(mann(None, col=(0.17, 0.20, 0.34), hose=(0.62, 0.17, 0.14), hut=(0.66, 0.15, 0.13), gepaeck=False, gewehr=False), 0.0 if sd < 0 else math.pi), instances=np.zeros((len(Fz[sd]), 7), np.float32)), np.array(Fz[sd])) for sd in (1, -1)]
+        Po = [(MSTR + sd * 7.6, yy) for yy in np.arange(self.zaun[0][3] - 20, self.zaun[0][1], -60.0) for sd in (-1, 1)]; self.posten = (R.mesh(mann(None, gepaeck=False), instances=np.zeros((len(Po), 7), np.float32)), np.array(Po))
+        Gr = [(h[0] + r.uniform(-1.5, 1.5), h[1] + r.uniform(-1.5, 1.5)) for h in self.hoefe for _ in range(int(r.integers(0, 4)))]; E = E + Gr
+        sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + Q + W + Wt + E + Po + Fz[1] + Fz[-1]
         self.m_sk = R.mesh(heimat.schattenkoerper(sk[len(S['n']) + len(S['o']) + len(S['w']):], 1.7)); self.m_skm = R.mesh(heimat.schattenkoerper(sk, 1.7))
 
     def licht(self, nacht=0.0):
@@ -379,6 +408,8 @@ class Lechfeld:
             exemplare(m, P, T)
         if not messe: R.draw(self.m_unt)
         m, P = self.schlange; exemplare(m, P); m, P = self.fertig; exemplare(m, P, None if gl[0] != "ausgabe" else np.ones((len(P), 3)) * (1 - gl[1]) + AMB * gl[1])
+        m, P = self.posten; exemplare(m, P)
+        for m, P in self.franz: exemplare(m, P)
         m, P = self.lieger; exemplare(m, P, z=0.24); m, P = self.warter; exemplare(m, P); m, P = self.einzel; exemplare(m, P)
         if nacht > 0.01:
             for nm, x, y in self.spitzen:
