@@ -35,8 +35,8 @@ class Momente:
         """Zwei Punkte auf dem Gewehr (P1 = 20 cm kolbenwaerts, P2 = 20 cm muendungswaerts der Mitte) und der Bezug fuer 'oben' – die Bahn des Gewehrs.
         Die Haende werden an diese Bahn gefuehrt; gezeichnet wird das Gewehr danach aus den TATSAECHLICHEN Haenden (nichts schwebt)."""
         heb = sm(1.0, 2.2, u); geben = sm(2.2, 3.4, u); zieh = sm(4.5, 5.6, u); schau = sm(5.4, 6.2, u) * (1 - sm(7.0, 7.6, u)); fuss = sm(7.2, 8.7, u)
-        p1 = mix(mix((-0.24, -0.20, 0.93), (-0.30, -0.15, 1.04), heb), (0.03, -0.16, 1.07), geben); p2 = mix(mix((-0.24, 0.20, 0.93), (-0.30, 0.13, 1.32), heb), (0.03, 0.15, 1.31), geben)
-        w = 0.012 * math.sin(u * 4.0) * schau; p1 = mix(p1, (0.36, -0.19, 1.14 + w), zieh); p2 = mix(p2, (0.33, 0.18, 1.27 - w), zieh)
+        p1 = mix(mix((-0.24, -0.20, 0.93), (-0.30, -0.18, 1.15), heb), (0.03, -0.18, 1.17), geben); p2 = mix(mix((-0.24, 0.20, 0.93), (-0.30, 0.19, 1.30), heb), (0.03, 0.19, 1.32), geben)   # flach genug, dass der Kolben ueber der Tischplatte bleibt (Pruefung: werkzeug-Messung in CLAUDE.md)
+        w = 0.012 * math.sin(u * 4.0) * schau; p1 = mix(p1, (0.50, -0.19, 1.15 + w), zieh); p2 = mix(p2, (0.47, 0.18, 1.27 - w), zieh)
         p1 = mix(p1, (0.66, 0.27, 0.42), fuss); p2 = mix(p2, (0.66, 0.27, 0.82), fuss); return np.array(p1), np.array(p2), fuss
     @staticmethod
     def _lage(p1, p2, fuss=0.0):

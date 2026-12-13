@@ -85,3 +85,4 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - **Mengenfigur** `lechfeld.mann()` rund modelliert (keine Blöcke). **Grasbüschel** (spitze Dreiecke) sind aus (`buschel(gras=False)`); Nahbereiche bekommen `feinboden()` (0,5-m-Raster, läuft am Rand weich in den groben Boden aus; kahle Stellen, Laub).
 - Lupen von der Sonnenseite und in Seitenansicht stellen (Quartier: `165 − Grad(hof_wk)`, Ausgabe: Azimut 340).
 - Prüfbilder: `t_gang.py` (Figuren, Herde), `t_momente.py OUT AZ HZ` (Bildfolge der Handlungen).
+- Rückmeldung zum dritten Test: gefällt („gut, noch nicht sehr gut“). Fehler: Gewehr ging bei der Übergabe durch den Tisch (Kolben bis 16 cm unter der Platte). Behoben (flachere Haltung). **Regel:** bei jeder Handlung an Möbeln die Durchdringung MESSEN (Netzpunkte des Gegenstands gegen Tischplatte/Boden über den ganzen Ablauf), nicht nur die Hände.
