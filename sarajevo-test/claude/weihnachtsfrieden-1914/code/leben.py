@@ -231,7 +231,7 @@ class Herde:
             if nah is not None:
                 o = ort(i, t)
                 if (o[0] - nah[0]) ** 2 + (o[1] - nah[1]) ** 2 > nah[2] ** 2: continue
-            x, y, w, m = self.stand(i, t, ort); g = self.gr[i]; R.draw(m, I.place(x, y, z, w) @ I.sc(g, g, g))
+            x, y, w, m = self.stand(i, t, ort); g = self.gr[i]; R.draw(m, I.place(x, y, z(x, y) if callable(z) else z, w) @ I.sc(g, g, g))
 
 class Leben:
     def __init__(self, W):

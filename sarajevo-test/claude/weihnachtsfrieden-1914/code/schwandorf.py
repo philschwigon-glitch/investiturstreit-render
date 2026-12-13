@@ -132,7 +132,7 @@ class Schwandorf:
         aw = np.clip((a - 0.30) / 0.06, 0, 1)[..., None] * (1 - np.clip((a - 0.63) / 0.06, 0, 1)[..., None]); feld = feld * 0.0 + (np.array([0.56, 0.47, 0.24]) * (1 - np.clip((a - 0.30) / 0.06, 0, 1)[..., None]) + np.array([0.29, 0.39, 0.17]) * aw + np.array([0.38, 0.43, 0.20]) * np.clip((a - 0.63) / 0.06, 0, 1)[..., None])
         wald = np.clip((Z - 386.0) / 18.0, 0, 1) * (Rn(X, Y, 300.0, 8) > 0.25); C = feld * (0.85 + 0.25 * b)[..., None] * (0.92 + 0.16 * c)[..., None]; C = C * (1 - wald[..., None]) + np.array([0.11, 0.21, 0.10]) * (0.8 + 0.4 * b)[..., None] * wald[..., None]
         au = np.clip(aue, 0, 1)[..., None]; C = C * (1 - 0.6 * au) + np.array([0.25, 0.38, 0.16]) * 0.6 * au; wn = np.clip(nb * 2.2, 0, 1)[..., None]; C = C * (1 - wn) + np.array([0.21, 0.31, 0.38]) * wn; self.waldp = (X[wald > 0.5], Y[wald > 0.5])
-        Z = Z - 0.5; P = np.stack([X, Y, Z], -1); gg = Geo(); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+        self.c_grob = C; self.n_grob = n; Z = Z - 0.5; P = np.stack([X, Y, Z], -1); gg = Geo(); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
         mx, my = Q[:, :, 0].mean(1), Q[:, :, 1].mean(1); ok = ~((mx > X0 + 40) & (mx < X1 - 40) & (my > Y0 + 40) & (my < Y1 - 40)); Q, CQ = Q[ok], CQ[ok]
         gg.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
         r = self.r; F = 60000.0; zr = 356.0; cr = (0.33, 0.40, 0.20)
@@ -150,7 +150,10 @@ class Schwandorf:
         pf = np.clip(mk * 1.4, 0, 1)[..., None]; C = C * (1 - pf) + np.array((0.60, 0.57, 0.52))[None, None] * (0.90 + 0.20 * n3)[..., None] * pf
         w_ = np.clip(wa * 1.5, 0, 1); bruecke = np.clip(we * 2.0, 0, 1); w_ = w_ * (1 - bruecke); ufer = np.clip(wa * 4.0, 0, 1)[..., None] * (1 - w_[..., None]); C = C * (1 - 0.5 * ufer) + np.array((0.33, 0.36, 0.22))[None, None] * 0.5 * ufer
         C = C * (1 - w_[..., None]) + np.array((0.20, 0.30, 0.36))[None, None] * (0.94 + 0.12 * n2)[..., None] * w_[..., None]; ZZ = ZZ - 1.3 * w_
-        ra = np.minimum.reduce([XX - X0, X1 - XX, YY - Y0, Y1 - YY]); ZZ = ZZ - 0.5 * (1 - np.clip(ra / 30.0, 0, 1))                             # am Rand auf den groben Boden absinken (keine Stufe)
+        ra = np.minimum.reduce([XX - X0, X1 - XX, YY - Y0, Y1 - YY]); ZZ = ZZ - 0.5 * (1 - np.clip(ra / 30.0, 0, 1))
+        u = (XX + self.r) / (self.d * 2); v = (YY + self.r) / (self.d * 2); i = np.clip(np.floor(u).astype(int), 0, self.n_grob - 2); j = np.clip(np.floor(v).astype(int), 0, self.n_grob - 2); fu = (u - i)[..., None]; fv = (v - j)[..., None]; G_ = self.c_grob
+        Cg = G_[j, i] * (1 - fu) * (1 - fv) + G_[j, i + 1] * fu * (1 - fv) + G_[j + 1, i] * (1 - fu) * fv + G_[j + 1, i + 1] * fu * fv; k_ = np.clip((ra - 20.0) / 140.0, 0, 1)[..., None]; k_ = k_ * k_ * (3 - 2 * k_)
+        k_ = np.maximum(k_, np.clip(np.maximum(we, wa) * 1.5, 0, 1)[..., None] * np.clip(ra / 30.0, 0, 1)[..., None]); C = C * k_ + Cg * (1 - k_)                                   # zum Rand hin in die Farben des groben Gelaendes uebergehen (kein sichtbares Rechteck); Strassen und Fluss laufen bis fast an den Rand                             # am Rand auf den groben Boden absinken (keine Stufe)
         P = np.stack([XX, YY, ZZ], -1); gf = Geo(); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
         gf.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]])); self.m_fein = R.mesh(gf)
 
@@ -165,7 +168,7 @@ class Schwandorf:
             if name in ("St. Jakob", "Blasturm") or w < 3.5 or d < 4.5: continue
             band = self.band(x, y)
             kern = dk < 300.0 and y < 640
-            if not (kern and fl < 1500 or band and fl < 1100 or fl < 420 and r.random() < 0.16): continue                       # Auswahl 1914: ANGENOMMEN
+            if not (kern and fl < 1500 or band and fl < 1100 or fl < 420 and r.random() < 0.07 and min(x - X0, X1 - x, y - Y0, Y1 - y) > 60): continue                       # Auswahl 1914: ANGENOMMEN
             if float(self.ras(self.r_wasser, x, y)) > 0.4: continue
             i = int(np.argmin(np.hypot(wp[:, 0] - x, wp[:, 1] - y))); vx, vy = wp[i, 0] - x, wp[i, 1] - y; fy = (-math.sin(ang), math.cos(ang))               # lokale +y-Richtung in der Welt; Giebel (-y) zur naechsten Strasse
             if vx * fy[0] + vy * fy[1] > 0: ang += math.pi
@@ -216,13 +219,13 @@ class Schwandorf:
             for _ in range(2): x = wx[i] + r.uniform(-10, 10); y = wy[i] + r.uniform(-10, 10); L[int(r.integers(3))].append((x, y, float(self.h(x, y)) - 0.5, r.uniform(1.6, 2.6), 0.62, 0.8, 0.62))
         self.m_baum = [R.mesh(a, instances=np.asarray(l, np.float32)) for a, l in zip(arten, L) if len(l)]
 
-    def licht(self, sel=17.0):
+    def licht(self, sel=17.0, saz=291.0):
         """Samstagabend, 1. August (gegen 19 Uhr Ortszeit): tiefe Sonne im Westnordwesten, warmes Licht, lange Schatten."""
-        import gemein; gemein.licht(self.R, sonne=(291.0, sel)); e = self.R.env; e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], (2.2, 1.75, 1.3))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], (2.6, 2.1, 1.7))); e["sunCol"] = tuple(c * 1.15 for c in e["sunCol"]); self.R.lights = []
+        import gemein; gemein.licht(self.R, sonne=(saz, sel)); e = self.R.env; e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], (2.2, 1.75, 1.3))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], (2.6, 2.1, 1.7))); e["sunCol"] = tuple(c * 1.15 for c in e["sunCol"]); self.R.lights = []
     def schatten(self, center=None, radius=520.0):
         c = center or (KERN[0], KERN[1], 365.0); self.R.sonne([self.m_stadt, self.m_fein], center=c, radius=radius, soft=0.6 * radius / 520.0)
     def bild(self, cam, t=0.0, fog=None):
-        R = self.R; R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.00035)
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.5 / max(cam.dist * 4.0, 1400.0))
         R.draw(self.m_grob); R.draw(self.m_fein); R.draw(self.m_stadt)
         if self.m_glut is not None: R.draw(self.m_glut, alpha=0.55, lit=0.0)
         for m in self.m_baum: R.draw(m)
