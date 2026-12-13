@@ -4,7 +4,7 @@ Anschluss: a_brief (bis 76,2) davor, e_lechfeld (ab 152,0) danach. ta = t + A0. 
 import math, datetime
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, heimat, innen as I, schwandorf as SW, stadtleben as SL, abschied as AB
+import drei, gemein as KG, heimat, innen as I, schwandorf as SW, stadtleben as SL, abschied as AB, muenchen as MU
 from drei import Cam, Overlay, ramp, pulse, ease, AMBER, TEXT
 
 ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
@@ -21,19 +21,17 @@ def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
 class Szene:
     name = "c_aufbruch"; A0 = 76.2; DUR = 75.8; out = "c_aufbruch.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.H = H = heimat.Heimat(R); self.K = K(); self._k = {}; self._sonne = None; r = np.random.default_rng(7)
-        W = H.b_wenzl; kr = H.kreide
+        self.R = R = drei.Renderer(); self.M = M = MU.Muenchen(R); self.K = K(); self._k = {}; self._sonne = None; r = np.random.default_rng(7)
         self.S = S = SW.Schwandorf(R); self.L = L = SL.Stadtleben(S); self.A = A = AB.Abschied(S, L); tx, ty, tz = A.tisch; bo = A.bahnhof_ort
         self.k_m = [(86.2, (tx + 20.0, ty + 40.0, tz, 420.0, 30.0, 52.0, 38.0)), (90.6, (tx + 5.0, ty + 9.0, tz, 64.0, 24.0, 37.0, 36.0)), (94.9, (tx + 4.0, ty + 7.0, tz, 56.0, 19.0, 36.0, 36.0))]      # EINE Bewegung hinab auf den unteren Markt
         self.k_b2 = [(94.5, (bo[0], bo[1] + 30.0, bo[2], 190.0, 30.0, 52.0, 38.0)), (99.5, (bo[0], bo[1] + 8.0, bo[2], 104.0, 22.0, 47.0, 36.0)), (106.5, (bo[0] + 5.0, bo[1] + 6.0, bo[2], 94.0, 17.0, 46.0, 36.0))]
         self.c_tisch = KG.lupencam((tx, ty, tz), 112.0, 8.0, 5.2, 1.0, 24.0); self.gaz = math.degrees(math.atan2(-A.gn[0], -A.gn[1]))
-        hx, hy = heimat.HOF; hw = H.h_wenzl
-        self.k_h = [(121.4, (hx, hy, 0.0, 300.0, 20.0, 56.0, 38.0)), (126.0, (hx, hy - 5.0, 0.0, 165.0, 9.0, 40.0, 38.0)), (133.0, (hx, hy - 10.0, 0.0, 125.0, -7.0, 33.0, 38.0)), (137.6, (hx - 20.0, hy - 25.0, 1.0, 62.0, 5.0, 24.0, 38.0)),
-                    (139.6, (hw[0], hw[1], 1.5, 9.0, 13.0, 14.0, 38.0)), (141.8, (*hw, 2.6, 24.0, 6.0, 38.0)), (147.9, (hw[0], hw[1], hw[2] + 0.06, 1.2, -16.0, 9.0, 38.0))]
-        kg = H.koenig
-        self.k_k = [(147.9, (kg[0], kg[1], kg[2] - 0.12, 2.1, 200.0, 2.0, 38.0)), (150.3, (kg[0], kg[1] + 0.3, kg[2] - 0.15, 3.2, 216.0, 5.0, 38.0)), (152.5, (kg[0], kg[1] + 7.0, kg[2] - 0.3, 22.0, 268.0, 10.0, 38.0))]
+        self.k_h = [(121.4, (0.0, 10.0, 0.0, 560.0, 14.0, 56.0, 38.0)), (126.5, (0.0, 0.0, 0.0, 300.0, 9.0, 47.0, 38.0)), (137.5, (0.0, -8.0, 0.0, 150.0, -3.0, 40.0, 36.0)), (147.5, (-14.0, -22.0, 0.0, 104.0, -10.0, 37.0, 36.0)), (152.2, (-4.0, -36.0, 0.0, 92.0, -15.0, 35.0, 36.0))]   # EINE Bewegung hinab ueber den Hof
+        self.c_wenzl = KG.lupencam(M.wenzl, 16.0, 6.0, 3.9, 1.42, 24.0); self.c_koenig = KG.lupencam(M.koenig, 220.0, 3.0, 5.0, 1.40, 24.0)
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
 
+    def l_wenzl(self, t): return ramp(t, 139.2, 139.7) * (1 - ramp(t, 147.1, 147.5))
+    def l_koenig(self, t): return ramp(t, 148.2, 148.7) * (1 - ramp(t, 151.4, 151.7))
     def l_tisch(self, t): return ramp(t, 91.0, 91.5) * (1 - ramp(t, 94.0, 94.3))
     def l_zug(self, t): return ramp(t, 98.0, 98.5) * (1 - ramp(t, 102.2, 102.6))
     def karte(self, key):
@@ -64,10 +62,10 @@ class Szene:
                 return (a * (1 - u) + b * u + 0.5).astype(np.uint8)
         return self._frame(ta, ta)
     def _frame(self, t, s):
-        R, H = self.R, self.H; S, L, A = self.S, self.L, self.A; lupe = None
+        R, M = self.R, self.M; S, L, A = self.S, self.L, self.A; lupe = None
         def sonne(wer):
             if self._sonne != wer:
-                if wer == "h": H.hof_schatten()
+                if wer == "h": M.schatten()
                 elif wer == "m": R.sonne([S.m_stadt, S.m_fein, L.m_klein, A.m_fest], center=A.tisch, radius=150.0, soft=0.4)
                 else: R.sonne([S.m_stadt, S.m_fein, L.m_klein, A.m_fest], center=A.bahnhof_ort, radius=230.0, soft=0.5)
                 self._sonne = wer
@@ -81,16 +79,18 @@ class Szene:
             S.licht(30.0, 212.0); sonne("b"); tw = t + 200.0; ein = self.l_zug(t)
             if ein > 0.004: lc = KG.lupencam(A.Q(8.5, 2.2, 0.35), self.gaz + 20.0, 25.0, 14.0, 1.3, 24.0); stadt(lc, tw, 0.0002, "b"); a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
             cam = KG.fahrt(self.k_b2, t); stadt(cam, tw, None, "b")
-        elif s < 147.9:
-            H.hof_licht(); sonne("h"); cam = KG.fahrt(self.k_h, t); gr, st = None, 0.0
-            for (a, b, m) in ((129.0, 131.15, H.los < 1 / 3), (131.25, 132.95, (H.los > 0.36) & (H.los < 0.62)), (133.05, 137.3, H.los2 < 0.7), (118.0, 121.0, H.komp == 1)):
+        else:                                                                             # Muenchen: der Schulhof von oben, eine ruhige Bewegung; Lupen: Wenzl (139,2–147,5), der Koenig (148,2–151,7)
+            M.licht(); sonne("h"); gr, st = None, 0.0
+            for (a, b, m) in ((129.0, 131.15, M.los < 1 / 3), (131.25, 132.95, (M.los > 0.36) & (M.los < 0.62)), (133.05, 137.3, M.los2 < 0.7)):
                 s_ = auf(t, a, b, 0.3)
                 if s_ > 0: gr, st = m, s_
-            H.hof_bild(cam, gr, st, farbe=(1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45), t=t)
-            pa = auf(t, 141.9, 143.9, 0.35)                                                # die Pickelhaube, die sie NICHT bekamen: erscheint ueber Wenzls Kopf und vergeht
-            if pa > 0: hw = H.h_wenzl; R.draw(H.m_pickel, I.place(hw[0], hw[1], hw[2] + 0.17 + 0.10 * ramp(t, 143.2, 143.9), -math.pi / 2), alpha=0.6 * pa, emis=0.25, depth_write=False)
-        else:
-            H.hof_licht(); sonne("h"); kg = H.koenig; R.lights = [((kg[0] + 0.6, kg[1] + 2.6, kg[2] + 0.4), 7.0, tuple(c * (1 - ramp(t, 150.0, 151.3)) for c in (0.95, 0.85, 0.70)))]; cam = KG.fahrt(self.k_k, t); H.hof_bild(cam, t=t)
+            fb = (1.5, 1.65, 2.0) if 131.2 < t < 133.0 else (1.9, 1.35, 0.45); lw, lk = self.l_wenzl(t), self.l_koenig(t)
+            if max(lw, lk) > 0.004:
+                M.bild(self.c_wenzl if lw > 0 else self.c_koenig, t, fog=0.0002)
+                pa = auf(t, 141.9, 143.9, 0.35)                                            # die Pickelhaube, die sie NICHT bekamen: erscheint ueber Wenzls Kopf und vergeht
+                if lw > 0 and pa > 0: w_ = M.wenzl; R.draw(M.m_pickel, I.place(w_[0], w_[1], 1.71 + 0.17 + 0.10 * ramp(t, 143.2, 143.9), -math.pi / 2), alpha=0.6 * pa, emis=0.25, depth_write=False)
+                a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
+            cam = KG.fahrt(self.k_h, t); M.bild(cam, t, gr, st, farbe=fb)
         o = Overlay(cam)
         # ---- 76,2–86,8 Karte: der naechste Englaender
         ka = 1 - ramp(t, 86.3, 87.0)
@@ -142,22 +142,19 @@ class Szene:
                     o.plate((x_, y_, x_ + 115, y_ + 62), a * d_, fill=tuple(int(c0 + (c1 - c0) * w2 * 0.6) for c0, c1 in zip((22, 30, 44), AMBER)), border=tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip((70, 84, 110), AMBER)))
                     o.text((x_ + 57, y_ + 13), f"{n_}", "Inter-Bold.otf", 30, tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip(HELL, (255, 255, 255))), a * d_, "m", 0.0, shadow=False)
                 o.text((bx + 260, by + 268), "WENZL · 2ND COMPANY", "Inter-Bold.otf", 28, AMBER, a * z2, "m", 3.0, shadow=False)
-        # ---- 121,7–147,7 Schulhof
-        if 121.4 < t < 148.0:
-            for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", None), (129.0, 131.15, "1 IN 3", "FARMERS"), (131.25, 132.85, "CRAFTSMEN", None), (132.95, 137.2, "7 IN 10", "UNTRAINED")):
+        # ---- 121,7–152 Schulhof und Koenig
+        if 121.4 < t:
+            for (a0_, a1_, ti, un) in ((124.5, 128.85, "3,000 MEN", "HOUSED IN SCHOOLS"), (129.0, 131.15, "1 IN 3", "FARMERS"), (131.25, 132.85, "CRAFTSMEN", None), (132.95, 137.2, "7 IN 10", "UNTRAINED"), (148.3, 151.7, "8 OCTOBER 1914", "THE KING SEES THEM OFF")):
                 KG.tafel(o, ti, un, auf(t, a0_, a1_, 0.3))
-            a = auf(t, 122.4, 128.6); KG.schild(o, (heimat.HOF[0] - 30.0, heimat.HOF[1] + 43.0, 14.0), "MUNICH", a * 0.9, -70, -60, 24, TEXT, sub="A SCHOOL AS BARRACKS")
-            hw = H.h_wenzl; a = auf(t, 139.7, 143.4); KG.schild(o, hw, "WENZL", a, 110, -90, 28, AMBER, sub="18 · ONE OF THE YOUNGEST")
-            a = auf(t, 143.7, 147.8); KG.schild(o, (hw[0] + 0.02, hw[1] - 0.09, hw[2] + 0.14), "OILCLOTH CAP", a, 130, -80, 28, AMBER, sub="WITH A GRAY COVER")
-        # ---- 148,3–152 der Koenig
-        if 147.9 <= t < 152.3:
-            a = auf(t, 148.3, 152.3); KG.tafel(o, "8 OCTOBER 1914", "THE KING SEES THEM OFF", a); KG.schild(o, H.koenig, "LUDWIG III", a, 110, -70, 28, TEXT, sub="KING OF BAVARIA")
+            a = auf(t, 122.4, 128.6); KG.schild(o, (0.0, 56.0, 26.0), "MUNICH", a * 0.9, -90, -70, 24, TEXT, sub="A SCHOOL AS BARRACKS")
+            if lupe is not None:
+                if self.l_wenzl(t) > 0: w_ = M.wenzl; an = cam.px((w_[0], w_[1], 1.6)); KG.lupe(o, lupe, (1500, 350), 235, anker=(an[0], an[1]), titel="JOSEF WENZL" if t < 143.6 else "OILCLOTH CAP", unter="18 · ONE OF THE YOUNGEST" if t < 143.6 else "GRAY COVER · NO HELMETS LEFT", seite="l", ein=self.l_wenzl(t))
+                else: k_ = M.koenig; an = cam.px((k_[0], k_[1], k_[2] + 1.6)); KG.lupe(o, lupe, (1500, 350), 225, anker=(an[0], an[1]), titel="LUDWIG III", unter="KING OF BAVARIA", seite="l", ein=self.l_koenig(t))
         for (z0, z1, key, ll) in ((86.0, 87.0, "en", SCHW), (121.1, 122.1, "by", MUC)):     # Karte -> Ort: der ganze Kartenauftrag waechst um den Ort herum und vergeht
             if z0 < t < z1 and o.used:
                 p = self.karte(key)[1](*ll); k_ = o.im.width / 1920.0; sc = math.exp(2.4 * ease(ramp(t, z0, z1)) ** 1.5); cx, cy = p[0] * k_, p[1] * k_
                 o.im = o.im.transform(o.im.size, Image.AFFINE, (1 / sc, 0, cx - cx / sc, 0, 1 / sc, cy - cy / sc), Image.BILINEAR)
         fade = 1.0
-        for c in (147.9,): fade *= 1.0 - max(0.0, 1.0 - abs(t - c) / 0.3)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade * (1 - ramp(t, 151.7, 152.0)))
 
 if __name__ == "__main__":
