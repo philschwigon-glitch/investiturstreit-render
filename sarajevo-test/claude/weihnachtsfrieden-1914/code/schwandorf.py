@@ -190,6 +190,10 @@ class Schwandorf:
         for (nx, ny) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             cx, cy = nx * 4.56, -23.5 + ny * 4.56; tx, ty = -ny, nx; k.quads([[(cx - tx * 1.0, cy - ty * 1.0, 31.5), (cx + tx * 1.0, cy + ty * 1.0, 31.5), (cx + tx * 1.0, cy + ty * 1.0, 34.6), (cx - tx * 1.0, cy - ty * 1.0, 34.6)]], (0.10, 0.10, 0.12))
             k.quads([[(cx - tx * 1.4, cy - ty * 1.4, 24.0), (cx + tx * 1.4, cy + ty * 1.4, 24.0), (cx + tx * 1.4, cy + ty * 1.4, 26.8), (cx - tx * 1.4, cy - ty * 1.4, 26.8)]], (0.90, 0.88, 0.80))
+        for zc in (12.0, 21.5): k.box((-4.75, -28.25, zc), (4.75, -18.75, zc + 0.45), (0.62, 0.60, 0.55))                                       # Gesimse und Lichtschlitze am Turmschaft (ANGENOMMEN): von unten als Turm lesbar
+        for (nx, ny) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            cx, cy = nx * 4.56, -23.5 + ny * 4.56; tx, ty = -ny, nx
+            for z0_ in (7.0, 15.5): k.quads([[(cx - tx * 0.32, cy - ty * 0.32, z0_), (cx + tx * 0.32, cy + ty * 0.32, z0_), (cx + tx * 0.32, cy + ty * 0.32, z0_ + 2.6), (cx - tx * 0.32, cy - ty * 0.32, z0_ + 2.6)]], (0.12, 0.13, 0.17))
         sp = (0.30, 0.36, 0.34); A_ = [(-4.7, -28.2, 36), (4.7, -28.2, 36), (4.7, -18.8, 36), (-4.7, -18.8, 36)]; top = (0, -23.5, 56)
         k.tris([[A_[i], A_[(i + 1) % 4], top] for i in range(4)], sp); I.limb(k, top, (0, -23.5, 58.5), 0.08, 0.05, (0.85, 0.70, 0.25), 5); k.sphere((0, -23.5, 56.6), 0.45, (0.85, 0.70, 0.25), 0.3, 8, 6)
         ang = math.atan2(P0[2][1] - P0[1][1], P0[2][0] - P0[1][0]) - math.pi / 2; I.add(g, k, I.tr(kx, ky, z) @ I.rz(ang)); self.haeuser.append((kx, ky, 26.0)); self.turmuhr = (kx + 23.5 * math.sin(ang), ky - 23.5 * math.cos(ang), z + 25.4)   # Turm steht am Marktende des Langhauses (ANGENOMMEN; so schliesst er den Platz ab)
