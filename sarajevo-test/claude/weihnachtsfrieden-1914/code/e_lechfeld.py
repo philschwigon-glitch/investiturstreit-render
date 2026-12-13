@@ -7,8 +7,8 @@ Zeiten = Sekunden der Aufnahme (quellen/transkript.srt). ta = t + A0.
   1  165,2–177,0  Gewehrausgabe NAH, Kamera steht (bis 170,4): der Feldwebel reicht Wenzl das Gewehr 98; 170,4–174,8 EINE gerade Fahrt zurueck und hinauf (Blickrichtung fest)
                   in die erhoehte Halbtotale ueber dem Ausgabeplatz; in ihrer Mitte der Unterricht „Der Feind“; von der Tafel loest sich das rote Zeichen
   2  176,5–201,45 Feldgottesdienst am Abend: die Kamera steht hinter dem Altar, der Divisionspfarrer spricht von ihr weg ZU den Fahnen und dem angetretenen Viereck, hebt bei
-                  „holy war“ die Hand (bis 181,8); 181,8–186,0 gerade Fahrt zurueck und zur Seite (Blickrichtung fest): im Vordergrund erscheint die Strickausgabe, NAH (bis 189,4);
-                  189,4–191,6 gerade Fahrt zurueck und hinauf; die Kamera steht, der Offizier erzaehlt, ueber den Koepfen der Zuhoerer das GERUECHT als gezeichnetes Gedankenbild (bis 201,0)
+                  „holy war“ die Hand (bis 181,8); 181,8–186,6 gerade Fahrt zurueck und zur Seite (Blickrichtung fest): im Vordergrund erscheint die Strickausgabe, NAH (bis 189,8);
+                  189,8–191,9 gerade Fahrt zurueck und hinauf; die Kamera steht, der Offizier erzaehlt, ueber den Koepfen der Zuhoerer das GERUECHT als gezeichnetes Gedankenbild (bis 201,0)
   3  200,95–201,6 Bahnhof bei Nacht = erste Kamera und Nachtlicht von f_fahrt (k_v[0], Lw.licht(0.80, "tag")), bildgleich
 Kamera messen ohne Weltaufbau: Szene.bahnen(), Szene.kamera(t, teil), teile(t).
 BELEGT / ANGENOMMEN: siehe e_nah.py und lechfeld.py. Zusaetzlich ANGENOMMEN: Reihenfolge und Tageszeiten der Ereignisse (sie lagen an verschiedenen Tagen), die Lage der
@@ -110,7 +110,7 @@ class Szene:
         self.unten = (self.regen_ziel, 60.0, NORD, 58.0, 36.0)
         e = Cam((gx - 0.1, gy, 1.22), 4.4, -8.0, 12.0, 34.0).eye; P = lambda x, y, z, d, az=-38.0, el=10.0: (x, y, z, az, el, 34.0, d)
         self.H = {1: [(165.2, 170.4, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (174.8, 177.0, P(-24.0, -111.0, 7.8, 60.0, -8.0, 12.0), 1.25)],
-                  2: [(176.5, 181.8, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (186.0, 189.4, P(ax + 22.76, ay - 9.28, 2.17, 5.0), -1.3), (191.6, 201.45, P(ax + 25.84, ay - 13.22, 4.67, 10.0))]}
+                  2: [(176.5, 181.8, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (186.6, 189.8, P(ax + 22.76, ay - 9.28, 2.17, 5.0), -1.6), (191.9, 201.45, P(ax + 25.84, ay - 13.22, 4.67, 10.0))]}
         self.auf_licht = (ax + 24.0, ay - 9.5, 3.4)
         self.ende = ((LF.BAHN + 5.95 + 8.0, 500.0, 0.0), 250.0, 262.0, 42.0, 38.0)                                  # = f_fahrt k_v[0]
         self.sonne = {1: ((-26.0, -85.0, 0.0), 90.0), 2: ((ax + 8.0, ay - 6.0, 0.0), 85.0), 3: ((LF.BAHN + 5.95, 500.0, 0.0), 220.0)}   # Schattenbereich je Einstellung (fest: kein Wandern der Schattenkarte)
@@ -152,7 +152,7 @@ class Szene:
         if teil == 2: R.lights = [(self.auf_licht, 17.0, (1.15, 0.98, 0.80))] + R.lights[:3]                        # Aufhellung von der Kameraseite: die Strickausgabe steht sonst im Gegenlicht der Abendsonne
         an = teil < 3; dyn = []; sk = None
         if an:
-            dyn = [N.netz("a", N.ausgabe(min(t - 164.2, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 177.4)), N.netz("s", N.strickgabe(t - 185.5)), N.netz("o", N.offizier(t - 188.9))]
+            dyn = [N.netz("a", N.ausgabe(min(t - 164.2, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 177.4)), N.netz("s", N.strickgabe(t - 186.0)), N.netz("o", N.offizier(t - 188.9))]
             sk = N.netz("m", heimat.schattenkoerper(W.leben.menschen(tw), 1.7))
         c, r = self.sonne[teil]
         R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=c, radius=r, soft=0.5, staerke=1.0)
@@ -192,8 +192,8 @@ class Szene:
         o.plate((X0 - 5, Y0 - 5, X0 + PW + 5, Y0 + PH + 5), a, radius=18); o.im.alpha_composite(k, (X0 * q, Y0 * q)); o.used = True
         o.text((X0 + 4, Y0 + PH + 22), "%d KM" % round(40 * u), "Inter-Bold.otf", 84, TEXT, a); o.text((X0 + 300, Y0 + PH + 44), "ONE NIGHT MARCH", "Inter-Bold.otf", 26, AMBER, a, "l", 1.5); o.text((X0 + 300, Y0 + PH + 82), "ROUTE NOT RECORDED · SHOWN FOR SCALE", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 1.0)
     def gedanke(self, o, t, cam, blasen):
-        """Das Geruecht als Gedankenbild ueber den Koepfen der Zuhoerer (189,9–201,0; die Zuhoerer bleiben darunter im Bild): flach gezeichnet, Rot = Feindbild. Es wird den Leuten ERZAEHLT – deshalb kein Modell."""
-        al = ramp(t, 189.9, 190.5) * (1 - ramp(t, 200.55, 201.0))
+        """Das Geruecht als Gedankenbild ueber den Koepfen der Zuhoerer (190,1–201,0; die Zuhoerer bleiben darunter im Bild): flach gezeichnet, Rot = Feindbild. Es wird den Leuten ERZAEHLT – deshalb kein Modell."""
+        al = ramp(t, 190.1, 190.7) * (1 - ramp(t, 200.55, 201.0))
         if al <= 0.004: return
         X0, Y0, BW, BH = 600.0, 56.0, 900.0, 506.0; B = Blatt(BW, BH); q = B.q; RD = lambda L: [(x * q, y * q) for x, y in L]
         d = B.neu(); d.rounded_rectangle((0, 0, BW * q - 1, BH * q - 1), 26 * q, fill=(11, 16, 28, 238)); n = 64
@@ -223,12 +223,12 @@ class Szene:
                 if k == 4: recht(d, fx - 2, fy + 28, fx + 62, GY, fill=dunkel, outline=rand, width=lw(2)); continue
                 recht(d, fx, fy, fx + 60, fy + 78, fill=dunkel, outline=rand, width=lw(2)); d.line(TP([(fx + 30, fy), (fx + 30, fy + 78)]), fill=(70, 80, 100), width=lw(1.5))
             B.ab(hs)
-            SCH = (0, 2, 3); a_ = hs * ramp(t, 190.4, 191.0)                                                       # „civilians shoot“: rote Schemen in drei Fenstern
+            SCH = (0, 2, 3); a_ = hs * ramp(t, 190.8, 191.3)                                                       # „civilians shoot“: rote Schemen in drei Fenstern
             if a_ > 0.004:
                 d = B.neu()
                 for k in SCH: fx, fy = F[k]; rund(d, fx + 30, fy + 34, 12, fill=RED); d.polygon(TP([(fx + 8, fy + 77), (fx + 14, fy + 52), (fx + 46, fy + 52), (fx + 52, fy + 77)]), fill=RED); d.line(TP([(fx + 34, fy + 62), (fx - 16, fy + 84)]), fill=RED, width=lw(4))
                 B.ab(a_)
-            so = hs * ramp(t, 190.9, 191.5); fall = ease(ramp(t, 192.6, 193.3))                                      # „German soldiers“ auf der Strasse; einer faellt
+            so = hs * ramp(t, 191.1, 191.7); fall = ease(ramp(t, 192.6, 193.3))                                      # „German soldiers“ auf der Strasse; einer faellt
             if so > 0.004:
                 d = B.neu()
                 for k in range(3): flach(d, q, 112.0 + k * 70.0 + (14.0 * fall if k == 2 else 0.0), GY - (5.0 if k == 2 else 0.0) * fall, 150.0, "soldat", FG_T, kipp=(1.35 * fall if k == 2 else 0.0))
@@ -287,14 +287,14 @@ class Szene:
         KG.tafel(o, "3 DAYS", "BEFORE THEY LEAVE", auf(t, 167.6, 171.2))
         if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 178.4, 181.6), -70, -200, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
         KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 180.3, 182.4, 0.3), farbe=KG.ROT_T)
-        a = auf(t, 185.6, 189.5)
+        a = auf(t, 185.9, 189.8)
         if a > 0.004:
             KG.tafel(o, "1 NOOSE FOR EVERY 3 MEN", "RECORDED FOR ONE COMPANY", a); KG.quelle(o, "DIARY OF AN OFFICER OF THE REGIMENT, OCTOBER 1914", a); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; gez = False
             for j, (x, y, gl, k, hat) in enumerate(self.traeger if teil == 2 else ()):
-                a_ = a * ramp(t, 186.6 + 0.22 * j, 187.0 + 0.22 * j) if k > 0 else a * ramp(t, 188.5, 188.9); p = cam.px((x, y, 0.78)); p2 = cam.px((x, y, 1.13))
+                a_ = a * ramp(t, 187.0 + 0.22 * j, 187.4 + 0.22 * j) if k > 0 else a * ramp(t, 189.0, 189.4); p = cam.px((x, y, 0.78)); p2 = cam.px((x, y, 1.13))
                 if a_ > 0.004 and p is not None and p2 is not None and 0 < p[0] < 1920: r_ = max(9.0, abs(p[1] - p2[1]) * 0.62); d.ellipse(((p[0] - r_) * QS, (p[1] - r_ * 1.25) * QS, (p[0] + r_) * QS, (p[1] + r_ * 1.25) * QS), outline=(*AMBER, int(235 * a_)), width=max(2, int(2.6 * QS))); gez = True
             if gez: o.im.alpha_composite(lay); o.used = True
-        KG.tafel(o, "THE RUMOUR", "WHAT THE RECRUITS ARE TOLD", auf(t, 189.7, 200.6)); self.gedanke(o, t, cam, teil == 2)
+        KG.tafel(o, "THE RUMOUR", "WHAT THE RECRUITS ARE TOLD", auf(t, 190.0, 200.6)); self.gedanke(o, t, cam, teil == 2)
         # das Feindbild-Zeichen: loest sich von der Tafel „Der Feind“ und setzt sich oben links fest
         stf = 2 if t < 180.3 else 3 if t < 199.9 else 4; t0 = {2: 175.6, 3: 180.3, 4: 199.9}[stf]; al = ramp(t, 174.5, 174.9) * (1 - ramp(t, 200.9, 201.4))
         if al > 0.004:
