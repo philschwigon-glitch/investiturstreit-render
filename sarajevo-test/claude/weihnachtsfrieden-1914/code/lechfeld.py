@@ -146,6 +146,31 @@ def pfarrer_ev(**kw):
     for sd in (1, -1): d.box((0.125 * sc, sd * 0.004 * sc if sd > 0 else -0.034 * sc, 0.47 * sc), (0.142 * sc, 0.034 * sc if sd > 0 else -0.004 * sc, 0.56 * sc), (0.96, 0.96, 0.94))
     I.add(g, d, g.T); m = Geo(); m.revolve([(hr * 1.0, hr * 0.45), (hr * 1.22, hr * 0.80), (hr * 1.18, hr * 0.92), (0.004, hr * 0.98)], 8, (0.06, 0.06, 0.07)); I.add(g, m, g.Hd); return g
 
+PFADE = [[(-170, 560), (-110, 480), (-45, 425)], [(-40, 160), (30, 95), (96, 26)], [(-45, -118), (-18, -150), (12, -168)], [(424, -400), (470, -540), (522, -690)], [(330, -215), (312, -196), (300, -184)],
+         [(226, -150), (240, -190), (250, -222)], [(-45, 30), (-10, 36), (28, 48)], [(214, -372), (236, -372)], [(214, -593), (236, -560)], [(-30, -62), (-12, -30), (-4, -8)], [(424, -260), (700, -230), (1100, -300)], [(380, -560), (420, -800), (600, -1100)]]
+
+def grund(g, x0, y0, x1, y1, st, z):
+    """Boden als EINE Flaeche mit weichen Uebergaengen (keine Farbkanten): Heide -> Lagerrasen -> Wiese am Turm -> zertretener Exerzierplatz; Trampelpfade."""
+    X = np.arange(x0, x1 + st, st); Y = np.arange(y0, y1 + st, st); XX, YY = np.meshgrid(X, Y); Rn = front._rausch
+    a = Rn(XX, YY, 38.0, 11); b = Rn(XX + 500, YY - 200, 7.0, 12); c = Rn(XX - 300, YY + 900, 1.9, 13); gro = Rn(XX + 77, YY + 31, 160.0, 14)
+    C = np.array((0.36, 0.34, 0.20))[None, None] * (1.0 + 0.22 * (a - 0.5) + 0.15 * (b - 0.5) + 0.11 * (c - 0.5))[..., None]
+    m = np.clip((Rn(XX + 77, YY + 31, 55.0, 14) - 0.48) * 5.0, 0, 1)[..., None]; C = C * (1 - m) + np.array((0.44, 0.38, 0.22)) * (0.9 + 0.2 * b)[..., None] * m
+    m = np.clip((Rn(XX - 410, YY + 260, 140.0, 15) - 0.55) * 4.0, 0, 1)[..., None]; C = C * (1 - m) + np.array((0.29, 0.31, 0.18)) * (0.9 + 0.2 * b)[..., None] * m
+    wx = XX + 34 * (Rn(XX, YY, 70.0, 71) - 0.5) + 8 * (b - 0.5); wy = YY + 34 * (Rn(XX + 900, YY, 70.0, 72) - 0.5) + 8 * (c - 0.5)
+    def sb(q, rand):
+        d = np.minimum(np.minimum(wx - q[0], q[2] - wx), np.minimum(wy - q[1], q[3] - wy)); u = np.clip(d / rand + 0.5, 0, 1); return (u * u * (3 - 2 * u))[..., None]
+    f = lambda col: np.asarray(col)[None, None] * (1.0 + 0.16 * (a - 0.5) + 0.14 * (b - 0.5) + 0.10 * (c - 0.5))[..., None]
+    m = sb((CHAUS + 6, -1525, 226, 905), 50.0) * 0.75; C = C * (1 - m) + f((0.355, 0.36, 0.215)) * m                                       # Lagerrasen: nur wenig gruener als die Heide
+    m = sb(WIESE, 44.0) * (0.45 + 0.25 * gro)[..., None]; C = C * (1 - m) + f((0.33, 0.38, 0.20)) * m                                       # Wiese am Turm: gedaempft, laeuft aus
+    m = sb(EX, 26.0) * (0.50 + 0.5 * Rn(XX, YY, 24.0, 73))[..., None]; C = C * (1 - m) + f((0.43, 0.39, 0.28)) * m                           # Exerzierplatz, fleckig zertreten
+    D = np.full(XX.shape, 1e9)
+    for P in PFADE:
+        for (p, q) in zip(P[:-1], P[1:]):
+            px, py = q[0] - p[0], q[1] - p[1]; L2 = px * px + py * py; u = np.clip(((XX - p[0]) * px + (YY - p[1]) * py) / L2, 0, 1); D = np.minimum(D, np.hypot(XX - p[0] - u * px, YY - p[1] - u * py))
+    m = (np.clip(1.0 - (D + 3.0 * (b - 0.5)) / 3.6, 0, 1) * 0.6)[..., None]; C = C * (1 - m) + f((0.47, 0.42, 0.31)) * m
+    P = np.stack([XX, YY, np.full_like(XX, z)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+
 ZUEGE = [(250.0, -545.0, 160.0, 60.0, 0.0), (256.0, -300.0, 150.0, 62.0, 0.37), (262.0, -462.0, 120.0, 56.0, 0.62), (270.0, -388.0, 130.0, 50.0, 0.2)]   # exerzierende Zuege: Rechteckbahn x0, y0, w, h, Phase
 
 class Lechfeld:
@@ -154,12 +179,9 @@ class Lechfeld:
         self.R = R; r = self.r = np.random.default_rng(seed); g = Geo(); B = heimat.boden; osm = json.load(open(D)); G = 3900.0
         L_ = lambda pts: [lager(p[0], p[1]) for p in pts]
         heide = (0.36, 0.34, 0.20); B(g, -G, -G, G, G, heide, 80.0, 0.0, r, 0.06, col2=(0.42, 0.37, 0.22), col3=(0.27, 0.30, 0.18))
-        B(g, -420, -1760, 1260, 1000, heide, 4.0, 0.05, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.29, 0.31, 0.18))
-        B(g, CHAUS + 6, -1525, 226, 905, (0.365, 0.36, 0.22), 3.0, 0.10, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.31, 0.34, 0.19))                              # Lagerboden (kurzes Gras, Kies)
-        B(g, *WIESE, (0.34, 0.41, 0.21), 2.0, 0.13, r, 0.06, col2=(0.40, 0.42, 0.22))                                                # gemaehte Wiese noerdlich des Turms
-        B(g, *EX, (0.45, 0.40, 0.29), 1.5, 0.10, r, 0.11, col2=(0.37, 0.37, 0.24), col3=(0.50, 0.45, 0.33))                          # Exerzierplatz, zertreten
+        grund(g, -420.0, -1760.0, 1260.0, 1000.0, 3.0, 0.05)                                                                       # EIN durchgehender Boden: Heide, Lagerrasen, Wiese, Exerzierplatz gehen weich ineinander ueber
         # ---- Aecker und Wiesen westlich der Bahn und suedlich des Lagers (Streifenflur; die Heide oestlich blieb unbebaut)
-        fc = np.array(((0.46, 0.42, 0.26), (0.35, 0.30, 0.21), (0.33, 0.39, 0.21), (0.39, 0.40, 0.23), (0.42, 0.38, 0.24), (0.37, 0.33, 0.22)))
+        fc = np.array(((0.46, 0.42, 0.26), (0.35, 0.30, 0.21), (0.33, 0.39, 0.21), (0.39, 0.40, 0.23), (0.42, 0.38, 0.24), (0.37, 0.33, 0.22))); fc = fc * 0.55 + fc.mean(0) * 0.45
         def flur(x0, x1, y0, y1):
             y = y0
             while y < y1:
@@ -366,6 +388,7 @@ class Lechfeld:
         kp = self.kuechen[1]; self.kueche_p = (kp[0], kp[1] - 2.2, 0.0)                                                          # Feldkueche: Koch mit Kelle, Schlange mit Kochgeschirr
         I.put(g, landser(None, rucksack=False, muetze=True, arms=((1.3, 0.5), (0.3, 0.4))), kp[0] + 0.2, kp[1] - 1.2, 0.0, -math.pi / 2)
         for j in range(7): I.put(g, landser(None, rucksack=False, arms=((1.0, 1.0), (0.2, 0.3)), nod=0.1), kp[0] + 0.3 + (j % 2) * 0.1, kp[1] - 2.6 - j * 0.85, 0.0, math.pi / 2)
+        import leben; leben.statisch(g, self, r)
         self.m_welt = R.mesh(g)
         # ---- Kulissen am Horizont (ohne Licht): Auwald am Lech, Alpenkette im Sueden
         k = Geo(); heimat.kamm(k, (0, 0), 3800.0, 0, 360, lambda az: 16.0 + 30.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)) + 46.0 * max(0.0, 1 - ((az - 95.0) / 75.0) ** 2), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
@@ -373,7 +396,7 @@ class Lechfeld:
         ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
-        self._mengen()
+        self._mengen(); self.leben = leben.Leben(self)
 
     # ------------------------------------------------------------------------------------------------ Menschen
     def _mengen(self):
@@ -427,7 +450,7 @@ class Lechfeld:
     def licht(self, nacht=0.0):
         """Grauer Oktober nach Regen: tiefe, blasse Sonne aus Suedwest bricht unter der Wolkendecke durch (lange weiche Schatten); nacht 0..1."""
         k = 1.0 - 0.80 * nacht
-        self.R.env = dict(sunDir=(-0.50, -0.70, 0.33), sunCol=tuple(c * k for c in (1.55, 1.25, 0.92)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.44, 0.52, 0.68)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
+        self.R.env = dict(sunDir=(-0.50, -0.70, 0.33), sunCol=tuple(c * k for c in (1.78, 1.38, 0.94)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.40, 0.48, 0.64)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
                           fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in (0.70, 0.74, 0.80)), zenith=tuple(c * (1.0 - 0.78 * nacht) for c in (0.46, 0.53, 0.66)), stars=0.6 * nacht)
     def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm, self.m_altar] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=0.5)
 
@@ -436,10 +459,10 @@ class Lechfeld:
         v = 1.45; L = []
         for k in range(5): L.append(("o", 250.0 + k * 150.0 + v * t, MARSCH_Y - 2.2))
         for k in range(2): L.append(("w", 1700.0 + k * 170.0 - v * t, MARSCH_Y + 2.2))
-        L.append(("s", STR, 520.0 - v * t)); L.append(("n", MSTR, -900.0 + v * t)); L.append(("n", MSTR, -520.0 + v * t))
+        L.append(("s", STR, 520.0 - v * t)); L.append(("n", MSTR, -900.0 + v * t)); L.append(("n", MSTR, -520.0 + v * t)); L.append(("n", -1981.0, 330.0 + v * t))
         return L
 
-    def bild(self, cam, t=0.0, fog=0.00055, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True):
+    def bild(self, cam, t=0.0, fog=0.00042, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True):
         """glut = (Gruppe, Staerke): Hervorhebung (Bernstein) fuer 'ausgabe' | 'unterricht' | 'viereck'; dritte 0..1: jeder dritte Mann EINER Kompanie leuchtet."""
         R = self.R; I_ = R.instances; AMB = np.array((2.0, 1.4, 0.45))
         R.begin(cam, fog=fog); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.55 * (1 - 0.9 * nacht), lit=0.0, depth_write=False)
@@ -455,6 +478,7 @@ class Lechfeld:
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[seg[0]]; K = self.kol[:48]; je.setdefault(seg[0], []).append(np.stack([seg[1] + c * K[:, 0] - s * K[:, 1], seg[2] + s * K[:, 0] + c * K[:, 1]], 1))
         for nm, Ps in je.items(): exemplare(self.m_gang[nm][k], np.concatenate(Ps)[:1500])
         self.spitzen = self.kolonnen(t)
+        self.leben.zeichne(cam, t, nacht, self.spitzen)
         gl = glut or (None, 0.0)
         for nm in ("n", "o", "w"):
             if not messe: break
