@@ -125,7 +125,7 @@ class Szene(W3.Szene):
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0,), W.DAMM, 0.8); T.bild(I.tr(self.xb(t), 0.0, W.DAMM), t, 15.0, "gewehr", cam, 0.07, rate=16.0, hell=0.30); bloom, vig = 0.6, 0.45
         elif w == "loew":
-            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); sonne(None); W.loewen_welt(cam, 0.16 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
+            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); sonne(None); W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0, -5.0), 0.0, 0.8); T.bild(I.tr(self.xw(t), 0.0, 0.0), t, 5.0, "guck", cam, 0.10, strick=True, hell=0.30); bloom, vig = 0.7, 0.45
         else:

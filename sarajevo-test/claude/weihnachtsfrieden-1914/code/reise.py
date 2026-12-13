@@ -793,6 +793,8 @@ class Reise:
             self.m_schein.append(L_)
     def lille_licht(self):
         self.nacht_licht(1.25); self.R.env["stars"] = 0.7; self.R.lights = list(self.i_lampen)
+        for k in ("sunCol", "skyCol", "gndCol"):                                    # Hofpflaster war zu kraeftig blau: Nachtfarben zur Haelfte entsaettigen
+            c = self.R.env[k]; m = (c[0] + c[1] + c[2]) / 3.0; self.R.env[k] = tuple(m + (v - m) * 0.5 for v in c)
     @staticmethod
     def donner(t):
         """Staerke der beiden Feuerherde 0..1: ruhiges Grundglimmen und weiche Schuebe (Breite ~0,35 s) – stetig, kein Flackern einzelner Bilder."""
