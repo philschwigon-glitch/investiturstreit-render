@@ -171,6 +171,35 @@ def grund(g, x0, y0, x1, y1, st, z):
     P = np.stack([XX, YY, np.full_like(XX, z)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
     g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
 
+DORF = (-2440.0, 180.0, -1540.0, 1090.0)                                       # Graben: hier ist der Flurboden fein gerastert
+PAL = np.array(((0.47, 0.43, 0.27), (0.33, 0.27, 0.20), (0.36, 0.40, 0.23), (0.34, 0.38, 0.21), (0.41, 0.38, 0.24), (0.30, 0.35, 0.21), (0.44, 0.40, 0.25), (0.35, 0.37, 0.22)))   # Stoppel, Sturzacker, Wintersaat, Wiese, Brache, Rueben, Stoppel, Wiese
+ACKER = np.array((1.0, 1.0, 0.6, 0.0, 0.3, 0.8, 1.0, 0.0))                     # wie stark Ackerbeete (Bifaenge) zu sehen sind
+def _hash(a, b, c=0): return np.abs(np.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453) % 1.0
+def flurfarbe(XX, YY, fein, hoefe=()):
+    """Streifenflur als stetige Funktion (keine harten Kanten): Gewanne mit Streifen laengs oder quer, Grasraine dazwischen, Ackerbeete, Flecken; um die Hoefe
+    zertretene Erde und Obstwiese. Aufteilung ANGENOMMEN (ortsueblich), keine Flurkarte."""
+    Rn = front._rausch; a = Rn(XX, YY, 45.0, 21); b = Rn(XX + 300, YY - 700, 9.0, 22); c = Rn(XX - 800, YY + 150, 2.6, 23)
+    wx = XX + 9.0 * (Rn(XX, YY, 90.0, 24) - 0.5) + 1.6 * (b - 0.5); wy = YY + 9.0 * (Rn(XX + 400, YY, 90.0, 25) - 0.5) + 1.6 * (c - 0.5)
+    bi = np.floor(wx / 330.0); bj = np.floor(wy / 250.0); quer = _hash(bi, bj, 1) < 0.5; w = 16.0 + 26.0 * _hash(bi, bj, 2)
+    q = np.where(quer, wx, wy); si = np.floor(q / w); fr = q / w - si; d = np.minimum(fr, 1 - fr) * w; k = (_hash(bi * 3 + 1, bj * 5 + 2, si) * len(PAL)).astype(int) % len(PAL)
+    hell = 0.93 + 0.14 * _hash(si, bi + bj * 7, 5); C = PAL[k] * hell[..., None]; ak = ACKER[k]
+    if fein: C = C * (1.0 + 0.075 * ak * np.sin(q * (2 * math.pi / 5.5)))[..., None]                                             # Ackerbeete
+    C = C * (1.0 + 0.20 * (a - 0.5) + 0.16 * (b - 0.5) + 0.12 * (c - 0.5))[..., None]
+    rain = np.array((0.33, 0.35, 0.20)) * (0.92 + 0.2 * b)[..., None]; u = np.clip(d / 2.6, 0, 1); m = (u * u * (3 - 2 * u))[..., None]; C = rain * (1 - m) + C * m
+    fx = wx / 330.0 - bi; fy = wy / 250.0 - bj; dg = np.minimum(np.minimum(fx, 1 - fx) * 330.0, np.minimum(fy, 1 - fy) * 250.0); u = np.clip(dg / 4.5, 0, 1); m = (u * u * (3 - 2 * u))[..., None]
+    C = (np.array((0.40, 0.37, 0.25)) * (0.9 + 0.2 * c)[..., None]) * (1 - m) * 0.6 + rain * (1 - m) * 0.4 + C * m                                # Feldweg/Rain zwischen den Gewannen
+    if len(hoefe):
+        D = np.full(XX.shape, 1e9)
+        for h in hoefe: D = np.minimum(D, np.hypot(XX - h[2], YY - h[3]))
+        D = D + 7.0 * (a - 0.5) + 3.0 * (b - 0.5); u = np.clip((46.0 - D) / 22.0, 0, 1); m = (u * u * (3 - 2 * u))[..., None]; C = C * (1 - m) + (np.array((0.34, 0.37, 0.21)) * (0.9 + 0.2 * b + 0.1 * c)[..., None]) * m   # Obstwiese ums Dorf
+        u = np.clip((21.0 - D) / 9.0, 0, 1); m = (u * u * (3 - 2 * u) * 0.9)[..., None]; C = C * (1 - m) + (np.array((0.41, 0.37, 0.28)) * (0.88 + 0.2 * b + 0.14 * c)[..., None]) * m    # Hofraum
+    return C
+def flurnetz(g, x0, y0, x1, y1, st, z, fein, hoefe=(), aus=None):
+    X = np.linspace(x0, x1, int(round((x1 - x0) / st)) + 1); Y = np.linspace(y0, y1, int(round((y1 - y0) / st)) + 1); XX, YY = np.meshgrid(X, Y); C = flurfarbe(XX, YY, fein, hoefe)
+    P = np.stack([XX, YY, np.full_like(XX, z)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+    if aus is not None: mx = Q[:, :, 0].mean(1); my = Q[:, :, 1].mean(1); ok = ~((mx > aus[0]) & (mx < aus[2]) & (my > aus[1]) & (my < aus[3])); Q, CQ = Q[ok], CQ[ok]
+    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+
 ZUEGE = [(250.0, -545.0, 160.0, 60.0, 0.0), (256.0, -300.0, 150.0, 62.0, 0.37), (262.0, -462.0, 120.0, 56.0, 0.62), (270.0, -388.0, 130.0, 50.0, 0.2)]   # exerzierende Zuege: Rechteckbahn x0, y0, w, h, Phase
 
 class Lechfeld:
@@ -188,7 +217,7 @@ class Lechfeld:
                 h_ = r.uniform(28, 75); x = x0
                 while x < x1 - 40: w_ = r.uniform(160, 420); B(g, x, y, min(x + w_, x1), min(y + h_, y1), fc[int(r.integers(6))] * r.uniform(0.9, 1.08), 200.0, 0.03, r, 0.03); x += w_
                 y += h_
-        flur(-G, BAHN - 34, -G, G); flur(CHAUS + 30, 1250, -G, -1800)
+        flurnetz(g, -G, -G, BAHN - 34, G, 14.0, 0.03, False, aus=(DORF[0] + 1, DORF[1] + 1, DORF[2] - 1, DORF[3] - 1)); flur(CHAUS + 30, 1250, -G, -1800)
         kies = (0.62, 0.59, 0.52); nass = (0.38, 0.36, 0.33); erdw = (0.50, 0.45, 0.36); self.wege = []
         def weg(x0, y0, x1, y1, b=6.0, c=kies):
             if abs(x1 - x0) < abs(y1 - y0): B(g, x0 - b / 2, min(y0, y1), x0 + b / 2, max(y0, y1), c, 2.0, 0.16, r, 0.05, col2=nass)
@@ -296,16 +325,43 @@ class Lechfeld:
             for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
         wallfahrtskirche(g, -337.0, -2376.0)
         # ---- Graben (Quartier des Regiments, BELEGT: Privatquartiere bei den Bauern): Strassendorf, Hoefe giebelstaendig, Stadel dahinter (Aussehen ANGENOMMEN)
-        self.graben = (-1980.0, 627.0); band(g, [(-1985, 250), (-1975, 627), (-1990, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []; self.kamine = []
-        for (ax_, ay_, bx_, by_) in ((-1985.0, 262.0, -1975.0, 600.0), (-1975.0, 654.0, -1990.0, 1000.0), (-1660.0, 613.0, -1955.0, 626.0), (-2005.0, 632.0, -2240.0, 690.0)):
+        self.graben = (-1980.0, 627.0); band(g, [(-1981, 250), (-1981, 627), (-1981, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []; self.kamine = []
+        for (ax_, ay_, bx_, by_) in ((-1981.0, 262.0, -1981.0, 600.0), (-1981.0, 654.0, -1981.0, 1000.0), (-1660.0, 613.0, -1955.0, 626.0), (-2005.0, 632.0, -2240.0, 690.0)):
             n_ = int(math.hypot(bx_ - ax_, by_ - ay_) / 37.0); ang = math.degrees(math.atan2(by_ - ay_, bx_ - ax_))
             for i in range(n_):
                 for sd in (-1, 1):
                     if r.random() < 0.12: continue
                     u = (i + 0.5) / n_; px, py = ax_ + (bx_ - ax_) * u, ay_ + (by_ - ay_) * u; nx, ny = -math.sin(math.radians(ang)) * sd, math.cos(math.radians(ang)) * sd; 
-                    hf, O_, (hw, hd) = bauten.bauernhof(r); th = math.atan2(-nx, ny); hx, hy = px + nx * (8.6 + hd / 2), py + ny * (8.6 + hd / 2); bauten.setzen(g, hf, hx, hy, th); self.hoefe.append((px + nx * 2.7, py + ny * 2.7, hx, hy))
+                    hf, O_, (hw, hd) = bauten.bauernhof(r); th = math.atan2(-nx, ny); hx, hy = px + nx * (8.6 + hd / 2), py + ny * (8.6 + hd / 2); bauten.setzen(g, hf, hx, hy, th); tx_, ty_ = O_["tuer"]; self.hoefe.append((px + nx * 2.7, py + ny * 2.7, hx, hy, hx + tx_ * math.cos(th) - ty_ * math.sin(th), hy + tx_ * math.sin(th) + ty_ * math.cos(th), th))
                     for (kx_, ky_, kz_) in O_["kamin"]: self.kamine.append((hx + kx_ * math.cos(th) - ky_ * math.sin(th), hy + kx_ * math.sin(th) + ky_ * math.cos(th), kz_))
-                    B(g, hx - 20, hy - 20, hx + 20, hy + 20, (0.40, 0.37, 0.27), 9.0, 0.04, r, 0.05)
+        flurnetz(g, DORF[0], DORF[1], DORF[2], DORF[3], 2.0, 0.03, True, hoefe=self.hoefe)                                      # feiner Flurboden um Graben, Hofraeume weich eingeblendet
+        # ---- Kleinteiliges in der Flur um Graben (alles ANGENOMMEN, ortsueblich im Oktober): Mistbreiten auf Stoppelfeldern, Hecken und Straeucher an den Rainen, Obstbaeume, Feldkreuz
+        Hc = np.array([(h[2], h[3]) for h in self.hoefe]); seg = [((-1981, 250), (-1981, 1010)), ((-1640, 612), (-1980, 627)), ((-1980, 627), (-2283, 700))]
+        def frei(x, y, ab=27.0):
+            if np.min(np.hypot(Hc[:, 0] - x, Hc[:, 1] - y)) < ab: return False
+            for (p, q) in seg:
+                px, py = q[0] - p[0], q[1] - p[1]; u = min(1.0, max(0.0, ((x - p[0]) * px + (y - p[1]) * py) / (px * px + py * py)))
+                if math.hypot(x - p[0] - u * px, y - p[1] - u * py) < 7.0: return False
+            return True
+        def art(x, y):
+            bi, bj = math.floor(x / 330.0), math.floor(y / 250.0); quer = _hash(bi, bj, 1) < 0.5; w = 16.0 + 26.0 * _hash(bi, bj, 2); q = x if quer else y; si = math.floor(q / w)
+            return int(_hash(bi * 3 + 1, bj * 5 + 2, si) * len(PAL)) % len(PAL), quer, w, si, (q / w - si) * w
+        for x in np.arange(DORF[0] + 6, DORF[2] - 6, 7.0):                                                                     # Mistbreiten: Haufen in Reihen auf einem Teil der Stoppelaecker
+            for y in np.arange(DORF[1] + 6, DORF[3] - 6, 7.0):
+                k, quer, w, si, d = art(x, y)
+                if k in (0, 6) and _hash(si, k, 9) < 0.45 and 3.0 < d < w - 3.0 and frei(x, y): xx, yy = x + r.uniform(-0.8, 0.8), y + r.uniform(-0.8, 0.8); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, np.array((0.24, 0.19, 0.13)) * r.uniform(0.85, 1.1), 0.0, 6, 4); I.add(g, m_, I.tr(xx, yy, 0.05) @ I.sc(0.75, 0.75, 0.38))
+        for i in range(2600):                                                                                                  # Straeucher und Hecken an Rainen und Gewanngrenzen
+            x, y = r.uniform(DORF[0], DORF[2]), r.uniform(DORF[1], DORF[3]); k, quer, w, si, d = art(x, y); fx = (x / 330.0) % 1.0 * 330.0; fy = (y / 250.0) % 1.0 * 250.0; dg = min(fx, 330 - fx, fy, 250 - fy)
+            if not frei(x, y, 24.0): continue
+            if dg < 2.5 and _hash(math.floor(x / 330.0) + math.floor(y / 60.0), math.floor(y / 250.0) + math.floor(x / 60.0), 4) < 0.55:
+                c = np.array(((0.26, 0.33, 0.17), (0.38, 0.36, 0.16), (0.45, 0.30, 0.14), (0.22, 0.30, 0.18))[int(r.integers(4))]) * r.uniform(0.85, 1.1); rr = r.uniform(0.8, 1.9); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, c, 0.0, 6, 4); I.add(g, m_, I.tr(x, y, rr * 0.55) @ I.sc(rr, rr, rr * 0.75))
+                if r.random() < 0.08: baum(g, x, y, r, "laub", r.uniform(0.7, 1.1))
+            elif min(d, w - d) < 1.2 and r.random() < 0.10: rr = r.uniform(0.5, 1.1); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, np.array((0.29, 0.33, 0.18)) * r.uniform(0.85, 1.1), 0.0, 6, 4); I.add(g, m_, I.tr(x, y, rr * 0.5) @ I.sc(rr, rr, rr * 0.7))
+        for i in range(260):                                                                                                   # Obstwiesen hinter den Hoefen
+            h_ = self.hoefe[int(r.integers(len(self.hoefe)))]; x, y = h_[2] + r.normal(0, 26), h_[3] + r.normal(0, 26)
+            if frei(x, y, 19.0) and DORF[0] < x < DORF[2] and DORF[1] < y < DORF[3]: bauten.obstbaum(g, x, y, r, aepfel=r.random() < 0.5)
+        fk_ = (-1981.0 - 6.5, 232.0); g.box((fk_[0] - 0.5, fk_[1] - 0.5, 0.0), (fk_[0] + 0.5, fk_[1] + 0.5, 0.7), (0.60, 0.58, 0.54)); g.box((fk_[0] - 0.09, fk_[1] - 0.09, 0.7), (fk_[0] + 0.09, fk_[1] + 0.09, 3.6), (0.26, 0.19, 0.12)); g.box((fk_[0] - 0.75, fk_[1] - 0.08, 2.7), (fk_[0] + 0.75, fk_[1] + 0.08, 2.88), (0.26, 0.19, 0.12)); self.feldkreuz = fk_
+        for sd in (-1, 1): baum(g, fk_[0] + sd * 2.6, fk_[1] - 0.8, r, "laub", 0.9)
         # ---- Gefangenenlager (BELEGT: am 12.10. marschierte das Regiment „durch das Franzosenlager am Lechfeld“; Lage im Barackenfeld, Zaun ANGENOMMEN)
         self.zaun = []; yz0, yz1 = BF[1] - 5.0, BF[3] - 8.0 - 12 * 17.0 - 7.0
         for (x0, x1) in ((BF[0] - 3.0, MSTR - 9.0), (MSTR + 9.0, BF[2] + 3.0)):
@@ -382,7 +438,7 @@ class Lechfeld:
         fy_ = self.zaun[1][3] - 35.5; self.franz_p = (MSTR + 11.6, fy_, 0.0)                                                     # Gefangene am Zaun, Posten davor
         for j in range(9): I.put(g, franzose(h=r.uniform(1.62, 1.76), turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.1, 0.2), arms=((r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)), (r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)))), MSTR + 10.2 + (j % 2) * 1.1 + r.uniform(-0.2, 0.2), fy_ - 2.6 + j * 0.62, 0.0, math.pi + r.uniform(-0.3, 0.3))
         I.put(g, landser("fuss", h=1.78), MSTR + 7.4, fy_ + 2.2, 0.0, math.pi * 0.5)
-        h_ = min([q for q in self.hoefe if q[2] > q[0] + 3], key=lambda q: abs(q[0] + 1985) + abs(q[1] - 560)); self.hof_p = (h_[0], h_[1], 0.0); wk = math.atan2(h_[3] - h_[1], h_[2] - h_[0])          # Hof in Graben: Baeuerin mit Schuessel, drei Mann
+        h_ = min([q for q in self.hoefe if math.cos(q[6]) * -0.58 + math.sin(q[6]) * -0.81 > 0.45], key=lambda q: abs(q[0] + 1985) + abs(q[1] - 560)); self.hof_p = (h_[4] + math.cos(h_[6]) * 1.3, h_[5] + math.sin(h_[6]) * 1.3, 0.0); wk = h_[6] + math.pi          # Hof in Graben: Baeuerin an der Haustuer, drei Mann im Hof
         self.hof_wk = wk                                                                                                         # die Gruppe selbst kommt bewegt aus momente.py
         kp = self.kuechen[1]; self.kueche_p = (kp[0], kp[1] - 2.2, 0.0)                                                          # Feldkueche: Koch mit Kelle, Schlange mit Kochgeschirr
         I.put(g, landser(None, rucksack=False, muetze=True, arms=((1.3, 0.5), (0.3, 0.4))), kp[0] + 0.2, kp[1] - 1.2, 0.0, -math.pi / 2)

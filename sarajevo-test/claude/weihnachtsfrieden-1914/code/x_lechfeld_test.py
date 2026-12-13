@@ -10,7 +10,7 @@ class Szene:
     name = "x_lechfeld_test"; A0 = 0.0; DUR = 12.0; out = "x_lechfeld_test.mp4"
     def __init__(self):
         self.R = drei.Renderer(); self.W = W = LF.Lechfeld(self.R); gx, gy = LF.AUSG
-        h_ = min(W.hoefe, key=lambda q: abs(q[0] - W.hof_p[0]) + abs(q[1] - W.hof_p[1])); self.haz = math.degrees(math.atan2(h_[2] - h_[0], h_[3] - h_[1])) + 82
+        self.haz = 150 - math.degrees(W.hof_wk)
         self.gx, self.gy = gx, gy
     def lbild(self, p, az, el, dist, hoch, t):
         R, W = self.R, self.W; lc = KG.lupencam(p, az, el, dist, hoch, 24); W.schatten(False, center=(p[0], p[1], 0), radius=60.0); W.bild(lc, t, rauch=False, fog=0.0002)

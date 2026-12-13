@@ -59,7 +59,7 @@ def lattenzaun(h, P, hoehe=1.0, col=(0.48, 0.40, 0.28), ab=0.28, tor=None):
         for k in range(n + 1):
             s = k * L / n
             if tor is not None and tor[0] == i and tor[1] < s < tor[2]: continue
-            x, y = p[0] + ux * s, p[1] + uy * s; h.box((x - 0.035, y - 0.035, 0.08), (x + 0.035, y + 0.035, hoehe + (0.06 if k % 2 else 0.0)), col)
+            x, y = p[0] + ux * s, p[1] + uy * s; h.box((x - 0.035 - abs(ux) * 0.075, y - 0.035 - abs(uy) * 0.075, 0.08), (x + 0.035 + abs(ux) * 0.075, y + 0.035 + abs(uy) * 0.075, hoehe + (0.05 if k % 2 else 0.0)), np.asarray(col) * (0.94 + 0.1 * ((k * 7) % 3) / 2))   # breite Latten: aus der Hoehe eine ruhige Flaeche
             if k % 7 == 0: h.box((x - 0.06, y - 0.06, 0.0), (x + 0.06, y + 0.06, hoehe + 0.12), HOLZ_D)
         for zz in (0.32, hoehe - 0.18):
             if tor is not None and tor[0] == i:
@@ -137,10 +137,10 @@ def bauernhof(r, licht=False):
     # Vorgarten zur Strasse (-y): Lattenzaun mit Tuerl, Beete, Herbstblumen; Obstbaum (einer mit Leiter und Korb)
     g0 = -b - r.uniform(4.2, 5.4); O["garten"] = (0.0, (g0 - b) / 2)
     lattenzaun(h, [(-a - 0.5, -b), (-a - 0.5, g0), (a + 0.5, g0), (a + 0.5, -b)], tor=(1, a + 0.5 - 0.2, a + 1.3))
-    h.box((-a - 0.3, g0 + 0.2, 0.0), (a + 0.3, -b - 0.1, 0.04), (0.30, 0.25, 0.17))
+    h.box((-a - 0.3, g0 + 0.2, 0.0), (a + 0.3, -b - 0.1, 0.12), (0.30, 0.25, 0.17))                                             # Beeterde deutlich ueber dem Boden (sonst flimmert sie aus der Hoehe)
     for k in range(4):
         y0 = g0 + 0.6 + k * 0.95; c = ((0.24, 0.40, 0.20), (0.32, 0.44, 0.22), (0.22, 0.34, 0.24), (0.38, 0.42, 0.20))[k]
-        for j in range(int(w / 0.55)): h.sphere((-a + 0.3 + j * 0.55, y0, 0.14), 0.17, c, 0.0, 5, 3)
+        for j in range(int(w / 0.55)): h.sphere((-a + 0.3 + j * 0.55, y0, 0.24), 0.17, c, 0.0, 5, 3)
     for k in range(9): px = r.uniform(-a, a); h.sphere((px, -b - 0.45, 0.5), 0.13, ((0.78, 0.30, 0.50), (0.90, 0.75, 0.25), (0.62, 0.36, 0.70), (0.92, 0.90, 0.86))[int(r.integers(4))], 0.0, 5, 3); I.limb(h, (px, -b - 0.45, 0), (px, -b - 0.45, 0.45), 0.015, 0.015, (0.25, 0.4, 0.2), 3)
     obstbaum(h, -a - r.uniform(4, 7), r.uniform(-b, 0), r, leiter=r.random() < 0.35); obstbaum(h, -a - r.uniform(4, 8), r.uniform(2, b), r, aepfel=r.random() < 0.6)
     lattenzaun(h, [(-a - 0.5, -b), (-a - r.uniform(9, 11), -b), (-a - 10, b + 2)], hoehe=0.9, ab=0.6)
