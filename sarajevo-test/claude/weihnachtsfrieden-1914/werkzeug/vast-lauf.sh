@@ -27,7 +27,7 @@ for eintrag in ${SZENEN:?}; do
   # jedes Stueck einzeln schieben (GitHub nimmt nichts ueber 100 MB; so sieht man auch, wie weit der Upload ist). Lokal: ffmpeg -f concat -c copy
   for i in $(seq 0 $((N - 1))); do
     f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; [ -f $f ] || { echo "FEHLER $sz Stueck $i"; tail -20 $W/aus/$sz/t$i.log; continue; }
-    (cd $W/erg && cp $f $sz.$(printf %02d $i).mp4 && git add -A && git commit -q -m "$sz $i" && timeout 300 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push $sz $i ok ($(stat -c %s $f) B, $(( $(date +%s) - t )) s)" || echo "FEHLER Push $sz $i ($(stat -c %s $f) B)")
+    (cd $W/erg && cp $f $sz.$(printf %02d $i).mp4 && git add -A && git commit -q -m "$sz $i" && { timeout 600 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z || { sleep 20; timeout 900 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z; } || { sleep 60; timeout 900 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z; }; } && echo "Push $sz $i ok ($(stat -c %s $f) B, $(( $(date +%s) - t )) s)" || echo "FEHLER Push $sz $i ($(stat -c %s $f) B)")
   done
   echo "FERTIG $sz nach $(( $(date +%s) - t )) s"
 done
