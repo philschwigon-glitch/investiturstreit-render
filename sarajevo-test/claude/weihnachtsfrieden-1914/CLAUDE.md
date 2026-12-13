@@ -102,3 +102,14 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - Kartendaten: Overpass bricht über den Proxy ab; `https://api.openstreetmap.org/api/0.6/map.json?bbox=…` geht (kleine Ausschnitte).
 - Prüfbilder einer Szene: Skript wie `szene_still.py` (Szene importieren, `Z.frame(ta - Z.A0)`).
 - Offen / eigene Kritik: Block A (0–36,6) ist noch die alte Fassung (Brief nah, Graben bei Tag); Mengenfiguren werfen keinen eigenen Schatten; Rhein/Aachen-Landschaft einfacher als Lechfeld; Abteil-Lupe dunkel; Fahrt-Stationen nutzen die alten Sets aus `reise.py` mit neuer Umgebung.
+
+## Erste zehn Minuten in der neuen Machart (13.12. nachts, drei eigene Kritik-Schleifen im Auftrag des Nutzers)
+- Folge 0–606,2 s: `a_brief` (0; 76,2) · `c_aufbruch` (76,2; 75,8) · `e_lechfeld` (152,0; 49,6) · `f_fahrt` (201,6; 102,6) · `g_befehl` (304,2; 40,6) · `w05_ypern` (344,8; 26,0; alte Kartenszene, passt) · `i_gheluvelt` (370,8; 95,8) · `j_rache` (466,6; 50,8) · `k_linie` (517,4; 88,8). Die alten `w04`, `w06`–`w08` sind ersetzt.
+- Neue Module: `abteil.py` (helles aufgeschnittenes Abteil für Lupen; eigenes env/lights, mit `zurueck()` wiederherstellen), `befehl.py`/`g_befehl.py`, `gheluvelt.py`/`i_gheluvelt.py`, `rache.py`/`j_rache.py`, `messines.py`/`k_linie.py`. Annahmen stehen jeweils im Dateikopf.
+- Schleife 1 (0–5 min): Abteil-Lupe unlesbar → `abteil.py`; Gefangene nicht sichtbar → Kamera an die Luke; Verladung zu dunkel; alte Puppe im Unterstand → `landser`; Marktbank-Lupe von hinten/dunkel → gedreht, aufgehellt. Minute 5–10 (alte Machart) unbrauchbar → Neubau.
+- Schleife 2: j_rache farbiger/lesbarer; Nebelbilder in i_gheluvelt (beige Fläche mit Pünktchen) und k_linie (heile Häuser, Leuchtkugel wie Mond, dunkle Lupe) bemängelt → Runde 3.
+- Schleife 3: Liegende im Nebel als Figuren lesbar, Messines zerschossen, Leuchtkugel mit Rauchspur; **Lichtsprung bei 561,2 s** behoben (Sonnenrichtung/Schattenkarte werden jetzt mit der Kugel eingeblendet statt umgeschaltet).
+- Lehre: Wo Licht „an“ geht (Leuchtkugel, Feuer), nie Richtung/Schattenkarte hart umschalten – alles über denselben Verlauf blenden und mit `mess.py` nach Sprüngen suchen.
+- Speicher: Container hat 15 GB; mehrere parallele lokale Render haben ihn einmal neu starten lassen → jeden lokalen Render mit `flock <scratch>/render.lock` hintereinander.
+- Vast-Zielbranches verbraucht bis `vast-weihnacht-30`.
+- Bekannte Schwächen: Block A 0–37 s noch alte nahe Kamera; Gerücht-Zeichnung in e_lechfeld schlicht; Nebelabschnitt Geluveld (396–408 s) recht einfarbig; j_rache Trichter flach, Briten klein; Mengenfiguren ohne eigenen Schatten; keine Geräusche/Musik. Alles nur an Standbildern/Messwerten geprüft.
