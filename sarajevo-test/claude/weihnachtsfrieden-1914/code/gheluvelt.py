@@ -474,7 +474,7 @@ class Gheluvelt:
         self.wenzl = (373.6, -9.0, hz(373.6, -9.0)); self.fuehrer = (371.2, -8.0, hz(371.2, -8.0)); frei_ = (np.hypot(A.x0 - 372.8, A.y + 8.6) < 3.0) & (A.row < 4); A.x0[frei_] += 400.0                    # Platz fuer die Lupenfiguren (diese Maenner fehlen)
         A.weg = A.x0 > 700.0; self.schreiber = (380.4, 22.0, hz(380.4, 22.0)); fr2 = np.hypot(A.x0 - 380.4, A.y - 22.0) < 1.9; A.weg |= fr2
         # Sanitaeter am Abend: Wege (Start, Ziel), Tragen und Einzelne mit Laterne
-        self.sani = [((352.0, -34.0), (300.0, -12.0), 0.0), ((296.0, 42.0), (350.0, 22.0), 3.0), ((368.0, 28.0), (322.0, 50.0), 6.0), ((250.0, 40.0), (330.0, 24.0), 0.0), ((140.0, -60.0), (40.0, -30.0), 5.0), ((300.0, -50.0), (352.0, -12.0), 9.0), ((90.0, 70.0), (180.0, 30.0), 2.0)]
+        self.sani = [((350.0, -17.0), (316.0, -3.0), 0.0), ((320.0, 23.0), (347.0, 13.0), 3.0), ((354.0, 25.0), (326.0, 31.0), 6.0), ((314.0, -11.0), (341.0, -21.0), 0.0), ((140.0, -60.0), (40.0, -30.0), 5.0), ((300.0, -50.0), (352.0, -12.0), 9.0), ((90.0, 70.0), (180.0, 30.0), 2.0)]
         self.sani_e = [((326.0, -26.0), (346.0, 2.0), 2.0), ((312.0, 22.0), (338.0, 34.0), 5.0), ((342.0, 10.0), (306.0, -22.0), 1.0), ((210.0, -20.0), (160.0, 48.0), 4.0), ((60.0, 10.0), (-20.0, 40.0), 0.0), ((318.0, 44.0), (286.0, 70.0), 6.0), ((-60.0, -40.0), (-120.0, 0.0), 3.0)]
         self.kniender = (338.6, 6.2)                                                                                       # Lupe am Schluss: Sanitaeter kniet bei einem Gefallenen
 
@@ -517,8 +517,8 @@ class Gheluvelt:
     LICHT = {"tag": ((-0.45, -0.66, 0.44), (1.45, 1.22, 0.92), (0.42, 0.48, 0.60), (0.26, 0.26, 0.27), (0.72, 0.75, 0.80), (0.48, 0.55, 0.68), 0.0, 0.60, 1.0, 0.00034),
              "abend": ((-0.93, -0.28, 0.13), (0.90, 0.50, 0.26), (0.40, 0.42, 0.56), (0.23, 0.22, 0.24), (0.62, 0.42, 0.36), (0.17, 0.22, 0.40), 0.15, 0.30, 0.55, 0.00040),
              "nacht": ((0.42, -0.50, 0.62), (0.50, 0.58, 0.82), (0.22, 0.26, 0.42), (0.09, 0.10, 0.14), (0.085, 0.085, 0.13), (0.016, 0.026, 0.064), 0.9, 0.0, 0.10, 0.00038),
-             "nebel": ((0.86, -0.30, 0.36), (0.95, 0.74, 0.52), (0.52, 0.58, 0.72), (0.30, 0.31, 0.34), (0.78, 0.74, 0.72), (0.50, 0.58, 0.72), 0.0, 0.35, 0.6, 0.0011),
-             "danach": ((-0.95, -0.22, 0.14), (1.00, 0.60, 0.36), (0.62, 0.60, 0.68), (0.36, 0.35, 0.36), (0.66, 0.52, 0.46), (0.30, 0.34, 0.52), 0.05, 0.45, 0.8, 0.00060)}
+             "nebel": ((0.86, -0.30, 0.36), (1.30, 1.04, 0.76), (0.60, 0.64, 0.76), (0.37, 0.37, 0.39), (0.78, 0.74, 0.72), (0.50, 0.58, 0.72), 0.0, 0.35, 0.6, 0.0011),
+             "danach": ((-0.95, -0.22, 0.14), (1.05, 0.64, 0.40), (0.80, 0.76, 0.82), (0.45, 0.43, 0.44), (0.70, 0.56, 0.50), (0.30, 0.34, 0.52), 0.05, 0.45, 0.8, 0.00060)}
     def licht(self, art, hell=1.0):
         """art: tag (28.10., grauer Herbsttag) | abend | nacht | nebel (Morgen des 29.10.; hell 0..1 = Daemmerung -> Tag) | danach (Abend des 29.10.)."""
         sd, sc, sk, gn, fo, ze, st, self.decke, self.kul, self.fogd = self.LICHT[art]; self.art = art; k = hell if art == "nebel" else 1.0; b = np.array((0.80, 0.90, 1.12)) * (1 - k) + k                 # frueh: blaeulich
@@ -608,7 +608,7 @@ class Gheluvelt:
             for k in range(NS): m = geht & (ph == k); self.stell(self.netz("sturm", ph=k / NS), x[m], y[m], z[m], A.gr[m], A.tint[m])
             halt = lebt & (ta >= t2 + tm); m = halt & A.kn; self.stell(self.netz("knie"), x[m], y[m], z[m], A.gr[m], A.tint[m]); m = halt & ~A.kn; self.stell(self.netz("lieg"), x[m], y[m], z[m], A.gr[m], A.tint[m])
         F = self.vorn; te = np.minimum(F.tf, F.tl); x = F.x0 - F.v * np.maximum(0.0, np.minimum(ta, te) - T_AUF - 0.8 * F.h); y = F.y; z = H(x, y); tot = ta >= F.tf
-        if True:
+        if ta >= T_AUF:                                                                                                    # vorher liegt das ganze Regiment hinter dem Huegel
             fallen(F, x, y, tot)
             if not nur_tote:
                 m = ~tot & ((ta >= F.tl) | (ta < T_AUF + 0.8 * F.h)); self.stell(self.netz("lieg"), x[m], y[m], z[m], F.gr[m], F.tint[m]); geht = ~tot & (ta < F.tl) & (ta >= T_AUF + 0.8 * F.h); ph = (((F.x0 - x) / 2.3 + F.ph) % 1.0 * NS).astype(int) % NS
@@ -665,7 +665,7 @@ class Gheluvelt:
         if art in ("tag", "abend", "danach") and nahb: self._kaminrauch(ta, tg, 1.0 if art == "tag" else 0.6)
         if art in ("abend",): self._feuer(ta)
         if nebel > 0.004:
-            for k in range(20): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, -2.6 + 0.44 * k), alpha=0.115 * nebel, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.06, 0, 1), 1.0))
+            for k in range(240): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, -5.5 + 0.028 * k), alpha=0.0115 * nebel, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.06, 0, 1), 1.0))
         if weg is not None and weg > 0.0:
             if self.wegl is None: X = np.linspace(398.0, -322.0, 180); Y = -6.0 + 9.0 * np.sin((X - 40.0) / 95.0) + 14.0 * sst(-120.0, -320.0, X); self.wegp = np.stack([X, Y, H(X, Y) + 1.4], 1); self.wegl = R.lines(self.wegp)
             R.line(self.wegl, (1.0, 0.33, 0.27), 9.0, alpha=0.20, emis=1.6, meters=True, to=weg, depth="vorn", vor=0.25); R.line(self.wegl, (1.0, 0.36, 0.28), 2.6, alpha=0.95, emis=2.2, meters=True, to=weg, depth="vorn", vor=0.25)
@@ -810,7 +810,7 @@ class Gheluvelt:
         for (dx, dy, art, bart, tu) in ((0.4, 1.7, 41, "schnauz", 0.3), (-0.2, 3.3, 43, None, 0.4)):
             f = liegend("muetze", art, bart=bart, ziel=True, kopf_hoch=0.15 * hor, turn=tu * hor); M = self._boden(wx + dx, wy + dy, math.pi); I.add(g, f, M); gewehr98(g, f.hands[0], f.hands[1], M)
         zeig = sm(406.7, 407.5, ta) * (1 - sm(409.6, 410.4, ta)); red = sm(404.1, 404.5, ta) * (1 - sm(409.0, 409.4, ta))
-        f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, hair=(0.33, 0.25, 0.16), sit=True, seat=0.30, beine=((0.30, 0.13), (0.20, -0.31)), lean=0.34 + 0.04 * red * math.sin(ta * 3.1), nod=-0.12 + 0.05 * red * math.sin(ta * 5.3), turn=0.95 - 1.75 * sm(407.3, 407.9, ta) * (1 - sm(408.4, 409.0, ta)),
+        f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, hair=(0.33, 0.25, 0.16), kneel=True, lean=0.22 + 0.04 * red * math.sin(ta * 3.1), nod=-0.12 + 0.05 * red * math.sin(ta * 5.3), turn=0.95 - 1.75 * sm(407.3, 407.9, ta) * (1 - sm(408.4, 409.0, ta)),
                 reach=((0.36, 0.13, 0.56), (0.10, -0.52 - 0.10 * zeig, 0.62 + 0.42 * zeig) if zeig > 0.02 else (0.36, -0.13, 0.56 + 0.03 * red * math.sin(ta * 4.0))))
         d = Geo(); sc = f.s; d.box((0.125 * sc, -0.07 * sc, 0.36 * sc), (0.165 * sc, 0.07 * sc, 0.44 * sc), (0.08, 0.08, 0.09)); d.box((-0.02 * sc, 0.20 * sc, 0.05 * sc), (0.10 * sc, 0.235 * sc, 0.22 * sc), (0.25, 0.16, 0.10)); I.add(f, d, f.T)   # Fernglas, Pistolentasche
         I.add(g, f, I.place(fx, fy, hz(fx, fy), -math.pi / 2)); self._mesh("mo_befehl", g)
