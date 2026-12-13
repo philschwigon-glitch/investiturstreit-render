@@ -5,7 +5,7 @@ BELEGT: Lager oestlich der Bahn (205 m), Wasserturm, Lazarett westlich der Bahn,
 Barackenfeld als langer Streifen im Sueden, Windschutz-Waldstreifen, Heide nach Osten bis zum Lech, Orte, Wallfahrtskirche Klosterlechfeld.
 PLAUSIBEL (aus Luftbild 1944/45 und Postkarten): Lagerstrasse 45 m westlich am Turm, Kaserne, Chaussee mit Allee, Barackenraster.
 ANGENOMMEN: Einzelbauten im Massivbau-Viertel, Exerzierplatz, Schiessbahnen (Lage und Schussrichtung unbekannt), Orte von Feldaltar, Unterricht, Gewehrausgabe."""
-import math, json, os, numpy as np
+import sys, math, json, os, numpy as np
 import drei, innen as I, front, heimat, ort, bauten
 from drei import Geo
 
@@ -32,24 +32,41 @@ def band(g, pts, b, col, z, r=None, teil=60.0):
         Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
     g.quads(Q, np.array(C))
 def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None):
-    """Einfache Menschenform fuer Exemplar-Mengen (Blick +x). phase = Gehzyklus 0..1 (None = steht)."""
+    """Menschenform fuer Exemplar-Mengen (Blick +x), rund modelliert (Rueckmeldung: keine Bloecke). phase = Gehzyklus 0..1 (None = steht)."""
     g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * math.sin(2 * math.pi * phase)
+    led = (0.30, 0.20, 0.12); mz = (0.50, 0.50, 0.45) if hut is None else hut
+    def rumpf(M):
+        b = Geo(); b.revolve([(0.0, 0.0), (0.150, 0.02), (0.168, 0.16), (0.186, 0.42), (0.170, 0.56), (0.075, 0.63), (0.0, 0.64)], 10, col); I.add(g, b, M @ I.sc(0.72, 1.12, 1.0))
+        r = Geo(); r.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10, led); I.add(g, r, M @ I.sc(0.72, 1.12, 1.0))
+    def kopf(p):
+        g.sphere(p, 0.108, HAUT, 0.0, 8, 6); I.limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
+        if muetze:
+            I.limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
+            if hut is None: sch = Geo(); sch.sphere((0, 0, 0), 1.0, (0.10, 0.10, 0.11), 0.0, 6, 3); I.add(g, sch, I.tr(p[0] + 0.12, p[1], p[2] + 0.055) @ I.sc(0.085, 0.10, 0.014))
+        else: hh = Geo(); hh.sphere((0, 0, 0), 1.0, haar, 0.0, 8, 5); I.add(g, hh, I.tr(p[0] - 0.012, p[1], p[2] + 0.028) @ I.sc(0.108, 0.110, 0.095))
+    def stiefel(kn, fu, vor=(1.0, 0.0)):
+        I.limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.074, 0.066, led, 6); I.limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
     if liegt:
-        g.box((-1.0, -0.19, 0.0), (-0.1, 0.19, 0.22), hose); g.box((-0.1, -0.21, 0.0), (0.5, 0.21, 0.26), col); g.sphere((0.62, 0, 0.2), 0.11, HAUT, 0.0, 6, 4); I.limb(g, (0.62, 0, 0.27), (0.62, 0, 0.33), 0.125, 0.12, (0.43, 0.45, 0.42), 8)
-        I.limb(g, (0.35, 0.08, 0.2), (1.55, 0.02, 0.26), 0.022, 0.016, (0.26, 0.17, 0.10), 5); return g
+        b = Geo(); b.sphere((0, 0, 0), 1.0, col, 0.0, 9, 6); I.add(g, b, I.tr(0.16, 0, 0.15) @ I.sc(0.36, 0.21, 0.14))
+        for sd in (1, -1): I.limb(g, (-0.12, sd * 0.09, 0.12), (-0.62, sd * 0.15, 0.09), 0.085, 0.07, hose, 6); stiefel((-0.62, sd * 0.15, 0.09), (-1.0, sd * 0.17, 0.07), (-1.0, 0.0)); I.limb(g, (0.40, sd * 0.20, 0.20), (0.72, sd * 0.10, 0.10), 0.05, 0.045, col, 5)
+        muetze_ = muetze; kopf((0.62, 0, 0.26)); I.limb(g, (0.35, 0.08, 0.2), (1.55, 0.02, 0.26), 0.022, 0.016, (0.26, 0.17, 0.10), 5); return g
     if sitz:
-        g.box((-0.12, -0.19, 0.12), (0.12, 0.19, 0.72), col); g.box((0.0, -0.19, 0.0), (0.5, 0.19, 0.2), hose); g.sphere((0.02, 0, 0.87), 0.11, HAUT, 0.0, 6, 4)
-        if muetze: I.limb(g, (0.02, 0, 0.93), (0.02, 0, 1.0), 0.125, 0.12, (0.43, 0.45, 0.42), 8)
-        return g
+        rumpf(I.tr(0, 0, 0.10))
+        for sd in (1, -1):
+            I.limb(g, (0.02, sd * 0.09, 0.14), (0.42, sd * 0.11, 0.30), 0.085, 0.075, hose, 6); stiefel((0.42, sd * 0.11, 0.30), (0.56, sd * 0.11, 0.07)); I.limb(g, (0.0, sd * 0.215, 0.66), (0.10, sd * 0.20, 0.40), 0.052, 0.046, col, 5); I.limb(g, (0.10, sd * 0.20, 0.40), (0.34, sd * 0.13, 0.36), 0.046, 0.04, col, 5); g.sphere((0.36, sd * 0.13, 0.36), 0.042, HAUT, 0.0, 5, 3)
+        kopf((0.02, 0, 0.87)); return g
     for sd, s_ in ((1, a), (-1, -a)):
-        hip = (0.0, sd * 0.09, 0.90); fu = (math.sin(s_) * 0.86, sd * 0.09, 0.90 - math.cos(s_) * 0.86 + 0.04)
-        I.limb(g, hip, fu, 0.085, 0.07, hose, 5); g.box((fu[0] - 0.08, fu[1] - 0.06, max(0.0, fu[2] - 0.06)), (fu[0] + 0.16, fu[1] + 0.06, max(0.0, fu[2] - 0.06) + 0.34), (0.10, 0.08, 0.07))
-        sh = (0.0, sd * 0.235, 1.42); I.limb(g, sh, (math.sin(-s_ * 0.7) * 0.58, sd * 0.25, 1.42 - math.cos(s_ * 0.7) * 0.58), 0.055, 0.045, col, 5)
-    g.box((-0.115, -0.19, 0.86), (0.115, 0.19, 1.47), col); g.box((0.1, -0.02, 0.95), (0.125, 0.02, 1.44), front.MESSING); g.sphere((0.02, 0, 1.60), 0.11, HAUT, 0.0, 6, 4)
-    if muetze: I.limb(g, (0.02, 0, 1.655), (0.02, 0, 1.75), 0.126, 0.132, (0.50, 0.50, 0.45) if hut is None else hut, 8); g.box((0.10, -0.09, 1.655), (0.21, 0.09, 1.675), (0.10, 0.10, 0.11))
-    else: g.sphere((0.0, 0, 1.635), 0.105, haar, 0.0, 6, 4)
-    if gepaeck: g.box((-0.25, -0.16, 1.04), (-0.115, 0.16, 1.40), (0.36, 0.27, 0.17)); g.box((-0.27, -0.19, 1.40), (-0.10, 0.19, 1.48), (0.40, 0.41, 0.37)); g.box((0.115, -0.17, 1.12), (0.15, 0.17, 1.20), (0.34, 0.23, 0.13))
-    if gewehr: I.limb(g, (0.10, -0.22, 0.98), (-0.12, -0.20, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
+        hip = (0.0, sd * 0.085, 0.92); beug = max(0.0, -math.cos(2 * math.pi * (phase or 0.0)) * sd) * 0.5 if phase is not None else 0.0                    # das Schwungbein beugt das Knie
+        kn = (math.sin(s_) * 0.45, sd * 0.085, 0.92 - math.cos(s_) * 0.45); fu = (kn[0] + math.sin(s_ - beug) * 0.41, sd * 0.085, max(0.06, kn[2] - math.cos(s_ - beug) * 0.41))
+        I.limb(g, hip, kn, 0.088, 0.076, hose, 6); I.limb(g, kn, fu, 0.074, 0.066, hose, 6); stiefel(kn, fu)
+        sh = (0.0, sd * 0.225, 1.42); el = (math.sin(-s_ * 0.7) * 0.30, sd * 0.24, 1.42 - math.cos(s_ * 0.7) * 0.30); ha = (el[0] + math.sin(-s_ * 0.7 + 0.25) * 0.27, sd * 0.235, el[2] - math.cos(-s_ * 0.7 + 0.25) * 0.27)
+        I.limb(g, sh, el, 0.056, 0.048, col, 5); I.limb(g, el, ha, 0.048, 0.042, col, 5); g.sphere(ha, 0.044, HAUT, 0.0, 5, 3)
+    rumpf(I.tr(0, 0, 0.86)); kopf((0.02, 0, 1.60))
+    if gepaeck:
+        b = Geo(); b.sphere((0, 0, 0), 1.0, (0.36, 0.27, 0.17), 0.0, 7, 5); I.add(g, b, I.tr(-0.20, 0, 1.23) @ I.sc(0.10, 0.17, 0.20)); mr = (0.40, 0.41, 0.37)
+        I.limb(g, (-0.21, -0.17, 1.44), (-0.21, 0.17, 1.44), 0.045, 0.045, mr, 6)
+        for sd in (1, -1): I.limb(g, (-0.21, sd * 0.185, 1.44), (-0.21, sd * 0.185, 1.10), 0.045, 0.042, mr, 6)
+    if gewehr: I.limb(g, (0.10, -0.26, 0.98), (-0.12, -0.24, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
     return g
 
 def baracke(g, x, y, r, L=90.0, B=8.0):
@@ -66,11 +83,15 @@ def baracke(g, x, y, r, L=90.0, B=8.0):
 FREI = [(STR + 2.5, 288, STR + 9.5, 314)]      # hier stehen Gespanne: keine Baeume
 def baum(g, x, y, r, art="laub", gr=1.0):
     if any(x0 < x < x1 and y0 < y < y1 for (x0, y0, x1, y1) in FREI): return
-    if art == "jung":                                                                                                          # gepfaehltes Baeumchen: Stamm, Pfahl mit Band, lockere Krone aus mehreren Ballen, Laub am Boden
-        hh = r.uniform(2.3, 3.0); c0 = np.array(((0.50, 0.42, 0.18), (0.56, 0.38, 0.15), (0.40, 0.42, 0.18), (0.60, 0.46, 0.16))[int(r.integers(4))]); I.limb(g, (x, y, 0), (x + r.uniform(-0.1, 0.1), y, hh), 0.07, 0.04, (0.28, 0.21, 0.14), 6)
-        I.limb(g, (x + 0.28, y, 0), (x + 0.28, y, 1.7), 0.035, 0.03, (0.62, 0.52, 0.36), 4); g.box((x, y - 0.02, 1.45), (x + 0.28, y + 0.02, 1.52), (0.25, 0.2, 0.15))
-        for k in range(5): a_ = r.uniform(0, 6.3); rr = r.uniform(0.0, 0.55); g.sphere((x + rr * math.cos(a_), y + rr * math.sin(a_), hh + r.uniform(0.1, 1.0)), r.uniform(0.5, 0.8), c0 * r.uniform(0.82, 1.15), 0.0, 7, 5)
-        for k in range(7): a_ = r.uniform(0, 6.3); rr = r.uniform(0.3, 1.6); g.box((x + rr * math.cos(a_) - 0.09, y + rr * math.sin(a_) - 0.07, 0.2), (x + rr * math.cos(a_) + 0.09, y + rr * math.sin(a_) + 0.07, 0.235), c0 * r.uniform(0.8, 1.1))
+    if art == "jung":                                                                                                          # gepfaehlter junger Alleebaum (Postkarte 1914): Stamm mit Astgabel, Pfahl mit Band, Krone aus vielen ueberlappenden Ballen (unten dunkler, oben licht), Herbstfarben
+        hh = r.uniform(2.6, 3.3); c0 = np.array(((0.52, 0.43, 0.17), (0.58, 0.39, 0.14), (0.42, 0.43, 0.18), (0.62, 0.47, 0.15), (0.47, 0.30, 0.13))[int(r.integers(5))]); st = (0.27, 0.20, 0.14); nx_ = r.uniform(-0.12, 0.12)
+        I.limb(g, (x, y, 0), (x + nx_, y, hh), 0.085, 0.055, st, 6); I.limb(g, (x + 0.30, y, 0), (x + 0.30, y, 1.75), 0.038, 0.032, (0.60, 0.51, 0.36), 5); I.limb(g, (x + nx_ * 0.5, y, 1.5), (x + 0.30, y, 1.5), 0.022, 0.022, (0.22, 0.18, 0.14), 4)
+        kr = r.uniform(1.15, 1.5); cz = hh + kr * 0.75
+        for k in range(3): a_ = k * 2.1 + r.uniform(0, 0.6); I.limb(g, (x + nx_, y, hh - 0.15), (x + nx_ + 0.55 * kr * math.cos(a_), y + 0.55 * kr * math.sin(a_), hh + 0.5 * kr), 0.045, 0.025, st, 4)
+        for k in range(11):
+            a_ = k * 2.4 + r.uniform(-0.3, 0.3); e_ = (k / 10.0) * 1.9 - 0.75; rr = kr * 0.62 * math.cos(e_ * 0.8); q = (x + nx_ + rr * math.cos(a_), y + rr * math.sin(a_), cz + kr * 0.55 * math.sin(e_))
+            g.sphere(q, kr * r.uniform(0.40, 0.52), c0 * (0.80 + 0.16 * (k / 10.0)) * r.uniform(0.93, 1.07), 0.0, 8, 6)
+        g.sphere((x + nx_, y, cz), kr * 0.62, c0 * 0.86, 0.0, 8, 6)
     elif art == "klein":                                    # billig, fuer Waldstreifen, Alleen, Auwald (viele)
         h = r.uniform(6, 9) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.5), 0.16, 0.12, (0.27, 0.20, 0.14), 4); c = np.array(((0.50, 0.40, 0.16), (0.40, 0.42, 0.18), (0.56, 0.34, 0.14), (0.30, 0.36, 0.17), (0.16, 0.24, 0.17))[int(r.integers(5))]) * r.uniform(0.85, 1.12)
         g.sphere((x, y, h * 0.68), h * 0.30, c, 0.0, 6, 4); g.sphere((x + r.uniform(-0.8, 0.8), y + r.uniform(-0.8, 0.8), h * 0.86), h * 0.20, c * 1.08, 0.0, 5, 3)
@@ -81,10 +102,10 @@ def baum(g, x, y, r, art="laub", gr=1.0):
         h = r.uniform(7, 11) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.55), 0.26, 0.16, (0.27, 0.20, 0.14), 6); c = np.array(((0.52, 0.40, 0.16), (0.44, 0.43, 0.18), (0.56, 0.33, 0.14))[int(r.integers(3))]) * r.uniform(0.85, 1.12)
         for k in range(4): g.sphere((x + r.uniform(-1.2, 1.2) * gr, y + r.uniform(-1.2, 1.2) * gr, h * r.uniform(0.6, 0.9)), h * r.uniform(0.2, 0.3), c * r.uniform(0.9, 1.1), 0.0, 7, 5)
 
-def buschel(g, x0, y0, x1, y1, n, r, heide=False, meide=None):
+def buschel(g, x0, y0, x1, y1, n, r, heide=False, meide=None, gras=False):
     """Grasbueschel (je zwei gekreuzte Dreiecke), auf der Heide dazu Wacholder, Heidekraut-Polster, Kiesel und Maulwurfshuegel (Lechfeldheide: magere Schotterheide)."""
     T = []; C = []
-    for i in range(n):
+    for i in range(n if gras else 0):                                                 # Rueckmeldung: die spitzen Grasbueschel sahen wie komische Buesche aus -> aus (gras=False)
         x, y = r.uniform(x0, x1), r.uniform(y0, y1)
         if meide is not None and meide(x, y): continue
         h_ = r.uniform(0.10, 0.26); w_ = r.uniform(0.12, 0.26); a_ = r.uniform(0, 3.14); c_ = np.array(((0.50, 0.50, 0.28), (0.56, 0.52, 0.31), (0.46, 0.50, 0.27), (0.60, 0.54, 0.33))[int(r.integers(4))]) * r.uniform(0.92, 1.12)
@@ -162,13 +183,31 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
         m.box((hr * 0.72, -hr * 0.72, hr * 0.33), (hr * 1.48, hr * 0.72, hr * 0.39), (0.10, 0.10, 0.11)); I.add(g, m, g.Hd)
     return g
 
-def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, **kw):
-    kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12)); return ausruestung(front.soldat(muetze=False, wenzl=wenzl, nah=nah, **kw), gewehr, rucksack, muetze)
+_art = [0]
+def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10)):
+    """Ruhiges Gesicht fuer Nahfiguren (Rueckmeldung: keine Kugelwangen, keine Kugelnase): kleine dunkle Augen, schmale Brauen, Nasenruecken als
+    flacher Keil, schmaler Mund, Ohren. art = feste Spielart (bei je Bild neu gebauten Figuren IMMER angeben – sonst wechselt das Gesicht von Bild zu Bild
+    und flimmert); bart = None | "schnauz"."""
+    if art is None: _art[0] += 1; art = _art[0]
+    hr = g.hr; e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(I.SKIN, float); dk = (0.11, 0.09, 0.08); ab = 0.33 + 0.025 * v(1); br = np.asarray(haar, float) * 0.9
+    for sd in (1, -1):
+        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, dk, 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.895, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.045, hr * 0.062, hr * 0.075))
+        k = 0.05 * v(3); I.limb(e, (hr * 0.915, sd * hr * (ab - 0.13), hr * (0.245 + k)), (hr * 0.875, sd * hr * (ab + 0.14), hr * (0.235 - k)), hr * 0.024, hr * 0.018, br, 5)
+        o_ = Geo(); o_.sphere((0, 0, 0), 1.0, haut * 0.96, 0.0, 6, 5); I.add(e, o_, I.tr(hr * 0.02, sd * hr * 0.97, hr * 0.02) @ I.sc(hr * 0.10, hr * 0.05, hr * 0.15))
+    nl = 0.26 + 0.04 * v(4); I.limb(e, (hr * 0.93, 0, hr * 0.13), (hr * 1.035, 0, hr * (0.13 - nl)), hr * 0.045, hr * 0.068, haut * 0.95, 6)
+    mw = 0.17 + 0.03 * v(5); I.limb(e, (hr * 0.905, -hr * mw, hr * -0.44), (hr * 0.905, hr * mw, hr * -0.44), hr * 0.022, hr * 0.022, (0.50, 0.28, 0.24), 5)
+    if bart == "schnauz":
+        for sd in (1, -1): I.limb(e, (hr * 0.955, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.34, hr * -0.37), hr * 0.055, hr * 0.028, br, 5)
+    I.add(g, e, g.Hd); return g
+def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
+    kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12)); g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
+    if nah: gesicht(g, art, bart, haar=front.WENZL_HAAR if wenzl else kw.get("hair", (0.20, 0.15, 0.10)))
+    return ausruestung(g, gewehr, rucksack, muetze)
 
 def franzose(nah=True, **kw):
     """Franzoesischer Gefangener 1914: dunkelblauer Mantel (Capote) mit zurueckgeknoepften Schoessen, krapprote Hose, rotes Kaeppi mit blauem Bund."""
     kw.setdefault("h", 1.70); kw.setdefault("coat", (0.17, 0.20, 0.34)); kw.setdefault("legs", (0.62, 0.17, 0.14)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz"); kw.setdefault("skirt", 0)
-    g = front.augen(I.figur(**kw), False, nah=nah); hr = g.hr; sc = g.s; m = Geo(); m.revolve([(hr * 1.0, hr * 0.40), (hr * 0.98, hr * 0.62)], 20, (0.15, 0.18, 0.32)); m.revolve([(hr * 0.98, hr * 0.62), (hr * 0.90, hr * 1.12), (0.004, hr * 1.14)], 20, (0.66, 0.15, 0.13))
+    g = I.figur(**kw); g = gesicht(g) if nah else front.augen(g, False, nah=False); hr = g.hr; sc = g.s; m = Geo(); m.revolve([(hr * 1.0, hr * 0.40), (hr * 0.98, hr * 0.62)], 20, (0.15, 0.18, 0.32)); m.revolve([(hr * 0.98, hr * 0.62), (hr * 0.90, hr * 1.12), (0.004, hr * 1.14)], 20, (0.66, 0.15, 0.13))
     m.box((hr * 0.72, -hr * 0.6, hr * 0.37), (hr * 1.42, hr * 0.6, hr * 0.42), (0.10, 0.10, 0.11)); I.add(g, m, g.Hd); d = Geo()
     for sd in (1, -1):
         for z in (0.16, 0.26, 0.36, 0.46): d.sphere((0.135 * sc, sd * 0.07 * sc, z * sc), 0.012 * sc, front.MESSING, 0.1, 6, 4)
@@ -176,16 +215,38 @@ def franzose(nah=True, **kw):
 
 def pfarrer_ev(**kw):
     """Evangelischer Divisionspfarrer (Oscar Daumiller predigte, belegt): schwarzer Talar, weisses Beffchen, Barett."""
-    kw.setdefault("h", 1.78); g = front.augen(I.figur(coat=(0.07, 0.07, 0.08), legs=(0.06, 0.06, 0.07), skirt=1, long_hair=False, style="kurz", hair=(0.30, 0.24, 0.18), **kw), False, nah=True); sc = g.s; hr = g.hr; d = Geo()
+    kw.setdefault("h", 1.78); g = gesicht(I.figur(coat=(0.07, 0.07, 0.08), legs=(0.06, 0.06, 0.07), skirt=1, long_hair=False, style="kurz", hair=(0.30, 0.24, 0.18), **kw)); sc = g.s; hr = g.hr; d = Geo()
     for sd in (1, -1): d.box((0.125 * sc, sd * 0.004 * sc if sd > 0 else -0.034 * sc, 0.47 * sc), (0.142 * sc, 0.034 * sc if sd > 0 else -0.004 * sc, 0.56 * sc), (0.96, 0.96, 0.94))
     I.add(g, d, g.T); m = Geo(); m.revolve([(hr * 1.0, hr * 0.45), (hr * 1.22, hr * 0.80), (hr * 1.18, hr * 0.92), (0.004, hr * 0.98)], 8, (0.06, 0.06, 0.07)); I.add(g, m, g.Hd); return g
 
 PFADE = [[(AUSG[0] + 6, AUSG[1] - 14), (AUSG[0] + 22, AUSG[1] - 4), (AUSG[0] + 60, AUSG[1] + 6)], [(AUSG[0] + 6, AUSG[1] + 14), (AUSG[0] + 20, AUSG[1] + 6), (AUSG[0] + 40, AUSG[1] - 20)], [(AUSG[0] + 5, AUSG[1] - 16), (AUSG[0] + 9, AUSG[1]), (AUSG[0] + 5, AUSG[1] + 16)], [(-170, 560), (-110, 480), (-45, 425)], [(-40, 160), (30, 95), (96, 26)], [(-45, -118), (-18, -150), (12, -168)], [(424, -400), (470, -540), (522, -690)], [(330, -215), (312, -196), (300, -184)],
          [(226, -150), (240, -190), (250, -222)], [(-45, 30), (-10, 36), (28, 48)], [(214, -372), (236, -372)], [(214, -593), (236, -560)], [(-30, -62), (-12, -30), (-4, -8)], [(424, -260), (700, -230), (1100, -300)], [(380, -560), (420, -800), (600, -1100)]]
 
+def _netz(g, XX, YY, C, z):
+    P = np.stack([XX, YY, np.full_like(XX, z)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
 def grund(g, x0, y0, x1, y1, st, z):
     """Boden als EINE Flaeche mit weichen Uebergaengen (keine Farbkanten): Heide -> Lagerrasen -> Wiese am Turm -> zertretener Exerzierplatz; Trampelpfade."""
-    X = np.arange(x0, x1 + st, st); Y = np.arange(y0, y1 + st, st); XX, YY = np.meshgrid(X, Y); Rn = front._rausch
+    X = np.arange(x0, x1 + st, st); Y = np.arange(y0, y1 + st, st); XX, YY = np.meshgrid(X, Y); _netz(g, XX, YY, grundfarbe(XX, YY), z)
+def feinboden(g, x0, y0, x1, y1, z, kahl=(), laub=(), st=0.5, G0=(-420.0, -1760.0, 3.0)):
+    """Feiner Boden ueber dem groben (Nahbereich einer Einstellung): gleiche Grundfarbe, am Rand weich in den groben Boden auslaufend (keine Kante),
+    innen feine Rasenstruktur, trockene Flecken, kahl getretene Stellen (kahl = [(x, y, Radius)]) und Fall-Laub unter Baeumen (laub = [(x, y, Radius)])."""
+    Rn = front._rausch; X = np.arange(x0, x1 + st, st); Y = np.arange(y0, y1 + st, st); XX, YY = np.meshgrid(X, Y)
+    gx_ = np.arange(G0[0] + math.floor((x0 - G0[0]) / G0[2]) * G0[2], x1 + 2 * G0[2], G0[2]); gy_ = np.arange(G0[1] + math.floor((y0 - G0[1]) / G0[2]) * G0[2], y1 + 2 * G0[2], G0[2]); GX, GY = np.meshgrid(gx_, gy_); GC = grundfarbe(GX, GY)
+    u = (XX - gx_[0]) / G0[2]; v = (YY - gy_[0]) / G0[2]; i = np.clip(np.floor(u).astype(int), 0, len(gx_) - 2); j = np.clip(np.floor(v).astype(int), 0, len(gy_) - 2); u = (u - i)[..., None]; v = (v - j)[..., None]
+    grob = GC[j, i] * (1 - u) * (1 - v) + GC[j, i + 1] * u * (1 - v) + GC[j + 1, i] * (1 - u) * v + GC[j + 1, i + 1] * u * v
+    n1 = Rn(XX, YY, 1.3, 81); n2 = Rn(XX + 40, YY - 70, 0.55, 82); n3 = Rn(XX - 90, YY + 15, 4.5, 83); n4 = Rn(XX + 300, YY + 300, 11.0, 84)
+    C = grob * (1.0 + 0.20 * (n1 - 0.5) + 0.16 * (n2 - 0.5))[..., None]
+    m = (np.clip((n3 - 0.56) * 4.0, 0, 1) * 0.55)[..., None]; C = C * (1 - m) + np.array((0.47, 0.44, 0.26)) * (0.92 + 0.16 * n2)[..., None] * m                 # trockene, strohige Flecken
+    m = (np.clip((n4 - 0.50) * 3.5, 0, 1) * 0.40)[..., None]; C = C * (1 - m) + np.array((0.30, 0.36, 0.19)) * (0.92 + 0.16 * n1)[..., None] * m                 # sattere Rasenstellen
+    K = np.zeros(XX.shape)
+    for (kx, ky, kr) in kahl: K = np.maximum(K, np.clip(1.25 - np.hypot(XX - kx, YY - ky) / kr, 0, 1))
+    K = np.clip(K * (0.55 + 0.9 * n1) + 0.25 * (n3 - 0.5) * (K > 0), 0, 1); K = (K * K * (3 - 2 * K) * 0.85)[..., None]; C = C * (1 - K) + np.array((0.50, 0.45, 0.33)) * (0.90 + 0.2 * n2)[..., None] * K   # kahl getreten: heller Kiessand
+    for (kx, ky, kr) in laub:
+        d = np.hypot(XX - kx, YY - ky) / kr; m = (np.clip(1.15 - d, 0, 1) * (Rn(XX + kx, YY + ky, 0.5, 85) > 0.42) * 0.75)[..., None]; C = C * (1 - m) + np.array((0.62, 0.47, 0.17)) * (0.8 + 0.4 * n2)[..., None] * m
+    f = np.minimum(np.minimum(XX - x0, x1 - XX), np.minimum(YY - y0, y1 - YY)) / 14.0; f = np.clip(f, 0, 1); f = (f * f * (3 - 2 * f))[..., None]; _netz(g, XX, YY, grob * (1 - f) + C * f, z)
+def grundfarbe(XX, YY):
+    Rn = front._rausch
     a = Rn(XX, YY, 38.0, 11); b = Rn(XX + 500, YY - 200, 7.0, 12); c = Rn(XX - 300, YY + 900, 1.9, 13); gro = Rn(XX + 77, YY + 31, 160.0, 14)
     C = np.array((0.36, 0.34, 0.20))[None, None] * (1.0 + 0.22 * (a - 0.5) + 0.15 * (b - 0.5) + 0.11 * (c - 0.5))[..., None]
     m = np.clip((Rn(XX + 77, YY + 31, 55.0, 14) - 0.48) * 5.0, 0, 1)[..., None]; C = C * (1 - m) + np.array((0.44, 0.38, 0.22)) * (0.9 + 0.2 * b)[..., None] * m
@@ -203,8 +264,7 @@ def grund(g, x0, y0, x1, y1, st, z):
         for (p, q) in zip(P[:-1], P[1:]):
             px, py = q[0] - p[0], q[1] - p[1]; L2 = px * px + py * py; u = np.clip(((XX - p[0]) * px + (YY - p[1]) * py) / L2, 0, 1); D = np.minimum(D, np.hypot(XX - p[0] - u * px, YY - p[1] - u * py))
     m = (np.clip(1.0 - (D + 3.0 * (b - 0.5)) / 3.6, 0, 1) * 0.6)[..., None]; C = C * (1 - m) + f((0.47, 0.42, 0.31)) * m
-    P = np.stack([XX, YY, np.full_like(XX, z)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
-    g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+    return C
 
 DORF = (-2440.0, 180.0, -1540.0, 1090.0)                                       # Graben: hier ist der Flurboden fein gerastert
 PAL = np.array(((0.47, 0.43, 0.27), (0.33, 0.27, 0.20), (0.36, 0.40, 0.23), (0.34, 0.38, 0.21), (0.41, 0.38, 0.24), (0.30, 0.35, 0.21), (0.44, 0.40, 0.25), (0.35, 0.37, 0.22)))   # Stoppel, Sturzacker, Wintersaat, Wiese, Brache, Rueben, Stoppel, Wiese
@@ -280,7 +340,7 @@ class Lechfeld:
             elif i < 290: x, y = r.uniform(EX[0], 1700), MARSCH_Y + r.uniform(-3.6, 3.6)
             else: x, y = r.uniform(EX[0] + 5, EX[2] - 5), r.uniform(EX[1] + 5, EX[3] - 5)
             a = r.uniform(0.4, 1.5); b = a * r.uniform(0.35, 0.7); n = 10; an = r.uniform(0, 3.1); Pp = [(x + math.cos(t_) * a * math.cos(an) - math.sin(t_) * b * math.sin(an), y + math.cos(t_) * a * math.sin(an) + math.sin(t_) * b * math.cos(an), 0.22) for t_ in np.linspace(0, 2 * math.pi, n, endpoint=False)]
-            g.tris([[(x, y, 0.22), Pp[k], Pp[(k + 1) % n]] for k in range(n)], (0.50, 0.55, 0.63))
+            g.tris([[(x, y, 0.22), Pp[k], Pp[(k + 1) % n]] for k in range(n)], (0.45, 0.48, 0.52))
         for i in range(5000):
             x, y = r.uniform(EX[0] + 2, EX[2] - 2), r.uniform(EX[1] + 2, EX[3] - 2); a = r.uniform(0.25, 0.8); c = np.array(((0.38, 0.39, 0.24), (0.49, 0.45, 0.35), (0.38, 0.34, 0.25), (0.41, 0.40, 0.26))[int(r.integers(4))]) * r.uniform(0.94, 1.06); n = 6; an = r.uniform(0, 6.3)
             Pp = [(x + math.cos(t_ + an) * a * (0.6 + 0.4 * math.cos(2 * t_)), y + math.sin(t_ + an) * a * 0.7, 0.19) for t_ in np.linspace(0, 2 * math.pi, n, endpoint=False)]; g.tris([[(x, y, 0.19), Pp[k], Pp[(k + 1) % n]] for k in range(n)], c)
@@ -360,7 +420,7 @@ class Lechfeld:
             for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
         wallfahrtskirche(g, -337.0, -2376.0)
         # ---- Graben (Quartier des Regiments, BELEGT: Privatquartiere bei den Bauern): Strassendorf, Hoefe giebelstaendig, Stadel dahinter (Aussehen ANGENOMMEN)
-        self.graben = (-1980.0, 627.0); band(g, [(-1981, 250), (-1981, 627), (-1981, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []; self.kamine = []
+        self.graben = (-1980.0, 627.0); band(g, [(-1981, 250), (-1981, 627), (-1981, 1010)], 7.0, kies, 0.16, r, 30.0); band(g, [(-1640, 612), (-1980, 627), (-2283, 700)], 7.0, kies, 0.17, r, 30.0); self.hoefe = []; self.kamine = []; self.obst = []
         for (ax_, ay_, bx_, by_) in ((-1981.0, 262.0, -1981.0, 600.0), (-1981.0, 654.0, -1981.0, 1000.0), (-1660.0, 613.0, -1955.0, 626.0), (-2005.0, 632.0, -2240.0, 690.0)):
             n_ = int(math.hypot(bx_ - ax_, by_ - ay_) / 37.0); ang = math.degrees(math.atan2(by_ - ay_, bx_ - ax_))
             for i in range(n_):
@@ -394,7 +454,7 @@ class Lechfeld:
             elif min(d, w - d) < 1.2 and r.random() < 0.10: rr = r.uniform(0.5, 1.1); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, np.array((0.29, 0.33, 0.18)) * r.uniform(0.85, 1.1), 0.0, 6, 4); I.add(g, m_, I.tr(x, y, rr * 0.5) @ I.sc(rr, rr, rr * 0.7))
         for i in range(260):                                                                                                   # Obstwiesen hinter den Hoefen
             h_ = self.hoefe[int(r.integers(len(self.hoefe)))]; x, y = h_[2] + r.normal(0, 26), h_[3] + r.normal(0, 26)
-            if frei(x, y, 19.0) and DORF[0] < x < DORF[2] and DORF[1] < y < DORF[3]: bauten.obstbaum(g, x, y, r, aepfel=r.random() < 0.5)
+            if frei(x, y, 19.0) and DORF[0] < x < DORF[2] and DORF[1] < y < DORF[3]: bauten.obstbaum(g, x, y, r, aepfel=r.random() < 0.5); self.obst.append((x, y))
         fk_ = (-1981.0 - 6.5, 232.0); g.box((fk_[0] - 0.5, fk_[1] - 0.5, 0.0), (fk_[0] + 0.5, fk_[1] + 0.5, 0.7), (0.60, 0.58, 0.54)); g.box((fk_[0] - 0.09, fk_[1] - 0.09, 0.7), (fk_[0] + 0.09, fk_[1] + 0.09, 3.6), (0.26, 0.19, 0.12)); g.box((fk_[0] - 0.75, fk_[1] - 0.08, 2.7), (fk_[0] + 0.75, fk_[1] + 0.08, 2.88), (0.26, 0.19, 0.12)); self.feldkreuz = fk_
         for sd in (-1, 1): baum(g, fk_[0] + sd * 2.6, fk_[1] - 0.8, r, "laub", 0.9)
         # ---- Gefangenenlager (BELEGT: am 12.10. marschierte das Regiment „durch das Franzosenlager am Lechfeld“; Lage im Barackenfeld, Zaun ANGENOMMEN)
@@ -476,21 +536,29 @@ class Lechfeld:
             sx_, sy_ = gx + 6.6, y0 - 2.6; g.box((sx_ - 0.35, sy_ - 0.45, 0.70), (sx_ + 0.35, sy_ + 0.45, 0.74), (0.46, 0.36, 0.22)); g.box((sx_ - 0.2, sy_ - 0.3, 0.74), (sx_ + 0.2, sy_ + 0.3, 0.76), (0.93, 0.91, 0.84))   # Schreiber mit Liste
             for yy in (sy_ - 0.4, sy_ + 0.4): I.limb(g, (sx_, yy, 0), (sx_, yy, 0.70), 0.03, 0.03, (0.36, 0.27, 0.16), 4)
             g.box((sx_ - 1.0, sy_ - 0.25, 0.0), (sx_ - 0.5, sy_ + 0.25, 0.42), (0.47, 0.38, 0.22)); I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
-            if k != 1:
-                fw = landser(None, rucksack=False, h=1.80, nah=False, arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.65, y0, 0.0, 0.0)
-                we = landser(None, rucksack=False, h=1.72, nah=False, arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.4, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
-        buschel(g, gx - 2, gy - 60, gx + 95, gy + 60, 26000, r, meide=lambda x, y: (gx + 1 < x < gx + 17 and abs(y - gy) < 21 and r.random() < 0.85))
+            if k != 1:                                                                                                         # an den Nachbartischen dieselbe Handlung, in einem anderen Augenblick eingefroren (Haende sitzen am Gewehr)
+                import momente; mo = momente.Momente.__new__(momente.Momente); mo.LF = sys.modules[__name__]; mo.gew = momente.gewehr98(); I.add(g, mo.ausgabe(3.6 if k == 0 else 6.0, leute=(20 + k, 30 + k, False)), I.tr(gx + 7.5, y0, 0.0))
+        kahl = [(gx + 8.0, gy - 13.0 + k * 13.0, 5.0) for k in range(3)] + [(gx + 13.0, gy - 13.0 + k * 13.0, 3.2) for k in range(3)] + [(STR + 4.0, gy - 19.0 + k * 13.0, 3.5) for k in range(3)]
+        def sack(x_, y_):                                                                                                      # abgelegter Rucksack: rund, mit Klappe und gerolltem Mantel
+            s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.47, 0.46, 0.36)) * r.uniform(0.9, 1.08), 0.0, 8, 5); I.add(g, s_, I.tr(x_, y_, 0.15) @ I.rz(r.uniform(0, 3.1)) @ I.sc(0.24, 0.19, 0.17))
+            a_ = r.uniform(0, 3.1); I.limb(g, (x_ - 0.2 * math.cos(a_), y_ - 0.2 * math.sin(a_), 0.31), (x_ + 0.2 * math.cos(a_), y_ + 0.2 * math.sin(a_), 0.31), 0.055, 0.055, (0.40, 0.42, 0.40), 6)
+        def pyramide(x_, y_):                                                                                                  # Gewehrpyramide: drei Gewehre, Muendungen zusammen
+            for k in range(3): a_ = k * 2.094 + 0.4; I.limb(g, (x_ + 0.42 * math.cos(a_), y_ + 0.42 * math.sin(a_), 0.0), (x_ - 0.03 * math.cos(a_), y_ - 0.03 * math.sin(a_), 1.20), 0.028, 0.014, (0.30, 0.19, 0.11), 5)
         # die wartende Kompanie: lockere Gruppen (stehen, reden, sitzen auf dem Rucksack), Rucksaecke abgelegt; wer sein Gewehr hat, besieht es
         for q in range(26):
             cx_, cy_ = gx + r.uniform(17, 52), gy + r.uniform(-27, 27); n_ = int(r.integers(3, 8))
             for m in range(n_):
                 a_ = 2 * math.pi * m / n_ + r.uniform(-0.3, 0.3); rr = r.uniform(0.9, 1.4); px_, py_ = cx_ + rr * math.cos(a_), cy_ + rr * math.sin(a_); sitzt = r.random() < 0.25; hat = q % 3 == 0
-                if sitzt: g.box((px_ - 0.2, py_ - 0.17, 0.0), (px_ + 0.2, py_ + 0.17, 0.30), (0.47, 0.46, 0.36))
+                if sitzt: sack(px_, py_)
                 f = landser("fuss" if (hat and not sitzt and r.random() < 0.5) else None, rucksack=not sitzt and r.random() < 0.4, nah=False, h=r.uniform(1.64, 1.82), sit=sitzt, seat=0.30, legs_fwd=0.36, turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.05, 0.2),
                             arms=((r.uniform(0.0, 0.9), r.uniform(0.2, 1.3)), (r.uniform(0.0, 0.9), r.uniform(0.2, 1.3))))
                 I.put(g, f, px_, py_, 0.0, a_ + math.pi + r.uniform(-0.3, 0.3))
             if r.random() < 0.6:
-                for m in range(int(r.integers(3, 7))): bx_, by_ = cx_ + r.uniform(1.8, 3.0), cy_ + r.uniform(-1.2, 1.2); g.box((bx_ - 0.2, by_ - 0.16, 0.0), (bx_ + 0.2, by_ + 0.16, 0.28), (0.47, 0.46, 0.36))
+                for m in range(int(r.integers(3, 7))): sack(cx_ + r.uniform(1.8, 3.0), cy_ + r.uniform(-1.2, 1.2))
+            kahl.append((cx_, cy_, 2.6))
+            if q % 3 == 0: pyramide(cx_ - 2.4, cy_ + r.uniform(-1.0, 1.0)); pyramide(cx_ - 2.4, cy_ + 2.2)
+        feinboden(g, gx - 40.0, gy - 75.0, gx + 96.0, gy + 75.0, 0.09, kahl=kahl, laub=[(STR + sd * 4.6, yy, 2.6) for yy in np.arange(-1500.0, 920.0, 10.0) if abs(yy - gy) < 78 for sd in (-1, 1)])
+        for sd in (-1, 1): band(g, [(STR + sd * 0.72, -1560), (STR + sd * 0.72, 930)], 0.34, (0.50, 0.47, 0.41), 0.19, r, 40.0)        # Fahrspuren auf der Lagerstrasse
         self.wenzl = (gx + 8.4, gy, 0.0)
         wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, MSTR + 2.0, -600.0, math.pi / 2, r, "plane"); wagen(g, STR + 6.0, 300.0, math.pi / 2, r, "plane")
         fk = Geo(); fk.box((-1.2, -0.7, 0.7), (1.0, 0.7, 1.6), (0.30, 0.32, 0.30)); I.limb(fk, (-0.6, 0, 1.6), (-0.6, 0, 3.0), 0.13, 0.11, (0.16, 0.16, 0.17), 8)                                                             # Feldkuechen am Platzrand

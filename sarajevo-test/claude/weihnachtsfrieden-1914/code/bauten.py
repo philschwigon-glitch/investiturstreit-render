@@ -67,13 +67,16 @@ def lattenzaun(h, P, hoehe=1.0, col=(0.48, 0.40, 0.28), ab=0.28, tor=None):
             else: I.limb(h, (p[0], p[1], zz), (q[0], q[1], zz), 0.03, 0.03, col, 4)
 
 def holzstoss(h, x0, y0, x1, y1, hoehe=1.5):
-    """Scheitholz an der Wand: Stapel mit sichtbaren Stirnseiten (helle Punkte)."""
-    h.box((x0, y0, 0.0), (x1, y1, hoehe), (0.50, 0.40, 0.26)); lang = abs(x1 - x0) > abs(y1 - y0); n = int((abs(x1 - x0) if lang else abs(y1 - y0)) / 0.22)
-    for k in range(n):
-        for j in range(int(hoehe / 0.22)):
-            u = (k + 0.5) * 0.22; zz = 0.11 + j * 0.22; c = (0.72, 0.60, 0.40) if (k + j) % 3 else (0.62, 0.50, 0.32)
-            if lang: h.box((x0 + u - 0.08, y0 - 0.02, zz - 0.08), (x0 + u + 0.08, y0, zz + 0.08), c)
-            else: h.box((x0 - 0.02, y0 + u - 0.08, zz - 0.08), (x0, y0 + u + 0.08, zz + 0.08), c)
+    """Scheitholz an der Wand: dunkler Kern, an beiden Laengsseiten die hellen Stirnflaechen der Scheite (versetzte Reihen), oben unregelmaessig."""
+    h.box((x0 + 0.03, y0 + 0.03, 0.0), (x1 - 0.03, y1 - 0.03, hoehe - 0.05), (0.30, 0.23, 0.15)); lang = abs(x1 - x0) > abs(y1 - y0); L = abs(x1 - x0) if lang else abs(y1 - y0); n = int(L / 0.21); s = Geo()
+    for j in range(int(hoehe / 0.19)):
+        for k in range(n - (j % 2)):
+            u = (k + 0.5 + 0.5 * (j % 2)) * 0.21; zz = 0.10 + j * 0.19; q = math.sin(k * 12.9898 + j * 78.233) * 43758.5453; q -= math.floor(q); c = np.array((0.74, 0.62, 0.42)) * (0.82 + 0.3 * q); rr = 0.085 + 0.02 * q
+            for sd in (0, 1):
+                d = Geo(); d.sphere((0, 0, 0), 1.0, c, 0.0, 7, 4)
+                if lang: I.add(s, d, I.tr(x0 + u, (y0, y1)[sd], zz) @ I.sc(rr, 0.035, rr))
+                else: I.add(s, d, I.tr((x0, x1)[sd], y0 + u, zz) @ I.sc(0.035, rr, rr))
+    I.add(h, s, np.eye(4))
 
 def obstbaum(h, x, y, r, aepfel=True, leiter=False):
     I.limb(h, (x, y, 0), (x + 0.1, y, 1.9), 0.16, 0.11, (0.30, 0.22, 0.15), 6); c = np.array(((0.42, 0.44, 0.18), (0.50, 0.44, 0.17), (0.36, 0.42, 0.18))[int(r.integers(3))])
@@ -132,8 +135,7 @@ def bauernhof(r, licht=False):
     for (u0, v0, u1, v1) in ((mx - 2.6, my - 2.1, mx + 2.6, my - 2.0), (mx - 2.6, my + 2.0, mx + 2.6, my + 2.1), (mx - 2.6, my - 2.1, mx - 2.5, my + 2.1)): h.box((u0, v0, 0.0), (u1, v1, 0.6), HOLZ_D)
     if r.random() < 0.7: leiterwagen(h, a + r.uniform(4.5, 7), ty_ + r.uniform(-1, 3), r.uniform(1.2, 1.9))
     h.box((a + 2.5, b - 1.6, 0.0), (a + 4.3, b - 1.0, 0.5), STEIN); h.box((a + 2.6, b - 1.5, 0.42), (a + 4.2, b - 1.1, 0.48), (0.36, 0.44, 0.50))
-    for k in range(int(r.integers(3, 8))):                                                                                              # Huehner im Hof
-        cx, cy = a + r.uniform(1.5, 9), r.uniform(t - 2, b); c = ((0.90, 0.88, 0.82), (0.55, 0.36, 0.22), (0.20, 0.18, 0.16))[int(r.integers(3))]; h.sphere((cx, cy, 0.20), 0.14, c, 0.0, 5, 3); h.sphere((cx + 0.13, cy, 0.36), 0.065, c, 0.0, 5, 3); h.box((cx + 0.10, cy - 0.015, 0.40), (cx + 0.16, cy + 0.015, 0.45), (0.80, 0.16, 0.12))
+    r.integers(3, 8)                                                                                                                # (Huehner laufen jetzt bewegt: leben.Herde)
     # Vorgarten zur Strasse (-y): Lattenzaun mit Tuerl, Beete, Herbstblumen; Obstbaum (einer mit Leiter und Korb)
     g0 = -b - r.uniform(4.2, 5.4); O["garten"] = (0.0, (g0 - b) / 2)
     lattenzaun(h, [(-a - 0.5, -b), (-a - 0.5, g0), (a + 0.5, g0), (a + 0.5, -b)], tor=(1, a + 0.5 - 0.2, a + 1.3))

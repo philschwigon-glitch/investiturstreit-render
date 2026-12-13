@@ -38,6 +38,7 @@ WENZL_HAAR = (0.70, 0.54, 0.28)                                    # Josef Wenzl
 _gesicht = [0]
 def augen(g, wenzl=False, art=None, nah=False):
     """Gesicht. Vorgabe (Mengen, alles Ferne): nur zwei dunkle Punkte – ruhig, flimmert nicht. nah=True: ausgearbeitet, NUR fuer Einzelfiguren in Nahaufnahme."""
+    if nah is None: return g                                    # ganz ohne Gesicht (die Szene setzt ein eigenes)
     if not nah:
         hr = g.hr; e = Geo()
         for sd in (1, -1): e.sphere((hr * 0.87, sd * hr * 0.36, hr * 0.10), hr * 0.085, (0.10, 0.08, 0.07), 0.0, 8, 6)
