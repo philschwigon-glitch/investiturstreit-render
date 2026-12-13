@@ -58,6 +58,12 @@ L_BAHN = bahn([94.9, 97.0, 101.5], [34.0, 34.0, 8.6], (True, True))
 L_AUS = bahn([104.8, 105.4, 107.6, 108.4, 109.3, 109.8], [D_HOCH, D_HOCH * 1.03, 4200.0, 22000.0, D_BS * 0.93, D_BS], (True, True))
 L_MUC = bahn([120.6, 120.9, 121.5, 123.0, 125.9, 129.0, 133.0, 136.6, 138.3, 139.6, 140.7], [D_BM, D_BM * math.exp(-0.4), 1600.0, 800.0, 205.0, 125.0, 64.0, 25.0, 10.5, 4.6, 2.9])
 L_MAUS = bahn([145.2, 146.1, 147.0, 147.8, 148.6, 149.6, 150.2, 150.75, 151.6, 152.0], [2.9, 4.6, 9.5, 19.0, 32.0, 44.0, 54.0, 80.0, D_BM * 0.97, D_BM], (True, True))
+def flugcam(fl, st, u_, kb):
+    """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
+    Welt im Kartenloch dort, wo die Karte den Ort zeigt) und gleitet erst zwischen den Kartenbreiten kb auf das eigentliche Ziel – unsichtbar klein gegen die Bildbreite."""
+    lon0, lat0, bg = st[1]; b = bg * 111320.0 * fl.c; ost = (lon0 - fl.ll[0]) * 111320.0 * fl.c; nrd = (lat0 - fl.ll[1]) * 111320.0; a = math.radians(fl.nord)
+    oben = fl.o + np.array((ost * math.cos(a) + nrd * math.sin(a), -ost * math.sin(a) + nrd * math.cos(a), 0.0)); k = glatt(float(np.clip((math.log(kb[0]) - math.log(b)) / (math.log(kb[0]) - math.log(kb[1])), 0.0, 1.0)))
+    return Cam(tuple(oben + (np.asarray(u_[0], float) - oben) * k), st[0].dist, st[0].az, st[0].el, FOV)
 BLENDEN = ((91.0, 91.6, "markt", "tisch"), (94.9, 95.5, "tisch", "bahn"))     # die zwei weichen Ueberblendungen (je 0,6 s) zwischen ruhigen Einstellungen desselben Orts
 AZ_T, EL_T = 60.0, 15.0                                         # Meldetisch: von der Seite, Wenzl und Schreiber im Profil
 EL_S = 40.0                                                    # Schwandorf von oben: Norden oben
@@ -72,7 +78,7 @@ class Szene:
         self.S = S = SW.Schwandorf(R); self.L = L = SL.Stadtleben(S); self.A = A = AB.Abschied(S, L); tx, ty, tz = A.tisch; W = lambda p: tuple(A.W(p)); UK = A.UK; sp = A.spruch
         self.u_markt = ((tx, ty, tz + 1.0), D_MARKT, 0.0, EL_S, FOV)                                   # Ende des Kartenflugs: Halbtotale unterer Markt
         self.z_tisch = tuple(W((0.05, 0.0, 0.95)))                                                    # Blickziel am Meldetisch
-        self.z_bahn = tuple(A.Q(UK, 1.43, 1.85)); self.az_bahn = math.degrees(math.atan2(-A.gn[0], -A.gn[1])) - 17.0; self.el_bahn = 11.0   # Kreideschrift; Achse 17 Grad schraeg (am Bahnsteigbaum vorbei)
+        self.z_bahn = tuple(A.Q(UK, 1.43, 1.85)); self.az_bahn = math.degrees(math.atan2(-A.gn[0], -A.gn[1])) - 24.0; self.el_bahn = 12.0   # Kreideschrift; Achse 24 Grad schraeg (am Bahnsteigbaum vorbei)
         bo = A.bahnhof_ort; self.u_hoch = ((bo[0], bo[1], bo[2]), D_HOCH, 0.0, 89.0, FOV)                  # senkrecht ueber dem Bahnhof (unter dem Zeitstrahl eingenommen)
         w = M.wenzl; self.z_wenzl = (w[0], w[1], 1.52); self.u_hof = (self.z_wenzl, D_HOF, AZ_M, EL_M, FOV); self.u_tot = (self.z_wenzl, D_TOT, AZ_M, EL_M, FOV)
 
@@ -97,12 +103,12 @@ class Szene:
             if wahl == "bahn": return "s", Cam(self.z_bahn, ab(L_BAHN, t), self.az_bahn, self.el_bahn, FOV), None, None
             if wahl == "markt": u_ = self.u_markt; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), EU1[:2], EU1[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(400000.0, 50000.0)); s = lage_D(fl, ab(L_EIN, t))
             else: u_ = self.u_hoch; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), karten.BAYERN[:2], karten.BAYERN[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(30000.0, 330.0)); s = lage_D(fl, ab(L_AUS, t))
-            st = fl.stand(s); return "s", (Cam(*u_) if s >= 1.0 else st[0]), (None if s >= 1.0 else st), fl
+            st = fl.stand(s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0)) if wahl == "markt" else st[0]), (None if s >= 1.0 else st), fl
         ein = t < 143.0; D = ab(L_MUC, t) if ein else ab(L_MAUS, t); u_ = self.u_hof if ein else self.u_tot
         if ein: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(8000.0, 1700.0), b_kipp=(60000.0, 8500.0))
         else: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(KG.breite_m(80.0, FOV), KG.breite_m(D_TOT, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(90.0, FOV)))
         if D <= u_[1]: return "m", Cam(self.z_wenzl, D, AZ_M, EL_M, FOV), None, fl
-        st = fl.stand(lage_D(fl, D)); return "m", st[0], st, fl
+        st = fl.stand(lage_D(fl, D)); return "m", (flugcam(fl, st, u_, (8200.0, 1500.0)) if ein else st[0]), st, fl
 
     def schatten_s(self, cam, t):
         """Schattenkarte folgt der Kamera stufenlos: nah am Tisch / am Bahnsteig fein (Radius 60 m), in der Hoehe die ganze Stadt."""
