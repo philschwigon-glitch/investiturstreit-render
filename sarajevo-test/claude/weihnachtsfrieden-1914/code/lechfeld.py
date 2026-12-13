@@ -63,7 +63,9 @@ def baracke(g, x, y, r, L=90.0, B=8.0):
         g.box((x + sd * a - 0.04, y - 0.6, 0.0), (x + sd * a + 0.04, y + 0.6, 2.2), (0.30, 0.22, 0.14)); g.box((x + sd * (a - 0.9) - 0.35, y - 0.35, f - 0.5), (x + sd * (a - 0.9) + 0.35, y + 0.35, f + 1.1), (0.55, 0.34, 0.27))
     g.box((x - 0.35, y - 0.35, f - 0.6), (x + 0.35, y + 0.35, f + 1.0), (0.55, 0.34, 0.27))
 
+FREI = [(AUSG[0] - 3.5, AUSG[1] - 23, AUSG[0] + 3.5, AUSG[1] + 23), (STR + 2.5, 288, STR + 9.5, 314)]      # hier stehen Gespanne: keine Baeume
 def baum(g, x, y, r, art="laub", gr=1.0):
+    if any(x0 < x < x1 and y0 < y < y1 for (x0, y0, x1, y1) in FREI): return
     if art == "jung":
         I.limb(g, (x, y, 0), (x, y, 2.6), 0.05, 0.04, (0.28, 0.21, 0.14), 5); I.limb(g, (x + 0.25, y, 0), (x + 0.25, y, 1.6), 0.03, 0.03, (0.62, 0.52, 0.36), 4); g.sphere((x, y, 3.2), 0.9, np.array((0.50, 0.42, 0.18)) * r.uniform(0.85, 1.15), 0.0, 6, 4)
     elif art == "klein":                                    # billig, fuer Waldstreifen, Alleen, Auwald (viele)
@@ -100,9 +102,7 @@ def wagen(g, x, y, ang, r, last="kisten", pferde=2):
     I.limb(w, (1.6, 0, 0.85), (4.4, 0, 0.95), 0.04, 0.04, (0.30, 0.22, 0.14), 5)
     for k in range(pferde):
         sy_ = (k - (pferde - 1) / 2) * 0.9; c = np.array(((0.30, 0.20, 0.13), (0.22, 0.16, 0.12), (0.42, 0.30, 0.20))[int(r.integers(3))])
-        w.box((2.2, sy_ - 0.24, 0.95), (3.9, sy_ + 0.24, 1.55), c); w.box((3.8, sy_ - 0.14, 1.4), (4.3, sy_ + 0.14, 2.0), c); w.box((4.2, sy_ - 0.11, 1.75), (4.75, sy_ + 0.11, 2.0), c * 0.9)
-        for lx in (2.35, 3.75):
-            for ly in (-0.16, 0.16): I.limb(w, (lx, sy_ + ly, 0.95), (lx, sy_ + ly, 0.0), 0.07, 0.055, c * 0.85, 5)
+        import leben; I.put(w, leben.pferd(c, kopf_unten=(r.random() < 0.3), geschirr=True), 3.25, sy_, 0.0)
     I.add(g, w, I.tr(x, y, 0) @ I.rz(ang))
 
 def ausruestung(g, gewehr=None, rucksack=True, muetze=True):

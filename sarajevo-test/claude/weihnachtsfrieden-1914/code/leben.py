@@ -9,30 +9,57 @@ from drei import Geo
 
 HOLZ = (0.33, 0.24, 0.15)
 
-def pferd(col=(0.30, 0.20, 0.13), kopf_unten=False):
-    """Pferd, Blick +x, Hufe auf z = 0."""
-    g = Geo(); c = np.asarray(col, float); g.box((-0.85, -0.25, 0.92), (0.80, 0.25, 1.52), c); g.box((-0.80, -0.27, 1.0), (-0.3, 0.27, 1.56), c * 1.03)
-    hp = (1.25, 0, 0.55) if kopf_unten else (1.25, 0, 1.92); I.limb(g, (0.62, 0, 1.40), hp, 0.20, 0.13, c, 6); I.limb(g, hp, (hp[0] + 0.36, 0, hp[2] - 0.22), 0.13, 0.08, c * 0.92, 6)
-    I.limb(g, (0.62, 0, 1.55), (hp[0] - 0.1, 0, hp[2] + 0.12), 0.05, 0.04, c * 0.45, 4)                                        # Maehne
-    for lx in (-0.68, 0.62):
-        for ly in (-0.17, 0.17): I.limb(g, (lx, ly, 0.95), (lx + 0.03, ly, 0.0), 0.075, 0.05, c * 0.85, 5)
-    I.limb(g, (-0.85, 0, 1.45), (-1.05, 0, 0.75), 0.06, 0.03, c * 0.4, 4); return g
+def _rumpf(g, prof, c, breit=1.0, n=12):
+    """Drehkoerper laengs x (prof = [(Radius, x), ...]), in y auf breit gestaucht."""
+    b = Geo(); b.revolve([(r_, x_) for (r_, x_) in prof], n, c); I.add(g, b, I.sc(1, breit, 1) @ I.ry(math.pi / 2)); return g
+def _bein(g, o, lang, c, huf, ph=None, vorn=True, d=0.062):
+    """Bein mit Gelenk: o = Ansatz, ph = Gangphase (None = steht). Schwung nach vorn/hinten, Knie beugt im Schwung."""
+    a = 0.0 if ph is None else 0.42 * math.sin(ph); k = 0.0 if ph is None else max(0.0, math.cos(ph)) * 0.75; l1, l2 = lang * 0.52, lang * 0.48
+    kn = (o[0] + l1 * math.sin(a), o[1], o[2] - l1 * math.cos(a)); b = a - k * (1 if vorn else -1) * 0.9
+    fu = (kn[0] + l2 * math.sin(b), kn[1], max(0.03, kn[2] - l2 * math.cos(b))); I.limb(g, o, kn, d * 1.25, d * 0.80, c, 6); I.limb(g, kn, fu, d * 0.78, d * 0.62, c * 0.92, 6)
+    I.limb(g, (fu[0], fu[1], fu[2] + 0.05), (fu[0] + 0.02, fu[1], fu[2] - 0.03), d * 0.80, d * 0.95, huf, 6)
+def pferd(col=(0.30, 0.20, 0.13), kopf_unten=False, gang=None, geschirr=False):
+    """Pferd, Blick +x, Hufe auf z = 0, Widerrist 1,55 m. gang = Phase des Schritts (Bogenmass) oder None; geschirr = Kummet und Straenge."""
+    g = Geo(); c = np.asarray(col, float); dk = c * 0.42; z0 = 1.12
+    b = Geo(); _rumpf(b, [(0.0, -0.88), (0.24, -0.85), (0.36, -0.62), (0.37, -0.30), (0.34, 0.05), (0.365, 0.40), (0.33, 0.66), (0.19, 0.82), (0.0, 0.84)], c, 0.80, 12); I.add(g, b, I.tr(0, 0, z0))
+    wi = (0.52, 0, z0 + 0.25); hp = (1.10, 0, 0.60) if kopf_unten else (1.00, 0, 1.88); I.limb(g, wi, hp, 0.25, 0.135, c, 8)                                   # Hals
+    mu = (hp[0] + 0.30, 0, hp[2] - 0.30) if kopf_unten else (hp[0] + 0.40, 0, hp[2] - 0.34); I.limb(g, (hp[0] - 0.06, 0, hp[2] + 0.02), mu, 0.135, 0.075, c * 0.97, 8); g.sphere(mu, 0.078, c * 0.72, 0.0, 6, 4)  # Kopf, Maul
+    for sd in (-1, 1): I.limb(g, (hp[0] - 0.02, sd * 0.07, hp[2] + 0.08), (hp[0] - 0.06, sd * 0.09, hp[2] + 0.24), 0.035, 0.012, c * 0.8, 4); g.sphere(mix3(hp, mu, 0.32, sd * 0.105, 0.03), 0.022, (0.05, 0.04, 0.04), 0.0, 5, 3)
+    dn = np.array((hp[0] - wi[0], hp[2] - wi[2])); dn /= np.linalg.norm(dn); no = (-dn[1], dn[0])                                                             # Maehne: Kamm laengs des Halses
+    for k in range(12): q = k / 11.0; p = (wi[0] + (hp[0] - wi[0]) * q + no[0] * (0.20 - 0.09 * q), 0, wi[2] + (hp[2] - wi[2]) * q + no[1] * (0.20 - 0.09 * q)); g.sphere(p, 0.062, dk, 0.0, 5, 3)
+    g.box((hp[0] - 0.02, -0.03, hp[2] + 0.02), (hp[0] + 0.14, 0.03, hp[2] + 0.12), dk)                                                                          # Schopf
+    sw = 0.0 if gang is None else 0.12 * math.sin(gang * 2); I.limb(g, (-0.80, 0, z0 + 0.20), (-0.98, sw, z0 - 0.02), 0.05, 0.06, dk, 5); I.limb(g, (-0.98, sw, z0 - 0.02), (-1.02, sw * 1.6, 0.42), 0.07, 0.025, dk, 5)   # Schweif
+    for (lx, vorn, ph0) in ((0.56, True, 0.0), (-0.62, False, math.pi / 2)):
+        for sd in (-1, 1): _bein(g, (lx, sd * 0.15, z0 - 0.12), z0 - 0.12, c * 0.86, (0.10, 0.09, 0.08), None if gang is None else gang + ph0 + (0 if sd < 0 else math.pi), vorn, 0.082)
+    if geschirr:
+        ku = Geo(); ku.revolve([(0.30, -0.06), (0.37, 0.0), (0.30, 0.06)], 12, (0.13, 0.10, 0.08)); I.add(g, ku, I.tr(0.50, 0, z0 + 0.10) @ I.ry(math.pi / 2 - 0.35) @ I.sc(1.15, 0.82, 1))
+        for sd in (-1, 1): I.limb(g, (0.42, sd * 0.27, z0), (-1.6, sd * 0.33, z0 - 0.22), 0.014, 0.014, (0.14, 0.11, 0.08), 4); g.box((-0.20, sd * 0.25 - 0.01, z0 - 0.02), (-0.14, sd * 0.25 + 0.01, z0 + 0.31), (0.16, 0.12, 0.09))
+        g.box((-0.20, -0.25, z0 + 0.29), (-0.14, 0.25, z0 + 0.31), (0.16, 0.12, 0.09))
+    return g
+def mix3(a, b, k, y, dz): return (a[0] + (b[0] - a[0]) * k, y, a[2] + (b[2] - a[2]) * k + dz)
 
 def reiter(mann):
-    g = pferd((0.24, 0.17, 0.12)); g.box((-0.32, -0.27, 1.52), (0.28, 0.27, 1.58), (0.20, 0.14, 0.09)); I.put(g, mann, -0.05, 0.0, 1.42); return g
+    """Nur Sattel und Reiter; das Pferd kommt als Gangphase dazu (Leben.m_ross)."""
+    g = Geo(); g.box((-0.32, -0.29, 1.44), (0.28, 0.29, 1.52), (0.20, 0.14, 0.09)); g.box((-0.36, -0.31, 1.30), (0.32, 0.31, 1.45), (0.36, 0.38, 0.33)); I.put(g, mann, -0.05, 0.0, 1.40); return g
 
-def schaf(grast=False, dunkel=False):
-    g = Geo(); w = np.array((0.40, 0.36, 0.30)) if dunkel else np.array((0.80, 0.77, 0.68)); b = Geo(); b.sphere((0, 0, 0), 0.30, w, 0.0, 8, 6); I.add(g, b, I.tr(0, 0, 0.56) @ I.sc(1.55, 1.0, 0.95))
-    g.sphere((0.52, 0, 0.30 if grast else 0.70), 0.115, (0.20, 0.17, 0.15), 0.0, 6, 4)
-    for lx in (-0.26, 0.26):
-        for ly in (-0.13, 0.13): I.limb(g, (lx, ly, 0.36), (lx, ly, 0.0), 0.04, 0.03, (0.18, 0.16, 0.14), 4)
-    return g
+def schaf(grast=False, dunkel=False, gang=None):
+    """Schaf (Landschaf, hornlos): wolliger Rumpf aus mehreren Ballen, dunkles Gesicht und Beine, Haengeohren."""
+    g = Geo(); w = np.array((0.40, 0.36, 0.30)) if dunkel else np.array((0.80, 0.77, 0.68)); du = np.array((0.20, 0.17, 0.15)); b = Geo(); b.sphere((0, 0, 0), 0.29, w, 0.0, 9, 6); I.add(g, b, I.tr(0, 0, 0.56) @ I.sc(1.5, 0.95, 0.92))
+    for (x_, y_, z_, r_) in ((-0.30, 0, 0.62, 0.21), (0.28, 0, 0.64, 0.20), (0.0, 0.10, 0.70, 0.20), (0.0, -0.10, 0.70, 0.20), (-0.15, 0, 0.74, 0.17), (0.40, 0, 0.58, 0.14)): g.sphere((x_, y_, z_), r_, w * (0.96 + 0.06 * ((x_ * 7) % 1)), 0.0, 7, 5)
+    hp = (0.56, 0, 0.26) if grast else (0.55, 0, 0.74); I.limb(g, (0.40, 0, 0.62), hp, 0.11, 0.085, w * 0.9, 6); mu = (hp[0] + 0.15, 0, hp[2] - 0.08); I.limb(g, hp, mu, 0.085, 0.05, du, 6)
+    for sd in (-1, 1): I.limb(g, (hp[0] - 0.02, sd * 0.07, hp[2] + 0.04), (hp[0] - 0.05, sd * 0.16, hp[2] - 0.02), 0.03, 0.02, du, 4)
+    for (lx, vorn, ph0) in ((0.24, True, 0.0), (-0.26, False, math.pi / 2)):
+        for sd in (-1, 1): _bein(g, (lx, sd * 0.12, 0.40), 0.40, du, du * 0.7, None if gang is None else gang + ph0 + (0 if sd < 0 else math.pi), vorn, 0.03)
+    I.limb(g, (-0.42, 0, 0.62), (-0.50, 0, 0.44), 0.04, 0.025, w * 0.9, 4); return g
 
-def kuh(grast=False):
-    g = Geo(); c = np.array((0.52, 0.44, 0.35)); g.box((-0.95, -0.30, 0.72), (0.85, 0.30, 1.36), c); g.box((-0.5, -0.31, 0.74), (0.1, 0.31, 1.0), c * 1.12)       # Braunvieh
-    hp = (1.25, 0, 0.42) if grast else (1.25, 0, 1.30); I.limb(g, (0.8, 0, 1.15), hp, 0.17, 0.14, c * 0.95, 6); g.box((hp[0] - 0.1, -0.14, hp[2] - 0.16), (hp[0] + 0.34, 0.14, hp[2] + 0.12), c * 0.9)
-    for lx in (-0.78, 0.68):
-        for ly in (-0.2, 0.2): I.limb(g, (lx, ly, 0.75), (lx, ly, 0.0), 0.07, 0.055, c * 0.8, 5)
+def kuh(grast=False, gang=None):
+    """Allgaeuer Braunvieh: graubraun, helles Maul, kurze Hoerner, Euter, Schwanzquaste."""
+    g = Geo(); c = np.array((0.50, 0.43, 0.35)); z0 = 1.02; b = Geo(); _rumpf(b, [(0.0, -0.95), (0.26, -0.92), (0.36, -0.6), (0.38, -0.1), (0.35, 0.4), (0.30, 0.72), (0.0, 0.86)], c, 0.82, 12); I.add(g, b, I.tr(0, 0, z0))
+    hp = (1.12, 0, 0.42) if grast else (1.10, 0, z0 + 0.30); I.limb(g, (0.66, 0, z0 + 0.12), hp, 0.22, 0.16, c * 0.96, 7); mu = (hp[0] + 0.34, 0, hp[2] - 0.16); I.limb(g, hp, mu, 0.155, 0.10, c * 0.92, 7); g.sphere(mu, 0.10, (0.78, 0.72, 0.64), 0.0, 6, 4)
+    for sd in (-1, 1): I.limb(g, (hp[0], sd * 0.11, hp[2] + 0.10), (hp[0] + 0.08, sd * 0.24, hp[2] + 0.24), 0.028, 0.010, (0.85, 0.82, 0.72), 4); I.limb(g, (hp[0] - 0.04, sd * 0.13, hp[2] + 0.04), (hp[0] - 0.08, sd * 0.28, hp[2] + 0.02), 0.04, 0.03, c * 0.8, 4)
+    g.sphere((-0.45, 0, z0 - 0.38), 0.15, (0.80, 0.66, 0.60), 0.0, 6, 4); I.limb(g, (-0.92, 0, z0 + 0.25), (-1.02, 0, 0.42), 0.03, 0.02, c * 0.8, 4); g.sphere((-1.02, 0, 0.36), 0.06, c * 0.4, 0.0, 5, 3)
+    for (lx, vorn, ph0) in ((0.58, True, 0.0), (-0.70, False, math.pi / 2)):
+        for sd in (-1, 1): _bein(g, (lx, sd * 0.19, z0 - 0.18), z0 - 0.18, c * 0.82, (0.14, 0.12, 0.10), None if gang is None else gang + ph0 + (0 if sd < 0 else math.pi), vorn, 0.07)
     return g
 
 def gans():
@@ -144,21 +171,23 @@ class Leben:
         self.schwaerme = [(0.0, 0.0, 44.0, 16.0, 26, 0.42), (-430.0, -240.0, 14.0, 34.0, 30, 0.30), (120.0, -700.0, 30.0, 60.0, 22, 0.22), (-1980.0, 640.0, 26.0, 40.0, 18, 0.28), (700.0, -300.0, 40.0, 90.0, 14, 0.16)]   # x, y, Hoehe, Radius, Zahl, Winkelgeschw.
         self.vP = [(r.uniform(0, 6.3, n), r.uniform(0.5, 1.3, n), r.uniform(-6, 6, n), r.uniform(0, 6.3, n), r.uniform(0.8, 1.2, n)) for (_, _, _, _, n, _) in self.schwaerme]
         # Fuhrwerke, Reiter, Zug, Pfluggespann, Vieh, Gaense, Flugzeug
-        rr = np.random.default_rng(7); self.m_wagen = []
+        rr = np.random.default_rng(7); self.m_wagen = []; self.NG = 12; self.m_paar = []; self.m_ross = []                      # Gangphasen: Zweigespann im Geschirr, Reitpferd
+        for k in range(self.NG):
+            ph = 2 * math.pi * k / self.NG; pg = Geo()
+            for sy_, cc, d in ((-0.45, (0.36, 0.26, 0.17), 0.0), (0.45, (0.22, 0.16, 0.12), 1.1)): I.put(pg, pferd(cc, geschirr=True, gang=ph + d), 0.0, sy_, 0.03 * abs(math.sin(ph + d)))
+            self.m_paar.append(R.mesh(pg)); self.m_ross.append(R.mesh(pferd((0.24, 0.17, 0.12), gang=ph)))
         for last in ("kisten", "plane", "plane", "heu"):
-            g = Geo(); LF.wagen(g, 0.0, 0.0, 0.0, rr, "plane" if last == "heu" else last)
+            g = Geo(); LF.wagen(g, 0.0, 0.0, 0.0, rr, "plane" if last == "heu" else last, pferde=0)
             if last == "heu": h = Geo(); h.sphere((0, 0, 0), 1.0, (0.66, 0.56, 0.28), 0.0, 8, 5); I.add(g, h, I.tr(-0.2, 0, 1.9) @ I.sc(2.1, 1.05, 0.95))
             I.put(g, LF.mann(sitz=True, col=(0.30, 0.27, 0.24) if last == "heu" else LF.FG, hut=(0.25, 0.22, 0.2) if last == "heu" else None), 1.2, 0.0, 1.45 if last == "kisten" else 1.9); self.m_wagen.append(R.mesh(g))
         self.m_reiter = R.mesh(reiter(LF.mann(sitz=True, gepaeck=False, gewehr=False)))
         fkg = Geo(); fkg.box((-1.2, -0.7, 0.7), (1.0, 0.7, 1.6), (0.30, 0.32, 0.30)); I.limb(fkg, (-0.6, 0, 1.6), (-0.6, 0, 3.0), 0.13, 0.11, (0.16, 0.16, 0.17), 8)
         for sy_ in (-0.9, 0.84): I.limb(fkg, (0.0, sy_, 0.6), (0.0, sy_ + 0.06, 0.6), 0.6, 0.6, (0.2, 0.15, 0.1), 12)
-        for sy_ in (-0.45, 0.45): I.put(fkg, pferd(), 3.2, sy_, 0.0)
         I.limb(fkg, (1.0, 0, 0.9), (2.4, 0, 1.0), 0.04, 0.04, HOLZ, 4); self.m_fkueche = R.mesh(fkg)
         zg = Geo(); I.add(zg, lok(), I.tr(0, 0, 0.3)); x = -15.6
         for art in ("p", "p", "g", "g", "g", "g", "g", "g"): I.add(zg, waggon(art), I.tr(x, 0, 0.3)); x -= (11.2 if art == "p" else 9.4)
         self.m_zug = R.mesh(heimat.gedreht(zg, -math.pi / 2))                                                                   # faehrt nach Sueden (-y) ein
         pf = Geo()
-        for sy_ in (-0.45, 0.45): I.put(pf, pferd((0.36, 0.26, 0.17) if sy_ < 0 else (0.22, 0.16, 0.12)), 2.4, sy_, 0.0)
         I.limb(pf, (0.9, 0, 0.9), (-0.9, 0, 0.35), 0.035, 0.035, HOLZ, 4); pf.box((-1.3, -0.08, 0.0), (-0.7, 0.08, 0.42), (0.25, 0.25, 0.27)); I.limb(pf, (-1.0, 0, 0.4), (-1.9, 0, 1.0), 0.03, 0.03, HOLZ, 4)
         I.put(pf, LF.mann(0.2, col=(0.34, 0.30, 0.26), hut=(0.22, 0.2, 0.18), gepaeck=False, gewehr=False), -2.2, 0.0, 0.0); self.m_pflug = R.mesh(pf)
         self.nK = 16; self.kuehe = [R.mesh(heimat.gedreht(kuh(a), w), instances=Z(self.nK)) for a, w in ((False, 0.4), (True, 2.2), (True, -1.3))]; we = W.weide; self.kO = np.stack([r.uniform(we[0] + 8, we[2] - 8, self.nK), r.uniform(we[1] + 8, we[3] - 8, self.nK)], 1); self.kA = r.integers(0, 3, self.nK); self.kP = r.uniform(0, 6.3, self.nK)
@@ -173,6 +202,9 @@ class Leben:
 
     def schaefer_ort(self, t, nacht=0.0):
         hx, hy = self.herde(t); return (hx - 34.0, hy - 12.0, 0.3)
+    def paar(self, x, y, an, vor, weg):
+        """Zweigespann vor einem Fahrzeug bei (x, y), Richtung an, vor = Abstand nach vorn, weg = zurueckgelegte Strecke (bestimmt die Gangphase)."""
+        self.R.draw(self.m_paar[int(weg / 1.7 * self.NG) % self.NG], I.place(x + math.cos(an) * vor, y + math.sin(an) * vor, 0.0, an))
     def herde(self, t): return (880.0 + 0.10 * t + 14 * math.sin(t * 0.021), 150.0 - 0.05 * t + 9 * math.sin(t * 0.017 + 1.0))
     def zug(self, t):
         """Kopf des Zuges (y): faehrt von Norden ein und haelt am Bahnsteig (ab t = 75 s steht er)."""
@@ -204,13 +236,13 @@ class Leben:
         # Fuhrwerke auf der Chaussee und dem Heideweg (Schritttempo), Reiter und Feldkueche bei den Kolonnen
         if tag:
             for i, (off, ri, mi) in enumerate(((0.0, 1, 0), (900.0, 1, 3), (2100.0, 1, 1), (400.0, -1, 2), (1700.0, -1, 3), (2600.0, -1, 0))):
-                y = -1700.0 + ((off + 1.5 * t * ri) % 4200.0); R.draw(self.m_wagen[mi], I.place(LF.CHAUS + 1.9 * ri, y, 0.0, ri * math.pi / 2))
-            R.draw(self.m_wagen[1], I.place(LF.STR, -700.0 + 1.4 * t, 0.0, math.pi / 2))
+                y = -1700.0 + ((off + 1.5 * t * ri) % 4200.0); R.draw(self.m_wagen[mi], I.place(LF.CHAUS + 1.9 * ri, y, 0.0, ri * math.pi / 2)); self.paar(LF.CHAUS + 1.9 * ri, y, ri * math.pi / 2, 3.25, 1.5 * t + off)
+            R.draw(self.m_wagen[1], I.place(LF.STR, -700.0 + 1.4 * t, 0.0, math.pi / 2)); self.paar(LF.STR, -700.0 + 1.4 * t, math.pi / 2, 3.25, 1.4 * t)
         for nm, x, y in kol:
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[nm]; an = math.atan2(s, c)
             if abs(x - LF.STR) < 1 or abs(x - LF.MSTR) < 1: continue
-            R.draw(self.m_reiter, I.place(x + c * 5.0 - s * 0.0, y + s * 5.0, 0.04 * abs(math.sin(t * 5.9)), an))
-            if nm == "o" and x > 800: R.draw(self.m_fkueche, I.place(x - c * 88.0, y - s * 88.0, 0.0, an))
+            R.draw(self.m_reiter, I.place(x + c * 5.0, y + s * 5.0, 0.03 * abs(math.sin(t * 5.4)), an)); R.draw(self.m_ross[int(1.45 * t / 1.7 * self.NG) % self.NG], I.place(x + c * 5.0, y + s * 5.0, 0.0, an))
+            if nm == "o" and x > 800: R.draw(self.m_fkueche, I.place(x - c * 88.0, y - s * 88.0, 0.0, an)); self.paar(x - c * 88.0, y - s * 88.0, an, 3.2, 1.45 * t)
         # Zug faehrt ein; Dampf
         zy = self.zug(t); R.draw(self.m_zug, I.place(LF.BAHN + 4.5, zy, 0.0))
         v = abs(self.zug(t + 0.5) - zy) * 2
@@ -218,7 +250,7 @@ class Leben:
             u = ((t * (0.5 + 0.05 * v) + j / 10.0) % 1.0); R.draw(W.m_rauch, I.place(LF.BAHN + 4.5 - 3.0 * u * u, zy - 3.3 + u * (4.0 + 2.2 * v), 4.9 + 7.0 * u, 0.0, 0.6 + 3.0 * u), alpha=(0.5 if v > 0.5 else 0.28) * (1 - u) * (1 - 0.7 * nacht), depth_write=False)
         # Pfluggespann, Kuehe, Gaense
         if tag:
-            px, py, ri = self.pflug(t); R.draw(self.m_pflug, I.place(px, py, 0.0, 0.0 if ri > 0 else math.pi))
+            px, py, ri = self.pflug(t); R.draw(self.m_pflug, I.place(px, py, 0.0, 0.0 if ri > 0 else math.pi)); self.paar(px, py, 0.0 if ri > 0 else math.pi, 2.4, 0.9 * t)
             Pk = self.kO + np.stack([1.8 * np.sin(t * 0.03 + self.kP), 1.8 * np.cos(t * 0.025 + self.kP)], 1)
             for a in range(3): ex(self.kuehe[a], Pk[self.kA == a])
             bx, by, _ = W.brunnen; u = (t * 0.035) % 1.0; cx, cy = bx + 16.0 * math.cos(u * 6.283), by - 9.0 + 7.0 * math.sin(u * 6.283); wi = u * 6.283 + math.pi / 2; k = int(round(wi / (math.pi / 2))) % 4
