@@ -4,7 +4,7 @@ Orte der Fahrt aus reise.py (Zug, Denkmal, Ruinen, Boersenhof), Umgebung aus uml
 import math
 import numpy as np
 from PIL import Image
-import drei, gemein as KG, reise, innen as I, lechfeld as LF, leben as LB, verladen as VL, umland as UM, w03_fahrt as W3
+import drei, gemein as KG, reise, innen as I, lechfeld as LF, leben as LB, verladen as VL, umland as UM, abteil, w03_fahrt as W3
 from drei import Cam, Overlay, ramp, ease, AMBER, TEXT
 from w03_fahrt import auf, versetzt, ROT, KHAKI
 
@@ -14,7 +14,7 @@ def quad(a):
 class Szene(W3.Szene):
     name = "f_fahrt"; A0 = 201.6; DUR = 102.6; out = "f_fahrt.mp4"
     def __init__(self):
-        super().__init__(); R = self.R; self.L = LF.Lechfeld(R); self.V = VL.Verladen(self.L); self.U = {}
+        super().__init__(); R = self.R; self.L = LF.Lechfeld(R); self.V = VL.Verladen(self.L); self.U = {}; self.AB = abteil.Abteil(R)
         v = self.V; self.k_v = [(201.6, (v.xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0)), (206.2, (v.xt + 6.0, 498.0, 0.0, 112.0, 268.0, 35.0, 36.0)), (213.3, (v.xt + 6.0, 494.0, 0.0, 96.0, 274.0, 33.0, 36.0))]
         self.c_apfel = KG.lupencam((v.wenzl[0] + 0.4, v.wenzl[1], 0.0), 348.0, 6.0, 4.4, 1.05, 24.0)
         self.k_a2 = [(244.5, (0.0, -2.5, 0.0, 420.0, 24.0, 60.0, 38.0)), (248.5, (0.0, -2.5, 0.0, 120.0, 22.0, 38.0, 36.0)), (260.7, (-4.0, -2.5, 0.0, 84.0, 16.0, 34.0, 36.0))]                # bezogen auf Wenzls Fenster
@@ -43,7 +43,7 @@ class Szene(W3.Szene):
         if t < 213.12:                                                                    # Verladung bei Nacht (Lechfeld-Modell); Apfel-Handlung so gelegt, dass die Uebergabe bei 208,4 liegt
             Lw, V = self.L, self.V; tw = t - 205.0 + 9.0 * 40
             def welt(c, nah):
-                Lw.licht(0.86, "tag"); V.lichter(); sonne("v"); Lw.bild(c, 300.0 + tw, nacht=0.86, fog=0.0002 if nah else 0.0006); V.bild(tw, nah)
+                Lw.licht(0.80, "tag"); V.lichter(); sonne("v"); Lw.bild(c, 300.0 + tw, nacht=0.80, fog=0.0002 if nah else 0.0006); V.bild(tw, nah)
             if self.le("apfel", t) > 0.004: welt(self.c_apfel, True); lupe = ende(); w = V.wenzl; lu = ((w[0], w[1], 1.2), "JOSEF WENZL", "APPLES · CIGARETTES · CANDY", self.le("apfel", t), None)
             cam = KG.fahrt(self.k_v, t); welt(cam, False); bloom, vig = 0.8, 0.45
         elif t < 242.45:                                                                  # Rhein: EINE ruhige Mitfahrt von oben; Lupen: die singenden Fenster, dann der Mann aus der 1. Kompanie im Abteil
@@ -51,12 +51,12 @@ class Szene(W3.Szene):
             if self.le("sing", t) > 0.004:
                 xs = W.zug.fenster(xf, W.r_fen)[0]; W.rhein_bild(KG.lupencam((xs, -1.5, 1.2), 4.0, 2.0, 9.5, 1.4, 30.0), t, xf); lupe = ende(); lu = ((xs, -1.5, 3.0), "“DIE WACHT AM RHEIN”", "THE WHOLE TRAIN SINGS", self.le("sing", t), None)
             elif self.le("mann", t) > 0.004:
-                W.rhein_bild(versetzt(KG.fahrt(self.k_i, max(t, 223.2)), xab), t, xf, abteil=xab); lupe = ende(); lu = ((xab, -1.5, 3.0), "A MAN FROM THE 1ST COMPANY", "HE WRITES IT ALL DOWN" if t < 239.2 else "WE WILL MEET HIM AGAIN", self.le("mann", t), None)
+                self.AB.bild(t, ramp(t, 223.6, 242.0)); lupe = ende(); self.AB.zurueck(); lu = ((xab, -1.5, 3.0), "A MAN FROM THE 1ST COMPANY", "HE WRITES IT ALL DOWN" if t < 239.2 else "WE WILL MEET HIM AGAIN", self.le("mann", t), None)
             cam = Cam((xf - 25.0 + 20.0 * u, 95.0, 30.0), 430.0 - 90.0 * ease(ramp(t, 213.0, 219.0)) + 20.0 * u, -16.0 + 8.0 * u, 25.0 + 3.0 * u, 38.0); W.rhein_bild(cam, t, xf)
         elif t < 260.55:                                                                  # vor Aachen: zwei Zuege im Schritttempo nebeneinander
             W.bauen("aachen"); U = self.um("aachen"); W.aachen_licht(); sonne(None); xf = self.xa(t)
             def welt(c): W.aachen_bild(c, t, xf, self.xg(t)); R.draw(U[0]); R.draw(U[1])
-            if self.le("pow", t) > 0.004: welt(versetzt(KG.fahrt(self.k_a, max(t, 250.3)), xf + 41.8)); lupe = ende(); lu = ((xf + 41.8, -2.5, 2.6), "BRITISH PRISONERS OF WAR", "A FEW METERS AWAY · THE FIRST ENGLISHMEN THEY SEE", self.le("pow", t), KHAKI)
+            if self.le("pow", t) > 0.004: gz = W._gz; lk = gz.luke(self.xg(t), 2, 0, W.YG); welt(Cam((lk[0] - 0.2, lk[1], lk[2] - 0.12), 2.5, 190.0, 3.0, 54.0)); lupe = ende(); lu = ((xf + 41.8, -2.5, 2.6), "BRITISH PRISONERS OF WAR", "A FEW METERS AWAY · THE FIRST ENGLISHMEN THEY SEE", self.le("pow", t), KHAKI)
             cam = versetzt(KG.fahrt(self.k_a2, t), xf + 41.8); welt(cam)
         elif t < 271.65:                                                                  # Belgien bei Nacht: Parallelfahrt von oben – Bruecke, Lokwrack, Graeber, ausgebrannte Hoefe
             W.bauen("belg"); U = self.um("belg"); W.nacht_licht(1.7); sonne(None); xf = self.xb(t)
