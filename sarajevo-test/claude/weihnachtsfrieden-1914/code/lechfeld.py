@@ -303,7 +303,7 @@ class Lechfeld:
                 for sd in (-1, 1):
                     if r.random() < 0.12: continue
                     u = (i + 0.5) / n_; px, py = ax_ + (bx_ - ax_) * u, ay_ + (by_ - ay_) * u; nx, ny = -math.sin(math.radians(ang)) * sd, math.cos(math.radians(ang)) * sd; d_ = r.uniform(17, 22); hx, hy = px + nx * (6.5 + d_ / 2), py + ny * (6.5 + d_ / 2)
-                    ort.haus(g, hx, hy, 0.0, r.uniform(9, 11), d_, r.uniform(5.0, 6.2), ang + 90, tuple(np.array((0.88, 0.85, 0.76)) * r.uniform(0.9, 1.04)), tuple(np.array((0.52, 0.28, 0.20)) * r.uniform(0.8, 1.1)), fenster=False); self.hoefe.append((px + nx * 5.0, py + ny * 5.0, hx, hy))
+                    ort.haus(g, hx, hy, 0.0, r.uniform(9, 11), d_, r.uniform(5.0, 6.2), ang + 90, tuple(np.array((0.88, 0.85, 0.76)) * r.uniform(0.9, 1.04)), tuple(np.array((0.52, 0.28, 0.20)) * r.uniform(0.8, 1.1)), fenster=True, r=r, seiten=True); self.hoefe.append((px + nx * 5.0, py + ny * 5.0, hx, hy))
                     sx2, sy2 = px + nx * (30 + d_) + r.uniform(-4, 4), py + ny * (30 + d_) + r.uniform(-4, 4); ort.haus(g, sx2, sy2, 0.0, r.uniform(10, 13), r.uniform(16, 24), r.uniform(5.5, 7.0), ang + (0 if r.random() < 0.6 else 90), tuple(np.array((0.42, 0.31, 0.21)) * r.uniform(0.85, 1.1)), tuple(np.array((0.40, 0.25, 0.19)) * r.uniform(0.8, 1.1)), fenster=False)
                     for k in range(int(r.integers(1, 5))): baum(g, px + nx * r.uniform(24, 70) + r.uniform(-12, 12), py + ny * r.uniform(24, 70) + r.uniform(-12, 12), r, "klein", 1.1)
                     B(g, hx - 13, hy - 13, hx + 13, hy + 13, (0.40, 0.37, 0.27), 9.0, 0.05, r, 0.05)
@@ -400,7 +400,7 @@ class Lechfeld:
 
     # ------------------------------------------------------------------------------------------------ Menschen
     def _mengen(self):
-        R, r = self.R, self.r; NP = self.NP; self.sk = []                         # sk = Orte aller stehenden Figuren fuer den Schattenkoerper
+        R, r = self.R, self.r; NP = self.NP; self.sk = []; rv = np.random.default_rng(5); self.var_g = rv.uniform(0.93, 1.06, (6000, 1)); self.var_t = rv.uniform(0.90, 1.10, (6000, 1)) * rv.uniform(0.97, 1.03, (6000, 3))                         # sk = Orte aller stehenden Figuren fuer den Schattenkoerper
         def rot(geo, ang): return heimat.gedreht(geo, ang)
         # Marschkolonnen: Kompanie = 4 breit x 60; Richtungen Ost (+x), West (-x), Sued (-y)
         self.m_gang = {}
@@ -468,7 +468,7 @@ class Lechfeld:
         R.begin(cam, fog=fog); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.55 * (1 - 0.9 * nacht), lit=0.0, depth_write=False)
         R.draw(self.m_alpen, lit=0.0, alpha=0.8 * (1 - 0.9 * nacht)); R.draw(self.m_kul, lit=0.0, alpha=1 - 0.85 * nacht); R.draw(self.m_welt)
         def exemplare(m, P, tint=None, z=0.0):
-            n = len(P); T = np.ones((n, 3)) if tint is None else tint; R.draw(I_(m, np.concatenate([P[:, :2], np.full((n, 1), z), np.ones((n, 1)), T], 1)))
+            n = len(P); T = (np.ones((n, 3)) if tint is None else tint) * self.var_t[:n]; R.draw(I_(m, np.concatenate([P[:, :2], np.full((n, 1), z), self.var_g[:n], T], 1)))        # jeder Mann etwas anders gross und getoent
         k = int(round(t * 30 * self.NP / 32.0)) % self.NP                                                                      # Schrittzyklus 32 Bilder
         je = {}
         for nm, x, y in self.kolonnen(t):
