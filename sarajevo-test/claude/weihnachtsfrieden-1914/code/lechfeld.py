@@ -1,18 +1,36 @@
 """Hauptmodell 1: Truppenuebungsplatz Lager Lechfeld, Oktober 1914 (Vogelperspektive, Kamera nicht naeher als ~60 m; Nahes nur in der Lupe).
-Meter, x = Ost, y = Nord, Ursprung = Hauptlagerstrasse auf Hoehe des Wasserturms. Belegt (Postkarten 1902/1911/1914, quellen/recherche-lechfeld.md):
-Lagerstrassen Nord–Sued mit Blick auf die Alpen, eingeschossige hell verputzte Baracken giebelstaendig in langen Reihen, runder Ziegel-Wasserturm
-mit Wasserwerk und Schornstein, dreigeschossige Massivbauten, Bahnhof LAGER-LECHFELD, flache Heide. ANGENOMMEN: alle Abstaende, Lage von
-Exerzierplatz, Schiessbahnen, Feldaltar, Gewehrausgabe."""
-import math, numpy as np
+LAGE NACH QUELLEN (quellen/recherche-lechfeld-lage.md, data/lechfeld-osm.json): Ursprung = Wasserturm (steht noch). Das Modell liegt im LAGERRASTER:
+y = laengs der Bahn nach Norden (18,8 Grad oestlich von geographisch Nord), x = quer nach Osten. Geographisch (Ost, Nord) -> Modell: lager(). Meter.
+BELEGT: Lager oestlich der Bahn (205 m), Wasserturm, Lazarett westlich der Bahn, Bahnhof, Wiese noerdlich des Turms, Massivbau-Viertel im Norden,
+Barackenfeld als langer Streifen im Sueden, Windschutz-Waldstreifen, Heide nach Osten bis zum Lech, Orte, Wallfahrtskirche Klosterlechfeld.
+PLAUSIBEL (aus Luftbild 1944/45 und Postkarten): Lagerstrasse 45 m westlich am Turm, Kaserne, Chaussee mit Allee, Barackenraster.
+ANGENOMMEN: Einzelbauten im Massivbau-Viertel, Exerzierplatz, Schiessbahnen (Lage und Schussrichtung unbekannt), Orte von Feldaltar, Unterricht, Gewehrausgabe."""
+import math, json, os, numpy as np
 import drei, innen as I, front, heimat, ort
 from drei import Geo
 
 FG = np.array(front.FELDGRAU); HAUT = np.array(I.SKIN)
-STR = 0.0; BAHN = -330.0                                   # Hauptlagerstrasse, Bahn (x)
-EX = (130.0, -190.0, 500.0, 190.0)                         # Exerzierplatz x0, y0, x1, y1
-ALTAR = (218.0, 40.0); UNT = (462.0, -122.0); AUSG = (14.0, -95.0); FEUER = (548.0, -150.0); ZIEL_X = 850.0
-MARSCH_Y = 206.0                                           # Heideweg nach Osten (Ausmarsch)
+ACHSE = 18.8                                                # Modell-Nord liegt so viele Grad oestlich von geographisch Nord
+def lager(x, y): return (0.947 * x - 0.322 * y, 0.322 * x + 0.947 * y)
+BAHN = -205.0; CHAUS = -150.0; STR = -45.0; MSTR = 111.0    # Bahn, Chaussee, Lagerstrasse am Turm, Mittlere Lagerstrasse (x)
+BF = (11.0, -1500.0, 211.0, -160.0)                         # Barackenfeld x0, y0, x1, y1
+WIESE = (-38.0, 20.0, 102.0, 168.0)                         # Wiese noerdlich des Turms (belegt, Postkarte 1914)
+EX = (236.0, -560.0, 424.0, -215.0)                         # Exerzierplatz (angenommen) x0, y0, x1, y1
+ALTAR = (32.0, 50.0); UNT = (300.0, -178.0); AUSG = (-40.5, -95.0); FEUER = (520.0, -700.0); ZIEL_X = 820.0
+MARSCH_Y = -140.0                                           # Querweg noerdlich des Barackenfelds, weiter als Heideweg nach Osten (Ausmarsch)
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "lechfeld-osm.json")
 
+def band(g, pts, b, col, z, r=None, teil=60.0):
+    """Flaches Band (Weg, Gleisbett, Fluss) entlang einer Linie; lange Stuecke werden geteilt, Farbe leicht wechselnd."""
+    P = [np.asarray(pts[0], float)]
+    for p in pts[1:]:
+        p = np.asarray(p, float); n = max(1, int(np.linalg.norm(p - P[-1]) / teil))
+        for k in range(1, n + 1): P.append(P[-1] + (p - P[-1]) / (n - k + 1))
+    P = np.array(P); T = np.gradient(P, axis=0); T /= np.maximum(1e-6, np.linalg.norm(T, axis=1))[:, None]; N = np.stack([-T[:, 1], T[:, 0]], 1) * (np.asarray(b, float).reshape(-1, 1) if np.ndim(b) else b) / 2
+    L = P - N; Rr = P + N; col = np.asarray(col, float); Q = []; C = []
+    for i in range(len(P) - 1):
+        Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
+    g.quads(Q, np.array(C))
 def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14)):
     """Einfache Menschenform fuer Exemplar-Mengen (Blick +x). phase = Gehzyklus 0..1 (None = steht)."""
     g = Geo(); col = np.asarray(col, float); hose = col * 0.84; a = 0.0 if phase is None else 0.50 * math.sin(2 * math.pi * phase)
@@ -34,26 +52,42 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
     if gewehr: I.limb(g, (0.10, -0.22, 0.98), (-0.12, -0.20, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
     return g
 
-def baracke(g, x, y, r, L=40.0, B=8.0):
-    """Mannschaftsbaracke: First Ost–West, Giebel zu den Lagerstrassen; hell verputzt, flaches Satteldach, zwei Kamine, Fenster an den Laengsseiten."""
-    a, b, h, f = L / 2, B / 2, 3.1, 4.5; w = np.array((0.90, 0.88, 0.82)) * r.uniform(0.94, 1.03); d = np.array((0.30, 0.30, 0.33)) * r.uniform(0.9, 1.1) if r.random() < 0.7 else np.array((0.46, 0.30, 0.24)) * r.uniform(0.9, 1.1)
-    g.box((x - a, y - b, 0.0), (x + a, y + b, h), w); g.box((x - a - 0.05, y - b - 0.05, 0.0), (x + a + 0.05, y + b + 0.05, 0.5), w * 0.72)
+def baracke(g, x, y, r, L=90.0, B=8.0):
+    """Mannschaftsbaracke (Postkarte 1911): eingeschossig, hell verputzt, flaches Satteldach, First quer zum Lager, Giebel mit gemauertem Kamin zur Lagerstrasse."""
+    a, b, h, f = L / 2, B / 2, 3.1, 4.5; w = np.array((0.90, 0.88, 0.82)) * r.uniform(0.94, 1.03); d = np.array((0.30, 0.30, 0.33)) * r.uniform(0.9, 1.1) if r.random() < 0.75 else np.array((0.44, 0.30, 0.25)) * r.uniform(0.9, 1.1)
+    g.box((x - a, y - b, 0.0), (x + a, y + b, h), w); g.box((x - a - 0.05, y - b - 0.05, 0.0), (x + a + 0.05, y + b + 0.05, 0.5), w * 0.72); n = max(5, int(L / 4.4))
     for sd in (1, -1):
-        g.quads([[(x - a - 0.4, y + sd * (b + 0.5), h - 0.1), (x + a + 0.4, y + sd * (b + 0.5), h - 0.1), (x + a + 0.4, y, f), (x - a - 0.4, y, f)][::sd]], d)
+        g.quads([[(x - a - 0.4, y + sd * (b + 0.5), h - 0.1), (x + a + 0.4, y + sd * (b + 0.5), h - 0.1), (x + a + 0.4, y, f), (x - a - 0.4, y, f)][::-sd]], d)
         g.tris([[(x + sd * a, y - b, h), (x + sd * a, y + b, h), (x + sd * a, y, f)][::sd]], w * 0.9)
-        for i in range(9): u = x - a + (i + 0.5) * L / 9; g.box((u - 0.55, y + sd * b - 0.03, 1.1), (u + 0.55, y + sd * b + 0.03, 2.3), (0.12, 0.14, 0.17) if i != 4 else (0.30, 0.22, 0.14))
-        g.box((x + sd * a - 0.04, y - 0.6, 0.0), (x + sd * a + 0.04, y + 0.6, 2.2), (0.30, 0.22, 0.14))
-    for u in (-a * 0.5, a * 0.5): g.box((x + u - 0.35, y - 0.35, f - 0.6), (x + u + 0.35, y + 0.35, f + 1.0), (0.55, 0.34, 0.27))
+        for i in range(n): u = x - a + (i + 0.5) * L / n; g.box((u - 0.55, y + sd * b - 0.03, 1.1), (u + 0.55, y + sd * b + 0.03, 2.3), (0.12, 0.14, 0.17) if i % 5 != 2 else (0.30, 0.22, 0.14))
+        g.box((x + sd * a - 0.04, y - 0.6, 0.0), (x + sd * a + 0.04, y + 0.6, 2.2), (0.30, 0.22, 0.14)); g.box((x + sd * (a - 0.9) - 0.35, y - 0.35, f - 0.5), (x + sd * (a - 0.9) + 0.35, y + 0.35, f + 1.1), (0.55, 0.34, 0.27))
+    g.box((x - 0.35, y - 0.35, f - 0.6), (x + 0.35, y + 0.35, f + 1.0), (0.55, 0.34, 0.27))
 
 def baum(g, x, y, r, art="laub", gr=1.0):
     if art == "jung":
         I.limb(g, (x, y, 0), (x, y, 2.6), 0.05, 0.04, (0.28, 0.21, 0.14), 5); I.limb(g, (x + 0.25, y, 0), (x + 0.25, y, 1.6), 0.03, 0.03, (0.62, 0.52, 0.36), 4); g.sphere((x, y, 3.2), 0.9, np.array((0.50, 0.42, 0.18)) * r.uniform(0.85, 1.15), 0.0, 6, 4)
+    elif art == "klein":                                    # billig, fuer Waldstreifen, Alleen, Auwald (viele)
+        h = r.uniform(6, 9) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.5), 0.16, 0.12, (0.27, 0.20, 0.14), 4); c = np.array(((0.50, 0.40, 0.16), (0.40, 0.42, 0.18), (0.56, 0.34, 0.14), (0.30, 0.36, 0.17), (0.16, 0.24, 0.17))[int(r.integers(5))]) * r.uniform(0.85, 1.12)
+        g.sphere((x, y, h * 0.68), h * 0.30, c, 0.0, 6, 4); g.sphere((x + r.uniform(-0.8, 0.8), y + r.uniform(-0.8, 0.8), h * 0.86), h * 0.20, c * 1.08, 0.0, 5, 3)
     elif art == "fichte":
         h = r.uniform(9, 14) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.3), 0.22, 0.18, (0.25, 0.19, 0.13), 6); c = np.array((0.14, 0.22, 0.16)) * r.uniform(0.85, 1.15)
         for k in range(3): g.revolve([(h * 0.24 * (1 - k * 0.22), h * (0.2 + k * 0.22)), (0.0, h * (0.55 + k * 0.22))], 8, c * (1 + 0.08 * k), center=(x, y, 0))
     else:
         h = r.uniform(7, 11) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.55), 0.26, 0.16, (0.27, 0.20, 0.14), 6); c = np.array(((0.52, 0.40, 0.16), (0.44, 0.43, 0.18), (0.56, 0.33, 0.14))[int(r.integers(3))]) * r.uniform(0.85, 1.12)
         for k in range(4): g.sphere((x + r.uniform(-1.2, 1.2) * gr, y + r.uniform(-1.2, 1.2) * gr, h * r.uniform(0.6, 0.9)), h * r.uniform(0.2, 0.3), c * r.uniform(0.9, 1.1), 0.0, 7, 5)
+
+def wallfahrtskirche(g, x, y):
+    """Maria Hilf, Klosterlechfeld (belegt): Rotunde im Osten (1603) mit gruener Kupferkuppel und Laterne, Langhaus im Westen mit rotem Ziegeldach,
+    zwei runde Seitenkapellen mit roten Kuppeln und gruenen Zwiebellaternen, Kloster suedlich als Vierfluegelbau. Im Lagerraster vereinfacht achsparallel."""
+    w = (0.93, 0.91, 0.85); ku = (0.38, 0.58, 0.48); rot = (0.58, 0.28, 0.20)
+    g.revolve([(10.0, 0.0), (10.0, 12.0)], 20, w, center=(x + 10, y, 0)); g.revolve([(12.5, 0.0), (12.5, 4.5), (10.0, 6.0)], 20, w, center=(x + 10, y, 0)); g.revolve([(12.6, 4.5), (10.0, 6.2)], 20, ku, center=(x + 10, y, 0.05))
+    g.revolve([(10.3, 12.0), (9.4, 15.5), (7.2, 18.5), (4.0, 20.6), (2.2, 21.2)], 20, ku, center=(x + 10, y, 0)); g.revolve([(2.0, 21.0), (2.0, 24.5)], 10, w, center=(x + 10, y, 0)); g.revolve([(2.3, 24.5), (2.7, 25.6), (1.6, 27.0), (0.3, 28.6), (0.0, 30.5)], 10, ku, center=(x + 10, y, 0))
+    ort.haus(g, x - 14, y, 0.0, 14.0, 28.0, 11.0, 90.0, w, rot, fenster=False)
+    for sd in (-1, 1):
+        g.revolve([(4.6, 0.0), (4.6, 8.0)], 14, w, center=(x - 1, y + sd * 10.5, 0)); g.revolve([(4.9, 8.0), (4.6, 10.0), (3.0, 12.2), (1.2, 13.2)], 14, rot, center=(x - 1, y + sd * 10.5, 0)); g.revolve([(1.0, 13.0), (1.0, 14.6), (1.4, 15.2), (0.7, 16.4), (0.0, 17.8)], 8, ku, center=(x - 1, y + sd * 10.5, 0))
+    for (dx, dy, bw, bd, an) in ((-22.0, -22.0, 9.0, 44.0, 90.0), (-22.0, -52.0, 9.0, 44.0, 90.0), (-40.0, -37.0, 9.0, 30.0, 0.0), (-4.0, -37.0, 9.0, 30.0, 0.0)): ort.haus(g, x + dx, y + dy, 0.0, bw, bd, 7.0, an, w, rot, fenster=False)
+    g.revolve([(7.0, 0.0), (7.0, 3.0), (5.0, 3.0), (5.0, 5.0)], 14, (0.80, 0.78, 0.72), center=(x + 123, y + 8, 0))                                                            # Kalvarienberg
+    for dx_, hh in ((-1.8, 8.0), (0.0, 9.5), (1.8, 8.0)): g.box((x + 123 + dx_ - 0.1, y + 7.9, 5.0), (x + 123 + dx_ + 0.1, y + 8.1, hh), (0.25, 0.18, 0.12)); g.box((x + 123 + dx_ - 0.7, y + 7.9, hh - 1.1), (x + 123 + dx_ + 0.7, y + 8.1, hh - 0.9), (0.25, 0.18, 0.12))
 
 def wagen(g, x, y, ang, r, last="kisten", pferde=2):
     """Zweispaenniger Heereswagen (lokal: Deichsel nach +x)."""
@@ -71,103 +105,139 @@ def wagen(g, x, y, ang, r, last="kisten", pferde=2):
             for ly in (-0.16, 0.16): I.limb(w, (lx, sy_ + ly, 0.95), (lx, sy_ + ly, 0.0), 0.07, 0.055, c * 0.85, 5)
     I.add(g, w, I.tr(x, y, 0) @ I.rz(ang))
 
+ZUEGE = [(250.0, -545.0, 160.0, 60.0, 0.0), (256.0, -300.0, 150.0, 62.0, 0.37), (262.0, -462.0, 120.0, 56.0, 0.62), (270.0, -388.0, 130.0, 50.0, 0.2)]   # exerzierende Zuege: Rechteckbahn x0, y0, w, h, Phase
+
 class Lechfeld:
     NP = 16
     def __init__(self, R, seed=14):
-        self.R = R; r = self.r = np.random.default_rng(seed); g = Geo(); B = heimat.boden
-        heide = (0.36, 0.34, 0.20); B(g, -3400, -3400, 3400, 3400, heide, 80.0, 0.0, r, 0.06, col2=(0.42, 0.37, 0.22), col3=(0.27, 0.30, 0.18))
-        B(g, -700, -700, 1300, 700, heide, 4.0, 0.05, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.29, 0.31, 0.18))
-        B(g, -330, -330, 90, 330, (0.38, 0.39, 0.25), 3.0, 0.10, r, 0.05, col2=(0.42, 0.40, 0.28))                                  # Lagerboden (kurzes Gras, Kies)
-        B(g, *EX[:2], *EX[2:], (0.45, 0.40, 0.29), 1.0, 0.10, r, 0.11, col2=(0.37, 0.37, 0.24), col3=(0.50, 0.45, 0.33))           # Exerzierplatz, zertreten
-        kies = (0.62, 0.59, 0.52); nass = (0.38, 0.36, 0.33); self.wege = []
+        self.R = R; r = self.r = np.random.default_rng(seed); g = Geo(); B = heimat.boden; osm = json.load(open(D)); G = 3900.0
+        L_ = lambda pts: [lager(p[0], p[1]) for p in pts]
+        heide = (0.36, 0.34, 0.20); B(g, -G, -G, G, G, heide, 80.0, 0.0, r, 0.06, col2=(0.42, 0.37, 0.22), col3=(0.27, 0.30, 0.18))
+        B(g, -420, -1760, 1260, 1000, heide, 4.0, 0.05, r, 0.07, col2=(0.44, 0.38, 0.22), col3=(0.29, 0.31, 0.18))
+        B(g, CHAUS + 6, -1525, 226, 905, (0.38, 0.39, 0.25), 3.0, 0.10, r, 0.05, col2=(0.42, 0.40, 0.28))                              # Lagerboden (kurzes Gras, Kies)
+        B(g, *WIESE, (0.34, 0.41, 0.21), 2.0, 0.13, r, 0.06, col2=(0.40, 0.42, 0.22))                                                # gemaehte Wiese noerdlich des Turms
+        B(g, *EX, (0.45, 0.40, 0.29), 1.5, 0.10, r, 0.11, col2=(0.37, 0.37, 0.24), col3=(0.50, 0.45, 0.33))                          # Exerzierplatz, zertreten
+        # ---- Aecker und Wiesen westlich der Bahn und suedlich des Lagers (Streifenflur; die Heide oestlich blieb unbebaut)
+        fc = np.array(((0.50, 0.45, 0.26), (0.33, 0.27, 0.19), (0.30, 0.39, 0.20), (0.39, 0.41, 0.22), (0.44, 0.38, 0.23), (0.36, 0.31, 0.21)))
+        def flur(x0, x1, y0, y1):
+            y = y0
+            while y < y1:
+                h_ = r.uniform(28, 75); x = x0
+                while x < x1 - 40: w_ = r.uniform(160, 420); B(g, x, y, min(x + w_, x1), min(y + h_, y1), fc[int(r.integers(6))] * r.uniform(0.9, 1.08), 200.0, 0.03, r, 0.03); x += w_
+                y += h_
+        flur(-G, BAHN - 34, -G, G); flur(CHAUS + 30, 1250, -G, -1800)
+        kies = (0.62, 0.59, 0.52); nass = (0.38, 0.36, 0.33); erdw = (0.50, 0.45, 0.36); self.wege = []
         def weg(x0, y0, x1, y1, b=6.0, c=kies):
             if abs(x1 - x0) < abs(y1 - y0): B(g, x0 - b / 2, min(y0, y1), x0 + b / 2, max(y0, y1), c, 2.0, 0.16, r, 0.05, col2=nass)
             else: B(g, min(x0, x1), y0 - b / 2, max(x0, x1), y0 + b / 2, c, 2.0, 0.16, r, 0.05, col2=nass)
             self.wege.append((x0, y0, x1, y1, b))
-        weg(STR, -3400, STR, 3400, 9.0); weg(-108, -330, -108, 330, 8.0); weg(-232, -330, -232, 330, 7.0)                           # Haupt-, Mittlere, Untere Lagerstrasse
-        for yy in (-322, -112, 112, 322): weg(-330, yy, 90, yy, 7.0)
-        weg(STR, MARSCH_Y, 3400, MARSCH_Y, 7.0, (0.50, 0.45, 0.36)); weg(90, 0, EX[0], 0, 7.0); weg(EX[2], FEUER[1] - 0, 700, FEUER[1], 5.0, (0.50, 0.45, 0.36)); weg(STR, -322, -3400, -322, 6.0, (0.50, 0.45, 0.36))
-        for i in range(300):                                                                                                   # Pfuetzen auf Wegen und Platz (hell: spiegeln den Himmel)
-            if i < 160: x, y = STR + r.uniform(-3.5, 3.5), r.uniform(-700, 700)
-            elif i < 250: x, y = r.uniform(0, 1500), MARSCH_Y + r.uniform(-2.8, 2.8)
+        weg(CHAUS, -1774, CHAUS, G, 8.0); weg(STR, -1560, STR, 930, 5.0); weg(MSTR, BF[1] - 10, MSTR, MARSCH_Y, 8.0)                    # Chaussee, Lagerstrasse am Turm, Mittlere Lagerstrasse
+        weg(CHAUS, MARSCH_Y, EX[0], MARSCH_Y, 7.0); weg(EX[0], MARSCH_Y, 2450, MARSCH_Y, 9.0, erdw); weg(STR, BF[1] - 10, BF[2] + 14, BF[1] - 10, 6.0); weg(BF[2] + 11, BF[1] - 10, BF[2] + 11, MARSCH_Y, 6.0, erdw)
+        for xx in (40.0, 120.0): weg(xx, 175, xx, 900, 6.0)
+        for yy in (175.0, 420.0, 660.0, 900.0): weg(CHAUS, yy, 150, yy, 6.0)
+        weg(CHAUS, -62, STR, -62, 6.0); weg(BAHN + 12, 579, STR, 579, 7.0); weg(STR, 12, 0, 12, 4.0)
+        tr = L_(osm["bahn"]["hauptgleis_Bobingen_Kaufering"][0]); sued = [p for p in tr if p[1] < -1770 and p[1] > -G - 300]; sued = [(BAHN, -1774.0)] + sorted(sued, key=lambda p: -p[1])
+        band(g, sued, 3.6, (0.34, 0.31, 0.29), 0.14, r); band(g, [(p[0] + 55, p[1]) for p in sued], 8.0, kies, 0.16, r)                  # Bahn und Chaussee suedlich des Lagers (Bahnlinie aus OSM)
+        band(g, [(BAHN - 12, 566), (-700, 590), (-1400, 600), (-1980, 627), (-2283, 700)], 6.0, kies, 0.15, r); band(g, [(-85, -2390), (-337, -2400), (-1200, -2480), (-2035, -2575)], 6.0, kies, 0.15, r)        # nach Graben; Klosterlechfeld–Untermeitingen
+        band(g, [(-30, -2673), (600, -2640), (1400, -2500), (1992, -2412), (2500, -2380)], 5.0, erdw, 0.15, r)                              # Schwabstadl (Pulvermagazine, Lechbruecke)
+        # ---- Lech 1914: unregulierter Wildfluss, breites Kiesbett mit Armen, Auwald (Mittellinie aus OSM, Lauf damals anders)
+        le = [p for p in L_(osm["gewaesser"]["lech_mittellinie"][0]) if abs(p[1]) < G + 400]; le = sorted(le, key=lambda p: p[1]); LE = np.array(le)
+        band(g, le, 900.0, (0.25, 0.30, 0.18), 0.04, r, 120.0); band(g, le, 330.0, (0.66, 0.64, 0.58), 0.07, r, 80.0)
+        for k_, (off, bb) in enumerate(((-70.0, 46.0), (60.0, 34.0), (10.0, 22.0))): band(g, [(p[0] + off + 55 * math.sin(p[1] * 0.004 + k_ * 2.1), p[1]) for p in le], bb, (0.40, 0.50, 0.55), 0.10 + 0.01 * k_, None, 70.0)
+        for i in range(1300):
+            j = int(r.integers(len(LE) - 1)); p = LE[j] + (LE[j + 1] - LE[j]) * r.random(); baum(g, p[0] + float(r.choice([-1, 1])) * r.uniform(190, 450), p[1] + r.uniform(-30, 30), r, "klein", 1.5)
+        # ---- Pfuetzen (hell: spiegeln den Himmel), Platzstruktur, ausgetretene Marschbahnen
+        for i in range(340):
+            if i < 150: x, y = STR + r.uniform(-1.8, 1.8), r.uniform(-1500, 900)
+            elif i < 200: x, y = MSTR + r.uniform(-3.2, 3.2), r.uniform(BF[1], BF[3])
+            elif i < 290: x, y = r.uniform(EX[0], 1700), MARSCH_Y + r.uniform(-3.6, 3.6)
             else: x, y = r.uniform(EX[0] + 5, EX[2] - 5), r.uniform(EX[1] + 5, EX[3] - 5)
             a = r.uniform(0.4, 1.5); b = a * r.uniform(0.35, 0.7); n = 10; an = r.uniform(0, 3.1); Pp = [(x + math.cos(t_) * a * math.cos(an) - math.sin(t_) * b * math.sin(an), y + math.cos(t_) * a * math.sin(an) + math.sin(t_) * b * math.cos(an), 0.22) for t_ in np.linspace(0, 2 * math.pi, n, endpoint=False)]
             g.tris([[(x, y, 0.22), Pp[k], Pp[(k + 1) % n]] for k in range(n)], (0.50, 0.55, 0.63))
-        for i in range(9000):                                                                                                  # Platz: Grasinseln und Kiesflecken (flach), damit die Flaeche aus 80–150 m nicht leer wirkt
+        for i in range(5000):
             x, y = r.uniform(EX[0] + 2, EX[2] - 2), r.uniform(EX[1] + 2, EX[3] - 2); a = r.uniform(0.25, 0.8); c = np.array(((0.38, 0.39, 0.24), (0.49, 0.45, 0.35), (0.38, 0.34, 0.25), (0.41, 0.40, 0.26))[int(r.integers(4))]) * r.uniform(0.94, 1.06); n = 6; an = r.uniform(0, 6.3)
             Pp = [(x + math.cos(t_ + an) * a * (0.6 + 0.4 * math.cos(2 * t_)), y + math.sin(t_ + an) * a * 0.7, 0.19) for t_ in np.linspace(0, 2 * math.pi, n, endpoint=False)]; g.tris([[(x, y, 0.19), Pp[k], Pp[(k + 1) % n]] for k in range(n)], c)
-        for (x0, y0, w_, h_, ph) in ((EX[0] + 20, EX[1] + 14, 230.0, 60.0, 0), (EX[0] + 30, EX[3] - 60, 300.0, 44.0, 0), (EX[0] + 200, -60.0, 150.0, 90.0, 0), (EX[0] + 220, 70.0, 130.0, 60.0, 0)):                      # ausgetretene Marschbahnen der exerzierenden Zuege
+        for (x0, y0, w_, h_, ph) in ZUEGE:
             for (u0, v0, u1, v1) in ((x0 - 2, y0 - 2, x0 + w_ + 2, y0 + 2), (x0 - 2, y0 + h_ - 2, x0 + w_ + 2, y0 + h_ + 2), (x0 - 2, y0, x0 + 2, y0 + h_), (x0 + w_ - 2, y0, x0 + w_ + 2, y0 + h_)): B(g, u0, v0, u1, v1, (0.33, 0.29, 0.22), 2.0, 0.24, r, 0.08)
-        # ---- Barackenlager: vier Saeulen westlich der Hauptstrasse, Giebel zu den Lagerstrassen
-        self.baracken = []
-        for cx in (-34.0, -78.0, -138.0, -184.0, -262.0, -300.0):
-            for yy in np.arange(-300.0, 301.0, 15.0):
-                if min(abs(yy - 112), abs(yy + 112)) < 9 or abs(yy) > 305: continue
-                L = 38.0 if cx > -240 else 30.0
-                if cx < -240 and abs(yy - 60) < 70: continue                                                                    # Platz fuer den Bahnhof
-                baracke(g, cx, yy, r, L=L); self.baracken.append((cx, yy))
-        # ---- Wasserturm (runder Ziegelturm, auskragender Kopf), Wasserwerk, Schornstein – Landmarke oestlich der Hauptstrasse
-        tx, ty = 40.0, 0.0; zie = np.array((0.56, 0.33, 0.25)); self.turm = (tx, ty, 27.0)
-        g.revolve([(4.2, 0.0), (3.7, 18.0), (3.9, 19.0), (5.4, 20.5), (5.4, 26.0), (5.0, 26.4), (0.0, 27.6)], 20, zie, center=(tx, ty, 0)); g.revolve([(5.45, 21.5), (5.45, 22.1)], 20, (0.78, 0.74, 0.66), center=(tx, ty, 0)); g.revolve([(3.95, 6.0), (3.95, 6.5)], 20, (0.78, 0.74, 0.66), center=(tx, ty, 0))
-        heimat.bau(g, tx + 2, ty - 22, 22.0, 12.0, 6.0, 0.0, (0.78, 0.70, 0.58), (0.33, 0.22, 0.19), stock=1, achsen=3, r=r)
-        g.revolve([(1.5, 0.0), (0.9, 30.0), (1.05, 30.6), (0.0, 30.6)], 12, zie * 0.92, center=(tx + 18, ty - 20, 0))
-        for (bx, by, bw, bd, st) in ((62.0, -120.0, 16.0, 62.0, 3), (62.0, 140.0, 15.0, 44.0, 3), (58.0, 232.0, 14.0, 30.0, 2), (56.0, -232.0, 16.0, 34.0, 2), (-292.0, -150.0, 15.0, 46.0, 3)):   # Kaserne, Offiziersgebaeude, Platzkommando, „Steinernes Haus“, Lazarett
-            heimat.bau(g, bx, by, bw, bd, 4.2 * st + 1.0, 0.0, tuple(np.array((0.84, 0.80, 0.70)) * r.uniform(0.94, 1.04)), (0.36, 0.24, 0.20), stock=st, achsen=max(4, int(bd / 4.5)), r=r)
-        for i in range(8): g.box((30.0 + (i % 4) * 9, 60.0 + (i // 4) * 12, 0.0), (36.0 + (i % 4) * 9, 68.0 + (i // 4) * 12, 3.4), (0.40, 0.36, 0.30)); g.box((29.6 + (i % 4) * 9, 59.6 + (i // 4) * 12, 3.4), (36.4 + (i % 4) * 9, 68.4 + (i // 4) * 12, 3.7), (0.26, 0.26, 0.28))   # Schuppen (Geschuetzpark, Werkstaette)
-        for k in range(7):                                                                                                     # Pferdestaelle und Wagenschuppen am Ostrand des Lagers (ANGENOMMEN)
-            y0 = -300.0 + k * 34.0
-            if abs(y0 + 12) < 60 or abs(y0 - 112) < 14 or abs(y0 + 112) < 14: continue
-            g.box((96.0, y0, 0.0), (106.0, y0 + 26.0, 3.2), (0.52, 0.44, 0.34)); g.quads([[(95.4, y0 - 0.4, 3.1), (95.4, y0 + 26.4, 3.1), (101.0, y0 + 26.4, 4.6), (101.0, y0 - 0.4, 4.6)][::-1], [(106.6, y0 + 26.4, 3.1), (106.6, y0 - 0.4, 3.1), (101.0, y0 - 0.4, 4.6), (101.0, y0 + 26.4, 4.6)][::-1]], (0.28, 0.28, 0.30))
-            for j in range(6): g.box((95.95, y0 + 2.0 + j * 4.0, 0.0), (96.0, y0 + 3.6 + j * 4.0, 2.3), (0.26, 0.19, 0.13))
-        for (hx0, hy0, hx1, hy1) in ((24.0, -160.0, 90.0, -160.0), (24.0, -84.0, 90.0, -84.0), (24.0, 104.0, 90.0, 104.0), (24.0, 176.0, 90.0, 176.0), (24.0, 210.0, 90.0, 210.0), (24.0, 254.0, 90.0, 254.0)):               # Hecken um die Massivbauten
-            g.box((hx0, hy0 - 0.6, 0.0), (hx1, hy1 + 0.6, 1.3), (0.22, 0.30, 0.18))
-        for i in range(26):                                                                                                    # Fahrspuren in der Heide (dunkle, breite Karrenwege bis zum Horizont)
-            y0 = r.uniform(-3000, 3000); x0 = r.uniform(-3000, 3000)
-            if i % 2: B(g, 110.0 if abs(y0) < 520 else -3400, y0 - 1.6, 3400, y0 + 1.6, (0.30, 0.27, 0.19), 6.0, 0.08, r, 0.06) if abs(y0 - MARSCH_Y) > 14 and not (FEUER[1] - 20 < y0 < FEUER[1] + 76) and not (EX[1] - 6 < y0 < EX[3] + 6) else None
-            elif x0 > 1300 or x0 < -700: B(g, x0 - 1.6, -3400, x0 + 1.6, 3400, (0.30, 0.27, 0.19), 6.0, 0.08, r, 0.06)
-        # ---- Bahn und Bahnhof LAGER-LECHFELD
-        for k, gx in enumerate((BAHN - 9, BAHN - 4.5, BAHN, BAHN + 4.5)):
-            B(g, gx - 1.7, -3400 if k == 2 else -520, gx + 1.7, 3400 if k == 2 else 520, (0.34, 0.31, 0.29), 3.0, 0.14, r, 0.05)
-            for sd in (-0.72, 0.72): g.box((gx + sd - 0.05, -3400 if k == 2 else -520, 0.14), (gx + sd + 0.05, 3400 if k == 2 else 520, 0.30), (0.20, 0.20, 0.22))
-        heimat.bau(g, BAHN + 20, 60.0, 11.0, 26.0, 8.0, 0.0, (0.80, 0.68, 0.52), (0.36, 0.24, 0.20), stock=2, achsen=6, r=r); g.box((BAHN + 8, 30, 0.0), (BAHN + 14, 90, 0.5), (0.52, 0.50, 0.46)); g.box((BAHN + 12, 34, 3.6), (BAHN + 15, 86, 3.8), (0.30, 0.28, 0.27))
-        heimat.schrift(g, "LAGER-LECHFELD", 1.3, (BAHN + 15.1, 60.0, 5.4), (0, 1, 0), (0, 0, 1), (0.12, 0.12, 0.14)); g.box((BAHN + 16, 104, 0.0), (BAHN + 26, 128, 4.2), (0.50, 0.40, 0.30)); g.box((BAHN + 15.5, 103.5, 4.2), (BAHN + 26.5, 128.5, 4.6), (0.27, 0.26, 0.27))
-        self.zug_y0 = -140.0
+        for i in range(16):                                                                                                    # Fahrspuren in der Heide: vom Lager nach Osten, leicht geschwungen
+            y0 = r.uniform(-1700, 900)
+            if -820 < y0 < -540 or abs(y0 - MARSCH_Y) < 70: continue
+            ph = r.uniform(0, 6.3); dy = r.uniform(-0.25, 0.25); band(g, [(x, y0 + dy * (x - 440) + 45 * math.sin(x * 0.004 + ph)) for x in np.arange(440.0, 2400.0, 70.0)], 3.2, (0.30, 0.27, 0.19), 0.08, r)
+        # ---- Barackenfeld: zwei Spalten beiderseits der Mittleren Lagerstrasse, Reihenabstand 17 m, alle 13 Reihen eine Quergasse
+        self.baracken = []; Lb = (BF[2] - BF[0]) / 2 - 10.0
+        for k, yy in enumerate(np.arange(BF[3] - 8.0, BF[1] + 6.0, -17.0)):
+            if k % 13 == 12: weg(BF[0], yy, BF[2], yy, 6.0); continue
+            for cx in (BF[0] + Lb / 2, BF[2] - Lb / 2): baracke(g, cx, yy, r, L=Lb); self.baracken.append((cx, yy))
+            if k % 2 == 0:
+                for sd in (-1, 1): baum(g, MSTR + sd * 6.6, yy + 8.5, r, "klein", 1.25)
+        # ---- Wasserturm (steht noch; runder Ziegelschaft, auskragender Behaelter mit hellem Band, flacher Abschluss), Maschinenhaus, Schornstein
+        zie = np.array((0.52, 0.31, 0.24)); self.turm = (0.0, 0.0, 37.0)
+        g.revolve([(4.9, 0.0), (4.2, 25.0), (4.4, 26.2), (6.2, 28.0), (6.2, 35.0), (5.8, 35.5), (0.0, 37.0)], 24, zie); g.revolve([(6.26, 29.6), (6.26, 30.4)], 24, (0.80, 0.76, 0.68)); g.revolve([(4.75, 8.0), (4.75, 8.6)], 24, (0.80, 0.76, 0.68)); g.revolve([(4.45, 17.0), (4.45, 17.5)], 24, (0.80, 0.76, 0.68))
+        for a_ in range(8):
+            for zz in (4.0, 12.5, 21.0): c_, s_ = math.cos(a_ * math.pi / 4), math.sin(a_ * math.pi / 4); rr = 4.85 - zz * 0.028; g.box((c_ * rr - 0.35, s_ * rr - 0.35, zz), (c_ * rr + 0.35, s_ * rr + 0.35, zz + 1.5), (0.10, 0.11, 0.14))
+        heimat.bau(g, -17.0, 2.0, 12.0, 25.0, 6.5, 90.0, (0.80, 0.72, 0.60), (0.33, 0.22, 0.19), stock=1, achsen=6, r=r); g.revolve([(1.5, 0.0), (0.9, 30.0), (1.05, 30.6), (0.0, 30.6)], 12, zie * 0.92, center=(-23.0, -9.0, 0)); self.schlot = (-23.0, -9.0, 30.6)
+        # ---- Kaserne (dreigeschossig, 17 Achsen, quer), Lazarett westlich der Bahn (Ziegel, steht noch), Massivbau-Viertel (Einzelbauten ANGENOMMEN)
+        putz = np.array((0.84, 0.80, 0.70)); dach = (0.36, 0.24, 0.20)
+        heimat.bau(g, -99.0, -32.0, 15.0, 52.0, 13.8, 90.0, tuple(putz), dach, stock=3, achsen=17, r=r); heimat.bau(g, -239.0, -60.0, 21.0, 26.0, 10.5, 0.0, (0.60, 0.37, 0.28), (0.30, 0.22, 0.20), stock=2, achsen=6, r=r)
+        self.massiv = [(-100.0, 62.0, 34.0, 3), (-100.0, 122.0, 30.0, 2)]
+        for cx in (-100.0, -3.0, 80.0):
+            yy = 200.0
+            while yy < 870:
+                d_ = r.uniform(26, 44)
+                if r.random() < 0.82 and min(abs(yy + d_ / 2 - q) for q in (420.0, 660.0, 579.0 if cx < -50 else 9e9)) > d_ / 2 + 8: self.massiv.append((cx + r.uniform(-4, 4), yy + d_ / 2, d_, int(r.integers(2, 4))))
+                yy += d_ + r.uniform(16, 30)
+        for (bx, by, bd, st) in self.massiv:
+            heimat.bau(g, bx, by, 14.0, bd, 4.2 * st + 1.0, 0.0, tuple(putz * r.uniform(0.92, 1.05)), dach if r.random() < 0.7 else (0.30, 0.30, 0.33), stock=st, achsen=max(4, int(bd / 4.5)), r=r)
+            g.box((bx - 17, by - bd / 2 - 7, 0.0), (bx + 17, by - bd / 2 - 6, 1.2), (0.22, 0.30, 0.18)); g.box((bx + 16, by - bd / 2 - 7, 0.0), (bx + 17, by + bd / 2 + 6, 1.2), (0.22, 0.30, 0.18))                         # Hecken, Gartenbaeume
+            for k in range(3): baum(g, bx + r.uniform(11, 15) * float(r.choice([-1, 1])), by + r.uniform(-bd / 2, bd / 2), r, "laub", 0.8)
+        for k in range(9):                                                                                                     # Wagenschuppen/Staelle am Ostrand (ANGENOMMEN)
+            y0 = 250.0 + k * 44.0; g.box((160.0, y0, 0.0), (172.0, y0 + 34.0, 3.4), (0.52, 0.44, 0.34)); g.quads([[(159.4, y0 - 0.4, 3.3), (166.0, y0 - 0.4, 5.0), (166.0, y0 + 34.4, 5.0), (159.4, y0 + 34.4, 3.3)], [(172.6, y0 + 34.4, 3.3), (166.0, y0 + 34.4, 5.0), (166.0, y0 - 0.4, 5.0), (172.6, y0 - 0.4, 3.3)]], (0.28, 0.28, 0.30))
+            for j in range(7): g.box((159.95, y0 + 2.0 + j * 4.6, 0.0), (160.0, y0 + 4.2 + j * 4.6, 2.5), (0.26, 0.19, 0.13))
+        # ---- Bahn (schnurgerade) und Bahnhof LAGER-LECHFELD: Empfangsgebaeude oestlich am Gleis (Sichtziegel, zweigeschossig), Bahnsteigdach, Gueterschuppen
+        for k, gx in enumerate((BAHN - 9, BAHN - 4.5, BAHN, BAHN + 4.5, BAHN + 9)):
+            y0_, y1_ = (-1774, G) if k == 2 else (380, 790); B(g, gx - 1.7, y0_, gx + 1.7, y1_, (0.34, 0.31, 0.29), 3.0, 0.14, r, 0.05)
+            for sd in (-0.72, 0.72): g.box((gx + sd - 0.05, y0_, 0.14), (gx + sd + 0.05, y1_, 0.30), (0.20, 0.20, 0.22))
+        bx = BAHN + 18.0; heimat.bau(g, bx, 579.0, 12.0, 25.0, 8.6, 0.0, (0.60, 0.36, 0.27), (0.30, 0.24, 0.22), stock=2, achsen=6, r=r); g.box((BAHN + 10.8, 545, 0.0), (bx - 6, 613, 0.5), (0.52, 0.50, 0.46)); g.box((BAHN + 10.6, 560, 3.6), (bx - 6, 598, 3.8), (0.30, 0.28, 0.27))
+        for yy in (562.0, 579.0, 596.0): I.limb(g, (BAHN + 11.2, yy, 0.5), (BAHN + 11.2, yy, 3.6), 0.07, 0.07, (0.25, 0.25, 0.27), 5)
+        heimat.schrift(g, "LAGER-LECHFELD", 1.2, (bx - 6.06, 579.0, 5.6), (0, -1, 0), (0, 0, 1), (0.94, 0.92, 0.86)); heimat.schrift(g, "LAGER-LECHFELD", 1.2, (bx + 6.06, 579.0, 5.6), (0, 1, 0), (0, 0, 1), (0.94, 0.92, 0.86))
+        g.box((bx - 5, 618, 0.0), (bx + 5, 644, 4.2), (0.50, 0.40, 0.30)); g.box((bx - 5.5, 617.5, 4.2), (bx + 5.5, 644.5, 4.6), (0.27, 0.26, 0.27)); self.bahnhof = (bx, 579.0, 8.6)
+        self.zug_y0 = 400.0
         for k in range(16):                                                                                                    # abgestellte gedeckte Gueterwagen (fuer den 21.10.)
             y0 = self.zug_y0 + k * 9.6; g.box((BAHN + 3.2, y0, 0.9), (BAHN + 5.9, y0 + 8.6, 3.5), (0.42, 0.24, 0.18)); g.box((BAHN + 3.1, y0 - 0.1, 3.5), (BAHN + 6.0, y0 + 8.7, 3.75), (0.25, 0.25, 0.27)); g.box((BAHN + 5.88, y0 + 3.2, 1.0), (BAHN + 5.95, y0 + 5.4, 3.2), (0.33, 0.19, 0.14))
             for wy in (1.6, 7.0): I.limb(g, (BAHN + 3.3, y0 + wy, 0.75), (BAHN + 5.8, y0 + wy, 0.75), 0.45, 0.45, (0.15, 0.15, 0.16), 10)
-        # ---- Baeume: Alleen (junge, gepfaehlte Baeumchen an der Hauptstrasse), Laubbaeume und Fichten im Lager, Kieferngruppen in der Heide
-        for yy in np.arange(-690.0, 691.0, 14.0):
-            for sd in (-1, 1): baum(g, STR + sd * 7.2, yy, r, "jung")
-        for yy in np.arange(-296.0, 300.0, 22.0):
-            for sx_ in (-103.0, -113.0): baum(g, sx_, yy + r.uniform(-2, 2), r, "laub", 0.9)
-        for i in range(70):
-            x, y = r.uniform(-320, 85), r.uniform(-320, 320)
-            if any(abs(x - bx) < 22 and abs(y - by) < 6.5 for bx, by in self.baracken) or abs(x - STR) < 8 or abs(x + 108) < 8 or abs(x + 232) < 6 or x > 20 and abs(y) < 40: continue
-            baum(g, x, y, r, "fichte" if r.random() < 0.45 else "laub")
-        for i in range(150):
-            cx, cy = r.uniform(-3000, 3000), r.uniform(-3000, 3000)
-            if -420 < cx < 1000 and -420 < cy < 420: continue
-            for k in range(int(r.integers(3, 14))):
-                x, y = cx + r.normal(0, 22), cy + r.normal(0, 22)
-                if abs(y - MARSCH_Y) < 8 or abs(x - STR) < 9: continue
-                baum(g, x, y, r, "fichte" if r.random() < 0.6 else "laub")
-        for i in range(2600):                                                                                                  # Heide: Bueschel und Wacholder
-            x, y = r.uniform(-900, 1500), r.uniform(-900, 900)
-            if -335 < x < 95 and -335 < y < 335 or EX[0] - 4 < x < EX[2] + 4 and EX[1] - 4 < y < EX[3] + 4 or abs(y - MARSCH_Y) < 5 or abs(x - STR) < 6 or FEUER[0] - 20 < x < ZIEL_X + 30 and abs(y - FEUER[1] - 30) < 60: continue
+        # ---- Baeume: dichte Allee an der Chaussee, gepfaehlte Baeumchen an der Lagerstrasse (Postkarte 1914), Windschutz-Waldstreifen von 1898 (16 Jahre alt)
+        for yy in np.arange(-1760.0, 2600.0, 11.0):
+            for sd in (-1, 1): baum(g, CHAUS + sd * 7.0, yy + r.uniform(-1.5, 1.5), r, "klein", 1.35)
+        for yy in np.arange(-1500.0, 920.0, 10.0):
+            for sd in (-1, 1):
+                if abs(yy - MARSCH_Y) > 6 and abs(yy + 62) > 5 and abs(yy - 579) > 6: baum(g, STR + sd * 4.6, yy, r, "jung")
+        for i in range(1250): baum(g, r.uniform(-29, 5), r.uniform(BF[1], BF[3] - 4), r, "klein" if r.random() < 0.8 else "fichte", 0.9 if r.random() < 0.8 else 0.6)
+        for i in range(260): baum(g, r.uniform(-140, 420), 925 + r.uniform(0, 34), r, "klein", 0.9)
+        for i in range(34):                                                                                                    # wenige Kieferngruppen: die Heide war baumlos
+            cx, cy = r.uniform(500, 2300), r.uniform(-3200, 3200)
+            if FEUER[0] - 60 < cx < ZIEL_X + 80 and abs(cy - FEUER[1] - 30) < 110 or abs(cy - MARSCH_Y) < 40: continue
+            for k in range(int(r.integers(2, 8))): baum(g, cx + r.normal(0, 16), cy + r.normal(0, 16), r, "fichte" if r.random() < 0.7 else "klein")
+        for i in range(90):                                                                                                    # Feldgehoelze und Obstbaeume in der Flur
+            cx, cy = r.uniform(-G, BAHN - 60), r.uniform(-G, G)
+            for k in range(int(r.integers(2, 9))): baum(g, cx + r.normal(0, 30), cy + r.normal(0, 6), r, "klein", 1.2)
+        for i in range(3000):                                                                                                  # Heide: Bueschel und Wacholder
+            x, y = r.uniform(215, 1700), r.uniform(-1700, 950)
+            if EX[0] - 4 < x < EX[2] + 4 and EX[1] - 4 < y < EX[3] + 4 or abs(y - MARSCH_Y) < 6 or FEUER[0] - 20 < x < ZIEL_X + 36 and abs(y - FEUER[1] - 28) < 46 or abs(x - UNT[0]) < 22 and abs(y - UNT[1]) < 20 or x < BF[2] + 16 and y < BF[3]: continue
             g.sphere((x, y, 0.1), r.uniform(0.4, 1.1), np.array(((0.44, 0.38, 0.20), (0.30, 0.32, 0.18), (0.48, 0.34, 0.26))[int(r.integers(3))]) * r.uniform(0.8, 1.15), 0.0, 5, 3)
-        # ---- Doerfer am Rand: Graben (Nord, Quartier), Klosterlechfeld (Sued, Wallfahrtskirche als Rundbau mit Kuppel – Aussehen angenommen)
-        for (dx, dy, n) in ((-260.0, 1750.0, 46), (-120.0, -1500.0, 34), (2100.0, 600.0, 22)):
+        # ---- Orte (Lage aus OSM): Graben, Klosterlechfeld mit Wallfahrtskirche, Untermeitingen, Schwabstadl, Siedlung am Bahnhof
+        for (dx, dy, n, sx_, sy_) in ((-1980.0, 627.0, 60, 170.0, 110.0), (-520.0, -2440.0, 46, 110.0, 90.0), (-2035.0, -2575.0, 50, 150.0, 110.0), (1992.0, -2412.0, 8, 50.0, 40.0), (-262.0, 590.0, 14, 18.0, 90.0)):
             for i in range(n):
-                x, y = dx + r.normal(0, 110), dy + r.normal(0, 70)
-                if abs(x - STR) < 12: continue
+                x, y = dx + r.normal(0, sx_), dy + r.normal(0, sy_)
+                if x > BAHN - 22 and x < CHAUS + 14 or abs(x + 337) < 70 and abs(y + 2395) < 75: continue
                 ort.haus(g, x, y, 0.0, r.uniform(8, 11), r.uniform(12, 18), r.uniform(4.5, 6.5), r.uniform(0, 180), tuple(np.array((0.86, 0.82, 0.72)) * r.uniform(0.85, 1.05)), tuple(np.array((0.50, 0.27, 0.20)) * r.uniform(0.8, 1.1)), fenster=False)
-            for k in range(30): baum(g, dx + r.normal(0, 130), dy + r.normal(0, 90), r, "laub")
-        kx, ky = -60.0, -1500.0; g.revolve([(11.0, 0.0), (11.0, 13.0), (9.0, 17.0), (5.0, 20.0), (2.0, 21.0), (2.0, 24.0), (0.0, 27.0)], 16, (0.90, 0.87, 0.78), center=(kx, ky, 0)); g.revolve([(11.3, 13.0), (9.2, 17.2), (5.1, 20.2)], 16, (0.48, 0.28, 0.22), center=(kx, ky, 0.1))
-        g.box((-290.0, 1740.0, 0.0), (-283.0, 1747.0, 26.0), (0.88, 0.85, 0.76)); g.revolve([(4.6, 26.0), (0.0, 37.0)], 4, (0.42, 0.24, 0.20), center=(-286.5, 1743.5, 0))
+            for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
+        wallfahrtskirche(g, -337.0, -2376.0)
+        for (kx, ky) in ((-2283.0, 727.0), (-2216.0, -2512.0)): ort.haus(g, kx + 14, ky, 0.0, 11.0, 26.0, 9.0, 90.0, (0.90, 0.87, 0.78), (0.50, 0.27, 0.20), fenster=False); g.box((kx - 3.5, ky - 3.5, 0.0), (kx + 3.5, ky + 3.5, 24.0), (0.90, 0.87, 0.78)); g.revolve([(4.6, 24.0), (0.0, 36.0)], 4, (0.42, 0.24, 0.20), center=(kx, ky, 0))
+        for k in range(2): g.box((1960.0 + k * 70, -2330.0, 0.0), (1990.0 + k * 70, -2318.0, 4.0), (0.62, 0.58, 0.50)); g.box((1954.0 + k * 70, -2336.0, 0.0), (1996.0 + k * 70, -2334.0, 3.0), (0.36, 0.33, 0.21))                      # Pulvermagazine mit Wall
         # ---- Exerzierplatz: Fahnenmast, Latrinen-/Geraeteschuppen am Rand, Gewehrstaender
-        I.limb(g, (EX[0] + 6, 8.0, 0), (EX[0] + 6, 8.0, 16.0), 0.14, 0.07, (0.88, 0.88, 0.85), 8)
+        I.limb(g, (EX[0] + 6, EX[3] - 12.0, 0), (EX[0] + 6, EX[3] - 12.0, 16.0), 0.14, 0.07, (0.88, 0.88, 0.85), 8)
         for k_ in range(6):
-            for j_ in range(10): g.box((EX[0] + 6.1 + j_ * 0.45, 7.97, 12.6 + k_ * 0.5), (EX[0] + 6.55 + j_ * 0.45, 8.03, 13.1 + k_ * 0.5), (0.93, 0.94, 0.96) if (k_ + j_) % 2 else (0.32, 0.55, 0.85))
+            for j_ in range(10): g.box((EX[0] + 6.1 + j_ * 0.45, EX[3] - 12.03, 12.6 + k_ * 0.5), (EX[0] + 6.55 + j_ * 0.45, EX[3] - 11.97, 13.1 + k_ * 0.5), (0.93, 0.94, 0.96) if (k_ + j_) % 2 else (0.32, 0.55, 0.85))
         # ---- Schiessbahnen (ANGENOMMEN): 8 Bahnen nach Osten, 300 m; Feuerlinie mit Pritschen, Seitenwaelle, Anzeigerdeckung, hoher Kugelfang
         fx, fy = FEUER; self.bahnen = [fy + 8.0 * k for k in range(8)]; erd = np.array((0.36, 0.33, 0.21))
         B(g, fx - 16, fy - 10, ZIEL_X + 4, fy + 66, (0.40, 0.40, 0.24), 3.0, 0.09, r, 0.05)
@@ -182,7 +252,7 @@ class Lechfeld:
             g.box((fx - 0.4, by - 0.6, 0.1), (fx + 1.9, by + 0.6, 0.24), (0.46, 0.37, 0.24))
             for xx in (100, 200): g.box((fx + xx - 0.1, by - 3.9, 0.1), (fx + xx + 0.1, by - 3.5, 0.9), (0.9, 0.9, 0.86))
         g.box((fx - 14, fy + 20, 0.0), (fx - 8, fy + 34, 2.8), (0.42, 0.34, 0.24)); g.box((fx - 14.4, fy + 19.6, 2.8), (fx - 7.6, fy + 34.4, 3.1), (0.26, 0.26, 0.28))                                                         # Munitions-/Schreiberschuppen
-        # ---- Feldaltar (ANGENOMMEN): Podest mit drei Stufen, Tisch mit weissem Tuch, hohes Kreuz, Kerzen, Birkenstaemmchen
+        # ---- Feldaltar auf der Wiese vor dem Wasserturm (Ort ANGENOMMEN): Podest mit drei Stufen, Tisch mit weissem Tuch, hohes Kreuz, Kerzen, Birkenstaemmchen
         ax, ay = ALTAR; al = Geo()
         for k in range(3): al.box((-5.0 + k * 0.5, -2.0 + k * 0.5, 0.1), (5.0 - k * 0.5, 4.0 - k * 0.3, 0.3 + k * 0.22), (0.50, 0.42, 0.30))
         al.box((-1.7, 1.6, 0.74), (1.7, 2.9, 1.80), (0.95, 0.94, 0.90)); al.box((-0.12, 3.0, 0.74), (0.12, 3.24, 6.4), (0.30, 0.22, 0.14)); al.box((-1.3, 3.0, 5.0), (1.3, 3.24, 5.26), (0.30, 0.22, 0.14))
@@ -202,29 +272,28 @@ class Lechfeld:
         for sd in (-2.4, 2.4): I.limb(g, (ux + 10.2, uy + sd, 0.0), (ux + 10.2, uy + sd, 3.4), 0.07, 0.07, (0.36, 0.26, 0.16), 6)
         heimat.schrift(g, "Der Feind", 0.95, (ux + 9.97, uy, 2.1), (0, -1, 0), (0, 0, 1), (0.95, 0.25, 0.20), 0.7, font="LiberationSerif-Bold.ttf"); self.tafel = (ux + 10.0, uy, 2.3)
         I.put(g, front.soldat(h=1.80, arms=((0.1, 0.2), (1.9, 0.3))), ux + 8.6, uy + 3.8, 0.0, math.pi * 0.75)
-        # ---- Gewehrausgabe an der Hauptstrasse vor den Schuppen: Wagen mit Kisten, Tische, Kistenstapel
-        gx, gy = AUSG; self.ausgabe = (gx, gy, 1.0)
-        for k in range(3): wagen(g, gx + 2.0, gy - 26.0 + k * 22.0, math.pi / 2, r)
-        for k in range(3):
-            y0 = gy - 12.0 + k * 12.0; g.box((gx + 8.0, y0 - 2.2, 0.0), (gx + 9.0, y0 + 2.2, 0.85), (0.44, 0.34, 0.20))
-            for j in range(6): g.box((gx + 10.0 + (j % 2) * 1.5, y0 - 2.0 + (j // 2) * 1.4, 0.0), (gx + 11.3 + (j % 2) * 1.5, y0 - 0.9 + (j // 2) * 1.4, 0.45 + 0.45 * (j % 3 == 0)), np.array((0.48, 0.38, 0.22)) * r.uniform(0.9, 1.1))
+        # ---- Gewehrausgabe an der Lagerstrasse suedlich des Turms (Ort ANGENOMMEN): Wagen mit Kisten, Feldwebel hinter Tischen, Empfaenger davor
+        gx, gy = AUSG; self.ausgabe = (gx + 8.0, gy, 1.0)
+        for k in range(3): wagen(g, gx, gy - 18.0 + k * 12.0, math.pi / 2, r)
         def gewehr_geo():
             w = Geo(); w.box((-0.62, -0.025, -0.03), (0.0, 0.025, 0.05), (0.30, 0.19, 0.11)); w.box((-0.2, -0.02, 0.0), (0.62, 0.02, 0.045), (0.32, 0.21, 0.12)); w.box((0.05, -0.011, 0.045), (0.64, 0.011, 0.068), (0.10, 0.10, 0.11)); return w
         for k in range(3):
-            y0 = gy - 12.0 + k * 12.0; fw = front.soldat(h=1.80, nah=(k == 1), arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 9.9, y0, 0.0, math.pi)
-            we = front.soldat(h=1.72, wenzl=(k == 1), nah=(k == 1), arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 7.1, y0, 0.0, 0.0); I.add(g, gewehr_geo(), I.tr(gx + 8.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
-            for j in range(4): I.add(g, gewehr_geo(), I.tr(gx + 8.5, y0 - 1.6 + j * 0.28, 0.9) @ I.rz(math.pi / 2 + 0.05 * j))
-        self.wenzl = (gx + 7.1, gy, 0.0)
-        wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, 20.0, 250.0, math.pi / 2, r, "plane")
+            y0 = gy - 12.0 + k * 12.0; g.box((gx + 7.0, y0 - 2.2, 0.0), (gx + 8.0, y0 + 2.2, 0.85), (0.44, 0.34, 0.20))
+            for j in range(6): g.box((gx + 2.6 + (j % 2) * 1.5, y0 - 2.0 + (j // 2) * 1.4, 0.0), (gx + 3.9 + (j % 2) * 1.5, y0 - 0.9 + (j // 2) * 1.4, 0.45 + 0.45 * (j % 3 == 0)), np.array((0.48, 0.38, 0.22)) * r.uniform(0.9, 1.1))
+            fw = front.soldat(h=1.80, nah=(k == 1), arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
+            we = front.soldat(h=1.72, wenzl=(k == 1), nah=(k == 1), arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
+            for j in range(4): I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0 - 1.6 + j * 0.28, 0.9) @ I.rz(math.pi / 2 + 0.05 * j))
+        self.wenzl = (gx + 8.9, gy, 0.0)
+        wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, MSTR + 2.0, -600.0, math.pi / 2, r, "plane"); wagen(g, STR + 6.0, 300.0, math.pi / 2, r, "plane")
         fk = Geo(); fk.box((-1.2, -0.7, 0.7), (1.0, 0.7, 1.6), (0.30, 0.32, 0.30)); I.limb(fk, (-0.6, 0, 1.6), (-0.6, 0, 3.0), 0.13, 0.11, (0.16, 0.16, 0.17), 8)                                                             # Feldkuechen am Platzrand
         for sy_ in (-0.9, 0.84): I.limb(fk, (0.0, sy_, 0.6), (0.0, sy_ + 0.06, 0.6), 0.6, 0.6, (0.2, 0.15, 0.1), 12)
         self.kuechen = [(EX[0] + 14 + k * 9.0, EX[3] - 8.0, 3.0) for k in range(4)]
         for p in self.kuechen: I.put(g, fk, p[0], p[1], 0.0, 0.0)
         self.m_welt = R.mesh(g)
         # ---- Kulissen am Horizont (ohne Licht): Auwald am Lech, Alpenkette im Sueden
-        k = Geo(); heimat.kamm(k, (0, 0), 2800.0, 0, 360, lambda az: 14.0 + 26.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
-        alp = lambda az: max(0.0, 1 - ((az - 180.0) / 80.0) ** 2) * (90.0 + 150.0 * float(front._rausch(np.array(az * 40.0), np.array(0.0), 130.0, 42)) + 60.0 * float(front._rausch(np.array(az * 40.0), np.array(7.0), 31.0, 43)) + 30.0 * float(front._rausch(np.array(az * 40.0), np.array(3.0), 9.0, 44)))
-        ka = Geo(); heimat.kamm(ka, (0, 0), 3000.0, 95, 265, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
+        k = Geo(); heimat.kamm(k, (0, 0), 3800.0, 0, 360, lambda az: 16.0 + 30.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)) + 46.0 * max(0.0, 1 - ((az - 95.0) / 75.0) ** 2), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
+        SA = 180.0 - ACHSE; alp = lambda az: max(0.0, 1 - ((az - SA) / 80.0) ** 2) * (90.0 + 150.0 * float(front._rausch(np.array(az * 40.0), np.array(0.0), 130.0, 42)) + 60.0 * float(front._rausch(np.array(az * 40.0), np.array(7.0), 31.0, 43)) + 30.0 * float(front._rausch(np.array(az * 40.0), np.array(3.0), 9.0, 44)))
+        ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
         self._mengen()
@@ -256,15 +325,15 @@ class Lechfeld:
         gx, gy = AUSG; Q = []; W = []
         for k in range(3):
             y0 = gy - 12.0 + k * 12.0
-            for i in range(2, 46): Q.append((gx + 6.6 - (i // 2) * 1.15, y0 - 0.5 + (i % 2) * 1.0))
-            for i in range(48): W.append((gx + 16.0 + (i % 12) * 1.2, y0 - 3.0 + (i // 12) * 1.3))
-        self.schlange = (R.mesh(mann(None, gepaeck=False, gewehr=False), instances=np.zeros((len(Q), 7), np.float32)), np.array(Q)); self.fertig = (R.mesh(rot(mann(None, gepaeck=False, gewehr=True), math.pi), instances=np.zeros((len(W), 7), np.float32)), np.array(W))
+            for i in range(2, 46): Q.append((gx + 8.9 + (i // 2) * 1.15, y0 - 0.5 + (i % 2) * 1.0))
+            for i in range(48): W.append((gx + 44.0 + (i % 12) * 1.2, y0 - 3.0 + (i // 12) * 1.3))
+        self.schlange = (R.mesh(rot(mann(None, gepaeck=False, gewehr=False), math.pi), instances=np.zeros((len(Q), 7), np.float32)), np.array(Q)); self.fertig = (R.mesh(rot(mann(None, gepaeck=False, gewehr=True), math.pi), instances=np.zeros((len(W), 7), np.float32)), np.array(W))
         # Schiessbahn: 8 liegende Schuetzen, je Bahn 6 Wartende dahinter; Aufsicht und Schreiber
         fx, fy = FEUER; self.schuetzen = [(fx + 0.6, by) for by in self.bahnen]; L = np.array(self.schuetzen); Wt = [(fx - 7.0 - a * 1.3, by - 0.6 + (a % 2) * 1.2) for by in self.bahnen for a in range(6)] + [(fx - 3.0, fy - 4.0), (fx - 3.0, fy + 28.0), (fx - 3.0, fy + 60.0), (fx - 9.5, fy + 18.0)]
         self.lieger = (R.mesh(mann(liegt=True), instances=np.zeros((len(L), 7), np.float32)), L); self.warter = (R.mesh(mann(None, gepaeck=False), instances=np.zeros((len(Wt), 7), np.float32)), np.array(Wt))
         # Exerzierende Zuege auf dem Platz (gehen im Viereck), Posten, Einzelne im Lager
-        self.zuege = [(EX[0] + 20, EX[1] + 14, 230.0, 60.0, 0.0), (EX[0] + 30, EX[3] - 60, 300.0, 44.0, 0.37), (EX[0] + 200, -60.0, 150.0, 90.0, 0.62), (EX[0] + 220, 70.0, 130.0, 60.0, 0.2)]
-        E = [(STR + sd * 6.0, yy) for yy in (-322, -112, 112, 322) for sd in (-1, 1)] + [(r.uniform(-320, 80), float(r.choice([-112, 112, -322, 322])) + r.uniform(-2.5, 2.5)) for _ in range(40)] + [(float(r.choice([-108, -232])) + r.uniform(-3, 3), r.uniform(-300, 300)) for _ in range(60)]
+        self.zuege = ZUEGE
+        E = [(STR + r.uniform(-1.8, 1.8), r.uniform(-700, 880)) for _ in range(40)] + [(MSTR + r.uniform(-3.4, 3.4), r.uniform(BF[1], BF[3])) for _ in range(70)] + [(float(r.choice([40.0, 120.0])) + r.uniform(-2, 2), r.uniform(180, 890)) for _ in range(30)] + [(BAHN + 12.5 + r.uniform(0, 4), r.uniform(548, 610)) for _ in range(14)] + [(r.uniform(CHAUS, 150), float(r.choice([175.0, 420.0, 660.0, 579.0])) + r.uniform(-2, 2)) for _ in range(24)]
         self.einzel = (R.mesh(mann(None, gepaeck=False, gewehr=False), instances=np.zeros((len(E), 7), np.float32)), np.array(E))
         sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + Q + W + Wt + E
         self.m_sk = R.mesh(heimat.schattenkoerper(sk[len(S['n']) + len(S['o']) + len(S['w']):], 1.7)); self.m_skm = R.mesh(heimat.schattenkoerper(sk, 1.7))
@@ -272,16 +341,16 @@ class Lechfeld:
     def licht(self, nacht=0.0):
         """Grauer Oktober nach Regen: tiefe, blasse Sonne aus Suedwest bricht unter der Wolkendecke durch (lange weiche Schatten); nacht 0..1."""
         k = 1.0 - 0.80 * nacht
-        self.R.env = dict(sunDir=(-0.70, -0.50, 0.33), sunCol=tuple(c * k for c in (1.55, 1.25, 0.92)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.44, 0.52, 0.68)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
+        self.R.env = dict(sunDir=(-0.50, -0.70, 0.33), sunCol=tuple(c * k for c in (1.55, 1.25, 0.92)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.44, 0.52, 0.68)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
                           fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in (0.70, 0.74, 0.80)), zenith=tuple(c * (1.0 - 0.78 * nacht) for c in (0.46, 0.53, 0.66)), stars=0.6 * nacht)
-    def schatten(self, messe=False): self.R.sonne([self.m_welt, self.m_skm] if messe else [self.m_welt, self.m_sk, self.m_unt], center=(260.0, 0.0, 0.0), radius=760.0, soft=0.5)
+    def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=0.5)
 
     def kolonnen(self, t):
         """Alle marschierenden Verbaende zur Zeit t: Liste (Richtung, x, y der Spitze). Ausmarsch nach Osten ueber den Heideweg, Rueckkehr, Zug auf der Hauptstrasse."""
         v = 1.45; L = []
-        for k in range(5): L.append(("o", 60.0 + k * 150.0 + v * t, MARSCH_Y - 1.6))
-        for k in range(2): L.append(("w", 1500.0 + k * 170.0 - v * t, MARSCH_Y + 2.0))
-        L.append(("s", STR - 2.0, 520.0 - v * t)); L.append(("n", STR + 2.2, -640.0 + v * t))
+        for k in range(5): L.append(("o", 250.0 + k * 150.0 + v * t, MARSCH_Y - 2.2))
+        for k in range(2): L.append(("w", 1700.0 + k * 170.0 - v * t, MARSCH_Y + 2.2))
+        L.append(("s", STR, 520.0 - v * t)); L.append(("n", MSTR, -900.0 + v * t)); L.append(("n", MSTR, -520.0 + v * t))
         return L
 
     def bild(self, cam, t=0.0, fog=0.00055, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True):
@@ -316,7 +385,7 @@ class Lechfeld:
                 c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[nm]
                 for j in range(4): R.draw(self.m_laterne, I.place(x - c * (2 + j * 22.0) - s * 2.6, y - s * (2 + j * 22.0) + c * 2.6, 1.3), emis=nacht, lit=0.0)
         if rauch:
-            for i, p in enumerate(self.kuechen + [(58.0, -20.0, 30.6)]):
+            for i, p in enumerate(self.kuechen + [self.schlot]):
                 for j in range(7):
                     u = ((t * 0.16 + j / 7.0 + i * 0.13) % 1.0); R.draw(self.m_rauch, I.place(p[0] - 6.0 * u * u * 4, p[1] + 3.0 * u * u * 4, p[2] + 9.0 * u, 0.0, 0.5 + 2.6 * u), alpha=0.30 * (1 - u) * (1 - 0.7 * nacht), depth_write=False)
         if schuss and nacht < 0.5:
