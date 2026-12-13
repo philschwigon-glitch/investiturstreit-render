@@ -119,16 +119,32 @@ def ruine(r, w, d, hh, putz):
     for k in range(3): x = r.uniform(-a + 0.6, a - 0.6); I.limb(g, (x, -b + 0.5, r.uniform(0.3, 1.2)), (x + r.uniform(-0.8, 0.8), b - 0.5, r.uniform(0.6, hh * 0.8)), 0.11, 0.10, (0.09, 0.08, 0.07), 4)
     return g
 def haus(r, w, d, hh, putz, rot, licht=False):
-    """Noch stehendes Haus (First laengs y) mit Einschussloechern im Dach; licht = ein abgeschirmt schimmerndes Fenster."""
-    g = Geo(); a, b = w / 2, d / 2; c = np.asarray(putz, float); g.box((-a, -b, -0.6), (a, b, hh), c); f = hh + 0.5 * w
+    """Zerschossenes, noch halb stehendes Haus (First laengs y): Mauern und beide Giebel stehen, das Dach ist nur noch auf einem Teil der Laenge da,
+    darueber kahle, verkohlte Sparren; leere Fensterhoehlen, Schutt am Fuss. licht = ein abgeschirmt schimmerndes Kellerfenster."""
+    g = Geo(); a, b = w / 2, d / 2; c = np.asarray(putz, float) * 0.82; f = hh + 0.5 * w; rot = np.asarray(rot, float) * 0.72; q_ = np.random.default_rng(int(w * 1000) + 7 * int(d * 1000)); kohl = np.array((0.10, 0.09, 0.08))
+    for (x0, y0, x1, y1) in ((-a, -b, a, -b + 0.35), (-a, b - 0.35, a, b), (-a, -b, -a + 0.35, b), (a - 0.35, -b, a, b)): g.box((x0, y0, -0.6), (x1, y1, hh), c * q_.uniform(0.9, 1.0))
+    g.box((-a + 0.35, -b + 0.35, -0.6), (a - 0.35, b - 0.35, 0.22), c * 0.42)
     for e in (-1, 1): q = [(-a, e * b, hh), (a, e * b, hh), (0.0, e * b, f)]; g.tris([q, q[::-1]], c * 0.95)
-    B.dach(g, a, b, hh, f, np.asarray(rot, float), ue=0.3)
-    for k in range(int(r.integers(1, 4))):                                                 # Granatloecher im Dach: dunkle Flecken 6 cm ueber den Ziegeln
-        sd = r.choice([-1, 1]); u = r.uniform(0.25, 0.75); y = r.uniform(-b * 0.7, b * 0.7); x = sd * (a + 0.3) * (1 - u); z = hh - 0.18 + (f - hh + 0.18) * u; s = Geo(); s.sphere((0, 0, 0), 1.0, (0.05, 0.05, 0.05), 0.0, 7, 4)
-        I.add(g, s, I.tr(x, y, z + 0.05) @ I.ry(sd * math.atan2(f - hh, a)) @ I.sc(r.uniform(0.5, 0.9), r.uniform(0.6, 1.1), 0.06))
-    for e in (-1, 1):
-        for y in np.arange(-b + 1.6, b - 1.0, 2.6): B.fenster(g, e * a, y, 1.0, e, 0, licht=False)
-    if licht: g.quads([[(a + 0.06, -0.45, 1.05), (a + 0.06, 0.45, 1.05), (a + 0.06, 0.45, 1.75), (a + 0.06, -0.45, 1.75)]], (1.0, 0.70, 0.34), 0.9)
+    e0 = 1 if q_.random() < 0.5 else -1; lang = q_.uniform(0.28, 0.5) * 2 * b; ya, yb = (b - lang, b + 0.3) if e0 > 0 else (-b - 0.3, -b + lang); ue = 0.3     # Dachrest an einem Ende
+    for sd in (-1, 1):
+        for k in range(5):                                                                    # Ziegelbaender, die Bruchkante gezackt
+            u0, u1 = k / 5, (k + 1) / 5; x0, x1 = sd * (a + ue) * (1 - u0), sd * (a + ue) * (1 - u1); z0 = hh - 0.18 + (f - hh + 0.18) * u0; z1 = hh - 0.18 + (f - hh + 0.18) * u1; zk = q_.uniform(-1.3, 0.6); y0, y1 = (ya + zk, yb) if e0 > 0 else (ya, yb - zk)
+            for dz, cc in ((0.0, rot * (0.9 + 0.12 * (k % 3))), (-0.12, kohl * 1.6)): qq = [(x0, y0, z0 + dz), (x1, y0, z1 + dz), (x1, y1, z1 + dz), (x0, y1, z0 + dz)]; g.quads([qq, qq[::-1]], cc)
+    yo0, yo1 = (-b + 0.3, ya) if e0 > 0 else (yb, b - 0.3)                                    # offener Teil: Sparren, manche gebrochen, Firstbalken
+    I.limb(g, (0, yo0 - 0.3, f - 0.05), (0, yo1 + 0.3, f - 0.05 - q_.uniform(0.0, 0.5)), 0.09, 0.08, kohl, 5)
+    for y in np.arange(yo0 + 0.4, yo1 - 0.2, 1.15):
+        for sd in (-1, 1):
+            z_ = q_.random()
+            if z_ < 0.22: continue
+            u = 1.0 if z_ > 0.5 else q_.uniform(0.4, 0.8); I.limb(g, (sd * (a + 0.1), y, hh - 0.05), (sd * (a + 0.1) * (1 - u), y + q_.uniform(-0.15, 0.15), hh + (f - hh) * u - 0.05), 0.075, 0.065, kohl * q_.uniform(0.9, 1.5), 4)
+    for k in range(int(r.integers(1, 4))):                                                 # Granatloecher im Dachrest: dunkle Flecken 6 cm ueber den Ziegeln
+        sd = r.choice([-1, 1]); u = r.uniform(0.25, 0.75); y = r.uniform(-b * 0.7, b * 0.7); x = sd * (a + 0.3) * (1 - u); z = hh - 0.18 + (f - hh + 0.18) * u; s = Geo(); s.sphere((0, 0, 0), 1.0, (0.05, 0.05, 0.05), 0.0, 7, 4); sx, sy = r.uniform(0.5, 0.9), r.uniform(0.6, 1.1)
+        if ya + 1.6 < y < yb - 1.0: I.add(g, s, I.tr(x, y, z + 0.05) @ I.ry(sd * math.atan2(f - hh, a)) @ I.sc(sx, sy, 0.06))
+    for e in (-1, 1):                                                                         # leere Fensterhoehlen
+        for y in np.arange(-b + 1.6, b - 1.0, 2.6): g.box((e * a - 0.06, y - 0.45, 1.0), (e * a + 0.06, y + 0.45, 2.2), (0.05, 0.045, 0.045))
+    for k in range(5):                                                                        # Schutt am Fuss der Mauern (unter dem offenen Teil)
+        sp = Geo(); sp.sphere((0, 0, 0), 1.0, (c * 0.55 + 0.05) * q_.uniform(0.8, 1.15), 0.0, 6, 4); sd = 1 if q_.random() < 0.5 else -1; I.add(g, sp, I.tr(sd * (a + q_.uniform(0.3, 1.0)), q_.uniform(yo0, yo1), 0.05) @ I.sc(q_.uniform(0.5, 1.2), q_.uniform(0.6, 1.5), q_.uniform(0.25, 0.6)))
+    if licht: g.quads([[(a + 0.06, -0.40, 0.12), (a + 0.06, 0.40, 0.12), (a + 0.06, 0.40, 0.42), (a + 0.06, -0.40, 0.42)]], (1.0, 0.66, 0.30), 0.8)
     return g
 def kahl(r, gr=1.0, stumpf=False):
     """Kahler Winterbaum (Stamm, Aeste, Zweige – nichts duenner als 6 cm) oder zerschossener Stumpf."""
@@ -304,9 +320,9 @@ class Messines:
                     if r.random() < 0.5: sx, sy = gc + e * r.uniform(-2, 2) + nn * sd * 3.0; zs = float(self.H(sx, sy)); g.box((sx - 1.4, sy - 1.1, zs - 0.3), (sx + 1.4, sy + 1.1, zs + 2.0), (0.30, 0.24, 0.18)); g.box((sx - 1.6, sy - 1.3, zs + 2.0), (sx + 1.6, sy + 1.3, zs + 2.15), (0.22, 0.20, 0.20))
                     if r.random() < 0.62: setz(ruine(r, w, d_, hh, put), p[0], p[1], wk_h + math.pi / 2, 6.0)
                     else:
-                        li = len(self.fenster) < 7 and r.random() < 0.5; ang = wk + (math.pi if sd > 0 else 0.0); setz(haus(r, w, d_, hh, put, ((0.48, 0.26, 0.19), (0.30, 0.30, 0.33))[int(r.integers(2))], licht=li), p[0], p[1], ang + math.pi / 2 * 0, 6.0)
+                        li = len(self.fenster) < 7 and r.random() < 0.5; ang = wk + (math.pi if sd > 0 else 0.0); setz(haus(r, w, d_, hh, put, ((0.44, 0.25, 0.19), (0.27, 0.24, 0.22))[int(r.integers(2))], licht=li), p[0], p[1], ang + math.pi / 2 * 0, 6.0)
                         z = float(self.H(p[0], p[1])); self.kamine.append((p[0], p[1], z + hh + 0.5 * w + 0.8))
-                        if li: q = I.place(p[0], p[1], z, ang) @ np.array((w / 2 + 0.4, 0.0, 1.5, 1.0)); self.fenster.append(tuple(q[:3]))
+                        if li: q = I.place(p[0], p[1], z, ang) @ np.array((w / 2 + 0.5, 0.0, 0.5, 1.0)); self.fenster.append(tuple(q[:3]))
         for k in range(26):                                                                                                  # Gehoefte ringsum; nahe der Front zerschossen
             x, y = r.uniform(-1300, 980), r.uniform(320, 1780)
             if math.hypot(x - MX, y - MY) < 380 or abs(x - (XG + XB) / 2) < 150 or (XG < x < KX + 60 and 880 < y < 1090) or math.hypot(x - FELD[0], y - FELD[1]) < 150 or any(math.hypot(x - a_, y - b_) < 90 for a_, b_, _ in belegt[2:] if _ > 10): continue
@@ -317,6 +333,10 @@ class Messines:
             a_ = r.uniform(0, 6.28); q = 250 * math.sqrt(r.uniform(0, 1)); x, y = MX + q * math.cos(a_), MY + q * math.sin(a_)
             if any(math.hypot(x - bx_, y - by_) < rad for bx_, by_, rad in belegt): continue
             sp = Geo(); sp.sphere((0, 0, 0), 1.0, np.array(putze[k % 5]) * r.uniform(0.5, 0.75), 0.0, 7, 4); I.add(g, sp, I.tr(x, y, float(self.H(x, y)) + 0.05) @ I.sc(r.uniform(0.8, 2.4), r.uniform(0.8, 2.2), r.uniform(0.3, 0.9)))
+        rs = np.random.default_rng(2207); P0, P1 = np.array((MX - 30.0, MY - 10.0)), np.array((-250.0, 966.0)); es = (P1 - P0) / np.linalg.norm(P1 - P0); ns = np.array((-es[1], es[0]))     # Schutt und Balken auf der Strasse, seitlich der Marschlinie (>= 1,9 m)
+        for k in range(46):
+            q = P0 + es * rs.uniform(8.0, 230.0) + ns * rs.choice([-1, 1]) * rs.uniform(1.9, 4.2); sp = Geo(); sp.sphere((0, 0, 0), 1.0, np.array(putze[k % 5]) * rs.uniform(0.45, 0.7), 0.0, 6, 4); I.add(g, sp, I.tr(q[0], q[1], float(self.H(*q)) + 0.04) @ I.rz(rs.uniform(0, 3)) @ I.sc(rs.uniform(0.4, 0.95), rs.uniform(0.4, 0.9), rs.uniform(0.18, 0.5)))
+            if k % 4 == 0: w_ = rs.uniform(0, 3.1); zq = float(self.H(*q)); I.limb(g, (q[0], q[1], zq + 0.12), (q[0] + 2.2 * math.cos(w_) * 0.5, q[1] + 2.2 * math.sin(w_) * 0.5, zq + rs.uniform(0.15, 0.6)), 0.09, 0.08, (0.10, 0.09, 0.08), 4)
         self.gaerten = gaerten
         wx, wy = front.WIJTSCHATE                                                                                           # Wijtschate, Kirche und Ruinen grob (2 km entfernt)
         for k in range(70): a_ = r.uniform(0, 6.28); q = 300 * math.sqrt(r.uniform(0, 1)); x, y = wx + q * math.cos(a_), wy + q * math.sin(a_); z = float(self.H(x, y)); w, d_ = r.uniform(7, 13), r.uniform(6, 10); g.box((x - w / 2, y - d_ / 2, z - 1), (x + w / 2, y + d_ / 2, z + r.uniform(2, 7)), np.array((0.42, 0.32, 0.26)) * r.uniform(0.8, 1.15))
@@ -438,7 +458,7 @@ class Messines:
             while y < YW + 46.0:
                 L = r.uniform(1.6, 3.2)
                 if r.random() < 0.8 and frei(xr_, y + L / 2) and not (abs(y + L / 2 - (YW - 38.0)) < 3.0):
-                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.13, y, z0), (xr_ + 0.13, y, z0), (xr_ + 0.13, y + L, z1), (xr_ - 0.13, y + L, z1)]); C.append(np.array((0.285, 0.28, 0.165)) * r.uniform(0.92, 1.08))
+                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.13, y, z0), (xr_ + 0.13, y, z0), (xr_ + 0.13, y + L, z1), (xr_ - 0.13, y + L, z1)]); C.append(np.array((0.34, 0.325, 0.19)) * r.uniform(0.9, 1.1))
                 y += L + r.uniform(0.1, 0.9)
         g.quads(np.array(Q), np.array(C))
         def hecke(a, b, luecke=0.2):
@@ -743,11 +763,11 @@ class Messines:
             kk = s1(0.25 + 0.12 * j, 0.8 + 0.05 * j, k); q0 = np.array((x + 0.95, YR - 1.3 + 0.36 * j, zg - 0.1)); q1 = np.array((x + 0.30 - 0.1 * (j % 2), YR - 1.5 + 0.42 * j, zf + WT + 0.05)); q = q0 + (q1 - q0) * kk; I.rbox(g, tuple(q - (0.13, 0.15, 0.10)), tuple(q + (0.13, 0.15, 0.10)), tuple(c * (0.85 + 0.06 * j)), 0.07)
         if k > 0.03: g.box((x + 0.56, YR - 1.55, zf + 0.25), (x + 1.4, YR + 1.2, zg + 0.24 - 0.30 * k), tuple(NASS * 0.75))       # frische Abbruchnische (dunkel, nass)
         self._mesh("rutsch", g)
-        heb = s1(1.6, 2.8, u); f = LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
+        heb = s1(1.0, 2.2, u); f = LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
         hl, hr = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); m = (hl + hr) / 2 + (0.10, 0, 0.0); e = (hl - hr) / np.linalg.norm(hl - hr)
         for dz in (-0.10, 0.10): I.limb(f, m - e * 0.9 + (0, 0, dz), m + e * 0.9 + (0, 0, dz), 0.10, 0.10, (0.37, 0.29, 0.17), 6)
         for q in (-0.6, 0.0, 0.6): I.limb(f, m + e * q - e * 0.03, m + e * q + e * 0.03, 0.215, 0.215, (0.24, 0.18, 0.11), 8)
-        self._mesh("fasch", f, I.place(x - 0.22, YR + 0.75, zf, 0.0))
+        self._mesh("fasch", f, I.place(x - 0.24, YR + 0.62, zf, 0.0))
     def traeger(self, t, n=3):
         """Essentraeger im Verbindungsgraben (hinab), zu zweit mit Kessel; -> Ort und Richtung des ersten Paars."""
         W = self.w_ab; sj = float(W[1][np.argmax(W[0][:, 0] < XG + 0.7)]); out = None
@@ -757,13 +777,20 @@ class Messines:
             if i == 0: out = (x, y, z, w)
         return out
     def leuchtkugel(self, u, ort=(-828.0, 1105.0)):
-        """Leuchtkugel ueber dem Niemandsland: steigt 1,1 s auf 24 m, haengt, sinkt langsam und treibt; -> (Ort, Staerke 0..1) oder None."""
+        """Leuchtkugel ueber dem Niemandsland: steigt 1,1 s auf 24 m (Rauchspur), haengt, sinkt langsam, pendelt und treibt; -> (Ort, Staerke 0..1) oder None."""
         if u <= 0 or u > 8.0: self._lk = None; return None
-        z = float(self.H(*ort)) + 24.0 * s1(0.0, 1.1, u) - 2.2 * max(0.0, u - 1.3); k = s1(0.0, 0.45, u) * (1 - s1(6.5, 8.0, u)) * (0.92 + 0.08 * math.sin(23.0 * u)); p = (ort[0] + 1.6 * u, ort[1] - 2.2 * u, z); self._lk = (p, k); return self._lk
+        self._lk = (self._lk_ort(u, ort), s1(0.0, 0.45, u) * (1 - s1(6.5, 8.0, u)) * (0.92 + 0.08 * math.sin(23.0 * u)), u, ort); return self._lk[:2]
+    def _lk_ort(self, u, ort):
+        sink = max(0.0, u - 1.3); pend = s1(1.2, 2.4, u); return (ort[0] + 1.6 * u + 1.5 * pend * math.sin(1.9 * u), ort[1] - 2.2 * u + 0.9 * pend * math.sin(1.3 * u + 1.0), float(self.H(*ort)) + 24.0 * s1(0.0, 1.1, u) - 2.2 * sink)
     def leuchtkugel_bild(self):
         if getattr(self, "_lk", None):
-            p, k = self._lk; R = self.R; R.draw(self.m_blitz, I.place(*p, 0.0, 0.34), emis=1.6 * k, lit=0.0)
-            for (gr, al) in ((0.8, 0.26), (1.7, 0.10), (3.4, 0.04)): R.draw(self.m_blitz, I.place(*p, 0.0, gr), alpha=al * k, lit=0.0, depth_write=False)
+            p, k, u, ort = self._lk; R = self.R
+            for j in range(30):                                                                  # Rauchspur des Aufstiegs: bleibt stehen, wird breiter, verweht
+                uj = 0.06 + 1.04 * j / 29.0
+                if u <= uj: break
+                q = self._lk_ort(uj, ort); al = u - uj; R.draw(self.m_rauch, I.place(q[0] + 0.5 * al, q[1] - 0.3 * al + 0.25 * math.sin(3.0 * j), q[2] + 0.15 * al, 0.0, 0.34 + 0.24 * al), alpha=0.22 * k * max(0.0, 1 - al / 5.5), lit=0.0, emis=0.55, depth_write=False)
+            for i in range(27, -1, -1): R.draw(self.m_blitz, I.place(*p, 0.0, 0.20 * 1.125 ** i), alpha=(0.004 + 0.05 * (1 - i / 28.0) ** 1.6) * k, lit=0.0, depth_write=False)   # weicher Schein in vielen duennen Schichten (kein Ring)
+            R.draw(self.m_blitz, I.place(*p, 0.0, 0.17), emis=2.2 * k, lit=0.0)
 
 def _dichtweg(L, schritt):
     L = np.asarray(L, float); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]); u = np.linspace(0, s[-1], max(2, int(s[-1] / schritt) + 1)); return np.stack([np.interp(u, s, L[:, 0]), np.interp(u, s, L[:, 1])], 1), u

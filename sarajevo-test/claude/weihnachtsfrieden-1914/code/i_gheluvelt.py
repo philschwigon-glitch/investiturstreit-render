@@ -68,21 +68,21 @@ class Szene:
         def ov(o, cam):
             KG.tafel(o, "NIGHT MARCH", "FOUR HOURS IN THE DARK", auf(t, 385.2, 388.3)); b = GH.BRAND[0]; KG.schild(o, (b[0], b[1], GH.hz(*b) + 40.0), "BURNING VILLAGES", auf(t, 388.5, 390.6), dx=90, dy=-46, size=26, fill=RED)
         return self.welt(cam, t, "nacht", ov, lp, bloom=0.8)
-    K_NEBEL = [(394.0, (379.0, -6.0, 9.0, 62.0, 290.0, 27.0, 36.0)), (401.5, (376.0, -8.0, 9.0, 50.0, 286.0, 27.0, 36.0)), (407.6, (374.0, -8.0, 9.0, 46.0, 283.0, 28.0, 36.0)), (411.2, (250.0, 0.0, 5.0, 420.0, 280.0, 38.0, 36.0)),
+    K_NEBEL = [(394.0, (378.0, -22.0, 10.0, 34.0, 292.0, 23.0, 36.0)), (401.5, (377.0, -13.0, 10.0, 30.0, 288.0, 22.0, 36.0)), (407.6, (374.5, -8.5, 10.0, 28.0, 284.0, 23.0, 36.0)), (411.2, (250.0, 0.0, 5.0, 420.0, 280.0, 38.0, 36.0)),
                (415.0, (20.0, 0.0, 0.0, 520.0, 276.0, 42.0, 36.0)), (417.6, (-150.0, 10.0, 5.0, 500.0, 274.0, 40.0, 36.0)), (420.2, (-172.0, 10.0, 5.0, 488.0, 274.0, 40.0, 36.0))]
     def s_nebel(self, t):
-        G = self.G; cam = KG.fahrt(self.K_NEBEL, t); hell = 0.78 + 0.22 * ramp(t, 394.6, 404.0); kl = ease(ramp(t, 408.2, 410.4)); neb = 1.0 - 0.93 * kl; fk = 0.75 - 0.69 * kl; hell = hell + (1.0 - hell) * kl; weg = float(np.interp(t, [409.8, 411.9, 414.6, 417.0], [0.0, 0.10, 0.46, 1.0])); w = G.wenzl
-        lp = [(KG.lupencam((372.3, -8.05, w[2]), 40.0, 12.0, 7.3, 0.66, 30.0), dict(moment="befehl", nebel=0.3, fog=0.012, hell=1.25), (w[0], w[1], w[2] + 0.5), (1490, 350), 238, "JOSEF WENZL", "HIS COMPANY · THE ORDER", "l", auf(t, 401.8, 408.6, 0.6), None)]
+        G = self.G; cam = KG.fahrt(self.K_NEBEL, t); hell = 0.78 + 0.22 * ramp(t, 394.6, 404.0); kl = ease(ramp(t, 408.2, 410.4)); neb = 1.0 - 0.93 * kl; fk = 0.28 - 0.22 * kl; hell = hell + (1.0 - hell) * kl; weg = float(np.interp(t, [409.8, 411.9, 414.6, 417.0], [0.0, 0.10, 0.46, 1.0])); w = G.wenzl
+        lp = [(KG.lupencam((372.25, -8.05, w[2]), 40.0, 12.0, 6.3, 0.62, 30.0), dict(moment="befehl", nebel=0.3, fog=0.012, hell=1.25), (w[0], w[1], w[2] + 0.5), (1470, 370), 275, "JOSEF WENZL", "HIS COMPANY · THE ORDER", "l", auf(t, 401.8, 408.6, 0.6), None)]
         def ov(o, cam):
             KG.tafel(o, "29 OCTOBER 1914", "AROUND 6 A.M.", auf(t, 394.9, 397.5)); KG.tafel(o, "FOG", "VISIBILITY UNDER 40 M", auf(t, 397.8, 401.5))
             KG.schild(o, GH.p3(330.0, -4.0, 3.0), "THE HILL", auf(t, 409.6, 413.2), dx=70, dy=-70, size=26); KG.schild(o, GH.p3(70.0, 2.0, 3.0), "THE HOLLOW", auf(t, 412.2, 415.8), dx=80, dy=-60, size=26, sub="HEDGES · FARMYARDS")
             KG.schild(o, GH.p3(-150.0, 4.0, 3.0), "THE SLOPE", auf(t, 414.9, 417.6), dx=80, dy=-50, size=26); KG.schild(o, G.dorf, "GHELUVELT", auf(t, 416.4, 419.6), dx=-70, dy=-80, size=28, fill=RED)
             KG.tafel(o, "“HURRAH!”", "THE ORDER · ONE SENTENCE", auf(t, 417.3, 419.6), farbe=RED)
-        return self.welt(cam, t, "nebel", ov, lp, hell=hell, nebel=neb, fog=fk / cam.dist, moment="befehl", weg=weg if weg > 0 else None)
+        return self.welt(cam, t, "nebel", ov, lp, hell=hell, nebel=neb, fog=fk / cam.dist, moment=("befehl", "leben"), weg=weg if weg > 0 else None)
     def s_geruecht(self, t):
-        G = self.G; u = ramp(t, 419.3, 427.8); v = ease(ramp(t, 425.8, 427.8)); cam = Cam((378.0 - 26.0 * v, 16.0, 9.0), 48.0 - 3.0 * u + 24.0 * v, 292.0 - 4.0 * u, 28.0, 36.0); s = G.schreiber
-        lp = [(KG.lupencam((s[0] - 0.1, s[1] - 0.4, s[2]), 150.0, 12.0, 4.4, 0.50, 30.0), dict(moment="karte", aus=G.MO["karte"], nebel=0.3, fog=0.012, hell=1.25), (s[0], s[1], s[2] + 0.5), (430, 350), 214, "A FIELD POSTCARD", "BEHIND THE HILL · WAITING", "r", auf(t, 421.5, 425.8, 0.6), None)]
-        return self.welt(cam, t, "nebel", lambda o, cam: karte(o, ramp(t, 423.4, 424.0)), lp, hell=1.0, nebel=1.0, fog=0.75 / cam.dist, moment="karte", aus=G.MO["karte"])
+        G = self.G; u = ramp(t, 419.3, 427.8); v = ease(ramp(t, 425.8, 427.8)); cam = Cam((380.5 - 28.0 * v, 13.0 + 6.0 * u, 10.0), 30.0 - 2.0 * u + 36.0 * v, 292.0 - 4.0 * u, 23.0 + 5.0 * v, 36.0); s = G.schreiber
+        lp = [(KG.lupencam((s[0] - 0.1, s[1], s[2]), 95.0, 14.0, 3.7, 0.45, 30.0), dict(moment="karte", aus=G.MO["karte"], nebel=0.3, fog=0.012, hell=1.25), (s[0], s[1], s[2] + 0.5), (430, 350), 214, "A FIELD POSTCARD", "BEHIND THE HILL · WAITING", "r", auf(t, 421.5, 425.8, 0.6), None)]
+        return self.welt(cam, t, "nebel", lambda o, cam: karte(o, ramp(t, 423.4, 424.0)), lp, hell=1.0, nebel=1.0, fog=0.28 / 30.0, moment=("karte", "leben"), aus=G.MO["karte"])
     def s_angriff(self, t):
         G = self.G; cam = KG.fahrt([(426.8, (214.0, 6.0, 5.0, 74.0, 247.0, 25.0, 36.0)), (439.2, (180.0, 0.0, 3.0, 66.0, 252.0, 24.0, 36.0))], t); lk = np.mean(G.luken, 0); tb = G.MO["tabak"]; tz = GH.hz(tb[0], tb[1])
         lp = [(Cam((G.muehle[0], G.muehle[1], G.muehle[2] - 0.5), 30.0, 296.0, 2.0, 30.0), dict(moment="muehle", nebel=1.0, fog=0.012, hell=1.1), tuple(lk), (400, 400), 262, "GELUVELD WINDMILL", "MACHINE GUNS", "r", auf(t, 430.4, 433.5, 0.6), RED),
@@ -90,16 +90,16 @@ class Szene:
         def ov(o, cam): karte(o, 1.0 - ramp(t, 430.0, 430.5), ramp(t, 428.3, 428.9))
         return self.welt(cam, t, "angriff", ov, lp, hell=1.0, nebel=1.0, fog=0.0030)
     def s_hinten(self, t):
-        G = self.G; cam = KG.fahrt([(438.0, (420.0, 18.0, 6.0, 60.0, 282.0, 22.0, 36.0)), (446.0, (398.0, 18.0, 7.0, 58.0, 284.0, 22.0, 36.0)), (451.5, (388.0, 18.0, 8.0, 58.0, 286.0, 22.0, 36.0)), (455.0, (386.0, 18.0, 8.0, 58.0, 287.0, 22.0, 36.0))], t); m = G.MO["muetzen"]; p = G.MO["pickel"]; mz = GH.hz(m[0], m[1])
+        G = self.G; xf = 441.0 - 3.4 * float(np.clip(t - 438.6, 0.0, 12.9)); cam = Cam((xf - 3.0, 18.0, GH.hz(xf - 3.0, 18.0)), 40.0, 283.0 + 4.0 * ramp(t, 438.0, 455.0), 17.0, 36.0); m = G.MO["muetzen"]; p = G.MO["pickel"]; mz = GH.hz(m[0], m[1])
         px_ = p[0] + max(0.0, 451.35 - t) * 3.4; pz = GH.hz(px_, p[1]); aus = (m, (px_, p[1], p[2])); xl = min(446.0, 444.0 - 3.4 * (t - 438.6))
         lp = [(KG.lupencam((m[0] - 0.2, m[1], mz), 246.0, 24.0, 4.8, 1.15, 33.0), dict(moment=("muetzen", "pickel"), aus=aus, nebel=0.4, fog=0.035, hell=1.15), (m[0], m[1], mz + 1.0), (400, 340), 236, "ROUND GREY CAPS", "WHAT THEY SEE IN THE FOG", "r", auf(t, 446.2, 454.2, 0.6), None),
               (KG.lupencam((px_, p[1], pz), 68.0, 7.0, 5.8, 1.30, 30.0), dict(moment=("muetzen", "pickel"), aus=aus, nebel=0.4, fog=0.012, hell=1.2), (px_, p[1], pz + 1.2), (1500, 680), 236, "SPIKED HELMETS", "OTHER GERMAN TROOPS", "l", auf(t, 449.2, 454.2, 0.6), FG_T)]
         def ov(o, cam):
             KG.schild(o, GH.p3(xl, 40.0, 2.0), "WÜRTTEMBERGERS · SAXONS", auf(t, 441.6, 446.0), dx=-330, dy=-70, size=26, fill=FG_T, sub="COMING UP FROM BEHIND"); KG.tafel(o, "FRIENDLY FIRE", "29 OCTOBER 1914 · GHELUVELT", auf(t, 452.0, 454.6), farbe=RED)
-        return self.welt(cam, t, "angriff", ov, lp, hell=1.0, nebel=1.0, fog=0.32 / cam.dist, moment=("muetzen", "pickel"), aus=aus)
+        return self.welt(cam, t, "angriff", ov, lp, hell=1.0, nebel=1.0, fog=0.0055, moment=("muetzen", "pickel"), aus=aus)
     def s_danach(self, t):
         G = self.G; cam = KG.fahrt([(453.4, (334.0, 6.0, 9.0, 72.0, 284.0, 28.0, 36.0)), (467.0, (337.0, 6.0, 9.0, 54.0, 289.0, 26.0, 36.0))], t); s = G.MO["sani"]; sz = GH.hz(s[0], s[1])
-        lp = [(KG.lupencam((s[0] + 0.1, s[1] + 0.2, sz), 14.0, 14.0, 5.0, 0.50, 30.0), dict(moment="sani", aus=s, nebel=0.0, fog=0.004, lichtk=0.45), (s[0], s[1], sz + 0.5), (1490, 380), 232, "STRETCHER-BEARERS", "THE EVENING AFTER", "l", auf(t, 459.6, 466.0, 0.6), None)]
+        lp = [(KG.lupencam((s[0] + 0.2, s[1] + 0.3, sz), 318.0, 15.0, 4.8, 0.50, 30.0), dict(moment="sani", aus=s, nebel=0.0, fog=0.004, lichtk=0.45), (s[0], s[1], sz + 0.5), (1490, 380), 232, "STRETCHER-BEARERS", "THE EVENING AFTER", "l", auf(t, 459.6, 466.0, 0.6), None)]
         def ov(o, cam):
             a = auf(t, 454.9, 459.4, 0.5); o.text((960, 150), "349", "Inter-Bold.otf", 170, TEXT, a, "m", 4.0); o.text((960, 345), "DEAD BY EVENING · 16TH BAVARIAN RESERVE INFANTRY REGIMENT", "Inter-Medium.otf", 24, TEXT_DIM, a, "m", 2.0)
         return self.welt(cam, t, "danach", ov, lp, nebel=0.5, fog=0.10 / cam.dist, bloom=0.6, moment="sani", aus=s)

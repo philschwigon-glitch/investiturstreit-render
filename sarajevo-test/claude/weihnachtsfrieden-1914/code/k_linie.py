@@ -78,7 +78,7 @@ class Szene:
     def __init__(self):
         self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._k = {}; r = np.random.default_rng(8)
         gx = self.gx = float(W.gx(MS.YW)); bx = self.bx = float(W.bx(MS.YW)); YW = MS.YW; mi = self.mi = (gx + bx) / 2; zb = self.zb = float(W.H(gx, YW)); mx, my = MS.MX, MS.MY; fx, fy = MS.FELD; zf = float(W.H(fx, fy)); wf = W.wenzl_feld
-        self.k1 = [(517.4, (gx - 16.0, 1022.0, zb, 84.0, 8.0, 40.0, 36.0)), (519.7, (gx - 7.0, 1024.0, zb, 48.0, 10.0, 38.0, 36.0)), (522.6, (gx - 6.0, 1021.0, zb, 43.0, 12.0, 36.0, 36.0)), (525.7, (gx - 3.0, 1015.0, zb, 40.0, 10.0, 34.0, 36.0)),
+        self.k1 = [(517.4, (gx - 14.0, 1022.0, zb, 70.0, 8.0, 40.0, 36.0)), (519.7, (gx - 6.5, 1022.5, zb, 38.0, 10.0, 36.0, 36.0)), (522.6, (gx - 6.0, 1020.0, zb, 35.0, 12.0, 35.0, 36.0)), (525.7, (gx - 3.0, 1015.0, zb, 37.0, 10.0, 34.0, 36.0)),
                    (528.0, (gx - 6.0, 1042.0, zb, 72.0, 6.0, 30.0, 36.0)), (529.7, (gx - 20.0, 1060.0, zb, 250.0, 2.0, 52.0, 36.0)), (531.2, (-520.0, 1050.0, zb, 1700.0, 0.0, 75.0, 36.0)), (533.6, (-500.0, 1050.0, zb, 1900.0, 0.0, 76.0, 36.0))]
         self.k2 = [(533.6, (fx - 9, fy, zf, 104.0, 270.0, 40.0, 38.0)), (538.0, (fx - 9, fy, zf, 102.0, 270.0, 40.0, 38.0)), (545.6, (fx - 9, fy - 2, zf, 95.0, 270.0, 40.0, 38.0)), (547.4, (wf[0] - 9, wf[1] + 9, zf, 60.0, 270.0, 38.0, 38.0)), (551.2, (wf[0] - 9, wf[1] + 9, zf, 55.0, 270.0, 38.0, 38.0))]
         self.weit = (-470.0, 1010.0, 42.0)
@@ -136,10 +136,14 @@ class Szene:
             lc = Cam((pl[0] - 0.1, pl[1], pl[2] + 0.35), 5.4, 28.0, 17.0, 24.0); ue = 0.0 if s is None else float(MS.s1(0.43, 0.57, float(W.grab(s, MS.YW))))
             if 0.0 < ue < 1.0: bild(lc, 0); la_ = self.lbild(t); bild(lc, 1); lb = Image.blend(la_, self.lbild(t), ue)
             else: bild(lc); lb = self.lbild(t)
+        eL = le(t, 519.75, 522.55); lt = ("DIGGING IN", "WHEREVER THEY LIE"); la = (pl[0], pl[1], pl[2] + 0.4)
+        if eL > 0:                                                                               # Lupe auf einen der vier Laeufer: springt auf, laeuft, faellt (Ort wie in schanzen())
+            nr, ts, tf = LAUF[1]; xe, yl, _ = W.tote[nr]; xs_ = xe + 4.6 * (tf - ts); xl = xs_ if t < ts else max(xe, xs_ - 4.6 * (t - ts)); zl = float(W.H(xl, yl))
+            bild(Cam((xl - 0.6, yl, zl + 0.8), 8.6, 16.0, 11.0, 24.0)); lb = self.lbild(t); e1 = eL; lt = ("IN THE OPEN", "WHOEVER RUNS, FALLS"); la = (xl, yl, zl + 1.0)
         bild(cam); a = sm(t, 528.9, 530.1); a0 = 0.8 * ramp(t, 517.5, 517.9) * (1 - sm(t, 518.8, 519.9))
         if a0 > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a0, emis=1.5, depth=False)
         if a > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a * (0.35 + 0.65 * sm(cam.dist, 150.0, 400.0)), emis=1.5, depth=False); R.line(W.l_rot_nah, (1.0, 0.16, 0.12), 3.6, a * (1 - sm(cam.dist, 150.0, 400.0)) * 0.9, emis=1.5, depth=False)
-        o = Overlay(cam); ka = ramp(t, 530.3, 531.0); self.regnen(o, t, self.regen_a(cam) * (1 - ka)); self.lupe(o, cam, lb, (pl[0], pl[1], pl[2] + 0.4), e1, "DIGGING IN", "WHEREVER THEY LIE")
+        o = Overlay(cam); ka = ramp(t, 530.3, 531.0); self.regnen(o, t, self.regen_a(cam) * (1 - ka)); self.lupe(o, cam, lb, la, e1, lt[0], lt[1])
         KG.tafel(o, "THE FRONT STANDS STILL", "FLANDERS · NOVEMBER 1914", auf(t, 517.8, 522.3) * (1 - ka))
         KG.tafel(o, "HOLES · TRENCHES · ONE LINE", "WEEKS IN SECONDS", auf(t, 526.2, 530.4) * (1 - ka))
         self.karte_yp(o, t, ka)
@@ -218,9 +222,11 @@ class Szene:
         W.licht(nacht)
         if lk is None: W.schatten((-600.0, 1020.0, 40.0), 430.0)
         else:                                                                                    # hartes kaltes Licht von der Leuchtkugel, Schatten wandern mit ihr
-            p, k = lk; c0 = np.array((self.gx, MS.YAB, self.zb)); d = np.array(p) - c0; d /= np.linalg.norm(d); E = R.env; E["sunDir"] = tuple(d); E["sunCol"] = tuple(a_ * (1 - k) + b_ * k for a_, b_ in zip(E["sunCol"], (0.62, 0.70, 0.82)))
-            E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 120.0, (0.5 * k, 0.55 * k, 0.6 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=130.0, soft=0.7, staerke=0.42 + 0.5 * k); W._schatten = None
-        if e1 > 0: bild(Cam((wo[0], wo[1], wo[2] + 0.85), 8.0, 96.0, 34.0, 24.0), 40.0); lb = self.lbild(t)
+            p, k = lk; c0 = np.array((self.gx, MS.YAB, self.zb)); d = np.array(p) - c0; d /= np.linalg.norm(d); E = R.env; E["sunDir"] = tuple(d); E["sunCol"] = tuple(a_ * (1 - k) + b_ * k for a_, b_ in zip(E["sunCol"], (0.80, 0.88, 1.02)))
+            E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 150.0, (0.7 * k, 0.78 * k, 0.9 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=130.0, soft=0.6, staerke=0.42 + 0.56 * k); W._schatten = None
+        if e1 > 0:                                                                               # Lupe: aufgehellt (erst schwaches Nachtlicht, dann das kalte Licht der Kugel von vorn oben)
+            kk = 0.0 if lk is None else lk[1]; L0 = R.lights; R.lights = list(L0)[:3] + [((wo[0] - 2.6, wo[1] + 0.4, wo[2] + 3.4), 9.0, tuple(v * (0.55 + 0.75 * kk) for v in (0.62, 0.70, 0.84)))]
+            bild(Cam((wo[0], wo[1], wo[2] + 0.95), 6.6, 96.0, 30.0, 24.0), 40.0); lb = self.lbild(t); R.lights = L0
         bild(cam, 480.0)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); KG.tafel(o, "DOWN THE SLOPE", "THROUGH THE COMMUNICATION TRENCH", auf(t, 558.3, 563.9))
         self.lupe(o, cam, lb, (wo[0], wo[1], wo[2] + 1.6), e1, "WENZL", "INTO THE FRONT TRENCH", mitte=(1500, 310), seite="u")
@@ -228,16 +234,16 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 4 · im Graben: Wasser, Lehm, Essen bei Nacht
     def s_graben(self, t):
-        R, W = self.R, self.W; cam = fahrt(self.k4, t); nacht = 0.88 * sm(t, 573.3, 574.5); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; xr = float(W.gx(MS.YR)); q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); mitte = (1490, 360); seite = "l"
-        eA, eB, eC = le(t, 565.0, 569.9), le(t, 570.2, 573.6), le(t, 574.0, 576.2); lb = None
+        R, W = self.R, self.W; cam = fahrt(self.k4, t); nacht = 0.88 * sm(t, 573.1, 574.0); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; xr = float(W.gx(MS.YR)); q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); mitte = (1490, 360); seite = "l"
+        eA, eB, eC = le(t, 565.0, 569.9), le(t, 570.2, 573.5), le(t, 573.6, 576.2); lb = None; nxl, nyl = -math.sin(q[3]), math.cos(q[3]); nxl, nyl = (nxl, nyl) if nyl > 0 else (-nxl, -nyl)
         def bild(c, sn=None):
             W.welt(c, t, nacht); self.leben(c, t, nacht)
             if sn: R.draw(W.tmp[sn], I.tr(0, 0, 0))
             W.wenzl_wasser(t - 564.0); W.rutsch(t - 570.4); W.ratte(t, MS.YW + 16.0)
             if nacht > 0.05: W.traeger(t)
-        W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); R.lights = [((q[0] - 0.3, q[1] + 0.25, q[2] + 0.45), 4.5, (1.0 * nacht, 0.68 * nacht, 0.32 * nacht))] if nacht > 0.05 else []        # abgeblendete Laterne des vorderen Traegers
+        W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); R.lights = [((q[0] - 0.3, q[1] + 0.25, q[2] + 0.45), 4.5, (1.0 * nacht, 0.68 * nacht, 0.32 * nacht))] + ([((q[0] - 1.5 * nxl, q[1] - 1.5 * nyl, q[2] + 2.2), 7.0, (0.42 * nacht, 0.46 * nacht, 0.56 * nacht))] if eC > 0 else []) if nacht > 0.05 else []        # abgeblendete Laterne des vorderen Traegers
         if eA > 0: W.schnitt(MS.YW - 1.7, "sA"); bild(schnittcam((gx - 0.30, MS.YW, zf + 1.0), 6.4, 0.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - 1.7), "sA"); lb = self.lbild(t); pa = (gx, MS.YW, zf + 1.5); ti = ("KNEE-DEEP IN WATER", "FOR DAYS"); ein = eA
-        elif eB > 0: W.schnitt(MS.YR - 2.3, "sA"); bild(schnittcam((xr + 0.25, MS.YR - 0.2, zf + 0.95), 7.4, 13.0, 13.0, 24.0, 7.4 * math.cos(math.radians(13.0)) - 2.3), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
+        elif eB > 0: W.schnitt(MS.YR - 1.75, "sA"); bild(schnittcam((xr + 0.42, MS.YR + 0.1, zf + 0.95), 5.9, 4.0, 12.0, 24.0, 5.9 * math.cos(math.radians(12.0)) - 1.85), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
         elif eC > 0:
             mitte = (440, 380); seite = "r"; nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.42 * nx, q[1] - 0.42 * ny, q[2], q[3])
             bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.2, math.degrees(math.atan2(nx, ny)), 4.0, 24.0, 6.2 * math.cos(math.radians(4.0)) - 0.33, oben=0.55), "schnittk"); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC

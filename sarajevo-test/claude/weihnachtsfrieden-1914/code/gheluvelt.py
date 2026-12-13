@@ -472,7 +472,7 @@ class Gheluvelt:
         F.tf = np.full(500, 1e9); ix = r.permutation(500)[:260]; F.tf[ix] = 427.5 + r.uniform(0, 1, 260) ** 0.85 * 10.6 + wl[ix] * 0.25; F.tl = np.where(F.tf > 1e8, 432.0 + r.uniform(0, 6.0, 500), 1e9)
         Pk = self.pickel = gruppe(190); ln = np.repeat(np.arange(2), 95); c = np.tile(np.arange(95), 2); Pk.x0 = 441.0 + ln * 7.0 + r.uniform(-0.8, 0.8, 190); Pk.y = -70.0 + c * 1.5 + r.uniform(-0.3, 0.3, 190) + 0.7 * ln; Pk.xh = Pk.x0 - 44.0 + r.uniform(-1.2, 1.2, 190); Pk.v = r.uniform(3.2, 3.6, 190); Pk.ln = ln
         self.wenzl = (373.6, -9.0, hz(373.6, -9.0)); self.fuehrer = (371.2, -8.0, hz(371.2, -8.0)); frei_ = (np.hypot(A.x0 - 372.8, A.y + 8.6) < 3.0) & (A.row < 4); A.x0[frei_] += 400.0                    # Platz fuer die Lupenfiguren (diese Maenner fehlen)
-        A.weg = A.x0 > 700.0; self.schreiber = (380.4, 22.0, hz(380.4, 22.0)); fr2 = np.hypot(A.x0 - 380.4, A.y - 22.0) < 1.9; A.weg |= fr2
+        A.weg = A.x0 > 700.0; self.schreiber = (380.4, 22.0, hz(380.4, 22.0)); fr2 = np.hypot(A.x0 - 380.4, A.y - 22.0) < 1.9; A.weg |= fr2; A.weg |= np.abs(A.y + 3.0) < 0.8; A.tint = A.tint * 0.80                 # Gasse fuer den Melder; feldgrau dunkel gegen den hellen Dunst
         # Sanitaeter am Abend: Wege (Start, Ziel), Tragen und Einzelne mit Laterne
         self.sani = [((350.0, -17.0), (316.0, -3.0), 0.0), ((320.0, 23.0), (347.0, 13.0), 3.0), ((354.0, 25.0), (326.0, 31.0), 6.0), ((314.0, -11.0), (341.0, -21.0), 0.0), ((140.0, -60.0), (40.0, -30.0), 5.0), ((300.0, -50.0), (352.0, -12.0), 9.0), ((90.0, 70.0), (180.0, 30.0), 2.0)]
         self.sani_e = [((326.0, -26.0), (346.0, 2.0), 2.0), ((312.0, 22.0), (338.0, 34.0), 5.0), ((342.0, 10.0), (306.0, -22.0), 1.0), ((210.0, -20.0), (160.0, 48.0), 4.0), ((60.0, 10.0), (-20.0, 40.0), 0.0), ((318.0, 44.0), (286.0, 70.0), 6.0), ((-60.0, -40.0), (-120.0, 0.0), 3.0)]
@@ -614,7 +614,7 @@ class Gheluvelt:
                 m = ~tot & ((ta >= F.tl) | (ta < T_AUF + 0.8 * F.h)); self.stell(self.netz("lieg"), x[m], y[m], z[m], F.gr[m], F.tint[m]); geht = ~tot & (ta < F.tl) & (ta >= T_AUF + 0.8 * F.h); ph = (((F.x0 - x) / 2.3 + F.ph) % 1.0 * NS).astype(int) % NS
                 for k in range(NS): m = geht & (ph == k); self.stell(self.netz("sturm", ph=k / NS), x[m], y[m], z[m], F.gr[m], F.tint[m])
         if pickel and not nur_tote and ta > T_HINTEN - 0.6:
-            P = self.pickel; tm = (P.x0 - P.xh) / P.v; x = P.x0 - np.clip(ta - T_HINTEN, 0, tm) * P.v; y = P.y; z = H(x, y); geht = ta < T_HINTEN + tm; ph = (((P.x0 - x) / 2.3 + P.ph) % 1.0 * NS).astype(int) % NS; dk = P.tint * 0.90
+            P = self.pickel; tm = (P.x0 - P.xh) / P.v; x = P.x0 - np.clip(ta - T_HINTEN, 0, tm) * P.v; y = P.y; z = H(x, y); geht = ta < T_HINTEN + tm; ph = (((P.x0 - x) / 2.3 + P.ph) % 1.0 * NS).astype(int) % NS; dk = P.tint * 0.74
             nah_ = self._frm(x, y); geht = geht & nah_
             for k in range(NS): m = geht & (ph == k); self.stell(self.netz("sturm", "pickel", ph=k / NS), x[m], y[m], z[m], P.gr[m], dk[m])
             halt = (ta >= T_HINTEN + tm) & nah_; m = halt & (P.ln == 0); self.stell(self.netz("knie", "pickel"), x[m], y[m], z[m], P.gr[m], dk[m]); m2 = halt & (P.ln == 1); self.stell(self.netz("ziel", "pickel"), x[m2], y[m2], z[m2], P.gr[m2], dk[m2])
@@ -749,7 +749,21 @@ class Gheluvelt:
         bx, by = self.briten[16:20].mean(0); self.MO = dict(schuss=(F[i, 0], F[i, 1], 5.2), hunger=(F[j, 0], F[j, 1], 3.0), befehl=(372.8, -8.6, 3.0), karte=(self.schreiber[0], self.schreiber[1], 2.2), tabak=(float(bx), float(by), 5.0),
                                                         muetzen=(331.0, 21.0, 4.2), pickel=(398.5, 21.0, 3.6), sani=(self.kniender[0], self.kniender[1], 2.6), graeber=(GRAB_X + 6.7, sy(GRAB_X + 6.7) - 8.0, 0.0))
         g = Geo()
+        # Der Huegel, auf dem das Regiment liegt: ein zusammenhaengendes feines Bodenstueck (nasses Gras, Ackerfurchen, zertretene Stellen) statt einzelner Flecken
+        X = np.arange(312.0, 418.01, 0.5); Y = np.arange(-52.0, 52.01, 0.5); XX, YY = np.meshgrid(X, Y); C0 = farbe(XX, YY); n1 = RS(XX, YY, 1.3, 81); n2 = RS(XX + 40, YY - 70, 0.55, 82); n3 = RS(XX - 90, YY + 15, 4.5, 83); n4 = RS(XX, YY, 34.0, 85)
+        fu = np.sin(2 * np.pi * YY / 1.4 + 5.0 * RS(XX, YY, 9.0, 84)) * np.clip((n4 - 0.42) * 5.0, 0, 1); C = C0 * (1.0 + 0.20 * (n1 - 0.5) + 0.16 * (n2 - 0.5) + 0.075 * fu)[..., None]; m = (np.clip((n3 - 0.60) * 4.0, 0, 1) * 0.28)[..., None]
+        C = C * (1 - m) + np.array((0.45, 0.42, 0.26)) * (0.92 + 0.16 * n2)[..., None] * m; f = sst(0.0, 8.0, np.minimum(np.minimum(XX - 312.0, 418.0 - XX), np.minimum(YY + 52.0, 52.0 - YY)))[..., None]; C = C0 * (1 - f) + C * f; P = np.stack([XX, YY, H(XX, YY) + 0.045], -1)
+        qt(g, np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3), np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3))
+        A = self.hinten; rs = np.random.default_rng(9); frei_ = ((377.6, -13.0), (383.6, -9.5), (377.6, 16.5))                                            # abgelegte Tornister hinter jeder sechsten Rotte
+        for i in range(0, A.n, 6):
+            x, y = float(A.x0[i]) + rs.uniform(2.3, 2.8), float(A.y[i]) + rs.uniform(-0.3, 0.3)
+            if A.weg[i] or abs(y) > 48.0 or min(math.hypot(x - a, y - b) for a, b in frei_) < 1.3: continue
+            b = Geo(); b.box((-0.15, -0.17, 0.0), (0.15, 0.17, 0.14), (0.42, 0.33, 0.22)); b.box((-0.18, -0.20, 0.14), (0.18, 0.20, 0.20), (0.36, 0.38, 0.40)); I.add(g, b, self._boden(x, y, rs.uniform(0, 6.28), 0.05))
+        for k, y in enumerate((-64.0, -47.0, -31.0, -17.0, 9.0, 24.0, 41.0, 58.0)):                                                                       # Kopfweiden auf der Kuppe (Schemen im Dunst)
+            x = 304.0 + 6.0 * math.sin(k * 1.9); z = hz(x, y); hh = 2.2 + 0.5 * math.sin(k * 2.7); I.limb(g, (x, y, z - 0.1), (x + 0.15, y, z + hh), 0.30, 0.25, (0.30, 0.25, 0.18), 7)
+            b = Geo(); b.sphere((0, 0, 0), 1.0, (0.47, 0.47, 0.23), 0.0, 8, 5); I.add(g, b, I.tr(x + 0.15, y, z + hh + 0.9) @ I.sc(1.6, 1.7, 1.15))
         for (x, y, _) in self.MO.values():
+            if 318.0 < x < 412.0 and abs(y) < 45.0: continue
             X = np.arange(x - 10.0, x + 10.01, 0.4); Y = np.arange(y - 10.0, y + 10.01, 0.4); XX, YY = np.meshgrid(X, Y); C0 = farbe(XX, YY); n1 = RS(XX, YY, 1.3, 81); n2 = RS(XX + 40, YY - 70, 0.55, 82); n3 = RS(XX - 90, YY + 15, 4.5, 83)
             C = C0 * (1.0 + 0.22 * (n1 - 0.5) + 0.18 * (n2 - 0.5))[..., None]; m = (np.clip((n3 - 0.56) * 4.0, 0, 1) * 0.5)[..., None]; C = C * (1 - m) + np.array((0.45, 0.42, 0.26)) * (0.92 + 0.16 * n2)[..., None] * m
             f = sst(10.0, 5.5, np.hypot(XX - x, YY - y))[..., None]; C = C0 * (1 - f) + C * f; P = np.stack([XX, YY, H(XX, YY) + 0.045], -1); d = np.hypot(XX - x, YY - y); ok = (np.stack([d[:-1, :-1], d[:-1, 1:], d[1:, 1:], d[1:, :-1]], 2).max(2) < 10.0).reshape(-1)
@@ -814,10 +828,27 @@ class Gheluvelt:
                 reach=((0.36, 0.13, 0.56), (0.10, -0.52 - 0.10 * zeig, 0.62 + 0.42 * zeig) if zeig > 0.02 else (0.36, -0.13, 0.56 + 0.03 * red * math.sin(ta * 4.0))))
         d = Geo(); sc = f.s; d.box((0.125 * sc, -0.07 * sc, 0.36 * sc), (0.165 * sc, 0.07 * sc, 0.44 * sc), (0.08, 0.08, 0.09)); d.box((-0.02 * sc, 0.20 * sc, 0.05 * sc), (0.10 * sc, 0.235 * sc, 0.22 * sc), (0.25, 0.16, 0.10)); I.add(f, d, f.T)   # Fernglas, Pistolentasche
         I.add(g, f, I.place(fx, fy, hz(fx, fy), -math.pi / 2)); self._mesh("mo_befehl", g)
+    def mo_leben(self, ta, cam):
+        """Hinter dem Huegel, vor dem Angriff (ANNAHME, Hintergrundleben): einer betet kniend (Muetze abgelegt), einer isst Brot, ein Unteroffizier geht geduckt die Reihe ab, ein Melder laeuft durch die Gasse."""
+        g = Geo(); x, y = 377.6, -13.0; f = nah("bar", 61, rucksack=True, kneel=True, lean=0.16, nod=0.42 + 0.04 * math.sin(ta * 0.9), reach=((0.25, 0.03, 0.80), (0.25, -0.03, 0.80)), haar=(0.20, 0.15, 0.10)); I.add(g, f, self._boden(x, y, math.pi))
+        kopfzeug(g, I.place(x - 0.55, y - 0.45, hz(x - 0.55, y - 0.45) + 0.02, 1.0) @ I.tr(0, 0, -0.036), "muetze", r=0.112)
+        for (x, y, art, ph) in ((383.6, -9.5, 65, 0.0), (377.6, 16.5, 67, 1.7)):
+            k = 0.5 + 0.5 * math.sin(ta * 1.3 + ph); k = k * k * (3 - 2 * k); f = nah("muetze", art, rucksack=True, sit=True, seat=0.03, beine=((0.26, 0.30), (0.50, -0.02)), lean=0.16, nod=0.18,
+                                                                                       reach=((0.30, 0.12, 0.40), tuple(np.array((0.30, -0.10, 0.42)) * (1 - k) + np.array((0.19, -0.04, 0.66)) * k)))
+            M = self._boden(x, y, math.pi + 0.4); I.add(g, f, M); b = Geo(); b.box((-0.06, -0.035, -0.03), (0.06, 0.035, 0.03), (0.60, 0.44, 0.24)); I.add(g, b, M @ I.tr(*(np.asarray(f.hands[1], float) + (0.02, 0.0, 0.03))))
+        x, y = (378.0, -38.0 + 1.1 * (ta - 394.0)) if ta < 414.0 else (384.0, 4.0 + 1.1 * (ta - 419.5)); d = 1.1 * ta
+        f = nah("muetze", 63, bart="schnauz", rucksack=False, walk=(d / 1.44) % 1.0, tempo="walk", lean=0.40, nod=-0.25, h=1.76); I.add(g, f, I.place(x, y, hz(x, y), math.pi / 2))
+        if ta < 410.0:
+            d = 3.3 * max(0.0, 402.5 - ta); x = 371.5 + d
+            f = nah("muetze", 69, rucksack=False, walk=(d / 2.3) % 1.0, tempo="jog", lean=0.12) if d > 0 else nah("muetze", 69, rucksack=False, lean=0.10, nod=0.15); I.add(g, f, I.place(x, -3.0, hz(x, -3.0), math.pi if d > 0 else -math.pi / 2))
+        elif ta > 419.0:
+            d = 3.3 * (ta - 419.0); x = 371.5 + d; f = nah("muetze", 69, rucksack=False, walk=(d / 2.3) % 1.0, tempo="jog", lean=0.12); I.add(g, f, I.place(x, -3.0, hz(x, -3.0), 0.0))
+        self._mesh("mo_leben", g)
     def mo_karte(self, ta, cam):
         """Vor dem Aufstehen: einer schreibt eine Feldpostkarte auf dem Knie (das Geruecht)."""
         x, y, _ = self.schreiber; g = Geo(); wk = 3.6; M = self._boden(x, y, wk); ws = 0.012 * math.sin(ta * 9.0) + 0.02 * math.sin(ta * 1.7)
-        f = nah("muetze", 51, rucksack=True, sit=True, seat=0.03, beine=((0.26, 0.30), (0.50, -0.02)), lean=0.34, nod=0.48, reach=((0.33, 0.10, 0.50), (0.36 + ws, -0.02 + 0.5 * ws, 0.51))); I.add(g, f, M)
+        f = nah("muetze", 51, rucksack=False, sit=True, seat=0.03, beine=((0.26, 0.30), (0.50, -0.02)), lean=-0.20, nod=0.55, reach=((0.33, 0.10, 0.50), (0.36 + ws, -0.02 + 0.5 * ws, 0.51))); I.add(g, f, M)
+        t_ = Geo(); t_.box((-0.44, -0.18, 0.0), (-0.24, 0.18, 0.40), (0.42, 0.33, 0.22)); t_.box((-0.47, -0.21, 0.40), (-0.21, 0.21, 0.47), (0.36, 0.38, 0.40)); I.add(g, t_, M)   # der Tornister, an dem er lehnt
         k = Geo(); k.box((-0.075, -0.05, -0.004), (0.075, 0.05, 0.004), (0.90, 0.86, 0.72)); c = np.asarray(f.hands[0], float) * 0.45 + np.asarray(f.hands[1], float) * 0.55 + (0.0, 0.0, -0.035); I.add(g, k, M @ I.tr(*c) @ I.ry(-0.35)); hr_ = np.asarray(f.hands[1], float); I.add(g, _stab(hr_ + (0.02, 0.0, 0.07), hr_ + (-0.01, 0.01, -0.045), 0.006, (0.75, 0.62, 0.20)), M)
         Mg = self._boden(x + 0.15, y + 0.75, wk); gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), Mg)
         f2 = liegend("muetze", 53, bart="schnauz", ziel=False, kopf_hoch=0.25, turn=0.7); I.add(g, f2, self._boden(x - 0.2, y - 1.25, math.pi + 0.5)); self._mesh("mo_karte", g)
