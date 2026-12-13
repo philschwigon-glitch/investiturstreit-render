@@ -138,7 +138,7 @@ class Abschied:
         wg_ = LB.waggon("g")
         for (u, v0) in ((-58, -9.2), (-49, -9.2), (-40, -9.2), (72, -9.2)): x, y, z = Q(u, v0, zq(u) - 0.10); I.put(g, wg_, x, y, z, self.gw)   # abgestellte Gueterwagen
         x, y, z = Q(-66, -2.3, zq(-66)); I.limb(g, (x, y, z), (x, y, z + 6.5), 0.09, 0.07, (0.85, 0.85, 0.82), 6); g.box((x - 0.1, y - 0.1, z + 5.6), (x + 0.1, y + 1.5, z + 5.9), (0.80, 0.12, 0.10))                 # Fluegelsignal
-        for u in (-48, -16, 16, 48): I.limb(g, Q(u, 11.0, 0.35), Q(u, 11.0, 3.6), 0.06, 0.05, (0.16, 0.20, 0.18), 6); g.box(tuple(np.array(Q(u, 11.0, 3.6)) - 0.16), tuple(np.array(Q(u, 11.0, 3.6)) + (0.16, 0.16, 0.30)), (0.95, 0.90, 0.70))
+        for u in (-48, -16, 7, 48): I.limb(g, Q(u, 11.0, 0.35), Q(u, 11.0, 3.6), 0.06, 0.05, (0.16, 0.20, 0.18), 6); g.box(tuple(np.array(Q(u, 11.0, 3.6)) - 0.16), tuple(np.array(Q(u, 11.0, 3.6)) + (0.16, 0.16, 0.30)), (0.95, 0.90, 0.70))
         MB = self.MB = I.tr(*Q(0, 0, 0)) @ I.rz(self.gw); WB = lambda p: (MB @ np.array((p[0], p[1], p[2], 1.0)))[:3]; DB = lambda p: MB[:3, :3] @ np.asarray(p, float)                    # Bahnhofskoordinaten (u, v, z ueber Schiene)
         sb = Geo()                                                                                                                         # Stationsschild, Baenke, Gepaeckkarren, Fahnenmasten
         for uu in (-1.9, 1.9): I.limb(sb, (uu, 10.6, 0.35), (uu, 10.6, 3.1), 0.06, 0.05, (0.20, 0.22, 0.20), 6)

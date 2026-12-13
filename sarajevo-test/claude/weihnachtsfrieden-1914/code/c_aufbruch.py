@@ -55,7 +55,8 @@ class Szene:
         # Schluesselbilder als AUGPUNKT (x, y, z, Abstand zum Blickziel, Azimut, Hoehenwinkel, Bildwinkel): der Weg des Auges ist so unmittelbar festgelegt (Baum, Spruchband, Daecher)
         self.k_s = [(88.4, auge((tx, ty, tz), 80.0, -20.0, 46.0)), (90.2, auge((tx, ty, tz + 0.6), 30.0, -35.0, 55.0)), (91.0, auge(nah, 12.5, -46.0, 30.0)), (91.8, auge(nah, 5.4, -56.0, 14.0)), (92.5, auge(nah, 4.3, -62.0, 11.0)),
                     (93.3, (*W((-2.0, 0.15, 2.35)), 2.8, -66.0, 30.0, FOV)), (94.1, (*W((-1.9, 0.15, 3.0)), 3.2, -68.0, 39.0, FOV)), (94.9, (*W((-1.7, 0.2, 6.0)), 6.0, -71.0, 56.0, FOV)), (95.6, (*W((-3.5, 1.0, 16.0)), 20.0, -81.0, 50.0, FOV)), (96.6, (-164.0, 241.0, mz + 56.0, 40.0, -97.0, 36.0, FOV)), (97.8, (-239.0, 93.0, mz + 60.0, 40.0, -116.0, 27.0, FOV)),
-                    (98.9, (*A.Q(UK + 12.0, 45.0, 20.0), 40.0, -128.0, 21.0, FOV)), (99.7, (*A.Q(UK + 9.5, 21.0, 7.5), 20.0, -132.0, 13.0, FOV)), (100.4, (*A.Q(UK, 10.6, 2.75), 9.2, -142.0, 6.5, FOV)), (102.7, (*A.Q(UK, 7.6, 1.90), 6.2, -142.0, -1.0, FOV))]
+                    (98.9, (*A.Q(UK - 12.0, 45.0, 20.0), 40.0, -132.0, 21.0, FOV)), (99.7, (*A.Q(UK - 6.0, 21.0, 7.5), 20.0, -143.5, 13.0, FOV)),          # links am Baum (u 17, v 15) und am Empfangsgebaeude vorbei
+                    (100.4, (*A.Q(UK, 10.6, 2.75), 9.2, -142.0, 6.5, FOV)), (102.7, (*A.Q(UK, 7.6, 1.90), 6.2, -142.0, -1.0, FOV))]
         bo = A.bahnhof_ort; self.k_s2 = [(104.0, (bo[0], bo[1] + 20.0, bo[2], 250.0, -16.0, 50.0, FOV)), (110.5, (bo[0], bo[1] + 60.0, bo[2], 300.0, -8.0, 56.0, FOV))]
         # ---- Muenchen: EINE Fahrt von der Hoehe bis vor Wenzl und hinueber zum Koenig (geografisch Norden = Weltazimut MU.NORD)
         w = M.wenzl; kg = M.koenig
