@@ -46,9 +46,9 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
         I.limb(g, hip, fu, 0.085, 0.07, hose, 5); g.box((fu[0] - 0.08, fu[1] - 0.06, max(0.0, fu[2] - 0.06)), (fu[0] + 0.16, fu[1] + 0.06, max(0.0, fu[2] - 0.06) + 0.34), (0.10, 0.08, 0.07))
         sh = (0.0, sd * 0.235, 1.42); I.limb(g, sh, (math.sin(-s_ * 0.7) * 0.58, sd * 0.25, 1.42 - math.cos(s_ * 0.7) * 0.58), 0.055, 0.045, col, 5)
     g.box((-0.115, -0.19, 0.86), (0.115, 0.19, 1.47), col); g.box((0.1, -0.02, 0.95), (0.125, 0.02, 1.44), front.MESSING); g.sphere((0.02, 0, 1.60), 0.11, HAUT, 0.0, 6, 4)
-    if muetze: I.limb(g, (0.02, 0, 1.655), (0.02, 0, 1.73), 0.128, 0.122, (0.43, 0.45, 0.42) if hut is None else hut, 8)
+    if muetze: I.limb(g, (0.02, 0, 1.655), (0.02, 0, 1.75), 0.126, 0.132, (0.50, 0.50, 0.45) if hut is None else hut, 8); g.box((0.10, -0.09, 1.655), (0.21, 0.09, 1.675), (0.10, 0.10, 0.11))
     else: g.sphere((0.0, 0, 1.635), 0.105, haar, 0.0, 6, 4)
-    if gepaeck: g.box((-0.25, -0.16, 1.04), (-0.115, 0.16, 1.40), (0.36, 0.27, 0.17)); g.box((-0.27, -0.19, 1.40), (-0.10, 0.19, 1.48), (0.40, 0.41, 0.37))
+    if gepaeck: g.box((-0.25, -0.16, 1.04), (-0.115, 0.16, 1.40), (0.36, 0.27, 0.17)); g.box((-0.27, -0.19, 1.40), (-0.10, 0.19, 1.48), (0.40, 0.41, 0.37)); g.box((0.115, -0.17, 1.12), (0.15, 0.17, 1.20), (0.34, 0.23, 0.13))
     if gewehr: I.limb(g, (0.10, -0.22, 0.98), (-0.12, -0.20, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
     return g
 
@@ -104,6 +104,47 @@ def wagen(g, x, y, ang, r, last="kisten", pferde=2):
         for lx in (2.35, 3.75):
             for ly in (-0.16, 0.16): I.limb(w, (lx, sy_ + ly, 0.95), (lx, sy_ + ly, 0.0), 0.07, 0.055, c * 0.85, 5)
     I.add(g, w, I.tr(x, y, 0) @ I.rz(ang))
+
+def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
+    """Feldausruestung des R.I.R. 16 auf eine front.soldat-Figur (muetze=False) setzen: Wachstuchmuetze mit grauem Ueberzug und Schirm (belegt: Weber),
+    Rucksack statt Tornister (belegt), Koppel mit Patronentaschen, Brotbeutel, Feldflasche, Seitengewehr, gerollter Mantel. gewehr: None | "schulter" | "fuss"."""
+    sc = g.s; hr = g.hr; d = Geo(); led = (0.34, 0.23, 0.13); tuch = (0.47, 0.46, 0.36)
+    ring = Geo(); ring.revolve([(0.204 * sc, 0.232 * sc), (0.210 * sc, 0.238 * sc), (0.210 * sc, 0.278 * sc), (0.204 * sc, 0.284 * sc)], 20, led); I.add(g, ring, g.T @ I.sc(0.70, 1, 1))
+    d.box((0.134 * sc, -0.027 * sc, 0.236 * sc), (0.150 * sc, 0.027 * sc, 0.280 * sc), front.MESSING)
+    for sd in (1, -1):
+        for k in range(3): d.box(((0.118 - k * 0.016) * sc, sd * (0.045 + k * 0.047) * sc - 0.02 * sc, 0.222 * sc), ((0.168 - k * 0.024) * sc, sd * (0.045 + k * 0.047) * sc + 0.02 * sc, 0.292 * sc), led)
+        d.box((-0.02 * sc, sd * 0.10 * sc, 0.30 * sc), (0.150 * sc, sd * 0.135 * sc, 0.575 * sc), led) if rucksack else None                      # Tragriemen (liegen flach auf der Brust)
+    d.box((-0.17 * sc, -0.225 * sc, 0.085 * sc), (-0.01 * sc, -0.165 * sc, 0.235 * sc), tuch); d.sphere((0.02 * sc, -0.215 * sc, 0.13 * sc), 0.052 * sc, (0.36, 0.33, 0.25), 0.0, 8, 6)    # Brotbeutel, Feldflasche (rechts)
+    I.limb(d, (-0.02 * sc, 0.215 * sc, 0.24 * sc), (-0.10 * sc, 0.235 * sc, -0.12 * sc), 0.016 * sc, 0.012 * sc, (0.10, 0.09, 0.08), 6)                     # Seitengewehr (links)
+    if rucksack:
+        d.box((-0.305 * sc, -0.155 * sc, 0.255 * sc), (-0.125 * sc, 0.155 * sc, 0.515 * sc), tuch); d.box((-0.325 * sc, -0.10 * sc, 0.29 * sc), (-0.305 * sc, 0.10 * sc, 0.44 * sc), (0.40, 0.39, 0.30)); d.box((-0.345 * sc, -0.062 * sc, 0.33 * sc), (-0.325 * sc, 0.062 * sc, 0.43 * sc), (0.11, 0.11, 0.12))
+        man = (0.40, 0.42, 0.40); I.limb(d, (-0.215 * sc, -0.17 * sc, 0.545 * sc), (-0.215 * sc, 0.17 * sc, 0.545 * sc), 0.042 * sc, 0.042 * sc, man, 8)
+        for sd in (1, -1): I.limb(d, (-0.215 * sc, sd * 0.185 * sc, 0.545 * sc), (-0.215 * sc, sd * 0.185 * sc, 0.27 * sc), 0.042 * sc, 0.042 * sc, man, 8)
+    if gewehr == "schulter": I.limb(d, (0.13 * sc, 0.225 * sc, 0.10 * sc), (-0.07 * sc, 0.245 * sc, 0.80 * sc), 0.020 * sc, 0.011 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, (0.02 * sc, 0.238 * sc, 0.48 * sc), (-0.078 * sc, 0.247 * sc, 0.83 * sc), 0.008 * sc, 0.007 * sc, (0.10, 0.10, 0.11), 5)
+    if gewehr == "fuss": I.limb(d, (0.10 * sc, -0.27 * sc, -0.50 * sc), (0.10 * sc, -0.25 * sc, 0.21 * sc), 0.020 * sc, 0.011 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, (0.10 * sc, -0.255 * sc, -0.05 * sc), (0.10 * sc, -0.25 * sc, 0.235 * sc), 0.008 * sc, 0.007 * sc, (0.10, 0.10, 0.11), 5)
+    I.add(g, d, g.T)
+    if muetze:
+        m = Geo(); gr = (0.50, 0.50, 0.45); m.revolve([(hr * 1.00, hr * 0.36), (hr * 1.045, hr * 1.00), (hr * 1.00, hr * 1.09), (0.004, hr * 1.11)], 24, gr); m.revolve([(hr * 1.005, hr * 0.36), (hr * 1.015, hr * 0.50)], 24, tuple(c * 0.9 for c in gr))
+        m.box((hr * 0.72, -hr * 0.72, hr * 0.33), (hr * 1.48, hr * 0.72, hr * 0.39), (0.10, 0.10, 0.11)); I.add(g, m, g.Hd)
+    return g
+
+def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, **kw):
+    kw.setdefault("h", 1.74); return ausruestung(front.soldat(muetze=False, wenzl=wenzl, nah=nah, **kw), gewehr, rucksack, muetze)
+
+def franzose(nah=True, **kw):
+    """Franzoesischer Gefangener 1914: dunkelblauer Mantel (Capote) mit zurueckgeknoepften Schoessen, krapprote Hose, rotes Kaeppi mit blauem Bund."""
+    kw.setdefault("h", 1.70); kw.setdefault("coat", (0.17, 0.20, 0.34)); kw.setdefault("legs", (0.62, 0.17, 0.14)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz"); kw.setdefault("skirt", 0)
+    g = front.augen(I.figur(**kw), False, nah=nah); hr = g.hr; sc = g.s; m = Geo(); m.revolve([(hr * 1.0, hr * 0.40), (hr * 0.98, hr * 0.62)], 20, (0.15, 0.18, 0.32)); m.revolve([(hr * 0.98, hr * 0.62), (hr * 0.90, hr * 1.12), (0.004, hr * 1.14)], 20, (0.66, 0.15, 0.13))
+    m.box((hr * 0.72, -hr * 0.6, hr * 0.37), (hr * 1.42, hr * 0.6, hr * 0.42), (0.10, 0.10, 0.11)); I.add(g, m, g.Hd); d = Geo()
+    for sd in (1, -1):
+        for z in (0.16, 0.26, 0.36, 0.46): d.sphere((0.135 * sc, sd * 0.07 * sc, z * sc), 0.012 * sc, front.MESSING, 0.1, 6, 4)
+    I.add(g, d, g.T); return g
+
+def pfarrer_ev(**kw):
+    """Evangelischer Divisionspfarrer (Oscar Daumiller predigte, belegt): schwarzer Talar, weisses Beffchen, Barett."""
+    kw.setdefault("h", 1.78); g = front.augen(I.figur(coat=(0.07, 0.07, 0.08), legs=(0.06, 0.06, 0.07), skirt=1, long_hair=False, style="kurz", hair=(0.30, 0.24, 0.18), **kw), False, nah=True); sc = g.s; hr = g.hr; d = Geo()
+    for sd in (1, -1): d.box((0.125 * sc, sd * 0.004 * sc if sd > 0 else -0.034 * sc, 0.47 * sc), (0.142 * sc, 0.034 * sc if sd > 0 else -0.004 * sc, 0.56 * sc), (0.96, 0.96, 0.94))
+    I.add(g, d, g.T); m = Geo(); m.revolve([(hr * 1.0, hr * 0.45), (hr * 1.22, hr * 0.80), (hr * 1.18, hr * 0.92), (0.004, hr * 0.98)], 8, (0.06, 0.06, 0.07)); I.add(g, m, g.Hd); return g
 
 ZUEGE = [(250.0, -545.0, 160.0, 60.0, 0.0), (256.0, -300.0, 150.0, 62.0, 0.37), (262.0, -462.0, 120.0, 56.0, 0.62), (270.0, -388.0, 130.0, 50.0, 0.2)]   # exerzierende Zuege: Rechteckbahn x0, y0, w, h, Phase
 
@@ -282,16 +323,22 @@ class Lechfeld:
         I.limb(al, (-9.0, 1.0, 0), (-9.0, 1.0, 9.0), 0.08, 0.05, (0.88, 0.88, 0.85), 6)
         for k_ in range(5):
             for j_ in range(8): al.box((-8.9 + j_ * 0.4, 0.97, 6.6 + k_ * 0.45), (-8.5 + j_ * 0.4, 1.03, 7.05 + k_ * 0.45), (0.93, 0.94, 0.96) if (k_ + j_) % 2 else (0.32, 0.55, 0.85))
-        pf = I.figur(h=1.78, coat=(0.08, 0.08, 0.09), legs=(0.07, 0.07, 0.08), skirt=1, long_hair=False, style="kurz", arms=((1.5, 0.6), (1.5, 0.6)), spread=0.45, hair=(0.5, 0.5, 0.5)); front.augen(pf, nah=True)
-        st = Geo(); st.box((0.10, -0.07, 0.55), (0.125, 0.07, 1.42), (0.55, 0.16, 0.50)); I.add(pf, st); I.put(al, pf, 0.0, 0.4, 0.74, -math.pi / 2)
-        for j in range(10): I.put(al, front.soldat(h=1.78, arms=((0.3, 1.4), (0.3, 1.4))), -12.0 - (j % 5) * 1.2, -3.0 - (j // 5) * 1.3, 0.0, -math.pi / 2)                                             # Offiziere
-        for j in range(18): I.put(al, front.soldat(h=1.74, arms=((1.2, 1.5), (1.2, 1.5))), 11.0 + (j % 6) * 1.2, -3.0 - (j // 6) * 1.3, 0.0, -math.pi / 2)                                              # Regimentsmusik
-        I.add(g, al, I.tr(ax, ay, 0) @ I.rz(math.pi)); self.pfarrer = (ax, ay - 0.4, 0.74)
+        pf = pfarrer_ev(arms=((1.5, 0.6), (1.5, 0.6)), spread=0.45); I.put(al, pf, 0.0, 0.4, 0.74, -math.pi / 2)
+        for k_, fx_ in enumerate((-4.2, -3.4, -2.6, 2.6, 3.4, 4.2)):                                                                # Fahnenweihe 18.10. (belegt: sechs neue Fahnen fuer die Brigade)
+            I.limb(al, (fx_, -0.6, 0.52), (fx_, -0.6, 3.5), 0.03, 0.03, (0.30, 0.22, 0.14), 5); al.box((fx_ - 0.02, -0.6, 2.3), (fx_ + 0.02, 0.55, 3.4), (0.90, 0.91, 0.94)); al.box((fx_ - 0.025, -0.25, 2.65), (fx_ + 0.025, 0.2, 3.05), (0.32, 0.55, 0.85)); I.put(al, landser(None, rucksack=False, nah=False), fx_, -1.0, 0.52, -math.pi / 2)
+        for j in range(10): I.put(al, landser(None, rucksack=False, nah=False, h=1.78, arms=((0.3, 1.4), (0.3, 1.4))), -12.0 - (j % 5) * 1.2, -3.0 - (j // 5) * 1.3, 0.0, -math.pi / 2)                                             # Offiziere
+        for j in range(18): I.put(al, landser(None, rucksack=False, nah=False, arms=((1.2, 1.5), (1.2, 1.5))), 11.0 + (j % 6) * 1.2, -3.0 - (j // 6) * 1.3, 0.0, -math.pi / 2)                                              # Regimentsmusik
+        # Strick-Gruppe vor der 2. Kompanie (belegt: EINE Kompanie, je drei Mann eine fertige Schlinge; welche Kompanie, ist unbekannt)
+        for j, (dx_, arme) in enumerate(((-1.0, ((0.2, 0.3), (0.2, 0.3))), (0.0, ((1.05, 0.9), (1.05, 0.9))), (1.0, ((0.2, 0.3), (0.6, 0.8))))): I.put(al, landser(None, rucksack=False, turn=(0.5, 0.0, -0.5)[j], nod=0.25 if j != 1 else 0.3, arms=arme), 10.0 + dx_, -28.4, 0.0, math.pi / 2)
+        seil = (0.72, 0.62, 0.40); cx_, cy_, cz_ = 10.0, -28.0, 1.12
+        for k_ in range(12): a0, a1 = k_ * math.pi / 6, (k_ + 1) * math.pi / 6; I.limb(al, (cx_ + 0.10 * math.cos(a0), cy_, cz_ - 0.16 + 0.10 * math.sin(a0)), (cx_ + 0.10 * math.cos(a1), cy_, cz_ - 0.16 + 0.10 * math.sin(a1)), 0.012, 0.012, seil, 5)
+        I.limb(al, (cx_, cy_, cz_ - 0.06), (cx_, cy_, cz_ + 0.04), 0.02, 0.02, seil, 6); I.limb(al, (cx_, cy_, cz_ + 0.04), (cx_ + 0.14, cy_ - 0.02, cz_ + 0.02), 0.012, 0.012, seil, 5); I.limb(al, (cx_ + 0.14, cy_ - 0.02, cz_ + 0.02), (cx_ + 0.20, cy_ - 0.03, cz_ - 0.55), 0.012, 0.012, seil, 5)
+        ga = Geo(); I.add(ga, al, I.tr(ax, ay, 0) @ I.rz(math.pi)); self.m_altar = R.mesh(ga); self.pfarrer = (ax, ay - 0.4, 0.74); self.strick = (ax - 10.0, ay + 28.4, 0.0)
         # ---- Unterricht (belegt ist nur DASS ueber den Feind gelehrt wurde): Tafelgestell, Offizier, sitzende Kompanie
         ux, uy = UNT; g.box((ux + 10.0, uy - 2.6, 1.0), (ux + 10.1, uy + 2.6, 3.4), (0.10, 0.12, 0.11)); g.box((ux + 10.05, uy - 2.75, 0.9), (ux + 10.16, uy + 2.75, 3.5), (0.40, 0.28, 0.16))
         for sd in (-2.4, 2.4): I.limb(g, (ux + 10.2, uy + sd, 0.0), (ux + 10.2, uy + sd, 3.4), 0.07, 0.07, (0.36, 0.26, 0.16), 6)
         heimat.schrift(g, "Der Feind", 0.95, (ux + 9.97, uy, 2.1), (0, -1, 0), (0, 0, 1), (0.95, 0.25, 0.20), 0.7, font="LiberationSerif-Bold.ttf"); self.tafel = (ux + 10.0, uy, 2.3)
-        I.put(g, front.soldat(h=1.80, arms=((0.1, 0.2), (1.9, 0.3))), ux + 8.6, uy + 3.8, 0.0, math.pi * 0.75)
+        I.put(g, landser(None, rucksack=False, h=1.80, arms=((0.1, 0.2), (1.9, 0.3))), ux + 8.6, uy + 3.8, 0.0, math.pi * 0.75)
         # ---- Gewehrausgabe an der Lagerstrasse suedlich des Turms (Ort ANGENOMMEN): Wagen mit Kisten, Feldwebel hinter Tischen, Empfaenger davor
         gx, gy = AUSG; self.ausgabe = (gx + 8.0, gy, 1.0)
         for k in range(3): wagen(g, gx, gy - 18.0 + k * 12.0, math.pi / 2, r)
@@ -300,8 +347,8 @@ class Lechfeld:
         for k in range(3):
             y0 = gy - 12.0 + k * 12.0; g.box((gx + 7.0, y0 - 2.2, 0.0), (gx + 8.0, y0 + 2.2, 0.85), (0.44, 0.34, 0.20))
             for j in range(6): g.box((gx + 2.6 + (j % 2) * 1.5, y0 - 2.0 + (j // 2) * 1.4, 0.0), (gx + 3.9 + (j % 2) * 1.5, y0 - 0.9 + (j // 2) * 1.4, 0.45 + 0.45 * (j % 3 == 0)), np.array((0.48, 0.38, 0.22)) * r.uniform(0.9, 1.1))
-            fw = front.soldat(h=1.80, nah=(k == 1), arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
-            we = front.soldat(h=1.72, wenzl=(k == 1), nah=(k == 1), arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
+            fw = landser(None, rucksack=False, h=1.80, nah=(k == 1), arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
+            we = landser(None, rucksack=False, h=1.72, wenzl=(k == 1), nah=(k == 1), arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
             for j in range(4): I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0 - 1.6 + j * 0.28, 0.9) @ I.rz(math.pi / 2 + 0.05 * j))
         self.wenzl = (gx + 8.9, gy, 0.0)
         wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, MSTR + 2.0, -600.0, math.pi / 2, r, "plane"); wagen(g, STR + 6.0, 300.0, math.pi / 2, r, "plane")
@@ -309,6 +356,16 @@ class Lechfeld:
         for sy_ in (-0.9, 0.84): I.limb(fk, (0.0, sy_, 0.6), (0.0, sy_ + 0.06, 0.6), 0.6, 0.6, (0.2, 0.15, 0.1), 12)
         self.kuechen = [(EX[0] + 14 + k * 9.0, EX[3] - 8.0, 3.0) for k in range(4)]
         for p in self.kuechen: I.put(g, fk, p[0], p[1], 0.0, 0.0)
+        # ---- Nahgruppen fuer die kleinen Lupen (stehen wirklich im Modell, an ihrem Ort)
+        fy_ = self.zaun[1][3] - 35.5; self.franz_p = (MSTR + 11.6, fy_, 0.0)                                                     # Gefangene am Zaun, Posten davor
+        for j in range(9): I.put(g, franzose(h=r.uniform(1.62, 1.76), turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.1, 0.2), arms=((r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)), (r.uniform(0.0, 0.5), r.uniform(0.2, 1.2)))), MSTR + 10.2 + (j % 2) * 1.1 + r.uniform(-0.2, 0.2), fy_ - 2.6 + j * 0.62, 0.0, math.pi + r.uniform(-0.3, 0.3))
+        I.put(g, landser("fuss", h=1.78), MSTR + 7.4, fy_ + 2.2, 0.0, math.pi * 0.5)
+        h_ = min([q for q in self.hoefe if q[2] > q[0] + 3], key=lambda q: abs(q[0] + 1985) + abs(q[1] - 560)); self.hof_p = (h_[0], h_[1], 0.0); wk = math.atan2(h_[3] - h_[1], h_[2] - h_[0])          # Hof in Graben: Baeuerin mit Schuessel, drei Mann
+        I.put(g, front.augen(I.figur(h=1.62, coat=(0.30, 0.24, 0.22), legs=(0.22, 0.20, 0.20), skirt=1, style="dutt", hair=(0.35, 0.26, 0.18), arms=((1.2, 0.7), (1.2, 0.7))), False, nah=True), h_[0] + math.cos(wk) * 0.9, h_[1] + math.sin(wk) * 0.9, 0.0, wk + math.pi)
+        for j in (-1, 0, 1): I.put(g, landser(None, rucksack=False, arms=((1.1, 0.8), (1.1, 0.8)) if j == 0 else ((0.2, 0.3), (0.2, 0.3)), turn=-0.3 * j), h_[0] - math.cos(wk) * 0.9 - math.sin(wk) * j * 0.8, h_[1] - math.sin(wk) * 0.9 + math.cos(wk) * j * 0.8, 0.0, wk)
+        kp = self.kuechen[1]; self.kueche_p = (kp[0], kp[1] - 2.2, 0.0)                                                          # Feldkueche: Koch mit Kelle, Schlange mit Kochgeschirr
+        I.put(g, landser(None, rucksack=False, muetze=True, arms=((1.3, 0.5), (0.3, 0.4))), kp[0] + 0.2, kp[1] - 1.2, 0.0, -math.pi / 2)
+        for j in range(7): I.put(g, landser(None, rucksack=False, arms=((1.0, 1.0), (0.2, 0.3)), nod=0.1), kp[0] + 0.3 + (j % 2) * 0.1, kp[1] - 2.6 - j * 0.85, 0.0, math.pi / 2)
         self.m_welt = R.mesh(g)
         # ---- Kulissen am Horizont (ohne Licht): Auwald am Lech, Alpenkette im Sueden
         k = Geo(); heimat.kamm(k, (0, 0), 3800.0, 0, 360, lambda az: 16.0 + 30.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)) + 46.0 * max(0.0, 1 - ((az - 95.0) / 75.0) ** 2), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
@@ -339,7 +396,7 @@ class Lechfeld:
             P = np.array(S[nm]); self.viereck[nm] = (R.mesh(rot(mann(None, muetze=False, gepaeck=False, gewehr=False), ang), instances=np.zeros((len(P), 7), np.float32)), P)
         # Unterricht: eine Kompanie sitzt im Halbrund vor der Tafel
         ux, uy = UNT; P = [(ux + 3.0 - a * 1.4 + r.uniform(-0.1, 0.1) - 0.008 * (b - 10.5) ** 2, uy - 13.0 + b * 1.25 + r.uniform(-0.1, 0.1)) for a in range(10) for b in range(22)]; gu = Geo()
-        for (x_, y_) in P: I.put(gu, front.soldat(h=r.uniform(1.66, 1.8), sit=True, seat=0.14, legs_fwd=0.3, arms=((0.5, 1.2), (0.5, 1.2)), nod=r.uniform(-0.1, 0.1)), x_, y_, 0.0, r.uniform(-0.12, 0.12))
+        for (x_, y_) in P: I.put(gu, landser(None, rucksack=False, nah=False, h=r.uniform(1.66, 1.8), sit=True, seat=0.14, legs_fwd=0.3, arms=((0.5, 1.2), (0.5, 1.2)), nod=r.uniform(-0.1, 0.1)), x_, y_, 0.0, r.uniform(-0.12, 0.12))
         self.m_unt = R.mesh(gu); self.sitzer = np.array(P)
         # Gewehrausgabe: drei Schlangen (in Zweierreihe) quer ueber die Hauptstrasse zu den Tischen; dahinter angetretene Zuege mit Gewehr
         gx, gy = AUSG; Q = []; W = []
@@ -372,7 +429,7 @@ class Lechfeld:
         k = 1.0 - 0.80 * nacht
         self.R.env = dict(sunDir=(-0.50, -0.70, 0.33), sunCol=tuple(c * k for c in (1.55, 1.25, 0.92)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.44, 0.52, 0.68)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
                           fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in (0.70, 0.74, 0.80)), zenith=tuple(c * (1.0 - 0.78 * nacht) for c in (0.46, 0.53, 0.66)), stars=0.6 * nacht)
-    def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=0.5)
+    def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm, self.m_altar] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=0.5)
 
     def kolonnen(self, t):
         """Alle marschierenden Verbaende zur Zeit t: Liste (Richtung, x, y der Spitze). Ausmarsch nach Osten ueber den Heideweg, Rueckkehr, Zug auf der Hauptstrasse."""
@@ -407,6 +464,7 @@ class Lechfeld:
                 sel = (P[:, 2] == 1) & (np.arange(len(P)) % 3 == 0); T[sel] = T[sel] * (1 - dritte) + AMB * 1.25 * dritte
             exemplare(m, P, T)
         if not messe: R.draw(self.m_unt)
+        else: R.draw(self.m_altar)
         m, P = self.schlange; exemplare(m, P); m, P = self.fertig; exemplare(m, P, None if gl[0] != "ausgabe" else np.ones((len(P), 3)) * (1 - gl[1]) + AMB * gl[1])
         m, P = self.posten; exemplare(m, P)
         for m, P in self.franz: exemplare(m, P)

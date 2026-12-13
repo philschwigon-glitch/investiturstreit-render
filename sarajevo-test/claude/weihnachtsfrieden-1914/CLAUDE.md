@@ -59,3 +59,12 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - Kamera-Regel: Azimut wird numerisch interpoliert – kurze Wege mit negativen Winkeln angeben, sonst Reißschwenk.
 - Vast-Branches: `vast-weihnacht-16` (alle außer w03), `vast-weihnacht-17` (w03). Nächster: `-18`.
 - Geprüft: Dauern, Ausreißermessung (nur gewollte Übergänge), Standbilder. Nicht in Bewegung gesehen, Ton nicht gehört.
+
+## Neue Machart ab 13.12.: Vogelperspektive + Lupen (Plan `quellen/plan-vogelperspektive.md`, vom Nutzer freigegeben)
+- Wunsch des Nutzers: Hauptbild von oben wie beim Tempel, Nahes in Lupen (eine große für den Hauptmoment, dazu kleine ergänzende); ausgiebige Quellenrecherche, echte Orte, echte Ausrüstung. Erst Look-Bilder -> Freigabe -> Bewegungstest 10 s auf Vast -> Block E (152,0–201,6 s) -> Freigabe -> Rest.
+- `code/lechfeld.py` = Hauptmodell 1 nach Quellen (`quellen/recherche-lechfeld-lage.md`, `data/lechfeld-osm.json`, `quellen/recherche-regiment-okt1914.md`). Modell im LAGERRASTER: Ursprung Wasserturm, y längs der Bahn (18,8° östlich von Nord), `lager(x, y)` rechnet Geodaten um; Alpen bei Azimut 161°.
+  Orte: `BAHN, CHAUS, STR, MSTR, BF, WIESE, EX, ALTAR, UNT, AUSG, FEUER`; Nahgruppen für Lupen: `W.wenzl, W.franz_p, W.hof_p, W.kueche_p, W.pfarrer, W.strick`. Figuren: `landser()` (echte Ausrüstung), `franzose()`, `pfarrer_ev()`, Mengen `mann()`.
+  `W.bild(cam, t, messe=…, dritte=…, nacht=…)`; `W.schatten(messe, center, radius)` je Einstellung neu setzen (Schatten nur im Radius). Altar/Viereck nur bei `messe=True`.
+- Look-Bilder: `python3 code/t_look_lechfeld.py AUSGABEORDNER [namen]` (aus `code/` starten) -> `ausgabe/look/lechfeld2_*.jpg`.
+- Quellenbefunde, die das Bild bestimmen: Quartier in Graben; Franzosen-Gefangenenlager im Barackenfeld; „6.30–5 Uhr im Regen“ = Anmarsch aus München (10.–12.10.); evangelischer Divisionspfarrer Daumiller; Stricke nur für EINE Kompanie belegt; Schießen kaum belegt.
+- Offen: Ausrüstungsbericht (`quellen/recherche-ausruestung-1914.md`, Helfer lief noch) einarbeiten; Massivbau-Viertel und Heide wirken leer; Mengenfiguren ohne Gesicht in Lupen; Schießbahn-Lupe fehlt.
