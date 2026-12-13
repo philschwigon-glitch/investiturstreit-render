@@ -68,7 +68,7 @@ class Szene:
         KG.schild(o, (BF.MITTE[0] + 30.0, -45.0, 2.0), "16TH BAVARIAN RESERVE INFANTRY", auf(t, 308.3, 311.6), 80, -90, 24, TEXT, sub="ABOUT 3,000 MEN")
         # ---- 318,7–322,6 „we now have the good fortune …“
         a = auf(t, 318.2, 323.3, 0.4)
-        if a > 0: o.plate((150, 742, 1150, 990), 0.80 * a); zitat(o, t, Z1, 650, 872, 52, TEXT, a)
+        if a > 0: yb = 858.0 + 69.0 * ease(ramp(t, 320.05, 320.45)) + 63.0 * ease(ramp(t, 321.1, 321.5)); o.plate((150, 742, 1150, yb), 0.80 * a); zitat(o, t, Z1, 650, 872, 52, TEXT, a)      # der Kasten waechst mit den Zeilen
         if lupe is not None: an = cam.px(lupe[1]); KG.lupe(o, lupe[0], (1490, 370), 250, anker=(an[0], an[1]), titel=lupe[2], unter=lupe[3], seite="l", ein=lupe[4], col=lupe[5])
         # ---- 323,2–331 der Ring von Feinden (Karte)
         if ka > 0:
@@ -81,7 +81,7 @@ class Szene:
                 blase.fein(o, 0, 0, 1920, 1080, lambda d, P_: d.line([P_(*q) for q in Q], fill=(*ROT, int(235 * ka)), width=int(9 * P_.k), joint="curve"), ss=2)
             o.plate((-10, 800, 1930, 1090), 0.78 * ka, border=(10, 15, 25), radius=0); zitat(o, t, Z2, 960, 945, 48, TEXT, ka, zeile=1.36)
         # ---- 333,3 „take revenge“ · 336,6 „at them“
-        for (txt, t0, t1, gr, y) in (("TAKE REVENGE", 333.3, 336.0, 104, 640), ("AT THEM", 336.6, 338.5, 150, 610)):
+        for (txt, t0, t1, gr, y) in (("TAKE REVENGE", 333.3, 336.0, 104, 850), ("AT THEM", 336.6, 338.5, 140, 830)):
             a = ramp(t, t0 - 0.05, t0 + 0.15) * (1 - ramp(t, t1 - 0.3, t1))
             if a > 0: k = 1.0 + 0.10 * (1 - ramp(t, t0, t0 + 0.35)); o.plate((120, y - 40, 1160, y + gr * 1.35 + 20), 0.62 * a, border=(120, 40, 34)); o.text((640, y), txt, "Inter-Bold.otf", gr * k, RED, a, "m", 6.0)
         KG.schild(o, (-60.0, 1380.0, 60.0), "THE FRONT", auf(t, 338.0, 342.0), 120, 70, 28, RED, sub="THE GLOW OF THE GUNS")

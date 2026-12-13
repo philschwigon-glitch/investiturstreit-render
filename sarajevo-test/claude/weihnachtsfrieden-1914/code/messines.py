@@ -398,6 +398,18 @@ class Messines:
             z = float(self.H(x, y)) + 0.04
             for j in range(5): I.limb(g, (x + 0.02 * j, y - 1.3, z - 1.05 + 0.24 * j), (x + 0.02 * j, y + 1.3, z - 1.05 + 0.24 * j), 0.11, 0.11, np.array((0.36, 0.28, 0.17)) * r.uniform(0.85, 1.15), 5)
             for dy in (-1.2, 0.0, 1.2): I.limb(g, (x - 0.14, y + dy, z - 1.25), (x - 0.08, y + dy, z + 0.3), 0.045, 0.045, HOLZ, 4)
+        mitte = (XG + XB) / 2                                                                                               # Niemandsland: altes Ruebenfeld (Reihen dunkler Blattbueschel), Grasbulten, Zaunreste, ein zerschossener Karren
+        for k in range(520):
+            y = r.uniform(Y0 + 5, Y1 - 5); x = mitte + r.uniform(-25.0, 25.0)
+            if any(math.hypot(x - a_, y - b_) < c_ * 1.6 for a_, b_, c_, _ in self.krater): continue
+            if k % 3: x = mitte - 24.0 + 2.4 * round((x - mitte + 24.0) / 2.4) + r.uniform(-0.15, 0.15)
+            sp = Geo(); sp.sphere((0, 0, 0), 1.0, np.array(((0.20, 0.27, 0.14), (0.27, 0.30, 0.15), (0.33, 0.31, 0.17))[k % 3]) * r.uniform(0.85, 1.15), 0.0, 6, 4); I.add(g, sp, I.tr(x, y, float(self.H(x, y)) + 0.04) @ I.sc(r.uniform(0.28, 0.6), r.uniform(0.28, 0.6), r.uniform(0.14, 0.30)))
+        for k, (dy, dx) in enumerate(((-9.0, 6.0), (13.0, -9.0), (31.0, 14.0), (-34.0, -4.0), (58.0, 3.0), (-70.0, 10.0))):
+            x, y = mitte + dx, YW + dy; z = float(self.H(x, y))
+            if k % 3 == 0:
+                for j in range(4): I.limb(g, (x, y + 2.2 * j, z - 0.2), (x + 0.1 * (j % 2), y + 2.2 * j, z + 0.9 - 0.3 * (j == 2)), 0.06, 0.06, HOLZ, 5)
+                I.limb(g, (x, y, z + 0.7), (x, y + 4.4, z + 0.7), 0.05, 0.05, HOLZ, 4)
+            else: I.add(g, kahl(r, 0.8, stumpf=True), I.tr(x, y, z))
         self.tote = [(float(self.gx(y)) - d, y, a) for y, d, a in ((1012.0, 9.0, 3.14), (1019.5, 12.0, 3.14), (1027.0, 7.0, 3.14), (1034.0, 11.0, 3.14), (968.0, 31.0, 3.3), (1058.0, 38.0, 0.4), (931.0, 44.0, 2.2), (1089.0, 29.0, 3.6))]   # die im November Gefallenen liegen noch im Gras
         self.m_klein = R.mesh(g)
         k_ = Geo(); k_.box((-0.16, -0.07, 0.0), (0.14, 0.07, 0.16), (0.07, 0.07, 0.08)); k_.sphere((0.17, 0, 0.19), 0.07, (0.07, 0.07, 0.08), 0.0, 6, 4); k_.box((0.22, -0.015, 0.17), (0.31, 0.015, 0.20), (0.12, 0.11, 0.10)); k_.box((-0.30, -0.04, 0.04), (-0.14, 0.04, 0.09), (0.06, 0.06, 0.07))
@@ -438,14 +450,14 @@ class Messines:
         self.m_posten = R.mesh(LF.mann(None), instances=np.array(P, np.float32)); P = []; yy = Y0 + 4.0
         while yy < Y1 - 4: yy += r.uniform(6.0, 11.0); x0 = float(self.bx(yy)) + 0.74; P.append((x0, yy, float(self.H(x0, yy)) + 0.04 - STUFE, r.uniform(0.94, 1.03), 1, 1, 1))
         self.m_bposten = R.mesh(brite(None), instances=np.array(P, np.float32))
-        # ---- Antreteplatz: 12 Kompanien zu je 250 Plaetzen (10 Rotten x 25 Glieder), Blick nach Osten; besetzt sind 1 400
+        # ---- Antreteplatz: 12 Kompanien zu je 250 Plaetzen (10 Rotten x 25 Glieder) in zwei Treffen zu je sechs, Blick nach Osten; besetzt sind 1 400
         Pl = []; voll = []
         for k in range(12):
             for f in range(10):
-                for g_ in range(25): x = FELD[0] + 16.0 - g_ * RANG; y = FELD[1] + (k - 5.5) * BLOCK + (f - 4.5) * ROTTE; Pl.append((x, y, k, f, g_)); voll.append(g_ < 11 or (g_ == 11 and f < (7 if k < 8 else 6)))
+                for g_ in range(25): x = FELD[0] + 16.0 - g_ * RANG - 40.0 * (k // 6); y = FELD[1] + (k % 6 - 2.5) * BLOCK + (f - 4.5) * ROTTE; Pl.append((x, y, k, f, g_)); voll.append(g_ < 11 or (g_ == 11 and f < (7 if k < 8 else 6)))
         Pl = np.array(Pl); voll = np.array(voll); jit = r.uniform(-0.07, 0.07, (len(Pl), 2)); Z = self.H(Pl[:, 0], Pl[:, 1]); gr = r.uniform(0.93, 1.05, len(Pl)); tn = np.clip(1 + r.normal(0, 0.06, (len(Pl), 3)), 0.85, 1.15)
         self.platz = np.concatenate([Pl[:, :2] + jit, Z[:, None], gr[:, None], tn], 1); self.platz_k = Pl[:, 2].astype(int); self.voll = voll; self.neu = voll & (Pl[:, 4] >= 7); self.alt = voll & ~self.neu
-        self.neu_T = 538.2 + 2.6 * ((Pl[:, 4] - 7) / 5.0 * 0.6 + 0.4 * r.uniform(0, 1, len(Pl))); assert int(voll.sum()) == 1400
+        self.neu_T = 540.3 + 1.0 * _hash(Pl[:, 2], 3.0) + 0.05 * (Pl[:, 4] - 7) + 0.0 * r.uniform(0, 1, len(Pl)); assert int(voll.sum()) == 1400
         self.m_platz = R.mesh(LF.mann(None), instances=np.zeros((3000, 7), np.float32)); self.m_leer = R.mesh(LF.mann(None, gewehr=False), instances=self.platz[~voll].astype(np.float32)); self.m_zugang = [R.mesh(LF.mann(k / NP), instances=np.zeros((600, 7), np.float32)) for k in range(NP)]
         iw = int(np.where((Pl[:, 2] == 1) & (Pl[:, 3] == 4) & (Pl[:, 4] == 0))[0][0]); self.wenzl_i = iw; self.wenzl_feld = tuple(self.platz[iw, :3]); nb = (Pl[:, 2] == 1) & (Pl[:, 4] <= 2); self.nah_i = nb; g = Geo()        # um Wenzl: ausgearbeitete Maenner
         for i in np.where(nb)[0]:
@@ -469,7 +481,7 @@ class Messines:
             z = z + 0.04 * (ink | inf) - TIEF_K * self.kg(Q[:, 0]) * ink - TIEF_F * inf; zg = np.convolve(np.pad(z, 3, mode="edge"), np.ones(7) / 7, "valid"); return (Q, s, zg) if k == 0 else (Q[::-1], s[-1] - s[::-1], zg[::-1])
         self.w_ab = weg(0, YAB, 1000.0, DACH[1] - 0.5); self.w_auf = weg(1, YAUF, 932.0, DACH[0] + 0.5); la = Geo(); la.box((-0.07, -0.07, 0.0), (0.07, 0.07, 0.2), (1.0, 0.75, 0.40), 3.0); self.m_laterne = R.mesh(la)
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.78, 0.78, 0.80), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.96, 0.9), 4.0, 8, 6); self.m_blitz = R.mesh(fl); pk = Geo(); pk.sphere((0, 0, 0), 1.0, tuple(c / 255 for c in drei.AMBER), 1.8, 14, 8); self.m_punkt = R.mesh(pk)
-        self.l_weg = R.lines(np.c_[self.w_ab[0][::6], self.w_ab[2][::6] + 2.2 + 1.3 * ((self.w_ab[0][::6, 0] < KX))]); self.l_halb = R.lines(np.array([(FELD[0] + 16.0 - 12.5 * RANG, FELD[1] + y, float(self.H(FELD[0], FELD[1] + y)) + 0.35) for y in np.linspace(-6 * BLOCK, 6 * BLOCK, 30)]))
+        self.l_weg = R.lines(np.c_[self.w_ab[0][::6], self.w_ab[2][::6] + 2.2 + 1.3 * ((self.w_ab[0][::6, 0] < KX))]); self.l_halb = R.lines([np.array([(FELD[0] + 16.0 - 12.5 * RANG - 40.0 * rw, FELD[1] + y, float(self.H(FELD[0] - 40.0 * rw, FELD[1] + y)) + 0.35) for y in np.linspace(-3 * BLOCK, 3 * BLOCK, 16)]) for rw in (0, 1)])
 
     def _himmel(self):
         R = self.R; self.m_decke = R.mesh(heimat.wolken(8, 150, 0.55, 1.9)); k = Geo(); heimat.kamm(k, (-200.0, 1000.0), 8400.0, 0, 360, lambda az: 70.0 + 22.0 * float(rausch(np.array(az * 30.0), np.array(0.0), 37.0, 41)), (0.52, 0.56, 0.58), n=300, fuss=0.0, col_oben=(0.58, 0.62, 0.66)); self.m_kul = R.mesh(k)
@@ -588,6 +600,14 @@ class Messines:
                 elif gk < 0.16 and abs(y - YW) > 0.1: R.draw(self.m_lgrab[0][int(ph * 8) % 8], I.place(x + 0.5, y, z, w))
                 elif gk < 0.5: R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
                 else: R.draw(self.m_grab[k % 2][int(ph * 0.8 * 12) % 12], I.place(x + 0.2, y, z, w + 0.5 * math.sin(k * 1.7)))
+            ys = np.concatenate([L_[:-1, 1] + (L_[1:, 1] - L_[:-1, 1]) * f for f in ((0.35, 0.68) if brit else (0.27, 0.52, 0.76))]); ge = np.zeros(len(ys)) if s is None else self.grab(s * (0.9 if brit else 1.0), ys, brit)
+            for j, (y, gk) in enumerate(zip(ys, ge)):                                              # die Maenner zwischen den Loechern: scharren liegend, bis der Graben sie erreicht
+                if abs(y - YW) > 230: continue
+                x = float(fx(y)); gk = float(gk); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = t * 1.25 * tempo + 0.53 * j; xo = x - 0.5 * math.cos(w)
+                if s is None: R.draw(self.m_blieg if brit else self.m_lieg, I.place(xo, y, z, w))
+                elif gk <= 0.03: R.draw(self.m_lgrab[1 if brit else 0][int(ph * 8) % 8], I.place(xo, y, z, w))
+                elif gk < 0.985: R.draw(self.m_bgrab[int(ph * 6) % 6], I.place(x, y, z, w + 0.4 * math.sin(j))) if brit else R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
+                else: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(j * 2.3)))
         for (nr, ts, tf) in (lauf or ()):                                                       # aufspringen – laufen (Gang haengt am Weg) – fallen – still liegen
             xe, y, a = self.tote[nr]; v = 4.6; xs_ = xe + v * (tf - ts); x = xs_ if t < ts else max(xe, xs_ - v * (t - ts)); z = float(self.H(x, y)); kipp = 1 - s1(ts - 0.35, ts, t) + s1(tf, tf + 0.4, t)
             m = self.m_steh if t < ts - 0.05 or t > tf + 0.02 else self.m_lauf[int((xs_ - x) / 2.35 * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
@@ -600,10 +620,15 @@ class Messines:
         """Wenzl in seiner Bucht (YW): steht bis zu den Knien im Wasser, Blick zur Brustwehr; verlagert das Gewicht, haucht in die Haende (Umlauf 7 s). Gewehr lehnt an der Wand."""
         u = u % 7.0; hauch = s1(1.6, 2.5, u) * (1 - s1(4.4, 5.3, u)); tritt = math.sin(2 * math.pi * u / 7.0); x = float(self.gx(YW)); z = float(self.H(x, YW)) + 0.04 - TIEF_F
         ha = lambda sd: (0.20 + 0.03 * hauch, sd * (0.12 - 0.07 * hauch), 1.12 + 0.36 * hauch)
-        f = LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.71, lean=0.06 + 0.05 * hauch + 0.015 * math.sin(u * 9.0) * (1 - hauch), nod=0.10 + 0.22 * hauch, step=0.22 * tritt, reach=(ha(1), ha(-1)))
-        I.limb(f, (0.26, -0.34, 0.05), (0.42, -0.36, 1.28), 0.022, 0.013, (0.30, 0.19, 0.11), 6)
-        M = I.place(x - 0.02, YW, z, 2.6); self.wenzl_kopf = (x - 0.02, YW, z + 1.72)
-        if zeichne: self._mesh("wz", f, M)
+        f = LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.71, lean=0.06 + 0.05 * hauch + 0.015 * math.sin(u * 9.0) * (1 - hauch), nod=0.04 + 0.16 * hauch, step=0.22 * tritt, reach=(ha(1), ha(-1)))
+        M = I.place(x - 0.02, YW, z, 2.3); self.wenzl_kopf = (x - 0.02, YW, z + 1.72)
+        if zeichne:
+            self._mesh("wz", f, M); g = Geo(); zs = z + TIEF_F - STUFE; I.limb(g, (x - 0.66, YW - 0.62, zs), (x - 1.0, YW - 0.66, zs + 1.22), 0.024, 0.014, (0.30, 0.19, 0.11), 6)       # Gewehr: Kolben auf dem Auftritt, Lauf an der Brustwehr
+            zw = z + WT + 0.03                                                                    # Ringe im Wasser um die Beine (3 cm ueber dem Spiegel), laufen mit der Gewichtsverlagerung aus
+            for j in range(2):
+                ph = (u / 3.5 + j * 0.5) % 1.0; ra = 0.22 + 0.42 * ph; rb = ra - 0.045 - 0.03 * (1 - ph); a = np.linspace(0, 2 * math.pi, 19); c = np.array(WASSER) * (1.0 + 0.30 * (1 - ph))
+                g.quads([[(x - 0.02 + rb * math.cos(a[i]), YW + rb * math.sin(a[i]), zw), (x - 0.02 + ra * math.cos(a[i]), YW + ra * math.sin(a[i]), zw), (x - 0.02 + ra * math.cos(a[i + 1]), YW + ra * math.sin(a[i + 1]), zw), (x - 0.02 + rb * math.cos(a[i + 1]), YW + rb * math.sin(a[i + 1]), zw)] for i in range(18) if abs(ra * math.cos(a[i])) < 0.46], tuple(c))
+            self._mesh("wzg", g)
         return f, M
     def ratte(self, t, y0, lang=9.0, T=5.0):
         """Eine Ratte laeuft ueber die Sandsaecke der Brustwehr (Beinchen wechseln mit der Strecke), verschwindet in einer Luecke."""
@@ -613,8 +638,8 @@ class Messines:
         berechnet), der zweite schaufelt den Lehm zurueck. Alle stehen auf der Sohle im Wasser."""
         R = self.R; x = float(self.gx(YR)); zg = float(self.H(x, YR)) + 0.04; zf = zg - TIEF_F; k = s1(0.4, 1.9, u); g = Geo(); c = LEHM * 0.78
         for j in range(7):                                                                       # Lehmzunge: Klumpen wandern von der Wandkrone auf die Sohle
-            a = j / 6.0; kk = s1(0.0, 1.0, k * 1.5 - 0.5 * a); p0 = np.array((x + 1.05 + 0.25 * a, YR - 0.9 + 1.8 * a + 0.1 * math.sin(j * 2.1), zg + 0.30)); p1 = np.array((x + 0.42 - 0.35 * (j % 3) * 0.5, YR - 1.0 + 2.0 * a, zf + 0.34 + 0.12 * (j % 2)))
-            p = p0 + (p1 - p0) * kk; b = Geo(); b.sphere((0, 0, 0), 1.0, c * (0.9 + 0.2 * (j % 3) / 2), 0.0, 8, 5); I.add(g, b, I.tr(*p) @ I.sc(0.42 + 0.1 * kk, 0.50, 0.30 + 0.06 * (j % 2)))
+            a = j / 6.0; kk = s1(0.0, 1.0, k * 1.5 - 0.5 * a); p0 = np.array((x + 1.15 + 0.15 * a, YR - 0.9 + 1.8 * a + 0.1 * math.sin(j * 2.1), zg - 0.30)); p1 = np.array((x + 0.36 - 0.12 * (j % 3), YR - 0.9 + 1.8 * a, zf + 0.30 + 0.10 * (j % 2)))
+            p = p0 + (p1 - p0) * kk; b = Geo(); b.sphere((0, 0, 0), 1.0, c * (0.9 + 0.2 * (j % 3) / 2), 0.0, 8, 5); I.add(g, b, I.tr(*p) @ I.sc(0.26 + 0.12 * kk, 0.36 + 0.08 * kk, 0.22 + 0.08 * kk))
         g.box((x + 0.62, YR - 1.25, zf + 0.5), (x + 1.25, YR + 1.25, zg + 0.20 - 0.38 * k), tuple(NASS * 0.8)) if k > 0.05 else None    # frische Abbruchnische (dunkel, nass)
         self._mesh("rutsch", g)
         heb = s1(1.6, 2.8, u); f = LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.10 + 0.12 * heb, nod=0.1, step=0.3, reach=((0.30 + 0.20 * heb, 0.22, 0.75 + 0.35 * heb), (0.30 + 0.20 * heb, -0.22, 0.75 + 0.35 * heb)))
@@ -622,7 +647,7 @@ class Messines:
         for dz in (-0.10, 0.10): I.limb(f, m - e * 0.9 + (0, 0, dz), m + e * 0.9 + (0, 0, dz), 0.10, 0.10, (0.37, 0.29, 0.17), 6)
         for q in (-0.6, 0.0, 0.6): I.limb(f, m + e * q - e * 0.03, m + e * q + e * 0.03, 0.215, 0.215, (0.24, 0.18, 0.11), 8)
         self._mesh("fasch", f, I.place(x - 0.28, YR + 2.1, zf, 0.0))
-        ph = max(0.0, u - 1.9) * 0.55; R.draw(self.m_grab[1][int(ph * 12) % 12] if u > 1.9 else self.m_grab[1][0], I.place(x - 0.25, YR - 1.3, zf, 0.35))
+        ph = max(0.0, u - 1.9) * 0.55; R.draw(self.m_grab[1][int(ph * 12) % 12] if u > 1.9 else self.m_grab[1][0], I.place(x - 0.2, YR - 2.5, zf, 1.15))
     def traeger(self, t, n=3):
         """Essentraeger im Verbindungsgraben (hinab), zu zweit mit Kessel; -> Ort und Richtung des ersten Paars."""
         W = self.w_ab; sj = float(W[1][np.argmax(W[0][:, 0] < XG + 0.7)]); out = None
@@ -634,7 +659,7 @@ class Messines:
     def leuchtkugel(self, u, ort=(-828.0, 1105.0)):
         """Leuchtkugel ueber dem Niemandsland: steigt 1,2 s, sinkt langsam; -> Punktlicht fuer R.lights."""
         if u <= 0 or u > 7.0: return None
-        z = float(self.H(*ort)) + (62.0 * s1(0.0, 1.2, u) - 5.0 * max(0.0, u - 1.2)); k = s1(0.0, 0.5, u) * (1 - s1(5.5, 7.0, u)); p = (ort[0] + 3.0 * u, ort[1] - 1.5 * u, z); self._lk = (p, k); return (p, 300.0, (1.0 * k, 1.06 * k, 0.94 * k))
+        z = float(self.H(*ort)) + (62.0 * s1(0.0, 1.2, u) - 5.0 * max(0.0, u - 1.2)); k = s1(0.0, 0.5, u) * (1 - s1(5.5, 7.0, u)); p = (ort[0] + 3.0 * u, ort[1] - 1.5 * u, z); self._lk = (p, k); return (p, 300.0, (0.72 * k, 0.78 * k, 0.70 * k))
     def leuchtkugel_bild(self):
         if getattr(self, "_lk", None): p, k = self._lk; self.R.draw(self.m_blitz, I.place(*p, 0.0, 0.9), emis=k, lit=0.0)
 

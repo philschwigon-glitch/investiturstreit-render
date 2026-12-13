@@ -24,10 +24,11 @@ class Szene:
     name = "j_rache"; A0 = 466.6; DUR = 50.8; out = "j_rache.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.W = W = RA.Rache(R); fx, fy = RA.FELD; w = W.wenzl; sx, sy = RA.SEITEN
-        self.k_f = [(466.6, (5.0, -8.0, 0.0, 235.0, -20.0, 42.0, 36.0)), (469.6, (30.0, -22.0, 0.0, 172.0, -12.0, 38.0, 36.0)), (471.4, (48.0, -38.0, 0.0, 165.0, -7.0, 39.0, 36.0)), (473.8, (fx, fy + 6.0, 0.0, 178.0, 6.0, 46.0, 36.0)), (477.0, (fx, fy + 2.0, 0.0, 142.0, 10.0, 42.0, 36.0)),
-                    (481.2, (w[0] + 8.0, w[1] + 16.0, 0.0, 104.0, 14.0, 38.0, 36.0)), (485.2, (w[0] + 5.0, w[1] + 8.0, 0.0, 66.0, 18.0, 34.0, 36.0)), (490.8, (w[0] + 4.0, w[1] + 5.0, 0.0, 48.0, 22.0, 31.0, 36.0))]
-        self.k_s = [(489.8, (sx, sy + 2.0, 0.0, 204.0, 180.0, 46.0, 36.0)), (496.0, (sx, sy, 0.0, 186.0, 180.0, 42.0, 36.0)), (500.6, (sx - 16.0, sy, 0.0, 180.0, 180.0, 41.0, 36.0)), (504.6, (sx, sy, 0.0, 184.0, 180.0, 42.0, 36.0)), (513.6, (sx, sy, 0.0, 188.0, 180.0, 43.0, 36.0)), (517.6, (sx, sy, 0.0, 200.0, 180.0, 45.0, 36.0))]
-        lx, ly = RA.LIST; self.c_list = KG.lupencam((lx + 0.2, ly + 0.5, 0.0), 12.0, 11.0, 8.2, 0.85, 28.0); b = W.brit; self.c_brit = KG.lupencam((b[0], b[1] + 0.35, 0.0), 284.0, 10.0, 5.6, 1.05, 28.0)
+        self.k_f = [(466.6, (5.0, -8.0, 0.0, 235.0, -20.0, 42.0, 36.0)), (469.6, (30.0, -22.0, 0.0, 172.0, -12.0, 38.0, 36.0)), (471.4, (48.0, -38.0, 0.0, 165.0, -7.0, 39.0, 36.0)), (473.8, (fx, fy + 4.0, 0.0, 172.0, 6.0, 46.0, 36.0)), (477.0, (fx, fy - 2.0, 0.0, 128.0, 10.0, 42.0, 36.0)),
+                    (481.2, (w[0] + 6.0, w[1] + 12.0, 0.0, 90.0, 14.0, 38.0, 36.0)), (485.2, (w[0] + 5.0, w[1] + 8.0, 0.0, 66.0, 18.0, 34.0, 36.0)), (490.8, (w[0] + 4.0, w[1] + 5.0, 0.0, 48.0, 22.0, 31.0, 36.0))]
+        self.k_s = [(489.8, (sx + 22.0, 97.0, 0.0, 50.0, 214.0, 23.0, 48.0)), (498.6, (sx + 20.0, 97.0, 0.0, 45.0, 220.0, 20.0, 48.0)), (500.6, (sx + 12.0, 98.0, 0.0, 44.0, 234.0, 20.0, 48.0)), (513.6, (sx + 12.0, 97.0, 0.0, 45.0, 232.0, 20.0, 48.0)), (517.6, (sx + 12.0, 96.0, 0.0, 52.0, 231.0, 22.0, 48.0))]
+        # tief und schraeg von hinter der deutschen Linie (Blick nach Suedwesten): vorn die deutschen Kreuze und die Brustwehr mit den Schuetzen, drueben rechts die britische Linie mit ihren Kreuzen
+        lx, ly = RA.LIST; self.c_list = KG.lupencam((lx + 0.2, ly + 0.5, 0.0), 12.0, 11.0, 8.2, 0.85, 28.0); b = W.brit_grab; self.c_brit = KG.lupencam((b[0] + 0.55, b[1] + 1.0, 0.0), 28.0, 8.0, 4.7, 0.98, 28.0)
     def ende(self): return quad(self.R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0))
 
     def s_feld(self, t):
@@ -41,35 +42,35 @@ class Szene:
         KG.tafel(o, "GHELUVELT", "31 OCTOBER 1914" if t < 468.2 else "31 OCTOBER 1914 · TAKEN", auf(t, 466.9, 471.4))
         KG.schild(o, W.kirche, "CHURCH", auf(t, 467.0, 469.0), 80, -60, 22, TEXT_DIM); KG.schild(o, (RA.GRAB[0], RA.GRAB[1], 1.0), "FRESH GRAVES", auf(t, 469.4, 471.6), 90, 70, 22, TEXT_DIM)
         if 472.2 < t < 482.2:
-            n = int((W.weg_t > t).sum()); KG.tafel(o, f"{n:,}", "MEN" if t < 475.0 else "STILL STANDING · AFTER FOUR DAYS", auf(t, 472.9, 478.4, 0.3), breite=470 if t >= 475.0 else 300, gross=46)
+            n = int((W.weg_t > t).sum()); KG.tafel(o, f"{n:,}", "MEN" if t < 474.95 else "STILL STANDING · AFTER FOUR DAYS", auf(t, 473.3, 478.4, 0.3), breite=470 if t >= 474.95 else 300, gross=46)
             KG.tafel(o, "1 IN 4", "DEAD BY THE END OF NOVEMBER", auf(t, 479.4, 482.1, 0.3), gross=46)
         KG.schild(o, (W.wenzl[0], W.wenzl[1], 1.7), "WENZL", auf(t, 476.8, 479.2, 0.3) + auf(t, 482.3, 485.2, 0.3), 110, -90, 28, AMBER)
         if lupe is not None: an = cam.px(lupe[1]); KG.lupe(o, lupe[0], (1480, 370), 250, anker=(an[0], an[1]), titel=lupe[2], unter=lupe[3], seite="l", ein=lupe[4], col=lupe[5])
         return R.end(o.im if o.used else None, bloom=0.35, thr=1.0, vig=0.36, fade=1.0)
 
     def s_seiten(self, t):
-        R, W = self.R, self.W; lupe = None; l_b = auf(t, 499.2, 503.8, 0.5); W.schatten((RA.SEITEN[0], RA.SEITEN[1], 0.0), 280.0); nb = auf(t, 496.4, 498.8, 0.4)
+        R, W = self.R, self.W; lupe = None; l_b = auf(t, 499.2, 503.8, 0.5); W.schatten((RA.SEITEN[0], 90.0, 0.0), 230.0); nb = auf(t, 496.4, 498.8, 0.4)
         if l_b > 0.004: W.bild(self.c_brit, t, fog=0.0004); lupe = self.ende()
-        cam = KG.fahrt(self.k_s, t); W.bild(cam, t, fog=0.0010, nebel=nb); o = Overlay(cam); L = cam.px((RA.XD, 60.0, 1.0)); Rr = cam.px((RA.XB, 60.0, 1.0)); GL = cam.px((RA.XD + 32.0, 60.0, 1.0)); GR = cam.px((RA.XB - 32.0, 60.0, 1.0))
-        KG.schild(o, (RA.XD, 104.0, 1.5), "GERMAN LINE", auf(t, 490.8, 494.0), -80, 70, 24, GRAU); KG.schild(o, (RA.XB, 104.0, 1.5), "BRITISH LINE", auf(t, 490.8, 494.0), 80, 70, 24, KHAKI)
+        cam = KG.fahrt(self.k_s, t); W.bild(cam, t, fog=0.0010, nebel=nb); o = Overlay(cam); L = cam.px((RA.XD, 100.0, 1.0)); Rr = cam.px((RA.XB, 100.0, 1.0)); GL = cam.px((RA.XD + 12.0, 100.0, 1.0))
+        KG.schild(o, (RA.XD, 96.0, 1.6), "GERMAN LINE", auf(t, 490.8, 494.0), 140, -150, 24, GRAU); KG.schild(o, (RA.XB, 92.0, 1.6), "BRITISH LINE", auf(t, 490.8, 494.0), -130, -130, 24, KHAKI)
         a = auf(t, 493.9, 496.6, 0.3)                                                    # der Schuldige: gegenueber
         if a > 0:
-            u = ease(ramp(t, 494.0, 495.0)); x0, x1 = GL[0] + 10, Rr[0] - 26; y = (L[1] + Rr[1]) / 2; xe = x0 + (x1 - x0) * u
-            blase.fein(o, x0 - 20, y - 30, x1 + 40, y + 30, lambda d, P: (d.line([P(x0, y), P(xe, y)], fill=c4(ROT, a), width=int(7 * P.k)), d.polygon([P(xe + 26, y), P(xe - 4, y - 17), P(xe - 4, y + 17)], fill=c4(ROT, a))))
-        KG.schild(o, (RA.XD + 30.0, 30.0, 1.0), "THE ONES FROM THE FOG", nb, 110, -90, 24, AMBER, sub="SHOT BY THEIR OWN SIDE · 29 OCTOBER")
-        if lupe is not None: an = cam.px((W.brit[0], W.brit[1], 1.2)); KG.lupe(o, lupe, (700, 330), 215, anker=(an[0], an[1]), titel="THE ENGLISH SIDE", unter="EVERYONE HAS A NAME, TOO", seite="l", ein=l_b, col=KHAKI)
+            u = ease(ramp(t, 494.0, 495.0)); p0 = np.array((GL[0], GL[1] - 40.0)); p1 = np.array((Rr[0], Rr[1] - 40.0)); v = p1 - p0; ln = float(np.linalg.norm(v)); v = v / ln; nn = np.array((-v[1], v[0])); pe = p0 + v * (ln - 40.0) * u
+            blase.fein(o, min(p0[0], p1[0]) - 40, min(p0[1], p1[1]) - 40, max(p0[0], p1[0]) + 40, max(p0[1], p1[1]) + 40, lambda d, P: (d.line([P(*p0), P(*pe)], fill=c4(ROT, a), width=int(7 * P.k)), d.polygon([P(*(pe + v * 28)), P(*(pe - v * 4 + nn * 17)), P(*(pe - v * 4 - nn * 17))], fill=c4(ROT, a))))
+        KG.schild(o, (RA.XD + 12.0, 100.0, 1.0), "THE ONES FROM THE FOG", nb, 190, -190, 24, AMBER, sub="SHOT BY THEIR OWN SIDE · 29 OCTOBER")
+        if lupe is not None: an = cam.px((W.brit[0], W.brit[1], 1.2)); KG.lupe(o, lupe, (600, 320), 225, anker=(an[0], an[1]), titel="THE ENGLISH SIDE", unter="EVERYONE HAS A NAME, TOO", seite="r", ein=l_b, col=KHAKI)
         # ---- der Kreislauf
         for (t0, wer, i_s, i_g, i_o) in W.schuss:                                        # Schussbahn (kurz), drueben waechst ein Kreuz
             u = (t - t0) / 0.22
             if 0.0 <= u < 1.0:
                 S = W.S[wer]; O_ = W.S["b" if wer == "d" else "d"]; p = cam.px((S["P"][i_s][0] - S["sg"] * 1.3, S["P"][i_s][1], 1.15)); q = cam.px((O_["P"][i_o][0], O_["P"][i_o][1], 1.3)); v0, v1 = max(0.0, u - 0.10), min(1.0, u + 0.04)
-                o.line([(p[0] + (q[0] - p[0]) * v0, p[1] + (q[1] - p[1]) * v0), (p[0] + (q[0] - p[0]) * v1, p[1] + (q[1] - p[1]) * v1)], (255, 226, 170), 2.5, 0.85)
+                A_ = (p[0] + (q[0] - p[0]) * v0, p[1] + (q[1] - p[1]) * v0); B_ = (p[0] + (q[0] - p[0]) * v1, p[1] + (q[1] - p[1]) * v1); o.line([A_, B_], (255, 200, 120), 9.0, 0.30); o.line([A_, B_], (255, 240, 200), 4.0, 0.95)
             a = auf(t, t0 + 0.3, t0 + 2.0, 0.3)
             if a > 0: O_ = W.S["b" if wer == "d" else "d"]; g_ = O_["G"][i_g]; q = cam.px((g_[0], g_[1] + 0.95, 1.3)); blase.fein(o, q[0] - 30, q[1] - 30, q[0] + 30, q[1] + 30, lambda d, P: d.ellipse((*P(q[0] - 20, q[1] - 20), *P(q[0] + 20, q[1] + 20)), outline=c4(ROT, a), width=int(3 * P.k)))
         ua, ub = ease(ramp(t, 505.2, 506.6)), ease(ramp(t, 507.2, 508.6)); a = ramp(t, 505.1, 505.4) * (1 - ramp(t, 513.5, 514.0))
         if a > 0 and ua > 0:                                                             # zwei Pfeile schliessen sich zum Kreis; ein Licht laeuft um, immer schneller
-            cx, cy = (L[0] + Rr[0]) / 2, (L[1] + Rr[1]) / 2 - 10; rx = (Rr[0] - L[0]) / 2 - 20; ry = rx * 0.46; lauf = ramp(t, 508.6, 509.2); tt = max(0.0, t - 508.6); ph = 0.5 + 0.30 * tt + 0.085 * tt * tt
-            def E(w): return (cx - math.cos(w) * rx, cy - math.sin(w) * ry)                # w = 0: links (Deutsche), pi: rechts (Briten), oben herum hin, unten herum zurueck
+            cx, cy = (L[0] + Rr[0]) / 2, (L[1] + Rr[1]) / 2 - 10; ax_, ay_ = (Rr[0] - L[0]) * 0.47, (Rr[1] - L[1]) * 0.47; rx = abs(ax_); ry = rx * 0.30; lauf = ramp(t, 508.6, 509.2); tt = max(0.0, t - 508.6); ph = 0.5 + 0.30 * tt + 0.085 * tt * tt
+            def E(w): return (cx - math.cos(w) * ax_, cy - math.cos(w) * ay_ - math.sin(w) * ry)                # w = 0: links (Deutsche), pi: rechts (Briten), oben herum hin, unten herum zurueck
             def ring(d, P):
                 for (w0, w1, u_) in ((0.10, math.pi - 0.16, ua), (math.pi + 0.10, 2 * math.pi - 0.16, ub)):
                     if u_ <= 0: continue
@@ -79,8 +80,8 @@ class Szene:
                 if lauf > 0:
                     for j in range(16):
                         w = 2 * math.pi * (ph - j * 0.010); q = P(*E(w)); rr = (10.0 - j * 0.45) * P.k; d.ellipse((q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr), fill=(255, 214, 200, int(255 * a * lauf * (1 - j / 16.0))))
-            blase.fein(o, cx - rx - 40, cy - ry - 40, cx + rx + 40, cy + ry + 40, ring, ss=2)
-            o.text((cx, cy - ry - 62), "FOR THEIR DEAD", "Inter-Bold.otf", 26, ROT, a * auf(t, 505.5, 509.2), "m", 3.0); o.text((cx, cy + ry + 30), "FOR THEIRS", "Inter-Bold.otf", 26, ROT, a * auf(t, 507.6, 509.2), "m", 3.0)
+            blase.fein(o, cx - rx - 60, cy - ry - abs(ay_) - 60, cx + rx + 60, cy + ry + abs(ay_) + 60, ring, ss=2)
+            o.text((cx, cy - ry - 70), "FOR THEIR DEAD", "Inter-Bold.otf", 26, ROT, a * auf(t, 505.5, 509.2), "m", 3.0); o.text((cx, cy + ry + 34), "FOR THEIRS", "Inter-Bold.otf", 26, ROT, a * auf(t, 507.6, 509.2), "m", 3.0)
             o.text((cx, cy - 20), "THE NEXT REASON", "Inter-Bold.otf", 30, ROT, a * auf(t, 510.4, 513.6), "m", 4.0)
         # ---- 513,7–517,4 Zeitstrahl: 30 Tage bis Heiligabend
         za = ramp(t, 513.6, 514.2)

@@ -14,6 +14,9 @@ ANNAHMEN (ortsueblich bzw. zur Verdeutlichung, NICHT vermessen):
 - Flugzeugtyp (Doppeldecker mit Zugpropeller, Eisernes Kreuz unter und auf den Fluegeln), Zahl und Stellung der Maschinengewehre, Aufstellung der Briten,
   Formation der Schuetzenlinien, Wetter des Vortags (grau, trocken), Sanitaeter mit Laternen am Abend, Postkarten-Schreiber.
 - Die Lupen-Momente (Wenzl liegt, der Kompaniefuehrer weist ueber den Huegel) sind gestellt; der Wortlaut des Satzes ist ueberliefert.
+- Flughoehe des Flugzeugs (58 m, damit es im Bild bleibt), Fahrer der Feldkueche, das umgedrehte Kochgeschirr, der Sanitaeter beim Gefallenen, das Trockengestell und die
+  Stauden bei den Briten, zwei MG-Luken in der Muehle, die Leuchtspurlinien (Sinnbild fuer die Schussrichtung), 500 Mann in vier Wellen in der Mulde und 660 hinter dem Huegel
+  (Staerken sinnbildlich); im Modell fallen genau 349 (260 vorn, 89 durch das Feuer von hinten) – die Aufteilung ist NICHT belegt.
 Gewalt ist stilisiert: Getroffene fallen und liegen ruhig, kein Blut."""
 import math
 import numpy as np
@@ -45,6 +48,7 @@ FELDWEGE = [IRRWEG, KG.glatt(np.array([(120.0, -20.0), (128.0, 60.0), (150.0, 15
             KG.glatt(np.array([(905.0, -92.0), (900.0, -20.0), (915.0, 110.0), (960.0, 260.0), (940.0, 520.0)]), 2), KG.glatt(np.array([(560.0, -62.0), (540.0, 80.0), (585.0, 240.0), (560.0, 480.0)]), 2),
             KG.glatt(np.array([(-330.0, 150.0), (-380.0, 175.0), (-415.0, 215.0)]), 1)]
 BACH = KG.glatt(np.array([(40.0, -700.0), (62.0, -420.0), (84.0, -210.0), (70.0, -60.0), (66.0, 60.0), (88.0, 220.0), (60.0, 420.0), (95.0, 700.0)]), 2)
+WEGP = np.concatenate([np.stack([np.interp(np.linspace(0, 1, 60), np.linspace(0, 1, len(P)), P[:, 0]), np.interp(np.linspace(0, 1, 60), np.linspace(0, 1, len(P)), P[:, 1])], 1) for P in FELDWEGE])
 def sy(x): return float(np.interp(x, STRASSE[:, 0], STRASSE[:, 1]))
 def auf_linie(P, s):
     """Punkt und Richtung bei Bogenlaenge s (m) auf dem Linienzug P."""
@@ -285,6 +289,7 @@ class Gheluvelt:
         if any(x0 - rad < x < x1 + rad and y0 - rad < y < y1 + rad for (x0, y0, x1, y1) in FREI): return False
         if abs(y - sy(x)) < strasse + rad or abs(x - float(np.interp(y, QUER[:, 1], QUER[:, 0]))) < strasse - 1 + rad: return False
         if abs(x - float(np.interp(y, BACH[:, 1], BACH[:, 0]))) < 2.5 + rad * 0.3: return False
+        if rad > 3.0 and np.hypot(WEGP[:, 0] - x, WEGP[:, 1] - y).min() < 7.0 + rad * 0.5: return False
         return all((x - a) ** 2 + (y - b) ** 2 > (rad + c) ** 2 for a, b, c in self.orte)
     def _hof(self, g, x, y, ang, einfach=False):
         r = self.r; hf, O, _ = B.bauernhof(r, licht=False) if not einfach else hof_einfach(r); z = hz(x, y); M = I.tr(x, y, z) @ I.rz(ang); I.add(g, hf, M); d = hf.data(); lo, hi = d[:, :2].min(0), d[:, :2].max(0)
@@ -356,7 +361,7 @@ class Gheluvelt:
         self.briten = np.array([(x1 - 2.0 + 1.2 * math.sin(k * 1.3), y0 + 4.0 + k * 2.15) for k in range(40)] + [(x1 - 26.0 + 1.0 * math.sin(k * 2.1), y0 + 8.0 + k * 3.3) for k in range(24)])
         # Gehoefte: in der Mulde beiderseits der Angriffsbahn, um den Rastplatz, im Umland
         for (x, y, a_) in ((42.0, 150.0, 0.3), (158.0, 166.0, 1.9), (112.0, -158.0, 2.6), (-18.0, -176.0, 0.9), (30.0, 290.0, 4.0), (196.0, -300.0, 5.2), (-80.0, 240.0, 2.2), (232.0, 345.0, 1.0), (-120.0, -300.0, 3.3),
-                           (790.0, 150.0, 1.2), (1040.0, -18.0, 4.4), (905.0, -150.0, 0.2), (1000.0, 180.0, 2.9), (640.0, 110.0, 5.0), (700.0, -190.0, 3.7), (480.0, 190.0, 0.6), (520.0, -210.0, 2.0), (1130.0, -300.0, 1.4)):
+                           (790.0, 150.0, 1.2), (1040.0, -18.0, 4.4), (858.0, -196.0, 0.2), (1000.0, 180.0, 2.9), (640.0, 110.0, 5.0), (700.0, -190.0, 3.7), (480.0, 190.0, 0.6), (520.0, -210.0, 2.0), (1130.0, -300.0, 1.4)):
             self._hof(g, x, y, a_)
         for (cx, cy, wk, L, ki) in ((1560.0, -160.0, -0.12, 80.0, True), (-1250.0, 760.0, 0.4, 90.0, True), (300.0, -1250.0, 1.2, 80.0, True), (700.0, 1150.0, 2.0, 90.0, True), (2300.0, 700.0, 0.8, 80.0, True), (-900.0, -1500.0, 0.2, 70.0, True),
                                 (1500.0, 1700.0, 0.3, 70.0, False), (2200.0, -1300.0, 1.0, 80.0, True), (-2700.0, 1500.0, 0.5, 80.0, True)) + tuple((b[0], b[1], 0.3 + k, 95.0, True) for k, b in enumerate(BRAND)):
@@ -459,12 +464,12 @@ class Gheluvelt:
         K = self.kol = Daten(); K.a = np.repeat(np.arange(170), 4) * 1.25 + r.uniform(-0.08, 0.08, 680); K.b = (np.tile(np.arange(4), 170) - 1.5) * 0.92 + r.uniform(-0.06, 0.06, 680); K.gr = r.uniform(0.94, 1.06, 680); K.tint = np.clip(1.0 + r.normal(0, 0.05, (680, 3)), 0.86, 1.14)
         self.sL = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(STRASSE, axis=0).T))])
         # Gefecht: hintere Gruppe (liegt hinter dem Huegel, steht auf, geht bis ueber die Kuppe), vordere Wellen (Mulde/Hang), die Pickelhauben von hinten
-        def gruppe(n): d = Daten(); d.n = n; d.gr = r.uniform(0.94, 1.06, n); d.tint = np.clip(1.0 + r.normal(0, 0.05, (n, 3)), 0.86, 1.14) * r.uniform(0.92, 1.08, (n, 1)); d.h = r.random(n); d.h2 = r.random(n); d.ph = r.random(n); return d
+        def gruppe(n): d = Daten(); d.n = n; d.gr = r.uniform(0.94, 1.06, n); d.tint = np.clip(1.0 + r.normal(0, 0.05, (n, 3)), 0.86, 1.14) * r.uniform(0.74, 0.90, (n, 1)); d.h = r.random(n); d.h2 = r.random(n); d.ph = r.random(n); return d
         A = self.hinten = gruppe(660); row = np.repeat(np.arange(6), 110); c = np.tile(np.arange(110), 6); A.x0 = 362.0 + row * 6.0 + r.uniform(-0.7, 0.7, 660); A.y = -66.0 + c * 1.2 + r.uniform(-0.3, 0.3, 660) + 0.6 * (row % 2); A.row = row
         A.tup = T_AUF + row * 0.10 + r.uniform(0.0, 0.55, 660); A.v = r.uniform(2.7, 3.3, 660); A.xh = 327.0 + row * 6.4 + r.uniform(-1.6, 1.6, 660); A.tf = np.full(660, 1e9); ix = np.argsort(-(row + r.uniform(0, 2.2, 660)))[:89]; A.tf[ix] = T_FEUER + 0.15 + r.uniform(0, 1.0, 89) ** 1.3 * 2.2
         A.kn = A.h2 < 0.62
-        F = self.vorn = gruppe(380); wl = np.repeat(np.arange(4), 95); c = np.tile(np.arange(95), 4); F.x0 = np.array((-78.0, -34.0, 14.0, 66.0))[wl] + r.uniform(-4, 4, 380); F.y = -108.0 + c * 2.3 + r.uniform(-0.7, 0.7, 380); F.v = r.uniform(2.3, 2.9, 380)
-        F.tf = np.full(380, 1e9); ix = r.permutation(380)[:260]; F.tf[ix] = 427.5 + r.uniform(0, 1, 260) ** 0.85 * 10.6 + wl[ix] * 0.25; F.tl = np.where(F.tf > 1e8, 432.0 + r.uniform(0, 6.0, 380), 1e9)
+        F = self.vorn = gruppe(500); wl = np.repeat(np.arange(4), 125); c = np.tile(np.arange(125), 4); F.x0 = np.array((-78.0, -34.0, 14.0, 66.0))[wl] + r.uniform(-4, 4, 500); F.y = -93.0 + c * 1.5 + r.uniform(-0.5, 0.5, 500); F.v = r.uniform(2.3, 2.9, 500); F.tint = F.tint * 1.5
+        F.tf = np.full(500, 1e9); ix = r.permutation(500)[:260]; F.tf[ix] = 427.5 + r.uniform(0, 1, 260) ** 0.85 * 10.6 + wl[ix] * 0.25; F.tl = np.where(F.tf > 1e8, 432.0 + r.uniform(0, 6.0, 500), 1e9)
         Pk = self.pickel = gruppe(190); ln = np.repeat(np.arange(2), 95); c = np.tile(np.arange(95), 2); Pk.x0 = 441.0 + ln * 7.0 + r.uniform(-0.8, 0.8, 190); Pk.y = -70.0 + c * 1.5 + r.uniform(-0.3, 0.3, 190) + 0.7 * ln; Pk.xh = Pk.x0 - 44.0 + r.uniform(-1.2, 1.2, 190); Pk.v = r.uniform(3.2, 3.6, 190); Pk.ln = ln
         self.wenzl = (373.6, -9.0, hz(373.6, -9.0)); self.fuehrer = (371.2, -8.0, hz(371.2, -8.0)); frei_ = (np.hypot(A.x0 - 372.8, A.y + 8.6) < 3.0) & (A.row < 4); A.x0[frei_] += 400.0                    # Platz fuer die Lupenfiguren (diese Maenner fehlen)
         A.weg = A.x0 > 700.0; self.schreiber = (380.4, 22.0, hz(380.4, 22.0)); fr2 = np.hypot(A.x0 - 380.4, A.y - 22.0) < 1.9; A.weg |= fr2
@@ -478,7 +483,7 @@ class Gheluvelt:
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.42, 0.22), 3.2, 8, 6); self.m_blitz = R.mesh(fl); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz_w = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la); fe = Geo(); fe.revolve([(0.0, 0.0), (0.30, 0.05), (0.22, 0.35), (0.05, 0.80), (0.0, 0.95)], 7, (1.0, 0.55, 0.16), 3.0); self.m_flamme = R.mesh(fe)
         sc = Geo(); a = np.linspace(0, 2 * math.pi, 25)
-        for j, rr in enumerate((1.0, 0.86, 0.73, 0.61, 0.50, 0.40, 0.31, 0.23, 0.16, 0.10)): sc.tris([[(0, 0, j * 0.004), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.004), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.004)] for i in range(24)], (1.0, 0.55, 0.22), 1.0)
+        for j, rr in enumerate(np.linspace(1.0, 0.06, 26) ** 1.25): sc.tris([[(0, 0, j * 0.004), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.004), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.004)] for i in range(24)], (1.0, 0.55, 0.22), 1.0)
         self.m_schein = R.mesh(sc)
         hz_ = Geo()
         for k in range(5): a_ = k * 1.257; I.limb(hz_, (0.42 * math.cos(a_), 0.42 * math.sin(a_), 0.04), (-0.1 * math.cos(a_), -0.1 * math.sin(a_), 0.30), 0.05, 0.04, (0.20, 0.14, 0.09), 5)
@@ -510,10 +515,10 @@ class Gheluvelt:
     # -------------------------------------------------------------------------------------------- Licht
     #          Sonne/Mond-Richtung      Sonnenfarbe          Himmelslicht         Bodenlicht           Horizont/Dunst       Zenit                Sterne Decke Kulisse Dunst
     LICHT = {"tag": ((-0.45, -0.66, 0.44), (1.45, 1.22, 0.92), (0.42, 0.48, 0.60), (0.26, 0.26, 0.27), (0.72, 0.75, 0.80), (0.48, 0.55, 0.68), 0.0, 0.60, 1.0, 0.00034),
-             "abend": ((-0.93, -0.28, 0.13), (0.80, 0.44, 0.22), (0.30, 0.33, 0.47), (0.17, 0.16, 0.18), (0.62, 0.42, 0.36), (0.17, 0.22, 0.40), 0.15, 0.30, 0.55, 0.00040),
-             "nacht": ((0.42, -0.50, 0.62), (0.50, 0.58, 0.82), (0.22, 0.26, 0.42), (0.09, 0.10, 0.14), (0.085, 0.085, 0.13), (0.016, 0.026, 0.064), 0.9, 0.07, 0.10, 0.00038),
-             "nebel": ((-0.2, -0.4, 0.9), (0.10, 0.11, 0.13), (0.62, 0.66, 0.74), (0.36, 0.37, 0.40), (0.66, 0.69, 0.74), (0.56, 0.60, 0.67), 0.0, 0.25, 0.5, 0.0011),
-             "danach": ((-0.95, -0.22, 0.10), (0.62, 0.34, 0.20), (0.33, 0.36, 0.48), (0.19, 0.18, 0.20), (0.60, 0.46, 0.42), (0.22, 0.27, 0.42), 0.1, 0.35, 0.7, 0.00060)}
+             "abend": ((-0.93, -0.28, 0.13), (0.90, 0.50, 0.26), (0.40, 0.42, 0.56), (0.23, 0.22, 0.24), (0.62, 0.42, 0.36), (0.17, 0.22, 0.40), 0.15, 0.30, 0.55, 0.00040),
+             "nacht": ((0.42, -0.50, 0.62), (0.50, 0.58, 0.82), (0.22, 0.26, 0.42), (0.09, 0.10, 0.14), (0.085, 0.085, 0.13), (0.016, 0.026, 0.064), 0.9, 0.0, 0.10, 0.00038),
+             "nebel": ((-0.2, -0.4, 0.9), (0.10, 0.11, 0.13), (0.62, 0.66, 0.74), (0.36, 0.37, 0.40), (0.66, 0.69, 0.74), (0.56, 0.60, 0.67), 0.0, 0.25, 0.0, 0.0011),
+             "danach": ((-0.95, -0.22, 0.10), (0.78, 0.46, 0.28), (0.54, 0.55, 0.64), (0.32, 0.31, 0.32), (0.50, 0.44, 0.46), (0.22, 0.27, 0.42), 0.1, 0.35, 0.7, 0.00060)}
     def licht(self, art, hell=1.0):
         """art: tag (28.10., grauer Herbsttag) | abend | nacht | nebel (Morgen des 29.10.; hell 0..1 = Daemmerung -> Tag) | danach (Abend des 29.10.)."""
         sd, sc, sk, gn, fo, ze, st, self.decke, self.kul, self.fogd = self.LICHT[art]; self.art = art; k = hell if art == "nebel" else 1.0; b = np.array((0.80, 0.90, 1.12)) * (1 - k) + k                 # frueh: blaeulich
@@ -550,7 +555,7 @@ class Gheluvelt:
         return ok
     def flug(self, ta):
         """Das Flugzeug des Vortags: von Nordosten ueber den Rastplatz (375,9 s genau darueber). -> (x, y, z, Winkel)."""
-        cx, cy = (LAGER[0] + LAGER[2]) / 2, (LAGER[1] + LAGER[3]) / 2; d = 30.0 * (ta - 375.9); return (cx - 0.80 * d, cy - 0.60 * d, hz(cx, cy) + 95.0 + 3.0 * math.sin(ta * 0.9), math.atan2(-0.60, -0.80))
+        cx, cy = (LAGER[0] + LAGER[2]) / 2, (LAGER[1] + LAGER[3]) / 2; d = 30.0 * (ta - 375.9); return (cx - 0.80 * d, cy - 0.60 * d, hz(cx, cy) + 58.0 + 2.0 * math.sin(ta * 0.9), math.atan2(-0.60, -0.80))
     def kueche(self, ta):
         s = 62.0 + 1.25 * (ta - 377.0); x, y, w = auf_linie(IRRWEG, s); return x, y, hz(x, y) + 0.04, w, s
     def kopf(self, ta):
@@ -567,7 +572,7 @@ class Gheluvelt:
         for w in range(6):
             ang = w * math.pi / 3; mk = (D.wk == w) & ok
             for rolle, pose in ((0, "sitz"), (2, "ruh")):
-                m = mk & (ro == rolle); self.stell(self.netz(pose, ang=ang), D.P[m, 0], D.P[m, 1], D.z[m], D.gr[m], D.tint[m])
+                m = mk & (ro == rolle); self.stell(self.netz(pose, ang=ang), D.P[m, 0], D.P[m, 1], D.z[m], D.gr[m], D.tint[m] * (np.array((1.75, 1.30, 0.90)) if abend else 1.0))
             if abend: continue
             for s_, (pose, k) in enumerate((("steh", 1.0), ("hoch", 0.45), ("hoch", 1.0))):
                 m = mk & (ro == 1) & (st == s_); self.stell(self.netz(pose, ang=ang, k=k), D.P[m, 0], D.P[m, 1], D.z[m], D.gr[m], D.tint[m])
@@ -592,7 +597,7 @@ class Gheluvelt:
             for (pose, a, b) in (("fall1", 0.0, 0.2), ("fall2", 0.2, 0.42)):
                 m = m0 & (dt >= a) & (dt < b); self.stell(self.netz(pose, kopf), x[m], y[m], z[m], d.gr[m], d.tint[m])
             for v, ang in enumerate((W - 0.5, W, W + 0.45)):
-                m = m0 & (dt >= 0.42) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m])
+                m = m0 & (dt >= 0.42) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m] * (1.45 if nur_tote else 1.0))
         A = self.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(ta - t2, 0, tm) * A.v; y = A.y; z = H(x, y); ok = ~A.weg; tot = ta >= A.tf
         ok = ok & self._frm(x, y)
         fallen(A, x, y, ok & tot)
@@ -625,14 +630,14 @@ class Gheluvelt:
                 if int(ta * 15) % 2 == i % 2 and math.sin(ta * 1.9 + i * 2.2) > -0.35: self.blitze.append((p[0] + 0.5, p[1], p[2], 0.42, 0))
 
     # -------------------------------------------------------------------------------------------- Bild
-    def bild(self, cam, ta, art, nebel=0.0, fog=None, moment=None, aus=None, weg=None, glut=1.0):
+    def bild(self, cam, ta, art, nebel=0.0, fog=None, moment=None, aus=None, weg=None, glut=1.0, lichtk=1.0):
         """Ein Bild der Welt. art wie licht(); nebel 0..1 = Staerke der Nebelschichten; moment = Name der Lupenhandlung, die ausgearbeitet mitgezeichnet wird;
         aus = (x, y, Radius): dort keine Mengenfiguren (Platz fuer die ausgearbeiteten); weg = 0..1 Fortschritt der gezeichneten Angriffslinie."""
-        R = self.R; self._aus = [] if aus is None else ([aus] if np.ndim(aus[0]) == 0 else list(aus)); self.blitze = []; lichter = []; e = cam.eye; fo = np.array(R.env["fogCol"])
+        R = self.R; self._cam = cam; self._aus = [] if aus is None else ([aus] if np.ndim(aus[0]) == 0 else list(aus)); self.blitze = []; lichter = []; e = cam.eye; fo = np.array(R.env["fogCol"])
         mo = () if moment is None else ((moment,) if isinstance(moment, str) else tuple(moment)); R.lights = []; R.begin(cam, fog=self.fogd if fog is None else fog)
         R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=self.decke, lit=0.0, depth_write=False); R.draw(self.m_kul, lit=0.0, alpha=self.kul)
         if art in ("nacht", "abend"): self._braende(ta, 1.0 if art == "nacht" else 0.35)
-        lichter = self._lichter(ta, art, cam); R.lights = lichter[:4]; p = R.prog; L = (R.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]; Tp = np.zeros(3) if R._auto is None else -R._auto[:3, 3]
+        lichter = [(l[0], l[1], tuple(np.array(l[2]) * lichtk)) for l in self._lichter(ta, art, cam)]; R.lights = lichter[:4]; p = R.prog; L = (R.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]; Tp = np.zeros(3) if R._auto is None else -R._auto[:3, 3]
         p["pl"].write(np.array([[l[0][0] - Tp[0], l[0][1] - Tp[1], l[0][2] - Tp[2], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         R.draw(self.m_welt); R.draw(self.m_nah)
         if art == "nacht": self._brandherde(ta, 1.0)
@@ -660,7 +665,7 @@ class Gheluvelt:
         if art in ("tag", "abend", "danach") and nahb: self._kaminrauch(ta, tg, 1.0 if art == "tag" else 0.6)
         if art in ("abend",): self._feuer(ta)
         if nebel > 0.004:
-            for k in range(12): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, 1.0 + 0.82 * k), alpha=0.125 * nebel, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.06, 0, 1), 1.0))
+            for k in range(20): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, 1.0 + 0.50 * k), alpha=0.078 * nebel, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.06, 0, 1), 1.0))
         if weg is not None and weg > 0.0:
             if self.wegl is None: X = np.linspace(398.0, -322.0, 180); Y = -6.0 + 9.0 * np.sin((X - 40.0) / 95.0) + 14.0 * sst(-120.0, -320.0, X); self.wegp = np.stack([X, Y, H(X, Y) + 1.4], 1); self.wegl = R.lines(self.wegp)
             R.line(self.wegl, (1.0, 0.33, 0.27), 9.0, alpha=0.20, emis=1.6, meters=True, to=weg, depth="vorn", vor=0.25); R.line(self.wegl, (1.0, 0.36, 0.28), 2.6, alpha=0.95, emis=2.2, meters=True, to=weg, depth="vorn", vor=0.25)
@@ -672,7 +677,7 @@ class Gheluvelt:
         tg = cam.target; L = []
         if art == "abend":
             x, y, z, w, s = self.kueche(ta); lp = (I.place(x, y, z, w) @ np.array((1.72, -0.72, 1.92, 1.0)))[:3]; L.append((tuple(lp), 15.0, (2.4, 1.7, 0.85))); F = sorted(self.feuer.tolist(), key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2)
-            for i, p in enumerate(F[:3]): fl = 1.0 + 0.10 * math.sin(ta * 5.1 + i * 2.0) + 0.06 * math.sin(ta * 8.3 + i); L.append(((p[0], p[1], hz(*p) + 0.9), 13.0, (2.3 * fl, 1.25 * fl, 0.45 * fl)))
+            for i, p in enumerate(F[:3]): fl = 1.0 + 0.10 * math.sin(ta * 5.1 + i * 2.0) + 0.06 * math.sin(ta * 8.3 + i); L.append(((p[0], p[1], hz(*p) + 0.9), 13.0, (1.5 * fl, 0.82 * fl, 0.30 * fl)))
             if math.hypot(tg[0] - x, tg[1] - y) > 60.0: L = L[1:] + [L[0]]
         elif art == "nacht":
             K = self.kol; s = self.kopf(ta) + K.a[::68]; x, y, w = self.auf_strasse(s, K.b[::68]); P = sorted([(float(a) - 0.3, float(b) - 0.75, hz(a, b) + 1.7) for a, b in zip(x, y)], key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2); L = [(p, 17.0, (2.3, 1.6, 0.8)) for p in P[:4]]
@@ -683,19 +688,19 @@ class Gheluvelt:
         R = self.R
         for i, b in enumerate(BRAND):
             z = hz(*b)
-            for (rad, al) in ((150.0, 0.030), (360.0, 0.016)): fl = 1.0 + 0.06 * math.sin(ta * 2.3 + i * 1.7 + rad); R.draw(self.m_schein, I.tr(b[0] + 40.0, b[1], z + 26.0) @ I.ry(math.pi / 2) @ I.sc(rad * fl, rad * 1.6 * fl, 1.0), alpha=al * k, lit=0.0, depth_write=False)
+            for (rad, al) in ((120.0, 0.016), (260.0, 0.008)): fl = 1.0 + 0.06 * math.sin(ta * 2.3 + i * 1.7 + rad); R.draw(self.m_schein, I.tr(b[0] + 40.0, b[1], z + 16.0) @ I.ry(math.pi / 2) @ I.sc(rad * 0.62 * fl, rad * 1.7 * fl, 1.0), alpha=al * k, lit=0.0, depth_write=False)
     def _brandherde(self, ta, k):
         R = self.R
         for i, b in enumerate(BRAND):
             z = hz(*b)
             for j in range(7):
                 a = j * 0.9 + i; d = 18.0 + 13.0 * (j % 3); fl = 0.75 + 0.25 * math.sin(ta * (3.1 + 0.4 * j) + j * 2.0 + i) + 0.12 * math.sin(ta * 7.7 + j); R.draw(self.m_flamme, I.place(b[0] + d * math.cos(a), b[1] + d * math.sin(a), z + 3.0, 0.0, 1.0) @ I.sc(9.0, 9.0, 15.0 * fl), lit=0.0, emis=k)
-            for j in range(8): u = (ta * 0.05 + j / 8.0) % 1.0; R.draw(self.m_rauch, I.place(b[0] - 60.0 * u, b[1] + 30.0 * u, z + 20.0 + 150.0 * u, 0.0, 16.0 + 50.0 * u), alpha=0.30 * (1 - u) * k, depth_write=False, tint=(0.20, 0.13, 0.11, 0.85))
+            for j in range(8): u = (ta * 0.05 + j / 8.0) % 1.0; R.draw(self.m_rauch, I.place(b[0] - 60.0 * u, b[1] + 30.0 * u, z + 20.0 + 110.0 * u, 0.0, 10.0 + 26.0 * u), alpha=0.22 * (1 - u) * k, depth_write=False, tint=(0.20, 0.13, 0.11, 0.85))
     def _feuer(self, ta):
         R = self.R; R.draw(self.m_holz)
         for i, p in enumerate(self.feuer):
             z = hz(*p); fl = 0.8 + 0.14 * math.sin(ta * 5.1 + i * 2.0) + 0.08 * math.sin(ta * 8.3 + i * 1.3); R.draw(self.m_flamme, I.place(p[0], p[1], z + 0.08, i * 1.0, 1.0) @ I.sc(0.85, 0.85, 0.9 * fl), lit=0.0)
-            R.draw(self.m_schein, I.place(p[0], p[1], z + 0.07, 0.0, 5.6 + 0.4 * fl), alpha=0.034, lit=0.0, depth_write=False)
+            R.draw(self.m_schein, I.place(p[0], p[1], z + 0.07, 0.0, 5.6 + 0.4 * fl), alpha=0.014, lit=0.0, depth_write=False)
     def _voegel(self, ta, art):
         R = self.R; cx, cy, hh, rad = {"tag": (640.0, 60.0, 34.0, 70.0), "nebel": (330.0, 10.0, 26.0, 60.0), "angriff": (-330.0, 60.0, 48.0, 80.0), "danach": (150.0, 20.0, 30.0, 90.0)}[art]; a0, rr, dz, fz_, sp = self.vP; n = len(a0)
         a = a0 + 0.30 * ta * sp; x = cx + rad * rr * np.cos(a); y = cy + rad * rr * np.sin(a) * 0.8; z = hz(cx, cy) + hh + dz + 2.0 * np.sin(ta * 0.7 + fz_); k = np.round((a + math.pi / 2) / (math.pi / 4)).astype(int) % 8; auf_ = np.sin(ta * 9.0 + fz_) > 0
@@ -719,7 +724,7 @@ class Gheluvelt:
         L = []
         for (a, b, off) in self.sani_e:
             d = 0.85 * (ta - 448.0 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; w = math.atan2(b[1] - a[1], b[0] - a[0]); L.append((x + 0.25 * math.cos(w) + 0.27 * math.sin(w), y + 0.25 * math.sin(w) - 0.27 * math.cos(w), hz(x, y) + 0.62))
-        k = self.kniender; L.append((k[0] + 0.45, k[1] - 0.55, hz(*k) + 0.22))
+        k = self.kniender; L.append((k[0] + 1.25, k[1] + 0.75, hz(*k) + 0.22))
         for (a, b, off) in self.sani: d = 0.8 * (ta - 448.0 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; w = math.atan2(b[1] - a[1], b[0] - a[0]); L.append((x + 1.55 * math.cos(w) - 0.36 * math.sin(w), y + 1.55 * math.sin(w) + 0.36 * math.cos(w), hz(x, y) + 0.62))
         return L
     def _sanitaeter(self, ta):
@@ -729,7 +734,7 @@ class Gheluvelt:
         for (a, b, off) in self.sani_e:
             d = 0.85 * (ta - 448.0 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_sani[int(d / 1.55 * 8) % 8], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
         if not self._aus: k = self.kniender; R.draw(self.m_sani_k, I.place(k[0], k[1], hz(*k), 2.2))
-        for p in self._laternen(ta): R.draw(self.m_laterne, I.place(p[0], p[1], p[2], 0.0, 0.34), lit=0.0)
+        for p in self._laternen(ta): R.draw(self.m_laterne, I.place(p[0], p[1], p[2], 0.0, 0.34 if self._cam.dist > 40 else 0.16), lit=0.0)
 
     # -------------------------------------------------------------------------------------------- Lupen: ausgearbeitete Figuren, je Bild neu gebaut (reine Funktion der Zeit)
     def _orte(self):
@@ -743,11 +748,17 @@ class Gheluvelt:
             C = C0 * (1.0 + 0.22 * (n1 - 0.5) + 0.18 * (n2 - 0.5))[..., None]; m = (np.clip((n3 - 0.56) * 4.0, 0, 1) * 0.5)[..., None]; C = C * (1 - m) + np.array((0.45, 0.42, 0.26)) * (0.92 + 0.16 * n2)[..., None] * m
             f = sst(10.0, 5.5, np.hypot(XX - x, YY - y))[..., None]; C = C0 * (1 - f) + C * f; P = np.stack([XX, YY, H(XX, YY) + 0.045], -1); d = np.hypot(XX - x, YY - y); ok = (np.stack([d[:-1, :-1], d[:-1, 1:], d[1:, 1:], d[1:, :-1]], 2).max(2) < 10.0).reshape(-1)
             qt(g, np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)[ok], np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)[ok])
+        tx, ty, _ = self.MO["tabak"]; I.add(g, gestell(self.r), I.tr(tx - 4.6, ty + 0.5, hz(tx - 4.6, ty + 0.5) - 0.05) @ I.rz(math.pi / 2)); rs = np.random.default_rng(5)
+        for k in range(26):
+            x, y = tx + rs.uniform(-6.5, 2.2), ty + rs.uniform(-6.5, 6.5)
+            if np.hypot(self.briten[:, 0] - x + 0.5, self.briten[:, 1] - y).min() < 1.0 or abs(x - tx + 4.6) < 0.8 or x > tx - 1.3: continue
+            z = hz(x, y); hh = rs.uniform(0.9, 1.4); I.limb(g, (x, y, z), (x, y, z + hh), 0.03, 0.02, (0.36, 0.38, 0.18), 5)
+            for j in range(6): a = j * 2.4 + k; zz = z + hh * (0.25 + 0.13 * j); b = Geo(); b.sphere((0, 0, 0), 1.0, np.array((0.36, 0.40, 0.17)) * rs.uniform(0.8, 1.15) if j < 4 else (0.50, 0.42, 0.18), 0.0, 6, 3); I.add(g, b, I.tr(x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zz) @ I.rz(a) @ I.ry(0.5) @ I.sc(0.26, 0.11, 0.025))
         self.m_nah = self.R.mesh(g)
     def _boden(self, x, y, ang, dz=0.0):
         """Matrix: Figur am Ort, dem Hang in Blickrichtung angepasst (Liegende schweben sonst an einem Ende)."""
         c, s = math.cos(ang), math.sin(ang); st = float(H(x + c, y + s) - H(x - c, y - s)) / 2.0; return I.place(x, y, hz(x, y) + dz, ang) @ I.ry(-math.atan(st))
-    def _blitz(self, p, s=0.16): self.blitze.append((p[0], p[1], p[2], s, 1))
+    def _blitz(self, p, s=0.075): self.blitze.append((p[0], p[1], p[2], s, 1))
 
     def mo_schuss(self, ta, cam):
         """28.10.: vier Mann schiessen auf das Flugzeug, ein Unteroffizier erkennt das Kreuz und winkt ab (377,0)."""
@@ -789,8 +800,8 @@ class Gheluvelt:
     def mo_befehl(self, ta, cam):
         """29.10. frueh: Wenzl liegt hinter dem Huegel; der Kompaniefuehrer kniet vor den Maennern, spricht (404,1) und weist ueber die Kuppe nach Westen (406,7)."""
         g = Geo(); wx, wy, _ = self.wenzl; fx, fy, _ = self.fuehrer; hor = sm(403.6, 404.4, ta)
-        I.add(g, liegend("muetze", 2, wenzl=True, ziel=False, kopf_hoch=0.30 * hor, turn=-0.35 * hor, h=1.71), self._boden(wx, wy, math.pi, 0.0)); M = self._boden(wx + 0.25, wy + 0.42, math.pi); gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), M)   # sein Gewehr liegt neben ihm
-        for (dx, dy, art, bart, tu) in ((0.5, -1.5, 41, "schnauz", -0.1), (-0.3, 1.9, 43, None, -0.5)):
+        I.add(g, liegend("muetze", 2, wenzl=True, ziel=False, kopf_hoch=0.30 * hor, turn=0.0, h=1.71), self._boden(wx, wy, math.pi, 0.0)); M = self._boden(wx + 0.25, wy - 0.45, math.pi); gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), M)   # sein Gewehr liegt neben ihm
+        for (dx, dy, art, bart, tu) in ((0.4, 1.7, 41, "schnauz", 0.3), (-0.2, 3.3, 43, None, 0.4)):
             f = liegend("muetze", art, bart=bart, ziel=True, kopf_hoch=0.15 * hor, turn=tu * hor); M = self._boden(wx + dx, wy + dy, math.pi); I.add(g, f, M); gewehr98(g, f.hands[0], f.hands[1], M)
         zeig = sm(406.7, 407.5, ta) * (1 - sm(409.6, 410.4, ta)); red = sm(404.1, 404.5, ta) * (1 - sm(409.0, 409.4, ta))
         f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, hair=(0.33, 0.25, 0.16), kneel=True, lean=0.10 + 0.04 * red * math.sin(ta * 3.1), nod=0.05 + 0.05 * red * math.sin(ta * 5.3), turn=0.95 - 1.75 * sm(407.3, 407.9, ta) * (1 - sm(408.4, 409.0, ta)),
@@ -823,8 +834,8 @@ class Gheluvelt:
     def mo_muetzen(self, ta, cam):
         """Auf der Kuppe: Bayern mit der runden grauen Muetze, von hinten gesehen; ab 451,8 treffen sie die Schuesse der eigenen Leute."""
         cx, cy, _ = self.MO["muetzen"]; g = Geo()
-        for i, (dx, dy, pose, art, tf) in enumerate(((0.0, 0.0, "k", 71, 452.3), (0.9, 1.5, "l", 72, 1e9), (-0.6, -1.5, "k", 73, 1e9), (1.4, -2.9, "l", 74, 453.4), (-0.2, 2.9, "k", 75, 1e9))):
-            x, y = cx + dx, cy + dy; dt = ta - tf; um = sm(452.5, 453.1, ta) if i in (2, 4) else 0.0
+        for i, (dx, dy, pose, art, tf) in enumerate(((0.0, 0.0, "k", 71, 452.3), (0.5, 1.15, "k", 72, 1e9), (-0.4, -1.15, "k", 73, 1e9), (0.9, -2.3, "l", 74, 453.4), (0.2, 2.3, "k", 75, 1e9))):
+            x, y = cx + dx, cy + dy; dt = ta - tf; um = sm(452.5, 453.1, ta) if i in (2,) else 0.0
             if dt > 0.30 or (pose == "l" and dt > 0): I.add(g, liegend("muetze", art, ziel=False, kopf_hoch=-0.5, tot=True), self._boden(x - 0.45, y, math.pi + 0.3 * (i - 1))); continue
             if pose == "l": f = liegend("muetze", art, ziel=True); M = self._boden(x, y, math.pi)
             else:
@@ -847,10 +858,10 @@ class Gheluvelt:
         self._mesh("mo_pickel", g)
     def mo_sani(self, ta, cam):
         """Abend: ein Sanitaeter kniet bei einem Gefallenen, legt ihm die Hand auf die Schulter, senkt den Kopf; die Muetze liegt daneben."""
-        x, y, _ = self.MO["sani"]; g = Geo(); Mt = self._boden(x - 0.95, y + 0.1, math.pi - 0.25); I.add(g, liegend("bar", 91, ziel=False, kopf_hoch=-0.5, tot=True, haar=(0.36, 0.27, 0.15)), Mt); greif = sm(459.8, 460.9, ta) * (1 - sm(462.6, 463.6, ta))
-        kopfzeug(g, I.place(x - 2.25, y - 0.45, hz(x - 2.25, y - 0.45) + 0.02, 1.0) @ I.tr(0, 0, -0.036), "muetze", r=0.112)
+        x, y, _ = self.MO["sani"]; g = Geo(); Mt = self._boden(x + 0.50, y - 0.02, math.pi - 0.25); I.add(g, liegend("bar", 91, ziel=False, kopf_hoch=-0.5, tot=True, haar=(0.36, 0.27, 0.15)), Mt); greif = sm(459.8, 460.9, ta) * (1 - sm(462.6, 463.6, ta))
+        kopfzeug(g, I.place(x - 0.85, y - 0.50, hz(x - 0.85, y - 0.50) + 0.02, 1.0) @ I.tr(0, 0, -0.036), "muetze", r=0.112)
         ziel = I.lokal((Mt @ np.array((0.48, 0.20, 0.36, 1.0)))[:3], x, y + 0.72, hz(x, y + 0.72), -math.pi / 2 - 0.2)
-        f = nah("muetze", 93, bart="schnauz", rucksack=False, kneel=True, lean=0.10 + 0.22 * greif, nod=0.30 + 0.25 * sm(462.8, 463.8, ta), reach=(None, tuple(np.array((0.20, -0.20, 0.55)) * (1 - greif) + np.array(ziel) * greif)) if greif > 0.02 else None)
+        f = nah("muetze", 93, bart="schnauz", rucksack=False, kneel=True, lean=0.38 + 0.22 * greif, nod=0.30 + 0.30 * sm(462.8, 463.8, ta), reach=(None, tuple(np.array((0.20, -0.20, 0.55)) * (1 - greif) + np.array(ziel) * greif)) if greif > 0.02 else None)
         d = Geo(); sc = f.s; d.box((-0.06 * sc, 0.20 * sc, 0.02 * sc), (0.10 * sc, 0.26 * sc, 0.20 * sc), (0.90, 0.90, 0.86)); d.box((-0.01 * sc, 0.26 * sc, 0.06 * sc), (0.05 * sc, 0.265 * sc, 0.16 * sc), (0.78, 0.12, 0.10)); d.box((-0.04 * sc, 0.26 * sc, 0.09 * sc), (0.08 * sc, 0.265 * sc, 0.13 * sc), (0.78, 0.12, 0.10)); I.add(f, d, f.T)   # Verbandtasche mit rotem Kreuz
         I.add(g, f, I.place(x, y + 0.72, hz(x, y + 0.72), -math.pi / 2 - 0.2)); self._mesh("mo_sani", g)
 
