@@ -3,7 +3,7 @@ hinunter an den Meldetisch (Naheinstellung ueber die Schulter des Schreibers), w
 BELEGT: Wenzl war 18 (Wehrpflicht ab 20) – also sehr wahrscheinlich Freiwilliger; „Weihnachten wieder zu Hause“ als Spruch jenes Sommers; Kreidesprueche,
 Blumen und Gruen an den Wagen, winkende Angehoerige und Musik an den Bahnhoefen im August 1914 (allgemein ueberliefert); Bahnhof und Gleise (Lage).
 ANGENOMMEN: WO und WIE er sich meldete (hier: Tisch mitten auf dem unteren Markt, Schreiber und Unteroffizier, Spruchband, Fahnen), die Schlange, die
-Zuschauer, der Abschied am Bahnhof Schwandorf, Wagenbauart (bayerischer Abteilwagen 3. Klasse, vereinfacht), Kapelle, Wortlaut der Kreide.
+Zuschauer, der Abschied am Bahnhof Schwandorf, das Land hinter den Gleisen (Schuppen, Felder, Weiler, Hoehenzug als Sinnbild), Wagenbauart (bayerischer Abteilwagen 3. Klasse, vereinfacht), Kapelle, Wortlaut der Kreide.
 Regeln: Wer sich bewegt, bewegt die Beine (Schrittweite haengt am Weg); Gegenstaende haengen an den tatsaechlichen Haenden; Figuren im Nahbereich sind
 ausgearbeitet (volk.zivil / lechfeld.landser) und je Person durch ihre Nummer bestimmt; alles ist eine reine Funktion der Zeit."""
 import math
@@ -194,8 +194,76 @@ class Abschied:
             if len(self.menge) >= 470: break
             vv = int(r.choice([0, 1, 2, 2, 2, 3, 3, 4])); self.menge.append((float(p[0]), float(p[1]), vv, r.uniform(0, 6.283), r.uniform(2.2, 3.4), 0.68 if vv == 4 else r.uniform(0.92, 1.06), r.random() < 0.7, r.uniform(-0.25, 0.25), u, v))
         sk += [(m_[0], m_[1], bz + 0.35) for m_ in self.menge]
+        self._hinterland(g, Q, h_); kg = Geo(); bo_ = Q(0.0, 0.0); wl = lambda az, a_, b_, c_: 0.5 + 0.28 * math.sin(math.radians(az) * a_ + c_) + 0.22 * math.sin(math.radians(az) * b_ + 2.0 * c_)
+        heimat.kamm(kg, bo_, 2700.0, -212.0, -72.0, lambda az: bz + 30.0 + 75.0 * wl(az, 9.0, 23.0, 1.3), (0.60, 0.67, 0.70), 120, bz - 40.0, (0.54, 0.62, 0.66))           # ferne Hoehen im Dunst (Sinnbild)
+        heimat.kamm(kg, bo_, 1700.0, -212.0, -72.0, lambda az: bz + 8.0 + 34.0 * wl(az, 14.0, 37.0, 0.4), (0.50, 0.58, 0.52), 160, bz - 40.0, (0.40, 0.50, 0.44))            # naeherer Waldsaum
+        self.m_kamm = R.mesh(kg)
         self.m_fest = R.mesh(g); self.m_sk = R.mesh(heimat.schattenkoerper(sk)); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.95), 0.0, 8, 6); self.m_dampf = R.mesh(d_); self.bahnhof_ort = Q(0.0, 5.0, 0.35); self.spruch = Q(UK, 1.43, 1.56)
         self.m_bub = [R.mesh(SL.buerger(4, 2 * math.pi * k / 8)) for k in range(8)]
+
+    def _hinterland(self, g, Q, h_):
+        """Tiefe HINTER dem Zug (v < -12; ANGENOMMEN, Sinnbild fuer das Land um Schwandorf im Erntemonat August): Ladestrasse mit Gueterschuppen, Signal,
+        Telegrafenmasten, Feldweg mit Obstbaeumen, Feldstreifen (Stoppel mit Garbenhocken, Ruebe, Klee, Brache), Hecken, Pappelreihe, Weiler, Waeldchen."""
+        r = np.random.default_rng(1914); bz = self.bz; gw = self.gw
+        def B(u, v, dz=0.0): x, y, _ = Q(u, v); return (x, y, h_(x, y) + dz)
+        def flaeche(u0, u1, v0, v1, dz, col, st=10.0):
+            nu = max(1, int(math.ceil((u1 - u0) / st))); nv = max(1, int(math.ceil((v1 - v0) / st))); U = np.linspace(u0, u1, nu + 1); V_ = np.linspace(v0, v1, nv + 1)
+            g.quads([[B(U[i], V_[j], dz), B(U[i + 1], V_[j], dz), B(U[i + 1], V_[j + 1], dz), B(U[i], V_[j + 1], dz)] for i in range(nu) for j in range(nv)], col)
+        # ---- Bahn: Ladestrasse, Gueterschuppen mit Rampe, Waerterhaus, Signal, Telegrafenmasten
+        flaeche(-30.0, 90.0, -23.0, -12.6, 0.06, (0.60, 0.56, 0.48), 8.0)
+        sch = Geo(); sch.box((-12.0, -3.6, 0.0), (12.0, 3.6, 1.1), (0.52, 0.50, 0.47)); sch.box((-11.0, -3.0, 1.1), (11.0, 3.0, 4.6), (0.46, 0.33, 0.21))
+        for x0 in (-7.5, 0.0, 7.5):
+            for sy in (-3.03, 3.03): sch.box((x0 - 1.3, min(sy, sy * 0.99), 1.1), (x0 + 1.3, max(sy, sy * 0.99), 3.6), (0.30, 0.22, 0.15))
+        sch.quads([[(-12.6, -4.6, 4.3), (12.6, -4.6, 4.3), (12.6, 0.0, 6.1), (-12.6, 0.0, 6.1)], [(12.6, 4.6, 4.3), (-12.6, 4.6, 4.3), (-12.6, 0.0, 6.1), (12.6, 0.0, 6.1)]], (0.45, 0.30, 0.25))
+        sch.tris(np.array([[(-11.0, -3.0, 4.6), (-11.0, 3.0, 4.6), (-11.0, 0.0, 5.85)], [(11.0, 3.0, 4.6), (11.0, -3.0, 4.6), (11.0, 0.0, 5.85)]]), (0.46, 0.33, 0.21))
+        for kx in (-9.0, -6.5, 5.0): sch.box((kx - 0.5, 3.75, 1.1), (kx + 0.5, 4.45, 1.8), (0.55, 0.42, 0.26))                                   # Kisten auf der Rampe
+        x, y, z = B(40.0, -17.4); I.put(g, sch, x, y, z - 0.05, gw)
+        def haus(l, b, h, wand, dach, first=1.9):
+            k = Geo(); k.box((-l / 2, -b / 2, 0.0), (l / 2, b / 2, h), wand); o = 0.35
+            k.quads([[(-l / 2 - o, -b / 2 - o, h - 0.15), (l / 2 + o, -b / 2 - o, h - 0.15), (l / 2 + o, 0.0, h + first), (-l / 2 - o, 0.0, h + first)], [(l / 2 + o, b / 2 + o, h - 0.15), (-l / 2 - o, b / 2 + o, h - 0.15), (-l / 2 - o, 0.0, h + first), (l / 2 + o, 0.0, h + first)]], dach)
+            k.tris(np.array([[(-l / 2, -b / 2, h), (-l / 2, b / 2, h), (-l / 2, 0.0, h + first * 0.93)], [(l / 2, b / 2, h), (l / 2, -b / 2, h), (l / 2, 0.0, h + first * 0.93)]]), wand)
+            for xx in np.arange(-l / 2 + 1.4, l / 2 - 1.0, 2.4):
+                for sy in (-1, 1): k.box((xx - 0.4, sy * b / 2 - 0.03, h * 0.42), (xx + 0.4, sy * b / 2 + 0.03, h * 0.42 + 1.1), (0.20, 0.22, 0.26))
+            k.box((l * 0.22 - 0.3, -0.3, h + first * 0.5), (l * 0.22 + 0.3, 0.3, h + first + 0.7), (0.55, 0.36, 0.30)); return k
+        x, y, z = B(4.0, -18.5); I.put(g, haus(6.5, 5.0, 3.0, (0.86, 0.80, 0.66), (0.58, 0.28, 0.21), 1.6), x, y, z - 0.05, gw)                   # Waerterhaus
+        x, y, z = Q(34.0, -2.3, self.zq(34.0)); I.limb(g, (x, y, z), (x, y, z + 6.5), 0.09, 0.07, (0.85, 0.85, 0.82), 6); g.sphere((x, y, z + 6.6), 0.12, (0.80, 0.12, 0.10), 0.0, 6, 4)
+        d_ = np.array((self.ge[0], self.ge[1], 0.0)); a0 = np.array((x, y, z + 5.9)); a1 = a0 + d_ * 1.5 + np.array((0, 0, 0.75)); I.limb(g, tuple(a0), tuple(a1), 0.11, 0.11, (0.82, 0.14, 0.11), 4)   # Fluegel auf „Fahrt frei“
+        for u in np.arange(-170.0, 215.0, 42.0):
+            x, y, z = B(u + 9.0, -12.2); I.limb(g, (x, y, z), (x, y, z + 7.4), 0.11, 0.08, (0.30, 0.23, 0.17), 6)
+            for hz in (6.3, 6.9):
+                p0 = np.array((x, y, z + hz)) - np.array((self.gn[0], self.gn[1], 0.0)) * 0.75; p1 = np.array((x, y, z + hz)) + np.array((self.gn[0], self.gn[1], 0.0)) * 0.75; I.limb(g, tuple(p0), tuple(p1), 0.05, 0.05, (0.26, 0.20, 0.15), 4)
+                for q_ in (p0, p1): g.sphere((q_[0], q_[1], q_[2] + 0.10), 0.07, (0.92, 0.93, 0.90), 0.0, 5, 3)
+        # ---- Feldweg, Felder in Streifen (Gewanne), Raine dazwischen
+        flaeche(-300.0, 380.0, -28.5, -25.5, 0.10, (0.70, 0.64, 0.52), 10.0)
+        FARB = [((0.76, 0.66, 0.36), "stoppel"), ((0.80, 0.69, 0.33), "korn"), ((0.40, 0.52, 0.24), "wiese"), ((0.29, 0.43, 0.21), "ruebe"), ((0.47, 0.37, 0.27), "brache"), ((0.46, 0.55, 0.28), "klee"), ((0.72, 0.63, 0.38), "stoppel")]
+        grenzen = [-31.0, -92.0, -165.0, -250.0, -350.0, -470.0]; hocken = Geo(); I.limb(hocken, (0, 0, 0), (0, 0, 1.25), 0.50, 0.10, (0.80, 0.68, 0.36), 6); nh = 0
+        for j in range(len(grenzen) - 1):
+            v1, v0 = grenzen[j] - 1.5, grenzen[j + 1] + 1.5; u = -300.0 - 30.0 * j
+            while u < 380.0 + 40.0 * j:
+                br_ = float(r.uniform(26.0, 64.0)) * (1.0 + 0.25 * j); col, art = FARB[int(r.integers(len(FARB)))]; col = np.array(col) * float(r.uniform(0.92, 1.06)); flaeche(u, u + br_ - 2.5, v0, v1, 0.20, tuple(col), 12.0)
+                if art in ("ruebe", "brache", "korn"):                                                                                                 # Reihen quer zum Gleis
+                    for uu in np.arange(u + 2.0, u + br_ - 4.0, 4.5): flaeche(uu, uu + 1.7, v0 + 1.0, v1 - 1.0, 0.29, tuple(col * (0.80 if art != "korn" else 0.90)), 12.0)
+                if art == "stoppel" and j < 3:                                                                                                         # Garbenhocken in Reihen (Erntezeit)
+                    for uu in np.arange(u + 5.0, u + br_ - 6.0, 8.0):
+                        for vv in np.arange(v0 + 5.0, v1 - 4.0, 9.0):
+                            if nh < 420: x, y, z = B(uu + float(r.uniform(-0.8, 0.8)), vv + float(r.uniform(-0.8, 0.8)), 0.2); I.put(g, hocken, x, y, z, 0.0, float(r.uniform(0.9, 1.15))); nh += 1
+                u += br_
+        # ---- Baeume: Obstbaeume am Feldweg, Hecken an den Gewanngrenzen, Pappelreihe, Waeldchen; Weiler
+        arten = [SW.laubbaum(r, gr_) for gr_ in (0.8, 1.0, 1.25)] + [SW.laubbaum(r, 1.0, obst=True)]
+        pap = Geo(); I.limb(pap, (0, 0, 0), (0, 0, 5.0), 0.22, 0.14, (0.27, 0.20, 0.14), 6)
+        for k in range(6): b_ = Geo(); b_.sphere((0, 0, 0), 1.0, np.array((0.20, 0.34, 0.15)) * (0.85 + 0.06 * k), 0.0, 8, 6); I.add(pap, b_, I.tr(0, 0, 4.0 + 2.3 * k) @ I.sc(1.5 - 0.16 * k, 1.5 - 0.16 * k, 2.1))
+        def setz(m, u, v, s=1.0): x, y, z = B(u, v); I.put(g, m, x, y, z - 0.1, float(r.uniform(0, 6.28)), s * float(r.uniform(0.88, 1.12)))
+        for u in np.arange(-290.0, 370.0, 15.0):
+            if not 22.0 < u < 60.0: setz(arten[3], u + float(r.uniform(-2, 2)), -30.6, 1.15)
+        for u in np.arange(-260.0, 340.0, 7.0):
+            if r.random() < 0.7: setz(arten[int(r.integers(2))], u, -92.0 + float(r.uniform(-1.5, 1.5)), 0.55)                                     # Hecke
+        for u in np.arange(70.0, 330.0, 11.0): setz(pap, u, -166.0 + float(r.uniform(-1, 1)))
+        for u in np.arange(-330.0, -120.0, 11.0): setz(pap, u, -251.0 + float(r.uniform(-1, 1)))
+        for i in range(70): setz(arten[int(r.integers(3))], float(r.uniform(-230.0, -110.0)), float(r.uniform(-160.0, -100.0)), 1.5)                  # Waeldchen links
+        for i in range(60): setz(arten[int(r.integers(3))], float(r.uniform(190.0, 330.0)), float(r.uniform(-330.0, -260.0)), 1.6)
+        for (u, v, l, w_) in ((-30.0, -128.0, 16.0, 0.2), (-8.0, -140.0, 12.0, 1.7), (-44.0, -150.0, 18.0, 0.1), (-20.0, -160.0, 10.0, 1.5), (12.0, -124.0, 13.0, 0.3), (110.0, -215.0, 17.0, 0.5), (132.0, -226.0, 12.0, 2.0), (95.0, -232.0, 14.0, 0.4)):
+            x, y, z = B(u, v); I.put(g, haus(l, 8.0, 4.4, (0.90, 0.86, 0.74), (0.60, 0.29, 0.21), 3.0), x, y, z - 0.1, gw + w_)
+            for k in range(3): setz(arten[int(r.integers(4))], u + float(r.uniform(-14, 14)), v + float(r.uniform(-12, 12)))
 
     # ---------------------------------------------------------------- Hilfen
     def _imweg(self, x, y):
@@ -313,7 +381,7 @@ class Abschied:
     def leben(self, t, bahnhof=True):
         """Was in der Stadt von selbst geschieht (Bausteine aus stadtleben, Orte an die Meldestelle angepasst): Zuschauer, Spaziergaenger, Huehner, Kinder
         und Hund am Brunnen, Fuhrwerk (schon oben am Markt), Kaminrauch; am Bahnhof die Fahnen."""
-        L, S, R = self.L, self.S, self.R; R.draw(L.m_klein); R.draw(self.m_fest)
+        L, S, R = self.L, self.S, self.R; R.draw(L.m_klein); R.draw(self.m_fest); R.draw(self.m_kamm, lit=0.0)
         for (ox, oy, tx, ty, td, v, w0, w1, tempo, gr) in self.zu: R.draw(L.m_st[v], I.place(ox, oy, float(S.h(ox, oy)), w0) @ I.sc(gr, gr, gr))
         hl = L.h_leute
         for i in range(hl.n):
