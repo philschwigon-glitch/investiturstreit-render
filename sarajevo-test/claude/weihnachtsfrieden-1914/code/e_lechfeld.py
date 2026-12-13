@@ -47,6 +47,21 @@ def mensch(o, x, y, h, art, col, alpha=1.0, uni=0.0, breite=3.2, kipp=0.0):
     if uni > 0.004:
         o.line([P(-0.09, 0.985), P(-0.085, 1.06), P(0.085, 1.06), P(0.09, 0.985), P(-0.09, 0.985)], col, breite, alpha * uni); o.line([P(0.20, 0.30), P(0.30, 1.12)], col, breite, alpha * uni)        # Muetze, Gewehr
 
+KM = 22.0                                                                                             # Bildpunkte je Kilometer der Nachtmarsch-Karte
+ORTE = (("LAGER LECHFELD", 0.0, 0.0, 1), ("AUGSBURG", 3.3, 20.6, 0), ("KÖNIGSBRUNN", 2.6, 9.5, 0), ("SCHWABMÜNCHEN", -7.1, -0.6, 0), ("KLOSTERLECHFELD", -1.9, -3.1, 0), ("KAUFERING", 1.1, -10.6, 0), ("LANDSBERG", 1.1, -15.0, 0))
+LECH = ((2.0, -19.0), (1.9, -15.0), (2.4, -10.5), (3.6, -5.0), (4.6, 0.0), (5.0, 6.0), (5.4, 13.0), (5.2, 20.0), (4.6, 24.0))
+RUNDE = ((0.0, 0.0), (-1.9, -3.1), (1.1, -10.6), (1.1, -15.0), (-7.1, -0.6), (0.0, 0.0))                 # 39,8 km – ein MASSSTAB, kein belegter Weg
+
+def nachtkarte(o, t, a):
+    """„up to forty kilometers“: die Kamera steigt, die Gegend wird zur Karte, eine 40-km-Runde zeichnet sich (Weg nicht belegt – als Massstab beschriftet)."""
+    if a <= 0.004: return
+    o.plate((-10, -10, 1930, 1090), 0.86 * a, border=(10, 15, 25), radius=0); P = lambda x, y: (960 + x * KM, 560 - y * KM)
+    o.line([P(*q) for q in LECH], (96, 132, 176), 7.0, 0.8 * a); o.text(P(6.0, 14.0), "LECH", "Inter-Bold.otf", 20, (96, 132, 176), 0.9 * a)
+    for nm, x, y, haupt in ORTE:
+        o.dot(P(x, y), 9 if haupt else 6, AMBER if haupt else TEXT_DIM, a); li = x < -3; gr = 24 if haupt else 19; o.text((P(x, y)[0] + (-16 if li else 16), P(x, y)[1] - gr * 0.62), nm, "Inter-Bold.otf", gr, AMBER if haupt else TEXT_DIM, a, anchor="r" if li else "l")
+    u = ease(ramp(t, 163.7, 165.0)); KG.strich(o, [P(*q) for q in RUNDE], u, AMBER, 5.0, a)
+    o.text((1380, 400), "%d KM" % round(40 * u), "Inter-Bold.otf", 96, TEXT, a); o.text((1386, 512), "ONE NIGHT MARCH", "Inter-Bold.otf", 26, AMBER, a); o.text((1386, 550), "ROUTE NOT RECORDED · SHOWN FOR SCALE", "Inter-Bold.otf", 17, TEXT_DIM, a)
+
 class Szene:
     name = "e_lechfeld"; A0 = 152.0; DUR = 49.6; out = "e_lechfeld.mp4"
     def __init__(self):
@@ -70,15 +85,15 @@ class Szene:
         o_fn(o, cam); return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=0.3, fade=1.0)
     # ------------------------------------------------------------------------------------------------ Einstellungen
     def s_marsch(self, t):
-        W = self.W; MS = LF.MSTR; u = ease(ramp(t, 152.0, 158.2)); v = ramp(t, 158.2, 165.8)
-        tg = lerp((40, 60, 10), (MS, -440 + 14 * v, 0), u); cam = Cam(tg, 520 + (120 - 520) * u - 6 * v, 172 + (196 - 172) * u + 3 * v, 16 + (27 - 16) * u, 40 + (36 - 40) * u)
+        W = self.W; MS = LF.MSTR; u = ease(ramp(t, 152.0, 158.2)); v = ramp(t, 158.2, 165.8); h = ease(ramp(t, 162.4, 165.2))                    # h: die Kamera steigt in die Nacht (Karte)
+        tg = lerp((40, 60, 10), (MS, -440 + 14 * v, 0), u); cam = Cam(tg, 520 + (120 - 520) * u - 6 * v + 900 * h, 172 + (196 - 172) * u + 3 * v, 16 + (27 - 16) * u + 50 * h, 40 + (36 - 40) * u)
         na = 0.85 * ease(ramp(t, 161.5, 163.3)); tw = 84.0 + (t - 152.0); rg = 1.0 - 0.55 * na
         lu = (W.franz_p, 285, 9, 9.5, 1.2, (1560, 300), 170, "PRISONERS OF WAR", "FRENCH · LECHFELD CAMP", "l", auf(t, 157.4, 161.4, 0.6))
         def ov(o, cam):
             self.regnen(o, t, rg); KG.tafel(o, "LECHFELD", "TRAINING GROUND · OCTOBER 1914", auf(t, 152.5, 156.0))
             a = auf(t, 158.6, 161.5)
             if a > 0: m = 390 + (1020 - 390) * ease(ramp(t, 158.9, 160.5)); KG.tafel(o, "%02d:%02d" % (int(m) // 60, int(m) % 60 // 5 * 5), "ON THE MARCH SINCE 06:30", a, breite=360)
-            KG.tafel(o, "40 KM", "NIGHT MARCH", auf(t, 163.6, 165.5))
+            nachtkarte(o, t, ramp(t, 163.3, 164.0))
         return self.welt(cam, tw, "regen", (tg, max(300.0, cam.dist * 1.5)), ov, lu, na=na)
     def s_ausgabe(self, t):
         gx, gy = self.gx, self.gy; u = ramp(t, 165.0, 171.4); cam = Cam((gx + 20, gy, 0), 58 - 5 * u, 300 - 5 * u, 30, 32); tw = 1.0 + (t - 165.4)

@@ -31,9 +31,9 @@ def band(g, pts, b, col, z, r=None, teil=60.0):
     for i in range(len(P) - 1):
         Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
     g.quads(Q, np.array(C))
-def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None):
+def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None, amp=1.0):
     """Menschenform fuer Exemplar-Mengen (Blick +x), rund modelliert (Rueckmeldung: keine Bloecke). phase = Gehzyklus 0..1 (None = steht)."""
-    g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * math.sin(2 * math.pi * phase)
+    g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * amp * math.sin(2 * math.pi * phase)
     led = (0.30, 0.20, 0.12); mz = (0.50, 0.50, 0.45) if hut is None else hut
     def rumpf(M):
         b = Geo(); b.revolve([(0.0, 0.0), (0.150, 0.02), (0.168, 0.16), (0.186, 0.42), (0.170, 0.56), (0.075, 0.63), (0.0, 0.64)], 10, col); I.add(g, b, M @ I.sc(0.72, 1.12, 1.0))
@@ -56,7 +56,7 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
             I.limb(g, (0.02, sd * 0.09, 0.14), (0.42, sd * 0.11, 0.30), 0.085, 0.075, hose, 6); stiefel((0.42, sd * 0.11, 0.30), (0.56, sd * 0.11, 0.07)); I.limb(g, (0.0, sd * 0.215, 0.66), (0.10, sd * 0.20, 0.40), 0.052, 0.046, col, 5); I.limb(g, (0.10, sd * 0.20, 0.40), (0.34, sd * 0.13, 0.36), 0.046, 0.04, col, 5); g.sphere((0.36, sd * 0.13, 0.36), 0.042, HAUT, 0.0, 5, 3)
         kopf((0.02, 0, 0.87)); return g
     for sd, s_ in ((1, a), (-1, -a)):
-        hip = (0.0, sd * 0.085, 0.92); beug = max(0.0, -math.cos(2 * math.pi * (phase or 0.0)) * sd) * 0.5 if phase is not None else 0.0                    # das Schwungbein beugt das Knie
+        hip = (0.0, sd * 0.085, 0.92); beug = max(0.0, -math.cos(2 * math.pi * (phase or 0.0)) * sd) * 0.5 * amp if phase is not None else 0.0                    # das Schwungbein beugt das Knie
         kn = (math.sin(s_) * 0.45, sd * 0.085, 0.92 - math.cos(s_) * 0.45); fu = (kn[0] + math.sin(s_ - beug) * 0.41, sd * 0.085, max(0.06, kn[2] - math.cos(s_ - beug) * 0.41))
         I.limb(g, hip, kn, 0.088, 0.076, hose, 6); I.limb(g, kn, fu, 0.074, 0.066, hose, 6); stiefel(kn, fu)
         sh = (0.0, sd * 0.225, 1.42); el = (math.sin(-s_ * 0.7) * 0.30, sd * 0.24, 1.42 - math.cos(s_ * 0.7) * 0.30); ha = (el[0] + math.sin(-s_ * 0.7 + 0.25) * 0.27, sd * 0.235, el[2] - math.cos(-s_ * 0.7 + 0.25) * 0.27)
@@ -605,8 +605,10 @@ class Lechfeld:
         for nm, ang in (("n", -math.pi / 2), ("o", 0.0), ("w", math.pi)):
             P = np.array(S[nm]); self.viereck[nm] = (R.mesh(rot(mann(None, muetze=False, gepaeck=False, gewehr=False), ang), instances=np.zeros((len(P), 7), np.float32)), P)
         # Unterricht: eine Kompanie sitzt im Halbrund vor der Tafel
-        ux, uy = UNT; P = [(ux + 3.0 - a * 1.4 + r.uniform(-0.1, 0.1) - 0.008 * (b - 10.5) ** 2, uy - 13.0 + b * 1.25 + r.uniform(-0.1, 0.1)) for a in range(10) for b in range(22)]; gu = Geo()
-        for (x_, y_) in P: I.put(gu, landser(None, rucksack=False, nah=False, h=r.uniform(1.66, 1.8), sit=True, seat=0.14, legs_fwd=0.3, arms=((0.5, 1.2), (0.5, 1.2)), nod=r.uniform(-0.1, 0.1)), x_, y_, 0.0, r.uniform(-0.12, 0.12))
+        ux, uy = UNT; P = [(ux + 10.0 - (6.0 + a * 1.15) * math.cos(w_) + r.uniform(-0.15, 0.15), uy + (6.0 + a * 1.15) * math.sin(w_) + r.uniform(-0.15, 0.15)) for a in range(8) for w_ in np.linspace(-1.15, 1.15, int((6.0 + a * 1.15) * 2.3 / 0.85))]; gu = Geo()
+        for (x_, y_) in P:                                                                                              # sie STEHEN im Halbrund (Rueckmeldung: die Sitzenden sahen aus, als saessen sie in der Luft); manche mit verschraenkten Armen
+            ar = ((0.5, 1.2), (0.5, 1.2)) if r.random() < 0.25 else None; kw = {} if ar is None else dict(arms=ar)
+            I.put(gu, landser(None, rucksack=False, nah=False, h=r.uniform(1.64, 1.82), turn=r.uniform(-0.25, 0.25), nod=r.uniform(-0.08, 0.12), **kw), x_, y_, 0.0, math.atan2(uy - y_, ux + 10.0 - x_) + r.uniform(-0.1, 0.1))
         self.m_unt = R.mesh(gu); self.sitzer = np.array(P)
         # Gewehrausgabe: drei Schlangen (in Zweierreihe) quer ueber die Hauptstrasse zu den Tischen; dahinter angetretene Zuege mit Gewehr
         gx, gy = AUSG; Q = []; W = []
