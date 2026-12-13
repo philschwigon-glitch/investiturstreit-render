@@ -267,8 +267,8 @@ class Leben:
         e = cam.eye
         for i, p in enumerate(self.kam):
             if (p[0] - e[0]) ** 2 + (p[1] - e[1]) ** 2 > 420.0 ** 2: continue
-            for j in range(4):
-                u = ((t * 0.13 + j / 4.0 + i * 0.37) % 1.0); R.draw(W.m_rauch, I.place(p[0] - 5.0 * u * u * 3, p[1] + 2.5 * u * u * 3, p[2] + 6.0 * u, 0.0, 0.35 + 1.9 * u), alpha=0.26 * (1 - u) * (1 - 0.6 * nacht), depth_write=False)
+            for j in range(9):
+                u = ((t * 0.10 + j / 9.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(W.m_rauch, I.place(p[0] - 10.0 * u * u + w_ * u, p[1] + 5.0 * u * u, p[2] + 0.2 + 5.0 * u, 0.0, 0.22 + 1.5 * u), alpha=0.13 * min(1.0, u * 8) * (1 - u) ** 1.5 * (1 - 0.6 * nacht), lit=0.35, depth_write=False)
 
     def pflug(self, t):
         a = self.W.acker; L = a[2] - a[0] - 24.0; d = (60.0 + 0.9 * t) % (2 * L); ri = 1 if d < L else -1; x = a[0] + 12.0 + (d if d < L else 2 * L - d); return (x, -235.0 + 0.0, ri)
