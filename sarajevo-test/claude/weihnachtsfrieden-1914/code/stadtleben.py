@@ -114,9 +114,10 @@ class Stadtleben:
         P = np.asarray(SW.MARKT, float); L = np.hypot(*(P[1:] - P[:-1]).T); weg = (12.0 + 1.25 * t) % (L.sum() + 30.0) - 15.0; s = weg / L.sum(); x, y, z = self.S.markt(float(np.clip(s, -0.08, 1.08)), -3.6); k = 0 if s < L[0] / L.sum() else 1; e = P[k + 1] - P[k]
         a0 = math.atan2(*(P[1] - P[0])[::-1]); a1 = math.atan2(*(P[2] - P[1])[::-1]); u = np.clip((weg - L[0] + 6.0) / 12.0, 0, 1); return (x, y, z, a0 + (a1 - a0) * LB._sm(u), weg)
 
-    def bild(self, t, zulauf=0.0, cam=None):
+    def bild(self, t, zulauf=0.0, cam=None, wenzl=True):
         """t = Weltzeit in Sekunden; zulauf = Sekunden, seit die Anschlaege haengen (davor <= 0: alle sind noch an ihrem Platz)."""
-        R, S = self.R, self.S; R.draw(self.m_klein); R.draw(*self.m_wenzl)
+        R, S = self.R, self.S; R.draw(self.m_klein)
+        if wenzl: R.draw(*self.m_wenzl)
         for (ox, oy, tx, ty, td, v, w0, w1, tempo, gr) in self.zu:
             d = math.hypot(tx - ox, ty - oy); T = d / tempo; u = zulauf - td; wg = math.atan2(ty - oy, tx - ox)
             if u <= 0: x, y, w, m = ox, oy, w0, self.m_st[v]
