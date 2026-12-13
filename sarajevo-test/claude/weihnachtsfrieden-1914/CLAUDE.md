@@ -113,3 +113,21 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - Speicher: Container hat 15 GB; mehrere parallele lokale Render haben ihn einmal neu starten lassen → jeden lokalen Render mit `flock <scratch>/render.lock` hintereinander.
 - Vast-Zielbranches verbraucht bis `vast-weihnacht-30`.
 - Bekannte Schwächen: Block A 0–37 s noch alte nahe Kamera; Gerücht-Zeichnung in e_lechfeld schlicht; Nebelabschnitt Geluveld (396–408 s) recht einfarbig; j_rache Trichter flach, Briten klein; Mengenfiguren ohne eigenen Schatten; keine Geräusche/Musik. Alles nur an Standbildern/Messwerten geprüft.
+
+## Überarbeitung 0–5:04 nach Rückmeldung zur 10-Minuten-Fassung (13.12.): Mischung Vogelperspektive + echte Nahaufnahmen, kaum Schnitte
+Rückmeldung des Nutzers (sinngemäß): Zooms nicht flüssig genug (0:12, 0:36), Nahaufnahmen der frühen Fassungen fehlen (Zeitung!), so wenig Schnitte
+wie möglich (Schwenk statt Schnitt, z. B. Schlange→Bahnhof), bei Ortswechseln hinaus auf die Karte und wieder hinein, Karte→Zug „genüsslich“ als
+Stilmittel, ein einheitlicher Zug, Stricke eindeutig zeigen (Schlinge, eine je drei Mann, eine Kompanie), Lille: Arme am Boden. Bündniskarte bleibt.
+- **Machart jetzt:** je Ort EINE durchgehende Kamera, die aus der Vogelperspektive in echte Nahaufnahmen derselben Welt fliegt und wieder hinauf;
+  Lupen nur noch für Nebensachen. Ortswechsel nur über die Karte mit `gemein.Kartenflug` (Karte und Welt deckungsgleich, runde Öffnung um den Ort,
+  `karte_legen`). Gemeinsamer Kartenstand der Übergabe 152,0 s in `code/karten.py` (`bayern`). Im Lechfeld-Raster gilt `nord = -18.8`.
+- **Module neu/umgebaut:** `a_brief` (+ `stadtleben` neu, Wege an Hinderniskapseln, `pruefe()`), `c_aufbruch` (+ `abschied`, `muenchen`, `volk` neu),
+  `e_lechfeld` (+ `e_nah` neu), `f_fahrt` (+ `transport` neu = EIN Zug für alle Orte; `verladen`, `reise`, `abteil`, `umland`).
+- **Lehren:** (1) `drei.ramp` ist schon weich, nicht doppelt glätten. (2) Kartenflüge über einen vorgegebenen Verlauf von ln(Abstand) führen
+  (monoton, PCHIP), schnell durch die leeren Kartenhöhen, langsam über dem Detail; Kippen schon vor dem Flug beginnen. (3) Hast am fertigen Video
+  messen: mittlere Bilddifferenz je Bild bei 160×90 grau (`wf/tempo.py`), ruhige Fahrt 3–7, über ~15 wirkt als Reißschwenk. (4) Fahrten nahe an
+  Hindernissen als Augpunkt-Schlüsselbilder; in ein gehaltenes Blatt nur senkrecht von oben. (5) Der Renderer nutzt nur 4 Lichter.
+  (6) Ein Vast-Server kann mitten im Lauf die Verbindung zu GitHub verlieren (`FEHLER Push`): Protokoll danach durchsuchen, Maschine löschen, neu rendern.
+- ZIEL-Branches verbraucht bis `vast-weihnacht-34`.
+- Offene Schwächen: Abblende 24,5 s und Kartenblende 33–36 s in `a_brief` sind keine Flüge; Dachflug Markt→Bahnhof (94–101 s) bleibt zügig;
+  Gedankenbild des Gerüchts schwebt ab 195,5 s ohne Zuhörer; Karte im tiefen Zoom leer.
