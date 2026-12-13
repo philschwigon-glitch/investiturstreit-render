@@ -26,19 +26,21 @@ K = KG.Karte1914
 NAMEN = dict(lech="LECHFELD", rued="RÜDESHEIM", koeln="COLOGNE", aachen="AACHEN", luett="LIÈGE", loew="LOUVAIN", lille="LILLE")
 ORTE = dict(W3.ST, belg=(5.20, 50.745))
 #            von      nach      hinaus            hinein            Zug faehrt        ruhende Karte (lon, lat, Breite in Grad)
-HOPS = (("lech", "rued", (209.4, 213.5), (213.5, 219.5), (212.2, 215.0), (9.3, 49.2, 6.5)), ("rued", "aachen", (240.5, 244.5), (244.7, 250.3), (242.7, 245.6), (7.0, 50.45, 4.2)),
-        ("aachen", "belg", (257.7, 261.7), (261.7, 266.3), (259.6, 262.6), (5.65, 50.75, 2.6)), ("belg", "loew", (270.4, 274.4), (274.4, 280.0), (272.2, 275.2), (4.95, 50.80, 2.0)),
-        ("loew", "lille", (288.3, 292.3), (292.3, 297.7), (290.4, 293.2), (3.9, 50.75, 3.6)))
-#  Welt: Oeffnungsradius der Karte (m), Nordazimut, Kippen der Kamera zwischen diesen Sichtbreiten (m), Nebel
-WELT = dict(lech=(1500.0, -18.8, (3600.0, 40.0), 0.0006), rued=(900.0, 0.0, (2600.0, 240.0), 0.0006), aachen=(800.0, 0.0, (2400.0, 240.0), 0.0011), belg=(420.0, 0.0, (1300.0, 50.0), 0.0026),
-            loew=(420.0, 0.0, (1300.0, 75.0), 0.0030), lille=(420.0, 0.0, (26.0, 14.0), 0.0016))
+HOPS = (("lech", "rued", (209.5, 213.5), (213.5, 218.5), (212.2, 215.0), (9.3, 49.2, 6.5)), ("rued", "aachen", (240.4, 244.6), (244.7, 249.3), (242.7, 245.6), (7.0, 50.45, 4.2)),
+        ("aachen", "belg", (257.0, 261.0), (261.0, 265.0), (259.6, 262.6), (5.65, 50.75, 2.6)), ("belg", "loew", (270.4, 274.4), (274.4, 278.8), (272.2, 275.2), (4.95, 50.80, 2.0)),
+        ("loew", "lille", (288.2, 292.3), (292.3, 296.4), (290.4, 293.2), (3.9, 50.75, 3.6)))
+#  Welt: Oeffnungsradius der Karte (m), Nordazimut (Norden im Bild oben), Nebel
+WELT = dict(lech=(1500.0, -18.8, 0.0006), rued=(900.0, 0.0, 0.0006), aachen=(800.0, 0.0, 0.0011), belg=(420.0, 0.0, 0.0026), loew=(420.0, 0.0, 0.0030), lille=(420.0, 0.0, 0.0016))
+#  Einstellungen je Ort: (Name, Beginn der weichen Ueberblendung, Dauer). „ein“/„aus“ = senkrechter Kartenflug (Norden oben, kein Kippen, kein Drehen) samt Draufsicht.
+SH = dict(lech=(("an", -1e9, 0.0), ("nah", 205.7, 0.6), ("aus", 209.5, 0.6)), rued=(("ein", -1e9, 0.0), ("strom", 218.7, 0.6), ("tuer", 221.1, 0.6), ("abteil", 224.3, 0.6), ("aus", 240.4, 0.6)),
+          aachen=(("ein", -1e9, 0.0), ("gasse", 251.4, 0.6), ("aus", 257.0, 0.6)), belg=(("ein", -1e9, 0.0), ("nah", 265.0, 0.6), ("aus", 267.4, 0.6)),
+          loew=(("ein", -1e9, 0.0), ("bib", 279.0, 0.6), ("tuer", 285.4, 0.6), ("aus", 288.2, 0.6)), lille=(("ein", -1e9, 0.0), ("nord", 299.8, 0.6)))
 
-def herm(keys, t):
-    """Kamerafahrt ohne Halt durch Schluessel (t, (ex, ey, ez, az, el, d, fov)): Augpunkt, Blickrichtung (el > 0 = nach unten), Abstand zum Gegenstand (logarithmisch)."""
-    T = np.array([k[0] for k in keys], float); V = np.array([k[1] for k in keys], float); V[:, 5] = np.log(V[:, 5]); t = float(np.clip(t, T[0], T[-1])); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2))
-    D = (V[1:] - V[:-1]) / (T[1:] - T[:-1])[:, None]; M = np.zeros_like(V); gl = D[:-1] * D[1:] > 0                                    # Steigungen ohne Ueberschwingen: wo eine Groesse umkehrt, ruht sie dort
-    M[1:-1][gl] = (2.0 * D[:-1] * D[1:] / np.where(gl, D[:-1] + D[1:], 1.0))[gl]; h = T[i + 1] - T[i]; u = (t - T[i]) / h; u2, u3 = u * u, u * u * u
-    v = (2 * u3 - 3 * u2 + 1) * V[i] + (u3 - u2 * 2 + u) * h * M[i] + (-2 * u3 + 3 * u2) * V[i + 1] + (u3 - u2) * h * M[i + 1]; v[5] = math.exp(v[5]); return v
+def roll(u):
+    """0..1 -> 0..1: weich anfahren, sehr lang ausrollen (groesste Geschwindigkeit nach einem Drittel der Zeit)."""
+    u = min(1.0, max(0.0, u)); return 1.0 - (1.0 - u) ** 3 * (1.0 + 3.0 * u)
+def richtung(az, el):
+    a, e = math.radians(az), math.radians(el); return np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))
 def verlauf(u, sw, uw=0.42):
     """Flugverlauf 0..1 -> s (0 = Karte, 1 = unten), stetig differenzierbar, weich an beiden Enden: der Kartenteil (s bis sw) nimmt den Anteil uw der Zeit, der Teil
     ueber der sichtbaren Landschaft den Rest. (gemein.sanft allein durchfliegt die Landschaft in unter einer Sekunde, weil die Karte ueber 400 km breit ist.)"""
@@ -55,14 +57,11 @@ class Szene(W3.Szene):
     def __init__(self):
         super().__init__(); R = self.R; self.T = TR.Transport(R); self.L = LF.Lechfeld(R); self.V = VL.Verladen(self.L, self.T); self.U = {}; self.FW = {}; v = self.V; xt = v.xt
         self.k_v = [(201.6, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0))]; e = Cam(*[self.k_v[0][1][:3], *self.k_v[0][1][3:]]).eye       # Uebergabe aus e_lechfeld: diese Pose bleibt
-        self.c = dict(
-            lech=[(201.6, (e[0], e[1], e[2], 262.0, 42.0, 250.0, 38.0)), (204.6, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0)), (207.2, (xt + 10.5, 495.35, 1.75, 285.0, 5.0, 6.0, 36.0)), (209.2, (xt + 9.7, 495.5, 1.65, 287.0, 4.0, 5.1, 34.0)), (211.4, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0))],
-            rued=[(219.5, (40.0, -50.0, 0.6, -25.0, 0.5, 60.0, 46.0)), (221.9, (55.3, -7.2, 2.7, -28.0, 3.0, 6.6, 40.0)), (223.6, (54.8, -6.6, 2.7, -27.0, 3.0, 6.0, 40.0)), (225.2, (44.5, -8.2, 3.3, -25.0, 6.0, 8.5, 40.0)), (227.0, (34.0, -3.9, 3.0, -17.0, 12.0, 4.3, 36.0)),
-                  (232.0, (33.6, -3.8, 2.9, -12.0, 11.0, 4.2, 36.0)), (236.2, (35.3, -8.2, 3.6, -13.0, 9.0, 9.0, 36.0)), (240.6, (36.2, -12.5, 4.2, -9.0, 8.0, 13.0, 36.0)), (242.4, (42.0, -46.0, 7.0, -18.0, 4.0, 52.0, 42.0))],
-            aachen=[(250.3, (-43.6, -14.2, 25.4, 78.0, 24.0, 60.0, 38.0)), (252.8, (-6.2, -2.9, 2.7, 93.0, 2.0, 7.0, 54.0)), (255.2, (-5.4, -2.8, 2.65, 95.0, 1.0, 6.5, 52.0)), (257.8, (-4.2, -2.4, 2.6, 112.0, 0.0, 5.0, 48.0)), (258.8, (-8.0, -2.8, 7.5, 102.0, 12.0, 14.0, 46.0)), (260.2, (-36.0, -14.0, 25.0, 80.0, 24.0, 60.0, 38.0))],
-            belg=[(266.3, (-1.5, -16.6, 3.5, 12.0, 5.0, 17.0, 38.0)), (268.4, (-40.0, -92.7, 50.0, 12.0, 30.0, 100.0, 38.0)), (270.6, (-52.0, -100.0, 62.0, 10.0, 34.0, 115.0, 38.0))],
-            loew=[(280.0, (0.0, -36.7, 11.85, 0.0, 6.0, 56.0, 38.0)), (284.6, (-1.2, -10.0, 9.2, 2.0, 2.0, 34.0, 38.0)), (286.6, (12.4, -8.4, 3.0, 6.0, 3.0, 7.2, 38.0)), (288.5, (5.6, -8.8, 3.0, 4.0, 3.0, 7.6, 38.0)), (290.4, (2.0, -38.0, 12.0, 0.0, 6.0, 58.0, 38.0))],
-            lille=[(297.7, (3.6, -8.7, 5.56, 0.0, 28.0, 11.0, 38.0)), (299.4, (4.0, -8.0, 4.8, 2.0, 24.0, 10.0, 38.0)), (301.3, (2.0, -8.8, 19.5, 0.0, 12.0, 40.0, 38.0)), (303.0, (0.0, -60.0, 31.0, 0.0, 8.5, 120.0, 38.0)), (304.4, (0.0, -108.7, 37.9, 0.0, 7.0, 180.0, 38.0))])
+        self.e0 = np.array(e, float); self.hop = {}
+        for h in HOPS: self.hop[(h[0], "aus")] = h; self.hop[(h[1], "ein")] = h
+        ts = self.T.tuer_s(); self.td = {("lech", "aus"): (xt + 8.0, 505.0, 0.0, 150.0), ("rued", "ein"): (self.xr(218.5) + 48.0, -40.0, 0.0, 190.0), ("rued", "aus"): (self.xr(241.0) + 48.0, -40.0, 0.0, 190.0),
+                   ("aachen", "ein"): (self.xa(250.0) + ts + 5.0, -2.8, 0.0, 100.0), ("aachen", "aus"): (self.xa(257.5) + ts + 5.0, -2.8, 0.0, 100.0), ("belg", "ein"): (-28.0, -8.0, 0.0, 85.0), ("belg", "aus"): (-28.0, -8.0, 0.0, 95.0),
+                   ("loew", "ein"): (0.0, 12.0, 0.0, 75.0), ("loew", "aus"): (0.0, 12.0, 0.0, 75.0), ("lille", "ein"): (3.5, -3.5, 0.0, 17.0)}
         # Strecke in Laenge/Breite (geglaettet) und die Stationen als Anteil der Bogenlaenge
         P = KG.glatt(np.array(W3.WEG), 5); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(P[:, 0]) * 0.64, np.diff(P[:, 1])))]); self.P_ll = P; self.s_ll = s / s[-1]; self.u_st = {}; self.ll_st = {}
         for k, p in ORTE.items(): i = int(np.argmin(np.hypot((P[:, 0] - p[0]) * 0.64, P[:, 1] - p[1]))); self.u_st[k] = float(self.s_ll[i]); self.ll_st[k] = (float(P[i, 0]), float(P[i, 1]))
@@ -70,16 +69,36 @@ class Szene(W3.Szene):
 
     # ------------------------------------------------------------------------------------------------ Zuglauf (x der Lokspitze) und Orte
     @staticmethod
-    def xr(t): return 228.0 - 6.0 * (t - 215.0)
+    def xr(t): return 150.0 - 3.5 * (t - 228.0)
     def xa(self, t): return -self.T.tuer_s() - 1.1 * (t - 254.0)                    # vor Aachen im Schritttempo; Wenzls Wagentuer bei x = 0 um 254 s
     def xg(self, t): return 50.8 + 0.8 * (t - 253.5)                                # Gefangenenzug nach Osten: eine Luke steht Wenzls Tuer bei 253,5 s gegenueber, die naechste bei 256,4 s
     @staticmethod
-    def xb(t): return -28.0 - 15.0 * (t - 268.2)
-    def xw(self, t): return 12.0 - self.T.tuer_s() - 5.0 * (t - 287.0)             # Loewen: Wenzls Wagentuer faehrt bei 285–289 s an den Fensterhoehlen vorbei
+    def xb(t): return -28.0 - 5.0 * (t - 268.2)
+    def xw(self, t): return 12.0 - self.T.tuer_s() - 2.5 * (t - 287.0)             # Loewen: Wenzls Wagentuer faehrt bei 285–289 s an den Fensterhoehlen vorbei
     def welt(self, t):
         for (von, nach, aus, ein, rs, kt) in HOPS:
             if t < aus[1]: return von
         return "lille"
+    def pose(self, w, nm, t):
+        """Stehende bzw. sehr langsam gleitende Einstellung -> (Auge x, y, z, az, el, Abstand, Bildwinkel). Je Einstellung hoechstens EINE Bewegung, geradlinig entlang der
+        Blickachse (Blickrichtung fest); neben dem fahrenden Zug steht die Kamera relativ zum Zug."""
+        dx, dz, _ = self.anker(w, t); T = self.T
+        def achse(e0, az, el, weg, d0, fov): e = np.asarray(e0, float) + richtung(az, el) * weg; return (e[0], e[1], e[2], az, el, d0 - weg, fov)
+        if w == "lech":
+            if nm == "an":
+                wz = self.V.wenzl; u = roll(ramp(t, 202.0, 205.6)); e1 = np.array((wz[0], wz[1], 1.2)) - richtung(262.0, 42.0) * 17.0; e = self.e0 + (e1 - self.e0) * u
+                return (e[0], e[1], e[2], 262.0, 42.0, math.exp(math.log(250.0) + (math.log(17.0) - math.log(250.0)) * u), 38.0)
+            return achse((self.V.xt + 10.5, 495.35, 1.75), 285.0, 5.0, 0.5 * ease(ramp(t, 206.0, 209.8)), 6.0, 36.0)
+        if w == "rued":
+            if nm == "strom": return (dx + 40.0, -50.0, 0.6, -25.0, 0.5, 60.0, 46.0)
+            if nm == "tuer": return (dx + 55.0, -7.0, 2.7, -27.0, 3.0, 6.3, 40.0)
+            return achse((dx + 33.8, -3.85, 2.95), -15.0, 12.0, -0.4 + 0.4 * ease(ramp(t, 224.8, 231.5)) - 8.2 * roll(ramp(t, 232.4, 239.2)), 4.3, 36.0)
+        if w == "aachen": return (dx - 5.6, -2.85, 2.65, 96.0, 1.5, 6.5, 52.0)
+        if w == "belg": return (dx - 1.5, -16.6, dz + 3.5, 12.0, 5.0, 17.0, 38.0)
+        if w == "loew":
+            if nm == "bib": return achse((0.0, -36.7, 11.85), 0.0, 6.0, 18.0 * roll(ramp(t, 279.6, 285.8)), 56.0, 38.0)
+            return (self.xw(t) + T.tuer_s() - 1.5, -8.4, 3.0, 6.0, 3.0, 7.2, 38.0)
+        return (0.0, -108.7, 37.9, 0.0, 7.0, 180.0, 38.0)
     def anker(self, w, t):
         """(x-Versatz der Kameraschluessel, z-Versatz, Ort des Zugs fuer den Kartenpunkt)."""
         T = self.T
@@ -101,7 +120,7 @@ class Szene(W3.Szene):
 
     # ------------------------------------------------------------------------------------------------ die Welt zeichnen
     def zeichne(self, w, cam, t):
-        R, W, T = self.R, self.W, self.T; nb = WELT[w][3] * min(1.0, 300.0 / max(cam.dist, 1.0)); bloom, vig = 0.45, 0.35
+        R, W, T = self.R, self.W, self.T; nb = WELT[w][2] * min(1.0, 300.0 / max(cam.dist, 1.0)); bloom, vig = 0.45, 0.35
         def sonne(an):
             if self._sonne != an:
                 if an == "r": W.rhein_schatten()
@@ -110,12 +129,12 @@ class Szene(W3.Szene):
                 self._sonne = an
         if w == "lech":
             Lw, V = self.L, self.V; tw = t - 204.6 + 9.0 * 40; nah = ramp(t, 202.2, 205.2)                                              # Apfel wechselt die Hand bei 208,0 s, die Zigaretten bei 209,0 s
-            Lw.licht(0.80, "tag"); V.lichter(nah); sonne("v"); Lw.bild(cam, 300.0 + tw, nacht=0.80, fog=WELT[w][3] * min(1.0, 400.0 / max(cam.dist, 1.0)) * (1.0 - 0.67 * nah), tk=60.0 + (t - 165.0)); V.bild(tw, True); bloom, vig = 0.8, 0.45
+            Lw.licht(0.80, "tag"); V.lichter(nah); sonne("v"); Lw.bild(cam, 300.0 + tw, nacht=0.80, fog=WELT[w][2] * min(1.0, 400.0 / max(cam.dist, 1.0)) * (1.0 - 0.67 * nah), tk=60.0 + (t - 165.0)); V.bild(tw, True); bloom, vig = 0.8, 0.45
         elif w == "rued":
             W.bauen("rhein"); U = self.um("rued"); W.rhein_licht(); sonne("r"); xf = self.xr(t); R.lights = [((xf + T.abteil_s(), -0.5, 3.0), 3.6, (1.05, 0.92, 0.70))]
             W.rhein_welt(cam, t, T.m_dampf, nb)
             for m in U[:-1]: R.draw(m)
-            U[-1].bild(cam, t); W.schwellen(cam, (0.0,)); T.bild(I.tr(xf, 0.0, 0.0), t, 6.0, "sing", cam, 0.5, schau=True)
+            U[-1].bild(cam, t); W.schwellen(cam, (0.0,)); T.bild(I.tr(xf, 0.0, 0.0), t, 3.5, "sing", cam, 0.5, schau=True)
         elif w == "aachen":
             W.bauen("aachen"); U = self.um("aachen"); W.aachen_licht(); sonne(None); W.aachen_welt(cam, t, self.xg(t), fog=nb)
             for m in U: R.draw(m)
@@ -123,11 +142,11 @@ class Szene(W3.Szene):
         elif w == "belg":
             W.bauen("belg"); U = self.um("belg"); W.nacht_licht(2.2); sonne(None); W.belg_welt(cam, nb)
             for m in U: R.draw(m)
-            W.schwellen(cam, (0.0,), W.DAMM, 0.8); T.bild(I.tr(self.xb(t), 0.0, W.DAMM), t, 15.0, "gewehr", cam, 0.07, rate=16.0, hell=0.30); bloom, vig = 0.6, 0.45
+            W.schwellen(cam, (0.0,), W.DAMM, 0.8); T.bild(I.tr(self.xb(t), 0.0, W.DAMM), t, 5.0, "gewehr", cam, 0.07, rate=10.0, hell=0.30); bloom, vig = 0.6, 0.45
         elif w == "loew":
             W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); sonne(None); W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
             for m in U: R.draw(m)
-            W.schwellen(cam, (0.0, -5.0), 0.0, 0.8); T.bild(I.tr(self.xw(t), 0.0, 0.0), t, 5.0, "guck", cam, 0.10, strick=True, hell=0.30); bloom, vig = 0.7, 0.45
+            W.schwellen(cam, (0.0, -5.0), 0.0, 0.8); T.bild(I.tr(self.xw(t), 0.0, 0.0), t, 2.5, "guck", cam, 0.10, strick=True, hell=0.30); bloom, vig = 0.7, 0.45
         else:
             W.bauen("lille"); U = self.um("lille"); W.lille_licht(); sonne(None); W.lille_bild(cam, t, schein=ramp(t, 298.6, 300.2))
             for m in U: R.draw(m)
@@ -188,21 +207,23 @@ class Szene(W3.Szene):
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        t = t + self.A0; R, W, T = self.R, self.W, self.T; w = self.welt(t); dx, dz, ort = self.anker(w, t); keys = self.c[w]; cu = unten(herm(keys, t), dx, dz); s = 1.0; hop = None; ein_ = False
-        for h in HOPS:
-            von, nach, aus, ein = h[:4]
-            if von == w and t >= aus[0]: uf = 1.0 - ramp(t, aus[0], aus[1]); hop = h
-            if nach == w and t < ein[1]: uf = ramp(t, ein[0], ein[1]); hop = h; ein_ = True
-        if hop is not None:
-            b0 = hop[5][2] * 111320.0 * math.cos(math.radians(self.ll_st[w][1])); b1 = KG.breite_m(cu[1], cu[4]); s = verlauf(uf, min(0.8, max(0.3, math.log(b0 / (2.4 * WELT[w][0])) / math.log(b0 / b1))))
+        t = t + self.A0; w = self.welt(t); L = SH[w]; i = max(k for k, e in enumerate(L) if t >= e[1]); im = None
+        if i > 0 and t < L[i][1] + L[i][2]: b = (t - L[i][1]) / L[i][2]; b = b * b * (3.0 - 2.0 * b); im = np.asarray(self.bild(w, L[i - 1][0], t), np.float32) * (1.0 - b)   # weiche Ueberblendung zweier ruhiger Einstellungen
+        neu = self.bild(w, L[i][0], t)
+        return neu if im is None else np.clip(im + np.asarray(neu, np.float32) * b + 0.5, 0, 255).astype(np.uint8)
+
+    def bild(self, w, nm, t):
+        R, W, T = self.R, self.W, self.T; dx, dz, ort = self.anker(w, t); s = 1.0; hop = None; st = None; ka = 0.0
         if w != "lech": W.bauen(dict(rued="rhein", aachen="aachen", belg="belg", loew="loewen", lille="lille")[w])
-        if hop is None or s >= 1.0: cam = Cam(*cu); st = None; ka = 0.0; zu = False
-        else:
-            r, nord, kipp, _ = WELT[w]; az = cu[2]; b1 = KG.breite_m(cu[1], cu[4])
-            while az - nord > 180.0: az -= 360.0
-            while az - nord < -180.0: az += 360.0
-            fl = KG.Kartenflug(self.ll_st[w], ort, hop[5][:2], hop[5][2], (cu[0], cu[1], az, cu[3], cu[4]), nord=nord, b_karte=(22.0 * r, 4.5 * r), b_kipp=(kipp[0], kipp[1] if ein_ else max(2.2 * b1, 30.0))); cam, st, ka = fl.stand(s)
-            zu = ka >= 0.999 and st[2] * 111320.0 * 0.64 > 2.2 * r                                                                       # die Karte deckt alles: die Welt muss nicht gezeichnet werden
+        if nm in ("ein", "aus"):
+            hop = self.hop[(w, nm)]; c = self.td[(w, nm)]; r, nord, _ = WELT[w]; o3 = (c[0], c[1], c[2]); d = c[3]
+            if nm == "ein": uf = ramp(t, hop[3][0], hop[3][1]); d = d * (1.0 - 0.07 * ease(ramp(t, hop[3][1], hop[3][1] + 3.5)))                # nach der Landung: sehr langsam weiter hinab
+            else: uf = 1.0 - ramp(t, hop[2][0], hop[2][1])
+            b0 = hop[5][2] * 111320.0 * math.cos(math.radians(self.ll_st[w][1])); b1 = KG.breite_m(c[3], 38.0); s = verlauf(uf, min(0.8, max(0.3, math.log(b0 / (2.4 * r)) / math.log(b0 / b1))))
+            if s >= 1.0: cam = Cam(o3, d, nord, 89.0, 38.0)
+            else: cam, st, ka = KG.Kartenflug(self.ll_st[w], o3, hop[5][:2], hop[5][2], (o3, c[3], nord, 89.0, 38.0), nord=nord, b_karte=(22.0 * r, 4.5 * r), b_kipp=(3.0 * b1, 1.5 * b1)).stand(s)
+        else: cam = Cam(*unten(self.pose(w, nm, t)))
+        zu = st is not None and ka >= 0.999 and st[2] * 111320.0 * 0.64 > 2.2 * WELT[w][0]                                                  # die Karte deckt alles: die Welt muss nicht gezeichnet werden
         if zu: self.L.licht(0.8, "tag"); R.lights = []; R.begin(cam, fog=0.0); bloom, vig = 0.45, 0.35
         else: bloom, vig = self.zeichne(w, cam, t)
         o = Overlay(cam)
@@ -210,28 +231,28 @@ class Szene(W3.Szene):
         frei = 1.0 if st is None else 1.0 - ramp(st[2] * 111320.0 * 0.64, 60.0, 400.0)                                                   # Schilder an Weltpunkten nur, wenn die Kamera unten ist
         if w == "lech":
             KG.tafel(o, "21 OCTOBER 1914", "EARLY HOURS · LECHFELD FREIGHT STATION", auf(t, 201.9, 206.0)); KG.tafel(o, "APPLES · CIGARETTES · CANDY", "GIFTS FOR THE JOURNEY", auf(t, 206.5, 209.9))
-            wz = self.V.wenzl; KG.schild(o, (wz[0], wz[1], 1.78), "WENZL", auf(t, 206.4, 208.0) * frei, -70, -70, 26, AMBER)
+            wz = self.V.wenzl; KG.schild(o, (wz[0], wz[1], 1.78), "WENZL", auf(t, 206.4, 208.0) * (nm == "nah"), -70, -70, 26, AMBER)
         self.zeitleiste(o, t, auf(t, 210.0, 213.2, 0.4))
         if w == "rued":
-            xf = self.xr(t); KG.tafel(o, "THE RHINE", "NEAR RÜDESHEIM · MORNING", auf(t, 215.6, 219.2)); KG.schild(o, W.r_denkmal, "NIEDERWALD MONUMENT", auf(t, 217.7, 220.4) * ramp(s, 0.93, 0.99), 90, -50, 26, TEXT)
-            self.noten2(o, cam, t, xf, ramp(t, 220.3, 220.9) * (1 - ramp(t, 223.4, 224.2))); KG.tafel(o, "“DIE WACHT AM RHEIN”", "THE WHOLE TRAIN SINGS", auf(t, 220.9, 223.6, 0.3))
-            KG.schild(o, (xf + T.tuer_s() - 0.2, -1.0, 3.05), "WENZL", auf(t, 221.3, 223.2) * frei, -70, -60, 26, AMBER)
+            xf = self.xr(t); KG.tafel(o, "THE RHINE", "NEAR RÜDESHEIM · MORNING", auf(t, 215.6, 219.2)); KG.schild(o, W.r_denkmal, "NIEDERWALD MONUMENT", auf(t, 218.9, 220.8) * (nm == "strom"), 90, -50, 26, TEXT)
+            self.noten2(o, cam, t, xf, ramp(t, 219.6, 220.4) * (1 - ramp(t, 223.4, 224.2)) * (nm in ("strom", "tuer"))); KG.tafel(o, "“DIE WACHT AM RHEIN”", "THE WHOLE TRAIN SINGS", auf(t, 220.9, 223.6, 0.3))
+            KG.schild(o, (xf + T.tuer_s() - 0.2, -1.0, 3.05), "WENZL", auf(t, 221.5, 223.4) * (nm == "tuer"), -70, -60, 26, AMBER)
             KG.tafel(o, "A MAN FROM THE 1ST COMPANY", "HE WRITES IT ALL DOWN", auf(t, 224.6, 231.6))
             if t >= 232.0: self.blaetter(o, t)
-            KG.schild(o, (xf + T.abteil_s() - 0.86 * TR.AB / 2.5, -0.3, 2.62), "?", auf(t, 239.3, 241.5) * frei, 120, -60, 44, TEXT)
+            KG.schild(o, (xf + T.abteil_s() - 0.86 * TR.AB / 2.5, -0.3, 2.62), "?", auf(t, 239.3, 241.5) * (nm == "abteil"), 120, -60, 44, TEXT)
         elif w == "aachen":
             KG.tafel(o, "NEAR AACHEN", "JUST BEFORE THE BELGIAN BORDER", auf(t, 243.6, 247.2)); KG.tafel(o, "BRITISH PRISONERS OF WAR", "A FEW METERS AWAY · ON THE NEXT TRACK", auf(t, 247.6, 257.4), farbe=KHAKI)
-            KG.schild(o, (self.xa(t) + T.tuer_s() - 0.2, -1.0, 3.05), "WENZL", auf(t, 252.6, 254.6) * frei, 60, -90, 26, AMBER); f2 = ramp(s, 0.9, 0.98) * (1 - ramp(t, 251.0, 251.6))
-            KG.schild(o, (self.xa(t) + 60.0, 0.0, 4.0), "WENZL’S TRAIN", auf(t, 248.6, 251.6) * f2, -120, -70, 24, AMBER); KG.schild(o, (self.xg(t) - 60.0, W.YG, 4.0), "PRISONERS’ TRAIN", auf(t, 248.6, 251.6) * f2, 120, 60, 24, KHAKI)
+            KG.schild(o, (self.xa(t) + T.tuer_s() - 0.2, -1.0, 3.05), "WENZL", auf(t, 252.6, 254.6) * (nm == "gasse"), 60, -90, 26, AMBER); f2 = ramp(s, 0.9, 0.98) * (1 - ramp(t, 250.8, 251.4)) * (nm == "ein")
+            KG.schild(o, (self.xa(t) + T.tuer_s() + 22.0, 0.0, 4.0), "WENZL’S TRAIN", auf(t, 248.6, 251.6) * f2, -120, -70, 24, AMBER); KG.schild(o, (self.xa(t) + T.tuer_s() - 14.0, W.YG, 4.0), "PRISONERS’ TRAIN", auf(t, 248.6, 251.6) * f2, 120, 60, 24, KHAKI)
         elif w == "belg":
-            KG.tafel(o, "LIGHTS OFF · RIFLES READY", "OCCUPIED BELGIUM · NIGHT", auf(t, 264.0, 267.6)); f2 = frei * ramp(cam.dist, 40.0, 80.0)
-            KG.schild(o, W.b_bruecke, "BLOWN BRIDGE", auf(t, 267.4, 270.3) * f2, 60, 70, 24, TEXT); KG.schild(o, W.b_lok, "WRECKED LOCOMOTIVE", auf(t, 268.2, 270.5) * f2, -60, 80, 24, TEXT); KG.schild(o, W.b_graeber, "FRESH GRAVES", auf(t, 269.2, 270.8) * f2, -70, -60, 24, TEXT)
+            KG.tafel(o, "LIGHTS OFF · RIFLES READY", "OCCUPIED BELGIUM · NIGHT", auf(t, 264.0, 267.6)); f2 = frei * (nm == "aus")
+            KG.schild(o, W.b_bruecke, "BLOWN BRIDGE", auf(t, 268.0, 270.4) * f2, 60, 70, 24, TEXT); KG.schild(o, W.b_lok, "WRECKED LOCOMOTIVE", auf(t, 268.6, 270.6) * f2, -60, 80, 24, TEXT); KG.schild(o, W.b_graeber, "FRESH GRAVES", auf(t, 269.2, 270.8) * f2, -70, -60, 24, TEXT)
         elif w == "loew":
-            KG.tafel(o, "LOUVAIN", "AROUND MIDNIGHT", auf(t, 272.6, 277.2)); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 277.8, 280.4) * ramp(s, 0.9, 0.98), 90, -70, 26, TEXT)
+            KG.tafel(o, "LOUVAIN", "AROUND MIDNIGHT", auf(t, 272.6, 277.2)); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 278.2, 280.8) * ramp(s, 0.9, 0.98) * (nm in ("ein", "bib")), 90, -70, 26, TEXT)
             KG.tafel(o, "BURNED · AUGUST 1914", "LOUVAIN UNIVERSITY LIBRARY", auf(t, 280.0, 285.2), farbe=ROT); KG.tafel(o, "ROPES IN THEIR PACKS", "PAST THE BURNED WINDOWS", auf(t, 285.7, 288.6), farbe=ROT)
         elif w == "lille":
             KG.tafel(o, "LILLE", "NORTHERN FRANCE", auf(t, 290.9, 293.4)); KG.tafel(o, "THE FIRST NIGHT", "COURTYARD OF THE STOCK EXCHANGE · FREEZING COBBLESTONES", auf(t, 293.6, 299.0))
-            KG.schild(o, W.i_wenzl, "WENZL", auf(t, 297.2, 299.2) * frei, 80, -80, 26, AMBER); KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 301.7, 304.3), 0, -150, 26, TEXT, dot=False)
+            KG.schild(o, W.i_wenzl, "WENZL", auf(t, 297.2, 299.2) * frei * (nm == "ein"), 80, -80, 26, AMBER); KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 301.7, 304.3) * (nm == "nord"), 0, -150, 26, TEXT, dot=False)
         fade = 1 - ramp(t, self.A0 + self.DUR - 0.3, self.A0 + self.DUR)                        # Anfang OHNE Aufblende: e_lechfeld endet hell auf demselben Bild
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade)
 

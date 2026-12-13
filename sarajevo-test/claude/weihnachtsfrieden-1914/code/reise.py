@@ -198,8 +198,8 @@ LW = 9.2; NA = 5                                                                
 def _wagen(col=GRUEN, na=None, offen=None, innen=None):
     """Zweiachsiger Abteilwagen 3. Klasse, x = 0..LW, Gleismitte y = 0. Je Abteil eine Tuer mit OFFENEM Fenster (beide Seiten) – dort lehnen die Soldaten."""
     na = na or NA; g = Geo(); L = LW; y1 = 1.35; z0, z1 = 1.05, 3.25; zs, zt = 1.95, 2.85; a = L / na; dk = tuple(c * 0.7 for c in col); inn = innen or (0.085, 0.075, 0.065)   # offen = Nummer des Abteils, dessen SUEDWAND fehlt (Schaubild)
-    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), inn)
-    for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col)
+    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.06, -y1 + 0.035, z0), (L - 0.06, y1 - 0.035, z0 + 0.07), inn)      # Bodenplatte INNERHALB der Waende (lag deckungsgleich in der Aussenwand: flimmernde helle Linie)
+    for (xa, xb) in ((-0.012, 0.05), (L - 0.05, L + 0.012)): g.box((xa, -y1 - 0.012, z0 - 0.012), (xb, y1 + 0.012, z1), col)
     for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
     for sd in (1, -1):
         def wand(xa, xb, za, zb):
@@ -217,7 +217,7 @@ def _wagen(col=GRUEN, na=None, offen=None, innen=None):
             for dx in (-0.42, 0.42): g.box((xm + dx - 0.035, min(yo, yi), 1.12), (xm + dx + 0.035, max(yo, yi), 3.0), dk)
             g.box((xm - 0.42, min(yo, yi), zs - 0.07), (xm + 0.42, max(yo, yi), zs), dk)
             for dx in (-0.70, 0.70): g.box((xm + dx - 0.17, min(yo, yi), 2.15), (xm + dx + 0.17, max(yo, yi), 2.8), (0.07, 0.09, 0.12))
-        g.box((0.2, min(sd * y1, sd * (y1 + 0.3)), 0.78), (L - 0.2, max(sd * y1, sd * (y1 + 0.3)), 0.84), (0.20, 0.15, 0.10))
+        g.box((0.2, min(sd * y1, sd * (y1 + 0.3)), 0.74), (L - 0.2, max(sd * y1, sd * (y1 + 0.3)), 0.86), (0.15, 0.125, 0.10))
     for i in range(1, na): g.box((i * a - 0.03, -y1 + 0.06, z0), (i * a + 0.03, y1 - 0.06, z1), inn)
     g.box((-0.1, -y1 - 0.08, z1), (L + 0.1, y1 + 0.08, z1 + 0.16), (0.16, 0.16, 0.17)); g.box((0.3, -y1 + 0.5, z1 + 0.16), (L - 0.3, y1 - 0.5, z1 + 0.36), (0.19, 0.19, 0.20))
     for xw in (1.9, L - 1.9):
@@ -230,17 +230,17 @@ LG = 8.6
 def _gwagen(col=(0.40, 0.25, 0.17)):
     """Gedeckter Gueterwagen, x = 0..LG, Schiebetueren auf beiden Seiten offen (Oeffnung 2 m in der Mitte)."""
     g = Geo(); L = LG; y1 = 1.35; z0, z1 = 1.05, 3.20; inn = (0.10, 0.08, 0.06); col = np.asarray(col, float); m = L / 2
-    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), (0.22, 0.17, 0.12))
-    for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col)
+    g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.06, -y1 + 0.035, z0), (L - 0.06, y1 - 0.035, z0 + 0.07), (0.22, 0.17, 0.12))
+    for (xa, xb) in ((-0.012, 0.05), (L - 0.05, L + 0.012)): g.box((xa, -y1 - 0.012, z0 - 0.012), (xb, y1 + 0.012, z1), col)
     for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
     for sd in (1, -1):
         for (xa, xb, za, zb) in ((0.0, m - 1.0, z0, z1), (m + 1.0, L, z0, z1), (m - 1.0, m + 1.0, 3.0, z1)):
             g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
         for xs in np.arange(0.45, L, 0.55):
             if abs(xs - m) < 1.05: continue
-            g.box((xs - 0.04, min(sd * (y1 - 0.02), sd * (y1 + 0.02)), z0), (xs + 0.04, max(sd * (y1 - 0.02), sd * (y1 + 0.02)), z1), col * 0.72)
+            g.box((xs - 0.06, min(sd * (y1 - 0.02), sd * (y1 + 0.02)), z0), (xs + 0.06, max(sd * (y1 - 0.02), sd * (y1 + 0.02)), z1), col * 0.88)     # Pfosten 12 cm, nur wenig dunkler (duenne dunkle Fugen flimmerten in der Flucht)
         g.box((m - 3.05, min(sd * (y1 + 0.03), sd * (y1 + 0.09)), z0 + 0.05), (m - 1.05, max(sd * (y1 + 0.03), sd * (y1 + 0.09)), 3.0), col * 0.9)     # aufgeschobene Tuer
-        g.box((m - 3.2, min(sd * y1, sd * (y1 + 0.11)), 3.0), (m + 1.1, max(sd * y1, sd * (y1 + 0.11)), 3.06), (0.12, 0.12, 0.13))
+        g.box((m - 3.2, min(sd * y1, sd * (y1 + 0.11)), 2.97), (m + 1.1, max(sd * y1, sd * (y1 + 0.11)), 3.09), tuple(col * 0.55))
     g.box((-0.1, -y1 - 0.08, z1), (L + 0.1, y1 + 0.08, z1 + 0.12), (0.20, 0.19, 0.18)); g.box((0.0, -y1 + 0.45, z1 + 0.12), (L, y1 - 0.45, z1 + 0.24), (0.22, 0.21, 0.20))
     for xw in (1.8, L - 1.8):
         for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
@@ -304,8 +304,8 @@ def _gwagen_zu(col=(0.40, 0.25, 0.17)):
     Schiebetueren ZU und mit Querriegel gesichert; je Seite zwei offene Lueftungsluken mit Eisenstaeben (dahinter stehen die Gefangenen).
     Keine duennen Bretterfugen (flimmerten in der Vorbeifahrt): breite Pfosten, 5 cm vor der Wand, Rueckseite in der Wand."""
     g = Geo(); L = LG; y1 = 1.35; z0, z1 = 1.05, 3.25; inn = (0.06, 0.05, 0.04); col = np.asarray(col, float); m = L / 2; ei = (0.10, 0.10, 0.11); la, lb = 2.24, 2.96
-    g.box((0.2, -1.05, 0.62), (L + LP - 0.1, 1.05, z0), ei); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), (0.22, 0.17, 0.12))
-    for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col * 0.92)
+    g.box((0.2, -1.05, 0.62), (L + LP - 0.1, 1.05, z0), ei); g.box((0.06, -y1 + 0.035, z0), (L - 0.06, y1 - 0.035, z0 + 0.07), (0.22, 0.17, 0.12))
+    for (xa, xb) in ((-0.012, 0.05), (L - 0.05, L + 0.012)): g.box((xa, -y1 - 0.012, z0 - 0.012), (xb, y1 + 0.012, z1), col * 0.92)
     for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
     luk = (1.55, L - 1.55)
     for sd in (1, -1):
@@ -613,8 +613,12 @@ class Reise:
         R = self.R; e = cam.eye
         if not hasattr(self, "m_schw"): self.m_schw = {}
         if dunkel not in self.m_schw: self.m_schw[dunkel] = R.mesh(schwellen_geo(dunkel=dunkel))
+        if not hasattr(self, "m_decke"): self.m_decke = {}
+        if dunkel not in self.m_decke:                                               # Schienen (15 cm) fallen aus der Hoehe unter Bildpunktgroesse und flimmern: ab ~45 m deckt sie ein Band in Schotter-Mischfarbe
+            dg = Geo(); dg.box((-700.0, -1.05, 0.30), (700.0, 1.05, 0.345), tuple(c * dunkel * 0.95 for c in SCHOTTER)); self.m_decke[dunkel] = R.mesh(dg)
         for y in ys:
-            d = math.hypot(e[1] - y, e[2] - z); a = 1.0 - ramp_(d, 24.0, 55.0)
+            d = math.hypot(e[1] - y, e[2] - z); a = 1.0 - ramp_(d, 24.0, 55.0); ad = ramp_(d, 40.0, 75.0)
+            if ad > 0.004: R.draw(self.m_decke[dunkel], I.tr(round(float(cam.target[0]) / 50.0) * 50.0, y, z), alpha=min(0.999, ad))
             if a > 0.004: R.draw(self.m_schw[dunkel], I.tr(round(float(cam.target[0]) / 0.8) * 0.8, y, z), alpha=min(0.999, a))
 
     # ---------------------------------------------------------------------------------------- vor Aachen: der Gegenzug

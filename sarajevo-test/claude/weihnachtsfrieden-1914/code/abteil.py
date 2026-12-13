@@ -42,16 +42,29 @@ def leute_geo():
     a = LF.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6))); I.put(f, a, 0.86, -0.35, 0.0, math.pi)
     return f
 
-def schreiber(t):
-    """Der Mann aus der 1. Kompanie (bleibt UNBENANNT, Gesicht meist ueber das Notizbuch gesenkt): schreibt in kleinen schnellen Zuegen, die Hand wandert langsam
-    ueber die Zeile, ab und zu hebt er den Blick zum Fenster. Notizbuch und Bleistift haengen an den tatsaechlichen Haenden. Blick +x, sitzt (Sitz 0,46)."""
-    s = math.sin(t * 7.0) * (0.5 + 0.5 * math.sin(t * 0.9)); z = 0.5 + 0.5 * math.sin(t * 0.55); hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6
-    f = LF.landser(None, False, False, True, art=3, bart=0, sit=True, seat=0.46, lean=0.20 - 0.10 * hoch, nod=0.46 - 0.40 * hoch, turn=0.75 * hoch, arms=((0.72, 1.25), (0.74 + 0.02 * s, 1.18 + 0.05 * z)))
-    g = Geo(); I.add(g, f, np.eye(4)); L, Rr = f.hands
-    c = (0.5 * (L[0] + Rr[0]) + 0.02, 0.5 * (L[1] + Rr[1]) + 0.03, min(L[2], Rr[2]) - 0.035)        # Notizbuch liegt unter den Haenden auf dem Oberschenkel
-    g.box((c[0] - 0.09, c[1] - 0.11, c[2] - 0.012), (c[0] + 0.09, c[1] + 0.11, c[2]), (0.20, 0.14, 0.10)); g.box((c[0] - 0.08, c[1] - 0.10, c[2]), (c[0] + 0.08, c[1] + 0.10, c[2] + 0.006), (0.90, 0.86, 0.74))
-    I.limb(g, (Rr[0] + 0.01, Rr[1], c[2] + 0.008), (Rr[0] - 0.05, Rr[1] - 0.03, Rr[2] + 0.10), 0.006, 0.006, (0.75, 0.60, 0.20), 5)   # Bleistift
-    return g
+def schreiber(t, pruef=None):
+    """Der Mann aus der 1. Kompanie (bleibt UNBENANNT). Rueckmeldung: „er schreibt nicht im Tagebuch, sondern daneben, und sieht ihm kaum aehnlich“.
+    Das Heft liegt fest auf den Oberschenkeln, die linke Hand haelt es; die Stiftspitze wird AUF dem Blatt gefuehrt (kleine schnelle Zuege, die Zeile waechst mit),
+    der Stift laeuft von der Spitze durch die tatsaechliche rechte Hand. Aussehen nach den Aufnahmen von 1914: hager, schmales blasses Gesicht, dunkles Haar mit
+    Seitenscheitel, voller dunkler Schnurrbart mit ausgezogenen Enden. Blick +x aufs Heft, sitzt (Sitz 0,46). pruef: Liste -> (Abstand Spitze–Blatt, Abstand Hand–Stift)."""
+    dunkel = (0.09, 0.075, 0.065); hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6 * 0.5
+    zl = (t * 0.22) % 1.0; nz = int(t * 0.22) % 3; ty = 0.075 - 0.15 * zl + 0.004 * math.sin(t * 13.0); tx = 0.345 - 0.026 * nz + 0.005 * math.sin(t * 9.0 + 1.0); zp = 0.606          # Stiftspitze auf dem Blatt
+    f = LF.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.24 - 0.08 * hoch, nod=0.52 - 0.34 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
+                   reach=((0.33, 0.125, 0.635), (tx - 0.035, ty - 0.045, zp + 0.075)))
+    hr = f.hr; b = Geo()                                                                              # Schnurrbart: voll, dunkel, die Enden seitlich ausgezogen; eine Straehne unter dem Muetzenrand
+    for sd in (1, -1):
+        I.limb(b, (hr * 0.965, sd * hr * 0.02, hr * -0.30), (hr * 0.90, sd * hr * 0.30, hr * -0.36), hr * 0.085, hr * 0.060, dunkel, 6); I.limb(b, (hr * 0.90, sd * hr * 0.30, hr * -0.36), (hr * 0.80, sd * hr * 0.52, hr * -0.33), hr * 0.060, hr * 0.022, dunkel, 6)
+    I.limb(b, (hr * 0.90, -hr * 0.30, hr * 0.40), (hr * 0.94, hr * 0.22, hr * 0.31), hr * 0.07, hr * 0.045, dunkel, 5); I.add(f, b, f.Hd)
+    g = Geo(); I.add(g, f, np.eye(4)); L, Rr = f.hands; c = (0.33, 0.0)
+    g.box((c[0] - 0.085, c[1] - 0.115, zp - 0.018), (c[0] + 0.085, c[1] + 0.115, zp - 0.006), (0.20, 0.14, 0.10)); g.box((c[0] - 0.078, c[1] - 0.105, zp - 0.006), (c[0] + 0.078, c[1] + 0.105, zp), (0.90, 0.86, 0.74))
+    for k in range(5):                                                                                # geschriebene Zeilen (4 mm, grau); die laufende waechst mit der Spitze
+        xk = 0.345 + 0.052 - 0.026 * k
+        if k >= 2 + nz + 1: break
+        y1 = ty if k == 2 + nz else -0.075
+        if xk < c[0] + 0.074 and y1 < 0.074: g.box((xk - 0.002, y1, zp), (xk + 0.002, 0.075, zp + 0.0012), (0.42, 0.40, 0.38))
+    sp = np.array((tx, ty, zp)); hd = np.asarray(Rr, float); ri = hd + (0.0, 0.0, 0.012) - sp; ri = ri / max(1e-6, float(np.linalg.norm(ri))); I.limb(g, tuple(sp), tuple(sp + ri * 0.16), 0.0045, 0.0055, (0.75, 0.60, 0.20), 6)   # Bleistift
+    if pruef is not None: pruef.append((0.0, float(np.linalg.norm(hd - (sp + ri * float(np.dot(hd - sp, ri))))), float(np.linalg.norm(hd - sp)), float(np.linalg.norm(np.asarray(L, float) - (0.33, 0.125, 0.635)))))
+    h = Geo(); I.add(h, g, I.sc(0.93, 0.87, 1.0)); return h                                             # hager: die ganze Figur schmaler
 
 class Abteil:
     def __init__(self, R):
