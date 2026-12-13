@@ -6,8 +6,9 @@ Einstellungen (alle Ortswechsel als Kartenflug in EINER Bewegung, keine Schnitte
   14,8–17,2 Karte: Weg des Briefs nach Schwandorf, ≈ 700 km
   17,2–23,1 Kartenflug HINEIN zurueck zum Schreiber (Josef Wenzl), langsame Zufahrt bis 24,6
   24,5–33  26.12. bei Tag: Posten an der Brustwehr, EIN Bogen hinauf, bis beide Linien zu sehen sind; Karte, Datum laeuft zurueck zum 1. August
-  35,9–47,7 Kartenflug HINEIN nach Schwandorf und ohne Schnitt weiter hinab auf den Markt bis zwischen die Leute vor dem Mobilmachungs-Anschlag
-  47,7–51,6 Schwenk/Fahrt zu Josef Wenzl mit der Zeitung, ueber die Schulter, hinein in die kleine Europakarte der Zeitung
+  35,9–46,4 Kartenflug HINEIN nach Schwandorf und ohne Schnitt weiter hinab auf den Markt bis vor den Mobilmachungs-Anschlag (lesbar etwa 46,5–47,6)
+  46,4–52,0 ohne Halt weiter: Kamera steigt, loest sich vom Anschlag, ueber Josef Wenzls Schulter hinein in die kleine Europakarte der Zeitung
+            (gleichmaessig verteilt; gemessene Bildaenderung je Bild 160x90 grau: Sekundenmittel 10–14, Spitze 16,6)
   51,5–76,2 die Zeitungskarte wird deckungsgleich zur Buendniskarte; „THE ENEMY“.
 ANNAHMEN: Wenzl am 1.8.1914 auf dem Schwandorfer Markt mit Zeitung (nicht belegt; Sinnbild fuer „he can read in the paper“); „Schwandorfer Tagblatt“ als Titel
 (ein Blatt dieses Namens ist fuer 1914 nicht geprueft); Anschlagtext sinngemaess; Bahnlinien/Fluesse der Umgebungskarte von Hand eingetragen (Lage auf ~2 km);
@@ -77,16 +78,25 @@ class Szene:
         # der Verlauf des Abstands ist eine monotone Kurve (kein Halt ueber der Stadt), danach Fahrt zu Wenzl und in die Zeitungskarte
         AZ = math.degrees(math.atan2(-L.t_f[0], -L.t_f[1])); self.u_o = (L.plakat, 4.0, AZ, 2.0, 36.0)
         self.fl_o = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), (7.6, 50.25), 13.5, self.u_o, b_karte=(45000.0, 9000.0), b_kipp=(5200.0, 13.8)); self.KF = {K.D: (GRAU, 0.55), K.B: (HELL, 0.25)}
-        d0 = KG.dist_m(self.fl_o.b0, 36.0); TD = [(35.9, math.log(d0)), (36.3, math.log(d0) - 0.07), (36.8, math.log(d0) - 0.40), (37.4, 12.55), (38.0, 11.65), (39.0, 10.05), (40.0, 8.45), (41.0, 7.0), (42.0, 5.9), (43.0, 5.08), (44.0, 4.38), (45.0, 3.55),
-                                                  (46.0, 2.6), (46.8, 1.85), (47.3, 1.50), (47.7, math.log(4.0))]
+        d0 = KG.dist_m(self.fl_o.b0, 36.0); TD = [(35.9, math.log(d0)), (36.3, math.log(d0) - 0.07), (36.8, math.log(d0) - 0.40), (37.4, 12.55), (38.0, 11.65), (39.0, 10.05), (40.0, 8.45), (41.0, 7.0), (42.0, 5.9), (43.0, 5.08), (44.0, 4.28), (45.0, 3.50),
+                                                 (46.0, 2.70), (46.6, math.log(9.4)), (47.0, math.log(7.2)), (47.6, math.log(4.85)), (48.3, math.log(2.95))]
         self._ld = PchipInterpolator([a for a, b in TD], [b for a, b in TD]); self._ld0 = math.log(d0)
-        zb = L.zbild; el = math.degrees(math.asin(float(zb[1][2]))); self.k_z = [(47.7, (*L.plakat, 4.0, AZ, 2.0, 36.0)), (48.9, (L.wenzl_kopf[0], L.wenzl_kopf[1], L.wenzl_kopf[2] - 0.25, 2.0, L.wenzl_az + 22.0, 28.0, 37.0)), (49.9, (*L.zeitung, 0.95, L.wenzl_az + 34.0, 57.0, 38.0)), (50.8, (*zb[0], 0.55, L.wenzl_az + 6.0, 84.0, 38.0)), (51.6, (*zb[0], zb[2] / 2 / math.tan(math.radians(19.0)), L.wenzl_az, el, 38.0))]
+        zb = L.zbild; el = math.degrees(math.asin(float(zb[1][2]))); waz = L.wenzl_az; ld = lambda q: float(self._ld(q))
+        # Fahrt vom Anschlag zu Wenzl und in die Zeitung: loest sich ab 46,4 aus dem Anflug (kein Halt), Ziel wandert vom Anschlag (0) zum Zeitungsbild (1); Spalten: t, Zielanteil, ln Abstand, Azimut, Hoehenwinkel, Bildwinkel
+        ZL = math.log(zb[2] / 2 / math.tan(math.radians(19.0)))
+        KZ = [(46.0, 0.0, ld(46.0), AZ, 2.0, 36.0), (46.2, 0.0, ld(46.2), AZ, 2.0, 36.0), (46.4, 0.0, ld(46.4), AZ, 2.0, 36.0), (47.0, 0.03, ld(47.0), AZ - 0.3, 6.5, 36.0), (47.6, 0.16, math.log(4.85), AZ - 2.2, 16.0, 36.2), (48.3, 0.45, math.log(2.95), AZ - 7.0, 29.0, 36.6), (49.0, 0.72, math.log(1.85), waz + 14.6, 42.0, 37.0),
+              (49.7, 0.90, math.log(1.17), waz + 9.6, 55.5, 37.4), (50.3, 0.975, math.log(0.78), waz + 5.1, 69.5, 37.8), (50.9, 1.0, math.log(0.50), waz + 1.6, 82.0, 38.0), (51.3, 1.0, math.log(0.378), waz + 0.4, 78.5, 38.0),
+              (51.6, 1.0, ZL + 0.068, waz, el, 38.0), (51.85, 1.0, ZL + 0.012, waz, el, 38.0), (52.0, 1.0, ZL, waz, el, 38.0), (52.3, 1.0, ZL, waz, el, 38.0)]      # Blickrichtung steht ab 51,6; der Abstand laeuft unter der Ueberblendung aus
+        self._kz = PchipInterpolator([k[0] for k in KZ], [k[1:] for k in KZ]); self._zp = (np.array(L.plakat, float), np.array(zb[0], float))
 
     def s_o(self, t):
         """Lage im Kartenflug nach Schwandorf (0 = Karte, 1 = vor dem Anschlag)."""
         if t <= 35.9: return 0.0
-        if t >= 47.7: return 1.0
+        t = min(t, 48.3)
         return float(np.clip((self._ld0 - float(self._ld(t))) / (self._ld0 - math.log(4.0)), 0.0, 1.0))
+    def k_zeitung(self, t):
+        """Kamera 46,4–52,0: vom Anschlag ueber Wenzls Schulter in das Zeitungsbild (eine stetige Kurve, schliesst mit Ort und Tempo an den Anflug an)."""
+        w, l, az, el, fov = (float(v) for v in self._kz(min(t, 52.3))); a, b = self._zp; return Cam(a + (b - a) * w, math.exp(l), az, el, fov)
     def s_f(self, t):
         """Lage im Kartenflug an der Front: 1 = im Unterstand, 0 = Europakarte (hinaus 9,3–15,7; herein 17,2–23,1). Monotone Kurve des Abstands: nahe am Boden langsam, waehrend des Kippens massvoll."""
         if t <= 9.3 or t >= 23.1: return 1.0
@@ -144,7 +154,7 @@ class Szene:
                 F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
-            cam = self.fl_o.stand(self.s_o(t))[0] if t < 47.7 else KG.fahrt(self.k_z, t)
+            cam = self.fl_o.stand(self.s_o(t))[0] if t < 46.4 else self.k_zeitung(t)
             if t < 52.3:
                 rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
                 Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, liste=li)
