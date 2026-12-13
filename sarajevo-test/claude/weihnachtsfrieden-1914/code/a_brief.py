@@ -103,8 +103,6 @@ class Szene:
         for (lo, la, s, g) in U_ORT:
             b = a * (gross if g else klein); p = px(lo, la)
             if b > 0.004 and -80 < p[0] < 2000 and -40 < p[1] < 1120: o.dot(p, 4.5 + 0.5 * k, (232, 226, 212), b, outline=(30, 30, 34)); o.text((p[0] + 12 + k, p[1] - 12), s, "Inter-Bold.otf", 19, (226, 222, 212), b, "l", 2.0)
-    def l_plakat(self, t): return 0.0
-    def l_wenzl(self, t): return 0.0
     # ------------------------------------------------------------------------------------------------ Karten (einmal gezeichnet, dann nur geblendet)
     def karte(self, key):
         if key not in self._k:
@@ -199,7 +197,7 @@ class Szene:
         if not an_front:
             a = pulse(t, 39.6, 44.0, 0.4, 0.4)
             if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914", a)
-            a = ramp(t, 40.9, 41.3) * (1 - ramp(t, 42.3, 42.8))
+            a = ramp(t, 40.9, 41.3) * (1 - ramp(t, 41.8, 42.2))
             if a > 0: S = self.S; KG.schild(o, S.p3(*SW.BLASTURM, 26.0), "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, S.turmuhr, "ST. JAKOB", a * 0.9, 70, -60, 22, TEXT); KG.schild(o, S.p3(-330.0, 480.0, 1.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
             a = pulse(t, 46.3, 48.6, 0.35, 0.4)
             if a > 0: KG.tafel(o, "MOBILIZATION", "GERMAN EMPIRE · 1 AUGUST 1914", a, farbe=ROT)

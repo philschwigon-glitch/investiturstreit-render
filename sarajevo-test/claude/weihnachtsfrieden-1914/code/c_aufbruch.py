@@ -54,8 +54,8 @@ class Szene:
         # ---- Schwandorf: EINE Fahrt. Anflug -> Tisch nah -> auf -> ueber die Daecher -> Bahnsteig -> Kreideschrift. Azimut dreht nie schneller als ~16 Grad/s.
         # Schluesselbilder als AUGPUNKT (x, y, z, Abstand zum Blickziel, Azimut, Hoehenwinkel, Bildwinkel): der Weg des Auges ist so unmittelbar festgelegt (Baum, Spruchband, Daecher)
         self.k_s = [(88.4, auge((tx, ty, tz), 80.0, -20.0, 46.0)), (90.2, auge((tx, ty, tz + 0.6), 30.0, -35.0, 55.0)), (91.0, auge(nah, 12.5, -46.0, 30.0)), (91.8, auge(nah, 5.4, -56.0, 14.0)), (93.9, auge(nah, 4.2, -66.0, 12.0)),
-                    (94.7, (*W((-2.3, 0.4, 4.9)), 8.0, -70.0, 22.0, FOV)), (95.6, (*W((4.0, 2.0, 15.0)), 20.0, -82.0, 30.0, FOV)), (96.6, (-164.0, 241.0, mz + 56.0, 40.0, -97.0, 24.0, FOV)), (97.8, (-239.0, 93.0, mz + 60.0, 40.0, -116.0, 25.0, FOV)),
-                    (98.9, (*A.Q(UK + 4.0, 46.0, 27.0), 40.0, -132.0, 28.0, FOV)), (100.4, (*A.Q(UK, 10.6, 2.75), 9.2, -142.0, 6.5, FOV)), (102.7, (*A.Q(UK, 7.6, 1.90), 6.2, -142.0, -1.0, FOV))]
+                    (94.7, (*W((-5.6, 0.6, 5.6)), 9.0, -71.0, 25.0, FOV)), (95.5, (*W((-7.0, 1.5, 17.0)), 22.0, -83.0, 50.0, FOV)), (96.6, (-164.0, 241.0, mz + 56.0, 40.0, -98.0, 31.0, FOV)), (97.8, (-239.0, 93.0, mz + 60.0, 40.0, -116.0, 27.0, FOV)),
+                    (98.9, (*A.Q(UK + 4.0, 46.0, 27.0), 40.0, -132.0, 31.0, FOV)), (99.7, (*A.Q(UK + 1.5, 22.0, 9.5), 20.0, -139.0, 21.0, FOV)), (100.4, (*A.Q(UK, 10.6, 2.75), 9.2, -142.0, 6.5, FOV)), (102.7, (*A.Q(UK, 7.6, 1.90), 6.2, -142.0, -1.0, FOV))]
         bo = A.bahnhof_ort; self.k_s2 = [(104.0, (bo[0], bo[1] + 20.0, bo[2], 250.0, -16.0, 50.0, FOV)), (110.5, (bo[0], bo[1] + 60.0, bo[2], 300.0, -8.0, 56.0, FOV))]
         # ---- Muenchen: EINE Fahrt von der Hoehe bis vor Wenzl und hinueber zum Koenig (geografisch Norden = Weltazimut MU.NORD)
         w = M.wenzl; kg = M.koenig
@@ -160,7 +160,7 @@ class Szene:
         # ---- 104,8–126,4 Bayernkarte: hinaus aus Schwandorf, Weg nach Muenchen, Regiment, 2. Kompanie, hinein nach Muenchen; 149,3–152 hinaus zur Uebergabe
         if st is not None and t > 96.0:
             if wo == "s": ka = ease(ramp(bm, 2000.0, 3800.0)); loch = lambda px: (*px(*SCHW)[:2], 2000.0 / bm * 1920.0, st[2])
-            else: ka = ease(ramp(bm, 900.0, 1500.0)); loch = lambda px: (*px(*MUC)[:2], 380.0 / bm * 1920.0, st[2])
+            else: ka = ease(ramp(bm, 620.0, 1000.0)); loch = lambda px: (*px(*MUC)[:2], 300.0 / bm * 1920.0, st[2])
             if ka > 0.004:
                 im, px = karten.bayern_bild(self.K, *st[1]); KG.karte_legen(o, im, ka, loch(px)); kb = ka * st[2]; sp, mp = px(*SCHW), px(*MUC); fern = kb * ramp(bm, 60000.0, 150000.0)
                 mu = kb * (ramp(t, 108.9, 109.4) if t < 130 else 1.0); o.dot(mp, 7, AMBER, mu, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 40), "MUNICH", "Inter-Bold.otf", 26, AMBER, mu, "l", 2.5)

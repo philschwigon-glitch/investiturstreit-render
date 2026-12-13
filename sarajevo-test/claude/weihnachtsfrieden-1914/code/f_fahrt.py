@@ -92,7 +92,7 @@ class Szene(W3.Szene):
             if art == "rued": self.U[art] = UM.weite(R, 21, "rhein", (-1500.0, -700.0, 1500.0, 1000.0), hoehe=D.rhein_h, dz=-1.5) + [UM.Rheinleben(R, self.W)]
             elif art == "aachen": self.U[art] = list(UM.land(R, 7, -880, 880, 26.0)[:2]) + UM.weite(R, 22, "land", (-900.0, -700.0, 900.0, 700.0))
             elif art == "belg": self.U[art] = list(UM.land(R, 9, -420, 420, 22.0, kanal=0.0, nacht=True, ruinen=0.35, yg=(-290, 290))[:2]) + UM.weite(R, 23, "nacht", (-420.0, -300.0, 420.0, 300.0), dz=-1.4)
-            elif art == "loew": self.U[art] = list(UM.land(R, 13, -420, 420, 16.0, nacht=True, ruinen=0.6, yg=(-290, 290), verbot=(-10.0, 135.0))[:2]) + UM.weite(R, 24, "nacht", (-420.0, -300.0, 420.0, 300.0))
+            elif art == "loew": self.U[art] = list(UM.land(R, 13, -420, 420, 16.0, nacht=True, ruinen=0.6, yg=(-290, 290), verbot=(-72.0, 135.0))[:2]) + UM.weite(R, 24, "nacht", (-420.0, -300.0, 420.0, 300.0))
             else: self.U[art] = [UM.stadt(R, 11)[0]] + UM.weite(R, 25, "stadt", (-420.0, -420.0, 420.0, 420.0))
         return self.U[art]
 
