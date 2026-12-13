@@ -86,3 +86,9 @@ Viertes Video des Kanals, im Stil von `../kaiphas-neu` (Arbeitsweise: `../handbu
 - Lupen von der Sonnenseite und in Seitenansicht stellen (Quartier: `165 − Grad(hof_wk)`, Ausgabe: Azimut 340).
 - Prüfbilder: `t_gang.py` (Figuren, Herde), `t_momente.py OUT AZ HZ` (Bildfolge der Handlungen).
 - Rückmeldung zum dritten Test: gefällt („gut, noch nicht sehr gut“). Fehler: Gewehr ging bei der Übergabe durch den Tisch (Kolben bis 16 cm unter der Platte). Behoben (flachere Haltung). **Regel:** bei jeder Handlung an Möbeln die Durchdringung MESSEN (Netzpunkte des Gegenstands gegen Tischplatte/Boden über den ganzen Ablauf), nicht nur die Hände.
+
+## Block E, erste Fassung (13.12.): `code/e_lechfeld.py` (152,0–201,6 s), Machart Vogelperspektive + Lupen
+- Sechs Einstellungen, weich überblendet (`SCHNITT`): Anflug/Marsch im Regen -> Nacht · Gewehrausgabe · Unterricht · Feldgottesdienst · Stricke · gezeichnetes Gerücht (Strichzeichnung über abgedunkelter Welt, weil für das Lechfeld nicht belegt). Rotes Feindbild-Zeichen oben links (`feind()`, Stufen 2/3/4).
+- Menschen an der Ausgabe gehen: Schlangen rücken im 7-s-Takt auf (`Leben.schl`), Schlenderer über `Herde` mit `LF.mann`.
+- Vast: `vast-weihnacht-21` (6 Teile, 404 s). Datei `ausgabe/muster/blockE_v1_720p_mit_ton.mp4` (nur Sprecher, keine Geräusche/Musik). Ausreißermessung ohne Befund; nicht in Bewegung gesehen, Ton nicht gehört. Nächster ZIEL-Branch: `-22`.
+- Eigene Kritik: Unterricht und Stricke kahl (viel leerer Boden), gezeichnete Passage schlicht (Strichfiguren), Totale im Regen blass, Boden an der Ausgabe noch fleckig; Räder/eigene Schatten noch offen.
