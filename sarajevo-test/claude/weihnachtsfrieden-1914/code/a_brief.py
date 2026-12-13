@@ -45,7 +45,7 @@ class Szene:
         self.k_e = [(24.4, (g[0] + da[0] * 5.0, g[1] + da[1] * 5.0, g[2] - 0.05, 7.3, 252.0, 3.0, 38.0)), (27.4, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 15.0, 241.0, 11.0, 38.0)),
                     (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
         self.brit = G.p_brit; self.deut = G.p_deutsch
-        P = S.markt; self.k_o = [(36.6, (SW.KERN[0], SW.KERN[1], 365.0, 5200.0, 30.0, 68.0, 38.0)), (39.8, (*P(0.5), 900.0, 26.0, 42.0, 38.0)), (44.2, (*P(0.47), 165.0, 32.0, 38.0, 36.0)), (52.4, (*P(0.45), 135.0, 40.0, 36.0, 36.0))]   # EINE Bewegung: aus der Karte hinab ueber die Stadt bis ueber den Markt (Vogelperspektive)
+        P = S.markt; self.k_o = [(43.2, (*P(0.47), 165.0, 32.0, 38.0, 36.0)), (52.4, (*P(0.45), 135.0, 40.0, 36.0, 36.0))]; self.fl_o = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), (7.6, 50.25), 13.5, (P(0.47), 165.0, 32.0, 38.0, 36.0), b_karte=(45000.0, 9000.0)); self.KF = {K.D: (GRAU, 0.55), K.B: (HELL, 0.25)}   # EINE Bewegung: aus der Karte hinab ueber die Stadt bis ueber den Markt (Vogelperspektive)
         tf = self.L.tafeln[1]; self.c_plakat = KG.lupencam((tf[0] + tf[3] * 0.4, tf[1] + tf[4] * 0.4, tf[2]), math.degrees(math.atan2(-tf[3], -tf[4])) + 14.0, 11.0, 9.5, 1.75, 24.0)
         b = self.L.wenzl_blick; self.c_wenzl = KG.lupencam(self.L.wenzl, math.degrees(math.atan2(-math.cos(b), -math.sin(b))) - 72.0, 7.0, 4.2, 0.95, 24.0)
 
@@ -75,7 +75,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        R, F, G = self.R, self.F, self.G; lupe = None; an_front = t < 37.3; tag = 24.5 <= t < 37.3
+        R, F, G = self.R, self.F, self.G; lupe = None; an_front = t < 37.0; tag = 24.5 <= t < 37.0
         if an_front:
             if tag:
                 G.licht()
@@ -92,7 +92,7 @@ class Szene:
             if self._sonne != "o": R.sonne([S.m_stadt, S.m_fein, Lb.m_klein], center=(SW.KERN[0], SW.KERN[1], 365.0), radius=520.0, soft=0.5); self._sonne = "o"
             for (ein, lc) in ((self.l_plakat(t), self.c_plakat), (self.l_wenzl(t), self.c_wenzl)):                       # Lupe zuerst (eigene Kamera), dann das Hauptbild
                 if ein > 0.004: S.bild(lc, tw, fog=0.0002); Lb.bild(tw, zu); a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); a_ = np.clip(a_.astype(np.float32) * (1.45 if lc is self.c_wenzl else 1.0), 0, 255).astype(np.uint8); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
-            cam = KG.fahrt(self.k_o, t); S.bild(cam, tw); Lb.bild(tw, zu)
+            fl = self.fl_o.stand(KG.sanft(ramp(t, 35.9, 43.2))) if t < 43.2 else None; cam = fl[0] if fl else KG.fahrt(self.k_o, t); S.bild(cam, tw); Lb.bild(tw, zu)
         o = Overlay(cam); px = None
 
         # ---- 0–12,6 Unterstand
@@ -120,19 +120,18 @@ class Szene:
             a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, G.wenzl, "WENZL", a, -90, -80, 26, AMBER)
             a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, 30.3, 30.7), -250, -60, 30, KG.KHAKI_T)
         # ---- 32,4–37,9 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause
-        ka = ramp(t, 32.5, 33.2) * (1 - ramp(t, 36.9, 37.8))
+        fl = self.fl_o.stand(KG.sanft(ramp(t, 35.9, 43.2))); ka = ramp(t, 32.5, 33.2) * ease(ramp(fl[1][2] * 111320.0 * self.fl_o.c, 2000.0, 3800.0))
         if ka > 0:
-            im, px = self.karte("k1a"); self.lege(o, im, ka); KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, ka * (1 - ramp(t, 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
+            im, px = self.karte("k1a") if t <= 35.9 else self.K.bild(*fl[1], self.KF, bayern=ramp(t, 36.2, 37.2), fluesse=("Rhein", "Rhine", "Donau", "Danube")); bm = fl[1][2] * 111320.0 * self.fl_o.c; q_ = px(*SCHW); KG.karte_legen(o, im, ramp(t, 32.5, 33.2) * ease(ramp(bm, 2000.0, 3800.0)), (q_[0], q_[1], 2000.0 / bm * 1920.0, fl[2])); ka = ka * (1 - ramp(t, 38.7, 39.2)); KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, ka * (1 - ramp(t, 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
             u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, ka * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, ka * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, ka, outline=(255, 255, 255))
             KG.ankunft(o, sp, t, 35.9, AMBER, ka); o.dot(sp, 6, AMBER, ka); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, ka, "l", 2.5)
-            if t > 36.3: KG.zoom(o, sp, math.exp(1.8 * ease(ramp(t, 36.3, 37.9)) ** 1.4), (sp[0] + (960 - sp[0]) * ease(ramp(t, 36.3, 37.9)), sp[1] + (540 - sp[1]) * ease(ramp(t, 36.3, 37.9))))   # hinein nach Schwandorf
             d = datetime.date(1914, 12, 28) - datetime.timedelta(days=int(round(149 * u))); s = f"{d.day} {d.strftime('%B').upper()} 1914"
-            o.plate((760, 70, 1160, 142), ka); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, ka, "m", 2.0, shadow=False)
+            kd = ramp(t, 32.5, 33.2) * (1 - ramp(t, 38.6, 39.4)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
         # ---- 37,8–52,4 Schwandorf, 1. August 1914
         if not an_front:
-            a = pulse(t, 38.0, 44.2, 0.4, 0.4)
-            if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914" if t >= 40.2 else None, a)
-            a = ramp(t, 38.6, 39.2) * (1 - ramp(t, 41.6, 42.3))
+            a = pulse(t, 39.6, 44.2, 0.4, 0.4)
+            if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914", a)
+            a = ramp(t, 41.0, 41.5) * (1 - ramp(t, 43.0, 43.6))
             if a > 0: S = self.S; KG.schild(o, S.p3(*SW.BLASTURM, 26.0), "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, S.turmuhr, "ST. JAKOB", a * 0.9, -60, -60, 22, TEXT); KG.schild(o, S.p3(-330.0, 480.0, 1.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
             if lupe is not None:
                 if self.l_plakat(t) > 0.004: an = cam.px(self.L.tafeln[1][5]); KG.lupe(o, lupe, (1500, 340), 225, anker=(an[0], an[1]), titel="MOBILIZATION ORDERED", unter="POSTED ACROSS THE EMPIRE · 1 AUGUST", seite="l", ein=self.l_plakat(t), col=ROT)

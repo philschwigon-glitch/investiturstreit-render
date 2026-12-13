@@ -276,3 +276,41 @@ def zoom(o, p, sc, nach=None):
     if not o.used or abs(sc - 1.0) < 1e-4 and nach is None: return
     k = o.im.width / 1920.0; px_, py_ = p[0] * k, p[1] * k; dx, dy = (px_, py_) if nach is None else (nach[0] * k, nach[1] * k)
     o.im = o.im.transform(o.im.size, Image.AFFINE, (1 / sc, 0, px_ - dx / sc, 0, 1 / sc, py_ - dy / sc), Image.BICUBIC)
+
+# ---- Kartenflug (Stilmittel ab 13.12., Wunsch des Auftraggebers: „genuesslich“ von der Karte in die Szene und zurueck, ohne Schnitt)
+# Karte und Welt haben in jedem Bild DENSELBEN Mittelpunkt und DIESELBE Sichtbreite; die Karte wird je Bild neu als Vektor gezeichnet
+# (nichts wird aufgeblasen), die Kamera steht anfangs senkrecht mit Norden oben und kippt erst unten in die Schraegsicht.
+def sanft(u, ein=1.25, aus=2.2):
+    """0..1 -> 0..1: weich anfahren, lange ausrollen (fuer Hineinfluege; fuer Hinausfluege 1 - sanft(1 - u))."""
+    u = min(1.0, max(0.0, u)); return 1.0 - (1.0 - u ** ein) ** aus
+def breite_m(dist, fov=38.0): return 2.0 * dist * math.tan(math.radians(fov) / 2) * drei.W / drei.H
+def dist_m(breite, fov=38.0): return breite / (2.0 * math.tan(math.radians(fov) / 2) * drei.W / drei.H)
+class Kartenflug:
+    """ort_ll = (lon, lat) des Zielorts; ort_xyz = derselbe Punkt in der Welt; karte_ll/karte_b = Mittelpunkt und Breite (Grad Laenge) der ruhenden Karte;
+    unten = (ziel_xyz, dist, az, el, fov) der Kamera am Boden; nord = Azimut der Welt, bei dem Norden im Bild oben liegt (Lechfeld-Raster: 18.8);
+    ost = Weltazimut der Ostrichtung-Verschiebung wird daraus abgeleitet. stand(s) mit s = 0 (Karte) .. 1 (unten) -> (Cam, (lon0, lat0, breite_grad), karten_alpha)."""
+    def __init__(self, ort_ll, ort_xyz, karte_ll, karte_b, unten, nord=0.0, b_karte=(9000.0, 3200.0), b_kipp=(5200.0, 500.0)):
+        self.ll, self.o, self.kll, self.kb, self.unten, self.nord, self.bk, self.bkp = ort_ll, np.asarray(ort_xyz, float), karte_ll, karte_b, unten, nord, b_karte, b_kipp
+        self.c = math.cos(math.radians(ort_ll[1])); self.b0 = karte_b * 111320.0 * self.c; self.b1 = breite_m(unten[1], unten[4])
+    def stand(self, s):
+        s = min(1.0, max(0.0, s)); b = math.exp(math.log(self.b0) + (math.log(self.b1) - math.log(self.b0)) * s); f = (b / self.b0) * (1.0 - s)
+        lon0 = self.ll[0] + (self.kll[0] - self.ll[0]) * f; lat0 = self.ll[1] + (self.kll[1] - self.ll[1]) * f
+        ost = (lon0 - self.ll[0]) * 111320.0 * self.c; nrd = (lat0 - self.ll[1]) * 111320.0; a = math.radians(self.nord)       # Kartenversatz in die Welt drehen
+        oben = self.o + np.array((ost * math.cos(a) + nrd * math.sin(a), -ost * math.sin(a) + nrd * math.cos(a), 0.0))
+        k = (math.log(self.bkp[0]) - math.log(b)) / (math.log(self.bkp[0]) - math.log(self.bkp[1])); k = min(1.0, max(0.0, k)); k = k * k * (3 - 2 * k)
+        zt, dist, az, el, fov = self.unten; ziel = oben + (np.asarray(zt, float) - oben) * k
+        cam = drei.Cam(tuple(ziel), dist_m(b, fov), self.nord + (az - self.nord) * k, 89.0 + (el - 89.0) * k, fov)
+        ka = (math.log(b) - math.log(self.bk[1])) / (math.log(self.bk[0]) - math.log(self.bk[1])); ka = min(1.0, max(0.0, ka)); ka = ka * ka * (3 - 2 * ka)
+        return cam, (lon0, lat0, b / (111320.0 * self.c)), ka
+
+def karte_legen(o, im, a, loch=None):
+    """Kartenbild mit Deckkraft a auflegen. loch = (x, y, r_px, a_innen): runde, weich auslaufende Oeffnung um den Zielort (logische Pixel) –
+    die echte Landschaft waechst aus dem Punkt heraus, der Modellrand bleibt verdeckt."""
+    if a <= 0.004: return
+    im = im.convert("RGBA")
+    if loch is None or loch[3] >= 0.996: im.putalpha(int(round(255 * min(1.0, a))))
+    else:
+        k = im.width / 1920.0; w, h = im.width // 8, im.height // 8; yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot(xx * 8 / k - loch[0], yy * 8 / k - loch[1]) / max(1.0, loch[2])
+        u = np.clip((d - 0.35) / 0.65, 0, 1); u = u * u * (3 - 2 * u); m = (loch[3] + (1 - loch[3]) * u) * min(1.0, a)
+        im.putalpha(Image.fromarray((m * 255).astype(np.uint8)).resize(im.size, Image.BILINEAR))
+    o.im.alpha_composite(im); o.used = True
