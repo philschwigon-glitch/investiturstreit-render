@@ -17,6 +17,8 @@ GLEIS = ((-368.7, -62.6), (-328.2, -94.5))                                  # Gl
 GRUEN = (0.15, 0.29, 0.19); KREIDE = (0.95, 0.95, 0.92)
 TUER = [-4.16 + 2.08 * k for k in range(5)]                                  # Abteiltueren (Wagenkoordinaten)
 FENSTER = sorted([x + d for x in TUER for d in (-0.66, 0.0, 0.66)])
+FE = 0.026                                                                   # Fensterebene liegt 2,6 cm vor der Wagenwand (y = 1,4); FW = halbe Fensterbreite
+def FW(i): return 0.21 if i % 3 == 1 else 0.24
 
 def abteilwagen(schrift=None, offen=(), art=0):
     """Bayerischer Abteilwagen 3. Klasse (vereinfacht), Fahrtrichtung +x, Schienenoberkante z = 0.30, Bahnsteigseite = +y. schrift = Kreidespruch unter den
@@ -32,10 +34,9 @@ def abteilwagen(schrift=None, offen=(), art=0):
             g.box((x - 0.33, min(y, y + sd * 0.02), 1.06), (x + 0.33, max(y, y + sd * 0.02), 3.30), tuple(c * 1.13 for c in GRUEN)); g.sphere((x + 0.25, y + sd * 0.05, 1.95), 0.035, (0.80, 0.66, 0.28), 0.2, 6, 4)
             heimat.schrift(g, "III", 0.13, (x, y + sd * 0.024, 1.16), (-sd, 0, 0), (0, 0, 1), (0.90, 0.84, 0.56), 0.1, font="LiberationSerif-Bold.ttf")
         for i, x in enumerate(FENSTER):
-            w = 0.21 if abs(min(abs(x - t) for t in TUER)) < 0.01 else 0.24; auf = sd > 0 and i in offen; e = sd * 0.012
-            Q = [(x - w, y + e, 2.25), (x + w, y + e, 2.25), (x + w, y + e, 3.05), (x - w, y + e, 3.05)]; g.quads([Q if sd < 0 else Q[::-1]], (0.05, 0.06, 0.06) if auf else (0.56, 0.66, 0.72))
+            w = 0.21 if abs(min(abs(x - t) for t in TUER)) < 0.01 else 0.24; auf = sd > 0 and i in offen; e = sd * FE                   # Fensterebene VOR dem Tuerblatt (0,02) – sonst verschwand das Tuerfenster im Blatt
+            Q = [(x - w, y + e, 2.25), (x + w, y + e, 2.25), (x + w, y + e, 3.05), (x - w, y + e, 3.05)]; g.quads([Q if sd < 0 else Q[::-1]], (0.035, 0.04, 0.04) if auf else (0.56, 0.66, 0.72))   # offen = dunkle Oeffnung OHNE Glas (Scheibe ganz versenkt)
             for (x0, x1, z0, z1) in ((x - w - 0.05, x + w + 0.05, 2.19, 2.25), (x - w - 0.05, x + w + 0.05, 3.05, 3.11), (x - w - 0.05, x - w, 2.25, 3.05), (x + w, x + w + 0.05, 2.25, 3.05)): g.box((x0, min(y, y + sd * 0.03), z0), (x1, max(y, y + sd * 0.03), z1), (0.40, 0.28, 0.16))
-            if auf: g.box((x - w, y - 0.02, 2.25), (x + w, y + 0.022, 2.38), (0.56, 0.66, 0.72))                                         # die versenkte Scheibe schaut noch heraus
     rr = Geo()
     for x in (-3.0, 3.0):
         for sy in (-0.76, 0.76): LF.rad(rr, x, sy, 0.50, (0.16, 0.16, 0.17))
@@ -54,17 +55,23 @@ def abteilwagen(schrift=None, offen=(), art=0):
     if schrift: heimat.schrift(g, schrift, 0.33, (0.0, 1.428, 1.46), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), KREIDE, 0.25, font="LiberationSerif-Italic.ttf")
     return g
 
+FY, FZ, FL = 1.22, 1.40, 0.78                                                     # Fensterleute: Standort hinter der Wand (y), Hoehe der Sohlen, Vorbeuge
+def fensterfigur(i, art, was, phase):
+    """EIN Soldat im heruntergelassenen Fenster i (Wagenkoordinaten). Koerperlogik: Er kniet auf der Bank und lehnt sich so weit hinaus, dass der Rumpf die
+    Fensterebene INNERHALB der Oeffnung kreuzt (zwischen Bruestung 2,25 und Sturz 3,05, schmaler als die Oeffnung) und Schultern, Kopf und beide Arme ganz
+    draussen sind – kein Koerperteil geht durch Wand oder Nachbarscheibe. Haende: auf der Bruestung ("schau"), eine winkt ("wink"), eine reicht hinunter."""
+    x = FENSTER[i]; w = math.sin(2 * math.pi * (phase + V._v(art, 1))); br = lambda sd: (1.50 - FY, sd * 0.15, 2.30 - FZ)              # Hand auf der Bruestung (aussen)
+    kw = dict(lean=FL + 0.03 * w, turn=0.4 * (V._v(art, 2) - 0.5), nod=-0.60, pole=((0.6, 1.0, 0.2), (0.6, -1.0, 0.2)))
+    if was == "wink": kw["reach"] = (br(1), None); kw["arms"] = ((0, 0), (2.55 + 0.22 * w, 0.35 - 0.25 * w)); kw["spread"] = 0.10
+    elif was == "schau": kw["reach"] = (br(1), br(-1))
+    else: kw["reach"] = (br(1), tuple(I.lokal(was[1], x, FY, FZ, math.pi / 2))); kw["lean"] = FL + 0.10; kw["nod"] = 0.10
+    f = V.landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if V._v(art, 3) < 0.3 else None, h=1.66 + 0.06 * V._v(art, 4), **kw)
+    if was == "wink" and V._v(art, 5) < 0.5: V.tuch(f, 1)
+    g = Geo(); I.put(g, f, x, FY, FZ, math.pi / 2); return g
 def fensterleute(wer, phase):
-    """Soldaten, die sich aus den Fenstern lehnen (Wagenkoordinaten): wer = [(Fensternummer, art, Geste)], Geste "wink" | "schau" | ("reich", Zielpunkt)."""
+    """Soldaten, die sich aus den OFFENEN Fenstern lehnen (Wagenkoordinaten): wer = [(Fensternummer, art, Geste)], Geste "wink" | "schau" | ("reich", Zielpunkt)."""
     g = Geo()
-    for (i, art, was) in wer:
-        x = FENSTER[i]; w = math.sin(2 * math.pi * (phase + V._v(art, 1))); kw = dict(lean=0.50 + 0.04 * w, turn=0.5 * (V._v(art, 2) - 0.5), nod=0.10)
-        if was == "wink": kw["arms"] = ((0.9, 0.5), (2.35 + 0.22 * w, 0.35 - 0.25 * w)); kw["spread"] = 0.25
-        elif was == "schau": kw["reach"] = ((-0.17, 0.33, 1.10), (0.17, 0.33, 1.10)); kw["lean"] = 0.30
-        else: kw["reach"] = (None, tuple(I.lokal(was[1], x, 1.10, 1.20, math.pi / 2))); kw["arms"] = ((1.0, 0.9), (0, 0)); kw["lean"] = 0.62; kw["nod"] = 0.35
-        f = LF.landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if V._v(art, 3) < 0.3 else None, h=1.66 + 0.08 * V._v(art, 4), **kw)
-        if was == "wink" and V._v(art, 5) < 0.5: V.tuch(f, 1)
-        I.put(g, f, x, 1.10, 1.20, math.pi / 2)
+    for (i, art, was) in wer: I.add(g, fensterfigur(i, art, was, phase), np.eye(4))
     return g
 
 class Abschied:
@@ -92,13 +99,13 @@ class Abschied:
         im = ort.blatt(1700, 230, [("Meldestelle für Freiwillige", 0.058, True, 0.0)], rahmen=False)
         ort.druck(g, im, W((-2.262, -2.6, 3.33)), D((0, 5.2, 0)), D((0, 0, -0.70)), D((1, 0, 0)), papier=(0.92, 0.90, 0.82), emi=0.0); ort.druck(g, im, W((-2.338, 2.6, 3.33)), D((0, -5.2, 0)), D((0, 0, -0.70)), D((-1, 0, 0)), papier=(0.92, 0.90, 0.82), emi=0.0)
         self.fahnen_m = [(tuple(W((-2.3, -2.6, 6.2))), 0), (tuple(W((-2.3, 2.6, 6.2))), 1)]
-        I.add(g, LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", turn=-0.35, arms=((-0.25, 0.5), (-0.25, 0.5)), h=1.80), M @ I.tr(0.15, 2.7, 0.0) @ I.rz(-math.pi / 2)); sk.append(W((0.15, 2.7)))   # Unteroffizier, Haende auf dem Ruecken
+        I.add(g, V.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", turn=-0.35, arms=((-0.25, 0.5), (-0.25, 0.5)), h=1.80), M @ I.tr(0.15, 2.7, 0.0) @ I.rz(-math.pi / 2)); sk.append(W((0.15, 2.7)))   # Unteroffizier, Haende auf dem Ruecken
         # ---- Wege: Schlange (NQ Plaetze), Zulauf, Abgang, Sammelreihe
         q_ = [(1.85 + 1.0 * i, 0.0) for i in range(4)] + [(5.70, -0.62), (6.05, -1.55)] + [(6.05 + 0.14 * math.sin(i * 1.7), -1.55 - 1.0 * (i - 5)) for i in range(6, self.NQ)]
         self.platz = [boden(p) for p in q_]; self.steh = boden((0.80, 0.0)); self.zul = (q_[-1], (0.0, -1.0))                                                # letzter Platz, Richtung des Zulaufs (marktaufwaerts)
         self.ab_weg = [(0.80, 0.0), (1.05, 1.55), (-1.9, 4.5)]; self.reihe = [(-2.6 - 0.95 * (j % 8), 7.0 + 1.3 * (j // 8)) for j in range(16)]
         for j in range(10): p = self.reihe[j]; f = V.zivil(400 + j, ("arbeiter", "bauer", "herr")[j % 3]); (V.koffer(f, j % 2, j % 4 < 2) if j % 3 else None); b = boden(p); I.put(g, f, b[0], b[1], b[2], a - math.pi / 2 + r.uniform(-0.12, 0.12)); sk.append(b)
-        b = boden((-6.0, 4.9)); I.put(g, LF.landser(None, rucksack=False, nah=True, art=9, bart="schnauz", arms=((0.1, 0.2), (1.2, 0.5)), h=1.76), b[0], b[1], b[2], a + math.pi / 2); sk.append(b)
+        b = boden((-6.0, 4.9)); I.put(g, V.landser(None, rucksack=False, nah=True, art=9, bart="schnauz", arms=((0.1, 0.2), (1.2, 0.5)), h=1.76), b[0], b[1], b[2], a + math.pi / 2); sk.append(b)
         for j, (px, py) in enumerate(((-3.0, 8.3), (-4.4, 8.4), (-6.3, 8.3), (-1.6, 6.3))): b = boden((px, py)); I.put(g, V.koffer(Geo_h(b), 0, j % 2 == 0), 0, 0, 0)                                  # Koffer und Buendel am Boden
         # ---- Zuschauer: nahe am Tisch ausgearbeitet, weiter weg Mengenfiguren
         self.fest_m = [W((0, 0)), W((-2.3, -2.6)), W((-2.3, 2.6))] + [W(p) for p in q_] + [W(p) for p in self.reihe] + [W((-6.0, 4.9)), W((-1.9, 4.5)), W((0.15, 2.7)), W((1.0, 1.6)), W((-4.5, 0.0)), W((-3.0, -1.5)), W((-3.0, 1.5))]
@@ -161,7 +168,7 @@ class Abschied:
         self.reich_p = WB((self.UK + FENSTER[4] + 0.10, 1.78, 2.22))                                                                         # hier treffen sich die Haende (Maedchen reicht Blumen hinauf)
         gesten = lambda k, of: [(i, 60 + 7 * k + j, ("reich", (FENSTER[4] + 0.10, 1.78, 2.12)) if (k == 1 and i == 4) else ("wink" if (j + k) % 3 else "schau")) for j, i in enumerate(of)]
         self.m_fl_nah = {k: [R.mesh(fensterleute(gesten(k, self.wag[k][1]), p / self.NPH)) for p in range(self.NPH)] for k in (0, 1, 2)}
-        kp = Geo(); kp.sphere((0, 0, 0), 0.11, LF.HAUT, 0.0, 6, 4); I.limb(kp, (0, 0, 0.04), (0, 0, 0.13), 0.118, 0.126, (0.50, 0.50, 0.45), 7); I.limb(kp, (-0.02, 0.0, -0.32), (0.0, 0.0, -0.08), 0.17, 0.12, LF.FG, 7); I.limb(kp, (0, 0.14, -0.14), (0.0, 0.42, 0.10), 0.05, 0.045, LF.FG, 5); kp.sphere((0.0, 0.46, 0.13), 0.045, LF.HAUT, 0.0, 5, 3); self.m_kopf = R.mesh(kp)
+        kp = Geo(); kp.sphere((0, 0, 0), 0.11, LF.HAUT, 0.0, 6, 4); I.limb(kp, (0, 0, 0.04), (0, 0, 0.13), 0.118, 0.126, (0.50, 0.50, 0.45), 7); I.limb(kp, (0.0, -0.30, -0.36), (0.0, -0.02, -0.10), 0.16, 0.12, LF.FG, 7); I.limb(kp, (0, 0.14, -0.14), (0.0, 0.42, 0.10), 0.05, 0.045, LF.FG, 5); kp.sphere((0.0, 0.46, 0.13), 0.045, LF.HAUT, 0.0, 5, 3); self.m_kopf = R.mesh(kp)
         zs = Geo()
         for k in range(self.NW): zs.box((self.UK + 11.2 - 11.2 * k - 5.15, -1.35, 0.9), (self.UK + 11.2 - 11.2 * k + 5.15, 1.35, 3.7), (0, 0, 0))
         zs.box((36.0, -1.3, 0.9), (50.5, 1.3, 3.9), (0, 0, 0)); zw = Geo(); I.add(zw, zs, MB @ I.tr(0, 0, -0.10)); self.m_zug_sch = R.mesh(zw)
@@ -324,7 +331,7 @@ class Abschied:
         f = self.person(m, lean=0.36 * vor, nod=0.34 * vor, reach=(None, ziel) if vor > 0.05 else None); stift = None
         if vor > 0.3: hr = np.asarray(f.hands[1], float); stift = hr + (0.035, 0.015, -0.058); I.limb(f, tuple(hr + (-0.03, -0.02, 0.07)), tuple(stift), 0.006, 0.011, (0.10, 0.10, 0.12), 5)
         nick = 0.25 * vor + 0.14 * sm(4.0, 4.4, u) * (1 - sm(4.6, 5.0, u)); schieb = 0.07 * sm(0.5, 1.2, u) * (1 - sm(4.6, 5.2, u))
-        s = LF.landser(None, rucksack=False, nah=True, art=5, sit=True, seat=0.46, legs_fwd=0.36, nod=nick, turn=0.0, reach=((0.36, 0.20, 0.845), (0.30 + schieb, -0.10, 0.845)), lean=0.10)
+        s = V.landser(None, rucksack=False, nah=True, art=5, sit=True, seat=0.46, legs_fwd=0.36, nod=nick, turn=0.0, reach=((0.36, 0.20, 0.845), (0.30 + schieb, -0.10, 0.845)), lean=0.10)
         b = Geo(); b.box((-0.11, -0.15, 0.792), (0.11, 0.15, 0.798), (0.95, 0.94, 0.88))
         for k in range(5): b.box((-0.08, -0.11 + 0.045 * k, 0.798), (0.06, -0.095 + 0.045 * k, 0.7995), (0.25, 0.25, 0.30))                           # Zeilen des Formulars
         return f, s, b, stift
@@ -407,7 +414,7 @@ class Abschied:
             uu = UK + 11.2 - 11.2 * k + w; dz = self.zq(uu) - 0.10; x, y, z = Q(uu, 0.0, dz); Mw = I.place(x, y, z, gw); R.draw(self.m_wag[self.wag[k][0]], Mw)
             if k in self.m_fl_nah: R.draw(self.m_fl_nah[k][(ph + 3 * k) % self.NPH], Mw)
             else:
-                for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; x2, y2, z2 = Q(uu + FENSTER[i], 1.42, 2.80 + dz); R.draw(self.m_kopf, I.place(x2, y2, z2, gw) @ I.rx(0.25 * math.sin(p_)))
+                for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; x2, y2, z2 = Q(uu + FENSTER[i], 1.60, 2.86 + dz); R.draw(self.m_kopf, I.place(x2, y2, z2, gw) @ I.rx(0.12 * math.sin(p_)))   # Kopf und Schultern DRAUSSEN, der Rumpf kreuzt die Fensterebene in der Oeffnung
         for j in range(8): u = ((t * 0.30 + j / 8.0) % 1.0); st = min(1.0, max(ab, 0.0) / 8.0); x, y, z = Q(49.3 + w - (2.0 + 7.0 * st) * u * 4.0, 0.0, self.zq(46.0 + w) + 4.4 + 9.0 * u); R.draw(self.m_dampf, I.place(x, y, z, 0.0, 0.8 + (3.4 + 1.5 * st) * u), alpha=0.46 * (1 - u), lit=0.6, depth_write=False)
         zx, zy, _ = Q(46.0 + w - 30.0, 0.0, 0.0); w0 = self.gw - math.pi / 2; dreh = min(1.0, max(ab, 0.0) / 6.0)
         for (x, y, v, ph_, f, gr, winkt, dw, u, vv) in self.menge:                              # die Menge schaut dem Zug nach und winkt

@@ -613,12 +613,12 @@ class Reise:
         R = self.R; e = cam.eye
         if not hasattr(self, "m_schw"): self.m_schw = {}
         if dunkel not in self.m_schw: self.m_schw[dunkel] = R.mesh(schwellen_geo(dunkel=dunkel))
-        if not hasattr(self, "m_decke"): self.m_decke = {}
-        if dunkel not in self.m_decke:                                               # Schienen (15 cm) fallen aus der Hoehe unter Bildpunktgroesse und flimmern: ab ~45 m deckt sie ein Band in Schotter-Mischfarbe
-            dg = Geo(); dg.box((-700.0, -1.05, 0.30), (700.0, 1.05, 0.345), tuple(c * dunkel * 0.95 for c in SCHOTTER)); self.m_decke[dunkel] = R.mesh(dg)
+        if not hasattr(self, "m_schband"): self.m_schband = {}
+        if dunkel not in self.m_schband:                                               # Schienen (15 cm) fallen aus der Hoehe unter Bildpunktgroesse und flimmern: ab ~45 m deckt sie ein Band in Schotter-Mischfarbe
+            dg = Geo(); dg.box((-700.0, -1.05, 0.30), (700.0, 1.05, 0.345), tuple(c * dunkel * 0.95 for c in SCHOTTER)); self.m_schband[dunkel] = R.mesh(dg)
         for y in ys:
             d = math.hypot(e[1] - y, e[2] - z); a = 1.0 - ramp_(d, 24.0, 55.0); ad = ramp_(d, 40.0, 75.0)
-            if ad > 0.004: R.draw(self.m_decke[dunkel], I.tr(round(float(cam.target[0]) / 50.0) * 50.0, y, z), alpha=min(0.999, ad))
+            if ad > 0.004: R.draw(self.m_schband[dunkel], I.tr(round(float(cam.target[0]) / 50.0) * 50.0, y, z), alpha=min(0.999, ad))
             if a > 0.004: R.draw(self.m_schw[dunkel], I.tr(round(float(cam.target[0]) / 0.8) * 0.8, y, z), alpha=min(0.999, a))
 
     # ---------------------------------------------------------------------------------------- vor Aachen: der Gegenzug

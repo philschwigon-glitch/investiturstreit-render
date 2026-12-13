@@ -7,9 +7,9 @@ Kartenfluege senkrecht mit Norden oben; zwei weiche Ueberblendungen (0,5 s) zwis
   14,8–17,4 Karte steht: Weg des Briefs nach Schwandorf, ≈ 700 km
   17,4–21,8 Kartenflug senkrecht HINEIN bis ueber die Stellung (28 m); steht bis 24,5 (JOSEF WENZL)
   24,5–33,3 26.12. bei Tag: steht nah bei den Posten (bis 27,6), faehrt auf derselben Blickachse gerade zurueck (bis 31,8), steht; Karte blendet auf, Datum laeuft zurueck
-  35,9–43,8 Kartenflug senkrecht HINEIN nach Schwandorf bis 80 m ueber dem Markt, steht
-  44,0–44,5 Blende -> Halbtotale auf dem Markt: Anschlag lesbar, Wenzl mit der Zeitung (Titelseite zur Kamera), steht bis 46,0
-  46,0–51,6 EINE gerade Zufahrt auf die Titelseite bis in die kleine Europakarte
+  35,9–43,8 Kartenflug senkrecht HINEIN nach Schwandorf bis 150 m ueber dem Markt, steht
+  44,0–44,5 Blende -> Halbtotale auf dem Markt: Anschlag lesbar, Wenzl mit der Zeitung (Titelseite zur Kamera), steht bis 45,6
+  45,6–51,6 EINE gerade Zufahrt auf die Titelseite bis in die kleine Europakarte
   51,5–76,2 die Zeitungskarte wird deckungsgleich zur Buendniskarte; „THE ENEMY“.
 ENTFALLEN gegenueber der Fassung davor: Grossaufnahme der schreibenden Hand, Rueckweg bis in den Unterstand, Bogen bei Tag, Tiefflug zwischen die Leute, Blick ueber Wenzls Schulter.
 ANNAHMEN: Wenzl am 1.8.1914 auf dem Schwandorfer Markt mit Zeitung (nicht belegt; Sinnbild fuer „he can read in the paper“); „Schwandorfer Tagblatt“ als Titel
@@ -75,16 +75,17 @@ class Szene:
         # 24,5–33,3: der 26. Dezember bei Tag – eine feste Blickachse ueber Wenzl und die Posten nach Westen; steht 24,5–27,6, faehrt 27,6–31,8 gerade zurueck (beide Linien kommen ins Bild), steht
         g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0))); self.t_T = (g[0] + da[0] * 2.0, g[1] + da[1] * 2.0, g[2] - 0.10); self.t_k = (5.0, 150.0, 252.0, 12.0)
         self.brit = G.p_brit; self.deut = G.p_deutsch
-        # 35,9–43,8 senkrecht aus der Karte hinab bis ueber den Markt (80 m, Norden oben), steht | Blende 44,0–44,5 | Halbtotale: Anschlag lesbar, Wenzl mit der Zeitung vorn, steht bis 46,0
-        # 46,0–51,6 EINE gerade Zufahrt auf die Titelseite der Zeitung bis in die kleine Europakarte (senkrecht auf das Blatt), die deckungsgleich in die Buendniskarte uebergeht
-        zb = L.zbild; pm = ((L.plakat[0] + L.wenzl[0]) / 2, (L.plakat[1] + L.wenzl[1]) / 2, L.wenzl[2]); self.u_o = (pm, 80.0, 0.0, 89.0, 36.0)
+        # 35,9–43,8 senkrecht aus der Karte hinab bis ueber den Markt (150 m, Norden oben), steht | Blende 44,0–44,5 | Halbtotale: Anschlag lesbar, Wenzl mit der Zeitung vorn, steht bis 45,6
+        # 45,6–51,6 EINE gerade Zufahrt auf die Titelseite der Zeitung bis in die kleine Europakarte (senkrecht auf das Blatt), die deckungsgleich in die Buendniskarte uebergeht
+        zb = L.zbild; pm = ((L.plakat[0] + L.wenzl[0]) / 2, (L.plakat[1] + L.wenzl[1]) / 2, L.wenzl[2]); self.u_o = (pm, 150.0, 0.0, 89.0, 36.0)
         self.fl_o = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), (7.6, 50.25), 13.5, self.u_o, b_karte=(45000.0, 9000.0), b_kipp=(5200.0, 300.0)); self.KF = {K.D: (GRAU, 0.55), K.B: (HELL, 0.25)}
-        d0 = KG.dist_m(self.fl_o.b0, 36.0); l0 = math.log(d0); TD = [(35.9, l0), (36.3, l0 - 0.07), (36.8, l0 - 0.45), (37.4, 12.3), (38.0, 11.0), (38.6, 9.6), (39.2, 8.5), (40.0, 7.72), (41.0, 6.86), (42.0, 6.0), (42.8, 5.3), (43.3, 4.8), (43.6, 4.52), (43.8, math.log(80.0)), (44.6, math.log(80.0))]
+        d0 = KG.dist_m(self.fl_o.b0, 36.0); l0 = math.log(d0); TD = [(35.9, l0), (36.3, l0 - 0.07), (36.8, l0 - 0.45), (37.4, 12.1), (38.0, 10.6), (38.6, 9.1), (39.2, 7.95), (40.2, 7.22), (41.2, 6.54), (42.2, 5.86), (43.0, 5.33), (43.5, 5.08), (43.8, math.log(150.0)), (44.6, math.log(150.0))]
         self._ld = PchipInterpolator([a for a, b in TD], [b for a, b in TD]); self._ld0 = l0
         N = zb[1]; self.z_az = math.degrees(math.atan2(-float(N[0]), -float(N[1]))); self.z_el = math.degrees(math.asin(float(N[2]))); self.z_fov = 28.0; self.z_d = (5.8, zb[2] / 2 / math.tan(math.radians(self.z_fov / 2)))
+        l1 = math.log(self.z_d[1]); self._lz = PchipInterpolator([45.0, 45.6, 46.4, 47.0, 48.0, 49.0, 50.0, 50.8, 51.6, 52.4], [math.log(5.8), math.log(5.8), 1.46, 1.04, 0.28, -0.26, -0.62, -0.84, l1, l1])   # je groesser das Blatt im Bild, desto langsamer
 
     def s_o(self, t):
-        """Lage im Kartenflug nach Schwandorf (0 = Karte, 1 = senkrecht 80 m ueber dem Markt)."""
+        """Lage im Kartenflug nach Schwandorf (0 = Karte, 1 = senkrecht 150 m ueber dem Markt)."""
         if t <= 35.9: return 0.0
         return float(np.clip((self._ld0 - float(self._ld(min(t, 44.6)))) / (self._ld0 - math.log(self.u_o[1])), 0.0, 1.0))
     def s_f(self, t):
@@ -100,7 +101,7 @@ class Szene:
     def k_stadt(self, t, v):
         """v = 0: Kartenflug senkrecht bis ueber den Markt; v = 1: Halbtotale und gerade Zufahrt in die Zeitung."""
         if v == 0: return self.fl_o.stand(self.s_o(t))[0]
-        d0, d1 = self.z_d; return Cam(self.L.zbild[0], math.exp(math.log(d0) + (math.log(d1) - math.log(d0)) * trap(t, 46.0, 51.6)), self.z_az, self.z_el, self.z_fov)
+        d0, d1 = self.z_d; return Cam(self.L.zbild[0], math.exp(float(self._lz(min(max(t, 45.6), 51.6)))), self.z_az, self.z_el, self.z_fov)
     def umgebung(self, o, px, a, bm):
         """Fluesse, Bahnlinien und Orte um Schwandorf auf der Karte (nur waehrend des Hineinflugs, Kartenbreite 25–600 km)."""
         a = a * ramp(-math.log(bm), -math.log(600000.0), -math.log(260000.0))

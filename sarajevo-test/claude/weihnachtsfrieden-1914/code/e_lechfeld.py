@@ -1,18 +1,18 @@
-"""Block E: Lechfeld (152,0–201,6 s der Aufnahme). Zweite Fassung: KEIN Schnitt – eine Kamera, die aus der Karte ins Lager taucht und dort im Uhrzeigersinn
-von Ort zu Ort fliegt, jedes Mal aus der Vogelperspektive hinunter in eine echte Naheinstellung. Zeiten = Sekunden der Aufnahme (quellen/transkript.srt). ta = t + A0.
-  152,0        Uebergabe aus c_aufbruch: ruhende Bayernkarte mit MUNICH (karten.bayern(K, o, 1.0, route=0, lech=0)), bildgleich
-  152,0–153,6  die Strecke Muenchen -> Lechfeld zeichnet sich; 153,3–160,2 Kartenflug hinab an die Marschkolonne im Regen (Mittlere Lagerstrasse, Franzosenlager), nah 160,2–160,9
-  160,9–164,9  Kartenflug hinaus in die Nacht auf die Umgebungskarte: 40-km-Runde (Weg NICHT belegt – als Massstab beschriftet); unter der deckenden Karte (165,0) wechselt die Welt zum Tag
-  165,3–170,6  Kartenflug hinab und weiter an den Ausgabetisch: der Feldwebel reicht Wenzl das Gewehr 98 (nah 170,6–171,6)
-  171,6–174,4  Flug zum Unterricht „Der Feind“ (bis 176,6); von der Tafel loest sich das rote Zeichen und setzt sich oben links fest
-  176,6–179,6  Flug ueber das offene Viereck zum Feldaltar, die Sonne sinkt; der Divisionspfarrer hebt bei „holy war“ die Hand (bis 181,6)
-  181,6–185,0  Flug zur Strickausgabe: der Unteroffizier reicht den Strick mit der fertigen Schlinge hinueber; jeder dritte Mann traegt einen am Koppel (bis 188,3)
-  188,3–194,4  die Kamera wandert um die Gruppe hinter das Glied: der Offizier erzaehlt; ueber den Koepfen das GERUECHT als gezeichnetes Gedankenbild (189,5–201,3)
-  194,4–201,6  Aufstieg in die Daemmerung und Flug zum Bahnhof; letztes Bild = erste Kamera und Nachtlicht von f_fahrt (k_v[0], Lw.licht(0.80, "tag"))
-Kamera: Einstellungen mit gleichmaessiger Drift, dazwischen Fluege (Ort weich, Blickrichtung trapezfoermig); gemessen (ohne Weltaufbau: Szene.bahnen()) hoechstens ~19 Grad/s,
-und zwar nur beim Kippen der Kartenfluege in grosser Hoehe; im Lager selbst <= 17 Grad/s.
-BELEGT / ANGENOMMEN: siehe e_nah.py und lechfeld.py. Zusaetzlich ANGENOMMEN: Reihenfolge und Tageszeiten der Ereignisse in EINER durchgehenden Fahrt (sie lagen an
-verschiedenen Tagen), das Bild des Geruechts (Treppengiebelhaus, Schuetzen in den Fenstern – so wurde es den Leuten ERZAEHLT, deshalb als Gedankenbild gezeichnet).
+"""Block E: Lechfeld (152,0–201,6 s der Aufnahme). Dritte Fassung: die Kamera STEHT, solange gesprochen und gezeigt wird. Vier Einstellungen, dazwischen drei weiche
+Ueberblendungen (BLENDEN, je 0,5 s, nur zwischen stehenden Bildern); in einer Einstellung nur einzelne, gerade, langsam an- und ausrollende Bewegungen – nie zwei Arten zugleich.
+Zeiten = Sekunden der Aufnahme (quellen/transkript.srt). ta = t + A0.
+  0  152,0–165,7  Uebergabe aus c_aufbruch: ruhende Bayernkarte (bildgleich), die Strecke Muenchen -> Lechfeld zeichnet sich; 153,2–158,4 Kartenflug SENKRECHT (Norden oben, kein Kippen)
+                  auf die Marschkolonne im Regen (Mittlere Lagerstrasse); kurz halten; 158,9–163,9 langsam kippen (89 -> 58 Grad, sonst nichts); es wird Nacht;
+                  die 40-km-Runde erscheint als eingeblendete Umgebungskarte (Weg NICHT belegt – als Massstab beschriftet). Kein Hinausflug mehr.
+  1  165,2–177,0  Gewehrausgabe NAH, Kamera steht (bis 170,9): der Feldwebel reicht Wenzl das Gewehr 98; 170,9–174,5 EINE gerade Fahrt zurueck und hinauf (Blickrichtung fest)
+                  in die erhoehte Halbtotale ueber dem Ausgabeplatz; in ihrer Mitte der Unterricht „Der Feind“; von der Tafel loest sich das rote Zeichen
+  2  176,5–201,45 Feldgottesdienst am Abend: die Kamera steht hinter dem Altar, der Divisionspfarrer spricht von ihr weg ZU den Fahnen und dem angetretenen Viereck, hebt bei
+                  „holy war“ die Hand (bis 181,8); 181,8–185,3 gerade Fahrt zurueck (Blickrichtung fest): im Vordergrund erscheint die Strickausgabe, NAH (bis 188,9);
+                  188,9–191,3 gerade Fahrt zurueck und hinauf; die Kamera steht, der Offizier erzaehlt, ueber den Koepfen der Zuhoerer das GERUECHT als gezeichnetes Gedankenbild (bis 201,0)
+  3  200,95–201,6 Bahnhof bei Nacht = erste Kamera und Nachtlicht von f_fahrt (k_v[0], Lw.licht(0.80, "tag")), bildgleich
+Kamera messen ohne Weltaufbau: Szene.bahnen(), Szene.kamera(t, teil), teile(t).
+BELEGT / ANGENOMMEN: siehe e_nah.py und lechfeld.py. Zusaetzlich ANGENOMMEN: Reihenfolge und Tageszeiten der Ereignisse (sie lagen an verschiedenen Tagen), die Lage der
+Schauplaetze zueinander, das Bild des Geruechts (Treppengiebelhaus, Schuetzen in den Fenstern – so wurde es den Leuten ERZAEHLT, deshalb als Gedankenbild gezeichnet).
 Das rote Zeichen (Feindbild) waechst je Stufe: 2 Unterricht 174,6 · 3 „holy war“ 180,3 · 4 „anybody“ 199,9.
 Kartenflug im Lagerraster: nord = -18,8 (Modell-Nord liegt 18,8 Grad OESTLICH von geographisch Nord; an Bahn und Lech geprueft)."""
 import math
@@ -31,7 +31,15 @@ KREIDE = (232, 232, 222); FG_T = KG.FELDGRAU_T; NORD = -18.8
 TLL = (10.8445593, 48.1780114)                                                                       # Wasserturm = Ursprung des Lagerrasters
 def ll(x, y): return (TLL[0] + x * 1000.0 / 74229.9, TLL[1] + y * 1000.0 / 111195.0)                 # km oestlich / noerdlich des Lagers -> Laenge, Breite
 REG = (*ll(2.2, -4.4), 0.62)                                                                          # Umgebungskarte der Nacht: Mitte, Breite in Grad Laenge
-KIPP = [(154.6, 158.4), (160.9, 164.9), (165.3, 168.3)]                                                        # Zeitfenster, in denen die Kamera der Kartenfluege kippt
+ZOOM, KIPP = (153.2, 158.4), (158.9, 163.9)                                                           # Kartenflug: erst senkrecht hinein, dann (nach kurzem Halt) langsam kippen
+BLENDEN = [(165.2, 165.7), (176.5, 177.0), (200.95, 201.45)]                                          # weiche Ueberblendungen zwischen den vier Einstellungen (nur zwischen stehenden Bildern)
+def lin(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
+def teile(t):
+    """Welche Einstellungen das Bild zur Zeit t zeigt: [(Nummer, Gewicht)]."""
+    for i, (a, b) in enumerate(BLENDEN):
+        if t <= a: return [(i, 1.0)]
+        if t < b: w = sm(a, b, t); return [(i, 1.0 - w), (i + 1, w)]
+    return [(len(BLENDEN), 1.0)]
 RK, BK = 1500.0, (33000.0, 6750.0)                                                                    # Oeffnung der Karte ueber dem Lager (m), Sichtbreiten fuer die Deckkraft im Loch
 
 def flug(ort_ll, ort, karte, unten, s, k):
@@ -90,94 +98,62 @@ class Szene:
         self.R = R = drei.Renderer(); self.W = W = LF.Lechfeld(R); self.N = N = e_nah.Nah(W); self.K = KG.Karte1914(); self.T = TR.Transport(R); self.V = V = VL.Verladen(W, self.T)
         W.momente.aus.add("ausgabe")                                                                              # die Gewehrausgabe zeichnet diese Szene selbst (mit Schatten)
         r = np.random.default_rng(3); self.regen = np.stack([r.uniform(-300, 2020, 520), r.uniform(0, 1300, 520), r.uniform(0.5, 1.0, 520)], 1)
-        self.bahnen(); ax, ay = LF.ALTAR; S = e_nah.st_ort; L = lambda x, y: tuple((N.M_lehr @ np.array((x, y, 0.0, 1.0)))[:2])
-        self.traeger = [(*S(e_nah.RP), 0, 0, True)] + [g_ for g_ in N.glied if g_[4] and g_[2] == 0 and g_[3] <= 18]; self.koepfe = [(*S((121.0, 20.0 - 0.86 * k)), 1.80) for k in (2, 4, 6)]
-        self.pruef = [(ax - 39, ay + 30), (ax + 39, ay + 30), (ax, ay + 38), (ax - 52, ay - 28), (ax - 52, ay + 26), (ax + 52, ay - 28), (ax + 52, ay + 26), (ax, ay), e_nah.LEHR, L(-9.0, 0.0), S((121.0, 20.0)), S((121.5, -2.0)), S((110.5, 6.0)), self.tisch]
+        self.bahnen(); S = e_nah.st_ort
+        self.traeger = [(*S(e_nah.RP), 0, 0, True)] + [g_ for g_ in N.glied if g_[4] and g_[2] == 0]; self.koepfe = [(*S((121.0, 20.0 - 0.86 * k)), 1.80) for k in (2, 4, 6)]
     def bahnen(self):
-        """Die Kameratabellen, nur aus festen Orten berechnet – so laesst sich die Fahrt ohne Weltaufbau messen."""
-        gx, gy = LF.AUSG[0] + 8.0 - 0.5, LF.AUSG[1]; self.tisch = (gx, gy); ax, ay = LF.ALTAR; S = e_nah.st_ort; ML = I.place(e_nah.LEHR[0], e_nah.LEHR[1], 0.0, e_nah.LEHR_W); xt = LF.BAHN + 5.95
-        lt = tuple((ML @ np.array((-2.4, -0.8, 0.0, 1.0)))[:2]); DS = -math.degrees(e_nah.STRICK_W)
-        # Einstellungen: (Zeit a, Pose a, Zeit b, Pose b), Pose = (Ziel x, y, z, Abstand, Azimut, Hoehenwinkel, Bildwinkel); dazwischen gleichmaessige Drift, auch ueber a/b hinaus
-        # Fluege dazwischen: (von, bis, Hoehe dazu, Hoehenwinkel dazu, seitlicher Bogen (x, y))
-        # Flug 176,6–179,6 fuehrt OESTLICH am Wasserturm vorbei (westlich stehen Maschinenhaus und Schornstein); Abstaende aller Fluege je Bild gemessen (Kameraort gegen alle Dreiecke der Welt): >= 3 m ausserhalb der Naheinstellungen
-        M = LF.MSTR; y = lambda t: -446.0 + 1.45 * (t - 152.0)                                                      # Regen: die Kamera geht mit der Kolonne (1,45 m/s)
-        self.S1 = [(155.0, (M, y(155.0), 0.0, 420.0, -17.0, 50.0, 36.0), 157.4, (M, y(157.4), 0.0, 400.0, -16.0, 50.0, 36.0)),
-                   (160.2, (M, y(160.2), 0.5, 46.0, -3.0, 31.0, 36.0), 160.9, (M, y(160.9), 0.5, 46.0, -2.6, 31.0, 36.0)),
-                   (163.8, (M, y(163.8), 0.0, 420.0, -3.0, 31.0, 36.0), 164.6, (M, y(164.6), 0.0, 420.0, -3.0, 31.0, 36.0))]
-        self.F1 = [(157.4, 160.2, 0.0, 0.0, (0.0, 0.0)), (160.9, 163.8, 0.0, 0.0, (0.0, 0.0))]
-        self.S = [(166.0, (gx, gy, 0.5, 175.0, -17.0, 45.0, 36.0), 167.9, (gx, gy, 0.5, 165.0, -16.0, 45.0, 36.0)),
-                  (170.6, (gx - 0.1, gy, 1.22, 4.5, -8.0, 12.0, 34.0), 171.6, (gx - 0.1, gy, 1.22, 4.2, -2.0, 12.0, 34.0)),
-                  (174.4, (lt[0], lt[1], 1.65, 12.5, 28.0, 9.0, 36.0), 176.6, (lt[0], lt[1], 1.65, 10.8, 38.0, 8.0, 36.0)),
-                  (179.6, (ax, ay - 0.1, 2.32, 6.6, 70.0, 4.0, 34.0), 181.6, (ax, ay - 0.1, 2.32, 5.9, 79.0, 4.0, 34.0)),
-                  (185.0, (*S((120.4, 20.0)), 1.15, 5.6, 150.0 + DS, 12.0, 34.0), 188.6, (*S((120.4, 20.0)), 1.15, 5.0, 161.0 + DS, 10.0, 34.0)),
-                  (190.0, (*S((120.2, 18.4)), 1.50, 5.6, 174.0 + DS, 8.0, 35.0), 194.4, (*S((119.4, 15.6)), 1.60, 8.2, 222.0 + DS, 11.0, 38.0)),
-                  (201.0, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0), 201.6, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0))]
-        self.F = [(167.9, 170.6, 0.0, 0.0, (0.0, 0.0)), (171.6, 174.4, 9.0, 5.0, (0.0, 0.0)), (176.6, 179.6, 9.0, 2.0, (17.0, 0.0, 2)), (181.6, 185.0, 12.0, 5.0, (0.0, -13.0, 1)), (188.3, 190.3, 0.0, 0.0, (0.0, 0.0)), (194.4, 201.6, 30.0, 0.0, (0.0, 0.0))]
+        """Die Kamera, nur aus festen Orten berechnet – so laesst sie sich ohne Weltaufbau messen. Je Einstellung eine Liste von HALTEN (von, bis, Pose); zwischen zwei Halten
+        laeuft EINE gerade Bewegung (trap: lange weich an- und ausrollend). Pose = (Auge x, y, z, Azimut, Hoehenwinkel, Bildwinkel, Abstand zum Gegenstand).
+        Einstellung 1 und 2 aendern zwischen den Halten nur den Ort des Auges (Fahrt), nie die Blickrichtung."""
+        gx, gy = LF.AUSG[0] + 8.0 - 0.5, LF.AUSG[1]; self.tisch = (gx, gy); ax, ay = LF.ALTAR; M = LF.MSTR; a = math.radians(NORD); dy = -452.0 + 330.0
+        # Regen: die Kamera steht ueber der Kolonne (Ziel fest), 122 m suedlich des Kartenpunkts LECHFELD -> dessen Laenge/Breite fuer den Kartenflug
+        self.regen_ziel = (M, -452.0, 0.0); self.regen_ll = (karten.LECHFELD[0] - dy * math.sin(a) / (111320.0 * math.cos(math.radians(karten.LECHFELD[1]))), karten.LECHFELD[1] + dy * math.cos(a) / 111320.0)
+        self.unten = (self.regen_ziel, 60.0, NORD, 58.0, 36.0)
+        e = Cam((gx - 0.1, gy, 1.22), 4.4, -8.0, 12.0, 34.0).eye; P = lambda x, y, z, d, az=-38.0, el=10.0: (x, y, z, az, el, 34.0, d)
+        self.H = {1: [(165.2, 170.9, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (174.5, 177.0, P(-24.0, -111.0, 7.8, 60.0, -8.0, 12.0))],
+                  2: [(176.5, 181.8, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (185.3, 188.9, P(ax + 21.3, ay - 15.5, 2.17, 5.0)), (191.3, 201.45, P(ax + 24.4, ay - 19.4, 4.67, 10.0))]}
+        self.auf_licht = (ax + 22.5, ay - 15.5, 3.4)
+        self.ende = ((LF.BAHN + 5.95 + 8.0, 500.0, 0.0), 250.0, 262.0, 42.0, 38.0)                                  # = f_fahrt k_v[0]
+        self.sonne = {1: ((-26.0, -85.0, 0.0), 90.0), 2: ((ax + 8.0, ay - 6.0, 0.0), 85.0), 3: ((LF.BAHN + 5.95, 500.0, 0.0), 220.0)}   # Schattenbereich je Einstellung (fest: kein Wandern der Schattenkarte)
 
     # ------------------------------------------------------------------------------------------------ Kamera
-    @staticmethod
-    def _auge(p): c = Cam(p[:3], p[3], p[4], p[5], p[6]); return np.array([c.eye[0], c.eye[1], c.eye[2], math.log(p[3]), p[4], p[5], p[6]])
-    def bahn(self, t):
-        """Die Fahrt der Kamera (ohne Karte): Regen (bis 165 s) bzw. die durchgehende Fahrt im Lager. -> (Ziel, Abstand, Azimut, Hoehenwinkel, Bildwinkel)"""
-        SS, FF = (self.S1, self.F1) if t < 165.0 else (self.S, self.F); i = 0; e = None
-        def pose(i, t):
-            ta, pa, tb, pb = SS[i]; t = tb + 0.7 * (1 - math.exp(-(t - tb) / 0.7)) if t > tb else ta - 0.7 * (1 - math.exp(-(ta - t) / 0.7)) if t < ta else t   # ausserhalb des Fensters laeuft die Drift weich aus
-            k = (t - ta) / (tb - ta); return tuple(a + (b - a) * k for a, b in zip(pa, pb))
-        for j, (t0, t1, hb, eb, off) in enumerate(FF):
-            if t >= t1: i = j + 1; continue
-            if t > t0:
-                w = trap((t - t0) / (t1 - t0)); wp = w * w * (3 - 2 * w); b = math.sin(math.pi * wp); A, B = self._auge(pose(j, t)), self._auge(pose(j + 1, t)); e = A * (1 - w) + B * w
-                e[:3] = A[:3] * (1 - wp) + B[:3] * wp                                                               # der ORT laeuft weicher aus als die Blickrichtung: kein Heranschiessen auf den letzten Metern
-                bs = math.sqrt(max(0.0, b)) if len(off) > 2 and wp < 0.5 else b                                                  # off[2]: der Bogen (1) bzw. Bogen und Hoehe (2) setzen frueh ein (um/ueber ein Hindernis am Start)
-                e[0] += off[0] * bs; e[1] += off[1] * bs; e[2] += hb * (bs if len(off) > 2 and off[2] == 2 else b); e[5] += eb * math.sin(math.pi * w)
-            break
-        if e is None: e = self._auge(pose(i, t))
-        v = KG.blick(e[:3], e[4], e[5], math.exp(e[3]), e[6]); return v[:3], v[3], v[4], v[5], v[6]
-    def kamera(self, t):
-        """-> (Cam, Kartenstand oder None, Deckkraft im Loch, Karte "bay" | "reg")."""
-        U = self.bahn(t)
-        if t < 158.4: cam, st, ka = flug(karten.LECHFELD, (LF.MSTR, -330.0, 0.0), karten.BAYERN, U, KG.sanft(ramp(t, 153.3, 158.4)), trap((t - KIPP[0][0]) / (KIPP[0][1] - KIPP[0][0]), 0.2)); return cam, st, ka, "bay"
-        if 160.9 < t < 165.0: cam, st, ka = flug(TLL, (0.0, 0.0, 0.0), REG, U, KG.sanft(1.0 - ramp(t, 161.6, 164.9)), 1.0 - trap((t - KIPP[1][0]) / (KIPP[1][1] - KIPP[1][0]), 0.2)); return cam, st, ka, "reg"
-        if 165.0 <= t < 168.8: cam, st, ka = flug(TLL, (0.0, 0.0, 0.0), REG, U, KG.sanft(ramp(t, 165.3, 168.8)), trap((t - KIPP[2][0]) / (KIPP[2][1] - KIPP[2][0]), 0.2)); return cam, st, ka, "reg"
-        return Cam(*U), None, 0.0, None
-    def sichtbar(self, cam):
-        for p in self.pruef:
-            q = cam.px((p[0], p[1], 1.0))
-            if q is not None and -500.0 < q[0] < 2420.0 and -400.0 < q[1] < 1480.0: return True
-        return False
+    def pose(self, teil, t):
+        H = self.H[teil]
+        for i, (a, b, p) in enumerate(H):
+            if t >= a or i == 0: q = p; continue
+            b0, p0 = H[i - 1][1], H[i - 1][2]; w = trap((t - b0) / (a - b0), 0.4); q = [x + (y - x) * w for x, y in zip(p0, p)]; q[6] = math.exp(math.log(p0[6]) + (math.log(p[6]) - math.log(p0[6])) * w); break
+        return q
+    def kamera(self, t, teil):
+        """-> (Cam, Kartenstand oder None, Deckkraft im Loch)."""
+        if teil == 0: return flug(self.regen_ll, self.regen_ziel, karten.BAYERN, self.unten, KG.sanft(lin(t, *ZOOM)), trap(lin(t, *KIPP), 0.35))
+        if teil == 3: return Cam(*self.ende), None, 0.0
+        p = self.pose(teil, t); v = KG.blick(p[:3], p[3], p[4], p[6], p[5]); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
 
     # ------------------------------------------------------------------------------------------------ Licht und Welt
-    def licht2(self, t):
-        """Tag (Gewehre, Unterricht) -> Abend (Altar, Stricke) -> Daemmerung -> Nacht wie in f_fahrt. Nichts schaltet hart: die Abendsonne geht bis 196,6 s auf null,
-        erst dann wechselt die Lichtrichtung (Mond), und das Nachtlicht kommt auf. Liefert nacht (0..0,8)."""
-        W = self.W; n = 0.80 * sm(192.5, 199.6, t)
+    def licht2(self, t, teil):
+        """Einstellung 1: Tag. 2: Abend, ab 192,5 s Daemmerung (die Sonne bleibt, wird schwaecher; die Lampen gehen an). 3: Nacht wie in f_fahrt. Liefert nacht (0..0,8)."""
+        W = self.W
+        if teil == 1: W.licht(0.0, "tag"); return 0.0
+        if teil == 3: W.licht(0.80, "tag"); return 0.80
+        k = 0.6 * sm(192.5, 201.2, t); n = 0.80 * k
+        if k <= 0.0: W.licht(0.0, "abend"); return 0.0
         def env(sti): W.licht(n, sti); return dict(W.R.env), W.fogk, W.decke
-        def blend(A, B, k): return ({q: (A[0][q] * (1 - k) + B[0][q] * k if np.isscalar(A[0][q]) else tuple(np.asarray(A[0][q], float) * (1 - k) + np.asarray(B[0][q], float) * k)) for q in A[0]}, A[1] * (1 - k) + B[1] * k, A[2] * (1 - k) + B[2] * k)
-        if t < 176.6: W.licht(0.0, "tag"); return 0.0
-        if t >= 199.6: W.licht(0.80, "tag"); return 0.80
-        if t < 179.6: E = blend(env("tag"), env("abend"), sm(176.6, 179.6, t))
-        elif t < 192.5: W.licht(n, "abend"); return n
-        else:
-            a, b = env("abend"), env("tag"); E = blend(a, b, sm(192.5, 199.6, t))
-            if t < 196.6: E[0]["sunDir"] = a[0]["sunDir"]; E[0]["sunCol"] = tuple(c * (1 - sm(193.2, 196.6, t)) for c in a[0]["sunCol"])
-            else: E[0]["sunDir"] = b[0]["sunDir"]; E[0]["sunCol"] = tuple(c * sm(196.6, 199.6, t) for c in b[0]["sunCol"])
-        W.R.env = E[0]; W.fogk, W.decke = E[1], E[2]; return n
+        a, b = env("abend"), env("tag"); E = {q: (a[0][q] * (1 - k) + b[0][q] * k if np.isscalar(a[0][q]) else tuple(np.asarray(a[0][q], float) * (1 - k) + np.asarray(b[0][q], float) * k)) for q in a[0]}
+        E["sunDir"] = a[0]["sunDir"]; E["sunCol"] = tuple(c * (1 - k) for c in a[0]["sunCol"]); W.R.env = E; W.fogk, W.decke = a[1] * (1 - k) + b[1] * k, a[2] * (1 - k) + b[2] * k; return n
     def welt1(self, t, cam, zu, na):
         R, W = self.R, self.W; W.licht(na, "regen"); W.fogk = 1.0; R.lights = []
         if zu: R.begin(cam, fog=0.0); return
         R.sonne([W.m_welt, W.m_sk, W.m_unt], center=(cam.target[0], cam.target[1], 0.0), radius=max(300.0, cam.dist * 1.5), soft=3.0, staerke=0.35)
         W.bild(cam, 84.0 + (t - 152.0), fog=0.00042 * min(1.0, 260.0 / max(cam.dist, 1.0)), nacht=na)
-    def welt2(self, t, cam, zu):
-        R, W, N, V = self.R, self.W, self.N, self.V; n = self.licht2(t); tw = t + 455.4; w5 = trap((t - self.F[-1][0]) / (self.F[-1][1] - self.F[-1][0])); lf = sm(0.25, 0.80, n)
+    def welt2(self, t, cam, teil):
+        R, W, N, V = self.R, self.W, self.N, self.V; n = self.licht2(t, teil); tw = t + 455.4; w5 = 1.0 if teil == 3 else 0.0; lf = sm(0.25, 0.80, n)
         R.lights = [(p, 13.0, (2.3 * lf, 1.65 * lf, 0.9 * lf)) for p in V.lampen] if lf > 0.004 else []
-        if zu: R.begin(cam, fog=0.0); return 0.45, 0.35
-        e = cam.eye; an = t < 195.0 or self.sichtbar(cam); dyn = []
-        if an and math.hypot(e[0] - 40.0, e[1] + 20.0) < 700.0:
-            dyn = [N.netz("a", N.ausgabe(t - 166.3)), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 177.4)), N.netz("s", N.strickgabe(t - 184.9)), N.netz("o", N.offizier(t - 188.9))]
+        if teil == 2: R.lights = [(self.auf_licht, 17.0, (1.15, 0.98, 0.80))] + R.lights[:3]                        # Aufhellung von der Kameraseite: die Strickausgabe steht sonst im Gegenlicht der Abendsonne
+        an = teil < 3; dyn = []; sk = None
+        if an:
+            dyn = [N.netz("a", N.ausgabe(min(t - 164.2, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 177.4)), N.netz("s", N.strickgabe(t - 185.0)), N.netz("o", N.offizier(t - 188.9))]
             sk = N.netz("m", heimat.schattenkoerper(W.leben.menschen(tw), 1.7))
-        else: sk = None
-        c0 = np.array((cam.target[0], cam.target[1], 0.0)); c1 = np.array((V.xt, 500.0, 0.0)); r0 = min(900.0, max(45.0, 1.6 * cam.dist))
-        R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=tuple(c0 * (1 - w5) + c1 * w5), radius=r0 * (1 - w5) + 220.0 * w5, soft=0.5, staerke=1.0)
+        c, r = self.sonne[teil]
+        R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=c, radius=r, soft=0.5, staerke=1.0)
         W.bild(cam, tw, fog=(0.00042 + 0.00018 * w5) * min(1.0, 400.0 / max(cam.dist, 1.0)), nacht=n, tk=60.0 + (t - 165.0))
         if an:
             for nm in ("n", "o", "w"): m, P = W.viereck[nm]; k = len(P); R.draw(R.instances(m, np.concatenate([P[:, :2], np.zeros((k, 1)), W.var_g[:k], W.var_t[:k]], 1)))
@@ -192,26 +168,30 @@ class Szene:
         y = (P[:, 1] + t * 1900.0 * P[:, 2]) % 1300.0 - 110.0; x = P[:, 0] + (y - 500.0) * 0.16
         for xx, yy, k in zip(x, y, P[:, 2]): L = 70.0 * k; d.line([(xx * QS, yy * QS), ((xx + L * 0.16) * QS, (yy + L) * QS)], fill=(205, 212, 224, int(78 * a * k)), width=max(1, int(1.6 * QS * k)))
         o.im.alpha_composite(lay); o.used = True
-    def karte(self, o, t, st, ka, art):
-        """Karte dieses Bilds (als Vektor neu gezeichnet). -> (Sichtbreite in m, Gesamtdeckkraft)"""
+    def karte(self, o, t, st, ka):
+        """Bayernkarte dieses Bilds (als Vektor neu gezeichnet). -> (Sichtbreite in m, Gesamtdeckkraft)"""
         c = math.cos(math.radians(TLL[1])); bm = st[2] * 111320.0 * c; A = ease(ramp(bm, RK, 1.9 * RK))
         if A <= 0.004: return bm, 0.0
-        if art == "bay":
-            im, px = karten.bayern_bild(self.K, *st); q = px(*karten.LECHFELD); KG.karte_legen(o, im, A, (q[0], q[1], RK / bm * 1920.0, ka)); al = A * ka
-            m = px(*karten.MUENCHEN); KG.weg(o, [m, q], ease(ramp(t, 152.0, 153.6)), AMBER, al, 3.5); o.dot(m, 7, AMBER, al, outline=(255, 255, 255)); o.text((m[0] + 16, m[1] - 40), "MUNICH", "Inter-Bold.otf", 26, AMBER, al, "l", 2.5)
-            le = al * ramp(t, 153.2, 153.8); o.dot(q, 7, AMBER, le, outline=(255, 255, 255)); o.text((q[0] - 16, q[1] - 40), "LECHFELD", "Inter-Bold.otf", 26, AMBER, le, "r", 2.5)
-        else:
-            im, px = karten.bayern_bild(self.K, *st); q = px(*TLL); KG.karte_legen(o, im, A, (q[0], q[1], RK / bm * 1920.0, ka)); al = A * ka; P = lambda x, y: px(*ll(x, y)); weit = ramp(bm, 9000.0, 22000.0)
-            o.line([P(*p) for p in LECH], (96, 132, 176), 6.0, 0.8 * al); p = P(5.9, 4.0); o.text((p[0] + 12, p[1]), "LECH", "Inter-Bold.otf", 20, (96, 132, 176), 0.9 * al * weit)
-            for nm, x, y, haupt in ORTE:
-                p = P(x, y); a_ = al * (1.0 if haupt else weit)
-                if -300 < p[0] < 2220 and -200 < p[1] < 1280: o.dot(p, 9 if haupt else 6, AMBER if haupt else TEXT_DIM, a_, outline=(255, 255, 255) if haupt else None); li = x < -3; gr = 24 if haupt else 19; o.text((p[0] + (-16 if li else 16), p[1] - gr * 0.62), nm, "Inter-Bold.otf", gr, AMBER if haupt else TEXT_DIM, a_, "r" if li else "l", 1.0)
-            ru = al * ramp(t, 163.0, 163.4) * (1 - ramp(t, 165.3, 166.1)); u = ease(ramp(t, 163.3, 165.0))
-            if ru > 0.004: KG.weg(o, [P(*p) for p in RUNDE], u, AMBER, ru, 4.0); o.text((1330, 380), "%d KM" % round(40 * u), "Inter-Bold.otf", 96, TEXT, ru); o.text((1336, 492), "ONE NIGHT MARCH", "Inter-Bold.otf", 26, AMBER, ru, "l", 1.5); o.text((1336, 530), "ROUTE NOT RECORDED · SHOWN FOR SCALE", "Inter-Bold.otf", 17, TEXT_DIM, ru, "l", 1.0)
+        im, px = karten.bayern_bild(self.K, *st); q = px(*karten.LECHFELD); KG.karte_legen(o, im, A, (q[0], q[1], RK / bm * 1920.0, ka)); al = A * ka
+        m = px(*karten.MUENCHEN); KG.weg(o, [m, q], ease(ramp(t, 152.0, 153.6)), AMBER, al, 3.5); o.dot(m, 7, AMBER, al, outline=(255, 255, 255)); o.text((m[0] + 16, m[1] - 40), "MUNICH", "Inter-Bold.otf", 26, AMBER, al, "l", 2.5)
+        le = al * ramp(t, 153.2, 153.8); o.dot(q, 7, AMBER, le, outline=(255, 255, 255)); o.text((q[0] - 16, q[1] - 40), "LECHFELD", "Inter-Bold.otf", 26, AMBER, le, "r", 2.5)
         return bm, A * ka
-    def gedanke(self, o, t, cam):
-        """Das Geruecht als Gedankenbild ueber den Koepfen der Zuhoerer (188,9–201,3): flach gezeichnet, Rot = Feindbild. Es wird den Leuten ERZAEHLT – deshalb kein Modell."""
-        al = ramp(t, 189.5, 190.2) * (1 - ramp(t, 200.7, 201.3))
+    def runde(self, o, t):
+        """„… at night up to 40 km“: die Umgebungskarte mit einer 40-km-Runde als EINBLENDUNG ueber der stehenden Totale (statt eines Hinausflugs). Der Weg ist nicht belegt – Massstab."""
+        a = ramp(t, 162.1, 162.8)
+        if a <= 0.004: return
+        F = 2.4; q = drei.QS; PW, PH, X0, Y0 = 800, 450, 1050, 96; o2 = Overlay(None); im, px = karten.bayern_bild(self.K, *REG); KG.karte_legen(o2, im, 1.0); P = lambda x, y: px(*ll(x, y))
+        o2.line([P(*p) for p in LECH], (96, 132, 176), 6.0 * F, 0.8); p = P(5.9, 4.0); o2.text((p[0] + 12 * F, p[1]), "LECH", "Inter-Bold.otf", int(20 * F), (96, 132, 176), 0.9)
+        for nm, x, y, haupt in ORTE:
+            p = P(x, y); o2.dot(p, (9 if haupt else 6) * F, AMBER if haupt else TEXT_DIM, 1.0, outline=(255, 255, 255) if haupt else None); li = x < -3; gr = int((22 if haupt else 19) * F)
+            o2.text((p[0] + (-16 if li else 16) * F, p[1] - gr * 0.62), nm, "Inter-Bold.otf", gr, AMBER if haupt else TEXT_DIM, 1.0, "r" if li else "l", 1.0)
+        u = ease(ramp(t, 162.9, 164.9)); KG.weg(o2, [P(*p) for p in RUNDE], u, AMBER, 1.0, 4.0 * F)
+        k = o2.im.resize((PW * q, PH * q), Image.LANCZOS); mk = Image.new("L", k.size, 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, PW * q - 1, PH * q - 1), 14 * q, fill=int(255 * a)); k.putalpha(mk)
+        o.plate((X0 - 5, Y0 - 5, X0 + PW + 5, Y0 + PH + 5), a, radius=18); o.im.alpha_composite(k, (X0 * q, Y0 * q)); o.used = True
+        o.text((X0 + 4, Y0 + PH + 22), "%d KM" % round(40 * u), "Inter-Bold.otf", 84, TEXT, a); o.text((X0 + 300, Y0 + PH + 44), "ONE NIGHT MARCH", "Inter-Bold.otf", 26, AMBER, a, "l", 1.5); o.text((X0 + 300, Y0 + PH + 82), "ROUTE NOT RECORDED · SHOWN FOR SCALE", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 1.0)
+    def gedanke(self, o, t, cam, blasen):
+        """Das Geruecht als Gedankenbild ueber den Koepfen der Zuhoerer (189,7–201,0; die Zuhoerer bleiben darunter im Bild): flach gezeichnet, Rot = Feindbild. Es wird den Leuten ERZAEHLT – deshalb kein Modell."""
+        al = ramp(t, 189.7, 190.4) * (1 - ramp(t, 200.55, 201.0))
         if al <= 0.004: return
         X0, Y0, BW, BH = 600.0, 56.0, 900.0, 506.0; B = Blatt(BW, BH); q = B.q; RD = lambda L: [(x * q, y * q) for x, y in L]
         d = B.neu(); d.rounded_rectangle((0, 0, BW * q - 1, BH * q - 1), 26 * q, fill=(11, 16, 28, 238)); n = 64
@@ -287,49 +267,51 @@ class Szene:
                 for ch in s_: d.text((xx, 452 * q), ch, font=f, fill=cc); xx += f.getlength(ch) + 4 * q
                 B.ab(a_)
         mk = Image.new("L", B.im.size, 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, BW * q - 1, BH * q - 1), 26 * q, fill=255); B.im.putalpha(Image.fromarray((np.minimum(np.asarray(B.im.getchannel("A")), np.asarray(mk)) * al).astype(np.uint8)))
-        ta = al * (1 - ramp(t, 194.9, 195.6))                                                                      # Gedankenblasen zu den Koepfen der Zuhoerer
-        if ta > 0.004:
+        if blasen and al > 0.004:                                                                                  # Gedankenblasen zu den Koepfen der Zuhoerer
             for kp in self.koepfe:
                 p = cam.px(kp)
-                if p is None or not (0 < p[0] < 1920 and 0 < p[1] < 1080): continue
+                if p is None or not (0 < p[0] < 1920 and Y0 + BH + 40 < p[1] < 1080): continue
                 a_ = (X0 + min(BW - 60, max(60, p[0] - X0)), Y0 + BH)
-                for i, r_ in enumerate((20.0, 14.0, 9.0)): u = 0.16 + 0.27 * i; o.dot((a_[0] + (p[0] - a_[0]) * u, a_[1] + (p[1] - 16 - a_[1]) * u), r_, (20, 27, 44), 0.95 * ta, outline=AMBER)
+                for i, r_ in enumerate((20.0, 14.0, 9.0)): u = 0.16 + 0.27 * i; o.dot((a_[0] + (p[0] - a_[0]) * u, a_[1] + (p[1] - 16 - a_[1]) * u), r_, (20, 27, 44), 0.95 * al, outline=AMBER)
         o.im.alpha_composite(B.im, (int(X0 * q), int(Y0 * q))); o.used = True
-    def zeichnung(self, o, t, cam, st, ka, art, na):
-        N, W = self.N, self.W; A = 0.0; bm = 0.0
-        if st is not None: bm, A = self.karte(o, t, st, ka, art)
-        frei = 1.0 if st is None else 1.0 - ramp(bm, 60.0, 400.0)
-        if t < 165.0:
-            hoch = 1.0 if st is None else 1.0 - ramp(bm, 500.0, 2400.0); self.regnen(o, t, hoch * (1.0 - 0.6 * na / 0.85)); KG.tafel(o, "LECHFELD", "TRAINING GROUND · OCTOBER 1914", auf(t, 153.0, 156.6))
+    def zeichnung(self, o, t, cam, st, ka, teil, na):
+        N, W = self.N, self.W
+        if teil == 0:
+            bm, A = self.karte(o, t, st, ka); hoch = 1.0 - ramp(bm, 500.0, 2400.0); self.regnen(o, t, hoch * (1.0 - 0.6 * na / 0.85)); KG.tafel(o, "LECHFELD", "TRAINING GROUND · OCTOBER 1914", auf(t, 153.0, 156.6))
             a = auf(t, 158.4, 161.6)
             if a > 0: m = 390 + (1020 - 390) * ease(ramp(t, 158.7, 160.8)); KG.tafel(o, "%02d:%02d" % (int(m) // 60, int(m) % 60 // 5 * 5), "ON THE MARCH SINCE 06:30", a, breite=360)
-            fp = W.franz_p; KG.schild(o, (fp[0], fp[1], 2.2), "PRISONERS OF WAR", auf(t, 157.6, 160.8) * frei, 80, -80, 24, TEXT, sub="FRENCH · HELD IN THE CAMP")
-            return
-        KG.tafel(o, "3 DAYS", "BEFORE THEY LEAVE", auf(t, 167.9, 171.3)); KG.schild(o, (self.tisch[0] + 0.62, self.tisch[1], 1.80), "WENZL", auf(t, 170.3, 171.7) * frei, 90, -80, 26, AMBER, sub="GEWEHR 98")
-        pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 179.4, 181.6), -90, -70, 26, TEXT, sub="PROTESTANT · FIELD SERVICE"); KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 180.3, 182.4, 0.3), farbe=KG.ROT_T)
+            self.runde(o, t); return
+        if teil == 1: KG.schild(o, (self.tisch[0] + 0.62, self.tisch[1], 1.80), "WENZL", auf(t, 168.3, 170.9), 90, -80, 26, AMBER, sub="GEWEHR 98")
+        KG.tafel(o, "3 DAYS", "BEFORE THEY LEAVE", auf(t, 167.6, 171.2))
+        if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 178.4, 181.6), 110, -90, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
+        KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 180.3, 182.4, 0.3), farbe=KG.ROT_T)
         a = auf(t, 185.0, 188.9)
         if a > 0.004:
             KG.tafel(o, "1 NOOSE FOR EVERY 3 MEN", "RECORDED FOR ONE COMPANY", a); KG.quelle(o, "DIARY OF AN OFFICER OF THE REGIMENT, OCTOBER 1914", a); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; gez = False
-            for j, (x, y, gl, k, hat) in enumerate(self.traeger):
-                a_ = a * ramp(t, 185.8 + 0.22 * j, 186.2 + 0.22 * j) if k > 0 else a * ramp(t, 188.0, 188.4); p = cam.px((x, y, 0.78)); p2 = cam.px((x, y, 1.13))
+            for j, (x, y, gl, k, hat) in enumerate(self.traeger if teil == 2 else ()):
+                a_ = a * ramp(t, 186.0 + 0.22 * j, 186.4 + 0.22 * j) if k > 0 else a * ramp(t, 188.0, 188.4); p = cam.px((x, y, 0.78)); p2 = cam.px((x, y, 1.13))
                 if a_ > 0.004 and p is not None and p2 is not None and 0 < p[0] < 1920: r_ = max(9.0, abs(p[1] - p2[1]) * 0.62); d.ellipse(((p[0] - r_) * QS, (p[1] - r_ * 1.25) * QS, (p[0] + r_) * QS, (p[1] + r_ * 1.25) * QS), outline=(*AMBER, int(235 * a_)), width=max(2, int(2.6 * QS))); gez = True
             if gez: o.im.alpha_composite(lay); o.used = True
-        KG.tafel(o, "THE RUMOUR", "WHAT THE RECRUITS ARE TOLD", auf(t, 189.3, 200.6)); self.gedanke(o, t, cam)
+        KG.tafel(o, "THE RUMOUR", "WHAT THE RECRUITS ARE TOLD", auf(t, 189.3, 200.6)); self.gedanke(o, t, cam, teil == 2)
         # das Feindbild-Zeichen: loest sich von der Tafel „Der Feind“ und setzt sich oben links fest
         stf = 2 if t < 180.3 else 3 if t < 199.9 else 4; t0 = {2: 175.6, 3: 180.3, 4: 199.9}[stf]; al = ramp(t, 174.5, 174.9) * (1 - ramp(t, 200.9, 201.4))
         if al > 0.004:
-            ein = sm(174.8, 175.8, t); bp = cam.px(tuple((N.M_lehr @ np.array((-0.05, 0.0, 2.45, 1.0)))[:3])) if ein < 1.0 else None; bp = (bp[0], bp[1]) if bp is not None else (132.0, 128.0)
+            ein = sm(174.8, 175.8, t); bp = cam.px(tuple((N.M_lehr @ np.array((-0.05, 0.0, 2.45, 1.0)))[:3])) if ein < 1.0 and teil == 1 else None; bp = (bp[0], bp[1]) if bp is not None else (132.0, 128.0)
             feind(o, stf, max(0.0, 1 - (t - t0) / 0.6) if t >= t0 else 0.0, al, (bp[0] + (132.0 - bp[0]) * ein, bp[1] + (128.0 - bp[1]) * ein), 1.5 - 0.5 * ein)
             o.text((132, 226), {2: "LESSON", 3: "+ HOLY WAR", 4: "+ ANYBODY"}[stf], "Inter-Bold.otf", 23, TEXT_DIM if stf == 2 else RED, al * ein, "m", 3.0)
             a = al * auf(t, 175.6, 179.6, 0.4); o.text((204, 100), "THE ENEMY", "Inter-Bold.otf", 28, RED, a, "l", 3.0); o.text((206, 140), "WHAT THE MEN ARE TAUGHT TO SEE", "Inter-Medium.otf", 18, TEXT_DIM, a, "l", 1.0)
 
     # ------------------------------------------------------------------------------------------------ Bild
-    def frame(self, t):
-        t = t + self.A0; R = self.R; cam, st, ka, art = self.kamera(t); c = math.cos(math.radians(TLL[1])); zu = st is not None and ka >= 0.999 and st[2] * 111320.0 * c > 2.2 * RK; na = 0.0
-        if t < 165.0: na = 0.85 * ease(ramp(t, 161.2, 163.2)); self.welt1(t, cam, zu, na); bloom, vig = 0.45, 0.35
-        else: bloom, vig = self.welt2(t, cam, zu)
-        o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, art, na)
+    def bild(self, t, teil):
+        R = self.R; cam, st, ka = self.kamera(t, teil); na = 0.0
+        if teil == 0: zu = ka >= 0.999 and st[2] * 111320.0 * math.cos(math.radians(TLL[1])) > 2.2 * RK; na = 0.85 * ease(ramp(t, 161.2, 163.2)); self.welt1(t, cam, zu, na); bloom, vig = 0.45, 0.35
+        else: bloom, vig = self.welt2(t, cam, teil)
+        o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, teil, na)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
+    def frame(self, t):
+        t = t + self.A0; T = teile(t)
+        if len(T) == 1: return self.bild(t, T[0][0])
+        return np.clip(sum(self.bild(t, k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)   # weiche Ueberblendung zweier stehender Einstellungen
 
 if __name__ == "__main__":
     drei.run(Szene())

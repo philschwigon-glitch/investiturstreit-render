@@ -49,7 +49,7 @@ def schreiber(t, pruef=None):
     Seitenscheitel, voller dunkler Schnurrbart mit ausgezogenen Enden. Blick +x aufs Heft, sitzt (Sitz 0,46). pruef: Liste -> (Abstand Spitze–Blatt, Abstand Hand–Stift)."""
     dunkel = (0.09, 0.075, 0.065); hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6 * 0.5
     zl = (t * 0.22) % 1.0; nz = int(t * 0.22) % 3; ty = 0.075 - 0.15 * zl + 0.004 * math.sin(t * 13.0); tx = 0.345 - 0.026 * nz + 0.005 * math.sin(t * 9.0 + 1.0); zp = 0.606          # Stiftspitze auf dem Blatt
-    f = LF.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.24 - 0.08 * hoch, nod=0.52 - 0.34 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
+    f = LF.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.20 - 0.06 * hoch, nod=0.33 - 0.20 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
                    reach=((0.33, 0.125, 0.635), (tx - 0.035, ty - 0.045, zp + 0.075)))
     hr = f.hr; b = Geo()                                                                              # Schnurrbart: voll, dunkel, die Enden seitlich ausgezogen; eine Straehne unter dem Muetzenrand
     for sd in (1, -1):

@@ -1,8 +1,8 @@
 """Nahes fuer Block E (e_lechfeld.py): was die Kamera aus der Naehe zeigt, wenn sie aus der Vogelperspektive hinunterfliegt – im Lechfeld-Modell.
-Schauplaetze (alle im Lager um den Wasserturm, damit ruhige Fahrten statt Schnitte reichen):
-  LEHR   Unterricht „Der Feind“ suedlich des Wasserturms (Tafel, Lehrender mit Zeigestock, Kompanie im Halbrund)
-  ALTAR  Feldaltar auf der Wiese (wie lechfeld.py, aber mit ausgearbeiteten Figuren; der Divisionspfarrer bewegt sich)
-  STRICK Ausgabe der Stricke an EINE Kompanie oestlich der Wiese (Kiste, Unteroffizier, Schreiber, zwei Glieder; jeder dritte Mann traegt den Strick am Koppel)
+Schauplaetze (eng beieinander, damit die Kamera STEHEN kann und nur wenige gerade, langsame Fahrten braucht):
+  LEHR   Unterricht „Der Feind“ noerdlich der Gewehrausgabe (Tafel zur Kamera im Sueden, Lehrender mit Zeigestock, Kompanie im Halbrund) – in der Halbtotale ueber der Ausgabe zu sehen
+  ALTAR  Feldaltar auf der Wiese (wie lechfeld.py, aber mit ausgearbeiteten Figuren; der Divisionspfarrer steht VOR dem Altar und spricht nach Norden zu Fahnen und Viereck)
+  STRICK Ausgabe der Stricke an EINE Kompanie suedoestlich des Altars, am offenen Ende des Vierecks (Kiste, Unteroffizier, Schreiber, zwei Glieder; jeder dritte Mann traegt den Strick am Koppel)
 BELEGT: Unterricht ueber den Feind (dass, nicht was); Feldgottesdienst, evangelischer Divisionspfarrer (Daumiller), „heiliger Krieg“; Stricke fuer EINE Kompanie,
 je drei Mann eine fertige Schlinge; die Begruendung (Zivilisten schiessen in Belgien aus den Fenstern) wurde den Leuten GESAGT.
 ANGENOMMEN: alle Orte im Lager, Ablauf und Haltung der Figuren, Tafelbild (nur die Ueberschrift), Kiste/Schreiber/Offizier bei der Strickausgabe, Tageszeit (Abend).
@@ -15,15 +15,17 @@ import innen as I, front, heimat, lechfeld as LF
 def sm(a, b, x): x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 def mix(p, q, k): return np.asarray(p, float) * (1 - k) + np.asarray(q, float) * k
 
-LEHR = (6.0, -36.0); LEHR_W = math.radians(55.0)                        # Tafelmitte; lokal +x (von den Zuhoerern zur Tafel) zeigt nach Azimut 35 Grad
-RP = (121.0, 20.0)                                                       # Strickausgabe: der Mann, der gerade seinen Strick bekommt (Blick nach Westen); das Glied laeuft von ihm nach Sueden
+LEHR = (-20.0, -50.0); LEHR_W = math.radians(98.0)                      # Tafelmitte; lokal +x (von den Zuhoerern zur Tafel) zeigt nach Azimut -8 Grad (die Tafel sieht zur Kamera im Sueden)
+RP = (121.0, 20.0)                                                       # Strickausgabe im BAUPLAN: der Mann, der gerade seinen Strick bekommt (Blick -x); das Glied laeuft von ihm nach -y
+ST_ORT = (49.7, 38.5)                                                    # ... und wo RP in der Welt steht (suedoestlich des Altars)
+GLIED = 14                                                               # Maenner je Glied
 UO = (119.80, 20.0)                                                      # der Unteroffizier ihm gegenueber
 OFF = (118.2, 15.6)                                                      # der Offizier, der die Geschichte aus Belgien erzaehlt
-STRICK_W = math.radians(36.0)                                             # die ganze Strickausgabe ist um RP gedreht (damit die Kamera auf ihrem Bogen im Uhrzeigersinn richtig davorsteht)
+STRICK_W = math.radians(173.0)                                            # die ganze Strickausgabe ist um RP gedreht: von der Kamera im Suedosten (Azimut -38) gesehen steht der Unteroffizier rechts vorn, das Glied laeuft schraeg in die Tiefe
 SEIL = (0.76, 0.66, 0.42)
 def st_ort(p):
     """Punkt der Strickausgabe (Bauplan-Koordinaten, Glied laengs -y) -> Welt."""
-    c, s_ = math.cos(STRICK_W), math.sin(STRICK_W); dx, dy = p[0] - RP[0], p[1] - RP[1]; q = (RP[0] + dx * c - dy * s_, RP[1] + dx * s_ + dy * c); return q if len(p) < 3 else (q[0], q[1], p[2])
+    c, s_ = math.cos(STRICK_W), math.sin(STRICK_W); dx, dy = p[0] - RP[0], p[1] - RP[1]; q = (ST_ORT[0] + dx * c - dy * s_, ST_ORT[1] + dx * s_ + dy * c); return q if len(p) < 3 else (q[0], q[1], p[2])
 
 def strick(wickel=True):
     """Aufgeschossener Strick mit FERTIGER Schlinge (Henkersknoten): Griffpunkt im Ursprung, haengt nach -z; Ebene y-z (von +x gesehen).
@@ -59,17 +61,16 @@ class Nah:
     def __init__(self, W):
         self.W = W; R = self.R = W.R; self.tmp = {}; r = np.random.default_rng(1810); self.seil = strick(); self.seil_m = R.mesh(self.seil)
         self.mo = W.momente
-        ax, ay = LF.ALTAR; self.M_lehr = I.place(LEHR[0], LEHR[1], 0.0, LEHR_W); self.M_st = I.tr(RP[0], RP[1], 0.0) @ I.rz(STRICK_W) @ I.tr(-RP[0], -RP[1], 0.0); self.M_altar = I.tr(ax, ay, 0.0) @ I.rz(math.pi)
+        ax, ay = LF.ALTAR; self.M_lehr = I.place(LEHR[0], LEHR[1], 0.0, LEHR_W); self.M_st = I.tr(ST_ORT[0], ST_ORT[1], 0.0) @ I.rz(STRICK_W) @ I.tr(-RP[0], -RP[1], 0.0); self.M_altar = I.tr(ax, ay, 0.0) @ I.rz(math.pi)
         # ---- feiner Boden auf der Wiese (Altar) und oestlich davon (Stricke): gleiche Machart wie an der Gewehrausgabe, laeuft am Rand weich aus
         g = Geo(); kahl = [(ax, ay - 1.0, 9.0), (ax + 14.0, ay + 4.0, 4.0), (ax - 14.0, ay + 4.0, 4.5)] + [(ax - 36.0, ay - 28.0 + k * 9.0, 5.0) for k in range(7)] + [(ax + 52.0, ay - 28.0 + k * 9.0, 5.0) for k in range(7)] + [(ax - 39.0 + k * 9.0, ay + 37.0, 5.0) for k in range(9)]
-        LF.feinboden(g, -40.0, 20.0, 110.0, 112.0, self.Z0, kahl=kahl)
-        kahl = [(*st_ort(q[:2]), q[2]) for q in [(RP[0] + 0.5, RP[1] - k * 2.6, 2.4) for k in range(10)] + [(UO[0] - 1.2, UO[1] - 0.6, 2.6), (OFF[0], OFF[1], 1.8), (113.0, 9.0, 3.0)]]
-        LF.feinboden(g, 110.0, -34.0, 182.0, 84.0, self.Z0, kahl=kahl); self.m_boden = R.mesh(g)
+        kahl += [(*st_ort(q[:2]), q[2]) for q in [(RP[0] + 0.5, RP[1] - k * 2.6, 2.4) for k in range(5)] + [(UO[0] - 1.2, UO[1] - 0.6, 2.6), (OFF[0], OFF[1], 1.8), (113.0, 9.0, 3.0)]]
+        LF.feinboden(g, -40.0, 20.0, 110.0, 112.0, self.Z0, kahl=kahl); self.m_boden = R.mesh(g)
         # ---- Unterricht: Tafelgestell, Rucksackreihe, Gewehrpyramiden (fest); die Zuhoerer als eigenes Netz (verschwinden mit dem Tag)
         g = Geo(); l = Geo(); l.box((0.0, -2.6, 1.0), (0.10, 2.6, 3.4), (0.10, 0.12, 0.11)); l.box((0.03, -2.75, 0.9), (0.16, 2.75, 1.0), (0.40, 0.28, 0.16)); l.box((0.03, -2.75, 3.4), (0.16, 2.75, 3.5), (0.40, 0.28, 0.16))
         for sd in (-2.68, 2.68): l.box((0.03, sd - 0.07, 0.9), (0.16, sd + 0.07, 3.5), (0.40, 0.28, 0.16)); I.limb(l, (0.22, sd * 0.9, 0.0), (0.22, sd * 0.9, 3.4), 0.07, 0.07, (0.36, 0.26, 0.16), 6); I.limb(l, (1.5, sd * 0.9, 0.0), (0.22, sd * 0.9, 2.6), 0.05, 0.05, (0.36, 0.26, 0.16), 5)
-        heimat.schrift(l, "Der Feind", 0.95, (-0.03, 0.0, 2.1), (0, -1, 0), (0, 0, 1), (0.95, 0.30, 0.24), 0.18, font="LiberationSerif-Bold.ttf")
-        l.box((-0.025, -1.75, 1.93), (-0.005, 1.75, 1.97), (0.92, 0.92, 0.88), 0.1)                                               # Kreidestrich darunter
+        heimat.schrift(l, "Der Feind", 1.25, (-0.03, 0.0, 2.1), (0, -1, 0), (0, 0, 1), (0.95, 0.30, 0.24), 0.18, font="LiberationSerif-Bold.ttf")
+        l.box((-0.025, -2.25, 1.90), (-0.005, 2.25, 1.95), (0.92, 0.92, 0.88), 0.1)                                               # Kreidestrich darunter
         l.box((-0.12, -2.5, 0.98), (0.0, 2.5, 1.02), (0.40, 0.28, 0.16)); l.box((-0.10, 1.6, 1.02), (-0.02, 1.9, 1.07), (0.93, 0.93, 0.90))   # Kreideablage, Schwamm
         for k in range(9): _sack(l, -13.2 + r.uniform(-0.1, 0.1), -5.6 + k * 0.62, r)
         for k in range(5): _pyramide(l, -12.2, -6.0 + k * 3.0)
@@ -92,12 +93,10 @@ class Nah:
         al.box((-1.7, 1.6, 0.74), (1.7, 2.9, 1.80), (0.50, 0.48, 0.45)); al.box((-0.12, 3.0, 0.74), (0.12, 3.24, 6.4), (0.30, 0.22, 0.14)); al.box((-1.3, 3.0, 5.0), (1.3, 3.24, 5.26), (0.30, 0.22, 0.14))
         al.box((-1.72, 1.58, 1.55), (1.72, 2.92, 1.81), (0.56, 0.54, 0.50)); al.box((-0.5, 1.85, 1.81), (0.5, 2.6, 1.84), (0.52, 0.16, 0.14)); al.box((-0.2, 2.0, 1.84), (0.2, 2.45, 1.90), (0.16, 0.12, 0.10))   # Tuch, Parament, Bibel
         for sd in (-1.2, 1.2): I.limb(al, (sd, 2.2, 1.80), (sd, 2.2, 2.4), 0.05, 0.04, (0.93, 0.9, 0.84), 6); al.sphere((sd, 2.2, 2.47), 0.05, (1.0, 0.76, 0.36), 0.6, 6, 4)
-        for sd in (-6.5,):                                                                                                         # nur das oestliche Birkenstaemmchen: das westliche stand 1,2 m neben der Kamera (gemessen)
-            for yy in (3.5,): I.limb(al, (sd, yy, 0), (sd, yy, 5.5), 0.07, 0.05, (0.72, 0.71, 0.68), 6); al.sphere((sd, yy, 6.4), 1.4, (0.55, 0.46, 0.18), 0.0, 8, 6); al.sphere((sd + 0.5, yy + 0.3, 5.7), 0.9, (0.60, 0.48, 0.17), 0.0, 7, 5)
         I.limb(al, (-9.0, 1.0, 0), (-9.0, 1.0, 9.0), 0.08, 0.05, (0.70, 0.70, 0.68), 6)
         for k_ in range(5):
             for j_ in range(8): al.box((-8.9 + j_ * 0.4, 0.97, 6.6 + k_ * 0.45), (-8.5 + j_ * 0.4, 1.03, 7.05 + k_ * 0.45), (0.60, 0.61, 0.63) if (k_ + j_) % 2 else (0.26, 0.44, 0.70))
-        for k_, fx_ in enumerate((-4.2, -3.4, -2.6, 2.6, 3.4, 4.2)):                                                                # Fahnenweihe 18.10. (belegt: sechs neue Fahnen fuer die Brigade)
+        for k_, fx_ in enumerate((-3.4, -2.6, -1.8, 1.8, 2.6, 3.4)):                                                                # Fahnenweihe 18.10. (belegt: sechs neue Fahnen fuer die Brigade)
             I.limb(al, (fx_, -5.1, 0.09), (fx_, -5.1, 3.1), 0.03, 0.03, (0.30, 0.22, 0.14), 5); al.box((fx_ - 0.02, -5.1, 1.9), (fx_ + 0.02, -3.95, 3.0), (0.52, 0.53, 0.56)); al.box((fx_ - 0.025, -4.75, 2.25), (fx_ + 0.025, -4.3, 2.65), (0.32, 0.55, 0.85))
             I.put(al, LF.landser(None, rucksack=False, nah=True, art=60 + k_, muetze=False, nod=0.12), fx_, -5.5, 0.09, math.pi / 2)
         for j in range(10): I.put(al, LF.landser(None, rucksack=False, nah=True, art=70 + j, muetze=False, h=1.78, nod=0.16, bart="schnauz" if j % 3 == 0 else None, arms=((0.3, 1.4), (0.3, 1.4))), -12.0 - (j % 5) * 1.2, -3.0 - (j // 5) * 1.3, self.Z0, -math.pi / 2)   # Offiziere, Muetze ab
@@ -106,15 +105,15 @@ class Nah:
         # ---- Strickausgabe: zwei Glieder (Blick nach Westen, zur tiefen Sonne), Kiste mit Stricken, Schreiber am Tisch, Pyramiden und Rucksaecke dahinter, Wagen
         g0 = Geo(); g = Geo(); self.glied = []; n = 0
         for gl in range(2):
-            for k in range(27):
+            for k in range(GLIED):
                 if gl == 0 and k == 0: continue                                                                                # der Mann, der gerade seinen Strick bekommt, wird je Bild gebaut
                 x_, y_ = RP[0] + gl * 1.15 + r.uniform(-0.04, 0.04), RP[1] - k * 0.86 + r.uniform(-0.04, 0.04); n += 1; hat = (k % 3 == 0) if gl == 0 else (k % 3 == 1)
                 zl = OFF if k > 1 else (UO[0] + 0.6, UO[1]); wo = math.atan2(zl[1] - y_, zl[0] - x_); tn = float(np.clip((wo % (2 * math.pi)) - math.pi, -0.6, 0.6))   # Kopf zum Erzaehler; die vordersten sehen der Uebergabe zu
                 f = LF.landser(None, rucksack=False, nah=True, art=300 + n, bart="schnauz" if r.random() < 0.15 else None, h=r.uniform(1.65, 1.82), turn=tn + r.uniform(-0.06, 0.06), nod=r.uniform(-0.04, 0.08))
                 if hat: I.add(f, self.seil, I.tr(0.150 * f.s, -0.115 * f.s, 1.03 * f.s))                                          # Strick am Koppel: jeder dritte Mann
                 I.put(g, f, x_, y_, self.Z0, math.pi + r.uniform(-0.05, 0.05)); self.glied.append((*st_ort((x_, y_)), gl, k, hat))
-        for k in range(9): _pyramide(g, RP[0] + 3.6, RP[1] - 1.0 - k * 2.6);
-        for k in range(26): _sack(g, RP[0] + 4.9 + r.uniform(-0.08, 0.08), RP[1] - 0.4 - k * 0.86, r)
+        for k in range(5): _pyramide(g, RP[0] + 3.6, RP[1] - 1.0 - k * 2.6)
+        for k in range(GLIED): _sack(g, RP[0] + 4.9 + r.uniform(-0.08, 0.08), RP[1] - 0.4 - k * 0.86, r)
         kx, ky = UO[0] - 0.75, UO[1] - 0.95; _kiste(g, kx, ky, 0.25, True, (0.62, 0.40, 0.36)); self.kiste = (kx, ky)
         for k in range(6): I.add(g, self.seil, I.tr(kx + 0.10 * math.cos(k * 2.1), ky + 0.17 * math.sin(k * 1.3), 0.50 + 0.022 * k) @ I.rz(0.25 + (k % 2) * math.pi + 0.12 * math.sin(k * 3.0)) @ I.ry(math.pi / 2) @ I.tr(0.0, 0.0, 0.37))   # Stricke liegen aufgeschossen in der Kiste
         _kiste(g, kx - 1.5, ky - 0.5, 1.3, False, (0.62, 0.40, 0.36))
@@ -145,8 +144,8 @@ class Nah:
         g = Geo(); I.put(g, f, lx, ly, self.Z0, w); M = I.place(lx, ly, self.Z0, w); h = (M @ np.append(np.asarray(f.hands[1], float), 1.0))[:3]; d = spitze - h; L = float(np.linalg.norm(d)); d = d / L
         I.limb(g, tuple(h - d * 0.12), tuple(h + d * (L - 0.01)), 0.014, 0.008, (0.62, 0.50, 0.30), 6)
         o = Geo(); I.add(o, g, self.M_lehr); return o
-    def pfarrer(self, u, blick=math.radians(175.0)):
-        """Evangelischer Divisionspfarrer (Talar, Beffchen, Barett), spricht zur Westseite des Vierecks: die Arme heben sich, bei 'heiliger Krieg' weist die Rechte nach oben. u = s."""
+    def pfarrer(self, u, blick=math.radians(82.0)):
+        """Evangelischer Divisionspfarrer (Talar, Beffchen, Barett), steht vor dem Altar und spricht nach Norden zu den Fahnen und dem angetretenen Viereck: die Arme heben sich, bei 'heiliger Krieg' weist die Rechte nach oben. u = s."""
         heb = sm(0.0, 1.6, u); hoch = sm(2.6, 3.5, u) * (1 - sm(5.2, 6.2, u)); wg = 0.04 * math.sin(u * 1.7)
         g = LF.gesicht(I.figur(h=1.78, coat=(0.07, 0.07, 0.08), legs=(0.06, 0.06, 0.07), skirt=1, long_hair=False, style="kurz", hair=(0.30, 0.24, 0.18), reach=(tuple(mix((0.10, 0.26, 0.93), (0.33, 0.36, 1.20 + wg), heb)), tuple(mix(mix((0.10, -0.26, 0.93), (0.33, -0.36, 1.20 - wg), heb), (0.20, -0.30, 2.00), hoch))), lean=0.03 + 0.03 * hoch, nod=-0.05 - 0.10 * hoch, turn=0.25 * math.sin(u * 0.5)), art=17, haar=(0.30, 0.24, 0.18))
         sc = g.s; hr = g.hr; d = Geo()
@@ -167,7 +166,7 @@ class Nah:
         ma = LF.landser(None, rucksack=False, nah=True, art=57, h=1.73, reach=(I.lokal(tuple(ml), RP[0], RP[1], self.Z0, math.pi), I.lokal(tuple(mr), RP[0], RP[1], self.Z0, math.pi)), lean=0.10 * da * (1 - zieh), nod=0.05 + 0.30 * zieh, turn=0.0)
         I.put(g, ma, RP[0], RP[1], self.Z0, math.pi)
         hU = (I.place(UO[0], UO[1], self.Z0, 0.0) @ np.append(np.asarray(uo.hands[1], float), 1.0))[:3]; hM = (I.place(RP[0], RP[1], self.Z0, math.pi) @ np.append(np.asarray(ma.hands[1], float), 1.0))[:3]
-        p = hU * (1 - los) + hM * los; MS = I.tr(p[0], p[1], p[2] - 0.03) @ I.rz(math.radians(120.0)); I.add(g, self.seil, MS)                          # Ebene der Schlinge zur Kamera (steht im NNW)
+        p = hU * (1 - los) + hM * los; MS = I.tr(p[0], p[1], p[2] - 0.03) @ I.rz(math.radians(135.0)); I.add(g, self.seil, MS)                          # Ebene der Schlinge zur Kamera (steht im Suedosten)
         if pruef is not None:                                                                                         # Abstaende Hand–Soll, Hand–Hand; Strick gegen die Koerperachsen (Rumpf ~0,16 m) und den Boden
             V = self.seil.data()[:, :3] @ MS[:3, :3].T + MS[:3, 3]; ob = V[V[:, 2] > 0.75]
             pruef.append((u, float(np.linalg.norm(hU - np.asarray(hu))), float(np.linalg.norm(hM - np.asarray(mr))) if da > 0.98 else 0.0, float(np.linalg.norm(hU - hM)) if 0.3 < los < 0.7 else 0.0,

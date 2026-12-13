@@ -44,6 +44,23 @@ def kopfputz(g, was, col=None, art=0):
         for sd in (1, -1): s = Geo(); s.sphere((0, 0, 0), 1.0, c, 0.0, 8, 6); I.add(m, s, I.tr(-hr * 0.35, sd * hr * 0.30, hr * 1.12) @ I.sc(hr * 0.10, hr * 0.30, hr * 0.20))
     I.add(g, m, M); return g
 
+def unter_muetze(g, zmax=1.05, rand=0.97):
+    """Haar sauber UNTER die Wachstuchmuetze (lechfeld.ausruestung) legen: die Haarkappe von innen.figur reicht bis ~1,2 Kopfradien hoch und stiess durch den
+    flachen Muetzendeckel (1,09) – von oben sah man eine Haarscheibe auf der Muetze. Alles am Kopf, was nicht Muetze ist (Muetzengrau, Schirm), wird im
+    Kopfsystem unter den Deckel (zmax) und innerhalb der Muetzenwand (rand x Wandradius) gedrueckt; unter dem Muetzenrand (Schlaefen, Nacken) bleibt das Haar."""
+    hr = g.hr; Hd = np.asarray(g.Hd, float); Hi = np.linalg.inv(Hd); mf = [np.array(c, np.float32) for c in ((0.50, 0.50, 0.45), (0.45, 0.45, 0.405), (0.10, 0.10, 0.11))]
+    for k in range(len(g.p)):
+        P = np.array(g.p[k], np.float32); L = P.astype(float) @ Hi[:3, :3].T + Hi[:3, 3]; z = L[:, 2] / hr; r = np.hypot(L[:, 0], L[:, 1]) / hr; c = np.asarray(g.c[k], np.float32)
+        m = (z > 0.40) & (z < 1.45) & (r < 1.30)
+        for f in mf: m &= np.abs(c - f).max(1) > 0.012
+        if not m.any(): continue
+        wand = rand * np.interp(z, [0.40, 1.0, 1.09], [1.0, 1.045, 1.0]); q = np.where(m & (r > wand), wand / np.maximum(r, 1e-6), 1.0)
+        L[:, 0] *= q; L[:, 1] *= q; L[:, 2] = np.where(m & (z > zmax), zmax * hr, L[:, 2]); g.p[k] = (L @ Hd[:3, :3].T + Hd[:3, 3]).astype(np.float32)
+    d = Geo().revolve([(hr * 0.03, hr * 1.1097), (1e-4, hr * 1.1104)], 8, (0.50, 0.50, 0.45)); I.add(g, d, g.Hd); return g          # die 4-mm-Oeffnung in der Deckelmitte schliessen
+def landser(*a, **kw):
+    """lechfeld.landser mit Haar unter der Muetze (fuer alle Soldaten dieser Szene)."""
+    g = LF.landser(*a, **kw); return unter_muetze(g) if kw.get("muetze", True) else g
+
 def wangen(g, staerke=1.0):
     """Wenzls rote Wangen: zwei flache Flecken AUF der Kopfflaeche (keine Kugelwangen)."""
     hr = g.hr; e = Geo(); c = tuple(np.array(I.SKIN) * (1.0, 1 - 0.22 * staerke, 1 - 0.24 * staerke))

@@ -142,17 +142,17 @@ class Muenchen:
                 for i_ in range(nx): a_, b_ = (0.06 + 2.3 * U[i_], Yw[i_]), (0.06 + 2.3 * U[i_ + 1], Yw[i_ + 1]); Q_ = [(a_[0], a_[1], z0_), (b_[0], b_[1], z0_), (b_[0], b_[1], z1_), (a_[0], a_[1], z1_)]; fg.quads([Q_, Q_[::-1]], c_)
             self.m_fahne.append(R.mesh(fg))
         self.koenig = (px_, py_ + 0.7, 0.8); I.add(g, koenig(), I.place(px_, py_ + 0.7, 0.8, math.radians(42.0)))
-        for k, (dx_, dy_) in enumerate(((-2.0, -0.5), (-2.9, -0.5), (-1.3, -1.5), (-2.4, -1.5))): I.put(g, LF.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ + dy_, 0.8, math.pi / 2)
+        for k, (dx_, dy_) in enumerate(((-2.0, -0.5), (-2.9, -0.5), (-1.3, -1.5), (-2.4, -1.5))): I.put(g, V.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ + dy_, 0.8, math.pi / 2)
         for i in range(70):                                                                                                         # Zuschauer draussen am Gitter (Angehoerige, Kinder)
             zx = float(r.choice([-1, 1]) * r.uniform(8.0, 84.0)); v = int(r.choice([0, 1, 2, 2, 3, 3, 4])); I.put(g, SL.buerger(v), zx, -62.5 - r.random() ** 2 * 2.2, 0.0, math.pi / 2 + r.uniform(-0.3, 0.3), 0.72 if v == 4 else r.uniform(0.94, 1.05))
         for b in range(3):                                                                                                          # je Bataillon ein Offizier zu Pferd und zwei zu Fuss vor der Front
             ox_ = (b - 1) * 33.0 + (8.0 if b == 1 else 0.0); I.put(g, LB.pferd((0.30, 0.20, 0.13) if b != 1 else (0.55, 0.52, 0.48)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2); I.put(g, LB.reiter(LF.mann(None, gepaeck=False, gewehr=False, sitz=True)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2)
-            for dx_ in ((-6.0, 0.0) if b != 1 else (-19.0, -22.0)): I.put(g, LF.landser(None, rucksack=False, nah=False), ox_ + dx_, -44.0, 0.0, -math.pi / 2)
+            for dx_ in ((-6.0, 0.0) if b != 1 else (-19.0, -22.0)): I.put(g, V.landser(None, rucksack=False, nah=False), ox_ + dx_, -44.0, 0.0, -math.pi / 2)
         LF.wagen(g, 50.0, 38.0, 0.0, r, last="plane"); self.kueche = (-50.0, 38.5)
         for i in range(26): sk = Geo(); sk.sphere((0, 0, 0), 1.0, np.array((0.80, 0.72, 0.50)) * r.uniform(0.9, 1.05), 0.0, 8, 5); I.add(g, sk, I.tr(40.0 + r.uniform(0, 7), 44.2 + r.uniform(-0.6, 0.5), 0.17 + 0.3 * (i % 3)) @ I.rz(r.uniform(-0.3, 0.3)) @ I.sc(0.55, 0.32, 0.17))   # Strohsaecke an der Wand
         kx, ky = self.kueche; g.box((kx - 0.9, ky - 0.6, 0.5), (kx + 0.9, ky + 0.6, 1.3), (0.30, 0.32, 0.28)); I.limb(g, (kx + 0.5, ky, 1.3), (kx + 0.5, ky, 2.6), 0.09, 0.08, (0.14, 0.14, 0.14), 6)
         for sd in (-1, 1): I.limb(g, (kx - 0.2, ky + sd * 0.7, 0.55), (kx - 0.2, ky + sd * 0.78, 0.55), 0.55, 0.55, (0.24, 0.18, 0.11), 12)
-        for k in range(3): I.put(g, LF.landser(None, rucksack=False, nah=False, muetze=k != 1), kx + 1.6 + 0.9 * k, ky - 1.2 - 0.4 * (k % 2), 0.0, math.pi * 0.75 + 0.3 * k)
+        for k in range(3): I.put(g, V.landser(None, rucksack=False, nah=False, muetze=k != 1), kx + 1.6 + 0.9 * k, ky - 1.2 - 0.4 * (k % 2), 0.0, math.pi * 0.75 + 0.3 * k)
         # ---------------------------------------------------------------- das Regiment: 12 Kompanien je 250 (25 Rotten x 10 Glieder), Blick nach Sueden zum Podest
         Pm = []; komp = []; fu = []
         for b in range(3):
@@ -161,7 +161,7 @@ class Muenchen:
                 for gl in range(10):
                     for ro in range(25): Pm.append((cx + (ro - 12) * 1.05 + r.uniform(-0.09, 0.09), cy + gl * 1.25 + r.uniform(-0.08, 0.08))); komp.append(b * 4 + k)
                 if not (b == 1 and k == 0): fu += [(cx, cy - 2.6), (cx - 8.4, cy - 1.5), (cx + 8.4, cy - 1.5)]                                  # Kompaniefuehrer und zwei Zugfuehrer vor der Front
-        for (x, y) in fu: I.put(g, LF.landser(None, rucksack=False, nah=False), x, y, 0.0, -math.pi / 2, float(r.uniform(0.98, 1.06)))
+        for (x, y) in fu: I.put(g, V.landser(None, rucksack=False, nah=False), x, y, 0.0, -math.pi / 2, float(r.uniform(0.98, 1.06)))
         self.P = np.array(Pm); self.komp = np.array(komp); n = len(Pm); self.los = r.random(n); self.los2 = r.random(n); self.gr = np.clip(r.normal(0.99, 0.035, n), 0.90, 1.08); self.tint = np.clip(1.0 + r.normal(0, 0.07, (n, 1)) + r.normal(0, 0.025, (n, 3)), 0.80, 1.18); self.sway = r.uniform(0, 6.28, n)
         ik = np.where(self.komp == 4)[0]; self.i_wenzl = int(ik[24]); self.P[self.i_wenzl] = (12.6, -38.0)                                    # Wenzl: linker Fluegelmann des ersten Glieds (ANGENOMMEN; dort stehen die Kleinsten)
         p = self.P[self.i_wenzl]; self.wenzl = (float(p[0]), float(p[1]), 0.0)
@@ -169,8 +169,8 @@ class Muenchen:
         haare = ((0.20, 0.15, 0.10), (0.30, 0.21, 0.12), (0.12, 0.10, 0.09), (0.42, 0.30, 0.16), (0.36, 0.34, 0.32))
         for q, idx in enumerate(ik[:75]):                                                                                           # die vorderen drei Glieder der Kompanie: ausgearbeitete Maenner (Gesichter!) statt Mengenfiguren
             self.gr[idx] = 0.0; pp = self.P[idx]; alt = V._v(900 + q, 1)
-            if idx == self.i_wenzl: f = V.wangen(LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.68)) or None
-            else: f = LF.landser(None, rucksack=False, nah=True, art=20 + q, bart=("schnauz" if alt > 0.45 and q % 2 == 0 else None), h=float(r.uniform(1.70, 1.86)), hair=haare[int(V._v(900 + q, 2) * 5) % 5], turn=float(r.uniform(-0.12, 0.12)))
+            if idx == self.i_wenzl: f = V.wangen(V.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.68)) or None
+            else: f = V.landser(None, rucksack=False, nah=True, art=20 + q, bart=("schnauz" if alt > 0.45 and q % 2 == 0 else None), h=float(r.uniform(1.70, 1.86)), hair=haare[int(V._v(900 + q, 2) * 5) % 5], turn=float(r.uniform(-0.12, 0.12)))
             kl = (0 if self.los[idx] < 1 / 3 else 1 if 0.36 < self.los[idx] < 0.62 else 2, bool(self.los2[idx] < 0.7), idx == self.i_wenzl)
             if kl not in self.nah: self.nah[kl] = Geo()
             I.put(self.nah[kl], f, pp[0], pp[1], 0.0, -math.pi / 2 + (0.0 if idx == self.i_wenzl else r.uniform(-0.06, 0.06))); self.nah_leute.append((int(idx), q))

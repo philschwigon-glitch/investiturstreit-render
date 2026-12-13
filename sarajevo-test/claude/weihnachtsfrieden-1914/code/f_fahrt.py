@@ -1,16 +1,19 @@
-"""Block F · die Fahrt an die Front (3:21,6–5:04,2), Runde „beste Qualitaet“: Mischung aus Vogelperspektive und ECHTER Naehe, so wenig Schnitte wie moeglich.
-Jeder Ortswechsel laeuft ueber die Karte (gemein.Kartenflug + karte_legen): hinaus aus dem Ort – das Zugsymbol mit Rauchfahne faehrt die Strecke – langsam hinein,
-bis der Kartenpunkt (Ring) auf dem echten fahrenden Zug liegt. An jedem Ort EINE durchgehende Kamerafahrt (keine Schnitte, keine Blenden, keine Lupen):
-  201,6–209,4 Verladung bei Nacht, Lager Lechfeld: hinab in die Naheinstellung (Maedchen reicht Wenzl den Apfel 208,0; eine Frau dem Kameraden Zigaretten 209,0)
-  209,4–219,5 hinaus (4,1 s) · 64 Tage bis Heiligabend als Band · Lechfeld -> Ruedesheim · hinein (6,0 s) an den Rhein: tiefe Kamera vom Strom, Denkmal ueber den Weinbergen
-  219,5–240,5 Rhein: heran an die singenden Maenner in Wenzls Wagentuer – Fahrt am Zug entlang zum aufgeschnittenen Abteil: der Mann aus der 1. Kompanie schreibt (UNBENANNT)
-  240,5–250,3 hinaus (4,0 s) · auf der Karte kommt der Gegenzug entgegen · hinein (5,6 s) vor Aachen; 250,3–257,7 hinab in die Gasse zwischen den Zuegen: Wagentuer gegenueber der Luke
-  257,7–266,3 hinaus (4,0 s) · ueber die Grenze · hinein (4,6 s) nach Belgien bei Nacht: Gewehre in den Tueren, dann hinauf: gesprengte Bruecke, Lokwrack, frische Graeber
-  270,4–280,0 hinaus (4,0 s) · hinein (5,6 s) nach Loewen: die ausgebrannte Bibliothek gross hinter dem Zug, hinauf an die Fensterhoehlen, hinab zum Mann mit dem Strick in der Wagentuer
-  288,3–297,7 hinaus (4,0 s) · hinein (5,4 s) nach Lille: senkrecht hinab in den Arkadenhof der Boerse zu den Schlafenden; ab 299,4 hebt sich der Blick nach Norden (Wetterleuchten der Front)
-Der Zug ist ueberall derselbe (transport.py). Orte aus reise.py, Umgebung und weiter Grund aus umland.py (weite, Rheinleben), Blaetter aus w03_fahrt.
-Kamerafahrten: Schluessel (Augpunkt, Blick, Abstand) mit herm() ohne Ueberschwingen; beim Hinausflug ziehen die Schluessel erst aus der Naehe zurueck, waehrend der Kartenflug
-schon beginnt. Flugverlauf verlauf(): Kartenteil und Landschaftsteil getrennt gewichtet (sonst durchfliegt man die Landschaft in unter einer Sekunde).
+"""Block F · die Fahrt an die Front (3:21,6–5:04,2). Fassung nach der Rueckmeldung „Kamerafuehrung – dem Zuschauer wird schlecht“: RUHIGE Kamera.
+Regeln dieser Datei: (a) die Kamera steht oder gleitet sehr langsam, solange etwas gezeigt wird; (b) je Einstellung hoechstens EINE Bewegung, geradlinig entlang der
+Blickachse, lang ausrollend (roll()); kein Schwenken, kein Kippen, keine Boegen; (c) Kartenfluege senkrecht mit Norden oben (gemein.Kartenflug mit el 89, az = Nord):
+hinein bis in die Draufsicht auf den Ort, dort stehen; (d) zwischen der Draufsicht und den stehenden Naheinstellungen desselben Orts liegt eine weiche Ueberblendung
+(0,6 s, vom Auftraggeber erlaubt, wo ein ruhiger Flug in der Zeit nicht moeglich ist); Ortswechsel nur ueber die Karte (Zugsymbol faehrt die Strecke).
+  201,6–205,7 Verladung bei Nacht, Lager Lechfeld: gerade Fahrt aus der Uebergabe-Einstellung hinab zur Rampe · 205,7–209,5 Naheinstellung: das Maedchen reicht Wenzl den
+              Apfel (208,0), eine Frau dem Kameraden Zigaretten (209,0)
+  209,5–218,5 Draufsicht, senkrecht hinaus · 64 Tage bis Heiligabend als Band · Lechfeld -> Ruedesheim · senkrecht hinein ueber Strom, Ufer und Zug
+  218,7–240,4 Rhein: stehende tiefe Kamera vom Strom (Denkmal, Schlepper) · 221,1 Wenzls Wagentuer, die Maenner singen · 224,3 das aufgeschnittene Abteil: der Mann aus der
+              1. Kompanie schreibt (UNBENANNT); ab 232,4 langsam gerade zurueck bis zum ganzen Wagen
+  240,4–251,4 hinaus · auf der Karte kommt der Gegenzug entgegen · hinein vor Aachen: beide Zuege von oben · 251,4–257,0 stehend in der Gasse zwischen den Zuegen (Luke)
+  257,0–265,0 hinaus · ueber die Grenze · hinein nach Belgien bei Nacht · 265,0 Gewehre in den Tueren · 267,4 Draufsicht: gesprengte Bruecke, Lokwrack, frische Graeber
+  270,4–279,0 hinaus · hinein nach Loewen: die ausgebrannte Bibliothek von oben · 279,0 frontal hinter dem Zug, langsam heran · 285,4 der Mann mit dem Strick in der Wagentuer
+  288,2–299,8 hinaus · hinein nach Lille: senkrecht in den Arkadenhof der Boerse zu den Schlafenden · 299,8 stehender Blick ueber die Daecher nach Norden (Wetterleuchten)
+Der Zug ist ueberall derselbe (transport.py) und faehrt langsam (Rhein 3,5 m/s, Belgien 5, Loewen 2,5; vor Aachen Schritt). Orte aus reise.py, Umgebung aus umland.py.
+Flugverlauf verlauf(): Kartenteil und Landschaftsteil getrennt gewichtet (sonst durchfliegt man die Landschaft in unter einer Sekunde).
 ANNAHMEN: Wagenfolge (transport.py); Streckenpunkte zwischen den belegten Stationen (w03_fahrt.WEG, geglaettet); der Ort „Belgien bei Nacht“ liegt auf der Strecke zwischen
 Luettich und Loewen; die Szenen an den Wagentueren (Singen, Gewehre, Blick zu den Gefangenen), wer am Lechfeld Gaben reichte, Schlaflage in Lille, Moewen/Nachen/Winkende
 am Rhein. Der Gegenzug als zweites Symbol auf der Karte und der roetliche Schein in den Fensterhoehlen (Erinnerung an den Brand im August) sind Sinnbilder.
@@ -59,8 +62,8 @@ class Szene(W3.Szene):
         self.k_v = [(201.6, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0))]; e = Cam(*[self.k_v[0][1][:3], *self.k_v[0][1][3:]]).eye       # Uebergabe aus e_lechfeld: diese Pose bleibt
         self.e0 = np.array(e, float); self.hop = {}
         for h in HOPS: self.hop[(h[0], "aus")] = h; self.hop[(h[1], "ein")] = h
-        ts = self.T.tuer_s(); self.td = {("lech", "aus"): (xt + 8.0, 505.0, 0.0, 150.0), ("rued", "ein"): (self.xr(218.5) + 48.0, -40.0, 0.0, 190.0), ("rued", "aus"): (self.xr(241.0) + 48.0, -40.0, 0.0, 190.0),
-                   ("aachen", "ein"): (self.xa(250.0) + ts + 5.0, -2.8, 0.0, 100.0), ("aachen", "aus"): (self.xa(257.5) + ts + 5.0, -2.8, 0.0, 100.0), ("belg", "ein"): (-28.0, -8.0, 0.0, 85.0), ("belg", "aus"): (-28.0, -8.0, 0.0, 95.0),
+        ts = self.T.tuer_s(); self.td = {("lech", "aus"): (xt + 8.0, 505.0, 0.0, 150.0), ("rued", "ein"): (self.xr(218.5) + 48.0, -22.0, 0.0, 150.0), ("rued", "aus"): (self.xr(241.0) + 48.0, -22.0, 0.0, 150.0),
+                   ("aachen", "ein"): (self.xa(250.0) + ts + 5.0, -2.8, 0.0, 100.0), ("aachen", "aus"): (self.xa(257.5) + ts + 5.0, -2.8, 0.0, 100.0), ("belg", "ein"): (22.0, -6.0, 0.0, 80.0), ("belg", "aus"): (-28.0, -8.0, 0.0, 95.0),
                    ("loew", "ein"): (0.0, 12.0, 0.0, 75.0), ("loew", "aus"): (0.0, 12.0, 0.0, 75.0), ("lille", "ein"): (3.5, -3.5, 0.0, 17.0)}
         # Strecke in Laenge/Breite (geglaettet) und die Stationen als Anteil der Bogenlaenge
         P = KG.glatt(np.array(W3.WEG), 5); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(P[:, 0]) * 0.64, np.diff(P[:, 1])))]); self.P_ll = P; self.s_ll = s / s[-1]; self.u_st = {}; self.ll_st = {}
@@ -92,7 +95,7 @@ class Szene(W3.Szene):
         if w == "rued":
             if nm == "strom": return (dx + 40.0, -50.0, 0.6, -25.0, 0.5, 60.0, 46.0)
             if nm == "tuer": return (dx + 55.0, -7.0, 2.7, -27.0, 3.0, 6.3, 40.0)
-            return achse((dx + 33.8, -3.85, 2.95), -15.0, 12.0, -0.4 + 0.4 * ease(ramp(t, 224.8, 231.5)) - 8.2 * roll(ramp(t, 232.4, 239.2)), 4.3, 36.0)
+            return achse((dx + 33.8, -3.85, 2.58), -15.0, 6.5, -0.4 + 0.4 * ease(ramp(t, 224.8, 231.5)) - 8.2 * roll(ramp(t, 232.4, 239.2)), 4.3, 36.0)
         if w == "aachen": return (dx - 5.6, -2.85, 2.65, 96.0, 1.5, 6.5, 52.0)
         if w == "belg": return (dx - 1.5, -16.6, dz + 3.5, 12.0, 5.0, 17.0, 38.0)
         if w == "loew":
