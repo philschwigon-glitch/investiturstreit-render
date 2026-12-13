@@ -63,11 +63,14 @@ def baracke(g, x, y, r, L=90.0, B=8.0):
         g.box((x + sd * a - 0.04, y - 0.6, 0.0), (x + sd * a + 0.04, y + 0.6, 2.2), (0.30, 0.22, 0.14)); g.box((x + sd * (a - 0.9) - 0.35, y - 0.35, f - 0.5), (x + sd * (a - 0.9) + 0.35, y + 0.35, f + 1.1), (0.55, 0.34, 0.27))
     g.box((x - 0.35, y - 0.35, f - 0.6), (x + 0.35, y + 0.35, f + 1.0), (0.55, 0.34, 0.27))
 
-FREI = [(AUSG[0] - 3.5, AUSG[1] - 23, AUSG[0] + 3.5, AUSG[1] + 23), (STR + 2.5, 288, STR + 9.5, 314)]      # hier stehen Gespanne: keine Baeume
+FREI = [(STR + 2.5, 288, STR + 9.5, 314)]      # hier stehen Gespanne: keine Baeume
 def baum(g, x, y, r, art="laub", gr=1.0):
     if any(x0 < x < x1 and y0 < y < y1 for (x0, y0, x1, y1) in FREI): return
-    if art == "jung":
-        I.limb(g, (x, y, 0), (x, y, 2.6), 0.05, 0.04, (0.28, 0.21, 0.14), 5); I.limb(g, (x + 0.25, y, 0), (x + 0.25, y, 1.6), 0.03, 0.03, (0.62, 0.52, 0.36), 4); g.sphere((x, y, 3.2), 0.9, np.array((0.50, 0.42, 0.18)) * r.uniform(0.85, 1.15), 0.0, 6, 4)
+    if art == "jung":                                                                                                          # gepfaehltes Baeumchen: Stamm, Pfahl mit Band, lockere Krone aus mehreren Ballen, Laub am Boden
+        hh = r.uniform(2.3, 3.0); c0 = np.array(((0.50, 0.42, 0.18), (0.56, 0.38, 0.15), (0.40, 0.42, 0.18), (0.60, 0.46, 0.16))[int(r.integers(4))]); I.limb(g, (x, y, 0), (x + r.uniform(-0.1, 0.1), y, hh), 0.07, 0.04, (0.28, 0.21, 0.14), 6)
+        I.limb(g, (x + 0.28, y, 0), (x + 0.28, y, 1.7), 0.035, 0.03, (0.62, 0.52, 0.36), 4); g.box((x, y - 0.02, 1.45), (x + 0.28, y + 0.02, 1.52), (0.25, 0.2, 0.15))
+        for k in range(5): a_ = r.uniform(0, 6.3); rr = r.uniform(0.0, 0.55); g.sphere((x + rr * math.cos(a_), y + rr * math.sin(a_), hh + r.uniform(0.1, 1.0)), r.uniform(0.5, 0.8), c0 * r.uniform(0.82, 1.15), 0.0, 7, 5)
+        for k in range(7): a_ = r.uniform(0, 6.3); rr = r.uniform(0.3, 1.6); g.box((x + rr * math.cos(a_) - 0.09, y + rr * math.sin(a_) - 0.07, 0.2), (x + rr * math.cos(a_) + 0.09, y + rr * math.sin(a_) + 0.07, 0.235), c0 * r.uniform(0.8, 1.1))
     elif art == "klein":                                    # billig, fuer Waldstreifen, Alleen, Auwald (viele)
         h = r.uniform(6, 9) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.5), 0.16, 0.12, (0.27, 0.20, 0.14), 4); c = np.array(((0.50, 0.40, 0.16), (0.40, 0.42, 0.18), (0.56, 0.34, 0.14), (0.30, 0.36, 0.17), (0.16, 0.24, 0.17))[int(r.integers(5))]) * r.uniform(0.85, 1.12)
         g.sphere((x, y, h * 0.68), h * 0.30, c, 0.0, 6, 4); g.sphere((x + r.uniform(-0.8, 0.8), y + r.uniform(-0.8, 0.8), h * 0.86), h * 0.20, c * 1.08, 0.0, 5, 3)
@@ -77,6 +80,24 @@ def baum(g, x, y, r, art="laub", gr=1.0):
     else:
         h = r.uniform(7, 11) * gr; I.limb(g, (x, y, 0), (x, y, h * 0.55), 0.26, 0.16, (0.27, 0.20, 0.14), 6); c = np.array(((0.52, 0.40, 0.16), (0.44, 0.43, 0.18), (0.56, 0.33, 0.14))[int(r.integers(3))]) * r.uniform(0.85, 1.12)
         for k in range(4): g.sphere((x + r.uniform(-1.2, 1.2) * gr, y + r.uniform(-1.2, 1.2) * gr, h * r.uniform(0.6, 0.9)), h * r.uniform(0.2, 0.3), c * r.uniform(0.9, 1.1), 0.0, 7, 5)
+
+def buschel(g, x0, y0, x1, y1, n, r, heide=False, meide=None):
+    """Grasbueschel (je zwei gekreuzte Dreiecke), auf der Heide dazu Wacholder, Heidekraut-Polster, Kiesel und Maulwurfshuegel (Lechfeldheide: magere Schotterheide)."""
+    T = []; C = []
+    for i in range(n):
+        x, y = r.uniform(x0, x1), r.uniform(y0, y1)
+        if meide is not None and meide(x, y): continue
+        h_ = r.uniform(0.10, 0.26); w_ = r.uniform(0.12, 0.26); a_ = r.uniform(0, 3.14); c_ = np.array(((0.50, 0.50, 0.28), (0.56, 0.52, 0.31), (0.46, 0.50, 0.27), (0.60, 0.54, 0.33))[int(r.integers(4))]) * r.uniform(0.92, 1.12)
+        for b_ in (a_, a_ + 1.57): dx, dy = w_ * math.cos(b_), w_ * math.sin(b_); T.append([(x - dx, y - dy, 0.02), (x + dx, y + dy, 0.02), (x + 0.3 * dx, y + 0.3 * dy, h_)]); T.append([(x + dx, y + dy, 0.02), (x - dx, y - dy, 0.02), (x - 0.3 * dx, y - 0.3 * dy, h_)]); C += [c_, c_ * 1.25]
+    if T: g.tris(np.array(T), np.repeat(np.array(C)[:, None, :], 3, 1))
+    if heide:
+        for i in range(n // 60):
+            x, y = r.uniform(x0, x1), r.uniform(y0, y1); k = r.random()
+            if meide is not None and meide(x, y): continue
+            if k < 0.22: hh = r.uniform(1.2, 3.2); g.revolve([(hh * 0.22, 0.0), (hh * 0.26, hh * 0.3), (hh * 0.12, hh * 0.8), (0.0, hh)], 7, np.array((0.20, 0.27, 0.19)) * r.uniform(0.85, 1.1), center=(x, y, 0))                 # Wacholder
+            elif k < 0.62: rr = r.uniform(0.4, 1.1); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, np.array(((0.36, 0.26, 0.30), (0.30, 0.30, 0.18), (0.42, 0.33, 0.22))[int(r.integers(3))]) * r.uniform(0.85, 1.1), 0.0, 6, 4); I.add(g, m_, I.tr(x, y, rr * 0.2) @ I.sc(rr, rr * r.uniform(0.7, 1.0), rr * 0.4))   # Heidekraut, verblueht
+            elif k < 0.85: rr = r.uniform(0.12, 0.3); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, np.array((0.62, 0.60, 0.56)) * r.uniform(0.8, 1.1), 0.0, 5, 3); I.add(g, m_, I.tr(x, y, rr * 0.3) @ I.sc(rr, rr * 0.8, rr * 0.5))                  # Lechkiesel
+            else: rr = r.uniform(0.25, 0.45); m_ = Geo(); m_.sphere((0, 0, 0), 1.0, (0.30, 0.24, 0.17), 0.0, 6, 3); I.add(g, m_, I.tr(x, y, 0.0) @ I.sc(rr, rr, rr * 0.55))                                                        # Maulwurfshuegel
 
 def wallfahrtskirche(g, x, y):
     """Maria Hilf, Klosterlechfeld (belegt): Rotunde im Osten (1603) mit gruener Kupferkuppel und Laterne, Langhaus im Westen mit rotem Ziegeldach,
@@ -91,15 +112,28 @@ def wallfahrtskirche(g, x, y):
     g.revolve([(7.0, 0.0), (7.0, 3.0), (5.0, 3.0), (5.0, 5.0)], 14, (0.80, 0.78, 0.72), center=(x + 123, y + 8, 0))                                                            # Kalvarienberg
     for dx_, hh in ((-1.8, 8.0), (0.0, 9.5), (1.8, 8.0)): g.box((x + 123 + dx_ - 0.1, y + 7.9, 5.0), (x + 123 + dx_ + 0.1, y + 8.1, hh), (0.25, 0.18, 0.12)); g.box((x + 123 + dx_ - 0.7, y + 7.9, hh - 1.1), (x + 123 + dx_ + 0.7, y + 8.1, hh - 0.9), (0.25, 0.18, 0.12))
 
+def rad(w, x, y, R=0.6, col=(0.24, 0.18, 0.11)):
+    """Speichenrad in der x-z-Ebene: Felge mit Eisenreifen, 12 Speichen, Nabe."""
+    f = Geo(); f.revolve([(R - 0.07, -0.035), (R, -0.035), (R, 0.035), (R - 0.07, 0.035), (R - 0.07, -0.035)], 20, col); f.revolve([(R, -0.04), (R + 0.012, -0.04), (R + 0.012, 0.04), (R, 0.04)], 20, (0.13, 0.13, 0.14))
+    f.revolve([(0.0, -0.10), (0.085, -0.10), (0.11, 0.0), (0.085, 0.10), (0.0, 0.10)], 10, (0.20, 0.15, 0.10)); I.add(w, f, I.tr(x, y, R) @ I.rx(math.pi / 2))
+    for k in range(12): a = k * math.pi / 6; I.limb(w, (x, y, R), (x + (R - 0.05) * math.cos(a), y, R + (R - 0.05) * math.sin(a)), 0.022, 0.018, col, 4)
 def wagen(g, x, y, ang, r, last="kisten", pferde=2):
-    """Zweispaenniger Heereswagen (lokal: Deichsel nach +x)."""
-    w = Geo(); w.box((-2.0, -0.85, 0.8), (1.6, 0.85, 0.95), (0.36, 0.38, 0.33)); w.box((-2.0, -0.85, 0.95), (1.6, -0.78, 1.45), (0.33, 0.36, 0.31)); w.box((-2.0, 0.78, 0.95), (1.6, 0.85, 1.45), (0.33, 0.36, 0.31))
-    for sx_ in (-1.4, 1.0):
-        for sy_ in (-0.98, 0.92): I.limb(w, (sx_, sy_, 0.6), (sx_, sy_ + 0.06, 0.6), 0.6, 0.6, (0.20, 0.15, 0.10), 14)
+    """Zweispaenniger Heereswagen (lokal: Deichsel nach +x): Kastenwagen mit Speichenraedern (hinten groesser), Kutschbock, Bremse; Last Kisten oder Plane ueber Spriegeln."""
+    w = Geo(); gr_ = np.array((0.36, 0.38, 0.33)); w.box((-2.0, -0.72, 0.86), (1.55, 0.72, 0.94), gr_ * 0.9)
+    for sd in (-1, 1):
+        w.box((-2.0, sd * 0.72 - 0.03, 0.94), (1.55, sd * 0.72 + 0.03, 1.40), gr_)
+        for k in range(5): w.box((-1.9 + k * 0.82, sd * 0.75 - 0.02, 0.90), (-1.82 + k * 0.82, sd * 0.75 + 0.02, 1.44), gr_ * 0.75)                 # Rungen
+        rad(w, -1.25, sd * 0.90, 0.66); rad(w, 1.05, sd * 0.90, 0.52)
+    w.box((-2.03, -0.72, 0.94), (-1.97, 0.72, 1.40), gr_); w.box((1.50, -0.72, 0.94), (1.56, 0.72, 1.30), gr_)
+    I.limb(w, (-1.25, -0.9, 0.66), (-1.25, 0.9, 0.66), 0.04, 0.04, (0.14, 0.14, 0.15), 5); I.limb(w, (1.05, -0.9, 0.52), (1.05, 0.9, 0.52), 0.04, 0.04, (0.14, 0.14, 0.15), 5)
+    w.box((1.0, -0.62, 1.42), (1.48, 0.62, 1.50), (0.30, 0.22, 0.14)); w.box((1.0, -0.62, 1.50), (1.06, 0.62, 1.80), (0.30, 0.22, 0.14)); w.box((1.50, -0.5, 0.80), (1.95, 0.5, 0.86), gr_ * 0.8)      # Kutschbock, Fussbrett
     if last == "kisten":
-        for k in range(5): w.box((-1.9 + k * 0.7, -0.7, 0.95), (-1.3 + k * 0.7, 0.7, 1.35 + 0.3 * (k % 2)), np.array((0.50, 0.40, 0.24)) * r.uniform(0.9, 1.1))
-    elif last == "plane": w.box((-1.95, -0.8, 0.95), (1.5, 0.8, 1.9), (0.62, 0.60, 0.50))
-    I.limb(w, (1.6, 0, 0.85), (4.4, 0, 0.95), 0.04, 0.04, (0.30, 0.22, 0.14), 5)
+        for k in range(5): w.box((-1.9 + k * 0.58, -0.64, 0.94), (-1.36 + k * 0.58, 0.64, 1.26 + 0.26 * (k % 2)), np.array((0.50, 0.40, 0.24)) * r.uniform(0.9, 1.1))
+    elif last == "plane":
+        pl = Geo(); pl.revolve([(0.80, -2.0), (0.80, 0.95)], 12, (0.63, 0.61, 0.50)); pl_ = Geo(); I.add(pl_, pl, I.ry(math.pi / 2)); d = pl_.data(); d = d.reshape(-1, 3, d.shape[-1]) if d.ndim == 2 else d
+        ok = d[:, :, 2].min(1) > -0.02; e = Geo(); I.add(e, d[ok].reshape(-1, d.shape[-1]), I.tr(0, 0, 1.38) @ I.sc(1, 0.95, 0.85)); I.add(w, e)
+        for k in range(4): xx = -1.9 + k * 0.93; I.limb(w, (xx, -0.76, 1.38), (xx, -0.76, 1.42), 0.03, 0.03, (0.3, 0.22, 0.14), 4)
+    I.limb(w, (1.55, 0, 0.70), (4.5, 0, 0.92), 0.04, 0.035, (0.30, 0.22, 0.14), 5); w.box((2.0, -0.75, 0.70), (2.08, 0.75, 0.76), (0.30, 0.22, 0.14))
     for k in range(pferde):
         sy_ = (k - (pferde - 1) / 2) * 0.9; c = np.array(((0.30, 0.20, 0.13), (0.22, 0.16, 0.12), (0.42, 0.30, 0.20))[int(r.integers(3))])
         import leben; I.put(w, leben.pferd(c, kopf_unten=(r.random() < 0.3), geschirr=True), 3.25, sy_, 0.0)
@@ -146,7 +180,7 @@ def pfarrer_ev(**kw):
     for sd in (1, -1): d.box((0.125 * sc, sd * 0.004 * sc if sd > 0 else -0.034 * sc, 0.47 * sc), (0.142 * sc, 0.034 * sc if sd > 0 else -0.004 * sc, 0.56 * sc), (0.96, 0.96, 0.94))
     I.add(g, d, g.T); m = Geo(); m.revolve([(hr * 1.0, hr * 0.45), (hr * 1.22, hr * 0.80), (hr * 1.18, hr * 0.92), (0.004, hr * 0.98)], 8, (0.06, 0.06, 0.07)); I.add(g, m, g.Hd); return g
 
-PFADE = [[(-170, 560), (-110, 480), (-45, 425)], [(-40, 160), (30, 95), (96, 26)], [(-45, -118), (-18, -150), (12, -168)], [(424, -400), (470, -540), (522, -690)], [(330, -215), (312, -196), (300, -184)],
+PFADE = [[(AUSG[0] + 6, AUSG[1] - 14), (AUSG[0] + 22, AUSG[1] - 4), (AUSG[0] + 60, AUSG[1] + 6)], [(AUSG[0] + 6, AUSG[1] + 14), (AUSG[0] + 20, AUSG[1] + 6), (AUSG[0] + 40, AUSG[1] - 20)], [(AUSG[0] + 5, AUSG[1] - 16), (AUSG[0] + 9, AUSG[1]), (AUSG[0] + 5, AUSG[1] + 16)], [(-170, 560), (-110, 480), (-45, 425)], [(-40, 160), (30, 95), (96, 26)], [(-45, -118), (-18, -150), (12, -168)], [(424, -400), (470, -540), (522, -690)], [(330, -215), (312, -196), (300, -184)],
          [(226, -150), (240, -190), (250, -222)], [(-45, 30), (-10, 36), (28, 48)], [(214, -372), (236, -372)], [(214, -593), (236, -560)], [(-30, -62), (-12, -30), (-4, -8)], [(424, -260), (700, -230), (1100, -300)], [(380, -560), (420, -800), (600, -1100)]]
 
 def grund(g, x0, y0, x1, y1, st, z):
@@ -163,6 +197,7 @@ def grund(g, x0, y0, x1, y1, st, z):
     m = sb((CHAUS + 6, -1525, 226, 905), 50.0) * 0.75; C = C * (1 - m) + f((0.355, 0.36, 0.215)) * m                                       # Lagerrasen: nur wenig gruener als die Heide
     m = sb(WIESE, 44.0) * (0.45 + 0.25 * gro)[..., None]; C = C * (1 - m) + f((0.33, 0.38, 0.20)) * m                                       # Wiese am Turm: gedaempft, laeuft aus
     m = sb(EX, 26.0) * (0.50 + 0.5 * Rn(XX, YY, 24.0, 73))[..., None]; C = C * (1 - m) + f((0.43, 0.39, 0.28)) * m                           # Exerzierplatz, fleckig zertreten
+    m = sb((AUSG[0] + 1, AUSG[1] - 22, AUSG[0] + 17, AUSG[1] + 22), 9.0) * (0.45 + 0.5 * Rn(XX, YY, 6.0, 74))[..., None]; C = C * (1 - m) + f((0.46, 0.41, 0.30)) * m                 # zertreten an den Ausgabetischen
     D = np.full(XX.shape, 1e9)
     for P in PFADE:
         for (p, q) in zip(P[:-1], P[1:]):
@@ -416,19 +451,47 @@ class Lechfeld:
         for sd in (-2.4, 2.4): I.limb(g, (ux + 10.2, uy + sd, 0.0), (ux + 10.2, uy + sd, 3.4), 0.07, 0.07, (0.36, 0.26, 0.16), 6)
         heimat.schrift(g, "Der Feind", 0.95, (ux + 9.97, uy, 2.1), (0, -1, 0), (0, 0, 1), (0.95, 0.25, 0.20), 0.7, font="LiberationSerif-Bold.ttf"); self.tafel = (ux + 10.0, uy, 2.3)
         I.put(g, landser(None, rucksack=False, h=1.80, arms=((0.1, 0.2), (1.9, 0.3))), ux + 8.6, uy + 3.8, 0.0, math.pi * 0.75)
-        # ---- Gewehrausgabe an der Lagerstrasse suedlich des Turms (Ort ANGENOMMEN): Wagen mit Kisten, Feldwebel hinter Tischen, Empfaenger davor
+        # ---- Gewehrausgabe an der Lagerstrasse suedlich des Turms (Ort und Ablauf ANGENOMMEN; belegt ist nur: Gewehr 98 drei Tage vor der Abfahrt)
         gx, gy = AUSG; self.ausgabe = (gx + 8.0, gy, 1.0)
-        for k in range(3): wagen(g, gx, gy - 18.0 + k * 12.0, math.pi / 2, r)
+        for k in range(3): wagen(g, STR + 1.7, gy - 19.0 + k * 13.0, math.pi / 2, r)                                           # Wagen am Strassenrand (nicht in der Baumreihe)
         def gewehr_geo():
             w = Geo(); w.box((-0.62, -0.025, -0.03), (0.0, 0.025, 0.05), (0.30, 0.19, 0.11)); w.box((-0.2, -0.02, 0.0), (0.62, 0.02, 0.045), (0.32, 0.21, 0.12)); w.box((0.05, -0.011, 0.045), (0.64, 0.011, 0.068), (0.10, 0.10, 0.11)); return w
+        def kiste(x_, y_, an, offen):
+            k_ = Geo(); c_ = np.array((0.47, 0.38, 0.22)) * r.uniform(0.9, 1.1); k_.box((-0.72, -0.24, 0.0), (0.72, 0.24, 0.30), c_); k_.box((-0.74, -0.26, 0.10), (-0.70, 0.26, 0.16), c_ * 0.6); k_.box((0.70, -0.26, 0.10), (0.74, 0.26, 0.16), c_ * 0.6)
+            if offen:
+                k_.box((-0.68, -0.20, 0.30), (0.68, 0.20, 0.31), (0.16, 0.13, 0.10))
+                for q in range(3): I.add(k_, gewehr_geo(), I.tr(0.0, -0.12 + q * 0.12, 0.33))
+                k_.box((-0.72, 0.30, 0.0), (0.72, 0.36, 0.48), c_ * 0.92)                                                              # Deckel angelehnt
+            else: k_.box((-0.74, -0.26, 0.30), (0.74, 0.26, 0.335), c_ * 0.9)
+            I.add(g, k_, I.tr(x_, y_, 0.0) @ I.rz(an))
+        self.tische = []
         for k in range(3):
-            y0 = gy - 12.0 + k * 12.0; g.box((gx + 7.0, y0 - 2.2, 0.0), (gx + 8.0, y0 + 2.2, 0.85), (0.44, 0.34, 0.20))
-            for j in range(6): g.box((gx + 2.6 + (j % 2) * 1.5, y0 - 2.0 + (j // 2) * 1.4, 0.0), (gx + 3.9 + (j % 2) * 1.5, y0 - 0.9 + (j // 2) * 1.4, 0.45 + 0.45 * (j % 3 == 0)), np.array((0.48, 0.38, 0.22)) * r.uniform(0.9, 1.1))
+            y0 = gy - 13.0 + k * 13.0; self.tische.append((gx + 7.5, y0))
+            g.box((gx + 7.1, y0 - 1.1, 0.80), (gx + 7.9, y0 + 1.1, 0.85), (0.46, 0.36, 0.22))                                              # Tisch: Platte auf Boecken
+            for yy in (y0 - 0.9, y0 + 0.9):
+                for xx in (gx + 7.18, gx + 7.82): I.limb(g, (xx, yy, 0.0), (xx, yy, 0.80), 0.03, 0.03, (0.36, 0.27, 0.16), 4)
+            for q in range(3): I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0 - 0.75 + q * 0.16, 0.87) @ I.rz(math.pi / 2 + 0.04 * q))
+            for q in range(5): kiste(gx + 3.4 + (q % 2) * 1.7 + r.uniform(-0.1, 0.1), y0 - 2.2 + (q // 2) * 0.9, math.pi / 2 * (q % 2) + r.uniform(-0.1, 0.1), q in (1, 2))
+            kiste(gx + 6.0, y0 + 1.9, 0.2, True)
+            sx_, sy_ = gx + 6.6, y0 - 2.6; g.box((sx_ - 0.35, sy_ - 0.45, 0.70), (sx_ + 0.35, sy_ + 0.45, 0.74), (0.46, 0.36, 0.22)); g.box((sx_ - 0.2, sy_ - 0.3, 0.74), (sx_ + 0.2, sy_ + 0.3, 0.76), (0.93, 0.91, 0.84))   # Schreiber mit Liste
+            for yy in (sy_ - 0.4, sy_ + 0.4): I.limb(g, (sx_, yy, 0), (sx_, yy, 0.70), 0.03, 0.03, (0.36, 0.27, 0.16), 4)
+            g.box((sx_ - 1.0, sy_ - 0.25, 0.0), (sx_ - 0.5, sy_ + 0.25, 0.42), (0.47, 0.38, 0.22)); I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
             if k != 1:
-                fw = landser(None, rucksack=False, h=1.80, nah=False, arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.2, y0, 0.0, 0.0)
-                we = landser(None, rucksack=False, h=1.72, nah=False, arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.9, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
-            for j in range(4): I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0 - 1.6 + j * 0.28, 0.9) @ I.rz(math.pi / 2 + 0.05 * j))
-        self.wenzl = (gx + 8.9, gy, 0.0)
+                fw = landser(None, rucksack=False, h=1.80, nah=False, arms=((1.25, 0.5), (1.25, 0.5))); I.put(g, fw, gx + 6.65, y0, 0.0, 0.0)
+                we = landser(None, rucksack=False, h=1.72, nah=False, arms=((1.2, 0.6), (1.2, 0.6))); I.put(g, we, gx + 8.4, y0, 0.0, math.pi); I.add(g, gewehr_geo(), I.tr(gx + 7.5, y0, 1.22) @ I.rz(math.pi / 2) @ I.rx(0.25))
+        buschel(g, gx - 2, gy - 60, gx + 95, gy + 60, 26000, r, meide=lambda x, y: (gx + 1 < x < gx + 17 and abs(y - gy) < 21 and r.random() < 0.85))
+        # die wartende Kompanie: lockere Gruppen (stehen, reden, sitzen auf dem Rucksack), Rucksaecke abgelegt; wer sein Gewehr hat, besieht es
+        for q in range(26):
+            cx_, cy_ = gx + r.uniform(17, 52), gy + r.uniform(-27, 27); n_ = int(r.integers(3, 8))
+            for m in range(n_):
+                a_ = 2 * math.pi * m / n_ + r.uniform(-0.3, 0.3); rr = r.uniform(0.9, 1.4); px_, py_ = cx_ + rr * math.cos(a_), cy_ + rr * math.sin(a_); sitzt = r.random() < 0.25; hat = q % 3 == 0
+                if sitzt: g.box((px_ - 0.2, py_ - 0.17, 0.0), (px_ + 0.2, py_ + 0.17, 0.30), (0.47, 0.46, 0.36))
+                f = landser("fuss" if (hat and not sitzt and r.random() < 0.5) else None, rucksack=not sitzt and r.random() < 0.4, nah=False, h=r.uniform(1.64, 1.82), sit=sitzt, seat=0.30, legs_fwd=0.36, turn=r.uniform(-0.5, 0.5), nod=r.uniform(-0.05, 0.2),
+                            arms=((r.uniform(0.0, 0.9), r.uniform(0.2, 1.3)), (r.uniform(0.0, 0.9), r.uniform(0.2, 1.3))))
+                I.put(g, f, px_, py_, 0.0, a_ + math.pi + r.uniform(-0.3, 0.3))
+            if r.random() < 0.6:
+                for m in range(int(r.integers(3, 7))): bx_, by_ = cx_ + r.uniform(1.8, 3.0), cy_ + r.uniform(-1.2, 1.2); g.box((bx_ - 0.2, by_ - 0.16, 0.0), (bx_ + 0.2, by_ + 0.16, 0.28), (0.47, 0.46, 0.36))
+        self.wenzl = (gx + 8.4, gy, 0.0)
         wagen(g, EX[0] + 40, EX[3] - 14, 0.3, r, "plane"); wagen(g, EX[2] - 30, EX[1] + 18, 2.8, r, "plane"); wagen(g, MSTR + 2.0, -600.0, math.pi / 2, r, "plane"); wagen(g, STR + 6.0, 300.0, math.pi / 2, r, "plane")
         fk = Geo(); fk.box((-1.2, -0.7, 0.7), (1.0, 0.7, 1.6), (0.30, 0.32, 0.30)); I.limb(fk, (-0.6, 0, 1.6), (-0.6, 0, 3.0), 0.13, 0.11, (0.16, 0.16, 0.17), 8)                                                             # Feldkuechen am Platzrand
         for sy_ in (-0.9, 0.84): I.limb(fk, (0.0, sy_, 0.6), (0.0, sy_ + 0.06, 0.6), 0.6, 0.6, (0.2, 0.15, 0.1), 12)
@@ -479,9 +542,9 @@ class Lechfeld:
         # Gewehrausgabe: drei Schlangen (in Zweierreihe) quer ueber die Hauptstrasse zu den Tischen; dahinter angetretene Zuege mit Gewehr
         gx, gy = AUSG; Q = []; W = []
         for k in range(3):
-            y0 = gy - 12.0 + k * 12.0
-            for i in range(2, 46): Q.append((gx + 8.9 + (i // 2) * 1.15, y0 - 0.5 + (i % 2) * 1.0))
-            for i in range(48): W.append((gx + 44.0 + (i % 12) * 1.2, y0 - 3.0 + (i // 12) * 1.3))
+            y0 = gy - 13.0 + k * 13.0
+            for i in range(2, 16): Q.append((gx + 8.6 + (i // 2) * 1.05 + r.uniform(-0.15, 0.15), y0 - 0.45 + (i % 2) * 0.9 + r.uniform(-0.12, 0.12) + 0.35 * math.sin(i * 0.5 + k)))
+            for i in range(36): W.append((gx + 76.0 + (i % 12) * 1.2 + r.uniform(-0.05, 0.05), y0 * 1.6 - gy * 0.6 - 2.0 + (i // 12) * 1.3))
         self.schlange = (R.mesh(rot(mann(None, gepaeck=False, gewehr=False), math.pi), instances=np.zeros((len(Q), 7), np.float32)), np.array(Q)); self.fertig = (R.mesh(rot(mann(None, gepaeck=False, gewehr=True), math.pi), instances=np.zeros((len(W), 7), np.float32)), np.array(W))
         # Schiessbahn: 8 liegende Schuetzen, je Bahn 6 Wartende dahinter; Aufsicht und Schreiber
         fx, fy = FEUER; self.schuetzen = [(fx + 0.6, by) for by in self.bahnen]; L = np.array(self.schuetzen); Wt = [(fx - 7.0 - a * 1.3, by - 0.6 + (a % 2) * 1.2) for by in self.bahnen for a in range(6)] + [(fx - 3.0, fy - 4.0), (fx - 3.0, fy + 28.0), (fx - 3.0, fy + 60.0), (fx - 9.5, fy + 18.0)]

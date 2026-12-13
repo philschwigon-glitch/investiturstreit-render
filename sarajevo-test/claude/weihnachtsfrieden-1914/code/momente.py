@@ -31,20 +31,27 @@ class Momente:
         m = R.mesh(geo); self.tmp[name] = m; R.draw(m, M)
     # ---------------------------------------------------------------- Gewehrausgabe: der Feldwebel reicht das Gewehr ueber den Tisch, Wenzl nimmt es und wiegt es
     def ausgabe(self, u):
-        """Lokal: Ursprung Tischmitte, Feldwebel bei -x (Blick +x), Wenzl bei +x (Blick -x)."""
-        LF = self.LF; u = u % 11.0; g = Geo()
-        geben = sm(0.6, 2.2, u); nehmen = sm(2.2, 3.0, u); wiegen = sm(3.0, 3.8, u) * (1 - sm(6.6, 7.4, u)); heben = sm(6.8, 8.2, u) * (1 - sm(10.2, 11.0, u)); zurueck = sm(10.2, 11.0, u)
-        c_fw = mix((-0.78, 0.0, 1.16), (0.30, 0.0, 1.24), geben); c_we = (0.92, 0.0, 1.17 + 0.035 * math.sin(u * 4.2) * wiegen); c_hoch = (1.02, 0.10, 1.36)
-        c = mix(mix(c_fw, c_we, nehmen), c_hoch, heben); roll = 0.5 * wiegen * math.sin(u * 2.1) * 0.5; steil = 1.05 * heben
-        G = I.tr(*c) @ I.rx(steil) @ I.rz(math.pi / 2) @ I.rx(0.25 + roll)
-        if zurueck > 0: G = I.tr(*mix(c, c_fw, zurueck)) @ I.rx(steil) @ I.rz(math.pi / 2) @ I.rx(0.25)
-        I.add(g, self.gew, G); h = lambda s: tuple((G @ np.array([s, 0.0, 0.0, 1.0]))[:3])
-        fx, wx = -1.32, 1.42; los = sm(2.6, 3.4, u) * (1 - zurueck)
-        rf = None if los > 0.98 else (I.lokal(mix(h(0.30), (-1.0, 0.28, 0.95), los), fx, 0, 0, 0), I.lokal(mix(h(-0.30), (-1.0, -0.28, 0.95), los), fx, 0, 0, 0))
-        fw = LF.landser(None, rucksack=False, h=1.80, nah=True, reach=rf, nod=0.12 * geben * (1 - los), lean=0.10 * geben * (1 - los), turn=0.0) if rf else LF.landser(None, rucksack=False, h=1.80, nah=True, arms=((0.15, 0.25), (0.15, 0.25)))
-        I.put(g, fw, fx, 0, 0, 0)
-        da = sm(1.4, 2.6, u) * (1 - zurueck); rw = (I.lokal(mix((1.12, -0.24, 0.92), h(-0.22), da), wx, 0, 0, math.pi), I.lokal(mix((1.12, 0.24, 0.92), h(0.26), da), wx, 0, 0, math.pi))
-        we = LF.landser(None, rucksack=False, h=1.72, wenzl=True, nah=True, reach=rw, nod=0.30 * wiegen - 0.10 * heben, lean=0.08 * (da - nehmen) + 0.03 * wiegen, turn=0.25 * heben)
+        """Lokal: Ursprung Tischmitte (Tisch 0,8 m tief), Feldwebel bei -x (Blick +x), Wenzl bei +x (Blick -x). Ablauf 12 s:
+        Feldwebel nimmt ein Gewehr vom Tisch, reicht es hinueber; Wenzl greift zu, wiegt es, dreht es, stellt es bei Fuss und steht stramm."""
+        LF = self.LF; u = u % 12.0; g = Geo()
+        heb = sm(0.3, 1.3, u); geben = sm(1.3, 2.6, u); nehmen = sm(2.6, 3.4, u); wiegen = sm(3.4, 4.2, u) * (1 - sm(6.4, 7.2, u)); dreh = sm(5.0, 5.8, u) * (1 - sm(6.4, 7.2, u)); fuss = sm(7.0, 8.4, u); ende = sm(11.2, 12.0, u)
+        c_t = (-0.05, 0.0, 0.90); c_fw = (-0.40, 0.0, 1.12); c_gib = (0.08, 0.0, 1.20); c_we = (0.50, 0.0, 1.14 + 0.03 * math.sin(u * 4.4) * wiegen); c_fu = (0.62, -0.26, 0.64)
+        c = mix(mix(mix(mix(c_t, c_fw, heb), c_gib, geben), c_we, nehmen), c_fu, fuss)
+        G = I.tr(*c) @ I.rz(math.pi / 2) @ I.ry(-1.52 * fuss) @ I.rx(0.20 * heb * (1 - fuss) + 0.9 * dreh + 0.10 * wiegen * math.sin(u * 2.2))
+        I.add(g, self.gew, G) if ende < 0.5 else I.add(g, self.gew, I.tr(*c_t) @ I.rz(math.pi / 2))
+        h = lambda q: tuple((G @ np.array([q, 0.0, 0.0, 1.0]))[:3]); fx, wx = -0.92, 0.98
+        los = sm(2.9, 3.7, u); hf = heb * (1 - los)                                                                                # Feldwebel: Haende am Gewehr, danach zurueck (eine Hand weist weiter)
+        rf = (I.lokal(mix((-0.62, 0.24, 0.96), h(0.26), hf), fx, 0, 0, 0), I.lokal(mix(mix((-0.62, -0.24, 0.96), h(-0.26), hf), (-0.50, -0.42, 1.18), sm(4.2, 4.9, u) * (1 - sm(6.0, 6.8, u))), fx, 0, 0, 0))
+        fw = LF.landser(None, rucksack=False, h=1.78, nah=True, reach=rf, nod=0.22 * heb * (1 - geben) + 0.05, lean=0.16 * heb * (1 - geben) + 0.08 * geben * (1 - los), turn=0.5 * sm(4.2, 4.9, u) * (1 - sm(6.0, 6.8, u)))
+        ba = Geo(); sc = fw.s; ba.sphere((0, 0, 0), 1.0, LF.FG, 0.0, 12, 8); I.add(fw, ba, fw.T @ I.tr(0.055 * sc, 0, 0.30 * sc) @ I.sc(0.20 * sc, 0.215 * sc, 0.24 * sc))                         # stattlicher Bauch, Schnauzbart (Typ ANGENOMMEN)
+        hr = fw.hr; sb_ = Geo()
+        for sd in (-1, 1): I.limb(sb_, (hr * 0.92, 0, -hr * 0.30), (hr * 0.80, sd * hr * 0.55, -hr * 0.40), hr * 0.10, hr * 0.03, (0.30, 0.20, 0.12), 5)
+        I.add(fw, sb_, fw.Hd); I.put(g, fw, fx, 0, 0, 0)
+        da = sm(1.9, 2.8, u); st = fuss                                                                                           # Wenzl: greift zu; am Ende Gewehr bei Fuss (rechte Hand am Lauf), linke Hand an der Hosennaht
+        li = mix(mix((0.80, -0.22, 0.92), h(-0.24), da), (0.84, -0.26, 0.84), st); re = mix(mix((0.80, 0.22, 0.92), h(0.24), da), (0.80, 0.27, 0.86), st)
+        rw = (I.lokal(mix(li, h(0.30), st) if False else (li if st < 0.99 else li), wx, 0, 0, math.pi), I.lokal(re, wx, 0, 0, math.pi))
+        rw = (I.lokal(re if st > 0.5 else li, wx, 0, 0, math.pi) if False else I.lokal(mix(li, (0.76, -0.25, 0.86), st), wx, 0, 0, math.pi), I.lokal(mix(re, h(0.36), st) if st > 0 else re, wx, 0, 0, math.pi))
+        we = LF.landser(None, rucksack=False, h=1.72, wenzl=True, nah=True, reach=rw, nod=0.34 * wiegen * (1 - 0.5 * dreh) - 0.06 * st, lean=0.10 * (da - nehmen) + 0.04 * wiegen - 0.03 * st, turn=-0.25 * dreh)
         I.put(g, we, wx, 0, 0, math.pi); return g
     # ---------------------------------------------------------------- Quartier in Graben: die Baeuerin reicht eine Schuessel, der Soldat nimmt sie und dankt
     def quartier(self, u):
@@ -75,7 +82,7 @@ class Momente:
         W = self.W; e = np.asarray(cam.eye, float)
         def nah(p, d=500.0): return float(np.hypot(e[0] - p[0], e[1] - p[1])) < d
         gx, gy = W.ausgabe[0] - 0.5, W.ausgabe[1]
-        if nah((gx, gy)): self._mesh("ausgabe", self.ausgabe(t + 3.0), I.place(gx, gy, 0.0, 0.0))
+        if nah((gx, gy)): self._mesh("ausgabe", self.ausgabe(t), I.place(gx, gy, 0.0, 0.0))
         if nah(W.hof_p): self._mesh("quartier", self.quartier(t + 1.0), I.place(W.hof_p[0], W.hof_p[1], 0.0, W.hof_wk))
         sp = W.leben.schaefer_ort(t)
         if nah(sp, 700.0): self._mesh("schaefer", self.schaefer(t), I.place(sp[0], sp[1], 0.0, sp[2]))

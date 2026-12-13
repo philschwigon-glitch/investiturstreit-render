@@ -13,7 +13,7 @@ MS = LF.MSTR; gx, gy = LF.AUSG
 V = {  # Ziel, Abstand, az, el, fov, messe, nacht, t, Schattenmitte/-radius, Regen, Lupen [(Ort, az, el, dist, hoch, Mitte, r, Titel, Unter, Seite)]
  'a_totale': ((40, 60, 10), 520, 172, 16, 40, 0, 0, 12, ((60, -200, 0), 800), 0, []),
  'b_ankunft': ((MS, -440, 0), 120, 196, 27, 36, 0, 0, 96, ((MS, -470, 0), 300), 1, [(W.franz_p, 285, 9, 9.5, 1.2, (1560, 300), 170, "PRISONERS OF WAR", "FRENCH · LECHFELD", "l")]),
- 'c_ausgabe': ((gx + 16, gy, 0), 80, 318, 33, 30, 0, 0, 12, ((gx, gy, 0), 250), 0, [((gx + 7.6, gy, 0), 12, 11, 7.6, 1.2, (1500, 320), 230, "WENZL", "GEWEHR 98", "l")]),
+ 'c_ausgabe': ((gx + 20, gy, 0), 58, 300, 30, 32, 0, 0, 2.5, ((gx + 15, gy, 0), 250), 0, [((gx + 7.55, gy, 0), 18, 9, 5.4, 1.15, (1520, 300), 200, "WENZL", "GEWEHR 98", "l")]),
  'd_graben': ((-1985, 600, 0), 190, 330, 27, 36, 0, 0, 150, ((-1985, 600, 0), 300), 0, [(W.hof_p, None, 8, 8.0, 1.15, (380, 330), 170, "GRABEN", "QUARTERS", "r")]),
  'e_messe': ((32, 44, 4), 160, 178, 19, 36, 1, 0, 12, ((30, 30, 0), 330), 0, [(W.pfarrer, 187, 4, 6.5, 1.3, (1560, 330), 230, "DIVISIONAL CHAPLAIN", "FIELD SERVICE", "l")]),
  'f_stricke': ((18, 84, 0), 62, 338, 30, 34, 1, 0, 12, ((30, 60, 0), 200), 0, [(W.strick, 14, 7, 4.6, 1.1, (1540, 320), 230, "A NOOSE", "FOR EVERY THREE MEN", "l")]),

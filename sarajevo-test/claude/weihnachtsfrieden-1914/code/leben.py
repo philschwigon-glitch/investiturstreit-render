@@ -106,6 +106,7 @@ def statisch(g, W, r):
     """Feste Kleinigkeiten ins Weltnetz stellen (vor R.mesh). Setzt Orte fuer kleine Lupen an W."""
     import lechfeld as LF
     B = heimat.boden
+    LF.buschel(g, 640.0, -30.0, 1120.0, 330.0, 60000, r, heide=True)                                                       # Heide um die Schafherde: Bueschel, Wacholder, Heidekraut, Kiesel
     # Pferdetraenke am Wasserwerk
     g.box((-12.0, -24.6, 0.0), (-4.0, -23.6, 0.62), HOLZ); g.box((-11.8, -24.4, 0.5), (-4.2, -23.8, 0.60), (0.36, 0.44, 0.50)); I.limb(g, (-3.4, -24.1, 0.0), (-3.4, -24.1, 1.5), 0.07, 0.06, (0.2, 0.2, 0.22), 6)
     for k in range(5): I.put(g, pferd(((0.30, 0.20, 0.13), (0.20, 0.15, 0.11), (0.44, 0.32, 0.20), (0.55, 0.52, 0.48), (0.28, 0.19, 0.12))[k], kopf_unten=(k % 3 != 2)), -11.0 + k * 1.6, -26.3, 0.0, math.pi / 2)
