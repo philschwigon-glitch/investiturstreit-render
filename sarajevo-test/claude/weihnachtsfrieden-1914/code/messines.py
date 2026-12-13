@@ -6,13 +6,16 @@ BELEGT (Sprechertext / allgemeine Lage): Dorf auf dem Ruecken, Stellung am Hang;
 Brustwehr – Draht – Grasstreifen – englischer Draht – Brustwehr – Graben; an manchen Stellen < 100 m; Regiment 16 traegt Muetzen mit grauem Ueberzug.
 ANNAHMEN: Das Gelaende ist 1,6-fach UEBERHOEHT (UEB), damit Ruecken und Hang von oben lesbar sind. Genauer Verlauf beider Graeben (die deutsche
 Linie laeuft wie in front.py bei x = -780 von Nord nach Sued; sie entsteht hier aus verstreuten Schuetzenloechern und ist deshalb unregelmaessig
-geknickt, ohne Schulterwehren), Abstand hier 92 m, Grabentiefe 1,2 m mit aufgesetzter Brustwehr (hohes Grundwasser), Wassertiefe 45 cm;
+geknickt, dazu Schulterwehren etwa alle 12 m (deutsch) bzw. 14 m (britisch, eigener Verlauf)), Abstand hier 92 m, Grabentiefe 1,2 m mit aufgesetzter Brustwehr (hohes Grundwasser), Wassertiefe 45 cm;
 zwei Verbindungsgraeben den Hang hinunter (einer hinab, einer herauf), ihr Beginn am Hang; ueberdeckter Unterstand; Aussehen der Ruinen von
 Messines (Kirche St. Nikolaus mit Turmstumpf und das Kloster/Institut als grosser Ruinenblock sind belegt, die Haeuser an den vier Strassen sind
 Sinnbild); Antreteplatz des Regiments oestlich des Dorfs; alle Alltagsszenen (Schoepfer mit Eimer, Faschinen, Essentraeger zu zweit mit Kessel an
 der Stange, Ratten, Kraehen, Fuhrwerk, Feldkueche). Die Aufstellung 3 000 Plaetze / 1 400 Mann (zwei Treffen zu je sechs Kompanien) ist ein SCHAUBILD, keine belegte Formation.
 Ebenfalls angenommen: Gaerten, Hecken und Schuppen im Dorf, Ruebenfeld-Reste, Zaunstuecke und Stuempfe im Niemandsland, Pfuetzen, Leuchtkugel,
-die Zahl der Maenner je Loch beim Eingraben, Wenzls Platz (Bucht bei y = 1004) und die Rutschstelle 10 m noerdlich davon."""
+die Zahl der Maenner je Loch beim Eingraben, Wenzls Platz (Bucht bei y = 1004) und die Rutschstelle 12 m noerdlich davon.
+Ausbau der Graeben (Sandsaecke, Laufroste teils unter Wasser, Unterstandseingaenge mit Zeltbahn, Schiessscharten, Leitern, Spanische Reiter) und
+das Feld (Stoppelacker, Hecken, Kopfweiden, zerschossener Hof, hohes Gras, toter Baum, stehen gebliebener Wagen und Pflug im Niemandsland) sind
+typische Bilder fuer Flandern im Winter 1914, nicht fuer diese Stelle belegt. Die Leuchtkugel (24 m, sinkt, treibt) ist angenommen."""
 import math, os
 import numpy as np
 import drei
@@ -442,7 +445,7 @@ class Messines:
             P, _ = _dichtweg(np.array([a, b], float), 1.15)
             for i in range(len(P) - 1):
                 if r.random() < luecke or not frei(P[i][0], P[i][1], 4.0): continue
-                hh = r.uniform(0.8, 1.5); c = np.array((0.25, 0.23, 0.14)) * r.uniform(0.75, 1.2); sp = Geo(); sp.sphere((0, 0, 0), 1.0, c, 0.0, 7, 5); I.add(g, sp, I.tr(P[i][0] + r.uniform(-0.3, 0.3), P[i][1] + r.uniform(-0.3, 0.3), Hh(*P[i]) + hh * 0.42) @ I.rz(r.uniform(0, 3)) @ I.sc(r.uniform(0.7, 1.1), r.uniform(0.55, 0.8), hh * 0.62))
+                hh = r.uniform(0.8, 1.5); c = np.array((0.23, 0.27, 0.14)) * r.uniform(0.8, 1.2); sp = Geo(); sp.sphere((0, 0, 0), 1.0, c, 0.0, 7, 5); I.add(g, sp, I.tr(P[i][0] + r.uniform(-0.3, 0.3), P[i][1] + r.uniform(-0.3, 0.3), Hh(*P[i]) + hh * 0.42) @ I.rz(r.uniform(0, 3)) @ I.sc(r.uniform(0.7, 1.1), r.uniform(0.55, 0.8), hh * 0.62))
         hecke((gxw + 8.0, YW + 50.0), (gxw + 135.0, YW + 58.0), 0.12); hecke((gxw + 131.0, YW + 56.0), (gxw + 138.0, YW - 150.0), 0.2); hecke((mitte - 20.0, YW + 51.0), (mitte + 22.0, YW + 49.0), 0.6); hecke((XB - 8.0, YW - 64.0), (XB - 120.0, YW - 58.0), 0.15)
         for k in range(12):                                                                      # Kopfweiden an einem Graben (y = YW - 38)
             x, y = gxw + 9.0 + 10.5 * k + r.uniform(-1.5, 1.5), YW - 38.0 + r.uniform(-0.8, 0.8)
@@ -665,7 +668,7 @@ class Messines:
         if leer > 0.01: R.draw(self.m_leer, alpha=0.11 * leer, lit=0.0, tint=(0.62, 0.68, 0.80, 0.95), depth_write=False)
 
     # --------------------------------------------------------------------------------------------- Handlungen
-    def schanzen(self, s, t, lauf=None, tempo=1.0):
+    def schanzen(self, s, t, lauf=None, tempo=1.0, ueb=None):
         """Einstellung „sie graben sich ein“: s = Graben-Uhr (None vor dem ersten Spatenstich), t = Filmzeit. Jeder Mann liegt an seinem Loch, schanzt liegend, dann
         kniend, dann stehend und sinkt mit der Sohle ein. lauf = Liste (Nr, Startzeit, Fallzeit): die vier, die ueber das Feld laufen und fallen."""
         R = self.R; NP = self.NP
@@ -678,12 +681,14 @@ class Messines:
                 elif fertig: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(k * 2.3)))
                 elif brit: R.draw(self.m_lgrab[1][int(ph * 8) % 8], I.place(x - 0.5, y, z, w)) if gk < 0.25 else R.draw(self.m_bgrab[int(ph * 6) % 6], I.place(x, y, z, w + 0.4 * math.sin(k)))
                 elif gk < 0.16 and abs(y - YW) > 0.1: R.draw(self.m_lgrab[0][int(ph * 8) % 8], I.place(x + 0.5, y, z, w))
-                elif gk < 0.5: R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
-                else: R.draw(self.m_grab[k % 2][int(ph * 0.8 * 12) % 12], I.place(x + 0.2, y, z - 0.36 * (1 - s1(0.5, 0.66, gk)), w + 0.5 * math.sin(k * 1.7)))
+                else:                                                                           # kniend -> stehend (gk 0,43..0,57), der Stehende taucht aus der Hocke auf
+                    ue = s1(0.43, 0.57, gk); steh = (ue >= 0.5) if ueb is None or ue <= 0.0 or ue >= 1.0 else bool(ueb)       # ueb = 0/1: Haltung erzwingen (die Lupe blendet beide Bilder)
+                    if not steh: R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
+                    else: R.draw(self.m_grab[k % 2][int(ph * 0.8 * 12) % 12], I.place(x + 0.2 + 0.05 * (1 - ue), y, z - 0.36 * (1 - s1(0.5, 0.70, gk)), w + 0.5 * math.sin(k * 1.7) * s1(0.5, 0.75, gk)))
                 if s is not None and 0.02 < gk < 0.985: self._wurf(x, y, z, ph * (1.0 if gk < 0.5 else 0.8), brit, gk)
             ys = np.concatenate([L_[:-1, 1] + (L_[1:, 1] - L_[:-1, 1]) * f for f in ((0.35, 0.68) if brit else (0.27, 0.52, 0.76))]); ge = np.zeros(len(ys)) if s is None else self.grab(s * (0.9 if brit else 1.0), ys, brit)
             for j, (y, gk) in enumerate(zip(ys, ge)):                                              # die Maenner zwischen den Loechern: scharren liegend, bis der Graben sie erreicht
-                if abs(y - YW) > 230: continue
+                if abs(y - YW) > 230 or (not brit and abs(y - YW) < 1.7): continue
                 x = float(fx(y)); gk = float(gk); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = t * 1.25 * tempo + 0.53 * j; xo = x - 0.5 * math.cos(w)
                 if s is None: R.draw(self.m_blieg if brit else self.m_lieg, I.place(xo, y, z, w))
                 elif gk <= 0.03: R.draw(self.m_lgrab[1 if brit else 0][int(ph * 8) % 8], I.place(xo, y, z, w))

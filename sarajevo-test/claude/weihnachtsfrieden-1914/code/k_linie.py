@@ -6,7 +6,7 @@ Machart: Vogelperspektive auf das Modell messines.py, Nahes in runden Lupen. Zei
 
 Einstellungen (weich ueberblendet):  1 Feld im Regen, Laeufer fallen, Eingraben im Zeitraffer, rote Linie (517,4–530,9) · Karte Ypern–Messines (530,3–537,9)
 · 2 Antreten: 1 400 von 3 000, Lupe Wenzl (537,3–550,7) · 3a Weg in der Daemmerung (–554,0) · 3b Abloesung verlaesst das Dorf (–558,0) · 3c Hang und
-Muendung, Lupe Wenzl im Gaensemarsch, Leuchtkugel (–564,5) · 4 Graben bei Tag: Lupen Wasser / Rutsch / Essentraeger bei Nacht (–576,3) · 5 Takt 3–4 Tage
+Muendung, Lupe Wenzl im Gaensemarsch, Leuchtkugel steigt im Bild, alle erstarren (–564,5) · 4 Graben bei Tag: Schnitt-Lupen Wasser / Rutsch / Essentraeger bei Nacht (–576,3) · 5 Takt 3–4 Tage
 unten / 4 Tage oben (–581,7) · 6 Fahrt quer ueber das Niemandsland mit Tafeln, Mass „< 100 M“ (–600,5) · 7 Karte der Westfront, 700 km (–606,2, Abblende).
 
 ANNAHMEN (zusaetzlich zu denen in messines.py): Die vier Laeufer und die Schuesse von drueben sind Sinnbild fuer den Satz „wer ueber das Feld laeuft,
@@ -14,7 +14,10 @@ stirbt“ (stilisiert, ohne Blut). Das Eingraben ist ein Zeitraffer (Wochen in 7
 Tafel „FLANDERS · NOVEMBER 1914“ fuer das Erstarren der Front. Der Antreteplatz und die Aufstellung sind ein SCHAUBILD (1 400 besetzte von 3 000
 Plaetzen; Wenzl im ersten Glied der 2. Kompanie). Frontverlauf auf der Karte: Linie des Modells, Bogen um Ypern grob; Breite des Regimentsabschnitts
 angenommen. Die Abloesung als endloser Gaensemarsch, die Gegenkolonne im zweiten Verbindungsgraben, Leuchtkugel, Essentraeger zu zweit, Ratte,
-Schoepfer und Faschinen sind angenommene Alltagsbilder. Der bernsteinfarbene Punkt im Takt-Bild ist eine Marke (kein gehender Mann)."""
+Schoepfer und Faschinen sind angenommene Alltagsbilder. Der bernsteinfarbene Punkt im Takt-Bild ist eine Marke (kein gehender Mann).
+Die drei Graben-Lupen sind SCHNITTBILDER (die vordere Wand ist weggeschnitten, Blick fast waagrecht) – eine Darstellungsform, kein realer Blick.
+Unter der Leuchtkugel erstarrt die Kolonne (ab 561,4); Hoehe, Ort und Dauer der Kugel sind angenommen. Karte Ypern: Kanaele, Lys und Strassen
+nur grob eingetragen, Kemmelberg (156 m) als Hoehenmarke. Der Wechsel kniend -> stehend in der Schanz-Lupe ist eine Bildblende."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -47,19 +50,18 @@ def name(o, xy, s, col=HELL, alpha=1.0, size=22): o.text(xy, s, "Inter-Bold.otf"
 def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
 def le(t, a, b): return ramp(t, a, a + 0.5) * (1 - ramp(t, b - 0.4, b))
 def sm(t, a, b): return ease(ramp(t, a, b))
-def tau(t):
+def tau(t):                                                                                     # unter der Leuchtkugel verharrt die Kolonne (Gang bleibt an die Strecke gebunden)
     u = min(1.0, max(0.0, (t - 561.4) / 0.5)); return t if t <= 561.4 else 561.4 + 0.5 * (u - u * u / 2)
 def schnittcam(target, dist, az, el, fov, h, oben=1.8):
     """Lupenkamera fuer ein Schnittbild: die Nahebene liegt in der Schnittflaeche (h = waagrechter Abstand Auge–Schnitt), alles davor faellt weg."""
     e = math.radians(el); c = Cam(target, dist, az, el, fov); c.near = max(0.3, h * math.cos(e) + (dist * math.sin(e) - oben) * math.sin(e) - 0.03); c.P = drei.perspective(fov, drei.W / drei.H, c.near, c.far); c.VP = c.P @ c.V; return c
 def schild(o, cam, p, s_, a, dx, dy, size, col, **kw):
-    """KG.schild, aber die Tafel bleibt im Bild (dx wird am Rand stetig nachgefuehrt)."""
+    """KG.schild, aber nie angeschnitten: naehern sich Tafel oder Ankerpunkt dem Bildrand, blendet sie stetig aus."""
     if a <= 0.004: return
     q = cam.px(p)
     if q is None: return
-    w = 0.66 * size * len(s_) + 40; x0 = q[0] + dx - (w if dx < 0 else 0); d2 = dx + max(0.0, 40.0 - x0) - max(0.0, x0 + w - 1880.0)
-    if (d2 < 0) != (dx < 0): d2 = -1.0 if dx < 0 else 0.0
-    KG.schild(o, p, s_, a, d2, dy, size, col, **kw)                                                                  # unter der Leuchtkugel verharrt die Kolonne fast (Gang bleibt an die Strecke gebunden)
+    w = 0.66 * size * len(s_) + 40; x0 = q[0] + dx - (w if dx < 0 else 0); a = a * ramp(min(x0, q[0]), 15.0, 110.0) * (1 - ramp(max(x0 + w, q[0]), 1810.0, 1905.0))
+    KG.schild(o, p, s_, a, dx, dy, size, col, **kw)
 
 def fahrt(keys, t):
     """Kamerafahrt ohne Ueberschwingen (monotone Hermite-Kurve je Groesse; Abstand logarithmisch)."""
@@ -92,7 +94,7 @@ class Szene:
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
         L = [ll(p) for p in W.fern_d]; self.linie = BOGEN + [p for p in L if 50.70 < p[1] < 50.826]
         zm = zb + 3.0; self.l_mass = R.lines([np.array(((gx - 1.3, YW, zm), (bx + 1.3, YW, zm))), np.array(((gx - 1.3, YW - 3, zm), (gx - 1.3, YW + 3, zm))), np.array(((bx + 1.3, YW - 3, zm), (bx + 1.3, YW + 3, zm)))])
-        self.p_wehr = (gx - 1.5, YW, zb + 0.85); self.p_draht = (gx - 15.5, YW, zb + 1.1); self.p_gras = (mi, YW, zb + 0.1); self.p_bdraht = (bx + 15.5, YW, zb + 1.1); self.p_bwehr = (bx + 1.5, YW, zb + 0.85); self.p_bgraben = (bx, YW, zb - 0.5)
+        self.p_wehr = (gx - 1.5, YW, zb + 0.85); self.p_draht = (gx - 15.5, YW, zb + 1.1); self.p_gras = (mi + 7.0, YW, zb + 0.1); self.p_bdraht = (bx + 15.5, YW, zb + 1.1); self.p_bwehr = (bx + 1.5, YW, zb + 0.85); self.p_bgraben = (bx, YW, zb - 0.5)
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def karte(self, key):
@@ -128,9 +130,12 @@ class Szene:
     def s_feld(self, t):
         R, W = self.R, self.W; cam = fahrt(self.k1, t); s = None if t < 522.6 else (t - 522.6) * 0.85; gr = 0.0 if s is None else s; lb = None; pl = (self.gx + 0.25, MS.YW, self.zb); e1 = le(t, 522.9, 525.8)
         W.licht(0.0); R.sonne([W.m_mitte, W.m_dorf], center=(self.gx - 20.0, 1012.0, self.zb), radius=170.0, soft=2.5, staerke=0.42); W._schatten = None
-        def bild(c):
-            W.welt(c, t, 0.0, grab=gr); W.schanzen(s, t, LAUF, tempo=1.0 if t < 525.9 else 1.5)
-        if e1 > 0: bild(Cam((pl[0] - 0.1, pl[1], pl[2] + 0.35), 5.4, 28.0, 17.0, 24.0)); lb = self.lbild(t)
+        def bild(c, ueb=None):
+            W.welt(c, t, 0.0, grab=gr); W.schanzen(s, t, LAUF, tempo=1.0 if t < 525.9 else 1.5, ueb=ueb)
+        if e1 > 0:                                                                               # Lupe; der Wechsel kniend -> stehend wird als Bildblende gerechnet (kein Sprung)
+            lc = Cam((pl[0] - 0.1, pl[1], pl[2] + 0.35), 5.4, 28.0, 17.0, 24.0); ue = 0.0 if s is None else float(MS.s1(0.43, 0.57, float(W.grab(s, MS.YW))))
+            if 0.0 < ue < 1.0: bild(lc, 0); la_ = self.lbild(t); bild(lc, 1); lb = Image.blend(la_, self.lbild(t), ue)
+            else: bild(lc); lb = self.lbild(t)
         bild(cam); a = sm(t, 528.9, 530.1); a0 = 0.8 * ramp(t, 517.5, 517.9) * (1 - sm(t, 518.8, 519.9))
         if a0 > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a0, emis=1.5, depth=False)
         if a > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a * (0.35 + 0.65 * sm(cam.dist, 150.0, 400.0)), emis=1.5, depth=False); R.line(W.l_rot_nah, (1.0, 0.16, 0.12), 3.6, a * (1 - sm(cam.dist, 150.0, 400.0)) * 0.9, emis=1.5, depth=False)
@@ -234,8 +239,8 @@ class Szene:
         if eA > 0: W.schnitt(MS.YW - 1.7, "sA"); bild(schnittcam((gx - 0.30, MS.YW, zf + 1.0), 6.4, 0.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - 1.7), "sA"); lb = self.lbild(t); pa = (gx, MS.YW, zf + 1.5); ti = ("KNEE-DEEP IN WATER", "FOR DAYS"); ein = eA
         elif eB > 0: W.schnitt(MS.YR - 2.3, "sA"); bild(schnittcam((xr + 0.25, MS.YR - 0.2, zf + 0.95), 7.4, 13.0, 13.0, 24.0, 7.4 * math.cos(math.radians(13.0)) - 2.3), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
         elif eC > 0:
-            mitte = (440, 380); seite = "r"; nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.47 * nx, q[1] - 0.47 * ny, q[2], q[3])
-            bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.6, math.degrees(math.atan2(nx, ny)), 9.0, 24.0, 6.6 * math.cos(math.radians(9.0)) - 0.44, oben=1.7), "schnittk"); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC
+            mitte = (440, 380); seite = "r"; nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.42 * nx, q[1] - 0.42 * ny, q[2], q[3])
+            bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.2, math.degrees(math.atan2(nx, ny)), 4.0, 24.0, 6.2 * math.cos(math.radians(4.0)) - 0.33, oben=0.55), "schnittk"); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC
         bild(cam)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht))
         if lb is not None: self.lupe(o, cam, lb, pa, ein, ti[0], ti[1], mitte=mitte, seite=seite)
@@ -248,7 +253,7 @@ class Szene:
         if am > 0: R.line(self.l_mass, AMBER, 3.4, am, emis=1.6, depth=False)
         o = Overlay(cam); ka2 = ramp(t, 600.5, 601.2); self.regnen(o, t, self.regen_a(cam) * (1 - ka2))
         KG.schild(o, W.wenzl_kopf, "WENZL", auf(t, 581.9, 584.4), 120, -110, 26, AMBER)
-        for (a0, a1, p, s, col, dx, dy) in ((584.4, 587.4, self.p_wehr, "PARAPET", TEXT, -40, -150), (585.9, 588.3, self.p_draht, "BARBED WIRE", TEXT, 60, -130), (587.6, 591.6, self.p_gras, "NO MAN'S LAND", HELL, 30, -170), (591.5, 594.6, self.p_bdraht, "BRITISH WIRE", KHAKI, -60, -130),
+        for (a0, a1, p, s, col, dx, dy) in ((584.4, 586.9, self.p_wehr, "PARAPET", TEXT, 40, -150), (585.9, 588.3, self.p_draht, "BARBED WIRE", TEXT, 60, -130), (587.6, 591.6, self.p_gras, "NO MAN'S LAND", HELL, -30, -170), (591.5, 594.6, self.p_bdraht, "BRITISH WIRE", KHAKI, -60, -130),
                                         (593.8, 596.6, self.p_bwehr, "BRITISH PARAPET", KHAKI, 110, -165), (594.8, 596.9, self.p_bgraben, "BRITISH TRENCH", KHAKI, -120, -95)):
             schild(o, cam, p, s, auf(t, a0, a1, 0.3), dx, dy, 30, col)
         KG.schild(o, (self.mi, MS.YW, self.zb + 3.0), "< 100 M", am, 0, -64, 42, AMBER, dot=False)
