@@ -107,7 +107,7 @@ class Szene(W3.Szene):
                 self._sonne = an
         if w == "lech":
             Lw, V = self.L, self.V; tw = t - 204.6 + 9.0 * 40; nah = ramp(t, 202.2, 205.2)                                              # Apfel wechselt die Hand bei 208,0 s, die Zigaretten bei 209,0 s
-            Lw.licht(0.80, "tag"); V.lichter(nah); sonne("v"); Lw.bild(cam, 300.0 + tw, nacht=0.80, fog=nb * (1.0 - 0.67 * nah)); V.bild(tw, True); bloom, vig = 0.8, 0.45
+            Lw.licht(0.80, "tag"); V.lichter(nah); sonne("v"); Lw.bild(cam, 300.0 + tw, nacht=0.80, fog=WELT[w][3] * min(1.0, 400.0 / max(cam.dist, 1.0)) * (1.0 - 0.67 * nah), tk=60.0 + (t - 165.0)); V.bild(tw, True); bloom, vig = 0.8, 0.45
         elif w == "rued":
             W.bauen("rhein"); U = self.um("rued"); W.rhein_licht(); sonne("r"); xf = self.xr(t); R.lights = [((xf + T.abteil_s(), -0.5, 3.0), 3.6, (1.05, 0.92, 0.70))]
             W.rhein_welt(cam, t, T.m_dampf, nb)
@@ -229,7 +229,7 @@ class Szene(W3.Szene):
         elif w == "lille":
             KG.tafel(o, "LILLE", "NORTHERN FRANCE", auf(t, 290.9, 293.4)); KG.tafel(o, "THE FIRST NIGHT", "COURTYARD OF THE STOCK EXCHANGE · FREEZING COBBLESTONES", auf(t, 293.6, 299.0))
             KG.schild(o, W.i_wenzl, "WENZL", auf(t, 297.2, 299.2) * frei, 80, -80, 26, AMBER); KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 301.7, 304.3), 0, -150, 26, TEXT, dot=False)
-        fade = ramp(t, self.A0, self.A0 + 0.4) * (1 - ramp(t, self.A0 + self.DUR - 0.3, self.A0 + self.DUR))
+        fade = 1 - ramp(t, self.A0 + self.DUR - 0.3, self.A0 + self.DUR)                        # Anfang OHNE Aufblende: e_lechfeld endet hell auf demselben Bild
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade)
 
     def zeitleiste(self, o, t, za):
