@@ -1,0 +1,234 @@
+"""a_brief – Der Brief (0:00–1:16,2). Zeiten = Sekunden der Aufnahme (aus dem Ton gemessen: quellen/wortzeiten-0-100s.json).
+Einstellungen (alle Ortswechsel als Kartenflug in EINER Bewegung, keine Schnitte ausser dem Zeitsprung Nacht -> Tag bei 24,5 s):
+  0–9,3    Unterstand, 28.12.1914 nachts: schreibende Hand, Rueckfahrt zur Halbnahen durch die Schnittflaeche
+  9,3–15,7 Kartenflug HINAUS (Unterstand -> Stellung -> Frontabschnitt -> Europakarte); die rote Linie im Gelaende und die rote Linie der Karte
+           liegen deckungsgleich (Kartenlinie im Modellbereich = front._D), die Karte blendet darueber ein
+  14,8–17,2 Karte: Weg des Briefs nach Schwandorf, ≈ 700 km
+  17,2–23,1 Kartenflug HINEIN zurueck zum Schreiber (Josef Wenzl), langsame Zufahrt bis 24,6
+  24,5–33  26.12. bei Tag: Posten an der Brustwehr, EIN Bogen hinauf, bis beide Linien zu sehen sind; Karte, Datum laeuft zurueck zum 1. August
+  35,9–47,7 Kartenflug HINEIN nach Schwandorf und ohne Schnitt weiter hinab auf den Markt bis zwischen die Leute vor dem Mobilmachungs-Anschlag
+  47,7–51,6 Schwenk/Fahrt zu Josef Wenzl mit der Zeitung, ueber die Schulter, hinein in die kleine Europakarte der Zeitung
+  51,5–76,2 die Zeitungskarte wird deckungsgleich zur Buendniskarte; „THE ENEMY“.
+ANNAHMEN: Wenzl am 1.8.1914 auf dem Schwandorfer Markt mit Zeitung (nicht belegt; Sinnbild fuer „he can read in the paper“); „Schwandorfer Tagblatt“ als Titel
+(ein Blatt dieses Namens ist fuer 1914 nicht geprueft); Anschlagtext sinngemaess; Bahnlinien/Fluesse der Umgebungskarte von Hand eingetragen (Lage auf ~2 km);
+Verlauf der Westfront grob; Unterstand/Graben siehe front.py, graben.py."""
+import math, datetime
+from scipy.interpolate import PchipInterpolator
+import numpy as np
+from PIL import Image
+import drei, gemein as KG, front, graben, schwandorf as SW, stadtleben as SL
+from drei import Cam, Overlay, ramp, pulse, ease, AMBER, TEXT
+
+ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
+K = KG.Karte1914
+FRONT_LL = (front.LON0 + front.UNTERSTAND[0] / front.MX, front.LAT0 + front.UNTERSTAND[1] / front.MY); SCHW = (12.109, 49.327)
+# Westfront Ende 1914, grob (Kueste – Ypern – Arras – Noyon – Reims – Verdun – Vogesen – Schweizer Grenze); Naeherung, siehe annahmen-modell.md
+WESTFRONT = [(2.75, 51.14), (2.93, 50.90), (3.00, 50.84), (2.90, 50.76), (2.89, 50.69), (2.80, 50.53), (2.87, 50.29), (2.68, 50.00), (2.80, 49.70), (3.00, 49.56), (3.33, 49.40), (4.05, 49.32), (4.95, 49.22), (5.42, 49.27), (5.62, 49.05),
+             (5.55, 48.89), (6.05, 48.90), (6.60, 48.62), (7.05, 48.25), (7.12, 47.90), (7.18, 47.60), (7.10, 47.45)]
+STAEDTE = [(13.40, 52.52), (11.58, 48.14), (9.99, 53.55), (6.96, 50.94), (8.68, 50.11), (13.74, 51.05), (12.37, 51.34), (9.18, 48.78), (11.08, 49.45), (9.73, 52.37), (8.80, 53.08), (20.51, 54.71), (17.03, 51.11), (14.55, 53.43),
+           (18.65, 54.35), (7.75, 48.58), (6.18, 49.12), (10.13, 54.32), (11.63, 52.13), (7.47, 51.51), (6.78, 51.23), (8.40, 49.01), (9.93, 49.79), (12.10, 49.02), (10.90, 48.37), (16.93, 52.41), (11.03, 50.98), (8.24, 50.08), (7.01, 51.46),
+           (10.52, 52.27), (13.06, 52.40), (12.13, 54.09), (9.48, 51.31), (7.63, 51.96), (8.53, 52.03), (12.92, 50.83), (19.02, 50.26), (18.00, 53.12), (21.0, 53.78), (7.60, 50.36), (6.08, 50.78), (10.0, 48.40), (8.47, 49.49), (12.109, 49.327)]
+
+def bez(a, b, hoch=0.0, n=40):
+    a, b = np.asarray(a, float), np.asarray(b, float); m = (a + b) / 2 + np.array((-(b - a)[1], (b - a)[0])) * hoch; u = np.linspace(0, 1, n)[:, None]
+    return (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u ** 2 * b
+def pfeil(o, P, anteil, col, breite=4.0, alpha=1.0, luecke=0.0):
+    if anteil <= 0.02 or alpha <= 0.004: return
+    P = np.asarray(P, float); e = KG.strich(o, P, anteil, col, breite, alpha, luecke); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); u = s[-1] * min(1.0, anteil)
+    q = np.array((np.interp(max(0.0, u - 8.0), s, P[:, 0]), np.interp(max(0.0, u - 8.0), s, P[:, 1]))); d = np.array(e) - q; d /= max(1e-6, np.linalg.norm(d)); n = np.array((-d[1], d[0])); L = 5.0 * breite
+    sp = np.array(e) + d * L * 0.55; a, b = np.array(e) - d * L * 0.45 + n * L * 0.5, np.array(e) - d * L * 0.45 - n * L * 0.5
+    lay = o._layer(); from PIL import ImageDraw; ImageDraw.Draw(lay).polygon([tuple(v * drei.QS) for v in (sp, a, b)], fill=(*col, int(255 * alpha))); o.im.alpha_composite(lay); o.used = True
+def name(o, xy, s, col=HELL, alpha=1.0, size=22):
+    o.text(xy, s, "Inter-Bold.otf", size, col, alpha, "m", 2.5)
+
+# Umgebung von Schwandorf auf der Karte beim Hineinflug (damit die Phase zwischen Europakarte und Stadt nicht einfarbig ist): Fluesse, Bahnlinien (Stand 1914), Orte
+U_FLUSS = [[(12.16, 49.68), (12.19, 49.56), (12.18, 49.45), (12.15, 49.39), (12.143, 49.354), (12.118, 49.340), (12.100, 49.332), (12.075, 49.330), (12.052, 49.325), (12.04, 49.29), (12.04, 49.21), (11.96, 49.16), (11.98, 49.08), (12.02, 49.02)],          # Naab
+           [(12.84, 49.20), (12.66, 49.22), (12.52, 49.19), (12.40, 49.23), (12.27, 49.20), (12.13, 49.12), (12.10, 49.03)],                                                         # Regen
+           [(11.80, 49.60), (11.86, 49.44), (11.90, 49.35), (11.92, 49.27), (11.96, 49.16)]]                                                                                         # Vils
+U_BAHN = [[(12.10, 49.02), (12.12, 49.12), (12.07, 49.20), (12.105, 49.318), (12.14, 49.39), (12.18, 49.45), (12.17, 49.56), (12.16, 49.68)],                                        # Regensburg – Schwandorf – Weiden
+          [(12.105, 49.318), (11.98, 49.38), (11.86, 49.44), (11.74, 49.50), (11.43, 49.51), (11.08, 49.45)],                                                                         # Schwandorf – Amberg – Nuernberg
+          [(12.105, 49.318), (12.30, 49.27), (12.52, 49.19), (12.66, 49.22), (12.84, 49.31), (13.38, 49.75)]]                                                                         # Schwandorf – Cham – Furth – Pilsen
+U_ORT = [(12.10, 49.02, "REGENSBURG", 1), (11.86, 49.44, "AMBERG", 1), (11.08, 49.45, "NUREMBERG", 1), (12.16, 49.68, "WEIDEN", 1), (12.66, 49.22, "CHAM", 1), (12.18, 49.45, "NABBURG", 0), (12.04, 49.21, "BURGLENGENFELD", 0),
+         (11.58, 48.14, "MUNICH", 1), (13.38, 49.75, "PILSEN", 1), (11.58, 49.95, "BAYREUTH", 1), (12.57, 48.88, "STRAUBING", 0), (11.43, 48.76, "INGOLSTADT", 0)]
+
+class Szene:
+    name = "a_brief"; A0 = 0.0; DUR = 76.2; out = "a_brief.mp4"
+    def __init__(self):
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.S = S = SW.Schwandorf(R); self.L = L = SL.Stadtleben(S); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
+        bl = F.blatt_o; L.wagen_phase = 97.0                                                # das Fuhrwerk zieht waehrend des Anflugs rechts am Hauptanschlag vorbei
+        # 0–9,3: Grossaufnahme der schreibenden Hand, Rueckfahrt bis zur Halbnahen von vorn (durch die Schnittflaeche); von dort der Kartenflug hinaus und spaeter wieder herein
+        self.u_f = (W(1.9, 1.02, -1.0), 2.7, -45.0, 7.0, 38.0)
+        self.k_a = [(0.0, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0)), (2.8, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (5.3, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
+                    (7.6, (*W(1.80, 1.04, -0.90), 1.75, -12.0, 13.0, 38.0)), (9.3, (*self.u_f[0], *self.u_f[1:]))]
+        self.fl_f = KG.Kartenflug(FRONT_LL, (F.x0, F.y0, F.z0), (7.6, 50.25), 13.5, self.u_f, b_karte=(9000.0, 2600.0), b_kipp=(20000.0, 4.0))
+        l0 = math.log(KG.dist_m(self.fl_f.b0, 38.0)); l1 = math.log(self.u_f[1]); self._lf0 = l0
+        TA = [(9.3, l1), (9.9, 1.10), (10.5, 1.5), (11.1, 2.2), (11.7, 3.1), (12.3, 4.2), (12.9, 5.4), (13.4, 6.6), (13.9, 8.0), (14.3, 9.5), (14.7, 11.2), (15.1, 12.7), (15.4, l0 - 0.24), (15.7, l0)]
+        TE = [(17.2, l0), (17.5, l0 - 0.19), (17.9, 12.6), (18.3, 11.2), (18.7, 9.6), (19.2, 8.0), (19.8, 6.5), (20.4, 5.1), (21.0, 3.8), (21.6, 2.6), (22.1, 1.7), (22.6, 1.15), (23.1, l1)]
+        self._lf_aus = PchipInterpolator([a for a, b in TA], [b for a, b in TA]); self._lf_ein = PchipInterpolator([a for a, b in TE], [b for a, b in TE])
+        self.front_ll = [(2.75, 51.14), (2.93, 50.90), (2.93, 50.86)] + [(front.LON0 + x / front.MX, front.LAT0 + y / front.MY) for x, y in F.dl] + WESTFRONT[5:]; self.front_n = (3, 3 + len(F.dl))
+        self.front_w = [(float(x), float(y), float(F.h(x, y)) + 1.2) for x, y in F.dl]
+        # 24,5–33: der 26. Dezember bei Tag – nah vor Wenzl und den Posten an der Brustwehr (von vorn, schraeg), dann zurueck und hoch, bis beide Linien zu sehen sind
+        # (Blick ueber die Schulter nach Westen in die tiefe Sonne; dann EIN ruhiger Bogen: die Kamera kreist nach links und steigt, bis beide Linien zu sehen sind)
+        g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0)))
+        self.k_e = [(24.4, (g[0] + da[0] * 5.0, g[1] + da[1] * 5.0, g[2] - 0.05, 7.3, 252.0, 3.0, 38.0)), (27.4, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 15.0, 241.0, 11.0, 38.0)),
+                    (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
+        self.brit = G.p_brit; self.deut = G.p_deutsch
+        # 35,9–48,4: EINE Bewegung aus der Karte hinab ueber die Stadt, weiter auf den Markt und zwischen die Leute vor dem Hauptanschlag (Blick den Platz hinauf zur Kirche);
+        # der Verlauf des Abstands ist eine monotone Kurve (kein Halt ueber der Stadt), danach Fahrt zu Wenzl und in die Zeitungskarte
+        AZ = math.degrees(math.atan2(-L.t_f[0], -L.t_f[1])); self.u_o = (L.plakat, 4.0, AZ, 2.0, 36.0)
+        self.fl_o = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), (7.6, 50.25), 13.5, self.u_o, b_karte=(45000.0, 9000.0), b_kipp=(5200.0, 13.8)); self.KF = {K.D: (GRAU, 0.55), K.B: (HELL, 0.25)}
+        d0 = KG.dist_m(self.fl_o.b0, 36.0); TD = [(35.9, math.log(d0)), (36.3, math.log(d0) - 0.07), (36.8, math.log(d0) - 0.40), (37.4, 12.55), (38.0, 11.65), (39.0, 10.05), (40.0, 8.45), (41.0, 7.0), (42.0, 5.9), (43.0, 5.08), (44.0, 4.38), (45.0, 3.55),
+                                                  (46.0, 2.6), (46.8, 1.85), (47.3, 1.50), (47.7, math.log(4.0))]
+        self._ld = PchipInterpolator([a for a, b in TD], [b for a, b in TD]); self._ld0 = math.log(d0)
+        zb = L.zbild; el = math.degrees(math.asin(float(zb[1][2]))); self.k_z = [(47.7, (*L.plakat, 4.0, AZ, 2.0, 36.0)), (48.9, (L.wenzl_kopf[0], L.wenzl_kopf[1], L.wenzl_kopf[2] - 0.25, 2.0, L.wenzl_az + 22.0, 28.0, 37.0)), (49.9, (*L.zeitung, 0.95, L.wenzl_az + 34.0, 57.0, 38.0)), (50.8, (*zb[0], 0.55, L.wenzl_az + 6.0, 84.0, 38.0)), (51.6, (*zb[0], zb[2] / 2 / math.tan(math.radians(19.0)), L.wenzl_az, el, 38.0))]
+
+    def s_o(self, t):
+        """Lage im Kartenflug nach Schwandorf (0 = Karte, 1 = vor dem Anschlag)."""
+        if t <= 35.9: return 0.0
+        if t >= 47.7: return 1.0
+        return float(np.clip((self._ld0 - float(self._ld(t))) / (self._ld0 - math.log(4.0)), 0.0, 1.0))
+    def s_f(self, t):
+        """Lage im Kartenflug an der Front: 1 = im Unterstand, 0 = Europakarte (hinaus 9,3–15,7; herein 17,2–23,1). Monotone Kurve des Abstands: nahe am Boden langsam, waehrend des Kippens massvoll."""
+        if t <= 9.3 or t >= 23.1: return 1.0
+        if 15.7 <= t <= 17.2: return 0.0
+        return float(np.clip((self._lf0 - float((self._lf_aus if t < 16.5 else self._lf_ein)(t))) / (self._lf0 - math.log(self.u_f[1])), 0.0, 1.0))
+    def umgebung(self, o, px, a, bm):
+        """Fluesse, Bahnlinien und Orte um Schwandorf auf der Karte (nur waehrend des Hineinflugs, Kartenbreite 25–600 km)."""
+        a = a * ramp(-math.log(bm), -math.log(600000.0), -math.log(260000.0))
+        if a <= 0.004: return
+        k = float(np.clip(1920.0 / bm * 2600.0, 1.0, 9.0))                                    # Strichbreite waechst mit dem Massstab (ein Fluss wird breiter, je naeher man kommt)
+        for P in U_FLUSS: KG.strich(o, KG.glatt([px(*q) for q in P], 2), 1.0, (96, 132, 170), 1.2 + 0.9 * k, a * 0.85)
+        for P in U_BAHN: Q = [px(*q) for q in P]; KG.strich(o, Q, 1.0, (34, 32, 34), 1.0 + 0.45 * k, a * 0.9); KG.strich(o, Q, 1.0, (222, 214, 196), 0.5 + 0.22 * k, a * 0.9, luecke=5.0 + 1.6 * k)
+        gross = ramp(-math.log(bm), -math.log(420000.0), -math.log(200000.0)); klein = ramp(-math.log(bm), -math.log(160000.0), -math.log(90000.0))
+        for (lo, la, s, g) in U_ORT:
+            b = a * (gross if g else klein); p = px(lo, la)
+            if b > 0.004 and -80 < p[0] < 2000 and -40 < p[1] < 1120: o.dot(p, 4.5 + 0.5 * k, (232, 226, 212), b, outline=(30, 30, 34)); o.text((p[0] + 12 + k, p[1] - 12), s, "Inter-Bold.otf", 19, (226, 222, 212), b, "l", 2.0)
+    # ------------------------------------------------------------------------------------------------ Karten (einmal gezeichnet, dann nur geblendet)
+    def karte(self, key):
+        if key not in self._k:
+            D, A, RU, Fr, GB, S, B = K.D, K.A, K.RU, K.F, K.GB, K.S, K.B; fl = ("Rhein", "Rhine", "Donau", "Danube")
+            if key in ("k1a", "k1b"): r = self.K.bild(7.6, 50.25, 13.5, {D: (GRAU, 0.55), B: (HELL, 0.25)}, bayern=1.0 if key == "k1b" else 0.0, fluesse=fl)
+            elif key == "k3": r = self.K.bild(11.6, 51.2, 24.0, {D: (GRAU, 0.85)}, fluesse=fl)
+            else:
+                n = int(key[1:]); f = {}
+                if n >= 1: f[A] = (GRAU, 0.6); f[S] = (HELL, 0.8)
+                if n >= 2: f[RU] = (HELL, 0.7)
+                if n >= 3: f[D] = (GRAU, 0.95)
+                if n >= 4: f[Fr] = (HELL, 0.7)
+                if n >= 5: f[B] = (HELL, 0.8)
+                if n >= 6: f[GB] = (HELL, 0.7)
+                if n >= 7: f.update({k: (ROT, 0.95) for k in (RU, Fr, GB, S, B)})
+                r = self.K.bild(11.5, 50.2, 54.0, f)
+            self._k[key] = r
+        return self._k[key]
+    def lege(self, o, im, a):
+        if a <= 0.004: return
+        im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
+
+    # ------------------------------------------------------------------------------------------------ Bild
+    def frame(self, t):
+        R, F, G = self.R, self.F, self.G; an_front = t < 35.9; tag = 24.5 <= t < 35.9; flf = None
+        if an_front:
+            if tag:
+                G.licht()
+                if self._sonne != "g": G.schatten(); self._sonne = "g"
+                cam = KG.fahrt(self.k_e, t); G.bild(cam, t - 24.4)
+            else:
+                if self._sonne: R.sonne(()); self._sonne = None
+                if t < 9.3: cam = KG.fahrt(self.k_a, t)
+                else:
+                    flf = self.fl_f.stand(self.s_f(t)); cam = flf[0]; u = ease(ramp(t, 22.7, 24.6))                       # nach der Landung ruhig naeher an Wenzl heran
+                    if u > 0: cam = Cam(cam.target, cam.dist * (1.0 - 0.20 * u), cam.az - 6.0 * u, cam.el + 1.0 * u, 38.0)
+                p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
+                lin = float(np.clip((math.log(cam.dist) - math.log(14.0)) / (math.log(90.0) - math.log(14.0)), 0, 1)); lin = lin * lin * (3 - 2 * lin)
+                F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+        else:
+            S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
+            cam = self.fl_o.stand(self.s_o(t))[0] if t < 47.7 else KG.fahrt(self.k_z, t)
+            if t < 52.3:
+                rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
+                Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, liste=li)
+            else: S.bild(cam, tw)                                                                # die Buendniskarte deckt voll
+        o = Overlay(cam); px = None
+
+        # ---- 0–12 Unterstand
+        a = pulse(t, 7.9, 12.6, 0.4, 0.4)
+        if a > 0: KG.tafel(o, "28 DECEMBER 1914", "AT THE FRONT · BELGIUM" if t >= 11.2 else None, a)
+        # ---- 9,8–22,4 Kartenflug hinaus, der Brief geht nach Schwandorf, Kartenflug herein
+        ka = flf[2] if flf else 0.0
+        if ka > 0:
+            ruht = self.s_f(t) <= 0.0; b = ramp(t, 16.1, 16.7); fl_ = ("Rhein", "Rhine", "Donau", "Danube")
+            if ruht: im, px = self.karte("k1a"); im = im if b <= 0 else Image.blend(im, self.karte("k1b")[0], b)
+            else: im, px = self.K.bild(*flf[1], self.KF, bayern=b, fluesse=fl_)
+            KG.karte_legen(o, im, ka); bm = flf[1][2] * 111320.0 * self.fl_f.c
+            # rote Linie: im Modellbereich dieselben Punkte wie die leuchtende Linie im Gelaende (deckungsgleich, nichts doppelt); weiter draussen der grobe Verlauf der Westfront
+            Q = [px(*q) for q in self.front_ll]; wn = 1.0 - ramp(bm, 6000.0, 14000.0)
+            if wn > 0:
+                for i, pw in zip(range(*self.front_n), self.front_w): c_ = cam.px(pw); Q[i] = (Q[i][0] + (c_[0] - Q[i][0]) * wn, Q[i][1] + (c_[1] - Q[i][1]) * wn)
+            KG.strich(o, Q, 1.0, ROT, 3.5, ka); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06); weit = ka * ramp(bm, 60000.0, 250000.0)
+            o.dot(fp, 7, ROT, weit, outline=(255, 255, 255)); o.text((fp[0] - 16, fp[1] - 46), "THE FRONT", "Inter-Bold.otf", 24, ROT, weit * ramp(t, 14.4, 14.8), "r", 2.5)
+            if t > 14.0:
+                KG.weg(o, B, ease(ramp(t, 14.8, 16.1)), AMBER, weit); KG.ankunft(o, sp, t, 16.0, AMBER, weit)
+                a = weit * ramp(t, 15.9, 16.2); o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.plate((sp[0] + 14, sp[1] - 52, sp[0] + 236, sp[1] - 8), a * 0.9); o.text((sp[0] + 28, sp[1] - 44), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, a, "l", 2.5, shadow=False)
+                bp = px(11.6, 48.55); name(o, (bp[0], bp[1]), "BAVARIA", AMBER, weit * ramp(t, 16.25, 16.6), 24)
+                a = weit * ramp(t, 16.8, 17.1); m = B[20]; o.plate((m[0] - 100, m[1] - 74, m[0] + 100, m[1] - 22), a); o.text((m[0], m[1] - 64), "≈ 700 KM", "Inter-Bold.otf", 30, AMBER, a, "m", 2.0, shadow=False)
+        # ---- 21–24,4 Josef Wenzel
+        a = pulse(t, 21.6, 24.4, 0.35, 0.4)
+        if a > 0: KG.tafel(o, "JOSEF WENZL", "18 YEARS OLD" if t >= 22.95 else None, a)
+        # ---- 24,5–31 zwei Tage vorher: Blick ueber die Brustwehr
+        a = pulse(t, 24.7, 31.0, 0.4, 0.5)
+        if a > 0: KG.tafel(o, "26 DECEMBER 1914", "TWO DAYS EARLIER", a)
+        if tag:
+            a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, G.wenzl, "WENZL", a, -90, -80, 26, AMBER)
+            a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, 30.3, 30.7), -250, -60, 30, KG.KHAKI_T)
+        # ---- 32,5–40 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause; die Karte oeffnet sich ueber Schwandorf
+        if 32.4 < t < 41.0:
+            fl = self.fl_o.stand(self.s_o(t)); bm = fl[1][2] * 111320.0 * self.fl_o.c; ka = ramp(t, 32.5, 33.2) * ease(ramp(bm, 2000.0, 3800.0))
+            if ka > 0:
+                im, px = self.karte("k1a") if t <= 35.9 else self.K.bild(*fl[1], self.KF, bayern=ramp(t, 36.2, 37.2) * (1.0 - 0.45 * ramp(-math.log(bm), -math.log(500000.0), -math.log(150000.0))), fluesse=("Rhein", "Rhine", "Donau", "Danube"))
+                q_ = px(*SCHW); KG.karte_legen(o, im, ka, (q_[0], q_[1], 2000.0 / bm * 1920.0, fl[2])); kb = ka * fl[2]
+                if t > 35.9: self.umgebung(o, px, kb, bm)
+                KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, kb * (1 - ramp(t, 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
+                u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, kb * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, kb * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, kb, outline=(255, 255, 255))
+                KG.ankunft(o, sp, t, 35.9, AMBER, kb); o.dot(sp, 6, AMBER, kb); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, kb, "l", 2.5)
+                d = datetime.date(1914, 12, 28) - datetime.timedelta(days=int(round(149 * u))); s = f"{d.day} {d.strftime('%B').upper()} 1914"
+                kd = ramp(t, 32.5, 33.2) * (1 - ramp(t, 38.4, 39.2)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
+        # ---- 39,6–51,6 Schwandorf, 1. August 1914: Stadt, Markt, Anschlag, Wenzl mit der Zeitung
+        if not an_front:
+            a = pulse(t, 39.6, 44.0, 0.4, 0.4)
+            if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914", a)
+            a = ramp(t, 40.9, 41.3) * (1 - ramp(t, 41.8, 42.2))
+            if a > 0: S = self.S; KG.schild(o, S.p3(*SW.BLASTURM, 26.0), "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, S.turmuhr, "ST. JAKOB", a * 0.9, 70, -60, 22, TEXT); KG.schild(o, S.p3(-330.0, 480.0, 1.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
+            a = pulse(t, 46.3, 48.6, 0.35, 0.4)
+            if a > 0: KG.tafel(o, "MOBILIZATION", "GERMAN EMPIRE · 1 AUGUST 1914", a, farbe=ROT)
+            a = pulse(t, 49.3, 51.5, 0.3, 0.3)
+            if a > 0: KG.tafel(o, "JOSEF WENZL", "SUMMER 1914", a)
+        # ---- 52,4–76,6 wie es dazu kam
+        ka = ramp(t, 51.5, 52.1)
+        if ka > 0:
+            T = [56.7, 58.6, 60.25, 61.95, 65.3, 67.85, 71.2]; n = sum(1 for x in T if t >= x); im, px = self.karte(f"s{n}")
+            if n > 0:
+                b = ramp(t, T[n - 1], T[n - 1] + (2.6 if n == 7 else 0.5))
+                if b < 1: im = Image.blend(self.karte(f"s{n - 1}")[0], im, b)
+            self.lege(o, im, ka)
+            sj = px(18.41, 43.86); a = ka * ramp(t, 52.2, 52.6); o.dot(sj, 5 + 16 * (1 - ramp(t, 52.2, 53.2)), AMBER, a * 0.4); o.dot(sj, 6, AMBER, a, outline=(255, 255, 255))
+            a2 = a * (1 - ramp(t, 68.5, 69.3)); o.plate((sj[0] - 246, sj[1] + 10, sj[0] - 18, sj[1] + 88), a2); o.text((sj[0] - 230, sj[1] + 18), "SARAJEVO", "Inter-Bold.otf", 28, AMBER, a2, "l", 2.0, shadow=False); o.text((sj[0] - 230, sj[1] + 56), "28 JUNE 1914", "Inter-Medium.otf", 21, TEXT, a2, "l", 1.0, shadow=False)
+            rot = ramp(t, 71.2, 73.8); mix = lambda c: tuple(int(x + (y - x) * rot) for x, y in zip(c, ROT))
+            for (lo, la, s, t0, col, gr) in ((17.5, 47.3, "AUSTRIA-HUNGARY", 56.7, GRAU, 22), (20.9, 43.9, "SERBIA", 57.7, mix(HELL), 18), (30.0, 53.0, "RUSSIA", 58.6, mix(HELL), 28), (10.3, 51.4, "GERMANY", 60.25, GRAU, 26), (2.4, 46.9, "FRANCE", 61.95, mix(HELL), 26),
+                                         (3.0, 51.85, "BELGIUM", 65.4, mix(HELL), 18), (-1.6, 52.9, "BRITAIN", 67.85, mix(HELL), 24)):
+                p = px(lo, la); name(o, p, s, col, ka * ramp(t, t0, t0 + 0.4), gr)
+            pf = lambda A, B_, h, t0, col, d=0.9, lu=0.0: pfeil(o, bez(px(*A), px(*B_), h), ease(ramp(t, t0, t0 + d)), col, 4.0, ka * (1 - 0.55 * ramp(t, 69.0, 70.0)) * (1 - ramp(t, 75.2, 76.0)), lu)
+            pf((16.9, 47.6), (20.3, 44.9), 0.10, 57.2, GRAU)                              # Oesterreich geht gegen Serbien vor
+            pf((27.5, 50.6), (21.6, 45.0), -0.12, 59.0, mix(HELL), lu=7.0)                # Russland stellt sich hinter Serbien
+            pf((12.6, 51.6), (15.6, 48.6), 0.10, 60.8, GRAU, lu=7.0)                      # Deutschland hinter Oesterreich
+            pf((3.2, 47.6), (24.5, 53.6), -0.28, 62.5, mix(HELL), 1.0, lu=7.0)            # Frankreich hinter Russland
+            pf((7.4, 50.95), (2.9, 49.95), 0.10, 63.7, GRAU, 1.7)                           # deutsche Truppen durch das neutrale Belgien
+            pf((-0.6, 51.9), (2.6, 51.1), -0.15, 67.9, mix(HELL))                         # Grossbritannien
+            a = ka * pulse(t, 66.8, 70.5, 0.35, 0.5); p = px(-1.6, 52.9); o.text((p[0], p[1] + 34), "4 AUGUST", "Inter-Medium.otf", 21, TEXT, a, "m", 1.5)
+            a = ka * ramp(t, 74.7, 75.0)
+            if a > 0: o.plate((690, 930, 1230, 1022), a, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a, "m", 6.0, shadow=False)
+        nacht = an_front and not tag
+        return R.end(o.im if o.used else None, bloom=0.8 if nacht else 0.45, thr=0.8 if nacht else 1.0, vig=0.5 if nacht else 0.35, fade=ramp(t, 0.0, 1.0) * (1.0 - pulse(t, 24.2, 24.8, 0.3, 0.3)))
+
+if __name__ == "__main__":
+    drei.run(Szene())

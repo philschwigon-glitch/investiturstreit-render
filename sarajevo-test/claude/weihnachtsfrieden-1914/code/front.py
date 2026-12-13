@@ -2,7 +2,10 @@
 Einheiten: Meter um (50,7560 N; 2,8950 O), x Ost, y Nord, z = Hoehe ueber Meer.
 
 Belegt: Gelaende (heutige Oberflaeche), Lage der Orte. ANGENOMMEN (quellen/annahmen.md): genauer Verlauf beider Stellungen, Lage und
-Aussehen des Unterstands, Aussehen der Ruinen. Der Unterstand liegt als aufgeschnittenes Erdmodell im Gelaende (Schnittgrube davor)."""
+Aussehen des Unterstands, Aussehen der Ruinen. Der Unterstand liegt als aufgeschnittenes Erdmodell im Gelaende (Schnittgrube davor).
+ANGENOMMEN auch die Kleinigkeiten im Unterstand (_zier): Tannenbaeumchen mit Kerzen (Baeumchen kamen Weihnachten 1914 mit der Feldpost bis in die Graeben – fuer DIESEN
+Unterstand nicht belegt), Mantel und Helm mit Ueberzug am Nagel, Kochgeschirr mit dampfendem Rest, Feldpostkarten an der Wand, Zeltbahn als Tuervorhang,
+zwei Posten auf dem Auftritt, eine Ratte auf dem Laufrost (Ratten in den Graeben sind allgemein belegt)."""
 import math, os
 import numpy as np
 import drei
@@ -38,6 +41,7 @@ WENZL_HAAR = (0.70, 0.54, 0.28)                                    # Josef Wenzl
 _gesicht = [0]
 def augen(g, wenzl=False, art=None, nah=False):
     """Gesicht. Vorgabe (Mengen, alles Ferne): nur zwei dunkle Punkte – ruhig, flimmert nicht. nah=True: ausgearbeitet, NUR fuer Einzelfiguren in Nahaufnahme."""
+    if nah is None: return g                                    # ganz ohne Gesicht (die Szene setzt ein eigenes)
     if not nah:
         hr = g.hr; e = Geo()
         for sd in (1, -1): e.sphere((hr * 0.87, sd * hr * 0.36, hr * 0.10), hr * 0.085, (0.10, 0.08, 0.07), 0.0, 8, 6)
@@ -292,9 +296,68 @@ class Front:
             if vbo is not None: vbo.release()
         sp, mitte, hb = self.hand_weg(p); hb = max(hb, heben); sitz = np.array(self.sitz)
         tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.062, -0.052, 0.055 + 0.012 * hb)
-        f = soldat(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), wenzl=True, legs_fwd=0.36)
+        kw = dict(h=1.72, sit=True, seat=0.42, lean=0.34 - 0.26 * max(0.0, 0.40 - nod), nod=nod, reach=((0.50, 0.19, self.TH + 0.035), tuple(hand)), wenzl=True, legs_fwd=0.36)
+        if getattr(self, "neu", False):
+            import lechfeld; f = lechfeld.landser(None, rucksack=False, nah=True, art=2, **kw)      # neue Figur (Gesicht wie in Muenchen/Lechfeld)
+        else: f = soldat(**kw)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         self._tmp = R.mesh(f); return self._tmp, I.place(self.sitz[0], self.sitz[1], self.sitz[2], 0.0)
+
+    def _zier(self):
+        """Kleinigkeiten, die den Unterstand bewohnt machen (alles ANGENOMMEN, siehe Dateikopf). Eigenes Netz m_zier (wirft Schatten im Kerzenlicht)."""
+        import lechfeld as LF
+        R = self.R; g = Geo(); x0, y0, z0 = self.x0, self.y0, self.z0; r = np.random.default_rng(28); B = z0 - 1.84; UE = 4.2; FG = np.array(FELDGRAU)
+        # Kiste mit Tannenbaeumchen (45 cm) an der Nordwand, drei brennende Kerzen
+        bx, by = x0 + 3.42, y0 + 2.02; I.put(g, I.crate(0.42, 0.36, 0.46, tuple(c * 0.85 for c in HOLZ)), bx, by, B, 0.1); tz = B + 0.46
+        g.revolve([(0.050, 0.0), (0.050, 0.05), (0.0, 0.05)], 8, (0.30, 0.22, 0.14), 0.0, (bx, by, tz)); I.limb(g, (bx, by, tz + 0.05), (bx, by, tz + 0.50), 0.012, 0.006, (0.22, 0.16, 0.10), 5)
+        self.baumkerzen = []
+        for k, (zz, rr) in enumerate(((0.10, 0.17), (0.20, 0.135), (0.30, 0.10), (0.39, 0.065))):
+            g.revolve([(0.012, zz), (rr, zz - 0.015), (rr * 0.55, zz + 0.07), (0.010, zz + 0.12)], 9, tuple(np.array((0.09, 0.20, 0.11)) * (0.9 + 0.08 * k)), 0.0, (bx, by, tz))
+            if k < 3:
+                a_ = 0.9 + 2.2 * k; kx, ky, kz = bx + math.cos(a_) * rr * 0.86, by + math.sin(a_) * rr * 0.86 - 0.0, tz + zz + 0.012
+                I.limb(g, (kx, ky, kz), (kx, ky, kz + 0.045), 0.006, 0.006, (0.90, 0.86, 0.74), 5); self.baumkerzen.append((kx, ky, kz + 0.056))
+        # Mantel am Nagel (Nordwand, ueber dem Lager), Helm mit Ueberzug daneben, Feldpostkarten
+        m = Geo(); m.revolve([(0.0, 0.0), (0.21, 0.0), (0.19, 0.45), (0.17, 0.80), (0.19, 0.95), (0.06, 1.02), (0.0, 1.03)], 10, tuple(FG * 0.92))
+        for sd in (-1, 1): I.limb(m, (0.0, sd * 0.17, 0.93), (0.0, sd * 0.25, 0.36), 0.060, 0.050, tuple(FG * 0.86), 7)
+        I.add(g, m, I.tr(x0 + 1.52, y0 + 2.33, z0 - 1.52) @ I.rz(math.pi / 2) @ I.sc(1.0, 0.28, 1.0)); g.box((x0 + 1.50, y0 + 2.30, z0 - 0.50), (x0 + 1.54, y0 + 2.39, z0 - 0.46), (0.12, 0.12, 0.13))
+        hx, hy, hz = x0 + 2.22, y0 + 2.27, z0 - 0.78; g.revolve([(0.105, 0.0), (0.108, 0.07), (0.085, 0.13), (0.02, 0.165), (0.012, 0.21), (0.0, 0.215)], 12, (0.45, 0.44, 0.35), 0.0, (hx, hy, hz)); g.box((hx - 0.15, hy - 0.11, hz - 0.012), (hx + 0.15, hy + 0.02, hz), (0.45, 0.44, 0.35))
+        for k, (u, w, c) in enumerate(((2.62, -0.92, (0.78, 0.74, 0.62)), (2.80, -0.86, (0.70, 0.66, 0.56)), (2.72, -1.08, (0.80, 0.78, 0.70)))):
+            g.box((x0 + u - 0.07, y0 + 2.365, z0 + w - 0.045), (x0 + u + 0.07, y0 + 2.378, z0 + w + 0.045), c); g.box((x0 + u - 0.05, y0 + 2.360, z0 + w - 0.028), (x0 + u + 0.05, y0 + 2.366, z0 + w + 0.028), tuple(np.array(c) * (0.45 + 0.1 * k)))
+        # Bord mit Buechsen und Flasche an der Nordwand
+        g.box((x0 + 3.05, y0 + 2.16, z0 - 0.80), (x0 + 3.95, y0 + 2.38, z0 - 0.77), HOLZ)
+        for u, hh, rr, c in ((3.18, 0.11, 0.045, (0.46, 0.44, 0.40)), (3.32, 0.09, 0.050, (0.52, 0.36, 0.22)), (3.62, 0.20, 0.034, (0.13, 0.20, 0.13)), (3.80, 0.12, 0.045, (0.40, 0.42, 0.44))): g.revolve([(rr, 0.0), (rr, hh), (rr * 0.45 if hh > 0.15 else 0.0, hh + (0.05 if hh > 0.15 else 0.0)), (0.0, hh + 0.05)], 10, c, 0.0, (x0 + u, y0 + 2.27, z0 - 0.77))
+        # Kochgeschirr auf einer niedrigen Kiste neben dem Lager: der Rest dampft noch
+        cx, cy = x0 + 3.12, y0 + 1.36; I.put(g, I.crate(0.36, 0.30, 0.30, tuple(c * 0.8 for c in HOLZ)), cx, cy, B, -0.2); kz = B + 0.30
+        kg = Geo(); kg.revolve([(0.0, 0.0), (0.075, 0.0), (0.075, 0.13), (0.068, 0.13), (0.068, 0.012), (0.0, 0.012)], 12, (0.20, 0.21, 0.20)); kg.revolve([(0.0, 0.085), (0.066, 0.085)], 12, (0.42, 0.30, 0.16)); I.add(g, kg, I.tr(cx, cy, kz) @ I.sc(1.0, 0.62, 1.0)); self.dampf_o = (cx, cy, kz + 0.14)
+        I.limb(g, (cx + 0.10, cy - 0.08, kz + 0.008), (cx + 0.27, cy - 0.05, kz + 0.008), 0.006, 0.006, (0.50, 0.50, 0.52), 5); g.sphere((cx + 0.10, cy - 0.08, kz + 0.008), 0.018, (0.50, 0.50, 0.52), 0.0, 6, 3)
+        # Zeltbahn als Vorhang am Eingang zum Graben (halb zurueckgeschlagen), Spaten an der Wand
+        for k in range(7):
+            v0 = 1.42 + 0.155 * k; du = 0.035 * (1 if k % 2 else -1); c = np.array((0.36, 0.33, 0.25)) * (0.86 + 0.16 * (k % 2)); lo = -1.74 + 0.05 * math.sin(k * 1.7)
+            g.quads([[(x0 + 0.74 + du, y0 + v0, z0 - 0.42), (x0 + 0.74 - du, y0 + v0 + 0.155, z0 - 0.42), (x0 + 0.74 - du, y0 + v0 + 0.155, z0 + lo), (x0 + 0.74 + du, y0 + v0, z0 + lo)]] * 1, tuple(c))
+            g.quads([[(x0 + 0.74 + du, y0 + v0, z0 + lo), (x0 + 0.74 - du, y0 + v0 + 0.155, z0 + lo), (x0 + 0.74 - du, y0 + v0 + 0.155, z0 - 0.42), (x0 + 0.74 + du, y0 + v0, z0 - 0.42)]], tuple(c))
+        I.limb(g, (x0 + UE - 0.16, y0 + 1.25, B), (x0 + UE - 0.11, y0 + 1.25, B + 0.95), 0.016, 0.016, (0.30, 0.21, 0.12), 6); g.box((x0 + UE - 0.19, y0 + 1.16, B), (x0 + UE - 0.15, y0 + 1.34, B + 0.24), (0.20, 0.20, 0.22))
+        # zwei Posten auf dem Auftritt im Graben (Blick nach Westen ueber die Brustwehr), Gewehr auf den Sandsaecken
+        gw = Geo(); I.limb(gw, (0.0, 0.0, 0.0), (1.02, 0.0, 0.0), 0.030, 0.022, (0.26, 0.17, 0.10), 8); I.limb(gw, (0.95, 0.0, 0.0), (1.25, 0.0, 0.0), 0.012, 0.012, (0.16, 0.16, 0.18), 6)
+        for k, (v, art, kw) in enumerate(((4.3, 21, dict(reach=((0.44, 0.17, 1.36), (0.44, -0.17, 1.36)), nod=-0.04)), (7.4, 23, dict(arms=((0.2, 0.5), (0.2, 0.5)), turn=0.3)))):
+            f = LF.landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if k else None, h=1.72 + 0.04 * k, **kw); I.put(g, f, x0 - 0.50, y0 + v, z0 - 1.30, math.pi)
+            if k == 0: I.add(g, gw, I.place(x0 - 0.80, y0 + v + 0.30, z0 + 0.24, math.pi + 0.06))
+        self.m_zier = R.mesh(g)
+        g = Geo()
+        for p_ in self.baumkerzen: g.sphere(p_, 0.008, (1.0, 0.80, 0.45), 9.0, 6, 4); g.sphere((p_[0], p_[1], p_[2] + 0.012), 0.005, (1.0, 0.9, 0.6), 12.0, 6, 4)
+        self.m_bkerze = R.mesh(g); g = Geo(); g.sphere((0, 0, 0), 1.0, (0.80, 0.78, 0.74), 0.0, 8, 6); self.m_dampf = R.mesh(g)
+        self.m_ratte = []
+        for k in range(8):                                                                # Ratte (22 cm + Schwanz), 8 Laufphasen: die Beine greifen abwechselnd
+            ph = 2 * math.pi * k / 8; q = Geo(); c = np.array((0.23, 0.20, 0.18)); b = Geo(); b.sphere((0, 0, 0), 1.0, c, 0.0, 8, 6); I.add(q, b, I.tr(0.0, 0.0, 0.052 + 0.004 * math.sin(2 * ph)) @ I.sc(0.105, 0.042, 0.040))
+            q.sphere((0.105, 0, 0.055), 0.028, c * 1.05, 0.0, 6, 5); I.limb(q, (0.12, 0, 0.052), (0.155, 0, 0.045), 0.016, 0.006, c * 1.1, 5)
+            for sd in (-1, 1): q.sphere((0.098, sd * 0.022, 0.078), 0.012, c * 1.25, 0.0, 4, 3)
+            I.limb(q, (-0.10, 0, 0.05), (-0.20, 0.02 * math.sin(ph), 0.03), 0.008, 0.005, (0.42, 0.33, 0.30), 4); I.limb(q, (-0.20, 0.02 * math.sin(ph), 0.03), (-0.29, -0.02 * math.sin(ph), 0.025), 0.005, 0.002, (0.42, 0.33, 0.30), 4)
+            for ux, sd, d in ((0.06, 1, 0.0), (0.06, -1, math.pi), (-0.06, 1, math.pi), (-0.06, -1, 0.0)): I.limb(q, (ux, sd * 0.03, 0.04), (ux + 0.035 * math.sin(ph + d), sd * 0.034, 0.004 + 0.012 * max(0.0, math.cos(ph + d))), 0.008, 0.005, c * 0.9, 4)
+            self.m_ratte.append(R.mesh(q))
+    def ratte(self, t):
+        """Die Ratte laeuft auf dem Laufrost im Graben auf den Eingang zu, haelt an, wittert, laeuft weiter (Umlauf 14 s). -> (Netz, Matrix); Schrittfolge haengt am Weg."""
+        u = t % 14.0; sm = lambda a, b, x: float(np.clip((x - a) / (b - a), 0, 1)) ** 2 * (3 - 2 * float(np.clip((x - a) / (b - a), 0, 1)))
+        w = 2.6 * sm(0.5, 3.4, u) + 3.4 * sm(6.0, 9.5, u); v = 7.4 - w; ruht = (u < 0.5) or (3.4 <= u < 6.0) or (u >= 9.5); k = 0 if ruht else int(w / 0.11 * 8) % 8
+        return self.m_ratte[k], I.place(self.x0 + 0.20 + 0.10 * math.sin(v * 1.3), self.y0 + v, self.z0 - 1.75, -math.pi / 2 + 0.13 * math.cos(v * 1.3))
 
     # ------------------------------------------------------------------------------------------- Zeichnen
     def nachtlicht(self, hell=1.0):
@@ -317,11 +380,17 @@ class Front:
     def bild(self, cam, t, innen=1.0, fern=1.0, linie=1.0, schrift=1.0, fig=None, fog=None, brit=0.35, breit=9.0, kerze=1.0):
         """Ein Bild der Front. innen = Anteil Kerzenlicht/Innenlicht (Unterstand), fern = grobes Gelaende und Orte zeichnen, linie = rote Frontlinie."""
         R = self.R; self.kerzenlicht(t, innen * kerze)
-        if innen > 0: R.shadow(self.kerze, [fig, self.m_bude, self.m_kasten], dir=(-0.35, 0.0, -1.0), fov=165.0, soft=0.035, far=8.0)
+        if not hasattr(self, "m_zier"): self._zier()
+        if innen > 0: R.shadow(self.kerze, [fig, self.m_bude, self.m_kasten, self.m_zier], dir=(-0.35, 0.0, -1.0), fov=165.0, soft=0.035, far=8.0)
         else: R.shadow(None)
         R.begin(cam, fog=fog, innen=innen if innen > 0 else False)
         if fern > 0: R.draw(self.m_gel); R.draw(self.m_ort); R.draw(self.m_baum); R.line(self.l_str, (0.42, 0.44, 0.50), 5.0, 0.35 * fern, meters=True, depth="vorn", vor=0.3)
-        R.draw(self.m_flick); R.draw(self.m_kasten); R.draw(self.m_bude); R.draw(self.m_blatt); R.draw(fig[0], fig[1]); R.draw(self.m_flamme, emis=min(1.0, innen * 1.2 + 0.25))
+        fw = float(np.clip((math.log(max(cam.dist, 1.0)) - math.log(70.0)) / (math.log(420.0) - math.log(70.0)), 0.0, 1.0)); fc = self.farbe(np.array([self.x0 + 30.0]), np.array([self.y0 + 30.0]))[0]   # aus der Hoehe: Nahflicken an das grobe Gelaende angleichen (sonst steht er als helles Rechteck im Dunkeln)
+        R.draw(self.m_flick, tint=(float(fc[0]), float(fc[1]), float(fc[2]), 0.9 * fw)); R.draw(self.m_kasten); R.draw(self.m_bude); R.draw(self.m_blatt); R.draw(fig[0], fig[1]); R.draw(self.m_flamme, emis=min(1.0, innen * 1.2 + 0.25))
+        if cam.dist < 160.0:
+            R.draw(self.m_zier); R.draw(self.m_bkerze, emis=min(1.0, innen * 1.2 + 0.25)); rm, rM = self.ratte(t); R.draw(rm, rM)
+            for j in range(5):                                                               # Dampf ueber dem Kochgeschirr: langsam, schwach
+                u_ = (t * 0.22 + j / 5.0) % 1.0; d_ = self.dampf_o; R.draw(self.m_dampf, I.place(d_[0] + 0.03 * math.sin(t * 0.9 + j * 2.0) * u_, d_[1] + 0.02 * math.cos(t * 0.7 + j) * u_, d_[2] + 0.42 * u_, 0.0, 0.025 + 0.06 * u_), alpha=0.10 * min(1.0, u_ * 6) * (1 - u_) ** 1.4, lit=0.6, depth_write=False)
         da = 0.8 * (1.0 - float(np.clip((cam.dist - 60.0) / 140.0, 0.0, 1.0)))                                   # duenner Draht flimmert aus der Ferne: ausblenden
         if da > 0.01: R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, da, depth=True)
         n_ = int(np.searchsorted(self._key, schrift * self._sl[-1]))
