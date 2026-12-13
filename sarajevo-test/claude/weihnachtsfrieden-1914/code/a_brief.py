@@ -1,12 +1,12 @@
 """a_brief – Der Brief (0:00–1:16,2). Zeiten = Sekunden der Aufnahme (aus dem Ton gemessen: quellen/wortzeiten-0-100s.json).
 Kamera (Fassung "ruhig"): steht oder gleitet sehr langsam; immer nur EINE Bewegungsart, geradlinig, weich an- und ausrollend (trap); Ortswechsel ueber die Karte,
 Kartenfluege senkrecht mit Norden oben; drei weiche Ueberblendungen (0,5 s) zwischen ruhigen Einstellungen desselben Ortes.
-  0–4,1    Unterstand, 28.12.1914 nachts, von vorn durch die Schnittflaeche: der Schreiber am Tisch (gleitet 2,0 -> 2,7 m zurueck)
-  3,6–4,1  Blende -> Schraegsicht von oben in den offenen Unterstand (9 m, 42 Grad, Norden oben), steht; 4,6–11,0 kippen bis senkrecht
+  0–11,0   Unterstand, 28.12.1914 nachts, von vorn durch die Schnittflaeche: der Schreiber am Tisch (gleitet 2,0 -> 2,7 m zurueck)
+  10,4–11,0 Blende -> senkrechte Draufsicht auf die Stellung aus 70 m (Norden oben), steht
   11,2–15,7 Kartenflug senkrecht HINAUS zur Europakarte; rote Linie im Gelaende und auf der Karte deckungsgleich
-  14,8–17,4 Karte steht: Weg des Briefs nach Schwandorf, ≈ 700 km
-  17,4–21,8 Kartenflug senkrecht HINEIN bis ueber die Stellung (28 m)
-  21,8–22,3 Blende -> wieder der Unterstand von vorn, gleitet sehr langsam heran bis zur Abblende 24,5 (JOSEF WENZL)
+  14,8–17,3 Karte steht: Weg des Briefs nach Schwandorf, ≈ 700 km
+  17,3–21,3 Kartenflug senkrecht HINEIN bis 70 m ueber der Stellung
+  21,3–21,8 Blende -> wieder der Unterstand von vorn, gleitet sehr langsam heran bis zur Abblende 24,5 (JOSEF WENZL)
   24,5–33,3 26.12. bei Tag: steht nah bei den Posten (bis 27,6), faehrt auf derselben Blickachse gerade zurueck (bis 31,8), steht; Karte blendet auf, Datum laeuft zurueck
   35,9–43,8 Kartenflug senkrecht HINEIN nach Schwandorf bis 150 m ueber dem Markt, steht
   44,0–44,5 Blende -> Halbtotale auf dem Markt: Anschlag lesbar, Wenzl mit der Zeitung (Titelseite zur Kamera), steht bis 45,6
@@ -67,10 +67,10 @@ class Szene:
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.S = S = SW.Schwandorf(R); self.L = L = SL.Stadtleben(S); self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._sonne = None; W = F.W
         bl = F.blatt_o; L.wagen_phase = 97.0                                                # das Fuhrwerk zieht waehrend des Anflugs rechts am Hauptanschlag vorbei
         # Kamera (Fassung "ruhig"): steht oder gleitet; immer nur EINE Bewegungsart, geradlinig, weich an- und ausrollend; Norden bleibt in allen Flug-Einstellungen oben (Azimut 0)
-        # 0–4,1 Unterstand von vorn durch die Schnittflaeche (sehr langsam zurueck) | Blende 3,6–4,1 | Schraegsicht von oben in den offenen Unterstand (9 m, 42 Grad), steht | 4,6–11,0 kippen bis senkrecht | 11,2–15,7 senkrecht hinaus zur Karte
-        # 17,4–21,8 senkrecht hinein bis ueber die Stellung (28 m) | Blende 21,8–22,3 | wieder der Unterstand von vorn (gleitet sehr langsam heran) bis zur Abblende 24,5
-        self.n_T = T0 = W(1.9, 1.02, -1.0); self.n_d, self.n_el, self.n_d2 = 9.0, 42.0, 28.0; self.n_hell = 3.0; self.u_f = (T0, self.n_d, 0.0, 89.0, 38.0)
-        self.fl_f = KG.Kartenflug(FRONT_LL, (F.x0, F.y0, F.z0), (7.6, 50.25), 13.5, self.u_f, b_karte=(9000.0, 2600.0), b_kipp=(400.0, 40.0))
+        # 0–11,0 Unterstand von vorn durch die Schnittflaeche (gleitet sehr langsam zurueck) | Blende 10,4–11,0 | senkrechte Draufsicht aus 70 m, steht | 11,2–15,7 senkrecht hinaus zur Karte
+        # 17,3–21,3 senkrecht hinein bis 70 m | Blende 21,3–21,8 | wieder der Unterstand von vorn (gleitet sehr langsam heran) bis zur Abblende 24,5; kein Kippen in der Nacht
+        self.n_T = T0 = W(1.9, 1.02, -1.0); self.n_d = 70.0; self.n_hell = 3.0; self.u_f = (T0, self.n_d, 0.0, 89.0, 38.0)
+        self.fl_f = KG.Kartenflug(FRONT_LL, (F.x0, F.y0, F.z0), (7.6, 50.25), 13.5, self.u_f, b_karte=(9000.0, 2600.0), b_kipp=(2000.0, 200.0))
         self._lf0 = math.log(KG.dist_m(self.fl_f.b0, 38.0))
         self.front_ll = [(2.75, 51.14), (2.93, 50.90), (2.93, 50.86)] + [(front.LON0 + x / front.MX, front.LAT0 + y / front.MY) for x, y in F.dl] + WESTFRONT[5:]; self.front_n = (3, 3 + len(F.dl))
         self.front_w = [(float(x), float(y), float(F.h(x, y)) + 1.2) for x, y in F.dl]
@@ -91,12 +91,11 @@ class Szene:
         if t <= 35.9: return 0.0
         return float(np.clip((self._ld0 - float(self._ld(min(t, 44.6)))) / (self._ld0 - math.log(self.u_o[1])), 0.0, 1.0))
     def s_f(self, t):
-        """Lage im Kartenflug an der Front: 1 = senkrecht 9 m ueber dem Unterstand, 0 = Europakarte (hinaus 11,2–15,7; herein 17,4–21,8), weich an- und ausrollend."""
-        u = 1.0 - trap(t, 11.2, 15.7) if t < 16.5 else trap(t, 17.4, 21.8) * (self._lf0 - math.log(self.n_d2)) / (self._lf0 - math.log(self.n_d)); return float(u)
+        """Lage im Kartenflug an der Front: 1 = senkrecht 70 m ueber dem Unterstand, 0 = Europakarte (hinaus 11,2–15,7; herein 17,3–21,3), weich an- und ausrollend."""
+        u = 1.0 - trap(t, 11.2, 15.7) if t < 16.5 else trap(t, 17.3, 21.3); return float(u)
     def k_nacht(self, t, v):
-        """v = 0: im Unterstand (gleitet sehr langsam gerade zurueck); v = 1: ueber der Stellung (kippen, dann senkrechter Kartenflug). -> (Cam, Flugstand oder None)"""
-        if v == 0: return Cam(self.n_T, 2.0 + 0.7 * min(t, 4.1) / 4.1 if t < 12.0 else 2.7 - 0.2 * min(max(t - 21.8, 0.0), 2.8) / 2.8, 0.0, 8.0, 38.0), None
-        if t < 11.2: return Cam(self.n_T, self.n_d, 0.0, self.n_el + (89.0 - self.n_el) * trap(t, 4.6, 11.0), 38.0), None
+        """v = 0: im Unterstand (gleitet sehr langsam gerade zurueck); v = 1: senkrecht ueber der Stellung (Kartenflug). -> (Cam, Flugstand oder None)"""
+        if v == 0: return Cam(self.n_T, 2.0 + 0.7 * min(t, 11.0) / 11.0 if t < 12.0 else 2.7 - 0.2 * min(max(t - 21.3, 0.0), 3.3) / 3.3, 0.0, 8.0, 38.0), None
         fl = self.fl_f.stand(self.s_f(t)); return fl[0], fl
     def k_tag(self, t):
         d0, d1, az, el = self.t_k; return Cam(self.t_T, math.exp(math.log(d0) + (math.log(d1) - math.log(d0)) * trap(t, 27.6, 31.8)), az, el, 38.0)
@@ -138,12 +137,12 @@ class Szene:
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
 
     # ------------------------------------------------------------------------------------------------ Bild
-    BLENDEN = ((3.6, 4.1, 0, 1), (21.8, 22.3, 1, 0), (44.0, 44.5, 0, 1))                                                  # weiche Ueberblendungen zwischen zwei ruhigen Einstellungen desselben Ortes
+    BLENDEN = ((10.4, 11.0, 0, 1), (21.3, 21.8, 1, 0), (44.0, 44.5, 0, 1))                                                  # weiche Ueberblendungen zwischen zwei ruhigen Einstellungen desselben Ortes
     def frame(self, t):
         for a, b, va, vb in self.BLENDEN:
             if a < t < b:
                 u = (t - a) / (b - a); u = u * u * (3 - 2 * u); A = self.bild(t, va).astype(np.float32); B = self.bild(t, vb).astype(np.float32); return (A + (B - A) * u + 0.5).astype(np.uint8)
-        return self.bild(t, 0 if t <= 3.6 or 22.3 <= t < 24.5 or 35.9 <= t <= 44.0 else 1)
+        return self.bild(t, 0 if t <= 10.4 or 21.8 <= t < 24.5 or 35.9 <= t <= 44.0 else 1)
     def bild(self, t, v):
         R, F, G = self.R, self.F, self.G; an_front = t < 35.9; tag = 24.5 <= t < 35.9; flf = None
         if an_front:
