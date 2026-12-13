@@ -47,7 +47,10 @@ def bahn(T, D, ruhe=(False, True)):
 def ab(P, t): return math.exp(float(P(float(np.clip(t, P.x[0], P.x[-1])))))
 def lage_D(fl, D):
     """Lage s im Kartenflug (0 = Karte, 1 = unten) zu einem Kameraabstand."""
-    s = (math.log(fl.b0) - math.log(KG.breite_m(D, FOV))) / (math.log(fl.b0) - math.log(fl.b1)); return 1.0 if s > 0.99995 else max(0.0, float(s))
+    s = (math.log(fl.b0) - math.log(KG.breite_m(D, FOV))) / (math.log(fl.b0) - math.log(fl.b1)); return 1.0 if s > 0.99995 else 0.0 if s < 1e-9 else float(s)
+def stand(fl, s):
+    """Kartenflug-Stand; in der Ruhelage (s = 0) EXAKT die ruhende Karte (sonst weicht die Kartenbreite um 1e-15 ab und einzelne Linienpixel rasten anders ein)."""
+    st = fl.stand(s); return (st[0], (fl.kll[0], fl.kll[1], fl.kb), st[2]) if s <= 0.0 else st
 # Gemessen (Bildaenderung je Bild, 160x90 grau) kostet eine reine Zufahrt ueber der Stadt je 1/s ln-Geschwindigkeit: ~7 bei 3000 m, ~11 bei 1200 m, ~16 bei 500 m, ~13 bei 200 m Abstand;
 # ueber der reinen Karte fast nichts. Daraus die Geschwindigkeiten: schnell nur, solange die Karte deckt; ueber Daechern hoechstens ~0,5–0,65/s; nahe an Figuren ~0,3–0,5/s.
 D_EU, D_BS, D_BM = _d0(EU1[2], SCHW[1]), _d0(karten.BAYERN[2], SCHW[1]), _d0(karten.BAYERN[2], MUC[1])
@@ -55,8 +58,8 @@ D_MARKT, D_HOCH, D_HOF, D_TOT = 280.0, 1300.0, 170.0, 46.0     # Abstaende, an d
 L_EIN = bahn([T_EIN, T_EIN + 0.35, 85.7, 86.5, 87.2, 88.15, 89.5, 90.9], [D_EU, D_EU * math.exp(-0.45), 4000.0, 1900.0, 1200.0, 700.0, 400.0, D_MARKT])
 L_TISCH = bahn([91.0, 95.5], [10.5, 9.8], (True, True))
 L_BAHN = bahn([94.9, 96.2, 101.6], [34.0, 34.0, 9.6], (True, True))
-L_AUS = bahn([104.8, 105.4, 107.6, 108.4, 109.3, 109.8], [D_HOCH, D_HOCH * 1.03, 4200.0, 22000.0, D_BS * 0.93, D_BS], (True, True))
-L_MUC = bahn([120.6, 120.9, 122.9, 123.9, 125.9, 129.0, 133.0, 136.6, 138.3, 139.6, 140.7], [D_BM, D_BM * math.exp(-0.4), 560.0, 360.0, 250.0, 150.0, 72.0, 26.0, 10.5, 4.6, 2.9])
+L_AUS = bahn([104.8, 105.4, 106.2, 107.8, 108.5, 109.3, 109.8], [D_HOCH, D_HOCH * 1.02, D_HOCH * 1.22, 4200.0, 22000.0, D_BS * 0.93, D_BS], (True, True))
+L_MUC = bahn([120.6, 121.3, 122.9, 123.9, 125.9, 129.0, 133.0, 136.6, 138.3, 139.6, 140.7], [D_BM, D_BM * math.exp(-0.4), 560.0, 360.0, 250.0, 150.0, 72.0, 26.0, 10.5, 4.6, 2.9])
 L_MAUS = bahn([145.2, 146.1, 147.0, 147.8, 148.6, 149.6, 150.2, 150.75, 151.6, 152.0], [2.9, 4.6, 9.5, 19.0, 32.0, 44.0, 54.0, 80.0, D_BM * 0.97, D_BM], (True, True))
 def flugcam(fl, st, u_, kb):
     """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
@@ -103,13 +106,13 @@ class Szene:
             if wahl == "bahn": return "s", Cam(self.z_bahn, ab(L_BAHN, t), self.az_bahn, self.el_bahn, FOV), None, None
             if wahl == "markt": u_ = self.u_markt; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), EU1[:2], EU1[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(400000.0, 50000.0)); s = lage_D(fl, ab(L_EIN, t))
             else: u_ = self.u_hoch; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), karten.BAYERN[:2], karten.BAYERN[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(30000.0, 330.0)); s = lage_D(fl, ab(L_AUS, t))
-            st = fl.stand(s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0)) if wahl == "markt" else st[0]), (None if s >= 1.0 else st), fl
+            st = stand(fl, s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0)) if wahl == "markt" else st[0]), (None if s >= 1.0 else st), fl
         ein = t < 143.0; D = ab(L_MUC, t) if ein else ab(L_MAUS, t); u_ = self.u_hof if ein else self.u_tot
         # Muenchen: das Stadtmodell ist eine kleine Insel – die Karte deckt deshalb, bis die Kamera nah genug ist, und gibt die Totale dann als Ganzes frei (hinein 560->360 m, hinaus 46->80 m)
         if ein: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(KG.breite_m(560.0, FOV), KG.breite_m(360.0, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(600.0, FOV)))
         else: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(KG.breite_m(80.0, FOV), KG.breite_m(D_TOT, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(90.0, FOV)))
         if D <= u_[1]: return "m", Cam(self.z_wenzl, D, AZ_M, EL_M, FOV), None, fl
-        st = fl.stand(lage_D(fl, D)); return "m", st[0], st, fl
+        st = stand(fl, lage_D(fl, D)); return "m", st[0], st, fl
 
     def schatten_s(self, cam, t):
         """Schattenkarte folgt der Kamera stufenlos: nah am Tisch / am Bahnsteig fein (Radius 60 m), in der Hoehe die ganze Stadt."""
@@ -175,7 +178,7 @@ class Szene:
             KG.tafel(o, "AUGUST 1914", "SCHWANDORF STATION", auf(t, 96.6, 100.1))
             KG.tafel(o, "“HOME BY CHRISTMAS”", "CHALKED ON THE CARRIAGES THAT SUMMER", auf(t, 100.4, 102.7))
         # ---- 102,6–106,2 Zeitstrahl: 145 Tage bis Heiligabend (deckt 103,5–105,4 voll: darunter wechselt die Kamera in die Hoehe)
-        za = auf(t, 102.6, 106.2, 0.4)
+        za = ramp(t, 102.6, 103.4) * (1 - ramp(t, 105.4, 106.2))                                 # 0,8 s ein und aus: die grosse dunkle Flaeche soll nicht aufblitzen
         if za > 0:
             dk = 0.86 + 0.14 * ramp(t, 103.1, 103.5) * (1 - ramp(t, 105.4, 105.8)); o.plate((-10, -10, 1930, 1090), dk * za, border=(10, 15, 25), radius=0); x0, x1, y = 330.0, 1590.0, 600.0; u = ease(ramp(t, 103.0, 105.4)); tage = int(round(145 * u)); d0 = datetime.date(1914, 8, 1)
             o.line([(x0, y), (x1, y)], (70, 84, 110), 6.0, za); o.line([(x0, y), (x0 + (x1 - x0) * u, y)], AMBER, 6.0, za)

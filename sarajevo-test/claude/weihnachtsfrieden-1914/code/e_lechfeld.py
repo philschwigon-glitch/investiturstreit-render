@@ -40,6 +40,7 @@ def teile(t):
         if t <= a: return [(i, 1.0)]
         if t < b: w = sm(a, b, t); return [(i, 1.0 - w), (i + 1, w)]
     return [(len(BLENDEN), 1.0)]
+EXAKT = True
 RK, BK = 1500.0, (33000.0, 6750.0)                                                                    # Oeffnung der Karte ueber dem Lager (m), Sichtbreiten fuer die Deckkraft im Loch
 
 def flug(ort_ll, ort, karte, unten, s, k):
@@ -49,7 +50,7 @@ def flug(ort_ll, ort, karte, unten, s, k):
     lon0 = ort_ll[0] + (karte[0] - ort_ll[0]) * f; lat0 = ort_ll[1] + (karte[1] - ort_ll[1]) * f; ost = (lon0 - ort_ll[0]) * 111320.0 * c; nrd = (lat0 - ort_ll[1]) * 111320.0; a = math.radians(NORD)
     oben = np.asarray(ort, float) + np.array((ost * math.cos(a) + nrd * math.sin(a), -ost * math.sin(a) + nrd * math.cos(a), 0.0)); ziel = oben + (np.asarray(zt, float) - oben) * k
     ka = (math.log(b) - math.log(BK[1])) / (math.log(BK[0]) - math.log(BK[1])); ka = min(1.0, max(0.0, ka)); ka = ka * ka * (3 - 2 * ka)
-    return Cam(tuple(ziel), KG.dist_m(b, fov), NORD + (az - NORD) * k, 89.0 + (el - 89.0) * k, fov), (lon0, lat0, b / (111320.0 * c)), ka
+    return Cam(tuple(ziel), KG.dist_m(b, fov), NORD + (az - NORD) * k, 89.0 + (el - 89.0) * k, fov), (tuple(karte) if s <= 0.0 and EXAKT else (lon0, lat0, b / (111320.0 * c))), ka   # s = 0: genau die ruhende Karte (Uebergabe)
 
 def feind(o, stufe, puls, alpha=1.0, ort=None, gr=1.0):
     """Das Feindbild-Zeichen oben links: gesichtslose Bueste im Ring, je Stufe kraeftiger (Ring dicker, Fuellung dichter, Marken). ort/gr: Lage und Groesse (Vorgabe: oben links)."""
@@ -127,7 +128,8 @@ class Szene:
     def kamera(self, t, teil):
         """-> (Cam, Kartenstand oder None, Deckkraft im Loch)."""
         if teil == 0: return flug(self.regen_ll, self.regen_ziel, karten.BAYERN, self.unten, KG.sanft(lin(t, *ZOOM)), trap(lin(t, *KIPP), 0.35))
-        if teil == 3: return Cam(*self.ende), None, 0.0
+        if teil == 3:                                                                                               # derselbe Rechenweg wie in f_fahrt (Auge -> Blick), damit das Bild auf den Bildpunkt gleich ist
+            z, d, az, el, fov = self.ende; v = KG.blick(Cam(z, d, az, el, fov).eye, az, el, math.exp(math.log(d)), fov); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
         p = self.pose(teil, t); v = KG.blick(p[:3], p[3], p[4], p[6], p[5]); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
 
     # ------------------------------------------------------------------------------------------------ Licht und Welt
