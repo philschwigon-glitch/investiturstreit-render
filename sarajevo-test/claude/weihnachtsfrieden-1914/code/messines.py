@@ -15,7 +15,8 @@ Ebenfalls angenommen: Gaerten, Hecken und Schuppen im Dorf, Ruebenfeld-Reste, Za
 die Zahl der Maenner je Loch beim Eingraben, Wenzls Platz (Bucht bei y = 1004) und die Rutschstelle 12 m noerdlich davon.
 Ausbau der Graeben (Sandsaecke, Laufroste teils unter Wasser, Unterstandseingaenge mit Zeltbahn, Schiessscharten, Leitern, Spanische Reiter) und
 das Feld (Stoppelacker, Hecken, Kopfweiden, zerschossener Hof, hohes Gras, toter Baum, stehen gebliebener Wagen und Pflug im Niemandsland) sind
-typische Bilder fuer Flandern im Winter 1914, nicht fuer diese Stelle belegt. Die Leuchtkugel (24 m, sinkt, treibt) ist angenommen."""
+typische Bilder fuer Flandern im Winter 1914, nicht fuer diese Stelle belegt. Die Leuchtkugel (24 m, Rauchspur, sinkt, pendelt, treibt) ist angenommen. Die Haeuser an den Strassen sind durchweg beschaedigt dargestellt
+(Ruinen oder halbe Daecher mit kahlen Sparren, Schutt auf der Strasse, Licht nur aus Kellerfenstern) – Grad der Zerstoerung Ende 1914 geschaetzt."""
 import math, os
 import numpy as np
 import drei

@@ -4,7 +4,7 @@ sein Weg: Abloesung bei Nacht vom Dorf den Hang hinunter – Wasser bis zu den K
 4 Tage oben – was vor ihm liegt: Brustwehr, Draht, Gras, englischer Draht, ihre Brustwehr, ihr Graben – weniger als 100 m von 700 km.
 Machart: Vogelperspektive auf das Modell messines.py, Nahes in runden Lupen. Zeiten = Sekunden der Aufnahme (quellen/wortzeiten-178-614s.json), ta = t + A0.
 
-Einstellungen (weich ueberblendet):  1 Feld im Regen, Laeufer fallen, Eingraben im Zeitraffer, rote Linie (517,4–530,9) · Karte Ypern–Messines (530,3–537,9)
+Einstellungen (weich ueberblendet):  1 Feld im Regen, Laeufer fallen (Lupe auf einen von ihnen), Eingraben im Zeitraffer, rote Linie (517,4–530,9) · Karte Ypern–Messines (530,3–537,9)
 · 2 Antreten: 1 400 von 3 000, Lupe Wenzl (537,3–550,7) · 3a Weg in der Daemmerung (–554,0) · 3b Abloesung verlaesst das Dorf (–558,0) · 3c Hang und
 Muendung, Lupe Wenzl im Gaensemarsch, Leuchtkugel steigt im Bild, alle erstarren (–564,5) · 4 Graben bei Tag: Schnitt-Lupen Wasser / Rutsch / Essentraeger bei Nacht (–576,3) · 5 Takt 3–4 Tage
 unten / 4 Tage oben (–581,7) · 6 Fahrt quer ueber das Niemandsland mit Tafeln, Mass „< 100 M“ (–600,5) · 7 Karte der Westfront, 700 km (–606,2, Abblende).
@@ -226,7 +226,7 @@ class Szene:
             E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 150.0, (0.7 * k, 0.78 * k, 0.9 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=130.0, soft=0.6, staerke=0.42 + 0.56 * k); W._schatten = None
         if e1 > 0:                                                                               # Lupe: aufgehellt (erst schwaches Nachtlicht, dann das kalte Licht der Kugel von vorn oben)
             kk = 0.0 if lk is None else lk[1]; L0 = R.lights; R.lights = list(L0)[:3] + [((wo[0] - 2.6, wo[1] + 0.4, wo[2] + 3.4), 9.0, tuple(v * (0.55 + 0.75 * kk) for v in (0.62, 0.70, 0.84)))]
-            bild(Cam((wo[0], wo[1], wo[2] + 0.95), 6.6, 96.0, 30.0, 24.0), 40.0); lb = self.lbild(t); R.lights = L0
+            bild(Cam((wo[0], wo[1], wo[2] + 1.0), 6.2, 96.0, 26.0, 24.0), 40.0); lb = self.lbild(t); R.lights = L0
         bild(cam, 480.0)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); KG.tafel(o, "DOWN THE SLOPE", "THROUGH THE COMMUNICATION TRENCH", auf(t, 558.3, 563.9))
         self.lupe(o, cam, lb, (wo[0], wo[1], wo[2] + 1.6), e1, "WENZL", "INTO THE FRONT TRENCH", mitte=(1500, 310), seite="u")
@@ -243,7 +243,7 @@ class Szene:
             if nacht > 0.05: W.traeger(t)
         W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); R.lights = [((q[0] - 0.3, q[1] + 0.25, q[2] + 0.45), 4.5, (1.0 * nacht, 0.68 * nacht, 0.32 * nacht))] + ([((q[0] - 1.5 * nxl, q[1] - 1.5 * nyl, q[2] + 2.2), 7.0, (0.42 * nacht, 0.46 * nacht, 0.56 * nacht))] if eC > 0 else []) if nacht > 0.05 else []        # abgeblendete Laterne des vorderen Traegers
         if eA > 0: W.schnitt(MS.YW - 1.7, "sA"); bild(schnittcam((gx - 0.30, MS.YW, zf + 1.0), 6.4, 0.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - 1.7), "sA"); lb = self.lbild(t); pa = (gx, MS.YW, zf + 1.5); ti = ("KNEE-DEEP IN WATER", "FOR DAYS"); ein = eA
-        elif eB > 0: W.schnitt(MS.YR - 1.75, "sA"); bild(schnittcam((xr + 0.42, MS.YR + 0.1, zf + 0.95), 5.9, 4.0, 12.0, 24.0, 5.9 * math.cos(math.radians(12.0)) - 1.85), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
+        elif eB > 0: W.schnitt(MS.YR - 1.75, "sA"); bild(schnittcam((xr + 0.42, MS.YR + 0.1, zf + 0.95), 6.6, 4.0, 12.0, 24.0, 6.6 * math.cos(math.radians(12.0)) - 1.85), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
         elif eC > 0:
             mitte = (440, 380); seite = "r"; nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.42 * nx, q[1] - 0.42 * ny, q[2], q[3])
             bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.2, math.degrees(math.atan2(nx, ny)), 4.0, 24.0, 6.2 * math.cos(math.radians(4.0)) - 0.33, oben=0.55), "schnittk"); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC
