@@ -1132,6 +1132,7 @@ def main(scene):
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     first, nw = int(os.environ.get("FIRST", "0")), int(os.environ.get("WORKERS", os.cpu_count()))
+    n_all, n = n, min(n, int(os.environ.get("LAST", n)))      # LAST=m: nur die Bilder FIRST..m-1 (Stueckelung fuer das Rendern auf vielen Kernen)
     if nw == 0:                                   # im selben Prozess: nur eine Kopie der Karte im Speicher
         for i in range(first, n):
             p.stdin.write(_bytes(i))
@@ -1146,4 +1147,4 @@ def main(scene):
     p.stdin.close()
     if p.wait() != 0:
         sys.exit("ffmpeg fehlgeschlagen")
-    print(f"fertig {scene.out}, {n} Bilder, {time.time() - t0:.0f} s gesamt")
+    print(f"fertig {scene.out}, Bilder {first}..{n - 1} von {n_all}, {time.time() - t0:.0f} s gesamt")

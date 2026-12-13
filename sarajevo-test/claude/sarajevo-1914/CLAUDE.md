@@ -215,3 +215,18 @@ Jede Szene ist eine Datei in `ausgabe/code/` auf dem gemeinsamen Baustein `saraj
   Hintergrundauftrag der Sitzung starten, nicht mit `setsid`), und zwei 4K-Szenen gleichzeitig sprengen den Speicher.
 - **Fertig am 12.12.2026:** `ausgabe/4k/sarajevo-1914-4k-v2.mp4` (3840×2160, 24 699 Bilder, 823,3 s, Musik leiser; nicht im Repo,
   0,95 GB), dem Nutzer in drei Stücken geliefert (Upload-Grenze 400 MiB je Datei). 1080p-Prüffassung davor ohne die zweite Runde.
+
+## Dritte Runde am 13.12.2026 und Rendern über Vast.ai
+- Rückmeldung: Musik überall 2 dB leiser (jetzt −47/−47/−45/−45/−50 LUFS, Geräusche unverändert); 3:28 Zuschauer zu dicht
+  an Nr. 3 (`mpos` in `modell.py`: niemand näher als 0,95 m an einem nummerierten Mann); 4:58 Zuschauer vor statt hinter dem
+  Haus (`behind` in `render`: Figuren hinter einem Gebäude werden von dessen Wand verdeckt); 8:57 Schütze hatte drei Arme
+  (der zielende Arm ersetzt jetzt den hängenden, `noarm` in `figure`). Sitzplan 8:19 bleibt: hinten drei (Erzherzog, Sophie,
+  Potiorek auf dem Klappsitz). Offen als Angebot: Potiorek als fünfte Figur im 3D-Wagen.
+- **Gerendert nur über Vast.ai** (Vorgabe des Nutzers): `werkzeug/vast-lauf.sh` (CPU, Szenen in Stücken über `FIRST`/`LAST`,
+  jedes Stück wird einzeln auf einen Ergebnis-Zweig geschoben), `vast-miete.sh`, `vast-protokoll.sh`, `vast-schluessel.py`.
+  Lauf A: 30 Prozesse, Stücke zu 450 Bildern, acht Szenen in 2139 s. **`s07` scheitert dort am Speicher** (rc 137; rund
+  7,4 GB je Prozess und die Instanz hat weniger RAM als der Host meldet) → eigener Lauf B nur für `s07` auf einer Maschine
+  mit 258 GB, 20 Prozesse, Stücke zu 250 Bildern, 1119 s. Kosten zusammen rund 0,35 $. Künftig gleich so aufteilen.
+- Zusammenfügen: Stücke in Namensreihenfolge (`LC_ALL=C sort`) mit `ffmpeg -f concat -c copy`, Ton dazu. Ergebnis
+  `ausgabe/4k/sarajevo-1914-4k-v3.mp4` (24 699 Bilder, 3840×2160, 823,3 s, 0,97 GB, nicht im Repo), in drei Stücken geliefert.
+  Ergebnis-Zweige `vast-ergebnis-sarajevo` und `vast-ergebnis-sarajevo-k7` können gelöscht werden, wenn der Nutzer zustimmt.
