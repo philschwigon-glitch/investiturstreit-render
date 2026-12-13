@@ -222,8 +222,8 @@ class Szene:
         W.licht(nacht)
         if lk is None: W.schatten((-600.0, 1020.0, 40.0), 430.0)
         else:                                                                                    # hartes kaltes Licht von der Leuchtkugel, Schatten wandern mit ihr
-            p, k = lk; c0 = np.array((self.gx, MS.YAB, self.zb)); d = np.array(p) - c0; d /= np.linalg.norm(d); E = R.env; E["sunDir"] = tuple(d); E["sunCol"] = tuple(a_ * (1 - k) + b_ * k for a_, b_ in zip(E["sunCol"], (0.80, 0.88, 1.02)))
-            E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 150.0, (0.7 * k, 0.78 * k, 0.9 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=130.0, soft=0.6, staerke=0.42 + 0.56 * k); W._schatten = None
+            p, k = lk; c0 = np.array((self.gx, MS.YAB, self.zb)); d = np.array(p) - c0; d /= np.linalg.norm(d); E = R.env; kw = MS.s1(0.25, 1.5, W._lk[2]); d = np.array(E["sunDir"]) * (1 - kw) + d * kw; d /= np.linalg.norm(d); c0 = np.array((-600.0, 1020.0, 40.0)) * (1 - kw) + c0 * kw; E["sunDir"] = tuple(d); E["sunCol"] = tuple(a_ * (1 - k) + b_ * k for a_, b_ in zip(E["sunCol"], (0.80, 0.88, 1.02)))
+            E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 150.0, (0.7 * k, 0.78 * k, 0.9 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=430.0 - 300.0 * kw, soft=2.5 - 1.9 * kw, staerke=0.42 + 0.56 * k); W._schatten = None
         if e1 > 0:                                                                               # Lupe: aufgehellt (erst schwaches Nachtlicht, dann das kalte Licht der Kugel von vorn oben)
             kk = 0.0 if lk is None else lk[1]; L0 = R.lights; R.lights = list(L0)[:3] + [((wo[0] - 2.6, wo[1] + 0.4, wo[2] + 3.4), 9.0, tuple(v * (0.55 + 0.75 * kk) for v in (0.62, 0.70, 0.84)))]
             bild(Cam((wo[0], wo[1], wo[2] + 1.0), 6.2, 96.0, 26.0, 24.0), 40.0); lb = self.lbild(t); R.lights = L0
