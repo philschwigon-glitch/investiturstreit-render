@@ -287,7 +287,7 @@ class Befehl:
         for m, an in self.m_fen: R.draw(m, emis=sm(an, an + 0.7, t))
         # das Regiment
         gr = self.gr * (t >= self.da); T = self.tint
-        if rot > 0: k = sma(0.0, 14.0, rot * 96.0 - self.dist)[:, None]; T = T * (1 + (np.array((1.9, 0.66, 0.56)) - 1) * k)
+        if rot > 0: k = sma(0.0, 14.0, rot * 96.0 - self.dist)[:, None]; T = T * (1 + (np.array((1.65, 0.70, 0.60)) - 1) * k)
         Pw = self.P0 + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1)
         for w, m in self.m_mann.items():
             k = self.ang == w; R.draw(R.instances(m, np.concatenate([Pw[k], np.zeros((int(k.sum()), 1)), gr[k][:, None], T[k]], 1)))

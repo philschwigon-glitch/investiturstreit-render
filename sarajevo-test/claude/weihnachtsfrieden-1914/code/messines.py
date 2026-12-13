@@ -10,7 +10,9 @@ geknickt, ohne Schulterwehren), Abstand hier 92 m, Grabentiefe 1,2 m mit aufgese
 zwei Verbindungsgraeben den Hang hinunter (einer hinab, einer herauf), ihr Beginn am Hang; ueberdeckter Unterstand; Aussehen der Ruinen von
 Messines (Kirche St. Nikolaus mit Turmstumpf und das Kloster/Institut als grosser Ruinenblock sind belegt, die Haeuser an den vier Strassen sind
 Sinnbild); Antreteplatz des Regiments oestlich des Dorfs; alle Alltagsszenen (Schoepfer mit Eimer, Faschinen, Essentraeger zu zweit mit Kessel an
-der Stange, Ratten, Kraehen, Fuhrwerk, Feldkueche). Die Aufstellung 3 000 Plaetze / 1 400 Mann ist ein SCHAUBILD, keine belegte Formation."""
+der Stange, Ratten, Kraehen, Fuhrwerk, Feldkueche). Die Aufstellung 3 000 Plaetze / 1 400 Mann (zwei Treffen zu je sechs Kompanien) ist ein SCHAUBILD, keine belegte Formation.
+Ebenfalls angenommen: Gaerten, Hecken und Schuppen im Dorf, Ruebenfeld-Reste, Zaunstuecke und Stuempfe im Niemandsland, Pfuetzen, Leuchtkugel,
+die Zahl der Maenner je Loch beim Eingraben, Wenzls Platz (Bucht bei y = 1004) und die Rutschstelle 10 m noerdlich davon."""
 import math, os
 import numpy as np
 import drei
