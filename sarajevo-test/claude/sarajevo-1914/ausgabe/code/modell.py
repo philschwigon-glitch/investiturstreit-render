@@ -276,7 +276,7 @@ class Model:
 
     # ------------------------------------------------------------------ Figuren (flach, der Kamera zugewandt)
     @staticmethod
-    def figure(d, x, y, s, coat, kind, outline=None):
+    def figure(d, x, y, s, coat, kind, outline=None, noarm=0):
         """Stehende Figur: Fusspunkt (x, y), s = Bildpixel je Meter mal Koerpergroesse."""
         if kind == "k":                                          # Kind
             s *= 0.68
@@ -290,8 +290,10 @@ class Model:
         else:
             poly([(-0.10, 0), (-0.01, 0), (-0.01, 0.46), (0.01, 0.46), (0.01, 0), (0.10, 0), (0.12, 0.46), (-0.12, 0.46)], dark)
             poly([(-0.13, 0.36), (0.13, 0.36), (0.15, 0.80), (-0.15, 0.80)], coat)
-            poly([(-0.19, 0.42), (-0.14, 0.42), (-0.14, 0.80), (-0.17, 0.80)], dark)       # Arme
-            poly([(0.19, 0.42), (0.14, 0.42), (0.14, 0.80), (0.17, 0.80)], dark)
+            if noarm >= 0:
+                poly([(-0.19, 0.42), (-0.14, 0.42), (-0.14, 0.80), (-0.17, 0.80)], dark)       # Arme (noarm: -1 linker, +1 rechter fehlt)
+            if noarm <= 0:
+                poly([(0.19, 0.42), (0.14, 0.42), (0.14, 0.80), (0.17, 0.80)], dark)
         r = 0.075 * s
         hx, hy = x, y - 0.885 * s
         d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=SKIN, outline=outline)
@@ -556,17 +558,47 @@ class Model:
                 if no in hidden:                                 # verstellt den Blick aufs Ziel (fuer die ganze Einstellung fest)
                     continue
                 items.append((float(np.hypot(c[0] - C[0], c[1] - C[1])), "b", (P, h, kind)))
+        mpos = [(_m(*mm[3]) if len(mm) > 3 and mm[3] is not None else self.man_at(mm[0])) for mm in men]
+        bl = [(it[0], it[2][0]) for it in items]                 # gezeichnete Haeuser: (Tiefe, Grundriss)
+        if bl:
+            b_d = np.array([b[0] for b in bl])
+            b_ang = [np.arctan2(P[:, 1] - C[1], P[:, 0] - C[0]) for _, P in bl]
+            b_mid = np.array([math.atan2(P[:, 1].mean() - C[1], P[:, 0].mean() - C[0]) for _, P in bl])
+            b_half = np.array([float(np.max(np.abs((a - m + np.pi) % (2 * np.pi) - np.pi))) for a, m in zip(b_ang, b_mid)])
+
+        def behind(x, y, depth):
+            """Steht der Punkt aus Kamerasicht hinter der Wand eines Hauses, das spaeter gemalt wuerde (Hausmitte weiter weg),
+            wird er vor diesem Haus gemalt: das Haus verdeckt ihn, statt dass er davor zu stehen scheint."""
+            if not bl:
+                return depth
+            dx, dy = x - C[0], y - C[1]
+            ang = math.atan2(dy, dx)
+            cand = np.nonzero((b_d > depth) & (np.abs((b_mid - ang + np.pi) % (2 * np.pi) - np.pi) <= b_half))[0]
+            out = depth
+            for j in cand:
+                P = bl[j][1]
+                X, Y = P[:, 0], P[:, 1]
+                X2, Y2 = np.roll(X, -1), np.roll(Y, -1)
+                den = dx * (Y2 - Y) - dy * (X2 - X)
+                den = np.where(np.abs(den) < 1e-9, 1e-9, den)
+                tt = ((X - C[0]) * (Y2 - Y) - (Y - C[1]) * (X2 - X)) / den
+                uu = ((X - C[0]) * dy - (Y - C[1]) * dx) / den
+                if bool(np.any((tt > 0.0) & (tt < 0.985) & (uu >= 0.0) & (uu <= 1.0))):
+                    out = max(out, float(b_d[j]) + 0.01)
+            return out
         if crowd > 0.01:
             near = np.nonzero((np.abs(self.crowd_xy[:, 0] - T[0]) < R * 0.8) & (np.abs(self.crowd_xy[:, 1] - T[1]) < R * 0.8))[0]
             for i in near:
                 x, y, ci, kind, hh = self.crowd[i]
+                if any(math.hypot(x - mx, y - my) < 0.95 for mx, my in mpos):
+                    continue                                     # niemand steht einem nummerierten Mann auf den Fuessen
                 tag = None
                 if blast is not None:                            # Explosion: wer nah steht, liegt danach am Boden (Darstellung, keine Quelle)
                     bxm, bym = _m(blast[0], blast[1])
                     db = math.hypot(x - bxm, y - bym)
                     if db < 13.0 and (i * 7919) % 100 < 100 * (1 - db / 13.0) ** 0.6:
                         tag = ("f", min(1.0, blast[2]), (x - bxm) / max(0.5, db))
-                items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, COATS[ci], kind, hh, tag)))
+                items.append((behind(x, y, math.hypot(x - C[0], y - C[1])), "c", (x, y, COATS[ci], kind, hh, tag)))
         for ux, off in police:
             x, y = self.side(ux, off)
             items.append((math.hypot(x - C[0], y - C[1]), "c", (x, y, POLICE_BLUE, "c", 1.78, "p")))
@@ -639,22 +671,28 @@ class Model:
                 sx, sy = float(p[0][0]), float(p[0][1])
                 if abs(zm) < 0.05:
                     d.ellipse([sx - 0.34 * s, sy - 0.09 * s, sx + 0.34 * s, sy + 0.09 * s], fill=(92, 64, 22))
-                self.figure(d, sx, sy, s, body, "c" if i % 2 else "h", outline=INK)
-                if aim is not None and aim[2] > 0.01:            # ausgestreckter Arm zum Ziel (ux, uy, 0..1), in der Hand die Pistole
+                side = 0
+                if aim is not None and aim[2] > 0.01:            # zielender Arm (ux, uy, 0..1): ersetzt den haengenden Arm dieser Seite
                     tx, ty = _m(aim[0], aim[1])
                     L = max(0.1, math.hypot(tx - x, ty - y))
                     ex, ey = (tx - x) / L, (ty - y) / L
                     k = aim[2]
-                    sh = [x + ex * 0.10, y + ey * 0.10, zm + 1.36]
-                    hand = [x + ex * (0.10 + 0.58 * k), y + ey * (0.10 + 0.58 * k), zm + 0.80 + 0.50 * k]
-                    tip = [hand[0] + ex * 0.20 * k, hand[1] + ey * 0.20 * k, hand[2] + 0.02]
-                    q, _ = self.proj(cam, [sh, hand, tip])
-                    wa = max(2, int(0.085 * s))
-                    d.line([tuple(q[0]), tuple(q[1])], fill=INK, width=wa + 2 * SSA)
-                    d.line([tuple(q[0]), tuple(q[1])], fill=tuple(int(c * 0.62) for c in body), width=wa)
-                    d.line([tuple(q[1]), tuple(q[2])], fill=(18, 20, 26), width=max(2, int(0.05 * s)))
-                    r = 0.045 * s
-                    d.ellipse([q[1][0] - r, q[1][1] - r, q[1][0] + r, q[1][1] + r], fill=SKIN)
+                    q, _ = self.proj(cam, [[x + ex * 0.62, y + ey * 0.62, zm + 1.30], [x + ex * 0.84, y + ey * 0.84, zm + 1.31]])
+                    side = 1 if q[0][0] >= sx else -1
+                self.figure(d, sx, sy, s, body, "c" if i % 2 else "h", outline=INK, noarm=side)
+                if side:
+                    dark = tuple(int(c * 0.62) for c in body)
+                    shx, shy = sx + side * 0.155 * s / 1.0, sy - 0.775 * s          # Schulter
+                    h0 = (sx + side * 0.165 * s, sy - 0.43 * s)                      # Hand haengend
+                    hx_, hy_ = h0[0] + (float(q[0][0]) - h0[0]) * k, h0[1] + (float(q[0][1]) - h0[1]) * k
+                    wa = max(3, int(0.07 * s))
+                    d.line([(shx, shy), (hx_, hy_)], fill=INK, width=wa + 2 * SSA)
+                    d.line([(shx, shy), (hx_, hy_)], fill=dark, width=wa)
+                    r = 0.04 * s
+                    if k > 0.5:                                  # Pistole in der Hand, zeigt zum Ziel
+                        tx_, ty_ = hx_ + (float(q[1][0]) - float(q[0][0])), hy_ + (float(q[1][1]) - float(q[0][1]))
+                        d.line([(hx_, hy_), (tx_, ty_)], fill=(16, 18, 24), width=max(3, int(0.05 * s)))
+                    d.ellipse([hx_ - r, hy_ - r, hx_ + r, hy_ + r], fill=SKIN, outline=INK)
                 if hl > 0.01:                                    # Nummer ueber dem Kopf
                     r = max(11.0 * SSA, 0.20 * s) * (0.6 + 0.4 * hl)
                     by = sy - 1.42 * s - r
