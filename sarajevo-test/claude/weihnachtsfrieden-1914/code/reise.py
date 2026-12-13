@@ -166,11 +166,15 @@ def bogenwand(g, x, y, ang, L, n, z0, zs, zt, pf, col, dicke=0.5, seg=10, z=0.0,
     I.add(g, q, I.place(x, y, z, math.radians(ang)))
 
 def gleis(g, x0, x1, y=0.0, z=0.0, schwellen=0.9, bett=True, dunkel=1.0):
-    """Gleis laengs x: Schotterbett, Schwellen (Abstand in m; 0 = keine – bei schneller Mitfahrt flimmern sie), zwei Schienen."""
+    """Gleis laengs x: Schotterbett und zwei Schienen. Rueckmeldung „bei 4:31 flimmern die Schienen“: Schienen jetzt 15 cm breit und matt (statt 8 cm, hell);
+    Schwellen liegen NICHT mehr im festen Netz (schwellen wird nicht mehr ausgewertet) – Reise.schwellen() zeichnet sie nur nahe der Kamera und blendet sie mit dem Abstand aus."""
     if bett: boden(g, x0, y - 2.6, x1, y + 2.6, tuple(c * dunkel for c in SCHOTTER), 3.0, z + 0.02, 0.06)
-    for yy in (-0.72, 0.72): g.box((x0, y + yy - 0.04, z + 0.2), (x1, y + yy + 0.04, z + 0.34), tuple(c * dunkel for c in (0.50, 0.50, 0.52)))
-    if schwellen > 0:
-        for xs in np.arange(x0, x1, schwellen): g.box((xs, y - 1.3, z + 0.06), (xs + 0.26, y + 1.3, z + 0.2), tuple(c * dunkel for c in (0.22, 0.17, 0.12)))
+    for yy in (-0.72, 0.72): g.box((x0, y + yy - 0.075, z + 0.2), (x1, y + yy + 0.075, z + 0.33), tuple(c * dunkel for c in (0.29, 0.28, 0.29)))
+
+def schwellen_geo(halb=48.0, ab=0.8, dunkel=1.0):
+    g = Geo()
+    for xs in np.arange(-halb, halb, ab): g.box((xs, -1.3, 0.06), (xs + 0.30, 1.3, 0.19), tuple(c * dunkel for c in (0.21, 0.165, 0.12)))
+    return g
 
 # ------------------------------------------------------------------------------------------------ Zuege
 def _lok():
@@ -191,27 +195,30 @@ def gedreht_m(f, M):
     g = Geo(); I.add(g, f, M); return g
 
 LW = 9.2; NA = 5                                                                # Wagenlaenge, Abteile je Wagen
-def _wagen(col=GRUEN):
+def _wagen(col=GRUEN, na=None, offen=None, innen=None):
     """Zweiachsiger Abteilwagen 3. Klasse, x = 0..LW, Gleismitte y = 0. Je Abteil eine Tuer mit OFFENEM Fenster (beide Seiten) – dort lehnen die Soldaten."""
-    g = Geo(); L = LW; y1 = 1.35; z0, z1 = 1.05, 3.25; zs, zt = 1.95, 2.85; a = L / NA; dk = tuple(c * 0.7 for c in col); inn = (0.085, 0.075, 0.065)
+    na = na or NA; g = Geo(); L = LW; y1 = 1.35; z0, z1 = 1.05, 3.25; zs, zt = 1.95, 2.85; a = L / na; dk = tuple(c * 0.7 for c in col); inn = innen or (0.085, 0.075, 0.065)   # offen = Nummer des Abteils, dessen SUEDWAND fehlt (Schaubild)
     g.box((0.2, -1.05, 0.62), (L - 0.2, 1.05, z0), (0.10, 0.10, 0.11)); g.box((0.0, -y1, z0), (L, y1, z0 + 0.07), inn)
     for (xa, xb) in ((0.0, 0.05), (L - 0.05, L)): g.box((xa, -y1, z0), (xb, y1, z1), col)
     for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
     for sd in (1, -1):
         def wand(xa, xb, za, zb):
-            g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
+            teile = [(xa, xb)]
+            if offen is not None and sd == -1: o0, o1 = offen * a + 0.03, (offen + 1) * a - 0.03; teile = [(ua, ub) for (ua, ub) in ((xa, min(xb, o0)), (max(xa, o1), xb)) if ub - ua > 1e-6]
+            for (ua, ub) in teile: g.box((ua, min(sd * y1, sd * (y1 - 0.03)), za), (ub, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((ua, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (ub, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
         wand(0, L, z0, zs); wand(0, L, zt, z1); e = [0.0]
-        for i in range(NA): xm = (i + 0.5) * a; e += [xm - 0.36, xm + 0.36]
+        for i in range(na): xm = (i + 0.5) * a; e += [xm - 0.36, xm + 0.36]
         e.append(L)
         for k in range(0, len(e), 2): wand(e[k], e[k + 1], zs, zt)
         yo = sd * (y1 + 0.04); yi = sd * (y1 - 0.02)                              # Zierleisten/Scheiben: 4 cm vor der Wand, Rueckseite IN der Wand (keine deckungsgleichen Flaechen)
-        for i in range(NA):
+        for i in range(na):
             xm = (i + 0.5) * a
+            if offen == i and sd == -1: continue
             for dx in (-0.42, 0.42): g.box((xm + dx - 0.035, min(yo, yi), 1.12), (xm + dx + 0.035, max(yo, yi), 3.0), dk)
             g.box((xm - 0.42, min(yo, yi), zs - 0.07), (xm + 0.42, max(yo, yi), zs), dk)
             for dx in (-0.70, 0.70): g.box((xm + dx - 0.17, min(yo, yi), 2.15), (xm + dx + 0.17, max(yo, yi), 2.8), (0.07, 0.09, 0.12))
         g.box((0.2, min(sd * y1, sd * (y1 + 0.3)), 0.78), (L - 0.2, max(sd * y1, sd * (y1 + 0.3)), 0.84), (0.20, 0.15, 0.10))
-    for i in range(1, NA): g.box((i * a - 0.03, -y1 + 0.06, z0), (i * a + 0.03, y1 - 0.06, z1), inn)
+    for i in range(1, na): g.box((i * a - 0.03, -y1 + 0.06, z0), (i * a + 0.03, y1 - 0.06, z1), inn)
     g.box((-0.1, -y1 - 0.08, z1), (L + 0.1, y1 + 0.08, z1 + 0.16), (0.16, 0.16, 0.17)); g.box((0.3, -y1 + 0.5, z1 + 0.16), (L - 0.3, y1 - 0.5, z1 + 0.36), (0.19, 0.19, 0.20))
     for xw in (1.9, L - 1.9):
         for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
@@ -240,6 +247,8 @@ def _gwagen(col=(0.40, 0.25, 0.17)):
     for xb in (-0.28, L + 0.06):
         for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
     return g
+
+def ramp_(x, a, b): return min(1.0, max(0.0, (x - a) / (b - a)))
 
 def _los(i, seed=0):
     return float(np.modf(math.sin(i * 127.1 + seed * 311.7) * 43758.5453)[0] % 1.0)
@@ -332,6 +341,22 @@ def landsturm(r, nah=False):
     h_ = f.hands[1]; gewehr(f, I.tr(h_[0] + 0.02, h_[1] - 0.05, 0.85) @ I.ry(-math.pi / 2) @ I.sc(1.3, 1.5, 1.5)); q = Geo(); q.box((-0.012, -0.012, 0.0), (0.012, 0.012, 0.36), (0.75, 0.76, 0.78)); I.add(f, q, I.tr(h_[0] + 0.045, h_[1] - 0.05, 1.68))
     return f
 
+def tommy(r, muetze=True, **kw):
+    """Britischer Kriegsgefangener fuer die Naheinstellung an der Luke: Khaki, Schirmmuetze, ruhiges Gesicht (lechfeld.gesicht) statt der alten Puppe."""
+    import lechfeld as LF
+    haar = tuple(np.array(((0.25, 0.18, 0.12), (0.42, 0.28, 0.14), (0.16, 0.13, 0.11), (0.50, 0.26, 0.12))[int(r.integers(4))])); kh = np.array(front.KHAKI)
+    f = I.figur(coat=tuple(kh), legs=tuple(kh * 0.86), shoes=(0.10, 0.08, 0.07), style="kurz", hair=haar, **kw); LF.gesicht(f, art=int(r.integers(1, 40)), bart="schnauz" if r.random() < 0.4 else None, haar=haar); hr = f.hr
+    if muetze:
+        m = Geo(); m.revolve([(hr * 1.0, hr * 0.34), (hr * 1.03, hr * 0.60), (hr * 1.27, hr * 0.80), (hr * 1.24, hr * 0.92), (0.004, hr * 0.99)], 20, tuple(kh * 0.94)); m.box((hr * 0.70, -hr * 0.62, hr * 0.31), (hr * 1.46, hr * 0.62, hr * 0.37), (0.22, 0.15, 0.09)); I.add(f, m, f.Hd)
+    return f
+
+def landsturm_neu(r):
+    """Posten des Landsturms (ANGENOMMEN): aelterer Mann mit grauem Schnauzbart, Pickelhaube mit grauem Ueberzug, Gewehr bei Fuss – ausgearbeitete Figur (lechfeld.landser)."""
+    import lechfeld as LF
+    gr = tuple(np.array((0.70, 0.70, 0.68)) * r.uniform(0.85, 1.0)); f = LF.landser("fuss", False, False, True, muetze=False, art=int(r.integers(1, 40)), bart="schnauz", h=r.uniform(1.72, 1.80), hair=gr, turn=r.uniform(-0.5, 0.5), arms=((0.05, 0.15), (0.30, 0.55)))
+    hr = f.hr; m = Geo(); c = (0.47, 0.47, 0.41); m.revolve([(hr * 1.04, hr * 0.30), (hr * 1.06, hr * 0.62), (hr * 0.80, hr * 1.02), (hr * 0.20, hr * 1.20), (hr * 0.07, hr * 1.24), (hr * 0.05, hr * 1.62), (0.002, hr * 1.70)], 18, c)
+    m.box((hr * 0.70, -hr * 0.60, hr * 0.27), (hr * 1.42, hr * 0.60, hr * 0.33), c); m.box((-hr * 1.36, -hr * 0.62, hr * 0.22), (-hr * 0.70, hr * 0.62, hr * 0.30), c); I.add(f, m, f.Hd); return f
+
 class Gefangenenzug:
     """Gegenzug Richtung Osten (+x): Lok und gedeckte Gueterwagen, Tueren verriegelt; britische Kriegsgefangene (Khaki) stehen hinter den vergitterten
     Lueftungsluken, auf der Bremserbuehne jedes Wagens ein bewaffneter Landsturmposten. (Wagenart, Luken und Posten: ANGENOMMEN.)"""
@@ -343,9 +368,9 @@ class Gefangenenzug:
             g = Geo()
             for xl in (1.55, LG - 1.55):                                            # je Luke zwei, drei Koepfe dicht am Gitter (nur Nordseite – die sieht man)
                 for dx in ((-0.36, 0.0, 0.36), (-0.2, 0.22), (-0.38, 0.02, 0.4))[int(r.integers(3))]:
-                    f = sold(deutsch=False, h=r.uniform(1.66, 1.76), turn=r.uniform(-0.7, 0.5), nod=r.uniform(-0.05, 0.1), arms=((0.05, 0.2), (0.05, 0.2)), muetze=r.random() < 0.8)
+                    f = tommy(r, h=r.uniform(1.66, 1.76), turn=r.uniform(-0.7, 0.5), nod=r.uniform(-0.05, 0.1), arms=((0.05, 0.2), (0.05, 0.2)), muetze=r.random() < 0.8)
                     I.put(g, f, xl + dx + r.uniform(-0.03, 0.03), -1.06, 1.12, -math.pi / 2 + r.uniform(-0.25, 0.25))
-            I.put(g, landsturm(r), LG + 0.62, -0.55 + 0.5 * (v == 1), 1.12, -math.pi / 2 + (0.5, -0.3, 0.9)[v])
+            I.put(g, landsturm_neu(r), LG + 0.62, -0.55 + 0.5 * (v == 1), 1.12, -math.pi / 2 + (0.5, -0.3, 0.9)[v])
             self.m_leute.append(R.mesh(g))
     def bild(self, xf, y=0.0, z=0.0, t=0.0, v=0.0, dampf=0.45):
         R = self.R; R.draw(self.m_lok, I.place(xf, y, z, math.pi))
@@ -570,6 +595,28 @@ class Reise:
             Z = self.zug; Z.bild(xf, t=t, v=v, wer=wer, dampf=0.5, leer=(self.r_fen,)); p = Z.fenster(xf, self.r_fen); R.draw(self.m_rwenzl, I.tr(p[0], -1.12, 1.0)); self.r_wenzl = (p[0], -1.6, 2.6)
         else: R.draw(self.m_abteil, I.tr(abteil, 0.0, 0.0))
 
+    def rhein_welt(self, cam, t, dampf, fog=0.0006):
+        """Rheintal ohne Zug (der kommt aus transport.py); dampf = Netz fuer den Rauch des Schleppers."""
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_rwolk, 0.5); R.draw(self.m_rkul, lit=0.0, alpha=0.55); R.draw(self.m_rkul2, lit=0.0, alpha=0.75); R.draw(self.m_rhein)
+        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, -29.0, self.WASSER))
+        for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al * (1 - ramp_(cam.eye[2], 60.0, 260.0)), depth_write=False)
+        rauch(R, dampf, (xs + 9.4, -29.0, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
+    def aachen_welt(self, cam, t, xg, vg=0.8, fog=0.0011):
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_decke, 0.45); R.draw(self.m_akul, lit=0.0); R.draw(self.m_aachen); self._gz.bild(xg, self.YG, t=t, v=vg)
+    def belg_welt(self, cam, fog=0.0026):
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); R.draw(self.m_bkul, lit=0.0); R.draw(self.m_belg)
+    def loewen_welt(self, cam, glut=0.0, fog=0.0030):
+        R = self.R; R.shadow(None); R.begin(cam, fog=fog); R.draw(self.m_wkul, lit=0.0); R.draw(self.m_loewen)
+        if glut > 0.003: R.draw(self.m_glut, alpha=min(0.98, glut), lit=0.0, depth_write=False)
+    def schwellen(self, cam, ys=(0.0,), z=0.0, dunkel=1.0):
+        """Schwellen nur nahe der Kamera (Abstand Auge–Gleis < ~55 m), mit dem Abstand weich ausgeblendet: aus der Hoehe liegt nur das ruhige Schotterband."""
+        R = self.R; e = cam.eye
+        if not hasattr(self, "m_schw"): self.m_schw = {}
+        if dunkel not in self.m_schw: self.m_schw[dunkel] = R.mesh(schwellen_geo(dunkel=dunkel))
+        for y in ys:
+            d = math.hypot(e[1] - y, e[2] - z); a = 1.0 - ramp_(d, 24.0, 55.0)
+            if a > 0.004: R.draw(self.m_schw[dunkel], I.tr(round(float(cam.target[0]) / 0.8) * 0.8, y, z), alpha=min(0.999, a))
+
     # ---------------------------------------------------------------------------------------- vor Aachen: der Gegenzug
     YG = -5.6                                                                   # Nachbargleis (Gleisabstand 5,6 m: knapp 3 m zwischen den Wagenwaenden)
     def _aachen(self):
@@ -700,30 +747,33 @@ class Reise:
         I.limb(g, (0, 0, 0), (0, 0, 0.5), 1.3, 1.1, st, 12); I.limb(g, (0, 0, 0.5), (0, 0, 2.6), 0.5, 0.42, st, 10); f = sold(muetze=False, h=1.9, coat=(0.30, 0.33, 0.28), legs=(0.30, 0.33, 0.28), skin=(0.30, 0.33, 0.28), hair=(0.30, 0.33, 0.28), arms=((0.2, 0.4), (1.0, 1.4))); I.put(g, f, 0, 0, 2.6, -math.pi / 2)   # Standbild in der Hofmitte
         # Schlafende auf dem Pflaster: liegende Figuren (Ruecken- und Seitenlage, Arme am Koerper bzw. vor der Brust, Beine in Seitenlage angezogen),
         # Kopf auf dem Tornister, Mantel oder Decke ueber sich; lokal: Kopf bei -x, Fuesse bei 0
+        import lechfeld as LF
+        def LS(**kw): return LF.landser(None, False, kw.pop("wenzl", False), True, art=int(r.integers(1, 60)), bart="schnauz" if r.random() < 0.3 else None, **kw)   # ausgearbeitete Figur mit Gesicht (haelt der Naheinstellung stand)
         def schlaefer(lage, wenzl=False, decke=True):
             h = 1.72 if wenzl else r.uniform(1.66, 1.82); s_ = h / 1.75; kw = dict(h=h, wenzl=wenzl, muetze=r.random() < 0.6 and not wenzl, turn=r.uniform(-0.25, 0.25), nod=0.12); q = Geo()
             if lage == 0:                                                           # Rueckenlage, Arme am Koerper
-                f = sold(arms=((0.04, 0.12), (0.04, 0.12)), spread=0.03, **kw); M = I.tr(0, 0, 0.15) @ I.ry(-math.pi / 2 - 0.06); dm, ds = (-0.66, 0.0, 0.19), (0.70, 0.29, 0.14)
+                f = LS(arms=((0.04, 0.12), (0.04, 0.12)), spread=0.03, **kw); M = I.tr(0, 0, 0.15) @ I.ry(-math.pi / 2 - 0.06); dm, ds = (-0.66, 0.0, 0.19), (0.70, 0.29, 0.14)
             elif lage == 1:                                                         # Rueckenlage, Haende auf dem Bauch
-                f = sold(reach=((0.20 * s_, 0.05, 1.09 * s_), (0.20 * s_, -0.05, 1.03 * s_)), **kw); M = I.tr(0, 0, 0.15) @ I.ry(-math.pi / 2 - 0.06); dm, ds = (-0.50, 0.0, 0.18), (0.54, 0.28, 0.13)
+                f = LS(reach=((0.20 * s_, 0.05, 1.09 * s_), (0.20 * s_, -0.05, 1.03 * s_)), **kw); M = I.tr(0, 0, 0.15) @ I.ry(-math.pi / 2 - 0.06); dm, ds = (-0.50, 0.0, 0.18), (0.54, 0.28, 0.13)
             else:                                                                   # Seitenlage (2 = Gesicht nach -y, 3 = nach +y), Knie angezogen, Arme vor der Brust
-                sg = 1.0 if lage == 2 else -1.0; f = sold(sit=True, seat=0.90 * s_, beine=((0.26, -0.33), (0.06, -0.72)), arms=((0.75, 1.5), (0.55, 1.2)) if sg > 0 else ((0.55, 1.2), (0.75, 1.5)), **kw)
+                sg = 1.0 if lage == 2 else -1.0; f = LS(sit=True, seat=0.90 * s_, beine=((0.26, -0.33), (0.06, -0.72)), arms=((0.50, 1.35), (0.30, 1.0)) if sg > 0 else ((0.30, 1.0), (0.50, 1.35)), **kw)
                 M = I.tr(0.0, 0.0, 0.24) @ I.rx(sg * math.pi / 2) @ I.ry(-math.pi / 2 - 0.04); dm, ds = (-0.62, -sg * 0.10, 0.23), (0.58, 0.33, 0.17)
             I.add(q, f, I.tr(-0.17 * s_, 0, 0) @ M); x0 = -1.84 * s_
             q.box((x0 - 0.10, -0.20, 0.0), (x0 + 0.26, 0.20, 0.11), (0.36, 0.28, 0.18)); I.limb(q, (x0 - 0.13, -0.21, 0.07), (x0 - 0.13, 0.21, 0.07), 0.07, 0.07, (0.40, 0.40, 0.36), 8)                     # Tornister mit Mantelrolle als Kissen
             if decke: d_ = Geo(); d_.sphere((0, 0, 0), 1.0, np.array(((0.31, 0.34, 0.31), (0.40, 0.38, 0.33), (0.27, 0.30, 0.28))[int(r.integers(3))]) * r.uniform(0.9, 1.08), 0.0, 14, 7); I.add(q, d_, I.tr(dm[0] * s_ - 0.17, dm[1], dm[2]) @ I.rz(r.uniform(-0.12, 0.12)) @ I.sc(*ds))
             return q
         V = [schlaefer(l, decke=d) for (l, d) in ((0, True), (0, False), (1, False), (1, True), (2, True), (2, False), (3, True), (3, False), (0, True), (2, True))]
+        self.m_schlaf = [R.mesh(v) for v in V]; self.i_schlaf = []                 # je Variante EIN Netz, je Schlaefer eine Matrix (statt 70 Figuren in einem Netz)
         for sp, xs in enumerate((-8.6, -5.9, -3.2, 3.2, 5.9, 8.6)):                 # je zwei Reihen Fuss an Fuss; Abstaende und Richtungen unregelmaessig
             for ze in range(12):
                 y = -8.5 + ze * 1.48 + r.uniform(-0.18, 0.18)
                 if (sp, ze) == (3, 4) or r.random() < 0.06: continue
-                um = sp % 2 == 1; I.add(g, V[int(r.integers(len(V)))], I.place(xs + (-1.05 if um else 0.75) + r.uniform(-0.2, 0.2), y, 0.0, (math.pi if um else 0.0) + r.uniform(-0.13, 0.13)))
+                um = sp % 2 == 1; self.i_schlaf.append((int(r.integers(len(V))), I.place(xs + (-1.05 if um else 0.75) + r.uniform(-0.2, 0.2), y, 0.0, (math.pi if um else 0.0) + r.uniform(-0.13, 0.13))))
         wq = schlaefer(2, True, False); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.31, 0.34, 0.31), 0.0, 14, 7); I.add(wq, d_, I.tr(-0.55, -0.12, 0.23) @ I.sc(0.50, 0.33, 0.17)); wx, wy = 3.2 + 0.75, -8.5 + 4 * 1.48; I.add(g, wq, I.place(wx, wy, 0.0, 0.06)); self.i_wenzl = (wx - 1.72, wy, 0.42)
         for (px, py) in ((0.0, -6.5), (0.3, 6.0), (-0.4, -2.6), (0.2, 3.0)):
             for k in range(3): a_ = k * 2.094 + px; gewehr(g, I.tr(px + 0.30 * math.cos(a_), py + 0.30 * math.sin(a_), 0.55) @ I.rz(a_ + math.pi) @ I.ry(-1.25))
         # Posten mit Laterne unter der Arkade (einzige warme Lichtquelle), zweite Laterne am Nordfluegel
-        f = sold(h=1.78, art=14, arms=((0.1, 0.2), (0.55, 1.0))); M = I.place(-10.2, -11.2, 0.0, 0.6); I.add(g, f, M); h_ = welt(M, f.hands[1]); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.06), (1.0, 0.78, 0.40), 2.6); la.box((-0.09, -0.09, -0.06), (0.09, 0.09, -0.02), (0.1, 0.1, 0.1)); I.add(g, la, I.tr(*h_))
+        f = LF.landser("schulter", False, False, True, art=14, bart="schnauz", h=1.78, arms=((0.1, 0.2), (0.55, 1.0))); M = I.place(-10.2, -11.2, 0.0, 0.6); I.add(g, f, M); h_ = welt(M, f.hands[1]); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.06), (1.0, 0.78, 0.40), 2.6); la.box((-0.09, -0.09, -0.06), (0.09, 0.09, -0.02), (0.1, 0.1, 0.1)); I.add(g, la, I.tr(*h_))
         I.add(g, la, I.tr(9.0, 12.9, 3.2)); self.i_lampen = [((h_[0], h_[1], h_[2] - 0.1), 13.0, (2.3, 1.6, 0.85)), ((9.0, 12.6, 3.0), 12.0, (1.5, 1.05, 0.55))]
         # Stadt ringsum: Daecher, Gassen; im Westen der grosse Platz
         for i in range(-9, 10):
@@ -759,3 +809,9 @@ class Reise:
             for L_, s in zip(self.m_schein, self.donner(t)):
                 for m in L_: R.draw(m, lit=0.0, alpha=0.036 * s * schein, depth_write=False)
         R.draw(self.m_ikul, lit=0.0); R.draw(self.m_lille)
+        for k, M in getattr(self, "i_schlaf", ()): R.draw(self.m_schlaf[k], M)
+        if cam.dist < 60.0 and hasattr(self, "i_schlaf"):                             # Atemwolken in der Kaelte: kleine Ballen ueber den Gesichtern, steigen und vergehen (stetig in t)
+            if not hasattr(self, "m_atem"): d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.84, 0.92), 0.0, 8, 6); self.m_atem = R.mesh(d)
+            for i, (k, M) in enumerate(self.i_schlaf):
+                u = (t / (3.6 + 1.2 * _los(i, 9)) + _los(i, 8)) % 1.0
+                if u < 0.45: v = u / 0.45; p = M @ np.array((-1.62, 0.0, 0.40, 1.0)); R.draw(self.m_atem, I.place(p[0] + 0.10 * v, p[1], p[2] + 0.06 + 0.30 * v, 0.0, 0.05 + 0.13 * v), alpha=0.30 * math.sin(math.pi * v) * (1 - ramp_(cam.dist, 30.0, 60.0)), lit=0.6, depth_write=False)

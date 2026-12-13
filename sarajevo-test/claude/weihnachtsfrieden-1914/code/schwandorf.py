@@ -192,7 +192,7 @@ class Schwandorf:
             k.quads([[(cx - tx * 1.4, cy - ty * 1.4, 24.0), (cx + tx * 1.4, cy + ty * 1.4, 24.0), (cx + tx * 1.4, cy + ty * 1.4, 26.8), (cx - tx * 1.4, cy - ty * 1.4, 26.8)]], (0.90, 0.88, 0.80))
         sp = (0.30, 0.36, 0.34); A_ = [(-4.7, -28.2, 36), (4.7, -28.2, 36), (4.7, -18.8, 36), (-4.7, -18.8, 36)]; top = (0, -23.5, 56)
         k.tris([[A_[i], A_[(i + 1) % 4], top] for i in range(4)], sp); I.limb(k, top, (0, -23.5, 58.5), 0.08, 0.05, (0.85, 0.70, 0.25), 5); k.sphere((0, -23.5, 56.6), 0.45, (0.85, 0.70, 0.25), 0.3, 8, 6)
-        ang = math.atan2(P0[2][1] - P0[1][1], P0[2][0] - P0[1][0]) - math.pi / 2; I.add(g, k, I.tr(kx, ky, z) @ I.rz(ang + math.pi)); self.haeuser.append((kx, ky, 26.0)); self.turmuhr = (kx, ky, z + 25.4)
+        ang = math.atan2(P0[2][1] - P0[1][1], P0[2][0] - P0[1][0]) - math.pi / 2; I.add(g, k, I.tr(kx, ky, z) @ I.rz(ang)); self.haeuser.append((kx, ky, 26.0)); self.turmuhr = (kx + 23.5 * math.sin(ang), ky - 23.5 * math.cos(ang), z + 25.4)   # Turm steht am Marktende des Langhauses (ANGENOMMEN; so schliesst er den Platz ab)
         # ---- Blasturm: runder Wehrturm mit Kegeldach und Tuermerstube (Aussehen ANGENOMMEN)
         tx_, ty_ = BLASTURM; z = float(self.h(tx_, ty_)); t_ = Geo(); t_.revolve([(4.2, -2.0), (4.0, 14.0), (4.6, 15.0), (4.6, 18.5), (4.9, 18.6)], 18, (0.70, 0.66, 0.58)); t_.revolve([(5.2, 18.5), (0.0, 27.5)], 18, (0.40, 0.22, 0.17))
         for a in range(6): an = a * math.pi / 3; t_.quads([[(4.66 * math.cos(an - 0.12), 4.66 * math.sin(an - 0.12), 16.0), (4.66 * math.cos(an + 0.12), 4.66 * math.sin(an + 0.12), 16.0), (4.66 * math.cos(an + 0.12), 4.66 * math.sin(an + 0.12), 17.5), (4.66 * math.cos(an - 0.12), 4.66 * math.sin(an - 0.12), 17.5)]], (0.10, 0.10, 0.12))

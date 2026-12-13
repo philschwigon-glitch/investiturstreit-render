@@ -31,7 +31,7 @@ def band(g, pts, b, col, z, r=None, teil=60.0):
     for i in range(len(P) - 1):
         Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
     g.quads(Q, np.array(C))
-def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None, amp=1.0):
+def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None, amp=1.0, augen=False):
     """Menschenform fuer Exemplar-Mengen (Blick +x), rund modelliert (Rueckmeldung: keine Bloecke). phase = Gehzyklus 0..1 (None = steht)."""
     g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * amp * math.sin(2 * math.pi * phase)
     led = (0.30, 0.20, 0.12); mz = (0.50, 0.50, 0.45) if hut is None else hut
@@ -40,6 +40,8 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
         r = Geo(); r.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10, led); I.add(g, r, M @ I.sc(0.72, 1.12, 1.0))
     def kopf(p):
         g.sphere(p, 0.108, HAUT, 0.0, 8, 6); I.limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
+        if augen:                                                                                                              # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
+            for sd in (1, -1): g.sphere((p[0] + 0.094, sd * 0.040, p[2] + 0.012), 0.019, (0.10, 0.08, 0.07), 0.0, 6, 4)
         if muetze:
             I.limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
             if hut is None: sch = Geo(); sch.sphere((0, 0, 0), 1.0, (0.10, 0.10, 0.11), 0.0, 6, 3); I.add(g, sch, I.tr(p[0] + 0.12, p[1], p[2] + 0.055) @ I.sc(0.085, 0.10, 0.014))
@@ -656,8 +658,10 @@ class Lechfeld:
         L.append(("s", STR, 520.0 - v * t)); L.append(("n", MSTR, -900.0 + v * t)); L.append(("n", MSTR, -520.0 + v * t)); L.append(("n", -1981.0, 330.0 + v * t))
         return L
 
-    def bild(self, cam, t=0.0, fog=0.00042, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True):
-        """glut = (Gruppe, Staerke): Hervorhebung (Bernstein) fuer 'ausgabe' | 'unterricht' | 'viereck'; dritte 0..1: jeder dritte Mann EINER Kompanie leuchtet."""
+    def bild(self, cam, t=0.0, fog=0.00042, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True, tk=None):
+        """glut = (Gruppe, Staerke): Hervorhebung (Bernstein) fuer 'ausgabe' | 'unterricht' | 'viereck'; dritte 0..1: jeder dritte Mann EINER Kompanie leuchtet.
+        tk = eigene Zeit nur fuer die Marschkolonnen (Vorgabe: t) – damit eine Szene die Weltzeit durchlaufen lassen und die Kolonnen trotzdem auf den Strassen halten kann."""
+        tk = t if tk is None else tk
         R = self.R; I_ = R.instances; AMB = np.array((2.0, 1.4, 0.45))
         R.begin(cam, fog=fog * getattr(self, 'fogk', 1.0)); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=getattr(self, 'decke', 0.55) * (1 - 0.9 * nacht), lit=0.0, depth_write=False)
         R.draw(self.m_alpen, lit=0.0, alpha=0.8 * (1 - 0.9 * nacht)); R.draw(self.m_kul, lit=0.0, alpha=1 - 0.85 * nacht); R.draw(self.m_welt)
@@ -665,13 +669,13 @@ class Lechfeld:
             n = len(P); T = (np.ones((n, 3)) if tint is None else tint) * self.var_t[:n]; R.draw(I_(m, np.concatenate([P[:, :2], np.full((n, 1), z), self.var_g[:n], T], 1)))        # jeder Mann etwas anders gross und getoent
         k = int(round(t * 30 * self.NP / 32.0)) % self.NP                                                                      # Schrittzyklus 32 Bilder
         je = {}
-        for nm, x, y in self.kolonnen(t):
+        for nm, x, y in self.kolonnen(tk):
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[nm]; P = np.stack([x + c * self.kol[:, 0] - s * self.kol[:, 1], y + s * self.kol[:, 0] + c * self.kol[:, 1]], 1); je.setdefault(nm, []).append(P)
         for (x0, y0, w, h, ph) in (() if messe else self.zuege):                                                                                  # exerzierende Zuege: Rechteckbahn
             U = 2 * (w + h); d = (ph * U + 1.45 * t) % U; seg = ("o", x0 + d, y0) if d < w else ("n", x0 + w, y0 + d - w) if d < w + h else ("w", x0 + w - (d - w - h), y0 + h) if d < 2 * w + h else ("s", x0, y0 + h - (d - 2 * w - h))
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[seg[0]]; K = self.kol[:48]; je.setdefault(seg[0], []).append(np.stack([seg[1] + c * K[:, 0] - s * K[:, 1], seg[2] + s * K[:, 0] + c * K[:, 1]], 1))
         for nm, Ps in je.items(): exemplare(self.m_gang[nm][k], np.concatenate(Ps)[:1500])
-        self.spitzen = self.kolonnen(t)
+        self.spitzen = self.kolonnen(tk)
         self.leben.zeichne(cam, t, nacht, self.spitzen); self.momente.zeichne(cam, t)
         if nacht > 0.02: R.draw(self.m_glut, alpha=min(1.0, nacht * 1.25), lit=0.0)
         gl = glut or (None, 0.0)

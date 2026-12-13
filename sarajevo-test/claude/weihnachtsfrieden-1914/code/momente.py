@@ -20,7 +20,7 @@ def schuessel():
 
 class Momente:
     def __init__(self, W):
-        import lechfeld; self.LF = lechfeld; self.W = W; self.R = W.R; self.tmp = {}; self.gew = gewehr98(); self.sch = schuessel()
+        import lechfeld; self.LF = lechfeld; self.W = W; self.R = W.R; self.tmp = {}; self.gew = gewehr98(); self.sch = schuessel(); self.aus = set()                    # aus: Namen der Handlungen, die die Szene selbst zeichnet (z. B. mit eigenem Schatten)
     def _mesh(self, name, geo, M):
         R = self.R; alt = self.tmp.get(name)
         if alt is not None:
@@ -99,7 +99,7 @@ class Momente:
         W = self.W; e = np.asarray(cam.eye, float)
         def nah(p, d=500.0): return float(np.hypot(e[0] - p[0], e[1] - p[1])) < d
         gx, gy = W.ausgabe[0] - 0.5, W.ausgabe[1]
-        if nah((gx, gy)): self._mesh("ausgabe", self.ausgabe(t), I.place(gx, gy, 0.0, 0.0))
+        if "ausgabe" not in self.aus and nah((gx, gy)): self._mesh("ausgabe", self.ausgabe(t), I.place(gx, gy, 0.0, 0.0))
         if nah(W.hof_p): self._mesh("quartier", self.quartier(t + 1.0), I.place(W.hof_p[0], W.hof_p[1], 0.0, W.hof_wk))
         sp = W.leben.schaefer_ort(t)
         if nah(sp, 700.0): self._mesh("schaefer", self.schaefer(t), I.place(sp[0], sp[1], 0.0, sp[2]))

@@ -2,12 +2,14 @@
 BELEGT: Unterbringung des Regiments in Muenchner Schulen (die Kasernen waren voll); 3 000 Mann, 12 Kompanien; Wachstuchmuetzen mit grauem Ueberzug statt
 Helmen; Verabschiedung durch Koenig Ludwig III. am 8. Oktober. Trambahn weiss-blau, Frauenkirche im Sueden.
 ANGENOMMEN / SINNBILD: WELCHE Schule und ihr Grundriss, das Viertel (Blockrand-Mietshaeuser im Raster, nicht nach Stadtplan), dass alle 3 000 in EINEM Hof stehen
-(sie lagen in mehreren Schulen), Podest, Zuschauer, Strohsackwagen, Feldkueche. Ursprung = Hofmitte, +y = Norden, Boden eben auf z = 0."""
+(sie lagen in mehreren Schulen), Podest, Zuschauer, Strohsackwagen, Feldkueche; Tageszeit (frueher Nachmittag) und Himmelsrichtung des Hofs. Ursprung = Hofmitte, Boden eben auf z = 0.
+Himmelsrichtung: geografisch Norden liegt bei Weltazimut NORD (= -x); Kartenfluege mit nord=NORD. Das Regiment blickt nach -y (zum Podest), Wenzls Kompanie steht vorn in der Mitte."""
 import math
 import numpy as np
 from drei import Geo
 import innen as I
-import front, heimat, bauten as B, lechfeld as LF, leben as LB, schwandorf as SW, stadtleben as SL, gemein
+import front, heimat, bauten as B, lechfeld as LF, leben as LB, schwandorf as SW, stadtleben as SL, gemein, volk as V
+NORD = -90.0
 
 SX = (-315.0, -205.0, -95.0, 95.0, 205.0, 315.0); SY = (-291.0, -181.0, -71.0, 96.0, 206.0, 316.0)       # Strassenachsen (Raster); Hauptstrasse mit Trambahn = y -71
 BREIT = 7.0; HAUPT = 9.5
@@ -121,9 +123,11 @@ class Muenchen:
             for sd in (-1, 1): px = float(x); py = -71.0 + sd * (HAUPT - 2.4); I.limb(g, (px, py, 0.0), (px, py, 3.6), 0.07, 0.05, (0.14, 0.17, 0.15), 5); g.box((px - 0.17, py - 0.17, 3.6), (px + 0.17, py + 0.17, 4.0), (0.95, 0.90, 0.68))
         self.m_baum = R.mesh(SW.laubbaum(np.random.default_rng(5), 1.0), instances=np.array(self.baeume, np.float32))
         # Frauenkirche im Sueden (Sinnbild, 3D, weit weg)
+        fk = Geo()
         for sx in (-14.0, 14.0):
-            fx, fy = -160.0 + sx, -760.0; g.box((fx - 6, fy - 6, 0), (fx + 6, fy + 6, 86.0), (0.56, 0.36, 0.30)); g.sphere((fx, fy, 88.0), 7.4, (0.34, 0.48, 0.42), 0.0, 14, 8); g.revolve([(2.2, 0.0), (0.05, 7.0)], 8, (0.34, 0.48, 0.42), 0.0, (fx, fy, 94.0))
-        g.box((-182.0, -750.0, 0), (-138.0, -660.0, 38.0), (0.56, 0.36, 0.30)); g.quads([[(-184.0, -752.0, 38.0), (-160.0, -752.0, 58.0), (-160.0, -658.0, 58.0), (-184.0, -658.0, 38.0)], [(-160.0, -752.0, 58.0), (-136.0, -752.0, 38.0), (-136.0, -658.0, 38.0), (-160.0, -658.0, 58.0)]], (0.50, 0.28, 0.22))
+            fx, fy = -160.0 + sx, -760.0; fk.box((fx - 6, fy - 6, 0), (fx + 6, fy + 6, 86.0), (0.56, 0.36, 0.30)); fk.sphere((fx, fy, 88.0), 7.4, (0.34, 0.48, 0.42), 0.0, 14, 8); fk.revolve([(2.2, 0.0), (0.05, 7.0)], 8, (0.34, 0.48, 0.42), 0.0, (fx, fy, 94.0))
+        fk.box((-182.0, -750.0, 0), (-138.0, -660.0, 38.0), (0.56, 0.36, 0.30)); fk.quads([[(-184.0, -752.0, 38.0), (-160.0, -752.0, 58.0), (-160.0, -658.0, 58.0), (-184.0, -658.0, 38.0)], [(-160.0, -752.0, 58.0), (-136.0, -752.0, 38.0), (-136.0, -658.0, 38.0), (-160.0, -658.0, 58.0)]], (0.50, 0.28, 0.22))
+        I.add(g, fk, I.rz(math.pi / 2))
         # ---------------------------------------------------------------- Hof: Podest mit Fahnen, Koenig und Gefolge, Zuschauer am Gitter, Strohsackwagen, Feldkueche
         self.pod = (0.0, -52.0); px_, py_ = self.pod; g.box((px_ - 3.2, py_ - 2.2, 0.0), (px_ + 3.2, py_ + 2.2, 0.8), (0.44, 0.32, 0.21)); g.box((px_ - 3.3, py_ + 2.1, 0.0), (px_ + 3.3, py_ + 2.25, 0.82), (0.78, 0.84, 0.94))
         for k in range(6): g.box((px_ - 3.3 + k * 1.1 + 0.55 * (k % 2 == 0), py_ + 2.24, 0.0), (px_ - 3.3 + k * 1.1 + 0.55 + 0.55 * (k % 2 == 0), py_ + 2.27, 0.82), (0.30, 0.52, 0.82))
@@ -137,34 +141,40 @@ class Muenchen:
                 z1_, z0_ = -q * 0.46, -(q + 1) * 0.46; c_ = (0.92, 0.93, 0.95) if q % 2 == 0 else (0.30, 0.52, 0.82)
                 for i_ in range(nx): a_, b_ = (0.06 + 2.3 * U[i_], Yw[i_]), (0.06 + 2.3 * U[i_ + 1], Yw[i_ + 1]); Q_ = [(a_[0], a_[1], z0_), (b_[0], b_[1], z0_), (b_[0], b_[1], z1_), (a_[0], a_[1], z1_)]; fg.quads([Q_, Q_[::-1]], c_)
             self.m_fahne.append(R.mesh(fg))
-        self.koenig = (px_, py_ + 0.7, 0.8); I.add(g, koenig(), I.place(px_, py_ + 0.7, 0.8, math.pi / 2))
-        for k, dx_ in enumerate((-2.0, 1.9, -2.9, 2.8)): I.put(g, LF.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ - 0.6, 0.8, math.pi / 2)
+        self.koenig = (px_, py_ + 0.7, 0.8); I.add(g, koenig(), I.place(px_, py_ + 0.7, 0.8, math.radians(42.0)))
+        for k, (dx_, dy_) in enumerate(((-2.0, -0.5), (-2.9, -0.5), (-1.3, -1.5), (-2.4, -1.5))): I.put(g, LF.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ + dy_, 0.8, math.pi / 2)
         for i in range(70):                                                                                                         # Zuschauer draussen am Gitter (Angehoerige, Kinder)
             zx = float(r.choice([-1, 1]) * r.uniform(8.0, 84.0)); v = int(r.choice([0, 1, 2, 2, 3, 3, 4])); I.put(g, SL.buerger(v), zx, -62.5 - r.random() ** 2 * 2.2, 0.0, math.pi / 2 + r.uniform(-0.3, 0.3), 0.72 if v == 4 else r.uniform(0.94, 1.05))
         for b in range(3):                                                                                                          # je Bataillon ein Offizier zu Pferd und zwei zu Fuss vor der Front
-            ox_ = (b - 1) * 33.0; I.put(g, LB.pferd((0.30, 0.20, 0.13) if b != 1 else (0.55, 0.52, 0.48)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2); I.put(g, LB.reiter(LF.mann(None, gepaeck=False, gewehr=False, sitz=True)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2)
-            for dx_ in (-6.0, 0.0): I.put(g, LF.landser(None, rucksack=False, nah=False), ox_ + dx_, -44.0, 0.0, -math.pi / 2)
+            ox_ = (b - 1) * 33.0 + (8.0 if b == 1 else 0.0); I.put(g, LB.pferd((0.30, 0.20, 0.13) if b != 1 else (0.55, 0.52, 0.48)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2); I.put(g, LB.reiter(LF.mann(None, gepaeck=False, gewehr=False, sitz=True)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2)
+            for dx_ in ((-6.0, 0.0) if b != 1 else (-19.0, -22.0)): I.put(g, LF.landser(None, rucksack=False, nah=False), ox_ + dx_, -44.0, 0.0, -math.pi / 2)
         LF.wagen(g, 50.0, 38.0, 0.0, r, last="plane"); self.kueche = (-50.0, 38.5)
         for i in range(26): sk = Geo(); sk.sphere((0, 0, 0), 1.0, np.array((0.80, 0.72, 0.50)) * r.uniform(0.9, 1.05), 0.0, 8, 5); I.add(g, sk, I.tr(40.0 + r.uniform(0, 7), 44.2 + r.uniform(-0.6, 0.5), 0.17 + 0.3 * (i % 3)) @ I.rz(r.uniform(-0.3, 0.3)) @ I.sc(0.55, 0.32, 0.17))   # Strohsaecke an der Wand
         kx, ky = self.kueche; g.box((kx - 0.9, ky - 0.6, 0.5), (kx + 0.9, ky + 0.6, 1.3), (0.30, 0.32, 0.28)); I.limb(g, (kx + 0.5, ky, 1.3), (kx + 0.5, ky, 2.6), 0.09, 0.08, (0.14, 0.14, 0.14), 6)
         for sd in (-1, 1): I.limb(g, (kx - 0.2, ky + sd * 0.7, 0.55), (kx - 0.2, ky + sd * 0.78, 0.55), 0.55, 0.55, (0.24, 0.18, 0.11), 12)
         for k in range(3): I.put(g, LF.landser(None, rucksack=False, nah=False, muetze=k != 1), kx + 1.6 + 0.9 * k, ky - 1.2 - 0.4 * (k % 2), 0.0, math.pi * 0.75 + 0.3 * k)
         # ---------------------------------------------------------------- das Regiment: 12 Kompanien je 250 (25 Rotten x 10 Glieder), Blick nach Sueden zum Podest
-        Pm = []; komp = []
+        Pm = []; komp = []; fu = []
         for b in range(3):
             for k in range(4):
                 cx = (b - 1) * 33.0; cy = -38.0 + k * 17.5
                 for gl in range(10):
-                    for ro in range(25): Pm.append((cx + (ro - 12) * 1.05 + r.uniform(-0.05, 0.05), cy + gl * 1.25 + r.uniform(-0.05, 0.05))); komp.append(b * 4 + k)
-        self.P = np.array(Pm); self.komp = np.array(komp); n = len(Pm); self.los = r.random(n); self.los2 = r.random(n); self.gr = r.uniform(0.93, 1.05, n); self.tint = np.clip(1.0 + r.normal(0, 0.05, (n, 1)) + r.normal(0, 0.02, (n, 3)), 0.86, 1.14); self.sway = r.uniform(0, 6.28, n)
-        ik = np.where(self.komp == 1)[0]; self.i_wenzl = int(ik[12]); p = self.P[self.i_wenzl]; self.wenzl = (float(p[0]), float(p[1]), 0.0)
-        for q, idx in enumerate(ik[:75]):                                                                                           # um Wenzl herum ausgearbeitete Maenner (Gesichter!) statt Mengenfiguren – fuer die Lupe
-            ro, gl = idx % 25 if False else (q % 25), q // 25
-            if abs(ro - 12) <= 4:
-                self.gr[idx] = 0.0; pp = self.P[idx]
-                if idx == self.i_wenzl: f = LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.71)
-                else: f = LF.landser(None, rucksack=False, nah=True, art=20 + q, bart=("schnauz" if q % 3 == 0 else None), h=float(r.uniform(1.68, 1.84)))
-                I.put(g, f, pp[0], pp[1], 0.0, -math.pi / 2 + r.uniform(-0.05, 0.05))
+                    for ro in range(25): Pm.append((cx + (ro - 12) * 1.05 + r.uniform(-0.09, 0.09), cy + gl * 1.25 + r.uniform(-0.08, 0.08))); komp.append(b * 4 + k)
+                if not (b == 1 and k == 0): fu += [(cx, cy - 2.6), (cx - 8.4, cy - 1.5), (cx + 8.4, cy - 1.5)]                                  # Kompaniefuehrer und zwei Zugfuehrer vor der Front
+        for (x, y) in fu: I.put(g, LF.landser(None, rucksack=False, nah=False), x, y, 0.0, -math.pi / 2, float(r.uniform(0.98, 1.06)))
+        self.P = np.array(Pm); self.komp = np.array(komp); n = len(Pm); self.los = r.random(n); self.los2 = r.random(n); self.gr = np.clip(r.normal(0.99, 0.035, n), 0.90, 1.08); self.tint = np.clip(1.0 + r.normal(0, 0.07, (n, 1)) + r.normal(0, 0.025, (n, 3)), 0.80, 1.18); self.sway = r.uniform(0, 6.28, n)
+        ik = np.where(self.komp == 4)[0]; self.i_wenzl = int(ik[24]); self.P[self.i_wenzl] = (12.6, -38.0)                                    # Wenzl: linker Fluegelmann des ersten Glieds (ANGENOMMEN; dort stehen die Kleinsten)
+        p = self.P[self.i_wenzl]; self.wenzl = (float(p[0]), float(p[1]), 0.0)
+        self.los[self.i_wenzl] = 0.2; self.los2[self.i_wenzl] = 0.3; self.nah = {}; self.nah_leute = []                                    # Wenzl: Bauernsohn (belegt: aus Schwandorf; Beruf ANGENOMMEN), ungedient
+        haare = ((0.20, 0.15, 0.10), (0.30, 0.21, 0.12), (0.12, 0.10, 0.09), (0.42, 0.30, 0.16), (0.36, 0.34, 0.32))
+        for q, idx in enumerate(ik[:75]):                                                                                           # die vorderen drei Glieder der Kompanie: ausgearbeitete Maenner (Gesichter!) statt Mengenfiguren
+            self.gr[idx] = 0.0; pp = self.P[idx]; alt = V._v(900 + q, 1)
+            if idx == self.i_wenzl: f = V.wangen(LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.68)) or None
+            else: f = LF.landser(None, rucksack=False, nah=True, art=20 + q, bart=("schnauz" if alt > 0.45 and q % 2 == 0 else None), h=float(r.uniform(1.70, 1.86)), hair=haare[int(V._v(900 + q, 2) * 5) % 5], turn=float(r.uniform(-0.12, 0.12)))
+            kl = (0 if self.los[idx] < 1 / 3 else 1 if 0.36 < self.los[idx] < 0.62 else 2, bool(self.los2[idx] < 0.7), idx == self.i_wenzl)
+            if kl not in self.nah: self.nah[kl] = Geo()
+            I.put(self.nah[kl], f, pp[0], pp[1], 0.0, -math.pi / 2 + (0.0 if idx == self.i_wenzl else r.uniform(-0.06, 0.06))); self.nah_leute.append((int(idx), q))
+        self.nah = {k_: R.mesh(v_) for k_, v_ in self.nah.items()}
         self.m_mann = R.mesh(heimat.gedreht(LF.mann(None, gepaeck=False, gewehr=False), -math.pi / 2), instances=np.zeros((n, 7), np.float32)); self.m_sch = R.mesh(heimat.schattenkoerper(self.P))
         ph_ = Geo(); ph_.revolve([(0.118, 0.02), (0.122, 0.08), (0.116, 0.13), (0.10, 0.17), (0.075, 0.195), (0.04, 0.208), (0.0, 0.212)], 32, (0.10, 0.10, 0.11)); ph_.revolve([(0.018, 0.205), (0.014, 0.26), (0.0, 0.31)], 10, (0.80, 0.66, 0.28), 0.2); ph_.box((0.095, -0.05, 0.05), (0.125, 0.05, 0.13), (0.80, 0.66, 0.28), 0.2)
         ph_.box((0.10, -0.11, 0.0), (0.19, 0.11, 0.022), (0.10, 0.10, 0.11)); ph2 = Geo(); I.add(ph2, ph_, I.sc(0.86, 0.86, 0.86)); self.m_pickel = R.mesh(ph2)
@@ -192,14 +202,19 @@ class Muenchen:
         return a[0] + e[0] * s, a[1] + e[1] * s, w
 
     def licht(self):
-        gemein.licht(self.R, sonne=(150.0, 33.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.35 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.2 for c in e["gndCol"]); self.R.lights = []
-    def schatten(self, center=(0.0, -5.0, 0.0), radius=260.0): self.R.sonne([self.m_fest, self.m_sch], center=center, radius=radius, soft=0.4)
-    def bild(self, cam, t, gruppe=None, staerke=0.0, farbe=(1.9, 1.35, 0.45), fog=None):
-        """gruppe = Wahrheitsfeld (Laenge 3000): diese Maenner leuchten in farbe, die anderen treten zurueck (staerke 0..1)."""
+        gemein.licht(self.R, sonne=(125.0, 33.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.35 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.2 for c in e["gndCol"]); self.R.lights = []
+    def schatten(self, center=(0.0, -5.0, 0.0), radius=260.0): self.R.sonne([self.m_fest, self.m_sch] + list(self.nah.values()), center=center, radius=radius, soft=0.4 * min(1.0, max(0.5, radius / 260.0)))
+    def bild(self, cam, t, gruppe=None, staerke=0.0, farbe=(1.9, 1.35, 0.45), fog=None, hell=None):
+        """gruppe = Wahrheitsfeld (Laenge 3000): diese Maenner leuchten in farbe, die anderen treten zurueck (staerke 0..1); hell = 0 (Bauern) | 1 (Handwerker) | "ung" (Ungediente)
+        sagt den ausgearbeiteten Maennern, welche Gruppe gemeint ist."""
         R = self.R; n = len(self.P); T = self.tint.copy()
         if gruppe is not None and staerke > 0: T = T * np.where(gruppe[:, None], 1.0 + (np.array(farbe) - 1.0) * staerke, 1.0 - 0.45 * staerke)
         Pw = self.P + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1); inst = np.concatenate([Pw, np.zeros((n, 1)), self.gr[:, None], T], 1)
         R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.5 / max(cam.dist * 4.0, 1400.0)); R.draw(self.m_boden); R.draw(self.m_fest); R.draw(self.m_baum); R.draw(R.instances(self.m_mann, inst)); k = int(round(t * 30))
+        for (kl, ung, wz), m in self.nah.items():                                                                                    # die ausgearbeiteten Maenner nehmen an der Hervorhebung teil
+            tt = (0, 0, 0, 0)
+            if gruppe is not None and staerke > 0: drin = bool(gruppe[self.i_wenzl]) if wz else (ung if hell == "ung" else kl == hell); tt = (*np.clip(np.array(farbe) * 0.48, 0, 1), 0.55 * staerke) if drin else (0.22, 0.23, 0.21, 0.45 * staerke)
+            R.draw(m, tint=tt)
         for i, (fx, fy) in enumerate(self.fahnen): R.draw(self.m_fahne[(k + i * 17) % self.NF], I.place(fx, fy, 8.1 if i < 2 else 30.9))
         for (wi, s0, v, var, gr) in self.geher:                                                                                       # Passanten: Schrittfolge haengt an der Wegstrecke
             s = s0 + v * t; x, y, w = self.auf_weg(self.wege[wi], s if v > 0 else -s) if v > 0 else self.auf_weg(self.wege[wi][::-1], -s)

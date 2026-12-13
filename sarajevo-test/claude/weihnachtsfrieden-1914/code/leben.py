@@ -290,13 +290,13 @@ class Leben:
             I.limb(pg, (1.05, -0.75, 1.42), (1.05, 0.75, 1.42), 0.05, 0.05, HOLZ, 6); I.limb(pg, (1.0, 0, 1.38), (-2.2, 0, 0.85), 0.04, 0.04, HOLZ, 5); self.m_kgesp.append(R.mesh(pg))
         lw = Geo(); bauten.leiterwagen(lw, 0.0, 0.0, 0.0); mi = Geo(); mi.sphere((0, 0, 0), 1.0, (0.30, 0.24, 0.16), 0.0, 9, 6); I.add(lw, mi, I.tr(0, 0, 1.25) @ I.sc(1.7, 0.72, 0.55)); self.m_lwagen = R.mesh(lw)
         # Menschen an der Gewehrausgabe: die Schlangen ruecken mit Schritten auf, wer sein Gewehr hat, geht ab; Einzelne schlendern zwischen den Gruppen
-        mk = dict(gepaeck=False, gewehr=False); self.m_ms = R.mesh(LF.mann(None, **mk)); self.m_mg = [R.mesh(LF.mann(k / 16.0, **mk)) for k in range(16)]; self.m_mgg = [R.mesh(LF.mann(k / 16.0, gepaeck=False, gewehr=True)) for k in range(16)]
+        mk = dict(gepaeck=False, gewehr=False, augen=True); self.m_ms = R.mesh(LF.mann(None, **mk)); self.m_mg = [R.mesh(LF.mann(k / 16.0, **mk)) for k in range(16)]; self.m_mgg = [R.mesh(LF.mann(k / 16.0, gepaeck=False, gewehr=True, augen=True)) for k in range(16)]
         gx, gy = LF.AUSG; self.schl = []
         for k in range(3):
             y0 = gy - 13.0 + k * 13.0; sd = 1 if k != 0 else -1
             self.schl.append([(gx + 30.0, y0 + sd * 8.0), (gx + 22.0, y0 + sd * 7.0), (gx + 14.0, y0 + sd * 5.0), (gx + 10.2, y0 + sd * 2.6)] + [(gx + 9.75 + a * 1.05, y0) for a in range(7)] + [(gx + 9.75 + 6 * 1.05 + 4.5, y0 + 0.4), (gx + 9.75 + 6 * 1.05 + 9.0, y0 - 0.6)])
         fig = np.array(W.aus_fig); self.wa = np.array([(gx + r.uniform(19, 50), gy + r.uniform(-25, 25)) for _ in range(14)])
-        self.h_leute = Herde(R, lambda v, kopf, gang, amp: LF.mann(None if gang is None else gang / (2 * math.pi), gepaeck=False, gewehr=(v == 1), amp=amp), 14, r, phasen=16, mensch=True, farben=2, tempo=1.15, schritt=1.5, T=(9.0, 20.0), streu=7.0, gr=(0.95, 1.05), kopf_geh=0.0, schau=0.0, meide=fig)
+        self.h_leute = Herde(R, lambda v, kopf, gang, amp: LF.mann(None if gang is None else gang / (2 * math.pi), gepaeck=False, gewehr=(v == 1), amp=amp, augen=True), 14, r, phasen=16, mensch=True, farben=2, tempo=1.15, schritt=1.5, T=(9.0, 20.0), streu=7.0, gr=(0.95, 1.05), kopf_geh=0.0, schau=0.0, meide=fig)
         self.h_leute.NK = 1
         self.nG = 11; self.gaense = [R.mesh(heimat.gedreht(gans(), a), instances=Z(self.nG)) for a in (0.0, math.pi / 2, math.pi, -math.pi / 2)]
         self.m_flug = R.mesh(doppeldecker()); pr = Geo(); pr.revolve([(0.0, 0.0), (1.2, 0.0)], 14, (0.5, 0.45, 0.35)); self.m_prop = R.mesh(pr)
@@ -394,6 +394,15 @@ class Leben:
             for j in range(9):
                 u = ((t * 0.10 + j / 9.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(W.m_rauch, I.place(p[0] - 10.0 * u * u + w_ * u, p[1] + 5.0 * u * u, p[2] + 0.2 + 5.0 * u, 0.0, 0.22 + 1.5 * u), alpha=0.13 * min(1.0, u * 8) * (1 - u) ** 1.5 * (1 - 0.6 * nacht), lit=0.35, depth_write=False)
 
+    def menschen(self, t):
+        """Orte (x, y) aller bewegten Leute an der Gewehrausgabe (Schlangen, Schlenderer) zur Zeit t – fuer einen Schattenkoerper je Bild (heimat.schattenkoerper), dieselbe Rechnung wie in zeichne()."""
+        P = [self.h_leute.stand(i, t, lambda i_, tt: self.wa[i_])[:2] for i in range(self.h_leute.n)]; TZ = 7.0
+        for k, Pf in enumerate(self.schl):
+            tk = t + 2.3 * k + 100.0; c = math.floor(tk / TZ); p = tk / TZ - c
+            for a in range(1, len(Pf)):
+                A, B = Pf[a], Pf[a - 1]; weit = a < 4 or a > 10; e = p if weit else _trap(p * TZ, 1.3, 0.3)
+                for b in (-1, 1): pid = c + a + 1000 * b + 77 * k; P.append((A[0] + (B[0] - A[0]) * e + 0.3 * (_h(pid, 1.0) - 0.5), A[1] + (B[1] - A[1]) * e + 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42))
+        return P
     def kuhgespann(self, t):
         """Kuhgespann mit Mistfuhre auf der Querstrasse von Osten zur Kreuzung (0,8 m/s); haelt vor der Kreuzung. -> (x, y, Winkel, Wegstrecke, steht)"""
         d = min(288.0, (0.8 * t + 150.0) % 420.0); x = -1670.0 - d; y = 612.0 + (x + 1640.0) / -340.0 * 15.0; return (x, y, math.atan2(15.0, -340.0), d, d >= 288.0)

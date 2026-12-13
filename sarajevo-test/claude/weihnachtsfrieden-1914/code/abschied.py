@@ -1,43 +1,134 @@
-"""Freiwilligenmeldung und Abschied am Bahnhof – beides im Schwandorf-Modell (schwandorf.py), aus der Vogelperspektive mit Lupen.
-BELEGT: Wenzl war 18 (Wehrpflicht ab 20) – also sehr wahrscheinlich Freiwilliger; „Weihnachten wieder zu Hause“ als Spruch jenes Sommers; Bahnhof und Gleise (Lage).
-ANGENOMMEN: WO er sich meldete (hier: Tisch auf dem unteren Markt), Ablauf am Tisch, die Schlange, der Abschied am Bahnhof Schwandorf, Zug, Menge, Kreideschrift.
-Regel: Wer sich bewegt, bewegt die Beine; Gegenstaende haengen an den tatsaechlichen Haenden."""
+"""Freiwilligenmeldung und Abschied am Bahnhof – beides im Schwandorf-Modell (schwandorf.py). Gebaut fuer EINE Kamerafahrt: aus der Vogelperspektive
+hinunter an den Meldetisch (Naheinstellung ueber die Schulter des Schreibers), wieder hinauf, ueber die Daecher zum Bahnhof und hinunter auf den Bahnsteig.
+BELEGT: Wenzl war 18 (Wehrpflicht ab 20) – also sehr wahrscheinlich Freiwilliger; „Weihnachten wieder zu Hause“ als Spruch jenes Sommers; Kreidesprueche,
+Blumen und Gruen an den Wagen, winkende Angehoerige und Musik an den Bahnhoefen im August 1914 (allgemein ueberliefert); Bahnhof und Gleise (Lage).
+ANGENOMMEN: WO und WIE er sich meldete (hier: Tisch mitten auf dem unteren Markt, Schreiber und Unteroffizier, Spruchband, Fahnen), die Schlange, die
+Zuschauer, der Abschied am Bahnhof Schwandorf, Wagenbauart (bayerischer Abteilwagen 3. Klasse, vereinfacht), Kapelle, Wortlaut der Kreide.
+Regeln: Wer sich bewegt, bewegt die Beine (Schrittweite haengt am Weg); Gegenstaende haengen an den tatsaechlichen Haenden; Figuren im Nahbereich sind
+ausgearbeitet (volk.zivil / lechfeld.landser) und je Person durch ihre Nummer bestimmt; alles ist eine reine Funktion der Zeit."""
 import math
 import numpy as np
 from drei import Geo
 import innen as I
-import lechfeld as LF, leben as LB, ort, heimat, schwandorf as SW, stadtleben as SL
+import lechfeld as LF, leben as LB, ort, heimat, schwandorf as SW, stadtleben as SL, volk as V
 
 def sm(a, b, x): x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 GLEIS = ((-368.7, -62.6), (-328.2, -94.5))                                  # Gleis 1 am Empfangsgebaeude (aus den Kartendaten)
+GRUEN = (0.15, 0.29, 0.19); KREIDE = (0.95, 0.95, 0.92)
+TUER = [-4.16 + 2.08 * k for k in range(5)]                                  # Abteiltueren (Wagenkoordinaten)
+FENSTER = sorted([x + d for x in TUER for d in (-0.66, 0.0, 0.66)])
+
+def abteilwagen(schrift=None, offen=(), art=0):
+    """Bayerischer Abteilwagen 3. Klasse (vereinfacht), Fahrtrichtung +x, Schienenoberkante z = 0.30, Bahnsteigseite = +y. schrift = Kreidespruch unter den
+    Fenstern der Bahnsteigseite; offen = Nummern der Fenster (FENSTER) auf der Bahnsteigseite, die heruntergelassen sind (dunkle Oeffnung)."""
+    g = Geo(); sw = (0.10, 0.10, 0.11); g.box((-5.2, -1.4, 1.0), (5.2, 1.4, 3.45), GRUEN); g.box((-5.25, -1.25, 0.82), (5.25, 1.25, 1.0), sw)
+    d = Geo(); I.limb(d, (-5.32, 0, 0), (5.32, 0, 0), 1.52, 1.52, (0.60, 0.60, 0.58), 18); I.add(g, d, I.tr(0, 0, 3.42) @ I.sc(1, 1, 0.24))                 # gewoelbtes Dach
+    for x in TUER: I.limb(g, (x, 0, 3.74), (x, 0, 3.92), 0.10, 0.13, (0.42, 0.42, 0.42), 8)                                             # Luefter
+    for sd in (1, -1):
+        y = sd * 1.4; n = sd
+        g.box((-5.0, min(y, y + sd * 0.34), 0.90), (5.0, max(y, y + sd * 0.34), 0.97), (0.22, 0.17, 0.12))                               # Trittbrett
+        g.box((-5.21, min(y, y + sd * 0.025), 2.02), (5.21, max(y, y + sd * 0.025), 2.12), tuple(c * 0.72 for c in GRUEN))               # Zierleiste
+        for k, x in enumerate(TUER):
+            g.box((x - 0.33, min(y, y + sd * 0.02), 1.06), (x + 0.33, max(y, y + sd * 0.02), 3.30), tuple(c * 1.13 for c in GRUEN)); g.sphere((x + 0.25, y + sd * 0.05, 1.95), 0.035, (0.80, 0.66, 0.28), 0.2, 6, 4)
+            heimat.schrift(g, "III", 0.13, (x, y + sd * 0.024, 1.16), (-sd, 0, 0), (0, 0, 1), (0.90, 0.84, 0.56), 0.1, font="LiberationSerif-Bold.ttf")
+        for i, x in enumerate(FENSTER):
+            w = 0.21 if abs(min(abs(x - t) for t in TUER)) < 0.01 else 0.24; auf = sd > 0 and i in offen; e = sd * 0.012
+            Q = [(x - w, y + e, 2.25), (x + w, y + e, 2.25), (x + w, y + e, 3.05), (x - w, y + e, 3.05)]; g.quads([Q if sd < 0 else Q[::-1]], (0.05, 0.06, 0.06) if auf else (0.56, 0.66, 0.72))
+            for (x0, x1, z0, z1) in ((x - w - 0.05, x + w + 0.05, 2.19, 2.25), (x - w - 0.05, x + w + 0.05, 3.05, 3.11), (x - w - 0.05, x - w, 2.25, 3.05), (x + w, x + w + 0.05, 2.25, 3.05)): g.box((x0, min(y, y + sd * 0.03), z0), (x1, max(y, y + sd * 0.03), z1), (0.40, 0.28, 0.16))
+            if auf: g.box((x - w, y - 0.02, 2.25), (x + w, y + 0.022, 2.38), (0.56, 0.66, 0.72))                                         # die versenkte Scheibe schaut noch heraus
+    rr = Geo()
+    for x in (-3.0, 3.0):
+        for sy in (-0.76, 0.76): LF.rad(rr, x, sy, 0.50, (0.16, 0.16, 0.17))
+        I.limb(rr, (x, -0.8, 0.5), (x, 0.8, 0.5), 0.06, 0.06, sw, 6)
+    I.add(g, rr, I.tr(0, 0, 0.30))
+    for sx in (-1, 1):
+        for sy in (-0.87, 0.87): I.limb(g, (sx * 5.2, sy, 1.05), (sx * 5.52, sy, 1.05), 0.06, 0.06, sw, 6); I.limb(g, (sx * 5.52, sy, 1.05), (sx * 5.56, sy, 1.05), 0.19, 0.19, sw, 10)
+        g.box((min(sx * 5.2, sx * 5.6), -0.05, 0.98), (max(sx * 5.2, sx * 5.6), 0.05, 1.10), sw)
+    r = np.random.default_rng(40 + art)                                                                                                  # Gruen und Blumen: Girlande ueber den Fenstern, Birkenzweige an zwei Tueren
+    for a in range(len(TUER) - 1):
+        for j in range(9):
+            u = (j + 0.5) / 9; x = TUER[a] + (TUER[a + 1] - TUER[a]) * u; z = 3.30 - 0.16 * math.sin(math.pi * u); s = Geo(); s.sphere((0, 0, 0), 1.0, np.array((0.20, 0.42, 0.16)) * r.uniform(0.8, 1.2), 0.0, 6, 4); I.add(g, s, I.tr(x, 1.45, z) @ I.sc(0.15, 0.07, 0.09))
+            if j % 3 == 1: g.sphere((x, 1.50, z - 0.02), 0.06, ((0.90, 0.30, 0.30), (0.96, 0.90, 0.55), (0.95, 0.95, 0.97))[int(r.integers(3))], 0.0, 6, 4)
+    for x in (TUER[0] - 0.40, TUER[4] + 0.40):
+        for j in range(7): s = Geo(); s.sphere((0, 0, 0), 1.0, np.array((0.30, 0.50, 0.20)) * r.uniform(0.8, 1.15), 0.0, 6, 4); I.add(g, s, I.tr(x + r.uniform(-0.10, 0.10), 1.47, 2.35 + 0.16 * j) @ I.sc(0.14, 0.08, 0.13))
+    if schrift: heimat.schrift(g, schrift, 0.33, (0.0, 1.428, 1.46), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), KREIDE, 0.25, font="LiberationSerif-Italic.ttf")
+    return g
+
+def fensterleute(wer, phase):
+    """Soldaten, die sich aus den Fenstern lehnen (Wagenkoordinaten): wer = [(Fensternummer, art, Geste)], Geste "wink" | "schau" | ("reich", Zielpunkt)."""
+    g = Geo()
+    for (i, art, was) in wer:
+        x = FENSTER[i]; w = math.sin(2 * math.pi * (phase + V._v(art, 1))); kw = dict(lean=0.50 + 0.04 * w, turn=0.5 * (V._v(art, 2) - 0.5), nod=0.10)
+        if was == "wink": kw["arms"] = ((0.9, 0.5), (2.35 + 0.22 * w, 0.35 - 0.25 * w)); kw["spread"] = 0.25
+        elif was == "schau": kw["reach"] = ((-0.17, 0.33, 1.10), (0.17, 0.33, 1.10)); kw["lean"] = 0.30
+        else: kw["reach"] = (None, tuple(I.lokal(was[1], x, 1.10, 1.20, math.pi / 2))); kw["arms"] = ((1.0, 0.9), (0, 0)); kw["lean"] = 0.62; kw["nod"] = 0.35
+        f = LF.landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if V._v(art, 3) < 0.3 else None, h=1.66 + 0.08 * V._v(art, 4), **kw)
+        if was == "wink" and V._v(art, 5) < 0.5: V.tuch(f, 1)
+        I.put(g, f, x, 1.10, 1.20, math.pi / 2)
+    return g
 
 class Abschied:
-    TZ = 6.0
+    TZ = 6.0; NQ = 16; MW = 2; NPH = 8
     def __init__(self, S, L):
-        self.S = S; self.L = L; R = self.R = S.R; r = np.random.default_rng(44); g = Geo(); self.tmp = {}; P = np.asarray(SW.MARKT, float); e = (P[1] - P[0]) / np.hypot(*(P[1] - P[0])); self.ax = math.atan2(e[1], e[0])
-        # ---------------------------------------------------------------- Meldestelle: Tisch quer zur Schlange, Schild auf zwei Pfosten, Schreiber, Unteroffizier
-        tx, ty, tz = S.markt(0.115, 5.0); self.tisch = (tx, ty, tz); a = self.ax; M = I.tr(tx, ty, tz) @ I.rz(a)                               # lokal: +x = marktaufwaerts (dort steht die Schlange), der Schreiber sitzt bei -x
-        t = Geo(); t.box((-0.42, -0.9, 0.74), (0.42, 0.9, 0.79), (0.46, 0.34, 0.20))
+        self.S = S; self.L = L; R = self.R = S.R; r = np.random.default_rng(44); g = Geo(); self.tmp = {}; self.cache = {}; self.dyn = []
+        P = np.asarray(SW.MARKT, float); e = (P[1] - P[0]) / np.hypot(*(P[1] - P[0])); self.ax = math.atan2(e[1], e[0]); h_ = lambda x, y: float(S.h(x, y)); sk = []
+        # ================================================================ Meldestelle mitten auf dem unteren Markt
+        # lokal: +x = quer zum Markt nach Westnordwest (dort steht, wer unterschreibt, und sieht nach Ostsuedost in die Vormittagssonne), +y = marktabwaerts.
+        tx, ty, tz = S.markt(0.24, 2.5); self.tisch = (tx, ty, tz); a = self.at = self.ax + math.pi / 2; M = self.MT = I.tr(tx, ty, tz) @ I.rz(a)
+        W = self.W = lambda p: (M @ np.array((p[0], p[1], p[2] if len(p) > 2 else 0.0, 1.0)))[:3]; D = lambda p: M[:3, :3] @ np.asarray(p, float)
+        def boden(p): q = W(p); return (float(q[0]), float(q[1]), h_(q[0], q[1]))
+        t = Geo(); br = (0.46, 0.34, 0.20); I.rbox(t, (-0.42, -0.9, 0.74), (0.42, 0.9, 0.79), br, 0.012)
         for sx in (-0.36, 0.36):
             for sy in (-0.82, 0.82): t.box((sx - 0.03, sy - 0.03, 0.0), (sx + 0.03, sy + 0.03, 0.74), (0.36, 0.26, 0.16))
-        t.box((-0.16, 0.30, 0.79), (0.16, 0.74, 0.86), (0.84, 0.82, 0.74)); t.box((-0.30, -0.70, 0.79), (-0.12, -0.52, 0.86), (0.10, 0.10, 0.14))                              # Aktenstapel, Tintenfass
-        for sy in (-1.6, 1.6): I.limb(t, (-1.5, sy, 0.0), (-1.5, sy, 3.0), 0.06, 0.05, (0.30, 0.22, 0.14), 6)
-        t.box((-1.53, -1.7, 2.25), (-1.47, 1.7, 2.95), (0.90, 0.88, 0.80)); I.add(g, t, M); W = lambda p: (M @ np.array((p[0], p[1], p[2], 1.0)))[:3]; D = lambda p: M[:3, :3] @ np.asarray(p, float)
-        im = ort.blatt(1500, 300, [("Meldestelle für Freiwillige", 0.062, True, 0.0)], rahmen=False); ort.druck(g, im, W((-1.44, -1.6, 2.92)), D((0, 3.2, 0)), D((0, 0, -0.64)), D((1, 0, 0)), papier=(0.90, 0.88, 0.80), emi=0.0)
-        I.add(g, LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", turn=0.3), M @ I.tr(-1.0, 1.25, 0.0))
-        # ---- Schlange: 30 Plaetze marktaufwaerts, davor zwei Zulaufpunkte; nach dem Tisch gehen sie zur Sammelreihe
-        self.pfad = [W((-1.2, -6.5 - 1.0 * k, 0.0))[:2] for k in (2, 1, 0)] + [W((-0.4, -2.2, 0.0))[:2]] + [W((0.95 + 1.0 * k, 0.15 * math.sin(k * 1.7), 0.0))[:2] for k in range(30)] + [W((36.0, 3.0, 0.0))[:2], W((44.0, -2.0, 0.0))[:2]]
-        self.NA = 4                                                                                                                         # Pfad[0..3] = Abgang, Pfad[4] = am Tisch
-        gs = Geo(); self.reihe = []
-        for k in range(12): p = W((-1.6 - 1.0 * (k % 6), -7.4 - 1.1 * (k // 6), 0.0)); I.put(gs, SL.buerger(int(r.integers(2))), p[0], p[1], float(S.h(p[0], p[1])), a + math.pi / 2 + r.uniform(-0.1, 0.1)); self.reihe.append(p[:2])
-        p = W((-4.0, -5.2, 0.0)); I.put(gs, LF.landser(None, rucksack=False, nah=False), p[0], p[1], float(S.h(p[0], p[1])), a - math.pi / 2); I.add(g, gs, np.eye(4))
-        self.melde_ort = (tx, ty, tz)
-        # ---------------------------------------------------------------- Bahnhof: Bahnsteig, Zug, Menge
+        t.box((-0.20, 0.42, 0.79), (0.12, 0.80, 0.85), (0.86, 0.84, 0.76)); t.box((-0.18, 0.44, 0.85), (0.10, 0.78, 0.88), (0.80, 0.78, 0.70))                    # Aktenstapel
+        t.revolve([(0.0, 0.79), (0.045, 0.79), (0.045, 0.85), (0.02, 0.86), (0.0, 0.86)], 10, (0.10, 0.10, 0.14), 0.0, (-0.24, -0.52, 0.0))                       # Tintenfass
+        I.limb(t, (-0.20, -0.72, 0.79), (-0.20, -0.72, 0.87), 0.035, 0.02, (0.30, 0.20, 0.12), 8); t.box((-0.33, -0.80, 0.79), (-0.07, -0.60, 0.80), (0.20, 0.22, 0.40))   # Stempel auf dem Stempelkissen
+        st = Geo(); st.box((-0.22, -0.22, 0.42), (0.22, 0.22, 0.46), br); st.box((-0.22, -0.22, 0.46), (-0.18, 0.22, 0.95), br)
+        for sx in (-0.19, 0.19):
+            for sy in (-0.19, 0.19): st.box((sx - 0.02, sy - 0.02, 0.0), (sx + 0.02, sy + 0.02, 0.42), (0.36, 0.26, 0.16))
+        I.add(t, st, I.tr(-0.74, 0.0, 0.0))
+        for sy in (-2.6, 2.6): I.limb(t, (-2.3, sy, 0.0), (-2.3, sy, 6.3), 0.07, 0.045, (0.86, 0.86, 0.84), 8); t.sphere((-2.3, sy, 6.36), 0.09, (0.80, 0.66, 0.28), 0.2, 8, 6)
+        t.box((-2.33, -2.6, 2.62), (-2.27, 2.6, 3.34), (0.92, 0.90, 0.82)); I.add(g, t, M)
+        im = ort.blatt(1700, 230, [("Meldestelle für Freiwillige", 0.058, True, 0.0)], rahmen=False)
+        ort.druck(g, im, W((-2.262, -2.6, 3.33)), D((0, 5.2, 0)), D((0, 0, -0.70)), D((1, 0, 0)), papier=(0.92, 0.90, 0.82), emi=0.0); ort.druck(g, im, W((-2.338, 2.6, 3.33)), D((0, -5.2, 0)), D((0, 0, -0.70)), D((-1, 0, 0)), papier=(0.92, 0.90, 0.82), emi=0.0)
+        self.fahnen_m = [(tuple(W((-2.3, -2.6, 6.2))), 0), (tuple(W((-2.3, 2.6, 6.2))), 1)]
+        I.add(g, LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", turn=-0.35, arms=((-0.25, 0.5), (-0.25, 0.5)), h=1.80), M @ I.tr(0.15, 2.7, 0.0) @ I.rz(-math.pi / 2)); sk.append(W((0.15, 2.7)))   # Unteroffizier, Haende auf dem Ruecken
+        # ---- Wege: Schlange (NQ Plaetze), Zulauf, Abgang, Sammelreihe
+        q_ = [(1.85 + 1.0 * i, 0.0) for i in range(4)] + [(5.70, -0.62), (6.05, -1.55)] + [(6.05 + 0.14 * math.sin(i * 1.7), -1.55 - 1.0 * (i - 5)) for i in range(6, self.NQ)]
+        self.platz = [boden(p) for p in q_]; self.steh = boden((0.80, 0.0)); self.zul = (q_[-1], (0.0, -1.0))                                                # letzter Platz, Richtung des Zulaufs (marktaufwaerts)
+        self.ab_weg = [(0.80, 0.0), (1.05, 1.55), (-1.9, 4.5)]; self.reihe = [(-2.6 - 0.95 * (j % 8), 7.0 + 1.3 * (j // 8)) for j in range(16)]
+        for j in range(10): p = self.reihe[j]; f = V.zivil(400 + j, ("arbeiter", "bauer", "herr")[j % 3]); (V.koffer(f, j % 2, j % 4 < 2) if j % 3 else None); b = boden(p); I.put(g, f, b[0], b[1], b[2], a - math.pi / 2 + r.uniform(-0.12, 0.12)); sk.append(b)
+        b = boden((-6.0, 4.9)); I.put(g, LF.landser(None, rucksack=False, nah=True, art=9, bart="schnauz", arms=((0.1, 0.2), (1.2, 0.5)), h=1.76), b[0], b[1], b[2], a + math.pi / 2); sk.append(b)
+        for j, (px, py) in enumerate(((-3.0, 8.3), (-4.4, 8.4), (-6.3, 8.3), (-1.6, 6.3))): b = boden((px, py)); I.put(g, V.koffer(Geo_h(b), 0, j % 2 == 0), 0, 0, 0)                                  # Koffer und Buendel am Boden
+        # ---- Zuschauer: nahe am Tisch ausgearbeitet, weiter weg Mengenfiguren
+        self.fest_m = [W((0, 0)), W((-2.3, -2.6)), W((-2.3, 2.6))] + [W(p) for p in q_] + [W(p) for p in self.reihe] + [W((-6.0, 4.9)), W((-1.9, 4.5)), W((0.15, 2.7)), W((1.0, 1.6)), W((-4.5, 0.0)), W((-3.0, -1.5)), W((-3.0, 1.5))]
+        nahe = [((3.0, 2.9), "frau", 0.2), ((3.5, 3.3), "maedel", 0.4), ((4.6, 2.6), "alter", -0.2), ((2.2, 3.9), "baeuerin", 0.3), ((5.6, 3.6), "bub", 0.0), ((3.2, -2.6), "herr", 0.0), ((4.3, -3.2), "frau", -0.3), ((2.0, -3.4), "alter", 0.2),
+                ((7.6, 1.6), "frau", 0.1), ((8.3, 0.9), "bub", 0.0), ((8.0, -0.4), "baeuerin", -0.2), ((0.3, 3.6), "herr", 0.3), ((-0.6, -3.3), "bub", 0.0), ((0.4, -3.9), "frau", 0.0), ((9.4, 2.4), "alter", 0.0), ((6.9, 3.3), "frau", 0.0)]
+        for j, (p, typ, dr) in enumerate(nahe):
+            b = boden(p); w = math.atan2(ty - b[1], tx - b[0]) + dr; kw = dict(arms=((0.9, 1.5), (0.9, 1.5))) if j % 5 == 0 else dict(turn=dr)
+            I.put(g, V.zivil(300 + j, typ, **kw), b[0], b[1], b[2], w); sk.append(b); self.fest_m.append(np.array(b))
+        gs = Geo(); n = 0
+        while n < 46:
+            rr = r.uniform(7.0, 19.0); an = r.uniform(0, 6.283); p = (rr * math.cos(an) * 0.8 - 1.0, rr * math.sin(an)); b = boden(p)
+            if float(S.ras(S.r_markt, b[0], b[1])) < 0.9 or min(math.hypot(b[0] - q[0], b[1] - q[1]) for q in self.fest_m) < 1.3 or (p[0] > 4.0 and p[1] < 0 and abs(p[0] - 6.0) < 2.0) or (p[1] < -12 and abs(p[0] - 6.0) < 3.0): continue
+            v = int(r.choice([0, 1, 2, 2, 3, 3, 4])); I.put(gs, SL.buerger(v), b[0], b[1], b[2], math.atan2(ty - b[1], tx - b[0]) + r.uniform(-0.4, 0.4), 0.70 if v == 4 else r.uniform(0.94, 1.05)); sk.append(b); self.fest_m.append(np.array(b)); n += 1
+        I.add(g, gs); sk += self.platz + [self.steh]
+        self.fest_m = np.array([q[:2] for q in self.fest_m]); self.melde_ort = (tx, ty, tz)
+        self.m_fl = [[R.mesh(V.fahne(fa, k / 24.0, 2.2, 0.42)) for k in range(24)] for fa in (V.BAYERN, V.REICH)]
+        # ---- Stadtleben um die Meldestelle herum (Bausteine aus stadtleben, aber so gelegt, dass niemand durch Tisch, Schlange oder Kamera laeuft)
+        fm = self.fest_m; self.anker = []
+        for (ax_, ay_) in L.anker:
+            d = float(np.min(np.hypot(fm[:, 0] - ax_, fm[:, 1] - ay_)))
+            if d < 9.0: v_ = np.array((ax_ - tx, ay_ - ty)); v_ = v_ / max(1e-3, np.hypot(*v_)); ax_, ay_ = ax_ + v_[0] * (10.0 - d) * 2.2, ay_ + v_[1] * (10.0 - d) * 2.2
+            self.anker.append((ax_, ay_) if float(np.min(np.hypot(fm[:, 0] - ax_, fm[:, 1] - ay_))) > 8.5 else None)
+        self.zu = [z for z in L.zu if float(np.min(np.hypot(fm[:, 0] - z[0], fm[:, 1] - z[1]))) > 2.2 and not self._imweg(z[0], z[1])]; sk += [(z[0], z[1], h_(z[0], z[1])) for z in self.zu]
+        # ================================================================ Bahnhof: Bahnsteig, Zug, Abschied
         g0, g1 = np.asarray(GLEIS[0]), np.asarray(GLEIS[1]); ge = (g1 - g0) / np.hypot(*(g1 - g0)); gn = np.array((-ge[1], ge[0])); self.ge = ge; self.gn = gn; self.gw = math.atan2(ge[1], ge[0]); mid = (g0 + g1) / 2
-        self.bz = float(S.h(mid[0], mid[1])); bz = self.bz
-        def Q(u, v, z): p = mid + ge * u + gn * v; return (float(p[0]), float(p[1]), bz + z)
-        g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 11.5, 0.35), Q(-70, 11.5, 0.35)]], (0.62, 0.60, 0.56)); g.quads([[Q(-70, 2.0, 0.0), Q(70, 2.0, 0.0), Q(70, 2.0, 0.35), Q(-70, 2.0, 0.35)]], (0.50, 0.48, 0.45))              # Bahnsteig mit Kante
-        zq = lambda u: float(S.h(*(mid + ge * u))) - bz; self.zq = zq
+        self.bz = h_(mid[0], mid[1]); bz = self.bz
+        def Q(u, v, z=0.0): p = mid + ge * u + gn * v; return (float(p[0]), float(p[1]), bz + z)
+        g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 11.5, 0.35), Q(-70, 11.5, 0.35)]], (0.62, 0.60, 0.56)); g.quads([[Q(-70, 11.5, 0.35), Q(70, 11.5, 0.35), Q(70, 15.0, 0.35), Q(-70, 15.0, 0.35)]], (0.65, 0.62, 0.56)); g.quads([[Q(-70, 2.0, 0.0), Q(70, 2.0, 0.0), Q(70, 2.0, 0.35), Q(-70, 2.0, 0.35)]], (0.50, 0.48, 0.45))              # Bahnsteig mit Kante
+        g.quads([[Q(-70, 2.0, 0.352), Q(70, 2.0, 0.352), Q(70, 2.4, 0.352), Q(-70, 2.4, 0.352)]], (0.74, 0.72, 0.66))                                              # heller Kantenstein
+        zq = lambda u: h_(*(mid + ge * u)) - bz; self.zq = zq
         def band(v0, v1, dz, col, u0=-160, u1=160, st=8.0):                                                                                    # Streifen laengs des Gleises, folgt dem Gelaende
             for u in np.arange(u0, u1, st): g.quads([[Q(u, v0, zq(u) + dz), Q(u + st, v0, zq(u + st) + dz), Q(u + st, v1, zq(u + st) + dz), Q(u, v1, zq(u) + dz)]], col)
         band(-13.0, 2.0, 0.04, (0.50, 0.47, 0.42)); band(11.5, 22.0, 0.05, (0.66, 0.62, 0.54), -72, 72)                                              # Schotterbett, Vorplatz zum Empfangsgebaeude
@@ -45,74 +136,220 @@ class Abschied:
             for sv in (-0.72, 0.72): band(v0 + sv - 0.05, v0 + sv + 0.05, 0.20, (0.40, 0.38, 0.38))                                                # Schienen
             for u in np.arange(-158, 158, 1.3): g.quads([[Q(u, v0 - 1.25, zq(u) + 0.10), Q(u + 0.26, v0 - 1.25, zq(u) + 0.10), Q(u + 0.26, v0 + 1.25, zq(u) + 0.10), Q(u, v0 + 1.25, zq(u) + 0.10)]], (0.28, 0.20, 0.14))
         wg_ = LB.waggon("g")
-        for (u, v0) in ((-58, -9.2), (-49, -9.2), (-40, -9.2), (22, -4.6), (31, -4.6), (72, -9.2)): x, y, z = Q(u, v0, zq(u) - 0.10); I.put(g, wg_, x, y, z, math.atan2(ge[1], ge[0]))   # abgestellte Gueterwagen
+        for (u, v0) in ((-58, -9.2), (-49, -9.2), (-40, -9.2), (72, -9.2)): x, y, z = Q(u, v0, zq(u) - 0.10); I.put(g, wg_, x, y, z, self.gw)   # abgestellte Gueterwagen
         x, y, z = Q(-66, -2.3, zq(-66)); I.limb(g, (x, y, z), (x, y, z + 6.5), 0.09, 0.07, (0.85, 0.85, 0.82), 6); g.box((x - 0.1, y - 0.1, z + 5.6), (x + 0.1, y + 1.5, z + 5.9), (0.80, 0.12, 0.10))                 # Fluegelsignal
         for u in (-48, -16, 16, 48): I.limb(g, Q(u, 11.0, 0.35), Q(u, 11.0, 3.6), 0.06, 0.05, (0.16, 0.20, 0.18), 6); g.box(tuple(np.array(Q(u, 11.0, 3.6)) - 0.16), tuple(np.array(Q(u, 11.0, 3.6)) + (0.16, 0.16, 0.30)), (0.95, 0.90, 0.70))
-        self.Q = Q; self.m_fest = R.mesh(g)
-        self.m_lok = R.mesh(LB.lok()); wp = LB.waggon("p")
-        heimat.schrift(wp, "Weihnachten wieder daheim!", 0.34, (0.0, 1.45, 1.35), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.93, 0.93, 0.90), 0.3, font="LiberationSerif-Italic.ttf")                                             # Kreide an der Wagenwand (Bahnsteigseite)
-        self.m_wag = R.mesh(wp); self.NW = 9
-        # Winkende: Zivil mit erhobenem Arm (zwei Armstellungen), dazu Soldaten in den Fenstern als Koepfe mit Muetze
+        MB = self.MB = I.tr(*Q(0, 0, 0)) @ I.rz(self.gw); WB = lambda p: (MB @ np.array((p[0], p[1], p[2], 1.0)))[:3]; DB = lambda p: MB[:3, :3] @ np.asarray(p, float)                    # Bahnhofskoordinaten (u, v, z ueber Schiene)
+        sb = Geo()                                                                                                                         # Stationsschild, Baenke, Gepaeckkarren, Fahnenmasten
+        for uu in (-1.9, 1.9): I.limb(sb, (uu, 10.6, 0.35), (uu, 10.6, 3.1), 0.06, 0.05, (0.20, 0.22, 0.20), 6)
+        sb.box((-2.1, 10.56, 2.35), (2.1, 10.64, 3.05), (0.93, 0.92, 0.86)); I.add(g, sb, MB @ I.tr(-12.0, 0, 0))
+        im = ort.blatt(1200, 200, [("Schwandorf", 0.105, True, 0.0)], rahmen=True); o_ = WB((-12.0 + 2.05, 10.55, 3.02)); ort.druck(g, im, o_, DB((-4.1, 0, 0)), DB((0, 0, -0.64)), DB((0, -1, 0)), papier=(0.93, 0.92, 0.86), emi=0.0)
+        for uu in (-30.0, 34.0): bk = Geo(); bk.box((-0.9, -0.22, 0.40), (0.9, 0.22, 0.46), (0.40, 0.30, 0.18)); bk.box((-0.9, 0.20, 0.46), (0.9, 0.26, 0.92), (0.40, 0.30, 0.18)); bk.box((-0.82, -0.2, 0.0), (-0.74, 0.24, 0.40), (0.16, 0.16, 0.17)); bk.box((0.74, -0.2, 0.0), (0.82, 0.24, 0.40), (0.16, 0.16, 0.17)); I.add(g, bk, MB @ I.tr(uu, 10.9, 0.35))
+        ka = Geo(); ka.box((-0.9, -0.45, 0.42), (0.9, 0.45, 0.50), (0.42, 0.32, 0.20)); ka.box((-0.5, -0.3, 0.50), (0.3, 0.3, 0.95), (0.50, 0.38, 0.24)); ka.box((0.32, -0.25, 0.50), (0.8, 0.2, 0.78), (0.36, 0.26, 0.18)); ka.sphere((-0.1, 0.0, 1.10), 0.2, (0.60, 0.56, 0.46), 0.0, 8, 6)
+        for sy in (-0.5, 0.5): LF.rad(ka, 0.0, sy, 0.38)
+        I.limb(ka, (-0.9, 0, 0.46), (-1.7, 0, 0.9), 0.025, 0.025, (0.3, 0.22, 0.14), 5); I.add(g, ka, MB @ I.tr(38.0, 8.6, 0.35) @ I.rz(0.3))
+        self.fahnen_b = []
+        for j, uu in enumerate((-5.0, 5.0, 28.0)): I.limb(g, Q(uu, 11.2, 0.35), Q(uu, 11.2, 7.6), 0.07, 0.045, (0.86, 0.86, 0.84), 8); self.fahnen_b.append((Q(uu, 11.2, 7.5), j % 2))
+        self.Q = Q
+        # ---- der Zug: Lok und neun Abteilwagen; zwei Wagen tragen Kreidesprueche; an den offenen Fenstern Soldaten
+        self.m_lok = R.mesh(LB.lok()); self.NW = 9; self.UK = 30.0 - 11.2                                                                    # UK = Mitte des Wagens mit dem Spruch, vor dem die Kamera landet
+        off_n = [(1, 4, 7, 10, 13), (0, 2, 4, 7, 9, 11, 14), (1, 3, 6, 10, 12)]; self.wag = []; self.m_wag = {}
+        for k in range(self.NW):
+            key = ("Weihnachten sind wir zu Haus!" if k == 1 else "Weihnachten wieder daheim!" if k == 4 else None, k % 3 if k != 1 else 1)
+            if key not in self.m_wag: self.m_wag[key] = R.mesh(abteilwagen(key[0], off_n[key[1]], k))
+            self.wag.append((key, off_n[key[1]]))
+        self.reich_p = WB((self.UK + FENSTER[4] + 0.10, 1.78, 2.22))                                                                         # hier treffen sich die Haende (Maedchen reicht Blumen hinauf)
+        gesten = lambda k, of: [(i, 60 + 7 * k + j, ("reich", (FENSTER[4] + 0.10, 1.78, 2.12)) if (k == 1 and i == 4) else ("wink" if (j + k) % 3 else "schau")) for j, i in enumerate(of)]
+        self.m_fl_nah = {k: [R.mesh(fensterleute(gesten(k, self.wag[k][1]), p / self.NPH)) for p in range(self.NPH)] for k in (0, 1, 2)}
+        kp = Geo(); kp.sphere((0, 0, 0), 0.11, LF.HAUT, 0.0, 6, 4); I.limb(kp, (0, 0, 0.04), (0, 0, 0.13), 0.118, 0.126, (0.50, 0.50, 0.45), 7); I.limb(kp, (-0.02, 0.0, -0.32), (0.0, 0.0, -0.08), 0.17, 0.12, LF.FG, 7); I.limb(kp, (0, 0.14, -0.14), (0.0, 0.42, 0.10), 0.05, 0.045, LF.FG, 5); kp.sphere((0.0, 0.46, 0.13), 0.045, LF.HAUT, 0.0, 5, 3); self.m_kopf = R.mesh(kp)
+        zs = Geo()
+        for k in range(self.NW): zs.box((self.UK + 11.2 - 11.2 * k - 5.15, -1.35, 0.9), (self.UK + 11.2 - 11.2 * k + 5.15, 1.35, 3.7), (0, 0, 0))
+        zs.box((36.0, -1.3, 0.9), (50.5, 1.3, 3.9), (0, 0, 0)); zw = Geo(); I.add(zw, zs, MB @ I.tr(0, 0, -0.10)); self.m_zug_sch = R.mesh(zw)
+        # ---- Menschen auf dem Bahnsteig: vorn am Wagen mit dem Spruch ausgearbeitete Gruppen (winken in NPH Phasen), sonst Mengenfiguren; Kapelle; Kinder
+        UK = self.UK; self.nah_b = []; fb = []                                                                                              # (u, v, Blickwinkel lokal, Bauvorschrift)
+        def nb(u, v, typ, art, geste, dreh=0.0): self.nah_b.append((UK + u, v, -math.pi / 2 + dreh, typ, art, geste)); fb.append((UK + u, v))
+        nb(-2.9, 3.0, "frau", 201, "tuch"); nb(-3.8, 3.7, "alter", 202, "hut"); nb(-2.3, 4.2, "baeuerin", 203, "weint", 0.2); nb(-4.9, 3.1, "bub", 204, "kappe"); nb(-1.75, 2.75, "maedel", 205, "blumen", 0.25)
+        nb(2.2, 3.1, "frau", 206, "tuch", -0.2); nb(3.1, 3.9, "herr", 207, "hut", -0.15); nb(2.6, 5.0, "baeuerin", 208, "steht", -0.2); nb(4.2, 3.0, "maedel", 209, "wink"); nb(4.9, 4.1, "frau", 210, "tuch", -0.3); nb(1.9, 4.3, "bub", 211, "wink", -0.1)
+        nb(FENSTER[4] + 0.10, 2.42, "frau", 212, "reicht", 0.0); nb(-4.4, 4.9, "frau", 213, "wink", 0.25); nb(-6.0, 3.8, "herr", 214, "hut", 0.3); nb(6.2, 3.3, "arbeiter", 215, "wink", -0.35); nb(-3.2, 5.6, "alter", 216, "steht", 0.2); nb(3.9, 5.6, "frau", 217, "weint", -0.2)
+        nb(-7.2, 3.0, "frau", 218, "tuch", 0.3); nb(7.4, 4.3, "baeuerin", 219, "tuch", -0.3); nb(-5.6, 5.4, "maedel", 220, "wink", 0.3); nb(5.6, 5.5, "bub", 221, "kappe", -0.3)
+        self.m_nah_b = [[R.mesh(self._winker(typ, art, geste, p / self.NPH, WB((u, v, 0.35)), w)) for p in range(self.NPH)] for (u, v, w, typ, art, geste) in self.nah_b]
+        sk += [WB((u, v, 0.35)) for (u, v, *_) in self.nah_b]
+        kap = [("taktstock", -1.6, 7.6, math.pi), ("trompete", -3.2, 6.9, 0.0), ("trompete", -3.2, 8.3, 0.0), ("klarinette", -4.2, 7.6, 0.0), ("tuba", -5.2, 6.8, 0.0), ("trommel", -5.2, 8.4, 0.0), ("trompete", -4.2, 9.0, 0.0), ("klarinette", -4.2, 6.2, 0.0)]
+        self.m_kap = []
+        for p in range(self.NPH):
+            kg = Geo()
+            for j, (was, du, v, w) in enumerate(kap): I.add(kg, V.musikant(500 + j, was, p / self.NPH + 0.13 * j), MB @ I.tr(du + UK + 12.0, v, 0.35) @ I.rz(w))
+            self.m_kap.append(R.mesh(kg))
+        fb += [(du + UK + 12.0, v) for (_, du, v, _) in kap]; sk += [WB((du + UK + 12.0, v, 0.35)) for (_, du, v, _) in kap]
         def winker(v, k):
-            f = SL.buerger(v); z0 = 1.40; an = 0.5 + 0.5 * k; I.limb(f, (0.0, -0.225, z0), (0.10, -0.30 - 0.12 * k, z0 + 0.30), 0.05, 0.045, (0.86, 0.84, 0.78) if v == 2 else (0.25, 0.24, 0.26), 5); I.limb(f, (0.10, -0.30 - 0.12 * k, z0 + 0.30), (0.16, -0.26 + 0.20 * k, z0 + 0.60), 0.045, 0.04, (0.86, 0.84, 0.78) if v == 2 else (0.25, 0.24, 0.26), 5)
+            f = SL.buerger(v); z0 = 1.40; c_ = (0.86, 0.84, 0.78) if v == 2 else (0.30, 0.26, 0.26) if v == 3 else (0.20, 0.20, 0.23) if v == 0 else (0.74, 0.70, 0.60); I.limb(f, (0.0, -0.225, z0), (0.10, -0.30 - 0.12 * k, z0 + 0.30), 0.05, 0.045, c_, 5); I.limb(f, (0.10, -0.30 - 0.12 * k, z0 + 0.30), (0.16, -0.26 + 0.20 * k, z0 + 0.60), 0.045, 0.04, c_, 5)
             f.sphere((0.17, -0.25 + 0.22 * k, z0 + 0.66), 0.045, LF.HAUT, 0.0, 5, 3)
             if v >= 2: f.box((0.15, -0.30 + 0.22 * k, z0 + 0.70), (0.19, -0.14 + 0.22 * k, z0 + 0.86), (0.95, 0.95, 0.93))                 # Taschentuch
             return f
-        self.m_wink = [[R.mesh(winker(v, k)) for k in (0, 1)] for v in (0, 1, 2, 3)]; self.menge = []
-        for i in range(420):
-            u = float(np.clip(r.normal(0, 30), -66, 66)); v = 4.2 + 6.6 * r.random() ** 1.3; p = mid + ge * u + gn * v
-            if not S.frei(float(p[0]), float(p[1]), 0.6): continue
-            self.menge.append((float(p[0]), float(p[1]), int(r.choice([0, 1, 2, 2, 3])), r.uniform(0, 6.283), r.uniform(2.2, 3.4), r.uniform(0.92, 1.06), r.random() < 0.7, r.uniform(-0.25, 0.25)))
-        kp = Geo(); kp.sphere((0, 0, 0), 0.11, LF.HAUT, 0.0, 6, 4); I.limb(kp, (0, 0, 0.04), (0, 0, 0.13), 0.118, 0.126, (0.50, 0.50, 0.45), 7); I.limb(kp, (0, 0.0, -0.05), (0.0, 0.42, 0.10), 0.05, 0.045, LF.FG, 5); kp.sphere((0.0, 0.46, 0.13), 0.045, LF.HAUT, 0.0, 5, 3); self.m_kopf = R.mesh(kp)
-        d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.95), 0.0, 8, 6); self.m_dampf = R.mesh(d_); self.bahnhof_ort = Q(0.0, 5.0, 0.35)
+        self.m_wink = [[R.mesh(winker(v, k)) for k in (0, 1)] for v in (0, 1, 2, 3, 4)]; self.menge = []; fb = np.array(fb)
+        for i in range(900):
+            u = float(np.clip(r.normal(8, 30), -66, 66)); v = 2.9 + 7.8 * r.random() ** 1.25; p = mid + ge * u + gn * v
+            if float(np.min(np.hypot(fb[:, 0] - u, fb[:, 1] - v))) < (1.5 if abs(u - UK) > 8.5 else 2.2) or (abs(u - UK) < 1.6 and v > 5.0) or (abs(u - UK) < 8.0 and v < 6.2): continue        # Gasse fuer die Kamera, Platz fuer die Nahgruppen
+            if any(math.hypot(m_[8] - u, m_[9] - v) < 0.62 for m_ in self.menge): continue
+            if len(self.menge) >= 470: break
+            vv = int(r.choice([0, 1, 2, 2, 2, 3, 3, 4])); self.menge.append((float(p[0]), float(p[1]), vv, r.uniform(0, 6.283), r.uniform(2.2, 3.4), 0.68 if vv == 4 else r.uniform(0.92, 1.06), r.random() < 0.7, r.uniform(-0.25, 0.25), u, v))
+        sk += [(m_[0], m_[1], bz + 0.35) for m_ in self.menge]
+        self.m_fest = R.mesh(g); self.m_sk = R.mesh(heimat.schattenkoerper(sk)); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.95), 0.0, 8, 6); self.m_dampf = R.mesh(d_); self.bahnhof_ort = Q(0.0, 5.0, 0.35); self.spruch = Q(UK, 1.43, 1.56)
+        self.m_bub = [R.mesh(SL.buerger(4, 2 * math.pi * k / 8)) for k in range(8)]
 
-    def _mesh(self, name, geo, M):
-        R = self.R; alt = self.tmp.get(name)
-        if alt is not None:
-            sv = R._svao.pop(id(alt[0]), None)
-            if sv is not None: sv.release()
-            vbo = R._vbo.pop(id(alt[0]), None); alt[0].release()
-            if vbo is not None: vbo.release()
-        m = R.mesh(geo); self.tmp[name] = m; R.draw(m, M)
+    # ---------------------------------------------------------------- Hilfen
+    def _imweg(self, x, y):
+        """Liegt der Punkt im Zulauf der Freiwilligen (Streifen marktaufwaerts hinter der Schlange) oder im Abgang?"""
+        p = np.linalg.inv(self.MT) @ np.array((x, y, self.tisch[2], 1.0)); return (abs(p[0] - 6.0) < 2.2 and p[1] < 1.0) or (abs(p[0]) < 4.5 and abs(p[1]) < 4.5)
+    def _frei(self, m):
+        R = self.R; sv = R._svao.pop(id(m[0]), None)
+        if sv is not None: sv.release()
+        vbo = R._vbo.pop(id(m[0]), None); m[0].release()
+        if vbo is not None: vbo.release()
+    def _welt(self, name, geo, M):
+        """Je Bild neu gebaute Figur: in Weltkoordinaten backen (damit sie auch in die Schattenkarte kann), altes Netz freigeben."""
+        alt = self.tmp.get(name)
+        if alt is not None: self._frei(alt)
+        w = Geo(); I.add(w, geo, M); m = self.R.mesh(w); self.tmp[name] = m; self.dyn.append(m); return m
+    def _aufraeumen(self, n0, praefix):
+        k = n0
+        while (praefix + str(k)) in self.tmp: self._frei(self.tmp.pop(praefix + str(k))); k += 1
+    def _fest(self, key, bau):
+        if key not in self.cache: self.cache[key] = self.R.mesh(bau())
+        return self.cache[key]
+    def _winker(self, typ, art, geste, ph, ort_, w):
+        """Ausgearbeitete Figur auf dem Bahnsteig in einer Phase ihrer Geste, in Weltkoordinaten."""
+        s = math.sin(2 * math.pi * (ph + V._v(art, 1))); c = math.cos(2 * math.pi * (ph + V._v(art, 1))); kw = {}
+        hoch = ((0.15, 0.25), (2.55 + 0.20 * s, -0.15 + 0.30 * c))
+        if geste in ("tuch", "wink", "kappe", "hut"): kw = dict(arms=hoch, spread=0.22 + 0.10 * s, kopf="" if geste in ("kappe", "hut") else None)
+        elif geste == "weint": kw = dict(reach=(None, (0.17, -0.06, 1.40 + 0.01 * s)), pole=(None, (0.3, -0.6, -1.0)), nod=0.32)
+        elif geste == "blumen": kw = dict(arms=((0.2, 0.3), (2.2 + 0.12 * s, 0.2)))
+        elif geste == "reicht": q = I.lokal(self.reich_p, ort_[0], ort_[1], ort_[2], self.gw + w); kw = dict(reach=(None, tuple(q)), nod=-0.35, lean=0.06)
+        f = V.zivil(art, typ, **kw)
+        if geste == "tuch": V.tuch(f, 1)
+        elif geste == "weint": V.tuch(f, 1, False)
+        elif geste in ("blumen", "reicht"): V.strauss(f, 1, art)
+        elif geste in ("kappe", "hut"):
+            h = Geo(); h.hr = f.hr; hd = np.asarray(f.hands[1], float); h.Hd = I.tr(hd[0], hd[1], hd[2] + 0.02) @ I.ry(-1.2) @ I.tr(0, 0, -f.hr * 0.6); V.kopfputz(h, "kappe" if geste == "kappe" else "hut"); I.add(f, h)
+        g = Geo(); I.add(g, f, I.place(ort_[0], ort_[1], ort_[2], self.gw + w)); return g
+
+    def schatten(self, nah=None):
+        """Sonnenschatten: nah = None -> ganze Stadt zwischen Markt und Bahnhof (statisch); nah = (Mitte, Radius, mit_zug) -> feine Karte um den Nahbereich
+        samt der je Bild gebauten Figuren (self.dyn; vorher melde_vor/bahnhof_vor aufrufen)."""
+        S = self.S; R = self.R
+        if nah is None: R.sonne([S.m_stadt, S.m_fein, self.L.m_klein, self.m_fest, self.m_sk, self.m_zug_sch], center=(-215.0, 150.0, 362.0), radius=450.0, soft=0.45)
+        elif nah == "ohne": R.sonne([S.m_stadt, S.m_fein, self.L.m_klein, self.m_fest, self.m_sk], center=(-215.0, 150.0, 362.0), radius=450.0, soft=0.45)
+        else: R.sonne([S.m_stadt, S.m_fein, self.L.m_klein, self.m_fest, self.m_sk] + ([self.m_zug_sch] if nah[2] else []) + self.dyn, center=nah[0], radius=nah[1], soft=nah[3] if len(nah) > 3 else 0.30)
 
     # ---------------------------------------------------------------- Meldestelle
-    def am_tisch(self, u):
-        """Die Handlung am Tisch (Umlauf TZ = 6 s, passend zum Aufruecken): der Mann tritt heran (0–1,2), beugt sich vor und unterschreibt (1,4–4,0), richtet sich auf (4,0–4,8), geht ab (ab 5).
-        Der Schreiber schiebt das Blatt hin, sieht zu, nickt. Gebaut in Tischkoordinaten (+x = zur Schlange)."""
-        u = u % self.TZ; vor = sm(1.2, 1.9, u) * (1 - sm(3.9, 4.7, u)); schr = sm(1.8, 2.1, u) * (1 - sm(3.6, 3.9, u)); wig = 0.035 * math.sin(u * 17.0) * schr; lauf = 0.06 * math.sin(u * 6.0) * schr
-        hand = (-0.50 + 0.0, -0.06 + lauf + 0.10 * (u - 2.8) * schr, 0.84 + 0.02 * abs(math.sin(u * 17.0)) * schr)                                   # Ziel der rechten Hand in SEINEN Koordinaten (er blickt nach -x des Tischs)
-        f = I.figur(h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), style="kurz", lean=0.34 * vor, nod=0.30 * vor, reach=(None, (0.44 + wig * 0.3, -0.10 + lauf, 0.86 - 0.14 * vor)) if vor > 0.05 else None); LF.gesicht(f, art=2, haar=(0.70, 0.54, 0.28))
-        if vor > 0.3: hr = np.asarray(f.hands[1], float); I.limb(f, tuple(hr + (0.0, 0.0, 0.02)), tuple(hr + (0.05, 0.02, -0.12)), 0.012, 0.006, (0.10, 0.10, 0.12), 4)
-        s = LF.landser(None, rucksack=False, nah=True, art=5, sit=True, seat=0.46, legs_fwd=0.36, nod=0.25 * vor + 0.12 * sm(4.0, 4.4, u) * (1 - sm(4.6, 5.0, u)), reach=((0.36, 0.16, 0.84), (0.34 + 0.06 * sm(0.6, 1.2, u) * (1 - sm(4.4, 5.0, u)), -0.12, 0.84)), lean=0.10)
-        b = Geo(); b.box((-0.11, -0.15, 0.792), (0.11, 0.15, 0.798), (0.93, 0.92, 0.86)); return f, s, b
-    def melde_bild(self, t, nah=True):
-        R, S = self.R, self.S; tx, ty, tz = self.tisch; a = self.ax; M = I.tr(tx, ty, tz) @ I.rz(a); Pf = self.pfad; TZ = self.TZ; c = math.floor(t / TZ); p = t / TZ - c; u = t - c * TZ; L = self.L
-        f, s, b = self.am_tisch(u); geht_ab = u >= 5.0; self._mesh("schreiber", s, M @ I.tr(-0.72, 0.0, 0.0)); self._mesh("blatt", b, M @ I.tr(0.14, -0.05, 0.0))
-        if u >= 1.2 and not geht_ab: self._mesh("wenzl", f, M @ I.tr(0.78, 0.0, 0.0) @ I.rz(math.pi))
-        for k in range(1, len(Pf)):                                                    # wer auf Platz k steht, geht in diesem Takt auf Platz k-1; der Mann am Tisch (k = NA + 1 -> NA) wird oben als Handlung gezeigt
-            A, B = Pf[k], Pf[k - 1]; pid = c + k; v = int(LB._h(pid, 4.0) * 2); gr = 0.94 + 0.12 * LB._h(pid, 3.0); weit = k <= self.NA or k >= len(Pf) - 2
-            if k == self.NA + 1:
-                e = LB._trap(u, 1.2, 0.25); q = e; m = L.m_ge[v][int(q * L.NP) % L.NP] if 0.03 < e < 0.97 else L.m_st[v]
-                if u < 1.2: R.draw(m, I.place(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, float(S.h(A[0], A[1])), math.atan2(B[1] - A[1], B[0] - A[0])) @ I.sc(gr, gr, gr))
-                continue
-            if k == self.NA:
-                if not geht_ab: continue
-                e = (u - 5.0) / (TZ - 5.0) * 0.18; d = math.hypot(B[0] - A[0], B[1] - A[1]); q = d * e / 1.5; R.draw(L.m_ge[v][int(q * L.NP) % L.NP], I.place(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, float(S.h(A[0], A[1])), math.atan2(B[1] - A[1], B[0] - A[0])) @ I.sc(gr, gr, gr)); continue
-            e = p if weit else LB._trap(u, 1.3, 0.3); d = math.hypot(B[0] - A[0], B[1] - A[1]); N = max(1, int(round(d / 1.5))); geht = 0.0 < e < 1.0; q = N * e + (LB._h(pid, 5.0) if weit else 0.0)
-            m = L.m_ge[v][int(q * L.NP) % L.NP] if geht and (weit or 0.04 < q < N - 0.04) else L.m_st[v]; x, y = A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e
-            R.draw(m, I.place(x, y, float(S.h(x, y)), math.atan2(B[1] - A[1], B[0] - A[0]) if (geht or weit) else a + math.pi) @ I.sc(gr, gr, gr))
+    def person(self, m, **kw):
+        """Der Freiwillige Nummer m (m = Takt, in dem er unterschreibt). MW ist Wenzl."""
+        if m == self.MW: f = V.zivil(2, wenzl=True, **kw); return V.muetze_in_hand(f, 0) if kw.get("reach") is None or kw["reach"][0] is None else f
+        art = 700 + 13 * m; typ = ("arbeiter", "bauer", "herr", "bauer", "arbeiter")[m % 5]; f = V.zivil(art, typ, h=1.66 + 0.15 * V._v(art, 5), **kw)
+        if V._v(art, 20) < 0.45 and not kw.get("lean"): V.koffer(f, 0, V._v(art, 21) < 0.5)
+        return f
+    def am_tisch(self, u, m):
+        """Die Handlung am Tisch (Umlauf TZ = 6 s): der Mann steht vor dem Tisch (ab 1,2), beugt sich vor und unterschreibt (1,4–4,0), richtet sich auf (bis 4,8), geht ab 5,0.
+        Der Schreiber schiebt das Blatt hin, sieht zu, nickt. Rueckgabe in Tischkoordinaten: (Mann, Schreiber, Blatt, Pruefwerte)."""
+        vor = sm(1.2, 1.9, u) * (1 - sm(3.9, 4.7, u)); schr = sm(1.9, 2.2, u) * (1 - sm(3.6, 3.9, u)); lauf = 0.07 * (u - 2.9) * schr; wig = 0.012 * math.sin(u * 15.0) * schr
+        ziel = (0.50 + wig, -0.06 + lauf, 0.877 + 0.004 * math.sin(u * 15.0) * schr)                                                    # rechte Hand ueber dem Blatt (seine Koordinaten: er blickt zum Schreiber)
+        f = self.person(m, lean=0.36 * vor, nod=0.34 * vor, reach=(None, ziel) if vor > 0.05 else None); stift = None
+        if vor > 0.3: hr = np.asarray(f.hands[1], float); stift = hr + (0.035, 0.015, -0.058); I.limb(f, tuple(hr + (-0.03, -0.02, 0.07)), tuple(stift), 0.006, 0.011, (0.10, 0.10, 0.12), 5)
+        nick = 0.25 * vor + 0.14 * sm(4.0, 4.4, u) * (1 - sm(4.6, 5.0, u)); schieb = 0.07 * sm(0.5, 1.2, u) * (1 - sm(4.6, 5.2, u))
+        s = LF.landser(None, rucksack=False, nah=True, art=5, sit=True, seat=0.46, legs_fwd=0.36, nod=nick, turn=0.0, reach=((0.36, 0.20, 0.845), (0.30 + schieb, -0.10, 0.845)), lean=0.10)
+        b = Geo(); b.box((-0.11, -0.15, 0.792), (0.11, 0.15, 0.798), (0.95, 0.94, 0.88))
+        for k in range(5): b.box((-0.08, -0.11 + 0.045 * k, 0.798), (0.06, -0.095 + 0.045 * k, 0.7995), (0.25, 0.25, 0.30))                           # Zeilen des Formulars
+        return f, s, b, stift
+    def gang_kurz(self, m, p, **kw):
+        """Aufruecken um einen Platz: anderthalb kleine Schrittfolgen; Schrittweite waechst und schwindet, der Weg folgt der Schrittweite (kein Gleiten). p = 0..1 der Zeit -> (Figur, Weganteil)."""
+        N = 1.5; ph = N * p; env = lambda x: min(1.0, x / 0.3, (N - x) / 0.3); e = max(0.10, env(ph)); weg = lambda x: (x * x / 0.6 if x < 0.3 else 0.15 + (x - 0.3) if x < N - 0.3 else N - 0.3 - (N - x) ** 2 / 0.6) / (N - 0.3)
+        return self.person(m, walk=ph, tempo=(0.40 * e, 0.62, 0.07 * e, 0.03 * e, 0.25, 0.35, 0.03), **kw), weg(ph)
+    def melde_vor(self, t, nah=True):
+        """Baut die bewegten Figuren der Meldestelle fuer die Zeit t (Liste self.zeichnen); danach schatten(), dann melde_bild()."""
+        S = self.S; TZ = self.TZ; n = math.floor(t / TZ); u = t - n * TZ; self.dyn = []; Z = self.zeichnen = []; M = self.MT; h_ = lambda x, y: float(S.h(x, y)); k = 0
+        f, s, b, stift = self.am_tisch(u, n); self.stift = None if stift is None else (I.rz(math.pi) @ np.append(stift, 1.0))[:3] + (0.80, 0, 0)
+        Z.append(self._welt("schreiber", s, M @ I.tr(-0.74, 0.0, 0.0))); Z.append(self._welt("blatt", b, M @ I.tr(0.20, 0.0, 0.0)))
+        if 1.2 <= u < 5.0: Z.append(self._welt("amtisch", f, M @ I.tr(0.80, 0.0, 0.0) @ I.rz(math.pi)))
+        def geht(name, m, x, y, w, weg, **kw):                                                                                           # fortlaufend Gehender: Phase aus dem Weg
+            hh = 1.71 if m == self.MW else 1.66 + 0.15 * V._v(700 + 13 * m, 5); Z.append(self._welt(name, self.person(m, walk=weg / I.zyklus(h=hh), **kw), I.place(x, y, h_(x, y), w)))
+        def steht(m, p, w): Z.append((self._fest(("steht", m), lambda: self.person(m)), I.place(p[0], p[1], p[2], w)))
+        # zum Tisch (0–1,2 s) und Schlange: wer im Takt n auf Platz i steht, kam von Platz i+1 (Welle von vorn nach hinten)
+        P = [self.steh] + self.platz
+        for i in range(self.NQ + 1):
+            m = n + i; A = P[i + 1] if i < self.NQ else None; B = P[i]; t0 = 0.0 if i == 0 else 0.45 + 0.24 * i; T = 1.2 if i == 0 else 1.4; nxt = P[i - 1] if i > 0 else self.tisch; wb = math.atan2(nxt[1] - B[1], nxt[0] - B[0])
+            if i == 0 and u >= 1.2: continue                                                                                             # der steht jetzt am Tisch (am_tisch)
+            if i == self.NQ: continue
+            if u <= t0: steht(m, A, math.atan2(B[1] - A[1], B[0] - A[0]) if i < self.NQ - 0 else wb)
+            elif u >= t0 + T: steht(m, B, wb)
+            else:
+                f_, e = self.gang_kurz(m, (u - t0) / T); wa = math.atan2(B[1] - A[1], B[0] - A[0]); x, y = A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e
+                Z.append(self._welt("g%d" % k, f_, I.place(x, y, h_(x, y), wa + ((wb - wa + math.pi) % (2 * math.pi) - math.pi) * sm(0.6, 1.0, e)))); k += 1
+        # Zulauf: wer in spaeteren Takten dran ist, kommt den Markt herunter (1,2 m/s) und erreicht den letzten Platz, wenn die Welle dort ankommt
+        (lx, ly), (dx, dy) = self.zul; tl = 0.45 + 0.24 * (self.NQ - 1) + 1.4
+        for j in range(9):
+            m = n + self.NQ + j; an = (m - self.NQ) * TZ + tl - TZ; d = 1.2 * (an - t)                                                  # Ankunft auf dem letzten Platz
+            if d <= 0: continue
+            q = self.W((lx + dx * d + 0.5 * math.sin(d * 0.21 + m), ly + dy * d)); w0 = self.at + math.atan2(dy, dx) + math.pi; geht("z%d" % j, m, q[0], q[1], w0 + 0.1 * math.cos(d * 0.21 + m), 200.0 - d)
+        # Abgang: vom Tisch um die Ecke zur Sammelreihe (1,15 m/s), dort bleibt er stehen
+        for j in range(0, 3):
+            m = n - j; ta = t - (m * TZ + 5.0)
+            if ta < 0 or m < 0: continue
+            W_ = [np.array(p) for p in self.ab_weg] + [np.array(self.reihe[10 + m % 6])]; L_ = [float(np.hypot(*(W_[i + 1] - W_[i]))) for i in range(len(W_) - 1)]; d = 1.15 * ta; ges = sum(L_)
+            if d >= ges: q = self.W(W_[-1]); steht(m, (q[0], q[1], h_(q[0], q[1])), self.at - math.pi / 2); continue
+            i = 0; dd = d
+            while dd > L_[i]: dd -= L_[i]; i += 1
+            e = dd / L_[i]; p = W_[i] + (W_[i + 1] - W_[i]) * e; ri = math.atan2(*(W_[i + 1] - W_[i])[::-1]); r0 = math.atan2(*(W_[i] - W_[i - 1])[::-1]) if i > 0 else math.pi; r1 = math.atan2(*(W_[i + 2] - W_[i + 1])[::-1]) if i + 2 < len(W_) else -math.pi / 2
+            dw = lambda a_, b_: (b_ - a_ + math.pi) % (2 * math.pi) - math.pi; ri = ri + dw(ri, r0) * 0.5 * (1 - sm(0.0, 0.8, dd)) + dw(ri, r1) * 0.5 * sm(L_[i] - 0.8, L_[i], dd)
+            q = self.W(p); geht("a%d" % j, m, q[0], q[1], self.at + ri, d)
+        for m in range(max(0, n - 12), n - 2):                                                                                            # wer schon laenger fertig ist, steht in der Reihe
+            if m >= 0: q = self.W(self.reihe[10 + m % 6]); steht(m, (q[0], q[1], h_(q[0], q[1])), self.at - math.pi / 2)
+        self._aufraeumen(k, "g")
+    def melde_bild(self, t):
+        R = self.R
+        for z in self.zeichnen: R.draw(z) if not isinstance(z, tuple) or len(z) != 2 or not isinstance(z[1], np.ndarray) else R.draw(z[0], z[1])
+        k = int(round(t * 30))
+        for (p, j) in self.fahnen_m: R.draw(self.m_fl[j][(k // 2 + 9 * j) % 24], I.place(p[0], p[1], p[2], 2.4 + 0.25 * math.sin(t * 0.4 + j)))
+
+    def leben(self, t, bahnhof=True):
+        """Was in der Stadt von selbst geschieht (Bausteine aus stadtleben, Orte an die Meldestelle angepasst): Zuschauer, Spaziergaenger, Huehner, Kinder
+        und Hund am Brunnen, Fuhrwerk (schon oben am Markt), Kaminrauch; am Bahnhof die Fahnen."""
+        L, S, R = self.L, self.S, self.R; R.draw(L.m_klein); R.draw(self.m_fest)
+        for (ox, oy, tx, ty, td, v, w0, w1, tempo, gr) in self.zu: R.draw(L.m_st[v], I.place(ox, oy, float(S.h(ox, oy)), w0) @ I.sc(gr, gr, gr))
+        hl = L.h_leute
+        for i in range(hl.n):
+            if self.anker[i] is None: continue
+            x, y, w, m = hl.stand(i, t, lambda i_, tt: self.anker[i_]); g_ = hl.gr[i]; R.draw(m, I.place(x, y, float(S.h(x, y)), w) @ I.sc(g_, g_, g_))
+        L.h_huhn.zeichne(t, lambda i, tt: L.hof[i % len(L.hof)], z=lambda x, y: float(S.h(x, y)))
+        fx, fy, fz = L.brunnen
+        for j in range(3): rr = 6.5 + 0.7 * j; a = -(2.6 * t / rr) - j * 0.55; x, y = fx + rr * math.cos(a), fy + rr * math.sin(a); R.draw(L.m_kind[int(2.6 * t / 1.25 * 8 + j * 3) % 8], I.place(x, y, float(S.h(x, y)), a - math.pi / 2) @ I.sc(0.64, 0.64, 0.64))
+        rr = 7.0; a = -(2.6 * t / rr) - 2.2; x, y = fx + rr * math.cos(a), fy + rr * math.sin(a); R.draw(L.m_hund[int(2.6 * t / 0.9 * 8) % 8], I.place(x, y, float(S.h(x, y)), a - math.pi / 2))
+        x, y, z, an, weg = L.fuhrwerk(t + 86.0); R.draw(L.m_wagen, I.place(x, y, z, an)); R.draw(L.m_paar[int(weg / 1.7 * 12) % 12], I.place(x + math.cos(an) * 4.3, y + math.sin(an) * 4.3, z, an))
+        for i, p in enumerate(L.rauch):
+            for j in range(6): u = ((t * 0.10 + j / 6.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(L.m_rauch, I.place(p[0] - 6.0 * u * u + w_ * u, p[1] + 7.0 * u * u, p[2] + 0.2 + 6.0 * u, 0.0, 0.3 + 1.8 * u), alpha=0.16 * min(1.0, u * 8) * (1 - u) ** 1.5, lit=0.35, depth_write=False)
+        k = int(round(t * 30))
+        for (p, j) in self.fahnen_b: R.draw(self.m_fl[j][(k // 2 + 7 * j + 3) % 24], I.place(p[0], p[1], p[2], 2.4 + 0.25 * math.sin(t * 0.4 + j)) @ I.sc(1.25, 1.25, 1.25))
 
     # ---------------------------------------------------------------- Bahnhof
-    def zug_weg(self, ab): return 0.0 if ab <= 0 else 0.5 * 0.3 * min(ab, 14.0) ** 2 + max(0.0, ab - 14.0) * 0.3 * 14.0                          # faehrt langsam an (0,3 m/s²), nach 14 s gleichmaessig
-    def bahnhof_bild(self, t, ab=0.0):
-        """ab = Sekunden seit der Abfahrt (<= 0: der Zug steht)."""
-        R = self.R; w = self.zug_weg(ab); gw = self.gw; Q = self.Q
+    def zug_weg(self, ab): return 0.0 if ab <= 0 else 0.5 * 0.42 * min(ab, 14.0) ** 2 + max(0.0, ab - 14.0) * 0.42 * 14.0                        # faehrt langsam an (0,42 m/s²), nach 14 s gleichmaessig
+    def bahnhof_bild(self, t, ab=0.0, nah=True):
+        """ab = Sekunden seit der Abfahrt (<= 0: der Zug steht). nah: ausgearbeitete Fensterleute an den drei Wagen beim Spruch."""
+        R = self.R; w = self.zug_weg(ab); gw = self.gw; Q = self.Q; ph = int(t * 1.35 * self.NPH) % self.NPH; UK = self.UK
         x, y, z = Q(46.0 + w, 0.0, self.zq(46.0 + w) - 0.10); R.draw(self.m_lok, I.place(x, y, z, gw))
         for k in range(self.NW):
-            uu = 46.0 - 16.0 - 11.2 * k + w; dz = self.zq(uu) - 0.10; x, y, z = Q(uu, 0.0, dz); R.draw(self.m_wag, I.place(x, y, z, gw))
-            for j in range(4):                                                         # Soldaten lehnen aus den Fenstern und winken (Arm bewegt sich)
-                ph = t * 2.6 + k * 1.3 + j * 2.1; x2, y2, z2 = Q(uu - 3.5 + j * 2.3, 1.36, 2.75 + dz); R.draw(self.m_kopf, I.place(x2, y2, z2, gw) @ I.rz(0.0) @ I.rx(0.25 * math.sin(ph)))
-        for j in range(7): u = ((t * 0.30 + j / 7.0) % 1.0); x, y, z = Q(49.3 + w - (2.0 + 7.0 * min(1.0, max(ab, 0.0) / 10.0)) * u * 4.0, 0.0, self.zq(46.0 + w) + 4.4 + 9.0 * u); R.draw(self.m_dampf, I.place(x, y, z, 0.0, 0.7 + 3.4 * u), alpha=0.42 * (1 - u), lit=0.6, depth_write=False)
-        for (x, y, v, ph, f, gr, winkt, dw) in self.menge:                              # die Menge schaut dem Zug nach und winkt
-            k = int((t * f + ph) % 2.0 > 1.0) if winkt else 0; zx, zy, _ = Q(46.0 + w - 30.0, 0.0, 0.0); w0 = self.gw - math.pi / 2; wi = w0 + ((math.atan2(zy - y, zx - x) - w0 + math.pi) % (2 * math.pi) - math.pi) * min(1.0, max(ab, 0.0) / 6.0)
-            R.draw(self.m_wink[v][k] if winkt else self.L.m_st[v], I.place(x, y, self.bz + 0.35, wi + dw) @ I.sc(gr, gr, gr))
+            uu = UK + 11.2 - 11.2 * k + w; dz = self.zq(uu) - 0.10; x, y, z = Q(uu, 0.0, dz); Mw = I.place(x, y, z, gw); R.draw(self.m_wag[self.wag[k][0]], Mw)
+            if k in self.m_fl_nah: R.draw(self.m_fl_nah[k][(ph + 3 * k) % self.NPH], Mw)
+            else:
+                for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; x2, y2, z2 = Q(uu + FENSTER[i], 1.42, 2.80 + dz); R.draw(self.m_kopf, I.place(x2, y2, z2, gw) @ I.rx(0.25 * math.sin(p_)))
+        for j in range(8): u = ((t * 0.30 + j / 8.0) % 1.0); st = min(1.0, max(ab, 0.0) / 8.0); x, y, z = Q(49.3 + w - (2.0 + 7.0 * st) * u * 4.0, 0.0, self.zq(46.0 + w) + 4.4 + 9.0 * u); R.draw(self.m_dampf, I.place(x, y, z, 0.0, 0.8 + (3.4 + 1.5 * st) * u), alpha=0.46 * (1 - u), lit=0.6, depth_write=False)
+        zx, zy, _ = Q(46.0 + w - 30.0, 0.0, 0.0); w0 = self.gw - math.pi / 2; dreh = min(1.0, max(ab, 0.0) / 6.0)
+        for (x, y, v, ph_, f, gr, winkt, dw, u, vv) in self.menge:                              # die Menge schaut dem Zug nach und winkt
+            k = int((t * f + ph_) % 2.0 > 1.0) if winkt else 0; wi = w0 + ((math.atan2(zy - y, zx - x) - w0 + math.pi) % (2 * math.pi) - math.pi) * dreh * 0.8
+            R.draw(self.m_wink[v][k] if winkt and v < 5 else self.L.m_st[v], I.place(x, y, self.bz + 0.35, wi + dw) @ I.sc(gr, gr, gr))
+        for i, ms in enumerate(self.m_nah_b): R.draw(ms[(ph + 3 * i) % self.NPH])
+        R.draw(self.m_kap[int(t * 2.0 * self.NPH) % self.NPH])
+        for j in range(2):                                                                      # zwei Buben laufen am Bahnsteigrand hinter der Menge entlang
+            s = (t * 2.4 + 31.0 * j) % 96.0 - 48.0; x, y, z = Q(s, 10.2 + 0.25 * math.sin(s * 0.3 + j), 0.35); R.draw(self.m_bub[int(abs(t * 2.4) / 1.25 * 8 + 3 * j) % 8], I.place(x, y, z, gw) @ I.sc(0.66, 0.66, 0.66))
+
+def Geo_h(b):
+    """Hilfsobjekt fuer volk.koffer: „Hand“ 0,45 m ueber dem Bodenpunkt b (Koffer steht am Boden)."""
+    g = Geo(); g.hands = [np.array((b[0], b[1], b[2] + 0.42)), np.array((b[0], b[1], b[2] + 0.42))]; return g
