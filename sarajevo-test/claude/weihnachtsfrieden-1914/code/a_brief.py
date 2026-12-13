@@ -88,7 +88,7 @@ class Szene:
                 p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
                 F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=ramp(t, 11.7, 12.5), schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0045), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
-            S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 38.0
+            S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0
             if self._sonne != "o": R.sonne([S.m_stadt, S.m_fein, Lb.m_klein], center=(SW.KERN[0], SW.KERN[1], 365.0), radius=520.0, soft=0.5); self._sonne = "o"
             for (ein, lc) in ((self.l_plakat(t), self.c_plakat), (self.l_wenzl(t), self.c_wenzl)):                       # Lupe zuerst (eigene Kamera), dann das Hauptbild
                 if ein > 0.004: S.bild(lc, tw, fog=0.0002); Lb.bild(tw, zu); a_ = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h_, w_ = a_.shape[:2]; lupe = Image.fromarray(a_[:, (w_ - h_) // 2:(w_ - h_) // 2 + h_])
