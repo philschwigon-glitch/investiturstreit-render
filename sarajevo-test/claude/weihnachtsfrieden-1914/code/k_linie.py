@@ -81,8 +81,8 @@ class Szene:
         self.k2 = [(533.6, (fx - 9, fy, zf, 104.0, 270.0, 40.0, 38.0)), (538.0, (fx - 9, fy, zf, 102.0, 270.0, 40.0, 38.0)), (545.6, (fx - 9, fy - 2, zf, 95.0, 270.0, 40.0, 38.0)), (547.4, (wf[0] - 9, wf[1] + 9, zf, 60.0, 270.0, 38.0, 38.0)), (551.2, (wf[0] - 9, wf[1] + 9, zf, 55.0, 270.0, 38.0, 38.0))]
         self.weit = (-470.0, 1010.0, 42.0)
         zd = float(W.H(mx, my)); sj = self.sj = float(W.w_ab[1][np.argmax(W.w_ab[0][:, 0] < MS.XG + 0.7)]); self.wnr = int(round((sj - 1.2 - V_GANG * tau(563.8)) / 1.7))
-        wa = W.w_ab; azw = math.degrees(math.atan2(wa[0][60][0] - wa[0][0][0], wa[0][60][1] - wa[0][0][1])) + 180.0 + 32.0; ia, ib = int(np.argmax(wa[1] > 58.0)), int(np.argmax(wa[1] > 84.0))
-        self.k3b = [(553.5, (wa[0][ia][0], wa[0][ia][1], wa[2][ia] + 1.0, 50.0, azw, 21.0, 38.0)), (558.5, (wa[0][ib][0], wa[0][ib][1], wa[2][ib] + 1.0, 44.0, azw + 5.0, 19.0, 38.0))]
+        wa = W.w_ab; azw = math.degrees(math.atan2(wa[0][60][0] - wa[0][0][0], wa[0][60][1] - wa[0][0][1])) + 180.0 + 32.0; ia, ib = int(np.argmax(wa[1] > 76.0)), int(np.argmax(wa[1] > 98.0))
+        self.k3b = [(553.5, (wa[0][ia][0], wa[0][ia][1], wa[2][ia] + 1.0, 47.0, azw, 25.0, 38.0)), (558.5, (wa[0][ib][0], wa[0][ib][1], wa[2][ib] + 1.0, 43.0, azw + 5.0, 23.0, 38.0))]
         self.k3c = [(557.5, (-560.0, 1012.0, float(W.H(-560.0, 1012.0)), 360.0, 272.0, 27.0, 38.0)), (560.6, (gx + 15.0, MS.YAB - 5.0, zb, 64.0, 276.0, 34.0, 38.0)), (562.6, (gx + 2.0, MS.YAB + 5.0, zb + 3.0, 70.0, 280.0, 14.0, 38.0)), (565.0, (gx + 1.0, MS.YAB + 5.0, zb + 3.0, 66.0, 281.0, 13.0, 38.0))]
         self.k4 = [(564.0, (gx - 2.5, YW + 5.0, zb, 36.0, 14.0, 44.0, 36.0)), (569.9, (gx - 1.5, YW + 7.5, zb, 31.0, 13.0, 44.0, 36.0)), (573.6, (gx - 0.5, YW + 12.0, zb, 33.0, 12.0, 44.0, 36.0)), (576.8, (gx + 9.0, 1030.0, zb, 52.0, 10.0, 46.0, 36.0))]
         z1 = zb + 0.4
@@ -200,7 +200,7 @@ class Szene:
         R, W = self.R, self.W; cam = fahrt(self.k3b, t); nacht = 0.88
         W.licht(nacht); R.lights = [((p[0], p[1], p[2]), 16.0, (1.0, 0.62, 0.28)) for p in W.fenster[:4]]
         W.schatten((MS.MX - 100.0, MS.MY, 80.0), 420.0); W.welt(cam, t, nacht); self.leben(cam, t, nacht); W.kolonne(W.w_ab, t, cam, 700.0, v=V_GANG, atem=t); W.kolonne(W.w_auf, t, cam, 700.0, v=V_GANG)
-        o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); KG.tafel(o, "RELIEF", "ONLY AT NIGHT", auf(t, 554.2, 558.6)); KG.schild(o, W.kirche, "MESSINES", auf(t, 555.6, 558.6), 90, -60, 30, TEXT, sub="ON THE RIDGE")
+        o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); KG.tafel(o, "RELIEF ONLY AT NIGHT", "MESSINES · THE VILLAGE ON THE RIDGE", auf(t, 554.2, 558.6))
         return self.ende(o, nacht)
 
     # ------------------------------------------------------------------------------------------------ 3c · den Hang hinunter in den vordersten Graben
@@ -225,15 +225,17 @@ class Szene:
     def s_graben(self, t):
         R, W = self.R, self.W; cam = fahrt(self.k4, t); nacht = 0.88 * sm(t, 573.3, 574.5); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; xr = float(W.gx(MS.YR)); q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); mitte = (1490, 360); seite = "l"
         eA, eB, eC = le(t, 565.0, 569.9), le(t, 570.2, 573.6), le(t, 574.0, 576.2); lb = None
-        def bild(c):
-            W.welt(c, t, nacht); self.leben(c, t, nacht); W.wenzl_wasser(t - 564.0); W.rutsch(t - 570.4); W.ratte(t, MS.YW + 16.0)
+        def bild(c, sn=None):
+            W.welt(c, t, nacht); self.leben(c, t, nacht)
+            if sn: R.draw(W.tmp[sn], I.tr(0, 0, 0))
+            W.wenzl_wasser(t - 564.0); W.rutsch(t - 570.4); W.ratte(t, MS.YW + 16.0)
             if nacht > 0.05: W.traeger(t)
         W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); R.lights = [((q[0] - 0.3, q[1] + 0.25, q[2] + 0.45), 4.5, (1.0 * nacht, 0.68 * nacht, 0.32 * nacht))] if nacht > 0.05 else []        # abgeblendete Laterne des vorderen Traegers
-        if eA > 0: W.schnitt(MS.YW - 1.7, "sA"); bild(schnittcam((gx - 0.30, MS.YW, zf + 1.0), 6.4, 0.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - 1.7)); lb = self.lbild(t); pa = (gx, MS.YW, zf + 1.5); ti = ("KNEE-DEEP IN WATER", "FOR DAYS"); ein = eA
-        elif eB > 0: W.schnitt(MS.YR - 2.3, "sA"); bild(schnittcam((xr + 0.25, MS.YR - 0.2, zf + 0.95), 7.4, 13.0, 13.0, 24.0, 7.4 * math.cos(math.radians(13.0)) - 2.3)); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
+        if eA > 0: W.schnitt(MS.YW - 1.7, "sA"); bild(schnittcam((gx - 0.30, MS.YW, zf + 1.0), 6.4, 0.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - 1.7), "sA"); lb = self.lbild(t); pa = (gx, MS.YW, zf + 1.5); ti = ("KNEE-DEEP IN WATER", "FOR DAYS"); ein = eA
+        elif eB > 0: W.schnitt(MS.YR - 2.3, "sA"); bild(schnittcam((xr + 0.25, MS.YR - 0.2, zf + 0.95), 7.4, 13.0, 13.0, 24.0, 7.4 * math.cos(math.radians(13.0)) - 2.3), "sA"); lb = self.lbild(t); pa = (xr + 0.4, MS.YR, zf + 1.2); ti = ("THE CLAY WON'T HOLD", "WALLS CAVE IN"); ein = eB
         elif eC > 0:
-            mitte = (440, 380); seite = "r"; yt = float(W.ky(0, q[0])); W.schnitt_k(q[0], yt - 0.47, q[2])
-            bild(schnittcam((q[0] + 0.2, yt, q[2] + 0.95), 6.6, 0.0, 9.0, 24.0, 6.6 * math.cos(math.radians(9.0)) - 0.44, oben=1.7)); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC
+            mitte = (440, 380); seite = "r"; nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.47 * nx, q[1] - 0.47 * ny, q[2], q[3])
+            bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.6, math.degrees(math.atan2(nx, ny)), 9.0, 24.0, 6.6 * math.cos(math.radians(9.0)) - 0.44, oben=1.7), "schnittk"); lb = self.lbild(t); pa = (q[0], q[1], q[2] + 1.6); ti = ("FOOD CARRIERS", "ONLY AFTER DARK"); ein = eC
         bild(cam)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht))
         if lb is not None: self.lupe(o, cam, lb, pa, ein, ti[0], ti[1], mitte=mitte, seite=seite)
@@ -246,7 +248,7 @@ class Szene:
         if am > 0: R.line(self.l_mass, AMBER, 3.4, am, emis=1.6, depth=False)
         o = Overlay(cam); ka2 = ramp(t, 600.5, 601.2); self.regnen(o, t, self.regen_a(cam) * (1 - ka2))
         KG.schild(o, W.wenzl_kopf, "WENZL", auf(t, 581.9, 584.4), 120, -110, 26, AMBER)
-        for (a0, a1, p, s, col, dx, dy) in ((584.4, 587.4, self.p_wehr, "PARAPET", TEXT, -40, -150), (585.9, 589.3, self.p_draht, "BARBED WIRE", TEXT, 60, -130), (587.6, 591.6, self.p_gras, "NO MAN'S LAND", HELL, 30, -170), (591.5, 594.6, self.p_bdraht, "BRITISH WIRE", KHAKI, -60, -130),
+        for (a0, a1, p, s, col, dx, dy) in ((584.4, 587.4, self.p_wehr, "PARAPET", TEXT, -40, -150), (585.9, 588.3, self.p_draht, "BARBED WIRE", TEXT, 60, -130), (587.6, 591.6, self.p_gras, "NO MAN'S LAND", HELL, 30, -170), (591.5, 594.6, self.p_bdraht, "BRITISH WIRE", KHAKI, -60, -130),
                                         (593.8, 596.6, self.p_bwehr, "BRITISH PARAPET", KHAKI, 110, -165), (594.8, 596.9, self.p_bgraben, "BRITISH TRENCH", KHAKI, -120, -95)):
             schild(o, cam, p, s, auf(t, a0, a1, 0.3), dx, dy, 30, col)
         KG.schild(o, (self.mi, MS.YW, self.zb + 3.0), "< 100 M", am, 0, -64, 42, AMBER, dot=False)

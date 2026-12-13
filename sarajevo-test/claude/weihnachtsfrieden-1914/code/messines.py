@@ -435,7 +435,7 @@ class Messines:
             while y < YW + 46.0:
                 L = r.uniform(1.6, 3.2)
                 if r.random() < 0.8 and frei(xr_, y + L / 2) and not (abs(y + L / 2 - (YW - 38.0)) < 3.0):
-                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.13, y, z0), (xr_ + 0.13, y, z0), (xr_ + 0.13, y + L, z1), (xr_ - 0.13, y + L, z1)]); C.append(np.array((0.36, 0.35, 0.21)) * r.uniform(0.9, 1.1))
+                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.13, y, z0), (xr_ + 0.13, y, z0), (xr_ + 0.13, y + L, z1), (xr_ - 0.13, y + L, z1)]); C.append(np.array((0.285, 0.28, 0.165)) * r.uniform(0.92, 1.08))
                 y += L + r.uniform(0.1, 0.9)
         g.quads(np.array(Q), np.array(C))
         def hecke(a, b, luecke=0.2):
@@ -457,7 +457,7 @@ class Messines:
             if not frei(x, y, 7.5): continue
             n += 1; z = Hh(x, y) + 0.04; a = np.linspace(0, 2 * math.pi, 11); ra, rb, w0 = r.uniform(0.5, 1.7), r.uniform(0.35, 1.0), r.uniform(0, 3.1); pp = [(x + ra * math.cos(q) * math.cos(w0) - rb * math.sin(q) * math.sin(w0), y + ra * math.cos(q) * math.sin(w0) + rb * math.sin(q) * math.cos(w0), z) for q in a]
             g.tris([[(x, y, z), pp[i], pp[i + 1]] for i in range(10)], np.array((0.60, 0.64, 0.68)) * r.uniform(0.9, 1.05))
-        for k in range(620):                                                                     # Niemandsland: hohes vergilbtes Gras in Bulten
+        for k in range(1500):                                                                     # Niemandsland: hohes vergilbtes Gras in Bulten
             y = r.uniform(Y0 + 5, Y1 - 5); x = mitte + r.uniform(-27.0, 27.0) + 0.5 * (float(self.gx(y)) + float(self.bx(y)) - XG - XB)
             if not frei(x, y, 12.0): continue
             c = np.array(((0.50, 0.46, 0.25), (0.43, 0.43, 0.22), (0.54, 0.49, 0.29))[k % 3]) * r.uniform(0.85, 1.12); hh = r.uniform(0.55, 1.05); z = Hh(x, y)
@@ -646,7 +646,7 @@ class Messines:
         else: R.draw(self.m_posten, I.rz(math.pi)); R.draw(self.m_bposten)
         for (x, y, a) in self.tote[(4 if ohne_laeufer else 0):]: R.draw(self.m_steh, I.place(x, y, float(self.H(x, y)) + 0.15, a) @ I.ry(math.pi / 2))
         if eimer and nacht < 0.5:
-            for i, y in enumerate((YR + 2.0, 1052.0, 962.0, 1100.0, 908.0)):
+            for i, y in enumerate((YR + 3.1, 1052.0, 962.0, 1100.0, 908.0)):
                 if abs(y - cam.target[1]) > 120: continue
                 x = float(self.gx(y)); z = float(self.H(x, y)) + 0.04 - TIEF_F; k = int(((t * 0.21 + i * 0.37) % 1.0) * 24); M = I.place(x - 0.12, y, z, 0.0); R.draw(self.m_eimer[k], M)
                 if self.m_tropfen[k] is not None: R.draw(self.m_tropfen[k], M)
@@ -656,7 +656,7 @@ class Messines:
     def antreten(self, t, glut=0.0, leer=0.0, lupe=False):
         """Schaubild auf dem Antreteplatz: t = Filmzeit (der Ersatz rueckt bis ~541 s ein, Gang haengt am Weg); glut = 2. Kompanie in Bernstein; leer = die fehlenden 1 600 als Schemen."""
         R = self.R; P = self.platz; AMB = np.array((2.0, 1.4, 0.45)); T = P[:, 4:7].copy(); k2 = self.platz_k == 1; T[k2] = T[k2] * (1 - glut) + AMB * glut; da = self.alt & ~self.nah_i; rest = (self.neu_T - t) * 1.45; an = self.neu & (rest <= 0); geht = self.neu & (rest > 0) & (rest < 75)
-        A = np.concatenate([P[da | an, :4], T[da | an]], 1); R.draw(R.instances(self.m_platz, A)); R.draw(self.m_nah, tint=(0.10, 0.11, 0.13, 0.42) if lupe else (1.0, 0.72, 0.28, 0.35 * glut)); R.draw(self.m_nahw, tint=(1.0, 0.72, 0.28, 0.0 if lupe else 0.35 * glut)); R.draw(self.m_stab)
+        A = np.concatenate([P[da | an, :4], T[da | an]], 1); R.draw(R.instances(self.m_platz, A)); R.draw(self.m_nah, tint=(0.16, 0.17, 0.19, 0.26) if lupe else (1.0, 0.72, 0.28, 0.35 * glut)); R.draw(self.m_nahw, tint=(1.0, 0.72, 0.28, 0.0 if lupe else 0.35 * glut)); R.draw(self.m_stab)
         if geht.any():
             x = P[geht, 0] - rest[geht]; z = self.H(x, P[geht, 1]); ph = (np.floor(x / 1.65 * self.NP) % self.NP).astype(int)
             for k in range(self.NP):
@@ -707,10 +707,10 @@ class Messines:
         for i in range(len(d) - 1):
             q = [(X[i], yc, zu), (X[i + 1], yc, zu), (X[i + 1], yc, Z[i + 1] - 0.22), (X[i], yc, Z[i] - 0.22)]; g.quads([q, q[::-1]], (0.25, 0.19, 0.12)); q = [(X[i], yc, Z[i] - 0.22), (X[i + 1], yc, Z[i + 1] - 0.22), (X[i + 1], yc, Z[i + 1]), (X[i], yc, Z[i])]; g.quads([q, q[::-1]], (0.36, 0.28, 0.17))
         zf = float(self.H(x0, yc)) + 0.04 - TIEF_F; q = [(x0 - 0.47, yc - 0.02, zf), (x0 + 0.5, yc - 0.02, zf), (x0 + 0.5, yc - 0.02, zf + WT), (x0 - 0.47, yc - 0.02, zf + WT)]; g.quads([q, q[::-1]], (0.40, 0.45, 0.46))
-        self._mesh(name, g)
-    def schnitt_k(self, x, y, zf, name="schnittk"):
-        """Erdreich unter der Sohle des Verbindungsgrabens an der Schnittkante (Lupe Essentraeger, Blick nach Norden)."""
-        g = Geo(); q = [(x - 9.0, y, zf - 3.0), (x + 9.0, y, zf - 3.0), (x + 9.0, y, zf + 0.01), (x - 9.0, y, zf + 0.01)]; g.quads([q, q[::-1]], (0.25, 0.19, 0.12)); self._mesh(name, g)
+        self._mesh(name, g, False)
+    def schnitt_k(self, x, y, zf, w=0.0, name="schnittk"):
+        """Erdreich unter der Sohle des Verbindungsgrabens an der Schnittkante durch (x, y), laengs der Grabenrichtung w (Lupe Essentraeger)."""
+        g = Geo(); c, s_ = 9.0 * math.cos(w), 9.0 * math.sin(w); q = [(x - c, y - s_, zf - 3.0), (x + c, y + s_, zf - 3.0), (x + c, y + s_, zf + 0.01), (x - c, y - s_, zf + 0.01)]; g.quads([q, q[::-1]], (0.25, 0.19, 0.12)); self._mesh(name, g, False)
     def wenzl_wasser(self, u, zeichne=True):
         """Wenzl in seiner Bucht (YW): steht bis zu den Knien im Wasser, Blick zur Brustwehr; verlagert das Gewicht, haucht in die Haende (Umlauf 7 s). Gewehr lehnt an der Wand."""
         u = u % 7.0; hauch = s1(1.6, 2.5, u) * (1 - s1(4.4, 5.3, u)); tritt = math.sin(2 * math.pi * u / 7.0); x = float(self.gx(YW)); z = float(self.H(x, YW)) + 0.04 - TIEF_F
@@ -736,7 +736,7 @@ class Messines:
         p0 = np.array((x + 1.02, YR - 0.6, zf + 0.72)); p1 = np.array((x + 0.20, YR - 0.6, zf + 0.34)); p = p0 + (p1 - p0) * k; I.add(g, sch, I.tr(*p) @ I.ry(-0.95 * k) @ I.rz(0.12 * k))
         for j in range(5):                                                                       # Brocken, die nachfallen
             kk = s1(0.25 + 0.12 * j, 0.8 + 0.05 * j, k); q0 = np.array((x + 0.95, YR - 1.3 + 0.36 * j, zg - 0.1)); q1 = np.array((x + 0.30 - 0.1 * (j % 2), YR - 1.5 + 0.42 * j, zf + WT + 0.05)); q = q0 + (q1 - q0) * kk; I.rbox(g, tuple(q - (0.13, 0.15, 0.10)), tuple(q + (0.13, 0.15, 0.10)), tuple(c * (0.85 + 0.06 * j)), 0.07)
-        if k > 0.03: g.box((x + 0.56, YR - 1.55, zf + 0.25), (x + 1.4, YR + 0.35, zg + 0.24 - 0.30 * k), tuple(NASS * 0.75))       # frische Abbruchnische (dunkel, nass)
+        if k > 0.03: g.box((x + 0.56, YR - 1.55, zf + 0.25), (x + 1.4, YR + 1.2, zg + 0.24 - 0.30 * k), tuple(NASS * 0.75))       # frische Abbruchnische (dunkel, nass)
         self._mesh("rutsch", g)
         heb = s1(1.6, 2.8, u); f = LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
         hl, hr = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); m = (hl + hr) / 2 + (0.10, 0, 0.0); e = (hl - hr) / np.linalg.norm(hl - hr)
