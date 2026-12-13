@@ -7,8 +7,8 @@ def regen(o, t, staerke=1.0, seed=3):
     r = np.random.default_rng(seed)
     for i in range(int(420 * staerke)):
         x = r.uniform(-100, 2020); y = (r.uniform(0, 1300) + t * r.uniform(1500, 2100)) % 1300 - 110; L = r.uniform(26, 60); o.line([(x, y), (x - 0.16 * L, y + L)], (205, 212, 225), 1.3, 0.16 * r.uniform(0.5, 1.0))
-def lbild(p, az, el=8, dist=6.0, hoch=1.1, fov=24, t=12.0, messe=False, na=0.0):
-    lc = KG.lupencam(p, az, el, dist, hoch, fov); W.licht(na); W.schatten(messe, center=(p[0], p[1], 0), radius=60.0); W.bild(lc, t, messe=messe, nacht=na, rauch=False, fog=0.0002); a = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h, w = a.shape[:2]; return Image.fromarray(a[:, (w-h)//2:(w-h)//2+h])
+def lbild(p, az, el=8, dist=6.0, hoch=1.1, fov=24, t=12.0, messe=False, na=0.0, sti='tag'):
+    lc = KG.lupencam(p, az, el, dist, hoch, fov); W.licht(na, sti); W.schatten(messe, center=(p[0], p[1], 0), radius=60.0); W.bild(lc, t, messe=messe, nacht=na, rauch=False, fog=0.0002); a = R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0); h, w = a.shape[:2]; return Image.fromarray(a[:, (w-h)//2:(w-h)//2+h])
 MS = LF.MSTR; gx, gy = LF.AUSG
 V = {  # Ziel, Abstand, az, el, fov, messe, nacht, t, Schattenmitte/-radius, Regen, Lupen [(Ort, az, el, dist, hoch, Mitte, r, Titel, Unter, Seite)]
  'a_totale': ((40, 60, 10), 520, 172, 16, 40, 0, 0, 12, ((60, -200, 0), 800), 0, []),
@@ -27,6 +27,8 @@ V = {  # Ziel, Abstand, az, el, fov, messe, nacht, t, Schattenmitte/-radius, Reg
  'q_hof': ((W.hof_p[0] + 14, W.hof_p[1] + 4, 0), 75, 300, 26, 34, 0, 0, 150, ((W.hof_p[0], W.hof_p[1], 0), 150), 0, []),
  'r_baracke': ((MS - 20, -300, 0), 62, 140, 28, 34, 0, 0, 30, ((MS, -300, 0), 150), 0, []),
  's_massiv': ((0, 330, 0), 110, 200, 28, 34, 0, 0, 30, ((0, 330, 0), 250), 0, []),
+ 'u_nacht_graben': ((-1985, 600, 0), 190, 330, 27, 36, 0, 0.85, 150, ((-1985, 600, 0), 300), 0, []),
+ 'v_nacht_lager': ((MS, -440, 0), 150, 196, 27, 36, 0, 0.85, 96, ((MS, -470, 0), 300), 0, []),
  'i_kueche': ((300, -260, 0), 150, 200, 24, 36, 0, 0, 40, ((300, -330, 0), 400), 0, [(W.kueche_p, 60, 8, 8.0, 1.1, (1560, 300), 170, "FIELD KITCHEN", None, "l")]),
 }
 import math
@@ -34,8 +36,8 @@ for n in (sys.argv[2:] or V):
     tg, d, az, el, fv, ms, na, t, (sc, sr), rg, LU = V[n]; cam = Cam(tg, d, az, el, fv); L = []
     for (p, laz, lel, ld, lh, mi, rr, ti, un, se) in LU:
         if laz is None: h_ = min(W.hoefe, key=lambda q: abs(q[0] - p[0]) + abs(q[1] - p[1])); laz = math.degrees(math.atan2(h_[2] - h_[0], h_[3] - h_[1])) + 82
-        L.append((lbild(p, laz, lel, ld, lh, t=t, messe=bool(ms), na=na), p, mi, rr, ti, un, se))
-    W.licht(na); W.schatten(bool(ms), center=sc, radius=sr); W.bild(cam, t, messe=bool(ms), nacht=na, dritte=1.0 if n == 'f_stricke' else 0.0); o = Overlay(cam)
+        L.append((lbild(p, laz, lel, ld, lh, t=t, messe=bool(ms), na=na, sti='regen' if rg else 'abend' if ms else 'tag'), p, mi, rr, ti, un, se))
+    W.licht(na, 'regen' if rg else 'abend' if ms else 'tag'); W.schatten(bool(ms), center=sc, radius=sr); W.bild(cam, t, messe=bool(ms), nacht=na, dritte=1.0 if n == 'f_stricke' else 0.0); o = Overlay(cam)
     if rg: regen(o, t)
     for (lb, p, mi, rr, ti, un, se) in L:
         an = cam.px((p[0], p[1], p[2] + 1.2)); KG.lupe(o, lb, mi, rr, anker=(an[0], an[1]), titel=ti, unter=un, seite=se)

@@ -395,7 +395,7 @@ class Lechfeld:
         ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
-        self._mengen(); self.leben = leben.Leben(self); import momente; self.momente = momente.Momente(self)
+        gl = Geo(); gl.quads(bauten.GLUT, (1.0, 0.74, 0.36), 1.6); self.m_glut = R.mesh(gl); self._mengen(); self.leben = leben.Leben(self); import momente; self.momente = momente.Momente(self)
 
     # ------------------------------------------------------------------------------------------------ Menschen
     def _mengen(self):
@@ -446,12 +446,17 @@ class Lechfeld:
         sk = [(p[0], p[1]) for p in S["n"] + S["o"] + S["w"]] + Q + W + Wt + E + Po + Fz[1] + Fz[-1]
         self.m_sk = R.mesh(heimat.schattenkoerper(sk[len(S['n']) + len(S['o']) + len(S['w']):], 1.7)); self.m_skm = R.mesh(heimat.schattenkoerper(sk, 1.7))
 
-    def licht(self, nacht=0.0):
-        """Grauer Oktober nach Regen: tiefe, blasse Sonne aus Suedwest bricht unter der Wolkendecke durch (lange weiche Schatten); nacht 0..1."""
-        k = 1.0 - 0.80 * nacht
-        self.R.env = dict(sunDir=(-0.50, -0.70, 0.33), sunCol=tuple(c * k for c in (1.78, 1.38, 0.94)), skyCol=tuple(c * (1 - 0.60 * nacht) for c in (0.40, 0.48, 0.64)), gndCol=tuple(c * k for c in (0.26, 0.26, 0.27)),
-                          fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in (0.70, 0.74, 0.80)), zenith=tuple(c * (1.0 - 0.78 * nacht) for c in (0.46, 0.53, 0.66)), stars=0.6 * nacht)
-    def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm, self.m_altar] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=0.5)
+    def licht(self, nacht=0.0, stimmung="tag"):
+        """Licht je Szene. "tag": grauer Oktober nach Regen, tiefe blasse Sonne aus Suedwest unter der Wolkendecke. "regen": geschlossene Decke, kein Schlagschatten,
+        Dunst (Anmarsch 10.-12.10., belegt: stroemender Regen). "abend": Sonne tief im Westen, warm, lange Schatten (Tageszeit des Feldgottesdienstes ANGENOMMEN).
+        nacht 0..1 dunkelt ab; die Fenster (m_glut) leuchten dann warm."""
+        k = 1.0 - 0.80 * nacht; self.stimmung = stimmung
+        sd, sc, sk, gn, fo, ze, self.fogk, self.decke = {"tag": ((-0.50, -0.70, 0.33), (1.78, 1.38, 0.94), (0.40, 0.48, 0.64), (0.26, 0.26, 0.27), (0.70, 0.74, 0.80), (0.46, 0.53, 0.66), 1.0, 0.55),
+            "regen": ((-0.35, -0.55, 0.76), (0.50, 0.52, 0.56), (0.62, 0.66, 0.72), (0.34, 0.35, 0.37), (0.62, 0.65, 0.69), (0.52, 0.55, 0.60), 2.6, 0.95),
+            "abend": ((-0.86, -0.36, 0.17), (2.05, 1.12, 0.50), (0.40, 0.42, 0.60), (0.27, 0.24, 0.24), (0.84, 0.70, 0.60), (0.40, 0.46, 0.66), 1.3, 0.50)}[stimmung]
+        self.R.env = dict(sunDir=sd, sunCol=tuple(c * k for c in sc), skyCol=tuple(c * (1 - 0.60 * nacht) for c in sk), gndCol=tuple(c * k for c in gn),
+                          fogCol=tuple(c * (1.0 - 0.80 * nacht) for c in fo), zenith=tuple(c * (1.0 - 0.78 * nacht) for c in ze), stars=0.6 * nacht)
+    def schatten(self, messe=False, center=(190.0, -260.0, 0.0), radius=800.0): self.R.sonne([self.m_welt, self.m_skm, self.m_altar] if messe else [self.m_welt, self.m_sk, self.m_unt], center=center, radius=radius, soft=3.0 if getattr(self, 'stimmung', 'tag') == 'regen' else 0.5, staerke=0.35 if getattr(self, 'stimmung', 'tag') == 'regen' else 1.0)
 
     def kolonnen(self, t):
         """Alle marschierenden Verbaende zur Zeit t: Liste (Richtung, x, y der Spitze). Ausmarsch nach Osten ueber den Heideweg, Rueckkehr, Zug auf der Hauptstrasse."""
@@ -464,7 +469,7 @@ class Lechfeld:
     def bild(self, cam, t=0.0, fog=0.00042, nacht=0.0, glut=None, dritte=0.0, rauch=True, messe=False, schuss=True):
         """glut = (Gruppe, Staerke): Hervorhebung (Bernstein) fuer 'ausgabe' | 'unterricht' | 'viereck'; dritte 0..1: jeder dritte Mann EINER Kompanie leuchtet."""
         R = self.R; I_ = R.instances; AMB = np.array((2.0, 1.4, 0.45))
-        R.begin(cam, fog=fog); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.55 * (1 - 0.9 * nacht), lit=0.0, depth_write=False)
+        R.begin(cam, fog=fog * getattr(self, 'fogk', 1.0)); e = cam.eye; R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=getattr(self, 'decke', 0.55) * (1 - 0.9 * nacht), lit=0.0, depth_write=False)
         R.draw(self.m_alpen, lit=0.0, alpha=0.8 * (1 - 0.9 * nacht)); R.draw(self.m_kul, lit=0.0, alpha=1 - 0.85 * nacht); R.draw(self.m_welt)
         def exemplare(m, P, tint=None, z=0.0):
             n = len(P); T = (np.ones((n, 3)) if tint is None else tint) * self.var_t[:n]; R.draw(I_(m, np.concatenate([P[:, :2], np.full((n, 1), z), self.var_g[:n], T], 1)))        # jeder Mann etwas anders gross und getoent
@@ -478,6 +483,7 @@ class Lechfeld:
         for nm, Ps in je.items(): exemplare(self.m_gang[nm][k], np.concatenate(Ps)[:1500])
         self.spitzen = self.kolonnen(t)
         self.leben.zeichne(cam, t, nacht, self.spitzen); self.momente.zeichne(cam, t)
+        if nacht > 0.02: R.draw(self.m_glut, alpha=min(1.0, nacht * 1.25), lit=0.0)
         gl = glut or (None, 0.0)
         for nm in ("n", "o", "w"):
             if not messe: break

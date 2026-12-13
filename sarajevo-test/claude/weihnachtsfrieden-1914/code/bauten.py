@@ -8,7 +8,13 @@ from drei import Geo
 
 HOLZ = (0.36, 0.26, 0.16); HOLZ_D = (0.26, 0.19, 0.12); GLAS = (0.08, 0.09, 0.12); RAHMEN = (0.93, 0.92, 0.88); ZIEGEL = (0.55, 0.30, 0.22); STEIN = (0.56, 0.54, 0.50)
 
-def setzen(g, teil, x, y, ang): I.add(g, teil, I.tr(x, y, 0.0) @ I.rz(ang))
+GLUT = []                                                                     # Fensterscheiben (Weltkoordinaten), die nachts warm leuchten: Lechfeld baut daraus ein eigenes Netz
+_gr = np.random.default_rng(1914)
+def glut(teil, M, anteil=0.45):
+    """Die in fenster() gemerkten Scheiben des Teils mit M in die Welt stellen; nur ein Teil der Fenster ist erleuchtet."""
+    for q in getattr(teil, "_gl", ()):
+        if _gr.random() < anteil: GLUT.append([tuple((M @ np.array([p[0], p[1], p[2], 1.0]))[:3]) for p in q])
+def setzen(g, teil, x, y, ang): M = I.tr(x, y, 0.0) @ I.rz(ang); I.add(g, teil, M); glut(teil, M)
 
 def dach(h, a, b, z0, z1, col, ue=0.45, first=True):
     """Satteldach, First laengs y; Ziegelreihen als leicht wechselnde Baender, Firstziegel, Ortgangbretter."""
@@ -28,6 +34,8 @@ def fenster(h, x, y, z, nx, ny, w=0.9, hh=1.3, laden=None, licht=False):
     def Q(u0, u1, v0, v1, d): return [(x + tx * u0 + nx * d, y + ty * u0 + ny * d, z + v0), (x + tx * u1 + nx * d, y + ty * u1 + ny * d, z + v0), (x + tx * u1 + nx * d, y + ty * u1 + ny * d, z + v1), (x + tx * u0 + nx * d, y + ty * u0 + ny * d, z + v1)]
     h.quads([Q(-w / 2 - 0.09, w / 2 + 0.09, -0.09, hh + 0.09, e)], RAHMEN); h.quads([Q(-w / 2, w / 2, 0, hh, e + 0.015)], (1.0, 0.78, 0.42) if licht else GLAS, 1.3 if licht else 0.0)
     h.quads([Q(-0.03, 0.03, 0, hh, e + 0.03), Q(-w / 2, w / 2, hh * 0.58, hh * 0.58 + 0.06, e + 0.03)], RAHMEN); h.quads([Q(-w / 2 - 0.14, w / 2 + 0.14, -0.16, -0.09, e + 0.10)], STEIN)
+    if not hasattr(h, '_gl'): h._gl = []
+    h._gl.append(Q(-w / 2, w / 2, 0, hh, e + 0.05))
     if laden is not None:
         for sd in (-1, 1): h.quads([Q(sd * (w / 2 + 0.10), sd * (w / 2 + 0.10 + w / 2), -0.04, hh + 0.04, e + 0.02)][:: 1], laden)
 
@@ -156,7 +164,7 @@ def baracke(g, x, y, r, L=90.0, B=8.0, nr=None, rauch=None, seite=1):
     if nr is not None:
         import heimat
         k_.box((seite * (a + 0.05) - 0.02, -2.9, 2.0), (seite * (a + 0.05) + 0.02, -1.5, 2.8), (0.95, 0.95, 0.92)); heimat.schrift(k_, str(nr), 0.62, (seite * (a + 0.085), -2.2, 2.08), (0, seite, 0), (0, 0, 1), (0.08, 0.08, 0.09), font="LiberationSerif-Bold.ttf")
-    I.add(g, k_, I.tr(x, y, 0.0))
+    I.add(g, k_, I.tr(x, y, 0.0)); glut(k_, I.tr(x, y, 0.0), 0.30)
 
 def massiv_zier(g, x, y, w, d, h, r):
     """Zutaten fuer einen Massivbau (heimat.bau, First laengs y): Kamine, Eingang mit Freitreppe und Vordach, Gauben, Ecklisenen."""
