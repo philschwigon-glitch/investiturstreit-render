@@ -17,7 +17,7 @@ def mix(p, q, k): return np.asarray(p, float) * (1 - k) + np.asarray(q, float) *
 
 LEHR = (-20.0, -50.0); LEHR_W = math.radians(98.0)                      # Tafelmitte; lokal +x (von den Zuhoerern zur Tafel) zeigt nach Azimut -8 Grad (die Tafel sieht zur Kamera im Sueden)
 RP = (121.0, 20.0)                                                       # Strickausgabe im BAUPLAN: der Mann, der gerade seinen Strick bekommt (Blick -x); das Glied laeuft von ihm nach -y
-ST_ORT = (49.7, 38.5)                                                    # ... und wo RP in der Welt steht (suedoestlich des Altars)
+ST_ORT = (50.8, 41.85)                                                   # ... und wo RP in der Welt steht (suedoestlich des Altars)
 GLIED = 14                                                               # Maenner je Glied
 UO = (119.80, 20.0)                                                      # der Unteroffizier ihm gegenueber
 OFF = (118.2, 15.6)                                                      # der Offizier, der die Geschichte aus Belgien erzaehlt
@@ -106,13 +106,13 @@ class Nah:
         g0 = Geo(); g = Geo(); self.glied = []; n = 0
         for gl in range(2):
             for k in range(GLIED):
-                if gl == 0 and k == 0: continue                                                                                # der Mann, der gerade seinen Strick bekommt, wird je Bild gebaut
+                if k == 0: continue                                                                                            # der Mann, der gerade seinen Strick bekommt, wird je Bild gebaut; sein Hintermann fehlt (dort faehrt die Kamera vorbei)
                 x_, y_ = RP[0] + gl * 1.15 + r.uniform(-0.04, 0.04), RP[1] - k * 0.86 + r.uniform(-0.04, 0.04); n += 1; hat = (k % 3 == 0) if gl == 0 else (k % 3 == 1)
                 zl = OFF if k > 1 else (UO[0] + 0.6, UO[1]); wo = math.atan2(zl[1] - y_, zl[0] - x_); tn = float(np.clip((wo % (2 * math.pi)) - math.pi, -0.6, 0.6))   # Kopf zum Erzaehler; die vordersten sehen der Uebergabe zu
                 f = LF.landser(None, rucksack=False, nah=True, art=300 + n, bart="schnauz" if r.random() < 0.15 else None, h=r.uniform(1.65, 1.82), turn=tn + r.uniform(-0.06, 0.06), nod=r.uniform(-0.04, 0.08))
                 if hat: I.add(f, self.seil, I.tr(0.150 * f.s, -0.115 * f.s, 1.03 * f.s))                                          # Strick am Koppel: jeder dritte Mann
                 I.put(g, f, x_, y_, self.Z0, math.pi + r.uniform(-0.05, 0.05)); self.glied.append((*st_ort((x_, y_)), gl, k, hat))
-        for k in range(5): _pyramide(g, RP[0] + 3.6, RP[1] - 1.0 - k * 2.6)
+        for k in range(4): _pyramide(g, RP[0] + 3.6, RP[1] - 1.0 - k * 2.6)
         for k in range(GLIED): _sack(g, RP[0] + 4.9 + r.uniform(-0.08, 0.08), RP[1] - 0.4 - k * 0.86, r)
         kx, ky = UO[0] - 0.75, UO[1] - 0.95; _kiste(g, kx, ky, 0.25, True, (0.62, 0.40, 0.36)); self.kiste = (kx, ky)
         for k in range(6): I.add(g, self.seil, I.tr(kx + 0.10 * math.cos(k * 2.1), ky + 0.17 * math.sin(k * 1.3), 0.50 + 0.022 * k) @ I.rz(0.25 + (k % 2) * math.pi + 0.12 * math.sin(k * 3.0)) @ I.ry(math.pi / 2) @ I.tr(0.0, 0.0, 0.37))   # Stricke liegen aufgeschossen in der Kiste

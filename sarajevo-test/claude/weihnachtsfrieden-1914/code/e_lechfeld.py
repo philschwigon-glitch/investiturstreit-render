@@ -2,9 +2,9 @@
 Ueberblendungen (BLENDEN, je 0,5 s, nur zwischen stehenden Bildern); in einer Einstellung nur einzelne, gerade, langsam an- und ausrollende Bewegungen – nie zwei Arten zugleich.
 Zeiten = Sekunden der Aufnahme (quellen/transkript.srt). ta = t + A0.
   0  152,0–165,7  Uebergabe aus c_aufbruch: ruhende Bayernkarte (bildgleich), die Strecke Muenchen -> Lechfeld zeichnet sich; 153,2–158,4 Kartenflug SENKRECHT (Norden oben, kein Kippen)
-                  auf die Marschkolonne im Regen (Mittlere Lagerstrasse); kurz halten; 158,9–163,9 langsam kippen (89 -> 58 Grad, sonst nichts); es wird Nacht;
+                  auf die Marschkolonne im Regen (Mittlere Lagerstrasse); kurz halten; 158,8–164,4 langsam kippen (89 -> 58 Grad, sonst nichts); es wird Nacht;
                   die 40-km-Runde erscheint als eingeblendete Umgebungskarte (Weg NICHT belegt – als Massstab beschriftet). Kein Hinausflug mehr.
-  1  165,2–177,0  Gewehrausgabe NAH, Kamera steht (bis 170,9): der Feldwebel reicht Wenzl das Gewehr 98; 170,9–174,5 EINE gerade Fahrt zurueck und hinauf (Blickrichtung fest)
+  1  165,2–177,0  Gewehrausgabe NAH, Kamera steht (bis 170,4): der Feldwebel reicht Wenzl das Gewehr 98; 170,4–174,8 EINE gerade Fahrt zurueck und hinauf (Blickrichtung fest)
                   in die erhoehte Halbtotale ueber dem Ausgabeplatz; in ihrer Mitte der Unterricht „Der Feind“; von der Tafel loest sich das rote Zeichen
   2  176,5–201,45 Feldgottesdienst am Abend: die Kamera steht hinter dem Altar, der Divisionspfarrer spricht von ihr weg ZU den Fahnen und dem angetretenen Viereck, hebt bei
                   „holy war“ die Hand (bis 181,8); 181,8–185,3 gerade Fahrt zurueck (Blickrichtung fest): im Vordergrund erscheint die Strickausgabe, NAH (bis 188,9);
@@ -31,7 +31,7 @@ KREIDE = (232, 232, 222); FG_T = KG.FELDGRAU_T; NORD = -18.8
 TLL = (10.8445593, 48.1780114)                                                                       # Wasserturm = Ursprung des Lagerrasters
 def ll(x, y): return (TLL[0] + x * 1000.0 / 74229.9, TLL[1] + y * 1000.0 / 111195.0)                 # km oestlich / noerdlich des Lagers -> Laenge, Breite
 REG = (*ll(2.2, -4.4), 0.62)                                                                          # Umgebungskarte der Nacht: Mitte, Breite in Grad Laenge
-ZOOM, KIPP = (153.2, 158.4), (158.9, 163.9)                                                           # Kartenflug: erst senkrecht hinein, dann (nach kurzem Halt) langsam kippen
+ZOOM, KIPP = (153.2, 158.4), (158.8, 164.4)                                                           # Kartenflug: erst senkrecht hinein, dann (nach kurzem Halt) langsam kippen
 BLENDEN = [(165.2, 165.7), (176.5, 177.0), (200.95, 201.45)]                                          # weiche Ueberblendungen zwischen den vier Einstellungen (nur zwischen stehenden Bildern)
 def lin(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
 def teile(t):
@@ -102,25 +102,27 @@ class Szene:
         self.traeger = [(*S(e_nah.RP), 0, 0, True)] + [g_ for g_ in N.glied if g_[4] and g_[2] == 0]; self.koepfe = [(*S((121.0, 20.0 - 0.86 * k)), 1.80) for k in (2, 4, 6)]
     def bahnen(self):
         """Die Kamera, nur aus festen Orten berechnet – so laesst sie sich ohne Weltaufbau messen. Je Einstellung eine Liste von HALTEN (von, bis, Pose); zwischen zwei Halten
-        laeuft EINE gerade Bewegung (trap: lange weich an- und ausrollend). Pose = (Auge x, y, z, Azimut, Hoehenwinkel, Bildwinkel, Abstand zum Gegenstand).
+        laeuft EINE gerade Bewegung (trap: lange weich an- und ausrollend; optional 4. Wert = Exponent). Pose = (Auge x, y, z, Azimut, Hoehenwinkel, Bildwinkel, Abstand zum Gegenstand).
         Einstellung 1 und 2 aendern zwischen den Halten nur den Ort des Auges (Fahrt), nie die Blickrichtung."""
         gx, gy = LF.AUSG[0] + 8.0 - 0.5, LF.AUSG[1]; self.tisch = (gx, gy); ax, ay = LF.ALTAR; M = LF.MSTR; a = math.radians(NORD); dy = -452.0 + 330.0
         # Regen: die Kamera steht ueber der Kolonne (Ziel fest), 122 m suedlich des Kartenpunkts LECHFELD -> dessen Laenge/Breite fuer den Kartenflug
         self.regen_ziel = (M, -452.0, 0.0); self.regen_ll = (karten.LECHFELD[0] - dy * math.sin(a) / (111320.0 * math.cos(math.radians(karten.LECHFELD[1]))), karten.LECHFELD[1] + dy * math.cos(a) / 111320.0)
         self.unten = (self.regen_ziel, 60.0, NORD, 58.0, 36.0)
         e = Cam((gx - 0.1, gy, 1.22), 4.4, -8.0, 12.0, 34.0).eye; P = lambda x, y, z, d, az=-38.0, el=10.0: (x, y, z, az, el, 34.0, d)
-        self.H = {1: [(165.2, 170.9, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (174.5, 177.0, P(-24.0, -111.0, 7.8, 60.0, -8.0, 12.0))],
-                  2: [(176.5, 181.8, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (185.3, 188.9, P(ax + 21.3, ay - 15.5, 2.17, 5.0)), (191.3, 201.45, P(ax + 24.4, ay - 19.4, 4.67, 10.0))]}
-        self.auf_licht = (ax + 22.5, ay - 15.5, 3.4)
+        self.H = {1: [(165.2, 170.4, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (174.8, 177.0, P(-24.0, -111.0, 7.8, 60.0, -8.0, 12.0), 1.25)],
+                  2: [(176.5, 181.8, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (185.3, 188.9, P(ax + 22.4, ay - 12.1, 2.17, 5.0)), (191.3, 201.45, P(ax + 25.5, ay - 16.0, 4.67, 10.0))]}
+        self.auf_licht = (ax + 23.5, ay - 12.0, 3.4)
         self.ende = ((LF.BAHN + 5.95 + 8.0, 500.0, 0.0), 250.0, 262.0, 42.0, 38.0)                                  # = f_fahrt k_v[0]
         self.sonne = {1: ((-26.0, -85.0, 0.0), 90.0), 2: ((ax + 8.0, ay - 6.0, 0.0), 85.0), 3: ((LF.BAHN + 5.95, 500.0, 0.0), 220.0)}   # Schattenbereich je Einstellung (fest: kein Wandern der Schattenkarte)
 
     # ------------------------------------------------------------------------------------------------ Kamera
     def pose(self, teil, t):
         H = self.H[teil]
-        for i, (a, b, p) in enumerate(H):
+        for i, h in enumerate(H):
+            a, b, p = h[:3]
             if t >= a or i == 0: q = p; continue
-            b0, p0 = H[i - 1][1], H[i - 1][2]; w = trap((t - b0) / (a - b0), 0.4); q = [x + (y - x) * w for x, y in zip(p0, p)]; q[6] = math.exp(math.log(p0[6]) + (math.log(p[6]) - math.log(p0[6])) * w); break
+            # h[3] > 1: die Fahrt beginnt langsamer (nah am Gegenstand aendert sich das Bild je Meter am staerksten)
+            b0, p0 = H[i - 1][1], H[i - 1][2]; w = trap((t - b0) / (a - b0), 0.4) ** (h[3] if len(h) > 3 else 1.0); q = [x + (y - x) * w for x, y in zip(p0, p)]; q[6] = math.exp(math.log(p0[6]) + (math.log(p[6]) - math.log(p0[6])) * w); break
         return q
     def kamera(self, t, teil):
         """-> (Cam, Kartenstand oder None, Deckkraft im Loch)."""
@@ -281,9 +283,9 @@ class Szene:
             a = auf(t, 158.4, 161.6)
             if a > 0: m = 390 + (1020 - 390) * ease(ramp(t, 158.7, 160.8)); KG.tafel(o, "%02d:%02d" % (int(m) // 60, int(m) % 60 // 5 * 5), "ON THE MARCH SINCE 06:30", a, breite=360)
             self.runde(o, t); return
-        if teil == 1: KG.schild(o, (self.tisch[0] + 0.62, self.tisch[1], 1.80), "WENZL", auf(t, 168.3, 170.9), 90, -80, 26, AMBER, sub="GEWEHR 98")
+        if teil == 1: KG.schild(o, (self.tisch[0] + 0.62, self.tisch[1], 1.80), "WENZL", auf(t, 168.0, 170.6), 90, -80, 26, AMBER, sub="GEWEHR 98")
         KG.tafel(o, "3 DAYS", "BEFORE THEY LEAVE", auf(t, 167.6, 171.2))
-        if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 178.4, 181.6), 110, -90, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
+        if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 178.4, 181.6), -70, -200, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
         KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 180.3, 182.4, 0.3), farbe=KG.ROT_T)
         a = auf(t, 185.0, 188.9)
         if a > 0.004:

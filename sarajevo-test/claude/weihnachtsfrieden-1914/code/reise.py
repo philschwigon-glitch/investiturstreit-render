@@ -652,8 +652,8 @@ class Reise:
             dm = np.clip(1.0 - (np.abs(y) - 3.2) / 5.5, 0, 1) * D; kan = np.clip(1.0 - (np.abs(x) - 5.0) / 4.0, 0, 1); return np.where(np.abs(y) < 9.5, dm * (1 - kan) + (-1.6) * kan, -1.6 * kan)
         boden(g, -420, -9.5, 420, 9.5, erd, 1.0, 0.0, 0.08, hoehe=gel); boden(g, -420, -300, 420, -9.5, (0.17, 0.20, 0.13), 3.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel); boden(g, -420, 9.5, 420, 300, (0.17, 0.20, 0.13), 6.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel)
         boden(g, -8.5, -300, 8.5, 300, (0.16, 0.22, 0.30), 2.0, -1.2, 0.05)                                                                                    # Kanal
-        for (x0, x1) in ((-420, -9.0), (9.0, 420)): gleis(g, x0, x1, 0.0, D - 0.02, 0.0, bett=True, dunkel=0.75)
-        g.box((-9.6, -2.0, D - 1.3), (9.6, 2.0, D + 0.05), (0.14, 0.14, 0.15)); gleis(g, -9.2, 9.2, 0.0, D - 0.02, 0.0, bett=False, dunkel=0.75)
+        for (x0, x1) in ((-420, -9.0), (9.0, 420)): gleis(g, x0, x1, 0.0, D + 0.03, 0.0, bett=True, dunkel=0.75)   # Bett 5 cm UEBER der Dammkrone (lag deckungsgleich darin: das Flimmern der „Schienen“ aus der Hoehe)
+        g.box((-9.6, -2.0, D - 1.3), (9.6, 2.0, D + 0.05), (0.14, 0.14, 0.15)); gleis(g, -9.2, 9.2, 0.0, D + 0.03, 0.0, bett=False, dunkel=0.75)
         for sd in (-1, 1): g.box((-9.6, sd * 2.0 - 0.12, D), (9.6, sd * 2.0 + 0.12, D + 1.3), (0.16, 0.16, 0.17)); g.box((sd * 9.3 - 1.2, -3.2, -1.6), (sd * 9.3 + 1.2, 3.2, D - 1.3), (0.40, 0.38, 0.34))
         # Strassenbruecke suedlich der Bahn – gesprengt: beide Haelften der Fahrbahn haengen in den Kanal, Widerlager aufgerissen
         yb = -24.0; boden(g, -420, yb - 2.6, -11.5, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07); boden(g, 11.5, yb - 2.6, 420, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07)
