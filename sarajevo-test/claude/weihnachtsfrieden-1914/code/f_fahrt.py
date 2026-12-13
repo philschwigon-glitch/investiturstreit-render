@@ -1,17 +1,20 @@
 """Block F · die Fahrt an die Front (3:21,6–5:04,2), Runde „beste Qualitaet“: Mischung aus Vogelperspektive und ECHTER Naehe, so wenig Schnitte wie moeglich.
-Jeder Ortswechsel laeuft ueber die Karte (gemein.Kartenflug): hinaus aus dem Ort – das Zugsymbol mit Rauchfahne faehrt die Strecke – langsam hinein, bis der
-Kartenpunkt auf dem echten fahrenden Zug liegt. An jedem Ort EINE durchgehende Kamerafahrt (keine Schnitte, keine Lupen mehr):
-  201,6–209,3 Verladung bei Nacht, Lager Lechfeld: hinab in die Naheinstellung (Maedchen reicht Wenzl den Apfel, eine Frau dem Kameraden Zigaretten)
-  209,3–219,5 Karte: 64 Tage bis Heiligabend, Lechfeld -> Ruedesheim, hinein an den Rhein (tiefe Kamera vom Strom, Denkmal ueber den Weinbergen)
-  219,5–240,5 Rhein: heran an die singenden Maenner in der Wagentuer – weiter zum aufgeschnittenen Abteil: der Mann aus der 1. Kompanie schreibt (UNBENANNT)
-  240,5–250,3 Karte -> vor Aachen (auf der Karte kommt der Gegenzug entgegen); 250,3–257,7 hinab zwischen die Zuege: Wagentuer gegenueber der Luke der Gefangenen
-  257,7–266,3 Karte: ueber die Grenze -> Belgien bei Nacht: Gewehre in den Tueren, dann hinauf: gesprengte Bruecke, Lokwrack, frische Graeber
-  270,4–280,0 Karte -> Loewen: die ausgebrannte Bibliothek gross hinter dem Zug, hinauf an die Fensterhoehlen, hinab zum Mann mit dem Strick in der Wagentuer
-  288,3–297,7 Karte -> Lille: hinab in den Arkadenhof der Boerse zu den Schlafenden; ab 299,4 hebt sich der Blick nach Norden (Wetterleuchten der Front)
-Der Zug ist ueberall derselbe (transport.py). Orte aus reise.py, Umgebung und weiter Grund aus umland.py, Zeitstrahl/Noten/Blaetter aus w03_fahrt.
-ANNAHMEN: Wagenfolge (transport.py); Streckenpunkte zwischen den belegten Stationen (w03_fahrt.WEG); der Halt „Belgien bei Nacht“ liegt auf der Strecke zwischen
-Luettich und Loewen; die Szenen an den Wagentueren (Singen, Gewehre, Blick zu den Gefangenen), wer am Lechfeld Gaben reichte, Schlaflage in Lille. Der Gegenzug
-als zweites Symbol auf der Karte ist ein Sinnbild. Anschluss: e_lechfeld endet auf k_v[0] (201,6 s, unveraendert), g_befehl beginnt bei 304,2 s."""
+Jeder Ortswechsel laeuft ueber die Karte (gemein.Kartenflug + karte_legen): hinaus aus dem Ort – das Zugsymbol mit Rauchfahne faehrt die Strecke – langsam hinein,
+bis der Kartenpunkt (Ring) auf dem echten fahrenden Zug liegt. An jedem Ort EINE durchgehende Kamerafahrt (keine Schnitte, keine Blenden, keine Lupen):
+  201,6–209,4 Verladung bei Nacht, Lager Lechfeld: hinab in die Naheinstellung (Maedchen reicht Wenzl den Apfel 208,0; eine Frau dem Kameraden Zigaretten 209,0)
+  209,4–219,5 hinaus (4,1 s) · 64 Tage bis Heiligabend als Band · Lechfeld -> Ruedesheim · hinein (6,0 s) an den Rhein: tiefe Kamera vom Strom, Denkmal ueber den Weinbergen
+  219,5–240,5 Rhein: heran an die singenden Maenner in Wenzls Wagentuer – Fahrt am Zug entlang zum aufgeschnittenen Abteil: der Mann aus der 1. Kompanie schreibt (UNBENANNT)
+  240,5–250,3 hinaus (4,0 s) · auf der Karte kommt der Gegenzug entgegen · hinein (5,6 s) vor Aachen; 250,3–257,7 hinab in die Gasse zwischen den Zuegen: Wagentuer gegenueber der Luke
+  257,7–266,3 hinaus (4,0 s) · ueber die Grenze · hinein (4,6 s) nach Belgien bei Nacht: Gewehre in den Tueren, dann hinauf: gesprengte Bruecke, Lokwrack, frische Graeber
+  270,4–280,0 hinaus (4,0 s) · hinein (5,6 s) nach Loewen: die ausgebrannte Bibliothek gross hinter dem Zug, hinauf an die Fensterhoehlen, hinab zum Mann mit dem Strick in der Wagentuer
+  288,3–297,7 hinaus (4,0 s) · hinein (5,4 s) nach Lille: senkrecht hinab in den Arkadenhof der Boerse zu den Schlafenden; ab 299,4 hebt sich der Blick nach Norden (Wetterleuchten der Front)
+Der Zug ist ueberall derselbe (transport.py). Orte aus reise.py, Umgebung und weiter Grund aus umland.py (weite, Rheinleben), Blaetter aus w03_fahrt.
+Kamerafahrten: Schluessel (Augpunkt, Blick, Abstand) mit herm() ohne Ueberschwingen; beim Hinausflug ziehen die Schluessel erst aus der Naehe zurueck, waehrend der Kartenflug
+schon beginnt. Flugverlauf verlauf(): Kartenteil und Landschaftsteil getrennt gewichtet (sonst durchfliegt man die Landschaft in unter einer Sekunde).
+ANNAHMEN: Wagenfolge (transport.py); Streckenpunkte zwischen den belegten Stationen (w03_fahrt.WEG, geglaettet); der Ort „Belgien bei Nacht“ liegt auf der Strecke zwischen
+Luettich und Loewen; die Szenen an den Wagentueren (Singen, Gewehre, Blick zu den Gefangenen), wer am Lechfeld Gaben reichte, Schlaflage in Lille, Moewen/Nachen/Winkende
+am Rhein. Der Gegenzug als zweites Symbol auf der Karte und der roetliche Schein in den Fensterhoehlen (Erinnerung an den Brand im August) sind Sinnbilder.
+Anschluss: e_lechfeld endet hell auf k_v[0] mit demselben Licht (201,6 s; deshalb hier KEINE Aufblende), g_befehl beginnt bei 304,2 s aus dem Schwarz (Abblende bleibt)."""
 import math, datetime
 import numpy as np
 from PIL import Image, ImageDraw
