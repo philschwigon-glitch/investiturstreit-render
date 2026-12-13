@@ -99,6 +99,7 @@ class Szene:
         lt = tuple((ML @ np.array((-2.4, -0.8, 0.0, 1.0)))[:2]); DS = -math.degrees(e_nah.STRICK_W)
         # Einstellungen: (Zeit a, Pose a, Zeit b, Pose b), Pose = (Ziel x, y, z, Abstand, Azimut, Hoehenwinkel, Bildwinkel); dazwischen gleichmaessige Drift, auch ueber a/b hinaus
         # Fluege dazwischen: (von, bis, Hoehe dazu, Hoehenwinkel dazu, seitlicher Bogen (x, y))
+        # Flug 176,6–179,6 fuehrt OESTLICH am Wasserturm vorbei (westlich stehen Maschinenhaus und Schornstein); Abstaende aller Fluege je Bild gemessen (Kameraort gegen alle Dreiecke der Welt): >= 3 m ausserhalb der Naheinstellungen
         M = LF.MSTR; y = lambda t: -446.0 + 1.45 * (t - 152.0)                                                      # Regen: die Kamera geht mit der Kolonne (1,45 m/s)
         self.S1 = [(155.0, (M, y(155.0), 0.0, 420.0, -17.0, 50.0, 36.0), 157.4, (M, y(157.4), 0.0, 400.0, -16.0, 50.0, 36.0)),
                    (160.2, (M, y(160.2), 0.5, 46.0, -3.0, 31.0, 36.0), 160.9, (M, y(160.9), 0.5, 46.0, -2.6, 31.0, 36.0)),
@@ -111,7 +112,7 @@ class Szene:
                   (185.0, (*S((120.4, 20.0)), 1.15, 5.6, 150.0 + DS, 12.0, 34.0), 188.6, (*S((120.4, 20.0)), 1.15, 5.0, 161.0 + DS, 10.0, 34.0)),
                   (190.0, (*S((120.2, 18.4)), 1.50, 5.6, 174.0 + DS, 8.0, 35.0), 194.4, (*S((119.4, 15.6)), 1.60, 8.2, 222.0 + DS, 11.0, 38.0)),
                   (201.0, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0), 201.6, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0))]
-        self.F = [(167.9, 170.6, 0.0, 0.0, (0.0, 0.0)), (171.6, 174.4, 9.0, 5.0, (0.0, 0.0)), (176.6, 179.6, 9.0, 2.0, (17.0, 0.0, 1)), (181.6, 185.0, 12.0, 5.0, (0.0, -13.0, 1)), (188.3, 190.3, 0.0, 0.0, (0.0, 0.0)), (194.4, 201.6, 30.0, 0.0, (0.0, 0.0))]
+        self.F = [(167.9, 170.6, 0.0, 0.0, (0.0, 0.0)), (171.6, 174.4, 9.0, 5.0, (0.0, 0.0)), (176.6, 179.6, 9.0, 2.0, (17.0, 0.0, 2)), (181.6, 185.0, 12.0, 5.0, (0.0, -13.0, 1)), (188.3, 190.3, 0.0, 0.0, (0.0, 0.0)), (194.4, 201.6, 30.0, 0.0, (0.0, 0.0))]
 
     # ------------------------------------------------------------------------------------------------ Kamera
     @staticmethod
@@ -127,8 +128,8 @@ class Szene:
             if t > t0:
                 w = trap((t - t0) / (t1 - t0)); wp = w * w * (3 - 2 * w); b = math.sin(math.pi * wp); A, B = self._auge(pose(j, t)), self._auge(pose(j + 1, t)); e = A * (1 - w) + B * w
                 e[:3] = A[:3] * (1 - wp) + B[:3] * wp                                                               # der ORT laeuft weicher aus als die Blickrichtung: kein Heranschiessen auf den letzten Metern
-                bs = math.sqrt(max(0.0, b)) if len(off) > 2 and wp < 0.5 else b                                                  # off[2]: Bogen und Hoehe setzen frueh ein (ueber/um ein Hindernis am Start)
-                e[0] += off[0] * bs; e[1] += off[1] * bs; e[2] += hb * bs; e[5] += eb * math.sin(math.pi * w)
+                bs = math.sqrt(max(0.0, b)) if len(off) > 2 and wp < 0.5 else b                                                  # off[2]: der Bogen (1) bzw. Bogen und Hoehe (2) setzen frueh ein (um/ueber ein Hindernis am Start)
+                e[0] += off[0] * bs; e[1] += off[1] * bs; e[2] += hb * (bs if len(off) > 2 and off[2] == 2 else b); e[5] += eb * math.sin(math.pi * w)
             break
         if e is None: e = self._auge(pose(i, t))
         v = KG.blick(e[:3], e[4], e[5], math.exp(e[3]), e[6]); return v[:3], v[3], v[4], v[5], v[6]
