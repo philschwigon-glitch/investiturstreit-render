@@ -184,6 +184,15 @@ class Muenchen:
             I.put(self.nah[kl], f, pp[0], pp[1], 0.0, -math.pi / 2 + (0.0 if idx == self.i_wenzl else r.uniform(-0.06, 0.06))); self.nah_leute.append((int(idx), q))
         self.nah = {k_: R.mesh(v_) for k_, v_ in self.nah.items()}
         self.m_mann = R.mesh(heimat.gedreht(LF.mann(None, gepaeck=False, gewehr=False), -math.pi / 2), instances=np.zeros((n, 7), np.float32)); self.m_sch = R.mesh(heimat.schattenkoerper(self.P))
+        # Flimmern (Rueckmeldung zu Sekunde 51): 3 000 winzige Figuren sind aus der Ferne ein feines Muster, das von Bild zu Bild springt. Aus der Ferne liegt
+        # deshalb je Block eine ruhige, halb deckende Flaeche in Kopfhoehe ueber den Maennern; aus der Naehe ist sie weg (bild()).
+        def gruppen(v):
+            u = np.unique(np.round(v, 1)); cut = np.where(np.diff(u) > 2.5)[0]; return list(zip(np.concatenate([[u[0]], u[cut + 1]]), np.concatenate([u[cut], [u[-1]]])))
+        gt = Geo(); self.mitte = np.array([self.P[:, 0].mean(), self.P[:, 1].mean(), 1.0])
+        for x0, x1 in gruppen(self.P[:, 0]):
+            for y0, y1 in gruppen(self.P[:, 1]):
+                if np.any((self.P[:, 0] >= x0 - 0.1) & (self.P[:, 0] <= x1 + 0.1) & (self.P[:, 1] >= y0 - 0.1) & (self.P[:, 1] <= y1 + 0.1)): gt.box((x0 - 0.3, y0 - 0.3, 1.70), (x1 + 0.3, y1 + 0.3, 1.74), (0.36, 0.38, 0.35))
+        self.m_teppich = R.mesh(gt)
         ph_ = Geo(); ph_.revolve([(0.118, 0.02), (0.122, 0.08), (0.116, 0.13), (0.10, 0.17), (0.075, 0.195), (0.04, 0.208), (0.0, 0.212)], 32, (0.10, 0.10, 0.11)); ph_.revolve([(0.018, 0.205), (0.014, 0.26), (0.0, 0.31)], 10, (0.80, 0.66, 0.28), 0.2); ph_.box((0.095, -0.05, 0.05), (0.125, 0.05, 0.13), (0.80, 0.66, 0.28), 0.2)
         ph_.box((0.10, -0.11, 0.0), (0.19, 0.11, 0.022), (0.10, 0.10, 0.11)); ph2 = Geo(); I.add(ph2, ph_, I.sc(0.86, 0.86, 0.86)); self.m_pickel = R.mesh(ph2)
         self.m_fest = R.mesh(g); self.m_gitter = R.mesh(gst); self.m_gitter_f = R.mesh(gfe)
@@ -243,5 +252,7 @@ class Muenchen:
             for j in range(5): u = ((t * 0.10 + j / 5.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(self.m_rauch, I.place(p[0] + 8.0 * u * u + w_ * u, p[1] + 3.0 * u * u, p[2] + 0.2 + 6.0 * u, 0.0, 0.3 + 1.8 * u), alpha=0.16 * min(1.0, u * 8) * (1 - u) ** 1.5, lit=0.35, depth_write=False)
         e = cam.eye; d = math.sqrt((max(6.0, min(86.0, abs(e[0]))) - abs(e[0])) ** 2 + (e[1] + 61.35) ** 2 + (e[2] - 1.4) ** 2); a = min(1.0, max(0.0, (85.0 - d) / 45.0)); a = a * a * (3 - 2 * a)   # Gitterstaebe nur aus der Naehe; aus der Ferne ein ruhiges, halb durchsichtiges Band
         if a < 1.0: R.draw(self.m_gitter_f, alpha=0.26 * (1 - a), depth_write=False)
+        dm = float(np.linalg.norm(np.asarray(e) - self.mitte)); at = min(1.0, max(0.0, (dm - 80.0) / 70.0)); at = at * at * (3 - 2 * at) * 0.72 * (1.0 - 0.6 * staerke)
+        if at > 0.0: R.draw(self.m_teppich, alpha=at, depth_write=False)
         if a > 0.0: R.draw(self.m_gitter, alpha=a)
 
