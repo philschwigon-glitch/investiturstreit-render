@@ -31,14 +31,16 @@ def flaeche(hr, col, k=1.0, drin=None, nphi=48, zs=None):
 def _rv(z):
     z = np.clip(z, -1.0, 1.0); zn = np.clip(-z, 0, 1); return np.where(z >= 0, np.sqrt(np.clip(1 - z * z, 0, 1)), np.clip(1 - zn ** 3.6, 0, 1) ** (1 / 2.3) * (1.0 - 0.30 * zn ** 1.6))
 def _g(x, s): return np.exp(-0.5 * (x / s) ** 2)
+DZ = -0.075                                                                # das ganze Gesicht sitzt um so viel tiefer auf dem Kopf (Runde 6d: unten war zu viel leere Flaeche)
+OHNE = __import__("os").environ.get("GESICHT_OHNE") is not None             # Notfallweg: Koepfe ohne Gesicht (nur Form, Haar, Ohren, Muetze)
 def relief(PH, Z, art=1):
     """Wie weit die Haut in (phi Grad, z) ueber der Grundform liegt (in hr): Nase, Brauenwulst, Augenhoehlen, Wangenknochen, Lippen, Kinn – das Gesicht ist GEFORMT, nicht
     aufgesetzt (Runde 6b, Vorlage des Nutzers). Gerechnet in der seitlichen Lage Y (nicht im Winkel: im Winkel liefen Kinn und Lippen nach unten spitz zusammen).
     art veraendert Nase, Wangen und Kinn leicht je Mann."""
-    v = lambda k: math.sin(art * 2.399 * (k + 1.3)); a = np.radians(PH); F = np.clip(np.cos(a), 0, 1) ** 0.6; Y = _rv(Z) * np.sin(a); A = np.abs(Y); nl = 0.30 + 0.03 * v(4); zt = 0.14 - nl
-    u = np.clip((0.14 - Z) / nl, 0, 1.3); h = (0.030 + 0.150 * np.sin(np.clip(u, 0, 1) * math.pi / 2) ** 1.7) * np.where(u > 1, np.cos(np.clip((u - 1) / 0.30, 0, 1) * math.pi / 2) ** 2, 1.0) * np.clip((0.24 - Z) / 0.12, 0, 1)
-    d = h * _g(Y, 0.058 + 0.038 * np.clip(u, 0, 1) ** 2 + 0.006 * v(5))                                                            # Nase: schmaler Ruecken, runde Spitze
-    d += 0.050 * _g(A - 0.115, 0.038) * _g(Z - zt - 0.012, 0.036)                                                                 # Nasenfluegel
+    v = lambda k: math.sin(art * 2.399 * (k + 1.3)); a = np.radians(PH); F = np.clip(np.cos(a), 0, 1) ** 0.6; Y = _rv(Z) * np.sin(a); A = np.abs(Y); nl = 0.29 + 0.03 * v(4); zt = 0.14 - nl; Z = Z - DZ
+    u = np.clip((0.14 - Z) / nl, 0, 1.3); h = (0.030 + 0.140 * np.sin(np.clip(u, 0, 1) * math.pi / 2) ** 1.7) * np.where(u > 1, np.cos(np.clip((u - 1) / 0.30, 0, 1) * math.pi / 2) ** 2, 1.0) * np.clip((0.24 - Z) / 0.12, 0, 1)
+    d = h * _g(Y, 0.052 + 0.034 * np.clip(u, 0, 1) ** 2 + 0.005 * v(5))                                                            # Nase: schmaler Ruecken, runde Spitze
+    d += 0.046 * _g(A - 0.105, 0.034) * _g(Z - zt - 0.012, 0.034)                                                                 # Nasenfluegel
     d += 0.040 * _g(Z - 0.240, 0.050) * _g(np.clip(A - 0.36, 0, None), 0.22)                                                      # Brauenwulst
     d -= 0.055 * _g(A - 0.40, 0.135) * _g(Z - 0.060, 0.075)                                                                       # Augenhoehlen
     d += (0.030 + 0.008 * v(8)) * _g(A - 0.60, 0.15) * _g(Z + 0.10, 0.11)                                                         # Wangenknochen
@@ -48,8 +50,10 @@ def relief(PH, Z, art=1):
     d -= 0.016 * _g(Y, 0.15) * _g(Z + 0.545, 0.035)                                                                               # Falte unter der Unterlippe
     d += (0.075 + 0.012 * v(9)) * _g(Y, 0.22) * _g(Z + 0.72, 0.12)                                                                # Kinn
     d += 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)                                                            # Untergesicht tritt vor (Kiefer): im Profil faellt das Gesicht nicht mehr zurueck                                                                # Kinn
+    if OHNE: d = 0.55 * (h * _g(Y, 0.07 + 0.03 * np.clip(u, 0, 1) ** 2)) + 0.030 * _g(Z - 0.240, 0.050) * _g(np.clip(A - 0.36, 0, None), 0.22) + 0.055 * _g(Y, 0.24) * _g(Z + 0.74, 0.12) + 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)   # nur die grosse Form: Nasenruecken, Brauenwulst, Kinn
     return d * F
 _KOPF = {}
+HAUT_EMI = float(__import__("os").environ.get("HAUT_EMI", "0.20"))        # etwas Eigenleuchten: die Schattenseite der Haut wird nicht mehr flach dunkelbraun
 def kopf(hr, skin, art=None):
     """Kopf als EIN glattes Netz mit Gesichtsrelief und gemalter Haut (Wangenroete, Lippen). art=None: glatte Grundform ohne Gesicht (ferne Figuren, Zivilisten)."""
     key = (round(hr, 4), tuple(np.round(skin, 3)), art)
@@ -60,21 +64,23 @@ def kopf(hr, skin, art=None):
     D = relief(PH, Z, art) if art is not None else np.zeros_like(Z); P = (np.stack([SX * R_ * np.cos(a) + _vor(Z), SY * R_ * np.sin(a), SZ * Z], -1) + Nn * D[..., None]) * hr
     C = np.broadcast_to(np.asarray(skin, np.float32), P.shape).copy()
     if art is not None:
-        Y_ = R_ * np.sin(a); A = np.abs(Y_); Fr = (np.clip(np.cos(a), 0, 1) ** 0.6); rot = np.array((0.90, 0.52, 0.46), np.float32); lip = np.array((0.70, 0.38, 0.35), np.float32); L_ = np.clip(1 - (Y_ / 0.23) ** 2, 0, 1)
+        Y_ = R_ * np.sin(a); A = np.abs(Y_); Zo = Z; Z = Z - DZ; Fr = (np.clip(np.cos(a), 0, 1) ** 0.6); rot = np.array((0.90, 0.52, 0.46), np.float32); lip = np.array((0.70, 0.38, 0.35), np.float32); L_ = np.clip(1 - (Y_ / 0.23) ** 2, 0, 1)
         w = (Fr * (0.22 * _g(A - 0.62, 0.14) * _g(Z + 0.16, 0.10) + 0.08 * _g(Y_, 0.08) * _g(Z + 0.15, 0.05)))[..., None]; C = C * (1 - w) + rot * w                    # Wangenroete, Nasenspitze
         w = (Fr * 0.80 * np.clip(L_ ** 0.7 * (_g(Z + 0.380, 0.005 + 0.018 * np.sqrt(L_)) + _g(Z + 0.448, 0.005 + 0.024 * np.sqrt(L_))) * 1.4 - 0.15, 0, 1))[..., None]; C = C * (1 - w) + lip * w   # Lippen
         w = (Fr * 0.14 * _g(A - 0.40, 0.14) * _g(Z - 0.075, 0.07))[..., None]; C = C * (1 - w * np.array((1.0, 1.1, 1.2), np.float32))                                   # Augenhoehle etwas dunkler/waermer
+        Z = Zo
+        if OHNE: C = np.broadcast_to(np.asarray(skin, np.float32), P.shape).copy()
         Nn = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); l = np.linalg.norm(Nn, axis=-1, keepdims=True); Nn = np.where(l > 1e-12, Nn / np.maximum(l, 1e-12), np.array((0, 0, 1.0)))
         Nn[0] = (0, 0, -1); Nn[-1] = (0, 0, 1)
     q = lambda X: np.stack([X[:-1, :-1], X[:-1, 1:], X[1:, 1:], X[1:, :-1]], 2).reshape(-1, 4, 3); Q, CQ, NQ = q(P), q(C), q(Nn)
-    g = Geo(); g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]), N=np.concatenate([NQ[:, [0, 1, 2]], NQ[:, [0, 2, 3]]]).astype(np.float32)); _KOPF[key] = g; return g
+    g = Geo(); g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]), emi=HAUT_EMI, N=np.concatenate([NQ[:, [0, 1, 2]], NQ[:, [0, 2, 3]]]).astype(np.float32)); _KOPF[key] = g; return g
 def auf(hr, phi, z, art, aus=0.0):
     """Punkt auf der GEFORMTEN Haut (mit Relief)."""
     return pt(hr, phi, z, 1.0, float(relief(np.array(float(phi)), np.array(float(z)), art)) + aus)
 def haarrand(z):
     """Kurzer Schnitt: ab welchem Winkel (Grad von vorn) in der Hoehe z Haar liegt. Oberkopf ganz, Stirn frei, an der Schlaefe schaut es unter der Muetze hervor,
     Kotelette vor dem Ohr, hinter dem Ohr schraeg in den Nacken. Stetig in z – der Rand ist eine glatte Linie."""
-    return float(np.interp(z, [-0.60, -0.18, -0.09, 0.16, 0.40, 0.56, 1.0], [140.0, 106.0, 76.0, 66.0, 44.0, 0.0, 0.0]))
+    return float(np.interp(z, [-0.60, -0.20, -0.11, 0.14, 0.36, 0.50, 1.0], [140.0, 106.0, 76.0, 66.0, 46.0, 0.0, 0.0]))
 _HAAR = {}
 def haar(hr, col, k=1.04):
     """Haarkappe mit etwas Volumen; am Rand zieht eine Kante zur Haut hinunter (kein Spalt)."""
@@ -108,22 +114,25 @@ def gesicht(I, hr, skin, art=1, bart=None, haarfarbe=(0.20, 0.15, 0.10), wenzl=F
     """Augen, Brauen, Ohren, Mundlinie, Nasenloecher, Bart auf der geformten Haut. art = feste Spielart je Mann (nie je Bild wechseln).
     geformt=False: der Kopf darunter ist die glatte Grundform (Figuren, die ihren Kopf ohne art bekommen haben)."""
     e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(skin, float); br = tuple(np.asarray(haarfarbe, float) * (0.62 if wenzl else 0.70)); ar = art if geformt else None
-    pe = 23.5; ze = 0.065; dk = (0.10, 0.075, 0.065)
+    for sd in (1, -1):
+        p = pt(hr, sd * 90, -0.06, 1.0, 0.0); o = Geo(); o.sphere((0, 0, 0), 1.0, tuple(haut * 0.97), 0.0, 12, 8); I.add(e, o, I.tr(p[0] - hr * 0.03, p[1] + sd * hr * 0.022, p[2]) @ I.rz(sd * 0.30) @ I.sc(hr * 0.120, hr * 0.050, hr * 0.180))   # Ohr, angelegt
+    if OHNE: return e
+    pe = 23.5; ze = 0.065 + DZ; lid = tuple(haut * 0.97)
     iris = (0.26, 0.44, 0.62) if wenzl else ((0.30, 0.19, 0.10), (0.30, 0.40, 0.48), (0.26, 0.30, 0.18), (0.20, 0.13, 0.08))[int(abs(v(7)) * 3.99)]
     for sd in (1, -1):
-        _scheibe(e, I, hr, sd * pe, ze, 0.020, 0.128, 0.078, 0.045, (0.95, 0.94, 0.91), art=ar)                                    # Augapfel in der Hoehle
-        _scheibe(e, I, hr, sd * (pe - 0.6), ze + 0.006, 0.058, 0.070, 0.074, 0.014, iris, art=ar)
-        _scheibe(e, I, hr, sd * (pe - 0.6), ze + 0.006, 0.066, 0.034, 0.036, 0.011, (0.03, 0.03, 0.03), art=ar)
-        _scheibe(e, I, hr, sd * (pe - 0.6) + 1.8, ze + 0.026, 0.075, 0.013, 0.013, 0.007, (1.0, 1.0, 0.98), (6, 4), art=ar)        # Glanzpunkt
-        _bogen(e, I, hr, [(sd * (pe - 9.5), ze + 0.030), (sd * (pe - 5), ze + 0.066), (sd * (pe + 2), ze + 0.074), (sd * (pe + 9.5), ze + 0.036)], [0.008, 0.014, 0.015, 0.009], tuple(haut * 0.42), 0.058, ar)   # Lidrand oben: duenn, braun (kein schwarzer Wimpernbalken)
-        k = 0.016 * v(3) + (0.014 if wenzl else 0.0)
-        _bogen(e, I, hr, [(sd * (pe - 13), ze + 0.185 + k), (sd * (pe - 4), ze + 0.222), (sd * (pe + 8), ze + 0.214), (sd * (pe + 18), ze + 0.160 - k)], [0.040, 0.040, 0.032, 0.016], br, 0.004, ar)   # Braue: kraeftig, laeuft aussen duenn aus
-        p = pt(hr, sd * 90, -0.03, 1.0, 0.0); o = Geo(); o.sphere((0, 0, 0), 1.0, tuple(haut * 0.97), 0.0, 12, 8); I.add(e, o, I.tr(p[0] - hr * 0.05, p[1] + sd * hr * 0.02, p[2]) @ I.rz(sd * 0.35) @ I.sc(hr * 0.150, hr * 0.060, hr * 0.215))   # Ohr
-    nl = 0.30 + 0.03 * v(4)
-    for sd in (1, -1): _scheibe(e, I, hr, sd * 4.4, 0.14 - nl - 0.050, 0.006, 0.022, 0.014, 0.016, tuple(haut * (0.42, 0.30, 0.27)), (8, 6), art=ar)   # Nasenloecher
-    if not geformt: I.limb(e, tuple(pt(hr, 0, 0.09, 1.0, -0.03)), tuple(pt(hr, 0, 0.13 - nl, 1.0, 0.095)), hr * 0.040, hr * 0.072, tuple(haut * 0.955), 8)
-    zm = -0.410; mw = 13.0 + 1.2 * v(6); h = 0.010 * v(2) + (0.014 if wenzl else 0.004)                                             # Mundspalt: EINE Linie in der Rille zwischen den Lippen
-    _bogen(e, I, hr, [(-mw, zm + h), (-mw * 0.5, zm + 0.002), (0, zm - 0.003), (mw * 0.5, zm + 0.002), (mw, zm + h)], [0.008, 0.013, 0.014, 0.013, 0.008], (0.36, 0.16, 0.15), -0.002, ar)
+        _scheibe(e, I, hr, sd * pe, ze, 0.020, 0.135, 0.082, 0.045, (0.95, 0.94, 0.91), art=ar)                                    # Augapfel in der Hoehle
+        _scheibe(e, I, hr, sd * (pe - 0.6), ze + 0.004, 0.058, 0.078, 0.082, 0.014, iris, art=ar)
+        _scheibe(e, I, hr, sd * (pe - 0.6), ze + 0.004, 0.066, 0.038, 0.040, 0.011, (0.03, 0.03, 0.03), art=ar)
+        _scheibe(e, I, hr, sd * (pe - 0.6) + 1.9, ze + 0.018, 0.075, 0.014, 0.014, 0.007, (1.0, 1.0, 0.98), (6, 4), art=ar)        # Glanzpunkt
+        _scheibe(e, I, hr, sd * pe, ze + 0.092, 0.036, 0.140, 0.036, 0.042, lid, art=ar)                                           # Oberlid: Haut deckt den oberen Rand von Weiss und Iris (ruhiger Blick statt Puppenstarre)
+        _bogen(e, I, hr, [(sd * (pe - 10.5), ze + 0.020), (sd * (pe - 5), ze + 0.054), (sd * (pe + 2), ze + 0.058), (sd * (pe + 10.5), ze + 0.022)], [0.008, 0.014, 0.015, 0.008], tuple(haut * 0.36), 0.082, ar)   # Lidkante
+        k = 0.014 * v(3) + (0.012 if wenzl else 0.0)
+        _bogen(e, I, hr, [(sd * (pe - 13), ze + 0.170 + k), (sd * (pe - 4), ze + 0.200), (sd * (pe + 8), ze + 0.192), (sd * (pe + 18), ze + 0.145 - k)], [0.036, 0.038, 0.030, 0.014], br, 0.006, ar)   # Braue
+    nl = 0.29 + 0.03 * v(4)
+    for sd in (1, -1): _scheibe(e, I, hr, sd * 4.0, 0.14 - nl - 0.050 + DZ, 0.006, 0.020, 0.013, 0.016, tuple(haut * (0.42, 0.30, 0.27)), (8, 6), art=ar)   # Nasenloecher
+    if not geformt: I.limb(e, tuple(pt(hr, 0, 0.09 + DZ, 1.0, -0.03)), tuple(pt(hr, 0, 0.13 - nl + DZ, 1.0, 0.095)), hr * 0.040, hr * 0.072, tuple(haut * 0.955), 8)
+    zm = -0.410 + DZ; mw = 13.5 + 1.2 * v(6); h = 0.010 * v(2) + (0.016 if wenzl else 0.006)                                        # Mundspalt: EINE Linie in der Rille zwischen den Lippen
+    _bogen(e, I, hr, [(-mw, zm + h), (-mw * 0.5, zm + 0.002), (0, zm - 0.003), (mw * 0.5, zm + 0.002), (mw, zm + h)], [0.007, 0.012, 0.013, 0.012, 0.007], (0.33, 0.14, 0.13), -0.002, ar)
     if bart == "schnauz":
         for sd in (1, -1): _bogen(e, I, hr, [(0, zm + 0.088), (sd * 10, zm + 0.070), (sd * 21, zm + 0.020)], [0.058, 0.052, 0.018], br, 0.022, ar)
     return e
