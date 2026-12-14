@@ -104,5 +104,39 @@ Code von Fassung 11: Commit `42c1df2`; von Fassung 12: Commit `0e113df`.
 - Geräusche/Atmo/Musik: noch keine Hörseite angeboten.
 - Wie viele Überblendungen er in der Zugfahrt akzeptiert, zeigt erst die nächste Fassung.
 
-## 8. Stand bei Übergabe
-(wird als Letztes ausgefüllt)
+## 8. Stand bei Übergabe (14.12., früher Morgen)
+**Runde 3 = 0–10:07 mit neuer Sprecherdatei, alle neun Szenen neu gebaut und in 4K gerendert.** Alles nur an Standbildern und Messwerten geprüft.
+Fassung für den Nutzer: `ausgabe/muster/weihnachtsfrieden_0-10min07_runde3_720p_mit_ton.mp4` (falls die Datei fehlt: aus den Branches unten neu zusammensetzen, siehe Abschnitt 3).
+
+| Szene | Zeit | 4K-Stücke auf Branch | Messung (mittl./max. Bildänderung) | Bekannte Schwächen |
+|---|---|---|---|---|
+| `a_brief` | 0–76,2 | `vast-weihnacht-50` (8 Teile; `-45` hat ein defektes Stück 4) | siehe unten | Bild Attentäter/Opfer bei „Five weeks ago in Sarajevo“ (Wunsch des Nutzers) nicht geprüft; Vögel picken – nicht geprüft |
+| `c_aufbruch` | 76,2–152,0 | `vast-weihnacht-51` | siehe unten | **Schwenk Wenzl→König 144–149 s über der Grenze** (Sekundenmittel bis 13, lokal gemessen); Wenzls Gesicht bei 141 s unter dem Mützenschirm (Kamera tiefer legen); König nur ~0,3 s in Ruhe nah; bei 150,5 s liegen Gleis/Zugsymbol schon über dem noch sichtbaren Hof |
+| `e_lechfeld` | 152,0–203,2 | `vast-weihnacht-47` | 1,66 / 11,1 | Gerücht-Zeichnung schlicht; schwarze Augen der Zuhörer und Fahnenträger-Hände nicht gezielt geprüft |
+| `f_fahrt` | 203,2–305,8 | `vast-weihnacht-44` | 2,16 / 20,0 bei 221,6 (gewollt schnelle Fahrt Wagen→Wagen, ~0,3 s) | Lille-Bauten vereinfacht/teils angenommen; Flackern sehr dezent; Schreiber im Abteil (offene Entscheidung, Abschnitt 7) |
+| `g_befehl` | 305,8–346,4 | `vast-weihnacht-46` | 1,34 / 7,9 | Flackern 306–307 s als flache helle Ellipsen; Vorleser im Schulterblick klein; Zeitung verdeckt Laternenträger |
+| `h_lage` (neu, ersetzt `w05_ypern`) | 346,4–372,4 | `vast-weihnacht-46` | 0,39 / 1,4 | Karte flächig, Ortsnamen klein; „TO THE SEA“ überlappt „DUNKIRK“ bei 364 s |
+| `i_gheluvelt` | 372,4–468,2 | `vast-weihnacht-46` | 1,59 / 10,4 | komplett neu auf Augenhöhe; Übergabe zu `j_rache` über Abblende (nicht bildgleich) |
+| `j_rache` | 468,2–519,0 | `vast-weihnacht-44` | 1,54 / 7,7 | Bäume im Dorf sommergrün; Zahlen 3 000/725/1 400 und Todestag Oberst List gegen Quellen prüfen |
+| `k_linie` | 519,0–607,8 | `vast-weihnacht-44` | siehe unten | Nacht recht hell-blau; schwebender Eimer bei ~582 s; Wenzl-Haar im Profil grob |
+
+Ergänzende Messwerte und der Zustand der Musterdatei: siehe „Nachtrag“ am Ende.
+
+**Was vom Feedback des Nutzers (Runde 3) noch NICHT sicher erfüllt ist** – beim nächsten Durchgang gezielt prüfen:
+Anfang exakt wie Fassung 11 bis Sekunde 14; pickende Vögel mit Anlass; Stadtfahrt 44–46 s „genüsslich“, länger auf MOBILIZATION; Sarajevo-Bild bei 56 s;
+Gewehr zuckt (2:48); Stockgesten des Lehrers am Schild „Der Feind“; sechs Fahnenträger halten den Mast (3:02); gleichmäßiges Einsteigen (3:28);
+Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jeder Helfer hat ihn selbst nachgebaut: 1,64–1,69 m, Strähne, keine Wangen – nebeneinander vergleichen!).
+
+**Nächste Schritte für den neuen Chat**
+1. Dem Nutzer die Runde-3-Fassung zeigen (falls noch nicht geschehen) und sein Feedback abwarten.
+2. Schwenk Wenzl→König lösen (Vorschläge des Helfers: früher beginnen, König halbnah aus Wenzls Schulterhöhe statt Nahaufnahme).
+3. Geräusch-/Atmo-Hörseite anbieten (größter Hebel für die Atmosphäre).
+4. Danach Minute 10–33 in derselben Machart; nächste Szene beginnt bei 607,8 („in the trench there's one rule“) und muss aus Schwarz aufblenden.
+
+**Technisches zum Weiterarbeiten**
+- ZIEL-Branches verbraucht bis `vast-weihnacht-51`; nächster: `-52`.
+- Vast-Stolpersteine dieser Nacht: (1) ein Teilstück wurde defekt hochgeladen („moov atom not found“) – nach dem Holen JEDES Stück mit `ffprobe` zählen (Bilder = Dauer × 30);
+  (2) `karten.gleis` zeichnete im tiefen Kartenzoom hunderttausende Schwellen (330 s je Bild) – behoben, aber: **vor jedem Serverlauf die Zeit je Bild über die ganze Szene stichprobenartig messen, besonders in Kartenblenden**;
+  (3) nach „ENDE“ startet der Container das Skript neu und meldet „FEHLER Klon“ – harmlos; (4) eine Maschine in Belgien erreichte GitHub nicht.
+- Die Helfer-Kontexte, Bildbögen und Sicherungen lagen nur im Arbeitsordner des alten Chats und sind weg. Alles Wesentliche steht in den Dateiköpfen der Szenen und hier.
+- Eigene Vast-Maschinen des alten Chats sind gelöscht (Liste geprüft); `alarich-a1` ist fremd.
