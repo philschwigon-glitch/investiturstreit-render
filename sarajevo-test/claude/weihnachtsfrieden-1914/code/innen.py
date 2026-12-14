@@ -187,7 +187,7 @@ def _hand(g, ha, f, nin, s, skin, kr=0.45):
 
 def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 0.20, 0.14), skirt=0, sit=False, seat=0.46,
           arms=_ARMS0, lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0,
-          reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43, beine=None, pole=None,
+          reach=None, walk=None, tempo="walk", style=None, kopf_art=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43, beine=None, pole=None,
           skin_head=None, gratsche=0.0, sandalen=None, halt=None, pose=None):
     """Figur im Ursprung, Blick nach +x, Fuesse auf z=0. Rueckgabe: Geo mit .hands (links, rechts) und .head (Kopfmitte).
     arms: je Arm (links = +y, rechts = -y) (Schulterwinkel, Ellbogenbeuge) im Bogenmass; 0 = haengt, 1.57 = waagrecht nach vorn.
@@ -299,9 +299,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     body.revolve(_chaikin([(0.184 * s, -0.062 * s), (0.203 * s, -0.052 * s), (0.206 * s, -0.022 * s), (0.196 * s, -0.002 * s), (0.180 * s, 0.002 * s)], 2), seg, tuple(c * 0.86 for c in coat))   # Buendchen
     add(g, body, T @ sc(0.66, 1, 1))
     neck = Geo()
-    if collar: neck.revolve(_chaikin([(0.050 * s, 0.575 * s), (0.068 * s, 0.584 * s), (0.073 * s, 0.610 * s), (0.071 * s, 0.642 * s), (0.064 * s, 0.650 * s), (0.050 * s, 0.650 * s)] if KOPF2 else [(0.050 * s, 0.575 * s), (0.086 * s, 0.590 * s), (0.094 * s, 0.622 * s), (0.086 * s, 0.652 * s), (0.050 * s, 0.660 * s)], 2), 20, tuple(min(1.0, c * 1.06) for c in coat))
+    if collar: neck.revolve(_chaikin([(0.050 * s, 0.572 * s), (0.071 * s, 0.580 * s), (0.077 * s, 0.602 * s), (0.076 * s, 0.656 * s), (0.071 * s, 0.666 * s), (0.056 * s, 0.666 * s)] if KOPF2 else [(0.050 * s, 0.575 * s), (0.086 * s, 0.590 * s), (0.094 * s, 0.622 * s), (0.086 * s, 0.652 * s), (0.050 * s, 0.660 * s)], 2), 20, tuple(min(1.0, c * 1.06) for c in coat))
     hr = 0.070 * s + 0.052 if s < 1 else 0.108 * s + 0.014                             # Kinder: groesserer Kopf im Verhaeltnis
-    zc = (0.660 if KOPF2 else 0.648) * s + hr * 1.12; neck.revolve([(0.062 * s, 0.58 * s), (0.058 * s, zc - hr * 0.6)] if KOPF2 else [(0.050 * s, 0.58 * s), (0.048 * s, zc - hr * 0.6)], 16, tuple(c * 0.93 for c in skin))
+    zc = (0.676 if KOPF2 else 0.648) * s + hr * 1.12; neck.revolve([(0.062 * s, 0.58 * s), (0.058 * s, zc - hr * 0.6)] if KOPF2 else [(0.050 * s, 0.58 * s), (0.048 * s, zc - hr * 0.6)], 16, tuple(c * 0.93 for c in skin))
     add(g, neck, T @ sc(0.84, 1, 1))
     hands = []; l1, l2 = 0.30 * s, 0.27 * s
     for k, side in enumerate((1, -1)):
@@ -325,7 +325,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         hp = ha + d2 * 0.05 * s; hands.append(hp if Ta is None else (Ta @ np.append(hp, 1.0))[:3])
     Hd = T @ tr(0, 0, zc) @ (pose["kopf"] if pose is not None else np.eye(4)) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
     if KOPF2:                                                                                              # Runde 6 (Rueckmeldung "Gesichter"): Kopf mit Kiefer und Kinn statt Ei – oben rund, ab Wangenhoehe schmaler, Kinn als Abschluss
-        import kopf; add(g, kopf.kopf(hr, skin if skin_head is None else skin_head), Hd)
+        import kopf; add(g, kopf.kopf(hr, skin if skin_head is None else skin_head, kopf_art), Hd); g.kopf_art = kopf_art
     else: add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
     if KOPF2 and style in (None, "kurz"): import kopf; add(g, kopf.haar(hr, hair), Hd)
     else: add(g, _hair(Hd, hr, s, hair, style))

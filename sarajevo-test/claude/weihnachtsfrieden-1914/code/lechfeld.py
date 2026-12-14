@@ -230,7 +230,7 @@ def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10), wenzl=False):
     flacher Keil, schmaler Mund, Ohren. art = feste Spielart (bei je Bild neu gebauten Figuren IMMER angeben – sonst wechselt das Gesicht von Bild zu Bild
     und flimmert); bart = None | "schnauz"."""
     if art is None: _art[0] += 1; art = _art[0]
-    if I.KOPF2: import kopf; I.add(g, kopf.gesicht(I, g.hr, I.SKIN, art, bart, haar, wenzl), g.Hd); return g
+    if I.KOPF2: import kopf; I.add(g, kopf.gesicht(I, g.hr, I.SKIN, art, bart, haar, wenzl, geformt=getattr(g, "kopf_art", None) is not None), g.Hd); return g
     hr = g.hr; e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(I.SKIN, float); dk = (0.11, 0.09, 0.08); ab = 0.36 + 0.02 * v(1); br = np.asarray(haar, float) * 0.9
     for sd in (1, -1):
         if GESICHT2:                                                                                                         # Runde 5: Auge = helles Weiss, dunkle Iris (Farbe je Mann), Oberlid; weiter klein und ruhig
@@ -252,6 +252,8 @@ def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10), wenzl=False):
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
     if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
+    if nah and art is None: _art[0] += 1; art = _art[0]
+    if nah and I.KOPF2: kw["kopf_art"] = art                                                                               # der Kopf wird gleich mit dem Gesicht dieses Mannes geformt (kopf.py)
     g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
     if nah: gesicht(g, art, bart, haar=front.WENZL_HAAR if wenzl else kw.get("hair", (0.20, 0.15, 0.10)), wenzl=wenzl)
     return ausruestung(g, gewehr, rucksack, muetze)

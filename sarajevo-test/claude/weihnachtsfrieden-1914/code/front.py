@@ -69,6 +69,7 @@ def wenzl_zuege(g):
     I.limb(e, (hr * 0.80, -hr * 0.52, hr * 0.47), (hr * 0.955, -hr * 0.30, hr * 0.27), hr * 0.085, hr * 0.035, tuple(h), 6); I.limb(e, (hr * 0.84, -hr * 0.36, hr * 0.46), (hr * 0.965, -hr * 0.16, hr * 0.33), hr * 0.07, hr * 0.03, tuple(h * 1.06), 6)
     I.add(g, e, g.Hd); return g
 
+SCHULTER_NEIG = 0.30
 def soldat(deutsch=True, muetze=True, wenzl=False, nah=False, **kw):
     """Soldat im Holzspielzeug-Stil. Deutsche: feldgrauer Rock mit Messingknoepfen, roter Kragenvorstoss, Schulterklappen und die
     schirmlose Feldmuetze (Besatzstreifen im Feld grau ueberzogen, roter Vorstoss am Deckel, zwei Kokarden) – keine Helme."""
@@ -80,8 +81,11 @@ def soldat(deutsch=True, muetze=True, wenzl=False, nah=False, **kw):
         for z in (0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53):
             r = float(np.interp(z, [0.10, 0.28, 0.44, 0.53], [0.187, 0.20, 0.225, 0.215])) * s; d.sphere((0.66 * r + 0.003 * s, 0, z * s), 0.0125 * s, MESSING, 0.15, 8, 6)
         for sd in (1, -1):
-            d.box((-0.035 * s, sd * 0.125 * s, 0.566 * s), (0.045 * s, sd * 0.235 * s, 0.582 * s), tuple(c * 1.08 for c in col)); d.box((-0.04 * s, sd * 0.232 * s, 0.565 * s), (0.05 * s, sd * 0.240 * s, 0.584 * s), PASPEL)
-        I.add(g, d, g.T); nk = Geo(); nk.revolve([(0.0715 * s, 0.636 * s), (0.0755 * s, 0.643 * s), (0.0715 * s, 0.650 * s)] if I.KOPF2 else [(0.093 * s, 0.644 * s), (0.099 * s, 0.654 * s), (0.093 * s, 0.664 * s)], 20, PASPEL); I.add(g, nk, g.T @ I.sc(0.84, 1, 1))
+            if I.KOPF2:                                                                                             # Runde 6b: Schulterklappe liegt schraeg AUF der Schulter (stand vorher waagrecht ab wie ein Brettchen), rote Kante ringsum, Knopf am Hals
+                k_ = Geo(); y0, y1 = (0.0, 0.118 * s) if sd > 0 else (-0.118 * s, 0.0); k_.box((-0.040 * s, y0, -0.004 * s), (0.040 * s, y1, 0.004 * s), PASPEL); k_.box((-0.033 * s, y0 + 0.006 * s, -0.002 * s), (0.033 * s, y1 - 0.006 * s, 0.0065 * s), tuple(c * 1.06 for c in col))
+                k_.sphere((0.0, sd * 0.016 * s, 0.008 * s), 0.011 * s, MESSING, 0.15, 8, 6); I.add(d, k_, I.tr(0.004 * s, sd * 0.098 * s, 0.598 * s) @ I.rx(-sd * SCHULTER_NEIG))
+            else: d.box((-0.035 * s, sd * 0.125 * s, 0.566 * s), (0.045 * s, sd * 0.235 * s, 0.582 * s), tuple(c * 1.08 for c in col)); d.box((-0.04 * s, sd * 0.232 * s, 0.565 * s), (0.05 * s, sd * 0.240 * s, 0.584 * s), PASPEL)
+        I.add(g, d, g.T); nk = Geo(); nk.revolve([(0.0765 * s, 0.650 * s), (0.0800 * s, 0.659 * s), (0.0745 * s, 0.668 * s)] if I.KOPF2 else [(0.093 * s, 0.644 * s), (0.099 * s, 0.654 * s), (0.093 * s, 0.664 * s)], 20, PASPEL); I.add(g, nk, g.T @ I.sc(0.84, 1, 1))
     if muetze:
         m = Geo(); gr = (0.43, 0.45, 0.42) if deutsch else tuple(c * 0.92 for c in KHAKI)
         m.revolve([(hr * 0.975, hr * 0.42), (hr * 0.985, hr * 0.78)], 24, gr); m.revolve([(hr * 0.985, hr * 0.78), (hr * 1.05, hr * 1.00), (hr * 1.03, hr * 1.09), (hr * 0.5, hr * 1.15), (1e-4, hr * 1.16)], 24, col)                                # Deckel geschlossen (kein Loch in der Mitte)
