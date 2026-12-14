@@ -163,10 +163,11 @@ def _hair(Hd, hr, s, hair, style):
         if style == "zopf": capsule(g, (Hd @ np.array([-hr * 0.95, 0, hr * 0.1, 1]))[:3], (Hd @ np.array([-hr * 1.25, 0, -hr * 1.7, 1]))[:3], hr * 0.26, hr * 0.14, dk, 12)
     elif style == "nacken":                                          # antik: Haar bis in den Nacken, Stirn frei
         kappe(30, 2); kappe(98, 12, k=1.09, zs=1.30, off=(-0.012 * s, 0, -0.26 * hr))
-    else: kappe(32, -6)                                              # "kurz"
+    else: kappe(*((44, 6) if KOPF2 else (32, -6)))                   # "kurz" (Runde 6: kuerzer an den Schlaefen – der braune Fleck an der Seite)
     return g
 
 KOERPER2 = os.environ.get("KOERPER_ALT") is None                                                           # Runde 5: Rumpf mit Taille und Schultern
+KOPF2 = os.environ.get("KOPF_ALT") is None                                                                # Runde 6: Kopf mit Kiefer und Kinn
 HAND = os.environ.get("HAND_AUS") is None                                                                  # Runde 5: Haende mit Handflaeche, vier Fingern und Daumen statt einer Kugel
 
 
@@ -323,7 +324,11 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         add(g, arm, Ta)
         hp = ha + d2 * 0.05 * s; hands.append(hp if Ta is None else (Ta @ np.append(hp, 1.0))[:3])
     Hd = T @ tr(0, 0, zc) @ (pose["kopf"] if pose is not None else np.eye(4)) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
-    add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
+    if KOPF2:                                                                                              # Runde 6 (Rueckmeldung "Gesichter"): Kopf mit Kiefer und Kinn statt Ei – oben rund, ab Wangenhoehe schmaler, Kinn als Abschluss
+        zz = np.concatenate([-np.cos(np.linspace(0, math.pi / 2, 14)), np.sin(np.linspace(0, math.pi / 2, 13))[1:]])                  # unten dichter: das Kinn ist flach gerundet, nicht spitz
+        kp = [(max(1e-4, math.sqrt(max(0.0, 1 - z * z))) if z >= 0 else max(1e-4, (1 - (-z) ** 3.2) ** (1 / 2.2) * (1.0 - 0.33 * (-z) ** 1.5)), 1.12 * z) for z in zz]
+        add(g, Geo().revolve(kp, 32, skin if skin_head is None else skin_head), Hd @ sc(hr * 0.96, hr * 0.90, hr))
+    else: add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
     add(g, _hair(Hd, hr, s, hair, style))
     g.hands = hands; g.head = (Hd @ np.array([0, 0, 0, 1.0]))[:3]; g.hr = hr
     g.Hd = Hd; g.T = T; g.hip_z = hip_z; g.knees = knees; g.feet = feet; g.s = s

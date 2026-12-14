@@ -381,7 +381,8 @@ void main(){
   vec3 n = normalize(cross(dx, dy));
   float r = rad * min(1.0, 0.35 + (-P.z) * 0.06);                       // nah klein (Falten, Haende), in der Ferne bis 'rad' Meter
   float rp = r * pk.y * 0.5 / (-P.z);                                    // Radius in Bildhoehen
-  if (rp < 1.2 * px.y) { f = vec4(1.0); return; }
+  float gw = smoothstep(4.0 * px.y, 14.0 * px.y, rp);                  // in der Ferne weich auslaufen (harte Grenze wanderte als dunkler Kasten durchs Bild)
+  if (gw <= 0.0) { f = vec4(1.0); return; }
   rp = min(rp, 0.06);
   float w = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
   float occ = 0.0; const int N = 14;
@@ -391,7 +392,7 @@ void main(){
     vec3 v = vp(uv + o) - P; float l = length(v);
     occ += max(0.0, dot(n, v) / (l + 1e-4) - 0.12) * (1.0 - smoothstep(r * 0.7, r * 1.6, l));
   }
-  f = vec4(vec3(clamp(1.0 - 3.4 * occ / float(N), 0.12, 1.0)), 1.0);
+  f = vec4(vec3(mix(1.0, clamp(1.0 - 3.4 * occ / float(N), 0.12, 1.0), gw)), 1.0);
 }"""
 AO = float(os.environ.get("AO", "1.0"))                                      # Staerke 0..1 (0 = aus)
 FINAL_FS = """#version 330

@@ -87,14 +87,17 @@ def _rueck(W, Kg):
     """Runde 4, Wenzl -> Koenig (der Schwenk dicht an den Reihen war gemessen bis 15,5 bei Grenze 9): jetzt EINE Kranfahrt – die Kamera hebt sich von Wenzl ueber den Hof
     (bis ~15 m hoch, die Reihen werden klein: das Meer der Muetzen), gleitet hinueber und senkt sich vor dem Koenig, den sie halbnah von vorn zeigt (6,5 m; von Nordosten, Azimut -108:
     so steht kein Fahnenmast davor). Die Zeiten hier sind nur WEGMARKEN, den Zeitverlauf macht WARP."""
-    Z = lambda f: tuple(np.asarray(W) + (np.asarray(Kg) - np.asarray(W)) * f); n = (T_R1 - T_R0) / 5.0; u = lambda i: T_R0 + n * i
-    return [(u(0), *W, 3.13, -42.0, 5.87), (u(1), *Z(0.08), 10.0, -50.0, 17.0), (u(2), *Z(0.35), 30.0, -64.0, 30.0), (u(3), *Z(0.68), 30.0, -84.0, 30.0), (u(4), *Z(0.93), 12.0, -100.0, 15.0), (u(5), *Kg, 6.5, -108.0, 5.0),
-            (151.2, Kg[0], Kg[1], Kg[2] + 0.15, 6.6, -108.0, 6.5), (152.1, Kg[0], Kg[1], Kg[2] + 0.2, 6.65, -108.0, 7.0)]
+    # Runde 6 (Rueckmeldung "ruckelig"): die Fahrt wischte 7 s lang mit Bildaenderung 8–9,6 an den Reihen vorbei. Jetzt hebt sich die Kamera nur noch von Wenzl
+    # in die Hoehe und steht dort fast still (das Meer der Muetzen); zum Koenig geht es mit einer weichen Ueberblendung (BLENDEN, 148,2–148,8), Kamera dort: _koenig().
+    Z = lambda f: tuple(np.asarray(W) + (np.asarray(Kg) - np.asarray(W)) * f)
+    return [(141.8, *W, 3.13, -42.0, 5.87), (143.4, *Z(0.05), 8.0, -46.0, 14.0), (145.6, *Z(0.18), 21.0, -54.0, 25.0), (147.4, *Z(0.26), 28.0, -59.0, 29.0), (149.0, *Z(0.29), 30.0, -61.0, 30.0), (152.1, *Z(0.30), 30.5, -61.5, 30.0)]
+def _koenig(Kg):
+    return [(148.0, *Kg, 7.3, -108.0, 5.0), (150.0, *Kg, 6.6, -108.0, 5.0), (151.2, Kg[0], Kg[1], Kg[2] + 0.15, 6.6, -108.0, 6.5), (152.1, Kg[0], Kg[1], Kg[2] + 0.2, 6.65, -108.0, 7.0)]
 # Zeitverlauf der Rueckfahrt: die Stuetzstellen sind der WEG (ihre Zeiten nur Wegmarken); WARP bildet die Filmzeit so auf die Wegmarken ab, dass die gemessene Bildaenderung
 # ueber die ganze Fahrt etwa gleich bleibt (Kosten je Wegmarke gemessen, Grenze Sekundenmittel 9 am fertigen Video). Ausserhalb gilt Filmzeit = Wegmarke.
 WARP_T = (141.80, 142.00, 142.20, 142.40, 142.60, 142.80, 143.00, 143.20, 143.40, 143.60, 143.80, 144.00, 144.20, 144.40, 144.60, 144.80, 145.00, 145.20, 145.40, 145.60, 145.80, 146.00, 146.20, 146.40, 146.60, 146.80, 147.00, 147.20, 147.40, 147.60, 147.80, 148.00, 148.20, 148.40, 148.60, 148.80, 149.00, 149.20, 149.40, 149.60, 149.80, 150.00)
 WARP_U = (141.800, 141.913, 142.012, 142.116, 142.222, 142.321, 142.414, 142.503, 142.592, 142.683, 142.778, 142.877, 142.984, 143.103, 143.237, 143.396, 143.590, 143.805, 144.066, 144.400, 144.767, 145.111, 145.444, 145.780, 146.113, 146.442, 146.801, 147.265, 147.726, 148.056, 148.301, 148.518, 148.701, 148.858, 149.002, 149.137, 149.267, 149.404, 149.587, 149.793, 149.965, 150.000)
-WARP = None if WARP_T is None else (lambda t, P=PchipInterpolator(WARP_T, WARP_U): float(P(t)) if WARP_T[0] < t < WARP_T[-1] else t)
+WARP = None if True else (lambda t, P=PchipInterpolator(WARP_T, WARP_U): float(P(t)) if WARP_T[0] < t < WARP_T[-1] else t)
 def flugcam(fl, st, u_, kb):
     """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
     Welt im Kartenloch dort, wo die Karte den Ort zeigt) und gleitet erst zwischen den Kartenbreiten kb auf das eigentliche Ziel – unsichtbar klein gegen die Bildbreite."""
@@ -102,7 +105,7 @@ def flugcam(fl, st, u_, kb):
     oben = fl.o + np.array((ost * math.cos(a) + nrd * math.sin(a), -ost * math.sin(a) + nrd * math.cos(a), 0.0)); k = glatt(float(np.clip((math.log(kb[0]) - math.log(b)) / (math.log(kb[0]) - math.log(kb[1])), 0.0, 1.0)))
     return Cam(tuple(oben + (np.asarray(u_[0], float) - oben) * k), st[0].dist, st[0].az, st[0].el, FOV)
 AZ_STR, EL_STR = -24.0, 4.0                                    # freie Strecke: von der Sonnenseite schraeg von vorn auf den Zug
-BLENDEN = ((91.0, 91.6, "markt", "tisch"), (94.9, 95.5, "tisch", "bahn"))     # die zwei weichen Ueberblendungen (je 0,6 s) zwischen ruhigen Einstellungen desselben Orts
+BLENDEN = ((91.0, 91.6, "markt", "tisch"), (94.9, 95.5, "tisch", "bahn"), (148.2, 148.8, "hoch", "koenig"))     # die zwei weichen Ueberblendungen (je 0,6 s) zwischen ruhigen Einstellungen desselben Orts
 AZ_T, EL_T = 60.0, 15.0                                         # Meldetisch: von der Seite, Wenzl und Schreiber im Profil
 EL_S = 40.0                                                    # Schwandorf von oben: Norden oben
 AZ_M, EL_M = -78.0, 17.0                                       # Muenchen: Blick nach Westen (Norden ~oben, MU.NORD = -90), Wenzl im Dreiviertelprofil, der Koenig links dahinter
@@ -120,7 +123,7 @@ class Szene:
         self.z_bahn = tuple(A.Q(UK, 1.43, 1.85)); self.az_bahn = math.degrees(math.atan2(-A.gn[0], -A.gn[1])) - 24.0; self.el_bahn = 12.0   # Kreideschrift; Achse 24 Grad schraeg (am Bahnsteigbaum vorbei)
         w = M.wenzl; self.z_wenzl = (w[0], w[1], 1.47); self.u_hof = (self.z_wenzl, D_HOF, AZ_M, EL_M, FOV); self.u_tot = (self.z_wenzl, D_TOT, AZ_M, EL_M, FOV)
         kg = M.koenig; self.z_koenig = (kg[0], kg[1], kg[2] + 1.50); ky = _mkeys(self.z_wenzl, self.z_koenig, (8.0, -14.0, 0.0)); T_ = [k[0] for k in ky]; V_ = np.array([(k[1], k[2], k[3], math.log(k[4]), k[5], k[6]) for k in ky])
-        self.mk = PchipInterpolator(T_, V_, axis=0)
+        self.mk = PchipInterpolator(T_, V_, axis=0); ky = _koenig(self.z_koenig); self.mk2 = PchipInterpolator([k[0] for k in ky], np.array([(k[1], k[2], k[3], math.log(k[4]), k[5], k[6]) for k in ky]), axis=0)
 
     # ------------------------------------------------------------------------------------------------ Karten
     def europa(self, u):
@@ -148,7 +151,7 @@ class Szene:
             u_ = self.u_markt; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), EU1[:2], EU1[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(400000.0, 50000.0)); s = lage_D(fl, ab(L_EIN, t))
             st = stand(fl, s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0))), (None if s >= 1.0 else st), fl
         # Muenchen: das Stadtmodell ist eine kleine Insel – die Karte deckt deshalb, bis die Kamera nah genug ist, und gibt die Totale dann als Ganzes frei (hinein 560->360 m, hinaus 46->80 m gedachter Abstand)
-        v = self.mk(float(np.clip(t if WARP is None else WARP(t), 123.0, 152.0))); cam = Cam((float(v[0]), float(v[1]), float(v[2])), math.exp(float(v[3])), float(v[4]), float(v[5]), FOV)
+        v = self.mk2(float(np.clip(t, 148.0, 152.0))) if (wahl == "koenig" or (wahl is None and t >= 148.5)) else self.mk(float(np.clip(t if WARP is None else WARP(t), 123.0, 152.0))); cam = Cam((float(v[0]), float(v[1]), float(v[2])), math.exp(float(v[3])), float(v[4]), float(v[5]), FOV)
         if t < 124.0:
             D = ab(L_MUC, t); fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], self.u_hof, nord=MU.NORD, b_karte=(KG.breite_m(560.0, FOV), KG.breite_m(360.0, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(600.0, FOV)))
             if D <= 360.0: return "m", cam, None, fl
@@ -172,7 +175,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; ta = t + self.A0; im = self._frame(ta)                                                              # Lageplan in der Ecke, solange keine Karte das Bild fuellt
-        a1 = ramp(ta, 90.6, 91.4) * (1 - ramp(ta, 102.0, 102.8)); a2 = ramp(ta, 123.6, 124.6) * (1 - ramp(ta, 149.8, 150.5))
+        a1 = ramp(ta, 90.6, 91.4) * (1 - ramp(ta, 96.5, 97.3)); a2 = ramp(ta, 123.6, 124.6) * (1 - ramp(ta, 130.2, 131.0))   # Runde 6: nur zu Beginn eines Orts (Rueckmeldung: nicht durchgehend)
         if a1 > 0: w = ramp(ta, 94.9, 95.5); im = lageplan.drauf(im, "schwandorf", a1 * (1 - w), ta, "lo", unter="AUGUST 1914"); return lageplan.drauf(im, "schwandorf", a1 * w, ta, "ro", unter="AUGUST 1914")   # am Meldetisch links oben (rechts haengt das Schild)
         import helmbild; im = helmbild.drauf(im, ramp(ta, 141.3, 141.9) * (1 - ramp(ta, 146.6, 147.3)))                    # Bildtafel "Muetzen statt Helme" (Rueckmeldung), steht waehrend der Fahrt zum Koenig
         return lageplan.drauf(im, "muenchen", a2, ta, unter="8 OCTOBER 1914")

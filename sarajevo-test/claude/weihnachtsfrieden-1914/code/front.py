@@ -65,7 +65,7 @@ def wenzl_zuege(g):
     """Woran man Josef Wenzl in JEDER Szene erkennt (Vorgabe Runde 3): heller Augapfel hinter der dunklen Pupille, eine blonde Straehne vorn rechts unter dem Muetzenrand;
     keine Wangenscheiben. Wird von soldat(wenzl=True) gesetzt und gilt damit auch fuer lechfeld.landser / volk.landser."""
     hr = g.hr; e = Geo(); w = (0.94, 0.93, 0.89); h = np.array(WENZL_HAAR, float)
-    for sd in (1, -1): a_ = Geo(); a_.sphere((0, 0, 0), 1.0, w, 0.0, 10, 6); I.add(e, a_, I.tr(hr * 0.868, sd * hr * 0.335, hr * 0.10) @ I.sc(hr * 0.050, hr * 0.105, hr * 0.098))
+    for sd in (1, -1): a_ = Geo(); a_.sphere((0, 0, 0), 1.0, w, 0.0, 10, 6); I.add(e, a_, I.tr(hr * (0.853 if I.KOPF2 else 0.868), sd * hr * (0.36 if I.KOPF2 else 0.335), hr * (0.02 if I.KOPF2 else 0.10)) @ I.sc(hr * 0.050, hr * (0.125 if I.KOPF2 else 0.105), hr * (0.085 if I.KOPF2 else 0.098)))
     I.limb(e, (hr * 0.80, -hr * 0.52, hr * 0.47), (hr * 0.955, -hr * 0.30, hr * 0.27), hr * 0.085, hr * 0.035, tuple(h), 6); I.limb(e, (hr * 0.84, -hr * 0.36, hr * 0.46), (hr * 0.965, -hr * 0.16, hr * 0.33), hr * 0.07, hr * 0.03, tuple(h * 1.06), 6)
     I.add(g, e, g.Hd); return g
 

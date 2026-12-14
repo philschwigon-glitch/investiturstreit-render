@@ -229,24 +229,24 @@ def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10)):
     flacher Keil, schmaler Mund, Ohren. art = feste Spielart (bei je Bild neu gebauten Figuren IMMER angeben – sonst wechselt das Gesicht von Bild zu Bild
     und flimmert); bart = None | "schnauz"."""
     if art is None: _art[0] += 1; art = _art[0]
-    hr = g.hr; e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(I.SKIN, float); dk = (0.11, 0.09, 0.08); ab = 0.33 + 0.025 * v(1); br = np.asarray(haar, float) * 0.9
+    hr = g.hr; e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(I.SKIN, float); dk = (0.11, 0.09, 0.08); ab = 0.36 + 0.02 * v(1); br = np.asarray(haar, float) * 0.9
     for sd in (1, -1):
         if GESICHT2:                                                                                                         # Runde 5: Auge = helles Weiss, dunkle Iris (Farbe je Mann), Oberlid; weiter klein und ruhig
-            w_ = Geo(); w_.sphere((0, 0, 0), 1.0, (0.86, 0.84, 0.80), 0.0, 10, 6); I.add(e, w_, I.tr(hr * 0.872, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.050, hr * 0.105, hr * 0.062))
-            ir = ((0.20, 0.13, 0.08), (0.24, 0.30, 0.36), (0.16, 0.20, 0.14), (0.12, 0.09, 0.07))[int(abs(v(7)) * 3.99)]; a_ = Geo(); a_.sphere((0, 0, 0), 1.0, ir, 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.893, sd * hr * (ab - 0.008), hr * 0.098) @ I.sc(hr * 0.036, hr * 0.052, hr * 0.060))
-            p_ = Geo(); p_.sphere((0, 0, 0), 1.0, (0.04, 0.03, 0.03), 0.0, 6, 4); I.add(e, p_, I.tr(hr * 0.917, sd * hr * (ab - 0.008), hr * 0.098) @ I.sc(hr * 0.016, hr * 0.024, hr * 0.028))
-            I.limb(e, (hr * 0.900, sd * hr * (ab - 0.115), hr * 0.168), (hr * 0.876, sd * hr * (ab + 0.115), hr * 0.162), hr * 0.020, hr * 0.016, haut * 0.90, 5)
+            w_ = Geo(); w_.sphere((0, 0, 0), 1.0, (0.86, 0.84, 0.80), 0.0, 10, 6); I.add(e, w_, I.tr(hr * 0.872, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.052, hr * 0.135, hr * 0.088))
+            ir = ((0.20, 0.13, 0.08), (0.24, 0.30, 0.36), (0.16, 0.20, 0.14), (0.12, 0.09, 0.07))[int(abs(v(7)) * 3.99)]; a_ = Geo(); a_.sphere((0, 0, 0), 1.0, ir, 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.898, sd * hr * (ab - 0.008), hr * 0.095) @ I.sc(hr * 0.038, hr * 0.070, hr * 0.082))
+            p_ = Geo(); p_.sphere((0, 0, 0), 1.0, (0.04, 0.03, 0.03), 0.0, 6, 4); I.add(e, p_, I.tr(hr * 0.924, sd * hr * (ab - 0.008), hr * 0.095) @ I.sc(hr * 0.018, hr * 0.034, hr * 0.040))
+            I.limb(e, (hr * 0.905, sd * hr * (ab - 0.145), hr * 0.190), (hr * 0.872, sd * hr * (ab + 0.150), hr * 0.180), hr * 0.022, hr * 0.018, haut * 0.90, 5)
         else: a_ = Geo(); a_.sphere((0, 0, 0), 1.0, dk, 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.895, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.045, hr * 0.062, hr * 0.075))
-        k = 0.05 * v(3); I.limb(e, (hr * 0.915, sd * hr * (ab - 0.13), hr * (0.245 + k)), (hr * 0.875, sd * hr * (ab + 0.14), hr * (0.235 - k)), hr * 0.024, hr * 0.018, br, 5)
+        k = 0.02 * v(3); I.limb(e, (hr * 0.915, sd * hr * (ab - 0.15), hr * (0.300 + k)), (hr * 0.865, sd * hr * (ab + 0.17), hr * (0.285 - k)), hr * 0.028, hr * 0.020, br, 5)
         o_ = Geo(); o_.sphere((0, 0, 0), 1.0, haut * 0.96, 0.0, 6, 5); I.add(e, o_, I.tr(hr * 0.02, sd * hr * 0.97, hr * 0.02) @ I.sc(hr * 0.10, hr * 0.05, hr * 0.15))
     nl = 0.26 + 0.04 * v(4); I.limb(e, (hr * 0.93, 0, hr * 0.13), (hr * 1.035, 0, hr * (0.13 - nl)), hr * 0.045, hr * 0.068, haut * 0.95, 6)
-    mw = 0.17 + 0.03 * v(5); I.limb(e, (hr * 0.905, -hr * mw, hr * -0.44), (hr * 0.905, hr * mw, hr * -0.44), hr * 0.022, hr * 0.022, (0.50, 0.28, 0.24), 5)
+    mw = 0.21 + 0.03 * v(5); I.limb(e, (hr * 0.895, -hr * mw, hr * -0.44), (hr * 0.895, hr * mw, hr * -0.44), hr * 0.026, hr * 0.026, (0.42, 0.21, 0.19), 5)
     if GESICHT2:                                                                                                             # Unterlippe, Nasenfluegel (ein Kinn als eigener Koerper sah wie eine Kugel aus -> weggelassen)
         I.limb(e, (hr * 0.900, -hr * mw * 0.7, hr * -0.485), (hr * 0.900, hr * mw * 0.7, hr * -0.485), hr * 0.026, hr * 0.026, (0.66, 0.42, 0.36), 5)
         for sd in (1, -1): n_ = Geo(); n_.sphere((0, 0, 0), 1.0, haut * 0.93, 0.0, 6, 4); I.add(e, n_, I.tr(hr * 0.975, sd * hr * 0.075, hr * (0.13 - nl) + hr * 0.01) @ I.sc(hr * 0.05, hr * 0.045, hr * 0.04))
     if bart == "schnauz":
         for sd in (1, -1): I.limb(e, (hr * 0.955, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.34, hr * -0.37), hr * 0.055, hr * 0.028, br, 5)
-    I.add(g, e, g.Hd); return g
+    I.add(g, e, g.Hd @ (I.tr(-hr * 0.015, 0, -hr * 0.08) if I.KOPF2 else np.eye(4))); return g                             # Runde 6: Gesicht etwas tiefer (sass direkt unter dem Muetzenrand, die untere Gesichtshaelfte war leer)
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
     if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)

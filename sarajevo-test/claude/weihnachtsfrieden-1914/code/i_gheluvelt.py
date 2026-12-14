@@ -132,7 +132,7 @@ class Szene:
     def bild(self, t, k): return (self.s_A, self.s_B, self.s_C1, self.s_C2, self.s_D, self.s_F, self.s_G1, self.s_G2, self.s_H)[k](t)
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke (Rueckmeldung: der Ort muss dem Zuschauer jederzeit klar sein)
-        return lageplan.drauf(im, "gheluvelt", ramp(ta, 374.2, 375.0) * (1 - ramp(ta, 465.6, 466.4)), ta, "ro", unter="28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914")
+        return lageplan.drauf(im, "gheluvelt", ramp(ta, 374.2, 375.0) * (1 - ramp(ta, 382.0, 382.8)) + ramp(ta, 397.5, 398.3) * (1 - ramp(ta, 404.0, 404.8)), ta, "ro", unter="28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914")
     def _frame(self, t):
         t = t + self.A0; T = teile(t)
         if t < 373.7:                                                                                                  # Anfang: die ruhende Schlusskarte von h_lage (Ypern–Gheluvelt–Menin) blendet weich in den Rastplatz

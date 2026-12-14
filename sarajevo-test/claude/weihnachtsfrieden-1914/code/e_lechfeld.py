@@ -324,7 +324,7 @@ class Szene:
         o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, teil, na)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
-        import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 201.9, 202.5)) * (1 - ramp(ta, 161.6, 162.2) * (1 - ramp(ta, 165.6, 166.2))), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht
+        import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 161.6, 162.2)) + ramp(ta, 165.6, 166.2) * (1 - ramp(ta, 170.0, 170.8)), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht
     def _frame(self, t):
         t = t + self.A0; T = teile(t); wp = 1.0 - sm(POV[0], POV[1], t)                                        # Einstellung 1 beginnt ueber Wenzls Schulter (Rueckmeldung: der Zuschauer soll MIT Wenzl sein), dann weiche Blende in die Seitenansicht
         def B(k):

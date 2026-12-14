@@ -242,7 +242,7 @@ class Szene(W3.Szene):
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; im = self._frame(t); tn = t + self.A0; f = lambda a, b: ramp(tn, a, a + 0.7) * (1 - ramp(tn, b - 0.7, b))     # Lageplan in der Ecke, nur solange ein ORT im Bild ist (dazwischen fuehrt die grosse Karte)
-        for ort, a, b, ecke, unter in (("lechfeld", 203.9, 210.6, "ro", "21 OCTOBER 1914"), ("ruedesheim", 221.6, 241.6, "lo", "OCTOBER 1914"), ("aachen", 249.8, 258.4, "ro", "OCTOBER 1914"), ("lille", 292.6, 305.2, "ro", "23 OCTOBER 1914")):
+        for ort, a, b, ecke, unter in (("lechfeld", 203.9, 210.6, "ro", "21 OCTOBER 1914"), ("ruedesheim", 221.6, 229.0, "lo", "OCTOBER 1914"), ("aachen", 249.8, 258.4, "ro", "OCTOBER 1914"), ("lille", 292.6, 300.0, "ro", "23 OCTOBER 1914")):
             if a < tn < b: im = lageplan.drauf(im, ort, f(a, b), tn, ecke, unter=unter)
         return im
     def _frame(self, t):
