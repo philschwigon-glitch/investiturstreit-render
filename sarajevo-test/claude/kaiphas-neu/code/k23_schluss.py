@@ -111,7 +111,7 @@ def _ufer(andere=True, brot=((-0.62, -0.50), (-0.44, -0.62), (-0.70, -0.70)), st
     for k in range(-6, 7):
         u = k / 6.0; w = 0.95 * (1 - u * u) ** 0.6 + 0.05; innen.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c * (0.9 + 0.1 * (k % 2)) for c in holz), 0.0, 10, 6), B @ innen.tr(u * 3.3, 0, 0.38) @ innen.sc(0.36, w, 0.42))
     q = lambda x, y, z: tuple((B @ np.array([x, y, z, 1.0]))[:3])
-    innen.limb(g, q(0.3, 0, 0.5), q(0.3, 0, 3.6), 0.055, 0.04, holz, 8); innen.limb(g, q(0.3, -1.3, 3.2), q(0.3, 1.3, 3.35), 0.035, 0.035, holz, 8)
+    innen.limb(g, q(0.3, 0, 0.5), q(0.3, 0, 3.6), 0.055, 0.04, holz, 8); innen.limb(g, q(-1.9, 0.12, 0.86), q(2.3, 0.12, 0.92), 0.06, 0.06, (0.70, 0.66, 0.56), 8)   # Rah mit eingerolltem Segel liegt gestrichen im Boot (stand quer am Mast = wirkte wie ein Kreuz)
     innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.58, 0.48), 0.0, 10, 6), innen.tr(3.4, 5.3, 0.12) @ innen.sc(0.7, 0.5, 0.16))   # Netz auf dem Sand
     if stein is not None:
         innen.add(g, Geo().sphere((0, 0, 0), 1.0, (0.50, 0.47, 0.43), 0.0, 14, 8), innen.tr(stein[0], stein[1], stein[2] * 0.5) @ innen.sc(0.36, 0.33, stein[2] * 0.5))
