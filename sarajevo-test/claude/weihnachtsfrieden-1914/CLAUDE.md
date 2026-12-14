@@ -131,3 +131,13 @@ Stilmittel, ein einheitlicher Zug, Stricke eindeutig zeigen (Schlinge, eine je d
 - ZIEL-Branches verbraucht bis `vast-weihnacht-34`.
 - Offene Schwächen: Abblende 24,5 s und Kartenblende 33–36 s in `a_brief` sind keine Flüge; Dachflug Markt→Bahnhof (94–101 s) bleibt zügig;
   Gedankenbild des Gerüchts schwebt ab 195,5 s ohne Zuhörer; Karte im tiefen Zoom leer.
+
+## Fassung 12 (ruhige Kamera, 0–5:04) und Runde 3 (0–10:07, neue Sprecherdatei) – 14.12.
+- **Zuerst `UEBERGABE.md` lesen** (Wünsche des Nutzers, Lehren, Ablauf, Stand bei Übergabe). Vorgaben der Runde 3: `quellen/runde3-vorgaben.md`.
+- Fassung 12 = `ausgabe/muster/…0-5min04_ruhige_kamera…` (Commit `0e113df`): stehende Einstellungen und Blenden. Rückmeldung: zu statisch; gewünscht ist die Kamera von Fassung 11, aber langsam.
+- Neue Sprecherdatei (v2, +1,6 s ab Lechfeld; NICHT im Repository). Folge: `a_brief` 0 · `c_aufbruch` 76,2 · `e_lechfeld` 152,0 (51,2) · `f_fahrt` 203,2 · `g_befehl` 305,8 · `h_lage` 346,4 (ersetzt `w05_ypern`) · `i_gheluvelt` 372,4 · `j_rache` 468,2 · `k_linie` 519,0 · Ende 607,8.
+  `k_linie` rechnet intern mit alten Stichzeiten (`DT = 1.6`). `i_gheluvelt` holt sein erstes Bild aus `h_lage.Szene.schlusskarte()`.
+- Neue Module Runde 3: `ankunft.py` (Lille), `i_nah.py`, `h_lage.py`; `messines.py`/`rache.py`/`gheluvelt.py` stark umgebaut (alte `w0*`-Szenen laufen damit evtl. nicht mehr).
+- Lehren: `gemein.strich(luecke=…)` im tiefen Kartenzoom = Renderzeit-Falle (`f_fahrt.Szene.gestrichelt` zeichnet nur im Bild); `.git` wächst durch geholte Vast-Branches (unerreichbare Pakete löschen);
+  Warteschleifen auf Vast-Maschinen beenden, sobald die Maschine gelöscht ist; Prüfwerkzeuge in `werkzeug/pruef/`.
+- ZIEL-Branches: `-44` (f_fahrt, j_rache, k_linie), `-45` (a_brief); weitere siehe `UEBERGABE.md` Abschnitt 8.
