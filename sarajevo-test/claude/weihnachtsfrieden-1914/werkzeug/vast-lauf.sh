@@ -24,6 +24,14 @@ for eintrag in ${SZENEN:?}; do
   ( while sleep 20; do echo "lauf $(( $(date +%s) - t )) s: $(for i in $(seq 0 $((N - 1))); do tail -c 300 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -1 | cut -c1-40; done | tr '\n' '|')"; done ) & WD=$!
   wait $(jobs -p | grep -v $WD); kill $WD
   echo "gerendert nach $(( $(date +%s) - t )) s: $(cd $W/aus/$sz && du -ch t*/*.mp4 | tail -1)"
+  # kaputte Stuecke (Kodierer abgebrochen, Datei ohne Kopf) einzeln und nacheinander neu rendern - sonst merkt man es erst nach dem Holen
+  for i in $(seq 0 $((N - 1))); do
+    f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && continue
+    echo "KAPUTT $sz Stueck $i, neu: $(tail -c 400 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -3 | cut -c1-160 | tr '\n' '|')"; rm -f $W/aus/$sz/t$i/*.mp4
+    read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
+    (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i timeout -s ABRT ${FRIST:-900} python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $f)
+    ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && echo "Stueck $i neu ok" || { echo "FEHLER $sz Stueck $i wieder kaputt"; tail -20 $W/aus/$sz/t$i.log; rm -f $f; }
+  done
   # jedes Stueck einzeln schieben (GitHub nimmt nichts ueber 100 MB; so sieht man auch, wie weit der Upload ist). Lokal: ffmpeg -f concat -c copy
   for i in $(seq 0 $((N - 1))); do
     f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; [ -f $f ] || { echo "FEHLER $sz Stueck $i"; tail -20 $W/aus/$sz/t$i.log; continue; }
