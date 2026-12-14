@@ -217,18 +217,20 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
         I.limb(d, tuple(ko), tuple(ko + ri * 0.62 * sc), 0.030 * sc, 0.020 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, tuple(ko + ri * 0.55 * sc), tuple(mu), 0.012 * sc, 0.009 * sc, (0.10, 0.10, 0.11), 5)
     if gewehr == "fuss": I.limb(d, (0.10 * sc, -0.27 * sc, -0.50 * sc), (0.10 * sc, -0.25 * sc, 0.21 * sc), 0.020 * sc, 0.011 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, (0.10 * sc, -0.255 * sc, -0.05 * sc), (0.10 * sc, -0.25 * sc, 0.235 * sc), 0.008 * sc, 0.007 * sc, (0.10, 0.10, 0.11), 5)
     I.add(g, d, g.T)
-    if muetze:
+    if muetze and I.KOPF2: import kopf; I.add(g, kopf.muetze(I, hr), g.Hd)
+    elif muetze:
         m = Geo(); gr = (0.50, 0.50, 0.45); m.revolve([(hr * 1.00, hr * 0.36), (hr * 1.045, hr * 1.00), (hr * 1.00, hr * 1.09), (0.004, hr * 1.11)], 24, gr); m.revolve([(hr * 1.005, hr * 0.36), (hr * 1.015, hr * 0.50)], 24, tuple(c * 0.9 for c in gr))
         m.box((hr * 0.72, -hr * 0.72, hr * 0.33), (hr * 1.48, hr * 0.72, hr * 0.39), (0.10, 0.10, 0.11)); I.add(g, m, g.Hd)
     return g
 
 _art = [0]
 GESICHT2 = os.environ.get("GESICHT_ALT") is None                                                            # Runde 5: Augen mit Weiss/Iris/Lid, Lippen, Kinn
-def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10)):
+def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10), wenzl=False):
     """Ruhiges Gesicht fuer Nahfiguren (Rueckmeldung: keine Kugelwangen, keine Kugelnase): kleine dunkle Augen, schmale Brauen, Nasenruecken als
     flacher Keil, schmaler Mund, Ohren. art = feste Spielart (bei je Bild neu gebauten Figuren IMMER angeben – sonst wechselt das Gesicht von Bild zu Bild
     und flimmert); bart = None | "schnauz"."""
     if art is None: _art[0] += 1; art = _art[0]
+    if I.KOPF2: import kopf; I.add(g, kopf.gesicht(I, g.hr, I.SKIN, art, bart, haar, wenzl), g.Hd); return g
     hr = g.hr; e = Geo(); v = lambda k: math.sin(art * 2.399 * (k + 1.3)); haut = np.array(I.SKIN, float); dk = (0.11, 0.09, 0.08); ab = 0.36 + 0.02 * v(1); br = np.asarray(haar, float) * 0.9
     for sd in (1, -1):
         if GESICHT2:                                                                                                         # Runde 5: Auge = helles Weiss, dunkle Iris (Farbe je Mann), Oberlid; weiter klein und ruhig
@@ -251,7 +253,7 @@ def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
     if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
     g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
-    if nah: gesicht(g, art, bart, haar=front.WENZL_HAAR if wenzl else kw.get("hair", (0.20, 0.15, 0.10)))
+    if nah: gesicht(g, art, bart, haar=front.WENZL_HAAR if wenzl else kw.get("hair", (0.20, 0.15, 0.10)), wenzl=wenzl)
     return ausruestung(g, gewehr, rucksack, muetze)
 
 def franzose(nah=True, **kw):

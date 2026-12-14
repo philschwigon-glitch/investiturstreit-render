@@ -75,13 +75,13 @@ def soldat(deutsch=True, muetze=True, wenzl=False, nah=False, **kw):
     col = FELDGRAU if deutsch else KHAKI; kw.setdefault("coat", col); kw.setdefault("legs", tuple(c * 0.86 for c in col)); kw.setdefault("shoes", (0.10, 0.08, 0.07)); kw.setdefault("style", "kurz")
     if wenzl: kw["hair"] = WENZL_HAAR
     g = augen(I.figur(**kw), wenzl, nah=nah); s = g.s; hr = g.hr; d = Geo()
-    if wenzl: wenzl_zuege(g)
+    if wenzl and not (I.KOPF2 and nah is None): wenzl_zuege(g)                 # mit dem neuen Kopf (kopf.py) kommen Wenzls Zuege aus kopf.gesicht
     if deutsch:
         for z in (0.11, 0.18, 0.25, 0.32, 0.39, 0.46, 0.53):
             r = float(np.interp(z, [0.10, 0.28, 0.44, 0.53], [0.187, 0.20, 0.225, 0.215])) * s; d.sphere((0.66 * r + 0.003 * s, 0, z * s), 0.0125 * s, MESSING, 0.15, 8, 6)
         for sd in (1, -1):
             d.box((-0.035 * s, sd * 0.125 * s, 0.566 * s), (0.045 * s, sd * 0.235 * s, 0.582 * s), tuple(c * 1.08 for c in col)); d.box((-0.04 * s, sd * 0.232 * s, 0.565 * s), (0.05 * s, sd * 0.240 * s, 0.584 * s), PASPEL)
-        I.add(g, d, g.T); nk = Geo(); nk.revolve([(0.093 * s, 0.644 * s), (0.099 * s, 0.654 * s), (0.093 * s, 0.664 * s)], 20, PASPEL); I.add(g, nk, g.T @ I.sc(0.84, 1, 1))
+        I.add(g, d, g.T); nk = Geo(); nk.revolve([(0.0715 * s, 0.636 * s), (0.0755 * s, 0.643 * s), (0.0715 * s, 0.650 * s)] if I.KOPF2 else [(0.093 * s, 0.644 * s), (0.099 * s, 0.654 * s), (0.093 * s, 0.664 * s)], 20, PASPEL); I.add(g, nk, g.T @ I.sc(0.84, 1, 1))
     if muetze:
         m = Geo(); gr = (0.43, 0.45, 0.42) if deutsch else tuple(c * 0.92 for c in KHAKI)
         m.revolve([(hr * 0.975, hr * 0.42), (hr * 0.985, hr * 0.78)], 24, gr); m.revolve([(hr * 0.985, hr * 0.78), (hr * 1.05, hr * 1.00), (hr * 1.03, hr * 1.09), (hr * 0.5, hr * 1.15), (1e-4, hr * 1.16)], 24, col)                                # Deckel geschlossen (kein Loch in der Mitte)
