@@ -96,6 +96,7 @@ def campath(keys, t):
 
 # ---------------------------------------------------------------------------------------------------------
 # Netze: Felder (n,3) Ort, (n,3) Normale, (n,3) Farbe 0..1, (n,) Eigenleuchten
+BOX_PRUEF = None                                                                                             # Liste, wenn die Kaestenpruefung laeuft
 class Geo:
     def __init__(self):
         self.p, self.n, self.c, self.e = [], [], [], []
@@ -128,6 +129,10 @@ class Geo:
 
     def box(self, c0, c1, col, emi=0.0):
         x0, y0, z0 = c0; x1, y1, z1 = c1
+        if BOX_PRUEF is not None:                                                                                  # werkzeug/pruef/flaechen.py: Kaesten ohne Dicke oder mit der Deckflaeche in der Bodenebene flimmern
+            import traceback; d = (x1 - x0, y1 - y0, z1 - z0); fr = traceback.extract_stack(limit=2)[0]; wo = f"{os.path.basename(fr.filename)}:{fr.lineno}"
+            if min(d) < 0.012: BOX_PRUEF.append(("duenn/verkehrt", wo, tuple(round(float(q), 3) for q in d)))
+            elif abs(z1) < 0.03 and d[0] * d[1] > 0.2: BOX_PRUEF.append(("Deckflaeche bei z=0", wo, tuple(round(float(q), 3) for q in d)))
         v = np.array([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]])
         f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
         return self.quads(v[f], col, emi)
