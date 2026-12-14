@@ -165,3 +165,11 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
   Lokal misst etwa 0,85 des Werts von `tempo.py` am fertigen Video; lokal also höchstens ~7 anpeilen. (3) Gleichmäßiges Tempo: Kosten je Wegmarke messen und die
   Zeit so verteilen, dass die Bildänderung konstant bleibt (`WARP_T/WARP_U` in `c_aufbruch.py`). Nur mit echten Bildschritten messen – große Schritte messen zu wenig.
 - Bekannte Kleinigkeit: bei ~145,6 s ragt unten kurz ein berittener Offizier ins Bild (die Kamera zieht über ihn hinweg).
+
+### Runde 4 gerendert (14.12., 14:50)
+- `c_aufbruch` und `j_rache` in 4K auf **`vast-weihnacht-52`** (je 8 Teile, Bildzahlen geprüft; Lauf 17 min, Maschine gelöscht). Nächster ZIEL-Branch: `-53`.
+- Fassung für den Nutzer (Video 14): `ausgabe/muster/weihnachtsfrieden_0-10min07_runde4_720p_mit_ton.mp4` (18 234 Bilder, 607,8 s, Ton = Sprecherdatei v2).
+- Am Video gemessen: Kranfahrt 141–149 s Sekundenmittel höchstens 7,2, Einzelbild höchstens 7,9 (vorher 15,5). Naht 468,2: 0,8 (vorher 20,9). Alle anderen Nähte 0,0.
+- **Weitere Sekunden über der Grenze 9 (unverändert aus Runde 3, noch NICHT behoben, dem Nutzer gemeldet):** `a_brief` 39–44 s (10,0–12,1) und 47–50 s (11,9–13,0);
+  `c_aufbruch` 88 s (9,2); `e_lechfeld` 171 s (9,7); `f_fahrt` 221 s (10,5) und 227 s (10,1); `i_gheluvelt` 412 s (9,1) und 422 s (9,5).
+- Die Sprecherdatei v2 liegt nur im Arbeitsordner des Chats (nicht im Repository); ihr Ton ist mit dem in Video 13/14 identisch.
