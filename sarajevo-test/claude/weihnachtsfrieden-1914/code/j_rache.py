@@ -112,6 +112,9 @@ class Szene:
         if not 481.0 < t < 481.8: return self.s_feld(t)
         w = ease((t - 481.0) / 0.8); A = self.s_feld(t, 0).astype(np.float32); B = self.s_feld(t, 1).astype(np.float32); return (A * (1 - w) + B * w + 0.5).astype(np.uint8)
     def frame(self, t):
+        import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke
+        return lageplan.drauf(im, "gheluvelt", ramp(ta, 469.4, 470.2) * (1 - ramp(ta, 514.6, 515.4)), ta, "ru", unter="NOVEMBER 1914")   # rechts unten: rechts oben steht die Lupe
+    def _frame(self, t):
         t = t + self.A0; S = (self.feld, self.s_deutsch, self.s_brit); a = None
         for k, (m, d) in enumerate(SCHNITT):
             if abs(t - m) < d: w = ease((t - (m - d)) / (2 * d)); a = (S[k](t).astype(np.float32) * (1 - w) + S[k + 1](t).astype(np.float32) * w + 0.5).astype(np.uint8); break

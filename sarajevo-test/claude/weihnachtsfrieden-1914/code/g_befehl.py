@@ -78,6 +78,9 @@ class Szene:
         return self._ende
 
     def frame(self, t):
+        import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke; weg waehrend der Europakarte und wenn das Blatt rechts oben steht
+        return lageplan.drauf(im, "lille", ramp(ta, 306.8, 307.6) * (1 - ramp(ta, 324.0, 324.8)) + ramp(ta, 333.2, 334.0) * (1 - ramp(ta, 338.8, 339.6)), ta, "ro", unter="LATE OCTOBER 1914")
+    def _frame(self, t):
         t = t + self.A0; R, B = self.R, self.B; ueb = ramp(t, 345.9, 346.38)
         if ueb > 0: self.ende()
         ka = ramp(t, 324.9, 325.6) * (1 - ramp(t, 332.2, 332.9)); teil2 = t >= 328.8; cam = (self.k2 if teil2 else self.k1).cam(t); rot = ease(ramp(t, 344.0, 345.7))

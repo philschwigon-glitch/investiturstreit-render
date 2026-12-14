@@ -276,6 +276,10 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
+        import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke; weg, solange die Karte Ypern–Messines das Bild fuellt
+        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 606.6, 607.4)) * (1 - ramp(ta, 531.0, 531.8) * (1 - ramp(ta, 541.0, 541.8)))
+        return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
+    def _frame(self, t):
         t = t + self.A0 - DT; S = (lambda x: self.s_feld(x) if x < 533.6 else self.s_antreten(x), self.s_dorf, self.s_muend, self.s_graben, self.s_quer); a = None; n = len(SCHNITT)
         for k, (m, d) in enumerate(SCHNITT):
             if abs(t - m) < d:
