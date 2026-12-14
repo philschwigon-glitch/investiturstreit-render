@@ -149,3 +149,19 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
 - Keine Ausreißer (Einzelbild weicht von beiden Nachbarn ab) in allen neun Szenen.
 - Weitere Vast-Lehre: Der c_aufbruch-Lauf hing zuerst über eine Stunde an EINEM Teilstück (Ursache `karten.gleis`, behoben). Regel: Bleibt ein Teilstück stehen, während die anderen fertig sind, sofort lokal die Zeit je Bild in diesem Abschnitt messen.
 - ZIEL-Branches verbraucht bis `vast-weihnacht-51`; alle Maschinen des alten Chats gelöscht.
+
+## Runde 4 (14.12. abends, neuer Chat) – zwei Fehler aus Video 13 behoben, NOCH NICHT gerendert
+- **Stand:** Code geändert und lokal gemessen (Standbilder + Bild-für-Bild-Messung), aber kein Vast-Lauf: das Vast-Guthaben war leer (Kontostand −0,16 $),
+  und die Sprecherdatei v2 lag im neuen Chat noch nicht vor. Sobald beides da ist: `c_aufbruch` und `j_rache` auf `vast-weihnacht-52` rendern, Stücke zählen,
+  am Video mit `tempo.py` nachmessen, neu zusammensetzen (übrige Szenen aus den Branches in Abschnitt 8).
+- **a) Wenzl → König (`c_aufbruch`, 141,8–150,0):** statt des Schwenks dicht an den Reihen EINE Kranfahrt: hoch über den Hof (Meer der Mützen), hinüber, hinunter zum König
+  (halbnah von vorn, 6,5 m, kein Fahnenmast davor; er steht ab ~148,9 ruhig im Bild). Karte erst ab 150,3 (vorher 149,6). Lokal gemessen: Sekundenmittel höchstens 6,5
+  (vorher lokal 13,1 = am Video 15,5). Übergabe 152,0 zu `e_lechfeld` weiter bildgleich (0,16).
+- **b) 468,2 (`i_gheluvelt` → `j_rache`):** `j_rache` blendet jetzt aus dem letzten Bild von `i_gheluvelt` auf (`data/i_gheluvelt_ende.png`) statt aus Schwarz. Naht 0,6 (vorher 20,9).
+  Wird das Ende von `i_gheluvelt` geändert, die Datei neu erzeugen.
+- **Lehren:** (1) Ein Schwenk oder eine Fahrt DICHT an Figurenreihen ist nicht unter die Grenze zu bringen, egal wie man die Zeit verteilt – jede Variante kostete in Summe
+  60–90 (Bildänderung × Sekunden) für ~8 s. In der Höhe (15 m) kostet derselbe Ortswechsel die Hälfte. Also: Ortswechsel innerhalb einer Szene über die Höhe führen.
+  (2) Werkzeug `werkzeug/pruef/hast.py MODUL a b`: rendert lokal Bild für Bild (ca. 1 s je Bild) und gibt Sekundenmittel/Spitze aus – vor dem Serverlauf benutzen.
+  Lokal misst etwa 0,85 des Werts von `tempo.py` am fertigen Video; lokal also höchstens ~7 anpeilen. (3) Gleichmäßiges Tempo: Kosten je Wegmarke messen und die
+  Zeit so verteilen, dass die Bildänderung konstant bleibt (`WARP_T/WARP_U` in `c_aufbruch.py`). Nur mit echten Bildschritten messen – große Schritte messen zu wenig.
+- Bekannte Kleinigkeit: bei ~145,6 s ragt unten kurz ein berittener Offizier ins Bild (die Kamera zieht über ihn hinweg).

@@ -141,3 +141,7 @@ Stilmittel, ein einheitlicher Zug, Stricke eindeutig zeigen (Schlinge, eine je d
 - Lehren: `gemein.strich(luecke=…)` im tiefen Kartenzoom = Renderzeit-Falle (`f_fahrt.Szene.gestrichelt` zeichnet nur im Bild); `.git` wächst durch geholte Vast-Branches (unerreichbare Pakete löschen);
   Warteschleifen auf Vast-Maschinen beenden, sobald die Maschine gelöscht ist; Prüfwerkzeuge in `werkzeug/pruef/`.
 - ZIEL-Branches: `-44` (f_fahrt, j_rache, k_linie), `-45` (a_brief); weitere siehe `UEBERGABE.md` Abschnitt 8.
+
+## Runde 4 (14.12., neuer Chat)
+- Stand, Lehren und offene Schritte: `UEBERGABE.md`, Abschnitt „Runde 4“. Geändert: `c_aufbruch.py` (Kranfahrt Wenzl → König, `_rueck`, `WARP`), `j_rache.py` (Aufblende aus
+  dem Schlussbild von `i_gheluvelt`), neu `werkzeug/pruef/hast.py`. Noch nicht auf Vast gerendert (Guthaben leer). Nächster ZIEL-Branch weiter `vast-weihnacht-52`.

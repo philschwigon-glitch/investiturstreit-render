@@ -18,6 +18,12 @@ from PIL import Image
 import drei, gemein as KG, rache as RA, blase, messines as MS
 from drei import Cam, Overlay, ramp, ease, AMBER, TEXT, TEXT_DIM, RED
 from e_lechfeld import feind
+import os
+_DI = {}
+def dunkel_i(shape):
+    """Letztes Bild von i_gheluvelt (dunkler Ton mit Randabdunklung; data/i_gheluvelt_ende.png, 48x27) in Bildgroesse. Aendert sich das Ende von i_gheluvelt, die Datei neu erzeugen."""
+    if shape not in _DI: _DI[shape] = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "i_gheluvelt_ende.png")).convert("RGB").resize((shape[1], shape[0]), Image.BICUBIC), np.float32)
+    return _DI[shape]
 
 ROT, GRAU, KHAKI, HELL = KG.ROT_T, KG.FELDGRAU_T, KG.KHAKI_T, (206, 212, 224)
 def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
@@ -114,7 +120,8 @@ class Szene:
         if al > 0.004 or f < 0.999:
             o = Overlay(None); feind(o, 5, max(0.0, 1 - (t - 484.3) / 0.7) if t >= 484.3 else 0.0, al); o.text((132, 226), "NO ORDER NEEDED", "Inter-Bold.otf", 20, RED, al * auf(t, 484.5, 491.8), "m", 3.0); im = Image.fromarray(a).convert("RGBA")
             if o.used: im.alpha_composite(o.im.resize(im.size, Image.LANCZOS) if o.im.size != im.size else o.im)
-            a = (np.asarray(im.convert("RGB")).astype(np.float32) * f + 0.5).astype(np.uint8)
+            fa = ramp(t, self.A0, self.A0 + 0.7); a = np.asarray(im.convert("RGB")).astype(np.float32) * f + dunkel_i(a.shape[:2]) * (1.0 - fa)      # Aufblende aus dem dunklen Ton, in dem i_gheluvelt endet (kein Helligkeitssprung bei 468,2); am Schluss weiter nach Schwarz
+            a = (a + 0.5).astype(np.uint8)
         return a
 
 if __name__ == "__main__":
