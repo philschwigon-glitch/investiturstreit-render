@@ -7,6 +7,7 @@ daneben ein zweites Paar (eine Frau reicht einem Kameraden Zigaretten – ANGENO
 Koerben gehen in den Gassen (frueher liefen sie quer durch die Schlangen); Verladerampen (Bohlen) an jeder Wagentuer, die Schlange steigt darauf hinauf;
 der Zug ist derselbe wie auf der ganzen Fahrt (transport.py: Lok und Personenwagen am Bahnsteig, Huellen ueber den abgestellten Gueterwagen)."""
 import math
+import volk as VK                                                               # volk.landser = lechfeld.landser mit geschlossener Muetze (kein Loch im Deckel, Haar unter der Muetze)
 import numpy as np
 from drei import Geo
 import innen as I
@@ -72,7 +73,7 @@ class Verladen:
         kb.revolve([(0.0, 0.0), (0.13, 0.0), (0.17, 0.16), (0.15, 0.17), (0.12, 0.02), (0.0, 0.02)], 12, (0.56, 0.42, 0.22), 0.0, tuple(hl + (0.0, 0.0, -0.20)))                # Korb am linken Arm
         for k in range(6): kb.sphere(tuple(hl + (0.07 * math.cos(k * 1.1), 0.07 * math.sin(k * 1.1), -0.07 + 0.02 * (k % 2))), 0.042, (0.74, 0.20, 0.14) if k % 2 else (0.70, 0.60, 0.20), 0.0, 6, 4)
         I.add(md, kb, np.eye(4)); M2 = I.tr(0.78, 0.0, 0.0) @ I.rz(math.pi); ziel = (0.36, -0.06, 1.14 if art == 0 else 1.23)                                                                         # Treffpunkt der Haende in Wenzls Koordinaten
-        wz = LF.landser(None, rucksack=True, wenzl=art == 0, nah=True, art=2 if art == 0 else 9, bart=None if art == 0 else "schnauz", h=1.71 if art == 0 else 1.76, nod=0.22 * greif + 0.16 * steck, lean=0.05 * greif,
+        wz = VK.landser(None, rucksack=True, wenzl=art == 0, nah=True, art=2 if art == 0 else 9, bart=None if art == 0 else "schnauz", h=1.71 if art == 0 else 1.76, nod=0.22 * greif + 0.16 * steck, lean=0.05 * greif,
                         reach=(None, tuple(np.array(ziel) * greif + np.array((0.16, -0.20, 0.92)) * (1 - greif) * (1 if greif > 0 else 0) + np.array((0.10, -0.23, 0.90)) * 0)) if (greif > 0.02 and steck < 0.02) or (greif > 0.02 and u < 3.6) else ((None, (0.10 + 0.10 * (1 - steck), -0.24, 0.93 + 0.12 * (1 - steck))) if steck > 0.02 else None))
         for sd in (-1, 1): wz.sphere((0.10, sd * 0.19, 0.93), 0.075, tuple(LF.FG * 0.95), 0.0, 8, 5)                                                                             # prall gefuellte Rocktaschen
         ap = Geo(); p = (M2 @ np.append(np.asarray(md.hands[1], float) + (0.0, 0.0, 0.05), 1.0))[:3] if not hat else np.asarray(wz.hands[1], float) + (0.0, 0.0, 0.05)
@@ -86,13 +87,13 @@ class Verladen:
         if self.T is not None: self.T.lechfeld(t, self.xt - 1.40)
         rz = lambda x: self.RH * min(1.0, max(0.0, (self.xt + 2.6 - x) / 2.54))
         for d, yd in enumerate(self.tueren):                                                                                              # Schlange je Wagentuer: im Takt rueckt jeder einen Platz auf, der Vorderste steigt ein
-            ud = (t + d * 0.47 * TZ) % TZ; cd = math.floor((t + d * 0.47 * TZ) / TZ); e = LB._trap(ud, 1.2, 0.25); n = 9 + (d * 5) % 4
+            ud = (t + d * 0.47 * TZ) % TZ; cd = math.floor((t + d * 0.47 * TZ) / TZ); e = ud / TZ; n = 9 + (d * 5) % 4
             for k in range(n + 1):
                 x1 = self.xt + 0.55 + 0.85 * k; x0 = x1 + 0.85; x = x0 + (x1 - x0) * e; pid = cd + k + d * 31; gr = 0.94 + 0.11 * LB._h(pid, 3.0); y = yd + 0.10 * math.sin(pid * 1.7)
                 if k == 0: x = x0 + (self.xt - 0.8 - x0) * e                                                                                 # tritt ueber die Rampe in den Wagen
                 z = rz(x)
                 if k == n: x = x0 + 3.0 * (1 - e)                                                                                           # tritt aus dem wartenden Zug ans Ende
-                m = self.m_ge[int(e * (2 if k < n else 4) * self.NP) % self.NP] if 0.03 < e < 0.97 else self.m_st; R.draw(m, I.place(x, y, z, math.pi) @ I.sc(gr, gr, gr))
+                m = self.m_ge[int(((e + (pid * 0.37) % 1.0) * (1 if k < n else 4)) * self.NP) % self.NP]; R.draw(m, I.place(x, y, z, math.pi) @ I.sc(gr, gr, gr))
         for j in range(len(self.geber)):                                                                                                  # Frauen und Maedchen mit Koerben (Liebesgaben), je eine in jeder Gasse
             P = self.geber[j]; Lg = float(np.hypot(*(np.roll(P, -1, 0) - P).T).sum()); s = t * 0.95 + j * 7.3; x, y, w = self.auf_weg(P, s)
             R.draw(self.m_fr[j % 2][int((s / 1.3 % 1.0) * self.NP) % self.NP], I.place(x, y, 0.0, w, 0.80 if j % 3 == 0 else 1.0))

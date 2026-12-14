@@ -41,7 +41,10 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
     def kopf(p):
         g.sphere(p, 0.108, HAUT, 0.0, 8, 6); I.limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
         if augen:                                                                                                              # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
-            for sd in (1, -1): g.sphere((p[0] + 0.094, sd * 0.040, p[2] + 0.012), 0.019, (0.10, 0.08, 0.07), 0.0, 6, 4)
+            for sd in (1, -1):                                                                                                 # klein und flach wie bei gesicht(): Auge, Braue; dazu Nasenkeil (keine schwarzen Kugeln)
+                a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.11, 0.09, 0.08), 0.0, 6, 4); I.add(g, a_, I.tr(p[0] + 0.097, sd * 0.036, p[2] + 0.011) @ I.sc(0.005, 0.0067, 0.0081))
+                I.limb(g, (p[0] + 0.099, sd * 0.022, p[2] + 0.027), (p[0] + 0.095, sd * 0.051, p[2] + 0.025), 0.0026, 0.002, np.asarray(haar, float) * 0.9, 4)
+            I.limb(g, (p[0] + 0.100, 0, p[2] + 0.014), (p[0] + 0.112, 0, p[2] - 0.016), 0.005, 0.0073, np.asarray(HAUT, float) * 0.95, 5)
         if muetze:
             I.limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
             if hut is None: sch = Geo(); sch.sphere((0, 0, 0), 1.0, (0.10, 0.10, 0.11), 0.0, 6, 3); I.add(g, sch, I.tr(p[0] + 0.12, p[1], p[2] + 0.055) @ I.sc(0.085, 0.10, 0.014))

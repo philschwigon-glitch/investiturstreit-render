@@ -773,7 +773,9 @@ class Reise:
                 y = -8.5 + ze * 1.48 + r.uniform(-0.18, 0.18)
                 if (sp, ze) == (3, 4) or r.random() < 0.06: continue
                 um = sp % 2 == 1; self.i_schlaf.append((int(r.integers(len(V))), I.place(xs + (-1.05 if um else 0.75) + r.uniform(-0.2, 0.2), y, 0.0, (math.pi if um else 0.0) + r.uniform(-0.13, 0.13))))
-        wq = schlaefer(2, True, False); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.31, 0.34, 0.31), 0.0, 14, 7); I.add(wq, d_, I.tr(-0.55, -0.12, 0.23) @ I.sc(0.50, 0.33, 0.17)); wx, wy = 3.2 + 0.75, -8.5 + 4 * 1.48; I.add(g, wq, I.place(wx, wy, 0.0, 0.06)); self.i_wenzl = (wx - 1.72, wy, 0.42)
+        import volk as VK                                                           # Wenzl ist WACH: er sitzt zwischen den Schlafenden, Arme um die Knie, Gesicht nach Norden zum Flackern (ANNAHME; belegt ist nur die Nacht auf dem Pflaster)
+        wq = VK.landser(None, False, True, True, art=2, h=1.71, sit=True, seat=0.13, beine=((0.27, 0.27), (0.50, -0.02)), lean=0.30, nod=-0.16, reach=((0.33, 0.10, 0.46), (0.33, -0.10, 0.46)))
+        wx, wy = 3.2 + 0.75 - 0.9, -8.5 + 4 * 1.48; I.add(g, wq, I.place(wx, wy, 0.0, math.pi / 2)); self.i_wenzl = (wx, wy, 0.55)
         for (px, py) in ((0.0, -6.5), (0.3, 6.0), (-0.4, -2.6), (0.2, 3.0)):
             for k in range(3): a_ = k * 2.094 + px; gewehr(g, I.tr(px + 0.30 * math.cos(a_), py + 0.30 * math.sin(a_), 0.55) @ I.rz(a_ + math.pi) @ I.ry(-1.25))
         # Posten mit Laterne unter der Arkade (einzige warme Lichtquelle), zweite Laterne am Nordfluegel
@@ -787,14 +789,16 @@ class Reise:
                 haus(g, x, y, r.uniform(9, 14), r.uniform(18, 26), r.uniform(8, 13), r.choice([0.0, 90.0]), np.array(((0.44, 0.26, 0.22), (0.50, 0.44, 0.36), (0.40, 0.30, 0.26))[int(r.integers(3))]) * r.uniform(0.8, 1.1), (0.14, 0.14, 0.17), treppe=r.random() < 0.3, hell=1.2, r=r)
         g.box((28.0, 30.0, 0.0), (36.0, 38.0, 46.0), (0.42, 0.36, 0.30)); g.revolve([(5.5, 0.0), (3.0, 5.0), (0.1, 14.0)], 8, (0.14, 0.15, 0.18), 0.0, (32.0, 34.0, 46.0))
         self.m_lille = R.mesh(g); k = Geo(); kamm(k, (0, 0), 1400.0, 0, 360, lambda az: 9.0 + 12.0 * rausch1(az * 30.0, 13.0, 101), (0.028, 0.036, 0.060), n=300); self.m_ikul = R.mesh(k)
-        # Geschuetzfeuer im Norden: weicher Schein ueber dem Horizont, zwei Herde – als geschichtete Baender (unten hell, nach oben auslaufend)
-        self.m_schein = []
-        for (az0, br) in ((-14.0, 17.0), (13.0, 13.0)):
-            L_ = []
-            for k in range(30):
-                hh = 8.0 * 1.11 ** k; u = k / 29.0; c_ = tuple(a_ + (b_ - a_) * u for a_, b_ in zip((1.0, 0.80, 0.52), (0.72, 0.30, 0.20))); bk = br * (0.8 + 0.5 * u)
-                q = Geo(); kamm(q, (0, 0), 1500.0, az0 - bk * 2.4, az0 + bk * 2.4, lambda az, hh=hh, bk=bk: 4.0 + hh * math.exp(-((az - az0) / bk) ** 2), c_, n=70, fuss=4.0, col_oben=c_); L_.append(R.mesh(q))
+        # Ferne Front im Norden (Rueckmeldung: „riesige orangene Bloecke“ -> klein, weit weg, unregelmaessig): elf kleine weiche Lichtflecke dicht ueber dem Horizont,
+        # jeder nur 2–5 Grad breit und gut 1 Grad hoch (geschichtete Baender, unten heller), jeder flackert fuer sich (donner()); dazu ein kaum sichtbarer Dauerschein.
+        self.m_schein = []; self.i_schein = []
+        for j in range(11):
+            az0 = -31.0 + 62.0 * _los(j, 41) ; br = 1.0 + 1.6 * _los(j, 42); ho = 9.0 + 16.0 * _los(j, 43); L_ = []; self.i_schein.append(az0)
+            for k in range(8):
+                u = k / 7.0; hh = ho * (0.25 + 0.75 * u ** 1.5); c_ = tuple(a_ + (b_ - a_) * u for a_, b_ in zip((1.0, 0.86, 0.62), (0.80, 0.42, 0.26))); bk = br * (0.7 + 0.6 * u)
+                q = Geo(); kamm(q, (0, 0), 1500.0, az0 - bk * 2.4, az0 + bk * 2.4, lambda az, hh=hh, bk=bk, az0=az0: 4.0 + hh * math.exp(-((az - az0) / bk) ** 2), c_, n=28, fuss=4.0, col_oben=c_); L_.append(R.mesh(q))
             self.m_schein.append(L_)
+        q = Geo(); kamm(q, (0, 0), 1500.0, -42.0, 42.0, lambda az: 4.0 + 16.0 * math.exp(-(az / 24.0) ** 2), (0.55, 0.26, 0.16), n=80, fuss=4.0, col_oben=(0.55, 0.26, 0.16)); self.m_glimm = R.mesh(q)
     def lille_licht(self):
         self.nacht_licht(1.25); self.R.env["stars"] = 0.7; self.R.lights = list(self.i_lampen)
         for k in ("sunCol", "skyCol", "gndCol"):                                    # Hofpflaster war zu kraeftig blau: Nachtfarben zur Haelfte entsaettigen
@@ -809,11 +813,26 @@ class Reise:
                 for d in (-12.0, 0.0, 12.0): s += (0.55 + 0.35 * _los(k, j + 20)) * math.exp(-((u - tk - d) / (0.30 + 0.12 * _los(k, j + 30))) ** 2)
             out.append(min(1.0, s))
         return out
+    @staticmethod
+    def flackern(t, n=11):
+        """Helligkeit der n fernen Lichtflecke 0..1: lautloses, unregelmaessiges Flackern – je Fleck eigene, zufaellig verteilte kurze Schuebe (0,10–0,24 s breit, oft doppelt),
+        dazwischen fast dunkel. Stetig in t (reine Funktion der Zeit), kein Umschalten einzelner Bilder."""
+        out = []
+        for j in range(n):
+            s = 0.03; sl = 0.8 + 0.5 * _los(j, 51); k0 = int(math.floor(t / sl))
+            for k in (k0 - 1, k0, k0 + 1):
+                if _los(k * 13 + j, 52) > 0.42: continue
+                tk = (k + _los(k * 7 + j, 53)) * sl; w = 0.10 + 0.14 * _los(k * 5 + j, 54); a = 0.35 + 0.65 * _los(k * 3 + j, 55); s += a * math.exp(-((t - tk) / w) ** 2)
+                if _los(k * 11 + j, 56) < 0.4: s += 0.7 * a * math.exp(-((t - tk - 0.33) / (w * 0.8)) ** 2)
+            out.append(min(1.0, s))
+        return out
     def lille_bild(self, cam, t, schein=1.0):
         R = self.R; R.shadow(None); R.begin(cam, fog=0.0016)
         if schein > 0.003:
-            for L_, s in zip(self.m_schein, self.donner(t)):
-                for m in L_: R.draw(m, lit=0.0, alpha=0.036 * s * schein, depth_write=False)
+            R.draw(self.m_glimm, lit=0.0, alpha=0.10 * schein, depth_write=False)
+            for L_, s in zip(self.m_schein, self.flackern(t)):
+                if s > 0.02:
+                    for m in L_: R.draw(m, lit=0.0, alpha=0.16 * s * schein, depth_write=False)
         R.draw(self.m_ikul, lit=0.0); R.draw(self.m_lille)
         for k, M in getattr(self, "i_schlaf", ()): R.draw(self.m_schlaf[k], M)
         if cam.dist < 60.0 and hasattr(self, "i_schlaf"):                             # Atemwolken in der Kaelte: kleine Ballen ueber den Gesichtern, steigen und vergehen (stetig in t)

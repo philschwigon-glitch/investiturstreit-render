@@ -61,7 +61,8 @@ class Momente:
         F1, F2 = aus(hf[1], -0.20, hf[0], 0.20); wf = greif ** 8; F1 = S1 * (1 - wf) + F1 * wf; F2 = S2 * (1 - wf) + F2 * wf                  # aus den Haenden des Feldwebels
         if ab < 0.02: W1, W2 = aus(hw[0], -0.36, hw[1], sr)                                                                              # aus Wenzls Haenden (beide) bzw. nur der rechten (bei Fuss)
         else: d = G[:3, 0]; W1, W2 = hw[1] + d * (-0.20 - sr), hw[1] + d * (0.20 - sr)
-        I.add(g, self.gew, self._lage(F1 * (1 - los) + W1 * los, F2 * (1 - los) + W2 * los, fuss))
+        q = sm(0.0, 0.12, los)                                                                                                         # sobald Wenzl gefasst hat, fuehren SEINE Haende (sonst zog die sich loesende Hand des Feldwebels das Gewehr kurz zurueck)
+        I.add(g, self.gew, self._lage(F1 * (1 - q) + W1 * q, F2 * (1 - q) + W2 * q, fuss))
         if pruef is not None:
             pruef.append((u, k, float(np.linalg.norm(hf[0] - P(0.20))) if k > 0.98 else 0.0, float(np.linalg.norm(hf[1] - P(-0.20))) if k > 0.98 else 0.0, float(np.linalg.norm(hw[0] - P(-0.36))) if (da > 0.98 and ab < 0.02) else 0.0, float(np.linalg.norm(hw[1] - np.array(wr))) if da > 0.98 else 0.0))
         return g

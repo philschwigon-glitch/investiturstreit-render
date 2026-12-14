@@ -3,6 +3,7 @@
 Abteil (eigene helle Welt fuer eine Lupe) bleibt fuer rache.py.
 ANNAHME: Wagenbauart (Holzbaenke, Gepaecknetz), Sitzordnung und Haltung; belegt ist nur, dass er die Fahrt aufschrieb."""
 import math, numpy as np
+import volk as VK                                                               # volk.landser = lechfeld.landser mit geschlossener Muetze (kein Loch im Deckel, Haar unter der Muetze)
 import drei, innen as I, lechfeld as LF
 from drei import Geo, Cam
 
@@ -37,9 +38,9 @@ def innen_geo(huelle=True):
 def leute_geo():
     """Mitreisende (fest): einer schlaeft, einer schaut aus dem Fenster, einer sieht dem Schreiber zu."""
     f = Geo()
-    a = LF.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12, nod=0.42, turn=-0.5, arms=((0.12, 0.5), (0.12, 0.5))); I.put(f, a, 0.86, 0.72, 0.0, math.pi)
-    a = LF.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10, turn=0.9, arms=((0.5, 1.2), (0.35, 0.9))); I.put(f, a, -0.86, 0.75, 0.0, 0.0)
-    a = LF.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6))); I.put(f, a, 0.86, -0.35, 0.0, math.pi)
+    a = VK.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12, nod=0.42, turn=-0.5, arms=((0.12, 0.5), (0.12, 0.5))); I.put(f, a, 0.86, 0.72, 0.0, math.pi)
+    a = VK.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10, turn=0.9, arms=((0.5, 1.2), (0.35, 0.9))); I.put(f, a, -0.86, 0.75, 0.0, 0.0)
+    a = VK.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6))); I.put(f, a, 0.86, -0.35, 0.0, math.pi)
     return f
 
 def schreiber(t, pruef=None):
@@ -49,7 +50,7 @@ def schreiber(t, pruef=None):
     Seitenscheitel, voller dunkler Schnurrbart mit ausgezogenen Enden. Blick +x aufs Heft, sitzt (Sitz 0,46). pruef: Liste -> (Abstand Spitze–Blatt, Abstand Hand–Stift)."""
     dunkel = (0.09, 0.075, 0.065); hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6 * 0.5
     zl = (t * 0.22) % 1.0; nz = int(t * 0.22) % 3; ty = 0.075 - 0.15 * zl + 0.004 * math.sin(t * 13.0); tx = 0.345 - 0.026 * nz + 0.005 * math.sin(t * 9.0 + 1.0); zp = 0.606          # Stiftspitze auf dem Blatt
-    f = LF.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.20 - 0.06 * hoch, nod=0.33 - 0.20 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
+    f = VK.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.20 - 0.06 * hoch, nod=0.33 - 0.20 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
                    reach=((0.33, 0.125, 0.635), (tx - 0.035, ty - 0.045, zp + 0.075)))
     hr = f.hr; b = Geo()                                                                              # Schnurrbart: voll, dunkel, die Enden seitlich ausgezogen; eine Straehne unter dem Muetzenrand
     for sd in (1, -1):
@@ -88,11 +89,11 @@ class Abteil:
         for y in (-0.9, -0.3, 0.6): I.limb(g, (1.12, y, 1.72), (1.12, y + 0.05, 0.75), 0.022, 0.03, (0.30, 0.21, 0.13), 6)   # Gewehre an der Wand
         self.m = R.mesh(g)
         f = Geo()                                                                                         # Mitreisende (fest)
-        a = LF.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12, nod=0.42, turn=-0.5, arms=((0.12, 0.5), (0.12, 0.5)))
+        a = VK.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12, nod=0.42, turn=-0.5, arms=((0.12, 0.5), (0.12, 0.5)))
         I.put(f, a, 0.86, 0.72, 0.0, math.pi)                                                             # schlaeft am Fenster gegenueber
-        a = LF.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10, turn=0.9, arms=((0.5, 1.2), (0.35, 0.9)))
+        a = VK.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10, turn=0.9, arms=((0.5, 1.2), (0.35, 0.9)))
         I.put(f, a, -0.86, 0.75, 0.0, 0.0)                                                                # schaut aus dem Fenster
-        a = LF.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6)))
+        a = VK.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6)))
         I.put(f, a, 0.86, -0.35, 0.0, math.pi)                                                            # sieht dem Schreiber zu
         self.m_leute = R.mesh(f); self._alt = None
         k = Geo(); r = np.random.default_rng(5)                                                           # Landschaft, die am Fenster vorbeizieht (wiederholt sich alle 60 m)
@@ -116,7 +117,7 @@ class Abteil:
         R.draw(self.m, O); R.draw(self.m_leute, O)
         s = math.sin(t * 7.0) * (0.5 + 0.5 * math.sin(t * 0.9)); z = 0.5 + 0.5 * math.sin(t * 0.55)       # Schreibhand: kleine schnelle Zuege, wandert langsam ueber die Zeile; ab und zu Blick hinaus
         hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6
-        f = LF.landser(None, False, False, True, art=3, bart=0, sit=True, seat=0.46, lean=0.20 - 0.10 * hoch, nod=0.46 - 0.40 * hoch, turn=0.75 * hoch, arms=((0.72, 1.25), (0.74 + 0.02 * s, 1.18 + 0.05 * z)))
+        f = VK.landser(None, False, False, True, art=3, bart=0, sit=True, seat=0.46, lean=0.20 - 0.10 * hoch, nod=0.46 - 0.40 * hoch, turn=0.75 * hoch, arms=((0.72, 1.25), (0.74 + 0.02 * s, 1.18 + 0.05 * z)))
         g = Geo(); I.add(g, f, np.eye(4)); L, Rr = f.hands
         c = (0.5 * (L[0] + Rr[0]) + 0.02, 0.5 * (L[1] + Rr[1]) + 0.03, min(L[2], Rr[2]) - 0.035)        # Notizbuch liegt unter den Haenden auf dem Oberschenkel
         g.box((c[0] - 0.09, c[1] - 0.11, c[2] - 0.012), (c[0] + 0.09, c[1] + 0.11, c[2]), (0.20, 0.14, 0.10)); g.box((c[0] - 0.08, c[1] - 0.10, c[2]), (c[0] + 0.08, c[1] + 0.10, c[2] + 0.006), (0.90, 0.86, 0.74))

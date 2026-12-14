@@ -8,6 +8,7 @@ Gueterwagen fuhr, sind angenommen. Die 16 Gueterwagen sind dieselben, die im Lec
 Zugmass: s = Abstand von der Lokspitze nach hinten (lokal +x; der Zug faehrt nach -x), Tuerseite = lokal -y (Sueden). M0 setzt den Zug in die Welt.
 Figuren: lechfeld.landser mit Gesicht (halten der Naheinstellung stand); aus der Ferne (> 160 m) einfache Mengenfiguren."""
 import math
+import volk as VK                                                               # volk.landser = lechfeld.landser mit geschlossener Muetze (kein Loch im Deckel, Haar unter der Muetze)
 import numpy as np
 from drei import Geo
 import innen as I, reise, lechfeld as LF, abteil
@@ -31,13 +32,13 @@ def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
     kw = dict(art=art, bart=bart, h=h); dr = 0.45 * math.sin(art * 1.7)
     if kind == "s":
         if mode == "gewehr":
-            f = LF.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.10, turn=dr, reach=((0.33, 0.05, 1.04), (0.33, -0.05, 0.82)), **kw); reise.gewehr(f, I.tr(0.35, 0.0, 0.98) @ I.ry(-1.40) @ I.sc(1.5, 1.5, 1.5))
-        else: f = LF.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.06 + 0.05 * sw, turn=dr * (0.6 if sing else 1.0) + 0.12 * sw, nod=-0.06 if sing else 0.03, arms=((0.15, 0.6), (0.15, 0.6)), **kw)
+            f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.10, turn=dr, reach=((0.33, 0.05, 1.04), (0.33, -0.05, 0.82)), **kw); reise.gewehr(f, I.tr(0.35, 0.0, 0.98) @ I.ry(-1.40) @ I.sc(1.5, 1.5, 1.5))
+        else: f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.06 + 0.05 * sw, turn=dr * (0.6 if sing else 1.0) + 0.12 * sw, nod=-0.06 if sing else 0.03, arms=((0.15, 0.6), (0.15, 0.6)), **kw)
     elif mode == "gewehr":
-        f = LF.landser(None, False, wenzl, True, lean=0.16, turn=dr * 0.5, arms=((1.35, 0.5), (1.1, 1.3)), **kw); reise.gewehr(f, I.tr(0.50, -0.10, 1.30 * h / 1.70) @ I.ry(-0.06) @ I.sc(1.55, 1.6, 1.6))
+        f = VK.landser(None, False, wenzl, True, lean=0.16, turn=dr * 0.5, arms=((1.35, 0.5), (1.1, 1.3)), **kw); reise.gewehr(f, I.tr(0.50, -0.10, 1.30 * h / 1.70) @ I.ry(-0.06) @ I.sc(1.55, 1.6, 1.6))
     elif sing and art % 2 == 1 and not wenzl:                                                # schwenkt die Muetze
-        f = LF.landser(None, False, wenzl, True, muetze=False, lean=0.10 + 0.04 * sw, turn=0.10 * sw, nod=-0.08, arms=((2.35 + 0.32 * math.sin(ph * 2 + art), 0.40 + 0.28 * math.sin(ph * 2 + art + 1.2)), (0.5, 1.0)), spread=0.12, **kw); _kappe(f, f.hands[0])
-    else: f = LF.landser(None, strick, wenzl, True, lean=(0.10 if kind == "t" else 0.04) + 0.04 * sw, turn=(0.0 if strick else dr * 0.7) + 0.10 * sw, nod=-0.06 if sing else 0.0, arms=((0.75, 1.5), (0.12, 0.25)) if kind == "t" else ((0.10, 0.2), (0.6, 1.3)), **kw)
+        f = VK.landser(None, False, wenzl, True, muetze=False, lean=0.10 + 0.04 * sw, turn=0.10 * sw, nod=-0.08, arms=((2.3 + 0.10 * math.sin(ph + art), 0.42 + 0.10 * math.sin(ph + art + 1.2)), (0.5, 1.0)), spread=0.12, **kw); _kappe(f, f.hands[0])
+    else: f = VK.landser(None, strick, wenzl, True, lean=(0.10 if kind == "t" else 0.04) + 0.04 * sw, turn=(0.0 if strick else dr * 0.7) + 0.10 * sw, nod=-0.06 if sing else 0.0, arms=((0.75, 1.5), (0.12, 0.25)) if kind == "t" else ((0.10, 0.2), (0.6, 1.3)), **kw)
     if sing: _mund(f, 0.5 + 0.5 * math.sin(ph * 2 + art * 2.1))
     if strick:                                                                               # fertiger Strick am Rucksack (Hanf, leicht leuchtend: im Dunkeln lesbar)
         rg = Geo(); reise.ring(rg, (0, 0, 0), 0.135, 0.026, reise.HANF, 0.55); I.add(f, rg, f.T @ I.tr(-0.215, -0.20, 0.36) @ I.rx(math.pi / 2)); reise.seil(f, [tuple((f.T @ np.array((-0.215, -0.20, 0.50, 1.0)))[:3]), tuple((f.T @ np.array((-0.215, -0.16, 0.56, 1.0)))[:3])], 0.02, reise.HANF, 0.55)
@@ -60,8 +61,8 @@ def ferngruppe(lay):
 
 def fenstermann(mode, ph, art):
     sing = mode == "sing"; sw = math.sin(ph + art) if sing else 0.0
-    if sing and art % 2: f = LF.landser(None, False, False, True, muetze=False, art=art, h=1.70, lean=0.30, arms=((2.4 + 0.3 * math.sin(2 * ph + art), 0.35 + 0.3 * math.sin(2 * ph + art + 1.2)), (0.9, 1.2)), spread=0.12); _kappe(f, f.hands[0])
-    else: f = LF.landser(None, False, False, True, art=art, bart="schnauz" if art % 3 == 0 else None, h=1.70, lean=0.30 + 0.03 * sw, turn=0.45 * math.sin(art * 1.9) + 0.1 * sw, arms=((0.75, 1.5), (0.75, 1.5)))
+    if sing and art % 2: f = VK.landser(None, False, False, True, muetze=False, art=art, h=1.70, lean=0.30, arms=((2.3 + 0.10 * math.sin(ph + art), 0.40 + 0.10 * math.sin(ph + art + 1.2)), (0.9, 1.2)), spread=0.12); _kappe(f, f.hands[0])
+    else: f = VK.landser(None, False, False, True, art=art, bart="schnauz" if art % 3 == 0 else None, h=1.70, lean=0.30 + 0.03 * sw, turn=0.45 * math.sin(art * 1.9) + 0.1 * sw, arms=((0.75, 1.5), (0.75, 1.5)))
     if mode == "gewehr": reise.gewehr(f, I.tr(0.52, -0.10, 1.32) @ I.ry(-0.06) @ I.sc(1.5, 1.6, 1.6))
     if sing: _mund(f, 0.5 + 0.5 * math.sin(ph * 2 + art * 2.1))
     return reise.gedreht(f, -math.pi / 2)

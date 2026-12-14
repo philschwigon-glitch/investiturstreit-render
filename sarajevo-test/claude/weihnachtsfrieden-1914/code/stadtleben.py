@@ -225,7 +225,7 @@ class Stadtleben:
 
     # ------------------------------------------------------------------------------------------------ die Leute vor dem Hauptanschlag
     def _volk(self):
-        """Ausgearbeitete Buerger im Halbrund vor dem Hauptanschlag (Ruecken zum Platz, die Mitte bleibt als Gasse frei), Wenzl mit der Zeitung vor der Traube am Platz (Gesicht zur Kamera, Titelseite nach aussen).
+        """Ausgearbeitete Buerger im Halbrund vor dem Hauptanschlag (Ruecken zum Platz, die Mitte bleibt als Gasse frei), Wenzl mit der Zeitung rechts vorn am Rand.
         Tafel-Koordinaten: d = Meter vor der Tafel, w = Winkel (rad, + = von der Kamera aus rechts)."""
         S, R = self.S, self.R; x0, y0, z0, nx, ny, pl = self.tafeln[1]; self.plakat = pl; f = np.array((nx, ny)); rg = np.array((-ny, nx)); r = np.random.default_rng(1914)    # rg = rechts aus Sicht der Kamera (die den Platz hinauf blickt)
         self.t_f = f; self.t_r = rg
@@ -237,7 +237,7 @@ class Stadtleben:
               (3.1, -0.92, "arbeiter", 11, dict(nod=-0.10, arms=((0.0, 0.0), (0.9, 2.2)))), (3.2, -0.60, "langer", 13, dict(nod=-0.05)), (3.05, -0.31, "witwe", 15, dict(nod=-0.10)), (3.15, 0.32, "alter", 17, dict(akt="kopf")), (3.1, 0.62, "herr2", 19, dict(nod=-0.12, turn=0.5)), (3.25, 0.93, "frau2", 21, dict(nod=-0.08, turn=-0.3)),
               (4.2, -0.84, "herr3", 23, dict(nod=-0.1)), (4.3, -0.60, "knecht", 25, dict(nod=-0.14, arms=((0.25, 1.9), (0.25, 1.9)))), (4.15, -0.37, "frau", 27, dict(nod=-0.1, turn=0.35)), (4.25, 0.60, "arbeiter", 31, dict(nod=-0.1, turn=-0.4)), (4.2, 0.86, "herr", 33, dict(nod=-0.12, hutart="stroh")),
               (5.4, -0.72, "magd", 35, dict(nod=-0.1)), (5.5, -0.47, "herr2", 37, dict(nod=-0.1, bart="schnauz")), (5.35, -0.25, "bub", 39, dict(akt="zehen")), (5.45, 0.27, "herr3", 41, dict(nod=-0.08, turn=0.45, arms=((0.0, 0.0), (0.3, 1.7)))), (5.5, 0.50, "frau2", 43, dict(nod=-0.06, turn=-0.5)), (5.4, 0.74, "knecht", 45, dict(nod=-0.12))]
-        wx, wy = ort_(6.3, 0.40, 1.0); wz = float(S.h(wx, wy)); g = Geo(); self.akt = []; self.volk_orte = []
+        wx, wy = ort_(3.35, 0.72, 1.0); wz = float(S.h(wx, wy)); g = Geo(); self.akt = []; self.volk_orte = []
         for (d, w, typ, art, kw) in B_:
             x, y = ort_(d + r.uniform(-0.12, 0.12), w + r.uniform(-0.03, 0.03))
             if math.hypot(x - wx, y - wy) < 0.85: continue
@@ -254,8 +254,8 @@ class Stadtleben:
         for k in range(6): kn.sphere((0.150 * sm.s, 0.0, (0.08 + 0.085 * k) * sm.s), 0.013 * sm.s, (0.80, 0.66, 0.26), 0.2, 5, 4)
         I.add(sm, kn, sm.T); I.put(g, sm, sx, sy, float(S.h(sx, sy)) + 0.04, math.atan2(f[1], f[0]) + 0.35); self.volk_orte.append((sx, sy))
         # ---- Josef Wenzl, 18: Jacke, Schiebermuetze, strohblond; die Zeitung in beiden Haenden, den Kopf gesenkt
-        zu = math.atan2(f[1], f[0]); fw = nah("arbeiter", 2, hutart="schieber", hutfarbe=(0.27, 0.25, 0.21), h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), reach=((0.34, 0.29, 1.27), (0.34, -0.29, 1.27)), nod=0.40)   # steht vor der Traube am Platz, Ruecken zur Tafel, Gesicht zur Kamera; das Blatt aufgeschlagen vor der Brust, Titelseite nach aussen
-        hl, hr_ = np.asarray(fw.hands[0], float), np.asarray(fw.hands[1], float); mm = (hl + hr_) / 2; O = mm + (-0.036, -0.29, 0.203); U = np.array((0.0, 0.58, 0.0)); Vv = np.array((0.0715, 0.0, -0.4057)); N = np.cross(Vv, U); N /= np.linalg.norm(N); N = N if N[0] > 0 else -N            # Blatt 10 Grad zurueckgelehnt, Aussenseite zur Kamera
+        zu = zur(wx, wy) - 0.25; fw = nah("arbeiter", 2, hutart="schieber", hutfarbe=(0.27, 0.25, 0.21), h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), reach=((0.40, 0.25, 1.18), (0.40, -0.25, 1.18)), nod=0.46)
+        hl, hr_ = np.asarray(fw.hands[0], float), np.asarray(fw.hands[1], float); mm = (hl + hr_) / 2; O = mm + (0.215, 0.29, 0.058); U = np.array((0.0, -0.58, 0.0)); Vv = np.array((-0.398, 0.0, -0.107)); N = np.cross(Vv, U); N /= np.linalg.norm(N); N = N if N[2] > 0 else -N
         im = ort.blatt(900, 640, [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)], spalten=4, seed=9, rahmen=False); ort.druck(fw, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
         # Bild in der Zeitung: kleine Europakarte, derselbe Ausschnitt wie die Buendniskarte der Szene (11,5 O / 50,2 N, 54 Grad breit) – die Kamera faehrt hinein, die Karte wird zur grossen Karte
         import gemein; NW, NH = 384, 216; kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L").resize((NW, NH), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)

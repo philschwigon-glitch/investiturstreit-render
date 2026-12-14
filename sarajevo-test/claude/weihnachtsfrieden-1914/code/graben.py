@@ -4,7 +4,9 @@ Eigener Nahbereich fuer die Tagszene (die Nachtszene mit dem aufgeschnittenen Un
 Belegt/angenommen: quellen/annahmen-modell.md (Verlauf, Abstand und Ausbau der Graeben sind Annahmen; Frost und duenner Schnee nach den Berichten).
 Figuren: lechfeld.landser (Ausruestung des R.I.R. 16; im Graben ohne Rucksack, Feldmuetze – Maentel/Kopfschuetzer, die im Dezember sicher getragen wurden, fehlen: ANNAHME/Vereinfachung).
 Leben (alles ANGENOMMEN, als Alltag im Graben allgemein belegt): ein Essentraeger geht mit zwei Kochgeschirren ueber den Laufrost, einer sitzt auf dem Auftritt und
-loeffelt aus dem dampfenden Kochgeschirr, Atemwolken in der Frostluft, Kraehen im Niemandsland, Spaten und Leiter an der Grabenwand."""
+loeffelt aus dem dampfenden Kochgeschirr, Atemwolken in der Frostluft, Kraehen im Niemandsland, Spaten und Leiter an der Grabenwand.
+Gefallene zwischen den Linien (ANGENOMMEN fuer diesen Abschnitt; allgemein belegt: die Toten der Angriffe vom 18./19.12. lagen bis zur Waffenruhe unbestattet im Niemandsland und wurden
+an Weihnachten gemeinsam begraben): nur als verschneite Formen mit Stiefel, Aermel, Gewehr – kein Blut. Die Kraehen picken daneben und fliegen kurz auf, wenn sich im Graben etwas bewegt."""
 import math
 import numpy as np
 import drei, innen as I
@@ -12,7 +14,7 @@ from drei import Geo
 from front import soldat, _rausch, _sm, ERDE
 
 SONNE = (-0.8596, -0.4963, 0.1219)                                     # Richtung zur Sonne: Azimut 240 Grad, 7 Grad hoch
-SCHNEE = np.array((0.86, 0.89, 0.95)); ERDE_T = np.array((0.34, 0.27, 0.21)); SACK = np.array((0.50, 0.45, 0.36)); HOLZ = (0.30, 0.22, 0.15)
+SCHNEE = np.array((0.86, 0.89, 0.95)); ERDE_T = np.array((0.34, 0.27, 0.21)); SACK = np.array((0.50, 0.45, 0.36)); HOLZ = (0.30, 0.22, 0.15); KHAKI_ = (0.46, 0.40, 0.26); FG_ = (0.34, 0.37, 0.33)
 
 class Graben:
     def __init__(self, R, F):
@@ -120,11 +122,11 @@ class Graben:
 
     def _leute(self, r):
         """Posten auf dem Auftritt, Blick nach Westen; alle in EIN Netz gebacken (wirft Sonnenschatten)."""
-        import lechfeld as LF
+        import lechfeld as LF, volk as VK                                                  # volk.landser = lechfeld.landser mit geschlossenem Muetzendeckel
         g = Geo(); typ = []; self.koepfe = []
         for k in range(6):
             arme = ((0.50, 0.17, 1.26), (0.50, -0.17, 1.26)) if k % 3 == 0 else (((0.50, 0.17, 1.26), None) if k % 3 == 1 else None)    # Unterarme auf der Brustwehr
-            typ.append(LF.landser(None, rucksack=False, wenzl=(k == 0), nah=True, art=30 + k, bart="schnauz" if k in (2, 4) else None, h=r.uniform(1.69, 1.80), reach=arme, arms=((0.15, 0.3), (0.1, 0.2)), turn=r.uniform(-0.25, 0.25), nod=r.uniform(-0.05, 0.08), hair=tuple(c * r.uniform(0.7, 1.2) for c in (0.30, 0.22, 0.13))))
+            typ.append(VK.landser(None, rucksack=False, wenzl=(k == 0), nah=True, art=30 + k, bart="schnauz" if k in (2, 4) else None, h=(lambda hh: 1.68 if k == 0 else hh)(r.uniform(1.69, 1.80)), reach=arme, arms=((0.15, 0.3), (0.1, 0.2)), turn=r.uniform(-0.25, 0.25), nod=r.uniform(-0.05, 0.08), hair=tuple(c * r.uniform(0.7, 1.2) for c in (0.30, 0.22, 0.13))))
         gew = Geo(); I.limb(gew, (0.0, 0.0, 0.0), (1.02, 0.0, 0.0), 0.030, 0.022, (0.26, 0.17, 0.10), 8); I.limb(gew, (0.95, 0.0, 0.0), (1.25, 0.0, 0.0), 0.012, 0.012, (0.16, 0.16, 0.18), 6)
         self.wenzl = None; orte = []
         for v in np.arange(-64.0, 64.0, 0.25):
@@ -150,10 +152,10 @@ class Graben:
     def _leben(self, g, LF, r):
         """Kleines Leben im Graben (ANGENOMMEN): Sitzender mit dampfendem Kochgeschirr auf dem Auftritt noerdlich von Wenzl, Essentraeger (16 Gangphasen) auf dem Laufrost,
         Kraehen vor dem Draht, Spaten/Leiter. Feste Teile kommen in das Netz der Posten (werfen Sonnenschatten)."""
-        import leben as LB
+        import leben as LB, volk as VK
         R = self.R; kessel = lambda: (lambda q: (q.revolve([(0.0, 0.0), (0.075, 0.0), (0.075, 0.13), (0.068, 0.13), (0.068, 0.012), (0.0, 0.012)], 12, (0.20, 0.21, 0.20)), q)[1])(Geo())
         v = 6.3; u = float(self.uc(v)) - 0.60; zt = self.z(u, v)                                               # Oberkante Auftritt
-        f = LF.landser(None, rucksack=False, nah=True, art=41, bart="schnauz", h=1.74, sit=True, seat=0.46, legs_fwd=0.36, nod=0.42, lean=0.16, reach=((0.30, 0.07, 0.66), (0.33, -0.10, 0.74)))
+        f = VK.landser(None, rucksack=False, nah=True, art=41, bart="schnauz", h=1.74, sit=True, seat=0.46, legs_fwd=0.36, nod=0.42, lean=0.16, reach=((0.30, 0.07, 0.66), (0.33, -0.10, 0.74)))
         hl, hr_ = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); I.add(f, kessel(), I.tr(hl[0] + 0.02, hl[1] - 0.06, hl[2] - 0.10) @ I.sc(1.0, 0.62, 1.0)); I.limb(f, hr_, (hl[0] + 0.03, hl[1] - 0.06, hl[2] + 0.02), 0.006, 0.006, (0.55, 0.55, 0.57), 5)   # Loeffel aus der rechten Hand in das Geschirr
         M = I.place(self.x0 + u, self.y0 + v, zt - 0.46, 0.0); I.add(g, f, M); self.dampf_o = tuple(float(c) for c in (M @ np.array((hl[0] + 0.02, hl[1] - 0.06, hl[2] + 0.05, 1.0)))[:3])
         for (vv, off, hh) in ((2.3, 0.70, 1.05), (17.2, 0.72, 1.0)):                                            # Spaten an der Rueckwand
@@ -164,19 +166,38 @@ class Graben:
         # Essentraeger: geht auf dem Laufrost nach Norden hinter den Posten vorbei, in jeder Hand ein Kochgeschirr am Buegel
         self.m_traeger = []; self.tr_zy = I.zyklus(None, "walk", 1.76)
         for k in range(16):
-            f = LF.landser(None, rucksack=False, nah=True, art=43, h=1.76, walk=k / 16.0, reach=((0.06, 0.27, 0.80), (0.06, -0.27, 0.80)), nod=0.08)
+            f = VK.landser(None, rucksack=False, nah=True, art=43, h=1.76, walk=k / 16.0, reach=((0.06, 0.27, 0.80), (0.06, -0.27, 0.80)), nod=0.08)
             for hd in f.hands: h_ = np.asarray(hd, float); I.limb(f, h_, (h_[0], h_[1], h_[2] - 0.10), 0.004, 0.004, (0.5, 0.5, 0.52), 4); I.add(f, kessel(), I.tr(h_[0], h_[1], h_[2] - 0.23) @ I.sc(1.0, 0.62, 1.0))
             self.m_traeger.append(R.mesh(f))
         vv = np.arange(-14.0, 30.0, 0.05); uu = self.uc(vv) + 0.38; k_ = np.ones(21) / 21.0; uu[10:-10] = np.convolve(uu, k_, "valid"); self.tr_u, self.tr_v = uu, vv; self.tr_s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(uu), np.diff(vv)))])
         self.tr_z = np.array([self.z(float(a), float(b)) for a, b in zip(uu[::10], vv[::10])]); self.tr_s0 = float(np.interp(1.0, vv, self.tr_s))
-        def kraehe(v_, kopf, gang, amp):
-            q = Geo(); c = np.array((0.055, 0.055, 0.065)); b = Geo(); b.sphere((0, 0, 0), 0.11, c, 0.0, 7, 5); I.add(q, b, I.tr(0, 0, 0.22) @ I.ry(-0.30) @ I.sc(1.7, 0.95, 0.95)); kp = np.array((0.17, 0, 0.36)) * (1 - kopf) + np.array((0.24, 0, 0.07)) * kopf
-            I.limb(q, (0.10, 0, 0.25), kp, 0.06, 0.045, c, 5); q.sphere(kp, 0.052, c * 1.1, 0.0, 6, 4); I.limb(q, (kp[0] + 0.03, 0, kp[2] - 0.005), (kp[0] + 0.12, 0, kp[2] - 0.03), 0.020, 0.005, (0.10, 0.10, 0.11), 4)
-            I.limb(q, (-0.15, 0, 0.24), (-0.36, 0, 0.20), 0.075, 0.035, c * 0.9, 5); a_ = 0.0 if gang is None else 0.5 * amp * math.sin(gang)
-            for sd in (-1, 1): I.limb(q, (0.0, sd * 0.045, 0.15), (0.10 * a_ * sd, sd * 0.045, 0.012), 0.014, 0.012, (0.10, 0.10, 0.11), 4)
+        def kraehe(v_, kopf, gang, amp, flug=None):
+            """kopf 0..1 = Picken: der ganze Vogel kippt nach vorn, der Schnabel stoesst bis in den Schnee, der Schwanz hebt sich; flug = Fluegelschlag (rad) oder None."""
+            q = Geo(); c = np.array((0.055, 0.055, 0.065)); b = Geo(); b.sphere((0, 0, 0), 0.11, c, 0.0, 7, 5); I.add(q, b, I.tr(0, 0, 0.22 - 0.02 * kopf) @ I.ry(-0.30 + 0.80 * kopf) @ I.sc(1.7, 0.95, 0.95))
+            kp = np.array((0.17, 0, 0.36)) * (1 - kopf) + np.array((0.235, 0, 0.045)) * kopf; I.limb(q, (0.10, 0, 0.25 - 0.07 * kopf), kp, 0.06, 0.045, c, 5); q.sphere(kp, 0.052, c * 1.1, 0.0, 6, 4)
+            sn = np.array((0.12, 0, -0.03)) * (1 - kopf) + np.array((0.075, 0, -0.085)) * kopf; I.limb(q, (kp[0] + 0.03, 0, kp[2] - 0.005), kp + sn, 0.020, 0.005, (0.10, 0.10, 0.11), 4)
+            I.limb(q, (-0.15, 0, 0.24 + 0.05 * kopf), (-0.36, 0, 0.20 + 0.22 * kopf), 0.075, 0.035, c * 0.9, 5); a_ = 0.0 if gang is None else 0.5 * amp * math.sin(gang)
+            if flug is None:
+                for sd in (-1, 1): I.limb(q, (0.0, sd * 0.045, 0.15), (0.10 * a_ * sd, sd * 0.045, 0.012), 0.014, 0.012, (0.10, 0.10, 0.11), 4)
+            else:
+                h_ = math.sin(flug)
+                for sd in (-1, 1):
+                    w_ = Geo(); w_.sphere((0, 0, 0), 1.0, c * 0.85, 0.0, 8, 5); m0 = np.array((-0.02, sd * 0.07, 0.27)); m1 = np.array((-0.06, sd * 0.30, 0.27 + 0.20 * h_)); m2 = np.array((-0.12, sd * 0.52, 0.27 + 0.34 * h_ - 0.05))
+                    for A_, B_ in ((m0, m1), (m1, m2)): I.limb(q, A_, B_, 0.075, 0.05, c * 0.85, 5); I.limb(q, A_ + (-0.10, 0, 0), B_ + (-0.10, 0, 0), 0.06, 0.04, c * 0.8, 5)
+                    I.limb(q, (0.0, sd * 0.04, 0.16), (-0.10, sd * 0.04, 0.12), 0.012, 0.010, (0.10, 0.10, 0.11), 4)
             return q
         self.kr_o = [(self.x0 + float(self.uc(vv_)) - 9.0 - 1.8 * (i % 2), self.y0 + vv_) for i, vv_ in enumerate((-7.0, -4.0, -1.2, 10.5, 13.5))]
-        self.h_kr = LB.Herde(R, kraehe, len(self.kr_o), np.random.default_rng(77), farben=1, tempo=0.5, schritt=0.20, T=(4.0, 9.0), streu=1.4, gr=(0.68, 0.80), kopf_geh=0.2, schau=0.3)
+        self.h_kr = LB.Herde(R, kraehe, len(self.kr_o), np.random.default_rng(77), farben=1, tempo=0.5, schritt=0.20, T=(4.0, 9.0), streu=0.9, gr=(0.68, 0.80), kopf_geh=0.2, schau=0.3)
+        self.m_krflug = [R.mesh(kraehe(0, 0.15, None, 0.0, flug=2 * math.pi * p / 6)) for p in range(6)]
+        self.kr_t0 = (99.0, 2.4, 1.7, 7.1, 10.0)                                                          # wann die Kraehe kurz auffliegt: wenn der Essentraeger im Graben auf ihrer Hoehe vorbeikommt bzw. losgeht
+        # Gefallene im Niemandsland (ANGENOMMEN: seit den Angriffen vom 18./19. Dezember unbestattet zwischen den Linien): nur verschneite Formen – ein Stiefel, ein Aermel, ein Gewehr schauen heraus; kein Blut
+        for k, ((ox, oy), dx, dy, w_, farbe) in enumerate(zip((self.kr_o[2], self.kr_o[1], self.kr_o[3], self.kr_o[0]), (-0.55, 0.5, -0.4, 0.6), (0.35, -0.5, 0.5, 0.3), (0.5, 2.3, -0.7, 1.4), (KHAKI_, KHAKI_, FG_, KHAKI_))):
+            x, y = ox + dx, oy + dy; zz = float(self.F.h(x, y)) + float(self.rel(np.array(x - self.x0), np.array(y - self.y0))); f = Geo(); sn_ = tuple(SCHNEE * 0.985)
+            for (px_, py_, sx, sy, sz) in ((0.0, 0.0, 0.62, 0.30, 0.17), (0.50, 0.03, 0.42, 0.25, 0.13), (-0.52, -0.02, 0.36, 0.26, 0.15), (0.92, 0.06, 0.30, 0.19, 0.09)): s_ = Geo(); s_.sphere((0, 0, 0), 1.0, sn_, 0.0, 12, 6); I.add(f, s_, I.tr(px_, py_, 0.0) @ I.sc(sx, sy, sz))
+            I.limb(f, (1.12, 0.07, 0.05), (1.30, 0.09, 0.07), 0.055, 0.05, (0.13, 0.10, 0.08), 6); I.limb(f, (1.30, 0.09, 0.05), (1.31, 0.09, 0.20), 0.05, 0.04, (0.13, 0.10, 0.08), 6)        # ein Stiefel
+            I.limb(f, (-0.30, 0.24, 0.06), (-0.12, 0.52, 0.035), 0.055, 0.045, farbe, 6); f.sphere((-0.10, 0.56, 0.035), 0.038, tuple(np.array(I.SKIN) * 0.80), 0.0, 6, 4)                        # ein Aermel, die Hand
+            I.limb(f, (-0.75, -0.50, 0.03), (0.35, -0.42, 0.05), 0.022, 0.018, (0.24, 0.16, 0.10), 5); I.limb(f, (0.30, -0.42, 0.05), (0.62, -0.40, 0.055), 0.011, 0.011, (0.15, 0.15, 0.17), 5)   # das Gewehr, halb im Schnee
+            sm_ = Geo(); sm_.sphere((0, 0, 0), 1.0, sn_, 0.0, 8, 5); I.add(f, sm_, I.tr(-0.25, -0.47, 0.02) @ I.sc(0.30, 0.07, 0.035)); I.put(g, f, x, y, zz - 0.02, w_)
         d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.96, 0.96, 0.98), 0.0, 8, 6); self.m_hauch = R.mesh(d_)
     def traeger(self, t):
         """Essentraeger zur Zeit t (s seit Beginn der Tageinstellung): 1,05 m/s auf dem Laufrost, Schrittfolge aus dem Weg. -> (Netz, Matrix, (x, y))"""
@@ -185,7 +206,15 @@ class Graben:
     def leben(self, cam, t):
         R = self.R; m, M, _ = self.traeger(t); R.draw(m, M)
         for i in range(self.h_kr.n):
-            x, y, w, mk = self.h_kr.stand(i, t + 40.0, lambda i_, tt, o=self.kr_o[i]: o); gr = self.h_kr.gr[i]; R.draw(mk, I.place(x, y, float(self.F.h(x, y)) + self.rel(np.array(x - self.x0), np.array(y - self.y0)) + 0.0, w) @ I.sc(gr, gr, gr))
+            x, y, w, mk = self.h_kr.stand(i, t + 40.0, lambda i_, tt, o=self.kr_o[i]: o); gr = self.h_kr.gr[i]; st = self.h_kr.steh[0]; dz = 0.0
+            if mk is st[-1]:                                                                    # am Fleck: picken – schauen, schnell hinab, zupfen, wieder hoch
+                T_ = 1.25 + 0.22 * (i % 3); u = ((t + 1.7 * i) / T_) % 1.0
+                k = 0.0 if u < 0.40 else ((u - 0.40) / 0.12 if u < 0.52 else (1.0 - 0.22 * abs(math.sin((u - 0.52) / 0.24 * 2 * math.pi)) if u < 0.76 else 1.0 - (u - 0.76) / 0.20))
+                mk = st[int(round(min(1.0, max(0.0, k)) * (len(st) - 1)))]
+            p = (t - self.kr_t0[i]) / 2.6
+            if 0.0 < p < 1.0:                                                                   # kurz auffliegen und ein Stueck weiter wieder landen (Hin und Zurueck, damit nichts springt)
+                s_ = math.sin(math.pi * p); dz = 1.5 * s_ ** 0.8; x -= 1.6 * s_; y += 0.7 * math.sin(2 * math.pi * p); mk = self.m_krflug[int(t * 7.0 * 6) % 6]
+            R.draw(mk, I.place(x, y, float(self.F.h(x, y)) + self.rel(np.array(x - self.x0), np.array(y - self.y0)) + dz, w) @ I.sc(gr, gr, gr))
         if cam.dist < 60.0:
             a0 = 1.0 - float(np.clip((cam.dist - 30.0) / 30.0, 0, 1))
             for i, (x, y, z) in enumerate(self.koepfe):                                                         # Atem in der Frostluft: alle paar Sekunden eine kleine Wolke vor dem Mund
