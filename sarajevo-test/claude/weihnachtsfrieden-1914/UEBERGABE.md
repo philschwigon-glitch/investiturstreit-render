@@ -216,3 +216,21 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
   Maß bei Clip-Sekunde 51: 3,19 -> 2,25. Rest: Fensterkanten, die mit der Kamera wandern. LEHRE: erst Flimmerkarte ansehen, dann beheben.
 - `vast-lauf.sh` prüft jetzt jedes Stück mit ffprobe und rendert kaputte einzeln neu (Lauf `-56` lieferte 3 Stücke ohne Dateikopf; Maschinen mit ≥ 96 GB RAM nehmen).
 - Offen: Gesichter, Schlangenfiguren noch einfacher Typ, zweite Wenzl-Einstellung (Stricke), Prüfung auf Durchdringung/leere Hände, Kolonne im Gleichschritt, übrige Szenen neu rendern.
+
+## Runde 6 – drei Minuten in der stärksten Fassung (1:16–4:18)
+
+Ausschnitt: Filmzeit 76,2–258,8 s (c_aufbruch ganz, e_lechfeld ganz, f_fahrt 0–55,6 s). Lauf: `vast-weihnacht-61`.
+
+Neu gegenüber Runde 5b:
+- Licht: Schattierung in Ecken und unter Figuren (`AO_FS` in `drei.py`, Schalter `AO=0`).
+- Figuren: Körperform mit Schultern/Taille (`KOERPER2`), Hände mit Fingern (`HAND`), Augen/Lider/Lippe (`GESICHT2`), Wartende wiegen leicht (Aufnahme `stehen`).
+- München: Podest ohne Stufe (flimmerte), ruhige Decke über fernen Blöcken (`m_teppich`), Hof mit Kies, Spuren, Turngerät, Brunnen, Bänken (`m_hof`, ANGENOMMEN).
+- Einblendung „CAPS INSTEAD OF HELMETS“ als Bild (`helmbild.py`).
+- Ortskarte in der Ecke in allen Szenen ab c_aufbruch, eine Zeile, ohne Namen (`lageplan.py`).
+- Blick über Wenzls Schulter bei der Gewehrausgabe (e_lechfeld, 167,7 s).
+- Aachen: Flur, Hecken, Feldweg (`reise.py`, ANGENOMMEN).
+- Lautsprecher für den König: bewusst keiner, 1914 gab es keine Beschallungsanlagen.
+- `vast-lauf.sh` prüft jedes Teilstück und rendert kaputte neu. Maschinen mit mindestens 96 GB Arbeitsspeicher nehmen.
+- Prüfwerkzeuge: `werkzeug/pruef/flimmer.py`, `werkzeug/pruef/flaechen.py`.
+
+Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf die Kritik zu Video 14 überarbeitet (Schüsse, Stürze, Tiere, Landschaft). Hast leicht über der Grenze bei 87–88 s und 171 s. Kolonnen laufen im Gleichschritt.
