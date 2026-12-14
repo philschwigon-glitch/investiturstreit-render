@@ -1,23 +1,35 @@
-"""k · Die Linie (8:37,4–10:06,2): die Front steht – wer ueber das Feld laeuft, faellt – die Maenner graben sich ein, aus Loechern werden Graeben,
-aus Graeben eine Linie – der Platz des Regiments: 10 km suedlich von Ypern, vor Messines – 1 400 von 3 000 – Gefreiter Josef Wenzl, 2. Kompanie –
-sein Weg: Abloesung bei Nacht vom Dorf den Hang hinunter – Wasser bis zu den Knien, der Lehm rutscht, Essen nur im Dunkeln – 3–4 Tage unten,
-4 Tage oben – was vor ihm liegt: Brustwehr, Draht, Gras, englischer Draht, ihre Brustwehr, ihr Graben – weniger als 100 m von 700 km.
-Machart: Vogelperspektive auf das Modell messines.py, Nahes in runden Lupen. Zeiten = Sekunden der Aufnahme (quellen/wortzeiten-178-614s.json), ta = t + A0.
+"""k · Die Linie (8:39,0–10:07,8 der Aufnahme): die Front steht – wer ueber das Feld laeuft, faellt – die Maenner graben sich ein, aus Loechern werden
+Graeben, aus Graeben eine Linie – der Platz des Regiments: 10 km suedlich von Ypern, vor Messines – 1 400 von 3 000 – Gefreiter Josef Wenzl,
+2. Kompanie – sein Weg: Abloesung bei Nacht vom Dorf den Hang hinunter – Wasser bis zu den Knien, der Lehm rutscht, Essen nur im Dunkeln –
+3–4 Tage unten, 4 Tage oben – was vor ihm liegt: Brustwehr, Draht, Gras, englischer Draht, ihre Brustwehr, ihr Graben – weniger als 100 m von 700 km.
+ZEITEN: A0 = 519,0 (neue Sprecherdatei, alles 1,6 s spaeter). Die Stichwortzeiten IM CODE sind die der frueheren Aufnahme (ts = Aufnahmesekunde − DT,
+DT = 1,6; Quelle quellen/wortzeiten-178-614s.json) – so bleiben sie mit den Uhren in messines.py (schanzen, antreten, traeger) im Takt.
 
-Einstellungen (weich ueberblendet):  1 Feld im Regen, Laeufer fallen (Lupe auf einen von ihnen), Eingraben im Zeitraffer, rote Linie (517,4–530,9) · Karte Ypern–Messines (530,3–537,9)
-· 2 Antreten: 1 400 von 3 000, Lupe Wenzl (537,3–550,7) · 3a Weg in der Daemmerung (–554,0) · 3b Abloesung verlaesst das Dorf (–558,0) · 3c Hang und
-Muendung, Lupe Wenzl im Gaensemarsch, Leuchtkugel steigt im Bild, alle erstarren (–564,5) · 4 Graben bei Tag: Schnitt-Lupen Wasser / Rutsch / Essentraeger bei Nacht (–576,3) · 5 Takt 3–4 Tage
-unten / 4 Tage oben (–581,7) · 6 Fahrt quer ueber das Niemandsland mit Tafeln, Mass „< 100 M“ (–600,5) · 7 Karte der Westfront, 700 km (–606,2, Abblende).
+Einstellungen (Aufnahmesekunden; fuenf lange Einstellungen, vier weiche Ueberblendungen, EINE Lupe):
+ 1  519,0–539,5  Feld im Regen, tief und nah, Blick die Linie entlang nach Norden: vier Laeufer springen auf und fallen – hinab zu den Schanzenden
+                 (Loecher -> Graben, Zeitraffer) – Kran hinauf, rote Linie – Karte Ypern–Messines (nur leicht gezoomt), „10 KM“, „NOVEMBER 1914“.
+ 2  539,5–552,5  Antreteplatz (Schaubild 3 000 Plaetze): Ersatz rueckt ein, „1,400 MEN · EARLY DECEMBER 1914“, die fehlende Haelfte als Schemen,
+                 2. Kompanie glimmt – dann EINE Fahrt hinab zu Wenzl im ersten Glied (frontal, zuletzt Dreiviertelprofil), Schild am Oberkoerper.
+ 3  552,5–560,1  Nacht: hinter der Abloesung her durch die Dorfstrasse (ueber die Schulter), Kran hinauf – der Weg den Hang hinab glimmt auf,
+                 am Horizont flackert fernes Geschuetzfeuer.
+ 4  560,1–566,2  hinter Wenzl im Verbindungsgraben bis zur Muendung in den vordersten Graben; die Leuchtkugel steigt ueber dem Niemandsland,
+                 alle erstarren (kaltes Licht und Schatten werden eingeblendet, kein Umschalten).
+ 5  566,2–582,9  SCHNITTBILD im Graben (Kamera blickt nach Sueden, die Erde vor ihr ist weggeschnitten): Wenzl bis zu den Knien im Wasser, haucht in die
+                 Haende – langsame Rueckfahrt zur Rutschstelle (Wand gibt nach, einer stemmt eine Faschine dagegen) – es wird Nacht, Lupe: Essentraeger –
+                 kleines Profil-Schaubild „3–4 DAYS / 4 DAYS“ – Fahrt zurueck zu Wenzl.
+ 6  582,9–607,8  aus Wenzls Augenhoehe ueber seine Schulter: nur die Erdwand – Kran ueber die Brustwehr, den Draht, den Grasstreifen, den englischen
+                 Draht bis vor ihre Brustwehr – hinauf: „< 100 M“ – Karte der Westfront „700 KM“ – ruhiges Schlussbild, Abblende (0,65 s).
+Uebergaben: Anfang = Aufblende aus Schwarz (1,2 s; j_rache endet mit Abblende). Ende = Kartenbild steht ab 604,8 still, Abblende 607,15–607,75.
 
-ANNAHMEN (zusaetzlich zu denen in messines.py): Die vier Laeufer und die Schuesse von drueben sind Sinnbild fuer den Satz „wer ueber das Feld laeuft,
-stirbt“ (stilisiert, ohne Blut). Das Eingraben ist ein Zeitraffer (Wochen in 7 s); dass Deutsche und Briten zugleich schanzen, ist vereinfacht.
-Tafel „FLANDERS · NOVEMBER 1914“ fuer das Erstarren der Front. Der Antreteplatz und die Aufstellung sind ein SCHAUBILD (1 400 besetzte von 3 000
-Plaetzen; Wenzl im ersten Glied der 2. Kompanie). Frontverlauf auf der Karte: Linie des Modells, Bogen um Ypern grob; Breite des Regimentsabschnitts
-angenommen. Die Abloesung als endloser Gaensemarsch, die Gegenkolonne im zweiten Verbindungsgraben, Leuchtkugel, Essentraeger zu zweit, Ratte,
-Schoepfer und Faschinen sind angenommene Alltagsbilder. Der bernsteinfarbene Punkt im Takt-Bild ist eine Marke (kein gehender Mann).
-Die drei Graben-Lupen sind SCHNITTBILDER (die vordere Wand ist weggeschnitten, Blick fast waagrecht) – eine Darstellungsform, kein realer Blick.
-Unter der Leuchtkugel erstarrt die Kolonne (ab 561,4); Hoehe, Ort und Dauer der Kugel sind angenommen. Karte Ypern: Kanaele, Lys und Strassen
-nur grob eingetragen, Kemmelberg (156 m) als Hoehenmarke. Der Wechsel kniend -> stehend in der Schanz-Lupe ist eine Bildblende."""
+ANNAHMEN (zusaetzlich zu denen in messines.py): Die vier Laeufer sind Sinnbild fuer den Satz „wer ueber das Feld laeuft, stirbt“ (stilisiert,
+ohne Blut, keine Schuetzen im Bild). Das Eingraben ist ein Zeitraffer (Wochen in 7 s); dass Deutsche und Briten zugleich schanzen, ist vereinfacht.
+Der Antreteplatz ist ein SCHAUBILD (1 400 besetzte von 3 000 Plaetzen; Wenzl im ersten Glied der 2. Kompanie) – die Zahlen sind die des Sprechers.
+Frontverlauf auf der Karte: Linie des Modells, Bogen um Ypern grob; Breite des Regimentsabschnitts angenommen. Messines und Wytschaete waren seit
+1. 11. 1914 in deutscher Hand (en.wikipedia „Battle of Messines (1914)“, „Capture of Wytschaete“: 6. bayer. Reserve-Division); dass das Dorf
+Messines als Ruhequartier „oben“ diente, folgt dem Sprechertext. Abloesung als Gaensemarsch, Leuchtkugel (Ort, Hoehe, Dauer), fernes Geschuetzfeuer,
+Essentraeger zu zweit, Ratte, Schoepfer, Faschinen, Leiter und der Karren im Niemandsland sind angenommene Alltagsbilder. Draht im Dezember 1914:
+niedrige Pfahlreihen und Spanische Reiter (noch keine tiefen Verhaue). Das Schaubild zum Takt ist ein Schema (kein massstaebliches Profil).
+Karte Ypern: Kanaele, Lys und Strassen nur grob eingetragen, Kemmelberg (156 m) als Hoehenmarke."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -225,7 +237,7 @@ class Szene:
         bild(cam, "sA")
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht))
         KG.tafel(o, "KNEE-DEEP IN WATER", "FOR DAYS", auf(t, 565.0, 569.6)); KG.tafel(o, "THE CLAY WON'T HOLD", "WALLS CAVE IN", auf(t, 570.4, 573.5))
-        if lb is not None: KG.lupe(o, lb, (1500, 350), 225, titel="FOOD CARRIERS", unter="ONLY AFTER DARK", seite="l", ein=eC)
+        if lb is not None: KG.lupe(o, lb, (1570, 330), 215, titel="FOOD CARRIERS", unter="ONLY AFTER DARK", seite="u", ein=eC)
         self.takt(o, t, auf(t, 576.2, 581.9, 0.4))
         return self.ende(o, nacht)
 
@@ -235,7 +247,7 @@ class Szene:
         x0, y0, w, h = 1180, 150, 640, 250; o.plate((x0, y0, x0 + w, y0 + h), a * 0.92); xs = np.linspace(0, 1, 60); prof = lambda u: 0.78 - 0.50 * (1 - np.cos(np.pi * np.clip((u - 0.18) / 0.62, 0, 1))) / 2
         P = [(x0 + 40 + (w - 80) * u, y0 + 40 + (h - 110) * float(prof(u)) + (14 if 0.10 < u < 0.14 else 0)) for u in xs]; o.line(P, HELL, 2.5, a * 0.9)
         for k in range(3): bxh = x0 + w - 150 + 34 * k; byh = P[-8][1]; o.line([(bxh, byh), (bxh, byh - 20), (bxh + 11, byh - 31), (bxh + 22, byh - 20), (bxh + 22, byh)], HELL, 2.0, a * 0.8)
-        u = sm(t, 577.9, 578.9) - sm(t, 580.2, 581.4); um = 0.12 + 0.74 * u; q = (x0 + 40 + (w - 80) * um, y0 + 40 + (h - 110) * float(prof(um)) - 9 + (14 if u < 0.01 else 0)); h1 = 1 - u; mixc = lambda hh: tuple(int(c0 + (c1 - c0) * hh) for c0, c1 in zip((150, 158, 172), AMBER))
+        u = sm(t, 577.9, 578.9) - sm(t, 580.0, 580.9); um = 0.12 + 0.74 * u; q = (x0 + 40 + (w - 80) * um, y0 + 40 + (h - 110) * float(prof(um)) - 9 + (14 if u < 0.01 else 0)); h1 = 1 - u; mixc = lambda hh: tuple(int(c0 + (c1 - c0) * hh) for c0, c1 in zip((150, 158, 172), AMBER))
         o.dot(q, 20, AMBER, 0.25 * a); o.dot(q, 9, AMBER, a, outline=(255, 255, 255))
         o.text((x0 + 36, y0 + h - 58), "3–4 DAYS", "Inter-Bold.otf", 30, mixc(h1), a, "l", 2.0, shadow=False); o.text((x0 + 36, y0 + h - 24), "FRONT TRENCH", "Inter-Medium.otf", 17, HELL, a * 0.9, "l", 1.5, shadow=False)
         o.text((x0 + w - 36, y0 + h - 58), "4 DAYS", "Inter-Bold.otf", 30, mixc(1 - h1), a, "r", 2.0, shadow=False); o.text((x0 + w - 36, y0 + h - 24), "MESSINES · REST", "Inter-Medium.otf", 17, HELL, a * 0.9, "r", 1.5, shadow=False)
@@ -251,7 +263,7 @@ class Szene:
                                         (593.8, 597.0, self.p_bwehr, "THEIR PARAPET", KHAKI, 150, -90), (595.0, 597.2, self.p_bgraben, "THEIR TRENCH", KHAKI, -190, -60)):
             schild(o, cam, p, s, auf(t, a0, a1, 0.3), dx, dy, 28, col)
         KG.schild(o, (self.mi, MS.YW, self.zb + 3.0), "< 100 M", am, 150, -20, 42, AMBER, dot=False)
-        if am > 0: KG.schild(o, (self.gx + 9.0, MS.YW, self.zb + 1.0), "GERMAN", am * 0.9, -150, 60, 24, GRAU, dot=False); KG.schild(o, (self.bx - 9.0, MS.YW, self.zb + 1.0), "BRITISH", am * 0.9, -150, -60, 24, KHAKI, dot=False)
+        if am > 0: KG.schild(o, (self.gx + 9.0, MS.YW, self.zb + 1.0), "GERMAN", am * 0.9, -150, -70, 24, GRAU, dot=False); KG.schild(o, (self.bx - 9.0, MS.YW, self.zb + 1.0), "BRITISH", am * 0.9, -150, -60, 24, KHAKI, dot=False)
         if ka2 > 0:                                                                                           # 600,5–606,2 die ganze Front: 700 km – und hier weniger als 100 m
             im, px = self.karte("wf"); self.lege(o, im, ka2); Lp = KG.glatt([px(*p) for p in WESTFRONT], 2); KG.strich(o, Lp, sm(t, 600.7, 602.2), ROT, 4.5, ka2)
             name(o, px(9.3, 50.6), "GERMANY", GRAU, ka2, 28); name(o, px(2.6, 48.3), "FRANCE", HELL, ka2 * 0.8, 28); name(o, px(4.9, 50.75), "BELGIUM", HELL, ka2 * 0.8, 19)
@@ -269,7 +281,7 @@ class Szene:
             if abs(t - m) < d:
                 w = ease((t - (m - d)) / (2 * d)); A = S[k](t).astype(np.float32); B = S[k + 1](t).astype(np.float32); a = (A * (1 - w) + B * w + 0.5).astype(np.uint8); break
         if a is None: a = S[sum(1 for (m, _) in SCHNITT if t >= m)](t)
-        t0 = self.A0 - DT; f = ramp(t, t0, t0 + 0.5) * (1 - ramp(t, t0 + self.DUR - 0.7, t0 + self.DUR - 0.05))
+        t0 = self.A0 - DT; f = ramp(t, t0 + 0.05, t0 + 1.25) * (1 - ramp(t, t0 + self.DUR - 0.7, t0 + self.DUR - 0.05))
         if f < 0.999: a = (a.astype(np.float32) * f + 0.5).astype(np.uint8)
         return a
 

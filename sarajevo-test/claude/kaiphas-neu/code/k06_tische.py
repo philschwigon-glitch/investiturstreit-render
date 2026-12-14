@@ -26,7 +26,11 @@ import k03_einsatz as K3                                               # Marktvo
 A0, A1 = 454.1, 531.6        # Zeiten aus der TONSPUR (quellen/wortzeiten-84-640s.json)
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27); HOLZ = (0.46, 0.33, 0.21)
 TY = 48.9                    # Reihe der eigenen Tische (Abstand von der Suedmauer, m): freier Streifen zwischen Kaefigen (x 133-136, 164-167) und Pferch (ab y 53)
-T1 = (475.4, 1.6); T2 = (480.8, 1.4)                                      # Tisch 1 / 2: Beginn und Dauer des Kippens ("grabs" 475,2 · "the next one" 481,2)
+T1 = (475.4, 1.85); T2 = (480.8, 1.25)                                    # Tisch 1 / 2: er packt an (t0) – der Tisch schlaegt auf (t0 + du). "grabs" 475,2 · "throws it over" 476,9-477,8 · "the next one" 481,2-481,9
+# 8. Runde (Rueckmeldung: "ruckartiger, echter"): kein gleichmaessig weiches Kippen mehr. Er packt die Kante und hebt sie an (KP_HEB), holt kurz aus
+# (KP_AUS vor dem Aufschlag sackt die Kante zurueck, er nimmt den Oberkoerper zurueck), dann der Stoss: in KP_STOSS s von 1 auf 90 Grad, sofort schnell
+# und immer schneller; der Tisch schlaegt auf, springt zweimal kurz zurueck, rutscht eine Handbreit und dreht sich dabei etwas. Die Kamera bleibt, wie sie war.
+KP_HEB, KP_AUS, KP_STOSS = 0.30, 0.56, 0.40
 SAZ = float(os.environ.get("SAZ", 22))
 NAZ, NEL, NDIST = float(os.environ.get("NAZ", 291)), float(os.environ.get("NEL", 24)), float(os.environ.get("NDIST", 13.5))   # 6. Runde: Hauptkamera nah an den Tischen (Blickrichtung, Neigung, Abstand)
 LAZ, LEL, LDIST, LFOV = float(os.environ.get("LAZ", 294)), float(os.environ.get("LEL", 24)), float(os.environ.get("LDIST", 10.0)), float(os.environ.get("LFOV", 34))   # Lupenkamera an den Tischen
@@ -92,6 +96,7 @@ class Szene:
         g.box((0.74, -0.02, 0.80), (0.77, 0.02, 1.08), (0.42, 0.36, 0.28)); g.box((0.62, -0.012, 1.06), (0.89, 0.012, 1.08), (0.42, 0.36, 0.28))          # kleine Waage
         for wx in (0.64, 0.87): g.box((wx - 0.05, -0.05, 0.92), (wx + 0.05, 0.05, 0.93), (0.62, 0.52, 0.30)); g.box((wx - 0.003, -0.003, 0.93), (wx + 0.003, 0.003, 1.06), (0.3, 0.26, 0.2))
         self.m_geld = R.mesh(g)
+        g = Geo(); g.box((-0.16, -0.15, -0.0), (0.16, 0.15, 0.03), (0.50, 0.38, 0.26)); self.m_schale = R.mesh(g)                                             # 8. Runde: die Schale fliegt mit
         self.tx = [156.4, 153.2, 141.2, 138.4]                                # Tisch 1 und 2 kippen, 3 und 4 bleiben stehen
         HH = tuple(c * 1.15 for c in HOLZ); g = Geo(); g.box((-0.19, -0.19, 0.16), (0.19, 0.19, 0.21), HH)
         for sx in (-0.17, 0.12):
@@ -114,8 +119,8 @@ class Szene:
         # ---- Muenzen (springen ueber das Pflaster) und Tauben (fliegen auf)
         nm = 150; self.mz = []
         for (t0, du), x in zip((T1, T2), self.tx[:2]):
-            self.mz.append(dict(t=t0 + 0.72 * du + r.uniform(0, 0.25, nm), p=np.stack([x + r.uniform(-0.9, 0.9, nm), np.full(nm, TY - 0.55) - r.uniform(0, 0.3, nm)], 1),
-                                v=np.stack([r.normal(0, 1.5, nm), -r.uniform(0.6, 4.6, nm) * np.where(r.random(nm) < 0.2, -0.6, 1.0)], 1), vz=r.uniform(0.8, 3.4, nm), g=r.uniform(0.09, 0.13, nm)))
+            self.mz.append(dict(t=t0 + du - 0.55 * KP_STOSS + r.uniform(0, 0.22, nm), p=np.stack([x + r.uniform(-0.9, 0.9, nm), np.full(nm, TY - 0.55) - r.uniform(0, 0.3, nm)], 1),
+                                v=np.stack([r.normal(0, 1.7, nm), -r.uniform(0.8, 5.4, nm) * np.where(r.random(nm) < 0.12, -0.5, 1.0)], 1), vz=r.uniform(0.6, 3.6, nm), g=r.uniform(0.09, 0.13, nm)))
         self.p_mzn = KG.Punkte(Wt, 2 * nm)
         nt = 26; self.tb = dict(p=np.stack([r.uniform(144.6, 147.5, nt), np.full(nt, TY - 0.6)], 1), t=484.3 + r.uniform(0, 1.9, nt), v=np.stack([r.normal(0, 2.0, nt), r.uniform(1.0, 4.5, nt), r.uniform(2.6, 4.6, nt)], 1))
         for i in range(5): self.tb["p"][i] = (self.kaefig[i][0], TY - 0.35 * self.kf[i][1]); self.tb["t"][i] = self.kf[i][0] + 0.3          # aus den fallenden Kaefigen
@@ -337,11 +342,20 @@ class Szene:
     def zwoelf(self, ta): return self.ort(ta, self.iz)[0]
 
     def kipp(self, ta, t0, du):
-        """Kippwinkel: erst hebt er die Kante an (langsam), dann faellt der Tisch (immer schneller), schlaegt auf und federt kurz nach."""
-        u = (ta - t0) / du
-        if u <= 0: return 0.0
-        if u < 1: return math.pi / 2 * (0.16 * ease(min(1.0, u / 0.45)) + 0.84 * max(0.0, (u - 0.3) / 0.7) ** 2.6)
-        return math.pi / 2 - math.radians(7.0) * math.exp(-6 * (u - 1) * du) * abs(math.sin(10 * (u - 1) * du))
+        """Kippwinkel (8. Runde, ruckartig): Kante anheben (3,5 Grad) – halten – kurz ausholen (zurueck auf 1 Grad) – Stoss (KP_STOSS s bis 90 Grad,
+        beginnt mit voller Geschwindigkeit und wird schneller) – Aufschlag bei t0 + du – zwei kurze Ruecksprunge (5 und 1,5 Grad)."""
+        tau = ta - t0; tI = du
+        if tau <= 0: return 0.0
+        if tau < tI - KP_STOSS:
+            th = 3.5 * ease(min(1.0, tau / KP_HEB)); return math.radians(th - 2.5 * ease(ramp(tau, tI - KP_AUS, tI - KP_STOSS - 0.02)))
+        if tau < tI: s_ = (tau - (tI - KP_STOSS)) / KP_STOSS; return math.radians(1.0 + 89.0 * (0.30 * s_ + 0.70 * s_ ** 2.4))
+        x = tau - tI; return math.pi / 2 - math.radians(10.0) * math.exp(-5.5 * x) * abs(math.sin(math.pi * x / 0.24))
+
+    def rutsch(self, ta, t0, du, i):
+        """Nach dem Aufschlag: der Tisch rutscht 14 cm weiter (von ihm weg) und dreht sich um ein paar Grad – (Weg in m, Drehung im Bogenmass)."""
+        x = ta - (t0 + du)
+        if x <= 0: return 0.0, math.radians((4.0, -3.0)[i % 2]) * max(0.0, 1.0 + x / KP_STOSS) ** 2
+        k = 1.0 - math.exp(-x / 0.13); return 0.14 * k, math.radians((4.0, -3.0)[i % 2] + (5.0, -4.0)[i % 2] * k)
 
     def muenzen(self, ta):
         out = []
@@ -352,7 +366,9 @@ class Szene:
             for _ in range(5):                                               # Wurf, dann Spruenge mit halber Kraft
                 tf = (vz + np.sqrt(vz ** 2 + 19.6 * z0)) / 9.8; fl = rest < tf; z = np.where(fl & (rest >= 0), z0 + vz * rest - 4.9 * rest ** 2, z)
                 rest = np.where(fl, -1.0, rest - tf); vz = 0.45 * np.sqrt(vz ** 2 + 19.6 * z0); z0 = np.zeros(len(tau))
-            d = m["v"][k] * (0.9 * (1 - np.exp(-tau / 0.9)))[:, None]; fx = m["p"][k, 0] + d[:, 0]; fy = m["p"][k, 1] + d[:, 1]; lim = 46.45 + 0.9 * ((m["g"][k] * 977.0) % 1.0); fy = np.where(fy < lim, lim + (lim - fy) * 0.3, fy)   # prallen an den Staenden ab (vorher lagen sie dort in einer Linie)
+            zc = (m["g"][k] * 613.0) % 1.0; tc = 0.45 + 1.5 * zc ** 2                                                        # 8. Runde: die meisten bleiben bald liegen, einige rollen lange nach (im Bogen)
+            w_ = (1 - np.exp(-tau / tc)); d = m["v"][k] * (0.9 * (0.75 + 0.5 * zc) * w_)[:, None]; quer = (zc - 0.5) * 1.6 * w_ ** 2 * (zc > 0.55)
+            fx = m["p"][k, 0] + d[:, 0] + quer * np.sign(m["v"][k, 1]); fy = m["p"][k, 1] + d[:, 1]; lim = 46.45 + 0.9 * ((m["g"][k] * 977.0) % 1.0); fy = np.where(fy < lim, lim + (lim - fy) * 0.3, fy)   # prallen an den Staenden ab (vorher lagen sie dort in einer Linie)
             px, py = self.Rs.P(fx, fy); out.append(np.stack([px, py, HOF + 0.05 + np.maximum(z, 0), m["g"][k]], 1))
         return np.concatenate(out) if out else np.zeros((0, 4))
 
@@ -360,11 +376,23 @@ class Szene:
         """Tische, Geld, Hocker, Kaefige, Muenzen, Tauben, Tiere – im grossen Bild und in der Lupe gleich."""
         R = self.R; F = self.F; ng = a; a = self.ang
         for i, x in enumerate(self.tx):
-            th = self.kipp(ta, *((T1, T2)[i])) if i < 2 else 0.0; p = F(x, TY, 0.05)
-            M = innen.place(p[0], p[1], p[2], a) @ innen.tr(0, -0.42, 0) @ innen.rx(th) @ innen.tr(0, 0.42, 0); R.draw(self.m_tisch, M=M)
+            th = self.kipp(ta, *((T1, T2)[i])) if i < 2 else 0.0; ru, dr = self.rutsch(ta, *((T1, T2)[i]), i) if i < 2 else (0.0, 0.0); p = F(x, TY - ru, 0.05)
+            M = innen.place(p[0], p[1], p[2], a) @ innen.tr(0, -0.42, 0) @ innen.rz(dr) @ innen.rx(th) @ innen.tr(0, 0.42, 0); R.draw(self.m_tisch, M=M)
             if th < 0.35: R.draw(self.m_geld, M=M)
+            elif i < 2:                                                      # die Holzschale fliegt im Bogen davon, schlaegt auf, huepft einmal und rutscht aus (dreht sich dabei)
+                t0_, du_ = (T1, T2)[i]; tl = t0_ + du_ - 0.75 * KP_STOSS; x_ = ta - tl; vy, vz, z0 = -3.4, 2.3, 1.05
+                if x_ > 0:
+                    tf = (vz + math.sqrt(vz * vz + 19.6 * z0)) / 9.8
+                    if x_ < tf: z = z0 + vz * x_ - 4.9 * x_ * x_; y = vy * x_
+                    else:
+                        x2 = x_ - tf; v2 = 0.32 * math.sqrt(vz * vz + 19.6 * z0); t2 = 2 * v2 / 9.8; z = max(0.0, v2 * x2 - 4.9 * x2 * x2) if x2 < t2 else 0.0
+                        y = vy * tf + 0.55 * vy * 0.35 * (1.0 - math.exp(-x2 / 0.35))
+                    q = F(x + 0.46 + (0.5, -0.4)[i] * min(x_, 1.2), TY - 0.42 + y, 0.05 + z + 0.02)
+                    R.draw(self.m_schale, M=innen.place(q[0], q[1], q[2], a + 5.0 * min(x_, tf + 0.5)) @ innen.rx(7.0 * min(x_, tf) if x_ < tf + 0.02 else 0.0))
         for x, y, t0 in self.hocker:
-            u = ease((ta - t0) / 0.7); p = F(x - 1.2 * u, y + 1.6 * u, 0.24 - 0.03 * u + 0.25 * math.sin(math.pi * u)); R.draw(self.m_hocker, M=innen.place(p[0], p[1], p[2], self.ang + 0.6 * u) @ innen.rx(-math.pi / 2 * u))
+            x_ = float(np.clip((ta - t0) / 0.85, 0.0, 1.0)); u = 1.0 - (1.0 - x_) ** 2.6                                    # 8. Runde: weggefegt – sofort volle Fahrt, dann ausrutschen
+            hop = 0.30 * math.sin(math.pi * min(1.0, x_ / 0.42)) if x_ < 0.42 else 0.09 * math.sin(math.pi * min(1.0, (x_ - 0.42) / 0.26)) if x_ < 0.68 else 0.0
+            ku = min(1.0, x_ / 0.42); p = F(x - 1.2 * u, y + 1.6 * u, 0.24 - 0.03 * ku + hop); R.draw(self.m_hocker, M=innen.place(p[0], p[1], p[2], self.ang + 1.1 * u) @ innen.rx(-math.pi / 2 * ku))
         for k, ((x, lv), (t0, weit, dx)) in enumerate(zip(self.kaefig, self.kf)):
             if k == 5:                                                       # der gerettete Kaefig: bleibt stehen, bis Haendler 4 ihn packt (484,35-484,9), dann in dessen Haenden
                 p = F(x, TY, 0.25); g_ = ease(ramp(ta, 484.4, 484.95)); q = self._trag if (g_ > 0 and getattr(self, "_trag", None) is not None) else None
@@ -398,16 +426,22 @@ class Szene:
         Kopfdrehung, 'halt' = Haltung auch im Gehen behalten). Dazwischen wird gleitend gemischt – keine Posenspruenge."""
         N = (0.09, 0.24, 0.76, 0.09, -0.24, 0.76, 0.0, 0.0, 0.0, 0.0)
         def P_(l=None, r=None, lean=0.0, nod=0.0, turn=0.0, halt=1.0): return (*(l or N[0:3]), *(r or N[3:6]), lean, nod, turn, halt)
-        def kante(t0, du, u):                                                # Haende an der Tischkante, waehrend sie hochkommt
-            th = self.kipp(t0 + u * du, t0, du); y = 0.84 * math.cos(th) - 0.80 * math.sin(th); z = 0.84 * math.sin(th) + 0.80 * math.cos(th)
-            x = 49.85 - (TY - 0.42 + y); return P_((x + 0.02, 0.32, z + 0.02), (x + 0.02, -0.32, z + 0.02), lean=0.30 + 0.25 * u, nod=0.15)
+        def kante(ta_, t0, du, lean, nod=0.15):                              # Haende an der Tischkante zur Zeit ta_ (sie folgen ihr, solange die Arme reichen)
+            th = self.kipp(ta_, t0, du); y = 0.84 * math.cos(th) - 0.80 * math.sin(th); z = 0.84 * math.sin(th) + 0.80 * math.cos(th)
+            x = min(49.85 - (TY - 0.42 + y), 0.82); return P_((x + 0.02, 0.32, z + 0.02), (x + 0.02, -0.32, z + 0.02), lean=lean, nod=nod)
         G = P_((0.50, 0.32, 0.84), (0.50, -0.32, 0.84), lean=0.30, nod=0.18); SH = P_((0.70, 0.30, 1.32), (0.70, -0.30, 1.32), lean=0.40, nod=0.05)
         K = [(460.0, N), (471.2, N), (472.3, P_(turn=0.55, halt=0)), (473.3, P_(turn=-0.55, halt=0)), (474.2, N), (474.9, N)]
-        for n_, (t0, du) in enumerate((T1, T2)):
-            K += [(t0 - 0.14, G)] + [(t0 + u * du, kante(t0, du, u)) for u in (0.0, 0.15, 0.3, 0.45)] + [(t0 + 0.62 * du, SH), (t0 + 0.9 * du, P_((0.45, 0.30, 1.05), (0.45, -0.30, 1.05), lean=0.15)), (t0 + (1.3, 1.05)[n_] * du, N)]
+        for n_, (t0, du) in enumerate((T1, T2)):                              # 8. Runde: packen – anheben – AUSHOLEN (Oberkoerper zurueck) – STOSS (Arme schnellen vor und hoch) – nachfedern
+            tI = t0 + du; ts = tI - KP_STOSS
+            K += [(t0 - 0.14, G)] + [(t_, kante(t_, t0, du, 0.30)) for t_ in (t0, t0 + 0.15, t0 + KP_HEB)] + [(tI - KP_AUS - 0.05, kante(tI - KP_AUS - 0.05, t0, du, 0.34)),
+                  (ts - 0.02, kante(ts - 0.02, t0, du, 0.12, nod=0.02)),                                                   # ausgeholt: Haende an der Kante, Oberkoerper zurueckgenommen
+                  (ts + 0.10, kante(ts + 0.10, t0, du, 0.46)), (ts + 0.19, kante(ts + 0.19, t0, du, 0.60)),                # Stoss: er wirft sich hinein
+                  (ts + 0.28, P_((0.80, 0.30, 1.30), (0.80, -0.30, 1.30), lean=0.62, nod=0.02)), (tI - 0.02, P_((0.74, 0.31, 1.46), (0.74, -0.31, 1.46), lean=0.50, nod=-0.05)),   # Arme schnellen durch, der Tisch ist weg
+                  (tI + 0.14, P_((0.52, 0.33, 1.20), (0.52, -0.33, 1.20), lean=0.20, nod=0.0)), (tI + 0.30, P_((0.44, 0.31, 1.02), (0.44, -0.31, 1.02), lean=0.26, nod=0.08)),      # faengt sich: zurueck, wieder vor
+                  (tI + (0.75, 0.42)[n_], N)]
             if n_ == 0: K += [(479.9, N)]
         WI = P_((0.35, 0.30, 0.95), (0.12, -0.52, 1.05), lean=0.12, turn=0.15); SW = P_((0.30, 0.34, 0.95), (0.58, 0.08, 0.72), lean=0.30, nod=0.2)      # ausholen / fegen (Hocker)
-        K += [(482.55, WI), (482.82, SW), (483.08, WI), (483.36, SW), (483.62, P_((0.40, 0.33, 0.75), (0.40, -0.33, 0.75), lean=0.30, nod=0.2)),
+        K += [(482.42, WI), (482.66, WI), (482.78, SW), (482.94, SW), (483.10, WI), (483.22, WI), (483.33, SW), (483.48, SW), (483.62, P_((0.40, 0.33, 0.75), (0.40, -0.33, 0.75), lean=0.30, nod=0.2)),
               (483.9, P_((0.50, 0.35, 0.62), (0.50, -0.35, 0.62), lean=0.45, nod=0.25)), (484.25, P_((0.72, 0.30, 0.78), (0.72, -0.30, 0.78), lean=0.50, nod=0.15)),   # die Kaefige: packen, stossen
               (484.6, P_((0.38, 0.33, 0.72), (0.38, -0.33, 0.72), lean=0.32, nod=0.2)), (484.95, P_((0.72, 0.28, 0.80), (0.72, -0.28, 0.80), lean=0.48)), (485.5, N), (485.9, N)]
         UP = P_((0.30, 0.28, 1.00), (0.10, -0.38, 1.78), lean=0.04); DN = P_((0.32, 0.28, 1.00), (0.62, -0.22, 1.05), lean=0.22, nod=0.1)             # Geissel aus Stricken: ausholen / schlagen (in die Luft, hinter den Tieren)
@@ -450,7 +484,8 @@ class Szene:
         self.wh = [np.array([np.array(f(walk=k / 16).hands) for k in range(16)]) for f in fn]
 
     def haltung(self, n, ta):
-        T, V = self.sp[n]; ts = ta + np.array([-0.14, -0.07, 0.0, 0.07, 0.14]); return np.array([np.interp(ts, T, V[:, j]).mean() for j in range(V.shape[1])])
+        T, V = self.sp[n]; k = 1.0 - 0.72 * pulse(ta, 475.0, 485.6, 0.5, 0.5) if n == 0 else 1.0     # 8. Runde: beim Umwerfen wird seine Haltung kaum noch geglaettet (Rucke bleiben Rucke)
+        ts = ta + k * np.array([-0.14, -0.07, 0.0, 0.07, 0.14]); return np.array([np.interp(ts, T, V[:, j]).mean() for j in range(V.shape[1])])
 
     @staticmethod
     def _wmix(a, b, w): return a + ((b - a + math.pi) % (2 * math.pi) - math.pi) * w

@@ -1,12 +1,12 @@
 """Block I: Gheluvelt, 28./29. Oktober 1914 (372,4–468,2 s der Aufnahme; neue Sprecherdatei = alte Zeiten + 1,6 s). Zeiten = Sekunden der Aufnahme, ta = t + A0.
 Machart: EINE Welt (gheluvelt.py), die Kamera meist auf Wenzls Augenhoehe (ausgearbeitete Figuren: i_nah.py), dazwischen einmal hinauf ueber die Nebeldecke.
 Lange ruhige Einstellungen, weich ueberblendet nur bei Zeit- oder Ortswechsel (BLENDEN):
-  A  372,4–380,9  28.10., Tag: aus dunklem Kartenton eingeblendet; Kran hinab zu Wenzls Gruppe, Schwenk mit dem Flugzeug; sie schiessen (376,1), der Unteroffizier winkt ab (378,6)
+  A  372,4–380,9  28.10., Tag: aus der ruhenden Schlusskarte von h_lage weich eingeblendet (372,4–373,7); Kran hinab zu Wenzls Gruppe, Schwenk mit dem Flugzeug; sie schiessen (376,1), der Unteroffizier winkt ab (378,6)
   B  380,9–387,0  Abend am Feuer: Wenzl dreht das leere Kochgeschirr um; hinten faehrt die Feldkueche mit ihrer Laterne den falschen Weg davon; das Licht geht in die Nacht ueber
   C1 387,0–392,0  Nachtmarsch, Kamera geht hinter Wenzl mit; brennende Doerfer und fernes Flackern am Horizont
   C2 392,0–397,5  an den frischen Graebern: tiefe Kamera hinter den Helmen, die Kolonne zieht vorbei, Wenzl schaut herueber
-  D  397,5–431,8  29.10. gegen 6 Uhr, Nebel: Fahrt die Gasse entlang zu Wenzl und dem Kompaniefuehrer (405,7 der Satz) – hinauf durch die Nebeldecke, der Satz als rote Linie
-                  (410,8–420) – hinab zum Postkartenschreiber (421,3) – 427,7 sie stehen auf und laufen in den Nebel; vorn beginnt es zu flackern
+  D  397,5–431,8  29.10. gegen 6 Uhr, Nebel: Fahrt die Gasse entlang zu Wenzl und dem Kompaniefuehrer (405,7 der Satz) – hinauf durch die Nebeldecke (409,7–415,4), der Satz als rote
+                  Linie (413,3–420) – hinab zum Postkartenschreiber (418,7–424,9) – 427,7 sie stehen auf und laufen in den Nebel; vorn beginnt es zu flackern
   F  431,8–440,4  britische Linie im Tabakfeld von hinten: die Muehle als Schemen mit flackernden Luken, Schwenk die Schuetzen entlang in den Nebel, aus dem die Bayern kommen
   G1 440,4–450,9  hinter den Linien mit Pickelhauben: mitgehen, Halt (446,3), langsam zwischen ihnen vor; Lupen: runde graue Muetze / Pickelhaube
   G2 450,9–456,3  Gegenschuss bei den Bayern: Wenzl im Anschlag, hinter ihm im Dunst die Pickelhauben; 453,4 Feuer von hinten
@@ -49,18 +49,18 @@ def karte(o, a, strich=0.0):
 class Szene:
     name = "i_gheluvelt"; A0 = 372.4; DUR = 95.8; out = "i_gheluvelt.mp4"
     def __init__(self):
-        self.R = drei.Renderer(); G = self.G = GH.Gheluvelt(self.R); N = self.N = i_nah.Nah(G); cx, cy, _ = G.MO["lager"]; bx, by, _ = G.MO["tabak"]; sy = GH.sy; self.kopfb = None
+        self.R = drei.Renderer(); G = self.G = GH.Gheluvelt(self.R); N = self.N = i_nah.Nah(G); cx, cy, _ = G.MO["lager"]; bx, by, _ = G.MO["tabak"]; sy = GH.sy; self.kopfb = None; self._karte = None
         self.P = dict(
             A=Pfad([(372.4, cx + 5.0, cy - 15.0, 6.0, 318.0, 5.0, 44.0), (375.6, cx + 3.0, cy - 7.4, 1.8, 325.0, -7.0, 44.0), (377.4, cx + 2.8, cy - 6.9, 1.7, 340.0, -10.0, 44.0), (379.2, cx + 2.7, cy - 6.7, 1.7, 360.0, -12.0, 44.0), (381.3, cx + 2.7, cy - 6.6, 1.7, 368.0, -6.0, 44.0)]),
             B=Pfad([(380.5, cx + 2.3, cy + 2.1, 1.15, 195.0, 5.0, 40.0), (387.4, cx + 1.95, cy + 1.5, 1.0, 197.0, 5.0, 40.0)]),
             C2=Pfad([(391.6, 584.4, sy(584.4) + 11.8, 1.2, 193.0, 1.0, 32.0), (397.9, 583.2, sy(583.2) + 11.8, 1.2, 197.0, 1.0, 32.0)]),
-            D=Pfad([(397.1, 389.3, 9.0, 0.85, 181.0, 3.0, 44.0), (403.0, 389.6, 1.0, 0.75, 182.0, 3.0, 44.0), (405.6, 389.9, -3.9, 0.62, 171.0, 2.0, 44.0), (410.2, 389.9, -4.3, 0.62, 172.0, 2.0, 44.0),
-                    (414.8, 372.0, -6.0, 34.0, 270.0, 17.0, 44.0), (419.2, 367.0, -6.0, 36.0, 270.0, 16.0, 44.0), (423.4, 394.9, -5.3, 1.0, 219.0, 16.0, 44.0), (427.3, 394.9, -5.35, 1.0, 221.0, 14.0, 44.0),
-                    (429.6, 395.5, -7.2, 1.55, 268.0, 2.0, 44.0), (432.2, 393.2, -7.6, 1.6, 270.0, 1.0, 44.0)]),
-            F=Pfad([(431.4, bx - 4.2, by + 7.6, 1.15, 170.0, 2.0, 44.0), (434.2, bx - 4.3, by + 7.3, 1.15, 170.0, 2.0, 44.0), (439.2, bx - 4.6, by + 6.2, 1.15, 127.0, 1.0, 44.0), (440.8, bx - 4.6, by + 6.1, 1.15, 125.0, 1.0, 44.0)]),
+            D=Pfad([(397.1, 389.3, 9.0, 0.85, 181.0, 3.0, 44.0), (403.0, 389.6, 1.0, 0.75, 182.0, 3.0, 44.0), (405.6, 390.3, -5.7, 0.55, 177.0, 1.0, 44.0), (409.7, 390.3, -6.5, 0.55, 178.5, 1.0, 44.0),
+                    (415.4, 372.0, -6.0, 34.0, 270.0, 17.0, 44.0), (418.7, 368.0, -6.0, 35.5, 270.0, 16.0, 44.0), (424.9, 393.0, -4.0, 0.80, 179.0, 6.0, 44.0), (427.3, 393.0, -4.5, 0.80, 180.5, 6.0, 44.0),
+                    (430.0, 394.6, -4.7, 1.55, 262.0, 2.0, 44.0), (432.2, 393.2, -5.1, 1.6, 266.0, 1.0, 44.0)]),
+            F=Pfad([(431.4, bx - 4.2, by + 8.4, 1.15, 172.0, 2.0, 44.0), (434.2, bx - 4.3, by + 7.3, 1.15, 170.0, 2.0, 44.0), (439.2, bx - 4.6, by + 6.2, 1.15, 127.0, 1.0, 44.0), (440.8, bx - 4.6, by + 6.1, 1.15, 125.0, 1.0, 44.0)]),
             G1=Pfad([(440.0, 386.6, -6.1, 1.6, 270.0, 2.0, 44.0), (446.8, 386.6, -6.1, 1.6, 270.0, 2.0, 44.0), (451.3, 380.2, -5.6, 1.62, 266.0, 2.0, 44.0)]),
-            G2=Pfad([(450.5, 356.6, -8.0, 0.60, 96.0, -3.0, 44.0), (456.7, 357.1, -8.2, 0.60, 97.0, -3.0, 44.0)]),
-            H=Pfad([(455.9, 355.6, 16.9, 1.0, 228.0, 4.0, 40.0), (468.2, 354.3, 16.1, 0.85, 228.0, 5.0, 40.0)]))
+            G2=Pfad([(450.5, 356.1, -7.8, 0.60, 95.0, -3.0, 44.0), (456.7, 357.2, -8.25, 0.60, 97.5, -3.0, 44.0)]),
+            H=Pfad([(455.9, 355.3, 16.2, 1.0, 236.0, 5.0, 40.0), (468.2, 353.85, 15.2, 0.80, 237.5, 5.0, 40.0)]))
     # ------------------------------------------------------------------------------------------------ Hilfen
     def fertig(self, o, bloom=0.5, vig=0.35): return self.R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def kopfbilder(self):
@@ -68,8 +68,8 @@ class Szene:
         if self.kopfb is None:
             R, G = self.R, self.G; self.kopfb = []
             for kopf, art in (("muetze", 72), ("pickel", 81)):
-                f = GH.nah(kopf, art, bart="schnauz" if kopf == "pickel" else None, rucksack=False); m = R.mesh(f); G.licht("weiss", 1.0); c = Cam((2000.0, 2000.0, 501.52), 1.15, 55.0, 4.0, 30.0); R.lights = []; R.begin(c, fog=0.0)
-                R.draw(m, GH.I.place(2000.0, 2000.0, 500.0, math.radians(90.0 - 55.0 - 28.0))); a = R.end(None, bloom=0.2, thr=1.0, vig=0.0, fade=1.0); h, w = a.shape[:2]; self.kopfb.append(Image.fromarray(a[:, (w - h) // 2:(w - h) // 2 + h]))
+                f = GH.nah(kopf, art, bart="schnauz" if kopf == "pickel" else None, rucksack=False); m = R.mesh(f); G.licht("weiss", 1.0); c = Cam((2000.0, 2000.0, 501.60), 1.55, 55.0, 4.0, 30.0); R.lights = []; R.begin(c, fog=0.0)
+                R.draw(m, GH.I.place(2000.0, 2000.0, 500.0, math.radians(90.0 - 55.0 + 180.0 + 28.0))); a = R.end(None, bloom=0.2, thr=1.0, vig=0.0, fade=1.0); h, w = a.shape[:2]; self.kopfb.append(Image.fromarray(a[:, (w - h) // 2:(w - h) // 2 + h]))
         return self.kopfb
     # ------------------------------------------------------------------------------------------------ Einstellungen
     def s_A(self, t):
@@ -77,7 +77,6 @@ class Szene:
         G.bild(cam, t, "tag", nah=N.tag, aus=[G.MO["lager"]]); o = Overlay(cam); fx, fy, fz, _, _ = G.flug(t)
         KG.tafel(o, "28 OCTOBER 1914", "THE DAY BEFORE THE FIGHT", auf(t, 373.1, 377.8)); KG.schild(o, tuple(N_wz(cx, cy)), "WENZL", auf(t, 374.6, 377.0, 0.3), dx=-150, dy=-40, size=24, fill=AMBER)
         KG.schild(o, (fx, fy, fz), "IRON CROSS", auf(t, 378.7, 380.9, 0.3), dx=-90, dy=70, size=26, sub="A GERMAN AIRCRAFT", fill=FG_T)
-        if t < 373.4: o.plate((-4, -4, 1924, 1084), 1 - sm(372.4, 373.3, t), fill=DUNKEL, border=DUNKEL, radius=0)
         return self.fertig(o, 0.45)
     def s_B(self, t):
         G, N = self.G, self.N; cam = kam(self.P["B"](t)); w = sm(384.2, 387.4, t); G.licht("abend", zu="nacht", w=w); G.schatten(None); kx, ky, kz = G.kueche(t)[:3]
@@ -88,17 +87,17 @@ class Szene:
         G.bild(cam, t, "nacht", nah=N.marsch, front=1.0); o = Overlay(cam); KG.tafel(o, "NIGHT MARCH", "FOUR HOURS IN THE DARK", auf(t, 387.6, 391.4)); b = GH.BRAND[0]
         KG.schild(o, (b[0], b[1], hz(*b) + 60.0), "BURNING VILLAGES", auf(t, 390.0, 391.9, 0.3), dx=110, dy=-70, size=24, fill=RED); return self.fertig(o, 0.8)
     def s_C2(self, t):
-        G, N = self.G, self.N; cam = kam(self.P["C2"](t)); G.licht("nacht"); G.schatten(None); G.bild(cam, t, "nacht", nah=N.marsch, front=0.6); o = Overlay(cam); return self.fertig(o, 0.8)
+        G, N = self.G, self.N; cam = kam(self.P["C2"](t)); G.licht("nacht"); G.schatten(None); G.bild(cam, t, "nacht", nah=N.marsch, front=0.6); o = Overlay(cam); KG.schild(o, tuple(N.wz), "WENZL", auf(t, 393.0, 395.6, 0.3), dx=-90, dy=-150, size=22, fill=AMBER); return self.fertig(o, 0.8)
     def s_D(self, t):
         G, N = self.G, self.N; v = self.P["D"](t); cam = kam(v); h = v[6]; k = sm(3.0, 17.0, h); fd = math.exp(math.log(0.058) + (math.log(0.0011) - math.log(0.058)) * sm(2.5, 13.0, h))
         if k > 0.0: G.licht("frueh", zu="nebel", w=0.8 * k, hell=1.0 - 0.12 * k)
-        else: G.licht("frueh", zu="weiss", w=0.62 * sm(423.6, 431.5, t))
-        G.schatten(None); auf_ = t > T_AUF; G.bild(cam, t, "nebel", nah=N.nebel, fog=fd, dunst=1.0 - k, meer=k, weg=float(np.interp(t, [411.2, 413.4, 416.4, 418.8], [0.0, 0.16, 0.58, 1.0])) if 411.2 < t < 422.5 and k > 0.02 else None, front=0.0)
+        else: G.licht("frueh", zu="weiss", w=0.62 * sm(425.2, 431.5, t))
+        G.schatten(None); auf_ = t > T_AUF; G.bild(cam, t, "nebel", nah=N.nebel, fog=fd, dunst=1.0 - k, meer=k, weg=float(np.interp(t, [413.3, 414.3, 416.6, 418.8], [0.0, 0.16, 0.58, 1.0])) if 413.3 < t < 420.6 else None, wega=1.0 - sm(419.4, 420.5, t), front=0.0)
         o = Overlay(cam); KG.tafel(o, "29 OCTOBER 1914", "AROUND 6 A.M. · FOG · YOU CAN'T SEE 40 METRES", auf(t, 397.9, 403.0))
         KG.schild(o, tuple(N.wz), "WENZL", auf(t, 404.0, 406.4, 0.3), dx=120, dy=-120, size=22, fill=AMBER)
-        for (p, s, a, b, col) in (((332.0, -8.0), "THE HILL", 411.2, 420.2, TEXT), ((150.0, 2.0), "THE HOLLOW", 413.6, 420.2, TEXT), ((-130.0, -4.0), "THE NEXT SLOPE", 416.5, 420.2, TEXT)):
+        for (p, s, a, b, col) in (((332.0, -8.0), "THE HILL", 413.5, 420.0, TEXT), ((150.0, 2.0), "THE HOLLOW", 414.4, 420.0, TEXT), ((-130.0, -4.0), "THE NEXT SLOPE", 416.7, 420.0, TEXT)):
             KG.schild(o, (p[0], p[1], hz(*p) + 3.0), s, auf(t, a, b, 0.35) * k, dx=90, dy=-60, size=24, fill=col, sub="HEDGES AND FARMYARDS" if s == "THE HOLLOW" else None)
-        KG.schild(o, G.dorf, "GHELUVELT", auf(t, 417.6, 420.2, 0.35) * k, dx=-150, dy=-80, size=26, sub="“ONCE YOU'RE IN, SHOUT HURRAH!”" if t > 418.8 else None, subfill=RED)
+        KG.schild(o, G.dorf, "GHELUVELT", auf(t, 417.7, 420.0, 0.35) * k, dx=-150, dy=-80, size=26, sub="“ONCE YOU'RE IN, SHOUT HURRAH!”" if t > 418.8 else None, subfill=RED)
         karte(o, auf(t, 423.4, 431.3), sm(428.5, 429.6, t)); return self.fertig(o, 0.5)
     def s_F(self, t):
         G, N = self.G, self.N; cam = kam(self.P["F"](t)); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); bx, by, _ = G.MO["tabak"]
@@ -106,26 +105,35 @@ class Szene:
         KG.schild(o, G.nabe, "GELUVELD WINDMILL", auf(t, 432.2, 435.4, 0.3), dx=-170, dy=-70, size=24, fill=RED, sub="MACHINE GUNS"); p = G.briten[30]
         KG.schild(o, (p[0], p[1], hz(*p) + 0.5), "BRITISH REGULARS", auf(t, 434.8, 438.2, 0.3), dx=110, dy=-150, size=24, fill=KH_T, sub="IN A TOBACCO FIELD"); return self.fertig(o, 0.55)
     def s_G1(self, t):
-        G, N = self.G, self.N; cam = kam(self.P["G1"](t, i_nah.rest(t + 0.1))); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); cxr, cyr = N.RUNDE
+        G, N = self.G, self.N; B = self.kopfbilder(); cam = kam(self.P["G1"](t, i_nah.rest(t + 0.1))); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); cxr, cyr = N.RUNDE
         G.bild(cam, t, "hinten", nah=lambda ta, c: (N.pickel(ta, c), N.runde(ta, c)), aus=[(cxr, cyr, 4.6)], fog=0.030, dunst=0.8); o = Overlay(cam); p = N.pk_ort(t, 1)
-        KG.schild(o, (p[0], p[1], p[2] + 1.35), "WÜRTTEMBERGERS AND SAXONS", auf(t, 443.3, 446.6, 0.3), dx=-260, dy=-170, size=24, fill=FG_T, sub="COMING UP FROM BEHIND"); B = self.kopfbilder()
-        KG.lupe(o, B[0], (1560, 330), 150, titel="ROUND GREY CAP", unter="THE 16TH BAVARIAN RESERVE", seite="l", ein=auf(t, 447.9, 451.4, 0.5)); KG.lupe(o, B[1], (1560, 720), 150, titel="SPIKED HELMET", unter="EVERY OTHER GERMAN", seite="l", ein=auf(t, 450.6, 451.4, 0.4))
+        KG.schild(o, (p[0], p[1], p[2] + 1.35), "WÜRTTEMBERGERS AND SAXONS", auf(t, 443.3, 446.6, 0.3), dx=-260, dy=-170, size=24, fill=FG_T, sub="COMING UP FROM BEHIND")
+        KG.lupe(o, B[0], (1560, 300), 150, titel="ROUND GREY CAP", unter="THE 16TH BAVARIAN RESERVE", seite="l", ein=auf(t, 447.9, 450.7, 0.5)); KG.lupe(o, B[1], (1560, 300), 150, titel="SPIKED HELMET", unter="EVERY OTHER GERMAN", seite="l", ein=auf(t, 450.6, 451.4, 0.4))
         return self.fertig(o, 0.5)
     def s_G2(self, t):
-        G, N = self.G, self.N; cam = kam(self.P["G2"](t)); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); cxr, cyr = N.RUNDE
-        G.bild(cam, t, "hinten", nah=lambda ta, c: (N.pickel(ta, c), N.runde(ta, c)), aus=[(cxr, cyr, 4.6)], fog=0.030, dunst=0.8); o = Overlay(cam); B = self.kopfbilder()
-        KG.lupe(o, B[1], (1560, 720), 150, titel="SPIKED HELMET", unter="EVERY OTHER GERMAN", seite="l", ein=auf(t, 450.4, 453.2, 0.5)); return self.fertig(o, 0.55)
+        G, N = self.G, self.N; B = self.kopfbilder(); cam = kam(self.P["G2"](t)); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); cxr, cyr = N.RUNDE
+        G.bild(cam, t, "hinten", nah=lambda ta, c: (N.pickel(ta, c), N.runde(ta, c)), aus=[(cxr, cyr, 4.6)], fog=0.030, dunst=0.8); o = Overlay(cam)
+        KG.lupe(o, B[1], (1560, 300), 150, titel="SPIKED HELMET", unter="EVERY OTHER GERMAN", seite="l", ein=auf(t, 450.4, 453.2, 0.5)); return self.fertig(o, 0.55)
     def s_H(self, t):
         G, N = self.G, self.N; cam = kam(self.P["H"](t)); G.licht("danach", hell=0.92); G.schatten(None); x, y, wk = N.WENZL_AB; lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3)
-        G.bild(cam, t, "danach", nah=N.danach, aus=[(x, y, 3.2)], front=0.9, fog=0.0045, lichter=[((lx, ly, hz(lx, ly) + 0.45), 6.5, (2.1 + 0.08 * math.sin(t * 3.1), 1.45, 0.72))]); o = Overlay(cam)
+        G.bild(cam, t, "danach", nah=N.danach, aus=[(x, y, 3.2)], front=0.9, fog=0.0045, dunst=0.35, lichter=[((lx, ly, hz(lx, ly) + 0.45), 5.0, (0.85 + 0.03 * math.sin(t * 3.1), 0.58, 0.28))]); o = Overlay(cam)
         KG.tafel(o, "349", "DEAD BY EVENING · 16TH BAVARIAN RESERVE INFANTRY REGIMENT", auf(t, 456.6, 461.0), gross=64)
         a = auf(t, 461.0, 468.3, 0.5); u = sm(464.3, 466.6, t); m = cam.px(tuple(N.muetze)); z = (132.0, 128.0) if m is None else (132.0 + (m[0] - 132.0) * u, 128.0 + (m[1] - 128.0) * u)
         feind(o, 4, 0.25 * math.exp(-max(0.0, t - 461.0) * 3.0), a, ort=z, gr=1.0 - 0.25 * u)
         if t > 467.0: o.plate((-4, -4, 1924, 1084), sm(467.1, 468.15, t), fill=DUNKEL, border=DUNKEL, radius=0)
         return self.fertig(o, 0.7)
+    def anfang(self):
+        """Schlussbild der Kartenszene davor (h_lage.Szene.schlusskarte); ist sie nicht ladbar, der dunkle Kartenton."""
+        if self._karte is None:
+            try:
+                import h_lage; self._karte = np.asarray(h_lage.Szene(self.R).schlusskarte(), np.float32)
+            except Exception: self._karte = np.zeros((2, 2, 3), np.float32)
+        return self._karte
     def bild(self, t, k): return (self.s_A, self.s_B, self.s_C1, self.s_C2, self.s_D, self.s_F, self.s_G1, self.s_G2, self.s_H)[k](t)
     def frame(self, t):
         t = t + self.A0; T = teile(t)
+        if t < 373.7:                                                                                                  # Anfang: die ruhende Schlusskarte von h_lage (Ypern–Gheluvelt–Menin) blendet weich in den Rastplatz
+            K = self.anfang(); a = self.bild(t, 0); w = sm(372.4, 373.7, t); K = K if K.shape == a.shape else np.zeros(a.shape, np.float32) + np.array(DUNKEL, np.float32); return np.clip(K * (1 - w) + a.astype(np.float32) * w + 0.5, 0, 255).astype(np.uint8)
         if len(T) == 1: return self.bild(t, T[0][0])
         return np.clip(sum(self.bild(t, k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)        # weiche Ueberblendung
 

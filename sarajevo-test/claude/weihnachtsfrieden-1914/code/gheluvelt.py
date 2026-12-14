@@ -1,22 +1,29 @@
-"""Geluveld (Gheluvelt), 28./29. Oktober 1914 – EIN Landschaftsmodell oestlich des Dorfes fuer die Vogelperspektive mit Lupen (Szene i_gheluvelt.py).
+"""Geluveld (Gheluvelt), 28./29. Oktober 1914 – EIN Landschaftsmodell oestlich des Dorfes (Szene i_gheluvelt.py; das Nahe auf Augenhoehe: i_nah.py).
 x = Ost, y = Nord, z = oben; Ursprung in der Mulde an der Strasse Menin–Ypern. Angriffsrichtung von Osten (+x) nach Westen (-x).
 
-BELEGT (Sprechertext/Regimentsgeschichte): Dorf an der Strasse Menin–Ypern mit Kirche, Schloss und Windmuehle; Angriff des bayer. R.I.R. 16 am Morgen des 29.10.1914
-von Osten im dichten Nebel; Maschinengewehre in der Muehle, britische Berufssoldaten in einem Tabakfeld; Wuerttemberger und Sachsen schiessen von hinten, weil das
-Regiment Muetzen mit grauem Ueberzug statt Pickelhauben traegt; 349 Tote. Am Vortag ein beschossenes deutsches Flugzeug, verirrte Feldkueche, Nachtmarsch auf
-brennende Doerfer zu, frische Graeber mit Helmen an der Strasse.
+BELEGT (Sprechertext/Regimentsgeschichte, quellen/recherche-regiment-okt1914.md; Wikipedia en „First Battle of Ypres“, de „Koeniglich Bayerisches 16. Reserve-Infanterie-Regiment“,
+de „Geluveld“): Dorf an der Strasse Menin–Ypern mit Kirche, Schloss und Windmuehle; Angriff am Morgen des 29.10.1914 von Osten im dichten Nebel (en.wp: „at dawn, in thick fog“;
+dort angreifend das XXVII. Reservekorps = Sachsen und Wuerttemberger, die 6. bayer. Reserve-Division gehoerte zur Armeegruppe Fabeck); Maschinengewehre in der Muehle, britische
+Berufssoldaten in einem Tabakfeld; Wuerttemberger und Sachsen schiessen von hinten, weil das Regiment Muetzen mit grauem Ueberzug statt Pickelhauben traegt; 349 Tote.
+Am Vortag ein beschossenes deutsches Flugzeug, verirrte Feldkueche, Nachtmarsch auf brennende Doerfer zu, frische Graeber mit Helmen an der Strasse. Das Dorf selbst fiel erst am 31.10.
 
 ANNAHMEN (ortsueblich bzw. zur Verdeutlichung, NICHT vermessen):
 - Gelaende: Hoehen ueberhoeht (Huegel 12 m, Dorfruecken 15 m; in Wirklichkeit flachere Wellen). Lage von Huegel, Mulde, Bach, Hecken, Gehoeften sinnbildlich nach dem
   Satz des Kompaniefuehrers; kein Stadtplan des Dorfes. Die Strasse laeuft im Modell etwa West–Ost (in Wirklichkeit WNW–OSO).
-- Genaue Lage von Muehle (hier: am Ostrand des Dorfes suedlich der Strasse, Bockwindmuehle) und Tabakfeld (hier: am Hang noerdlich der Strasse, mit Trockengestellen).
-- Rastplatz des Vortags, Feldweg der Feldkueche und Graeber liegen im Ostteil DESSELBEN Modells (der wirkliche Marsch war laenger: vier Stunden).
-- Flugzeugtyp (Doppeldecker mit Zugpropeller, Eisernes Kreuz unter und auf den Fluegeln), Zahl und Stellung der Maschinengewehre, Aufstellung der Briten,
-  Formation der Schuetzenlinien, Wetter des Vortags (grau, trocken), Sanitaeter mit Laternen am Abend, Postkarten-Schreiber.
-- Die Lupen-Momente (Wenzl liegt, der Kompaniefuehrer weist ueber den Huegel) sind gestellt; der Wortlaut des Satzes ist ueberliefert.
-- Flughoehe des Flugzeugs (58 m, damit es im Bild bleibt), Fahrer der Feldkueche, das umgedrehte Kochgeschirr, der Sanitaeter beim Gefallenen, das Trockengestell und die
-  Stauden bei den Briten, zwei MG-Luken in der Muehle, die Leuchtspurlinien (Sinnbild fuer die Schussrichtung), 500 Mann in vier Wellen in der Mulde und 660 hinter dem Huegel
-  (Staerken sinnbildlich); im Modell fallen genau 349 (260 vorn, 89 durch das Feuer von hinten) – die Aufteilung ist NICHT belegt.
+- Genaue Lage von Muehle (hier: am Ostrand des Dorfes knapp suedlich der Strasse, Bockwindmuehle; das heutige Denkmal der Muehle steht suedlich der Meenseweg) und Tabakfeld
+  (hier: am Hang noerdlich der Strasse; Ende Oktober abgeerntete Strunken mit welken Blaettern, ein Trockengestell).
+- Rastplatz des Vortags, Feldweg der Feldkueche und Graeber liegen im Ostteil DESSELBEN Modells (der wirkliche Marsch war laenger: vier Stunden). Graeber: neun Huegel mit
+  Holzkreuz und Pickelhaube am noerdlichen Strassenrand.
+- Flugzeug: unbewaffneter Doppeldecker mit Zugpropeller, Eisernes Kreuz unter und auf den Fluegeln; Flughoehe 40 m und Abdrehen nach Norden, damit es im Bild bleibt.
+- Licht: „gegen 6 Uhr“ lag der Sonnenaufgang (etwa 7.35 Uhr MEZ) noch fern – das Bild zeigt blaugrauen Nebel vor Tagesanbruch („frueh“), der zum Angriff heller wird („weiss“).
+  Der Blick von oben auf die Nebeldecke (der Satz des Kompaniefuehrers als rote Linie) ist ein erklaerendes Bild, kein Augenzeugenblick.
+- Nebel: Sicht unter 40 m = Dunstdichte 0,058/m auf Augenhoehe; fuer die britische Linie (0,0105) und die Schuesse von hinten (0,03) gelichtet, damit das Gemeinte zu sehen ist.
+- Zahl und Stellung der Maschinengewehre (zwei Luken), Aufstellung der Briten, Formation der Schuetzenlinien, Wetter des Vortags (grau, trocken), Sanitaeter mit Laternen am Abend,
+  Postkartenschreiber, Zaun und Heuschober hinter dem Huegel, Kopfweiden auf der Kuppe.
+- Staerken sinnbildlich: 660 Mann in sechs Gliedern hinter dem Huegel (Wenzl im hintersten), 500 in vier Wellen in der Mulde, 190 mit Pickelhaube in zwei Linien, 150, die vor dem
+  Tabakfeld aus dem Nebel auftauchen (Zeitraffer). Im Modell fallen 260 vorn und 89 durch das Feuer von hinten – die Aufteilung ist NICHT belegt.
+- Die Linien mit Pickelhaube halten 18 m hinter den letzten Bayern (naeher als wahrscheinlich, damit beide im Dunst im selben Bild stehen).
+- Der Kompaniefuehrer traegt dieselbe Muetze wie die Mannschaft; der Wortlaut seines Satzes ist ueberliefert, die Szene (er kniet vor den Liegenden) gestellt.
 Gewalt ist stilisiert: Getroffene fallen und liegen ruhig, kein Blut."""
 import math
 import numpy as np
@@ -474,8 +481,8 @@ class Gheluvelt:
         Pk = self.pickel = gruppe(190); ln = np.repeat(np.arange(2), 95); c = np.tile(np.arange(95), 2); Pk.y = -70.0 + c * 1.5 + r.uniform(-0.3, 0.3, 190) + 0.7 * ln; Pk.xh = 377.0 + ln * 5.5 + r.uniform(-0.9, 0.9, 190); Pk.v = r.uniform(1.85, 2.10, 190)
         Pk.x0 = Pk.xh + Pk.v * (T_HALT - T_HINTEN + r.uniform(-0.35, 0.35, 190)); Pk.ln = ln; Pk.strasse = np.abs(Pk.y + 6.5) < 2.9                 # Gasse: hier gehen die ausgearbeiteten Figuren und die Kamera
         # die aus dem Nebel vor dem Tabakfeld (Zeitraffer des Angriffs, ANGENOMMEN): einzelne Gruppen tauchen 100 m vor der britischen Linie auf und fallen
-        E = self.raus_nebel = gruppe(150); E.x0 = r.uniform(-78.0, -44.0, 150); E.y = r.uniform(-20.0, 118.0, 150); E.t0 = 428.5 + r.uniform(0.0, 11.5, 150); E.v = r.uniform(2.3, 2.9, 150); E.tf = E.t0 + r.uniform(4.5, 15.0, 150)
-        self.wenzl = (392.0, -9.0, hz(392.0, -9.0)); self.fuehrer = (389.2, -8.3, hz(389.2, -8.3)); self.schreiber = (393.7, -6.6, hz(393.7, -6.6)); A.weg = A.strasse.copy(); A.tint = A.tint * 0.80     # feldgrau dunkel gegen den hellen Dunst      # Wenzl liegt im hintersten Glied
+        E = self.raus_nebel = gruppe(150); E.x0 = r.uniform(-112.0, -80.0, 150); E.y = r.uniform(-20.0, 118.0, 150); E.t0 = 428.5 + r.uniform(0.0, 11.5, 150); E.v = r.uniform(2.3, 2.9, 150); E.tf = E.t0 + r.uniform(4.5, 15.0, 150)
+        self.wenzl = (392.0, -9.0, hz(392.0, -9.0)); self.fuehrer = (389.5, -10.7, hz(389.5, -10.7)); self.schreiber = (393.7, -6.6, hz(393.7, -6.6)); A.weg = A.strasse.copy(); A.tint = A.tint * 0.80     # feldgrau dunkel gegen den hellen Dunst      # Wenzl liegt im hintersten Glied
         A.nahm = np.zeros(660, bool)                                                                                       # Maenner, die die Szene als ausgearbeitete Figuren zeichnet (i_nah.py setzt die Maske)
         # Sanitaeter am Abend: Wege (Start, Ziel), Tragen und Einzelne mit Laterne
         self.sani = [((350.0, -17.0), (316.0, -3.0), 0.0), ((320.0, 23.0), (347.0, 13.0), 3.0), ((354.0, 25.0), (326.0, 31.0), 6.0), ((314.0, -11.0), (341.0, -21.0), 0.0), ((140.0, -60.0), (40.0, -30.0), 5.0), ((300.0, -50.0), (352.0, -12.0), 9.0), ((90.0, 70.0), (180.0, 30.0), 2.0)]
@@ -672,7 +679,7 @@ class Gheluvelt:
                 if self.mg_an(ta, i): self.blitze.append((p[0] + 0.5, p[1], p[2], 0.42, 0))
 
     # -------------------------------------------------------------------------------------------- Bild
-    def bild(self, cam, ta, art, fog=None, nah=None, aus=None, weg=None, lichter=(), meer=0.0, dunst=0.0, front=0.0, glut=1.0, feuer=True):
+    def bild(self, cam, ta, art, fog=None, nah=None, aus=None, weg=None, lichter=(), meer=0.0, dunst=0.0, front=0.0, glut=1.0, feuer=True, wega=1.0):
         """Ein Bild der Welt; das Licht setzt vorher licht(). art = wer zu sehen ist: tag (Rastplatz am 28.10.) | abend (derselbe Platz, Feuer, Feldkueche) | nacht (Marschkolonne) |
         nebel (das Regiment hinter dem Huegel und sein Angriff) | hinten (dazu die Linien mit Pickelhauben) | brit (britische Linie am Tabakfeld, Muehle) | danach (Abend des 29.10.).
         fog = Dunstdichte (1/m; Sicht 40 m ~ 0,06); nah = Funktion(ta, cam), die die ausgearbeiteten Figuren zeichnet; aus = [(x, y, Radius)]: dort keine Mengenfiguren;
@@ -713,10 +720,10 @@ class Gheluvelt:
         if art in ("tag", "abend") and nahb: self._kaminrauch(ta, tg, 1.0 if art == "tag" else 0.6)
         if art == "abend": self._feuer(ta, glut)
         if meer > 0.004:
-            for k in range(28): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, 0.2 + 0.25 * k), alpha=0.09 * meer, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.04, 0, 1), 1.0))
+            for k in range(18): R.draw(self.m_nebel, I.tr(((k * 53.0 + 0.45 * ta) % 72.0) - 36.0, (k * 29.0) % 36.0 - 18.0, 0.2 + 0.39 * k), alpha=0.135 * meer, lit=0.0, depth_write=False, tint=(*np.clip(fo * 1.04, 0, 1), 1.0))
         if weg is not None and weg > 0.0:
             if self.wegl is None: X = np.linspace(398.0, -322.0, 180); Y = -6.0 + 9.0 * np.sin((X - 40.0) / 95.0) + 14.0 * sst(-120.0, -320.0, X); self.wegp = np.stack([X, Y, np.maximum(H(X, Y), 3.0) + 2.0], 1); self.wegl = R.lines(self.wegp)
-            R.line(self.wegl, (1.0, 0.33, 0.27), 9.0, alpha=0.20, emis=1.6, meters=True, to=weg, depth="vorn", vor=0.25); R.line(self.wegl, (1.0, 0.36, 0.28), 2.6, alpha=0.95, emis=2.2, meters=True, to=weg, depth="vorn", vor=0.25)
+            R.line(self.wegl, (1.0, 0.33, 0.27), 9.0, alpha=0.20 * wega, emis=1.6, meters=True, to=weg, depth="vorn", vor=0.25); R.line(self.wegl, (1.0, 0.36, 0.28), 2.6, alpha=0.95 * wega, emis=2.2, meters=True, to=weg, depth="vorn", vor=0.25)
         if art == "brit": self._leuchtspur(ta)
         if dunst > 0.004: self._dunst(ta, cam, dunst, fo)
         self._glimmen(cam); self._aus = []
@@ -731,11 +738,11 @@ class Gheluvelt:
     def _dunst(self, ta, cam, k, fo):
         """Ziehende Nebelschwaden um die Kamera: grosse, flache, zum Rand auslaufende Scheiben in Dunstfarbe an festen Orten der Welt, die langsam nach Sueden treiben."""
         R = self.R; e = np.asarray(cam.eye, float); B = self.plakat(cam); n = len(self.dW); col = (*np.clip(fo * 1.05, 0, 1), 1.0)
-        gx = np.floor((e[0] - self.dW[:, 0]) / 120.0 + 0.5) * 120.0 + self.dW[:, 0]; yy = self.dW[:, 1] - 0.35 * ta; gy = np.floor((e[1] - yy) / 120.0 + 0.5) * 120.0 + yy
+        gx = np.floor((e[0] - self.dW[:, 0]) / 120.0 + 0.5) * 120.0 + self.dW[:, 0]; yy = self.dW[:, 1] - 0.6 * ta; gy = np.floor((e[1] - yy) / 120.0 + 0.5) * 120.0 + yy
         for i in range(n):
             px, py = float(gx[i]), float(gy[i]); d = math.hypot(px - e[0], py - e[1])
             if d > 58.0: continue
-            a = k * 0.016 * min(1.0, max(0.0, (d - 2.5) / 7.0)) * min(1.0, (58.0 - d) / 12.0); r = self.dW[i, 2]
+            a = k * 0.028 * min(1.0, max(0.0, (d - 2.5) / 7.0)) * min(1.0, (58.0 - d) / 12.0); r = self.dW[i, 2]
             if a > 0.0008: R.draw(self.m_dunst, I.tr(px, py, hz(px, py) + self.dW[i, 3]) @ B @ I.sc(r, r * 0.34, r), alpha=a, lit=0.0, depth_write=False, tint=col)
     def _flackern(self, ta, k, cam):
         """Die ferne Front: lautloses, weiches Aufleuchten unter der Wolkendecke am Westhorizont (unregelmaessig, klein, weit weg; nie Bloecke oder Kugeln)."""
@@ -843,12 +850,12 @@ class Gheluvelt:
             C = C0 * (1.0 + 0.22 * (n1 - 0.5) + 0.18 * (n2 - 0.5))[..., None]; m = (np.clip((n3 - 0.56) * 4.0, 0, 1) * 0.5)[..., None]; C = C * (1 - m) + np.array((0.45, 0.42, 0.26)) * (0.92 + 0.16 * n2)[..., None] * m
             f = sst(12.0, 6.5, np.hypot(XX - x, YY - y))[..., None]; C = C0 * (1 - f) + C * f; P = np.stack([XX, YY, H(XX, YY) + 0.045], -1); d = np.hypot(XX - x, YY - y); ok = (np.stack([d[:-1, :-1], d[:-1, 1:], d[1:, 1:], d[1:, :-1]], 2).max(2) < 12.0).reshape(-1)
             qt(g, np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3)[ok], np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)[ok])
-        tx, ty, _ = self.MO["tabak"]; I.add(g, gestell(self.r), I.tr(tx - 4.6, ty + 0.5, hz(tx - 4.6, ty + 0.5) - 0.05) @ I.rz(math.pi / 2)); rs = np.random.default_rng(5)
-        for k in range(60):                                                                                               # Tabakstauden (Ende Oktober: abgeerntete Strunken, einzelne welke Blaetter – ANGENOMMEN)
+        tx, ty, _ = self.MO["tabak"]; I.add(g, gestell(self.r), I.tr(tx - 4.6, ty - 17.0, hz(tx - 4.6, ty - 17.0) - 0.05) @ I.rz(math.pi / 2)); rs = np.random.default_rng(5)
+        for k in range(44):                                                                                               # Tabakstauden (Ende Oktober: abgeerntete Strunken, einzelne welke Blaetter – ANGENOMMEN)
             x, y = tx + rs.uniform(-9.0, 2.2), ty + rs.uniform(-11.0, 11.0)
-            if np.hypot(self.briten[:, 0] - x + 0.5, self.briten[:, 1] - y).min() < 1.0 or abs(x - tx + 4.6) < 0.8 or x > tx - 1.3: continue
+            if np.hypot(self.briten[:, 0] - x + 0.5, self.briten[:, 1] - y).min() < 1.0 or x > tx - 1.3 or math.hypot(x - tx + 4.3, y - ty - 7.4) < 2.2: continue
             z = hz(x, y); hh = rs.uniform(0.7, 1.3); I.limb(g, (x, y, z), (x, y, z + hh), 0.03, 0.02, (0.36, 0.36, 0.18), 5)
-            for j in range(5): a = j * 2.4 + k; zz = z + hh * (0.25 + 0.15 * j); b = Geo(); b.sphere((0, 0, 0), 1.0, np.array((0.40, 0.40, 0.17)) * rs.uniform(0.8, 1.15) if j < 3 else (0.50, 0.42, 0.18), 0.0, 6, 3); I.add(g, b, I.tr(x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zz) @ I.rz(a) @ I.ry(0.6) @ I.sc(0.26, 0.11, 0.025))
+            for j in range(5): a = j * 2.4 + k; zz = z + hh * (0.25 + 0.15 * j); b = Geo(); b.sphere((0, 0, 0), 1.0, np.array((0.40, 0.40, 0.17)) * rs.uniform(0.8, 1.15) if j < 3 else (0.50, 0.42, 0.18), 0.0, 6, 3); I.add(g, b, I.tr(x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zz) @ I.rz(a) @ I.ry(0.6) @ I.sc(0.19, 0.08, 0.02))
         self.m_nah = self.R.mesh(g)
     def _boden(self, x, y, ang, dz=0.0):
         """Matrix: Figur am Ort, dem Hang in Blickrichtung angepasst (Liegende schweben sonst an einem Ende)."""

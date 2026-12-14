@@ -4,6 +4,7 @@ dreimal Rom, Passah (Karte Aegypten), 100 000 unter den Soldaten.
 python3 code/k01_montag.py still OUT t | sheet OUT t1 t2 … | video [t0 t1]"""
 import math, os, sys
 import numpy as np
+from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drei
 from drei import Renderer, Cam, Overlay, Geo, run, ramp, pulse, campath, ease, ROOT, AMBER, RED, TEXT, TEXT_DIM, QS, W, H
@@ -48,7 +49,84 @@ def licht_01_02(ta):
     """(dk, vk, sold) am Schluss von k01 und in den ersten 0,7 s von k02: Welt dunkel, Volk dunkel, Soldaten rot – und weich zurueck ins Morgenlicht (83,95 -> LI1)."""
     aus = ramp(ta, 83.95, LI1); return 1.0 - 0.72 * ramp(ta, 74.3, 75.6) * (1 - aus), 1.0 - 0.78 * ramp(ta, 79.7, 80.7) * (1 - aus), ramp(ta, 79.9, 80.9) * (1 - aus)
 KAIPHAS_AB = 39.6
+LUPE3 = (float(os.environ.get("L3X", 560)), float(os.environ.get("L3Y", 600)), float(os.environ.get("L3R", 215)))     # Lupe in die Antonia: Mitte, Radius
 ROT = (1.0, 0.33, 0.27); BERN = (1.0, 0.72, 0.27)
+
+class Gewandkammer:
+    """8. Runde, Lupe 0:44–0:49 ("they're locked away in the Roman fortress"): Blick IN die Antonia – eine steinerne Kammer, in der der Ornat des
+    Hohepriesters verwahrt wird. Josephus, Ant. 18,90–95 (vgl. 15,403–408; 20,6–14): Das Gewand lag in der Burg in einer steinernen Kammer unter dem
+    SIEGEL der Priester und der Schatzmeister; der Befehlshaber der Besatzung zuendete dort taeglich die Lampe an. Sieben Tage vor einem Fest wurde
+    es den Priestern uebergeben, nach dem Fest zurueckgebracht.
+    Im Bild: Wandkammer hinter einem Gitter aus Holzstaeben mit Querriegel und Siegel, davor ein Soldat der Besatzung, eine brennende Lampe.
+    ANNAHMEN (quellen/annahmen-modell.md, 8. Runde): Form und Lage der Kammer, Gitter statt geschlossener Tuer (damit man das Gewand sieht), Gestell,
+    Aussehen des Siegels, der Posten IM Raum. Der Ornat nach Ex 28 / Josephus, Ant. 3,159–178: blaues Obergewand mit goldenen Gloeckchen und
+    Granataepfeln am Saum, Ephod, Brustschild mit zwoelf Steinen, Kopfbund mit goldenem Stirnblatt – vereinfacht (Holzspielzeug-Stil).
+    Eigenes Modell hoch ueber der Stadt (wie k03.Zuhause): g = Gewandkammer(W); im = g.bild(ta)  – VOR W.bild aufrufen."""
+    O = (0.0, 0.0, 3000.0); RW, RD, RH = 4.6, 3.4, 3.0; NX, NB, NH, NT = 2.55, 1.50, 2.30, 0.85      # Kammer: Mitte, Breite, Hoehe, Tiefe hinter der Mauer
+    def __init__(self, W):
+        import innen as I
+        self.W = W; R = self.R = W.R; RW, RD, RH = self.RW, self.RD, self.RH; NX, NB, NH, NT = self.NX, self.NB, self.NH, self.NT; st = (0.56, 0.53, 0.48)
+        g = I.raum(RW, RD, RH, wand=st, boden=(0.44, 0.41, 0.37), offen=("s", "e"), tuer=("n", NX, NB, NH), blatt=False, nischen=[("n", 4.05, 0.42, 1.30, 1.72)], decke="balken", platte=0.7)
+        y0 = RD + 0.38; dk = tuple(c * 0.62 for c in st)                                                                  # die Wandkammer hinter der Oeffnung: Rueckwand, Seiten, Decke, Boden
+        I._kasten(g, (NX - NB / 2 - 0.30, y0 + NT, -0.02), (NX + NB / 2 + 0.30, y0 + NT + 0.30, NH + 0.45), dk)
+        for sg in (-1, 1): I._kasten(g, (NX + sg * (NB / 2 + 0.01), y0 + 0.002, -0.02), (NX + sg * (NB / 2 + 0.30), y0 + NT, NH + 0.45), dk)
+        I._kasten(g, (NX - NB / 2 - 0.30, y0 + 0.002, NH + 0.19), (NX + NB / 2 + 0.30, y0 + NT, NH + 0.45), dk); I._kasten(g, (NX - NB / 2, y0 + 0.002, -0.02), (NX + NB / 2, y0 + NT, 0.012), tuple(c * 0.8 for c in st))
+        I.put(g, self.ornat(), NX, y0 + 0.40, 0.012)
+        nl = I.oellampe(); n0 = g.nischen[0]; I.put(g, nl, n0[0], n0[1], n0[2], -math.pi / 2); self.l_n = (n0[0], n0[1] - 0.08, n0[2] + 0.06)                # die Lampe, die taeglich angezuendet wird (Josephus)
+        ls = I.lampenstaender(1.30); I.put(g, ls, 4.0, 1.55); self.l_s = (4.0 + ls.flamme[0], 1.55, ls.flamme[2])
+        I.put(g, I.crate(1.0, 0.5, 0.46, (0.36, 0.26, 0.16)), 0.50, 1.6, 0, math.pi / 2)                                                                      # Truhe an der Westwand (frei)
+        self.m_raum = R.mesh(g)
+        gg = Geo(); H_ = (0.40, 0.29, 0.18); yg = RD - 0.035                                                                                                  # Gitter in der Oeffnung: Staebe, Rahmen, Querriegel, Siegel
+        for x in np.linspace(NX - NB / 2 + 0.07, NX + NB / 2 - 0.07, 9): I.rbox(gg, (x - 0.019, yg - 0.019, 0.03), (x + 0.019, yg + 0.019, NH - 0.02), tuple(c * (0.92 + 0.14 * ((int(x * 97) % 3) / 2)) for c in H_), 0.006)
+        for z in (0.16, NH - 0.16): I.rbox(gg, (NX - NB / 2 + 0.01, yg - 0.032, z - 0.05), (NX + NB / 2 - 0.01, yg + 0.032, z + 0.05), tuple(c * 0.8 for c in H_), 0.008)
+        I.rbox(gg, (NX - NB / 2 - 0.16, yg - 0.075, 1.12), (NX + NB / 2 + 0.16, yg - 0.030, 1.24), (0.30, 0.21, 0.13), 0.010)                                  # Querriegel vor dem Gitter
+        for sg in (-1, 1): I.rbox(gg, (NX + sg * (NB / 2 + 0.10) - 0.05, yg - 0.11, 1.08), (NX + sg * (NB / 2 + 0.10) + 0.05, yg + 0.02, 1.28), (0.24, 0.22, 0.21), 0.008)     # eiserne Krampen in der Mauer
+        I.limb(gg, (NX - 0.10, yg - 0.085, 1.24), (NX - 0.02, yg - 0.085, 1.02), 0.008, 0.008, (0.74, 0.66, 0.48), 6); I.limb(gg, (NX + 0.10, yg - 0.085, 1.24), (NX + 0.02, yg - 0.085, 1.02), 0.008, 0.008, (0.74, 0.66, 0.48), 6)   # Siegelschnur
+        I.add(gg, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.14, 0.10), 0.25, 14, 8), I.tr(NX, yg - 0.095, 0.99) @ I.sc(0.062, 0.020, 0.062))                       # Siegel (Wachs)
+        self.m_gitter = R.mesh(gg)
+        self.m_sold = [R.mesh(KG.soldat_figur(turn=tn, nod=0.03)) for tn in np.linspace(-0.45, 0.45, 13)]; self.sp = (1.25, 2.72, -math.pi / 2 + 0.22)        # der Posten: steht neben der Kammer, der Kopf wandert langsam
+
+    @staticmethod
+    def ornat():
+        """Der Ornat auf einem Holzgestell (Vorderseite nach -y)."""
+        import innen as I
+        g = Geo(); holz = (0.42, 0.31, 0.20); lein = (0.93, 0.91, 0.84); blau = (0.20, 0.24, 0.56); gold = (0.92, 0.72, 0.26); fl = I.sc(1.0, 0.56, 1.0)
+        I.limb(g, (0, 0, 0.0), (0, 0, 1.70), 0.030, 0.026, holz, 8); I.rbox(g, (-0.34, -0.04, 0.0), (0.34, 0.04, 0.06), holz, 0.01); I.rbox(g, (-0.04, -0.30, 0.0), (0.04, 0.30, 0.055), holz, 0.01)
+        I.limb(g, (-0.27, 0, 1.50), (0.27, 0, 1.50), 0.028, 0.028, holz, 8)                                                                                    # Querholz (Schultern)
+        I.add(g, Geo().revolve([(0.335, 0.16), (0.30, 0.60), (0.26, 1.20), (0.25, 1.46), (0.10, 1.535)], 28, lein), fl)                                         # Leibrock aus Leinen (schaut unten und an den Aermeln hervor)
+        for sg in (-1, 1): I.limb(g, (sg * 0.20, 0, 1.49), (sg * 0.50, 0.0, 1.02), 0.085, 0.070, lein, 12)
+        I.add(g, Geo().revolve([(0.36, 0.40), (0.325, 0.80), (0.285, 1.22), (0.27, 1.47), (0.11, 1.545)], 28, blau), fl)                                        # Obergewand, ganz in Blau (Ex 28,31)
+        for k in range(18):                                                                                                                                     # Saum: goldene Gloeckchen und Granataepfel im Wechsel (Ex 28,33-34)
+            a = 2 * math.pi * k / 18; x, y = 0.365 * math.cos(a), 0.365 * 0.56 * math.sin(a)
+            if k % 2 == 0: g.sphere((x, y, 0.375), 0.024, gold, 0.5, 8, 6)
+            else: g.sphere((x, y, 0.372), 0.027, ((0.46, 0.16, 0.42), (0.66, 0.14, 0.14), (0.22, 0.26, 0.58))[(k // 2) % 3], 0.0, 8, 6)
+        yv = -0.172                                                                                                                                             # Ephod: Schurz vorn (Gold mit blauen, purpurnen, karmesinroten Streifen), Schulterstuecke, Guertel
+        I.rbox(g, (-0.20, yv - 0.022, 0.78), (0.20, yv, 1.40), (0.80, 0.63, 0.26), 0.010)
+        for i, z in enumerate(np.arange(0.83, 1.00, 0.045)): I.rbox(g, (-0.195, yv - 0.027, z), (0.195, yv - 0.018, z + 0.022), ((0.22, 0.26, 0.58), (0.46, 0.16, 0.42), (0.66, 0.14, 0.14), (0.22, 0.26, 0.58))[i % 4], 0.004)
+        for sg in (-1, 1): I.limb(g, (sg * 0.15, yv - 0.012, 1.38), (sg * 0.17, 0.0, 1.555), 0.045, 0.045, (0.80, 0.63, 0.26), 8); g.sphere((sg * 0.17, -0.02, 1.575), 0.034, (0.16, 0.14, 0.13), 0.0, 10, 6)   # Schulterstuecke mit den Onyxsteinen
+        I.rbox(g, (-0.25, yv - 0.034, 1.00), (0.25, yv - 0.012, 1.06), (0.46, 0.16, 0.42), 0.008)
+        I.rbox(g, (-0.115, yv - 0.046, 1.10), (0.115, yv - 0.024, 1.33), gold, 0.008)                                                                           # Brustschild mit zwoelf Steinen (Ex 28,15-21): vier Reihen zu drei
+        ST = [(0.72, 0.12, 0.10), (0.86, 0.70, 0.16), (0.14, 0.52, 0.30), (0.10, 0.44, 0.46), (0.16, 0.22, 0.62), (0.90, 0.90, 0.92), (0.80, 0.42, 0.12), (0.50, 0.50, 0.56), (0.48, 0.20, 0.56), (0.36, 0.62, 0.52), (0.12, 0.12, 0.14), (0.30, 0.50, 0.26)]
+        for k, c in enumerate(ST): I.add(g, Geo().sphere((0, 0, 0), 1.0, c, 0.35, 8, 6), I.tr(-0.068 + 0.068 * (k % 3), yv - 0.050, 1.300 - 0.058 * (k // 3)) @ I.sc(0.022, 0.012, 0.019))
+        I.add(g, Geo().sphere((0, 0, 0), 1.0, lein, 0.0, 16, 10), I.tr(0, 0, 1.80) @ I.sc(0.155, 0.150, 0.125)); I.add(g, Geo().sphere((0, 0, 0), 1.0, tuple(c * 0.93 for c in lein), 0.0, 16, 8), I.tr(0, 0, 1.73) @ I.sc(0.165, 0.160, 0.060))   # Kopfbund
+        I.rbox(g, (-0.075, -0.170, 1.770), (0.075, -0.150, 1.815), gold, 0.006); I.rbox(g, (-0.150, -0.156, 1.786), (0.150, -0.146, 1.800), (0.22, 0.26, 0.58), 0.003)                                              # goldenes Stirnblatt an blauer Schnur (Ex 28,36-37)
+        return g
+
+    def bild(self, ta, u=0.0):
+        """Quadratisches Lupenbild; u = 0..1: die Kamera rueckt in der Zeit der Lupe ein wenig naeher (kein Stillstand, kein Schwenk)."""
+        import innen as I
+        R = self.R; O = self.O; env, li = dict(R.env), list(R.lights); hm = dict(R.himmel) if hasattr(R, "himmel") else None; wo = lambda p: (O[0] + p[0], O[1] + p[1], O[2] + p[2])
+        R.env = dict(sunDir=(0.30, -0.70, 0.65), sunCol=(0.42, 0.40, 0.40), skyCol=(0.23, 0.23, 0.25), gndCol=(0.10, 0.095, 0.09), fogCol=(0.020, 0.024, 0.036), zenith=(0.020, 0.024, 0.036), stars=0.0)
+        cam = drei.Cam((O[0] + 2.45, O[1] + 2.75, O[2] + 1.22), 7.6 - 0.7 * u, 344.0 + 3.0 * u, 11.0, 30.0)
+        k = int(round((0.5 + 0.5 * math.sin(0.55 * ta + 0.8)) * 12)); ms = self.m_sold[k]; Ms = I.place(O[0] + self.sp[0], O[1] + self.sp[1], O[2], self.sp[2])
+        R.lights = [I.oellicht(wo(self.l_s), ta, 0.95, 7.5), I.oellicht(wo(self.l_n), ta, 0.40, 3.2, nr=1)]
+        R.shadow(R.lights[0][0], [(self.m_raum, I.tr(*O)), (ms, Ms)], soft=0.06); R.begin(cam, fog=0.0, innen=True)
+        R.draw(self.m_raum, M=I.tr(*O)); R.draw(self.m_gitter, M=I.tr(*O)); R.draw(ms, M=Ms)
+        a = R.end(None, bloom=0.35, thr=1.0, vig=0.0); R.shadow(None); R.env, R.lights = env, li
+        if hm is not None: R.himmel = hm
+        h, w_ = a.shape[:2]; x0 = (w_ - h) // 2
+        return Image.fromarray(a[:, x0:x0 + h].copy())
+
 
 class Szene:
     name = "k01"; DUR = A1 - A0; out = "k01_montag.mp4"
@@ -83,6 +161,7 @@ class Szene:
         self.sold_k = k_; self.sold_lab = (float(S.sold[k_, 0]), float(S.sold[k_, 1]), float(S.sold[k_, 2]) + 2.0)       # ein Soldat im Nordosten: dort haengt das Schild im Blick des Kaiphas
         self.altar = Wt.altar; self.m_pk = Wt.m_pk
         self.gedraenge_bau()
+        self.kammer = Gewandkammer(Wt)                                                                # 8. Runde: Lupe in die Antonia (das verwahrte Gewand)
         # vor Kaiphas (Osthof unter der Terrasse): beim Blick aus seinen Augen Figuren statt Kloetze, weich ueber die Entfernung der Kamera
         self.mq = (*T.P(186, -44), HOF); self.m_vorn = Wt.menge_um(self.mq, r_nah=34.0, r_frei=0.0, blick=(*T.P(120, 0), HOF), n_max=130)   # dieselbe Menge auch in der Kaiphas-Lupe (ein Netz)
 
@@ -212,6 +291,8 @@ class Szene:
         aL1 = pulse(ta, 19.4, 24.9, 0.7, 0.7); aL2 = pulse(ta, 31.7, 36.3, 0.7, 0.6); L1 = L2 = L0 = None
         aL0 = pulse(ta, 3.3, 6.7, 0.7, 0.5)                                                              # "the court is so packed you can barely get through" 3,6-6,2
         if aL0 > 0: L0 = self.gedraenge_lupe(t, aL0)
+        aL3 = pulse(ta, 43.75, 49.25, 0.7, 0.55); L3 = None                                             # 8. Runde: "they're locked away in the Roman fortress" 43,7 … bis er es holt (49,1)
+        if aL3 > 0: L3 = self.kammer.bild(ta, ramp(ta, 43.75, 49.25))
         if aL1 > 0: L1 = Wt.kaiphas_lupe(t, seite=150 - 14 * ramp(ta, 19.0, 24.9), menge=self.m_vorn)
         if aL2 > 0:
             sd = S.sold[self.sold_k]; d_ = sd[:2] - np.array(kp[:2]) * 0.25; az_ = math.degrees(math.atan2(d_[0], d_[1]))
@@ -264,11 +345,13 @@ class Szene:
             q = o.cam.px(kk); mx = float(np.clip(q[0] + 430, 300, 1640)); my = float(np.clip(q[1] + 40, 300, 700))
             KG.lupe(o, L1, (mx, my), 185, q, 1.0, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u", ein=aL1)
         if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), 1.0, RED, "ROMAN SOLDIERS", None, seite="u", ein=aL2)
+        if L3 is not None:                                                                                 # Lupe in die Festung: Anker = die Bernstein-Marke des Gewands in der Antonia
+            q = o.cam.px(self.gw if self.gw is not None else self.ant); KG.lupe(o, L3, LUPE3[:2], LUPE3[2], None if q is None else q[:2], 1.0, AMBER, "THE VESTMENTS", "under Roman seal", seite="u", unterfarbe=RED, ein=aL3)
         a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 940, 700, 1024), 0.85 * a); o.text((96, 960), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", pulse(ta, 44.5, 53.6, 0.4, 0.5), dx=-110, dy=-70, size=30, fill=RED, sub="Roman garrison")
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 46.8, 53.6, 0.4, 0.5), dx=120, dy=-50, size=24, fill=AMBER, dot=False)
-        if self.gw is not None:
-            KG.schild(o, self.gw, "THE VESTMENTS", pulse(ta, 44.2, 53.6, 0.4, 0.5), dx=120, dy=(-60 if ta < 49.9 or ta > 52.4 else 90), size=24, fill=AMBER,
+        if self.gw is not None:                                                                            # (8. Runde: solange die Lupe offen ist, traegt sie die Tafel)
+            KG.schild(o, self.gw, "THE VESTMENTS", pulse(ta, 49.0, 53.6, 0.4, 0.5), dx=120, dy=(-60 if ta < 49.9 or ta > 52.4 else 90), size=24, fill=AMBER,
                       sub="under ROMAN LOCK" if (ta < 49.2 or ta >= 52.9) else None, subfill=RED, dot=False)
         a = pulse(ta, 47.3, 53.6, 0.4, 0.5); o.plate((70, 940, 760, 1024), 0.85 * a); o.text((96, 958), "7 DAYS BEFORE EACH FESTIVAL", "Inter-Bold.otf", 32, AMBER, a, "l", 1.5, shadow=False)
         Pm, u = self.steuer; q = Pm[np.searchsorted(u, 330)]

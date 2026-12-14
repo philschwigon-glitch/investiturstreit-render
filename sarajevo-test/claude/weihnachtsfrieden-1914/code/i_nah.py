@@ -22,7 +22,7 @@ def welt(M, p): return (M @ np.append(np.asarray(p, float), 1.0))[:3]
 class Nah:
     def __init__(self, G):
         self.G = G; A = G.hinten; wx, wy, _ = G.wenzl; sx, sy_, _ = G.schreiber
-        A.weg |= (np.abs(A.x0 - 392.0) < 1.5) & ((np.abs(A.y - wy) < 0.8) | (np.abs(A.y - sy_) < 0.9))               # Platz fuer Wenzl und den Schreiber im hintersten Glied
+        A.weg |= (np.abs(A.x0 - 392.0) < 1.5) & (A.y > wy - 0.8) & (A.y < sy_ + 3.2)               # Platz fuer Wenzl und den Schreiber im hintersten Glied
         A.weg |= (np.abs(A.x0 - 359.5 - 32.5) < 1.5) & (np.abs(A.y - wy) < 4.2)                                         # ... und fuer die Gruppe, bei der die Schuesse einschlagen (dieselben Rotten)
         self.lg = np.nonzero((np.abs(A.x0 - 389.0) < 5.5) & (A.y > -20.0) & (A.y < 10.0) & ~A.weg)[0]; A.nahm[self.lg] = True
         K = G.kol; self.kn = [(gl, ro) for gl in (23, 24, 25) for ro in (2, 3)]
@@ -102,13 +102,13 @@ class Nah:
             if ta < A.tup[i]: v = int(i) % 8; R.draw(G.fest("n_lg%d" % v, lambda v=v: self._lieger(v)), G._boden(float(A.x0[i]), float(A.y[i]), math.pi + 0.25 * math.sin(i * 1.7)), tint=(*(0.80 * np.ones(3)), 0.0))
         hor = sm(405.2, 406.0, ta) * (1 - sm(420.6, 421.4, ta)); rum = sm(421.6, 422.5, ta) * (1 - sm(426.6, 427.4, ta)); t_w = T_AUF + 0.25
         if ta < t_w:
-            f = liegend("muetze", 2, wenzl=True, ziel=False, kopf_hoch=0.10 + 0.22 * hor + 0.12 * rum, turn=-0.30 * hor - 1.15 * rum, angst=0.35 + 0.45 * sm(410.8, 419.0, ta), mund=0.15 * sm(416.4, 419.0, ta)); M = G._boden(wx, wy, math.pi); I.add(g, f, M)
+            f = liegend("muetze", 2, wenzl=True, ziel=False, kopf_hoch=0.10 + 0.22 * hor + 0.12 * rum + 0.03 * math.sin(ta * 1.3), turn=-0.30 * hor - 1.15 * rum, angst=0.35 + 0.45 * sm(410.8, 419.0, ta), mund=0.15 * sm(416.4, 419.0, ta)); M = G._boden(wx, wy, math.pi); I.add(g, f, M)
             gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), G._boden(wx + 0.25, wy - 0.45, math.pi)); self.wz = welt(M, (-0.35, 0.0, 0.30)); self.hauch(welt(M, (0.86, 0.0, 0.34)), ta, 0.3)
         else: M, f = self._auf(g, ta, t_w, wx, wy, 3.0, 2, wenzl=True, angst=0.8, mund=0.3); self.wz = welt(M, (0.0, 0.0, 1.3))
         zeig = sm(410.8, 411.6, ta) * (1 - sm(417.6, 418.6, ta)); red = sm(405.7, 406.1, ta) * (1 - sm(420.4, 420.9, ta)); t_f = T_AUF - 0.5                                # Kompaniefuehrer: kniet, das Gesicht nach Norden, spricht zu den Maennern (Osten), weist mit links nach Westen
         if ta < t_f + 0.9:
-            k = sm(t_f, t_f + 0.9, ta); f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, haar=(0.33, 0.25, 0.16), kneel=k < 0.5, lean=0.20 + 0.04 * red * math.sin(ta * 3.1), nod=-0.10 + 0.05 * red * math.sin(ta * 5.3), turn=-0.95 + 1.70 * sm(411.2, 411.9, ta) * (1 - sm(413.0, 413.8, ta)) * 1.0,
-                           reach=((0.10, 0.52 + 0.10 * zeig, 0.62 + 0.42 * zeig) if zeig > 0.02 else (0.36, 0.13, 0.56 + 0.03 * red * math.sin(ta * 4.0)), (0.36, -0.13, 0.56) if k < 0.5 else (0.30, -0.30, 1.55)))
+            k = sm(t_f, t_f + 0.9, ta); f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, haar=(0.33, 0.25, 0.16), kneel=k < 0.5, lean=0.24 + 0.07 * red * math.sin(ta * 2.3), nod=-0.10 + 0.07 * red * math.sin(ta * 4.1), turn=-0.95 + 1.70 * sm(411.2, 411.9, ta) * (1 - sm(413.0, 413.8, ta)) * 1.0,
+                           reach=((0.10, 0.52 + 0.10 * zeig, 0.62 + 0.42 * zeig) if zeig > 0.02 else (0.36, 0.13, 0.56 + 0.03 * red * math.sin(ta * 4.0)), (0.36 + 0.05 * red * math.sin(ta * 4.6), -0.13, 0.60 + 0.10 * red * max(0.0, math.sin(ta * 4.6))) if k < 0.5 else (0.30, -0.30, 1.55)))
             Mf = I.place(fx, fy, hz(fx, fy), math.pi / 2 + 1.4 * sm(t_f + 0.3, t_f + 0.9, ta))
         else: u = ta - t_f - 0.9; d = anlauf(u, 2.9); f = nah("muetze", 45, bart="schnauz", rucksack=False, h=1.79, haar=(0.33, 0.25, 0.16), walk=(d / 2.3) % 1.0, tempo="jog", lean=0.14, reach=(None, (0.30, -0.30, 1.55 - 0.5 * sm(0.5, 1.5, u)))); Mf = I.place(fx - d, fy, hz(fx - d, fy), math.pi)
         dd = Geo(); sc = f.s; dd.box((0.125 * sc, -0.07 * sc, 0.36 * sc), (0.165 * sc, 0.07 * sc, 0.44 * sc), (0.08, 0.08, 0.09)); dd.box((-0.02 * sc, 0.20 * sc, 0.05 * sc), (0.10 * sc, 0.235 * sc, 0.22 * sc), (0.25, 0.16, 0.10)); I.add(f, dd, f.T); I.add(g, f, Mf)   # Fernglas, Pistolentasche
@@ -157,10 +157,10 @@ class Nah:
         for i, (dx, dy, pose, art, tf) in enumerate(((0.7, 1.6, "k", 72, T_FEUER + 0.5), (-0.4, -1.7, "k", 73, 1e9), (1.4, -3.3, "l", 74, T_FEUER + 1.3), (1.0, 3.4, "k", 75, 1e9))):
             x, y = cx + dx, cy + dy; dt = ta - tf; um = sm(T_FEUER + 0.7, T_FEUER + 1.4, ta) if i == 1 else 0.0
             if pose == "l":
-                if dt > 0: I.add(g, G.fest("n_tot74", lambda: liegend("muetze", 74, ziel=False, kopf_hoch=-0.5, tot=True)), G._boden(x, y, math.pi)); continue
+                if dt > 0: G.R.draw(G.fest("n_tot74", lambda: liegend("muetze", 74, ziel=False, kopf_hoch=-0.5, tot=True)), G._boden(x, y, math.pi)); continue
                 f = G.fest("n_l74", lambda: liegend("muetze", 74, ziel=True, rucksack=False)); M = G._boden(x, y, math.pi); G.R.draw(f, M); continue
             fa = sm(0.0, 0.55, dt); fa = fa * fa
-            f = nah("muetze", art, rucksack=False, kneel=True, lean=0.08 + 1.25 * fa, nod=0.6 * fa, turn=-1.15 * um, reach=((0.42, -0.05, 1.00 - 0.6 * fa), (0.13, -0.17, 0.96 - 0.6 * fa)) if um < 0.02 else (None, (0.10, -0.45, 1.30 + 0.25 * um + 0.08 * math.sin(ta * 9.0))))
+            f = nah("muetze", art, rucksack=False, kneel=True, lean=0.08 + 1.25 * fa, nod=0.6 * fa, turn=-1.15 * um, reach=((0.46, -0.07, 0.98 - 0.6 * fa), (0.14, -0.18, 0.95 - 0.6 * fa)) if um < 0.02 else (None, (0.10, -0.45, 1.30 + 0.25 * um + 0.08 * math.sin(ta * 9.0))))
             M = I.place(x, y, hz(x, y), math.pi); I.add(g, f, M)
             if um < 0.02 and dt < 0.2: gewehr98(g, f.hands[0], f.hands[1], M)
         G._mesh("n_runde", g)
@@ -170,10 +170,10 @@ class Nah:
     def danach(self, ta, cam):
         """Wenzl sitzt barhaeuptig im zertretenen Gras und dreht die runde graue Muetze in den Haenden; neben ihm eine Laterne. Im Hintergrund kniet ein Sanitaeter bei einem Gefallenen."""
         G = self.G; g = Geo(); x, y, wk = self.WENZL_AB; M = G._boden(x, y, wk); dre = 0.5 * math.sin((ta - 456.0) * 0.55); auf_ = sm(461.2, 462.4, ta) * (1 - sm(464.0, 465.0, ta))
-        f = nah("bar", 2, wenzl=True, rucksack=False, sit=True, seat=0.03, beine=B_SITZ, lean=0.26, nod=0.46 - 0.40 * auf_, turn=0.25 * auf_, angst=0.55, reach=((0.43, 0.095 + 0.01 * dre, 0.47 + 0.015 * dre), (0.43, -0.095 + 0.01 * dre, 0.47 - 0.015 * dre))); I.add(g, f, M)
+        f = nah("bar", 2, wenzl=True, rucksack=False, sit=True, seat=0.03, beine=B_SITZ, lean=0.22, nod=0.30 - 0.30 * auf_, turn=0.25 * auf_, angst=0.55, reach=((0.43, 0.095 + 0.01 * dre, 0.47 + 0.015 * dre), (0.43, -0.095 + 0.01 * dre, 0.47 - 0.015 * dre))); I.add(g, f, M)
         c = (welt(M, f.hands[0]) + welt(M, f.hands[1])) / 2 + (0.0, 0.0, -0.01); self.muetze = c; kopfzeug(g, I.tr(*c) @ I.rz(wk + dre) @ I.ry(-0.55) @ I.tr(0, 0, -0.11), "muetze", r=0.112, seg=18); self.wz = welt(M, (0.0, 0.0, 0.75))
         G._mesh("n_danach", g); G.R.draw(G.fest("n_dan_s", self._danach_fest)); lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3); self.laterne = (lx, ly, hz(lx, ly) + 0.30)
-        G.R.draw(G.m_laterne, I.place(*self.laterne, 0.0, 0.11), lit=0.0); G.schein.append((*self.laterne, 1.1, 0.8))
+        G.R.draw(G.m_laterne, I.place(*self.laterne, 0.0, 0.11), lit=0.0); G.schein.append((*self.laterne, 0.7, 0.5))
     def _danach_fest(self):
         G = self.G; g = Geo(); x, y, wk = self.WENZL_AB; gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), G._boden(x - 0.3, y - 0.9, wk + 0.3)); lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3); lz = hz(lx, ly)
         g.box((lx - 0.07, ly - 0.07, lz), (lx + 0.07, ly + 0.07, lz + 0.05), (0.16, 0.15, 0.14)); g.box((lx - 0.06, ly - 0.06, lz + 0.40), (lx + 0.06, ly + 0.06, lz + 0.46), (0.16, 0.15, 0.14))

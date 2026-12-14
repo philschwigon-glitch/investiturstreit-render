@@ -164,7 +164,7 @@ class Befehl:
             self.gr[idx] = 0.0; p = self.P0[idx]
             if (ro, gl) == (12, 0): self.wenzl = (-2.0, -50.0, 0.0); continue
             if (ro, gl) in ((13, 0), (10, 0), (15, 0)): self.fig[(ro, gl)] = (float(p[0]), float(p[1])); continue                              # diese drei bewegen sich (je Bild neu gebaut)
-            w = NORD + float(r.uniform(-0.08, 0.08)); f = landser("fuss", nah=True, art=40 + q, bart="schnauz" if q % 4 == 1 else None, h=float(r.uniform(1.71, 1.84)), nod=float(r.uniform(0.0, 0.20)), turn=float(r.uniform(-0.1, 0.4)))
+            w = NORD + float(r.uniform(-0.08, 0.08)); f = landser("fuss", nah=True, art=40 + q, bart="schnauz" if q % 4 == 1 else None, h=float(r.uniform(1.71, 1.80)), nod=float(r.uniform(0.0, 0.20)), turn=float(r.uniform(-0.1, 0.4)))
             M = I.place(p[0], p[1], 0.0, w); I.add(lu if (gl == 1 and ro in (11, 12)) else g, f, M)                                             # die zwei hinter Wenzl: eigenes Netz (dort steht spaeter die Kamera)
             if gl == 0 or (gl == 1 and ro not in (11, 12)): self.atem_fest.append((mund(f, M), w, float(r.uniform(0, 4.0))))
         self.m_luecke = R.mesh(lu)
@@ -251,7 +251,7 @@ class Befehl:
             a, e = math.radians(az), math.radians(el); d = np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))); rr = np.cross(d, (0, 0, 1.0)); rr /= np.linalg.norm(rr); uu = np.cross(rr, d)
             for k in range(14):
                 q = (1.0 - k / 14.5) ** 1.5; M = np.eye(4); M[:3, 0] = rr * D * math.tan(math.radians(br * q)); M[:3, 1] = uu * D * math.tan(math.radians(ho * q)); M[:3, 2] = -d; M[:3, 3] = eye + d * D
-                R.draw(self.m_scheibe, M=M, alpha=min(0.9, 0.050 * v), emis=1.0, lit=0.0, tint=(*col, 1.0), depth_write=False)
+                R.draw(self.m_scheibe, M=M, alpha=min(0.9, 0.026 * v), emis=1.0, lit=0.0, tint=(*col, 1.0), depth_write=False)
 
     # ------------------------------------------------------------------------------------------------ je Bild
     def _mesh(self, name, geo, M):
@@ -294,11 +294,11 @@ class Befehl:
 
     def wenzl_fig(self, t):
         """Josef Wenzl, 18, im ersten Glied (Blick lokal +x = nach Sueden zum Vorleser): bis 310,3 schlaftrunken (der Kopf sinkt, er faengt ihn wieder) – hebt den Kopf, als verlesen
-        wird (311,3), und sieht zum Vorleser (halb links) – schluckt bei „take revenge“ – zuckt bei „at them“ zurueck – sieht sich dann ueber die rechte Schulter nach dem Hintermann um (340,4–344,3: sein Gesicht
-        zur Kamera im zweiten Glied) und zuletzt zu Boden. Kleiner und schmaler als die Nachbarn (1,66 m; Breite 0,93 ueber die Aufstellmatrix)."""
-        wach = sm(310.3, 311.3, t); d = 0.5 + 0.5 * math.sin((t - 304.0) * 1.25); seit = sm(340.4, 341.9, t) * (1 - sm(344.3, 345.5, t))
-        nod = (1 - wach) * (0.14 + 0.16 * d) + 0.03 + 0.07 * sm(335.3, 335.9, t) * (1 - sm(337.2, 338.0, t)) - 0.06 * sm(338.3, 338.7, t) * (1 - sm(339.6, 340.6, t)) + 0.16 * sm(344.3, 345.6, t)
-        return landser("fuss", wenzl=True, nah=True, art=2, h=1.66, nod=nod, turn=0.26 * wach * (1 - seit) - 1.30 * seit + 0.03 * math.sin(t * 0.8) * (1 - seit), lean=0.02 + 0.04 * (1 - wach) * d)
+        wird (311,3), und sieht zum Vorleser (halb links) – schluckt bei „take revenge“ – zuckt bei „at them“ zurueck – sieht sich dann ueber die rechte Schulter nach dem Hintermann um (340,4–345,3: sein Gesicht
+        zur Kamera im zweiten Glied); bei „now it's an order“ senkt er den Blick. Kleiner und schmaler als die Nachbarn (1,69 m; Breite 0,95 ueber die Aufstellmatrix)."""
+        wach = sm(310.3, 311.3, t); d = 0.5 + 0.5 * math.sin((t - 304.0) * 1.25); seit = sm(340.4, 341.9, t) * (1 - sm(345.3, 346.4, t))
+        nod = (1 - wach) * (0.14 + 0.16 * d) + 0.03 + 0.07 * sm(335.3, 335.9, t) * (1 - sm(337.2, 338.0, t)) - 0.06 * sm(338.3, 338.7, t) * (1 - sm(339.6, 340.6, t)) + 0.10 * sm(344.6, 345.8, t)
+        return landser("fuss", wenzl=True, nah=True, art=2, h=1.69, nod=nod, turn=0.26 * wach * (1 - seit) - 1.30 * seit + 0.03 * math.sin(t * 0.8) * (1 - seit), lean=0.02 + 0.04 * (1 - wach) * d)
 
     def gaehner(self, t):
         """Einer gaehnt: die Hand geht vor den Mund, der Kopf in den Nacken (Umlauf 6,5 s)."""
@@ -330,7 +330,7 @@ class Befehl:
             self._tf = key; tt = 320.0 if key is None else t; self._atem = []; wl = math.pi / 2
             ML = I.place(LESER[0], LESER[1], 0.0, wl); f = self.leser(tt); self._mesh("leser", f, ML); self._atem.append((mund(f, ML), wl, 0.4))
             MT = traeger_M(LESER[0], LESER[1], wl); f, h = self.traeger(tt); self._mesh("traeger", f, MT); self.l_leser = tuple((MT @ np.append(h, 1.0))[:3]); self._atem.append((mund(f, MT), wl + 2.324, 2.2))
-            MW = I.place(self.wenzl[0], self.wenzl[1], 0.0, NORD) @ I.sc(0.97, 0.93, 1.0); f = self.wenzl_fig(tt); self._mesh("wenzl", f, MW); self._atem.append((mund(f, MW), NORD, 1.1))
+            MW = I.place(self.wenzl[0], self.wenzl[1], 0.0, NORD) @ I.sc(0.98, 0.95, 1.0); f = self.wenzl_fig(tt); self._mesh("wenzl", f, MW); self._atem.append((mund(f, MW), NORD, 1.1))
             self.wenzl_kopf = tuple((MW @ np.asarray(f.Hd, float) @ np.array((0.0, 0.0, 0.0, 1.0)))[:3])
             for key_, fn in (((13, 0), self.gaehner), ((10, 0), self.knoepfer), ((15, 0), self.reiber)): x, y = self.fig[key_]; M = I.place(x, y, 0.0, NORD); f = fn(tt); self._mesh("f%d" % key_[0], f, M); self._atem.append((mund(f, M), NORD, 0.5 * key_[0]))
         self._fw = []
@@ -341,11 +341,12 @@ class Befehl:
         R = self.R; e = np.asarray(cam.eye, float)
         for (p, w, ph) in self.atem_fest + self._atem:
             if (p[0] - e[0]) ** 2 + (p[1] - e[1]) ** 2 > 40.0 ** 2: continue
-            c, s_ = math.cos(w), math.sin(w)
+            c, s_ = math.cos(w), math.sin(w); nk = float(np.clip((math.dist(p, e) - 1.0) / 3.0, 0.0, 1.0))                # dicht vor der Kamera keine Wolke (saehe aus wie eine Blase)
+            if nk <= 0: continue
             for j in range(3):
                 u = ((t + ph) / 3.8 + j * 0.07) % 1.0
                 if u > 0.5: continue
-                u *= 2.0; R.draw(self.m_rauch, I.place(p[0] + c * (0.07 + 0.34 * u), p[1] + s_ * (0.07 + 0.34 * u), p[2] + 0.02 + 0.12 * u * u, 0.0, 0.028 + 0.085 * u), alpha=0.11 * min(1.0, u * 7) * (1 - u) ** 1.6, lit=0.7, depth_write=False)
+                u *= 2.0; R.draw(self.m_rauch, I.place(p[0] + c * (0.07 + 0.34 * u), p[1] + s_ * (0.07 + 0.34 * u), p[2] + 0.02 + 0.12 * u * u, 0.0, 0.028 + 0.085 * u), alpha=0.11 * nk * min(1.0, u * 7) * (1 - u) ** 1.6, lit=0.7, depth_write=False)
 
     def bild(self, cam, t, rot=0.0, schein=1.0, fog=0.0016, hell=1.0, luecke=False):
         """rot = 0..1: der Befehl laeuft als rote Welle vom Vorleser aus durch die Glieder, das Licht kippt ins Rote (Farbe Rot = Befehl).

@@ -1,15 +1,20 @@
 """a_brief – Der Brief (0:00–1:16,2). Zeiten = Sekunden der Aufnahme (aus dem Ton gemessen: quellen/wortzeiten-0-100s.json).
-Einstellungen (alle Ortswechsel als Kartenflug in EINER Bewegung, keine Schnitte ausser dem Zeitsprung Nacht -> Tag bei 24,5 s):
-  0–9,3    Unterstand, 28.12.1914 nachts: schreibende Hand, Rueckfahrt zur Halbnahen durch die Schnittflaeche
+Einstellungen (Runde 3: Kamerawege wie in Video 11, aber frueher weit hinein und laenger auf den Haltepunkten; kein Schnitt ausser dem Zeitsprung Nacht -> Tag bei 24,5 s):
+  0–9,3    Unterstand, 28.12.1914 nachts: schreibende Hand („Liebe Eltern!“), Rueckfahrt zur Halbnahen durch die Schnittflaeche
   9,3–15,7 Kartenflug HINAUS (Unterstand -> Stellung -> Frontabschnitt -> Europakarte); die rote Linie im Gelaende und die rote Linie der Karte
-           liegen deckungsgleich (Kartenlinie im Modellbereich = front._D), die Karte blendet darueber ein
+           liegen deckungsgleich (Kartenlinie im Modellbereich = front._D), die Karte blendet darueber ein; am Horizont fernes Flackern der Front (front.py)
   14,8–17,2 Karte: Weg des Briefs nach Schwandorf, ≈ 700 km
-  17,2–23,1 Kartenflug HINEIN zurueck zum Schreiber (Josef Wenzl), langsame Zufahrt bis 24,6
-  24,5–33  26.12. bei Tag: Posten an der Brustwehr, EIN Bogen hinauf, bis beide Linien zu sehen sind; Karte, Datum laeuft zurueck zum 1. August
-  35,9–46,4 Kartenflug HINEIN nach Schwandorf und ohne Schnitt weiter hinab auf den Markt bis vor den Mobilmachungs-Anschlag (lesbar etwa 46,5–47,6)
-  46,4–52,0 ohne Halt weiter: Kamera steigt, loest sich vom Anschlag, ueber Josef Wenzls Schulter hinein in die kleine Europakarte der Zeitung
-            (gleichmaessig verteilt; gemessene Bildaenderung je Bild 160x90 grau: Sekundenmittel 10–14, Spitze 16,6)
-  51,5–76,2 die Zeitungskarte wird deckungsgleich zur Buendniskarte; „THE ENEMY“.
+  17,2–23,1 Kartenflug HINEIN zurueck zum Schreiber (Josef Wenzl, Namenstafel), langsame Zufahrt bis 24,6
+  24,5–33  26.12. bei Tag: Posten an der Brustwehr, Kraehen an den verschneiten Gefallenen im Niemandsland (graben.py), EIN Bogen hinauf, bis beide Linien
+           zu sehen sind; Karte, Datum laeuft zurueck zum 1. August
+  35,9–45,2 Kartenflug HINEIN nach Schwandorf: bei 39 s schon ~1,3 km ueber der Stadt, 39,5–41 Ortsnamen, 41–44,8 langsam ueber den Markt hinab
+            bis vor den Mobilmachungs-Anschlag
+  45,2–47,5 Anschlag MOBILIZATION steht lesbar im Bild (Kamera rueckt nur noch sehr langsam nach)
+  47,5–52,0 Kamera steigt, loest sich vom Anschlag, ueber Josef Wenzls Schulter hinein in die kleine Europakarte der Zeitung
+  51,5–76,2 die Zeitungskarte wird deckungsgleich zur Buendniskarte; 53,1–56,7 bei Sarajevo zwei Bildmedaillons (Gavrilo Princip, Franz Ferdinand); „THE ENEMY“.
+BILDQUELLEN Medaillons: bilder/medaillon-princip.png und bilder/medaillon-franz-ferdinand.png sind Ausschnitte der Portraets des Sarajevo-Films
+(../sarajevo-1914/bilder/portraet-5-princip.png, portraet-franz-ferdinand.png; Herkunft dort in quellen/QUELLEN.md: Princip nachgezeichnet nach dem Haftfoto
+auf Wikimedia Commons, Franz Ferdinand ein erzeugtes Bild – also KEIN zeitgenoessisches Foto; Lizenzpruefung der Vorlagen dort noch offen).
 ANNAHMEN: Wenzl am 1.8.1914 auf dem Schwandorfer Markt mit Zeitung (nicht belegt; Sinnbild fuer „he can read in the paper“); „Schwandorfer Tagblatt“ als Titel
 (ein Blatt dieses Namens ist fuer 1914 nicht geprueft); Anschlagtext sinngemaess; Bahnlinien/Fluesse der Umgebungskarte von Hand eingetragen (Lage auf ~2 km);
 Verlauf der Westfront grob; Unterstand/Graben siehe front.py, graben.py."""
@@ -78,13 +83,13 @@ class Szene:
         # der Verlauf des Abstands ist eine monotone Kurve (kein Halt ueber der Stadt), danach Fahrt zu Wenzl und in die Zeitungskarte
         AZ = math.degrees(math.atan2(-L.t_f[0], -L.t_f[1])); self.u_o = (L.plakat, 4.0, AZ, 2.0, 36.0)
         self.fl_o = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), (7.6, 50.25), 13.5, self.u_o, b_karte=(45000.0, 9000.0), b_kipp=(5200.0, 13.8)); self.KF = {K.D: (GRAU, 0.55), K.B: (HELL, 0.25)}
-        d0 = KG.dist_m(self.fl_o.b0, 36.0); TD = [(35.9, math.log(d0)), (36.2, math.log(d0) - 0.07), (36.6, math.log(d0) - 0.45), (37.1, 12.4), (37.6, 11.0), (38.1, 9.6), (38.6, 8.2), (39.0, 7.2), (39.6, 6.5), (40.4, 5.8), (41.4, 4.98), (42.4, 4.16),
-                                                 (43.4, 3.36), (44.2, 2.78), (44.8, 2.45), (45.2, 2.30), (45.94, math.log(7.2)), (46.68, math.log(4.85))]   # bei 39 s schon 1,3 km ueber der Stadt; ab 40 s langsam hinab
+        d0 = KG.dist_m(self.fl_o.b0, 36.0); TD = [(35.9, math.log(d0)), (36.2, math.log(d0) - 0.07), (36.55, math.log(d0) - 0.45), (36.85, 12.4), (37.3, 11.0), (37.75, 9.6), (38.2, 8.2), (38.6, 7.2), (39.2, 6.5), (40.0, 5.8), (41.0, 4.98), (42.0, 4.16),
+                                                 (43.0, 3.36), (43.8, 2.78), (44.4, 2.45), (44.8, 2.30), (45.3, math.log(7.2)), (45.75, math.log(6.0)), (46.68, math.log(4.85))]   # bei 38,6 s schon 1,3 km ueber der Stadt; ab 40 s langsam hinab
         self._ld = PchipInterpolator([a for a, b in TD], [b for a, b in TD]); self._ld0 = math.log(d0)
         zb = L.zbild; el = math.degrees(math.asin(float(zb[1][2]))); waz = L.wenzl_az; ld = lambda q: float(self._ld(q))
-        # Fahrt vom Anschlag zu Wenzl und in die Zeitung: loest sich ab 45,2 aus dem Anflug (kein Halt), Ziel wandert vom Anschlag (0) zum Zeitungsbild (1); Spalten: t, Zielanteil, ln Abstand, Azimut, Hoehenwinkel, Bildwinkel
+        # Fahrt vom Anschlag zu Wenzl und in die Zeitung: loest sich ab 44,8 aus dem Anflug; 45,75–46,7 fast stehend vor dem Anschlag (6 m -> 4,85 m), Ziel wandert vom Anschlag (0) zum Zeitungsbild (1); Spalten: t, Zielanteil, ln Abstand, Azimut, Hoehenwinkel, Bildwinkel
         ZL = math.log(zb[2] / 2 / math.tan(math.radians(19.0)))
-        KZ = [(44.8, 0.0, ld(44.8), AZ, 2.0, 36.0), (45.0, 0.0, ld(45.0), AZ, 2.0, 36.0), (45.2, 0.0, ld(45.2), AZ, 2.0, 36.0), (45.94, 0.03, math.log(7.2), AZ - 0.3, 6.5, 36.0), (46.68, 0.16, math.log(4.85), AZ - 2.2, 16.0, 36.2), (47.54, 0.45, math.log(2.95), AZ - 7.0, 29.0, 36.6), (48.40, 0.72, math.log(1.85), waz + 14.6, 42.0, 37.0),
+        KZ = [(44.4, 0.0, ld(44.4), AZ, 2.0, 36.0), (44.6, 0.0, ld(44.6), AZ, 2.0, 36.0), (44.8, 0.0, ld(44.8), AZ, 2.0, 36.0), (45.3, 0.03, math.log(7.2), AZ - 0.3, 6.5, 36.0), (45.75, 0.075, math.log(6.0), AZ - 0.9, 10.5, 36.1), (46.68, 0.16, math.log(4.85), AZ - 2.2, 16.0, 36.2), (47.54, 0.45, math.log(2.95), AZ - 7.0, 29.0, 36.6), (48.40, 0.72, math.log(1.85), waz + 14.6, 42.0, 37.0),
               (49.26, 0.90, math.log(1.17), waz + 9.6, 55.5, 37.4), (50.0, 0.975, math.log(0.78), waz + 5.1, 69.5, 37.8), (50.74, 1.0, math.log(0.50), waz + 1.6, 82.0, 38.0), (51.23, 1.0, math.log(0.378), waz + 0.4, 78.5, 38.0),
               (51.6, 1.0, ZL + 0.068, waz, el, 38.0), (51.85, 1.0, ZL + 0.012, waz, el, 38.0), (52.0, 1.0, ZL, waz, el, 38.0), (52.3, 1.0, ZL, waz, el, 38.0)]      # Blickrichtung steht ab 51,6; der Abstand laeuft unter der Ueberblendung aus
         self._kz = PchipInterpolator([k[0] for k in KZ], [k[1:] for k in KZ]); self._zp = (np.array(L.plakat, float), np.array(zb[0], float))
@@ -156,7 +161,7 @@ class Szene:
                 F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
-            cam = self.fl_o.stand(self.s_o(t))[0] if t < 45.2 else self.k_zeitung(t)
+            cam = self.fl_o.stand(self.s_o(t))[0] if t < 44.8 else self.k_zeitung(t)
             if t < 52.3:
                 rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
                 Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, liste=li)
@@ -204,14 +209,14 @@ class Szene:
                 u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, kb * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, kb * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, kb, outline=(255, 255, 255))
                 KG.ankunft(o, sp, t, 35.9, AMBER, kb); o.dot(sp, 6, AMBER, kb); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, kb, "l", 2.5)
                 d = datetime.date(1914, 12, 28) - datetime.timedelta(days=int(round(149 * u))); s = f"{d.day} {d.strftime('%B').upper()} 1914"
-                kd = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.4, 38.0)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
+                kd = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.0, 37.6)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
         # ---- 39,6–51,6 Schwandorf, 1. August 1914: Stadt, Markt, Anschlag, Wenzl mit der Zeitung
         if not an_front:
-            a = pulse(t, 38.9, 43.4, 0.4, 0.4)
+            a = pulse(t, 38.5, 43.0, 0.4, 0.4)
             if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914", a)
-            a = ramp(t, 39.5, 39.9) * (1 - ramp(t, 40.6, 41.0))
+            a = ramp(t, 39.1, 39.5) * (1 - ramp(t, 40.3, 40.7))
             if a > 0: S = self.S; KG.schild(o, S.p3(*SW.BLASTURM, 26.0), "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, S.turmuhr, "ST. JAKOB", a * 0.9, 70, -60, 22, TEXT); KG.schild(o, S.p3(-330.0, 480.0, 1.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
-            a = pulse(t, 44.9, 47.5, 0.35, 0.4)
+            a = pulse(t, 44.6, 47.5, 0.35, 0.4)
             if a > 0: KG.tafel(o, "MOBILIZATION", "GERMAN EMPIRE · 1 AUGUST 1914", a, farbe=ROT)
             a = pulse(t, 48.6, 51.4, 0.3, 0.3)
             if a > 0: KG.tafel(o, "JOSEF WENZL", "SUMMER 1914", a)

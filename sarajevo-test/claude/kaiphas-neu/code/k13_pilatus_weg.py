@@ -42,7 +42,11 @@ def hell_a(ta): return float(np.interp(ta, GT, GV))      # Rezeptur A: Aufhellun
 def fuell(ta): return float(np.interp(ta, FT, FV))         # vor Sonnenaufgang: mehr Himmelslicht (die Schatten der tiefen Sonne sind lang – sonst wuerde es nach der Mondnacht dunkler)
 def sonne_el(ta): return float(np.interp(ta, [971.0, 990.0, 995.5, 1000.0, 1004.0, 1012.0, 1020.0, 1048.4], [-2.9, -2.6, -2.3, 1.2, 4.0, 8.5, 15.0, 15.0]))   # 7. Runde: ab 1020 (Kamera am Palast) steht die Sonne still – die Schattenkarte springt sonst alle 0,56 s um 0,1 Grad (Schattenkanten an Treppe und Saeulen zucken)
 T_LOS = 999.2                # "they lead him out of the high priest's house"
-T_FUSS, T_TOR = 1026.0, 1037.2       # der Gefangene am Fuss der Treppe / im Tor
+T_FUSS, T_TOR = 1026.0, 1040.0       # der Gefangene am Fuss der Treppe / im Tor
+# 8. Runde (Rueckmeldung 17:16): Er ging im Gang zwischen Mauer und Saeulen (x1 + 1,55) – und damit mitten DURCH den offenen Suedfluegel des Tors
+# (das Blatt steht offen von x1 + 0,17 bis x1 + 2,31 quer im Gang, seine Spitze reicht bis an die Saeule bei yT - 2). Jetzt fuehrt der Weg von der
+# Treppe schraeg hinaus auf die offene Terrasse (x1 + 4,7, vor der Saeulenreihe), an ihr entlang und zwischen den beiden mittleren Saeulen gerade
+# durch die offene Mitte des Tors. Er kommt 2,8 s spaeter im Tor an (1040,0), damit er HINTER Pilatus kreuzt, der auf derselben Mittellinie herauskommt.
 PX_KEYS = [(1030.0, -613.4), (1033.6, -613.4), (1038.4, -604.35), (1042.4, -604.35), (1045.0, -609.4), (1045.3, -609.4), (1048.0, -604.35), (1060.0, -604.35)]   # Pilatus: x auf der Terrasse
 
 
@@ -188,7 +192,7 @@ class Szene:
         yS = yT - 13.0 - 5.6                                                        # Fuss der Suedtreppe
         self.yL0, self.yL1 = yS - 2.0, yT + 13.0 + 5.6 + 2.0
         xw = x1 + 1.55                                                              # Gang auf der Terrasse zwischen Mauer und Saeulen
-        tail = [(x1 + 12.0, yS - 3.6), (x1 + 7.5, yS - 3.7), (x1 + 2.3, yS - 3.4), (x1 + 2.0, yS), (x1 + 2.0, yT - 13.0), (xw, yT - 10.5), (xw, yT - 1.6), (x1 + 0.4, yT), (x1 - 2.6, yT)]
+        tail = [(x1 + 12.0, yS - 3.6), (x1 + 7.5, yS - 3.7), (x1 + 2.3, yS - 3.4), (x1 + 2.0, yS), (x1 + 2.0, yT - 13.0), (x1 + 4.7, yT - 11.3), (x1 + 4.7, yT - 1.5), (x1 + 3.3, yT), (x1 + 0.4, yT), (x1 - 2.6, yT)]   # 8. Runde: vor der Saeulenreihe, durch die Tormitte (nicht durch den Fluegel)
         tail = np.concatenate([KG.glatt(np.array([self.pB] + tail[:3]), 2), np.array(tail[3:5]), KG.glatt(np.array(tail[4:]), 2)[1:]])
         self.jp = np.concatenate([self.route[:-1], KG.weg(tail, 0.5)[0]]); jl = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.jp, axis=0), axis=1))])
         def s_bei(p): k = np.where(jl > self.LB - 1)[0]; return float(jl[k[int(np.argmin(np.hypot(self.jp[k, 0] - p[0], self.jp[k, 1] - p[1])))]])
@@ -249,7 +253,7 @@ class Szene:
 
     def tor_auf(self, ta):
         """Das Tor zur Terrasse, 0 zu .. 1 offen (7. Runde): zu, bis Pilatus herauskommt (Ebene des Tors rund 1034,3); die Fluegel schwingen 1032,0–1033,5 auf und
-        bleiben offen – der Gefangene wird 1037,2 hineingefuehrt; k14 beginnt mit offenem Tor und schliesst es 1050,4–1052,4."""
+        bleiben offen – der Gefangene wird 1040,0 (8. Runde) durch die offene Mitte hineingefuehrt; k14 beginnt mit offenem Tor und schliesst es 1050,4–1052,4."""
         return ramp(ta, 1032.0, 1033.5)
     def tor_zeichnen(self, u):
         """wie k15.Szene.tor_zeichnen: zwei Fluegel vor der dunklen Torflaeche des Modells, sie schwingen nach aussen bis 86 Grad."""

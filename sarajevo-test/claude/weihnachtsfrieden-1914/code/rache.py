@@ -6,6 +6,13 @@ ANNAHMEN / SINNBILDER: Dorfgrundriss, Kirche, Schloss und Muehle nur als Ruinen-
 die Bahre mit dem zugedeckten Oberst, die Maenner ohne Muetze und der Feldgeistliche; Krankentraeger, Verbandplatz, Fuhrwerke, Kraehen; Brustwehren aus Sandsaecken,
 Graeberreihen dicht hinter beiden Linien (zeigt: beide Seiten haben ihre Toten); der Brite am Grab; Abstand der Linien 60 m; Appellplatz mit Feldkueche, Wagen, Zelten, Verwundeten und dem Schreiber, der Namen streicht;
 was von den Fehlenden am Platz liegen bleibt (Rucksack, Muetze, Gewehr) ist ein Sinnbild.
+RUNDE 3 (Umbau): Jahreszeit spaeter Herbst (entsaettigte Flur, geschlossene Wolkendecke, kein Sonnenschatten). Das Regiment steht mit der Front nach Norden,
+Wenzl im ersten Glied, der Platz links neben ihm ist leer. Zwischen den Linien echte Trichtermulden mit Wasser (Feinnetz), ein flacher Graben mit Aufwurf und EINER
+Lage Sandsaecke (Ende Oktober 1914 gab es noch keine ausgebauten Stellungen – Annahme: hastig ausgehobene Schuetzenloecher/-graeben), niedriger Draht.
+Graeber laengs zur Linie, Kreuz am Kopfende; das Taefelchen „R.I.P.“ am britischen Kreuz ist ein Sinnbild (keine Namen – der Mann aus der 1. Kompanie bleibt
+unbenannt). Fernes Geschuetzfeuer nur als weiches Flackern am Horizont. Im Abteil (Rueckblende) sitzt der Schreiber als Hintergrundfigur am Fenster (abteil.schreiber,
+abschaltbar ueber Rache.SCHREIBER). Dass das Regiment Anfang November bereits nach Sueden (Wytschaete/Messines) verlegt war, wird hier nicht gezeigt: der Appell
+„bei Gheluvelt“ ist ein Sinnbild fuer die Zahlen des Sprechers. Alle Muetzen sind oben geschlossen (volk.unter_muetze), Wenzl nach messines.wenzl_fig.
 Regeln: Wer geht, bewegt die Beine (Gangphase haengt am Weg); alles ist eine reine Funktion der Zeit; Gewalt zurueckhaltend (wer faellt, verschwindet – ein Kreuz entsteht)."""
 import math
 import numpy as np
