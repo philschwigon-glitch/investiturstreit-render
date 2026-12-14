@@ -77,7 +77,7 @@ class Nah:
         """Wenzl (25. Glied, rechte Rotte) und seine Nachbarn in der Marschkolonne; an den Graebern (392,6–396,6) dreht er den Kopf nach rechts."""
         G = self.G; g = Geo(); d = 1.45 * ta; schau = sm(392.6, 393.5, ta) * (1 - sm(395.9, 396.8, ta))
         for (gl, ro) in self.kn:
-            x, y, z, w = G.kol_ort(ta, gl, ro); ph = (d / 1.44 + 0.37 * gl + 0.5 * (ro % 2)) % 1.0; wz = (gl, ro) == (24, 3)
+            x, y, z, w = G.kol_ort(ta, gl, ro); ph = (d / I.zyklus(None, "walk", 1.74) + 0.37 * gl + 0.5 * (ro % 2)) % 1.0; wz = (gl, ro) == (24, 3)
             if wz: f = nah("muetze", 2, wenzl=True, gewehr="schulter", walk=ph, tempo="walk", lean=0.06, turn=-1.05 * schau, nod=0.10 + 0.12 * schau, angst=0.5 * schau)
             else: f = nah("muetze", 20 + gl * 4 + ro, bart="schnauz" if (gl + ro) % 3 == 0 else None, gewehr="schulter", walk=ph, tempo="walk", lean=0.07, nod=0.12, h=1.73 + 0.02 * ((gl + ro) % 4), turn=-0.6 * schau if (gl, ro) == (25, 3) else 0.0)
             M = I.place(x, y, z, w); I.add(g, f, M)
@@ -144,7 +144,7 @@ class Nah:
             for n in range(3):
                 tj = T_FEUER + 0.05 + 0.35 * i + 1.3 * n
                 if ta >= tj: rec = max(rec, math.exp(-(ta - tj) * 9.0)); fl = fl or ta - tj < 0.07
-            if d > 0.005: f = nah("pickel", art, bart=bart, walk=(-d / 1.44 + 0.3 * i) % 1.0, tempo="walk", lean=0.10, reach=TRAG, h=1.75)
+            if d > 0.005: f = nah("pickel", art, bart=bart, walk=(-d / I.zyklus(None, "walk", 1.75) + 0.3 * i) % 1.0, tempo="walk", lean=0.10, reach=TRAG, h=1.75)
             else: r1 = np.array((0.14 - 0.04 * rec, -0.18, 1.37)); l1 = np.array((0.46 - 0.04 * rec, -0.07, 1.40)); r0 = np.array(TRAG[1]); l0 = np.array(TRAG[0]); f = nah("pickel", art, bart=bart, step=0.30, lean=0.04 + 0.05 * an, nod=0.06 * an, turn=0.35 * math.sin(ta * 0.7 + i) * (1 - an), reach=(tuple(l0 + (l1 - l0) * an), tuple(r0 + (r1 - r0) * an)), h=1.75)
             M = I.place(x, y, z, math.pi); I.add(g, f, M); a, b = gewehr98(g, f.hands[0], f.hands[1], M)
             if fl: G.blitze.append((b[0], b[1], b[2], 0.16, 0))
