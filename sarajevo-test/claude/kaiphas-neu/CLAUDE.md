@@ -143,3 +143,12 @@ Arbeitsliste: `quellen/rueckmeldung-7.md`. Nur an Standbildern und Messungen gep
 - **k19:** Lanzenstich mit Lupe 1402,2–1408,6 s. **k17/k18:** Rauch mit gemeinsamer Zeitbasis (ab 1158,0 s) und gleicher Helligkeit.
 - **k20:** am Coenaculum (Ostersonntag) elf; an Pfingsten ZWÖLF Apostel (Apg 1,26; 2,14 – Entscheidung des Nutzers nach Empfehlung, 4K-Stücke auf `vast-kaiphas-4ke`). **k21:** alle Kolonnen ziehen ein, Rot blendet 1588,2–1589,0 s aus. **k22:** Halbkreis vor ihm am Ölberg. **k23:** `JW` 8 m vor dem Haineingang.
 - **4K:** `SCALE=2` (3840×2160) an k06 und k22 getestet, ~6 GB je Prozess; Stücke werden größer (GitHub-Grenze 100 MB je Datei beachten: mehr TEILE oder höherer CRF).
+
+## Stand 14.12. (8. Runde: vier Stellen, neuer Schluss)
+
+Nur an Standbildern und Messungen geprüft, kein Video gerendert.
+
+- **Neue Tonspur** (1811,8 s statt 1776,1 s; bis 1730,5 s gleich, ab „And then the man in the olive grove“ alles um 35,69 s später). Zuordnung Sätze/Zeiten: `quellen/wortzeiten-schluss-neu.md`.
+- **k23:** `A0 = 1716.5`, `A1 = 1812.0` (DUR 95,5). Ablauf: Garten – Stadt am Abend mit Hof-Lupe – Landkarte – **Ufer als Vollbild** (`ufer()`, 1745,9–1772,6: Jesus sitzt, Petrus kommt, drei Fragen, Hand auf der Schulter, die sechs anderen treten hinzu) – **Garten von heute mit offenem Tor** (`heute()`, bis 1785,0) – Ölgarten wie bisher mit alter Zeit (`stadtbild(ta - DT, False)`, `DT = 35.69`). Szenengrenzen davor unverändert.
+- **k01:** Lupe 43,75–49,25 s ins Innere der Antonia (`Gewandkammer`, Josephus Ant. 18,90–95). **k06:** Tische kippen mit Ausholen, Stoß, Rückprall (`kipp`, `rutsch`). **k13:** Gefangener geht vor den Säulen und durch die Tormitte (`T_TOR = 1040.0`).
+- Annahmen: `quellen/annahmen-modell.md` (8. Runde).

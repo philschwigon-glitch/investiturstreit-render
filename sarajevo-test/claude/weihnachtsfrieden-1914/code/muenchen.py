@@ -147,7 +147,7 @@ class Muenchen:
                 z1_, z0_ = -q * 0.46, -(q + 1) * 0.46; c_ = (0.92, 0.93, 0.95) if q % 2 == 0 else (0.30, 0.52, 0.82)
                 for i_ in range(nx): a_, b_ = (0.06 + 2.3 * U[i_], Yw[i_]), (0.06 + 2.3 * U[i_ + 1], Yw[i_ + 1]); Q_ = [(a_[0], a_[1], z0_), (b_[0], b_[1], z0_), (b_[0], b_[1], z1_), (a_[0], a_[1], z1_)]; fg.quads([Q_, Q_[::-1]], c_)
             self.m_fahne.append(R.mesh(fg))
-        self.koenig = (px_, py_ + 0.7, 0.8); self.M_koenig = I.place(px_, py_ + 0.7, 0.8, math.radians(30.0)); self.NK = 48; self.m_koenig = [R.mesh(koenig(k / self.NK)) for k in range(self.NK)]   # spricht zum linken Fluegel hin (dort stehen die Juengsten); 48 Phasen = 3,2 s
+        self.koenig = (px_, py_ + 0.7, 0.8); self.M_koenig = I.place(px_, py_ + 0.7, 0.8, math.radians(38.0)); self.NK = 48; self.m_koenig = [R.mesh(koenig(k / self.NK)) for k in range(self.NK)]   # spricht zum linken Fluegel hin (dort stehen die Juengsten); 48 Phasen = 3,2 s
         for k, (dx_, dy_) in enumerate(((-2.0, -0.5), (-2.9, -0.5), (-1.3, -1.5), (-2.4, -1.5))): I.put(g, V.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ + dy_, 0.8, math.pi / 2)
         for i in range(70):                                                                                                         # Zuschauer draussen am Gitter (Angehoerige, Kinder)
             zx = float(r.choice([-1, 1]) * r.uniform(8.0, 84.0)); v = int(r.choice([0, 1, 2, 2, 3, 3, 4])); I.put(g, SL.buerger(v), zx, -62.5 - r.random() ** 2 * 2.2, 0.0, math.pi / 2 + r.uniform(-0.3, 0.3), 0.72 if v == 4 else r.uniform(0.94, 1.05))

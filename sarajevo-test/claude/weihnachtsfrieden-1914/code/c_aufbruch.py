@@ -12,8 +12,8 @@ Einstellungen (Filmzeit):
   120,6–123,9 Kartenzoom auf Muenchen; die Karte gibt 122,9–123,9 den Hof als Ganzes frei: Blick von Sueden, hoch hinter dem Podest, frontal auf das Regiment, die Schule dahinter
   123,9–140,8 EIN stetiger Abstieg ueber die Bloecke (300 -> 3,2 m; Hervorhebungen), der Blick dreht dabei sacht von der Frontale ins Dreiviertelprofil; nah vor Wenzl
   140,8–142,3 Halt auf Wenzl (juengster Mann, keine Helme); 142,3–143,6 die Kamera setzt 3 m zurueck und hebt sich (Muetze)
-  143,6–148,8 OHNE Schnitt: langsamer Schwenk mit Fahrt ueber den freien Hof hinueber zu Koenig Ludwig III. auf dem Podest; 148,8–149,4 Nahaufnahme: er spricht und gestikuliert
-  149,4–152,0 die Kamera steigt auf und zurueck; die Bayernkarte legt sich darueber (149,6–150,75) und zoomt aus; ab 150,6 faehrt das Zugsymbol Richtung Lechfeld
+  143,5–149,2 OHNE Schnitt: langsamer Schwenk mit Fahrt ueber den freien Hof hinueber zu Koenig Ludwig III. auf dem Podest (er spricht und gestikuliert), nah ab 149,2
+  149,5–152,0 die Kamera steigt auf und zurueck; die Bayernkarte legt sich darueber (149,6–150,75) und zoomt aus; ab 150,6 faehrt das Zugsymbol Richtung Lechfeld
               (karten.zug_muenchen_lechfeld, gemeinsam mit e_lechfeld). Uebergabe bei 152,0 bildgleich mit dem ersten Bild von e_lechfeld.
 Stimmung: Wenzls stolzes, offenes Gesicht und sein Blick zum Koenig (die Kamera folgt ihm), warme Augustsonne ueber Feldern und Bahnsteig, Rauchfahne, wehende Fahnen,
 winkende Tuecher in eigenem Takt. Namensschilder zeigen mit dem Punkt auf Wenzls Oberkoerper.
@@ -77,11 +77,11 @@ def weg_glatt(P, n=3):
 def _mkeys(W, Kg, C):
     Z = lambda f: tuple(np.asarray(W) + (np.asarray(Kg) - np.asarray(W)) * f)                   # Blickziel auf dem Weg von Wenzl zum Koenig
     # Schwenk zum Koenig (gemessen: dicht an den Reihen kostet jede Fahrt des Blickziels zu viel Bildaenderung): ERST 3 m zuruecksetzen und anheben (142,3–143,6),
-    # DANN gleichmaessig drehen (~7,6 Grad/s) und dabei ueber den freien Hof wandern, ZULETZT die Zufahrt auf den Koenig.
+    # DANN langsam drehen (4,5 Grad/s, solange die Reihen im Bild sind, danach ~6 Grad/s) und dabei ueber den freien Hof wandern, ZULETZT die Zufahrt auf den Koenig.
     return [(123.0, *C, 300.0, 9.0, 54.0), (124.2, *C, 296.0, 9.0, 54.0), (126.6, *C, 205.0, 6.0, 43.0), (129.0, *C, 150.0, 2.0, 37.0), (131.0, C[0] + 0.8, C[1] - 4.0, 0.3, 112.0, -2.0, 33.0),
             (133.0, C[0] + 2.2, C[1] - 9.0, 0.8, 78.0, -7.0, 29.0), (136.6, W[0] - 0.3, W[1] + 1.0, 1.35, 27.0, -20.0, 18.0), (138.3, *W, 10.5, -28.0, 10.0), (139.6, *W, 4.7, -34.0, 7.0), (140.8, *W, 3.2, -38.0, 6.0),
-            (142.3, *W, 3.1, -44.0, 5.8), (143.6, *W, 6.0, -51.0, 8.5), (144.2, *Z(0.07), 6.3, -55.5, 9.0), (148.1, *Z(0.93), 4.2, -85.0, 5.0), (148.8, *Kg, 3.7, -88.0, 4.0), (149.4, *Kg, 3.6, -88.5, 4.0),
-            (150.9, Kg[0], Kg[1], Kg[2] + 0.6, 4.4, -88.5, 14.0), (152.1, Kg[0], Kg[1], Kg[2] + 0.6, 4.45, -88.5, 14.5)]
+            (142.3, *W, 3.1, -44.0, 5.8), (143.5, *W, 5.2, -50.0, 8.0), (145.5, *Z(0.22), 5.6, -59.0, 8.5), (148.6, *Z(0.90), 4.3, -77.0, 5.0), (149.2, *Kg, 3.7, -80.0, 4.0), (149.5, *Kg, 3.65, -80.3, 4.0),
+            (150.9, Kg[0], Kg[1], Kg[2] + 0.6, 4.4, -80.3, 14.0), (152.1, Kg[0], Kg[1], Kg[2] + 0.6, 4.45, -80.3, 14.5)]
 def flugcam(fl, st, u_, kb):
     """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
     Welt im Kartenloch dort, wo die Karte den Ort zeigt) und gleitet erst zwischen den Kartenbreiten kb auf das eigentliche Ziel – unsichtbar klein gegen die Bildbreite."""
