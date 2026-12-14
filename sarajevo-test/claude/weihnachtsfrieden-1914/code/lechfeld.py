@@ -180,7 +180,9 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
         d.box((-0.305 * sc, -0.155 * sc, 0.255 * sc), (-0.125 * sc, 0.155 * sc, 0.515 * sc), tuch); d.box((-0.325 * sc, -0.10 * sc, 0.29 * sc), (-0.305 * sc, 0.10 * sc, 0.44 * sc), (0.40, 0.39, 0.30)); d.box((-0.345 * sc, -0.062 * sc, 0.33 * sc), (-0.325 * sc, 0.062 * sc, 0.43 * sc), (0.11, 0.11, 0.12))
         man = (0.40, 0.42, 0.40); I.limb(d, (-0.215 * sc, -0.17 * sc, 0.545 * sc), (-0.215 * sc, 0.17 * sc, 0.545 * sc), 0.042 * sc, 0.042 * sc, man, 8)
         for sd in (1, -1): I.limb(d, (-0.215 * sc, sd * 0.185 * sc, 0.545 * sc), (-0.215 * sc, sd * 0.185 * sc, 0.27 * sc), 0.042 * sc, 0.042 * sc, man, 8)
-    if gewehr == "schulter": I.limb(d, (0.13 * sc, 0.225 * sc, 0.10 * sc), (-0.07 * sc, 0.245 * sc, 0.80 * sc), 0.020 * sc, 0.011 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, (0.02 * sc, 0.238 * sc, 0.48 * sc), (-0.078 * sc, 0.247 * sc, 0.83 * sc), 0.008 * sc, 0.007 * sc, (0.10, 0.10, 0.11), 5)
+    if gewehr == "schulter":                                                                                                              # „Gewehr ueber“: Kolben in der linken Hand vor dem Leib, Lauf liegt AUF der linken Schulter
+        ko = np.array([0.22, 0.17, 0.14]) * sc; mu = np.array([-0.333, 0.245, 1.26]) * sc; ri = (mu - ko) / np.linalg.norm(mu - ko)
+        I.limb(d, tuple(ko), tuple(ko + ri * 0.62 * sc), 0.030 * sc, 0.020 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, tuple(ko + ri * 0.55 * sc), tuple(mu), 0.012 * sc, 0.009 * sc, (0.10, 0.10, 0.11), 5)
     if gewehr == "fuss": I.limb(d, (0.10 * sc, -0.27 * sc, -0.50 * sc), (0.10 * sc, -0.25 * sc, 0.21 * sc), 0.020 * sc, 0.011 * sc, (0.30, 0.19, 0.11), 6); I.limb(d, (0.10 * sc, -0.255 * sc, -0.05 * sc), (0.10 * sc, -0.25 * sc, 0.235 * sc), 0.008 * sc, 0.007 * sc, (0.10, 0.10, 0.11), 5)
     I.add(g, d, g.T)
     if muetze:
@@ -205,7 +207,9 @@ def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10)):
         for sd in (1, -1): I.limb(e, (hr * 0.955, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.34, hr * -0.37), hr * 0.055, hr * 0.028, br, 5)
     I.add(g, e, g.Hd); return g
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
-    kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12)); g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
+    kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
+    if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
+    g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
     if nah: gesicht(g, art, bart, haar=front.WENZL_HAAR if wenzl else kw.get("hair", (0.20, 0.15, 0.10)))
     return ausruestung(g, gewehr, rucksack, muetze)
 
