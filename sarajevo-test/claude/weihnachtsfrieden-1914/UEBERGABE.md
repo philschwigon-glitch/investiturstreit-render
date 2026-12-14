@@ -194,3 +194,16 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
 - Rohdateien liegen nur im Arbeitsordner (Abbild `raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/NNN/NN_MM.bvh`, Verzeichnis `cmu-mocap-index-text.txt`).
 - Zweiter Test: `vast-weihnacht-54` (6 Stücke, 540 Bilder) -> `ausgabe/muster/bewegungstest2_echte_bewegung_1080p.mp4`. Nächster Zielbranch `-55`.
 - Offen: Urteil des Nutzers; Aufnahme „marsch“ (20_06, 0,95 m/s) noch ungenutzt; Tragen/Hinken/Stolpern/Kriechen bei Bedarf nachladen; Tiere haben keine Aufnahmen.
+
+## Runde 5: Muster 1:16–3:23 (14.12., 18:10)
+
+- Nutzer zum zweiten Bewegungstest: „damit sieht es viel besser aus“ -> Auftrag: 60–120 s im neuen Stil. Gerendert: `c_aufbruch` + `e_lechfeld` auf `vast-weihnacht-55`
+  (je 8 Stücke, 2274 + 1536 Bilder, keine Ausreißer). Datei: `ausgabe/muster/weihnachtsfrieden_1min16-3min23_runde5_1080p_mit_ton.mp4` (127,0 s, Sprecher v2 ab 76,2 s).
+  Nächster Zielbranch `-56`. Die übrigen Szenen sind NICHT neu gerendert (alte Gangart, alter Baumbestand in `a_brief`).
+- Neu: `lechfeld.mann()` geht mit der Aufnahme (auch `fein=True` = runder, `nimmt=0..1` = Gewehr vom Tisch nehmen und schultern; stehend mit Gewehr = „Gewehr über“);
+  `leben.am_tisch()` (Vorderster der Schlange tritt an den Tisch, nimmt, schultert, geht ab); `schwandorf.wandfern()` (Bäume nachträglich ausgesiebt, Zufallsfolge unverändert),
+  Linde und Laterne am Markt versetzt/entfernt; `lageplan.py` (`drauf(im, ort, a, t, ecke, unter)`), eingehängt in `c_aufbruch.frame` und `e_lechfeld.frame`;
+  `W.kol_gewehr` (Anmarsch ohne Gewehr).
+- Gemessen (tempo): über 9 nur 87–88 s (9,1/9,0) und 171 s (9,8) – wie bisher.
+- Bekannte Mängel: Lageplan überdeckt 163–165 s die Beschriftung der 40-km-Karte (im Lechfeld dort nach links oben legen oder ausblenden); bei ~168 s läuft eine
+  Mengenfigur nah vor Wenzl durchs Bild; Gesichter/Hände unverändert; Kolonne = eine Aufnahme im Gleichschritt.
