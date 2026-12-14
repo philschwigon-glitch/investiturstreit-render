@@ -241,6 +241,11 @@ class Szene(W3.Szene):
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
+        import lageplan; im = self._frame(t); tn = t + self.A0; f = lambda a, b: ramp(tn, a, a + 0.7) * (1 - ramp(tn, b - 0.7, b))     # Lageplan in der Ecke, nur solange ein ORT im Bild ist (dazwischen fuehrt die grosse Karte)
+        for ort, a, b, ecke, unter in (("lechfeld", 203.9, 210.6, "ro", "21 OCTOBER 1914"), ("ruedesheim", 221.6, 241.6, "lo", "OCTOBER 1914"), ("aachen", 249.8, 258.4, "ro", "OCTOBER 1914"), ("lille", 292.6, 305.2, "ro", "23 OCTOBER 1914")):
+            if a < tn < b: im = lageplan.drauf(im, ort, f(a, b), tn, ecke, unter=unter)
+        return im
+    def _frame(self, t):
         tn = t + self.A0; t = alt(tn); w = self.welt(t); L = SH[w]; i = max(k for k, e in enumerate(L) if t >= e[1]); im = None; fade = 1 - ramp(tn, self.A0 + self.DUR - 0.3, self.A0 + self.DUR)
         if i > 0 and t < L[i][1] + L[i][2]: b = (t - L[i][1]) / L[i][2]; b = b * b * (3.0 - 2.0 * b); im = np.asarray(self.bild(w, L[i - 1][0], t, fade), np.float32) * (1.0 - b)   # weiche Ueberblendung
         neu = self.bild(w, L[i][0], t, fade)

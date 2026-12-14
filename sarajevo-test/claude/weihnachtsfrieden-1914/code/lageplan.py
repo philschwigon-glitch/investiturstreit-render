@@ -5,9 +5,9 @@ import os, json, math
 import numpy as np
 from PIL import Image, ImageDraw
 import drei
-ORTE = dict(schwandorf=("SCHWANDORF", (12.10, 49.33)), muenchen=("MUNICH", (11.575, 48.137)), lechfeld=("LECHFELD CAMP", (10.857, 48.188)), aachen=("AACHEN", (6.08, 50.78)),
+ORTE = dict(schwandorf=("SCHWANDORF", (12.10, 49.33)), muenchen=("MUNICH", (11.575, 48.137)), lechfeld=("LECHFELD CAMP", (10.857, 48.188)), ruedesheim=("RHINE · RÜDESHEIM", (7.92, 49.98)), aachen=("AACHEN", (6.08, 50.78)),
             lille=("LILLE", (3.06, 50.63)), gheluvelt=("GHELUVELT", (2.99, 50.83)), messines=("MESSINES", (2.90, 50.76)))
-FOLGE = ["schwandorf", "muenchen", "lechfeld", "aachen", "lille", "gheluvelt", "messines"]
+FOLGE = ["schwandorf", "muenchen", "lechfeld", "ruedesheim", "aachen", "lille", "gheluvelt", "messines"]
 L0, L1, B0, B1 = 1.6, 13.9, 46.6, 51.9; BW, BH = 400, 262                                    # Ausschnitt (Grad), Groesse bei 1920 x 1080
 _basis = {}
 def _xy(lon, lat, k): return ((lon - L0) / (L1 - L0) * BW * k, (B1 - lat) / (B1 - B0) * BH * k)
