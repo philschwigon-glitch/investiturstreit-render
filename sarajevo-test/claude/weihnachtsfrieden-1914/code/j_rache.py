@@ -37,13 +37,13 @@ class Szene:
         bx, by = W.brit_grab; self.k_b = [(500.3, B((bx - 3.35, by - 0.62, 1.60), 63.0, 8.0, 2.8, 38.0)), (505.6, B((bx - 3.55, by - 0.80, 1.66), 67.0, 9.0, 3.0, 38.0)), (508.6, B((bx - 24.0, by - 5.0, 13.0), 84.0, 17.0, 44.0, 36.0)), (514.6, B((bx - 37.0, by - 6.0, 22.0), 87.0, 22.0, 70.0, 36.0)), (519.2, B((bx - 40.0, by - 6.0, 24.0), 87.5, 23.0, 76.0, 36.0))]
     def ende(self): return quad(self.R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0))
 
-    def s_feld(self, t):
+    def s_feld(self, t, sch=None):
         R, W = self.R, self.W; lupe = None; l_a = auf(t, 487.4, 492.3, 0.5); nah = t > 481.0
         if l_a > 0.004:
             fo = ease(ramp(t, 490.5, 491.6)); W.abteil_bild(t, fo, kam=fo < 0.999); im = self.ende(); W.zurueck()
             if 0.001 < fo < 0.999: W.abteil_bild(t, fo, kam=False); im2 = self.ende(); W.zurueck(); im = Image.blend(im, im2, fo)
             lupe = (im, (W.wenzl[0], W.wenzl[1], 1.25), "ON THE TRAIN" if t < 490.5 else "THE SEAT NEXT TO HIM", "OCTOBER · ON THE WAY TO THE FRONT", l_a, None)
-        cam = MS.fahrt(self.k_f, t); W.schatten((92.0, -70.0, 0.0), 330.0) if t < 481.4 else W.schatten((W.wenzl[0], W.wenzl[1], 0.0), 90.0)
+        cam = MS.fahrt(self.k_f, t); W.schatten((92.0, -70.0, 0.0), 330.0) if (t < 481.4 if sch is None else sch == 0) else W.schatten((W.wenzl[0], W.wenzl[1], 0.0), 90.0)
         W.bild(cam, t, fog=min(0.0011, 0.14 / max(cam.dist, 1.0)) if cam.dist > 30 else 0.004, wenzl=ramp(t, 478.4, 479.0) * (1 - ramp(t, 480.6, 481.0)), nah=nah, feuer=260.0 if t < 475.0 else None); o = Overlay(cam)
         KG.tafel(o, "GHELUVELT", "31 OCTOBER 1914" if t < 469.8 else "31 OCTOBER 1914 · TAKEN", auf(t, 468.7, 473.6))
         KG.schild(o, (RA.LIST[0], RA.LIST[1], 0.5), "† COLONEL LIST", auf(t, 471.3, 474.2), 150, -170, 28, HELL, sub="COMMANDER OF THE REGIMENT · KILLED 31 OCTOBER")
@@ -101,8 +101,12 @@ class Szene:
             o.text((960, 330), f"{int(round(145 - n * u))}", "Inter-Bold.otf", 150, AMBER, za, "m", 2.0); o.text((960, 500), "DAYS TO CHRISTMAS EVE", "Inter-Bold.otf", 36, TEXT, za, "m", 8.0)
         return R.end(o.im if o.used else None, bloom=0.4, thr=0.95, vig=0.40, fade=1.0)
 
+    def feld(self, t):
+        """s_feld; der Wechsel von der weiten auf die nahe Schattenkarte (481,0–481,8) wird als Bildblende gerechnet (kein Lichtsprung)."""
+        if not 481.0 < t < 481.8: return self.s_feld(t)
+        w = ease((t - 481.0) / 0.8); A = self.s_feld(t, 0).astype(np.float32); B = self.s_feld(t, 1).astype(np.float32); return (A * (1 - w) + B * w + 0.5).astype(np.uint8)
     def frame(self, t):
-        t = t + self.A0; S = (self.s_feld, self.s_deutsch, self.s_brit); a = None
+        t = t + self.A0; S = (self.feld, self.s_deutsch, self.s_brit); a = None
         for k, (m, d) in enumerate(SCHNITT):
             if abs(t - m) < d: w = ease((t - (m - d)) / (2 * d)); a = (S[k](t).astype(np.float32) * (1 - w) + S[k + 1](t).astype(np.float32) * w + 0.5).astype(np.uint8); break
         if a is None: a = S[sum(t >= m for m, _ in SCHNITT)](t)

@@ -75,9 +75,11 @@ def weg_glatt(P, n=3):
 # die Bloecke bis nah vor Wenzl – aber langsam (Abstandsverlauf der ruhigen Fassung); danach OHNE Schnitt der Schwenk hinueber zum Koenig, zuletzt steigt die Kamera auf.
 # Stuetzstellen: (Zeit, Blickziel x, y, z, Abstand, Azimut, Neigung); dazwischen monoton (PCHIP), gleiche Nachbarn = Stand.
 def _mkeys(W, Kg, C):
-    return [(123.0, *C, 300.0, 9.0, 54.0), (124.2, *C, 296.0, 9.0, 54.0), (126.6, *C, 205.0, 6.0, 43.0), (129.0, *C, 150.0, 3.0, 37.0), (131.0, C[0] + 0.8, C[1] - 4.0, 0.3, 112.0, -1.0, 33.0),
-            (133.0, C[0] + 2.2, C[1] - 9.0, 0.8, 78.0, -7.0, 29.0), (136.6, W[0] - 0.3, W[1] + 1.0, 1.35, 27.0, -20.0, 18.0), (138.3, *W, 10.5, -28.0, 10.0), (139.6, *W, 4.7, -34.0, 7.0), (140.8, *W, 3.2, -38.0, 6.0),
-            (144.2, *W, 3.05, -46.0, 5.5), (147.7, *Kg, 3.6, -96.0, 4.0), (148.9, *Kg, 3.45, -97.0, 4.0), (150.8, Kg[0], Kg[1], Kg[2] + 0.5, 11.0, -97.0, 15.0), (152.1, Kg[0], Kg[1], Kg[2] + 0.5, 12.0, -97.0, 16.0)]
+    Z = lambda f: tuple(np.asarray(W) + (np.asarray(Kg) - np.asarray(W)) * f)                   # Blickziel auf dem Weg von Wenzl zum Koenig
+    return [(123.0, *C, 300.0, 9.0, 54.0), (124.2, *C, 296.0, 9.0, 54.0), (126.6, *C, 205.0, 6.0, 43.0), (129.0, *C, 150.0, 2.0, 37.0), (131.0, C[0] + 0.8, C[1] - 4.0, 0.3, 112.0, -4.0, 33.0),
+            (133.0, C[0] + 2.2, C[1] - 9.0, 0.8, 78.0, -12.0, 29.0), (136.6, W[0] - 0.3, W[1] + 1.0, 1.35, 27.0, -30.0, 18.0), (138.3, *W, 10.5, -40.0, 10.0), (139.6, *W, 4.7, -46.0, 7.0), (140.8, *W, 3.2, -50.0, 6.0),
+            (143.4, *W, 3.05, -54.0, 5.5), (144.2, *Z(0.07), 3.1, -58.0, 5.3), (147.4, *Z(0.92), 3.55, -84.5, 4.2), (148.1, *Kg, 3.6, -88.0, 4.0), (149.3, *Kg, 3.5, -88.5, 4.0),
+            (150.9, Kg[0], Kg[1], Kg[2] + 0.6, 4.4, -88.5, 14.0), (152.1, Kg[0], Kg[1], Kg[2] + 0.6, 4.45, -88.5, 14.5)]
 def flugcam(fl, st, u_, kb):
     """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
     Welt im Kartenloch dort, wo die Karte den Ort zeigt) und gleitet erst zwischen den Kartenbreiten kb auf das eigentliche Ziel – unsichtbar klein gegen die Bildbreite."""

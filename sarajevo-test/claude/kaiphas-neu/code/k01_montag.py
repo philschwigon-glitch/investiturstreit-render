@@ -82,7 +82,7 @@ class Gewandkammer:
         I.rbox(gg, (NX - NB / 2 - 0.16, yg - 0.075, 1.12), (NX + NB / 2 + 0.16, yg - 0.030, 1.24), (0.30, 0.21, 0.13), 0.010)                                  # Querriegel vor dem Gitter
         for sg in (-1, 1): I.rbox(gg, (NX + sg * (NB / 2 + 0.10) - 0.05, yg - 0.11, 1.08), (NX + sg * (NB / 2 + 0.10) + 0.05, yg + 0.02, 1.28), (0.24, 0.22, 0.21), 0.008)     # eiserne Krampen in der Mauer
         I.limb(gg, (NX - 0.10, yg - 0.085, 1.24), (NX - 0.02, yg - 0.085, 1.02), 0.008, 0.008, (0.74, 0.66, 0.48), 6); I.limb(gg, (NX + 0.10, yg - 0.085, 1.24), (NX + 0.02, yg - 0.085, 1.02), 0.008, 0.008, (0.74, 0.66, 0.48), 6)   # Siegelschnur
-        I.add(gg, Geo().sphere((0, 0, 0), 1.0, (0.62, 0.14, 0.10), 0.25, 14, 8), I.tr(NX, yg - 0.095, 0.99) @ I.sc(0.062, 0.020, 0.062))                       # Siegel (Wachs)
+        I.add(gg, Geo().sphere((0, 0, 0), 1.0, (0.80, 0.66, 0.46), 0.15, 14, 8), I.tr(NX, yg - 0.095, 0.99) @ I.sc(0.062, 0.020, 0.062))                       # Siegel (Tonklumpen; es ist das Siegel der Priester, nicht Roms – daher nicht rot)
         self.m_gitter = R.mesh(gg)
         self.m_sold = [R.mesh(KG.soldat_figur(turn=tn, nod=0.03)) for tn in np.linspace(-0.45, 0.45, 13)]; self.sp = (1.25, 2.72, -math.pi / 2 + 0.22)        # der Posten: steht neben der Kammer, der Kopf wandert langsam
 
@@ -346,7 +346,7 @@ class Szene:
             KG.lupe(o, L1, (mx, my), 185, q, 1.0, AMBER, "CAIAPHAS", "high priest" if ta >= 20.9 else None, seite="u", ein=aL1)
         if L2 is not None: KG.lupe(o, L2, (420, 690), 185, o.cam.px(self.sold_lab), 1.0, RED, "ROMAN SOLDIERS", None, seite="u", ein=aL2)
         if L3 is not None:                                                                                 # Lupe in die Festung: Anker = die Bernstein-Marke des Gewands in der Antonia
-            q = o.cam.px(self.gw if self.gw is not None else self.ant); KG.lupe(o, L3, LUPE3[:2], LUPE3[2], None if q is None else q[:2], 1.0, AMBER, "THE VESTMENTS", "under Roman seal", seite="u", unterfarbe=RED, ein=aL3)
+            q = o.cam.px(self.gw if self.gw is not None else self.ant); KG.lupe(o, L3, LUPE3[:2], LUPE3[2], None if q is None else q[:2], 1.0, AMBER, "THE VESTMENTS", "in Roman custody", seite="u", unterfarbe=RED, ein=aL3)
         a = pulse(ta, 39.6, 43.6, 0.4, 0.5); o.plate((70, 940, 700, 1024), 0.85 * a); o.text((96, 960), "THE HIGH PRIEST'S VESTMENTS", "Inter-Bold.otf", 30, AMBER, a, "l", 1.5, shadow=False)
         KG.schild(o, self.ant, "ANTONIA FORTRESS", pulse(ta, 44.5, 53.6, 0.4, 0.5), dx=-110, dy=-70, size=30, fill=RED, sub="Roman garrison")
         KG.schild(o, kk, "CAIAPHAS", pulse(ta, 46.8, 53.6, 0.4, 0.5), dx=120, dy=-50, size=24, fill=AMBER, dot=False)
