@@ -166,6 +166,7 @@ def _hair(Hd, hr, s, hair, style):
     else: kappe(32, -6)                                              # "kurz"
     return g
 
+KOERPER2 = os.environ.get("KOERPER_ALT") is None                                                           # Runde 5: Rumpf mit Taille und Schultern
 HAND = os.environ.get("HAND_AUS") is None                                                                  # Runde 5: Haende mit Handflaeche, vier Fingern und Daumen statt einer Kugel
 
 
@@ -289,7 +290,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     body = Geo(); seg = 28
     if skirt and not sit: body.revolve(_chaikin([(0.255 * s, -0.40 * s), (0.25 * s, -0.37 * s), (0.235 * s, -0.26 * s), (0.20 * s, 0.06 * s)], 1), seg, dark)
     if skirt and sit: rbox(g, (-0.06 * s, -0.205 * s, hip_z - 0.105 * s), ((legs_fwd - 0.01) * s, 0.205 * s, hip_z + 0.075 * s), dark, 0.05 * s)
-    prof = _chaikin([(1e-4, -0.084 * s), (0.10 * s, -0.083 * s), (0.170 * s, -0.070 * s), (0.192 * s, -0.02 * s), (0.187 * s, 0.10 * s), (0.20 * s, 0.28 * s), (0.225 * s, 0.44 * s), (0.222 * s, 0.52 * s), (0.17 * s, 0.582 * s), (0.075 * s, 0.615 * s)], 2)
+    if KOERPER2 and not skirt:                                                                                              # Runde 5: Huefte, schmalere Taille, breiter Brustkorb, eckigere Schultern (vorher eine Tonne)
+        prof = _chaikin([(1e-4, -0.084 * s), (0.10 * s, -0.083 * s), (0.176 * s, -0.070 * s), (0.198 * s, -0.02 * s), (0.186 * s, 0.07 * s), (0.176 * s, 0.15 * s), (0.196 * s, 0.30 * s), (0.228 * s, 0.43 * s), (0.236 * s, 0.50 * s), (0.226 * s, 0.548 * s), (0.16 * s, 0.590 * s), (0.075 * s, 0.615 * s)], 2)
+    else: prof = _chaikin([(1e-4, -0.084 * s), (0.10 * s, -0.083 * s), (0.170 * s, -0.070 * s), (0.192 * s, -0.02 * s), (0.187 * s, 0.10 * s), (0.20 * s, 0.28 * s), (0.225 * s, 0.44 * s), (0.222 * s, 0.52 * s), (0.17 * s, 0.582 * s), (0.075 * s, 0.615 * s)], 2)
     cols = np.array([legs if (a[1] + b[1]) / 2 < -0.050 * s else coat for a, b in zip(prof[:-1], prof[1:])], np.float32)
     body.revolve(prof, seg, np.repeat(cols[:, None], seg, 1))
     body.revolve(_chaikin([(0.184 * s, -0.062 * s), (0.203 * s, -0.052 * s), (0.206 * s, -0.022 * s), (0.196 * s, -0.002 * s), (0.180 * s, 0.002 * s)], 2), seg, tuple(c * 0.86 for c in coat))   # Buendchen
@@ -311,7 +314,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
             sp, eb = arms[k]
             d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)
             el = sh_ + d1 * l1; ha = el + d2 * l2; sh_w = sh_; Ta = T
-        capsule(arm, sh_w, el, 0.068 * s, 0.058 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.058 * s, 0.050 * s, coat, 16)
+        if KOERPER2:                                                                                                          # Schulterkappe, kraeftigerer Oberarm, Unterarm verjuengt sich zum Handgelenk
+            arm.sphere(tuple(sh_w), 0.074 * s, coat, 0.0, 14, 10); capsule(arm, sh_w, el, 0.071 * s, 0.059 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.060 * s, 0.047 * s, coat, 16)
+        else: capsule(arm, sh_w, el, 0.068 * s, 0.058 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.058 * s, 0.050 * s, coat, 16)
         capsule(arm, ha - d2 * 0.055 * s, ha - d2 * 0.015 * s, 0.057 * s, 0.057 * s, tuple(c * 0.86 for c in coat), 16)                    # Buendchen am Handgelenk
         if HAND: _hand(arm, ha, d2, (np.array([0.0, -side, 0.0]) if Ta is not None else T[:3, :3] @ np.array([0.0, -side, 0.0])), s, skin, 1.15 if tgt is not None else 0.45)
         else: arm.sphere(tuple(ha + d2 * 0.03 * s), 0.052 * s, skin, 0.0, 16, 10)
