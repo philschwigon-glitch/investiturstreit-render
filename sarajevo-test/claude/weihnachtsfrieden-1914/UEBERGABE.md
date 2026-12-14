@@ -173,3 +173,13 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
 - **Weitere Sekunden über der Grenze 9 (unverändert aus Runde 3, noch NICHT behoben, dem Nutzer gemeldet):** `a_brief` 39–44 s (10,0–12,1) und 47–50 s (11,9–13,0);
   `c_aufbruch` 88 s (9,2); `e_lechfeld` 171 s (9,7); `f_fahrt` 221 s (10,5) und 227 s (10,1); `i_gheluvelt` 412 s (9,1) und 422 s (9,5).
 - Die Sprecherdatei v2 liegt nur im Arbeitsordner des Chats (nicht im Repository); ihr Ton ist mit dem in Video 13/14 identisch.
+
+## Runde 5 begonnen (14.12., 16:10): Bewegungstest
+
+- Rückmeldung zu Video 14: `quellen/rueckmeldung-video14.md` (5/10; Logikfehler, Gehbewegung, Details, Ort auf der Karte, mehr Wenzl-Sicht; Übergang bei Sekunde 50 NICHT umbauen).
+- `code/innen.py`: neuer Gang („Gang 2“, Schalter `I.GANG2`, alt mit Umgebungsvariable `GANG_ALT=1`): Fuß rollt ab, Becken dreht, Schultern gegenläufig, Arme schwingen mit Beuge.
+  Gilt für ALLE Szenen mit `figur(walk=…)` – die Szenen sind damit noch NICHT neu gerendert.
+- `figur(halt=(links, rechts))`: Griffpunkt im Rumpf. `lechfeld.landser("schulter")`: Gewehr liegt auf der linken Schulter, linke Hand am Kolben.
+- `code/x_gangtest.py`: 12-s-Test (0–6 s alt neben neu, Wenzl, Zivilist; 6–12 s Marsch mit Gewehr). Gerendert auf `vast-weihnacht-53` (4 Stücke, 360 Bilder),
+  1080p in `ausgabe/muster/bewegungstest_gang_alt-neu_1080p.mp4`. Nur an Standbildern geprüft. Nächster freier Zielbranch: `vast-weihnacht-54`.
+- Offen: Freigabe des Gangs durch den Nutzer; dann Musterminute 2:04–3:25, Lageplan-Einblendung, Fehlerliste (Baumstamm/Markise, Gewehre aus dem Nichts 2:50, Marsch 6:31).
