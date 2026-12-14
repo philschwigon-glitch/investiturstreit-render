@@ -92,10 +92,12 @@ class Muenchen:
                 if k == 0 and abs(x) < 3: continue
                 B.fenster(g, float(x), 46.6, 1.6 + k * 4.0 + 4.0 * (k == 0) * 0, 0, -1, w=1.3, hh=2.3)
         heimat.schrift(g, "Volksschule", 1.0, (0.0, 46.15, 4.6), (1, 0, 0), (0, 0, 1), (0.16, 0.14, 0.13), font="LiberationSerif-Bold.ttf")
+        gst = Geo(); gfe = Geo()
         for (x0, x1) in ((-86.0, -6.0), (6.0, 86.0)):
             g.box((x0, -61.6, 0.0), (x1, -61.1, 0.7), (0.70, 0.66, 0.58))
             for x in np.arange(x0, x1 + 0.1, 4.0): g.box((x - 0.3, -61.65, 0.0), (x + 0.3, -61.05, 2.3), (0.74, 0.69, 0.60)); g.box((x - 0.38, -61.72, 2.3), (x + 0.38, -60.98, 2.45), (0.52, 0.32, 0.26))
-            for x in np.arange(x0 + 0.5, x1 - 0.4, 0.5): g.box((x - 0.05, -61.40, 0.7), (x + 0.05, -61.30, 2.05), (0.16, 0.17, 0.18))                     # Eisengitter
+            for x in np.arange(x0 + 0.5, x1 - 0.4, 0.5): gst.box((x - 0.05, -61.40, 0.7), (x + 0.05, -61.30, 2.05), (0.16, 0.17, 0.18))                   # Eisengitter: eigene Netze, s. bild() (flimmerte aus der Ferne – Rueckmeldung zum Muster Runde 5)
+            gfe.box((x0, -61.37, 0.7), (x1, -61.33, 1.9), (0.16, 0.17, 0.18))
             g.box((x0, -61.42, 1.9), (x1, -61.28, 2.0), (0.16, 0.17, 0.18))
         for (x, y) in [(sx * xx, yy) for sx in (-1, 1) for xx in (78.0,) for yy in np.arange(-52.0, -12.0, 9.0)] + [(float(x), 90.0) for x in np.arange(-80, 81, 16.0)]:                 # Kastanien an der Mauer und hinter dem Haus
             I.put(g, SW.laubbaum(r, 1.5), x, y, 0.0, r.uniform(0, 6.28))
@@ -184,7 +186,7 @@ class Muenchen:
         self.m_mann = R.mesh(heimat.gedreht(LF.mann(None, gepaeck=False, gewehr=False), -math.pi / 2), instances=np.zeros((n, 7), np.float32)); self.m_sch = R.mesh(heimat.schattenkoerper(self.P))
         ph_ = Geo(); ph_.revolve([(0.118, 0.02), (0.122, 0.08), (0.116, 0.13), (0.10, 0.17), (0.075, 0.195), (0.04, 0.208), (0.0, 0.212)], 32, (0.10, 0.10, 0.11)); ph_.revolve([(0.018, 0.205), (0.014, 0.26), (0.0, 0.31)], 10, (0.80, 0.66, 0.28), 0.2); ph_.box((0.095, -0.05, 0.05), (0.125, 0.05, 0.13), (0.80, 0.66, 0.28), 0.2)
         ph_.box((0.10, -0.11, 0.0), (0.19, 0.11, 0.022), (0.10, 0.10, 0.11)); ph2 = Geo(); I.add(ph2, ph_, I.sc(0.86, 0.86, 0.86)); self.m_pickel = R.mesh(ph2)
-        self.m_fest = R.mesh(g)
+        self.m_fest = R.mesh(g); self.m_gitter = R.mesh(gst); self.m_gitter_f = R.mesh(gfe)
         # ---------------------------------------------------------------- was von selbst geschieht: Passanten, Trambahn, Fuhrwerk, Traeger im Hof, Tauben, Rauch
         self.NP = 16; self.m_ge = [[R.mesh(SL.buerger(v, 2 * math.pi * k / self.NP)) for k in range(self.NP)] for v in range(5)]; self.m_sg = [R.mesh(LF.mann(k / self.NP, gepaeck=False, gewehr=False)) for k in range(self.NP)]
         sackm = Geo(); sackm.sphere((0, 0, 0), 1.0, (0.80, 0.72, 0.50), 0.0, 8, 5); self.m_sack = R.mesh(sackm); self.wege = []; self.geher = []
@@ -239,3 +241,7 @@ class Muenchen:
             R.draw(self.m_vogel[int((t * 5.0 + j * 0.37) % 1.0 > 0.5)], I.place(x, y, z, a + math.pi / 2 + (0.0 if True else 0.0), 0.75))
         for i, p in enumerate(list(self.rauch) + [(self.kueche[0] + 0.5, self.kueche[1], 2.6)]):
             for j in range(5): u = ((t * 0.10 + j / 5.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(self.m_rauch, I.place(p[0] + 8.0 * u * u + w_ * u, p[1] + 3.0 * u * u, p[2] + 0.2 + 6.0 * u, 0.0, 0.3 + 1.8 * u), alpha=0.16 * min(1.0, u * 8) * (1 - u) ** 1.5, lit=0.35, depth_write=False)
+        e = cam.eye; d = math.sqrt((max(6.0, min(86.0, abs(e[0]))) - abs(e[0])) ** 2 + (e[1] + 61.35) ** 2 + (e[2] - 1.4) ** 2); a = min(1.0, max(0.0, (85.0 - d) / 45.0)); a = a * a * (3 - 2 * a)   # Gitterstaebe nur aus der Naehe; aus der Ferne ein ruhiges, halb durchsichtiges Band
+        if a < 1.0: R.draw(self.m_gitter_f, alpha=0.26 * (1 - a), depth_write=False)
+        if a > 0.0: R.draw(self.m_gitter, alpha=a)
+

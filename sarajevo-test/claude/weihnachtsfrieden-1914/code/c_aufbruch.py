@@ -107,6 +107,7 @@ AZ_T, EL_T = 60.0, 15.0                                         # Meldetisch: vo
 EL_S = 40.0                                                    # Schwandorf von oben: Norden oben
 AZ_M, EL_M = -78.0, 17.0                                       # Muenchen: Blick nach Westen (Norden ~oben, MU.NORD = -90), Wenzl im Dreiviertelprofil, der Koenig links dahinter
 
+FEST_SCHATTEN = True      # Schattenkarte in Muenchen steht fest (wanderte sie mit der Kamera, flimmerten alle Schattenkanten – Rueckmeldung zum Muster Runde 5)
 class Szene:
     name = "c_aufbruch"; A0 = 76.2; DUR = 75.8; out = "c_aufbruch.mp4"
     T_W = 89.9                                                  # Wenzl tritt 91,1 an den Tisch, unterschreibt 91,8–93,8, geht 94,9
@@ -160,10 +161,10 @@ class Szene:
     def schatten_s(self, cam, t):
         """Schattenkarte folgt der Kamera stufenlos: nah am Tisch / am Bahnsteig fein (Radius 60 m), in der Hoehe die ganze Stadt."""
         A = self.A; e = np.asarray(cam.eye); fern = np.array((-215.0, 150.0, 362.0)); c1 = np.array(A.tisch); c2 = np.array(A.Q(A.UK, 4.0, 0.0)); d1 = float(np.linalg.norm(e - c1)); d2 = float(np.linalg.norm(e - c2))
-        c, d = (c1, d1) if d1 < d2 else (c2, d2); r = float(np.clip(60.0 + 1.5 * max(0.0, d - 25.0), 60.0, 450.0)); w = (r - 60.0) / 390.0; w = w * w * (3 - 2 * w)
+        c, d = (c1, d1) if d1 < d2 else (c2, d2); r = float(np.clip(60.0 + 1.5 * max(0.0, d - 25.0), 60.0, 450.0)); r = min((60.0, 110.0, 200.0, 450.0), key=lambda q: abs(math.log(q / r))) if FEST_SCHATTEN else r; w = (r - 60.0) / 390.0   # in Stufen statt stufenlos: die Karte steht zwischen den Stufen still (kein Flimmern der Schattenkanten); w = w * w * (3 - 2 * w)
         A.schatten((tuple(c + (fern - c) * w), r, t < self.T_AB + 0.6, 0.30 + 0.15 * w))
     def schatten_m(self, cam):
-        e = np.asarray(cam.eye); c = np.array((6.0, -43.0, 0.0)); d = float(np.linalg.norm(e - c)); r = float(np.clip(70.0 + 1.5 * max(0.0, d - 30.0), 70.0, 260.0)); w = (r - 70.0) / 190.0; self.M.schatten(tuple(c + (np.array((0.0, -5.0, 0.0)) - c) * w), r)
+        e = np.asarray(cam.eye); c = np.array((6.0, -43.0, 0.0)); d = float(np.linalg.norm(e - c)); r = float(np.clip(70.0 + 1.5 * max(0.0, d - 30.0), 70.0, 260.0)); r = 260.0 if FEST_SCHATTEN else r; w = (r - 70.0) / 190.0; self.M.schatten(tuple(c + (np.array((0.0, -5.0, 0.0)) - c) * w), r)
 
     def pruef(self):
         """Messung statt Augenschein: Federspitze gegen das Blatt (Oberkante 0,7995 m) ueber die ganze Unterschrift; Hand des Maedchens gegen die Hand im Fenster."""

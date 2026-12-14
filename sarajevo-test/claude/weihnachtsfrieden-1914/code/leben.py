@@ -372,6 +372,7 @@ class Leben:
         gx, gy = LF.AUSG
         if tag and (cam.eye[0] - gx) ** 2 + (cam.eye[1] - gy) ** 2 < 500.0 ** 2:
             self.h_leute.zeichne(t, lambda i, tt: self.wa[i]); TZ = 7.0
+            nahe = lambda x, y: cam.eye[2] < 3.0 and (x - cam.eye[0]) ** 2 + (y - cam.eye[1]) ** 2 < 2.2 ** 2          # Kamera auf Augenhoehe: Mengenfiguren direkt vor der Linse weglassen (grobe Koerper fuellten das Bild)
             for k, Pf in enumerate(self.schl):
                 tk = t + 2.3 * k + 100.0; c = math.floor(tk / TZ); p = tk / TZ - c
                 for a in range(1, len(Pf)):                                                                               # wer auf Platz a steht, geht in diesem Takt auf Platz a-1 (Pf[0] = Abgang)
@@ -381,12 +382,13 @@ class Leben:
                         if a == 4:                                                                                         # der Vorderste tritt an den Tisch, nimmt ein Gewehr, schultert es und geht ab (frueher erschien das Gewehr aus dem Nichts)
                             x_, y_, w_, art, q_ = self.am_tisch(Pf, p * TZ, b, jx, jy); g_ = 0.95 + 0.1 * _h(pid, 3.0)
                             m = self.m_mg[int(q_ * 16) % 16] if art == "hin" else self.m_nimmt[min(15, int(q_ * 16))] if art == "nimmt" else self.m_mgg[int(q_ * 16) % 16] if art == "ab" else self.m_mgs
-                            R.draw(m, I.place(x_, y_, 0.0, w_) @ I.sc(g_, g_, g_))
+                            if not nahe(x_, y_): R.draw(m, I.place(x_, y_, 0.0, w_) @ I.sc(g_, g_, g_))
                             if art == "hin": R.draw(self.m_tischgew, I.place(Pf[4][0] - 1.5, Pf[4][1] + b * 0.75, 0.0, math.pi) @ I.sc(g_, g_, g_))
                             continue
                         geht = 0.0 < e < 1.0; q = N * e + (_h(pid, 5.0) if weit else 0.0); m = (self.m_mgg if a < 4 else self.m_mg)[int(q * 16) % 16] if geht and (weit or 0.04 < q < N - 0.04) else (self.m_mgg[0] if a < 4 else self.m_ms)
                         if a < 4 and not geht: m = self.m_mgg[0]
-                        g_ = 0.95 + 0.1 * _h(pid, 3.0); R.draw(m, I.place(A[0] + (B[0] - A[0]) * e + jx, A[1] + (B[1] - A[1]) * e + jy, 0.0, an if (geht or weit) else math.pi) @ I.sc(g_, g_, g_))
+                        g_ = 0.95 + 0.1 * _h(pid, 3.0); x_, y_ = A[0] + (B[0] - A[0]) * e + jx, A[1] + (B[1] - A[1]) * e + jy
+                        if not nahe(x_, y_): R.draw(m, I.place(x_, y_, 0.0, an if (geht or weit) else math.pi) @ I.sc(g_, g_, g_))
         # Kinder laufen in Graben neben der Kolonne her
         for nm, x, y in kol:
             if x < -1900 and tag:

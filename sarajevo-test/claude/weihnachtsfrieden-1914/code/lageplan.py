@@ -21,7 +21,7 @@ def _grund(k):
         for ring in d["bayern"]: dr.line([_xy(lo, la, k * q) for lo, la in ring], fill=(196, 196, 180, 255), width=max(1, int(k * q * 0.9)))
         for name, stuecke in d["fluss"].items():
             for st in stuecke: dr.line([_xy(lo, la, k * q) for lo, la in st], fill=(92, 128, 160, 255), width=max(1, int(k * q * 1.0)))
-        fq = drei.font("Inter-Bold.otf", int(11 * k * q))
+        fq = drei.font("Inter-Bold.otf", 11 * k * q / drei.QS)
         for nm, lo, la in (("GERMANY", 9.3, 50.6), ("FRANCE", 4.2, 48.6), ("BELGIUM", 4.6, 50.55), ("BAVARIA", 11.6, 49.15)): dr.text(_xy(lo, la, k * q), nm, font=fq, fill=(214, 214, 204, 200), anchor="mm")
         _basis[k] = im.resize((int(BW * k), int(BH * k)), Image.LANCZOS)
     return _basis[k]
@@ -34,7 +34,8 @@ def drauf(im, ort, a=1.0, t=0.0, ecke="ro", unter=None, bis=None):
     if len(P) > 1: dr.line(P, fill=A, width=max(2, int(2.4 * k)), joint="curve")
     for p in P[:-1]: dr.ellipse((p[0] - 2.6 * k, p[1] - 2.6 * k, p[0] + 2.6 * k, p[1] + 2.6 * k), fill=A)
     x, y = P[-1]; r = (5.0 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
-    f = drei.font("Inter-Bold.otf", int(19 * k)); f2 = drei.font("Inter-Bold.otf", int(13 * k)); name = ORTE[ort][0] if bis is None else unter or ORTE[ort][0]
+    f = drei.font("Inter-Bold.otf", 19 * k / drei.QS); f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS)                # drei.font rechnet SCALE selbst ein
+    name = ORTE[ort][0] if bis is None else unter or ORTE[ort][0]
     dr.rectangle((0, g.size[1] - 54 * k, g.size[0], g.size[1]), fill=(20, 22, 26, 240)); dr.text((12 * k, g.size[1] - 48 * k), "WENZL  ·  " + name, font=f, fill=A)
     if unter and bis is None: dr.text((12 * k, g.size[1] - 22 * k), unter, font=f2, fill=(210, 210, 200, 255))
     dr.rectangle((0, 0, g.size[0] - 1, g.size[1] - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))

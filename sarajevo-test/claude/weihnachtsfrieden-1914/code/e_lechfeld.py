@@ -35,6 +35,7 @@ TLL = (10.8445593, 48.1780114)                                                  
 def ll(x, y): return (TLL[0] + x * 1000.0 / 74229.9, TLL[1] + y * 1000.0 / 111195.0)                 # km oestlich / noerdlich des Lagers -> Laenge, Breite
 REG = (*ll(2.2, -4.4), 0.62)                                                                          # Umgebungskarte der Nacht: Mitte, Breite in Grad Laenge
 ZOOM, KIPP = (153.2, 158.4), (158.8, 164.4)                                                           # Kartenflug: erst senkrecht hinein, dann (nach kurzem Halt) langsam kippen
+POV = (167.7, 168.3)                                                                                 # bis hier Blick ueber Wenzls Schulter (Gewehrausgabe), dann Blende in die Seitenansicht
 BLENDEN = [(165.0, 165.5), (175.9, 176.4), (202.55, 203.05)]                                          # weiche Ueberblendungen zwischen den vier Einstellungen (nur zwischen stehenden Bildern)
 def lin(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
 def teile(t):
@@ -133,6 +134,9 @@ class Szene:
         if teil == 0: return flug(self.regen_ll, self.regen_ziel, karten.BAYERN, self.unten, KG.sanft(lin(t, *ZOOM)), trap(lin(t, *KIPP), 0.35))
         if teil == 3:                                                                                               # derselbe Rechenweg wie in f_fahrt (Auge -> Blick), damit das Bild auf den Bildpunkt gleich ist
             z, d, az, el, fov = self.ende; v = KG.blick(Cam(z, d, az, el, fov).eye, az, el, math.exp(math.log(d)), fov); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
+        if teil == 1 and getattr(self, "pov", False):                                                               # ueber Wenzls rechte Schulter auf den Feldwebel und das Gewehr; die Kamera steht (kriecht 12 cm naeher)
+            gx, gy = self.tisch; k = sm(165.0, POV[1], t); e = np.array((gx + 0.5 + 0.62 + 0.95 - 0.12 * k, gy + 0.62, 1.74)); z = np.array((gx + 0.5 - 0.45, gy - 0.06, 1.24)); d = e - z; hz = math.hypot(d[0], d[1])
+            v = KG.blick(tuple(e), math.degrees(math.atan2(-d[0], -d[1])), math.degrees(math.atan2(d[2], hz)), float(np.linalg.norm(d)), 40.0); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
         p = self.pose(teil, t); v = KG.blick(p[:3], p[3], p[4], p[6], p[5]); return Cam(v[:3], v[3], v[4], v[5], v[6]), None, 0.0
 
     # ------------------------------------------------------------------------------------------------ Licht und Welt
@@ -320,11 +324,15 @@ class Szene:
         o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, teil, na)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
-        import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 201.9, 202.5)), ta, "ru", unter="OCTOBER 1914")
+        import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 201.9, 202.5)) * (1 - ramp(ta, 161.6, 162.2) * (1 - ramp(ta, 165.6, 166.2))), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht
     def _frame(self, t):
-        t = t + self.A0; T = teile(t)
-        if len(T) == 1: return self.bild(t, T[0][0])
-        return np.clip(sum(self.bild(t, k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)   # weiche Ueberblendung zweier stehender Einstellungen
+        t = t + self.A0; T = teile(t); wp = 1.0 - sm(POV[0], POV[1], t)                                        # Einstellung 1 beginnt ueber Wenzls Schulter (Rueckmeldung: der Zuschauer soll MIT Wenzl sein), dann weiche Blende in die Seitenansicht
+        def B(k):
+            if k != 1 or wp <= 0.0: self.pov = False; return self.bild(t, k)
+            self.pov = True; a = self.bild(t, k); self.pov = False
+            return a if wp >= 1.0 else np.clip(a.astype(np.float32) * wp + self.bild(t, k).astype(np.float32) * (1 - wp) + 0.5, 0, 255).astype(np.uint8)
+        if len(T) == 1: return B(T[0][0])
+        return np.clip(sum(B(k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)   # weiche Ueberblendung zweier stehender Einstellungen
 
 if __name__ == "__main__":
     drei.run(Szene())
