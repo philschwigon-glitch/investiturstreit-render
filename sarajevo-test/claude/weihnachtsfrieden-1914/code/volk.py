@@ -61,11 +61,34 @@ def landser(*a, **kw):
     """lechfeld.landser mit Haar unter der Muetze (fuer alle Soldaten dieser Szene)."""
     g = LF.landser(*a, **kw); return unter_muetze(g) if kw.get("muetze", True) else g
 
-def wangen(g, staerke=1.0):
-    """Wenzls rote Wangen: zwei flache Flecken AUF der Kopfflaeche (keine Kugelwangen)."""
-    hr = g.hr; e = Geo(); c = tuple(np.array(I.SKIN) * (1.0, 1 - 0.22 * staerke, 1 - 0.24 * staerke))
-    for sd in (1, -1): s = Geo(); s.sphere((0, 0, 0), 1.0, c, 0.0, 10, 6); I.add(e, s, I.tr(hr * 0.745, sd * hr * 0.50, -hr * 0.24) @ I.rz(sd * 0.55) @ I.sc(hr * 0.05, hr * 0.17, hr * 0.15))
+def stolz(g):
+    """Wenzls offenes, stolzes Gesicht: die Mundwinkel heben sich ein wenig (kleines Laecheln). KEINE Wangenscheiben (Rueckmeldung Runde 3: von der Seite haesslich)."""
+    hr = g.hr; e = Geo(); c = (0.50, 0.28, 0.24)
+    for sd in (1, -1): I.limb(e, (hr * 0.900, sd * hr * 0.165, -hr * 0.442), (hr * 0.872, sd * hr * 0.245, -hr * 0.395), hr * 0.021, hr * 0.015, c, 5)
     I.add(g, e, g.Hd); return g
+def schmal(g, f=0.94):
+    """Figur etwas schmaler (Wenzl: der Juengste, schmaechtiger als die Nachbarn): quer zur Blickrichtung gestaucht, Haende/Fuesse wandern mit."""
+    for k in range(len(g.p)): P = np.array(g.p[k], np.float32); P[:, 1] *= f; g.p[k] = P
+    for nm in ("hands", "feet", "knees"):
+        if hasattr(g, nm): setattr(g, nm, [None if q is None else np.asarray(q, float) * (1.0, f, 1.0) for q in getattr(g, nm)])
+    return g
+def wenzl_soldat(**kw):
+    """Josef Wenzl in Uniform, wie er in dieser Szene ueberall aussieht: Gesicht und blonde Straehne aus front.wenzl_zuege (gemeinsame Vorgabe), dazu das kleine
+    Laecheln; 1,64 m und schmaler als die Nachbarn (1,74 m). Keine Wangen."""
+    kw.setdefault("h", 1.64); kw.setdefault("art", 2); return schmal(stolz(landser(None, rucksack=False, wenzl=True, nah=True, **kw)))
+
+def reiter(art=0, rock=(0.47, 0.47, 0.42)):
+    """Offizier ZU PFERD mit Sattel (zu leben.pferd, Widerrist 1,55 m; Ursprung = Boden unter dem Sattel, Blick +x): er SITZT rittlings – Oberschenkel schraeg nach vorn
+    unten am Pferdeleib, Unterschenkel haengen, Fuesse in Steigbuegeln an Riemen; die Haende halten die Zuegel vor dem Sattelknopf. (Rueckmeldung Runde 3: die
+    alten Reiter hatten keine Beine.)"""
+    z0 = 1.06; f = landser(None, rucksack=False, nah=False, art=art, coat=rock, sit=True, seat=0.46, beine=((0.20, -0.38), (0.13, -0.80)), gratsche=0.25, reach=((0.36, 0.07, 0.66), (0.36, -0.07, 0.66)), lean=0.02, h=1.76)
+    g = Geo(); led = (0.20, 0.14, 0.09); g.box((-0.32, -0.29, 1.44), (0.28, 0.29, 1.52), led); g.box((-0.36, -0.31, 1.30), (0.32, 0.31, 1.45), (0.36, 0.38, 0.33)); I.limb(g, (0.26, 0, 1.50), (0.30, 0, 1.60), 0.05, 0.035, led, 6)
+    for k, sd in enumerate((1, -1)):
+        fu = np.asarray(f.feet[k], float) + (0.0, 0.0, z0); I.limb(g, (0.02, sd * 0.31, 1.46), (fu[0] + 0.02, fu[1] + sd * 0.055, fu[2] - 0.02), 0.014, 0.012, led, 4)                 # Steigbuegelriemen
+        g.box((fu[0] - 0.02, fu[1] - 0.065, fu[2] - 0.115), (fu[0] + 0.16, fu[1] + 0.065, fu[2] - 0.09), (0.62, 0.62, 0.60))                                              # Buegeltritt
+        for dy in (-0.065, 0.065): I.limb(g, (fu[0] + 0.07, fu[1] + dy, fu[2] - 0.10), (fu[0] + 0.03, fu[1] + sd * 0.055 * 0 + dy * 0.6, fu[2] + 0.03), 0.010, 0.010, (0.62, 0.62, 0.60), 4)
+        h_ = np.asarray(f.hands[k], float) + (0.0, 0.0, z0); I.limb(g, tuple(h_), (1.02, sd * 0.06, 1.66), 0.008, 0.008, led, 4)                                           # Zuegel zum Gebiss
+    I.put(g, f, 0.0, 0.0, z0); return g
 
 def zivil(art, typ=None, kopf=None, wenzl=False, **kw):
     """Zivilfigur Nummer art. typ aus TYPEN (sonst nach art gemischt); kopf = Kopfbedeckung (None = passend zum Typ, "" = barhaeuptig).
@@ -73,7 +96,7 @@ def zivil(art, typ=None, kopf=None, wenzl=False, **kw):
     if typ is None: typ = ("herr", "arbeiter", "bauer", "herr", "arbeiter", "alter")[int(_v(art, 0) * 6) % 6]
     frau = typ in ("frau", "baeuerin", "maedel"); kind = typ in ("bub", "maedel"); haar = _w(HAAR, art, 1)
     if typ == "alter": haar = (0.66, 0.65, 0.63)
-    if wenzl: typ = "bauer"; haar = front.WENZL_HAAR; kw.setdefault("h", 1.71); kw.setdefault("coat", (0.36, 0.31, 0.24)); kw.setdefault("legs", (0.21, 0.20, 0.18))
+    if wenzl: typ = "bauer"; haar = front.WENZL_HAAR; kw.setdefault("h", 1.66); kw.setdefault("coat", (0.36, 0.31, 0.24)); kw.setdefault("legs", (0.21, 0.20, 0.18))
     if frau:
         dunkel = typ == "baeuerin" or _v(art, 2) < 0.3; rock = _w(ROCK, art, 3); kw.setdefault("coat", tuple(c * 0.9 for c in rock) if dunkel else _w(BLUSE, art, 4)); kw.setdefault("legs", rock)
         kw.setdefault("h", 1.18 + 0.16 * _v(art, 5) if kind else 1.56 + 0.10 * _v(art, 5)); kw.setdefault("style", "zopf" if kind else "dutt"); kw.setdefault("shoes", (0.12, 0.10, 0.09))
@@ -85,7 +108,7 @@ def zivil(art, typ=None, kopf=None, wenzl=False, **kw):
     g = I.figur(**kw); s = g.s; hr = g.hr; d = Geo(); coat = np.asarray(kw["coat"], float)
     bart = None if (frau or kind or wenzl) else ("schnauz" if _v(art, 7) < (0.75 if typ == "alter" else 0.45) else None)
     LF.gesicht(g, art=art, bart=bart, haar=haar)
-    if wenzl: wangen(g)
+    if wenzl: front.wenzl_zuege(g); stolz(g)                                                   # dasselbe Gesicht wie in Uniform (blonde Straehne vorn rechts, helle Augen), keine Wangen
     if frau:                                                                                  # knoechellanger Rock (an der Huefte, schwingt beim Gehen nicht – die Schuhe sehen vor)
         if not kw.get("sit"):
             r = Geo(); r.revolve([(0.205 * s, 0.04 * s), (0.225 * s, -0.10 * s), (0.275 * s, -0.45 * s), (0.315 * s, -0.78 * s), (0.30 * s, -0.795 * s)], 20, kw["legs"]); I.add(g, r, I.tr(0, 0, g.hip_z) @ I.sc(0.80, 1.0, 1.0))
@@ -105,12 +128,12 @@ def zivil(art, typ=None, kopf=None, wenzl=False, **kw):
         elif frau: kopf = "schleife" if kind and _v(art, 11) < 0.6 else "" if kind else "tuch" if typ == "baeuerin" else ("damenhut" if _v(art, 11) < 0.55 else "")
         else: kopf = ("kappe" if _v(art, 11) < 0.7 else "") if kind else {"herr": ("hut", "stroh", "hut")[int(_v(art, 11) * 3) % 3], "arbeiter": "kappe", "bauer": ("hut", "kappe")[int(_v(art, 11) * 2) % 2], "alter": "hut"}[typ]
     if kopf: kopfputz(g, kopf, None if kopf != "tuch" else _w(((0.72, 0.20, 0.18), (0.22, 0.26, 0.40), (0.86, 0.84, 0.78), (0.20, 0.20, 0.22)), art, 12), art)
-    g.typ = typ; g.kopf = kopf; return g
+    g.typ = typ; g.kopf = kopf; return schmal(g) if wenzl else g
 
 # ---------------------------------------------------------------- Kleinigkeiten in der Hand (k: 0 = links, 1 = rechts); alles haengt an g.hands
-def tuch(g, k=1, hoch=True):
-    """Weisses Taschentuch in der Hand (flattert nicht: zwei gekreuzte Flaechen)."""
-    h = np.asarray(g.hands[k], float); a = 0.11; z = 0.05 if hoch else -0.12; Q = [[h + (-a, 0, z - a), h + (a, 0, z - a), h + (a * 0.7, 0.03, z + a), h + (-a * 0.8, -0.03, z + a)], [h + (0, -a, z - a), h + (0, a, z - a), h + (0.03, a * 0.8, z + a), h + (-0.03, -a * 0.7, z + a)]]
+def tuch(g, k=1, hoch=True, weh=0.0):
+    """Weisses Taschentuch in der Hand (zwei gekreuzte Flaechen); weh = so weit (m) weht der freie Rand der Hand nach (quer, y)."""
+    h = np.asarray(g.hands[k], float); a = 0.11; z = 0.05 if hoch else -0.12; Q = [[h + (-a, 0, z - a), h + (a, 0, z - a), h + (a * 0.7, 0.03 + weh, z + a), h + (-a * 0.8, -0.03 + weh, z + a)], [h + (0, -a, z - a), h + (0, a, z - a), h + (0.03, a * 0.8 + weh, z + a), h + (-0.03, -a * 0.7 + weh, z + a)]]
     g.quads(Q + [q[::-1] for q in Q], WEISS); return g
 def strauss(g, k=1, art=0):
     """Kleiner Blumenstrauss: Stiele und bunte Bluetenkoepfe."""

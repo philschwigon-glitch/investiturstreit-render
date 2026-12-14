@@ -31,9 +31,15 @@ def mietshaus(r, L, d, hh, putz, rot, laden=False, licht=0.0):
     for k in range(2 + int(L > 16)): B.kamin(h, r.uniform(-a * 0.5, a * 0.5), -b + L * (k + 0.5) / (2 + int(L > 16)), hh + 0.3 * (f - hh), f + 1.0)
     return h
 
-def koenig():
-    """Koenig Ludwig III. (69 J.): gedrungen, weisser Vollbart, runde Brille, kahler Oberkopf, hellblauer Generalsrock mit Orden – nach den bekannten Bildnissen, vereinfacht."""
-    kg = front.soldat(muetze=False, nah=True, coat=(0.36, 0.50, 0.72), legs=(0.14, 0.15, 0.20), h=1.66, hair=tuple(np.array(I.SKIN) * 1.0), style="kurz", arms=((0.1, 0.2), (0.15, 0.3))); hr = kg.hr; ex = Geo(); w = (0.93, 0.93, 0.91); go = (0.70, 0.58, 0.25)
+def koenig(ph=None):
+    """Koenig Ludwig III. (69 J.): gedrungen, weisser Vollbart, runde Brille, kahler Oberkopf, hellblauer Generalsrock mit Orden – nach den bekannten Bildnissen, vereinfacht.
+    ph = Phase 0..1 seiner Ansprache (Runde 3: er spricht zu den Maennern und gestikuliert deutlich): die Rechte holt weit aus – von vor der Brust hinaus zur Truppe und
+    hinauf –, die Linke begleitet tiefer, der Kopf wandert ueber die Front. Geste ANGENOMMEN (dass er sprach, ist belegt; wie, nicht)."""
+    if ph is None: kw = dict(arms=((0.1, 0.2), (0.15, 0.3)))
+    else:
+        a = 2 * math.pi * ph; kw = dict(reach=((0.34 + 0.04 * math.sin(a + 2.0), 0.20 + 0.09 * math.sin(a + 2.0), 1.02 + 0.13 * math.sin(a + 2.3)), (0.40 + 0.07 * math.cos(2 * a), -0.30 - 0.22 * math.sin(a), 1.30 + 0.24 * math.sin(a + 0.6) + 0.05 * math.sin(2 * a))),
+                                        turn=0.30 * math.sin(a + 0.4), nod=-0.03 + 0.05 * math.sin(2 * a + 1.0), lean=0.03 + 0.025 * math.sin(a + 0.6))
+    kg = front._gesicht_nah(front.soldat(muetze=False, nah=None, coat=(0.36, 0.50, 0.72), legs=(0.14, 0.15, 0.20), h=1.66, hair=tuple(np.array(I.SKIN) * 1.0), style="kurz", **kw), False, 3); hr = kg.hr; ex = Geo(); w = (0.93, 0.93, 0.91); go = (0.70, 0.58, 0.25)   # festes Gesicht (sonst wechselte es je Phase)
     for (bx, by, bz, br) in ((0.55, 0.0, -0.62, 0.52), (0.50, 0.34, -0.50, 0.40), (0.50, -0.34, -0.50, 0.40), (0.62, 0.0, -0.95, 0.40), (0.30, 0.62, -0.25, 0.30), (0.30, -0.62, -0.25, 0.30), (0.80, 0.22, -0.33, 0.17), (0.80, -0.22, -0.33, 0.17),
                              (-0.62, 0.50, 0.0, 0.50), (-0.62, -0.50, 0.0, 0.50), (-0.85, 0.0, -0.05, 0.50), (-0.1, 0.86, 0.05, 0.30), (-0.1, -0.86, 0.05, 0.30)): ex.sphere((hr * bx, hr * by, hr * bz), hr * br, w, 0.0, 10, 7)
     for sd in (1, -1):
@@ -141,12 +147,12 @@ class Muenchen:
                 z1_, z0_ = -q * 0.46, -(q + 1) * 0.46; c_ = (0.92, 0.93, 0.95) if q % 2 == 0 else (0.30, 0.52, 0.82)
                 for i_ in range(nx): a_, b_ = (0.06 + 2.3 * U[i_], Yw[i_]), (0.06 + 2.3 * U[i_ + 1], Yw[i_ + 1]); Q_ = [(a_[0], a_[1], z0_), (b_[0], b_[1], z0_), (b_[0], b_[1], z1_), (a_[0], a_[1], z1_)]; fg.quads([Q_, Q_[::-1]], c_)
             self.m_fahne.append(R.mesh(fg))
-        self.koenig = (px_, py_ + 0.7, 0.8); I.add(g, koenig(), I.place(px_, py_ + 0.7, 0.8, math.radians(42.0)))
+        self.koenig = (px_, py_ + 0.7, 0.8); self.M_koenig = I.place(px_, py_ + 0.7, 0.8, math.radians(30.0)); self.NK = 48; self.m_koenig = [R.mesh(koenig(k / self.NK)) for k in range(self.NK)]   # spricht zum linken Fluegel hin (dort stehen die Juengsten); 48 Phasen = 3,2 s
         for k, (dx_, dy_) in enumerate(((-2.0, -0.5), (-2.9, -0.5), (-1.3, -1.5), (-2.4, -1.5))): I.put(g, V.landser(None, rucksack=False, nah=True, art=11 + k, bart="schnauz" if k % 2 else None, coat=(0.26, 0.34, 0.50), legs=(0.16, 0.18, 0.24), h=1.78), px_ + dx_, py_ + dy_, 0.8, math.pi / 2)
         for i in range(70):                                                                                                         # Zuschauer draussen am Gitter (Angehoerige, Kinder)
             zx = float(r.choice([-1, 1]) * r.uniform(8.0, 84.0)); v = int(r.choice([0, 1, 2, 2, 3, 3, 4])); I.put(g, SL.buerger(v), zx, -62.5 - r.random() ** 2 * 2.2, 0.0, math.pi / 2 + r.uniform(-0.3, 0.3), 0.72 if v == 4 else r.uniform(0.94, 1.05))
         for b in range(3):                                                                                                          # je Bataillon ein Offizier zu Pferd und zwei zu Fuss vor der Front
-            ox_ = (b - 1) * 33.0 + (8.0 if b == 1 else 0.0); I.put(g, LB.pferd((0.30, 0.20, 0.13) if b != 1 else (0.55, 0.52, 0.48)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2); I.put(g, LB.reiter(LF.mann(None, gepaeck=False, gewehr=False, sitz=True)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2)
+            ox_ = (b - 1) * 33.0 + (8.0 if b == 1 else 0.0); I.put(g, LB.pferd((0.30, 0.20, 0.13) if b != 1 else (0.55, 0.52, 0.48)), ox_ + 9.0, -45.5, 0.0, -math.pi / 2); I.put(g, V.reiter(31 + b), ox_ + 9.0, -45.5, 0.0, -math.pi / 2)
             for dx_ in ((-6.0, 0.0) if b != 1 else (-19.0, -22.0)): I.put(g, V.landser(None, rucksack=False, nah=False), ox_ + dx_, -44.0, 0.0, -math.pi / 2)
         LF.wagen(g, 50.0, 38.0, 0.0, r, last="plane"); self.kueche = (-50.0, 38.5)
         for i in range(26): sk = Geo(); sk.sphere((0, 0, 0), 1.0, np.array((0.80, 0.72, 0.50)) * r.uniform(0.9, 1.05), 0.0, 8, 5); I.add(g, sk, I.tr(40.0 + r.uniform(0, 7), 44.2 + r.uniform(-0.6, 0.5), 0.17 + 0.3 * (i % 3)) @ I.rz(r.uniform(-0.3, 0.3)) @ I.sc(0.55, 0.32, 0.17))   # Strohsaecke an der Wand
@@ -169,7 +175,7 @@ class Muenchen:
         haare = ((0.20, 0.15, 0.10), (0.30, 0.21, 0.12), (0.12, 0.10, 0.09), (0.42, 0.30, 0.16), (0.36, 0.34, 0.32))
         for q, idx in enumerate(ik[:75]):                                                                                           # die vorderen drei Glieder der Kompanie: ausgearbeitete Maenner (Gesichter!) statt Mengenfiguren
             self.gr[idx] = 0.0; pp = self.P[idx]; alt = V._v(900 + q, 1)
-            if idx == self.i_wenzl: f = V.wangen(V.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.68)) or None
+            if idx == self.i_wenzl: f = V.wenzl_soldat(nod=-0.05)
             else: f = V.landser(None, rucksack=False, nah=True, art=20 + q, bart=("schnauz" if alt > 0.45 and q % 2 == 0 else None), h=float(r.uniform(1.70, 1.86)), hair=haare[int(V._v(900 + q, 2) * 5) % 5], turn=float(r.uniform(-0.12, 0.12)))
             kl = (0 if self.los[idx] < 1 / 3 else 1 if 0.36 < self.los[idx] < 0.62 else 2, bool(self.los2[idx] < 0.7), idx == self.i_wenzl)
             if kl not in self.nah: self.nah[kl] = Geo()
@@ -215,6 +221,7 @@ class Muenchen:
             tt = (0, 0, 0, 0)
             if gruppe is not None and staerke > 0: drin = bool(gruppe[self.i_wenzl]) if wz else (ung if hell == "ung" else kl == hell); tt = (*np.clip(np.array(farbe) * 0.48, 0, 1), 0.55 * staerke) if drin else (0.22, 0.23, 0.21, 0.45 * staerke)
             R.draw(m, tint=tt)
+        R.draw(self.m_koenig[int(t * 15.0) % self.NK], self.M_koenig)
         for i, (fx, fy) in enumerate(self.fahnen): R.draw(self.m_fahne[(k + i * 17) % self.NF], I.place(fx, fy, 8.1 if i < 2 else 30.9))
         for (wi, s0, v, var, gr) in self.geher:                                                                                       # Passanten: Schrittfolge haengt an der Wegstrecke
             s = s0 + v * t; x, y, w = self.auf_weg(self.wege[wi], s if v > 0 else -s) if v > 0 else self.auf_weg(self.wege[wi][::-1], -s)

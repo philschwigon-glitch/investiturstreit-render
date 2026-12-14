@@ -21,7 +21,7 @@ import math, os
 import numpy as np
 import drei
 from drei import Geo
-import innen as I, front, heimat, lechfeld as LF, leben as LB, bauten as B
+import innen as I, front, heimat, lechfeld as LF, leben as LB, bauten as B, volk as VK
 
 UEB = 1.6; ZB = 31.0
 XG, XB = -780.0, -872.0; Y0, Y1 = 640.0, 1400.0; YW = 1004.0; YR = 1016.0     # deutsche / britische Linie, Laenge der ausgebauten Graeben, Wenzls Bucht, Rutschstelle
@@ -58,6 +58,60 @@ def _netz(g, P, C, k=None):
     g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]])); return g
 
 # ------------------------------------------------------------------------------------------------------------- Figuren und Geraet
+def fahrt(keys, t):
+    """Kamerafahrt ohne Ueberschwingen (monotone Hermite-Kurve je Groesse; Abstand logarithmisch). keys: (t, (x, y, z, Abstand, Azimut, Hoehenwinkel, Bildwinkel))."""
+    T = np.array([k[0] for k in keys], float); V = np.array([list(k[1]) for k in keys], float); V[:, 3] = np.log(V[:, 3])
+    t = float(np.clip(t, T[0], T[-1])); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2)); h = np.diff(T)[:, None]; d = np.diff(V, axis=0) / h
+    M = np.zeros_like(V); ok = d[:-1] * d[1:] > 0; w1 = 2 * h[1:] + h[:-1]; w2 = h[1:] + 2 * h[:-1]
+    M[1:-1] = np.where(ok, (w1 + w2) / (w1 / np.where(ok, d[:-1], 1.0) + w2 / np.where(ok, d[1:], 1.0)), 0.0)
+    hh = T[i + 1] - T[i]; u = (t - T[i]) / hh; u2, u3 = u * u, u * u * u
+    v = (2 * u3 - 3 * u2 + 1) * V[i] + (u3 - 2 * u2 + u) * hh * M[i] + (-2 * u3 + 3 * u2) * V[i + 1] + (u3 - u2) * hh * M[i + 1]
+    return drei.Cam(v[:3], math.exp(v[3]), v[4], v[5], v[6])
+def blick(auge, az, el, d=20.0, fov=38.0):
+    """Schluesselbild aus Augpunkt und Blickrichtung (el > 0 = nach unten)."""
+    a, e = math.radians(az), math.radians(el); return (auge[0] + math.sin(a) * math.cos(e) * d, auge[1] + math.cos(a) * math.cos(e) * d, auge[2] - math.sin(e) * d, d, az, el, fov)
+
+# ------------------------------------------------------------------------------------------------------------- Figuren: Runde 3
+WENZL_H = 1.67                                                                                  # Wenzl ist 18, etwas kleiner und schmaler als seine Nachbarn
+def _deckel(g):
+    """Muetzenloch schliessen (Kopfsystem g.Hd): kleine Scheibe in der Deckelmitte jeder Wachstuchmuetze."""
+    hr = g.hr; d = Geo().revolve([(hr * 0.03, hr * 1.1097), (1e-4, hr * 1.1104)], 8, (0.50, 0.50, 0.45)); I.add(g, d, g.Hd); return g
+def wenzl_gesicht(g, sorge=0.0, blick=0.0):
+    """Wenzls Gesicht (in JEDER Einstellung gleich; Vorgabe Runde 3): helle Augaepfel mit dunkler Pupille, helle Brauen, kleine Nase, angedeuteter Mund,
+    KEINE Wangenscheiben. sorge 0..1 hebt die inneren Brauenenden (Unbehagen/Angst), blick = Pupillen seitlich (-1..1, + = nach links)."""
+    hr = g.hr; e = Geo(); haut = np.array(I.SKIN, float); blond = np.array(front.WENZL_HAAR) * 0.92
+    for sd in (1, -1):
+        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.92, 0.88), 0.0, 10, 7); I.add(e, a_, I.tr(hr * 0.865, sd * hr * 0.34, hr * 0.10) @ I.sc(hr * 0.075, hr * 0.105, hr * 0.085))
+        p_ = Geo(); p_.sphere((0, 0, 0), 1.0, (0.13, 0.17, 0.22), 0.0, 8, 6); I.add(e, p_, I.tr(hr * 0.918, sd * hr * 0.335 + hr * 0.035 * blick, hr * 0.095) @ I.sc(hr * 0.032, hr * 0.050, hr * 0.060))
+        I.limb(e, (hr * 0.925, sd * hr * 0.20, hr * (0.262 + 0.05 * sorge)), (hr * 0.875, sd * hr * 0.49, hr * (0.262 - 0.035 * sorge)), hr * 0.026, hr * 0.018, blond, 5)
+        o_ = Geo(); o_.sphere((0, 0, 0), 1.0, haut * 0.96, 0.0, 6, 5); I.add(e, o_, I.tr(hr * 0.02, sd * hr * 0.97, hr * 0.02) @ I.sc(hr * 0.10, hr * 0.05, hr * 0.15))
+    I.limb(e, (hr * 0.935, 0, hr * 0.10), (hr * 1.015, 0, hr * -0.115), hr * 0.036, hr * 0.058, haut * 0.96, 6)
+    I.limb(e, (hr * 0.91, -hr * 0.135, hr * (-0.445 - 0.012 * sorge)), (hr * 0.915, 0.0, hr * -0.452), hr * 0.018, hr * 0.022, (0.66, 0.38, 0.33), 5); I.limb(e, (hr * 0.915, 0.0, hr * -0.452), (hr * 0.91, hr * 0.135, hr * (-0.445 - 0.012 * sorge)), hr * 0.022, hr * 0.018, (0.66, 0.38, 0.33), 5)
+    I.add(g, e, g.Hd); return g
+def straehne(g):
+    """Die blonde Straehne schaut vorn rechts unter dem Muetzenrand hervor (in jeder Szene gleich)."""
+    hr = g.hr; e = Geo(); c = front.WENZL_HAAR
+    I.limb(e, (hr * 0.80, -hr * 0.60, hr * 0.37), (hr * 0.905, -hr * 0.42, hr * 0.30), hr * 0.085, hr * 0.065, c, 6); I.limb(e, (hr * 0.905, -hr * 0.42, hr * 0.30), (hr * 0.955, -hr * 0.22, hr * 0.285), hr * 0.065, hr * 0.03, c, 6)
+    I.limb(e, (hr * 0.84, -hr * 0.52, hr * 0.37), (hr * 0.90, -hr * 0.50, hr * 0.235), hr * 0.06, hr * 0.022, c, 5); I.add(g, e, g.Hd); return g
+def wenzl_fig(gewehr=None, rucksack=True, muetze=True, sorge=0.0, blick=0.0, **kw):
+    """Josef Wenzl als Landser des R.I.R. 16: blond, jung, schmal; Gesicht und Straehne wie oben. Rueckgabe wie innen.figur (hands, Hd, T, hr, s)."""
+    kw.setdefault("h", WENZL_H); kw.setdefault("shoes", (0.30, 0.20, 0.12)); f = front.soldat(muetze=False, wenzl=True, nah=None, **kw); wenzl_gesicht(f, sorge, blick); LF.ausruestung(f, gewehr, rucksack, muetze)
+    if muetze: VK.unter_muetze(f); straehne(f)
+    S = I.sc(0.96, 0.925, 1.0); g = Geo(); I.add(g, f, S); g.hands = tuple((S @ np.array((*h, 1.0)))[:3] for h in f.hands); g.Hd = S @ np.asarray(f.Hd, float); g.T = S @ np.asarray(f.T, float); g.hr = f.hr; g.s = f.s
+    for k in ("head", "hip_z"):
+        if hasattr(f, k): setattr(g, k, getattr(f, k))
+    return g
+def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
+    """lechfeld.landser fuer diese Szenen: Haar unter der Muetze, Deckel geschlossen (volk.unter_muetze); wenzl=True -> wenzl_fig."""
+    if wenzl: return wenzl_fig(gewehr, rucksack, muetze, **kw)
+    g = LF.landser(gewehr, rucksack, False, nah, muetze, art, bart, **kw); return VK.unter_muetze(g) if muetze else g
+def schreiber_kopf(f):
+    """Der Mann aus der 1. Kompanie (bleibt UNBENANNT) sieht aus wie in abteil.schreiber: voller dunkler Schnurrbart mit ausgezogenen Enden, dunkle Straehne."""
+    dunkel = (0.09, 0.075, 0.065); hr = f.hr; b = Geo()
+    for sd in (1, -1):
+        I.limb(b, (hr * 0.965, sd * hr * 0.02, hr * -0.30), (hr * 0.90, sd * hr * 0.30, hr * -0.36), hr * 0.085, hr * 0.060, dunkel, 6); I.limb(b, (hr * 0.90, sd * hr * 0.30, hr * -0.36), (hr * 0.80, sd * hr * 0.52, hr * -0.33), hr * 0.060, hr * 0.022, dunkel, 6)
+    I.limb(b, (hr * 0.90, -hr * 0.30, hr * 0.40), (hr * 0.94, hr * 0.22, hr * 0.31), hr * 0.07, hr * 0.045, dunkel, 5); I.add(f, b, f.Hd); return f
+
 def brite(phase=None, **kw):
     """Britischer Infanterist 1914 als Mengenfigur: khaki, steife Schirmmuetze."""
     g = LF.mann(phase, col=KH, hut=tuple(KH * 0.92), hose=KH * 0.86, **kw)
@@ -72,18 +126,18 @@ def graeber(u, art=3, stand=True, wenzl=False, lang=None):
     c = math.cos(2 * math.pi * u); s_ = math.sin(2 * math.pi * u); st = 0.5 - 0.5 * c
     if stand:
         hr = (0.26 + 0.06 * st, -0.12, 0.98 - 0.26 * st + 0.10 * max(0.0, s_)); hl = (0.50 + 0.10 * st, 0.06, 0.66 - 0.34 * st + 0.22 * max(0.0, -s_) * 0)
-        f = LF.landser(None, rucksack=False, wenzl=wenzl, nah=True, art=art, lean=0.26 + 0.30 * st, nod=0.25, step=0.5, reach=(hl, hr)); spaten(f, f.hands[1], f.hands[0], lang or 0.95, 0.24, 0.17)
+        f = landser(None, rucksack=False, wenzl=wenzl, nah=True, art=art, lean=0.26 + 0.30 * st, nod=0.25, step=0.5, reach=(hl, hr)); spaten(f, f.hands[1], f.hands[0], lang or 0.95, 0.24, 0.17)
     else:
         hr = (0.34 + 0.08 * st, -0.10, 0.52 - 0.16 * st); hl = (0.52 + 0.10 * st, 0.05, 0.36 - 0.20 * st)
-        f = LF.landser(None, rucksack=False, wenzl=wenzl, nah=True, art=art, kneel=True, lean=0.42 + 0.22 * st, nod=0.2, reach=(hl, hr)); spaten(f, f.hands[1], f.hands[0], lang or 0.42, 0.18, 0.14)
+        f = landser(None, rucksack=False, wenzl=wenzl, nah=True, art=art, kneel=True, lean=0.42 + 0.22 * st, nod=0.2, reach=(hl, hr)); spaten(f, f.hands[1], f.hands[0], lang or 0.42, 0.18, 0.14)
     return f
 def eimerfigur(u, art=5, khaki=False):
     """Wasserschoepfer (Blick +x = zur Rueckwand), steht auf der Sohle. Umlauf: buecken und fuellen (0–0,25), heben (–0,45), ueber die Wand kippen (–0,70), zurueck.
     Der Eimer haengt zwischen den tatsaechlichen Haenden. Rueckgabe: (Figur, Tropfen-Geo oder None)."""
     tief = s1(0.0, 0.14, u) * (1 - s1(0.22, 0.42, u)); hoch = s1(0.25, 0.47, u) * (1 - s1(0.72, 0.95, u)); kipp = s1(0.46, 0.56, u) * (1 - s1(0.66, 0.76, u))
     z = 0.86 - 0.42 * tief + 0.62 * hoch; x = 0.34 + 0.10 * tief + 0.08 * hoch; kw = dict(coat=tuple(KH), legs=tuple(KH * 0.86)) if khaki else {}
-    f = LF.landser(None, rucksack=False, nah=True, art=art, muetze=not khaki, lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw) if not khaki else LF.gesicht(I.figur(h=1.74, style="kurz", shoes=(0.30, 0.20, 0.12), lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw), art)
-    if khaki: m = Geo(); hr = f.hr; m.revolve([(hr * 1.0, hr * 0.42), (hr * 1.0, hr * 0.74), (hr * 1.30, hr * 0.86), (hr * 1.28, hr * 0.98), (0.004, hr * 1.04)], 16, tuple(KH * 0.92)); m.box((hr * 0.7, -hr * 0.6, hr * 0.36), (hr * 1.5, hr * 0.6, hr * 0.42), (0.22, 0.17, 0.10)); I.add(f, m, f.Hd)
+    f = landser(None, rucksack=False, nah=True, art=art, muetze=not khaki, lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw) if not khaki else LF.gesicht(I.figur(h=1.74, style="kurz", shoes=(0.30, 0.20, 0.12), lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw), art)
+    if khaki: m = Geo(); hr = f.hr; m.revolve([(hr * 1.0, hr * 0.42), (hr * 1.0, hr * 0.74), (hr * 1.30, hr * 0.86), (hr * 1.28, hr * 0.98), (1e-4, hr * 1.04)], 16, tuple(KH * 0.92)); m.box((hr * 0.7, -hr * 0.6, hr * 0.36), (hr * 1.5, hr * 0.6, hr * 0.42), (0.22, 0.17, 0.10)); I.add(f, m, f.Hd)
     hl, hr_ = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); c = (hl + hr_) / 2 + (0.06, 0, -0.04); M = I.tr(*c) @ I.ry(1.9 * kipp); e = Geo()
     e.revolve([(0.0, -0.30), (0.115, -0.30), (0.15, 0.0), (0.142, 0.0), (0.108, -0.285), (0.0, -0.285)], 12, (0.36, 0.37, 0.38))
     if tief < 0.5 and u < 0.56 and u > 0.12: e.revolve([(0.0, -0.06), (0.14, -0.06)], 12, WASSER)
@@ -101,7 +155,7 @@ def traegerpaar(ph):
     """Zwei Essentraeger hintereinander (Blick +x), der Kessel haengt an einer Stange auf ihren Schultern – Stange aus den tatsaechlichen Haenden."""
     g = Geo(); H = []
     for k, (x, art) in enumerate(((0.95, 4), (-0.95, 8))):
-        f = LF.landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if k else None, walk=ph + 0.5 * k, tempo="schleichen", reach=((0.16, 0.24, 0.80) if k == 0 else None, (0.10, -0.20, 1.50)), h=1.74 - 0.04 * k)
+        f = landser(None, rucksack=False, nah=True, art=art, bart="schnauz" if k else None, walk=ph + 0.5 * k, tempo="schleichen", reach=((0.16, 0.24, 0.80) if k == 0 else None, (0.10, -0.20, 1.50)), h=1.74 - 0.04 * k)
         if k == 0: hl = np.asarray(f.hands[0], float); f.box((hl[0] - 0.06, hl[1] - 0.06, hl[2] - 0.30), (hl[0] + 0.06, hl[1] + 0.06, hl[2] - 0.08), (0.10, 0.10, 0.11)); f.box((hl[0] - 0.045, hl[1] - 0.045, hl[2] - 0.31), (hl[0] + 0.045, hl[1] + 0.045, hl[2] - 0.30), (1.0, 0.70, 0.35), 2.5); I.limb(f, hl, hl - (0, 0, 0.09), 0.01, 0.01, (0.1, 0.1, 0.1), 4)    # abgeblendete Laterne: Licht nur nach unten
         H.append(np.asarray(f.hands[1], float) + (x, 0, 0)); I.add(g, f, I.tr(x, 0, 0))
     a, b = H; e = (a - b) / np.linalg.norm(a - b); I.limb(g, b - e * 0.3, a + e * 0.3, 0.022, 0.022, (0.40, 0.30, 0.18), 6); m = (a + b) / 2; kessel(g, (m[0] + 0.03 * math.sin(4 * math.pi * ph), m[1], m[2] - 0.02)); return g
@@ -210,7 +264,7 @@ class Messines:
         C = ((PAL[0] * (1 - ka) + PAL[1] * ka) * (1 - kb) + (PAL[2] * (1 - ka) + PAL[3] * ka) * kb) * (1 - 0.5 * kc) + ((PAL[4] * (1 - ka) + PAL[5] * ka) * (1 - kb) + (PAL[6] * (1 - ka) + PAL[7] * ka) * kb) * 0.5 * kc
         n1 = rausch(X, Y, 36.0, 3); n2 = rausch(X, Y, 5.0, 4); C = C * (0.86 + 0.18 * n1 + 0.10 * n2)[..., None]
         nah = sm(Y, Y0 - 120, Y0) * (1 - sm(Y, Y1, Y1 + 120)); G = self.gx(Y); Bx = self.bx(Y); lehm = LEHM * (0.80 + 0.25 * n2 + 0.12 * n1)[..., None]
-        gras = np.array((0.40, 0.44, 0.21)) * (0.85 + 0.22 * n1 + 0.14 * n2)[..., None]; m = (sm(X, Bx + 16.0, Bx + 26.0) * (1 - sm(X, G - 26.0, G - 16.0)) * nah)[..., None]; C = C * (1 - 0.85 * m) + gras * 0.85 * m      # Niemandsland: hohes, fahles Gras
+        gras = np.array((0.37, 0.38, 0.24)) * (0.85 + 0.22 * n1 + 0.14 * n2)[..., None]; m = (sm(X, Bx + 16.0, Bx + 26.0) * (1 - sm(X, G - 26.0, G - 16.0)) * nah)[..., None]; C = C * (1 - 0.85 * m) + gras * 0.85 * m      # Niemandsland: hohes, fahles Gras
         m = (np.maximum(np.exp(-((X - G + 4.0) / 15.0) ** 2), np.exp(-((X - Bx - 4.0) / 15.0) ** 2)) * nah * 0.85)[..., None]; C = C * (1 - m) + lehm * m
         for k in (0, 1):
             xf = self.pk[k][0, 0]; m = (np.exp(-((Y - self.ky(k, X)) / 5.5) ** 2) * (X > xf - 3) * (1 - sm(X, KX, KX + 12)) * 0.7)[..., None]; C = C * (1 - m) + lehm * 0.9 * m
@@ -535,7 +589,7 @@ class Messines:
         self.m_beimer = []
         for k in range(12): f, tr = eimerfigur(k / 12, art=2, khaki=True); self.m_beimer.append(R.mesh(f))
         self.m_traeger = [R.mesh(traegerpaar(k / NP)) for k in range(NP)]
-        self.m_ldr = [[R.mesh(LF.landser("schulter", wenzl=(v == 0), nah=True, art=(2, 5, 9)[v], bart="schnauz" if v == 2 else None, walk=k / NP, h=(1.71, 1.77, 1.69)[v])) for k in range(NP)] for v in range(3)]
+        self.m_ldr = [[R.mesh(landser("schulter", wenzl=(v == 0), nah=True, art=(2, 5, 9)[v], bart="schnauz" if v == 2 else None, walk=k / NP, h=(1.71, 1.77, 1.69)[v])) for k in range(NP)] for v in range(3)]
         # ---- Besatzung bei Tag: stehen auf der Sohle im Wasser (Kopf unter der Brustwehr), manche sitzen laengs auf dem Auftritt; Briten ebenso
         g = Geo(); self.besatz = []
         for (fx, sg, bau) in ((self.gx, -1.0, LF.mann), (self.bx, 1.0, brite)):
@@ -563,7 +617,7 @@ class Messines:
         self.m_platz = R.mesh(LF.mann(None), instances=np.zeros((3000, 7), np.float32)); self.m_leer = R.mesh(LF.mann(None, gewehr=False), instances=self.platz[~voll].astype(np.float32)); self.m_zugang = [R.mesh(LF.mann(k / NP), instances=np.zeros((600, 7), np.float32)) for k in range(NP)]
         iw = int(np.where((Pl[:, 2] == 1) & (Pl[:, 3] == 4) & (Pl[:, 4] == 0))[0][0]); self.wenzl_i = iw; self.wenzl_feld = tuple(self.platz[iw, :3]); nb = (Pl[:, 2] == 1) & (Pl[:, 4] <= 2); self.nah_i = nb; g = Geo()        # um Wenzl: ausgearbeitete Maenner
         for i in np.where(nb)[0]:
-            w = i == iw; g2 = Geo() if w else g; f = LF.landser("fuss", wenzl=w, nah=True, art=int(i) % 11 + 1, bart="schnauz" if (i % 4 == 1 and not w) else None, h=1.71 if w else 1.66 + 0.14 * _hash(i, 1.0), turn=0.0 if w else 0.25 * (_hash(i, 2.0) - 0.5))
+            w = i == iw; g2 = Geo() if w else g; f = landser("fuss", wenzl=w, nah=True, art=int(i) % 11 + 1, bart="schnauz" if (i % 4 == 1 and not w) else None, h=1.71 if w else 1.66 + 0.14 * _hash(i, 1.0), turn=0.0 if w else 0.25 * (_hash(i, 2.0) - 0.5))
             I.add(g2, f, I.place(self.platz[i, 0], self.platz[i, 1], self.platz[i, 2], 0.0))
             if w: self.m_nahw = R.mesh(g2)
         self.m_nah = R.mesh(g)
@@ -618,7 +672,7 @@ class Messines:
     def welt(self, cam, t, nacht=0.0, fog=None, grab=None, sack=1.0, wasser=1.0, draht=1.0):
         """Gelaende, Dorf, Graeben. grab = Graben-Uhr (Zahl): die Linien entstehen gerade (je Bild neu gebaut); None = fertig."""
         R = self.R; fg = fog if fog is not None else min(0.0011, 0.32 / max(cam.dist, 1.0)) * (1.0 + 0.5 * nacht); R.begin(cam, fog=fg); e = cam.eye
-        R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.95 * (1 - 0.9 * nacht), lit=0.0, depth_write=False); R.draw(self.m_kul, lit=0.0, alpha=1 - 0.9 * nacht)
+        R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.95 * (1 - 0.9 * nacht), lit=0.0, depth_write=False, tint=(0.06, 0.08, 0.14, 0.8 * nacht)); R.draw(self.m_kul, lit=0.0, alpha=1 - 0.9 * nacht)
         R.draw(self.m_fern); R.draw(self.m_mitte); R.draw(self.m_keller); R.draw(self.m_str); R.draw(self.m_feld); R.draw(self.m_dorf); R.draw(self.m_baum); R.draw(self.m_stumpf); R.draw(self.m_wald)
         if grab is None:
             R.draw(self.m_gd); R.draw(self.m_gb); R.draw(self.m_komm); R.draw(self.m_klein); R.draw(self.m_moebel)
@@ -741,7 +795,7 @@ class Messines:
         """Wenzl in seiner Bucht (YW): steht bis zu den Knien im Wasser, Blick zur Brustwehr; verlagert das Gewicht, haucht in die Haende (Umlauf 7 s). Gewehr lehnt an der Wand."""
         u = u % 7.0; hauch = s1(1.6, 2.5, u) * (1 - s1(4.4, 5.3, u)); tritt = math.sin(2 * math.pi * u / 7.0); x = float(self.gx(YW)); z = float(self.H(x, YW)) + 0.04 - TIEF_F
         ha = lambda sd: (0.20 + 0.03 * hauch, sd * (0.12 - 0.07 * hauch), 1.12 + 0.36 * hauch)
-        f = LF.landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.71, lean=0.06 + 0.05 * hauch + 0.015 * math.sin(u * 9.0) * (1 - hauch), nod=0.04 + 0.16 * hauch, step=0.22 * tritt, reach=(ha(1), ha(-1)))
+        f = landser(None, rucksack=False, wenzl=True, nah=True, art=2, h=1.71, lean=0.06 + 0.05 * hauch + 0.015 * math.sin(u * 9.0) * (1 - hauch), nod=0.04 + 0.16 * hauch, step=0.22 * tritt, reach=(ha(1), ha(-1)))
         M = I.place(x - 0.02, YW, z, 2.3); self.wenzl_kopf = (x - 0.02, YW, z + 1.72)
         if zeichne:
             self._mesh("wz", f, M); g = Geo(); zs = z + TIEF_F - STUFE; I.limb(g, (x - 0.66, YW - 0.62, zs), (x - 1.0, YW - 0.66, zs + 1.22), 0.024, 0.014, (0.30, 0.19, 0.11), 6)       # Gewehr: Kolben auf dem Auftritt, Lauf an der Brustwehr
@@ -764,7 +818,7 @@ class Messines:
             kk = s1(0.25 + 0.12 * j, 0.8 + 0.05 * j, k); q0 = np.array((x + 0.95, YR - 1.3 + 0.36 * j, zg - 0.1)); q1 = np.array((x + 0.30 - 0.1 * (j % 2), YR - 1.5 + 0.42 * j, zf + WT + 0.05)); q = q0 + (q1 - q0) * kk; I.rbox(g, tuple(q - (0.13, 0.15, 0.10)), tuple(q + (0.13, 0.15, 0.10)), tuple(c * (0.85 + 0.06 * j)), 0.07)
         if k > 0.03: g.box((x + 0.56, YR - 1.55, zf + 0.25), (x + 1.4, YR + 1.2, zg + 0.24 - 0.30 * k), tuple(NASS * 0.75))       # frische Abbruchnische (dunkel, nass)
         self._mesh("rutsch", g)
-        heb = s1(1.0, 2.2, u); f = LF.landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
+        heb = s1(1.0, 2.2, u); f = landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
         hl, hr = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); m = (hl + hr) / 2 + (0.10, 0, 0.0); e = (hl - hr) / np.linalg.norm(hl - hr)
         for dz in (-0.10, 0.10): I.limb(f, m - e * 0.9 + (0, 0, dz), m + e * 0.9 + (0, 0, dz), 0.10, 0.10, (0.37, 0.29, 0.17), 6)
         for q in (-0.6, 0.0, 0.6): I.limb(f, m + e * q - e * 0.03, m + e * q + e * 0.03, 0.215, 0.215, (0.24, 0.18, 0.11), 8)

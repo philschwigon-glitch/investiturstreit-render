@@ -1,22 +1,26 @@
-"""Block C+D · Aufbruch (1:16,2–2:32,0). RUHIGE Kamera (Rueckmeldung: „dem Zuschauer wird schlecht“): Sie STEHT oder gleitet sehr langsam; je Einstellung nur
-EINE Bewegungsart (Zufahrt/Rueckfahrt auf einer festen Blickachse), gerade, mit langem weichem An- und Auslauf; kein Schwenken, kein Kippen, kein Bogen.
-Kartenfluege: Norden bleibt oben; die Welt erscheint unter der Karte bereits in ihrer festen Schraegsicht (gekippt wird nur, solange die Karte voll deckt)
-bzw. senkrecht (Flug aus Schwandorf hinaus). Einstellungen (Filmzeit):
+"""Block C+D · Aufbruch (1:16,2–2:32,0). Runde 3: bis zum Bahnsteig die RUHIGE Fassung (Kamera steht oder gleitet sehr langsam), in Muenchen die Kamerafuehrung der
+frueheren bewegten Fassung (Video 7) – aber genuesslich langsam: Anfahrten frueh und stetig, lange ruhige Halte, keine Durchfluege.
+Einstellungen (Filmzeit):
   76,2–84,5   Buendniskarte (Uebernahme bildgleich aus a_brief) -> stufenloser Zoom auf Deutschland/England, Strecke Schwandorf–Dover
   84,5–90,9   Kartenflug HINEIN nach Schwandorf: gerade Zufahrt in fester Schraegsicht (Norden oben, 40 Grad) bis zur Halbtotale des unteren Markts (280 m), dann Stand
   91,0–91,6   weiche Ueberblendung (1 von 2) -> 91,6–94,9 Meldetisch halbnah von der Seite, Kamera steht (kriecht 10,5 -> 9,8 m): Wenzl unterschreibt (91,8–93,8)
   94,9–95,5   weiche Ueberblendung (2 von 2) -> Bahnsteig-Halbtotale, Stand bis 96,2; 96,2–101,6 EINE gerade Zufahrt auf die Kreideschrift; Stand bis zum Zeitstrahl
-  102,6–106,2 Zeitstrahl 145 Tage (deckt voll; darunter wechselt die Kamera in die Senkrechte hoch ueber dem Bahnhof – einziger verdeckter Kamerawechsel)
-  104,8–109,8 Kartenflug HINAUS, senkrecht (deckungsgleich mit der Karte); 109,8–120,6 Karte: Weg nach Muenchen, Regiment, 12 Kompanien
-  120,6–140,7 Muenchen auf EINER Blickachse durch Wenzl (Blick nach Westen, 17 Grad abwaerts): Kartenzoom, die Karte gibt die Hof-Totale frei (122,9–123,9), dann sehr langsame Zufahrt
-              ueber die Bloecke (Hervorhebungen) bis halbnah vor Wenzl am linken Fluegel; 140,7–145,2 Kamera STEHT (juengster Mann, keine Helme, Muetze)
-  145,2–152,0 Rueckfahrt auf derselben Achse in die Totale, in der links der Koenig auf dem Podest steht (ab ~148,4 im Bild); die Bayernkarte legt sich darueber
-              (150,0–150,8) und zoomt aus; Uebergabe bei 152,0 = karten.bayern(K, o, 1.0, route=0, lech=0) (ruhende Bayernkarte mit MUNICH), bildgleich mit e_lechfeld.
-ENTFALLEN gegenueber der bewegten Fassung: Flug unter dem Spruchband ueber die Schulter des Schreibers, der Bogen ueber die Daecher vom Markt zum Bahnhof, die Fahrt
-am ersten Glied entlang, die Grossaufnahme der Muetze (jetzt halbnah) und die eigene Naheinstellung des Koenigs (jetzt in der Totale).
+  102,6–106,2 Zeitstrahl 145 Tage (deckt 103,5–105,4 voll; darunter wechselt der Schauplatz auf die freie Strecke – einziger verdeckter Wechsel)
+  105,4–108,4 DER ZUG IN DER LANDSCHAFT (statt des Dorfs von oben): Sommerfelder, Rauchfahne, Kamera schraeg von vorn, zieht langsam mit; die Bayernkarte legt sich
+              107,6–108,4 als Ganzes darueber und zoomt 108,3–109,9 von Schwandorf auf Bayern hinaus
+  108,5–113,2 Karte: das ZUGSYMBOL faehrt die Bahnstrecke Schwandorf–Regensburg–Landshut–Muenchen sichtbar ab (Schild WENZL am Zug); Regiment, 12 Kompanien bis 120,6
+  120,6–123,9 Kartenzoom auf Muenchen; die Karte gibt 122,9–123,9 den Hof als Ganzes frei: Blick von Sueden, hoch hinter dem Podest, frontal auf das Regiment, die Schule dahinter
+  123,9–140,8 EIN stetiger Abstieg ueber die Bloecke (300 -> 3,2 m; Hervorhebungen), der Blick dreht dabei sacht von der Frontale ins Dreiviertelprofil; nah vor Wenzl
+  140,8–144,2 Halt auf Wenzl (juengster Mann, keine Helme, Muetze), die Kamera wandert kaum merklich weiter um ihn
+  144,2–147,7 OHNE Schnitt: Schwenk mit Fahrt entlang Wenzls Blick hinueber zu Koenig Ludwig III. auf dem Podest; 147,7–149,0 Nahaufnahme: er spricht und gestikuliert
+  149,0–152,0 die Kamera steigt auf und zurueck; die Bayernkarte legt sich darueber (149,6–150,75) und zoomt aus; ab 150,6 faehrt das Zugsymbol Richtung Lechfeld
+              (karten.zug_muenchen_lechfeld, gemeinsam mit e_lechfeld). Uebergabe bei 152,0 bildgleich mit dem ersten Bild von e_lechfeld.
+Stimmung: Wenzls stolzes, offenes Gesicht und sein Blick zum Koenig (die Kamera folgt ihm), warme Augustsonne ueber Feldern und Bahnsteig, Rauchfahne, wehende Fahnen,
+winkende Tuecher in eigenem Takt. Namensschilder zeigen mit dem Punkt auf Wenzls Oberkoerper.
 Anschluss: a_brief (bis 76,2) davor, e_lechfeld (ab 152,0) danach. ta = t + A0.
 ANNAHMEN (zusaetzlich zu abschied.py und muenchen.py): Ort und Form der Meldung, Abschied am Bahnhof Schwandorf mit Kapelle/Kreidespruch, Tageszeiten,
-Wenzls Platz in der Kompanie (linker Fluegel, erstes Glied). Die Entfernung Schwandorf–Dover ist Luftlinie."""
+Wenzls Platz in der Kompanie (linker Fluegel, erstes Glied), sein Bahnweg ueber Regensburg–Landshut (damalige Hauptstrecke), die Landschaft an der Strecke (Sinnbild),
+Tempo des Zugs, Gesten des Koenigs (dass er das Regiment am 8. Oktober verabschiedete, ist belegt). Die Entfernung Schwandorf–Dover ist Luftlinie."""
 import math, datetime
 import numpy as np
 from PIL import Image
@@ -58,15 +62,29 @@ D_MARKT, D_HOCH, D_HOF, D_TOT = 280.0, 1300.0, 170.0, 46.0     # Abstaende, an d
 L_EIN = bahn([T_EIN, T_EIN + 0.35, 85.7, 86.5, 87.2, 88.15, 89.5, 90.9], [D_EU, D_EU * math.exp(-0.45), 4000.0, 1900.0, 1200.0, 700.0, 400.0, D_MARKT])
 L_TISCH = bahn([91.0, 95.5], [10.5, 9.8], (True, True))
 L_BAHN = bahn([94.9, 96.2, 101.6], [34.0, 34.0, 9.6], (True, True))
-L_AUS = bahn([104.8, 105.4, 106.2, 107.8, 108.5, 109.3, 109.8], [D_HOCH, D_HOCH * 1.02, D_HOCH * 1.22, 4200.0, 22000.0, D_BS * 0.93, D_BS], (True, True))
-L_MUC = bahn([120.6, 121.3, 122.9, 123.9, 125.9, 129.0, 133.0, 136.6, 138.3, 139.6, 140.7], [D_BM, D_BM * math.exp(-0.4), 560.0, 360.0, 250.0, 150.0, 72.0, 26.0, 10.5, 4.6, 2.9])
-L_MAUS = bahn([145.2, 146.1, 147.0, 147.8, 148.6, 149.6, 150.2, 150.75, 151.6, 152.0], [2.9, 4.6, 9.5, 19.0, 32.0, 44.0, 54.0, 80.0, D_BM * 0.97, D_BM], (True, True))
+L_MUC = bahn([120.6, 121.3, 122.9, 123.9], [D_BM, D_BM * math.exp(-0.4), 560.0, 360.0])        # nur der KARTENZOOM nach Muenchen (gedachter Abstand): die Karte gibt 122,9–123,9 das Bild als Ganzes frei
+L_MAUS = bahn([149.5, 150.2, 150.75, 151.6, 152.0], [D_TOT, 54.0, 80.0, D_BM * 0.97, D_BM], (True, True))   # Kartenzoom hinaus: die Karte legt sich 149,6–150,75 ueber das Bild
+ROUTE_SM = (SCHW, (12.10, 49.012), (12.136, 48.547), (11.745, 48.395), MUC)                        # Bahnweg Schwandorf – Regensburg – Landshut – Freising – Muenchen (Hauptstrecke 1914; dass Wenzl so fuhr: ANGENOMMEN)
+K_STR0 = 1.3                                                    # Kartenbreite (Grad), mit der die Karte ueber dem fahrenden Zug erscheint
+def weg_glatt(P, n=3):
+    """Streckenzug mit abgerundeten Ecken (Chaikin), Enden bleiben."""
+    P = np.asarray(P, float)
+    for _ in range(n): Q = [P[0]]; [Q.extend((0.75 * a + 0.25 * b, 0.25 * a + 0.75 * b)) for a, b in zip(P[:-1], P[1:])]; Q.append(P[-1]); P = np.array(Q)
+    return P
+# Muenchen, Kamerafuehrung nach VIDEO 7 (Runde 3): von Sueden, hinter dem Podest, hoch ueber dem Hof frontal auf das Regiment (die Schule dahinter), dann stetig hinab ueber
+# die Bloecke bis nah vor Wenzl – aber langsam (Abstandsverlauf der ruhigen Fassung); danach OHNE Schnitt der Schwenk hinueber zum Koenig, zuletzt steigt die Kamera auf.
+# Stuetzstellen: (Zeit, Blickziel x, y, z, Abstand, Azimut, Neigung); dazwischen monoton (PCHIP), gleiche Nachbarn = Stand.
+def _mkeys(W, Kg, C):
+    return [(123.0, *C, 300.0, 9.0, 54.0), (124.2, *C, 296.0, 9.0, 54.0), (126.6, *C, 205.0, 6.0, 43.0), (129.0, *C, 150.0, 3.0, 37.0), (131.0, C[0] + 0.8, C[1] - 4.0, 0.3, 112.0, -1.0, 33.0),
+            (133.0, C[0] + 2.2, C[1] - 9.0, 0.8, 78.0, -7.0, 29.0), (136.6, W[0] - 0.3, W[1] + 1.0, 1.35, 27.0, -20.0, 18.0), (138.3, *W, 10.5, -28.0, 10.0), (139.6, *W, 4.7, -34.0, 7.0), (140.8, *W, 3.2, -38.0, 6.0),
+            (144.2, *W, 3.05, -46.0, 5.5), (147.7, *Kg, 3.6, -96.0, 4.0), (148.9, *Kg, 3.45, -97.0, 4.0), (150.8, Kg[0], Kg[1], Kg[2] + 0.5, 11.0, -97.0, 15.0), (152.1, Kg[0], Kg[1], Kg[2] + 0.5, 12.0, -97.0, 16.0)]
 def flugcam(fl, st, u_, kb):
     """Kamera im Kartenflug HINEIN bei fester Schraegsicht: Abstand und Winkel wie der Kartenflug, das Blickziel aber ist der Weltpunkt unter der KARTENMITTE (so liegt die
     Welt im Kartenloch dort, wo die Karte den Ort zeigt) und gleitet erst zwischen den Kartenbreiten kb auf das eigentliche Ziel – unsichtbar klein gegen die Bildbreite."""
     lon0, lat0, bg = st[1]; b = bg * 111320.0 * fl.c; ost = (lon0 - fl.ll[0]) * 111320.0 * fl.c; nrd = (lat0 - fl.ll[1]) * 111320.0; a = math.radians(fl.nord)
     oben = fl.o + np.array((ost * math.cos(a) + nrd * math.sin(a), -ost * math.sin(a) + nrd * math.cos(a), 0.0)); k = glatt(float(np.clip((math.log(kb[0]) - math.log(b)) / (math.log(kb[0]) - math.log(kb[1])), 0.0, 1.0)))
     return Cam(tuple(oben + (np.asarray(u_[0], float) - oben) * k), st[0].dist, st[0].az, st[0].el, FOV)
+AZ_STR, EL_STR = -24.0, 4.0                                    # freie Strecke: von der Sonnenseite schraeg von vorn auf den Zug
 BLENDEN = ((91.0, 91.6, "markt", "tisch"), (94.9, 95.5, "tisch", "bahn"))     # die zwei weichen Ueberblendungen (je 0,6 s) zwischen ruhigen Einstellungen desselben Orts
 AZ_T, EL_T = 60.0, 15.0                                         # Meldetisch: von der Seite, Wenzl und Schreiber im Profil
 EL_S = 40.0                                                    # Schwandorf von oben: Norden oben
@@ -82,8 +100,9 @@ class Szene:
         self.u_markt = ((tx, ty, tz + 1.0), D_MARKT, 0.0, EL_S, FOV)                                   # Ende des Kartenflugs: Halbtotale unterer Markt
         self.z_tisch = tuple(W((0.05, 0.0, 0.95)))                                                    # Blickziel am Meldetisch
         self.z_bahn = tuple(A.Q(UK, 1.43, 1.85)); self.az_bahn = math.degrees(math.atan2(-A.gn[0], -A.gn[1])) - 24.0; self.el_bahn = 12.0   # Kreideschrift; Achse 24 Grad schraeg (am Bahnsteigbaum vorbei)
-        bo = A.bahnhof_ort; self.u_hoch = ((bo[0], bo[1], bo[2]), D_HOCH, 0.0, 89.0, FOV)                  # senkrecht ueber dem Bahnhof (unter dem Zeitstrahl eingenommen)
-        w = M.wenzl; self.z_wenzl = (w[0], w[1], 1.52); self.u_hof = (self.z_wenzl, D_HOF, AZ_M, EL_M, FOV); self.u_tot = (self.z_wenzl, D_TOT, AZ_M, EL_M, FOV)
+        w = M.wenzl; self.z_wenzl = (w[0], w[1], 1.47); self.u_hof = (self.z_wenzl, D_HOF, AZ_M, EL_M, FOV); self.u_tot = (self.z_wenzl, D_TOT, AZ_M, EL_M, FOV)
+        kg = M.koenig; self.z_koenig = (kg[0], kg[1], kg[2] + 1.50); ky = _mkeys(self.z_wenzl, self.z_koenig, (8.0, -14.0, 0.0)); T_ = [k[0] for k in ky]; V_ = np.array([(k[1], k[2], k[3], math.log(k[4]), k[5], k[6]) for k in ky])
+        self.mk = PchipInterpolator(T_, V_, axis=0)
 
     # ------------------------------------------------------------------------------------------------ Karten
     def europa(self, u):
@@ -101,18 +120,25 @@ class Szene:
     def kamera(self, t, wahl=None):
         """-> (Ort "s" | "m", Cam, Kartenflug-Stand oder None, Kartenflug). wahl = Einstellung erzwingen (fuer die Ueberblendungen): "markt" | "tisch" | "bahn"."""
         if t < 115.0:
-            wahl = wahl or ("markt" if t < 91.3 else "tisch" if t < 95.2 else "bahn" if t < 104.5 else "hoch")
+            wahl = wahl or ("markt" if t < 91.3 else "tisch" if t < 95.2 else "bahn" if t < 104.5 else "strecke")
             if wahl == "tisch": return "s", Cam(self.z_tisch, ab(L_TISCH, t), AZ_T, EL_T, FOV), None, None
             if wahl == "bahn": return "s", Cam(self.z_bahn, ab(L_BAHN, t), self.az_bahn, self.el_bahn, FOV), None, None
-            if wahl == "markt": u_ = self.u_markt; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), EU1[:2], EU1[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(400000.0, 50000.0)); s = lage_D(fl, ab(L_EIN, t))
-            else: u_ = self.u_hoch; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), karten.BAYERN[:2], karten.BAYERN[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(30000.0, 330.0)); s = lage_D(fl, ab(L_AUS, t))
-            st = stand(fl, s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0)) if wahl == "markt" else st[0]), (None if s >= 1.0 else st), fl
-        ein = t < 143.0; D = ab(L_MUC, t) if ein else ab(L_MAUS, t); u_ = self.u_hof if ein else self.u_tot
-        # Muenchen: das Stadtmodell ist eine kleine Insel – die Karte deckt deshalb, bis die Kamera nah genug ist, und gibt die Totale dann als Ganzes frei (hinein 560->360 m, hinaus 46->80 m)
-        if ein: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(KG.breite_m(560.0, FOV), KG.breite_m(360.0, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(600.0, FOV)))
-        else: fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], u_, nord=MU.NORD, b_karte=(KG.breite_m(80.0, FOV), KG.breite_m(D_TOT, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(90.0, FOV)))
-        if D <= u_[1]: return "m", Cam(self.z_wenzl, D, AZ_M, EL_M, FOV), None, fl
-        st = stand(fl, lage_D(fl, D)); return "m", st[0], st, fl
+            if wahl == "strecke":                                                                    # der Zug auf freier Strecke; die Bayernkarte legt sich darueber (107,6–108,4) und zoomt hinaus (108,3–109,9)
+                cam = Cam((0.55 * self.A.zug_x(t) - 34.0, 0.0, 3.0), 118.0 - 5.0 * (t - 105.0), AZ_STR, EL_STR, FOV); u = glatt(ramp(t, 108.3, 109.9)); B_ = karten.BAYERN
+                kst = (B_[0], B_[1], B_[2]) if u >= 1.0 else (SCHW[0] + (B_[0] - SCHW[0]) * u, SCHW[1] + (B_[1] - SCHW[1]) * u, math.exp(math.log(K_STR0) + (math.log(B_[2]) - math.log(K_STR0)) * u))
+                return "s", cam, (cam, kst, glatt(ramp(t, 107.6, 108.4))), None
+            u_ = self.u_markt; fl = KG.Kartenflug(SCHW, (SW.KERN[0], SW.KERN[1], 365.0), EU1[:2], EU1[2], u_, b_karte=(45000.0, 9000.0), b_kipp=(400000.0, 50000.0)); s = lage_D(fl, ab(L_EIN, t))
+            st = stand(fl, s); return "s", (Cam(*u_) if s >= 1.0 else flugcam(fl, st, u_, (46000.0, 5000.0))), (None if s >= 1.0 else st), fl
+        # Muenchen: das Stadtmodell ist eine kleine Insel – die Karte deckt deshalb, bis die Kamera nah genug ist, und gibt die Totale dann als Ganzes frei (hinein 560->360 m, hinaus 46->80 m gedachter Abstand)
+        v = self.mk(float(np.clip(t, 123.0, 152.0))); cam = Cam((float(v[0]), float(v[1]), float(v[2])), math.exp(float(v[3])), float(v[4]), float(v[5]), FOV)
+        if t < 124.0:
+            D = ab(L_MUC, t); fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], self.u_hof, nord=MU.NORD, b_karte=(KG.breite_m(560.0, FOV), KG.breite_m(360.0, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(600.0, FOV)))
+            if D <= 360.0: return "m", cam, None, fl
+        elif t > 149.5:
+            D = ab(L_MAUS, t); fl = KG.Kartenflug(MUC, (0.0, 0.0, 0.0), karten.BAYERN[:2], karten.BAYERN[2], self.u_tot, nord=MU.NORD, b_karte=(KG.breite_m(80.0, FOV), KG.breite_m(D_TOT, FOV)), b_kipp=(KG.breite_m(3000.0, FOV), KG.breite_m(90.0, FOV)))
+            if D <= D_TOT: return "m", cam, None, fl
+        else: return "m", cam, None, None
+        st = stand(fl, lage_D(fl, D)); return "m", cam, (cam, st[1], st[2]), fl
 
     def schatten_s(self, cam, t):
         """Schattenkarte folgt der Kamera stufenlos: nah am Tisch / am Bahnsteig fein (Radius 60 m), in der Hoehe die ganze Stadt."""
@@ -133,11 +159,13 @@ class Szene:
         return self._bild(t)
     def _bild(self, t, wahl=None):
         R, M = self.R, self.M; S, L, A = self.S, self.L, self.A; wo, cam, st, fl = self.kamera(t, wahl); bloom, vig = 0.45, 0.35
-        bm = None if st is None else st[1][2] * 111320.0 * fl.c
+        bm = None if st is None else st[1][2] * 111320.0 * (fl.c if fl is not None else math.cos(math.radians(SCHW[1])))
         zeit_deckt = 103.55 < t < 105.35
         if wo == "s":
-            welt = T_EIN < t < 109.9 and not zeit_deckt and (bm is None or bm < 46000.0)
-            if welt:
+            if t >= 104.5:                                                                # freie Strecke (unter dem Zeitstrahl eingenommen): Mittagssonne von vorn rechts auf Lok und Wagen
+                if not zeit_deckt and st[2] < 0.996: S.licht(44.0, 118.0); A.strecke_bild(cam, t)
+                else: R.begin(cam, fog=0.0)
+            elif T_EIN < t and not zeit_deckt and (bm is None or bm < 46000.0):
                 S.licht(48.0, 150.0); tw = t - self.T_W + 2 * A.TZ; A.melde_vor(tw); self.schatten_s(cam, t); S.bild(cam, t); A.leben(t); A.melde_bild(tw); A.bahnhof_bild(t, t - self.T_AB)
             else: R.begin(cam, fog=0.0)
         else:
@@ -149,7 +177,7 @@ class Szene:
                     if s_ > 0: gr, sta, hell = m, s_, hl
                 M.bild(cam, t, gr, sta, farbe=(1.5, 1.65, 2.0) if hell == 1 else (1.9, 1.35, 0.45), hell=hell)
                 pa = auf(t, 141.5, 143.4, 0.4)                                             # die Pickelhaube, die sie NICHT bekamen: erscheint ueber Wenzls Kopf und vergeht
-                if pa > 0: w_ = M.wenzl; R.draw(M.m_pickel, I.place(w_[0], w_[1], 1.665 + 0.22 * ease(ramp(t, 142.5, 143.4)), -math.pi / 2), alpha=0.6 * pa, emis=0.25, depth_write=False)
+                if pa > 0: w_ = M.wenzl; R.draw(M.m_pickel, I.place(w_[0], w_[1], 1.625 + 0.22 * ease(ramp(t, 142.5, 143.4)), -math.pi / 2), alpha=0.6 * pa, emis=0.25, depth_write=False)
             else: R.begin(cam, fog=0.0)
         o = Overlay(cam)
         # ---- 76,2–90 Europakarte: der naechste Englaender; Kartenflug nach Schwandorf
@@ -173,8 +201,8 @@ class Szene:
         if 86.5 < t < 103.2:
             KG.tafel(o, "DRAFT AGE: 20", "GERMAN ARMY, 1914", auf(t, 87.0, 90.9))
             tx, ty, tz = A.tisch; KG.schild(o, (tx, ty, tz + 3.4), "VOLUNTEERS REPORT HERE", auf(t, 88.9, 91.1) * 0.9, -150, -70, 24, TEXT)
-            pw = tuple(A.W((0.8, 0.0, 1.86))); qw = cam.px(pw)                              # Tafel bleibt im Bild, auch wenn die Kamera ueber den Tisch steigt
-            KG.schild(o, pw, "JOSEF WENZL · 18", auf(t, 91.9, 94.3), 210, -40 if qw is None else max(-40.0, 80.0 - qw[1]), 28, AMBER, sub="MOST LIKELY A VOLUNTEER")
+            pw = tuple(A.W((0.8, 0.0, 1.22))); qw = cam.px(pw)                              # der Punkt sitzt auf Wenzls OBERKOERPER (Runde 3), die Tafel steht darueber frei
+            KG.schild(o, pw, "JOSEF WENZL · 18", auf(t, 91.9, 94.3), 210, -170 if qw is None else max(-170.0, 80.0 - qw[1]), 28, AMBER, sub="MOST LIKELY A VOLUNTEER")
             KG.tafel(o, "AUGUST 1914", "SCHWANDORF STATION", auf(t, 96.6, 100.1))
             KG.tafel(o, "“HOME BY CHRISTMAS”", "CHALKED ON THE CARRIAGES THAT SUMMER", auf(t, 100.4, 102.7))
         # ---- 102,6–106,2 Zeitstrahl: 145 Tage bis Heiligabend (deckt 103,5–105,4 voll: darunter wechselt die Kamera in die Hoehe)
@@ -189,15 +217,16 @@ class Szene:
             o.text((960, 330), f"{tage}", "Inter-Bold.otf", 150, AMBER, za, "m", 2.0); o.text((960, 500), "DAYS", "Inter-Bold.otf", 36, TEXT, za, "m", 8.0)
         # ---- 104,8–126,4 Bayernkarte: hinaus aus Schwandorf, Weg nach Muenchen, Regiment, 2. Kompanie, hinein nach Muenchen; 149,3–152 hinaus zur Uebergabe
         if st is not None and t > 96.0:
-            if wo == "s": ka = ease(ramp(bm, 2000.0, 3800.0)); loch = lambda px: (*px(*SCHW)[:2], 2000.0 / bm * 1920.0, st[2])
-            else: ka = 1.0; loch = lambda px: (*px(*MUC)[:2], 1e7, st[2])       # hinaus: die Karte legt sich als Ganzes ueber die Totale
+            ka = 1.0; loch = lambda px: (*px(*(SCHW if wo == "s" else MUC))[:2], 1e7, st[2])       # die Karte legt sich als Ganzes ueber das Bild / gibt es als Ganzes frei
             if ka > 0.004:
-                im, px = karten.bayern_bild(self.K, *st[1]); KG.karte_legen(o, im, ka, loch(px)); kb = ka * st[2]; sp, mp = px(*SCHW), px(*MUC); fern = kb * ramp(bm, 60000.0, 150000.0)
+                im, px = karten.bayern_bild(self.K, *st[1]); KG.karte_legen(o, im, ka, loch(px)); kb = ka * st[2]; sp, mp = px(*SCHW), px(*MUC); fern = kb if wo == "s" else kb * ramp(bm, 60000.0, 150000.0)
                 mu = kb * (ramp(t, 108.9, 109.4) if t < 130 else 1.0); o.dot(mp, 7, AMBER, mu, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 40), "MUNICH", "Inter-Bold.otf", 26, AMBER, mu, "l", 2.5)
                 if t < 130:
                     a = fern * (1 - ramp(t, 120.4, 121.2)); o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 14), "SCHWANDORF", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
-                    Bm = bez(sp, mp, 0.08); um = ease(ramp(t, 110.0, 113.2)); KG.weg(o, Bm, um, AMBER, a, kopf=False); KG.ankunft(o, mp, t, 113.1, AMBER, a); q = KG.auf_weg(Bm, um); aq = a * ramp(t, 109.8, 110.2)
-                    o.dot(q, 15, AMBER, aq * 0.28); o.dot(q, 8, AMBER, aq, outline=(255, 255, 255)); o.plate((q[0] - 128, q[1] - 22, q[0] - 22, q[1] + 22), aq * 0.92); o.text((q[0] - 116, q[1] - 13), "WENZL", "Inter-Bold.otf", 24, AMBER, aq, "l", 2.5, shadow=False)
+                    Bm = weg_glatt([px(*q_)[:2] for q_ in ROUTE_SM]); um = ease(ramp(t, 108.5, 113.2)); karten.gleis(o, Bm, a); KG.ankunft(o, mp, t, 113.1, AMBER, a)      # Bahnstrecke; das Zugsymbol faehrt sie sichtbar ab
+                    q = KG.auf_weg(Bm, um); q0 = KG.auf_weg(Bm, max(0.0, um - 0.02)); q1 = KG.auf_weg(Bm, min(1.0, um + 0.02)); aq = a * (1 - ramp(t, 113.5, 114.1))
+                    karten.zugsymbol(o, q, (q1[0] - q0[0], q1[1] - q0[1]), t, aq, 1.35, faehrt=min(1.0, 12.0 * um * (1.0 - um)))
+                    o.plate((q[0] - 160, q[1] - 22, q[0] - 54, q[1] + 22), aq * 0.92); o.text((q[0] - 148, q[1] - 13), "WENZL", "Inter-Bold.otf", 24, AMBER, aq, "l", 2.5, shadow=False)
                     a = auf(t, 108.6, 113.4, 0.4); o.plate((740, 60, 1180, 126), a); o.text((960, 76), "SEPTEMBER 1914", "Inter-Bold.otf", 30, TEXT, a, "m", 3.0, shadow=False)
                     KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", None, auf(t, 110.0, 113.4))
                     a = auf(t, 113.5, 121.4, 0.5)                                              # Gliederung: 12 Kompanien – eine davon ist seine. Sonst nichts.
@@ -208,13 +237,14 @@ class Szene:
                             o.plate((x_, y_, x_ + 115, y_ + 62), a * d_, fill=tuple(int(c0 + (c1 - c0) * w2 * 0.6) for c0, c1 in zip((22, 30, 44), AMBER)), border=tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip((70, 84, 110), AMBER)))
                             o.text((x_ + 57, y_ + 13), f"{n_}", "Inter-Bold.otf", 30, tuple(int(c0 + (c1 - c0) * w2) for c0, c1 in zip(HELL, (255, 255, 255))), a * d_, "m", 0.0, shadow=False)
                         o.text((bx + 260, by + 268), "WENZL · 2ND COMPANY", "Inter-Bold.otf", 28, AMBER, a * z2, "m", 3.0, shadow=False)
+                if t > 140: karten.zug_muenchen_lechfeld(o, t, px, kb)                                 # Gleis und Zugsymbol nach Lechfeld (gemeinsam mit e_lechfeld, Abfahrt 150,6)
         # ---- 124–150,6 Schulhof und Koenig: nur benennen
         if 124.0 < t < 151.0:
             for (a0_, a1_, ti, unt) in ((124.6, 128.9, "3,000 MEN", "HOUSED IN SCHOOLS"), (129.1, 131.1, "1 IN 3", "FROM A FARM"), (131.2, 132.8, "CRAFTSMEN", None), (132.9, 136.8, "7 IN 10", "NO MILITARY TRAINING"), (137.3, 139.0, "MOST ARE AROUND 25", None),
                                     (141.5, 143.2, "NO HELMETS LEFT", None), (143.4, 147.3, "OILCLOTH CAP", "WITH A GRAY COVER"), (147.9, 150.3, "8 OCTOBER 1914", "THE KING SEES THEM OFF")):
                 KG.tafel(o, ti, unt, auf(t, a0_, a1_, 0.3))
             KG.schild(o, (0.0, 56.0, 26.0), "A SCHOOL AS BARRACKS", auf(t, 125.6, 128.9) * 0.9, -330, -40, 24, TEXT)
-            w_ = M.wenzl; KG.schild(o, (w_[0], w_[1], 1.80), "JOSEF WENZL · 18", auf(t, 139.3, 141.3), -300, -150, 28, AMBER, sub="ONE OF THE YOUNGEST")
+            w_ = M.wenzl; KG.schild(o, (w_[0], w_[1], 1.20), "JOSEF WENZL · 18", auf(t, 139.3, 141.3), -330, 60, 28, AMBER, sub="ONE OF THE YOUNGEST")       # Punkt auf dem Oberkoerper
             k_ = M.koenig; KG.schild(o, (k_[0], k_[1], k_[2] + 1.78), "LUDWIG III", auf(t, 148.2, 149.7), 150, -110, 28, AMBER, sub="KING OF BAVARIA")
         ue = ramp(t, 149.6, 151.6); return R.end(o.im if o.used else None, bloom=bloom - 0.05 * ue, thr=1.0, vig=vig - 0.05 * ue, fade=1.0)      # e_lechfeld uebernimmt mit bloom 0,4 / vig 0,3
 

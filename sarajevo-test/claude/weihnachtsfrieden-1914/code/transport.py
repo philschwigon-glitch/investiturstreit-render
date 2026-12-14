@@ -27,8 +27,8 @@ def _kappe(f, hand):
 
 def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
     """Ein Mann in der Tuer (Blick +x, Fuesse bzw. Sitz bei z = 0): kind s = sitzt auf der Kante (Beine haengen hinaus), t = steht vorn, h = steht dahinter.
-    mode guck | sing | gewehr; ph = Phase (Bogenmass) des Wiegens beim Singen. Wenzl: strohblond, rote Wangen (art 2 wie bei der Verladung)."""
-    sing = mode == "sing"; sw = math.sin(ph + art * 1.3) if sing else 0.0; h = 1.71 if wenzl else 1.66 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
+    mode guck | sing | gewehr; ph = Phase (Bogenmass) des Wiegens beim Singen. Wenzl: blond, 1,64 m, schmal, ohne Wangenscheiben (art 2 wie bei der Verladung)."""
+    sing = mode == "sing"; sw = math.sin(ph + art * 1.3) if sing else 0.0; h = 1.64 if wenzl else 1.68 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
     kw = dict(art=art, bart=bart, h=h); dr = 0.45 * math.sin(art * 1.7)
     if kind == "s":
         if mode == "gewehr":
@@ -39,6 +39,7 @@ def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
     elif sing and art % 2 == 1 and not wenzl:                                                # schwenkt die Muetze
         f = VK.landser(None, False, wenzl, True, muetze=False, lean=0.10 + 0.04 * sw, turn=0.10 * sw, nod=-0.08, arms=((2.3 + 0.10 * math.sin(ph + art), 0.42 + 0.10 * math.sin(ph + art + 1.2)), (0.5, 1.0)), spread=0.12, **kw); _kappe(f, f.hands[0])
     else: f = VK.landser(None, strick, wenzl, True, lean=(0.10 if kind == "t" else 0.04) + 0.04 * sw, turn=(0.0 if strick else dr * 0.7) + 0.10 * sw, nod=-0.06 if sing else 0.0, arms=((0.75, 1.5), (0.12, 0.25)) if kind == "t" else ((0.10, 0.2), (0.6, 1.3)), **kw)
+    if wenzl: f = VK.schmal(VK.stolz(f))                                                     # Wenzl: kleiner und schmaler als die Nachbarn, kleines Laecheln (wie volk.wenzl_soldat)
     if sing: _mund(f, 0.5 + 0.5 * math.sin(ph * 2 + art * 2.1))
     if strick:                                                                               # fertiger Strick am Rucksack (Hanf, leicht leuchtend: im Dunkeln lesbar)
         rg = Geo(); reise.ring(rg, (0, 0, 0), 0.135, 0.026, reise.HANF, 0.55); I.add(f, rg, f.T @ I.tr(-0.215, -0.20, 0.36) @ I.rx(math.pi / 2)); reise.seil(f, [tuple((f.T @ np.array((-0.215, -0.20, 0.50, 1.0)))[:3]), tuple((f.T @ np.array((-0.215, -0.16, 0.56, 1.0)))[:3])], 0.02, reise.HANF, 0.55)

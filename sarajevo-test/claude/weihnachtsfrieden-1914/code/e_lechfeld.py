@@ -1,19 +1,22 @@
-"""Block E: Lechfeld (152,0–201,6 s der Aufnahme). Dritte Fassung: die Kamera STEHT, solange gesprochen und gezeigt wird. Vier Einstellungen, dazwischen drei weiche
-Ueberblendungen (BLENDEN, je 0,5 s, nur zwischen stehenden Bildern); in einer Einstellung nur einzelne, gerade, langsam an- und ausrollende Bewegungen – nie zwei Arten zugleich.
-Zeiten = Sekunden der Aufnahme (quellen/transkript.srt). ta = t + A0.
-  0  152,0–165,7  Uebergabe aus c_aufbruch: ruhende Bayernkarte (bildgleich), die Strecke Muenchen -> Lechfeld zeichnet sich; 153,2–158,4 Kartenflug SENKRECHT (Norden oben, kein Kippen)
-                  auf die Marschkolonne im Regen (Mittlere Lagerstrasse); kurz halten; 158,8–164,4 langsam kippen (89 -> 58 Grad, sonst nichts); es wird Nacht;
-                  die 40-km-Runde erscheint als eingeblendete Umgebungskarte (Weg NICHT belegt – als Massstab beschriftet). Kein Hinausflug mehr.
-  1  165,2–177,0  Gewehrausgabe NAH, Kamera steht (bis 170,4): der Feldwebel reicht Wenzl das Gewehr 98; 170,4–174,8 EINE gerade Fahrt zurueck und hinauf (Blickrichtung fest)
-                  in die erhoehte Halbtotale ueber dem Ausgabeplatz; in ihrer Mitte der Unterricht „Der Feind“; von der Tafel loest sich das rote Zeichen
-  2  176,5–201,45 Feldgottesdienst am Abend: die Kamera steht hinter dem Altar, der Divisionspfarrer spricht von ihr weg ZU den Fahnen und dem angetretenen Viereck, hebt bei
-                  „holy war“ die Hand (bis 181,8); 181,8–186,6 gerade Fahrt zurueck und zur Seite (Blickrichtung fest): im Vordergrund erscheint die Strickausgabe, NAH (bis 189,8);
-                  189,8–191,9 gerade Fahrt zurueck und hinauf; die Kamera steht, der Offizier erzaehlt, ueber den Koepfen der Zuhoerer das GERUECHT als gezeichnetes Gedankenbild (bis 201,0)
-  3  200,95–201,6 Bahnhof bei Nacht = erste Kamera und Nachtlicht von f_fahrt (k_v[0], Lw.licht(0.80, "tag")), bildgleich
+"""Block E: Lechfeld (152,0–203,2 s der NEUEN Sprecherdatei; ab 165 s neu eingesprochen, ein Satz zu den Stricken ergaenzt). Die Kamera STEHT, solange gesprochen und
+gezeigt wird. Vier Einstellungen, dazwischen drei weiche Ueberblendungen (BLENDEN, je 0,5 s, nur zwischen stehenden Bildern); in einer Einstellung nur einzelne, gerade,
+langsam an- und ausrollende Fahrten mit fester Blickrichtung – nie zwei Bewegungsarten zugleich. Zeiten = Sekunden der Aufnahme (Sprechpausen gemessen). ta = t + A0.
+  0  152,0–165,5  Uebergabe aus c_aufbruch: ruhende Bayernkarte (bildgleich), das Zugsymbol faehrt Muenchen -> Lechfeld (karten.zug_muenchen_lechfeld, Ankunft 154,6);
+                  153,2–158,4 Kartenflug SENKRECHT (Norden oben, kein Kippen) auf die Marschkolonne im Regen (Mittlere Lagerstrasse); kurz halten; 158,8–164,4 langsam kippen
+                  (89 -> 58 Grad, sonst nichts); es wird Nacht; die 40-km-Runde erscheint als eingeblendete Umgebungskarte (Weg NICHT belegt – als Massstab beschriftet).
+  1  165,0–176,4  Gewehrausgabe NAH, Kamera steht (bis 169,2): der Feldwebel reicht Wenzl das Gewehr 98; 169,2–173,6 gerade Fahrt zurueck und hinauf ueber den Ausgabeplatz;
+                  173,7–175,9 gerade Fahrt nach vorn auf den Unterricht zu (Tafel „Der Feind“, der Lehrende zeigt mit dem Stock und gestikuliert); das rote Zeichen loest sich
+  2  175,9–203,05 Feldgottesdienst am Abend: die Kamera steht hinter dem Altar, der Divisionspfarrer spricht von ihr weg ZU den Fahnen (die Traeger halten die Stangen) und
+                  dem angetretenen Viereck, hebt bei „holy war“ die Hand (bis 181,0); 181,0–185,8 gerade Fahrt zurueck und zur Seite: im Vordergrund die Strickausgabe, NAH
+                  (bis 189,0): WENZL bekommt die fertige Schlinge, hebt sie vor sich und besieht sie; 189,0–191,1 gerade Fahrt zurueck und hinauf; die Kamera steht, der
+                  Offizier erzaehlt; ueber den Koepfen (Wenzl und Nebenleute) das GERUECHT als gezeichnetes Gedankenbild: Haus in Belgien (189,3–197,5; waehrend des neuen Satzes
+                  192,9–197,1 haengt die Schlinge gross davor), dann „no uniform … anybody“ (197,6–202,6)
+  3  202,55–203,2 Bahnhof bei Nacht = erste Kamera und Nachtlicht von f_fahrt (k_v[0], Lw.licht(0.80, "tag")); Weltzeit wie dort (t - 1,6)
 Kamera messen ohne Weltaufbau: Szene.bahnen(), Szene.kamera(t, teil), teile(t).
 BELEGT / ANGENOMMEN: siehe e_nah.py und lechfeld.py. Zusaetzlich ANGENOMMEN: Reihenfolge und Tageszeiten der Ereignisse (sie lagen an verschiedenen Tagen), die Lage der
-Schauplaetze zueinander, das Bild des Geruechts (Treppengiebelhaus, Schuetzen in den Fenstern – so wurde es den Leuten ERZAEHLT, deshalb als Gedankenbild gezeichnet).
-Das rote Zeichen (Feindbild) waechst je Stufe: 2 Unterricht 174,6 · 3 „holy war“ 180,3 · 4 „anybody“ 199,9.
+Schauplaetze zueinander, dass WENZL unter den Empfaengern der Stricke war (belegt ist nur: eine Kompanie des Regiments), das Bild des Geruechts (Treppengiebelhaus,
+Schuetzen in den Fenstern – so wurde es den Leuten ERZAEHLT, deshalb als Gedankenbild gezeichnet).
+Das rote Zeichen (Feindbild) waechst je Stufe: 2 Unterricht 174,0 · 3 „holy war“ 179,5 · 4 „anybody“ 201,5.
 Kartenflug im Lagerraster: nord = -18,8 (Modell-Nord liegt 18,8 Grad OESTLICH von geographisch Nord; an Bahn und Lech geprueft)."""
 import math
 import numpy as np
@@ -110,7 +113,7 @@ class Szene:
         self.regen_ziel = (M, -452.0, 0.0); self.regen_ll = (karten.LECHFELD[0] - dy * math.sin(a) / (111320.0 * math.cos(math.radians(karten.LECHFELD[1]))), karten.LECHFELD[1] + dy * math.cos(a) / 111320.0)
         self.unten = (self.regen_ziel, 60.0, NORD, 58.0, 36.0)
         e = Cam((gx - 0.1, gy, 1.22), 4.4, -8.0, 12.0, 34.0).eye; P = lambda x, y, z, d, az=-38.0, el=10.0: (x, y, z, az, el, 34.0, d)
-        self.H = {1: [(165.0, 169.5, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (172.9, 173.0, P(-24.0, -106.0, 6.2, 50.0, -8.0, 12.0), 1.25), (175.9, 176.4, P(-22.6, -95.5, 5.2, 45.0, -8.0, 12.0), -1.3)],
+        self.H = {1: [(165.0, 169.2, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (173.6, 173.7, P(-25.5, -104.5, 5.4, 50.0, -8.0, 12.0), 1.25), (175.9, 176.4, P(-22.6, -95.5, 5.2, 45.0, -8.0, 12.0), -1.3)],
                   2: [(175.9, 181.0, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (185.8, 189.0, P(ax + 22.76, ay - 9.28, 2.17, 5.0), -1.6), (191.1, 203.05, P(ax + 25.22, ay - 12.43, 4.17, 9.0))]}
         self.auf_licht = (ax + 24.0, ay - 9.5, 3.4)
         self.ende = ((LF.BAHN + 5.95 + 8.0, 500.0, 0.0), 250.0, 262.0, 42.0, 38.0)                                  # = f_fahrt k_v[0]
@@ -290,6 +293,7 @@ class Szene:
         if teil == 1: KG.schild(o, (self.tisch[0] + 0.62, self.tisch[1], 1.28), "WENZL", auf(t, 167.4, 169.9), 110, -150, 26, AMBER, sub="GEWEHR 98")
         KG.tafel(o, "3 DAYS", "BEFORE THEY LEAVE", auf(t, 167.4, 170.6))
         if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 177.6, 180.6), -70, -200, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
+        if teil == 2: wp = e_nah.st_ort(e_nah.RP); KG.schild(o, (wp[0], wp[1], 1.25), "WENZL", auf(t, 186.6, 188.9), -150, -170, 26, AMBER)
         KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 179.4, 181.4, 0.3), farbe=KG.ROT_T)
         a = auf(t, 184.6, 188.6)
         if a > 0.004:

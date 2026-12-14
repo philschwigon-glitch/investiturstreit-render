@@ -179,7 +179,8 @@ class Abschied:
         nb(2.2, 3.1, "frau", 206, "tuch", -0.2); nb(3.1, 3.9, "herr", 207, "hut", -0.15); nb(2.6, 5.0, "baeuerin", 208, "steht", -0.2); nb(4.2, 3.0, "maedel", 209, "wink"); nb(4.9, 4.1, "frau", 210, "tuch", -0.3); nb(1.9, 4.3, "bub", 211, "wink", -0.1)
         nb(FENSTER[4] + 0.10, 2.42, "frau", 212, "reicht", 0.0); nb(-4.4, 4.9, "frau", 213, "wink", 0.25); nb(-6.0, 3.8, "herr", 214, "hut", 0.3); nb(6.2, 3.3, "arbeiter", 215, "wink", -0.35); nb(-3.2, 5.6, "alter", 216, "steht", 0.2); nb(3.9, 5.6, "frau", 217, "weint", -0.2)
         nb(-7.2, 3.0, "frau", 218, "tuch", 0.3); nb(7.4, 4.3, "baeuerin", 219, "tuch", -0.3); nb(-5.6, 5.4, "maedel", 220, "wink", 0.3); nb(5.6, 5.5, "bub", 221, "kappe", -0.3)
-        self.m_nah_b = [[R.mesh(self._winker(typ, art, geste, p / self.NPH, WB((u, v, 0.35)), w)) for p in range(self.NPH)] for (u, v, w, typ, art, geste) in self.nah_b]
+        self.NB = 24                                                                                                                        # Phasen der Nahfiguren: Schleife von 2,4 s, je Figur 2 oder 3 Schwuenge darin
+        self.m_nah_b = [[R.mesh(self._winker(typ, art, geste, p / self.NB, WB((u, v, 0.35)), w)) for p in range(self.NB)] for (u, v, w, typ, art, geste) in self.nah_b]
         sk += [WB((u, v, 0.35)) for (u, v, *_) in self.nah_b]
         kap = [("taktstock", -1.6, 7.6, math.pi), ("trompete", -3.2, 6.9, 0.0), ("trompete", -3.2, 8.3, 0.0), ("klarinette", -4.2, 7.6, 0.0), ("tuba", -5.2, 6.8, 0.0), ("trommel", -5.2, 8.4, 0.0), ("trompete", -4.2, 9.0, 0.0), ("klarinette", -4.2, 6.2, 0.0)]
         self.m_kap = []
@@ -189,11 +190,19 @@ class Abschied:
             self.m_kap.append(R.mesh(kg))
         fb += [(du + UK + 12.0, v) for (_, du, v, _) in kap]; sk += [WB((du + UK + 12.0, v, 0.35)) for (_, du, v, _) in kap]
         def winker(v, k):
-            f = SL.buerger(v); z0 = 1.40; c_ = (0.86, 0.84, 0.78) if v == 2 else (0.30, 0.26, 0.26) if v == 3 else (0.20, 0.20, 0.23) if v == 0 else (0.74, 0.70, 0.60); I.limb(f, (0.0, -0.225, z0), (0.10, -0.30 - 0.12 * k, z0 + 0.30), 0.05, 0.045, c_, 5); I.limb(f, (0.10, -0.30 - 0.12 * k, z0 + 0.30), (0.16, -0.26 + 0.20 * k, z0 + 0.60), 0.045, 0.04, c_, 5)
-            f.sphere((0.17, -0.25 + 0.22 * k, z0 + 0.66), 0.045, LF.HAUT, 0.0, 5, 3)
-            if v >= 2: f.box((0.15, -0.30 + 0.22 * k, z0 + 0.70), (0.19, -0.14 + 0.22 * k, z0 + 0.86), (0.95, 0.95, 0.93))                 # Taschentuch
+            """Mengenfigur, die winkt (Runde 3: natuerlicher): der haengende rechte Arm der Grundfigur wird ENTFERNT, der winkende setzt an der Schulter an –
+            Oberarm schraeg hoch, der Unterarm pendelt ueber dem Ellbogen; Frauen mit Tuch, das der Hand nachweht. k = Phase von NWK."""
+            f0 = SL.buerger(v); dd = f0.data().reshape(-1, 3, 10); P = dd[:, :, :3].astype(float); sh = np.array((0.0, -0.225, 1.42)); el0 = np.array((0.0, -0.24, 1.12)); ha0 = np.array((0.067, -0.235, 0.858))
+            def nah_(a_, b_, r_): d_ = b_ - a_; u_ = np.clip(((P - a_) @ d_) / (d_ @ d_), 0, 1); return np.linalg.norm(P - (a_ + u_[..., None] * d_), axis=-1) < r_
+            weg = (nah_(sh, el0, 0.066) | nah_(el0, ha0, 0.060)).all(1); f = Geo(); I.add(f, dd[~weg].reshape(-1, 10))
+            ph = 2 * math.pi * k / self.NWK; c_ = (0.86, 0.84, 0.78) if v == 2 else (0.30, 0.26, 0.26) if v == 3 else (0.20, 0.20, 0.23) if v == 0 else (0.62, 0.60, 0.52) if v == 4 else (0.74, 0.70, 0.60)
+            n1 = np.array((0.30, -0.50 - 0.07 * math.sin(ph), 0.80 + 0.10 * (v % 2))); el = sh + 0.30 * n1 / np.linalg.norm(n1); th = 0.10 + (0.50 + 0.08 * (v % 3)) * math.sin(ph); n2 = np.array((0.22, math.sin(th), math.cos(th))); ha = el + 0.27 * n2 / np.linalg.norm(n2)
+            I.limb(f, tuple(sh), tuple(el), 0.054, 0.047, c_, 5); I.limb(f, tuple(el), tuple(ha), 0.047, 0.040, c_, 5); f.sphere(tuple(ha), 0.044, LF.HAUT, 0.0, 5, 3)
+            if v in (2, 3):                                                                                                              # Taschentuch: weht der Hand nach
+                d_ = -0.12 * math.cos(ph); t0 = ha + (0.0, 0.0, 0.03); Q_ = [tuple(t0 + (0.0, -0.07, 0.0)), tuple(t0 + (0.0, 0.07, 0.0)), tuple(t0 + (0.02, 0.08 + d_, 0.19)), tuple(t0 + (-0.02, -0.08 + d_, 0.17))]; f.quads([Q_, Q_[::-1]], (0.95, 0.95, 0.93))
             return f
-        self.m_wink = [[R.mesh(winker(v, k)) for k in (0, 1)] for v in (0, 1, 2, 3, 4)]; self.menge = []; fb = np.array(fb)
+        self.NWK = 10
+        self.m_wink = [[R.mesh(winker(v, k)) for k in range(self.NWK)] for v in (0, 1, 2, 3, 4)]; self.menge = []; fb = np.array(fb)
         for i in range(900):
             u = float(np.clip(r.normal(8, 30), -66, 66)); v = 2.9 + 7.8 * r.random() ** 1.25; p = mid + ge * u + gn * v
             if float(np.min(np.hypot(fb[:, 0] - u, fb[:, 1] - v))) < (1.5 if abs(u - UK) > 8.5 else 2.2) or (abs(u - UK) < 1.6 and v > 5.0) or (abs(u - UK) < 8.0 and v < 6.2): continue        # Gasse fuer die Kamera, Platz fuer die Nahgruppen
@@ -294,14 +303,17 @@ class Abschied:
         return self.cache[key]
     def _winker(self, typ, art, geste, ph, ort_, w):
         """Ausgearbeitete Figur auf dem Bahnsteig in einer Phase ihrer Geste, in Weltkoordinaten."""
-        s = math.sin(2 * math.pi * (ph + V._v(art, 1))); c = math.cos(2 * math.pi * (ph + V._v(art, 1))); kw = {}
-        hoch = ((0.15, 0.25), (2.55 + 0.20 * s, -0.15 + 0.30 * c))
-        if geste in ("tuch", "wink", "kappe", "hut"): kw = dict(arms=hoch, spread=0.22 + 0.10 * s, kopf="" if geste in ("kappe", "hut") else None)
+        n_ = 2 + int(V._v(art, 2) * 2) % 2; a_ = 2 * math.pi * (n_ * ph + V._v(art, 1)); s = math.sin(a_); c = math.cos(a_); kw = {}       # eigener Takt: 2 oder 3 Schwuenge je Schleife, eigene Phase
+        kind = typ in ("bub", "maedel"); h = (1.18 + 0.16 * V._v(art, 5) if typ == "maedel" else 1.16 + 0.20 * V._v(art, 5) if kind else 1.56 + 0.10 * V._v(art, 5) if typ in ("frau", "baeuerin") else 1.64 + 0.17 * V._v(art, 5)); S_ = h / 1.75
+        # Winken AUS DER SCHULTER (Runde 3): die Hand schwingt in einem flachen Bogen seitlich ueber dem Kopf hin und her, der Ellbogen gibt nach (Zwei-Gelenk-Arm);
+        # Weite und Hoehe je Figur verschieden; der Kopf geht leicht mit, die Linke haengt oder liegt am Rock.
+        wt = 0.19 + 0.09 * V._v(art, 3); hz = 1.74 + 0.10 * V._v(art, 4); hand = (S_ * 0.22, S_ * (-0.36 + wt * s), S_ * (hz + 0.05 * math.cos(2 * a_)))
+        if geste in ("tuch", "wink", "kappe", "hut"): kw = dict(h=h, reach=(None, hand), arms=((0.12, 0.25), (0.0, 0.0)), turn=-0.05 + 0.05 * s, nod=-0.10, lean=-0.02, kopf="" if geste in ("kappe", "hut") else None)
         elif geste == "weint": kw = dict(reach=(None, (0.17, -0.06, 1.40 + 0.01 * s)), pole=(None, (0.3, -0.6, -1.0)), nod=0.32)
-        elif geste == "blumen": kw = dict(arms=((0.2, 0.3), (2.2 + 0.12 * s, 0.2)))
+        elif geste == "blumen": kw = dict(h=h, reach=(None, (S_ * 0.26, S_ * (-0.26 + 0.07 * s), S_ * (1.66 + 0.05 * c))), nod=-0.12)
         elif geste == "reicht": q = I.lokal(self.reich_p, ort_[0], ort_[1], ort_[2], self.gw + w); kw = dict(reach=(None, tuple(q)), nod=-0.35, lean=0.06)
         f = V.zivil(art, typ, **kw)
-        if geste == "tuch": V.tuch(f, 1)
+        if geste == "tuch": V.tuch(f, 1, True, -0.09 * c)
         elif geste == "weint": V.tuch(f, 1, False)
         elif geste in ("blumen", "reicht"): V.strauss(f, 1, art)
         elif geste in ("kappe", "hut"):
@@ -418,12 +430,55 @@ class Abschied:
         for j in range(8): u = ((t * 0.30 + j / 8.0) % 1.0); st = min(1.0, max(ab, 0.0) / 8.0); x, y, z = Q(49.3 + w - (2.0 + 7.0 * st) * u * 4.0, 0.0, self.zq(46.0 + w) + 4.4 + 9.0 * u); R.draw(self.m_dampf, I.place(x, y, z, 0.0, 0.8 + (3.4 + 1.5 * st) * u), alpha=0.46 * (1 - u), lit=0.6, depth_write=False)
         zx, zy, _ = Q(46.0 + w - 30.0, 0.0, 0.0); w0 = self.gw - math.pi / 2; dreh = min(1.0, max(ab, 0.0) / 6.0)
         for (x, y, v, ph_, f, gr, winkt, dw, u, vv) in self.menge:                              # die Menge schaut dem Zug nach und winkt
-            k = int((t * f + ph_) % 2.0 > 1.0) if winkt else 0; wi = w0 + ((math.atan2(zy - y, zx - x) - w0 + math.pi) % (2 * math.pi) - math.pi) * dreh * 0.8
+            k = int(((t * f * 0.36 + ph_ / 6.2832) % 1.0) * self.NWK) % self.NWK if winkt else 0;           # jede Figur in ihrem eigenen Takt (0,8–1,25 s je Schwung)
+            wi = w0 + ((math.atan2(zy - y, zx - x) - w0 + math.pi) % (2 * math.pi) - math.pi) * dreh * 0.8
             R.draw(self.m_wink[v][k] if winkt and v < 5 else self.L.m_st[v], I.place(x, y, self.bz + 0.35, wi + dw) @ I.sc(gr, gr, gr))
-        for i, ms in enumerate(self.m_nah_b): R.draw(ms[(ph + 3 * i) % self.NPH])
+        for i, ms in enumerate(self.m_nah_b): R.draw(ms[int(t * 10.0) % self.NB])
         R.draw(self.m_kap[int(t * 2.0 * self.NPH) % self.NPH])
         for j in range(2):                                                                      # zwei Buben laufen am Bahnsteigrand hinter der Menge entlang
             s = (t * 2.4 + 31.0 * j) % 96.0 - 48.0; x, y, z = Q(s, 10.2 + 0.25 * math.sin(s * 0.3 + j), 0.35); R.draw(self.m_bub[int(abs(t * 2.4) / 1.25 * 8 + 3 * j) % 8], I.place(x, y, z, gw) @ I.sc(0.66, 0.66, 0.66))
+
+    # ---------------------------------------------------------------- freie Strecke: der Zug ist schon ein Stueck aus der Stadt (Runde 3, statt des Dorfs von oben)
+    ZUG_V = 11.0                                                                                # m/s auf freier Strecke (40 km/h, ANGENOMMEN)
+    def zug_x(self, t): return self.ZUG_V * (t - 107.0)                                         # Lok-Ursprung auf der Strecke (x nach vorn); bei 107,0 s im Ursprung des Schauplatzes
+    def _strecke(self):
+        """Eigener kleiner Schauplatz um den Ursprung (wird nie zusammen mit der Stadt gezeichnet): gerade Strecke auf der x-Achse durch Sommerfelder – Gewanne aus schmalen
+        Streifen (reifes Korn, Stoppeln, Klee, Kartoffeln, Wiese), Telegrafenstangen, Hoefe, Doerfer mit Kirche, Hecken und Vieh (umland.land), ferne Hoehen. SINNBILD der
+        Landschaft suedlich von Schwandorf (kein Kartenabbild)."""
+        import reise as RS, umland as UM
+        R = self.R; r = np.random.default_rng(1914); g = Geo(); FARB = [(0.76, 0.63, 0.30), (0.70, 0.60, 0.34), (0.66, 0.57, 0.36), (0.40, 0.52, 0.22), (0.31, 0.45, 0.20), (0.27, 0.37, 0.18), (0.50, 0.42, 0.28), (0.45, 0.55, 0.26), (0.78, 0.67, 0.34)]
+        g.quads([[(-5000, -5000, -0.6), (5000, -5000, -0.6), (5000, 5000, -0.6), (-5000, 5000, -0.6)]], (0.44, 0.50, 0.26))
+        for (ya, yb) in ((5.0, 150.0), (150.0, 330.0), (330.0, 560.0), (560.0, 900.0), (900.0, 1500.0), (-140.0, -5.0), (-300.0, -140.0), (-520.0, -300.0), (-900.0, -520.0)):
+            x = -1500.0
+            while x < 1500.0:
+                W = float(r.uniform(130, 280)); n = int(r.integers(3, 8)); laengs = r.random() < 0.45; K = np.sort(np.concatenate([[0.0, 1.0], r.uniform(0.08, 0.92, n - 1)])); k0 = int(r.integers(len(FARB)))
+                for i in range(n):
+                    c = np.array(FARB[(k0 + i * (2 + i % 3)) % len(FARB)]) * r.uniform(0.92, 1.06)
+                    if laengs: q = [(x, ya + (yb - ya) * K[i], 0.0), (x + W, ya + (yb - ya) * K[i], 0.0), (x + W, ya + (yb - ya) * K[i + 1], 0.0), (x, ya + (yb - ya) * K[i + 1], 0.0)]
+                    else: q = [(x + W * K[i], ya, 0.0), (x + W * K[i + 1], ya, 0.0), (x + W * K[i + 1], yb, 0.0), (x + W * K[i], yb, 0.0)]
+                    g.quads([q], tuple(c))
+                x += W
+        RS.boden(g, -1500, -5.0, 1500, 5.0, RS.SCHOTTER, 3.0, 0.02, 0.06); RS.gleis(g, -1500, 1500, 0.0, 0.0, 0.0, bett=False)
+        for xs in np.arange(-1480, 1500, 55.0): I.limb(g, (xs, 7.0, 0.0), (xs, 7.0, 7.5), 0.12, 0.08, (0.30, 0.22, 0.14), 6); g.box((xs - 0.8, 6.95, 6.8), (xs + 0.8, 7.05, 6.92), (0.30, 0.22, 0.14))
+        for i in range(420): x, y = r.uniform(-1400, 1400), float(r.choice([r.uniform(-40, -9), r.uniform(9, 40)])); g.sphere((x, y, 0.05), r.uniform(0.3, 0.8), np.array((0.36, 0.42, 0.18)) * r.uniform(0.7, 1.15), 0.0, 6, 4)   # Kraut am Bahndamm
+        self.m_str = [R.mesh(g)] + list(UM.land(R, 1914, -1300.0, 1300.0, frei=34.0)[:2])
+        wl = lambda az, a_, b_, c_: 0.5 + 0.28 * math.sin(math.radians(az) * a_ + c_) + 0.22 * math.sin(math.radians(az) * b_ + 2.0 * c_); k = Geo()
+        heimat.kamm(k, (0, 0), 3300.0, 0, 360, lambda az: 40.0 + 110.0 * wl(az, 9.0, 23.0, 1.3), (0.60, 0.67, 0.70), 240, -40.0, (0.54, 0.62, 0.66))
+        heimat.kamm(k, (0, 0), 2300.0, 0, 360, lambda az: 14.0 + 48.0 * wl(az, 14.0, 37.0, 0.4), (0.46, 0.55, 0.46), 300, -40.0, (0.36, 0.47, 0.38)); self.m_str_k = R.mesh(k); self.m_str_w = R.mesh(RS.wolken(14, 40))
+    def strecke_bild(self, cam, t):
+        """Der Zug auf freier Strecke (faehrt nach +x): Lok mit langer Rauchfahne, die in der Luft stehen bleibt und verweht; Koepfe an den Fenstern."""
+        R = self.R
+        if not hasattr(self, "m_str"): self._strecke()
+        R.shadow(None); R.begin(cam, fog=0.00022); e = cam.eye; R.draw(self.m_str_w, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.75, lit=0.0, depth_write=False); R.draw(self.m_str_k, lit=0.0)
+        for m in self.m_str: R.draw(m)
+        xf = self.zug_x(t); R.draw(self.m_lok, I.place(xf, 0.0, -0.10, 0.0))
+        for k in range(self.NW):
+            xw = xf - 16.0 - 11.2 * k; R.draw(self.m_wag[self.wag[k][0]], I.place(xw, 0.0, -0.10, 0.0))
+            for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; R.draw(self.m_kopf, I.place(xw + FENSTER[i], 1.60, 2.76, 0.0) @ I.rx(0.12 * math.sin(p_)))
+        N = 44; T = 9.0
+        for j in range(N):                                                                      # Rauchfahne: jeder Ballen bleibt, wo er ausgestossen wurde, steigt, waechst, verweht (reine Funktion der Zeit)
+            u = (t / T + j / N) % 1.0; al = u * T; x0 = self.zug_x(t - al) + 3.3; w_ = math.sin(j * 2.4 + 0.6 * al)
+            R.draw(self.m_dampf, I.place(x0 - 1.2 * al, 0.9 * al + 0.5 * w_ * u, 4.8 + 12.0 * u ** 0.6 + 0.5 * w_, 0.0, 1.3 + 6.5 * u ** 0.8), alpha=0.72 * min(1.0, u * 12.0) * (1 - u) ** 1.1, lit=0.75, depth_write=False)
 
 def Geo_h(b):
     """Hilfsobjekt fuer volk.koffer: „Hand“ 0,45 m ueber dem Bodenpunkt b (Koffer steht am Boden)."""

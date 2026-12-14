@@ -736,7 +736,7 @@ class Reise:
 
     # ---------------------------------------------------------------------------------------- Lille: Hof der Boerse
     def _lille(self):
-        R = self.R; r = np.random.default_rng(1023); g = Geo(); zg = (0.50, 0.26, 0.20); st = (0.66, 0.58, 0.42); a = 12.0; tf = 6.5; zw = 11.0
+        R = self.R; r = np.random.default_rng(1023); g = Geo(); zg = (0.40, 0.25, 0.21); st = (0.60, 0.55, 0.44); a = 12.0; tf = 6.5; zw = 11.0
         boden(g, -a - 2.6, -a - 2.6, a + 2.6, a + 2.6, (0.36, 0.36, 0.38), 0.45, 0.0, 0.16, col2=(0.30, 0.30, 0.33)); boden(g, -420, -420, 420, 420, (0.14, 0.14, 0.15), 14.0, -0.05, 0.08)
         for k, ang in enumerate((0.0, 90.0, 180.0, 270.0)):                         # vier Fluegel: unten Arkaden, darueber zwei Geschosse, steiles Dach mit Gauben
             q = Geo(); bogenwand(q, -a, a, 0.0, 2 * a, 8, 0.0, 2.9, 4.6, 0.62, st, 0.6); q.box((-a - tf, a + 2.6, 0.0), (a + tf, a + 2.75, 4.6), tuple(c * 0.45 for c in zg)); q.box((-a - 0.3, a + 0.32, 4.2), (a + 0.3, a + 2.7, 4.58), (0.30, 0.25, 0.20))
@@ -748,7 +748,7 @@ class Reise:
                 q.box((u - 0.55, a + 0.5, zw + 0.6), (u + 0.55, a + 2.0, zw + 2.1), zg); q.box((u - 0.4, a + 0.47, zw + 0.9), (u + 0.4, a + 0.5, zw + 1.9), (0.05, 0.06, 0.09))
             dk = (0.16, 0.17, 0.21); q.quads([[(-a - tf, a - 0.5, zw), (a + tf, a - 0.5, zw), (a + tf - 3.4, a + tf / 2, zw + 5.2), (-a - tf + 3.4, a + tf / 2, zw + 5.2)], [(a + tf, a + tf + 0.3, zw), (-a - tf, a + tf + 0.3, zw), (-a - tf + 3.4, a + tf / 2, zw + 5.2), (a + tf - 3.4, a + tf / 2, zw + 5.2)]], dk)
             I.add(g, q, I.rz(math.radians(ang)))
-        I.limb(g, (0, 0, 0), (0, 0, 0.5), 1.3, 1.1, st, 12); I.limb(g, (0, 0, 0.5), (0, 0, 2.6), 0.5, 0.42, st, 10); f = sold(muetze=False, h=1.9, coat=(0.30, 0.33, 0.28), legs=(0.30, 0.33, 0.28), skin=(0.30, 0.33, 0.28), hair=(0.30, 0.33, 0.28), arms=((0.2, 0.4), (1.0, 1.4))); I.put(g, f, 0, 0, 2.6, -math.pi / 2)   # Standbild in der Hofmitte
+        g.box((-1.25, -1.25, 0.0), (1.25, 1.25, 0.28), st); g.box((-0.95, -0.95, 0.28), (0.95, 0.95, 0.52), tuple(c * 0.94 for c in st)); g.box((-0.62, -0.62, 0.52), (0.62, 0.62, 2.42), st); g.box((-0.74, -0.74, 2.42), (0.74, 0.74, 2.6), tuple(c * 1.05 for c in st)); f = sold(muetze=False, h=1.9, coat=(0.30, 0.33, 0.28), legs=(0.30, 0.33, 0.28), skin=(0.30, 0.33, 0.28), hair=(0.30, 0.33, 0.28), arms=((0.2, 0.4), (1.0, 1.4))); I.put(g, f, 0, 0, 2.6, -math.pi / 2)   # Standbild in der Hofmitte
         # Schlafende auf dem Pflaster: liegende Figuren (Ruecken- und Seitenlage, Arme am Koerper bzw. vor der Brust, Beine in Seitenlage angezogen),
         # Kopf auf dem Tornister, Mantel oder Decke ueber sich; lokal: Kopf bei -x, Fuesse bei 0
         import lechfeld as LF
@@ -774,35 +774,40 @@ class Reise:
                 if (sp, ze) == (3, 4) or r.random() < 0.06: continue
                 um = sp % 2 == 1; self.i_schlaf.append((int(r.integers(len(V))), I.place(xs + (-1.05 if um else 0.75) + r.uniform(-0.2, 0.2), y, 0.0, (math.pi if um else 0.0) + r.uniform(-0.13, 0.13))))
         import volk as VK                                                           # Wenzl ist WACH: er sitzt zwischen den Schlafenden, Arme um die Knie, Gesicht nach Norden zum Flackern (ANNAHME; belegt ist nur die Nacht auf dem Pflaster)
-        wq = VK.landser(None, False, True, True, art=2, h=1.71, sit=True, seat=0.13, beine=((0.27, 0.27), (0.50, -0.02)), lean=0.30, nod=-0.16, reach=((0.33, 0.10, 0.46), (0.33, -0.10, 0.46)))
+        wq = VK.wenzl_soldat(sit=True, seat=0.13, beine=((0.26, 0.26), (0.48, -0.02)), lean=0.30, nod=-0.16, reach=((0.32, 0.10, 0.44), (0.32, -0.10, 0.44)))
         wx, wy = 3.2 + 0.75 - 0.9, -8.5 + 4 * 1.48; I.add(g, wq, I.place(wx, wy, 0.0, math.pi / 2)); self.i_wenzl = (wx, wy, 0.55)
         for (px, py) in ((0.0, -6.5), (0.3, 6.0), (-0.4, -2.6), (0.2, 3.0)):
             for k in range(3): a_ = k * 2.094 + px; gewehr(g, I.tr(px + 0.30 * math.cos(a_), py + 0.30 * math.sin(a_), 0.55) @ I.rz(a_ + math.pi) @ I.ry(-1.25))
         # Posten mit Laterne unter der Arkade (einzige warme Lichtquelle), zweite Laterne am Nordfluegel
         f = LF.landser("schulter", False, False, True, art=14, bart="schnauz", h=1.78, arms=((0.1, 0.2), (0.55, 1.0))); M = I.place(-10.2, -11.2, 0.0, 0.6); I.add(g, f, M); h_ = welt(M, f.hands[1]); la = Geo(); la.box((-0.07, -0.07, -0.26), (0.07, 0.07, -0.06), (1.0, 0.78, 0.40), 2.6); la.box((-0.09, -0.09, -0.06), (0.09, 0.09, -0.02), (0.1, 0.1, 0.1)); I.add(g, la, I.tr(*h_))
-        I.add(g, la, I.tr(9.0, 12.9, 3.2)); self.i_lampen = [((h_[0], h_[1], h_[2] - 0.1), 13.0, (2.3, 1.6, 0.85)), ((9.0, 12.6, 3.0), 12.0, (1.5, 1.05, 0.55))]
+        I.add(g, la, I.tr(9.0, 12.9, 3.2)); self.i_lampen = [((h_[0], h_[1], h_[2] - 0.1), 13.0, (1.5, 1.05, 0.56)), ((9.0, 12.6, 3.0), 12.0, (0.95, 0.66, 0.35))]
         # Stadt ringsum: Daecher, Gassen; im Westen der grosse Platz
         for i in range(-9, 10):
             for j in range(-9, 10):
                 x, y = i * 27.0 + r.uniform(-3, 3), j * 30.0 + r.uniform(-3, 3)
                 if (abs(x) < 34 and abs(y) < 34) or (-110 < x < -30 and abs(y) < 45): continue
                 haus(g, x, y, r.uniform(9, 14), r.uniform(18, 26), r.uniform(8, 13), r.choice([0.0, 90.0]), np.array(((0.44, 0.26, 0.22), (0.50, 0.44, 0.36), (0.40, 0.30, 0.26))[int(r.integers(3))]) * r.uniform(0.8, 1.1), (0.14, 0.14, 0.17), treppe=r.random() < 0.3, hell=1.2, r=r)
-        g.box((28.0, 30.0, 0.0), (36.0, 38.0, 46.0), (0.42, 0.36, 0.30)); g.revolve([(5.5, 0.0), (3.0, 5.0), (0.1, 14.0)], 8, (0.14, 0.15, 0.18), 0.0, (32.0, 34.0, 46.0))
+        g.box((28.0, 30.0, 0.0), (36.0, 38.0, 31.0), (0.36, 0.26, 0.22)); g.box((28.6, 30.6, 31.0), (35.4, 37.4, 33.4), (0.33, 0.24, 0.21))            # Belfried der neuen Handelskammer: 1910–1921 gebaut, 1914 im Rohbau (Hoehe ANGENOMMEN), eingeruestet
+        for gx_ in (27.2, 32.0, 36.8):
+            for gy_ in (29.2, 34.0, 38.8):
+                if (gx_, gy_) != (32.0, 34.0): I.limb(g, (gx_, gy_, 0.0), (gx_, gy_, 36.5), 0.09, 0.09, (0.20, 0.17, 0.13), 4)
+        for gz_ in (8.0, 15.0, 22.0, 29.0, 34.6): g.box((27.0, 29.0, gz_), (37.0, 29.5, gz_ + 0.12), (0.24, 0.20, 0.15)); g.box((27.0, 38.5, gz_), (37.0, 39.0, gz_ + 0.12), (0.24, 0.20, 0.15)); g.box((27.0, 29.0, gz_), (27.5, 39.0, gz_ + 0.12), (0.24, 0.20, 0.15)); g.box((36.5, 29.0, gz_), (37.0, 39.0, gz_ + 0.12), (0.24, 0.20, 0.15))
         self.m_lille = R.mesh(g); k = Geo(); kamm(k, (0, 0), 1400.0, 0, 360, lambda az: 9.0 + 12.0 * rausch1(az * 30.0, 13.0, 101), (0.028, 0.036, 0.060), n=300); self.m_ikul = R.mesh(k)
         # Ferne Front im Norden (Rueckmeldung: „riesige orangene Bloecke“ -> klein, weit weg, unregelmaessig): elf kleine weiche Lichtflecke dicht ueber dem Horizont,
         # jeder nur 2–5 Grad breit und gut 1 Grad hoch (geschichtete Baender, unten heller), jeder flackert fuer sich (donner()); dazu ein kaum sichtbarer Dauerschein.
         self.m_schein = []; self.i_schein = []
         for j in range(11):
-            az0 = -31.0 + 62.0 * _los(j, 41) ; br = 1.0 + 1.6 * _los(j, 42); ho = 9.0 + 16.0 * _los(j, 43); L_ = []; self.i_schein.append(az0)
-            for k in range(8):
-                u = k / 7.0; hh = ho * (0.25 + 0.75 * u ** 1.5); c_ = tuple(a_ + (b_ - a_) * u for a_, b_ in zip((1.0, 0.86, 0.62), (0.80, 0.42, 0.26))); bk = br * (0.7 + 0.6 * u)
-                q = Geo(); kamm(q, (0, 0), 1500.0, az0 - bk * 2.4, az0 + bk * 2.4, lambda az, hh=hh, bk=bk, az0=az0: 4.0 + hh * math.exp(-((az - az0) / bk) ** 2), c_, n=28, fuss=4.0, col_oben=c_); L_.append(R.mesh(q))
+            az0 = -31.0 + 62.0 * _los(j, 41) ; br = 0.9 + 1.5 * _los(j, 42); ho = 26.0 + 30.0 * _los(j, 43); L_ = []; self.i_schein.append(az0)
+            for k in range(14):
+                u = k / 13.0; hh = 0.6 * ho * (0.15 + 0.85 * u ** 1.5); c_ = tuple(a_ + (b_ - a_) * u for a_, b_ in zip((1.0, 0.90, 0.72), (0.72, 0.40, 0.26))); bk = 1.7 * br * (0.45 + 0.9 * u)
+                q = Geo(); kamm(q, (0, 0), 1500.0, az0 - bk * 2.4, az0 + bk * 2.4, lambda az, hh=hh, bk=bk, az0=az0: 12.0 + hh * math.exp(-((az - az0) / bk) ** 2), c_, n=28, fuss=4.0, col_oben=c_); L_.append(R.mesh(q))
             self.m_schein.append(L_)
-        q = Geo(); kamm(q, (0, 0), 1500.0, -42.0, 42.0, lambda az: 4.0 + 16.0 * math.exp(-(az / 24.0) ** 2), (0.55, 0.26, 0.16), n=80, fuss=4.0, col_oben=(0.55, 0.26, 0.16)); self.m_glimm = R.mesh(q)
+        self.m_glimm = []                                                                # Dauerschein: sechs uebereinander liegende, nach oben auslaufende Schleier (keine Kante)
+        for hg in (22.0, 34.0, 48.0, 64.0, 84.0, 108.0): q = Geo(); kamm(q, (0, 0), 1500.0, -46.0, 46.0, lambda az, hg=hg: 12.0 + hg * math.exp(-(az / 25.0) ** 2), (0.50, 0.25, 0.16), n=80, fuss=4.0, col_oben=(0.50, 0.25, 0.16)); self.m_glimm.append(R.mesh(q))
     def lille_licht(self):
-        self.nacht_licht(1.25); self.R.env["stars"] = 0.7; self.R.lights = list(self.i_lampen)
+        self.nacht_licht(1.12); self.R.env["stars"] = 0.10; self.R.lights = list(self.i_lampen)
         for k in ("sunCol", "skyCol", "gndCol"):                                    # Hofpflaster war zu kraeftig blau: Nachtfarben zur Haelfte entsaettigen
-            c = self.R.env[k]; m = (c[0] + c[1] + c[2]) / 3.0; self.R.env[k] = tuple(m + (v - m) * 0.5 for v in c)
+            c = self.R.env[k]; m = (c[0] + c[1] + c[2]) / 3.0; self.R.env[k] = tuple(m + (v - m) * 0.28 for v in c)
     @staticmethod
     def donner(t):
         """Staerke der beiden Feuerherde 0..1: ruhiges Grundglimmen und weiche Schuebe (Breite ~0,35 s) – stetig, kein Flackern einzelner Bilder."""
@@ -827,12 +832,13 @@ class Reise:
             out.append(min(1.0, s))
         return out
     def lille_bild(self, cam, t, schein=1.0):
-        R = self.R; R.shadow(None); R.begin(cam, fog=0.0016)
+        R = self.R; R.shadow(None); R.begin(cam, fog=0.0070)
         if schein > 0.003:
-            R.draw(self.m_glimm, lit=0.0, alpha=0.10 * schein, depth_write=False)
+            for m in self.m_glimm: R.draw(m, lit=0.0, alpha=0.016 * schein, depth_write=False)
             for L_, s in zip(self.m_schein, self.flackern(t)):
                 if s > 0.02:
-                    for m in L_: R.draw(m, lit=0.0, alpha=0.16 * s * schein, depth_write=False)
+                    for m in L_: R.draw(m, lit=0.0, alpha=0.05 * s * schein, depth_write=False)
+                    for m in L_[6::2]: R.draw(m, I.sc(1.0, 1.0, 3.2), lit=0.0, alpha=0.012 * s * schein, depth_write=False)        # matter Widerschein an der Unterseite der Wolkendecke
         R.draw(self.m_ikul, lit=0.0); R.draw(self.m_lille)
         for k, M in getattr(self, "i_schlaf", ()): R.draw(self.m_schlaf[k], M)
         if cam.dist < 60.0 and hasattr(self, "i_schlaf"):                             # Atemwolken in der Kaelte: kleine Ballen ueber den Gesichtern, steigen und vergehen (stetig in t)

@@ -54,7 +54,7 @@ def land(R, seed, x0=-800.0, x1=800.0, frei=30.0, kanal=None, nacht=False, ruine
             for j in range(int(r.integers(3, 8))): I.put(g, LB.kuh(grast=r.random() < 0.7), x + r.uniform(-9, 9), y + r.uniform(-9, 9), 0.0, r.uniform(0, 6.28))
     return R.mesh(g), R.mesh(SW.laubbaum(np.random.default_rng(seed + 1), 1.0), instances=np.array(baeume, np.float32)), kam
 
-def stadt(R, seed, kern=31.0, weit=330.0, licht=0.10, platz=(0.0, -78.0, 46.0, 30.0)):
+def stadt(R, seed, kern=31.0, weit=330.0, licht=0.10, platz=(0.0, -78.0, 46.0, 30.0), ton=1.0, satt=1.0):
     """Altstadt um einen Hof (Lille, Boerse): unregelmaessige Blockraender, enge Gassen, ein Platz suedlich davor (platz = Mitte x, y, halbe Breite, halbe Tiefe), Gaslaternen."""
     r = np.random.default_rng(seed); g = Geo(); putze = ((0.70, 0.42, 0.34), (0.80, 0.74, 0.62), (0.66, 0.36, 0.30), (0.84, 0.80, 0.70), (0.74, 0.66, 0.52)); rote = ((0.30, 0.31, 0.36), (0.44, 0.24, 0.19), (0.26, 0.27, 0.31))
     gx = [-weit]; gy = [-weit]
@@ -73,6 +73,8 @@ def stadt(R, seed, kern=31.0, weit=330.0, licht=0.10, platz=(0.0, -78.0, 46.0, 3
                     else: hs = Geo(); hs.box((-d / 2, -L / 2 + 0.05, 0.0), (d / 2, L / 2 - 0.05, hh), np.array(putze[int(r.integers(len(putze)))])); B.dach(hs, d / 2, L / 2 - 0.05, hh, hh + 0.42 * d, np.asarray(rote[int(r.integers(3))]), ue=0.2)
                     I.add(g, hs, I.tr(mx, my, 0.0) @ I.rz(math.atan2(-ny_, -nx_) + math.pi))
             if max(abs(gx[i]), abs(gy[j])) < 150: px, py = gx[i] + 3.6, gy[j] + 3.6; I.limb(g, (px, py, 0.0), (px, py, 3.6), 0.07, 0.05, (0.12, 0.13, 0.13), 5); g.box((px - 0.17, py - 0.17, 3.6), (px + 0.17, py + 0.17, 4.0), (1.0, 0.85, 0.55), 1.6); lam.append((px, py, 3.8))
+    if ton != 1.0 or satt != 1.0:                                                                                                        # Nachtstadt: Flaechen dunkler und fahler (Leuchtfenster bleiben)
+        for k in range(len(g.c)): c = np.asarray(g.c[k], np.float32); e = np.asarray(g.e[k], np.float32).reshape(c.shape[:-1] + (-1,))[..., :1]; m = c.mean(-1, keepdims=True); g.c[k] = np.where(e > 0, c, (m + (c - m) * satt) * ton).astype(np.float32)
     return R.mesh(g), lam
 
 def weite(R, seed, art="land", lokal=(-900.0, -700.0, 900.0, 700.0), halb=6500.0, st=90.0, hoehe=None, dz=-0.5):

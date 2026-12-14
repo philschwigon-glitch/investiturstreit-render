@@ -29,8 +29,8 @@ def wenzl_kopf(g):
     eine blonde Straehne vorn rechts unter dem Muetzenrand; KEINE Wangenscheiben. Brauen (hell), Nase und Mund kommen aus lechfeld.gesicht (haar = WENZL_HAAR)."""
     hr = g.hr; e = Geo(); ab = 0.33 + 0.025 * math.sin(2 * 2.399 * 2.3); bl = np.array(front.WENZL_HAAR, float)
     for sd in (1, -1):
-        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.90), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.888, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.050, hr * 0.105, hr * 0.085))      # Augapfel (hell), darauf die Pupille
-        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.16, 0.22, 0.30), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.912, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.034, hr * 0.050, hr * 0.058))
+        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.90), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.893, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.034, hr * 0.088, hr * 0.070))      # Augapfel (hell), darauf die Pupille
+        a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.16, 0.22, 0.30), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.905, sd * hr * ab, hr * 0.095) @ I.sc(hr * 0.030, hr * 0.046, hr * 0.052))
     for k, (y_, z_, w_) in enumerate(((-0.50, 0.23, 0.0), (-0.36, 0.26, 0.25), (-0.63, 0.20, -0.25))):                                                                   # die Straehne: drei flache Buschel, vorn rechts
         a_ = Geo(); a_.sphere((0, 0, 0), 1.0, bl * (1.0 - 0.06 * k), 0.0, 8, 5); I.add(e, a_, I.tr(hr * (0.80 if k else 0.83), hr * y_, hr * z_) @ I.rx(w_) @ I.sc(hr * 0.13, hr * 0.105, hr * 0.17))
     I.add(g, e, g.Hd); return g

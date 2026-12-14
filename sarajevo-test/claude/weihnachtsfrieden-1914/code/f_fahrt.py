@@ -1,27 +1,39 @@
-"""Block F · die Fahrt an die Front (3:21,6–5:04,2). Fassung nach der Rueckmeldung „Kamerafuehrung – dem Zuschauer wird schlecht“: RUHIGE Kamera.
-Regeln dieser Datei: (a) die Kamera steht oder gleitet sehr langsam, solange etwas gezeigt wird; (b) je Einstellung hoechstens EINE Bewegung, geradlinig entlang der
-Blickachse, lang ausrollend (roll()); kein Schwenken, kein Kippen, keine Boegen; (c) Kartenfluege senkrecht mit Norden oben (gemein.Kartenflug mit el 89, az = Nord):
-hinein bis in die Draufsicht auf den Ort, dort stehen; (d) zwischen der Draufsicht und den stehenden Naheinstellungen desselben Orts liegt eine weiche Ueberblendung
-(0,6 s, vom Auftraggeber erlaubt, wo ein ruhiger Flug in der Zeit nicht moeglich ist); Ortswechsel nur ueber die Karte (Zugsymbol faehrt die Strecke).
-  201,6–205,7 Verladung bei Nacht, Lager Lechfeld: gerade Fahrt aus der Uebergabe-Einstellung hinab zur Rampe · 205,7–209,5 Naheinstellung: das Maedchen reicht Wenzl den
-              Apfel (208,0), eine Frau dem Kameraden Zigaretten (209,0)
-  209,5–218,5 Draufsicht, senkrecht hinaus · 64 Tage bis Heiligabend als Band · Lechfeld -> Ruedesheim · senkrecht hinein ueber Strom, Ufer und Zug
-  218,7–240,4 Rhein: stehende tiefe Kamera vom Strom (Denkmal, Schlepper) · 221,1 Wenzls Wagentuer, die Maenner singen · 224,3 das aufgeschnittene Abteil: der Mann aus der
-              1. Kompanie schreibt (UNBENANNT); ab 232,4 langsam gerade zurueck bis zum ganzen Wagen
-  240,4–251,4 hinaus · auf der Karte kommt der Gegenzug entgegen · hinein vor Aachen: beide Zuege von oben · 251,4–257,0 stehend in der Gasse zwischen den Zuegen (Luke)
-  257,0–265,0 hinaus · ueber die Grenze · hinein nach Belgien bei Nacht · 265,0 Gewehre in den Tueren · 267,4 Draufsicht: gesprengte Bruecke, Lokwrack, frische Graeber
-  270,4–279,0 hinaus · hinein nach Loewen: die ausgebrannte Bibliothek von oben · 279,0 frontal hinter dem Zug, langsam heran · 285,4 der Mann mit dem Strick in der Wagentuer
-  288,2–299,8 hinaus · hinein nach Lille: senkrecht in den Arkadenhof der Boerse zu den Schlafenden · 299,8 stehender Blick ueber die Daecher nach Norden (Wetterleuchten)
-Der Zug ist ueberall derselbe (transport.py) und faehrt langsam (Rhein 3,5 m/s, Belgien 5, Loewen 2,5; vor Aachen Schritt). Orte aus reise.py, Umgebung aus umland.py.
-Flugverlauf verlauf(): Kartenteil und Landschaftsteil getrennt gewichtet (sonst durchfliegt man die Landschaft in unter einer Sekunde).
-ANNAHMEN: Wagenfolge (transport.py); Streckenpunkte zwischen den belegten Stationen (w03_fahrt.WEG, geglaettet); der Ort „Belgien bei Nacht“ liegt auf der Strecke zwischen
-Luettich und Loewen; die Szenen an den Wagentueren (Singen, Gewehre, Blick zu den Gefangenen), wer am Lechfeld Gaben reichte, Schlaflage in Lille, Moewen/Nachen/Winkende
-am Rhein. Der Gegenzug als zweites Symbol auf der Karte und der roetliche Schein in den Fensterhoehlen (Erinnerung an den Brand im August) sind Sinnbilder.
-Anschluss: e_lechfeld endet hell auf k_v[0] mit demselben Licht (201,6 s; deshalb hier KEINE Aufblende), g_befehl beginnt bei 304,2 s aus dem Schwarz (Abblende bleibt)."""
+"""Block F · die Fahrt an die Front (Video 3:23,2–5:05,8; neue Sprecherdatei v2). Runde 3 nach dem Vergleich aller Fassungen: wieder die BEWEGTE Kamera
+(durchgehende Fahrten durch Augpunkt-Schluessel, herm()), aber gemaechlich – mit den Einzelheiten, der Entflimmerung und dem Schreiber der ruhigen Fassung.
+Regeln: (a) Lechfeld und Rhein: je EINE durchgehende Kamera, Ortswechsel dazwischen als Kartenflug (gemein.Kartenflug). (b) Alle weiteren Ortswechsel OHNE tiefen Zoom:
+die Karte ruht leicht hineingezoomt (Ortsname, Strecke und das fahrende Zugsymbol gross im Bild, kartenblick()), dann wird der Ort weich eingeblendet (1,0 s) und am
+Ende ebenso weich zur Karte zurueckgeblendet. (c) Innerhalb eines Orts Fahrt/Schwenk statt Schnitt; einzige weiche Blenden im Ort: Belgien (von aussen -> Blick aus
+Wenzls Tuer) und Lille (Strasse -> Hof). (d) Bildaenderung (160x90 grau, 30 B/s) im Sekundenmittel <= 9, Einzelbild <= 12 (gemessen, siehe Bericht).
+Zeiten im Video (neue Sprecherzeit; die Szene rechnet intern in den alten Zeiten = neu - 1,6 s ab 214,2 s, Abbildung ZEIT/alt()):
+  203,2–211,0 Verladung bei Nacht, Lager Lechfeld: Fahrt hinab zur Rampe, die Maenner steigen stetig ein; das Maedchen reicht Wenzl den Apfel
+  211,0–220,6 hinaus auf die Karte · 64 Tage bis Heiligabend als Band · Zugsymbol Lechfeld -> Ruedesheim · hinein an den Rhein
+  220,6–242,1 Rhein: vom Strom an Wenzls Wagentuer (223,3–225,4 Halt, sie singen) · zuegig am Zug entlang zum aufgeschnittenen Abteil (225,4–229,1) · der Mann aus
+              der 1. Kompanie schreibt (UNBENANNT; Halt bis 233,6) · langsam zurueck bis zum ganzen Wagen
+  242,1–248,0 hinaus · Karte: Gegenzug kommt entgegen · 248,0–249,0 Blende nach Aachen · 249,0–258,8 EINE Fahrt: beide Zuege von oben, hinab in die Gasse
+              zwischen den Zuegen, an Wenzls Tuer und der Luke der Gefangenen entlang
+  258,8–265,2 Karte ueber die Grenze · 265,2–271,8 Belgien bei Nacht, fast farblos: dunkle Wagen, Gewehre in den Tueren, nur Zigarettenglut (glut());
+              ab 267,9 Blick aus Wenzls Wagentuer auf das vorbeiziehende Land: gesprengte Bruecke, Lokwrack, frische Graeber
+  271,8–279,2 Karte · 279,2–289,8 Loewen, EINE Fahrt: die ausgebrannte Bibliothek ueber dem Zug, dann ruhig hinueber und hinab an Wenzls Wagentuer (Mann mit Strick
+              vor den Fensterhoehlen)
+  289,8–291,9 Karte · 291,9–294,5 Lille, Rue Faidherbe: die Kolonne kommt vom Bahnhof durch die ausgebrannte Strasse (ankunft.py) · 294,5–305,8 Hof der Alten
+              Boerse: von oben ueber die Schlafenden hinab zu Wenzl, der wach sitzt (299,0 ueber seine Schulter) · 300,4–303,6 langsam hinauf ueber den Nordfluegel:
+              am Horizont unter der Wolkendecke kleines, weiches, unregelmaessiges Flackern (reise.Reise.flackern) · 305,5–305,8 Abblende
+Der Zug ist ueberall derselbe (transport.py) und faehrt langsam (Rhein 3,5 m/s, Belgien 3,5, Loewen 2,5; vor Aachen Schritt). Orte aus reise.py, Umgebung aus umland.py.
+QUELLEN Lille (nur Wikipedia, Dez. 2026; mehr in ankunft.py): en/de.wikipedia „Lille“ (Beschuss und Kapitulation 13.10.1914, Zerstoerung um den Bahnhof und im Zentrum),
+„Gare de Lille-Flandres“ (alte Pariser Nordbahnhof-Front mit zusaetzlichem Geschoss und Uhr), „Vieille Bourse“ (1652/53, Julien Destree, 24 Haeuser um einen Hof mit
+Galerien, Campanile), „Louis Marie Cordonnier“ (Handelskammer 1910–1921 -> der Belfried war 1914 nicht fertig), „Opera de Lille“ (1914 „not quite completed“),
+„Column of the Goddess“ steht auf der Grand'Place (1842) – NICHT im Hof.
+ANNAHMEN: Wagenfolge (transport.py); Streckenpunkte zwischen den belegten Stationen (w03_fahrt.WEG, geglaettet); der Ort „Belgien bei Nacht“ liegt zwischen Luettich und
+Loewen; die Szenen an den Wagentueren (Singen, Gewehre, Zigaretten, Blick zu den Gefangenen), wer am Lechfeld Gaben reichte; Moewen/Nachen/Winkende am Rhein; in Lille
+der Weg vom Bahnhof durch die Rue Faidherbe, Einzelheiten der Bahnhofsfront und der Ruinen, Bauhoehe und Geruest des Belfrieds, das Standbild in der Hofmitte, Zahl und
+Lage der Schlafenden, dass Wenzl wach sitzt und nach Norden sieht (belegt sind nur die Nacht auf dem Pflaster des Boersenhofs und der Geschuetzdonner von Norden);
+das Flackern ist lautlos gezeichnet (Wetterleuchten der fernen Front). Der Gegenzug als zweites Symbol auf der Karte und der roetliche Schein in den Fensterhoehlen von
+Loewen (Erinnerung an den Brand im August) sind Sinnbilder.
+Anschluss: e_lechfeld endet hell auf k_v[0] mit demselben Licht (203,2 s; deshalb hier KEINE Aufblende), g_befehl beginnt bei 305,8 s aus dem Schwarz (Abblende bleibt)."""
 import math, datetime
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, reise, innen as I, lechfeld as LF, verladen as VL, umland as UM, transport as TR, w03_fahrt as W3
+import drei, gemein as KG, reise, innen as I, lechfeld as LF, verladen as VL, umland as UM, transport as TR, ankunft as AK, w03_fahrt as W3
 from drei import Cam, Overlay, ramp, ease, AMBER, TEXT
 from w03_fahrt import auf, ROT, KHAKI, GRAU, HELL
 
@@ -29,27 +41,25 @@ K = KG.Karte1914
 NAMEN = dict(lech="LECHFELD", rued="RÜDESHEIM", koeln="COLOGNE", aachen="AACHEN", luett="LIÈGE", loew="LOUVAIN", lille="LILLE")
 ORTE = dict(W3.ST, belg=(5.20, 50.745))
 #            von      nach      hinaus            hinein            Zug faehrt        ruhende Karte (lon, lat, Breite in Grad)
-HOPS = (("lech", "rued", (209.4, 213.5), (213.5, 219.0), (212.2, 215.0), (9.3, 49.2, 6.5)), ("rued", "aachen", (240.5, 244.5), (244.5, 247.4), (242.7, 245.9), (7.0, 50.45, 4.2)),
+HOPS = (("lech", "rued", (209.4, 213.5), (213.5, 219.0), (212.2, 215.0), (9.3, 49.2, 6.5)), ("rued", "aachen", (240.5, 246.0), (246.0, 247.4), (243.5, 246.5), (7.0, 50.45, 4.2)),
         ("aachen", "belg", (257.2, 259.5), (259.5, 264.6), (258.6, 262.9), (5.65, 50.75, 2.6)), ("belg", "loew", (270.2, 272.5), (272.5, 278.6), (271.4, 276.6), (4.95, 50.80, 2.0)),
-        ("loew", "lille", (288.2, 290.5), (290.5, 294.2), (289.4, 292.9), (3.9, 50.75, 3.6)))
+        ("loew", "lille", (288.2, 289.6), (289.6, 291.2), (288.7, 290.9), (3.9, 50.75, 3.6)))
 #  Welt: Oeffnungsradius der Karte (m), Nordazimut (Norden im Bild oben), Nebel; KIPP: Sichtbreiten (m), zwischen denen der Kartenflug kippt (nur Lechfeld und Rhein fliegen noch)
 WELT = dict(lech=(1500.0, -18.8, 0.0006), rued=(900.0, 0.0, 0.0006), aachen=(800.0, 0.0, 0.0011), belg=(420.0, 0.0, 0.0026), loew=(420.0, 0.0, 0.0030), lille=(420.0, 0.0, 0.0016))
 KIPP = dict(lech=(3600.0, 40.0), rued=(2600.0, 240.0))
 #  Einstellungen je Ort: (Name, Beginn der weichen Ueberblendung, Dauer). weg = durchgehende Kamerafahrt (Schluessel self.c), kein/kaus = Karte (leicht hineingezoomt, Zugsymbol faehrt)
 SH = dict(lech=(("weg", -1e9, 0.0),), rued=(("weg", -1e9, 0.0),), aachen=(("kein", -1e9, 0.0), ("weg", 246.4, 1.0), ("kaus", 257.2, 1.0)),
           belg=(("kein", -1e9, 0.0), ("nah", 263.6, 1.0), ("blick", 266.3, 0.6), ("kaus", 270.2, 1.0)), loew=(("kein", -1e9, 0.0), ("weg", 277.6, 1.0), ("kaus", 288.2, 1.0)),
-          lille=(("kein", -1e9, 0.0), ("weg", 293.2, 1.0)))
+          lille=(("kein", -1e9, 0.0), ("strasse", 290.3, 0.9), ("weg", 292.9, 0.9)))
 #  Neue Sprecherdatei (v2): Stichworte liegen 1,6 s spaeter, in den ersten 10 s leicht anders. Die Szene rechnet weiter in den ALTEN Zeiten; ZEIT bildet neu -> alt ab (Sprechpausen).
 ZEIT = ((202.46, 200.89), (207.64, 206.30), (211.10, 209.74), (214.17, 212.60), (400.0, 398.43))
 def alt(tn):
     if tn <= 203.2 + 1e-9: return 201.6
     return max(201.6, float(np.interp(tn, [z[0] for z in ZEIT], [z[1] for z in ZEIT])))
 
-def roll(u):
-    """0..1 -> 0..1: weich anfahren, sehr lang ausrollen (groesste Geschwindigkeit nach einem Drittel der Zeit)."""
-    u = min(1.0, max(0.0, u)); return 1.0 - (1.0 - u) ** 3 * (1.0 + 3.0 * u)
-def richtung(az, el):
-    a, e = math.radians(az), math.radians(el); return np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))
+def fahl(R, f):
+    """Nachtfarben entsaettigen (f = verbleibende Saettigung): die Naechte werden nach Westen hin kaelter und fast farblos."""
+    for k in ("sunCol", "skyCol", "gndCol"): c = R.env[k]; m = (c[0] + c[1] + c[2]) / 3.0; R.env[k] = tuple(m + (v - m) * f for v in c)
 def herm(keys, t):
     """Kamerafahrt ohne Halt durch Schluessel (t, (ex, ey, ez, az, el, d, fov)): Augpunkt, Blickrichtung (el > 0 = nach unten), Abstand zum Gegenstand (logarithmisch)."""
     T = np.array([k[0] for k in keys], float); V = np.array([k[1] for k in keys], float); V[:, 5] = np.log(V[:, 5]); t = float(np.clip(t, T[0], T[-1])); i = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2))
@@ -76,11 +86,12 @@ class Szene(W3.Szene):
         for h in HOPS: self.hop[(h[0], "aus")] = h; self.hop[(h[1], "ein")] = h
         self.c = dict(                                                                                # Schluessel (Zeit, (Auge x, y, z, az, el, Abstand, Bildwinkel)); x relativ zum Zug, wo er faehrt
             lech=[(201.6, (e[0], e[1], e[2], 262.0, 42.0, 250.0, 38.0)), (204.6, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0)), (207.2, (xt + 10.5, 495.35, 1.75, 285.0, 5.0, 6.0, 36.0)), (209.2, (xt + 9.7, 495.5, 1.65, 287.0, 4.0, 5.1, 34.0)), (211.4, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0))],
-            rued=[(219.0, (40.0, -46.0, 0.6, -25.0, 0.5, 55.0, 46.0)), (221.7, (55.3, -7.2, 2.7, -28.0, 3.0, 6.6, 40.0)), (224.3, (54.9, -6.8, 2.7, -27.5, 3.0, 6.2, 40.0)), (225.2, (45.0, -11.0, 3.3, -22.0, 5.5, 11.0, 40.0)), (226.2, (34.0, -3.95, 2.6, -16.0, 6.5, 4.45, 36.0)),
-                  (232.0, (33.8, -3.85, 2.58, -15.0, 6.5, 4.3, 36.0)), (236.4, (35.3, -8.2, 3.3, -13.0, 7.0, 9.0, 36.0)), (239.4, (36.2, -12.5, 3.9, -9.0, 7.0, 13.0, 36.0)), (240.6, (36.4, -13.2, 4.0, -9.0, 7.0, 13.8, 36.0)), (242.6, (42.0, -46.0, 7.0, -18.0, 4.0, 52.0, 42.0))],
+            rued=[(219.0, (40.0, -46.0, 0.6, -25.0, 0.5, 55.0, 46.0)), (221.7, (55.3, -7.2, 2.7, -28.0, 3.0, 6.6, 40.0)), (223.8, (54.9, -6.8, 2.7, -27.5, 3.0, 6.2, 40.0)), (225.2, (45.0, -10.0, 3.2, -22.0, 5.5, 10.0, 40.0)), (226.3, (36.3, -5.3, 2.76, -17.5, 6.3, 5.7, 37.0)), (227.5, (34.0, -3.95, 2.6, -16.0, 6.5, 4.45, 36.0)),
+                  (232.0, (33.8, -3.85, 2.58, -15.0, 6.5, 4.3, 36.0)), (236.4, (35.3, -8.2, 3.3, -13.0, 7.0, 9.0, 36.0)), (239.4, (36.2, -12.5, 3.9, -9.0, 7.0, 13.0, 36.0)), (240.6, (36.4, -13.2, 4.0, -9.0, 7.0, 13.8, 36.0)), (243.4, (42.0, -46.0, 7.0, -18.0, 4.0, 52.0, 42.0))],
             aachen=[(246.4, (-43.6, -14.2, 25.4, 78.0, 24.0, 60.0, 38.0)), (248.4, (-41.0, -13.4, 24.0, 79.0, 23.0, 57.0, 38.0)), (252.0, (-6.2, -2.9, 2.7, 93.0, 2.0, 7.0, 54.0)), (255.2, (-5.4, -2.8, 2.65, 95.0, 1.0, 6.5, 52.0)), (258.4, (-4.2, -2.4, 2.6, 108.0, 0.0, 5.0, 48.0))],
             loew=[(277.6, (0.0, -36.7, 11.85, 0.0, 6.0, 56.0, 38.0)), (281.6, (-0.4, -24.0, 10.6, 1.0, 5.0, 45.0, 38.0)), (283.0, (0.2, -22.5, 10.3, 1.5, 4.6, 43.0, 38.0)), (286.3, (12.5, -8.4, 3.0, 6.0, 3.0, 7.2, 38.0)), (289.3, (5.0, -8.4, 3.0, 6.0, 3.0, 7.2, 38.0))],
-            lille=[(293.2, (3.6, -9.6, 6.5, 0.0, 30.0, 12.6, 38.0)), (296.6, (3.6, -8.7, 5.56, 0.0, 28.0, 11.0, 38.0)), (299.6, (4.0, -8.0, 4.8, 2.0, 24.0, 10.0, 38.0)), (301.5, (2.0, -8.8, 19.5, 0.0, 12.0, 40.0, 38.0)), (303.1, (0.0, -60.0, 31.0, 0.0, 8.5, 120.0, 38.0)), (304.4, (0.0, -108.7, 37.9, 0.0, 7.0, 180.0, 38.0))])
+            lille=[(292.9, (3.0, -10.6, 9.0, 0.0, 38.0, 13.0, 38.0)), (295.4, (3.4, -9.2, 4.6, 0.0, 24.0, 8.5, 38.0)), (297.4, (3.85, -5.3, 1.55, -5.0, 4.0, 2.9, 42.0)), (298.8, (3.8, -5.5, 1.75, -4.0, -1.0, 3.6, 42.0)),
+                   (300.6, (3.5, -7.4, 11.0, -1.5, 0.0, 30.0, 40.0)), (302.0, (3.2, -9.0, 20.5, 0.0, 0.5, 70.0, 38.0)), (303.9, (3.1, -9.6, 23.0, 0.0, 0.0, 80.0, 38.0))])
         # Strecke in Laenge/Breite (geglaettet) und die Stationen als Anteil der Bogenlaenge
         P = KG.glatt(np.array(W3.WEG), 5); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(P[:, 0]) * 0.64, np.diff(P[:, 1])))]); self.P_ll = P; self.s_ll = s / s[-1]; self.u_st = {}; self.ll_st = {}
         for k, p in ORTE.items(): i = int(np.argmin(np.hypot((P[:, 0] - p[0]) * 0.64, P[:, 1] - p[1]))); self.u_st[k] = float(self.s_ll[i]); self.ll_st[k] = (float(P[i, 0]), float(P[i, 1]))
@@ -101,6 +112,7 @@ class Szene(W3.Szene):
     def pose(self, w, nm, t):
         """Belgien: zwei stehende Einstellungen relativ zum fahrenden Zug – von aussen auf die Wagentueren; dann aus Wenzls Wagentuer nach Sueden auf das vorbeiziehende dunkle Land."""
         dx, dz, _ = self.anker(w, t)
+        if w == "lille": return (-2.7, -1.2 - 0.45 * (t - 290.3), 1.52, 6.5, -5.0, 14.0, 48.0)                 # Rue Faidherbe: Augenhoehe, die Kolonne kommt vom Bahnhof entgegen; Kamera weicht langsam zurueck
         if nm == "nah": return (dx - 1.5, -16.6, dz + 3.5, 12.0, 5.0, 17.0, 38.0)
         return (dx + 0.9, -0.75, dz + 2.95, 198.0, 9.0, 10.0, 58.0)
     def kartenblick(self, hop, t):
@@ -122,11 +134,11 @@ class Szene(W3.Szene):
             elif art == "aachen": self.U[art] = list(UM.land(R, 7, -880, 880, 26.0)[:2]) + UM.weite(R, 22, "land", (-900.0, -700.0, 900.0, 700.0))
             elif art == "belg": self.U[art] = list(UM.land(R, 9, -420, 420, 22.0, kanal=0.0, nacht=True, ruinen=0.35, yg=(-290, 290))[:2]) + UM.weite(R, 23, "nacht", (-420.0, -300.0, 420.0, 300.0), dz=-1.4)
             elif art == "loew": self.U[art] = list(UM.land(R, 13, -420, 420, 16.0, nacht=True, ruinen=0.6, yg=(-290, 290), verbot=(-72.0, 135.0))[:2]) + UM.weite(R, 24, "nacht", (-420.0, -300.0, 420.0, 300.0))
-            else: self.U[art] = [UM.stadt(R, 11)[0]] + UM.weite(R, 25, "stadt", (-420.0, -420.0, 420.0, 420.0))
+            else: self.U[art] = [UM.stadt(R, 11, licht=0.035, ton=0.55, satt=0.45)[0]] + UM.weite(R, 25, "stadt", (-420.0, -420.0, 420.0, 420.0))
         return self.U[art]
 
     # ------------------------------------------------------------------------------------------------ die Welt zeichnen
-    def zeichne(self, w, cam, t):
+    def zeichne(self, w, cam, t, nm=None):
         R, W, T = self.R, self.W, self.T; nb = WELT[w][2] * min(1.0, 300.0 / max(cam.dist, 1.0)); bloom, vig = 0.45, 0.35
         def sonne(an):
             if self._sonne != an:
@@ -147,15 +159,18 @@ class Szene(W3.Szene):
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0, W.YG)); T.bild(I.tr(self.xa(t), 0.0, 0.0), t, 1.1, "guck", cam, 0.5)
         elif w == "belg":
-            W.bauen("belg"); U = self.um("belg"); W.nacht_licht(2.2); sonne(None); W.belg_welt(cam, nb)
+            W.bauen("belg"); U = self.um("belg"); W.nacht_licht(1.8); fahl(R, 0.45); sonne(None); W.belg_welt(cam, nb)
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0,), W.DAMM + 0.03, 0.8); T.bild(I.tr(self.xb(t), 0.0, W.DAMM), t, 3.5, "gewehr", cam, 0.07, rate=10.0, hell=0.30); bloom, vig = 0.6, 0.45
         elif w == "loew":
-            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); sonne(None); W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
+            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); fahl(R, 0.6); sonne(None); W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0, -5.0), 0.0, 0.8); T.bild(I.tr(self.xw(t), 0.0, 0.0), t, 2.5, "guck", cam, 0.10, strick=True, hell=0.30); bloom, vig = 0.7, 0.45
+        elif nm == "strasse":
+            if not hasattr(self, "AK"): self.AK = AK.Ankunft(R)
+            self.AK.licht(W); sonne(None); self.AK.bild(cam, t); bloom, vig = 0.8, 0.55
         else:
-            W.bauen("lille"); U = self.um("lille"); W.lille_licht(); sonne(None); W.lille_bild(cam, t, schein=ramp(t, 298.6, 300.2))
+            W.bauen("lille"); U = self.um("lille"); W.lille_licht(); sonne(None); W.lille_bild(cam, t, schein=ramp(t, 299.0, 300.6))
             for m in U: R.draw(m)
             bloom, vig = 0.9, 0.5
         return bloom, vig
@@ -251,7 +266,7 @@ class Szene(W3.Szene):
         else: cam = Cam(*unten(self.pose(w, nm, t)))
         zu = nur_karte or (st is not None and ka >= 0.999 and st[2] * 111320.0 * 0.64 > 2.2 * WELT[w][0])                                                  # die Karte deckt alles: die Welt muss nicht gezeichnet werden
         if zu: self.L.licht(0.8, "tag"); R.lights = []; R.begin(cam, fog=0.0); bloom, vig = 0.45, 0.35
-        else: bloom, vig = self.zeichne(w, cam, t)
+        else: bloom, vig = self.zeichne(w, cam, t, nm)
         o = Overlay(cam)
         if st is not None: self.karte(o, t, hop, st, ka, cam, w, ort)
         frei = 1.0 if st is None else 1.0 - ramp(st[2] * 111320.0 * 0.64, 60.0, 400.0)                                                   # Schilder an Weltpunkten nur, wenn die Kamera unten ist
@@ -277,8 +292,10 @@ class Szene(W3.Szene):
             KG.tafel(o, "LOUVAIN", "AROUND MIDNIGHT", auf(t, 272.6, 277.2)); KG.schild(o, (W.w_bib[0], W.w_bib[1], 14.0), "UNIVERSITY LIBRARY", auf(t, 278.4, 281.0) * (nm == "weg"), 90, -70, 26, TEXT)
             KG.tafel(o, "BURNED · AUGUST 1914", "LOUVAIN UNIVERSITY LIBRARY", auf(t, 280.0, 285.2), farbe=ROT); KG.tafel(o, "ROPES IN THEIR PACKS", "PAST THE BURNED WINDOWS", auf(t, 285.7, 288.6), farbe=ROT)
         elif w == "lille":
-            KG.tafel(o, "LILLE", "NORTHERN FRANCE", auf(t, 290.9, 293.4)); KG.tafel(o, "THE FIRST NIGHT", "COURTYARD OF THE STOCK EXCHANGE · FREEZING COBBLESTONES", auf(t, 293.6, 299.0))
-            KG.schild(o, W.i_wenzl, "WENZL", auf(t, 295.6, 298.6) * (nm == "weg"), 80, -80, 26, AMBER); KG.schild(o, (0.0, 1500.0, 70.0), "NORTH", auf(t, 301.9, 304.3) * (nm == "weg"), 0, -150, 26, TEXT, dot=False)
+            KG.tafel(o, "LILLE", "NORTHERN FRANCE · NIGHT OF 23 OCTOBER 1914", auf(t, 289.3, 292.7))
+            if nm == "strasse": KG.schild(o, self.AK.wenzl(t), "WENZL", auf(t, 291.3, 292.8), -90, -90, 24, AMBER)
+            KG.tafel(o, "THE FIRST NIGHT", "COURTYARD OF THE STOCK EXCHANGE · FREEZING COBBLESTONES", auf(t, 293.7, 297.6))
+            KG.schild(o, W.i_wenzl, "WENZL", auf(t, 295.6, 297.9) * (nm == "weg"), 90, -90, 26, AMBER)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade)
 
     def glut(self, o, cam, t, a):

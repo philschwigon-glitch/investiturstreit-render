@@ -404,10 +404,10 @@ class Front:
             for j, (az_, d_) in enumerate(((-58.0, 3300.0), (-37.0, 3500.0), (-20.0, 3200.0), (-74.0, 3400.0), (-48.0, 3600.0))):
                 T_ = 2.3 + 0.9 * j; k_ = math.floor(t / T_ + 0.37 * j); h_ = math.sin(k_ * 12.9898 + j * 78.233) * 43758.5453; h_ -= math.floor(h_)
                 if h_ > 0.55: continue                                                              # nicht jede Periode
-                u_ = (t / T_ + 0.37 * j - k_ - 0.15 - 0.6 * h_) / 0.11; f_ = math.exp(-u_ * u_) * (0.55 + 0.45 * math.sin(t * 31.0 + j))
+                u_ = (t / T_ + 0.37 * j - k_ - 0.15 - 0.6 * h_) / 0.11; f_ = math.exp(-u_ * u_) * (0.78 + 0.22 * math.sin(t * 31.0 + j))
                 if f_ > 0.02:
                     a_ = math.radians(az_); x_, y_ = self.x0 + d_ * math.sin(a_), self.y0 + d_ * math.cos(a_)
-                    for (b_, hh, al) in ((300.0, 38.0, 0.10), (150.0, 22.0, 0.16), (60.0, 12.0, 0.22)): R.draw(self.m_fern, I.tr(x_, y_, self.z0 + 30.0) @ I.sc(b_, b_, hh), alpha=al * f_, lit=0.0, emis=1.6, depth_write=False)
+                    for (b_, hh, al) in ((520.0 * (1 - q_ / 10.0) ** 1.5 + 30.0, 250.0 * (1 - q_ / 10.0) ** 1.7 + 6.0, 0.05 + 0.012 * q_) for q_ in range(10)): R.draw(self.m_fern, I.tr(x_, y_, self.z0 + 30.0) @ I.sc(b_, b_, hh), alpha=al * f_, lit=0.0, emis=1.6, depth_write=False)
         da = 0.8 * (1.0 - float(np.clip((cam.dist - 60.0) / 140.0, 0.0, 1.0)))                                   # duenner Draht flimmert aus der Ferne: ausblenden
         if da > 0.01: R.line(self.l_draht, (0.30, 0.30, 0.33), 1.2, da, depth=True)
         n_ = int(np.searchsorted(self._key, schrift * self._sl[-1]))
