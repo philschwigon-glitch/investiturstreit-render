@@ -93,7 +93,7 @@ def ablauf(pfad, a=0, b=None, name=""):
     return dict(aus, dauer=len(t) / 30.0, amin=amin, zr=zr, art="a")
 
 ZYKLEN = dict(gehen="07_02", gehen2="08_01", gehen3="35_01", langsam="07_04", zuegig="07_12", joggen="16_35", rennen="09_01", marsch="20_06")
-ABLAEUFE = dict(sturz=("90_16", 0, None))
+ABLAEUFE = dict(sturz=("90_16", 0, None), stehen=("77_02", 0, None))                # stehen: 7,8 s ruhiges Stehen; fuer Dauerlauf vor und zurueck abspielen (mocap.steh)
 
 if __name__ == "__main__":
     roh = sys.argv[1]; out = {}

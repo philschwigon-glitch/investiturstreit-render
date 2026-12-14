@@ -166,6 +166,23 @@ def _hair(Hd, hr, s, hair, style):
     else: kappe(32, -6)                                              # "kurz"
     return g
 
+HAND = os.environ.get("HAND_AUS") is None                                                                  # Runde 5: Haende mit Handflaeche, vier Fingern und Daumen statt einer Kugel
+
+
+def _hand(g, ha, f, nin, s, skin, kr=0.45):
+    """Hand am Handgelenk ha, Unterarmrichtung f, Handflaeche zeigt nach nin (zum Koerper); kr = Kruemmung der Finger (0 gestreckt, ~1.2 Griff)."""
+    f = f / np.linalg.norm(f); n = nin - f * float(nin @ f); ln = np.linalg.norm(n)
+    if ln < 0.2: n = np.array([0.0, 0.0, -1.0]) - f * float(f[2] * -1.0); ln = np.linalg.norm(n)
+    n = n / ln; w = np.cross(n, f); M = np.eye(4); M[:3, 0] = f * 0.046 * s; M[:3, 1] = w * 0.040 * s; M[:3, 2] = n * 0.019 * s; M[:3, 3] = ha + f * 0.038 * s
+    add(g, Geo().sphere((0, 0, 0), 1.0, skin, 0.0, 12, 8), M); dk = tuple(c * 0.93 for c in skin)
+    for j, o in enumerate((-0.028, -0.0095, 0.0095, 0.028)):
+        L = (0.86, 1.0, 0.95, 0.78)[j]; p0 = ha + f * 0.072 * s + w * o * s; c1 = kr * 0.55; c2 = kr * 1.5
+        p1 = p0 + (f * math.cos(c1) + n * math.sin(c1)) * 0.040 * L * s; p2 = p1 + (f * math.cos(c2) + n * math.sin(c2)) * 0.036 * L * s
+        capsule(g, p0, p1, 0.0105 * s, 0.0098 * s, skin, 6); capsule(g, p1, p2, 0.0098 * s, 0.0088 * s, dk, 6)
+    p0 = ha + f * 0.022 * s + w * 0.030 * s; d = f * 0.62 + w * 0.62 + n * (0.25 + 0.35 * kr); d /= np.linalg.norm(d); p1 = p0 + d * 0.040 * s; d2 = f * 0.9 + w * 0.15 + n * (0.2 + 0.5 * kr); d2 /= np.linalg.norm(d2)
+    capsule(g, p0, p1, 0.0135 * s, 0.0118 * s, skin, 6); capsule(g, p1, p1 + d2 * 0.032 * s, 0.0118 * s, 0.0100 * s, dk, 6)
+
+
 def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 0.20, 0.14), skirt=0, sit=False, seat=0.46,
           arms=_ARMS0, lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0,
           reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43, beine=None, pole=None,
@@ -296,7 +313,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
             el = sh_ + d1 * l1; ha = el + d2 * l2; sh_w = sh_; Ta = T
         capsule(arm, sh_w, el, 0.068 * s, 0.058 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.058 * s, 0.050 * s, coat, 16)
         capsule(arm, ha - d2 * 0.055 * s, ha - d2 * 0.015 * s, 0.057 * s, 0.057 * s, tuple(c * 0.86 for c in coat), 16)                    # Buendchen am Handgelenk
-        arm.sphere(tuple(ha + d2 * 0.03 * s), 0.052 * s, skin, 0.0, 16, 10); add(g, arm, Ta)
+        if HAND: _hand(arm, ha, d2, (np.array([0.0, -side, 0.0]) if Ta is not None else T[:3, :3] @ np.array([0.0, -side, 0.0])), s, skin, 1.15 if tgt is not None else 0.45)
+        else: arm.sphere(tuple(ha + d2 * 0.03 * s), 0.052 * s, skin, 0.0, 16, 10)
+        add(g, arm, Ta)
         hp = ha + d2 * 0.05 * s; hands.append(hp if Ta is None else (Ta @ np.append(hp, 1.0))[:3])
     Hd = T @ tr(0, 0, zc) @ (pose["kopf"] if pose is not None else np.eye(4)) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
     add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
