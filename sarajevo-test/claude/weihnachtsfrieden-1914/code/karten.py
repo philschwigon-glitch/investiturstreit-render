@@ -17,6 +17,7 @@ def bayern(K, o, a=1.0, route=0.0, lech=0.0, stand=None, loch=None, mu=1.0):
 
 # ---- Zuege auf Karten (Runde 3): eine Bahnstrecke wird nicht nur als Strich gezeigt, ein kleines Zugsymbol mit Rauchfahne faehrt sie sichtbar entlang.
 import math
+import drei
 ZUG_AB, ZUG_AN = 150.6, 154.6                                    # Filmzeit: Abfahrt Muenchen, Ankunft Lager Lechfeld (dazwischen weich)
 _ruhe = {}
 def gleis(o, P, a=1.0, breite=3.0):
@@ -25,7 +26,15 @@ def gleis(o, P, a=1.0, breite=3.0):
     o.line([tuple(p) for p in P], (24, 28, 36), breite + 2.0, a * 0.9); n = len(P)
     for i in range(n - 1):
         p, q = P[i], P[i + 1]; L = math.hypot(q[0] - p[0], q[1] - p[1]); k = max(1, int(L / 14.0))
-        for j in range(k): u0, u1 = (j + 0.15) / k, (j + 0.55) / k; o.line([(p[0] + (q[0] - p[0]) * u0, p[1] + (q[1] - p[1]) * u0), (p[0] + (q[0] - p[0]) * u1, p[1] + (q[1] - p[1]) * u1)], (206, 212, 224), breite - 1.0, a * 0.85)
+        ua, ub = 0.0, 1.0                                        # nur die Schwellen im Bild zeichnen (tief im Kartenzoom ist die Strecke Millionen Bildpunkte lang: Minuten je Bild)
+        for c, lo, hi in ((0, -40.0, drei.W + 40.0), (1, -40.0, drei.H + 40.0)):
+            d = q[c] - p[c]
+            if abs(d) < 1e-9:
+                if not (lo <= p[c] <= hi): ua, ub = 1.0, 0.0
+            else:
+                t0, t1 = sorted(((lo - p[c]) / d, (hi - p[c]) / d)); ua, ub = max(ua, t0), min(ub, t1)
+        if ua >= ub: continue
+        for j in range(max(0, int(ua * k) - 1), min(k, int(ub * k) + 2)): u0, u1 = (j + 0.15) / k, (j + 0.55) / k; o.line([(p[0] + (q[0] - p[0]) * u0, p[1] + (q[1] - p[1]) * u0), (p[0] + (q[0] - p[0]) * u1, p[1] + (q[1] - p[1]) * u1)], (206, 212, 224), breite - 1.0, a * 0.85)
 def zugsymbol(o, p, d, t, a=1.0, s=1.0, faehrt=1.0):
     """Kleines Zugsymbol an Bildpunkt p (Spitze der Lok), Fahrtrichtung d (Bildvektor), Filmzeit t (nur fuer die Rauchfahne), s = Groesse. Lok bernsteinfarben,
     drei Wagen hell; die Rauchfahne zieht hinter dem Schornstein nach hinten oben weg (reine Funktion der Zeit; faehrt = 0: der Rauch steigt senkrecht)."""
