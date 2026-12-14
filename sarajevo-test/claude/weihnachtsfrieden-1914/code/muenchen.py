@@ -193,6 +193,36 @@ class Muenchen:
             for y0, y1 in gruppen(self.P[:, 1]):
                 if np.any((self.P[:, 0] >= x0 - 0.1) & (self.P[:, 0] <= x1 + 0.1) & (self.P[:, 1] >= y0 - 0.1) & (self.P[:, 1] <= y1 + 0.1)): gt.box((x0 - 0.3, y0 - 0.3, 1.70), (x1 + 0.3, y1 + 0.3, 1.74), (0.36, 0.38, 0.35))
         self.m_teppich = R.mesh(gt)
+        # Runde 5 (Rueckmeldung „Qualitaet der Details“): der Hof war eine glatte Flaeche. Feiner Hofboden 3 cm ueber dem groben: Kies in zwei Koernungen, festgetretene
+        # Bahnen zwischen und unter den Kompanien, Radspuren vom Tor zur Feldkueche, feuchte dunklere Flecken, ein Grasstreifen am Gitter. Dazu Turngeraete (Reck, Barren),
+        # ein Pumpbrunnen mit Trog und Baenke an der Hauswand. ANGENOMMEN: alles davon (typische Ausstattung eines Schulhofs um 1914, nicht fuer diese Schule belegt).
+        st = 0.7; Xf, Yf = np.meshgrid(np.arange(-85.0, 85.01, st), np.arange(-60.5, 84.01, st)); r_ = front._rausch
+        n1 = r_(Xf, Yf, 9.0, 41); n2 = r_(Xf + 300, Yf - 120, 2.2, 42); n3 = r_(Xf - 700, Yf + 400, 26.0, 43); sm_ = lambda a_, b_, x: (lambda v: v * v * (3 - 2 * v))(np.clip((x - a_) / (b_ - a_), 0, 1))
+        C = np.array((0.66, 0.62, 0.53)) * (0.86 + 0.20 * n1 + 0.10 * (n2 - 0.5))[..., None]
+        feucht = sm_(0.62, 0.80, n3)[..., None]; C = C * (1 - 0.22 * feucht) * (1 - feucht * np.array((0.0, 0.01, 0.03)))
+        tr_ = np.zeros_like(Xf)
+        for x0, x1 in gruppen(self.P[:, 0]):
+            for y0, y1 in gruppen(self.P[:, 1]): tr_ = np.maximum(tr_, (1 - sm_(0.0, 2.2, np.maximum(np.maximum(x0 - Xf, Xf - x1), np.maximum(y0 - Yf, Yf - y1)))))
+        C = C * (1 - 0.16 * tr_[..., None]) + np.array((0.02, 0.012, 0.0)) * tr_[..., None]
+        for off in (-0.72, 0.72):                                                                                                   # Radspuren: von der Suedseite im Bogen zur Feldkueche
+            ya = np.clip((Yf + 60.0) / (self.kueche[1] + 60.0), 0, 1); xs = self.kueche[0] * ya ** 2 + off
+            sp = (1 - sm_(0.10, 0.34, np.abs(Xf - xs))) * (Yf < self.kueche[1] - 2.0); C = C * (1 - 0.20 * sp[..., None])
+        gras = ((1 - sm_(1.2, 3.0, Yf + 60.5)) * (0.5 + 0.5 * n1))[..., None]; gf = (0.85 + 0.3 * n2)[..., None] * np.array((0.36, 0.44, 0.24)); C = C * (1 - gras) + gf * gras      # Grasstreifen am Gitter
+        P_ = np.stack([Xf, Yf, np.full_like(Xf, 0.03)], -1); Q_ = np.stack([P_[:-1, :-1], P_[:-1, 1:], P_[1:, 1:], P_[1:, :-1]], 2).reshape(-1, 4, 3); CQ_ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
+        gh = Geo(); gh.tris(np.concatenate([Q_[:, [0, 1, 2]], Q_[:, [0, 2, 3]]]), np.concatenate([CQ_[:, [0, 1, 2]], CQ_[:, [0, 2, 3]]]))
+        eis = (0.20, 0.20, 0.22); holz = (0.46, 0.34, 0.22)
+        for (rx, ry) in ((-72.0, 60.0), (-66.0, 60.0)):                                                                              # zwei Recks
+            for sd in (-1, 1): I.limb(gh, (rx + sd * 1.1, ry, 0.0), (rx + sd * 1.1, ry, 2.35), 0.05, 0.045, holz, 8)
+            I.limb(gh, (rx - 1.1, ry, 2.30), (rx + 1.1, ry, 2.30), 0.02, 0.02, eis, 6)
+        for sd in (-1, 1):                                                                                                           # Barren
+            for e_ in (-1.2, 1.2): I.limb(gh, (-58.0 + e_, 60.0 + sd * 0.24, 0.0), (-58.0 + e_, 60.0 + sd * 0.24, 1.55), 0.04, 0.035, eis, 6)
+            I.limb(gh, (-59.6, 60.0 + sd * 0.24, 1.56), (-56.4, 60.0 + sd * 0.24, 1.56), 0.03, 0.03, holz, 8)
+        bx, by = 70.0, 62.0; I.limb(gh, (bx, by, 0.0), (bx, by, 1.5), 0.10, 0.08, eis, 10); I.limb(gh, (bx, by, 1.25), (bx + 0.55, by, 1.05), 0.03, 0.03, eis, 6); I.limb(gh, (bx, by, 1.45), (bx - 0.6, by, 1.0), 0.02, 0.02, eis, 6)      # Pumpbrunnen
+        gh.box((bx + 0.3, by - 0.35, 0.0), (bx + 1.9, by + 0.35, 0.5), (0.52, 0.50, 0.46)); gh.box((bx + 0.42, by - 0.23, 0.44), (bx + 1.78, by + 0.23, 0.47), (0.22, 0.30, 0.34))
+        for kx in (-40.0, -20.0, 20.0, 40.0):                                                                                        # Baenke an der Hauswand (Nordseite)
+            gh.box((kx - 1.2, 82.2, 0.42), (kx + 1.2, 82.7, 0.48), holz); gh.box((kx - 1.2, 82.72, 0.5), (kx + 1.2, 82.78, 0.95), holz)
+            for e_ in (-1.0, 1.0): gh.box((kx + e_ - 0.05, 82.2, 0.0), (kx + e_ + 0.05, 82.78, 0.42), eis)
+        self.m_hof = R.mesh(gh)
         ph_ = Geo(); ph_.revolve([(0.118, 0.02), (0.122, 0.08), (0.116, 0.13), (0.10, 0.17), (0.075, 0.195), (0.04, 0.208), (0.0, 0.212)], 32, (0.10, 0.10, 0.11)); ph_.revolve([(0.018, 0.205), (0.014, 0.26), (0.0, 0.31)], 10, (0.80, 0.66, 0.28), 0.2); ph_.box((0.095, -0.05, 0.05), (0.125, 0.05, 0.13), (0.80, 0.66, 0.28), 0.2)
         ph_.box((0.10, -0.11, 0.0), (0.19, 0.11, 0.022), (0.10, 0.10, 0.11)); ph2 = Geo(); I.add(ph2, ph_, I.sc(0.86, 0.86, 0.86)); self.m_pickel = R.mesh(ph2)
         self.m_fest = R.mesh(g); self.m_gitter = R.mesh(gst); self.m_gitter_f = R.mesh(gfe)
@@ -227,7 +257,7 @@ class Muenchen:
         R = self.R; n = len(self.P); T = self.tint.copy()
         if gruppe is not None and staerke > 0: T = T * np.where(gruppe[:, None], 1.0 + (np.array(farbe) - 1.0) * staerke, 1.0 - 0.45 * staerke)
         Pw = self.P + 0.012 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1); inst = np.concatenate([Pw, np.zeros((n, 1)), self.gr[:, None], T], 1)
-        R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.5 / max(cam.dist * 4.0, 1400.0)); R.draw(self.m_boden); R.draw(self.m_fest); R.draw(self.m_baum); R.draw(R.instances(self.m_mann, inst)); k = int(round(t * 30))
+        R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.5 / max(cam.dist * 4.0, 1400.0)); R.draw(self.m_boden); R.draw(self.m_hof); R.draw(self.m_fest); R.draw(self.m_baum); R.draw(R.instances(self.m_mann, inst)); k = int(round(t * 30))
         for (kl, ung, wz), m in self.nah.items():                                                                                    # die ausgearbeiteten Maenner nehmen an der Hervorhebung teil
             tt = (0, 0, 0, 0)
             if gruppe is not None and staerke > 0: drin = bool(gruppe[self.i_wenzl]) if wz else (ung if hell == "ung" else kl == hell); tt = (*np.clip(np.array(farbe) * 0.48, 0, 1), 0.55 * staerke) if drin else (0.22, 0.23, 0.21, 0.45 * staerke)
