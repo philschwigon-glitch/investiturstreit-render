@@ -6,7 +6,7 @@ from PIL import Image
 import drei, innen as I, lechfeld as LF
 from drei import Cam, Geo
 R = drei.Renderer()
-R.env.update(sunDir=(0.55, -0.60, 0.58), sunCol=(1.15, 1.08, 0.96), skyCol=(0.62, 0.66, 0.74), gndCol=(0.46, 0.44, 0.40), fogCol=(0.62, 0.64, 0.66), zenith=(0.50, 0.56, 0.66), stars=0.0)
+R.env.update(sunDir=(0.62, -0.55, 0.56), sunCol=(1.10, 1.03, 0.92), skyCol=(0.50, 0.55, 0.64), gndCol=(0.36, 0.34, 0.31), fogCol=(0.62, 0.64, 0.66), zenith=(0.50, 0.56, 0.66), stars=0.0)
 bd = Geo(); bd.box((-6, -6, -0.02), (6, 6, 0.0), (0.42, 0.40, 0.34)); m_bd = R.mesh(bd)
 fig = [R.mesh(LF.landser(wenzl=True, art=3, rucksack=False)), R.mesh(LF.landser(art=5, rucksack=False, hair=(0.20, 0.15, 0.10))), R.mesh(LF.landser(art=8, bart="schnauz", rucksack=False, hair=(0.13, 0.10, 0.08)))]
 reihen = []
