@@ -140,3 +140,12 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
   (3) nach „ENDE“ startet der Container das Skript neu und meldet „FEHLER Klon“ – harmlos; (4) eine Maschine in Belgien erreichte GitHub nicht.
 - Die Helfer-Kontexte, Bildbögen und Sicherungen lagen nur im Arbeitsordner des alten Chats und sind weg. Alles Wesentliche steht in den Dateiköpfen der Szenen und hier.
 - Eigene Vast-Maschinen des alten Chats sind gelöscht (Liste geprüft); `alarich-a1` ist fremd.
+
+## Nachtrag (Endstand der Nacht 14.12.)
+- Musterdatei liegt vor und ist dem Nutzer geschickt: `ausgabe/muster/weihnachtsfrieden_0-10min07_runde3_720p_mit_ton.mp4` (607,8 s, 720p, Ton = neue Sprecherdatei v2, 96 MB).
+- Messwerte der fehlenden Zeilen: `a_brief` 3,04 / 25,8 bei 24,63 s (Abblende wie bisher) · `k_linie` 1,51 / 10,8 bei 572,6 s · `c_aufbruch` 3,43 / 17,5 bei 104,57 s (Zeitstrahl auf dunklem Grund, kein Fehler).
+- **`c_aufbruch`, Schwenk Wenzl→König am fertigen Video gemessen: Sekundenmittel 143 s: 10,6 · 144 s: 15,5 · 145 s: 12,7 · 146 s: 11,3 · 147 s: 11,0 · 148 s: 12,6 – deutlich über der Grenze 9.** Das ist die erste Baustelle der nächsten Runde.
+- Nahtstellen (Bilddifferenz über die Szenengrenze): alle ≤ 2,7, außer **468,2 s (i_gheluvelt → j_rache): 20,9** – `i` endet im dunklen Kartenton, `j` beginnt in Schwarz; als kurzer Helligkeitssprung sichtbar. Beheben: `i` ganz nach Schwarz abblenden oder `j` aus demselben Ton aufblenden.
+- Keine Ausreißer (Einzelbild weicht von beiden Nachbarn ab) in allen neun Szenen.
+- Weitere Vast-Lehre: Der c_aufbruch-Lauf hing zuerst über eine Stunde an EINEM Teilstück (Ursache `karten.gleis`, behoben). Regel: Bleibt ein Teilstück stehen, während die anderen fertig sind, sofort lokal die Zeit je Bild in diesem Abschnitt messen.
+- ZIEL-Branches verbraucht bis `vast-weihnacht-51`; alle Maschinen des alten Chats gelöscht.
