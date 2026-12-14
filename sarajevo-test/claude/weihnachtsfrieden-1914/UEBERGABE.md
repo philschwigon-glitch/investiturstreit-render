@@ -183,3 +183,14 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
 - `code/x_gangtest.py`: 12-s-Test (0–6 s alt neben neu, Wenzl, Zivilist; 6–12 s Marsch mit Gewehr). Gerendert auf `vast-weihnacht-53` (4 Stücke, 360 Bilder),
   1080p in `ausgabe/muster/bewegungstest_gang_alt-neu_1080p.mp4`. Nur an Standbildern geprüft. Nächster freier Zielbranch: `vast-weihnacht-54`.
 - Offen: Freigabe des Gangs durch den Nutzer; dann Musterminute 2:04–3:25, Lageplan-Einblendung, Fehlerliste (Baumstamm/Markise, Gewehre aus dem Nichts 2:50, Marsch 6:31).
+
+## Runde 5: echte Bewegungsaufnahmen (14.12., 18:00)
+
+- Rückmeldung zum ersten Bewegungstest (gerechneter „Gang 2“): „passt mir überhaupt gar nicht“ – der Nutzer will echte menschliche Bewegungsmuster aus einer Bibliothek.
+- Umgesetzt: CMU-Motion-Capture-Datenbank (frei auch für kommerzielle Nutzung; `quellen/mocap-quelle.md`). `werkzeug/mocap_prep.py` -> `data/mocap.npz`;
+  `code/mocap.py` (`pose`, `weg`, `dauer`); `innen.figur(pose=…)`; `walk=` nimmt für `tempo` walk/jog/fast von selbst die Aufnahme (`I.MOCAP`, aus mit `MOCAP_AUS=1`);
+  `I.zyklus()` liefert dann die natürliche Schrittlänge der Aufnahme (gehen 1,49 m, joggen 2,27 m, rennen 2,61 m bei 1,75 m). Szenen mit fest eingetragener Zykluslänge
+  (z. B. `d/1.44`) müssen bei der Überarbeitung auf `I.zyklus()` umgestellt werden. Fuß am Boden gemessen: wandert beim Gehen < 1,5 cm.
+- Rohdateien liegen nur im Arbeitsordner (Abbild `raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/NNN/NN_MM.bvh`, Verzeichnis `cmu-mocap-index-text.txt`).
+- Zweiter Test: `vast-weihnacht-54` (6 Stücke, 540 Bilder) -> `ausgabe/muster/bewegungstest2_echte_bewegung_1080p.mp4`. Nächster Zielbranch `-55`.
+- Offen: Urteil des Nutzers; Aufnahme „marsch“ (20_06, 0,95 m/s) noch ungenutzt; Tragen/Hinken/Stolpern/Kriechen bei Bedarf nachladen; Tiere haben keine Aufnahmen.
