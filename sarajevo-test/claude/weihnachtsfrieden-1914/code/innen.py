@@ -132,6 +132,8 @@ _ARMS0 = ((0.08, 0.15), (0.08, 0.15))
 # Gangarten wie in c04: Schrittlaenge (m bei 1,75 m Groesse), Standanteil, Fusshub, Rumpfneigung, Armschwung, Ellbogen, Versatz
 GAITS = dict(walk=(0.72, 0.60, 0.10, 0.05, 0.45, 0.30, 0.04), schleichen=(0.46, 0.68, 0.07, 0.16, 0.20, 0.55, 0.02), jog=(1.15, 0.38, 0.30, 0.15, 0.80, 1.30, -0.05), fast=(1.90, 0.24, 0.46, 0.26, 1.00, 1.50, -0.14))
 
+MOCAP = os.environ.get("MOCAP_AUS") is None                   # echte Bewegungsaufnahmen fuer walk= (code/mocap.py); MOCAP_AUS=1 schaltet auf den gerechneten Gang zurueck
+MOCAP_GANG = dict(walk="gehen", jog="joggen", fast="rennen")
 GANG2 = os.environ.get("GANG_ALT") is None                     # Gang 2 (abrollender Fuss); GANG_ALT=1 zeigt zum Vergleich den alten Scherengang
 
 def _ik(a, c, l1, l2, pole):
@@ -167,13 +169,14 @@ def _hair(Hd, hr, s, hair, style):
 def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 0.20, 0.14), skirt=0, sit=False, seat=0.46,
           arms=_ARMS0, lean=0.0, nod=0.0, turn=0.0, spread=0.0, long_hair=None, kneel=False, step=0.0,
           reach=None, walk=None, tempo="walk", style=None, skin=SKIN, shoes=(0.16, 0.11, 0.08), collar=True, legs_fwd=0.43, beine=None, pole=None,
-          skin_head=None, gratsche=0.0, sandalen=None, halt=None):
+          skin_head=None, gratsche=0.0, sandalen=None, halt=None, pose=None):
     """Figur im Ursprung, Blick nach +x, Fuesse auf z=0. Rueckgabe: Geo mit .hands (links, rechts) und .head (Kopfmitte).
     arms: je Arm (links = +y, rechts = -y) (Schulterwinkel, Ellbogenbeuge) im Bogenmass; 0 = haengt, 1.57 = waagrecht nach vorn.
     lean = Rumpf nach vorn geneigt (negativ = zurueckgelehnt), nod = Kopf gesenkt, turn = Kopf gedreht (+ = nach links),
     spread = Arme seitlich abgespreizt, sit: sitzt auf Hoehe seat (Oberschenkel waagrecht nach vorn); kneel: kniet;
     step = Schrittweite (eingefrorener Schritt, -1..1).
     halt = (links, rechts): wie reach, aber der Punkt liegt im Rumpf (Rumpfkoordinaten, Ursprung Huefte) und wandert mit dem Gang mit.
+    pose = Haltung aus einer echten Bewegungsaufnahme (mocap.pose(name, u, s)); walk= nimmt sie von selbst (MOCAP, Zuordnung MOCAP_GANG).
     NEU (alles optional):
     reach = (links, rechts): je Hand ein Zielpunkt (x, y, z) in Figurkoordinaten oder None – der Arm greift per Zwei-Gelenk-Rechnung
             dorthin (Ellbogen nach unten/aussen); zu weite Ziele werden herangezogen. Weltpunkt umrechnen mit lokal(p, x, y, z, ang).
@@ -199,6 +202,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     if style is None: style = "lang" if long_hair else ("flaum" if h < 0.95 else "topf" if h < 1.45 else "kurz")
     hip_z = (seat + 0.09 * s) if sit else (0.50 * s if kneel else 0.88 * s)
     gt = None; gang2 = None
+    if pose is None and walk is not None and MOCAP and not sit and not kneel and isinstance(tempo, str) and tempo in MOCAP_GANG:
+        import mocap; pose = mocap.pose(MOCAP_GANG[tempo], walk, s)
+    if pose is not None: walk = None; hip_z = float(pose["wur"][2])
     if walk is not None and not sit and not kneel:
         gt = GAITS[tempo] if isinstance(tempo, str) else tuple(tempo); Ls, duty, lift, glean, amp, elbow = gt[:6]; off = (gt[6] if len(gt) > 6 else 0.04) * s; Ls *= s; lift *= s
         ph = 2 * math.pi * walk; sweep = duty * 2 * Ls; half = sweep / 2
@@ -228,9 +234,11 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
             if arms is _ARMS0: arms = tuple((-amp * G2[k][0] / (0.42 * s) + 0.06, elbow + 0.35 * max(0.0, -G2[k][0] / (0.42 * s))) for k in (0, 1))
         elif arms is _ARMS0: arms = tuple((-amp * (F[k][0] - off) / half + 0.08, elbow) for k in (0, 1))
     lg = Geo(); r_hip, r_knee, r_ank = 0.086 * s, 0.076 * s, 0.062 * s; knees = [None, None]; feet = [None, None]; sx = Geo()
-    for k, side in enumerate((1, -1)) if gt else enumerate((-1, 1)):
+    for k, side in enumerate((1, -1)) if (gt or pose is not None) else enumerate((-1, 1)):
         hy = side * 0.100 * s; hipp = np.array([gang2[0][k][3] if gang2 else 0.0, hy, hip_z])
-        if gt:
+        if pose is not None:
+            hipp = pose["huefte"][k]; knee, foot_ = _ik(hipp, pose["fuss"][k], 0.42 * s, 0.42 * s, pose["pol"][k])
+        elif gt:
             foot_ = np.array([F[k][0], hy, F[k][1] + 0.07 * s]); knee, foot_ = _ik(hipp, foot_, 0.42 * s, 0.42 * s, (1.0, 0, 0.25))
         elif sit:
             knee = hipp + np.array([legs_fwd * s, 0, -0.02 * s]); foot_ = np.array([knee[0] + 0.03 * s, hy, 0.07 * s]); zehen = 0.0
@@ -249,6 +257,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         sd = foot_ - knee; pitch = zehen if sit and not gt else 0.0
         if gt and F[k][1] > 0: pitch = min(0.5, 2.5 * F[k][1] / max(s, 1e-6))
         if gang2: pitch = gang2[0][k][2]
+        if pose is not None: pitch = float(np.clip(pose["pitch"][k], -0.6, 1.3))
         Mf = tr(foot_[0], foot_[1], foot_[2] - 0.012 * s) @ ry(pitch) @ tr(0.05 * s, 0, 0)
         add(lg, Geo().sphere((0, 0, 0), 1.0, shoes if sandalen is None else skin, 0.0, 16, 10), Mf @ sc(0.135 * s, 0.070 * s, 0.058 * s))
         if sandalen is not None:                                                     # Sohle (steht ringsum ueber) und zwei Riemen
@@ -259,7 +268,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     g = Geo(); d = lg.data().reshape(-1, 3, 10)                                      # die ersten 8 Teilnetze sind die Beine (c04 verlaesst sich darauf)
     for part in np.array_split(d, 8): add(g, part.reshape(-1, 10))
     if sandalen is not None: add(g, sx)
-    T = (tr(0, gang2[2], hip_z) @ rz(gang2[1]) @ ry(lean)) if gang2 else tr(0, 0, hip_z) @ ry(lean)                                                    # Rumpf (im Hueftgelenk geneigt)
+    T = (pose["T"] @ ry(lean)) if pose is not None else (tr(0, gang2[2], hip_z) @ rz(gang2[1]) @ ry(lean)) if gang2 else tr(0, 0, hip_z) @ ry(lean)                                                    # Rumpf (im Hueftgelenk geneigt)
     body = Geo(); seg = 28
     if skirt and not sit: body.revolve(_chaikin([(0.255 * s, -0.40 * s), (0.25 * s, -0.37 * s), (0.235 * s, -0.26 * s), (0.20 * s, 0.06 * s)], 1), seg, dark)
     if skirt and sit: rbox(g, (-0.06 * s, -0.205 * s, hip_z - 0.105 * s), ((legs_fwd - 0.01) * s, 0.205 * s, hip_z + 0.075 * s), dark, 0.05 * s)
@@ -279,6 +288,8 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         if halt is not None and halt[k] is not None: tgt = (T @ np.append(np.asarray(halt[k], float), 1.0))[:3]            # halt = Griffpunkt im RUMPF (geht mit dem Gang mit), z. B. Gewehrkolben
         if tgt is not None:
             S = (T @ np.append(sh_, 1.0))[:3]; el, hc = _ik(S, np.asarray(tgt, float), l1, l2 + 0.03 * s, pole[k] if pole is not None and pole[k] is not None else (-0.35, side * 0.75, -1.0)); d2 = hc - el; d2 /= np.linalg.norm(d2); ha = hc - d2 * 0.03 * s; sh_w = S; Ta = None
+        elif pose is not None and arms is _ARMS0:
+            S = (T @ np.append(sh_, 1.0))[:3]; d2 = pose["un"][k]; el = S + pose["ob"][k] * l1; ha = el + d2 * l2; sh_w = S; Ta = None
         else:
             sp, eb = arms[k]
             d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)
@@ -287,7 +298,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
         capsule(arm, ha - d2 * 0.055 * s, ha - d2 * 0.015 * s, 0.057 * s, 0.057 * s, tuple(c * 0.86 for c in coat), 16)                    # Buendchen am Handgelenk
         arm.sphere(tuple(ha + d2 * 0.03 * s), 0.052 * s, skin, 0.0, 16, 10); add(g, arm, Ta)
         hp = ha + d2 * 0.05 * s; hands.append(hp if Ta is None else (Ta @ np.append(hp, 1.0))[:3])
-    Hd = T @ tr(0, 0, zc) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
+    Hd = T @ tr(0, 0, zc) @ (pose["kopf"] if pose is not None else np.eye(4)) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
     add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
     add(g, _hair(Hd, hr, s, hair, style))
     g.hands = hands; g.head = (Hd @ np.array([0, 0, 0, 1.0]))[:3]; g.hr = hr
@@ -310,6 +321,7 @@ def cast(key, **kw):
 def zyklus(key=None, tempo="walk", h=None):
     """Weg in Metern, den eine Figur in einem Gehzyklus (zwei Schritte) zuruecklegt – damit die Fuesse nicht rutschen."""
     hh = h if h is not None else (CAST[key]["h"] if key in CAST else 1.75); gt = GAITS[tempo] if isinstance(tempo, str) else tempo
+    if MOCAP and isinstance(tempo, str) and tempo in MOCAP_GANG: import mocap; return mocap.weg(MOCAP_GANG[tempo], hh / 1.75)         # natuerliche Schrittlaenge der Aufnahme
     return 2 * gt[0] * hh / 1.75
 
 def gang(key, weg, tempo="walk", **kw):
