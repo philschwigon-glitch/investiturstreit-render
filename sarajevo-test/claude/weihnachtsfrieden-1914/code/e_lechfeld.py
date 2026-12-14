@@ -150,7 +150,8 @@ class Szene:
         R, W = self.R, self.W; W.licht(na, "regen"); W.fogk = 1.0; R.lights = []
         if zu: R.begin(cam, fog=0.0); return
         R.sonne([W.m_welt, W.m_sk, W.m_unt], center=(cam.target[0], cam.target[1], 0.0), radius=max(300.0, cam.dist * 1.5), soft=3.0, staerke=0.35)
-        W.bild(cam, 84.0 + (t - 152.0), fog=0.00042 * min(1.0, 260.0 / max(cam.dist, 1.0)), nacht=na)
+        W.kol_gewehr = False                                                                                     # Anmarsch: die Gewehre gibt es erst im Lager (Einstellung 1)
+        W.bild(cam, 84.0 + (t - 152.0), fog=0.00042 * min(1.0, 260.0 / max(cam.dist, 1.0)), nacht=na); W.kol_gewehr = True
     def welt2(self, t, cam, teil):
         R, W, N, V = self.R, self.W, self.N, self.V; n = self.licht2(t, teil); w5 = 1.0 if teil == 3 else 0.0; tf = t - 1.6 if teil == 3 else t; tw = tf + 455.4;   # tf: die Uebergabe an f_fahrt liegt seit der neuen Sprecherdatei 1,6 s spaeter (203,2)
         lf = sm(0.25, 0.80, n)
@@ -319,6 +320,8 @@ class Szene:
         o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, teil, na)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
+        import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 201.9, 202.5)), ta, "ru", unter="OCTOBER 1914")
+    def _frame(self, t):
         t = t + self.A0; T = teile(t)
         if len(T) == 1: return self.bild(t, T[0][0])
         return np.clip(sum(self.bild(t, k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)   # weiche Ueberblendung zweier stehender Einstellungen

@@ -290,7 +290,9 @@ class Leben:
             I.limb(pg, (1.05, -0.75, 1.42), (1.05, 0.75, 1.42), 0.05, 0.05, HOLZ, 6); I.limb(pg, (1.0, 0, 1.38), (-2.2, 0, 0.85), 0.04, 0.04, HOLZ, 5); self.m_kgesp.append(R.mesh(pg))
         lw = Geo(); bauten.leiterwagen(lw, 0.0, 0.0, 0.0); mi = Geo(); mi.sphere((0, 0, 0), 1.0, (0.30, 0.24, 0.16), 0.0, 9, 6); I.add(lw, mi, I.tr(0, 0, 1.25) @ I.sc(1.7, 0.72, 0.55)); self.m_lwagen = R.mesh(lw)
         # Menschen an der Gewehrausgabe: die Schlangen ruecken mit Schritten auf, wer sein Gewehr hat, geht ab; Einzelne schlendern zwischen den Gruppen
-        mk = dict(gepaeck=False, gewehr=False, augen=True); self.m_ms = R.mesh(LF.mann(None, **mk)); self.m_mg = [R.mesh(LF.mann(k / 16.0, **mk)) for k in range(16)]; self.m_mgg = [R.mesh(LF.mann(k / 16.0, gepaeck=False, gewehr=True, augen=True)) for k in range(16)]
+        mk = dict(gepaeck=False, gewehr=False, augen=True, fein=True); self.m_ms = R.mesh(LF.mann(None, **mk)); self.m_mg = [R.mesh(LF.mann(k / 16.0, **mk)) for k in range(16)]; self.m_mgg = [R.mesh(LF.mann(k / 16.0, gepaeck=False, gewehr=True, augen=True, fein=True)) for k in range(16)]
+        self.m_mgs = R.mesh(LF.mann(None, gepaeck=False, gewehr=True, augen=True, fein=True)); self.m_nimmt = [R.mesh(LF.mann(None, gepaeck=False, gewehr=False, augen=True, fein=True, nimmt=k / 15.0)) for k in range(16)]
+        gt = Geo(); I.limb(gt, (0.50, -0.62, 0.87), (0.50, 0.62, 0.87), 0.026, 0.012, (0.26, 0.17, 0.10), 5); self.m_tischgew = R.mesh(gt)
         gx, gy = LF.AUSG; self.schl = []
         for k in range(3):
             y0 = gy - 13.0 + k * 13.0; sd = 1 if k != 0 else -1
@@ -376,6 +378,12 @@ class Leben:
                     A, B = Pf[a], Pf[a - 1]; weit = a < 4 or a > 10; e = p if weit else _trap(p * TZ, 1.3, 0.3); d = math.hypot(B[0] - A[0], B[1] - A[1]); an = math.atan2(B[1] - A[1], B[0] - A[0]); N = max(1, int(round(d / 1.5)))
                     for b in (-1, 1):
                         pid = c + a + 1000 * b + 77 * k; jx, jy = 0.3 * (_h(pid, 1.0) - 0.5), 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42
+                        if a == 4:                                                                                         # der Vorderste tritt an den Tisch, nimmt ein Gewehr, schultert es und geht ab (frueher erschien das Gewehr aus dem Nichts)
+                            x_, y_, w_, art, q_ = self.am_tisch(Pf, p * TZ, b, jx, jy); g_ = 0.95 + 0.1 * _h(pid, 3.0)
+                            m = self.m_mg[int(q_ * 16) % 16] if art == "hin" else self.m_nimmt[min(15, int(q_ * 16))] if art == "nimmt" else self.m_mgg[int(q_ * 16) % 16] if art == "ab" else self.m_mgs
+                            R.draw(m, I.place(x_, y_, 0.0, w_) @ I.sc(g_, g_, g_))
+                            if art == "hin": R.draw(self.m_tischgew, I.place(Pf[4][0] - 1.5, Pf[4][1] + b * 0.75, 0.0, math.pi) @ I.sc(g_, g_, g_))
+                            continue
                         geht = 0.0 < e < 1.0; q = N * e + (_h(pid, 5.0) if weit else 0.0); m = (self.m_mgg if a < 4 else self.m_mg)[int(q * 16) % 16] if geht and (weit or 0.04 < q < N - 0.04) else (self.m_mgg[0] if a < 4 else self.m_ms)
                         if a < 4 and not geht: m = self.m_mgg[0]
                         g_ = 0.95 + 0.1 * _h(pid, 3.0); R.draw(m, I.place(A[0] + (B[0] - A[0]) * e + jx, A[1] + (B[1] - A[1]) * e + jy, 0.0, an if (geht or weit) else math.pi) @ I.sc(g_, g_, g_))
@@ -394,6 +402,13 @@ class Leben:
             for j in range(9):
                 u = ((t * 0.10 + j / 9.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(W.m_rauch, I.place(p[0] - 10.0 * u * u + w_ * u, p[1] + 5.0 * u * u, p[2] + 0.2 + 5.0 * u, 0.0, 0.22 + 1.5 * u), alpha=0.13 * min(1.0, u * 8) * (1 - u) ** 1.5 * (1 - 0.6 * nacht), lit=0.35, depth_write=False)
 
+    def am_tisch(self, Pf, tau, b, jx, jy):
+        """Der Vorderste einer Schlange im 7-s-Takt: (x, y, Winkel, Art, Phase). 0–1,5 s tritt er an den Tisch, 1,5–4,0 s nimmt und schultert er das Gewehr, danach geht er zum Abgang Pf[3]."""
+        A = (Pf[4][0] + jx, Pf[4][1] + jy); Tb = (Pf[4][0] - 1.5, Pf[4][1] + b * 0.75); Z = (Pf[3][0] + jx, Pf[3][1] + jy)
+        if tau < 1.5: e = _trap(tau, 1.5, 0.3); d = math.hypot(Tb[0] - A[0], Tb[1] - A[1]); return A[0] + (Tb[0] - A[0]) * e, A[1] + (Tb[1] - A[1]) * e, (lambda w0: w0 + ((math.pi - w0 + math.pi) % (2 * math.pi) - math.pi) * _sm((e - 0.7) / 0.3))(math.atan2(Tb[1] - A[1], Tb[0] - A[0])), "hin", d * e / 1.5
+        if tau < 4.0: return Tb[0], Tb[1], math.pi, "nimmt", (tau - 1.5) / 2.5 * 0.999
+        e = _trap(tau - 4.0, 2.6, 0.3); d = math.hypot(Z[0] - Tb[0], Z[1] - Tb[1]); w = math.atan2(Z[1] - Tb[1], Z[0] - Tb[0]); dw = (w - math.pi + math.pi) % (2 * math.pi) - math.pi
+        return Tb[0] + (Z[0] - Tb[0]) * e, Tb[1] + (Z[1] - Tb[1]) * e, math.pi + dw * _sm(e / 0.25), ("ab" if 0.0 < e < 1.0 else "steht"), d * e / 1.5
     def menschen(self, t):
         """Orte (x, y) aller bewegten Leute an der Gewehrausgabe (Schlangen, Schlenderer) zur Zeit t – fuer einen Schattenkoerper je Bild (heimat.schattenkoerper), dieselbe Rechnung wie in zeichne()."""
         P = [self.h_leute.stand(i, t, lambda i_, tt: self.wa[i_])[:2] for i in range(self.h_leute.n)]; TZ = 7.0
@@ -401,7 +416,10 @@ class Leben:
             tk = t + 2.3 * k + 100.0; c = math.floor(tk / TZ); p = tk / TZ - c
             for a in range(1, len(Pf)):
                 A, B = Pf[a], Pf[a - 1]; weit = a < 4 or a > 10; e = p if weit else _trap(p * TZ, 1.3, 0.3)
-                for b in (-1, 1): pid = c + a + 1000 * b + 77 * k; P.append((A[0] + (B[0] - A[0]) * e + 0.3 * (_h(pid, 1.0) - 0.5), A[1] + (B[1] - A[1]) * e + 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42))
+                for b in (-1, 1):
+                    pid = c + a + 1000 * b + 77 * k
+                    if a == 4: P.append(self.am_tisch(Pf, p * TZ, b, 0.3 * (_h(pid, 1.0) - 0.5), 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42)[:2]); continue
+                    P.append((A[0] + (B[0] - A[0]) * e + 0.3 * (_h(pid, 1.0) - 0.5), A[1] + (B[1] - A[1]) * e + 0.24 * (_h(pid, 2.0) - 0.5) + b * 0.42))
         return P
     def kuhgespann(self, t):
         """Kuhgespann mit Mistfuhre auf der Querstrasse von Osten zur Kreuzung (0,8 m/s); haelt vor der Kreuzung. -> (x, y, Winkel, Wegstrecke, steht)"""

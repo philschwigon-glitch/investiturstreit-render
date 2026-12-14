@@ -169,7 +169,11 @@ class Szene:
         """Messung statt Augenschein: Federspitze gegen das Blatt (Oberkante 0,7995 m) ueber die ganze Unterschrift; Hand des Maedchens gegen die Hand im Fenster."""
         A = self.A; z = [A.am_tisch(u, A.MW)[3] for u in np.arange(1.2, 5.0, 0.05)]; z = [float(p[2]) for p in z if p is not None]; print("Federspitze ueber Tisch: min %.3f max %.3f (Blatt 0.7995)" % (min(z), max(z)))
     # ------------------------------------------------------------------------------------------------ Bild
-    def frame(self, t): return self._frame(t + self.A0)
+    def frame(self, t):
+        import lageplan; ta = t + self.A0; im = self._frame(ta)                                                              # Lageplan in der Ecke, solange keine Karte das Bild fuellt
+        a1 = ramp(ta, 90.6, 91.4) * (1 - ramp(ta, 102.0, 102.8)); a2 = ramp(ta, 123.6, 124.6) * (1 - ramp(ta, 149.8, 150.5))
+        if a1 > 0: w = ramp(ta, 94.9, 95.5); im = lageplan.drauf(im, "schwandorf", a1 * (1 - w), ta, "lo", unter="AUGUST 1914"); return lageplan.drauf(im, "schwandorf", a1 * w, ta, "ro", unter="AUGUST 1914")   # am Meldetisch links oben (rechts haengt das Schild)
+        return lageplan.drauf(im, "muenchen", a2, ta, unter="8 OCTOBER 1914")
     def _frame(self, t):
         for (a, b, k0, k1) in BLENDEN:                                                  # weiche Ueberblendung zweier ruhiger Einstellungen (reine Funktion der Zeit)
             if a < t < b: u = glatt((t - a) / (b - a)); f0 = np.array(self._bild(t, k0), np.float32); f1 = np.asarray(self._bild(t, k1), np.float32); return np.clip(f0 + (f1 - f0) * u + 0.5, 0, 255).astype(np.uint8)

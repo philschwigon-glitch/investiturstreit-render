@@ -99,11 +99,13 @@ class Stadtleben:
         # ---- Marktbrunnen, Laternen, Linden, Baenke
         fx, fy, fz = S.markt(0.46, 0.0); g.revolve([(2.5, -0.3), (2.5, 0.75), (2.15, 0.75), (2.15, 0.30), (0.34, 0.30), (0.30, 2.5), (0.55, 2.6), (0.55, 2.75), (0.08, 3.2)], 12, (0.62, 0.60, 0.56), 0.0, (fx, fy, fz)); g.revolve([(2.14, 0.62), (0.0, 0.62)], 12, (0.22, 0.32, 0.38), 0.0, (fx, fy, fz)); self.brunnen = (fx, fy, fz)
         self.fest = [(fx, fy)]; H.append((fx, fy, fx, fy, 2.6))
-        for s, q in ((0.06, 7.5), (0.20, -8.0), (0.34, 8.0), (0.52, -7.5), (0.66, 6.2), (0.80, -6.5), (0.93, 4.2)):
+        for s, q in ((0.06, 7.5), (0.20, -8.0), (0.34, 8.0), (0.52, -7.5), (0.66, 2.6), (0.80, -6.5), (0.93, 4.2)):
             x, y, z = S.markt(s, q); I.limb(g, (x, y, z), (x, y, z + 3.3), 0.06, 0.04, (0.10, 0.11, 0.11)); g.box((x - 0.17, y - 0.17, z + 3.3), (x + 0.17, y + 0.17, z + 3.75), (0.95, 0.86, 0.60), 0.4); g.revolve([(0.26, 0.0), (0.03, 0.22)], 4, (0.10, 0.11, 0.11), 0.0, (x, y, z + 3.75)); self.fest.append((x, y)); H.append((x, y, x, y, 0.2))
         self.linden = []
         for s, q in ((0.27, -5.5), (0.385, -15.5), (0.655, 4.6)):                                      # keine Linde rechts hinter dem Hauptanschlag: der Blick von dort zum Kirchturm bleibt frei
-            x, y, z = S.markt(s, q); I.put(g, SW.laubbaum(r, 1.35), x, y, z, 0.0); self.linden.append((x, y)); self.fest.append((x, y)); H.append((x, y, x, y, 0.45))
+            x, y, z = S.markt(s, q); lb = SW.laubbaum(r, 1.35)
+            if not S.wandfern(x, y, 3.5): continue                                                      # stand mit dem Stamm in einer Markise (Rueckmeldung Video 14): entfaellt; der Baum wird trotzdem gewuerfelt, damit alles Uebrige gleich bleibt
+            I.put(g, lb, x, y, z, 0.0); self.linden.append((x, y)); self.fest.append((x, y)); H.append((x, y, x, y, 0.45))
         def bank(x, y, z, ang):
             b = Geo(); b.box((-0.9, -0.22, 0.40), (0.9, 0.22, 0.46), (0.40, 0.30, 0.18)); b.box((-0.9, 0.20, 0.46), (0.9, 0.26, 0.92), (0.40, 0.30, 0.18))
             for q in (-0.8, 0.8): b.box((q - 0.04, -0.2, 0.0), (q + 0.04, 0.24, 0.40), (0.16, 0.16, 0.17))

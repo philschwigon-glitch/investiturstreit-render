@@ -158,7 +158,7 @@ class Schwandorf:
         gf.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]])); self.m_fein = R.mesh(gf)
 
     def _stadt(self):
-        R = self.R; r = self.rng; g = Geo(); P0 = np.asarray(MARKT, float); self.haeuser = []; B.GLUT.clear()
+        R = self.R; r = self.rng; g = Geo(); P0 = np.asarray(MARKT, float); self.haeuser = []; self.recht = []; B.GLUT.clear()
         def am_markt(x, y): return float(self.ras(self.r_markt, x, y)) > 0.0 or min(np.hypot(x - p[0], y - p[1]) for p in (P0[0], (P0[0] + P0[1]) / 2, P0[1], (P0[1] + P0[2]) / 2, P0[2])) < 34.0
         wp = np.concatenate(self.wege); bx, by = BAHNHOF
         for hs in self.osm["haus"]:
@@ -180,7 +180,7 @@ class Schwandorf:
                     M = I.tr(xx, yy, z) @ I.rz(ang); I.add(g, hg, M); B.glut(hg, M, 0.10); self.kamine += [tuple((M @ np.array([k[0], k[1], k[2], 1.0]))[:3]) for k in kam]
             else:
                 hg, kam = stadthaus(r, w2, d2, hh, putz, DACH[int(r.integers(len(DACH)))], mk, 0.03); z = float(self.h(x, y)); M = I.tr(x, y, z) @ I.rz(ang); I.add(g, hg, M); B.glut(hg, M, 0.10); self.kamine += [tuple((M @ np.array([k[0], k[1], k[2], 1.0]))[:3]) for k in kam]
-            self.haeuser.append((x, y, max(w, d) / 2 + 1.0))
+            self.haeuser.append((x, y, max(w, d) / 2 + 1.0)); self.recht.append((x, y, w / 2, d2 / 2, ang))
         # ---- Pfarrkirche St. Jakob: Langhaus mit Chor, Turm mit Spitzhelm (Aussehen ANGENOMMEN)
         kx, ky = KIRCHE; z = float(self.h(kx, ky)); k = Geo(); st = (0.80, 0.77, 0.70); k.box((-8, -19, -2), (8, 15, 13), st); k.tris([[(-8, -19, 13), (8, -19, 13), (0, -19, 22)], [(8, 15, 13), (-8, 15, 13), (0, 15, 22)]], st); B.dach(k, 8, 17, 13, 22, np.array((0.42, 0.23, 0.18)), ue=0.4)
         k.box((-5.5, 15, -2), (5.5, 24, 11), st); k.tris([[(-5.5, 15, 11), (5.5, 15, 11), (0, 18, 18)], [(5.5, 15, 11), (5.5, 24, 11), (0, 18, 18)], [(5.5, 24, 11), (-5.5, 24, 11), (0, 18, 18)], [(-5.5, 24, 11), (-5.5, 15, 11), (0, 18, 18)]], (0.42, 0.23, 0.18))
@@ -209,6 +209,13 @@ class Schwandorf:
         """Ist der Punkt frei (kein Haus, kein Wasser, keine Strasse)?"""
         if float(self.ras(self.r_wasser, x, y)) > 0.05 or float(self.ras(self.r_weg, x, y)) > 0.05 or float(self.ras(self.r_bahn, x, y)) > 0.05: return False
         return all(math.hypot(x - hx, y - hy) > rr * 0.8 + rand for hx, hy, rr in self.haeuser if abs(x - hx) < 40 and abs(y - hy) < 40)
+    def wandfern(self, x, y, rand=3.0):
+        """Abstand zu jeder Hauswand (echtes Rechteck, nicht der Umkreis) mindestens rand? Fuer Baeume: sonst steht ein Stamm in Markise oder Mauer (Rueckmeldung Video 14)."""
+        for hx, hy, a, b, ang in self.recht:
+            if abs(x - hx) > 45 or abs(y - hy) > 45: continue
+            c, s_ = math.cos(ang), math.sin(ang); lx = (x - hx) * c + (y - hy) * s_; ly = -(x - hx) * s_ + (y - hy) * c
+            if abs(lx) < a + rand and abs(ly) < b + rand: return False
+        return True
     def _baeume(self):
         R = self.R; r = self.rng; arten = [laubbaum(r, gr) for gr in (0.8, 1.0, 1.25)] + [laubbaum(r, 1.0, obst=True)]; L = [[] for _ in arten]
         n = 0
@@ -218,6 +225,7 @@ class Schwandorf:
             ufer = float(self.ras(self.r_wasser, x, y)) > 0.002
             if hsd < 0.03 and not ufer and r.random() < 0.8: continue
             k = 3 if (hsd > 0.05 and r.random() < 0.6) else int(r.integers(3)); L[k].append((x, y, float(self.h(x, y)), r.uniform(0.85, 1.2), r.uniform(0.9, 1.08), r.uniform(0.9, 1.08), r.uniform(0.9, 1.05)))
+        vor = sum(len(l) for l in L); L = [[b for b in l if self.wandfern(b[0], b[1], 2.2 + 1.3 * b[3])] for l in L]; self.baum_weg = vor - sum(len(l) for l in L)   # nachtraeglich aussieben (Zufallsfolge bleibt gleich)
         wx, wy = self.waldp; idx = r.choice(len(wx), min(len(wx), 5000), replace=False)
         for i in idx:
             for _ in range(2): x = wx[i] + r.uniform(-10, 10); y = wy[i] + r.uniform(-10, 10); L[int(r.integers(3))].append((x, y, float(self.h(x, y)) - 0.5, r.uniform(1.6, 2.6), 0.62, 0.8, 0.62))

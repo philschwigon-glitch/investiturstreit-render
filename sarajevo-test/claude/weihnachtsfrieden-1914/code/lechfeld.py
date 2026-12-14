@@ -31,47 +31,75 @@ def band(g, pts, b, col, z, r=None, teil=60.0):
     for i in range(len(P) - 1):
         Q.append([(L[i][0], L[i][1], z), (L[i + 1][0], L[i + 1][1], z), (Rr[i + 1][0], Rr[i + 1][1], z), (Rr[i][0], Rr[i][1], z)]); C.append(col * (1.0 if r is None else r.uniform(0.94, 1.06)))
     g.quads(Q, np.array(C))
-def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None, amp=1.0, augen=False):
-    """Menschenform fuer Exemplar-Mengen (Blick +x), rund modelliert (Rueckmeldung: keine Bloecke). phase = Gehzyklus 0..1 (None = steht)."""
+def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False, liegt=False, hut=None, haar=(0.25, 0.20, 0.14), hose=None, amp=1.0, augen=False, nimmt=None, fein=False):
+    """Menschenform fuer Exemplar-Mengen (Blick +x), rund modelliert (Rueckmeldung: keine Bloecke). phase = Gehzyklus 0..1 (None = steht).
+    nimmt = 0..1: steht und nimmt ein Gewehr, das 0,5 m vor ihm quer auf dem Tisch liegt (z 0,87): greifen, vor die Brust heben, auf die linke Schulter legen."""
+    F = 2 if fein else 1; limb = lambda g_, a_, b_, r1, r2, c_, n=6: I.limb(g_, a_, b_, r1, r2, c_, n * F)                      # fein = doppelt so viele Seiten (fuer Figuren nah an der Kamera)
     g = Geo(); col = np.asarray(col, float); hose = col * 0.84 if hose is None else np.asarray(hose, float); a = 0.0 if phase is None else 0.50 * amp * math.sin(2 * math.pi * phase)
     led = (0.30, 0.20, 0.12); mz = (0.50, 0.50, 0.45) if hut is None else hut
     def rumpf(M):
-        b = Geo(); b.revolve([(0.0, 0.0), (0.150, 0.02), (0.168, 0.16), (0.186, 0.42), (0.170, 0.56), (0.075, 0.63), (0.0, 0.64)], 10, col); I.add(g, b, M @ I.sc(0.72, 1.12, 1.0))
-        r = Geo(); r.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10, led); I.add(g, r, M @ I.sc(0.72, 1.12, 1.0))
+        b = Geo(); b.revolve([(0.0, 0.0), (0.150, 0.02), (0.168, 0.16), (0.186, 0.42), (0.170, 0.56), (0.075, 0.63), (0.0, 0.64)], 10 * F, col); I.add(g, b, M @ I.sc(0.72, 1.12, 1.0))
+        r = Geo(); r.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10 * F, led); I.add(g, r, M @ I.sc(0.72, 1.12, 1.0))
     def kopf(p):
-        g.sphere(p, 0.108, HAUT, 0.0, 8, 6); I.limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
+        g.sphere(p, 0.108, HAUT, 0.0, 8 * F, 6 * F); limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
         if augen:                                                                                                              # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
             for sd in (1, -1):                                                                                                 # klein und flach wie bei gesicht(): Auge, Braue; dazu Nasenkeil (keine schwarzen Kugeln)
                 a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.11, 0.09, 0.08), 0.0, 6, 4); I.add(g, a_, I.tr(p[0] + 0.097, sd * 0.036, p[2] + 0.011) @ I.sc(0.005, 0.0067, 0.0081))
-                I.limb(g, (p[0] + 0.099, sd * 0.022, p[2] + 0.027), (p[0] + 0.095, sd * 0.051, p[2] + 0.025), 0.0026, 0.002, np.asarray(haar, float) * 0.9, 4)
-            I.limb(g, (p[0] + 0.100, 0, p[2] + 0.014), (p[0] + 0.112, 0, p[2] - 0.016), 0.005, 0.0073, np.asarray(HAUT, float) * 0.95, 5)
+                limb(g, (p[0] + 0.099, sd * 0.022, p[2] + 0.027), (p[0] + 0.095, sd * 0.051, p[2] + 0.025), 0.0026, 0.002, np.asarray(haar, float) * 0.9, 4)
+            limb(g, (p[0] + 0.100, 0, p[2] + 0.014), (p[0] + 0.112, 0, p[2] - 0.016), 0.005, 0.0073, np.asarray(HAUT, float) * 0.95, 5)
         if muetze:
-            I.limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
+            limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
             if hut is None: sch = Geo(); sch.sphere((0, 0, 0), 1.0, (0.10, 0.10, 0.11), 0.0, 6, 3); I.add(g, sch, I.tr(p[0] + 0.12, p[1], p[2] + 0.055) @ I.sc(0.085, 0.10, 0.014))
         else: hh = Geo(); hh.sphere((0, 0, 0), 1.0, haar, 0.0, 8, 5); I.add(g, hh, I.tr(p[0] - 0.012, p[1], p[2] + 0.028) @ I.sc(0.108, 0.110, 0.095))
     def stiefel(kn, fu, vor=(1.0, 0.0)):
-        I.limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.074, 0.066, led, 6); I.limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
+        limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.074, 0.066, led, 6); limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
     if liegt:
         b = Geo(); b.sphere((0, 0, 0), 1.0, col, 0.0, 9, 6); I.add(g, b, I.tr(0.16, 0, 0.15) @ I.sc(0.36, 0.21, 0.14))
-        for sd in (1, -1): I.limb(g, (-0.12, sd * 0.09, 0.12), (-0.62, sd * 0.15, 0.09), 0.085, 0.07, hose, 6); stiefel((-0.62, sd * 0.15, 0.09), (-1.0, sd * 0.17, 0.07), (-1.0, 0.0)); I.limb(g, (0.40, sd * 0.20, 0.20), (0.72, sd * 0.10, 0.10), 0.05, 0.045, col, 5)
-        muetze_ = muetze; kopf((0.62, 0, 0.26)); I.limb(g, (0.35, 0.08, 0.2), (1.55, 0.02, 0.26), 0.022, 0.016, (0.26, 0.17, 0.10), 5); return g
+        for sd in (1, -1): limb(g, (-0.12, sd * 0.09, 0.12), (-0.62, sd * 0.15, 0.09), 0.085, 0.07, hose, 6); stiefel((-0.62, sd * 0.15, 0.09), (-1.0, sd * 0.17, 0.07), (-1.0, 0.0)); limb(g, (0.40, sd * 0.20, 0.20), (0.72, sd * 0.10, 0.10), 0.05, 0.045, col, 5)
+        muetze_ = muetze; kopf((0.62, 0, 0.26)); limb(g, (0.35, 0.08, 0.2), (1.55, 0.02, 0.26), 0.022, 0.016, (0.26, 0.17, 0.10), 5); return g
     if sitz:
         rumpf(I.tr(0, 0, 0.10))
         for sd in (1, -1):
-            I.limb(g, (0.02, sd * 0.09, 0.14), (0.42, sd * 0.11, 0.30), 0.085, 0.075, hose, 6); stiefel((0.42, sd * 0.11, 0.30), (0.56, sd * 0.11, 0.07)); I.limb(g, (0.0, sd * 0.215, 0.66), (0.10, sd * 0.20, 0.40), 0.052, 0.046, col, 5); I.limb(g, (0.10, sd * 0.20, 0.40), (0.34, sd * 0.13, 0.36), 0.046, 0.04, col, 5); g.sphere((0.36, sd * 0.13, 0.36), 0.042, HAUT, 0.0, 5, 3)
+            limb(g, (0.02, sd * 0.09, 0.14), (0.42, sd * 0.11, 0.30), 0.085, 0.075, hose, 6); stiefel((0.42, sd * 0.11, 0.30), (0.56, sd * 0.11, 0.07)); limb(g, (0.0, sd * 0.215, 0.66), (0.10, sd * 0.20, 0.40), 0.052, 0.046, col, 5); limb(g, (0.10, sd * 0.20, 0.40), (0.34, sd * 0.13, 0.36), 0.046, 0.04, col, 5); g.sphere((0.36, sd * 0.13, 0.36), 0.042, HAUT, 0.0, 5 * F, 3 * F)
         kopf((0.02, 0, 0.87)); return g
+    if phase is not None and I.MOCAP:                                                                                          # Gang aus einer echten Bewegungsaufnahme (code/mocap.py); phase 0,25 = linker Fuss vorn wie bisher
+        import mocap; P = mocap.pose("gehen", phase - 0.25, 1.03, weg=1.5); T = P["T"]; tp = lambda p: tuple((T @ np.array([p[0], p[1], p[2], 1.0]))[:3]); ku = 0.55 + 0.45 * amp
+        for k, sd in enumerate((1, -1)):
+            hip = P["huefte"][k]; fz = np.array(P["fuss"][k]); fz[0] *= ku; kn, fu = I._ik(hip, fz, 0.45, 0.41, P["pol"][k]); pi_ = float(np.clip(P["pitch"][k], -0.5, 1.1)) * ku
+            limb(g, tuple(hip), tuple(kn), 0.088, 0.076, hose, 6); limb(g, tuple(kn), tuple(fu), 0.074, 0.066, hose, 6); stiefel(tuple(kn), tuple(fu), (math.cos(pi_), -math.sin(pi_)))
+            sh = np.array(tp((0.0, sd * 0.225, 0.56))); el = sh + P["ob"][k] * 0.30; ha = el + P["un"][k] * 0.27
+            if gewehr and sd > 0: el, ha = I._ik(sh, np.array(tp((0.21, 0.17, 0.11))), 0.30, 0.27, (-0.35, 0.75, -1.0))                # „Gewehr ueber“: linke Hand am Kolben
+            limb(g, tuple(sh), tuple(el), 0.056, 0.048, col, 5); limb(g, tuple(el), tuple(ha), 0.048, 0.042, col, 5); g.sphere(tuple(ha), 0.044, HAUT, 0.0, 5 * F, 3 * F)
+        rumpf(T @ I.tr(0, 0, -0.04)); kopf(tp((0.02, 0, 0.72)))
+        if gepaeck:
+            b = Geo(); b.sphere((0, 0, 0), 1.0, (0.36, 0.27, 0.17), 0.0, 7, 5); I.add(g, b, T @ I.tr(-0.20, 0, 0.35) @ I.sc(0.10, 0.17, 0.20)); mr = (0.40, 0.41, 0.37)
+            limb(g, tp((-0.21, -0.17, 0.56)), tp((-0.21, 0.17, 0.56)), 0.045, 0.045, mr, 6)
+            for sd in (1, -1): limb(g, tp((-0.21, sd * 0.185, 0.56)), tp((-0.21, sd * 0.185, 0.22)), 0.045, 0.042, mr, 6)
+        if gewehr: limb(g, tp((0.22, 0.17, 0.10)), tp((-0.30, 0.24, 1.20)), 0.026, 0.012, (0.26, 0.17, 0.10), 5)
+        return g
+    gw = None; hz = (None, None); KO, MU = np.array((0.22, 0.17, 0.96)), np.array((-0.30, 0.24, 2.06))                         # Gewehr ueber: Kolben vor dem Leib in der linken Hand, Lauf auf der linken Schulter
+    if phase is None and gewehr and nimmt is None: gw = (KO, MU); hz = (KO + (0, 0, 0.02), None)
+    if nimmt is not None:
+        sm = lambda a_, b_, x: (lambda v: v * v * (3 - 2 * v))(min(1.0, max(0.0, (x - a_) / (b_ - a_)))); mix = lambda p, q, f: np.asarray(p, float) * (1 - f) + np.asarray(q, float) * f
+        T1, T2 = np.array((0.50, -0.62, 0.87)), np.array((0.50, 0.62, 0.87)); B1, B2 = np.array((0.34, -0.28, 1.02)), np.array((0.24, 0.40, 1.62)); h1, h2, h3 = sm(0.0, 0.28, nimmt), sm(0.30, 0.62, nimmt), sm(0.66, 1.0, nimmt)
+        p1 = mix(mix(T1, B1, h2), KO, h3); p2 = mix(mix(T2, B2, h2), MU, h3); ax = (p2 - p1) / np.linalg.norm(p2 - p1); p2 = p1 + ax * 1.25; gw = (p1, p2)
+        gl = mix(p1 + ax * 0.82, p1 + ax * 0.02, h3); gr = p1 + ax * 0.40                                                              # linke Hand vorn am Schaft, wandert beim Schultern zum Kolben; rechte am Kolbenhals
+        hz = (mix((0.03, 0.235, 0.86), gl, h1), mix(mix((0.03, -0.235, 0.86), gr, h1), (0.03, -0.235, 0.86), sm(0.80, 1.0, nimmt)))
+        if nimmt < 0.30: gw = (T1, T2)                                                                                                 # liegt noch auf dem Tisch
     for sd, s_ in ((1, a), (-1, -a)):
         hip = (0.0, sd * 0.085, 0.92); beug = max(0.0, -math.cos(2 * math.pi * (phase or 0.0)) * sd) * 0.5 * amp if phase is not None else 0.0                    # das Schwungbein beugt das Knie
         kn = (math.sin(s_) * 0.45, sd * 0.085, 0.92 - math.cos(s_) * 0.45); fu = (kn[0] + math.sin(s_ - beug) * 0.41, sd * 0.085, max(0.06, kn[2] - math.cos(s_ - beug) * 0.41))
-        I.limb(g, hip, kn, 0.088, 0.076, hose, 6); I.limb(g, kn, fu, 0.074, 0.066, hose, 6); stiefel(kn, fu)
+        limb(g, hip, kn, 0.088, 0.076, hose, 6); limb(g, kn, fu, 0.074, 0.066, hose, 6); stiefel(kn, fu)
         sh = (0.0, sd * 0.225, 1.42); el = (math.sin(-s_ * 0.7) * 0.30, sd * 0.24, 1.42 - math.cos(s_ * 0.7) * 0.30); ha = (el[0] + math.sin(-s_ * 0.7 + 0.25) * 0.27, sd * 0.235, el[2] - math.cos(-s_ * 0.7 + 0.25) * 0.27)
-        I.limb(g, sh, el, 0.056, 0.048, col, 5); I.limb(g, el, ha, 0.048, 0.042, col, 5); g.sphere(ha, 0.044, HAUT, 0.0, 5, 3)
+        if gw is not None and hz[0 if sd > 0 else 1] is not None: el, ha = I._ik(np.array(sh), np.array(hz[0 if sd > 0 else 1]), 0.30, 0.27, (-0.35, sd * 0.75, -1.0)); el, ha = tuple(el), tuple(ha)
+        limb(g, sh, el, 0.056, 0.048, col, 5); limb(g, el, ha, 0.048, 0.042, col, 5); g.sphere(ha, 0.044, HAUT, 0.0, 5 * F, 3 * F)
     rumpf(I.tr(0, 0, 0.86)); kopf((0.02, 0, 1.60))
+    if gw is not None: limb(g, tuple(gw[0]), tuple(gw[1]), 0.026, 0.012, (0.26, 0.17, 0.10), 5); gewehr = False
     if gepaeck:
         b = Geo(); b.sphere((0, 0, 0), 1.0, (0.36, 0.27, 0.17), 0.0, 7, 5); I.add(g, b, I.tr(-0.20, 0, 1.23) @ I.sc(0.10, 0.17, 0.20)); mr = (0.40, 0.41, 0.37)
-        I.limb(g, (-0.21, -0.17, 1.44), (-0.21, 0.17, 1.44), 0.045, 0.045, mr, 6)
-        for sd in (1, -1): I.limb(g, (-0.21, sd * 0.185, 1.44), (-0.21, sd * 0.185, 1.10), 0.045, 0.042, mr, 6)
-    if gewehr: I.limb(g, (0.10, -0.26, 0.98), (-0.12, -0.24, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
+        limb(g, (-0.21, -0.17, 1.44), (-0.21, 0.17, 1.44), 0.045, 0.045, mr, 6)
+        for sd in (1, -1): limb(g, (-0.21, sd * 0.185, 1.44), (-0.21, sd * 0.185, 1.10), 0.045, 0.042, mr, 6)
+    if gewehr: limb(g, (0.10, -0.26, 0.98), (-0.12, -0.24, 1.98), 0.022, 0.014, (0.26, 0.17, 0.10), 5)
     return g
 
 def baracke(g, x, y, r, L=90.0, B=8.0):
@@ -599,9 +627,10 @@ class Lechfeld:
         R, r = self.R, self.r; NP = self.NP; self.sk = []; rv = np.random.default_rng(5); self.var_g = rv.uniform(0.93, 1.06, (6000, 1)); self.var_t = rv.uniform(0.90, 1.10, (6000, 1)) * rv.uniform(0.97, 1.03, (6000, 3))                         # sk = Orte aller stehenden Figuren fuer den Schattenkoerper
         def rot(geo, ang): return heimat.gedreht(geo, ang)
         # Marschkolonnen: Kompanie = 4 breit x 60; Richtungen Ost (+x), West (-x), Sued (-y)
-        self.m_gang = {}
+        self.m_gang = {}; self.m_gang0 = {}; self.kol_gewehr = True
         for nm, ang in (("o", 0.0), ("w", math.pi), ("s", -math.pi / 2), ("n", math.pi / 2)):
             self.m_gang[nm] = [R.mesh(rot(mann(k / NP), ang), instances=np.zeros((1500, 7), np.float32)) for k in range(NP)]
+            self.m_gang0[nm] = [R.mesh(rot(mann(k / NP, gewehr=False), ang), instances=np.zeros((1500, 7), np.float32)) for k in range(NP)]   # ohne Gewehr: vor der Gewehrausgabe (W.kol_gewehr = False)
         self.kol = np.array([(-a * 1.3 + r.uniform(-0.06, 0.06), (b - 1.5) * 0.95 + r.uniform(-0.05, 0.05), r.uniform(0.95, 1.04)) for a in range(60) for b in range(4)])
         # Feldgottesdienst: offenes Viereck, drei Seiten, Blick zum Altar; je Seite 4 Kompanien nebeneinander, 10 Glieder tief
         ax, ay = ALTAR; S = {"n": [], "o": [], "w": []}; self.komp = []
@@ -681,7 +710,7 @@ class Lechfeld:
         for (x0, y0, w, h, ph) in (() if messe else self.zuege):                                                                                  # exerzierende Zuege: Rechteckbahn
             U = 2 * (w + h); d = (ph * U + 1.45 * t) % U; seg = ("o", x0 + d, y0) if d < w else ("n", x0 + w, y0 + d - w) if d < w + h else ("w", x0 + w - (d - w - h), y0 + h) if d < 2 * w + h else ("s", x0, y0 + h - (d - 2 * w - h))
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[seg[0]]; K = self.kol[:48]; je.setdefault(seg[0], []).append(np.stack([seg[1] + c * K[:, 0] - s * K[:, 1], seg[2] + s * K[:, 0] + c * K[:, 1]], 1))
-        for nm, Ps in je.items(): exemplare(self.m_gang[nm][k], np.concatenate(Ps)[:1500])
+        for nm, Ps in je.items(): exemplare((self.m_gang if self.kol_gewehr else self.m_gang0)[nm][k], np.concatenate(Ps)[:1500])
         self.spitzen = self.kolonnen(tk)
         self.leben.zeichne(cam, t, nacht, self.spitzen); self.momente.zeichne(cam, t)
         if nacht > 0.02: R.draw(self.m_glut, alpha=min(1.0, nacht * 1.25), lit=0.0)
