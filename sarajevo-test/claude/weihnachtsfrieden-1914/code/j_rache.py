@@ -44,7 +44,7 @@ class Szene:
             if 0.001 < fo < 0.999: W.abteil_bild(t, fo, kam=False); im2 = self.ende(); W.zurueck(); im = Image.blend(im, im2, fo)
             lupe = (im, (W.wenzl[0], W.wenzl[1], 1.25), "ON THE TRAIN" if t < 490.5 else "THE SEAT NEXT TO HIM", "OCTOBER · ON THE WAY TO THE FRONT", l_a, None)
         cam = MS.fahrt(self.k_f, t); W.schatten((92.0, -70.0, 0.0), 330.0) if (t < 481.4 if sch is None else sch == 0) else W.schatten((W.wenzl[0], W.wenzl[1], 0.0), 90.0)
-        W.bild(cam, t, fog=min(0.0011, 0.14 / max(cam.dist, 1.0)) if cam.dist > 30 else 0.004, wenzl=ramp(t, 478.4, 479.0) * (1 - ramp(t, 480.6, 481.0)), nah=nah, feuer=260.0 if t < 475.0 else None); o = Overlay(cam)
+        W.bild(cam, t, fog=(lambda k: min(0.0011, 0.14 / max(cam.dist, 1.0)) * k + 0.004 * (1 - k))(ease(ramp(cam.dist, 12.0, 60.0))), wenzl=ramp(t, 478.4, 479.0) * (1 - ramp(t, 480.6, 481.0)), nah=nah, feuer=260.0 if t < 475.0 else None); o = Overlay(cam)
         KG.tafel(o, "GHELUVELT", "31 OCTOBER 1914" if t < 469.8 else "31 OCTOBER 1914 · TAKEN", auf(t, 468.7, 473.6))
         KG.schild(o, (RA.LIST[0], RA.LIST[1], 0.5), "† COLONEL LIST", auf(t, 471.3, 474.2), 150, -170, 28, HELL, sub="COMMANDER OF THE REGIMENT · KILLED 31 OCTOBER")
         if 474.6 < t < 484.0:

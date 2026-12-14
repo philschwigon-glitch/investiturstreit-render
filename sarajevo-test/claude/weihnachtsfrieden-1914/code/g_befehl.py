@@ -88,7 +88,7 @@ class Szene:
             # ---- 305,8–311 der Platz
             KG.tafel(o, "LILLE · LATE OCTOBER 1914", "THE THIRD NIGHT" if t < 308.4 else "THE THIRD NIGHT · 1 A.M.", auf(t, 306.3, 311.0), breite=520)
             KG.schild(o, (BF.MITTE[0] + 30.0, -45.0, 2.0), "16TH BAVARIAN RESERVE INFANTRY", auf(t, 306.7, 309.2), 60, -110, 24, TEXT, sub="ABOUT 3,000 MEN · THREE BATTALIONS")
-            KG.schild(o, (wz[0] - 0.02, wz[1] - 0.2, 1.12), "WENZL", auf(t, 310.3, 313.4), -130, -30, 28, AMBER, sub="2ND COMPANY")
+            KG.schild(o, (wz[0] - 0.02, wz[1] - 0.2, 1.12), "WENZL", auf(t, 310.3, 313.4), -130, -30, 28, AMBER)
             # ---- 311,3–320 der Befehl wird verlesen
             KG.tafel(o, "AN ARMY ORDER", "READ OUT BY LANTERN LIGHT" if t < 315.7 else "FROM CROWN PRINCE RUPPRECHT OF BAVARIA · 6TH ARMY", auf(t, 312.8, 319.9), breite=640)
             KG.schild(o, (wz[0] - 0.02, wz[1] - 0.2, 1.12), "WENZL", auf(t, 317.6, 320.0, 0.5), -90, -120, 24, AMBER)
