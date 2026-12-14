@@ -207,3 +207,12 @@ Kartenwechsel der Zugfahrt ohne tiefes Zoomen; Wenzl in allen Szenen gleich (jed
 - Gemessen (tempo): über 9 nur 87–88 s (9,1/9,0) und 171 s (9,8) – wie bisher.
 - Bekannte Mängel: Lageplan überdeckt 163–165 s die Beschriftung der 40-km-Karte (im Lechfeld dort nach links oben legen oder ausblenden); bei ~168 s läuft eine
   Mengenfigur nah vor Wenzl durchs Bild; Gesichter/Hände unverändert; Kolonne = eine Aufnahme im Gleichschritt.
+
+## Runde 5b (14.12.): Muster 1:16–3:23 nach Rückmeldung „mach das“ + Flimmern bei Sekunde 51
+- Datei `ausgabe/muster/weihnachtsfrieden_1min16-3min23_runde5b_1080p_mit_ton.mp4` (127,0 s, 3 810 Bilder). c_aufbruch aus `vast-weihnacht-58`, e_lechfeld aus `-57`. Nächster ZIEL-Branch: `-59`.
+- Neu: Hände mit Fingern (`innen._hand`, `HAND`), Blick über Wenzls Schulter an der Gewehrausgabe (`e_lechfeld.POV`), Stehende wiegen sich nach CMU 77_02 (`leben.wiegt`),
+  Mengenfiguren nicht direkt vor einer Kamera auf Augenhöhe, Lageplan-Schrift, Messwerkzeug `werkzeug/pruef/flimmer.py`.
+- Flimmern Schulhof: Hauptursache waren die 3 000 winzigen Figuren (feines Muster) -> aus der Ferne ruhige Fläche je Block (`muenchen.m_teppich`); dazu Zaun-Ausblendung und feste Schattenkarte.
+  Maß bei Clip-Sekunde 51: 3,19 -> 2,25. Rest: Fensterkanten, die mit der Kamera wandern. LEHRE: erst Flimmerkarte ansehen, dann beheben.
+- `vast-lauf.sh` prüft jetzt jedes Stück mit ffprobe und rendert kaputte einzeln neu (Lauf `-56` lieferte 3 Stücke ohne Dateikopf; Maschinen mit ≥ 96 GB RAM nehmen).
+- Offen: Gesichter, Schlangenfiguren noch einfacher Typ, zweite Wenzl-Einstellung (Stricke), Prüfung auf Durchdringung/leere Hände, Kolonne im Gleichschritt, übrige Szenen neu rendern.
