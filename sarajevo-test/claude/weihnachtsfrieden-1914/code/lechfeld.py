@@ -42,6 +42,7 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
         r = Geo(); r.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10 * F, led); I.add(g, r, M @ I.sc(0.72, 1.12, 1.0))
     def kopf(p):
         g.sphere(p, 0.108, HAUT, 0.0, 8 * F, 6 * F); limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
+        if fein and hut is None and muetze: limb(g, (p[0], p[1], p[2] - 0.175), (p[0], p[1], p[2] - 0.135), 0.066, 0.062, (0.80, 0.10, 0.08), 8)   # roter Kragen wie beim Landser
         if augen:                                                                                                              # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
             for sd in (1, -1):                                                                                                 # klein und flach wie bei gesicht(): Auge, Braue; dazu Nasenkeil (keine schwarzen Kugeln)
                 a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.11, 0.09, 0.08), 0.0, 6, 4); I.add(g, a_, I.tr(p[0] + 0.097, sd * 0.036, p[2] + 0.011) @ I.sc(0.005, 0.0067, 0.0081))
@@ -51,6 +52,9 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
             limb(g, (p[0], p[1], p[2] + 0.045), (p[0], p[1], p[2] + 0.135), 0.118, 0.126, mz, 9)
             if hut is None: sch = Geo(); sch.sphere((0, 0, 0), 1.0, (0.10, 0.10, 0.11), 0.0, 6, 3); I.add(g, sch, I.tr(p[0] + 0.12, p[1], p[2] + 0.055) @ I.sc(0.085, 0.10, 0.014))
         else: hh = Geo(); hh.sphere((0, 0, 0), 1.0, haar, 0.0, 8, 5); I.add(g, hh, I.tr(p[0] - 0.012, p[1], p[2] + 0.028) @ I.sc(0.108, 0.110, 0.095))
+    def hand_(el, ha, sd, griff=False):                                                                                        # fein = Hand mit Fingern wie bei den ausgearbeiteten Figuren (Runde 5: EIN Figurentyp nah an der Kamera)
+        if not (fein and I.HAND): g.sphere(tuple(ha), 0.044, HAUT, 0.0, 5 * F, 3 * F); return
+        d_ = np.asarray(ha, float) - np.asarray(el, float); d_ /= np.linalg.norm(d_); I._hand(g, np.asarray(ha, float) - d_ * 0.035, d_, np.array([0.0, -sd, 0.0]), 1.0, HAUT, 1.15 if griff else 0.45)
     def stiefel(kn, fu, vor=(1.0, 0.0)):
         limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.074, 0.066, led, 6); limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
     if liegt:
@@ -69,7 +73,7 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
             limb(g, tuple(hip), tuple(kn), 0.088, 0.076, hose, 6); limb(g, tuple(kn), tuple(fu), 0.074, 0.066, hose, 6); stiefel(tuple(kn), tuple(fu), (math.cos(pi_), -math.sin(pi_)))
             sh = np.array(tp((0.0, sd * 0.225, 0.56))); el = sh + P["ob"][k] * 0.30; ha = el + P["un"][k] * 0.27
             if gewehr and sd > 0: el, ha = I._ik(sh, np.array(tp((0.21, 0.17, 0.11))), 0.30, 0.27, (-0.35, 0.75, -1.0))                # „Gewehr ueber“: linke Hand am Kolben
-            limb(g, tuple(sh), tuple(el), 0.056, 0.048, col, 5); limb(g, tuple(el), tuple(ha), 0.048, 0.042, col, 5); g.sphere(tuple(ha), 0.044, HAUT, 0.0, 5 * F, 3 * F)
+            limb(g, tuple(sh), tuple(el), 0.056, 0.048, col, 5); limb(g, tuple(el), tuple(ha), 0.048, 0.042, col, 5); hand_(el, ha, sd, gewehr and sd > 0)
         rumpf(T @ I.tr(0, 0, -0.04)); kopf(tp((0.02, 0, 0.72)))
         if gepaeck:
             b = Geo(); b.sphere((0, 0, 0), 1.0, (0.36, 0.27, 0.17), 0.0, 7, 5); I.add(g, b, T @ I.tr(-0.20, 0, 0.35) @ I.sc(0.10, 0.17, 0.20)); mr = (0.40, 0.41, 0.37)
@@ -92,7 +96,7 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
         limb(g, hip, kn, 0.088, 0.076, hose, 6); limb(g, kn, fu, 0.074, 0.066, hose, 6); stiefel(kn, fu)
         sh = (0.0, sd * 0.225, 1.42); el = (math.sin(-s_ * 0.7) * 0.30, sd * 0.24, 1.42 - math.cos(s_ * 0.7) * 0.30); ha = (el[0] + math.sin(-s_ * 0.7 + 0.25) * 0.27, sd * 0.235, el[2] - math.cos(-s_ * 0.7 + 0.25) * 0.27)
         if gw is not None and hz[0 if sd > 0 else 1] is not None: el, ha = I._ik(np.array(sh), np.array(hz[0 if sd > 0 else 1]), 0.30, 0.27, (-0.35, sd * 0.75, -1.0)); el, ha = tuple(el), tuple(ha)
-        limb(g, sh, el, 0.056, 0.048, col, 5); limb(g, el, ha, 0.048, 0.042, col, 5); g.sphere(ha, 0.044, HAUT, 0.0, 5 * F, 3 * F)
+        limb(g, sh, el, 0.056, 0.048, col, 5); limb(g, el, ha, 0.048, 0.042, col, 5); hand_(el, ha, sd, gw is not None and hz[0 if sd > 0 else 1] is not None)
     rumpf(I.tr(0, 0, 0.86)); kopf((0.02, 0, 1.60))
     if gw is not None: limb(g, tuple(gw[0]), tuple(gw[1]), 0.026, 0.012, (0.26, 0.17, 0.10), 5); gewehr = False
     if gepaeck:
