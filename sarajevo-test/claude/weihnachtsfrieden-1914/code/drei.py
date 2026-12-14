@@ -367,12 +367,40 @@ void main(){
   c += (texture(tex, uv + dir * 3.2308).rgb + texture(tex, uv - dir * 3.2308).rgb) * 0.070270;
   f = vec4(c, 1.0);
 }"""
+AO_FS = """#version 330
+// Umgebungsverdeckung aus der Tiefe (Runde 5: Ecken, Fugen und der Boden unter Koerpern werden dunkler -> Figuren und Haeuser wirken nicht mehr flach)
+uniform sampler2D dep; uniform vec2 nf; uniform vec2 pk; uniform vec2 px; uniform float rad;
+in vec2 uv; out vec4 f;
+float lz(vec2 u){ float d = texture(dep, u).r * 2.0 - 1.0; return 2.0 * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)); }
+vec3 vp(vec2 u){ float z = lz(u); return vec3((u * 2.0 - 1.0) / pk * z, -z); }
+void main(){
+  float d0 = texture(dep, uv).r; if (d0 > 0.99999) { f = vec4(1.0); return; }
+  vec3 P = vp(uv);
+  vec3 dx1 = vp(uv + vec2(px.x, 0)) - P, dx2 = P - vp(uv - vec2(px.x, 0)); vec3 dx = abs(dx1.z) < abs(dx2.z) ? dx1 : dx2;
+  vec3 dy1 = vp(uv + vec2(0, px.y)) - P, dy2 = P - vp(uv - vec2(0, px.y)); vec3 dy = abs(dy1.z) < abs(dy2.z) ? dy1 : dy2;
+  vec3 n = normalize(cross(dx, dy));
+  float r = rad * min(1.0, 0.35 + (-P.z) * 0.06);                       // nah klein (Falten, Haende), in der Ferne bis 'rad' Meter
+  float rp = r * pk.y * 0.5 / (-P.z);                                    // Radius in Bildhoehen
+  if (rp < 1.2 * px.y) { f = vec4(1.0); return; }
+  rp = min(rp, 0.06);
+  float w = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+  float occ = 0.0; const int N = 14;
+  for (int i = 0; i < N; i++) {
+    float a = w + float(i) * 2.399963; float q = sqrt((float(i) + 0.5) / float(N));
+    vec2 o = vec2(cos(a), sin(a)) * q * rp; o.x *= px.x / px.y;
+    vec3 v = vp(uv + o) - P; float l = length(v);
+    occ += max(0.0, dot(n, v) / (l + 1e-4) - 0.12) * (1.0 - smoothstep(r * 0.7, r * 1.6, l));
+  }
+  f = vec4(vec3(clamp(1.0 - 3.4 * occ / float(N), 0.12, 1.0)), 1.0);
+}"""
+AO = float(os.environ.get("AO", "1.0"))                                      # Staerke 0..1 (0 = aus)
 FINAL_FS = """#version 330
-uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over;
+uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over; uniform sampler2D aot; uniform float aos;
 uniform float bloom; uniform float vig; uniform float fade; uniform bool flip;
 in vec2 uv; out vec4 f;
 void main(){
-  vec3 c = texture(tex, uv).rgb + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
+  float ao = mix(1.0, texture(aot, uv).r, aos);
+  vec3 c = texture(tex, uv).rgb * mix(vec3(ao), vec3(1.0), vec3(0.10, 0.06, 0.0) * (1.0 - ao)) + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
   c = c / (1.0 + 0.35 * max(c - 0.6, 0.0));                 // sanfte Schulter
   vec2 d = uv - 0.5; c *= 1.0 - vig * dot(d, d) * 1.6;
   c *= fade;
@@ -389,9 +417,11 @@ class Renderer:
         self.lprog = ctx.program(vertex_shader=LVS, fragment_shader=LFS)
         self.sky = ctx.program(vertex_shader=SKY_VS, fragment_shader=SKY_FS)
         quad = ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1], "f4").tobytes())
-        self.skyvao = ctx.vertex_array(self.sky, [(quad, "2f", "q")])
+        self.skyvao = ctx.vertex_array(self.sky, [(quad, "2f", "q")]); self._quad = quad
         self.ms = ctx.framebuffer(ctx.renderbuffer((self.w, self.h), 4, samples=4, dtype="f2"), ctx.depth_renderbuffer((self.w, self.h), samples=4))
-        self.hdr_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.hdr = ctx.framebuffer(self.hdr_t)
+        self.hdr_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.dep_t = ctx.depth_texture((self.w, self.h)); self.dep_t.compare_func = ""; self.dep_t.filter = (moderngl.NEAREST, moderngl.NEAREST); self.dep_t.repeat_x = self.dep_t.repeat_y = False; self.hdr = ctx.framebuffer(self.hdr_t, self.dep_t)
+        self.ao_t = [ctx.texture((self.w, self.h), 4, dtype="f1") for _ in range(2)]; self.ao_f = [ctx.framebuffer(t) for t in self.ao_t]
+        for t in self.ao_t: t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
         self.hdr_t.filter = (moderngl.LINEAR, moderngl.LINEAR)
         def target(div):
             t = ctx.texture((self.w // div, self.h // div), 4, dtype="f2"); t.filter = (moderngl.LINEAR, moderngl.LINEAR)
@@ -399,7 +429,7 @@ class Renderer:
             return t, ctx.framebuffer(t)
         self.b = [target(4), target(4), target(16), target(16)]
         mk = lambda fs: ctx.program(vertex_shader=POST_VS, fragment_shader=fs)
-        self.p_bright, self.p_blur, self.p_final = mk(BRIGHT_FS), mk(BLUR_FS), mk(FINAL_FS)
+        self.p_bright, self.p_blur, self.p_final = mk(BRIGHT_FS), mk(BLUR_FS), mk(FINAL_FS); self.p_ao = mk(AO_FS)
         self.v_bright = ctx.vertex_array(self.p_bright, [(quad, "2f", "q")])
         self.v_blur = ctx.vertex_array(self.p_blur, [(quad, "2f", "q")])
         self.v_final = ctx.vertex_array(self.p_final, [(quad, "2f", "q")])
@@ -583,6 +613,13 @@ class Renderer:
         ctx.copy_framebuffer(self.hdr, self.ms)
         ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
         (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b
+        aos = AO if getattr(self, "cam", None) is not None else 0.0
+        if aos > 0.0:
+            if not hasattr(self, "v_ao"): self.v_ao = ctx.vertex_array(self.p_ao, [(self._quad, "2f", "q")])
+            c = self.cam; pa = self.p_ao; self.ao_f[0].use(); self.dep_t.use(0); pa["dep"].value = 0; pa["nf"].value = (c.near, c.far); pa["pk"].value = (float(c.P[0, 0]), float(c.P[1, 1])); pa["px"].value = (1.0 / self.w, 1.0 / self.h); pa["rad"].value = 0.9
+            self.v_ao.render(); self.p_blur["tex"].value = 0
+            self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 / self.w, 0); self.v_blur.render()
+            self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 / self.h); self.v_blur.render()
         f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
         def blur(src, tmp_f, tmp_t, dst_f, size, k=1.0):
             self.p_blur["tex"].value = 0
@@ -598,7 +635,7 @@ class Renderer:
             self.over.write(pm.astype(np.uint8).tobytes())
         self.out.use(); self.hdr_t.use(0); t0.use(1); t2.use(2); self.over.use(3)
         pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
-        pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade
+        self.ao_t[0].use(4); pf["aot"].value = 4; pf["aos"].value = aos; pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade
         self.v_final.render()
         raw = self.out.read(components=3)
         return np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)[::-1]
