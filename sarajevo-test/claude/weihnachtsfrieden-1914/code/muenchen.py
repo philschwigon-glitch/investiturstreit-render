@@ -139,8 +139,7 @@ class Muenchen:
         # ---------------------------------------------------------------- Hof: Podest mit Fahnen, Koenig und Gefolge, Zuschauer am Gitter, Strohsackwagen, Feldkueche
         self.pod = (0.0, -52.0); px_, py_ = self.pod; g.box((px_ - 3.2, py_ - 2.2, 0.0), (px_ + 3.2, py_ + 2.2, 0.8), (0.44, 0.32, 0.21)); g.box((px_ - 3.3, py_ + 2.1, 0.0), (px_ + 3.3, py_ + 2.25, 0.82), (0.78, 0.84, 0.94))
         for k in range(6): g.box((px_ - 3.3 + k * 1.1 + 0.55 * (k % 2 == 0), py_ + 2.25, 0.0), (px_ - 3.3 + k * 1.1 + 0.55 + 0.55 * (k % 2 == 0), py_ + 2.30, 0.80), (0.30, 0.52, 0.82))
-        # nur zwei Stufen: die dritte hatte Hoehe 0 und lag in der Bodenflaeche (flimmerte, Rueckmeldung zu Sekunde 51)
-        for st_ in range(2): g.box((px_ - 1.0, py_ - 2.2 - 0.35 * (st_ + 1), 0.0), (px_ + 1.0, py_ - 2.2 - 0.35 * st_, 0.8 - 0.27 * (st_ + 1) + 0.0), (0.40, 0.29, 0.19))
+        # keine Stufen am Podest: sie flimmerten (Rueckmeldung zu 0:51 und 1:09), der Nutzer hat sie freigegeben
         self.fahnen = [(px_ - 4.6, py_), (px_ + 4.6, py_), (0.0, 47.4)]; self.NF = 45; self.m_fahne = []
         for (fx, fy) in self.fahnen[:2]: I.limb(g, (fx, fy, 0.0), (fx, fy, 8.2), 0.07, 0.04, (0.88, 0.88, 0.86), 8)
         I.limb(g, (0.0, 47.4, 24.6), (0.0, 47.4, 31.0), 0.09, 0.05, (0.88, 0.88, 0.86), 8)

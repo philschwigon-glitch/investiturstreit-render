@@ -174,6 +174,7 @@ class Szene:
         import lageplan; ta = t + self.A0; im = self._frame(ta)                                                              # Lageplan in der Ecke, solange keine Karte das Bild fuellt
         a1 = ramp(ta, 90.6, 91.4) * (1 - ramp(ta, 102.0, 102.8)); a2 = ramp(ta, 123.6, 124.6) * (1 - ramp(ta, 149.8, 150.5))
         if a1 > 0: w = ramp(ta, 94.9, 95.5); im = lageplan.drauf(im, "schwandorf", a1 * (1 - w), ta, "lo", unter="AUGUST 1914"); return lageplan.drauf(im, "schwandorf", a1 * w, ta, "ro", unter="AUGUST 1914")   # am Meldetisch links oben (rechts haengt das Schild)
+        import helmbild; im = helmbild.drauf(im, ramp(ta, 141.3, 141.9) * (1 - ramp(ta, 146.6, 147.3)))                    # Bildtafel "Muetzen statt Helme" (Rueckmeldung), steht waehrend der Fahrt zum Koenig
         return lageplan.drauf(im, "muenchen", a2, ta, unter="8 OCTOBER 1914")
     def _frame(self, t):
         for (a, b, k0, k1) in BLENDEN:                                                  # weiche Ueberblendung zweier ruhiger Einstellungen (reine Funktion der Zeit)
@@ -263,7 +264,7 @@ class Szene:
         # ---- 124–150,6 Schulhof und Koenig: nur benennen
         if 124.0 < t < 151.0:
             for (a0_, a1_, ti, unt) in ((124.6, 128.9, "3,000 MEN", "HOUSED IN SCHOOLS"), (129.1, 131.1, "1 IN 3", "FROM A FARM"), (131.2, 132.8, "CRAFTSMEN", None), (132.9, 136.8, "7 IN 10", "NO MILITARY TRAINING"), (137.3, 139.0, "MOST ARE AROUND 25", None),
-                                    (141.5, 143.2, "NO HELMETS LEFT", None), (143.4, 144.5, "OILCLOTH CAP", "WITH A GRAY COVER"), (148.0, 151.0, "8 OCTOBER 1914", "THE KING SEES THEM OFF")):
+                                    (148.0, 151.0, "8 OCTOBER 1914", "THE KING SEES THEM OFF")):
                 KG.tafel(o, ti, unt, auf(t, a0_, a1_, 0.3))
             KG.schild(o, (0.0, 56.0, 26.0), "A SCHOOL AS BARRACKS", auf(t, 125.6, 128.9) * 0.9, -330, -40, 24, TEXT)
             w_ = M.wenzl; KG.schild(o, (w_[0], w_[1], 1.20), "JOSEF WENZL · 18", auf(t, 139.3, 141.3), -330, 60, 28, AMBER, sub="ONE OF THE YOUNGEST")       # Punkt auf dem Oberkoerper

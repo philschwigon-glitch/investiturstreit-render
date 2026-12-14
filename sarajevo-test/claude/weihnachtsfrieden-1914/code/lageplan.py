@@ -36,8 +36,9 @@ def drauf(im, ort, a=1.0, t=0.0, ecke="ro", unter=None, bis=None):
     x, y = P[-1]; r = (5.0 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
     f = drei.font("Inter-Bold.otf", 19 * k / drei.QS); f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS)                # drei.font rechnet SCALE selbst ein
     name = ORTE[ort][0] if bis is None else unter or ORTE[ort][0]
-    dr.rectangle((0, g.size[1] - 54 * k, g.size[0], g.size[1]), fill=(20, 22, 26, 240)); dr.text((12 * k, g.size[1] - 48 * k), "WENZL  ·  " + name, font=f, fill=A)
-    if unter and bis is None: dr.text((12 * k, g.size[1] - 22 * k), unter, font=f2, fill=(210, 210, 200, 255))
+    # EINE Zeile "ORT · DATUM", ohne "WENZL" (Rueckmeldung: der Name ergibt dort keinen Sinn)
+    dr.rectangle((0, g.size[1] - 34 * k, g.size[0], g.size[1]), fill=(20, 22, 26, 240)); dr.text((12 * k, g.size[1] - 17 * k), name, font=f2, fill=A, anchor="lm")
+    if unter and bis is None: dr.text((12 * k + dr.textlength(name + "   ", font=f2), g.size[1] - 17 * k), "·   " + unter, font=f2, fill=(210, 210, 200, 255), anchor="lm")
     dr.rectangle((0, 0, g.size[0] - 1, g.size[1] - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))
     if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
     m = int(36 * k); x0 = W - g.size[0] - m if ecke[0] == "r" else m; y0 = m if ecke[1] == "o" else H - g.size[1] - m
