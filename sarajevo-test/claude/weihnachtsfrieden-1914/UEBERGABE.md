@@ -288,3 +288,10 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - Wenzl ohne Gesicht auch in gheluvelt/messines/volk.
 - Renderzeit lokal 4K: 1,0–3,8 s/Bild. Lauf 64 (alle neun Szenen, 0–607,8 s) gestartet auf Commit 70b8d4d.
 - Offen: Kamerahast der sieben Minuten erst am Render messen; Schwächen laut Helferberichten (Unterstand klotzig, Grasbüschel flach, Bildaufbau 581 s).
+
+## Runde 8 gerendert (1080p, SCALE=1; nur a_brief noch aus dem 4K-Lauf 64)
+- Lauf 65 (Tesla V100, Virginia): Grafikkarte fiel nach 546 s aus, c_aufbruch-Stuecke 1,2,3,7 abgeschnitten -> Lauf 67 nachgerendert. Lauf 66 (RTX PRO 4000, Italien): e–k sauber, 3113 s.
+- Regel des Nutzers: Probe- und Korrekturlaeufe in 1080p, 4K erst ganz am Ende. Hakt eine Maschine, sofort andere mieten.
+- Bildzahlen: 2286+2274+1536+3078+1218+780+2874+1524+2664 = 18234 (stimmt). Keine Ausreisser.
+- Kamerahast ueber 9: 39–50 s (Sturzflug in die Zeitung, 10–16,5; bewusst nicht geaendert), 88,2 (9,6), 142,2 (10,0), 218,2 (9,4), 228,2 (9,5), 243,2 (9,8), 286,2 (9,8), 411–412 (9,8), 421,4 (10,4), 549 (9,6).
+- Naechster freier ZIEL-Zweig: vast-weihnacht-68.
