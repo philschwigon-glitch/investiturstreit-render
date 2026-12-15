@@ -58,9 +58,11 @@ _KOPF = {}
 HAUT_EMI = float(__import__("os").environ.get("HAUT_EMI", "0.20"))        # etwas Eigenleuchten: die Schattenseite der Haut wird nicht mehr flach dunkelbraun
 def kopf(hr, skin, art=None):
     """Kopf als EIN glattes Netz mit Gesichtsrelief und gemalter Haut (Wangenroete, Lippen). art=None: glatte Grundform ohne Gesicht (ferne Figuren, Zivilisten)."""
-    key = (round(hr, 4), tuple(np.round(skin, 3)), art)
+    leicht = OHNE and art is None                                               # ohne Gesicht bekommen ALLE Figuren (auch Zivilisten, Mengen aus der Naehe) die geformte Grundform mit Nasenruecken und Kinn – aber mit wenigen Flaechen
+    if leicht: art = 1
+    key = (round(hr, 4), tuple(np.round(skin, 3)), art, leicht)
     if key in _KOPF: return _KOPF[key]
-    nz, nphi = (150, 200) if art is not None else (30, 40)
+    nz, nphi = ((44, 60) if leicht else (150, 200)) if art is not None else (30, 40)
     z = np.sin(np.linspace(-math.pi / 2, math.pi / 2, nz)) * 0.999; u = np.linspace(-1, 1, nphi + 1); ph = 180.0 * np.sign(u) * np.abs(u) ** (2.0 if art is not None else 1.0); PH, Z = np.meshgrid(ph, z); a = np.radians(PH); R_ = _rv(Z)
     dr = (_rv(Z + 1e-3) - _rv(Z - 1e-3)) / 2e-3; Nn = np.stack([np.cos(a) / SX, np.sin(a) / SY, -dr / SZ], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
     D = relief(PH, Z, art) if art is not None else np.zeros_like(Z); P = (np.stack([SX * R_ * np.cos(a) + _vor(Z), SY * R_ * np.sin(a), SZ * Z], -1) + Nn * D[..., None]) * hr

@@ -736,7 +736,14 @@ class Lechfeld:
         for (x0, y0, w, h, ph) in (() if messe else self.zuege):                                                                                  # exerzierende Zuege: Rechteckbahn
             U = 2 * (w + h); d = (ph * U + 1.45 * t) % U; seg = ("o", x0 + d, y0) if d < w else ("n", x0 + w, y0 + d - w) if d < w + h else ("w", x0 + w - (d - w - h), y0 + h) if d < 2 * w + h else ("s", x0, y0 + h - (d - 2 * w - h))
             c, s = {"o": (1, 0), "w": (-1, 0), "s": (0, -1), "n": (0, 1)}[seg[0]]; K = self.kol[:48]; je.setdefault(seg[0], []).append(np.stack([seg[1] + c * K[:, 0] - s * K[:, 1], seg[2] + s * K[:, 0] + c * K[:, 1]], 1))
-        for nm, Ps in je.items(): exemplare((self.m_gang if self.kol_gewehr else self.m_gang0)[nm][k], np.concatenate(Ps)[:1500])
+        for nm, Ps in je.items():
+            Pa = np.concatenate(Ps)[:1500]; G = (self.m_gang if self.kol_gewehr else self.m_gang0)[nm]
+            if not drei.LOOK: exemplare(G[k], Pa); continue
+            # Runde 7: nicht mehr alle im selben Bild des Schritts – drei Gruppen, je um ein, zwei Schrittbilder versetzt (Rekruten nach neun Stunden Marsch gehen nicht wie ein Uhrwerk; ANGENOMMEN)
+            n = len(Pa); idx = (np.arange(n) * 7 + (np.arange(n) // 4) * 3) % 3
+            for gi, dk in enumerate((0, 2, -1)):
+                sel = idx == gi
+                if sel.any(): T = self.var_t[:n][sel]; R.draw(I_(G[(k + dk) % self.NP], np.concatenate([Pa[sel, :2], np.zeros((int(sel.sum()), 1)), self.var_g[:n][sel], T], 1)))
         self.spitzen = self.kolonnen(tk)
         self.leben.zeichne(cam, t, nacht, self.spitzen); self.momente.zeichne(cam, t)
         if nacht > 0.02: R.draw(self.m_glut, alpha=min(1.0, nacht * 1.25), lit=0.0)

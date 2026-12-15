@@ -35,7 +35,7 @@ def baum(rng, h=8.0, kr=3.0, farben=GRUEN, fein=2, form="rund", stamm=RINDE, x=0
     if fein >= 1:
         for k in range(4 if fein == 2 else 3):
             a = k * 1.7 + rng.uniform(0, 0.8); I.limb(t, (nx, ny, h - 0.05 * kr), (nx + 0.62 * kr * sx[0] * math.cos(a), ny + 0.62 * kr * sx[0] * math.sin(a), h + 0.50 * kr * sx[1]), rs * 0.50, rs * 0.22, stamm, 5)
-    n = (5, 10, 18)[fein]; sg = ((9, 6), (12, 8), (16, 11))[fein]
+    n = (5, 10, 18)[fein]; sg = ((12, 8), (13, 9), (16, 11))[fein]
     ballen(t, (nx, ny, cz), kr * 0.70, c0 * 0.90, rng, sg[0], sg[1], 0.16, sz=0.9 * sx[1] / sx[0] if form != "rund" else 0.9)
     for k in range(n):
         a = k * 2.399 + rng.uniform(-0.3, 0.3); e = math.asin(np.clip(-0.55 + 1.5 * (k + 0.5) / n, -1, 1)); rr = kr * 0.66 * math.cos(e) * sx[0]; s = kr * rng.uniform(0.36, 0.50) * (1.15 if fein == 0 else 1.0)

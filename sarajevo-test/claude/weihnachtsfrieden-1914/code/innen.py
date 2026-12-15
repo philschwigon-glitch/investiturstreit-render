@@ -326,6 +326,10 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     Hd = T @ tr(0, 0, zc) @ (pose["kopf"] if pose is not None else np.eye(4)) @ rz(turn - (gang2[1] if gang2 else 0.0)) @ ry(nod)
     if KOPF2:                                                                                              # Runde 6 (Rueckmeldung "Gesichter"): Kopf mit Kiefer und Kinn statt Ei – oben rund, ab Wangenhoehe schmaler, Kinn als Abschluss
         import kopf; add(g, kopf.kopf(hr, skin if skin_head is None else skin_head, kopf_art), Hd); g.kopf_art = kopf_art
+        if kopf.OHNE and kopf_art is None:                                      # Ohren fuer alle, die kein eigenes Gesicht gesetzt bekommen (Zivilisten); Soldaten bekommen sie aus lechfeld.gesicht
+            oh = Geo()
+            for sd in (1, -1): p_ = kopf.pt(hr, sd * 90, -0.06, 1.0, 0.0); o_ = Geo(); o_.sphere((0, 0, 0), 1.0, tuple(np.asarray(skin if skin_head is None else skin_head, float) * 0.97), 0.0, 8, 6); add(oh, o_, tr(p_[0] - hr * 0.03, p_[1] + sd * hr * 0.022, p_[2]) @ rz(sd * 0.30) @ sc(hr * 0.120, hr * 0.050, hr * 0.180))
+            add(g, oh, Hd)
     else: add(g, Geo().sphere((0, 0, 0), 1.0, skin if skin_head is None else skin_head, 0.0, 32, 20), Hd @ sc(hr * 0.96, hr * 0.92, hr * 1.12))
     if KOPF2 and style in (None, "kurz"): import kopf; add(g, kopf.haar(hr, hair), Hd)
     else: add(g, _hair(Hd, hr, s, hair, style))
