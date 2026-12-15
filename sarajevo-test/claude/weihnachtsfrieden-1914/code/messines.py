@@ -79,6 +79,8 @@ def _deckel(g):
 def wenzl_gesicht(g, sorge=0.0, blick=0.0):
     """Wenzls Gesicht (in JEDER Einstellung gleich; Vorgabe Runde 3): helle Augaepfel mit dunkler Pupille, helle Brauen, kleine Nase, angedeuteter Mund,
     KEINE Wangenscheiben. sorge 0..1 hebt die inneren Brauenenden (Unbehagen/Angst), blick = Pupillen seitlich (-1..1, + = nach links)."""
+    import kopf
+    if kopf.OHNE: return LF.gesicht(g, art=2, haar=front.WENZL_HAAR)                             # Runde 7e: ohne Gesicht
     hr = g.hr; e = Geo(); haut = np.array(I.SKIN, float); blond = np.array(front.WENZL_HAAR) * 0.92
     for sd in (1, -1):
         a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.92, 0.88), 0.0, 10, 7); I.add(e, a_, I.tr(hr * 0.865, sd * hr * 0.34, hr * 0.10) @ I.sc(hr * 0.075, hr * 0.105, hr * 0.085))
@@ -90,6 +92,8 @@ def wenzl_gesicht(g, sorge=0.0, blick=0.0):
     I.add(g, e, g.Hd); return g
 def straehne(g):
     """Die blonde Straehne schaut vorn rechts unter dem Muetzenrand hervor (in jeder Szene gleich)."""
+    import kopf
+    if kopf.OHNE: return g
     hr = g.hr; e = Geo(); c = front.WENZL_HAAR
     I.limb(e, (hr * 0.80, -hr * 0.60, hr * 0.37), (hr * 0.905, -hr * 0.42, hr * 0.30), hr * 0.085, hr * 0.065, c, 6); I.limb(e, (hr * 0.905, -hr * 0.42, hr * 0.30), (hr * 0.955, -hr * 0.22, hr * 0.285), hr * 0.065, hr * 0.03, c, 6)
     I.limb(e, (hr * 0.84, -hr * 0.52, hr * 0.37), (hr * 0.90, -hr * 0.50, hr * 0.235), hr * 0.06, hr * 0.022, c, 5); I.add(g, e, g.Hd); return g
@@ -317,7 +321,7 @@ class Messines:
     def wasser(self, P, g_, prof, tief):
         """Wasserspiegel auf der Sohle (nur wo der Graben fertig ist)."""
         j = np.where(prof[:, 3] == 4)[0]; T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); z = self.H(P[:, 0], P[:, 1]) + 0.04 - tief + WT; k = (g_[:-1] > 0.98) & (g_[1:] > 0.98)
-        A = np.c_[P + N * (prof[j[0], 0] - 0.02), z]; B_ = np.c_[P + N * (prof[j[-1], 0] + 0.02), z]; Q = np.stack([A[:-1], A[1:], B_[1:], B_[:-1]], 1)[k]; g = Geo(); g.quads(Q, np.array(WASSER)[None] * (0.94 + 0.12 * rausch(P[:-1, 0][k], P[:-1, 1][k], 2.0, 9))[:, None]); return g
+        A = np.c_[P + N * (prof[j[0], 0] - 0.02), z]; B_ = np.c_[P + N * (prof[j[-1], 0] + 0.02), z]; Q = np.stack([A[:-1], A[1:], B_[1:], B_[:-1]], 1)[k]; g = Geo(); wc = (np.array(WASSER) * 0.62 + np.array(LEHM) * 0.26) if drei.LOOK else np.array(WASSER); g.quads(Q, wc[None] * (0.90 + 0.20 * rausch(P[:-1, 0][k], P[:-1, 1][k], 2.0, 9))[:, None]); return g   # Runde 7f: lehmtruebes Wasser statt hellgrauer Flaeche
 
     def _graeben(self):
         R = self.R; yg = self.pg[:, 1]; muend = (np.abs(yg - YAB) < 0.76) | (np.abs(yg - YAUF) < 0.76); self.muend = muend; jE = int(np.where(PROF_F[:, 3] == 4)[0][-1])
@@ -330,6 +334,19 @@ class Messines:
         for P in [self.pg, self.pb] + self.pk:                                               # dunkler Grund unter allen Graeben (deckt Fugen an den Muendungen)
             Q = P[::4]; z = self.H(Q[:, 0], Q[:, 1]) - 2.6; e = np.array((7.0, 0.0)) if P is self.pg or P is self.pb else np.array((0.0, 7.0)); A = np.c_[Q - e, z]; B_ = np.c_[Q + e, z]; kel.quads(np.stack([A[:-1], A[1:], B_[1:], B_[:-1]], 1), tuple(SOHLE * 0.8))
         self.m_keller = R.mesh(kel)
+        self.m_ausbau = None
+        if drei.LOOK:                                                                        # Runde 7f: Rueckwand um Wenzls Bucht stueckweise mit Brettern und Pfosten verkleidet (ANGENOMMEN: behelfsmaessig, lueckenhaft – Dezember 1914), sonst kahle Lehmwand
+            ga = Geo(); P = self.pg; T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); Hh = self.H(P[:, 0], P[:, 1]) + 0.04; holz = np.array((0.40, 0.33, 0.23))
+            def pt(i, fr, ein=0.035): d = 0.50 + 0.18 * fr - ein; return np.array((P[i, 0] + N[i, 0] * d, P[i, 1] + N[i, 1] * d, Hh[i] - 1.20 + 1.42 * fr))
+            weg_ = 0.0
+            for i in range(len(P) - 1):
+                y = P[i, 1]; L_ = float(np.hypot(*(P[i + 1] - P[i])))
+                if abs(y - YW) > 46.0 or muend[i] or muend[i + 1] or (_hash(np.floor(y / 7.0), 3.0, 1.0) < 0.36 and abs(y - YW) > 9.0) or float(np.dot(T[i], T[i + 1])) < 0.93: weg_ = 0.0; continue
+                for j, fr in enumerate((0.40, 0.56, 0.72, 0.88)):
+                    c = holz * (0.86 + 0.26 * float(_hash(np.floor(y / 2.6), j * 1.0, 5.0))); ga.quads(np.array([[pt(i, fr - 0.062), pt(i + 1, fr - 0.062), pt(i + 1, fr + 0.062), pt(i, fr + 0.062)]]), tuple(c)); ga.quads(np.array([[pt(i, fr + 0.062), pt(i + 1, fr + 0.062), pt(i + 1, fr - 0.062), pt(i, fr - 0.062)]]), tuple(c))
+                if weg_ <= 0.0: I.limb(ga, pt(i, 0.0, 0.07), pt(i, 1.04, 0.07), 0.045, 0.04, tuple(holz * 0.8), 5); weg_ = 1.4
+                weg_ -= L_
+            self.m_ausbau = R.mesh(ga)
         z3 = lambda L, dz: np.stack([L[:, 0], L[:, 1], self.H(L[:, 0], L[:, 1]) + dz], 1); dn = lambda L: _dichtweg(L, 25.0)[0]
         self.l_rot = R.lines(z3(dn(self.fern_d), 2.0)); self.l_brit = R.lines(z3(dn(self.fern_b), 2.0)); self.l_rot_nah = R.lines(z3(self.pg, 1.6)); self.l_brit_nah = R.lines(z3(self.pb, 1.6))
         self.l_spur = R.lines([z3(dn(L[:int(np.argmax(L[:, 1] < Y1 - 2))] if nord else L[len(L) - int(np.argmax(L[::-1, 1] > Y0 + 2)):]), 0.5) for L in (self.fern_d, self.fern_b) for nord in (True, False)])
@@ -676,6 +693,7 @@ class Messines:
         R.draw(self.m_fern); R.draw(self.m_mitte); R.draw(self.m_keller); R.draw(self.m_str); R.draw(self.m_feld); R.draw(self.m_dorf); R.draw(self.m_baum); R.draw(self.m_stumpf); R.draw(self.m_wald)
         if grab is None:
             R.draw(self.m_gd); R.draw(self.m_gb); R.draw(self.m_komm); R.draw(self.m_klein); R.draw(self.m_moebel)
+            if self.m_ausbau is not None: R.draw(self.m_ausbau)
             if wasser > 0: R.draw(self.m_wasser)
             if sack > 0: R.draw(self.m_sack)
             da = 0.85 * draht * (1.0 - float(np.clip((cam.dist - 80.0) / 170.0, 0.0, 1.0)))

@@ -479,8 +479,9 @@ in vec2 uv; out vec4 f;
 void main(){
   float ao = mix(1.0, texture(aot, uv).r, aos);
   vec3 c = texture(tex, uv).rgb * mix(vec3(ao), vec3(1.0), vec3(0.10, 0.06, 0.0) * (1.0 - ao)) + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
+  if (grade > 0.0) c = clamp(c, vec3(0.0), vec3(40.0));     // Runde 7e: ueberlaufende Werte (Kerzenflamme, Sonnenscheibe) wurden in der Farbstufe blau/schwarz statt weiss
   c = c / (1.0 + 0.35 * max(c - 0.6, 0.0));                 // sanfte Schulter
-  if (grade > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 k = c * c * (3.0 - 2.0 * c); c = mix(c, k, 0.22 * grade); c = mix(vec3(l), c, 1.0 + 0.10 * grade); c *= mix(vec3(1.0), mix(vec3(0.97, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.15, 0.75, l)), grade); }   // Runde 7: etwas Kontrast und Farbe, Schatten kuehl, Lichter warm
+  if (grade > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 cc = clamp(c, 0.0, 1.0); vec3 k = mix(cc * cc * (3.0 - 2.0 * cc), c, step(vec3(1.0), c)); c = mix(c, k, 0.22 * grade); c = mix(vec3(l), c, 1.0 + 0.10 * grade); c *= mix(vec3(1.0), mix(vec3(0.97, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.15, 0.75, l)), grade); }   // Runde 7: etwas Kontrast und Farbe, Schatten kuehl, Lichter warm
   vec2 d = uv - 0.5; c *= 1.0 - vig * dot(d, d) * 1.6;
   c *= fade;
   vec4 o = texture(over, vec2(uv.x, 1.0 - uv.y));           // Schriftebene, vormultipliziert
@@ -719,7 +720,7 @@ class Renderer:
         aos = AO if getattr(self, "cam", None) is not None else 0.0
         if aos > 0.0:
             if not hasattr(self, "v_ao"): self.v_ao = ctx.vertex_array(self.p_ao, [(self._quad, "2f", "q")])
-            c = self.cam; pa = self.p_ao; self.ao_f[0].use(); self.dep_t.use(0); pa["dep"].value = 0; pa["nf"].value = (c.near, c.far); pa["pk"].value = (float(c.P[0, 0]), float(c.P[1, 1])); pa["px"].value = (1.0 / self.w, 1.0 / self.h); pa["rad"].value = 0.9
+            c = self.cam; pa = self.p_ao; self.ao_f[0].use(); self.dep_t.use(0); pa["dep"].value = 0; pa["nf"].value = (c.near, c.far); pa["pk"].value = (float(c.P[0, 0]), float(c.P[1, 1])); pa["px"].value = (1.0 / self.w, 1.0 / self.h); pa["rad"].value = float(getattr(self, "ao_rad", 0.9))      # Runde 7e: Szenen mit Grossaufnahmen koennen den Radius verkleinern (sonst dunkler Hof um Haende)
             self.v_ao.render(); self.p_blur["tex"].value = 0
             self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 / self.w, 0); self.v_blur.render()
             self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 / self.h); self.v_blur.render()

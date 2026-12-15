@@ -17,7 +17,11 @@ BILDQUELLEN Medaillons: bilder/medaillon-princip.png und bilder/medaillon-franz-
 auf Wikimedia Commons, Franz Ferdinand ein erzeugtes Bild – also KEIN zeitgenoessisches Foto; Lizenzpruefung der Vorlagen dort noch offen).
 ANNAHMEN: Wenzl am 1.8.1914 auf dem Schwandorfer Markt mit Zeitung (nicht belegt; Sinnbild fuer „he can read in the paper“); „Schwandorfer Tagblatt“ als Titel
 (ein Blatt dieses Namens ist fuer 1914 nicht geprueft); Anschlagtext sinngemaess; Bahnlinien/Fluesse der Umgebungskarte von Hand eingetragen (Lage auf ~2 km);
-Verlauf der Westfront grob; Unterstand/Graben siehe front.py, graben.py."""
+Verlauf der Westfront grob; Unterstand/Graben siehe front.py, graben.py.
+RUNDE 7e (alles hinter drei.LOOK): Umgebungsschatten nach Kameraabstand (kein dunkler Hof um die Hand), Nachtlicht aussen etwas heller, Orte im Kartenflug
+(Ypern, Lille, Bruessel, Calais, Gent, Arras – Lage auf ~1 km; Ypern westlich, Lille oestlich der Front = Stand Ende 1914), Marktlicht und Laub gedaempft.
+ANNAHME Licht Markt: Sonnenstand (24 Grad hoch, Suedwest) ist ein Bildentscheid aus Runde 3 und passt nicht genau zur Uhrzeit des Anschlags (Mobilmachung ab ca. 17 Uhr bekannt).
+Nacht 28.12. ohne Schnee: Tauwetter/Regen nach dem Frost der Weihnachtstage (so in britischen und deutschen Berichten; Schneelage am 26.12. duenn)."""
 import math, datetime
 from scipy.interpolate import PchipInterpolator
 import numpy as np
@@ -158,14 +162,19 @@ class Szene:
                     if u > 0: cam = Cam(cam.target, cam.dist * (1.0 - 0.20 * u), cam.az - 6.0 * u, cam.el + 1.0 * u, 38.0)
                 p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
                 lin = float(np.clip((math.log(cam.dist) - math.log(14.0)) / (math.log(90.0) - math.log(14.0)), 0, 1)); lin = lin * lin * (3 - 2 * lin)
-                F.nachtlicht(1.0); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+                F.nachtlicht(1.0 + (0.65 * ramp(math.log(cam.dist), math.log(4.0), math.log(30.0)) * (1.0 - ramp(math.log(cam.dist), math.log(110.0), math.log(260.0))) if drei.LOOK else 0.0)); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
-            S, Lb = self.S, self.L; S.licht(24.0, 225.0); tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
+            S, Lb = self.S, self.L; S.licht(24.0, 225.0)
+            if drei.LOOK:                                                                        # Runde 7e: die Abend-Aufhellung faerbte Daecher und Baeume grell (wie am Bahnhof in Runde 7d) – Himmels- und Bodenlicht zuruecknehmen
+                e_ = R.env; ks = 0.78; kg = 0.72; e_["skyCol"] = tuple(c * ks for c in e_["skyCol"]); e_["gndCol"] = tuple(c * k for c, k in zip(e_["gndCol"], (kg, kg * 1.04, kg * 1.10)))
+            S.baum_tint = (0.20, 0.27, 0.10, 0.42) if drei.LOOK else None
+            tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
             cam = self.fl_o.stand(self.s_o(t))[0] if t < 44.8 else self.k_zeitung(t)
             if t < 52.3:
                 rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
                 Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, liste=li)
             else: S.bild(cam, tw)                                                                # die Buendniskarte deckt voll
+        if drei.LOOK: R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9))                         # Runde 7e: Umgebungsschatten passend zur Naehe (Grossaufnahme der Hand: kein dunkler Hof mehr)
         o = Overlay(cam); px = None
 
         # ---- 0–12 Unterstand
@@ -182,6 +191,12 @@ class Szene:
             Q = [px(*q) for q in self.front_ll]; wn = 1.0 - ramp(bm, 6000.0, 14000.0)
             if wn > 0:
                 for i, pw in zip(range(*self.front_n), self.front_w): c_ = cam.px(pw); Q[i] = (Q[i][0] + (c_[0] - Q[i][0]) * wn, Q[i][1] + (c_[1] - Q[i][1]) * wn)
+            if drei.LOOK and not ruht:                                                          # Runde 7e: der Kartenflug ist in der Mitte nicht mehr leer – Orte zur Orientierung (Lage auf ~1 km)
+                ao = ka * ramp(-math.log(bm), -math.log(700000.0), -math.log(380000.0)) * (1.0 - ramp(-math.log(bm), -math.log(26000.0), -math.log(12000.0)))
+                if ao > 0.004:
+                    for (lo, la, s_) in ((2.885, 50.851, "YPRES"), (3.063, 50.637, "LILLE"), (4.352, 50.847, "BRUSSELS"), (1.858, 50.951, "CALAIS"), (3.725, 51.054, "GHENT"), (2.777, 50.287, "ARRAS")):
+                        p = px(lo, la)
+                        if -80 < p[0] < 2000 and -40 < p[1] < 1120: o.dot(p, 4.5, (232, 226, 212), ao * 0.9, outline=(30, 30, 34)); o.text((p[0] + 12, p[1] - 12), s_, "Inter-Bold.otf", 19, (226, 222, 212), ao * 0.9, "l", 2.0)
             KG.strich(o, Q, 1.0, ROT, 3.5, ka); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06); weit = ka * ramp(bm, 60000.0, 250000.0)
             o.dot(fp, 7, ROT, weit, outline=(255, 255, 255)); o.text((fp[0] - 16, fp[1] - 46), "THE FRONT", "Inter-Bold.otf", 24, ROT, weit * ramp(t, 14.4, 14.8), "r", 2.5)
             if t > 14.0:

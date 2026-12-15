@@ -28,6 +28,7 @@ Gewalt ist stilisiert: Getroffene fallen und liegen ruhig, kein Blut."""
 import math
 import numpy as np
 from drei import Geo
+import drei
 import innen as I, front, heimat, gemein as KG
 import lechfeld as LF, leben as LB, bauten as B, schwandorf as SW, volk
 
@@ -758,11 +759,11 @@ class Gheluvelt:
         tg = cam.target; L = []
         if art == "abend":
             F = sorted(self.feuer.tolist(), key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2)
-            for i, p in enumerate(F[:3]): fl = 1.0 + 0.10 * math.sin(ta * 5.1 + i * 2.0) + 0.06 * math.sin(ta * 8.3 + i); L.append(((p[0], p[1], hz(*p) + 0.9), 13.0, (1.5 * fl, 0.82 * fl, 0.30 * fl)))
+            for i, p in enumerate(F[:3]): fl = 1.0 + 0.10 * math.sin(ta * 5.1 + i * 2.0) + 0.06 * math.sin(ta * 8.3 + i); fl *= 0.5 if drei.LOOK else 1.0; L.append(((p[0], p[1], hz(*p) + 0.9), 13.0, (1.5 * fl, 0.82 * fl, 0.30 * fl)))
         elif art == "nacht":
-            K = self.kol; s = self.kopf(ta) + K.a[::68]; x, y, w = self.auf_strasse(s, K.b[::68]); P = sorted([(float(a) - 0.3, float(b) - 0.75, hz(a, b) + 1.7) for a, b in zip(x, y)], key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2); L = [(p, 17.0, (2.3, 1.6, 0.8)) for p in P[:3]]
+            K = self.kol; s = self.kopf(ta) + K.a[::68]; x, y, w = self.auf_strasse(s, K.b[::68]); P = sorted([(float(a) - 0.3, float(b) - 0.75, hz(a, b) + 1.7) for a, b in zip(x, y)], key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2); L = [(p, 17.0, (1.25, 0.86, 0.46) if drei.LOOK else (2.3, 1.6, 0.8)) for p in P[:3]]                       # Runde 7f: Laternenlicht ruhiger (Maentel wurden gelbgruen)
         elif art == "danach":
-            P = sorted(self._laternen(ta), key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2); L = [((p[0], p[1], p[2] + 0.3), 15.0, (2.4, 1.7, 0.85)) for p in P[:3]]
+            P = sorted(self._laternen(ta), key=lambda p: (p[0] - tg[0]) ** 2 + (p[1] - tg[1]) ** 2); L = [((p[0], p[1], p[2] + 0.3), 15.0, (1.7, 1.15, 0.55) if drei.LOOK else (2.4, 1.7, 0.85)) for p in P[:3]]
         return L
     def _braende(self, ta, k):
         R = self.R
@@ -856,6 +857,21 @@ class Gheluvelt:
             if np.hypot(self.briten[:, 0] - x + 0.5, self.briten[:, 1] - y).min() < 1.0 or x > tx - 1.3 or math.hypot(x - tx + 4.3, y - ty - 7.4) < 2.2: continue
             z = hz(x, y); hh = rs.uniform(0.7, 1.3); I.limb(g, (x, y, z), (x, y, z + hh), 0.03, 0.02, (0.36, 0.36, 0.18), 5)
             for j in range(5): a = j * 2.4 + k; zz = z + hh * (0.25 + 0.15 * j); b = Geo(); b.sphere((0, 0, 0), 1.0, np.array((0.40, 0.40, 0.17)) * rs.uniform(0.8, 1.15) if j < 3 else (0.50, 0.42, 0.18), 0.0, 6, 3); I.add(g, b, I.tr(x + 0.22 * math.cos(a), y + 0.22 * math.sin(a), zz) @ I.rz(a) @ I.ry(0.6) @ I.sc(0.19, 0.08, 0.02))
+        if drei.LOOK:                                                                                                     # Runde 7f: Grasbueschel, Stoppelreihen und Maulwurfshuegel auf dem Huegel und am Rastplatz (der Boden war vorn eine glatte Flaeche)
+            rs = np.random.default_rng(71); cx_, cy_, _ = self.MO["lager"]
+            def bueschel(x, y, k=1.0):
+                z = hz(x, y); c = np.array((0.36, 0.41, 0.23)) * rs.uniform(0.92, 1.14) if rs.random() < 0.7 else np.array((0.47, 0.45, 0.27)) * rs.uniform(0.92, 1.1)
+                for j in range(3):
+                    a_ = rs.uniform(0, 6.28); r_ = rs.uniform(0.0, 0.16) * k; hh = rs.uniform(0.07, 0.15) * k; b = Geo(); b.revolve([(0.15 * k, 0.0), (0.13 * k, hh * 0.5), (0.07 * k, hh * 0.9), (0.004, hh)], 6, c * (0.95 + 0.07 * j)); I.add(g, b, I.tr(x + r_ * math.cos(a_), y + r_ * math.sin(a_), z - 0.02) @ I.rz(a_) @ I.ry(rs.uniform(-0.25, 0.25)))
+            for _ in range(5200):
+                x, y = rs.uniform(314.0, 416.0), rs.uniform(-50.0, 50.0)
+                if float(RS(np.array([x]), np.array([y]), 11.0, 91)[0]) < 0.38: continue
+                bueschel(x, y, rs.uniform(0.45, 0.95))
+            for _ in range(520):
+                a_ = rs.uniform(0, 6.28); r_ = 11.5 * math.sqrt(rs.random()); x, y = cx_ + r_ * math.cos(a_), cy_ + r_ * math.sin(a_)
+                if np.hypot(self.feuer[:, 0] - x, self.feuer[:, 1] - y).min() > 1.6: bueschel(x, y, rs.uniform(0.45, 0.9))
+            for _ in range(26):                                                                                           # Maulwurfshuegel (dunkle, nasse Erde)
+                x, y = rs.uniform(316.0, 414.0), rs.uniform(-48.0, 48.0); rr = rs.uniform(0.22, 0.40); b = Geo(); b.revolve([(rr, 0.0), (rr * 0.7, rr * 0.38), (0.01, rr * 0.5)], 8, np.array((0.26, 0.21, 0.15)) * rs.uniform(0.9, 1.1)); I.add(g, b, I.tr(x, y, hz(x, y) - 0.02))
         self.m_nah = self.R.mesh(g)
     def _boden(self, x, y, ang, dz=0.0):
         """Matrix: Figur am Ort, dem Hang in Blickrichtung angepasst (Liegende schweben sonst an einem Ende)."""
@@ -866,6 +882,8 @@ def wenzl_gesicht(g, angst=0.0, mund=0.0):
     """Josef Wenzl, die Hauptfigur – in jeder Szene gleich (Vorgabe Runde 3, Masse wie e_nah.wenzl_kopf): heller Augapfel mit dunkler Pupille, helle Brauen, kleine Nase,
     angedeuteter Mund, strohblondes Haar mit einer Straehne vorn rechts unter dem Muetzenrand; KEINE Wangenscheiben. angst 0..1: die Brauen stellen sich innen hoch,
     die Augen werden groesser; mund 0..1: der Mund steht offen. Das Gesicht wird hier selbst gebaut (lechfeld.gesicht, Spielart 2), damit es reagieren kann."""
+    import kopf
+    if kopf.OHNE: return LF.gesicht(g, art=2, haar=front.WENZL_HAAR)                             # Runde 7e: Koepfe ohne Gesicht gelten auch hier (keine Augen, keine Straehne)
     hr = g.hr; e = Geo(); haut = np.array(I.SKIN, float); ab = 0.33 + 0.025 * math.sin(2 * 2.399 * 2.3); bl = np.array(front.WENZL_HAAR, float); br = bl * 0.9; v = lambda k: math.sin(2 * 2.399 * (k + 1.3)); au = 1.0 + 0.16 * angst
     for sd in (1, -1):
         a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.90), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.888, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.050, hr * 0.105, hr * 0.085 * au))

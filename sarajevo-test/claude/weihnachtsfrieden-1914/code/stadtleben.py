@@ -8,6 +8,7 @@ Nahfiguren (nah()) = ausgearbeitete Buerger fuer die Naheinstellung am Hauptansc
 import math
 import numpy as np
 from PIL import Image
+import drei
 from drei import Geo
 import innen as I
 import lechfeld as LF, leben as LB, ort, schwandorf as SW, bauten as B
@@ -34,6 +35,9 @@ def hut(g, art, col=(0.15, 0.14, 0.14), band=(0.16, 0.14, 0.20)):
     elif art == "dame":
         m.revolve([(hr * 1.02, hr * 0.52), (hr * 0.98, hr * 0.98), (0.004, hr * 1.04)], 18, col); m.revolve([(hr * 1.95, hr * 0.50), (hr * 1.02, hr * 0.58)], 20, col); m.revolve([(hr * 1.95, hr * 0.50), (hr * 1.95, hr * 0.54), (hr * 1.02, hr * 0.62)], 20, col); m.revolve([(hr * 1.04, hr * 0.60), (hr * 1.03, hr * 0.76)], 18, band)
         for k in range(3): m.sphere((hr * 0.95 * math.cos(1.2 + 0.5 * k), hr * 0.95 * math.sin(1.2 + 0.5 * k), hr * 0.74), hr * 0.17, ((0.80, 0.30, 0.28), (0.90, 0.84, 0.60), (0.72, 0.36, 0.50))[k], 0.0, 6, 4)
+    elif art == "tuch" and drei.LOOK:                                                          # Runde 7e: das Tuch liegt UEBER Haar und Dutt (vorher stiess das Haar durch – braune Flecken auf dem weissen Tuch)
+        t = Geo(); t.sphere((0, 0, 0), 1.0, col, 0.0, 16, 10); I.add(m, t, I.tr(-hr * 0.24, 0, hr * 0.16) @ I.sc(hr * 1.14, hr * 1.13, hr * 1.20))
+        t = Geo(); t.sphere((0, 0, 0), 1.0, col, 0.0, 12, 8); I.add(m, t, I.tr(-hr * 0.80, 0, hr * 0.74) @ I.sc(hr * 0.56, hr * 0.56, hr * 0.52)); m.sphere((-hr * 0.60, 0, -hr * 0.95), hr * 0.30, col, 0.0, 6, 4)
     elif art == "tuch": t = Geo(); t.sphere((0, 0, 0), 1.0, col, 0.0, 14, 9); I.add(m, t, I.tr(-hr * 0.16, 0, hr * 0.10) @ I.sc(hr * 1.02, hr * 1.02, hr * 1.16)); m.sphere((-hr * 0.55, 0, -hr * 0.95), hr * 0.30, col, 0.0, 6, 4)
     I.add(g, m, g.Hd); return g
 

@@ -250,4 +250,5 @@ class Schwandorf:
         R = self.R; R.shadow(None); R.begin(cam, fog=fog if fog is not None else 0.5 / max(cam.dist * 4.0, 1400.0))
         R.draw(self.m_grob); R.draw(self.m_fein); R.draw(self.m_stadt)
         if self.m_glut is not None: R.draw(self.m_glut, alpha=0.55, lit=0.0)
-        for m in self.m_baum: R.draw(m)
+        bt = getattr(self, "baum_tint", None)                                                 # Runde 7e: Szenen mit tiefer Abendsonne koennen das Laub abtoenen (sonst neongruen); Vorgabe = unveraendert
+        for m in self.m_baum: R.draw(m) if bt is None else R.draw(m, tint=bt)
