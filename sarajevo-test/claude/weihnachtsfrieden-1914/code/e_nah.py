@@ -7,6 +7,7 @@ BELEGT: Unterricht ueber den Feind (dass, nicht was); Feldgottesdienst, evangeli
 je drei Mann eine fertige Schlinge; die Begruendung (Zivilisten schiessen in Belgien aus den Fenstern) wurde den Leuten GESAGT.
 ANGENOMMEN: alle Orte im Lager, Ablauf und Haltung der Figuren, Tafelbild (nur die Ueberschrift), Kiste/Schreiber/Offizier bei der Strickausgabe, Tageszeit (Abend).
 Regeln: je Bild neu gebaute Figuren haben ein festes `art`; Gegenstaende haengen an den tatsaechlichen Haenden; nichts gleitet (alle stehen)."""
+import drei
 import math
 import numpy as np
 from drei import Geo
@@ -27,6 +28,8 @@ SEIL = (0.76, 0.66, 0.42)
 def wenzl_kopf(g):
     """Wenzl, die Hauptfigur, in jeder Einstellung gleich und sofort erkennbar (Vorgabe Runde 3): heller Augapfel mit dunkler Pupille, strohblondes Haar,
     eine blonde Straehne vorn rechts unter dem Muetzenrand; KEINE Wangenscheiben. Brauen (hell), Nase und Mund kommen aus lechfeld.gesicht (haar = WENZL_HAAR)."""
+    import kopf
+    if kopf.OHNE: return g                                                  # Koepfe ohne Gesicht (15.12.): auch kein Augapfel, keine Straehne – Wenzl erkennt man am strohblonden Haar
     hr = g.hr; e = Geo(); ab = 0.33 + 0.025 * math.sin(2 * 2.399 * 2.3); bl = np.array(front.WENZL_HAAR, float)
     for sd in (1, -1):
         a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.90), 0.0, 8, 6); I.add(e, a_, I.tr(hr * 0.893, sd * hr * ab, hr * 0.10) @ I.sc(hr * 0.034, hr * 0.088, hr * 0.070))      # Augapfel (hell), darauf die Pupille
@@ -124,7 +127,13 @@ class Nah:
             I.limb(al, (fx_, -5.1, 0.09), (fx_, -5.1, 3.1), 0.03, 0.03, (0.30, 0.22, 0.14), 5); al.box((fx_ - 0.02, -5.1, 1.9), (fx_ + 0.02, -3.95, 3.0), (0.52, 0.53, 0.56)); al.box((fx_ - 0.025, -4.75, 2.25), (fx_ + 0.025, -4.3, 2.65), (0.32, 0.55, 0.85))
             I.put(al, LFX.landser(None, rucksack=False, nah=True, art=60 + k_, muetze=False, nod=0.12, reach=(None, I.lokal((fx_, -5.12, 1.28), fx_, -5.5, 0.09, math.pi / 2))), fx_, -5.5, 0.09, math.pi / 2)   # die Rechte haelt die Fahnenstange
         for j in range(10): I.put(al, LFX.landser(None, rucksack=False, nah=True, art=70 + j, muetze=False, h=1.78, nod=0.16, bart="schnauz" if j % 3 == 0 else None, arms=((0.3, 1.4), (0.3, 1.4))), -12.0 - (j % 5) * 1.2, -3.0 - (j // 5) * 1.3, self.Z0, -math.pi / 2)   # Offiziere, Muetze ab
-        for j in range(18): I.put(al, LFX.landser(None, rucksack=False, nah=True, art=90 + j, arms=((1.2, 1.5), (1.2, 1.5))), 11.0 + (j % 6) * 1.2, -3.0 - (j // 6) * 1.3, self.Z0, -math.pi / 2)                                              # Regimentsmusik
+        for j in range(18):                                                                                                         # Regimentsmusik: waehrend der Predigt ruht das Instrument am rechten Arm (Runde 7d: vorher hielten alle die leeren Haende hoch)
+            fm = LFX.landser(None, rucksack=False, nah=True, art=90 + j, arms=((0.12, 0.30), (0.45, 1.25)) if drei.LOOK else ((1.2, 1.5), (1.2, 1.5)))
+            if drei.LOOK:
+                hp = np.asarray(fm.hands[1], float); ms = (0.80, 0.62, 0.22); gr = (0.085, 0.13, 0.17)[j % 3]
+                I.limb(fm, tuple(hp + (0.0, 0.0, -0.05)), tuple(hp + (0.03, 0.0, 0.34)), 0.022, 0.030, ms, 8); I.limb(fm, tuple(hp + (0.03, 0.0, 0.34)), tuple(hp + (0.05, 0.0, 0.34 + gr * 1.3)), 0.032, gr, ms, 12)   # Rohr und Schallbecher nach oben
+                fm.sphere(tuple(hp + (0.0, 0.0, -0.07)), 0.03, ms, 0.0, 8, 5)
+            I.put(al, fm, 11.0 + (j % 6) * 1.2, -3.0 - (j // 6) * 1.3, self.Z0, -math.pi / 2)                                              # Regimentsmusik
         g = Geo(); I.add(g, al, self.M_altar); self.m_altar = R.mesh(g); self.pfarrer_ort = (ax, ay - 0.4, 0.74)
         # ---- Strickausgabe: zwei Glieder (Blick nach Westen, zur tiefen Sonne), Kiste mit Stricken, Schreiber am Tisch, Pyramiden und Rucksaecke dahinter, Wagen
         g0 = Geo(); g = Geo(); self.glied = []; n = 0

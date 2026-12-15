@@ -272,3 +272,10 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - Bilder gezählt (2274 + 1536 + 1668), Ausreißer: keine. Hast nach Korrektur: e_lechfeld ohne Befund; noch knapp über 9: 88,2 s 9,7 · 142,2 s 9,9 (dort läuft auch die Helm-Tafel ein) · 228,2 s 9,6 · 243,2 s 10,0; Einzelbildspitze 16,7 bei 218,6 s (Kartenblende in die Rhein-Welt, 5 Bilder).
 - Lehre: Die Hast bei 170–171 s war kein Schwenk – die Kamera fuhr rückwärts durch eine marschierende Gruppe. Abhilfe: erst über die Köpfe steigen (`e_lechfeld.pose`). Lokale Hast-Messung kostet im neuen Look ~9 s je Bild; kurze Spannen messen oder gleich auf Vast.
 - Datei mit Sprecher liegt nur im Arbeitsordner (`ausgabe/muster/…runde7…mit_ton.mp4`, von Git ausgenommen).
+
+## Runde 7e – Kleinigkeiten nach der Abnahme der drei Minuten (noch nicht gerendert)
+- Fenster München (Film 149,4 s): Fensterschichten in `bauten.fenster` weiter auseinander (kein Flimmern in der Ferne). Zwei Nachbarbilder verglichen: nur Figuren bewegen sich.
+- Film 172,3–175,8 s: Tafel „Der Feind“ leuchtet auf (Ringwellen), dazu Lupe auf Lehrer mit Zeigestock (`e_lechfeld.bild`).
+- Film 180,5–183,4 s: Sprechblase am Pfarrer, Bildzeichen Kreuz + Schwert (kein erfundener Wortlaut).
+- Regimentskapelle hält Instrumente (vorher leere erhobene Hände).
+- Wenzl in `e_nah.wenzl_kopf` ohne Augen (Regel „ohne Gesicht“).

@@ -302,6 +302,14 @@ class Szene:
         if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 177.6, 180.6), -70, -200, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
         if teil == 2: wp = e_nah.st_ort(e_nah.RP); KG.schild(o, (wp[0], wp[1], 1.25), "WENZL", auf(t, 186.6, 188.9), -150, -170, 26, AMBER)
         KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 179.4, 181.4, 0.3), farbe=KG.ROT_T)
+        if teil == 2 and drei.LOOK:                                                                              # Runde 7e (Wunsch): Sprechblase am Pfarrer – Kreuz und Schwert = „heiliger Krieg“ (Bildzeichen, kein erfundener Wortlaut)
+            import blase
+            if "kreuzschwert" not in blase.EXTRA:
+                def _ks(d, P, linie, s):
+                    w = max(2, int(s * 0.24)); linie([(-0.52, -0.86), (-0.52, 0.86)], blase.TINTE, w); linie([(-0.98, -0.36), (-0.06, -0.36)], blase.TINTE, w)
+                    linie([(0.56, -0.90), (0.56, 0.42)], blase.ROT, w); linie([(0.22, 0.42), (0.90, 0.42)], blase.ROT, w); linie([(0.56, 0.42), (0.56, 0.86)], blase.ROT, max(2, int(w * 0.8)))
+                blase.EXTRA["kreuzschwert"] = _ks
+            pf = N.pfarrer_ort; blase.zeichne(o, cam, (pf[0], pf[1], pf[2] + 1.92), "kreuzschwert", drei.pulse(t, 180.5, 183.4, 0.3, 0.4), "r", 1.5)
         a = auf(t, 184.6, 188.6)
         if a > 0.004:
             KG.tafel(o, "1 NOOSE FOR EVERY 3 MEN", "RECORDED FOR ONE COMPANY", a); KG.quelle(o, "DIARY OF AN OFFICER OF THE REGIMENT, OCTOBER 1914", a); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; gez = False
@@ -321,9 +329,20 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Bild
     def bild(self, t, teil):
         R = self.R; cam, st, ka = self.kamera(t, teil); na = 0.0
+        lup = None
         if teil == 0: zu = ka >= 0.999 and st[2] * 111320.0 * math.cos(math.radians(TLL[1])) > 2.2 * RK; na = 0.85 * ease(ramp(t, 161.2, 163.2)); self.welt1(t, cam, zu, na); bloom, vig = 0.45, 0.35
-        else: bloom, vig = self.welt2(t, cam, teil)
+        else:
+            lup = None
+            if drei.LOOK and teil == 1 and 172.2 < t < 175.9 and not getattr(self, "pov", False):                    # Runde 7e (Wunsch): zum Satz ueber das Feindbild eine Lupe auf den Lehrenden mit dem Zeigestock an der Tafel
+                N = self.N; pl = (N.M_lehr @ np.array((-0.2, -0.95, 0.0, 1.0)))[:3]; lc = KG.lupencam(tuple(pl), 330.0, 6.0, 12.5, 1.8, 30.0)
+                b_, v_ = self.welt2(t, lc, 1); li = Image.fromarray(R.end(None, bloom=b_, thr=1.0, vig=0.0, fade=1.0)); lw, lh = li.size; lup = li.crop(((lw - lh) // 2, 0, (lw + lh) // 2, lh))
+            bloom, vig = self.welt2(t, cam, teil)
         o = Overlay(cam); self.zeichnung(o, t, cam, st, ka, teil, na)
+        if teil == 1 and lup is not None:
+            e_ = sm(172.3, 173.1, t) * (1 - sm(175.2, 175.8, t)); an = cam.px(tuple((self.N.M_lehr @ np.array((-0.05, 0.0, 2.1, 1.0)))[:3]))
+            if an is not None and e_ > 0.004:
+                for t0_ in (172.4, 173.3, 174.2): KG.ankunft(o, (an[0], an[1]), t, t0_, RED, 0.9, 54.0)                   # die Tafel „Der Feind“ leuchtet auf (drei Ringwellen)
+                KG.lupe(o, lup, (1480.0, 340.0), 232.0, anker=(an[0], an[1]), col=RED, titel="THE LESSON", unter="WHO THE ENEMY IS", seite="l", ein=e_)
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 161.6, 162.2)) + ramp(ta, 165.6, 166.2) * (1 - ramp(ta, 170.0, 170.8)), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht
