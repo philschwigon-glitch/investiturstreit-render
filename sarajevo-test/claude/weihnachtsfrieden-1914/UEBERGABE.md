@@ -254,3 +254,14 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - `reise.haus`: Fenster mit Gewände/Bank/Läden, Tür, Sockel, Kamin, Giebelfenster; Rhein: Wasser als eigenes Netz (`m_wasser`), Kirche mit Fenstern/Uhr/Kreuz, knollige Kronen (`_kugel`), feinere Dunstlagen. Lechfeld-Orte nutzen `reise.haus`.
 - `verladen.py`: Laterne mit Glas und Dach (`_laterne`), Lichthöfe. `umland.Rheinleben`: mehr Winkende am Leinpfad, Gänse. `muenchen._platte`: ferne Mengen als Kopfreihen. `lechfeld.kolonnen`: drei Schrittgruppen.
 - **Beim nächsten Render zusätzlich prüfen:** Wasserglanz (Flimmern?), Speichenräder in der Ferne, Fenstergewände/Läden aus der Ferne, Renderzeit je Bild (Fahrwerk wird je Bild neu gebaut).
+
+### Runde 7d (15.12.): Kategorien-Durchgang 76,2–258,8 s, weiter nur an Standbildern
+- **Rhein-Ankunft:** Landepose des Kartenflugs neu (`f_fahrt.py`, Schlüssel `rued` 217,6/219,2): Denkmal, Ort, Zug und Fluss in EINEM Bild, solange der Sprecher das Denkmal nennt (Film 217,2–220,5 s); Schild entsprechend früher.
+- **Bahnhof Schwandorf:** `schwandorf.baeume_ohne()` räumt Stadtbäume aus der Bahnsteigzone; winkende Arme rund; Pflaster/Wiesen ruhiger. `schwandorf.licht()`: die warme Abend-Aufhellung gilt nur noch bei tiefer Sonne (bei 48° färbte sie Wiesen gelbgrün, Pflaster weiß).
+- **Freie Strecke (104,5–108,4):** eigenes Licht `abschied.strecke_licht()` (Septembermittag, Schatten der festen Dinge), schmale Gewanne mit Reihen, Getreidehocken, Vieh im Vordergrund, Heckenstreifen dort geräumt (`umland.land(verbot=…)`), Rauchfahne aus 120 unregelmäßigen Ballen.
+- **Lechfeld Tag:** Sonne höher (lange Baumschatten lasen sich als Schlieren).
+- **Aachen:** Flur 28° gegen die Bahn gedreht und an der Bahn fein gerastert (1,25 m, 4 cm über dem groben Boden), Ackerreihen, Körnung; Hecken aus `natur.busch`. Güterwagen aus Brettern (`reise._bretter`). Kaminrauch am Rhein (`reise.kaminrauch`).
+- **Karte:** Flüsse bekommen im tiefen Zoom Breite und runde Bögen (gedeckelt, weil die Flussdaten grob sind). Overpass bricht über den Proxy weiterhin ab.
+- **Lehre:** Grelle Farben kamen fast nie aus der Grundfarbe, sondern aus dem Licht (Aufhellfaktoren für eine andere Tageszeit). Erst das Licht prüfen, dann Farben ändern.
+- Prüfwerkzeug Bewegung: Bildpaar im Abstand 0,5 s + Differenzbild (zeigt, was stillsteht) – liegt nur im Arbeitsordner (`beweg.py`).
+- Nicht gerendert, nichts in Bewegung gesehen, kein Ton gehört. Nächster ZIEL-Branch weiter `vast-weihnacht-62`.
