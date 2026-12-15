@@ -265,3 +265,10 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - **Lehre:** Grelle Farben kamen fast nie aus der Grundfarbe, sondern aus dem Licht (Aufhellfaktoren für eine andere Tageszeit). Erst das Licht prüfen, dann Farben ändern.
 - Prüfwerkzeug Bewegung: Bildpaar im Abstand 0,5 s + Differenzbild (zeigt, was stillsteht) – liegt nur im Arbeitsordner (`beweg.py`).
 - Nicht gerendert, nichts in Bewegung gesehen, kein Ton gehört. Nächster ZIEL-Branch weiter `vast-weihnacht-62`.
+
+### Runde 7 gerendert (15.12.): 1:16–4:18 im neuen Look
+- Läufe: `vast-weihnacht-62` (alle 24 Stücke, 2294 s, Stand `5801f29`) und `vast-weihnacht-63` (nur korrigierte Stücke: c 1 · e 2,3 · f 3,5,6; Stand `f8593a1`). Nächster ZIEL-Branch: `-64`.
+- `vast-lauf.sh`: SZENEN-Eintrag `Name:Dauer:Stücke` (z. B. `e_lechfeld:51.2:2,3`) rendert nur diese Stücke neu. Zusammensetzen aus zwei Branches: Skript `misch.sh` (nur im Arbeitsordner).
+- Bilder gezählt (2274 + 1536 + 1668), Ausreißer: keine. Hast nach Korrektur: e_lechfeld ohne Befund; noch knapp über 9: 88,2 s 9,7 · 142,2 s 9,9 (dort läuft auch die Helm-Tafel ein) · 228,2 s 9,6 · 243,2 s 10,0; Einzelbildspitze 16,7 bei 218,6 s (Kartenblende in die Rhein-Welt, 5 Bilder).
+- Lehre: Die Hast bei 170–171 s war kein Schwenk – die Kamera fuhr rückwärts durch eine marschierende Gruppe. Abhilfe: erst über die Köpfe steigen (`e_lechfeld.pose`). Lokale Hast-Messung kostet im neuen Look ~9 s je Bild; kurze Spannen messen oder gleich auf Vast.
+- Datei mit Sprecher liegt nur im Arbeitsordner (`ausgabe/muster/…runde7…mit_ton.mp4`, von Git ausgenommen).
