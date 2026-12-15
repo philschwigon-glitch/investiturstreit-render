@@ -27,7 +27,9 @@ for eintrag in ${SZENEN:?}; do
   echo "gerendert nach $(( $(date +%s) - t )) s: $(cd $W/aus/$sz && du -ch t*/*.mp4 | tail -1)"
   # kaputte Stuecke (Kodierer abgebrochen, Datei ohne Kopf) einzeln und nacheinander neu rendern - sonst merkt man es erst nach dem Holen
   for i in $IDX; do
-    f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && continue
+    f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; soll=$(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*(i+1)//n-f*i//n)" $dur $N $i)
+    # auch abgeschnittene Stuecke zaehlen als kaputt (Lauf 65: Grafikkarte fiel aus, vier Stuecke waren lesbar, aber zu kurz)
+    [ "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $f 2>/dev/null)" = "$soll" ] && continue
     echo "KAPUTT $sz Stueck $i, neu: $(tail -c 400 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -3 | cut -c1-160 | tr '\n' '|')"; rm -f $W/aus/$sz/t$i/*.mp4
     read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
     (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i timeout -s ABRT ${FRIST:-900} python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $f)
