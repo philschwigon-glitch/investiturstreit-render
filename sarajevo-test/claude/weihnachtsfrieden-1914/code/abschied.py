@@ -499,7 +499,7 @@ class Abschied:
         if drei.LOOK:                                                                           # Runde 7d: Vieh auf den Nahfeldern suedlich der Bahn (der Heckenstreifen dort ist frei geraeumt)
             r2 = np.random.default_rng(77)
             for xk in np.arange(-1400.0, 1400.0, 46.0):
-                cx_, cy_ = xk + float(r2.uniform(-12, 12)), float(r2.uniform(-92.0, -44.0)); fk = ((0.50, 0.43, 0.35), (0.62, 0.50, 0.34), (0.36, 0.26, 0.19), (0.78, 0.74, 0.66))
+                cx_, cy_ = xk + float(r2.uniform(-12, 12)), float(r2.uniform(-78.0, -42.0)); fk = ((0.50, 0.43, 0.35), (0.62, 0.50, 0.34), (0.36, 0.26, 0.19), (0.78, 0.74, 0.66))
                 for j in range(int(r2.integers(2, 6))): I.put(g, LB.kuh(grast=r2.random() < 0.75, farbe=fk[int(r2.integers(4))]), cx_ + float(r2.uniform(-8, 8)), cy_ + float(r2.uniform(-7, 7)), 0.0, float(r2.uniform(0, 6.28)))
         self.m_str = [R.mesh(g)] + list(UM.land(R, 1914, -1300.0, 1300.0, frei=34.0, verbot=(-135.0, -34.0) if drei.LOOK else None)[:2])
         wl = lambda az, a_, b_, c_: 0.5 + 0.28 * math.sin(math.radians(az) * a_ + c_) + 0.22 * math.sin(math.radians(az) * b_ + 2.0 * c_); k = Geo()

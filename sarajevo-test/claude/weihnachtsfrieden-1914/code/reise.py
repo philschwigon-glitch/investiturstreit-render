@@ -715,17 +715,28 @@ class Reise:
         R = self.R; r = np.random.default_rng(52); g = Geo()
         # Runde 5 (Rueckmeldung „Landschaft“): statt einer gleichmaessig gruenen Flaeche eine Flur aus Streifenaeckern, Wiesen und Rainen (lechfeld.flurfarbe, stetig, keine
         # harten Kanten), dazu Hecken an Feldgrenzen und ein Feldweg neben der Bahn. ANGENOMMEN: Aufteilung der Flur (ortsueblich fuer das Aachener Vorland, keine Flurkarte).
-        import lechfeld as LF_; Xa, Ya = np.meshgrid(np.arange(-900.0, 900.1, 5.0), np.arange(-700.0, 700.1, 5.0)); Ca = LF_.flurfarbe(Xa + 4000.0, Ya + 2500.0, False) * np.array((0.96, 1.0, 0.92))
+        import lechfeld as LF_; Xa, Ya = np.meshgrid(np.arange(-900.0, 900.1, 5.0), np.arange(-700.0, 700.1, 5.0)); dreh = (lambda X_, Y_: (0.883 * X_ - 0.469 * Y_ + 4000.0, 0.469 * X_ + 0.883 * Y_ + 2500.0)) if drei.LOOK else (lambda X_, Y_: (X_ + 4000.0, Y_ + 2500.0))   # Runde 7d: Flur 28 Grad gegen die Bahn gedreht (ein Acker laengs der Gleise las sich als breite Piste)
+        Ca = LF_.flurfarbe(*dreh(Xa, Ya), False) * np.array((0.96, 1.0, 0.92))
         wg = np.clip(1.0 - np.abs(Ya + 19.0) / 2.2, 0, 1)[..., None]; Ca = Ca * (1 - 0.85 * wg) + np.array((0.52, 0.46, 0.36)) * 0.85 * wg                                         # Feldweg laengs der Bahn
         Pa = np.stack([Xa, Ya, np.zeros_like(Xa)], -1); Qa = np.stack([Pa[:-1, :-1], Pa[:-1, 1:], Pa[1:, 1:], Pa[1:, :-1]], 2).reshape(-1, 4, 3); CQa = np.stack([Ca[:-1, :-1], Ca[:-1, 1:], Ca[1:, 1:], Ca[1:, :-1]], 2).reshape(-1, 4, 3)
         g.tris(np.concatenate([Qa[:, [0, 1, 2]], Qa[:, [0, 2, 3]]]), np.concatenate([CQa[:, [0, 1, 2]], CQa[:, [0, 2, 3]]])); boden(g, -900, -10.5, 900, 4.5, SCHOTTER, 3.0, 0.03, 0.06)
+        if drei.LOOK:                                                                                                                # Runde 7d: an der Bahn dieselbe Flur fein gerastert (1,25 m) – im 5-m-Raster verliefen Gewanne und Raine zu Flecken
+            Xf, Yf = np.meshgrid(np.arange(-620.0, 620.1, 1.25), np.arange(-170.0, 170.1, 1.25)); Cf = LF_.flurfarbe(*dreh(Xf, Yf), True) * np.array((0.96, 1.0, 0.92))
+            xr_, yr_ = dreh(Xf, Yf); ack = np.clip((Cf[..., 0] - Cf[..., 1] + 0.03) * 14.0, 0, 1); kf_ = front._rausch(Xf + 91.0, Yf - 37.0, 1.6, 31); kg_ = front._rausch(Xf - 55.0, Yf + 12.0, 4.5, 32)
+            Cf = Cf * (1.0 + 0.15 * ack * np.sin(yr_ * (2 * math.pi / 5.0)) + 0.11 * (kf_ - 0.5) + 0.08 * (kg_ - 0.5))[..., None]             # Ackerbeete auf Acker/Stoppel, feine Koernung ueberall
+            wg = np.clip(1.0 - np.abs(Yf + 19.0) / 2.2, 0, 1)[..., None]; Cf = Cf * (1 - 0.85 * wg) + np.array((0.52, 0.46, 0.36)) * 0.85 * wg
+            Pf = np.stack([Xf, Yf, np.full_like(Xf, 0.04)], -1); Qf = np.stack([Pf[:-1, :-1], Pf[:-1, 1:], Pf[1:, 1:], Pf[1:, :-1]], 2).reshape(-1, 4, 3); CQf = np.stack([Cf[:-1, :-1], Cf[:-1, 1:], Cf[1:, 1:], Cf[1:, :-1]], 2).reshape(-1, 4, 3)
+            nb_ = ~((Qf[:, 0, 1] > -11.0) & (Qf[:, 2, 1] < 5.0)); Qf, CQf = Qf[nb_], CQf[nb_]                                          # unter dem Schotterband nichts doppelt
+            g.tris(np.concatenate([Qf[:, [0, 1, 2]], Qf[:, [0, 2, 3]]]), np.concatenate([CQf[:, [0, 1, 2]], CQf[:, [0, 2, 3]]]))
         rh = np.random.default_rng(77)
         for i in range(34):                                                                                                          # Hecken: Reihen dichter Buesche quer und laengs
             hx, hy = rh.uniform(-860, 860), rh.choice([-1, 1]) * rh.uniform(30, 420); ln = rh.uniform(40, 130); wk = rh.choice([0.0, math.pi / 2]) + rh.uniform(-0.08, 0.08); n_ = int(ln / 1.7)
             for j in range(n_):
                 u = j / max(1, n_ - 1) - 0.5; px_, py_ = hx + math.cos(wk) * ln * u, hy + math.sin(wk) * ln * u
                 if abs(py_) < 24: continue
-                hh = rh.uniform(1.0, 1.7); kg = Geo(); kg.sphere((0, 0, 0), 1.0, np.array((0.20, 0.30, 0.13)) * rh.uniform(0.8, 1.2), 0.0, 6, 4); I.add(g, kg, I.tr(px_, py_, hh * 0.45) @ I.sc(1.1, 1.1, hh * 0.6))
+                hh = rh.uniform(1.0, 1.7); kf = rh.uniform(0.8, 1.2)
+                if drei.LOOK: import natur; nr = np.random.default_rng(i * 1000 + j); I.add(g, natur.busch(nr, 1.0, natur.HERBST[2:3] + natur.GRUEN[:3], abs(py_) < 120), I.tr(px_, py_, 0.0) @ I.rz(nr.uniform(0, 6.28)) @ I.sc(1.25, 1.25, hh * 0.95)); continue
+                kg = Geo(); kg.sphere((0, 0, 0), 1.0, np.array((0.20, 0.30, 0.13)) * kf, 0.0, 6, 4); I.add(g, kg, I.tr(px_, py_, hh * 0.45) @ I.sc(1.1, 1.1, hh * 0.6))
         gleis(g, -900, 900, 0.0, 0.0, 0.0, bett=False); gleis(g, -900, 900, self.YG, 0.0, 0.0, bett=False)   # ohne Schwellen: sie flimmerten im flachen Blick
         for xs in np.arange(-880, 900, 60.0): I.limb(g, (xs, 6.0, 0.0), (xs, 6.0, 7.5), 0.12, 0.08, (0.30, 0.22, 0.14), 6); g.box((xs - 0.8, 5.95, 6.8), (xs + 0.8, 6.05, 6.92), (0.30, 0.22, 0.14))
         for i in range(160):
