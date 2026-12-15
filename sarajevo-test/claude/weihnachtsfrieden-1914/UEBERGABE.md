@@ -234,3 +234,13 @@ Neu gegenüber Runde 5b:
 - Prüfwerkzeuge: `werkzeug/pruef/flimmer.py`, `werkzeug/pruef/flaechen.py`.
 
 Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf die Kritik zu Video 14 überarbeitet (Schüsse, Stürze, Tiere, Landschaft). Hast leicht über der Grenze bei 87–88 s und 171 s. Kolonnen laufen im Gleichschritt.
+
+## Runde 7 (15.12.): Köpfe ohne Gesicht, neuer Look – NUR an Standbildern, nichts gerendert
+- **Vorgabe des Nutzers:** Köpfe ohne Gesicht (Variante B, wie beim Jesus-Video). NICHT rendern, bis die drei Minuten 1:16–4:18 an Standbildern „bestmöglich“ sind und er die Bilder freigibt.
+- `code/kopf.py`: Kopfmodul (geformter Kopf, Haar, Ohren, Mütze). Standard = ohne Gesicht (`OHNE`); `GESICHT_MIT=1` zeigt die verworfene Fassung mit Gesicht. `front.augen` und `front.wenzl_zuege` zeichnen dann nichts mehr (auch keine Augenpunkte bei fernen Figuren). Wenzl erkennt man am blonden Haar.
+- `code/natur.py` (neu): `baum`, `pappel`, `busch`, `hecke`, `ballen` – weiche Kronen mit Farbverlauf. Angeschlossen in `schwandorf.laubbaum`, `reise.baum/pappel`, `lechfeld.baum` (laub/klein/jung), `umland.land` (Hecken), `bauten.obstbaum`, `abschied` (Pappeln). Die alten Zufallszahlen werden weiter verbraucht, damit alle Orte gleich bleiben.
+- `code/drei.py`, Schalter `LOOK` (`LOOK_ALT=1` = wie vorher): Bodenkorn nur auf großen Netzen (> 60 m, `R._korn`), Bewuchs kräftiger gefleckt, Himmelslicht am Rand, Sonne/Hof und weiche Wolken im Himmel (`env["wolken"]`, `env["wgrau"]`, sonst automatisch nach Sonnenstärke), Dunst leuchtet zur Sonne, milde Farbstimmung (`R.grade`), `R.dampf()` = Rauchballen mit weichem Rand. `heimat.wolken`/`reise.wolken` liefern nur noch einen unsichtbaren Platzhalter.
+- `heimat.bau`: Fassaden mit spiegelndem Glas, Fensterkreuz (14 cm), Fensterbank, Sockel, Gesimsen. `abschied`: Bahnsteig aus Platten, Bänke, Laternen, Gepäck. `reise`: Schleppzug auf dem Rhein weiter draußen (`SCHLEPP_Y`).
+- AO blendet mit der Entfernung aus (schwarzer Kasten beim Schwandorf-Zoom behoben); `c_aufbruch`: Kamera steigt von Wenzl nur noch auf, weiche Blende zum König; Ortskarte nur ~7 s am Anfang eines Orts.
+- **Beim nächsten Render prüfen:** Flimmern der Fensterkreuze aus der Ferne, Hast an der neuen Königs-Einstellung (148 s) und am Rhein (221/227/243 s), Bodenkorn bei Fahrt. Nächster ZIEL-Branch: `vast-weihnacht-62`.
+- **Offen:** Rhein/Abteil/Feldgottesdienst kaum verändert; stehende Figuren steif, Kolonne im Gleichschritt; Zivilisten haben noch den alten runden Kopf; Szenen vor 1:16 und nach 4:18 nur automatisch mitgezogen.

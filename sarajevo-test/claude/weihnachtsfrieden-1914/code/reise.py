@@ -487,7 +487,7 @@ class Reise:
         R = self.R; R.shadow(None); R.begin(cam, fog=0.0022); R.draw(self.m_gkul, lit=0.0); R.draw(self.m_gbf); self.zug.bild(self.g_xf, t=t, v=0.0, wer="guck", dampf=0.4)
 
     # ---------------------------------------------------------------------------------------- Rhein bei Ruedesheim, Niederwalddenkmal
-    DENKMAL = (70.0, 352.0); WASSER = -3.2
+    DENKMAL = (70.0, 352.0); WASSER = -3.2; SCHLEPP_Y = -29.0 if drei.LOOK is False else -74.0          # Runde 7: Schleppzug weiter drauszen im Strom (zog vorher dicht vor der Kamera vorbei: Hast 11)
     @staticmethod
     def rhein_h(x, y):
         x = np.asarray(x, float); y = np.asarray(y, float); s = np.sin(np.clip((y - 46.0) / 330.0, 0, 1) * math.pi / 2) ** 1.1; s2 = np.clip((y - 400.0) / 400.0, 0, 1)
@@ -594,9 +594,9 @@ class Reise:
     def rhein_bild(self, cam, t, xf, v=6.0, wer="wink", abteil=None):
         """abteil = x-Ort des Abteils (Kamera drinnen): dann wird der Zug nicht gezeichnet, nur die dunkle Kulisse des Abteils."""
         R = self.R; R.shadow(None); R.begin(cam, fog=0.0006); self.himmel(cam, self.m_rwolk, 0.5); R.draw(self.m_rkul, lit=0.0, alpha=0.55); R.draw(self.m_rkul2, lit=0.0, alpha=0.75); R.draw(self.m_rhein)
-        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, -29.0, self.WASSER))
+        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
         for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al, depth_write=False)
-        rauch(R, self.zug.m_dampf, (xs + 9.4, -29.0, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
+        rauch(R, self.zug.m_dampf, (xs + 9.4, self.SCHLEPP_Y, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
         if abteil is None:
             Z = self.zug; Z.bild(xf, t=t, v=v, wer=wer, dampf=0.5, leer=(self.r_fen,)); p = Z.fenster(xf, self.r_fen); R.draw(self.m_rwenzl, I.tr(p[0], -1.12, 1.0)); self.r_wenzl = (p[0], -1.6, 2.6)
         else: R.draw(self.m_abteil, I.tr(abteil, 0.0, 0.0))
@@ -604,9 +604,9 @@ class Reise:
     def rhein_welt(self, cam, t, dampf, fog=0.0006):
         """Rheintal ohne Zug (der kommt aus transport.py); dampf = Netz fuer den Rauch des Schleppers."""
         R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_rwolk, 0.5); R.draw(self.m_rkul, lit=0.0, alpha=0.55); R.draw(self.m_rkul2, lit=0.0, alpha=0.75); R.draw(self.m_rhein)
-        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, -29.0, self.WASSER))
+        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
         for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al * (1 - ramp_(cam.eye[2], 60.0, 260.0)), depth_write=False)
-        rauch(R, dampf, (xs + 9.4, -29.0, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
+        rauch(R, dampf, (xs + 9.4, self.SCHLEPP_Y, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
     def aachen_welt(self, cam, t, xg, vg=0.8, fog=0.0011):
         R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_decke, 0.45); R.draw(self.m_akul, lit=0.0); R.draw(self.m_aachen); self._gz.bild(xg, self.YG, t=t, v=vg)
     def belg_welt(self, cam, fog=0.0026):
