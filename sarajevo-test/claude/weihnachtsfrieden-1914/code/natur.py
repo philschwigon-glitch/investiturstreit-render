@@ -46,9 +46,9 @@ def baum(rng, h=8.0, kr=3.0, farben=GRUEN, fein=2, form="rund", stamm=RINDE, x=0
 
 def pappel(rng, h=16.0, farbe=(0.16, 0.27, 0.12), fein=1, g=None, x=0.0, y=0.0, z=0.0):
     """Saeulenpappel: schlanke, leicht unregelmaessige Krone aus gestapelten Ballen."""
-    t = Geo(); c0 = np.array(farbe) * rng.uniform(0.88, 1.12); I.limb(t, (0, 0, 0), (0, 0, h * 0.35), 0.020 * h, 0.014 * h, (0.20, 0.16, 0.12), 6); n = 4 if fein else 3
+    t = Geo(); c0 = np.array(farbe) * rng.uniform(0.88, 1.12); I.limb(t, (0, 0, 0), (0, 0, h * 0.35), 0.020 * h, 0.014 * h, (0.20, 0.16, 0.12), 6); n = 7 if fein else 4
     for k in range(n):
-        u = k / (n - 1); r = h * (0.060 + 0.040 * math.sin(math.pi * (0.25 + 0.6 * u))); ballen(t, (rng.uniform(-0.01, 0.01) * h, rng.uniform(-0.01, 0.01) * h, h * (0.26 + 0.64 * u)), r, c0 * (0.90 + 0.14 * u), rng, 12, 12, 0.12, sz=2.0)
+        u = k / (n - 1); r = h * (0.050 + 0.042 * math.sin(math.pi * (0.20 + 0.72 * u))) * rng.uniform(0.92, 1.08); ballen(t, (rng.uniform(-0.01, 0.01) * h, rng.uniform(-0.01, 0.01) * h, h * (0.24 + 0.68 * u)), r, c0 * (0.90 + 0.14 * u) * rng.uniform(0.94, 1.06), rng, 12, 10, 0.22, sz=1.55)
     if g is not None: I.put(g, t, x, y, z, rng.uniform(0, 6.283)); return g
     return t
 

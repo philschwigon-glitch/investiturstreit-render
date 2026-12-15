@@ -100,9 +100,16 @@ def baum(g, x, y, r, z=0.0, h=None, col=(0.34, 0.33, 0.15), kahl=False):
         for k in range(5): a = k * 2.4 + x; I.limb(g, (x, y, z + h * (0.7 + 0.06 * k)), (x + math.cos(a) * r * 0.7, y + math.sin(a) * r * 0.7, z + h + r * (0.5 + 0.2 * k)), 0.03 * r, 0.012 * r, (0.25, 0.19, 0.13), 5)
     else: g.sphere((x, y, z + h + r * 0.6), r, col, 0.0, 10, 7)
 
+def _kugel(g, c, rr, col, saat, stamm=False):
+    """Runde 7c: Baumkrone in der Ferne – unter dem neuen Look ein knolliger Ballen mit Farbverlauf (natur.ballen) statt einer glatten Kugel."""
+    if not drei.LOOK: g.sphere(c, rr, col, 0.0, 8, 6); return
+    import natur; rg = np.random.default_rng(int(abs(saat) * 10) % 2147483647)
+    if stamm: I.limb(g, (c[0], c[1], c[2] - rr * 0.9), (c[0], c[1], c[2] - rr * 0.2), 0.10 * rr, 0.07 * rr, natur.RINDE if hasattr(natur, "RINDE") else (0.25, 0.19, 0.13), 6)
+    natur.ballen(g, np.asarray(c, float), rr, tuple(np.asarray(col, float) * 1.12), rg, 12, 8, 0.16, 0.95, 1.0)
+
 def pappel(g, x, y, h, col=(0.10, 0.13, 0.09)):
     if drei.LOOK:
-        import natur; natur.pappel(np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647), h, tuple(np.asarray(col, float) * 1.10), 1, g=g, x=x, y=y); return
+        import natur; natur.pappel(np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647), h, tuple(np.asarray(col, float) * np.array((0.92, 1.04, 1.0))), 1, g=g, x=x, y=y); return
     I.limb(g, (x, y, 0), (x, y, h * 0.3), 0.18, 0.14, (0.12, 0.10, 0.08), 6); g.revolve([(0.02, h * 0.2), (h * 0.085, h * 0.42), (h * 0.07, h * 0.75), (0.02, h)], 8, col, 0.0, (x, y, 0))
 
 def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, glas=(0.08, 0.09, 0.12), stock=None, hell=0.0, r=None):
@@ -118,7 +125,39 @@ def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, gl
                 u0 = a * (1 - (k + 1) / n); zz = h + (f - h) * (k + 1) / n + 0.5
                 q.box((-u0 - a / n, sd, h - 0.2), (-u0, sd + 0.28, zz), col); q.box((u0, sd, h - 0.2), (u0 + a / n, sd + 0.28, zz), col)
             q.box((-a / n * 0.5, sd, h), (a / n * 0.5, sd + 0.28, f + 1.1), col)
-    if fenster:
+    if fenster and drei.LOOK:
+        # Runde 7c: Fenster mit hellem Gewaende, Bank und (an manchen Haeusern) Laeden; Tuer mit Rahmen und Stufe; Sockel; Kamin. Annahme: schlichte verputzte Haeuser, Laeden gruen/braun.
+        st = stock or max(1, int(h / 2.9)); sg = h / st; n = max(2, int(w / 2.3)); m = max(2, int(d / 2.6)); hsh = abs(math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1.0
+        rahm = np.clip(col * 1.16 + 0.04, 0, 1); lad = ((0.20, 0.30, 0.20), (0.34, 0.22, 0.14), (0.24, 0.28, 0.34))[int(hsh * 3) % 3] if hsh > 0.45 else None; sock = col * 0.72
+        def fen(P, U, z0, z1, c_, e, tuer=False):
+            # P = Punkt auf der Wand (Mitte unten), U = Einheitsvektor laengs der Wand, Aussen-Normale = (U[1], -U[0])
+            Nn = np.array((U[1], -U[0], 0.0)); U3 = np.array((U[0], U[1], 0.0)); P = np.array((P[0], P[1], 0.0))
+            def fl_(ua, ub, za, zb, aus, cc, em=0.0): q.quads([[P + U3 * ua + Nn * aus + (0, 0, za), P + U3 * ub + Nn * aus + (0, 0, za), P + U3 * ub + Nn * aus + (0, 0, zb), P + U3 * ua + Nn * aus + (0, 0, zb)]], cc, em)
+            if tuer:
+                fl_(-0.66, 0.66, 0.0, 2.32, 0.03, rahm); fl_(-0.5, 0.5, 0.0, 2.1, 0.07, (0.24, 0.16, 0.10)); fl_(-0.5, 0.5, 1.72, 2.1, 0.09, glas)
+                a0 = P + U3 * -0.8 + Nn * 0.02; a1 = P + U3 * 0.8 + Nn * 0.55; q.box((min(a0[0], a1[0]), min(a0[1], a1[1]), -0.3), (max(a0[0], a1[0]), max(a0[1], a1[1]), 0.16), (0.62, 0.60, 0.56)); return
+            fl_(-0.54, 0.54, z0 - 0.12, z1 + 0.12, 0.03, rahm); fl_(-0.42, 0.42, z0, z1, 0.07, c_, e)
+            if not e: fl_(-0.035, 0.035, z0, z1, 0.10, rahm); fl_(-0.42, 0.42, z0 + (z1 - z0) * 0.60, z0 + (z1 - z0) * 0.60 + 0.07, 0.10, rahm)
+            a0 = P + U3 * -0.58 + Nn * 0.02 + (0, 0, z0 - 0.20); a1 = P + U3 * 0.58 + Nn * 0.16 + (0, 0, z0 - 0.10); q.box(np.minimum(a0, a1), np.maximum(a0, a1), rahm * 0.95)
+            if lad is not None:
+                for sd in (-1, 1): fl_(sd * 0.56, sd * 0.96, z0 - 0.04, z1 + 0.04, 0.06, lad)
+        for fl in range(st):
+            z0 = fl * sg + sg * 0.32; z1 = z0 + sg * 0.48
+            for i in range(n):
+                u = -a + (i + 0.5) * w / n; e = hell if (hell > 0 and (r.random() < 0.18 if r is not None else False)) else 0.0; c_ = (1.0, 0.78, 0.42) if e else glas
+                if fl == 0 and i == n // 2: fen((u, -b), (1.0, 0.0), 0, 0, None, 0, tuer=True)
+                else: fen((u, -b), (1.0, 0.0), z0, z1, c_, e)
+                fen((u, b), (-1.0, 0.0), z0, z1, glas, 0.0)
+            for i in range(m):
+                v = -b + (i + 0.5) * d / m; fen((a, v), (0.0, 1.0), z0, z1, glas, 0.0); fen((-a, v), (0.0, -1.0), z0, z1, glas, 0.0)
+        for (pa, pb) in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))):                       # Sockel
+            U = np.array((pb[0] - pa[0], pb[1] - pa[1], 0.0)); U = U / np.linalg.norm(U); Nn = np.array((U[1], -U[0], 0.0)) * 0.05; A = np.array((pa[0], pa[1], 0.0)) - U * 0.05; B = np.array((pb[0], pb[1], 0.0)) + U * 0.05
+            q.quads([[A + Nn + (0, 0, -1.0), B + Nn + (0, 0, -1.0), B + Nn + (0, 0, 0.55), A + Nn + (0, 0, 0.55)]], sock)
+        kx_ = (0.22 + 0.2 * hsh) * a * (1 if hsh > 0.5 else -1); kv = (hsh * 7.0 % 1.0 - 0.5) * d * 0.5; zk = h + (f - h) * (1 - abs(kx_) / a)
+        q.box((kx_ - 0.32, kv - 0.32, zk - 0.6), (kx_ + 0.32, kv + 0.32, zk + 1.25), (0.52, 0.34, 0.27)); q.box((kx_ - 0.38, kv - 0.38, zk + 1.25), (kx_ + 0.38, kv + 0.38, zk + 1.37), (0.30, 0.24, 0.22))
+        if w > 6.0 and not treppe:                                                                                                  # Giebelfenster
+            fen((0.0, -b), (1.0, 0.0), h + (f - h) * 0.22, h + (f - h) * 0.22 + 0.95, glas, 0.0); fen((0.0, b), (-1.0, 0.0), h + (f - h) * 0.22, h + (f - h) * 0.22 + 0.95, glas, 0.0)
+    elif fenster:
         st = stock or max(1, int(h / 2.9)); sg = h / st; n = max(2, int(w / 2.3)); m = max(2, int(d / 2.6)); k = 0
         for fl in range(st):
             z0 = fl * sg + sg * 0.32; z1 = z0 + sg * 0.48
@@ -183,8 +222,10 @@ def schwellen_geo(halb=48.0, ab=0.8, dunkel=1.0):
     return g
 
 # ------------------------------------------------------------------------------------------------ Zuege
-def _lok():
+def _lok(raeder=True):
     """Schlepptenderlok (vereinfacht, aus heimat.py): faehrt nach -x, Pufferbohle vorn bei x = 0, Tender bis x = 15.8."""
+    if drei.LOOK:
+        import bahn; return bahn.lok(raeder)
     g = Geo(); sw = RUSS; rot = (0.42, 0.10, 0.08); y = 0.0; x0 = 0.0
     g.box((x0, y - 1.3, 0.75), (x0 + 9.6, y + 1.3, 1.15), rot); I.limb(g, (x0 + 2.6, y, 2.25), (x0 + 9.2, y, 2.25), 0.95, 0.95, sw, 22); g.box((x0, y - 1.38, 1.15), (x0 + 2.6, y + 1.38, 3.5), sw); g.box((x0 - 0.2, y - 1.45, 3.5), (x0 + 2.8, y + 1.45, 3.62), (0.12, 0.12, 0.13))
     I.limb(g, (x0 + 8.4, y, 3.1), (x0 + 8.4, y, 4.05), 0.24, 0.30, sw, 14); I.limb(g, (x0 + 5.6, y, 3.1), (x0 + 5.6, y, 3.55), 0.36, 0.30, (0.62, 0.50, 0.22), 14)
@@ -230,6 +271,8 @@ def _wagen(col=GRUEN, na=None, offen=None, innen=None):
         for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
     for xb in (-0.28, L + 0.06):
         for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
+    if drei.LOOK:
+        import bahn; bahn.wagen_zier(g, L, 'p', na, col=col)
     return g
 
 LG = 8.6
@@ -252,6 +295,8 @@ def _gwagen(col=(0.40, 0.25, 0.17)):
         for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
     for xb in (-0.28, L + 0.06):
         for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
+    if drei.LOOK:
+        import bahn; bahn.wagen_zier(g, L, 'g', col=col)
     return g
 
 def ramp_(x, a, b): return min(1.0, max(0.0, (x - a) / (b - a)))
@@ -338,6 +383,8 @@ def _gwagen_zu(col=(0.40, 0.25, 0.17)):
         for yy in (-0.78, 0.78): I.limb(g, (xw, yy - 0.06, 0.60), (xw, yy + 0.06, 0.60), 0.50, 0.50, (0.09, 0.09, 0.10), 18)
     for xb in (-0.28, L + LP + 0.02):
         for yy in (-0.85, 0.85): g.box((xb, yy - 0.12, 0.92), (xb + 0.22, yy + 0.12, 1.16), (0.12, 0.12, 0.13))
+    if drei.LOOK:
+        import bahn; bahn.wagen_zier(g, L, 'g', col=col)
     return g
 
 def landsturm(r, nah=False):
@@ -520,7 +567,7 @@ class Reise:
         u = np.clip((-14.0 - YY) / 26.0, 0, 1); u = (u * u * (3 - 2 * u))[..., None]; C = np.array((0.27, 0.31, 0.27)) * (1 - u) + np.array((0.60, 0.63, 0.64)) * u
         C = C * (0.93 + 0.14 * front._rausch(XX * 0.12, YY, 2.6, 75)[..., None]) * (0.96 + 0.08 * front._rausch(XX * 0.3, YY, 9.0, 76)[..., None])
         P = np.stack([XX, YY, np.full_like(XX, WZ)], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); CQ = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 4, 3)
-        g.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
+        gw_ = Geo() if drei.LOOK else g; gw_.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]])); self.m_wasser = R.mesh(gw_) if drei.LOOK else None
         gz = Geo()                                                                 # Glanz auf dem Wasser: linsenfoermige helle Streifen, mit dem Abstand von der Kamerabahn (y = -50) breiter – nie duenner als ~2 Pixel
         for i in range(170):
             x, y = r.uniform(-40, 380), r.uniform(-47.5, -17.5); d = y + 50.0; w = 0.22 + 0.034 * d; l = r.uniform(5, 20) * (0.6 + d / 30.0); zz = WZ + 0.03
@@ -543,11 +590,11 @@ class Reise:
         for i in range(2100):                                                      # Wald auf der Hoehe (um das Denkmal frei)
             x, y = r.uniform(-1450, 1450), r.uniform(250, 980); z = float(H(x, y))
             if z < 101 or math.hypot(x - mx, y - my) < 84: continue
-            rr = r.uniform(5.5, 9.0); g.sphere((x, y, z + rr * 0.8), rr, np.array(((0.21, 0.26, 0.11), (0.36, 0.30, 0.12), (0.42, 0.27, 0.10), (0.25, 0.29, 0.12))[int(r.integers(4))]) * r.uniform(0.8, 1.12), 0.0, 8, 6)
+            rr = r.uniform(5.5, 9.0); cc_ = np.array(((0.21, 0.26, 0.11), (0.36, 0.30, 0.12), (0.42, 0.27, 0.10), (0.25, 0.29, 0.12))[int(r.integers(4))]) * r.uniform(0.8, 1.12); _kugel(g, (x, y, z + rr * 0.8), rr, cc_, x * 3.1 + y)
         for i in range(260):                                                       # Obstbaeume und Buesche an Wegen und Mauern
             x, y = r.uniform(-400, 460), r.uniform(48, 290)
             if math.hypot(x - bx, y - by) < 20: continue
-            rr = r.uniform(2.0, 3.8); g.sphere((x, y, float(H(x, y)) + rr * 0.7), rr, np.array(((0.25, 0.29, 0.13), (0.42, 0.34, 0.14), (0.33, 0.34, 0.15))[int(r.integers(3))]) * r.uniform(0.8, 1.12), 0.0, 8, 6)
+            rr = r.uniform(2.0, 3.8); cc_ = np.array(((0.25, 0.29, 0.13), (0.42, 0.34, 0.14), (0.33, 0.34, 0.15))[int(r.integers(3))]) * r.uniform(0.8, 1.12); _kugel(g, (x, y, float(H(x, y)) + rr * 0.7), rr, cc_, x * 3.1 + y, stamm=True)
         for i in range(26):
             x = r.uniform(-300, 420); pappel(g, x, 12.5 + r.uniform(-0.8, 0.8), r.uniform(11, 16), col=np.array((0.36, 0.34, 0.14)) * r.uniform(0.85, 1.1))
         # Niederwalddenkmal (Sinnbild, ueberhoeht): gestufter Sockel, Germania mit erhobener Krone und Schwert, Blick nach Sueden – dunkel, als Umriss gegen den Himmel
@@ -566,7 +613,7 @@ class Reise:
         self.m_dunst = []
         def schleier(y, za, hoehen, al):
             for hh in hoehen: q = Geo(); q.quads([[(-1500, y, za), (1500, y, za), (1500, y, za + hh), (-1500, y, za + hh)]], (1.0, 0.92, 0.80), 0.0); self.m_dunst.append((R.mesh(q), al))
-        schleier(-15.5, WZ, [0.5 * 1.32 ** k for k in range(7)], 0.07); schleier(50.0, -1.0, [5.0 * 1.2 ** k for k in range(13)], 0.045); schleier(215.0, 60.0, [22.0 + 3.2 * k for k in range(11)], 0.035); schleier(440.0, 100.0, [30.0 + 5.0 * k for k in range(10)], 0.04)
+        (schleier(-15.5, WZ, [0.35 * 1.12 ** k for k in range(24)], 0.021) if drei.LOOK else schleier(-15.5, WZ, [0.5 * 1.32 ** k for k in range(7)], 0.07)); schleier(50.0, -1.0, [5.0 * 1.2 ** k for k in range(13)], 0.045); schleier(215.0, 60.0, [22.0 + 3.2 * k for k in range(11)], 0.035); schleier(440.0, 100.0, [30.0 + 5.0 * k for k in range(10)], 0.04)
         self.m_rwolk = R.mesh(wolken(7, 26, 0.0, 1.3, (1.0, 0.90, 0.78)))
         # Schleppzug stromab (nach -x): Dampfschlepper, Trosse, langer Lastkahn; Ursprung = Bug des Schleppers auf der Wasserlinie
         s = Geo(); sw = (0.09, 0.09, 0.10); s.box((1.6, -2.0, -0.4), (14.0, 2.0, 1.0), sw); s.tris([[(1.6, -2.0, 1.0), (1.6, 2.0, 1.0), (-0.8, 0, 1.15)], [(1.6, -2.0, -0.4), (-0.8, 0, 1.15), (1.6, -2.0, 1.0)], [(1.6, 2.0, 1.0), (-0.8, 0, 1.15), (1.6, 2.0, -0.4)]], sw)
@@ -594,7 +641,7 @@ class Reise:
     def rhein_bild(self, cam, t, xf, v=6.0, wer="wink", abteil=None):
         """abteil = x-Ort des Abteils (Kamera drinnen): dann wird der Zug nicht gezeichnet, nur die dunkle Kulisse des Abteils."""
         R = self.R; R.shadow(None); R.begin(cam, fog=0.0006); self.himmel(cam, self.m_rwolk, 0.5); R.draw(self.m_rkul, lit=0.0, alpha=0.55); R.draw(self.m_rkul2, lit=0.0, alpha=0.75); R.draw(self.m_rhein)
-        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
+        (R.draw(self.m_wasser, wasser=t) if self.m_wasser is not None else R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False)); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
         for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al, depth_write=False)
         rauch(R, self.zug.m_dampf, (xs + 9.4, self.SCHLEPP_Y, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
         if abteil is None:
@@ -604,7 +651,7 @@ class Reise:
     def rhein_welt(self, cam, t, dampf, fog=0.0006):
         """Rheintal ohne Zug (der kommt aus transport.py); dampf = Netz fuer den Rauch des Schleppers."""
         R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_rwolk, 0.5); R.draw(self.m_rkul, lit=0.0, alpha=0.55); R.draw(self.m_rkul2, lit=0.0, alpha=0.75); R.draw(self.m_rhein)
-        R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
+        (R.draw(self.m_wasser, wasser=t) if self.m_wasser is not None else R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False)); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
         for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al * (1 - ramp_(cam.eye[2], 60.0, 260.0)), depth_write=False)
         rauch(R, dampf, (xs + 9.4, self.SCHLEPP_Y, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
     def aachen_welt(self, cam, t, xg, vg=0.8, fog=0.0011):

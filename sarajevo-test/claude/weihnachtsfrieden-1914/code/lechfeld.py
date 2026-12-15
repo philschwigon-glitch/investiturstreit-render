@@ -5,6 +5,7 @@ BELEGT: Lager oestlich der Bahn (205 m), Wasserturm, Lazarett westlich der Bahn,
 Barackenfeld als langer Streifen im Sueden, Windschutz-Waldstreifen, Heide nach Osten bis zum Lech, Orte, Wallfahrtskirche Klosterlechfeld.
 PLAUSIBEL (aus Luftbild 1944/45 und Postkarten): Lagerstrasse 45 m westlich am Turm, Kaserne, Chaussee mit Allee, Barackenraster.
 ANGENOMMEN: Einzelbauten im Massivbau-Viertel, Exerzierplatz, Schiessbahnen (Lage und Schussrichtung unbekannt), Orte von Feldaltar, Unterricht, Gewehrausgabe."""
+import drei as _drei
 import sys, math, json, os, numpy as np
 import drei, innen as I, front, heimat, ort, bauten
 from drei import Geo
@@ -479,7 +480,10 @@ class Lechfeld:
             for i in range(n):
                 x, y = dx + r.normal(0, sx_), dy + r.normal(0, sy_)
                 if x > BAHN - 22 and x < CHAUS + 14 or abs(x + 337) < 70 and abs(y + 2395) < 75: continue
-                ort.haus(g, x, y, 0.0, r.uniform(8, 11), r.uniform(12, 18), r.uniform(4.5, 6.5), r.uniform(0, 180), tuple(np.array((0.86, 0.82, 0.72)) * r.uniform(0.85, 1.05)), tuple(np.array((0.50, 0.27, 0.20)) * r.uniform(0.8, 1.1)), fenster=False)
+                hw_, hd_, hh_, ha_, hc_, hr_ = r.uniform(8, 11), r.uniform(12, 18), r.uniform(4.5, 6.5), r.uniform(0, 180), tuple(np.array((0.86, 0.82, 0.72)) * r.uniform(0.85, 1.05)), tuple(np.array((0.50, 0.27, 0.20)) * r.uniform(0.8, 1.1))
+                if _drei.LOOK:
+                    import reise as _reise; _reise.haus(g, x, y, hw_, hd_, hh_, ha_, hc_, hr_)                                   # Runde 7c: Haeuser der Orte mit Fenstern, Laeden, Tuer, Sockel, Kamin (vorher kahle Kaesten)
+                else: ort.haus(g, x, y, 0.0, hw_, hd_, hh_, ha_, hc_, hr_, fenster=False)
             for k in range(n // 2 + 6): baum(g, dx + r.normal(0, sx_ * 1.2), dy + r.normal(0, sy_ * 1.2), r, "klein", 1.3) if not (BAHN - 22 < dx < CHAUS + 14) else None
         wallfahrtskirche(g, -337.0, -2376.0)
         # ---- Graben (Quartier des Regiments, BELEGT: Privatquartiere bei den Bauern): Strassendorf, Hoefe giebelstaendig, Stadel dahinter (Aussehen ANGENOMMEN)

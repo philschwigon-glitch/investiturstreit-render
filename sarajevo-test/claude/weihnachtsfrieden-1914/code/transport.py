@@ -8,6 +8,7 @@ Gueterwagen fuhr, sind angenommen. Die 16 Gueterwagen sind dieselben, die im Lec
 Zugmass: s = Abstand von der Lokspitze nach hinten (lokal +x; der Zug faehrt nach -x), Tuerseite = lokal -y (Sueden). M0 setzt den Zug in die Welt.
 Figuren: lechfeld.landser mit Gesicht (halten der Naheinstellung stand); aus der Ferne (> 160 m) einfache Mengenfiguren."""
 import math
+import bahn, drei
 import volk as VK                                                               # volk.landser = lechfeld.landser mit geschlossener Muetze (kein Loch im Deckel, Haar unter der Muetze)
 import numpy as np
 from drei import Geo
@@ -71,7 +72,7 @@ def fenstermann(mode, ph, art):
 class Transport:
     WJ = 0; NS = 8; HZ = 0.72                                                   # Wenzls Wagen = erster Gueterwagen; Singen: NS Phasen je Wiegen (fern), nah je Bild neu gebaut
     def __init__(self, R):
-        self.R = R; self.m_lok = R.mesh(reise._lok()); self.m_pw = R.mesh(reise._wagen(GRUEN, NAB)); self.m_gw = R.mesh(reise._gwagen(BRAUN)); self._schau = None; self.c = {}; self.tmp = {}
+        self.R = R; self.m_lok = R.mesh(reise._lok(not drei.LOOK)); self.fw = bahn.Fahrwerk(R) if drei.LOOK else None; self.m_pw = R.mesh(reise._wagen(GRUEN, NAB)); self.m_gw = R.mesh(reise._gwagen(BRAUN)); self._schau = None; self.c = {}; self.tmp = {}
         self.m_dampf = R.dampf(0.87)
         d = Geo(); m = LG / 2; d.box((m - 1.0, 1.42, 1.17), (m + 1.0, 1.44, 3.30), (0.035, 0.03, 0.028)); self.m_dunkel = R.mesh(d)          # dunkle Tueroeffnung der Wagenhuellen am Lechfeld (Ostseite)
         self.fen = [(i, c) for i in range(NPW) for c in range(NAB) if reise._los(i * 4 + c, 3) < 0.62 and (i, c) != SCHAU]
@@ -90,7 +91,7 @@ class Transport:
         if key not in self.c: self.c[key] = self.R.mesh(bau())
         return self.c[key]
 
-    def bild(self, M0, t=0.0, v=0.0, mode="guck", cam=None, dampf=0.5, rate=7.0, schau=False, teile="lpg", strick=False, nahbau=14.0, hell=0.8):
+    def bild(self, M0, t=0.0, v=0.0, mode="guck", cam=None, dampf=0.5, rate=7.0, schau=False, teile="lpg", strick=False, nahbau=14.0, hell=0.8, weg=None):
         """M0 = Ort der Lokspitze in der Welt (4x4; reise-Welten: I.tr(xf, y, z)). teile: l = Lok, p = Personenwagen, g = Gueterwagen. mode None = ohne Leute.
         schau: das aufgeschnittene Abteil (nur am Rhein) samt Schreiber. v = Fahrt in m/s (fuer die Rauchfahne), strick: der Mann mit dem Strick in Wenzls Wagen."""
         R = self.R; e = None if cam is None else np.asarray(cam.eye, float); ph0 = 2 * math.pi * self.HZ * t; k0 = int(math.floor(self.HZ * t * self.NS)) % self.NS
@@ -99,6 +100,7 @@ class Transport:
             p = M0 @ np.array((s, 0.0, 2.0, 1.0)); return float(np.linalg.norm(p[:3] - e))
         if "l" in teile:
             R.draw(self.m_lok, M0)
+            if self.fw is not None: self.fw.zeichne(M0, -float(np.asarray(M0)[0, 3]) if weg is None else weg)          # reise-Welten: der Zug faehrt laengs -x, der Ort der Lokspitze ist der Weg
             if dampf > 0: p = M0 @ np.array((1.2, 0.0, 4.1, 1.0)); reise.rauch(R, self.m_dampf, tuple(p[:3]), -v, t, dampf, rate=rate, hell=hell)
         if "p" in teile:
             for i in range(NPW):

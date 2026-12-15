@@ -15,13 +15,20 @@ import lechfeld as LF, leben as LB, stadtleben as SL
 
 def sm(a, b, x): x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 
+import drei as _drei
+def _laterne(g, x, y, z):
+    """Runde 7c: Petroleum-/Gaslaterne am Ausleger: Boden, vier Stege, leuchtendes Glas, Blechdach mit Abzug (Annahme: uebliche Bahnhofslaterne)."""
+    dk = (0.13, 0.14, 0.13); g.box((x - 0.15, y - 0.15, z), (x + 0.15, y + 0.15, z + 0.04), dk); g.box((x - 0.11, y - 0.11, z + 0.04), (x + 0.11, y + 0.11, z + 0.36), (1.0, 0.80, 0.46), 2.0)
+    for (sx, sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): g.box((x + sx * 0.13 - 0.022, y + sy * 0.13 - 0.022, z + 0.04), (x + sx * 0.13 + 0.022, y + sy * 0.13 + 0.022, z + 0.36), dk)
+    g.revolve([(0.24, 0.0), (0.07, 0.16), (0.07, 0.24), (0.11, 0.25), (0.001, 0.30)], 4, dk, 0.0, (x, y, z + 0.36), smooth=False)
+
 class Verladen:
     TZ = 3.6; NP = 16; RH = 1.04
     def __init__(self, W, T=None):
         self.W = W; self.T = T; R = self.R = W.R; r = np.random.default_rng(2110); g = Geo(); bx = LF.BAHN; self.xt = bx + 5.95                         # Wagenwand (Ostseite) des haltenden Zugs
         self.tueren = [404.3 + 9.6 * k for k in range(5, 15)]; self.lampen = []
         for y in np.arange(447.0, 546.0, 14.0):                                                                                          # Laternen an Masten laengs der Verladestelle
-            x = self.xt + 7.2; I.limb(g, (x, y, 0.0), (x, y, 4.2), 0.07, 0.05, (0.16, 0.17, 0.16), 5); I.limb(g, (x, y, 4.2), (x - 0.9, y, 4.35), 0.04, 0.04, (0.16, 0.17, 0.16), 4); g.box((x - 1.08, y - 0.16, 3.9), (x - 0.72, y + 0.16, 4.3), (1.0, 0.82, 0.50), 2.2); self.lampen.append((x - 0.9, float(y), 3.9))
+            x = self.xt + 7.2; I.limb(g, (x, y, 0.0), (x, y, 4.2), 0.07, 0.05, (0.16, 0.17, 0.16), 5); I.limb(g, (x, y, 4.2), (x - 0.9, y, 4.35), 0.04, 0.04, (0.16, 0.17, 0.16), 4); (g.box((x - 1.08, y - 0.16, 3.9), (x - 0.72, y + 0.16, 4.3), (1.0, 0.82, 0.50), 2.2) if not _drei.LOOK else _laterne(g, x - 0.9, y, 3.86)); self.lampen.append((x - 0.9, float(y), 3.9))
         for k in range(22):                                                                                                               # Kisten, Tornisterreihen, Gewehrpyramiden
             x, y = self.xt + r.uniform(12.0, 16.0), r.uniform(446.0, 544.0); s = r.uniform(0.5, 0.9); g.box((x - s, y - s * 0.6, 0.0), (x + s, y + s * 0.6, s * 0.9), np.array((0.40, 0.32, 0.20)) * r.uniform(0.8, 1.1))
         for yd in self.tueren:                                                                                                           # Verladerampe je Tuer: Bohlen mit Trittleisten, zwei Wangen
@@ -99,6 +106,8 @@ class Verladen:
             R.draw(self.m_fr[j % 2][int((s / 1.3 % 1.0) * self.NP) % self.NP], I.place(x, y, 0.0, w, 0.80 if j % 3 == 0 else 1.0))
         wz, md, M2, ap = self.moment(t); M = I.place(*self.wenzl, self.w_ang); self._mesh("wz", wz, M); self._mesh("md", md, M @ M2); self._mesh("ap", ap, M)
         wz, md, M2, ap = self.moment(t - 1.0, 1); M = I.place(*self.paar2); self._mesh("wz2", wz, M); self._mesh("md2", md, M @ M2); self._mesh("ap2", ap, M)
+        for (lx, ly, lz) in self.lampen: R.schein((lx, ly, lz + 0.16), 0.85, (1.0, 0.78, 0.44), 0.26)                                                # Lichthof um die Laternen (ruhig, kein Flackern: Glaslaternen)
+        R.schein(self.laterne, 0.34, (1.0, 0.76, 0.40), 0.30)
 
 def I_gedreht(f, ang):
     g = Geo(); I.add(g, f, I.rz(ang)); return g

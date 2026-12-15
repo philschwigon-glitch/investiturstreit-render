@@ -213,7 +213,7 @@ uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine
 uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
-uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
+uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
@@ -292,7 +292,7 @@ void main(){
     }
   }
   if (korn > 0.0 && lit > 0.5 && N.z > 0.55) {              // Runde 7: grosse Bodenflaechen sind nie einfarbig – weiche Flecken in vier Groessen, ortsfest; jede Groesse blendet aus, bevor sie kleiner als ein Bildpunkt wird (kein Flimmern)
-    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z);
+    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z) * mix(0.30, 1.0, smoothstep(0.06, 0.42, abs(dot(N, normalize(eye - vp)))));   // Runde 7c: im flachen Blick zog die Verkuerzung die Flecken zu Streifen (sah nach Wischer aus) – dort schwaecher
     float g1 = kn(w / 0.8 + 3.1) * clamp(1.0 - 3.0 * fw / 0.8, 0.0, 1.0), g2 = kn(w / 4.5 + 17.0) * clamp(1.0 - 3.0 * fw / 4.5, 0.0, 1.0);
     float g3 = kn(w / 23.0 + 41.0) * clamp(1.0 - 3.0 * fw / 23.0, 0.0, 1.0), g4 = kn(w / 120.0 + 7.0) * clamp(1.0 - 3.0 * fw / 120.0, 0.0, 1.0);
     float g0 = kn(w / 0.11 + 9.3) * clamp(1.0 - 3.0 * fw / 0.11, 0.0, 1.0);                                  // feines Korn (Kies, Gras) nur ganz nah
@@ -325,6 +325,21 @@ void main(){
   }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
   float dist = length(vp - eye);
+  if (wass > 0.0) {                                         // Runde 7c: Wasser – bewegte Wellen (zwei Lagen), Himmel spiegelt sich (flach gesehen staerker), Sonnenglanz als weiche Bahn. Die Eckenfarbe traegt die Uferspiegelung.
+    vec2 w = vp.xy + urs; vec3 V = normalize(eye - vp); float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4);
+    float a1 = clamp(1.0 - 2.5 * fw / 1.0, 0.0, 1.0), a2 = clamp(1.0 - 2.5 * fw / 0.30, 0.0, 1.0), a0 = clamp(1.0 - 2.5 * fw / 5.0, 0.0, 1.0);
+    vec2 q0 = vec2(w.x / 16.0, w.y / 5.0) + vec2(wzeit * 0.035, 0.0), q1 = vec2(w.x / 3.4, w.y / 1.0) + vec2(wzeit * 0.16, wzeit * 0.03), q2 = vec2(w.x / 0.9, w.y / 0.30) - vec2(wzeit * 0.33, 0.0);
+    float e = 0.30;
+    vec2 sl = a0 * 0.55 * vec2(kn(q0 + vec2(e, 0)) - kn(q0 - vec2(e, 0)), kn(q0 + vec2(0, e)) - kn(q0 - vec2(0, e)))
+            + a1 * 0.50 * vec2(kn(q1 + vec2(e, 0)) - kn(q1 - vec2(e, 0)), kn(q1 + vec2(0, e)) - kn(q1 - vec2(0, e)))
+            + a2 * 0.30 * vec2(kn(q2 + vec2(e, 0)) - kn(q2 - vec2(e, 0)), kn(q2 + vec2(0, e)) - kn(q2 - vec2(0, e)));
+    vec3 Nw = normalize(vec3(-sl * wass, 1.0)); float nv = max(dot(Nw, V), 0.0);
+    float fr = 0.05 + 0.95 * pow(1.0 - nv, 4.0); vec3 Rr = reflect(-V, Nw); Rr.z = abs(Rr.z);
+    vec3 sky = mix(fogCol, wzen, pow(clamp(Rr.z, 0.0, 1.0), 0.55));
+    float sd = max(dot(Rr, sunDir), 0.0); vec3 gl = sunCol * (0.55 * pow(sd, 70.0) + 0.16 * pow(sd, 9.0)) * clamp(glut + 0.25, 0.0, 1.0);
+    vec3 tief = vc * (0.62 + 0.38 * (mix(gndCol, skyCol, 0.8) + sunCol * 0.25));
+    col = mix(tief, sky * (0.55 + 0.75 * vc), clamp(fr, 0.0, 0.85)) + gl;
+  }
   float rim = 1.0 - abs(dot(N, normalize(eye - vp)));
   col += addc * (0.55 + 0.9 * rim * rim);
   float fg = 1.0 - exp(-dist * fogD);
@@ -536,6 +551,14 @@ class Renderer:
         if LOOK: self._weich.add(id(m[0]))
         return m
 
+    def schein(self, p, r, col=(1.0, 0.80, 0.50), a=0.30):
+        """Runde 7c: weicher Lichthof um eine Lampe/Flamme (Kugel, zum Rand durchsichtig, unbeleuchtet). Nach den festen Dingen zeichnen."""
+        if not LOOK or a <= 0.003: return
+        m = getattr(self, "_m_schein", None)
+        if m is None: m = self._m_schein = self.dampf(1.0)
+        M = np.eye(4); M[0, 0] = M[1, 1] = M[2, 2] = r; M[:3, 3] = p
+        self.draw(m, M, alpha=a, lit=0.0, tint=(col[0], col[1], col[2], 1.0), depth_write=False); self.draw(m, M @ np.diag((0.42, 0.42, 0.42, 1.0)), alpha=min(1.0, a * 1.6), lit=0.0, tint=(min(1.0, col[0] * 1.1), min(1.0, col[1] * 1.15), min(1.0, col[2] * 1.4), 1.0), depth_write=False)
+
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
         vbo = self.ctx.buffer(d.tobytes())
@@ -642,12 +665,13 @@ class Renderer:
         lp = self.lprog
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
-    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, depth_only=False):
+    def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, depth_only=False, wasser=None):
         vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
         p["weich"].value = 1.0 if id(vao) in self._weich else 0.0
+        p["wass"].value = 0.0 if wasser is None else 1.0; p["wzeit"].value = 0.0 if wasser is None else float(wasser); p["wzen"].value = tuple(float(v) for v in self.env.get("zenith", (0.3, 0.5, 0.8)))
         p["korn"].value = self.korn if (id(vao) in self._korn and self.zs == 1.0) else 0.0
         p["stein"].value = getattr(self, "stein", 0.0); p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
         if depth_only:                                                       # nur Tiefe schreiben (Farbe bleibt): Vorlauf fuer einschichtige Transparenz
