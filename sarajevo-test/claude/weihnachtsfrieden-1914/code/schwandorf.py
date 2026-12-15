@@ -243,7 +243,7 @@ class Schwandorf:
         """Samstagabend, 1. August (gegen 19 Uhr Ortszeit): tiefe Sonne im Westnordwesten, warmes Licht, lange Schatten."""
         import gemein; gemein.licht(self.R, sonne=(saz, sel)); e = self.R.env; h = min(1.0, max(0.0, (sel - 22.0) / 18.0)) if drei.LOOK else 0.0                              # Runde 7d: die warme Aufhellung gilt dem Abend; bei hoher Sonne (Bahnhof, Meldestelle) faerbte sie Wiesen gelbgruen und Pflaster weiss
         mix = lambda a_, b_: tuple(x + (y - x) * h for x, y in zip(a_, b_))
-        e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], mix((2.2, 1.75, 1.3), (1.25, 1.22, 1.20)))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], mix((2.6, 2.1, 1.7), (1.35, 1.28, 1.20)))); e["sunCol"] = tuple(c * (1.15 - 0.17 * h) for c in e["sunCol"]); self.R.lights = []
+        e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], mix((2.2, 1.75, 1.3), (1.55, 1.30, 1.02)))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], mix((2.6, 2.1, 1.7), (1.55, 1.38, 1.18)))); e["sunCol"] = tuple(c * (1.15 - 0.30 * h) for c in e["sunCol"]); self.R.lights = []
     def schatten(self, center=None, radius=520.0):
         c = center or (KERN[0], KERN[1], 365.0); self.R.sonne([self.m_stadt, self.m_fein], center=c, radius=radius, soft=0.6 * radius / 520.0)
     def bild(self, cam, t=0.0, fog=None):

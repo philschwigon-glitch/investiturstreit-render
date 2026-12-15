@@ -277,7 +277,8 @@ class Abschied:
         for j in range(len(grenzen) - 1):
             v1, v0 = grenzen[j] - 1.5, grenzen[j + 1] + 1.5; u = -300.0 - 30.0 * j
             while u < 380.0 + 40.0 * j:
-                br_ = float(r.uniform(26.0, 64.0)) * (1.0 + 0.25 * j); col, art = FARB[int(r.integers(len(FARB)))]; col = np.array(col) * float(r.uniform(0.92, 1.06)); flaeche(u, u + br_ - 2.5, v0, v1, 0.20, tuple(col), 12.0)
+                br_ = float(r.uniform(26.0, 64.0)) * (1.0 + 0.25 * j); col, art = FARB[int(r.integers(len(FARB)))]; col = np.array(col) * float(r.uniform(0.92, 1.06)); col = (col * 0.62 + np.array((0.40, 0.40, 0.23)) * 0.38) if drei.LOOK else col   # Runde 7d: Gewanne naeher an den Grundton – aus der Hoehe standen sie als hartes Schachbrett im weichen Land
+                flaeche(u, u + br_ - 2.5, v0, v1, 0.20, tuple(col), 12.0)
                 if art in ("ruebe", "brache", "korn"):                                                                                                 # Reihen quer zum Gleis
                     for uu in np.arange(u + 2.0, u + br_ - 4.0, 4.5): flaeche(uu, uu + 1.7, v0 + 1.0, v1 - 1.0, 0.29, tuple(col * (0.80 if art != "korn" else 0.90)), 12.0)
                 if art == "stoppel" and j < 3:                                                                                                         # Garbenhocken in Reihen (Erntezeit)
@@ -381,7 +382,7 @@ class Abschied:
         if 1.2 <= u < 5.0: Z.append(self._welt("amtisch", f, M @ I.tr(0.80, 0.0, 0.0) @ I.rz(math.pi)))
         def geht(name, m, x, y, w, weg, **kw):                                                                                           # fortlaufend Gehender: Phase aus dem Weg
             hh = 1.71 if m == self.MW else 1.66 + 0.15 * V._v(700 + 13 * m, 5); Z.append(self._welt(name, self.person(m, walk=weg / I.zyklus(h=hh), **kw), I.place(x, y, h_(x, y), w)))
-        def steht(m, p, w): Z.append((self._fest(("steht", m), lambda: self.person(m)), I.place(p[0], p[1], p[2], w)))
+        def steht(m, p, w): Z.append((self._fest(("steht", m), lambda: self.person(m)), I.place(p[0], p[1], p[2], w) @ (I.rx(0.020 * math.sin(0.9 * t + 1.7 * m)) @ I.ry(0.015 * math.sin(0.63 * t + m)) if drei.LOOK else np.eye(4))))   # Runde 7d: Wartende verlagern leicht das Gewicht (Drehpunkt an den Fuessen, Kopf wandert ~3 cm)
         # zum Tisch (0–1,2 s) und Schlange: wer im Takt n auf Platz i steht, kam von Platz i+1 (Welle von vorn nach hinten)
         P = [self.steh] + self.platz
         for i in range(self.NQ + 1):
