@@ -29,8 +29,8 @@ def _kappe(f, hand):
 def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
     """Ein Mann in der Tuer (Blick +x, Fuesse bzw. Sitz bei z = 0): kind s = sitzt auf der Kante (Beine haengen hinaus), t = steht vorn, h = steht dahinter.
     mode guck | sing | gewehr; ph = Phase (Bogenmass) des Wiegens beim Singen. Wenzl: blond, 1,64 m, schmal, ohne Wangenscheiben (art 2 wie bei der Verladung)."""
-    sing = mode == "sing"; sw = math.sin(ph + art * 1.3) if sing else 0.0; h = 1.64 if wenzl else 1.68 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
-    kw = dict(art=art, bart=bart, h=h); dr = 0.45 * math.sin(art * 1.7)
+    sing = mode == "sing"; sw = math.sin(ph + art * 1.3) if sing else 0.0; ru = (0.20 * math.sin(ph + art * 2.1) + 0.10 * math.sin(2.3 * ph + art)) if mode in ("guck", "gewehr") else 0.0; h = 1.64 if wenzl else 1.68 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
+    kw = dict(art=art, bart=bart, h=h); dr = 0.45 * math.sin(art * 1.7) + ru
     if kind == "s":
         if mode == "gewehr":
             f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.10, turn=dr, reach=((0.33, 0.05, 1.04), (0.33, -0.05, 0.82)), **kw); reise.gewehr(f, I.tr(0.35, 0.0, 0.98) @ I.ry(-1.40) @ I.sc(1.5, 1.5, 1.5))
@@ -120,6 +120,7 @@ class Transport:
                 d = ab(s + LG / 2); lay = (j * 7) % 3 if j != self.WJ else 0; wz = j == self.WJ; st = strick and wz
                 if d > 160.0: R.draw(self._c(("fern", lay), lambda: ferngruppe(lay)), M)
                 elif mode == "sing" and d < nahbau: self._frei("g%d" % j, tuergruppe(lay, mode, ph0 + j * 1.3, wz), M)               # nah: je Bild neu, stetig
+                elif drei.LOOK and mode in ("guck", "gewehr") and d < nahbau: self._frei("g%d" % j, tuergruppe(lay, mode, 2 * math.pi * 0.11 * t + j * 1.3, wz, st), M)   # Runde 7c: Schauende nah – Koepfe wandern langsam
                 else:
                     k = (k0 + j * 3) % self.NS if mode == "sing" else 0
                     R.draw(self._c((lay, mode, k, wz, st), lambda: tuergruppe(lay, mode, 2 * math.pi * k / self.NS + j * 1.3 * 0, wz, st)), M)

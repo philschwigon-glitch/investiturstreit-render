@@ -292,7 +292,7 @@ void main(){
     }
   }
   if (korn > 0.0 && lit > 0.5 && N.z > 0.55) {              // Runde 7: grosse Bodenflaechen sind nie einfarbig – weiche Flecken in vier Groessen, ortsfest; jede Groesse blendet aus, bevor sie kleiner als ein Bildpunkt wird (kein Flimmern)
-    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z) * mix(0.30, 1.0, smoothstep(0.06, 0.42, abs(dot(N, normalize(eye - vp)))));   // Runde 7c: im flachen Blick zog die Verkuerzung die Flecken zu Streifen (sah nach Wischer aus) – dort schwaecher
+    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z) * mix(0.50, 1.0, smoothstep(0.05, 0.36, abs(dot(N, normalize(eye - vp)))));   // Runde 7c: im flachen Blick zog die Verkuerzung die Flecken zu Streifen (sah nach Wischer aus) – dort schwaecher
     float g1 = kn(w / 0.8 + 3.1) * clamp(1.0 - 3.0 * fw / 0.8, 0.0, 1.0), g2 = kn(w / 4.5 + 17.0) * clamp(1.0 - 3.0 * fw / 4.5, 0.0, 1.0);
     float g3 = kn(w / 23.0 + 41.0) * clamp(1.0 - 3.0 * fw / 23.0, 0.0, 1.0), g4 = kn(w / 120.0 + 7.0) * clamp(1.0 - 3.0 * fw / 120.0, 0.0, 1.0);
     float g0 = kn(w / 0.11 + 9.3) * clamp(1.0 - 3.0 * fw / 0.11, 0.0, 1.0);                                  // feines Korn (Kies, Gras) nur ganz nah

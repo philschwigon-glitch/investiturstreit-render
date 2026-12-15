@@ -173,9 +173,14 @@ class Rheinleben:
                 LF.gesicht(f, 31 + v, None); L.append(R.mesh(f))
             self.m_wink.append(L)
         for (x, v, ph) in ((-30.0, 0, 0.0), (-28.9, 2, 0.4), (-12.0, 1, 0.7), (22.0, 0, 0.2), (23.2, 1, 0.55), (58.0, 2, 0.1), (59.0, 0, 0.8), (96.0, 1, 0.3)): self.wink.append((x, -8.6, float(H(x, -8.6)), v, ph))
+        if LOOK7:                                                                                                                  # Runde 7c: mehr Leute am Leinpfad (auch dort, wo der Zug bei 214–246 s faehrt), Gaense am Ufer – alles SINNBILDER
+            for (x, v, ph) in ((128.0, 0, 0.15), (129.1, 2, 0.6), (164.0, 1, 0.35), (197.0, 2, 0.05), (198.0, 0, 0.5), (199.2, 2, 0.8), (236.0, 1, 0.25), (268.0, 0, 0.7), (269.1, 1, 0.1), (305.0, 2, 0.45)): self.wink.append((x, -8.6, float(H(x, -8.6)), v, ph))
+            import leben as LB_; self.m_gans = R.mesh(LB_.gans()); self.gans = [(r.uniform(-60, 330), r.uniform(-13.5, -10.5), r.uniform(0, 6.28), r.uniform(0.15, 0.4)) for _ in range(22)]
         self.m_mauer = R.mesh(g)
     def bild(self, cam, t):
         R, W = self.R, self.W; R.draw(self.m_mauer); xs = W.schlepp_x(t); bx, by = self.boot; R.draw(self.m_boot, I.tr(bx, by, W.WASSER - 0.12 + 0.04 * math.sin(t * 1.3)) @ I.ry(0.03 * math.sin(t * 0.9)))
+        if LOOK7 and cam.eye[2] < 140.0:
+            for (x, y, w0, v_) in self.gans: R.draw(self.m_gans, I.tr(x + 0.9 * math.sin(t * v_ * 0.5 + w0), y + 0.5 * math.sin(t * 0.21 + w0 * 2), W.WASSER - 0.17 + 0.025 * math.sin(t * 1.7 + w0)) @ I.rz(w0 + 0.5 * math.sin(t * 0.3 + w0)))
         if cam.eye[2] < 140.0:
             for (x, y, z, v, ph) in self.wink: k = int((t * 1.6 + ph) * 8) % 8; R.draw(self.m_wink[v][k], I.tr(x, y, z) @ I.rz(math.pi / 2 + 0.25 * math.sin(x)))
             for (w0, rad, z, om, cx, cy, ph) in self.vg:

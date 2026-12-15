@@ -91,11 +91,12 @@ def vogel(ang, auf):
     g.tris([[(0.10, 0.04, 0.0), (-0.12, 0.04, 0.0), (-0.04, 0.52, dz)], [(-0.12, -0.04, 0.0), (0.10, -0.04, 0.0), (-0.04, -0.52, dz)], [(-0.12, 0.04, 0.0), (0.10, 0.04, 0.0), (-0.04, 0.52, dz)], [(0.10, -0.04, 0.0), (-0.12, -0.04, 0.0), (-0.04, -0.52, dz)]], c)
     return heimat.gedreht(g, ang)
 
-def lok():
+LOK_M = I.tr(4.6, 0, 0.15) @ I.rz(math.pi)                                     # bahn.lok (Spitze x = 0, faehrt nach -x) -> Mass dieser Lok (faehrt nach +x, Schiene z = 0,30)
+def lok(raeder=True):
     """Kleine bayerische Schlepptenderlok (Sinnbild), Fahrtrichtung +x, Schienen auf z = 0.3."""
     import drei as _d
     if _d.LOOK:
-        import bahn; g = Geo(); I.add(g, bahn.lok(), I.tr(4.6, 0, 0.15) @ I.rz(math.pi)); return g
+        import bahn; g = Geo(); I.add(g, bahn.lok(raeder), LOK_M); return g
     g = Geo(); gr = (0.10, 0.20, 0.15); sw = (0.08, 0.08, 0.09); I.limb(g, (-1.5, 0, 2.3), (4.2, 0, 2.3), 1.05, 1.05, gr, 14); g.box((-4.0, -1.4, 1.1), (-1.5, 1.4, 3.9), gr); g.box((-4.1, -1.5, 3.9), (-1.4, 1.5, 4.05), sw)
     g.box((-4.0, -1.3, 0.9), (4.6, 1.3, 1.3), sw); I.limb(g, (3.3, 0, 3.2), (3.3, 0, 4.5), 0.28, 0.36, sw, 8); I.limb(g, (1.2, 0, 3.2), (1.2, 0, 3.8), 0.4, 0.3, front.MESSING, 8)
     for wx in (-3.0, -0.6, 1.2, 3.0):

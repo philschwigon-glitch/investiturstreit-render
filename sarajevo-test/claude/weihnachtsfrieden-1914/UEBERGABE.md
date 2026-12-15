@@ -244,3 +244,13 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - AO blendet mit der Entfernung aus (schwarzer Kasten beim Schwandorf-Zoom behoben); `c_aufbruch`: Kamera steigt von Wenzl nur noch auf, weiche Blende zum König; Ortskarte nur ~7 s am Anfang eines Orts.
 - **Beim nächsten Render prüfen:** Flimmern der Fensterkreuze aus der Ferne, Hast an der neuen Königs-Einstellung (148 s) und am Rhein (221/227/243 s), Bodenkorn bei Fahrt. Nächster ZIEL-Branch: `vast-weihnacht-62`.
 - **Offen:** Rhein/Abteil/Feldgottesdienst kaum verändert; stehende Figuren steif, Kolonne im Gleichschritt; Zivilisten haben noch den alten runden Kopf; Szenen vor 1:16 und nach 4:18 nur automatisch mitgezogen.
+
+## Runde 7b/7c (15.12.): alle Kategorien für 1:16–4:18 – weiter NUR Standbilder, nichts gerendert
+- **Auftrag des Nutzers:** alle Kategorien (Oberflächen, Rauch/Feuer, Fahrzeuge, Gebäude, Figuren-Bewegung, Mengen, Tiere, Landschaft, Kamera/Bildaufbau, Karten, Regie, Bildruhe, Farbe, Licht, Schatten …) auf ein starkes Niveau bringen, ERST DANN rendern.
+- `drei.py`: Putz/Ziegelreihen/Gewebe im Shader (7b); Fensterglas spiegelt Himmel (`Geo.quads`, erkennt dunkle senkrechte Flächen); Bodenkorn im flachen Blick schwächer (sah nach Wischer aus);
+  **Wasser** (`R.draw(mesh, wasser=t)`: Wellen, Himmelsspiegelung, Sonnenglanz – die Eckenfarbe trägt die Uferspiegelung); `R.schein(p, r, col, a)` = Lichthof um Lampen (nach den festen Dingen zeichnen).
+- `bahn.py` (neu): EINE Lok für alle Orte (`bahn.lok`), Speichenräder/Kuppel-/Treibstangen drehen mit dem Weg (`bahn.Fahrwerk(R).zeichne(M0, weg)`), `wagen_zier` (Puffer, Achslager, Federn, Lüfter, Griffe, Schrägstreben).
+  Angeschlossen: `reise._lok/_wagen/_gwagen/_gwagen_zu`, `transport.Transport` (Weg = −x der Lokspitze), `leben.lok` (`LOK_M`), `abschied` (Bahnhof, Strecke). Vorbild der Lok ist ANGENOMMEN (siehe Dateikopf).
+- `reise.haus`: Fenster mit Gewände/Bank/Läden, Tür, Sockel, Kamin, Giebelfenster; Rhein: Wasser als eigenes Netz (`m_wasser`), Kirche mit Fenstern/Uhr/Kreuz, knollige Kronen (`_kugel`), feinere Dunstlagen. Lechfeld-Orte nutzen `reise.haus`.
+- `verladen.py`: Laterne mit Glas und Dach (`_laterne`), Lichthöfe. `umland.Rheinleben`: mehr Winkende am Leinpfad, Gänse. `muenchen._platte`: ferne Mengen als Kopfreihen. `lechfeld.kolonnen`: drei Schrittgruppen.
+- **Beim nächsten Render zusätzlich prüfen:** Wasserglanz (Flimmern?), Speichenräder in der Ferne, Fenstergewände/Läden aus der Ferne, Renderzeit je Bild (Fahrwerk wird je Bild neu gebaut).

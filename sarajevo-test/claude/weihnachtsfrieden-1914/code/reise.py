@@ -105,7 +105,7 @@ def _kugel(g, c, rr, col, saat, stamm=False):
     if not drei.LOOK: g.sphere(c, rr, col, 0.0, 8, 6); return
     import natur; rg = np.random.default_rng(int(abs(saat) * 10) % 2147483647)
     if stamm: I.limb(g, (c[0], c[1], c[2] - rr * 0.9), (c[0], c[1], c[2] - rr * 0.2), 0.10 * rr, 0.07 * rr, natur.RINDE if hasattr(natur, "RINDE") else (0.25, 0.19, 0.13), 6)
-    natur.ballen(g, np.asarray(c, float), rr, tuple(np.asarray(col, float) * 1.12), rg, 12, 8, 0.16, 0.95, 1.0)
+    natur.ballen(g, np.asarray(c, float), rr, tuple(np.asarray(col, float) * 1.12), rg, 12, 8, 0.30, 0.92, 1.0)
 
 def pappel(g, x, y, h, col=(0.10, 0.13, 0.09)):
     if drei.LOOK:
@@ -583,6 +583,21 @@ class Reise:
             if (not dicht and r.random() < 0.6) or abs(x - 120.0) < 12 and y > 24: continue
             haus(g, x, y, r.uniform(6.5, 8.5), r.uniform(8, 11), r.uniform(5.5, 8.0), r.choice([0.0, 90.0]), np.array(farben[int(r.integers(4))]) * r.uniform(0.9, 1.05), dach[int(r.integers(3))], z=float(H(x, y)))
         kx, ky = 120.0, 34.0; g.box((kx - 3.5, ky - 3.5, 0), (kx + 3.5, ky + 3.5, 24), (0.76, 0.70, 0.58)); g.revolve([(5.2, 0.0), (0.05, 14.0)], 4, (0.25, 0.26, 0.30), 0.0, (kx, ky, 24.0)); haus(g, kx + 14.5, ky, 11, 22, 10, 90.0, (0.76, 0.70, 0.58), (0.25, 0.26, 0.30), fenster=False)
+        if drei.LOOK:                                                              # Runde 7c: Kirche mit hohen Fenstern, Turmuhr, Schallluken, Kreuz (Sinnbild einer Dorfkirche, kein bestimmtes Vorbild)
+            ws = (0.84, 0.78, 0.66); gl = (0.09, 0.10, 0.14)
+            for i in range(5):
+                xw = kx + 5.6 + i * 4.2
+                for (yy, sd) in ((ky - 5.5, -1), (ky + 5.5, 1)):
+                    P = lambda dx, dz, aus: (xw + dx * (-sd), yy + sd * aus, dz)
+                    g.quads([[P(-0.85, 2.6, 0.03), P(0.85, 2.6, 0.03), P(0.85, 8.3, 0.03), P(-0.85, 8.3, 0.03)]], ws); g.quads([[P(-0.60, 2.9, 0.07), P(0.60, 2.9, 0.07), P(0.60, 7.6, 0.07), P(-0.60, 7.6, 0.07)]], gl)
+                    g.tris([[P(-0.60, 7.6, 0.07), P(0.60, 7.6, 0.07), P(0.0, 8.15, 0.07)]], (0.30, 0.36, 0.44), 0.08)
+            for (ax, ay, nx, ny) in ((kx, ky - 3.5, 0, -1), (kx - 3.5, ky, -1, 0), (kx + 3.5, ky, 1, 0)):
+                ux, uy = -ny, nx
+                def Q(du, z0_, z1_, aus, c, e=0.0, ax=ax, ay=ay, nx=nx, ny=ny, ux=ux, uy=uy): g.quads([[(ax + ux * -du + nx * aus, ay + uy * -du + ny * aus, z0_), (ax + ux * du + nx * aus, ay + uy * du + ny * aus, z0_), (ax + ux * du + nx * aus, ay + uy * du + ny * aus, z1_), (ax + ux * -du + nx * aus, ay + uy * -du + ny * aus, z1_)]], c, e)
+                Q(1.35, 15.2, 17.9, 0.04, (0.90, 0.88, 0.80)); Q(0.10, 16.5, 17.6, 0.08, (0.10, 0.10, 0.10)); Q(0.55, 16.45, 16.62, 0.08, (0.10, 0.10, 0.10))          # Zifferblatt mit Zeigern (zehn nach zwoelf waere Zufall: steht auf drei Uhr – Zeiger schlicht)
+                for du in (-0.9, 0.9): g.quads([[(ax + ux * (du - 0.5) + nx * 0.04, ay + uy * (du - 0.5) + ny * 0.04, 19.4), (ax + ux * (du + 0.5) + nx * 0.04, ay + uy * (du + 0.5) + ny * 0.04, 19.4), (ax + ux * (du + 0.5) + nx * 0.04, ay + uy * (du + 0.5) + ny * 0.04, 22.4), (ax + ux * (du - 0.5) + nx * 0.04, ay + uy * (du - 0.5) + ny * 0.04, 22.4)]], (0.20, 0.17, 0.14))
+                Q(3.56, 23.4, 24.0, 0.06, (0.62, 0.57, 0.48)); Q(3.56, 13.6, 14.0, 0.06, (0.62, 0.57, 0.48))
+            g.box((kx - 0.09, ky - 0.09, 37.6), (kx + 0.09, ky + 0.09, 40.4), (0.62, 0.52, 0.24)); g.box((kx - 0.75, ky - 0.09, 39.2), (kx + 0.75, ky + 0.09, 39.4), (0.62, 0.52, 0.24)); g.sphere((kx, ky, 37.9), 0.34, (0.62, 0.52, 0.24), 0.0, 10, 6)
         # Burgruine auf einem Hangsporn (Sinnbild): Bergfried mit ausgebrochener Krone, Rundturm, Mauerreste
         bx, by = 95.0, 150.0; bz = float(H(bx, by)); bs = (0.47, 0.42, 0.35); g.box((bx - 14, by - 9, bz - 9), (bx + 15, by + 9, bz + 1.0), tuple(c * 0.9 for c in bs)); g.box((bx - 4.5, by - 4.5, bz), (bx + 4.5, by + 4.5, bz + 21), bs)
         for (ux, uy, hh) in ((-4.5, -4.5, 3.5), (1.5, -4.5, 2.0), (-4.5, 1.5, 1.2)): g.box((bx + ux, by + uy, bz + 21), (bx + ux + 3.0, by + uy + 3.0, bz + 21 + hh), bs)

@@ -6,6 +6,7 @@ ANGENOMMEN: WO und WIE er sich meldete (hier: Tisch mitten auf dem unteren Markt
 Zuschauer, der Abschied am Bahnhof Schwandorf, das Land hinter den Gleisen (Schuppen, Felder, Weiler, Hoehenzug als Sinnbild), Wagenbauart (bayerischer Abteilwagen 3. Klasse, vereinfacht), Kapelle, Wortlaut der Kreide.
 Regeln: Wer sich bewegt, bewegt die Beine (Schrittweite haengt am Weg); Gegenstaende haengen an den tatsaechlichen Haenden; Figuren im Nahbereich sind
 ausgearbeitet (volk.zivil / lechfeld.landser) und je Person durch ihre Nummer bestimmt; alles ist eine reine Funktion der Zeit."""
+import drei as _drei, bahn as _bahn
 import math
 import numpy as np
 import drei
@@ -138,7 +139,7 @@ class Abschied:
             rp = np.random.default_rng(31); PL = 1.45
             for iu in range(int(140 / PL) + 1):
                 for iv in range(9):
-                    u0 = -70 + iu * PL; v0 = 2.4 + iv * 1.4; v1 = min(v0 + 1.4, 15.0); ton = np.array((0.63, 0.61, 0.57) if v0 < 11.2 else (0.66, 0.63, 0.57)) * rp.uniform(0.90, 1.07) * (1.0, 1.0, rp.uniform(0.96, 1.03))
+                    u0 = -70 + iu * PL; v0 = 2.4 + iv * 1.4; v1 = min(v0 + 1.4, 15.0); ton = np.array((0.63, 0.61, 0.57) if v0 < 11.2 else (0.66, 0.63, 0.57)) * rp.uniform(0.955, 1.03) * (1.0, 1.0, rp.uniform(0.98, 1.02))
                     g.quads([[Q(u0, v0, 0.35), Q(min(u0 + PL, 70), v0, 0.35), Q(min(u0 + PL, 70), v1, 0.35), Q(u0, v1, 0.35)]], tuple(ton))
             g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 2.4, 0.35), Q(-70, 2.4, 0.35)]], (0.62, 0.60, 0.56)); hz = (0.40, 0.27, 0.16); ei = (0.13, 0.14, 0.15)
             def kiste(u, v, lu, lv, z0, z1, col): pa, pb = np.array(Q(u - lu / 2, v - lv / 2, z0)), np.array(Q(u + lu / 2, v + lv / 2, z1)); m_ = Geo(); m_.box((-lu / 2, -lv / 2, 0.0), (lu / 2, lv / 2, z1 - z0), col); I.put(g, m_, *Q(u, v, z0), self.gw if hasattr(self, "gw") else math.atan2(ge[1], ge[0]))
@@ -178,7 +179,7 @@ class Abschied:
         for j, uu in enumerate((-5.0, 5.0, 28.0)): I.limb(g, Q(uu, 11.2, 0.35), Q(uu, 11.2, 7.6), 0.07, 0.045, (0.86, 0.86, 0.84), 8); self.fahnen_b.append((Q(uu, 11.2, 7.5), j % 2))
         self.Q = Q
         # ---- der Zug: Lok und neun Abteilwagen; zwei Wagen tragen Kreidesprueche; an den offenen Fenstern Soldaten
-        self.m_lok = R.mesh(LB.lok()); self.NW = 9; self.UK = 30.0 - 11.2                                                                    # UK = Mitte des Wagens mit dem Spruch, vor dem die Kamera landet
+        self.m_lok = R.mesh(LB.lok(not _drei.LOOK)); self.fw = _bahn.Fahrwerk(R) if _drei.LOOK else None; self.NW = 9; self.UK = 30.0 - 11.2                                                                    # UK = Mitte des Wagens mit dem Spruch, vor dem die Kamera landet
         off_n = [(1, 4, 7, 10, 13), (0, 2, 4, 7, 9, 11, 14), (1, 3, 6, 10, 12)]; self.wag = []; self.m_wag = {}
         for k in range(self.NW):
             key = ("Weihnachten sind wir zu Haus!" if k == 1 else "Weihnachten wieder daheim!" if k == 4 else None, k % 3 if k != 1 else 1)
@@ -270,7 +271,7 @@ class Abschied:
                 for q_ in (p0, p1): g.sphere((q_[0], q_[1], q_[2] + 0.10), 0.07, (0.92, 0.93, 0.90), 0.0, 5, 3)
         # ---- Feldweg, Felder in Streifen (Gewanne), Raine dazwischen
         flaeche(-300.0, 380.0, -28.5, -25.5, 0.10, (0.70, 0.64, 0.52), 10.0)
-        FARB = [((0.76, 0.66, 0.36), "stoppel"), ((0.80, 0.69, 0.33), "korn"), ((0.40, 0.52, 0.24), "wiese"), ((0.29, 0.43, 0.21), "ruebe"), ((0.47, 0.37, 0.27), "brache"), ((0.46, 0.55, 0.28), "klee"), ((0.72, 0.63, 0.38), "stoppel")]
+        FARB = [((0.76, 0.66, 0.36), "stoppel"), ((0.80, 0.69, 0.33), "korn"), ((0.36, 0.45, 0.22), "wiese"), ((0.29, 0.43, 0.21), "ruebe"), ((0.47, 0.37, 0.27), "brache"), ((0.40, 0.47, 0.25), "klee"), ((0.72, 0.63, 0.38), "stoppel")]
         grenzen = [-31.0, -92.0, -165.0, -250.0, -350.0, -470.0]; hocken = Geo(); I.limb(hocken, (0, 0, 0), (0, 0, 1.25), 0.50, 0.10, (0.80, 0.68, 0.36), 6); nh = 0
         for j in range(len(grenzen) - 1):
             v1, v0 = grenzen[j] - 1.5, grenzen[j + 1] + 1.5; u = -300.0 - 30.0 * j
@@ -441,7 +442,7 @@ class Abschied:
     def bahnhof_bild(self, t, ab=0.0, nah=True):
         """ab = Sekunden seit der Abfahrt (<= 0: der Zug steht). nah: ausgearbeitete Fensterleute an den drei Wagen beim Spruch."""
         R = self.R; w = self.zug_weg(ab); gw = self.gw; Q = self.Q; ph = int(t * 1.35 * self.NPH) % self.NPH; UK = self.UK
-        x, y, z = Q(46.0 + w, 0.0, self.zq(46.0 + w) - 0.10); R.draw(self.m_lok, I.place(x, y, z, gw))
+        x, y, z = Q(46.0 + w, 0.0, self.zq(46.0 + w) - 0.10); R.draw(self.m_lok, I.place(x, y, z, gw)); (self.fw.zeichne(I.place(x, y, z, gw) @ LB.LOK_M, w) if self.fw is not None else None)
         for k in range(self.NW):
             uu = UK + 11.2 - 11.2 * k + w; dz = self.zq(uu) - 0.10; x, y, z = Q(uu, 0.0, dz); Mw = I.place(x, y, z, gw); R.draw(self.m_wag[self.wag[k][0]], Mw)
             if k in self.m_fl_nah: R.draw(self.m_fl_nah[k][(ph + 3 * k) % self.NPH], Mw)
@@ -466,7 +467,7 @@ class Abschied:
         Streifen (reifes Korn, Stoppeln, Klee, Kartoffeln, Wiese), Telegrafenstangen, Hoefe, Doerfer mit Kirche, Hecken und Vieh (umland.land), ferne Hoehen. SINNBILD der
         Landschaft suedlich von Schwandorf (kein Kartenabbild)."""
         import reise as RS, umland as UM
-        R = self.R; r = np.random.default_rng(1914); g = Geo(); FARB = [(0.76, 0.63, 0.30), (0.70, 0.60, 0.34), (0.66, 0.57, 0.36), (0.40, 0.52, 0.22), (0.31, 0.45, 0.20), (0.27, 0.37, 0.18), (0.50, 0.42, 0.28), (0.45, 0.55, 0.26), (0.78, 0.67, 0.34)]
+        R = self.R; r = np.random.default_rng(1914); g = Geo(); FARB = [(0.76, 0.63, 0.30), (0.70, 0.60, 0.34), (0.66, 0.57, 0.36), (0.36, 0.45, 0.21), (0.31, 0.43, 0.20), (0.27, 0.37, 0.18), (0.50, 0.42, 0.28), (0.40, 0.47, 0.24), (0.78, 0.67, 0.34)]
         g.quads([[(-5000, -5000, -0.6), (5000, -5000, -0.6), (5000, 5000, -0.6), (-5000, 5000, -0.6)]], (0.44, 0.50, 0.26))
         for (ya, yb) in ((5.0, 150.0), (150.0, 330.0), (330.0, 560.0), (560.0, 900.0), (900.0, 1500.0), (-140.0, -5.0), (-300.0, -140.0), (-520.0, -300.0), (-900.0, -520.0)):
             x = -1500.0
@@ -491,7 +492,7 @@ class Abschied:
         if not hasattr(self, "m_str"): self._strecke()
         R.shadow(None); R.begin(cam, fog=0.00022); e = cam.eye; R.draw(self.m_str_w, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.75, lit=0.0, depth_write=False); R.draw(self.m_str_k, lit=0.0)
         for m in self.m_str: R.draw(m)
-        xf = self.zug_x(t); R.draw(self.m_lok, I.place(xf, 0.0, -0.10, 0.0))
+        xf = self.zug_x(t); R.draw(self.m_lok, I.place(xf, 0.0, -0.10, 0.0)); (self.fw.zeichne(I.place(xf, 0.0, -0.10, 0.0) @ LB.LOK_M, xf) if self.fw is not None else None)
         for k in range(self.NW):
             xw = xf - 16.0 - 11.2 * k; R.draw(self.m_wag[self.wag[k][0]], I.place(xw, 0.0, -0.10, 0.0))
             for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; R.draw(self.m_kopf, I.place(xw + FENSTER[i], 1.60, 2.76, 0.0) @ I.rx(0.12 * math.sin(p_)))

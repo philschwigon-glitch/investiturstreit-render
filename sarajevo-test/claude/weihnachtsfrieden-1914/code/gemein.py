@@ -2,7 +2,7 @@
 unveraendert aus kaiphas-neu/code/k_gemein.py."""
 import json, math, os
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import drei
 from drei import ramp, pulse, ease
 
@@ -213,6 +213,11 @@ def blende(ta, a0, a1, d=0.35):
 
 # ------------------------------------------------------------------------------------------------ Karte Europa 1914
 ROT_T = (255, 84, 70); FELDGRAU_T = (132, 156, 150); KHAKI_T = (196, 170, 112)
+def _weich(A, sig):
+    """Weichzeichnen eines Zahlenfelds (PIL kann GaussianBlur nicht auf Gleitkomma): verkleinern (Mittelwert) und glatt wieder vergroessern."""
+    h, w = A.shape; s = max(1.0, sig * 1.6); im = Image.fromarray(np.ascontiguousarray(A, np.float32), "F")
+    return np.asarray(im.resize((max(2, int(round(w / s))), max(2, int(round(h / s)))), Image.BOX).resize((w, h), Image.BICUBIC), np.float32)
+
 class Karte1914:
     """Europa mit den Staatsgrenzen von 1914 (historical-basemaps world_1914, GPL-3.0; Bayern: heutiger Umriss aus Natural Earth als
     Naeherung). bild(lon0, lat0, breite, farben={Name: (rgb, anteil)}) -> (Bild, px). Namen wie in data/europa-1914.json."""
@@ -221,6 +226,29 @@ class Karte1914:
         d = json.load(open(os.path.join(drei.ROOT, "data", "europa-1914.json")))
         self.land = {k: [np.array(r, float) for r in v] for k, v in d["laender"].items()}
         self.bayern = [np.array(r, float) for r in d["bayern"]]; self.fluss = {k: [np.array(r, float) for r in v] for k, v in d["fluss"].items()}
+    def _relief(self, im, lon0, lat0, c, k):
+        """Schummerung aus dem Hoehenraster data/europa-hoehe.npz (Mapzen/AWS Terrain Tiles, Zoom 6, ~1,5 km; Quellen: SRTM, GMTED u. a., offen lizenziert –
+        siehe quellen/daten-quellen.md). Licht aus Nordwest. Die Staerke haengt an der echten Hangneigung, nicht am Bildausschnitt: beim Zoomen pumpt nichts."""
+        if not hasattr(self, "_dem"):
+            pf = os.path.join(drei.ROOT, "data", "europa-hoehe.npz")
+            if not os.path.exists(pf): self._dem = None
+            else: d = np.load(pf); self._dem = (d["h"].astype(np.float32), float(d["lon0"]), float(d["lon1"]), float(d["lat0"]), float(d["lat1"]))
+        if self._dem is None: return im
+        Hh, a0, a1, b0, b1 = self._dem; Wp, Hp = im.size; f = 4; w, h = Wp // f, Hp // f
+        lonA = lon0 - (Wp / 2) / (c * k); lonB = lon0 + (Wp / 2) / (c * k); latT = lat0 + (Hp / 2) / k; latB = lat0 - (Hp / 2) / k
+        sx = Hh.shape[1] / (a1 - a0); sy = Hh.shape[0] / (b1 - b0); box = ((lonA - a0) * sx, (b1 - latT) * sy, (lonB - a0) * sx, (b1 - latB) * sy)
+        if not hasattr(self, "_dem_im"): self._dem_im = Image.fromarray(Hh, "F")
+        Z = np.asarray(self._dem_im.transform((w, h), Image.EXTENT, box, Image.BILINEAR), np.float32)
+        if (box[2] - box[0]) > 1.5 * w:                                                                    # weit herausgezoomt: vorher glaetten, sonst flimmern einzelne Gipfel
+            Z = _weich(Z, (box[2] - box[0]) / w * 0.35)
+        zf = w / max(box[2] - box[0], 1e-6); st = 1.0                                                      # Bildpunkte (Viertelraster) je Rasterzelle
+        if zf > 1.2: Z = _weich(Z, zf * 0.9); st = 1.0 / (1.0 + 0.10 * (zf - 1.2))                         # tief hineingezoomt: das Raster ist groeber als das Bild – glaetten (sonst Webmuster) und zuruecknehmen
+        pm = 111000.0 / k * f; zy, zx = np.gradient(Z); bb = (zx + zy) / (1.414 * pm)
+        land = np.clip(Z / 4.0, 0.0, 1.0); fak = 1.0 + land * st * (0.34 * np.tanh(bb * 13.0) + 0.10 * np.clip(Z / 2400.0, 0.0, 1.0))
+        saum = _weich(land, max(2.0, w / 55.0)) * (1.0 - land)      # Meer: heller Saum vor der Kueste
+        F = np.asarray(Image.fromarray(fak, "F").resize((Wp, Hp), Image.BICUBIC), np.float32)[..., None]; S_ = np.asarray(Image.fromarray(saum, "F").resize((Wp, Hp), Image.BILINEAR), np.float32)[..., None]
+        A = np.asarray(im, np.float32) * F + S_ * np.array((10.0, 17.0, 27.0), np.float32)
+        return Image.fromarray(np.clip(A, 0, 255).astype(np.uint8), "RGB")
     def bild(self, lon0, lat0, breite, farben=None, bayern=0.0, grenzen=1.0, fluesse=()):
         W, H, QS = drei.W, drei.H, drei.QS; c = math.cos(math.radians(lat0)); k = W * QS / (breite * c); farben = farben or {}
         def P(A): return np.stack([(A[:, 0] - lon0) * c * k + W * QS / 2, (lat0 - A[:, 1]) * k + H * QS / 2], 1)
@@ -233,6 +261,7 @@ class Karte1914:
                 Q = P(A)
                 if sichtbar(Q): zeichnen.append((Q, col, rand))
         for Q, col, _ in zeichnen: dr.polygon([tuple(q) for q in Q], fill=col)
+        if drei.LOOK: im = self._relief(im, lon0, lat0, c, k); dr = ImageDraw.Draw(im)                    # Runde 7c: Gelaende als weiche Schummerung, heller Saum im Meer vor der Kueste
         w = max(1, int(round(1.3 * QS)))
         for Q, _, rand in zeichnen:
             if rand is None and grenzen > 0: dr.line([tuple(q) for q in Q] + [tuple(Q[0])], fill=tuple(int(34 + (v - 34) * grenzen) for v in (92, 108, 136)), width=w)
