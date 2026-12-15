@@ -15,17 +15,18 @@ export GIT_SSH_COMMAND="ssh -i /root/.ssh/render -o IdentitiesOnly=yes -o Strict
 mkdir erg && (cd erg && git init -q -b $Z && git config user.name render && git config user.email render@localhost && echo "Renderlauf $(date -u +%FT%TZ), Stand $(cd ../repo && git rev-parse HEAD)" > LAUF.txt && git add -A && git commit -q -m "Renderlauf begonnen" && git push -q -f git@github.com:$REPO.git HEAD:refs/heads/$Z && echo "Push Start ok" || echo "FEHLER Push Start")
 N=${TEILE:-8}
 for eintrag in ${SZENEN:?}; do
-  sz=${eintrag%%:*}; dur=${eintrag##*:}; t=$(date +%s); mkdir -p $W/aus/$sz; : > $W/aus/$sz/liste.txt
-  for i in $(seq 0 $((N - 1))); do
+  IFS=: read sz dur nur <<< "$eintrag"; IDX=$(echo ${nur:-$(seq -s, 0 $((N - 1)))} | tr , ' '); t=$(date +%s);   # Name:Dauer[:Stuecke, z. B. 2,3 = nur diese Stuecke neu]
+  mkdir -p $W/aus/$sz; : > $W/aus/$sz/liste.txt
+  for i in $IDX; do
     read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
     mkdir -p $W/aus/$sz/t$i; echo "file 't$i/$(printf %02d $i).mp4'" >> $W/aus/$sz/liste.txt
     (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i timeout -s ABRT ${FRIST:-900} python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $W/aus/$sz/t$i/$(printf %02d $i).mp4) &
   done
-  ( while sleep 20; do echo "lauf $(( $(date +%s) - t )) s: $(for i in $(seq 0 $((N - 1))); do tail -c 300 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -1 | cut -c1-40; done | tr '\n' '|')"; done ) & WD=$!
+  ( while sleep 20; do echo "lauf $(( $(date +%s) - t )) s: $(for i in $IDX; do tail -c 300 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -1 | cut -c1-40; done | tr '\n' '|')"; done ) & WD=$!
   wait $(jobs -p | grep -v $WD); kill $WD
   echo "gerendert nach $(( $(date +%s) - t )) s: $(cd $W/aus/$sz && du -ch t*/*.mp4 | tail -1)"
   # kaputte Stuecke (Kodierer abgebrochen, Datei ohne Kopf) einzeln und nacheinander neu rendern - sonst merkt man es erst nach dem Holen
-  for i in $(seq 0 $((N - 1))); do
+  for i in $IDX; do
     f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && continue
     echo "KAPUTT $sz Stueck $i, neu: $(tail -c 400 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -3 | cut -c1-160 | tr '\n' '|')"; rm -f $W/aus/$sz/t$i/*.mp4
     read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
@@ -33,7 +34,7 @@ for eintrag in ${SZENEN:?}; do
     ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && echo "Stueck $i neu ok" || { echo "FEHLER $sz Stueck $i wieder kaputt"; tail -20 $W/aus/$sz/t$i.log; rm -f $f; }
   done
   # jedes Stueck einzeln schieben (GitHub nimmt nichts ueber 100 MB; so sieht man auch, wie weit der Upload ist). Lokal: ffmpeg -f concat -c copy
-  for i in $(seq 0 $((N - 1))); do
+  for i in $IDX; do
     f=$W/aus/$sz/t$i/$(printf %02d $i).mp4; [ -f $f ] || { echo "FEHLER $sz Stueck $i"; tail -20 $W/aus/$sz/t$i.log; continue; }
     (cd $W/erg && cp $f $sz.$(printf %02d $i).mp4 && git add -A && git commit -q -m "$sz $i" && { timeout 600 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z || { sleep 20; timeout 900 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z; } || { sleep 60; timeout 900 git push -q git@github.com:$REPO.git HEAD:refs/heads/$Z; }; } && echo "Push $sz $i ok ($(stat -c %s $f) B, $(( $(date +%s) - t )) s)" || echo "FEHLER Push $sz $i ($(stat -c %s $f) B)")
   done

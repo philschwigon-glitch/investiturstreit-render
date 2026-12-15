@@ -114,7 +114,7 @@ class Szene:
         self.regen_ziel = (M, -452.0, 0.0); self.regen_ll = (karten.LECHFELD[0] - dy * math.sin(a) / (111320.0 * math.cos(math.radians(karten.LECHFELD[1]))), karten.LECHFELD[1] + dy * math.cos(a) / 111320.0)
         self.unten = (self.regen_ziel, 60.0, NORD, 58.0, 36.0)
         e = Cam((gx - 0.1, gy, 1.22), 4.4, -8.0, 12.0, 34.0).eye; P = lambda x, y, z, d, az=-38.0, el=10.0: (x, y, z, az, el, 34.0, d)
-        self.H = {1: [(165.0, 169.2, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (173.6, 173.7, P(-25.5, -104.5, 5.4, 50.0, -8.0, 12.0), 1.25), (175.9, 176.4, P(-22.6, -95.5, 5.2, 45.0, -8.0, 12.0), -1.3)],
+        self.H = {1: [(165.0, 168.4, P(e[0], e[1], e[2], 4.4, -8.0, 12.0)), (173.6, 173.7, P(-25.5, -104.5, 5.4, 50.0, -8.0, 12.0), 1.6), (175.9, 176.4, P(-22.6, -95.5, 5.2, 45.0, -8.0, 12.0), -1.3)],
                   2: [(175.9, 181.0, P(ax + 6.7, ay - 6.6, 4.3, 12.0)), (185.8, 189.0, P(ax + 22.76, ay - 9.28, 2.17, 5.0), -1.6), (191.1, 203.05, P(ax + 25.22, ay - 12.43, 4.17, 9.0))]}
         self.auf_licht = (ax + 24.0, ay - 9.5, 3.4)
         self.ende = ((LF.BAHN + 5.95 + 8.0, 500.0, 0.0), 250.0, 262.0, 42.0, 38.0)                                  # = f_fahrt k_v[0]
@@ -127,7 +127,9 @@ class Szene:
             a, b, p = h[:3]
             if t >= a or i == 0: q = p; continue
             # h[3] > 1: die Fahrt beginnt langsamer, < -1: sie endet langsamer (nah am Gegenstand aendert sich das Bild je Meter am staerksten)
-            b0, p0 = H[i - 1][1], H[i - 1][2]; w = trap((t - b0) / (a - b0), 0.4); ex = h[3] if len(h) > 3 else 1.0; w = w ** ex if ex > 0 else 1.0 - (1.0 - w) ** -ex; q = [x + (y - x) * w for x, y in zip(p0, p)]; q[6] = math.exp(math.log(p0[6]) + (math.log(p[6]) - math.log(p0[6])) * w); break
+            b0, p0 = H[i - 1][1], H[i - 1][2]; w = trap((t - b0) / (a - b0), 0.4); ex = h[3] if len(h) > 3 else 1.0; w = w ** ex if ex > 0 else 1.0 - (1.0 - w) ** -ex; q = [x + (y - x) * w for x, y in zip(p0, p)]; q[6] = math.exp(math.log(p0[6]) + (math.log(p[6]) - math.log(p0[6])) * w)
+            if teil == 1 and i == 1: q[2] = p0[2] + (p[2] - p0[2]) * (1.0 - (1.0 - w) ** 3.2)                 # Runde 7d: erst ueber die Koepfe steigen, dann zurueck – sonst laeuft die marschierende Gruppe gross durchs Bild (Hast 12)
+            break
         return q
     def kamera(self, t, teil):
         """-> (Cam, Kartenstand oder None, Deckkraft im Loch)."""

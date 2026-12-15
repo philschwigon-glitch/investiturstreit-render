@@ -62,7 +62,7 @@ def stand(fl, s):
 # ueber der reinen Karte fast nichts. Daraus die Geschwindigkeiten: schnell nur, solange die Karte deckt; ueber Daechern hoechstens ~0,5–0,65/s; nahe an Figuren ~0,3–0,5/s.
 D_EU, D_BS, D_BM = _d0(EU1[2], SCHW[1]), _d0(karten.BAYERN[2], SCHW[1]), _d0(karten.BAYERN[2], MUC[1])
 D_MARKT, D_HOCH, D_HOF, D_TOT = 280.0, 1300.0, 170.0, 46.0; T_MAUS = 150.3     # Abstaende, an denen Kartenflug und Bodenkamera ineinander uebergehen
-L_EIN = bahn([T_EIN, T_EIN + 0.35, 85.7, 86.5, 87.2, 88.15, 89.5, 90.9], [D_EU, D_EU * math.exp(-0.45), 4000.0, 1900.0, 1200.0, 700.0, 400.0, D_MARKT])
+L_EIN = bahn([T_EIN, T_EIN + 0.35, 85.7, 86.5, 87.2, 88.15, 89.5, 90.9], [D_EU, D_EU * math.exp(-0.45), 4000.0, 1900.0, 1200.0, 760.0, 400.0, D_MARKT])
 L_TISCH = bahn([91.0, 95.5], [10.5, 9.8], (True, True))
 L_BAHN = bahn([94.9, 96.2, 101.6], [34.0, 34.0, 9.6], (True, True))
 L_MUC = bahn([120.6, 121.3, 122.9, 123.9], [D_BM, D_BM * math.exp(-0.4), 560.0, 360.0])        # nur der KARTENZOOM nach Muenchen (gedachter Abstand): die Karte gibt 122,9–123,9 das Bild als Ganzes frei
