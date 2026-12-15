@@ -179,9 +179,9 @@ in vec3 p; in vec3 n; in vec3 c; in float e;
 in vec4 inst;          // je Exemplar: Ort xyz, Groesse (0 = kein Exemplar)
 in vec3 tint;
 uniform bool instanced; uniform vec3 hideA; uniform vec3 hideB; uniform float hideR;
-out vec3 vp; out vec3 vn; out vec3 vc; out float ve;
+out vec3 vp; out vec3 vn; out vec3 vc; out float ve; out vec3 vl;
 void main(){
-  vec3 q = p; vec3 col = c;
+  vec3 q = p; vec3 col = c; vl = p;
   if (instanced) {
     float k = 1.0;
     if (hideR > 0.0) {                                   // Exemplare nahe der Sichtlinie Kamera -> Ziel schrumpfen
@@ -211,7 +211,7 @@ uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; u
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
-in vec3 vp; in vec3 vn; in vec3 vc; in float ve;
+in vec3 vp; in vec3 vn; in vec3 vc; in float ve; in vec3 vl;
 out vec4 f;
 // Fuge (7. Runde): dunkle Linie bei fract(x) = 0, Rampe der Breite w – ueber die Breite fw eines Bildpunkts GEMITTELT (Flaechenintegral). Vorher wurde die
 // Linie je Bildpunkt nur abgetastet: war sie schmaler als ein Bildpunkt, blitzte sie bei Kamerafahrt (Flimmern auf Waenden).
@@ -298,6 +298,23 @@ void main(){
       base *= 1.0 + kz * pfl * (0.20 * b1 + 0.22 * b2 + 0.20 * b3 + 0.14 * g4);
       base = mix(base, base * vec3(1.16, 1.08, 0.70), kz * pfl * smoothstep(0.10, 0.34, b2 + 0.6 * b3) * 0.55);            // sonnige, gelbliche Stellen
       base = mix(base, base * vec3(0.72, 0.86, 0.80), kz * pfl * smoothstep(0.08, 0.30, -(b3 + 0.5 * g3)) * 0.55);          // satte, dunklere Stellen
+    }
+  }
+  if (look > 0.0 && lit > 0.5 && ve < 0.5) {                 // Runde 7b: Oberflaechen sind nie glatt einfarbig
+    if (korn > 0.0 && N.z <= 0.55) {                         // Waende grosser, fester Netze: Putz wolkig (ortsfest)
+      vec3 w3 = vp + vec3(urs, 0.0); float f3 = max(length(fwidth(vp)), 1e-4);
+      float p1 = kn(w3.xy / 0.5 + w3.z * vec2(0.9, 1.7)) * clamp(1.0 - 3.0 * f3 / 0.5, 0.0, 1.0), p2 = kn(vec2(dot(w3.xy, vec2(0.7, 0.7)), w3.z) / 2.6 + 5.0) * clamp(1.0 - 3.0 * f3 / 2.6, 0.0, 1.0), p3 = kn(vec2(dot(w3.xy, vec2(0.7, -0.7)), w3.z) / 9.0 + 2.0);
+      base *= 1.0 + korn * (0.05 * p1 + 0.08 * p2 + 0.07 * p3);
+    }
+    if (korn > 0.0 && N.z > 0.25 && N.z < 0.93) {            // Dachflaechen (nicht Bewuchs): Ziegelreihen als weiche Baender laengs der Traufe, blenden aus, bevor sie kleiner als ein Bildpunkt werden
+      float pf = clamp((base.g - 1.12 * base.b) * 6.0, 0.0, 1.0) * clamp((base.g - 0.80 * base.r) * 6.0 + 0.5, 0.0, 1.0);
+      float rh = vp.z / 0.30; float fr = max(fwidth(rh), 1e-4); float rb = fract(rh); float rr = smoothstep(0.0, 0.35, rb) * (1.0 - smoothstep(0.80, 1.0, rb));
+      base *= 1.0 - korn * (1.0 - pf) * 0.16 * (1.0 - rr) * clamp(1.0 - 2.5 * fr, 0.0, 1.0) * smoothstep(0.25, 0.40, N.z) * (1.0 - smoothstep(0.80, 0.93, N.z));
+    }
+    if (korn == 0.0) {                                       // bewegte und kleine Dinge (Figuren, Wagen, Geraet): feines Gewebe/Maserung im EIGENEN Raum des Netzes – wandert nicht mit
+      float f3 = max(length(fwidth(vl)), 1e-4);
+      float q1 = kn(vl.xy / 0.035 + vl.z * vec2(19.0, 31.0)) * clamp(1.0 - 3.0 * f3 / 0.035, 0.0, 1.0), q2 = kn(vec2(vl.x + vl.y * 0.6, vl.z) / 0.22 + 7.0) * clamp(1.0 - 3.0 * f3 / 0.22, 0.0, 1.0);
+      base *= 1.0 + 0.07 * q1 + 0.07 * q2;
     }
   }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;

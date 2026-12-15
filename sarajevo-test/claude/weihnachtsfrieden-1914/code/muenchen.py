@@ -191,7 +191,7 @@ class Muenchen:
         gt = Geo(); self.mitte = np.array([self.P[:, 0].mean(), self.P[:, 1].mean(), 1.0])
         for x0, x1 in gruppen(self.P[:, 0]):
             for y0, y1 in gruppen(self.P[:, 1]):
-                if np.any((self.P[:, 0] >= x0 - 0.1) & (self.P[:, 0] <= x1 + 0.1) & (self.P[:, 1] >= y0 - 0.1) & (self.P[:, 1] <= y1 + 0.1)): gt.box((x0 - 0.3, y0 - 0.3, 1.70), (x1 + 0.3, y1 + 0.3, 1.74), (0.36, 0.38, 0.35))
+                if np.any((self.P[:, 0] >= x0 - 0.1) & (self.P[:, 0] <= x1 + 0.1) & (self.P[:, 1] >= y0 - 0.1) & (self.P[:, 1] <= y1 + 0.1)): self._platte(gt, x0, x1, y0, y1)
         self.m_teppich = R.mesh(gt)
         # Runde 5 (Rueckmeldung „Qualitaet der Details“): der Hof war eine glatte Flaeche. Feiner Hofboden 3 cm ueber dem groben: Kies in zwei Koernungen, festgetretene
         # Bahnen zwischen und unter den Kompanien, Radspuren vom Tor zur Feldkueche, feuchte dunklere Flecken, ein Grasstreifen am Gitter. Dazu Turngeraete (Reck, Barren),
@@ -251,6 +251,17 @@ class Muenchen:
     def licht(self):
         gemein.licht(self.R, sonne=(125.0, 33.0)); e = self.R.env; e["skyCol"] = tuple(c * 1.35 for c in e["skyCol"]); e["gndCol"] = tuple(c * 2.2 for c in e["gndCol"]); self.R.lights = []
     def schatten(self, center=(0.0, -5.0, 0.0), radius=260.0): self.R.sonne([self.m_fest, self.m_sch] + list(self.nah.values()), center=center, radius=radius, soft=0.4 * min(1.0, max(0.5, radius / 260.0)))
+    def _platte(self, gt, x0, x1, y0, y1):
+        """Ruhige Flaeche ueber einem Block (gegen Flimmern aus der Ferne). Runde 7b: nicht mehr einfarbig grau (sah aus wie eine Platte), sondern weich gemustert –
+        ueber jedem Mann ein heller Muetzenfleck, dazwischen dunkler (Schultern, Schatten). Das Muster ist weich und verschwindet in der Ferne zu einem ruhigen Grau."""
+        import drei as _d
+        if not _d.LOOK: gt.box((x0 - 0.3, y0 - 0.3, 1.70), (x1 + 0.3, y1 + 0.3, 1.74), (0.36, 0.38, 0.35)); return
+        M = self.P[(self.P[:, 0] >= x0 - 0.1) & (self.P[:, 0] <= x1 + 0.1) & (self.P[:, 1] >= y0 - 0.1) & (self.P[:, 1] <= y1 + 0.1)]; st = 0.22
+        X, Y = np.meshgrid(np.arange(x0 - 0.45, x1 + 0.45 + st, st), np.arange(y0 - 0.45, y1 + 0.45 + st, st), indexing="ij"); G = np.stack([X, Y], -1).reshape(-1, 2)
+        d2 = ((G[:, None, :] - M[None, :, :]) ** 2).sum(-1).min(1).reshape(X.shape); w = np.exp(-d2 / (2 * 0.17 ** 2))
+        C = np.array((0.22, 0.25, 0.23))[None, None] * (1 - w[..., None]) + np.array((0.50, 0.51, 0.47))[None, None] * w[..., None]
+        P = np.stack([X, Y, np.full_like(X, 1.72)], -1); q = lambda A: np.stack([A[:-1, :-1], A[1:, :-1], A[1:, 1:], A[:-1, 1:]], 2).reshape(-1, 4, 3); Q, CQ = q(P), q(C)
+        gt.tris(np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]), np.concatenate([CQ[:, [0, 1, 2]], CQ[:, [0, 2, 3]]]))
     def bild(self, cam, t, gruppe=None, staerke=0.0, farbe=(1.9, 1.35, 0.45), fog=None, hell=None):
         """gruppe = Wahrheitsfeld (Laenge 3000): diese Maenner leuchten in farbe, die anderen treten zurueck (staerke 0..1); hell = 0 (Bauern) | 1 (Handwerker) | "ung" (Ungediente)
         sagt den ausgearbeiteten Maennern, welche Gruppe gemeint ist."""
