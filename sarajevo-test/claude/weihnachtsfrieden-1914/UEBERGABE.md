@@ -279,3 +279,12 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - Film 180,5–183,4 s: Sprechblase am Pfarrer, Bildzeichen Kreuz + Schwert (kein erfundener Wortlaut).
 - Regimentskapelle hält Instrumente (vorher leere erhobene Hände).
 - Wenzl in `e_nah.wenzl_kopf` ohne Augen (Regel „ohne Gesicht“).
+
+## Runde 8 – übrige sieben Minuten auf den Stand der drei Minuten (alles hinter `drei.LOOK`)
+- a_brief: Kerze/Wintersonne warm (Farbkurve begrenzt), Umgebungsschatten an der Hand, Kopftuch über dem Haar, Markt ruhiger, Ortsnamen im Kartenflug.
+- f_fahrt 258,8–305,8: Nachtland entsättigt (`umland.land`, nacht), Kanal/Strasse dunkel, Löwen: Russfahnen, Glut orange statt rosa.
+- g_befehl: Börse/Belfried gegliedert, Lichthöfe, Fensterkreuze, weicher Rauch. h_lage: Schummerung, Wälder, Schild versetzt.
+- i_gheluvelt: Feuer-/Laternenlicht gedämpft, Grasbüschel. j_rache: Feinboden, Schatten. k_linie: Bretterwand im Graben (Annahme), Wasser lehmtrüb.
+- Wenzl ohne Gesicht auch in gheluvelt/messines/volk.
+- Renderzeit lokal 4K: 1,0–3,8 s/Bild. Lauf 64 (alle neun Szenen, 0–607,8 s) gestartet auf Commit 70b8d4d.
+- Offen: Kamerahast der sieben Minuten erst am Render messen; Schwächen laut Helferberichten (Unterstand klotzig, Grasbüschel flach, Bildaufbau 581 s).
