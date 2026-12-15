@@ -134,7 +134,25 @@ class Abschied:
         g0, g1 = np.asarray(GLEIS[0]), np.asarray(GLEIS[1]); ge = (g1 - g0) / np.hypot(*(g1 - g0)); gn = np.array((-ge[1], ge[0])); self.ge = ge; self.gn = gn; self.gw = math.atan2(ge[1], ge[0]); mid = (g0 + g1) / 2
         self.bz = h_(mid[0], mid[1]); bz = self.bz
         def Q(u, v, z=0.0): p = mid + ge * u + gn * v; return (float(p[0]), float(p[1]), bz + z)
-        g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 11.5, 0.35), Q(-70, 11.5, 0.35)]], (0.62, 0.60, 0.56)); g.quads([[Q(-70, 11.5, 0.35), Q(70, 11.5, 0.35), Q(70, 15.0, 0.35), Q(-70, 15.0, 0.35)]], (0.65, 0.62, 0.56)); g.quads([[Q(-70, 2.0, 0.0), Q(70, 2.0, 0.0), Q(70, 2.0, 0.35), Q(-70, 2.0, 0.35)]], (0.50, 0.48, 0.45))              # Bahnsteig mit Kante
+        if drei.LOOK:                                                                                                                       # Runde 7: Bahnsteig aus Steinplatten (jede Platte leicht anders getoent, keine duennen Fugenlinien) und Bahnsteigmoebel hinten an der Kante
+            rp = np.random.default_rng(31); PL = 1.45
+            for iu in range(int(140 / PL) + 1):
+                for iv in range(9):
+                    u0 = -70 + iu * PL; v0 = 2.4 + iv * 1.4; v1 = min(v0 + 1.4, 15.0); ton = np.array((0.63, 0.61, 0.57) if v0 < 11.2 else (0.66, 0.63, 0.57)) * rp.uniform(0.90, 1.07) * (1.0, 1.0, rp.uniform(0.96, 1.03))
+                    g.quads([[Q(u0, v0, 0.35), Q(min(u0 + PL, 70), v0, 0.35), Q(min(u0 + PL, 70), v1, 0.35), Q(u0, v1, 0.35)]], tuple(ton))
+            g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 2.4, 0.35), Q(-70, 2.4, 0.35)]], (0.62, 0.60, 0.56)); hz = (0.40, 0.27, 0.16); ei = (0.13, 0.14, 0.15)
+            def kiste(u, v, lu, lv, z0, z1, col): pa, pb = np.array(Q(u - lu / 2, v - lv / 2, z0)), np.array(Q(u + lu / 2, v + lv / 2, z1)); m_ = Geo(); m_.box((-lu / 2, -lv / 2, 0.0), (lu / 2, lv / 2, z1 - z0), col); I.put(g, m_, *Q(u, v, z0), self.gw if hasattr(self, "gw") else math.atan2(ge[1], ge[0]))
+            for u in (-46.0, -22.0, 18.0, 44.0):                                                                                             # Baenke mit Lehne
+                kiste(u, 14.2, 2.0, 0.42, 0.35 + 0.42, 0.35 + 0.48, hz); kiste(u, 14.42, 2.0, 0.07, 0.35 + 0.48, 0.35 + 0.95, hz)
+                for du in (-0.85, 0.85): kiste(u + du, 14.2, 0.09, 0.42, 0.35, 0.35 + 0.42, ei)
+            for u in (-58.0, -34.0, -8.0, 30.0, 56.0):                                                                                       # Gaslaternen
+                x_, y_, z_ = Q(u, 13.2, 0.35); I.limb(g, (x_, y_, z_), (x_, y_, z_ + 3.6), 0.07, 0.045, ei, 8); g.box((x_ - 0.17, y_ - 0.17, z_ + 3.6), (x_ + 0.17, y_ + 0.17, z_ + 4.05), (0.93, 0.90, 0.74), 0.25); g.box((x_ - 0.22, y_ - 0.22, z_ + 4.05), (x_ + 0.22, y_ + 0.22, z_ + 4.13), ei)
+            for (u, v) in ((-30.0, 13.6), (8.0, 13.9), (36.0, 13.5)):                                                                          # Gepaeck: Koffer, Kisten, Milchkannen
+                kiste(u, v, 0.80, 0.50, 0.35, 0.80, (0.46, 0.30, 0.18)); kiste(u + 0.15, v, 0.55, 0.40, 0.80, 1.08, (0.30, 0.22, 0.16)); kiste(u + 1.0, v + 0.1, 0.60, 0.45, 0.35, 0.72, (0.55, 0.44, 0.28))
+                for k in range(3): x_, y_, z_ = Q(u - 0.9 - 0.42 * k, v + 0.1 * (k % 2), 0.35); g.revolve([(0.15, 0.0), (0.16, 0.42), (0.09, 0.54), (0.10, 0.62)], 10, (0.62, 0.64, 0.66), center=(x_, y_, z_), cap=True)
+        else:
+            g.quads([[Q(-70, 2.0, 0.35), Q(70, 2.0, 0.35), Q(70, 11.5, 0.35), Q(-70, 11.5, 0.35)]], (0.62, 0.60, 0.56)); g.quads([[Q(-70, 11.5, 0.35), Q(70, 11.5, 0.35), Q(70, 15.0, 0.35), Q(-70, 15.0, 0.35)]], (0.65, 0.62, 0.56))
+        g.quads([[Q(-70, 2.0, 0.0), Q(70, 2.0, 0.0), Q(70, 2.0, 0.35), Q(-70, 2.0, 0.35)]], (0.50, 0.48, 0.45))              # Bahnsteig mit Kante
         g.quads([[Q(-70, 2.0, 0.352), Q(70, 2.0, 0.352), Q(70, 2.4, 0.352), Q(-70, 2.4, 0.352)]], (0.74, 0.72, 0.66))                                              # heller Kantenstein
         zq = lambda u: h_(*(mid + ge * u)) - bz; self.zq = zq
         def band(v0, v1, dz, col, u0=-160, u1=160, st=8.0):                                                                                    # Streifen laengs des Gleises, folgt dem Gelaende
