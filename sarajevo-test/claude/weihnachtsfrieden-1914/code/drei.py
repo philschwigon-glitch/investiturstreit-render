@@ -207,6 +207,7 @@ uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine
 uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
+uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
@@ -219,6 +220,8 @@ float fuge(float x, float w, float fw){ float a = x - 0.5 * fw; float b0 = floor
 // Ton je Stein (Zufallswert je Zelle), an den Zellgrenzen ueber die Breite eines Bildpunkts in den Nachbarn ueberblendet (sonst harte, bei Fahrt kriechende Stufen)
 float tonH(float c, float r){ return fract(sin(dot(vec2(c, r), vec2(12.9898, 78.233))) * 43758.5453); }
 float tonX(float x, float fx, float r){ float c = floor(x), f = fract(x); float t = tonH(c, r); t = mix(t, tonH(c - 1.0, r), clamp(0.5 - f / fx, 0.0, 0.5)); return mix(t, tonH(c + 1.0, r), clamp(0.5 - (1.0 - f) / fx, 0.0, 0.5)); }
+float kh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float kn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(kh(i), kh(i + vec2(1, 0)), f.x), mix(kh(i + vec2(0, 1)), kh(i + vec2(1, 1)), f.x), f.y) - 0.5; }
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
   float ss = 1.0;
@@ -281,13 +284,22 @@ void main(){
       base *= mix(1.0, (0.86 + 0.14 * fu) * (0.95 + 0.09 * hs), stn * fd);
     }
   }
+  if (korn > 0.0 && lit > 0.5 && N.z > 0.55) {              // Runde 7: grosse Bodenflaechen sind nie einfarbig – weiche Flecken in vier Groessen, ortsfest; jede Groesse blendet aus, bevor sie kleiner als ein Bildpunkt wird (kein Flimmern)
+    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z);
+    float g1 = kn(w / 0.8 + 3.1) * clamp(1.0 - 3.0 * fw / 0.8, 0.0, 1.0), g2 = kn(w / 4.5 + 17.0) * clamp(1.0 - 3.0 * fw / 4.5, 0.0, 1.0);
+    float g3 = kn(w / 23.0 + 41.0) * clamp(1.0 - 3.0 * fw / 23.0, 0.0, 1.0), g4 = kn(w / 120.0 + 7.0) * clamp(1.0 - 3.0 * fw / 120.0, 0.0, 1.0);
+    base *= 1.0 + kz * (0.09 * g1 + 0.13 * g2 + 0.15 * g3 + 0.14 * g4);
+    base *= mix(vec3(1.0), vec3(1.07, 1.0, 0.88), kz * clamp(0.5 + 1.6 * (g3 + g4), 0.0, 1.0) * 0.6);    // waermere und kuehlere Stellen
+  }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
   float dist = length(vp - eye);
   float rim = 1.0 - abs(dot(N, normalize(eye - vp)));
   col += addc * (0.55 + 0.9 * rim * rim);
   float fg = 1.0 - exp(-dist * fogD);
-  col = mix(col, fogCol, fg * lit);
-  f = vec4(col, alpha);
+  vec3 fc = fogCol + glut * sunCol * 0.22 * pow(max(dot(normalize(vp - eye), sunDir), 0.0), 6.0);      // Dunst leuchtet zur Sonne hin
+  col = mix(col, fc, fg * lit);
+  float al = alpha; if (weich > 0.0) al *= pow(clamp(abs(dot(N, normalize(eye - vp))), 0.0, 1.0), 1.7);      // Rauch/Dampf: Ballen laufen zum Rand weich aus (keine Kugelkante)
+  f = vec4(col, al);
 }"""
 # Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
 VORN = 0.012
@@ -334,8 +346,12 @@ SH_FS = "#version 330\nvoid main(){}"
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
 uniform mat4 iVP; uniform vec3 eye; uniform vec3 fogCol; uniform vec3 zenith; uniform float stars; uniform float amount;
+uniform vec3 sunDir; uniform vec3 sunCol; uniform float glut; uniform float wolk; uniform float wgrau; uniform vec2 wind;
 in vec2 uv; out vec4 f;
 float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float kh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float kn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(kh(i), kh(i + vec2(1, 0)), f.x), mix(kh(i + vec2(0, 1)), kh(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * kn(p); p = p * 2.03 + vec2(13.7, 7.1); a *= 0.5; } return s; }
 void main(){
   vec4 w = iVP * vec4(uv, 1.0, 1.0); vec3 d = normalize(w.xyz / w.w - eye);
   float h = clamp(d.z, 0.0, 1.0);
@@ -343,6 +359,19 @@ void main(){
   vec3 g = floor(d * 260.0); float s = hash(g);
   vec3 c = (g + 0.5) / 260.0; float tw = smoothstep(0.004, 0.0, length(d - normalize(c)) - 0.0005);
   col += vec3(0.75, 0.82, 1.0) * step(0.9975, s) * tw * stars * smoothstep(0.03, 0.25, d.z) * (0.4 + 0.6 * hash(g + 3.0));
+  float sd = max(dot(d, sunDir), 0.0); vec3 sc = sunCol / max(max(sunCol.r, sunCol.g), max(sunCol.b, 1e-3));
+  if (glut > 0.0) {                                          // Runde 7: Sonne am Himmel – weiter Hof, enger Hof, Scheibe; der Horizont leuchtet zur Sonne hin
+    col += glut * sc * (0.16 * pow(sd, 5.0) + 0.30 * pow(sd, 40.0) + 0.55 * pow(sd, 600.0) + 1.6 * smoothstep(0.99990, 0.99996, sd));
+    col += glut * sc * 0.10 * exp(-h * 9.0) * (0.3 + 0.7 * pow(sd, 2.0));
+  }
+  if (wolk > 0.0 && d.z > 0.004) {                           // Runde 7: weiche Wolken (statt kantiger Kugelhaufen): Rauschen auf einer Ebene ueber der Kamera
+    vec2 q = d.xy / (d.z + 0.16) * 0.9 + wind; float n = fbm(q), n2 = fbm(q + sunDir.xy * 0.10 + 0.03);
+    float dk = smoothstep(0.62 - 0.30 * wolk, 0.80 - 0.26 * wolk, n) * smoothstep(0.004, 0.10, d.z);
+    float li = clamp(0.55 + (n - n2) * 5.0, 0.0, 1.0);
+    vec3 hell = mix(vec3(1.0), sc, 0.25) * (1.02 - 0.42 * wgrau), dunkel = mix(zenith, fogCol, 0.5) * (0.80 - 0.25 * wgrau) + 0.08;
+    vec3 wc = mix(dunkel, hell, li) + glut * sc * 0.35 * pow(sd, 12.0);
+    col = mix(col, mix(wc, fogCol, exp(-h * 7.0) * 0.8), dk * 0.92);
+  }
   f = vec4(col * amount, 1.0);
 }"""
 POST_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q * 0.5 + 0.5; gl_Position = vec4(q, 0.0, 1.0); }"
@@ -394,15 +423,17 @@ void main(){
   }
   f = vec4(vec3(mix(1.0, clamp(1.0 - 3.4 * occ / float(N), 0.12, 1.0), gw)), 1.0);
 }"""
+LOOK = os.environ.get("LOOK_ALT") is None                                     # Runde 7: Bodenkorn, Sonne/Wolken im Himmel, Farbstimmung (LOOK_ALT=1 = wie vorher)
 AO = float(os.environ.get("AO", "1.0"))                                      # Staerke 0..1 (0 = aus)
 FINAL_FS = """#version 330
 uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over; uniform sampler2D aot; uniform float aos;
-uniform float bloom; uniform float vig; uniform float fade; uniform bool flip;
+uniform float bloom; uniform float vig; uniform float fade; uniform bool flip; uniform float grade;
 in vec2 uv; out vec4 f;
 void main(){
   float ao = mix(1.0, texture(aot, uv).r, aos);
   vec3 c = texture(tex, uv).rgb * mix(vec3(ao), vec3(1.0), vec3(0.10, 0.06, 0.0) * (1.0 - ao)) + (texture(b1, uv).rgb * 0.6 + texture(b2, uv).rgb * 0.9) * bloom;
   c = c / (1.0 + 0.35 * max(c - 0.6, 0.0));                 // sanfte Schulter
+  if (grade > 0.0) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 k = c * c * (3.0 - 2.0 * c); c = mix(c, k, 0.22 * grade); c = mix(vec3(l), c, 1.0 + 0.10 * grade); c *= mix(vec3(1.0), mix(vec3(0.97, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.15, 0.75, l)), grade); }   // Runde 7: etwas Kontrast und Farbe, Schatten kuehl, Lichter warm
   vec2 d = uv - 0.5; c *= 1.0 - vig * dot(d, d) * 1.6;
   c *= fade;
   vec4 o = texture(over, vec2(uv.x, 1.0 - uv.y));           // Schriftebene, vormultipliziert
@@ -439,7 +470,7 @@ class Renderer:
         self.lquad = ctx.buffer(np.array([0, -1, 1, -1, 0, 1, 1, -1, 1, 1, 0, 1], "f4").tobytes())
         self.env = dict(sunDir=(-0.35, 0.45, 0.82), sunCol=(0.34, 0.44, 0.66), skyCol=(0.12, 0.16, 0.26), gndCol=(0.03, 0.04, 0.065),
                         fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
-        self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True
+        self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self._korn = set(); self.korn = 1.0; self._weich = set()
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
@@ -467,6 +498,12 @@ class Renderer:
         self._sun = (VP, soft / (2 * radius), max(0.35, 2.2 * 2 * radius / size), staerke)
         self._sunarg = (list(meshes), tuple(center), radius, size, soft, staerke, d.copy())     # begin() rechnet die Karte nach, wenn die Sonne weiterwandert
 
+    def dampf(self, hell=0.90):
+        """Netz fuer Rauch- und Dampfballen: glatte Kugel, die beim Zeichnen zum Rand hin durchsichtig wird (Runde 7)."""
+        g = Geo(); g.sphere((0, 0, 0), 1.0, (hell, hell, hell * 1.02), 0.0, 22, 14); m = self.mesh(g)
+        if LOOK: self._weich.add(id(m[0]))
+        return m
+
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
         vbo = self.ctx.buffer(d.tobytes())
@@ -478,6 +515,9 @@ class Renderer:
             vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n)
             return (vao, n)
         vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
+        if LOOK and len(d):                                                  # Runde 7: grosse Netze (Gelaende, Plaetze, Daecher ganzer Orte) bekommen Bodenkorn; Figuren und Geraet nicht (das Korn ist ortsfest und wuerde ueber Bewegtes wandern)
+            q = np.asarray(d, np.float32).reshape(-1, 10)[:, :2]; a = q.max(0) - q.min(0)
+            if max(a) > 60.0: self._korn.add(id(vao))
         return (vao, n)
 
     def shadow(self, pos=None, meshes=(), dir=(0, 0, -1), fov=150.0, soft=0.05, far=30.0, size=2048):
@@ -552,6 +592,10 @@ class Renderer:
         e = self.env
         self.ms.depth_mask = False
         self.sky["iVP"].write(np.linalg.inv(cam.VP).T.astype("f4").tobytes()); self.sky["eye"].value = tuple(cam.eye)
+        gl = e.get("glut"); gl = (0.0 if (e["stars"] > 0.02 or not LOOK) else float(np.clip((max(e["sunCol"]) - 0.50) * 1.6, 0.0, 1.0))) if gl is None else gl; self._glut = gl
+        sdn = np.asarray(e["sunDir"], float); sdn = sdn / np.linalg.norm(sdn); self.sky["sunDir"].value = tuple(sdn); self.sky["sunCol"].value = tuple(e["sunCol"]); self.sky["glut"].value = gl
+        tag = e["stars"] < 0.02 and max(e["zenith"]) > 0.25; gr = float(np.clip(1.0 - (max(e["sunCol"]) - 0.42) / 0.45, 0.0, 1.0))                # bedeckt, wenn die Sonne schwach ist (Regen, Dunst)
+        self.sky["wolk"].value = (float(e.get("wolken", (0.42 + 0.50 * gr) if tag else 0.0))) if LOOK else 0.0; self.sky["wgrau"].value = float(e.get("wgrau", gr)); self.sky["wind"].value = tuple(e.get("wind", (0.0, 0.0)))
         self.sky["fogCol"].value = e["fogCol"]; self.sky["zenith"].value = e["zenith"]; self.sky["stars"].value = e["stars"]; self.sky["amount"].value = sky
         self.skyvao.render()
         self.ms.depth_mask = True
@@ -560,7 +604,7 @@ class Renderer:
         sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd)
         p["sunDir"].value = tuple(sd); p["sunCol"].value = e["sunCol"]; p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
         p["fogCol"].value = e["fogCol"]; p["fogD"].value = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
-        p["zs"].value = zs; p["z0"].value = z0
+        p["zs"].value = zs; p["z0"].value = z0; p["glut"].value = self._glut; p["urs"].value = (float(Tp[0, 3]), float(Tp[1, 3]))
         L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
         p["pl"].write(np.array([[l[0][0] - Tp[0, 3], l[0][1] - Tp[1, 3], l[0][2] - Tp[2, 3], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         lp = self.lprog
@@ -571,6 +615,8 @@ class Renderer:
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
         p["alpha"].value = alpha; p["emis"].value = emis; p["lit"].value = lit; p["flat_tint"].value = tuple(tint); p["addc"].value = tuple(glow)
+        p["weich"].value = 1.0 if id(vao) in self._weich else 0.0
+        p["korn"].value = self.korn if (id(vao) in self._korn and self.zs == 1.0) else 0.0
         p["stein"].value = getattr(self, "stein", 0.0); p["instanced"].value = n > 0; p["hideA"].value = tuple(self.cam.eye); p["hideB"].value = tuple(self.cam.target); p["hideR"].value = self.hide; p["zs"].value = self.zs if zs is None else zs
         if depth_only:                                                       # nur Tiefe schreiben (Farbe bleibt): Vorlauf fuer einschichtige Transparenz
             ctx.enable(moderngl.BLEND); ctx.blend_func = (moderngl.ZERO, moderngl.ONE, moderngl.ZERO, moderngl.ONE); self.ms.depth_mask = True
@@ -636,7 +682,7 @@ class Renderer:
             self.over.write(pm.astype(np.uint8).tobytes())
         self.out.use(); self.hdr_t.use(0); t0.use(1); t2.use(2); self.over.use(3)
         pf = self.p_final; pf["tex"].value = 0; pf["b1"].value = 1; pf["b2"].value = 2; pf["over"].value = 3
-        self.ao_t[0].use(4); pf["aot"].value = 4; pf["aos"].value = aos; pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade
+        self.ao_t[0].use(4); pf["aot"].value = 4; pf["aos"].value = aos; pf["bloom"].value = bloom; pf["vig"].value = vig; pf["fade"].value = fade; pf["grade"].value = (1.0 if LOOK else 0.0) * getattr(self, "grade", 1.0)
         self.v_final.render()
         raw = self.out.read(components=3)
         return np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)[::-1]

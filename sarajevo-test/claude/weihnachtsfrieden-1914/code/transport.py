@@ -72,7 +72,7 @@ class Transport:
     WJ = 0; NS = 8; HZ = 0.72                                                   # Wenzls Wagen = erster Gueterwagen; Singen: NS Phasen je Wiegen (fern), nah je Bild neu gebaut
     def __init__(self, R):
         self.R = R; self.m_lok = R.mesh(reise._lok()); self.m_pw = R.mesh(reise._wagen(GRUEN, NAB)); self.m_gw = R.mesh(reise._gwagen(BRAUN)); self._schau = None; self.c = {}; self.tmp = {}
-        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d)
+        self.m_dampf = R.dampf(0.87)
         d = Geo(); m = LG / 2; d.box((m - 1.0, 1.42, 1.17), (m + 1.0, 1.44, 3.30), (0.035, 0.03, 0.028)); self.m_dunkel = R.mesh(d)          # dunkle Tueroeffnung der Wagenhuellen am Lechfeld (Ostseite)
         self.fen = [(i, c) for i in range(NPW) for c in range(NAB) if reise._los(i * 4 + c, 3) < 0.62 and (i, c) != SCHAU]
     # ---- Orte im Zugmass

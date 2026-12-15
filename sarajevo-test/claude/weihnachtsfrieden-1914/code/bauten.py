@@ -80,7 +80,12 @@ def holzstoss(h, x0, y0, x1, y1, hoehe=1.5):
 
 def obstbaum(h, x, y, r, aepfel=True, leiter=False):
     I.limb(h, (x, y, 0), (x + 0.1, y, 1.9), 0.16, 0.11, (0.30, 0.22, 0.15), 6); c = np.array(((0.42, 0.44, 0.18), (0.50, 0.44, 0.17), (0.36, 0.42, 0.18))[int(r.integers(3))])
-    for k in range(5): h.sphere((x + r.uniform(-1.2, 1.2), y + r.uniform(-1.2, 1.2), r.uniform(2.6, 3.6)), r.uniform(1.0, 1.5), c * r.uniform(0.9, 1.1), 0.0, 7, 5)
+    import drei as _d
+    if _d.LOOK:
+        import natur
+        for k in range(5): natur.ballen(h, (x + r.uniform(-1.2, 1.2), y + r.uniform(-1.2, 1.2), r.uniform(2.6, 3.6)), r.uniform(1.0, 1.5) * 1.05, c * r.uniform(0.9, 1.1), np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10 + k) % 2147483647), 11, 8)
+    else:
+        for k in range(5): h.sphere((x + r.uniform(-1.2, 1.2), y + r.uniform(-1.2, 1.2), r.uniform(2.6, 3.6)), r.uniform(1.0, 1.5), c * r.uniform(0.9, 1.1), 0.0, 7, 5)
     if aepfel:
         for k in range(16): a = r.uniform(0, 6.3); rr = r.uniform(1.2, 2.3); h.sphere((x + rr * math.cos(a), y + rr * math.sin(a), r.uniform(1.9, 3.6)), 0.09, (0.78, 0.16, 0.12) if k % 3 else (0.85, 0.70, 0.20), 0.0, 5, 3)
         for k in range(5): h.sphere((x + r.uniform(-2, 2), y + r.uniform(-2, 2), 0.08), 0.08, (0.78, 0.16, 0.12), 0.0, 5, 3)

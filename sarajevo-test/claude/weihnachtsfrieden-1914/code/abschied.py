@@ -8,6 +8,7 @@ Regeln: Wer sich bewegt, bewegt die Beine (Schrittweite haengt am Weg); Gegensta
 ausgearbeitet (volk.zivil / lechfeld.landser) und je Person durch ihre Nummer bestimmt; alles ist eine reine Funktion der Zeit."""
 import math
 import numpy as np
+import drei
 from drei import Geo
 import innen as I
 import lechfeld as LF, leben as LB, ort, heimat, schwandorf as SW, stadtleben as SL, volk as V
@@ -214,7 +215,7 @@ class Abschied:
         heimat.kamm(kg, bo_, 2700.0, -212.0, -72.0, lambda az: bz + 30.0 + 75.0 * wl(az, 9.0, 23.0, 1.3), (0.60, 0.67, 0.70), 120, bz - 40.0, (0.54, 0.62, 0.66))           # ferne Hoehen im Dunst (Sinnbild)
         heimat.kamm(kg, bo_, 1700.0, -212.0, -72.0, lambda az: bz + 8.0 + 34.0 * wl(az, 14.0, 37.0, 0.4), (0.50, 0.58, 0.52), 160, bz - 40.0, (0.40, 0.50, 0.44))            # naeherer Waldsaum
         self.m_kamm = R.mesh(kg)
-        self.m_fest = R.mesh(g); self.m_sk = R.mesh(heimat.schattenkoerper(sk)); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.95), 0.0, 8, 6); self.m_dampf = R.mesh(d_); self.bahnhof_ort = Q(0.0, 5.0, 0.35); self.spruch = Q(UK, 1.43, 1.56)
+        self.m_fest = R.mesh(g); self.m_sk = R.mesh(heimat.schattenkoerper(sk)); self.m_dampf = R.dampf(0.94); self.bahnhof_ort = Q(0.0, 5.0, 0.35); self.spruch = Q(UK, 1.43, 1.56)
         self.m_bub = [R.mesh(SL.buerger(4, 2 * math.pi * k / 8)) for k in range(8)]
 
     def _hinterland(self, g, Q, h_):
@@ -267,7 +268,8 @@ class Abschied:
         # ---- Baeume: Obstbaeume am Feldweg, Hecken an den Gewanngrenzen, Pappelreihe, Waeldchen; Weiler
         arten = [SW.laubbaum(r, gr_) for gr_ in (0.8, 1.0, 1.25)] + [SW.laubbaum(r, 1.0, obst=True)]
         pap = Geo(); I.limb(pap, (0, 0, 0), (0, 0, 5.0), 0.22, 0.14, (0.27, 0.20, 0.14), 6)
-        for k in range(6): b_ = Geo(); b_.sphere((0, 0, 0), 1.0, np.array((0.20, 0.34, 0.15)) * (0.85 + 0.06 * k), 0.0, 8, 6); I.add(pap, b_, I.tr(0, 0, 4.0 + 2.3 * k) @ I.sc(1.5 - 0.16 * k, 1.5 - 0.16 * k, 2.1))
+        if drei.LOOK: import natur; pap = natur.pappel(np.random.default_rng(77), 17.5, (0.20, 0.34, 0.15), 1)
+        for k in range(0 if drei.LOOK else 6): b_ = Geo(); b_.sphere((0, 0, 0), 1.0, np.array((0.20, 0.34, 0.15)) * (0.85 + 0.06 * k), 0.0, 8, 6); I.add(pap, b_, I.tr(0, 0, 4.0 + 2.3 * k) @ I.sc(1.5 - 0.16 * k, 1.5 - 0.16 * k, 2.1))
         def setz(m, u, v, s=1.0): x, y, z = B(u, v); I.put(g, m, x, y, z - 0.1, float(r.uniform(0, 6.28)), s * float(r.uniform(0.88, 1.12)))
         for u in np.arange(-290.0, 370.0, 15.0):
             if not 22.0 < u < 60.0: setz(arten[3], u + float(r.uniform(-2, 2)), -30.6, 1.15)

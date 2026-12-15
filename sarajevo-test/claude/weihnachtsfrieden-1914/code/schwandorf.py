@@ -68,7 +68,10 @@ def stadthaus(r, w, d, hh, putz, rot, markt=False, licht=0.0):
     for k in range(1 if d < 13 else 2): B.kamin(h, r.uniform(-a * 0.5, a * 0.5), -b + d * (0.3 + 0.4 * k) + r.uniform(-1, 1), hh + 0.4 * (f - hh), f + 0.9, rauch=kam)
     return h, kam
 
-def laubbaum(r, gr=1.0, obst=False):
+def laubbaum(r, gr=1.0, obst=False, farben=None):
+    if drei.LOOK:                                                                                                                 # Runde 7: weiche Krone (natur.baum); die alten Zufallszahlen werden weiter verbraucht, damit der Ort aller Baeume gleich bleibt
+        import natur; hh = (2.2 if obst else r.uniform(3.2, 5.0)) * gr; r.integers(4); r.uniform(-0.15, 0.15, 2); rr = (1.7 if obst else r.uniform(2.3, 3.2)) * gr; r.uniform(0, 1, (9 if not obst else 6) * 5)
+        return natur.baum(np.random.default_rng(int(hh * 1000 + rr * 77)), hh, rr * 1.12, farben or natur.GRUEN, 1, "breit" if obst else "rund")
     g = Geo(); hh = (2.2 if obst else r.uniform(3.2, 5.0)) * gr; c0 = np.array(((0.20, 0.36, 0.14), (0.24, 0.40, 0.16), (0.17, 0.31, 0.13), (0.28, 0.41, 0.17))[int(r.integers(4))])
     I.limb(g, (0, 0, 0), (r.uniform(-0.15, 0.15), r.uniform(-0.15, 0.15), hh), 0.20 * gr, 0.12 * gr, (0.27, 0.20, 0.14), 6); rr = (1.7 if obst else r.uniform(2.3, 3.2)) * gr
     for k in range(9 if not obst else 6):

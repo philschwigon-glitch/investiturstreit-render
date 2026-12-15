@@ -57,6 +57,8 @@ def kamm(g, c, R_, az0, az1, hoehe, col, n=160, fuss=-8.0, col_oben=None):
     g.tris(np.array(T), np.array(C))
 
 def wolken(seed, n=44, grau=0.0, dicht=1.0):
+    import drei
+    if drei.LOOK: g = Geo(); g.tris([[(0, 0, -9.0), (1e-4, 0, -9.0), (0, 1e-4, -9.0)]], (0, 0, 0)); return g      # Runde 7: die Wolken malt der Himmel selbst (weich); das Netz bleibt als unsichtbarer Platzhalter
     """Wolkenfeld auf einer Einheitskuppel (mit der Kamera mitfuehren, ohne Licht/Nebel/Tiefe zeichnen)."""
     r = np.random.default_rng(seed); g = Geo(); w = np.array((0.97, 0.97, 0.99)) * (1 - 0.45 * grau)
     for i in range(n):
@@ -176,7 +178,7 @@ class Heimat:
         for x0 in self.wagen[:5]:                                                                                                     # Gruen und Baender an den Wagen
             for i in range(6): xg = x0 + (i + 0.5) * 9.2 / 6; g.sphere((xg, -1.80, 3.12 - 0.12 * math.sin(i * 1.1)), 0.13, (0.18, 0.36, 0.14), 0.0, 8, 5); g.box((xg - 0.02, -1.83, 2.9), (xg + 0.02, -1.81, 3.1), (0.92, 0.93, 0.95) if i % 2 else (0.30, 0.52, 0.82))
         self.b_wenzl = (wx, wy, 0.42 + 1.62); self.m_bhf = R.mesh(g); self.b_mitte = (0.0, 0.0, 0.0)
-        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d); self.m_wolken = R.mesh(wolken(3)); self.m_decke = R.mesh(wolken(5, 150, 0.5, 1.9))
+        self.m_dampf = R.dampf(0.87); self.m_wolken = R.mesh(wolken(3)); self.m_decke = R.mesh(wolken(5, 150, 0.5, 1.9))
         k = Geo(); hz = lambda az: 40.0 + 55.0 * front._rausch(np.array(az * 9.0), np.array(0.0), 160.0, 21) + 30.0 * front._rausch(np.array(az * 9.0), np.array(50.0), 40.0, 22)
         kamm(k, (0, 0), 1500.0, 0, 360, lambda az: float(hz(az)), (0.50, 0.60, 0.52), col_oben=(0.40, 0.52, 0.46)); kamm(k, (0, 0), 1250.0, 0, 360, lambda az: float(hz(az + 77) * 0.55), (0.44, 0.56, 0.40), col_oben=(0.34, 0.48, 0.34)); self.m_bkul = R.mesh(k)
 
@@ -420,7 +422,7 @@ class Heimat:
             I.add(g, f, I.tr(x_, sy + 0.2, 0.30) @ I.rz(math.pi / 2) @ I.ry(math.pi / 2 - 0.10)); self.schuetzen.append((x_ + 0.09, sy + 0.2 + 2.95, 0.52))
         I.put(g, front.soldat(h=1.80, arms=((0.25, 1.4), (0.25, 1.4))), sx + 13.0, sy - 2.2, 0.0, math.pi / 2); I.put(g, front.soldat(h=1.76, arms=((0.05, 0.1), (1.3, 1.6))), sx - 2.6, sy - 0.6, 0.0, math.pi / 2 - 0.5)
         g.box((sx - 6, sy + 61, 0.0), (sx + 30, sy + 67, 5.5), (0.36, 0.32, 0.22)); g.box((sx - 8, sy + 60, 0.0), (sx + 32, sy + 62, 2.8), (0.38, 0.35, 0.24))                 # hoeherer Kugelfang
-        fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl); ra = Geo(); ra.sphere((0, 0, 0), 1.0, (0.85, 0.85, 0.86), 0.0, 8, 6); self.m_rauch = R.mesh(ra)
+        fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl); self.m_rauch = R.dampf(0.86)
         for b in range(20): zelt(ox - 30.0 + b * 12.0, oy - 26.0 - (b % 2) * 8.0, 0.2)
         def pyramide(x, y):
             for k_ in range(3): a_ = k_ * 2.094; I.limb(g, (x + math.cos(a_) * 0.32, y + math.sin(a_) * 0.32, 0.0), (x, y, 1.15), 0.03, 0.018, (0.30, 0.20, 0.12), 6)

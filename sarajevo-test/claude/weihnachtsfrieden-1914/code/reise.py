@@ -51,6 +51,7 @@ def kamm(g, c, R_, az0, az1, hoehe, col, n=160, fuss=-8.0, col_oben=None):
     g.tris(np.array(T), np.array(C))
 
 def wolken(seed, n=44, grau=0.0, dicht=1.0, farbe=(0.97, 0.97, 0.99)):
+    if drei.LOOK: g = Geo(); g.tris([[(0, 0, -9.0), (1e-4, 0, -9.0), (0, 1e-4, -9.0)]], (0, 0, 0)); return g      # Runde 7: die Wolken malt der Himmel selbst (weich); das Netz bleibt als unsichtbarer Platzhalter
     """Wolkenfeld auf einer Einheitskuppel (mit der Kamera mitfuehren, ohne Licht/Nebel/Tiefe zeichnen)."""
     r = np.random.default_rng(seed); g = Geo(); w = np.array(farbe) * (1 - 0.45 * grau)
     for i in range(n):
@@ -91,12 +92,17 @@ def gewehr(g, M):
     s_ = Geo(); s_.box((-0.62, -0.025, -0.03), (0.0, 0.025, 0.05), (0.30, 0.19, 0.11)); s_.box((-0.2, -0.02, 0.0), (0.62, 0.02, 0.045), (0.32, 0.21, 0.12)); s_.box((0.05, -0.011, 0.045), (0.64, 0.011, 0.068), (0.10, 0.10, 0.11)); I.add(g, s_, M)
 
 def baum(g, x, y, r, z=0.0, h=None, col=(0.34, 0.33, 0.15), kahl=False):
-    h = h or r * 1.3; I.limb(g, (x, y, z), (x, y, z + h), 0.09 * r, 0.06 * r, (0.25, 0.19, 0.13), 8)
+    h = h or r * 1.3
+    if drei.LOOK and not kahl:
+        import natur; natur.baum(np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647), h, r * 1.05, (tuple(np.asarray(col, float) * 1.12),), 1 if r > 2.0 else 0, g=g, x=x, y=y, z=z); return
+    I.limb(g, (x, y, z), (x, y, z + h), 0.09 * r, 0.06 * r, (0.25, 0.19, 0.13), 8)
     if kahl:
         for k in range(5): a = k * 2.4 + x; I.limb(g, (x, y, z + h * (0.7 + 0.06 * k)), (x + math.cos(a) * r * 0.7, y + math.sin(a) * r * 0.7, z + h + r * (0.5 + 0.2 * k)), 0.03 * r, 0.012 * r, (0.25, 0.19, 0.13), 5)
     else: g.sphere((x, y, z + h + r * 0.6), r, col, 0.0, 10, 7)
 
 def pappel(g, x, y, h, col=(0.10, 0.13, 0.09)):
+    if drei.LOOK:
+        import natur; natur.pappel(np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647), h, tuple(np.asarray(col, float) * 1.10), 1, g=g, x=x, y=y); return
     I.limb(g, (x, y, 0), (x, y, h * 0.3), 0.18, 0.14, (0.12, 0.10, 0.08), 6); g.revolve([(0.02, h * 0.2), (h * 0.085, h * 0.42), (h * 0.07, h * 0.75), (0.02, h)], 8, col, 0.0, (x, y, 0))
 
 def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, glas=(0.08, 0.09, 0.12), stock=None, hell=0.0, r=None):
@@ -266,7 +272,7 @@ class Zug:
             mz = Geo(); mz.revolve([(0.0, -0.02), (0.11, -0.02), (0.12, 0.05), (0.0, 0.07)], 12, front.FELDGRAU, 0.0, tuple(f.hands[0] + np.array((0.0, 0.0, 0.08)))); I.add(f, mz, np.eye(4)); self.m_wink.append(R.mesh(gedreht(f, -math.pi / 2), instances=z))
         self.m_guck = [R.mesh(gedreht(sold(h=1.70, lean=0.30, art=3 + 4 * k, turn=(-0.5, 0.45)[k], arms=((0.75, 1.5), (0.75, 1.5))), -math.pi / 2), instances=z) for k in range(2)]
         f = sold(h=1.70, lean=0.16, art=9, arms=((1.35, 0.5), (1.1, 1.3))); gewehr(f, I.tr(0.50, -0.10, 1.30) @ I.ry(-0.06) @ I.sc(1.55, 1.6, 1.6)); self.m_gewehr = R.mesh(gedreht(f, -math.pi / 2), instances=z)
-        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d)
+        self.m_dampf = R.dampf(0.87)
         self.besetzt = np.array([_los(i, 3) < 0.62 for i in range(nf)]); self.grp = np.array([int(_los(i, 5) * 3) for i in range(nf)]); self.gr = np.array([0.95 + 0.09 * _los(i, 7) for i in range(nf)])
     def fenster(self, xf, i, y=0.0, z=0.0):
         """Ort der Fensteroeffnung i (Mitte der Suedwand, Bruestungshoehe)."""
@@ -363,7 +369,7 @@ class Gefangenenzug:
     S0 = 17.2; TEIL = LG + LP + 0.75
     def __init__(self, R, n=6):
         self.R = R; self.n = n; self.m_lok = R.mesh(_lok()); self.m_wagen = R.mesh(_gwagen_zu()); r = np.random.default_rng(14); self.m_leute = []
-        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.86, 0.86, 0.88), 0.0, 12, 8); self.m_dampf = R.mesh(d)
+        self.m_dampf = R.dampf(0.87)
         for v in range(3):                                                          # lokal ist der Wagen um 180° gedreht: Welt-Nord = lokal -y, Welt-West = lokal +x
             g = Geo()
             for xl in (1.55, LG - 1.55):                                            # je Luke zwei, drei Koepfe dicht am Gitter (nur Nordseite – die sieht man)

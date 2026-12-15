@@ -120,6 +120,15 @@ def baracke(g, x, y, r, L=90.0, B=8.0):
 FREI = [(STR + 2.5, 288, STR + 9.5, 314)]      # hier stehen Gespanne: keine Baeume
 def baum(g, x, y, r, art="laub", gr=1.0):
     if any(x0 < x < x1 and y0 < y < y1 for (x0, y0, x1, y1) in FREI): return
+    if drei.LOOK and art in ("laub", "klein", "jung"):                                                                         # Runde 7: weiche Kronen (natur.baum). Die alte Form wird in ein Wegwerf-Netz gebaut, damit dieselben Zufallszahlen verbraucht werden (alle Orte bleiben)
+        import natur; _baum_alt(Geo(), x, y, r, art, gr); nr = np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647)
+        if art == "jung":
+            natur.baum(nr, nr.uniform(2.5, 3.1), nr.uniform(1.25, 1.6), natur.HERBST, 2, g=g, x=x, y=y); I.limb(g, (x + 0.30, y, 0), (x + 0.30, y, 1.75), 0.038, 0.032, (0.60, 0.51, 0.36), 5); I.limb(g, (x, y, 1.5), (x + 0.30, y, 1.5), 0.022, 0.022, (0.22, 0.18, 0.14), 4)
+        elif art == "klein": h = nr.uniform(6, 9) * gr; natur.baum(nr, h * 0.50, h * 0.36, natur.HERBST + ((0.16, 0.24, 0.17),), 0, g=g, x=x, y=y)
+        else: h = nr.uniform(7, 11) * gr; natur.baum(nr, h * 0.52, h * 0.40, natur.HERBST, 1, ("rund", "hoch", "breit")[int(nr.integers(3))], g=g, x=x, y=y)
+        return
+    _baum_alt(g, x, y, r, art, gr)
+def _baum_alt(g, x, y, r, art="laub", gr=1.0):
     if art == "jung":                                                                                                          # gepfaehlter junger Alleebaum (Postkarte 1914): Stamm mit Astgabel, Pfahl mit Band, Krone aus vielen ueberlappenden Ballen (unten dunkler, oben licht), Herbstfarben
         hh = r.uniform(2.6, 3.3); c0 = np.array(((0.52, 0.43, 0.17), (0.58, 0.39, 0.14), (0.42, 0.43, 0.18), (0.62, 0.47, 0.15), (0.47, 0.30, 0.13))[int(r.integers(5))]); st = (0.27, 0.20, 0.14); nx_ = r.uniform(-0.12, 0.12)
         I.limb(g, (x, y, 0), (x + nx_, y, hh), 0.085, 0.055, st, 6); I.limb(g, (x + 0.30, y, 0), (x + 0.30, y, 1.75), 0.038, 0.032, (0.60, 0.51, 0.36), 5); I.limb(g, (x + nx_ * 0.5, y, 1.5), (x + 0.30, y, 1.5), 0.022, 0.022, (0.22, 0.18, 0.14), 4)
@@ -635,7 +644,7 @@ class Lechfeld:
         k = Geo(); heimat.kamm(k, (0, 0), 3800.0, 0, 360, lambda az: 16.0 + 30.0 * float(front._rausch(np.array(az * 16.0), np.array(0.0), 23.0, 41)) + 46.0 * max(0.0, 1 - ((az - 95.0) / 75.0) ** 2), (0.40, 0.44, 0.44), col_oben=(0.34, 0.39, 0.40), n=360)
         SA = 180.0 - ACHSE; alp = lambda az: max(0.0, 1 - ((az - SA) / 80.0) ** 2) * (90.0 + 150.0 * float(front._rausch(np.array(az * 40.0), np.array(0.0), 130.0, 42)) + 34.0 * float(front._rausch(np.array(az * 40.0), np.array(7.0), 31.0, 43)) + 9.0 * float(front._rausch(np.array(az * 40.0), np.array(3.0), 9.0, 44)))
         ka = Geo(); heimat.kamm(ka, (0, 0), 4000.0, SA - 85, SA + 85, alp, (0.40, 0.47, 0.60), col_oben=(0.70, 0.76, 0.85), n=720); self.m_kul = R.mesh(k); self.m_alpen = R.mesh(ka); self.m_decke = R.mesh(heimat.wolken(7, 80, 0.30, 1.5))
-        d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.80, 0.82), 0.0, 8, 6); self.m_rauch = R.mesh(d); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
+        self.m_rauch = R.dampf(0.81); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.5), 3.0, 8, 6); self.m_blitz = R.mesh(fl)
         la = Geo(); la.sphere((0, 0, 0), 0.5, (1.0, 0.78, 0.40), 4.0, 8, 6); self.m_laterne = R.mesh(la)
         gl = Geo(); gl.quads(bauten.GLUT, (1.0, 0.74, 0.36), 1.6); self.m_glut = R.mesh(gl); self._mengen(); self.leben = leben.Leben(self); import momente; self.momente = momente.Momente(self)
 

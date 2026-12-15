@@ -6,6 +6,8 @@ from drei import Geo
 import innen as I
 import bauten as B, schwandorf as SW, muenchen as MU, leben as LB
 
+import drei as _drei
+LOOK7 = _drei.LOOK
 def land(R, seed, x0=-800.0, x1=800.0, frei=30.0, kanal=None, nacht=False, ruinen=0.0, yg=(-300.0, 300.0), verbot=None):
     """Hoefe, Doerfer mit Kirche, Hecken, Pappelreihen, Heuschober, Kuehe, Feldwege laengs einer Bahn auf der x-Achse. frei = Abstand zur Bahn.
     -> (festes Netz, Baum-Exemplare, Kaminorte)."""
@@ -44,6 +46,11 @@ def land(R, seed, x0=-800.0, x1=800.0, frei=30.0, kanal=None, nacht=False, ruine
         for s in np.arange(0, L, 7.0 if pap else 3.2):
             px, py = x + math.cos(w) * s, y + math.sin(w) * s
             if not ok(px, py, 3) : continue
+            if LOOK7:
+                import natur; nr = np.random.default_rng(int(abs(px * 131.0 + py * 71.0) * 10) % 2147483647)
+                if pap: natur.pappel(nr, 15.0, tuple(np.array((0.22, 0.32, 0.14)) * r.uniform(0.85, 1.1)), 0, g=g, x=px, y=py)
+                else: sx_, sy_, sz_ = r.uniform(0.8, 1.15) * 0 + r.uniform(1.4, 2.0), r.uniform(1.2, 1.7), r.uniform(1.0, 1.5); I.add(g, natur.busch(nr, 1.0, natur.GRUEN, 0), I.tr(px, py, 0.0) @ I.rz(nr.uniform(0, 6.28)) @ I.sc(sx_ * 0.95, sy_ * 0.95, sz_ * 1.5))
+                continue
             if pap: I.limb(g, (px, py, 0), (px, py, 3.0), 0.16, 0.12, (0.26, 0.20, 0.14), 5); hs = Geo(); hs.sphere((0, 0, 0), 1.0, np.array((0.22, 0.32, 0.14)) * r.uniform(0.85, 1.1), 0.0, 7, 5); I.add(g, hs, I.tr(px, py, 8.5) @ I.sc(1.5, 1.5, 6.5))
             else: hs = Geo(); hs.sphere((0, 0, 0), 1.0, np.array((0.24, 0.31, 0.15)) * r.uniform(0.8, 1.15), 0.0, 6, 4); I.add(g, hs, I.tr(px, py, 0.7) @ I.sc(r.uniform(1.4, 2.0), r.uniform(1.2, 1.7), r.uniform(1.0, 1.5)))
     for k in range(int((x1 - x0) / 11.0)):                                                                                              # Heuschober, Kuehe
