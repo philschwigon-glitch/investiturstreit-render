@@ -32,7 +32,7 @@ def _rv(z):
     z = np.clip(z, -1.0, 1.0); zn = np.clip(-z, 0, 1); return np.where(z >= 0, np.sqrt(np.clip(1 - z * z, 0, 1)), np.clip(1 - zn ** 3.6, 0, 1) ** (1 / 2.3) * (1.0 - 0.30 * zn ** 1.6))
 def _g(x, s): return np.exp(-0.5 * (x / s) ** 2)
 DZ = -0.075                                                                # das ganze Gesicht sitzt um so viel tiefer auf dem Kopf (Runde 6d: unten war zu viel leere Flaeche)
-OHNE = __import__("os").environ.get("GESICHT_OHNE") is not None             # Notfallweg: Koepfe ohne Gesicht (nur Form, Haar, Ohren, Muetze)
+OHNE = __import__("os").environ.get("GESICHT_MIT") is None                 # Entscheidung des Nutzers 15.12.: Koepfe OHNE Gesicht (nur Form, Haar, Ohren, Muetze); GESICHT_MIT=1 zeigt die alte Fassung
 def relief(PH, Z, art=1):
     """Wie weit die Haut in (phi Grad, z) ueber der Grundform liegt (in hr): Nase, Brauenwulst, Augenhoehlen, Wangenknochen, Lippen, Kinn – das Gesicht ist GEFORMT, nicht
     aufgesetzt (Runde 6b, Vorlage des Nutzers). Gerechnet in der seitlichen Lage Y (nicht im Winkel: im Winkel liefen Kinn und Lippen nach unten spitz zusammen).
@@ -50,7 +50,9 @@ def relief(PH, Z, art=1):
     d -= 0.016 * _g(Y, 0.15) * _g(Z + 0.545, 0.035)                                                                               # Falte unter der Unterlippe
     d += (0.075 + 0.012 * v(9)) * _g(Y, 0.22) * _g(Z + 0.72, 0.12)                                                                # Kinn
     d += 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)                                                            # Untergesicht tritt vor (Kiefer): im Profil faellt das Gesicht nicht mehr zurueck                                                                # Kinn
-    if OHNE: d = 0.55 * (h * _g(Y, 0.07 + 0.03 * np.clip(u, 0, 1) ** 2)) + 0.030 * _g(Z - 0.240, 0.050) * _g(np.clip(A - 0.36, 0, None), 0.22) + 0.055 * _g(Y, 0.24) * _g(Z + 0.74, 0.12) + 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)   # nur die grosse Form: Nasenruecken, Brauenwulst, Kinn
+    if OHNE:                                                                                                                       # nur die grosse Form: weicher Nasenruecken (laeuft unten sanft aus, keine Kante = kein "Mundstrich"), Brauenwulst, Kinn
+        hh = 0.085 * np.sin(np.clip(u, 0, 1) * math.pi / 2) ** 1.5 * np.where(u > 1, np.exp(-((u - 1) / 0.55) ** 2), 1.0) * np.clip((0.24 - Z) / 0.12, 0, 1)
+        d = hh * _g(Y, 0.085 + 0.035 * np.clip(u, 0, 1.3)) + 0.034 * _g(Z - 0.240, 0.060) * _g(np.clip(A - 0.30, 0, None), 0.24) + 0.030 * _g(Y, 0.50) * _g(Z + 0.70, 0.16) + 0.075 * _g(A - 0.34, 0.22) * _g(Z + 0.66, 0.17) + 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)   # breites Kinn + Kieferwinkel (von vorn kein Keil)
     return d * F
 _KOPF = {}
 HAUT_EMI = float(__import__("os").environ.get("HAUT_EMI", "0.20"))        # etwas Eigenleuchten: die Schattenseite der Haut wird nicht mehr flach dunkelbraun
