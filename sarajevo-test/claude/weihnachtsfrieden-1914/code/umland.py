@@ -2,6 +2,7 @@
 Stadt bei Nacht um die Boerse von Lille, Strassenzuege von Loewen. Alles SINNBILD (ortsuebliche Bebauung, kein Stadtplan); steht auf dem ebenen Boden der Orte (z = 0)."""
 import math
 import numpy as np
+import drei
 from drei import Geo
 import innen as I
 import bauten as B, schwandorf as SW, muenchen as MU, leben as LB
@@ -59,6 +60,10 @@ def land(R, seed, x0=-800.0, x1=800.0, frei=30.0, kanal=None, nacht=False, ruine
         if k % 2: g.revolve([(0.0, 0.0), (2.6, 0.0), (2.9, 1.6), (1.6, 3.6), (0.0, 4.4)], 10, np.array((0.62, 0.52, 0.26)) * r.uniform(0.85, 1.05), 0.0, (x, y, 0.0))
         elif not nacht:
             for j in range(int(r.integers(3, 8))): I.put(g, LB.kuh(grast=r.random() < 0.7), x + r.uniform(-9, 9), y + r.uniform(-9, 9), 0.0, r.uniform(0, 6.28))
+    if nacht and drei.LOOK:                                                                                                             # Runde 8: Nachtland – Tagfarben leuchteten unter dem Nachtlicht (gruene Buesche, rote Daecher): entsaettigen, abdunkeln; Fensterlicht bleibt
+        def nd(d):
+            d = np.array(d, np.float32); k = (d[:, 9] <= 0.0) | (d[:, 7] > d[:, 6]); c = d[k, 6:9]; m = c.mean(1, keepdims=True); d[k, 6:9] = (m + (c - m) * 0.30) * np.array((0.50, 0.54, 0.62), np.float32); return d
+        return R.mesh(nd(g.data())), R.mesh(nd(SW.laubbaum(np.random.default_rng(seed + 1), 1.0).data()), instances=np.array(baeume, np.float32)), kam
     return R.mesh(g), R.mesh(SW.laubbaum(np.random.default_rng(seed + 1), 1.0), instances=np.array(baeume, np.float32)), kam
 
 def stadt(R, seed, kern=31.0, weit=330.0, licht=0.10, platz=(0.0, -78.0, 46.0, 30.0), ton=1.0, satt=1.0):

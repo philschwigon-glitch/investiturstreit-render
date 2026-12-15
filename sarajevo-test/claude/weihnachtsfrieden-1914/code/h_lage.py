@@ -13,6 +13,7 @@ Nieuwpoort in den Naechten 26.–30.10. geoeffnet, ueberflutete Flaeche etwa 1,6
 Front lief am 28./29.10. knapp oestlich des Dorfs ueber die Strasse nach Menin; das R.I.R. 16 griff am 29.10. an (Angriff noerdlich der Strasse, aus Osten).
 ANNAHMEN / grob: der genaue Verlauf der Front (aus den Ortsangaben von Hand gezeichnet, Stand Ende Oktober 1914; im Sueden der Verlauf aus a_brief), der Pfeil des
 Plans (Sinnbild fuer den rechten Fluegel), Umriss der Ueberschwemmung (zwischen Yser und Bahndamm Nieuwpoort–Diksmuide), Strassen als gerade Verbindungen der Orte,
+Hoehenruecken und Waelder um Ypern (Runde 7f: Lage und Groesse grob, ohne Namen im Bild), Ortsflecken als Sinnbild (kein Ortsplan),
 Wenzls Marschweg Lille–Tourcoing–Menin–Dadizele (nur Anfang und Ende sind belegt), „ABOUT 700 KM“ (uebliche Angabe fuer die Laenge der Westfront)."""
 import math
 import numpy as np
@@ -42,6 +43,9 @@ STRASSEN = [["YPRES", "GHELUVELT", "MENIN", "COURTRAI"], ["ZANDVOORDE", "GHELUVE
 WEG = [LILLE, (3.115, 50.675), (3.16, 50.72), (3.135, 50.765), (3.121, 50.796), (3.105, 50.83), (3.095, 50.853), (3.06, 50.846), (3.034, 50.841)]      # Wenzls Marsch (ANGENOMMEN bis auf Anfang und Ende)
 MEER = [(3.24, 50.80), (3.02, 50.845), YPERN, (2.66, 50.94), (2.40, 51.02), (2.02, 50.97)]                                          # der Stoss auf die Kanalhaefen (Sinnbild)
 #        Zeit,  Mitte (Laenge, Breite), Kartenbreite in Grad Laenge
+# Runde 7f (grob, Lage aus den Ortsangaben geschaetzt): der flache Hoehenruecken oestlich und suedlich von Ypern (Passchendaele – Broodseinde – Polygonwald – Gheluvelt – Zandvoorde – Wytschaete – Messines)
+RUECKEN = [(3.020, 50.900), (3.000, 50.875), (2.990, 50.857), (2.997, 50.838), (2.980, 50.812), (2.945, 50.800), (2.900, 50.785), (2.895, 50.765)]
+WALD = [(2.985, 50.857, 0.011, 0.006), (2.960, 50.852, 0.006, 0.004), (2.945, 50.838, 0.007, 0.005), (2.958, 50.826, 0.010, 0.006), (2.972, 50.840, 0.006, 0.004), (3.012, 50.846, 0.005, 0.004), (2.950, 50.975, 0.030, 0.014)]   # Polygonwald, Nonnebosschen, Sanctuary Wood, Shrewsbury Forest, Herenthage, Polderhoek, Houthulster Wald (lon, lat, halbe Breite/Hoehe in Grad)
 KEYS = [(346.4, 3.00, 50.80, 3.4), (348.8, 3.02, 50.79, 3.3), (351.6, 4.60, 49.40, 12.0), (355.2, 4.60, 49.42, 11.7), (359.3, 2.95, 50.93, 2.5), (361.2, 2.93, 50.93, 2.4), (366.0, 2.95, 50.87, 1.35), (367.2, 2.95, 50.87, 1.33),
         (370.8, 3.00, 50.835, 0.44), (372.4, 3.00, 50.835, 0.43)]
 
@@ -79,7 +83,7 @@ class Szene:
     name = "h_lage"; A0 = 346.4; DUR = 26.0; out = "h_lage.mp4"
     def __init__(self, R=None):
         self.R = R or drei.Renderer(); self.K = K(); self.front = KG.glatt(FRONT, 2); self.plan = KG.glatt(PLAN, 3); self.weg = KG.glatt(WEG, 3); self.meer = KG.glatt(MEER, 3)
-        self.yser = KG.glatt(YSER, 2); self.lys = KG.glatt(LYS, 2); self.kurve = Kurve([k[0] for k in KEYS], [(k[1], k[2], math.log(k[3])) for k in KEYS]); self._schluss = None
+        self.ruecken = KG.glatt(RUECKEN, 3); self.yser = KG.glatt(YSER, 2); self.lys = KG.glatt(LYS, 2); self.kurve = Kurve([k[0] for k in KEYS], [(k[1], k[2], math.log(k[3])) for k in KEYS]); self._schluss = None
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(self.front[:, 0]) * 0.65, np.diff(self.front[:, 1])))]); self.front_s = s / s[-1]
         bw = KG.glatt(BAHN, 2); yo = KG.glatt(YSERO, 2); n = 24; f = lambda L: np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(L)), L[:, k]) for k in (0, 1)], 1); self.flut_w, self.flut_o = f(bw), f(yo)
         r = np.random.default_rng(5); self.funken = np.sort(np.concatenate([r.uniform(0.0, 1.0, 46), r.uniform(0.80, 1.0, 34)]))                 # Orte des Flackerns entlang der Front (dichter in Flandern)
@@ -98,6 +102,17 @@ class Szene:
         u_plan = ease(ramp(t, 349.4, 351.5)); a_plan = 1 - ramp(t, 352.9, 353.8); u_front = float(np.clip((t - 352.6) / 4.0, 0.0, 1.0)); u_front = u_front - 0.10 * math.sin(2 * math.pi * u_front) / (2 * math.pi)
         u_flut = ease(ramp(t, 358.0, 360.5)); u_kueste = ease(ramp(t, 360.9, 361.9)); u_meer = ease(ramp(t, 362.0, 364.2)); a_meer = 1 - ramp(t, 367.0, 368.2); u_weg = ramp(t, 366.0, 371.9); u_weg = 0.5 * u_weg + 0.5 * float(np.clip((t - 366.0) / 5.9, 0, 1))
         ring = ramp(t, 364.2, 364.7) * (1 - ramp(t, 368.4, 369.4))
+        if drei.LOOK and nah2 > 0.01:                                                                                  # Runde 7f: im tiefen Zoom war die Karte leer – Hoehenruecken (weiche Schummerung), Waelder, Ortsflecken
+            from PIL import ImageFilter
+            k = 4; ly = Image.new("RGBA", (im.size[0] // k, im.size[1] // k), (0, 0, 0, 0)); dl = ImageDraw.Draw(ly); Pk = lambda L: [tuple(q / k) for q in P(L)]; gx = abs(P([(3.0, 50.8)])[0][0] - P([(3.01, 50.8)])[0][0]) / k    # Bildpunkte je 0,01 Grad Laenge
+            dl.line(Pk(self.ruecken), fill=(190, 186, 160, int(20 * nah2)), width=max(2, int(gx * 2.4)), joint="curve"); dl.line(Pk(self.ruecken), fill=(214, 208, 176, int(14 * nah2)), width=max(1, int(gx * 1.0)), joint="curve")
+            for (wx, wy, rx, ry) in WALD: q = Pk([(wx, wy)])[0]; dl.ellipse((q[0] - rx * gx * 100, q[1] - ry * gx * 160, q[0] + rx * gx * 100, q[1] + ry * gx * 160), fill=(52, 84, 62, int(150 * nah2)))
+            ly = ly.filter(ImageFilter.GaussianBlur(float(max(1.0, gx * 0.5)))).resize(im.size, Image.BILINEAR); im = Image.alpha_composite(im.convert("RGBA"), ly).convert("RGB"); d = ImageDraw.Draw(im, "RGBA")
+            for n, q in ORTE.items():                                                                                    # Ortsflecken: ein paar kleine Bloecke um den Ortspunkt (wachsen mit dem Zoom, kein Flimmern: feste Zufallsfolge je Ort)
+                gr = {"YPRES": 2.6, "MENIN": 1.8, "COMINES": 1.3, "ROULERS": 1.8, "COURTRAI": 2.2}.get(n, 1.0); r_ = np.random.default_rng(sum(map(ord, n))); c = P([q])[0]; g4 = gx * k
+                for j in range(int(9 * gr)):
+                    w_ = r_.uniform(0, 6.28); rr = abs(r_.normal(0, 0.16 * gr)) * g4; bx, by = c[0] + rr * math.cos(w_), c[1] + rr * math.sin(w_) * 0.9; sz = r_.uniform(0.035, 0.07) * g4
+                    d.rectangle((bx - sz, by - sz * 0.8, bx + sz, by + sz * 0.8), fill=c4((150, 158, 176), 0.42 * nah2))
         # ---- Fluesse, Strassen, Orte (erst in der Naehe)
         if nah > 0:
             for L in (self.yser, self.lys): d.line([tuple(q) for q in P(L)], fill=c4((58, 84, 122), nah), width=W(2.2), joint="curve")
@@ -192,7 +207,7 @@ class Szene:
             platz.marke(o, px(*q), s_, 19, col, a, sp=4.0)
         # 366–372,4 Gheluvelt am Strassenkreuz; Wenzl kommt von Osten
         q = px(3.062, 50.813); platz.marke(o, (q[0], q[1] + 16), "MENIN ROAD", 15, (176, 186, 204), kz, "m", "Inter-Medium.otf", 3.0)
-        KG.schild(o, (*GHEL, 0), "GHELUVELT", ramp(t, 370.0, 370.5), -80, -90, 34, TEXT, sub="A VILLAGE AT A CROSSROADS")
+        KG.schild(o, (*GHEL, 0), "GHELUVELT", ramp(t, 370.0, 370.5), -80, 62 if drei.LOOK else -90, 34, TEXT, sub="A VILLAGE AT A CROSSROADS")
         a = ramp(t, 369.4, 370.0) * nah2; q = px(2.955, 50.905); platz.marke(o, q, "BRITISH", 17, KHAKI, a, "m", sp=4.0); q = px(3.075, 50.905); platz.marke(o, q, "GERMAN", 17, GRAU, a, "m", sp=4.0)
         q = wp / S; platz.marke(o, (q[0] + 18, q[1] + 26), "WENZL", 22, AMBER, ramp(t, 366.3, 366.9), "l", platte=True)
         return R.end(o.im, bloom=0.0, thr=1.0, vig=0.3, fade=1.0)

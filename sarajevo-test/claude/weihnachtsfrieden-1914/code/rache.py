@@ -18,6 +18,7 @@ import math
 import numpy as np
 from drei import Geo, Cam
 import innen as I
+import drei as _d
 import lechfeld as LF, leben as LB, schwandorf as SW, front, heimat, abteil as AB, messines as MS
 
 def sm(a, b, x): x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
@@ -90,6 +91,9 @@ class Rache:
         for (x, y, rad) in self.krater: kr += np.exp(-((XX - x) ** 2 + (YY - y) ** 2) / (rad * rad * 1.6))
         C = C * (1 - 0.30 * np.clip(kr, 0, 1))[..., None]
         if nass is not None: C = C * (1 - 0.42 * nass)[..., None] + (LEHM * 0.62)[None, None] * (0.42 * nass)[..., None]
+        if nass is not None and _d.LOOK:                                                                              # Runde 7f: der Feinbereich zeigt Korn – Schollen, zertretene Grasreste, nasse Flecken (vorher eine glatte Flaeche)
+            h1 = LF._hash(np.round(XX / 0.5), np.round(YY / 1.0), 21); h2 = LF._hash(np.floor(XX / 2.3), np.floor(YY / 3.1), 23); gr = ((h2 > 0.62) * (1 - np.clip(nass * 3.0, 0, 1)) * 0.30)[..., None]
+            C = (C * (1 - gr) + np.array((0.30, 0.33, 0.19))[None, None] * gr) * (0.86 + 0.26 * h1 + 0.08 * (h2 - 0.5))[..., None]
         return C * (0.95 + 0.07 * LF._hash(np.floor(XX / 5.0), np.floor(YY / 5.0), 5) + 0.04 * np.sin(XX * 0.21) * np.sin(YY * 0.17))[..., None]
 
     PX = (-335.0, -175.0); PY = (-15.0, 175.0); TIEF = 0.75                                                           # Feinbereich um die beiden Linien (echte Trichter, Graben, Aufwurf)
@@ -204,6 +208,12 @@ class Rache:
         self.weg_t = np.where(bleibt, 1e9, 476.35 + 1.4 * r.random(n)); weg = np.where(~bleibt)[0]; weg = weg[weg != nb]; tot = np.concatenate([r.choice(weg, 749, replace=False), [nb]])                       # jeder Vierte: 750 Kreuze
         self.kreuz_t = np.full(n, 1e9); self.kreuz_t[tot] = 481.2 + 1.5 * r.random(750); self.weg_t[nb] = 477.2; self.kreuz_t[nb] = 482.3
         self.m_mann = R.mesh(heimat.gedreht(LF.mann(None), math.pi / 2), instances=np.zeros((n, 7), np.float32))
+        self.m_fein = None
+        if _d.LOOK:                                                                                                                    # Runde 7f: Feinboden um Wenzl (die Nahaufnahme stand auf dem 5-m-Raster = glatte Flaeche): zertretene Wiese mit Schollen, 4 cm ueber dem Grobboden, Rand laeuft aus
+            sf = 0.3; XF, YF = np.meshgrid(np.arange(p[0] - 34.0, p[0] + 34.0 + sf, sf), np.arange(p[1] - 26.0, p[1] + 30.0 + sf, sf)); C0 = self.farbe(XF, YF)
+            h1 = LF._hash(np.round(XF / sf), np.round(YF / sf), 31); h2 = LF._hash(np.floor(XF / 1.7), np.floor(YF / 2.1), 33); h3 = LF._hash(np.floor(XF / 0.9), np.floor(YF / 0.6), 35)
+            mud = ((h2 > 0.58) * 0.45)[..., None]; C1 = (C0 * (1 - mud) + (LEHM * 1.05)[None, None] * mud) * (0.80 + 0.34 * h1 + 0.10 * (h3 - 0.5))[..., None]
+            rd = np.clip(np.minimum(np.minimum(XF - XF.min(), XF.max() - XF), np.minimum(YF - YF.min(), YF.max() - YF)) / 6.0, 0, 1)[..., None]; fb = Geo(); MS._netz(fb, np.stack([XF, YF, np.full_like(XF, 0.04)], -1), C0 * (1 - rd) + C1 * rd); self.m_fein = R.mesh(fb)
         dw = np.hypot(self.P[:, 0] - p[0], self.P[:, 1] - p[1]); self.nah = (dw < 6.5) & (np.arange(n) != self.i_wenzl); self.nah_v = np.arange(n) % 5                                   # um Wenzl: ausgearbeitete Maenner (fuenf Koepfe), als Exemplare
         self.m_nah = [R.mesh(heimat.gedreht(MS.landser("fuss", art=(21, 34, 47, 5, 68)[v], bart="schnauz" if v in (1, 4) else None, h=(1.76, 1.80, 1.73, 1.78, 1.75)[v], turn=(0.0, 0.12, -0.10, 0.05, -0.06)[v], nod=(0.05, 0.14, 0.0, 0.2, 0.08)[v]), math.pi / 2), instances=np.zeros((int((self.nah & (self.nah_v == v)).sum()), 7), np.float32)) for v in range(5)]
         self.m_wz = R.mesh(heimat.gedreht(MS.wenzl_fig("fuss"), math.pi / 2)); self.m_kreuz = R.mesh(heimat.gedreht(kreuz(), 0.0), instances=np.zeros((n, 7), np.float32))
@@ -298,7 +308,7 @@ class Rache:
         self.tr_weg = [np.array(((-150.0, -5.7), (-90.0, -4.66), (-30.0, -3.3), (-25.0, -7.0), (-31.0, -4.3), (-90.0, -5.6), (-150.0, -6.6))),          # Krankentraeger bleiben am suedlichen Strassenrand (frei von Truemmern), Wende am Verbandplatz
                        np.array(((70.0, -1.0), (30.0, -1.9), (-15.0, -3.0), (-21.0, -7.0), (-14.0, -3.9), (30.0, -2.8), (70.0, -1.9)))]
         wg = Geo(); LF.wagen(wg, 0.0, 0.0, 0.0, np.random.default_rng(3), last="plane", pferde=0); self.m_wagen = R.mesh(wg); self.m_ross = [R.mesh(LB.pferd((0.30, 0.20, 0.13), gang=2 * math.pi * k / 12, geschirr=True)) for k in range(12)]; self.m_kutscher = R.mesh(LF.mann(None, gepaeck=False, gewehr=False, sitz=True))
-        self.m_vogel = [R.mesh(LB.vogel(0.0, a)) for a in (True, False)]; d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.92), 0.0, 8, 6); self.m_rauch = R.mesh(d_); self.rauch = self.rauch[:16]
+        self.m_vogel = [R.mesh(LB.vogel(0.0, a)) for a in (True, False)]; d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.93, 0.93, 0.92), 0.0, 8, 6); self.m_rauch = R.dampf(0.93) if _d.LOOK else R.mesh(d_); self.rauch = self.rauch[:16]
         b_ = Geo(); b_.sphere((0, 0, 0), 1.0, (1.0, 0.86, 0.55), 4.0, 8, 6); self.m_blitz = R.mesh(b_)
         self.m_decke = R.mesh(heimat.wolken(8, 150, 0.55, 1.9)); fl = Geo(); fl.sphere((0, 0, 0), 1.0, (1.0, 0.80, 0.55), 3.0, 10, 6); self.m_schein = R.mesh(fl)
         self.kol = np.array(((250.0, -9.0 + 2.5), (-118.0, -7.0 + 2.5), (-118.0, -4.6 + 2.5), (250.0, -6.6 + 2.5)))                                # Kolonne auf der Strasse (Ersatz rueckt durchs Dorf)
@@ -342,7 +352,7 @@ class Rache:
         k = 1.0 - 0.45 * dunkel; self.R.env = dict(sunDir=(-0.45, -0.62, 0.64), sunCol=(0.74 * k, 0.74 * k, 0.76 * k), skyCol=(0.60 * k, 0.63 * k, 0.68 * k), gndCol=(0.30 * k, 0.30 * k, 0.29 * k), fogCol=(0.66 * k, 0.69 * k, 0.72 * k), zenith=(0.52 * k, 0.56 * k, 0.62 * k), stars=0.0); self.R.lights = []
     def schatten(self, center, radius=260.0):
         key = (tuple(np.round(center, 0)), radius)
-        if self._sch != key: self.R.sonne([self.m_welt], center=center, radius=radius, soft=2.4, staerke=0.6); self._sch = key
+        if self._sch != key: self.R.sonne([self.m_welt], center=center, radius=radius, soft=1.8 if _d.LOOK else 2.4, staerke=0.72 if _d.LOOK else 0.6); self._sch = key
 
     def stand_feld(self, t):
         """-> Groesse der Maenner und der Kreuze auf dem Acker (0..1)."""
@@ -375,6 +385,7 @@ class Rache:
         R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.95, lit=0.0, depth_write=False)
         if feuer is not None: self.fernfeuer(t, cam, feuer)
         R.draw(self.m_boden); R.draw(self.m_welt); R.draw(self.m_baum); n = self.n
+        if getattr(self, "m_fein", None) is not None: R.draw(self.m_fein)
         da, kz = self.stand_feld(t); T = self.tint.copy(); gr = self.gr * da; fern = ~self.nah; gr_f = gr.copy(); gr_f[self.nah] = 0.0; gr_f[self.i_wenzl] = 0.0
         Pw = self.P + 0.010 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1); R.draw(R.instances(self.m_mann, np.concatenate([Pw, np.zeros((n, 1)), gr_f[:, None], T], 1)))
         for v in range(5): s_ = self.nah & (self.nah_v == v); R.draw(R.instances(self.m_nah[v], np.concatenate([Pw[s_], np.zeros((int(s_.sum()), 1)), (gr[s_] * (0.97 + 0.04 * self.gr[s_]))[:, None], np.ones((int(s_.sum()), 3))], 1)))

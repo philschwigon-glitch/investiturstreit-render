@@ -13,6 +13,7 @@ import math
 import numpy as np
 from drei import Geo
 import innen as I
+import drei as _d
 import lechfeld as LF, leben as LB, stadtleben as SL, muenchen as MU, bauten as B, reise, heimat, volk as V
 landser = V.landser                                   # lechfeld.landser mit geschlossenem Muetzendeckel und Haar unter der Muetze
 
@@ -41,10 +42,23 @@ def boerse(g):
             for fl in range(2):
                 z0 = 5.5 + fl * 2.75; q.box((u - 0.62, a - 0.30, z0 - 0.12), (u + 0.62, a - 0.24, z0 + 1.82), st); q.box((u - 0.5, a - 0.33, z0), (u + 0.5, a - 0.29, z0 + 1.7), (0.05, 0.06, 0.09))
                 q.box((u - 0.62, a + tf + 0.02, z0 - 0.12), (u + 0.62, a + tf + 0.08, z0 + 1.82), st); q.box((u - 0.5, a + tf + 0.08, z0), (u + 0.5, a + tf + 0.12, z0 + 1.7), (1.0, 0.80, 0.46) if (i * 3 + fl) % 5 == 0 else (0.05, 0.06, 0.09), 1.2 if (i * 3 + fl) % 5 == 0 else 0.0)   # Aussenfenster
+                if _d.LOOK:                                                                                           # Runde 7f: Fensterkreuz und Bank aussen (die leuchtenden Fenster sind sonst blanke gelbe Flaechen)
+                    dk_ = (0.16, 0.13, 0.10); q.box((u - 0.035, a + tf + 0.12, z0), (u + 0.035, a + tf + 0.17, z0 + 1.7), dk_); q.box((u - 0.5, a + tf + 0.12, z0 + 1.08), (u + 0.5, a + tf + 0.17, z0 + 1.15), dk_); q.box((u - 0.68, a + tf + 0.02, z0 - 0.20), (u + 0.68, a + tf + 0.22, z0 - 0.12), st)
             q.box((u - 1.5 - 0.14, a - 0.40, 4.6), (u - 1.5 + 0.14, a - 0.25, zw), st); q.box((u - 0.55, a + 0.5, zw + 0.6), (u + 0.55, a + 2.0, zw + 2.1), zg); q.box((u - 0.4, a + 0.47, zw + 0.9), (u + 0.4, a + 0.5, zw + 1.9), (0.05, 0.06, 0.09))
         for u in (-a - tf + 2.2, a + tf - 2.2, 0.0): q.box((u - 1.1, a + tf, 0.0), (u + 1.1, a + tf + 0.12, 3.0), (0.20, 0.15, 0.11))                         # Laeden und Tor aussen
         dk = (0.16, 0.17, 0.21); q.quads([[(-a - tf, a - 0.5, zw), (a + tf, a - 0.5, zw), (a + tf - 3.4, a + tf / 2, zw + 5.2), (-a - tf + 3.4, a + tf / 2, zw + 5.2)], [(a + tf, a + tf + 0.3, zw), (-a - tf, a + tf + 0.3, zw), (-a - tf + 3.4, a + tf / 2, zw + 5.2), (a + tf - 3.4, a + tf / 2, zw + 5.2)]], dk)
+        if _d.LOOK:                                                                                                   # Runde 7f: Aussenfront gegliedert – Sockel, Gurt- und Traufgesims, Lisenen zwischen den Achsen
+            q.box((-a - tf - 0.10, a + tf, 0.0), (a + tf + 0.10, a + tf + 0.16, 0.9), tuple(c * 0.8 for c in st)); q.box((-a - tf - 0.12, a + tf, 4.45), (a + tf + 0.12, a + tf + 0.20, 4.75), st); q.box((-a - tf - 0.2, a + tf, zw - 0.35), (a + tf + 0.2, a + tf + 0.30, zw), st)
+            for i in range(9): u = -a + i * 3.0; q.box((u - 0.16, a + tf, 0.9), (u + 0.16, a + tf + 0.10, zw - 0.35), tuple(c * 0.92 for c in st))
         I.add(g, q, I.rz(math.radians(ang)))
+    if _d.LOOK:                                                                                                       # Belfried: Gesimse, Schalloeffnungen, Ecklisenen (vorher ein glatter Quader)
+        tc = (0.42, 0.36, 0.30); hl = tuple(c * 1.12 for c in tc)
+        for z in (12.0, 24.0, 36.0, 45.4): g.box((27.7, 29.7, z), (36.3, 38.3, z + 0.6), hl)
+        for (ex, ey) in ((28.0, 30.0), (36.0, 30.0), (28.0, 38.0), (36.0, 38.0)): g.box((ex - 0.35, ey - 0.35, 0.0), (ex + 0.35, ey + 0.35, 46.0), hl)
+        for k in range(4):
+            a_ = k * math.pi / 2; c_, s_ = math.cos(a_), math.sin(a_)
+            for z in (27.0, 31.0):
+                for o_ in (-1.5, 1.5): mx, my = 32.0 + 4.03 * c_ - s_ * o_, 34.0 + 4.03 * s_ + c_ * o_; hx, hy = (0.04, 0.55) if abs(c_) > 0.5 else (0.55, 0.04); g.box((mx - hx, my - hy, z), (mx + hx, my + hy, z + 2.6), (0.05, 0.05, 0.07))
     I.limb(g, (0, 0, 0), (0, 0, 0.5), 1.3, 1.1, st, 12); I.limb(g, (0, 0, 0.5), (0, 0, 2.6), 0.5, 0.42, st, 10)
     g.box((28.0, 30.0, 0.0), (36.0, 38.0, 46.0), (0.42, 0.36, 0.30)); g.revolve([(5.5, 0.0), (3.0, 5.0), (0.1, 14.0)], 8, (0.14, 0.15, 0.18), 0.0, (32.0, 34.0, 46.0))
     for k in range(4): a_ = k * math.pi / 2; g.box((32.0 + 4.05 * math.cos(a_) - 1.0, 34.0 + 4.05 * math.sin(a_) - 1.0, 38.0), (32.0 + 4.05 * math.cos(a_) + 1.0, 34.0 + 4.05 * math.sin(a_) + 1.0, 40.0), (0.92, 0.88, 0.70), 0.9)   # Turmuhr (leuchtendes Zifferblatt)
@@ -212,13 +226,15 @@ class Befehl:
         self.m_kutscher = R.mesh(LF.mann(None, gepaeck=False, gewehr=False, sitz=True))
         kz = Geo(); I.add(kz, LB.hund(None), I.sc(0.42, 0.5, 0.42)); self.m_katze_st = R.mesh(kz); self.m_katze = []
         for k in range(8): kz = Geo(); I.add(kz, LB.hund(2 * math.pi * k / 8), I.sc(0.42, 0.5, 0.42)); self.m_katze.append(R.mesh(kz))
-        d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.50, 0.52, 0.58), 0.0, 8, 6); self.m_rauch = R.mesh(d_); self.rauch = [self.kam[int(k)] for k in r.choice(len(self.kam), min(12, len(self.kam)), replace=False)]
+        d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.50, 0.52, 0.58), 0.0, 8, 6); self.m_rauch = R.dampf(0.54) if _d.LOOK else R.mesh(d_); self.rauch = [self.kam[int(k)] for k in r.choice(len(self.kam), min(12, len(self.kam)), replace=False)]
         # Fenster am Platz: einige leuchten von Anfang an, andere gehen nach und nach an (die Stadt wird wach); hinter manchen steht jemand am Vorhang
         idx = r.choice(len(self.fen), min(64, len(self.fen)), replace=False); self.m_fen = []
         for q, k in enumerate(idx):
             M, a, y, z = self.fen[int(k)]; f = Geo(); w, hh = 1.0, 1.75; col = np.array(((1.0, 0.80, 0.46), (1.0, 0.72, 0.38), (0.96, 0.86, 0.60))[q % 3]) * 0.5
             f.quads([[(a + 0.085, y - w / 2, z), (a + 0.085, y + w / 2, z), (a + 0.085, y + w / 2, z + hh), (a + 0.085, y - w / 2, z + hh)]], col, 3.0)
             for sd in (-1, 1): f.quads([[(a + 0.10, y + sd * w / 2, z), (a + 0.10, y + sd * (w / 2 - 0.26), z), (a + 0.10, y + sd * (w / 2 - 0.20), z + hh), (a + 0.10, y + sd * w / 2, z + hh)]], col * 1.3, 1.2)        # Vorhaenge
+            if _d.LOOK:                                                                                                                # Runde 7f: Fensterkreuz vor dem Licht
+                dk = (0.10, 0.08, 0.07); f.quads([[(a + 0.125, y - 0.03, z), (a + 0.125, y + 0.03, z), (a + 0.125, y + 0.03, z + hh), (a + 0.125, y - 0.03, z + hh)], [(a + 0.125, y - w / 2, z + hh * 0.62), (a + 0.125, y + w / 2, z + hh * 0.62), (a + 0.125, y + w / 2, z + hh * 0.62 + 0.055), (a + 0.125, y - w / 2, z + hh * 0.62 + 0.055)]], dk)
             if q % 4 == 0:                                                                                                              # Umriss: jemand schaut hinunter
                 dk = (0.05, 0.04, 0.05); yy = y + (0.12 if q % 8 else -0.15); f.quads([[(a + 0.11, yy - 0.24, z), (a + 0.11, yy + 0.24, z), (a + 0.11, yy + 0.20, z + 0.62), (a + 0.11, yy - 0.20, z + 0.62)]], dk)
                 f.tris([[(a + 0.11, yy, z + 0.78), (a + 0.11, yy + 0.14 * math.cos(u), z + 0.78 + 0.16 * math.sin(u)), (a + 0.11, yy + 0.14 * math.cos(u + 0.524), z + 0.78 + 0.16 * math.sin(u + 0.524))] for u in np.arange(0, 6.28, 0.524)], dk)
@@ -382,3 +398,9 @@ class Befehl:
         for i, p in enumerate(self.rauch):                                                                                              # Kaminrauch
             for j in range(5): u = ((t * 0.09 + j / 5.0 + i * 0.37) % 1.0); w_ = 0.5 * math.sin(t * 0.7 + j * 2.1 + i); R.draw(self.m_rauch, I.place(p[0] + 7.0 * u * u + w_ * u, p[1] + 2.0 * u * u, p[2] + 6.0 * u, 0.0, 0.35 + 1.7 * u), alpha=0.10 * min(1.0, u * 8) * (1 - u) ** 1.5, lit=0.6, depth_write=False)
         if nah: self.atem(cam, t)
+        if _d.LOOK:                                                                                                                     # Runde 7f: weiche Lichthoefe um Gaslaternen und Handlaternen (nach allem Festen)
+            for p in self.kand + self.lam:
+                dd = math.dist(p, e)
+                if dd < 260.0: R.schein(p, 0.55 + 0.004 * dd, (1.0, 0.80, 0.50), 0.26 * (1.0 - 0.6 * dd / 260.0))
+            fl = 1.0 + 0.05 * math.sin(t * 6.1) + 0.035 * math.sin(t * 9.7 + 1.0)
+            for p in [self.l_leser, self.l_feldw] + list(self.l_fest): R.schein(p, 0.42 * fl, (1.0, 0.82, 0.55), 0.24)

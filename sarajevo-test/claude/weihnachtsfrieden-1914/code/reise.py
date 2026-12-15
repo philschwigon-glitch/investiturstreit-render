@@ -762,12 +762,12 @@ class Reise:
         def gel(x, y):
             dm = np.clip(1.0 - (np.abs(y) - 3.2) / 5.5, 0, 1) * D; kan = np.clip(1.0 - (np.abs(x) - 5.0) / 4.0, 0, 1); return np.where(np.abs(y) < 9.5, dm * (1 - kan) + (-1.6) * kan, -1.6 * kan)
         boden(g, -420, -9.5, 420, 9.5, erd, 1.0, 0.0, 0.08, hoehe=gel); boden(g, -420, -300, 420, -9.5, (0.17, 0.20, 0.13), 3.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel); boden(g, -420, 9.5, 420, 300, (0.17, 0.20, 0.13), 6.0, 0.0, 0.09, col2=(0.20, 0.18, 0.12), hoehe=gel)
-        boden(g, -8.5, -300, 8.5, 300, (0.16, 0.22, 0.30), 2.0, -1.2, 0.05)                                                                                    # Kanal
+        boden(g, -8.5, -300, 8.5, 300, (0.055, 0.075, 0.115) if drei.LOOK else (0.16, 0.22, 0.30), 2.0, -1.2, 0.05)                                                                                    # Kanal
         for (x0, x1) in ((-420, -9.0), (9.0, 420)): gleis(g, x0, x1, 0.0, D + 0.03, 0.0, bett=True, dunkel=0.75)   # Bett 5 cm UEBER der Dammkrone (lag deckungsgleich darin: das Flimmern der „Schienen“ aus der Hoehe)
         g.box((-9.6, -2.0, D - 1.3), (9.6, 2.0, D + 0.05), (0.14, 0.14, 0.15)); gleis(g, -9.2, 9.2, 0.0, D + 0.03, 0.0, bett=False, dunkel=0.75)
         for sd in (-1, 1): g.box((-9.6, sd * 2.0 - 0.12, D), (9.6, sd * 2.0 + 0.12, D + 1.3), (0.16, 0.16, 0.17)); g.box((sd * 9.3 - 1.2, -3.2, -1.6), (sd * 9.3 + 1.2, 3.2, D - 1.3), (0.40, 0.38, 0.34))
         # Strassenbruecke suedlich der Bahn – gesprengt: beide Haelften der Fahrbahn haengen in den Kanal, Widerlager aufgerissen
-        yb = -24.0; boden(g, -420, yb - 2.6, -11.5, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07); boden(g, 11.5, yb - 2.6, 420, yb + 2.6, (0.33, 0.30, 0.25), 2.0, 0.05, 0.07)
+        yb = -24.0; sc_ = (0.19, 0.18, 0.165) if drei.LOOK else (0.33, 0.30, 0.25); boden(g, -420, yb - 2.6, -11.5, yb + 2.6, sc_, 2.0, 0.05, 0.07); boden(g, 11.5, yb - 2.6, 420, yb + 2.6, sc_, 2.0, 0.05, 0.07)
         for sd in (-1, 1):
             g.box((sd * 10.5 - 1.6, yb - 3.2, -1.6), (sd * 10.5 + 1.6, yb + 3.2, 0.9), (0.46, 0.43, 0.38)); q = Geo(); q.box((0.0, -2.5, -0.35), (9.2, 2.5, 0.0), (0.30, 0.28, 0.26))
             for yy in (-2.5, 2.38): q.box((0.0, yy, 0.0), (9.2, yy + 0.12, 1.25), (0.20, 0.20, 0.21))
@@ -810,8 +810,13 @@ class Reise:
         boden(g, -420, -300, 420, 300, (0.20, 0.20, 0.19), 6.0, 0.0, 0.08, col2=(0.16, 0.17, 0.15)); gleis(g, -420, 420, 0.0, 0.0, 0.9, dunkel=0.8); gleis(g, -420, 420, -5.0, 0.0, 0.9, dunkel=0.8); boden(g, -420, 8.0, 420, 15.0, (0.30, 0.29, 0.27), 1.5, 0.03, 0.08)
         # Bibliothek (Sinnbild, in Wirklichkeit in der Innenstadt): lange Halle ohne Dach, hohe leere Bogenfenster, Treppengiebel, Schutt und verkohlte Balken
         L, d, y0 = 46.0, 13.0, 27.0; x0 = -L / 2; gl = Geo(); self.w_bib = (0.0, y0, 7.5)
-        bogenwand(g, x0, y0, 0.0, L, 8, 0.0, 8.2, 13.2, 1.5, st, 0.8, fuellung=(gl, (0.85, 0.10, 0.05), 0.55)); g.box((x0, y0 - 0.5, 0.0), (x0 + L, y0 + 0.5, 2.2), st); bogenwand(g, x0, y0 + d, 0.0, L, 8, 0.0, 8.2, 12.0, 1.5, np.array(st) * 0.8, 0.8); g.box((x0, y0 + d - 0.5, 0.0), (x0 + L, y0 + d + 0.5, 2.2), np.array(st) * 0.8)
+        bogenwand(g, x0, y0, 0.0, L, 8, 0.0, 8.2, 13.2, 1.5, st, 0.8, fuellung=(gl, (1.0, 0.40, 0.08) if drei.LOOK else (0.85, 0.10, 0.05), 0.55)); g.box((x0, y0 - 0.5, 0.0), (x0 + L, y0 + 0.5, 2.2), st); bogenwand(g, x0, y0 + d, 0.0, L, 8, 0.0, 8.2, 12.0, 1.5, np.array(st) * 0.8, 0.8); g.box((x0, y0 + d - 0.5, 0.0), (x0 + L, y0 + d + 0.5, 2.2), np.array(st) * 0.8)
         for k in range(9): x = x0 + k * L / 8; g.box((x - 0.5, y0 - 0.95, 0.0), (x + 0.5, y0 - 0.4, 13.2 + (1.6 if k in (0, 8) else 0.0)), tuple(c * 1.05 for c in st))
+        if drei.LOOK:                                                               # Runde 8: Russfahnen ueber den Fensterhoehlen (Brand vom August), nach oben schmaler und heller
+            for k in range(8):
+                xm = x0 + (k + 0.5) * L / 8 + r.uniform(-0.25, 0.25); ru = np.array((0.045, 0.043, 0.045))
+                for j, (za, zb, wa, wb, mi) in enumerate(((7.9, 8.8, 1.7, 1.65, 0.50), (8.8, 9.7, 1.65, 1.5, 0.40), (9.7, 10.6, 1.5, 1.3, 0.30), (10.6, 11.5, 1.3, 1.0, 0.21), (11.5, 12.3, 1.0, 0.7, 0.13), (12.3, 13.0, 0.7, 0.35, 0.07))):
+                    c_ = ru * mi + np.array(st) * (1 - mi); yq = y0 - 0.43 - 0.012 * j; g.quads([[(xm - wa, yq, za), (xm + wa, yq, za), (xm + wb + r.uniform(-0.2, 0.2), yq, zb), (xm - wb + r.uniform(-0.2, 0.2), yq, zb)]], tuple(c_))
         zk = 13.2
         for k in range(46):                                                         # ausgebrochene Mauerkrone
             x = x0 + k * 1.0; hh = r.uniform(0.0, 1.5); g.box((x, y0 - 0.4, zk), (x + 1.0, y0 + 0.4, zk + hh), st)

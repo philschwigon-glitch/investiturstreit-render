@@ -63,6 +63,8 @@ def landser(*a, **kw):
 
 def stolz(g):
     """Wenzls offenes, stolzes Gesicht: die Mundwinkel heben sich ein wenig (kleines Laecheln). KEINE Wangenscheiben (Rueckmeldung Runde 3: von der Seite haesslich)."""
+    import kopf
+    if kopf.OHNE: return g
     hr = g.hr; e = Geo(); c = (0.50, 0.28, 0.24)
     for sd in (1, -1): I.limb(e, (hr * 0.900, sd * hr * 0.165, -hr * 0.442), (hr * 0.872, sd * hr * 0.245, -hr * 0.395), hr * 0.021, hr * 0.015, c, 5)
     I.add(g, e, g.Hd); return g
