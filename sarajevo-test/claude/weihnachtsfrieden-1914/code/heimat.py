@@ -73,6 +73,23 @@ def bau(g, x, y, w, d, h, ang, col, roof, stock=3, achsen=8, r=None):
     ort.haus(g, x, y, 0.0, w, d, h, ang, col, roof, fenster=False); c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
     def T(p): return (x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c, p[2])
     a, b = w / 2, d / 2; gl = (0.10, 0.12, 0.16); rahmen = (0.90, 0.88, 0.82); sg = (h - 1.2) / stock
+    if drei.LOOK:                                                                                                                 # Runde 7: Fassade mit Gliederung – Glas spiegelt den Himmel (unten dunkel, oben hell), Fensterkreuz, Fensterbank, Sockel, Gurtgesimse, Traufgesims
+        cw = np.asarray(col, float); g0, g1 = np.array((0.10, 0.13, 0.19)), np.array((0.34, 0.43, 0.55)); bank = tuple(cw * 0.80 + 0.12); sock = tuple(cw * 0.74); ges = tuple(np.minimum(cw * 1.08 + 0.03, 1.0))
+        def wand(sd, lang, halb, tief, n, br):                                                                                     # eine Wandseite: lang = True -> Laengsseite (Normale +-x lokal), sonst Giebelseite (Normale +-y)
+            def W(u, e, z): return T((e, u, z)) if lang else T((u, e, z))
+            o = sd * (1 if lang else -1)                                                                                           # Umlaufsinn so, dass die Flaechen nach aussen zeigen
+            for fl in range(stock):
+                for i in range(n):
+                    v = -halb + (i + 0.5) * 2 * halb / n; z0 = 1.5 + fl * sg; z1 = z0 + sg * 0.55; e0, e1, e2, e3 = (sd * (tief + q) for q in (0.03, 0.07, 0.11, 0.20))
+                    def R4(ua, ub, za, zb, e): return [W(v - ua * o, e, za), W(v + ub * o, e, za), W(v + ub * o, e, zb), W(v - ua * o, e, zb)]
+                    g.quads([R4(br + 0.2, br + 0.2, z0 - 0.2, z1 + 0.2, e0)], rahmen); q = R4(br, br, z0, z1, e1); g.tris([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], np.array([[g0, g0, g1], [g0, g1, g1]]), 0.10)
+                    g.quads([R4(0.07, 0.07, z0, z1, e2), R4(br, br, z0 + (z1 - z0) * 0.62, z0 + (z1 - z0) * 0.62 + 0.14, e2)], rahmen)                  # Kreuz (11–12 cm breit: flimmert nicht)
+                    pa, pb = W(v - (br + 0.28), sd * (tief + 0.03), z0 - 0.36), W(v + (br + 0.28), e3, z0 - 0.20); g.box(tuple(np.minimum(pa, pb)), tuple(np.maximum(pa, pb)), bank) if ang % 90 == 0 else None
+            for (za, zb, vor, cc) in ((0.0, 1.05, 0.10, sock), (h - 0.55, h - 0.10, 0.16, ges)) + tuple((1.5 + fl * sg - 0.62, 1.5 + fl * sg - 0.46, 0.07, ges) for fl in range(1, stock)):
+                pa, pb = W(-halb - vor, sd * (tief - 0.05), za), W(halb + vor, sd * (tief + vor), zb)
+                if ang % 90 == 0: g.box(tuple(np.minimum(pa, pb)), tuple(np.maximum(pa, pb)), cc)
+        for sd in (1, -1): wand(sd, True, b, a, achsen, 0.6); wand(sd, False, a, b, max(2, int(w / 3.2)), 0.6)
+        return
     for sd in (1, -1):
         for fl in range(stock):
             for i in range(achsen):

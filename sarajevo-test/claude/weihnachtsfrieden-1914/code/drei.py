@@ -207,7 +207,7 @@ uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine
 uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
-uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
+uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
@@ -237,6 +237,7 @@ void main(){
     }
   }
   vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;
+  if (glut >= 0.0 && inn == 0.0 && look > 0.0) { float rr = 1.0 - max(dot(N, normalize(eye - vp)), 0.0); L += skyCol * 0.38 * rr * rr * rr * (0.35 + 0.65 * (N.z * 0.5 + 0.5)); }   // Runde 7: Himmelslicht am Rand – Koerper wirken runder
   float sh0 = 1.0; float rimI = 0.0;
   if (inn > 0.0) {
     L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
@@ -288,7 +289,8 @@ void main(){
     vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float kz = korn * smoothstep(0.55, 0.85, N.z);
     float g1 = kn(w / 0.8 + 3.1) * clamp(1.0 - 3.0 * fw / 0.8, 0.0, 1.0), g2 = kn(w / 4.5 + 17.0) * clamp(1.0 - 3.0 * fw / 4.5, 0.0, 1.0);
     float g3 = kn(w / 23.0 + 41.0) * clamp(1.0 - 3.0 * fw / 23.0, 0.0, 1.0), g4 = kn(w / 120.0 + 7.0) * clamp(1.0 - 3.0 * fw / 120.0, 0.0, 1.0);
-    base *= 1.0 + kz * (0.09 * g1 + 0.13 * g2 + 0.15 * g3 + 0.14 * g4);
+    float g0 = kn(w / 0.11 + 9.3) * clamp(1.0 - 3.0 * fw / 0.11, 0.0, 1.0);                                  // feines Korn (Kies, Gras) nur ganz nah
+    base *= 1.0 + kz * (0.10 * g0 + 0.11 * g1 + 0.16 * g2 + 0.18 * g3 + 0.16 * g4);
     base *= mix(vec3(1.0), vec3(1.07, 1.0, 0.88), kz * clamp(0.5 + 1.6 * (g3 + g4), 0.0, 1.0) * 0.6);    // waermere und kuehlere Stellen
   }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
@@ -604,7 +606,7 @@ class Renderer:
         sd = np.asarray(e["sunDir"], float); sd /= np.linalg.norm(sd)
         p["sunDir"].value = tuple(sd); p["sunCol"].value = e["sunCol"]; p["skyCol"].value = e["skyCol"]; p["gndCol"].value = e["gndCol"]
         p["fogCol"].value = e["fogCol"]; p["fogD"].value = fog if fog is not None else 0.9 / max(cam.dist * 14, 600.0)
-        p["zs"].value = zs; p["z0"].value = z0; p["glut"].value = self._glut; p["urs"].value = (float(Tp[0, 3]), float(Tp[1, 3]))
+        p["zs"].value = zs; p["z0"].value = z0; p["glut"].value = self._glut; p["look"].value = 1.0 if LOOK else 0.0; p["urs"].value = (float(Tp[0, 3]), float(Tp[1, 3]))
         L = (self.lights + [((0, 0, 0), 1.0, (0, 0, 0))] * 4)[:4]
         p["pl"].write(np.array([[l[0][0] - Tp[0, 3], l[0][1] - Tp[1, 3], l[0][2] - Tp[2, 3], l[1]] for l in L], "f4").tobytes()); p["plc"].write(np.array([l[2] for l in L], "f4").tobytes())
         lp = self.lprog
