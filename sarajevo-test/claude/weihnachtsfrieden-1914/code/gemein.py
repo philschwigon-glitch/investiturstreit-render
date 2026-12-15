@@ -268,7 +268,14 @@ class Karte1914:
         for Q, _, rand in zeichnen:
             if rand is not None: dr.line([tuple(q) for q in Q] + [tuple(Q[0])], fill=rand, width=max(2, int(round(2.2 * QS))))
         for nm in fluesse:
-            for A in self.fluss.get(nm, []): dr.line([tuple(q) for q in P(A)], fill=(58, 84, 122), width=max(2, int(1.6 * QS)))
+            for A in self.fluss.get(nm, []):
+                Q = P(A); wb = max(2, int(1.6 * QS))
+                if drei.LOOK and sichtbar(Q):                                                             # Runde 7d: im tiefen Zoom bekommt der Strom seine echte Breite (Rhein/Donau ~350 m, sonst ~150 m) und runde Boegen statt Knicke
+                    wr = (0.35 if nm in ("Rhine", "Rhein", "Danube", "Donau") else 0.15) * k / 111.0; wr = min(wr, 7.0 * QS)                                    # gedeckelt: die Flussdaten sind grob, ein breites Band wuerde den Fehler zeigen
+                    if wr > wb:
+                        for _ in range(3): Q = np.concatenate([Q[:1], np.stack([0.75 * Q[:-1] + 0.25 * Q[1:], 0.25 * Q[:-1] + 0.75 * Q[1:]], 1).reshape(-1, 2), Q[-1:]])
+                        dr.line([tuple(q) for q in Q], fill=(40, 60, 92), width=int(wr + 2 * QS), joint="curve"); wb = int(wr)
+                dr.line([tuple(q) for q in Q], fill=(58, 84, 122), width=wb, joint="curve")
         if bayern > 0:
             lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d2 = ImageDraw.Draw(lay)
             for A in self.bayern:

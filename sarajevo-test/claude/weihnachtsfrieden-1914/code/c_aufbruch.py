@@ -189,7 +189,7 @@ class Szene:
         zeit_deckt = 103.55 < t < 105.35
         if wo == "s":
             if t >= 104.5:                                                                # freie Strecke (unter dem Zeitstrahl eingenommen): Mittagssonne von vorn rechts auf Lok und Wagen
-                if not zeit_deckt and st[2] < 0.996: S.licht(44.0, 118.0); A.strecke_bild(cam, t)
+                if not zeit_deckt and st[2] < 0.996: (A.strecke_licht() if drei.LOOK else S.licht(44.0, 118.0)); A.strecke_bild(cam, t)
                 else: R.begin(cam, fog=0.0)
             elif T_EIN < t and not zeit_deckt and (bm is None or bm < 46000.0):
                 S.licht(48.0, 150.0); tw = t - self.T_W + 2 * A.TZ; A.melde_vor(tw); self.schatten_s(cam, t); S.bild(cam, t); A.leben(t); A.melde_bild(tw); A.bahnhof_bild(t, t - self.T_AB)

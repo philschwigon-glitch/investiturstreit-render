@@ -709,7 +709,7 @@ class Lechfeld:
         Dunst (Anmarsch 10.-12.10., belegt: stroemender Regen). "abend": Sonne tief im Westen, warm, lange Schatten (Tageszeit des Feldgottesdienstes ANGENOMMEN).
         nacht 0..1 dunkelt ab; die Fenster (m_glut) leuchten dann warm."""
         k = 1.0 - 0.80 * nacht; self.stimmung = stimmung
-        sd, sc, sk, gn, fo, ze, self.fogk, self.decke = {"tag": ((-0.50, -0.70, 0.33), (1.78, 1.38, 0.94), (0.40, 0.48, 0.64), (0.26, 0.26, 0.27), (0.70, 0.74, 0.80), (0.46, 0.53, 0.66), 1.0, 0.55),
+        sd, sc, sk, gn, fo, ze, self.fogk, self.decke = {"tag": ((-0.50, -0.70, 0.50), (1.78, 1.38, 0.94), (0.40, 0.48, 0.64), (0.26, 0.26, 0.27), (0.70, 0.74, 0.80), (0.46, 0.53, 0.66), 1.0, 0.55),
             "regen": ((-0.35, -0.55, 0.76), (0.50, 0.52, 0.56), (0.62, 0.66, 0.72), (0.34, 0.35, 0.37), (0.62, 0.65, 0.69), (0.52, 0.55, 0.60), 2.6, 0.95),
             "abend": ((-0.86, -0.36, 0.17), (2.05, 1.12, 0.50), (0.40, 0.42, 0.60), (0.27, 0.24, 0.24), (0.84, 0.70, 0.60), (0.40, 0.46, 0.66), 1.3, 0.50)}[stimmung]
         self.R.env = dict(sunDir=sd, sunCol=tuple(c * k for c in sc), skyCol=tuple(c * (1 - 0.60 * nacht) for c in sk), gndCol=tuple(c * k for c in gn),

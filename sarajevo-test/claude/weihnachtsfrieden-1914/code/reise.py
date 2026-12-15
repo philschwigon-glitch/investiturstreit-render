@@ -112,6 +112,15 @@ def pappel(g, x, y, h, col=(0.10, 0.13, 0.09)):
         import natur; natur.pappel(np.random.default_rng(int(abs(x * 131.0 + y * 71.0) * 10) % 2147483647), h, tuple(np.asarray(col, float) * np.array((0.92, 1.04, 1.0))), 1, g=g, x=x, y=y); return
     I.limb(g, (x, y, 0), (x, y, h * 0.3), 0.18, 0.14, (0.12, 0.10, 0.08), 6); g.revolve([(0.02, h * 0.2), (h * 0.085, h * 0.42), (h * 0.07, h * 0.75), (0.02, h)], 8, col, 0.0, (x, y, 0))
 
+KAMIN_SAMMEL = None                                                              # Liste: haus() traegt hier die Kaminkoepfe ein (fuer Kaminrauch)
+def kaminrauch(R, m, K, t, wind=(1.0, 0.25), hell=0.80, jeder=2):
+    """Runde 7c: duenner Rauch aus jedem zweiten Kamin – fuenf Ballen je Kamin steigen, treiben mit dem Wind, wachsen und vergehen. Reine Funktion der Zeit."""
+    for i, p in enumerate(K):
+        if i % jeder: continue
+        for k in range(5):
+            u = (t * 0.085 + k / 5.0 + _los(i, 7)) % 1.0; a = 0.30 * (1 - u) ** 1.4 * min(1.0, u * 9.0)
+            R.draw(m, I.place(p[0] + wind[0] * 7.0 * u * u + 0.5 * math.sin(t * 0.4 + i + k), p[1] + wind[1] * 7.0 * u * u, p[2] + 0.2 + 6.5 * u ** 0.8, 0.0, 0.30 + 1.5 * u), alpha=a, lit=hell, depth_write=False)
+
 def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, glas=(0.08, 0.09, 0.12), stock=None, hell=0.0, r=None):
     """Giebelhaus: First laengs d, Giebel vorn (lokal -y) und hinten; treppe = Treppengiebel (Flandern). hell > 0: einzelne Fenster erleuchtet."""
     q = Geo(); a, b = w / 2, d / 2; f = h + 0.5 * w; col = np.asarray(col, float); dk = col * 0.86
@@ -154,6 +163,7 @@ def haus(g, x, y, w, d, h, ang, col, roof, z=0.0, fenster=True, treppe=False, gl
             U = np.array((pb[0] - pa[0], pb[1] - pa[1], 0.0)); U = U / np.linalg.norm(U); Nn = np.array((U[1], -U[0], 0.0)) * 0.05; A = np.array((pa[0], pa[1], 0.0)) - U * 0.05; B = np.array((pb[0], pb[1], 0.0)) + U * 0.05
             q.quads([[A + Nn + (0, 0, -1.0), B + Nn + (0, 0, -1.0), B + Nn + (0, 0, 0.55), A + Nn + (0, 0, 0.55)]], sock)
         kx_ = (0.22 + 0.2 * hsh) * a * (1 if hsh > 0.5 else -1); kv = (hsh * 7.0 % 1.0 - 0.5) * d * 0.5; zk = h + (f - h) * (1 - abs(kx_) / a)
+        if KAMIN_SAMMEL is not None: pk = I.place(x, y, z, math.radians(ang)) @ np.array((kx_, kv, zk + 1.45, 1.0)); KAMIN_SAMMEL.append((float(pk[0]), float(pk[1]), float(pk[2])))
         q.box((kx_ - 0.32, kv - 0.32, zk - 0.6), (kx_ + 0.32, kv + 0.32, zk + 1.25), (0.52, 0.34, 0.27)); q.box((kx_ - 0.38, kv - 0.38, zk + 1.25), (kx_ + 0.38, kv + 0.38, zk + 1.37), (0.30, 0.24, 0.22))
         if w > 6.0 and not treppe:                                                                                                  # Giebelfenster
             fen((0.0, -b), (1.0, 0.0), h + (f - h) * 0.22, h + (f - h) * 0.22 + 0.95, glas, 0.0); fen((0.0, b), (-1.0, 0.0), h + (f - h) * 0.22, h + (f - h) * 0.22 + 0.95, glas, 0.0)
@@ -276,6 +286,13 @@ def _wagen(col=GRUEN, na=None, offen=None, innen=None):
     return g
 
 LG = 8.6
+def _bretter(g, xa, xb, ya, yb, za, zb, col):
+    """Runde 7c: Wagenwand aus senkrechten Brettern (je ~14 cm, jedes leicht anders getoent, unten etwas dunkler/verwittert) statt einer glatten Flaeche. Keine Fugenlinien (flimmern)."""
+    if not drei.LOOK or xb - xa < 0.3: g.box((xa, ya, za), (xb, yb, zb), col); return
+    n = max(1, int(round((xb - xa) / 0.14))); X = np.linspace(xa, xb, n + 1); c = np.asarray(col, float)
+    for k in range(n):
+        h = _los(int(X[k] * 53.0) + int(za * 7.0), 11); g.box((X[k], ya, za), (X[k + 1], yb, zb), tuple(c * (0.90 + 0.17 * h) * np.array((1.0, 1.0 - 0.04 * h, 1.0 - 0.06 * h))))
+
 def _gwagen(col=(0.40, 0.25, 0.17)):
     """Gedeckter Gueterwagen, x = 0..LG, Schiebetueren auf beiden Seiten offen (Oeffnung 2 m in der Mitte)."""
     g = Geo(); L = LG; y1 = 1.35; z0, z1 = 1.05, 3.20; inn = (0.10, 0.08, 0.06); col = np.asarray(col, float); m = L / 2
@@ -284,7 +301,7 @@ def _gwagen(col=(0.40, 0.25, 0.17)):
     for (xa, xb) in ((0.05, 0.08), (L - 0.08, L - 0.05)): g.box((xa, -y1 + 0.05, z0), (xb, y1 - 0.05, z1), inn)
     for sd in (1, -1):
         for (xa, xb, za, zb) in ((0.0, m - 1.0, z0, z1), (m + 1.0, L, z0, z1), (m - 1.0, m + 1.0, 3.0, z1)):
-            g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
+            _bretter(g, xa, xb, min(sd * y1, sd * (y1 - 0.03)), max(sd * y1, sd * (y1 - 0.03)), za, zb, col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
         for xs in np.arange(0.45, L, 0.55):
             if abs(xs - m) < 1.05: continue
             g.box((xs - 0.06, min(sd * (y1 - 0.02), sd * (y1 + 0.02)), z0), (xs + 0.06, max(sd * (y1 - 0.02), sd * (y1 + 0.02)), z1), col * 0.88)     # Pfosten 12 cm, nur wenig dunkler (duenne dunkle Fugen flimmerten in der Flucht)
@@ -361,7 +378,7 @@ def _gwagen_zu(col=(0.40, 0.25, 0.17)):
     luk = (1.55, L - 1.55)
     for sd in (1, -1):
         def wand(xa, xb, za, zb):
-            g.box((xa, min(sd * y1, sd * (y1 - 0.03)), za), (xb, max(sd * y1, sd * (y1 - 0.03)), zb), col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
+            _bretter(g, xa, xb, min(sd * y1, sd * (y1 - 0.03)), max(sd * y1, sd * (y1 - 0.03)), za, zb, col); g.box((xa, min(sd * (y1 - 0.03), sd * (y1 - 0.06)), za), (xb, max(sd * (y1 - 0.03), sd * (y1 - 0.06)), zb), inn)
         wand(0, L, z0, la); wand(0, L, lb, z1); wand(0, luk[0] - 0.66, la, lb); wand(luk[0] + 0.66, luk[1] - 0.66, la, lb); wand(luk[1] + 0.66, L, la, lb)
         yo = sd * (y1 + 0.05); yi = sd * (y1 - 0.02); ya, yb = min(yo, yi), max(yo, yi)
         for xs in (0.06, 0.72, 2.40, L - 2.40, L - 0.72, L - 0.06): g.box((xs - 0.06, ya, z0), (xs + 0.06, yb, z1), col * 0.74)                 # Pfosten
@@ -578,10 +595,12 @@ class Reise:
         g.box((-900, -7.4, -0.6), (900, -6.6, 0.45), (0.50, 0.47, 0.42))                                                                                        # Ufermauer
         for xs in np.arange(110.0, 345.0, 55.0): I.limb(g, (xs, 4.0, 0.0), (xs, 4.0, 7.5), 0.14, 0.10, (0.30, 0.22, 0.14), 6); g.box((xs - 0.9, 3.92, 6.7), (xs + 0.9, 4.08, 6.9), (0.30, 0.22, 0.14))
         farben = ((0.80, 0.75, 0.64), (0.74, 0.68, 0.56), (0.84, 0.80, 0.70), (0.68, 0.60, 0.48)); dach = ((0.27, 0.27, 0.31), (0.24, 0.25, 0.29), (0.40, 0.23, 0.18))
+        global KAMIN_SAMMEL; KAMIN_SAMMEL = []
         for i in range(70):                                                        # Ort am Ufer (Sinnbild fuer Ruedesheim): dicht um die Kirche, nach Osten locker
             x = -180 + i * 7.4 + r.uniform(-1.5, 1.5); dicht = x < 175; y = r.choice([18.0, 30.0, 42.0] if x < 100 else [30.0, 42.0]) + r.uniform(-2, 2)
             if (not dicht and r.random() < 0.6) or abs(x - 120.0) < 12 and y > 24: continue
             haus(g, x, y, r.uniform(6.5, 8.5), r.uniform(8, 11), r.uniform(5.5, 8.0), r.choice([0.0, 90.0]), np.array(farben[int(r.integers(4))]) * r.uniform(0.9, 1.05), dach[int(r.integers(3))], z=float(H(x, y)))
+        self.r_kamine = KAMIN_SAMMEL; KAMIN_SAMMEL = None
         kx, ky = 120.0, 34.0; g.box((kx - 3.5, ky - 3.5, 0), (kx + 3.5, ky + 3.5, 24), (0.76, 0.70, 0.58)); g.revolve([(5.2, 0.0), (0.05, 14.0)], 4, (0.25, 0.26, 0.30), 0.0, (kx, ky, 24.0)); haus(g, kx + 14.5, ky, 11, 22, 10, 90.0, (0.76, 0.70, 0.58), (0.25, 0.26, 0.30), fenster=False)
         if drei.LOOK:                                                              # Runde 7c: Kirche mit hohen Fenstern, Turmuhr, Schallluken, Kreuz (Sinnbild einer Dorfkirche, kein bestimmtes Vorbild)
             ws = (0.84, 0.78, 0.66); gl = (0.09, 0.10, 0.14)
@@ -669,6 +688,7 @@ class Reise:
         (R.draw(self.m_wasser, wasser=t) if self.m_wasser is not None else R.draw(self.m_glanz, lit=0.0, alpha=0.42, depth_write=False)); xs = self.schlepp_x(t); R.draw(self.m_schlepp, I.tr(xs, self.SCHLEPP_Y, self.WASSER))
         for m, al in reversed(self.m_dunst): R.draw(m, lit=0.0, alpha=al * (1 - ramp_(cam.eye[2], 60.0, 260.0)), depth_write=False)
         rauch(R, dampf, (xs + 9.4, self.SCHLEPP_Y, self.WASSER + 5.4), -2.0, t, 0.45, rate=4.0, dauer=7.0, hell=0.45)
+        if drei.LOOK and cam.eye[2] < 200.0: kaminrauch(R, dampf, self.r_kamine, t, hell=0.78)                                  # Morgen: in den Haeusern wird gefeuert
     def aachen_welt(self, cam, t, xg, vg=0.8, fog=0.0011):
         R = self.R; R.shadow(None); R.begin(cam, fog=fog); self.himmel(cam, self.m_decke, 0.45); R.draw(self.m_akul, lit=0.0); R.draw(self.m_aachen); self._gz.bild(xg, self.YG, t=t, v=vg)
     def belg_welt(self, cam, fog=0.0026):

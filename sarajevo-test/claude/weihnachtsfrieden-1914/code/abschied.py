@@ -135,6 +135,7 @@ class Abschied:
         g0, g1 = np.asarray(GLEIS[0]), np.asarray(GLEIS[1]); ge = (g1 - g0) / np.hypot(*(g1 - g0)); gn = np.array((-ge[1], ge[0])); self.ge = ge; self.gn = gn; self.gw = math.atan2(ge[1], ge[0]); mid = (g0 + g1) / 2
         self.bz = h_(mid[0], mid[1]); bz = self.bz
         def Q(u, v, z=0.0): p = mid + ge * u + gn * v; return (float(p[0]), float(p[1]), bz + z)
+        if drei.LOOK and hasattr(S, 'baeume_ohne'): S.baeume_ohne(lambda x, y: -80.0 < (np.array((x, y)) - mid) @ ge < 80.0 and 1.0 < (np.array((x, y)) - mid) @ gn < 42.0)   # Runde 7c: kein Baum zwischen Kamera und Menge am Bahnsteig (verdeckte bei 96–99 s das Bild)
         if drei.LOOK:                                                                                                                       # Runde 7: Bahnsteig aus Steinplatten (jede Platte leicht anders getoent, keine duennen Fugenlinien) und Bahnsteigmoebel hinten an der Kante
             rp = np.random.default_rng(31); PL = 1.45
             for iu in range(int(140 / PL) + 1):
@@ -217,9 +218,9 @@ class Abschied:
             weg = (nah_(sh, el0, 0.066) | nah_(el0, ha0, 0.060)).all(1); f = Geo(); I.add(f, dd[~weg].reshape(-1, 10))
             ph = 2 * math.pi * k / self.NWK; c_ = (0.86, 0.84, 0.78) if v == 2 else (0.30, 0.26, 0.26) if v == 3 else (0.20, 0.20, 0.23) if v == 0 else (0.62, 0.60, 0.52) if v == 4 else (0.74, 0.70, 0.60)
             n1 = np.array((0.30, -0.50 - 0.07 * math.sin(ph), 0.80 + 0.10 * (v % 2))); el = sh + 0.30 * n1 / np.linalg.norm(n1); th = 0.10 + (0.50 + 0.08 * (v % 3)) * math.sin(ph); n2 = np.array((0.22, math.sin(th), math.cos(th))); ha = el + 0.27 * n2 / np.linalg.norm(n2)
-            I.limb(f, tuple(sh), tuple(el), 0.054, 0.047, c_, 5); I.limb(f, tuple(el), tuple(ha), 0.047, 0.040, c_, 5); f.sphere(tuple(ha), 0.044, LF.HAUT, 0.0, 5, 3)
+            I.limb(f, tuple(sh), tuple(el), 0.054, 0.047, c_, 9); I.limb(f, tuple(el), tuple(ha), 0.047, 0.040, c_, 9); f.sphere(tuple(el), 0.047, c_, 0.0, 8, 5); f.sphere(tuple(ha), 0.046, LF.HAUT, 0.0, 9, 6)
             if v in (2, 3):                                                                                                              # Taschentuch: weht der Hand nach
-                d_ = -0.12 * math.cos(ph); t0 = ha + (0.0, 0.0, 0.03); Q_ = [tuple(t0 + (0.0, -0.07, 0.0)), tuple(t0 + (0.0, 0.07, 0.0)), tuple(t0 + (0.02, 0.08 + d_, 0.19)), tuple(t0 + (-0.02, -0.08 + d_, 0.17))]; f.quads([Q_, Q_[::-1]], (0.95, 0.95, 0.93))
+                d_ = -0.12 * math.cos(ph); t0 = ha + (0.0, 0.0, 0.03); Q_ = [tuple(t0 + (0.0, -0.05, 0.0)), tuple(t0 + (0.0, 0.05, 0.0)), tuple(t0 + (0.02, 0.06 + d_, 0.15)), tuple(t0 + (-0.02, -0.06 + d_, 0.13))]; f.quads([Q_, Q_[::-1]], (0.95, 0.95, 0.93))
             return f
         self.NWK = 10
         self.m_wink = [[R.mesh(winker(v, k)) for k in range(self.NWK)] for v in (0, 1, 2, 3, 4)]; self.menge = []; fb = np.array(fb)
@@ -468,24 +469,50 @@ class Abschied:
         Landschaft suedlich von Schwandorf (kein Kartenabbild)."""
         import reise as RS, umland as UM
         R = self.R; r = np.random.default_rng(1914); g = Geo(); FARB = [(0.76, 0.63, 0.30), (0.70, 0.60, 0.34), (0.66, 0.57, 0.36), (0.36, 0.45, 0.21), (0.31, 0.43, 0.20), (0.27, 0.37, 0.18), (0.50, 0.42, 0.28), (0.40, 0.47, 0.24), (0.78, 0.67, 0.34)]
+        if drei.LOOK: FARB = [(0.62, 0.52, 0.27), (0.56, 0.49, 0.29), (0.52, 0.46, 0.30), (0.31, 0.34, 0.20), (0.28, 0.32, 0.19), (0.26, 0.29, 0.18), (0.40, 0.33, 0.23), (0.34, 0.35, 0.21), (0.64, 0.55, 0.29)]   # gedeckter: im Mittagslicht wurden die alten Toene grell
         g.quads([[(-5000, -5000, -0.6), (5000, -5000, -0.6), (5000, 5000, -0.6), (-5000, 5000, -0.6)]], (0.44, 0.50, 0.26))
         for (ya, yb) in ((5.0, 150.0), (150.0, 330.0), (330.0, 560.0), (560.0, 900.0), (900.0, 1500.0), (-140.0, -5.0), (-300.0, -140.0), (-520.0, -300.0), (-900.0, -520.0)):
             x = -1500.0
             while x < 1500.0:
-                W = float(r.uniform(130, 280)); n = int(r.integers(3, 8)); laengs = r.random() < 0.45; K = np.sort(np.concatenate([[0.0, 1.0], r.uniform(0.08, 0.92, n - 1)])); k0 = int(r.integers(len(FARB)))
+                W = float(r.uniform(130, 280)); n = int(r.integers(7, 15)) if drei.LOOK else int(r.integers(3, 8)); laengs = r.random() < 0.45; K = np.sort(np.concatenate([[0.0, 1.0], r.uniform(0.08, 0.92, n - 1)])); k0 = int(r.integers(len(FARB)))
                 for i in range(n):
                     c = np.array(FARB[(k0 + i * (2 + i % 3)) % len(FARB)]) * r.uniform(0.92, 1.06)
                     if laengs: q = [(x, ya + (yb - ya) * K[i], 0.0), (x + W, ya + (yb - ya) * K[i], 0.0), (x + W, ya + (yb - ya) * K[i + 1], 0.0), (x, ya + (yb - ya) * K[i + 1], 0.0)]
                     else: q = [(x + W * K[i], ya, 0.0), (x + W * K[i + 1], ya, 0.0), (x + W * K[i + 1], yb, 0.0), (x + W * K[i], yb, 0.0)]
                     g.quads([q], tuple(c))
+                    if drei.LOOK and -150.0 < ya < 150.0:                                                # Runde 7d: Nahfelder mit Struktur – Saat-/Stoppelreihen als breite Baender, auf Stoppeln Getreidehocken in Reihen (Ernte 1914)
+                        ki = (k0 + i * (2 + i % 3)) % len(FARB); xa, xb = q[0][0], q[1][0]; y0_, y1_ = q[0][1], q[2][1]; gelb = ki in (0, 1, 2, 8)
+                        if (xb - xa) > (y1_ - y0_):
+                            for yy in np.arange(y0_ + 1.5, y1_ - 2.5, 4.4): g.quads([[(xa + 0.6, yy, 0.045), (xb - 0.6, yy, 0.045), (xb - 0.6, yy + 1.8, 0.045), (xa + 0.6, yy + 1.8, 0.045)]], tuple(c * (0.95 if gelb else 0.93)))
+                        else:
+                            for xx in np.arange(xa + 1.5, xb - 2.5, 4.4): g.quads([[(xx, y0_ + 0.6, 0.045), (xx + 1.8, y0_ + 0.6, 0.045), (xx + 1.8, y1_ - 0.6, 0.045), (xx, y1_ - 0.6, 0.045)]], tuple(c * (0.95 if gelb else 0.93)))
+                        if ki in (0, 8) and abs(0.5 * (y0_ + y1_)) > 14.0:
+                            for xx in np.arange(xa + 4.0, xb - 3.0, 7.5):
+                                for yy in np.arange(max(y0_ + 4.0, -146.0) if y0_ < 0 else y0_ + 4.0, y1_ - 3.0, 6.0):
+                                    if abs(yy) < 12.0: continue
+                                    px_, py_ = xx + float(r.uniform(-1.2, 1.2)), yy + float(r.uniform(-1.0, 1.0)); hc = np.array((0.74, 0.60, 0.30)) * float(r.uniform(0.88, 1.06))
+                                    I.limb(g, (px_, py_, 0.0), (px_, py_, 1.15), 0.50, 0.14, tuple(hc), 7); g.sphere((px_, py_, 1.17), 0.20, tuple(hc * 0.86), 0.0, 6, 4)
                 x += W
         RS.boden(g, -1500, -5.0, 1500, 5.0, RS.SCHOTTER, 3.0, 0.02, 0.06); RS.gleis(g, -1500, 1500, 0.0, 0.0, 0.0, bett=False)
         for xs in np.arange(-1480, 1500, 55.0): I.limb(g, (xs, 7.0, 0.0), (xs, 7.0, 7.5), 0.12, 0.08, (0.30, 0.22, 0.14), 6); g.box((xs - 0.8, 6.95, 6.8), (xs + 0.8, 7.05, 6.92), (0.30, 0.22, 0.14))
         for i in range(420): x, y = r.uniform(-1400, 1400), float(r.choice([r.uniform(-40, -9), r.uniform(9, 40)])); g.sphere((x, y, 0.05), r.uniform(0.3, 0.8), np.array((0.36, 0.42, 0.18)) * r.uniform(0.7, 1.15), 0.0, 6, 4)   # Kraut am Bahndamm
-        self.m_str = [R.mesh(g)] + list(UM.land(R, 1914, -1300.0, 1300.0, frei=34.0)[:2])
+        if drei.LOOK:                                                                           # Runde 7d: Vieh auf den Nahfeldern suedlich der Bahn (der Heckenstreifen dort ist frei geraeumt)
+            r2 = np.random.default_rng(77)
+            for xk in np.arange(-1400.0, 1400.0, 46.0):
+                cx_, cy_ = xk + float(r2.uniform(-12, 12)), float(r2.uniform(-92.0, -44.0)); fk = ((0.50, 0.43, 0.35), (0.62, 0.50, 0.34), (0.36, 0.26, 0.19), (0.78, 0.74, 0.66))
+                for j in range(int(r2.integers(2, 6))): I.put(g, LB.kuh(grast=r2.random() < 0.75, farbe=fk[int(r2.integers(4))]), cx_ + float(r2.uniform(-8, 8)), cy_ + float(r2.uniform(-7, 7)), 0.0, float(r2.uniform(0, 6.28)))
+        self.m_str = [R.mesh(g)] + list(UM.land(R, 1914, -1300.0, 1300.0, frei=34.0, verbot=(-135.0, -34.0) if drei.LOOK else None)[:2])
         wl = lambda az, a_, b_, c_: 0.5 + 0.28 * math.sin(math.radians(az) * a_ + c_) + 0.22 * math.sin(math.radians(az) * b_ + 2.0 * c_); k = Geo()
         heimat.kamm(k, (0, 0), 3300.0, 0, 360, lambda az: 40.0 + 110.0 * wl(az, 9.0, 23.0, 1.3), (0.60, 0.67, 0.70), 240, -40.0, (0.54, 0.62, 0.66))
         heimat.kamm(k, (0, 0), 2300.0, 0, 360, lambda az: 14.0 + 48.0 * wl(az, 14.0, 37.0, 0.4), (0.46, 0.55, 0.46), 300, -40.0, (0.36, 0.47, 0.38)); self.m_str_k = R.mesh(k); self.m_str_w = R.mesh(RS.wolken(14, 40))
+    def strecke_licht(self):
+        """Runde 7d: eigener Septembermittag fuer die freie Strecke (vorher lief hier das aufgehellte Abendlicht der Stadt mit – Wiesen wurden grell gelbgruen):
+        Sonne 44 Grad hoch aus Suedost, blauer Zenit, heller Dunst am Horizont; die festen Dinge (Hoefe, Hecken, Pappeln, Schober, Vieh) werfen Schatten."""
+        import gemein; R = self.R; gemein.licht(R, sonne=(118.0, 44.0)); e = R.env
+        e["sunCol"] = (1.02, 0.95, 0.82); e["skyCol"] = (0.44, 0.50, 0.60); e["gndCol"] = (0.27, 0.26, 0.22); e["fogCol"] = (0.80, 0.84, 0.88); e["zenith"] = (0.30, 0.47, 0.76); R.lights = []
+        if not hasattr(self, "m_str"): self._strecke()
+        sa = getattr(R, "_sunarg", None)
+        if R._sun is None or sa is None or not sa[0] or sa[0][0] is not self.m_str[0]: R.sonne([self.m_str[0]], center=(0.0, 0.0, 0.0), radius=420.0, soft=0.5)
     def strecke_bild(self, cam, t):
         """Der Zug auf freier Strecke (faehrt nach +x): Lok mit langer Rauchfahne, die in der Luft stehen bleibt und verweht; Koepfe an den Fenstern."""
         R = self.R
@@ -496,10 +523,11 @@ class Abschied:
         for k in range(self.NW):
             xw = xf - 16.0 - 11.2 * k; R.draw(self.m_wag[self.wag[k][0]], I.place(xw, 0.0, -0.10, 0.0))
             for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; R.draw(self.m_kopf, I.place(xw + FENSTER[i], 1.60, 2.76, 0.0) @ I.rx(0.12 * math.sin(p_)))
-        N = 44; T = 9.0
+        N = 120 if drei.LOOK else 44; T = 9.0; ad = 0.40 if drei.LOOK else 0.72                                        # Runde 7d: mehr, zartere Ballen – die Fahne liest sich als Rauch, nicht als Perlenkette
         for j in range(N):                                                                      # Rauchfahne: jeder Ballen bleibt, wo er ausgestossen wurde, steigt, waechst, verweht (reine Funktion der Zeit)
-            u = (t / T + j / N) % 1.0; al = u * T; x0 = self.zug_x(t - al) + 3.3; w_ = math.sin(j * 2.4 + 0.6 * al)
-            R.draw(self.m_dampf, I.place(x0 - 1.2 * al, 0.9 * al + 0.5 * w_ * u, 4.8 + 12.0 * u ** 0.6 + 0.5 * w_, 0.0, 1.3 + 6.5 * u ** 0.8), alpha=0.72 * min(1.0, u * 12.0) * (1 - u) ** 1.1, lit=0.75, depth_write=False)
+            u = (t / T + j / N) % 1.0; al = u * T; x0 = self.zug_x(t - al) + 3.3; w_ = math.sin(j * 2.4 + 0.6 * al); h1 = (math.sin(j * 12.9898) * 43758.5453) % 1.0; h2 = (math.sin(j * 78.233) * 12345.678) % 1.0
+            if drei.LOOK: R.draw(self.m_dampf, I.place(x0 - 1.2 * al + 2.5 * (h2 - 0.5) * u, 0.9 * al + 0.5 * w_ * u + 3.0 * (h1 - 0.5) * u, 4.8 + (9.0 + 5.0 * h1) * u ** 0.6 + 0.5 * w_, 0.0, (1.2 + 5.5 * u ** 0.8) * (0.7 + 0.6 * h2)), alpha=0.50 * min(1.0, u * 12.0) * (1 - u) ** 1.7, lit=0.75, depth_write=False); continue
+            R.draw(self.m_dampf, I.place(x0 - 1.2 * al, 0.9 * al + 0.5 * w_ * u, 4.8 + 12.0 * u ** 0.6 + 0.5 * w_, 0.0, 1.3 + 6.5 * u ** 0.8), alpha=ad * min(1.0, u * 12.0) * (1 - u) ** 1.1, lit=0.75, depth_write=False)
 
 def Geo_h(b):
     """Hilfsobjekt fuer volk.koffer: „Hand“ 0,45 m ueber dem Bodenpunkt b (Koffer steht am Boden)."""

@@ -233,10 +233,17 @@ class Schwandorf:
         for i in idx:
             for _ in range(2): x = wx[i] + r.uniform(-10, 10); y = wy[i] + r.uniform(-10, 10); L[int(r.integers(3))].append((x, y, float(self.h(x, y)) - 0.5, r.uniform(1.6, 2.6), 0.62, 0.8, 0.62))
         self.m_baum = [R.mesh(a, instances=np.asarray(l, np.float32)) for a, l in zip(arten, L) if len(l)]
+        self._baum_L = (arten, L)
+    def baeume_ohne(self, weg):
+        """Runde 7c: Baeume entfernen, die einer Einstellung im Weg stehen (weg(x, y) -> True). Die Zufallsfolge der Stadt bleibt, wie sie ist."""
+        arten, L = self._baum_L; L = [[b for b in l if not weg(b[0], b[1])] for l in L]; self._baum_L = (arten, L)
+        self.m_baum = [self.R.mesh(a, instances=np.asarray(l, np.float32)) for a, l in zip(arten, L) if len(l)]
 
     def licht(self, sel=17.0, saz=291.0):
         """Samstagabend, 1. August (gegen 19 Uhr Ortszeit): tiefe Sonne im Westnordwesten, warmes Licht, lange Schatten."""
-        import gemein; gemein.licht(self.R, sonne=(saz, sel)); e = self.R.env; e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], (2.2, 1.75, 1.3))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], (2.6, 2.1, 1.7))); e["sunCol"] = tuple(c * 1.15 for c in e["sunCol"]); self.R.lights = []
+        import gemein; gemein.licht(self.R, sonne=(saz, sel)); e = self.R.env; h = min(1.0, max(0.0, (sel - 22.0) / 18.0)) if drei.LOOK else 0.0                              # Runde 7d: die warme Aufhellung gilt dem Abend; bei hoher Sonne (Bahnhof, Meldestelle) faerbte sie Wiesen gelbgruen und Pflaster weiss
+        mix = lambda a_, b_: tuple(x + (y - x) * h for x, y in zip(a_, b_))
+        e["skyCol"] = tuple(c * k for c, k in zip(e["skyCol"], mix((2.2, 1.75, 1.3), (1.25, 1.22, 1.20)))); e["gndCol"] = tuple(c * k for c, k in zip(e["gndCol"], mix((2.6, 2.1, 1.7), (1.35, 1.28, 1.20)))); e["sunCol"] = tuple(c * (1.15 - 0.17 * h) for c in e["sunCol"]); self.R.lights = []
     def schatten(self, center=None, radius=520.0):
         c = center or (KERN[0], KERN[1], 365.0); self.R.sonne([self.m_stadt, self.m_fein], center=c, radius=radius, soft=0.6 * radius / 520.0)
     def bild(self, cam, t=0.0, fog=None):
