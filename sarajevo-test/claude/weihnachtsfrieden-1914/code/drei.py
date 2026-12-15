@@ -292,6 +292,13 @@ void main(){
     float g0 = kn(w / 0.11 + 9.3) * clamp(1.0 - 3.0 * fw / 0.11, 0.0, 1.0);                                  // feines Korn (Kies, Gras) nur ganz nah
     base *= 1.0 + kz * (0.10 * g0 + 0.11 * g1 + 0.16 * g2 + 0.18 * g3 + 0.16 * g4);
     base *= mix(vec3(1.0), vec3(1.07, 1.0, 0.88), kz * clamp(0.5 + 1.6 * (g3 + g4), 0.0, 1.0) * 0.6);    // waermere und kuehlere Stellen
+    float pfl = clamp((base.g - 1.12 * base.b) * 6.0, 0.0, 1.0) * clamp((base.g - 0.80 * base.r) * 6.0 + 0.5, 0.0, 1.0);      // Bewuchs (gruen bis gelb): kraeftiger gefleckt, mit dunkleren Bueschelstellen und hellen Halmflecken
+    if (pfl > 0.0) {
+      float b1 = kn(w / 0.45 + 51.0) * clamp(1.0 - 3.0 * fw / 0.45, 0.0, 1.0), b2 = kn(w / 1.9 + 23.0) * clamp(1.0 - 3.0 * fw / 1.9, 0.0, 1.0), b3 = kn(w / 9.0 + 77.0) * clamp(1.0 - 3.0 * fw / 9.0, 0.0, 1.0);
+      base *= 1.0 + kz * pfl * (0.20 * b1 + 0.22 * b2 + 0.20 * b3 + 0.14 * g4);
+      base = mix(base, base * vec3(1.16, 1.08, 0.70), kz * pfl * smoothstep(0.10, 0.34, b2 + 0.6 * b3) * 0.55);            // sonnige, gelbliche Stellen
+      base = mix(base, base * vec3(0.72, 0.86, 0.80), kz * pfl * smoothstep(0.08, 0.30, -(b3 + 0.5 * g3)) * 0.55);          // satte, dunklere Stellen
+    }
   }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
   float dist = length(vp - eye);
