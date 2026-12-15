@@ -122,6 +122,12 @@ class Geo:
         Q = np.asarray(Q, np.float32).reshape(-1, 4, 3)
         T = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]], 0)
         c = np.asarray(col, np.float32)
+        if LOOK and c.ndim == 1 and np.ndim(emi) == 0 and emi == 0.0 and c[0] < 0.13 and c[2] > c[0] + 0.02 and c[2] < 0.20 and c[1] < 0.15 and len(Q):
+            # Runde 7b: dunkles Fensterglas (in allen Hausbausteinen ein fast schwarzes Rechteck) spiegelt den Himmel – unten dunkel, oben hell. Nur senkrechte, fenstergrosse Flaechen.
+            nn = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); nl = np.linalg.norm(nn, axis=1); zh = Q[:, :, 2].max(1) - Q[:, :, 2].min(1); ok = (np.abs(nn[:, 2]) < 0.05 * np.maximum(nl, 1e-9)) & (zh > 0.3) & (zh < 3.6)
+            if ok.all():
+                u = (Q[:, :, 2] - Q[:, :, 2].min(1)[:, None]) / np.maximum(zh[:, None], 1e-6); g0 = c * 0.9 + np.array((0.02, 0.03, 0.05), np.float32); g1 = c * 0.6 + np.array((0.28, 0.36, 0.46), np.float32)
+                CV = g0[None, None] * (1 - u[..., None]) + g1[None, None] * u[..., None]; return self.tris(T, np.concatenate([CV[:, [0, 1, 2]], CV[:, [0, 2, 3]]], 0), 0.10)
         if c.ndim == 2: c = np.concatenate([c, c], 0)
         e = np.asarray(emi, np.float32)
         if e.ndim == 1: e = np.concatenate([e, e], 0)
