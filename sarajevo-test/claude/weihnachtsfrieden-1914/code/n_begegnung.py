@@ -157,9 +157,14 @@ def s_morgen(d, P, linie, s):
 for _n, _f in (("waffenlos", s_waffenlos), ("zigarette", s_zigarette), ("zigarre", s_zigarre), ("christbaum", s_baum), ("noten", s_noten), ("komm", s_komm), ("halb", s_halb), ("grummel", s_grummel), ("tabak", s_tabak), ("morgen", s_morgen)): blase.EXTRA[_n] = _f
 
 # ------------------------------------------------------------------------------------------------ Figuren und Dinge
+FG_ROCK, FG_HOSE = (0.47, 0.45, 0.34), (0.41, 0.39, 0.30)                                                             # Feldgrau, gegen das blaue Mondlicht etwas waermer angesetzt: im Bild bleibt es feldgrau statt blau
+def fig(**kw):
+    """gheluvelt.nah; Deutsche (Sachsen, I.R. 134) in Feldgrau, das im kalten Mondlicht nicht ins Blaue kippt."""
+    if kw.get("kopf", "muetze") == "muetze": kw.setdefault("coat", FG_ROCK); kw.setdefault("legs", FG_HOSE)
+    return GH.nah(**kw)
 def hock(hz, kopf="muetze", art=11, **kw):
     """Hocke mit Huefthoehe hz (0,30 = auf allen Vieren, wenn nach vorn gekippt; 0,84 = fast aufrecht): stetiges Aufrichten ohne Posensprung."""
-    L = 0.44; kx = math.sqrt(max(L * L - (hz / 2) ** 2, 0.0)); return GH.nah(kopf, art=art, rucksack=False, sit=True, seat=hz, beine=((kx, -hz / 2), (0.02, -hz + 0.05)), **kw)
+    L = 0.44; kx = math.sqrt(max(L * L - (hz / 2) ** 2, 0.0)); return fig(kopf=kopf, art=art, rucksack=False, sit=True, seat=hz, beine=((kx, -hz / 2), (0.02, -hz + 0.05)), **kw)
 def bairns(**kw):
     """Bairnsfather: khaki, Wollmuetze (Balaclava, aufgerollt), Schaffellweste."""
     kw.setdefault("h", 1.78); kw.setdefault("shoes", (0.20, 0.14, 0.09)); g = front.soldat(deutsch=False, muetze=False, nah=None, **kw); LF.gesicht(g, 24, None, haar=(0.22, 0.16, 0.10)); hr = g.hr; sc = g.s
@@ -174,8 +179,8 @@ def hecke_winter(g, a, b, r, H):
         if r.random() > 0.05:
             for j in range(4):                                                                                          # mehrere kleine Ballen statt einer Kugel: unruhiger Umriss
                 w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.45) * rr; cc = c * r.uniform(0.85, 1.25); sp = Geo(); sp.sphere((0, 0, 0), 1.0, cc, 0.0, 8, 5)
-                I.add(g, sp, I.tr(p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + hh * r.uniform(0.30, 0.62)) @ I.rz(r.uniform(0, 3)) @ I.sc(rr * r.uniform(0.5, 0.75), rr * 0.55, hh * r.uniform(0.32, 0.46)))
-            for j in range(6): w = r.uniform(0, 6.28); I.limb(g, (p[0] + 0.2 * math.cos(w), p[1] + 0.15 * math.sin(w), z + 0.4), (p[0] + 0.55 * math.cos(w), p[1] + 0.4 * math.sin(w), z + hh + r.uniform(0.15, 0.6)), 0.035, 0.03, c * 0.7, 4)
+                I.add(g, sp, I.tr(p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + hh * r.uniform(0.18, 0.34)) @ I.rz(r.uniform(0, 3)) @ I.sc(rr * r.uniform(0.45, 0.7), rr * 0.5, hh * r.uniform(0.20, 0.30)))
+            for j in range(11): w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.5) * rr; I.limb(g, (p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + 0.2), (p[0] + (q + 0.28) * math.cos(w), p[1] + 0.6 * (q + 0.28) * math.sin(w), z + hh * r.uniform(0.75, 1.25)), 0.04, 0.03, c * r.uniform(0.6, 0.9), 4)
         s += rr * r.uniform(0.9, 1.3)
 def mg():
     """Vickers-MG auf Dreibein (Kuehlmantel, Kasten, Griffe) – einfache Kennform, nichts duenner als 3 cm."""
@@ -230,7 +235,7 @@ class Szene:
             if any(a - 3 < yy < b + 3 for a, b in dicht): continue
             x0 = float(W.gx(yy)) - 0.74; Pd.append((-x0, -yy, H(x0, yy) + 0.04 - MS.STUFE, r.uniform(0.94, 1.03), 1, 1, 1)); y2 = yy + r.uniform(-3, 3); x0 = float(W.bx(y2)) + 0.74
             if abs(y2 - YB - 4) > 7: Pb.append((x0, y2, H(x0, y2) + 0.04 - MS.STUFE, r.uniform(0.94, 1.03), 1, 1, 1))
-        self.m_posten = R.mesh(LF.mann(None), instances=np.array(Pd, np.float32)); self.m_bposten = R.mesh(MS.brite(None), instances=np.array(Pb, np.float32))
+        self.m_posten = R.mesh(LF.mann(None, col=np.array(FG_ROCK)), instances=np.array(Pd, np.float32)); self.m_bposten = R.mesh(MS.brite(None), instances=np.array(Pb, np.float32))
         self.volk = []                                                                                                  # je Seite und Abschnitt: (x, y, z, Groesse)
         for a, b in dicht:
             D_, B_ = [], []; y = a
@@ -238,7 +243,7 @@ class Szene:
             self.volk.append((np.array(D_), np.array(B_)))
         nmax = max(len(v[0]) for v in self.volk) + 2; leer = np.zeros((nmax, 7), np.float32); kl = lambda d: ((0.30, 0.02 + d, 1.24), (0.30, -0.02 - d, 1.24)); self.m_dv, self.m_bv = [], []
         for d in (0.0, 0.07, 0.15, 0.07, None):                                                                        # vier Klatschphasen + ruhig stehend
-            kw = {} if d is None else dict(reach=kl(d)); self.m_dv.append(R.mesh(MS.landser(None, rucksack=False, nah=False, art=4, **kw), instances=leer)); self.m_bv.append(R.mesh(front.soldat(deutsch=False, muetze=True, nah=False, **kw), instances=leer))
+            kw = {} if d is None else dict(reach=kl(d)); self.m_dv.append(R.mesh(MS.landser(None, rucksack=False, nah=False, art=4, coat=FG_ROCK, legs=FG_HOSE, **kw), instances=leer)); self.m_bv.append(R.mesh(front.soldat(deutsch=False, muetze=True, nah=False, **kw), instances=leer))
         NP = self.NP = 12; self.m_bgeh = [R.mesh(MS.brite(k / NP)) for k in range(NP)]
         # ---- Kleinkram in der Hand
         g = Geo(); g.box((-0.035, -0.022, -0.012), (0.035, 0.022, 0.012), (0.88, 0.84, 0.72)); g.box((-0.035, -0.022, 0.004), (0.035, 0.022, 0.012), (0.62, 0.16, 0.13)); self.m_schachtel = R.mesh(g)
@@ -254,7 +259,7 @@ class Szene:
         self.kC = [(972.2, B((gx + 9.5, YM - 8.0, za + 4.3), 281.0, 6.0, 52.0, 40.0)), (976.6, B((gx + 8.5, YM - 8.3, za + 4.6), 280.0, 6.5, 52.0, 40.0)), (981.4, B((gx + 2.0, YM - 9.5, za + 5.6), 277.0, 8.0, 52.0, 40.0))]
         xb = self.bxB; zf = self.zfB = zb + 0.04 - MS.TIEF_F
         self.kD = [(979.4, (xb + 0.4, YB + 0.3, zf + 1.15, 11.5, 352.0, 27.0, 36.0)), (985.5, (xb + 0.15, YB + 0.2, zf + 1.15, 6.4, 356.0, 24.0, 36.0)), (995.6, (xb + 0.15, YB + 0.4, zf + 1.18, 5.9, 358.0, 23.0, 36.0)),
-                   (1000.0, (xb + 0.1, YB + 3.4, zf + 1.2, 7.4, 359.0, 24.0, 36.0)), (1004.0, (xb + 0.1, YB + 3.8, zf + 1.2, 7.6, 360.0, 24.0, 36.0))]
+                   (1000.0, (float(W.bx(YB + 4.6)) + 0.1, YB + 4.4, zf + 1.2, 7.2, 359.0, 24.0, 36.0)), (1004.0, (float(W.bx(YB + 4.6)) + 0.1, YB + 4.8, zf + 1.2, 7.3, 360.0, 24.0, 36.0))]
         hx = self.hx0; zh = H(hx + 9, YH)
         self.kE = [(1002.4, B((hx + 0.5, YH + 8.0, zh + 3.0), 121.0, 7.5, 18.0, 42.0)), (1012.0, B((hx + 1.6, YH + 7.8, zh + 2.9), 120.0, 7.0, 19.0, 42.0)), (1022.0, B((hx + 2.8, YH + 7.6, zh + 2.8), 119.0, 6.5, 20.0, 42.0)), (1034.4, B((hx + 3.6, YH + 7.5, zh + 2.8), 119.0, 6.5, 20.0, 42.0))]
         self.kF = [(1033.0, (mi - 6.0, 788.0, zm, 176.0, 0.0, 52.0, 36.0)), (1056.6, (mi - 5.0, 786.0, zm, 160.0, 0.0, 50.0, 36.0))]
@@ -403,8 +408,8 @@ class Szene:
             ti = 1.25 * (1 - sm(tt, 945.2, 946.35)); hz = 0.30 + 0.54 * sm(tt, 945.75, 947.0); f = ti / 1.25; sw = 0.32 * math.sin(ph) * f
             g, M = self.nah("s%d" % k, hock, x, y, 0, hz=hz, art=art, h=h, lean=0.25 * f, nod=-0.6 * f, arms=((1.75 * f + 0.1 + sw - 0.38 * f * f, 0.2), (1.75 * f + 0.1 - sw - 0.38 * f * f, 0.2)),
                              M=I.tr(x, y, z + 0.02 * f) @ I.rz(math.pi + 0.05 * math.sin(ph) * f) @ I.tr(0, 0, 0.30 * f + hz * (1 - f)) @ I.ry(ti) @ I.tr(0, 0, -hz))
-        elif tt < 948.4: g, M = self.nah("s%d" % k, GH.nah, x, y, math.pi, kopf="muetze", art=art, h=h, rucksack=False, turn=round((0.55 if k else -0.55) * math.sin(2.2 * (tt - 947.0)) * (1 - ramp(tt, 948.0, 948.4)), 3))
-        else: g, M = self.nah("s%d" % k, GH.nah, x, y, math.pi, kopf="muetze", art=art, h=h, rucksack=False, walk=(gx - 13.4 - 0.52 * 5.6 - x) / (1.44 * h / 1.75))
+        elif tt < 948.4: g, M = self.nah("s%d" % k, fig, x, y, math.pi, kopf="muetze", art=art, h=h, rucksack=False, turn=round((0.55 if k else -0.55) * math.sin(2.2 * (tt - 947.0)) * (1 - ramp(tt, 948.0, 948.4)), 3))
+        else: g, M = self.nah("s%d" % k, fig, x, y, math.pi, kopf="muetze", art=art, h=h, rucksack=False, walk=(gx - 13.4 - 0.52 * 5.6 - x) / (1.44 * h / 1.75))
         p = self.kopf(g, M); self.atem(p, math.pi, t, 0.4 * k); return p
     def s_draht(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.kA, t); xl = self.gx - 16.0 - anlauf(t - 948.4, 1.25); self.welt(cam, t, lights=[((xl + 2.5, YM - 2.5, self.zg + 3.0), 10.0, (0.36, 0.33, 0.26))]); P = [self.sachse(k, t) for k in (0, 1)]; bx = self.bx; NP = self.NP
@@ -439,7 +444,7 @@ class Szene:
                     rr = greif(kk); rr = (None, (rr[1][0] + (0.02 if k < 0.5 else 0.0), rr[1][1], rr[1][2] + (sch * k if k > 0.5 else 0.0) + 0.06 * max(g_, z_))); kw["reach"] = (None, tuple(round(float(c), 3) for c in rr[1]))
                 else: kw.update(arme(0, leer))
                 kw["nod"] = round(0.12 * max(g_, z_), 3); kw["turn"] = round((0.25 if i in (1, 3) else -0.1) * (1 - max(h1, h2)) * sg * (1 if t > 965.5 else 0), 3)
-            g, M = self.nah("v%d" % i, GH.nah, x, YM + y, ang, z=self.Hf(x, YM + y), **kw); K_.append(self.kopf(g, M)); self.atem(K_[-1], ang, t, 0.23 * i)
+            g, M = self.nah("v%d" % i, fig, x, YM + y, ang, z=self.Hf(x, YM + y), **kw); K_.append(self.kopf(g, M)); self.atem(K_[-1], ang, t, 0.23 * i)
             if rest <= 0:
                 hd = self.hand(g, M, 1)
                 if i == 2 and gib > 0.05 and t < 968.2: R.draw(self.m_schachtel, I.place(hd[0] + 0.05, hd[1], hd[2] + 0.03, 0.0))
@@ -474,7 +479,7 @@ class Szene:
             yy = YB + dy; xx = float(W.bx(yy)) + dx; zz = self.Hf(xx, yy) + 0.04 - (MS.STUFE if stufe else MS.TIEF_F); kw = dict(kopf="brit", art=art, h=h, rucksack=False)
             if i == 0: kw["reach"] = ((round(0.10, 3), round(0.25 + 0.42 * zeig, 3), round(0.95 + 0.50 * zeig, 3)), None) if zeig > 0.02 else None; kw["turn"] = round(0.5 * zeig, 3)
             if i == 1: kw["lean"] = 0.12
-            g2, M2 = self.nah("bm%d" % i, GH.nah, xx, yy, ang2, z=zz, **kw); k2 = self.kopf(g2, M2); self.atem(k2, ang2, t, 0.3 + 0.2 * i)
+            g2, M2 = self.nah("bm%d" % i, fig, xx, yy, ang2, z=zz, **kw); k2 = self.kopf(g2, M2); self.atem(k2, ang2, t, 0.3 + 0.2 * i)
             if i == 0: kzeig = k2
         o = Overlay(cam)
         schild(o, cam, kp, "BRUCE BAIRNSFATHER", auf(t, 984.9, 994.6, 0.5), 90, -70, 30, KHAKI, sub="27 · MACHINE-GUN OFFICER · ILLUSTRATOR")
@@ -491,7 +496,7 @@ class Szene:
             if rest > 0: kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
             elif i == 0: kw.update(lean=0.10, turn=round(0.2 * math.sin(0.6 * t), 3), reach=((0.13, -0.15, 1.20), (0.15, 0.15, 1.14)))
             else: a = round(1.20 * orgel, 3); b = round(0.2 + 2.15 * orgel, 3); kw.update(arms=((a, b), (a, b)), nod=round(0.1 * orgel + 0.05 * orgel * math.sin(6.0 * t + i), 3))
-            g, M = self.nah("h%d" % i, bairns if i == 0 else GH.nah, x, y, -0.12, **kw); Kp.append(self.kopf(g, M)); self.atem(Kp[-1], 0.1, t, 0.3 * i)
+            g, M = self.nah("h%d" % i, bairns if i == 0 else fig, x, y, -0.12, **kw); Kp.append(self.kopf(g, M)); self.atem(Kp[-1], 0.1, t, 0.3 * i)
         # der Sergeant: kommt mit, geht 1019,6 die Hecke entlang ins Dunkel, kommt 1023,9 zurueck, Zigarren in der Hand
         xs0 = hx + 10.6; ys = YH + 2.15; h = 1.80; rest = max(0.0, 1007.9 - t); kw = dict(kopf="brit", art=26, h=h, rucksack=False); al = 1.0; ang = 0.0; zig = False
         if rest > 0: s = max(0.0, 1.25 * rest - 0.375 * min(rest, 0.6)); x = xs0 - s; kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
@@ -502,7 +507,7 @@ class Szene:
             if rest > 0: kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
             else: kw["reach"] = (None, (round(0.20 + 0.25 * hoch, 3), round(-0.20 + 0.08 * hoch, 3), round(0.90 + 0.42 * hoch, 3))); kw["turn"] = -0.2
         if al > 0.01:
-            g, M = self.nah("sg", GH.nah, x, ys, ang, alpha=al, **kw); ks = self.kopf(g, M)
+            g, M = self.nah("sg", fig, x, ys, ang, alpha=al, **kw); ks = self.kopf(g, M)
             if zig: hd = self.hand(g, M, 1); R.draw(self.m_zigarren, I.place(hd[0] - 0.03, hd[1], hd[2] + 0.04, 0.3, 1.6), alpha=al)
         else: ks = (x, ys, H(x, ys) + 1.9)
         o = Overlay(cam); gxh = float(W.gx(YH)); zd = H(gxh, YH); DQ = [(gxh - 1.2, YH + dy, zd + 1.2) for dy in (-9.0, -1.0, 8.0)]
@@ -558,7 +563,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ G · Kerzen und Baeumchen
     def zehmisch(self, t, key="zm"):
         W = self.W; x = float(W.gx(YZ)) - 0.80; z = self.Hf(x, YZ) + 0.04 - MS.TIEF_F; schr = 0.012 * math.sin(7.0 * t)
-        g, M = self.nah(key, GH.nah, x, YZ, 0.0, z=z, kopf="muetze", art=17, h=1.76, rucksack=False, sit=True, seat=0.50, nod=0.42, lean=0.22, reach=((0.34, 0.09, 0.80), (round(0.38 + schr, 3), round(-0.03 + schr, 3), 0.835)))
+        g, M = self.nah(key, fig, x, YZ, 0.0, z=z, kopf="muetze", art=17, h=1.76, rucksack=False, sit=True, seat=0.50, nod=0.42, lean=0.22, reach=((0.34, 0.09, 0.80), (round(0.38 + schr, 3), round(-0.03 + schr, 3), 0.835)))
         self.R.draw(self.m_buch, I.tr(x + 0.36, YZ + 0.02, z + 0.80) @ I.ry(-0.35)); self.R.draw(self.m_kerze, I.place(x - 0.02, YZ + 0.55, z + 0.50, 0.0, 1.0)); fl = (x - 0.02, YZ + 0.55, z + 0.635, 1.0)
         self.R.draw(self.m_flamme, I.place(*fl[:3], 0.0, 1.0 + 0.05 * math.sin(2.3 * t)), emis=2.4, lit=0.0); return (x, YZ, z), fl
     def s_kerzen(self, t):
