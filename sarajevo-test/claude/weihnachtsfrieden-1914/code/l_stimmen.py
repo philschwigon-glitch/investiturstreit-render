@@ -57,7 +57,9 @@ ueberhoeht, ausserhalb ±9 km ausgeblendet) – BELEGT als Hoehenform; Feldflur 
 Doerfer als Haeuser entlang zweier Strassen – Lage belegt, Bauform ANGENOMMEN; Lys-Verlauf angenaehert; Gehoelze (u. a. um Wijtschate, Hill 63)
 nur der Lage nach angenaehert; Landstrassen vereinfacht. Stabshof: zweites Fuhrwerk, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank,
 Pferdehalter, ein zweiter Melder verlaesst den Hof – alles ANGENOMMENER Alltag. Nachtposten (`_posten`): Posten auf dem Auftritt, Sitzende
-dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle Baeume, Regen. Baeume am Wald und am Hof: `dichtbaum`."""
+dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle Baeume, Regen. Baeume am Wald und am Hof: `dichtbaum`.
+RUNDE 9c: Karten-Feldflur nur noch als weiche Flecken ohne Raine (vorher Schachbrett), Schummerung gauss-geglaettet; Pfuetzen kleiner, Schlammwasser
+mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufnahme (647–651,7 s) neutraler, damit Feldgrau nicht blau wirkt."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -150,6 +152,11 @@ def _rasch(x, y, zelle, seed):
     gx, gy = x / zelle, y / zelle; ix, iy = np.floor(gx), np.floor(gy); fx, fy = gx - ix, gy - iy; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
     hs = lambda i, j: (np.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453) % 1.0
     return (hs(ix, iy) * (1 - fx) + hs(ix + 1, iy) * fx) * (1 - fy) + (hs(ix, iy + 1) * (1 - fx) + hs(ix + 1, iy + 1) * fx) * fy
+def _gauss(A, sig):
+    """weiches Glaetten (Gauss, getrennt in x und y) fuer die Kartenebenen – keine Block- oder Stufenkanten."""
+    k = np.exp(-0.5 * (np.arange(-int(3 * sig), int(3 * sig) + 1) / sig) ** 2); k /= k.sum(); h = len(k) // 2
+    B = np.pad(A, ((h, h), (0, 0)), mode="edge"); A = sum(k[i] * B[i:i + A.shape[0]] for i in range(len(k)))
+    B = np.pad(A, ((0, 0), (h, h)), mode="edge"); return sum(k[i] * B[:, i:i + A.shape[1]] for i in range(len(k)))
 def grund(o, px, a, haeuser=True):
     """Gelaende unter eine Karte legen (px = Kartenfunktion lon, lat -> Bildpunkt): weiche Schummerung, Hoehe leicht warm, Feldflur als Flecken,
     Gehoelze, Doerfer (Haeuser bzw. Flecken), Lys, Landstrassen. Ausserhalb des Gelaendemodells (±9 km um Messines) blendet das Relief weich aus."""
@@ -165,11 +172,12 @@ def grund(o, px, a, haeuser=True):
     iu, iv = np.floor(pu), np.floor(pv + 0.5 * (np.floor(pu) % 2)); fl = (np.sin(iu * 91.7 + iv * 47.3) * 43758.5453) % 1.0                  # Ausrichtung wechselt grossraeumig (Annahme, sinnbildlich)
     rnd = np.minimum(np.minimum(pu - iu, 1 - (pu - iu)) * 170.0, np.minimum((pv + 0.5 * (iu % 2)) % 1.0, 1 - (pv + 0.5 * (iu % 2)) % 1.0) * 300.0); hecke = np.clip(1.0 - rnd / 14.0, 0, 1)
     kmpx = abs(sx) * 1000.0 / front.MX; pw = float(np.clip((0.17 * kmpx - 8.0) / 14.0, 0.0, 1.0)); fl = 0.5 + (fl - 0.5) * pw; hecke = hecke * pw   # zu kleine Parzellen (grosser Ausschnitt) blenden aus – sonst Flimmern
-    sh = sh * rand; zn = zn * rand; hell = np.clip(sh, 0, None); dunkel = np.clip(-sh, 0, None); parz = np.floor(fl * 5.0) / 5.0                    # Parzellen: wenige Helligkeitsstufen
+    fl = _gauss(np.floor(fl * 5.0) / 5.0, 3.0); hecke = hecke * 0.0; sh = _gauss(sh, 2.5); zn = _gauss(zn, 2.5)   # Runde 9c: Felder nur als weiche Flecken (keine Blockkanten/Schachbrett), Schummerung geglaettet
+    sh = sh * rand; zn = zn * rand; hell = np.clip(sh, 0, None); dunkel = np.clip(-sh, 0, None); parz = 0.5 + (fl - 0.5) * 0.6                    # Parzellen: wenige Helligkeitsstufen
     A = np.zeros((ny, nx, 4), np.float32); A[..., :3] = np.array((128.0, 136.0, 118.0)) * (0.86 + 0.28 * parz[..., None]); A[..., 3] = 0.08 + 0.05 * parz + 0.16 * zn   # Feldflur (ueberall), Hoehe leicht heller
     A[..., :3] *= (1 - 0.45 * hecke)[..., None]; A[..., 3] += 0.10 * hecke                                                          # Hecken/Raine an den Parzellengrenzen
     w_ = np.clip(hell * 2.4, 0, 0.55)[..., None]; A[..., :3] = A[..., :3] * (1 - w_) + np.array((214.0, 220.0, 232.0)) * w_; A[..., 3] += np.clip(hell * 0.9, 0, 0.30)
-    A[..., :3] *= (1 - np.clip(dunkel * 1.8, 0, 0.6))[..., None]; A[..., 3] += np.clip(dunkel * 0.8, 0, 0.30); A[..., 3] = np.clip(A[..., 3], 0, 0.55) * a; im = Image.fromarray(np.dstack([A[..., :3], A[..., 3:] * 255.0]).clip(0, 255).astype(np.uint8), "RGBA").resize(o.im.size, Image.BILINEAR); o.im.alpha_composite(im); o.used = True
+    A[..., :3] *= (1 - np.clip(dunkel * 1.8, 0, 0.6))[..., None]; A[..., 3] += np.clip(dunkel * 0.8, 0, 0.30); A[..., 3] = np.clip(A[..., 3], 0, 0.55) * a; im = Image.fromarray(np.dstack([A[..., :3], A[..., 3:] * 255.0]).clip(0, 255).astype(np.uint8), "RGBA").resize(o.im.size, Image.BICUBIC); o.im.alpha_composite(im); o.used = True
     kmpx = abs(sx) * 1000.0 / front.MX                                                                            # Bildpunkte je km
     for (c, rx, ry) in GEHOELZ:                                                                                     # Gehoelze (Lage angenaehert)
         P = [px(c[0] + rx * (1 + 0.18 * math.sin(3 * w + c[0] * 40)) * math.cos(w) / front.MX, c[1] + ry * (1 + 0.15 * math.cos(2 * w + c[1] * 50)) * math.sin(w) / front.MY) for w in np.linspace(0, 2 * math.pi, 25)]
@@ -281,8 +289,10 @@ class Szene:
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=0); x, y = fx - 12.0, fy + 9.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.4))
         # Runde 9b – Leben im Hof (Annahmen, Alltag eines Stabsquartiers): zweites Fuhrwerk mit Gespann, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank, Pferdehalter
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=2); x, y = fx - 27.0, fy - 3.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.25))
-        for (dx, dy, ra, rb) in ((-8.2, -0.6, 0.9, 0.55), (-13.5, 2.4, 1.2, 0.7), (-6.6, 7.2, 0.6, 0.4), (-15.5, -3.5, 1.0, 0.6), (-21.0, 6.5, 1.5, 0.8), (-10.0, 12.5, 0.7, 0.5)):
-            cx, cy = fx + dx, fy + dy; zz = float(W.H(cx, cy)) + 0.06; a_ = np.linspace(0, 2 * math.pi, 15); g.tris([[(cx, cy, zz), (cx + ra * math.cos(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), cy + rb * math.sin(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), zz), (cx + ra * math.cos(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), cy + rb * math.sin(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), zz)] for j in range(14)], (0.22, 0.23, 0.23))
+        for (dx, dy, ra, rb) in ((-8.2, -0.6, 0.9, 0.55), (-13.5, 2.4, 1.2, 0.7), (-6.6, 7.2, 0.6, 0.4), (-15.5, -3.5, 1.0, 0.6), (-21.0, 6.5, 1.5, 0.8), (-10.0, 12.5, 0.7, 0.5)):   # Runde 9c: kleiner, flach, Schlammwasser mit hellem Himmelsspiegel
+            cx, cy = fx + dx, fy + dy; a_ = np.linspace(0, 2 * math.pi, 15)
+            for (f_, dz, col) in ((0.6, 0.03, (0.30, 0.26, 0.20)), (0.36, 0.035, (0.47, 0.46, 0.43))):
+                zz = float(W.H(cx, cy)) + dz; ox = 0.12 * ra * (f_ < 0.5); g.tris([[(cx + ox, cy, zz), (cx + ox + f_ * ra * math.cos(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), cy + f_ * rb * math.sin(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), zz), (cx + ox + f_ * ra * math.cos(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), cy + f_ * rb * math.sin(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), zz)] for j in range(14)], col)
         for k in range(5):                                                                                           # Holzstapel an der Hauswand
             for j in range(3 - (k > 2)): g.box((fx - 5.05, fy + 5.0 + 0.62 * j, zh - 0.1 + 0.26 * k), (fx - 4.45, fy + 5.58 + 0.62 * j, zh + 0.14 + 0.26 * k), tuple(np.array((0.40, 0.29, 0.18)) * r.uniform(0.85, 1.1)))
         g.box((fx - 5.15, fy + 4.9, zh + 1.2), (fx - 4.35, fy + 6.9, zh + 1.28), (0.20, 0.17, 0.14))
@@ -453,7 +463,8 @@ class Szene:
     def s_kopf(self, ta):
         R, W = self.R, self.W; gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; yc = MS.YW + A_; el = 7.0; d = 6.3 - 0.4 * sm(ta, 646.6, 652.2); nacht = 0.80
         cam = schnittcam((gx - 1.05, MS.YW, zf + 1.62), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
-        W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0)
+        W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); E = R.env                    # Runde 9c: Nachtlicht in der Nahaufnahme neutraler – Feldgrau soll grau-gruenlich bleiben, nicht blau/mint
+        for key in ("sunCol", "skyCol", "gndCol"): c = np.array(E[key]); E[key] = tuple(c + (np.array((1.0, 1.0, 0.96)) * c.mean() - c) * 0.65)
         if self._yc != yc: W.schnitt(yc, "sA"); self._yc = yc
         W.welt(cam, ta, nacht); self.leben(cam, ta, nacht); R.draw(W.tmp["sA"], I.tr(0, 0, 0)); W.wenzl_wasser(4.9 + 0.25 * math.sin(0.8 * ta)); W.ratte(ta, MS.YW - 5.0, 7.0, 6.0)
         ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante, ROT3, 10.0, 0.22 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
@@ -544,7 +555,7 @@ class Szene:
         KG.schild(o, (wk[0] - 0.05, wk[1], wk[2] - 0.45), "RIFLEMAN HENRY WILLIAMSON", auf(ta, 661.0, 667.2), 150, -150, 27, KHAKI, sub="LONDON RIFLE BRIGADE · 19 YEARS OLD")
         kp = (wk[0], wk[1], wk[2] + 0.12); blase.zeichne(o, cam, kp, "buch", auf(ta, 663.5, 667.2, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "brief", auf(ta, 667.6, 669.7, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "schlaf", auf(ta, 674.9, 676.9, 0.4), "l", 1.15, "gedanke")
         KG.tafel(o, "OFFICE CLERK", "LONDON · BEFORE THE WAR", auf(ta, 663.5, 667.2)); KG.tafel(o, "LETTER TO HIS MOTHER", "MID-DECEMBER 1914", auf(ta, 667.6, 682.4))
-        am = auf(ta, 671.6, 676.6, 0.4); pa = px2(cam, (xs - 0.56, yc - 0.05, zf)); pb = px2(cam, (xs - 0.56, yc - 0.05, zf + self.wt))   # Runde 9b: an der Wasserkante
+        am = auf(ta, 671.6, 676.6, 0.4); xw = float(self.W.bx(yc)) - 0.44; pa = px2(cam, (xw, yc - 0.05, zf)); pb = px2(cam, (xw, yc - 0.05, zf + self.wt))   # Runde 9c: an der Wasserkante des Schnitts (x0 = bx(yc), nicht bx(YS))
         if am > 0 and pa and pb:
             o.line([pa, pb], AMBER, 3.0, am)
             for q in (pa, pb): o.line([(q[0] - 10, q[1]), (q[0] + 10, q[1])], AMBER, 3.0, am)
