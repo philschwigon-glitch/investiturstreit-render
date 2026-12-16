@@ -168,7 +168,7 @@ def _hair(Hd, hr, s, hair, style):
 
 KOERPER2 = os.environ.get("KOERPER_ALT") is None                                                           # Runde 5: Rumpf mit Taille und Schultern
 KOPF2 = os.environ.get("KOPF_ALT") is None                                                                # Runde 6: Kopf mit Kiefer und Kinn
-HAND = os.environ.get("HAND_AUS") is None                                                                  # Runde 5: Haende mit Handflaeche, vier Fingern und Daumen statt einer Kugel
+HAND = os.environ.get("HAND_AN") is not None                                                              # Runde 9 (Nutzer): Haende wieder wie frueher (Kugel), die Fingerhaende wirkten wie von einer Leiche; HAND_AN=1 zeigt die Fingerhaende
 
 
 def _hand(g, ha, f, nin, s, skin, kr=0.45):
