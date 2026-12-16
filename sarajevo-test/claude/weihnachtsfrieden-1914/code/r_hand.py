@@ -434,18 +434,18 @@ class Szene:
             if ta > 1423.2: KG.ankunft(o, qh, ta, 1423.2, AMBER, ka)
             marke(o, qh, "FARMHOUSE", ka * ramp(ta, 1422.6, 1423.1), 70, 60, 26, TEXT, sub="REGIMENTAL STAFF")
         # Schilder am Mann: erst die Aufgabe, der Name genau aufs Wort
-        schild(o, cam, br, "DISPATCH RUNNER", auf(ta, 1425.6, 1433.9, 0.35), -150, -170, 28, TEXT, sub="REGIMENTAL STAFF")
+        schild(o, cam, br, "DISPATCH RUNNER", auf(ta, 1425.6, 1433.9, 0.35), 150, -150, 28, TEXT, sub="REGIMENTAL STAFF")
         KG.tafel(o, "THE MAN ON THE RHINE", "“CHEST TOO TIGHT” · OCTOBER 1914", auf(ta, 1427.9, 1431.0, 0.35))
         if lpb is not None: KG.lupe(o, lpb, (1520.0, 320.0), 195.0, ein=auf(ta, 1431.1, 1434.2, 0.45), col=AMBER, titel="BETWEEN THE TRENCHES", unter="THIS MORNING", seite="l")
         a = auf(ta, 1434.2, 1449.9, 0.4)
         if a > 0:
-            zbox(o, ta, self.z4, 905.0, 32, a, kopf="A COMRADE, LATER:", fnt="Inter-SemiBold.otf", cx=820.0)
+            zbox(o, ta, self.z4, 905.0, 32, a, kopf="A COMRADE, LATER:", fnt="Inter-SemiBold.otf", cx=1240.0)
             e = ramp(ta, 1444.4, 1444.8) * a                                                                           # 1914 ●———● 1940
             if e > 0:
-                o.plate((1330, 830, 1700, 980), 0.82 * e); o.line([(1390, 925), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 925)], TEXT_DIM, 3.0, e); o.dot((1390, 925), 7, TEXT_DIM, e); o.text((1390, 945), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
-                e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 925), 9, AMBER, e2); o.text((1640, 945), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 852), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
+                o.plate((1330, 660, 1700, 810), 0.82 * e); o.line([(1390, 755), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 755)], TEXT_DIM, 3.0, e); o.dot((1390, 755), 7, TEXT_DIM, e); o.text((1390, 775), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
+                e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 755), 9, AMBER, e2); o.text((1640, 775), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 682), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
         an = ramp(ta, T_NAME, T_NAME + 0.3)
-        schild(o, cam, br, "ADOLF HITLER", an, -150, -170, 34, TEXT, sub="DISPATCH RUNNER · 16TH BAVARIAN RESERVE INFANTRY")
+        schild(o, cam, br, "ADOLF HITLER", an, 150, -150, 34, TEXT, sub="DISPATCH RUNNER · R.I.R. 16")
         for k, (t0, s) in enumerate(((1452.7, "THE SAME REGIMENT"), (1454.3, "THE SAME TRAIN RIDE"), (1456.1, "THE SAME CHRISTMAS"))):
             e = ramp(ta, t0, t0 + 0.3) * (1 - ramp(ta, 1457.6, 1458.0))
             if e > 0:

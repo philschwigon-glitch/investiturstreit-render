@@ -301,7 +301,7 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 
 **Rückmeldung des Nutzers (Videozeit) und Stand:**
 - Hände überall wie früher (Kugel): ERLEDIGT (`innen.HAND` aus; `HAND_AN=1` = Fingerhände).
-- 0:08/0:24 Wenzls Kopf flackert; Anfang zu dunkel; 0:26–0:33 Kamera langsamer + schönere Natur; 0:41 Marktboden flimmert/dunkler Pflasterkasten; 0:50 Übergang zur Zeitung und Zeitung (Flimmern, Hände) wie früher: Helfer „a_brief“ LÄUFT (Bilder in Arbeitsordner k1/).
+- 0:08/0:24 Kopfflackern (Ursache: AO-Rauschen im Nahbild, jetzt `ao_weich`/`ao_k`), Anfang heller, Schneefahrt 26–33 s langsam + Naturdetails, Marktpflaster blendet weich aus, Zeitung geglättet: ERLEDIGT, am Standbild geprüft (k1/). Kopf-AO-Rauschen kann auch in anderen Nahaufnahmen flackern → dort denselben Schalter setzen.
 - 1:38 Winken, 2:47 Horizont, 2:49 Schreiber, Lupe „Der Feind“ nach links, 3:02 Sprechblase (nur ein Kreuz + Ausrufezeichen), 3:30 Gang beim Einsteigen, 4:33 Zug fährt auf der Karte, 4:49 Klappe am Güterwagen, Ruß Löwen: ERLEDIGT, am Standbild geprüft (k2/).
 - 5:34 Fenster flimmern (Lille), 6:31 Marsch + Rucksäcke, nahe Karte (wie 6:08) oben rechts 6:14–6:50 und um 7:23, 7:00–7:23 mehr Fallende, 7:32 Rückblende „Mützen statt Helme“ (Szene von ca. 2:22), 7:45 echter Gang bei den Trägern: Helfer „g/h/i“ LÄUFT (k3/).
 - 7:57 Flecken/Boden am Appellplatz, 8:50 nahe Karte, 9:16 Kolonnen getrennt, 9:38–9:42 Schnittbild: ERLEDIGT (k4/). Nahe Karte dort = `lageplan.nah(im, ort, a, t, ecke, unter)`; der g/h/i-Helfer baut evtl. eine zweite Fassung → zusammenführen, EINE Karte im ganzen Film.
