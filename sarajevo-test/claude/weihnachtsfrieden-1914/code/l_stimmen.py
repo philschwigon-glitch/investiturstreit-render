@@ -112,6 +112,59 @@ def _buch(d, P, linie, s):
     for y in (-0.18, 0.08, 0.34): linie([(-0.72, y - 0.04), (-0.22, y + 0.04)], blase.BERN); linie([(0.22, y + 0.04), (0.72, y - 0.04)], blase.BERN)
 blase.EXTRA.update(spaten=_spaten, note=_note, brief=_brief, schlaf=_schlaf, buch=_buch)
 
+# ---- Gelaende unter den Tiefzoom-Karten (Runde 9b): Relief aus dem Gelaendemodell, Feldflur, Doerfer, Gehoelze, Lys, Strassen
+DOERFER = (((2.8980, 50.7655), 330.0), ((2.8815, 50.7855), 280.0), ((2.9045, 50.7436), 90.0), ((2.8800, 50.7270), 230.0), ((2.9530, 50.7520), 360.0), ((2.8252, 50.7453), 260.0),
+           ((2.9185, 50.7275), 80.0), ((2.8530, 50.7580), 160.0), ((2.8220, 50.7700), 260.0), ((2.7720, 50.7820), 220.0), ((2.8830, 50.6870), 900.0), ((3.0080, 50.7670), 600.0), ((2.7350, 50.7390), 700.0))
+LYS = ((2.835, 50.676), (2.870, 50.684), (2.905, 50.694), (2.928, 50.716), (2.940, 50.735), (2.952, 50.747), (2.975, 50.758), (3.005, 50.765), (3.040, 50.771))
+GEHOELZ = (((2.8900, 50.7870), 420.0, 260.0), ((2.8760, 50.7905), 260.0, 200.0), ((2.8660, 50.7365), 380.0, 240.0), ((2.8580, 50.7790), 220.0, 160.0), ((2.9200, 50.7800), 240.0, 170.0),
+           ((2.8420, 50.7600), 200.0, 140.0), ((2.9350, 50.7300), 260.0, 180.0), ((2.8150, 50.7550), 300.0, 200.0), ((2.9680, 50.7800), 220.0, 160.0))
+STRASSEN = (((2.8980, 50.7655), (2.9200, 50.7600), (2.9530, 50.7520)), ((2.8980, 50.7655), (2.8530, 50.7580), (2.8252, 50.7453), (2.7350, 50.7390)), ((2.8800, 50.7270), (2.9185, 50.7275), (2.9530, 50.7520)),
+            ((2.8800, 50.7270), (2.8830, 50.6870)), ((2.8252, 50.7453), (2.8800, 50.7270)), ((2.8220, 50.7700), (2.8530, 50.7580)), ((2.8220, 50.7700), (2.7720, 50.7820)), ((2.9530, 50.7520), (3.0080, 50.7670)))
+_DEM = {}
+def _dem():
+    """Gelaendemodell Messines (data/gelaende-front.npz): Hoehe und Schummerung (Licht aus Nordwest, 8-fach ueberhoeht – Flandern ist flach) einmal je Lauf."""
+    if not _DEM:
+        import os; d = np.load(os.path.join(drei.ROOT, "data", "gelaende-front.npz")); Z = d["z"].astype(np.float32); st = float(d["d"]); gy, gx = np.gradient(Z * 8.0, st)
+        n = np.stack([-gx, -gy, np.ones_like(Z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); L = np.array((-0.57, 0.57, 0.59)); L /= np.linalg.norm(L); sh = n @ L - L[2]
+        _DEM.update(Z=Z, sh=sh.astype(np.float32), r=float(d["r"]), d=st, z0=float(np.percentile(Z, 5)), z1=float(np.percentile(Z, 99)))
+    return _DEM
+def _rasch(x, y, zelle, seed):
+    gx, gy = x / zelle, y / zelle; ix, iy = np.floor(gx), np.floor(gy); fx, fy = gx - ix, gy - iy; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    hs = lambda i, j: (np.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453) % 1.0
+    return (hs(ix, iy) * (1 - fx) + hs(ix + 1, iy) * fx) * (1 - fy) + (hs(ix, iy + 1) * (1 - fx) + hs(ix + 1, iy + 1) * fx) * fy
+def grund(o, px, a, haeuser=True):
+    """Gelaende unter eine Karte legen (px = Kartenfunktion lon, lat -> Bildpunkt): weiche Schummerung, Hoehe leicht warm, Feldflur als Flecken,
+    Gehoelze, Doerfer (Haeuser bzw. Flecken), Lys, Landstrassen. Ausserhalb des Gelaendemodells (±9 km um Messines) blendet das Relief weich aus."""
+    if a <= 0.004: return
+    D = _dem(); p0 = np.array(px(2.90, 50.75), float); sx = (px(2.91, 50.75)[0] - p0[0]) / 0.01; sy = (px(2.90, 50.76)[1] - p0[1]) / 0.01
+    nx, ny = 480, 270; X, Y = np.meshgrid((np.arange(nx) + 0.5) * 1920.0 / nx, (np.arange(ny) + 0.5) * 1080.0 / ny); lon = 2.90 + (X - p0[0]) / sx; lat = 50.75 + (Y - p0[1]) / sy
+    mx, my = (lon - front.LON0) * front.MX, (lat - front.LAT0) * front.MY; r, st = D["r"], D["d"]; n = D["Z"].shape[0] - 1
+    u = np.clip((mx + r) / st, 0, n - 1e-3); v = np.clip((my + r) / st, 0, n - 1e-3); i, j = u.astype(int), v.astype(int); fu, fv = u - i, v - j
+    bil = lambda A: A[j, i] * (1 - fu) * (1 - fv) + A[j, i + 1] * fu * (1 - fv) + A[j + 1, i] * (1 - fu) * fv + A[j + 1, i + 1] * fu * fv
+    sh = bil(D["sh"]); zn = np.clip((bil(D["Z"]) - D["z0"]) / (D["z1"] - D["z0"]), 0, 1); rand = np.clip((r - 300.0 - np.maximum(np.abs(mx), np.abs(my))) / 1500.0, 0, 1); rand = rand * rand * (3 - 2 * rand)
+    fl = _rasch(mx, my, 260.0, 3) * 0.65 + _rasch(mx, my, 95.0, 7) * 0.35                                         # Feldflur: Parzellen hell/dunkel (Annahme, sinnbildlich)
+    A = np.zeros((ny, nx, 4), np.float32); A[..., :3] = (150.0, 156.0, 132.0); A[..., 3] = 0.10 + 0.20 * zn                         # Hoehenruecken (Messines–Wijtschate) leicht warm
+    A[..., :3] = A[..., :3] * (0.82 + 0.36 * fl[..., None]); hell = np.clip(sh, 0, None); dunkel = np.clip(-sh, 0, None)
+    A[..., :3] = A[..., :3] * (1 - np.clip(hell * 3.0, 0, 0.6))[..., None] + np.array((214.0, 220.0, 232.0)) * np.clip(hell * 3.0, 0, 0.6)[..., None]
+    A[..., 3] = np.clip(A[..., 3] + hell * 1.4, 0, 0.62); A[..., :3] *= (1 - np.clip(dunkel * 2.2, 0, 0.7))[..., None]; A[..., 3] = np.clip(A[..., 3] + dunkel * 1.1, 0, 0.62)
+    A[..., 3] *= rand * 0.85 * a; im = Image.fromarray(np.dstack([A[..., :3], A[..., 3:] * 255.0]).clip(0, 255).astype(np.uint8), "RGBA").resize(o.im.size, Image.BILINEAR); o.im.alpha_composite(im); o.used = True
+    kmpx = abs(sx) * 1000.0 / front.MX                                                                            # Bildpunkte je km
+    for (c, rx, ry) in GEHOELZ:                                                                                     # Gehoelze (Lage angenaehert)
+        P = [px(c[0] + rx * (1 + 0.18 * math.sin(3 * w + c[0] * 40)) * math.cos(w) / front.MX, c[1] + ry * (1 + 0.15 * math.cos(2 * w + c[1] * 50)) * math.sin(w) / front.MY) for w in np.linspace(0, 2 * math.pi, 25)]
+        flaeche(o, P, (52, 84, 58), 0.42 * a); o.line(P, (78, 112, 82), 1.5, 0.45 * a)
+    for L in STRASSEN: o.line(KG.glatt([px(*p) for p in L], 2), (112, 118, 130), max(1.5, min(3.0, kmpx * 0.012)), 0.55 * a)
+    Pl = KG.glatt([px(*p) for p in LYS], 2); o.line(Pl, (62, 92, 132), max(2.5, min(6.0, kmpx * 0.03)), 0.85 * a); q = px(2.938, 50.728); o.text((q[0] + 14, q[1]), "LYS", "Inter-Medium.otf", 14, (110, 140, 180), 0.85 * a, "l", 2.0)
+    rr = np.random.default_rng(31)
+    for (c, rad) in DOERFER:
+        q = px(*c)
+        if not (-60 < q[0] < 1980 and -60 < q[1] < 1140): continue
+        rp = rad / 1000.0 * kmpx
+        if not haeuser or rp < 14: o.dot(q, max(3.0, rp * 0.75), (128, 112, 100), 0.55 * a); continue
+        for k in range(int(10 + rad / 12)):                                                                       # Haeuser entlang zweier Strassen durch den Ort (Annahme, Bauweise des Ortes)
+            w = rr.uniform(0, 2 * math.pi) if rr.random() < 0.3 else rr.choice((0.4, 0.4 + math.pi, 1.95, 1.95 + math.pi)); d = rad * math.sqrt(rr.uniform(0.02, 1.0)); s_ = max(1.6, 13.0 / 1000.0 * kmpx)
+            hx, hy = q[0] + math.cos(w) * d / 1000.0 * kmpx + rr.uniform(-1, 1) * s_, q[1] - math.sin(w) * d / 1000.0 * kmpx + rr.uniform(-1, 1) * s_
+            flaeche(o, [(hx - s_, hy - s_ * 0.7), (hx + s_, hy - s_ * 0.7), (hx + s_, hy + s_ * 0.7), (hx - s_, hy + s_ * 0.7)], (150, 120, 104), 0.62 * a)
+
 class Szene:
     name = "l_stimmen"; A0 = 607.8; DUR = 169.4; out = "l_stimmen.mp4"
     def __init__(self):
@@ -365,10 +418,10 @@ class Szene:
     def k_plug(self, o, ta, a, angriff=False):
         """Karte Messines – Ploegsteert: (E) der Weg nach Sueden zum Wald, London Rifle Brigade; (I) der Angriff vom 19. Dezember bei St. Yvon."""
         if a <= 0.004: return
-        z = 1.0 if angriff else math.exp(math.log(1.45) * sm(ta, 658.6, 660.6)); im, px = self.kzoom("pl", z, (self.lrb[0] - 0.004, self.lrb[1])); self.lege(o, im, a)
+        z = 1.0 if angriff else math.exp(math.log(1.45) * sm(ta, 658.6, 660.6)); im, px = self.kzoom("pl", z, (self.lrb[0] - 0.004, self.lrb[1])); self.lege(o, im, a); grund(o, px, a)
         flaeche(o, [px(*p) for p in self.wald], (46, 78, 52), 0.55 * a); o.line([px(*p) for p in self.wald], (88, 128, 92), 2.0, a * 0.8)
         KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 3.0, a * 0.9); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
-        for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.842, 50.751, "NEUVE ÉGLISE")): q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
+        for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.853, 50.758, "WULVERGHEM"), (2.9185, 50.7275, "LE GHEER")): q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         q = px(2.862, 50.768); o.text(q, "BRITISH", "Inter-Bold.otf", 22, KHAKI, a * 0.9, "m", 2.5); q = px(2.945, 50.762); o.text(q, "GERMAN", "Inter-Bold.otf", 22, GRAU, a * 0.9, "m", 2.5)
         KG.strich(o, KG.glatt([px(*p) for p in ((2.800, 50.748), (2.84, 50.752), (2.87, 50.7545), (2.90, 50.7525), (2.93, 50.748), (2.953, 50.744), (2.99, 50.742))], 2), 1.0, (62, 92, 132), 3.0, a * 0.8); q = px(2.842, 50.7545); o.text((q[0], q[1] - 20), "DOUVE", "Inter-Medium.otf", 13, (96, 128, 170), a * 0.9, "l", 1.5)
         if not angriff: q = px(*YVON); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), "ST. YVON", "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
@@ -524,7 +577,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ G · Smith-Dorrien; H · der Papst
     def k_bailleul(self, o, ta, a):
         if a <= 0.004: return
-        im, px = self.karte("ba"); self.lege(o, im, a); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 2.5, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
+        im, px = self.karte("ba"); self.lege(o, im, a); grund(o, px, a, haeuser=False); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 2.5, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
         for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.822, 50.770, "KEMMEL"), (2.883, 50.687, "ARMENTIÈRES"), (3.008, 50.763, "COMINES"), (2.772, 50.782, "LOCRE"), (2.826, 50.745, "NEUVE ÉGLISE")):
             q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         o.text(px(2.80, 50.815), "BRITISH", "Inter-Bold.otf", 24, KHAKI, a * 0.9, "m", 2.5); o.text(px(3.0, 50.72), "GERMAN", "Inter-Bold.otf", 24, GRAU, a * 0.9, "m", 2.5); o.text(px(2.99, 50.825), "FRONT LINE", "Inter-Bold.otf", 18, ROT, a * 0.9, "m", 2.5)
