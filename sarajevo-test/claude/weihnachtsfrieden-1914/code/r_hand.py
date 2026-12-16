@@ -55,7 +55,7 @@ Modell aus front.py mit einer britischen Figur (Einrichtung nicht belegt), ohne 
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, front, graben, innen as I, messines as MS, rache, bauten, natur, heimat, lageplan
+import drei, gemein as KG, front, graben, r_hand_feld, innen as I, messines as MS, rache, bauten, natur, heimat, lageplan
 from drei import Cam, Overlay, Geo, ramp, ease, pulse, AMBER, TEXT, TEXT_DIM, RED
 from e_lechfeld import feind
 from g_befehl import zitat
@@ -122,7 +122,7 @@ def note(o, xy, a, s=1.0, col=(240, 226, 190)):
 class Szene:
     name = "r_hand"; A0 = 1345.4; DUR = 156.8; out = "r_hand.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._dyn = {}; self._lup = {}; self._sonne = None
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = r_hand_feld.graben_r(R, F, ((U0 - 0.2, V0 + 0.4, 1.3), (U0 - 2.0, V0 + 19.0, 3.0))); self.K = K(); self._k = {}; self._dyn = {}; self._lup = {}; self._sonne = None
         x0, y0 = F.x0, F.y0; self.PW = PW = np.array((x0 + U0, y0 + V0, G.z(U0, V0))); self.PT = PT = np.array((x0 + U0 - 2.0, y0 + V0 + 19.0, G.z(U0 - 2.0, V0 + 19.0)))
         self.P1 = PW + (-0.95, 0.0, 0.0); self.P1[2] = G.z(U0 - 0.95, V0); self.P2 = PW + (0.50, 0.95, 0.0); self.P2[2] = G.z(U0 + 0.50, V0 + 0.95); self.A2 = math.atan2(-0.95, -0.50)
         self.zy = I.zyklus(None, "walk", 1.76); self._feldbau(); self._hofbau()
@@ -162,7 +162,7 @@ class Szene:
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
     def ende(self, o, nacht=0.0): return self.R.end(o.im if o.used else None, bloom=0.42 + 0.25 * nacht, thr=1.0 - 0.15 * nacht, vig=0.32 + 0.12 * nacht, fade=1.0)
     def ao(self, cam):
-        if drei.LOOK: self.R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9))
+        if drei.LOOK: R = self.R; R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9)); nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_   # wie a_brief (Runde 9): Koepfe in Nahaufnahmen ruhig
 
     # ------------------------------------------------------------------------------------------------ Niemandsland: Bau
     def _feldbau(self):
@@ -224,6 +224,7 @@ class Szene:
         wl = np.array(RL)
         nod = 0.04 + 0.16 * auf(ta, 1350.5, 1351.9, 0.4) + 0.12 * auf(ta, 1352.6, 1357.2, 0.5) + 0.14 * sm(ta, 1358.4, 1359.6) + 0.015 * math.sin(0.9 * ta)
         fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta) - 0.55 * auf(ta, 1351.6, 1359.6, 0.9), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
+        hr = fw.hr; nk = Geo(); nk.sphere((0, 0, 0), 1.0, I.SKIN, 0.0, 12, 8); I.add(fw, nk, fw.Hd @ I.tr(-0.40 * hr, 0.0, -0.36 * hr) @ I.sc(0.56 * hr, 0.62 * hr, 0.56 * hr))   # Nacken hautfarben: das Haar endet am Haaransatz
         Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]
         # --- der erste Englaender: kommt heran (echter Gang), bleibt stehen (Netze ueberblendet), Handschlag, Zigaretten
         def kommt(tan, pe, ang, art, h, ph1, arme):
@@ -274,7 +275,7 @@ class Szene:
         R.sonne([self.m_stat, mt, mk], center=(PW[0], PW[1] + 14.0, PW[2]), radius=46.0, soft=0.07); self._sonne = "f"
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 260.0)); e = np.array(cam.eye, float)
         R.draw(G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(G.m_um, lit=BODEN_LIT); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld, lit=BODEN_LIT); R.draw(G.m_band, lit=BODEN_LIT); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2)
+        R.draw(G.m_um, lit=BODEN_LIT); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld, lit=BODEN_LIT); R.draw(G.m_band, lit=BODEN_LIT); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2_r); R.draw(G.m_spuren, lit=BODEN_LIT)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
         R.draw(self.m_stat); R.draw(mk); R.draw(mt)
@@ -296,7 +297,7 @@ class Szene:
         R = self.R; lp = None
         if 1362.3 < ta < 1364.6: lp = self.lupe_feld("hand")
         cam = KG.fahrt(self.k1, ta); self.ao(cam); self.feld(cam, ta); o = Overlay(cam); PW = self.PW
-        schild(o, cam, (PW[0], PW[1], PW[2] + 1.22), "WENZL", auf(ta, 1346.2, 1348.6), 110, -150, 26, AMBER)
+        schild(o, cam, (PW[0], PW[1], PW[2] + 1.2), "WENZL", pulse(ta, 1343.9, 1346.0, 0.4, 0.3), 120, -150, 26, AMBER)             # laeuft aus q_messines weiter (gleiche Werte)
         schild(o, cam, self.hw[1] if ta > 1351.2 else self.h1[1], "CIGARETTES", auf(ta, 1350.1, 1351.75, 0.25), 150, 110, 24, TEXT)
         schild(o, cam, self.hw[1] if ta > 1352.95 else self.h2[1], "A HANDKERCHIEF", auf(ta, 1351.95, 1353.75, 0.25), 190, 120, 24, TEXT)
         schild(o, cam, self.h2[0], "FIELD POSTCARD", auf(ta, 1353.95, 1356.5, 0.25), 240, 130, 24, TEXT, sub="HIS NAME")
