@@ -44,9 +44,9 @@ ANNAHMEN: Ort des Handschlags (Mitte des Niemandslands), Reihenfolge der Handgri
 Niemandsland: klein, mit Kerzen (Groesse, Schmuck und Standort angenommen); der Kreis singt, Noten als Bildzeichen. Zigarettenschachtel, Taschentuch, Karte und
 Bleistift sind einfache Koerper. Niemand traegt Waffen (Annahme). Maentel/Kopfschuetzer fehlen wie in graben.py. Unterstand: wie front.py (aufgeschnitten);
 der Brieftext auf dem Blatt ist der Anfang aus front.BRIEF. Die Zitate sind die englischen Worte des Sprechers. Das Feindbild-Zeichen (Stufe 5 wie in j_rache)
-bekommt die Marke „STILL IN THE LETTER“. Bauernhaus des Regimentsstabs: der Hof ist NICHT benannt und nicht rekonstruiert (ein flaemisches Gehoeft aus
-bauten.bauernhof, gut 1 km hinter der Linie suedoestlich von Messines – Lage und Aussehen angenommen; in der Literatur wird fuer den Stab die
-„Bethlehem-Ferme“ genannt). Der Meldegaenger: nur Rueckenfigur, Aussehen wie der Mann aus der 1. Kompanie im Abteil (dunkles Haar), Meldetasche angenommen;
+bekommt die Marke „STILL IN THE LETTER“. Bauernhaus des Regimentsstabs: DERSELBE Hof wie in l_stimmen (Szene._hof unveraendert aufgerufen ueber r_hand_hof.py; flaemisches Backsteingehoeft
+mit Stall, Ruine, Pferden, Wagen; 500 m suedoestlich des Dorfkerns – Lage und Bauart dort angenommen), hier am 26. 12. mit Schnee auf Daechern und Boden,
+Pfuetzen gefroren. Der Meldegaenger: nur Rueckenfigur, Figur wie in l_stimmen (Meldetasche, Gewehr umgehaengt);
 was er an diesem Morgen tat, ist nicht belegt – er steht nur da. Der Kamerad, der vom Haus kommt und erzaehlt, ist ein Sinnbild fuer „heard about it“.
 Die Aussage von 1940 (Sprechertext) wird nur mit den Worten des Sprechers gezeigt. Westfront: Verlauf grob (wie k_linie); die Bernstein-Lichter liegen auf
 dem britischen Abschnitt Ypern–La Bassée und an wenigen Stellen weiter suedlich (schematisch, keine Einzelbelege); „100,000“ ist die Schaetzung des Sprechers.
@@ -73,7 +73,6 @@ SCHNITT = ((1364.0, 0.5), (1368.2, 0.5), (1379.9, 0.5), (1420.5, 0.6), (1462.4, 
 U0, V0 = -78.0, 6.0                                                             # Wenzls Platz im Niemandsland (m oestlich/noerdlich des Unterstands)
 T_AN1, T_AN2 = 1348.5, 1351.2                                                   # Ankunft der beiden Englaender
 T_NAME = 1450.1                                                                 # „his name is …“ – erst hier erscheint der Name
-HOF = np.array((0.0, 0.0, 0.0))                                                 # eigener kleiner Schauplatz (wird nie zusammen mit der Front gezeichnet)
 
 def quad(a):
     h, w = a.shape[:2]; return Image.fromarray(a[:, (w - h) // 2:(w - h) // 2 + h])
@@ -133,14 +132,14 @@ class Szene:
         W = F.W; b = F.blatt_o
         self.k2 = [(1363.4, W(1.9, 1.02, -1.0) + (2.9, -40.0, 7.0, 38.0)), (1384.0, W(1.9, 1.02, -1.0) + (2.55, -47.0, 8.0, 38.0)), (1402.0, (b[0] - 0.12, b[1] + 0.02, b[2] + 0.12, 2.0, -52.0, 13.0, 38.0)),
                    (1421.2, (b[0] - 0.08, b[1] + 0.02, b[2] + 0.08, 1.65, -56.0, 17.0, 38.0))]
-        H = self.HP; self.k5 = [(1420.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 16.6, 2.0, 3.0, 42.0)), (1441.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 15.6, 5.0, 3.0, 42.0)), (1463.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 14.8, 8.0, 3.0, 42.0))]
+        H = self.HP; tg = (H[0] - 11.0, H[1] - 1.6); self.k5 = [(1420.0, (tg[0], tg[1], 1.9, 14.5, 58.0, 4.0, 40.0)), (1441.0, (tg[0] + 0.3, tg[1], 1.9, 13.6, 62.0, 4.0, 40.0)), (1463.0, (tg[0] + 0.6, tg[1], 1.9, 12.8, 66.0, 4.0, 40.0))]
         self.z1 = [worte("“BETWEEN THE TRENCHES", 1368.3, 1369.6) + worte("THE MOST HATED AND BITTER OF ENEMIES", 1369.9, 1372.2), worte("ARE STANDING AROUND THE CHRISTMAS TREE", 1372.3, 1374.1) + worte("SINGING CAROLS.", 1374.3, 1375.5),
                    worte("I WILL NEVER FORGET THIS SIGHT AS LONG AS I LIVE.”", 1376.4, 1379.2)]
         self.z2 = [worte("“YOU SOON SEE THAT MAN LIVES ON", 1403.05, 1405.3) + worte("EVEN WHEN IN THESE TIMES", 1405.5, 1407.5), worte("HE KNOWS NOTHING ANYMORE BUT KILLING AND MURDER.”", 1407.95, 1410.9)]
         self.z3 = [worte("“CHRISTMAS 1914 WILL BE UNFORGETTABLE TO ME.”", 1414.84, 1418.2)]
         self.z4 = [worte("A BITTER OPPONENT OF THE FRATERNIZING", 1437.0, 1439.1), worte("“SOMETHING LIKE THIS SHOULDN'T EVEN BE", 1439.6, 1441.5), worte("UP FOR DISCUSSION IN WARTIME”", 1441.5, 1443.3)]
         # Karte des Abschnitts: Christbaum und Hof
-        self.ll_baum = ll((PT[0], PT[1])); self.ll_hof = (MESS[0] + 0.0105, MESS[1] - 0.0075)
+        self.ll_baum = ll((PT[0], PT[1])); self.ll_hof = (MESS[0] + 0.0050, MESS[1] - 0.0032)                                   # wie l_stimmen: 500 m suedoestlich des Dorfkerns
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def _mesh(self, name, geo):
@@ -330,7 +329,12 @@ class Szene:
     def bude(self, cam, ta, p, heben=0.0, fig=None, schrift=None):
         R, F = self.R, self.F
         if self._sonne: R.sonne(()); self._sonne = None
-        F.nachtlicht(1.2); F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=p if schrift is None else schrift, fig=fig or F.schreiber(0.40, p, heben), kerze=1.0)
+        F.nachtlicht(1.2)
+        if fig is not None:                                                                                            # Miles (nur Lupe): Kerzenlicht weniger orange
+            alt = F.kerzenlicht; F.kerzenlicht = lambda t_, st=1.0: (alt(t_, st), setattr(R, "lights", [(p_, r_, tuple(c * k for c, k in zip(col, (0.92, 1.12, 1.55)))) for (p_, r_, col) in R.lights]))
+            try: F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=schrift, fig=fig, kerze=0.85)
+            finally: del F.kerzenlicht
+        else: F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=p if schrift is None else schrift, fig=F.schreiber(0.40, p, heben), kerze=1.0)
     def s_bude(self, ta):
         lp = self.lupe_feld("hand") if 1387.0 < ta < 1398.2 else None
         cam = KG.fahrt(self.k2, ta); self.ao(cam); p = 0.52 + 0.46 * (ta - 1363.0) / 55.5; p = min(p, 0.985); self.bude(cam, ta, p, ramp(ta, 1418.6, 1420.0)); o = Overlay(cam)
@@ -346,50 +350,24 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 5 · der Hof des Regimentsstabs
     def _hofbau(self):
-        R = self.R; r = np.random.default_rng(16); g = Geo(); H = HOF
-        heimat.boden(g, H[0] - 420, H[1] - 420, H[0] + 420, H[1] + 420, SCHNEE, zelle=7.0, z=0.0, r=r, streu=0.018)
+        """Der Stabshof aus l_stimmen (r_hand_hof.stabshof: gleicher Bau, mit Schnee), dazu Schneeflaeche, ferne Gehoelze, Rauch."""
+        import r_hand_hof; R = self.R; r = np.random.default_rng(16); S = self.SH = r_hand_hof.stabshof(R); fx, fy = S.hof; H = self.HP = np.array((fx, fy, 0.0)); g = Geo()
+        heimat.boden(g, fx - 420, fy - 420, fx + 420, fy + 420, SCHNEE, zelle=7.0, z=-0.02, r=r, streu=0.018)
         far = 4000.0; c = tuple(np.array(SCHNEE) * 0.99)
-        g.quads([[(H[0] - far, H[1] - far, -0.02), (H[0] + far, H[1] - far, -0.02), (H[0] + far, H[1] - 420, -0.02), (H[0] - far, H[1] - 420, -0.02)], [(H[0] - far, H[1] + 420, -0.02), (H[0] + far, H[1] + 420, -0.02), (H[0] + far, H[1] + far, -0.02), (H[0] - far, H[1] + far, -0.02)],
-                 [(H[0] - far, H[1] - 420, -0.02), (H[0] - 420, H[1] - 420, -0.02), (H[0] - 420, H[1] + 420, -0.02), (H[0] - far, H[1] + 420, -0.02)], [(H[0] + 420, H[1] - 420, -0.02), (H[0] + far, H[1] - 420, -0.02), (H[0] + far, H[1] + 420, -0.02), (H[0] + 420, H[1] + 420, -0.02)]], c)
-        hg, O, (bw, bd) = bauten.bauernhof(np.random.default_rng(3)); hm = Geo(); MH = I.place(H[0] + 2.0, H[1] + 32.0, 0.0, -math.pi / 2); I.add(hm, hg, MH); self.m_haus = R.mesh(hm)
-        self.tuer = wp(MH, (O["tuer"][0] + 0.6, O["tuer"][1], 0.0)); self.kamin = wp(MH, O["kamin"][0]); self.HP = H
-        # ausgetretener Weg vom Vordergrund zur Tuer, Hofplatz
-        tr = (0.74, 0.74, 0.77); T_ = self.tuer; L = [(H[0] - 1.0, H[1] - 60.0), (H[0] - 0.6, H[1] - 10.0), (H[0] + 0.2, H[1] + 6.0), (T_[0] - 0.5, T_[1] - 9.0), (T_[0], T_[1] - 0.2)]; Q = []
-        Pw = KG.glatt(np.array(L), 3)
-        for a_, b_ in zip(Pw, Pw[1:]):
-            d = b_ - a_; n = np.array((-d[1], d[0])) / max(np.linalg.norm(d), 1e-6) * 1.1; Q.append([(a_[0] - n[0], a_[1] - n[1], 0.035), (a_[0] + n[0], a_[1] + n[1], 0.035), (b_[0] + n[0], b_[1] + n[1], 0.035), (b_[0] - n[0], b_[1] - n[1], 0.035)])
-        g.quads(Q, tr)
-        # kahle Baeume, Zaun, Holzstoss, Karren, ferne Gehoelze
-        for (x, y, gr) in ((-15.0, 24.0, 1.5), (-19.5, 37.0, 1.8), (20.0, 30.0, 1.6), (24.0, 15.0, 1.3), (-25.0, 9.0, 1.4), (17.0, 52.0, 1.9), (-9.0, 54.0, 1.7), (33.0, 44.0, 1.5)): I.add(g, MS.kahl(r, gr), I.place(H[0] + x, H[1] + y, 0.0, r.uniform(0, 6.28)))
-        hz = (0.30, 0.24, 0.18)
-        for k in range(15):
-            x = H[0] - 22.0 + 2.4 * k
-            if 8 <= k <= 9: continue                                                                                   # Durchlass am Weg
-            g.box((x - 0.06, H[1] + 8.9, 0.0), (x + 0.06, H[1] + 9.02, 1.05), hz)
-            if k < 14 and k != 7: g.box((x, H[1] + 8.93, 0.50), (x + 2.4, H[1] + 8.99, 0.60), hz); g.box((x, H[1] + 8.93, 0.85), (x + 2.4, H[1] + 8.99, 0.95), hz)
-        for k in range(14):
-            for j in range(4 - k // 5): I.limb(g, (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 23.2, 0.11 + 0.21 * j), (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 24.2, 0.11 + 0.21 * j), 0.11, 0.11, (0.36, 0.27, 0.19), 6)
-        kx, ky = H[0] - 8.5, H[1] + 22.0; g.box((kx - 1.2, ky - 0.7, 0.75), (kx + 1.2, ky + 0.7, 0.85), hz); g.box((kx - 1.2, ky - 0.7, 0.85), (kx + 1.2, ky - 0.62, 1.25), hz); g.box((kx - 1.2, ky + 0.62, 0.85), (kx + 1.2, ky + 0.7, 1.25), hz)
-        for sy in (-0.78, 0.78):
-            rad = Geo(); rad.revolve([(0.0, -0.04), (0.62, -0.04), (0.62, 0.04), (0.0, 0.04)], 16, (0.24, 0.19, 0.15)); I.add(g, rad, I.tr(kx, ky + sy, 0.62) @ I.rx(math.pi / 2))
-        I.limb(g, (kx + 1.2, ky, 0.80), (kx + 3.1, ky, 0.22), 0.045, 0.04, hz, 6)
+        g.quads([[(fx - far, fy - far, -0.04), (fx + far, fy - far, -0.04), (fx + far, fy - 420, -0.04), (fx - far, fy - 420, -0.04)], [(fx - far, fy + 420, -0.04), (fx + far, fy + 420, -0.04), (fx + far, fy + far, -0.04), (fx - far, fy + far, -0.04)],
+                 [(fx - far, fy - 420, -0.04), (fx - 420, fy - 420, -0.04), (fx - 420, fy + 420, -0.04), (fx - far, fy + 420, -0.04)], [(fx + 420, fy - 420, -0.04), (fx + far, fy - 420, -0.04), (fx + far, fy + 420, -0.04), (fx + 420, fy + 420, -0.04)]], c)
         dk = np.array((0.30, 0.27, 0.27))
         for k in range(46):
-            w = r.uniform(-1.3, 1.3); d = r.uniform(170.0, 380.0); x, y = H[0] + d * math.sin(w), H[1] + d * math.cos(w); n = int(r.integers(3, 8))
+            w = r.uniform(-1.6, 1.6) + math.radians(60.0); d = r.uniform(170.0, 380.0); x, y = fx + d * math.sin(w), fy + d * math.cos(w); n = int(r.integers(3, 8))
             for j in range(n): b = Geo(); b.sphere((0, 0, 0), 1.0, tuple(dk * r.uniform(0.85, 1.1)), 0.0, 8, 6); I.add(g, b, I.tr(x + 7.0 * j + r.uniform(-2, 2), y + r.uniform(-3, 3), 3.0) @ I.sc(r.uniform(4.5, 7.0), r.uniform(4.0, 6.0), r.uniform(4.0, 8.0)))
-        # Posten an der Tuer, zwei im Gespraech (gebacken)
-        T_ = self.tuer
-        I.add(g, MS.landser("schulter", False, nah=True, art=11, h=1.77), I.place(T_[0] + 1.6, T_[1] - 0.5, 0.0, -math.pi / 2 + 0.2))
-        I.add(g, MS.landser(None, False, nah=True, art=14, h=1.72, arms=((0.3, 0.6), (0.1, 0.2)), turn=0.2), I.place(T_[0] - 3.6, T_[1] - 2.4, 0.0, 0.5))
-        I.add(g, MS.landser(None, False, nah=True, art=17, h=1.80, bart="schnauz", arms=((0.1, 0.2), (0.4, 0.8))), I.place(T_[0] - 2.75, T_[1] - 1.95, 0.0, 0.5 + math.pi))
-        self.m_hof = R.mesh(g); self.m_rauch = R.mesh(natur.dampf(r, 0.90))
-        self.PL = np.array((H[0] - 3.4, H[1] + 0.6, 0.0)); self.AL = math.atan2(T_[1] - self.PL[1], T_[0] - self.PL[0])                          # der Meldegaenger: Ruecken zur Kamera, Blick zum Haus
-        self.PK0 = np.array((T_[0], T_[1] - 0.3, 0.0)); self.PK1 = self.PL + (1.5, 1.0, 0.0); self.LK = float(np.linalg.norm(self.PK1 - self.PK0))
+        self.m_hof = R.mesh(g); self.m_haus = S.m_hof_s; self.m_rauch = R.mesh(natur.dampf(r, 0.90)); self.kamin = np.array(S.kamin_h)
+        T_ = np.array(S.tuer); self.tuer = T_
+        self.PL = np.array((fx - 15.0, fy - 2.6, 0.0)); self.AL = math.atan2(T_[1] - self.PL[1], T_[0] - 0.9 - self.PL[0])                       # der Meldegaenger: Ruecken zur Kamera, Blick zur Tuer
+        self.PK0 = np.array((T_[0] - 1.2, T_[1], 0.0)); self.PK1 = self.PL + (1.4, 1.1, 0.0); self.LK = float(np.linalg.norm(self.PK1 - self.PK0))
 
     def laeufer(self, ta):
         g = Geo(); dunkel = (0.09, 0.075, 0.065)
-        f = MS.landser(None, False, nah=True, art=3, bart=None, h=1.74, hair=dunkel, arms=((0.06, 0.18), (0.06, 0.18)), lean=0.012 * math.sin(0.5 * ta), turn=0.10 * math.sin(0.21 * ta) + 0.25 * sm(ta, 1459.0, 1461.0), nod=0.03 + 0.02 * math.sin(0.33 * ta))
-        hf = 1.74 / 1.75; f.box((-0.10, -0.26, 0.86 * hf), (0.08, -0.16, 1.04 * hf), (0.26, 0.18, 0.12)); I.limb(f, (-0.02, -0.19, 1.04 * hf), (0.02, 0.15, 1.42 * hf), 0.014, 0.014, (0.24, 0.17, 0.11), 5)                # Meldetasche am Riemen
+        f = self.SH.melder(lean=0.012 * math.sin(0.5 * ta), turn=0.10 * math.sin(0.21 * ta) + 0.25 * sm(ta, 1459.0, 1461.0), nod=0.03 + 0.02 * math.sin(0.33 * ta))          # wie in l_stimmen (Meldetasche, Gewehr umgehaengt)
         M = I.place(self.PL[0], self.PL[1], 0.0, self.AL); I.add(g, f, M); self.l_kopf = wp(M, f.Hd[:3, 3]); self.l_brust = wp(M, (0.0, 0.0, 1.22))
         self.k_kopf = None; d = self.LK - 1.22 * (1462.9 - ta)                                                         # der Kamerad kommt vom Haus (echter Gang)
         if d > 0.0:
@@ -399,10 +377,10 @@ class Szene:
 
     def hof(self, cam, ta):
         R = self.R; R.env = dict(sunDir=MORGEN, sunCol=(1.40, 1.10, 0.82), skyCol=(0.50, 0.58, 0.76), gndCol=(0.42, 0.42, 0.47), fogCol=(0.91, 0.87, 0.85), zenith=(0.42, 0.56, 0.80), stars=0.0); R.lights = []
-        ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(HOF[0], HOF[1] + 18.0, 0.0), radius=56.0, soft=0.08); self._sonne = "h"
+        ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(self.HP[0] - 10.0, self.HP[1], 0.0), radius=48.0, soft=0.08); self._sonne = "h"
         R.shadow(None); R.begin(cam, fog=0.9 / 420.0); e = np.array(cam.eye, float)
         R.draw(self.G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(self.m_hof); R.draw(self.m_haus, tint=(0.86, 0.89, 0.95, 0.16)); R.draw(ml)
+        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.SH.m_pfad, tint=(0.80, 0.82, 0.88, 0.55)); R.draw(ml)
         k = self.kamin
         for j in range(9):                                                                                             # Rauch aus dem Kamin: langsam, zieht nach Nordwesten
             u = (ta * 0.07 + j / 9.0) % 1.0; R.draw(self.m_rauch, I.place(k[0] - 5.0 * u * u - 0.3 * math.sin(ta * 0.4 + j) * u, k[1] + 2.4 * u * u, k[2] + 0.3 + 5.5 * u, 0.7 * j, 0.35 + 1.5 * u), alpha=0.34 * min(1.0, u * 7) * (1 - u) ** 1.3, lit=0.7, depth_write=False)
@@ -473,7 +451,7 @@ class Szene:
         R = self.R; lp = None
         if ta > 1496.6:                                                                                                # Lupe zuerst rechnen: Miles schreibt
             b = self.F.blatt_o; cam = Cam((b[0] - 0.30, b[1] + 0.02, b[2] + 0.22), 2.3, -58.0, 11.0, 24.0); self.ao(cam); fig, p = self.brite_schreibt(ta); self.bude(cam, ta, p, fig=fig, schrift=p)
-            lp = quad(R.end(None, bloom=0.6, thr=0.9, vig=0.0, fade=1.0))
+            lp = quad(R.end(None, bloom=0.4, thr=1.0, vig=0.0, fade=1.0))
         if self._sonne: R.sonne(()); self._sonne = None
         cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.shadow(None); R.begin(cam); o = Overlay(cam); w = ramp(ta, 1488.9, 1490.1)
         if w < 1.0:

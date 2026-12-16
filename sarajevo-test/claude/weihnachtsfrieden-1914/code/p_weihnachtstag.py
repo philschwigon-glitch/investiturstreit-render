@@ -135,7 +135,7 @@ class Szene:
     name = "p_weihnachtstag"; A0 = A0; DUR = DUR; out = "p_weihnachtstag.mp4"
 
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F, furchen=False); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
         self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}
         self._graeber(); self._volk(); self._foto(); self._rauchorte = [(float(G.uc(v)) + 2.5, v) for v in (-96.0, -22.0, 34.0)]
 

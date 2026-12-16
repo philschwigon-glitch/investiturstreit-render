@@ -118,7 +118,7 @@ class Szene:
     name = "q_messines"; A0 = 1196.7; DUR = 148.7; out = "q_messines.mp4"
 
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self._g = {}; self._skey = None; self._sdir = None
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F, furchen=False); self._g = {}; self._skey = None; self._sdir = None
         self.x0, self.y0, self.ab = G.x0, G.y0, G.ab; r = np.random.default_rng(1914); self._ao0 = {k: getattr(R, k) for k in ('ao_rad', 'ao_weich', 'ao_k') if hasattr(R, k)}
         self.kv = np.array([k[1] - G.y0 for k in G.koepfe])
         self.vW = float(G.wenzl[1] - G.y0); self.uW = float(G.wenzl[0] - G.x0); self.zW = float(G.z(self.uW, self.vW))

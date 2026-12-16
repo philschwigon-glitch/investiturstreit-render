@@ -15,9 +15,39 @@ from front import soldat, _rausch, _sm, ERDE
 
 SONNE = (-0.8596, -0.4963, 0.1219)                                     # Richtung zur Sonne: Azimut 240 Grad, 7 Grad hoch
 SCHNEE = np.array((0.86, 0.89, 0.95)); ERDE_T = np.array((0.34, 0.27, 0.21)); SACK = np.array((0.50, 0.45, 0.36)); HOLZ = (0.30, 0.22, 0.15); KHAKI_ = (0.46, 0.40, 0.26); FG_ = (0.34, 0.37, 0.33)
+ZIEGEL = np.array((0.31, 0.24, 0.22))
+
+# Runde 9b (aus r_hand_feld, damit p/q/r dieselbe Ruine zeigen): zerschossenes flaemisches Gehoeft – Mauerreste mit Fensterhoehlen, Giebelrest, Kaminstumpf,
+# verkohlte Sparren, Schutt, Schnee auf den Kanten, gedeckter Ziegel. ANNAHME: Aussehen frei gestaltet.
+def ruine(g, ax, ay, z, r):
+    def wand(p0, p1, prof, fenster=(), dick=0.42):
+        (x0, y0), (x1, y1) = p0, p1; L = math.hypot(x1 - x0, y1 - y0); n = max(2, int(L / 0.55)); ps, ph = zip(*prof)
+        for i in range(n):
+            a, b = i / n, (i + 1) / n; sm = (a + b) / 2 * L; h = float(np.interp(sm, ps, ph)) + r.uniform(-0.16, 0.16); c = tuple(ZIEGEL * r.uniform(0.94, 1.06))
+            xa, xb = sorted((ax + x0 + (x1 - x0) * a, ax + x0 + (x1 - x0) * b)); ya, yb = sorted((ay + y0 + (y1 - y0) * a, ay + y0 + (y1 - y0) * b)); d = dick / 2
+            f = next((F for F in fenster if F[0] < sm < F[1]), None)
+            teile = [(-0.4, h)] if f is None else ([(-0.4, f[2])] if f[2] > 0 else []) + ([(f[3], h)] if h > f[3] + 0.35 else [])
+            for (u_, o_) in teile:
+                if o_ <= u_: continue
+                g.box((xa - d, ya - d, z + u_), (xb + d, yb + d, z + o_), c); g.box((xa - d - 0.03, ya - d - 0.03, z + o_), (xb + d + 0.03, yb + d + 0.03, z + o_ + 0.08), tuple(SCHNEE))
+    wand((-6, -4.5), (6, -4.5), ((0, 3.3), (2, 3.4), (4, 2.6), (5.6, 1.5), (7.5, 2.9), (10, 3.2), (11, 2.0), (12, 1.1)), ((1.4, 2.5, 0.95, 2.2), (5.0, 6.1, 0.0, 2.3), (8.3, 9.4, 0.95, 2.2)))
+    wand((-6, -4.5), (-6, 4.5), ((0, 3.3), (2.2, 4.9), (4.5, 6.3), (6.2, 4.6), (7.6, 2.8), (9, 1.5)), ((1.3, 2.3, 0.95, 2.2), (4.0, 4.9, 3.6, 4.7)))
+    wand((6, -4.5), (6, 1.5), ((0, 1.1), (2, 2.3), (4, 1.3), (6, 0.5)))
+    wand((-6, 4.5), (1.0, 4.5), ((0, 1.5), (3, 2.9), (5, 1.3), (7, 0.5)), ((2.0, 3.1, 0.95, 2.2),))
+    g.box((ax + 1.4, ay - 0.5, z - 0.3), (ax + 2.4, ay + 0.5, z + 4.6), tuple(ZIEGEL * 0.92)); g.box((ax + 1.55, ay - 0.35, z + 4.6), (ax + 2.25, ay + 0.35, z + 5.4), tuple(ZIEGEL * 0.86)); g.box((ax + 1.5, ay - 0.4, z + 5.4), (ax + 2.3, ay + 0.4, z + 5.49), tuple(SCHNEE))   # Kaminstumpf
+    kohle = (0.14, 0.115, 0.10)
+    for k in range(5):                                                                                # verkohlte Sparren, vom Giebel heruntergebrochen
+        y = ay - 3.6 + 1.8 * k; e = (ax - 1.6 + r.uniform(-1.2, 1.2), y + r.uniform(-0.5, 0.5), z + 0.25); I.limb(g, (ax - 5.7, y, z + 3.0 + (1.6 if k in (1, 2, 3) else 0.0)), e, 0.09, 0.08, kohle, 6)
+    I.limb(g, (ax - 5.8, ay - 4.2, z + 3.2), (ax + 0.5, ay - 4.3, z + 2.3), 0.10, 0.09, kohle, 6)
+    for k in range(46):                                                                               # Schutt am Mauerfuss, halb unter Schnee
+        w = r.uniform(0, 6.283); d = r.uniform(0.0, 1.0); x = ax + (6.4 + 1.6 * d) * math.cos(w) * 0.95; y = ay + (4.9 + 1.4 * d) * math.sin(w)
+        if k % 3 == 0: x, y = ax + r.uniform(-5, 5), ay + r.uniform(-3.8, 3.8)
+        s = r.uniform(0.22, 0.5); b = Geo(); b.box((-s, -s * 0.7, -s * 0.5), (s, s * 0.7, s * 0.5), tuple((ZIEGEL * r.uniform(0.85, 1.05)) if k % 2 else SCHNEE * 0.99)); I.add(g, b, I.tr(x, y, z + s * 0.2) @ I.rz(r.uniform(0, 3.1)) @ I.rx(r.uniform(-0.4, 0.4)))
+
+
 
 class Graben:
-    def __init__(self, R, F):
+    def __init__(self, R, F, furchen=True):                                                       # furchen=False: Ackerfurchen im Niemandsland weglassen (Nahbilder p/q/r – bei tiefer Sonne harte Bahnen)
         self.R, self.F = R, F; x0, y0 = F.x0, F.y0; self.x0, self.y0 = x0, y0
         i = int(np.argmin(np.hypot(F.bl[:, 0] - x0, F.bl[:, 1] - y0))); self.ab = float(np.clip(abs(F.bl[i, 0] - x0), 140.0, 190.0))          # Abstand der Linien hier (Annahme, wie front.py)
         r = np.random.default_rng(26)
@@ -243,6 +273,7 @@ class Graben:
         for hof, (du, dv) in enumerate(((-self.ab * 0.52, 62.0), (150.0, -150.0), (210.0, -40.0), (120.0, -330.0), (300.0, -230.0), (260.0, 120.0), (-self.ab - 110.0, -90.0), (-self.ab - 190.0, 40.0), (-self.ab - 260.0, -200.0), (-self.ab - 150.0, -330.0))):
             ax, ay = self.x0 + du, self.y0 + dv; z = float(self.F.h(ax, ay))
             if hof == 0: self.hof = (ax, ay, z + 4.0)
+            gk_ = g; g = Geo()                                                                            # Runde 9b: altes Wuerfelgehoeft nur noch fuer die Zufallsfolge bauen (abgenommene Bilder bleiben gleich), gezeichnet wird ruine()
             def wand(x0_, y0_, x1_, y1_, hs):
                 n_ = len(hs)
                 for i, h_ in enumerate(hs):
@@ -250,6 +281,7 @@ class Graben:
                     c0 = (min(p0[0], p1[0]) - d, min(p0[1], p1[1]) - d, z - 0.4); c1 = (max(p0[0], p1[0]) + d, max(p0[1], p1[1]) + d, z + h_); g.box(c0, c1, tuple(np.array(zie) * r.uniform(0.9, 1.08))); g.box((c0[0] - 0.03, c0[1] - 0.03, z + h_), (c1[0] + 0.03, c1[1] + 0.03, z + h_ + 0.07), sn)
             wand(-6, -4.5, 6, -4.5, (3.0, 3.2, 2.1, 1.2, 2.6, 3.1, 1.6, 0.8)); wand(-6, -4.5, -6, 4.5, (3.0, 4.4, 5.6, 4.6, 3.2, 1.4)); wand(6, -4.5, 6, 1.5, (0.8, 1.9, 1.1, 0.5)); wand(-6, 4.5, 1.0, 4.5, (1.4, 2.4, 1.0, 0.6))
             for k in range(4): I.limb(g, (ax - 5.6, ay - 3.5 + 2.2 * k, z + 3.0), (ax - 1.2 + r.uniform(-1, 1), ay - 3.5 + 2.2 * k + r.uniform(-0.5, 0.5), z + 0.3), 0.07, 0.07, (0.18, 0.14, 0.11), 6)   # heruntergebrochene Sparren
+            g = gk_; ruine(g, ax, ay, z, np.random.default_rng(620 + hof))
         # Tiefe im Bild (Annahme, sinnbildlich): Pappelreihe an einer Strasse hinter der britischen Linie, Hecken zwischen den Feldern, ein zerschossenes Dorf mit Kirchturmstumpf
         for i in range(46):
             v = -330.0 + i * 15.0 + r.uniform(-2, 2); u = -self.ab - 150.0 + 0.18 * v + r.uniform(-1.5, 1.5); x, y = self.x0 + u, self.y0 + v; z = float(self.F.h(x, y)); h_ = r.uniform(9, 14) * (0.45 if i % 7 == 3 else 1.0)
@@ -278,7 +310,7 @@ class Graben:
                     if not all(-self.ab + 12 < u < -11 and abs(v) < 185 and frei(u, v) and math.sin(u * 0.045 + 1.0) * math.sin(v * 0.038 + 0.4) > -0.25 for u, v in P): continue
                     (u0, v0), (u1, v1) = P; z0, z1 = self.z(u0, v0), self.z(u1, v1); nx, ny = cw * 0.6, sw * 0.6; X0, Y0, X1, Y1 = self.x0 + u0, self.y0 + v0, self.x0 + u1, self.y0 + v1
                     Q1.append([(X0 - nx, Y0 - ny, z0 + 0.012), (X1 - nx, Y1 - ny, z1 + 0.012), (X1, Y1, z1 + 0.034), (X0, Y0, z0 + 0.034)]); Q2.append([(X0, Y0, z0 + 0.034), (X1, Y1, z1 + 0.034), (X1 + nx, Y1 + ny, z1 + 0.012), (X0 + nx, Y0 + ny, z0 + 0.012)])
-            g.quads(Q1, sn1); g.quads(Q2, sn2)
+            if furchen: g.quads(Q1, sn1); g.quads(Q2, sn2)                                                     # Zufallsfolge bleibt gleich, nur das Zeichnen entfaellt
             eis = (0.50, 0.58, 0.68); schilf = (0.60, 0.52, 0.33); weide = (0.24, 0.19, 0.15); pv = None; kw = 0
             for k in range(-62, 63):                                                                  # Graben: Eisband (1,8 m), Schilfbueschel an beiden Ufern, alle ~24 m eine Kopfweide mit Schneehaube
                 v = k * 2.6; u = -self.ab * 0.36 + 9.0 * math.sin(v * 0.021) + 3.0 * math.sin(v * 0.07 + 1.0); ok_ = frei(u, v, 2.0) and abs(v) < 165; z_ = self.z(u, v) if ok_ else 0.0

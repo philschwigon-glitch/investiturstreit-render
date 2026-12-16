@@ -1,0 +1,32 @@
+"""r_hand_hof · Der Stabshof aus l_stimmen (Szene._hof, unveraendert aufgerufen – l_stimmen.py wird nicht geaendert), fuer r_hand am 26. 12. mit Schnee.
+l_stimmen baut den Hof im Messines-Modell auf (640, 760) mit dem Gelaende W.H; hier steht er auf einer kleinen ebenen Schneeflaeche (W.H = 0, eigene Welt).
+Schnee: von allen nach oben weisenden Flaechen des Hofnetzes (Daecher, Mauerkronen, Wagenladung, Holzstapel, Pferderuecken nicht – nur Flaechen ueber
+0,25 m) wird eine 4 cm hoehere Schneekopie gelegt; Pfuetzen werden zu Eis, der Lehmweg zu zertretenem Schnee mit Lehm.
+ANNAHME: gleicher Hof wie Mitte Dezember (l_stimmen), Schneelage wie im Graben am 26. 12. (graben.py); Pferde, Wagen, Maenner im Hof wie in l_stimmen."""
+import types
+import numpy as np
+import drei, l_stimmen as LS
+from drei import Geo
+
+SCHNEE = np.array((0.86, 0.89, 0.95)); EIS = np.array((0.60, 0.67, 0.76))
+
+class _Welt:
+    def H(self, x, y): return np.zeros(np.shape(x)) if np.ndim(x) else 0.0
+    def __init__(self): self.w_ab = (np.array([[700.0, 700.0], [720.0, 690.0]]), np.array([0.0, 22.4]))
+
+def stabshof(R, seed=None):
+    """Rueckgabe: Namensraum mit m_hof (mit Schnee), m_pfad, hof (fx, fy), tuer, kamin_h, melder(**kw) (Figur wie in l_stimmen)."""
+    fang = []; alt = R.mesh
+    def mesh(geo, *a, **k): m = alt(geo, *a, **k); fang.append((geo, m)); return m
+    s = types.SimpleNamespace(R=types.SimpleNamespace(mesh=mesh, lines=R.lines), W=_Welt())
+    s.melder = lambda **kw: LS.Szene.melder(s, **kw)
+    LS.Szene._hof(s, np.random.default_rng(16) if seed is None else seed)                         # wie l_stimmen: der Hof bekommt dort den Zufallsgenerator der Szene
+    geo = next(g for g, m in fang if m is s.m_hof); D = np.array(geo.data(), np.float32).reshape(-1, 3, 10)
+    C = D[..., 6:9]; Z = D[..., 2]; zh = s.zh
+    pf = (np.abs(C - (0.30, 0.26, 0.20)).max(-1) < 0.01).all(1) | (np.abs(C - (0.47, 0.46, 0.43)).max(-1) < 0.01).all(1)
+    D[pf, :, 6:9] = EIS * np.where((np.abs(C[pf] - (0.30, 0.26, 0.20)).max(-1) < 0.01)[..., None], 0.92, 1.05)
+    P = D[..., :3].astype(float); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ln = np.linalg.norm(n, axis=1); ok = ln > 1e-9; n[ok] /= ln[ok, None]
+    oben = ok & (n[:, 2] > 0.45) & (Z.min(1) > zh + 0.25) & ~pf
+    S = D[oben].copy(); S[..., :3] += (n[oben] * 0.04 + np.array((0, 0, 0.012)))[:, None, :]; S[..., 3:6] = n[oben][:, None, :]; S[..., 6:9] = SCHNEE * 0.98; S[..., 9] = 0.0
+    g = Geo(); import innen as I; I.add(g, np.concatenate([D, S]).reshape(-1, 10)); s.m_hof_s = R.mesh(g)
+    return s
