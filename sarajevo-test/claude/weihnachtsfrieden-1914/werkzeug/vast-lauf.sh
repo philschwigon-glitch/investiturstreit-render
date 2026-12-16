@@ -4,7 +4,10 @@
 # Umgebung: RENDER_DEPLOY_SEED (Vast-Kontovariable), SZENEN ("k01_montag:87.4 k02_x:120.0" = Name:Dauer in s), TEILE (Vorgabe 8), ZIEL, SCALE.
 set -u; export DEBIAN_FRONTEND=noninteractive; W=/root/render; mkdir -p $W; cd $W; T0=$(date +%s)
 B=claude/sarajevo-1914-video-nxtfnk; P=sarajevo-test/claude/weihnachtsfrieden-1914; REPO=philschwigon-glitch/investiturstreit-render; Z=${ZIEL:-vast-weihnacht}
-apt-get update -q > /dev/null 2>&1; apt-get install -y -q python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter fonts-dejavu-core fonts-liberation > $W/apt.log 2>&1; echo "apt rc $?"
+for v in 1 2 3 4; do   # Lauf 69/69b: apt scheiterte (rc 100) auf zwei Maschinen -> wiederholen, Sperren abwarten, Grund ins Protokoll
+  while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock > /dev/null 2>&1; do sleep 5; done
+  apt-get update -q > $W/apt.log 2>&1; apt-get install -y -q --fix-missing python3-pip git ffmpeg openssh-client libegl1 libgl1-mesa-dri libosmesa6 fonts-inter fonts-dejavu-core fonts-liberation >> $W/apt.log 2>&1; r=$?
+  echo "apt rc $r (Versuch $v)"; [ $r = 0 ] && break; grep -E "^E:|^W:|Err" $W/apt.log | tail -4; sleep 20; done
 pip3 install --break-system-packages -q moderngl scipy mapbox-earcut pillow numpy cryptography > $W/pip.log 2>&1; echo "pip rc $?"
 git clone -q --depth 1 --filter=blob:none --sparse --branch $B https://github.com/$REPO repo && (cd repo && git sparse-checkout set $P/code $P/data $P/bilder $P/werkzeug) || { echo "FEHLER Klon"; exit 1; }
 echo "Stand $(cd repo && git rev-parse HEAD), Klon nach $(( $(date +%s) - T0 )) s, Kerne $(nproc)"
