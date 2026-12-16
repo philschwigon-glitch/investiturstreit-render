@@ -154,7 +154,7 @@ class Szene:
     def karte(self, key):
         if key not in self._k:
             if key == "wf": self._k[key] = self.K.bild(5.3, 49.3, 11.6, {K.D: (GRAU, 0.75)}, fluesse=("Rhein", "Rhine"))
-            elif key == "nah": self._k[key] = self.K.bild(2.86, 50.69, 0.62, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
+            elif key == "nah": self._k[key] = self.K.bild(2.90, 50.675, 0.80, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
             else: self._k[key] = self.K.bild(2.905, 50.762, 0.085, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         return self._k[key]
     def lege(self, o, im, a):
@@ -443,8 +443,8 @@ class Szene:
             zbox(o, ta, self.z4, 905.0, 32, a, kopf="A COMRADE, LATER:", fnt="Inter-SemiBold.otf", cx=1240.0)
             e = ramp(ta, 1444.4, 1444.8) * a                                                                           # 1914 ●———● 1940
             if e > 0:
-                o.plate((1330, 660, 1700, 810), 0.82 * e); o.line([(1390, 755), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 755)], TEXT_DIM, 3.0, e); o.dot((1390, 755), 7, TEXT_DIM, e); o.text((1390, 775), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
-                e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 755), 9, AMBER, e2); o.text((1640, 775), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 682), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
+                o.plate((1330, 590, 1700, 740), 0.82 * e); o.line([(1390, 685), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 685)], TEXT_DIM, 3.0, e); o.dot((1390, 685), 7, TEXT_DIM, e); o.text((1390, 705), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
+                e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 685), 9, AMBER, e2); o.text((1640, 705), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 612), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
         an = ramp(ta, T_NAME, T_NAME + 0.3)
         schild(o, cam, br, "ADOLF HITLER", an, 150, -150, 34, TEXT, sub="DISPATCH RUNNER · R.I.R. 16")
         for k, (t0, s) in enumerate(((1452.7, "THE SAME REGIMENT"), (1454.3, "THE SAME TRAIN RIDE"), (1456.1, "THE SAME CHRISTMAS"))):
@@ -501,29 +501,30 @@ class Szene:
                     o.line([(x0_, 490 + 6 * math.sin(k)), (x0_ + 84, 490 + 6 * math.sin(k + 1))], c1, 6.0, e); o.line([(x0_, 580 + 6 * math.sin(k + 2)), (x0_ + 84, 580 + 6 * math.sin(k + 3))], c2, 6.0, e)
                     if ruhe: o.line([(x0_ + 42, 502), (x0_ + 42, 570)], AMBER, 3.0, e * f_)
                     else: o.dot((x0_ + 42, 535), 5, ROT, 0.8 * e)
-            e = auf(ta, 1481.6, 1489.6, 0.5) * a
+            e = auf(ta, 1483.4, 1489.6, 0.5) * a
             if e > 0:
-                o.plate((560, 450, 1360, 630), 0.85 * e); o.text((960, 470), "AFTER TWO DAYS", "Inter-Medium.otf", 24, TEXT_DIM, e * ramp(ta, 1483.6, 1484.0), "m", 3.0)
+                o.plate((560, 450, 1360, 630), 0.85 * e); o.text((960, 470), "AFTER TWO DAYS", "Inter-Medium.otf", 24, TEXT_DIM, e, "m", 3.0)
                 zitat(o, ta, [worte("HOW DO YOU START AGAIN?", 1487.6, 1488.7)], 960, 560, 54, AMBER, e, "Inter-Bold.otf")
         if w > 0.0:
             im, px = self.karte("nah"); self.lege(o, im, w); P = KG.glatt([px(*p) for p in WESTFRONT[:8]], 3); KG.strich(o, P, 1.0, ROT, 4.5, w)
             for (ort, s, dx, dy, col, sz) in ((YPERN, "YPRES", 18, -34, HELL, 24), ((2.883, 50.687), "ARMENTIÈRES", 20, -12, HELL, 22), ((3.058, 50.632), "LILLE", 18, -12, HELL, 22)):
-                q = px(*ort); o.dot(q, 7, col, 0.8 * w); o.text((q[0] + dx, q[1] + dy), s, "Inter-Bold.otf", sz, col, 0.9 * w, "l", 3.0)
-            o.text(px(2.66, 50.83), "BELGIUM", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0); o.text(px(2.62, 50.56), "FRANCE", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0)
+                q = px(*ort); wl = w * ((1 - ramp(ta, 1496.9, 1497.5)) if s == "LILLE" else 1.0); o.dot(q, 7, col, 0.8 * wl); o.text((q[0] + dx, q[1] + dy), s, "Inter-Bold.otf", sz, col, 0.9 * wl, "l", 3.0)
+            KG.strich(o, KG.glatt(np.array([px(*p) for p in ((2.60, 50.625), (2.70, 50.635), (2.80, 50.66), (2.883, 50.69), (2.95, 50.745), (3.02, 50.775), (3.12, 50.795), (3.25, 50.82))]), 3), 1.0, (62, 92, 132), 3.5, 0.9 * w); q = px(2.66, 50.622); o.text((q[0], q[1] + 6), "LYS", "Inter-Medium.otf", 17, (110, 140, 180), 0.9 * w, "l", 3.0)
+            o.text(px(2.68, 50.795), "BELGIUM", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0); o.text(px(2.63, 50.68), "FRANCE", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0)
             qm = px(*MESS); ql = px(*MILES); marke(o, qm, "MESSINES", w * (1 - 0.5 * ramp(ta, 1493.0, 1494.0)), -60, -46, 26, AMBER)
             Pm = KG.glatt(np.array([qm, px(2.875, 50.70), px(2.825, 50.64), ql]), 3); u = ramp(ta, 1489.9, 1492.4); KG.weg(o, Pm, u, AMBER, w, 3.5)
             mq = px(2.86, 50.685); o.text((mq[0] - 84, mq[1] - 6), "20 KM", "Inter-Bold.otf", 26, AMBER, w * ramp(ta, 1490.3, 1490.8), "m", 2.5)
             if ta > 1492.3: KG.ankunft(o, ql, ta, 1492.3, AMBER, w)
             marke(o, ql, "CAPT. ROBERT MILES", w * ramp(ta, 1493.5, 1494.0), -70, 70, 28, TEXT, sub="35 · BRITISH ARMY" if ta > 1495.9 else "BRITISH ARMY", subcol=KHAKI_T, r=8.0)
             if lp is not None:
-                KG.lupe(o, lp, (1420.0, 470.0), 250.0, anker=ql, ein=ramp(ta, 1497.0, 1497.9), col=AMBER, titel="A LETTER HOME", unter="BEGUN ON CHRISTMAS DAY", seite="l")
+                KG.lupe(o, lp, (1480.0, 410.0), 240.0, anker=ql, ein=ramp(ta, 1497.0, 1497.9), col=AMBER, titel="A LETTER HOME", unter="BEGUN ON CHRISTMAS DAY", seite="l")
                 e = ramp(ta, 1499.7, 1500.0)                                                                           # … und er schreibt mehrere Tage daran weiter
                 if e > 0:
-                    o.plate((1250, 760, 1590, 830), 0.82 * e)
+                    o.plate((1310, 690, 1650, 760), 0.82 * e)
                     for k in range(4):
-                        ek = e * ramp(ta, 1499.8 + 0.42 * k, 1500.1 + 0.42 * k); x = 1300 + 80 * k; o.dot((x, 795), 9, AMBER if k == 0 else TEXT, max(ek, 0.25 * e))
-                        if k: o.line([(x - 62, 795), (x - 18, 795)], TEXT_DIM, 2.5, ek)
-                    o.text((1300, 806), "25 DEC", "Inter-Bold.otf", 14, AMBER, e, "m", 1.0)
+                        ek = e * ramp(ta, 1499.8 + 0.42 * k, 1500.1 + 0.42 * k); x = 1360 + 80 * k; o.dot((x, 725), 9, AMBER if k == 0 else TEXT, max(ek, 0.25 * e))
+                        if k: o.line([(x - 62, 725), (x - 18, 725)], TEXT_DIM, 2.5, ek)
+                    o.text((1360, 736), "25 DEC", "Inter-Bold.otf", 14, AMBER, e, "m", 1.0)
         return R.end(o.im, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)
 
     # ------------------------------------------------------------------------------------------------ Bild

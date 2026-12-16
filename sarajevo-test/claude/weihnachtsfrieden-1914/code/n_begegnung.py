@@ -41,8 +41,10 @@ Brustwehr). Ende = ruhiges Bild, Abblende 1101,0–1101,45.
 
 ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hier):
  · GELAENDE: Als Buehne dient das vorhandene Messines-Modell (messines.py, ca. 3 km noerdlich von St. Yvon): Graeben, Draht, Abstand der Linien (92 m im
-   Modell) sind NICHT die echten von St. Yvon; der Abschnitt bei y = 1085 steht fuer St. Yvon, der bei y = 870 fuer den Ostrand des Ploegsteert-Waldes
+   Modell) sind NICHT die echten von St. Yvon; der Abschnitt bei y = 760–810 (Zehmischs Bucht y = 764 wie in m_heiligabend) steht fuer St. Yvon, der bei y = 1100 fuer den Ostrand des Ploegsteert-Waldes
    (kahle Baeume hinter der britischen Linie hinzugefuegt). Der wahre Abstand der Graeben bei St. Yvon ist im Bild nicht beziffert.
+ · ANSCHLUSS: Boden (Reif/Schnee als kuehler Hauch, REIF = 0,36), Licht der sternklaren Frostnacht, die englischen Gefallenen vor dem Draht und der alte
+   Graben sind aus m_heiligabend uebernommen (gleiche Werte, gleiche Orte), damit am Schnitt 941,2 nichts springt. Graeben ohne Wasser (gefroren).
  · NACHT: Am 24. 12. 1914 brachte der Abend Frost und klaren Himmel (viele Berichte); Mond im ersten Viertel (Neumond 17. 12.), also Halbmond im Suedwesten –
    daher klares, kuehles Mondlicht mit Sternen statt der Regennacht der frueheren Szenen. Bewusst heller gehalten als eine echte Nacht (Lesbarkeit).
  · NAMEN: „Muckel/Huss“ des Sprechers = Moeckel und Huss aus Zehmischs Tagebuch (Schreibweise „MÖCKEL · HUSS“). Aussehen beider frei.
@@ -69,8 +71,10 @@ from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
 N_D, N_B = (176, 204, 196), (226, 198, 132)                                                                           # Noten: deutsch (feldgrau, hell) / britisch (khaki, hell)
 K = KG.Karte1914
-YM, YH, YB, YK, YS = 1066.0, 1054.5, 1049.0, 1090.0, 870.0                                                             # Treffpunkt, Hecke, Bairnsfathers Bucht, Kerzen, „Ploegsteert“
-YZ = YK + 7.0                                                                                                          # Zehmisch auf dem Auftritt
+YM, YH, YB, YK, YS = 772.0, 806.5, 800.0, 760.0, 1100.0                                                             # Treffpunkt, Hecke, Bairnsfathers Bucht, Kerzen, „Ploegsteert“
+YZ = 764.0                                                                                                              # Zehmischs Bucht – dieselbe wie in m_heiligabend (Anschluss)
+NACHT, REIF = 0.72, 0.36                                                                                                # Nachtgrad und Reif/Schnee wie m_heiligabend.s_feld
+FROST = (0.80, 0.85, 0.95, REIF)
 SCHNITT = ((959.6, 0.5), (973.2, 0.5), (980.3, 0.6), (1003.2, 0.5), (1033.7, 0.45), (1055.9, 0.5), (1073.4, 0.5))      # Mitte, halbe Dauer der weichen Ueberblendungen
 MOND = (-0.58, -0.52, 0.63)                                                                                            # Halbmond im Suedwesten
 WINTER = ((0.21, 0.19, 0.12), (0.25, 0.22, 0.13), (0.18, 0.18, 0.11), (0.23, 0.24, 0.14))
@@ -200,7 +204,17 @@ class Szene:
         I.add(g, mg(), I.place(self.bxB + 1.75, YB - 2.4, zb + 0.74, 0.0))
         for k in range(64):                                                                                             # „Ploegsteert-Wald“: kahle Baeume hinter der britischen Linie
             y = YS - 60.0 + 290.0 * r.random(); x = float(W.bx(y)) - 11.0 - 70.0 * r.random() ** 1.4; I.add(g, MS.kahl(r, r.uniform(1.5, 2.3)), I.place(x, y, H(x, y), r.uniform(0, 6.28)))
-        self.m_fest = R.mesh(g); self.m_atem = R.dampf(0.80); self.m_kerze = R.mesh(kerze()); self.m_flamme = R.mesh(flamme()); self.tannen = []
+        self.m_fest = R.mesh(g); self.frost = (W.m_fern, W.m_mitte, W.m_feld, W.m_gd, W.m_gb, W.m_komm, W.m_str, W.m_keller, W.m_dorf, W.m_sack)
+        gz = float(W.gx(YZ)); self.tote = [(gz - d, YZ + y, a) for (d, y, a) in ((21.0, -7.5, 0.3), (23.5, -2.0, 2.9), (20.0, 2.5, 3.5), (26.0, 5.5, 0.9), (22.5, 10.5, 2.4), (28.0, -11.0, 3.3), (31.0, 1.0, 0.2), (24.0, 15.0, 3.0), (33.0, -5.0, 2.0))]   # wie m_heiligabend
+        g = Geo(); ra = np.random.default_rng(24); ys = np.arange(735.0, 795.01, 1.5)                                    # der alte, im Schlamm versunkene Graben hinter der Linie (wie m_heiligabend.m_alt)
+        for a, b in zip(ys[:-1], ys[1:]):
+            q = []
+            for (yy, dx) in ((a, 8.7), (a, 10.3), (b, 10.3), (b, 8.7)): x = float(W.gx(yy)) + dx + 0.25 * math.sin(yy * 0.9); q.append((x, yy, H(x, yy) + 0.07))
+            g.quads([q], (0.17, 0.16, 0.15))
+        for i in range(420):
+            yy = ra.uniform(735, 795); sd = ra.choice((-1, 1)); x = float(W.gx(yy)) + 9.5 + sd * ra.uniform(0.7, 1.35); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, np.array((0.30, 0.24, 0.16)) * ra.uniform(0.7, 1.05), 0.0, 6, 4)
+            I.add(g, s_, I.tr(x, yy, H(x, yy) + 0.05) @ I.sc(ra.uniform(0.18, 0.42), ra.uniform(0.2, 0.5), ra.uniform(0.08, 0.2)))
+        self.m_alt = R.mesh(g); self.m_atem = R.dampf(0.80); self.m_kerze = R.mesh(kerze()); self.m_flamme = R.mesh(flamme()); self.tannen = []
         for k in range(3): t_, sp = tanne(r, 0.78 + 0.10 * k); self.tannen.append((R.mesh(t_), sp))
         self.licht_nah = []                                                                                             # (x, y, z, Art, Einschaltzeit): Art -1 = Kerze, 0..2 = Baeumchen
         for i in range(21): y = YK - 5.0 + 1.55 * i + r.uniform(-0.25, 0.25); x = float(W.gx(y)) - 1.75 + r.uniform(-0.28, 0.28); self.licht_nah.append((x, y, H(x, y) + 0.735, (i // 3) % 3 if i % 3 == 1 else -1, 1056.5 + 0.36 * i))
@@ -243,7 +257,7 @@ class Szene:
                    (1000.0, (xb + 0.1, YB + 3.4, zf + 1.2, 7.4, 359.0, 24.0, 36.0)), (1004.0, (xb + 0.1, YB + 3.8, zf + 1.2, 7.6, 360.0, 24.0, 36.0))]
         hx = self.hx0; zh = H(hx + 9, YH)
         self.kE = [(1002.4, B((hx + 0.5, YH + 8.0, zh + 3.0), 121.0, 7.5, 18.0, 42.0)), (1012.0, B((hx + 1.6, YH + 7.8, zh + 2.9), 120.0, 7.0, 19.0, 42.0)), (1022.0, B((hx + 2.8, YH + 7.6, zh + 2.8), 119.0, 6.5, 20.0, 42.0)), (1034.4, B((hx + 3.6, YH + 7.5, zh + 2.8), 119.0, 6.5, 20.0, 42.0))]
-        self.kF = [(1033.0, (mi - 12.0, 1066.0, zm, 176.0, 0.0, 52.0, 36.0)), (1056.6, (mi - 10.0, 1068.0, zm, 160.0, 0.0, 50.0, 36.0))]
+        self.kF = [(1033.0, (mi - 6.0, 788.0, zm, 176.0, 0.0, 52.0, 36.0)), (1056.6, (mi - 5.0, 786.0, zm, 160.0, 0.0, 50.0, 36.0))]
         gk = self.gxK; zk = self.zK
         self.kG = [(1055.2, B((gk - 5.2, YK - 7.0, zk + 1.55), 40.0, 3.0, 8.0, 40.0)), (1061.0, B((gk - 6.2, YK - 8.6, zk + 1.9), 39.0, 4.5, 10.0, 40.0)), (1067.0, B((gk - 12.5, YK - 16.5, zk + 4.4), 31.0, 7.5, 20.0, 40.0)), (1074.2, B((gk - 15.0, YK - 21.0, zk + 6.3), 26.0, 9.0, 26.0, 40.0))]
         ms = self.miS; zs = self.zS
@@ -252,18 +266,31 @@ class Szene:
         self.p_mitte = np.array((mi, YM, zm)); self.p_halb = np.array(((self.hx0 + self.hx1) / 2 + 6.0, YH + 1.7, H((self.hx0 + self.hx1) / 2 + 6.0, YH + 1.7)))
 
     # ------------------------------------------------------------------------------------------------ Helfer
-    def ende(self, o): return self.R.end(o.im if o.used else None, bloom=0.62, thr=0.86, vig=0.40, fade=1.0)
+    def ende(self, o): return self.R.end(o.im if o.used else None, bloom=0.42 + 0.25 * NACHT, thr=1.0 - 0.15 * NACHT, vig=0.32 + 0.12 * NACHT, fade=1.0)   # wie m_heiligabend.ende
     def lege(self, o, im, a):
         if a <= 0.004: return
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
     def welt(self, cam, t, ort=0, volk=0.0, klatsch=None, posten=True, lights=(), fog=None, ohne=None):
         """Klare Frostnacht mit Halbmond: Gelaende, Graeben, Draht, Posten, Hecke, Waldrand, Rauch. volk 0..1 = die Maenner sind aufgetaucht; klatsch = Takt."""
-        R, W = self.R, self.W; W.licht(1.0); R.lights = list(lights)[:4]                                                # Punktlichter muessen VOR R.begin stehen
-        R.env.update(sunDir=MOND, sunCol=(0.70, 0.78, 1.00), skyCol=(0.46, 0.52, 0.74), gndCol=(0.23, 0.26, 0.36), fogCol=(0.075, 0.105, 0.19), zenith=(0.018, 0.032, 0.075), stars=0.6)
+        R, W = self.R, self.W; W.licht(NACHT); R.lights = list(lights)[:4]                                              # Punktlichter muessen VOR R.begin stehen
+        E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.66, 0.74, 0.98); E["skyCol"] = (0.36, 0.43, 0.64); E["gndCol"] = (0.20, 0.24, 0.34); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)   # Werte von m_heiligabend.licht(klar=True)
         if self._sch != ort:
-            c = ((self.mi, 1072.0, self.zm), 95.0) if ort == 0 else ((self.miS, YS + 45.0, self.zS), 150.0)
+            c = ((self.mi, 785.0, self.zm), 95.0) if ort == 0 else ((self.miS, YS + 45.0, self.zS), 150.0)
             R.sonne([W.m_dorf, W.m_klein, W.m_mitte, W.m_gd, W.m_gb, W.m_komm, self.m_fest], center=c[0], radius=c[1], soft=1.6, staerke=0.50); self._sch = ort
-        W.welt(cam, t, 1.0, fog=min(0.0034, 0.55 / max(cam.dist, 1.0)) if fog is None else fog); R.draw(self.m_fest)   # Frostdunst: die Ferne sinkt ins Nachtblau
+        alt = R.draw; F = self.frost                                                                                    # Reif/Schnee und wolkenloser Himmel genau wie m_heiligabend.welt (nur hier umgelenkt)
+        def zeichne(m, M=None, **k):
+            if m is W.m_decke or m is W.m_kul: return
+            if any(m is f for f in F) and "tint" not in k: k["tint"] = FROST
+            return alt(m, M, **k)
+        R.draw = zeichne
+        try: W.welt(cam, t, NACHT, wasser=0.0, **({} if fog is None else dict(fog=fog)))
+        finally: del R.draw
+        R.draw(self.m_fest, tint=FROST); R.draw(self.m_alt, tint=FROST)
+        if ort == 0:                                                                                                    # die englischen Gefallenen vom 19. 12. vor dem Draht (wie m_heiligabend.gefallene)
+            for i, (x, y, a) in enumerate(self.tote):
+                z = self.Hf(x, y)
+                if i % 3: R.draw(W.m_blieg, I.place(x, y, z + 0.02, a))
+                else: R.draw(W.m_bsteh, I.place(x, y, z + 0.16, a) @ I.ry(math.pi / 2))
         if posten: R.draw(self.m_posten, I.rz(math.pi)); R.draw(self.m_bposten)
         D_, B_ = self.volk[ort]; tief = 0.62 * (1 - volk)
         for S, ms_, deutsch in ((D_, self.m_dv, True), (B_, self.m_bv, False)):
@@ -276,7 +303,7 @@ class Szene:
                 for p in range(4):
                     A = alle[sicht & (ph == p)]
                     if len(A): R.draw(R.instances(ms_[p], A), M)
-        W.rauch(t, 1.0, dorf=False)
+        W.rauch(t, NACHT, dorf=False)
     def nah(self, key, bau, x, y, ang, z=None, alpha=1.0, M=None, **kw):
         """Ausgearbeitete Figur, je Bild neu gebaut (gleiche Haltung wie im Bild davor -> Netz bleibt). bau = Funktion(**kw) -> Geo. Liefert (Geo, Matrix)."""
         k2 = repr(sorted(kw.items(), key=lambda e: e[0])); alt = self._nah.get(key)
@@ -380,7 +407,7 @@ class Szene:
         else: g, M = self.nah("s%d" % k, GH.nah, x, y, math.pi, kopf="muetze", art=art, h=h, rucksack=False, walk=(gx - 13.4 - 0.52 * 5.6 - x) / (1.44 * h / 1.75))
         p = self.kopf(g, M); self.atem(p, math.pi, t, 0.4 * k); return p
     def s_draht(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.kA, t); self.welt(cam, t); P = [self.sachse(k, t) for k in (0, 1)]; bx = self.bx; NP = self.NP
+        R, W = self.R, self.W; cam = MS.fahrt(self.kA, t); xl = self.gx - 16.0 - anlauf(t - 948.4, 1.25); self.welt(cam, t, lights=[((xl + 2.5, YM - 2.5, self.zg + 3.0), 10.0, (0.36, 0.33, 0.26))]); P = [self.sachse(k, t) for k in (0, 1)]; bx = self.bx; NP = self.NP
         for k, (dy, dt) in enumerate(((-0.4, 0.0), (0.9, 0.7))):                                                        # drueben: zwei Englaender steigen aus dem Graben und kommen entgegen
             u = t - 956.0 - dt
             if u <= 0: continue
@@ -421,7 +448,7 @@ class Szene:
                 if i == 3 and t >= 972.4: R.draw(self.m_zigarren, I.place(hd[0] + 0.05, hd[1], hd[2] + 0.03, 0.0))
         return K_
     def s_mitte(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.kB, t); self.welt(cam, t, lights=[((self.mi, YM - 4.0, self.zm + 3.2), 10.0, (0.20, 0.25, 0.36))]); Kp = self.vier(t); o = Overlay(cam)
+        R, W = self.R, self.W; cam = MS.fahrt(self.kB, t); self.welt(cam, t, lights=[((self.mi, YM - 4.0, self.zm + 3.2), 10.0, (0.40, 0.37, 0.29))]); Kp = self.vier(t); o = Overlay(cam)
         pm = (self.mi, YM, max(p[2] for p in Kp) + 0.05)
         blase.zeichne(o, cam, pm, "waffenlos", auf(t, 961.0, 963.4, 0.35), "l", 1.0)
         blase.zeichne(o, cam, Kp[2], "zigarette", auf(t, 966.2, 970.2, 0.35), "r", 1.0); blase.zeichne(o, cam, Kp[3], "christbaum", auf(t, 967.9, 970.4, 0.35), "r", 0.9)
@@ -435,7 +462,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ D · Bairnsfather im Graben
     def s_bairns(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.kD, t); xb, zf = self.bxB, self.zfB; self.welt(cam, t, lights=[((xb + 0.2, YB - 2.5, zf + 2.6), 7.0, (0.10, 0.13, 0.19))])
+        R, W = self.R, self.W; cam = MS.fahrt(self.kD, t); xb, zf = self.bxB, self.zfB; self.welt(cam, t, lights=[((xb + 0.2, YB - 2.5, zf + 2.6), 7.0, (0.22, 0.20, 0.16))])
         s = anlauf(t - 996.3, 1.05, 0.6); s = min(s, 4.6) - 0.5 * max(0.0, 0) ; weg = 4.6; s = weg * sm(t, 996.3, 1001.0) if False else min(anlauf(t - 996.3, 1.05, 0.6), weg); y = YB + s; x = float(W.bx(y)) + 0.10; geht = 0 < s < weg
         frier = 0.012 * math.sin(5.2 * t) * (not geht); blick = sm(t, 987.6, 988.8) * (1 - sm(t, 990.6, 991.8))
         if geht: kw = dict(walk=round(s / (1.44 * 1.78 / 1.75), 4), tempo="walk", lean=0.08)
@@ -457,7 +484,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ E · an der Hecke
     def s_hecke(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.kE, t); hx = self.hx0; H = self.Hf; self.welt(cam, t, lights=[((hx + 7.0, YH + 6.0, H(hx + 7, YH) + 3.5), 11.0, (0.14, 0.18, 0.26))])
+        R, W = self.R, self.W; cam = MS.fahrt(self.kE, t); hx = self.hx0; H = self.Hf; self.welt(cam, t, lights=[((hx + 7.0, YH + 6.0, H(hx + 7, YH) + 3.5), 11.0, (0.34, 0.31, 0.25))])
         orgel = sm(t, 1010.3, 1011.1) * (1 - sm(t, 1016.2, 1017.0)); Kp = []
         for i, (x1, dy, art, h, t1) in enumerate(((9.0, 1.55, 0, 1.78, 1006.9), (7.4, 2.5, 21, 1.74, 1007.3), (8.0, 1.25, 23, 1.79, 1007.6))):                # Bairnsfather und zwei Maenner kommen an die Hecke
             rest = max(0.0, t1 - t); s = max(0.0, 1.25 * rest - 0.375 * min(rest, 0.6)); x = hx + x1 - s; y = YH + dy; kw = {} if i == 0 else dict(kopf="brit", art=art, h=h, rucksack=False)
@@ -551,7 +578,7 @@ class Szene:
     def s_wald(self, t):
         R, W = self.R, self.W; aK = 1 - sm(t, 1078.6, 1080.2); cam = MS.fahrt(self.kH, t); o = Overlay(cam)
         if aK < 0.999:
-            gs, bs, zs = self.gxS, self.bxS, self.zS; self.welt(cam, t, ort=1, volk=1.0, fog=0.0038, lights=[((gs - 2.0, YS + dy, zs + 1.4), 9.0, (0.55, 0.34, 0.15)) for dy in (-30.0, 0.0, 35.0, 75.0)])
+            gs, bs, zs = self.gxS, self.bxS, self.zS; self.welt(cam, t, ort=1, volk=1.0, fog=0.0020, lights=[((gs - 2.0, YS + dy, zs + 1.4), 9.0, (0.55, 0.34, 0.15)) for dy in (-30.0, 0.0, 35.0, 75.0)])
             R.draw(R.instances(self.m_fern, self.fern_P), None, emis=2.0, lit=0.0)                                # die ganze Kette brennt
             for k in range(0, len(self.fern_P), 2):
                 p = self.fern_P[k]
