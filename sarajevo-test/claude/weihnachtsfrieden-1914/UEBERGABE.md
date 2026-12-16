@@ -309,6 +309,8 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 **Neue Abschnitte (je ein Helfer, alle LAUFEN; Auftragstext im Arbeitsordner `neu_auftrag.txt`):**
 `l_stimmen` 607,8–777,2 · `m_heiligabend` 777,2–941,2 · `n_begegnung` 941,2–1101,5 · `p_weihnachtstag` 1101,5–1196,7 · `q_messines` 1196,7–1345,4 · `r_hand` 1345,4–1502,2 (Grenzen liegen in Sprechpausen der Sprecherdatei v2; srt weicht bis ±1 s ab; Pausenliste im Arbeitsordner `pausen.json`, sonst neu: `ffmpeg -af silencedetect=noise=-32dB:d=0.35`).
 
+**NEU vom Nutzer (16.12.): NICHT rendern (kein Vast), bis er es ausdrücklich sagt. Stattdessen die 25 Minuten an Standbildern und Bildfolgen weiter durchoptimieren, in allen 25 Kategorien. Punkte 3–5 unten gelten erst nach seiner Freigabe.**
+
 **Nach den Helfern zu tun:**
 1. Jeden Bericht lesen, Ergebnis an Standbildern UND Bildfolgen prüfen (Flimmern = zwei Nachbarbilder in voller Auflösung), Übergänge zwischen den neuen Abschnitten ansehen (Anschluss q→r: Niemandsland vor Messines 26.12., Wenzl im Bild).
 2. Abgenommene Stellen dürfen sich nicht ungewollt geändert haben (Vergleichsbilder c 141, e 180/190, f 221/254).
