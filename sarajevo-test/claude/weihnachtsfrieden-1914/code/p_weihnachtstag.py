@@ -40,7 +40,7 @@ ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-import drei, front, graben, innen as I, messines as MS, heimat, gemein as KG, blase
+import drei, front, graben, innen as I, messines as MS, heimat, gemein as KG, blase, lageplan
 from drei import Geo, Overlay, ramp, ease
 
 A0, DUR = 1101.5, 95.2
@@ -136,26 +136,8 @@ class Szene:
 
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
-        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}; self.nk = self.nahkarte()
+        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}
         self._graeber(); self._volk(); self._foto(); self._rauchorte = [(float(G.uc(v)) + 2.5, v) for v in (-96.0, -22.0, 34.0)]
-
-    def nahkarte(self):
-        """Kleine Lagekarte oben rechts (wie h_lage): deutsche Linie rot, britische khaki gestrichelt, St. Yvon mit Ring. Echte Lage aus front.py."""
-        Q = drei.QS; W_, H_ = 330 * Q, 300 * Q; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); F = self.F
-        d.rounded_rectangle([0, 0, W_ - 1, H_ - 1], radius=8 * Q, fill=(10, 15, 25, 222), outline=(52, 66, 90, 255), width=2 * Q)
-        x0, x1, y0, y1 = -1700.0, 2300.0, -2500.0, 1700.0; P = lambda p: (16 * Q + (p[0] - x0) / (x1 - x0) * (W_ - 32 * Q), 56 * Q + (y1 - p[1]) / (y1 - y0) * (H_ - 86 * Q))
-        rein = lambda L: [P(p) for p in np.asarray(L) if x0 < p[0] < x1 and y0 + 150 < p[1] < y1 - 100]
-        d.line(rein(F.dl), fill=drei.RED + (255,), width=3 * Q, joint="curve"); B = rein(F.bl)
-        for a, b in zip(B[:-1], B[1:]):
-            for u in np.arange(0.0, 1.0, 0.5): d.line([(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), (a[0] + (b[0] - a[0]) * (u + 0.3), a[1] + (b[1] - a[1]) * (u + 0.3))], fill=(196, 172, 112, 255), width=3 * Q)
-        fn = drei.font("Inter-Bold.otf", 15 * Q); fk = drei.font("Inter-Medium.otf", 13 * Q)
-        for nm, p, dx, an in (("MESSINES", front.MESSINES, 10, "lm"), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, 10, "lm")):
-            q = P(p); d.ellipse([q[0] - 3 * Q, q[1] - 3 * Q, q[0] + 3 * Q, q[1] + 3 * Q], fill=drei.TEXT + (255,)); d.text((q[0] + dx * Q, q[1]), nm, font=fk, fill=drei.TEXT_DIM + (255,), anchor=an)
-        q = P(front.ST_YVON); r = 11 * Q; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], outline=drei.AMBER + (255,), width=3 * Q); d.text((q[0] + 16 * Q, q[1] - 9 * Q), "ST. YVON", font=fn, fill=drei.AMBER + (255,))
-        d.text((16 * Q, 12 * Q), "NEAR MESSINES · FLANDERS", font=fk, fill=drei.TEXT + (255,))
-        k = (W_ - 32 * Q) / (x1 - x0) * 1000.0; yb = 22 * Q; d.line([(W_ - 16 * Q - k, yb), (W_ - 16 * Q, yb)], fill=drei.TEXT_DIM + (255,), width=2 * Q); d.text((W_ - 16 * Q - k, yb + 6 * Q), "1 KM", font=fk, fill=drei.TEXT_DIM + (255,))
-        d.text((16 * Q, 30 * Q), "GERMAN", font=fk, fill=drei.RED + (255,)); d.text((84 * Q, 30 * Q), "BRITISH", font=fk, fill=(196, 172, 112, 255))
-        return im
 
     # ---- Ort
     def z(self, u, v):
@@ -422,6 +404,7 @@ class Szene:
         else: w = 1.0
         o = Overlay(cam); self.schrift(o, ta, k, cam, P, w, lup)
         if k == 6: a = auf(ta, 1163.7, 1168.7, 0.5) * w; KG.lupe(o, self.gh, (1560, 320), 190, col=drei.RED, titel="GHELUVELT · LATE OCTOBER", unter="A GREY CAP IN THE FOG", seite="l", ein=a) if a > 0.004 else None
+        im = lageplan.nah(im, "st_yvon", auf(ta, 1102.0, 1106.5, 0.5), ta, "ro", "25 DEC 1914")      # die gemeinsame Nahkarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
         if o.used:
             b = Image.fromarray(im).convert("RGBA"); ov = o.im if o.im.size == b.size else o.im.resize(b.size, Image.LANCZOS); b.alpha_composite(ov); im = np.asarray(b.convert("RGB"))
         f = ramp(ta, A0 + 0.05, A0 + 0.75) * (1 - ramp(ta, A0 + DUR - 0.55, A0 + DUR - 0.05))
@@ -433,8 +416,6 @@ class Szene:
             an = cam.px(lup[1]) if lup[1] is not None else None; kw = dict(anker=(an[0], an[1])) if an is not None else {}
             KG.lupe(o, lup[0], (1540, 330), 215, titel=lup[2], unter=lup[3], seite="l", ein=lup[4] * w, col=lup[5], **kw)
         KG.tafel(o, "ST. YVON · 25 DECEMBER 1914", "NO MAN'S LAND · CHRISTMAS MORNING", auf(ta, 1102.4, 1109.6, 0.5))
-        a = auf(ta, 1102.0, 1106.5, 0.5)
-        if a > 0.004: blase.einsetzen(o, self.nk, 1920 - 36 - 330, 36, a)                                     # Lagekarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
         KG.tafel(o, "THE DEAD OF 19 DECEMBER", "LYING BETWEEN THE LINES SINCE THE ATTACK", auf(ta, 1112.3, 1123.2, 0.5))
         if k == 2 and "trage1" in P:
             KG.schild(o, P["trage1"], "SOMERSET LIGHT INFANTRY", auf(ta, 1115.8, 1119.3, 0.4) * w, dx=-250, dy=-90, size=26, sub="HAMPSHIRE REGIMENT"); KG.schild(o, P["trage0"], "SAXONS", auf(ta, 1117.3, 1119.3, 0.4) * w, dx=60, dy=-80, size=26)
