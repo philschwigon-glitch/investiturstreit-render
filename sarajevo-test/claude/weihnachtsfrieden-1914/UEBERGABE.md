@@ -315,7 +315,7 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 1. Jeden Bericht lesen, Ergebnis an Standbildern UND Bildfolgen prüfen (Flimmern = zwei Nachbarbilder in voller Auflösung), Übergänge zwischen den neuen Abschnitten ansehen (Anschluss q→r: Niemandsland vor Messines 26.12., Wenzl im Bild).
 2. Abgenommene Stellen dürfen sich nicht ungewollt geändert haben (Vergleichsbilder c 141, e 180/190, f 221/254).
 3. Rechenzeit je Bild stichprobenartig, Speicher: `c_aufbruch` braucht jetzt ~8 GB je Stück → Maschine mit ≥ 96 GB RAM oder TEILE kleiner.
-4. Rendern 0–1502,2 s auf Vast: **SCALE=2 (4K rechnen, 1080p liefern)** – der 1080p-Direktlauf (Runde 8) flimmerte stärker, weil das Verkleinern fehlt; Zeit war gleich. Dem Nutzer ist das mitgeteilt (er wollte eigentlich „4K erst am Ende“ – bei Widerspruch SCALE=1). Nächster ZIEL-Zweig `vast-weihnacht-68`. Hakt eine Maschine: sofort andere mieten. `vast-lauf.sh` erkennt abgeschnittene Stücke jetzt selbst.
+4. Rendern 0–1502,2 s auf Vast: **SCALE=1 (direkt 1080p) – Entscheidung des Nutzers 16.12.: Rückmelderunden in 1080p, 4K erst ganz am Schluss.** (Alte Notiz, überholt: SCALE=2 – der 1080p-Direktlauf (Runde 8) flimmerte stärker, weil das Verkleinern fehlt; Zeit war gleich. …) Nächster ZIEL-Zweig `vast-weihnacht-68`. Hakt eine Maschine: sofort andere mieten. `vast-lauf.sh` erkennt abgeschnittene Stücke jetzt selbst.
 5. Stücke zählen (Dauer × 30), Flimmern/Hast messen (`werkzeug/pruef/hol4k.sh`), zusammensetzen mit Sprecher v2, mit ehrlicher Mängelliste schicken. Eigene Maschinen löschen, Liste prüfen (fremd: `alarich-a1`, nie anfassen).
 
 ### Runde 9b – Durchsicht der neuen Abschnitte (Stand der Standbilder, nichts gerendert)

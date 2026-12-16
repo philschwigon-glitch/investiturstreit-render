@@ -38,9 +38,9 @@ def ruine(g, ax, ay, z, r):
 
 def spuren(G, ziele, r):
     """Trittspuren: je Ziel ein Pfad vom deutschen und einer vom britischen Graben, dazu zertretener Schnee um die Ziele (Halbmesser je Ziel)."""
-    g = Geo(); Q = []; x0, y0 = G.x0, G.y0; col = tuple(SCHNEE * np.array((0.80, 0.83, 0.90)))
+    g = Geo(); Q = []; x0, y0 = G.x0, G.y0; col = tuple(SCHNEE * np.array((0.88, 0.90, 0.95)))
     def tritt(u, v, w, seite):
-        c, s = math.cos(w), math.sin(w); u += -s * 0.11 * seite; v += c * 0.11 * seite; z = G.z(u, v) + 0.032; a, b = 0.135, 0.065
+        c, s = math.cos(w), math.sin(w); u += -s * 0.11 * seite; v += c * 0.11 * seite; z = G.z(u, v) + 0.032; a, b = 0.12, 0.055
         Q.append([(x0 + u + c * a * k1 - s * b * k2, y0 + v + s * a * k1 + c * b * k2, z) for k1, k2 in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for (zu, zv, rad) in ziele:
         for seite in (0, 1):
@@ -51,7 +51,7 @@ def spuren(G, ziele, r):
                     a = i / n; e = math.sin(math.pi * a); q = (A1 * math.sin(a * 4.0 + p1) + A2 * math.sin(a * 13.0 + p2)) * e; u = u_s + (zu - u_s) * a + nx * q; v = v_s + (zv - v_s) * a + ny * q
                     if pv is not None and math.hypot(zu - u, zv - v) > rad * 0.6: tritt(u, v, math.atan2(v - pv[1], u - pv[0]), 1 if i % 2 else -1)
                     pv = (u, v)
-        for k in range(int(60 * rad)):
+        for k in range(int(22 * rad)):
             w = r.uniform(0, 6.283); d = rad * (0.35 + 0.75 * r.random() ** 0.7); tritt(zu + d * math.cos(w), zv + d * math.sin(w), r.uniform(0, 6.283), 0)
     g.quads(Q, col); return g
 
