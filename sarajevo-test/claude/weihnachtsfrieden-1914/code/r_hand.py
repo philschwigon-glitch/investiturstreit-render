@@ -132,7 +132,7 @@ class Szene:
         W = F.W; b = F.blatt_o
         self.k2 = [(1363.4, W(1.9, 1.02, -1.0) + (2.9, -40.0, 7.0, 38.0)), (1384.0, W(1.9, 1.02, -1.0) + (2.55, -47.0, 8.0, 38.0)), (1402.0, (b[0] - 0.12, b[1] + 0.02, b[2] + 0.12, 2.0, -52.0, 13.0, 38.0)),
                    (1421.2, (b[0] - 0.08, b[1] + 0.02, b[2] + 0.08, 1.65, -56.0, 17.0, 38.0))]
-        H = self.HP; tg = (H[0] - 11.0, H[1] - 1.6); self.k5 = [(1420.0, (tg[0], tg[1], 1.9, 14.5, 58.0, 4.0, 40.0)), (1441.0, (tg[0] + 0.3, tg[1], 1.9, 13.6, 62.0, 4.0, 40.0)), (1463.0, (tg[0] + 0.6, tg[1], 1.9, 12.8, 66.0, 4.0, 40.0))]
+        H = self.HP; tg = (H[0] - 9.5, H[1] - 1.0); self.k5 = [(1420.0, (tg[0], tg[1], 2.3, 23.0, 26.0, 5.5, 40.0)), (1441.0, (tg[0] + 0.3, tg[1], 2.2, 21.5, 31.0, 5.0, 40.0)), (1463.0, (tg[0] + 0.6, tg[1], 2.1, 20.0, 36.0, 4.5, 40.0))]
         self.z1 = [worte("“BETWEEN THE TRENCHES", 1368.3, 1369.6) + worte("THE MOST HATED AND BITTER OF ENEMIES", 1369.9, 1372.2), worte("ARE STANDING AROUND THE CHRISTMAS TREE", 1372.3, 1374.1) + worte("SINGING CAROLS.", 1374.3, 1375.5),
                    worte("I WILL NEVER FORGET THIS SIGHT AS LONG AS I LIVE.”", 1376.4, 1379.2)]
         self.z2 = [worte("“YOU SOON SEE THAT MAN LIVES ON", 1403.05, 1405.3) + worte("EVEN WHEN IN THESE TIMES", 1405.5, 1407.5), worte("HE KNOWS NOTHING ANYMORE BUT KILLING AND MURDER.”", 1407.95, 1410.9)]
@@ -331,7 +331,7 @@ class Szene:
         if self._sonne: R.sonne(()); self._sonne = None
         F.nachtlicht(1.2)
         if fig is not None:                                                                                            # Miles (nur Lupe): Kerzenlicht weniger orange
-            alt = F.kerzenlicht; F.kerzenlicht = lambda t_, st=1.0: (alt(t_, st), setattr(R, "lights", [(p_, r_, tuple(c * k for c, k in zip(col, (0.92, 1.12, 1.55)))) for (p_, r_, col) in R.lights]))
+            alt = F.kerzenlicht; F.kerzenlicht = lambda t_, st=1.0: (alt(t_, st), setattr(R, "lights", [(p_, r_, tuple(c * k for c, k in zip(col, (0.86, 1.12, 1.75)))) for (p_, r_, col) in R.lights]))
             try: F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=schrift, fig=fig, kerze=0.85)
             finally: del F.kerzenlicht
         else: F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=p if schrift is None else schrift, fig=F.schreiber(0.40, p, heben), kerze=1.0)
@@ -380,7 +380,7 @@ class Szene:
         ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(self.HP[0] - 10.0, self.HP[1], 0.0), radius=48.0, soft=0.08); self._sonne = "h"
         R.shadow(None); R.begin(cam, fog=0.9 / 420.0); e = np.array(cam.eye, float)
         R.draw(self.G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.SH.m_pfad, tint=(0.80, 0.82, 0.88, 0.55)); R.draw(ml)
+        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.SH.m_pfad, tint=(0.82, 0.84, 0.90, 0.72)); R.draw(ml)
         k = self.kamin
         for j in range(9):                                                                                             # Rauch aus dem Kamin: langsam, zieht nach Nordwesten
             u = (ta * 0.07 + j / 9.0) % 1.0; R.draw(self.m_rauch, I.place(k[0] - 5.0 * u * u - 0.3 * math.sin(ta * 0.4 + j) * u, k[1] + 2.4 * u * u, k[2] + 0.3 + 5.5 * u, 0.7 * j, 0.35 + 1.5 * u), alpha=0.34 * min(1.0, u * 7) * (1 - u) ** 1.3, lit=0.7, depth_write=False)

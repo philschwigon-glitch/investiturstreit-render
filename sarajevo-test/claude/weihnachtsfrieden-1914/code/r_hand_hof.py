@@ -8,7 +8,7 @@ import numpy as np
 import drei, l_stimmen as LS
 from drei import Geo
 
-SCHNEE = np.array((0.86, 0.89, 0.95)); EIS = np.array((0.60, 0.67, 0.76))
+SCHNEE = np.array((0.86, 0.89, 0.95)); EIS = np.array((0.74, 0.80, 0.88))
 
 class _Welt:
     def H(self, x, y): return np.zeros(np.shape(x)) if np.ndim(x) else 0.0
