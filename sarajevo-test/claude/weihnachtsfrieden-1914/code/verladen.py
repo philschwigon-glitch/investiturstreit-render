@@ -46,8 +46,11 @@ class Verladen:
         self.m_fest = R.mesh(g); self.m_st = R.mesh(LF.mann(None)); self.m_ge = [R.mesh(LF.mann(k / self.NP)) for k in range(self.NP)]; self.m_fr = [[R.mesh(SL.buerger(v, 2 * math.pi * k / self.NF)) for k in range(self.NF)] for v in (2, 3)]
         if _drei.LOOK:                                                                                                                    # Runde 9 (Rueckmeldung „Laufbewegung beim Einsteigen“): echter Gang aus der Bewegungsaufnahme (langsam), Schrittlaenge = tatsaechlicher Weg je Zyklus -> kein Rutschen; 45 Phasen = 30 Bilder/s
             import mocap; self.GZ = mocap.dauer("langsam"); self.NG = int(round(self.GZ * 30)); v_ = 0.85 / self.TZ
-            self.GW = (v_ * self.GZ, (2.2 / self.TZ) * self.GZ, (3.0 / self.TZ) * self.GZ)                                               # Weg je Gangzyklus: Aufruecken · ueber die Rampe · vom wartenden Zug ans Ende
+            self.GW = (0.85, (2.2 / self.TZ) * self.GZ, (3.85 / self.TZ) * self.GZ)                                                       # Weg je Gangzyklus: Aufruecken (EIN Doppelschritt) · ueber die Rampe · vom wartenden Zug ans Ende
+            # Runde 10 (Nutzer, 3:28: „Beine bewegen sich ganz komisch“): vorher trippelten alle dauernd mit 0,35 m je Doppelschritt. Jetzt stehen die Wartenden und machen im Takt
+            # EINEN Doppelschritt von 0,85 m nach vorn; Beginn und Ende bei Phase 0,35 (Fuesse nebeneinander), daher kein Sprung zur Standfigur.
             self.m_gang = [[R.mesh(LF.landser("schulter", rucksack=True, nah=False, h=1.74, pose=mocap.pose("langsam", k / self.NG, 1.74 / 1.75, weg=w_))) for k in range(self.NG)] for w_ in self.GW]
+            self.m_steh = R.mesh(LF.landser("schulter", rucksack=True, nah=False, h=1.74))
         self.wenzl = (self.xt + 4.6, 496.3, 0.0); self.w_ang = 1.31; self.paar2 = (self.xt + 2.9, 498.4, 0.0, 2.2); self.tmp = {}                    # Wenzl blickt nach NNO, das Maedchen steht vor ihm: von Osten gesehen im Profil
         kx, ky = self.xt + 5.7, 494.4; g2 = Geo(); g2.box((kx - 0.45, ky - 0.3, 0.0), (kx + 0.45, ky + 0.3, 0.5), (0.42, 0.33, 0.20)); g2.box((kx - 0.47, ky - 0.32, 0.5), (kx + 0.47, ky + 0.32, 0.54), (0.33, 0.25, 0.15))   # Kiste mit Handlaterne
         g2.box((kx - 0.07, ky - 0.07, 0.56), (kx + 0.07, ky + 0.07, 0.60), (0.12, 0.12, 0.12)); g2.box((kx - 0.055, ky - 0.055, 0.60), (kx + 0.055, ky + 0.055, 0.78), (1.0, 0.80, 0.45), 2.4); g2.box((kx - 0.07, ky - 0.07, 0.78), (kx + 0.07, ky + 0.07, 0.83), (0.12, 0.12, 0.12)); self.m_kiste = R.mesh(g2); self.laterne = (kx, ky, 0.72)
@@ -100,11 +103,13 @@ class Verladen:
         for d, yd in enumerate(self.tueren):                                                                                              # Schlange je Wagentuer: im Takt rueckt jeder einen Platz auf, der Vorderste steigt ein
             ud = (t + d * 0.47 * TZ) % TZ; cd = math.floor((t + d * 0.47 * TZ) / TZ); e = ud / TZ; n = 9 + (d * 5) % 4
             for k in range(n + 1):
-                x1 = self.xt + 0.55 + 0.85 * k; x0 = x1 + 0.85; x = x0 + (x1 - x0) * e; pid = cd + k + d * 31; gr = 0.94 + 0.11 * LB._h(pid, 3.0); y = yd + 0.10 * math.sin(pid * 1.7)
+                x1 = self.xt + 0.55 + 0.85 * k; x0 = x1 + 0.85; pid = cd + k + d * 31; gr = 0.94 + 0.11 * LB._h(pid, 3.0); y = yd + 0.10 * math.sin(pid * 1.7)
+                ph = min(1.0, max(0.0, (ud - (TZ - self.GZ * 1.0)) / self.GZ)) if _drei.LOOK else e; x = x0 + (x1 - x0) * (ph if _drei.LOOK else e)
                 if k == 0: x = x0 + (self.xt - 0.8 - x0) * e                                                                                 # tritt ueber die Rampe in den Wagen
                 z = rz(x)
-                if k == n: x = x0 + 3.0 * (1 - e)                                                                                           # tritt aus dem wartenden Zug ans Ende
-                if _drei.LOOK: m = self.m_gang[1 if k == 0 else 2 if k == n else 0][int(round((t / self.GZ + (pid * 0.37) % 1.0) * self.NG)) % self.NG]
+                if k == n: x = x1 + 3.85 * (1 - e) if _drei.LOOK else x0 + 3.0 * (1 - e)  # Runde 10: endet bei x1 (= Platz n-1 im naechsten Takt; vorher Sprung um 0,85 m)                                                                                         # tritt aus dem wartenden Zug ans Ende
+                if _drei.LOOK and 0 < k < n: m = self.m_steh if ph <= 0.0 or ph >= 1.0 else self.m_gang[0][int(round((0.35 + ph) * self.NG)) % self.NG]
+                elif _drei.LOOK: m = self.m_gang[1 if k == 0 else 2][int(round((t / self.GZ + (pid * 0.37) % 1.0) * self.NG)) % self.NG]
                 else: m = self.m_ge[int(((e + (pid * 0.37) % 1.0) * (1 if k < n else 4)) * self.NP) % self.NP]
                 R.draw(m, I.place(x, y, z, math.pi) @ I.sc(gr, gr, gr))
         for j in range(len(self.geber)):                                                                                                  # Frauen und Maedchen mit Koerben (Liebesgaben), je eine in jeder Gasse

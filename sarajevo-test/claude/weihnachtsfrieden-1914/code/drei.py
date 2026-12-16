@@ -215,6 +215,7 @@ uniform float inn;                             // 0 = wie bisher (Aussenszenen);
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
 uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
+uniform mat4 nahVP; uniform sampler2DShadow nahTex; uniform float nahOn; uniform float nahSoft; uniform float nahNb;   // Runde 10: feine Sonnenschattenkarte um den Blickpunkt, je Bild neu (alle Figuren, auch Mengen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
 in vec3 vp; in vec3 vn; in vec3 vc; in float ve; in vec3 vl;
@@ -240,6 +241,15 @@ void main(){
       // Proben liessen bei schmalen Schattenwerfern (Pfosten, Saeulen, Mauerkanten) ein fleckiges Muster stehen, das bei Fahrt wanderte.
       for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(sunTex, vec3(u.xy + (vec2(float(i), float(j)) - 1.5) * (sunSoft * 0.56), u.z - sb));
       ss = mix(1.0, acc / 16.0, sunSh);
+    }
+    if (nahOn > 0.0) {                                     // Runde 10: in der Naehe des Blickpunkts die feine Karte (Rand weich in die grobe ueberblenden)
+      vec4 s2 = nahVP * vec4(vp + N * nahNb, 1.0); vec3 u2 = s2.xyz * 0.5 + 0.5;
+      float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y)));
+      if (wr > 0.0 && u2.z < 1.0) {
+        float sb2 = 0.0004 + 0.0022 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0)); float a2 = 0.0;
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a2 += texture(nahTex, vec3(u2.xy + (vec2(float(i), float(j)) - 1.5) * (nahSoft * 0.56), u2.z - sb2));
+        ss = mix(ss, mix(1.0, a2 / 16.0, sunSh), wr * nahOn);
+      }
     }
   }
   vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;
@@ -390,6 +400,8 @@ void main(){
 }"""
 SH_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; void main(){ gl_Position = VP * (M * vec4(p, 1.0)); }"
 SH_FS = "#version 330\nvoid main(){}"
+SHI_VS = "#version 330\nuniform mat4 VP; uniform mat4 M; in vec3 p; in vec4 inst; void main(){ gl_Position = VP * (M * vec4(p * inst.w + inst.xyz, 1.0)); }"
+NAH = os.environ.get("NAH", "1") != "0"                                     # Runde 10: feine Schattenkarte um den Blickpunkt (NAH=0 = aus, wie vorher)
 SKY_VS = "#version 330\nin vec2 q; out vec2 uv; void main(){ uv = q; gl_Position = vec4(q, 0.9999, 1.0); }"
 SKY_FS = """#version 330
 uniform mat4 iVP; uniform vec3 eye; uniform vec3 fogCol; uniform vec3 zenith; uniform float stars; uniform float amount;
@@ -489,6 +501,13 @@ void main(){
   f = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 1.0)), 1.0);
 }"""
 
+def _einrasten(c, d, texel):
+    """Mitte einer Schattenkarte so verschieben, dass das Raster der Karte in der Welt fest liegt (quer zur Lichtrichtung auf ganze Bildpunkte)."""
+    up = np.array((0.0, 0.0, 1.0)) if abs(d[2]) < 0.98 else np.array((0.0, 1.0, 0.0))
+    x = np.cross(up, d); x /= np.linalg.norm(x); y = np.cross(d, x)
+    a, b = float(c @ x), float(c @ y)
+    return c + x * (math.floor(a / texel + 0.5) * texel - a) + y * (math.floor(b / texel + 0.5) * texel - b)
+
 class Renderer:
     def __init__(self):
         self.ctx = ctx = moderngl.create_standalone_context(backend="egl")
@@ -520,6 +539,8 @@ class Renderer:
                         fogCol=NIGHT, zenith=(0.012, 0.02, 0.05), stars=1.0)
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self._korn = set(); self.korn = 1.0; self._weich = set()
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
+        self._ivbo = {}; self._isvao = {}; self._rec = None; self._nahfbo = None; self.nah = NAH        # Runde 10: feine Sonnenschattenkarte (siehe _nah_karte)
+        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
 
@@ -534,6 +555,7 @@ class Renderer:
             t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
             self._sunfbo = (t, ctx.framebuffer(depth_attachment=t), size)
         t, fb, _ = self._sunfbo; c = np.asarray(center, float); d = np.asarray(self.env["sunDir"], float); d = d / np.linalg.norm(d)
+        c = _einrasten(c, d, 2.0 * radius / size)                                     # Runde 10: Mitte auf das Raster der Karte (sonst kriechen Schattenkanten bei jeder Fahrt)
         V = lookat(c + d * radius * 4, c); P = np.eye(4); n_, f_ = radius * 2, radius * 6
         P[0, 0] = P[1, 1] = 1 / radius; P[2, 2] = -2 / (f_ - n_); P[2, 3] = -(f_ + n_) / (f_ - n_); VP = P @ V
         fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
@@ -568,7 +590,7 @@ class Renderer:
         if instances is not None:
             inst = np.asarray(instances, np.float32); n = len(inst)
             ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
-            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n)
+            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n); self._ivbo[id(vao)] = vbo
             return (vao, n)
         vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
         if LOOK and len(d):                                                  # Runde 7: grosse Netze (Gelaende, Plaetze, Daecher ganzer Orte) bekommen Bodenkorn; Figuren und Geraet nicht (das Korn ist ortsfest und wuerde ueber Bewegtes wandern)
@@ -603,6 +625,7 @@ class Renderer:
     def instances(self, mesh, inst):
         """Exemplare eines Netzes neu setzen (hoechstens so viele wie beim Anlegen)."""
         ib, cap = self._ib[id(mesh[0])]; inst = np.asarray(inst, np.float32)[:cap]
+        if self._rec is not None: self._rec.append(("i", ib, inst.tobytes() if len(inst) else None)); return (mesh[0], len(inst))
         if len(inst): ib.write(inst.tobytes())
         return (mesh[0], len(inst))
 
@@ -621,6 +644,12 @@ class Renderer:
 
     # -----------------------------------------------------------------------------------------------------
     def begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0, innen=False):
+        if self.nah and self._sun is not None and not float(innen) and zs == 1.0:
+            # Runde 10: erst alles aufzeichnen; end() rechnet daraus die feine Schattenkarte um den Blickpunkt und zeichnet dann wirklich
+            self._rec = []; self._recarg = (cam, zs, z0, fog, sky, innen, dict(self.env), list(self.lights)); self.cam, self.zs, self.z0 = cam, zs, z0; return
+        self._rec = None; self._begin(cam, zs, z0, fog, sky, innen)
+
+    def _begin(self, cam, zs=1.0, z0=0.0, fog=None, sky=1.0, innen=False):
         """innen: False/0 = Licht wie bisher. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
         R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber."""
         ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
@@ -667,6 +696,12 @@ class Renderer:
         lp["VP"].write(cam.VP.T.astype("f4").tobytes()); lp["res"].value = (self.w, self.h); lp["fscale"].value = float(cam.P[1, 1]); lp["zs"].value = zs; lp["z0"].value = z0
 
     def draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, depth_only=False, wasser=None):
+        if self._rec is not None:
+            self._rec.append(("d", mesh, None if M is None else np.array(M, float), dict(alpha=alpha, emis=emis, lit=lit, tint=tint, zs=zs, depth_write=depth_write, glow=glow, count=count, depth_only=depth_only, wasser=wasser),
+                              (self.korn, getattr(self, "stein", 0.0), self.hide, list(getattr(self, "tiles", [])), self.zs))); return
+        self._draw(mesh, M, alpha, emis, lit, tint, zs, depth_write, glow, count, depth_only, wasser)
+
+    def _draw(self, mesh, M=None, alpha=1.0, emis=1.0, lit=1.0, tint=(0, 0, 0, 0), zs=None, depth_write=True, glow=(0, 0, 0), count=None, depth_only=False, wasser=None):
         vao, n = mesh; p = self.prog; ctx = self.ctx; Au = getattr(self, "_auto", None)
         if Au is not None: M = Au if M is None else Au @ np.asarray(M, float)
         p["M"].write((np.eye(4) if M is None else M).T.astype("f4").tobytes())
@@ -692,6 +727,11 @@ class Renderer:
         self.ms.depth_mask = True
 
     def line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False, vor=None):
+        if self._rec is not None:
+            self._rec.append(("l", ln, dict(col=col, width=width, alpha=alpha, emis=emis, meters=meters, to=to, frm=frm, dash=dash, lift=lift, depth=depth, add=add, vor=vor), list(getattr(self, "tiles", [])))); return
+        self._line(ln, col, width, alpha, emis, meters, to, frm, dash, lift, depth, add, vor)
+
+    def _line(self, ln, col, width=2.0, alpha=1.0, emis=1.0, meters=False, to=1.0, frm=0.0, dash=0.0, lift=0.0, depth=True, add=False, vor=None):
         vao, n, total = ln; lp = self.lprog; ctx = self.ctx
         if alpha <= 0.002 or to <= frm: return
         lp["col"].value = tuple(c / 255 for c in col) if max(col) > 1.5 else tuple(col)
@@ -712,8 +752,68 @@ class Renderer:
             lp["VP"].write(self.cam.VP.T.astype("f4").tobytes())
         self.ms.depth_mask = True; ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
 
+    def _nah_karte(self, rec, cam, env):
+        """Runde 10: feine Sonnenschattenkarte um den Blickpunkt aus allen undurchsichtigen Zeichenbefehlen dieses Bilds (auch Exemplar-Mengen).
+        Die grobe Karte (sonne) bleibt fuer die Ferne; im Shader wird am Rand der feinen Karte weich ueberblendet."""
+        ctx = self.ctx; size = 4096
+        if self._nahfbo is None:
+            if not hasattr(self, "sprog"): self.sprog = ctx.program(vertex_shader=SH_VS, fragment_shader=SH_FS)
+            self.siprog = ctx.program(vertex_shader=SHI_VS, fragment_shader=SH_FS)
+            t = ctx.depth_texture((size, size)); t.compare_func = "<="; t.filter = (moderngl.LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
+            self._nahfbo = (t, ctx.framebuffer(depth_attachment=t))
+        r = float(np.clip(cam.dist * 0.8, 7.0, 170.0)); r = 2.0 ** (math.ceil(math.log2(r) * 4.0) / 4.0)          # Groesse in Stufen (sonst wandert das Raster mit jeder Zoomaenderung)
+        d = np.asarray(env["sunDir"], float); d = d / np.linalg.norm(d)
+        if d[2] < 0.05: return None
+        c = _einrasten(np.asarray(cam.target, float), d, 2.0 * r / size)
+        V = lookat(c + d * r * 4, c, (0, 0, 1) if abs(d[2]) < 0.98 else (0, 1, 0)); P = np.eye(4); n_, f_ = r * 1.5, r * 6.5
+        P[0, 0] = P[1, 1] = 1 / r; P[2, 2] = -2 / (f_ - n_); P[2, 3] = -(f_ + n_) / (f_ - n_); VP = P @ V
+        t, fb = self._nahfbo; fb.use(); fb.clear(depth=1.0); ctx.enable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND); ctx.disable(moderngl.CULL_FACE)
+        sp, si = self.sprog, self.siprog; sp["VP"].write(VP.T.astype("f4").tobytes()); si["VP"].write(VP.T.astype("f4").tobytes())
+        for op in rec:
+            if op[0] == "i":
+                if op[2] is not None: op[1].write(op[2])
+                continue
+            if op[0] != "d": continue
+            _, mesh, M, kw, st = op
+            if kw["alpha"] < 0.999 or kw["depth_only"] or not kw["depth_write"] or kw["lit"] < 0.5 or kw["wasser"] is not None or kw["count"] is not None or st[4] != 1.0: continue
+            vao, n = mesh; key = id(vao)
+            if key in self._weich: continue
+            Mw = (np.eye(4) if M is None else M).T.astype("f4").tobytes()
+            if n > 0:
+                if key not in self._ivbo: continue
+                if key not in self._isvao: self._isvao[key] = ctx.vertex_array(si, [(self._ivbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x/i", "inst")])
+                si["M"].write(Mw); self._isvao[key].render(instances=n)
+            else:
+                if key not in self._vbo: continue
+                if key not in self._svao: self._svao[key] = ctx.vertex_array(sp, [(self._vbo[key], "3f 28x", "p")])
+                sp["M"].write(Mw); self._svao[key].render()
+        soft = 0.035 + r * 0.0016
+        return (VP, soft / (2 * r), max(0.015, 2.0 * 2 * r / size))
+
     def end(self, overlay=None, bloom=1.0, thr=0.75, vig=0.55, fade=1.0):
         ctx = self.ctx
+        if self._rec is not None:
+            rec, self._rec = self._rec, None; cam, zs, z0, fog, sky, innen, env, lights = self._recarg
+            env0, lights0 = self.env, self.lights; self.env, self.lights = env, lights
+            nk = self._nah_karte(rec, cam, env)
+            self._begin(cam, zs, z0, fog, sky, innen)
+            if nk is not None:
+                Tp = np.eye(4)
+                if self._auto is not None: Tp[:3, 3] = -self._auto[:3, 3]
+                self.prog["nahVP"].write((nk[0] @ Tp).T.astype("f4").tobytes()); self.prog["nahSoft"].value = nk[1]; self.prog["nahNb"].value = nk[2]; self.prog["nahOn"].value = 1.0; self._nahfbo[0].use(7)
+            k0 = (self.korn, getattr(self, "stein", 0.0), self.hide, getattr(self, "tiles", None))
+            for op in rec:
+                if op[0] == "i":
+                    if op[2] is not None: op[1].write(op[2])
+                elif op[0] == "d":
+                    _, mesh, M, kw, st = op; self.korn, self.stein, self.hide, self.tiles, self.zs = st[0], st[1], st[2], st[3], st[4]; self._draw(mesh, M, **kw)
+                else:
+                    _, ln, kw, tl = op; self.tiles = tl; self._line(ln, **kw)
+            self.korn, self.stein, self.hide = k0[0], k0[1], k0[2]; self.zs = zs
+            if k0[3] is None:
+                if hasattr(self, "tiles"): del self.tiles
+            else: self.tiles = k0[3]
+            self.prog["nahOn"].value = 0.0; self.env, self.lights = env0, lights0
         ctx.copy_framebuffer(self.hdr, self.ms)
         ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
         (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b

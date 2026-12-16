@@ -44,7 +44,9 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
     def kopf(p):
         g.sphere(p, 0.108, HAUT, 0.0, 8 * F, 6 * F); limb(g, (p[0], p[1], p[2] - 0.16), (p[0], p[1], p[2] - 0.06), 0.055, 0.05, HAUT, 5)
         if fein and hut is None and muetze: limb(g, (p[0], p[1], p[2] - 0.175), (p[0], p[1], p[2] - 0.135), 0.066, 0.062, (0.80, 0.10, 0.08), 8)   # roter Kragen wie beim Landser
-        if augen:                                                                                                              # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
+        if augen and _kopf.OHNE:                                                                                               # Runde 10 (Nutzer, 4:54): Koepfe ohne Gesicht gelten auch fuer Mengen -> statt Augen/Nase nur Ohren
+            for sd in (1, -1): o_ = Geo(); o_.sphere((0, 0, 0), 1.0, np.asarray(HAUT, float) * 0.96, 0.0, 6, 4); I.add(g, o_, I.tr(p[0] + 0.002, sd * 0.104, p[2] + 0.002) @ I.sc(0.011, 0.006, 0.016))
+        elif augen:                                                                                                            # zwei ruhige Augenpunkte (nur wo die Menge nah an der Kamera steht; Vorgabe aus)
             for sd in (1, -1):                                                                                                 # klein und flach wie bei gesicht(): Auge, Braue; dazu Nasenkeil (keine schwarzen Kugeln)
                 a_ = Geo(); a_.sphere((0, 0, 0), 1.0, (0.11, 0.09, 0.08), 0.0, 6, 4); I.add(g, a_, I.tr(p[0] + 0.097, sd * 0.036, p[2] + 0.011) @ I.sc(0.005, 0.0067, 0.0081))
                 limb(g, (p[0] + 0.099, sd * 0.022, p[2] + 0.027), (p[0] + 0.095, sd * 0.051, p[2] + 0.025), 0.0026, 0.002, np.asarray(haar, float) * 0.9, 4)
@@ -204,7 +206,7 @@ def wagen(g, x, y, ang, r, last="kisten", pferde=2):
     I.limb(w, (1.55, 0, 0.70), (4.5, 0, 0.92), 0.04, 0.035, (0.30, 0.22, 0.14), 5); w.box((2.0, -0.75, 0.70), (2.08, 0.75, 0.76), (0.30, 0.22, 0.14))
     for k in range(pferde):
         sy_ = (k - (pferde - 1) / 2) * 0.9; c = np.array(((0.30, 0.20, 0.13), (0.22, 0.16, 0.12), (0.42, 0.30, 0.20))[int(r.integers(3))])
-        import leben; I.put(w, leben.pferd(c, kopf_unten=(r.random() < 0.3), geschirr=True), 3.25, sy_, 0.0)
+        import leben; I.put(w, leben.pferd(c, kopf_unten=(r.random() < 0.0), geschirr=True), 3.25, sy_, 0.0)   # Runde 10: angespannt = Kopf oben (gesenkt wirkte es von hinten wie ein Nasenbaer)
     I.add(g, w, I.tr(x, y, 0) @ I.rz(ang))
 
 def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
@@ -244,6 +246,7 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
     return g
 
 _art = [0]
+import kopf as _kopf
 GESICHT2 = os.environ.get("GESICHT_ALT") is None                                                            # Runde 5: Augen mit Weiss/Iris/Lid, Lippen, Kinn
 def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10), wenzl=False):
     """Ruhiges Gesicht fuer Nahfiguren (Rueckmeldung: keine Kugelwangen, keine Kugelnase): kleine dunkle Augen, schmale Brauen, Nasenruecken als
@@ -280,7 +283,7 @@ def schreibfigur(u, art, zt, nah=True):
     st = Geo(); h = np.asarray(f.hands[1], float); I.limb(st, tuple(h + np.array((-0.03, -0.01, 0.07))), (hx, hy, zt + 0.004), 0.006, 0.003, (0.78, 0.62, 0.20), 5); I.add(f, st, np.eye(4)); return f
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
-    if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
+    if gewehr == "schulter" and (kw.get("reach") is None or kw["reach"][0] is None) and kw.get("halt") is None and I.GANG2:   # Runde 10: auch wenn nur die RECHTE Hand etwas tut, haelt die linke den Kolben (vorher hing das Gewehr frei, Arme gingen hindurch) sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
     if nah and art is None: _art[0] += 1; art = _art[0]
     if nah and I.KOPF2: kw["kopf_art"] = art                                                                               # der Kopf wird gleich mit dem Gesicht dieses Mannes geformt (kopf.py)
     g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
@@ -626,7 +629,7 @@ class Lechfeld:
             elif drei.LOOK: I.put(g, schreibfigur(1.3 + 2.7 * k, 351 + k, 0.76, False), sx_ - 0.75, sy_, 0.0, 0.0)                 # die anderen: in der Schreibhaltung eingefroren (Haende auf dem Blatt statt starr in der Luft)
             else: I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
             if k != 1:                                                                                                         # an den Nachbartischen dieselbe Handlung, in einem anderen Augenblick eingefroren (Haende sitzen am Gewehr)
-                import momente; mo = momente.Momente.__new__(momente.Momente); mo.LF = sys.modules[__name__]; mo.gew = momente.gewehr98(); I.add(g, mo.ausgabe(3.6 if k == 0 else 6.0, leute=(20 + k, 30 + k, False)), I.tr(gx + 7.5, y0, 0.0))
+                import momente; mo = momente.Momente.__new__(momente.Momente); mo.LF = sys.modules[__name__]; mo.gew = momente.gewehr98(); I.add(g, mo.ausgabe(9.0 if k == 0 else 10.6, leute=(20 + k, 30 + k, False)), I.tr(gx + 7.5, y0, 0.0))   # Runde 10: ruhiger Augenblick NACH der Uebergabe (mitten im Reichen eingefroren wirkte unsauber)
         self.aus_fig = []
         kahl = [(gx + 8.0, gy - 13.0 + k * 13.0, 5.0) for k in range(3)] + [(gx + 13.0, gy - 13.0 + k * 13.0, 3.2) for k in range(3)] + [(STR + 4.0, gy - 19.0 + k * 13.0, 3.5) for k in range(3)]
         def sack(x_, y_):                                                                                                      # abgelegter Rucksack: rund, mit Klappe und gerolltem Mantel

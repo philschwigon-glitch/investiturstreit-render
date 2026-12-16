@@ -163,7 +163,7 @@ class Szene:
         z = math.exp(math.log(ZMAX) * sm(t, 535.6, 537.9)); im, px0 = self.karte("yp"); mp0 = np.array(px0(*MESS)); QS = drei.QS; c = mp0 + (np.array((960.0, 540.0)) - mp0) / z
         if z > 1.0005: w, h = 1920 * QS / z, 1080 * QS / z; im = im.resize(im.size, Image.BILINEAR, box=(c[0] * QS - w / 2, c[1] * QS - h / 2, c[0] * QS + w / 2, c[1] * QS + h / 2))
         px = lambda lo, la: tuple((np.array(px0(lo, la)) - c) * z + (960.0, 540.0)); self.lege(o, im, ka1); zt = ka1
-        for (L_, col_, br_) in KARTE_LINIEN: KG.strich(o, KG.glatt([px(*p) for p in L_], 2), 1.0, col_, br_, ka1 * 0.8)
+        for (L_, col_, br_) in KARTE_LINIEN: KG.strich(o, KG.glatt([px(*p) for p in L_], 2), 1.0, col_, br_, ka1 * (0.8 if col_ is BLAU_K else 0.30))   # Runde 10 (Nutzer, 2:45: „so viele Striche“): Strassen nur noch angedeutet
         q_ = px(2.905, 50.826); o.text((q_[0] + 8, q_[1] - 4), "CANAL", "Inter-Medium.otf", 13, (96, 128, 170), zt * 0.9, "l", 1.5); q_ = px(3.045, 50.772); o.text((q_[0], q_[1] + 8), "LYS", "Inter-Medium.otf", 13, (96, 128, 170), zt * 0.9, "l", 1.5)
         q_ = px(2.815, 50.779); o.line([(q_[0] - 11, q_[1] + 7), (q_[0], q_[1] - 9), (q_[0] + 11, q_[1] + 7), (q_[0] - 11, q_[1] + 7)], (150, 158, 172), 2.0, ka1 * 0.8); o.text((q_[0] + 16, q_[1] + 8), "156 M", "Inter-Medium.otf", 13, (150, 158, 172), zt * 0.8, "l", 1.0)
         Lp = KG.glatt([px(*p) for p in self.linie], 3); KG.strich(o, Lp, 1.0, ROT, 4.0, ka1); q = px(2.925, 50.884); name(o, (q[0] + 120, q[1] - 14), "FRONT LINE", ROT, zt, 20)

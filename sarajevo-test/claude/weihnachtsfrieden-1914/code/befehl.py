@@ -320,15 +320,16 @@ class Befehl:
 
     def gaehner(self, t):
         """Einer gaehnt: die Hand geht vor den Mund, der Kopf in den Nacken (Umlauf 6,5 s)."""
-        u = (t - 303.6) % 6.5; k = sm(0.6, 1.5, u) * (1 - sm(3.0, 3.9, u)); h = 1.77; s = h / 1.75
+        u = (t - 303.6) % 19.0; k = sm(0.6, 1.5, u) * (1 - sm(3.0, 3.9, u)); h = 1.77; s = h / 1.75
         return landser("schulter", nah=True, art=17, h=h, nod=-0.20 * k + 0.05, turn=0.1, reach=(None, (0.155 * s * k + 0.02, -0.03 * k - 0.22 * (1 - k), (1.545 * s) * k + 0.80 * (1 - k))) if k > 0.02 else None)
     def knoepfer(self, t):
         """Einer knoepft noch den Rock zu: beide Haende wandern von Knopf zu Knopf nach oben."""
-        u = (t - 302.0) % 5.2; z = 1.02 + 0.30 * sm(0.0, 4.2, u) + 0.012 * math.sin(u * 9.0); return landser("schulter", nah=True, art=23, h=1.72, nod=0.42, reach=((0.165, 0.035, z), (0.165, -0.035, z + 0.02)))
+        u = (t - 302.0) % 21.0; z = 1.02 + 0.30 * sm(0.0, 4.2, u) + 0.012 * math.sin(u * 9.0); k = sm(0.0, 0.6, u) * (1 - sm(4.4, 5.4, u))          # Runde 10: einmal je 21 s (vorher dauernd), Gewehr bei Fuss statt auf der Schulter (Arme gingen hindurch)
+        return landser(None, nah=True, art=23, h=1.72, nod=0.42 * k + 0.06, reach=((0.165, 0.035, z), (0.165, -0.035, z + 0.02)) if k > 0.02 else None)
     def reiber(self, t):
         """Einer reibt sich die Augen und rueckt die Muetze zurecht."""
-        u = (t - 304.9) % 8.0; k = sm(0.4, 1.1, u) * (1 - sm(2.6, 3.4, u)); h = 1.74; s = h / 1.75
-        return landser("schulter", nah=True, art=29, bart="schnauz", h=h, nod=0.25 * k, reach=((0.15 * s * k + 0.02, 0.05 * k + 0.22 * (1 - k), 1.63 * s * k + 0.80 * (1 - k) + 0.012 * math.sin(u * 11.0) * k), None) if k > 0.02 else None)
+        u = (t - 304.9) % 23.0; k = sm(0.4, 1.1, u) * (1 - sm(2.6, 3.4, u)); h = 1.74; s = h / 1.75                                          # Runde 10: selten, mit der RECHTEN Hand (links liegt das Gewehr)
+        return landser("schulter", nah=True, art=29, bart="schnauz", h=h, nod=0.25 * k, reach=(None, (0.15 * s * k + 0.02, -0.05 * k - 0.22 * (1 - k), 1.63 * s * k + 0.80 * (1 - k) + 0.012 * math.sin(u * 11.0) * k)) if k > 0.02 else None)
 
     def lichter(self, t):
         """Vier Punktlichter, in JEDEM Bild dieselben (kein Umschalten): die Laterne am Blatt (schwaches, langsames Flackern), die des Feldwebels vor Wenzls Kompanie und die der

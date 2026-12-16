@@ -294,6 +294,7 @@ class Muenchen:
         e = cam.eye; d = math.sqrt((max(6.0, min(86.0, abs(e[0]))) - abs(e[0])) ** 2 + (e[1] + 61.35) ** 2 + (e[2] - 1.4) ** 2); a = min(1.0, max(0.0, (85.0 - d) / 45.0)); a = a * a * (3 - 2 * a)   # Gitterstaebe nur aus der Naehe; aus der Ferne ein ruhiges, halb durchsichtiges Band
         if a < 1.0: R.draw(self.m_gitter_f, alpha=0.26 * (1 - a), depth_write=False)
         dm = float(np.linalg.norm(np.asarray(e) - self.mitte)); at = min(1.0, max(0.0, (dm - 80.0) / 70.0)); at = at * at * (3 - 2 * at) * 0.72 * (1.0 - 0.6 * staerke)
+        at = 0.0                                                                                                                   # Runde 10 (Nutzer, 2:09: „schwarze Decke ueber allen“): Flaeche entfernt; Flimmern stattdessen gemessen
         if at > 0.0: R.draw(self.m_teppich, alpha=at, depth_write=False)
         if a > 0.0: R.draw(self.m_gitter, alpha=a)
 

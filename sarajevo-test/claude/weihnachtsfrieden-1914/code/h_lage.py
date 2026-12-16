@@ -116,7 +116,8 @@ class Szene:
         # ---- Fluesse, Strassen, Orte (erst in der Naehe)
         if nah > 0:
             for L in (self.yser, self.lys): d.line([tuple(q) for q in P(L)], fill=c4((58, 84, 122), nah), width=W(2.2), joint="curve")
-            for Sx in STRASSEN: d.line([tuple(q) for q in P([ORTE[n] for n in Sx])], fill=c4(STRASSE, 0.16 * nah + 0.34 * nah2), width=W(1.4 + 1.4 * nah2), joint="curve")
+            ruhe = 1.0 - 0.75 * ramp(t, 352.4, 353.6)                                                                       # Runde 10 (Nutzer, 6:03: „so viele Linien“): sobald die Front steht, treten die Strassen fast ganz zurueck
+            for Sx in STRASSEN: d.line([tuple(q) for q in P([ORTE[n] for n in Sx])], fill=c4(STRASSE, (0.16 * nah + 0.34 * nah2) * ruhe), width=W(1.4 + 1.4 * nah2), joint="curve")
             for n, q in ORTE.items():
                 if n in ("YPRES", "LILLE", "GHELUVELT", "CALAIS"): continue
                 kl = n in ("ZONNEBEKE", "ZANDVOORDE", "BECELAERE", "COMINES", "MESSINES", "TOURCOING", "DADIZELE"); punkt(d, P([q])[0], (3.0 if kl else 4.0) * S, c4((120, 132, 154), nah * (nah2 if kl else 1.0)))

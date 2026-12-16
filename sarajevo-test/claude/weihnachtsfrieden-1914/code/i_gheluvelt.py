@@ -83,7 +83,7 @@ class Szene:
         G.bild(cam, t, "abend", nah=N.abend, aus=[G.MO["lager"]], glut=1.0 - 0.55 * w, front=0.5 * w, fog=0.0012); o = Overlay(cam)
         KG.schild(o, (kx, ky, kz + 2.6), "FIELD KITCHEN", auf(t, 381.3, 384.4, 0.3), dx=80, dy=-110, size=26, sub="ON THE WRONG ROAD"); return self.fertig(o, 0.7)
     def s_C1(self, t):
-        G, N = self.G, self.N; x, y, z, w = G.kol_ort(t, 24, 4.5, ds=3.5); az = 90.0 - math.degrees(w) - 9.0; cam = kam((x, y, z + 1.50, az, 1.0, 44.0)); G.licht("nacht"); G.schatten(None)
+        G, N = self.G, self.N; x, y, z, w = G.kol_ort(t, 31, 5.4, ds=3.5); az = 90.0 - math.degrees(w) - 11.0; cam = kam((x, y, z + 5.6, az, 15.0, 44.0), 16.0)   # Runde 10 (Nutzer, Block 2 0:17: Marsch von hinten „passt gar nicht“): hoeher und weiter zurueck – die Kolonne als Ganzes, die Strasse voraus; G.licht("nacht"); G.schatten(None)
         G.bild(cam, t, "nacht", nah=N.marsch, front=1.0); o = Overlay(cam); KG.tafel(o, "NIGHT MARCH", "FOUR HOURS IN THE DARK", auf(t, 387.6, 391.4)); b = GH.BRAND[0]
         KG.schild(o, (b[0], b[1], hz(*b) + 60.0), "BURNING VILLAGES", auf(t, 390.0, 391.9, 0.3), dx=110, dy=-70, size=24, fill=RED); return self.fertig(o, 0.8)
     def s_C2(self, t):

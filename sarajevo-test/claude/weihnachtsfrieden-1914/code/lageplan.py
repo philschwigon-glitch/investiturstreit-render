@@ -88,3 +88,60 @@ def nah(im, ort, a=1.0, t=0.0, ecke="ro", unter=None):
     if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
     m = int(36 * k); x0 = W - g.size[0] - m if ecke[0] == "r" else m; y0 = m if ecke[1] == "o" else H - g.size[1] - m
     b = Image.fromarray(im).convert("RGBA"); b.alpha_composite(g, (x0, y0)); return np.asarray(b.convert("RGB"))
+
+
+# ---------------------------------------------------------------------------------------------- Frontabschnitt (Runde 10, Nutzer: „wir brauchen andauernd eine kleine
+# Symbolikkarte, dass er immer weiss, wo sich die Szenerie befindet“ – „von wo nach wo laufen sie gerade“): schematischer Ausschnitt vor Messines, wenige hundert Meter.
+# Oben das Dorf auf dem Hoehenruecken, Laufgraben nach vorn, die deutsche Linie (rot), Niemandsland, die britische Linie (khaki). Ein Punkt zeigt den Schauplatz,
+# eine Spur den Weg, der gerade gegangen wird. ANNAHME: schematisch (Abstaende und Verlauf nicht massstaeblich, Grabenabstand dort um 100–200 m belegt).
+A_DORF = (0.74, 0.15); A_LAUF = [(0.74, 0.19), (0.70, 0.27), (0.66, 0.34), (0.63, 0.43)]
+A_DT = [(0.0, 0.47), (0.12, 0.45), (0.25, 0.46), (0.38, 0.43), (0.50, 0.44), (0.63, 0.43), (0.76, 0.45), (0.88, 0.44), (1.0, 0.46)]
+A_BR = [(0.0, 0.73), (0.13, 0.71), (0.26, 0.73), (0.40, 0.70), (0.52, 0.72), (0.64, 0.69), (0.78, 0.71), (0.90, 0.70), (1.0, 0.72)]
+ORTE_A = dict(dorf=A_DORF, graben_dt=(0.38, 0.43), graben_dt2=(0.63, 0.43), mitte=(0.42, 0.575), graben_br=(0.40, 0.70), stab=(0.90, 0.10))
+_abasis = {}
+def _agrund(k):
+    if k not in _abasis:
+        q = 2; kq = k * q; w, h = int(BW * kq), int(BH * kq); im = Image.new("RGBA", (w, h), (52, 58, 56, 240)); dr = ImageDraw.Draw(im); P = lambda L: [(x * w, y * h) for x, y in L]
+        dr.rectangle((0, 0.47 * h, w, 0.71 * h), fill=(70, 72, 64, 255))                                                      # Niemandsland etwas heller
+        dr.line(P([(0.0, 0.20), (0.35, 0.16), (0.74, 0.15), (1.0, 0.13)]), fill=(84, 92, 84, 255), width=int(14 * kq), joint="curve")   # Hoehenruecken
+        dr.line(P(A_LAUF), fill=(170, 74, 64, 255), width=max(1, int(1.6 * kq)), joint="curve")
+        for L, c in ((A_DT, (226, 74, 60, 255)), (A_BR, (196, 170, 112, 255))): dr.line(P(L), fill=c[:3] + (70,), width=int(6 * kq), joint="curve"); dr.line(P(L), fill=c, width=max(2, int(2.6 * kq)), joint="curve")
+        x, y = A_DORF[0] * w, A_DORF[1] * h
+        for j in range(9): a_ = j * 2.4; rr = (0.012 + 0.010 * (j % 3)) * w; dr.rectangle((x + rr * math.cos(a_) - 3 * kq, y + rr * math.sin(a_) * 0.6 - 2.5 * kq, x + rr * math.cos(a_) + 3 * kq, y + rr * math.sin(a_) * 0.6 + 2.5 * kq), fill=(176, 170, 160, 255))
+        f = drei.font("Inter-Bold.otf", 10.5 * kq / drei.QS)
+        dr.text((x - 0.05 * w, y), "MESSINES", font=f, fill=(222, 222, 212, 235), anchor="rm")
+        dr.text((0.03 * w, 0.40 * h), "GERMAN LINE", font=f, fill=(236, 110, 96, 240), anchor="lm"); dr.text((0.03 * w, 0.785 * h), "BRITISH LINE", font=f, fill=(214, 190, 130, 240), anchor="lm")
+        dr.text((0.50 * w, 0.59 * h), "NO MAN'S LAND", font=drei.font("Inter-Bold.otf", 9 * kq / drei.QS), fill=(200, 200, 190, 150), anchor="mm")
+        _abasis[k] = im.resize((int(BW * k), int(BH * k)), Image.LANCZOS)
+    return _abasis[k]
+def abschnitt(im, a, t, ort, weg=None, u=1.0, ecke="ro", name="MESSINES SECTOR", unter=None, farbe=(232, 176, 72)):
+    """Kleine Karte des Frontabschnitts: ort = Schluessel aus ORTE_A oder (x, y) 0..1 (Schauplatz, pulsierender Punkt); weg = Liste von Punkten/Schluesseln (Weg, der gerade
+    gegangen wird), u = Anteil 0..1 (Punkt laeuft mit, gegangene Strecke voll, Rest gestrichelt). farbe: Bernstein = Wenzl/Deutsche, Khaki fuer Briten."""
+    if a <= 0.004: return im
+    H, W = im.shape[:2]; k = W / 1920.0; g = _agrund(k).copy(); dr = ImageDraw.Draw(g); w_, h_ = g.size; A = tuple(farbe) + (255,)
+    pt = lambda p: (ORTE_A[p] if isinstance(p, str) else p); P = lambda p: (pt(p)[0] * w_, pt(p)[1] * h_)
+    if weg:
+        Q = [P(p) for p in weg]; s = np.concatenate([[0], np.cumsum([math.dist(Q[i], Q[i + 1]) for i in range(len(Q) - 1)])]); L = s[-1] * min(1.0, max(0.0, u))
+        for i in range(len(Q) - 1):                                                                                   # Rest gestrichelt
+            n = max(1, int((s[i + 1] - s[i]) / (7 * k)))
+            for j in range(0, n, 2):
+                a0, a1 = j / n, min(1.0, (j + 1) / n); p0 = (Q[i][0] + (Q[i + 1][0] - Q[i][0]) * a0, Q[i][1] + (Q[i + 1][1] - Q[i][1]) * a0); p1 = (Q[i][0] + (Q[i + 1][0] - Q[i][0]) * a1, Q[i][1] + (Q[i + 1][1] - Q[i][1]) * a1)
+                dr.line([p0, p1], fill=tuple(farbe) + (150,), width=max(1, int(1.6 * k)))
+        V = [Q[0]]
+        for i in range(len(Q) - 1):
+            if s[i + 1] <= L: V.append(Q[i + 1])
+            else: f_ = (L - s[i]) / max(s[i + 1] - s[i], 1e-6); V.append((Q[i][0] + (Q[i + 1][0] - Q[i][0]) * f_, Q[i][1] + (Q[i + 1][1] - Q[i][1]) * f_)); break
+        if len(V) > 1: dr.line(V, fill=A, width=max(2, int(2.6 * k)), joint="curve")
+        x, y = V[-1]
+        if len(Q) > 1:                                                                                                    # Pfeilspitze am Ziel
+            e = Q[-1]; d0 = Q[-2]; v = np.array(e) - np.array(d0); v /= max(np.linalg.norm(v), 1e-6); n_ = np.array((-v[1], v[0])); sz = 7 * k
+            dr.polygon([tuple(np.array(e) + v * sz), tuple(np.array(e) - v * sz * 0.6 + n_ * sz * 0.7), tuple(np.array(e) - v * sz * 0.6 - n_ * sz * 0.7)], fill=tuple(farbe) + (190,))
+    else: x, y = P(ort)
+    r = (5.5 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=tuple(farbe) + (150,), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
+    f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS)
+    dr.rectangle((0, h_ - 34 * k, w_, h_), fill=(20, 22, 26, 240)); dr.text((12 * k, h_ - 17 * k), name, font=f2, fill=(232, 176, 72, 255), anchor="lm")
+    if unter: dr.text((12 * k + dr.textlength(name + "   ", font=f2), h_ - 17 * k), "·   " + unter, font=f2, fill=(210, 210, 200, 255), anchor="lm")
+    dr.rectangle((0, 0, w_ - 1, h_ - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))
+    if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
+    m = int(36 * k); x0 = W - w_ - m if ecke[0] == "r" else m; y0 = m if ecke[1] == "o" else H - h_ - m
+    b = Image.fromarray(im).convert("RGBA"); b.alpha_composite(g, (x0, y0)); return np.asarray(b.convert("RGB"))
