@@ -546,7 +546,7 @@ class Gheluvelt:
         KF = ((0.86, 0.84, 0.78), (0.32, 0.20, 0.14), (0.20, 0.18, 0.17)); self.kO = np.array([(40.0 + r.uniform(-40, 40), -230.0 + r.uniform(-40, 40)) for _ in range(9)] + [(690.0 + r.uniform(-30, 30), 40.0 + r.uniform(-30, 30)) for _ in range(7)] + [(990.0 + r.uniform(-25, 25), -160.0 + r.uniform(-25, 25)) for _ in range(6)])
         self.h_kuehe = LB.Herde(R, lambda v, kopf, gang, amp: LB.kuh(kopf, gang, amp, farbe=KF[v]), len(self.kO), r, farben=3, tempo=0.6, schritt=0.95, T=(16.0, 34.0), streu=4.0, gr=(0.94, 1.06), kopf_geh=0.3, schau=0.2)
         self.h_ross = LB.Herde(R, lambda v, kopf, gang, amp: LB.pferd(((0.30, 0.20, 0.13), (0.44, 0.32, 0.20))[v], kopf, gang, amp=amp), 4, r, farben=2, tempo=0.8, schritt=1.2, T=(18.0, 36.0), streu=5.0, gr=(0.95, 1.03), kopf_geh=0.25, schau=0.3)
-        self.m_trage = [R.mesh(trage(k / 8.0)) for k in range(8)]; self.m_sani = [R.mesh(kerl("geh", k / 8.0, gewehr=False, gepaeck=False, binde=True)) for k in range(8)]; self.m_sani_k = R.mesh(kerl("knie", gewehr=False, gepaeck=False, binde=True, k=0.0))
+        NT = self.NT = 24 if drei.LOOK else 8; self.m_trage = [R.mesh(trage(k / NT)) for k in range(NT)]; self.m_sani = [R.mesh(kerl("geh", k / NT, gewehr=False, gepaeck=False, binde=True)) for k in range(NT)]   # Runde 9: 24 statt 8 Schrittbilder (bei 0,8 m/s ruckte der Gang); self.m_sani_k = R.mesh(kerl("knie", gewehr=False, gepaeck=False, binde=True, k=0.0))
         def weich(col, emis, n=26, p=1.25):                                                                               # der Kamera zugewandte Scheibe, zum Rand weich auslaufend (Stapel duenner Scheiben)
             sc = Geo(); a = np.linspace(0, 2 * math.pi, 25)
             for j, rr in enumerate(np.linspace(1.0, 0.06, n) ** p): sc.tris([[(0, 0, j * 0.002), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.002), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.002)] for i in range(24)], col, emis)
@@ -846,9 +846,9 @@ class Gheluvelt:
     def _sanitaeter(self, ta):
         R = self.R
         for (a, b, off) in self.sani:
-            d = 0.8 * (ta - 449.6 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_trage[int(d / 1.55 * 8) % 8], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
+            d = 0.8 * (ta - 449.6 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_trage[int(min(d, L_) / 1.55 * self.NT) % self.NT], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
         for (a, b, off) in self.sani_e:
-            d = 0.85 * (ta - 449.6 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_sani[int(d / 1.55 * 8) % 8], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
+            d = 0.85 * (ta - 449.6 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_sani[int(min(d, L_) / 1.55 * self.NT) % self.NT], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
         k = self.kniender; R.draw(self.m_sani_k, I.place(k[0], k[1], hz(*k), 2.2))
         for p in self._laternen(ta): R.draw(self.m_laterne, I.place(p[0], p[1], p[2], 0.0, 0.34 if self._cam.dist > 40 else 0.16), lit=0.0)
 

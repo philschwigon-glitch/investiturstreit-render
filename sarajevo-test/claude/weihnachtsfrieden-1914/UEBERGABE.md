@@ -295,3 +295,23 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 - Bildzahlen: 2286+2274+1536+3078+1218+780+2874+1524+2664 = 18234 (stimmt). Keine Ausreisser.
 - Kamerahast ueber 9: 39–50 s (Sturzflug in die Zeitung, 10–16,5; bewusst nicht geaendert), 88,2 (9,6), 142,2 (10,0), 218,2 (9,4), 228,2 (9,5), 243,2 (9,8), 286,2 (9,8), 411–412 (9,8), 421,4 (10,4), 549 (9,6).
 - Naechster freier ZIEL-Zweig: vast-weihnacht-68.
+
+## ÜBERGABE Runde 9 (Stand 16.12., mitten in der Arbeit) – HIER WEITERMACHEN
+**Auftrag des Nutzers (bindend):** Rückmeldung zur 10-Minuten-Fassung beheben, dann „im gleichen Zug, bevor du wieder renderst“ die Minuten bis 25 animieren (gleiche Qualität wie die ersten zehn), selbst prüfen, die ersten 25 Minuten rendern und zur Prüfung schicken. Durchgehend arbeiten, kurze deutsche Zwischenstände, nichts ungefragt stoppen.
+
+**Rückmeldung des Nutzers (Videozeit) und Stand:**
+- Hände überall wie früher (Kugel): ERLEDIGT (`innen.HAND` aus; `HAND_AN=1` = Fingerhände).
+- 0:08/0:24 Wenzls Kopf flackert; Anfang zu dunkel; 0:26–0:33 Kamera langsamer + schönere Natur; 0:41 Marktboden flimmert/dunkler Pflasterkasten; 0:50 Übergang zur Zeitung und Zeitung (Flimmern, Hände) wie früher: Helfer „a_brief“ LÄUFT (Bilder in Arbeitsordner k1/).
+- 1:38 Winken, 2:47 Horizont, 2:49 Schreiber, Lupe „Der Feind“ nach links, 3:02 Sprechblase (nur ein Kreuz + Ausrufezeichen), 3:30 Gang beim Einsteigen, 4:33 Zug fährt auf der Karte, 4:49 Klappe am Güterwagen, Ruß Löwen: ERLEDIGT, am Standbild geprüft (k2/).
+- 5:34 Fenster flimmern (Lille), 6:31 Marsch + Rucksäcke, nahe Karte (wie 6:08) oben rechts 6:14–6:50 und um 7:23, 7:00–7:23 mehr Fallende, 7:32 Rückblende „Mützen statt Helme“ (Szene von ca. 2:22), 7:45 echter Gang bei den Trägern: Helfer „g/h/i“ LÄUFT (k3/).
+- 7:57 Flecken/Boden am Appellplatz, 8:50 nahe Karte, 9:16 Kolonnen getrennt, 9:38–9:42 Schnittbild: ERLEDIGT (k4/). Nahe Karte dort = `lageplan.nah(im, ort, a, t, ecke, unter)`; der g/h/i-Helfer baut evtl. eine zweite Fassung → zusammenführen, EINE Karte im ganzen Film.
+
+**Neue Abschnitte (je ein Helfer, alle LAUFEN; Auftragstext im Arbeitsordner `neu_auftrag.txt`):**
+`l_stimmen` 607,8–777,2 · `m_heiligabend` 777,2–941,2 · `n_begegnung` 941,2–1101,5 · `p_weihnachtstag` 1101,5–1196,7 · `q_messines` 1196,7–1345,4 · `r_hand` 1345,4–1502,2 (Grenzen liegen in Sprechpausen der Sprecherdatei v2; srt weicht bis ±1 s ab; Pausenliste im Arbeitsordner `pausen.json`, sonst neu: `ffmpeg -af silencedetect=noise=-32dB:d=0.35`).
+
+**Nach den Helfern zu tun:**
+1. Jeden Bericht lesen, Ergebnis an Standbildern UND Bildfolgen prüfen (Flimmern = zwei Nachbarbilder in voller Auflösung), Übergänge zwischen den neuen Abschnitten ansehen (Anschluss q→r: Niemandsland vor Messines 26.12., Wenzl im Bild).
+2. Abgenommene Stellen dürfen sich nicht ungewollt geändert haben (Vergleichsbilder c 141, e 180/190, f 221/254).
+3. Rechenzeit je Bild stichprobenartig, Speicher: `c_aufbruch` braucht jetzt ~8 GB je Stück → Maschine mit ≥ 96 GB RAM oder TEILE kleiner.
+4. Rendern 0–1502,2 s auf Vast: **SCALE=2 (4K rechnen, 1080p liefern)** – der 1080p-Direktlauf (Runde 8) flimmerte stärker, weil das Verkleinern fehlt; Zeit war gleich. Dem Nutzer ist das mitgeteilt (er wollte eigentlich „4K erst am Ende“ – bei Widerspruch SCALE=1). Nächster ZIEL-Zweig `vast-weihnacht-68`. Hakt eine Maschine: sofort andere mieten. `vast-lauf.sh` erkennt abgeschnittene Stücke jetzt selbst.
+5. Stücke zählen (Dauer × 30), Flimmern/Hast messen (`werkzeug/pruef/hol4k.sh`), zusammensetzen mit Sprecher v2, mit ehrlicher Mängelliste schicken. Eigene Maschinen löschen, Liste prüfen (fremd: `alarich-a1`, nie anfassen).
