@@ -45,7 +45,7 @@ from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
 K = KG.Karte1914; ll = KL.ll; auf = KL.auf; sm = KL.sm; schild = KL.schild
 YZ = 764.0                                                   # Zehmischs Bucht (nicht versetzte Bucht des Modells, 761,8–766,2)
-NFG = dict(coat=(0.37, 0.40, 0.31), legs=(0.32, 0.345, 0.27))           # Feldgrau fuer die Nacht leicht ins Gruene ausgeglichen (unter kuehlem Mondlicht liest es sonst blau)
+NFG = dict(coat=(0.355, 0.383, 0.322), legs=(0.305, 0.33, 0.277))           # Feldgrau fuer die Nacht leicht ins Gruene ausgeglichen (unter kuehlem Mondlicht liest es sonst blau)
 YB = 752.0                                                   # Nachbarbucht: hier stehen der Pfeifer, Moeckel und Zehmisch am Auftritt
 V = 0.95                                                     # Schritt der Abloesung (m/s)
 SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5), (851.0, 0.45), (856.6, 0.5), (879.3, 0.5), (881.2, 0.4), (883.9, 0.4), (886.6, 0.4), (892.8, 0.45), (898.3, 0.4), (902.5, 0.35), (905.35, 0.35), (913.2, 0.3), (914.6, 0.4))
@@ -187,7 +187,7 @@ class Szene:
     def licht(self, nacht, klar=False):
         W, R = self.W, self.R; W.licht(nacht)
         if klar:                                                                                 # sternklare Frostnacht: Mond staerker, Himmel tiefblau, lesbar
-            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.86, 0.88, 0.93); E["skyCol"] = (0.44, 0.47, 0.56); E["gndCol"] = (0.26, 0.27, 0.31); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
+            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.70, 0.74, 0.84); E["skyCol"] = (0.36, 0.40, 0.51); E["gndCol"] = (0.21, 0.23, 0.29); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
     def welt(self, cam, t, nacht, reif=0.0, klar=False, **kw):
         """W.welt mit Reif/Schnee (heller, kuehler Hauch auf Boden und Graeben) und – in der klaren Nacht – ohne Wolkendecke. Nur hier umgelenkt, messines.py bleibt unberuehrt."""
         R, W = self.R, self.W; alt = R.draw; F = self.frost
@@ -317,7 +317,7 @@ class Szene:
         R, W = self.R, self.W; n = 0.72; x = self.gb - 0.74; z = self.zfb + 0.50; pfiff = 897.5 < t < 903.5; moe = t > 903.5
         t0, t1 = (880.6, 884.5) if t < 890 else ((897.7, 903.0) if pfiff else (904.8, 913.7)); u = sm(t, t0, t1)
         cam = Cam((x - 0.1, YB + (0.05 if pfiff else 0.35), z + 1.42), (3.2 - 0.25 * u) if pfiff else (4.0 - 0.35 * u), 338.0 + 2.0 * u, 13.0, 30.0); fl = 1.0 + 0.08 * math.sin(t * 6.3)
-        self.licht(n, True); R.lights = [((self.gb + 0.3, YB + 2.2, self.zfb + 1.9), 7.0, (0.85 * fl, 0.56 * fl, 0.26 * fl)), ((x - 1.2, YB - 1.0, z + 2.6), 6.0, (0.30, 0.36, 0.50))]
+        self.licht(n, True); R.lights = [((self.gb + 0.3, YB + 2.2, self.zfb + 1.9), 5.0, (0.55 * fl, 0.36 * fl, 0.17 * fl)), ((x - 1.2, YB - 1.0, z + 2.6), 6.0, (0.24, 0.28, 0.38))]
         W.schatten((self.gb, YB, self.zb), 60.0); self.welt(cam, t, n, reif=0.30, klar=True, wasser=0.0); kopf = (x - 0.12, YB, z + 1.56)
         if moe:
             R.draw(self.m_pfiff, I.place(x, YB, z, math.pi)); self._m("zl", self.zehm("rede", t, turn=0.3), I.place(x, YB + 0.95, z, math.pi))
