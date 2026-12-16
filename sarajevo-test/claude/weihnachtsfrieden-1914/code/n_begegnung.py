@@ -166,7 +166,7 @@ def hecke_winter(g, a, b, r, H):
     """Kahle Dezemberhecke: dunkle, dichte Strauchballen mit herausragenden Ruten (nichts duenner als 6 cm), hier und da eine Luecke."""
     a = np.asarray(a, float); b = np.asarray(b, float); L = float(np.linalg.norm(b - a)); s = 0.0
     while s < L:
-        p = a + (b - a) * (s / L) + r.normal(0, 0.12, 2); rr = r.uniform(0.55, 0.9); hh = r.uniform(1.0, 1.6); c = np.array((0.40, 0.35, 0.25)) * r.uniform(0.8, 1.2); z = H(p[0], p[1])
+        p = a + (b - a) * (s / L) + r.normal(0, 0.12, 2); rr = r.uniform(0.55, 0.9); hh = r.uniform(1.0, 1.6); c = np.array((0.31, 0.26, 0.17)) * r.uniform(0.8, 1.2); z = H(p[0], p[1])
         if r.random() > 0.05:
             for j in range(4):                                                                                          # mehrere kleine Ballen statt einer Kugel: unruhiger Umriss
                 w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.45) * rr; cc = c * r.uniform(0.85, 1.25); sp = Geo(); sp.sphere((0, 0, 0), 1.0, cc, 0.0, 8, 5)
@@ -236,7 +236,7 @@ class Szene:
         za = zg
         self.kA = [(940.0, B((gx - 8.2, YM - 1.3, za + 1.55), 268.0, 7.0, 8.0, 40.0)), (945.2, B((gx - 9.6, YM - 1.2, za + 1.75), 268.0, 7.0, 8.5, 40.0)), (948.5, B((gx - 10.2, YM - 1.2, za + 2.9), 269.0, 11.0, 10.0, 40.0)),
                    (954.0, B((gx - 11.0, YM - 2.0, za + 4.8), 270.0, 11.5, 24.0, 40.0)), (960.6, B((gx - 13.0, YM - 2.6, za + 6.2), 270.5, 9.5, 30.0, 40.0))]
-        self.kB = [(958.6, (mi, YM + 0.1, zm + 1.08, 7.4, -12.0, 10.0, 38.0)), (964.0, (mi, YM + 0.1, zm + 1.10, 6.5, -20.0, 12.0, 38.0)), (974.2, (mi, YM + 0.1, zm + 1.10, 6.1, -26.0, 13.0, 38.0))]
+        self.kB = [(958.6, (mi, YM + 0.1, zm + 1.08, 7.4, 12.0, 10.0, 38.0)), (964.0, (mi, YM + 0.1, zm + 1.10, 6.5, 20.0, 12.0, 38.0)), (974.2, (mi, YM + 0.1, zm + 1.10, 6.1, 26.0, 13.0, 38.0))]
         self.kC = [(972.2, B((gx + 9.5, YM - 8.0, za + 4.3), 281.0, 6.0, 52.0, 40.0)), (976.6, B((gx + 8.5, YM - 8.3, za + 4.6), 280.0, 6.5, 52.0, 40.0)), (981.4, B((gx + 2.0, YM - 9.5, za + 5.6), 277.0, 8.0, 52.0, 40.0))]
         xb = self.bxB; zf = self.zfB = zb + 0.04 - MS.TIEF_F
         self.kD = [(979.4, (xb + 0.4, YB + 0.3, zf + 1.15, 11.5, 352.0, 27.0, 36.0)), (985.5, (xb + 0.15, YB + 0.2, zf + 1.15, 6.4, 356.0, 24.0, 36.0)), (995.6, (xb + 0.15, YB + 0.4, zf + 1.18, 5.9, 358.0, 23.0, 36.0)),
@@ -256,7 +256,7 @@ class Szene:
     def lege(self, o, im, a):
         if a <= 0.004: return
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
-    def welt(self, cam, t, ort=0, volk=0.0, klatsch=None, posten=True, lights=(), fog=None):
+    def welt(self, cam, t, ort=0, volk=0.0, klatsch=None, posten=True, lights=(), fog=None, ohne=None):
         """Klare Frostnacht mit Halbmond: Gelaende, Graeben, Draht, Posten, Hecke, Waldrand, Rauch. volk 0..1 = die Maenner sind aufgetaucht; klatsch = Takt."""
         R, W = self.R, self.W; W.licht(1.0); R.lights = list(lights)[:4]                                                # Punktlichter muessen VOR R.begin stehen
         R.env.update(sunDir=MOND, sunCol=(0.70, 0.78, 1.00), skyCol=(0.46, 0.52, 0.74), gndCol=(0.23, 0.26, 0.36), fogCol=(0.075, 0.105, 0.19), zenith=(0.018, 0.032, 0.075), stars=0.6)
@@ -269,6 +269,7 @@ class Szene:
         for S, ms_, deutsch in ((D_, self.m_dv, True), (B_, self.m_bv, False)):
             n = len(S); sg = -1.0 if deutsch else 1.0; alle = np.concatenate([S[:, :2] * sg, S[:, 2:3] - tief * (np.arange(n)[:, None] % 5 != 2), S[:, 3:4], np.ones((n, 3))], 1).astype(np.float32); M = I.rz(math.pi) if deutsch else None
             sicht = (np.arange(n) % 5 == 2) | (volk > 0.02)
+            if ohne is not None and deutsch: sicht = sicht & (np.abs(S[:, 1] - ohne) > 1.5)                             # Platz fuer eine ausgearbeitete Figur
             if klatsch is None: A = alle[sicht]; R.draw(R.instances(ms_[4], A), M) if len(A) else None
             else:
                 st = int(klatsch); ph = (np.arange(n) * 3 + st) % 4
@@ -536,9 +537,9 @@ class Szene:
     def s_kerzen(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.kG, t); eL = auf(t, 1069.9, 1074.4, 0.6); lb = None; gk, zk = self.gxK, self.zK
         if eL > 0:                                                                                                    # Lupe: Zehmisch wach ueber dem Tagebuch
-            x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
+            x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, ohne=YZ, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
             pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); lb = quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
-        self.welt(cam, t, volk=1.0, lights=self.lampen(self.lichter(cam, t, nur=True))); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
+        self.welt(cam, t, volk=1.0, ohne=YZ, lights=self.lampen(self.lichter(cam, t, nur=True))); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
         # zwei Maenner vorn: einer kniet auf der Brustwehr und setzt ein Baeumchen, einer stellt eine Kerze hin
         y1 = YK - 1.1; x1 = float(W.gx(y1)) - 1.05; u = sm(t, 1056.2, 1058.4); g, M = self.nah("k1", hock, x1, y1, math.pi, z=self.Hf(x1, y1) + 0.70, hz=0.36, art=12, h=1.74, lean=round(0.45 - 0.15 * u, 3), nod=0.3, reach=((0.52, 0.10, round(0.42 - 0.2 * (1 - u), 3)), (0.52, -0.10, round(0.42 - 0.2 * (1 - u), 3))))
         self.lichter_schein(cam, fl, t); o = Overlay(cam)

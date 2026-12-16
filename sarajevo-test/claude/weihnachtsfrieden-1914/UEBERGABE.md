@@ -317,3 +317,17 @@ Offen: Szenen vor 1:16 und nach 4:18 sind nur automatisch angepasst, nicht auf d
 3. Rechenzeit je Bild stichprobenartig, Speicher: `c_aufbruch` braucht jetzt ~8 GB je Stück → Maschine mit ≥ 96 GB RAM oder TEILE kleiner.
 4. Rendern 0–1502,2 s auf Vast: **SCALE=2 (4K rechnen, 1080p liefern)** – der 1080p-Direktlauf (Runde 8) flimmerte stärker, weil das Verkleinern fehlt; Zeit war gleich. Dem Nutzer ist das mitgeteilt (er wollte eigentlich „4K erst am Ende“ – bei Widerspruch SCALE=1). Nächster ZIEL-Zweig `vast-weihnacht-68`. Hakt eine Maschine: sofort andere mieten. `vast-lauf.sh` erkennt abgeschnittene Stücke jetzt selbst.
 5. Stücke zählen (Dauer × 30), Flimmern/Hast messen (`werkzeug/pruef/hol4k.sh`), zusammensetzen mit Sprecher v2, mit ehrlicher Mängelliste schicken. Eigene Maschinen löschen, Liste prüfen (fremd: `alarich-a1`, nie anfassen).
+
+### Runde 9b – Durchsicht der neuen Abschnitte (Stand der Standbilder, nichts gerendert)
+
+Alle sechs neuen Module liegen vor (l_stimmen, m_heiligabend, n_begegnung, p_weihnachtstag, q_messines, r_hand). Geprüft nur auf Standbildern (Arbeitsordner `wf/<modul>/`), nichts in Bewegung gesehen. Befunde und an die Helfer gegebene Nacharbeit:
+
+- **Schnee-Streifen (p, q, r, auch a_brief 26–33 s):** Die Ackerfurchen aus `graben.py` zeichneten bei tiefer Sonne harte blaue Bänder wie Fahrbahnen. Zentral abgeflacht (Rippenhöhe 7,5 → 3,4 cm, Schattenfarbe heller). Nach jedem weiteren Eingriff p 1108/1142, q 1241, a_brief 30 ansehen.
+- **n_begegnung:** Anschlussfehler – grüne Wiese und kräftig blaue deutsche Uniformen, während m (davor, gleiche Nacht) und p (danach) gefrorenen weißen Boden und Feldgrau zeigen. Helfer gleicht an m_heiligabend an. Vor dem Rendern Schnitt 941.2 und 1101.5 nebeneinander prüfen.
+- **m_heiligabend:** 866–905 s stand fast 40 s dieselbe dunkle Übersicht; Helfer baut nahe Einstellungen ein (Singen, britischer Graben, Pfiff, Möckel und Huss). Übersicht heller.
+- **q_messines:** Nacht 1264–1285 kahl (keine Umgebung), Brustwehr 1305–1310 ohne Grabentiefe, Wenzl bei 1345 ohne Mütze – Nacharbeit läuft.
+- **r_hand:** gut; Ruine aus rosa Würfeln lesbarer machen, Wenzl von hinten (Haar nur unter der Mütze), Abgleich mit q am Schnitt 1345.4.
+- **p_weihnachtstag:** gut; Friseur-Bild 1171 (Kasten verdeckt Vordergrund), Fußball zu klein.
+- **l_stimmen:** brauchbar; offene Schwächen siehe Bericht im Dateikopf (leere Tiefzoom-Karten, kahler Stabshof, kleine Lupen, unvermessene Strecken 634–651 und 704–773).
+
+Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesicht, Kugelhände, Wenzl überall gleich (Mütze, blondes Haar darunter), Boden ab Heiligabend überall gefroren/weiß.

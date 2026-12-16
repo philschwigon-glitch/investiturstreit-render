@@ -74,13 +74,13 @@ def _dir(az, el):
 def _licht(sun, sunCol, sky, gnd, fog, zen, stars=0.0, scheibe=0.0, wolke=(1.0, 0.90, 0.80, 0.6), wa=0.55):
     return dict(sunDir=sun, sunCol=sunCol, skyCol=sky, gndCol=gnd, fogCol=fog, zenith=zen, stars=stars, scheibe=scheibe, wolke=wolke, wa=wa)
 
-MORGEN_S = _dir(128.0, 5.0)
+MORGEN_S = (0.635, -0.757, 0.156)                                          # wie r_hand.MORGEN (Azimut 140 Grad, 9 Grad hoch) – gleiche Sonne an der Uebergabe
 TAG = _licht(graben.SONNE, (1.45, 1.05, 0.70), (0.50, 0.57, 0.74), (0.42, 0.42, 0.47), (0.93, 0.85, 0.79), (0.44, 0.56, 0.78), scheibe=1.0)
 VORMITTAG = _licht(_dir(150.0, 10.0), (1.30, 1.10, 0.86), (0.52, 0.58, 0.72), (0.40, 0.41, 0.46), (0.86, 0.86, 0.88), (0.46, 0.58, 0.80), scheibe=1.0, wolke=(0.95, 0.95, 0.98, 0.5))
-MORGEN = _licht(MORGEN_S, (1.40, 0.98, 0.64), (0.54, 0.60, 0.76), (0.48, 0.48, 0.54), (0.94, 0.84, 0.78), (0.44, 0.55, 0.78), scheibe=1.0)
+MORGEN = _licht(MORGEN_S, (1.42, 1.10, 0.80), (0.50, 0.58, 0.76), (0.42, 0.42, 0.47), (0.91, 0.87, 0.85), (0.42, 0.56, 0.80), scheibe=1.0)       # Werte wie r_hand.feldlicht
 DAEMMER = _licht(MORGEN_S, (0.36, 0.34, 0.42), (0.50, 0.56, 0.74), (0.40, 0.42, 0.52), (0.50, 0.53, 0.66), (0.20, 0.27, 0.46), wolke=(0.62, 0.62, 0.80, 0.7), wa=0.45)
 ABEND = _licht(graben.SONNE, (0.50, 0.40, 0.40), (0.50, 0.54, 0.72), (0.38, 0.39, 0.48), (0.56, 0.50, 0.60), (0.20, 0.26, 0.46), wolke=(0.80, 0.62, 0.66, 0.7), wa=0.5)
-NACHT = _licht(_dir(215.0, 38.0), (0.42, 0.50, 0.74), (0.34, 0.42, 0.66), (0.22, 0.26, 0.38), (0.12, 0.15, 0.25), (0.035, 0.05, 0.11), stars=0.8, wolke=(0.30, 0.36, 0.55, 0.8), wa=0.25)
+NACHT = _licht(_dir(200.0, 30.0), (0.62, 0.72, 1.00), (0.32, 0.40, 0.64), (0.18, 0.22, 0.34), (0.12, 0.15, 0.25), (0.035, 0.05, 0.11), stars=0.8, wolke=(0.30, 0.36, 0.55, 0.8), wa=0.25)
 MODELL = _licht((0.30, -0.86, 0.42), (1.05, 0.98, 0.88), (0.52, 0.58, 0.70), (0.30, 0.31, 0.34), (0.80, 0.83, 0.88), (0.50, 0.62, 0.80))
 
 def _mix(A, B, u):
@@ -204,8 +204,7 @@ class Szene:
 
     def _treffen(self, r):
         """O: gemischte Gruppen in der Mitte des Niemandslands (etwa der halbe Zug und ebenso viele Englaender); feste Gruppe mit Mundharmonika und Helmen."""
-        ab = self.ab; cu, cv = -ab * 0.50, 7.0
-        while not all(self.ohne_trichter(cu + a, cv + b, 2.2) for a, b in ((0, 0), (-3, 3), (4, -2), (6.5, -3.5))): cv += 1.0
+        ab = self.ab; cu, cv = -78.0 - 6.4, 6.0 + 3.6                                          # Wenzl steht genau auf r_hand.U0/V0 = (-78, 6), Blick nach Westen
         self.C = (cu, cv); g = Geo(); P = self.P
         def setz(f, u, v, ang): I.add(g, f, I.place(*P(u, v), ang))
         # Mundharmonika: Englaender spielt, zwei Deutsche und ein Englaender hoeren zu
@@ -224,7 +223,7 @@ class Szene:
                 setz(f, u, v, w + math.pi + r.uniform(-0.3, 0.3))
             n += 1
         self.m_treff = self.R.mesh(g)
-        self.pWn = (cu + 6.4, cv - 3.6); gw = Geo(); I.add(gw, MS.wenzl_fig(None, rucksack=False, turn=0.12), I.place(*P(*self.pWn), math.pi - 0.25)); self.m_wenzl_nm = self.R.mesh(gw)
+        self.pWn = (cu + 6.4, cv - 3.6); gw = Geo(); I.add(gw, MS.wenzl_fig(None, False, True, nod=0.04), I.place(*P(*self.pWn), math.pi)); self.m_wenzl_nm = self.R.mesh(gw)
 
     def _baum(self):
         """N: kleine Fichte mit Kerzen auf der Brustwehr."""
@@ -413,7 +412,7 @@ class Szene:
         # zwei vom abgeloesten Regiment stehen am Weg
         ps = self.auf(B, B[0][-1] - 29.0); A = (ps[0] + 0.3, ps[1] + 1.9); Bq = (ps[0] - 1.0, ps[1] + 2.3)
         dyn.append((self.fig("ab1", lambda: self.deutscher(31, rucksack=True, reach=(None, (0.36, -0.20, 1.18)), turn=-0.2)), I.place(*self.P(*A), -1.75))); dyn.append((self.fig("ab2", lambda: self.deutscher(33, rucksack=True, turn=0.3)), I.place(*self.P(*Bq), -1.2)))
-        cam = KG.fahrt([(1261.0, (pw[0] - 2.5, pw[1] + 0.3, pw[2] + 1.0, 15.0, 52.0, 8.0, 36.0)), (1268.0, (pw[0] - 2.0, pw[1] + 0.3, pw[2] + 1.0, 12.5, 60.0, 7.0, 36.0)), (1276.6, (pw[0] - 1.0, pw[1] + 0.6, pw[2] + 1.1, 9.5, 68.0, 6.0, 36.0))], t)
+        cam = KG.fahrt([(1261.0, (pw[0] - 5.0, pw[1] + 1.2, pw[2] + 1.0, 17.0, 296.0, 12.0, 36.0)), (1268.0, (pw[0] - 4.5, pw[1] + 1.2, pw[2] + 1.0, 14.5, 302.0, 11.0, 36.0)), (1276.6, (pw[0] - 3.0, pw[1] + 1.2, pw[2] + 1.1, 11.5, 308.0, 10.0, 36.0))], t)
         self.welt(cam, NACHT, t - 1200.0, dyn=dyn, leben=False); o = Overlay(cam)
         for k, (m, M) in enumerate(dyn[:6]):
             q = ((t + k * 0.7) / 2.9) % 1.0
@@ -442,7 +441,7 @@ class Szene:
             dyn.append((self.g_wink(False, k % 3, t) if e > 0.95 and k % 4 != 3 else self.g_steh(False, k % 3), I.place(p[0], p[1], z, 0.15 * math.sin(k * 3.0))))
     def s_brust(self, t):
         gx, gy, gz = self.G.wenzl; dyn = []; self.offiziere(t, dyn)
-        cam = KG.fahrt([(1275.0, (gx + 0.4, gy + 0.5, gz - 0.25, 7.2, 82.0, 4.0, 34.0)), (1282.5, (gx + 0.6, gy + 0.6, gz - 0.2, 6.2, 80.0, 4.0, 34.0)), (1289.5, (gx + 1.4, gy + 1.0, gz + 0.1, 7.4, 76.0, 5.0, 34.0))], t)
+        cam = KG.fahrt([(1275.0, (gx + 1.0, gy + 0.8, gz - 0.6, 10.5, 64.0, 19.0, 34.0)), (1282.5, (gx + 1.2, gy + 0.9, gz - 0.6, 9.4, 60.0, 18.0, 34.0)), (1289.5, (gx + 1.8, gy + 1.2, gz - 0.4, 10.0, 56.0, 17.0, 34.0))], t)
         self.welt(cam, self.licht_morgen(t), t - 1250.0, dyn=dyn); o = Overlay(cam)
         a = pulse(t, 1276.3, 1282.6, 0.4, 0.4)
         if a > 0.004:                                                                          # Briefblatt: Zeilen als Schriftzuege, ein halber Satz hervorgehoben
@@ -473,7 +472,7 @@ class Szene:
 
     def s_steht(self, t):
         gx, gy, gz = self.G.wenzl; dyn = []; self.offiziere(t, dyn); self.englaender(t, dyn); L = self.licht_morgen(t)
-        cam = KG.fahrt([(1297.8, (gx + 0.5, gy + 0.2, gz - 0.2, 7.0, 104.0, 3.0, 34.0)), (1305.0, (gx + 0.5, gy + 0.2, gz - 0.2, 6.0, 100.0, 3.0, 34.0)), (1313.4, (gx + 0.4, gy + 0.2, gz - 0.2, 5.2, 96.0, 3.0, 34.0))], t)
+        cam = KG.fahrt([(1297.8, (gx + 1.2, gy + 0.1, gz - 0.6, 10.0, 116.0, 17.0, 34.0)), (1305.0, (gx + 1.2, gy + 0.1, gz - 0.6, 9.0, 111.0, 16.0, 34.0)), (1313.4, (gx + 1.0, gy + 0.1, gz - 0.6, 8.2, 106.0, 15.0, 34.0))], t)
         self.welt(cam, L, t - 1250.0, dyn=dyn); o = Overlay(cam)
         for p, s in ((self.pO, "l"), (self.pO2, "r")): blase.zeichne(o, cam, (p[0], p[1], p[2] + 1.97), "nein", pulse(t, 1300.8, 1303.3, 0.25, 0.3), s, 1.0)
         KG.schild(o, (self.pO[0], self.pO[1], self.pO[2] + 1.3), "OFFICERS", pulse(t, 1300.8, 1303.3, 0.3, 0.3), 120, -150, 24, GRAU)
@@ -549,7 +548,8 @@ class Szene:
             d = 1.15 * (t - 1330.0) + 3.0 * k; lim = 16.0 + 2.5 * k
             if k % 2 == 0: u0 = cu + 34.0 + 3 * k; v = cv + 8.0 - 6.0 * k; (self.geher(dyn, True, k, u0 - d, v, math.pi, d) if d < lim else dyn.append((self.g_steh(True, k + 3), I.place(*self.P(u0 - lim, v), math.pi))))
             else: u0 = cu - 36.0 - 3 * k; v = cv - 12.0 + 7.0 * k; (self.geher(dyn, False, k, u0 + d, v, 0.0, d) if d < lim else dyn.append((self.g_steh(False, k), I.place(*self.P(u0 + lim, v), 0.0))))
-        K = [(1335.8, (c0[0] + 1.0, c0[1] + 0.5, c0[2] + 1.0, 44.0, 292.0, 13.0, 36.0)), (1340.6, (c0[0] - 0.8, c0[1] + 1.2, c0[2] + 1.1, 15.0, 297.0, 8.0, 36.0)), (1343.4, (c0[0] + 1.6, c0[1] - 1.0, c0[2] + 1.1, 12.0, 300.0, 7.0, 36.0)), (1346.2, (c0[0] + 2.4, c0[1] - 1.6, c0[2] + 1.1, 11.0, 301.0, 6.5, 36.0))]
+        pw = self.P(*self.pWn); E = (pw[0] - 0.9, pw[1] + 1.6, pw[2] + 1.0, 10.5, 340.0, 8.0, 34.0)             # Schlusskamera = erste Kamera von r_hand (k1 bei 1345,4)
+        K = [(1335.8, (c0[0] + 1.0, c0[1] + 0.5, c0[2] + 1.0, 44.0, 316.0, 13.0, 36.0)), (1340.6, (c0[0] - 0.6, c0[1] + 1.0, c0[2] + 1.1, 15.5, 326.0, 9.0, 35.0)), (1343.6, (c0[0] + 2.6, c0[1] - 1.0, c0[2] + 1.05, 12.5, 334.0, 8.0, 34.0)), (1345.4, E), (1347.0, E)]
         cam = KG.fahrt(K, t); stat = [self.m_treff, self.m_wenzl_nm]
         self.welt(cam, L, t - 1250.0, dyn=dyn, stat=stat); o = Overlay(cam)
         for k, (pu, pv) in enumerate((self.pH, self.pP, self.pWn, (cu - 1.3, cv + 1.5), (cu + 3.2, cv - 1.0))):                  # Atem
