@@ -13,8 +13,15 @@ ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s)
   846,3–851,0  „the English dead from the 19th are still lying in front of his wire“: Kran ueber Brustwehr und Draht
   851,0–856,6  „his old trench has sunk into the mud … digging a new one“: von oben – alter Graben voll Schlamm, neuer Graben, Schanzende
   856,6–879,3  „they move in · a table of gifts · nuts, apples, gingerbread, stollen · Zehmisch says a few words · gives an order · writes it down“ + der Befehl im Wortlaut
-  879,3–914,6  „nobody asked him · not a single carol yet · nobody on the other side knows · every reason for revenge · in writing as an order · he orders the opposite ·
-               whistles across on two fingers · whistles back · Moeckel · call across in English · they get an answer“: Profil des Niemandslands, Lupen, Boegen, Sprechblasen
+  879,3–881,2  „nobody asked him“: kurze Uebersicht Niemandsland im Mondlicht (beide Graeben benannt)
+  881,2–883,9  „not a single carol has been sung yet“: nah am deutschen Auftritt, Posten lauschen, Blase Note durchgestrichen
+  883,9–886,6  „nobody on the other side knows“: Gegenschuss britischer Graben, drei Briten an der Brustwehr, grosses Fragezeichen
+  886,6–892,8  „five days after an attack … every reason for revenge“: Kran ueber den Gefallenen, Kalender 19.–24.12.
+  892,8–898,3  „in writing as an order · he orders the opposite“: Laengsschnitt, Zehmisch schreibt; Tafeln ARMY ORDER „TAKE REVENGE“ / HIS DIARY „NOT A SHOT“
+  898,3–902,5  „one of his men whistles across on two fingers“: nah, der Pfeifer am Auftritt, Schallboegen
+  902,5–905,4  „somebody whistles back“: Gegenschuss britischer Graben, Schallboegen khaki
+  905,4–913,2  „Moeckel, lived in England · he and Zehmisch call across in English“: nah, Moeckel und Zehmisch am Auftritt, Rufe, Atemhauch
+  913,2–914,6  „and they get an answer“: Gegenschuss, britischer Ruf
   914,6–941,2  „Moeckel and Huss want to go out · he can say no · if he lets them go … · if he holds them back … · they go“ (940,3): Laengsschnitt, zwei Wege als Tafeln;
                940,3 steigen die beiden auf den Auftritt; 0,4 s Abblende (Uebergabe an n_begegnung: sie kriechen durch den eigenen Draht)
 
@@ -26,6 +33,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
   * Wortlaut der britischen Warnung nach Brown/Seaton („It is thought possible that the enemy may be contemplating an attack during Xmas or New Year.
     Special vigilance will be maintained …“) – bitte gegenpruefen. St-Omer als Sitz des GHQ (belegt).
   * Der Befehl steht als Zitat in den Worten des Sprechers (englisch); die Worte blenden gleichmaessig ueber 871,6–878,8 ein (keine Wortzeiten fuer diesen Abschnitt).
+  * Keine Kerzen/Baeumchen auf der Brustwehr bis 914 s: der Sprecher sagt, es sei noch kein Lied gesungen; wann bei St. Yvon Lichter aufgestellt wurden, ist hier nicht belegt.
   * „ARMY ORDER · TAKE REVENGE“ greift die Tafel aus g_befehl auf. Moeckel/Huss: nur die Namen sind belegt, Aussehen frei.
 """
 import math
@@ -178,7 +186,7 @@ class Szene:
     def licht(self, nacht, klar=False):
         W, R = self.W, self.R; W.licht(nacht)
         if klar:                                                                                 # sternklare Frostnacht: Mond staerker, Himmel tiefblau, lesbar
-            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.80, 0.88, 1.12); E["skyCol"] = (0.42, 0.50, 0.74); E["gndCol"] = (0.24, 0.28, 0.40); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
+            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.82, 0.86, 1.02); E["skyCol"] = (0.42, 0.50, 0.74); E["gndCol"] = (0.24, 0.28, 0.40); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
     def welt(self, cam, t, nacht, reif=0.0, klar=False, **kw):
         """W.welt mit Reif/Schnee (heller, kuehler Hauch auf Boden und Graeben) und – in der klaren Nacht – ohne Wolkendecke. Nur hier umgelenkt, messines.py bleibt unberuehrt."""
         R, W = self.R, self.W; alt = R.draw; F = self.frost

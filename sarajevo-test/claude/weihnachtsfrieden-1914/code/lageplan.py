@@ -52,6 +52,7 @@ NL0, NL1, NB0, NB1 = 2.62, 3.38, 50.545, 50.90
 N_ORTE = dict(lille=("LILLE", (3.06, 50.63)), gheluvelt=("GHELUVELT", (2.994, 50.834)), messines=("MESSINES", (2.895, 50.765)), ypern=("YPRES", (2.885, 50.851)), menin=("MENIN", (3.121, 50.796)),
               armentieres=("ARMENTIÈRES", (2.88, 50.688)), comines=("COMINES", (3.01, 50.765)), wytschaete=("WYTSCHAETE", (2.883, 50.787)))
 N_FOLGE = ["lille", "gheluvelt", "messines"]
+N_EXTRA = dict(st_yvon=("ST. YVON", (2.9045, 50.7436), "messines"), ploegsteert=("PLOEGSTEERT WOOD", (2.913, 50.7345), "messines"))   # Orte ohne eigenen Punkt im Grund: Wenzls Weg bis zum Bezugsort, dann nur der Ortspunkt (eine Karte fuer den ganzen Film)
 N_FRONT = [(2.93, 50.905), (2.985, 50.87), (3.005, 50.838), (2.975, 50.81), (2.925, 50.79), (2.905, 50.765), (2.90, 50.735), (2.905, 50.70), (2.89, 50.665), (2.85, 50.62), (2.82, 50.585), (2.80, 50.54)]
 N_STR = [["ypern", "gheluvelt", "menin"], ["ypern", "wytschaete", "messines", "armentieres", "lille"], ["lille", "comines"], ["lille", "menin"], ["comines", "messines"], ["comines", "gheluvelt"]]
 _nbasis = {}
@@ -76,10 +77,11 @@ def _ngrund(k):
 def nah(im, ort, a=1.0, t=0.0, ecke="ro", unter=None):
     """Nahkarte Flandern in der Bildecke: ort = lille | gheluvelt | messines (Wenzls Ort, Bernstein, pulsiert), sein Weg von Lille her; sonst wie drauf()."""
     if a <= 0.004: return im
-    H, W = im.shape[:2]; k = W / 1920.0; g = _ngrund(k).copy(); dr = ImageDraw.Draw(g); A = (232, 176, 72, 255); P = [_nxy(*N_ORTE[n][1], k) for n in N_FOLGE[:N_FOLGE.index(ort) + 1]]
+    H, W = im.shape[:2]; k = W / 1920.0; g = _ngrund(k).copy(); dr = ImageDraw.Draw(g); A = (232, 176, 72, 255); ziel = N_EXTRA[ort][2] if ort in N_EXTRA else ort; P = [_nxy(*N_ORTE[n][1], k) for n in N_FOLGE[:N_FOLGE.index(ziel) + 1]]
     if len(P) > 1: dr.line(P, fill=(232, 176, 72, 200), width=max(2, int(2.0 * k)), joint="curve")
+    if ort in N_EXTRA: P.append(_nxy(*N_EXTRA[ort][1], k))                                              # Nebenort: Weg endet bei Wenzls Ort, der Punkt zeigt den Schauplatz
     x, y = P[-1]; r = (5.5 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
-    f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS); name = N_ORTE[ort][0]
+    f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS); name = (N_EXTRA[ort] if ort in N_EXTRA else N_ORTE[ort])[0]
     dr.rectangle((0, g.size[1] - 34 * k, g.size[0], g.size[1]), fill=(20, 22, 26, 240)); dr.text((12 * k, g.size[1] - 17 * k), name, font=f2, fill=A, anchor="lm")
     if unter: dr.text((12 * k + dr.textlength(name + "   ", font=f2), g.size[1] - 17 * k), "·   " + unter, font=f2, fill=(210, 210, 200, 255), anchor="lm")
     dr.rectangle((0, 0, g.size[0] - 1, g.size[1] - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))

@@ -65,7 +65,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, front, innen as I, messines as MS, gheluvelt as GH, lechfeld as LF, natur, blase
+import drei, lageplan, gemein as KG, front, innen as I, messines as MS, gheluvelt as GH, lechfeld as LF, natur, blase
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
@@ -618,7 +618,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------
     def frame(self, t):
-        ta = t + self.A0; im = self._frame(ta); im = self.inset(im, 0, auf(ta, 942.4, 951.2, 0.7), ta); im = self.inset(im, 1, auf(ta, 1081.2, 1088.6, 0.7), ta)
+        ta = t + self.A0; im = self._frame(ta); im = lageplan.nah(im, "st_yvon", auf(ta, 942.4, 951.2, 0.7), ta, "ro", "24 DEC 1914"); im = lageplan.nah(im, "ploegsteert", auf(ta, 1081.2, 1088.6, 0.7), ta, "ro", "24 DEC 1914")   # die EINE nahe Karte des Films (lageplan.nah)
         f = ramp(ta, self.A0 + 0.02, self.A0 + 0.42) * (1 - ramp(ta, self.A0 + self.DUR - 0.5, self.A0 + self.DUR - 0.05))
         if f < 0.999: im = (im.astype(np.float32) * f + 0.5).astype(np.uint8)
         return im
