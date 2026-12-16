@@ -338,7 +338,7 @@ class Szene:
         a = auf(ta, 1380.4, 1397.8, 0.4)
         if a > 0:
             feind(o, 5, max(0.0, 1 - (ta - 1380.5) / 0.7) if ta >= 1380.5 else 0.0, a); o.text((132, 226), "STILL IN THE LETTER", "Inter-Bold.otf", 18, RED, a * ramp(ta, 1383.2, 1383.7), "m", 2.0)
-            zbox(o, ta, [worte("“THE MOST HATED ENEMIES”", 1380.5, 1382.3)], 930.0, 46, auf(ta, 1380.4, 1387.0, 0.4), col=(255, 120, 104))
+            zbox(o, ta, [worte("“THE MOST HATED ENEMIES”", 1380.5, 1381.6)], 930.0, 46, auf(ta, 1380.4, 1387.0, 0.4), col=(255, 120, 104))
         if lp is not None: KG.lupe(o, lp, (1500.0, 330.0), 200.0, ein=auf(ta, 1387.3, 1397.9, 0.5), col=AMBER, titel="26 DECEMBER", unter="HE WAS OUT THERE" if ta > 1395.3 else None, seite="l")
         zbox(o, ta, self.z2, 925.0, 36, auf(ta, 1402.8, 1412.4, 0.4), kopf="JOSEF WENZL · 28 DEC. 1914")
         zbox(o, ta, self.z3, 930.0, 44, auf(ta, 1414.6, 1421.2, 0.4), col=AMBER)
@@ -438,7 +438,7 @@ class Szene:
         schild(o, cam, br, "DISPATCH RUNNER", auf(ta, 1425.6, 1433.9, 0.35), 150, -150, 28, TEXT, sub="REGIMENTAL STAFF")
         KG.tafel(o, "THE MAN ON THE RHINE", "“CHEST TOO TIGHT” · OCTOBER 1914", auf(ta, 1427.9, 1431.0, 0.35))
         if lpb is not None: KG.lupe(o, lpb, (1520.0, 320.0), 195.0, ein=auf(ta, 1431.1, 1434.2, 0.45), col=AMBER, titel="BETWEEN THE TRENCHES", unter="THIS MORNING", seite="l")
-        a = auf(ta, 1434.2, 1449.9, 0.4)
+        a = auf(ta, 1436.6, 1449.9, 0.4)
         if a > 0:
             zbox(o, ta, self.z4, 905.0, 32, a, kopf="A COMRADE, LATER:", fnt="Inter-SemiBold.otf", cx=1240.0)
             e = ramp(ta, 1444.4, 1444.8) * a                                                                           # 1914 ●———● 1940
@@ -501,7 +501,7 @@ class Szene:
                     o.line([(x0_, 490 + 6 * math.sin(k)), (x0_ + 84, 490 + 6 * math.sin(k + 1))], c1, 6.0, e); o.line([(x0_, 580 + 6 * math.sin(k + 2)), (x0_ + 84, 580 + 6 * math.sin(k + 3))], c2, 6.0, e)
                     if ruhe: o.line([(x0_ + 42, 502), (x0_ + 42, 570)], AMBER, 3.0, e * f_)
                     else: o.dot((x0_ + 42, 535), 5, ROT, 0.8 * e)
-            e = auf(ta, 1483.4, 1489.6, 0.5) * a
+            e = auf(ta, 1487.1, 1489.6, 0.4) * a
             if e > 0:
                 o.plate((560, 450, 1360, 630), 0.85 * e); o.text((960, 470), "AFTER TWO DAYS", "Inter-Medium.otf", 24, TEXT_DIM, e, "m", 3.0)
                 zitat(o, ta, [worte("HOW DO YOU START AGAIN?", 1487.6, 1488.7)], 960, 560, 54, AMBER, e, "Inter-Bold.otf")

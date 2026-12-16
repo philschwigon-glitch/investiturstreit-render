@@ -144,16 +144,16 @@ class Szene:
         Q = drei.QS; W_, H_ = 330 * Q, 300 * Q; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); F = self.F
         d.rounded_rectangle([0, 0, W_ - 1, H_ - 1], radius=8 * Q, fill=(10, 15, 25, 222), outline=(52, 66, 90, 255), width=2 * Q)
         x0, x1, y0, y1 = -1700.0, 2300.0, -2500.0, 1700.0; P = lambda p: (16 * Q + (p[0] - x0) / (x1 - x0) * (W_ - 32 * Q), 56 * Q + (y1 - p[1]) / (y1 - y0) * (H_ - 86 * Q))
-        rein = lambda L: [P(p) for p in np.asarray(L) if x0 - 300 < p[0] < x1 + 300 and y0 - 300 < p[1] < y1 + 300]
+        rein = lambda L: [P(p) for p in np.asarray(L) if x0 < p[0] < x1 and y0 + 150 < p[1] < y1 - 100]
         d.line(rein(F.dl), fill=drei.RED + (255,), width=3 * Q, joint="curve"); B = rein(F.bl)
         for a, b in zip(B[:-1], B[1:]):
             for u in np.arange(0.0, 1.0, 0.5): d.line([(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), (a[0] + (b[0] - a[0]) * (u + 0.3), a[1] + (b[1] - a[1]) * (u + 0.3))], fill=(196, 172, 112, 255), width=3 * Q)
         fn = drei.font("Inter-Bold.otf", 15 * Q); fk = drei.font("Inter-Medium.otf", 13 * Q)
-        for nm, p, dx in (("MESSINES", front.MESSINES, 10), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, 10)):
-            q = P(p); d.ellipse([q[0] - 3 * Q, q[1] - 3 * Q, q[0] + 3 * Q, q[1] + 3 * Q], fill=drei.TEXT + (255,)); d.text((q[0] + dx * Q, q[1] - 8 * Q), nm, font=fk, fill=drei.TEXT_DIM + (255,))
+        for nm, p, dx, an in (("MESSINES", front.MESSINES, 10, "lm"), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, 10, "lm")):
+            q = P(p); d.ellipse([q[0] - 3 * Q, q[1] - 3 * Q, q[0] + 3 * Q, q[1] + 3 * Q], fill=drei.TEXT + (255,)); d.text((q[0] + dx * Q, q[1]), nm, font=fk, fill=drei.TEXT_DIM + (255,), anchor=an)
         q = P(front.ST_YVON); r = 11 * Q; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], outline=drei.AMBER + (255,), width=3 * Q); d.text((q[0] + 16 * Q, q[1] - 9 * Q), "ST. YVON", font=fn, fill=drei.AMBER + (255,))
         d.text((16 * Q, 12 * Q), "NEAR MESSINES · FLANDERS", font=fk, fill=drei.TEXT + (255,))
-        k = (W_ - 32 * Q) / (x1 - x0) * 1000.0; yb = H_ - 18 * Q; d.line([(16 * Q, yb), (16 * Q + k, yb)], fill=drei.TEXT_DIM + (255,), width=2 * Q); d.text((22 * Q + k, yb - 9 * Q), "1 KM", font=fk, fill=drei.TEXT_DIM + (255,))
+        k = (W_ - 32 * Q) / (x1 - x0) * 1000.0; yb = 22 * Q; d.line([(W_ - 16 * Q - k, yb), (W_ - 16 * Q, yb)], fill=drei.TEXT_DIM + (255,), width=2 * Q); d.text((W_ - 16 * Q - k, yb + 6 * Q), "1 KM", font=fk, fill=drei.TEXT_DIM + (255,))
         d.text((16 * Q, 30 * Q), "GERMAN", font=fk, fill=drei.RED + (255,)); d.text((84 * Q, 30 * Q), "BRITISH", font=fk, fill=(196, 172, 112, 255))
         return im
 
