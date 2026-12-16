@@ -366,3 +366,4 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - Prüfung: alle Stückzahlen stimmen, `leer.py` sauber, keine Ausreißer; große Sprünge nur an Szenenanfängen (Blenden) und 24,6 s / 38,8–39,1 s (bekannter Flug).
   Flimmern p (1125/1134 s) und r (1350/1377/1389 s) ruhig (≤ 1,5); München 127 s noch 3,3 gegen 2,6 in Runde 7 (Menge).
 - Maschinen gelöscht, Liste geprüft (nur alarich-a1 und 66246990, nicht angefasst).
+- Verschickt in drei Teilen (Blockgrenzen 6:12 und 12:57, Bild kopiert), weil das Senden höchstens 400 MB annimmt.
