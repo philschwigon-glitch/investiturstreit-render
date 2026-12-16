@@ -21,6 +21,9 @@ Verlauf der Westfront grob; Unterstand/Graben siehe front.py, graben.py.
 RUNDE 7e (alles hinter drei.LOOK): Umgebungsschatten nach Kameraabstand (kein dunkler Hof um die Hand), Nachtlicht aussen etwas heller, Orte im Kartenflug
 (Ypern, Lille, Bruessel, Calais, Gent, Arras – Lage auf ~1 km; Ypern westlich, Lille oestlich der Front = Stand Ende 1914), Marktlicht und Laub gedaempft.
 ANNAHME Licht Markt: Sonnenstand (24 Grad hoch, Suedwest) ist ein Bildentscheid aus Runde 3 und passt nicht genau zur Uhrzeit des Anschlags (Mobilmachung ab ca. 17 Uhr bekannt).
+Runde 9 (Nutzer-Rueckmeldung, nur neuer Look): Schneefahrt 24,5–34 s langsamer und flacher (Karte blendet erst 33,3–34,0 s ein); Unterstand und Markt wieder heller; Schattierung (AO) in Nahaufnahmen weicher,
+weil ihr Rauschen auf dem glatten Kopf flimmerte; Pflaster am Anschlagbrett blendet aus der Hoehe aus. ANNAHME Schneefeld (graben.py): Ackerfurchen, zugefrorener Graben mit Schilf und Kopfweiden sind sinnbildlich
+fuer flandrisches Ackerland, kein belegter Ort.
 Nacht 28.12. ohne Schnee: Tauwetter/Regen nach dem Frost der Weihnachtstage (so in britischen und deutschen Berichten; Schneelage am 26.12. duenn)."""
 import math, datetime
 from scipy.interpolate import PchipInterpolator
