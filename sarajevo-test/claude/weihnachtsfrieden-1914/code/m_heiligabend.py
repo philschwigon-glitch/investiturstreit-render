@@ -1,8 +1,9 @@
 """m_heiligabend · Filmzeit 777,2–941,2 s (164,0 s) · 23. Dezember in Messines, Heiligabend bei St. Yvon: Zehmisch, sein Befehl, der Pfiff, die Entscheidung.
 
 ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s). Alle Zeiten = Filmsekunden.
-  777,2–780,3  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Daemmerung, tief ueber dem deutschen Draht, die Gefallenen davor
-  780,3–787,1  „the day before Christmas Eve · in light snow Wenzl's regiment is relieved · and climbs back up to Messines“: Abloesung steigt im Schnee zum Dorf, Wenzl in der Reihe
+  777,2–780,1  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Anschluss an l_stimmen – dessen Schlusskamera, Licht und Regen
+               (19.12., Feld vor dem deutschen Draht, y = 772), die Gefallenen liegen still; weiche Blende 779,65–780,55
+  780,1–787,1  „the day before Christmas Eve · in light snow Wenzl's regiment is relieved · and climbs back up to Messines“: Abloesung steigt im Schnee zum Dorf, Wenzl in der Reihe
   787,1–800,2  „in the ruins of the old monastery · a Christmas tree · parcels and beer from Munich · Silent Night · we'll leave him up there · in three days …“:
                Klosterhof mit Lichterbaum, Pakete, Bierfaesser, Maenner im Halbkreis, Noten; Fahrt zu Wenzl; Rueckzug nach oben
   800,2–810,4  „Christmas Eve, half past six · British headquarters sends one more warning · the Germans might attack over Christmas“: Karte St-Omer -> Front, Meldung
@@ -38,7 +39,7 @@ K = KG.Karte1914; ll = KL.ll; auf = KL.auf; sm = KL.sm; schild = KL.schild
 YZ = 764.0                                                   # Zehmischs Bucht (nicht versetzte Bucht des Modells, 761,8–766,2)
 YB = 752.0                                                   # Nachbarbucht: hier stehen der Pfeifer, Moeckel und Zehmisch am Auftritt
 V = 0.95                                                     # Schritt der Abloesung (m/s)
-SCHNITT = ((780.3, 0.5), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5), (851.0, 0.45), (856.6, 0.5), (879.3, 0.5), (914.6, 0.5))
+SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5), (851.0, 0.45), (856.6, 0.5), (879.3, 0.5), (914.6, 0.5))
 PAPIER = (236, 228, 202); TINTE = (30, 27, 26)
 BEFEHL = (("Today,", "on", "Christmas", "Eve"), ("and", "over", "the", "holidays,"), ("not", "a", "shot", "will", "be", "fired"), ("from", "our", "side"), ("if", "it", "can", "be", "avoided."))
 
@@ -71,7 +72,10 @@ class Szene:
         self.gb = float(W.gx(YB)); self.zb = float(W.H(self.gb, YB)); self.zfb = self.zb + 0.04 - MS.TIEF_F
         self.frost = (W.m_fern, W.m_mitte, W.m_feld, W.m_gd, W.m_gb, W.m_komm, W.m_str, W.m_keller, W.m_dorf, W.m_sack)
         # ---- Kamerawege
-        self.k1 = [(776.5, B((gz - 7.0, YZ - 1.0, zz + 2.6), 270.0, 9.0, 14.0, 40.0)), (781.5, B((gz - 9.5, YZ - 1.0, zz + 2.8), 270.0, 9.5, 14.0, 40.0))]
+        YI = 772.0; gi = float(W.gx(YI)); zi = self.zi = float(W.H(gi - 20.0, YI)); self.gi = gi                        # Anschluss an l_stimmen: dessen Schlusskamera (k_feld bei 777,2), Licht und Dunst; die Fahrt laeuft ruhig weiter
+        self.k1 = [(772.5, (gi - 29.0, YI + 1.0, zi + 1.0, 19.0, 268.0, 8.0, 40.0)), (777.4, (gi - 28.5, YI + 1.0, zi + 1.0, 17.5, 267.0, 8.0, 40.0)), (781.0, (gi - 28.1, YI + 1.0, zi + 1.0, 16.6, 266.4, 8.0, 40.0))]
+        r1 = np.random.default_rng(19); self.tote1 = [(gi - (19.6 + r1.uniform(0.0, 1.2) if i < 5 else r1.uniform(22.5, 50.0)), YI + r1.uniform(-15.0, 17.0), r1.uniform(-0.25, 0.25), i < 5) for i in range(46)]
+        self.regen = np.stack([r.uniform(-200, 2100, 260), r.uniform(0, 1300, 260), r.uniform(0.6, 1.0, 260)], 1)
         wa = W.w_auf; self.wnr = 80
         def pk(t, hoch, dist, daz, el, fov=40.0): x, y, z, w = W.auf_weg(wa, V * (t - 783.0) + 620.0); return (x, y, z + hoch, dist, 90.0 - math.degrees(w) + daz, el, fov)
         self.k2 = [(779.5, pk(779.5, 1.5, 10.0, 0.0, 9.0)), (783.5, pk(783.5, 1.6, 12.0, 3.0, 11.0)), (788.0, pk(788.0, 1.8, 16.0, 5.0, 13.0))]
@@ -211,9 +215,16 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 1 · die Gefallenen vor dem Draht (Daemmerung)
     def s_draht(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.k1, t); n = 0.5; self.licht(n); W.schatten((self.gz - 20.0, YZ, self.zz), 110.0); self.welt(cam, t, n, reif=0.10); W.rauch(t, n, dorf=False); self.gefallene()
-        o = Overlay(cam); KG.tafel(o, "ST. YVON", "IN FRONT OF THE GERMAN WIRE · DECEMBER 1914", auf(t, 777.5, 780.0))
-        return self.ende(o, n)
+        R, W = self.R, self.W; cam = MS.fahrt(self.k1, t); W.licht(0.12); W.schatten((self.gi - 30.0, 772.0, self.zi), 150.0); W.welt(cam, t, 0.12, fog=0.012); W.rauch(t, 0.0, dorf=False)
+        for (x, y, dy, reicht) in self.tote1:
+            z = float(W.H(x, y))
+            if reicht: R.draw(W.m_blieg, I.place(x, y, z + 0.02, 0.2 * dy))
+            else: R.draw(W.m_bsteh, I.place(x, y, z + 0.15, 0.3 * dy) @ I.ry(math.pi / 2))
+        o = Overlay(cam); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; P = self.regen; yy = (P[:, 1] + t * 1900.0 * P[:, 2]) % 1300.0 - 110.0; xx = P[:, 0] + (yy - 500.0) * 0.16
+        for x, y, k in zip(xx, yy, P[:, 2]): L = 70.0 * k; d.line([(x * QS, y * QS), ((x + L * 0.16) * QS, (y + L) * QS)], fill=(205, 212, 224, int(26 * k)), width=max(1, int(1.6 * QS * k)))
+        o.im.alpha_composite(lay); o.used = True
+        KG.tafel(o, "ST. YVON", "19 DECEMBER 1914", 1 - ramp(t, 779.2, 779.8))
+        return self.ende(o, 0.1)
 
     # ------------------------------------------------------------------------------------------------ 2 · 23. Dezember: im Schnee hinauf nach Messines
     def s_marsch(self, t):
