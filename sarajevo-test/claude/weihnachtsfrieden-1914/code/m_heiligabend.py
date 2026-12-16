@@ -186,7 +186,7 @@ class Szene:
     def licht(self, nacht, klar=False):
         W, R = self.W, self.R; W.licht(nacht)
         if klar:                                                                                 # sternklare Frostnacht: Mond staerker, Himmel tiefblau, lesbar
-            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.82, 0.86, 1.02); E["skyCol"] = (0.42, 0.50, 0.74); E["gndCol"] = (0.24, 0.28, 0.40); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
+            E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.86, 0.88, 0.93); E["skyCol"] = (0.44, 0.47, 0.56); E["gndCol"] = (0.26, 0.27, 0.31); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
     def welt(self, cam, t, nacht, reif=0.0, klar=False, **kw):
         """W.welt mit Reif/Schnee (heller, kuehler Hauch auf Boden und Graeben) und – in der klaren Nacht – ohne Wolkendecke. Nur hier umgelenkt, messines.py bleibt unberuehrt."""
         R, W = self.R, self.W; alt = R.draw; F = self.frost
@@ -335,13 +335,14 @@ class Szene:
             blase.zeichne(o, cam, (x - 0.1, YB + 0.45, z + 2.0), "ruf", auf(t, 910.5, 913.4, 0.3), "r", 2.0); self.wellen(o, q, AMBER, auf(t, 910.6, 913.4, 0.3), t, 910.6); KG.tafel(o, "CALLING ACROSS", "IN ENGLISH", auf(t, 910.6, 913.4, 0.3))
         return self.ende(o, n)
     def brit(self, art=0, u=0.0):
-        """Britischer Infanterist nah (ohne Gesicht): khaki, steife Schirmmuetze. art 0 = lauscht (Kopf geneigt), 1 = Haende am Mund, 2 = stuetzt sich auf die Brustwehr."""
-        KH = np.asarray(MS.KH, float); kw = dict(nod=0.02, turn=0.35 * math.sin(0.7 * u) if art == 0 else 0.0)
+        """Britischer Infanterist nah, gleiche Machart wie die deutschen Nahfiguren (front.soldat, rund modelliert, ohne Gesicht, Kugelhaende): khaki, weiche Schirmmuetze.
+        art 0 = lauscht, 1 = Haende am Mund, 2 = stuetzt sich auf die Brustwehr."""
+        import gheluvelt as GH, lechfeld as LF
+        kw = dict(h=1.74, nod=0.02, turn=0.35 * math.sin(0.7 * u) if art == 0 else 0.0, shoes=(0.20, 0.14, 0.09))
         if art == 1: kw.update(reach=((0.15, 0.035, 1.555), (0.15, -0.035, 1.555)), nod=-0.08)
         elif art == 2: kw.update(reach=((0.34, 0.16, 1.36), (0.34, -0.16, 1.36)), lean=0.12)
-        f = I.figur(h=1.74, coat=tuple(KH), legs=tuple(KH * 0.86), hair=(0.22, 0.17, 0.10), shoes=(0.20, 0.14, 0.09), **kw); h = np.asarray(f.head, float); c = tuple(KH * 0.92)
-        I.limb(f, (h[0], h[1], h[2] + 0.055), (h[0], h[1], h[2] + 0.115), 0.118, 0.135, c, 10); I.limb(f, (h[0], h[1], h[2] + 0.115), (h[0], h[1], h[2] + 0.125), 0.135, 0.13, c, 10)
-        s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.22, 0.17, 0.10), 0.0, 8, 4); I.add(f, s_, I.tr(h[0] + 0.11, h[1], h[2] + 0.06) @ I.sc(0.075, 0.10, 0.012)); return f
+        if I.KOPF2: kw["kopf_art"] = 11 + art
+        g = front.soldat(deutsch=False, muetze=False, nah=None, **kw); LF.gesicht(g, 11 + art, haar=(0.22, 0.17, 0.10)); GH.kopfzeug(g, g.Hd, "brit", r=g.hr * 1.02); return g
     def s_bnah(self, t):
         R, W = self.R, self.W; n = 0.72; y0 = 757.0; xb = float(W.bx(y0)); zf = float(W.H(xb, y0)) + 0.04 - MS.TIEF_F; z = zf + 0.5; x = xb + 0.74; pf = 901.5 < t < 906.5; ruf = t > 912.0
         t0, t1 = (883.4, 887.1) if t < 890 else ((902.0, 905.8) if pf else (912.8, 915.1)); u = sm(t, t0, t1); cam = Cam((x - 0.1, y0 + 0.3, z + 1.42), 4.0 - 0.3 * u, 62.0 - 2.0 * u, 12.0, 30.0)
