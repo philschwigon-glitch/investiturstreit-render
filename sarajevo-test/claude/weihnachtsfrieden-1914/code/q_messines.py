@@ -81,9 +81,9 @@ MORGEN_S = (0.635, -0.757, 0.156)                                          # wie
 TAG = _licht(graben.SONNE, (1.45, 1.05, 0.70), (0.50, 0.57, 0.74), (0.42, 0.42, 0.47), (0.93, 0.85, 0.79), (0.44, 0.56, 0.78), scheibe=1.0)
 VORMITTAG = _licht(_dir(150.0, 10.0), (1.30, 1.10, 0.86), (0.52, 0.58, 0.72), (0.40, 0.41, 0.46), (0.86, 0.86, 0.88), (0.46, 0.58, 0.80), scheibe=1.0, wolke=(0.95, 0.95, 0.98, 0.5))
 MORGEN = _licht(MORGEN_S, (1.42, 1.10, 0.80), (0.50, 0.58, 0.76), (0.42, 0.42, 0.47), (0.91, 0.87, 0.85), (0.42, 0.56, 0.80), scheibe=1.0)       # Werte wie r_hand.feldlicht
-DAEMMER = _licht(MORGEN_S, (0.36, 0.34, 0.42), (0.50, 0.56, 0.74), (0.40, 0.42, 0.52), (0.50, 0.53, 0.66), (0.20, 0.27, 0.46), wolke=(0.62, 0.62, 0.80, 0.7), wa=0.45)
+DAEMMER = _licht(MORGEN_S, (0.40, 0.38, 0.42), (0.50, 0.54, 0.64), (0.40, 0.42, 0.47), (0.50, 0.53, 0.66), (0.20, 0.27, 0.46), wolke=(0.62, 0.62, 0.80, 0.7), wa=0.45)
 ABEND = _licht(graben.SONNE, (0.50, 0.40, 0.40), (0.50, 0.54, 0.72), (0.38, 0.39, 0.48), (0.56, 0.50, 0.60), (0.20, 0.26, 0.46), wolke=(0.80, 0.62, 0.66, 0.7), wa=0.5)
-NACHT = _licht(_dir(200.0, 30.0), (0.62, 0.72, 1.00), (0.32, 0.40, 0.64), (0.18, 0.22, 0.34), (0.12, 0.15, 0.25), (0.035, 0.05, 0.11), stars=0.8, wolke=(0.30, 0.36, 0.55, 0.8), wa=0.25)
+NACHT = _licht(_dir(200.0, 30.0), (0.70, 0.74, 0.84), (0.36, 0.40, 0.52), (0.21, 0.23, 0.28), (0.12, 0.15, 0.25), (0.035, 0.05, 0.11), stars=0.8, wolke=(0.30, 0.36, 0.55, 0.8), wa=0.25)
 MODELL = _licht((0.30, -0.86, 0.42), (1.05, 0.98, 0.88), (0.52, 0.58, 0.70), (0.30, 0.31, 0.34), (0.80, 0.83, 0.88), (0.50, 0.62, 0.80))
 
 def _mix(A, B, u):
@@ -118,13 +118,13 @@ class Szene:
 
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self._g = {}; self._skey = None; self._sdir = None
-        self.x0, self.y0, self.ab = G.x0, G.y0, G.ab; r = np.random.default_rng(1914)
+        self.x0, self.y0, self.ab = G.x0, G.y0, G.ab; r = np.random.default_rng(1914); self._ao0 = {k: getattr(R, k) for k in ('ao_rad', 'ao_weich', 'ao_k') if hasattr(R, k)}
         self.kv = np.array([k[1] - G.y0 for k in G.koepfe])
         self.vW = float(G.wenzl[1] - G.y0); self.uW = float(G.wenzl[0] - G.x0); self.zW = float(G.z(self.uW, self.vW))
         # ---- Rufer (B) und der Mann mit den Zigarren (D): freie Plaetze auf dem Auftritt
         self.vR = self.frei(-20.0, -15.0); self.vZ = self.frei(46.0, 51.0); self.vB = self.frei(13.0, 18.0)
         # ---- Menge zwischen den Linien (E): ein Netz, wirft Schatten
-        self._menge(r); self._treffen(r); self._baum(); self._kleinzeug()
+        self._menge(r); self._baum(); self._kleinzeug(); self.RH = None
         # ---- Wege
         uu = np.concatenate([np.linspace(120.0, float(G.uc(-11.0)) + 4.6, 240)]); vv = -11.0 - 22.0 * ((uu - uu[-1]) / (120.0 - uu[-1])) ** 1.5
         self.kol = self._bahn(uu, vv)
@@ -205,36 +205,25 @@ class Szene:
             t = GH.trage(ph, last=False); d = Geo(); d.sphere((0, 0, 0), 1.0, (0.50, 0.47, 0.40), 0.0, 14, 8); I.add(t, d, I.tr(0.0, 0.0, 0.80) @ I.sc(0.88, 0.25, 0.13)); return t
         self.m_trage = [self.R.mesh(trage(k / NP)) for k in range(NP)]
 
-    def _treffen(self, r):
-        """O: gemischte Gruppen in der Mitte des Niemandslands (etwa der halbe Zug und ebenso viele Englaender); feste Gruppe mit Mundharmonika und Helmen."""
-        ab = self.ab; cu, cv = -78.0 - 6.4, 6.0 + 3.6                                          # Wenzl steht genau auf r_hand.U0/V0 = (-78, 6), Blick nach Westen
-        self.C = (cu, cv); g = Geo(); P = self.P; wn = np.array((cu + 6.4, cv - 3.6))
-        gasse = [(np.array((cu + 11.6, cv - 32.0)), wn + (2.7, -8.3)), (wn + (2.7, -8.3), wn + (0.3, -1.2))]       # Weg der Schlusskamera bis vor Wenzl
-        def frei_k(u, v):
-            q = np.array((u, v))
-            for a_, b_ in gasse:
-                d_ = b_ - a_; s_ = float(np.clip(np.dot(q - a_, d_) / np.dot(d_, d_), 0, 1))
-                if np.linalg.norm(q - a_ - s_ * d_) < 2.6: return False
-            return True
-        def setz(f, u, v, ang):
-            if frei_k(u, v): I.add(g, f, I.place(*P(u, v), ang))
-        # Mundharmonika: Englaender spielt, zwei Deutsche und ein Englaender hoeren zu
-        self.pH = (cu - 2.6, cv + 2.4); setz(self._harmonika(), *self.pH, -0.5)
-        setz(self.deutscher(2, arms=((0.1, 0.25), (0.1, 0.2))), cu - 1.3, cv + 1.5, 2.55); setz(self.deutscher(4, turn=0.3), cu - 1.5, cv + 3.4, 3.6); setz(self.brite(2, turn=-0.4), cu - 3.6, cv + 1.3, 0.6)
-        # Helme: zwei Englaender mit Pickelhaube, daneben zwei Deutsche barhaeuptig, einer haelt die Muetze des anderen
-        self.pP = (cu + 1.9, cv - 1.4); setz(self._brite_helm(0, reach=(None, (0.10, -0.16, 1.62))), *self.pP, 0.35); setz(self._brite_helm(2, turn=0.35), cu + 1.5, cv - 2.9, 0.9)
-        setz(VK.landser(None, rucksack=False, nah=True, art=46, muetze=False, h=1.75, arms=((0.2, 0.5), (0.1, 0.2))), cu + 3.2, cv - 1.0, 3.5); setz(VK.landser(None, rucksack=False, nah=True, art=47, muetze=False, h=1.71, turn=-0.3), cu + 3.0, cv - 2.9, 2.6)
-        # weitere Gruppen ringsum
-        n = 0
-        for (du, dv, k) in ((-9.0, -5.0, 5), (-7.5, 9.5, 4), (3.0, 9.0, 5), (10.0, 6.0, 4), (-14.0, 3.0, 4), (-3.0, -9.0, 4), (9.0, -10.0, 5), (16.0, -2.0, 3), (-11.0, 16.0, 4), (5.0, 17.0, 4)):
-            for j in range(k):
-                w = 2 * math.pi * (j + r.uniform(-0.25, 0.25)) / k; u = cu + du + (0.75 + 0.14 * k) * math.cos(w); v = cv + dv + (0.75 + 0.14 * k) * math.sin(w)
-                if not self.ohne_trichter(u, v, 1.1): continue
-                d_ = (j + n) % 2 == 0; f = self.deutscher(int(r.integers(12)), turn=r.uniform(-0.4, 0.4), arms=((r.uniform(0, 0.3), r.uniform(0.1, 0.9)), (r.uniform(0, 0.3), r.uniform(0.1, 0.9)))) if d_ else self.brite(int(r.integers(6)), turn=r.uniform(-0.4, 0.4), arms=((r.uniform(0, 0.3), r.uniform(0.1, 0.9)), (r.uniform(0, 0.3), r.uniform(0.1, 0.9))))
-                setz(f, u, v, w + math.pi + r.uniform(-0.3, 0.3))
-            n += 1
-        self.m_treff = self.R.mesh(g)
-        self.pWn = (cu + 6.4, cv - 3.6); gw = Geo(); I.add(gw, MS.wenzl_fig(None, False, True, nod=0.04), I.place(*P(*self.pWn), math.pi)); self.m_wenzl_nm = self.R.mesh(gw)
+    def rwelt(self):
+        """Einstellung O spielt in DERSELBEN Welt wie r_hand (Ruine, Boden mit Trittspuren, Christbaum-Kreis, Paare, Wenzl und der herankommende Englaender):
+        r_hand.Szene wird mit diesem Renderer und diesem Frontmodell aufgebaut (r_hand.py bleibt unveraendert; Aenderungen dort ziehen hier automatisch mit).
+        Dazu kommen nur die eigenen zwei Gruppen (Mundharmonika, Pickelhauben) seitlich der Kamerafahrt – im Schlussbild 1345,4 sind sie aus dem Bild."""
+        if getattr(self, "RH", None) is not None: return self.RH
+        import r_hand
+        alt_r, alt_f = drei.Renderer, front.Front; drei.Renderer = lambda *a, **k: self.R; front.Front = lambda *a, **k: self.F
+        try: RH = r_hand.Szene()
+        finally: drei.Renderer, front.Front = alt_r, alt_f
+        self.RH = RH; PW = RH.PW; f = np.array((math.sin(math.radians(340.0)), math.cos(math.radians(340.0)))); rgt = np.array((f[1], -f[0]))
+        Ce = PW[:2] + (-0.9, 1.6) - f * 10.5 * math.cos(math.radians(8.0)); self.f_end, self.Ce = f, Ce                         # Ort der Schlusskamera (Grundriss)
+        G = RH.G; xy = lambda q: (float(q[0]), float(q[1]), float(G.z(q[0] - self.F.x0, q[1] - self.F.y0)))
+        g = Geo(); setz = lambda fg, q, ang: I.add(g, fg, I.place(*xy(q), ang))
+        H = Ce + 3.4 * rgt + 1.8 * f; self.pH = xy(H); w0 = math.atan2(-f[1], -f[0])                                               # Mundharmonika: rechts der Fahrt
+        setz(self._harmonika(), H, w0 + 0.9); setz(self.deutscher(2, arms=((0.1, 0.25), (0.1, 0.2))), H + 1.1 * rgt + 0.6 * f, w0 + 2.9); setz(self.deutscher(4, turn=0.3), H + 0.2 * rgt + 1.3 * f, w0 - 1.6); setz(self.brite(2, turn=-0.4), H + 1.3 * rgt - 0.7 * f, w0 + 3.9)
+        Pq = Ce - 3.3 * rgt + 3.2 * f; self.pP = xy(Pq)                                                                              # Pickelhauben: links der Fahrt
+        setz(self._brite_helm(0, reach=(None, (0.10, -0.16, 1.62))), Pq, w0 - 0.6); setz(self._brite_helm(2, turn=0.35), Pq - 1.0 * rgt + 0.8 * f, w0 - 1.2)
+        setz(VK.landser(None, rucksack=False, nah=True, art=46, muetze=False, h=1.75, arms=((0.2, 0.5), (0.1, 0.2))), Pq + 0.3 * rgt + 1.4 * f, w0 + 2.4); setz(VK.landser(None, rucksack=False, nah=True, art=47, muetze=False, h=1.71, turn=-0.3), Pq - 1.4 * rgt - 0.5 * f, w0 + 0.9)
+        self.m_treff = self.R.mesh(g); return RH
 
     def _baum(self):
         """N: kleine Fichte mit Kerzen auf der Brustwehr."""
@@ -552,25 +541,26 @@ class Szene:
         return self.ende(o, bloom=0.6)
 
     # ------------------------------------------------------------------------------------------- O · im Niemandsland
-    KAM_ENDE = None
     def s_mitte(self, t):
-        cu, cv = self.C; dyn = []; L = self.licht_morgen(t); c0 = self.P(cu, cv)
-        for k in range(5):                                                                    # Nachzuegler kommen von beiden Seiten dazu
-            d = 1.15 * (t - 1330.0) + 3.0 * k; lim = 16.0 + 2.5 * k
-            if k % 2 == 0: u0 = cu + 34.0 + 3 * k; v = cv + 8.0 - 6.0 * k; (self.geher(dyn, True, k, u0 - d, v, math.pi, d) if d < lim else dyn.append((self.g_steh(True, k + 3), I.place(*self.P(u0 - lim, v), math.pi))))
-            else: u0 = cu - 36.0 - 3 * k; v = cv - 12.0 + 7.0 * k; (self.geher(dyn, False, k, u0 + d, v, 0.0, d) if d < lim else dyn.append((self.g_steh(False, k), I.place(*self.P(u0 + lim, v), 0.0))))
-        pw = self.P(*self.pWn); E = (pw[0] - 0.9, pw[1] + 1.6, pw[2] + 1.0, 10.5, 340.0, 8.0, 34.0)             # Schlusskamera = erste Kamera von r_hand (k1 bei 1345,4)
-        K = [(1335.8, (c0[0] + 1.0, c0[1] + 0.5, c0[2] + 1.0, 34.0, 336.0, 17.0, 36.0)), (1340.6, (c0[0] - 0.6, c0[1] + 1.0, c0[2] + 1.1, 16.0, 338.0, 10.0, 35.0)), (1343.6, (c0[0] + 2.6, c0[1] - 1.0, c0[2] + 1.05, 12.5, 339.0, 8.5, 34.0)), (1345.4, E), (1347.0, E)]
-        cam = KG.fahrt(K, t); stat = [self.m_treff, self.m_wenzl_nm]
-        self.welt(cam, L, t - 1250.0, dyn=dyn, stat=stat); o = Overlay(cam)
-        for k, (pu, pv) in enumerate((self.pH, self.pP, self.pWn, (cu - 1.3, cv + 1.5), (cu + 3.2, cv - 1.0))):                  # Atem
-            q = ((t + k * 0.9) / 3.3) % 1.0; p = self.P(pu, pv, 1.55)
-            if q < 0.5: q2 = q / 0.5; self.R.draw(self.G.m_hauch, I.place(p[0], p[1], p[2] + 0.12 * q2, 0.0, 0.04 + 0.10 * q2), alpha=0.22 * min(1.0, q2 * 5) * (1 - q2) ** 1.3, lit=0.0, emis=0.9, depth_write=False)
-        KG.tafel(o, "NO MAN'S LAND", "ABOUT HALF OF WENZL'S PLATOON", ramp(t, 1336.9, 1337.4))
-        blase.zeichne(o, cam, self.P(*self.pH, 1.9), "note", pulse(t, 1340.6, 1343.1, 0.25, 0.3), "l", 1.0)
-        KG.schild(o, self.P(*self.pP, 1.95), "GERMAN HELMETS", pulse(t, 1343.4, 1345.6, 0.3, 0.3), -170, -120, 24, GRAU)
-        KG.schild(o, self.P(*self.pWn, 1.2), "WENZL", pulse(t, 1343.9, 1346.0, 0.4, 0.3), 120, -150, 26, AMBER)
-        return self.ende(o)
+        RH = self.rwelt(); R = self.R; PW = RH.PW; f = self.f_end
+        E = (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, 340.0, 8.0, 34.0)                                          # = r_hand.k1[0]
+        zur = lambda s_, dz, d, el, fov: (E[0] - f[0] * s_, E[1] - f[1] * s_, E[2] + dz, d, 340.0, el, fov)                   # die Fahrt laeuft auf der Sichtlinie der Schlusskamera nach vorn
+        cam = KG.fahrt([(1335.8, zur(9.0, 1.5, 24.0, 17.0, 36.0)), (1340.8, zur(6.0, 0.4, 13.0, 10.5, 35.0)), (1343.6, zur(2.2, 0.1, 11.0, 8.6, 34.0)), (1345.4, E), (1347.0, E)], t)
+        RH.ao(cam); RH.feld(cam, t); self._skey = None; self._sdir = None                                                      # r_hand setzt eigene Sonnenschatten
+        R.draw(self.m_treff)
+        for k, p in enumerate((self.pH, self.pP)):                                                                       # Atem der beiden Gruppen
+            q = ((t + k * 0.9) / 3.3) % 1.0
+            if q < 0.5: q2 = q / 0.5; R.draw(RH.m_hauch, I.place(p[0], p[1], p[2] + 1.55 + 0.12 * q2, 0.0, 0.04 + 0.10 * q2), alpha=0.22 * min(1.0, q2 * 5) * (1 - q2) ** 1.3, lit=0.0, emis=0.9, depth_write=False)
+        o = Overlay(cam)
+        KG.tafel(o, "NO MAN'S LAND", "ABOUT HALF OF WENZL'S PLATOON", pulse(t, 1336.9, 1344.9, 0.5, 0.5))
+        blase.zeichne(o, cam, (self.pH[0], self.pH[1], self.pH[2] + 1.9), "note", pulse(t, 1340.6, 1343.1, 0.25, 0.3), "l", 1.0)
+        KG.schild(o, (self.pP[0], self.pP[1], self.pP[2] + 1.95), "GERMAN HELMETS", pulse(t, 1343.3, 1345.0, 0.3, 0.3), -170, -120, 24, GRAU)
+        KG.schild(o, (PW[0], PW[1], PW[2] + 1.2), "WENZL", pulse(t, 1343.9, 1346.0, 0.4, 0.3), 120, -150, 26, AMBER)          # wie r_hand.s_feld
+        im = RH.ende(o); self._ao_zurueck(); return im
+    def _ao_zurueck(self):
+        for k in ("ao_rad", "ao_weich", "ao_k"):
+            if k in self._ao0: setattr(self.R, k, self._ao0[k])
+            elif hasattr(self.R, k): delattr(self.R, k)
 
     # ------------------------------------------------------------------------------------------- Ablauf
     def frame(self, t):
