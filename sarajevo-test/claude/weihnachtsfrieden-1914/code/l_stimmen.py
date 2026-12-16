@@ -281,8 +281,8 @@ class Szene:
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=0); x, y = fx - 12.0, fy + 9.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.4))
         # Runde 9b – Leben im Hof (Annahmen, Alltag eines Stabsquartiers): zweites Fuhrwerk mit Gespann, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank, Pferdehalter
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=2); x, y = fx - 27.0, fy - 3.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.25))
-        for (dx, dy, ra, rb) in ((-8.2, -0.6, 1.3, 0.8), (-13.5, 2.4, 1.8, 1.0), (-6.6, 7.2, 0.9, 0.6), (-15.5, -3.5, 1.4, 0.9), (-21.0, 6.5, 2.2, 1.2), (-10.0, 12.5, 1.0, 0.7)):
-            cx, cy = fx + dx, fy + dy; zz = float(W.H(cx, cy)) + 0.06; a_ = np.linspace(0, 2 * math.pi, 15); g.tris([[(cx, cy, zz), (cx + ra * math.cos(a_[j]), cy + rb * math.sin(a_[j]), zz), (cx + ra * math.cos(a_[j + 1]), cy + rb * math.sin(a_[j + 1]), zz)] for j in range(14)], MS.WASSER)
+        for (dx, dy, ra, rb) in ((-8.2, -0.6, 0.9, 0.55), (-13.5, 2.4, 1.2, 0.7), (-6.6, 7.2, 0.6, 0.4), (-15.5, -3.5, 1.0, 0.6), (-21.0, 6.5, 1.5, 0.8), (-10.0, 12.5, 0.7, 0.5)):
+            cx, cy = fx + dx, fy + dy; zz = float(W.H(cx, cy)) + 0.06; a_ = np.linspace(0, 2 * math.pi, 15); g.tris([[(cx, cy, zz), (cx + ra * math.cos(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), cy + rb * math.sin(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), zz), (cx + ra * math.cos(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), cy + rb * math.sin(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), zz)] for j in range(14)], (0.22, 0.23, 0.23))
         for k in range(5):                                                                                           # Holzstapel an der Hauswand
             for j in range(3 - (k > 2)): g.box((fx - 5.05, fy + 5.0 + 0.62 * j, zh - 0.1 + 0.26 * k), (fx - 4.45, fy + 5.58 + 0.62 * j, zh + 0.14 + 0.26 * k), tuple(np.array((0.40, 0.29, 0.18)) * r.uniform(0.85, 1.1)))
         g.box((fx - 5.15, fy + 4.9, zh + 1.2), (fx - 4.35, fy + 6.9, zh + 1.28), (0.20, 0.17, 0.14))
@@ -544,7 +544,7 @@ class Szene:
         KG.schild(o, (wk[0] - 0.05, wk[1], wk[2] - 0.45), "RIFLEMAN HENRY WILLIAMSON", auf(ta, 661.0, 667.2), 150, -150, 27, KHAKI, sub="LONDON RIFLE BRIGADE · 19 YEARS OLD")
         kp = (wk[0], wk[1], wk[2] + 0.12); blase.zeichne(o, cam, kp, "buch", auf(ta, 663.5, 667.2, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "brief", auf(ta, 667.6, 669.7, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "schlaf", auf(ta, 674.9, 676.9, 0.4), "l", 1.15, "gedanke")
         KG.tafel(o, "OFFICE CLERK", "LONDON · BEFORE THE WAR", auf(ta, 663.5, 667.2)); KG.tafel(o, "LETTER TO HIS MOTHER", "MID-DECEMBER 1914", auf(ta, 667.6, 682.4))
-        am = auf(ta, 671.6, 676.6, 0.4); pa = px2(cam, (xs - 0.72, yc - 0.05, zf)); pb = px2(cam, (xs - 0.72, yc - 0.05, zf + self.wt))
+        am = auf(ta, 671.6, 676.6, 0.4); pa = px2(cam, (xs - 0.56, yc - 0.05, zf)); pb = px2(cam, (xs - 0.56, yc - 0.05, zf + self.wt))   # Runde 9b: an der Wasserkante
         if am > 0 and pa and pb:
             o.line([pa, pb], AMBER, 3.0, am)
             for q in (pa, pb): o.line([(q[0] - 10, q[1]), (q[0] + 10, q[1])], AMBER, 3.0, am)
@@ -565,8 +565,8 @@ class Szene:
         W.welt(cam, ta, nacht, fog=fog); self.leben(cam, ta, nacht); R.draw(self.m_hof); R.draw(self.m_pfad); p = self.kamin_h
         for j in range(7): u = (ta * 0.13 + j / 7.0) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 6.0 * u * u, p[1] + 2.5 * u * u, p[2] + 6.5 * u, 0.0, 0.35 + 2.3 * u), alpha=0.34 * (1 - u), depth_write=False)
         if nacht < 0.3: R.draw(W.m_laterne, I.place(self.tuer[0] - 0.02, self.tuer[1] + 0.9, self.zh + 2.1, 0.0, 0.9), emis=0.6, lit=0.0)
-        if 684.5 < ta < 701.0:                                                                                       # ein zweiter Melder verlaesst den Hof (Meldungen zurueck), begegnet dem ersten um 690 s
-            s = float(self.pfad[1][-1]) - 1.2 - 1.32 * (ta - 684.5)
+        if 695.0 < ta < 704.0:                                                                                       # ein zweiter Melder verlaesst den Hof (Meldungen zurueck) – nur in der Luftaufnahme, die Nahaufnahme gehoert dem Mann aus der 1. Kompanie
+            s = float(self.pfad[1][-1]) - 1.2 - 1.32 * (ta - 695.0)
             if s > 0.5:
                 x, y, z, w = self.auf_pfad(s); x, y = x - 1.0 * math.sin(w), y + 1.0 * math.cos(w); R.draw(self.m_melder[int(-s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w + math.pi))
     def auf_pfad(self, s):
