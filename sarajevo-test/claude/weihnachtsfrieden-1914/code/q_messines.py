@@ -38,6 +38,9 @@ EINSTELLUNGEN (Filmzeit; dazwischen weiche Ueberblendungen von 0,9 s)
  M 1320,4–1329,1  Winken auf beiden Seiten, nach und nach steigen sie heraus
  N 1329,1–1336,6  der Christbaum auf der Brustwehr, die Glocke; der Offizier laesst die Hand sinken
  O 1336,6–1345,4  im Niemandsland: gemischte Gruppen, Mundharmonika, Helme; Wenzl steht dabei  -> Uebergabe an r_hand
+ UEBERGABE an r_hand (geprueft am Standbild 1345,4 gegen r_hand 1345,45): Wenzl auf r_hand.U0/V0 = (-78, 6), Blick nach Westen (Winkel pi), mit Muetze,
+   ohne Gewehr/Gepaeck; Schlusskamera = r_hand.k1[0] (Ziel Wenzl + (-0,9; +1,6; +1,0), Abstand 10,5, Azimut 340 = -20, Hoehe 8 Grad, fov 34); Sonne = r_hand.MORGEN.
+   Unterschied: die Menge (hier dicht, in r_hand locker mit Christbaum-Kreis) – beim Zusammensetzen 0,5 s weich ueberblenden.
 
 ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hier)
  · Das Schwesterregiment (R.I.R. 17, 12. bayer. Res.-Inf.-Brigade) wird im Bild nicht mit Nummer genannt – nur „sister regiment“ wie im Text.

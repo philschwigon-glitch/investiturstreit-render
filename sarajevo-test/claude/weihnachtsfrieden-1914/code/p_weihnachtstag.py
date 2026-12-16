@@ -143,18 +143,18 @@ class Szene:
         """Kleine Lagekarte oben rechts (wie h_lage): deutsche Linie rot, britische khaki gestrichelt, St. Yvon mit Ring. Echte Lage aus front.py."""
         Q = drei.QS; W_, H_ = 330 * Q, 300 * Q; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); F = self.F
         d.rounded_rectangle([0, 0, W_ - 1, H_ - 1], radius=8 * Q, fill=(10, 15, 25, 222), outline=(52, 66, 90, 255), width=2 * Q)
-        x0, x1, y0, y1 = -1700.0, 2300.0, -2500.0, 1700.0; P = lambda p: (16 * Q + (p[0] - x0) / (x1 - x0) * (W_ - 32 * Q), 40 * Q + (y1 - p[1]) / (y1 - y0) * (H_ - 70 * Q))
+        x0, x1, y0, y1 = -1700.0, 2300.0, -2500.0, 1700.0; P = lambda p: (16 * Q + (p[0] - x0) / (x1 - x0) * (W_ - 32 * Q), 56 * Q + (y1 - p[1]) / (y1 - y0) * (H_ - 86 * Q))
         rein = lambda L: [P(p) for p in np.asarray(L) if x0 - 300 < p[0] < x1 + 300 and y0 - 300 < p[1] < y1 + 300]
         d.line(rein(F.dl), fill=drei.RED + (255,), width=3 * Q, joint="curve"); B = rein(F.bl)
         for a, b in zip(B[:-1], B[1:]):
             for u in np.arange(0.0, 1.0, 0.5): d.line([(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), (a[0] + (b[0] - a[0]) * (u + 0.3), a[1] + (b[1] - a[1]) * (u + 0.3))], fill=(196, 172, 112, 255), width=3 * Q)
         fn = drei.font("Inter-Bold.otf", 15 * Q); fk = drei.font("Inter-Medium.otf", 13 * Q)
-        for nm, p, dx in (("MESSINES", front.MESSINES, 10), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, -150)):
+        for nm, p, dx in (("MESSINES", front.MESSINES, 10), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, 10)):
             q = P(p); d.ellipse([q[0] - 3 * Q, q[1] - 3 * Q, q[0] + 3 * Q, q[1] + 3 * Q], fill=drei.TEXT + (255,)); d.text((q[0] + dx * Q, q[1] - 8 * Q), nm, font=fk, fill=drei.TEXT_DIM + (255,))
         q = P(front.ST_YVON); r = 11 * Q; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], outline=drei.AMBER + (255,), width=3 * Q); d.text((q[0] + 16 * Q, q[1] - 9 * Q), "ST. YVON", font=fn, fill=drei.AMBER + (255,))
         d.text((16 * Q, 12 * Q), "NEAR MESSINES · FLANDERS", font=fk, fill=drei.TEXT + (255,))
         k = (W_ - 32 * Q) / (x1 - x0) * 1000.0; yb = H_ - 18 * Q; d.line([(16 * Q, yb), (16 * Q + k, yb)], fill=drei.TEXT_DIM + (255,), width=2 * Q); d.text((22 * Q + k, yb - 9 * Q), "1 KM", font=fk, fill=drei.TEXT_DIM + (255,))
-        d.text((W_ - 122 * Q, yb - 9 * Q), "GERMAN", font=fk, fill=drei.RED + (255,)); d.text((W_ - 62 * Q, yb - 9 * Q), "BRIT.", font=fk, fill=(196, 172, 112, 255))
+        d.text((16 * Q, 30 * Q), "GERMAN", font=fk, fill=drei.RED + (255,)); d.text((84 * Q, 30 * Q), "BRITISH", font=fk, fill=(196, 172, 112, 255))
         return im
 
     # ---- Ort
@@ -357,12 +357,12 @@ class Szene:
         K = {0: ((22.0, 0.0, 1.0, 80.0, 141.0, 6.0, 40.0), (24.0, 0.0, 1.0, 75.0, 138.5, 5.6, 40.0)),
              1: ((uc - CU - 2.4, 0.0, 0.75, 13.5, 66.0, 2.6, 34.0), (uc - CU - 2.9, 0.0, 0.80, 12.2, 64.0, 3.0, 34.0)),
              2: ((-8.5, -6.5, 1.0, 18.0, 1.0, 10.0, 34.0), (-10.6, -3.4, 1.0, 17.0, -4.0, 9.6, 34.0)),
-             3: ((-2.2, 12.6, 0.8, 23.0, -24.0, 13.0, 34.0), (-1.2, 12.9, 0.8, 21.5, -21.0, 12.4, 34.0)),
-             4: ((4.75, 10.9, 1.05, 9.6, -22.0, 7.0, 30.0), (4.75, 10.9, 1.08, 8.2, -16.0, 6.4, 30.0)),
+             3: ((-2.2, 13.4, 0.8, 23.0, -20.0, 10.0, 30.0), (-1.2, 13.7, 0.8, 21.5, -17.0, 9.6, 30.0)),
+             4: ((4.75, 11.4, 1.10, 9.6, -20.0, 5.6, 27.0), (4.75, 11.4, 1.12, 8.2, -15.0, 5.2, 27.0)),
              5: ((BX + 0.4, BY, 1.10, 8.6, 6.0, 6.0, 30.0), (BX + 0.4, BY, 1.14, 7.6, 11.0, 5.6, 30.0)),
              6: ((-5.5, -9.6, 1.05, 12.5, -32.0, 8.6, 30.0), (-5.5, -9.8, 1.08, 11.0, -27.0, 8.0, 30.0)),
              7: ((-21.0, -20.6, 1.0, 14.6, -38.0, 8.6, 30.0), (-21.2, -20.4, 1.0, 14.0, -36.0, 8.2, 30.0)),
-             8: ((FX - 0.2, FY - 0.2, 0.98, 7.6, 58.0, 7.0, 30.0), (FX - 0.2, FY - 0.2, 1.0, 6.9, 52.0, 6.6, 30.0)),
+             8: ((FX - 0.25, FY - 0.15, 1.0, 7.4, -54.0, 6.0, 30.0), (FX - 0.25, FY - 0.15, 1.02, 6.7, -48.0, 5.6, 30.0)),
              9: ((-26.5, -4.0, 0.9, 14.5, -72.0, 9.0, 34.0), (-22.0, -3.5, 0.9, 29.0, -64.0, 13.0, 34.0))}[k]
         if k == 9: u = sm(1191.6, 1197.4, ta)                                                 # lange nah am Ball, erst zum Schlusssatz ruhig zurueck und hinauf
         p = [x + (y - x) * u for x, y in zip(*K)]; t = self.W(p[0], p[1], p[2]); return drei.Cam(t, p[3], p[4], p[5], p[6])

@@ -45,6 +45,7 @@ from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
 K = KG.Karte1914; ll = KL.ll; auf = KL.auf; sm = KL.sm; schild = KL.schild
 YZ = 764.0                                                   # Zehmischs Bucht (nicht versetzte Bucht des Modells, 761,8–766,2)
+NFG = dict(coat=(0.37, 0.40, 0.31), legs=(0.32, 0.345, 0.27))           # Feldgrau fuer die Nacht leicht ins Gruene ausgeglichen (unter kuehlem Mondlicht liest es sonst blau)
 YB = 752.0                                                   # Nachbarbucht: hier stehen der Pfeifer, Moeckel und Zehmisch am Auftritt
 V = 0.95                                                     # Schritt der Abloesung (m/s)
 SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5), (851.0, 0.45), (856.6, 0.5), (879.3, 0.5), (881.2, 0.4), (883.9, 0.4), (886.6, 0.4), (892.8, 0.45), (898.3, 0.4), (902.5, 0.35), (905.35, 0.35), (913.2, 0.3), (914.6, 0.4))
@@ -159,9 +160,9 @@ class Szene:
             I.add(g, f_, I.place(x, y, float(W.H(x, y)), a + math.pi))
         f_ = MS.wenzl_fig(None, rucksack=False); I.add(g, f_, I.place(wx, wy, self.wenzl[2], math.radians(118) + math.pi)); self.m_hof = R.mesh(g)
         # ---- Maenner in der Bucht (stehende Bilder; Zehmisch, Moeckel, Huss je Bild neu)
-        g = MS.landser(None, rucksack=False, nah=True, sit=True, seat=0.50, nod=0.1, arms=((0.5, 1.2), (0.5, 1.2))); self.m_sitz = R.mesh(g); self.M_sitz = I.place(float(W.gx(762.15)) - 0.66, 762.15, zf, 0.25)
-        g = MS.landser(None, rucksack=False, nah=True, reach=((0.20, 0.06, 1.58), (0.20, -0.02, 1.58)), nod=-0.05); self.m_posten = R.mesh(g)                                                       # Posten am Auftritt, sieht hinueber
-        g = MS.landser(None, rucksack=False, nah=True, reach=((0.15, 0.035, 1.555), (0.15, -0.035, 1.555)), nod=-0.08); self.m_pfiff = R.mesh(g)                                                    # zwei Finger im Mund / Haende am Mund
+        g = MS.landser(None, rucksack=False, nah=True, **NFG, sit=True, seat=0.50, nod=0.1, arms=((0.5, 1.2), (0.5, 1.2))); self.m_sitz = R.mesh(g); self.M_sitz = I.place(float(W.gx(762.15)) - 0.66, 762.15, zf, 0.25)
+        g = MS.landser(None, rucksack=False, nah=True, reach=((0.20, 0.06, 1.58), (0.20, -0.02, 1.58)), nod=-0.05, **NFG); self.m_posten = R.mesh(g)                                                       # Posten am Auftritt, sieht hinueber
+        g = MS.landser(None, rucksack=False, nah=True, reach=((0.15, 0.035, 1.555), (0.15, -0.035, 1.555)), nod=-0.08, **NFG); self.m_pfiff = R.mesh(g)                                                    # zwei Finger im Mund / Haende am Mund
         self.schnee = np.stack([r.uniform(-60, 1980, 300), r.uniform(0, 1200, 300), r.uniform(0.45, 1.0, 300), r.uniform(0, 6.28, 300)], 1)
         L = [ll(p) for p in W.fern_d]; self.linie = [(2.80, 51.06)] + KL.BOGEN + [p for p in L if 50.70 < p[1] < 50.826] + [(2.895, 50.70), (2.875, 50.64), (2.82, 50.56), (2.80, 50.47)]
         n = sum(len(w) for z in BEFEHL for w in z); c = 0; self.zitat = []
@@ -211,7 +212,7 @@ class Szene:
         kw = dict(h=1.76, nod=0.05, turn=turn)
         if art == "schreib": kw.update(reach=((0.30, 0.07, 1.20), (0.31 + 0.012 * math.sin(u * 9.0), -0.02 + 0.03 * math.sin(u * 2.3), 1.235)), nod=0.38)
         elif art == "rede": kw.update(reach=(None, (0.34, -0.20, 1.28 + 0.05 * math.sin(u * 2.6))), nod=0.0)
-        f = MS.landser(None, rucksack=False, nah=True, art=5, **kw)
+        f = MS.landser(None, rucksack=False, nah=True, art=5, **NFG, **kw)
         for sd in (1, -1): I.limb(f, (0.135, sd * 0.034, 1.26), (0.135, sd * 0.034, 1.345), 0.027, 0.022, (0.10, 0.10, 0.11), 7)
         I.limb(f, (0.10, 0.10, 1.46), (0.135, 0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4); I.limb(f, (0.10, -0.10, 1.46), (0.135, -0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4)
         if art == "schreib": h = np.asarray(f.hands[0]); f.box((h[0] - 0.06, h[1] - 0.075, h[2] + 0.02), (h[0] + 0.07, h[1] + 0.02, h[2] + 0.035), (0.88, 0.85, 0.74)); self.heft = h
@@ -382,7 +383,7 @@ class Szene:
                     gi = ease(ramp(g, 0.0 + 0.25 * i, 0.75 + 0.25 * i)); y = y0 + (y1 - y0) * v + (763.35 - 0.62 * i - (y0 + (y1 - y0) * v)) * gi; x = self.xf + d0 + (d1 - d0) * v + (float(W.gx(y)) - 0.74 - self.xf - (d0 + (d1 - d0) * v)) * gi; z = zf + 0.5 * ease(ramp(gi, 0.2, 0.8))
                     w = 1.35 + (math.pi - 1.35) * gi; st = 0.5 * math.sin(math.pi * min(1.0, v * 1.0)) * (v < 1) + 0.6 * math.sin(math.pi * gi)
                     kw = dict(reach=(None, (0.36, -0.12, 1.30 + 0.04 * math.sin(t * 2.2)))) if (i == 0 and 917.4 < t < 921.5) else {}
-                    f = MS.landser(None, rucksack=False, nah=True, art=art_, step=st, h=1.73 + 0.04 * i, **kw); self._m("m%d" % i, f, I.place(x, y, z, w))
+                    f = MS.landser(None, rucksack=False, nah=True, art=art_, step=st, h=1.73 + 0.04 * i, **NFG, **kw); self._m("m%d" % i, f, I.place(x, y, z, w))
                     if i == 0: self.p_moe = (x, y, z + 1.3)
         if schr and u_s > 0 and t < 850:
             zp = (self.xf, 764.35, -0.75); c2 = Cam((zp[0] + 0.24, zp[1] - 0.12, zf + 1.24), 1.5, 232.0, 38.0, 30.0); bild(c2, True); lb = self.lbild()

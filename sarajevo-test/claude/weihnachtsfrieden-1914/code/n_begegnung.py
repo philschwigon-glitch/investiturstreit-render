@@ -225,11 +225,11 @@ class Szene:
         self.m_alt = R.mesh(g); self.m_atem = R.dampf(0.80); self.m_kerze = R.mesh(kerze()); self.m_flamme = R.mesh(flamme()); self.tannen = []
         for k in range(3): t_, sp = tanne(r, 0.78 + 0.10 * k); self.tannen.append((R.mesh(t_), sp))
         self.licht_nah = []                                                                                             # (x, y, z, Art, Einschaltzeit): Art -1 = Kerze, 0..2 = Baeumchen
-        for i in range(21): y = YK - 5.0 + 1.55 * i + r.uniform(-0.25, 0.25); x = float(W.gx(y)) - 1.75 + r.uniform(-0.28, 0.28); self.licht_nah.append((x, y, H(x, y) + 0.735, (i // 3) % 3 if i % 3 == 1 else -1, 1056.5 + 0.36 * i))
+        for i in range(21): y = YK - 5.0 + 1.55 * i + r.uniform(-0.25, 0.25); x = float(W.gx(y)) - 1.75 + r.uniform(-0.28, 0.28); self.licht_nah.append((x, y, H(x, y) + 0.735, (i // 3) % 3 if i % 3 == 1 else -1, 1056.3 + 0.22 * i))   # 1056,3–1060,7: genau zum Satz „candles and little fir trees“
         P = []; self.fern_t = []
         for y0, y1 in ((YK + 31.0, YK + 300.0), (YK - 260.0, YK - 11.0)):
             y = y0
-            while y < y1: y += r.uniform(3.2, 6.5); x = float(W.gx(y)) - 1.75; P.append((x, y, H(x, y) + 0.90, 1.0, 1, 1, 1)); self.fern_t.append(1059.5 + abs(y - YK) * 0.022)
+            while y < y1: y += r.uniform(3.2, 6.5); x = float(W.gx(y)) - 1.75; P.append((x, y, H(x, y) + 0.90, 1.0, 1, 1, 1)); self.fern_t.append(1057.6 + abs(y - YK) * 0.011)
         ku = Geo(); ku.sphere((0, 0, 0), 0.11, (1.0, 0.74, 0.34), 1.0, 8, 5); self.fern_P = np.array(P, np.float32); self.fern_t = np.array(self.fern_t); self.m_fern = R.mesh(ku, instances=self.fern_P)
         # ---- Besatzung: Posten (duenn, ueberall) und die Maenner, die beim Beifall auftauchen (dicht um den Treffpunkt und am Waldrand)
         dicht = ((YM - 30.0, YM + 47.0), (YS - 45.0, YS + 130.0)); Pd, Pb = [], []; yy = MS.Y0 + 4.0
