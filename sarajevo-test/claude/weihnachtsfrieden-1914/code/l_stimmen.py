@@ -771,9 +771,9 @@ class Szene:
                 f = max(0.0, math.sin(ta * 7.3 + k * 2.1)) ** 6
                 if f > 0.05: o.dot(q, 3.0 + 4.0 * f, (255, 226, 150), f * 0.9)
         a_ = auf(ta, 774.0, 777.6); schild(o, cam, (self.gi - 15.5, self.YI - 6.0, self.zi + 1.15), "THE GERMAN WIRE", auf(ta, 774.9, 777.3), -150, -110, 26, TEXT)
-        qb = cam.px((self.gi - 34.0, self.YI + 4.0, self.zi + 2.4)); qd = cam.px((self.gi + 1.0, self.YI + 12.0, self.zi + 2.6))
-        if qb is not None: flagge(o, qb[0] - 27, qb[1] - 60, "gb", a_); o.text((qb[0], qb[1] - 72), "BRITISH", "Inter-Bold.otf", 20, KHAKI, a_, "m", 2.0)
-        if qd is not None: flagge(o, qd[0] - 27, qd[1] - 60, "de", a_); o.text((qd[0], qd[1] - 72), "GERMAN", "Inter-Bold.otf", 20, (236, 110, 96), a_, "m", 2.0)
+        if a_ > 0.004:                                                                                                # Zuordnung (Nutzer 6:43): kleine Legende mit Flaggen-Zeichen
+            o.plate((36, 36, 432, 150), a_ * 0.9); flagge(o, 54, 52, "gb", a_, 48); o.text((118, 64), "BRITISH · ATTACKING", "Inter-Bold.otf", 20, KHAKI, a_, "l", 1.5, shadow=False)
+            flagge(o, 54, 104, "de", a_, 48); o.text((118, 116), "GERMAN · DEFENDING", "Inter-Bold.otf", 20, (236, 110, 96), a_, "l", 1.5, shadow=False)
         KG.tafel(o, "ST. YVON", "19 DECEMBER 1914", auf(ta, 774.0, 777.6)); self.k_plug(o, ta, ka, True); return self.ende(o, 0.1)
 
     # ------------------------------------------------------------------------------------------------ Bild

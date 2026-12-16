@@ -132,7 +132,8 @@ class Szene:
         W = F.W; b = F.blatt_o
         self.k2 = [(1363.4, W(1.9, 1.02, -1.0) + (2.9, -40.0, 7.0, 38.0)), (1384.0, W(1.9, 1.02, -1.0) + (2.55, -47.0, 8.0, 38.0)), (1402.0, (b[0] - 0.12, b[1] + 0.02, b[2] + 0.12, 2.0, -52.0, 13.0, 38.0)),
                    (1421.2, (b[0] - 0.08, b[1] + 0.02, b[2] + 0.08, 1.65, -56.0, 17.0, 38.0))]
-        H = self.HP; tg = (H[0] - 10.5, H[1] + 0.5); self.k5 = [(1420.0, (tg[0], tg[1], 2.2, 17.0, 64.0, 5.0, 40.0)), (1441.0, (tg[0] + 0.3, tg[1], 2.1, 16.2, 67.0, 4.5, 40.0)), (1463.0, (tg[0] + 0.6, tg[1], 2.0, 15.4, 70.0, 4.0, 40.0))]   # Auge suedwestlich, ausserhalb der Ruine (-19,-15) und vor dem zweiten Wagen
+        H = self.HP; tg = (H[0] - 10.5, H[1] + 0.5); self.k5 = [(1420.0, (tg[0], tg[1], 2.2, 17.0, 64.0, 5.0, 40.0)), (1441.0, (tg[0] + 0.3, tg[1], 2.1, 16.2, 67.0, 4.5, 40.0)), (1446.4, (tg[0] + 0.4, tg[1], 2.07, 15.9, 68.0, 4.4, 40.0)),
+                   (1453.0, (self.PL[0] + 0.6, self.PL[1] + 0.6, 1.55, 9.0, 69.0, 4.0, 38.0)), (1463.0, (self.PL[0] + 0.8, self.PL[1] + 0.6, 1.55, 8.4, 70.0, 4.0, 38.0))]   # Runde 10: langsam heran an den Meldegaenger, waehrend der Name faellt (1450,1)   # Auge suedwestlich, ausserhalb der Ruine (-19,-15) und vor dem zweiten Wagen
         self.z1 = [worte("“BETWEEN THE TRENCHES", 1368.3, 1369.6) + worte("THE MOST HATED AND BITTER OF ENEMIES", 1369.9, 1372.2), worte("ARE STANDING AROUND THE CHRISTMAS TREE", 1372.3, 1374.1) + worte("SINGING CAROLS.", 1374.3, 1375.5),
                    worte("I WILL NEVER FORGET THIS SIGHT AS LONG AS I LIVE.”", 1376.4, 1379.2)]
         self.z2 = [worte("“YOU SOON SEE THAT MAN LIVES ON", 1403.05, 1405.3) + worte("EVEN WHEN IN THESE TIMES", 1405.5, 1407.5), worte("HE KNOWS NOTHING ANYMORE BUT KILLING AND MURDER.”", 1407.95, 1410.9)]

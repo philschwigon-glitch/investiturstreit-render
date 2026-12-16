@@ -135,7 +135,7 @@ class Szene:
         # Runde 9 (Nutzer): NICHT die Deutschlandkarte, sondern die Nahkarte Ypern–Lille (lageplan.nah), 374–410 s durchgehend, danach nur zeitweise (nie ueber den Lupen 447.9–453.2)
         a = auf(ta, 374.2, 410.0, 0.8) + auf(ta, 432.6, 438.8, 0.7) + auf(ta, 442.0, 447.3, 0.7) + auf(ta, 457.2, 461.0, 0.7)
         import helmbild; im = helmbild.drauf(im, auf(ta, 447.0, 453.6, 0.6), ueber="EARLIER · MUNICH, 8 OCTOBER")              # Rueckblende (Nutzer, 7:32): die Tafel aus Muenchen (c_aufbruch, 141–147 s) noch einmal, waehrend der Sprecher Muetzen und Helme nennt
-        return lageplan.nah(im, "gheluvelt", min(1.0, a), ta, "ro", unter="28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914")
+        return lageplan.nah(im, "gheluvelt", min(1.0, a), ta, "ro", unter="28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914", u=ramp(ta, 385.0, 397.0) if ta < 400.0 else None)   # Runde 10 (Nutzer, Block 2 0:21: von wo nach wo): der Marsch Lille -> Gheluvelt laeuft mit
     def _frame(self, t):
         t = t + self.A0; T = teile(t)
         if t < 373.7:                                                                                                  # Anfang: die ruhende Schlusskarte von h_lage (Ypern–Gheluvelt–Menin) blendet weich in den Rastplatz

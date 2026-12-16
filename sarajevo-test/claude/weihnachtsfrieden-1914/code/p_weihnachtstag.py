@@ -211,8 +211,8 @@ class Szene:
     def _platz(self):
         """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien und Mittellinie als festgetretene Spur im Schnee
         (5 cm ueber dem Boden, 18 cm breit), Mittelkreis, Tore aus je zwei Muetzen. ANGENOMMEN: Form und Groesse (16 x 12 m, ein Bolzplatz)."""
-        g = Geo(); C = (0.66, 0.68, 0.74); u0, u1, v0, v1 = -33.5, -17.5, -10.0, 2.5; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
-        def spur(P, b=0.18):
+        g = Geo(); C = (0.50, 0.52, 0.58); u0, u1, v0, v1 = -33.5, -17.5, -10.0, 2.5; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
+        def spur(P, b=0.26):
             for (a1, c1), (a2, c2) in zip(P[:-1], P[1:]):
                 L = math.hypot(a2 - a1, c2 - c1); n = max(1, int(L / 0.8)); e = ((c1 - c2) / L * b / 2, (a2 - a1) / L * b / 2)
                 for i in range(n):

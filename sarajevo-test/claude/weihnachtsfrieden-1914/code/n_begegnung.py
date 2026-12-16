@@ -468,7 +468,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ D · Bairnsfather im Graben
     def s_bairns(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.kD, t); xb, zf = self.bxB, self.zfB; self.welt(cam, t, lights=[((xb + 0.2, YB - 2.5, zf + 2.6), 7.0, (0.22, 0.20, 0.16))])
-        s = anlauf(t - 996.3, 1.05, 0.6); s = min(s, 4.6) - 0.5 * max(0.0, 0) ; weg = 2.6; s = min(anlauf(t - 996.3, 1.05, 0.6), weg)   # Runde 10 (Nutzer 3:42: lief in die Wand): nur bis vor die naechste Schulterwehr; y = YB + s; x = float(W.bx(y)) + 0.10; geht = 0 < s < weg
+        s = anlauf(t - 996.3, 1.05, 0.6); s = min(s, 4.6) - 0.5 * max(0.0, 0) ; weg = 2.6; s = min(anlauf(t - 996.3, 1.05, 0.6), weg); y = YB + s; x = float(W.bx(y)) + 0.10; geht = 0 < s < weg   # Runde 10 (Nutzer 3:42: lief in die Wand): nur bis vor die naechste Schulterwehr
         frier = 0.012 * math.sin(5.2 * t) * (not geht); blick = sm(t, 987.6, 988.8) * (1 - sm(t, 990.6, 991.8))
         if geht: kw = dict(walk=round(s / (1.44 * 1.78 / 1.75), 4), tempo="walk", lean=0.08)
         else: kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))

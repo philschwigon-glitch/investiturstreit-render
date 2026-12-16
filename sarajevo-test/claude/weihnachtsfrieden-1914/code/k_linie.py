@@ -52,7 +52,7 @@ KARTE_LINIEN = (([(2.84, 50.95), (2.858, 50.895), (2.885, 50.851), (2.936, 50.80
 SEITE = 0.95 if drei.LOOK else 0.0                                                                                # m: beide Kolonnen halten sich rechts (zwei Linien, 1,9 m Abstand)
 NAH_AUS = 531.9                                                                                                     # Filmsekunde: ab hier fuellt die Karte Ypern–Messines das Bild
 DT = 1.6                                                                                                           # Stichwortzeiten unten = Aufnahmesekunde − DT (die neue Sprecherdatei beginnt 1,6 s spaeter)
-SCHNITT = ((550.9, 0.55), (558.5, 0.55), (564.6, 0.5), (581.3, 0.55))                                                # Mitte, halbe Dauer der vier weichen Ueberblendungen
+SCHNITT = ((550.9, 0.55), (560.25, 0.15), (564.6, 0.5), (581.3, 0.55))                                                # Mitte, halbe Dauer der vier weichen Ueberblendungen
 LAUF = ((0, 519.85, 521.45), (1, 520.15, 522.05), (2, 520.65, 521.95), (3, 520.40, 522.35))                        # die vier Laeufer: Nr, Start, Fall
 V_GANG = 0.95                                                                                                      # Abloesung: Schritt im Dunkeln (m/s)
 
@@ -93,7 +93,11 @@ class Szene:
         # 3 · Nacht: hinter der Abloesung her aus dem Dorf, Kran hinauf – vor ihr der Hang und der Weg
         wa = W.w_ab; self.sj = float(wa[1][np.argmax(wa[0][:, 0] < MS.XG + 0.7)]); self.wnr = int(round((self.sj - 1.2 - V_GANG * tau(563.8)) / 1.7))
         def pk(s, hoch, dist, daz, el, fov=40.0): x, y, z, w = W.auf_weg(wa, s); return (x, y, z + hoch, dist, 90.0 - math.degrees(w) + daz, el, fov)
-        self.k3 = [(550.0, pk(140.0, 1.5, 9.0, 0.0, 9.0)), (554.6, pk(152.0, 1.5, 13.0, 5.0, 12.0)), (559.3, pk(200.0, 1.0, 140.0, 2.0, 19.0))]
+        # Runde 10 (Nutzer 3:02–3:08: die Kamera fliegt ueber die Leute nach vorn, kein Schnitt): hoch ueber dem Weg hinab bis zu Wenzl, Uebergabe an s_muend bei gleicher Kamera
+        def mk(t, dist=None, el=None):
+            wo = self.wenzl_ort(t); c = self.cam_muend(t, wo); return (c.target[0], c.target[1], c.target[2], c.dist if dist is None else dist, c.az, c.el if el is None else el, c.fov)
+        self.k3 = [(550.0, pk(140.0, 1.5, 9.0, 0.0, 9.0)), (552.6, pk(150.0, 1.5, 12.0, 4.0, 12.0)), (554.6, pk(260.0, 1.0, 150.0, 3.0, 30.0)), (556.6, pk(560.0, 1.0, 330.0, 3.0, 36.0)),
+                   (558.4, pk(880.0, 1.0, 170.0, 6.0, 28.0)), (559.6, mk(559.6, 22.0, 18.0)), (560.25, mk(560.25))]
         # 6 · aus Wenzls Augenhoehe: Erdwand – Kran ueber Brustwehr, Draht, Gras, englischen Draht bis vor ihren Graben – hinauf: < 100 m – Karte 700 km
         zg = zb; z0 = zb + 0.04 - MS.TIEF_F; B = MS.blick
         self.k6 = [(580.6, B((gx + 1.9, YW - 1.6, z0 + 2.35), 306.0, 28.0, 3.0, 40.0)), (583.7, B((gx + 2.0, YW - 1.5, z0 + 2.45), 300.0, 25.0, 3.0, 40.0)), (585.7, B((gx + 2.0, YW - 1.2, z0 + 3.5), 286.0, 12.0, 4.0, 40.0)), (587.6, B((gx - 2.0, YW - 0.6, zg + 4.4), 273.0, 12.0, 8.0, 40.0)),
@@ -198,7 +202,7 @@ class Szene:
         R, W = self.R, self.W; cam = MS.fahrt(self.k3, t); nacht = 0.88; tg = cam.target
         W.licht(nacht); R.lights = [((p[0], p[1], p[2]), 16.0, (1.0, 0.62, 0.28)) for p in W.fenster[:4]]
         W.schatten((MS.MX - 100.0, MS.MY, 80.0), 420.0); W.welt(cam, t, nacht); self.fernfeuer(t); self.leben(cam, t, nacht)
-        W.kolonne(W.w_ab, t, cam, 700.0, v=V_GANG, atem=t, fein=(tg[0], tg[1], 13.0) if cam.dist < 40 else None, seite=SEITE); W.kolonne(W.w_auf, t, cam, 700.0, v=V_GANG, seite=SEITE)
+        W.kolonne(W.w_ab, tau(t), cam, 700.0, v=V_GANG, atem=tau(t), fein=(tg[0], tg[1], 13.0) if cam.dist < 40 else None, seite=SEITE, **({"wenzl": self.wnr} if t > 558.0 else {})); W.kolonne(W.w_auf, t, cam, 700.0, v=V_GANG, seite=SEITE)
         to = sm(t, 554.4, 557.6); al = auf(t, 554.4, 559.3, 0.8)
         R.line(W.l_weg, AMBER, 9.0, 0.22 * al, emis=1.2, to=to, depth=False); R.line(W.l_weg, AMBER, 4.0, 0.9 * al, emis=1.6, to=to, depth=False)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); Wg = W.w_ab; pt = W.auf_weg(Wg, float(Wg[1][-1]) - 14.0)
@@ -207,10 +211,14 @@ class Szene:
         return self.ende(o, nacht)
 
     # ------------------------------------------------------------------------------------------------ 4 · hinter Wenzl in den vordersten Graben; Leuchtkugel
+    def wenzl_ort(self, t):
+        W = self.W; tt = tau(t); s = V_GANG * tt + self.wnr * 1.7; wo = W.auf_weg(W.w_ab, s); f_ = SEITE * min(1.0, max(0.0, (wo[0] - MS.KX - 2.0) / 10.0)); return (wo[0] + f_ * math.sin(wo[3]), wo[1] - f_ * math.cos(wo[3]), wo[2], wo[3])
+    def cam_muend(self, t, wo):
+        u = sm(t, 560.4, 562.6); return Cam((wo[0] + 0.4, wo[1] - 0.1, wo[2] + 2.25), 9.5 - 1.5 * sm(t, 557.8, 561.0), 277.0 + 5.0 * sm(t, 557.8, 564.0), 15.0 - 12.5 * u, 42.0)
     def s_muend(self, t):
         R, W = self.R, self.W; nacht = 0.88; lk = W.leuchtkugel(t - 561.2, (self.gx - 80.0, MS.YAB + 9.0))
-        tt = tau(t); s = V_GANG * tt + self.wnr * 1.7; wo = W.auf_weg(W.w_ab, s); f_ = SEITE * min(1.0, max(0.0, (wo[0] - MS.KX - 2.0) / 10.0)); wo = (wo[0] + f_ * math.sin(wo[3]), wo[1] - f_ * math.cos(wo[3]), wo[2], wo[3]); fein = (wo[0], wo[1], 12.0); u = sm(t, 560.4, 562.6)
-        cam = Cam((wo[0] + 0.4, wo[1] - 0.1, wo[2] + 2.25), 9.5 - 1.5 * sm(t, 557.8, 561.0), 277.0 + 5.0 * sm(t, 557.8, 564.0), 15.0 - 12.5 * u, 42.0)
+        tt = tau(t); wo = self.wenzl_ort(t); fein = (wo[0], wo[1], 12.0)
+        cam = self.cam_muend(t, wo)
         W.licht(nacht)
         if lk is None: W.schatten((-600.0, 1020.0, 40.0), 430.0)
         else:                                                                                    # kaltes Licht der Leuchtkugel, weich eingeblendet; Schatten wandern mit ihr
@@ -293,10 +301,10 @@ class Szene:
         if not drei.LOOK:
             a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 528.0, 528.8)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))
             return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
-        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8)) + ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 558.6, 559.4))   # Runde 9 (Nutzer, 8:50): die NAHE Karte Flandern statt der Deutschlandkarte, laenger und noch einmal beim Abstieg
+        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8)) + ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 556.2, 557.0))   # Runde 9 (Nutzer, 8:50): die NAHE Karte Flandern statt der Deutschlandkarte, laenger und noch einmal beim Abstieg
         im = lageplan.nah(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
-        b = ramp(ta, 559.0, 559.8) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10 (Nutzer: immer zeigen, von wo nach wo): kleine Frontkarte, der Weg vom Dorf durch den Laufgraben nach vorn
-        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 560.0, 567.0), unter="DECEMBER 1914")
+        b = ramp(ta, 556.6, 557.4) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10 (Nutzer: immer zeigen, von wo nach wo): kleine Frontkarte, der Weg vom Dorf durch den Laufgraben nach vorn
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 556.8, 562.4), unter="DECEMBER 1914")
         b = ramp(ta, 580.8, 581.6) * (1 - ramp(ta, 590.0, 590.8))
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", unter="LESS THAN 100 M")
         return im

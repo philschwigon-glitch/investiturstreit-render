@@ -74,11 +74,23 @@ def _ngrund(k):
         x, y = _nxy(2.76, 50.80, kq); dr.text((x, y), "FRONT", font=f3, fill=(236, 110, 96, 230), anchor="mm")
         _nbasis[k] = im.resize((int(BW * k), int(BH * k)), Image.LANCZOS)
     return _nbasis[k]
-def nah(im, ort, a=1.0, t=0.0, ecke="ro", unter=None):
-    """Nahkarte Flandern in der Bildecke: ort = lille | gheluvelt | messines (Wenzls Ort, Bernstein, pulsiert), sein Weg von Lille her; sonst wie drauf()."""
+def nah(im, ort, a=1.0, t=0.0, ecke="ro", unter=None, u=None):
+    """Nahkarte Flandern in der Bildecke: ort = lille | gheluvelt | messines (Wenzls Ort, Bernstein, pulsiert), sein Weg von Lille her; sonst wie drauf().
+    u = 0..1 (Runde 10): das letzte Wegstueck wird gerade gegangen – Punkt laeuft mit, Rest gestrichelt, Pfeilspitze am Ziel."""
     if a <= 0.004: return im
     H, W = im.shape[:2]; k = W / 1920.0; g = _ngrund(k).copy(); dr = ImageDraw.Draw(g); A = (232, 176, 72, 255); ziel = N_EXTRA[ort][2] if ort in N_EXTRA else ort; P = [_nxy(*N_ORTE[n][1], k) for n in N_FOLGE[:N_FOLGE.index(ziel) + 1]]
-    if len(P) > 1: dr.line(P, fill=(232, 176, 72, 200), width=max(2, int(2.0 * k)), joint="curve")
+    if u is not None and len(P) > 1:
+        p0, p1 = np.array(P[-2]), np.array(P[-1]); uu = min(1.0, max(0.0, u)); pm = p0 + (p1 - p0) * uu
+        if len(P) > 2: dr.line(P[:-1], fill=(232, 176, 72, 200), width=max(2, int(2.0 * k)), joint="curve")
+        n = 14
+        for j in range(0, n, 2):
+            a0, a1 = j / n, (j + 1) / n
+            if a1 > uu: dr.line([tuple(p0 + (p1 - p0) * max(a0, uu)), tuple(p0 + (p1 - p0) * a1)], fill=(232, 176, 72, 150), width=max(1, int(1.6 * k)))
+        dr.line([tuple(p0), tuple(pm)], fill=A, width=max(2, int(3.0 * k)))
+        v = (p1 - p0) / max(np.linalg.norm(p1 - p0), 1e-6); nn = np.array((-v[1], v[0])); sz = 8 * k
+        dr.polygon([tuple(p1 + v * sz * 0.4), tuple(p1 - v * sz + nn * sz * 0.65), tuple(p1 - v * sz - nn * sz * 0.65)], fill=(232, 176, 72, 200))
+        P = P[:-1] + [tuple(pm)]
+    elif len(P) > 1: dr.line(P, fill=(232, 176, 72, 200), width=max(2, int(2.0 * k)), joint="curve")
     if ort in N_EXTRA: P.append(_nxy(*N_EXTRA[ort][1], k))                                              # Nebenort: Weg endet bei Wenzls Ort, der Punkt zeigt den Schauplatz
     x, y = P[-1]; r = (5.5 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
     f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS); name = (N_EXTRA[ort] if ort in N_EXTRA else N_ORTE[ort])[0]

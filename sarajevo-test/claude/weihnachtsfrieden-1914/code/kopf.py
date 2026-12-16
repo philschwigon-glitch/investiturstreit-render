@@ -86,11 +86,11 @@ def haarrand(z):
     Kotelette vor dem Ohr, hinter dem Ohr schraeg in den Nacken. Stetig in z – der Rand ist eine glatte Linie."""
     return float(np.interp(z, [-0.60, -0.20, -0.11, 0.14, 0.36, 0.50, 1.0], [140.0, 106.0, 76.0, 66.0, 46.0, 0.0, 0.0]))
 _HAAR = {}
-def haar(hr, col, k=1.04):
+def haar(hr, col, k=1.022):                                                                          # Runde 10 (Nutzer 9:41: grosser Knubbel hinten): duenner (vorher 1,04) und kuerzer im Nacken
     """Haarkappe mit etwas Volumen; am Rand zieht eine Kante zur Haut hinunter (kein Spalt)."""
     key = (round(hr, 4), tuple(np.round(col, 3)), k)
     if key in _HAAR: return _HAAR[key]
-    zs = np.linspace(-0.60, 0.995, 60); ts = np.linspace(0.0, 1.0, 24); P, N, C = [], [], []; col = np.asarray(col, np.float32)
+    zs = np.linspace(-0.46, 0.995, 60); ts = np.linspace(0.0, 1.0, 24); P, N, C = [], [], []; col = np.asarray(col, np.float32)
     for sd in (1, -1):
         G = [[(sd * (haarrand(z) + t * (180.0 - haarrand(z))), z) for t in ts] for z in zs]
         def vier(q, kk, f):
