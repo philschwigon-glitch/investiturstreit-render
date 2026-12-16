@@ -464,7 +464,7 @@ class Szene:
         R, W = self.R, self.W; gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; yc = MS.YW + A_; el = 7.0; d = 6.3 - 0.4 * sm(ta, 646.6, 652.2); nacht = 0.80
         cam = schnittcam((gx - 1.05, MS.YW, zf + 1.62), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
         W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); E = R.env                    # Runde 9c: Nachtlicht in der Nahaufnahme neutraler – Feldgrau soll grau-gruenlich bleiben, nicht blau/mint
-        E["sunCol"] = (0.62, 0.66, 0.74); E["skyCol"] = (0.32, 0.36, 0.45); E["gndCol"] = (0.19, 0.21, 0.26)   # Ton wie m_heiligabend (abgenommenes Feldgrau bei Nacht), etwas dunkler wegen Regen
+        E["sunCol"] = (0.66, 0.69, 0.72); E["skyCol"] = (0.42, 0.44, 0.45); E["gndCol"] = (0.26, 0.27, 0.26); E["fogCol"] = (0.12, 0.14, 0.17)   # Ton wie m_heiligabend (abgenommenes Feldgrau bei Nacht), etwas dunkler wegen Regen
         if self._yc != yc: W.schnitt(yc, "sA"); self._yc = yc
         W.welt(cam, ta, nacht); self.leben(cam, ta, nacht); R.draw(W.tmp["sA"], I.tr(0, 0, 0)); W.wenzl_wasser(4.9 + 0.25 * math.sin(0.8 * ta)); W.ratte(ta, MS.YW - 5.0, 7.0, 6.0)
         ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante, ROT3, 10.0, 0.22 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
