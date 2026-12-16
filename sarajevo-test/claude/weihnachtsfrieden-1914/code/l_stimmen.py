@@ -51,7 +51,13 @@ Williamsons Graben und das Angriffsfeld vom 19. 12. sind Abschnitte des Messines
 Wassertiefe folgt dem Brief. Der Bach daheim ist ein Gedankenbild (Ort nicht benannt). Der Stabshof steht im Modell 500 m suedoestlich des
 Dorfkerns (Lage nach dem Sprecher „a few hundred meters outside the village“; Bauart und Umgebung angenommen); der Weg des Meldegaengers ist der
 Abloesungsweg des Modells. Die Verleihung vor der Tuer ist ein Sinnbild (Ort und Ablauf nicht belegt). Karten: Linien des Modells; II. Korps in
-Bailleul; besetztes Gebiet grob; Hauptstaedte als Ziele des Aufrufs vereinfacht. Zahl und Wege der Angreifer am 19. 12. sind stilisiert (kein Blut)."""
+Bailleul; besetztes Gebiet grob; Hauptstaedte als Ziele des Aufrufs vereinfacht. Zahl und Wege der Angreifer am 19. 12. sind stilisiert (kein Blut).
+RUNDE 9b (Nacharbeit): Karten Messines–Ploegsteert und Bailleul mit Gelaende (`grund`): Relief aus dem Gelaendemodell (geglaettet, 4-fach
+ueberhoeht, ausserhalb ±9 km ausgeblendet) – BELEGT als Hoehenform; Feldflur als Parzellen ~170 x 300 m mit Rainen – ANNAHME, sinnbildlich;
+Doerfer als Haeuser entlang zweier Strassen – Lage belegt, Bauform ANGENOMMEN; Lys-Verlauf angenaehert; Gehoelze (u. a. um Wijtschate, Hill 63)
+nur der Lage nach angenaehert; Landstrassen vereinfacht. Stabshof: zweites Fuhrwerk, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank,
+Pferdehalter, ein zweiter Melder verlaesst den Hof – alles ANGENOMMENER Alltag. Nachtposten (`_posten`): Posten auf dem Auftritt, Sitzende
+dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle Baeume, Regen. Baeume am Wald und am Hof: `dichtbaum`."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -133,7 +139,10 @@ _DEM = {}
 def _dem():
     """Gelaendemodell Messines (data/gelaende-front.npz): Hoehe und Schummerung (Licht aus Nordwest, 8-fach ueberhoeht – Flandern ist flach) einmal je Lauf."""
     if not _DEM:
-        import os; d = np.load(os.path.join(drei.ROOT, "data", "gelaende-front.npz")); Z = d["z"].astype(np.float32); st = float(d["d"]); gy, gx = np.gradient(Z * 8.0, st)
+        import os; d = np.load(os.path.join(drei.ROOT, "data", "gelaende-front.npz")); Z = d["z"].astype(np.float32); st = float(d["d"])
+        for _ in range(3):                                                                                           # glaetten (Kastenfilter ~140 m): die 20-m-Daten sind verrauscht, die Karte zeigt nur die grossen Formen
+            for ax in (0, 1): c = np.cumsum(np.pad(Z, [(4, 3) if a == ax else (0, 0) for a in (0, 1)], mode="edge"), axis=ax, dtype=np.float64); Z = ((np.take(c, range(7, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 7), axis=ax)) / 7.0).astype(np.float32)
+        gy, gx = np.gradient(Z * 4.0, st)
         n = np.stack([-gx, -gy, np.ones_like(Z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); L = np.array((-0.57, 0.57, 0.59)); L /= np.linalg.norm(L); sh = n @ L - L[2]
         _DEM.update(Z=Z, sh=sh.astype(np.float32), r=float(d["r"]), d=st, z0=float(np.percentile(Z, 5)), z1=float(np.percentile(Z, 99)))
     return _DEM
@@ -146,17 +155,21 @@ def grund(o, px, a, haeuser=True):
     Gehoelze, Doerfer (Haeuser bzw. Flecken), Lys, Landstrassen. Ausserhalb des Gelaendemodells (±9 km um Messines) blendet das Relief weich aus."""
     if a <= 0.004: return
     D = _dem(); p0 = np.array(px(2.90, 50.75), float); sx = (px(2.91, 50.75)[0] - p0[0]) / 0.01; sy = (px(2.90, 50.76)[1] - p0[1]) / 0.01
-    nx, ny = 480, 270; X, Y = np.meshgrid((np.arange(nx) + 0.5) * 1920.0 / nx, (np.arange(ny) + 0.5) * 1080.0 / ny); lon = 2.90 + (X - p0[0]) / sx; lat = 50.75 + (Y - p0[1]) / sy
+    nx, ny = 960, 540; X, Y = np.meshgrid((np.arange(nx) + 0.5) * 1920.0 / nx, (np.arange(ny) + 0.5) * 1080.0 / ny); lon = 2.90 + (X - p0[0]) / sx; lat = 50.75 + (Y - p0[1]) / sy
     mx, my = (lon - front.LON0) * front.MX, (lat - front.LAT0) * front.MY; r, st = D["r"], D["d"]; n = D["Z"].shape[0] - 1
     u = np.clip((mx + r) / st, 0, n - 1e-3); v = np.clip((my + r) / st, 0, n - 1e-3); i, j = u.astype(int), v.astype(int); fu, fv = u - i, v - j
     bil = lambda A: A[j, i] * (1 - fu) * (1 - fv) + A[j, i + 1] * fu * (1 - fv) + A[j + 1, i] * (1 - fu) * fv + A[j + 1, i + 1] * fu * fv
-    sh = bil(D["sh"]); zn = np.clip((bil(D["Z"]) - D["z0"]) / (D["z1"] - D["z0"]), 0, 1); rand = np.clip((r - 300.0 - np.maximum(np.abs(mx), np.abs(my))) / 1500.0, 0, 1); rand = rand * rand * (3 - 2 * rand)
-    fl = _rasch(mx, my, 260.0, 3) * 0.65 + _rasch(mx, my, 95.0, 7) * 0.35                                         # Feldflur: Parzellen hell/dunkel (Annahme, sinnbildlich)
-    A = np.zeros((ny, nx, 4), np.float32); A[..., :3] = (150.0, 156.0, 132.0); A[..., 3] = 0.10 + 0.20 * zn                         # Hoehenruecken (Messines–Wijtschate) leicht warm
-    A[..., :3] = A[..., :3] * (0.82 + 0.36 * fl[..., None]); hell = np.clip(sh, 0, None); dunkel = np.clip(-sh, 0, None)
-    A[..., :3] = A[..., :3] * (1 - np.clip(hell * 3.0, 0, 0.6))[..., None] + np.array((214.0, 220.0, 232.0)) * np.clip(hell * 3.0, 0, 0.6)[..., None]
-    A[..., 3] = np.clip(A[..., 3] + hell * 1.4, 0, 0.62); A[..., :3] *= (1 - np.clip(dunkel * 2.2, 0, 0.7))[..., None]; A[..., 3] = np.clip(A[..., 3] + dunkel * 1.1, 0, 0.62)
-    A[..., 3] *= rand * 0.85 * a; im = Image.fromarray(np.dstack([A[..., :3], A[..., 3:] * 255.0]).clip(0, 255).astype(np.uint8), "RGBA").resize(o.im.size, Image.BILINEAR); o.im.alpha_composite(im); o.used = True
+    sh = bil(D["sh"]); zn = np.clip((bil(D["Z"]) - D["z0"]) / (D["z1"] - D["z0"]), 0, 1); rand = np.clip((r - 600.0 - np.hypot(mx, my)) / 3200.0, 0, 1); rand = rand * rand * (3 - 2 * rand)   # kreisfoermig weich ausblenden
+    gu, gv = np.floor(mx / 2300.0 + 0.3 * np.sin(my / 1700.0)), np.floor(my / 2300.0 + 0.3 * np.sin(mx / 1900.0)); wk = 0.55 * ((np.sin(gu * 12.9 + gv * 78.2) * 43758.5453) % 1.0 - 0.5)   # Feldflur: Parzellen ~170 x 300 m,
+    cw, sw = np.cos(wk), np.sin(wk); pu, pv = (mx * cw + my * sw) / 170.0 + 0.08 * np.sin(my / 410.0), (-mx * sw + my * cw) / 300.0 + 0.10 * np.sin(mx / 530.0)
+    iu, iv = np.floor(pu), np.floor(pv + 0.5 * (np.floor(pu) % 2)); fl = (np.sin(iu * 91.7 + iv * 47.3) * 43758.5453) % 1.0                  # Ausrichtung wechselt grossraeumig (Annahme, sinnbildlich)
+    rnd = np.minimum(np.minimum(pu - iu, 1 - (pu - iu)) * 170.0, np.minimum((pv + 0.5 * (iu % 2)) % 1.0, 1 - (pv + 0.5 * (iu % 2)) % 1.0) * 300.0); hecke = np.clip(1.0 - rnd / 14.0, 0, 1)
+    kmpx = abs(sx) * 1000.0 / front.MX; pw = float(np.clip((0.17 * kmpx - 8.0) / 14.0, 0.0, 1.0)); fl = 0.5 + (fl - 0.5) * pw; hecke = hecke * pw   # zu kleine Parzellen (grosser Ausschnitt) blenden aus – sonst Flimmern
+    sh = sh * rand; zn = zn * rand; hell = np.clip(sh, 0, None); dunkel = np.clip(-sh, 0, None); parz = np.floor(fl * 5.0) / 5.0                    # Parzellen: wenige Helligkeitsstufen
+    A = np.zeros((ny, nx, 4), np.float32); A[..., :3] = np.array((128.0, 136.0, 118.0)) * (0.86 + 0.28 * parz[..., None]); A[..., 3] = 0.08 + 0.05 * parz + 0.16 * zn   # Feldflur (ueberall), Hoehe leicht heller
+    A[..., :3] *= (1 - 0.45 * hecke)[..., None]; A[..., 3] += 0.10 * hecke                                                          # Hecken/Raine an den Parzellengrenzen
+    w_ = np.clip(hell * 2.4, 0, 0.55)[..., None]; A[..., :3] = A[..., :3] * (1 - w_) + np.array((214.0, 220.0, 232.0)) * w_; A[..., 3] += np.clip(hell * 0.9, 0, 0.30)
+    A[..., :3] *= (1 - np.clip(dunkel * 1.8, 0, 0.6))[..., None]; A[..., 3] += np.clip(dunkel * 0.8, 0, 0.30); A[..., 3] = np.clip(A[..., 3], 0, 0.55) * a; im = Image.fromarray(np.dstack([A[..., :3], A[..., 3:] * 255.0]).clip(0, 255).astype(np.uint8), "RGBA").resize(o.im.size, Image.BILINEAR); o.im.alpha_composite(im); o.used = True
     kmpx = abs(sx) * 1000.0 / front.MX                                                                            # Bildpunkte je km
     for (c, rx, ry) in GEHOELZ:                                                                                     # Gehoelze (Lage angenaehert)
         P = [px(c[0] + rx * (1 + 0.18 * math.sin(3 * w + c[0] * 40)) * math.cos(w) / front.MX, c[1] + ry * (1 + 0.15 * math.cos(2 * w + c[1] * 50)) * math.sin(w) / front.MY) for w in np.linspace(0, 2 * math.pi, 25)]
@@ -168,9 +181,9 @@ def grund(o, px, a, haeuser=True):
         q = px(*c)
         if not (-60 < q[0] < 1980 and -60 < q[1] < 1140): continue
         rp = rad / 1000.0 * kmpx
-        if not haeuser or rp < 14: o.dot(q, max(3.0, rp * 0.75), (128, 112, 100), 0.55 * a); continue
-        for k in range(int(10 + rad / 12)):                                                                       # Haeuser entlang zweier Strassen durch den Ort (Annahme, Bauweise des Ortes)
-            w = rr.uniform(0, 2 * math.pi) if rr.random() < 0.3 else rr.choice((0.4, 0.4 + math.pi, 1.95, 1.95 + math.pi)); d = rad * math.sqrt(rr.uniform(0.02, 1.0)); s_ = max(1.6, 13.0 / 1000.0 * kmpx)
+        if not haeuser or rp < 14: o.dot(q, max(2.5, rp * 0.42), (138, 118, 104), 0.45 * a); continue
+        for k in range(int(14 + rad / 8)):                                                                       # Haeuser entlang zweier Strassen durch den Ort (Annahme, Bauweise des Ortes)
+            w = rr.uniform(0, 2 * math.pi) if rr.random() < 0.3 else rr.choice((0.4, 0.4 + math.pi, 1.95, 1.95 + math.pi)); d = rad * math.sqrt(rr.uniform(0.02, 1.0)); s_ = max(1.8, 16.0 / 1000.0 * kmpx)
             hx, hy = q[0] + math.cos(w) * d / 1000.0 * kmpx + rr.uniform(-1, 1) * s_, q[1] - math.sin(w) * d / 1000.0 * kmpx + rr.uniform(-1, 1) * s_
             flaeche(o, [(hx - s_, hy - s_ * 0.7), (hx + s_, hy - s_ * 0.7), (hx + s_, hy + s_ * 0.7), (hx - s_, hy + s_ * 0.7)], (150, 120, 104), 0.62 * a)
 
