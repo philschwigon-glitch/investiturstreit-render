@@ -313,7 +313,8 @@ class Szene:
         KG.schild(o, (sy[0], sy[1], float(F.h(*sy)) + 5), "ST. YVON", 1.0, 80, 40, 28, TEXT); KG.schild(o, (front.MESSINES[0], front.MESSINES[1], float(F.h(*front.MESSINES)) + 10), "MESSINES", ramp(t, 1198.6, 1199.2), 70, -50, 28, TEXT)
         KG.schild(o, (un[0], un[1], F.z0 + 3), "WENZL'S TRENCH", ramp(t, 1200.3, 1200.9), -330, -40, 28, AMBER, sub="HELD BY THE SISTER REGIMENT")
         KG.tafel(o, "25 DECEMBER 1914", "LESS THAN 3 KM NORTH OF ST. YVON", ramp(t, 1197.0, 1197.5))
-        return self.ende(o, vig=0.25)
+        # p_weihnachtstag blendet nach Schwarz ab -> hier weich aus Schwarz aufblenden (kein harter Sprung auf das helle Modell)
+        return self.R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.25, fade=ease(ramp(t, 1196.7, 1197.6)))
 
     # ------------------------------------------------------------------------------------------- B · Heiligabend: der Rufer
     def s_rufer(self, t):
