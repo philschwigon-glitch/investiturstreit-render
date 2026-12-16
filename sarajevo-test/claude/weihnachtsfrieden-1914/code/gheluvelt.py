@@ -10,6 +10,9 @@ Am Vortag ein beschossenes deutsches Flugzeug, verirrte Feldkueche, Nachtmarsch 
 ANNAHMEN (ortsueblich bzw. zur Verdeutlichung, NICHT vermessen):
 - Gelaende: Hoehen ueberhoeht (Huegel 12 m, Dorfruecken 15 m; in Wirklichkeit flachere Wellen). Lage von Huegel, Mulde, Bach, Hecken, Gehoeften sinnbildlich nach dem
   Satz des Kompaniefuehrers; kein Stadtplan des Dorfes. Die Strasse laeuft im Modell etwa West–Ost (in Wirklichkeit WNW–OSO).
+- Runde 9: Nachtmarsch „ohne Tritt“ (jeder Mann mit eigener Schrittphase; ueblich bei Nacht-/Reisemarsch, fuer diese Nacht nicht belegt). Mengenfiguren: Tornister mit
+  Mantelrolle als Hufeisen und aufgeschnalltem Kochgeschirr (Trageweise M1895 allgemein, quellen/recherche-ausruestung-1914.md; Einzelheiten vereinfacht). Zahl und Zeitpunkt
+  der im Vorgehen Fallenden (vorn 390 von 500, hinten 184 von 660, vor dem Tabakfeld 270) sind Sinnbild fuer die hohen Verluste, nicht gezaehlt; ohne Blut, ohne Wunden.
 - Genaue Lage von Muehle (hier: am Ostrand des Dorfes knapp suedlich der Strasse, Bockwindmuehle; das heutige Denkmal der Muehle steht suedlich der Meenseweg) und Tabakfeld
   (hier: am Hang noerdlich der Strasse; Ende Oktober abgeerntete Strunken mit welken Blaettern, ein Trockengestell).
 - Rastplatz des Vortags, Feldweg der Feldkueche und Graeber liegen im Ostteil DESSELBEN Modells (der wirkliche Marsch war laenger: vier Stunden). Graeber: neun Huegel mit
@@ -503,7 +506,7 @@ class Gheluvelt:
         if drei.LOOK:                                                                                                      # Runde 9 (Nutzer: „da koennen noch deutlich mehr fallen“, 7:00–7:23): eigener Zufallsstrom, die alte Aufstellung bleibt
             r2 = np.random.RandomState(914); frei = np.where(F.tf > 1e8)[0]; ix = r2.permutation(frei)[:130]; F.tf[ix] = 429.0 + r2.uniform(0, 1, 130) ** 0.7 * 10.8 + wl[ix] * 0.25; F.tl[ix] = 1e9      # vorn fallen 390 von 500 statt 260
             frei = np.where((A.tf > 1e8) & ~A.strasse & ~((A.x0 > 383.0) & (A.y > -22.0) & (A.y < 12.0)))[0]; ix = r2.permutation(frei)[:150]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, 150) ** 0.8 * 14.0                                          # auch die hintere Gruppe verliert im Vorgehen Maenner (vorher: erst durch die Schuesse in den Ruecken)
-            frei = np.where((A.tf > 1e8) & ~A.strasse & (A.x0 < 383.0) & (np.abs(A.y + 5.0) < 30.0))[0]; ix = r2.permutation(frei)[:34]; A.tf[ix] = A.tup[ix] + 1.3 + r2.uniform(0, 1, 34) * 3.4                 # ... und zwar auch vor der Kamera (429–432,5 s)
+            frei = np.where((A.tf > 1e8) & ~A.strasse & (A.x0 < 383.0) & (np.abs(A.y + 5.0) < 15.0))[0]; ix = r2.permutation(frei)[:26]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, len(ix)) * 3.2                 # ... und zwar auch vor der Kamera (429–432,5 s)
             n2 = 120; E.x0 = np.concatenate([E.x0, r2.uniform(-112.0, -80.0, n2)]); E.y = np.concatenate([E.y, r2.uniform(-20.0, 118.0, n2)]); t0 = 429.0 + r2.uniform(0.0, 10.5, n2); E.t0 = np.concatenate([E.t0, t0]); E.v = np.concatenate([E.v, r2.uniform(2.3, 2.9, n2)])
             E.tf = np.concatenate([E.tf, t0 + r2.uniform(5.0, 14.0, n2)]); E.gr = np.concatenate([E.gr, r2.uniform(0.94, 1.06, n2)]); E.tint = np.concatenate([E.tint, np.clip(1.0 + r2.normal(0, 0.05, (n2, 3)), 0.86, 1.14) * r2.uniform(0.88, 1.04, (n2, 1))])
             E.h = np.concatenate([E.h, r2.random(n2)]); E.h2 = np.concatenate([E.h2, r2.random(n2)]); E.ph = np.concatenate([E.ph, r2.random(n2)]); E.n = 150 + n2

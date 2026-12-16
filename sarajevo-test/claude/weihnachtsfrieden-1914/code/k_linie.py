@@ -226,14 +226,14 @@ class Szene:
     def s_graben(self, t):
         # Runde 9 (Nutzer 9:38–9:42 „einige Fehler“): die Rueckfahrt lief 4,8 s lang mit der Schnittebene durch Schulterwehren und Waende (dunkle Schnittflaechen fuellten das Bild). Jetzt: weiche Ueberblendung zurueck zu Wenzl.
         if not drei.LOOK: return self._graben(t, None)
-        u = sm(t, 577.3, 578.5)
+        u = sm(t, 570.3, 571.4) - sm(t, 577.3, 578.5)                                            # ebenso die Hinfahrt (dort lief die Schnittebene durch Treppe und Wand)
         if u <= 0.0: return self._graben(t, 0.0)
         if u >= 1.0: return self._graben(t, 1.0)
-        a_ = np.asarray(self._graben(t, 0.0), np.float32); b_ = np.asarray(self._graben(t, 1.0), np.float32); return (a_ * (1 - u) + b_ * u + 0.5).astype(np.uint8)
+        a_ = self._graben(t, 0.0).astype(np.float32); b_ = self._graben(t, 1.0).astype(np.float32); return (a_ * (1 - u) + b_ * u + 0.5).astype(np.uint8)
 
     def _graben(self, t, rueck):
         R, W = self.R, self.W; nacht = 0.88 * sm(t, 573.1, 574.6); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; weg = MS.YR + 1.75 - MS.YW - A_
-        yc = MS.YW + A_ + weg * (sm(t, 568.9, 572.6) - (sm(t, 576.4, 581.2) if rueck is None else rueck)); ty = yc - A_; tx = float(W.gx(ty)) - 0.30; q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); eC = le(t, 573.7, 576.3); lb = None
+        yc = MS.YW + A_ + weg * ((sm(t, 568.9, 572.6) - sm(t, 576.4, 581.2)) if rueck is None else rueck); ty = yc - A_; tx = float(W.gx(ty)) - 0.30; q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); eC = le(t, 573.7, 576.3); lb = None
         cam = schnittcam((tx, ty, zf + 1.0), 6.4, 180.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - A_)
         def bild(c, sn):
             W.welt(c, t, nacht); self.leben(c, t, nacht); R.draw(W.tmp[sn], I.tr(0, 0, 0)); W.wenzl_wasser(t - 564.0); W.rutsch(t - 571.5); W.ratte(t, MS.YW + 6.0)
@@ -243,8 +243,11 @@ class Szene:
         if eC > 0:                                                                               # einzige Lupe der Szene: die Essentraeger kommen HINTER der Kamera durch den Verbindungsgraben
             nx, ny = -math.sin(q[3]), math.cos(q[3]); sg = 1.0 if ny > 0 else -1.0; nx, ny = sg * nx, sg * ny; W.schnitt_k(q[0] - 0.42 * nx, q[1] - 0.42 * ny, q[2], q[3])
             bild(schnittcam((q[0], q[1], q[2] + 0.95), 6.2, math.degrees(math.atan2(nx, ny)), 4.0, 24.0, 6.2 * math.cos(math.radians(4.0)) - 0.33, oben=0.55), "schnittk"); lb = self.lbild(t)
-        if self._yc is None or abs(self._yc - yc) > 1e-4: W.schnitt(yc, "sA"); self._yc = yc
-        bild(cam, "sA")
+        sn = "sB" if rueck == 1.0 else "sA"                                                      # zwei Schnittflaechen im Vorrat (Ueberblendung braucht beide je Bild)
+        if rueck is None or sn not in W.tmp or self._yc is None or abs(self._yc - yc) > 1e-4:
+            if rueck is None or sn not in W.tmp: W.schnitt(yc, sn)
+            if rueck is None: self._yc = yc
+        bild(cam, sn)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht))
         KG.tafel(o, "KNEE-DEEP IN WATER", "FOR DAYS", auf(t, 565.0, 569.6)); KG.tafel(o, "THE CLAY WON'T HOLD", "WALLS CAVE IN", auf(t, 570.4, 573.5))
         if lb is not None: KG.lupe(o, lb, (1570, 330), 215, titel="FOOD CARRIERS", unter="ONLY AFTER DARK", seite="u", ein=eC)

@@ -268,14 +268,14 @@ class Graben:
         g.box((dx - 4, dy - 4, dz - 0.4), (dx + 4, dy + 4, dz + 17.0), zie); g.box((dx - 4, dy - 4, dz + 17.0), (dx - 0.5, dy + 1.0, dz + 23.0), zie); g.box((dx - 4.1, dy - 4.1, dz + 17.0), (dx + 4.1, dy + 4.1, dz + 17.15), sn); g.box((dx - 4, dy + 4, dz - 0.4), (dx + 22, dy + 14, dz + 6.0), zie); g.box((dx - 4.1, dy + 3.9, dz + 6.0), (dx + 22.1, dy + 14.1, dz + 6.15), sn)
         if drei.LOOK:                                                                                 # Runde 9 (Nutzer: Naturdetails im Schnee): ANNAHME, sinnbildlich fuer flandrisches Ackerland – Ackerfurchen unter dem Schnee,
             q = np.random.default_rng(2612); frei = lambda u, v, rad=1.0: abs(u - float(self.uc(v))) > 9 and abs(u - float(self.ub(v))) > 9 and not any((u - a_) ** 2 + (v - c_) ** 2 < (w_ + rad + 1.5) ** 2 for a_, c_, w_ in self.krater)   # ein zugefrorener Graben mit Schilf und Kopfweiden
-            sn1 = tuple(SCHNEE * 1.0); sn2 = tuple(SCHNEE * np.array((0.86, 0.89, 0.96))); Q1 = []; Q2 = []; wk_ = 0.30; cw, sw = math.cos(wk_), math.sin(wk_)
-            for i in range(-34, 35):                                                                  # Furchen: flache Schneerippen (0,7 m breit, 7 cm hoch) im Abstand von 2,2 m, schraeg zur Front; die tiefe Sonne zeichnet sie
+            sn1 = tuple(SCHNEE * 1.0); sn2 = tuple(SCHNEE * np.array((0.94, 0.955, 0.985))); Q1 = []; Q2 = []; wk_ = 0.30; cw, sw = math.cos(wk_), math.sin(wk_)
+            for i in range(-29, 30):                                                                  # Furchen: flache Schneerippen (1,2 m breit, 6 cm hoch) im Abstand von 2,6 m, in Feldstuecken, schraeg zur Front; die tiefe Sonne zeichnet sie
                 for j in range(-44, 45):
-                    a0, a1 = j * 4.0, j * 4.0 + 4.0; b0 = i * 2.2 + 0.25 * math.sin(j * 0.31 + i)
+                    a0, a1 = j * 4.0, j * 4.0 + 4.0; b0 = i * 2.6 + 0.25 * math.sin(j * 0.31 + i)
                     P = [(-self.ab * 0.5 + b0 * cw - a_ * sw, b0 * sw + a_ * cw) for a_ in (a0, a1)]
-                    if not all(-self.ab + 12 < u < -11 and abs(v) < 185 and frei(u, v) for u, v in P): continue
-                    (u0, v0), (u1, v1) = P; z0, z1 = self.z(u0, v0), self.z(u1, v1); nx, ny = cw * 0.35, sw * 0.35; X0, Y0, X1, Y1 = self.x0 + u0, self.y0 + v0, self.x0 + u1, self.y0 + v1
-                    Q1.append([(X0 - nx, Y0 - ny, z0 + 0.012), (X1 - nx, Y1 - ny, z1 + 0.012), (X1, Y1, z1 + 0.085), (X0, Y0, z0 + 0.085)]); Q2.append([(X0, Y0, z0 + 0.085), (X1, Y1, z1 + 0.085), (X1 + nx, Y1 + ny, z1 + 0.012), (X0 + nx, Y0 + ny, z0 + 0.012)])
+                    if not all(-self.ab + 12 < u < -11 and abs(v) < 185 and frei(u, v) and math.sin(u * 0.045 + 1.0) * math.sin(v * 0.038 + 0.4) > -0.25 for u, v in P): continue
+                    (u0, v0), (u1, v1) = P; z0, z1 = self.z(u0, v0), self.z(u1, v1); nx, ny = cw * 0.6, sw * 0.6; X0, Y0, X1, Y1 = self.x0 + u0, self.y0 + v0, self.x0 + u1, self.y0 + v1
+                    Q1.append([(X0 - nx, Y0 - ny, z0 + 0.012), (X1 - nx, Y1 - ny, z1 + 0.012), (X1, Y1, z1 + 0.075), (X0, Y0, z0 + 0.075)]); Q2.append([(X0, Y0, z0 + 0.075), (X1, Y1, z1 + 0.075), (X1 + nx, Y1 + ny, z1 + 0.012), (X0 + nx, Y0 + ny, z0 + 0.012)])
             g.quads(Q1, sn1); g.quads(Q2, sn2)
             eis = (0.50, 0.58, 0.68); schilf = (0.60, 0.52, 0.33); weide = (0.24, 0.19, 0.15); pv = None; kw = 0
             for k in range(-62, 63):                                                                  # Graben: Eisband (1,8 m), Schilfbueschel an beiden Ufern, alle ~24 m eine Kopfweide mit Schneehaube

@@ -81,9 +81,9 @@ class Szene:
         self.k3 = [(786.0, (bx_, by_, bzq + 2.0, 25.0, 183.0, 13.0, 36.0)), (793.2, (bx_, by_, bzq + 1.9, 16.5, 187.0, 11.0, 36.0)), (796.6, (wx + 0.4, wy - 0.8, self.wenzl[2] + 1.45, 6.6, 196.0, 8.0, 34.0)), (797.6, (wx + 0.4, wy - 0.8, self.wenzl[2] + 1.45, 6.5, 196.5, 8.0, 34.0)),
                    (801.0, (bx_, by_, bzq + 2.2, 30.0, 188.0, 21.0, 36.0))]
         self.k4 = [(815.5, (mi, YZ + 20.0, zz, 185.0, 0.0, 23.0, 36.0)), (820.2, (gz - 16.0, YZ + 14.0, zz + 1.0, 96.0, 0.0, 11.0, 36.0))]
-        self.k8 = [(878.5, (mi, YZ + 14.0, zz + 2.0, 122.0, 0.0, 10.0, 36.0)), (915.5, (mi, YZ + 12.0, zz + 2.0, 104.0, 0.0, 9.0, 36.0))]
+        self.k8 = [(878.5, (mi, YZ + 34.0, zz + 2.0, 172.0, 0.0, 10.0, 36.0)), (915.5, (mi, YZ + 30.0, zz + 2.0, 154.0, 0.0, 9.5, 36.0))]
         self.k5 = [(845.5, B((gz - 3.0, YZ, zz + 4.0), 271.0, 12.0, 10.0, 40.0)), (851.8, B((gz - 9.0, YZ, zz + 4.5), 270.0, 13.0, 14.0, 40.0))]
-        self.k6 = [(850.2, (gz + 3.6, 758.6, zz, 16.5, 270.0, 38.0, 36.0)), (857.3, (gz + 2.6, 758.6, zz, 13.5, 270.0, 40.0, 36.0))]
+        self.k6 = [(850.2, (gz + 5.4, 758.6, zz, 17.0, 270.0, 38.0, 36.0)), (857.3, (gz + 4.6, 758.6, zz, 14.5, 270.0, 40.0, 36.0))]
         # ---- Gefallene vor dem Draht (khaki), der alte Graben, Schnittflaeche der Bucht
         self.tote = [(gz - d, YZ + y, a) for (d, y, a) in ((21.0, -7.5, 0.3), (23.5, -2.0, 2.9), (20.0, 2.5, 3.5), (26.0, 5.5, 0.9), (22.5, 10.5, 2.4), (28.0, -11.0, 3.3), (31.0, 1.0, 0.2), (24.0, 15.0, 3.0), (33.0, -5.0, 2.0))]
         g = Geo(); schl = (0.17, 0.16, 0.15)
@@ -271,7 +271,7 @@ class Szene:
             o.text((y[0] + 46, y[1] + 80), "HELD BY SAXONS", "Inter-Bold.otf", 26, GRAU, asx, "l", 1.5, shadow=False); o.text((y[0] + 46, y[1] + 116), "INFANTRY REGIMENT 134", "Inter-Medium.otf", 18, HELL, asx, "l", 1.2, shadow=False)
     def loupe_auftritt(self, t, wer):
         """Lupenbild von der Feindseite auf den Auftritt der Nachbarbucht: Koepfe und Haende ueber der Brustwehr."""
-        R, W = self.R, self.W; x = self.gb - 0.74; z = self.zfb + 0.50; c = Cam((x, YB + (0.0 if wer == 1 else 0.45), z + 1.52), 3.4, 84.0, 21.0, 30.0)
+        R, W = self.R, self.W; x = self.gb - 0.74; z = self.zfb + 0.50; c = Cam((x - 0.1, YB + (0.0 if wer == 1 else 0.45), z + 1.42), 2.7 if wer == 1 else 3.3, 338.0, 13.0, 30.0)
         self.welt(c, t, 0.72, reif=0.26, klar=True, wasser=0.0); R.draw(self.m_pfiff, I.place(x, YB, z, math.pi))
         if wer == 2: self._m("zl", self.zehm("rede", t, turn=0.3), I.place(x, YB + 0.95, z, math.pi)); u = (t * 0.6) % 1.0; R.draw(W.m_rauch, I.place(x - 0.35 - 0.3 * u, YB + 0.5, z + 1.6 + 0.1 * u, 0.0, 0.05 + 0.12 * u), alpha=0.3 * (1 - u), depth_write=False)
         return self.lbild()
@@ -303,7 +303,7 @@ class Szene:
                 if i in (0, 5): o.text((x0 + (i + 0.5) * bw, y0 + 80), ("ATTACK", "TONIGHT")[i == 5], "Inter-Medium.otf", 18, col, a * k, "m", 1.2, shadow=False)
         a1 = auf(t, 893.0, 898.2, 0.4); a2 = auf(t, 895.9, 898.2, 0.3)
         if a1 > 0:
-            d = 0.55 * ramp(t, 895.9, 896.5); x0, y0 = 360, 150; o.plate((x0, y0, x0 + 520, y0 + 300), 0.95 * a1 * (1 - d), fill=PAPIER, border=(150, 140, 110))
+            d = 0.4 * ramp(t, 895.9, 896.5); x0, y0 = 360, 150; o.plate((x0, y0, x0 + 520, y0 + 300), 0.95 * a1 * (1 - d), fill=PAPIER, border=(150, 140, 110))
             self.zeile(o, (x0 + 260, y0 + 34), "ARMY ORDER", a1 * (1 - d), (120, 100, 70), 22, "m", "Inter-Medium.otf"); o.line([(x0 + 60, y0 + 76), (x0 + 460, y0 + 76)], (150, 140, 110), 2.0, a1 * (1 - d))
             self.zeile(o, (x0 + 260, y0 + 120), "TAKE", a1 * (1 - d), TINTE, 60, "m"); self.zeile(o, (x0 + 260, y0 + 196), "REVENGE", a1 * (1 - d), TINTE, 60, "m")
             x1 = 1040; o.plate((x1, y0, x1 + 520, y0 + 300), 0.95 * a2, fill=(226, 220, 198), border=AMBER); o.line([(x1 + 260, y0 + 12), (x1 + 260, y0 + 288)], (170, 160, 130), 2.0, a2)
@@ -313,7 +313,7 @@ class Szene:
         # 898,6–905,0 der Pfiff und die Antwort; 905,7–914,4 Moeckel, Rufe
         qg = cam.px(pG); qb = cam.px(pB); qg = None if qg is None else tuple(qg[:2]); qb = None if qb is None else tuple(qb[:2])
         if qg is not None and qb is not None:
-            P = KL.bez(qg, qb, -0.22, 50); u = sm(t, 899.6, 901.9); a = auf(t, 899.5, 905.4, 0.3); KG.strich(o, P, u, AMBER, 4.0, a * 0.9, 16.0)
+            P = KL.bez(qg, qb, 0.20, 50); u = sm(t, 899.6, 901.9); a = auf(t, 899.5, 905.4, 0.3); KG.strich(o, P, u, AMBER, 4.0, a * 0.9, 16.0)
             if 0 < u < 1: q = P[int(u * 49)]; o.dot(tuple(q), 9, AMBER, a)
             P2 = KL.bez((qb[0], qb[1] - 14), (qg[0], qg[1] - 14), -0.30, 50); u = sm(t, 902.8, 904.8); KG.strich(o, P2, u, KHAKI, 4.0, a * 0.9, 16.0)
             if 0 < u < 1: q = P2[int(u * 49)]; o.dot(tuple(q), 9, KHAKI, a)

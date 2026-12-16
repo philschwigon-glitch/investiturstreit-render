@@ -88,6 +88,8 @@ def schild(o, cam, p, s_, a, dx, dy, size, col, **kw):
     KG.schild(o, p, s_, a, dx, dy, size, col, **kw)
 def px2(cam, p):
     q = cam.px(p); return None if q is None else (float(q[0]), float(q[1]))
+def bez(a, b, hoch=0.0, n=40):
+    a, b = np.asarray(a, float)[:2], np.asarray(b, float)[:2]; m = (a + b) / 2 + np.array((-(b - a)[1], (b - a)[0])) * hoch; u = np.linspace(0, 1, n)[:, None]; return [tuple(p) for p in (1 - u) ** 2 * a + 2 * u * (1 - u) * m + u ** 2 * b]
 def kreis(c, r, n=40, a0=0.0, a1=2 * math.pi): return [(c[0] + r * math.cos(a0 + (a1 - a0) * k / n), c[1] + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
 def flaeche(o, P, col, a):
     if a <= 0.004: return
@@ -120,16 +122,16 @@ class Szene:
         yc = YW + 1.7; self.l_kante = R.lines([np.array(((gx - 9.0, yc - 0.08, self.zc), (gx + 5.5, yc - 0.08, self.zc)))]); k_ = Geo(); k_.revolve([(0.098, 0.0), (0.104, 0.05), (0.118, 0.10), (0.05, 0.115), (1e-4, 0.117)], 14, MS.FG); k_.revolve([(0.106, 0.012), (0.112, 0.03), (0.106, 0.048)], 14, front.PASPEL); self.m_kappe = R.mesh(k_)
         self.kam_y = YW - 2.2; kx = float(W.gx(self.kam_y)); self.kam = (kx - 0.05, self.kam_y, float(W.H(kx, self.kam_y)) + 0.04 - MS.TIEF_F); self.kappe0 = np.array((self.kam[0] - 0.42, self.kam[1] - 0.01, self.kam[2] + 2.50))
         self.l_schuss = R.lines([np.array(((bx + 1.3, self.kam_y + 5.0, zb + 0.85), tuple(self.kappe0 + (0, 0, 0.05))))])
-        self.sA = ((bx + 1.25, YW + 9.0, zb + 0.82), (gx - 1.25, YW + 5.0, zb + 0.82)); self.sB = ((gx - 1.25, YW + 17.0, zb + 0.82), (bx + 1.25, YW + 21.0, zb + 0.82)); self.l_sA = R.lines([np.array(self.sA)]); self.l_sB = R.lines([np.array(self.sB)])
-        self.k_hoch = [(615.0, (mi, YW + 12.0, zb + 0.5, 100.0, 2.0, 29.0, 36.0)), (621.0, (mi, YW + 15.0, zb + 0.5, 112.0, 0.0, 31.0, 36.0)), (627.2, (mi, YW + 22.0, zb + 0.5, 150.0, -2.0, 34.0, 36.0))]
-        self.k_nacht = [(625.6, (mi, YW + 12.0, zb + 0.6, 52.0, 0.0, 15.0, 36.0)), (634.5, (mi, YW + 13.0, zb + 0.6, 44.0, 2.0, 13.0, 36.0)), (647.6, (mi, YW + 14.0, zb + 0.6, 41.0, 3.5, 12.5, 36.0))]
-        self.k_reden = [(753.5, (mi, YW + 13.0, zb + 0.6, 46.0, 2.0, 14.0, 36.0)), (761.5, (mi, YW + 14.0, zb + 0.6, 41.0, 4.0, 13.0, 36.0))]
-        self.q_b = ((bx + 0.2, YW + 12.0, zb + 0.95), (bx + 0.2, YW + 27.0, zb + 0.95)); self.q_d = ((gx - 0.2, YW + 8.0, zb + 0.95), (gx - 0.2, YW + 22.0, zb + 0.95))
+        sp = lambda fx, y, d: (float(fx(YW + y)) + d, YW + y, float(W.H(float(fx(YW + y)), YW + y)) + 0.82); _alt = lambda fx, y, d: (float(fx(YW + y)) + d, YW + y, float(W.H(float(fx(YW + y)), YW + y)) + 0.82); self.sA = (sp(W.bx, 16.0, 1.25), sp(W.gx, 10.0, -1.25)); self.sB = (sp(W.gx, 30.0, -1.25), sp(W.bx, 36.0, 1.25)); self.l_sA = R.lines([np.array(self.sA)]); self.l_sB = R.lines([np.array(self.sB)])
+        qp = lambda fx, y, d: (float(fx(YW + y)) + d, YW + y, float(W.H(float(fx(YW + y)), YW + y)) + 0.95); self.k_hoch = [(615.0, (mi, YW + 12.0, zb + 0.5, 100.0, 2.0, 29.0, 36.0)), (621.0, (mi, YW + 15.0, zb + 0.5, 112.0, 0.0, 31.0, 36.0)), (627.2, (mi, YW + 22.0, zb + 0.5, 150.0, -2.0, 34.0, 36.0))]
+        self.k_nacht = [(625.6, (mi, YW + 62.0, zb + 0.6, 56.0, 0.0, 17.0, 36.0)), (634.5, (mi, YW + 64.0, zb + 0.6, 50.0, 2.0, 15.0, 36.0)), (647.6, (mi, YW + 66.0, zb + 0.6, 47.0, 3.5, 14.5, 36.0))]
+        self.k_reden = [(753.5, (mi, YW + 64.0, zb + 0.6, 52.0, 2.0, 16.0, 36.0)), (761.5, (mi, YW + 66.0, zb + 0.6, 47.0, 4.0, 15.0, 36.0))]
+        self.q_b = (qp(W.bx, 150.0, 0.2), qp(W.bx, 196.0, 0.2)); self.q_d = (qp(W.gx, 136.0, -0.2), qp(W.gx, 180.0, -0.2)); self.sC = (sp(W.bx, 128.0, 1.25), sp(W.gx, 120.0, -1.25)); self.l_sC = R.lines([np.array(self.sC)])
         # ---- E: Williamsons Bucht im englischen Graben (Luecke in der Besatzung), Wasser bis zur Huefte, der Wald dahinter
         by = sorted(y for (_, y, sg) in W.besatz if sg > 0); self.YS = YS = next(y0 for y0 in np.arange(1150.0, 1330.0, 0.5) if min(abs(y0 - y) for y in by) > 3.2 and min(abs(y0 - 1.7 - y) for y in by) > 1.2)
         xs = self.xs = float(W.bx(YS)); self.zs = float(W.H(xs, YS)); zf = self.zfs = self.zs + 0.04 - MS.TIEF_F; self.wt = 0.93; g = Geo(); ys = np.arange(YS - 14.0, YS + 2.2, 0.6); xb = W.bx(ys); zw = zf + self.wt
         g.quads([[(xb[i] - 0.56, ys[i], zw), (xb[i] + 1.02, ys[i], zw), (xb[i + 1] + 1.02, ys[i + 1], zw), (xb[i + 1] - 0.56, ys[i + 1], zw)] for i in range(len(ys) - 1)], (0.33, 0.34, 0.31)); self.m_tief = R.mesh(g); g = Geo()
-        for k, dy in enumerate((-2.7, -5.6, -8.9)): xx = float(W.bx(YS + dy)); I.put(g, MS.brite(None), xx + 0.14, YS + dy, float(W.H(xx, YS + dy)) + 0.04 - MS.TIEF_F, 0.3 * (k - 1), 0.97 + 0.03 * k)
+        for k, dy in enumerate((-2.4, -5.2, -8.3, -11.6)): xx = float(W.bx(YS + dy)); I.put(g, MS.brite(None), xx + 0.14, YS + dy, float(W.H(xx, YS + dy)) + 0.04 - MS.TIEF_F, 0.3 * (k - 1), 0.97 + 0.03 * k)
         self.m_nachbarn = R.mesh(g); P = []
         while len(P) < 150:
             x, y = xs - r.uniform(9.0, 150.0), YS + r.uniform(-130.0, 30.0)
@@ -141,9 +143,9 @@ class Szene:
         self._hof(r)
         # ---- I: Angriff am 19. Dezember (Abschnitt des Modells bei y = 772)
         self.YI = YI = 772.0; gi = self.gi = float(W.gx(YI)); bi = float(W.bx(YI)); self.zi = float(W.H(gi - 20.0, YI)); self.m_blauf = [R.mesh(MS.brite(k / 16, amp=1.5)) for k in range(16)]; A = []
-        for i in range(34):
-            y = YI + r.uniform(-26.0, 30.0); reicht = i < 5; xe = gi - (19.6 + r.uniform(0.0, 1.2) if reicht else r.uniform(23.0, 62.0)); te = (775.9 + 0.25 * i if reicht else 773.2 + 3.3 * r.random() ** 0.8 - 0.012 * (gi - 20 - xe)); A.append((xe, y, te, r.uniform(3.0, 3.8), r.uniform(-0.25, 0.25), reicht))
-        self.angriff = A; self.k_feld = [(772.5, (gi - 33.0, YI + 2.0, self.zi + 1.2, 33.0, 268.0, 10.0, 38.0)), (777.4, (gi - 32.0, YI + 2.0, self.zi + 1.2, 30.5, 267.0, 10.0, 38.0))]
+        for i in range(46):
+            y = YI + r.uniform(-15.0, 17.0); reicht = i < 5; xe = gi - (19.6 + r.uniform(0.0, 1.2) if reicht else r.uniform(22.5, 50.0)); te = (775.9 + 0.25 * i if reicht else 773.2 + 3.3 * r.random() ** 0.8 - 0.012 * (gi - 20 - xe)); A.append((xe, y, te, r.uniform(3.0, 3.8), r.uniform(-0.25, 0.25), reicht))
+        self.angriff = A; self.k_feld = [(772.5, (gi - 29.0, YI + 1.0, self.zi + 1.0, 19.0, 268.0, 8.0, 40.0)), (777.4, (gi - 28.5, YI + 1.0, self.zi + 1.0, 17.5, 267.0, 8.0, 40.0))]
         fd = [ll(p) for p in W.fern_d]; fb = [ll(p) for p in W.fern_b]; self.linie_d = [p for p in fd if 50.66 < p[1] < 50.85]; self.linie_b = [p for p in fb if 50.66 < p[1] < 50.85]
         sued = [p for p in W.fern_b if -1700.0 < p[1] < 1004.0]; sued = sorted(sued, key=lambda p: -p[1]); self.weg_s = [ll(p) for p in sued]; self.lrb = self.weg_s[-1]
         wx, wy = front.PLOEGSTEERT_WALD; self.wald = [ll((wx + 1150.0 * math.cos(a) * (1 + 0.08 * math.sin(3 * a)), wy + 700.0 * math.sin(a) * (1 + 0.10 * math.cos(2 * a + 1)))) for a in np.linspace(0, 2 * math.pi, 49)]
@@ -151,7 +153,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Bauten dieses Abschnitts
     def _bach(self, r):
         """Gedankenbild „the little river back home“: ein kleiner Bach zwischen Wiesenufern, Steg, Baeume, hinten Vorstadthaeuser; ein junger Mann im Anzug steht darin."""
-        R = self.R; g = Geo(); gras = np.array((0.33, 0.43, 0.24)); n = 24; ys = np.linspace(-34, 34, n + 1); mx = lambda y: 0.9 * math.sin(y * 0.16)
+        R = self.R; g = Geo(); gras = np.array((0.25, 0.32, 0.19)); n = 24; ys = np.linspace(-34, 34, n + 1); mx = lambda y: 0.9 * math.sin(y * 0.16)
         for i in range(n):
             y0, y1 = ys[i], ys[i + 1]
             for sd in (-1, 1):
@@ -168,7 +170,7 @@ class Szene:
             x0 = -20.0 + 8.2 * k; zg = 0.6; g.box((x0, 40.0, zg), (x0 + 8.0, 48.0, zg + 6.2), (0.55, 0.36, 0.28)); g.quads([[(x0 - 0.2, 39.7, zg + 6.2), (x0 + 8.2, 39.7, zg + 6.2), (x0 + 8.2, 44.0, zg + 9.2), (x0 - 0.2, 44.0, zg + 9.2)], [(x0 + 8.2, 48.3, zg + 6.2), (x0 - 0.2, 48.3, zg + 6.2), (x0 - 0.2, 44.0, zg + 9.2), (x0 + 8.2, 44.0, zg + 9.2)]], (0.27, 0.29, 0.33))
             g.box((x0 + 1.0, 43.6, zg + 8.4), (x0 + 1.9, 44.4, zg + 10.4), (0.45, 0.30, 0.24))
             for (fx, fz) in ((1.4, 1.2), (5.0, 1.2), (1.4, 4.0), (5.0, 4.0)): g.box((x0 + fx, 39.94, zg + fz), (x0 + fx + 1.5, 40.0, zg + fz + 1.6), (0.82, 0.84, 0.80))
-        self.m_bach = R.mesh(g); w = Geo(); w.quads([[(mx(ys[i]) - 1.62, ys[i], -0.12), (mx(ys[i]) + 1.62, ys[i], -0.12), (mx(ys[i + 1]) + 1.62, ys[i + 1], -0.12), (mx(ys[i + 1]) - 1.62, ys[i + 1], -0.12)] for i in range(n)], (0.34, 0.44, 0.47)); self.m_bachw = R.mesh(w)
+        self.m_bach = R.mesh(g); w = Geo(); w.quads([[(mx(ys[i]) - 1.62, ys[i], -0.12), (mx(ys[i]) + 1.62, ys[i], -0.12), (mx(ys[i + 1]) + 1.62, ys[i + 1], -0.12), (mx(ys[i + 1]) - 1.62, ys[i + 1], -0.12)] for i in range(n)], (0.27, 0.34, 0.36)); self.m_bachw = R.mesh(w)
         f = VK.zivil(3, typ="herr", h=1.75, coat=(0.16, 0.17, 0.21), legs=(0.19, 0.19, 0.22), nod=0.22, lean=0.03); self.m_gehilfe = R.mesh(f); rg = Geo(); a = np.linspace(0, 2 * math.pi, 25)
         rg.quads([[(0.92 * math.cos(a[i]), 0.92 * math.sin(a[i]), 0), (math.cos(a[i]), math.sin(a[i]), 0), (math.cos(a[i + 1]), math.sin(a[i + 1]), 0), (0.92 * math.cos(a[i + 1]), 0.92 * math.sin(a[i + 1]), 0)] for i in range(24)], (0.62, 0.72, 0.74)); self.m_ring = R.mesh(rg)
 
@@ -179,10 +181,17 @@ class Szene:
         for k in range(9): a = 0.7 * k; x, y = fx + 23.0 * math.cos(a) + r.uniform(-3, 3), fy + 25.0 * math.sin(a) + r.uniform(-3, 3); I.add(g, MS.kahl(r, r.uniform(1.0, 1.5), stumpf=k % 4 == 3), I.place(x, y, float(W.H(x, y)), 0.0)) if abs(x - fx + 9) > 7 or abs(y - fy) > 12 else None
         tx, ty = fx - 4.3 - 0.9, fy - 2.0; self.tuer = (fx - 4.3, fy - 2.0, zh); g.box((fx - 4.42, fy - 2.6, zh - 0.1), (fx - 4.28, fy - 1.4, zh + 2.05), (0.24, 0.17, 0.11)); g.box((fx - 5.6, fy - 3.0, zh - 0.12), (fx - 4.3, fy - 1.0, zh + 0.06), (0.47, 0.44, 0.40))
         for k, (dx, dy, a) in enumerate(((-7.2, 3.4, -0.6), (-8.0, 4.6, -2.2), (-6.4, 5.0, 2.6))): x, y = fx + dx, fy + dy; I.add(g, LF.mann(None, gepaeck=False, gewehr=False), I.place(x, y, float(W.H(x, y)), a))
+        import leben as LB
+        for k, (dx, dy, a) in enumerate(((-10.5, -8.5, 0.3), (-12.4, -7.6, 0.5))): x, y = fx + dx, fy + dy; I.add(g, LB.pferd(((0.30, 0.20, 0.13), (0.20, 0.15, 0.11))[k], kopf_unten=k == 1), I.place(x, y, float(W.H(x, y)), a))
+        g.box((fx - 9.0, fy - 10.4, zh - 0.2), (fx - 8.86, fy - 6.0, zh + 1.05), MS.HOLZ); g.box((fx - 14.0, fy - 10.4, zh + 0.95), (fx - 8.9, fy - 10.26, zh + 1.07), MS.HOLZ)
+        for xx in (-14.0, -11.5): g.box((fx + xx - 0.07, fy - 10.4, zh - 0.2), (fx + xx + 0.07, fy - 10.26, zh + 1.07), MS.HOLZ)
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=0); x, y = fx - 12.0, fy + 9.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.4)); self.m_hof = R.mesh(g); self.kamin_h = (fx, fy + 3.0, zh + 4.4 + 4.6)
         # Weg des Meldegaengers zur Tuer (von Westen, aus Richtung Dorf)
         P = np.array([(fx - 46.0, fy + 13.0), (fx - 26.0, fy + 5.0), (fx - 12.0, fy - 1.0), (fx - 6.2, fy - 2.0)]); Q, S = MS._dichtweg(KG.glatt([tuple(p) for p in P], 2), 0.4); Q = np.asarray(Q); self.pfad = (Q, S, W.H(Q[:, 0], Q[:, 1]) + 0.03)
-        self.NM = 32; self.m_melder = [R.mesh(self.melder(walk=k / 32)) for k in range(32)]; self.m_melder0 = R.mesh(self.melder()); self.m_offz = R.mesh(MS.landser(None, rucksack=False, nah=True, art=3, h=1.78, reach=((0.44, 0.10, 1.26), (0.10, -0.24, 0.86)), lean=0.04))
+        Qa, Sa = MS._dichtweg(np.array([(fx - 150.0, fy + 52.0), (fx - 46.0, fy + 13.0)]), 1.0); Qw = np.concatenate([Qa[:-1], Q[::2]]); wg2 = Geo(); nq = len(Qw); T_ = np.gradient(Qw, axis=0); T_ /= np.linalg.norm(T_, axis=1, keepdims=True); N_ = np.stack([-T_[:, 1], T_[:, 0]], 1); br = 0.95 + 0.25 * np.sin(np.arange(nq) * 0.7); Lq = Qw + N_ * br[:, None]; Rq = Qw - N_ * br[:, None]; zL = W.H(Lq[:, 0], Lq[:, 1]) + 0.06; zR = W.H(Rq[:, 0], Rq[:, 1]) + 0.06
+        wg2.quads([[(Rq[i, 0], Rq[i, 1], zR[i]), (Rq[i + 1, 0], Rq[i + 1, 1], zR[i + 1]), (Lq[i + 1, 0], Lq[i + 1, 1], zL[i + 1]), (Lq[i, 0], Lq[i, 1], zL[i])] for i in range(nq - 1)], tuple(MS.LEHM * 0.95))
+        for k in range(7): i = int(r.integers(5, nq - 8)); c = Qw[i] + N_[i] * r.uniform(-0.5, 0.5); a_ = np.linspace(0, 2 * math.pi, 11); rr = r.uniform(0.35, 0.7); zz = float(W.H(c[0], c[1])) + 0.10; wg2.tris([[(c[0], c[1], zz), (c[0] + rr * 1.5 * math.cos(a_[j]), c[1] + rr * math.sin(a_[j]), zz), (c[0] + rr * 1.5 * math.cos(a_[j + 1]), c[1] + rr * math.sin(a_[j + 1]), zz)] for j in range(10)], MS.WASSER)
+        self.m_pfad = R.mesh(wg2); self.NM = 32; self.m_melder = [R.mesh(self.melder(walk=k / 32)) for k in range(32)]; self.m_melder0 = R.mesh(self.melder()); self.m_offz = R.mesh(MS.landser(None, rucksack=False, nah=True, art=3, h=1.78, reach=((0.44, 0.10, 1.26), (0.10, -0.24, 0.86)), lean=0.04))
         Wg = W.w_ab; L = np.concatenate([np.array([(fx - 6.0, fy - 2.0), (fx - 60.0, fy + 20.0), (MS.MX + 120.0, MS.MY - 60.0)]), Wg[0][::8]]); Q2, S2 = MS._dichtweg(L, 6.0); self.route = (Q2, S2); self.l_route = R.lines([np.c_[Q2, W.H(Q2[:, 0], Q2[:, 1]) + 3.0]])
     def melder(self, **kw):
         """Der Mann aus der 1. Kompanie als Meldegaenger: Landser ohne Rucksack, Gewehr umgehaengt, Meldetasche am Koppel. Bleibt ohne Namen; nur von hinten im Bild."""
@@ -264,7 +273,7 @@ class Szene:
         R.line(self.l_kante, ROT3, 10.0, 0.20 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam)); wk = W.wenzl_kopf
         KG.tafel(o, "ONE RULE", "BY DAYLIGHT · HEAD BELOW THE EDGE", auf(ta, 608.2, 615.6), farbe=ROT)
-        schild(o, cam, (gx + 3.4, yc - 0.08, self.zc), "THE EDGE", auf(ta, 609.4, 615.5), 60, -90, 26, ROT, dot=False)
+        schild(o, cam, (gx - 2.9, yc - 0.08, self.zc), "THE EDGE", auf(ta, 609.4, 615.5), 40, 70, 26, ROT, dot=False)
         KG.schild(o, (wk[0], wk[1], wk[2] - 0.5), "WENZL", auf(ta, 608.4, 611.4), 190, 40, 26, AMBER)
         return self.ende(o)
 
@@ -273,8 +282,8 @@ class Szene:
         for (t0, dx, dy, gr) in EIN:
             u = ta - t0
             if u < 0 or u > 5.0: continue
-            x, y = self.mi + (60.0 + 0.3 * abs(dx)) * (1 if dx > 0 else -1), MS.YW + dy + 30.0; z = float(W.H(x, y))
-            if u < 0.2: R.draw(W.m_blitz, I.place(x, y, z + 1.2, 0.0, 2.4 * gr), alpha=0.85 * (1 - u / 0.2), lit=0.0, depth_write=False)
+            x, y = self.mi + (58.0 + 0.22 * abs(dx)) * (1 if dx > 0 else -1), MS.YW + dy + 30.0; gr = gr * 1.6; z = float(W.H(x, y))
+            if u < 0.2: R.draw(W.m_blitz, I.place(x, y, z + 1.0, 0.0, 0.9 * gr), alpha=0.6 * (1 - u / 0.2), lit=0.0, tint=(1.0, 0.7, 0.4, 0.6), depth_write=False)
             for j in range(9):
                 a = j * 2.4; st = 1 - math.exp(-1.6 * u); rr = (0.4 + 0.28 * j) * gr; R.draw(W.m_rauch, I.place(x + rr * math.cos(a) + 0.9 * u, y + rr * math.sin(a), z + (0.6 + 1.25 * j) * gr * st, 0.0, (0.9 + 0.22 * j) * gr * (0.45 + 0.55 * min(1.0, 2 * u) + 0.12 * u)),
                                                                                    alpha=0.6 * max(0.0, 1 - u / 5.0) ** 1.3 * min(1.0, u * 8), tint=(0.21, 0.18, 0.15, 0.8), depth_write=False)
@@ -284,7 +293,7 @@ class Szene:
         for (ln, a_, t0) in ((self.l_sA, a1, 616.5), (self.l_sB, a2, 619.6)):
             if a_ > 0: to = sm(ta, t0, t0 + 0.7); R.line(ln, ROT3, 8.0, 0.2 * a_, emis=1.4, to=to, depth=False); R.line(ln, ROT3, 2.8, 0.95 * a_, emis=1.6, to=to, depth=False)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht))
-        schild(o, cam, self.sA[0], "SNIPER", a1, -150, -70, 24, KHAKI); schild(o, cam, self.sB[0], "SNIPER", a2, 150, -80, 24, GRAU)
+        schild(o, cam, self.sA[0], "SNIPER", a1, 130, -80, 24, KHAKI); schild(o, cam, self.sB[0], "SNIPER", a2, -130, -80, 24, GRAU)
         KG.tafel(o, "SNIPERS", "ON BOTH SIDES · BY DAYLIGHT", auf(ta, 616.6, 621.2))
         a = auf(ta, 621.6, 626.8, 0.5)
         if a > 0:
@@ -297,19 +306,19 @@ class Szene:
     def kette(self, o, ta):
         v = sm(ta, 634.0, 634.9) * (1 - sm(ta, 646.4, 647.1))
         if v <= 0.004: return
-        o.plate((-10, -10, 1930, 1090), 0.60 * v, fill=(6, 9, 16), border=(6, 9, 16), radius=0); T = (634.55, 637.35, 640.25, 641.76, 644.5); y = 470.0; r = 78.0
-        o.text((960, 228), "THE ENEMY", "Inter-Bold.otf", 34, ROT, v, "m", 6.0)
+        o.plate((-10, -10, 1930, 1090), 0.60 * v, fill=(6, 9, 16), border=(6, 9, 16), radius=0); T = (634.55, 637.35, 640.25, 641.76, 644.5); y = 480.0; r = 98.0; DX = 356.0
+        o.text((960, 216), "THE ENEMY", "Inter-Bold.otf", 40, ROT, v, "m", 6.0)
         N = (("A WORD", "IN THE NEWSPAPER"), ("A FACE", "ON THE NEXT TRACK"), ("AN ORDER", None), ("THE REASON", "FOR THE DEAD"), ("A VOICE", "IN THE DARK"))
         for k in range(5):
-            a = v * ramp(ta, T[k], T[k] + 0.45); x = 960.0 + (k - 2) * 340.0
+            a = v * ramp(ta, T[k], T[k] + 0.45); x = 960.0 + (k - 2) * DX
             if a <= 0.004: continue
             jetzt = 1.0 if k == 4 or ta < T[k + 1] else 1.0 - 0.5 * ramp(ta, T[k + 1], T[k + 1] + 0.5); p = 1.0 + 0.10 * max(0.0, 1 - (ta - T[k]) / 0.6)
-            if k > 0: xa = x - 340.0 + r + 14; KG.strich(o, [(xa, y), (x - r - 14, y)], 1.0, ROT if k < 4 else DIM, 2.5, a * 0.7)
+            if k > 0: xa = x - DX + r + 14; KG.strich(o, [(xa, y), (x - r - 14, y)], 1.0, ROT if k < 4 else DIM, 2.5, a * 0.7)
             if k < 4: self.bueste(o, (x, y), r * p, ROT, a * jetzt, 0.35 + 0.12 * k, 2.5 + 1.2 * k)
             else:
                 self.bueste(o, (x, y), r * p, DIM, a, 0.10, 2.5)
                 for j in range(3): ph = (ta * 0.5 + j / 3.0) % 1.0; o.line(kreis((x + 30, y - 12), 26 + 54 * ph, 14, -0.7, 0.7), AMBER, 4.0 - 1.5 * ph, a * (1 - ph) ** 1.2 * min(1.0, ph * 5))
-            bx_, by_ = x + r * 0.72, y + r * 0.72; col = TEXT
+            bx_, by_ = x + r * 0.74, y + r * 0.74; col = TEXT
             if k < 4: o.dot((bx_, by_), 31, (10, 15, 25), a * jetzt); o.line(kreis((bx_, by_), 31, 30), ROT, 2.0, a * jetzt)
             aj = a * jetzt
             if k == 0:                                                                                               # Zeitung: Blatt mit Kopfzeile und Spalten
@@ -322,16 +331,16 @@ class Szene:
                 for yy in (-9, -3, 3): o.line([(bx_ - 8, by_ + yy), (bx_ + 8, by_ + yy)], col, 1.6, aj * 0.8)
                 o.dot((bx_ + 5, by_ + 10), 4.5, ROT, aj)
             elif k == 3: o.line([(bx_, by_ - 17), (bx_, by_ + 17)], col, 3.2, aj); o.line([(bx_ - 11, by_ - 6), (bx_ + 11, by_ - 6)], col, 3.2, aj); o.line([(bx_ - 16, by_ + 18), (bx_ + 16, by_ + 18)], col, 2.2, aj * 0.8)   # Grabkreuz
-            o.text((x, y + r + 34), N[k][0], "Inter-Bold.otf", 24, (ROT if k < 4 else AMBER), a * (0.55 + 0.45 * jetzt), "m", 2.5)
-            if N[k][1]: o.text((x, y + r + 68), N[k][1], "Inter-Medium.otf", 17, HELL, a * (0.5 + 0.4 * jetzt), "m", 1.5)
+            o.text((x, y + r + 40), N[k][0], "Inter-Bold.otf", 30, (ROT if k < 4 else AMBER), a * (0.55 + 0.45 * jetzt), "m", 2.5)
+            if N[k][1]: o.text((x, y + r + 82), N[k][1], "Inter-Medium.otf", 20, HELL, a * (0.5 + 0.4 * jetzt), "m", 1.5)
     def s_nacht(self, ta):
         R, W = self.R, self.W; cam = MS.fahrt(self.k_nacht, ta); nacht = 0.45 + 0.37 * sm(ta, 626.0, 631.5); W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         if ta < 628.0: self.einschlaege(ta)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); e = 1 - sm(ta, 634.0, 634.8) * 0.0
         F = ((630.1, self.q_b[0], 1, "ruf", "r"), (631.1, self.q_d[0], -1, "spaten", "l"), (632.4, self.q_b[1], 1, "note", "r"), (633.0, self.q_d[1], -1, "note", "l"))
         for (t0, p, ri, sym, seite) in F:
-            a = ramp(ta, t0, t0 + 0.4) * (1 - sm(ta, 634.0, 634.8) * 0.75) * (1 - sm(ta, 646.6, 647.3)); self.schall(o, cam, p, ri, ta, a, AMBER if sym != "spaten" else HELL); blase.zeichne(o, cam, (p[0], p[1], p[2] + 0.9), sym, a, seite, 1.15)
-        am = auf(ta, 627.3, 630.2, 0.5); KG.schild(o, (self.mi, MS.YW + 4.0, self.zb + 2.0), "WITHIN EARSHOT", am, 0, -150, 30, AMBER, dot=False)
+            a = ramp(ta, t0, t0 + 0.4) * (1 - sm(ta, 646.6, 647.3)); self.schall(o, cam, p, ri, ta, a * (1 - 0.6 * sm(ta, 634.0, 634.8)), AMBER if sym != "spaten" else HELL); blase.zeichne(o, cam, (p[0], p[1], p[2] + 0.9), sym, a * (1 - sm(ta, 634.0, 634.8)), seite, 1.2)
+        am = auf(ta, 627.3, 630.2, 0.5); KG.schild(o, (self.mi, MS.YW + 125.0, self.zb + 2.0), "WITHIN EARSHOT", am, 0, -150, 30, AMBER, dot=False)
         KG.tafel(o, "VOICES · SPADES · SINGING", "ACROSS LESS THAN 100 M", auf(ta, 630.2, 634.2)); self.kette(o, ta)
         return self.ende(o, nacht)
 
@@ -343,8 +352,8 @@ class Szene:
         if self._yc != yc: W.schnitt(yc, "sA"); self._yc = yc
         W.welt(cam, ta, nacht); self.leben(cam, ta, nacht); R.draw(W.tmp["sA"], I.tr(0, 0, 0)); W.wenzl_wasser(4.9 + 0.25 * math.sin(0.8 * ta)); W.ratte(ta, MS.YW - 5.0, 7.0, 6.0)
         ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante, ROT3, 10.0, 0.22 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
-        o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); wk = W.wenzl_kopf; pv = (gx - 5.6, MS.YW, self.zc + 0.75)
-        self.schall(o, cam, (gx - 13.0, MS.YW, self.zc + 0.9), 1, ta, 0.9, AMBER, 3, 9.0); blase.zeichne(o, cam, pv, "ruf", ramp(ta, 646.8, 647.4), "r", 1.2)
+        o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); wk = W.wenzl_kopf; pv = (gx - 2.9, MS.YW - 2.0, self.zc + 0.45)
+        self.schall(o, cam, (gx - 8.5, MS.YW - 2.0, self.zc + 1.0), 1, ta, 0.9, AMBER, 3, 5.5); blase.zeichne(o, cam, pv, "ruf", ramp(ta, 646.8, 647.4), "r", 1.2)
         a = auf(ta, 649.3, 651.9, 0.4); q0 = px2(cam, (wk[0] - 0.12, wk[1], wk[2] - 0.08)); q1 = px2(cam, (gx - 1.25, MS.YW, self.zc))
         if a > 0 and q0 and q1:
             u = sm(ta, 649.5, 650.4); q = (q0[0] + (q1[0] - q0[0]) * u, q0[1] + (q1[1] - q0[1]) * u); gestrichelt(o, q0, q, AMBER, 3.0, a, 7); k = a * ramp(ta, 650.3, 650.6)
@@ -361,6 +370,8 @@ class Szene:
         KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 3.0, a * 0.9); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
         for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.842, 50.751, "NEUVE ÉGLISE")): q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         q = px(2.862, 50.768); o.text(q, "BRITISH", "Inter-Bold.otf", 22, KHAKI, a * 0.9, "m", 2.5); q = px(2.945, 50.762); o.text(q, "GERMAN", "Inter-Bold.otf", 22, GRAU, a * 0.9, "m", 2.5)
+        KG.strich(o, KG.glatt([px(*p) for p in ((2.800, 50.748), (2.84, 50.752), (2.87, 50.7545), (2.90, 50.7525), (2.93, 50.748), (2.953, 50.744), (2.99, 50.742))], 2), 1.0, (62, 92, 132), 3.0, a * 0.8); q = px(2.842, 50.7545); o.text((q[0], q[1] - 20), "DOUVE", "Inter-Medium.otf", 13, (96, 128, 170), a * 0.9, "l", 1.5)
+        if not angriff: q = px(*YVON); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), "ST. YVON", "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         mp = px(*MESS); o.dot(mp, 7, AMBER, a, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 30), "MESSINES", "Inter-Bold.otf", 24, AMBER, a, "l", 2.5)
         x0, y0 = 96.0, 900.0 if not angriff else 150.0; L = (px(2.90, 50.75)[0] - px(2.90 - 1.0 / 70.43, 50.75)[0]); o.line([(x0, y0), (x0 + L, y0)], HELL, 2.5, a * 0.9); o.line([(x0, y0 - 7), (x0, y0 + 7)], HELL, 2.5, a * 0.9); o.line([(x0 + L, y0 - 7), (x0 + L, y0 + 7)], HELL, 2.5, a * 0.9); o.text((x0 + L / 2, y0 - 30), "1 KM", "Inter-Medium.otf", 16, HELL, a * 0.9, "m", 1.5)
         wq = px(*ll(front.PLOEGSTEERT_WALD))
@@ -382,19 +393,22 @@ class Szene:
             t2 = a * ramp(ta, 772.4, 772.8); o.dot(yv, 8 + 16 * (1 - ramp(ta, 772.4, 773.4)), KHAKI, t2 * 0.3); o.dot(yv, 7, TEXT, a, outline=(255, 255, 255)); o.plate((yv[0] + 30, yv[1] - 62, yv[0] + 222, yv[1] - 6), t2); o.text((yv[0] + 46, yv[1] - 52), "ST. YVON", "Inter-Bold.otf", 30, TEXT, t2, "l", 2.5, shadow=False)
             KG.tafel(o, "19 DECEMBER 1914", "BRITISH ATTACK · PLOEGSTEERT WOOD", a * auf(ta, 767.1, 773.3), farbe=KHAKI)
     def s_brit(self, ta):
-        R, W = self.R, self.W; cam = MS.fahrt(self.k_brit, ta); ka = ramp(ta, 654.6, 655.3); o = None
-        if ka < 0.999:
-            W.licht(0.0); W.schatten((self.bx, MS.YW, self.zb), 90.0); W.welt(cam, ta, 0.0); self.leben(cam, ta, 0.0); o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam) * (1 - ka))
-            schild(o, cam, (self.bx + 0.2, MS.YW - 6.0, self.zb + 0.2), "THE BRITISH TRENCH", auf(ta, 652.1, 654.6), 130, -120, 26, KHAKI); KG.tafel(o, "THE SAME MUD", None, auf(ta, 652.0, 654.7))
-        else: o = self.leer()
+        R, W = self.R, self.W; ka = ramp(ta, 654.6, 655.3)
+        if ka > 0.999: o = self.leer(); self.k_plug(o, ta, ka); return self.ende(o)
+        yb = MS.YW - 3.0; xb = float(W.bx(yb)); zf = float(W.H(xb, yb)) + 0.04 - MS.TIEF_F; A_ = 1.7; yc = yb + A_; el = 8.0; d = 7.6 - 0.4 * sm(ta, 651.3, 655.4)
+        cam = schnittcam((xb + 0.45, yb, zf + 1.30), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_); W.licht(0.0); W.schatten((xb, yb - 10.0, self.zb), 90.0)
+        if "sC" not in W.tmp: self.schnitt_b(yc, "sC", MS.WT)
+        W.welt(cam, ta, 0.0); self.leben(cam, ta, 0.0); R.draw(W.tmp["sC"], I.tr(0, 0, 0)); o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam) * (1 - ka))
+        schild(o, cam, (xb + 0.12, yb, zf + 1.2), "THE BRITISH TRENCH", auf(ta, 652.1, 654.6), 170, -190, 26, KHAKI); KG.tafel(o, "THE SAME MUD", None, auf(ta, 652.0, 654.7))
         self.k_plug(o, ta, ka); return self.ende(o)
-    def schnitt_b(self, yc):
+    def schnitt_b(self, yc, name="sB", wt=None):
         """Schnittflaeche quer durch den ENGLISCHEN Graben bei y = yc (gespiegeltes Profil), mit dem tiefen Wasser dieses Abschnitts."""
         W = self.W; g = Geo(); x0 = float(W.bx(yc)); P = MS.PROF_F; d = np.concatenate([[-14.0], P[:, 0], [14.0]]); hu = np.concatenate([[0.0], P[:, 1], [0.0]]); cu = np.concatenate([[0.0], P[:, 2], [0.0]]); X = x0 - d; Z = W.H(X, yc) + 0.04 + hu - cu; zu = float(W.H(x0, yc)) - 4.0
         for i in range(len(d) - 1):
             q = [(X[i], yc, zu), (X[i + 1], yc, zu), (X[i + 1], yc, Z[i + 1] - 0.22), (X[i], yc, Z[i] - 0.22)]; g.quads([q, q[::-1]], (0.25, 0.19, 0.12)); q = [(X[i], yc, Z[i] - 0.22), (X[i + 1], yc, Z[i + 1] - 0.22), (X[i + 1], yc, Z[i + 1]), (X[i], yc, Z[i])]; g.quads([q, q[::-1]], (0.36, 0.28, 0.17))
-        zf = float(W.H(x0, yc)) + 0.04 - MS.TIEF_F; q = [(x0 - 0.5, yc - 0.02, zf), (x0 + 0.47, yc - 0.02, zf), (x0 + 0.47, yc - 0.02, zf + self.wt), (x0 - 0.5, yc - 0.02, zf + self.wt)]; g.quads([q, q[::-1]], (0.40, 0.45, 0.46))
-        q = [(x0 + 0.47, yc - 0.02, zf + 0.5), (x0 + 0.99, yc - 0.02, zf + 0.5), (x0 + 0.99, yc - 0.02, zf + self.wt), (x0 + 0.47, yc - 0.02, zf + self.wt)]; g.quads([q, q[::-1]], (0.40, 0.45, 0.46)); W._mesh("sB", g, False)
+        wt = self.wt if wt is None else wt; zf = float(W.H(x0, yc)) + 0.04 - MS.TIEF_F; q = [(x0 - 0.5, yc - 0.02, zf), (x0 + 0.47, yc - 0.02, zf), (x0 + 0.47, yc - 0.02, zf + wt), (x0 - 0.5, yc - 0.02, zf + wt)]; g.quads([q, q[::-1]], (0.40, 0.45, 0.46))
+        if wt > 0.55: q = [(x0 + 0.47, yc - 0.02, zf + 0.5), (x0 + 0.99, yc - 0.02, zf + 0.5), (x0 + 0.99, yc - 0.02, zf + wt), (x0 + 0.47, yc - 0.02, zf + wt)]; g.quads([q, q[::-1]], (0.40, 0.45, 0.46))
+        W._mesh(name, g, False)
     def williamson(self, ta, nick):
         """Rifleman Henry Williamson: steht bis zur Huefte im Wasser, Gewehr quer vor der Brust ueber dem Wasser; verlagert das Gewicht, nickt im Stehen ein."""
         W = self.W; u = ta * 0.9; f = front.soldat(deutsch=False, nah=True, h=1.76, hair=(0.30, 0.22, 0.14), lean=0.05 + 0.10 * nick + 0.012 * math.sin(u), nod=0.05 + 0.42 * nick, step=0.10 * math.sin(u * 0.7), reach=((0.25, 0.16, 1.30 - 0.05 * nick), (0.27, -0.12, 1.14 - 0.05 * nick)))
@@ -403,7 +417,7 @@ class Szene:
         for j in range(2): ph = (ta / 3.5 + j * 0.5) % 1.0; R.draw(self.m_ring, I.place(self.xs + 0.10, self.YS, self.zfs + self.wt + 0.03, 0.0, 0.25 + 0.30 * ph) @ I.sc(1.0, 1.0, 1.0), alpha=0.5 * (1 - ph))
     def bachbild(self, ta):
         """Lupenbild: der Bach daheim (eigenes kleines Bild, mildes Licht)."""
-        R = self.R; R.env = dict(sunDir=(-0.45, -0.50, 0.74), sunCol=(0.86, 0.82, 0.72), skyCol=(0.66, 0.74, 0.84), gndCol=(0.34, 0.38, 0.30), fogCol=(0.70, 0.76, 0.80), zenith=(0.46, 0.58, 0.74), stars=0.0); R.lights = []
+        R = self.R; R.env = dict(sunDir=(-0.45, -0.50, 0.74), sunCol=(0.66, 0.63, 0.56), skyCol=(0.58, 0.63, 0.70), gndCol=(0.30, 0.33, 0.28), fogCol=(0.66, 0.70, 0.73), zenith=(0.46, 0.54, 0.66), stars=0.0); R.lights = []
         R.sonne([self.m_bach, self.m_gehilfe], center=(0.0, 4.0, 0.0), radius=40.0, soft=2.0, staerke=0.55); self.W._schatten = None
         cam = KG.lupencam((0.3, 0.0, -0.1), 14.0, 9.0, 9.6 - 0.5 * sm(ta, 676.6, 683.0), 0.95, 30.0); R.begin(cam, fog=0.004); R.draw(self.m_bach); R.draw(self.m_bachw); R.draw(self.m_gehilfe, I.place(0.3, 0.0, -0.56, -1.2))
         for j in range(3): ph = (ta / 3.2 + j / 3.0) % 1.0; R.draw(self.m_ring, I.place(0.3, 0.0, -0.09, 0.0, 0.30 + 0.9 * ph), alpha=0.55 * (1 - ph))
@@ -411,37 +425,37 @@ class Szene:
     def s_will(self, ta):
         R, W = self.R, self.W; ka = 1 - ramp(ta, 660.2, 660.95)
         if ka > 0.999: o = self.leer(); self.k_plug(o, ta, 1.0); return self.ende(o)
-        YS, xs, zf = self.YS, self.xs, self.zfs; A_ = 1.7; yc = YS + A_; el = 8.0; d = 7.4 - 0.7 * sm(ta, 660.0, 676.0); lb = None; le_ = sm(ta, 676.5, 677.5) * (1 - sm(ta, 682.2, 682.9))
+        YS, xs, zf = self.YS, self.xs, self.zfs; A_ = 1.7; yc = YS + A_; el = 8.0; d = 7.3 - 0.6 * sm(ta, 660.0, 676.0); lb = None; le_ = sm(ta, 676.5, 677.5) * (1 - sm(ta, 682.2, 682.9))
         nacht = 0.80 * (0.5 - 0.5 * math.cos(2 * math.pi * (ta - 669.75) / 3.33)) if 669.75 < ta < 676.41 else 0.0; nick = sm(ta, 674.6, 675.6) * (1 - sm(ta, 676.6, 677.4))
         if le_ > 0: lb = self.bachbild(ta)
-        cam = schnittcam((xs + 0.55, YS, zf + 1.42), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
+        cam = schnittcam((xs + 0.45, YS, zf + 0.98), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
         W.licht(nacht); W.schatten((xs, YS - 10.0, self.zs), 90.0)
         if self._ycb != yc: self.schnitt_b(yc); self._ycb = yc
-        W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
+        W.welt(cam, ta, nacht); W.rauch(ta, nacht); W.voegel(ta, cam, nacht)
         for m in self.m_forst: R.draw(m)
         R.draw(W.tmp["sB"], I.tr(0, 0, 0)); R.draw(self.m_tief); R.draw(self.m_nachbarn); self.williamson(ta, nick)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); wk = self.will_kopf
         KG.schild(o, (wk[0] - 0.05, wk[1], wk[2] - 0.45), "RIFLEMAN HENRY WILLIAMSON", auf(ta, 661.0, 667.2), 150, -150, 27, KHAKI, sub="LONDON RIFLE BRIGADE · 19 YEARS OLD")
         kp = (wk[0], wk[1], wk[2] + 0.12); blase.zeichne(o, cam, kp, "buch", auf(ta, 663.5, 667.2, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "brief", auf(ta, 667.6, 669.7, 0.4), "l", 1.25, "gedanke"); blase.zeichne(o, cam, kp, "schlaf", auf(ta, 674.9, 676.9, 0.4), "l", 1.15, "gedanke")
         KG.tafel(o, "OFFICE CLERK", "LONDON · BEFORE THE WAR", auf(ta, 663.5, 667.2)); KG.tafel(o, "LETTER TO HIS MOTHER", "MID-DECEMBER 1914", auf(ta, 667.6, 682.4))
-        am = auf(ta, 671.6, 676.6, 0.4); pa = px2(cam, (xs + 1.45, yc - 0.05, zf)); pb = px2(cam, (xs + 1.45, yc - 0.05, zf + self.wt))
+        am = auf(ta, 671.6, 676.6, 0.4); pa = px2(cam, (xs - 0.72, yc - 0.05, zf)); pb = px2(cam, (xs - 0.72, yc - 0.05, zf + self.wt))
         if am > 0 and pa and pb:
             o.line([pa, pb], AMBER, 3.0, am)
             for q in (pa, pb): o.line([(q[0] - 10, q[1]), (q[0] + 10, q[1])], AMBER, 3.0, am)
-            o.plate((pa[0] - 250, (pa[1] + pb[1]) / 2 - 36, pa[0] - 22, (pa[1] + pb[1]) / 2 + 36), am); o.text((pa[0] - 136, (pa[1] + pb[1]) / 2 - 27), "ALMOST 1 M", "Inter-Bold.otf", 30, AMBER, am, "m", 1.5, shadow=False); o.text((pa[0] - 136, (pa[1] + pb[1]) / 2 + 9), "MUD AND WATER", "Inter-Medium.otf", 15, HELL, am, "m", 1.5, shadow=False)
+            o.plate((pa[0] + 22, (pa[1] + pb[1]) / 2 - 36, pa[0] + 250, (pa[1] + pb[1]) / 2 + 36), am); o.text((pa[0] + 136, (pa[1] + pb[1]) / 2 - 27), "ALMOST 1 M", "Inter-Bold.otf", 30, AMBER, am, "m", 1.5, shadow=False); o.text((pa[0] + 136, (pa[1] + pb[1]) / 2 + 9), "MUD AND WATER", "Inter-Medium.otf", 15, HELL, am, "m", 1.5, shadow=False)
         az = auf(ta, 669.6, 676.7, 0.4)
         if az > 0:                                                                                                   # zwei Tage, zwei Naechte: vier Felder fuellen sich im Zeitraffer
-            x0, y0 = 70.0, 70.0; o.plate((x0, y0, x0 + 440, y0 + 118), 0.85 * az); ph = (ta - 669.75) / 3.33 * 2.0
+            x0, y0 = 70.0, 70.0; o.plate((x0, y0, x0 + 588, y0 + 150), 0.85 * az); ph = (ta - 669.75) / 3.33 * 2.0
             for k, s_ in enumerate(("DAY", "NIGHT", "DAY", "NIGHT")):
-                v = float(np.clip(ph - k + 0.5, 0.0, 1.0)); xx = x0 + 22 + 102 * k; col = AMBER if k % 2 == 0 else (120, 150, 220); o.plate((xx, y0 + 20, xx + 90, y0 + 62), az * (0.25 + 0.75 * v), fill=tuple(int(c * (0.25 + 0.55 * v)) for c in col), border=col); o.text((xx + 45, y0 + 30), s_, "Inter-Bold.otf", 17, TEXT, az * (0.4 + 0.6 * v), "m", 1.5, shadow=False)
-            o.text((x0 + 22, y0 + 78), "2 DAYS · 2 NIGHTS · STANDING", "Inter-Medium.otf", 18, HELL, az, "l", 1.5, shadow=False)
+                v = float(np.clip(ph - k + 0.5, 0.0, 1.0)); xx = x0 + 24 + 138 * k; col = AMBER if k % 2 == 0 else (120, 150, 220); o.plate((xx, y0 + 22, xx + 124, y0 + 78), az * (0.25 + 0.75 * v), fill=tuple(int(c * (0.25 + 0.55 * v)) for c in col), border=col); o.text((xx + 62, y0 + 36), s_, "Inter-Bold.otf", 22, TEXT, az * (0.4 + 0.6 * v), "m", 1.5, shadow=False)
+            o.text((x0 + 24, y0 + 100), "2 DAYS · 2 NIGHTS · STANDING", "Inter-Medium.otf", 22, HELL, az, "l", 1.5, shadow=False)
         if lb is not None: KG.lupe(o, lb, (1500, 400), 255, anker=px2(cam, kp), titel="50 HOURS", unter="THE LITTLE RIVER BACK HOME", seite="u", ein=le_)
         self.k_plug(o, ta, ka); return self.ende(o, nacht)
 
     # ------------------------------------------------------------------------------------------------ F · der Meldegaenger
     def hofbild(self, cam, ta, nacht=0.0, fog=None):
         R, W = self.R, self.W; W.licht(nacht); W.schatten((self.hof[0] - 10.0, self.hof[1], self.zh), 110.0 if cam.dist < 200 else 420.0); R.sonne([W.m_dorf, W.m_klein, W.m_mitte, self.m_hof], center=(self.hof[0] - 12.0, self.hof[1] + 2.0, self.zh), radius=70.0 if cam.dist < 200 else 600.0, soft=2.5, staerke=0.42); W._schatten = None
-        W.welt(cam, ta, nacht, fog=fog); self.leben(cam, ta, nacht); R.draw(self.m_hof); p = self.kamin_h
+        W.welt(cam, ta, nacht, fog=fog); self.leben(cam, ta, nacht); R.draw(self.m_hof); R.draw(self.m_pfad); p = self.kamin_h
         for j in range(7): u = (ta * 0.13 + j / 7.0) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 6.0 * u * u, p[1] + 2.5 * u * u, p[2] + 6.5 * u, 0.0, 0.35 + 2.3 * u), alpha=0.34 * (1 - u), depth_write=False)
         if nacht < 0.3: R.draw(W.m_laterne, I.place(self.tuer[0] - 0.02, self.tuer[1] + 0.9, self.zh + 2.1, 0.0, 0.9), emis=0.6, lit=0.0)
     def auf_pfad(self, s):
@@ -493,7 +507,7 @@ class Szene:
         """Karte: der Brief geht von Messines nach Muenchen."""
         if a <= 0.004: return
         im, px = self.karte("mu"); self.lege(o, im, a); o.text(px(9.6, 50.9), "GERMANY", "Inter-Bold.otf", 28, GRAU, a, "m", 2.5); o.text(px(4.3, 48.4), "FRANCE", "Inter-Bold.otf", 28, HELL, a * 0.8, "m", 2.5); o.text(px(4.75, 50.62), "BELGIUM", "Inter-Bold.otf", 19, HELL, a * 0.8, "m", 2.5)
-        KG.strich(o, KG.glatt([px(*p) for p in WESTFRONT if p[1] > 47.6], 2), 1.0, ROT, 3.5, a * 0.9); m, q = px(*MESS), px(*MUENCHEN); P = [tuple(p) for p in KG.bogen(m, q, -90.0)] if hasattr(KG, "bogen") else [m, q]
+        KG.strich(o, KG.glatt([px(*p) for p in WESTFRONT if p[1] > 47.6], 2), 1.0, ROT, 3.5, a * 0.9); m, q = px(*MESS), px(*MUENCHEN); P = bez(m, q, -0.12)
         u = sm(ta, 708.3, 710.9); KG.weg(o, P, u, AMBER, a, 4.0); o.dot(m, 7, AMBER, a, outline=(255, 255, 255)); o.text((m[0] + 14, m[1] - 34), "MESSINES", "Inter-Bold.otf", 24, AMBER, a, "l", 2.5)
         o.dot(q, 7, TEXT, a, outline=(255, 255, 255)); o.text((q[0] + 16, q[1] - 12), "MUNICH", "Inter-Bold.otf", 28, TEXT, a, "l", 2.5); KG.ankunft(o, q, ta, 710.9, AMBER, a)
         KG.tafel(o, "“THE HAPPIEST DAY OF MY LIFE”", "HIS LETTER TO MUNICH · DECEMBER 1914", a * auf(ta, 708.2, 711.7))
@@ -501,8 +515,8 @@ class Szene:
         R, W = self.R, self.W; ka = ramp(ta, 707.6, 708.3)
         if ka > 0.999: o = self.leer(); self.k_brief(o, ta, 1.0); return self.ende(o)
         tx, ty, tz = self.tuer; x, y, z, w = self.auf_pfad(1e9); w = math.atan2(ty - y, tx - 0.9 - x) if False else 0.0; mx_, my_ = tx - 2.3, ty
-        cam = Cam((tx - 1.5, ty + 0.1, tz + 1.42), 4.6 - 0.3 * sm(ta, 704.0, 708.5), 97.0, 6.0, 38.0); self.hofbild(cam, ta); R.draw(self.m_melder0, I.place(mx_, my_, float(W.H(mx_, my_)) + 0.03, 0.0)); R.draw(self.m_offz, I.place(tx - 1.15, ty, tz + 0.05, math.pi))
-        o = Overlay(cam); self.regnen(o, ta, 0.3 * self.regen_a(cam)); e = sm(ta, 704.7, 705.6) * (1 - ka); c = (1480.0, 400.0); an = px2(cam, (tx - 1.62, ty - 0.10, tz + 1.30))
+        cam = Cam((tx - 1.7, ty + 0.1, tz + 1.25), 6.2 - 0.4 * sm(ta, 704.0, 708.5), 62.0, 8.0, 36.0); self.hofbild(cam, ta); R.draw(self.m_melder0, I.place(mx_, my_, float(W.H(mx_, my_)) + 0.03, 0.0)); R.draw(self.m_offz, I.place(tx - 1.15, ty, tz + 0.05, math.pi))
+        o = Overlay(cam); self.regnen(o, ta, 0.3 * self.regen_a(cam)); e = sm(ta, 704.7, 705.6) * (1 - ka); c = (1480.0, 400.0); an = px2(cam, (tx - 1.66, ty - 0.10, tz + 1.30))
         if e > 0.004 and an: o.line([an, (c[0] - 190 * e, c[1] + 40)], AMBER, 2.0, e * 0.9); o.dot(an, 6, AMBER, e)
         self.ek(o, c, 60 + 130 * e, min(1.0, e * 1.5)); o.text((c[0], c[1] + 214), "IRON CROSS · 2ND CLASS", "Inter-Bold.otf", 26, AMBER, e, "m", 2.0); o.text((c[0], c[1] + 252), "2 DECEMBER 1914", "Inter-Medium.otf", 20, TEXT, e, "m", 2.0)
         self.k_brief(o, ta, ka); return self.ende(o)
@@ -514,12 +528,13 @@ class Szene:
         for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.822, 50.770, "KEMMEL"), (2.883, 50.687, "ARMENTIÈRES"), (3.008, 50.763, "COMINES"), (2.772, 50.782, "LOCRE"), (2.826, 50.745, "NEUVE ÉGLISE")):
             q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         o.text(px(2.80, 50.815), "BRITISH", "Inter-Bold.otf", 24, KHAKI, a * 0.9, "m", 2.5); o.text(px(3.0, 50.72), "GERMAN", "Inter-Bold.otf", 24, GRAU, a * 0.9, "m", 2.5); o.text(px(2.99, 50.825), "FRONT LINE", "Inter-Bold.otf", 18, ROT, a * 0.9, "m", 2.5)
+        o.text(px(2.70, 50.80), "BELGIUM", "Inter-Medium.otf", 17, DIM, a * 0.6, "m", 4.0); o.text(px(2.70, 50.70), "FRANCE", "Inter-Medium.otf", 17, DIM, a * 0.6, "m", 4.0)
         mp = px(*MESS); bp = px(*BAILLEUL); o.dot(mp, 7, AMBER, a, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 30), "MESSINES", "Inter-Bold.otf", 24, AMBER, a, "l", 2.5)
         t1 = a * ramp(ta, 712.6, 713.1); o.dot(bp, 9 + 18 * (1 - ramp(ta, 712.6, 713.8)), KHAKI, t1 * 0.3); o.dot(bp, 8, KHAKI, t1, outline=(255, 255, 255)); o.text((bp[0], bp[1] + 16), "BAILLEUL", "Inter-Bold.otf", 26, TEXT, t1, "m", 2.5)
         o.text((bp[0], bp[1] + 50), "HEADQUARTERS · BRITISH II CORPS", "Inter-Medium.otf", 16, KHAKI, t1, "m", 1.5)
         t2 = a * ramp(ta, 713.6, 714.1) * (1 - ramp(ta, 725.0, 725.6)); fp = px(2.889, BAILLEUL[1] + 0.012); P = [(bp[0] + 20, bp[1] - 8), (fp[0] - 12, fp[1])]; gestrichelt(o, P[0], P[1], HELL, 2.5, t2, 13); m = ((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2 - 44); o.plate((m[0] - 70, m[1] - 22, m[0] + 70, m[1] + 22), t2); o.text((m[0], m[1] - 14), "11 KM", "Inter-Bold.otf", 26, TEXT, t2, "m", 1.5, shadow=False)
         t3 = a * auf(ta, 716.4, 725.4, 0.4); q = (mp[0] - 62, mp[1] + 6); o.line(kreis(q, 26 + 4 * math.sin(3 * ta), 40), AMBER, 3.0, t3); o.line([(q[0] + 20, q[1] + 18), (q[0] + 70, q[1] + 78)], AMBER, 2.0, t3); o.plate((q[0] + 60, q[1] + 78, q[0] + 290, q[1] + 150), t3, border=AMBER); o.text((q[0] + 175, q[1] + 88), "< 100 M", "Inter-Bold.otf", 36, AMBER, t3, "m", 2.0, shadow=False); o.text((q[0] + 175, q[1] + 128), "TRENCH TO TRENCH", "Inter-Medium.otf", 14, HELL, t3, "m", 1.5, shadow=False)
-        t4 = a * auf(ta, 720.4, 744.2, 0.4); x0, y0 = bp[0] - 190, bp[1] - 190
+        t4 = a * auf(ta, 720.4, 733.5, 0.4); x0, y0 = bp[0] - 190, bp[1] - 190
         if t4 > 0: o.plate((x0 - 110, y0 - 62, x0 + 470, y0 + 62), t4, border=KHAKI); self.bueste(o, (x0 - 48, y0), 44, KHAKI, t4, 0.6, 3.0); o.line([(x0 - 72, y0 - 26), (x0 - 24, y0 - 26)], KHAKI, 6.0, t4); o.text((x0 + 16, y0 - 38), "GENERAL SIR HORACE SMITH-DORRIEN", "Inter-Bold.otf", 22, TEXT, t4, "l", 1.0, shadow=False); o.text((x0 + 17, y0 + 4), "COMMANDER · BRITISH II CORPS", "Inter-Medium.otf", 17, KHAKI, t4, "l", 1.5, shadow=False)
     def blatt(self, o, ta, a):
         """Befehlsblatt (Zeichnung, keine erfundenen Zeilen): Kopf, Datum, graue Zeilen, hervorgehoben das belegte Wort."""
@@ -536,21 +551,21 @@ class Szene:
         for k in (9, 10): yy = y0 + 122 + 38 * k; o.line([(x0 + 40, yy + 9), (x0 + 40 + (w - 110) * v, yy + 9)], ROT, 3.5, a * v)
     def lupenwelt(self, ta, nacht):
         """Lupenbild aus dem Niemandsland (Blick die Linien entlang)."""
-        R, W = self.R, self.W; cam = Cam((self.mi, MS.YW + 16.0, self.zb + 0.6), 40.0, 3.0, 17.0, 30.0); W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
+        R, W = self.R, self.W; cam = Cam((self.mi + 14.0, MS.YW + 20.0, self.zb + 1.0), 74.0, 270.0, 9.0, 26.0); W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         if nacht < 0.3:                                                                                             # Fruehstueck: Rauch von den Kochstellen beider Graeben
-            for i, (x, y) in enumerate(((self.gx + 0.6, MS.YW + 9.0), (self.gx + 0.6, MS.YW + 24.0), (self.bx - 0.6, MS.YW + 13.0), (self.bx - 0.6, MS.YW + 30.0))):
-                for j in range(6): u = (ta * 0.16 + j / 6.0 + i * 0.21) % 1.0; R.draw(W.m_rauch, I.place(x + 2.5 * u * u, y + 1.2 * u, self.zb + 0.2 + 6.0 * u, 0.0, 0.25 + 1.5 * u), alpha=0.42 * (1 - u), depth_write=False)
+            for i, (x, y) in enumerate(((self.gx + 0.6, MS.YW + 14.0), (self.gx + 0.6, MS.YW + 27.0), (self.bx - 0.6, MS.YW + 8.0), (self.bx - 0.6, MS.YW + 20.0), (self.bx - 0.6, MS.YW + 33.0))):
+                for j in range(6): u = (ta * 0.16 + j / 6.0 + i * 0.21) % 1.0; R.draw(W.m_rauch, I.place(x + 2.5 * u * u, y + 1.2 * u, self.zb + 0.2 + 7.0 * u, 0.0, 0.35 + 2.0 * u), alpha=0.55 * (1 - u), depth_write=False)
         return self.lbild(ta)
     def k_besetzt(self, o, ta, a):
         if a <= 0.004: return
         im, px = self.karte("be0"); self.lege(o, im, a); u = sm(ta, 746.1, 748.6); fest = sm(ta, 750.5, 751.6)
-        if u > 0: self.lege(o, self.karte("be1")[0], a * u); flaeche(o, [px(*p) for p in BESETZT_F], ROT, a * (0.30 + 0.08 * fest) * sm(ta, 747.9, 749.8))
+        if u > 0: self.lege(o, self.karte("be1")[0], a * u); flaeche(o, [px(*p) for p in BESETZT_F], (118, 42, 44), a * (0.55 + 0.08 * fest) * sm(ta, 747.9, 749.8))
         KG.strich(o, KG.glatt([px(*p) for p in WESTFRONT if p[1] > 48.5], 2), 1.0, ROT, 4.5 + 3.0 * fest, a)
         o.text(px(7.3, 50.75), "GERMANY", "Inter-Bold.otf", 30, GRAU, a, "m", 2.5); o.text(px(3.3, 49.05), "FRANCE", "Inter-Bold.otf", 30, HELL, a * 0.85, "m", 2.5); o.text(px(4.75, 50.72), "BELGIUM", "Inter-Bold.otf", 26, TEXT, a * (0.6 + 0.4 * u), "m", 2.5)
         o.text(px(1.9, 51.05), "NORTH SEA", "Inter-Medium.otf", 18, DIM, a * 0.8, "m", 2.0); q = px(2.35, 48.86); o.dot(q, 6, TEXT, a, outline=(255, 255, 255)); o.text((q[0] + 14, q[1] - 26), "PARIS", "Inter-Bold.otf", 24, TEXT, a, "l", 2.5)
         q = px(4.35, 50.85); o.dot(q, 5, TEXT, a * u); o.text((q[0] + 12, q[1] - 22), "BRUSSELS", "Inter-Medium.otf", 17, TEXT, a * u, "l", 1.5); q = px(3.06, 50.63); o.dot(q, 5, TEXT, a * sm(ta, 748.2, 749.0)); o.text((q[0] + 12, q[1] + 4), "LILLE", "Inter-Medium.otf", 17, TEXT, a * sm(ta, 748.2, 749.0), "l", 1.5)
         q = px(*MESS); o.dot(q, 6, AMBER, a, outline=(255, 255, 255)); t1 = a * sm(ta, 748.4, 749.2); q = px(3.9, 49.72); o.text(q, "OCCUPIED", "Inter-Bold.otf", 24, ROT, t1, "m", 4.0)
-        KG.tafel(o, "OCCUPIED", "BELGIUM · NORTHERN FRANCE", a * auf(ta, 746.3, 750.4), farbe=ROT); KG.tafel(o, "WHERE THE LINE STANDS", "DECEMBER 1914", a * auf(ta, 750.6, 754.4), farbe=ROT)
+        q = px(2.15, 50.05); o.text(q, "THE FRONT", "Inter-Bold.otf", 22, ROT, a * fest, "r", 3.0); o.text((q[0], q[1] + 32), "DECEMBER 1914", "Inter-Medium.otf", 16, HELL, a * fest, "r", 2.0)
     def s_general(self, ta):
         R, W = self.R, self.W; lb1 = lb2 = None; e1 = sm(ta, 733.4, 734.3); e2 = sm(ta, 735.3, 736.2); kb = ramp(ta, 743.8, 744.6); raus = 1 - kb
         if e1 > 0 and kb < 1: lb1 = self.lupenwelt(ta, 0.0)
@@ -573,7 +588,7 @@ class Szene:
         if kp > 0.999: o = self.leer(); self.k_papst(o, ta, 1.0); return self.ende(o)
         cam = MS.fahrt(self.k_reden, ta); nacht = 0.80; W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         al = 1 - sm(ta, 756.0, 758.6)
-        for ln in (self.l_sA, self.l_sB): R.line(ln, ROT3, 8.0, 0.2 * al, emis=1.4, depth=False); R.line(ln, ROT3, 2.8, 0.9 * al, emis=1.6, dash=0.0, depth=False)
+        R.line(self.l_sC, ROT3, 8.0, 0.2 * al, emis=1.4, depth=False); R.line(self.l_sC, ROT3, 2.8, 0.9 * al, emis=1.6, depth=False)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); pb, pd = self.q_b[0], self.q_d[0]; F = []
         for k in range(4): t0 = 755.0 + 1.25 * k; p = pb if k % 2 == 0 else pd; F.append((t0, t0 + 1.9, (p[0], p[1], p[2] + 0.9), "ruf", "r" if k % 2 == 0 else "l"))
         blase.wechsel(o, cam, ta, F, gross=1.2)
@@ -585,7 +600,7 @@ class Szene:
         im, px = self.karte("eu"); self.lege(o, im, a); rp = px(*ROM); nein = sm(ta, 765.3, 766.1); u = sm(ta, 761.6, 763.9); col = tuple(int(AMBER[i] + (DIM[i] - AMBER[i]) * nein) for i in range(3))
         KG.strich(o, KG.glatt([px(*p) for p in WESTFRONT], 2), 1.0, ROT, 3.0, a * 0.9)
         for (nm, lo, la) in HAUPT:
-            q = px(lo, la); P = [tuple(p) for p in KG.bogen(rp, q, 60.0 if lo < ROM[0] else -60.0)]; KG.weg(o, P, u, col, a * (1 - 0.55 * nein), 3.5); o.dot(q, 6, TEXT, a, outline=(255, 255, 255)); o.text((q[0] + 14, q[1] - 28), nm, "Inter-Bold.otf", 22, TEXT, a, "l", 2.5)
+            q = px(lo, la); P = bez(rp, q, 0.10 if lo < ROM[0] else -0.10); KG.weg(o, P, u, col, a * (1 - 0.55 * nein), 3.5); o.dot(q, 6, TEXT, a, outline=(255, 255, 255)); o.text((q[0] + 14, q[1] - 28), nm, "Inter-Bold.otf", 22, TEXT, a, "l", 2.5)
             if nein > 0: k = a * nein; o.line([(q[0] - 11, q[1] - 11), (q[0] + 11, q[1] + 11)], ROT, 4.0, k); o.line([(q[0] - 11, q[1] + 11), (q[0] + 11, q[1] - 11)], ROT, 4.0, k)
         o.dot(rp, 10 + 20 * (1 - ramp(ta, 760.6, 761.8)), AMBER, a * 0.3); o.dot(rp, 9, AMBER, a, outline=(255, 255, 255)); o.plate((rp[0] + 26, rp[1] - 78, rp[0] + 356, rp[1] - 6), a, border=AMBER); o.text((rp[0] + 42, rp[1] - 68), "POPE BENEDICT XV", "Inter-Bold.otf", 28, AMBER, a, "l", 1.5, shadow=False); o.text((rp[0] + 43, rp[1] - 32), "ROME · 7 DECEMBER 1914", "Inter-Medium.otf", 17, TEXT, a, "l", 1.5, shadow=False)
         KG.tafel(o, "A TRUCE FOR CHRISTMAS?", "APPEAL TO THE GOVERNMENTS AT WAR", a * auf(ta, 760.8, 765.3)); KG.tafel(o, "NO TRUCE", "THE GOVERNMENTS DO NOT AGREE", a * auf(ta, 765.4, 767.2), farbe=ROT)
@@ -594,7 +609,7 @@ class Szene:
     def s_angriff(self, ta):
         R, W = self.R, self.W; kk = ramp(ta, 766.6, 767.3); ka = 1 - ramp(ta, 773.2, 774.0)
         if ka > 0.999: o = self.leer(); (self.k_papst(o, ta, 1.0) if kk < 1 else None); self.k_plug(o, ta, kk, True); return self.ende(o)
-        cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.0075); W.rauch(ta, 0.0, dorf=False); NP = 16
+        cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.0085); W.rauch(ta, 0.0, dorf=False); NP = 16
         for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):
             x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); kipp = MS.s1(te, te + 0.45, ta)
             if reicht and ta >= te: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.2 * dy)) if kipp >= 1 else R.draw(W.m_bsteh, I.place(x, yy, z + 0.12 * kipp, 0.0) @ I.ry(math.pi / 2 * kipp))

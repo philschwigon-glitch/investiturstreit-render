@@ -31,7 +31,7 @@ def _tafel(k):
     _B[k] = im.resize((W, H), Image.LANCZOS); return _B[k]
 
 def drauf(im, a=1.0, ueber=None):
-    """im = fertiges Bild (H, W, 3); Tafel links unten ueber der Schriftzeile; a = Deckkraft; ueber = kleine Zeile ueber der Tafel (Rueckblende, z. B. "MUNICH · 10 OCTOBER")."""
+    """im = fertiges Bild (H, W, 3); Tafel links unten ueber der Schriftzeile; a = Deckkraft; ueber = kleine Zeile ueber der Tafel (Rueckblende, z. B. "EARLIER · MUNICH, 8 OCTOBER")."""
     if a <= 0.004: return im
     H, W = im.shape[:2]; k = W / 1920.0; g = _tafel(k * 1.4).copy()
     if ueber:

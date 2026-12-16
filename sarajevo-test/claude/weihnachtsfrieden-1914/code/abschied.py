@@ -65,7 +65,7 @@ def fensterfigur(i, art, was, phase):
     x = FENSTER[i]; w = math.sin(2 * math.pi * (phase + V._v(art, 1))); br = lambda sd: (1.50 - FY, sd * 0.15, 2.30 - FZ)              # Hand auf der Bruestung (aussen)
     kw = dict(lean=FL + 0.03 * w, turn=0.4 * (V._v(art, 2) - 0.5), nod=-0.60, pole=((0.6, 1.0, 0.2), (0.6, -1.0, 0.2)))
     if was == "wink" and drei.LOOK:                                              # Runde 9 (Rueckmeldung „Winken besser“): nicht der ganze Arm pumpt auf und ab – der Oberarm bleibt oben, Unterarm und Hand schwingen seitlich (laengs des Zugs), je Mann 2 oder 3 Schwuenge je Schleife, eigene Weite
-        n_ = 2 + int(V._v(art, 6) * 2) % 2; a_ = 2 * math.pi * (n_ * phase + V._v(art, 1)); s_ = math.sin(a_ + 0.30 * math.sin(a_)); wt = 0.15 + 0.08 * V._v(art, 7)
+        n_ = 1 + int(V._v(art, 6) * 2) % 2; a_ = 2 * math.pi * (n_ * phase + V._v(art, 1)); s_ = math.sin(a_ + 0.30 * math.sin(a_)); wt = 0.15 + 0.08 * V._v(art, 7)
         kw["reach"] = (br(1), (0.72, -0.30 + wt * s_, 1.63 + 0.06 * V._v(art, 8) + 0.045 * math.cos(2 * a_))); kw["turn"] = kw["turn"] - 0.06 * s_; kw["lean"] = FL + 0.02 * math.sin(2 * math.pi * phase + art)
     elif was == "wink": kw["reach"] = (br(1), None); kw["arms"] = ((0, 0), (2.55 + 0.22 * w, 0.35 - 0.25 * w)); kw["spread"] = 0.10
     elif was == "schau": kw["reach"] = (br(1), br(-1))
@@ -191,7 +191,7 @@ class Abschied:
             self.wag.append((key, off_n[key[1]]))
         self.reich_p = WB((self.UK + FENSTER[4] + 0.10, 1.78, 2.22))                                                                         # hier treffen sich die Haende (Maedchen reicht Blumen hinauf)
         gesten = lambda k, of: [(i, 60 + 7 * k + j, ("reich", (FENSTER[4] + 0.10, 1.78, 2.12)) if (k == 1 and i == 4) else ("wink" if (j + k) % 3 else "schau")) for j, i in enumerate(of)]
-        self.NFL = 80 if drei.LOOK else self.NPH                                                                                               # Runde 9: 80 Phasen, mit 30 Bildern/s abgespielt (vorher 8 Phasen = sichtbares Ruckeln)
+        self.NFL = 20 if drei.LOOK else self.NPH                                                                                               # Runde 9: 20 Phasen (Schleife 1,33 s), gleichmaessig 15 Haltungen/s (jede genau 2 Bilder; 40 und mehr Phasen sprengten den Speicher) abgespielt (vorher 8 Phasen = sichtbares Ruckeln)
         self.m_fl_nah = {k: [R.mesh(fensterleute(gesten(k, self.wag[k][1]), p / self.NFL)) for p in range(self.NFL)] for k in (0, 1, 2)}
         kp = Geo(); kp.sphere((0, 0, 0), 0.11, LF.HAUT, 0.0, 6, 4); I.limb(kp, (0, 0, 0.04), (0, 0, 0.13), 0.118, 0.126, (0.50, 0.50, 0.45), 7); I.limb(kp, (0.0, -0.30, -0.36), (0.0, -0.02, -0.10), 0.16, 0.12, LF.FG, 7); I.limb(kp, (0, 0.14, -0.14), (0.0, 0.42, 0.10), 0.05, 0.045, LF.FG, 5); kp.sphere((0.0, 0.46, 0.13), 0.045, LF.HAUT, 0.0, 5, 3); self.m_kopf = R.mesh(kp)
         zs = Geo()
@@ -204,7 +204,7 @@ class Abschied:
         nb(2.2, 3.1, "frau", 206, "tuch", -0.2); nb(3.1, 3.9, "herr", 207, "hut", -0.15); nb(2.6, 5.0, "baeuerin", 208, "steht", -0.2); nb(4.2, 3.0, "maedel", 209, "wink"); nb(4.9, 4.1, "frau", 210, "tuch", -0.3); nb(1.9, 4.3, "bub", 211, "wink", -0.1)
         nb(FENSTER[4] + 0.10, 2.42, "frau", 212, "reicht", 0.0); nb(-4.4, 4.9, "frau", 213, "wink", 0.25); nb(-6.0, 3.8, "herr", 214, "hut", 0.3); nb(6.2, 3.3, "arbeiter", 215, "wink", -0.35); nb(-3.2, 5.6, "alter", 216, "steht", 0.2); nb(3.9, 5.6, "frau", 217, "weint", -0.2)
         nb(-7.2, 3.0, "frau", 218, "tuch", 0.3); nb(7.4, 4.3, "baeuerin", 219, "tuch", -0.3); nb(-5.6, 5.4, "maedel", 220, "wink", 0.3); nb(5.6, 5.5, "bub", 221, "kappe", -0.3)
-        self.NB = 72 if drei.LOOK else 24                                                                                                                        # Phasen der Nahfiguren: Schleife von 2,4 s, je Figur 2 oder 3 Schwuenge darin
+        self.NB = 20 if drei.LOOK else 24                                                                                                                        # Phasen der Nahfiguren: unter LOOK Schleife von 1,33 s mit 15 Haltungen/s, je Figur 1 oder 2 Schwuenge darin (80/72 Phasen brauchten 10 GB Speicher)
         self.m_nah_b = [[R.mesh(self._winker(typ, art, geste, p / self.NB, WB((u, v, 0.35)), w)) for p in range(self.NB)] for (u, v, w, typ, art, geste) in self.nah_b]
         sk += [WB((u, v, 0.35)) for (u, v, *_) in self.nah_b]
         kap = [("taktstock", -1.6, 7.6, math.pi), ("trompete", -3.2, 6.9, 0.0), ("trompete", -3.2, 8.3, 0.0), ("klarinette", -4.2, 7.6, 0.0), ("tuba", -5.2, 6.8, 0.0), ("trommel", -5.2, 8.4, 0.0), ("trompete", -4.2, 9.0, 0.0), ("klarinette", -4.2, 6.2, 0.0)]
@@ -330,7 +330,7 @@ class Abschied:
         return self.cache[key]
     def _winker(self, typ, art, geste, ph, ort_, w):
         """Ausgearbeitete Figur auf dem Bahnsteig in einer Phase ihrer Geste, in Weltkoordinaten."""
-        n_ = 2 + int(V._v(art, 2) * 2) % 2; a_ = 2 * math.pi * (n_ * ph + V._v(art, 1)); s = math.sin(a_); c = math.cos(a_); kw = {}       # eigener Takt: 2 oder 3 Schwuenge je Schleife, eigene Phase
+        n_ = (1 if drei.LOOK else 2) + int(V._v(art, 2) * 2) % 2; a_ = 2 * math.pi * (n_ * ph + V._v(art, 1)); s = math.sin(a_); c = math.cos(a_); kw = {}       # eigener Takt: 2 oder 3 Schwuenge je Schleife, eigene Phase
         kind = typ in ("bub", "maedel"); h = (1.18 + 0.16 * V._v(art, 5) if typ == "maedel" else 1.16 + 0.20 * V._v(art, 5) if kind else 1.56 + 0.10 * V._v(art, 5) if typ in ("frau", "baeuerin") else 1.64 + 0.17 * V._v(art, 5)); S_ = h / 1.75
         # Winken AUS DER SCHULTER (Runde 3): die Hand schwingt in einem flachen Bogen seitlich ueber dem Kopf hin und her, der Ellbogen gibt nach (Zwei-Gelenk-Arm);
         # Weite und Hoehe je Figur verschieden; der Kopf geht leicht mit, die Linke haengt oder liegt am Rock.
@@ -454,7 +454,7 @@ class Abschied:
         x, y, z = Q(46.0 + w, 0.0, self.zq(46.0 + w) - 0.10); R.draw(self.m_lok, I.place(x, y, z, gw)); (self.fw.zeichne(I.place(x, y, z, gw) @ LB.LOK_M, w) if self.fw is not None else None)
         for k in range(self.NW):
             uu = UK + 11.2 - 11.2 * k + w; dz = self.zq(uu) - 0.10; x, y, z = Q(uu, 0.0, dz); Mw = I.place(x, y, z, gw); R.draw(self.m_wag[self.wag[k][0]], Mw)
-            if k in self.m_fl_nah: R.draw(self.m_fl_nah[k][((int(round(t * 30.0)) + 27 * k) % self.NFL) if self.NFL != self.NPH else (ph + 3 * k) % self.NPH], Mw)
+            if k in self.m_fl_nah: R.draw(self.m_fl_nah[k][((int(round(t * 30.0)) // 2 + 7 * k) % self.NFL) if self.NFL != self.NPH else (ph + 3 * k) % self.NPH], Mw)
             else:
                 for j, i in enumerate(self.wag[k][1]): p_ = t * 2.6 + k * 1.3 + j * 2.1; x2, y2, z2 = Q(uu + FENSTER[i], 1.60, 2.86 + dz); R.draw(self.m_kopf, I.place(x2, y2, z2, gw) @ I.rx(0.12 * math.sin(p_)))   # Kopf und Schultern DRAUSSEN, der Rumpf kreuzt die Fensterebene in der Oeffnung
         for j in range(8): u = ((t * 0.30 + j / 8.0) % 1.0); st = min(1.0, max(ab, 0.0) / 8.0); x, y, z = Q(49.3 + w - (2.0 + 7.0 * st) * u * 4.0, 0.0, self.zq(46.0 + w) + 4.4 + 9.0 * u); R.draw(self.m_dampf, I.place(x, y, z, 0.0, 0.8 + (3.4 + 1.5 * st) * u), alpha=0.46 * (1 - u), lit=0.6, depth_write=False)
@@ -463,7 +463,7 @@ class Abschied:
             k = int(((t * f * 0.36 + ph_ / 6.2832) % 1.0) * self.NWK) % self.NWK if winkt else 0;           # jede Figur in ihrem eigenen Takt (0,8–1,25 s je Schwung)
             wi = w0 + ((math.atan2(zy - y, zx - x) - w0 + math.pi) % (2 * math.pi) - math.pi) * dreh * 0.8
             R.draw(self.m_wink[v][k] if winkt and v < 5 else self.L.m_st[v], I.place(x, y, self.bz + 0.35, wi + dw) @ I.sc(gr, gr, gr))
-        for i, ms in enumerate(self.m_nah_b): R.draw(ms[int(round(t * (30.0 if self.NB == 72 else 10.0))) % self.NB])
+        for i, ms in enumerate(self.m_nah_b): R.draw(ms[(int(round(t * 30.0)) // 2 if self.NB != 24 else int(round(t * 10.0))) % self.NB])
         R.draw(self.m_kap[int(t * 2.0 * self.NPH) % self.NPH])
         for j in range(2):                                                                      # zwei Buben laufen am Bahnsteigrand hinter der Menge entlang
             s = (t * 2.4 + 31.0 * j) % 96.0 - 48.0; x, y, z = Q(s, 10.2 + 0.25 * math.sin(s * 0.3 + j), 0.35); R.draw(self.m_bub[int(abs(t * 2.4) / 1.25 * 8 + 3 * j) % 8], I.place(x, y, z, gw) @ I.sc(0.66, 0.66, 0.66))

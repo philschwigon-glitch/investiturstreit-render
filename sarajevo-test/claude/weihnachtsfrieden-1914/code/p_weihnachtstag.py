@@ -27,7 +27,7 @@ ZEITLEISTE (Sprecher v2, an pausen.json gemessen; v2 = srt + 1,28 s in diesem Ab
 ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
  - Gelaende: das Wintergraben-Modell (graben.py, Abschnitt vor Messines) steht fuer St. Yvon, ~3 km suedlich; Linienabstand im Modell 190 m
    (bei St. Yvon stellenweise deutlich weniger). Wenzl und seine Posten (m_leute) werden NICHT gezeichnet – er ist nicht hier.
- - Morgensonne im Suedosten, 6 Grad hoch, wolkenlos (Sprecher: "cloudless", "frozen white").
+ - Vormittagssonne im Suedsuedosten (Azimut 158 Grad, 9 Grad hoch), wolkenlos (Sprecher: "cloudless", "frozen white").
  - Ort, Anordnung und Zahl aller Gruppen, Graeber und Kreuze; die Toten zugedeckt auf Tragen (kein Blut, nichts zu sehen).
  - Kleidung vereinfacht: keine Maentel; Sachsen mit Feldmuetze, Briten mit Schirmmuetze; Bairnsfather mit hellem Fellmantel und Wollmuetze.
  - Williamsons Gespraech ist eine spaete Erinnerung (Tafel "TOLD MANY YEARS LATER"); die Blasen zeigen nur Zeichen, keinen Wortlaut.
@@ -45,12 +45,12 @@ from drei import Geo, Overlay, ramp, ease
 
 A0, DUR = 1101.5, 95.2
 KH = np.array(front.KHAKI); FG = np.array(front.FELDGRAU)
-SONNE = (0.7620, -0.6394, 0.1045)                                   # Richtung zur Sonne: Azimut 130 Grad, 6 Grad hoch (Morgen)
+SONNE = (0.3700, -0.9158, 0.1564)                                   # Richtung zur Sonne: Azimut 158 Grad, 9 Grad hoch (Vormittag; fast laengs der Ackerfurchen von graben.py – quer dazu streifte ihr Schatten das ganze Feld)
 CU, CV = -92.0, -46.0                                               # Mitte des Geschehens im Niemandsland (Grabenkoordinaten u, v)
 KHK = (0.43, 0.39, 0.28)                                            # Khaki, etwas entsaettigt: in der warmen Morgensonne wurde das Modell-Khaki gelb
 ERDE = (0.30, 0.25, 0.20); HOLZ = (0.50, 0.38, 0.24); DECKE = (0.47, 0.45, 0.42)
 GRENZEN = [1101.5, 1106.3, 1111.5, 1119.4, 1123.6, 1149.7, 1163.2, 1172.8, 1176.4, 1183.3, 1196.7]
-BX, BY = -18.0, 3.0                                                 # Bairnsfather
+BX, BY = -14.0, 4.0                                                 # Bairnsfather
 FX, FY = 2.0, 2.0                                                   # der Haarschnitt
 UEB = 0.32                                                          # halbe Dauer der weichen Ueberblendung zwischen zwei Einstellungen
 
@@ -175,7 +175,8 @@ class Szene:
     def _volk(self):
         """Stehende Gruppen im Niemandsland (fest): je ein Brite und ein Deutscher, Haendedruck, Geben und Nehmen, Zuhoeren."""
         g = Geo(); r = np.random.default_rng(11); orte = []; self.volk = []
-        sperr = [(4.4, 11.0, 6.0), (-2.0, 14.0, 12.5), (BX, BY, 4.5), (-6.0, -10.0, 4.0), (-20.0, -21.5, 8.5), (FX, FY, 4.5), (-26.0, -4.0, 11.0), (-12.0, 14.5, 3.0)]
+        sperr = [(4.4, 11.0, 6.0), (-2.0, 14.0, 12.5), (BX, BY, 4.5), (-6.0, -10.0, 4.0), (-20.0, -21.5, 8.5), (FX, FY, 4.5), (-26.0, -4.0, 11.0), (-12.0, 14.5, 3.0), (-1.2, -5.6, 4.0), (0.4, -1.8, 4.0), (7.0, 4.0, 4.0), (6.0, 7.0, 3.5), (BX - 0.5, BY - 8.5, 4.0), (BX, BY - 4.5, 4.0), (-0.5, -17.5, 4.0), (-2.8, -14.0, 3.5), (-12.0, -32.0, 4.0), (-14.5, -28.0, 4.0), (5.0, -4.0, 3.0)]
+        sperr += [(a + 0.37 * d, b - 0.92 * d, 3.2) for a, b in ((4.4, 10.5), (BX, BY), (-6.0, -10.0), (FX, FY), (-20.0, -21.5)) for d in (4.5, 9.0, 13.5)]   # niemand, dessen langer Schatten auf die Hauptfiguren faellt
         n = 0
         while len(orte) < 17 and n < 4000:
             n += 1; du, dv = r.uniform(-44, 12), r.uniform(-32, 28)
@@ -335,7 +336,7 @@ class Szene:
     def kam(self, k, ta):
         a, b = GRENZEN[k], GRENZEN[k + 1]; u = (ta - (a - UEB)) / ((b + UEB) - (a - UEB)); u = min(1.0, max(0.0, u)); u = u * u * (3 - 2 * u) * 0.5 + u * 0.5                 # weich an den Enden, kaum Spitzentempo
         G = self.G; uc = float(G.uc(CV))
-        K = {0: ((22.0, 0.0, 1.0, 80.0, 113.0, 6.0, 40.0), (24.0, 0.0, 1.0, 75.0, 110.5, 5.6, 40.0)),
+        K = {0: ((22.0, 0.0, 1.0, 80.0, 141.0, 6.0, 40.0), (24.0, 0.0, 1.0, 75.0, 138.5, 5.6, 40.0)),
              1: ((uc - CU - 2.4, 0.0, 0.75, 13.5, 66.0, 2.6, 34.0), (uc - CU - 2.9, 0.0, 0.80, 12.2, 64.0, 3.0, 34.0)),
              2: ((-8.5, -6.5, 1.0, 18.0, 1.0, 10.0, 34.0), (-10.6, -3.4, 1.0, 17.0, -4.0, 9.6, 34.0)),
              3: ((-2.2, 12.6, 0.8, 23.0, -24.0, 13.0, 34.0), (-1.2, 12.9, 0.8, 21.5, -21.0, 12.4, 34.0)),

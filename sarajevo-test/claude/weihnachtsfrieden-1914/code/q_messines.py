@@ -484,7 +484,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------- L · weiter unten: Schuesse
     def s_schuesse(self, t):
         vs = -128.0; ucs = self.uc(vs); dyn = []; L = self.licht_morgen(t)
-        cam = KG.fahrt([(1312.0, (self.x0 + ucs - 20.0, self.y0 + vs + 4.0, self.F.z0, 62.0, 204.0, 15.0, 38.0)), (1321.0, (self.x0 + ucs - 22.0, self.y0 + vs + 1.0, self.F.z0, 56.0, 200.0, 14.0, 38.0))], t)
+        cam = KG.fahrt([(1312.0, (self.x0 + ucs - 50.0, self.y0 + vs + 6.0, self.F.z0, 100.0, 232.0, 17.0, 38.0)), (1321.0, (self.x0 + ucs - 52.0, self.y0 + vs + 3.0, self.F.z0, 92.0, 228.0, 16.0, 38.0))], t)
         for k in range(4):
             v = vs - 9.0 + 5.2 * k; u0 = self.uc(v) - 3.0; t1 = 1315.9 + 0.25 * k; hin = min(t, t1) - (1311.5 + 0.5 * k); d = max(0.0, 1.2 * hin); zur = max(0.0, t - t1 - 0.5); d2 = max(0.0, d - 2.2 * zur)
             if t < t1 + 0.5: self.geher(dyn, True, 3 + k, u0 - d, v, math.pi, d)
@@ -535,7 +535,7 @@ class Szene:
         self.welt(cam, L, t - 1250.0, dyn=dyn, stat=[self.m_baum])
         for k, p in enumerate(self.kerzen):
             an = ease(ramp(t, 1329.6 + 0.16 * k, 1330.0 + 0.16 * k))
-            if an > 0: f = 1.0 + 0.12 * math.sin(t * 9.0 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.016, 0.016, 0.034 * f), emis=1.0, lit=0.0, alpha=an); R.schein(p, 0.16, (1.0, 0.78, 0.40), 0.5 * an)
+            if an > 0: f = 1.0 + 0.12 * math.sin(t * 9.0 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.016, 0.016, 0.034 * f), emis=1.0, lit=0.0, alpha=an); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.03, 0.0, 0.085), emis=1.0, lit=0.0, alpha=0.16 * an * f, depth_write=False)
         o = Overlay(cam); pg = self.P(self.uc(self.vGl) - 2.5, self.vGl, 1.9)
         blase.zeichne(o, cam, pg, "glocke", pulse(t, 1332.4, 1334.6, 0.25, 0.3), "r", 1.0); blase.zeichne(o, cam, (pof[0], pof[1], pof[2] + 1.97), "nein", pulse(t, 1330.2, 1335.2, 0.3, 0.5), "l", 1.0)
         KG.schild(o, (self.x0 + u, self.y0 + v, z + 1.5), "CHRISTMAS TREE", pulse(t, 1330.0, 1332.2, 0.3, 0.4), 120, -110, 26, AMBER, sub="ON THE PARAPET")

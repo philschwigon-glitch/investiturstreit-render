@@ -68,6 +68,7 @@ WESTFRONT = [(2.75, 51.14), (2.93, 50.90), (3.00, 50.84), (2.90, 50.76), (2.89, 
              (5.55, 48.89), (6.05, 48.90), (6.60, 48.62), (7.05, 48.25), (7.12, 47.90), (7.18, 47.60), (7.10, 47.45)]
 MORGEN = (0.635, -0.757, 0.156)                                                # Richtung zur Sonne: Azimut 140 Grad, 9 Grad hoch (Morgen des 26. 12.)
 SCHNEE = (0.86, 0.89, 0.95)
+import os; BODEN_LIT = float(os.environ.get('BL', 0.6))
 SCHNITT = ((1364.0, 0.5), (1368.2, 0.5), (1379.9, 0.5), (1420.5, 0.6), (1462.4, 0.5))
 U0, V0 = -78.0, 6.0                                                             # Wenzls Platz im Niemandsland (m oestlich/noerdlich des Unterstands)
 T_AN1, T_AN2 = 1348.5, 1351.2                                                   # Ankunft der beiden Englaender
@@ -94,8 +95,8 @@ def zbox(o, ta, zeilen, y, size, a, col=TEXT, kopf=None, fnt="Inter-SemiBoldItal
     """Zitat auf dunkler Tafel, Worte im Takt."""
     if a <= 0.004: return
     f = drei.font(fnt, size); wm = max(f.getlength(" ".join(w for w, _ in Z)) for Z in zeilen) / drei.QS; h = len(zeilen) * size * 1.32
-    o.plate((cx - wm / 2 - 40, y - h / 2 - 20 - (30 if kopf else 0), cx + wm / 2 + 40, y + h / 2 + 12), 0.82 * a)
-    if kopf: o.text((cx, y - h / 2 - 38), kopf, "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 2.0)
+    o.plate((cx - wm / 2 - 40, y - h / 2 - 20 - (36 if kopf else 0), cx + wm / 2 + 40, y + h / 2 + 12), 0.82 * a)
+    if kopf: o.text((cx, y - h / 2 - 44), kopf, "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 2.0)
     zitat(o, ta, zeilen, cx, y, size, col, a, fnt)
 def marke(o, xy, s, a, dx=60, dy=-50, size=26, col=TEXT, sub=None, subcol=None, r=6.0):
     """Beschriftung an einem Kartenpunkt (Bildpunkte): Punkt, Linie, dunkle Tafel."""
@@ -123,12 +124,12 @@ class Szene:
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self.K = K(); self._k = {}; self._dyn = {}; self._lup = {}; self._sonne = None
         x0, y0 = F.x0, F.y0; self.PW = PW = np.array((x0 + U0, y0 + V0, G.z(U0, V0))); self.PT = PT = np.array((x0 + U0 - 2.0, y0 + V0 + 19.0, G.z(U0 - 2.0, V0 + 19.0)))
-        self.P1 = PW + (-0.95, 0.0, 0.0); self.P1[2] = G.z(U0 - 0.95, V0); self.P2 = PW + (0.15, 0.95, 0.0); self.P2[2] = G.z(U0 + 0.15, V0 + 0.95); self.A2 = math.atan2(-0.95, -0.15)
+        self.P1 = PW + (-0.95, 0.0, 0.0); self.P1[2] = G.z(U0 - 0.95, V0); self.P2 = PW + (0.50, 0.95, 0.0); self.P2[2] = G.z(U0 + 0.50, V0 + 0.95); self.A2 = math.atan2(-0.95, -0.50)
         self.zy = I.zyklus(None, "walk", 1.76); self._feldbau(); self._hofbau()
         mi = PW + (-0.35, 0.3, 1.05)
-        self.k1 = [(1345.4, (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, -18.0, 8.0, 34.0)), (1349.4, (mi[0], mi[1], mi[2], 6.3, -22.0, 6.5, 32.0)), (1353.4, (mi[0] + 0.05, mi[1] + 0.15, mi[2] + 0.05, 5.5, -26.0, 6.5, 32.0)),
-                   (1357.4, (mi[0], mi[1] + 0.2, mi[2] + 0.05, 5.7, -29.0, 6.5, 32.0)), (1364.6, (mi[0] + 0.3, mi[1] + 1.2, mi[2], 8.6, -33.0, 7.5, 33.0))]
-        self.k3 = [(1367.6, (PT[0], PT[1], PT[2] + 1.05, 11.5, -44.0, 9.0, 34.0)), (1380.5, (PT[0], PT[1], PT[2] + 1.05, 9.6, -31.0, 8.0, 34.0))]
+        self.k1 = [(1345.4, (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, -20.0, 8.0, 34.0)), (1349.4, (mi[0], mi[1], mi[2], 6.3, -22.0, 6.5, 32.0)), (1353.4, (mi[0] + 0.15, mi[1] + 0.15, mi[2] - 0.08, 5.5, -17.0, 6.5, 32.0)),
+                   (1357.4, (mi[0] + 0.15, mi[1] + 0.2, mi[2] - 0.14, 5.8, -13.0, 6.5, 32.0)), (1364.6, (mi[0] + 0.2, mi[1] + 0.8, mi[2] - 0.25, 8.2, -9.0, 7.5, 33.0))]
+        self.k3 = [(1367.6, (PT[0], PT[1], PT[2] + 1.05, 11.5, -44.0, 12.0, 34.0)), (1380.5, (PT[0], PT[1], PT[2] + 1.05, 9.6, -31.0, 11.0, 34.0))]
         W = F.W; b = F.blatt_o
         self.k2 = [(1363.4, W(1.9, 1.02, -1.0) + (2.9, -40.0, 7.0, 38.0)), (1384.0, W(1.9, 1.02, -1.0) + (2.55, -47.0, 8.0, 38.0)), (1402.0, (b[0] - 0.12, b[1] + 0.02, b[2] + 0.12, 2.0, -52.0, 13.0, 38.0)),
                    (1421.2, (b[0] - 0.08, b[1] + 0.02, b[2] + 0.08, 1.65, -56.0, 17.0, 38.0))]
@@ -182,7 +183,7 @@ class Szene:
         self.m_flammen = R.mesh(fl)
         # ferne Paare und Gruppen im Niemandsland (gebacken)
         typD = [MS.landser(None, False, nah=False, art=10 + k, h=r.uniform(1.68, 1.80), arms=((0.2, 0.4), (0.1, 0.3)), turn=r.uniform(-0.3, 0.3)) for k in range(4)]
-        typB = [MS.brite(None) for k in range(3)]
+        typB = [MS.brite(None, gewehr=False, gepaeck=False) for k in range(3)]
         for (du, dv, n) in ((-9.0, 20.0, 2), (-15.0, 33.0, 3), (2.0, 36.0, 2), (-5.0, 47.0, 2), (14.0, 30.0, 3), (-23.0, 15.0, 2), (17.0, 48.0, 2), (-31.0, 40.0, 3), (-12.0, 9.0, 2), (26.0, 22.0, 2), (-40.0, 24.0, 2), (9.0, 58.0, 3)):
             w0 = r.uniform(0, 6.28)
             for k in range(n):
@@ -191,8 +192,8 @@ class Szene:
         self.m_stat = R.mesh(g)
         # der Kreis um den Baum: (Winkel, Abstand, deutsch?, Groesse, Art, Takt, haelt ein Blatt)
         self.kreis = []
-        for k, w in enumerate(np.radians((-152.0, -118.0, -84.0, -50.0, -18.0, 14.0, 46.0, 80.0, 112.0, 146.0, 178.0))):
-            self.kreis.append((float(w), r.uniform(2.0, 2.45), "DBDDBBDBDBD"[k] == "D", r.uniform(1.68, 1.81), int(r.integers(1, 30)), r.uniform(0, 6.28), k % 3 == 1))
+        for k, w in enumerate(np.radians((-165.0, -135.0, -105.0, -75.0, -45.0, -15.0, 15.0, 45.0, 75.0, 103.0))):
+            self.kreis.append((float(w), r.uniform(2.0, 2.45), "DBDDBDBBDB"[k] == "D", r.uniform(1.68, 1.81), int(r.integers(1, 30)), r.uniform(0, 6.28), k % 3 == 1))
         d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (0.96, 0.96, 0.98), 0.0, 8, 6); self.m_hauch = R.mesh(d_)
         self.atem = []
 
@@ -214,15 +215,15 @@ class Szene:
         """Wenzl und die beiden Englaender je Bild (Weltkoordinaten). Rueckgabe: Netz-Geo; merkt Haende und Koepfe."""
         G, F = self.G, self.F; g = Geo(); PW, P1, P2 = self.PW, self.P1, self.P2; zy = self.zy
         sch = 0.035 * math.sin(2 * math.pi * 2.4 * (ta - 1348.95)) * auf(ta, 1348.95, 1350.15, 0.2)
-        HS = PW + (-0.475, 0.0, 1.02 + sch); HP = PW + (-0.47, 0.0, 1.08); PM = PW + (-0.02, 0.50, 1.08); PC = PW + (-0.02, 0.52, 1.15)
+        HS = PW + (-0.475, 0.0, 1.02 + sch); HP = PW + (-0.47, 0.0, 1.08); PM = PW + (0.14, 0.50, 1.08); PC = PW + (0.14, 0.52, 1.15)
         # --- Wenzl
-        aw = math.pi - 0.50 * sm(ta, 1351.5, 1352.6) + 0.15 * sm(ta, 1359.4, 1361.4); lw = lambda p: I.lokal(p, PW[0], PW[1], PW[2], aw)
+        aw = math.pi - 0.24 * sm(ta, 1351.5, 1352.6) + 0.10 * sm(ta, 1359.4, 1361.4); lw = lambda p: I.lokal(p, PW[0], PW[1], PW[2], aw)
         RR, RL = (0.06, -0.21, 0.77), (0.06, 0.21, 0.77)
         wr = pfad([(1348.15, RR), (1348.85, lw(HS)), (1350.25, lw(HS)), (1350.7, (0.30, -0.12, 0.98)), (1351.15, lw(HP)), (1351.35, lw(HP)), (1351.95, (0.10, -0.20, 0.93)), (1352.15, (0.10, -0.20, 0.93)), (1352.75, lw(PM)), (1353.25, lw(PM)),
                    (1354.0, (0.10, -0.20, 0.93)), (1354.2, (0.10, -0.20, 0.93)), (1354.9, RR), (1357.5, RR), (1358.3, lw(PC)), (1358.6, lw(PC)), (1359.5, (0.25, -0.06, 1.05))], ta)
         wl = np.array(RL)
         nod = 0.04 + 0.16 * auf(ta, 1350.5, 1351.9, 0.4) + 0.12 * auf(ta, 1352.6, 1357.2, 0.5) + 0.14 * sm(ta, 1358.4, 1359.6) + 0.015 * math.sin(0.9 * ta)
-        fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
+        fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta) - 0.55 * auf(ta, 1351.6, 1359.6, 0.9), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
         Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]
         # --- der erste Englaender: kommt heran (echter Gang), bleibt stehen (Netze ueberblendet), Handschlag, Zigaretten
         def kommt(tan, pe, ang, art, h, ph1, arme):
@@ -251,9 +252,9 @@ class Szene:
         f2, d2, M2, _ = kommt(T_AN2, P2, A2, 5, 1.71, 0.50, arme2); I.add(g, d2, M2); h2 = [wp(M2, h) for h in f2.hands]
         # --- die kleinen Dinge
         b = Geo()
-        if 1350.62 <= ta < 1351.85: p = h1[1] if ta < 1351.2 else hw[1]; b.box((p[0] - 0.035, p[1] - 0.025, p[2] + 0.035), (p[0] + 0.035, p[1] + 0.025, p[2] + 0.065), (0.86, 0.78, 0.52))          # Zigarettenschachtel
+        if 1350.62 <= ta < 1351.85: p = h1[1] if ta < 1351.2 else hw[1]; b.box((p[0] - 0.05, p[1] - 0.035, p[2] + 0.035), (p[0] + 0.05, p[1] + 0.035, p[2] + 0.075), (0.90, 0.80, 0.50))          # Zigarettenschachtel
         if 1351.8 <= ta < 1354.05:                                                                                                                                                 # Taschentuch
-            p = h2[1] if ta < 1352.95 else hw[1]; c = (0.95, 0.95, 0.97); b.box((p[0] - 0.012, p[1] - 0.085, p[2] - 0.16), (p[0] + 0.012, p[1] + 0.085, p[2] + 0.045), c); b.box((p[0] - 0.05, p[1] - 0.06, p[2] + 0.02), (p[0] + 0.05, p[1] + 0.06, p[2] + 0.05), c)
+            p = h2[1] if ta < 1352.95 else hw[1]; c = (0.95, 0.95, 0.97); b.box((p[0] - 0.10, p[1] - 0.015, p[2] - 0.20), (p[0] + 0.10, p[1] + 0.015, p[2] + 0.05), c); b.box((p[0] - 0.07, p[1] - 0.05, p[2] + 0.02), (p[0] + 0.07, p[1] + 0.05, p[2] + 0.06), c)
         if ta >= 1353.3:                                                                                                                                                       # Feldpostkarte (liegt auf der linken Hand), Bleistift
             p = h2[0] if ta < 1358.3 else hw[1]; kb = Geo(); kb.box((-0.07, -0.05, 0.0), (0.07, 0.05, 0.012), (0.88, 0.82, 0.64))
             I.add(b, kb, I.tr(p[0], p[1], p[2] + 0.045) @ I.rz(A2 if ta < 1358.3 else aw) @ I.ry(-0.35))
@@ -273,7 +274,7 @@ class Szene:
         R.sonne([self.m_stat, mt, mk], center=(PW[0], PW[1] + 14.0, PW[2]), radius=46.0, soft=0.07); self._sonne = "f"
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 260.0)); e = np.array(cam.eye, float)
         R.draw(G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(G.m_um); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld); R.draw(G.m_band); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2)
+        R.draw(G.m_um, lit=BODEN_LIT); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld, lit=BODEN_LIT); R.draw(G.m_band, lit=BODEN_LIT); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
         R.draw(self.m_stat); R.draw(mk); R.draw(mt)
@@ -302,15 +303,15 @@ class Szene:
         # die Kette der Entfernungen: vier Massbalken, jeder kuerzer
         a = auf(ta, 1356.5, 1364.4, 0.4)
         if a > 0:
-            o.plate((250, 905, 1670, 1030), 0.80 * a); X = (430, 800, 1150, 1470); T0 = (1356.8, 1359.3, 1361.0, 1362.7); S = ("700 KM", "THE NEXT TRENCH", "A STRIP OF GRASS", "A HAND"); Bw = (250.0, 110.0, 44.0, 10.0)
+            o.plate((250, 918, 1670, 1040), 0.80 * a); X = (430, 800, 1150, 1470); T0 = (1356.8, 1359.3, 1361.0, 1362.7); S = ("700 KM", "THE NEXT TRENCH", "A STRIP OF GRASS", "A HAND"); Bw = (250.0, 110.0, 44.0, 10.0)
             for k in range(4):
                 e = ramp(ta, T0[k] - 0.1, T0[k] + 0.3) * a; jetzt = ta >= T0[k] and (k == 3 or ta < T0[k + 1]); col = AMBER if jetzt else TEXT_DIM
                 if e <= 0: continue
-                o.line([(X[k] - Bw[k] / 2 * e, 940), (X[k] + Bw[k] / 2 * e, 940)], col, 5.0, e); o.line([(X[k] - Bw[k] / 2 * e, 930), (X[k] - Bw[k] / 2 * e, 950)], col, 2.5, e); o.line([(X[k] + Bw[k] / 2 * e, 930), (X[k] + Bw[k] / 2 * e, 950)], col, 2.5, e)
-                o.text((X[k], 966), S[k], "Inter-Bold.otf", 27, col, e, "m", 2.5)
-                if k: o.text(((X[k - 1] + X[k]) / 2 + (30 if k == 1 else 10), 966), "›", "Inter-Bold.otf", 27, TEXT_DIM, e, "m")
+                o.line([(X[k] - Bw[k] / 2 * e, 952), (X[k] + Bw[k] / 2 * e, 952)], col, 5.0, e); o.line([(X[k] - Bw[k] / 2 * e, 942), (X[k] - Bw[k] / 2 * e, 962)], col, 2.5, e); o.line([(X[k] + Bw[k] / 2 * e, 942), (X[k] + Bw[k] / 2 * e, 962)], col, 2.5, e)
+                o.text((X[k], 978), S[k], "Inter-Bold.otf", 27, col, e, "m", 2.5)
+                if k: o.text(((X[k - 1] + X[k]) / 2 + (30 if k == 1 else 10), 978), "›", "Inter-Bold.otf", 27, TEXT_DIM, e, "m")
         if lp is not None:
-            q = cam.px(PW + (-0.475, 0.0, 1.02)); KG.lupe(o, lp, (360.0, 400.0), 215.0, anker=q, ein=auf(ta, 1362.5, 1364.5, 0.45), col=AMBER, titel="A HAND", seite="l")
+            q = cam.px(PW + (-0.475, 0.0, 1.02)); KG.lupe(o, lp, (285.0, 320.0), 195.0, anker=q, ein=auf(ta, 1362.5, 1364.5, 0.45), col=AMBER)
         im = self.ende(o)
         return lageplan.nah(im, "messines", auf(ta, 1346.4, 1355.6, 0.6), ta, "ro", unter="26 DEC. 1914")
 
