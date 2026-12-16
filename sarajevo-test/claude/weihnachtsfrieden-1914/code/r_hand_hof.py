@@ -8,7 +8,7 @@ import numpy as np
 import drei, l_stimmen as LS
 from drei import Geo
 
-SCHNEE = np.array((0.86, 0.89, 0.95)); EIS = np.array((0.74, 0.80, 0.88))
+SCHNEE = np.array((0.86, 0.89, 0.95)); EIS = np.array((0.84, 0.86, 0.89))                                # grauweisses Eis
 
 class _Welt:
     def H(self, x, y): return np.zeros(np.shape(x)) if np.ndim(x) else 0.0
@@ -24,7 +24,7 @@ def stabshof(R, seed=None):
     geo = next(g for g, m in fang if m is s.m_hof); D = np.array(geo.data(), np.float32).reshape(-1, 3, 10)
     C = D[..., 6:9]; Z = D[..., 2]; zh = s.zh
     pf = (np.abs(C - (0.30, 0.26, 0.20)).max(-1) < 0.01).all(1) | (np.abs(C - (0.47, 0.46, 0.43)).max(-1) < 0.01).all(1)
-    D[pf, :, 6:9] = EIS * np.where((np.abs(C[pf] - (0.30, 0.26, 0.20)).max(-1) < 0.01)[..., None], 0.92, 1.05)
+    D[pf, :, 6:9] = EIS * np.where((np.abs(C[pf] - (0.30, 0.26, 0.20)).max(-1) < 0.01)[..., None], 0.80, 1.02)   # Rand etwas dunkler
     P = D[..., :3].astype(float); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ln = np.linalg.norm(n, axis=1); ok = ln > 1e-9; n[ok] /= ln[ok, None]
     oben = ok & (n[:, 2] > 0.45) & (Z.min(1) > zh + 0.25) & ~pf
     S = D[oben].copy(); S[..., :3] += (n[oben] * 0.04 + np.array((0, 0, 0.012)))[:, None, :]; S[..., 3:6] = n[oben][:, None, :]; S[..., 6:9] = SCHNEE * 0.98; S[..., 9] = 0.0
