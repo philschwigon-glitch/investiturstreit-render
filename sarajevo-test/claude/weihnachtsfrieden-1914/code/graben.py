@@ -253,8 +253,10 @@ class Graben:
         # Tiefe im Bild (Annahme, sinnbildlich): Pappelreihe an einer Strasse hinter der britischen Linie, Hecken zwischen den Feldern, ein zerschossenes Dorf mit Kirchturmstumpf
         for i in range(46):
             v = -330.0 + i * 15.0 + r.uniform(-2, 2); u = -self.ab - 150.0 + 0.18 * v + r.uniform(-1.5, 1.5); x, y = self.x0 + u, self.y0 + v; z = float(self.F.h(x, y)); h_ = r.uniform(9, 14) * (0.45 if i % 7 == 3 else 1.0)
-            I.limb(g, (x, y, z - 0.3), (x, y, z + h_), 0.22, 0.05, rinde, 6)
-            for k in range(9): a = r.uniform(0, 6.283); z1 = z + h_ * r.uniform(0.25, 0.95); I.limb(g, (x, y, z1), (x + math.cos(a) * 0.9, y + math.sin(a) * 0.9, z1 + r.uniform(1.4, 2.4)), 0.05, 0.015, rinde, 4)
+            I.limb(g, (x, y, z - 0.3), (x, y, z + h_), 0.24, 0.06, rinde, 6)
+            for k in range(24):                                                                       # Runde 9b: dichte Besenkrone (vorher 9 kurze Aeste – aus der Ferne wie ein Windrad); Aeste steil nach oben, unten kuerzer, oben laenger
+                a = r.uniform(0, 6.283); f_ = r.uniform(0.22, 0.97); z1 = z + h_ * f_; l_ = (1.2 + 2.6 * f_) * r.uniform(0.8, 1.15); w_ = 0.35 + 0.9 * (1 - abs(f_ - 0.55) * 1.4)
+                I.limb(g, (x, y, z1), (x + math.cos(a) * w_, y + math.sin(a) * w_, z1 + l_), 0.075, 0.022, rinde, 4)
         for (u0, v0, u1, v1) in ((-self.ab * 0.5 - 30, -160, -self.ab * 0.5 + 20, -40), (-self.ab - 60, -120, -self.ab - 20, 90), (-self.ab - 330, 30, -self.ab - 120, 150), (40, 60, 130, 200), (-self.ab * 0.35, 80, -self.ab * 0.7, 190)):
             n_ = int(math.hypot(u1 - u0, v1 - v0) / 1.3)
             for i in range(n_):

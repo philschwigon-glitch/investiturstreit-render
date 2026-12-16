@@ -201,7 +201,7 @@ def flamme():
 class Szene:
     name = "n_begegnung"; A0 = 941.2; DUR = 160.3; out = "n_begegnung.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._kb = None; self._ins = {}; self._nah = {}; self._sch = None; r = np.random.default_rng(31); H = lambda x, y: float(W.H(x, y)); self.Hf = H
+        self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._kb = None; self._nah = {}; self._sch = None; r = np.random.default_rng(31); H = lambda x, y: float(W.H(x, y)); self.Hf = H
         gx = self.gx = float(W.gx(YM)); bx = self.bx = float(W.bx(YM)); mi = self.mi = (gx + bx) / 2; zg = self.zg = H(gx, YM); zm = self.zm = H(mi, YM); zb = self.zb = H(bx, YB); B = MS.blick
         self.bxB = float(W.bx(YB)); self.gxK = float(W.gx(YK)); self.zK = H(self.gxK, YK); self.gxS = float(W.gx(YS)); self.bxS = float(W.bx(YS)); self.miS = (self.gxS + self.bxS) / 2; self.zS = H(self.miS, YS)
         # ---- feste Zutaten: Hecke, MG, Waldrand, Kerzen
@@ -385,20 +385,6 @@ class Szene:
             ort((2.9235, 50.7215), "GERMAN LINE", dx=18, dy=0, col=ROT, pt=False, fnt=f2); ort((2.9125, 50.7215), "BRITISH", dx=-18, dy=0, col=KHAKI, pt=False, fnt=f2)
             self._kb = (im.convert("RGB"), px)
         return self._kb
-    def inset(self, im, ort, a, t):
-        """Kleiner Lageplan oben rechts (eigener Ausschnitt der Karte): wo sind wir."""
-        if a <= 0.004: return im
-        Hh, Ww = im.shape[:2]; k = Ww / 1920.0
-        if ort not in self._ins:
-            kb, px = self.karte(); QS = drei.QS; c = px(2.899, 50.746); b, h = 1180, 757; g = kb.crop((int((c[0] - b / 2) * QS), int((c[1] - h / 2) * QS), int((c[0] + b / 2) * QS), int((c[1] + h / 2) * QS))).resize((int(340 * k), int(218 * k)), Image.LANCZOS).convert("RGBA")
-            self._ins[ort] = (g, lambda p: ((px(*p)[0] - c[0] + b / 2) * 340 * k / b, (px(*p)[1] - c[1] + h / 2) * 218 * k / h))
-        g0, pp = self._ins[ort]; g = Image.new("RGBA", (g0.size[0], g0.size[1] + int(34 * k)), (20, 22, 26, 240)); g.paste(g0, (0, 0)); dr = ImageDraw.Draw(g); A = (232, 176, 72, 255); x, y = pp(ST_YVON if ort == 0 else WALD)
-        r = (5.5 + 1.2 * math.sin(t * 2.4)) * k; dr.ellipse((x - r * 1.9, y - r * 1.9, x + r * 1.9, y + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((x - r, y - r, x + r, y + r), fill=A, outline=(20, 22, 26, 255))
-        f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS); name = "ST. YVON" if ort == 0 else "PLOEGSTEERT WOOD"; dr.text((12 * k, g.size[1] - 17 * k), name, font=f2, fill=A, anchor="lm")
-        dr.text((12 * k + dr.textlength(name + "   ", font=f2), g.size[1] - 17 * k), "·   24 DEC 1914", font=f2, fill=(210, 210, 200, 255), anchor="lm"); dr.rectangle((0, 0, g.size[0] - 1, g.size[1] - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))
-        if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
-        m = int(36 * k); b_ = Image.fromarray(im).convert("RGBA"); b_.alpha_composite(g, (Ww - g.size[0] - m, m)); return np.asarray(b_.convert("RGB"))
-
     # ------------------------------------------------------------------------------------------------ A · durch den Draht, aufstehen, losgehen
     def sachse(self, k, t, cam=None):
         """Moeckel (k = 0) und Huss (k = 1) in Einstellung A: Ort und Haltung zur Filmzeit t. -> Kopfpunkt"""
