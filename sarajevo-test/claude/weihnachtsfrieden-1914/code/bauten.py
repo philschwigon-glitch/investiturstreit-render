@@ -28,16 +28,21 @@ def dach(h, a, b, z0, z1, col, ue=0.45, first=True):
             I.limb(h, (sd * (a + ue), e * (b + ue), z0 - 0.14), (0.0, e * (b + ue), z1 + 0.03), 0.07, 0.07, HOLZ_D, 4)
     if first: h.box((-0.16, -b - ue, z1 - 0.04), (0.16, b + ue, z1 + 0.10), col * 0.72)
 
+FERN = False                                                                # Runde 9: von befehl._stadt gesetzt – Nachtfassaden aus 60–150 m: kein Fensterkreuz, keine Bank, gedaempfter Rahmen (alles unter Pixelbreite flimmerte)
 def fenster(h, x, y, z, nx, ny, w=0.9, hh=1.3, laden=None, licht=False):
     """Fenster an einer Wand mit Aussennormale (nx, ny): Rahmen, Glas, Kreuz, Fensterbank, optional Laeden."""
     import drei as _d0; tx, ty = -ny, nx; e = 0.05 if _d0.LOOK else 0.04; k_ = 1.0 if _d0.LOOK else 0.0     # Runde 7e: Rahmen, Glas, Kreuz lagen 1,5 cm auseinander – in der Ferne flackerten die Fenster (Muenchen 149 s); jetzt je 5 cm
     def Q(u0, u1, v0, v1, d): return [(x + tx * u0 + nx * d, y + ty * u0 + ny * d, z + v0), (x + tx * u1 + nx * d, y + ty * u1 + ny * d, z + v0), (x + tx * u1 + nx * d, y + ty * u1 + ny * d, z + v1), (x + tx * u0 + nx * d, y + ty * u0 + ny * d, z + v1)]
-    h.quads([Q(-w / 2 - 0.09, w / 2 + 0.09, -0.09, hh + 0.09, e)], RAHMEN); gq = Q(-w / 2, w / 2, 0, hh, e + 0.015 + 0.035 * k_)
+    fern = FERN and _d0.LOOK
+    h.quads([Q(-w / 2 - (0.13 if fern else 0.09), w / 2 + (0.13 if fern else 0.09), -(0.13 if fern else 0.09), hh + (0.13 if fern else 0.09), e)], (0.46, 0.45, 0.43) if fern else RAHMEN); gq = Q(-w / 2, w / 2, 0, hh, e + 0.015 + 0.035 * k_)
     import drei as _d
     if _d.LOOK and not licht:                                                                                                     # Runde 7: Glas spiegelt den Himmel – unten dunkel, oben hell (vorher ein schwarzes Loch)
-        g0, g1 = np.array(GLAS) * 0.9 + np.array((0.02, 0.03, 0.05)), np.array(GLAS) * 0.6 + np.array((0.30, 0.38, 0.48)); h.tris([[gq[0], gq[1], gq[2]], [gq[0], gq[2], gq[3]]], np.array([[g0, g0, g1], [g0, g1, g1]]), 0.12)
+        g0, g1 = np.array(GLAS) * 0.9 + np.array((0.02, 0.03, 0.05)), np.array(GLAS) * 0.6 + np.array((0.30, 0.38, 0.48))
+        if fern: g1 = g0 * 1.6
+        h.tris([[gq[0], gq[1], gq[2]], [gq[0], gq[2], gq[3]]], np.array([[g0, g0, g1], [g0, g1, g1]]), 0.12)
     else: h.quads([gq], (1.0, 0.78, 0.42) if licht else GLAS, 1.3 if licht else 0.0)
-    h.quads([Q(-0.03, 0.03, 0, hh, e + 0.03 + 0.07 * k_), Q(-w / 2, w / 2, hh * 0.58, hh * 0.58 + 0.06, e + 0.03 + 0.07 * k_)], RAHMEN); h.quads([Q(-w / 2 - 0.14, w / 2 + 0.14, -0.16, -0.09, e + 0.10 + 0.05 * k_)], STEIN)
+    if not fern:
+        h.quads([Q(-0.03, 0.03, 0, hh, e + 0.03 + 0.07 * k_), Q(-w / 2, w / 2, hh * 0.58, hh * 0.58 + 0.06, e + 0.03 + 0.07 * k_)], RAHMEN); h.quads([Q(-w / 2 - 0.14, w / 2 + 0.14, -0.16, -0.09, e + 0.10 + 0.05 * k_)], STEIN)
     if not hasattr(h, '_gl'): h._gl = []
     h._gl.append(Q(-w / 2, w / 2, 0, hh, e + 0.05 + 0.025 * k_))
     if laden is not None:

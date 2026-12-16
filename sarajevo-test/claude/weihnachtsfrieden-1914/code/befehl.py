@@ -43,7 +43,7 @@ def boerse(g):
                 z0 = 5.5 + fl * 2.75; q.box((u - 0.62, a - 0.30, z0 - 0.12), (u + 0.62, a - 0.24, z0 + 1.82), st); q.box((u - 0.5, a - 0.33, z0), (u + 0.5, a - 0.29, z0 + 1.7), (0.05, 0.06, 0.09))
                 q.box((u - 0.62, a + tf + 0.02, z0 - 0.12), (u + 0.62, a + tf + 0.08, z0 + 1.82), st); q.box((u - 0.5, a + tf + 0.08, z0), (u + 0.5, a + tf + 0.12, z0 + 1.7), (1.0, 0.80, 0.46) if (i * 3 + fl) % 5 == 0 else (0.05, 0.06, 0.09), 1.2 if (i * 3 + fl) % 5 == 0 else 0.0)   # Aussenfenster
                 if _d.LOOK:                                                                                           # Runde 7f: Fensterkreuz und Bank aussen (die leuchtenden Fenster sind sonst blanke gelbe Flaechen)
-                    dk_ = (0.16, 0.13, 0.10); q.box((u - 0.035, a + tf + 0.12, z0), (u + 0.035, a + tf + 0.17, z0 + 1.7), dk_); q.box((u - 0.5, a + tf + 0.12, z0 + 1.08), (u + 0.5, a + tf + 0.17, z0 + 1.15), dk_); q.box((u - 0.68, a + tf + 0.02, z0 - 0.20), (u + 0.68, a + tf + 0.22, z0 - 0.12), st)
+                    dk_ = (0.16, 0.13, 0.10); q.box((u - 0.055, a + tf + 0.12, z0), (u + 0.055, a + tf + 0.17, z0 + 1.7), dk_); q.box((u - 0.5, a + tf + 0.12, z0 + 1.06), (u + 0.5, a + tf + 0.17, z0 + 1.17), dk_); q.box((u - 0.68, a + tf + 0.02, z0 - 0.20), (u + 0.68, a + tf + 0.22, z0 - 0.12), st)
             q.box((u - 1.5 - 0.14, a - 0.40, 4.6), (u - 1.5 + 0.14, a - 0.25, zw), st); q.box((u - 0.55, a + 0.5, zw + 0.6), (u + 0.55, a + 2.0, zw + 2.1), zg); q.box((u - 0.4, a + 0.47, zw + 0.9), (u + 0.4, a + 0.5, zw + 1.9), (0.05, 0.06, 0.09))
         for u in (-a - tf + 2.2, a + tf - 2.2, 0.0): q.box((u - 1.1, a + tf, 0.0), (u + 1.1, a + tf + 0.12, 3.0), (0.20, 0.15, 0.11))                         # Laeden und Tor aussen
         dk = (0.16, 0.17, 0.21); q.quads([[(-a - tf, a - 0.5, zw), (a + tf, a - 0.5, zw), (a + tf - 3.4, a + tf / 2, zw + 5.2), (-a - tf + 3.4, a + tf / 2, zw + 5.2)], [(a + tf, a + tf + 0.3, zw), (-a - tf, a + tf + 0.3, zw), (-a - tf + 3.4, a + tf / 2, zw + 5.2), (a + tf - 3.4, a + tf / 2, zw + 5.2)]], dk)
@@ -103,6 +103,7 @@ class Befehl:
         while gx[-1] < weit: gx.append(gx[-1] + r.uniform(52, 96))
         while gy[-1] < weit: gy.append(gy[-1] + r.uniform(46, 84))
         self.fen = []; self.kam = []; self.lam = []
+        import os as _os; B.FERN = _os.environ.get('FERN_AUS') is None
         for i in range(len(gx) - 1):
             for j in range(len(gy) - 1):
                 x0, x1, y0, y1 = gx[i] + 4.5, gx[i + 1] - 4.5, gy[j] + 4.5, gy[j + 1] - 4.5; d = 10.5
@@ -124,6 +125,7 @@ class Befehl:
                 if max(abs(gx[i]), abs(gy[j])) < 150:
                     px, py = gx[i] + 3.6, gy[j] + 3.6
                     if not (X0 + 2 < px < X1 - 2 and Y0 + 2 < py < Y1 - 2): I.limb(g, (px, py, 0.0), (px, py, 3.6), 0.07, 0.05, (0.12, 0.13, 0.13), 5); g.box((px - 0.17, py - 0.17, 3.6), (px + 0.17, py + 0.17, 4.0), (1.0, 0.85, 0.55), 1.6); self.lam.append((px, py, 3.8))
+        B.FERN = False
         boerse(g); self.g_stadt = g
 
     def _platz(self):
@@ -234,7 +236,7 @@ class Befehl:
             f.quads([[(a + 0.085, y - w / 2, z), (a + 0.085, y + w / 2, z), (a + 0.085, y + w / 2, z + hh), (a + 0.085, y - w / 2, z + hh)]], col, 3.0)
             for sd in (-1, 1): f.quads([[(a + 0.10, y + sd * w / 2, z), (a + 0.10, y + sd * (w / 2 - 0.26), z), (a + 0.10, y + sd * (w / 2 - 0.20), z + hh), (a + 0.10, y + sd * w / 2, z + hh)]], col * 1.3, 1.2)        # Vorhaenge
             if _d.LOOK:                                                                                                                # Runde 7f: Fensterkreuz vor dem Licht
-                dk = (0.10, 0.08, 0.07); f.quads([[(a + 0.125, y - 0.03, z), (a + 0.125, y + 0.03, z), (a + 0.125, y + 0.03, z + hh), (a + 0.125, y - 0.03, z + hh)], [(a + 0.125, y - w / 2, z + hh * 0.62), (a + 0.125, y + w / 2, z + hh * 0.62), (a + 0.125, y + w / 2, z + hh * 0.62 + 0.055), (a + 0.125, y - w / 2, z + hh * 0.62 + 0.055)]], dk)
+                dk = (0.10, 0.08, 0.07); f.quads([[(a + 0.16, y - 0.055, z), (a + 0.16, y + 0.055, z), (a + 0.16, y + 0.055, z + hh), (a + 0.16, y - 0.055, z + hh)], [(a + 0.16, y - w / 2, z + hh * 0.62), (a + 0.16, y + w / 2, z + hh * 0.62), (a + 0.16, y + w / 2, z + hh * 0.62 + 0.11), (a + 0.16, y - w / 2, z + hh * 0.62 + 0.11)]], dk)
             if q % 4 == 0:                                                                                                              # Umriss: jemand schaut hinunter
                 dk = (0.05, 0.04, 0.05); yy = y + (0.12 if q % 8 else -0.15); f.quads([[(a + 0.11, yy - 0.24, z), (a + 0.11, yy + 0.24, z), (a + 0.11, yy + 0.20, z + 0.62), (a + 0.11, yy - 0.20, z + 0.62)]], dk)
                 f.tris([[(a + 0.11, yy, z + 0.78), (a + 0.11, yy + 0.14 * math.cos(u), z + 0.78 + 0.16 * math.sin(u)), (a + 0.11, yy + 0.14 * math.cos(u + 0.524), z + 0.78 + 0.16 * math.sin(u + 0.524))] for u in np.arange(0, 6.28, 0.524)], dk)

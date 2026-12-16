@@ -213,7 +213,13 @@ class Rache:
             sf = 0.3; XF, YF = np.meshgrid(np.arange(p[0] - 34.0, p[0] + 34.0 + sf, sf), np.arange(p[1] - 26.0, p[1] + 30.0 + sf, sf)); C0 = self.farbe(XF, YF)
             h1 = LF._hash(np.round(XF / sf), np.round(YF / sf), 31); h2 = LF._hash(np.floor(XF / 1.7), np.floor(YF / 2.1), 33); h3 = LF._hash(np.floor(XF / 0.9), np.floor(YF / 0.6), 35)
             mud = ((h2 > 0.58) * 0.45)[..., None]; C1 = (C0 * (1 - mud) + (LEHM * 1.05)[None, None] * mud) * (0.80 + 0.34 * h1 + 0.10 * (h3 - 0.5))[..., None]
-            rd = np.clip(np.minimum(np.minimum(XF - XF.min(), XF.max() - XF), np.minimum(YF - YF.min(), YF.max() - YF)) / 6.0, 0, 1)[..., None]; fb = Geo(); MS._netz(fb, np.stack([XF, YF, np.full_like(XF, 0.04)], -1), C0 * (1 - rd) + C1 * rd); self.m_fein = R.mesh(fb)
+            rd = np.clip(np.minimum(np.minimum(XF - XF.min(), XF.max() - XF), np.minimum(YF - YF.min(), YF.max() - YF)) / 6.0, 0, 1)[..., None]; fb = Geo(); MS._netz(fb, np.stack([XF, YF, np.full_like(XF, 0.08)], -1), C0 * (1 - rd) + C1 * rd); self.m_fein = R.mesh(fb)
+            # Runde 9 (Nutzer: „Untergrund nicht sauber“): der ganze Appellplatz als ruhige, zertretene Wiese im 1-m-Raster (4 cm ueber dem fleckigen 5-m-Grobboden), Rand laeuft aus
+            XP, YP = np.meshgrid(np.arange(FELD[0] - 78.0, FELD[0] + 78.5, 1.0), np.arange(FELD[1] - 52.0, FELD[1] + 56.5, 1.0)); CP0 = self.farbe(XP, YP)
+            q1 = LF._hash(np.floor(XP / 3.0), np.floor(YP / 2.0), 41); q2 = LF._hash(XP, YP, 43); gasse = np.exp(-(((np.abs(XP - FELD[0]) - 16.5) / 3.0) ** 2))[..., None] * 0.35
+            CP1 = (np.array((0.325, 0.33, 0.215))[None, None] * (1 - gasse) + (LEHM * 0.95)[None, None] * gasse) * (0.955 + 0.06 * q1 + 0.03 * q2)[..., None]
+            rp = np.clip(np.minimum(np.minimum(XP - XP.min(), XP.max() - XP), np.minimum(YP - YP.min(), YP.max() - YP)) / 16.0, 0, 1)[..., None]; rp = rp * rp * (3 - 2 * rp)
+            pb = Geo(); MS._netz(pb, np.stack([XP, YP, np.full_like(XP, 0.04)], -1), CP0 * (1 - rp) + CP1 * rp); self.m_platz = R.mesh(pb)
         dw = np.hypot(self.P[:, 0] - p[0], self.P[:, 1] - p[1]); self.nah = (dw < 6.5) & (np.arange(n) != self.i_wenzl); self.nah_v = np.arange(n) % 5                                   # um Wenzl: ausgearbeitete Maenner (fuenf Koepfe), als Exemplare
         self.m_nah = [R.mesh(heimat.gedreht(MS.landser("fuss", art=(21, 34, 47, 5, 68)[v], bart="schnauz" if v in (1, 4) else None, h=(1.76, 1.80, 1.73, 1.78, 1.75)[v], turn=(0.0, 0.12, -0.10, 0.05, -0.06)[v], nod=(0.05, 0.14, 0.0, 0.2, 0.08)[v]), math.pi / 2), instances=np.zeros((int((self.nah & (self.nah_v == v)).sum()), 7), np.float32)) for v in range(5)]
         self.m_wz = R.mesh(heimat.gedreht(MS.wenzl_fig("fuss"), math.pi / 2)); self.m_kreuz = R.mesh(heimat.gedreht(kreuz(), 0.0), instances=np.zeros((n, 7), np.float32))
@@ -234,8 +240,12 @@ class Rache:
         for k in range(3): LF.wagen(g, fx + 60.0 + 1.5 * math.sin(k * 2.0), fy - 22.0 + 13.0 * k, math.pi / 2 + 0.12 * math.sin(k * 3.0), np.random.default_rng(40 + k), last=("plane", "kisten", "plane")[k], pferde=2 if k != 1 else 0)
         for k in range(3): I.put(g, LB.pferd(((0.30, 0.20, 0.13), (0.20, 0.16, 0.13), (0.46, 0.36, 0.24))[k], kopf_unten=True), fx + 67.0 + 2.2 * k, fy - 6.0 + 0.8 * k, 0.0, 1.2 + 0.5 * k)
         for k in range(10):                                                                                                              # Zelte aus zusammengeknoepften Zeltbahnen, dazwischen Stroh
-            x, y = fx - 62.0 + (k % 5) * 4.6, fy + 20.0 + (k // 5) * 5.4 + 0.4 * math.sin(k * 2.1); g.revolve([(1.55, 0.0), (0.0, 1.35)], 4, np.array((0.55, 0.50, 0.34)) * r.uniform(0.9, 1.08), 0.0, (x, y, 0.0))
-        for k in range(7): x, y = fx - 66.0 + r.uniform(0, 26), fy + 13.0 + r.uniform(-1.5, 1.5); g.revolve([(0.0, 0.0), (1.1, 0.0), (0.9, 0.35), (0.0, 0.55)], 9, np.array((0.78, 0.67, 0.34)) * r.uniform(0.9, 1.05), 0.0, (x, y, 0.0))
+            x, y = fx - 62.0 + (k % 5) * 4.6 - (30.0 if _d.LOOK else 0.0), fy + 20.0 + (k // 5) * 5.4 + 0.4 * math.sin(k * 2.1); g.revolve([(1.55, 0.0), (0.0, 1.35)], 4, np.array((0.55, 0.50, 0.34)) * r.uniform(0.9, 1.08), 0.0, (x, y, 0.0))
+        for k in range(7):
+            x, y = fx - 66.0 + r.uniform(0, 26), fy + 13.0 + r.uniform(-1.5, 1.5)
+            if _d.LOOK:                                                                                                                  # Strohschuetten als niedrige, unregelmaessige Haufen bei den Zelten (waren grellgelbe Scheiben mitten in der Aufstellung)
+                x -= 30.0; q = Geo(); q.sphere((0, 0, 0), 1.0, np.array((0.60, 0.53, 0.30)) * r.uniform(0.88, 1.04), 0.0, 9, 5); I.add(g, q, I.tr(x, y, 0.0) @ I.rz(r.uniform(0, 3.1)) @ I.sc(r.uniform(0.9, 1.3), r.uniform(0.6, 0.9), r.uniform(0.28, 0.40)))
+            else: g.revolve([(0.0, 0.0), (1.1, 0.0), (0.9, 0.35), (0.0, 0.55)], 9, np.array((0.78, 0.67, 0.34)) * r.uniform(0.9, 1.05), 0.0, (x, y, 0.0))
         vx, vy = fx + 52.0, fy + 30.0; I.limb(g, (vx - 2.0, vy + 2.0, 0.0), (vx - 2.0, vy + 2.0, 3.6), 0.05, 0.04, (0.8, 0.8, 0.78), 5); g.box((vx - 1.95, vy + 1.98, 2.6), (vx - 0.65, vy + 2.02, 3.5), (0.94, 0.94, 0.92)); g.box((vx - 1.45, vy + 1.95, 2.75), (vx - 1.15, vy + 2.05, 3.35), (0.80, 0.12, 0.10)); g.box((vx - 1.6, vy + 1.95, 2.92), (vx - 1.0, vy + 2.05, 3.18), (0.80, 0.12, 0.10))
         for k in range(8):                                                                                                               # Leichtverwundete sitzen auf Kisten und warten
             x, y = vx + 1.3 * (k % 4), vy - 1.6 * (k // 4); g.box((x - 0.30, y - 0.25, 0.0), (x + 0.22, y + 0.25, 0.44), (0.42, 0.33, 0.21)); I.put(g, LF.mann(None, gepaeck=False, gewehr=False, sitz=True, muetze=k % 3 != 0), x, y, 0.0, -math.pi / 2 + 0.3 * math.sin(k * 1.9))
@@ -385,6 +395,7 @@ class Rache:
         R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.95, lit=0.0, depth_write=False)
         if feuer is not None: self.fernfeuer(t, cam, feuer)
         R.draw(self.m_boden); R.draw(self.m_welt); R.draw(self.m_baum); n = self.n
+        if getattr(self, "m_platz", None) is not None: R.draw(self.m_platz)
         if getattr(self, "m_fein", None) is not None: R.draw(self.m_fein)
         da, kz = self.stand_feld(t); T = self.tint.copy(); gr = self.gr * da; fern = ~self.nah; gr_f = gr.copy(); gr_f[self.nah] = 0.0; gr_f[self.i_wenzl] = 0.0
         Pw = self.P + 0.010 * np.stack([np.sin(t * 0.9 + self.sway), np.sin(t * 0.63 + 1.7 * self.sway)], 1); R.draw(R.instances(self.m_mann, np.concatenate([Pw, np.zeros((n, 1)), gr_f[:, None], T], 1)))

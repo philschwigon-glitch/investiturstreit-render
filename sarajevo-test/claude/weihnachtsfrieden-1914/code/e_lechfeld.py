@@ -100,7 +100,7 @@ def flach(d, q, x, y, h, art, col, kipp=0.0, uni=0.0, unicol=None):
 class Szene:
     name = "e_lechfeld"; A0 = 152.0; DUR = 51.2; out = "e_lechfeld.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.W = W = LF.Lechfeld(R); self.N = N = e_nah.Nah(W); self.K = KG.Karte1914(); self.T = TR.Transport(R); self.V = V = VL.Verladen(W, self.T)
+        self.R = R = drei.Renderer(); LF.SCHREIBER_DYN = True; self.W = W = LF.Lechfeld(R); self.N = N = e_nah.Nah(W); self.K = KG.Karte1914(); self.T = TR.Transport(R); self.V = V = VL.Verladen(W, self.T)
         W.momente.aus.add("ausgabe")                                                                              # die Gewehrausgabe zeichnet diese Szene selbst (mit Schatten)
         r = np.random.default_rng(3); self.regen = np.stack([r.uniform(-300, 2020, 520), r.uniform(0, 1300, 520), r.uniform(0.5, 1.0, 520)], 1)
         self.bahnen(); S = e_nah.st_ort
@@ -165,7 +165,7 @@ class Szene:
         if teil == 2: R.lights = [(self.auf_licht, 17.0, (1.15, 0.98, 0.80))] + R.lights[:3]                        # Aufhellung von der Kameraseite: die Strickausgabe steht sonst im Gegenlicht der Abendsonne
         an = teil < 3; dyn = []; sk = None
         if an:
-            dyn = [N.netz("a", N.ausgabe(min(t - 164.0, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 176.6)), N.netz("s", N.strickgabe(t - 185.2)), N.netz("o", N.offizier(t - 188.1))]
+            dyn = [N.netz("a", N.ausgabe(min(t - 164.0, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 176.6)), N.netz("s", N.strickgabe(t - 185.2)), N.netz("o", N.offizier(t - 188.1))] + ([N.netz("w", N.schreiber(t - 150.0))] if drei.LOOK else [])
             sk = N.netz("m", heimat.schattenkoerper(W.leben.menschen(tw), 1.7))
         c, r = self.sonne[teil]
         R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=c, radius=r, soft=0.5, staerke=1.0)

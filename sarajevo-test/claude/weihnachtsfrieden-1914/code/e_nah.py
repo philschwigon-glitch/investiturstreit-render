@@ -154,7 +154,8 @@ class Nah:
         g.box((sx - 0.40, sy - 0.55, 0.78), (sx + 0.40, sy + 0.55, 0.83), (0.46, 0.36, 0.22)); g.box((sx - 0.2, sy - 0.32, 0.83), (sx + 0.14, sy + 0.16, 0.845), (0.93, 0.91, 0.84))
         for yy in (sy - 0.45, sy + 0.45):
             for xx in (sx - 0.32, sx + 0.32): I.limb(g, (xx, yy, 0.05), (xx, yy, 0.78), 0.03, 0.03, (0.36, 0.27, 0.16), 4)
-        g.box((sx - 1.05, sy - 0.25, 0.05), (sx - 0.55, sy + 0.25, 0.51), (0.47, 0.38, 0.22)); I.put(g, LFX.landser(None, rucksack=False, nah=True, art=351, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx - 0.80, sy, self.Z0, 0.0)
+        g.box((sx - 1.05, sy - 0.25, 0.05), (sx - 0.55, sy + 0.25, 0.51), (0.47, 0.38, 0.22)); self.schreiber_ort = (sx - 0.80, sy, self.Z0)
+        if not drei.LOOK: I.put(g, LFX.landser(None, rucksack=False, nah=True, art=351, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx - 0.80, sy, self.Z0, 0.0)   # im neuen Look schreibt er (schreiber(), je Bild)
         LF.wagen(g, 110.5, 6.0, 1.9, r, "kisten")
         I.add(g0, g, self.M_st); self.m_komp = R.mesh(g0)
 
@@ -170,6 +171,11 @@ class Nah:
     def ausgabe(self, u):
         """Gewehrausgabe am mittleren Tisch (momente.Momente.ausgabe), in Weltlage."""
         g = Geo(); I.add(g, self.mo.ausgabe(u), I.place(self.W.ausgabe[0] - 0.5, self.W.ausgabe[1], 0.0, 0.0)); return g
+    def schreiber(self, u):
+        """Runde 9: die beiden Schreiber (Gewehrausgabe, mittlerer Tisch; Strickausgabe) schreiben in ihre Listen (lechfeld.schreibfigur), in Weltlage."""
+        g = Geo(); p = getattr(self.W, "schreiber_ort", None)
+        if p is not None: I.put(g, LF.schreibfigur(u, 352, p[3], True), p[0], p[1], p[2], 0.0)
+        q = self.schreiber_ort; h = Geo(); I.put(h, LF.schreibfigur(u + 3.1, 351, 0.845 - q[2], True), q[0], q[1], q[2], 0.0); I.add(g, h, self.M_st); return g
     def lehrer(self, u):
         """Der Lehrende neben der Tafel: Zeigestock fuehrt langsam die Ueberschrift entlang, der Kopf geht zwischen Tafel und Kompanie hin und her."""
         lx, ly = self.lehrer_ort; w = math.pi - 0.55; spitze = np.array((-0.06, -1.55 + 0.75 * math.sin(u * 1.1), 2.02 + 0.03 * math.sin(u * 2.2))); hand = np.array((lx + 0.30, ly + 0.62, 1.50))

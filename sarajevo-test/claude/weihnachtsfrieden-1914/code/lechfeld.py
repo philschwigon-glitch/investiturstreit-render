@@ -259,6 +259,15 @@ def gesicht(g, art=None, bart=None, haar=(0.20, 0.15, 0.10), wenzl=False):
     if bart == "schnauz":
         for sd in (1, -1): I.limb(e, (hr * 0.955, 0, hr * -0.30), (hr * 0.86, sd * hr * 0.34, hr * -0.37), hr * 0.055, hr * 0.028, br, 5)
     I.add(g, e, g.Hd @ (I.tr(-hr * 0.015, 0, -hr * 0.08) if I.KOPF2 else np.eye(4))); return g                             # Runde 6: Gesicht etwas tiefer (sass direkt unter dem Muetzenrand, die untere Gesichtshaelfte war leer)
+SCHREIBER_DYN = False                                                      # e_lechfeld setzt True: der Schreiber am mittleren Ausgabetisch wird je Bild gebaut
+def schreibfigur(u, art, zt, nah=True):
+    """Runde 9 (Rueckmeldung: „Arme starr in der Luft“): sitzender Schreiber (Blick +x, Sitz 0,42 m, Tischkante bei x = 0,40, Platte auf zt). Die Linke liegt auf dem Blatt,
+    die Rechte fuehrt den Bleistift Zeile fuer Zeile; der Kopf ist gesenkt, etwa alle 9 s blickt er kurz auf. u = s."""
+    _s = lambda a_, b_, x_: (lambda q: q * q * (3 - 2 * q))(min(1.0, max(0.0, (x_ - a_) / (b_ - a_))))
+    w = (u + art * 1.7) % 9.0; auf = _s(7.0, 7.6, w) * (1 - _s(8.2, 8.8, w)); us = u - 1.5 * auf                                   # beim Aufblicken ruht die Hand
+    zl = (us * 0.30 + art * 0.37) % 1.0; nz = int(us * 0.30 + art * 0.37) % 4; hx = 0.60 - 0.035 * nz + 0.004 * math.sin(us * 9.0); hy = -0.02 - 0.20 * zl + 0.005 * math.sin(us * 13.0)
+    f = landser(None, rucksack=False, nah=nah, art=art, sit=True, seat=0.42, nod=0.40 - 0.34 * auf, lean=0.15 - 0.07 * auf, turn=0.30 * auf, reach=((0.52, 0.17, zt + 0.045), (hx - 0.035, hy - 0.03, zt + 0.085)))
+    st = Geo(); h = np.asarray(f.hands[1], float); I.limb(st, tuple(h + np.array((-0.03, -0.01, 0.07))), (hx, hy, zt + 0.004), 0.006, 0.003, (0.78, 0.62, 0.20), 5); I.add(f, st, np.eye(4)); return f
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
     if gewehr == "schulter" and kw.get("reach") is None and I.GANG2: sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
@@ -602,7 +611,10 @@ class Lechfeld:
             kiste(gx + 6.0, y0 + 1.9, 0.2, True)
             sx_, sy_ = gx + 6.6, y0 - 2.6; g.box((sx_ - 0.35, sy_ - 0.45, 0.70), (sx_ + 0.35, sy_ + 0.45, 0.74), (0.46, 0.36, 0.22)); g.box((sx_ - 0.2, sy_ - 0.3, 0.74), (sx_ + 0.2, sy_ + 0.3, 0.76), (0.93, 0.91, 0.84))   # Schreiber mit Liste
             for yy in (sy_ - 0.4, sy_ + 0.4): I.limb(g, (sx_, yy, 0), (sx_, yy, 0.70), 0.03, 0.03, (0.36, 0.27, 0.16), 4)
-            g.box((sx_ - 1.0, sy_ - 0.25, 0.0), (sx_ - 0.5, sy_ + 0.25, 0.42), (0.47, 0.38, 0.22)); I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
+            g.box((sx_ - 1.0, sy_ - 0.25, 0.0), (sx_ - 0.5, sy_ + 0.25, 0.42), (0.47, 0.38, 0.22))
+            if drei.LOOK and SCHREIBER_DYN and k == 1: self.schreiber_ort = (sx_ - 0.75, sy_, 0.0, 0.76)                          # Runde 9: der Schreiber am mittleren Tisch schreibt wirklich (je Bild gebaut, e_nah.schreiber)
+            elif drei.LOOK: I.put(g, schreibfigur(1.3 + 2.7 * k, 351 + k, 0.76, False), sx_ - 0.75, sy_, 0.0, 0.0)                 # die anderen: in der Schreibhaltung eingefroren (Haende auf dem Blatt statt starr in der Luft)
+            else: I.put(g, landser(None, rucksack=False, nah=False, sit=True, seat=0.42, nod=0.3, arms=((1.0, 1.0), (1.0, 1.0))), sx_ - 0.75, sy_, 0.0, 0.0)
             if k != 1:                                                                                                         # an den Nachbartischen dieselbe Handlung, in einem anderen Augenblick eingefroren (Haende sitzen am Gewehr)
                 import momente; mo = momente.Momente.__new__(momente.Momente); mo.LF = sys.modules[__name__]; mo.gew = momente.gewehr98(); I.add(g, mo.ausgabe(3.6 if k == 0 else 6.0, leute=(20 + k, 30 + k, False)), I.tr(gx + 7.5, y0, 0.0))
         self.aus_fig = []
