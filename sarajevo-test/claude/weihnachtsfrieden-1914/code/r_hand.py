@@ -425,7 +425,7 @@ class Szene:
                 o.plate((1330, 590, 1700, 740), 0.82 * e); o.line([(1390, 685), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 685)], TEXT_DIM, 3.0, e); o.dot((1390, 685), 7, TEXT_DIM, e); o.text((1390, 705), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
                 e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 685), 9, AMBER, e2); o.text((1640, 705), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 612), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
         an = ramp(ta, T_NAME, T_NAME + 0.3) * (1 - ramp(ta, 1461.3, 1461.8))                             # alles Beschriftete ist weg, bevor die Karte einblendet (1461,9)
-        schild(o, cam, br, "ADOLF HITLER", an, 150, -150, 34, TEXT, sub="DISPATCH RUNNER · R.I.R. 16")
+        schild(o, cam, br, "ADOLF HITLER", an, -420, -130, 34, TEXT, sub="DISPATCH RUNNER · R.I.R. 16")
         for k, (t0, s) in enumerate(((1452.7, "THE SAME REGIMENT"), (1454.3, "THE SAME TRAIN RIDE"), (1456.1, "THE SAME CHRISTMAS"))):
             e = ramp(ta, t0, t0 + 0.3) * (1 - ramp(ta, 1457.6, 1458.0))
             if e > 0:
