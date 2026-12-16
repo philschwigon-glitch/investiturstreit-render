@@ -27,7 +27,7 @@ ZEITLEISTE (Sprecher v2, an pausen.json gemessen; v2 = srt + 1,28 s in diesem Ab
 ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
  - Gelaende: das Wintergraben-Modell (graben.py, Abschnitt vor Messines) steht fuer St. Yvon, ~3 km suedlich; Linienabstand im Modell 190 m
    (bei St. Yvon stellenweise deutlich weniger). Wenzl und seine Posten (m_leute) werden NICHT gezeichnet – er ist nicht hier.
- - Vormittagssonne im Suedsuedosten (Azimut 158 Grad, 9 Grad hoch), wolkenlos (Sprecher: "cloudless", "frozen white").
+ - Vormittagssonne im Suedsuedosten (Azimut 163 Grad, 9 Grad hoch), wolkenlos (Sprecher: "cloudless", "frozen white").
  - Ort, Anordnung und Zahl aller Gruppen, Graeber und Kreuze; die Toten zugedeckt auf Tragen (kein Blut, nichts zu sehen).
  - Kleidung vereinfacht: keine Maentel; Sachsen mit Feldmuetze, Briten mit Schirmmuetze; Bairnsfather mit hellem Fellmantel und Wollmuetze.
  - Williamsons Gespraech ist eine spaete Erinnerung (Tafel "TOLD MANY YEARS LATER"); die Blasen zeigen nur Zeichen, keinen Wortlaut.
@@ -45,7 +45,7 @@ from drei import Geo, Overlay, ramp, ease
 
 A0, DUR = 1101.5, 95.2
 KH = np.array(front.KHAKI); FG = np.array(front.FELDGRAU)
-SONNE = (0.3700, -0.9158, 0.1564)                                   # Richtung zur Sonne: Azimut 158 Grad, 9 Grad hoch (Vormittag; fast laengs der Ackerfurchen von graben.py – quer dazu streifte ihr Schatten das ganze Feld)
+SONNE = (0.2888, -0.9445, 0.1564)                                   # Richtung zur Sonne: Azimut 163 Grad, 9 Grad hoch (Vormittag; genau laengs der Ackerfurchen von graben.py – quer dazu zeichnete sie helle und dunkle Streifen)
 CU, CV = -92.0, -46.0                                               # Mitte des Geschehens im Niemandsland (Grabenkoordinaten u, v)
 KHK = (0.43, 0.39, 0.28)                                            # Khaki, etwas entsaettigt: in der warmen Morgensonne wurde das Modell-Khaki gelb
 ERDE = (0.30, 0.25, 0.20); HOLZ = (0.50, 0.38, 0.24); DECKE = (0.47, 0.45, 0.42)
@@ -136,8 +136,26 @@ class Szene:
 
     def __init__(self):
         self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
-        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}
+        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}; self.nk = self.nahkarte()
         self._graeber(); self._volk(); self._foto(); self._rauchorte = [(float(G.uc(v)) + 2.5, v) for v in (-96.0, -22.0, 34.0)]
+
+    def nahkarte(self):
+        """Kleine Lagekarte oben rechts (wie h_lage): deutsche Linie rot, britische khaki gestrichelt, St. Yvon mit Ring. Echte Lage aus front.py."""
+        Q = drei.QS; W_, H_ = 330 * Q, 300 * Q; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); d = ImageDraw.Draw(im); F = self.F
+        d.rounded_rectangle([0, 0, W_ - 1, H_ - 1], radius=8 * Q, fill=(10, 15, 25, 222), outline=(52, 66, 90, 255), width=2 * Q)
+        x0, x1, y0, y1 = -1700.0, 2300.0, -2500.0, 1700.0; P = lambda p: (16 * Q + (p[0] - x0) / (x1 - x0) * (W_ - 32 * Q), 40 * Q + (y1 - p[1]) / (y1 - y0) * (H_ - 70 * Q))
+        rein = lambda L: [P(p) for p in np.asarray(L) if x0 - 300 < p[0] < x1 + 300 and y0 - 300 < p[1] < y1 + 300]
+        d.line(rein(F.dl), fill=drei.RED + (255,), width=3 * Q, joint="curve"); B = rein(F.bl)
+        for a, b in zip(B[:-1], B[1:]):
+            for u in np.arange(0.0, 1.0, 0.5): d.line([(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), (a[0] + (b[0] - a[0]) * (u + 0.3), a[1] + (b[1] - a[1]) * (u + 0.3))], fill=(196, 172, 112, 255), width=3 * Q)
+        fn = drei.font("Inter-Bold.otf", 15 * Q); fk = drei.font("Inter-Medium.otf", 13 * Q)
+        for nm, p, dx in (("MESSINES", front.MESSINES, 10), ("PLOEGSTEERT WOOD", front.PLOEGSTEERT_WALD, -150)):
+            q = P(p); d.ellipse([q[0] - 3 * Q, q[1] - 3 * Q, q[0] + 3 * Q, q[1] + 3 * Q], fill=drei.TEXT + (255,)); d.text((q[0] + dx * Q, q[1] - 8 * Q), nm, font=fk, fill=drei.TEXT_DIM + (255,))
+        q = P(front.ST_YVON); r = 11 * Q; d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], outline=drei.AMBER + (255,), width=3 * Q); d.text((q[0] + 16 * Q, q[1] - 9 * Q), "ST. YVON", font=fn, fill=drei.AMBER + (255,))
+        d.text((16 * Q, 12 * Q), "NEAR MESSINES · FLANDERS", font=fk, fill=drei.TEXT + (255,))
+        k = (W_ - 32 * Q) / (x1 - x0) * 1000.0; yb = H_ - 18 * Q; d.line([(16 * Q, yb), (16 * Q + k, yb)], fill=drei.TEXT_DIM + (255,), width=2 * Q); d.text((22 * Q + k, yb - 9 * Q), "1 KM", font=fk, fill=drei.TEXT_DIM + (255,))
+        d.text((W_ - 122 * Q, yb - 9 * Q), "GERMAN", font=fk, fill=drei.RED + (255,)); d.text((W_ - 62 * Q, yb - 9 * Q), "BRIT.", font=fk, fill=(196, 172, 112, 255))
+        return im
 
     # ---- Ort
     def z(self, u, v):
@@ -344,7 +362,7 @@ class Szene:
              5: ((BX + 0.4, BY, 1.10, 8.6, 6.0, 6.0, 30.0), (BX + 0.4, BY, 1.14, 7.6, 11.0, 5.6, 30.0)),
              6: ((-5.5, -9.6, 1.05, 12.5, -32.0, 8.6, 30.0), (-5.5, -9.8, 1.08, 11.0, -27.0, 8.0, 30.0)),
              7: ((-21.0, -20.6, 1.0, 14.6, -38.0, 8.6, 30.0), (-21.2, -20.4, 1.0, 14.0, -36.0, 8.2, 30.0)),
-             8: ((FX - 0.2, FY - 0.2, 0.98, 8.0, 22.0, 7.0, 30.0), (FX - 0.2, FY - 0.2, 1.0, 7.2, 16.0, 6.6, 30.0)),
+             8: ((FX - 0.2, FY - 0.2, 0.98, 7.6, 58.0, 7.0, 30.0), (FX - 0.2, FY - 0.2, 1.0, 6.9, 52.0, 6.6, 30.0)),
              9: ((-26.5, -4.0, 0.9, 14.5, -72.0, 9.0, 34.0), (-22.0, -3.5, 0.9, 29.0, -64.0, 13.0, 34.0))}[k]
         if k == 9: u = sm(1191.6, 1197.4, ta)                                                 # lange nah am Ball, erst zum Schlusssatz ruhig zurueck und hinauf
         p = [x + (y - x) * u for x, y in zip(*K)]; t = self.W(p[0], p[1], p[2]); return drei.Cam(t, p[3], p[4], p[5], p[6])
@@ -415,6 +433,8 @@ class Szene:
             an = cam.px(lup[1]) if lup[1] is not None else None; kw = dict(anker=(an[0], an[1])) if an is not None else {}
             KG.lupe(o, lup[0], (1540, 330), 215, titel=lup[2], unter=lup[3], seite="l", ein=lup[4] * w, col=lup[5], **kw)
         KG.tafel(o, "ST. YVON · 25 DECEMBER 1914", "NO MAN'S LAND · CHRISTMAS MORNING", auf(ta, 1102.4, 1109.6, 0.5))
+        a = auf(ta, 1102.0, 1106.5, 0.5)
+        if a > 0.004: blase.einsetzen(o, self.nk, 1920 - 36 - 330, 36, a)                                     # Lagekarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
         KG.tafel(o, "THE DEAD OF 19 DECEMBER", "LYING BETWEEN THE LINES SINCE THE ATTACK", auf(ta, 1112.3, 1123.2, 0.5))
         if k == 2 and "trage1" in P:
             KG.schild(o, P["trage1"], "SOMERSET LIGHT INFANTRY", auf(ta, 1115.8, 1119.3, 0.4) * w, dx=-250, dy=-90, size=26, sub="HAMPSHIRE REGIMENT"); KG.schild(o, P["trage0"], "SAXONS", auf(ta, 1117.3, 1119.3, 0.4) * w, dx=60, dy=-80, size=26)
