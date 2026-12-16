@@ -58,6 +58,7 @@ Doerfer als Haeuser entlang zweier Strassen – Lage belegt, Bauform ANGENOMMEN;
 nur der Lage nach angenaehert; Landstrassen vereinfacht. Stabshof: zweites Fuhrwerk, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank,
 Pferdehalter, ein zweiter Melder verlaesst den Hof – alles ANGENOMMENER Alltag. Nachtposten (`_posten`): Posten auf dem Auftritt, Sitzende
 dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle Baeume, Regen. Baeume am Wald und am Hof: `dichtbaum`.
+RUNDE 9d: rote Kante in der Kopf-Aufnahme nur kurz/dezent ueber der Brustwehr; Nachtlicht 626–647 anteilig neutraler (Uebergang zur Kopf-Aufnahme).
 RUNDE 9c: Karten-Feldflur nur noch als weiche Flecken ohne Raine (vorher Schachbrett), Schummerung gauss-geglaettet; Pfuetzen kleiner, Schlammwasser
 mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufnahme (647–651,7 s) neutraler, damit Feldgrau nicht blau wirkt."""
 import math
@@ -206,7 +207,7 @@ class Szene:
         YW = MS.YW; gx = self.gx = float(W.gx(YW)); bx = self.bx = float(W.bx(YW)); mi = self.mi = (gx + bx) / 2; zb = self.zb = float(W.H(gx, YW)); self.zc = float(W.H(gx - 1.8, YW)) + 0.78
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
         # ---- A: rote Kante, Muetze am Stock, Visierlinien
-        yc = YW + 1.7; self.l_kante = R.lines([np.array(((gx - 9.0, yc - 0.08, self.zc), (gx + 5.5, yc - 0.08, self.zc)))]); k_ = Geo(); k_.revolve([(0.098, 0.0), (0.104, 0.05), (0.118, 0.10), (0.05, 0.115), (1e-4, 0.117)], 14, MS.FG); k_.revolve([(0.106, 0.012), (0.112, 0.03), (0.106, 0.048)], 14, front.PASPEL); self.m_kappe = R.mesh(k_)
+        yc = YW + 1.7; self.l_kante = R.lines([np.array(((gx - 9.0, yc - 0.08, self.zc), (gx + 5.5, yc - 0.08, self.zc)))]); self.l_kante2 = R.lines([np.array(((gx - 1.6, yc - 0.08, self.zc), (gx + 1.2, yc - 0.08, self.zc)))]); k_ = Geo(); k_.revolve([(0.098, 0.0), (0.104, 0.05), (0.118, 0.10), (0.05, 0.115), (1e-4, 0.117)], 14, MS.FG); k_.revolve([(0.106, 0.012), (0.112, 0.03), (0.106, 0.048)], 14, front.PASPEL); self.m_kappe = R.mesh(k_)
         self.kam_y = YW - 2.2; kx = float(W.gx(self.kam_y)); self.kam = (kx - 0.05, self.kam_y, float(W.H(kx, self.kam_y)) + 0.04 - MS.TIEF_F); self.kappe0 = np.array((self.kam[0] - 0.42, self.kam[1] - 0.01, self.kam[2] + 2.50))
         self.l_schuss = R.lines([np.array(((bx + 1.3, self.kam_y + 5.0, zb + 0.85), tuple(self.kappe0 + (0, 0, 0.05))))])
         sp = lambda fx, y, d: (float(fx(YW + y)) + d, YW + y, float(W.H(float(fx(YW + y)), YW + y)) + 0.82); _alt = lambda fx, y, d: (float(fx(YW + y)) + d, YW + y, float(W.H(float(fx(YW + y)), YW + y)) + 0.82); self.sA = (sp(W.bx, 16.0, 1.25), sp(W.gx, 10.0, -1.25)); self.sB = (sp(W.gx, 30.0, -1.25), sp(W.bx, 36.0, 1.25)); self.l_sA = R.lines([np.array(self.sA)]); self.l_sB = R.lines([np.array(self.sB)])
@@ -449,7 +450,7 @@ class Szene:
             o.text((x, y + r + 40), N[k][0], "Inter-Bold.otf", 30, (ROT if k < 4 else AMBER), a * (0.55 + 0.45 * jetzt), "m", 2.5)
             if N[k][1]: o.text((x, y + r + 82), N[k][1], "Inter-Medium.otf", 20, HELL, a * (0.5 + 0.4 * jetzt), "m", 1.5)
     def s_nacht(self, ta):
-        R, W = self.R, self.W; cam = MS.fahrt(self.k_nacht, ta); nacht = 0.45 + 0.37 * sm(ta, 626.0, 631.5); W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
+        R, W = self.R, self.W; cam = MS.fahrt(self.k_nacht, ta); nacht = 0.45 + 0.37 * sm(ta, 626.0, 631.5); W.licht(nacht); self.nacht_neutral(0.35 + 0.45 * sm(ta, 640.0, 646.8)); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         if ta < 628.0: self.einschlaege(ta)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); e = 1 - sm(ta, 634.0, 634.8) * 0.0
         F = ((630.1, self.q_b[0], 1, "ruf", "r"), (631.1, self.q_d[0], -1, "spaten", "l"), (632.4, self.q_b[1], 1, "note", "r"), (633.0, self.q_d[1], -1, "note", "l"))
@@ -460,6 +461,10 @@ class Szene:
         return self.ende(o, nacht)
 
     # ------------------------------------------------------------------------------------------------ D · Wenzl darf ihn nicht sehen
+    def nacht_neutral(self, k):
+        """Runde 9d: blaues Nachtlicht anteilig k zum Ton der Kopf-Aufnahme (Feldgrau grau-gruenlich wie m_heiligabend) – kein Farbsprung am Schnitt 647."""
+        E = self.R.env; Z = dict(sunCol=(0.66, 0.69, 0.72), skyCol=(0.52, 0.54, 0.55), gndCol=(0.32, 0.33, 0.32), fogCol=(0.12, 0.14, 0.17))
+        for key, z in Z.items(): E[key] = tuple(c + (zz - c) * k for c, zz in zip(E[key], z))
     def s_kopf(self, ta):
         R, W = self.R, self.W; gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; yc = MS.YW + A_; el = 7.0; d = 6.3 - 0.4 * sm(ta, 646.6, 652.2); nacht = 0.80
         cam = schnittcam((gx - 1.05, MS.YW, zf + 1.62), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
@@ -467,7 +472,7 @@ class Szene:
         E["sunCol"] = (0.66, 0.69, 0.72); E["skyCol"] = (0.52, 0.54, 0.55); E["gndCol"] = (0.32, 0.33, 0.32); E["fogCol"] = (0.12, 0.14, 0.17)   # Ton wie m_heiligabend (abgenommenes Feldgrau bei Nacht), etwas dunkler wegen Regen
         if self._yc != yc: W.schnitt(yc, "sA"); self._yc = yc
         W.welt(cam, ta, nacht); self.leben(cam, ta, nacht); R.draw(W.tmp["sA"], I.tr(0, 0, 0)); W.wenzl_wasser(4.9 + 0.25 * math.sin(0.8 * ta)); W.ratte(ta, MS.YW - 5.0, 7.0, 6.0)
-        ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante, ROT3, 10.0, 0.22 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
+        ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante2, ROT3, 6.0, 0.10 * ka, emis=1.2, depth=False); R.line(self.l_kante2, ROT3, 2.4, 0.55 * min(1.0, ka), emis=1.3, depth=False)   # Runde 9d: nur kurz ueber Wenzls Brustwehr, dezent (die Kante aus A als Erinnerung)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); wk = W.wenzl_kopf; pv = (gx - 2.9, MS.YW - 2.0, self.zc + 0.45)
         self.schall(o, cam, (gx - 8.5, MS.YW - 2.0, self.zc + 1.0), 1, ta, 0.9, AMBER, 3, 5.5); blase.zeichne(o, cam, pv, "ruf", ramp(ta, 646.8, 647.4), "r", 1.2)
         a = auf(ta, 649.3, 651.9, 0.4); q0 = px2(cam, (wk[0] - 0.12, wk[1], wk[2] - 0.08)); q1 = px2(cam, (gx - 1.25, MS.YW, self.zc))
