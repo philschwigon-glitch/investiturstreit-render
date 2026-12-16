@@ -330,4 +330,11 @@ Alle sechs neuen Module liegen vor (l_stimmen, m_heiligabend, n_begegnung, p_wei
 - **p_weihnachtstag:** gut; Friseur-Bild 1171 (Kasten verdeckt Vordergrund), Fußball zu klein.
 - **l_stimmen:** brauchbar; offene Schwächen siehe Bericht im Dateikopf (leere Tiefzoom-Karten, kahler Stabshof, kleine Lupen, unvermessene Strecken 634–651 und 704–773).
 
+**Stand danach (zentral, in `graben.py`/`lageplan.py`):**
+- Ruine: `graben.ruine()` (Ziegelmauer mit Fensterlöchern, Giebel, Dachsparren, Schutt, Schnee) ersetzt die rosa Würfel-Höfe in ALLEN Szenen mit `graben.Graben`. Die alten Würfel werden noch in eine Wegwerf-Geo gebaut, damit die Zufallsfolge gleich bleibt.
+- Furchen abschaltbar: `graben.Graben(R, F, furchen=False)` in p, q (r hat eigenes Feld ohne Furchen). a_brief behält flache Furchen (geprüft, weich).
+- Pappelreihe: Besenkrone mit 24 Ästen (liest sich als Baum).
+- EINE Nahkarte für den ganzen Film: `lageplan.nah(im, ort, a, t, ecke, unter)`, Orte lille, gheluvelt, messines, dazu Nebenorte st_yvon, ploegsteert (Linie nur entlang Wenzls Weg, Nebenort als pulsierender Punkt). n_begegnung benutzt sie, eigene Karte gelöscht.
+- **Freigegeben:** m_heiligabend (Nachtfarben = Referenz `wf/mh_d3.jpg`), n_begegnung (Kerzen und Bäumchen auf der Brustwehr ab ~1056 s, nach Quellen erst nach der Begegnung Möckel/Huss), p_weihnachtstag (nach Ruine/Furchen-Fix 1142/1188 geprüft).
+
 Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesicht, Kugelhände, Wenzl überall gleich (Mütze, blondes Haar darunter), Boden ab Heiligabend überall gefroren/weiß.
