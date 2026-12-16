@@ -667,7 +667,7 @@ class Gheluvelt:
                 m = m0 & (dt >= a) & (dt < b); self.stell(self.netz(pose, kopf), x[m], y[m], z[m], d.gr[m], d.tint[m])
             for v, ang in enumerate((W - 0.5, W, W + 0.45)):
                 m = m0 & (dt >= FALL[1]) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m] * hell)
-        A = self.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(ta - t2, 0, tm) * A.v; y = A.y; z = H(x, y); ok = ~A.weg & ~(A.nahm & (ta < A.tup)); tot = ta >= A.tf
+        A = self.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(np.minimum(ta, A.tf) - t2, 0, tm) * A.v; y = A.y; z = H(x, y); ok = ~A.weg & ~(A.nahm & (ta < A.tup)); tot = ta >= A.tf
         ok = ok & self._frm(x, y)
         fallen(A, x, y, ok & tot, hell=1.2 if nur_tote else 1.0)
         if not nur_tote:

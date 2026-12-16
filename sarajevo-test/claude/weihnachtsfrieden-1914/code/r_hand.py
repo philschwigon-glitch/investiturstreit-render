@@ -133,7 +133,7 @@ class Szene:
         W = F.W; b = F.blatt_o
         self.k2 = [(1363.4, W(1.9, 1.02, -1.0) + (2.9, -40.0, 7.0, 38.0)), (1384.0, W(1.9, 1.02, -1.0) + (2.55, -47.0, 8.0, 38.0)), (1402.0, (b[0] - 0.12, b[1] + 0.02, b[2] + 0.12, 2.0, -52.0, 13.0, 38.0)),
                    (1421.2, (b[0] - 0.08, b[1] + 0.02, b[2] + 0.08, 1.65, -56.0, 17.0, 38.0))]
-        H = self.HP; self.k5 = [(1420.0, (H[0] + 1.0, H[1] + 12.0, 2.6, 21.0, -4.0, 3.5, 36.0)), (1441.0, (H[0] + 0.6, H[1] + 11.0, 2.5, 19.0, 1.0, 3.5, 36.0)), (1463.0, (H[0] + 0.2, H[1] + 10.0, 2.4, 17.2, 6.0, 3.5, 36.0))]
+        H = self.HP; self.k5 = [(1420.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 16.6, 2.0, 3.0, 42.0)), (1441.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 15.6, 5.0, 3.0, 42.0)), (1463.0, (H[0] - 1.0, H[1] + 9.0, 1.9, 14.8, 8.0, 3.0, 42.0))]
         self.z1 = [worte("“BETWEEN THE TRENCHES", 1368.3, 1369.6) + worte("THE MOST HATED AND BITTER OF ENEMIES", 1369.9, 1372.2), worte("ARE STANDING AROUND THE CHRISTMAS TREE", 1372.3, 1374.1) + worte("SINGING CAROLS.", 1374.3, 1375.5),
                    worte("I WILL NEVER FORGET THIS SIGHT AS LONG AS I LIVE.”", 1376.4, 1379.2)]
         self.z2 = [worte("“YOU SOON SEE THAT MAN LIVES ON", 1403.05, 1405.3) + worte("EVEN WHEN IN THESE TIMES", 1405.5, 1407.5), worte("HE KNOWS NOTHING ANYMORE BUT KILLING AND MURDER.”", 1407.95, 1410.9)]
@@ -350,25 +350,25 @@ class Szene:
         far = 4000.0; c = tuple(np.array(SCHNEE) * 0.99)
         g.quads([[(H[0] - far, H[1] - far, -0.02), (H[0] + far, H[1] - far, -0.02), (H[0] + far, H[1] - 420, -0.02), (H[0] - far, H[1] - 420, -0.02)], [(H[0] - far, H[1] + 420, -0.02), (H[0] + far, H[1] + 420, -0.02), (H[0] + far, H[1] + far, -0.02), (H[0] - far, H[1] + far, -0.02)],
                  [(H[0] - far, H[1] - 420, -0.02), (H[0] - 420, H[1] - 420, -0.02), (H[0] - 420, H[1] + 420, -0.02), (H[0] - far, H[1] + 420, -0.02)], [(H[0] + 420, H[1] - 420, -0.02), (H[0] + far, H[1] - 420, -0.02), (H[0] + far, H[1] + 420, -0.02), (H[0] + 420, H[1] + 420, -0.02)]], c)
-        hg, O, (bw, bd) = bauten.bauernhof(np.random.default_rng(3)); hm = Geo(); MH = I.place(H[0] + 2.0, H[1] + 24.0, 0.0, -math.pi / 2); I.add(hm, hg, MH); self.m_haus = R.mesh(hm)
+        hg, O, (bw, bd) = bauten.bauernhof(np.random.default_rng(3)); hm = Geo(); MH = I.place(H[0] + 2.0, H[1] + 32.0, 0.0, -math.pi / 2); I.add(hm, hg, MH); self.m_haus = R.mesh(hm)
         self.tuer = wp(MH, (O["tuer"][0] + 0.6, O["tuer"][1], 0.0)); self.kamin = wp(MH, O["kamin"][0]); self.HP = H
         # ausgetretener Weg vom Vordergrund zur Tuer, Hofplatz
-        tr = (0.74, 0.74, 0.77); T_ = self.tuer; L = [(H[0] - 1.0, H[1] - 60.0), (H[0] - 0.6, H[1] - 10.0), (H[0] + 0.2, H[1] + 6.0), (T_[0], T_[1] - 0.2)]; Q = []
+        tr = (0.74, 0.74, 0.77); T_ = self.tuer; L = [(H[0] - 1.0, H[1] - 60.0), (H[0] - 0.6, H[1] - 10.0), (H[0] + 0.2, H[1] + 6.0), (T_[0] - 0.5, T_[1] - 9.0), (T_[0], T_[1] - 0.2)]; Q = []
         Pw = KG.glatt(np.array(L), 3)
         for a_, b_ in zip(Pw, Pw[1:]):
             d = b_ - a_; n = np.array((-d[1], d[0])) / max(np.linalg.norm(d), 1e-6) * 1.1; Q.append([(a_[0] - n[0], a_[1] - n[1], 0.035), (a_[0] + n[0], a_[1] + n[1], 0.035), (b_[0] + n[0], b_[1] + n[1], 0.035), (b_[0] - n[0], b_[1] - n[1], 0.035)])
         g.quads(Q, tr)
         # kahle Baeume, Zaun, Holzstoss, Karren, ferne Gehoelze
-        for (x, y, gr) in ((-13.0, 20.0, 1.5), (-17.5, 31.0, 1.8), (19.0, 27.0, 1.6), (23.0, 14.0, 1.3), (-24.0, 8.0, 1.4), (15.0, 44.0, 1.9), (-8.0, 46.0, 1.7), (31.0, 38.0, 1.5)): I.add(g, MS.kahl(r, gr), I.place(H[0] + x, H[1] + y, 0.0, r.uniform(0, 6.28)))
+        for (x, y, gr) in ((-15.0, 24.0, 1.5), (-19.5, 37.0, 1.8), (20.0, 30.0, 1.6), (24.0, 15.0, 1.3), (-25.0, 9.0, 1.4), (17.0, 52.0, 1.9), (-9.0, 54.0, 1.7), (33.0, 44.0, 1.5)): I.add(g, MS.kahl(r, gr), I.place(H[0] + x, H[1] + y, 0.0, r.uniform(0, 6.28)))
         hz = (0.30, 0.24, 0.18)
         for k in range(15):
             x = H[0] - 22.0 + 2.4 * k
             if 8 <= k <= 9: continue                                                                                   # Durchlass am Weg
-            g.box((x - 0.06, H[1] + 2.9, 0.0), (x + 0.06, H[1] + 3.02, 1.05), hz)
-            if k < 14 and k != 7: g.box((x, H[1] + 2.93, 0.50), (x + 2.4, H[1] + 2.99, 0.60), hz); g.box((x, H[1] + 2.93, 0.85), (x + 2.4, H[1] + 2.99, 0.95), hz)
+            g.box((x - 0.06, H[1] + 8.9, 0.0), (x + 0.06, H[1] + 9.02, 1.05), hz)
+            if k < 14 and k != 7: g.box((x, H[1] + 8.93, 0.50), (x + 2.4, H[1] + 8.99, 0.60), hz); g.box((x, H[1] + 8.93, 0.85), (x + 2.4, H[1] + 8.99, 0.95), hz)
         for k in range(14):
-            for j in range(4 - k // 5): I.limb(g, (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 15.2, 0.11 + 0.21 * j), (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 16.2, 0.11 + 0.21 * j), 0.11, 0.11, (0.36, 0.27, 0.19), 6)
-        kx, ky = H[0] - 8.5, H[1] + 15.0; g.box((kx - 1.2, ky - 0.7, 0.75), (kx + 1.2, ky + 0.7, 0.85), hz); g.box((kx - 1.2, ky - 0.7, 0.85), (kx + 1.2, ky - 0.62, 1.25), hz); g.box((kx - 1.2, ky + 0.62, 0.85), (kx + 1.2, ky + 0.7, 1.25), hz)
+            for j in range(4 - k // 5): I.limb(g, (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 23.2, 0.11 + 0.21 * j), (H[0] + 9.0 + 0.24 * k + 0.12 * (j % 2), H[1] + 24.2, 0.11 + 0.21 * j), 0.11, 0.11, (0.36, 0.27, 0.19), 6)
+        kx, ky = H[0] - 8.5, H[1] + 22.0; g.box((kx - 1.2, ky - 0.7, 0.75), (kx + 1.2, ky + 0.7, 0.85), hz); g.box((kx - 1.2, ky - 0.7, 0.85), (kx + 1.2, ky - 0.62, 1.25), hz); g.box((kx - 1.2, ky + 0.62, 0.85), (kx + 1.2, ky + 0.7, 1.25), hz)
         for sy in (-0.78, 0.78):
             rad = Geo(); rad.revolve([(0.0, -0.04), (0.62, -0.04), (0.62, 0.04), (0.0, 0.04)], 16, (0.24, 0.19, 0.15)); I.add(g, rad, I.tr(kx, ky + sy, 0.62) @ I.rx(math.pi / 2))
         I.limb(g, (kx + 1.2, ky, 0.80), (kx + 3.1, ky, 0.22), 0.045, 0.04, hz, 6)
@@ -398,7 +398,7 @@ class Szene:
 
     def hof(self, cam, ta):
         R = self.R; R.env = dict(sunDir=MORGEN, sunCol=(1.40, 1.10, 0.82), skyCol=(0.50, 0.58, 0.76), gndCol=(0.42, 0.42, 0.47), fogCol=(0.91, 0.87, 0.85), zenith=(0.42, 0.56, 0.80), stars=0.0); R.lights = []
-        ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(HOF[0], HOF[1] + 14.0, 0.0), radius=52.0, soft=0.08); self._sonne = "h"
+        ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(HOF[0], HOF[1] + 18.0, 0.0), radius=56.0, soft=0.08); self._sonne = "h"
         R.shadow(None); R.begin(cam, fog=0.9 / 420.0); e = np.array(cam.eye, float)
         R.draw(self.G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
         R.draw(self.m_hof); R.draw(self.m_haus, tint=(0.86, 0.89, 0.95, 0.16)); R.draw(ml)
@@ -415,16 +415,24 @@ class Szene:
         # Karte des Abschnitts, aus dem Punkt waechst der Hof
         ka = 1 - ramp(ta, 1424.6, 1425.6)
         if ka > 0.004:
-            im, px = self.karte("hof"); qh = px(*self.ll_hof); qb = px(*self.ll_baum); rr = 2300.0 * ease(ramp(ta, 1423.2, 1425.6)) ** 1.6
+            im, px = self.karte("hof"); qh = px(*self.ll_hof); qb = px(*self.ll_baum); rr = 2300.0 * ease(ramp(ta, 1423.6, 1425.6)) ** 1.6
             KG.karte_legen(o, im, 1.0, loch=(qh[0], qh[1], rr, 0.0) if rr > 1.0 else None); o.used = True
             L = np.array([px(*ll(p)) for p in self.F.dl]); L = L[(L[:, 0] > -200) & (L[:, 0] < 2120) & (L[:, 1] > -200) & (L[:, 1] < 1280)]; B = np.array([px(*ll(p)) for p in self.F.bl]); B = B[(B[:, 0] > -200) & (B[:, 0] < 2120) & (B[:, 1] > -200) & (B[:, 1] < 1280)]
+            ka = ka * (1 - ramp(ta, 1423.5, 1424.5)); WEG_K, BLAU_K = (74, 82, 100), (62, 92, 132)
+            for Ls, col, br in (([(2.892, 50.81), (2.882, 50.786), (2.897, 50.765), (2.880, 50.727)], WEG_K, 5.0), ([(2.897, 50.765), (2.953, 50.745)], WEG_K, 5.0), ([(2.822, 50.770), (2.862, 50.768), (2.897, 50.765)], WEG_K, 5.0),
+                                ([(2.897, 50.765), (2.925, 50.772), (2.96, 50.79)], WEG_K, 4.0), ([(2.84, 50.757), (2.875, 50.752), (2.91, 50.7485), (2.96, 50.744)], BLAU_K, 4.0)):
+                KG.strich(o, KG.glatt(np.array([px(*p) for p in Ls]), 2), 1.0, col, br, 0.9 * ka)
+            qm = px(*MESS); rr_ = np.random.default_rng(4)
+            for k in range(26): dx, dy = rr_.normal(0, 34), rr_.normal(0, 26); o.plate((qm[0] + dx - 7, qm[1] + dy - 5, qm[0] + dx + 7, qm[1] + dy + 5), 0.8 * ka, fill=(120, 124, 136), border=(150, 154, 166), radius=1)
             if len(L) > 1: KG.strich(o, L, 1.0, ROT, 4.0, 0.9 * ka)
             if len(B) > 1: KG.strich(o, B, 1.0, KHAKI_T, 3.0, 0.8 * ka, luecke=10.0)
-            qm = px(*MESS); o.dot(qm, 9, HELL, 0.8 * ka); o.text((qm[0] + 16, qm[1] - 34), "MESSINES", "Inter-Bold.otf", 24, HELL, 0.9 * ka, "l", 3.0)
+            o.text((qm[0] + 30, qm[1] - 78), "MESSINES", "Inter-Bold.otf", 26, HELL, 0.9 * ka, "l", 3.0); o.text(px(2.918, 50.7462), "DOUVE", "Inter-Medium.otf", 17, (110, 140, 180), 0.9 * ka, "l", 3.0)
+            o.text((qb[0] + 26, qb[1] + 120), "GERMAN LINE", "Inter-Bold.otf", 17, ROT, 0.9 * ka, "l", 2.0); o.text((qb[0] - 300, qb[1] + 120), "BRITISH LINE", "Inter-Bold.otf", 17, KHAKI_T, 0.9 * ka, "l", 2.0)
+            q0 = px(2.868, 50.726); q1 = px(2.868 + 1000.0 / front.MX, 50.726); o.line([q0, q1], HELL, 3.0, 0.8 * ka); o.text(((q0[0] + q1[0]) / 2, q0[1] + 8), "1 KM", "Inter-Bold.otf", 17, HELL, 0.8 * ka, "m", 2.0)
             marke(o, qb, "CHRISTMAS TREE", ka * ramp(ta, 1420.9, 1421.4), -70, -80, 26, AMBER, sub="BETWEEN THE TRENCHES")
-            P = KG.glatt(np.array([qb, ((qb[0] + qh[0]) / 2, (qb[1] + qh[1]) / 2 - 40), qh]), 3); KG.weg(o, P, ramp(ta, 1421.6, 1423.3), AMBER, ka * (1 - ramp(ta, 1423.6, 1424.6)), 3.5)
+            P = KG.glatt(np.array([qb, ((qb[0] + qh[0]) / 2, (qb[1] + qh[1]) / 2 - 40), qh]), 3); KG.weg(o, P, ramp(ta, 1421.6, 1423.3), AMBER, ka, 3.5)
             if ta > 1423.2: KG.ankunft(o, qh, ta, 1423.2, AMBER, ka)
-            marke(o, qh, "FARMHOUSE", ka * ramp(ta, 1422.6, 1423.1) * (1 - ramp(ta, 1424.0, 1424.8)), 70, 60, 26, TEXT, sub="REGIMENTAL STAFF")
+            marke(o, qh, "FARMHOUSE", ka * ramp(ta, 1422.6, 1423.1), 70, 60, 26, TEXT, sub="REGIMENTAL STAFF")
         # Schilder am Mann: erst die Aufgabe, der Name genau aufs Wort
         schild(o, cam, br, "DISPATCH RUNNER", auf(ta, 1425.6, 1433.9, 0.35), -150, -170, 28, TEXT, sub="REGIMENTAL STAFF")
         KG.tafel(o, "THE MAN ON THE RHINE", "“CHEST TOO TIGHT” · OCTOBER 1914", auf(ta, 1427.9, 1431.0, 0.35))
