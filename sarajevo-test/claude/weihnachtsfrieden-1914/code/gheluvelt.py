@@ -300,7 +300,7 @@ def trage(ph, last=True):
 # ------------------------------------------------------------------------------------------------ das Modell
 KERN = (-768.0, -480.0, 1248.0, 480.0)                                 # fein gerasterter Boden (4 m); aussen 32 m
 FREI = [(LAGER[0] - 12, LAGER[1] - 10, LAGER[2] + 12, LAGER[3] + 12), (-262.0, -118.0, 500.0, 118.0), (TABAK[0] - 6, TABAK[1] - 6, TABAK[2] + 8, TABAK[3] + 6), (MUEHLE[0] - 16, MUEHLE[1] - 14, MUEHLE[0] + 16, MUEHLE[1] + 14)]
-FALL = (0.30, 0.64) if drei.LOOK else (0.2, 0.42)                                        # Dauer der zwei Sturz-Zwischenbilder (Runde 9: laenger, damit man das Fallen sieht)
+FALL = (0.36, 0.78) if drei.LOOK else (0.2, 0.42)                                        # Dauer der zwei Sturz-Zwischenbilder (Runde 9: laenger, damit man das Fallen sieht)
 T_AUF = 427.7; T_HINTEN = 440.3; T_HALT = 446.3; T_FEUER = 453.4; T_ENDE = 456.0      # sie stehen auf · die Eigenen kommen · sie halten · Schuesse in den Ruecken · Abend (Zeiten der neuen Sprecherfassung)
 class Daten: pass
 
@@ -506,7 +506,7 @@ class Gheluvelt:
         if drei.LOOK:                                                                                                      # Runde 9 (Nutzer: „da koennen noch deutlich mehr fallen“, 7:00–7:23): eigener Zufallsstrom, die alte Aufstellung bleibt
             r2 = np.random.RandomState(914); frei = np.where(F.tf > 1e8)[0]; ix = r2.permutation(frei)[:130]; F.tf[ix] = 429.0 + r2.uniform(0, 1, 130) ** 0.7 * 10.8 + wl[ix] * 0.25; F.tl[ix] = 1e9      # vorn fallen 390 von 500 statt 260
             frei = np.where((A.tf > 1e8) & ~A.strasse & ~((A.x0 > 383.0) & (A.y > -22.0) & (A.y < 12.0)))[0]; ix = r2.permutation(frei)[:150]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, 150) ** 0.8 * 14.0                                          # auch die hintere Gruppe verliert im Vorgehen Maenner (vorher: erst durch die Schuesse in den Ruecken)
-            frei = np.where((A.tf > 1e8) & ~A.strasse & (A.x0 < 383.0) & (np.abs(A.y + 5.0) < 15.0))[0]; ix = r2.permutation(frei)[:26]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, len(ix)) * 3.2                 # ... und zwar auch vor der Kamera (429–432,5 s)
+            frei = np.where((A.tf > 1e8) & ~A.strasse & (A.x0 < 390.0) & (np.abs(A.y + 5.0) < 15.0) & ~((np.abs(A.x0 - 392.0) < 4.0) & (np.abs(A.y + 7.0) < 6.0)))[0]; ix = r2.permutation(frei)[:30]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, len(ix)) * 3.2                 # ... und zwar auch vor der Kamera (429–432,5 s)
             n2 = 120; E.x0 = np.concatenate([E.x0, r2.uniform(-112.0, -80.0, n2)]); E.y = np.concatenate([E.y, r2.uniform(-20.0, 118.0, n2)]); t0 = 429.0 + r2.uniform(0.0, 10.5, n2); E.t0 = np.concatenate([E.t0, t0]); E.v = np.concatenate([E.v, r2.uniform(2.3, 2.9, n2)])
             E.tf = np.concatenate([E.tf, t0 + r2.uniform(5.0, 14.0, n2)]); E.gr = np.concatenate([E.gr, r2.uniform(0.94, 1.06, n2)]); E.tint = np.concatenate([E.tint, np.clip(1.0 + r2.normal(0, 0.05, (n2, 3)), 0.86, 1.14) * r2.uniform(0.88, 1.04, (n2, 1))])
             E.h = np.concatenate([E.h, r2.random(n2)]); E.h2 = np.concatenate([E.h2, r2.random(n2)]); E.ph = np.concatenate([E.ph, r2.random(n2)]); E.n = 150 + n2
