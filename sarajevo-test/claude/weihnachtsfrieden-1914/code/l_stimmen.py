@@ -37,7 +37,7 @@ GEMESSENE ZEITLEISTE (Satzanfaenge aus pausen.json; v2 = Untertitelzeit + 1,65 s
  H 760,4–766,9  „two days later the Pope asks the governments for a ceasefire at Christmas (760,4) · it doesn't happen (765,4)“ – Europakarte, Rom.
  I 766,9–777,2  „on December 19th the British attack (767,0) · less than 3 kilometers south of Messines (769,9) · at a hamlet called St. Yvon
                 (772,45) · they get as far as the German wire (774,8–777,1)“ – Karte; dann das Feld: sie laufen, fallen, wenige erreichen den Draht.
-Uebergaben: Anfang = Aufblende aus Schwarz (0,6 s; k_linie endet mit Abblende). Ende = das Bild steht ab 776,6 still, Abblende 776,15–777,15 (1 s).
+Uebergaben: Anfang = Aufblende aus Schwarz (0,6 s; k_linie endet mit Abblende). Ende = das Bild steht ab 776,6 still, Abblende 776,75–777,15.
 ACHTUNG: „the dead stay where they fell“ wird in v2 erst 777,5–779,7 gesprochen, also NACH dem Ende dieses Abschnitts (in m_heiligabend).
 
 BELEGT: Henry Williamson, London Rifle Brigade (1/5th London), Ploegsteert Wood („Plugstreet“), 19 Jahre, vorher Angestellter (Sun Fire Office);
@@ -763,7 +763,7 @@ class Szene:
         for k, (m, d) in enumerate(SCHNITT):
             if d > 0 and abs(ta - m) < d: w = ease((ta - (m - d)) / (2 * d)); A = S[k](ta).astype(np.float32); B = S[k + 1](ta).astype(np.float32); a = (A * (1 - w) + B * w + 0.5).astype(np.uint8); break
         if a is None: a = S[sum(1 for (m, _) in SCHNITT if ta >= m)](ta)
-        f = ramp(ta, self.A0 + 0.02, self.A0 + 0.6) * (1 - ramp(ta, self.A0 + self.DUR - 1.05, self.A0 + self.DUR - 0.05))   # Abblende 1 s (0,4 s wirkte im 1080p-Lauf 68 wie ein Sprung)
+        f = ramp(ta, self.A0 + 0.02, self.A0 + 0.6) * (1 - ramp(ta, self.A0 + self.DUR - 0.45, self.A0 + self.DUR - 0.05))
         if f < 0.999: a = (a.astype(np.float32) * f + 0.5).astype(np.uint8)
         return a
 
