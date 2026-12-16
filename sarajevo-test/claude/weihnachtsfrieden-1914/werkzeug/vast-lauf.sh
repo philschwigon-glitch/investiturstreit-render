@@ -36,7 +36,7 @@ for eintrag in ${SZENEN:?}; do
     echo "KAPUTT $sz Stueck $i, neu: $(tail -c 400 $W/aus/$sz/t$i.log | tr '\r' '\n' | tail -3 | cut -c1-160 | tr '\n' '|')"; rm -f $W/aus/$sz/t$i/*.mp4
     read a b < <(python3 -c "import sys;d=float(sys.argv[1]);n=int(sys.argv[2]);i=int(sys.argv[3]);f=int(round(d*30));print(f*i//n/30, f*(i+1)//n/30)" $dur $N $i)
     (cd $W/repo/$P && OUTDIR=$W/aus/$sz/t$i timeout -s ABRT ${FRIST:-900} python3 -X faulthandler code/$sz.py video $a $b > $W/aus/$sz/t$i.log 2>&1; mv $W/aus/$sz/t$i/*.mp4 $f)
-    ffprobe -v error -show_entries format=duration -of csv=p=0 $f > /dev/null 2>&1 && echo "Stueck $i neu ok" || { echo "FEHLER $sz Stueck $i wieder kaputt"; tail -20 $W/aus/$sz/t$i.log; rm -f $f; }
+    [ "$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $f 2>/dev/null)" = "$soll" ] && echo "Stueck $i neu ok"   # Lauf 73: 262-Byte-Datei galt als ok || { echo "FEHLER $sz Stueck $i wieder kaputt"; tail -20 $W/aus/$sz/t$i.log; rm -f $f; }
   done
   # jedes Stueck einzeln schieben (GitHub nimmt nichts ueber 100 MB; so sieht man auch, wie weit der Upload ist). Lokal: ffmpeg -f concat -c copy
   for i in $IDX; do
