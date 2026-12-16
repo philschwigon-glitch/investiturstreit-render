@@ -356,5 +356,13 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - **Historisch:** Ablösung 26.12. durch einen Brustwehr-Laufgraben (`q_messines._laufgraben`); Offizier kommt im Graben, nicht über den Schnee; beim Winken erst aus dem Graben, dann Heraussteigen.
 - **Figuren:** Händedruck n_begegnung/p_weihnachtstag (Abstand, Hände in der Mitte), Bairnsfather Hände in den Taschen, Angriff 19.12. vorgebeugt + Treffer-Ruck, Flaggen-Zeichen im Bild (nur Overlay).
 - **p_weihnachtstag:** Bolzplatz im Schnee (`_platz`, Linien, Mützen-Tore), jubelnde Zuschauer.
-- Kleinkram: Teppich in München aus, Ohren statt Gesicht in Mengen, Kopf-unten-Pferde aus, Ausgabe-Tische hinten ruhig, Gesten in g_befehl seltener, Kerzen ruhiger und größer, ein Pferd im Stabshof weniger.
+- Kleinkram: Teppich in München schwach (0,4; ganz aus flimmerte die Menge stärker), Ohren statt Gesicht in Mengen, Kopf-unten-Pferde aus, Ausgabe-Tische hinten ruhig, Gesten in g_befehl seltener, Kerzen ruhiger und größer, ein Pferd im Stabshof weniger.
 - Ton: `v2_lille.mp3` (L-Bruchstück 291,69–291,90 stumm), liegt NICHT im Repository.
+
+## Runde 10 gerendert (16.12., 1080p, SCALE=1, Commit 180af93)
+- Datei: `ausgabe/muster/weihnachtsfrieden_0-25min02_runde10_1080p_mit_ton.mp4` (45 066 Bilder = soll, 1502,2 s, 712 MB; nicht im Repository).
+- Herkunft: a, c, e aus `vast-weihnacht-77`; f, g, h `-78`; i, j, k `-79`; m, n `-80`; q, r `-81`; p `-82`; l `-83`. `-84` angefangen und gelöscht (leer). Nächster freier ZIEL: `-85`.
+- Pannen: zwei Maschinen verloren kurz die Verbindung zu GitHub (Push-Wiederholung hat gereicht); e_lechfeld auf dem A40 sehr langsam (~1400 s für 51 s Film, ein Teil > 7 s/Bild).
+- Prüfung: alle Stückzahlen stimmen, `leer.py` sauber, keine Ausreißer; große Sprünge nur an Szenenanfängen (Blenden) und 24,6 s / 38,8–39,1 s (bekannter Flug).
+  Flimmern p (1125/1134 s) und r (1350/1377/1389 s) ruhig (≤ 1,5); München 127 s noch 3,3 gegen 2,6 in Runde 7 (Menge).
+- Maschinen gelöscht, Liste geprüft (nur alarich-a1 und 66246990, nicht angefasst).
