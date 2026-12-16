@@ -9,7 +9,7 @@ import numpy as np
 import graben, innen as I
 from drei import Geo
 
-SCHNEE = np.array((0.86, 0.89, 0.95)); ZIEGEL = np.array((0.37, 0.275, 0.245))
+SCHNEE = np.array((0.86, 0.89, 0.95)); ZIEGEL = np.array((0.31, 0.24, 0.22))
 
 def ruine(g, ax, ay, z, r):
     def wand(p0, p1, prof, fenster=(), dick=0.42):
@@ -63,7 +63,7 @@ def graben_r(R, F, ziele=((-78.0, 6.0, 1.3), (-80.0, 25.0, 3.0))):
     finally: del R.mesh
     geo = next(g_ for g_, m in fang if m is G.m_feld2); D = np.array(geo.data(), np.float32).reshape(-1, 3, 10); x0, y0, ab = G.x0, G.y0, G.ab
     X, Y, Z = D[..., 0].astype(float), D[..., 1].astype(float), D[..., 2].astype(float); U, V = X - x0, Y - y0; grund = F.h(X, Y) + G.rel(U, V) * G._rand(U, V); C = D[..., 6:9]
-    schnee = (np.abs(C - SCHNEE).max(-1) < 0.006) | (np.abs(C - SCHNEE * np.array((0.94, 0.955, 0.985))).max(-1) < 0.006)
+    schnee = C.min(-1) > 0.80                                                      # beide Flanken der Schneerippen (weiss bis blaeulich weiss)
     furche = (schnee & (Z - grund < 0.10) & (U > -ab + 10) & (U < -9)).all(1)
     ax, ay = x0 - ab * 0.52, y0 + 62.0; hof = ((np.abs(X - ax) < 6.8) & (np.abs(Y - ay) < 5.3)).all(1)
     g = Geo(); I.add(g, D[~(furche | hof)].reshape(-1, 10)); ruine(g, ax, ay, float(F.h(ax, ay)), np.random.default_rng(62)); G.m_feld2_r = R.mesh(g)

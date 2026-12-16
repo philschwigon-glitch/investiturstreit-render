@@ -224,7 +224,7 @@ class Szene:
         wl = np.array(RL)
         nod = 0.04 + 0.16 * auf(ta, 1350.5, 1351.9, 0.4) + 0.12 * auf(ta, 1352.6, 1357.2, 0.5) + 0.14 * sm(ta, 1358.4, 1359.6) + 0.015 * math.sin(0.9 * ta)
         fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta) - 0.55 * auf(ta, 1351.6, 1359.6, 0.9), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
-        hr = fw.hr; nk = Geo(); nk.sphere((0, 0, 0), 1.0, I.SKIN, 0.0, 12, 8); I.add(fw, nk, fw.Hd @ I.tr(-0.40 * hr, 0.0, -0.36 * hr) @ I.sc(0.56 * hr, 0.62 * hr, 0.56 * hr))   # Nacken hautfarben: das Haar endet am Haaransatz
+        hr = fw.hr; nk = Geo(); nk.sphere((0, 0, 0), 1.0, I.SKIN, 0.0, 12, 8); I.add(fw, nk, fw.Hd @ I.tr(-0.40 * hr, 0.0, -0.46 * hr) @ I.sc(0.62 * hr, 0.84 * hr, 0.52 * hr))   # Nacken hautfarben: das Haar endet am Haaransatz
         Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]
         # --- der erste Englaender: kommt heran (echter Gang), bleibt stehen (Netze ueberblendet), Handschlag, Zigaretten
         def kommt(tan, pe, ang, art, h, ph1, arme):
