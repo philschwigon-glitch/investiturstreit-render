@@ -338,3 +338,10 @@ Alle sechs neuen Module liegen vor (l_stimmen, m_heiligabend, n_begegnung, p_wei
 - **Freigegeben:** m_heiligabend (Nachtfarben = Referenz `wf/mh_d3.jpg`), n_begegnung (Kerzen und Bäumchen auf der Brustwehr ab ~1056 s, nach Quellen erst nach der Begegnung Möckel/Huss), p_weihnachtstag (nach Ruine/Furchen-Fix 1142/1188 geprüft).
 
 Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesicht, Kugelhände, Wenzl überall gleich (Mütze, blondes Haar darunter), Boden ab Heiligabend überall gefroren/weiß.
+
+## Runde 9 gerendert (16.12., 1080p, SCALE=1) – Fassung 0–25:02 an den Nutzer
+- Datei: `ausgabe/muster/weihnachtsfrieden_0-25min02_runde9_1080p_mit_ton.mp4` (45 066 Bilder = soll, 1502,2 s, Ton = Sprecher v2, 747 MB; nicht im Repository).
+- Herkunft der Stücke: a, c (ohne 1,2,4), e, l aus `vast-weihnacht-68`; c 1,2 aus `-70`, c 4 aus `-76`; f, g, h aus `-72`; i (ohne 6,7), j, k aus `-73`; i 6 aus `-74`, i 7 aus `-75`; m, n, q, r aus `-69`; p aus `-71`.
+- Pannen: (1) apt scheiterte auf 3 Maschinen (security-Spiegel 404 für python3.12-dev) → `vast-lauf.sh` installiert ohne Empfehlungen, mit `-f install` und 4 Versuchen. (2) Maschine 68 (RTX 4090, Spanien) lieferte lila/schwarze Leerbilder und Bildmüll in c-Stücken 1, 2, 4 → neu gerendert; Prüfwerkzeug `wf/leer.py` (sucht flache lila Bilder) über alle Szenen: sauber. (3) p_weihnachtstag hatte keine `__main__`-Zeile. (4) gheluvelt.py: `m_sani_k` stand im Kommentar. (5) Neu gerenderte Stücke werden jetzt an der Bildzahl geprüft (262-Byte-Datei galt als ok).
+- Messung: keine Flimmer-Ausreißer. Kamerahast über 9 nur an den bekannten Stellen (39–50 s Sturzflug; 88, 142, 218, 228, 243, 286, 411–412, 421, 549 s; alle ≤ 10,4).
+- Maschinen gelöscht, Liste geprüft (nur alarich-a1 und eine fremde 66246990, beide nicht angefasst).
