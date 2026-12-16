@@ -781,8 +781,11 @@ class Renderer:
             Mw = (np.eye(4) if M is None else M).T.astype("f4").tobytes()
             if n > 0:
                 if key not in self._ivbo: continue
-                if key not in self._isvao: self._isvao[key] = ctx.vertex_array(si, [(self._ivbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x/i", "inst")])
-                si["M"].write(Mw); self._isvao[key].render(instances=n)
+                iv = self._isvao.get(key)
+                if iv is None or iv[0] is not self._ivbo[key] or iv[1] is not self._ib[key][0]:          # Objektnummer neu vergeben (Netz ersetzt) -> neu binden
+                    if iv is not None: iv[2].release()
+                    iv = self._isvao[key] = (self._ivbo[key], self._ib[key][0], ctx.vertex_array(si, [(self._ivbo[key], "3f 28x", "p"), (self._ib[key][0], "4f 12x/i", "inst")]))
+                si["M"].write(Mw); iv[2].render(instances=n)
             else:
                 if key not in self._vbo: continue
                 if key not in self._svao: self._svao[key] = ctx.vertex_array(sp, [(self._vbo[key], "3f 28x", "p")])

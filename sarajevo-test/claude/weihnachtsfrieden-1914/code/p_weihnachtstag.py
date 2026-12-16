@@ -206,7 +206,25 @@ class Szene:
         self.fp = np.array(self.fg) + self.fd * 6.0; k = Geo(); k.box((-0.16, -0.13, 1.18), (0.16, 0.13, 1.42), (0.20, 0.14, 0.09)); k.box((0.16, -0.085, 1.22), (0.27, 0.085, 1.38), (0.09, 0.08, 0.08)); k.sphere((0.28, 0, 1.30), 0.045, (0.55, 0.60, 0.68), 0.2, 10, 6)
         for a in (0.0, 2.1, 4.2): I.limb(k, (0.0, 0.0, 1.18), (0.50 * math.cos(a), 0.50 * math.sin(a), 0.0), 0.026, 0.024, HOLZ, 6)
         q = self.fp - self.fd * 0.0; self.put(g, k, q[0], q[1], ang + math.pi)
-        self.m_foto = self.R.mesh(g)
+        self.m_foto = self.R.mesh(g); self.m_platz = self.R.mesh(self._platz())
+
+    def _platz(self):
+        """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien und Mittellinie als festgetretene Spur im Schnee
+        (5 cm ueber dem Boden, 18 cm breit), Mittelkreis, Tore aus je zwei Muetzen. ANGENOMMEN: Form und Groesse (16 x 12 m, ein Bolzplatz)."""
+        g = Geo(); C = (0.66, 0.68, 0.74); u0, u1, v0, v1 = -33.5, -17.5, -10.0, 2.5; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
+        def spur(P, b=0.18):
+            for (a1, c1), (a2, c2) in zip(P[:-1], P[1:]):
+                L = math.hypot(a2 - a1, c2 - c1); n = max(1, int(L / 0.8)); e = ((c1 - c2) / L * b / 2, (a2 - a1) / L * b / 2)
+                for i in range(n):
+                    p1 = (a1 + (a2 - a1) * i / n, c1 + (c2 - c1) * i / n); p2 = (a1 + (a2 - a1) * (i + 1) / n, c1 + (c2 - c1) * (i + 1) / n)
+                    Q = [self.W(p1[0] - e[0], p1[1] - e[1], 0.05), self.W(p2[0] - e[0], p2[1] - e[1], 0.05), self.W(p2[0] + e[0], p2[1] + e[1], 0.05), self.W(p1[0] + e[0], p1[1] + e[1], 0.05)]
+                    g.quads(np.array([Q], np.float32), C)
+        spur([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)]); spur([(um, v0), (um, v1)])
+        spur([(um + 1.8 * math.cos(a), vm + 1.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)])
+        for uu in (u0, u1):                                                                     # Tore: je zwei Muetzen im Schnee
+            for dv in (-1.6, 1.6):
+                p = self.W(uu, vm + dv, 0.0); m = Geo(); m.revolve([(0.11, 0.0), (0.11, 0.07), (0.0, 0.08)], 12, (0.36, 0.38, 0.33) if uu < um else (0.44, 0.38, 0.24)); I.add(g, m, I.tr(*p))
+        return g
 
     def _mesh(self, name, geo):
         R = self.R; alt = self.tmp.pop(name, None)
@@ -243,10 +261,18 @@ class Szene:
             for du, dv, ang, deutsch in ((-6.0, 10.0, 1.5, True), (-3.4, 10.2, 1.62, False), (2.0, 10.1, 1.5, True)): self.put(g, deut(5, nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92))) if deutsch else brit(nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92))), du, dv, ang)
         if k in (4, 41):                                                                       # Williamson und ein Deutscher am Grab
             du, dv = self.wgrab; d1 = sm(1131.4, 1133.2, ta); red_w = sm(1133.3, 1134.0, ta) * (1 - sm(1139.2, 1139.9, ta)); red_d = sm(1140.2, 1140.8, ta) * (1 - sm(1148.8, 1149.4, ta)); hand = sm(1146.3, 1147.3, ta)
-            f = brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1, reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 else (None, (0.34 + 0.05 * red_w * math.sin(ta * 2.6) + 0.10 * hand, -0.14, 1.12 - 0.08 * hand)), h=1.76)
-            self.put(g, f, du - 0.35, dv - 1.75, math.pi / 2 - 1.15 * d1); P["wil"] = self.W(du - 0.35, dv - 1.75, 1.92)
-            f = deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1, reach=(None, (0.30 + 0.05 * red_d * math.sin(ta * 2.4) + 0.16 * hand, -0.12 + 0.12 * hand, 1.10 - 0.06 * hand)) if red_d > 0.02 else None, h=1.73)
-            self.put(g, f, du + 1.05, dv - 1.55, math.pi / 2 + 1.35 * d1); P["dt"] = self.W(du + 1.05, dv - 1.55, 1.89)
+            # Runde 10 (Nutzer 6:10: wirklich die Haende geben): beide machen einen halben Schritt aufeinander zu, drehen sich gerade zueinander, die rechten Haende treffen sich in der Mitte
+            pw0, pd0 = np.array((du - 0.35, dv - 1.75)), np.array((du + 1.05, dv - 1.55)); e = (pd0 - pw0) / np.linalg.norm(pd0 - pw0); a0 = math.atan2(e[1], e[0]); st = sm(1145.4, 1146.6, ta)
+            pw = pw0 + e * 0.32 * st; pd = pd0 - e * 0.30 * st; sep = float(np.linalg.norm(pd - pw)); vf = sep / 2 - 0.02
+            aw = (math.pi / 2 - 1.15 * d1) * (1 - st) + a0 * st; ad = (math.pi / 2 + 1.35 * d1) * (1 - st) + (a0 + math.pi) * st; sch = 0.03 * math.sin(ta * 9.0) * sm(1147.2, 1147.6, ta) * (1 - sm(1149.0, 1149.6, ta))
+            kww = dict(walk=round(0.32 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}; kwd = dict(walk=round(0.30 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}
+            rw = (None, (0.34 + 0.05 * red_w * math.sin(ta * 2.6), -0.14, 1.12)) if hand < 0.02 else (None, (0.34 + (vf - 0.34) * hand, -0.14 + 0.13 * hand, 1.12 - 0.12 * hand + sch))
+            f = brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1 * (1 - st), reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 else rw, h=1.76, **kww)
+            self.put(g, f, pw[0], pw[1], aw); P["wil"] = self.W(pw[0], pw[1], 1.92)
+            rd = (None, (0.30 + 0.05 * red_d * math.sin(ta * 2.4) + (vf - 0.30) * hand, -0.12 + 0.11 * hand, 1.10 - 0.10 * hand + sch)) if red_d > 0.02 else None
+            f = deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1 * (1 - st), reach=rd, h=1.73, **kwd)
+            self.put(g, f, pd[0], pd[1], ad); P["dt"] = self.W(pd[0], pd[1], 1.89)
+            if hand > 0.5: self._hd = (np.asarray(self.W(*pw)), np.asarray(self.W(*pd)))
         if k in (5, 51):                                                                       # Bairnsfather und der Leutnant
             g1 = sm(1156.2, 1157.2, ta) * (1 - sm(1159.9, 1160.5, ta)); sn = max(math.exp(-((ta - 1158.0) / 0.16) ** 2), math.exp(-((ta - 1159.5) / 0.16) ** 2)); g2 = sm(1160.3, 1161.3, ta); ab1 = ta > 1158.0; ab2 = ta > 1159.5; D = 0.80
             hr = (0.22 + 0.36 * g1, -0.16 + 0.12 * g1, 0.95 + (0.30 if not ab1 else 0.16) * g1); hl = (0.20 + 0.24 * g2, 0.14, 0.98 + 0.10 * g2)
@@ -299,6 +325,9 @@ class Szene:
                 if j == 0 and ta < 1190.0: hd = np.asarray(f.hands[1], float); f.sphere(tuple(hd + (0.0, 0.03, 0.06)), 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
                 self.put(g, f, q[0], q[1], ang)
             if ta >= 1190.0: p = self.W(B[0], B[1], 0.11 + bz); g.sphere(p, 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
+            for j, (su, sv, deutsch) in enumerate(((-31.0, -11.4, True), (-29.6, -11.7, False), (-26.8, -11.3, True), (-23.9, -11.6, False), (-21.6, -11.3, True), (-19.4, -11.5, False), (-24.6, 3.9, True), (-28.2, 4.0, False))):   # Runde 10: Zuschauer am Rand, freuen sich (Arme hoch)
+                jb = max(0.0, math.sin(ta * 1.1 + j * 1.9)) ** 4 * sm(1190.4, 1191.4, ta); a_ = round(1.20 * jb, 2); b_ = round(0.2 + 2.1 * jb, 2); kw = dict(arms=((a_, b_), (a_, b_)), turn=round(0.15 * math.sin(ta * 0.5 + j), 2))
+                self.put(g, deut(10 + j, **kw) if deutsch else brit(**kw), su, sv, math.pi / 2 if sv < 0 else -math.pi / 2)
             P["ball"] = self.W(-26.0, -4.0, 2.0)
         return g, P
 
@@ -358,6 +387,7 @@ class Szene:
         if ks >= 3: fest += [self.m_grab]
         if ks >= 4: fest += [self.m_volk]
         if ks >= 6: fest += [self.m_foto]
+        if ks >= 9: fest += [self.m_platz]
         du, dv, rad = self.SCH[k]; c = self.W(du, dv); R.sonne(fest + ([dyn] if dyn is not None else []), center=c, radius=rad, soft=0.5 if rad > 100 else 0.16)
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 300.0)); e = np.array(cam.eye, float); D = 0.8 * cam.far; p = e + np.array(SONNE) * D
         for rad_, al, em in [(900.0 * 0.945 ** q, 0.011 + 0.0011 * q, 1.0 + 0.02 * q) for q in range(44)] + [(70.0, 1.0, 3.4)]:

@@ -178,7 +178,7 @@ class Szene:
                 for j in range(5 - k):
                     w = 2 * math.pi * (j + 0.37 * k) / (5 - k); p = (PT[0] + rb * 0.96 * math.cos(w), PT[1] + rb * 0.96 * math.sin(w), PT[2] + zb + 0.03)
                     I.limb(g, p, (p[0], p[1], p[2] + 0.09), 0.013, 0.013, (0.93, 0.90, 0.80), 6); self.kerzen.append((p[0], p[1], p[2] + 0.125))
-        for p in self.kerzen: fl.sphere(p, 0.028, (1.0, 0.80, 0.42), 1.0, 8, 6)
+        for p in self.kerzen: fl.sphere(p, 0.040, (1.0, 0.80, 0.42), 1.0, 8, 6)            # Runde 10 (Nutzer 9:53: Baum flackert): groesser, damit die Flamme nie unter ein Bildpunkt faellt
         self.m_flammen = R.mesh(fl)
         # ferne Paare und Gruppen im Niemandsland (gebacken)
         typD = [MS.landser(None, False, nah=False, art=10 + k, h=r.uniform(1.68, 1.80), arms=((0.2, 0.4), (0.1, 0.3)), turn=r.uniform(-0.3, 0.3)) for k in range(4)]
@@ -278,7 +278,7 @@ class Szene:
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
         R.draw(self.m_stat); R.draw(mk); R.draw(mt)
-        fl = 1.0 + 0.08 * math.sin(ta * 2.1) + 0.05 * math.sin(ta * 5.3 + 1.0); R.draw(self.m_flammen, emis=2.2 * fl, lit=0.0)
+        fl = 1.0 + 0.04 * math.sin(ta * 1.7); R.draw(self.m_flammen, emis=1.6 * fl, lit=0.0)
         for i, (p, ang) in enumerate(self.koepfe + tuple((k[0], k[1]) for k in self.kk[::2])):                      # Atem in der Frostluft
             u = ((ta + 1.3 * i) % 3.6) / 3.6
             if u < 0.5: q = u / 0.5; R.draw(self.m_hauch, I.place(p[0] + (0.14 + 0.30 * q) * math.cos(ang), p[1] + (0.14 + 0.30 * q) * math.sin(ang), p[2] - 0.05 + 0.10 * q, 0.0, 0.035 + 0.10 * q), alpha=0.20 * min(1.0, q * 5) * (1 - q) ** 1.3, lit=0.0, emis=0.9, depth_write=False)

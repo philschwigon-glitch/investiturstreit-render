@@ -14,6 +14,7 @@ from drei import Geo
 from front import soldat, _rausch, _sm, ERDE
 
 SONNE = (-0.8596, -0.4963, 0.1219)                                     # Richtung zur Sonne: Azimut 240 Grad, 7 Grad hoch
+GASSEN = (-17.0, -6.5, 4.0, 14.5, 25.0, 35.5, 48.5); GASSE = 2.6                    # Gassen im Draht (v-Mitte, halbe Breite): hier gehen Figuren durch den Verhau
 SCHNEE = np.array((0.86, 0.89, 0.95)); ERDE_T = np.array((0.34, 0.27, 0.21)); SACK = np.array((0.50, 0.45, 0.36)); HOLZ = (0.30, 0.22, 0.15); KHAKI_ = (0.46, 0.40, 0.26); FG_ = (0.34, 0.37, 0.33)
 ZIEGEL = np.array((0.31, 0.24, 0.22))
 
@@ -143,12 +144,19 @@ class Graben:
         dr = []
         for fn, sgn, v0, v1 in ((self.uc, -1, -200.0, 200.0), (self.ub, 1, -200.0, 200.0)):
             for off in (13.0, 16.0, 19.0):
-                u, v, w = self._pfad(fn, sgn * off, v0 + off * 0.3, v1, 3.4); P = []
+                u, v, w = self._pfad(fn, sgn * off, v0 + off * 0.3, v1, 3.4); P = []; LU = []
                 for a, b_ in zip(u, v):
                     a += r.uniform(-0.5, 0.5); b_ += r.uniform(-0.6, 0.6); zz = self.z(a, b_); h_ = r.uniform(0.95, 1.2); x, y = self.x0 + a, self.y0 + b_
-                    g.box((x - 0.045, y - 0.045, zz - 0.2), (x + 0.045, y + 0.045, zz + h_), HOLZ); g.box((x - 0.05, y - 0.05, zz + h_), (x + 0.05, y + 0.05, zz + h_ + 0.035), tuple(SCHNEE)); P.append((x, y, zz + h_ - 0.08))
-                P = np.array(P); dr += [P, P - (0, 0, 0.42)]
-                if off < 19: Q = P.copy(); Q[1::2, 0] += sgn * 3.0; Q[1::2, 2] -= 0.5; dr.append(Q)
+                    lu = any(abs(b_ - c) < GASSE for c in GASSEN); LU.append(lu)                                  # Runde 10: Gassen im Draht (Nutzer 7:31: lief durch den Zaun)
+                    if not lu: g.box((x - 0.045, y - 0.045, zz - 0.2), (x + 0.045, y + 0.045, zz + h_), HOLZ); g.box((x - 0.05, y - 0.05, zz + h_), (x + 0.05, y + 0.05, zz + h_ + 0.035), tuple(SCHNEE))
+                    P.append((x, y, zz + h_ - 0.08))
+                P = np.array(P); st = 0
+                for i in range(len(P) + 1):
+                    if i == len(P) or LU[i]:
+                        if i - st >= 2:
+                            S_ = P[st:i]; dr += [S_, S_ - (0, 0, 0.42)]
+                            if off < 19: Q = S_.copy(); Q[1::2, 0] += sgn * 3.0; Q[1::2, 2] -= 0.5; dr.append(Q)
+                        st = i + 1
         self.l_draht = R.lines(dr); self.m_ausbau = R.mesh(g)
 
     def _leute(self, r):

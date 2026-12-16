@@ -86,6 +86,18 @@ def quad(a):
     h, w = a.shape[:2]; return Image.fromarray(a[:, (w - h) // 2:(w - h) // 2 + h])
 def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
 def sm(t, a, b): return ease(ramp(t, a, b))
+def flagge(o, x, y, art, a, w=54.0):
+    """Kleines Flaggen-Zeichen im Bild (nur Zuordnung, kein Gegenstand der Welt): art "gb" = Union Flag, "de" = Reichsflagge schwarz-weiss-rot."""
+    if a <= 0.004: return
+    h = w * 0.5; x0, y0, x1, y1 = x, y, x + w, y + h
+    if art == "de":
+        for k, c in enumerate(((20, 20, 22), (236, 236, 230), (200, 30, 36))): o.plate((x0, y0 + k * h / 3, x1, y0 + (k + 1) * h / 3), a, fill=c, border=c, radius=0)
+    else:
+        o.plate((x0, y0, x1, y1), a, fill=(10, 36, 110), border=(10, 36, 110), radius=0)
+        for (p0, p1) in (((x0, y0), (x1, y1)), ((x0, y1), (x1, y0))): o.line([p0, p1], (240, 240, 240), h * 0.22, a); o.line([p0, p1], (200, 20, 40), h * 0.08, a)
+        o.line([(x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)], (240, 240, 240), h / 3, a); o.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], (240, 240, 240), h / 3, a)
+        o.line([(x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)], (200, 20, 40), h / 5, a); o.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], (200, 20, 40), h / 5, a)
+    o.line([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], (30, 30, 34), 1.5, a)
 def schnittcam(target, dist, az, el, fov, h, oben=1.8):
     """Lupenkamera fuer ein Schnittbild: die Nahebene liegt in der Schnittflaeche (h = waagrechter Abstand Auge–Schnitt), alles davor faellt weg."""
     e = math.radians(el); c = Cam(target, dist, az, el, fov); c.near = max(0.3, h * math.cos(e) + (dist * math.sin(e) - oben) * math.sin(e) - 0.03); c.P = drei.perspective(fov, drei.W / drei.H, c.near, c.far); c.VP = c.P @ c.V; return c
@@ -285,7 +297,7 @@ class Szene:
         tx, ty = fx - 4.3 - 0.9, fy - 2.0; self.tuer = (fx - 4.3, fy - 2.0, zh); g.box((fx - 4.42, fy - 2.6, zh - 0.1), (fx - 4.28, fy - 1.4, zh + 2.05), (0.24, 0.17, 0.11)); g.box((fx - 5.6, fy - 3.0, zh - 0.12), (fx - 4.3, fy - 1.0, zh + 0.06), (0.47, 0.44, 0.40))
         for k, (dx, dy, a) in enumerate(((-7.2, 3.4, -0.6), (-8.0, 4.6, -2.2), (-6.4, 5.0, 2.6))): x, y = fx + dx, fy + dy; I.add(g, LF.mann(None, gepaeck=False, gewehr=False), I.place(x, y, float(W.H(x, y)), a))
         import leben as LB
-        for k, (dx, dy, a) in enumerate(((-10.5, -8.5, 0.3), (-12.4, -7.6, 0.5))): x, y = fx + dx, fy + dy; I.add(g, LB.pferd(((0.30, 0.20, 0.13), (0.20, 0.15, 0.11))[k], kopf_unten=k == 1), I.place(x, y, float(W.H(x, y)), a))
+        for k, (dx, dy, a) in enumerate(((-10.5, -8.5, 0.3),)): x, y = fx + dx, fy + dy; I.add(g, LB.pferd(((0.30, 0.20, 0.13), (0.20, 0.15, 0.11))[k], kopf_unten=k == 1), I.place(x, y, float(W.H(x, y)), a))
         g.box((fx - 9.0, fy - 10.4, zh - 0.2), (fx - 8.86, fy - 6.0, zh + 1.05), MS.HOLZ); g.box((fx - 14.0, fy - 10.4, zh + 0.95), (fx - 8.9, fy - 10.26, zh + 1.07), MS.HOLZ)
         for xx in (-14.0, -11.5): g.box((fx + xx - 0.07, fy - 10.4, zh - 0.2), (fx + xx + 0.07, fy - 10.26, zh + 1.07), MS.HOLZ)
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=0); x, y = fx - 12.0, fy + 9.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.4))
@@ -499,7 +511,7 @@ class Szene:
         flaeche(o, [px(*p) for p in self.wald], (46, 78, 52), 0.55 * a); o.line([px(*p) for p in self.wald], (88, 128, 92), 2.0, a * 0.8)
         KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 3.0, a * 0.9); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
         for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.853, 50.758, "WULVERGHEM"), (2.9185, 50.7275, "LE GHEER")): q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
-        q = px(2.862, 50.768); o.text(q, "BRITISH", "Inter-Bold.otf", 22, KHAKI, a * 0.9, "m", 2.5); q = px(2.945, 50.762); o.text(q, "GERMAN", "Inter-Bold.otf", 22, GRAU, a * 0.9, "m", 2.5)
+        q = px(2.862, 50.768); o.text(q, "BRITISH SIDE", "Inter-Bold.otf", 30, KHAKI, a, "m", 2.5); q = px(2.945, 50.762); o.text(q, "GERMAN SIDE", "Inter-Bold.otf", 30, (236, 110, 96), a, "m", 2.5)   # Runde 10 (Nutzer 655: klarer, wer wo): groessere Seitennamen in den Linienfarben
         KG.strich(o, KG.glatt([px(*p) for p in ((2.800, 50.748), (2.84, 50.752), (2.87, 50.7545), (2.90, 50.7525), (2.93, 50.748), (2.953, 50.744), (2.99, 50.742))], 2), 1.0, (62, 92, 132), 3.0, a * 0.8); q = px(2.842, 50.7545); o.text((q[0], q[1] - 20), "DOUVE", "Inter-Medium.otf", 13, (96, 128, 170), a * 0.9, "l", 1.5)
         if not angriff: q = px(*YVON); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), "ST. YVON", "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         mp = px(*MESS); o.dot(mp, 7, AMBER, a, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 30), "MESSINES", "Inter-Bold.otf", 24, AMBER, a, "l", 2.5)
@@ -523,7 +535,7 @@ class Szene:
             t2 = a * ramp(ta, 772.4, 772.8); o.dot(yv, 8 + 16 * (1 - ramp(ta, 772.4, 773.4)), KHAKI, t2 * 0.3); o.dot(yv, 7, TEXT, a, outline=(255, 255, 255)); o.plate((yv[0] + 30, yv[1] - 62, yv[0] + 222, yv[1] - 6), t2); o.text((yv[0] + 46, yv[1] - 52), "ST. YVON", "Inter-Bold.otf", 30, TEXT, t2, "l", 2.5, shadow=False)
             KG.tafel(o, "19 DECEMBER 1914", "BRITISH ATTACK · PLOEGSTEERT WOOD", a * auf(ta, 767.1, 773.3), farbe=KHAKI)
     def s_brit(self, ta):
-        R, W = self.R, self.W; ka = ramp(ta, 654.6, 655.3)
+        R, W = self.R, self.W; ka = ramp(ta, 654.2, 655.5)
         if ka > 0.999: o = self.leer(); self.k_plug(o, ta, ka); return self.ende(o)
         yb = MS.YW - 3.0; xb = float(W.bx(yb)); zf = float(W.H(xb, yb)) + 0.04 - MS.TIEF_F; A_ = 1.7; yc = yb + A_; el = 8.0; d = 7.6 - 0.4 * sm(ta, 651.3, 655.4)
         cam = schnittcam((xb + 0.45, yb, zf + 1.30), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_); W.licht(0.0); W.schatten((xb, yb - 10.0, self.zb), 90.0)
@@ -746,18 +758,30 @@ class Szene:
         R, W = self.R, self.W; kk = ramp(ta, 766.6, 767.3); ka = 1 - ramp(ta, 773.2, 774.0)
         if ka > 0.999: o = self.leer(); (self.k_papst(o, ta, 1.0) if kk < 1 else None); self.k_plug(o, ta, kk, True); return self.ende(o)
         cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.012); self.fahnen(ta, dorf=False); NP = 16
-        for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):
-            x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); kipp = MS.s1(te, te + 0.45, ta)
-            if reicht and ta >= te: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.2 * dy)) if kipp >= 1 else R.draw(W.m_bsteh, I.place(x, yy, z + 0.12 * kipp, 0.0) @ I.ry(math.pi / 2 * kipp))
-            elif ta < te: R.draw(self.m_blauf[int((x + 400.0) / 2.3 * NP + i * 5) % NP], I.place(x, yy, z, 0.0))
-            else: R.draw(W.m_bsteh, I.place(x, yy, z + 0.15 * kipp, 0.3 * dy) @ I.ry(math.pi / 2 * kipp))
-        o = Overlay(cam); self.regnen(o, ta, 0.5 * self.regen_a(cam)); schild(o, cam, (self.gi - 15.5, self.YI - 6.0, self.zi + 1.15), "THE GERMAN WIRE", auf(ta, 774.9, 777.3), -150, -110, 26, TEXT)
+        for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):                                                 # Runde 10 (Nutzer 6:43: spazierten und kippten um): vorgebeugt im Laufschritt; getroffen: Ruck zurueck, dann sacken sie zusammen
+            x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); kipp = MS.s1(te + 0.18, te + 0.75, ta); ruck = math.sin(math.pi * min(1.0, max(0.0, (ta - te) / 0.22))) if ta >= te else 0.0
+            if reicht and ta >= te: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.2 * dy)) if kipp >= 1 else R.draw(W.m_bsteh, I.place(x, yy, z + 0.12 * kipp, 0.0) @ I.ry(math.pi / 2 * kipp * 0.85 + 0.22 * (1 - kipp) - 0.30 * ruck))
+            elif ta < te: R.draw(self.m_blauf[int((x + 400.0) / 2.3 * NP + i * 5) % NP], I.place(x, yy, z, 0.0) @ I.ry(0.24))
+            elif kipp >= 1: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.3 * dy))
+            else: R.draw(W.m_bsteh, I.place(x, yy, z + 0.15 * kipp, 0.3 * dy) @ I.ry(math.pi / 2 * kipp * 0.85 + 0.22 * (1 - kipp) - 0.30 * ruck))
+        o = Overlay(cam); self.regnen(o, ta, 0.5 * self.regen_a(cam))
+        for k in range(7):                                                                                             # Muendungsfeuer an der deutschen Brustwehr (stilisiert, kein Blut)
+            q = cam.px((self.gi - 1.2, self.YI - 14.0 + 4.6 * k, self.zi + 1.05))
+            if q is not None and 773.0 < ta < 778.0:
+                f = max(0.0, math.sin(ta * 7.3 + k * 2.1)) ** 6
+                if f > 0.05: o.dot(q, 3.0 + 4.0 * f, (255, 226, 150), f * 0.9)
+        a_ = auf(ta, 774.0, 777.6); schild(o, cam, (self.gi - 15.5, self.YI - 6.0, self.zi + 1.15), "THE GERMAN WIRE", auf(ta, 774.9, 777.3), -150, -110, 26, TEXT)
+        qb = cam.px((self.gi - 34.0, self.YI + 4.0, self.zi + 2.4)); qd = cam.px((self.gi + 1.0, self.YI + 12.0, self.zi + 2.6))
+        if qb is not None: flagge(o, qb[0] - 27, qb[1] - 60, "gb", a_); o.text((qb[0], qb[1] - 72), "BRITISH", "Inter-Bold.otf", 20, KHAKI, a_, "m", 2.0)
+        if qd is not None: flagge(o, qd[0] - 27, qd[1] - 60, "de", a_); o.text((qd[0], qd[1] - 72), "GERMAN", "Inter-Bold.otf", 20, (236, 110, 96), a_, "m", 2.0)
         KG.tafel(o, "ST. YVON", "19 DECEMBER 1914", auf(ta, 774.0, 777.6)); self.k_plug(o, ta, ka, True); return self.ende(o, 0.1)
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; ta = t + self.A0; im = self._frame(ta); a = auf(ta, 608.8, 615.3, 0.8) + auf(ta, 684.0, 694.2, 0.8)
-        return lageplan.nah(im, "messines", a, ta, "ro", unter="DECEMBER 1914")
+        im = lageplan.nah(im, "messines", a, ta, "ro", unter="DECEMBER 1914")
+        b = auf(ta, 640.6, 651.4, 0.8)                                                                                 # Runde 10: wo die Stimmen sind – Wenzls Graben, gegenueber der britische
+        return lageplan.abschnitt(im, b, ta, "graben_dt2", unter="DECEMBER 1914") if b > 0.004 else im
     def _frame(self, ta):
         S = (self.s_regel, self.s_hoch, self.s_nacht, self.s_kopf, self.s_brit, self.s_will, self.s_melder, self.s_hof, self.s_kreuz, self.s_general, self.s_reden, self.s_angriff); a = None
         for k, (m, d) in enumerate(SCHNITT):

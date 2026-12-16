@@ -433,9 +433,9 @@ class Szene:
         def arme(ruh, leer_, r=None):                                                                                # Arme haengen / leere Haende zeigen (seitlich angehoben, Handflaechen offen)
             a = 0.06 + 0.50 * leer_; return dict(arms=((a, 0.25 + 0.5 * leer_), (a, 0.25 + 0.5 * leer_)), spread=round(0.55 * leer_, 3))
         def greif(k):                                                                                                # rechte Hand nach vorn (k = 0..1), sonst haengt sie
-            return (None, (0.16 + 0.44 * k, -0.20 + 0.20 * k, 0.86 + 0.20 * k)) if k > 0.02 else None
+            return (None, (0.16 + 0.26 * k, -0.20 + 0.20 * k, 0.86 + 0.16 * k)) if k > 0.02 else None          # Runde 10 (Nutzer 3:08: wirklich die Haende geben): naeher, Haende treffen sich in der Mitte
         sch = 0.035 * math.sin(11.0 * t)
-        for i, (art, h, x1, y, v, ta_, deutsch) in enumerate(((11, 1.76, 0.60, -0.45, 1.2, 961.0, True), (14, 1.71, 0.61, 0.62, 1.2, 961.3, True), (21, 1.74, -0.60, -0.45, 1.2, 961.1, False), (23, 1.79, -0.61, 0.62, 1.2, 961.5, False))):
+        for i, (art, h, x1, y, v, ta_, deutsch) in enumerate(((11, 1.76, 0.42, -0.45, 1.2, 961.0, True), (14, 1.71, 0.43, 0.62, 1.2, 961.3, True), (21, 1.74, -0.42, -0.45, 1.2, 961.1, False), (23, 1.79, -0.43, 0.62, 1.2, 961.5, False))):
             sg = 1.0 if deutsch else -1.0; rest = max(0.0, ta_ - t); s = v * rest - (v * 0.35 if rest > 0.7 else v * rest * rest / 1.4 * 0.5 / 0.35 * 0.7 if rest > 0 else 0.0); s = max(0.0, v * rest - 0.3 * v * min(rest, 0.6)); x = mi + x1 + sg * s; ang = math.pi if deutsch else 0.0; kw = dict(kopf="muetze" if deutsch else "brit", art=art, h=h, rucksack=False)
             if rest > 0: kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
             else:
@@ -468,10 +468,10 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ D · Bairnsfather im Graben
     def s_bairns(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.kD, t); xb, zf = self.bxB, self.zfB; self.welt(cam, t, lights=[((xb + 0.2, YB - 2.5, zf + 2.6), 7.0, (0.22, 0.20, 0.16))])
-        s = anlauf(t - 996.3, 1.05, 0.6); s = min(s, 4.6) - 0.5 * max(0.0, 0) ; weg = 4.6; s = weg * sm(t, 996.3, 1001.0) if False else min(anlauf(t - 996.3, 1.05, 0.6), weg); y = YB + s; x = float(W.bx(y)) + 0.10; geht = 0 < s < weg
+        s = anlauf(t - 996.3, 1.05, 0.6); s = min(s, 4.6) - 0.5 * max(0.0, 0) ; weg = 2.6; s = min(anlauf(t - 996.3, 1.05, 0.6), weg)   # Runde 10 (Nutzer 3:42: lief in die Wand): nur bis vor die naechste Schulterwehr; y = YB + s; x = float(W.bx(y)) + 0.10; geht = 0 < s < weg
         frier = 0.012 * math.sin(5.2 * t) * (not geht); blick = sm(t, 987.6, 988.8) * (1 - sm(t, 990.6, 991.8))
         if geht: kw = dict(walk=round(s / (1.44 * 1.78 / 1.75), 4), tempo="walk", lean=0.08)
-        else: kw = dict(reach=((0.13, -0.15, round(1.20 + frier, 3)), (0.15, 0.15, round(1.14 - frier, 3))), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))
+        else: kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))
         ang = math.pi / 2 if t > 996.3 else -math.pi / 2 + 0.25; ang = -math.pi / 2 + 0.25 + (math.pi - 0.25) * sm(t, 995.9, 996.7)
         g, M = self.nah("bf", bairns, x, y, ang, z=self.Hf(x, y) + 0.04 - MS.TIEF_F, **kw); kp = self.kopf(g, M); self.atem(kp, ang, t, 0.1)
         zeig = sm(t, 1000.0, 1000.7)                                                                                   # seine Maenner: einer zeigt hinueber
@@ -494,7 +494,7 @@ class Szene:
         for i, (x1, dy, art, h, t1) in enumerate(((9.0, 1.55, 0, 1.78, 1006.9), (7.4, 2.5, 21, 1.74, 1007.3), (8.0, 1.25, 23, 1.79, 1007.6))):                # Bairnsfather und zwei Maenner kommen an die Hecke
             rest = max(0.0, t1 - t); s = max(0.0, 1.25 * rest - 0.375 * min(rest, 0.6)); x = hx + x1 - s; y = YH + dy; kw = {} if i == 0 else dict(kopf="brit", art=art, h=h, rucksack=False)
             if rest > 0: kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
-            elif i == 0: kw.update(lean=0.10, turn=round(0.2 * math.sin(0.6 * t), 3), reach=((0.13, -0.15, 1.20), (0.15, 0.15, 1.14)))
+            elif i == 0: kw.update(lean=0.10, turn=round(0.2 * math.sin(0.6 * t), 3), reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)))
             else: a = round(1.20 * orgel, 3); b = round(0.2 + 2.15 * orgel, 3); kw.update(arms=((a, b), (a, b)), nod=round(0.1 * orgel + 0.05 * orgel * math.sin(6.0 * t + i), 3))
             g, M = self.nah("h%d" % i, bairns if i == 0 else fig, x, y, -0.12, **kw); Kp.append(self.kopf(g, M)); self.atem(Kp[-1], 0.1, t, 0.3 * i)
         # der Sergeant: kommt mit, geht 1019,6 die Hecke entlang ins Dunkel, kommt 1023,9 zurueck, Zigarren in der Hand
@@ -618,7 +618,11 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------
     def frame(self, t):
-        ta = t + self.A0; im = self._frame(ta); im = lageplan.nah(im, "st_yvon", auf(ta, 942.4, 951.2, 0.7), ta, "ro", "24 DEC 1914"); im = lageplan.nah(im, "ploegsteert", auf(ta, 1081.2, 1088.6, 0.7), ta, "ro", "24 DEC 1914")   # die EINE nahe Karte des Films (lageplan.nah)
+        ta = t + self.A0; im = self._frame(ta); im = lageplan.nah(im, "st_yvon", auf(ta, 942.4, 951.2, 0.7), ta, "ro", "24 DEC 1914"); im = lageplan.nah(im, "ploegsteert", auf(ta, 1081.2, 1088.6, 0.7), ta, "ro", "24 DEC 1914")
+        b = auf(ta, 951.6, 962.4, 0.7)                                                                                 # Runde 10: von wo nach wo – zwei Sachsen in die Mitte, spaeter Bairnsfathers Sergeant von der britischen Seite
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "mitte", weg=["graben_dt", "mitte"], u=ramp(ta, 952.4, 960.0), name="NEAR ST. YVON", unter="24 DEC 1914", dorf=None)
+        b = auf(ta, 1000.4, 1029.6, 0.7)
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_br", weg=(["graben_br", "mitte"] if ta > 1020.0 else None), u=ramp(ta, 1021.0, 1028.0), name="NEAR ST. YVON", unter="BRITISH SIDE", farbe=KHAKI, dorf=None)   # die EINE nahe Karte des Films (lageplan.nah)
         f = ramp(ta, self.A0 + 0.02, self.A0 + 0.42) * (1 - ramp(ta, self.A0 + self.DUR - 0.5, self.A0 + self.DUR - 0.05))
         if f < 0.999: im = (im.astype(np.float32) * f + 0.5).astype(np.uint8)
         return im

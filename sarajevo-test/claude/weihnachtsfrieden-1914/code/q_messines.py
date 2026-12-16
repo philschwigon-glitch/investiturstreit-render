@@ -51,7 +51,8 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
  · Zahl der Figuren zwischen den Linien: 200 Khaki, 240 Feldgrau. „Bring in the dead“: zwei Tragen mit zugedeckter Last, keine Toten am Boden.
  · Lichtzeiten: Heiligabend Daemmerung, 25.12. vormittags Sonne im Suedosten, 14 Uhr Sonne im Suedwesten (wie graben.licht), 26.12. 3 Uhr sternklare
    Frostnacht (bewusst hell gehalten, damit man etwas sieht), Morgen des 26.12. Sonne knapp ueber dem Horizont im Suedosten.
- · Abloesung: Weg ueber das freie Feld hinter der Stellung (ein Laufgraben ist im Modell nicht gebaut). Wer Wenzl davon erzaehlt, ist nicht ueberliefert:
+ · Abloesung: durch einen Laufgraben (Runde 10). Gebaut als Brustwehr-Laufgraben (zwei Erdwaelle, 1,3 m), weil das Grundwasser in Flandern
+   tiefe Graeben nicht zuliess; Verlauf und Form im Einzelnen angenommen. Wer Wenzl davon erzaehlt, ist nicht ueberliefert:
    zwei Maenner des abgeloesten Regiments am Weg.
  · Kompaniefuehrer: Offizier mit Schirmmuetze (befehl.offizier), unbenannt. Die „eine Regel“ nach dem Sprechertext bei 10:07 (Kopf bei Tag nicht ueber den Rand).
  · Schuesse „weiter unten“: nur Rauch und Schneespritzer, die Maenner gehen zurueck; ob jemand getroffen wurde, sagt der Text nicht.
@@ -72,6 +73,10 @@ GRENZEN = (1203.4, 1209.6, 1218.3, 1238.8, 1255.0, 1261.7, 1275.9, 1288.7, 1298.
 HALB = 0.45                                                                # halbe Dauer der weichen Ueberblendungen
 
 
+def gasse(v, d, d0=4.0, d1=11.5):
+    """Runde 10: wer zwischen die Linien geht, nimmt die naechste Gasse im Draht (graben.GASSEN; Draht 13–19 m vor dem Graben). -> (v, dv/dd)"""
+    vg = min(graben.GASSEN, key=lambda c: abs(c - v)); q = min(1.0, max(0.0, (d - d0) / (d1 - d0))); w = q * q * (3 - 2 * q); dw = 6 * q * (1 - q) / (d1 - d0) if 0 < q < 1 else 0.0
+    return v + (vg - v) * w, (vg - v) * dw
 def _dir(az, el):
     a, e = math.radians(az), math.radians(el); return (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
 
@@ -123,12 +128,12 @@ class Szene:
         self.kv = np.array([k[1] - G.y0 for k in G.koepfe])
         self.vW = float(G.wenzl[1] - G.y0); self.uW = float(G.wenzl[0] - G.x0); self.zW = float(G.z(self.uW, self.vW))
         # ---- Rufer (B) und der Mann mit den Zigarren (D): freie Plaetze auf dem Auftritt
-        self.vR = self.frei(-20.0, -15.0); self.vZ = self.frei(46.0, 51.0); self.vB = self.frei(13.0, 18.0)
+        self.vR = self.frei(-20.0, -15.0); self.vZ = self.frei(46.9, 50.1); self.vB = self.frei(13.0, 18.0)
         # ---- Menge zwischen den Linien (E): ein Netz, wirft Schatten
         self._menge(r); self._baum(); self._kleinzeug(); self.RH = None
         # ---- Wege
         uu = np.concatenate([np.linspace(120.0, float(G.uc(-11.0)) + 4.6, 240)]); vv = -11.0 - 22.0 * ((uu - uu[-1]) / (120.0 - uu[-1])) ** 1.5
-        self.kol = self._bahn(uu, vv)
+        self.kol = self._bahn(uu, vv); self.m_lauf = R.mesh(self._laufgraben(self.kol))
         dl = np.array(sorted([p for p in F.dl if front.ST_YVON[1] - 200 < p[1] < front.UNTERSTAND[1] + 60], key=lambda p: p[1]), float)
         self.weg_n = [(front.ST_YVON[0], front.ST_YVON[1])] + [tuple(p) for p in dl if p[1] > front.ST_YVON[1] + 150] + [(G.x0, G.y0)]
 
@@ -138,6 +143,26 @@ class Szene:
     def ub(self, v): return float(self.G.ub(v))
     def frei(self, v0, v1):
         c = np.arange(v0, v1, 0.25); d = [np.min(np.abs(self.kv - v)) for v in c]; return float(c[int(np.argmax(d))])
+    def _laufgraben(self, B):
+        """Runde 10 (Nutzer 8:10: nach vorn ging es durch Laufgraeben, nicht ueber das freie Feld): Laufgraben als Brustwehr-Graben – zwei Erdwaelle von
+        1,3 m beiderseits des Weges (im nassen Flandern wurde nach oben gebaut statt tief gegraben), Kronen mit Schnee, Innenseite Erde/Saecke."""
+        S, U, V, Z = B; g = Geo(); r = np.random.default_rng(26); ss = np.arange(0.0, S[-1] - 3.0, 1.2)
+        prof = ((0.72, -0.15, 0), (0.80, 1.18, 0), (1.02, 1.32, 1), (1.40, 1.30, 1), (2.15, -0.15, 1))         # (Abstand von der Wegmitte, Hoehe, 1 = Schnee)
+        H = 1.0 + 0.06 * np.sin(ss * 0.9) + 0.04 * r.standard_normal(len(ss))
+        for sd in (1, -1):
+            Q, C = [], []
+            for i in range(len(ss) - 1):
+                if sd < 0 and S[-1] - 31.6 < ss[i] < S[-1] - 26.4: continue                                      # Ausweiche: hier stehen die zwei vom abgeloesten Regiment
+                A_ = []
+                for s_, h_ in ((ss[i], H[i]), (ss[i + 1], H[i + 1])):
+                    u, v, z, w = self.auf(B, s_); nx, ny = -math.sin(w) * sd, math.cos(w) * sd
+                    A_.append([(self.x0 + u + nx * d, self.y0 + v + ny * d, float(self.G.z(u + nx * d / 1.0, v + ny * d)) + hh * h_) for d, hh, _ in prof])
+                for j in range(len(prof) - 1):
+                    q = [A_[0][j], A_[1][j], A_[1][j + 1], A_[0][j + 1]]
+                    if sd < 0: q = q[::-1]
+                    Q.append(q); C.append(graben.SCHNEE * 0.96 if prof[j][2] and prof[j + 1][2] else (graben.SACK * 0.62 if j == 0 else graben.ERDE_T * 1.1))
+            g.quads(np.array(Q, np.float32), np.array(C, np.float32))
+        return g
     def _bahn(self, uu, vv):
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(uu), np.diff(vv)))]); zz = np.array([self.G.z(float(u), float(v)) for u, v in zip(uu, vv)]); return (s, uu, vv, zz)
     def auf(self, B, s):
@@ -415,7 +440,7 @@ class Szene:
         ps = self.auf(B, B[0][-1] - 29.0); A = (ps[0] + 0.3, ps[1] + 1.9); Bq = (ps[0] - 1.0, ps[1] + 2.3)
         dyn.append((self.fig("ab1", lambda: self.deutscher(31, rucksack=True, reach=(None, (0.36, -0.20, 1.18)), turn=-0.2)), I.place(*self.P(*A), -1.75))); dyn.append((self.fig("ab2", lambda: self.deutscher(33, rucksack=True, turn=0.3)), I.place(*self.P(*Bq), -1.2)))
         cam = KG.fahrt([(1261.0, (pw[0] - 5.0, pw[1] + 1.2, pw[2] + 1.0, 17.0, 296.0, 12.0, 36.0)), (1268.0, (pw[0] - 4.5, pw[1] + 1.2, pw[2] + 1.0, 14.5, 302.0, 11.0, 36.0)), (1276.6, (pw[0] - 3.0, pw[1] + 1.2, pw[2] + 1.1, 11.5, 308.0, 10.0, 36.0))], t)
-        self.welt(cam, NACHT, t - 1200.0, dyn=dyn, leben=False); o = Overlay(cam)
+        self.welt(cam, NACHT, t - 1200.0, dyn=dyn, stat=(self.m_lauf,), leben=False); o = Overlay(cam)
         for k, (m, M) in enumerate(dyn[:6]):
             q = ((t + k * 0.7) / 2.9) % 1.0
             if q < 0.5: q2 = q / 0.5; c, s_ = M[0, 0], M[1, 0]; self.R.draw(self.G.m_hauch, I.place(M[0, 3] + 0.25 * c + 0.2 * c * q2, M[1, 3] + 0.25 * s_ + 0.2 * s_ * q2, M[2, 3] + 1.52 + 0.1 * q2, 0.0, 0.04 + 0.10 * q2), alpha=0.20 * min(1.0, q2 * 5) * (1 - q2) ** 1.3, lit=0.0, emis=0.7, depth_write=False)
@@ -427,10 +452,11 @@ class Szene:
     # ------------------------------------------------------------------------------------------- H / J / K · Wenzl an der Brustwehr
     def offiziere(self, t, dyn):
         """Kompaniefuehrer kommt 1283–1286 auf dem Pfad hinter der Rueckenwehr von Sueden, bleibt hinter Wenzl stehen, hebt die Hand; ab 1299 ein zweiter."""
-        vz = self.vW + 2.6; v = vz - 1.0 * max(0.0, 1286.3 - t); u = self.uc(self.vW) + 4.3 + 0.1 * (v - vz) * 0.0; self.pO = self.P(u, vz)
+        # Runde 10 (Nutzer 8:26: offen im Schnee herumlaufen waere unmoeglich): der Offizier kommt IM Graben (Sohle, Rueckwandseite) von Sueden
+        vz = self.vW + 2.6; v = vz - 1.0 * max(0.0, 1286.3 - t); u = self.uc(v) + 0.38; uz = self.uc(vz) + 0.38; self.pO = self.P(uz, vz)
         if t < 1286.3: dyn.append((self.g_offizier((v + 60.0) / SCHRITT), I.place(*self.P(u, v), math.pi / 2)))
-        else: dyn.append((self.g_offizier(None, ease(ramp(t, 1286.4, 1287.3)) * (1 - 0.5 * ease(ramp(t, 1297.0, 1298.4))) ), I.place(*self.P(u, vz), math.pi + 0.25 * ease(ramp(t, 1286.3, 1287.0)) - 0.25)))
-        self.pO2 = self.P(u + 0.3, self.vW - 2.4)
+        else: dyn.append((self.g_offizier(None, ease(ramp(t, 1286.4, 1287.3)) * (1 - 0.5 * ease(ramp(t, 1297.0, 1298.4))) ), I.place(*self.P(uz, vz), math.pi + 0.25 * ease(ramp(t, 1286.3, 1287.0)) - 0.25)))
+        self.pO2 = self.P(self.uc(self.vW - 2.4) + 0.38, self.vW - 2.4)
         if t > 1297.5: dyn.append((self.g_offizier(None, 0.0), I.place(*self.pO2, math.pi + 0.3)))
     def licht_morgen(self, t): return _mix(_mix(NACHT, DAEMMER, ease(ramp(t, 1287.5, 1292.5))), MORGEN, ease(ramp(t, 1293.5, 1318.0)) * 0.85 + 0.15 * ramp(t, 1318.0, 1322.0))
     def englaender(self, t, dyn, t0=1294.0):
@@ -502,18 +528,26 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------- M · Winken, sie steigen heraus
     def heraus(self, t, dyn, t0=1326.3):
-        """Deutsche winken oben auf der Brustwehr; ab t0 gehen nach und nach Maenner beider Seiten in die Mitte."""
+        """Runde 10 (Nutzer 9:03–9:10: erst aus dem Graben winken, erst danach heraus – vorher wurde noch geschossen): beide Seiten winken zuerst vom
+        Auftritt aus dem Graben (nur Kopf, Schultern, Arm ueber der Deckung); ab t0 steigen nach und nach Maenner heraus (1,4 s) und gehen in die Mitte."""
+        KL = 1.4; self._vfrei = getattr(self, "_vfrei", {})
         for k, v in enumerate((-13.0, -7.5, 1.8, 7.2, 10.0, 21.0, 25.5, 36.0, -18.0, 30.0, -4.0)):
             if abs(v - self.vB) < 3.5: continue
-            u = self.uc(v) - 3.1 - 0.3 * (k % 3); tg = t0 + 0.9 * k + 1.5; d = 1.15 * max(0.0, t - tg)
-            if d <= 0: dyn.append((self.g_wink(True, k, t) if t > 1322.6 + 0.3 * k else self.g_steh(True, k), I.place(*self.P(u, v), math.pi + 0.1 * math.sin(k))))
-            elif d < self.ab * 0.5 - 12 - 2.0 * (k % 4): self.geher(dyn, True, k % 3, u - d, v + 0.04 * d * math.sin(k), math.pi, d)
-            else: dyn.append((self.g_steh(True, k), I.place(*self.P(u - (self.ab * 0.5 - 12 - 2.0 * (k % 4)), v + 0.04 * d * math.sin(k)), math.pi)))
+            u = self.uc(v) - 3.1 - 0.3 * (k % 3); tg = t0 + 0.9 * k + 1.5; d = 1.15 * max(0.0, t - tg - KL); vi = self._vfrei.setdefault(k, self.frei(v - 1.2, v + 1.2)); ui = self.uc(vi) - 0.56; zi = self.G.z(ui, vi)   # im Graben neben den festen Posten
+            if t < tg: dyn.append((self.g_wink(True, k, t) if t > 1322.6 + 0.3 * k else self.g_steh(True, k), I.place(self.x0 + ui, self.y0 + vi, zi, math.pi + 0.1 * math.sin(k))))
+            elif t < tg + KL:
+                e = ease((t - tg) / KL); uu = ui + (u - ui) * e; vv = vi + (v - vi) * e; zz = zi + (self.G.z(u, v) - zi) * min(1.0, e * 1.6) + 0.25 * math.sin(math.pi * e)
+                dyn.append((self.g_steh(True, k), I.place(self.x0 + uu, self.y0 + vv, zz, math.pi)))
+            elif d < self.ab * 0.5 - 12 - 2.0 * (k % 4): vr, dv = gasse(v, d); self.geher(dyn, True, k % 3, u - d, vr, math.atan2(dv, -1.0), d)
+            else: dd = self.ab * 0.5 - 12 - 2.0 * (k % 4); dyn.append((self.g_steh(True, k), I.place(*self.P(u - dd, gasse(v, dd)[0]), math.pi)))
         for k, v in enumerate((-9.0, -5.5, 1.0, 4.0, 9.5, 14.0, 21.0, -17.0)):
-            u = self.ub(v) + 2.5; tg = t0 + 0.4 + 0.8 * k; d = 1.15 * max(0.0, t - tg); lim = self.ab * 0.5 - 14 - 2.0 * (k % 3)
-            if d <= 0: dyn.append((self.g_wink(False, k % 3, t) if k % 4 != 3 else self.g_steh(False, k % 3), I.place(*self.P(u, v), 0.15 * math.sin(k * 3.0))))
-            elif d < lim: self.geher(dyn, False, k % 2, u + d, v, 0.0, d)
-            else: dyn.append((self.g_steh(False, k % 3), I.place(*self.P(u + lim, v), 0.0)))
+            u = self.ub(v) + 2.5; tg = t0 + 0.4 + 0.8 * k; d = 1.15 * max(0.0, t - tg - KL); lim = self.ab * 0.5 - 14 - 2.0 * (k % 3); ui = self.ub(v); zi = self.G.z(ui, v) + 0.80   # auf einer Stufe im Graben (nicht modelliert, von hier nicht zu sehen)
+            if t < tg: dyn.append((self.g_wink(False, k % 3, t) if k % 4 != 3 else self.g_steh(False, k % 3), I.place(self.x0 + ui, self.y0 + v, zi, 0.15 * math.sin(k * 3.0))))
+            elif t < tg + KL:
+                e = ease((t - tg) / KL); uu = ui + (u - ui) * e; zz = zi + (self.G.z(u, v) - zi) * min(1.0, e * 1.6) + 0.25 * math.sin(math.pi * e)
+                dyn.append((self.g_steh(False, k % 3), I.place(self.x0 + uu, self.y0 + v, zz, 0.0)))
+            elif d < lim: vr, dv = gasse(v, d); self.geher(dyn, False, k % 2, u + d, vr, math.atan2(dv, 1.0), d)
+            else: dyn.append((self.g_steh(False, k % 3), I.place(*self.P(u + lim, gasse(v, lim)[0]), 0.0)))
     def s_winken(self, t):
         ab = self.ab; dyn = []; self.heraus(t, dyn); L = self.licht_morgen(t)
         cam = KG.fahrt([(1319.6, (self.x0 - 36.0, self.y0 + 8.0, self.F.z0, 64.0, 274.0, 10.5, 38.0)), (1330.0, (self.x0 - 40.0, self.y0 + 9.0, self.F.z0, 60.0, 271.0, 10.0, 38.0))], t)
@@ -536,7 +570,7 @@ class Szene:
         self.welt(cam, L, t - 1250.0, dyn=dyn, stat=[self.m_baum])
         for k, p in enumerate(self.kerzen):
             an = ease(ramp(t, 1329.6 + 0.16 * k, 1330.0 + 0.16 * k))
-            if an > 0: f = 1.0 + 0.12 * math.sin(t * 9.0 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.016, 0.016, 0.034 * f), emis=1.0, lit=0.0, alpha=an); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.03, 0.0, 0.085), emis=1.0, lit=0.0, alpha=0.16 * an * f, depth_write=False)
+            if an > 0: f = 1.0 + 0.06 * math.sin(t * 2.6 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.016, 0.016, 0.034 * f), emis=1.0, lit=0.0, alpha=an); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.03, 0.0, 0.085), emis=1.0, lit=0.0, alpha=0.16 * an * f, depth_write=False)
         o = Overlay(cam); pg = self.P(self.uc(self.vGl) - 2.5, self.vGl, 1.9)
         blase.zeichne(o, cam, pg, "glocke", pulse(t, 1332.4, 1334.6, 0.25, 0.3), "r", 1.0); blase.zeichne(o, cam, (pof[0], pof[1], pof[2] + 1.97), "nein", pulse(t, 1330.2, 1335.2, 0.3, 0.5), "l", 1.0)
         KG.schild(o, (self.x0 + u, self.y0 + v, z + 1.5), "CHRISTMAS TREE", pulse(t, 1330.0, 1332.2, 0.3, 0.4), 120, -110, 26, AMBER, sub="ON THE PARAPET")
@@ -571,6 +605,12 @@ class Szene:
         if a > 0: im = lageplan.nah(im, "messines", a, ta, "ro", unter="25 DECEMBER 1914")
         a = pulse(ta, 1303.6, 1308.4, 0.4, 0.4)
         if a > 0: im = lageplan.nah(im, "gheluvelt", a, ta, "ro", unter="OCTOBER 1914")
+        b = pulse(ta, 1213.2, 1225.0, 0.5, 0.5)                                                                        # Runde 10: von wo nach wo – der Mann mit den Zigarren, die Abloesung durch den Laufgraben, das Winken
+        if b > 0: im = lageplan.abschnitt(im, b, ta, "graben_br", weg=["graben_dt", "graben_br"], u=ramp(ta, 1214.0, 1224.0), unter="25 DECEMBER 1914")
+        b = pulse(ta, 1261.4, 1273.0, 0.5, 0.5)
+        if b > 0: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 1262.0, 1271.0), unter="26 DEC · 3 A.M.")
+        b = pulse(ta, 1321.0, 1333.0, 0.5, 0.5)
+        if b > 0: im = lageplan.abschnitt(im, b, ta, "graben_dt2", unter="26 DECEMBER 1914")
         return im
     def _frame(self, ta):
         S = (self.s_modell, self.s_rufer, self.s_feuer, self.s_zigarren, self.s_menge, self.s_dorf, self.s_nacht, self.s_brust, self.s_hell, self.s_steht, self.s_schuesse, self.s_winken, self.s_baum, self.s_mitte)

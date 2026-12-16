@@ -294,7 +294,12 @@ class Szene:
             a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 528.0, 528.8)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))
             return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
         a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8)) + ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 558.6, 559.4))   # Runde 9 (Nutzer, 8:50): die NAHE Karte Flandern statt der Deutschlandkarte, laenger und noch einmal beim Abstieg
-        return lageplan.nah(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
+        im = lageplan.nah(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
+        b = ramp(ta, 559.0, 559.8) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10 (Nutzer: immer zeigen, von wo nach wo): kleine Frontkarte, der Weg vom Dorf durch den Laufgraben nach vorn
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 560.0, 567.0), unter="DECEMBER 1914")
+        b = ramp(ta, 580.8, 581.6) * (1 - ramp(ta, 590.0, 590.8))
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", unter="LESS THAN 100 M")
+        return im
     def _frame(self, t):
         t = t + self.A0 - DT; S = (lambda x: self.s_feld(x) if x < 533.6 else self.s_antreten(x), self.s_dorf, self.s_muend, self.s_graben, self.s_quer); a = None; n = len(SCHNITT)
         for k, (m, d) in enumerate(SCHNITT):

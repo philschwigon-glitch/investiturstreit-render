@@ -345,3 +345,16 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - Pannen: (1) apt scheiterte auf 3 Maschinen (security-Spiegel 404 für python3.12-dev) → `vast-lauf.sh` installiert ohne Empfehlungen, mit `-f install` und 4 Versuchen. (2) Maschine 68 (RTX 4090, Spanien) lieferte lila/schwarze Leerbilder und Bildmüll in c-Stücken 1, 2, 4 → neu gerendert; Prüfwerkzeug `wf/leer.py` (sucht flache lila Bilder) über alle Szenen: sauber. (3) p_weihnachtstag hatte keine `__main__`-Zeile. (4) gheluvelt.py: `m_sani_k` stand im Kommentar. (5) Neu gerenderte Stücke werden jetzt an der Bildzahl geprüft (262-Byte-Datei galt als ok).
 - Messung: keine Flimmer-Ausreißer. Kamerahast über 9 nur an den bekannten Stellen (39–50 s Sturzflug; 88, 142, 218, 228, 243, 286, 411–412, 421, 549 s; alle ≤ 10,4).
 - Maschinen gelöscht, Liste geprüft (nur alarich-a1 und eine fremde 66246990, beide nicht angefasst).
+
+## Runde 10 (16.12.) – Rückmeldung zur 25-Minuten-Fassung eingebaut (Liste: `quellen/runde10-rueckmeldung.md`)
+- **Schatten:** `drei.py` baut je Bild eine feine Nahkarte (4096², Radius ~0,8·Kameraabstand) aus den aufgezeichneten Zeichenbefehlen (`begin` zeichnet auf, `end` spielt ab);
+  beide Karten rasten auf ganze Texel ein (`_einrasten`) – gegen streifige/kriechende Schatten bewegter Menschen. Abschalten: `NAH=0`.
+  Regel: zwischen `begin` und `end` kein `R.sonne` aufrufen (Schattenkarte vorher setzen).
+- **Orientierung:** `lageplan.abschnitt()` = kleine Frontkarte (deutsche/britische Linie, Niemandsland, Laufgraben, Punkt mit Weg). Eingesetzt in k_linie (560–569, 581–590),
+  l_stimmen (641–651), n_begegnung (952–962, 1000–1030, `dorf=None`, „NEAR ST. YVON“), q_messines (1213–1225, 1261–1273, 1321–1333).
+- **Draht:** Gassen im Drahtverhau (`messines.LUECKEN`, `graben.GASSEN`); in q_messines gehen alle durch die nächste Gasse (`gasse()`).
+- **Historisch:** Ablösung 26.12. durch einen Brustwehr-Laufgraben (`q_messines._laufgraben`); Offizier kommt im Graben, nicht über den Schnee; beim Winken erst aus dem Graben, dann Heraussteigen.
+- **Figuren:** Händedruck n_begegnung/p_weihnachtstag (Abstand, Hände in der Mitte), Bairnsfather Hände in den Taschen, Angriff 19.12. vorgebeugt + Treffer-Ruck, Flaggen-Zeichen im Bild (nur Overlay).
+- **p_weihnachtstag:** Bolzplatz im Schnee (`_platz`, Linien, Mützen-Tore), jubelnde Zuschauer.
+- Kleinkram: Teppich in München aus, Ohren statt Gesicht in Mengen, Kopf-unten-Pferde aus, Ausgabe-Tische hinten ruhig, Gesten in g_befehl seltener, Kerzen ruhiger und größer, ein Pferd im Stabshof weniger.
+- Ton: `v2_lille.mp3` (L-Bruchstück 291,69–291,90 stumm), liegt NICHT im Repository.

@@ -26,6 +26,7 @@ import innen as I, front, heimat, lechfeld as LF, leben as LB, bauten as B, volk
 UEB = 1.6; ZB = 31.0
 XG, XB = -780.0, -872.0; Y0, Y1 = 640.0, 1400.0; YW = 1004.0; YR = 1016.0     # deutsche / britische Linie, Laenge der ausgebauten Graeben, Wenzls Bucht, Rutschstelle
 MX, MY = front.MESSINES; KX = -330.0; YAB, YAUF = 1040.0, 944.0                # oberes Ende der Verbindungsgraeben, Muendungen (hinab / herauf)
+LUECKEN = (772.0, 807.6)                                                       # Gassen im Draht (n_begegnung: Treffpunkt YM, Hecke YH)
 DACH = (982.0, 991.0)                                                          # ueberdeckter Unterstand ueber dem Graben
 FELD = (660.0, 1250.0); RANG, ROTTE, BLOCK = 1.3, 0.9, 12.0                    # Antreteplatz (Schaubild 3 000 Plaetze)
 LEHM = np.array((0.47, 0.38, 0.24)); NASS = np.array((0.28, 0.23, 0.16)); SOHLE = np.array((0.19, 0.16, 0.12)); WASSER = (0.37, 0.37, 0.33)
@@ -451,17 +452,25 @@ class Messines:
         """Draht, Sandsaecke, Pfuetzen, Unterstand, Ofenrohre, Fuhrwerke, Feldkueche, Kisten – alles Feste."""
         R = self.R; r = np.random.default_rng(22); g = Geo(); L = []; self.pfosten = []
         for (fx, sg) in ((self.gx, -1.0), (self.bx, 1.0)):                                                                  # Drahtverhau 12–19 m vor jeder Brustwehr: zwei Pfahlreihen, Draehte laengs und kreuz
-            reihen = []
+            reihen = []; luecke = []
             for d in (12.5, 15.5, 18.5):
-                P = []
+                P = []; LU = []
                 for y in np.arange(Y0 + 2, Y1 - 2, 3.4):
-                    yy = y + r.uniform(-0.6, 0.6); x = float(fx(yy)) + sg * (d + r.uniform(-0.5, 0.5)); z = float(self.H(x, yy)); g.box((x - 0.05, yy - 0.05, z - 0.3), (x + 0.05, yy + 0.05, z + 1.15), HOLZ); P.append((x, yy, z))
-                reihen.append(np.array(P)); self.pfosten += P[::7]
-            for P in reihen: L.append(P + (0, 0, 1.05)); L.append(P + (0, 0, 0.55))
+                    yy = y + r.uniform(-0.6, 0.6); x = float(fx(yy)) + sg * (d + r.uniform(-0.5, 0.5)); z = float(self.H(x, yy)); lu = any(abs(yy - c) < 2.8 for c in LUECKEN)   # Runde 10: Gassen im Draht (Nutzer: liefen durch Zaeune)
+                    if not lu: g.box((x - 0.05, yy - 0.05, z - 0.3), (x + 0.05, yy + 0.05, z + 1.15), HOLZ)
+                    P.append((x, yy, z)); LU.append(lu)
+                reihen.append(np.array(P)); luecke.append(LU); self.pfosten += [p_ for p_, l_ in zip(P[::7], LU[::7]) if not l_]
+            for P, LU in zip(reihen, luecke):
+                st = 0
+                for i in range(len(P) + 1):
+                    if i == len(P) or LU[i]:
+                        if i - st >= 2: L.append(P[st:i] + (0, 0, 1.05)); L.append(P[st:i] + (0, 0, 0.55))
+                        st = i + 1
             n = min(len(p) for p in reihen)
             for i in range(n - 2):
                 for (ra, rb) in ((0, 1), (1, 2)):
-                    if r.random() < 0.85: L.append(np.stack([reihen[ra][i] + (0, 0, r.choice([0.25, 0.6, 1.05])), reihen[rb][i + int(r.integers(0, 3))] + (0, 0, r.choice([0.2, 0.7, 1.0]))]))
+                    j = i + int(r.integers(0, 3)); c1, c2 = r.choice([0.25, 0.6, 1.05]), r.choice([0.2, 0.7, 1.0])
+                    if r.random() < 0.85 and not luecke[ra][i] and not luecke[rb][j]: L.append(np.stack([reihen[ra][i] + (0, 0, c1), reihen[rb][j] + (0, 0, c2)]))
         self.l_draht = R.lines(L)
         for (x, y, rr, t) in self.krater:                                                                                   # Wasser in den Trichtern
             z = float(self.H(x, y)) - t * 0.72; a = np.linspace(0, 2 * math.pi, 13); rp = rr * 0.52; g.tris([[(x, y, z), (x + rp * math.cos(a[i]), y + rp * math.sin(a[i]), z), (x + rp * math.cos(a[i + 1]), y + rp * math.sin(a[i + 1]), z)] for i in range(12)], WASSER)

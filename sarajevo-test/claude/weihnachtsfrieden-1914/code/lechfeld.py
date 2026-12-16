@@ -283,7 +283,8 @@ def schreibfigur(u, art, zt, nah=True):
     st = Geo(); h = np.asarray(f.hands[1], float); I.limb(st, tuple(h + np.array((-0.03, -0.01, 0.07))), (hx, hy, zt + 0.004), 0.006, 0.003, (0.78, 0.62, 0.20), 5); I.add(f, st, np.eye(4)); return f
 def landser(gewehr=None, rucksack=True, wenzl=False, nah=True, muetze=True, art=None, bart=None, **kw):
     kw.setdefault("h", 1.74); kw.setdefault("shoes", (0.30, 0.20, 0.12))
-    if gewehr == "schulter" and (kw.get("reach") is None or kw["reach"][0] is None) and kw.get("halt") is None and I.GANG2:   # Runde 10: auch wenn nur die RECHTE Hand etwas tut, haelt die linke den Kolben (vorher hing das Gewehr frei, Arme gingen hindurch) sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
+    if gewehr == "schulter" and (kw.get("reach") is None or kw["reach"][0] is None) and kw.get("halt") is None and I.GANG2:   # Runde 10: auch wenn nur die RECHTE Hand etwas tut, haelt die linke den Kolben (vorher hing das Gewehr frei, Arme gingen hindurch)
+        sc_ = kw["h"] / 1.75; kw.setdefault("halt", ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), None))     # linke Hand traegt den Kolben („Gewehr ueber“)
     if nah and art is None: _art[0] += 1; art = _art[0]
     if nah and I.KOPF2: kw["kopf_art"] = art                                                                               # der Kopf wird gleich mit dem Gesicht dieses Mannes geformt (kopf.py)
     g = front.soldat(muetze=False, wenzl=wenzl, nah=None if nah else False, **kw)
