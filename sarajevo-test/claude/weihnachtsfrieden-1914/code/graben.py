@@ -48,6 +48,7 @@ def ruine(g, ax, ay, z, r):
 
 class Graben:
     def __init__(self, R, F, furchen=True):                                                       # furchen=False: Ackerfurchen im Niemandsland weglassen (Nahbilder p/q/r – bei tiefer Sonne harte Bahnen)
+        self.furchen = furchen
         self.R, self.F = R, F; x0, y0 = F.x0, F.y0; self.x0, self.y0 = x0, y0
         i = int(np.argmin(np.hypot(F.bl[:, 0] - x0, F.bl[:, 1] - y0))); self.ab = float(np.clip(abs(F.bl[i, 0] - x0), 140.0, 190.0))          # Abstand der Linien hier (Annahme, wie front.py)
         r = np.random.default_rng(26)
@@ -310,7 +311,7 @@ class Graben:
                     if not all(-self.ab + 12 < u < -11 and abs(v) < 185 and frei(u, v) and math.sin(u * 0.045 + 1.0) * math.sin(v * 0.038 + 0.4) > -0.25 for u, v in P): continue
                     (u0, v0), (u1, v1) = P; z0, z1 = self.z(u0, v0), self.z(u1, v1); nx, ny = cw * 0.6, sw * 0.6; X0, Y0, X1, Y1 = self.x0 + u0, self.y0 + v0, self.x0 + u1, self.y0 + v1
                     Q1.append([(X0 - nx, Y0 - ny, z0 + 0.012), (X1 - nx, Y1 - ny, z1 + 0.012), (X1, Y1, z1 + 0.034), (X0, Y0, z0 + 0.034)]); Q2.append([(X0, Y0, z0 + 0.034), (X1, Y1, z1 + 0.034), (X1 + nx, Y1 + ny, z1 + 0.012), (X0 + nx, Y0 + ny, z0 + 0.012)])
-            if furchen: g.quads(Q1, sn1); g.quads(Q2, sn2)                                                     # Zufallsfolge bleibt gleich, nur das Zeichnen entfaellt
+            if self.furchen: g.quads(Q1, sn1); g.quads(Q2, sn2)                                                     # Zufallsfolge bleibt gleich, nur das Zeichnen entfaellt
             eis = (0.50, 0.58, 0.68); schilf = (0.60, 0.52, 0.33); weide = (0.24, 0.19, 0.15); pv = None; kw = 0
             for k in range(-62, 63):                                                                  # Graben: Eisband (1,8 m), Schilfbueschel an beiden Ufern, alle ~24 m eine Kopfweide mit Schneehaube
                 v = k * 2.6; u = -self.ab * 0.36 + 9.0 * math.sin(v * 0.021) + 3.0 * math.sin(v * 0.07 + 1.0); ok_ = frei(u, v, 2.0) and abs(v) < 165; z_ = self.z(u, v) if ok_ else 0.0

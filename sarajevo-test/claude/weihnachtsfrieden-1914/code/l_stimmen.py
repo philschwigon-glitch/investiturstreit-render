@@ -291,7 +291,7 @@ class Szene:
         wg = Geo(); LF.wagen(wg, 0, 0, 0, r, last="kisten", pferde=2); x, y = fx - 27.0, fy - 3.0; I.add(g, wg, I.place(x, y, float(W.H(x, y)) + 0.05, 0.25))
         for (dx, dy, ra, rb) in ((-8.2, -0.6, 0.9, 0.55), (-13.5, 2.4, 1.2, 0.7), (-6.6, 7.2, 0.6, 0.4), (-15.5, -3.5, 1.0, 0.6), (-21.0, 6.5, 1.5, 0.8), (-10.0, 12.5, 0.7, 0.5)):   # Runde 9c: kleiner, flach, Schlammwasser mit hellem Himmelsspiegel
             cx, cy = fx + dx, fy + dy; a_ = np.linspace(0, 2 * math.pi, 15)
-            for (f_, dz, col) in ((0.6, 0.03, (0.30, 0.26, 0.20)), (0.36, 0.035, (0.47, 0.46, 0.43))):
+            for (f_, dz, col) in ((0.6, 0.03, (0.30, 0.26, 0.20)), (0.40, 0.035, (0.40, 0.40, 0.38))):
                 zz = float(W.H(cx, cy)) + dz; ox = 0.12 * ra * (f_ < 0.5); g.tris([[(cx + ox, cy, zz), (cx + ox + f_ * ra * math.cos(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), cy + f_ * rb * math.sin(a_[j]) * (1 + 0.15 * math.sin(3 * a_[j] + dx)), zz), (cx + ox + f_ * ra * math.cos(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), cy + f_ * rb * math.sin(a_[j + 1]) * (1 + 0.15 * math.sin(3 * a_[j + 1] + dx)), zz)] for j in range(14)], col)
         for k in range(5):                                                                                           # Holzstapel an der Hauswand
             for j in range(3 - (k > 2)): g.box((fx - 5.05, fy + 5.0 + 0.62 * j, zh - 0.1 + 0.26 * k), (fx - 4.45, fy + 5.58 + 0.62 * j, zh + 0.14 + 0.26 * k), tuple(np.array((0.40, 0.29, 0.18)) * r.uniform(0.85, 1.1)))
@@ -464,7 +464,7 @@ class Szene:
         R, W = self.R, self.W; gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; yc = MS.YW + A_; el = 7.0; d = 6.3 - 0.4 * sm(ta, 646.6, 652.2); nacht = 0.80
         cam = schnittcam((gx - 1.05, MS.YW, zf + 1.62), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
         W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0); E = R.env                    # Runde 9c: Nachtlicht in der Nahaufnahme neutraler – Feldgrau soll grau-gruenlich bleiben, nicht blau/mint
-        for key in ("sunCol", "skyCol", "gndCol"): c = np.array(E[key]); E[key] = tuple(c + (np.array((1.0, 1.0, 0.96)) * c.mean() - c) * 0.65)
+        E["sunCol"] = (0.62, 0.66, 0.74); E["skyCol"] = (0.32, 0.36, 0.45); E["gndCol"] = (0.19, 0.21, 0.26)   # Ton wie m_heiligabend (abgenommenes Feldgrau bei Nacht), etwas dunkler wegen Regen
         if self._yc != yc: W.schnitt(yc, "sA"); self._yc = yc
         W.welt(cam, ta, nacht); self.leben(cam, ta, nacht); R.draw(W.tmp["sA"], I.tr(0, 0, 0)); W.wenzl_wasser(4.9 + 0.25 * math.sin(0.8 * ta)); W.ratte(ta, MS.YW - 5.0, 7.0, 6.0)
         ka = 0.8 + 0.2 * math.sin(2.2 * ta) + 0.5 * auf(ta, 649.5, 651.5, 0.5); R.line(self.l_kante, ROT3, 10.0, 0.22 * ka, emis=1.4, depth=False); R.line(self.l_kante, ROT3, 3.6, 0.9 * min(1.0, ka), emis=1.6, depth=False)
