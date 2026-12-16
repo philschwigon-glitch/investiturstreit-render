@@ -51,7 +51,7 @@ KHK = (0.43, 0.39, 0.28)                                            # Khaki, etw
 ERDE = (0.30, 0.25, 0.20); HOLZ = (0.50, 0.38, 0.24); DECKE = (0.47, 0.45, 0.42)
 GRENZEN = [1101.5, 1106.3, 1111.5, 1119.4, 1123.6, 1149.7, 1163.2, 1172.8, 1176.4, 1183.3, 1196.7]
 BX, BY = -14.0, 4.0                                                 # Bairnsfather
-FX, FY = 2.0, 2.0                                                   # der Haarschnitt
+FX, FY = 3.6, 3.0                                                   # der Haarschnitt
 UEB = 0.32                                                          # halbe Dauer der weichen Ueberblendung zwischen zwei Einstellungen
 
 def sm(a, b, x):
@@ -388,7 +388,7 @@ class Szene:
         ta = t + A0; k = max(0, min(9, int(np.searchsorted(GRENZEN, ta, side="right")) - 1)); lup = None
         # Lupenbilder zuerst (eigener Durchgang)
         if k == 1 and 1106.9 < ta < 1111.45:
-            v = CV + 6.0; ub = float(self.G.ub(v)); p = (self.x0 + ub + 1.6, self.y0 + v, self.z(ub + 2.6, v) + 0.75); lup = (self.lupenbild(11, ta, drei.Cam(p, 8.5, 258.0, 5.0, 28.0)), None, "THE BRITISH LINE", "190 M ACROSS THE FIELD", auf(ta, 1107.0, 1111.4, 0.5), drei.TEXT)
+            v = CV + 6.0; ub = float(self.G.ub(v)); p = (self.x0 + ub + 1.6, self.y0 + v, self.z(ub + 2.6, v) + 1.25); lup = (self.lupenbild(11, ta, drei.Cam(p, 8.5, 258.0, 5.0, 28.0)), None, "THE BRITISH LINE", "190 M ACROSS THE FIELD", auf(ta, 1107.0, 1111.4, 0.5), drei.TEXT)
         if k == 4 and 1127.2 < ta < 1131.7:
             lup = (self.lupenbild(41, ta, drei.Cam(self.kreuzpunkt, 2.3, -6.0, 3.0, 24.0), True), self.kreuzpunkt, "“FÜR VATERLAND UND FREIHEIT”", "FOR FATHERLAND AND FREEDOM", auf(ta, 1127.3, 1131.6, 0.5), drei.AMBER)
         im, cam, P = None, None, {}
