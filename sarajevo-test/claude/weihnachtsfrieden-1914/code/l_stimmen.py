@@ -177,7 +177,11 @@ def grund(o, px, a, haeuser=True):
 class Szene:
     name = "l_stimmen"; A0 = 607.8; DUR = 169.4; out = "l_stimmen.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._k = {}; r = np.random.default_rng(12); self._yc = None; self._ycb = None
+        self.R = R = drei.Renderer(); _beg = R.begin
+        def _begin(cam, *a, **k):                                                                                    # Runde 9b: wie a_brief – in Nahaufnahmen (Kopf im Bild) Umgebungsschatten glatter/schwaecher, sonst Kopfflackern
+            if drei.LOOK: nah_ = 1.0 - ramp(float(getattr(cam, "dist", 50.0)), 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_
+            return _beg(cam, *a, **k)
+        R.begin = _begin; self.W = W = MS.Messines(R); self.K = K(); self._k = {}; r = np.random.default_rng(12); self._yc = None; self._ycb = None
         YW = MS.YW; gx = self.gx = float(W.gx(YW)); bx = self.bx = float(W.bx(YW)); mi = self.mi = (gx + bx) / 2; zb = self.zb = float(W.H(gx, YW)); self.zc = float(W.H(gx - 1.8, YW)) + 0.78
         self.regen = np.stack([r.uniform(-200, 2100, 520), r.uniform(0, 1300, 520), r.uniform(0.6, 1.0, 520)], 1)
         # ---- A: rote Kante, Muetze am Stock, Visierlinien
@@ -516,7 +520,8 @@ class Szene:
         YS, xs, zf = self.YS, self.xs, self.zfs; A_ = 1.7; yc = YS + A_; el = 8.0; d = 7.3 - 0.6 * sm(ta, 660.0, 676.0); lb = None; le_ = sm(ta, 676.5, 677.5) * (1 - sm(ta, 682.2, 682.9))
         nacht = 0.80 * (0.5 - 0.5 * math.cos(2 * math.pi * (ta - 669.75) / 3.33)) if 669.75 < ta < 676.41 else 0.0; nick = sm(ta, 674.6, 675.6) * (1 - sm(ta, 676.6, 677.4))
         if le_ > 0: lb = self.bachbild(ta)
-        cam = schnittcam((xs + 0.45, YS, zf + 0.98), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
+        tief = 0.55 * sm(ta, 669.4, 671.6) * (1 - sm(ta, 676.8, 679.0))                                                 # Runde 9b: waehrend „fast 1 m“ blickt die Kamera langsam tiefer, damit die Grabensohle im Bild ist
+        cam = schnittcam((xs + 0.45, YS, zf + 0.98 - tief), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
         W.licht(nacht); W.schatten((xs, YS - 10.0, self.zs), 90.0)
         if self._ycb != yc: self.schnitt_b(yc); self._ycb = yc
         W.welt(cam, ta, nacht); W.rauch(ta, nacht); W.voegel(ta, cam, nacht)
@@ -530,7 +535,8 @@ class Szene:
         if am > 0 and pa and pb:
             o.line([pa, pb], AMBER, 3.0, am)
             for q in (pa, pb): o.line([(q[0] - 10, q[1]), (q[0] + 10, q[1])], AMBER, 3.0, am)
-            o.plate((pa[0] + 22, (pa[1] + pb[1]) / 2 - 36, pa[0] + 250, (pa[1] + pb[1]) / 2 + 36), am); o.text((pa[0] + 136, (pa[1] + pb[1]) / 2 - 27), "ALMOST 1 M", "Inter-Bold.otf", 30, AMBER, am, "m", 1.5, shadow=False); o.text((pa[0] + 136, (pa[1] + pb[1]) / 2 + 9), "MUD AND WATER", "Inter-Medium.otf", 15, HELL, am, "m", 1.5, shadow=False)
+            ym = min((pa[1] + pb[1]) / 2, 1000.0); xl = pa[0] + 22 if pa[0] < 1600 else pa[0] - 250                    # Schild immer im Bild (Runde 9b)
+            o.plate((xl, ym - 36, xl + 228, ym + 36), am); o.text((xl + 114, ym - 27), "ALMOST 1 M", "Inter-Bold.otf", 30, AMBER, am, "m", 1.5, shadow=False); o.text((xl + 114, ym + 9), "MUD AND WATER", "Inter-Medium.otf", 15, HELL, am, "m", 1.5, shadow=False)
         az = auf(ta, 669.6, 676.7, 0.4)
         if az > 0:                                                                                                   # zwei Tage, zwei Naechte: vier Felder fuellen sich im Zeitraffer
             x0, y0 = 70.0, 70.0; o.plate((x0, y0, x0 + 588, y0 + 150), 0.85 * az); ph = (ta - 669.75) / 3.33 * 2.0
@@ -546,7 +552,7 @@ class Szene:
         W.welt(cam, ta, nacht, fog=fog); self.leben(cam, ta, nacht); R.draw(self.m_hof); R.draw(self.m_pfad); p = self.kamin_h
         for j in range(7): u = (ta * 0.13 + j / 7.0) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 6.0 * u * u, p[1] + 2.5 * u * u, p[2] + 6.5 * u, 0.0, 0.35 + 2.3 * u), alpha=0.34 * (1 - u), depth_write=False)
         if nacht < 0.3: R.draw(W.m_laterne, I.place(self.tuer[0] - 0.02, self.tuer[1] + 0.9, self.zh + 2.1, 0.0, 0.9), emis=0.6, lit=0.0)
-        if 683.0 < ta < 701.0:                                                                                       # ein zweiter Melder verlaesst den Hof (Meldungen zurueck), begegnet dem ersten um 690 s
+        if 684.5 < ta < 701.0:                                                                                       # ein zweiter Melder verlaesst den Hof (Meldungen zurueck), begegnet dem ersten um 690 s
             s = float(self.pfad[1][-1]) - 1.2 - 1.32 * (ta - 684.5)
             if s > 0.5:
                 x, y, z, w = self.auf_pfad(s); x, y = x - 1.0 * math.sin(w), y + 1.0 * math.cos(w); R.draw(self.m_melder[int(-s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w + math.pi))
