@@ -37,10 +37,11 @@ EINSTELLUNGEN (Filmzeit; dazwischen weiche Ueberblendungen von 0,9 s)
  L 1312,6–1320,4  weiter unten an der Linie: Unbewaffnete steigen heraus, Schuesse, sie gehen zurueck (niemand faellt im Bild)
  M 1320,4–1329,1  Winken auf beiden Seiten, nach und nach steigen sie heraus
  N 1329,1–1336,6  der Christbaum auf der Brustwehr, die Glocke; der Offizier laesst die Hand sinken
- O 1336,6–1345,4  im Niemandsland: gemischte Gruppen, Mundharmonika, Helme; Wenzl steht dabei  -> Uebergabe an r_hand
+ O 1336,6–1345,4  im Niemandsland, IN DER WELT VON r_hand (r_hand.Szene mit diesem Renderer aufgebaut: Ruine, Trittspuren, Christbaum-Kreis, Paare, Wenzl,
+                  der herankommende Englaender); dazu seitlich der Fahrt Mundharmonika und Pickelhauben (im Schlussbild aus dem Bild) -> Uebergabe an r_hand
  UEBERGABE an r_hand (geprueft am Standbild 1345,4 gegen r_hand 1345,45): Wenzl auf r_hand.U0/V0 = (-78, 6), Blick nach Westen (Winkel pi), mit Muetze,
    ohne Gewehr/Gepaeck; Schlusskamera = r_hand.k1[0] (Ziel Wenzl + (-0,9; +1,6; +1,0), Abstand 10,5, Azimut 340 = -20, Hoehe 8 Grad, fov 34); Sonne = r_hand.MORGEN.
-   Unterschied: die Menge (hier dicht, in r_hand locker mit Christbaum-Kreis) – beim Zusammensetzen 0,5 s weich ueberblenden.
+   Welt, Menge, Licht und Nachbearbeitung sind dieselben (r_hand.feld / r_hand.ende): 1345,4 und 1345,45 sind praktisch gleich, harter Schnitt moeglich.
 
 ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hier)
  · Das Schwesterregiment (R.I.R. 17, 12. bayer. Res.-Inf.-Brigade) wird im Bild nicht mit Nummer genannt – nur „sister regiment“ wie im Text.
@@ -544,8 +545,8 @@ class Szene:
     def s_mitte(self, t):
         RH = self.rwelt(); R = self.R; PW = RH.PW; f = self.f_end
         E = (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, 340.0, 8.0, 34.0)                                          # = r_hand.k1[0]
-        zur = lambda s_, dz, d, el, fov: (E[0] - f[0] * s_, E[1] - f[1] * s_, E[2] + dz, d, 340.0, el, fov)                   # die Fahrt laeuft auf der Sichtlinie der Schlusskamera nach vorn
-        cam = KG.fahrt([(1335.8, zur(9.0, 1.5, 24.0, 17.0, 36.0)), (1340.8, zur(6.0, 0.4, 13.0, 10.5, 35.0)), (1343.6, zur(2.2, 0.1, 11.0, 8.6, 34.0)), (1345.4, E), (1347.0, E)], t)
+        zur = lambda s_, dz, d, el, fov, az=340.0: (E[0] - f[0] * s_, E[1] - f[1] * s_, E[2] + dz, d, az, el, fov)                   # die Fahrt laeuft auf der Sichtlinie der Schlusskamera nach vorn
+        cam = KG.fahrt([(1335.8, zur(7.0, 1.2, 16.0, 20.0, 36.0, 350.0)), (1340.8, zur(5.0, 0.4, 12.5, 11.0, 35.0, 345.0)), (1343.6, zur(2.2, 0.1, 11.0, 8.6, 34.0, 341.0)), (1345.4, E), (1347.0, E)], t)      # Azimut 350 -> 340: die Kamera bleibt westlich der Kopfweiden am zugefrorenen Graben
         RH.ao(cam); RH.feld(cam, t); self._skey = None; self._sdir = None                                                      # r_hand setzt eigene Sonnenschatten
         R.draw(self.m_treff)
         for k, p in enumerate((self.pH, self.pP)):                                                                       # Atem der beiden Gruppen

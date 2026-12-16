@@ -212,6 +212,7 @@ class Szene:
         I.add(g, mg(), I.place(self.bxB + 1.75, YB - 2.4, zb + 0.74, 0.0))
         for k in range(64):                                                                                             # „Ploegsteert-Wald“: kahle Baeume hinter der britischen Linie
             y = YS - 60.0 + 290.0 * r.random(); x = float(W.bx(y)) - 11.0 - 70.0 * r.random() ** 1.4; I.add(g, MS.kahl(r, r.uniform(1.5, 2.3)), I.place(x, y, H(x, y), r.uniform(0, 6.28)))
+        self.rohr = (float(W.gx(YK + 13.0)) + 2.4, YK + 13.0); zr = H(*self.rohr); I.limb(g, (self.rohr[0], self.rohr[1], zr - 0.3), (self.rohr[0], self.rohr[1], zr + 0.95), 0.06, 0.06, (0.13, 0.13, 0.14), 8); self.rohr = (*self.rohr, zr + 0.95)   # Ofenrohr eines Unterstands
         self.m_fest = R.mesh(g); self.frost = (W.m_fern, W.m_mitte, W.m_feld, W.m_gd, W.m_gb, W.m_komm, W.m_str, W.m_keller, W.m_dorf, W.m_sack)
         gz = float(W.gx(YZ)); self.tote = [(gz - d, YZ + y, a) for (d, y, a) in ((21.0, -7.5, 0.3), (23.5, -2.0, 2.9), (20.0, 2.5, 3.5), (26.0, 5.5, 0.9), (22.5, 10.5, 2.4), (28.0, -11.0, 3.3), (31.0, 1.0, 0.2), (24.0, 15.0, 3.0), (33.0, -5.0, 2.0))]   # wie m_heiligabend
         g = Geo(); ra = np.random.default_rng(24); ys = np.arange(735.0, 795.01, 1.5)                                    # der alte, im Schlamm versunkene Graben hinter der Linie (wie m_heiligabend.m_alt)
@@ -278,7 +279,7 @@ class Szene:
     def lege(self, o, im, a):
         if a <= 0.004: return
         im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
-    def welt(self, cam, t, ort=0, volk=0.0, klatsch=None, posten=True, lights=(), fog=None, ohne=None):
+    def welt(self, cam, t, ort=0, volk=0.0, klatsch=None, posten=True, lights=(), fog=None, ohne=None, rauch=True):
         """Klare Frostnacht mit Halbmond: Gelaende, Graeben, Draht, Posten, Hecke, Waldrand, Rauch. volk 0..1 = die Maenner sind aufgetaucht; klatsch = Takt."""
         R, W = self.R, self.W; W.licht(NACHT); R.lights = list(lights)[:4]                                              # Punktlichter muessen VOR R.begin stehen
         E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.66, 0.74, 0.98); E["skyCol"] = (0.36, 0.43, 0.64); E["gndCol"] = (0.20, 0.24, 0.34); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)   # Werte von m_heiligabend.licht(klar=True)
@@ -311,7 +312,8 @@ class Szene:
                 for p in range(4):
                     A = alle[sicht & (ph == p)]
                     if len(A): R.draw(R.instances(ms_[p], A), M)
-        W.rauch(t, NACHT, dorf=False)
+        if rauch: W.rauch(t, NACHT, dorf=False)
+        else: self.fahne(t)
     def nah(self, key, bau, x, y, ang, z=None, alpha=1.0, M=None, **kw):
         """Ausgearbeitete Figur, je Bild neu gebaut (gleiche Haltung wie im Bild davor -> Netz bleibt). bau = Funktion(**kw) -> Geo. Liefert (Geo, Matrix)."""
         k2 = repr(sorted(kw.items(), key=lambda e: e[0])); alt = self._nah.get(key)
@@ -364,6 +366,11 @@ class Szene:
         for j, (x, y, z, k) in enumerate(fl):
             d = math.dist((x, y, z), e)
             if d < 70: R.schein((x, y, z + 0.04), 0.22 + 0.004 * d, (1.0, 0.72, 0.36), 0.30 * k)
+    def fahne(self, t):
+        """Duenne Rauchfahne aus dem Ofenrohr (statt der grossen Ballen, die von hier aus wie Lichtflecke wirkten): viele kleine, schwache Ballen, langsam."""
+        R, W = self.R, self.W; x, y, z = self.rohr
+        for j in range(14):
+            u = (t * 0.11 + j / 14.0) % 1.0; R.draw(W.m_rauch, I.place(x + 2.2 * u * u, y + 0.9 * u * u + 0.12 * math.sin(j + 5 * u), z + 3.2 * u, 0.0, 0.07 + 0.30 * u), alpha=0.16 * (1 - u) * min(1.0, u / 0.06), depth_write=False)
     def lampen(self, fl=None):
         """Vier Punktlichter an FESTEN Plaetzen der Kerzenreihe (Nr. 2, 7, 12, 17); jedes geht weich mit seiner Kerze an – kein Springen des Lichts,
         wenn eine weitere Flamme dazukommt (vorher wanderten die Lichter mit der Zahl der Flammen: Bildsprung bei 1057 s)."""
@@ -564,7 +571,7 @@ class Szene:
         if eL > 0:                                                                                                    # Lupe: Zehmisch wach ueber dem Tagebuch
             x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, ohne=YZ, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
             pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); lb = quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
-        self._t = t; self.welt(cam, t, volk=1.0, ohne=YZ, lights=self.lampen()); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
+        self._t = t; self.welt(cam, t, volk=1.0, ohne=YZ, rauch=False, lights=self.lampen()); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
         # zwei Maenner vorn: einer kniet auf der Brustwehr und setzt ein Baeumchen, einer stellt eine Kerze hin
         y1 = YK - 1.1; x1 = float(W.gx(y1)) - 1.05; u = sm(t, 1056.2, 1058.4); g, M = self.nah("k1", hock, x1, y1, math.pi, z=self.Hf(x1, y1) + 0.70, hz=0.36, art=12, h=1.74, lean=round(0.45 - 0.15 * u, 3), nod=0.3, reach=((0.52, 0.10, round(0.42 - 0.2 * (1 - u), 3)), (0.52, -0.10, round(0.42 - 0.2 * (1 - u), 3))))
         self.lichter_schein(cam, fl, t); o = Overlay(cam)
