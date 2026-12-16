@@ -166,10 +166,12 @@ def hecke_winter(g, a, b, r, H):
     """Kahle Dezemberhecke: dunkle, dichte Strauchballen mit herausragenden Ruten (nichts duenner als 6 cm), hier und da eine Luecke."""
     a = np.asarray(a, float); b = np.asarray(b, float); L = float(np.linalg.norm(b - a)); s = 0.0
     while s < L:
-        p = a + (b - a) * (s / L) + r.normal(0, 0.12, 2); rr = r.uniform(0.55, 0.9); hh = r.uniform(1.0, 1.6); c = np.array((0.30, 0.26, 0.19)) * r.uniform(0.8, 1.2); z = H(p[0], p[1])
+        p = a + (b - a) * (s / L) + r.normal(0, 0.12, 2); rr = r.uniform(0.55, 0.9); hh = r.uniform(1.0, 1.6); c = np.array((0.40, 0.35, 0.25)) * r.uniform(0.8, 1.2); z = H(p[0], p[1])
         if r.random() > 0.05:
-            sp = Geo(); sp.sphere((0, 0, 0), 1.0, c, 0.0, 9, 6); I.add(g, sp, I.tr(p[0], p[1], z + hh * 0.42) @ I.rz(r.uniform(0, 3)) @ I.sc(rr, rr * 0.72, hh * 0.60))
-            for j in range(5): w = r.uniform(0, 6.28); I.limb(g, (p[0] + 0.2 * math.cos(w), p[1] + 0.15 * math.sin(w), z + 0.4), (p[0] + 0.55 * math.cos(w), p[1] + 0.4 * math.sin(w), z + hh + r.uniform(0.15, 0.6)), 0.035, 0.03, c * 0.8, 4)
+            for j in range(4):                                                                                          # mehrere kleine Ballen statt einer Kugel: unruhiger Umriss
+                w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.45) * rr; cc = c * r.uniform(0.85, 1.25); sp = Geo(); sp.sphere((0, 0, 0), 1.0, cc, 0.0, 8, 5)
+                I.add(g, sp, I.tr(p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + hh * r.uniform(0.30, 0.62)) @ I.rz(r.uniform(0, 3)) @ I.sc(rr * r.uniform(0.5, 0.75), rr * 0.55, hh * r.uniform(0.32, 0.46)))
+            for j in range(6): w = r.uniform(0, 6.28); I.limb(g, (p[0] + 0.2 * math.cos(w), p[1] + 0.15 * math.sin(w), z + 0.4), (p[0] + 0.55 * math.cos(w), p[1] + 0.4 * math.sin(w), z + hh + r.uniform(0.15, 0.6)), 0.035, 0.03, c * 0.7, 4)
         s += rr * r.uniform(0.9, 1.3)
 def mg():
     """Vickers-MG auf Dreibein (Kuehlmantel, Kasten, Griffe) – einfache Kennform, nichts duenner als 3 cm."""
@@ -234,7 +236,7 @@ class Szene:
         za = zg
         self.kA = [(940.0, B((gx - 8.2, YM - 1.3, za + 1.55), 268.0, 7.0, 8.0, 40.0)), (945.2, B((gx - 9.6, YM - 1.2, za + 1.75), 268.0, 7.0, 8.5, 40.0)), (948.5, B((gx - 10.2, YM - 1.2, za + 2.9), 269.0, 11.0, 10.0, 40.0)),
                    (954.0, B((gx - 11.0, YM - 2.0, za + 4.8), 270.0, 11.5, 24.0, 40.0)), (960.6, B((gx - 13.0, YM - 2.6, za + 6.2), 270.5, 9.5, 30.0, 40.0))]
-        self.kB = [(958.6, (mi, YM + 0.1, zm + 1.10, 7.4, 2.0, 5.0, 38.0)), (964.0, (mi, YM + 0.1, zm + 1.14, 6.4, -3.0, 5.5, 38.0)), (974.2, (mi, YM + 0.1, zm + 1.14, 6.0, -7.0, 6.0, 38.0))]
+        self.kB = [(958.6, (mi, YM + 0.1, zm + 1.08, 7.4, -12.0, 10.0, 38.0)), (964.0, (mi, YM + 0.1, zm + 1.10, 6.5, -20.0, 12.0, 38.0)), (974.2, (mi, YM + 0.1, zm + 1.10, 6.1, -26.0, 13.0, 38.0))]
         self.kC = [(972.2, B((gx + 9.5, YM - 8.0, za + 4.3), 281.0, 6.0, 52.0, 40.0)), (976.6, B((gx + 8.5, YM - 8.3, za + 4.6), 280.0, 6.5, 52.0, 40.0)), (981.4, B((gx + 2.0, YM - 9.5, za + 5.6), 277.0, 8.0, 52.0, 40.0))]
         xb = self.bxB; zf = self.zfB = zb + 0.04 - MS.TIEF_F
         self.kD = [(979.4, (xb + 0.4, YB + 0.3, zf + 1.15, 11.5, 352.0, 27.0, 36.0)), (985.5, (xb + 0.15, YB + 0.2, zf + 1.15, 6.4, 356.0, 24.0, 36.0)), (995.6, (xb + 0.15, YB + 0.4, zf + 1.18, 5.9, 358.0, 23.0, 36.0)),
@@ -243,7 +245,7 @@ class Szene:
         self.kE = [(1002.4, B((hx + 0.5, YH + 8.0, zh + 3.0), 121.0, 7.5, 18.0, 42.0)), (1012.0, B((hx + 1.6, YH + 7.8, zh + 2.9), 120.0, 7.0, 19.0, 42.0)), (1022.0, B((hx + 2.8, YH + 7.6, zh + 2.8), 119.0, 6.5, 20.0, 42.0)), (1034.4, B((hx + 3.6, YH + 7.5, zh + 2.8), 119.0, 6.5, 20.0, 42.0))]
         self.kF = [(1033.0, (mi - 12.0, 1066.0, zm, 176.0, 0.0, 52.0, 36.0)), (1056.6, (mi - 10.0, 1068.0, zm, 160.0, 0.0, 50.0, 36.0))]
         gk = self.gxK; zk = self.zK
-        self.kG = [(1055.2, B((gk - 5.2, YK - 7.0, zk + 1.55), 40.0, 3.0, 8.0, 40.0)), (1061.0, B((gk - 6.2, YK - 8.6, zk + 1.9), 39.0, 4.5, 10.0, 40.0)), (1067.0, B((gk - 12.5, YK - 16.5, zk + 4.4), 35.0, 7.5, 20.0, 40.0)), (1074.2, B((gk - 15.0, YK - 21.0, zk + 6.3), 33.0, 9.0, 26.0, 40.0))]
+        self.kG = [(1055.2, B((gk - 5.2, YK - 7.0, zk + 1.55), 40.0, 3.0, 8.0, 40.0)), (1061.0, B((gk - 6.2, YK - 8.6, zk + 1.9), 39.0, 4.5, 10.0, 40.0)), (1067.0, B((gk - 12.5, YK - 16.5, zk + 4.4), 31.0, 7.5, 20.0, 40.0)), (1074.2, B((gk - 15.0, YK - 21.0, zk + 6.3), 26.0, 9.0, 26.0, 40.0))]
         ms = self.miS; zs = self.zS
         self.kH = [(1078.0, B((ms - 3.0, YS - 62.0, zs + 13.5), 3.0, 14.0, 60.0, 40.0)), (1088.0, B((ms - 2.0, YS - 58.0, zs + 13.0), 2.0, 12.5, 60.0, 40.0)), (1095.0, B((ms - 1.5, YS - 56.0, zs + 12.8), 1.5, 9.5, 60.0, 40.0)), (1101.6, B((ms - 1.2, YS - 55.0, zs + 12.6), 1.0, 5.5, 60.0, 40.0))]
         self.stern = (ms + 60.0, YS + 5200.0, zs + 760.0)
@@ -342,7 +344,7 @@ class Szene:
                 x, y = px(*p); x *= QS; y *= QS
                 if pt: d.ellipse((x - 6 * QS, y - 6 * QS, x + 6 * QS, y + 6 * QS), fill=col, outline=(14, 18, 26))
                 d.text((x + dx * QS, y + dy * QS), s, font=fnt, fill=col, anchor="lm" if dx >= 0 else "rm", stroke_width=int(3 * QS), stroke_fill=(9, 14, 25))
-            ort(MESS, "MESSINES"); ort((2.8815, 50.7265), "PLOEGSTEERT", dx=-14); ort((2.9495, 50.7525), "WARNETON"); ort((2.9185, 50.7275), "LE GHEER", fnt=f2)
+            ort(MESS, "MESSINES"); ort((2.9495, 50.7525), "WARNETON"); ort((2.9185, 50.7275), "LE GHEER", fnt=f2)
             rr = np.random.default_rng(3)
             for _ in range(150):
                 q = (2.875 + 0.038 * rr.random(), 50.7265 + 0.0175 * rr.random())
@@ -400,7 +402,7 @@ class Szene:
         def greif(k):                                                                                                # rechte Hand nach vorn (k = 0..1), sonst haengt sie
             return (None, (0.16 + 0.44 * k, -0.20 + 0.20 * k, 0.86 + 0.20 * k)) if k > 0.02 else None
         sch = 0.035 * math.sin(11.0 * t)
-        for i, (art, h, x1, y, v, ta_, deutsch) in enumerate(((11, 1.76, 0.62, -0.35, 1.2, 961.0, True), (14, 1.71, 0.98, 0.62, 1.2, 961.3, True), (21, 1.74, -0.62, -0.35, 1.2, 961.1, False), (23, 1.79, -0.95, 0.66, 1.2, 961.5, False))):
+        for i, (art, h, x1, y, v, ta_, deutsch) in enumerate(((11, 1.76, 0.60, -0.45, 1.2, 961.0, True), (14, 1.71, 0.61, 0.62, 1.2, 961.3, True), (21, 1.74, -0.60, -0.45, 1.2, 961.1, False), (23, 1.79, -0.61, 0.62, 1.2, 961.5, False))):
             sg = 1.0 if deutsch else -1.0; rest = max(0.0, ta_ - t); s = v * rest - (v * 0.35 if rest > 0.7 else v * rest * rest / 1.4 * 0.5 / 0.35 * 0.7 if rest > 0 else 0.0); s = max(0.0, v * rest - 0.3 * v * min(rest, 0.6)); x = mi + x1 + sg * s; ang = math.pi if deutsch else 0.0; kw = dict(kopf="muetze" if deutsch else "brit", art=art, h=h, rucksack=False)
             if rest > 0: kw["walk"] = round(-s / (1.44 * h / 1.75), 4)
             else:
@@ -548,7 +550,7 @@ class Szene:
     def s_wald(self, t):
         R, W = self.R, self.W; aK = 1 - sm(t, 1078.6, 1080.2); cam = MS.fahrt(self.kH, t); o = Overlay(cam)
         if aK < 0.999:
-            gs, bs, zs = self.gxS, self.bxS, self.zS; self.welt(cam, t, ort=1, volk=1.0, fog=0.0022, lights=[((gs - 2.0, YS + dy, zs + 1.4), 9.0, (0.55, 0.34, 0.15)) for dy in (-30.0, 0.0, 35.0, 75.0)])
+            gs, bs, zs = self.gxS, self.bxS, self.zS; self.welt(cam, t, ort=1, volk=1.0, fog=0.0038, lights=[((gs - 2.0, YS + dy, zs + 1.4), 9.0, (0.55, 0.34, 0.15)) for dy in (-30.0, 0.0, 35.0, 75.0)])
             R.draw(R.instances(self.m_fern, self.fern_P), None, emis=2.0, lit=0.0)                                # die ganze Kette brennt
             for k in range(0, len(self.fern_P), 2):
                 p = self.fern_P[k]
@@ -564,8 +566,8 @@ class Szene:
             if q is not None:
                 k = sm(t, 1093.0, 1097.5) * (1.0 + 0.06 * math.sin(1.9 * t))
                 for rr, al in ((26, 0.05), (15, 0.10), (8, 0.22), (3.2, 0.95)): o.dot(q, rr * (0.6 + 0.4 * k), (236, 240, 255), al * k)
-            schild(o, cam, (bs + 1.0, YS + 6.0, zs + 1.9), "O COME, ALL YE FAITHFUL", auf(t, 1087.3, 1099.8, 0.6), 60, -150, 27, KHAKI); schild(o, cam, (gs - 1.0, YS + 6.0, zs + 1.9), "ADESTE FIDELES", auf(t, 1090.9, 1099.8, 0.6), -60, -70, 27, GRAU, sub="SAME TUNE · LATIN WORDS")
-            schild(o, cam, (bs - 22.0, YS + 60.0, zs + 7.0), "PLOEGSTEERT WOOD", auf(t, 1080.4, 1086.6, 0.6), -40, -90, 24, HELL)
+            schild(o, cam, (bs + 1.0, YS + 42.0, zs + 1.9), "O COME, ALL YE FAITHFUL", auf(t, 1087.3, 1099.8, 0.6), 60, -150, 27, KHAKI); schild(o, cam, (gs - 1.0, YS + 42.0, zs + 1.9), "ADESTE FIDELES", auf(t, 1090.9, 1099.8, 0.6), -60, -70, 27, GRAU, sub="SAME TUNE · LATIN WORDS")
+            schild(o, cam, (bs - 12.0, YS + 95.0, zs + 6.0), "PLOEGSTEERT WOOD", auf(t, 1080.4, 1086.6, 0.6), 50, -110, 24, HELL)
             KG.tafel(o, "LONDON RIFLE BRIGADE", "AS RIFLEMAN GRAHAM WILLIAMS HEARD IT", auf(t, 1080.2, 1087.0, 0.6) * (1 - aK), farbe=KHAKI)
         else: R.begin(cam, fog=0.0)
         if aK > 0.004:                                                                                                # Karte: von St. Yvon zum Waldrand
