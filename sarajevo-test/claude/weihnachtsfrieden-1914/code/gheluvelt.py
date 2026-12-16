@@ -164,6 +164,9 @@ def kerl(pose="steh", ph=0.0, kopf="muetze", col=None, gewehr=True, gepaeck=True
     elif base == "tot": hand = [np.array((0.09, 0.30, 1.70)), np.array((0.07, -0.30, 1.02))]; gw = (np.array((0.13, -0.50, 0.75)), np.array((0.13, -0.36, 1.97))); nick = 0.1; glob = LIEG
     elif base == "ruh": glob = RUECK; nick = -0.1
     elif base == "trage": hand = [np.array((0.02, 0.27, 0.74)), np.array((0.02, -0.27, 0.74))]
+    if drei.LOOK and pose in ("fall1", "fall2"):                                                                           # Runde 9: Getroffene deutlicher lesbar (auch von hinten): Arme fliegen auseinander, das Gewehr faellt, der Koerper kippt seitlich weg
+        hand = [np.array((0.16, 0.48, 1.52)), np.array((0.10, -0.52, 1.32))] if pose == "fall1" else [np.array((0.36, 0.42, 1.18)), np.array((0.30, -0.46, 1.00))]; nick = -0.45 if pose == "fall1" else 0.2
+        gw = (np.array((0.36, -0.42, 0.50)), np.array((0.58, -0.56, 1.66))) if pose == "fall1" else None
     for i, (sd, s_) in enumerate(((1, a), (-1, -a))):                                                                     # Beine
         hp = (0.0, sd * 0.085, hip); vxz = None
         if mp is not None:
@@ -203,6 +206,7 @@ def kerl(pose="steh", ph=0.0, kopf="muetze", col=None, gewehr=True, gepaeck=True
         if gw is None and base in ("steh", "geh"): gw = (W((0.10, -0.26, 0.06)), W((-0.12, -0.24, 1.06)))
         if gw is not None: I.limb(g, gw[0], gw[1], 0.024, 0.014, holz, 5)
     if pose in ("fall1", "fall2"): glob = I.tr(0, 0, 0.28 if pose == "fall1" else 0.50) @ I.ry(0.62 if pose == "fall1" else 1.18)
+    if drei.LOOK and pose in ("fall1", "fall2"): glob = glob @ I.rx(0.42 if pose == "fall1" else 0.8)
     if glob is not None or ang:
         o = Geo(); I.add(o, g, I.rz(ang) @ (np.eye(4) if glob is None else glob)); return o
     return g
