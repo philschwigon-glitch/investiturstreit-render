@@ -205,8 +205,16 @@ class Szene:
     def _treffen(self, r):
         """O: gemischte Gruppen in der Mitte des Niemandslands (etwa der halbe Zug und ebenso viele Englaender); feste Gruppe mit Mundharmonika und Helmen."""
         ab = self.ab; cu, cv = -78.0 - 6.4, 6.0 + 3.6                                          # Wenzl steht genau auf r_hand.U0/V0 = (-78, 6), Blick nach Westen
-        self.C = (cu, cv); g = Geo(); P = self.P
-        def setz(f, u, v, ang): I.add(g, f, I.place(*P(u, v), ang))
+        self.C = (cu, cv); g = Geo(); P = self.P; wn = np.array((cu + 6.4, cv - 3.6))
+        gasse = [(np.array((cu + 11.6, cv - 32.0)), wn + (2.7, -8.3)), (wn + (2.7, -8.3), wn + (0.3, -1.2))]       # Weg der Schlusskamera bis vor Wenzl
+        def frei_k(u, v):
+            q = np.array((u, v))
+            for a_, b_ in gasse:
+                d_ = b_ - a_; s_ = float(np.clip(np.dot(q - a_, d_) / np.dot(d_, d_), 0, 1))
+                if np.linalg.norm(q - a_ - s_ * d_) < 2.6: return False
+            return True
+        def setz(f, u, v, ang):
+            if frei_k(u, v): I.add(g, f, I.place(*P(u, v), ang))
         # Mundharmonika: Englaender spielt, zwei Deutsche und ein Englaender hoeren zu
         self.pH = (cu - 2.6, cv + 2.4); setz(self._harmonika(), *self.pH, -0.5)
         setz(self.deutscher(2, arms=((0.1, 0.25), (0.1, 0.2))), cu - 1.3, cv + 1.5, 2.55); setz(self.deutscher(4, turn=0.3), cu - 1.5, cv + 3.4, 3.6); setz(self.brite(2, turn=-0.4), cu - 3.6, cv + 1.3, 0.6)
@@ -549,7 +557,7 @@ class Szene:
             if k % 2 == 0: u0 = cu + 34.0 + 3 * k; v = cv + 8.0 - 6.0 * k; (self.geher(dyn, True, k, u0 - d, v, math.pi, d) if d < lim else dyn.append((self.g_steh(True, k + 3), I.place(*self.P(u0 - lim, v), math.pi))))
             else: u0 = cu - 36.0 - 3 * k; v = cv - 12.0 + 7.0 * k; (self.geher(dyn, False, k, u0 + d, v, 0.0, d) if d < lim else dyn.append((self.g_steh(False, k), I.place(*self.P(u0 + lim, v), 0.0))))
         pw = self.P(*self.pWn); E = (pw[0] - 0.9, pw[1] + 1.6, pw[2] + 1.0, 10.5, 340.0, 8.0, 34.0)             # Schlusskamera = erste Kamera von r_hand (k1 bei 1345,4)
-        K = [(1335.8, (c0[0] + 1.0, c0[1] + 0.5, c0[2] + 1.0, 44.0, 316.0, 13.0, 36.0)), (1340.6, (c0[0] - 0.6, c0[1] + 1.0, c0[2] + 1.1, 15.5, 326.0, 9.0, 35.0)), (1343.6, (c0[0] + 2.6, c0[1] - 1.0, c0[2] + 1.05, 12.5, 334.0, 8.0, 34.0)), (1345.4, E), (1347.0, E)]
+        K = [(1335.8, (c0[0] + 1.0, c0[1] + 0.5, c0[2] + 1.0, 34.0, 336.0, 17.0, 36.0)), (1340.6, (c0[0] - 0.6, c0[1] + 1.0, c0[2] + 1.1, 16.0, 338.0, 10.0, 35.0)), (1343.6, (c0[0] + 2.6, c0[1] - 1.0, c0[2] + 1.05, 12.5, 339.0, 8.5, 34.0)), (1345.4, E), (1347.0, E)]
         cam = KG.fahrt(K, t); stat = [self.m_treff, self.m_wenzl_nm]
         self.welt(cam, L, t - 1250.0, dyn=dyn, stat=stat); o = Overlay(cam)
         for k, (pu, pv) in enumerate((self.pH, self.pP, self.pWn, (cu - 1.3, cv + 1.5), (cu + 3.2, cv - 1.0))):                  # Atem
