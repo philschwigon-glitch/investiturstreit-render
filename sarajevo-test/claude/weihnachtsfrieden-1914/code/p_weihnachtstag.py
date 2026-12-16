@@ -428,3 +428,7 @@ class Szene:
         if k == 6 and "tausch" in P: KG.schild(o, P["tausch"], "CAPS SWAPPED", auf(ta, 1170.2, 1172.6, 0.4) * w, dx=-230, dy=-70, size=26)
         if k == 8 and "friseur" in P: KG.schild(o, P["friseur"], "MACHINE-GUNNER", auf(ta, 1177.0, 1183.0, 0.4) * w, dx=-320, dy=-50, size=26, sub="A BARBER BEFORE THE WAR")
         KG.tafel(o, "KURT ZEHMISCH · DIARY", "134TH SAXON INFANTRY · 25 DECEMBER 1914", auf(ta, 1183.9, 1195.6, 0.5))
+
+
+if __name__ == "__main__":
+    drei.run(Szene())
