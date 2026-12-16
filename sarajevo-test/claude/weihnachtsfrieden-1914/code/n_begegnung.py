@@ -172,16 +172,19 @@ def bairns(**kw):
     m.revolve([(hr * 1.07, hr * 0.06), (hr * 1.13, hr * 0.10), (hr * 1.13, hr * 0.30), (hr * 1.07, hr * 0.34)], 18, (0.42, 0.39, 0.30)); I.add(g, m, g.Hd)
     f = Geo(); f.revolve([(0.190 * sc, 0.20 * sc), (0.226 * sc, 0.23 * sc), (0.232 * sc, 0.40 * sc), (0.220 * sc, 0.51 * sc), (0.185 * sc, 0.545 * sc)], 20, (0.47, 0.43, 0.33)); I.add(g, f, g.T @ I.sc(0.74, 1, 1)); return g
 def hecke_winter(g, a, b, r, H):
-    """Kahle Dezemberhecke: dunkle, dichte Strauchballen mit herausragenden Ruten (nichts duenner als 6 cm), hier und da eine Luecke."""
-    a = np.asarray(a, float); b = np.asarray(b, float); L = float(np.linalg.norm(b - a)); s = 0.0
+    """Kahle Dezemberhecke: ein niedriger, durchgehender Strauchsockel (laenglich, der Hecke entlang – keine Kugeln) und daraus ein Faecher dunkler
+    Ruten mit Knick (nichts duenner als 3 cm, die Hecke ist nur aus der Naehe zu sehen), hier und da eine Luecke."""
+    a = np.asarray(a, float); b = np.asarray(b, float); L = float(np.linalg.norm(b - a)); s = 0.0; ang = math.atan2(b[1] - a[1], b[0] - a[0])
     while s < L:
-        p = a + (b - a) * (s / L) + r.normal(0, 0.12, 2); rr = r.uniform(0.55, 0.9); hh = r.uniform(1.0, 1.6); c = np.array((0.31, 0.26, 0.17)) * r.uniform(0.8, 1.2); z = H(p[0], p[1])
+        p = a + (b - a) * (s / L) + r.normal(0, 0.06, 2); rr = r.uniform(0.75, 1.1); hh = r.uniform(1.2, 1.8); c = np.array((0.27, 0.22, 0.15)) * r.uniform(0.85, 1.15); z = H(p[0], p[1])
         if r.random() > 0.05:
-            for j in range(4):                                                                                          # mehrere kleine Ballen statt einer Kugel: unruhiger Umriss
-                w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.45) * rr; cc = c * r.uniform(0.85, 1.25); sp = Geo(); sp.sphere((0, 0, 0), 1.0, cc, 0.0, 8, 5)
-                I.add(g, sp, I.tr(p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + hh * r.uniform(0.18, 0.34)) @ I.rz(r.uniform(0, 3)) @ I.sc(rr * r.uniform(0.45, 0.7), rr * 0.5, hh * r.uniform(0.20, 0.30)))
-            for j in range(11): w = r.uniform(0, 6.28); q = r.uniform(0.0, 0.5) * rr; I.limb(g, (p[0] + q * math.cos(w), p[1] + 0.6 * q * math.sin(w), z + 0.2), (p[0] + (q + 0.28) * math.cos(w), p[1] + 0.6 * (q + 0.28) * math.sin(w), z + hh * r.uniform(0.75, 1.25)), 0.04, 0.03, c * r.uniform(0.6, 0.9), 4)
-        s += rr * r.uniform(0.9, 1.3)
+            sp = Geo(); sp.sphere((0, 0, 0), 1.0, c, 0.0, 10, 6); I.add(g, sp, I.tr(p[0], p[1], z + 0.10) @ I.rz(ang + r.uniform(-0.08, 0.08)) @ I.sc(rr * 0.95, 0.42, 0.42 * r.uniform(0.85, 1.15)))
+            for j in range(16):
+                f = r.uniform(-0.9, 0.9); u = r.uniform(-1.0, 1.0); w = ang + math.pi / 2; x0 = p[0] + f * rr * math.cos(ang) + 0.12 * u * math.cos(w); y0 = p[1] + f * rr * math.sin(ang) + 0.12 * u * math.sin(w)
+                k = np.array((x0 + 0.25 * u * math.cos(w) + 0.15 * r.normal() * math.cos(ang), y0 + 0.25 * u * math.sin(w) + 0.15 * r.normal() * math.sin(ang), z + hh * r.uniform(0.45, 0.65)))
+                e = k + np.array((0.25 * u * math.cos(w) + 0.2 * r.normal() * math.cos(ang), 0.25 * u * math.sin(w) + 0.2 * r.normal() * math.sin(ang), hh * r.uniform(0.35, 0.6)))
+                cc = c * r.uniform(0.55, 0.85); I.limb(g, (x0, y0, z + 0.25), k, 0.045, 0.035, cc, 4); I.limb(g, k, e, 0.035, 0.03, cc, 4)
+        s += rr * r.uniform(1.3, 1.7)
 def mg():
     """Vickers-MG auf Dreibein (Kuehlmantel, Kasten, Griffe) – einfache Kennform, nichts duenner als 3 cm."""
     g = Geo(); c = (0.20, 0.22, 0.20); I.limb(g, (0.05, 0, 0.42), (0.72, 0, 0.44), 0.055, 0.055, c, 10); I.limb(g, (0.72, 0, 0.44), (0.80, 0, 0.44), 0.022, 0.018, (0.10, 0.10, 0.11), 6); g.box((-0.32, -0.055, 0.34), (0.06, 0.055, 0.50), c)
@@ -361,10 +364,14 @@ class Szene:
         for j, (x, y, z, k) in enumerate(fl):
             d = math.dist((x, y, z), e)
             if d < 70: R.schein((x, y, z + 0.04), 0.22 + 0.004 * d, (1.0, 0.72, 0.36), 0.30 * k)
-    def lampen(self, fl):
-        """Hoechstens vier Punktlichter: gleichmaessig ueber die brennenden nahen Flammen verteilt (ruhig, kein Flackern)."""
-        if not fl: return []
-        idx = np.linspace(0, len(fl) - 1, min(4, len(fl))).astype(int); return [((fl[i][0] - 0.15, fl[i][1], fl[i][2] + 0.25), 5.5, tuple(c * fl[i][3] * (0.6 + 0.1 * len(idx)) for c in (1.0, 0.60, 0.26))) for i in idx]
+    def lampen(self, fl=None):
+        """Vier Punktlichter an FESTEN Plaetzen der Kerzenreihe (Nr. 2, 7, 12, 17); jedes geht weich mit seiner Kerze an – kein Springen des Lichts,
+        wenn eine weitere Flamme dazukommt (vorher wanderten die Lichter mit der Zahl der Flammen: Bildsprung bei 1057 s)."""
+        out = []
+        for i in (2, 7, 12, 17):
+            x, y, z, art, t0 = self.licht_nah[i]; k = sm(self._t, t0, t0 + 0.8)
+            if k > 0.003: out.append(((x - 0.15, y, z + 0.30), 5.5, tuple(c * k for c in (0.85, 0.51, 0.22))))
+        return out
 
     # ------------------------------------------------------------------------------------------------ Karte und Lageplan
     def karte(self):
@@ -557,7 +564,7 @@ class Szene:
         if eL > 0:                                                                                                    # Lupe: Zehmisch wach ueber dem Tagebuch
             x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, ohne=YZ, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
             pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); lb = quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
-        self.welt(cam, t, volk=1.0, ohne=YZ, lights=self.lampen(self.lichter(cam, t, nur=True))); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
+        self._t = t; self.welt(cam, t, volk=1.0, ohne=YZ, lights=self.lampen()); fl = self.lichter(cam, t); pz, fz = self.zehmisch(t)
         # zwei Maenner vorn: einer kniet auf der Brustwehr und setzt ein Baeumchen, einer stellt eine Kerze hin
         y1 = YK - 1.1; x1 = float(W.gx(y1)) - 1.05; u = sm(t, 1056.2, 1058.4); g, M = self.nah("k1", hock, x1, y1, math.pi, z=self.Hf(x1, y1) + 0.70, hz=0.36, art=12, h=1.74, lean=round(0.45 - 0.15 * u, 3), nod=0.3, reach=((0.52, 0.10, round(0.42 - 0.2 * (1 - u), 3)), (0.52, -0.10, round(0.42 - 0.2 * (1 - u), 3))))
         self.lichter_schein(cam, fl, t); o = Overlay(cam)
