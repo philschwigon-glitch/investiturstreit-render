@@ -23,10 +23,13 @@ def stabshof(R, seed=None):
     LS.Szene._hof(s, np.random.default_rng(16) if seed is None else seed)                         # wie l_stimmen: der Hof bekommt dort den Zufallsgenerator der Szene
     geo = next(g for g, m in fang if m is s.m_hof); D = np.array(geo.data(), np.float32).reshape(-1, 3, 10)
     C = D[..., 6:9]; Z = D[..., 2]; zh = s.zh
-    pf = (np.abs(C - (0.30, 0.26, 0.20)).max(-1) < 0.01).all(1) | (np.abs(C - (0.47, 0.46, 0.43)).max(-1) < 0.01).all(1)
-    D[pf, :, 6:9] = EIS * np.where((np.abs(C[pf] - (0.30, 0.26, 0.20)).max(-1) < 0.01)[..., None], 0.80, 1.02)   # Rand etwas dunkler
+    flach = (np.abs(Z - Z[:, :1]) < 1e-4).all(1); zr = Z[:, 0] - zh                                    # Pfuetzen: flache Scheiben 3,0 / 3,5 cm ueber dem Boden (Farben in l_stimmen koennen sich aendern)
+    pf = flach & (np.abs(zr - 0.03) < 0.003) | flach & (np.abs(zr - 0.035) < 0.003)
+    D[pf, :, 6:9] = EIS * np.where((np.abs(zr[pf] - 0.03) < 0.003)[:, None, None], 0.80, 1.02)          # Rand (aeussere Scheibe) etwas dunkler
     P = D[..., :3].astype(float); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ln = np.linalg.norm(n, axis=1); ok = ln > 1e-9; n[ok] /= ln[ok, None]
     oben = ok & (n[:, 2] > 0.45) & (Z.min(1) > zh + 0.25) & ~pf
     S = D[oben].copy(); S[..., :3] += (n[oben] * 0.04 + np.array((0, 0, 0.012)))[:, None, :]; S[..., 3:6] = n[oben][:, None, :]; S[..., 6:9] = SCHNEE * 0.98; S[..., 9] = 0.0
     g = Geo(); import innen as I; I.add(g, np.concatenate([D, S]).reshape(-1, 10)); s.m_hof_s = R.mesh(g)
+    gp = next(g for g, m in fang if m is s.m_pfad); E = np.array(gp.data(), np.float32).reshape(-1, 3, 10); zz = E[..., 2].min(1)        # Weg: Lehm -> zertretener Schnee, Wasserflecken -> Eis
+    E[..., 6:9] = np.where((zz > 0.08)[:, None, None], EIS * 0.95, SCHNEE * np.array((0.80, 0.79, 0.80))); s.m_pfad_s = R.mesh(E.reshape(-1, 10))
     return s

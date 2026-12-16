@@ -58,6 +58,7 @@ Doerfer als Haeuser entlang zweier Strassen – Lage belegt, Bauform ANGENOMMEN;
 nur der Lage nach angenaehert; Landstrassen vereinfacht. Stabshof: zweites Fuhrwerk, Pfuetzen, Holzstapel, Strohhaufen, Mann auf der Bank,
 Pferdehalter, ein zweiter Melder verlaesst den Hof – alles ANGENOMMENER Alltag. Nachtposten (`_posten`): Posten auf dem Auftritt, Sitzende
 dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle Baeume, Regen. Baeume am Wald und am Hof: `dichtbaum`.
+RUNDE 9e: Rauch aus Ofenrohren, Kaminen, Hof und Kochstellen nur noch als duenne Fahne (wie n_begegnung); Granatrauch bleibt.
 RUNDE 9d: rote Kante in der Kopf-Aufnahme nur kurz/dezent ueber der Brustwehr; Nachtlicht 626–647 anteilig neutraler (Uebergang zur Kopf-Aufnahme).
 RUNDE 9c: Karten-Feldflur nur noch als weiche Flecken ohne Raine (vorher Schachbrett), Schummerung gauss-geglaettet; Pfuetzen kleiner, Schlammwasser
 mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufnahme (647–651,7 s) neutraler, damit Feldgrau nicht blau wirkt."""
@@ -342,8 +343,16 @@ class Szene:
             d = ImageDraw.Draw(im, "RGBA"); n = im.size[0]; P = self.regen[:70]; y = (P[:, 1] / 1300.0 + t * 1.5 * P[:, 2]) % 1.2 - 0.1; x = (P[:, 0] + 200.0) / 2300.0 + (y - 0.5) * 0.14
             for xx, yy, k in zip(x, y, P[:, 2]): d.line([(xx * n, yy * n), ((xx + 0.012 * k) * n, (yy + 0.085 * k) * n)], fill=(215, 222, 232, int(95 * k)), width=max(1, int(n * 0.0035)))
         return im
+    def fahne(self, p, t, gr=1.0, ph=0.0):
+        """Runde 9e: duenne Rauchfahne wie n_begegnung (viele kleine, schwache Ballen, langsam) statt der grossen Kugeln, die am Himmel wie Blasen standen."""
+        R, W = self.R, self.W
+        for j in range(14):
+            u = (t * 0.11 + j / 14.0 + ph) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 2.2 * u * u * gr, p[1] + 0.9 * u * u * gr + 0.12 * math.sin(j + 5 * u), p[2] + 3.2 * u * gr, 0.0, (0.07 + 0.30 * u) * gr), alpha=0.16 * (1 - u) * min(1.0, u / 0.06), depth_write=False)
+    def fahnen(self, t, dorf=True):
+        W = self.W
+        for i, p in enumerate(W.rohre + W.rohre_h + (W.kamine[::3] if dorf else [])): self.fahne(p, t, 1.0 if i < len(W.rohre) else 1.8, i * 0.137)
     def leben(self, cam, t, nacht=0.0, eimer=True, dorf=True):
-        W = self.W; W.stellung(t, cam, nacht, eimer=eimer); W.rauch(t, nacht, dorf=dorf); W.voegel(t, cam, nacht); W.fuhrwerk(t)
+        W = self.W; W.stellung(t, cam, nacht, eimer=eimer); self.fahnen(t, dorf); W.voegel(t, cam, nacht); W.fuhrwerk(t)
         if nacht >= 0.5: self.R.draw(self.m_posten)                                                          # das Modell zeigt seine Besatzung nur bei nacht < 0,5
     def leer(self):
         """Nur-Karten-Bild: nichts aus der Welt wird gezeichnet (die Karte deckt)."""
@@ -553,7 +562,7 @@ class Szene:
         cam = schnittcam((xs + 0.45, YS, zf + 0.98 - tief), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
         W.licht(nacht); W.schatten((xs, YS - 10.0, self.zs), 90.0)
         if self._ycb != yc: self.schnitt_b(yc); self._ycb = yc
-        W.welt(cam, ta, nacht); W.rauch(ta, nacht); W.voegel(ta, cam, nacht)
+        W.welt(cam, ta, nacht); self.fahnen(ta); W.voegel(ta, cam, nacht)
         for m in self.m_forst: R.draw(m)
         R.draw(W.tmp["sB"], I.tr(0, 0, 0)); R.draw(self.m_tief); R.draw(self.m_nachbarn); self.williamson(ta, nick)
         o = Overlay(cam); self.regnen(o, ta, self.regen_a(cam, nacht)); wk = self.will_kopf
@@ -579,7 +588,7 @@ class Szene:
     def hofbild(self, cam, ta, nacht=0.0, fog=None):
         R, W = self.R, self.W; W.licht(nacht); W.schatten((self.hof[0] - 10.0, self.hof[1], self.zh), 110.0 if cam.dist < 200 else 420.0); R.sonne([W.m_dorf, W.m_klein, W.m_mitte, self.m_hof], center=(self.hof[0] - 12.0, self.hof[1] + 2.0, self.zh), radius=70.0 if cam.dist < 200 else 600.0, soft=2.5, staerke=0.42); W._schatten = None
         W.welt(cam, ta, nacht, fog=fog); self.leben(cam, ta, nacht); R.draw(self.m_hof); R.draw(self.m_pfad); p = self.kamin_h
-        for j in range(7): u = (ta * 0.13 + j / 7.0) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 6.0 * u * u, p[1] + 2.5 * u * u, p[2] + 6.5 * u, 0.0, 0.35 + 2.3 * u), alpha=0.34 * (1 - u), depth_write=False)
+        self.fahne(p, ta, 1.8)
         if nacht < 0.3: R.draw(W.m_laterne, I.place(self.tuer[0] - 0.02, self.tuer[1] + 0.9, self.zh + 2.1, 0.0, 0.9), emis=0.6, lit=0.0)
         if 695.0 < ta < 704.0:                                                                                       # ein zweiter Melder verlaesst den Hof (Meldungen zurueck) – nur in der Luftaufnahme, die Nahaufnahme gehoert dem Mann aus der 1. Kompanie
             s = float(self.pfad[1][-1]) - 1.2 - 1.32 * (ta - 695.0)
@@ -681,7 +690,7 @@ class Szene:
         R, W = self.R, self.W; cam = Cam((self.mi + 10.0, MS.YW + 20.0, self.zb + 1.0), 46.0, 270.0, 10.0, 30.0); W.licht(nacht); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         if nacht < 0.3:                                                                                             # Fruehstueck: Rauch von den Kochstellen beider Graeben
             for i, (x, y) in enumerate(((self.gx + 0.6, MS.YW + 14.0), (self.gx + 0.6, MS.YW + 27.0), (self.bx - 0.6, MS.YW + 8.0), (self.bx - 0.6, MS.YW + 20.0), (self.bx - 0.6, MS.YW + 33.0))):
-                for j in range(6): u = (ta * 0.16 + j / 6.0 + i * 0.21) % 1.0; R.draw(W.m_rauch, I.place(x + 2.5 * u * u, y + 1.2 * u, self.zb + 0.2 + 7.0 * u, 0.0, 0.35 + 2.0 * u), alpha=0.55 * (1 - u), depth_write=False)
+                self.fahne((x, y, self.zb + 0.2), ta, 2.0, i * 0.21)
         return self.lbild(ta)
     def k_besetzt(self, o, ta, a):
         if a <= 0.004: return
@@ -736,7 +745,7 @@ class Szene:
     def s_angriff(self, ta):
         R, W = self.R, self.W; kk = ramp(ta, 766.6, 767.3); ka = 1 - ramp(ta, 773.2, 774.0)
         if ka > 0.999: o = self.leer(); (self.k_papst(o, ta, 1.0) if kk < 1 else None); self.k_plug(o, ta, kk, True); return self.ende(o)
-        cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.012); W.rauch(ta, 0.0, dorf=False); NP = 16
+        cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.012); self.fahnen(ta, dorf=False); NP = 16
         for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):
             x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); kipp = MS.s1(te, te + 0.45, ta)
             if reicht and ta >= te: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.2 * dy)) if kipp >= 1 else R.draw(W.m_bsteh, I.place(x, yy, z + 0.12 * kipp, 0.0) @ I.ry(math.pi / 2 * kipp))

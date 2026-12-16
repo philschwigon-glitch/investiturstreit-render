@@ -380,7 +380,7 @@ class Szene:
         ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(self.HP[0] - 10.0, self.HP[1], 0.0), radius=48.0, soft=0.08); self._sonne = "h"
         R.shadow(None); R.begin(cam, fog=0.9 / 420.0); e = np.array(cam.eye, float)
         R.draw(self.G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.SH.m_pfad, tint=(0.82, 0.84, 0.90, 0.72)); R.draw(ml)
+        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.SH.m_pfad_s, lit=BODEN_LIT); R.draw(ml)
         k = self.kamin
         for j in range(14):                                                                                            # duenne Rauchfahne aus dem Kamin (wie n_begegnung.fahne: kleine, schwache Ballen, langsam)
             u = (ta * 0.09 + j / 14.0) % 1.0; R.draw(self.m_rauch, I.place(k[0] - 3.0 * u * u, k[1] + 1.2 * u * u + 0.15 * math.sin(j + 5 * u), k[2] + 0.2 + 4.0 * u, 0.0, 0.10 + 0.42 * u), alpha=0.15 * (1 - u) * min(1.0, u / 0.06), lit=0.7, depth_write=False)
