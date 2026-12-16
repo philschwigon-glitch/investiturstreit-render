@@ -146,7 +146,10 @@ def kerl(pose="steh", ph=0.0, kopf="muetze", col=None, gewehr=True, gepaeck=True
     elif base == "sturm": a = 0.66 * math.sin(2 * math.pi * ph); lean = 0.30; hip = 0.88; ampl = 1.5
     elif base == "knie": hip = 0.52; beine = [((0.40, 0.50), (0.40, 0.06)), ((0.10, 0.07), (-0.32, 0.07))]; lean = 0.10
     elif base == "sitz": hip = 0.14; beine = [((0.34, 0.47), (0.56, 0.06)), ((0.36, 0.44), (0.60, 0.06))]; lean = 0.22; nick = 0.15
-    T = I.tr(0, 0, hip) @ I.ry(lean)
+    mp = None
+    if drei.LOOK and base in ("geh", "trage", "sturm") and pose not in ("fall1", "fall2"):                              # Runde 9 (Nutzer: Laufstil aus der Bewegungsdatenbank ueberall): Mengenfiguren gehen/laufen nach echter Aufnahme
+        import mocap; mp = mocap.pose({"geh": "gehen", "trage": "gehen", "sturm": "joggen"}[base], ph, 1.0, weg={"geh": 1.55, "trage": 1.55, "sturm": 2.3}[base]); hip = float(mp["wur"][2]); lean = 0.16 if base == "sturm" else (0.04 if base == "geh" else 0.0)
+    T = (mp["T"] @ I.ry(lean)) if mp is not None else I.tr(0, 0, hip) @ I.ry(lean)
     def W(p): return (T @ np.array((p[0], p[1], p[2], 1.0)))[:3]
     if base in ("hoch", "ziel", "knie"):
         el = 1.15 * k - 0.22 * (1 - k) if base == "hoch" else 0.0; d = np.array((math.cos(el), 0.0, math.sin(el)))
@@ -159,27 +162,38 @@ def kerl(pose="steh", ph=0.0, kopf="muetze", col=None, gewehr=True, gepaeck=True
     elif base == "ruh": glob = RUECK; nick = -0.1
     elif base == "trage": hand = [np.array((0.02, 0.27, 0.74)), np.array((0.02, -0.27, 0.74))]
     for i, (sd, s_) in enumerate(((1, a), (-1, -a))):                                                                     # Beine
-        hp = (0.0, sd * 0.085, hip)
-        if beine is not None: (kx, kz), (fx, fz) = beine[i]; kn = (kx, sd * 0.10, kz); fu = (fx, sd * 0.10, fz)
+        hp = (0.0, sd * 0.085, hip); vxz = None
+        if mp is not None:
+            hp = tuple(mp["huefte"][i]); kn, fu = I._ik(mp["huefte"][i], mp["fuss"][i], 0.43, 0.40, mp["pol"][i]); kn, fu = tuple(kn), tuple(fu); pt = float(np.clip(mp["pitch"][i], -0.5, 1.1)); vxz = (math.cos(pt), -math.sin(pt))
+        elif beine is not None: (kx, kz), (fx, fz) = beine[i]; kn = (kx, sd * 0.10, kz); fu = (fx, sd * 0.10, fz)
         else:
             beug = (max(0.0, -math.cos(2 * math.pi * ph) * sd) * 0.5 * ampl) if base in ("geh", "sturm", "trage") else 0.0; sp = sd * 0.03 if base in ("tot", "ruh") else 0.0
             kn = (math.sin(s_) * 0.45, sd * 0.085 + sp, hip - math.cos(s_) * 0.45); fu = (kn[0] + math.sin(s_ - beug) * 0.41, sd * 0.085 + 3 * sp, max(0.06, kn[2] - math.cos(s_ - beug) * 0.41))
         I.limb(g, hp, kn, 0.088, 0.076, hose, 6); I.limb(g, kn, fu, 0.074, 0.066, hose if kopf != "brit" else col * 0.72, 6)
         vx, vz = (1.0, 0.0) if base not in ("lieg", "tot", "ruh") else ((0.0, -1.0) if base == "ruh" else (0.3, 1.0)); vx, vz = (vx, vz) if base != "ruh" else (1.0, 0.0)
+        if vxz is not None: vx, vz = vxz
         I.limb(g, (kn[0] + (fu[0] - kn[0]) * 0.3, fu[1], kn[2] + (fu[2] - kn[2]) * 0.3), fu, 0.076, 0.068, led, 6); I.limb(g, (fu[0] - 0.03 * vx, fu[1], fu[2] - 0.03 * vz), (fu[0] + 0.15 * vx, fu[1], fu[2] + 0.15 * vz), 0.062, 0.05, led, 5)
     b = Geo(); b.revolve([(0.0, 0.0), (0.150, 0.02), (0.168, 0.16), (0.186, 0.42), (0.170, 0.56), (0.075, 0.63), (0.0, 0.64)], 10, col); I.add(g, b, T @ I.tr(0, 0, -0.06) @ I.sc(0.72, 1.12, 1.0))                    # Rumpf, Koppel
     r_ = Geo(); r_.revolve([(0.172, 0.13), (0.178, 0.155), (0.172, 0.18)], 10, led); I.add(g, r_, T @ I.tr(0, 0, -0.06) @ I.sc(0.72, 1.12, 1.0))
     for i, sd in enumerate((1, -1)):                                                                                       # Arme
         S = W((0.0, sd * 0.225, 0.50)); s_ = a if sd > 0 else -a
-        if hand[i] is None:
+        if hand[i] is None and mp is not None: el_ = S + mp["ob"][i] * 0.30; ha = el_ + mp["un"][i] * 0.27
+        elif hand[i] is None:
             el_ = S + np.array((math.sin(-s_ * 0.7) * 0.30, sd * 0.015, -math.cos(s_ * 0.7) * 0.30)); ha = el_ + np.array((math.sin(-s_ * 0.7 + 0.25) * 0.27, -sd * 0.005, -math.cos(-s_ * 0.7 + 0.25) * 0.27))
         else: el_, ha = I._ik(S, hand[i], 0.30, 0.27, (-0.3, sd * 0.8, -1.0) if base not in ("lieg", "tot") else (-0.6, sd * 1.0, -0.2))
         I.limb(g, S, el_, 0.056, 0.048, col, 5); I.limb(g, el_, ha, 0.048, 0.042, col, 5); g.sphere(tuple(ha), 0.044, HAUT, 0.0, 5, 3)
         if binde and sd > 0: I.limb(g, S + (el_ - S) * 0.45, S + (el_ - S) * 0.75, 0.062, 0.060, (0.92, 0.92, 0.90), 6)
-    Hd = T @ I.tr(0.02, 0, 0.68) @ I.ry(nick); h_ = Geo(); h_.sphere((0, 0, 0), 0.108, HAUT, 0.0, 8, 6); I.limb(h_, (0, 0, -0.16), (0, 0, -0.06), 0.055, 0.05, HAUT, 5); I.add(g, h_, Hd); kopfzeug(g, Hd, kopf)
+    Hd = T @ I.tr(0.02, 0, 0.68) @ (mp["kopf"] if mp is not None else np.eye(4)) @ I.ry(nick); h_ = Geo(); h_.sphere((0, 0, 0), 0.108, HAUT, 0.0, 8, 6); I.limb(h_, (0, 0, -0.16), (0, 0, -0.06), 0.055, 0.05, HAUT, 5); I.add(g, h_, Hd); kopfzeug(g, Hd, kopf)
     if gepaeck and base not in ("ruh", "sitz"):
         p_ = Geo(); p_.sphere((0, 0, 0), 1.0, (0.44, 0.42, 0.33) if kopf != "brit" else KH * 0.8, 0.0, 7, 5); I.add(g, p_, T @ I.tr(-0.20, 0, 0.37) @ I.sc(0.10, 0.17, 0.20))
-        if kopf != "brit":
+        if kopf != "brit" and drei.LOOK:                                                                                   # Runde 9 (Nutzer: „komisches schwarzes Ding hinten drauf“): Mantelrolle als runder Hufeisenbogen in Mantelgrau statt eckigem Rahmen, Klappe, Kochgeschirr
+            mr = (0.52, 0.53, 0.50); Q = [(sd_ * 0.165, 0.22) for sd_ in (-1,)] + [(-0.165 + 0.0, 0.50)] + [(-0.165 + 0.075 * (1 - math.cos(u_)), 0.50 + 0.075 * math.sin(u_)) for u_ in (0.5, 1.0, math.pi / 2)]
+            Q = Q + [(-y_, z_) for y_, z_ in reversed(Q)]
+            for (y0_, z0_), (y1_, z1_) in zip(Q[:-1], Q[1:]): I.limb(g, W((-0.215, y0_, z0_)), W((-0.215, y1_, z1_)), 0.050, 0.050, mr, 6)
+            for y_, z_ in Q: g.sphere(tuple(W((-0.215, y_, z_))), 0.050, mr, 0.0, 6, 4)
+            k_ = Geo(); k_.sphere((0, 0, 0), 1.0, (0.36, 0.34, 0.27), 0.0, 7, 4); I.add(g, k_, T @ I.tr(-0.275, 0, 0.46) @ I.sc(0.045, 0.125, 0.085))                # Klappe
+            I.limb(g, W((-0.315, 0.0, 0.33)), W((-0.315, 0.0, 0.45)), 0.062, 0.062, (0.24, 0.24, 0.25), 7)                                                  # Kochgeschirr, auf die Klappe geschnallt (ANNAHME zur Trageweise wie lechfeld.ausruestung)
+        elif kopf != "brit":
             mr = (0.40, 0.41, 0.37); I.limb(g, W((-0.21, -0.17, 0.58)), W((-0.21, 0.17, 0.58)), 0.045, 0.045, mr, 6)
             for sd in (1, -1): I.limb(g, W((-0.21, sd * 0.185, 0.58)), W((-0.21, sd * 0.185, 0.24)), 0.045, 0.042, mr, 6)
     if gewehr:
@@ -283,6 +297,7 @@ def trage(ph, last=True):
 # ------------------------------------------------------------------------------------------------ das Modell
 KERN = (-768.0, -480.0, 1248.0, 480.0)                                 # fein gerasterter Boden (4 m); aussen 32 m
 FREI = [(LAGER[0] - 12, LAGER[1] - 10, LAGER[2] + 12, LAGER[3] + 12), (-262.0, -118.0, 500.0, 118.0), (TABAK[0] - 6, TABAK[1] - 6, TABAK[2] + 8, TABAK[3] + 6), (MUEHLE[0] - 16, MUEHLE[1] - 14, MUEHLE[0] + 16, MUEHLE[1] + 14)]
+FALL = (0.30, 0.64) if drei.LOOK else (0.2, 0.42)                                        # Dauer der zwei Sturz-Zwischenbilder (Runde 9: laenger, damit man das Fallen sieht)
 T_AUF = 427.7; T_HINTEN = 440.3; T_HALT = 446.3; T_FEUER = 453.4; T_ENDE = 456.0      # sie stehen auf · die Eigenen kommen · sie halten · Schuesse in den Ruecken · Abend (Zeiten der neuen Sprecherfassung)
 class Daten: pass
 
@@ -485,6 +500,13 @@ class Gheluvelt:
         E = self.raus_nebel = gruppe(150); E.x0 = r.uniform(-112.0, -80.0, 150); E.y = r.uniform(-20.0, 118.0, 150); E.t0 = 428.5 + r.uniform(0.0, 11.5, 150); E.v = r.uniform(2.3, 2.9, 150); E.tf = E.t0 + r.uniform(4.5, 15.0, 150)
         self.wenzl = (392.0, -9.0, hz(392.0, -9.0)); self.fuehrer = (389.5, -10.7, hz(389.5, -10.7)); self.schreiber = (393.7, -6.6, hz(393.7, -6.6)); A.weg = A.strasse.copy(); A.tint = A.tint * 0.80     # feldgrau dunkel gegen den hellen Dunst      # Wenzl liegt im hintersten Glied
         A.nahm = np.zeros(660, bool)                                                                                       # Maenner, die die Szene als ausgearbeitete Figuren zeichnet (i_nah.py setzt die Maske)
+        if drei.LOOK:                                                                                                      # Runde 9 (Nutzer: „da koennen noch deutlich mehr fallen“, 7:00–7:23): eigener Zufallsstrom, die alte Aufstellung bleibt
+            r2 = np.random.RandomState(914); frei = np.where(F.tf > 1e8)[0]; ix = r2.permutation(frei)[:130]; F.tf[ix] = 429.0 + r2.uniform(0, 1, 130) ** 0.7 * 10.8 + wl[ix] * 0.25; F.tl[ix] = 1e9      # vorn fallen 390 von 500 statt 260
+            frei = np.where((A.tf > 1e8) & ~A.strasse & ~((A.x0 > 383.0) & (A.y > -22.0) & (A.y < 12.0)))[0]; ix = r2.permutation(frei)[:150]; A.tf[ix] = A.tup[ix] + 1.5 + r2.uniform(0, 1, 150) ** 0.8 * 14.0                                          # auch die hintere Gruppe verliert im Vorgehen Maenner (vorher: erst durch die Schuesse in den Ruecken)
+            frei = np.where((A.tf > 1e8) & ~A.strasse & (A.x0 < 383.0) & (np.abs(A.y + 5.0) < 30.0))[0]; ix = r2.permutation(frei)[:34]; A.tf[ix] = A.tup[ix] + 1.3 + r2.uniform(0, 1, 34) * 3.4                 # ... und zwar auch vor der Kamera (429–432,5 s)
+            n2 = 120; E.x0 = np.concatenate([E.x0, r2.uniform(-112.0, -80.0, n2)]); E.y = np.concatenate([E.y, r2.uniform(-20.0, 118.0, n2)]); t0 = 429.0 + r2.uniform(0.0, 10.5, n2); E.t0 = np.concatenate([E.t0, t0]); E.v = np.concatenate([E.v, r2.uniform(2.3, 2.9, n2)])
+            E.tf = np.concatenate([E.tf, t0 + r2.uniform(5.0, 14.0, n2)]); E.gr = np.concatenate([E.gr, r2.uniform(0.94, 1.06, n2)]); E.tint = np.concatenate([E.tint, np.clip(1.0 + r2.normal(0, 0.05, (n2, 3)), 0.86, 1.14) * r2.uniform(0.88, 1.04, (n2, 1))])
+            E.h = np.concatenate([E.h, r2.random(n2)]); E.h2 = np.concatenate([E.h2, r2.random(n2)]); E.ph = np.concatenate([E.ph, r2.random(n2)]); E.n = 150 + n2
         # Sanitaeter am Abend: Wege (Start, Ziel), Tragen und Einzelne mit Laterne
         self.sani = [((350.0, -17.0), (316.0, -3.0), 0.0), ((320.0, 23.0), (347.0, 13.0), 3.0), ((354.0, 25.0), (326.0, 31.0), 6.0), ((314.0, -11.0), (341.0, -21.0), 0.0), ((140.0, -60.0), (40.0, -30.0), 5.0), ((300.0, -50.0), (352.0, -12.0), 9.0), ((90.0, 70.0), (180.0, 30.0), 2.0)]
         self.sani_e = [((326.0, -26.0), (346.0, 2.0), 2.0), ((312.0, 22.0), (338.0, 34.0), 5.0), ((342.0, 10.0), (306.0, -22.0), 1.0), ((210.0, -20.0), (160.0, 48.0), 4.0), ((60.0, 10.0), (-20.0, 40.0), 0.0), ((318.0, 44.0), (286.0, 70.0), 6.0), ((-60.0, -40.0), (-120.0, 0.0), 3.0)]
@@ -621,7 +643,12 @@ class Gheluvelt:
         x, y, w = self.auf_strasse(self.kopf(ta) + glied * 1.25 + ds, (rotte - 1.5) * 0.92); return float(x), float(y), hz(x, y) + 0.14, float(w) + math.pi
     def _kolonne(self, ta, cam):
         K = self.kol; R = self.R; s = self.kopf(ta) + K.a; x, y, w = self.auf_strasse(s, K.b); z = H(x, y) + 0.14; k = int(((1.45 * ta / 1.55) % 1.0) * self.NP) % self.NP; ok = ~K.nahm if self._aus else np.ones(680, bool)
-        self.stell(self.netz("geh", ph=k / self.NP), x[ok], y[ok], z[ok], K.gr[ok], K.tint[ok]); L = []
+        if drei.LOOK:                                                                                                      # Runde 9: Marsch ohne Tritt (Nachtmarsch, 4 Stunden) – jeder Mann mit eigener Schrittphase statt alle im selben Bild
+            if not hasattr(K, "pho"): K.pho = (hsh(np.arange(680), 7.0) * self.NP).astype(int)
+            pk = (k + K.pho) % self.NP
+            for j in range(self.NP): m = ok & (pk == j); self.stell(self.netz("geh", ph=j / self.NP), x[m], y[m], z[m], K.gr[m], K.tint[m])
+        else: self.stell(self.netz("geh", ph=k / self.NP), x[ok], y[ok], z[ok], K.gr[ok], K.tint[ok])
+        L = []
         for i in range(0, 680, 68): L.append((float(x[i]) - 0.3, float(y[i]) - 0.75, float(z[i]) + 0.95))
         for p in L: R.draw(self.m_laterne, I.place(p[0], p[1], p[2], 0.0, 0.20), lit=0.0); self.schein.append((p[0], p[1], p[2], 0.9, 0.5))
         d = 1.45 * ta
@@ -633,10 +660,10 @@ class Gheluvelt:
         NS = self.NS; W = math.pi
         def fallen(d, x, y, m0, kopf="muetze", hell=1.0):                                                                 # Getroffene: zwei Zwischenbilder, dann liegen sie still
             z = H(x, y); dt = ta - d.tf
-            for (pose, a, b) in (("fall1", 0.0, 0.2), ("fall2", 0.2, 0.42)):
+            for (pose, a, b) in (("fall1", 0.0, FALL[0]), ("fall2", FALL[0], FALL[1])):
                 m = m0 & (dt >= a) & (dt < b); self.stell(self.netz(pose, kopf), x[m], y[m], z[m], d.gr[m], d.tint[m])
             for v, ang in enumerate((W - 0.5, W, W + 0.45)):
-                m = m0 & (dt >= 0.42) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m] * hell)
+                m = m0 & (dt >= FALL[1]) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m] * hell)
         A = self.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(ta - t2, 0, tm) * A.v; y = A.y; z = H(x, y); ok = ~A.weg & ~(A.nahm & (ta < A.tup)); tot = ta >= A.tf
         ok = ok & self._frm(x, y)
         fallen(A, x, y, ok & tot, hell=1.2 if nur_tote else 1.0)
@@ -668,8 +695,8 @@ class Gheluvelt:
         E = self.raus_nebel; NS = self.NS; W = math.pi; x = E.x0 - E.v * np.clip(np.minimum(ta, E.tf) - E.t0, 0.0, None); y = E.y; z = H(x, y); da = ta >= E.t0; dt = ta - E.tf; dk = E.tint * 0.80
         geht = da & (dt < 0); ph = (((E.x0 - x) / 2.3 + E.ph) % 1.0 * NS).astype(int) % NS
         for k in range(NS): m = geht & (ph == k); self.stell(self.netz("sturm", ph=k / NS), x[m], y[m], z[m], E.gr[m], dk[m])
-        for (pose, a, b) in (("fall1", 0.0, 0.2), ("fall2", 0.2, 0.42)): m = (dt >= a) & (dt < b); self.stell(self.netz(pose), x[m], y[m], z[m], E.gr[m], dk[m])
-        for v, ang in enumerate((W - 0.5, W, W + 0.45)): m = (dt >= 0.42) & ((E.h * 3).astype(int) == v); self.stell(self.netz("tot", ang=ang), x[m], y[m], z[m], E.gr[m], dk[m])
+        for (pose, a, b) in (("fall1", 0.0, FALL[0]), ("fall2", FALL[0], FALL[1])): m = (dt >= a) & (dt < b); self.stell(self.netz(pose), x[m], y[m], z[m], E.gr[m], dk[m])
+        for v, ang in enumerate((W - 0.5, W, W + 0.45)): m = (dt >= FALL[1]) & ((E.h * 3).astype(int) == v); self.stell(self.netz("tot", ang=ang), x[m], y[m], z[m], E.gr[m], dk[m])
     def mg_an(self, ta, i): return int(ta * 15) % 2 == i % 2 and math.sin(ta * 1.9 + i * 2.2) > -0.35
     def _briten(self, ta, feuer):
         Bp = self.briten; n = len(Bp); z = H(Bp[:, 0], Bp[:, 1]); ok = self._frm(Bp[:, 0], Bp[:, 1])

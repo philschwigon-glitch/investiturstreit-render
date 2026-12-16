@@ -218,7 +218,17 @@ def ausruestung(g, gewehr=None, rucksack=True, muetze=True):
         d.box((-0.02 * sc, sd * 0.10 * sc, 0.30 * sc), (0.150 * sc, sd * 0.135 * sc, 0.575 * sc), led) if rucksack else None                      # Tragriemen (liegen flach auf der Brust)
     d.box((-0.17 * sc, -0.225 * sc, 0.085 * sc), (-0.01 * sc, -0.165 * sc, 0.235 * sc), tuch); d.sphere((0.02 * sc, -0.215 * sc, 0.13 * sc), 0.052 * sc, (0.36, 0.33, 0.25), 0.0, 8, 6)    # Brotbeutel, Feldflasche (rechts)
     I.limb(d, (-0.02 * sc, 0.215 * sc, 0.24 * sc), (-0.10 * sc, 0.235 * sc, -0.12 * sc), 0.016 * sc, 0.012 * sc, (0.10, 0.09, 0.08), 6)                     # Seitengewehr (links)
-    if rucksack:
+    if rucksack and drei.LOOK:                                                                                                            # Runde 9 (Nutzer: „komisches schwarzes Ding hinten drauf“): weicher Rucksack mit Klappe und zwei Riemen, Mantelrolle hufeisenfoermig darum, Kochgeschirr als rundes Gefaess mit Riemen obenauf
+        def kug(c, r3, col, n=12):
+            q = Geo(); q.sphere((0, 0, 0), 1.0, col, 0.0, n, max(6, n * 2 // 3)); I.add(d, q, I.tr(c[0] * sc, c[1] * sc, c[2] * sc) @ I.sc(r3[0] * sc, r3[1] * sc, r3[2] * sc))
+        kug((-0.205, 0.0, 0.375), (0.092, 0.158, 0.138), tuch); kug((-0.232, 0.0, 0.432), (0.078, 0.150, 0.088), tuple(c * 0.90 for c in tuch))           # Sack, Klappe
+        for sd in (1, -1): I.limb(d, (-0.292 * sc, sd * 0.068 * sc, 0.475 * sc), (-0.300 * sc, sd * 0.068 * sc, 0.315 * sc), 0.0085 * sc, 0.0085 * sc, led, 5); d.box((-0.312 * sc, sd * 0.068 * sc - 0.012 * sc, 0.345 * sc), (-0.296 * sc, sd * 0.068 * sc + 0.012 * sc, 0.365 * sc), front.MESSING)
+        man = (0.40, 0.42, 0.40); I.limb(d, (-0.215 * sc, -0.17 * sc, 0.545 * sc), (-0.215 * sc, 0.17 * sc, 0.545 * sc), 0.042 * sc, 0.042 * sc, man, 8)
+        for sd in (1, -1): I.limb(d, (-0.215 * sc, sd * 0.185 * sc, 0.545 * sc), (-0.215 * sc, sd * 0.185 * sc, 0.27 * sc), 0.042 * sc, 0.042 * sc, man, 8); d.sphere((-0.215 * sc, sd * 0.185 * sc, 0.548 * sc), 0.043 * sc, man, 0.0, 8, 6)
+        for yy in (-0.10, 0.10): I.limb(d, (-0.215 * sc, yy * sc, 0.500 * sc), (-0.215 * sc, yy * sc, 0.592 * sc), 0.0075 * sc, 0.0075 * sc, led, 5)                # Mantelriemen
+        kg_ = (0.20, 0.20, 0.21); kug((-0.262, 0.0, 0.585), (0.046, 0.074, 0.058), kg_, 10); kug((-0.262, 0.0, 0.628), (0.043, 0.070, 0.022), tuple(c * 1.25 for c in kg_), 10)   # Kochgeschirr (geschwaerzt), Deckel
+        I.limb(d, (-0.262 * sc, 0.0, 0.530 * sc), (-0.262 * sc, 0.0, 0.652 * sc), 0.0075 * sc, 0.0075 * sc, led, 5)
+    elif rucksack:
         d.box((-0.305 * sc, -0.155 * sc, 0.255 * sc), (-0.125 * sc, 0.155 * sc, 0.515 * sc), tuch); d.box((-0.325 * sc, -0.10 * sc, 0.29 * sc), (-0.305 * sc, 0.10 * sc, 0.44 * sc), (0.40, 0.39, 0.30)); d.box((-0.345 * sc, -0.062 * sc, 0.33 * sc), (-0.325 * sc, 0.062 * sc, 0.43 * sc), (0.11, 0.11, 0.12))
         man = (0.40, 0.42, 0.40); I.limb(d, (-0.215 * sc, -0.17 * sc, 0.545 * sc), (-0.215 * sc, 0.17 * sc, 0.545 * sc), 0.042 * sc, 0.042 * sc, man, 8)
         for sd in (1, -1): I.limb(d, (-0.215 * sc, sd * 0.185 * sc, 0.545 * sc), (-0.215 * sc, sd * 0.185 * sc, 0.27 * sc), 0.042 * sc, 0.042 * sc, man, 8)

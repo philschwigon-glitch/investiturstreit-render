@@ -23,7 +23,7 @@ def _laterne(g, x, y, z):
     g.revolve([(0.24, 0.0), (0.07, 0.16), (0.07, 0.24), (0.11, 0.25), (0.001, 0.30)], 4, dk, 0.0, (x, y, z + 0.36), smooth=False)
 
 class Verladen:
-    TZ = 3.6; NP = 16; RH = 1.04
+    TZ = 3.6; NP = 16; RH = 1.04; NF = 39 if _drei.LOOK else 16
     def __init__(self, W, T=None):
         self.W = W; self.T = T; R = self.R = W.R; r = np.random.default_rng(2110); g = Geo(); bx = LF.BAHN; self.xt = bx + 5.95                         # Wagenwand (Ostseite) des haltenden Zugs
         self.tueren = [404.3 + 9.6 * k for k in range(5, 15)]; self.lampen = []
@@ -43,7 +43,11 @@ class Verladen:
         self.m_block = R.mesh(I_gedreht(LF.mann(None), math.pi), instances=np.array(self.block, np.float32))
         for k in range(26):                                                                                                               # Zuschauer aus dem Ort am Rand
             x, y = self.xt + r.uniform(17.5, 21.0), r.uniform(448.0, 544.0); v = int(r.choice([0, 2, 2, 3, 4])); I.put(g, SL.buerger(v), x, y, 0.0, math.pi + r.uniform(-0.4, 0.4), 0.72 if v == 4 else r.uniform(0.94, 1.04))
-        self.m_fest = R.mesh(g); self.m_st = R.mesh(LF.mann(None)); self.m_ge = [R.mesh(LF.mann(k / self.NP)) for k in range(self.NP)]; self.m_fr = [[R.mesh(SL.buerger(v, 2 * math.pi * k / self.NP)) for k in range(self.NP)] for v in (2, 3)]
+        self.m_fest = R.mesh(g); self.m_st = R.mesh(LF.mann(None)); self.m_ge = [R.mesh(LF.mann(k / self.NP)) for k in range(self.NP)]; self.m_fr = [[R.mesh(SL.buerger(v, 2 * math.pi * k / self.NF)) for k in range(self.NF)] for v in (2, 3)]
+        if _drei.LOOK:                                                                                                                    # Runde 9 (Rueckmeldung „Laufbewegung beim Einsteigen“): echter Gang aus der Bewegungsaufnahme (langsam), Schrittlaenge = tatsaechlicher Weg je Zyklus -> kein Rutschen; 45 Phasen = 30 Bilder/s
+            import mocap; self.GZ = mocap.dauer("langsam"); self.NG = int(round(self.GZ * 30)); v_ = 0.85 / self.TZ
+            self.GW = (v_ * self.GZ, (2.2 / self.TZ) * self.GZ, (3.0 / self.TZ) * self.GZ)                                               # Weg je Gangzyklus: Aufruecken · ueber die Rampe · vom wartenden Zug ans Ende
+            self.m_gang = [[R.mesh(LF.landser("schulter", rucksack=True, nah=False, h=1.74, pose=mocap.pose("langsam", k / self.NG, 1.74 / 1.75, weg=w_))) for k in range(self.NG)] for w_ in self.GW]
         self.wenzl = (self.xt + 4.6, 496.3, 0.0); self.w_ang = 1.31; self.paar2 = (self.xt + 2.9, 498.4, 0.0, 2.2); self.tmp = {}                    # Wenzl blickt nach NNO, das Maedchen steht vor ihm: von Osten gesehen im Profil
         kx, ky = self.xt + 5.7, 494.4; g2 = Geo(); g2.box((kx - 0.45, ky - 0.3, 0.0), (kx + 0.45, ky + 0.3, 0.5), (0.42, 0.33, 0.20)); g2.box((kx - 0.47, ky - 0.32, 0.5), (kx + 0.47, ky + 0.32, 0.54), (0.33, 0.25, 0.15))   # Kiste mit Handlaterne
         g2.box((kx - 0.07, ky - 0.07, 0.56), (kx + 0.07, ky + 0.07, 0.60), (0.12, 0.12, 0.12)); g2.box((kx - 0.055, ky - 0.055, 0.60), (kx + 0.055, ky + 0.055, 0.78), (1.0, 0.80, 0.45), 2.4); g2.box((kx - 0.07, ky - 0.07, 0.78), (kx + 0.07, ky + 0.07, 0.83), (0.12, 0.12, 0.12)); self.m_kiste = R.mesh(g2); self.laterne = (kx, ky, 0.72)
@@ -100,10 +104,12 @@ class Verladen:
                 if k == 0: x = x0 + (self.xt - 0.8 - x0) * e                                                                                 # tritt ueber die Rampe in den Wagen
                 z = rz(x)
                 if k == n: x = x0 + 3.0 * (1 - e)                                                                                           # tritt aus dem wartenden Zug ans Ende
-                m = self.m_ge[int(((e + (pid * 0.37) % 1.0) * (1 if k < n else 4)) * self.NP) % self.NP]; R.draw(m, I.place(x, y, z, math.pi) @ I.sc(gr, gr, gr))
+                if _drei.LOOK: m = self.m_gang[1 if k == 0 else 2 if k == n else 0][int(round((t / self.GZ + (pid * 0.37) % 1.0) * self.NG)) % self.NG]
+                else: m = self.m_ge[int(((e + (pid * 0.37) % 1.0) * (1 if k < n else 4)) * self.NP) % self.NP]
+                R.draw(m, I.place(x, y, z, math.pi) @ I.sc(gr, gr, gr))
         for j in range(len(self.geber)):                                                                                                  # Frauen und Maedchen mit Koerben (Liebesgaben), je eine in jeder Gasse
             P = self.geber[j]; Lg = float(np.hypot(*(np.roll(P, -1, 0) - P).T).sum()); s = t * 0.95 + j * 7.3; x, y, w = self.auf_weg(P, s)
-            R.draw(self.m_fr[j % 2][int((s / 1.3 % 1.0) * self.NP) % self.NP], I.place(x, y, 0.0, w, 0.80 if j % 3 == 0 else 1.0))
+            R.draw(self.m_fr[j % 2][int((s / 1.3 % 1.0) * self.NF) % self.NF], I.place(x, y, 0.0, w, 0.80 if j % 3 == 0 else 1.0))
         wz, md, M2, ap = self.moment(t); M = I.place(*self.wenzl, self.w_ang); self._mesh("wz", wz, M); self._mesh("md", md, M @ M2); self._mesh("ap", ap, M)
         wz, md, M2, ap = self.moment(t - 1.0, 1); M = I.place(*self.paar2); self._mesh("wz2", wz, M); self._mesh("md2", md, M @ M2); self._mesh("ap2", ap, M)
         for (lx, ly, lz) in self.lampen: R.schein((lx, ly, lz + 0.16), 0.85, (1.0, 0.78, 0.44), 0.26)                                                # Lichthof um die Laternen (ruhig, kein Flackern: Glaslaternen)

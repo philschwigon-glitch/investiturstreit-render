@@ -815,8 +815,12 @@ class Reise:
         if drei.LOOK:                                                               # Runde 8: Russfahnen ueber den Fensterhoehlen (Brand vom August), nach oben schmaler und heller
             for k in range(8):
                 xm = x0 + (k + 0.5) * L / 8 + r.uniform(-0.25, 0.25); ru = np.array((0.045, 0.043, 0.045))
-                for j, (za, zb, wa, wb, mi) in enumerate(((7.9, 8.8, 1.7, 1.65, 0.50), (8.8, 9.7, 1.65, 1.5, 0.40), (9.7, 10.6, 1.5, 1.3, 0.30), (10.6, 11.5, 1.3, 1.0, 0.21), (11.5, 12.3, 1.0, 0.7, 0.13), (12.3, 13.0, 0.7, 0.35, 0.07))):
-                    c_ = ru * mi + np.array(st) * (1 - mi); yq = y0 - 0.43 - 0.012 * j; g.quads([[(xm - wa, yq, za), (xm + wa, yq, za), (xm + wb + r.uniform(-0.2, 0.2), yq, zb), (xm - wb + r.uniform(-0.2, 0.2), yq, zb)]], tuple(c_))
+                if True:                                                            # Runde 9: 26 feine Stufen statt 6 (die Fahne sah getreppt aus); die Zufallsfolge fuer alles Spaetere bleibt gleich
+                    jz = [r.uniform(-0.2, 0.2) for _ in range(12)]; ZT = (7.9, 8.8, 9.7, 10.6, 11.5, 12.3, 13.0, 13.2); WT = (1.7, 1.65, 1.5, 1.3, 1.0, 0.7, 0.35, 0.2); MT = (0.52, 0.45, 0.35, 0.25, 0.17, 0.10, 0.04, 0.0)
+                    JL = [0.0] + [0.5 * jz[2 * q + 1] for q in range(6)] + [0.0]; JR = [0.0] + [0.5 * jz[2 * q] for q in range(6)] + [0.0]; n_ = 26; yq = y0 - 0.44
+                    for q in range(n_):
+                        za, zb = 7.9 + (13.2 - 7.9) * q / n_, 7.9 + (13.2 - 7.9) * (q + 1) / n_; f_ = lambda T_, z_: float(np.interp(z_, ZT, T_)); mi = f_(MT, 0.5 * (za + zb)); c_ = ru * mi + np.array(st) * (1 - mi)
+                        g.quads([[(xm - f_(WT, za) + f_(JL, za), yq, za), (xm + f_(WT, za) + f_(JR, za), yq, za), (xm + f_(WT, zb) + f_(JR, zb), yq, zb), (xm - f_(WT, zb) + f_(JL, zb), yq, zb)]], tuple(c_))
         zk = 13.2
         for k in range(46):                                                         # ausgebrochene Mauerkrone
             x = x0 + k * 1.0; hh = r.uniform(0.0, 1.5); g.box((x, y0 - 0.4, zk), (x + 1.0, y0 + 0.4, zk + hh), st)

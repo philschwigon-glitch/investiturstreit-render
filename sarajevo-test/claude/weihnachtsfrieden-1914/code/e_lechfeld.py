@@ -18,7 +18,7 @@ Schauplaetze zueinander, dass WENZL unter den Empfaengern der Stricke war (beleg
 Schuetzen in den Fenstern – so wurde es den Leuten ERZAEHLT, deshalb als Gedankenbild gezeichnet).
 Das rote Zeichen (Feindbild) waechst je Stufe: 2 Unterricht 174,0 · 3 „holy war“ 179,5 · 4 „anybody“ 201,5.
 Kartenflug im Lagerraster: nord = -18,8 (Modell-Nord liegt 18,8 Grad OESTLICH von geographisch Nord; an Bahn und Lech geprueft)."""
-import math
+import math, os
 import numpy as np
 from PIL import Image, ImageDraw
 import drei, gemein as KG, lechfeld as LF, karten, heimat, e_nah, innen as I, verladen as VL, transport as TR
@@ -169,7 +169,8 @@ class Szene:
             sk = N.netz("m", heimat.schattenkoerper(W.leben.menschen(tw), 1.7))
         c, r = self.sonne[teil]
         R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=c, radius=r, soft=0.5, staerke=1.0)
-        W.bild(cam, tw, fog=(0.00042 + 0.00018 * w5) * min(1.0, 400.0 / max(cam.dist, 1.0)), nacht=n, tk=60.0 + (tf - 165.0))
+        dunst = 1.0 + float(os.environ.get("DUNST", "2.6")) * (1.0 - ramp(float(cam.eye[2]), 3.0, 12.0)) if (drei.LOOK and an) else 1.0      # Runde 9: aus Augenhoehe draengt sich das ferne Gelaende (Zaeune, Feldstreifen, Zelte) in 2–3 Bildzeilen am Horizont und flimmerte -> Dunst nimmt es weg
+        W.bild(cam, tw, fog=(0.00042 + 0.00018 * w5) * min(1.0, 400.0 / max(cam.dist, 1.0)) * dunst, nacht=n, tk=60.0 + (tf - 165.0))
         if an:
             for nm in ("n", "o", "w"): m, P = W.viereck[nm]; k = len(P); R.draw(R.instances(m, np.concatenate([P[:, :2], np.zeros((k, 1)), W.var_g[:k], W.var_t[:k]], 1)))
             for m in (N.m_boden, N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp): R.draw(m)
@@ -302,14 +303,14 @@ class Szene:
         if teil == 2: pf = N.pfarrer_ort; KG.schild(o, (pf[0], pf[1], pf[2] + 1.86), "DIVISIONAL CHAPLAIN", auf(t, 177.6, 180.6), -70, -200, 26, TEXT, sub="PROTESTANT · FIELD SERVICE")
         if teil == 2: wp = e_nah.st_ort(e_nah.RP); KG.schild(o, (wp[0], wp[1], 1.25), "WENZL", auf(t, 186.6, 188.9), -150, -170, 26, AMBER)
         KG.tafel(o, "“HOLY WAR”", "FROM THE FIELD SERMON", auf(t, 179.4, 181.4, 0.3), farbe=KG.ROT_T)
-        if teil == 2 and drei.LOOK:                                                                              # Runde 7e (Wunsch): Sprechblase am Pfarrer – Kreuz und Schwert = „heiliger Krieg“ (Bildzeichen, kein erfundener Wortlaut)
+        if teil == 2 and drei.LOOK:                                                                              # Runde 7e (Wunsch): Sprechblase am Pfarrer – Kreuz mit Ausrufezeichen = die Predigt vom „heiligen Krieg“ (Bildzeichen, kein erfundener Wortlaut)
             import blase
-            if "kreuzschwert" not in blase.EXTRA:
+            if "kreuzruf" not in blase.EXTRA:                                                                    # Runde 9 (Rueckfrage des Nutzers): das Schwert las sich als umgedrehtes Kreuz -> EIN Kreuz und ein rotes Ausrufezeichen (er ruft es aus)
                 def _ks(d, P, linie, s):
-                    w = max(2, int(s * 0.24)); linie([(-0.52, -0.86), (-0.52, 0.86)], blase.TINTE, w); linie([(-0.98, -0.36), (-0.06, -0.36)], blase.TINTE, w)
-                    linie([(0.56, -0.90), (0.56, 0.42)], blase.ROT, w); linie([(0.22, 0.42), (0.90, 0.42)], blase.ROT, w); linie([(0.56, 0.42), (0.56, 0.86)], blase.ROT, max(2, int(w * 0.8)))
-                blase.EXTRA["kreuzschwert"] = _ks
-            pf = N.pfarrer_ort; blase.zeichne(o, cam, (pf[0], pf[1], pf[2] + 1.92), "kreuzschwert", drei.pulse(t, 180.5, 183.4, 0.3, 0.4), "r", 1.5)
+                    w = max(2, int(s * 0.26)); linie([(-0.42, -0.88), (-0.42, 0.88)], blase.TINTE, w); linie([(-0.92, -0.34), (0.08, -0.34)], blase.TINTE, w)
+                    linie([(0.72, -0.86), (0.72, 0.28)], blase.ROT, int(w * 1.15)); linie([(0.72, 0.78), (0.72, 0.80)], blase.ROT, int(w * 1.3))
+                blase.EXTRA["kreuzruf"] = _ks
+            pf = N.pfarrer_ort; blase.zeichne(o, cam, (pf[0], pf[1], pf[2] + 1.92), "kreuzruf", drei.pulse(t, 180.5, 183.4, 0.3, 0.4), "r", 1.5)
         a = auf(t, 184.6, 188.6)
         if a > 0.004:
             KG.tafel(o, "1 NOOSE FOR EVERY 3 MEN", "RECORDED FOR ONE COMPANY", a); KG.quelle(o, "DIARY OF AN OFFICER OF THE REGIMENT, OCTOBER 1914", a); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; gez = False
@@ -342,7 +343,7 @@ class Szene:
             e_ = sm(172.3, 173.1, t) * (1 - sm(175.2, 175.8, t)); an = cam.px(tuple((self.N.M_lehr @ np.array((-0.05, 0.0, 2.1, 1.0)))[:3]))
             if an is not None and e_ > 0.004:
                 for t0_ in (172.4, 173.3, 174.2): KG.ankunft(o, (an[0], an[1]), t, t0_, RED, 0.9, 54.0)                   # die Tafel „Der Feind“ leuchtet auf (drei Ringwellen)
-                KG.lupe(o, lup, (1480.0, 340.0), 232.0, anker=(an[0], an[1]), col=RED, titel="THE LESSON", unter="WHO THE ENEMY IS", seite="l", ein=e_)
+                KG.lupe(o, lup, (410.0, 560.0), 236.0, anker=(an[0], an[1]), col=RED, titel="THE LESSON", unter="WHO THE ENEMY IS", seite="r", ein=e_)   # Runde 9: weit links, die Tafel in der Ferne bleibt frei
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 161.6, 162.2)) + ramp(ta, 165.6, 166.2) * (1 - ramp(ta, 170.0, 170.8)), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht

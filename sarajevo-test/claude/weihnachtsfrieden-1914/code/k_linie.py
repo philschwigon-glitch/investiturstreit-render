@@ -49,6 +49,8 @@ KARTE_LINIEN = (([(2.84, 50.95), (2.858, 50.895), (2.885, 50.851), (2.936, 50.80
                 ([(2.86, 50.675), (2.93, 50.71), (2.95, 50.75), (3.00, 50.765), (3.04, 50.78), (3.12, 50.795)], BLAU_K, 3.5),                              # Lys
                 ([(2.885, 50.851), (2.94, 50.845), (2.994, 50.834), (3.12, 50.797)], WEG_K, 2.0), ([(2.885, 50.851), (2.892, 50.81), (2.882, 50.786), (2.897, 50.765), (2.880, 50.727), (2.88, 50.69)], WEG_K, 2.0),
                 ([(2.897, 50.765), (2.953, 50.745), (3.00, 50.765)], WEG_K, 2.0), ([(2.822, 50.770), (2.882, 50.786), (2.953, 50.807)], WEG_K, 2.0))
+SEITE = 0.95 if drei.LOOK else 0.0                                                                                # m: beide Kolonnen halten sich rechts (zwei Linien, 1,9 m Abstand)
+NAH_AUS = 531.9                                                                                                     # Filmsekunde: ab hier fuellt die Karte Ypern–Messines das Bild
 DT = 1.6                                                                                                           # Stichwortzeiten unten = Aufnahmesekunde − DT (die neue Sprecherdatei beginnt 1,6 s spaeter)
 SCHNITT = ((550.9, 0.55), (558.5, 0.55), (564.6, 0.5), (581.3, 0.55))                                                # Mitte, halbe Dauer der vier weichen Ueberblendungen
 LAUF = ((0, 519.85, 521.45), (1, 520.15, 522.05), (2, 520.65, 521.95), (3, 520.40, 522.35))                        # die vier Laeufer: Nr, Start, Fall
@@ -196,7 +198,7 @@ class Szene:
         R, W = self.R, self.W; cam = MS.fahrt(self.k3, t); nacht = 0.88; tg = cam.target
         W.licht(nacht); R.lights = [((p[0], p[1], p[2]), 16.0, (1.0, 0.62, 0.28)) for p in W.fenster[:4]]
         W.schatten((MS.MX - 100.0, MS.MY, 80.0), 420.0); W.welt(cam, t, nacht); self.fernfeuer(t); self.leben(cam, t, nacht)
-        W.kolonne(W.w_ab, t, cam, 700.0, v=V_GANG, atem=t, fein=(tg[0], tg[1], 13.0) if cam.dist < 40 else None); W.kolonne(W.w_auf, t, cam, 700.0, v=V_GANG)
+        W.kolonne(W.w_ab, t, cam, 700.0, v=V_GANG, atem=t, fein=(tg[0], tg[1], 13.0) if cam.dist < 40 else None, seite=SEITE); W.kolonne(W.w_auf, t, cam, 700.0, v=V_GANG, seite=SEITE)
         to = sm(t, 554.4, 557.6); al = auf(t, 554.4, 559.3, 0.8)
         R.line(W.l_weg, AMBER, 9.0, 0.22 * al, emis=1.2, to=to, depth=False); R.line(W.l_weg, AMBER, 4.0, 0.9 * al, emis=1.6, to=to, depth=False)
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); Wg = W.w_ab; pt = W.auf_weg(Wg, float(Wg[1][-1]) - 14.0)
@@ -207,14 +209,14 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ 4 · hinter Wenzl in den vordersten Graben; Leuchtkugel
     def s_muend(self, t):
         R, W = self.R, self.W; nacht = 0.88; lk = W.leuchtkugel(t - 561.2, (self.gx - 80.0, MS.YAB + 9.0))
-        tt = tau(t); s = V_GANG * tt + self.wnr * 1.7; wo = W.auf_weg(W.w_ab, s); fein = (wo[0], wo[1], 12.0); u = sm(t, 560.4, 562.6)
+        tt = tau(t); s = V_GANG * tt + self.wnr * 1.7; wo = W.auf_weg(W.w_ab, s); f_ = SEITE * min(1.0, max(0.0, (wo[0] - MS.KX - 2.0) / 10.0)); wo = (wo[0] + f_ * math.sin(wo[3]), wo[1] - f_ * math.cos(wo[3]), wo[2], wo[3]); fein = (wo[0], wo[1], 12.0); u = sm(t, 560.4, 562.6)
         cam = Cam((wo[0] + 0.4, wo[1] - 0.1, wo[2] + 2.25), 9.5 - 1.5 * sm(t, 557.8, 561.0), 277.0 + 5.0 * sm(t, 557.8, 564.0), 15.0 - 12.5 * u, 42.0)
         W.licht(nacht)
         if lk is None: W.schatten((-600.0, 1020.0, 40.0), 430.0)
         else:                                                                                    # kaltes Licht der Leuchtkugel, weich eingeblendet; Schatten wandern mit ihr
             p, k = lk; c0 = np.array((self.gx, MS.YAB, self.zb)); d = np.array(p) - c0; d /= np.linalg.norm(d); E = R.env; kw = MS.s1(0.25, 1.5, W._lk[2]); d = np.array(E["sunDir"]) * (1 - kw) + d * kw; d /= np.linalg.norm(d); c0 = np.array((-600.0, 1020.0, 40.0)) * (1 - kw) + c0 * kw; E["sunDir"] = tuple(d); E["sunCol"] = tuple(a_ * (1 - k) + b_ * k for a_, b_ in zip(E["sunCol"], (0.80, 0.88, 1.02)))
             E["skyCol"] = tuple(a_ * (1 - 0.35 * k) for a_ in E["skyCol"]); R.lights = [(p, 150.0, (0.7 * k, 0.78 * k, 0.9 * k))]; R.sonne([W.m_dorf, W.m_klein, W.m_moebel, W.m_feld, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=tuple(c0), radius=430.0 - 300.0 * kw, soft=2.5 - 1.9 * kw, staerke=0.42 + 0.56 * k); W._schatten = None
-        W.welt(cam, t, nacht); self.fernfeuer(t, 1.0 if lk is None else 1 - lk[1]); self.leben(cam, t, nacht); W.kolonne(W.w_ab, tt, cam, 300.0, v=V_GANG, wenzl=self.wnr, fein=fein, atem=tt); W.kolonne(W.w_auf, tt, cam, 300.0, v=V_GANG)
+        W.welt(cam, t, nacht); self.fernfeuer(t, 1.0 if lk is None else 1 - lk[1]); self.leben(cam, t, nacht); W.kolonne(W.w_ab, tt, cam, 300.0, v=V_GANG, wenzl=self.wnr, fein=fein, atem=tt, seite=SEITE); W.kolonne(W.w_auf, tt, cam, 300.0, v=V_GANG, seite=SEITE)
         if lk is not None: W.leuchtkugel_bild()
         o = Overlay(cam); self.regnen(o, t, self.regen_a(cam, nacht)); KG.tafel(o, "DOWN THE SLOPE", "THROUGH THE COMMUNICATION TRENCH", auf(t, 558.6, 561.2))
         KG.schild(o, (wo[0], wo[1], wo[2] + 1.15), "WENZL", auf(t, 559.3, 561.3), 150, -40, 24, AMBER)
@@ -222,8 +224,16 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 5 · im Graben (Schnittbild): Wasser, Lehm, Essen bei Nacht, der Takt
     def s_graben(self, t):
+        # Runde 9 (Nutzer 9:38–9:42 „einige Fehler“): die Rueckfahrt lief 4,8 s lang mit der Schnittebene durch Schulterwehren und Waende (dunkle Schnittflaechen fuellten das Bild). Jetzt: weiche Ueberblendung zurueck zu Wenzl.
+        if not drei.LOOK: return self._graben(t, None)
+        u = sm(t, 577.3, 578.5)
+        if u <= 0.0: return self._graben(t, 0.0)
+        if u >= 1.0: return self._graben(t, 1.0)
+        a_ = np.asarray(self._graben(t, 0.0), np.float32); b_ = np.asarray(self._graben(t, 1.0), np.float32); return (a_ * (1 - u) + b_ * u + 0.5).astype(np.uint8)
+
+    def _graben(self, t, rueck):
         R, W = self.R, self.W; nacht = 0.88 * sm(t, 573.1, 574.6); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; weg = MS.YR + 1.75 - MS.YW - A_
-        yc = MS.YW + A_ + weg * (sm(t, 568.9, 572.6) - sm(t, 576.4, 581.2)); ty = yc - A_; tx = float(W.gx(ty)) - 0.30; q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); eC = le(t, 573.7, 576.3); lb = None
+        yc = MS.YW + A_ + weg * (sm(t, 568.9, 572.6) - (sm(t, 576.4, 581.2) if rueck is None else rueck)); ty = yc - A_; tx = float(W.gx(ty)) - 0.30; q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); eC = le(t, 573.7, 576.3); lb = None
         cam = schnittcam((tx, ty, zf + 1.0), 6.4, 180.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - A_)
         def bild(c, sn):
             W.welt(c, t, nacht); self.leben(c, t, nacht); R.draw(W.tmp[sn], I.tr(0, 0, 0)); W.wenzl_wasser(t - 564.0); W.rutsch(t - 571.5); W.ratte(t, MS.YW + 6.0)
@@ -277,8 +287,11 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke; weg, solange die Karte Ypern–Messines das Bild fuellt
-        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 528.0, 528.8)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))
-        return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
+        if not drei.LOOK:
+            a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 528.0, 528.8)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))
+            return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
+        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8)) + ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 558.6, 559.4))   # Runde 9 (Nutzer, 8:50): die NAHE Karte Flandern statt der Deutschlandkarte, laenger und noch einmal beim Abstieg
+        return lageplan.nah(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
     def _frame(self, t):
         t = t + self.A0 - DT; S = (lambda x: self.s_feld(x) if x < 533.6 else self.s_antreten(x), self.s_dorf, self.s_muend, self.s_graben, self.s_quer); a = None; n = len(SCHNITT)
         for k, (m, d) in enumerate(SCHNITT):

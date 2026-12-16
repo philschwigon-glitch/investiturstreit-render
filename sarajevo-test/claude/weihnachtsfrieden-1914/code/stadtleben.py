@@ -134,7 +134,7 @@ class Stadtleben:
             for k in range(int(L / 0.9)):
                 u = -L / 2 + 0.5 + k * 0.9; w = r.uniform(0.5, 0.8); hh = r.uniform(0.6, 1.0); col = ((0.93, 0.92, 0.88), (0.90, 0.90, 0.92), (0.72, 0.78, 0.86), (0.90, 0.84, 0.74))[int(r.integers(4))]
                 q4 = [(x + c * (u - w / 2), y + s_ * (u - w / 2), z + 1.85), (x + c * (u + w / 2), y + s_ * (u + w / 2), z + 1.85), (x + c * (u + w / 2), y + s_ * (u + w / 2), z + 1.85 - hh), (x + c * (u - w / 2), y + s_ * (u - w / 2), z + 1.85 - hh)]; g.quads([q4, q4[::-1]], col)
-        self._pflaster(g)
+        gp = Geo() if drei.LOOK else g; self._pflaster(gp); self.m_pflaster = R.mesh(gp) if drei.LOOK else None   # Runde 9: Pflaster als eigenes Netz – blendet mit dem Kameraabstand aus (aus der Hoehe flimmerten die 24-cm-Steine und lagen als dunkler Kasten im Platz)
         self.m_klein = R.mesh(g)
         # ---- Fahrspur des Fuhrwerks: unten 3,6 m rechts der Achse, ab der Platzmitte weit rechts an Brunnen und Hauptanschlag vorbei, oben zurueck zur Mitte
         Ls = np.hypot(*(P[1:] - P[:-1]).T); self.Lm = float(Ls.sum()); wg = np.arange(-15.0, self.Lm + 15.01, 0.5); sp = []
@@ -263,9 +263,10 @@ class Stadtleben:
         zu = zur(wx, wy) - 0.25; fw = nah("arbeiter", 2, hutart="schieber", hutfarbe=(0.27, 0.25, 0.21), h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), reach=((0.40, 0.25, 1.18), (0.40, -0.25, 1.18)), nod=0.46)
         hl, hr_ = np.asarray(fw.hands[0], float), np.asarray(fw.hands[1], float); mm = (hl + hr_) / 2; O = mm + (0.215, 0.29, 0.058); U = np.array((0.0, -0.58, 0.0)); Vv = np.array((-0.398, 0.0, -0.107)); N = np.cross(Vv, U); N /= np.linalg.norm(N); N = N if N[2] > 0 else -N
         zl_ = [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)]; im = ort.blatt(900, 640, zl_, spalten=0, rahmen=False); ort.druck(fw, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
-        im2 = Image.fromarray(np.where(np.asarray(im) < 128, 255, np.asarray(ort.blatt(900, 640, zl_, spalten=4, seed=9, rahmen=False))).astype(np.uint8)); ort.druck(fw, im2, O + N * 0.0002, U, Vv, N, papier=(0.78, 0.75, 0.66), tinte=(0.40, 0.37, 0.32), emi=0.0, hub=0.003)   # Fliesstext-Balken grau statt schwarz: flimmern bei der Zufahrt weniger
+        im2 = Image.fromarray(np.where(np.asarray(im) < 128, 255, np.asarray(ort.blatt(900, 640, zl_, spalten=4, seed=9, rahmen=False))).astype(np.uint8)); ort.druck(fw, im2, O + N * 0.0002, U, Vv, N, papier=(0.78, 0.75, 0.66), tinte=(0.52, 0.49, 0.43) if drei.LOOK else (0.40, 0.37, 0.32), emi=0.0, hub=0.003)   # Fliesstext-Balken grau statt schwarz: flimmern bei der Zufahrt weniger
         # Bild in der Zeitung: kleine Europakarte, derselbe Ausschnitt wie die Buendniskarte der Szene (11,5 O / 50,2 N, 54 Grad breit) – die Kamera faehrt hinein, die Karte wird zur grossen Karte
-        import gemein; NW, NH = 384, 216; kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L").resize((NW, NH), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)
+        import gemein; from PIL import ImageFilter; NW, NH = (640, 360) if drei.LOOK else (384, 216); kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L"); kim = kim.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(2.2)) if drei.LOOK else kim   # Runde 9: das Kartenrelief des neuen Looks zerfiel im Zeitungsbild in flimmernde Streifen – geglaettet, feineres Raster
+        kim = kim.resize((NW, NH), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)
         u0, u1, v0 = 0.20, 0.80, 0.40; v1 = v0 + (u1 - u0) * 0.58 * 9 / 16 / float(np.linalg.norm(Vv)); Ob = O + U * u0 + Vv * v0; Ub = U * (u1 - u0); Vb = Vv * (v1 - v0)
         fw.quads([[Ob - Ub * 0.03 - Vb * 0.05 + N * 0.0034, Ob - Ub * 0.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 - Vb * 0.05 + N * 0.0034]], (0.15, 0.13, 0.11)); NS = 7; Q = [[] for _ in range(NS)]; St = np.minimum((A_ * NS).astype(int), NS - 1)
         for j in range(NH):
@@ -352,6 +353,9 @@ class Stadtleben:
         """t = Weltzeit in Sekunden; zulauf = Sekunden, seit die Anschlaege haengen (davor <= 0: alle sind noch an ihrem Platz). wenzl=True: die Leute am Hauptanschlag mit Wenzl.
         liste = Ergebnis von bewegte() (wenn die Szene es schon fuer schatten() berechnet hat)."""
         R, S = self.R, self.S; R.draw(self.m_klein)
+        if self.m_pflaster is not None:
+            ap = 1.0 if cam is None else 1.0 - min(1.0, max(0.0, (math.log(cam.dist) - math.log(9.0)) / (math.log(26.0) - math.log(9.0))))
+            if ap > 0.01: R.draw(self.m_pflaster, alpha=ap * ap * (3 - 2 * ap), depth_write=False)
         if wenzl:
             R.draw(self.m_volk)
             if "akt" not in self.tmp or liste is None: self.akteure(t)

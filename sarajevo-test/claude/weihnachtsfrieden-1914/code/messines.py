@@ -590,7 +590,11 @@ class Messines:
 
     def _leute(self):
         R = self.R; r = np.random.default_rng(16); NP = self.NP
-        self.m_steh = R.mesh(LF.mann(None)); self.m_geh = [R.mesh(LF.mann(k / NP)) for k in range(NP)]; self.m_lauf = [R.mesh(LF.mann(k / NP, amp=1.5)) for k in range(NP)]; self.m_lieg = R.mesh(LF.mann(liegt=True))
+        self.m_steh = R.mesh(LF.mann(None)); self.m_geh = [R.mesh(LF.mann(k / NP)) for k in range(NP)]; self.m_lauf = [R.mesh(LF.mann(k / NP, amp=1.5)) for k in range(NP)]; self.GS, self.LS = 1.65, 2.35
+        if drei.LOOK:                                                                             # Runde 9 (Nutzer): auch die Mengenfiguren gehen/laufen mit dem echten Gang aus der Bewegungsdatenbank (mocap), Schrittlaenge der Aufnahme
+            import mocap; self.GS, self.LS = float(mocap.weg("gehen", 1.0)), float(mocap.weg("rennen", 1.0))
+            self.m_geh = [R.mesh(landser("schulter", nah=False, art=4, walk=k / NP, h=1.75)) for k in range(NP)]; self.m_lauf = [R.mesh(landser(None, nah=False, art=4, walk=k / NP, tempo="fast", h=1.75)) for k in range(NP)]
+        self.m_lieg = R.mesh(LF.mann(liegt=True))
         self.m_bsteh = R.mesh(brite(None)); self.m_blieg = R.mesh(brite(liegt=True)); self.m_tot = R.mesh(LF.mann(liegt=True, gewehr=False, muetze=False))
         lg = []                                                                                                              # liegend schanzen: der kurze Spaten sticht vor dem Kopf in die Erde
         for khaki in (False, True):
@@ -722,16 +726,17 @@ class Messines:
         R = self.R; P, S = self._fuhr if hasattr(self, "_fuhr") else self.__dict__.setdefault("_fuhr", _dichtweg(np.array([(MX + 620.0, MY + 78.0), (MX + 30.0, MY + 4.0)]), 2.0)); s = (40.0 + 1.25 * t) % S[-1]
         x, y = float(np.interp(s, S, P[:, 0])), float(np.interp(s, S, P[:, 1])); w = math.atan2(P[1, 1] - P[0, 1], P[1, 0] - P[0, 0]); z = float(self.H(x, y)) + 0.1; R.draw(self.m_wagen, I.place(x, y, z, w))
         for sy in (-0.45, 0.45): xx, yy = x + 3.25 * math.cos(w) - sy * math.sin(w), y + 3.25 * math.sin(w) + sy * math.cos(w); R.draw(self.m_ross[int(s / 1.7 * 12 + (sy > 0) * 6) % 12], I.place(xx, yy, float(self.H(xx, yy)) + 0.1, w))
-    def kolonne(self, W, t, cam, radius, v=1.05, ab=1.7, wenzl=None, fein=None, atem=None):
+    def kolonne(self, W, t, cam, radius, v=1.05, ab=1.7, wenzl=None, fein=None, atem=None, seite=0.0):
         """Maenner im Gaensemarsch auf dem Weg W; Gang haengt an der Wegstrecke. wenzl = Nummer des Mannes, dessen Ort zurueckgegeben wird. fein = (Ort, Radius): dort ausgearbeitete Landser."""
         R = self.R; L = W[1][-1]; n = int(L / ab); s0 = (v * t) % ab; NP = self.NP; ort = None; tg = cam.target
         for i in range(n):
             s = s0 + i * ab; x, y, z, w = self.auf_weg(W, s); nr = i - int(math.floor(v * t / ab))
+            if seite: f_ = min(1.0, max(0.0, (x - KX - 2.0) / 10.0)); x += seite * f_ * math.sin(w); y -= seite * f_ * math.cos(w)      # Runde 9: rechts halten – ausserhalb der Graeben gehen Abloesung und Abgeloeste in zwei Linien aneinander vorbei (vorher durcheinander hindurch)
             if wenzl is not None and nr == wenzl: ort = (x, y, z)
             if (x - tg[0]) ** 2 + (y - tg[1]) ** 2 > radius ** 2 and not (fein is not None and (x - fein[0]) ** 2 + (y - fein[1]) ** 2 < fein[2] ** 2): continue
             gr = 0.95 + 0.09 * LB._h(nr, 3.0)
             if fein is not None and (x - fein[0]) ** 2 + (y - fein[1]) ** 2 < fein[2] ** 2: vv = 0 if (wenzl is not None and nr == wenzl) else 1 + nr % 2; R.draw(self.m_ldr[vv][int(s / (1.44 * (1.71, 1.77, 1.69)[vv] / 1.75) * NP) % NP], I.place(x, y, z, w))
-            else: R.draw(self.m_geh[int(s / 1.65 * NP) % NP], I.place(x, y, z, w) @ I.sc(gr, gr, gr))
+            else: R.draw(self.m_geh[int(s / self.GS * NP) % NP], I.place(x, y, z, w) @ I.sc(gr, gr, gr))
             if atem is not None and nr % 2 == 0: u = (atem * 0.45 + 0.37 * nr) % 1.0; R.draw(self.m_rauch, I.place(x + (0.28 + 0.3 * u) * math.cos(w), y + (0.28 + 0.3 * u) * math.sin(w), z + 1.58 + 0.12 * u, 0.0, 0.05 + 0.13 * u), alpha=0.30 * (1 - u) * (u < 0.6), depth_write=False) if u < 0.6 else None
         return ort
 
@@ -754,7 +759,7 @@ class Messines:
         R = self.R; P = self.platz; AMB = np.array((2.0, 1.4, 0.45)); T = P[:, 4:7].copy(); k2 = self.platz_k == 1; T[k2] = T[k2] * (1 - glut) + AMB * glut; da = self.alt & ~self.nah_i; rest = (self.neu_T - t) * 1.45; an = self.neu & (rest <= 0); geht = self.neu & (rest > 0) & (rest < 75)
         A = np.concatenate([P[da | an, :4], T[da | an]], 1); R.draw(R.instances(self.m_platz, A)); R.draw(self.m_nah, tint=(0.16, 0.17, 0.19, 0.26) if lupe else (1.0, 0.72, 0.28, 0.35 * glut)); R.draw(self.m_nahw, tint=(1.0, 0.72, 0.28, 0.0 if lupe else 0.35 * glut)); R.draw(self.m_stab)
         if geht.any():
-            x = P[geht, 0] - rest[geht]; z = self.H(x, P[geht, 1]); ph = (np.floor(x / 1.65 * self.NP) % self.NP).astype(int)
+            x = P[geht, 0] - rest[geht]; z = self.H(x, P[geht, 1]); ph = (np.floor(x / self.GS * self.NP) % self.NP).astype(int)
             for k in range(self.NP):
                 s = ph == k
                 if s.any(): R.draw(R.instances(self.m_zugang[k], np.concatenate([x[s][:, None], P[geht, 1][s][:, None], z[s][:, None], P[geht, 3:4][s], T[geht][s]], 1)))
@@ -789,7 +794,7 @@ class Messines:
                 else: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(j * 2.3)))
         for (nr, ts, tf) in (lauf or ()):                                                       # aufspringen – laufen (Gang haengt am Weg) – fallen – still liegen
             xe, y, a = self.tote[nr]; v = 4.6; xs_ = xe + v * (tf - ts); x = xs_ if t < ts else max(xe, xs_ - v * (t - ts)); z = float(self.H(x, y)); kipp = 1 - s1(ts - 0.35, ts, t) + s1(tf, tf + 0.4, t)
-            m = self.m_steh if t < ts - 0.05 or t > tf + 0.02 else self.m_lauf[int((xs_ - x) / 2.35 * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
+            m = self.m_steh if t < ts - 0.05 or t > tf + 0.02 else self.m_lauf[int((xs_ - x) / self.LS * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
             if tf - 0.30 < t < tf + 1.3:                                                        # der Schuss von drueben: Muendungsblitz und Rauch am britischen Loch
                 j = int(np.argmin(np.abs(self.loch_b[:, 1] - y))); bx_, by_ = float(self.bx(self.loch_b[j, 1])) + 1.0, float(self.loch_b[j, 1]); bz = float(self.H(bx_, by_)) + 0.35; d_ = t - (tf - 0.30)
                 if d_ < 0.09: R.draw(self.m_blitz, I.place(bx_, by_, bz, 0.0, 0.35), lit=0.0)

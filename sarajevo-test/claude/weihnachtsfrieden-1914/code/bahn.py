@@ -8,6 +8,7 @@ import math
 import numpy as np
 from drei import Geo
 import innen as I
+import drei as _drei
 
 SW = (0.10, 0.10, 0.115); SW2 = (0.14, 0.14, 0.155); ROT = (0.44, 0.10, 0.08); MESS = (0.66, 0.52, 0.22); STAHL = (0.42, 0.42, 0.44)
 TREIB = ((2.6, 0.85, 0.75), (4.4, 0.85, 0.75), (6.2, 0.85, 0.75)); LAUF = ((0.8, 0.55, 0.45),); TEND = ((11.1, 0.60, 0.50), (12.9, 0.60, 0.50), (14.8, 0.60, 0.50)); YR = 0.78; KURBEL = 0.30
@@ -160,5 +161,6 @@ def wagen_zier(g, L, art="p", na=5, y1=1.35, z0=1.05, z1=3.25, col=None):
                 F = [(px, yo, pz) for (px, pz) in P]; F = F if sd < 0 else F[::-1]; g.quads([F], tuple(c))
                 for k in range(4):
                     (ax, az), (bx, bz) = P[k], P[(k + 1) % 4]; Q = [(ax, yo, az), (bx, yo, bz), (bx, yi, bz), (ax, yi, az)]; g.quads([Q if sd > 0 else Q[::-1]], tuple(c * 0.8))
-            g.box((0.5, ya, z0 + 0.45), (0.95, yb, z0 + 0.80), (0.12, 0.11, 0.10))                                                                # Zettelkasten
+            if _drei.LOOK: yk = sd * (y1 + 0.085); g.box((0.5, min(yi, yk), z0 + 0.45), (0.95, max(yi, yk), z0 + 0.80), (0.12, 0.11, 0.10))   # Runde 9: der Kasten lag in derselben Ebene wie die Schraegstrebe (Flimmern) -> 4 cm davor
+            else: g.box((0.5, ya, z0 + 0.45), (0.95, yb, z0 + 0.80), (0.12, 0.11, 0.10))                                                                # Zettelkasten
     return g

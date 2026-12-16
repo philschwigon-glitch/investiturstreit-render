@@ -182,7 +182,9 @@ class Szene(W3.Szene):
     def zug_u(self, t):
         u = self.u_st["lech"]
         for (von, nach, aus, ein, rs, kt) in HOPS:
-            if t >= rs[0]: u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * ease(ramp(t, rs[0], rs[1]))
+            if drei.LOOK:                                                                                                                 # Runde 9 (Rueckmeldung „Zug steht auf der Karte“): der Zug faehrt die GANZE Kartenzeit durch (halb gleichmaessig, halb weich) und kommt erst beim Umschalten an
+                if t >= aus[0]: v = ramp(t, aus[0], ein[1] - 0.5); u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * (0.6 * v + 0.4 * ease(v))
+            elif t >= rs[0]: u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * ease(ramp(t, rs[0], rs[1]))
         return u
     def symbol(self, o, q, d, t, a, col=AMBER, gr=1.0):
         """Kleines Zugsymbol: Lok (Punkt mit weissem Rand), drei Wagen dahinter, Rauchfahne, die nach hinten oben abzieht. q = Ort, d = Fahrtrichtung im Bild."""

@@ -717,13 +717,16 @@ class Renderer:
         ctx.copy_framebuffer(self.hdr, self.ms)
         ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
         (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b
-        aos = AO if getattr(self, "cam", None) is not None else 0.0
+        aos = AO * float(getattr(self, "ao_k", 1.0)) if getattr(self, "cam", None) is not None else 0.0
         if aos > 0.0:
             if not hasattr(self, "v_ao"): self.v_ao = ctx.vertex_array(self.p_ao, [(self._quad, "2f", "q")])
             c = self.cam; pa = self.p_ao; self.ao_f[0].use(); self.dep_t.use(0); pa["dep"].value = 0; pa["nf"].value = (c.near, c.far); pa["pk"].value = (float(c.P[0, 0]), float(c.P[1, 1])); pa["px"].value = (1.0 / self.w, 1.0 / self.h); pa["rad"].value = float(getattr(self, "ao_rad", 0.9))      # Runde 7e: Szenen mit Grossaufnahmen koennen den Radius verkleinern (sonst dunkler Hof um Haende)
             self.v_ao.render(); self.p_blur["tex"].value = 0
             self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 / self.w, 0); self.v_blur.render()
             self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 / self.h); self.v_blur.render()
+            for k_ in range(int(getattr(self, "ao_weich", 0))):                                   # Runde 9: Szenen mit Grossaufnahmen glatter Flaechen (Kopf im Kerzenlicht) glaetten das Abtastrauschen staerker – sonst Sprenkel, die mit der Kamera wandern (Flackern); Vorgabe 0 = unveraendert
+                self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (2.6 * (k_ + 1) / self.w, 0); self.v_blur.render()
+                self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 2.6 * (k_ + 1) / self.h); self.v_blur.render()
         f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
         def blur(src, tmp_f, tmp_t, dst_f, size, k=1.0):
             self.p_blur["tex"].value = 0

@@ -30,9 +30,12 @@ def _tafel(k):
     d.rectangle((0, 0, W * q - 1, H * q - 1), outline=(150, 152, 140, 255), width=int(1.2 * s))
     _B[k] = im.resize((W, H), Image.LANCZOS); return _B[k]
 
-def drauf(im, a=1.0):
-    """im = fertiges Bild (H, W, 3); Tafel links unten ueber der Schriftzeile; a = Deckkraft."""
+def drauf(im, a=1.0, ueber=None):
+    """im = fertiges Bild (H, W, 3); Tafel links unten ueber der Schriftzeile; a = Deckkraft; ueber = kleine Zeile ueber der Tafel (Rueckblende, z. B. "MUNICH · 10 OCTOBER")."""
     if a <= 0.004: return im
     H, W = im.shape[:2]; k = W / 1920.0; g = _tafel(k * 1.4).copy()
+    if ueber:
+        hh = int(34 * k); g2 = Image.new("RGBA", (g.size[0], g.size[1] + hh), (0, 0, 0, 0)); g2.paste(g, (0, hh)); d = ImageDraw.Draw(g2); d.rectangle((0, 0, g.size[0] - 1, hh), fill=(20, 22, 26, 236), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))
+        d.text((14 * k, hh / 2), ueber, font=drei.font("Inter-Bold.otf", 14 * k / drei.QS), fill=(210, 210, 200, 255), anchor="lm"); g = g2
     if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
     b = Image.fromarray(im).convert("RGBA"); b.alpha_composite(g, (int(36 * k), H - g.size[1] - int(36 * k))); return np.asarray(b.convert("RGB"))

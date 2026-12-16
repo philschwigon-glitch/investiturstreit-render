@@ -210,16 +210,17 @@ class Rache:
         self.m_mann = R.mesh(heimat.gedreht(LF.mann(None), math.pi / 2), instances=np.zeros((n, 7), np.float32))
         self.m_fein = None
         if _d.LOOK:                                                                                                                    # Runde 7f: Feinboden um Wenzl (die Nahaufnahme stand auf dem 5-m-Raster = glatte Flaeche): zertretene Wiese mit Schollen, 4 cm ueber dem Grobboden, Rand laeuft aus
-            sf = 0.3; XF, YF = np.meshgrid(np.arange(p[0] - 34.0, p[0] + 34.0 + sf, sf), np.arange(p[1] - 26.0, p[1] + 30.0 + sf, sf)); C0 = self.farbe(XF, YF)
+            def platzf(X, Y):                                                                                                         # Runde 9: Farbe des ruhigen Appellplatzes (auch Grundton des Feinbodens, damit dieser nicht als braunes Rechteck im Feld steht)
+                q1 = LF._hash(np.floor(X / 3.0), np.floor(Y / 2.0), 41); q2 = LF._hash(np.round(X), np.round(Y), 43); gasse = np.exp(-(((np.abs(X - FELD[0]) - 16.5) / 3.0) ** 2))[..., None] * 0.35
+                c1 = (np.array((0.325, 0.33, 0.215))[None, None] * (1 - gasse) + (LEHM * 0.95)[None, None] * gasse) * (0.955 + 0.06 * q1 + 0.03 * q2)[..., None]
+                rp = np.clip(np.minimum(np.minimum(X - (FELD[0] - 78.0), FELD[0] + 78.0 - X), np.minimum(Y - (FELD[1] - 52.0), FELD[1] + 56.0 - Y)) / 16.0, 0, 1)[..., None]; rp = rp * rp * (3 - 2 * rp); return self.farbe(X, Y) * (1 - rp) + c1 * rp
+            sf = 0.3; XF, YF = np.meshgrid(np.arange(p[0] - 34.0, p[0] + 34.0 + sf, sf), np.arange(p[1] - 26.0, p[1] + 30.0 + sf, sf)); C0 = platzf(XF, YF)
             h1 = LF._hash(np.round(XF / sf), np.round(YF / sf), 31); h2 = LF._hash(np.floor(XF / 1.7), np.floor(YF / 2.1), 33); h3 = LF._hash(np.floor(XF / 0.9), np.floor(YF / 0.6), 35)
-            mud = ((h2 > 0.58) * 0.45)[..., None]; C1 = (C0 * (1 - mud) + (LEHM * 1.05)[None, None] * mud) * (0.80 + 0.34 * h1 + 0.10 * (h3 - 0.5))[..., None]
-            rd = np.clip(np.minimum(np.minimum(XF - XF.min(), XF.max() - XF), np.minimum(YF - YF.min(), YF.max() - YF)) / 6.0, 0, 1)[..., None]; fb = Geo(); MS._netz(fb, np.stack([XF, YF, np.full_like(XF, 0.08)], -1), C0 * (1 - rd) + C1 * rd); self.m_fein = R.mesh(fb)
+            mud = ((h2 > 0.58) * 0.20)[..., None]; C1 = (C0 * (1 - mud) + (LEHM * 1.0)[None, None] * mud) * (0.90 + 0.17 * h1 + 0.06 * (h3 - 0.5))[..., None]
+            rd = np.clip(np.minimum(np.minimum(XF - XF.min(), XF.max() - XF), np.minimum(YF - YF.min(), YF.max() - YF)) / 14.0, 0, 1)[..., None]; rd = rd * rd * (3 - 2 * rd); fb = Geo(); MS._netz(fb, np.stack([XF, YF, np.full_like(XF, 0.08)], -1), C0 * (1 - rd) + C1 * rd); self.m_fein = R.mesh(fb)
             # Runde 9 (Nutzer: „Untergrund nicht sauber“): der ganze Appellplatz als ruhige, zertretene Wiese im 1-m-Raster (4 cm ueber dem fleckigen 5-m-Grobboden), Rand laeuft aus
-            XP, YP = np.meshgrid(np.arange(FELD[0] - 78.0, FELD[0] + 78.5, 1.0), np.arange(FELD[1] - 52.0, FELD[1] + 56.5, 1.0)); CP0 = self.farbe(XP, YP)
-            q1 = LF._hash(np.floor(XP / 3.0), np.floor(YP / 2.0), 41); q2 = LF._hash(XP, YP, 43); gasse = np.exp(-(((np.abs(XP - FELD[0]) - 16.5) / 3.0) ** 2))[..., None] * 0.35
-            CP1 = (np.array((0.325, 0.33, 0.215))[None, None] * (1 - gasse) + (LEHM * 0.95)[None, None] * gasse) * (0.955 + 0.06 * q1 + 0.03 * q2)[..., None]
-            rp = np.clip(np.minimum(np.minimum(XP - XP.min(), XP.max() - XP), np.minimum(YP - YP.min(), YP.max() - YP)) / 16.0, 0, 1)[..., None]; rp = rp * rp * (3 - 2 * rp)
-            pb = Geo(); MS._netz(pb, np.stack([XP, YP, np.full_like(XP, 0.04)], -1), CP0 * (1 - rp) + CP1 * rp); self.m_platz = R.mesh(pb)
+            XP, YP = np.meshgrid(np.arange(FELD[0] - 78.0, FELD[0] + 78.5, 1.0), np.arange(FELD[1] - 52.0, FELD[1] + 56.5, 1.0))
+            pb = Geo(); MS._netz(pb, np.stack([XP, YP, np.full_like(XP, 0.04)], -1), platzf(XP, YP)); self.m_platz = R.mesh(pb)
         dw = np.hypot(self.P[:, 0] - p[0], self.P[:, 1] - p[1]); self.nah = (dw < 6.5) & (np.arange(n) != self.i_wenzl); self.nah_v = np.arange(n) % 5                                   # um Wenzl: ausgearbeitete Maenner (fuenf Koepfe), als Exemplare
         self.m_nah = [R.mesh(heimat.gedreht(MS.landser("fuss", art=(21, 34, 47, 5, 68)[v], bart="schnauz" if v in (1, 4) else None, h=(1.76, 1.80, 1.73, 1.78, 1.75)[v], turn=(0.0, 0.12, -0.10, 0.05, -0.06)[v], nod=(0.05, 0.14, 0.0, 0.2, 0.08)[v]), math.pi / 2), instances=np.zeros((int((self.nah & (self.nah_v == v)).sum()), 7), np.float32)) for v in range(5)]
         self.m_wz = R.mesh(heimat.gedreht(MS.wenzl_fig("fuss"), math.pi / 2)); self.m_kreuz = R.mesh(heimat.gedreht(kreuz(), 0.0), instances=np.zeros((n, 7), np.float32))

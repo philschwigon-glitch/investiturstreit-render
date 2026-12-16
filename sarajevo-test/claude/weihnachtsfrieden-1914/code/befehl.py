@@ -233,13 +233,13 @@ class Befehl:
         idx = r.choice(len(self.fen), min(64, len(self.fen)), replace=False); self.m_fen = []
         for q, k in enumerate(idx):
             M, a, y, z = self.fen[int(k)]; f = Geo(); w, hh = 1.0, 1.75; col = np.array(((1.0, 0.80, 0.46), (1.0, 0.72, 0.38), (0.96, 0.86, 0.60))[q % 3]) * 0.5
-            f.quads([[(a + 0.085, y - w / 2, z), (a + 0.085, y + w / 2, z), (a + 0.085, y + w / 2, z + hh), (a + 0.085, y - w / 2, z + hh)]], col, 3.0)
-            for sd in (-1, 1): f.quads([[(a + 0.10, y + sd * w / 2, z), (a + 0.10, y + sd * (w / 2 - 0.26), z), (a + 0.10, y + sd * (w / 2 - 0.20), z + hh), (a + 0.10, y + sd * w / 2, z + hh)]], col * 1.3, 1.2)        # Vorhaenge
+            f.quads([[(a + (0.20 if _d.LOOK else 0.085), y - w / 2, z), (a + (0.20 if _d.LOOK else 0.085), y + w / 2, z), (a + (0.20 if _d.LOOK else 0.085), y + w / 2, z + hh), (a + (0.20 if _d.LOOK else 0.085), y - w / 2, z + hh)]], col, 3.0)
+            for sd in (-1, 1): f.quads([[(a + (0.215 if _d.LOOK else 0.10), y + sd * w / 2, z), (a + (0.215 if _d.LOOK else 0.10), y + sd * (w / 2 - 0.26), z), (a + (0.215 if _d.LOOK else 0.10), y + sd * (w / 2 - 0.20), z + hh), (a + (0.215 if _d.LOOK else 0.10), y + sd * w / 2, z + hh)]], col * 1.3, 1.2)        # Vorhaenge
             if _d.LOOK:                                                                                                                # Runde 7f: Fensterkreuz vor dem Licht
-                dk = (0.10, 0.08, 0.07); f.quads([[(a + 0.16, y - 0.055, z), (a + 0.16, y + 0.055, z), (a + 0.16, y + 0.055, z + hh), (a + 0.16, y - 0.055, z + hh)], [(a + 0.16, y - w / 2, z + hh * 0.62), (a + 0.16, y + w / 2, z + hh * 0.62), (a + 0.16, y + w / 2, z + hh * 0.62 + 0.11), (a + 0.16, y - w / 2, z + hh * 0.62 + 0.11)]], dk)
+                dk = (0.10, 0.08, 0.07); f.quads([[(a + 0.27, y - 0.055, z), (a + 0.27, y + 0.055, z), (a + 0.27, y + 0.055, z + hh), (a + 0.27, y - 0.055, z + hh)], [(a + 0.27, y - w / 2, z + hh * 0.62), (a + 0.27, y + w / 2, z + hh * 0.62), (a + 0.27, y + w / 2, z + hh * 0.62 + 0.11), (a + 0.27, y - w / 2, z + hh * 0.62 + 0.11)]], dk)
             if q % 4 == 0:                                                                                                              # Umriss: jemand schaut hinunter
-                dk = (0.05, 0.04, 0.05); yy = y + (0.12 if q % 8 else -0.15); f.quads([[(a + 0.11, yy - 0.24, z), (a + 0.11, yy + 0.24, z), (a + 0.11, yy + 0.20, z + 0.62), (a + 0.11, yy - 0.20, z + 0.62)]], dk)
-                f.tris([[(a + 0.11, yy, z + 0.78), (a + 0.11, yy + 0.14 * math.cos(u), z + 0.78 + 0.16 * math.sin(u)), (a + 0.11, yy + 0.14 * math.cos(u + 0.524), z + 0.78 + 0.16 * math.sin(u + 0.524))] for u in np.arange(0, 6.28, 0.524)], dk)
+                dk = (0.05, 0.04, 0.05); yy = y + (0.12 if q % 8 else -0.15); f.quads([[(a + (0.24 if _d.LOOK else 0.11), yy - 0.24, z), (a + (0.24 if _d.LOOK else 0.11), yy + 0.24, z), (a + (0.24 if _d.LOOK else 0.11), yy + 0.20, z + 0.62), (a + (0.24 if _d.LOOK else 0.11), yy - 0.20, z + 0.62)]], dk)
+                f.tris([[(a + (0.24 if _d.LOOK else 0.11), yy, z + 0.78), (a + (0.24 if _d.LOOK else 0.11), yy + 0.14 * math.cos(u), z + 0.78 + 0.16 * math.sin(u)), (a + (0.24 if _d.LOOK else 0.11), yy + 0.14 * math.cos(u + 0.524), z + 0.78 + 0.16 * math.sin(u + 0.524))] for u in np.arange(0, 6.28, 0.524)], dk)
             an = 0.0 if q < 12 else 303.0 + DT + 34.0 * ((q - 12) / 52.0) ** 1.4 + float(r.uniform(-0.6, 0.6)); mm = Geo(); I.add(mm, f, M); self.m_fen.append((R.mesh(mm), an))
         self.m_stadt = R.mesh(g)
 

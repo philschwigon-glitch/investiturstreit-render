@@ -82,6 +82,9 @@ class Szene:
         g = G.wenzl; da = (math.sin(math.radians(252.0)), math.cos(math.radians(252.0)))
         self.k_e = [(24.4, (g[0] + da[0] * 5.0, g[1] + da[1] * 5.0, g[2] - 0.05, 7.3, 252.0, 3.0, 38.0)), (27.4, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 15.0, 241.0, 11.0, 38.0)),
                     (29.2, (F.x0 - 14.0, F.y0 - 6.0, F.z0, 70.0, 228.0, 26.0, 38.0)), (31.0, (F.x0 - 62.0, F.y0 - 5.0, F.z0, 190.0, 210.0, 42.0, 38.0)), (33.3, (F.x0 - G.ab / 2, F.y0, F.z0, 330.0, 190.0, 54.0, 38.0))]
+        if drei.LOOK:                                                                              # Runde 9 (Nutzer: Fahrt zu schnell nach oben): laengerer, flacherer Aufstieg bis 34,2 s, Endhoehe 140 m statt 330 m; die Karte kommt 0,8 s spaeter
+            self.k_e = [self.k_e[0], (27.6, (g[0] + da[0] * 6.0, g[1] + da[1] * 6.0 - 1.0, g[2] - 0.4, 13.0, 242.0, 10.0, 38.0)), (30.0, (F.x0 - 9.0, F.y0 - 5.0, F.z0, 30.0, 231.0, 18.0, 38.0)),
+                        (32.2, (F.x0 - 30.0, F.y0 - 5.0, F.z0, 70.0, 216.0, 29.0, 38.0)), (34.2, (F.x0 - G.ab * 0.42, F.y0 - 2.0, F.z0, 140.0, 201.0, 41.0, 38.0))]
         self.brit = G.p_brit; self.deut = G.p_deutsch
         # 35,9–48,4: EINE Bewegung aus der Karte hinab ueber die Stadt, weiter auf den Markt und zwischen die Leute vor dem Hauptanschlag (Blick den Platz hinauf zur Kirche);
         # der Verlauf des Abstands ist eine monotone Kurve (kein Halt ueber der Stadt), danach Fahrt zu Wenzl und in die Zeitungskarte
@@ -162,19 +165,21 @@ class Szene:
                     if u > 0: cam = Cam(cam.target, cam.dist * (1.0 - 0.20 * u), cam.az - 6.0 * u, cam.el + 1.0 * u, 38.0)
                 p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
                 lin = float(np.clip((math.log(cam.dist) - math.log(14.0)) / (math.log(90.0) - math.log(14.0)), 0, 1)); lin = lin * lin * (3 - 2 * lin)
-                F.nachtlicht(1.0 + (0.65 * ramp(math.log(cam.dist), math.log(4.0), math.log(30.0)) * (1.0 - ramp(math.log(cam.dist), math.log(110.0), math.log(260.0))) if drei.LOOK else 0.0)); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+                F.nachtlicht((1.22 if drei.LOOK else 1.0) + (0.50 * ramp(math.log(cam.dist), math.log(4.0), math.log(30.0)) * (1.0 - ramp(math.log(cam.dist), math.log(110.0), math.log(260.0))) if drei.LOOK else 0.0)); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
         else:
             S, Lb = self.S, self.L; S.licht(24.0, 225.0)
             if drei.LOOK:                                                                        # Runde 7e: die Abend-Aufhellung faerbte Daecher und Baeume grell (wie am Bahnhof in Runde 7d) – Himmels- und Bodenlicht zuruecknehmen
-                e_ = R.env; ks = 0.78; kg = 0.72; e_["skyCol"] = tuple(c * ks for c in e_["skyCol"]); e_["gndCol"] = tuple(c * k for c, k in zip(e_["gndCol"], (kg, kg * 1.04, kg * 1.10)))
+                e_ = R.env; ks = 0.93; kg = 0.90;   # Runde 9: wieder heller (Nutzer: zu dunkel/hart), das Laub bleibt ueber baum_tint gedaempft
+                e_["skyCol"] = tuple(c * ks for c in e_["skyCol"]); e_["gndCol"] = tuple(c * k for c, k in zip(e_["gndCol"], (kg, kg * 1.04, kg * 1.10)))
             S.baum_tint = (0.20, 0.27, 0.10, 0.42) if drei.LOOK else None
             tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
             cam = self.fl_o.stand(self.s_o(t))[0] if t < 44.8 else self.k_zeitung(t)
             if t < 52.3:
                 rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
-                Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, liste=li)
+                Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, cam=cam, liste=li)
             else: S.bild(cam, tw)                                                                # die Buendniskarte deckt voll
-        if drei.LOOK: R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9))                         # Runde 7e: Umgebungsschatten passend zur Naehe (Grossaufnahme der Hand: kein dunkler Hof mehr)
+        if drei.LOOK: nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_          # Runde 9: Nahaufnahmen (Wenzl am Tisch, im Graben, Zeitung): Umgebungsschatten glatter und schwaecher – die Sprenkel auf Gesicht und Haar flackerten
+        if drei.LOOK: R.ao_rad = float(0.9 - (0.9 - np.clip(0.22 * cam.dist, 0.05, 0.9)) * (1.0 - ramp(cam.dist, 1.1, 1.9)))      # Runde 9: kleiner Radius NUR in der Grossaufnahme der Hand (< ~1,5 m); bei Wenzl am Tisch machte er das Gesicht fleckig und liess es flackern                         # Runde 7e: Umgebungsschatten passend zur Naehe (Grossaufnahme der Hand: kein dunkler Hof mehr)
         o = Overlay(cam); px = None
 
         # ---- 0–12 Unterstand
@@ -212,19 +217,19 @@ class Szene:
         if a > 0: KG.tafel(o, "26 DECEMBER 1914", "TWO DAYS EARLIER", a)
         if tag:
             a = pulse(t, 25.5, 28.6, 0.35, 0.4); KG.schild(o, (G.wenzl[0], G.wenzl[1], G.wenzl[2] - 0.38), "WENZL", a, -90, -80, 26, AMBER)   # der Punkt sitzt auf dem Oberkoerper
-            a = pulse(t, 28.7, 32.2, 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, 30.3, 30.7), -250, -60, 30, KG.KHAKI_T)
+            a = pulse(t, *((30.4, 33.5) if drei.LOOK else (28.7, 32.2)), 0.4, 0.4); KG.schild(o, self.deut, "GERMAN LINE", a, 80, 60, 30, GRAU); KG.schild(o, self.brit, "BRITISH LINE", a * ramp(t, *((31.6, 32.0) if drei.LOOK else (30.3, 30.7))), -250, -60, 30, KG.KHAKI_T)
         # ---- 32,5–40 zurueck: das Datum laeuft zum 1. August, der Weg des Briefs fuehrt nach Hause; die Karte oeffnet sich ueber Schwandorf
         if 32.4 < t < 41.0:
-            fl = self.fl_o.stand(self.s_o(t)); bm = fl[1][2] * 111320.0 * self.fl_o.c; ka = ramp(t, 32.5, 33.2) * ease(ramp(bm, 900.0, 1700.0))
+            fl = self.fl_o.stand(self.s_o(t)); bm = fl[1][2] * 111320.0 * self.fl_o.c; ka = ramp(t, *((33.3, 34.0) if drei.LOOK else (32.5, 33.2))) * ease(ramp(bm, 900.0, 1700.0))
             if ka > 0:
                 im, px = self.karte("k1a") if t <= 35.9 else self.K.bild(*fl[1], self.KF, bayern=ramp(t, 36.2, 37.2) * (1.0 - 0.45 * ramp(-math.log(bm), -math.log(500000.0), -math.log(150000.0))), fluesse=("Rhein", "Rhine", "Donau", "Danube"))
                 q_ = px(*SCHW); KG.karte_legen(o, im, ka, (q_[0], q_[1], 900.0 / bm * 1920.0, fl[2])); kb = ka * fl[2]
                 if t > 35.9: self.umgebung(o, px, kb, bm)
-                KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, kb * (1 - ramp(t, 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
-                u = ease(ramp(t, 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, kb * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, kb * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, kb, outline=(255, 255, 255))
+                KG.strich(o, [px(*q) for q in WESTFRONT], 1.0, ROT, 3.5, kb * (1 - ramp(t, 34.1 if drei.LOOK else 33.6, 35.4))); fp, sp = px(*FRONT_LL), px(*SCHW); B = bez(fp, sp, -0.06)
+                u = ease(ramp(t, 34.0 if drei.LOOK else 33.6, 36.0)); KG.strich(o, B, 1.0, AMBER, 3.0, kb * 0.45); q = KG.auf_weg(B, u); o.dot(q, 16, AMBER, kb * 0.28 * (1 - ramp(t, 35.9, 36.2))); o.dot(q, 8, AMBER, kb, outline=(255, 255, 255))
                 KG.ankunft(o, sp, t, 35.9, AMBER, kb); o.dot(sp, 6, AMBER, kb); o.text((sp[0] + 16, sp[1] - 40), "SCHWANDORF", "Inter-Bold.otf", 26, AMBER, kb, "l", 2.5)
                 d = datetime.date(1914, 12, 28) - datetime.timedelta(days=int(round(149 * u))); s = f"{d.day} {d.strftime('%B').upper()} 1914"
-                kd = ramp(t, 32.5, 33.2) * (1 - ramp(t, 37.0, 37.6)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
+                kd = ramp(t, *((33.3, 34.0) if drei.LOOK else (32.5, 33.2))) * (1 - ramp(t, 37.0, 37.6)); o.plate((760, 70, 1160, 142), kd); o.text((960, 86), s, "Inter-Bold.otf", 34, AMBER if u >= 1 else TEXT, kd, "m", 2.0, shadow=False)
         # ---- 39,6–51,6 Schwandorf, 1. August 1914: Stadt, Markt, Anschlag, Wenzl mit der Zeitung
         if not an_front:
             a = pulse(t, 38.5, 43.0, 0.4, 0.4)
