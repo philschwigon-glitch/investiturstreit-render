@@ -309,7 +309,6 @@ class Szene:
             x1 = 1040; o.plate((x1, y0, x1 + 520, y0 + 300), 0.95 * a2, fill=(226, 220, 198), border=AMBER); o.line([(x1 + 260, y0 + 12), (x1 + 260, y0 + 288)], (170, 160, 130), 2.0, a2)
             self.zeile(o, (x1 + 130, y0 + 34), "HIS DIARY", a2, (120, 100, 70), 20, "m", "Inter-Medium.otf"); self.zeile(o, (x1 + 390, y0 + 110), "NOT", a2, TINTE, 54, "m"); self.zeile(o, (x1 + 390, y0 + 176), "A SHOT", a2, TINTE, 54, "m")
             for i in range(6): o.line([(x1 + 40, y0 + 90 + 30 * i), (x1 + 220, y0 + 90 + 30 * i)], (120, 110, 95), 2.0, a2 * 0.7)
-            self.pfeil(o, (x0 + 540, y0 + 150), (x1 - 20, y0 + 150), AMBER, a2 * 0.0)
         # 898,6–905,0 der Pfiff und die Antwort; 905,7–914,4 Moeckel, Rufe
         qg = cam.px(pG); qb = cam.px(pB); qg = None if qg is None else tuple(qg[:2]); qb = None if qb is None else tuple(qb[:2])
         if qg is not None and qb is not None:
@@ -347,7 +346,7 @@ class Szene:
             if tisch:
                 v = sm(t, 914.8, 917.6) if ent else 0.0; g = sm(t, 939.7, 941.0) if ent else 0.0
                 for i, (y0, y1, d0, d1, art_) in enumerate(((763.10, 763.95, -0.10, -0.04, 2), (762.55, 763.30, 0.0, 0.0, 4))):
-                    gi = ease(ramp(g, 0.0 + 0.25 * i, 0.75 + 0.25 * i)); y = y0 + (y1 - y0) * v + (762.9 - 0.75 * i - (y0 + (y1 - y0) * v)) * gi * (1 if i == 0 else 1); x = self.xf + d0 + (d1 - d0) * v + (float(W.gx(y)) - 0.74 - self.xf - (d0 + (d1 - d0) * v)) * gi; z = zf + 0.5 * ease(ramp(gi, 0.2, 0.8))
+                    gi = ease(ramp(g, 0.0 + 0.25 * i, 0.75 + 0.25 * i)); y = y0 + (y1 - y0) * v + (763.35 - 0.62 * i - (y0 + (y1 - y0) * v)) * gi; x = self.xf + d0 + (d1 - d0) * v + (float(W.gx(y)) - 0.74 - self.xf - (d0 + (d1 - d0) * v)) * gi; z = zf + 0.5 * ease(ramp(gi, 0.2, 0.8))
                     w = 1.35 + (math.pi - 1.35) * gi; st = 0.5 * math.sin(math.pi * min(1.0, v * 1.0)) * (v < 1) + 0.6 * math.sin(math.pi * gi)
                     kw = dict(reach=(None, (0.36, -0.12, 1.30 + 0.04 * math.sin(t * 2.2)))) if (i == 0 and 917.4 < t < 921.5) else {}
                     f = MS.landser(None, rucksack=False, nah=True, art=art_, step=st, h=1.73 + 0.04 * i, **kw); self._m("m%d" % i, f, I.place(x, y, z, w))
@@ -404,7 +403,6 @@ class Szene:
                 if a <= 0: continue
                 o.plate((x0, 50, x0 + 660, 310), 0.88 * a, border=col); o.text((x0 + 30, 70), kopf_, "Inter-Bold.otf", 30, col, a, "l", 1.5, shadow=False); o.line([(x0 + 30, 122), (x0 + 630, 122)], col, 2.0, a * 0.6)
                 for i, (s, tz) in enumerate(Z): k = a * ramp(t, tz, tz + 0.4); o.dot((x0 + 42, 162 + 48 * i), 6, col, k); o.text((x0 + 66, 146 + 48 * i), s, "Inter-Medium.otf", 23, TEXT, k, "l", 1.0, shadow=False)
-            if 923.0 < t < 932.2: a = auf(t, 926.6, 931.8, 0.3) * 0.0
         return self.ende(o, n)
 
     # ------------------------------------------------------------------------------------------------ 6 · die Toten vor seinem Draht; alter und neuer Graben
