@@ -367,3 +367,14 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   Flimmern p (1125/1134 s) und r (1350/1377/1389 s) ruhig (≤ 1,5); München 127 s noch 3,3 gegen 2,6 in Runde 7 (Menge).
 - Maschinen gelöscht, Liste geprüft (nur alarich-a1 und 66246990, nicht angefasst).
 - Verschickt in drei Teilen (Blockgrenzen 6:12 und 12:57, Bild kopiert), weil das Senden höchstens 400 MB annimmt.
+
+## Runde 11 (17.12.) – der Rest 25:02–33:10 (Plan `quellen/plan-schluss.md`, Satzzeiten `quellen/wortzeiten-1500-1989s.txt`)
+- Neue Szenen: `s_ruhe` 1502,2/72,2 (+ `ruhe_welt.py`) · `t_befehle` 1574,4/81,8 · `u_schicksale` 1656,2/102,0 (+ `u_welt.py`) · `v_augenblicke` 1758,2/75,1 ·
+  `w_kain` 1833,3/95,5 (+ `w_welt.py`) · `x_schluss` 1928,8/61,2. Film endet 1990,0 (Sprache endet 1988,21 mit „it sounds hard to believe – but it's the plain truth“, nicht im Skript).
+- `fremd.py`: Bilder frueherer Szenen in einer neuen Szene. REGEL: vor jedem fremden Bild `z.R.ctx.__enter__()`, danach den eigenen Kontext wieder aktivieren –
+  sonst zeichnet die jeweils andere Szene schwarz bzw. falsch (Fehler in v_augenblicke, zwei Nachrender noetig).
+- Gerendert: s,t `vast-weihnacht-85`; u,w `-86`; v `-90` (87, 89 fehlerhaft); x `-88`. Naechster freier ZIEL: `-91`.
+- Datei: `ausgabe/muster/weihnachtsfrieden_runde11_teil4_25min02-33min10_1080p_mit_ton.mp4` (14 634 Bilder, 487,8 s; nicht im Repository).
+- Pruefung: Bildzahlen, `leer.py` sauber, Spruenge nur an gewollten Blenden. Nicht in Bewegung gesehen, Ton nicht gehoert.
+- Offen (eigene Kritik): s/t viele Kartenbilder mit Papieren, Welt weitgehend leer; Frelinghien im Graben-Modell (Lys und Brauerei fehlen); Haende-Bild in w_kain dunkel;
+  Schneefeld x_schluss blass; Schwandorf im Januar 1915 nicht von nah (Stadtmodell ist Sommer).
