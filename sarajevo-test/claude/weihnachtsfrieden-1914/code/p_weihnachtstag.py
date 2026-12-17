@@ -193,7 +193,7 @@ def kohlebecken(g, x, y, z):
 # ------------------------------------------------------------------------------------------------------------------ Szene
 class Szene:
     name = "p_weihnachtstag"; A0 = A0; DUR = DUR; out = "p_weihnachtstag.mp4"
-    EINBLENDEN = True                                                   # weiche Aufblende aus Schwarz am Anfang (wie bisher); False = erstes Bild sofort hell (fuer einen Zeitraffer aus n_begegnung)
+    EINBLENDEN = False                                                  # Runde 12: False = kein Schwarz; das letzte n-Bild (Zeitraffer in die Daemmerung) wird 1101,5–1103,0 in den Morgen uebergeblendet
 
     def __init__(self, R=None, F=None, G=None):
         self.R = R = R or drei.Renderer(); self.F = F = F or front.Front(R); F.neu = True; self.G = G = G or graben.Graben(R, F, furchen=False); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
@@ -632,7 +632,19 @@ class Szene:
             b = Image.fromarray(im).convert("RGBA"); ov = o.im if o.im.size == b.size else o.im.resize(b.size, Image.LANCZOS); b.alpha_composite(ov); im = np.asarray(b.convert("RGB"))
         f = ramp(ta, A0 + 0.05, A0 + 0.75) if self.EINBLENDEN else 1.0                       # Runde 12: keine Abblende am Ende mehr – q_messines fliegt aus diesem Bild weiter hinauf
         if f < 0.999: im = (im.astype(np.float32) * f + 0.5).astype(np.uint8)
+        w = ease(ramp(ta, self.N_UEBER[0], self.N_UEBER[1]))                                        # Runde 12 (Abstimmung mit m/n): n_begegnung endet mit dem Zeitraffer in die Daemmerung;
+        if not self.EINBLENDEN and w < 0.999:                                                     # hier wird sein letztes Bild weich in den Morgen uebergeblendet (statt Aufblende aus Schwarz)
+            nb = self.n_bild()
+            if nb is not None and nb.shape == im.shape: im = (nb.astype(np.float32) * (1 - w) + im.astype(np.float32) * w + 0.5).astype(np.uint8)
         return im
+    N_UEBER = (1101.5, 1103.0)
+    def n_bild(self):
+        """Letztes Bild von n_begegnung (Filmzeit 1101,46), einmal ueber fremd.py geholt und gemerkt; danach n wieder freigeben und den eigenen GL-Kontext aktuell machen."""
+        if getattr(self, "_nb", None) is None:
+            import fremd; Fr = fremd.Fremd(max_n=1)
+            try: self._nb = Fr.bild("n_begegnung", 1101.46).copy()
+            finally: Fr.frei("n_begegnung"); self.R.ctx.__enter__()
+        return self._nb
 
     def schrift(self, o, ta, cam, P, lup):
         if lup is not None and lup[4] > 0.004:
