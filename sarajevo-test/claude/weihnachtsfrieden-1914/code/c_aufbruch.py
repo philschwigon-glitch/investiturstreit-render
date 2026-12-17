@@ -30,6 +30,8 @@ from PIL import Image
 from scipy.interpolate import PchipInterpolator, CubicHermiteSpline
 import drei, gemein as KG, karten, innen as I, schwandorf as SW, stadtleben as SL, abschied as AB, muenchen as MU
 from drei import Cam, Overlay, ramp, ease, AMBER, TEXT
+import os as _os
+ZT = None if _os.environ.get("A_BRIEF_R11") else __import__("zeitung")                    # Runde 12: „the enemy“ als Zeitungsausschnitt (wie das Ende von a_brief)
 
 ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
 K = KG.Karte1914
@@ -216,7 +218,8 @@ class Szene:
             if a0 > 0:
                 for (lo, la, s, col, gr) in ((17.5, 47.3, "AUSTRIA-HUNGARY", GRAU, 22), (20.9, 43.9, "SERBIA", ROT, 18), (30.0, 53.0, "RUSSIA", ROT, 28), (10.3, 51.4, "GERMANY", GRAU, 26), (2.4, 46.9, "FRANCE", ROT, 26), (3.0, 51.85, "BELGIUM", ROT, 18), (-1.6, 52.9, "BRITAIN", ROT, 24)):
                     name(o, px(lo, la), s, col, a0, gr)
-                o.plate((690, 930, 1230, 1022), a0, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a0, "m", 6.0, shadow=False)
+                if ZT is not None: ZT.legen(o, a0, 1.0)                                         # Runde 12: Zeitungsausschnitt „Der Feind“ aus a_brief, bildgleich uebernommen
+                else: o.plate((690, 930, 1230, 1022), a0, border=ROT); o.text((960, 950), "THE ENEMY", "Inter-Bold.otf", 46, ROT, a0, "m", 6.0, shadow=False)
             a = ka * ramp(t, 78.4, 79.0); sp = px(*SCHW); dp = px(*DOVER); aw = a * (1 - ramp(t, T_EIN, T_EIN + 1.0)); name(o, px(-1.3, 52.7), "ENGLAND", ROT, aw, 30); name(o, px(10.4, 51.4), "GERMANY", GRAU, aw, 26)
             o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] + 10), "WENZL · SCHWANDORF", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
             if t < 86.3:

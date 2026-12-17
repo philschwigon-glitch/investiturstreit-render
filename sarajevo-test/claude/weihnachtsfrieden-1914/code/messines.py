@@ -141,7 +141,7 @@ def eimerfigur(u, art=5, khaki=False):
     Der Eimer haengt zwischen den tatsaechlichen Haenden. Rueckgabe: (Figur, Tropfen-Geo oder None)."""
     tief = s1(0.0, 0.14, u) * (1 - s1(0.22, 0.42, u)); hoch = s1(0.25, 0.47, u) * (1 - s1(0.72, 0.95, u)); kipp = s1(0.46, 0.56, u) * (1 - s1(0.66, 0.76, u))
     z = 0.86 - 0.42 * tief + 0.62 * hoch; x = 0.34 + 0.10 * tief + 0.08 * hoch; kw = dict(coat=tuple(KH), legs=tuple(KH * 0.86)) if khaki else {}
-    f = landser(None, rucksack=False, nah=True, art=art, muetze=not khaki, lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw) if not khaki else LF.gesicht(I.figur(h=1.74, style="kurz", shoes=(0.30, 0.20, 0.12), lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw), art)
+    f = landser(None, rucksack=False, nah=True, art=art, muetze=not khaki, lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, step=0.55 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw) if not khaki else LF.gesicht(I.figur(h=1.74, style="kurz", shoes=(0.30, 0.20, 0.12), lean=0.10 + 0.55 * tief - 0.10 * hoch, nod=0.15 + 0.2 * tief, step=0.55 * tief, reach=((x, 0.15, z), (x, -0.15, z)), **kw), art)
     if khaki: m = Geo(); hr = f.hr; m.revolve([(hr * 1.0, hr * 0.42), (hr * 1.0, hr * 0.74), (hr * 1.30, hr * 0.86), (hr * 1.28, hr * 0.98), (1e-4, hr * 1.04)], 16, tuple(KH * 0.92)); m.box((hr * 0.7, -hr * 0.6, hr * 0.36), (hr * 1.5, hr * 0.6, hr * 0.42), (0.22, 0.17, 0.10)); I.add(f, m, f.Hd)
     hl, hr_ = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); c = (hl + hr_) / 2 + (0.06, 0, -0.04); M = I.tr(*c) @ I.ry(1.9 * kipp); e = Geo()
     e.revolve([(0.0, -0.30), (0.115, -0.30), (0.15, 0.0), (0.142, 0.0), (0.108, -0.285), (0.0, -0.285)], 12, (0.36, 0.37, 0.38))
@@ -617,7 +617,8 @@ class Messines:
         self.m_eimer = []; self.m_tropfen = {}
         for k in range(24): f, tr = eimerfigur(k / 24); self.m_eimer.append(R.mesh(f)); self.m_tropfen[k] = R.mesh(tr) if tr is not None and tr.p else None
         self.m_beimer = []
-        for k in range(12): f, tr = eimerfigur(k / 12, art=2, khaki=True); self.m_beimer.append(R.mesh(f))
+        self.m_btropfen = {}                                                                                                 # Runde 12 (Nutzer 4:42: Eimer): 24 Phasen wie die Deutschen und der Schwall ueber die Wand
+        for k in range(24): f, tr = eimerfigur(k / 24, art=2, khaki=True); self.m_beimer.append(R.mesh(f)); self.m_btropfen[k] = R.mesh(tr) if tr is not None and tr.p else None
         self.m_traeger = [R.mesh(traegerpaar(k / NP)) for k in range(NP)]
         self.m_ldr = [[R.mesh(landser("schulter", wenzl=(v == 0), nah=True, art=(2, 5, 9)[v], bart="schnauz" if v == 2 else None, walk=k / NP, h=(1.71, 1.77, 1.69)[v])) for k in range(NP)] for v in range(3)]
         # ---- Besatzung bei Tag: stehen auf der Sohle im Wasser (Kopf unter der Brustwehr), manche sitzen laengs auf dem Auftritt; Briten ebenso
@@ -749,19 +750,27 @@ class Messines:
             if atem is not None and nr % 2 == 0: u = (atem * 0.45 + 0.37 * nr) % 1.0; R.draw(self.m_rauch, I.place(x + (0.28 + 0.3 * u) * math.cos(w), y + (0.28 + 0.3 * u) * math.sin(w), z + 1.58 + 0.12 * u, 0.0, 0.05 + 0.13 * u), alpha=0.30 * (1 - u) * (u < 0.6), depth_write=False) if u < 0.6 else None
         return ort
 
+    def tote_netz(self):
+        """Runde 12: Netze aus tote.py (einmal gebaut): ([Gefallene je Haltung], [[Sturz-Zwischenbilder 0..6] je Haltung])."""
+        if not hasattr(self, "_tote_n"):
+            import tote; R = self.R; self._tote_n = ([R.mesh(tote.tot(v, seed=v + 3)) for v in range(tote.VAR)], [[R.mesh(tote.fall(j / 6.0, v)) for j in range(7)] for v in range(tote.VAR)])
+        return self._tote_n
     def stellung(self, t, cam, nacht=0.0, eimer=True, ohne_laeufer=False):
         """Leben in den Graeben: Besatzung (Tag) oder Posten (Nacht), Schoepfer mit Eimer, Briten ebenso, die stillen Gefallenen im Gras."""
         R = self.R
         if nacht < 0.5: R.draw(self.m_besatz)
         else: R.draw(self.m_posten, I.rz(math.pi)); R.draw(self.m_bposten)
-        for (x, y, a) in self.tote[(4 if ohne_laeufer else 0):]: R.draw(self.m_steh, I.place(x, y, float(self.H(x, y)) + 0.15, a) @ I.ry(math.pi / 2))
+        for i, (x, y, a) in enumerate(self.tote):                                               # Runde 12 (Nutzer: Tote schlaff/verdreht, nie wie zielend): tote.py statt gekipptem Stehenden
+            if ohne_laeufer and i < 4: continue
+            R.draw(self.tote_netz()[0][(1, 3, 0, 2, 1, 0, 3, 2)[i % 8]], I.place(x, y, float(self.H(x, y)) + 0.02, a + 0.3 * math.sin(i * 1.7)))
         if eimer and nacht < 0.5:
             for i, y in enumerate((YR + 3.1, 1052.0, 962.0, 1100.0, 908.0)):
                 if abs(y - cam.target[1]) > 120: continue
                 x = float(self.gx(y)); z = float(self.H(x, y)) + 0.04 - TIEF_F; k = int(((t * 0.21 + i * 0.37) % 1.0) * 24); M = I.place(x - 0.12, y, z, 0.0); R.draw(self.m_eimer[k], M)
                 if self.m_tropfen[k] is not None: R.draw(self.m_tropfen[k], M)
             for i, y in enumerate((YW - 3.0, 1046.0, 948.0)):
-                x = float(self.bx(y)); z = float(self.H(x, y)) + 0.04 - TIEF_F; R.draw(self.m_beimer[int(((t * 0.19 + i * 0.41) % 1.0) * 12)], I.place(x + 0.12, y, z, math.pi))
+                x = float(self.bx(y)); z = float(self.H(x, y)) + 0.04 - TIEF_F; k = int(((t * 0.19 + i * 0.41) % 1.0) * 24); M = I.place(x + 0.34, y, z, math.pi); R.draw(self.m_beimer[k], M)   # Runde 12: weiter von der Rueckwand (Kopf ging beim Buecken in die Wand)
+                if self.m_btropfen[k] is not None: R.draw(self.m_btropfen[k], M)
 
     def antreten(self, t, glut=0.0, leer=0.0, lupe=False):
         """Schaubild auf dem Antreteplatz: t = Filmzeit (der Ersatz rueckt bis ~541 s ein, Gang haengt am Weg); glut = 2. Kompanie in Bernstein; leer = die fehlenden 1 600 als Schemen."""
@@ -803,7 +812,10 @@ class Messines:
                 else: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(j * 2.3)))
         for (nr, ts, tf) in (lauf or ()):                                                       # aufspringen – laufen (Gang haengt am Weg) – fallen – still liegen
             xe, y, a = self.tote[nr]; v = 4.6; xs_ = xe + v * (tf - ts); x = xs_ if t < ts else max(xe, xs_ - v * (t - ts)); z = float(self.H(x, y)); kipp = 1 - s1(ts - 0.35, ts, t) + s1(tf, tf + 0.4, t)
-            m = self.m_steh if t < ts - 0.05 or t > tf + 0.02 else self.m_lauf[int((xs_ - x) / self.LS * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
+            if t > tf + 0.02:                                                                    # Runde 12: getroffen – Sturz aus dem Lauf (tote.fall, 1,1 s), dann schlaff liegen wie die Toten im Gras
+                TN, FN = self.tote_netz(); v = (1, 3, 0, 2)[nr % 4]; j = int((t - tf - 0.02) / 1.1 * 6.0)
+                R.draw(FN[v][j] if j < 6 else TN[v], I.place(x, y, z + 0.02, math.pi))
+            else: m = self.m_steh if t < ts - 0.05 else self.m_lauf[int((xs_ - x) / self.LS * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
             if tf - 0.30 < t < tf + 1.3:                                                        # der Schuss von drueben: Muendungsblitz und Rauch am britischen Loch
                 j = int(np.argmin(np.abs(self.loch_b[:, 1] - y))); bx_, by_ = float(self.bx(self.loch_b[j, 1])) + 1.0, float(self.loch_b[j, 1]); bz = float(self.H(bx_, by_)) + 0.35; d_ = t - (tf - 0.30)
                 if d_ < 0.09: R.draw(self.m_blitz, I.place(bx_, by_, bz, 0.0, 0.35), lit=0.0)
@@ -840,10 +852,10 @@ class Messines:
     def ratte(self, t, y0, lang=9.0, T=5.0):
         """Eine Ratte laeuft ueber die Sandsaecke der Brustwehr (Beinchen wechseln mit der Strecke), verschwindet in einer Luecke."""
         u = (t % T) / T; y = y0 + lang * (0.5 - u); x = float(self.gx(y)) - 1.42; self.R.draw(self.m_ratte[int(u * lang / 0.06) % 4], I.place(x, y, float(self.H(x, y)) + 0.04 + 0.92, -math.pi / 2, 1.5))
-    def rutsch(self, u):
+    def rutsch(self, u, y=None):
         """Die Rueckwand gibt nach (YR): u = Sekunden. 0,4–1,9 loest sich eine zusammenhaengende Lehmscholle, kippt und rutscht auf die Sohle; ab 1,6 drueckt
-        einer AN der Abbruchstelle eine Faschine gegen die Wand (aus den Haenden berechnet). Der Schoepfer daneben gehoert zu stellung()."""
-        R = self.R; x = float(self.gx(YR)); zg = float(self.H(x, YR)) + 0.04; zf = zg - TIEF_F; k = s1(0.4, 1.9, u); g = Geo(); c = LEHM * 0.80
+        einer AN der Abbruchstelle eine Faschine gegen die Wand (aus den Haenden berechnet). Der Schoepfer daneben gehoert zu stellung(). Runde 12: y = andere Stelle (k_linie: neben Wenzl, damit kein Schnitt noetig ist)."""
+        R = self.R; YR = globals()["YR"] if y is None else y; x = float(self.gx(YR)); zg = float(self.H(x, YR)) + 0.04; zf = zg - TIEF_F; k = s1(0.4, 1.9, u); g = Geo(); c = LEHM * 0.80
         sch = Geo(); I.rbox(sch, (-0.42, -0.95, -0.55), (0.42, 0.95, 0.55), tuple(c), 0.16); I.rbox(sch, (-0.30, -0.60, 0.45), (0.36, 0.70, 0.72), tuple(c * 0.92), 0.12); I.rbox(sch, (-0.46, 0.2, -0.5), (-0.2, 0.9, 0.1), tuple(NASS * 1.1), 0.10)
         p0 = np.array((x + 1.02, YR - 0.6, zf + 0.72)); p1 = np.array((x + 0.20, YR - 0.6, zf + 0.34)); p = p0 + (p1 - p0) * k; I.add(g, sch, I.tr(*p) @ I.ry(-0.95 * k) @ I.rz(0.12 * k))
         for j in range(5):                                                                       # Brocken, die nachfallen

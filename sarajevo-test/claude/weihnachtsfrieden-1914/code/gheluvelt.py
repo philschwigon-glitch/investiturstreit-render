@@ -34,6 +34,7 @@ from drei import Geo
 import drei
 import innen as I, front, heimat, gemein as KG
 import lechfeld as LF, leben as LB, bauten as B, schwandorf as SW, volk
+import tote
 
 FG = np.array(front.FELDGRAU); KH = np.array(front.KHAKI); HAUT = np.array(I.SKIN); HOLZ = (0.33, 0.24, 0.15)
 MZ = (0.50, 0.50, 0.45); UEBERZUG = (0.46, 0.46, 0.37)                 # Muetzenueberzug R.I.R. 16 · schilfgruener Helmueberzug der anderen
@@ -152,13 +153,15 @@ def kerl(pose="steh", ph=0.0, kopf="muetze", col=None, gewehr=True, gepaeck=True
     mp = None
     if drei.LOOK and base in ("geh", "trage", "sturm") and pose not in ("fall1", "fall2"):                              # Runde 9 (Nutzer: Laufstil aus der Bewegungsdatenbank ueberall): Mengenfiguren gehen/laufen nach echter Aufnahme
         import mocap; mp = mocap.pose({"geh": "gehen", "trage": "gehen", "sturm": "joggen"}[base], ph, 1.0, weg={"geh": 1.55, "trage": 1.55, "sturm": 2.3}[base]); hip = float(mp["wur"][2]); lean = 0.16 if base == "sturm" else (0.04 if base == "geh" else 0.0)
+    if base == "knie" and not gewehr: lean = 0.42; nick = 0.35                                                         # Runde 12: kniender Sanitaeter beugt sich ueber den Gefallenen (sah aus wie ein Schuetze im Anschlag)
     T = (mp["T"] @ I.ry(lean)) if mp is not None else I.tr(0, 0, hip) @ I.ry(lean)
     def W(p): return (T @ np.array((p[0], p[1], p[2], 1.0)))[:3]
     if base in ("hoch", "ziel", "knie"):
         el = 1.15 * k - 0.22 * (1 - k) if base == "hoch" else 0.0; d = np.array((math.cos(el), 0.0, math.sin(el)))
         if base == "hoch": lean = -0.16 * k; nick = -0.75 * k; T = I.tr(0, 0, hip) @ I.ry(lean)
         S = W((0.06, -0.19, 0.50 - 0.10 * (1 - k if base == "hoch" else 0.0))); bu = S - d * 0.03; hand[1] = bu + d * 0.30 + np.array((0, 0.02, -0.05)); hand[0] = bu + d * 0.66 + np.array((0, 0.12, -0.03)); gw = (bu - d * 0.02, bu + d * 1.23)
-    elif base == "sturm": hand[1] = np.array((0.20, -0.17, 0.98)); hand[0] = np.array((0.50, 0.06, 1.16)); d = hand[0] - hand[1]; d /= np.linalg.norm(d); gw = (hand[1] - d * 0.32, hand[1] + d * 0.92)
+    if base == "knie" and not gewehr: hand = [np.array((0.50, 0.16, 0.50)), np.array((0.52, -0.14, 0.46))]; gw = None
+    if base == "sturm": hand[1] = np.array((0.20, -0.17, 0.98)); hand[0] = np.array((0.50, 0.06, 1.16)); d = hand[0] - hand[1]; d /= np.linalg.norm(d); gw = (hand[1] - d * 0.32, hand[1] + d * 0.92)
     elif base == "sitz": hand = [np.array((0.36, 0.15, 0.50)), np.array((0.38, -0.15, 0.47))]
     elif base == "lieg": hand = [np.array((0.10, 0.03, 1.86)), np.array((0.10, -0.15, 1.60))]; d = np.array((0.0, 0.10, 0.99)); d /= np.linalg.norm(d); gw = (np.array((0.07, -0.19, 1.34)), np.array((0.07, -0.19, 1.34)) + d * 1.23); nick = -1.05; glob = LIEG
     elif base == "tot": hand = [np.array((0.09, 0.30, 1.70)), np.array((0.07, -0.30, 1.02))]; gw = (np.array((0.13, -0.50, 0.75)), np.array((0.13, -0.36, 1.97))); nick = 0.1; glob = LIEG
@@ -304,7 +307,13 @@ def trage(ph, last=True):
 # ------------------------------------------------------------------------------------------------ das Modell
 KERN = (-768.0, -480.0, 1248.0, 480.0)                                 # fein gerasterter Boden (4 m); aussen 32 m
 FREI = [(LAGER[0] - 12, LAGER[1] - 10, LAGER[2] + 12, LAGER[3] + 12), (-262.0, -118.0, 500.0, 118.0), (TABAK[0] - 6, TABAK[1] - 6, TABAK[2] + 8, TABAK[3] + 6), (MUEHLE[0] - 16, MUEHLE[1] - 14, MUEHLE[0] + 16, MUEHLE[1] + 14)]
-FALL = (0.36, 0.78) if drei.LOOK else (0.2, 0.42)                                        # Dauer der zwei Sturz-Zwischenbilder (Runde 9: laenger, damit man das Fallen sieht)
+FALL = (0.36, 0.78) if drei.LOOK else (0.2, 0.42)
+NFALL, DFALL = 8, 1.1                                                                     # Runde 12: Sturz aus tote.py in 7 Zwischenbildern ueber 1,1 s
+def tote_geo(pose, kopf, ang):
+    """Netz fuer netz(): "T<v>" = Gefallener in Haltung v, "F<v>_<j>" = Sturz, Zwischenbild j von NFALL-1; gedreht um ang (Blick wie kerl)."""
+    v = int(pose[1]); col = KH if kopf == "brit" else None
+    g = tote.tot(v, kopf, col, seed=v + 1) if pose[0] == "T" else tote.fall(int(pose.split("_")[1]) / (NFALL - 2), v, kopf, col)
+    o = Geo(); I.add(o, g, I.rz(ang)); return o                                        # Dauer der zwei Sturz-Zwischenbilder (Runde 9: laenger, damit man das Fallen sieht)
 T_AUF = 427.7; T_HINTEN = 440.3; T_HALT = 446.3; T_FEUER = 453.4; T_ENDE = 456.0      # sie stehen auf · die Eigenen kommen · sie halten · Schuesse in den Ruecken · Abend (Zeiten der neuen Sprecherfassung)
 class Daten: pass
 
@@ -427,6 +436,25 @@ class Gheluvelt:
             x = GRAB_X + k * 2.3 + 0.3 * math.sin(k * 3.1); y = sy(x) + 7.3 + 0.35 * math.sin(k * 2.0); z = hz(x, y); e = Geo(); e.sphere((0, 0, 0), 1.0, np.array((0.30, 0.24, 0.17)) * r.uniform(0.9, 1.1), 0.0, 10, 6); I.add(g, e, I.tr(x, y + 1.15, z) @ I.sc(0.62, 1.20, 0.34))
             g.box((x - 0.05, y - 0.045, z), (x + 0.05, y + 0.045, z + 1.22), (0.52, 0.43, 0.30)); g.box((x - 0.36, y - 0.04, z + 0.82), (x + 0.36, y + 0.04, z + 0.93), (0.52, 0.43, 0.30))
             kopfzeug(g, I.tr(x, y, z + 1.19) @ I.rz(-math.pi / 2 + r.uniform(-0.5, 0.5)) @ I.ry(r.uniform(-0.12, 0.12)), "pickel", seg=14); self.graeber.append((x, y, z))
+        if drei.LOOK:                                                                                                      # Runde 12 (Nutzer 0:19–0:22: mehr historisches Detail): an der Strasse bei den Graebern
+            ZG = (0.52, 0.30, 0.22); x0 = GRAB_X + 2.3 * GRAB_N + 7.0; y0 = sy(x0) + 8.5; z0 = hz(x0, y0)                  # flaemisches Wegkapellchen (Backstein, weisses Kreuz) – ANNAHME: typisch fuer die Gegend, Ort gesetzt
+            I.rbox(g, (x0 - 0.75, y0 - 0.6, z0 - 0.1), (x0 + 0.75, y0 + 0.6, z0 + 1.9), ZG, 0.03)
+            for sd in (-1, 1): I.limb(g, (x0, y0 + sd * 0.72, z0 + 1.85), (x0, y0, z0 + 2.55), 0.09, 0.09, (0.30, 0.20, 0.17), 4)
+            I.limb(g, (x0, y0 - 0.75, z0 + 1.85), (x0, y0 + 0.75, z0 + 1.85), 0.06, 0.06, (0.30, 0.20, 0.17), 4)
+            g.box((x0 - 0.62, y0 - 0.42, z0 + 0.45), (x0 - 0.70, y0 + 0.42, z0 + 1.45), (0.10, 0.09, 0.08))                   # Nische (dunkel, zur Strasse)
+            g.box((x0 - 0.04, y0 - 0.03, z0 + 2.5), (x0 + 0.04, y0 + 0.03, z0 + 2.95), (0.86, 0.84, 0.80)); g.box((x0 - 0.04, y0 - 0.16, z0 + 2.74), (x0 + 0.04, y0 + 0.16, z0 + 2.81), (0.86, 0.84, 0.80))
+            for k, (dx, dy, rr) in enumerate(((-9.0, 11.5, 1.4), (14.0, 14.0, 1.9), (27.0, -12.0, 1.2), (-22.0, 15.0, 1.7))):   # Granattrichter: Erdwall als Ring (kein Flaechenpaar am Boden)
+                cx, cy = GRAB_X + dx, sy(GRAB_X + dx) + dy
+                for j in range(10): a_ = j * 2 * math.pi / 10; b_ = a_ + 2 * math.pi / 10 + 0.15; I.limb(g, (cx + rr * math.cos(a_), cy + rr * math.sin(a_), hz(cx, cy) - 0.04), (cx + rr * math.cos(b_), cy + rr * math.sin(b_), hz(cx, cy) - 0.04), 0.17, 0.17, (0.34, 0.27, 0.19), 6)
+            for k in range(5):                                                                                         # Telegrafenmasten an der Strasse, einer umgeknickt (ohne Draehte: zu fein)
+                x = GRAB_X - 30.0 + 38.0 * k; y = sy(x) - 5.5; z = hz(x, y); top = (x, y, z + 6.0) if k != 2 else (x + 3.4, y - 1.2, z + 4.6)
+                I.limb(g, (x, y, z - 0.2), top, 0.11, 0.09, (0.30, 0.24, 0.18), 6); tp = np.array(top); I.limb(g, tuple(tp + (0, -0.6, -0.4)), tuple(tp + (0, 0.6, -0.4)), 0.05, 0.05, (0.30, 0.24, 0.18), 4)
+            x, y = GRAB_X + 21.0, sy(GRAB_X + 21.0) - 4.2; z = hz(x, y)                                                   # liegen gebliebener Karren im Graben: schiefer Kasten, ein Rad ab
+            M = I.tr(x, y, z + 0.35) @ I.rz(0.35) @ I.rx(0.28); b = Geo(); b.box((-1.3, -0.6, 0.0), (1.3, 0.6, 0.45), (0.36, 0.27, 0.17)); I.add(g, b, M)
+            w = Geo(); w.revolve([(0.0, -0.04), (0.55, -0.04), (0.55, 0.04), (0.0, 0.04)], 14, (0.26, 0.19, 0.12)); I.add(g, w, I.tr(x - 0.6, y - 1.5, z + 0.06)); I.add(g, w, I.tr(x + 0.7, y + 0.8, z + 0.55) @ I.rx(math.pi / 2 - 0.28))
+            for k in range(3):                                                                                         # zurueckgelassene Tornister und ein Gewehr im Gras
+                x, y = GRAB_X + 4.0 + 7.5 * k, sy(GRAB_X + 4.0 + 7.5 * k) + 3.6 + 0.6 * k; z = hz(x, y); I.rbox(g, (x - 0.18, y - 0.14, z), (x + 0.18, y + 0.14, z + 0.32), (0.40, 0.31, 0.20), 0.05)
+            x, y = GRAB_X + 15.0, sy(GRAB_X + 15.0) + 4.4; z = hz(x, y); I.limb(g, (x, y, z + 0.05), (x + 1.2, y + 0.3, z + 0.05), 0.03, 0.02, (0.30, 0.20, 0.12), 5)
         # Kleinigkeiten: Wagen und Gewehrpyramiden am Rastplatz, Feldkreuz, Viehtraenke, Holzstoesse
         self.pyr = []
         for k in range(20):
@@ -505,6 +533,8 @@ class Gheluvelt:
         Pk.x0 = Pk.xh + Pk.v * (T_HALT - T_HINTEN + r.uniform(-0.35, 0.35, 190)); Pk.ln = ln; Pk.strasse = np.abs(Pk.y + 6.5) < 2.9                 # Gasse: hier gehen die ausgearbeiteten Figuren und die Kamera
         # die aus dem Nebel vor dem Tabakfeld (Zeitraffer des Angriffs, ANGENOMMEN): einzelne Gruppen tauchen 100 m vor der britischen Linie auf und fallen
         E = self.raus_nebel = gruppe(150); E.x0 = r.uniform(-112.0, -80.0, 150); E.y = r.uniform(-20.0, 118.0, 150); E.t0 = 428.5 + r.uniform(0.0, 11.5, 150); E.v = r.uniform(2.3, 2.9, 150); E.tf = E.t0 + r.uniform(4.5, 15.0, 150)
+        if drei.LOOK:                                                                                                      # Runde 12 (Nutzer 1:06: „die Briten sollen die Deutschen treffen“): 40 kommen naeher an das Tabakfeld heran und fallen dort, gut sichtbar
+            r3 = np.random.RandomState(1212); ix = r3.permutation(150)[:40]; E.x0[ix] = r3.uniform(-162.0, -138.0, 40); E.t0[ix] = 430.6 + r3.uniform(0.0, 8.0, 40); E.tf[ix] = E.t0[ix] + r3.uniform(1.2, 4.8, 40)
         self.wenzl = (392.0, -9.0, hz(392.0, -9.0)); self.fuehrer = (389.5, -10.7, hz(389.5, -10.7)); self.schreiber = (393.7, -6.6, hz(393.7, -6.6)); A.weg = A.strasse.copy(); A.tint = A.tint * 0.80     # feldgrau dunkel gegen den hellen Dunst      # Wenzl liegt im hintersten Glied
         A.nahm = np.zeros(660, bool)                                                                                       # Maenner, die die Szene als ausgearbeitete Figuren zeichnet (i_nah.py setzt die Maske)
         if drei.LOOK:                                                                                                      # Runde 9 (Nutzer: „da koennen noch deutlich mehr fallen“, 7:00–7:23): eigener Zufallsstrom, die alte Aufstellung bleibt
@@ -601,8 +631,25 @@ class Gheluvelt:
         return self._fest[name]
     def netz(self, pose, kopf="muetze", ph=0.0, ang=math.pi, k=1.0):
         key = (pose, kopf, round(float(ph), 4), round(float(ang), 3), round(float(k), 2))
-        if key not in self._m: self._m[key] = self.R.mesh(kerl(pose, ph, kopf, k=k, ang=ang, col=KH if kopf == "brit" else None, gepaeck=pose not in ("ruh", "sitz")), instances=np.zeros((self.CAP, 7), np.float32))
+        if key not in self._m:
+            if pose[:1] in ("T", "F") and pose[1:2].isdigit(): geo = tote_geo(pose, kopf, ang)                         # Runde 12: schlaffe Gefallene / Sturz aus tote.py
+            else: geo = kerl(pose, ph, kopf, k=k, ang=ang, col=KH if kopf == "brit" else None, gepaeck=pose not in ("ruh", "sitz"))
+            self._m[key] = self.R.mesh(geo, instances=np.zeros((self.CAP, 7), np.float32))
         return key
+    def sturz(self, d, x, y, z, m0, dt, kopf="muetze", tint=None, ang=math.pi):
+        """Runde 12 (Rueckmeldung A5): Getroffene fallen ueber NF Zwischenbilder (tote.fall, ~1,1 s) und liegen danach schlaff in einer von tote.VAR Haltungen
+        – nie mehr in Schuetzenhaltung. d.h (0..1) waehlt Haltung und eine kleine Drehung; dt = Zeit seit dem Treffer."""
+        tint = d.tint if tint is None else tint; var = (d.h * 97.0).astype(int) % 4; dr = ((d.h * 31.0).astype(int) % 3)
+        for v in range(tote.VAR):
+            for r in range(3):
+                mv = m0 & (var == v) & (dr == r)
+                if not mv.any(): continue
+                a = ang + (r - 1) * 0.35; fa = mv & (dt >= 0) & (dt < DFALL); j = np.clip((dt / DFALL * (NFALL - 1)).astype(int), 0, NFALL - 2)
+                for jj in range(NFALL - 1):
+                    m = fa & (j == jj)
+                    if m.any(): self.stell(self.netz("F%d_%d" % (v, jj), kopf, ang=a), x[m], y[m], z[m], d.gr[m], tint[m])
+                m = mv & (dt >= DFALL)
+                if m.any(): self.stell(self.netz("T%d" % v, kopf, ang=a), x[m], y[m], z[m], d.gr[m], tint[m])
     def stell(self, key, x, y, z, gr, tint):
         """Exemplare fuer das Netz key vormerken (x, y, z, Groesse, Farbe)."""
         if len(x): self.batch.setdefault(key, []).append(np.concatenate([np.stack([x, y, z, gr], 1), tint], 1))
@@ -665,12 +712,8 @@ class Gheluvelt:
             rx_, ry_, rw = self.auf_strasse(self.kopf(ta) + off, 0.0); an = float(rw) + math.pi; z_ = hz(rx_, ry_) + 0.14; R.draw(self.m_karren, I.place(float(rx_), float(ry_), z_, an)); R.draw(self.m_paar[int(d / 1.7 * self.NG) % self.NG], I.place(float(rx_) + math.cos(an) * 3.25, float(ry_) + math.sin(an) * 3.25, z_, an))
     def _gefecht(self, ta, nur_tote=False, pickel=True):
         NS = self.NS; W = math.pi
-        def fallen(d, x, y, m0, kopf="muetze", hell=1.0):                                                                 # Getroffene: zwei Zwischenbilder, dann liegen sie still
-            z = H(x, y); dt = ta - d.tf
-            for (pose, a, b) in (("fall1", 0.0, FALL[0]), ("fall2", FALL[0], FALL[1])):
-                m = m0 & (dt >= a) & (dt < b); self.stell(self.netz(pose, kopf), x[m], y[m], z[m], d.gr[m], d.tint[m])
-            for v, ang in enumerate((W - 0.5, W, W + 0.45)):
-                m = m0 & (dt >= FALL[1]) & ((d.h * 3).astype(int) == v); self.stell(self.netz("tot", kopf, ang=ang), x[m], y[m], z[m], d.gr[m], d.tint[m] * hell)
+        def fallen(d, x, y, m0, kopf="muetze", hell=1.0):                                                                 # Getroffene: Sturz (tote.fall), dann liegen sie schlaff (Runde 12)
+            z = H(x, y); dt = ta - d.tf; self.sturz(d, x, y, z, m0, dt, kopf, d.tint * hell)
         A = self.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(np.minimum(ta, A.tf) - t2, 0, tm) * A.v; y = A.y; z = H(x, y); ok = ~A.weg & ~(A.nahm & (ta < A.tup)); tot = ta >= A.tf
         ok = ok & self._frm(x, y)
         fallen(A, x, y, ok & tot, hell=1.2 if nur_tote else 1.0)
@@ -702,8 +745,7 @@ class Gheluvelt:
         E = self.raus_nebel; NS = self.NS; W = math.pi; x = E.x0 - E.v * np.clip(np.minimum(ta, E.tf) - E.t0, 0.0, None); y = E.y; z = H(x, y); da = ta >= E.t0; dt = ta - E.tf; dk = E.tint * 0.80
         geht = da & (dt < 0); ph = (((E.x0 - x) / 2.3 + E.ph) % 1.0 * NS).astype(int) % NS
         for k in range(NS): m = geht & (ph == k); self.stell(self.netz("sturm", ph=k / NS), x[m], y[m], z[m], E.gr[m], dk[m])
-        for (pose, a, b) in (("fall1", 0.0, FALL[0]), ("fall2", FALL[0], FALL[1])): m = (dt >= a) & (dt < b); self.stell(self.netz(pose), x[m], y[m], z[m], E.gr[m], dk[m])
-        for v, ang in enumerate((W - 0.5, W, W + 0.45)): m = (dt >= FALL[1]) & ((E.h * 3).astype(int) == v); self.stell(self.netz("tot", ang=ang), x[m], y[m], z[m], E.gr[m], dk[m])
+        self.sturz(E, x, y, z, np.ones(len(x), bool), dt, tint=dk)                                                        # Runde 12: schlaff statt Schuetzenhaltung
     def mg_an(self, ta, i): return int(ta * 15) % 2 == i % 2 and math.sin(ta * 1.9 + i * 2.2) > -0.35
     def _briten(self, ta, feuer):
         Bp = self.briten; n = len(Bp); z = H(Bp[:, 0], Bp[:, 1]); ok = self._frm(Bp[:, 0], Bp[:, 1])

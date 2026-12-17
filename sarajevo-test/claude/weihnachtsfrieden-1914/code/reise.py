@@ -226,9 +226,13 @@ def gleis(g, x0, x1, y=0.0, z=0.0, schwellen=0.9, bett=True, dunkel=1.0):
     if bett: boden(g, x0, y - 2.6, x1, y + 2.6, tuple(c * dunkel for c in SCHOTTER), 3.0, z + 0.02, 0.06)
     for yy in (-0.72, 0.72): g.box((x0, y + yy - 0.075, z + 0.2), (x1, y + yy + 0.075, z + 0.33), tuple(c * dunkel for c in (0.29, 0.28, 0.29)))
 
-def schwellen_geo(halb=48.0, ab=0.8, dunkel=1.0):
-    g = Geo()
-    for xs in np.arange(-halb, halb, ab): g.box((xs, -1.3, 0.06), (xs + 0.30, 1.3, 0.19), tuple(c * dunkel for c in (0.21, 0.165, 0.12)))
+def schwellen_geo(halb=48.0, ab=0.8, dunkel=1.0, rand=0.0, grund=None):
+    """rand > 0 (Runde 12, Nutzer 4:09 „Schwellen hoeren hinten einfach auf“): in den aeusseren rand Metern gehen die Schwellen stetig in die Farbe grund
+    (Schotter) ueber – das Gleis laeuft weich in die Ferne aus, statt an einer Kante zu enden."""
+    g = Geo(); c0 = np.array((0.21, 0.165, 0.12)) * dunkel; c1 = np.array(grund if grund is not None else SCHOTTER) * dunkel
+    for xs in np.arange(-halb, halb, ab):
+        k = 0.0 if rand <= 0 else min(1.0, max(0.0, (abs(xs + 0.15) - (halb - rand)) / rand)); k = k * k * (3 - 2 * k)
+        g.box((xs, -1.3, 0.06), (xs + 0.30, 1.3, 0.19), tuple(c0 * (1 - k) + c1 * k))
     return g
 
 # ------------------------------------------------------------------------------------------------ Zuege
@@ -700,7 +704,7 @@ class Reise:
         """Schwellen nur nahe der Kamera (Abstand Auge–Gleis < ~55 m), mit dem Abstand weich ausgeblendet: aus der Hoehe liegt nur das ruhige Schotterband."""
         R = self.R; e = cam.eye
         if not hasattr(self, "m_schw"): self.m_schw = {}
-        if dunkel not in self.m_schw: self.m_schw[dunkel] = R.mesh(schwellen_geo(dunkel=dunkel))
+        if dunkel not in self.m_schw: lang = getattr(self, "schw_lang", None); self.m_schw[dunkel] = R.mesh(schwellen_geo(dunkel=dunkel) if lang is None else schwellen_geo(lang[0], dunkel=dunkel, rand=lang[1], grund=lang[2]))
         if not hasattr(self, "m_schband"): self.m_schband = {}
         if dunkel not in self.m_schband:                                               # Schienen (15 cm) fallen aus der Hoehe unter Bildpunktgroesse und flimmern: ab ~45 m deckt sie ein Band in Schotter-Mischfarbe
             dg = Geo(); dg.box((-700.0, -1.05, 0.30), (700.0, 1.05, 0.345), tuple(c * dunkel * 0.95 for c in SCHOTTER)); self.m_schband[dunkel] = R.mesh(dg)
@@ -955,7 +959,8 @@ class Reise:
         R = self.R; R.shadow(None); R.begin(cam, fog=0.0070)
         if schein > 0.003:
             for m in self.m_glimm: R.draw(m, lit=0.0, alpha=0.016 * schein, depth_write=False)
-            for L_, s in zip(self.m_schein, self.flackern(t)):
+            for j_, (L_, s) in enumerate(zip(self.m_schein, self.flackern(t * 0.42) if drei.LOOK else self.flackern(t))):     # Runde 12 (Nutzer 5:04): dezenter – langsamer, nur jeder zweite Fleck, schwaecher
+                if drei.LOOK: s = 0.0 if j_ % 2 else 0.6 * s
                 if s > 0.02:
                     for m in L_: R.draw(m, lit=0.0, alpha=0.05 * s * schein, depth_write=False)
                     for m in L_[6::2]: R.draw(m, I.sc(1.0, 1.0, 3.2), lit=0.0, alpha=0.012 * s * schein, depth_write=False)        # matter Widerschein an der Unterseite der Wolkendecke

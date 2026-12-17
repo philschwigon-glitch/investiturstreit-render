@@ -29,12 +29,16 @@ Frontverlauf auf der Karte: Linie des Modells, Bogen um Ypern grob; Breite des R
 Messines als Ruhequartier „oben“ diente, folgt dem Sprechertext. Abloesung als Gaensemarsch, Leuchtkugel (Ort, Hoehe, Dauer), fernes Geschuetzfeuer,
 Essentraeger zu zweit, Ratte, Schoepfer, Faschinen, Leiter und der Karren im Niemandsland sind angenommene Alltagsbilder. Draht im Dezember 1914:
 niedrige Pfahlreihen und Spanische Reiter (noch keine tiefen Verhaue). Das Schaubild zum Takt ist ein Schema (kein massstaebliches Profil).
-Karte Ypern: Kanaele, Lys und Strassen nur grob eingetragen, Kemmelberg (156 m) als Hoehenmarke."""
+Karte Ypern: Kanaele, Lys und Strassen nur grob eingetragen, Kemmelberg (156 m) als Hoehenmarke.
+RUNDE 12: grosse Karte 535 ohne Kanaele/Strassen/Nebendoerfer, dafuer Gheluvelt und der Weg Gheluvelt -> Messines („EARLY NOVEMBER“, Bogen nur sinngemaess).
+Kleine Karten: 520–531 lagekarte (Front, Ypern, Weg, Regiment bei Messines), 541–549 und 553–569 lageplan.abschnitt. 571: kein Schnitt mehr – der Lehm rutscht
+3 m vor Wenzl (RUTSCH_Y; Lage ANNAHME), die Kamera schwenkt ruhig hin und zurueck. 578–581: Lagerfeuer im Dorf (s_rast; ANNAHME Ort/Feuer/Kameraden, belegt ist nur
+„vier Tage oben im Dorf“), das Takt-Schaubild steht groesser in der Bildmitte oben. Gefallene im Feld aus tote.py."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
 import drei, gemein as KG, front, innen as I, messines as MS
-from drei import Cam, Overlay, ramp, ease, AMBER, TEXT
+from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
 K = KG.Karte1914
@@ -54,6 +58,7 @@ NAH_AUS = 531.9                                                                 
 DT = 1.6                                                                                                           # Stichwortzeiten unten = Aufnahmesekunde − DT (die neue Sprecherdatei beginnt 1,6 s spaeter)
 SCHNITT = ((550.9, 0.55), (560.25, 0.15), (564.6, 0.5), (581.3, 0.55))                                                # Mitte, halbe Dauer der vier weichen Ueberblendungen
 LAUF = ((0, 519.85, 521.45), (1, 520.15, 522.05), (2, 520.65, 521.95), (3, 520.40, 522.35))                        # die vier Laeufer: Nr, Start, Fall
+RUTSCH_Y = MS.YW - 3.0 if drei.LOOK else None                                                      # Runde 12: Lehm rutscht 3 m vor Wenzl (im selben Bild)
 V_GANG = 0.95                                                                                                      # Abloesung: Schritt im Dunkeln (m/s)
 
 def quad(a):
@@ -167,13 +172,19 @@ class Szene:
         z = math.exp(math.log(ZMAX) * sm(t, 535.6, 537.9)); im, px0 = self.karte("yp"); mp0 = np.array(px0(*MESS)); QS = drei.QS; c = mp0 + (np.array((960.0, 540.0)) - mp0) / z
         if z > 1.0005: w, h = 1920 * QS / z, 1080 * QS / z; im = im.resize(im.size, Image.BILINEAR, box=(c[0] * QS - w / 2, c[1] * QS - h / 2, c[0] * QS + w / 2, c[1] * QS + h / 2))
         px = lambda lo, la: tuple((np.array(px0(lo, la)) - c) * z + (960.0, 540.0)); self.lege(o, im, ka1); zt = ka1
-        for (L_, col_, br_) in KARTE_LINIEN: KG.strich(o, KG.glatt([px(*p) for p in L_], 2), 1.0, col_, br_, ka1 * (0.8 if col_ is BLAU_K else 0.30))   # Runde 10 (Nutzer, 2:45: „so viele Striche“): Strassen nur noch angedeutet
-        q_ = px(2.905, 50.826); o.text((q_[0] + 8, q_[1] - 4), "CANAL", "Inter-Medium.otf", 13, (96, 128, 170), zt * 0.9, "l", 1.5); q_ = px(3.045, 50.772); o.text((q_[0], q_[1] + 8), "LYS", "Inter-Medium.otf", 13, (96, 128, 170), zt * 0.9, "l", 1.5)
-        q_ = px(2.815, 50.779); o.line([(q_[0] - 11, q_[1] + 7), (q_[0], q_[1] - 9), (q_[0] + 11, q_[1] + 7), (q_[0] - 11, q_[1] + 7)], (150, 158, 172), 2.0, ka1 * 0.8); o.text((q_[0] + 16, q_[1] + 8), "156 M", "Inter-Medium.otf", 13, (150, 158, 172), zt * 0.8, "l", 1.0)
+        # Runde 12 (Nutzer, 2:43: „Geluveld fehlt; viele unerklaerte Linien rot/blau/grau; Camel/Wytschaete/Hollebeke unklar – stattdessen Weg: von wo nach wo“):
+        # Kanaele, Strassen, Hoehe 156 m und die Nebendoerfer sind weg. Neu: Gheluvelt und der Weg des Regiments Gheluvelt -> Messines (Anfang November, Linie
+        # nur sinngemaess als Bogen; der genaue Marschweg ist nicht dargestellt).
         Lp = KG.glatt([px(*p) for p in self.linie], 3); KG.strich(o, Lp, 1.0, ROT, 4.0, ka1); q = px(2.925, 50.884); name(o, (q[0] + 120, q[1] - 14), "FRONT LINE", ROT, zt, 20)
-        for (lo, la, s_) in ((2.994, 50.834, "GHELUVELT"), (2.882, 50.786, "WYTSCHAETE"), (3.008, 50.763, "COMINES"), (2.880, 50.727, "PLOEGSTEERT"), (2.987, 50.873, "ZONNEBEKE"), (2.953, 50.807, "HOLLEBEKE"), (2.822, 50.770, "KEMMEL"), (2.953, 50.745, "WARNETON"), (2.892, 50.810, "ST. ELOI")):
-            q_ = px(lo, la); o.dot(q_, 4, (150, 158, 172), ka1 * 0.8); o.text((q_[0] + 10, q_[1] - 9), s_, "Inter-Medium.otf", 15, (150, 158, 172), zt * 0.8, "l", 1.5)
-        name(o, px(2.80, 50.80), "BRITISH", KHAKI, zt * 0.9, 22); name(o, px(3.03, 50.775), "GERMAN", GRAU, zt * 0.9, 22); name(o, px(3.06, 50.868), "BELGIUM", HELL, zt * 0.45, 20)
+        gq = px(*GHEL); o.dot(gq, 6, AMBER, ka1 * 0.9, outline=(255, 255, 255)); o.text((gq[0] + 14, gq[1] - 12), "GHELUVELT", "Inter-Bold.otf", 20, AMBER, zt * 0.95, "l", 2.0)
+        o.text((gq[0] + 14, gq[1] + 12), "29–31 OCTOBER", "Inter-Medium.otf", 14, HELL, zt * 0.85, "l", 1.5)
+        u = sm(t, 531.6, 533.6); wg = [tuple(p_) for p_ in bez(np.array(gq, float), np.array(px(*MESS), float), hoch=0.18, n=40)]; n_ = max(2, int(len(wg) * u))
+        if u > 0.01:
+            KG.strich(o, wg[:n_], 1.0, AMBER, 9.0, ka1 * 0.22); KG.strich(o, wg[:n_], 1.0, AMBER, 4.0, ka1 * 0.95)
+            e = np.array(wg[n_ - 1]); d_ = e - np.array(wg[n_ - 2]); d_ = d_ / max(1e-6, float(np.hypot(*d_))); nn = np.array((-d_[1], d_[0]))
+            o.line([tuple(e - 14 * d_ + 8 * nn), tuple(e), tuple(e - 14 * d_ - 8 * nn)], AMBER, 4.0, ka1 * 0.95)
+            mq = np.array(wg[len(wg) // 2]); o.text((mq[0] + 18, mq[1] + 4), "EARLY NOVEMBER", "Inter-Medium.otf", 15, AMBER, zt * ramp(t, 532.4, 532.9), "l", 1.5)
+        name(o, px(2.80, 50.80), "BRITISH", KHAKI, zt * 0.9, 22); name(o, px(3.03, 50.775), "GERMAN", GRAU, zt * 0.9, 22); name(o, px(3.06, 50.868), "BELGIUM", HELL, zt * 0.45, 20); name(o, px(2.99, 50.712), "FRANCE", HELL, zt * 0.45, 20)   # Runde 12: die graue Linie ist die Grenze
         yp, mp = px(*YPERN), px(*MESS); o.dot(yp, 8, TEXT, ka1, outline=(255, 255, 255)); o.text((yp[0] - 18, yp[1] - 18), "YPRES", "Inter-Bold.otf", 30, TEXT, zt, "r", 2.5)
         sek = [px(*p) for p in self.linie if 50.754 < p[1] < 50.777]; a = ka1 * ramp(t, 530.9, 531.5); KG.strich(o, sek, 1.0, AMBER, 7.0, a); o.dot(mp, 6 + 16 * (1 - ramp(t, 531.0, 532.2)), AMBER, a * 0.3)
         a = zt * ramp(t, 531.2, 531.6); o.text((mp[0] + 26, mp[1] + 26), "16TH BAVARIAN RESERVE INFANTRY REGIMENT", "Inter-Medium.otf", 19, AMBER, a * (1 - ramp(t, 535.2, 535.6)), "l", 1.5)
@@ -234,6 +245,10 @@ class Szene:
     def s_graben(self, t):
         # Runde 9 (Nutzer 9:38–9:42 „einige Fehler“): die Rueckfahrt lief 4,8 s lang mit der Schnittebene durch Schulterwehren und Waende (dunkle Schnittflaechen fuellten das Bild). Jetzt: weiche Ueberblendung zurueck zu Wenzl.
         if not drei.LOOK: return self._graben(t, None)
+        v = (sm(t, 576.5, 577.3) - sm(t, 580.0, 580.6)) if drei.LOOK else 0.0                    # Runde 12 (Nutzer 3:27–3:28): oben im Dorf am Feuer – dann wieder unten
+        if v >= 0.999: return self.s_rast(t)
+        if v > 0.001: a_ = self._graben(t, 0.0).astype(np.float32); b_ = self.s_rast(t).astype(np.float32); return (a_ * (1 - v) + b_ * v + 0.5).astype(np.uint8)
+        return self._graben(t, 0.0)                                                              # Runde 12 (Nutzer 3:19: „kein Schnitt“): die Wand gibt jetzt NEBEN Wenzl nach (RUTSCH_Y), die Kamera bleibt und schwenkt ruhig hin
         u = sm(t, 570.3, 571.4) - sm(t, 577.3, 578.5)                                            # ebenso die Hinfahrt (dort lief die Schnittebene durch Treppe und Wand)
         if u <= 0.0: return self._graben(t, 0.0)
         if u >= 1.0: return self._graben(t, 1.0)
@@ -242,9 +257,10 @@ class Szene:
     def _graben(self, t, rueck):
         R, W = self.R, self.W; nacht = 0.88 * sm(t, 573.1, 574.6); gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; weg = MS.YR + 1.75 - MS.YW - A_
         yc = MS.YW + A_ + weg * ((sm(t, 568.9, 572.6) - sm(t, 576.4, 581.2)) if rueck is None else rueck); ty = yc - A_; tx = float(W.gx(ty)) - 0.30; q = W.auf_weg(W.w_ab, self.sj - 7.6 + 0.62 * (t - 574.0)); eC = le(t, 573.7, 576.3); lb = None
-        cam = schnittcam((tx, ty, zf + 1.0), 6.4, 180.0, 9.0, 24.0, 6.4 * math.cos(math.radians(9.0)) - A_)
+        sw = (sm(t, 569.4, 572.4) - sm(t, 575.0, 578.0)) if drei.LOOK else 0.0                   # Runde 12: ruhiger Schwenk zur nachgebenden Wand und zurueck (statt Ueberblendung)
+        sd_, se_ = 6.4 + 1.2 * sw, 9.0 + 22.0 * sw; cam = schnittcam((tx + 0.55 * sw, ty - 3.0 * sw, zf + 0.9 - 0.45 * sw), sd_, 180.0 - 8.0 * sw, se_, 24.0, sd_ * math.cos(math.radians(se_)) - A_ - 3.0 * sw)   # ueber Wenzls Kopf hinweg auf die Wand
         def bild(c, sn):
-            W.welt(c, t, nacht); self.leben(c, t, nacht); R.draw(W.tmp[sn], I.tr(0, 0, 0)); W.wenzl_wasser(t - 564.0); W.rutsch(t - 571.5); W.ratte(t, MS.YW + 6.0)
+            W.welt(c, t, nacht); self.leben(c, t, nacht); R.draw(W.tmp[sn], I.tr(0, 0, 0)); W.wenzl_wasser(t - 564.0); W.rutsch(t - 571.5, RUTSCH_Y); W.ratte(t, MS.YW + 6.0)
             if nacht > 0.05: W.traeger(t)
         W.licht(nacht); W.schatten((gx, MS.YW + 10.0, zb), 80.0)
         if nacht > 0.05: R.lights = [((q[0] - 0.3, q[1] + 0.25, q[2] + 0.45), 4.5, (1.0 * nacht, 0.68 * nacht, 0.32 * nacht))] + ([((q[0], q[1] + 1.5, q[2] + 2.2), 7.0, (0.42 * nacht, 0.46 * nacht, 0.56 * nacht))] if eC > 0 else [])
@@ -262,10 +278,43 @@ class Szene:
         self.takt(o, t, auf(t, 576.2, 581.9, 0.4))
         return self.ende(o, nacht)
 
+    # ------------------------------------------------------------------------------------------------ 5b · Runde 12: vier Tage oben im Dorf (Lagerfeuer, Essen)
+    def _rast_netze(self):
+        """Einmal gebaut: Wenzl sitzend mit dem Kochgeschirr (12 Loeffel-Phasen), zwei Kameraden, Feuerstelle, Flamme. ANNAHME: Rast im Freien an einem
+        Feuer zwischen den Ruinen von Messines (belegt ist nur „vier Tage oben im Dorf“; Ruhequartiere waren meist Keller/Ruinen)."""
+        if hasattr(self, "_rast"): return self._rast
+        import i_nah; R, W = self.R, self.W; BS = i_nah.B_SITZ; ph = []
+        for k in range(12):                                                                      # Loeffel: Kochgeschirr in der linken Hand, rechte Hand fuehrt den Loeffel zum Mund und zurueck
+            u = 0.5 - 0.5 * math.cos(2 * math.pi * k / 12); hl = (0.40, 0.10, 0.50); hr = (0.36 - 0.18 * u, -0.06 + 0.04 * u, 0.52 + 0.38 * u)
+            f = MS.wenzl_fig(None, rucksack=False, muetze=True, sit=True, seat=0.03, beine=BS, lean=0.22, nod=0.28 - 0.2 * u, reach=(hl, hr)); g = Geo(); I.add(g, f, np.eye(4))
+            a = np.asarray(f.hands[0], float); I.limb(g, a + (0.02, 0, -0.02), a + (0.02, 0, 0.10), 0.075, 0.075, (0.30, 0.30, 0.31), 10)           # Kochgeschirr (ANNAHME Form)
+            b = np.asarray(f.hands[1], float); I.limb(g, b, b + (0.13, 0.02, -0.03), 0.008, 0.006, (0.55, 0.55, 0.56), 4); ph.append(R.mesh(g))
+        k1 = MS.landser(None, rucksack=False, nah=True, art=5, bart="schnauz", sit=True, seat=0.03, beine=BS, lean=0.26, nod=0.3, reach=((0.42, 0.08, 0.46), (0.42, -0.08, 0.46)))
+        k2 = MS.landser(None, rucksack=False, nah=True, art=9, sit=True, seat=0.03, beine=BS, lean=0.18, nod=0.12, reach=((0.30, 0.20, 0.62), (0.50, -0.10, 0.40)))
+        g = Geo()
+        for j in range(9): a_ = j * 2 * math.pi / 9; I.limb(g, (0.42 * math.cos(a_), 0.42 * math.sin(a_), 0.06), (0.42 * math.cos(a_ + 0.6), 0.42 * math.sin(a_ + 0.6), 0.06), 0.08, 0.08, (0.40, 0.38, 0.35), 6)   # Steinkranz
+        for j in range(4): a_ = j * 1.6; I.limb(g, (0.30 * math.cos(a_), 0.30 * math.sin(a_), 0.05), (-0.22 * math.cos(a_), -0.22 * math.sin(a_), 0.16), 0.035, 0.03, (0.20, 0.14, 0.09), 5)     # Holzscheite
+        g.box((-0.7, -0.25, 0.0), (-0.4, 0.25, 0.32), (0.42, 0.34, 0.22))                         # Munitionskiste als Sitz/Tisch
+        fe = Geo(); fe.revolve([(0.0, 0.0), (0.22, 0.04), (0.16, 0.22), (0.04, 0.52), (0.0, 0.60)], 8, (1.0, 0.55, 0.16), 3.0)
+        self._rast = (ph, R.mesh(k1), R.mesh(k2), R.mesh(g), R.mesh(fe)); return self._rast
+    def s_rast(self, t):
+        R, W = self.R, self.W; ph, k1, k2, ring, fl = self._rast_netze(); nacht = 0.88
+        x, y, z, w = W.auf_weg(W.w_ab, 7.0); fx, fy = x + 1.6 * math.sin(w), y - 1.6 * math.cos(w); fz = float(W.H(fx, fy)) + 0.02
+        cam = Cam((fx, fy, fz + 0.55), 4.6 - 0.3 * sm(t, 577.8, 581.0), 90.0 - math.degrees(w) + 150.0 + 6.0 * sm(t, 577.8, 581.0), 14.0, 40.0)
+        W.licht(nacht); fk = 0.85 + 0.10 * math.sin(t * 9.1) + 0.06 * math.sin(t * 13.7); R.lights = [((fx, fy, fz + 0.5), 7.0, (1.1 * fk, 0.62 * fk, 0.28 * fk))]
+        W.schatten((fx, fy, fz), 40.0); W.welt(cam, t, nacht); self.fernfeuer(t)
+        R.draw(ring, I.place(fx, fy, fz, 0.0)); R.draw(fl, I.place(fx, fy, fz + 0.08, t * 0.7) @ I.sc(1.0, 1.0, fk), lit=0.0)
+        for (m, ang, r_) in ((ph[int(t * 6.5) % 12], 0.3, 1.15), (k1, 2.4, 1.1), (k2, 4.3, 1.2)):                 # Wenzl und zwei Kameraden im Kreis, Blick zum Feuer
+            px_, py_ = fx + r_ * math.cos(ang), fy + r_ * math.sin(ang); R.draw(m, I.place(px_, py_, float(W.H(px_, py_)) + 0.02, ang + math.pi))
+        for j in range(3): u = (t * 0.5 + j / 3.0) % 1.0; R.draw(W.m_rauch, I.place(fx + 0.3 * u, fy + 0.1 * u, fz + 0.7 + 1.6 * u, 0.0, 0.10 + 0.32 * u), alpha=0.12 * (1 - u) * min(1.0, 4.0 * u), depth_write=False)
+        o = Overlay(cam); self.regnen(o, t, 0.5 * self.regen_a(cam, nacht)); wq = (fx + 1.15 * math.cos(0.3), fy + 1.15 * math.sin(0.3), fz + 1.2)
+        KG.schild(o, wq, "WENZL", auf(t, 578.6, 580.2, 0.3), -250, 60, 24, AMBER, sub="FOUR DAYS UP IN MESSINES")
+        self.takt(o, t, 1.0); return self.ende(o, nacht)
+
     def takt(self, o, t, a):
         """Kleines Schaubild: Hang im Profil – oben das Dorf (Ruhe), unten der vordere Graben; die Marke wandert hinauf und wieder hinab."""
         if a <= 0.004: return
-        x0, y0, w, h = 1180, 150, 640, 250; o.plate((x0, y0, x0 + w, y0 + h), a * 0.92); xs = np.linspace(0, 1, 60); prof = lambda u: 0.78 - 0.50 * (1 - np.cos(np.pi * np.clip((u - 0.18) / 0.62, 0, 1))) / 2
+        x0, y0, w, h = (600, 70, 720, 270) if drei.LOOK else (1180, 150, 640, 250); o.plate((x0, y0, x0 + w, y0 + h), a * 0.92); xs = np.linspace(0, 1, 60); prof = lambda u: 0.78 - 0.50 * (1 - np.cos(np.pi * np.clip((u - 0.18) / 0.62, 0, 1))) / 2
         P = [(x0 + 40 + (w - 80) * u, y0 + 40 + (h - 110) * float(prof(u)) + (14 if 0.10 < u < 0.14 else 0)) for u in xs]; o.line(P, HELL, 2.5, a * 0.9)
         for k in range(3): bxh = x0 + w - 150 + 34 * k; byh = P[-8][1]; o.line([(bxh, byh), (bxh, byh - 20), (bxh + 11, byh - 31), (bxh + 22, byh - 20), (bxh + 22, byh)], HELL, 2.0, a * 0.8)
         u = sm(t, 577.9, 578.9) - sm(t, 580.0, 580.9); um = 0.12 + 0.74 * u; q = (x0 + 40 + (w - 80) * um, y0 + 40 + (h - 110) * float(prof(um)) - 9 + (14 if u < 0.01 else 0)); h1 = 1 - u; mixc = lambda hh: tuple(int(c0 + (c1 - c0) * hh) for c0, c1 in zip((150, 158, 172), AMBER))
@@ -275,7 +324,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 6 · was vor ihm liegt; 700 km
     def s_quer(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.k6, t); W.licht(0.0); W.schatten((self.mi, MS.YW, self.zb), 130.0); W.welt(cam, t, 0.0); self.leben(cam, t, 0.0); W.wenzl_wasser(t - 564.0); W.rutsch(9.0); W.ratte(t, MS.YW + 4.0, 7.0, 6.0)
+        R, W = self.R, self.W; cam = MS.fahrt(self.k6, t); W.licht(0.0); W.schatten((self.mi, MS.YW, self.zb), 130.0); W.welt(cam, t, 0.0); self.leben(cam, t, 0.0); W.wenzl_wasser(t - 564.0); W.rutsch(9.0, RUTSCH_Y); W.ratte(t, MS.YW + 4.0, 7.0, 6.0)
         am = auf(t, 597.5, 601.0, 0.4)
         if am > 0: R.line(self.l_mass, AMBER, 3.4, am, emis=1.6, depth=False)
         o = Overlay(cam); ka2 = ramp(t, 600.5, 601.2); self.regnen(o, t, self.regen_a(cam) * (1 - ka2)); wk = W.wenzl_kopf
@@ -301,10 +350,18 @@ class Szene:
         if not drei.LOOK:
             a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, 528.0, 528.8)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))
             return lageplan.drauf(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
-        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS)) + ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8)) + ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 556.2, 557.0))   # Runde 9 (Nutzer, 8:50): die NAHE Karte Flandern statt der Deutschlandkarte, laenger und noch einmal beim Abstieg
-        im = lageplan.nah(im, "messines", a, ta, "ro", unter="NOVEMBER 1914" if ta < 541.0 else "DECEMBER 1914")
-        b = ramp(ta, 556.6, 557.4) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10 (Nutzer: immer zeigen, von wo nach wo): kleine Frontkarte, der Weg vom Dorf durch den Laufgraben nach vorn
-        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 556.8, 562.4), unter="DECEMBER 1914")
+        # Runde 12 (Nutzer: kleine Karte zu weit weg, unerklaerte Linien; „immer zeigen, von wo nach wo, wer wo ist“): eng gezoomte Lagekarte statt Flandern-Karte.
+        a = ramp(ta, 520.4, 521.2) * (1 - ramp(ta, NAH_AUS - 0.8, NAH_AUS))
+        if a > 0.004:
+            import lagekarte as LK; plan = LK.Plan((2.935, 50.810), 19.0)
+            E = [("linie", self.linie, (226, 64, 52), 2.6, "FRONT", (6, -10)), ("ort", YPERN, "YPRES", True, "o"), ("ort", GHEL, "GHELUVELT", False, "r"),
+                 ("text", (2.865, 50.79), "BRITISH", (196, 176, 128), 10.0), ("text", (2.985, 50.775), "GERMAN", (170, 180, 176), 10.0),
+                 ("weg", [GHEL, (2.95, 50.79), MESS], sm(ta, 521.4, 525.0)), ("punkt", MESS, AMBER, "16TH BAV. RES. · MESSINES", "r")]
+            im = LK.drauf(im, a, ta, plan, E, "ro", "THE LINE", "NOVEMBER 1914")
+        b = ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))                                                       # Ersatz tritt im Dorf an: Sektorkarte mit dem Dorf
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "dorf", unter="DECEMBER 1914 · IN THE VILLAGE")
+        b = ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10/12: der Weg vom Dorf durch den Laufgraben nach vorn (statt der Flandern-Karte schon ab 553,4)
+        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 555.0, 562.4), unter="DECEMBER 1914")
         b = ramp(ta, 580.8, 581.6) * (1 - ramp(ta, 590.0, 590.8))
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", unter="LESS THAN 100 M")
         return im

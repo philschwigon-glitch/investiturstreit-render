@@ -11,7 +11,13 @@ Lange ruhige Einstellungen, weich ueberblendet nur bei Zeit- oder Ortswechsel (B
   G1 440,4–450,9  hinter den Linien mit Pickelhauben: mitgehen, Halt (446,3), langsam zwischen ihnen vor; Lupen: runde graue Muetze / Pickelhaube
   G2 450,9–456,3  Gegenschuss bei den Bayern: Wenzl im Anschlag, hinter ihm im Dunst die Pickelhauben; 453,4 Feuer von hinten
   H  456,3–468,2  Abend: Wenzl sitzt barhaeuptig, die Muetze in den Haenden; 349; das Feindzeichen wandert auf die Muetze; Abblende ins Dunkle
-ANNAHMEN siehe Kopf von gheluvelt.py und i_nah.py. Die Postkarte zeigt den Satz englisch (wie alle Tafeln); der Wortlaut des Geruechts ist aus einem Brief ueberliefert."""
+ANNAHMEN siehe Kopf von gheluvelt.py und i_nah.py. Die Postkarte zeigt den Satz englisch (wie alle Tafeln); der Wortlaut des Geruechts ist aus einem Brief ueberliefert.
+RUNDE 12 (Rueckmeldung Teil 2): kleine Lagekarten aus lagekarte.py statt lageplan.nah – 374–410 geographisch (Rastplatz -> Nachtmarsch -> hinter dem Huegel,
+Pfeil nach Gheluvelt), 432–463 Gefechtsplan im Modell (Briten im Tabakfeld, MG an der Muehle, das Regiment, Wenzl, ab 440 Wuerttemberger/Sachsen von hinten, ab 453
+roter Beschuss von hinten, abends Kreuze und 349). ANNAHMEN: Lage der britischen Linie und Rastplatz nur sinngemaess; Truppenzeichen schematisch.
+Tafel „ABOUT 3,000 MEN“ (anteil): die Gesamtstaerke am 29.10. ist NICHT belegt (recherche-regiment-okt1914.md: UNKLAR) – es ist die Zahl des Sprechers (474,8).
+Gefallene/Stuerze ueberall aus tote.py (schlaff, nie im Anschlag); 40 Bayern laufen naeher an das Tabakfeld heran und fallen dort (1:06 „Briten treffen“).
+Strasse bei den Graebern (391–394): Wegkapellchen, Granattrichter, Telegrafenmasten, Karren im Graben, liegen gelassene Tornister – Sinnbild, Orte gesetzt."""
 import math
 import numpy as np
 from PIL import Image
@@ -45,6 +51,18 @@ def karte(o, a, strich=0.0):
     o.text((x0 + 34, y0 + 238), "A RUMOUR, WRITTEN HOME BEFORE THE ATTACK", "Inter-Medium.otf", 17, (120, 104, 84), a, "l", 1.0, shadow=False)
     if strich > 0.004:
         for (yy, x1) in ((y0 + 118, x0 + 360), (y0 + 176, x0 + 430)): o.line([(x0 + 28, yy), (x0 + 28 + (x1 - x0 - 28) * min(1.0, strich), yy)], RED, 5.0, a)
+
+def anteil(o, t, a):
+    """Ueber der Tafel „349“: 30 Kaestchen zu je 100 Mann (etwa 3 000 – die Zahl des Sprechers, 474,8 s), 3,49 davon fuellen sich rot. Gesamtstaerke am 29.10. selbst
+    NICHT belegt (quellen/recherche-regiment-okt1914.md: „3.000 Mann – UNKLAR“); darum „ABOUT“ und die Zahl des Sprechers."""
+    if a <= 0.004: return
+    x0, y0, n, b_, g_ = 70.0, 742.0, 30, 17.0, 4.0; w = n * (b_ + g_) + 44; o.plate((x0, y0, x0 + w, y0 + 112), 0.85 * a); u = 3.49 * sm(457.6, 459.4, t)
+    o.text((x0 + 22, y0 + 14), "THE REGIMENT · ABOUT 3,000 MEN", "Inter-Bold.otf", 18, TEXT, a, "l", 1.2, shadow=False)
+    for j in range(n):
+        x = x0 + 22 + j * (b_ + g_); y = y0 + 48; o.plate((x, y, x + b_, y + 26), a, fill=(70, 80, 92), border=(110, 120, 132), radius=2)
+        f = min(1.0, max(0.0, u - j))
+        if f > 0.03: o.plate((x, y, x + max(1.0, b_ * f), y + 26), a, fill=RED, border=RED, radius=0)
+    o.text((x0 + 22, y0 + 86), "1 SQUARE = 100 MEN · MORE THAN 1 IN 9 DEAD IN ONE DAY", "Inter-Medium.otf", 15, (210, 210, 200), a * ramp(t, 459.0, 459.5), "l", 1.0, shadow=False)
 
 class Szene:
     name = "i_gheluvelt"; A0 = 372.4; DUR = 95.8; out = "i_gheluvelt.mp4"
@@ -83,9 +101,12 @@ class Szene:
         G.bild(cam, t, "abend", nah=N.abend, aus=[G.MO["lager"]], glut=1.0 - 0.55 * w, front=0.5 * w, fog=0.0012); o = Overlay(cam)
         KG.schild(o, (kx, ky, kz + 2.6), "FIELD KITCHEN", auf(t, 381.3, 384.4, 0.3), dx=80, dy=-110, size=26, sub="ON THE WRONG ROAD"); return self.fertig(o, 0.7)
     def s_C1(self, t):
-        G, N = self.G, self.N; x, y, z, w = G.kol_ort(t, 31, 5.4, ds=3.5); az = 90.0 - math.degrees(w) - 11.0; cam = kam((x, y, z + 5.6, az, 15.0, 44.0), 16.0)   # Runde 10 (Nutzer, Block 2 0:17: Marsch von hinten „passt gar nicht“): hoeher und weiter zurueck – die Kolonne als Ganzes, die Strasse voraus; G.licht("nacht"); G.schatten(None)
+        G, N = self.G, self.N; x, y, z, w = G.kol_ort(t, 31, 5.4, ds=3.5); az = 90.0 - math.degrees(w) - 11.0; cam = kam((x, y, z + 5.6, az, 15.0, 44.0), 16.0); G.licht("nacht"); G.schatten(None)   # Runde 10 (Nutzer, Block 2 0:17: Marsch von hinten „passt gar nicht“): hoeher und weiter zurueck – die Kolonne als Ganzes, die Strasse voraus. Runde 12: licht/schatten standen im Kommentar (Einzelbilder brachen ab)
         G.bild(cam, t, "nacht", nah=N.marsch, front=1.0); o = Overlay(cam); KG.tafel(o, "NIGHT MARCH", "FOUR HOURS IN THE DARK", auf(t, 387.6, 391.4)); b = GH.BRAND[0]
-        KG.schild(o, (b[0], b[1], hz(*b) + 60.0), "BURNING VILLAGES", auf(t, 390.0, 391.9, 0.3), dx=110, dy=-70, size=24, fill=RED); return self.fertig(o, 0.8)
+        for b_ in GH.BRAND:                                                                       # Runde 12: den Brand nehmen, der sichtbar links der kleinen Karte liegt
+            q_ = cam.px((b_[0], b_[1], hz(*b_) + 60.0))
+            if q_ is not None and 260 < q_[0] < 640 and 0 < q_[1] < 500: b = b_; break
+        KG.schild(o, (b[0], b[1], hz(*b) + 60.0), "BURNING VILLAGES", auf(t, 390.0, 391.9, 0.3), dx=40, dy=110, size=24, fill=RED); return self.fertig(o, 0.8)
     def s_C2(self, t):
         G, N = self.G, self.N; cam = kam(self.P["C2"](t)); G.licht("nacht"); G.schatten(None); G.bild(cam, t, "nacht", nah=N.marsch, front=0.6); o = Overlay(cam); KG.schild(o, tuple(N.wz), "WENZL", auf(t, 393.0, 395.6, 0.3), dx=-90, dy=-150, size=22, fill=AMBER); return self.fertig(o, 0.8)
     def s_D(self, t):
@@ -118,6 +139,7 @@ class Szene:
         G, N = self.G, self.N; cam = kam(self.P["H"](t)); G.licht("danach", hell=0.92); G.schatten(None); x, y, wk = N.WENZL_AB; lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3)
         G.bild(cam, t, "danach", nah=N.danach, aus=[(x, y, 3.2)], front=0.9, fog=0.0045, dunst=0.35, lichter=[((lx, ly, hz(lx, ly) + 0.45), 5.0, (0.85 + 0.03 * math.sin(t * 3.1), 0.58, 0.28))]); o = Overlay(cam)
         KG.tafel(o, "349", "DEAD BY EVENING · 16TH BAVARIAN RESERVE INFANTRY REGIMENT", auf(t, 456.6, 461.0), gross=64)
+        anteil(o, t, auf(t, 457.0, 461.0))                                                                        # Runde 12 (Nutzer 1:25): Gesamtzahl und Anteil der 349
         a = auf(t, 461.0, 468.3, 0.5); u = sm(464.3, 466.6, t); m = cam.px(tuple(N.muetze)); z = (132.0, 128.0) if m is None else (132.0 + (m[0] - 132.0) * u, 128.0 + (m[1] - 128.0) * u)
         feind(o, 4, 0.25 * math.exp(-max(0.0, t - 461.0) * 3.0), a, ort=z, gr=1.0 - 0.25 * u)
         if t > 467.0: o.plate((-4, -4, 1924, 1084), sm(467.1, 468.15, t), fill=DUNKEL, border=DUNKEL, radius=0)
@@ -135,7 +157,7 @@ class Szene:
         # Runde 9 (Nutzer): NICHT die Deutschlandkarte, sondern die Nahkarte Ypern–Lille (lageplan.nah), 374–410 s durchgehend, danach nur zeitweise (nie ueber den Lupen 447.9–453.2)
         a = auf(ta, 374.2, 410.0, 0.8) + auf(ta, 432.6, 438.8, 0.7) + auf(ta, 442.0, 447.3, 0.7) + auf(ta, 457.2, 461.0, 0.7)
         import helmbild; im = helmbild.drauf(im, auf(ta, 447.0, 453.6, 0.6), ueber="EARLIER · MUNICH, 8 OCTOBER")              # Rueckblende (Nutzer, 7:32): die Tafel aus Muenchen (c_aufbruch, 141–147 s) noch einmal, waehrend der Sprecher Muetzen und Helme nennt
-        return lageplan.nah(im, "gheluvelt", min(1.0, a), ta, "ro", unter="28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914", u=ramp(ta, 385.0, 397.0) if ta < 400.0 else None)   # Runde 10 (Nutzer, Block 2 0:21: von wo nach wo): der Marsch Lille -> Gheluvelt laeuft mit
+        return lagekarten(im, ta)                                                                                     # Runde 12: herangezoomte Lagekarten statt lageplan.nah (siehe lagekarten)
     def _frame(self, t):
         t = t + self.A0; T = teile(t)
         if t < 373.7:                                                                                                  # Anfang: die ruhende Schlusskarte von h_lage (Ypern–Gheluvelt–Menin) blendet weich in den Rastplatz
@@ -144,6 +166,54 @@ class Szene:
         return np.clip(sum(self.bild(t, k).astype(np.float32) * w for k, w in T) + 0.5, 0, 255).astype(np.uint8)        # weiche Ueberblendung
 
 def N_wz(cx, cy): return (cx, cy, hz(cx, cy) + 1.25)
+
+# ------------------------------------------------------------------------------------------------ Runde 12: herangezoomte Lagekarten (lagekarte.py)
+# Nutzer (Teil 2, 0:28/1:13/1:25): nicht „von Lille“, sondern wohin es geht (kurz vor Ypern); bei Geluveld: wo die Briten, wo Wenzls Leute, wo Wuerttemberger und Sachsen
+# von hinten kommen. ANNAHMEN: Rastplatz des 28.10. und Bereitstellung hinter dem Huegel nur der Richtung nach (oestlich von Geluveld an der Strasse nach Menin);
+# britische Linie am 29.10. knapp oestlich des Dorfes (grob); Gefechtsplan = Modell gheluvelt.py (Huegel, Mulde, Tabakfeld, Muehle; nicht vermessen).
+YP, GV, MN = (2.885, 50.851), (2.994, 50.834), (3.121, 50.796); HOOGE = (2.944, 50.846)
+MENIN_ROAD = [YP, (2.915, 50.849), HOOGE, (2.968, 50.840), GV, (3.03, 50.826), (3.075, 50.812), MN]
+BRIT_L = [(2.992, 50.872), (3.004, 50.852), (3.003, 50.834), (2.996, 50.815), (2.985, 50.800)]
+RAST, HINTER = (3.062, 50.818), (3.012, 50.831)
+def _gv_geo(ta):
+    import lagekarte as LK
+    z = sm(398.0, 403.5, ta); plan = LK.Plan(((3.000 + (2.955 - 3.000) * z), 50.833 + 0.007 * z), 19.0 - 6.5 * z)
+    E = [("strasse", MENIN_ROAD, "MENIN ROAD"), ("feld", [(2.872, 50.858), (2.898, 50.858), (2.900, 50.845), (2.874, 50.843)], (120, 112, 104, 150)),
+         ("ort", YP, "YPRES", True, "o"), ("ort", GV, "GHELUVELT", True, "o"), ("ort", MN, "MENIN", False, "u"),
+         ("linie", BRIT_L, KH_T, 1.5, "BRITISH LINE", (-4, 12))]
+    if ta < 397.5: E += [("weg", [RAST, (3.04, 50.824), HINTER], sm(387.0, 396.8, ta)), ("text", (RAST[0], RAST[1] - 0.006), "REST · 28 OCT" if ta < 387.0 else "NIGHT MARCH", AMBER, 10.0, "mt")]
+    else:
+        E.append(("punkt", HINTER, AMBER, "16TH BAVARIAN RES.", "r"))
+        E.append(("pfeil", [HINTER, (2.996, 50.8335)], RED, sm(406.0, 409.5, ta), 2.6, None))
+        E.append(("text", ((YP[0] + GV[0]) / 2, 50.852), "8 KM TO YPRES", (210, 210, 200), 10.0, "mb"))
+    return plan, E
+def _gv_plan(ta):
+    """Gefechtsplan im Modell (x Ost, y Nord, m)."""
+    import lagekarte as LK
+    plan = LK.Plan.m((45.0, 20.0), 1050.0); S = [tuple(p) for p in GH.STRASSE if -900 < p[0] < 900]; B = [tuple(p) for p in GH.BACH if -400 < p[1] < 420]; t0, t1, t2, t3 = GH.TABAK
+    E = [("feld", [(-470.0, -90.0), (-300.0, -70.0), (-280.0, 120.0), (-330.0, 270.0), (-470.0, 280.0)], (128, 116, 104, 170)), ("feld", [(t0, t1), (t2, t1), (t2, t3), (t0, t3)], (120, 130, 70, 200)),
+         ("strasse", S, "MENIN ROAD"), ("fluss", B, None), ("text", (330.0, 120.0), "HILL", (200, 200, 190), 10.0), ("text", (75.0, 160.0), "HOLLOW", (150, 175, 205), 9.5),
+         ("ort", tuple(GH.KIRCHE), "GHELUVELT", True, "u"), ("text", (-205.0, 165.0), "TOBACCO FIELD", (170, 190, 120), 9.0)]
+    xb = float(np.interp(ta, [428.0, 441.0], [200.0, -60.0])); wx = float(np.interp(ta, [427.7, 433.5], [392.0, 352.0]))
+    if ta < 456.0:
+        E += [("trupp", (-212.0, 95.0), "BRITISH REGULARS", KH_T, None, "o", 3), ("trupp", tuple(GH.MUEHLE), "MG", KH_T, "WINDMILL", "u", 1)]
+        E += [("trupp", (xb, -10.0), "16TH BAVARIANS", FG_T if False else (150, 170, 160), None, "u", 4), ("pfeil", [(xb + 40.0, 30.0), (xb - 60.0, 30.0)], AMBER, 1.0, 2.2, None)]
+        if 431.5 < ta < 441.5: E += [("schuss", (-190.0, 95.0), (xb, 0.0), KH_T), ("schuss", tuple(GH.MUEHLE), (xb + 15.0, -15.0), KH_T)]
+        E.append(("punkt", (wx, -9.0), AMBER, "WENZL", "l" if ta > 439.0 else "r"))
+        if ta > 440.0:
+            xp = float(np.interp(ta, [440.4, 446.3], [520.0, 400.0])); E += [("trupp", (xp, -125.0), "WÜRTTEMBERGERS + SAXONS", (190, 196, 200), "SPIKED HELMETS", "l", 3), ("pfeil", [(xp + 60.0, -160.0), (xp - 40.0, -160.0)], (190, 196, 200), sm(440.6, 443.5, ta), 2.2, None)]
+            if ta > 453.2: E.append(("schuss", (xp, -125.0), (wx + 4.0, -14.0), RED))
+    else:
+        E += [("trupp", (-212.0, 95.0), "BRITISH", KH_T, None, "o", 3), ("kreuze", (150.0, 0.0), 26, 70.0), ("kreuze", (330.0, 0.0), 14, 45.0), ("kreuze", (-80.0, 40.0), 10, 40.0),
+              ("text", (150.0, -150.0), "349 DEAD", (236, 236, 228), 12.0), ("punkt", (352.0, 14.0), AMBER, "WENZL", "r")]
+    E.append(("mass", 200.0, "200 M")); return plan, E
+def lagekarten(im, ta):
+    import lagekarte as LK
+    a = auf(ta, 374.2, 410.0, 0.8)
+    if a > 0.004: plan, E = _gv_geo(ta); im = LK.drauf(im, min(1.0, a), ta, plan, E, "ro", "GHELUVELT", "28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914 · BEFORE DAWN")
+    a = auf(ta, 432.6, 438.8, 0.7) + auf(ta, 442.0, 447.3, 0.7) + auf(ta, 453.7, 456.4, 0.5) + auf(ta, 457.2, 462.6, 0.7)
+    if a > 0.004: plan, E = _gv_plan(ta); im = LK.drauf(im, min(1.0, a), ta, plan, E, "ro", "GHELUVELT", "29 OCTOBER 1914" + (" · EVENING" if ta > 456.0 else ""))
+    return im
 
 if __name__ == "__main__":
     drei.run(Szene())

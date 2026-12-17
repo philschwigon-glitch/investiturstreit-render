@@ -61,7 +61,11 @@ dazwischen (Abstaende angenommen). Gedankenbild Bach: Dezember, bedeckt, kahle B
 RUNDE 9e: Rauch aus Ofenrohren, Kaminen, Hof und Kochstellen nur noch als duenne Fahne (wie n_begegnung); Granatrauch bleibt.
 RUNDE 9d: rote Kante in der Kopf-Aufnahme nur kurz/dezent ueber der Brustwehr; Nachtlicht 626–647 anteilig neutraler (Uebergang zur Kopf-Aufnahme).
 RUNDE 9c: Karten-Feldflur nur noch als weiche Flecken ohne Raine (vorher Schachbrett), Schummerung gauss-geglaettet; Pfuetzen kleiner, Schlammwasser
-mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufnahme (647–651,7 s) neutraler, damit Feldgrau nicht blau wirkt."""
+mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufnahme (647–651,7 s) neutraler, damit Feldgrau nicht blau wirkt.
+RUNDE 12: kleine Karten 609–615 Sektor, 681–694 Lagekarte (Williamson, Wenzl, Regimentsstab, Weg des Melders; unten rechts). 682–685,4 Flug statt Schnitt von
+Williamson zum Melder. 687–691 Tagebuch-Skizze (Zug am Rhein; KEIN erfundener Wortlaut, Zeilen unleserlich). 710–714 Kartenflug Muenchen -> Messines -> Bailleul.
+726–733 Lupe: Smith-Dorrien schreibt (Raum/Moebel ANNAHME). 773–777 Angriff neu: deutsche Besatzung im Anschlag ueber der Brustwehr (ANNAHME Dichte), Briten fallen
+nach tote.fall, wenige bis an den Draht; Muendungsfeuer und Erdspritzer stilisiert, kein Blut."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -78,7 +82,8 @@ WESTFRONT = [(2.75, 51.14), (2.93, 50.90), (3.00, 50.84), (2.90, 50.76), (2.89, 
 BESETZT_F = WESTFRONT[4:17] + [(5.90, 49.20), (5.82, 49.52), (5.47, 49.50), (4.85, 49.80), (4.88, 50.15), (4.15, 49.98), (4.22, 50.27), (3.65, 50.33), (3.28, 50.52), (3.15, 50.78), (2.92, 50.72)]   # Nordfrankreich hinter der Front (grob)
 T_SCHUSS = 614.78                                                                                                   # „and you're dead“
 # Mitte und halbe Dauer der weichen Ueberblendungen; halbe Dauer 0 = Wechsel unter einer deckenden Karte
-SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
+FLUG_A, FLUG_B = 682.0, 685.4                                                                                    # Runde 12: Flug Williamson -> Melder
+SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.3, 0.3) if drei.LOOK else (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
 EIN = ((621.9, 92.0, 30.0, 1.2), (622.5, 150.0, -22.0, 1.0), (623.3, -70.0, 44.0, 1.1), (623.9, 118.0, 62.0, 1.3), (624.8, -112.0, 8.0, 1.0), (625.3, 80.0, 86.0, 1.1), (625.8, -84.0, 70.0, 1.2), (626.3, 140.0, 18.0, 1.0))   # Zeit, x ab Grabenmitte, y ab YW, Groesse
 HAUPT = (("BERLIN", 13.40, 52.52), ("VIENNA", 16.37, 48.21), ("PARIS", 2.35, 48.86), ("LONDON", -0.12, 51.51))
 
@@ -341,6 +346,16 @@ class Szene:
         if z <= 1.0005: return im, px0
         mp0 = np.array(px0(*mitte)); QS = drei.QS; c = mp0 + (np.array((960.0, 540.0)) - mp0) / z; w, h = 1920 * QS / z, 1080 * QS / z
         im = im.resize(im.size, Image.BILINEAR, box=(c[0] * QS - w / 2, c[1] * QS - h / 2, c[0] * QS + w / 2, c[1] * QS + h / 2)); return im, (lambda lo, la: tuple((np.array(px0(lo, la)) - c) * z + (960.0, 540.0)))
+    def kzoom2(self, key, z, mitte, ziel):
+        """Runde 12: wie kzoom, aber der Kartenpunkt mitte steht danach an der Bildstelle ziel (Kartenflug: zoomen und verschieben in einem)."""
+        im, px0 = self.karte(key); mp0 = np.array(px0(*mitte)); C = np.array((960.0, 540.0)); c = mp0 - (np.array(ziel, float) - C) / z; QS = drei.QS; w, h = 1920 * QS / z, 1080 * QS / z
+        im = im.transform(im.size, Image.AFFINE, (1.0 / z, 0.0, c[0] * QS - w / 2, 0.0, 1.0 / z, c[1] * QS - h / 2), Image.BILINEAR, fillcolor=im.getpixel((2, 2))); return im, (lambda lo, la: tuple((np.array(px0(lo, la)) - c) * z + C))   # affin: Rand ausserhalb der Karte in Kartenfarbe
+    def flugkarte(self, key, ta):
+        """Runde 12 (Nutzer 5:38–5:39: Schwenk statt Wechsel): Muenchen-Karte zoomt auf Messines, die Flandernkarte uebernimmt bei Messines und zieht sich auf Bailleul auf."""
+        if not drei.LOOK: return self.karte(key)
+        mm, mb = np.array(self.karte("mu")[1](*MESS)), np.array(self.karte("ba")[1](*MESS))
+        if key == "mu": u = sm(ta, 710.4, 712.4); return self.kzoom2("mu", math.exp(math.log(6.0) * u), MESS, mm + (mb - mm) * u)
+        u = sm(ta, 711.6, 713.8); return self.kzoom2("ba", math.exp(math.log(2.2) * (1 - u)), MESS, mb)
     def regnen(self, o, t, a):
         if a <= 0.004: return
         lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; P = self.regen
@@ -608,14 +623,46 @@ class Szene:
                 x, y, z, w = self.auf_pfad(s); x, y = x - 1.0 * math.sin(w), y + 1.0 * math.cos(w); R.draw(self.m_melder[int(-s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w + math.pi))
     def auf_pfad(self, s):
         Q, S, Z = self.pfad; s = float(np.clip(s, 0.0, S[-1] - 0.05)); x = float(np.interp(s, S, Q[:, 0])); y = float(np.interp(s, S, Q[:, 1])); x2 = float(np.interp(s + 0.6, S, Q[:, 0])); y2 = float(np.interp(s + 0.6, S, Q[:, 1])); return x, y, float(np.interp(s, S, Z)), math.atan2(y2 - y, x2 - x)
+    def tagebuch(self, o, ta, a):
+        """Runde 12 (Nutzer 5:17: kurzer Tagebucheintrag oben rechts, Zug): aufgeschlagenes Tagebuch des Mannes aus der 1. Kompanie – unleserliche Zeilen (KEIN erfundener
+        Wortlaut), daneben eine kleine Bleistiftskizze: der Zug am Rhein. Der Inhalt („die Brust zu eng am Rhein“) steht nur im Sprechertext."""
+        if a <= 0.004: return
+        x0, y0, w, h = 1350.0 + 30 * (1 - a), 60.0, 500.0, 300.0; flaeche(o, [(x0 + 7, y0 + 9), (x0 + w + 7, y0 + 9), (x0 + w + 7, y0 + h + 9), (x0 + 7, y0 + h + 9)], (4, 6, 12), 0.45 * a)
+        flaeche(o, [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)], PAPIER, a); o.line([(x0 + w / 2, y0 + 6), (x0 + w / 2, y0 + h - 6)], (170, 160, 140), 2.0, a)
+        rr = np.random.default_rng(17); bl = (70, 76, 92)
+        for k in range(8):                                                                                           # linke Seite: Zeilen (nicht lesbar)
+            yy = y0 + 40 + 30 * k; xe = x0 + w / 2 - 24 - rr.uniform(0, 70 if k % 3 == 2 else 20); P = [(xx, yy + 2.0 * math.sin(xx * 0.35 + k)) for xx in np.linspace(x0 + 22, xe, 26)]; o.line(P, bl, 2.2, a * 0.75)
+        cx, cy = x0 + w * 0.75, y0 + 150.0                                                                            # rechte Seite: Skizze Rhein mit Zug
+        o.line([(cx - 105 + 14 * j, cy + 52 + 5 * math.sin(j * 1.3)) for j in range(16)], (90, 110, 150), 2.4, a * 0.9); o.line([(cx - 105 + 14 * j, cy + 68 + 4 * math.sin(j * 1.1 + 1)) for j in range(16)], (90, 110, 150), 2.0, a * 0.7)
+        o.line([(cx - 110, cy + 30), (cx + 110, cy + 30)], bl, 2.0, a * 0.9)
+        for j in range(4):
+            xx = cx - 100 + 52 * j; o.line([(xx, cy + 26), (xx, cy - 4), (xx + 46, cy - 4), (xx + 46, cy + 26), (xx, cy + 26)], bl, 2.2, a * 0.9); o.dot((xx + 10, cy + 30), 4, bl, a * 0.9); o.dot((xx + 36, cy + 30), 4, bl, a * 0.9)
+        o.line([(cx - 100, cy - 4), (cx - 100, cy - 18), (cx - 88, cy - 18), (cx - 88, cy - 4)], bl, 2.2, a * 0.9)
+        for j in range(3): o.dot((cx - 92 + 9 * j, cy - 28 - 11 * j), 4 + 2 * j, (120, 120, 126), a * 0.45)
+        o.line([(cx - 40, cy - 70), (cx - 22, cy - 92), (cx - 6, cy - 80), (cx + 10, cy - 104), (cx + 30, cy - 76), (cx + 60, cy - 66)], bl, 1.8, a * 0.6)   # Burg/Hang als Strich
+        o.text((x0 + w / 2, y0 + h + 22), "HIS DIARY · ON THE RHINE, OCTOBER 1914", "Inter-Bold.otf", 18, TEXT, a, "m", 1.5)
+    def s_melder_cam(self, ta):
+        L = float(self.pfad[1][-1]); s = L - 1.2 - 1.32 * (695.6 - ta); x, y, z, w = self.auf_pfad(s); x1, y1, z1, w1 = self.auf_pfad(s + 1.5); azc = 90.0 - math.degrees(self.auf_pfad(s - 1.0)[3]) * 0.5 - math.degrees(w1) * 0.5
+        return Cam((x + 0.9 * math.cos(w), y + 0.9 * math.sin(w), z + 1.45), 6.4 - 0.6 * sm(ta, 683.0, 694.0), azc + 9.0, 7.0, 40.0)
     def s_melder(self, ta):
         R, W = self.R, self.W; L = float(self.pfad[1][-1]); v = 1.32; s = L - 1.2 - v * (695.6 - ta); x, y, z, w = self.auf_pfad(s); az = 90.0 - math.degrees(w)
         x1, y1, z1, w1 = self.auf_pfad(s + 1.5); azc = 90.0 - math.degrees(self.auf_pfad(s - 1.0)[3]) * 0.5 - math.degrees(w1) * 0.5
-        cam = Cam((x + 0.9 * math.cos(w), y + 0.9 * math.sin(w), z + 1.45), 6.4 - 0.6 * sm(ta, 683.0, 694.0), azc + 9.0, 7.0, 40.0); self.hofbild(cam, ta)
+        cam = Cam((x + 0.9 * math.cos(w), y + 0.9 * math.sin(w), z + 1.45), 6.4 - 0.6 * sm(ta, 683.0, 694.0), azc + 9.0, 7.0, 40.0)
+        if drei.LOOK and ta < FLUG_B:                                                                                   # Runde 12 (Nutzer 5:08–5:10: Kameraschwenk statt Schnitt): ueber Williamsons Graben hinauf, ostwaerts, hinab hinter den Melder
+            c1 = self.s_melder_cam(FLUG_B); mx_, my_ = (self.xs + c1.target[0]) / 2, (self.YS + c1.target[1]) / 2; a1 = c1.az
+            while a1 - 180.0 > 180.0: a1 -= 360.0
+            while a1 - 180.0 < -180.0: a1 += 360.0
+            keys = [(FLUG_A, (self.xs - 0.2, self.YS - 0.5, self.zfs + 1.2, 10.0, 180.0, 40.0, 40.0)), (683.3, (mx_ - 250.0, my_, self.zs, 700.0, (180.0 + a1) / 2, 55.0, 40.0)),
+                    (684.6, (c1.target[0], c1.target[1], c1.target[2], 70.0, a1 - 4.0, 28.0, 40.0)), (FLUG_B, (c1.target[0], c1.target[1], c1.target[2], c1.dist, a1, c1.el, 40.0))]
+            cam = MS.fahrt(keys, ta)
+            if ta < 683.4:                                                                                              # Williamsons Abschnitt (sonst nur im Schnittbild gezeichnet)
+                for m in self.m_forst: self.R.draw(m)
+                self.R.draw(self.m_tief); self.R.draw(self.m_nachbarn); self.williamson(ta, 0.0)
+        self.hofbild(cam, ta)
         R.draw(self.m_melder[int(s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w))
         for j in range(2): u = (ta * 0.45 + j * 0.5) % 1.0; R.draw(W.m_rauch, I.place(x + (0.28 + 0.3 * u) * math.cos(w), y + (0.28 + 0.3 * u) * math.sin(w), z + 1.58 + 0.12 * u, 0.0, 0.05 + 0.13 * u), alpha=0.28 * (1 - u) * (u < 0.6), depth_write=False)
         o = Overlay(cam); self.regnen(o, ta, 0.35 * self.regen_a(cam))
-        KG.schild(o, (x, y, z + 1.15), "THE MAN FROM THE 1ST COMPANY", auf(ta, 686.4, 690.6), 170, -150, 26, TEXT); KG.tafel(o, "A DIFFERENT DECEMBER", None, auf(ta, 683.4, 686.2)); KG.tafel(o, "DISPATCH RUNNER", "REGIMENTAL STAFF · SINCE NOVEMBER 1914", auf(ta, 690.9, 694.4))
+        KG.schild(o, (x, y, z + 1.15), "THE MAN FROM THE 1ST COMPANY", auf(ta, 686.4, 690.6), 170, -150, 26, TEXT); KG.tafel(o, "A DIFFERENT DECEMBER", None, auf(ta, 683.4, 686.2)); KG.tafel(o, "DISPATCH RUNNER", "REGIMENTAL STAFF · SINCE NOVEMBER 1914", auf(ta, 690.9, 694.4)); self.tagebuch(o, ta, auf(ta, 687.4, 690.8, 0.4))
         return self.ende(o)
     def s_hof(self, ta):
         R, W = self.R, self.W; fx, fy = self.hof; zh = self.zh
@@ -654,7 +701,7 @@ class Szene:
     def k_brief(self, o, ta, a):
         """Karte: der Brief geht von Messines nach Muenchen."""
         if a <= 0.004: return
-        im, px = self.karte("mu"); self.lege(o, im, a); o.text(px(9.6, 50.9), "GERMANY", "Inter-Bold.otf", 28, GRAU, a, "m", 2.5); o.text(px(4.3, 48.4), "FRANCE", "Inter-Bold.otf", 28, HELL, a * 0.8, "m", 2.5); o.text(px(4.75, 50.62), "BELGIUM", "Inter-Bold.otf", 19, HELL, a * 0.8, "m", 2.5)
+        im, px = self.flugkarte("mu", ta); self.lege(o, im, a); o.text(px(9.6, 50.9), "GERMANY", "Inter-Bold.otf", 28, GRAU, a, "m", 2.5); o.text(px(4.3, 48.4), "FRANCE", "Inter-Bold.otf", 28, HELL, a * 0.8, "m", 2.5); o.text(px(4.75, 50.62), "BELGIUM", "Inter-Bold.otf", 19, HELL, a * 0.8, "m", 2.5)
         KG.strich(o, KG.glatt([px(*p) for p in WESTFRONT if p[1] > 47.6], 2), 1.0, ROT, 3.5, a * 0.9); m, q = px(*MESS), px(*MUENCHEN); P = bez(m, q, -0.12)
         u = sm(ta, 708.3, 710.9); KG.weg(o, P, u, AMBER, a, 4.0); o.dot(m, 7, AMBER, a, outline=(255, 255, 255)); o.text((m[0] + 14, m[1] - 34), "MESSINES", "Inter-Bold.otf", 24, AMBER, a, "l", 2.5)
         o.dot(q, 7, TEXT, a, outline=(255, 255, 255)); o.text((q[0] + 16, q[1] - 12), "MUNICH", "Inter-Bold.otf", 28, TEXT, a, "l", 2.5); KG.ankunft(o, q, ta, 710.9, AMBER, a)
@@ -672,7 +719,7 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ G · Smith-Dorrien; H · der Papst
     def k_bailleul(self, o, ta, a):
         if a <= 0.004: return
-        im, px = self.karte("ba"); self.lege(o, im, a); grund(o, px, a, haeuser=False); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 2.5, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
+        im, px = self.flugkarte("ba", ta); self.lege(o, im, a); grund(o, px, a, haeuser=False); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, KHAKI, 2.5, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, ROT, 4.0, a)
         for (lo, la, s_) in ((2.882, 50.786, "WYTSCHAETE"), (2.953, 50.745, "WARNETON"), (2.880, 50.727, "PLOEGSTEERT"), (2.822, 50.770, "KEMMEL"), (2.883, 50.687, "ARMENTIÈRES"), (3.008, 50.763, "COMINES"), (2.772, 50.782, "LOCRE"), (2.826, 50.745, "NEUVE ÉGLISE")):
             q = px(lo, la); o.dot(q, 4, DIM, a * 0.8); o.text((q[0] + 10, q[1] - 9), s_, "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
         o.text(px(2.80, 50.815), "BRITISH", "Inter-Bold.otf", 24, KHAKI, a * 0.9, "m", 2.5); o.text(px(3.0, 50.72), "GERMAN", "Inter-Bold.otf", 24, GRAU, a * 0.9, "m", 2.5); o.text(px(2.99, 50.825), "FRONT LINE", "Inter-Bold.otf", 18, ROT, a * 0.9, "m", 2.5)
@@ -684,6 +731,25 @@ class Szene:
         t3 = a * auf(ta, 716.4, 725.4, 0.4); q = (mp[0] - 62, mp[1] + 6); o.line(kreis(q, 26 + 4 * math.sin(3 * ta), 40), AMBER, 3.0, t3); o.line([(q[0] + 20, q[1] + 18), (q[0] + 70, q[1] + 78)], AMBER, 2.0, t3); o.plate((q[0] + 60, q[1] + 78, q[0] + 290, q[1] + 150), t3, border=AMBER); o.text((q[0] + 175, q[1] + 88), "< 100 M", "Inter-Bold.otf", 36, AMBER, t3, "m", 2.0, shadow=False); o.text((q[0] + 175, q[1] + 128), "TRENCH TO TRENCH", "Inter-Medium.otf", 14, HELL, t3, "m", 1.5, shadow=False)
         t4 = a * auf(ta, 720.4, 733.5, 0.4); x0, y0 = bp[0] - 190, bp[1] - 190
         if t4 > 0: o.plate((x0 - 110, y0 - 62, x0 + 470, y0 + 62), t4, border=KHAKI); self.bueste(o, (x0 - 48, y0), 44, KHAKI, t4, 0.6, 3.0); o.line([(x0 - 72, y0 - 26), (x0 - 24, y0 - 26)], KHAKI, 6.0, t4); o.text((x0 + 16, y0 - 38), "GENERAL SIR HORACE SMITH-DORRIEN", "Inter-Bold.otf", 22, TEXT, t4, "l", 1.0, shadow=False); o.text((x0 + 17, y0 + 4), "COMMANDER · BRITISH II CORPS", "Inter-Medium.otf", 17, KHAKI, t4, "l", 1.5, shadow=False)
+    def stube(self, ta):
+        """Runde 12 (Nutzer 5:56: „eine Szene, in der er schreibt“): Lupenbild – der General am Schreibtisch im Hauptquartier, Lampe, Karte an der Wand; er schreibt
+        (Feder in der rechten Hand, die Hand gleitet ueber das Blatt). ANNAHME: Raum, Moebel, Lampe sind Sinnbild; belegt ist nur das Schreiben vom 5.12.1914 (II. Korps, Bailleul).
+        Kopf ohne Gesicht, Schnurrbart nur als Andeutung ueber volk/kopf (wie alle Einzelfiguren)."""
+        import gheluvelt as GH; R, W = self.R, self.W; O = (4000.0, 4000.0, 0.0)
+        if not hasattr(self, "_stube"):
+            g = Geo(); I.add(g, I.room(4.0, 3.4, 2.7, wall=(0.58, 0.54, 0.46), floor=(0.34, 0.24, 0.16), open_=("s", "e"), pattern=None, window=("n", 2.9, 1.0)), I.tr(0, 0, 0))
+            I.add(g, I.table(1.3, 0.75, 0.76, (0.30, 0.20, 0.12)), I.tr(1.6, 2.2, 0)); I.add(g, I.chair(seat=0.47), I.tr(1.6, 2.95, 0) @ I.rz(-math.pi / 2))
+            for (x, y, w_, d_) in ((1.62, 2.40, 0.30, 0.22), (1.25, 2.15, 0.26, 0.36)): g.box((x - w_ / 2, y - d_ / 2, 0.762), (x + w_ / 2, y + d_ / 2, 0.768), (0.90, 0.88, 0.80))     # Blaetter
+            g.box((0.9, 3.36, 1.10), (2.3, 3.39, 2.0), (0.74, 0.72, 0.62)); I.limb(g, (1.1, 3.35, 1.4), (2.1, 3.35, 1.7), 0.012, 0.012, (0.70, 0.20, 0.16), 4); I.limb(g, (1.0, 3.35, 1.25), (2.2, 3.35, 1.85), 0.008, 0.008, (0.55, 0.50, 0.36), 4)   # Lagekarte an der Wand
+            I.limb(g, (2.05, 2.05, 0.765), (2.05, 2.05, 1.05), 0.012, 0.012, (0.42, 0.34, 0.16), 6); g.revolve([(0.0, 1.08), (0.12, 1.02), (0.10, 1.10), (0.0, 1.13)], 12, (0.22, 0.40, 0.28), 0.0, center=(2.05, 2.05, 0.0))   # Lampe (gruener Schirm)
+            self._stube = (R.mesh(g), [], ); sp = Geo(); sp.sphere((2.05, 2.05, 1.04), 0.05, (1.0, 0.85, 0.55), 6.0, 8, 6); self._stube_l = R.mesh(sp)
+            for k in range(6):
+                u = 0.5 - 0.5 * math.cos(2 * math.pi * k / 6); f = GH.nah("brit", 61, bart="schnauz", rucksack=False, sit=True, seat=0.47, lean=0.32, nod=0.42, h=1.78,
+                                                                                    reach=((0.42, 0.20, 0.80), (0.46 + 0.05 * u, -0.10 + 0.14 * u, 0.80 + 0.015 * math.sin(math.pi * u))))
+                b = np.asarray(f.hands[1], float); I.limb(f, b + (-0.02, 0.02, 0.0), b + (-0.08, 0.06, 0.12), 0.006, 0.004, (0.10, 0.10, 0.12), 4); self._stube[1].append(R.mesh(f))
+        m, fig = self._stube; M0 = I.tr(*O); cam = Cam((O[0] + 1.6, O[1] + 2.45, 1.0), 2.9, 318.0 + 6.0 * sm(ta, 726.0, 731.0), 14.0, 40.0)
+        W.licht(0.85); R.lights = [((O[0] + 2.05, O[1] + 2.05, 1.0), 4.5, (1.15, 0.92, 0.62)), ((O[0] + 2.9, O[1] + 3.2, 2.0), 6.0, (0.30, 0.34, 0.45))]; W._schatten = None
+        R.begin(cam); R.draw(m, M0); R.draw(self._stube_l, M0, lit=0.0); R.draw(fig[int(ta * 3.0) % 6], M0 @ I.tr(1.6, 2.92, 0.0) @ I.rz(-math.pi / 2)); return self.lbild()
     def blatt(self, o, ta, a):
         """Befehlsblatt (Zeichnung, keine erfundenen Zeilen): Kopf, Datum, graue Zeilen, hervorgehoben das belegte Wort."""
         if a <= 0.004: return
@@ -718,10 +784,12 @@ class Szene:
         R, W = self.R, self.W; lb1 = lb2 = None; e1 = sm(ta, 733.4, 734.3); e2 = sm(ta, 735.3, 736.2); kb = ramp(ta, 743.8, 744.6); raus = 1 - kb
         if e1 > 0 and kb < 1: lb1 = self.lupenwelt(ta, 0.0)
         if e2 > 0 and kb < 1: lb2 = self.lupenwelt(ta, 0.82)
-        o = self.leer(); km = ramp(ta, 711.6, 712.4)
+        es = auf(ta, 726.0, 733.2, 0.6) if drei.LOOK else 0.0; ls_ = self.stube(ta) if es > 0.004 else None                # Runde 12: der General schreibt
+        o = self.leer(); km = ramp(ta, 711.9, 712.5) if drei.LOOK else ramp(ta, 711.6, 712.4)
         if km < 1: self.k_brief(o, ta, 1.0)
         if kb < 1:
             self.k_bailleul(o, ta, km); d = sm(ta, 725.2, 726.2) * raus; o.plate((-10, -10, 1930, 1090), 0.45 * d * km, fill=(6, 9, 16), border=(6, 9, 16), radius=0); self.blatt(o, ta, d)
+            if ls_ is not None: KG.lupe(o, ls_, (520.0, 470.0), 270, titel="SMITH-DORRIEN WRITES", unter="5 DECEMBER 1914", seite="u", ein=es)
             v = sm(ta, 738.3, 739.0)
             for (lb, e, c, tt, un, sym) in ((lb1, e1, (305.0, 430.0), "BREAKFAST", "NO SHOOTING", None), (lb2, e2, (870.0, 430.0), "AT NIGHT", "CALLS ACROSS", "ruf")):   # Runde 9b: Lupen 185 -> 255 (lesbar)
                 if lb is None: continue
@@ -754,23 +822,47 @@ class Szene:
         KG.tafel(o, "A TRUCE FOR CHRISTMAS?", "APPEAL TO THE GOVERNMENTS AT WAR", a * auf(ta, 760.8, 765.3)); KG.tafel(o, "NO TRUCE", "THE GOVERNMENTS DO NOT AGREE", a * auf(ta, 765.4, 767.2), farbe=ROT)
 
     # ------------------------------------------------------------------------------------------------ I · 19. Dezember
+    def _angriff_netze(self):
+        """Runde 12: Netze fuer den Angriff (einmal gebaut): Sturz/Gefallene in Khaki (tote.py), die deutsche Besatzung im Anschlag ueber der Brustwehr."""
+        if hasattr(self, "_an_n"): return self._an_n
+        import tote, gheluvelt as GH; R, W = self.R, self.W; KHc = MS.KH
+        fall = [[R.mesh(tote.fall(j / 6.0, v, "brit", KHc)) for j in range(7)] for v in range(tote.VAR)]; tot = [R.mesh(tote.tot(v, "brit", KHc, seed=v + 11)) for v in range(tote.VAR)]
+        g = Geo(); self.verteidiger = []                                                                               # ANNAHME: Besatzung dicht auf dem Auftritt, Kopf und Schultern ueber der Brustwehr
+        for k, dy in enumerate(np.arange(-19.0, 22.0, 2.6)):
+            y = self.YI + dy + 0.4 * math.sin(k * 2.3); x = float(W.gx(y)) - 0.62; z = float(W.H(x + 0.62, y)) + 0.04 - MS.STUFE
+            I.put(g, GH.kerl("ziel", 0.0, "muetze"), x, y, z, math.pi + 0.12 * math.sin(k * 1.9), 1.0); self.verteidiger.append((x, y, z))
+        self._an_n = (fall, tot, R.mesh(g)); return self._an_n
     def s_angriff(self, ta):
+        # Runde 12 (Nutzer 6:40–6:43: „richtige stilisierte Kampfszene mit Briten UND Deutschen; mit dem Sprecher abgleichen“): Kamera seitlich ueber der deutschen
+        # Linie nach NNW – rechts die Brustwehr mit der feuernden Besatzung (Muendungsfeuer), von links laufen die Briten an, werden getroffen (tote.fall:
+        # Ruck, Knie knicken, sacken zusammen; schlaff liegen), nur wenige kommen „bis an den deutschen Draht“ (774,8 s) und fallen dort. Kein Blut.
         R, W = self.R, self.W; kk = ramp(ta, 766.6, 767.3); ka = 1 - ramp(ta, 773.2, 774.0)
         if ka > 0.999: o = self.leer(); (self.k_papst(o, ta, 1.0) if kk < 1 else None); self.k_plug(o, ta, kk, True); return self.ende(o)
-        cam = MS.fahrt(self.k_feld, ta); W.licht(0.12); W.schatten((self.gi - 30.0, self.YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.012); self.fahnen(ta, dorf=False); NP = 16
-        for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):                                                 # Runde 10 (Nutzer 6:43: spazierten und kippten um): vorgebeugt im Laufschritt; getroffen: Ruck zurueck, dann sacken sie zusammen
-            x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); kipp = MS.s1(te + 0.18, te + 0.75, ta); ruck = math.sin(math.pi * min(1.0, max(0.0, (ta - te) / 0.22))) if ta >= te else 0.0
-            if reicht and ta >= te: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.2 * dy)) if kipp >= 1 else R.draw(W.m_bsteh, I.place(x, yy, z + 0.12 * kipp, 0.0) @ I.ry(math.pi / 2 * kipp * 0.85 + 0.22 * (1 - kipp) - 0.30 * ruck))
-            elif ta < te: R.draw(self.m_blauf[int((x + 400.0) / 2.3 * NP + i * 5) % NP], I.place(x, yy, z, 0.0) @ I.ry(0.24))
-            elif kipp >= 1: R.draw(W.m_blieg, I.place(x, yy, z + 0.02, 0.3 * dy))
-            else: R.draw(W.m_bsteh, I.place(x, yy, z + 0.15 * kipp, 0.3 * dy) @ I.ry(math.pi / 2 * kipp * 0.85 + 0.22 * (1 - kipp) - 0.30 * ruck))
+        FN, TN, m_vert = self._angriff_netze(); gi, YI = self.gi, self.YI
+        cam = MS.fahrt([(772.5, (gi - 13.0, YI + 2.0, self.zi + 0.4, 26.0, -44.0, 12.0, 50.0)), (777.4, (gi - 13.5, YI + 2.5, self.zi + 0.4, 24.0, -40.0, 11.0, 50.0))], ta)   # hinter der deutschen Besatzung, Blick nach NW ueber sie hinweg
+        W.licht(0.12); W.schatten((gi - 20.0, YI, self.zi), 150.0); W.welt(cam, ta, 0.12, fog=0.010); self.fahnen(ta, dorf=False); NP = 16; R.draw(m_vert)
+        staub = []
+        for i, (xe, y, te, v, dy, reicht) in enumerate(self.angriff):
+            x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); var = (i * 7 + 3) % 4; an = 0.25 * dy
+            if ta < te: R.draw(self.m_blauf[int((x + 400.0) / 2.3 * NP + i * 5) % NP], I.place(x, yy, z, an) @ I.ry(0.24))
+            else:
+                j = int((ta - te) / 1.1 * 6.0); R.draw(FN[var][j] if j < 6 else TN[var], I.place(x, yy, z + 0.02, an))
+            for k_ in range(2):                                                                                       # Einschlaege: kleine Erdspritzer neben den Laufenden (stilisiert)
+                tk = te - 0.9 + 0.45 * k_ + 0.3 * math.sin(i * 1.3)
+                if 0.0 < ta - tk < 0.35 and ta < te + 0.1: staub.append(((x + 1.2 * math.sin(i + k_), yy + 1.5 * math.cos(i * 2.1 + k_), z + 0.15), (ta - tk) / 0.35))
         o = Overlay(cam); self.regnen(o, ta, 0.5 * self.regen_a(cam))
-        for k in range(7):                                                                                             # Muendungsfeuer an der deutschen Brustwehr (stilisiert, kein Blut)
-            q = cam.px((self.gi - 1.2, self.YI - 14.0 + 4.6 * k, self.zi + 1.05))
-            if q is not None and 773.0 < ta < 778.0:
-                f = max(0.0, math.sin(ta * 7.3 + k * 2.1)) ** 6
-                if f > 0.05: o.dot(q, 3.0 + 4.0 * f, (255, 226, 150), f * 0.9)
-        a_ = auf(ta, 774.0, 777.6); schild(o, cam, (self.gi - 15.5, self.YI - 6.0, self.zi + 1.15), "THE GERMAN WIRE", auf(ta, 774.9, 777.3), -150, -110, 26, TEXT)
+        for k, (x, y, z) in enumerate(self.verteidiger):                                                             # Muendungsfeuer der Besatzung, je Mann eigener Takt (stilisiert)
+            if not 773.0 < ta < 778.0: break
+            ph = ((ta + 0.37 * k * k) / (1.1 + 0.13 * (k % 4))) % 1.0
+            if ph < 0.06:
+                q = cam.px((x - 1.25, y + 0.15, z + 1.42))
+                if q is not None: f = 1 - ph / 0.06; o.dot(q, 4.0 + 6.0 * f, (255, 226, 150), 0.95 * f); o.dot(q, 13.0 * f, (255, 200, 120), 0.25 * f)
+        for (p, u) in staub:
+            q = cam.px(p)
+            if q is not None: o.dot((q[0], q[1] - 10 * u), 3 + 9 * u, (120, 104, 80), 0.6 * (1 - u))
+        schild(o, cam, (gi - 15.5, YI + 8.0, self.zi + 1.15), "THE GERMAN WIRE", auf(ta, 774.9, 777.3), -150, -110, 26, TEXT)
+        vz = self.verteidiger[3]; schild(o, cam, (vz[0], vz[1], vz[2] + 1.9), "GERMAN TRENCH", auf(ta, 773.6, 776.6), 160, -90, 24, (236, 110, 96))
+        a_ = auf(ta, 774.0, 777.6)
         if a_ > 0.004:                                                                                                # Zuordnung (Nutzer 6:43): kleine Legende mit Flaggen-Zeichen
             o.plate((36, 36, 432, 150), a_ * 0.9); flagge(o, 54, 52, "gb", a_, 48); o.text((118, 64), "BRITISH · ATTACKING", "Inter-Bold.otf", 20, KHAKI, a_, "l", 1.5, shadow=False)
             flagge(o, 54, 104, "de", a_, 48); o.text((118, 116), "GERMAN · DEFENDING", "Inter-Bold.otf", 20, (236, 110, 96), a_, "l", 1.5, shadow=False)
@@ -778,8 +870,18 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        import lageplan; ta = t + self.A0; im = self._frame(ta); a = auf(ta, 608.8, 615.3, 0.8) + auf(ta, 684.0, 694.2, 0.8)
-        im = lageplan.nah(im, "messines", a, ta, "ro", unter="DECEMBER 1914")
+        import lageplan; ta = t + self.A0; im = self._frame(ta)
+        if not drei.LOOK: a = auf(ta, 608.8, 615.3, 0.8) + auf(ta, 684.0, 694.2, 0.8); im = lageplan.nah(im, "messines", a, ta, "ro", unter="DECEMBER 1914")
+        else:                                                                                                          # Runde 12 (Nutzer: kleine Karte enger, wer wo ist, von wo nach wo)
+            a = auf(ta, 608.8, 615.3, 0.8)
+            if a > 0.004: im = lageplan.abschnitt(im, a, ta, "graben_dt2", unter="WENZL'S TRENCH · DECEMBER 1914")
+            a = auf(ta, 680.6, 694.2, 0.8)
+            if a > 0.004:
+                import lagekarte as LK; wl, hf = ll((self.xs, self.YS)), ll(self.hof); wz = ll((self.gx, MS.YW)); plan = LK.Plan(((wl[0] + hf[0]) / 2 + 0.002, (wl[1] + hf[1]) / 2 + 0.002), 4.2)
+                E = [("linie", self.linie_d, (226, 64, 52), 2.4, "GERMAN", (6, -10)), ("linie", self.linie_b, (196, 176, 128), 1.6, "BRITISH", (6, 12)), ("ort", MESS, "MESSINES", True, "o"),
+                     ("punkt", wl, (196, 176, 128), "WILLIAMSON", "l"), ("punkt", wz, AMBER, "WENZL", "r"), ("ort", hf, "REGIMENTAL STAFF", False, "r"),
+                     ] + ([("weg", [hf, wz], ramp(ta, 686.0, 693.5))] if ta > 685.6 else [])                            # der Melder: zwischen Stab und vorderem Graben
+                im = LK.drauf(im, a, ta, plan, E, "ru", "MESSINES", "DECEMBER 1914")   # unten rechts: oben rechts steht das Tagebuch
         b = auf(ta, 640.6, 651.4, 0.8)                                                                                 # Runde 10: wo die Stimmen sind – Wenzls Graben, gegenueber der britische
         return lageplan.abschnitt(im, b, ta, "graben_dt2", unter="DECEMBER 1914") if b > 0.004 else im
     def _frame(self, ta):

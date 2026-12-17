@@ -34,24 +34,35 @@ ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
    Kreuzinschrift nach seinem Bericht: "Für Vaterland und Freiheit".
  - Der deutsche Offizier (Leutnant) mit Schirm an der Muetze; Aussehen der Zange, der Kamera (Kasten auf Stativ) angenommen.
  - "Pieces of their uniforms": gezeigt als Muetzentausch zweier Maenner (Tausch von Kopfbedeckungen ist fuer den Tag allgemein belegt, dieses Paar ist angenommen).
- - Fussball: nur was Zehmisch/der Sprecher sagt – zwei Briten bringen einen Ball, einige Maenner kicken. Wer mitspielt (hier gemischt), kein Tor, kein Ergebnis.
+ - Fussball: belegt ist nur, was Zehmisch/der Sprecher sagt – zwei Briten bringen einen Ball, einige Maenner kicken. Runde 12 (Wunsch des Nutzers): einfache Paesse
+   zwischen Briten und Deutschen, ein Tor (ohne Tafel, kein Ergebnis), ein Brite umarmt den deutschen Torschuetzen – alles ANGENOMMEN, sinnbildlich fuer das gemeinsame Spiel.
+   Ort und Groesse des Platzes angenommen (jetzt 20 m suedoestlich der alten Stelle, frei von Hecke und Wassergraben).
  - Einsatzbild Gheluvelt: gezeichnete Erinnerung (graue runde Muetze im Nebel), keine neue Aussage.
 """
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-import drei, front, graben, innen as I, messines as MS, heimat, gemein as KG, blase, lageplan
+import drei, front, graben, innen as I, messines as MS, heimat, gemein as KG, blase, lageplan, klettern as KL
 from drei import Geo, Overlay, ramp, ease
 
 A0, DUR = 1101.5, 95.2
 KH = np.array(front.KHAKI); FG = np.array(front.FELDGRAU)
 SONNE = (0.2888, -0.9445, 0.1564)                                   # Richtung zur Sonne: Azimut 163 Grad, 9 Grad hoch (Vormittag; genau laengs der Ackerfurchen von graben.py – quer dazu zeichnete sie helle und dunkle Streifen)
-CU, CV = -92.0, -46.0                                               # Mitte des Geschehens im Niemandsland (Grabenkoordinaten u, v)
+CU, CV = -58.0, -46.0                                               # Mitte des Geschehens im Niemandsland (Grabenkoordinaten u, v). Runde 12: 34 m naeher an der deutschen Linie (vorher -92), damit eine durchgehende Fahrt vom Herausklettern zu den Graebern kurz bleibt
+OLD_CU = -92.0
 KHK = (0.43, 0.39, 0.28)                                            # Khaki, etwas entsaettigt: in der warmen Morgensonne wurde das Modell-Khaki gelb
 ERDE = (0.30, 0.25, 0.20); HOLZ = (0.50, 0.38, 0.24); DECKE = (0.47, 0.45, 0.42)
-GRENZEN = [1101.5, 1106.3, 1111.5, 1119.4, 1123.6, 1149.7, 1163.2, 1172.8, 1176.4, 1183.3, 1196.7]
-BX, BY = -14.0, 4.0                                                 # Bairnsfather
-FX, FY = 3.6, 3.0                                                   # der Haarschnitt
+BX, BY = 10.0, 6.0                                                  # Bairnsfather (Runde 12: alle Gruppen liegen in der Reihenfolge der Erzaehlung nah beieinander – die Kamera geht von einer zur naechsten)
+TX, TY = 7.0, -3.5                                                  # Muetzentausch
+FX, FY = -7.5, -3.0                                                 # der Haarschnitt
+FG_ORT = (-1.0, -11.0)                                              # das Gruppenfoto
+OFF = (20.5, -20.25)                                                # Runde 12: der Bolzplatz liegt 20 m weiter suedoestlich (vorher lag er auf Hecke und zugefrorenem Graben von graben.py); alle Fussball-Orte unten sind in den alten Koordinaten angegeben und werden um OFF verschoben
+PLATZ = (-33.5 + OFF[0], -17.5 + OFF[0], -10.0 + OFF[1], 2.5 + OFF[1])  # Bolzplatz (u0, u1, v0, v1)
+T_VOLK = 1107.4                                                     # vorher (Anfangstotale wie bisher) ist das Feld leer; die Menge steht erst da, wenn die Kamera auf die Brustwehr schaut
+ZIELE_K = [(33.0, -9.5), (32.2, -8.6), (31.0, -3.0), (30.2, -2.0), (31.5, 3.5), (30.6, 4.6), (29.8, 8.2)]     # wo die sieben Herausgekletterten stehen bleiben
+TRAGEN = [([(2.0, 3.0), (-3.0, 6.2), (-8.0, 8.4), (-11.5, 9.6)], True, 1111.0), ([(-13.0, 2.0), (-13.8, 7.0), (-14.2, 12.4)], False, 1110.8)]   # (Weg, deutsch, Start)
+GEHER = [((30.0, -8.0), (14.0, -14.0), True, 1111.5), ((32.0, 6.0), (18.0, 12.0), True, 1111.0), ((-44.0, -2.0), (-30.0, 8.0), False, 1110.5), ((-46.0, 6.0), (-28.0, 14.0), False, 1111.8), ((28.0, 16.0), (16.0, 22.0), True, 1112.0)]
+EXTRA_ORTE = [(-15.5, 7.5, "feuer"), (12.5, 15.0, "kisten"), (1.0, 4.0, "helm"), (0.0, 24.0, "lied")]
 UEB = 0.32                                                          # halbe Dauer der weichen Ueberblendung zwischen zwei Einstellungen
 
 def sm(a, b, x):
@@ -130,14 +141,65 @@ def gheluvelt_bild(n=560):
     d.rounded_rectangle([cx - 0.142 * n, 0.33 * n, cx + 0.142 * n, 0.475 * n], radius=int(0.035 * n), fill=(100, 106, 102)); d.rectangle([cx - 0.136 * n, 0.435 * n, cx + 0.136 * n, 0.475 * n], fill=(120, 60, 52))
     im = im.filter(ImageFilter.GaussianBlur(n * 0.012)); v = Image.new("RGB", (n, n), (176, 180, 184)); return Image.blend(im, v, 0.30)
 
+# ------------------------------------------------------------------------------------------------------------------ Runde 12: Zusatzfiguren
+def note(o, xy, a, s=1.0, col=(240, 226, 190)):
+    """Note als Bildzeichen (wie r_hand.note)."""
+    if a <= 0.01: return
+    x, y = xy; o.dot((x, y), 6.5 * s, col, a); o.line([(x + 5.5 * s, y), (x + 5.5 * s, y - 26 * s)], col, 2.6 * s, a); o.line([(x + 5.5 * s, y - 26 * s), (x + 15 * s, y - 18 * s)], col, 2.6 * s, a)
+
+def trage2(ph, deutsch, steh=0.0, senk=0.0, los=0.0):
+    """Wie trage(), aber mit Ankunft: steh = 0..1 (aus dem Gehen zum Stehen, Eckpunkte ueberblendet), senk = 0..1 (die Trage wird auf den Boden gestellt),
+    los = 0..1 (die Traeger lassen los und richten sich auf; die Trage bleibt liegen). Blick +x, Ursprung Mitte zwischen den Traegern."""
+    g = Geo(); H = []; hz = 0.80 - 0.56 * ease(senk); le = 0.50 * ease(senk) * (1 - ease(los))
+    for k, x in enumerate((1.12, -1.12)):
+        sd = 1 if k == 0 else -1
+        rh = ((0.02, 0.27, hz), (0.02, -0.27, hz)) if los < 0.02 else tuple((0.02 + 0.06 * ease(los), y, hz + (0.55 - hz) * ease(los)) for y in (0.27, -0.27))
+        kw = dict(tempo="schleichen", reach=rh, nod=0.12 + 0.25 * ease(senk) * (1 - ease(los)), lean=le, h=1.75 - 0.03 * k)
+        fa = (deut(4 + 3 * k, walk=ph + 0.5 * k, **kw) if deutsch else brit(walk=ph + 0.5 * k, **kw)) if steh < 0.999 else None
+        fb = (deut(4 + 3 * k, **kw) if deutsch else brit(**kw)) if steh > 0.001 else None
+        if fa is not None and fb is not None: d = KL.blend(fa, fb, ease(steh)); f = fb
+        else: f = fa if fa is not None else fb; d = f
+        hh = [np.asarray(h, float) for h in f.hands]
+        if los > 0.02: hh = [np.array((0.02, 0.27, hz)), np.array((0.02, -0.27, hz))]
+        H.append([h + (x, 0, 0) for h in hh]); I.add(g, d, I.tr(x, 0.0, 0.0))
+    for j in (0, 1):
+        a, b = H[0][j], H[1][j]; e = (a - b) / np.linalg.norm(a - b); I.limb(g, b - e * 0.10, a + e * 0.10, 0.022, 0.022, HOLZ, 6)
+    a = 0.5 * (H[0][0] + H[0][1]); b = 0.5 * (H[1][0] + H[1][1]); m = 0.5 * (a + b); L = 0.5 * float(np.linalg.norm(a - b)) - 0.16
+    g.box((m[0] - L, -0.25, m[2] - 0.02), (m[0] + L, 0.25, m[2] + 0.015), (0.52, 0.47, 0.36)); d = Geo(); d.sphere((0, 0, 0), 1.0, DECKE, 0.0, 14, 8); I.add(g, d, I.tr(m[0], 0, m[2] + 0.13) @ I.sc(L * 0.92, 0.25, 0.17)); return g
+
+def kletterer(deutsch, art, c, H, **kw):
+    """Figur beim Herausklettern (klettern.pose), Blick +x."""
+    P, le, re = KL.pose(c, H, 1.0); kw.setdefault("nod", KL.kopfnicken(c))
+    return deut(art, pose=P, lean=le, reach=re, **kw) if deutsch else brit(pose=P, lean=le, reach=re, **kw)
+
+def ding(art):
+    """Kleine Tauschgegenstaende (Runde 12, Nutzer: mehr historische Details): Zigarettenschachtel, Rumflasche, Plumpudding in der Dose, Pickelhaube, Tabaksbeutel."""
+    g = Geo()
+    if art == 0: g.box((-0.05, -0.035, -0.02), (0.05, 0.035, 0.03), (0.86, 0.76, 0.46))
+    elif art == 1: I.limb(g, (0, 0, -0.06), (0, 0, 0.12), 0.035, 0.035, (0.16, 0.22, 0.12), 8); I.limb(g, (0, 0, 0.12), (0, 0, 0.19), 0.014, 0.012, (0.16, 0.22, 0.12), 6)
+    elif art == 2: g.revolve([(0.0, -0.03), (0.075, -0.03), (0.075, 0.04), (0.0, 0.045)], 12, (0.60, 0.58, 0.55)); g.sphere((0, 0, 0.05), 0.06, (0.30, 0.17, 0.10), 0.0, 10, 6)
+    elif art == 3:
+        h = Geo(); h.sphere((0, 0, 0), 1.0, (0.40, 0.42, 0.34), 0.0, 12, 8); I.add(g, h, I.sc(0.11, 0.10, 0.09)); I.limb(g, (0, 0, 0.08), (0, 0, 0.16), 0.016, 0.006, (0.40, 0.42, 0.34), 6)
+    else: g.sphere((0, 0, 0), 0.05, (0.50, 0.36, 0.20), 0.0, 8, 6)
+    return g
+
+def kohlebecken(g, x, y, z):
+    """Durchloechertes Blech-Kohlebecken auf drei Beinen (wie in den Graeben 1914 benutzt) – die Glut wird je Bild darueber gezeichnet."""
+    for a in (0.0, 2.1, 4.2): I.limb(g, (x + 0.16 * math.cos(a), y + 0.16 * math.sin(a), z), (x + 0.20 * math.cos(a), y + 0.20 * math.sin(a), z + 0.42), 0.022, 0.02, (0.18, 0.17, 0.16), 6)
+    b = Geo(); b.revolve([(0.17, 0.0), (0.21, 0.30), (0.20, 0.32), (0.0, 0.32)], 14, (0.22, 0.20, 0.19)); I.add(g, b, I.tr(x, y, z + 0.40))
+    b = Geo(); b.revolve([(0.0, 0.0), (0.19, 0.0), (0.19, 0.04), (0.0, 0.06)], 14, (0.30, 0.13, 0.07)); I.add(g, b, I.tr(x, y, z + 0.70))
+
+
 # ------------------------------------------------------------------------------------------------------------------ Szene
 class Szene:
     name = "p_weihnachtstag"; A0 = A0; DUR = DUR; out = "p_weihnachtstag.mp4"
+    EINBLENDEN = True                                                   # weiche Aufblende aus Schwarz am Anfang (wie bisher); False = erstes Bild sofort hell (fuer einen Zeitraffer aus n_begegnung)
 
-    def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.G = G = graben.Graben(R, F, furchen=False); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
-        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}
-        self._graeber(); self._volk(); self._foto(); self._rauchorte = [(float(G.uc(v)) + 2.5, v) for v in (-96.0, -22.0, 34.0)]
+    def __init__(self, R=None, F=None, G=None):
+        self.R = R = R or drei.Renderer(); self.F = F = F or front.Front(R); F.neu = True; self.G = G = G or graben.Graben(R, F, furchen=False); self.tmp = {}; self.x0, self.y0 = G.x0, G.y0
+        self.m_hauch = R.dampf(0.97); self.gh = gheluvelt_bild(); self._zc = {}; self.fc = {}
+        self._graeber(); self._foto(); self._keys(); self._volk(); self._extra(); self._rauchorte = [(float(G.uc(v)) + 2.5, v) for v in (-96.0, -22.0, 34.0)]
+        g = Geo(); g.sphere((0, 0, 0), 1.0, (1.0, 0.62, 0.26), 1.0, 10, 8); self.m_glut = R.mesh(g)
 
     # ---- Ort
     def z(self, u, v):
@@ -151,6 +213,10 @@ class Szene:
         p = self.W(du, dv, dz); I.put(g, f, p[0], p[1], p[2], ang)
     def frei(self, du, dv, rand=1.5):
         return all(math.hypot(CU + du - u, CV + dv - v) > w + rand for u, v, w in self.G.krater)
+    def fig(self, key, fn):
+        """Figuren, die (in dieser Haltung) gleich bleiben, nur einmal bauen."""
+        if key not in self.fc: self.fc[key] = fn()
+        return self.fc[key]
 
     # ---- feste Dinge
     def _graeber(self):
@@ -162,10 +228,13 @@ class Szene:
                 if offen:                                                                      # hier wird noch gegraben: dunkle Grube (flach aufgelegt) und Aushub daneben
                     m = Geo(); m.sphere((0, 0, 0), 1.0, (0.17, 0.14, 0.11), 0.0, 14, 6); I.add(g, m, I.tr(x, y, z - 0.02) @ I.sc(0.46, 0.98, 0.07)); m = Geo(); m.sphere((0, 0, 0), 1.0, ERDE, 0.0, 12, 6); I.add(g, m, I.tr(x - 0.95, y, z - 0.05) @ I.sc(0.42, 0.85, 0.30)); continue
                 m = Geo(); c = r.uniform(0.92, 1.08); m.sphere((0, 0, 0), 1.0, tuple(k * c for k in ERDE), 0.0, 14, 7); I.add(g, m, I.tr(x, y, z - 0.06) @ I.sc(0.48, 1.0, 0.34)); kreuz(g, x, y + 1.08, z, tafel=(q == 0 and i == 5), h=0.95 if (q == 0 and i == 5) else 0.82)
+                if q == 0 and i in (1, 3): m = Geo(); m.revolve([(0.11, 0.0), (0.11, 0.07), (0.0, 0.08)], 12, (0.36, 0.38, 0.33) if i == 1 else (0.44, 0.38, 0.24)); I.add(g, m, I.tr(x, y + 0.55, z + 0.24))   # eine Muetze auf dem Grabhuegel (Annahme)
         for du, dv, a in ((-11.6, 13.2, 1.45), (-11.9, 16.4, 1.62)):                           # zwei abgestellte Tragen: Tote, die noch auf ihr Grab warten (zugedeckt)
             p = self.W(du, dv); t = Geo(); t.box((-0.95, -0.25, 0.10), (0.95, 0.25, 0.135), (0.52, 0.47, 0.36)); d = Geo(); d.sphere((0, 0, 0), 1.0, DECKE, 0.0, 14, 8); I.add(t, d, I.tr(0, 0, 0.26) @ I.sc(0.88, 0.25, 0.17))
             for sy in (-0.27, 0.27): I.limb(t, (-1.2, sy, 0.10), (1.2, sy, 0.10), 0.022, 0.022, HOLZ, 6)
             I.put(g, t, p[0], p[1], p[2], a)
+        for k in range(5):                                                                     # Spaten und eine Spitzhacke im Aushub
+            p = self.W(-10.2 + 0.4 * k, 18.6 + 0.2 * (k % 2), 0.0); I.limb(g, (p[0], p[1], p[2] - 0.1), (p[0] + 0.12, p[1] + 0.05, p[2] + 0.80), 0.019, 0.017, (0.42, 0.31, 0.18), 6)
         self.m_grab = self.R.mesh(g)
         du, dv, _ = self.grab[5]; self.wgrab = (du, dv); p = self.W(du, dv + 1.08); h = 0.95; s = Geo()                # Inschrift (nur im Lupenbild gezeichnet – zu fein fuer die Ferne)
         for k, zeile in enumerate(("Für Vaterland", "und Freiheit")):
@@ -173,14 +242,20 @@ class Szene:
         self.m_schrift = self.R.mesh(s); self.kreuzpunkt = (p[0], p[1] - 0.05, p[2] + h * 0.66 + 0.045)
 
     def _volk(self):
-        """Stehende Gruppen im Niemandsland (fest): je ein Brite und ein Deutscher, Haendedruck, Geben und Nehmen, Zuhoeren."""
+        """Stehende Gruppen im Niemandsland (fest): je ein Brite und ein Deutscher, Haendedruck, Geben und Nehmen (mit Tauschgegenstand), Zuhoeren.
+        Runde 12: niemand steht auf den Sichtlinien der Kamera (Punkte entlang Auge–Ziel jedes Schluesselbilds gesperrt)."""
         g = Geo(); r = np.random.default_rng(11); orte = []; self.volk = []
-        sperr = [(4.4, 11.0, 6.0), (-2.0, 14.0, 12.5), (BX, BY, 4.5), (-6.0, -10.0, 4.0), (-20.0, -21.5, 8.5), (FX, FY, 4.5), (-26.0, -4.0, 11.0), (-12.0, 14.5, 3.0), (-1.2, -5.6, 4.0), (0.4, -1.8, 4.0), (7.0, 4.0, 4.0), (6.0, 7.0, 3.5), (BX - 0.5, BY - 8.5, 4.0), (BX, BY - 4.5, 4.0), (-0.5, -17.5, 4.0), (-2.8, -14.0, 3.5), (-12.0, -32.0, 4.0), (-14.5, -28.0, 4.0), (5.0, -4.0, 3.0)]
-        sperr += [(a + 0.37 * d, b - 0.92 * d, 3.2) for a, b in ((4.4, 10.5), (BX, BY), (-6.0, -10.0), (FX, FY), (-20.0, -21.5)) for d in (4.5, 9.0, 13.5)]   # niemand, dessen langer Schatten auf die Hauptfiguren faellt
+        sperr = [(4.4, 11.0, 6.0), (-2.0, 14.0, 12.5), (BX, BY, 4.5), (TX, TY, 4.0), (FX, FY, 4.5), (-26.0 + OFF[0], -4.0 + OFF[1], 11.0), (-12.0, 14.5, 3.0), (self.fg[0], self.fg[1], 5.0), (self.fp[0], self.fp[1], 3.0)]
+        sperr += [(a, b, 3.5) for a, b, _ in EXTRA_ORTE]
+        sperr += [(a + 0.29 * d, b - 0.96 * d, 3.0) for a, b in ((4.4, 10.5), (BX, BY), (TX, TY), (FX, FY), (self.fg[0], self.fg[1])) for d in (4.5, 9.0, 13.5)]   # niemand, dessen langer Schatten auf die Hauptfiguren faellt
+        for (t, k) in self.KEYS:
+            if t < 1108.0: continue
+            e = np.array(k[:2]); a, el = math.radians(k[4]), math.radians(k[5]); d = k[3] * math.cos(el); eye = e - np.array((math.sin(a), math.cos(a))) * d
+            for q in np.linspace(0.0, 1.0, max(2, int(d / 1.2))): p = eye + (e - eye) * q; sperr.append((p[0], p[1], 2.2))
         n = 0
-        while len(orte) < 17 and n < 4000:
-            n += 1; du, dv = r.uniform(-44, 12), r.uniform(-32, 28)
-            if not self.frei(du, dv, 2.0) or du > 16.0 - 6.0 - 0.41 * (4.4 - dv) or any(math.hypot(du - a, dv - b) < c for a, b, c in sperr) or any(math.hypot(du - a, dv - b) < 4.2 for a, b in orte): continue
+        while len(orte) < 17 and n < 6000:
+            n += 1; du, dv = r.uniform(-44, 20), r.uniform(-30, 30)
+            if not self.frei(du, dv, 2.0) or any(math.hypot(du - a, dv - b) < c for a, b, c in sperr) or any(math.hypot(du - a, dv - b) < 4.2 for a, b in orte): continue
             orte.append((du, dv)); a = r.uniform(0, 2 * math.pi); d = r.uniform(0.80, 0.98); art = r.integers(0, 4); e = np.array((math.cos(a), math.sin(a)))
             for k in (0, 1):
                 kw = dict(nod=r.uniform(0.0, 0.12), turn=r.uniform(-0.2, 0.2), lean=r.uniform(0.0, 0.06))
@@ -188,15 +263,50 @@ class Szene:
                 elif art == 1: kw["reach"] = ((None, (0.42, -0.10, 1.14)) if k == 0 else ((0.36, 0.10, 1.10), None))        # einer gibt, einer nimmt
                 elif art == 2 and k == 0: kw["reach"] = (None, (0.14, -0.10, 1.50))                                        # Zigarette am Mund
                 deutsch = (k == 0) == (len(orte) % 2 == 0); f = deut(int(r.integers(1, 9)), h=r.uniform(1.68, 1.80), **kw) if deutsch else brit(h=r.uniform(1.68, 1.80), **kw)
+                if art == 1 and k == 0: hd = np.asarray(f.hands[1], float); I.add(f, ding(len(orte) % 5), I.tr(*(hd + (0.03, 0.0, 0.03))))
+                if art == 2 and k == 0: hd = np.asarray(f.hands[1], float); I.limb(f, hd + (0.02, 0, 0.0), hd + (0.09, 0.0, 0.01), 0.007, 0.007, (0.92, 0.90, 0.86), 5)
                 q = np.array((du, dv)) + e * (d / 2) * (-1 if k == 0 else 1); self.put(g, f, q[0], q[1], a + (0 if k == 0 else math.pi)); self.volk.append((q[0], q[1], a + (0 if k == 0 else math.pi)))
             if r.random() < 0.45:                                                                                         # ein Dritter hoert zu
                 b = a + math.pi / 2; q = np.array((du, dv)) + 0.95 * np.array((math.cos(b), math.sin(b))); deutsch = bool(r.integers(0, 2)); kw = dict(nod=0.05, turn=r.uniform(-0.3, 0.3))
                 self.put(g, deut(int(r.integers(1, 9)), **kw) if deutsch else brit(**kw), q[0], q[1], b + math.pi)
         self.m_volk = self.R.mesh(g)
 
+    def _extra(self):
+        """Runde 12 (Nutzer: viel mehr historische Details vom Weihnachtstag 1914): Kohlebecken mit Maennern, die sich die Haende waermen; eine Runde auf Kisten mit
+        Rumflasche und Plumpudding; einer zeigt ein Foto von zu Hause; ein Brite mit einer eingetauschten Pickelhaube auf dem Kopf; Feldflasche wird geteilt.
+        ANNAHME: Orte, Zahl und Zusammensetzung dieser Gruppen (der Tausch von Zigaretten, Knoepfen, Muetzen und Helmen, Rum und Plumpudding ist fuer den Tag vielfach belegt)."""
+        g = Geo(); EO = {n: (a, b) for a, b, n in EXTRA_ORTE}
+        # Kohlebecken
+        a, b = EO["feuer"]; p = self.W(a, b); kohlebecken(g, p[0], p[1], p[2]); self.glut = (p[0], p[1], p[2] + 0.74)
+        for k, (w, deutsch) in enumerate(((0.3, True), (1.9, False), (3.4, True), (4.6, False))):
+            q = (a + 0.78 * math.cos(w), b + 0.78 * math.sin(w)); kw = dict(reach=((0.40, 0.12, 0.95), (0.40, -0.12, 0.95)), lean=0.12, nod=0.2, h=1.70 + 0.03 * k)
+            self.put(g, deut(2 + k, **kw) if deutsch else brit(**kw), q[0], q[1], w + math.pi)
+        # Runde auf Kisten: Rum und Plumpudding
+        a, b = EO["kisten"]
+        for k, (dx, dy) in enumerate(((-0.7, 0.0), (0.7, 0.0), (0.0, 0.75))): p = self.W(a + dx, b + dy); g.box((p[0] - 0.25, p[1] - 0.18, p[2]), (p[0] + 0.25, p[1] + 0.18, p[2] + 0.40), (0.46, 0.36, 0.24) if k != 2 else (0.40, 0.32, 0.22))
+        p = self.W(a, b + 0.75); I.add(g, ding(2), I.tr(p[0] - 0.08, p[1], p[2] + 0.43)); I.add(g, ding(1), I.tr(p[0] + 0.12, p[1], p[2] + 0.46))
+        for k, (dx, dy, w, deutsch, sit) in enumerate(((-0.7, 0.0, 0.0, True, True), (0.7, 0.0, math.pi, False, True), (-0.3, -0.9, math.pi / 2, False, False), (0.5, -0.95, math.pi / 2, True, False))):
+            if sit: kw = dict(sit=True, seat=0.42, lean=0.10, nod=0.15, reach=((0.36, 0.10, 0.70), None) if deutsch else (None, (0.34, -0.08, 0.95)))
+            else: kw = dict(nod=0.1, reach=((0.28, 0.12, 1.05), None) if k == 2 else None)
+            f = deut(5 + k, **kw) if deutsch else brit(**kw)
+            if k == 1: hd = np.asarray(f.hands[1], float); I.add(f, ding(1), I.tr(*(hd + (0.0, 0.0, 0.05))))                     # der Brite hebt die Rumflasche
+            if k == 2: hd = np.asarray(f.hands[0], float); f.box(tuple(hd + (-0.01, -0.05, 0.02)), tuple(hd + (0.01, 0.05, 0.10)), (0.85, 0.80, 0.70))     # haelt ein Foto
+            self.put(g, f, a + dx, b + dy, w)
+        # ein Brite mit eingetauschter Pickelhaube, ein Deutscher mit britischer Schirmmuetze, dazwischen einer, der lacht (Kopf zurueck)
+        a, b = EO["helm"]
+        f = brit(muetze=False, arms=((0.2, 0.4), (0.15, 0.3))); hl = Geo(); I.add(hl, ding(3), I.tr(0, 0, f.hr * 0.62)); I.add(f, hl, f.Hd); self.put(g, f, a, b, 0.4)
+        f = deut(6, muetze=False, nod=-0.15); I.add(f, kappe(f, False), f.Hd); self.put(g, f, a + 0.9, b + 0.3, 0.4 + math.pi)
+        f = brit(nod=-0.30, arms=((0.1, 1.2), (0.1, 1.2))); self.put(g, f, a + 0.4, b + 1.0, -1.4)
+        # vier, die ein Lied singen (Koepfe gehoben) – Noten erscheinen im Bild darueber
+        a, b = EO["lied"]; self.saenger = []
+        for k in range(4):
+            w = 2 * math.pi * k / 4 + 0.3; q = (a + 0.7 * math.cos(w), b + 0.7 * math.sin(w)); deutsch = k % 2 == 0
+            self.put(g, deut(3 + k, nod=-0.18, arms=((0.08, 0.3), (0.08, 0.3))) if deutsch else brit(nod=-0.18, arms=((0.08, 0.3), (0.08, 0.3))), q[0], q[1], w + math.pi); self.saenger.append(self.W(q[0], q[1], 1.85))
+        self.m_extra = self.R.mesh(g)
+
     def _foto(self):
-        """Gruppe vor der Kamera: hinten sechs stehend, vorn vier kniend, Briten und Deutsche gemischt; zwei Plaetze bleiben fuer die, die noch dazutreten."""
-        g = Geo(); self.fg = (-22.0, -20.0); self.fd = np.array((0.769, -0.639)); self.fe = np.array((0.639, 0.769)); ang = math.atan2(self.fd[1], self.fd[0]); self.fang = ang
+        """Gruppe vor der Kamera: hinten vier stehend, vorn vier kniend, Briten und Deutsche gemischt; zwei Plaetze bleiben fuer die, die noch dazutreten."""
+        g = Geo(); self.fg = FG_ORT; self.fd = np.array((0.769, -0.639)); self.fe = np.array((0.639, 0.769)); ang = math.atan2(self.fd[1], self.fd[0]); self.fang = ang
         for i in range(6):
             if i in (0, 5): continue
             q = np.array(self.fg) + self.fe * (i - 2.5) * 0.66; f = deut(1 + i, h=1.72 + 0.02 * (i % 3)) if i % 2 else brit(h=1.72 + 0.02 * (i % 3)); self.put(g, f, q[0], q[1], ang)
@@ -211,7 +321,7 @@ class Szene:
     def _platz(self):
         """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien und Mittellinie als festgetretene Spur im Schnee
         (5 cm ueber dem Boden, 18 cm breit), Mittelkreis, Tore aus je zwei Muetzen. ANGENOMMEN: Form und Groesse (16 x 12 m, ein Bolzplatz)."""
-        g = Geo(); C = (0.50, 0.52, 0.58); u0, u1, v0, v1 = -33.5, -17.5, -10.0, 2.5; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
+        g = Geo(); C = (0.50, 0.52, 0.58); u0, u1, v0, v1 = PLATZ; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
         def spur(P, b=0.26):
             for (a1, c1), (a2, c2) in zip(P[:-1], P[1:]):
                 L = math.hypot(a2 - a1, c2 - c1); n = max(1, int(L / 0.8)); e = ((c1 - c2) / L * b / 2, (a2 - a1) / L * b / 2)
@@ -235,160 +345,246 @@ class Szene:
             if vbo is not None: vbo.release()
         m = self.tmp[name] = R.mesh(geo); return m
 
-    # ---- bewegte Figuren je Einstellung -> (Geo, Merkpunkte)
-    def akt(self, k, ta):
+    # ---- Kamera: EINE durchgehende Fahrt (Runde 12, Nutzer: keine Schnitte – nur ruhige Schwenks, Zooms)
+    def _alt0(self, ta):
+        """Die bisherige Anfangskamera (unveraendert, damit das erste Bild bleibt): Ziel in Versatz zur neuen Mitte umgerechnet."""
+        u = (ta - (1101.5 - 0.32)) / ((1106.3 + 0.32) - (1101.5 - 0.32)); u = min(1.0, max(0.0, u)); u = u * u * (3 - 2 * u) * 0.5 + u * 0.5
+        A, B = (22.0, 0.0, 1.0, 80.0, 141.0, 6.0, 40.0), (24.0, 0.0, 1.0, 75.0, 138.5, 5.6, 40.0); p = [x + (y - x) * u for x, y in zip(A, B)]; p[0] += OLD_CU - CU; return tuple(p)
+    def _keys(self):
+        b, f = (BX + 0.4, BY), FX - 0.25; tx, ty = TX + 0.5, TY + 0.2; fg = self.fg
+        self.KEYS = [(1101.5, self._alt0(1101.5)), (1102.6, self._alt0(1102.6)), (1105.0, (18.0, -2.0, 1.0, 36.0, 98.0, 17.0, 36.0)),          # ueber Hecke und Weiden hinweg (nicht hindurch) zur Brustwehr
+            (1107.8, (50.0, -0.5, 0.9, 15.5, 52.0, 6.0, 34.0)), (1110.6, (49.4, -0.5, 0.9, 14.2, 47.0, 7.0, 34.0)),            # die Brustwehr: Koepfe, Herausklettern
+            (1113.4, (38.0, 0.5, 1.0, 19.0, 20.0, 11.0, 34.0)), (1116.8, (-4.0, 5.0, 1.0, 24.0, -12.0, 12.0, 34.0)),          # mit den Gehenden nach Westen, die Traeger
+            (1120.0, (0.5, 10.5, 0.9, 18.5, -18.0, 11.0, 32.0)), (1122.8, (2.8, 11.0, 1.0, 13.0, -20.0, 8.0, 30.0)),          # die Graeber
+            (1125.6, (4.75, 11.4, 1.10, 9.8, -20.0, 5.6, 27.0)), (1148.4, (4.75, 11.4, 1.12, 8.4, -15.0, 5.2, 27.0)),        # Williamson
+            (1151.0, (7.4, 8.8, 1.1, 11.0, -4.0, 7.0, 29.0)), (1153.8, (b[0], b[1], 1.10, 8.8, 6.0, 6.0, 30.0)), (1162.6, (b[0], b[1], 1.14, 7.6, 11.0, 5.6, 30.0)),   # Bairnsfather
+            (1165.6, (10.5, 1.0, 1.05, 11.0, -6.0, 9.0, 30.0)), (1168.6, (tx, ty, 1.05, 10.2, -22.0, 8.0, 30.0)), (1172.2, (tx, ty, 1.08, 9.6, -25.0, 8.0, 30.0)),   # Muetzentausch
+            (1174.6, (fg[0] + 1.0, fg[1] + 0.2, 1.0, 14.0, -36.0, 8.6, 30.0)), (1176.5, (fg[0] + 0.4, fg[1] + 0.6, 1.0, 13.6, -40.0, 8.4, 30.0)),                 # Foto
+            (1178.9, (f, FY - 0.15, 1.0, 7.6, -4.0, 6.5, 30.0)), (1183.0, (f, FY - 0.15, 1.02, 6.9, 2.0, 6.0, 30.0)),                                          # Friseur
+            (1184.9, (-5.0, -22.0, 0.5, 26.0, -10.0, 38.0, 34.0)), (1187.0, (-5.0, -24.0, 0.9, 15.5, -20.0, 11.0, 34.0)), (1188.6, (-5.0, -24.0, 0.9, 14.5, -22.0, 9.0, 34.0)),   # ueber das Feld hinauf (nicht durch die Gruppen), dann hinab zum Spiel                                         # Fussball (von Suedsuedost, die Sonne im Ruecken; Graben und Hecke dahinter)
+            (1191.2, (-3.5, -23.6, 0.9, 13.8, -20.0, 9.5, 34.0)), (1193.6, (-0.4, -23.7, 0.9, 12.6, -18.0, 10.0, 34.0)),
+            (1195.0, (-0.2, -23.8, 0.95, 15.5, -19.0, 14.0, 34.0)), (1196.7, (-0.5, -23.6, 1.0, 42.0, -24.0, 30.0, 34.0)),
+            (1197.9, (-0.5, -23.6, 1.0, 95.0, -28.0, 40.0, 34.0)), (1199.8, (-0.5, -23.6, 1.0, 430.0, -30.0, 52.0, 34.0))]   # die letzten zwei nur fuer q_messines (fliegt aus dieser Welt weiter hinauf)
+    def kam(self, ta):
+        k = KG.fahrt(self.KEYS, ta); t = self.W(k.target[0], k.target[1], k.target[2]); return drei.Cam(t, k.dist, k.az, k.el, k.fov)
+
+    # ---- alle Figuren zur Zeit ta -> (Geo, Merkpunkte)
+    def akt(self, ta, lupe_brit=False):
         g = Geo(); P = {}; G = self.G
-        if k == 1:                                                                             # Koepfe ueber der Brustwehr, dann heraus
-            for i, dv in enumerate((-8.2, -5.6, -3.1, -0.4, 2.3, 4.9, 7.6)):
-                v = CV + dv; uc = float(G.uc(v)); t1 = 1106.6 + 0.33 * ((i * 3) % 7); t2 = 1109.9 + 0.22 * ((i * 5) % 7); zs = self.z(uc - 0.54, v); zb = self.z(uc - 2.5, v)
-                a = sm(t1, t1 + 1.1, ta); c = sm(t2, t2 + 1.5, ta); w = max(0.0, ta - (t2 + 1.2)) * 0.95
-                if w <= 0: u = uc - 0.54 - 1.96 * c; z = zs - 0.82 * (1 - a) + (zb - zs) * c; f = deut(1 + i, lean=0.10 * (1 - a) + 0.55 * math.sin(math.pi * c), nod=0.25 * (1 - a) - 0.3 * math.sin(math.pi * c), step=0.6 * math.sin(math.pi * c), turn=0.25 * math.sin(i * 1.7) * (1 - c))
-                else: u = uc - 2.5 - w; z = self.z(round(u, 1), v) * 0.0 + float(G.z(u, v)); f = deut(1 + i, walk=w / 1.45 + 0.13 * i, tempo="schleichen")
-                I.put(g, f, self.x0 + u, self.y0 + v, z, math.pi)
-        elif k == 11:                                                                          # Lupenbild: britische Linie
+        # 1 · Koepfe ueber der Brustwehr, Herausklettern, dann gehen sie nach Westen und bleiben in Gruppen stehen
+        for i, dv in enumerate((-8.2, -5.6, -3.1, -0.4, 2.3, 4.9, 7.6)):
+            v = CV + dv; u0 = float(G.uc(v)) - 0.54; t1 = 1106.6 + 0.33 * ((i * 3) % 7); t2 = 1109.7 + 0.30 * ((i * 5) % 7); zs = self.z(u0, v); a = sm(t1, t1 + 1.1, ta); c = (ta - t2) / 1.9
+            H = self._zc.get(("H", i))
+            if H is None: H = self._zc[("H", i)] = KL.krone(G, u0, v)
+            if c <= 0: f = self.fig(("k0", i, round(a, 2)), lambda: deut(1 + i, lean=0.10 * (1 - a), nod=0.25 * (1 - a), turn=0.25 * math.sin(i * 1.7))); I.put(g, f, self.x0 + u0, self.y0 + v, zs - 0.82 * (1 - a), math.pi); continue
+            if c < 1.0: I.put(g, kletterer(True, 1 + i, c, H), self.x0 + u0, self.y0 + v, zs, math.pi); continue
+            ziel = np.array(ZIELE_K[i]) + (CU, CV); st = np.array((u0 - 1.15, v)); L = float(np.linalg.norm(ziel - st)); x_ = ta - t2 - 1.9; w = 0.95 * (x_ * x_ / 1.0 if x_ < 0.5 else x_ - 0.25)
+            w = min(L, max(0.0, w)); e = (ziel - st) / L; q = st + e * w; z = float(G.z(q[0], q[1])) if w > 1.2 else zs + H + (float(G.z(q[0], q[1])) - zs - H) * sm(0.0, 1.2, w)
+            fs = self.fig(("ks", i), lambda: deut(1 + i, turn=0.3 * math.sin(i * 2.3), nod=0.05))
+            if w >= L: d = fs
+            else:
+                d = deut(1 + i, walk=round(w / 1.45, 3), tempo="schleichen")
+                if w < 0.35: d = KL.blend(kletterer(True, 1 + i, 1.0, H), d, sm(0.0, 0.35, w))
+                elif w > L - 0.5: d = KL.blend(d, fs, sm(L - 0.5, L, w))
+            I.add(g, d, I.place(self.x0 + q[0], self.y0 + q[1], z, math.atan2(e[1], e[0])))
+        if lupe_brit or ta < 1114.0:                                                           # britische Linie (Lupe): heraus nach Osten
             for i, dv in enumerate((-4.6, -1.9, 0.9, 3.4)):
-                v = CV + 6.0 + dv; ub = float(G.ub(v)); t1 = 1107.0 + 0.4 * ((i * 3) % 4); t2 = 1110.0 + 0.25 * i; zs = self.z(ub + 0.4, v); zb = self.z(ub + 2.6, v); a = sm(t1, t1 + 1.1, ta); c = sm(t2, t2 + 1.5, ta)
-                I.put(g, brit(lean=0.10 * (1 - a) + 0.5 * math.sin(math.pi * c), nod=0.2 * (1 - a), step=0.6 * math.sin(math.pi * c)), self.x0 + ub + 0.4 + 2.2 * c, self.y0 + v, zs + 0.95 * a + (zb - zs - 0.95) * c, 0.0)
-        elif k == 2:                                                                           # Traeger mit den Toten; andere gehen ins Feld
-            for j, (a, b, deutsch, s0) in enumerate((((-1.0, -5.0), (-15.0, 9.0), True, 1.0), ((-6.0, -18.0), (-18.0, 7.0), False, 1.5))):
-                a, b = np.array(a), np.array(b); e = (b - a) / np.linalg.norm(b - a); s = s0 + 0.80 * (ta - 1111.5); q = a + e * s; ang = math.atan2(e[1], e[0]); self.put(g, trage(s / 1.30 + 0.3 * j, deutsch), q[0], q[1], ang); P["trage%d" % j] = self.W(q[0], q[1], 2.0)
-            for j, (a, b, deutsch, s0) in enumerate((((10.0, 16.0), (-12.0, 6.0), True, 2.0), ((12.0, 12.5), (-10.0, 3.0), True, 0.0), ((-30.0, -4.0), (-8.0, 2.0), False, 1.0), ((-32.5, -1.5), (-10.0, 4.0), False, 2.4), ((6.0, 22.0), (-14.0, 12.0), True, 1.0))):
-                a, b = np.array(a), np.array(b); e = (b - a) / np.linalg.norm(b - a); s = s0 + 1.05 * (ta - 1111.5); q = a + e * s; kw = dict(walk=s / 1.5 + 0.21 * j, tempo="walk"); self.put(g, deut(2 + j, **kw) if deutsch else brit(**kw), q[0], q[1], math.atan2(e[1], e[0]))
-        if k in (3, 4, 9):                                                                     # zwei schanzen an den offenen Graebern, Seite an Seite
-            for j, (du, dv, _) in enumerate(self.grab[6:8]): self.put(g, graeber(((ta + 0.9 * j) / 2.6) % 1.0, j == 0, 7), du + 0.0, dv - 1.45, math.pi / 2)
-        if k == 3:                                                                             # eine Trage kommt an
-            a, b = np.array((2.0, 0.0)), np.array((-9.0, 9.0)); e = (b - a) / np.linalg.norm(b - a); s = 0.80 * (ta - 1118.6); q = a + e * s; self.put(g, trage(s / 1.30, False), q[0], q[1], math.atan2(e[1], e[0]))
-            for du, dv, ang, deutsch in ((-6.0, 10.0, 1.5, True), (-3.4, 10.2, 1.62, False), (2.0, 10.1, 1.5, True)): self.put(g, deut(5, nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92))) if deutsch else brit(nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92))), du, dv, ang)
-        if k in (4, 41):                                                                       # Williamson und ein Deutscher am Grab
-            du, dv = self.wgrab; d1 = sm(1131.4, 1133.2, ta); red_w = sm(1133.3, 1134.0, ta) * (1 - sm(1139.2, 1139.9, ta)); red_d = sm(1140.2, 1140.8, ta) * (1 - sm(1148.8, 1149.4, ta)); hand = sm(1146.3, 1147.3, ta)
-            # Runde 10 (Nutzer 6:10: wirklich die Haende geben): beide machen einen halben Schritt aufeinander zu, drehen sich gerade zueinander, die rechten Haende treffen sich in der Mitte
-            pw0, pd0 = np.array((du - 0.35, dv - 1.75)), np.array((du + 1.05, dv - 1.55)); e = (pd0 - pw0) / np.linalg.norm(pd0 - pw0); a0 = math.atan2(e[1], e[0]); st = sm(1145.4, 1146.6, ta)
-            pw = pw0 + e * 0.32 * st; pd = pd0 - e * 0.30 * st; sep = float(np.linalg.norm(pd - pw)); vf = sep / 2 - 0.02
-            aw = (math.pi / 2 - 1.15 * d1) * (1 - st) + a0 * st; ad = (math.pi / 2 + 1.35 * d1) * (1 - st) + (a0 + math.pi) * st; sch = 0.03 * math.sin(ta * 9.0) * sm(1147.2, 1147.6, ta) * (1 - sm(1149.0, 1149.6, ta))
-            kww = dict(walk=round(0.32 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}; kwd = dict(walk=round(0.30 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}
-            rw = (None, (0.34 + 0.05 * red_w * math.sin(ta * 2.6), -0.14, 1.12)) if hand < 0.02 else (None, (0.34 + (vf - 0.34) * hand, -0.14 + 0.13 * hand, 1.12 - 0.12 * hand + sch))
-            f = brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1 * (1 - st), reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 else rw, h=1.76, **kww)
-            self.put(g, f, pw[0], pw[1], aw); P["wil"] = self.W(pw[0], pw[1], 1.92)
-            rd = (None, (0.30 + 0.05 * red_d * math.sin(ta * 2.4) + (vf - 0.30) * hand, -0.12 + 0.11 * hand, 1.10 - 0.10 * hand + sch)) if red_d > 0.02 else None
-            f = deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1 * (1 - st), reach=rd, h=1.73, **kwd)
-            self.put(g, f, pd[0], pd[1], ad); P["dt"] = self.W(pd[0], pd[1], 1.89)
-            if hand > 0.5: self._hd = (np.asarray(self.W(*pw)), np.asarray(self.W(*pd)))
-        if k in (5, 51):                                                                       # Bairnsfather und der Leutnant
-            g1 = sm(1156.2, 1157.2, ta) * (1 - sm(1159.9, 1160.5, ta)); sn = max(math.exp(-((ta - 1158.0) / 0.16) ** 2), math.exp(-((ta - 1159.5) / 0.16) ** 2)); g2 = sm(1160.3, 1161.3, ta); ab1 = ta > 1158.0; ab2 = ta > 1159.5; D = 0.80
-            hr = (0.22 + 0.36 * g1, -0.16 + 0.12 * g1, 0.95 + (0.30 if not ab1 else 0.16) * g1); hl = (0.20 + 0.24 * g2, 0.14, 0.98 + 0.10 * g2)
-            f = bairnsfather(reach=(hl, hr), nod=0.10 + 0.12 * g1, lean=0.04 + 0.05 * g1); h = np.asarray(f.hands[1], float); auf_ = 0.045 * (1 - sn)                           # Drahtschere in der Rechten: zwei Schenkel, zwei kurze Backen
+                v = CV + 6.0 + dv; ub = float(G.ub(v)); u0 = ub + 0.5; zs = self.z(u0, v) + 0.80; t1 = 1107.0 + 0.4 * ((i * 3) % 4); t2 = 1110.0 + 0.30 * i; a = sm(t1, t1 + 1.1, ta); c = (ta - t2) / 1.9
+                H = self._zc.get(("HB", i))
+                if H is None: H = self._zc[("HB", i)] = KL.krone(G, ub + 0.5, v, 1.0) + G.z(ub + 0.5, v) - zs
+                if c <= 0: I.put(g, brit(lean=0.10 * (1 - a), nod=0.2 * (1 - a)), self.x0 + u0, self.y0 + v, zs - 0.95 * (1 - a), 0.0)
+                elif c < 1.0: I.put(g, kletterer(False, 0, c, H), self.x0 + u0, self.y0 + v, zs, 0.0)
+                else: w = 0.9 * (ta - t2 - 1.9); I.put(g, brit(walk=w / 1.45, tempo="schleichen"), self.x0 + u0 + 1.15 + w, self.y0 + v, float(G.z(u0 + 1.15 + w, v)) if w > 1.0 else zs + H, 0.0)
+        if ta < T_VOLK: return g, P
+        # 2 · Traeger mit den Toten: kommen von beiden Linien, stellen die Trage an den offenen Graebern ab, bleiben mit gesenktem Kopf
+        for j, (PFAD, deutsch, t0) in enumerate(TRAGEN):
+            S = self._zc.get(("tp", j))
+            if S is None: A_ = np.array(PFAD, float); S = self._zc[("tp", j)] = (A_, np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A_, axis=0), axis=1))]))
+            A_, Ls = S; v_ = 0.80; tt = ta - t0; Lg = Ls[-1]; T_an = Lg / v_ + 0.6
+            s = v_ * tt - (v_ / 1.2) * max(0.0, tt - (Lg / v_ - 0.6)) ** 2 / 2 if tt < T_an else Lg - v_ * 0.3 + v_ / 1.2 * 0.0
+            s = min(Lg, max(0.0, s)); q = np.array((np.interp(s, Ls, A_[:, 0]), np.interp(s, Ls, A_[:, 1]))); s2 = min(Lg, s + 0.5); s1 = max(0.0, s - 0.5); e = np.array((np.interp(s2, Ls, A_[:, 0]), np.interp(s2, Ls, A_[:, 1]))) - np.array((np.interp(s1, Ls, A_[:, 0]), np.interp(s1, Ls, A_[:, 1])))
+            st = sm(t0 + Lg / v_ - 0.2, t0 + Lg / v_ + 0.6, ta); sk = sm(t0 + Lg / v_ + 0.8, t0 + Lg / v_ + 2.6, ta); lo = sm(t0 + Lg / v_ + 2.8, t0 + Lg / v_ + 4.0, ta)
+            key = None if st < 1.0 else ("tr", j, round(sk, 2), round(lo, 2))
+            tg = self.fig(key, lambda: trage2(0.0, deutsch, 1.0, sk, lo)) if key else trage2(s / 1.30 + 0.3 * j, deutsch, st, sk, lo)
+            self.put(g, tg, q[0], q[1], math.atan2(e[1], e[0])); P["trage%d" % j] = self.W(q[0], q[1], 2.0)
+        # Gehende ins Feld (Deutsche aus dem Osten, Briten aus dem Westen), bleiben bei den Gruppen stehen
+        for j, (a, b, deutsch, t0) in enumerate(GEHER):
+            a, b = np.array(a, float), np.array(b, float); L = float(np.linalg.norm(b - a)); e = (b - a) / L; w = min(L, max(0.0, 1.05 * (ta - t0))); q = a + e * w
+            if w < L: f = (deut(2 + j, walk=w / 1.5 + 0.21 * j, tempo="walk") if deutsch else brit(walk=w / 1.5 + 0.21 * j, tempo="walk"))
+            else: f = self.fig(("gs", j), lambda: deut(2 + j, turn=0.2) if deutsch else brit(turn=-0.2))
+            self.put(g, f, q[0], q[1], math.atan2(e[1], e[0]))
+        # 3 · zwei schanzen an den offenen Graebern, Seite an Seite; die Trauernden; der Feldgeistliche liest (Annahme)
+        for j, (du, dv, _) in enumerate(self.grab[6:8]): self.put(g, graeber(((ta + 0.9 * j) / 2.6) % 1.0, j == 0, 7), du + 0.0, dv - 1.45, math.pi / 2)
+        for k, (du, dv, ang, deutsch) in enumerate(((-6.0, 10.0, 1.5, True), (-3.4, 10.2, 1.62, False), (2.0, 10.1, 1.5, True), (-0.8, 9.9, 1.55, False))):
+            self.put(g, self.fig(("trauer", k), lambda: self._trauernd(k, deutsch)), du, dv, ang)
+        self.put(g, self.fig("pfarrer", self._pfarrer), -2.4, 18.8, -math.pi / 2); P["pfarrer"] = self.W(-2.4, 18.8, 1.9)
+        # 4 · Williamson und ein Deutscher am Grab
+        du, dv = self.wgrab; d1 = sm(1131.4, 1133.2, ta); red_w = sm(1133.3, 1134.0, ta) * (1 - sm(1139.2, 1139.9, ta)); red_d = sm(1140.2, 1140.8, ta) * (1 - sm(1148.8, 1149.4, ta)); hand = sm(1146.3, 1147.3, ta) * (1 - sm(1150.2, 1151.4, ta))
+        pw0, pd0 = np.array((du - 0.35, dv - 1.75)), np.array((du + 1.05, dv - 1.55)); e = (pd0 - pw0) / np.linalg.norm(pd0 - pw0); a0 = math.atan2(e[1], e[0]); st = sm(1145.4, 1146.6, ta)
+        pw = pw0 + e * 0.32 * st; pd = pd0 - e * 0.30 * st; sep = float(np.linalg.norm(pd - pw)); vf = sep / 2 - 0.02
+        aw = (math.pi / 2 - 1.15 * d1) * (1 - st) + a0 * st; ad = (math.pi / 2 + 1.35 * d1) * (1 - st) + (a0 + math.pi) * st; sch = 0.03 * math.sin(ta * 9.0) * sm(1147.2, 1147.6, ta) * (1 - sm(1149.0, 1149.6, ta))
+        kww = dict(walk=round(0.32 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}; kwd = dict(walk=round(0.30 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}
+        rw = (None, (0.34 + 0.05 * red_w * math.sin(ta * 2.6), -0.14, 1.12)) if hand < 0.02 else (None, (0.34 + (vf - 0.34) * hand, -0.14 + 0.13 * hand, 1.12 - 0.12 * hand + sch))
+        f = brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1 * (1 - st), reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 and ta < 1149.0 else rw, h=1.76, **kww)
+        self.put(g, f, pw[0], pw[1], aw); P["wil"] = self.W(pw[0], pw[1], 1.92)
+        rd = (None, (0.30 + 0.05 * red_d * math.sin(ta * 2.4) + (vf - 0.30) * hand, -0.12 + 0.11 * hand, 1.10 - 0.10 * hand + sch)) if red_d > 0.02 or hand > 0.02 else None
+        f = deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1 * (1 - st), reach=rd, h=1.73, **kwd)
+        self.put(g, f, pd[0], pd[1], ad); P["dt"] = self.W(pd[0], pd[1], 1.89)
+        # 5 · Bairnsfather und der Leutnant
+        g1 = sm(1156.2, 1157.2, ta) * (1 - sm(1159.9, 1160.5, ta)); sn = max(math.exp(-((ta - 1158.0) / 0.16) ** 2), math.exp(-((ta - 1159.5) / 0.16) ** 2)); g2 = sm(1160.3, 1161.3, ta) * (1 - sm(1164.5, 1165.5, ta)); ab1 = ta > 1158.0; ab2 = ta > 1159.5
+        red = 0.05 * math.sin(ta * 1.9) * (1 - g1) * sm(1150.0, 1151.0, ta)
+        hr = (0.22 + 0.36 * g1, -0.16 + 0.12 * g1 + red, 0.95 + (0.30 if not ab1 else 0.16) * g1); hl = (0.20 + 0.24 * g2, 0.14, 0.98 + 0.10 * g2)
+        f = bairnsfather(reach=(hl, hr), nod=0.10 + 0.12 * g1, lean=0.04 + 0.05 * g1); h = np.asarray(f.hands[1], float); auf_ = 0.045 * (1 - sn)                           # Drahtschere in der Rechten: zwei Schenkel, zwei kurze Backen
+        if ta > 1155.4:
             for sg in (1, -1): I.limb(f, h + (-0.10, 0, sg * 0.035), h + (0.06, 0, sg * 0.01), 0.012, 0.012, (0.45, 0.10, 0.08), 5); I.limb(f, h + (0.06, 0, sg * 0.01), h + (0.14, 0, sg * auf_), 0.013, 0.008, (0.30, 0.31, 0.33), 5)
-            if g2 > 0.02:
-                hl_ = np.asarray(f.hands[0], float)
-                for sy in (-0.022, 0.022): f.sphere(tuple(hl_ + (0.02, sy, 0.045)), 0.016, (0.80, 0.62, 0.22), 0.25, 8, 6)
-            self.put(g, f, BX, BY, 0.0); P["bf"] = self.W(BX, BY, 1.98)
-            f = leutnant(reach=((0.20 + 0.24 * g2, 0.14 - 0.28 * g2, 1.02 + 0.0 * g2), None) if g2 > 0.02 else None, nod=0.22 * g1 + 0.1 * g2)
-            if ab1 or ab2:                                                                     # die abgeschnittenen Knoepfe fehlen: dunkle Stellen am Rock (Faden)
-                for z_, on in ((1.31, ab1), (1.17, ab2)):
-                    if on: f.sphere((0.158, 0.0, z_), 0.017, (0.16, 0.17, 0.16), 0.0, 8, 6)
-            self.put(g, f, BX + D, BY, math.pi); P["lt"] = self.W(BX + D, BY, 1.98)
-        if k == 6:                                                                             # zwei tauschen die Muetzen
-            t = ta - 1169.3; D = 0.95; r1 = sm(0.0, 0.5, t) * (1 - sm(0.5, 1.2, t)); ex = sm(0.5, 1.2, t) * (1 - sm(1.8, 2.5, t)); nimm = sm(1.0, 1.7, t) * (1 - sm(1.8, 2.6, t)); kopf = sm(1.8, 2.6, t) * (1 - sm(2.8, 3.4, t)); F_ = []
-            for j, deutsch in enumerate((False, True)):
-                rr = (0.10 + 0.32 * ex, -0.13 - 0.05 * ex, 0.95 + 0.72 * r1 + 0.20 * ex) if (r1 > 0.02 or ex > 0.02) else None; ll = None
-                if kopf > 0.02: ll = (0.10 + 0.0 * kopf, 0.13, 1.10 + 0.57 * kopf)
-                elif nimm > 0.02: ll = (0.10 + 0.43 * nimm, 0.13 + 0.05 * nimm, 0.95 + 0.20 * nimm)
-                kw = dict(reach=(ll, rr), nod=0.08, h=1.74); f = deut(3, muetze=False, **kw) if deutsch else brit(muetze=False, **kw); F_.append(f)
-            for j, f in enumerate(F_):
-                o = F_[1 - j]; eigen = kappe(f, j == 1); fremd = kappe(f, j == 0); hr = f.hr
-                if t < 0.5: I.add(f, eigen, f.Hd)
-                elif t < 1.8: I.add(f, eigen, I.tr(*(np.asarray(f.hands[1], float) + (0.02, 0, -hr * 0.55))))
-                elif t < 2.6: I.add(f, fremd, I.tr(*(np.asarray(f.hands[0], float) + (0.02, 0, -hr * 0.55 - 0.5 * hr * kopf * 0))))
-                else: I.add(f, fremd, f.Hd)
-                self.put(g, f, -6.0 + (D if j else 0.0), -10.0 + (0.0 if j else 0.0), math.pi if j else 0.0)
-            P["tausch"] = self.W(-6.0 + D / 2, -10.0, 1.95)
-        if k == 7:                                                                             # der Fotograf; zwei treten noch in die Reihe
-            f = deut(8, lean=0.22, nod=0.2, reach=((0.36, 0.12, 1.26), (0.36, -0.12, 1.26))); q = self.fp + self.fd * 0.52; self.put(g, f, q[0], q[1], self.fang + math.pi)
-            for j, i in enumerate((0, 5)):
-                ziel = np.array(self.fg) + self.fe * (i - 2.5) * 0.66; von = ziel + self.fe * (4.2 if i else -4.2) + self.fd * 1.6; u = sm(1172.6 + 0.5 * j, 1175.4 + 0.5 * j, ta); u_lin = (ta - (1172.6 + 0.5 * j)) / 2.8; q = von + (ziel - von) * u; e = ziel - von
-                steht = u > 0.985; ang = math.atan2(e[1], e[0]) * (1 - sm(0.9, 1.0, u)) + self.fang * sm(0.9, 1.0, u); kw = dict() if steht else dict(walk=float(np.linalg.norm(e)) * u / 1.45, tempo="schleichen")
-                self.put(g, brit(**kw) if j else deut(4, **kw), q[0], q[1], ang)
-        if k == 8:                                                                             # der Kanonier, frueher Friseur, schneidet einem knienden Deutschen das Haar
-            w = ta * 3.2; f = deut(5, muetze=False, kneel=True, nod=0.22, lean=0.04, reach=((0.26, 0.11, 0.56), (0.26, -0.11, 0.56))); self.put(g, f, FX, FY, -2.2)
-            e = np.array((math.cos(-2.2), math.sin(-2.2))); q = np.array((FX, FY)) - e * 0.52; sch = 0.5 + 0.5 * math.sin(w * 2.0); sw = 0.10 * math.sin(ta * 0.9)
-            b = brit(nod=0.42, lean=0.14, reach=((0.36, 0.10 + sw, 1.20), (0.40, -0.04 + sw, 1.26 + 0.02 * math.sin(ta * 1.3)))); h = np.asarray(b.hands[1], float); hl = np.asarray(b.hands[0], float)
-            for sg in (1, -1): I.limb(b, h + (0.0, 0, 0.0), h + (0.13, sg * 0.022 * sch, 0.01), 0.008, 0.005, (0.72, 0.74, 0.78), 5)
-            b.box(tuple(hl + (-0.01, -0.012, -0.05)), tuple(hl + (0.10, 0.012, 0.0)), (0.16, 0.12, 0.08))                         # Kamm in der Linken
-            self.put(g, b, q[0], q[1], -2.2); P["friseur"] = self.W(q[0], q[1], 1.95)
-        if k == 9:                                                                             # der Ball
-            B, bz = self.ball(ta); heim = [(-30.5, -2.0, False), (-28.0, -7.5, False), (-22.0, -1.0, True), (-21.0, -7.0, True), (-25.5, 0.5, False)]
-            for j, (hu, hv, deutsch) in enumerate(heim):
-                q, weg, ziel = self.spieler(j, ta); e = ziel - q; ang = math.atan2(e[1], e[0]) if np.linalg.norm(e) > 0.05 else 0.0; v_ = float(np.linalg.norm(self.spieler(j, ta + 0.1)[0] - self.spieler(j, ta - 0.1)[0])) / 0.2
-                kw = dict(walk=weg / (2.2 if v_ > 1.7 else 1.45), tempo="jog" if v_ > 1.7 else "walk") if v_ > 0.25 else dict(turn=0.0)
-                if j == 0 and ta < 1190.0: kw["reach"] = (None, (0.16, -0.30, 1.08))                                             # der Ball unterm Arm
-                f = deut(2 + j, **kw) if deutsch else brit(**kw)
-                if j == 0 and ta < 1190.0: hd = np.asarray(f.hands[1], float); f.sphere(tuple(hd + (0.0, 0.03, 0.06)), 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
-                self.put(g, f, q[0], q[1], ang)
-            if ta >= 1190.0: p = self.W(B[0], B[1], 0.11 + bz); g.sphere(p, 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
-            for j, (su, sv, deutsch) in enumerate(((-31.0, -11.4, True), (-29.6, -11.7, False), (-26.8, -11.3, True), (-23.9, -11.6, False), (-21.6, -11.3, True), (-19.4, -11.5, False), (-24.6, 3.9, True), (-28.2, 4.0, False))):   # Runde 10: Zuschauer am Rand, freuen sich (Arme hoch)
-                jb = max(0.0, math.sin(ta * 1.1 + j * 1.9)) ** 4 * sm(1190.4, 1191.4, ta); a_ = round(1.20 * jb, 2); b_ = round(0.2 + 2.1 * jb, 2); kw = dict(arms=((a_, b_), (a_, b_)), turn=round(0.15 * math.sin(ta * 0.5 + j), 2))
-                self.put(g, deut(10 + j, **kw) if deutsch else brit(**kw), su, sv, math.pi / 2 if sv < 0 else -math.pi / 2)
-            P["ball"] = self.W(-26.0, -4.0, 2.0)
+        if g2 > 0.02:
+            hl_ = np.asarray(f.hands[0], float)
+            for sy in (-0.022, 0.022): f.sphere(tuple(hl_ + (0.02, sy, 0.045)), 0.016, (0.80, 0.62, 0.22), 0.25, 8, 6)
+        self.put(g, f, BX, BY, 0.0); P["bf"] = self.W(BX, BY, 1.98)
+        f = leutnant(reach=((0.20 + 0.24 * g2, 0.14 - 0.28 * g2, 1.02), None) if g2 > 0.02 else None, nod=0.22 * g1 + 0.1 * g2)
+        for z_, on in ((1.31, ab1), (1.17, ab2)):                                              # die abgeschnittenen Knoepfe fehlen: dunkle Stellen am Rock (Faden)
+            if on: f.sphere((0.158, 0.0, z_), 0.017, (0.16, 0.17, 0.16), 0.0, 8, 6)
+        self.put(g, f, BX + 0.80, BY, math.pi); P["lt"] = self.W(BX + 0.80, BY, 1.98)
+        # 6 · zwei tauschen die Muetzen
+        t = ta - 1169.3; D = 0.95; r1 = sm(0.0, 0.5, t) * (1 - sm(0.5, 1.2, t)); ex = sm(0.5, 1.2, t) * (1 - sm(1.8, 2.5, t)); nimm = sm(1.0, 1.7, t) * (1 - sm(1.8, 2.6, t)); kopf = sm(1.8, 2.6, t) * (1 - sm(2.8, 3.4, t)); F_ = []
+        lach = 0.08 * math.sin(ta * 1.3) * sm(3.4, 4.4, t)
+        for j, deutsch in enumerate((False, True)):
+            rr = (0.10 + 0.32 * ex, -0.13 - 0.05 * ex, 0.95 + 0.72 * r1 + 0.20 * ex) if (r1 > 0.02 or ex > 0.02) else None; ll = None
+            if kopf > 0.02: ll = (0.10, 0.13, 1.10 + 0.57 * kopf)
+            elif nimm > 0.02: ll = (0.10 + 0.43 * nimm, 0.13 + 0.05 * nimm, 0.95 + 0.20 * nimm)
+            kw = dict(reach=(ll, rr), nod=0.08 - lach, h=1.74); f = deut(3, muetze=False, **kw) if deutsch else brit(muetze=False, **kw); F_.append(f)
+        for j, f in enumerate(F_):
+            eigen = kappe(f, j == 1); fremd = kappe(f, j == 0); hr_ = f.hr
+            if t < 0.5: I.add(f, eigen, f.Hd)
+            elif t < 1.8: I.add(f, eigen, I.tr(*(np.asarray(f.hands[1], float) + (0.02, 0, -hr_ * 0.55))))
+            elif t < 2.6: I.add(f, fremd, I.tr(*(np.asarray(f.hands[0], float) + (0.02, 0, -hr_ * 0.55))))
+            else: I.add(f, fremd, f.Hd)
+            self.put(g, f, TX - D / 2 + (D if j else 0.0), TY, math.pi if j else 0.0)
+        P["tausch"] = self.W(TX, TY, 1.95)
+        # 7 · der Fotograf; zwei treten noch in die Reihe
+        f = self.fig("fotograf", lambda: deut(8, lean=0.22, nod=0.2, reach=((0.36, 0.12, 1.26), (0.36, -0.12, 1.26)))); q = self.fp + self.fd * 0.52; self.put(g, f, q[0], q[1], self.fang + math.pi)
+        for j, i in enumerate((0, 5)):
+            ziel = np.array(self.fg) + self.fe * (i - 2.5) * 0.66; von = ziel + self.fe * (4.2 if i else -4.2) + self.fd * 1.6; u = sm(1172.6 + 0.5 * j, 1175.4 + 0.5 * j, ta); q = von + (ziel - von) * u; e = ziel - von
+            steht = u > 0.985 or u < 0.001; ang = math.atan2(e[1], e[0]) * (1 - sm(0.9, 1.0, u)) + self.fang * sm(0.9, 1.0, u)
+            f = self.fig(("fz", j, u > 0.5), lambda: brit() if j else deut(4)) if steht else (brit(walk=float(np.linalg.norm(e)) * u / 1.45, tempo="schleichen") if j else deut(4, walk=float(np.linalg.norm(e)) * u / 1.45, tempo="schleichen"))
+            self.put(g, f, q[0], q[1], ang if not (u < 0.001) else math.atan2(e[1], e[0]))
+        # 8 · der Kanonier, frueher Friseur: der Kunde kniet mit einem Tuch um die Schultern, die Schere klappert um den Kopf, Haare fallen; zwei warten und schauen zu
+        self.friseur(g, ta, P)
+        # 9 · Fussball
+        self.fussball(g, ta, P)
         return g, P
 
-    # Ball und Spieler: geschlossene Formeln (jedes Bild einzeln berechenbar)
-    KICK = [(1190.0, (-28.6, -3.6)), (1190.9, (-27.6, -4.2)), (1192.1, (-22.6, -2.4)), (1193.4, (-22.2, -6.2)), (1194.7, (-27.4, -6.6)), (1195.9, (-25.6, -0.6)), (1197.4, (-22.4, -2.0))]
-    WER = [0, 0, 2, 3, 1, 4, 2]
+    def _trauernd(self, k, deutsch):
+        kw = dict(nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92)))
+        if deutsch: return deut(5 + k, **kw)
+        f = brit(muetze=(k != 3), **kw)
+        if k == 3: hd = np.asarray(f.hands[0], float); m = Geo(); m.revolve([(0.10, 0.0), (0.10, 0.06), (0.0, 0.07)], 12, KHK); I.add(f, m, I.tr(*(hd + (0.06, 0.0, -0.04))) @ I.ry(1.4))   # die Muetze in der Hand
+        return f
+    def _pfarrer(self):
+        """Feldgeistlicher (dunkler Rock) liest aus einem kleinen Buch – ANNAHME: gemeinsame Beerdigung mit Gebet ist fuer den 25.12. vielfach belegt, Person und Ort nicht."""
+        f = brit(coat=(0.18, 0.17, 0.16), legs=(0.16, 0.15, 0.14), nod=0.40, reach=((0.32, 0.09, 1.12), (0.32, -0.09, 1.12)))
+        c = 0.5 * (np.asarray(f.hands[0], float) + np.asarray(f.hands[1], float)); bk = Geo(); bk.box((-0.06, -0.09, 0.0), (0.06, 0.09, 0.03), (0.12, 0.10, 0.09)); I.add(f, bk, I.tr(*(c + (0.02, 0, 0.02))) @ I.ry(-0.5))
+        f.box((0.17, -0.03, 1.36), (0.19, 0.03, 1.40), (0.92, 0.92, 0.90)); return f                              # weisser Kragen
+
+    def friseur(self, g, ta, P):
+        """Runde 12 (Nutzer: Frisier-Szene besser, mehr Details): Kunde kniet auf einem Sandsack, weisses Tuch um die Schultern, Muetze liegt daneben; der Friseur
+        geht mit Kamm und Schere um den Kopf (der Kopf neigt sich mit), Haarbueschel fallen aufs Tuch; Wasserschuessel und Rasiermesser auf einer Kiste; zwei warten.
+        ANNAHME: alle Einzelheiten ausser 'kniet geduldig' und 'frueher Friseur'."""
+        ak = -2.2; e = np.array((math.cos(ak), math.sin(ak))); n_ = np.array((-e[1], e[0])); kp = self.W(FX, FY)
+        z_ = 1.30 * ta; ny = 0.12 * math.sin(z_ * 0.5); nd = 0.22 + 0.10 * math.sin(z_ * 0.31)
+        f = deut(5, muetze=False, kneel=True, nod=round(nd, 3), turn=round(-0.6 * ny, 3), lean=0.04, reach=((0.26, 0.11, 0.56), (0.26, -0.11, 0.56)))
+        tuch = Geo(); tuch.revolve([(0.0, 0.0), (0.16, -0.01), (0.27, -0.10), (0.31, -0.24), (0.30, -0.27)], 16, (0.93, 0.93, 0.90)); I.add(f, tuch, f.T @ I.tr(0, 0, 0.60 * f.s) @ I.sc(0.80, 1.0, 1.0))
+        self.put(g, f, FX, FY, ak)
+        g.box((kp[0] - 0.30, kp[1] - 0.20, kp[2] - 0.02), (kp[0] + 0.30, kp[1] + 0.20, kp[2] + 0.10), (0.50, 0.45, 0.36))
+        m = Geo(); m.revolve([(0.11, 0.0), (0.11, 0.07), (0.0, 0.08)], 12, (0.36, 0.38, 0.33)); I.add(g, m, I.tr(*self.W(FX + 0.75 * n_[0], FY + 0.75 * n_[1], 0.0)))          # seine Muetze im Schnee
+        ki = np.array((FX, FY)) + n_ * -0.95 + e * 0.2; pk = self.W(ki[0], ki[1]); g.box((pk[0] - 0.24, pk[1] - 0.18, pk[2]), (pk[0] + 0.24, pk[1] + 0.18, pk[2] + 0.42), (0.44, 0.34, 0.22))
+        s = Geo(); s.revolve([(0.0, 0.0), (0.12, 0.0), (0.14, 0.07), (0.0, 0.06)], 14, (0.66, 0.68, 0.70)); I.add(g, s, I.tr(pk[0] + 0.06, pk[1], pk[2] + 0.42)); g.box((pk[0] - 0.18, pk[1] - 0.02, pk[2] + 0.42), (pk[0] - 0.05, pk[1] + 0.02, pk[2] + 0.44), (0.80, 0.80, 0.82))
+        # der Friseur geht in kleinen Schritten um den Kopf: von hinten-links nach hinten-rechts und zurueck (Umlauf 9 s)
+        w = 0.5 - 0.5 * math.cos(2 * math.pi * ((ta - 1150.0) / 9.0)); wa = -2.2 + math.pi + (-0.75 + 1.5 * w); r_ = 0.56; pos = np.array((FX, FY)) + r_ * np.array((math.cos(wa), math.sin(wa))); blick = wa + math.pi
+        sch = 0.5 + 0.5 * math.sin(ta * 2 * math.pi * 2.2); kh = np.asarray(f.Hd[:3, 3], float); kopf_w = (kp[0] + kh[0] * math.cos(ak) - kh[1] * math.sin(ak), kp[1] + kh[0] * math.sin(ak) + kh[1] * math.cos(ak), kp[2] + kh[2])
+        lk = I.lokal(kopf_w, self.W(*pos)[0], self.W(*pos)[1], self.W(*pos)[2], blick)
+        b = brit(nod=0.42, lean=0.12, reach=((lk[0] - 0.06, lk[1] + 0.12, lk[2] + 0.04), (lk[0] - 0.04, lk[1] - 0.06, lk[2] + 0.10 + 0.02 * math.sin(ta * 1.3))), walk=round(w * 0.6, 3) if abs(math.sin(2 * math.pi * ((ta - 1150.0) / 9.0))) > 0.15 else None, tempo="schleichen")
+        h = np.asarray(b.hands[1], float); hl = np.asarray(b.hands[0], float)
+        for sg in (1, -1): I.limb(b, h, h + (0.13, sg * 0.022 * sch, 0.01), 0.008, 0.005, (0.72, 0.74, 0.78), 5)
+        b.box(tuple(hl + (-0.01, -0.012, -0.05)), tuple(hl + (0.10, 0.012, 0.0)), (0.16, 0.12, 0.08))                         # Kamm in der Linken
+        self.put(g, b, pos[0], pos[1], blick); P["friseur"] = self.W(pos[0], pos[1], 1.95)
+        for k in range(5):                                                                                                     # fallende Haarbueschel
+            q = ((ta * 0.7 + k * 0.23) % 1.0); x = kopf_w[0] + 0.10 * math.sin(k * 2.1); y = kopf_w[1] + 0.10 * math.cos(k * 1.7)
+            g.sphere((x, y, kopf_w[2] - 0.05 - 0.40 * q), 0.018, (0.24, 0.19, 0.13), 0.0, 6, 4)
+        for k, (dx, dy, deutsch) in enumerate(((1.6, -0.6, True), (1.8, 0.5, True))):                                          # zwei warten, schauen zu
+            q = np.array((FX, FY)) - e * dx + n_ * dy; f = self.fig(("warten", k), lambda: deut(6 + k, nod=0.12, arms=((0.18, 0.9), (0.18, 0.9)) if k == 0 else ((0.05, 0.2), (0.25, 1.6)), turn=0.2)); self.put(g, f, q[0], q[1], ak)
+
+    # Ball und Spieler (Runde 12, Nutzer 6:55: einfache Paesse, ein Englaender passt zu einem Deutschen, Tor, ein Englaender umarmt einen Deutschen)
+    # (Zeit, Ort, Wer stoesst) – j: 0 Brite (bringt den Ball), 1 Brite, 2 Deutscher, 3 Deutscher (schiesst), 4 Brite im Tor
+    KICK = [(1189.9, (-28.6, -3.6), None), (1190.4, (-28.6, -3.6), 0), (1191.4, (-25.2, -1.3), 2), (1192.3, (-22.6, -5.5), 1), (1193.15, (-20.4, -2.8), 3), (1193.75, (-16.4, -3.4), None), (1194.4, (-15.5, -3.3), None)]
     def ball(self, ta):
-        K = self.KICK
+        K = [(t, p) for t, p, _ in self.KICK]
+        b_, h_ = self._ball(ta); return b_ + np.array(OFF), h_
+    def _ball(self, ta):
+        K = [(t, p) for t, p, _ in self.KICK]
         if ta <= K[0][0]: return np.array(K[0][1]), 0.0
         for (t0, a), (t1, b) in zip(K[:-1], K[1:]):
             if ta <= t1:
-                u = (ta - t0) / (t1 - t0); w = 1 - (1 - u) ** 1.6; d = math.hypot(b[0] - a[0], b[1] - a[1]); return np.array(a) + (np.array(b) - np.array(a)) * w, 0.10 * d * 4 * w * (1 - w) * (0.5 if d < 2 else 1.0)
+                u = (ta - t0) / (t1 - t0); w = 1 - (1 - u) ** 1.6; d = math.hypot(b[0] - a[0], b[1] - a[1]); return np.array(a) + (np.array(b) - np.array(a)) * w, (0.06 * d * 4 * u * (1 - u) if d > 1.0 else 0.0)
         return np.array(K[-1][1]), 0.0
+    HEIM = [(-30.5, -2.0), (-24.0, -6.5), (-25.8, 0.6), (-21.6, -1.0), (-17.9, -4.4)]
     def _spur(self, j):
-        """Wegpunkte eines Spielers: (Zeit, Ort). Die beiden Briten kommen mit dem Ball von Westen; dann laeuft jeder zu 'seinem' Abstoss und sonst locker zum Ball hin."""
-        heim = [(-30.5, -2.0), (-28.0, -7.5), (-22.0, -1.0), (-21.0, -7.0), (-25.5, 0.5)][j]; S = []
-        if j == 0: S += [(1183.3, (-36.4, -3.0)), (1189.8, (-29.2, -3.6))]
-        elif j == 1: S += [(1183.3, (-36.0, -4.3)), (1189.8, (-28.9, -5.0)), (1190.8, (-28.2, -6.6))]
-        else: S += [(1183.3, heim), (1190.4, heim)]
-        for i, (t, p) in enumerate(self.KICK[1:], 1):
-            if self.WER[i] == j: S.append((t - 0.08, (p[0] + (0.35 if p[0] < -25 else -0.35), p[1] + 0.1)))
-            else: S.append((t, (heim[0] + 0.30 * (p[0] - heim[0]), heim[1] + 0.30 * (p[1] - heim[1]))))
+        heim = self.HEIM[j]; S = []
+        if j == 0: S += [(1183.3, (-38.4, -3.0)), (1189.6, (-29.2, -3.6)), (1190.3, (-29.1, -3.6)), (1191.6, (-28.0, -2.6))]
+        elif j == 1: S += [(1183.3, (-38.0, -4.3)), (1189.6, (-28.9, -5.0)), (1190.6, (-24.6, -6.2)), (1192.18, (-22.95, -5.55)), (1192.6, (-22.4, -5.2)), (1193.9, (-21.0, -3.25)), (1196.0, (-21.0, -3.25)), (1199.0, (-21.0, -3.25))]
+        elif j == 2: S += [(1183.3, heim), (1190.3, heim), (1191.28, (-25.55, -1.3)), (1192.2, (-25.0, -1.6))]
+        elif j == 3: S += [(1183.3, heim), (1191.5, heim), (1193.0, (-20.75, -2.8)), (1193.6, (-20.2, -2.85)), (1199.0, (-20.2, -2.85))]
+        else: S += [(1183.3, heim), (1193.2, heim), (1193.55, (-17.7, -3.9)), (1194.5, (-17.6, -3.9))]
+        if j in (0, 2): S += [(1199.0, S[-1][1])]
+        if j == 4: S += [(1199.0, S[-1][1])]
         return S
     def spieler(self, j, ta):
         c = self._zc.get(("sp", j))
         if c is None:
-            S = self._spur(j); T = np.arange(1183.0, 1198.0, 0.05); X = np.interp(T, [s[0] for s in S], [s[1][0] for s in S]); Y = np.interp(T, [s[0] for s in S], [s[1][1] for s in S]); kern = np.hanning(17); kern /= kern.sum()
-            X = np.convolve(np.pad(X, 8, mode="edge"), kern, "valid"); Y = np.convolve(np.pad(Y, 8, mode="edge"), kern, "valid"); L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(X), np.diff(Y)))]); c = self._zc[("sp", j)] = (T, X, Y, L)
+            S = self._spur(j); T = np.arange(1183.0, 1199.5, 0.05); X = np.interp(T, [s[0] for s in S], [s[1][0] for s in S]); Y = np.interp(T, [s[0] for s in S], [s[1][1] for s in S]); kern = np.hanning(9); kern /= kern.sum()
+            X = np.convolve(np.pad(X, 4, mode="edge"), kern, "valid") + OFF[0]; Y = np.convolve(np.pad(Y, 4, mode="edge"), kern, "valid") + OFF[1]; L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(X), np.diff(Y)))]); c = self._zc[("sp", j)] = (T, X, Y, L)
         T, X, Y, L = c; q = np.array((np.interp(ta, T, X), np.interp(ta, T, Y))); w = float(np.interp(ta, T, L)); v = np.array((np.interp(ta + 0.25, T, X), np.interp(ta + 0.25, T, Y))) - np.array((np.interp(ta - 0.25, T, X), np.interp(ta - 0.25, T, Y)))
         if np.linalg.norm(v) > 0.22: ziel = q + v
-        else: B, _ = self.ball(ta); ziel = B
-        return q, w, ziel
-
-    # ---- Kamera
-    def kam(self, k, ta):
-        a, b = GRENZEN[k], GRENZEN[k + 1]; u = (ta - (a - UEB)) / ((b + UEB) - (a - UEB)); u = min(1.0, max(0.0, u)); u = u * u * (3 - 2 * u) * 0.5 + u * 0.5                 # weich an den Enden, kaum Spitzentempo
-        G = self.G; uc = float(G.uc(CV))
-        K = {0: ((22.0, 0.0, 1.0, 80.0, 141.0, 6.0, 40.0), (24.0, 0.0, 1.0, 75.0, 138.5, 5.6, 40.0)),
-             1: ((uc - CU - 2.4, 0.0, 0.75, 13.5, 66.0, 2.6, 34.0), (uc - CU - 2.9, 0.0, 0.80, 12.2, 64.0, 3.0, 34.0)),
-             2: ((-8.5, -6.5, 1.0, 18.0, 1.0, 10.0, 34.0), (-10.6, -3.4, 1.0, 17.0, -4.0, 9.6, 34.0)),
-             3: ((-2.2, 13.4, 0.8, 23.0, -20.0, 10.0, 30.0), (-1.2, 13.7, 0.8, 21.5, -17.0, 9.6, 30.0)),
-             4: ((4.75, 11.4, 1.10, 9.6, -20.0, 5.6, 27.0), (4.75, 11.4, 1.12, 8.2, -15.0, 5.2, 27.0)),
-             5: ((BX + 0.4, BY, 1.10, 8.6, 6.0, 6.0, 30.0), (BX + 0.4, BY, 1.14, 7.6, 11.0, 5.6, 30.0)),
-             6: ((-5.5, -9.6, 1.05, 12.5, -32.0, 8.6, 30.0), (-5.5, -9.8, 1.08, 11.0, -27.0, 8.0, 30.0)),
-             7: ((-21.0, -20.6, 1.0, 14.6, -38.0, 8.6, 30.0), (-21.2, -20.4, 1.0, 14.0, -36.0, 8.2, 30.0)),
-             8: ((FX - 0.25, FY - 0.15, 1.0, 7.4, -54.0, 6.0, 30.0), (FX - 0.25, FY - 0.15, 1.02, 6.7, -48.0, 5.6, 30.0)),
-             9: ((-26.5, -4.0, 0.9, 14.5, -72.0, 9.0, 34.0), (-22.0, -3.5, 0.9, 29.0, -64.0, 13.0, 34.0))}[k]
-        if k == 9: u = sm(1191.6, 1197.4, ta)                                                 # lange nah am Ball, erst zum Schlusssatz ruhig zurueck und hinauf
-        p = [x + (y - x) * u for x, y in zip(*K)]; t = self.W(p[0], p[1], p[2]); return drei.Cam(t, p[3], p[4], p[5], p[6])
-    SCH = {0: (20.0, 0.0, 300.0), 1: (80.0, 0.0, 60.0), 2: (-9.0, -2.0, 48.0), 3: (-2.0, 12.0, 45.0), 4: (4.5, 11.0, 26.0), 5: (BX, BY, 22.0), 6: (-5.5, -9.0, 34.0), 7: (-21.0, -20.0, 30.0), 8: (FX, FY, 22.0), 9: (-14.0, -3.0, 95.0), 11: (-92.0, 6.0, 40.0), 41: (4.5, 11.0, 26.0), 51: (BX, BY, 22.0)}
+        else: B, _ = self.ball(ta); ziel = B if np.linalg.norm(B - q) > 0.3 else q + (1.0, 0.0)
+        return q, w, ziel, float(np.linalg.norm(v)) / 0.5
+    def fussball(self, g, ta, P):
+        B, bz = self.ball(ta); D_ = (False, False, True, True, False)
+        hug = sm(1193.9, 1194.4, ta)
+        for j, deutsch in enumerate(D_):
+            q, weg, ziel, v_ = self.spieler(j, ta); e = ziel - q; ang = math.atan2(e[1], e[0]) if np.linalg.norm(e) > 0.05 else 0.0
+            if j in (1, 3) and hug > 0:                                                         # die Umarmung: der Brite (1) und der Torschuetze (3) drehen sich zueinander
+                o = self.spieler(3 if j == 1 else 1, ta)[0]; ang = math.atan2(o[1] - q[1], o[0] - q[0])
+            kw = dict(walk=round(weg / (2.2 if v_ > 1.8 else 1.45), 3), tempo="jog" if v_ > 1.8 else "walk") if v_ > 0.25 else dict(turn=0.0)
+            if j == 0 and ta < 1189.9: kw["reach"] = (None, (0.16, -0.30, 1.08))                                                  # der Ball unterm Arm
+            f = deut(2 + j, **kw) if deutsch else brit(**kw); d_ = f
+            for tk, _, wer in self.KICK:                                                        # der Stoss: das Bein schwingt durch, die Arme weiten sich
+                if wer != j: continue
+                kk = sm(tk - 0.35, tk - 0.12, ta) * (1 - sm(tk + 0.22, tk + 0.50, ta))
+                if kk > 0.004:
+                    kw2 = dict(step=round(-0.85 + 1.9 * sm(tk - 0.14, tk + 0.10, ta), 3), lean=round(-0.10 * sm(tk - 0.1, tk + 0.1, ta), 3), arms=((0.35, 0.3), (0.45, 0.3)))
+                    d_ = KL.blend(f, deut(2 + j, **kw2) if deutsch else brit(**kw2), kk)
+            if j == 4 and 1193.1 < ta < 1195.0:                                                 # der Torwart streckt sich zu spaet
+                le = sm(1193.3, 1193.6, ta) * (1 - sm(1194.2, 1194.8, ta)); d_ = f = brit(lean=round(0.35 * le, 3), reach=((0.25, 0.40 + 0.3 * le, 0.9 + 0.3 * le), (0.25, -0.20, 0.9)))
+            if j in (1, 3) and hug > 0:                                                         # sie fallen sich in die Arme, wiegen sich
+                sw = 0.04 * math.sin(ta * 3.0) * hug; kw3 = dict(lean=round(0.12 * hug, 3), nod=0.1, reach=((0.30, 0.22, 1.30 + sw), (0.30, -0.22, 1.30 - sw)))
+                fh = deut(2 + j, **kw3) if deutsch else brit(**kw3); d_ = KL.blend(f, fh, hug) if hug < 0.999 else fh
+            M = I.place(*self.W(q[0], q[1]), ang); I.add(g, d_, M)
+            if j == 0 and ta < 1189.9: hd = np.asarray(f.hands[1], float); c_ = (M @ np.append(hd + (0.0, 0.03, 0.06), 1.0))[:3]; g.sphere(tuple(c_), 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
+        if ta >= 1189.9: p = self.W(B[0], B[1], 0.11 + bz); g.sphere(p, 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
+        jub = sm(1193.75, 1194.3, ta)
+        for j, (su, sv, deutsch) in enumerate(((-31.0, -11.4, True), (-29.6, -11.7, False), (-26.8, -11.3, True), (-23.9, -11.6, False), (-21.6, -11.3, True), (-19.4, -11.5, False), (-35.6, -1.2, True), (-35.3, -6.0, False), (-35.9, -3.5, False), (-15.6, -7.6, True))):   # Zuschauer am Rand: beim Tor Arme hoch, Muetzen geschwenkt
+            jb = (0.35 + 0.65 * max(0.0, math.sin(ta * 4.2 + j * 1.9))) * jub + 0.25 * max(0.0, math.sin(ta * 1.1 + j * 1.9)) ** 4 * sm(1190.4, 1191.4, ta) * (1 - jub)
+            jb = round(jb * 20) / 20; a_ = round(1.25 * jb, 2); b_ = round(0.2 + 2.1 * jb, 2); kw = dict(arms=((a_, b_), (round(a_ * (0.6 if j % 3 else 1.0), 2), b_)), turn=round(0.15 * math.sin(round(ta * 2) / 2 * 0.5 + j), 2))
+            f = self.fig(("zu", j, a_, b_, kw["turn"]), lambda: deut(10 + j, **kw) if deutsch else brit(**kw))
+            self.put(g, f, su + OFF[0], sv + OFF[1], math.pi / 2 if sv < -10.0 else (0.0 if su < -33.0 else -math.pi / 2))
+        P["ball"] = self.W(-26.0 + OFF[0], -4.0 + OFF[1], 2.0); P["tor"] = self.W(-17.5 + OFF[0], -3.7 + OFF[1], 1.0)
 
     # ---- ein Durchgang: Welt zeichnen -> Bild (ohne Schrift)
     def licht(self):
         self.R.env = dict(sunDir=SONNE, sunCol=(1.50, 1.14, 0.82), skyCol=(0.54, 0.64, 0.86), gndCol=(0.47, 0.48, 0.53), fogCol=(0.88, 0.89, 0.93), zenith=(0.26, 0.46, 0.86), stars=0.0, wolken=0.0); self.R.lights = []
-    def welt(self, k, ta, cam, schrift=False):
-        R = self.R; G = self.G; self.licht(); ks = k if k < 10 else k // 10; g, P = self.akt(k, ta); fest = [G.m_band, G.m_feld, G.m_ausbau, G.m_feld2]; dyn = self._mesh("akt%d" % k, g) if len(g.p) else None
-        if ks >= 3: fest += [self.m_grab]
-        if ks >= 4: fest += [self.m_volk]
-        if ks >= 6: fest += [self.m_foto]
-        if ks >= 9: fest += [self.m_platz]
-        du, dv, rad = self.SCH[k]; c = self.W(du, dv); R.sonne(fest + ([dyn] if dyn is not None else []), center=c, radius=rad, soft=0.5 if rad > 100 else 0.16)
+    def welt(self, ta, cam, schrift=False, lupe_brit=False, slot="a"):
+        R = self.R; G = self.G; self.licht(); g, P = self.akt(ta, lupe_brit); fest = [G.m_band, G.m_feld, G.m_ausbau, G.m_feld2] + ([self.m_grab, self.m_volk, self.m_extra, self.m_foto, self.m_platz] if ta >= T_VOLK else []); dyn = self._mesh("akt" + slot, g) if len(g.p) else None
+        rad = float(np.clip(2.6 * cam.dist, 22.0, 300.0)); R.sonne(fest + ([dyn] if dyn is not None else []), center=cam.target, radius=rad, soft=0.5 if rad > 100 else 0.16 + 0.34 * ramp(rad, 30.0, 100.0))
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 300.0)); e = np.array(cam.eye, float); D = 0.8 * cam.far; p = e + np.array(SONNE) * D
         for rad_, al, em in [(900.0 * 0.945 ** q, 0.011 + 0.0011 * q, 1.0 + 0.02 * q) for q in range(44)] + [(70.0, 1.0, 3.4)]:
             R.draw(G.m_sonne, I.place(p[0], p[1], p[2], 0.0, rad_ * D / 6000.0), alpha=al, emis=em, lit=0.0, depth_write=False)
@@ -402,62 +598,70 @@ class Szene:
             z0 = float(G.z(u, v)) if ("r", i) not in self._zc else self._zc[("r", i)]; self._zc[("r", i)] = z0
             for j in range(9):
                 q = (ta * 0.055 + j / 9.0 + 0.37 * i) % 1.0; R.draw(self.m_hauch, I.place(self.x0 + u + 1.6 * q * q + 0.25 * math.sin(ta * 0.3 + j * 2.1) * q, self.y0 + v + 0.5 * q, z0 + 0.4 + 11.0 * q, 0.0, 0.30 + 1.5 * q), alpha=0.20 * min(1.0, q * 7) * (1 - q) ** 1.2, lit=0.0, emis=0.82, depth_write=False)
-        if ks in (4, 5, 6, 8) and k < 10:                                                      # Atem in der Kaelte bei den Sprechenden
-            for i, key in enumerate(("wil", "dt", "bf", "lt", "tausch", "friseur")):
+        gx, gy, gz = self.glut if ta >= T_VOLK else (0.0, 0.0, -999.0); fl = 1.0 + 0.10 * math.sin(ta * 2.3) + 0.05 * math.sin(ta * 5.1)                  # Glut im Kohlebecken, Rauchfaden
+        R.draw(self.m_glut, I.place(gx, gy, gz, 0.0, 1.0) @ I.sc(0.17, 0.17, 0.05), emis=1.4 * fl, lit=0.0); R.draw(self.m_glut, I.place(gx, gy, gz + 0.06, 0.0, 0.30), emis=1.0, lit=0.0, alpha=0.10 * fl, depth_write=False)
+        for j in range(7):
+            q = (ta * 0.12 + j / 7.0) % 1.0; R.draw(self.m_hauch, I.place(gx + 0.6 * q * q, gy + 0.2 * q, gz + 0.1 + 3.2 * q, 0.0, 0.08 + 0.45 * q), alpha=0.16 * min(1.0, q * 6) * (1 - q), lit=0.0, emis=0.7, depth_write=False)
+        if cam.dist < 25.0:                                                                    # Atem in der Kaelte bei den Sprechenden
+            for i, key in enumerate(("wil", "dt", "bf", "lt", "tausch", "friseur", "pfarrer")):
                 if key not in P: continue
                 x, y, z = P[key]; q = (ta * 0.33 + 0.41 * i) % 1.0
                 if q < 0.6: q /= 0.6; R.draw(self.m_hauch, I.place(x + 0.05 * math.sin(i * 2.0), y - 0.12 - 0.16 * q, z - 0.30 + 0.10 * q, 0.0, 0.04 + 0.11 * q), alpha=0.16 * min(1.0, q * 5) * (1 - q) ** 1.3, lit=0.0, emis=0.9, depth_write=False)
         return P
-    def durchgang(self, k, ta):
-        cam = self.kam(k, ta); P = self.welt(k, ta, cam); im = self.R.end(None, bloom=0.42, thr=1.0, vig=0.30, fade=1.0); return im, cam, P
-    def lupenbild(self, k, ta, cam, schrift=False):
-        self.welt(k, ta, cam, schrift); li = Image.fromarray(self.R.end(None, bloom=0.30, thr=1.0, vig=0.0, fade=1.0)); w, h = li.size; return li.crop(((w - h) // 2, 0, (w + h) // 2, h))
+    def bild(self, ta, cam):
+        """Nur die Welt (ohne Schrift, ohne Blende) – fuer q_messines, das aus diesem Bild weiter hinauf fliegt."""
+        self.welt(ta, cam, slot="q"); return self.R.end(None, bloom=0.42, thr=1.0, vig=0.30, fade=1.0)
+    def lupenbild(self, ta, cam, schrift=False, lupe_brit=False):
+        self.welt(ta, cam, schrift, lupe_brit, slot="l"); li = Image.fromarray(self.R.end(None, bloom=0.30, thr=1.0, vig=0.0, fade=1.0)); w, h = li.size; return li.crop(((w - h) // 2, 0, (w + h) // 2, h))
 
     # ---- Bild
     def frame(self, t):
-        ta = t + A0; k = max(0, min(9, int(np.searchsorted(GRENZEN, ta, side="right")) - 1)); lup = None
-        # Lupenbilder zuerst (eigener Durchgang)
-        if k == 1 and 1106.9 < ta < 1111.45:
-            v = CV + 6.0; ub = float(self.G.ub(v)); p = (self.x0 + ub + 1.6, self.y0 + v, self.z(ub + 2.6, v) + 1.25); lup = (self.lupenbild(11, ta, drei.Cam(p, 8.5, 258.0, 5.0, 28.0)), None, "THE BRITISH LINE", "190 M ACROSS THE FIELD", auf(ta, 1107.0, 1111.4, 0.5), drei.TEXT)
-        if k == 4 and 1127.2 < ta < 1131.7:
-            lup = (self.lupenbild(41, ta, drei.Cam(self.kreuzpunkt, 2.3, -6.0, 3.0, 24.0), True), self.kreuzpunkt, "“FÜR VATERLAND UND FREIHEIT”", "FOR FATHERLAND AND FREEDOM", auf(ta, 1127.3, 1131.6, 0.5), drei.AMBER)
-        im, cam, P = None, None, {}
-        if k == 5 and 1156.2 < ta < 1163.05:
-            _, P5 = self.akt(51, ta) if False else (None, None); kp = self.W(BX + 0.80 * 0.55, BY, 1.20); zu = sm(1159.9, 1160.6, ta)
-            lc = drei.Cam((kp[0], kp[1], kp[2] - 0.10 * zu), 2.7, 8.0, 4.0, 24.0); lup = (self.lupenbild(51, ta, lc), kp, "WIRE CUTTERS" if ta < 1160.2 else "TWO BUTTONS EACH", "TWO BUTTONS OFF THE LIEUTENANT'S COAT" if ta < 1160.2 else "A SWAP", auf(ta, 1156.3, 1163.0, 0.5), drei.AMBER)
-        im, cam, P = self.durchgang(k, ta)
-        # weiche Ueberblendung zur Nachbareinstellung
-        for j, gr in ((k - 1, GRENZEN[k]), (k + 1, GRENZEN[k + 1])):
-            if 0 <= j <= 9 and abs(ta - gr) < UEB:
-                w = ease((ta - (gr - UEB)) / (2 * UEB)); w = (1 - w) if j > k else w                 # w = Anteil DIESER Einstellung
-                im2, _, _ = self.durchgang(j, ta); im = (im.astype(np.float32) * w + im2.astype(np.float32) * (1 - w) + 0.5).astype(np.uint8); break
-        else: w = 1.0
-        o = Overlay(cam); self.schrift(o, ta, k, cam, P, w, lup)
-        if k == 6: a = auf(ta, 1163.7, 1168.7, 0.5) * w; KG.lupe(o, self.gh, (1560, 320), 190, col=drei.RED, titel="GHELUVELT · LATE OCTOBER", unter="A GREY CAP IN THE FOG", seite="l", ein=a) if a > 0.004 else None
-        im = lageplan.nah(im, "st_yvon", auf(ta, 1102.0, 1106.5, 0.5), ta, "ro", "25 DEC 1914")      # die gemeinsame Nahkarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
+        ta = t + A0; lup = None
+        if 1106.9 < ta < 1111.45:
+            v = CV + 6.0; ub = float(self.G.ub(v)); p = (self.x0 + ub + 1.6, self.y0 + v, self.z(ub + 2.6, v) + 1.25); lup = (self.lupenbild(ta, drei.Cam(p, 8.5, 258.0, 5.0, 28.0), lupe_brit=True), None, "THE BRITISH LINE", "190 M ACROSS THE FIELD", auf(ta, 1107.0, 1111.4, 0.5), drei.TEXT, (1665, 330), 172)
+        if 1127.2 < ta < 1131.7:
+            lup = (self.lupenbild(ta, drei.Cam(self.kreuzpunkt, 2.3, -6.0, 3.0, 24.0), True), self.kreuzpunkt, "“FÜR VATERLAND UND FREIHEIT”", "FOR FATHERLAND AND FREEDOM", auf(ta, 1127.3, 1131.6, 0.5), drei.AMBER, (1540, 330), 215)
+        if 1156.2 < ta < 1163.05:
+            kp = self.W(BX + 0.80 * 0.55, BY, 1.20); zu = sm(1159.9, 1160.6, ta)
+            lc = drei.Cam((kp[0], kp[1], kp[2] - 0.10 * zu), 2.7, 8.0, 4.0, 24.0); lup = (self.lupenbild(ta, lc), kp, "WIRE CUTTERS" if ta < 1160.2 else "TWO BUTTONS EACH", "TWO BUTTONS OFF THE LIEUTENANT'S COAT" if ta < 1160.2 else "A SWAP", auf(ta, 1156.3, 1163.0, 0.5), drei.AMBER, (1540, 330), 215)
+        cam = self.kam(ta); P = self.welt(ta, cam); im = self.R.end(None, bloom=0.42, thr=1.0, vig=0.30, fade=1.0)
+        o = Overlay(cam); self.schrift(o, ta, cam, P, lup)
+        a = auf(ta, 1163.7, 1168.7, 0.5); KG.lupe(o, self.gh, (1560, 320), 190, col=drei.RED, titel="GHELUVELT · LATE OCTOBER", unter="A GREY CAP IN THE FOG", seite="l", ein=a) if a > 0.004 else None
+        im = lageplan.nah(im, "st_yvon", auf(ta, 1102.0, 1106.0, 0.5), ta, "ro", "25 DEC 1914")      # die gemeinsame Nahkarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
         if o.used:
             b = Image.fromarray(im).convert("RGBA"); ov = o.im if o.im.size == b.size else o.im.resize(b.size, Image.LANCZOS); b.alpha_composite(ov); im = np.asarray(b.convert("RGB"))
-        f = ramp(ta, A0 + 0.05, A0 + 0.75) * (1 - ramp(ta, A0 + DUR - 0.55, A0 + DUR - 0.05))
+        f = ramp(ta, A0 + 0.05, A0 + 0.75) if self.EINBLENDEN else 1.0                       # Runde 12: keine Abblende am Ende mehr – q_messines fliegt aus diesem Bild weiter hinauf
         if f < 0.999: im = (im.astype(np.float32) * f + 0.5).astype(np.uint8)
         return im
 
-    def schrift(self, o, ta, k, cam, P, w, lup):
+    def schrift(self, o, ta, cam, P, lup):
         if lup is not None and lup[4] > 0.004:
             an = cam.px(lup[1]) if lup[1] is not None else None; kw = dict(anker=(an[0], an[1])) if an is not None else {}
-            KG.lupe(o, lup[0], (1540, 330), 215, titel=lup[2], unter=lup[3], seite="l", ein=lup[4] * w, col=lup[5], **kw)
-        KG.tafel(o, "ST. YVON · 25 DECEMBER 1914", "NO MAN'S LAND · CHRISTMAS MORNING", auf(ta, 1102.4, 1109.6, 0.5))
+            KG.lupe(o, lup[0], lup[6], lup[7], titel=lup[2], unter=lup[3], seite="l", ein=lup[4], col=lup[5], **kw)
+        # Runde 12 (Nutzer 5:29): das Datum gross und mittig, wie der grosse Zeitstempel sonst
+        a = auf(ta, 1105.7, 1111.0, 0.6)
+        if a > 0.004:
+            o.plate((960 - 400, 62, 960 + 400, 222), 0.80 * a); o.text((960, 76), "25 DECEMBER 1914", "Inter-Bold.otf", 66, drei.AMBER, a, "m", 3.0, shadow=False)
+            o.text((960, 166), "CHRISTMAS MORNING", "Inter-Medium.otf", 30, drei.TEXT, a, "m", 6.0, shadow=False)
+        KG.tafel(o, "ST. YVON", "NO MAN'S LAND · 3 KM SOUTH OF MESSINES", auf(ta, 1102.4, 1111.0, 0.5))
         KG.tafel(o, "THE DEAD OF 19 DECEMBER", "LYING BETWEEN THE LINES SINCE THE ATTACK", auf(ta, 1112.3, 1123.2, 0.5))
-        if k == 2 and "trage1" in P:
-            KG.schild(o, P["trage1"], "SOMERSET LIGHT INFANTRY", auf(ta, 1115.8, 1119.3, 0.4) * w, dx=-250, dy=-90, size=26, sub="HAMPSHIRE REGIMENT"); KG.schild(o, P["trage0"], "SAXONS", auf(ta, 1117.3, 1119.3, 0.4) * w, dx=60, dy=-80, size=26)
-        if k == 4 and "wil" in P:
-            KG.schild(o, P["wil"], "HENRY WILLIAMSON", auf(ta, 1124.1, 1131.2, 0.4) * w, dx=-330, dy=-70, size=28, sub="LONDON RIFLE BRIGADE · AGE 19")
-            blase.zeichne(o, cam, P["wil"], "p_gott_brit", auf(ta, 1134.2, 1139.8, 0.4) * w, seite="l", gross=1.5); blase.zeichne(o, cam, P["dt"], "p_gott_dt", auf(ta, 1140.5, 1143.5, 0.4) * w, seite="r", gross=1.5)
-            blase.zeichne(o, cam, P["dt"], "p_tanne", auf(ta, 1145.0, 1149.2, 0.4) * w, seite="r", gross=1.5)
+        if "trage1" in P:
+            KG.schild(o, P["trage1"], "SOMERSET LIGHT INFANTRY", auf(ta, 1115.8, 1119.3, 0.4), dx=-250, dy=-90, size=26, sub="HAMPSHIRE REGIMENT"); KG.schild(o, P["trage0"], "SAXONS", auf(ta, 1117.3, 1119.3, 0.4), dx=60, dy=-80, size=26)
+        if "pfarrer" in P: KG.schild(o, P["pfarrer"], "A CHAPLAIN READS", auf(ta, 1120.2, 1123.3, 0.4), dx=60, dy=-80, size=24, sub="ONE SERVICE FOR BOTH SIDES")
+        if "wil" in P:
+            KG.schild(o, P["wil"], "HENRY WILLIAMSON", auf(ta, 1124.1, 1131.2, 0.4), dx=-330, dy=-70, size=28, sub="LONDON RIFLE BRIGADE · AGE 19")
+            blase.zeichne(o, cam, P["wil"], "p_gott_brit", auf(ta, 1134.2, 1139.8, 0.4), seite="l", gross=1.5); blase.zeichne(o, cam, P["dt"], "p_gott_dt", auf(ta, 1140.5, 1143.5, 0.4), seite="r", gross=1.5)
+            blase.zeichne(o, cam, P["dt"], "p_tanne", auf(ta, 1145.0, 1149.2, 0.4), seite="r", gross=1.5)
         KG.tafel(o, "TOLD MANY YEARS LATER", "HENRY WILLIAMSON'S RECOLLECTION", auf(ta, 1132.1, 1149.3, 0.5))
-        if k == 5 and "bf" in P: KG.schild(o, P["bf"], "BRUCE BAIRNSFATHER", auf(ta, 1150.5, 1155.9, 0.4) * w, dx=-360, dy=-60, size=28, sub="ROYAL WARWICKSHIRE REGIMENT"); KG.schild(o, P["lt"], "GERMAN LIEUTENANT", auf(ta, 1157.0, 1162.6, 0.4) * w * 0.0, dx=80, dy=-60, size=24)
-        if k == 6 and "tausch" in P: KG.schild(o, P["tausch"], "CAPS SWAPPED", auf(ta, 1170.2, 1172.6, 0.4) * w, dx=-230, dy=-70, size=26)
-        if k == 8 and "friseur" in P: KG.schild(o, P["friseur"], "MACHINE-GUNNER", auf(ta, 1177.0, 1183.0, 0.4) * w, dx=-320, dy=-50, size=26, sub="A BARBER BEFORE THE WAR")
+        if "bf" in P: KG.schild(o, P["bf"], "BRUCE BAIRNSFATHER", auf(ta, 1150.8, 1155.9, 0.4), dx=-360, dy=-60, size=28, sub="ROYAL WARWICKSHIRE REGIMENT")
+        if "tausch" in P: KG.schild(o, P["tausch"], "CAPS SWAPPED", auf(ta, 1170.2, 1172.8, 0.4), dx=-230, dy=-70, size=26)
+        if "friseur" in P: KG.schild(o, P["friseur"], "MACHINE-GUNNER", auf(ta, 1177.0, 1183.0, 0.4), dx=-320, dy=-50, size=26, sub="A BARBER BEFORE THE WAR")
         KG.tafel(o, "KURT ZEHMISCH · DIARY", "134TH SAXON INFANTRY · 25 DECEMBER 1914", auf(ta, 1183.9, 1195.6, 0.5))
+        b = auf(ta, 1152.0, 1161.0, 0.6) * (1.0 - float(np.clip((cam.dist - 14.0) / 10.0, 0.0, 1.0)))   # das Lied im Hintergrund: Noten ueber den Saengern
+        if b > 0.01 and hasattr(self, "saenger"):
+            for i, p in enumerate(self.saenger):
+                u = ((ta * 0.42 + 0.37 * i) % 1.0); q = cam.px((p[0], p[1], p[2] + 0.30 + 0.5 * u))
+                if q is not None and 0 < q[0] < 1920 and 0 < q[1] < 1080: note(o, (q[0] + 10 * math.sin(4.0 * u + i), q[1]), 0.8 * b * min(1.0, u * 5) * (1 - u) ** 1.2, 0.6)
 
 
 if __name__ == "__main__":

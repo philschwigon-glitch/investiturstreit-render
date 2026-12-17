@@ -1,5 +1,17 @@
 """m_heiligabend · Filmzeit 777,2–941,2 s (164,0 s) · 23. Dezember in Messines, Heiligabend bei St. Yvon: Zehmisch, sein Befehl, der Pfiff, die Entscheidung.
 
+RUNDE 12 (Rueckmeldung Teil 3, 0:00–3:04): ab 846,3 s KEIN Schnitt mehr. 846,3–858,5 `s_lang1`: eine Fahrt von den Toten zurueck ueber den Graben,
+ZEITRAFFER 850–855,6 (Uhr-Zeichen; vier Schanzer und zwei Eimertraeger schaffen sichtbar Schlamm hinaus, der Gabentisch erscheint), hinab ins Schnittbild
+(die Schnitt-Nahebene schaltet nur, wenn sich dadurch nur ein Streifen am unteren Bildrand aendert: n_begegnung.schnitt_cam). 858,5–877 `s_bucht` wie bisher.
+877,0–941,2 `s_lang`: EINE Fahrt (n_begegnung.lang_keys, laeuft in n_begegnung weiter): Schnittbild -> hinauf ueber beide Graeben -> die Toten und der
+Kalender -> zurueck in die Bucht (Befehl/Tagebuch, Moeckel steigt auf den Auftritt, pfeift und ruft hinueber, Entscheidung) -> hinaus, Moeckel und Huss
+ueber die Brustwehr. Der britische Graben (frueher Gegenschnitte) antwortet in einer LUPE oben links. Licht/Reif/Schatten/Gefallene/Kleinkram und die
+Bewegungen von Moeckel und Huss teilt m mit n (st_yvon.py, n_begegnung.Buehne/Leute), damit die Grenze 941,2 nicht sichtbar ist.
+Karten: 781–787 Frontabschnitt mit dem Weg aus der Linie den Laufgraben hinauf nach Messines; 797,4–800 derselbe Abschnitt, Punkt im Dorf.
+Annahmen Runde 12: Pfiff und Ruf jetzt aus Zehmischs Bucht (vorher Nachbarbucht 752; der Ort ist nicht belegt); Moeckel pfeift UND ruft (Quelle nennt ihn
+als Rufer); Schanzer/Eimertraeger im Zeitraffer (Graben „in zwei Tagen gegraben“, Zahl der Maenner frei); die Gefallenen schlaff und verschneit
+(st_yvon.tot) – 777–780 (Anschluss an l_stimmen, tote1) noch die alten Figuren.
+
 ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s). Alle Zeiten = Filmsekunden.
   777,2–780,1  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Anschluss an l_stimmen – dessen Schlusskamera, Licht und Regen
                (19.12., Feld vor dem deutschen Draht, y = 772), die Gefallenen liegen still; weiche Blende 779,65–780,55
@@ -39,7 +51,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, front, innen as I, messines as MS, blase, k_linie as KL
+import drei, gemein as KG, front, innen as I, messines as MS, blase, k_linie as KL, n_begegnung as NB, st_yvon as SY
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
@@ -48,7 +60,7 @@ YZ = 764.0                                                   # Zehmischs Bucht (
 NFG = dict(coat=(0.355, 0.383, 0.322), legs=(0.305, 0.33, 0.277))           # Feldgrau fuer die Nacht leicht ins Gruene ausgeglichen (unter kuehlem Mondlicht liest es sonst blau)
 YB = 752.0                                                   # Nachbarbucht: hier stehen der Pfeifer, Moeckel und Zehmisch am Auftritt
 V = 0.95                                                     # Schritt der Abloesung (m/s)
-SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5), (851.0, 0.45), (856.6, 0.5), (879.3, 0.5), (881.2, 0.4), (883.9, 0.4), (886.6, 0.4), (892.8, 0.45), (898.3, 0.4), (902.5, 0.35), (905.35, 0.35), (913.2, 0.3), (914.6, 0.4))
+SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5))                                 # Runde 12: ab 846,3 keine Schnitte mehr (s_rest: s_lang1 -> s_bucht -> s_lang -> n_begegnung)
 PAPIER = (236, 228, 202); TINTE = (30, 27, 26)
 BEFEHL = (("Today,", "on", "Christmas", "Eve"), ("and", "over", "the", "holidays,"), ("not", "a", "shot", "will", "be", "fired"), ("from", "our", "side"), ("if", "it", "can", "be", "avoided."))
 
@@ -73,7 +85,7 @@ def fass(l=0.9, r=0.33):
     for z in (0.12, 0.42, 0.58, 0.88): g.revolve([(r * 1.0 + 0.012, l * z - 0.025), (r * 1.0 + 0.012, l * z + 0.025)], 12, (0.16, 0.16, 0.17))
     return g
 
-class Szene:
+class Szene(NB.Leute):
     name = "m_heiligabend"; A0 = 777.2; DUR = 164.0; out = "m_heiligabend.mp4"
     def __init__(self):
         self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._k = {}; r = np.random.default_rng(24)
@@ -113,7 +125,7 @@ class Szene:
             yy = 737.0 + 4.1 * i + r.uniform(-1, 1); x = float(W.gx(yy)) + 9.5 + r.uniform(-0.5, 0.5); z = float(W.H(x, yy)); w = r.uniform(0, 3.14); e = np.array((math.cos(w), math.sin(w), 0.0)) * r.uniform(0.6, 1.1)
             I.limb(g, (x - e[0], yy - e[1], z + 0.06), (x + e[0], yy + e[1], z + r.uniform(0.15, 0.6)), 0.06, 0.06, (0.33, 0.26, 0.17), 5)
         self.m_alt = R.mesh(g)
-        g = Geo(); xc = self.xc = float(W.gx(766.2)) + 0.49; self.xf = xc - 0.42; ys = np.arange(YZ - 16.0, YZ + 16.01, 0.2); P = MS.PROF_F; top = []
+        g = Geo(); xc = self.xc = float(W.gx(766.2)) + 0.49; self.xf = xc - 0.42; ys = np.arange(YZ - 28.0, YZ + 28.01, 0.2); P = MS.PROF_F; top = []
         for yy in ys: d = xc - float(W.gx(yy)); top.append(float(W.H(xc, yy)) + 0.04 + float(np.interp(d, P[:, 0], P[:, 1])) - float(np.interp(d, P[:, 0], P[:, 2])))
         for i in range(len(ys) - 1):
             a, b = ys[i], ys[i + 1]; za, zb_ = top[i], top[i + 1]; q = [(xc, a, zf - 6.0), (xc, b, zf - 6.0), (xc, b, zb_ - 0.22), (xc, a, za - 0.22)]; g.quads([q, q[::-1]], (0.25, 0.19, 0.12)); q = [(xc, a, za - 0.22), (xc, b, zb_ - 0.22), (xc, b, zb_), (xc, a, za)]; g.quads([q, q[::-1]], (0.36, 0.28, 0.17))
@@ -170,6 +182,11 @@ class Szene:
             Z = []
             for w in z: Z.append((w, 871.7 + 6.6 * c / n)); c += len(w)
             self.zitat.append(Z)
+        # ---- Runde 12: gemeinsame Buehne mit n_begegnung (846,3–941,2 ohne Schnitt, die Fahrt laeuft in n weiter)
+        self.NB = NB.Buehne(R, W); self._nah = {}; self.m_atem = R.dampf(0.80); self.leute_bau(); self.bucht_bau(); self.KEYS = NB.lang_keys(W); sm_ = KL.sm
+        self.k_l1 = [(845.5, B((gz - 3.0, YZ, zz + 4.0), 271.0, 12.0, 10.0, 40.0)), (848.4, B((gz - 5.0, YZ, zz + 4.2), 270.5, 12.5, 12.0, 40.0)),          # die Toten -> zurueck ueber den Graben
+                     (852.4, (gz + 1.5, 757.6, zz - 0.4, 11.5, 272.0, 33.0, 36.0)), (855.4, (gz + 1.2, 757.8, zz - 0.4, 10.5, 270.0, 33.0, 36.0)),                      # Zeitraffer: neuer Graben
+                     (858.5, (gz, YZ + 0.35 - 0.25 * sm_(858.5, 857.0, 868.0), zf + 1.25, 8.4 - 0.7 * sm_(858.5, 856.0, 866.0), 270.0, 8.0, 26.0))]         # hinab ins Schnittbild (= s_bucht)
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def karte(self, key):
@@ -202,6 +219,7 @@ class Szene:
         R, W = self.R, self.W
         for i in range(7, -1, -1): R.draw(W.m_blitz, I.place(p[0], p[1], p[2], 0.0, gr * 1.30 ** i), alpha=(0.008 + 0.045 * (1 - i / 8.0) ** 1.5) * k, lit=0.0, depth_write=False, tint=(1.0, 0.74, 0.40, 0.85))
     def gefallene(self):
+        self.NB.T.zeichne(); return                                                                              # Runde 12: schlaffe, verschneite Gefallene (st_yvon) statt der „Zielenden“
         R, W = self.R, self.W
         for i, (x, y, a) in enumerate(self.tote):
             z = float(W.H(x, y))
@@ -364,6 +382,7 @@ class Szene:
         el = 8.0; cam = KL.schnittcam((gz, yc, zf + 1.25), dist, 270.0, el, 26.0, dist * math.cos(math.radians(el)) - (self.xc - gz), oben=-0.6); fl = 1.0 + 0.09 * math.sin(t * 6.3) + 0.05 * math.sin(t * 10.1)
         lat = (float(W.gx(763.3)) - 0.43, 763.3, zf + 1.62); lb = None; schr = (836.6 < t < 846.8) or (867.4 < t < 879.8) or (890.0 < t < 899.5); u_s = sm(t, 836.6, 837.5) if t < 850 else (sm(t, 867.4, 868.3) if t < 885 else 1.0)
         def bild(c, lupe=False):
+            if t >= 846.3: self.lang_welt(c, t, schnitt=True); return
             self.licht(n, True); R.lights = [((lat[0] + 0.3, lat[1], lat[2] - 0.1), 6.5, (1.0 * fl, 0.66 * fl, 0.30 * fl))] + ([(self.licht_t, 5.5, (0.95 * fl, 0.62 * fl, 0.28 * fl))] if tisch else [])
             if not lupe: W.schatten((gz, YZ, self.zz), 60.0)
             self.welt(c, t, n, reif=0.26, klar=True, wasser=0.0); R.draw(self.m_schnitt); R.draw(W.m_laterne, I.place(lat[0], lat[1], lat[2], 0.0, 1.0), emis=1.4)
@@ -388,7 +407,9 @@ class Szene:
         if schr and u_s > 0 and t < 850:
             zp = (self.xf, 764.35, -0.75); c2 = Cam((zp[0] + 0.24, zp[1] - 0.12, zf + 1.24), 1.5, 232.0, 38.0, 30.0); bild(c2, True); lb = self.lbild()
         bild(cam)
-        o = Overlay(cam); zp = self.zp; kopf = (zp[0], zp[1], zf + 1.30)
+        o = Overlay(cam); self.bucht_ov(o, cam, t, lb); return self.ende(o, n)
+    def bucht_ov(self, o, cam, t, lb=None):
+        R, W = self.R, self.W; n = 0.72; gz, zf = self.gz, self.zf; tisch = t > 850; ent = t > 900; zp = self.zp; kopf = (zp[0], zp[1], zf + 1.30)
         if not tisch:
             schild(o, cam, kopf, "LIEUTENANT KURT ZEHMISCH", auf(t, 819.7, 846.0), -150, -330, 30, AMBER, sub="24 · SAXON INFANTRY REGIMENT 134")
             # 824,1–836,3 Lehramt: Englisch und Franzoesisch – die Laender, auf die er schiessen laesst
@@ -445,7 +466,6 @@ class Szene:
                 if a <= 0: continue
                 o.plate((x0, 50, x0 + 660, 310), 0.88 * a, border=col); o.text((x0 + 30, 70), kopf_, "Inter-Bold.otf", 30, col, a, "l", 1.5, shadow=False); o.line([(x0 + 30, 122), (x0 + 630, 122)], col, 2.0, a * 0.6)
                 for i, (s, tz) in enumerate(Z): k = a * ramp(t, tz, tz + 0.4); o.dot((x0 + 42, 162 + 48 * i), 6, col, k); o.text((x0 + 66, 146 + 48 * i), s, "Inter-Medium.otf", 23, TEXT, k, "l", 1.0, shadow=False)
-        return self.ende(o, n)
 
     # ------------------------------------------------------------------------------------------------ 6 · die Toten vor seinem Draht; alter und neuer Graben
     def s_tote(self, t):
@@ -472,18 +492,106 @@ class Szene:
         y = 758.0; x = float(W.gx(y)); schild(o, cam, (x, y, float(W.H(x, y)) + 0.6), "THE NEW TRENCH", auf(t, 853.4, 856.4, 0.3), -150, -150, 26, AMBER, sub="DUG IN TWO DAYS")
         return self.ende(o, n)
 
+    # ------------------------------------------------------------------------------------------------ Runde 12 · EINE Einstellung von 846,3 bis in n_begegnung
+    def lang_welt(self, c, t, schnitt=False):
+        """Welt ab 846,3 s, gleich wie n_begegnung (st_yvon/Buehne): Licht stetig von m- zu n-Werten (880–935), Reif 0,26 -> 0,36, EIN Schattenausschnitt,
+        Zehmischs Bucht (Tisch erscheint im Zeitraffer), Moeckel/Huss (NB.Leute.sachse), Nachbarbucht YM, die zwei Englaender. -> Zehmisch (x, y, Winkel)"""
+        R, W = self.R, self.W; n = 0.72; kenv = sm(t, 880.0, 935.0); reif = 0.26 + 0.10 * kenv; tk = sm(t, 851.0, 853.5)
+        L = NB.bucht_lichter(W, t); L[1] = (L[1][0], L[1][1], tuple(v * tk for v in L[1][2]))
+        if t > 937.0: L.append(NB.folgelicht(self.KEYS, t, sm(t, 937.0, 940.0)))
+        W.licht(n); SY.env(R, kenv); R.lights = L[:4]; self.NB.schatten(0)
+        self.welt(c, t, n, reif=reif, klar=True, wasser=0.0); self.NB.zeichne(t, c, 0, reif=reif)
+        if schnitt: R.draw(self.m_schnitt)
+        zp = self.bucht_zeichnen(t); al = sm(t, 851.0, 853.0)
+        if al < 0.999: R.draw(self.m_posten, I.place(float(W.gx(762.6)) - 0.74, 762.6, self.zf + 0.5, math.pi), alpha=1 - al)
+        km = self.sachse(0, t, al); self.sachse(1, t, al); self.k_moe = km
+        if km is not None: self.p_moe = (km[0], km[1], km[2] - 0.45)
+        self.gruppe_dt(t, zehm=False); [self.englaender(k, t) for k in (0, 1)]
+        if 848.0 < t < 857.0: self.schanzer(t)
+        self.NB.schein(c, t); self.bucht_schein(t); self.zp = zp; return zp
+    def schanzer(self, t):
+        """Zeitraffer 850–855,6: der neue Graben wird gegraben – vier Schanzer werfen Erde hinaus, zwei tragen Schlamm in Eimern ueber die Rueckwand."""
+        R, W = self.R, self.W; tl = NB.trap(t, 850.0, 855.6, 7.0, 0.8); al = sm(t, 848.6, 849.6) * (1 - sm(t, 855.4, 856.6))
+        for i, (y, ph) in enumerate(((754.8, 0.55), (756.4, 0.0), (758.0, 0.37), (759.5, 0.71))):
+            x = float(W.gx(y)); z = float(W.H(x, y)) + 0.04 - MS.TIEF_F; u = (t * 0.33 + tl + ph) % 1.0; self.nah("g%d" % i, MS.graeber, x + 0.15, y, math.pi, z=z, alpha=al, u=round(u, 2), art=3 + i)
+            if 0.55 < u < 0.95: v = (u - 0.55) / 0.4; R.draw(W.m_klumpen, I.place(x - 0.6 - 1.1 * v, y + 0.1, z + 1.5 + 1.6 * v * (1 - v) + 0.4 * v, 0.0, 1.0), alpha=al)
+        for i, (y, ph) in enumerate(((753.4, 0.1), (757.2, 0.6))):
+            x = float(W.gx(y)) + 0.05; z = float(W.H(x, y)) + 0.04 - MS.TIEF_F; u = (t * 0.25 + 0.8 * tl + ph) % 1.0; self.nah("e%d_m" % i, lambda u, art: MS.eimerfigur(u, art)[0], x, y, 0.0, z=z, alpha=al, u=round(u, 2), art=6 + i)
+            if 0.50 < u < 0.86: v = (u - 0.50) / 0.36; R.draw(W.m_klumpen, I.place(x + 0.6 + 1.0 * v, y, z + 1.7 + 0.5 * v - 1.6 * v * v, 0.0, 0.8), alpha=al)
+    def bnah_lupe(self, t):
+        """Gegenschuss britischer Graben (y 757) als Lupe (frueher eigene Einstellung s_bnah): Frage, Pfiff zurueck, Antwort."""
+        R, W = self.R, self.W; n = 0.72; y0 = 757.0; xb = float(W.bx(y0)); zf = float(W.H(xb, y0)) + 0.04 - MS.TIEF_F; z = zf + 0.5; x = xb + 0.74; pf = 901.5 < t < 906.5; ruf = t > 912.0
+        t0, t1 = (883.4, 887.1) if t < 890 else ((902.0, 905.8) if pf else (912.8, 915.1)); u = sm(t, t0, t1); cam = Cam((x - 0.1, y0 + 0.3, z + 1.42), 4.0 - 0.3 * u, 62.0 - 2.0 * u, 12.0, 30.0); kenv = sm(t, 880.0, 935.0)
+        W.licht(n); SY.env(R, kenv); R.lights = [((x - 1.6, y0 - 1.2, z + 2.6), 7.0, (0.34, 0.40, 0.56))]; self.NB.schatten(0)
+        self.welt(cam, t, n, reif=0.26 + 0.10 * kenv, klar=True, wasser=0.0); self.NB.zeichne(t, cam, 0, reif=0.26 + 0.10 * kenv)
+        for i, (dy, art) in enumerate(((-0.75, 2), (0.15, 1 if (pf or ruf) else 0), (1.15, 0))): yy = y0 + dy; self._m("b%d" % i, self.brit(art, t + 2.0 * i), I.place(float(W.bx(yy)) + 0.74, yy, z, 0.0))
+        self.NB.schein(cam, t); o = Overlay(cam); kopf = (x + 0.12, y0 + 0.15, z + 1.56); q = cam.px(kopf); q = None if q is None else (q[0], q[1])
+        if t < 890: blase.zeichne(o, cam, (x, y0 + 0.65, z + 1.95), "frage", auf(t, 884.1, 886.9, 0.3), "l", 2.2)
+        elif pf: self.wellen(o, q, KHAKI, auf(t, 902.8, 905.5, 0.3), t, 902.8, 1.0)
+        else: blase.zeichne(o, cam, (x, y0 + 0.15, z + 2.0), "ruf", auf(t, 913.4, 914.9, 0.25), "l", 2.0); self.wellen(o, q, KHAKI, auf(t, 913.4, 914.9, 0.25), t, 913.4, 1.0)
+        return KL.quad(R.end(o.im if o.used else None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0))
+    def s_lang1(self, t):
+        """846,3–858,5: die Toten vor dem Draht -> zurueck und hinauf ueber den Graben -> Zeitraffer (neuer Graben, Schlamm, der Tisch entsteht) -> hinab ins Schnittbild."""
+        R, W = self.R, self.W; cam = MS.fahrt(self.k_l1, t); an = False
+        cam, an = NB.schnitt_cam(cam, self.xc, W)                                                        # immer pruefen: der Schnitt schaltet nur, wo es nichts aendert
+        self.lang_welt(cam, t, schnitt=an); o = Overlay(cam); x, y, z = self.NB.T.ort(1)
+        schild(o, cam, (x, y, z + 0.3), "THE ENGLISH DEAD", auf(t, 846.7, 850.8, 0.3), 150, -150, 28, KHAKI, sub="SINCE 19 DECEMBER")
+        schild(o, cam, (self.gz - 15.5, YZ + 4.0, self.zz + 1.0), "HIS WIRE", auf(t, 848.2, 850.8, 0.3), -150, -90, 24, TEXT)
+        y = 761.0; x = float(W.gx(y)) + 9.5; schild(o, cam, (x, y, float(W.H(x, y)) + 0.2), "THE OLD TRENCH", auf(t, 851.2, 856.4, 0.3), 150, -90, 26, HELL, sub="SUNK INTO THE MUD")
+        y = 758.0; x = float(W.gx(y)); schild(o, cam, (x, y, float(W.H(x, y)) + 0.6), "THE NEW TRENCH", auf(t, 853.4, 856.4, 0.3), -150, -150, 26, AMBER, sub="DUG IN TWO DAYS")
+        SY.uhr(o, auf(t, 849.8, 855.8, 0.3), t)
+        if t > 856.5: self.bucht_ov(o, cam, t, None)
+        return self.ende(o, 0.72)
+    def s_lang(self, t):
+        """877,0–941,2 EINE Fahrt (Liste NB.lang_keys, laeuft in n_begegnung weiter): Schnittbild -> beide Graeben -> die Toten, Kalender -> zurueck in die Bucht
+        (Befehl/Tagebuch, Pfiff, Ruf, Entscheidung) -> mit Moeckel und Huss ueber die Brustwehr. Der britische Graben antwortet in einer Lupe oben links."""
+        R, W = self.R, self.W; cam = MS.fahrt(self.KEYS, t); an = False; gz, zz = self.gz, self.zz
+        cam, an = NB.schnitt_cam(cam, self.xc, W)
+        lb = None; e = 0.0; tl = None
+        for (a, b, ti, un) in ((883.9, 887.0, "THE BRITISH TRENCH", "NOBODY HERE KNOWS"), (902.4, 905.7, "A WHISTLE BACK", "FROM THE BRITISH TRENCH"), (913.0, 915.1, "AN ANSWER", "FROM THE BRITISH TRENCH")):
+            if a < t < b: e = auf(t, a, b, 0.35); lb = self.bnah_lupe(t); tl = (ti, un)
+        self.lang_welt(cam, t, schnitt=an); o = Overlay(cam)
+        a = auf(t, 879.6, 883.2, 0.4)
+        if a > 0:
+            pg = (gz - 1.5, YZ + 6.0, zz + 0.9); pb = (self.bz + 1.5, YZ + 6.0, zz + 0.9)
+            schild(o, cam, pg, "GERMAN TRENCH", a, 120, -190, 26, GRAU, dot=False); schild(o, cam, pb, "BRITISH TRENCH", a, -120, -190, 26, KHAKI, dot=False); schild(o, cam, (self.mi, YZ + 6.0, zz + 0.3), "NO MAN'S LAND", a, 0, 120, 24, HELL, dot=False)
+        blase.zeichne(o, cam, (gz - 0.4, YZ + 0.5, zz + 1.0), "m_note_aus", auf(t, 881.3, 884.3, 0.3), "r", 1.6); KG.tafel(o, "THE GERMAN TRENCH", "QUIET · NO SINGING YET", auf(t, 881.4, 884.2, 0.3))
+        x, y, z = self.NB.T.ort(1); schild(o, cam, (x, y, z + 0.3), "THE ENGLISH DEAD", auf(t, 887.0, 892.4, 0.3), 150, -150, 28, KHAKI, sub="SINCE 19 DECEMBER")
+        a = auf(t, 886.8, 892.6, 0.4)
+        if a > 0:
+            x0, y0, bw = 420, 150, 180; o.plate((x0 - 30, y0 - 64, x0 + 6 * bw + 30, y0 + 150), 0.86 * a); self.zeile(o, (x0, y0 - 46), "DECEMBER 1914", a, HELL, 18, fnt="Inter-Medium.otf")
+            for i in range(6):
+                k = ramp(t, 887.1 + 0.55 * i, 887.4 + 0.55 * i); col = ROT if i == 0 else (AMBER if i == 5 else HELL); o.plate((x0 + i * bw + 8, y0, x0 + (i + 1) * bw - 8, y0 + 120), a * (0.35 + 0.6 * k), fill=(22, 28, 42), border=col if k > 0 else (52, 66, 90))
+                o.text((x0 + (i + 0.5) * bw, y0 + 16), str(19 + i), "Inter-Bold.otf", 44, col, a * (0.3 + 0.7 * k), "m", 1.0, shadow=False)
+                if i in (0, 5): o.text((x0 + (i + 0.5) * bw, y0 + 80), ("ATTACK", "TONIGHT")[i == 5], "Inter-Medium.otf", 18, col, a * k, "m", 1.2, shadow=False)
+        km = self.k_moe; q = cam.px(km) if km is not None else None; q = None if q is None else (q[0], q[1])
+        self.wellen(o, q, AMBER, auf(t, 899.4, 902.6, 0.3), t, 899.4); schild(o, cam, km, "A WHISTLE", auf(t, 898.8, 902.6, 0.3), 300, -40, 28, AMBER, sub="ON TWO FINGERS")
+        schild(o, cam, km, "MÖCKEL", auf(t, 905.9, 910.3, 0.3), 300, -40, 28, AMBER, sub="LIVED IN ENGLAND FOR YEARS"); zp = self.zp; schild(o, cam, (zp[0], zp[1], self.zf + 1.6), "ZEHMISCH", auf(t, 910.3, 913.4, 0.3), 230, -40, 24, AMBER)
+        blase.zeichne(o, cam, (km[0] + 0.1, km[1], km[2] + 0.4), "ruf", auf(t, 910.5, 913.4, 0.3), "r", 1.6); self.wellen(o, q, AMBER, auf(t, 910.6, 913.4, 0.3), t, 910.6); KG.tafel(o, "CALLING ACROSS", "IN ENGLISH", auf(t, 910.6, 913.4, 0.3))
+        if lb is not None:
+            y0 = 757.0; xb = float(W.bx(y0)); KG.lupe(o, lb, ((300, 330) if t < 890 else (1620, 320)), 205, anker=cam.px((xb + 0.8, y0, float(W.H(xb, y0)) + 0.6)), titel=tl[0], unter=tl[1], seite="u", ein=e)   # rechts oben: Moeckel steht links
+        self.bucht_ov(o, cam, t, None)
+        return self.ende(o, 0.72)
+    def s_rest(self, t):
+        if t < 858.5: return self.s_lang1(t)
+        if t < 877.0: return self.s_bucht(t)
+        return self.s_lang(t)
+
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0
-        a = ramp(ta, 781.0, 781.8) * (1 - ramp(ta, 786.2, 787.0)) + ramp(ta, 797.4, 798.2) * (1 - ramp(ta, 799.4, 800.0))
-        return lageplan.nah(im, "messines", a, ta, "ro", unter="23 DECEMBER 1914") if a > 0.004 else im
+        a = auf(ta, 781.0, 787.0, 0.7)                                                                    # Runde 12 (Nutzer 0:07): der Weg von der Front zurueck ins Dorf, im Frontabschnitt
+        if a > 0.004: im = lageplan.abschnitt(im, a, ta, "dorf", weg=list(reversed(lageplan.A_LAUF)) + [lageplan.A_DORF], u=ramp(ta, 781.6, 785.8), name="BACK TO MESSINES", unter="23 DEC 1914 · OUT OF THE LINE")
+        a = auf(ta, 797.4, 800.0, 0.5)                                                                    # 0:21: herangezoomt – das Dorf hinter der Linie
+        if a > 0.004: im = lageplan.abschnitt(im, a, ta, "dorf", name="MESSINES", unter="23 DEC 1914 · RESERVE IN THE VILLAGE")
+        return im
     def _frame(self, t):
-        t = t + self.A0; S = (self.s_draht, self.s_marsch, self.s_kloster, self.s_feld, self.s_bucht, self.s_tote, self.s_oben, self.s_bucht, self.s_feld, self.s_dnah, self.s_bnah, self.s_tote, self.s_bucht, self.s_dnah, self.s_bnah, self.s_dnah, self.s_bnah, self.s_bucht); a = None
+        t = t + self.A0; S = (self.s_draht, self.s_marsch, self.s_kloster, self.s_feld, self.s_bucht, self.s_rest); a = None
         for k, (m, d) in enumerate(SCHNITT):
             if abs(t - m) < d:
                 w = ease((t - (m - d)) / (2 * d)); A = S[k](t).astype(np.float32); B = S[k + 1](t).astype(np.float32); a = (A * (1 - w) + B * w + 0.5).astype(np.uint8); break
         if a is None: a = S[sum(1 for (m, _) in SCHNITT if t >= m)](t)
-        f = ramp(t, self.A0 + 0.02, self.A0 + 0.42) * (1 - ramp(t, self.A0 + self.DUR - 0.42, self.A0 + self.DUR - 0.02))
+        f = ramp(t, self.A0 + 0.02, self.A0 + 0.42)                                                       # Runde 12: keine Abblende am Ende – die Fahrt laeuft in n_begegnung weiter
         if f < 0.999: a = (a.astype(np.float32) * f + 0.5).astype(np.uint8)
         return a
 

@@ -11,7 +11,8 @@ drei lange Einstellungen, zwei weiche Ueberblendungen. Modell: rache.py (Geluvel
                   515,6 Zeitstrahl „30 DAYS TO CHRISTMAS EVE“, Abblende (k_linie blendet im Regen auf).
 ANNAHMEN siehe rache.py. „Die aus dem Nebel“ = die am 29.10. von eigenen Nachbartruppen Erschossenen (Sprecher im Block davor); dass ihre Graeber hinter dieser Linie liegen, ist Sinnbild.
 Die beiden Linien bei Geluveld (flacher Graben, niedrige Sandsack-Brustwehr, zwei Pfahlreihen Draht, 60 m Abstand) sind ein Sinnbild fuer die Front im November 1914 – das Regiment selbst lag da
-schon bei Wytschaete/Messines (naechste Szene). Das ferne Flackern am Horizont ist Stimmung (Artillerie bei Ypern), kein belegtes Ereignis dieses Augenblicks."""
+schon bei Wytschaete/Messines (naechste Szene). Das ferne Flackern am Horizont ist Stimmung (Artillerie bei Ypern), kein belegtes Ereignis dieses Augenblicks.
+RUNDE 12: kleine Karte (lagekarte) Gheluvelt am 31.10. (Oberst List faellt dort am 31.10., belegt); britische Linie danach nur sinngemaess westlich des Dorfs."""
 import math, datetime
 import numpy as np
 from PIL import Image
@@ -113,7 +114,14 @@ class Szene:
         w = ease((t - 481.0) / 0.8); A = self.s_feld(t, 0).astype(np.float32); B = self.s_feld(t, 1).astype(np.float32); return (A * (1 - w) + B * w + 0.5).astype(np.uint8)
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke
-        if drei.LOOK: return lageplan.nah(im, "gheluvelt", ramp(ta, 469.4, 470.2) * (1 - ramp(ta, 477.0, 477.8)), ta, "ru", unter="NOVEMBER 1914")   # Runde 9: nahe Karte Flandern statt Deutschlandkarte
+        if drei.LOOK:                                                                                                    # Runde 12 (Nutzer: kleine Karte enger, von wo nach wo): Gheluvelt genommen, die britische Linie zurueckgedrueckt
+            a = ramp(ta, 469.4, 470.2) * (1 - ramp(ta, 477.0, 477.8))
+            if a <= 0.004: return im
+            import lagekarte as LK, i_gheluvelt as IG; plan = LK.Plan((2.965, 50.836), 13.0); vor = [(p[0] - 0.012, p[1]) for p in IG.BRIT_L]   # ANNAHME: Linie nach dem 31.10. nur sinngemaess westlich des Dorfs
+            E = [("strasse", IG.MENIN_ROAD, "MENIN ROAD"), ("ort", IG.YP, "YPRES", True, "o"), ("ort", IG.MN, "MENIN", False, "u"),
+                 ("linie", vor, (196, 176, 128), 1.5, "BRITISH LINE", (-4, 12)), ("pfeil", [(3.03, 50.828), (2.998, 50.834)], RED, ramp(ta, 469.8, 471.8), 2.6, None),
+                 ("ort", IG.GV, "GHELUVELT", True, "u"), ("punkt", IG.GV, AMBER, "TAKEN", "r")]
+            return LK.drauf(im, a, ta, plan, E, "ru", "GHELUVELT", "31 OCTOBER 1914")
         return lageplan.drauf(im, "gheluvelt", ramp(ta, 469.4, 470.2) * (1 - ramp(ta, 477.0, 477.8)), ta, "ru", unter="NOVEMBER 1914")   # rechts unten: rechts oben steht die Lupe
     def _frame(self, t):
         t = t + self.A0; S = (self.feld, self.s_deutsch, self.s_brit); a = None

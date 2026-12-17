@@ -264,7 +264,7 @@ class Befehl:
     def flackern(self, cam, t, s=1.0):
         R = self.R; eye = np.asarray(cam.eye, float); D = cam.far * 0.8
         for j, (az, el, br, ho, col, st, T) in enumerate(self.blitze):
-            v = self.takt(t, j, T) * st * s
+            v = (self.takt(t, j, T * 2.6) * 0.55 if _d.LOOK else self.takt(t, j, T)) * st * s      # Runde 12 (Nutzer 5:04): dezenter – seltener (Takt 1,8–2,8 s statt ~1 s) und schwaecher
             if v < 0.01: continue
             a, e = math.radians(az), math.radians(el); d = np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))); rr = np.cross(d, (0, 0, 1.0)); rr /= np.linalg.norm(rr); uu = np.cross(rr, d)
             for k in range(14):

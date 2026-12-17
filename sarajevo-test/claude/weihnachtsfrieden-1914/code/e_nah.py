@@ -200,7 +200,7 @@ class Nah:
         hu = mix(mix(A, B, geben), (UO[0] + 0.12, UO[1] - 0.25, 0.98), weg); griff = mix(mix(B, C, zieh), (RP[0] - 0.36, RP[1] + 0.03, 1.36 + zit), heb)
         uo = LFX.landser(None, rucksack=False, nah=True, art=52, bart="schnauz", h=1.77, hair=(0.26, 0.19, 0.13), reach=(I.lokal((UO[0] + 0.26, UO[1] + 0.22, 1.16), UO[0], UO[1], self.Z0, 0.0), I.lokal(tuple(hu), UO[0], UO[1], self.Z0, 0.0)), lean=0.10 * geben * (1 - weg), nod=0.10 + 0.08 * geben, turn=0.0)
         hl = np.asarray(uo.hands[0], float)
-        for k in range(3): I.add(uo, self.seil, I.tr(hl[0] - 0.05 - 0.02 * k, hl[1] - 0.03 + 0.035 * k, hl[2] + 0.02) @ I.rz(0.5 + 0.25 * k))                 # weitere Stricke ueber dem linken Unterarm
+        for k in range(3): I.add(uo, self.seil, I.tr(hl[0] - 0.05 - 0.03 * k, hl[1] - 0.03 + 0.05 * k, hl[2] + 0.02) @ I.rz(0.5 + 0.35 * k))   # Runde 12 (Flimmern 3:06–3:11): Windungen weiter auseinander (vorher 2–3,5 cm, deckungsgleiche Flaechen)                 # weitere Stricke ueber dem linken Unterarm
         I.put(g, uo, UO[0], UO[1], self.Z0, 0.0)
         mr = mix((RP[0] - 0.12, RP[1] + 0.24, 0.92), griff + (0.0, 0.0, 0.0), da); ml = mix((RP[0] - 0.12, RP[1] - 0.24, 0.92), griff + (0.02, -0.07, -0.20), sm(2.2, 3.2, u))
         ma = LFX.landser(None, rucksack=False, nah=True, wenzl=True, art=2, reach=(I.lokal(tuple(ml), RP[0], RP[1], self.Z0, math.pi), I.lokal(tuple(mr), RP[0], RP[1], self.Z0, math.pi)), lean=0.10 * da * (1 - zieh) - 0.03 * heb, nod=0.05 + 0.30 * zieh * (1 - 0.8 * auf), turn=0.45 * auf)

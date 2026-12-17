@@ -273,9 +273,15 @@ class Graben:
         g = Geo(); rinde = (0.20, 0.16, 0.13)
         def baum(x, y, z, s, seed):
             q = np.random.default_rng(seed); h_ = q.uniform(3.2, 5.0) * s; I.limb(g, (x, y, z - 0.3), (x + q.uniform(-0.2, 0.2), y + q.uniform(-0.2, 0.2), z + h_), 0.17 * s, 0.10 * s, rinde, 8)
-            for _ in range(int(q.integers(4, 7))):
-                a = q.uniform(0, 6.283); l_ = q.uniform(1.3, 2.6) * s; z1 = z + h_ * q.uniform(0.55, 1.0); e = (x + math.cos(a) * l_ * 0.75, y + math.sin(a) * l_ * 0.75, z1 + l_ * 0.75); I.limb(g, (x, y, z1), e, 0.075 * s, 0.035 * s, rinde, 6)
-                for _ in range(2): a2 = a + q.uniform(-0.9, 0.9); l2 = l_ * q.uniform(0.4, 0.7); I.limb(g, e, (e[0] + math.cos(a2) * l2 * 0.7, e[1] + math.sin(a2) * l2 * 0.7, e[2] + l2 * 0.7), 0.035 * s, 0.014 * s, rinde, 5)
+            na = int(q.integers(7, 11)); a0_ = q.uniform(0, 6.283)                                   # Runde 12 (Nutzer 6:44: Baum aus vier Staeben): mehr Hauptaeste, gleichmaessig rundum, gebogen, je 3 Zweige mit Reisig
+            for i_ in range(na):
+                a = a0_ + 6.283 * i_ / na + q.uniform(-0.35, 0.35); l_ = q.uniform(1.2, 2.5) * s; f_ = q.uniform(0.45, 0.98); z1 = z + h_ * f_; st_ = q.uniform(0.55, 0.95) * (1.15 - 0.4 * f_)   # oben steiler, unten flacher
+                m_ = (x + math.cos(a) * l_ * 0.45, y + math.sin(a) * l_ * 0.45, z1 + l_ * 0.45 * st_ + 0.10 * s); e = (x + math.cos(a) * l_ * 0.85, y + math.sin(a) * l_ * 0.85, z1 + l_ * 0.85 * st_ + 0.25 * s)
+                I.limb(g, (x, y, z1), m_, 0.075 * s, 0.055 * s, rinde, 6); I.limb(g, m_, e, 0.055 * s, 0.032 * s, rinde, 6)
+                for j_ in range(3):
+                    p_ = m_ if j_ == 0 else e; a2 = a + q.uniform(-1.0, 1.0); l2 = l_ * q.uniform(0.35, 0.6); e2 = (p_[0] + math.cos(a2) * l2 * 0.7, p_[1] + math.sin(a2) * l2 * 0.7, p_[2] + l2 * 0.75)
+                    I.limb(g, p_, e2, 0.032 * s, 0.020 * s, rinde, 5)
+                    if q.random() < 0.6: a3 = a2 + q.uniform(-0.8, 0.8); l3 = l2 * 0.5; I.limb(g, e2, (e2[0] + math.cos(a3) * l3 * 0.6, e2[1] + math.sin(a3) * l3 * 0.6, e2[2] + l3 * 0.8), 0.020 * s, 0.016 * s, rinde, 4)
         n = 0
         while n < 150:
             u, v = (r.uniform(-self.ab - 70, 70), r.uniform(-200, 200)) if n < 30 else ((r.uniform(25, 520), r.uniform(-520, 420)) if n < 80 else (r.uniform(-self.ab - 520, -self.ab - 25), r.uniform(-520, 420)))

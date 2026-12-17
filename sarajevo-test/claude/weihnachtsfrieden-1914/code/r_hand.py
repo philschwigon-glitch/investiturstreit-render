@@ -211,6 +211,70 @@ class Szene:
             self.kk.append((wp(M, f.Hd[:3, 3]), ang, ph))
         return g
 
+    def treff_geo(self, t):
+        """Runde 12 (Nutzer 9:21: mehr Details, auch Interaktionen in der weiten Schneeszene mit Baum): vier kleine Begegnungen nahe am Christbaum,
+        je Bild neu, Gegenstaende aus den tatsaechlichen Haenden. ANNAHMEN (Tausch von Zigaretten, Knoepfen, Fotos, Rum/Schnaps ist fuer den
+        Weihnachtsfrieden vielfach berichtet, diese einzelnen Paare sind erfunden und unbenannt): (1) ein Deutscher gibt einem Englaender Feuer
+        (Streichholz glimmt), (2) ein Englaender schenkt einen Knopf, der Deutsche besieht ihn, (3) ein Deutscher zeigt zwei Englaendern ein Foto,
+        (4) ein Englaender schenkt Rum in den Becher eines Deutschen, beide heben ihn. Rueckgabe: (Geo der Figuren/Dinge, Geo des Lichts), self.tk = Koepfe."""
+        G, F, PT = self.G, self.F, self.PT; g = Geo(); gl = Geo(); self.tk = []
+        def ort(dx, dy):
+            x, y = PT[0] + dx, PT[1] + dy; return x, y, G.z(x - F.x0, y - F.y0)
+        def setz(f, x, y, z, a):
+            M = I.place(x, y, z, a); I.add(g, f, M); self.tk.append((wp(M, f.Hd[:3, 3]), a)); return M, [wp(M, h) for h in f.hands]
+        def paar(dx, dy, a, D):                                                                                  # A bei P - D/2, Blick a; B gegenueber
+            x, y, _ = ort(dx, dy); ca, sa = math.cos(a), math.sin(a); xa, ya = x - D / 2 * ca, y - D / 2 * sa; xb, yb = x + D / 2 * ca, y + D / 2 * sa
+            return (xa, ya, G.z(xa - F.x0, ya - F.y0)), (xb, yb, G.z(xb - F.x0, yb - F.y0))
+        R0 = (0.08, -0.22, 0.80); L0 = (0.08, 0.22, 0.80)
+        mix = lambda a_, b_, w: tuple(np.asarray(a_) * (1 - w) + np.asarray(b_) * w)
+        # (1) Feuer geben – Takt 9 s
+        D = 0.70; a = 2.3; A, B = paar(4.2, 0.6, a, D); c = (t + 2.0) % 9.0; w = sm(c, 0.4, 1.4) * (1 - sm(c, 4.4, 5.4)); lit = sm(c, 1.3, 1.6) * (1 - sm(c, 4.1, 4.4))
+        fa = MS.landser(None, False, nah=False, art=31, h=1.76, lean=0.05 * w, nod=0.06 + 0.06 * w, reach=(mix(L0, (0.30, 0.05, 1.32), w), mix(R0, (D - 0.15, -0.02, 1.50), w)))
+        _, ha = setz(fa, A[0], A[1], A[2], a)
+        rauch = sm(c, 6.0, 6.6) * (1 - sm(c, 7.6, 8.2))
+        fb = rache.brite(art=2, h=1.73, nod=0.12 * w - 0.02, reach=(mix(L0, (0.16, 0.08, 1.46), w), mix(R0, (0.16, -0.03, 1.52), rauch)))
+        setz(fb, B[0], B[1], B[2], a + math.pi)
+        if lit > 0.01: p = ha[1]; gl.sphere((p[0], p[1], p[2] + 0.05), 0.030 + 0.012 * lit, (1.0, 0.72, 0.34), 1.0, 8, 6)
+        if w > 0.02: p = ha[1]; I.limb(g, (p[0], p[1], p[2] + 0.0), (p[0], p[1], p[2] + 0.06), 0.012, 0.012, (0.85, 0.80, 0.66), 5)
+        # (2) ein Knopf als Andenken – Takt 8 s
+        D = 0.74; a = -0.4; A, B = paar(-4.4, 2.0, a, D); c = (t + 5.0) % 8.0
+        wb = sm(c, 0.2, 1.2) * (1 - sm(c, 2.6, 3.4)); wa = sm(c, 1.0, 1.9); sieh = sm(c, 2.4, 3.2) * (1 - sm(c, 6.6, 7.6)); wa = wa * (1 - sm(c, 6.6, 7.6))
+        P = (D / 2, 0.05, 1.10)                                                                                  # Uebergabepunkt (A-lokal)
+        fa = MS.landser(None, False, nah=False, art=32, h=1.79, nod=0.05 + 0.22 * sieh, lean=0.03 * wa,
+                        reach=(L0, mix(mix(R0, P, wa), (0.26, -0.02, 1.30), sieh)))
+        _, ha = setz(fa, A[0], A[1], A[2], a)
+        fb = rache.brite(art=4, h=1.70, nod=0.08 + 0.10 * sieh, reach=(L0, mix(R0, (D - P[0], -P[1], P[2]), wb)))
+        _, hb = setz(fb, B[0], B[1], B[2], a + math.pi)
+        p = hb[1] if c < 1.95 else (ha[1] if c < 7.2 else None)
+        if p is not None and (c > 0.6): gl_ = Geo(); gl_.revolve([(0.034, -0.008), (0.034, 0.008), (0.001, 0.014)], 12, front.MESSING); I.add(g, gl_, I.tr(p[0], p[1], p[2] + 0.04))
+        # (3) das Foto – ein Deutscher, zwei Englaender beugen sich darueber
+        x, y, z = ort(2.0, 4.6); a = 3.6; ca, sa = math.cos(a), math.sin(a); hb_ = 0.015 * math.sin(0.7 * t)
+        fa = MS.landser(None, False, nah=False, art=33, h=1.74, nod=0.22, reach=((0.36, 0.08, 1.16 + hb_), (0.36, -0.08, 1.16 + hb_)))
+        M, ha = setz(fa, x, y, z, a); m = (np.asarray(ha[0]) + np.asarray(ha[1])) / 2
+        ph = Geo(); ph.box((-0.045, -0.065, 0.0), (0.045, 0.065, 0.010), (0.92, 0.90, 0.84)); ph.box((-0.035, -0.052, 0.010), (0.035, 0.052, 0.014), (0.36, 0.33, 0.30))
+        I.add(g, ph, I.tr(m[0], m[1], m[2] + 0.03) @ I.rz(a) @ I.ry(-0.5))
+        zeig = auf((t + 1.0) % 7.0, 2.0, 4.6, 0.5)
+        for k, (fx_, fy_) in enumerate(((0.62, 0.36), (0.60, -0.40))):
+            bx, by = x + fx_ * ca - fy_ * sa, y + fx_ * sa + fy_ * ca; bz = G.z(bx - F.x0, by - F.y0); ab = math.atan2(m[1] - by, m[0] - bx)
+            loc = I.lokal(m, bx, by, bz, ab)
+            fb = rache.brite(art=5 + k, h=(1.77, 1.69)[k], nod=0.24, lean=0.06, turn=0.04 * math.sin(0.4 * t + k),
+                             reach=(L0, mix(R0, (loc[0] - 0.05, loc[1], loc[2] + 0.06), zeig)) if k == 0 else ((0.10, 0.20, 0.95), (0.10, -0.20, 0.95)))
+            setz(fb, bx, by, bz, ab)
+        # (4) Rum in den Becher, dann heben beide an – Takt 10 s
+        D = 0.72; a = 0.9; A, B = paar(-3.0, -3.2, a, D); c = (t + 7.5) % 10.0
+        wb = sm(c, 0.3, 1.3) * (1 - sm(c, 3.6, 4.4)); kipp = sm(c, 1.3, 1.8) * (1 - sm(c, 3.0, 3.5)); hoch = auf(c, 4.8, 7.6, 0.6)
+        P = (0.36, -0.06, 1.02)
+        fa = MS.landser(None, False, nah=False, art=34, h=1.75, nod=0.10 + 0.10 * wb, reach=(L0, mix(mix(R0, P, sm(c, 0.0, 0.8)), (0.30, -0.10, 1.40), hoch)))
+        _, ha = setz(fa, A[0], A[1], A[2], a)
+        fb = rache.brite(art=1, h=1.78, nod=0.06 + 0.08 * wb, lean=0.03 * wb, reach=(L0, mix(mix(R0, (D - P[0] + 0.02, -P[1] + 0.04, P[2] + 0.17), wb), (0.30, -0.10, 1.40), hoch)))
+        _, hb = setz(fb, B[0], B[1], B[2], a + math.pi)
+        p = ha[1]; I.limb(g, (p[0], p[1], p[2] + 0.02), (p[0], p[1], p[2] + 0.12), 0.042, 0.042, (0.30, 0.32, 0.30), 10)            # Becher
+        q = hb[1]; ab = a + math.pi; d = np.array((math.cos(ab), math.sin(ab), 0.0)); tilt = 1.9 * kipp
+        top = np.asarray(q) + np.array((0, 0, 0.04)) + 0.22 * (math.cos(tilt) * np.array((0, 0, 1.0)) + math.sin(tilt) * d)
+        I.limb(g, (q[0], q[1], q[2] - 0.04), tuple(top), 0.038, 0.020, (0.12, 0.20, 0.13), 8)                                   # Flasche
+        # Kisten, Dosen, Stroh: was beim Tauschen liegen blieb (fest)
+        return g, gl
+
     def trio(self, ta):
         """Wenzl und die beiden Englaender je Bild (Weltkoordinaten). Rueckgabe: Netz-Geo; merkt Haende und Koepfe."""
         G, F = self.G, self.F; g = Geo(); PW, P1, P2 = self.PW, self.P1, self.P2; zy = self.zy
@@ -272,15 +336,17 @@ class Szene:
         """Das Niemandsland am Morgen. ta = Filmzeit (Leben), tz = Zustand der drei Hauptfiguren (Vorgabe: ta)."""
         R, G, F = self.R, self.G, self.F; self.feldlicht(); PW = self.PW
         mt = self._mesh("trio" + slot, self.trio(ta if tz is None else tz)); mk = self._mesh("kreis" + slot, self.kreis_geo(ta))
-        R.sonne([self.m_stat, mt, mk], center=(PW[0], PW[1] + 14.0, PW[2]), radius=46.0, soft=0.07); self._sonne = "f"
+        tg, tl = self.treff_geo(ta); mtr = self._mesh("treff" + slot, tg); mtl = self._mesh("treffl" + slot, tl) if len(tl.data()) else None
+        R.sonne([self.m_stat, mt, mk, mtr], center=(PW[0], PW[1] + 14.0, PW[2]), radius=46.0, soft=0.07); self._sonne = "f"
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 260.0)); e = np.array(cam.eye, float)
         R.draw(G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
         R.draw(G.m_um, lit=BODEN_LIT); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld, lit=BODEN_LIT); R.draw(G.m_band, lit=BODEN_LIT); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2_r); R.draw(G.m_spuren, lit=BODEN_LIT)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
-        R.draw(self.m_stat); R.draw(mk); R.draw(mt)
+        R.draw(self.m_stat); R.draw(mk); R.draw(mt); R.draw(mtr)
         fl = 1.0 + 0.04 * math.sin(ta * 1.7); R.draw(self.m_flammen, emis=1.6 * fl, lit=0.0)
-        for i, (p, ang) in enumerate(self.koepfe + tuple((k[0], k[1]) for k in self.kk[::2])):                      # Atem in der Frostluft
+        if mtl is not None: R.draw(mtl, emis=1.5, lit=0.0)
+        for i, (p, ang) in enumerate(self.koepfe + tuple((k[0], k[1]) for k in self.kk[::2]) + tuple(self.tk[::2])):    # Atem in der Frostluft
             u = ((ta + 1.3 * i) % 3.6) / 3.6
             if u < 0.5: q = u / 0.5; R.draw(self.m_hauch, I.place(p[0] + (0.14 + 0.30 * q) * math.cos(ang), p[1] + (0.14 + 0.30 * q) * math.sin(ang), p[2] - 0.05 + 0.10 * q, 0.0, 0.035 + 0.10 * q), alpha=0.20 * min(1.0, q * 5) * (1 - q) ** 1.3, lit=0.0, emis=0.9, depth_write=False)
 
@@ -352,24 +418,60 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ 5 · der Hof des Regimentsstabs
     def _hofbau(self):
         """Der Stabshof aus l_stimmen (r_hand_hof.stabshof: gleicher Bau, mit Schnee), dazu Schneeflaeche, ferne Gehoelze, Rauch."""
-        import r_hand_hof; R = self.R; r = np.random.default_rng(16); S = self.SH = r_hand_hof.stabshof(R); fx, fy = S.hof; H = self.HP = np.array((fx, fy, 0.0)); g = Geo()
+        import r_hand_hof; R = self.R; r = np.random.default_rng(16); S = self.SH = r_hand_hof.stabshof(R, maenner=False); fx, fy = S.hof; H = self.HP = np.array((fx, fy, 0.0)); g = Geo()
         heimat.boden(g, fx - 420, fy - 420, fx + 420, fy + 420, SCHNEE, zelle=7.0, z=-0.02, r=r, streu=0.018)
         far = 4000.0; c = tuple(np.array(SCHNEE) * 0.99)
         g.quads([[(fx - far, fy - far, -0.04), (fx + far, fy - far, -0.04), (fx + far, fy - 420, -0.04), (fx - far, fy - 420, -0.04)], [(fx - far, fy + 420, -0.04), (fx + far, fy + 420, -0.04), (fx + far, fy + far, -0.04), (fx - far, fy + far, -0.04)],
                  [(fx - far, fy - 420, -0.04), (fx - 420, fy - 420, -0.04), (fx - 420, fy + 420, -0.04), (fx - far, fy + 420, -0.04)], [(fx + 420, fy - 420, -0.04), (fx + far, fy - 420, -0.04), (fx + far, fy + 420, -0.04), (fx + 420, fy + 420, -0.04)]], c)
-        dk = np.array((0.30, 0.27, 0.27))
-        for k in range(46):
-            w = r.uniform(-1.6, 1.6) + math.radians(60.0); d = r.uniform(170.0, 380.0); x, y = fx + d * math.sin(w), fy + d * math.cos(w); n = int(r.integers(3, 8))
-            for j in range(n): b = Geo(); b.sphere((0, 0, 0), 1.0, tuple(dk * r.uniform(0.85, 1.1)), 0.0, 8, 6); I.add(g, b, I.tr(x + 7.0 * j + r.uniform(-2, 2), y + r.uniform(-3, 3), 3.0) @ I.sc(r.uniform(4.5, 7.0), r.uniform(4.0, 6.0), r.uniform(4.0, 8.0)))
+        # Runde 12 (Nutzer 11:05-11:13: Hintergrund unsauber): statt der grauen Kugelhaufen am Horizont flandrische Feldraender im Winter – lange, niedrige
+        # Heckenbaender und darin einzelne kahle Baeume (Stamm, wenige dicke Aeste, eine lichte, flache, graubraune Krone), Kopfweiden in Reihe.
+        # Alles grob genug fuer 170-380 m (nichts unter ~0,25 m Staerke). ANNAHME: Flur um den Stabshof wie im Graben-Modell (Hecken, Kopfweiden).
+        rg = np.random.default_rng(1226); hk = np.array((0.31, 0.26, 0.22)); kr = np.array((0.50, 0.46, 0.46)); st = (0.24, 0.20, 0.17)
+        for k in range(30):
+            w = rg.uniform(-1.6, 1.6) + math.radians(60.0); d = rg.uniform(180.0, 380.0); x, y = fx + d * math.sin(w), fy + d * math.cos(w); L = rg.uniform(30.0, 80.0); a = w + math.pi / 2 + rg.uniform(-0.35, 0.35)
+            ca, sa = math.cos(a), math.sin(a); n = int(L / 9.0)
+            for j in range(n):                                                                                   # Heckenband: laengliche, flache Ballen dicht an dicht
+                f = (j + 0.5) / n - 0.5; b = Geo(); b.sphere((0, 0, 0), 1.0, tuple(hk * rg.uniform(0.9, 1.08)), 0.0, 10, 6)
+                I.add(g, b, I.tr(x + f * L * ca, y + f * L * sa, 0.2) @ I.rz(a) @ I.sc(5.6, 1.6, rg.uniform(1.5, 2.1)))
+            for j in range(int(rg.integers(1, 4))):                                                              # kahle Baeume im Band
+                f = rg.uniform(-0.45, 0.45); bx, by = x + f * L * ca, y + f * L * sa; hh = rg.uniform(7.0, 11.0); I.limb(g, (bx, by, 0.0), (bx, by, hh * 0.55), 0.38, 0.28, st, 6)
+                for q in range(4): aa = q * 1.57 + rg.uniform(-0.4, 0.4); I.limb(g, (bx, by, hh * 0.5), (bx + 2.2 * math.cos(aa), by + 2.2 * math.sin(aa), hh * 0.80), 0.25, 0.18, st, 5)
+                for q in range(3):                                                                               # lichte Krone aus drei ueberlappenden Ballen (kein Pilz)
+                    aa = q * 2.1 + rg.uniform(0, 1); rr = rg.uniform(2.6, 3.4); c_ = Geo(); c_.sphere((0, 0, 0), 1.0, tuple(kr * rg.uniform(0.95, 1.08)), 0.0, 12, 7)
+                    I.add(g, c_, I.tr(bx + 1.3 * math.cos(aa), by + 1.3 * math.sin(aa), hh * rg.uniform(0.66, 0.78)) @ I.sc(rr, rr, rr * rg.uniform(0.85, 1.05)))
+            if k % 3 == 0:                                                                                       # Kopfweiden an einem Graben
+                for j in range(5):
+                    f = j / 4.0 - 0.5; bx, by = x + f * L * 0.8 * ca + 6.0 * sa, y + f * L * 0.8 * sa - 6.0 * ca; I.limb(g, (bx, by, 0.0), (bx, by, 2.4), 0.36, 0.40, st, 6)
+                    c_ = Geo(); c_.sphere((0, 0, 0), 1.0, tuple(kr * 0.9), 0.0, 10, 6); I.add(g, c_, I.tr(bx, by, 3.2) @ I.sc(1.7, 1.7, 1.3))
         self.m_hof = R.mesh(g); self.m_haus = S.m_hof_s; self.m_rauch = R.mesh(natur.dampf(r, 0.90)); self.kamin = np.array(S.kamin_h)
         T_ = np.array(S.tuer); self.tuer = T_
         self.PL = np.array((fx - 15.0, fy - 2.6, 0.0)); self.AL = math.atan2(T_[1] - self.PL[1], T_[0] - 0.9 - self.PL[0])                       # der Meldegaenger: Ruecken zur Kamera, Blick zur Tuer
         self.PK0 = np.array((T_[0] - 1.2, T_[1], 0.0)); self.PK1 = self.PL + (1.4, 1.1, 0.0); self.LK = float(np.linalg.norm(self.PK1 - self.PK0))
 
+    def hofleute(self, g, ta):
+        """Runde 12 (Nutzer: Soldaten links/rechts detaillierter): statt der fuenf Mengenfiguren aus l_stimmen ausgearbeitete Landser mit Ausruestung
+        (Koepfe ohne Gesicht wie die Menge), mit kleinen Handlungen. ANNAHMEN (Alltag eines Stabsquartiers, nicht belegt): drei Maenner im Gespraech,
+        einer zeigt; einer sitzt auf der Bank mit einem Becher; ein Pferdeputzer striegelt das angebundene Pferd."""
+        import r_hand_hof as RH; fx, fy = self.SH.hof
+        def stell(dx, dy, a, f): I.add(g, f, I.place(fx + dx, fy + dy, 0.0, a)); return I.place(fx + dx, fy + dy, 0.0, a)
+        (x1, y1, a1, _), (x2, y2, a2, _), (x3, y3, a3, _) = RH.MAENNER[:3]
+        zeigt = auf(ta, 1440.0, 1446.5, 0.8) + auf(ta, 1452.0, 1457.0, 0.8)                                                  # der Mittlere hebt den Arm und zeigt (erzaehlt)
+        stell(x1, y1, a1, MS.landser(None, False, nah=False, art=21, h=1.77, nod=0.04 + 0.03 * math.sin(0.6 * ta), turn=0.10 * math.sin(0.23 * ta), arms=((0.14, 0.30), (0.14, 0.30))))
+        stell(x2, y2, a2, MS.landser(None, False, nah=False, art=22, h=1.72, turn=-0.25 * zeigt + 0.05 * math.sin(0.31 * ta + 1.0),
+                                     reach=((0.10, 0.22, 0.86), (0.10 + 0.42 * zeigt, -0.22 - 0.12 * zeigt, 0.86 + 0.52 * zeigt))))
+        stell(x3, y3, a3, MS.landser(None, False, nah=False, art=23, h=1.80, nod=0.05 + 0.04 * math.sin(0.5 * ta + 2.0), lean=0.02, arms=((0.10, 0.20), (0.18, 0.45))))
+        hb = 0.03 * math.sin(0.9 * ta)                                                                                       # sitzt auf der Bank (Blick nach Westen, vom Haus weg), Becher in beiden Haenden
+        fs = MS.landser(None, False, nah=False, art=24, h=1.75, sit=True, seat=0.46, nod=0.10, reach=((0.36, 0.07, 0.86 + hb), (0.36, -0.07, 0.86 + hb)))
+        M = stell(-6.0, 3.6, math.pi, fs); c = (np.asarray(fs.hands[0]) + np.asarray(fs.hands[1])) / 2; b = Geo(); I.limb(b, (c[0] + 0.02, c[1], c[2] - 0.02), (c[0] + 0.02, c[1], c[2] + 0.09), 0.042, 0.042, (0.30, 0.32, 0.30), 10); I.add(g, b, M)
+        st = math.sin(2 * math.pi * ta / 1.6)                                                                                # Pferdeputzer am Pferd (Pferd l_stimmen: (-10,5; -8,5), Blick 0,3)
+        fp = MS.landser(None, False, nah=False, art=25, h=1.74, lean=0.05, reach=((0.30, 0.18, 1.02), (0.36 + 0.05 * st, -0.08 + 0.13 * st, 1.20 + 0.05 * st)))
+        stell(-10.78, -7.62, -1.27, fp)
+
     def laeufer(self, ta):
         g = Geo(); dunkel = (0.09, 0.075, 0.065)
         f = self.SH.melder(lean=0.012 * math.sin(0.5 * ta), turn=0.10 * math.sin(0.21 * ta) + 0.25 * sm(ta, 1459.0, 1461.0), nod=0.03 + 0.02 * math.sin(0.33 * ta))          # wie in l_stimmen (Meldetasche, Gewehr umgehaengt)
         M = I.place(self.PL[0], self.PL[1], 0.0, self.AL); I.add(g, f, M); self.l_kopf = wp(M, f.Hd[:3, 3]); self.l_brust = wp(M, (0.0, 0.0, 1.22))
+        self.hofleute(g, ta)
         self.k_kopf = None; d = self.LK - 1.22 * (1462.9 - ta)                                                         # der Kamerad kommt vom Haus (echter Gang)
         if d > 0.0:
             u = d / self.LK; p = self.PK0 + (self.PK1 - self.PK0) * u; w = math.atan2(self.PK1[1] - self.PK0[1], self.PK1[0] - self.PK0[0]); k = MS.landser(None, False, nah=True, art=8, h=1.79, walk=d / self.zy)

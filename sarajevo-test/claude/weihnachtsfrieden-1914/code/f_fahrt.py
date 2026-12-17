@@ -29,7 +29,12 @@ der Weg vom Bahnhof durch die Rue Faidherbe, Einzelheiten der Bahnhofsfront und 
 Lage der Schlafenden, dass Wenzl wach sitzt und nach Norden sieht (belegt sind nur die Nacht auf dem Pflaster des Boersenhofs und der Geschuetzdonner von Norden);
 das Flackern ist lautlos gezeichnet (Wetterleuchten der fernen Front). Der Gegenzug als zweites Symbol auf der Karte und der roetliche Schein in den Fensterhoehlen von
 Loewen (Erinnerung an den Brand im August) sind Sinnbilder.
-Anschluss: e_lechfeld endet hell auf k_v[0] mit demselben Licht (203,2 s; deshalb hier KEINE Aufblende), g_befehl beginnt bei 305,8 s aus dem Schwarz (Abblende bleibt)."""
+Anschluss: e_lechfeld endet hell auf k_v[0] mit demselben Licht (203,2 s; deshalb hier KEINE Aufblende), g_befehl beginnt bei 305,8 s aus dem Schwarz (Abblende bleibt).
+RUNDE 12 (Rueckmeldung Teil 1, 3:25–5:04): kein Zoom-Out aus dem Lechfeld und kein Kartenflug in den/aus dem Rhein mehr – die Karte wird weich ueber die Verladung
+geblendet (209,4), der Zug faehrt auf der Karte ab dem Lechfeld, waehrend „64 days“ steht, und ist bei der Blende (214,4) schon am Rhein; Ausfahrt ebenso ueber die
+eingeblendete Karte (242,0). Keine kleine Lagekarte mehr bei 3:25/3:45/4:13 (nur noch in Lille). Rhein in echtem Morgenlicht (morgen(): Sonne 7 Grad, orange,
+kuehler Himmel, Pfirsich-Dunst). Schwellen 300 m lang, laufen weich in den Schotter aus (4:09). Mehr Einzelheiten aus strecke.py (Weinlese, Landsturm-Bahnschutz,
+Waerterhaus/Schranke, Kartoffelernte mit Feuern, Biwak mit Lagerfeuern, Fluechtlinge, Feldgraeber – ANNAHMEN dort im Kopf). Lille-Flackern dezenter (reise.lille_bild)."""
 import math, datetime
 import numpy as np
 from PIL import Image, ImageDraw
@@ -41,14 +46,16 @@ K = KG.Karte1914
 NAMEN = dict(lech="LECHFELD", rued="RÜDESHEIM", koeln="COLOGNE", aachen="AACHEN", luett="LIÈGE", loew="LOUVAIN", lille="LILLE")
 ORTE = dict(W3.ST, belg=(5.20, 50.745))
 #            von      nach      hinaus            hinein            Zug faehrt        ruhende Karte (lon, lat, Breite in Grad)
-HOPS = (("lech", "rued", (209.4, 213.5), (213.5, 219.0), (212.2, 215.0), (9.3, 49.2, 6.5)), ("rued", "aachen", (240.5, 246.0), (246.0, 247.4), (243.5, 246.5), (7.0, 50.45, 4.2)),
+HOPS = (("lech", "rued", (209.4, 213.5), (213.5, 214.6) if drei.LOOK else (213.5, 219.0), (212.2, 215.0), (9.3, 49.2, 6.5)),       # Runde 12: Zug auf der Karte bei 214,1 in Ruedesheim (Blende 214,4)
+        ("rued", "aachen", (240.5, 246.0), (246.0, 247.4), (243.5, 246.5), (7.0, 50.45, 4.2)),
         ("aachen", "belg", (257.2, 259.5), (259.5, 264.6), (258.6, 262.9), (5.65, 50.75, 2.6)), ("belg", "loew", (270.2, 272.5), (272.5, 278.6), (271.4, 276.6), (4.95, 50.80, 2.0)),
         ("loew", "lille", (288.2, 289.6), (289.6, 291.2), (288.7, 290.9), (3.9, 50.75, 3.6)))
 #  Welt: Oeffnungsradius der Karte (m), Nordazimut (Norden im Bild oben), Nebel; KIPP: Sichtbreiten (m), zwischen denen der Kartenflug kippt (nur Lechfeld und Rhein fliegen noch)
 WELT = dict(lech=(1500.0, -18.8, 0.0006), rued=(900.0, 0.0, 0.0006), aachen=(800.0, 0.0, 0.0011), belg=(420.0, 0.0, 0.0026), loew=(420.0, 0.0, 0.0030), lille=(420.0, 0.0, 0.0016))
 KIPP = dict(lech=(3600.0, 40.0), rued=(2600.0, 240.0))
+if drei.LOOK: KIPP = {}                                                                                     # Runde 12 (Nutzer): KEIN Kartenflug mehr aus dem Lechfeld und in den/aus dem Rhein – Karte und Ort werden weich eingeblendet
 #  Einstellungen je Ort: (Name, Beginn der weichen Ueberblendung, Dauer). weg = durchgehende Kamerafahrt (Schluessel self.c), kein/kaus = Karte (leicht hineingezoomt, Zugsymbol faehrt)
-SH = dict(lech=(("weg", -1e9, 0.0),), rued=(("weg", -1e9, 0.0),), aachen=(("kein", -1e9, 0.0), ("weg", 246.4, 1.0), ("kaus", 257.2, 1.0)),
+SH = dict(lech=(("weg", -1e9, 0.0), ("kaus", 209.4, 1.0)) if drei.LOOK else (("weg", -1e9, 0.0),), rued=(("kein", -1e9, 0.0), ("weg", 214.4, 1.2), ("kaus", 242.0, 1.0)) if drei.LOOK else (("weg", -1e9, 0.0),), aachen=(("kein", -1e9, 0.0), ("weg", 246.4, 1.0), ("kaus", 257.2, 1.0)),
           belg=(("kein", -1e9, 0.0), ("nah", 263.6, 1.0), ("blick", 266.3, 0.6), ("kaus", 270.2, 1.0)), loew=(("kein", -1e9, 0.0), ("weg", 277.6, 1.0), ("kaus", 288.2, 1.0)),
           lille=(("kein", -1e9, 0.0), ("strasse", 290.3, 0.9), ("weg", 292.9, 0.9)))
 #  Neue Sprecherdatei (v2): Stichworte liegen 1,6 s spaeter, in den ersten 10 s leicht anders. Die Szene rechnet weiter in den ALTEN Zeiten; ZEIT bildet neu -> alt ab (Sprechpausen).
@@ -80,13 +87,16 @@ def unten(v, dx=0.0, dz=0.0):
 class Szene(W3.Szene):
     name = "f_fahrt"; A0 = 203.2; DUR = 102.6; out = "f_fahrt.mp4"
     def __init__(self):
-        super().__init__(); R = self.R; self.T = TR.Transport(R); self.L = LF.Lechfeld(R); self.V = VL.Verladen(self.L, self.T); self.U = {}; self.FW = {}; v = self.V; xt = v.xt
+        super().__init__(); R = self.R
+        if drei.LOOK: self.W.schw_lang = (150.0, 85.0, None)                                          # Runde 12 (Nutzer 4:09): Schwellen 300 m lang, laufen nach aussen weich in den Schotter aus
+        import strecke; self.ST = strecke.Strecke(R)                                                   # Runde 12 (A6): Weinlese, Bahnschutz, Ernte, Biwak, Fluechtlinge, Graeber
+        self.T = TR.Transport(R); self.L = LF.Lechfeld(R); self.V = VL.Verladen(self.L, self.T); self.U = {}; self.FW = {}; v = self.V; xt = v.xt
         self.k_v = [(201.6, (xt + 8.0, 500.0, 0.0, 250.0, 262.0, 42.0, 38.0))]; e = Cam(*[self.k_v[0][1][:3], *self.k_v[0][1][3:]]).eye       # Uebergabe aus e_lechfeld: diese Pose bleibt
         self.e0 = np.array(e, float); self.hop = {}
         for h in HOPS: self.hop[(h[0], "aus")] = h; self.hop[(h[1], "ein")] = h
         self.c = dict(                                                                                # Schluessel (Zeit, (Auge x, y, z, az, el, Abstand, Bildwinkel)); x relativ zum Zug, wo er faehrt
-            lech=[(201.6, (e[0], e[1], e[2], 262.0, 42.0, 250.0, 38.0)), (204.6, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0)), (207.2, (xt + 10.5, 495.35, 1.75, 285.0, 5.0, 6.0, 36.0)), (209.2, (xt + 9.7, 495.5, 1.65, 287.0, 4.0, 5.1, 34.0)), (211.4, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0))],
-            rued=[(217.6, (40.0, -46.0, 9.0, -25.0, -3.0, 78.0, 50.0)), (219.2, (42.5, -46.0, 9.0, -25.0, -3.0, 77.0, 50.0)), (222.3, (55.3, -7.2, 2.7, -28.0, 3.0, 6.6, 40.0)),   # Ankunft: Denkmal, Ort, Zug und Fluss in EINEM Bild, solange der Sprecher das Denkmal nennt (Film 217,2-220,5)
+            lech=[(201.6, (e[0], e[1], e[2], 262.0, 42.0, 250.0, 38.0)), (204.6, (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0)), (207.2, (xt + 10.5, 495.35, 1.75, 285.0, 5.0, 6.0, 36.0)), (209.2, (xt + 9.7, 495.5, 1.65, 287.0, 4.0, 5.1, 34.0)), (211.4, (xt + 9.3, 495.6, 1.68, 288.5, 4.0, 4.9, 34.0) if drei.LOOK else (xt + 50.0, 499.0, 23.0, 268.0, 22.0, 55.0, 38.0))],   # Runde 12: kein Zoom hinaus, die Karte blendet ueber
+            rued=([(214.4, (36.5, -46.0, 9.0, -25.0, -3.0, 78.8, 50.0))] if drei.LOOK else []) + [(217.6, (40.0, -46.0, 9.0, -25.0, -3.0, 78.0, 50.0)), (219.2, (42.5, -46.0, 9.0, -25.0, -3.0, 77.0, 50.0)), (222.3, (55.3, -7.2, 2.7, -28.0, 3.0, 6.6, 40.0)),   # Ankunft: Denkmal, Ort, Zug und Fluss in EINEM Bild, solange der Sprecher das Denkmal nennt (Film 217,2-220,5)
                   (223.8, (54.9, -6.8, 2.7, -27.5, 3.0, 6.2, 40.0)), (225.4, (45.0, -10.0, 3.2, -22.0, 5.5, 10.0, 40.0)), (227.0, (36.3, -5.3, 2.76, -17.5, 6.3, 5.7, 37.0)), (228.4, (34.0, -3.95, 2.6, -16.0, 6.5, 4.45, 36.0)),
                   (232.0, (33.8, -3.85, 2.58, -15.0, 6.5, 4.3, 36.0)), (236.4, (35.3, -8.2, 3.3, -13.0, 7.0, 9.0, 36.0)), (239.2, (36.2, -12.5, 3.9, -9.0, 7.0, 13.0, 36.0)), (243.4, (42.0, -46.0, 7.0, -18.0, 4.0, 52.0, 42.0))],
             aachen=[(246.4, (-43.6, -14.2, 25.4, 78.0, 24.0, 60.0, 38.0)), (248.4, (-41.0, -13.4, 24.0, 79.0, 23.0, 57.0, 38.0)), (252.0, (-6.2, -2.9, 2.7, 93.0, 2.0, 7.0, 54.0)), (255.2, (-5.4, -2.8, 2.65, 95.0, 1.0, 6.5, 52.0)), (258.4, (-4.2, -2.4, 2.6, 108.0, 0.0, 5.0, 48.0))],
@@ -118,7 +128,7 @@ class Szene(W3.Szene):
         return (dx + 0.9, -0.75, dz + 2.95, 198.0, 9.0, 10.0, 58.0)
     def kartenblick(self, hop, t):
         """Karte fuer die Ortswechsel ohne Flug: ruhender Ausschnitt, der sehr langsam ein Stueck auf den Zielort zugeht (Ortsname, Strecke und Zugsymbol bleiben gross im Bild)."""
-        von, nach, aus, ein, rs, kt = hop; z = self.ll_st[nach]; u = ease(ramp(t, aus[1] if von == "rued" else aus[0], ein[1])); return (kt[0] + (z[0] - kt[0]) * 0.55 * u, kt[1] + (z[1] - kt[1]) * 0.55 * u, kt[2] * (1.0 - 0.42 * u))
+        von, nach, aus, ein, rs, kt = hop; z = self.ll_st[nach]; u = ease(ramp(t, aus[1] if von == "rued" and not drei.LOOK else aus[0], ein[1])); return (kt[0] + (z[0] - kt[0]) * 0.55 * u, kt[1] + (z[1] - kt[1]) * 0.55 * u, kt[2] * (1.0 - 0.42 * u))
     def anker(self, w, t):
         """(x-Versatz der Kameraschluessel, z-Versatz, Ort des Zugs fuer den Kartenpunkt)."""
         T = self.T
@@ -138,12 +148,19 @@ class Szene(W3.Szene):
             else: self.U[art] = [UM.stadt(R, 11, licht=0.035, ton=0.55, satt=0.45)[0]] + UM.weite(R, 25, "stadt", (-420.0, -420.0, 420.0, 420.0))
         return self.U[art]
 
-    # ------------------------------------------------------------------------------------------------ die Welt zeichnen
+    # ------------------------------------------------------------------------------------------------ Morgenlicht am Rhein
+    def morgen(self):
+        """Runde 12 (Nutzer, 3:39 „morning light“): echtes fruehes Morgenlicht statt Mittagsdunst – Sonne knapp ueber den Huegeln im Osten (7 Grad),
+        orange Streiflicht, kuehler blauer Schattenhimmel, pfirsichfarbener Dunst ueber dem Fluss."""
+        import gemein; R = self.R; gemein.licht(R, sonne=(104.0, 7.0)); e = R.env
+        e["sunCol"] = (1.42, 0.84, 0.46); e["skyCol"] = (0.36, 0.41, 0.56); e["gndCol"] = (0.24, 0.22, 0.22); e["fogCol"] = (0.96, 0.78, 0.60); e["zenith"] = (0.28, 0.42, 0.68); R.lights = []
     def zeichne(self, w, cam, t, nm=None):
         R, W, T = self.R, self.W, self.T; nb = WELT[w][2] * min(1.0, 300.0 / max(cam.dist, 1.0)); bloom, vig = 0.45, 0.35
         def sonne(an):
             if self._sonne != an:
-                if an == "r": W.rhein_schatten()
+                if an == "r":
+                    W.rhein_schatten()
+                    if drei.LOOK: R.sonne([W.m_rhein, self.ST.netz("rued", W)[0]], center=(140, 160, 40), radius=470.0, soft=0.5)     # Runde 12: die Leute am Hang werfen Schatten
                 elif an == "v": self.L.schatten(False, center=(self.V.xt, 500.0, 0.0), radius=220.0)
                 else: R.sonne(())
                 self._sonne = an
@@ -151,21 +168,27 @@ class Szene(W3.Szene):
             Lw, V = self.L, self.V; tw = t - 204.6 + 9.0 * 40; nah = ramp(t, 202.2, 205.2)                                              # Apfel wechselt die Hand bei 208,0 s, die Zigaretten bei 209,0 s
             Lw.licht(0.80, "tag"); V.lichter(nah); sonne("v"); Lw.bild(cam, 300.0 + tw, nacht=0.80, fog=WELT[w][2] * min(1.0, 400.0 / max(cam.dist, 1.0)) * (1.0 - 0.67 * nah), tk=60.0 + (t - 165.0)); V.bild(tw, True); bloom, vig = 0.8, 0.45
         elif w == "rued":
-            W.bauen("rhein"); U = self.um("rued"); W.rhein_licht(); sonne("r"); xf = self.xr(t); R.lights = [((xf + T.abteil_s(), -0.5, 3.0), 3.6, (1.05, 0.92, 0.70))]
+            W.bauen("rhein"); U = self.um("rued"); W.rhein_licht(); self.morgen() if drei.LOOK else None; sonne("r"); xf = self.xr(t); R.lights = [((xf + T.abteil_s(), -0.5, 3.0), 3.6, (1.05, 0.92, 0.70))]
             W.rhein_welt(cam, t, T.m_dampf, nb)
+            if drei.LOOK: self.ST.zeichne("rued", W, t)
             for m in U[:-1]: R.draw(m)
             U[-1].bild(cam, t); W.schwellen(cam, (0.0,)); T.bild(I.tr(xf, 0.0, 0.0), t, 3.5, "sing", cam, 0.5, schau=True)
         elif w == "aachen":
             W.bauen("aachen"); U = self.um("aachen"); W.aachen_licht(); sonne(None); W.aachen_welt(cam, t, self.xg(t), fog=nb)
+            if drei.LOOK: self.ST.zeichne("aachen", W, t, T.m_dampf, 0.75)
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0, W.YG)); T.bild(I.tr(self.xa(t), 0.0, 0.0), t, 1.1, "guck", cam, 0.5)
         elif w == "belg":
-            W.bauen("belg"); U = self.um("belg"); W.nacht_licht(1.8); fahl(R, 0.45); sonne(None); W.belg_welt(cam, nb)
+            W.bauen("belg"); U = self.um("belg"); W.nacht_licht(1.8); fahl(R, 0.45); sonne(None)
+            if drei.LOOK: R.lights = self.ST.lichter("belg", W, t)
+            W.belg_welt(cam, nb)
+            if drei.LOOK: self.ST.zeichne("belg", W, t, T.m_dampf, 0.25)
             for m in U: R.draw(m)
             W.schwellen(cam, (0.0,), W.DAMM + 0.03, 0.8); T.bild(I.tr(self.xb(t), 0.0, W.DAMM), t, 3.5, "gewehr", cam, 0.07, rate=10.0, hell=0.30); bloom, vig = 0.6, 0.45
         elif w == "loew":
-            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); fahl(R, 0.6); sonne(None); W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
+            W.bauen("loewen"); U = self.um("loew"); W.nacht_licht(2.3); fahl(R, 0.6); sonne(None); R.lights = self.ST.lichter("loew", W, t) if drei.LOOK else []; W.loewen_welt(cam, 0.08 * ramp(t, 281.6, 283.6) * (1 - ramp(t, 286.4, 288.4)), nb)
             for m in U: R.draw(m)
+            if drei.LOOK: self.ST.zeichne("loew", W, t, T.m_dampf, 0.25)
             W.schwellen(cam, (0.0, -5.0), 0.0, 0.8); T.bild(I.tr(self.xw(t), 0.0, 0.0), t, 2.5, "guck", cam, 0.10, strick=True, hell=0.30); bloom, vig = 0.7, 0.45
         elif nm == "strasse":
             if not hasattr(self, "AK"): self.AK = AK.Ankunft(R)
@@ -245,7 +268,9 @@ class Szene(W3.Szene):
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; im = self._frame(t); tn = t + self.A0; f = lambda a, b: ramp(tn, a, a + 0.7) * (1 - ramp(tn, b - 0.7, b))     # Lageplan in der Ecke, nur solange ein ORT im Bild ist (dazwischen fuehrt die grosse Karte)
-        for ort, a, b, ecke, unter in (("lechfeld", 203.9, 210.6, "ro", "21 OCTOBER 1914"), ("ruedesheim", 221.6, 229.0, "lo", "OCTOBER 1914"), ("aachen", 249.8, 258.4, "ro", "OCTOBER 1914"), ("lille", 292.6, 300.0, "ro", "23 OCTOBER 1914")):
+        P_ = (("lechfeld", 203.9, 210.6, "ro", "21 OCTOBER 1914"), ("ruedesheim", 221.6, 229.0, "lo", "OCTOBER 1914"), ("aachen", 249.8, 258.4, "ro", "OCTOBER 1914"), ("lille", 292.6, 300.0, "ro", "23 OCTOBER 1914"))
+        if drei.LOOK: P_ = P_[3:]                                                                                 # Runde 12 (Nutzer 3:25, 3:45, 4:13): keine kleine Karte, wo der Zug faehrt bzw. die grosse Karte gerade zu sehen war
+        for ort, a, b, ecke, unter in P_:
             if a < tn < b: im = lageplan.drauf(im, ort, f(a, b), tn, ecke, unter=unter)
         return im
     def _frame(self, t):

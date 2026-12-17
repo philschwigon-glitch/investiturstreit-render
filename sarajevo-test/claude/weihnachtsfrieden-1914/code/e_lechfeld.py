@@ -343,7 +343,7 @@ class Szene:
             e_ = sm(172.3, 173.1, t) * (1 - sm(175.2, 175.8, t)); an = cam.px(tuple((self.N.M_lehr @ np.array((-0.05, 0.0, 2.1, 1.0)))[:3]))
             if an is not None and e_ > 0.004:
                 for t0_ in (172.4, 173.3, 174.2): KG.ankunft(o, (an[0], an[1]), t, t0_, RED, 0.9, 54.0)                   # die Tafel „Der Feind“ leuchtet auf (drei Ringwellen)
-                KG.lupe(o, lup, (410.0, 560.0), 236.0, anker=(an[0], an[1]), col=RED, titel="THE LESSON", unter="WHO THE ENEMY IS", seite="r", ein=e_)   # Runde 9: weit links, die Tafel in der Ferne bleibt frei
+                KG.lupe(o, lup, (540.0, 420.0) if drei.LOOK else (410.0, 560.0), 236.0, anker=(an[0], an[1]), col=RED, titel="THE LESSON", unter="WHO THE ENEMY IS", seite="r", ein=e_)   # Runde 9: weit links, die Tafel in der Ferne bleibt frei; Runde 12 (Nutzer 2:52): hoeher und mittiger
         return R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=1.0)
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0; return lageplan.drauf(im, "lechfeld", ramp(ta, 158.4, 159.4) * (1 - ramp(ta, 161.6, 162.2)) + ramp(ta, 165.6, 166.2) * (1 - ramp(ta, 170.0, 170.8)), ta, "ru", unter="OCTOBER 1914")   # weg, solange die 40-km-Karte steht
