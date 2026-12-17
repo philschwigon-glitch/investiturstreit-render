@@ -1,0 +1,68 @@
+# Satzanfaenge Filmsekunden, Sprecherdatei v3 (neuer Schluss ab 1758,9 s; davor identisch mit v2). pocketsphinx-Erkennung + Textabgleich, an Pausenenden (<2 %, >=0,18 s) eingerastet.
+# Letzte Sprache endet ~1985,0; Datei endet 1985,38.
+ 1759.21  This story usually gets told like this:
+ 1762.35  for one day, people forgot their hatred.
+ 1765.88  That's not what any of their letters say.
+ 1767.99  Zehmisch gave his order five days after his own men had been attacked.
+ 1773.32  On Christmas morning, the first thing the men did was bury their dead.
+ 1777.80  And just a few hours earlier, Wenzl would have called the whole thing madness.
+ 1781.88  The men he ended up standing with around that Christmas tree, he himself calls the most hated enemies.
+ 1789.24  So the hatred was still there when they climbed out.
+ 1792.59  How had it gotten so big in the first place?
+ 1795.57  It wasn't just the newspapers, the ropes, and an order read out at one in the morning.
+ 1800.83  Hatred, evil, can demand something from you.
+ 1804.47  But it can't do it for you.
+ 1806.59  In the end, every single person always has a choice.
+ 1810.51  Do you give in to that feeling, or do you decide against it?
+ 1814.11  If you let the bad feeling turn into a deed, you give it room.
+ 1818.15  Shot after shot, day after day, until it takes hold.
+ 1822.55  In the trench.
+ 1823.74  And inside you.
+ 1825.50  The generals understood exactly how this works.
+ 1828.80  Their orders never told the men what to feel.
+ 1831.68  They ordered them to start shooting again.
+ 1834.40  Because the deed pulls the feeling along behind it.
+ 1838.15  But it works the other way, too.
+ 1840.33  Good doesn't happen because you suddenly feel good.
+ 1844.13  It happens the moment you use your choice, and decide to do the good thing, even while everything inside you is still against it.
+ 1852.91  Zehmisch didn't wait until he liked the enemy.
+ 1855.96  The stranger with the box of cigars didn't wait until he wasn't afraid anymore.
+ 1860.59  And an eighteen year old from Schwandorf didn't wait until the hatred was gone.
+ 1865.49  Every one of them could have done otherwise.
+ 1868.38  They chose the good anyway.
+ 1870.45  Against their own feelings.
+ 1872.65  That's not recklessness.
+ 1874.33  It takes courage.
+ 1875.77  And real strength.
+ 1877.56  And that's where the real turning point lies.
+ 1880.45  Only through the good deed can the evil inside you begin to give way.
+ 1885.22  What happened next is in the letters they wrote afterward.
+ 1888.47  Miles can't bring himself to shoot them anymore.
+ 1891.43  Bairnsfather finds not an atom of hate that day, on either side.
+ 1896.00  The good deed makes room for a better feeling.
+ 1899.07  And that feeling makes the next good deed possible.
+ 1902.29  One whistle on two fingers leads to two men in the wire.
+ 1906.27  Two men lead to hundreds in a field.
+ 1909.10  That's how good takes root.
+ 1911.22  Not through big words, but one decision at a time.
+ 1915.12  These men didn't end the war.
+ 1917.52  It went on for almost four more years, and many of them didn't survive it.
+ 1922.52  You might think their step over the edge didn't matter in the end.
+ 1926.39  It did.
+ 1927.63  In the middle of the mud and the dying, their courage gave them a few unforgettable days.
+ 1933.66  Days of peace, that men like Josef Wenzl would remember for the rest of their lives.
+ 1938.98  And more than that.
+ 1940.13  Only because they had the courage to climb over that edge were these letters ever written.
+ 1945.94  That's the only reason their message can reach you, right now, more than a hundred years later.
+ 1951.81  No single act is meaningless.
+ 1954.39  A whistle.
+ 1955.29  An outstretched hand.
+ 1956.73  A step nobody asked you to take.
+ 1959.26  What you do, even when it seems small in the grand scheme of things, helps decide what gets room in this world.
+ 1966.62  It takes courage to choose the good when you don't feel like it.
+ 1970.05  It takes strength to take that first step.
+ 1972.96  But it's worth it.
+ 1974.15  Because the bad inside you won't leave on its own.
+ 1977.37  It only gives way to the good you do.
+ 1980.51  It sounds hard to believe.
+ 1983.80  But it's the plain truth.
