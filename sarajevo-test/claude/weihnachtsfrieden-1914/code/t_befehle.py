@@ -367,7 +367,7 @@ class Szene(SR.Szene):
         ta = t + self.A0
         def misch(A, B, a, b):
             w = ease(ramp(ta, a, b)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
-        if ta < 1577.4: return self.wechsel(ta, self.s_yvon, lambda x: self.W.auftakt(x)[0], self.k_yvon_mess, SR.STY, MESS, 1574.4, 1575.3, 1576.2, 1577.4)   # Runde 13: St. Yvon -> Karte -> Messines
+        if ta < 1577.4: return self.wechsel(ta, self.s_yvon, lambda x: self.W.auftakt(x)[0], self.k_yvon_mess, SR.STY, MESS, 1574.4, 1575.7, 1576.2, 1577.4)   # Runde 13: St. Yvon -> Karte -> Messines (Schliessen 1,3 s, ruhiger)
         if ta < 1586.0: return self.W.auftakt(ta)[0]
         if ta < 1587.3:                                                                                            # die Welt schliesst sich in den Punkt Messines
             im3 = self.W.auftakt(ta)[0]; imK, px = self.karte_staebe(ta); qm = px(*MESS); u = ease(1.0 - ramp(ta, 1586.0, 1587.2))

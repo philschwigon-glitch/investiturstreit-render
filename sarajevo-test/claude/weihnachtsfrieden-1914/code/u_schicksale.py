@@ -331,8 +331,9 @@ class Szene:
         uu = ease(ramp(ta, 1734.7, 1736.1))                                                                       # Runde 13: die Uebersicht der Front schrumpft massstabsgerecht in Messines
         if uu < 0.999:
             o2 = Overlay(cam); pu = self.ueber_o(o2, ta, 1.0, 0.0); q0 = pu(*PERS["wenzl"][0]); q1 = px(*PERS["wenzl"][0]); kz = UEBER[2] / 12.6
-            KG.zoom(o2, q0, math.exp(math.log(kz) * uu), (q0[0] + (q1[0] - q0[0]) * uu, q0[1] + (q1[1] - q0[1]) * uu))
-            al = 1.0 - ramp(uu, 0.35, 0.95); A2 = np.asarray(o2.im).copy(); h_, w_ = A2.shape[:2]; k_ = w_ / 1920.0; qn = ((q0[0] + (q1[0] - q0[0]) * uu) * k_, (q0[1] + (q1[1] - q0[1]) * uu) * k_)
+            uw = uu ** 0.5                                                                                                      # der Punkt wandert schneller als der Massstab (keine falsche Front bei Aachen)
+            KG.zoom(o2, q0, math.exp(math.log(kz) * uu), (q0[0] + (q1[0] - q0[0]) * uw, q0[1] + (q1[1] - q0[1]) * uw))
+            al = 1.0 - ramp(uu, 0.15, 0.7); A2 = np.asarray(o2.im).copy(); h_, w_ = A2.shape[:2]; k_ = w_ / 1920.0; qn = ((q0[0] + (q1[0] - q0[0]) * uw) * k_, (q0[1] + (q1[1] - q0[1]) * uw) * k_)
             yy, xx = np.mgrid[0:h_, 0:w_]; rr = (1150.0 * math.exp(math.log(kz) * uu) + 40.0 + 4200.0 * (1.0 - ramp(uu, 0.0, 0.4)) ** 2) * k_; d_ = np.hypot(xx - qn[0], yy - qn[1]) / rr   # weich runder Rand (kein Rechteck)
             m_ = np.clip((1.0 - d_) / 0.45, 0, 1); m_ = m_ * m_ * (3 - 2 * m_)
             s_ = math.exp(math.log(kz) * uu); nx, ny = qn[0] - q0[0] * k_ * s_, qn[1] - q0[1] * k_ * s_; fe = 0.22 * 1080.0 * k_ * s_   # auch die Raender des geschrumpften Bildes weich (sonst Rechteck)

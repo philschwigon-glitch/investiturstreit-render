@@ -54,7 +54,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
    Gewehr und Ausrufezeichen). Zahl und Stellung der Figuren, Lichter am Heiligabend (kleine Laternen/Kerzen) und die Gruppen in der Mitte sind gestellt.
  · FRELINGHIEN (belegt: 26. 12., 8.30 Uhr, 2nd Royal Welch Fusiliers gegenueber Sachsen; drei Schuesse in die Luft, Fahne „Merry Christmas“, Laken „Thank you“, beide
    Hauptleute auf der Brustwehr, verbeugen sich, gruessen, steigen hinab, der Deutsche schiesst zweimal in die Luft): Name des Captains wird NICHT genannt (wie der
-   Sprecher). Waffe fuer die drei Schuesse: Pistole (nicht belegt). Aussehen von Fahne/Laken, Stangen, Zeitpunkt des Hinab-/Hinaufsteigens im Satz, die Helfer,
+   Sprecher). Waffe fuer die drei Schuesse: Pistole (nicht belegt). Aussehen von Fahne/Laken (Fahne als Tuch 1,8 x 0,9 m an einer Stange 4 m neben dem Captain – Groesse und Ort angenommen), Stangen, Zeitpunkt des Hinab-/Hinaufsteigens im Satz, die Helfer,
    die das Laken halten, und das Einholen danach sind angenommen. Uhrzeit: 8.30 britischer Zeit (GMT) = Sonne knapp ueber dem Horizont im Suedosten; Frost.
  · ST. YVON (26. 12.): „the British side opens fire“ = Muendungsrauch entlang der britischen Linie; das deutsche Geschuetz als ferner Blitz hinter der deutschen Linie,
    der Einschlag als Rauch hinter der britischen Linie; die zwei Verwundeten werden NICHT gezeigt (nur „2 WOUNDED“). Wo genau Bairnsfather und Zehmisch standen:
@@ -107,7 +107,7 @@ def loch_r(u):
     rs, F = _LOCH_F; tau = 0.5 * (a + b) * F[-1]
     return float(np.interp(tau, F, rs)) if tau > F[0] else 1.0
 
-FAHNE_DV = 4.6        # Fahnenstange 4,6 m links vom Captain (Blick +u: groesseres v = links im Bild), Tuch haengt zur Bildmitte hin
+FAHNE_DV = 4.0        # Fahnenstange 4,0 m links vom Captain (Blick +u: groesseres v = links im Bild), Tuch haengt zur Bildmitte hin
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
@@ -414,7 +414,7 @@ class Szene:
         lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)); dyn.append((W.fig("laken", lambda: self._laken(v1_ - v0_)), I.place(W.x0 + u0_, W.y0 + v0_, zl + 2.4 * lh, 0.0)))
-        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv - 2.01, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv - 2.01, zh + 1.64), (W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 1.64)]
+        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.0 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 2.03), (W.x0 + fu - 0.02, W.y0 + fv - 1.81, zh + 2.03), (W.x0 + fu - 0.02, W.y0 + fv - 1.81, zh + 1.17), (W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 1.17)]
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)) + 2.4 * lh
             self.laken_ecken = [(W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 1.05), (W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 1.05)]
@@ -423,7 +423,7 @@ class Szene:
         return dyn, kB, kD, hB, hD
 
     def _fahne(self):
-        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, -2.03, 1.62), (0.008, -0.03, 2.60), (0.93, 0.92, 0.88)); return g   # Tuch 2,0 x 1,0 m (Bettlaken/Brett)
+        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.15), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, -1.83, 1.15), (0.008, -0.03, 2.05), (0.93, 0.92, 0.88)); return g   # Tuch 1,8 x 0,9 m (Bettlaken/Brett), niedrig gehisst
     def _laken(self, b):
         g = Geo()
         for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
@@ -576,8 +576,8 @@ class Szene:
         if ta < 1505.6: return self.s_anfang(ta)
         if ta < 1529.5: return self.s_miles(ta)
         if ta < 1536.7: return self.s_karte1(ta)
-        if ta < 1561.0: return self.s_frel(ta)
-        if ta < 1564.8: return self.wechsel(ta, self.s_frel, self.s_yvon, self.k_frel_yvon, FREL, STY, 1561.0, 1562.0, 1563.3, 1564.8)
+        if ta < 1560.4: return self.s_frel(ta)
+        if ta < 1564.8: return self.wechsel(ta, self.s_frel, self.s_yvon, self.k_frel_yvon, FREL, STY, 1560.4, 1562.0, 1563.3, 1564.8)   # Runde 13: Schliessen 1,6 s (ruhiger)
         return self.s_yvon(ta)                                                       # Ende: t_befehle beginnt mit demselben Bild und geht ueber die Karte nach Messines
 
 
