@@ -367,43 +367,48 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ Runde 13 · Uebersicht der Front mit den vier Maennern
     def wer(self, ta):
         return "bf" if ta < 1681.75 else ("will" if ta < 1712.15 else ("zeh" if ta < 1733.85 else "wenzl"))
-    def ueber_o(self, o, ta, a=1.0):
+    def ueber_o(self, o, ta, a=1.0, lab=1.0):
         """Uebersichtskarte (Dezember 1914, Front schematisch wie s_ruhe) mit den vier Maennern; der gerade erzaehlte pulsiert, die erzaehlten treten zurueck."""
         if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         im, px = self._k["ueber"]; im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
         KG.strich(o, KG.glatt(np.array([px(*q) for q in LYS]), 3), 1.0, (62, 92, 132), 6.0, 0.9 * a)
         KG.strich(o, KG.glatt(np.array([px(*q) for q in FRONT_LOKAL]), 3), 1.0, ROT, 6.0, 0.85 * a)
-        o.text(px(2.866, 50.752), "BRITISH", "Inter-Bold.otf", 24, KH_T, 0.75 * a, "m", 6.0); o.text(px(2.945, 50.755), "GERMAN", "Inter-Bold.otf", 24, GRAU, 0.8 * a, "m", 6.0)
+        al = a * lab                                                                                                       # Schrift: vor dem Hineinzoomen ausgeblendet (lab)
+        o.text(px(2.866, 50.752), "BRITISH", "Inter-Bold.otf", 24, KH_T, 0.75 * al, "m", 6.0); o.text(px(2.945, 50.755), "GERMAN", "Inter-Bold.otf", 24, GRAU, 0.8 * al, "m", 6.0)
         for (ll_, s_) in (((2.883, 50.687), "ARMENTIÈRES"), ((2.880, 50.727), "PLOEGSTEERT"), (STY, "ST. YVON"), ((2.896, 50.769), "MESSINES")):
-            q = px(*ll_); o.dot(q, 4.5, HELL, 0.55 * a); o.text((q[0] + 12, q[1] + 4), s_, "Inter-Medium.otf", 17, HELL, 0.6 * a, "l", 2.5)
+            q = px(*ll_); o.dot(q, 4.5, HELL, 0.55 * a); o.text((q[0] + 12, q[1] + 4), s_, "Inter-Medium.otf", 17, HELL, 0.6 * al, "l", 2.5)
         jetzt = self.wer(ta); fertig = {"bf": 0, "will": 1, "zeh": 2, "wenzl": 3}
         for k, (ll_, name, unter, col, t_ein, dx, dy) in PERS.items():
             q = px(*ll_); e = ramp(ta, t_ein, t_ein + 0.4) * a
             if e <= 0.004: continue
             zur = fertig[k] < fertig[jetzt]
             if k == jetzt: pu = 0.85 + 0.15 * math.sin(ta * 2.4); o.dot(q, 26 * pu, col, 0.20 * e)
-            marke(o, q, name, e * (0.45 if zur else 1.0), dx, dy, 26 if k == jetzt else 23, col if not zur else TEXT_DIM, sub=unter, r=7.0)
+            ek = e * (0.45 if zur else 1.0); cm = col if not zur else TEXT_DIM
+            if lab < 1.0: o.dot(q, 7.0, cm, ek * (1.0 - lab), outline=(16, 18, 24))                                   # nur der Punkt bleibt
+            marke(o, q, name, ek * lab, dx, dy, 26 if k == jetzt else 23, cm, sub=unter, r=7.0)
         return px
     def ueber_q(self, fok):
         if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         return self._k["ueber"][1](*PERS[fok][0])
-    def ueber_bild(self, ta, fok=None, sc=1.0, nach=None, fade=1.0):
+    def ueber_bild(self, ta, fok=None, sc=1.0, nach=None, fade=1.0, lab=1.0):
         """Uebersicht als fertiges Bild; mit fok um diesen Mann mit sc vergroessert (er wandert nach `nach`). -> (Bild, Bildpunkt des Mannes vor dem Zoom)"""
-        R = self.R; R.lights = []; R.shadow(None); R.sonne(()); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.begin(cam); o = Overlay(cam); px = self.ueber_o(o, ta)
+        R = self.R; R.lights = []; R.shadow(None); R.sonne(()); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.begin(cam); o = Overlay(cam); px = self.ueber_o(o, ta, 1.0, lab)
         q = px(*PERS[fok][0]) if fok else (960.0, 540.0)
         if fok and (sc != 1.0 or nach is not None): KG.zoom(o, q, sc, nach)
-        a = auf(ta, 1656.5, 1659.2, 0.4) if ta < 1660.0 else 0.0
+        a = auf(ta, 1656.5, 1658.5, 0.4) if ta < 1660.0 else 0.0                                          # ganz weg, bevor der Zoom beginnt
         if a > 0: KG.tafel(o, "WHAT BECAME OF THESE MEN", "CHRISTMAS 1914 · WHERE THEY WERE", a)                          # nach dem Zoom: die Tafel bleibt ruhig stehen
         return R.end(o.im, bloom=0.42, thr=0.95, vig=0.38, fade=fade), q
     def s_ueber(self, ta): return self.ueber_bild(ta, fade=ramp(ta, 1656.2, 1656.8))[0]
     def hinein(self, ta, B, fok, t0, t1, z=3.2):
         """Die Karte zoomt auf den Mann, um ihn oeffnet sich seine Welt (rundes Loch, wie s_ruhe.wechsel)."""
         u = ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c); return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, t1 - 0.45, t1))
+        lab = 1.0 - ramp(ta, t0, t0 + 0.35 * (t1 - t0))
+        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c, lab=lab); return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, t1 - 0.45, t1))
     def hinaus(self, ta, A, fok, t0, t1, z=3.2):
         """Umkehrung: seine Welt schliesst sich in den Punkt, die Karte zoomt zurueck in die Uebersicht."""
         u = 1.0 - ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c); return loch_misch(imK, A(ta), c, loch_r(u), ramp(ta, t0, t0 + 0.45))
+        lab = 0.0                                                                                                          # Zwischenhalt ohne Schrift (sonst blitzen die Schilder kurz auf)
+        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c, lab=lab); return loch_misch(imK, A(ta), c, loch_r(u), ramp(ta, t0, t0 + 0.45))
 
     # ------------------------------------------------------------------------------------------------ Runde 13 · Erinnerung (Bairnsfathers Zitat): Bilder aus p/r ohne deren Schrift
     def erinnerung(self, im, ta):
