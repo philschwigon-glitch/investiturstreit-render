@@ -235,8 +235,9 @@ def lang_keys(W):
     gx = float(W.gx(YM)); bx = float(W.bx(YM)); mi = (gx + bx) / 2; zg = H(gx, YM); zm = H(mi, YM)
     bxB = float(W.bx(YB)); zfB = H(bxB, YB) + 0.04 - TF_; bxH = float(W.bx(YH)); gk = float(W.gx(YK)); zk = H(gk, YK)
     return [(877.0, (gz, YZ + 0.10, zf + 1.25, 7.7, 270.0, 8.0, 26.0)), (878.0, (gz, YZ + 0.10, zf + 1.25, 7.7, 270.0, 8.0, 26.0)),       # Schnittbild der Bucht (wie s_bucht)
-            (882.2, (m4, YZ + 12.0, zz, 62.0, 360.0, 30.0, 40.0)), (885.4, (m4 + 2.0, YZ + 10.0, zz, 58.0, 362.0, 29.0, 40.0)),         # hinauf: Blick den Streifen entlang, beide Graeben
-            (888.8, (gz - 26.0, YZ + 2.0, zz, 30.0, 355.0, 26.0, 40.0)), (891.6, (gz - 25.0, YZ + 1.0, zz, 28.0, 352.0, 25.0, 40.0)),   # die Toten vor dem Draht
+            (882.8, (m4, YZ + 14.0, zz, 108.0, 342.0, 34.0, 40.0)), (885.6, (m4 + 2.0, YZ + 12.0, zz, 100.0, 336.0, 33.0, 40.0)),         # hinauf: Blick schraeg den Streifen entlang, beide Graeben
+            (888.8, (gz - 25.0, YZ + 2.0, zz, 30.0, 308.0, 26.0, 40.0)), (891.2, (gz - 24.0, YZ + 1.0, zz, 27.0, 300.0, 25.0, 40.0)),   # die Toten vor dem Draht
+            (894.0, (gz - 6.0, YZ + 0.8, zz, 14.0, 280.0, 17.0, 32.0)),                                                                    # ruhig zurueck zur Bucht
             (896.6, (gz, YZ + 0.62, zf + 1.25, 6.5, 270.0, 8.0, 26.0)), (899.0, (gz, YZ + 0.72, zf + 1.25, 6.35, 270.0, 8.0, 26.0)),            # zurueck in die Bucht (Schnitt)
             (905.0, (gz, YZ + 0.25, zf + 1.25, 7.4, 270.0, 8.0, 26.0)), (913.0, (gz, YZ + 0.05, zf + 1.25, 7.8, 270.0, 8.0, 26.0)),
             (916.0, (gz, YZ - 0.15, zf + 1.25, 8.3, 270.0, 8.0, 26.0)), (936.5, (gz, YZ - 0.15, zf + 1.25, 7.9, 270.0, 8.0, 26.0)),
@@ -251,7 +252,7 @@ def lang_keys(W):
             (995.6, (bxB + 0.15, YB + 0.4, zfB + 1.18, 5.9, 358.0, 23.0, 36.0)), (1000.0, (float(W.bx(YB + 4.6)) + 0.1, YB + 4.4, zfB + 1.2, 7.2, 359.0, 24.0, 36.0)),
             (1003.2, (bxB + 1.0, YB + 2.8, zfB + 1.4, 8.4, 385.0, 19.0, 38.0)), (1006.4, (bxH + 2.5, YH - 2.7, zfB + 1.5, 9.5, 410.0, 16.0, 40.0)),   # an der Hecke
             (1018.0, (bxH + 3.5, YH - 1.9, zfB + 1.5, 9.0, 412.0, 15.0, 40.0)), (1030.6, (bxH + 4.5, YH - 1.5, zfB + 1.5, 9.4, 414.0, 15.0, 40.0)),
-            (1038.6, (mi - 6.0, 788.0, zm, 160.0, 396.0, 52.0, 36.0)), (1051.8, (mi - 5.0, 786.0, zm, 150.0, 398.0, 50.0, 36.0)),                # zwei Berichte, von oben
+            (1038.6, (mi - 6.0, 788.0, zm, 160.0, 394.0, 52.0, 36.0)), (1051.8, (mi - 3.0, 784.0, zm, 138.0, 402.0, 49.0, 36.0)),                # zwei Berichte, von oben, langsam naeher
             (1058.6, B((gk - 5.2, YK - 7.0, zk + 1.55), 400.0, 3.0, 8.0, 40.0)), (1061.0, B((gk - 6.2, YK - 8.6, zk + 1.9), 399.0, 4.5, 10.0, 40.0)),   # Kerzen
             (1067.0, B((gk - 12.5, YK - 16.5, zk + 4.4), 391.0, 7.5, 20.0, 40.0)), (1074.2, B((gk - 15.0, YK - 21.0, zk + 6.3), 386.0, 9.0, 26.0, 40.0))]
 
@@ -674,6 +675,10 @@ class Szene(Leute):
             x = self.gx - XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE; lc = KG.lupencam((x, YM + 0.1, z), 340.0, 7.0, 3.8, 1.40, 30.0)
             L = [((self.B.lat[0] - 0.3, self.B.lat[1], self.B.lat[2] - 0.1), 6.5, (0.90, 0.60, 0.28)), ((x - 2.6, YM, z + 2.2), 6.0, (0.30, 0.31, 0.38))]
         self.welt(lc, t, lights=L); [self.englaender(k, t) for k in (0, 1)] if seite == "b" else self.gruppe_dt(t); self.B.schein(lc, t)
+        if seite == "b" and t > 955.0:                                                                              # die zurueckbleibenden Englaender schauen den beiden nach
+            for k, (art, h, dy) in enumerate(((22, 1.72, 1.55), (24, 1.77, -1.35))):
+                y = YM + dy; xb = float(W.bx(y)); zf = self.Hf(xb, y) + 0.04 - TF_
+                self.nah("eb%d" % k, fig, xb + XF_, y, 0.0, z=zf + 0.5, kopf="brit", art=art, h=h, rucksack=False, reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=(0.25, -0.25)[k])
         return quad(R.end(None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0)), lc
 
     # ------------------------------------------------------------------------------------------------ die lange Einstellung 941,2–1074 (ab 877 in m_heiligabend)

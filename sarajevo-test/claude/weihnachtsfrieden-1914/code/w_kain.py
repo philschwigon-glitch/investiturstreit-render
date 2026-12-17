@@ -26,7 +26,7 @@ Szene werden beim einmaligen Laden gemerkt):
  5 1865,2–1877,2  die drei Augenblicke als gerahmte Bilder; Worte im Takt; die Rahmen werden Bernstein (THEY CHOSE THE GOOD ANYWAY).
  6 1877,2–1885,0  dunkler Grund: das Feindbild-Zeichen (rot) – Bernstein-Licht waechst von unten, das Zeichen verblasst („BEGINS TO GIVE WAY“).
  7 1885,0–1891,2  Standbild s_ruhe 1521,5 (Miles' Stellung, der Blick zur deutschen Brustwehr), Satz in den Worten des Sprechers.
- 8 1891,2–1896,0  Standbild u_schicksale 1675,0 (Bairnsfather zeichnet), „NOT AN ATOM OF HATE · ON EITHER SIDE“ im Takt.
+ 8 1891,2–1896,0  Standbild u_schicksale 1662,0 (Bairnsfather zeichnet), „NOT AN ATOM OF HATE · ON EITHER SIDE“ im Takt.
  9 1896,0–1914,8  Schema GOOD DEED -> BETTER FEELING -> NEXT GOOD DEED; dann die Kette aus drei Bildern, die waechst: Pfiff (m 899,5) -> zwei im Draht
                   (n_begegnung 947,0) -> Hunderte auf einem Feld (p_weihnachtstag 1190,0); Bernstein-Glieder; 1913,9–1914,8 Blende auf die Westfront-Karte
                   (x_schluss beginnt damit).
@@ -46,7 +46,7 @@ from v_augenblicke import schema, HASS
 ROT, HELL = KG.ROT_T, (206, 212, 224)
 WARM = (255, 214, 150)
 auf = RK.auf
-STILL = {"m_heiligabend": (896.0, 899.5), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1675.0,),
+STILL = {"m_heiligabend": (896.0, 899.5), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1662.0,),
          "n_begegnung": (947.0,), "p_weihnachtstag": (1190.0,)}
 LEBEND = ("q_messines", "r_hand")
 DREI = ((("m_heiligabend", 896.0), "KURT ZEHMISCH", "24 DEC 1914"), (("q_messines", 1226.0), "A BOX OF CIGARS", "25 DEC 1914"), (("r_hand", 1349.5), "18 · FROM SCHWANDORF", "26 DEC 1914"))
@@ -139,7 +139,7 @@ class Szene:
         zbox(o, ta, self.z_m, 900.0, 40, auf(ta, 1888.3, 1891.6, 0.35), col=AMBER, kopf="CAPT. ROBERT MILES · HIS LETTER", fnt="Inter-SemiBold.otf")
         return RK.deck(b, o)
     def s_bairns(self, ta):
-        b = RK.kb(self.RK.still("u_schicksale", 1675.0), 1.03 + 0.05 * ease(ramp(ta, 1890.8, 1896.4)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("u_schicksale", 1662.0), 1.03 + 0.05 * ease(ramp(ta, 1890.8, 1896.4)), 0.5, 0.5); o = Overlay(None)
         zbox(o, ta, self.z_b, 900.0, 46, auf(ta, 1891.4, 1896.4, 0.35), col=AMBER, kopf="BRUCE BAIRNSFATHER · THAT DAY")
         return RK.deck(b, o)
 

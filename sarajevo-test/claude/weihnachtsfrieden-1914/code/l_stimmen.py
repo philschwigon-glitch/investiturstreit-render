@@ -82,7 +82,7 @@ WESTFRONT = [(2.75, 51.14), (2.93, 50.90), (3.00, 50.84), (2.90, 50.76), (2.89, 
 BESETZT_F = WESTFRONT[4:17] + [(5.90, 49.20), (5.82, 49.52), (5.47, 49.50), (4.85, 49.80), (4.88, 50.15), (4.15, 49.98), (4.22, 50.27), (3.65, 50.33), (3.28, 50.52), (3.15, 50.78), (2.92, 50.72)]   # Nordfrankreich hinter der Front (grob)
 T_SCHUSS = 614.78                                                                                                   # „and you're dead“
 # Mitte und halbe Dauer der weichen Ueberblendungen; halbe Dauer 0 = Wechsel unter einer deckenden Karte
-FLUG_A, FLUG_B = 682.0, 685.4                                                                                    # Runde 12: Flug Williamson -> Melder
+FLUG_A, FLUG_B = 682.0, 686.4                                                                                    # Runde 12: Flug Williamson -> Melder
 SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.3, 0.3) if drei.LOOK else (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
 EIN = ((621.9, 92.0, 30.0, 1.2), (622.5, 150.0, -22.0, 1.0), (623.3, -70.0, 44.0, 1.1), (623.9, 118.0, 62.0, 1.3), (624.8, -112.0, 8.0, 1.0), (625.3, 80.0, 86.0, 1.1), (625.8, -84.0, 70.0, 1.2), (626.3, 140.0, 18.0, 1.0))   # Zeit, x ab Grabenmitte, y ab YW, Groesse
 HAUPT = (("BERLIN", 13.40, 52.52), ("VIENNA", 16.37, 48.21), ("PARIS", 2.35, 48.86), ("LONDON", -0.12, 51.51))
@@ -652,8 +652,8 @@ class Szene:
             c1 = self.s_melder_cam(FLUG_B); mx_, my_ = (self.xs + c1.target[0]) / 2, (self.YS + c1.target[1]) / 2; a1 = c1.az
             while a1 - 180.0 > 180.0: a1 -= 360.0
             while a1 - 180.0 < -180.0: a1 += 360.0
-            keys = [(FLUG_A, (self.xs - 0.2, self.YS - 0.5, self.zfs + 1.2, 10.0, 180.0, 40.0, 40.0)), (683.3, (mx_ - 250.0, my_, self.zs, 700.0, (180.0 + a1) / 2, 55.0, 40.0)),
-                    (684.6, (c1.target[0], c1.target[1], c1.target[2], 70.0, a1 - 4.0, 28.0, 40.0)), (FLUG_B, (c1.target[0], c1.target[1], c1.target[2], c1.dist, a1, c1.el, 40.0))]
+            keys = [(FLUG_A, (self.xs - 0.2, self.YS - 0.5, self.zfs + 1.2, 10.0, 180.0, 40.0, 40.0)), (683.5, (mx_ - 250.0, my_, self.zs, 700.0, (180.0 + a1) / 2, 55.0, 40.0)),
+                    (685.1, (c1.target[0], c1.target[1], c1.target[2], 70.0, a1 - 4.0, 28.0, 40.0)), (FLUG_B, (c1.target[0], c1.target[1], c1.target[2], c1.dist, a1, c1.el, 40.0))]
             cam = MS.fahrt(keys, ta)
             if ta < 683.4:                                                                                              # Williamsons Abschnitt (sonst nur im Schnittbild gezeichnet)
                 for m in self.m_forst: self.R.draw(m)

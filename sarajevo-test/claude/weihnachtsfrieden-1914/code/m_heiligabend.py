@@ -569,7 +569,7 @@ class Szene(NB.Leute):
         schild(o, cam, km, "MÖCKEL", auf(t, 905.9, 910.3, 0.3), 300, -40, 28, AMBER, sub="LIVED IN ENGLAND FOR YEARS"); zp = self.zp; schild(o, cam, (zp[0], zp[1], self.zf + 1.6), "ZEHMISCH", auf(t, 910.3, 913.4, 0.3), 230, -40, 24, AMBER)
         blase.zeichne(o, cam, (km[0] + 0.1, km[1], km[2] + 0.4), "ruf", auf(t, 910.5, 913.4, 0.3), "r", 1.6); self.wellen(o, q, AMBER, auf(t, 910.6, 913.4, 0.3), t, 910.6); KG.tafel(o, "CALLING ACROSS", "IN ENGLISH", auf(t, 910.6, 913.4, 0.3))
         if lb is not None:
-            y0 = 757.0; xb = float(W.bx(y0)); KG.lupe(o, lb, ((300, 330) if t < 890 else (1620, 320)), 205, anker=cam.px((xb + 0.8, y0, float(W.H(xb, y0)) + 0.6)), titel=tl[0], unter=tl[1], seite="u", ein=e)   # rechts oben: Moeckel steht links
+            y0 = 757.0; xb = float(W.bx(y0)); KG.lupe(o, lb, ((300, 330) if t < 890 else (990, 300)), 205, anker=cam.px((xb + 0.8, y0, float(W.H(xb, y0)) + 0.6)), titel=tl[0], unter=tl[1], seite="u", ein=e)   # ueber dem Tisch: Moeckel links, Zehmisch rechts bleiben frei
         self.bucht_ov(o, cam, t, None)
         return self.ende(o, 0.72)
     def s_rest(self, t):

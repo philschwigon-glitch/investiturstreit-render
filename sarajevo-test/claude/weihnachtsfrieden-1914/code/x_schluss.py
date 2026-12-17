@@ -24,7 +24,7 @@ EINSTELLUNGEN (weiche Ueberblendungen, Kamera ruhig):
  3 1938,8–1954,3  der Unterstand, Wenzl schreibt (front.Front, dieselbe Figur wie a_brief): „THESE LETTERS“; ab 1945,9 wird das Bild zur Karte, die auf einem
                   Zeitstrahl 1914 -> TODAY reist („MORE THAN A HUNDRED YEARS LATER“), und kommt ab 1949,4 gross zurueck („TO YOU, RIGHT NOW“);
                   1951,8 „NO SINGLE ACT IS MEANINGLESS“.
- 4 1954,3–1959,1  drei kurze Standbilder: Pfiff (m_heiligabend 899,5) · Hand (r_hand 1349,5) · Schritt (n_begegnung 945,5: sie steigen hinaus).
+ 4 1954,3–1959,1  drei kurze Standbilder: Pfiff (m_heiligabend 899,5) · Hand (r_hand 1349,5) · Schritt (q_messines 1223,0: einer steigt allein hinaus, die Zigarrenkiste).
  5 1959,1–1979,8  wieder das Niemandsland; das Morgenlicht wird waermer, die Bernstein-Spur geht weiter hinaus; Worte des Sprechers.
  6 1979,8–1987,0  der Unterstand, 28. 12. 1914 nachts: Wenzl schreibt; die Kamera faehrt den Weg des Filmanfangs (a_brief 0–5,3 s) rueckwaerts und steht ab
                   1985,4 GENAU auf dem ersten Bild (a_brief k_a[0]; Schriftstand bei 1987,0 = a_brief t = 0); Zitat im Takt; Abblende 1985,4–1987,0.
@@ -37,7 +37,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
  · „Days of peace“: das Fussballbild aus p_weihnachtstag (25./26. 12.), unveraendert, ohne dessen Schrift.
  · Der Brief „reist“ als Bild auf einem Zeitstrahl 1914 -> TODAY: Sinnbild ohne echte Personen, Orte, Geraete oder Marken (nur Jahreszahlen).
  · Die drei Augenblicke sind unveraenderte Standbilder der frueheren Szenen (ohne deren Schrift): Pfiff Heiligabend bei St. Yvon (m), Handschlag 26. 12. vor Messines (r),
-   Schritt = Moeckel und Huss steigen am Heiligabend hinaus (n).
+   Schritt = der Mann, der am Weihnachtstag allein mit der Zigarrenkiste hinausgeht (q, gegen 14 Uhr).
  · Schlussbild: front.Front und front.schreiber wie a_brief (gleiche Figur, gleiches Licht); die Schrift laeuft mit a_briefs Tempo (0,019 je s) auf den Stand von
    a_brief t = 0 zu („Liebe Eltern! Es klingt kaum g…“): die letzten Worte des Films und die ersten des Briefs sind derselbe Satz."""
 import math
@@ -50,7 +50,7 @@ from r_hand import worte, zbox, schild, marke, MILES, U0, V0
 ROT, GRAU = KG.ROT_T, (120, 126, 138)
 WARM = (255, 214, 150)
 auf = RK.auf
-STILL = {"p_weihnachtstag": (1190.0,), "m_heiligabend": (899.5,), "r_hand": (1349.5,), "n_begegnung": (945.5,)}
+STILL = {"p_weihnachtstag": (1190.0,), "m_heiligabend": (899.5,), "r_hand": (1349.5,), "q_messines": (1223.0,)}
 
 # Zeitleiste: 1. 12. 1914 … 11. 11. 1918, in Monaten ab 1. 12. 1914
 L0, L1, LY = 380.0, 1540.0, 980.0
@@ -148,8 +148,8 @@ class Szene:
             if ek <= 0: break
             q = cam.px((x0 + u, y0 + v, G.z(u, v) + 0.05))
             if q is not None:
-                if glanz > 0: o.dot(q, 9.0, AMBER, 0.18 * ek * glanz)
-                o.dot(q, 3.6, AMBER, ek, outline=(60, 40, 20))
+                o.dot(q, 11.0, AMBER, (0.14 + 0.16 * glanz) * ek)
+                o.dot(q, 5.0, AMBER, ek, outline=(60, 40, 20))
     def s_feld1(self, ta):
         cam = KG.fahrt(self.k1, ta); self.feld(cam, ta, 0.0); o = Overlay(cam)
         self.spur(o, cam, 14.0 * ease(ramp(ta, 1923.0, 1925.6)), 1.0, glanz=ramp(ta, 1926.4, 1927.0))
@@ -194,17 +194,18 @@ class Szene:
         k = ease(ramp(ta, 1945.9, 1947.2)) * (1 - ease(ramp(ta, 1949.4, 1951.3))); wz = ease(ramp(ta, 1946.8, 1949.3))
         if k <= 0.001: b = img.astype(np.float32)
         else:
-            s = 1.0 - 0.70 * k; xa, xb, yl = 330.0, 1590.0, 700.0
-            cx = 960.0 + ((xa + (xb - xa) * wz) - 960.0) * k; cy = 540.0 + (yl - 140.0 - 540.0) * k
+            s = 1.0 - 0.70 * k; xa, xb, yl = 330.0, 1590.0, 800.0
+            cx = 960.0 + ((xa + (xb - xa) * wz) - 960.0) * k; cy = 540.0 + (440.0 - 540.0) * k
             b = RK.grund(0.8).copy(); w_, h_ = 1920 * s, 1080 * s
             b = RK.karte(b, img, (cx - w_ / 2, cy - h_ / 2, cx + w_ / 2, cy + h_ / 2), 1.0, rahmen=(150, 120, 70), glut=0.6 * k)
+            k = ramp(k, 0.45, 1.0)                                                                                   # Zeitstrahl nur, solange das Bild klein ist
             o.line([(xa, yl), (xb, yl)], (120, 132, 150), 3.0, k); o.line([(xa, yl), (xa + (xb - xa) * wz, yl)], AMBER, 4.0, k)
             for i, j in enumerate(JAHRE):
                 x = xa + (xb - 120 - xa) * i / (len(JAHRE) - 1); o.line([(x, yl - 8), (x, yl + 8)], (150, 160, 176), 2.0, k); o.text((x, yl + 16), str(j), "Inter-Medium.otf", 19, TEXT_DIM, k, "m", 1.5)
             o.line([(xb, yl - 10), (xb, yl + 10)], AMBER, 3.0, k); o.text((xb, yl + 16), "TODAY", "Inter-Bold.otf", 22, AMBER, k * ramp(wz, 0.6, 1.0), "m", 2.0)
             o.dot((xa + (xb - xa) * wz, yl), 9, AMBER, k, outline=(255, 255, 255))
             e = auf(ta, 1947.6, 1949.9, 0.35) * k
-            if e > 0: o.text((960, 820), "MORE THAN A HUNDRED YEARS LATER", "Inter-Bold.otf", 32, TEXT, e, "m", 3.0)
+            if e > 0: o.text((960, 880), "MORE THAN A HUNDRED YEARS LATER", "Inter-Bold.otf", 32, TEXT, e, "m", 3.0)
         KG.tafel(o, "28 DECEMBER 1914", "JOSEF WENZL WRITES HOME", auf(ta, 1939.2, 1945.6, 0.4))
         RK.leiste(o, (960, 70), "ONLY BECAUSE THEY CLIMBED OVER THAT EDGE", auf(ta, 1940.2, 1945.8, 0.4), 30, AMBER, sub="WERE THESE LETTERS EVER WRITTEN" if ta > 1942.6 else None)
         RK.leiste(o, (960, 70), "THEIR MESSAGE REACHES YOU", auf(ta, 1946.0, 1951.6, 0.4), 30, AMBER, sub="RIGHT NOW" if ta > 1948.9 else None)
@@ -214,13 +215,14 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 4 · ein Pfiff, eine Hand, ein Schritt
     def s_drei(self, ta):
-        D = ((("m_heiligabend", 899.5), "A WHISTLE", 1954.3, 1955.2), (("r_hand", 1349.5), "AN OUTSTRETCHED HAND", 1955.2, 1956.65), (("n_begegnung", 945.5), "A STEP NOBODY ASKED YOU TO TAKE", 1956.65, 1959.6))
+        D = ((("m_heiligabend", 899.5), "A WHISTLE", 1954.3, 1955.2), (("r_hand", 1349.5), "AN OUTSTRETCHED HAND", 1955.2, 1956.65), (("q_messines", 1223.0), "A STEP NOBODY ASKED YOU TO TAKE", 1956.65, 1959.6))
         b = None
         for i, (key, s_, t0, t1) in enumerate(D):
             if ta < t0 - 0.3 or (i < 2 and ta > t1 + 0.3): continue
             w = 1.0 if i == 0 else ease(ramp(ta, t0 - 0.3, t0 + 0.3))
             if w <= 0: continue
-            img = RK.kb(self.RK.still(*key), 1.05 + 0.05 * ease(ramp(ta, t0 - 0.3, t1 + 0.3)), 0.5, 0.5)
+            z0, cx, cy = (1.45, 0.50, 0.42) if i == 2 else (1.05, 0.5, 0.5)                                          # der Schritt: naeher an den Mann auf der Brustwehr
+            img = RK.kb(self.RK.still(*key), z0 + 0.05 * ease(ramp(ta, t0 - 0.3, t1 + 0.3)), cx, cy)
             b = img if b is None else b * (1 - w) + img * w
         o = Overlay(None)
         for (key, s_, t0, t1) in D: RK.leiste(o, (960, 880), s_, auf(ta, t0 + 0.05, t1 + 0.25, 0.3), 36, AMBER)

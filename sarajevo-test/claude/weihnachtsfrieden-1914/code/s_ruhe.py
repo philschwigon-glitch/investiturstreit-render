@@ -1,4 +1,4 @@
-"""s · Wie faengt man wieder an? (25:02,2–26:14,4 der Aufnahme v2; A0 = 1502,2, DUR = 72,2): Captain Robert Miles beschreibt in seinem Brief den
+"""s · Wie faengt man wieder an? (25:02,2–26:16,4 der Aufnahme v2 mit 2,0 s Stille; A0 = 1502,2, DUR = 74,2): Captain Robert Miles beschreibt in seinem Brief den
 Heiligabend (Rufe, unbewaffnet in der Mitte, kein Schuss die ganze Nacht) und sein Problem am Tag danach (die Deutschen bleiben auf ihrer Brustwehr stehen:
 „we can't shoot them in cold blood“ – frueher ein grauer Rand, jetzt Maenner, mit denen er gesprochen hat). Jeder Abschnitt findet seine eigene Antwort:
 Frelinghien, 26. 12., 8.30 Uhr (drei Schuesse in die Luft, Fahne „Merry Christmas“, Laken „Thank you“, beide Offiziere auf der Brustwehr, Verbeugung,
@@ -27,10 +27,23 @@ EINSTELLUNGEN (eine ruhige Kamera je Ort; Ortswechsel ueber die nahe Karte, die 
  E 1535,4–1562,0  Frelinghien, 8.30 Uhr, tiefe Sonne: hinter dem britischen Captain nach Osten; drei Schuesse, Fahne, er steigt auf die Brustwehr; Lupe drueben:
                   Laken „THANK YOU“, der deutsche Hauptmann steigt hinauf; Verbeugung und Gruss (gross hier, in der Lupe dort); hinab; zwei Schuesse; Fahne und Laken
                   sinken; „THE WAR IS BACK ON“.
- F 1561,6–1564,8  nahe Karte: Frelinghien -> St. Yvon.
+ F 1561,0–1564,8  Ortskarte: Frelinghien -> St. Yvon (Runde 13: hinaus in den Punkt, Weg, hinein).
  G 1563,6–1574,4  St. Yvon, Tag, von Sueden den Streifen hinauf (links Briten, rechts Sachsen): Muendungsfeuer und -rauch an der britischen Linie, fern ein Geschuetzblitz, ein Einschlag hinter der britischen Linie, „2 WOUNDED“;
-                  zwei Lupen: Bairnsfather und Zehmisch wieder in ihren Graeben. Die letzten 0,5 s blenden auf den Auftakt von t_befehle (ruhe_welt.auftakt).
-Uebergaben: Anfang = r_hand 1502,2 (Kartenbild und Lupe nachgebaut, gleiche Aufrufe). Ende = weiche Blende 1573,9–1574,4 auf t_befehle 1574,4 (bildgleich).
+                  zwei Lupen: Bairnsfather und Zehmisch wieder in ihren Graeben. Runde 13: keine Blende mehr – t_befehle beginnt mit demselben Bild und geht ueber die Karte nach Messines.
+RUNDE 13 (Rueckmeldung teil4 + Vorgabe des Leiters):
+ · STILLE: In der Tondatei stehen ab Filmsekunde 1553,85 2,0 s Stille (LUFT_T0 = 1553,85, LUFT = 2,0). Bildzeit tn = t + A0; alt(tn) bildet auf die alten
+   Satzzeiten ab (bis 1553,85 gleich, 1553,85–1555,85 steht die Zeit = gehaltene Verbeugung/Gruss, danach tn − 2,0). Alle ZEITEN oben sind ALTE Zeiten;
+   ab 1553,85 liegen die Saetze in der Filmzeit 2,0 s spaeter. Die Offiziere (Verbeugung, Gruss, Klettern) und die Kamera in Frelinghien laufen auf tn,
+   alles andere auf alt(tn). t_befehle usw. behalten ihre A0 (Versatz nur beim Zusammensetzen).
+ · B/C: EINE Einstellung von der Nacht bis zum Morgen (Zeitraffer ZR0–ZR1 = 1511,6–1515,4, fast gleichmaessig, Uhr-Zeichen „THE NEXT MORNING“, Laternen verloeschen,
+   Licht Nacht -> Daemmerung -> Morgen -> Dunst; Kamera stetig) – kein Schnitt bis zur Karte 1529,5 (Miles' Welt schliesst sich in seinen Punkt).
+ · E: Klettern auf/von der Brustwehr mit klettern.py (Haende auf die Krone, Knie, Aufrichten; hinab rueckwaerts). Verbeugung 1551,25–1553,45, Gruss
+   1553,3–1556,35 (in der Stille gehalten), die Kamera gleitet waehrenddessen langsam naeher hinter den britischen Captain; die Lupe drueben waechst.
+ · F: Ortswechsel Frelinghien -> St. Yvon (wechsel(): Welt schliesst sich in den Punkt, Karte mit Front, Lys, Weg „4 KM“, Welt waechst aus St. Yvon).
+   Die Front auf der Ortskarte (FRONT_LOKAL) ist SCHEMATISCH (Dezember 1914: westlich an Messines und Frelinghien vorbei, oestlich an St. Yvon), keine Vermessung.
+ · Hecken: graben.hecke() = durchgehende Schlauchhecke mit Schneeband (vorher einzelne Kugeln mit Schneekappen, die sich durchdrangen und flimmerten).
+
+Uebergaben: Anfang = r_hand 1502,2 (Kartenbild und Lupe nachgebaut, gleiche Aufrufe). Ende = St. Yvon; t_befehle 1574,4 schliesst bildgleich an.
 
 ANNAHMEN (historisch korrekt geht vor Bildwunsch):
  · GELAENDE: Fuer alle drei Orte dient das Wintergraben-Modell (graben.py, Abschnitt vor Messines; Linienabstand 190 m) – wie p_weihnachtstag fuer St. Yvon.
@@ -74,10 +87,21 @@ def loch_misch(imK, im3, c, rr, a):
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((W_, H), Image.BILINEAR), np.float32)[..., None] / 255.0
     return (im3.astype(np.float32) * (1 - m) + imK.astype(np.float32) * m + 0.5).astype(np.uint8)
 
+def loch_r(u):
+    """Radius der runden Oeffnung (logische Pixel) fuer u = 1 (offen) .. 0 (zu); u ist wie an allen Aufrufstellen ease(Zeitanteil).
+    Runde 13: vorher 2300·u^1,5 – fast alles Sichtbare geschah in 0,2 s (Bildsprung, gemessen 1561,4–1561,6: Differenz 114). Jetzt wird ease zurueckgerechnet
+    und die FLAECHE des Lochs nimmt gleichmaessig mit der Zeit ab (r ~ Wurzel der Zeit): die Karte deckt das Bild stetig zu bzw. gibt es stetig frei."""
+    u = min(1.0, max(0.0, u)); a, b = 0.0, 1.0
+    for _ in range(22):
+        m = 0.5 * (a + b)
+        if ease(m) < u: a = m
+        else: b = m
+    return 1900.0 * math.sqrt(0.5 * (a + b))
+
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
-ZR0, ZR1 = 1512.0, 1515.4                        # Zeitraffer Heiligabend-Nacht -> Morgen (gleiche Einstellung)
+ZR0, ZR1 = 1511.6, 1515.4                        # Zeitraffer Heiligabend-Nacht -> Morgen (gleiche Einstellung)
 LUFT_T0, LUFT = 1553.85, 2.0                     # Runde 13: 2,0 s Stille in der Tondatei nach dem Gruss (Leiter); Bildzeit ab LUFT_T0 + LUFT = alte Zeit + LUFT
 def alt(tn):
     """Filmzeit (neu) -> Zeit der alten Satzzeiten: bis LUFT_T0 gleich, dann LUFT s stehend (die gehaltene Verbeugung/der Gruss), danach tn - LUFT."""
@@ -211,14 +235,14 @@ class Szene:
     def nacht_w(self, ta):
         """Zeitraffer (Runde 13, Nutzer 1512: „then he describes his problem the next day“ als Zeitsprung in DERSELBEN Einstellung): 1 = Heiligabend-Nacht,
         0 = Morgen danach; dazwischen laeuft die Nacht in 3,4 s ab (Licht, Lichter, Gruppen gehen, die Reihe auf der Brustwehr erscheint)."""
-        return 1.0 - ease(ramp(ta, ZR0, ZR1))
+        u = ramp(ta, ZR0, ZR1); return 1.0 - (0.6 * u + 0.4 * u * u * (3 - 2 * u))                              # fast gleichmaessig (vorher ease: das Hellwerden drängte sich in 0,5 s)
     def licht_miles(self, ta):
         w = 1.0 - self.nacht_w(ta)
         if w <= 0.0: return RW.NACHT_R
         if w >= 1.0: return DUNST
-        if w < 0.45: return mix(RW.NACHT_R, RW.DAEMMER, w / 0.45)
-        if w < 0.75: return mix(RW.DAEMMER, MORGEN, (w - 0.45) / 0.30)
-        return mix(MORGEN, DUNST, (w - 0.75) / 0.25)
+        if w < 0.35: return mix(RW.NACHT_R, RW.DAEMMER, w / 0.35)
+        if w < 0.80: return mix(RW.DAEMMER, MORGEN, (w - 0.35) / 0.45)
+        return mix(MORGEN, DUNST, (w - 0.80) / 0.20)
 
     def cam_miles(self, ta, nacht=None):
         """EINE durchgehende Kamera 1503–1530 (Runde 13: vorher Schnitt Nacht -> Tag bei 1512). Nacht: hinter dem britischen Graben, erhoeht, langes Objektiv
@@ -292,7 +316,7 @@ class Szene:
         imK, px = self.kbild(ta, lupe=lp, lupe_ein=1.0 - ramp(ta, 1502.7, 1503.5), datum=1.0, miles=1.0 - ramp(ta, 1504.0, 1504.6))
         if im3 is None: return imK
         ql = px(*MILES); u = ease(w3); c = (ql[0] + (960 - ql[0]) * u, ql[1] + (540 - ql[1]) * u)                    # die Welt waechst aus Miles' Punkt
-        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1505.0, 1505.5))
+        return loch_misch(imK, im3, c, loch_r(u), 1.0 - ramp(ta, 1505.0, 1505.5))
 
     # ------------------------------------------------------------------------------------------------ D · jeder Abschnitt seine Antwort (Karte), dann Frelinghien
     def s_karte1(self, ta):
@@ -301,10 +325,10 @@ class Szene:
         imK, px = self.kbild(ta, **kw)
         if ta < 1530.7:                                                                                  # Runde 13: hinaus – Miles' Stellung schliesst sich in seinen Punkt (vorher Blende)
             ql = px(*MILES); u = ease(1.0 - ramp(ta, 1529.5, 1530.7)); c = (ql[0] + (960 - ql[0]) * u, ql[1] + (540 - ql[1]) * u)
-            return loch_misch(imK, self.s_miles(ta), c, 2300.0 * u ** 1.5, ramp(ta, 1529.5, 1529.95))
+            return loch_misch(imK, self.s_miles(ta), c, loch_r(u), ramp(ta, 1529.5, 1529.95))
         if im3 is None: return imK
         qf = px(*FREL); u = ease(w3); c = (qf[0] + (960 - qf[0]) * u, qf[1] + (540 - qf[1]) * u)
-        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1536.2, 1536.7))
+        return loch_misch(imK, im3, c, loch_r(u), 1.0 - ramp(ta, 1536.2, 1536.7))
 
     # ------------------------------------------------------------------------------------------------ E · Frelinghien: Bau
     def _bau_frel(self):
@@ -347,7 +371,7 @@ class Szene:
             P, le, re = KL.pose(cB, HB, 1.0); key = ("k", q(cB))
             fB = self._dfig("kapB", key, lambda: RW.kapitaen(pose=P, lean=le, reach=re, nod=KL.kopfnicken(cB), turn=0.0)); MB = I.place(W.x0 + u0, W.y0 + v0, z0, 0.0); hB = (MB @ np.array((0.3, -0.2, 1.0, 1.0)))[:3]
         else:
-            kw = dict(lean=0.55 * q(bow), nod=0.36 * q(bow) - 0.12 * q(sch), turn=0.0)
+            kw = dict(lean=0.75 * q(bow), nod=0.40 * q(bow) - 0.12 * q(sch), turn=0.0)
             if sch > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sch), -0.18, 1.05 + 1.05 * q(sch)))
             elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.52 * q(gr)))
             elif fa > 0.01: kw["reach"] = ((0.30 + 0.25 * q(fa), 0.30, 1.05 + 0.35 * q(fa)), (0.30 + 0.25 * q(fa), 0.18, 1.00 + 0.40 * q(fa)))
@@ -365,7 +389,7 @@ class Szene:
             P, le, re = KL.pose(cD, HD, 1.0); key = ("k", q(cD))
             fD = self._dfig("hptD", key, lambda: BF.offizier(pose=P, lean=le, reach=re, nod=KL.kopfnicken(cD), turn=0.0)); MD = I.place(W.x0 + u1, W.y0 + v1, z1, math.pi)
         else:
-            kw = dict(lean=0.55 * q(bow), nod=0.36 * q(bow), turn=0.0)
+            kw = dict(lean=0.75 * q(bow), nod=0.40 * q(bow), turn=0.0)
             if sd > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sd), -0.18, 1.05 + 1.05 * q(sd)))
             elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.14 + 0.56 * q(gr)))
             key = ("s",) + tuple((k_, str(v_)) for k_, v_ in sorted(kw.items()))
@@ -401,14 +425,14 @@ class Szene:
         W = self.W; kf = RW.kf; b = self.pB0; tg = np.array((W.x0 + self.pD1[0], W.y0 + VF2, self.pD1[2] + 1.0)); X = lambda du, dv, dz: np.array((W.x0 + b[0] + du, W.y0 + VF + dv, b[2] + dz))
         H = self.HB
         return KG.fahrt([(1535.0, kf(X(-2.6, 0.45, 2.05), tg, 34.0)), (1540.6, kf(X(-2.9, 0.45, 2.15), tg, 34.0)), (1545.4, kf(X(-5.2, 1.4, 3.4), tg, 33.0)),
-                         (1550.4, kf(X(-4.6, 1.7, 3.3), tg, 32.0)), (1556.0, kf(X(-1.7, 1.35, H + 1.78), tg, 26.0)), (1557.6, kf(X(-1.9, 1.3, H + 1.74), tg, 26.0)),
+                         (1550.4, kf(X(-4.6, 1.7, 3.3), tg, 32.0)), (1556.0, kf(X(-4.0, 1.05, H + 2.35), tg, 24.0)), (1557.6, kf(X(-4.1, 1.0, H + 2.30), tg, 24.0)),
                          (1564.4, kf(X(-4.2, 0.7, 3.2), tg, 30.0))], tn)
 
     def s_frel(self, ta):
         W = self.W; R = self.R; dyn, kB, kD, hB, hD = self.offiziere(ta); tn = getattr(self, "_tn", ta); cam = self.cam_frel(tn); lp = None; still = auf(tn, 1550.8, 1556.6, 0.9)
         e_l = auf(ta, 1544.9, 1556.9, 0.55); e2 = auf(ta, 1557.2, 1559.3, 0.4)
         if max(e_l, e2) > 0.004:
-            pd = (W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.15); lc = Cam(pd, 10.5, 72.0, 7.0, 30.0)
+            pd = (W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.15); sw = ease(ramp(tn, 1548.8, 1551.0)); lc = Cam(pd, 10.5 - 2.0 * sw, 72.0 - 40.0 * sw, 7.0, 30.0)   # Runde 13: zur Verbeugung seitlich (Profil) und naeher
             if tn > 1558.9: lc = Cam(np.array((W.x0 + self.pD0[0], W.y0 + VF2 + 0.6, self.pD0[2] + 1.45)), 8.0, 76.0, 17.0, 30.0)   # zweite Lupe: der Hauptmann wieder im Graben, schiesst zweimal
             def schrift(o_, c_):
                 if self.laken_ecken: tuch_text(o_, c_, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
@@ -502,7 +526,7 @@ class Szene:
         wo wir waren (Bernstein, Ring „HERE“), nach = (lonlat, Name, Unterzeile): wohin es geht; Weg waechst mit u_weg, Ringe ab t_an. -> px"""
         im, px = self.karte("ort"); self.lege(o, im, w)
         KG.strich(o, KG.glatt(np.array([px(*p) for p in LYS]), 3), 1.0, (62, 92, 132), 5.0, 0.9 * w); q = px(2.955, 50.698); o.text((q[0] + 10, q[1] + 8), "LYS", "Inter-Medium.otf", 20, (110, 140, 180), 0.9 * w, "l", 3.0)
-        P = KG.glatt(np.array([px(*p) for p in FRONT_LOKAL]), 3); KG.strich(o, P, 1.0, ROT, 5.0, 0.85 * w); q = px(*FRONT_LOKAL[1]); o.text((q[0] - 16, q[1] - 6), "FRONT", "Inter-Bold.otf", 18, ROT, 0.9 * w, "r", 3.0)
+        P = KG.glatt(np.array([px(*p) for p in FRONT_LOKAL]), 3); KG.strich(o, P, 1.0, ROT, 5.0, 0.85 * w); q = px(*FRONT_LOKAL[2]); o.text((q[0] + 18, q[1] + 22), "FRONT", "Inter-Bold.otf", 18, ROT, 0.9 * w, "l", 3.0)
         o.text(px(2.84, 50.70), "BRITISH", "Inter-Bold.otf", 22, KHAKI, 0.8 * w, "m", 6.0); o.text(px(2.975, 50.745), "GERMAN", "Inter-Bold.otf", 22, GRAU, 0.8 * w, "m", 6.0)
         for (ll_, s_) in ((MESS, "MESSINES"), ((2.883, 50.687), "ARMENTIÈRES"), ((2.880, 50.727), "PLOEGSTEERT"), (STY, "ST. YVON"), (FREL, "FRELINGHIEN")):
             if ll_ in (von[0], nach[0]): continue
@@ -528,10 +552,10 @@ class Szene:
         imK, px = kbild(ta)
         if ta < t1:
             q = px(*von_ll); u = ease(1.0 - ramp(ta, t0, t1)); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-            return loch_misch(imK, A(ta), c, 2300.0 * u ** 1.5, ramp(ta, t0, t0 + 0.45))
+            return loch_misch(imK, A(ta), c, loch_r(u), ramp(ta, t0, t0 + 0.45))
         if ta < t2: return imK
         q = px(*nach_ll); u = ease(ramp(ta, t2, t3)); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-        return loch_misch(imK, B(ta), c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, t3 - 0.45, t3))
+        return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, t3 - 0.45, t3))
     def k_frel_yvon(self, ta):
         return self.obild(ta, von=(FREL, "FRELINGHIEN", "26 DEC · 8:30 A.M."), nach=(STY, "ST. YVON", "26 DEC · THAT SAME DAY"), u_weg=ease(ramp(ta, 1561.9, 1563.0)), t_an=1563.0,
                           titel="THE SAME DAY", unter="4 KM FURTHER NORTH")

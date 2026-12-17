@@ -426,7 +426,7 @@ class Szene:
         # Runde 12 (Nutzer 11:05-11:13: Hintergrund unsauber): statt der grauen Kugelhaufen am Horizont flandrische Feldraender im Winter – lange, niedrige
         # Heckenbaender und darin einzelne kahle Baeume (Stamm, wenige dicke Aeste, eine lichte, flache, graubraune Krone), Kopfweiden in Reihe.
         # Alles grob genug fuer 170-380 m (nichts unter ~0,25 m Staerke). ANNAHME: Flur um den Stabshof wie im Graben-Modell (Hecken, Kopfweiden).
-        rg = np.random.default_rng(1226); hk = np.array((0.31, 0.26, 0.22)); kr = np.array((0.50, 0.46, 0.46)); st = (0.24, 0.20, 0.17)
+        rg = np.random.default_rng(1226); hk = np.array((0.31, 0.26, 0.22)); kr = np.array((0.36, 0.31, 0.30)); st = (0.24, 0.20, 0.17)
         for k in range(30):
             w = rg.uniform(-1.6, 1.6) + math.radians(60.0); d = rg.uniform(180.0, 380.0); x, y = fx + d * math.sin(w), fy + d * math.cos(w); L = rg.uniform(30.0, 80.0); a = w + math.pi / 2 + rg.uniform(-0.35, 0.35)
             ca, sa = math.cos(a), math.sin(a); n = int(L / 9.0)

@@ -35,9 +35,15 @@ class Rueck:
             if lk is not None: lagekarte.drauf = gleich
         except Exception: lk = None
         if modul == "p_weihnachtstag": z.schrift = lambda *a, **kw: None                                           # p legt seine Schrift selbst auf
+        # Schrift, Tafeln und Lupen, die eine Szene selbst aufs Bild legt (z. B. q_messines ueber _post): Text, Tafelgrund, Lupe, Schild, Tafel abschalten
+        import gemein as KG
+        alt2 = (Overlay.text, Overlay.plate, KG.lupe, KG.tafel, KG.schild)
+        Overlay.text = lambda self, *a, **kw: (0, 0, 0, 0); Overlay.plate = lambda self, *a, **kw: None
+        KG.lupe = KG.tafel = KG.schild = lambda *a, **kw: None
         z.R.ctx.__enter__()
         try: return np.array(z.frame(float(t_film) - z.A0))
         finally:
+            Overlay.text, Overlay.plate, KG.lupe, KG.tafel, KG.schild = alt2
             del R.end; lageplan.nah, lageplan.abschnitt, lageplan.drauf, helmbild.drauf = alt
             if lk is not None:
                 import lagekarte; lagekarte.drauf = lk
@@ -65,6 +71,15 @@ class Rueck:
         finally: self.R.ctx.__enter__()                                                                        # eigener GL-Kontext wieder aktuell
 
     def frei(self, modul): self.FR.frei(modul); self.R.ctx.__enter__()
+
+
+def datei(name):
+    """Kleines festes Rueckblick-Bild aus data/ (fuer Karten, deren Szene zu teuer zu laden ist; z. B. rueck_stricke.jpg = e_lechfeld 188,5 s,
+    Ausschnitt, ohne Schrift, erzeugt 17.12. mit wf/sc/erkunde.py). Aendert sich die Szene dort, das Bild neu erzeugen."""
+    import os
+    if name not in _CACHE:
+        _CACHE[name] = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", name)).convert("RGB"))
+    return _CACHE[name]
 
 
 # ---------------------------------------------------------------------------------------------------- Bildbausteine (2D)

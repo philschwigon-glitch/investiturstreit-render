@@ -178,3 +178,110 @@ def grab():
     g.box((o[0] - 60, o[1] + 22, -0.3), (o[0] + 60, o[1] + 24, 0.25), (0.42, 0.36, 0.30))
     f = front.soldat(deutsch=False, nah=True, h=1.76, hair=(0.30, 0.22, 0.14), nod=0.25, arms=((0.15, 0.3), (0.15, 0.3))); I.add(g, f, I.place(o[0] + 0.55, o[1] - 0.8, 0.0, math.pi / 2 + 0.15))
     return dict(geo=g, kreuz=(o[0], o[1] + 0.55, 0.7))
+
+
+# ------------------------------------------------------------------------------------------------ Wenzl 1917: Zweisitzer ueber Nordfrankreich (Runde 13)
+OFF_L = np.array((20000.0, 0.0, 0.0))                                                                                  # Landschaft weit weg von den Raeumen
+FLUGHOEHE = 1250.0
+LEINEN = (0.74, 0.71, 0.60); TARN = (0.42, 0.40, 0.30); HOLZ_P = (0.42, 0.30, 0.18); METALL = (0.20, 0.20, 0.22)
+
+def _tatze(g, cx, cy, z, s, oben=True, nx=None):
+    """Eisernes Kreuz (Tatzenkreuz, schwarz auf weissem Feld) waagrecht bei Hoehe z – Kennzeichen der deutschen Flugzeuge bis Anfang 1918."""
+    q = []
+    for k in range(4):
+        a_ = k * math.pi / 2; c, s_ = math.cos(a_), math.sin(a_); P = [(0.0, 0.0), (1.0, -0.62), (1.0, 0.62)]
+        q.append([(cx + s * (px * c - py * s_), cy + s * (px * s_ + py * c), z) for px, py in (P if oben else P[::-1])])
+    g.tris(q, (0.05, 0.05, 0.06))
+
+def zweisitzer(mg_dreh=0.0):
+    """Deutscher zweisitziger Doppeldecker 1917 als Sinnbild (KEIN bestimmtes Muster): Rumpf mit Motorhaube und Zugpropeller, Spannweite ~12,8 m, gestaffelte
+    Fluegel, vorn der Flugzeugfuehrer, hinten der Beobachter/Schuetze mit Drehring und Maschinengewehr; Tarnanstrich oben, Leinen unten; Eiserne Kreuze.
+    Flugrichtung +x, Ursprung unter dem Rumpf etwa am Unterfluegel. -> (Geo, Ort des Schuetzenkopfes)"""
+    g = Geo()
+    I.limb(g, (2.6, 0, 0.75), (1.2, 0, 0.78), 0.50, 0.52, METALL, 14)                                                     # Motorhaube
+    I.limb(g, (1.2, 0, 0.78), (-1.6, 0, 0.85), 0.52, 0.46, TARN, 14); I.limb(g, (-1.6, 0, 0.85), (-5.2, 0, 0.95), 0.46, 0.12, TARN, 12)   # Rumpf
+    g.sphere((2.75, 0, 0.75), 0.18, METALL, 0.0, 10, 6)                                                                    # Nabe
+    for z0, x0, sp in ((0.30, 0.0, 12.2), (2.05, 0.45, 12.8)):                                                         # Unter-/Oberfluegel (gestaffelt), oben Tarn, unten Leinen
+        I.rbox(g, (x0 - 0.9, -sp / 2, z0), (x0 + 0.9, sp / 2, z0 + 0.09), TARN, 0.04); I.rbox(g, (x0 - 0.88, -sp / 2 + 0.02, z0 - 0.012), (x0 + 0.88, sp / 2 - 0.02, z0 + 0.03), LEINEN, 0.02)
+    for y in (-4.2, -2.0, 2.0, 4.2):
+        for x in (-0.55, 0.55): I.limb(g, (x, y, 0.38), (x + 0.42, y, 2.06), 0.04, 0.04, HOLZ_P, 6)                      # Stiele
+    for sd in (-1, 1): I.limb(g, (0.3, sd * 0.35, 0.95), (0.62, sd * 0.30, 2.06), 0.03, 0.03, HOLZ_P, 5)                 # Baldachin
+    I.rbox(g, (-5.6, -2.0, 0.92), (-4.7, 2.0, 0.98), TARN, 0.02); I.rbox(g, (-5.7, -0.04, 0.95), (-4.9, 0.04, 1.95), TARN, 0.02)   # Hoehenleitwerk, Seitenleitwerk
+    g.box((-5.55, -0.045, 1.30), (-5.05, 0.045, 1.80), (0.92, 0.91, 0.87)); _seitkreuz(g, -5.30, 1.55)
+    for sd in (-1, 1): I.limb(g, (0.7, sd * 0.4, 0.40), (0.95, sd * 0.85, -0.55), 0.035, 0.035, HOLZ_P, 5); I.limb(g, (0.95, sd * 0.85 - 0.07, -0.62), (0.95, sd * 0.85 + 0.07, -0.62), 0.34, 0.34, (0.12, 0.12, 0.13), 12)   # Fahrwerk
+    I.limb(g, (0.95, -0.85, -0.62), (0.95, 0.85, -0.62), 0.03, 0.03, METALL, 5)
+    for y in (-4.8, 4.8):                                                                                              # Kreuze auf Ober- und Unterfluegel
+        g.box((0.0, y - 0.78, 2.141), (0.9, y + 0.78, 2.15), (0.92, 0.91, 0.87)); _tatze(g, 0.45, y, 2.16, 0.66, True)
+        g.box((-0.45, y - 0.78, 0.26), (0.45, y + 0.78, 0.268), (0.92, 0.91, 0.87)); _tatze(g, 0.0, y, 0.25, 0.66, False)
+    # Sitze: vorn der Flugzeugfuehrer (Kopf mit Lederhaube), hinten der Schuetze am Drehring mit MG
+    lh = (0.24, 0.16, 0.10); haut = I.SKIN
+    for x, z in ((0.05, 1.42), (-1.25, 1.48)):
+        g.sphere((x, 0, z - 0.20), 0.24, (0.28, 0.24, 0.18), 0.0, 10, 6); g.sphere((x, 0, z), 0.13, lh, 0.0, 12, 8); g.box((x + 0.08, -0.09, z - 0.03), (x + 0.13, 0.09, z + 0.02), (0.30, 0.32, 0.30))   # Schultern, Lederhaube, Brille
+    a = np.linspace(0, 2 * math.pi, 17)
+    for i in range(16): I.limb(g, (-1.25 + 0.42 * math.cos(a[i]), 0.42 * math.sin(a[i]), 1.22), (-1.25 + 0.42 * math.cos(a[i + 1]), 0.42 * math.sin(a[i + 1]), 1.22), 0.025, 0.025, METALL, 4)   # Drehring
+    c, s_ = math.cos(mg_dreh), math.sin(mg_dreh); m0 = np.array((-1.25 - 0.42 * c, -0.42 * s_, 1.30)); m1 = m0 + np.array((-0.95 * c, -0.95 * s_, 0.18))
+    I.limb(g, tuple(m0), tuple(m1), 0.045, 0.03, METALL, 6); I.limb(g, tuple(m0 + (0, 0, 0.0)), tuple(m0 + (0.2 * c, 0.2 * s_, -0.15)), 0.06, 0.05, METALL, 6)   # MG (nach hinten), Kolben
+    return g, np.array((-1.25, 0.0, 1.48))
+
+def _seitkreuz(g, x, z, s=0.20):
+    for sd in (-1, 1):
+        y = sd * 0.05; q = []
+        for k in range(4):
+            a_ = k * math.pi / 2; c, s_ = math.cos(a_), math.sin(a_); P = [(0.0, 0.0), (1.0, -0.62), (1.0, 0.62)]
+            q.append([(x + s * (px * c - py * s_), y, z + s * (px * s_ + py * c)) for px, py in (P if sd > 0 else P[::-1])])
+        g.tris(q, (0.05, 0.05, 0.06))
+
+def propeller():
+    """Drehender Zugpropeller als halbdurchsichtige Scheibe (Achse z; beim Zeichnen auf die Flugrichtung drehen)."""
+    g = Geo(); g.revolve([(0.02, -0.012), (1.35, -0.012), (1.35, 0.012), (0.02, 0.012)], 32, (0.50, 0.46, 0.40), smooth=False); return g
+
+def landschaft(seed=517):
+    """Nordfranzoesisches Ackerland im Fruehling (Mai), von 1 250 m Hoehe: Gewanne (junges Getreide, Raps, Brache, gepfluegt), Feldwege, Pappelreihen, Waeldchen,
+    Doerfer mit roten Daechern und Kirchturm, ein Fluss; voraus am Horizont (+x = Flugrichtung = Westen, von der deutschen Seite her) die Frontzone als braunes, zerwuehltes Band
+    (Gegend Arras/Lens 1917, ANGENOMMEN als Hintergrund – Ort und Umstaende des Todes sind nicht belegt).
+    Alles grob (aus der Hoehe), stetige Flaechen ohne Ueberlappung. Ursprung OFF_L, Boden z = 0, Flugrichtung +x. -> Geo"""
+    r = np.random.default_rng(seed); g = Geo(); o = OFF_L
+    FARBEN = [(0.34, 0.46, 0.22), (0.40, 0.52, 0.24), (0.30, 0.40, 0.20), (0.62, 0.62, 0.26), (0.46, 0.38, 0.26), (0.52, 0.46, 0.32), (0.36, 0.48, 0.28)]
+    X0, X1, Y0, Y1, Z = -5000, 17000, -10000, 10000, 260.0
+    # Gewanne: Baender (600–1 100 m) quer zur Flugrichtung, in jedem Band eigene Teilung (keine durchgehenden Gitterlinien), Felder in 1–3 Streifen
+    ys = [float(Y0)]
+    while ys[-1] < Y1: ys.append(ys[-1] + r.uniform(600.0, 1100.0))
+    for y0, y1 in zip(ys, ys[1:]):
+        x = float(X0)
+        while x < X1:
+            x1 = x + r.uniform(90.0, 420.0); front = 0.5 + 0.5 * math.tanh((x - 9500.0) / 500.0)             # Frontzone voraus
+            n = int(r.integers(1, 4)); yy = np.sort(r.uniform(y0, y1, n - 1)); yb = [y0] + list(yy) + [y1]
+            for b0, b1 in zip(yb, yb[1:]):
+                c = np.array(FARBEN[int(r.integers(len(FARBEN)))]) * r.uniform(0.92, 1.06); c = c * (1 - front) + np.array((0.40, 0.33, 0.25)) * r.uniform(0.85, 1.1) * front
+                g.quads([[(o[0] + x, o[1] + b0, 0.0), (o[0] + x1, o[1] + b0, 0.0), (o[0] + x1, o[1] + b1, 0.0), (o[0] + x, o[1] + b1, 0.0)]], tuple(c))
+            x = x1
+    for y in ys[1:-1]:                                                                                                 # Feldwege an den Bandgrenzen (hell, 6 m breit, 2,5 m ueber dem Boden: aus 1 250 m Hoehe braucht die Tiefe Meter Abstand)
+        if r.random() < 0.6: g.quads([[(o[0] + X0, o[1] + y - 3, 2.5), (o[0] + X1, o[1] + y - 3, 2.5), (o[0] + X1, o[1] + y + 3, 2.5), (o[0] + X0, o[1] + y + 3, 2.5)]], (0.66, 0.62, 0.52))
+    for k in range(4):                                                                                                 # Landstrassen mit Pappelreihen
+        y = Y0 + 2500 + 4200 * k + r.uniform(-400, 400)
+        g.quads([[(o[0] + X0, o[1] + y - 5, 5.0), (o[0] + X1, o[1] + y - 5, 5.0), (o[0] + X1, o[1] + y + 5, 5.0), (o[0] + X0, o[1] + y + 5, 5.0)]], (0.72, 0.68, 0.58))
+        for x in np.arange(X0, X1, 24.0):
+            for sd in (-1, 1): I.limb(g, (o[0] + x, o[1] + y + sd * 9, 0.0), (o[0] + x, o[1] + y + sd * 9, 20.0), 3.2, 1.6, (0.22, 0.34, 0.16), 5)
+    P = [(X0, -1500.0)]                                                                                               # Fluss (Scarpe/Deule als Sinnbild)
+    for x in np.arange(X0 + 400, X1 + 1, 400.0): P.append((x, P[-1][1] + r.uniform(-160, 160)))
+    for (xa, ya), (xb, yb) in zip(P, P[1:]): g.quads([[(o[0] + xa, o[1] + ya - 16, 7.5), (o[0] + xb, o[1] + yb - 16, 7.5), (o[0] + xb, o[1] + yb + 16, 7.5), (o[0] + xa, o[1] + ya + 16, 7.5)]], (0.36, 0.46, 0.56))
+    for k in range(70):                                                                                                # Waeldchen (Kronen als flache Kugeln)
+        cx, cy = r.uniform(X0 + 3000, X1 - 3000), r.uniform(Y0, Y1); n = int(r.integers(6, 18))
+        for _ in range(n): x, y = cx + r.uniform(-120, 120), cy + r.uniform(-90, 90); rr = r.uniform(14, 26); s_ = Geo(); s_.sphere((0, 0, 0), 1.0, tuple(np.array((0.16, 0.30, 0.12)) * r.uniform(0.85, 1.15)), 0.0, 8, 5); I.add(g, s_, I.tr(o[0] + x, o[1] + y, rr * 0.5) @ I.sc(rr, rr, rr * 0.7))
+    for k in range(26):                                                                                                # Doerfer: rote/graue Daecher um einen Kirchturm
+        cx, cy = r.uniform(X0, X1 - 3500), r.uniform(Y0, Y1)
+        for _ in range(int(r.integers(10, 28))):
+            x, y = cx + r.normal(0, 70), cy + r.normal(0, 50); w, d, h = r.uniform(10, 18), r.uniform(7, 10), r.uniform(5, 8); col = (0.62, 0.30, 0.22) if r.random() < 0.7 else (0.40, 0.40, 0.44)
+            g.box((o[0] + x - w / 2, o[1] + y - d / 2, 0.0), (o[0] + x + w / 2, o[1] + y + d / 2, h), (0.80, 0.76, 0.68)); g.box((o[0] + x - w / 2 - 0.5, o[1] + y - d / 2 - 0.5, h), (o[0] + x + w / 2 + 0.5, o[1] + y + d / 2 + 0.5, h + 2.5), tuple(np.array(col) * r.uniform(0.9, 1.1)))
+        g.box((o[0] + cx - 5, o[1] + cy - 5, 0.0), (o[0] + cx + 5, o[1] + cy + 5, 26.0), (0.78, 0.74, 0.66)); I.limb(g, (o[0] + cx, o[1] + cy, 26.0), (o[0] + cx, o[1] + cy, 40.0), 6.5, 0.3, (0.30, 0.32, 0.36), 6)
+    for k in range(220):                                                                                               # Frontzone: Trichterfelder als dunkle Flecken
+        x, y = r.uniform(9800, X1), r.uniform(Y0, Y1); rr = r.uniform(30, 90); zf = 10.0 + 2.5 * (k % 3); g.quads([[(o[0] + x - rr, o[1] + y - rr * 0.7, zf), (o[0] + x + rr, o[1] + y - rr * 0.7, zf), (o[0] + x + rr, o[1] + y + rr * 0.7, zf), (o[0] + x - rr, o[1] + y + rr * 0.7, zf)]], tuple(np.array((0.30, 0.25, 0.20)) * r.uniform(0.85, 1.1)))
+    return g
+
+def wolken(ballen, hell=0.97):
+    """Haufenwolke(n) als EIN Netz in Weltgroesse: ballen = [(x, y, z, r), …] (abgeflachte Kugeln). Im Renderer als 'weich' eintragen (Rand laeuft aus) und
+    mit R.korn = 0 zeichnen – sonst zeigt die Stoffmaserung des Shaders (im Netzraum) auf den vergroesserten Kugeln Dreiecke."""
+    g = Geo()
+    for (x, y, z, rr) in ballen:
+        s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (hell, hell, hell * 1.02), 0.0, 22, 14); I.add(g, s_, I.tr(x, y, z) @ I.sc(rr, rr, rr * 0.62))
+    return g

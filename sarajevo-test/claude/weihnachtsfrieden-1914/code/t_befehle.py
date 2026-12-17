@@ -18,7 +18,9 @@ ZEITEN (Filmsekunden, quellen/wortzeiten-1500-1989s.txt; * = auf Pausenende eing
  martial (–1656,2).
 
 EINSTELLUNGEN (eine ruhige Kamera je Ort; Ortswechsel ueber die nahe Karte):
- 1 1574,4–1587,2  Messines, 27. 12., Nachmittag/Abend (ruhe_welt.auftakt – dasselbe Bild, auf das s_ruhe blendet): Gruppen zwischen den Linien, die Abloesung
+ 0 1574,4–1577,4  Runde 13: Ortswechsel St. Yvon -> Messines ueber die Ortskarte (s_ruhe.wechsel: St. Yvon schliesst sich in seinen Punkt, Weg
+                  „ST. YVON · 26 DEC“ -> „MESSINES · 27 DEC · WENZL'S SECTOR“, Messines waechst aus dem Punkt). Tafeln „IN FRONT OF MESSINES / 27 DECEMBER 1914“.
+ 1 1577,4–1587,2  Messines, 27. 12., Nachmittag/Abend (ruhe_welt.auftakt – dasselbe Bild, auf das s_ruhe blendet): Gruppen zwischen den Linien, die Abloesung
                   (Khaki-Kolonne hinaus, eine andere herein), dann Regen, Nebel. Ab 1586,0 schliesst sich die Welt in den Punkt Messines der nahen Karte.
  2 1586,0–1606,6  nahe Karte, kuehl: Papiere gleiten herein – „II CORPS (SMITH-DORRIEN) · INVESTIGATION“, Ring um den Abschnitt vor Messines, „DIVISION · REPLY“,
                   Stempel „NOBODY PUNISHED“; dann rot der Befehl an R.I.R. 16, Wort fuer Wort. Aus dem Punkt Messines waechst der Unterstand.
@@ -27,7 +29,9 @@ EINSTELLUNGEN (eine ruhige Kamera je Ort; Ortswechsel ueber die nahe Karte):
  4 1614,6–1625,6  nahe Karte: Papier „29 DEC 1914 · GERMAN ARMY COMMAND“ – „ANY FRATERNIZING WITH THE ENEMY“ – „= HIGH TREASON“ (rot); Neujahr: rotes Aufblitzen
                   an der Linie vor Messines.
  5 1625,0–1642,2  dieselbe Karte wie in r_hand/s_ruhe: Miles' Punkt, Lupe (er schreibt), Datumsreihe 25.–28. 12. („LAST LINE“), 30. 12. rot; die Lupe schliesst
-                  sich, der Punkt erlischt („KILLED · 30 DEC 1914“, kein Treffer im Bild). Zeitungsblatt „LONDON · JANUARY 1915“ (Spalten, kein Zeitungskopf).
+                  sich, der Punkt erlischt („KILLED · 30 DEC 1914“, kein Treffer im Bild). Zeitungsblatt (Runde 13 als Druckbild: vergilbtes Zeitungspapier
+                  mit Korn, Doppellinien, Datumszeile „LONDON, JANUARY, 1915.“, vier Blocksatz-Spalten mit fetten Zwischenzeilen, Spaltenlinien; KEIN Zeitungskopf/
+                  Name – der Text ist unlesbares Blindwerk, damit kein erfundener Wortlaut entsteht; „HIS LETTER“ markiert Spalte 2).
  6 1641,4–1651,4  Westfront-Karte (wie r_hand „wf“): Zeitleiste springt auf Dezember 1915; „CHRISTMAS 1915“; verhaltene Geschuetz-Zeichen entlang der Linie.
  7 1650,8–1656,2  Kriegsgericht als Sinnbild: Raum, Lampe, Tisch, drei Offiziere sitzen, zwei britische Offiziere stehen davor; Kamera kommt langsam naeher;
                   0,45 s Abblende nach Schwarz (u_schicksale blendet aus Schwarz auf).
@@ -51,7 +55,7 @@ import drei, gemein as KG, innen as I, rache
 import r_hand as RH
 import ruhe_welt as RW
 import s_ruhe as SR
-from s_ruhe import loch_misch, auf, MESS, YPERN, MILES, K, marke, zbox
+from s_ruhe import loch_misch, loch_r, auf, MESS, YPERN, MILES, K, marke, zbox
 from ruhe_welt import GRAU, ROT, HELL, worte
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT, TEXT_DIM
 
@@ -367,15 +371,15 @@ class Szene(SR.Szene):
         if ta < 1586.0: return self.W.auftakt(ta)[0]
         if ta < 1587.3:                                                                                            # die Welt schliesst sich in den Punkt Messines
             im3 = self.W.auftakt(ta)[0]; imK, px = self.karte_staebe(ta); qm = px(*MESS); u = ease(1.0 - ramp(ta, 1586.0, 1587.2))
-            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, ramp(ta, 1586.0, 1586.5))
+            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, loch_r(u), ramp(ta, 1586.0, 1586.5))
         if ta < 1605.9: return self.karte_staebe(ta)[0]
         if ta < 1607.2:                                                                                            # aus Messines waechst der Unterstand
             imK, px = self.karte_staebe(ta); im3 = self.unterstand(ta); qm = px(*MESS); u = ease(ramp(ta, 1605.9, 1607.1))
-            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1606.7, 1607.2))
+            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, loch_r(u), 1.0 - ramp(ta, 1606.7, 1607.2))
         if ta < 1614.4: return self.unterstand(ta)
         if ta < 1615.4:
             im3 = self.unterstand(ta); imK, px = self.karte_verrat(ta); qm = px(*MESS); u = ease(1.0 - ramp(ta, 1614.4, 1615.3))
-            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, ramp(ta, 1614.4, 1614.8))
+            c = (qm[0] + (960 - qm[0]) * u, qm[1] + (540 - qm[1]) * u); return loch_misch(imK, im3, c, loch_r(u), ramp(ta, 1614.4, 1614.8))
         if ta < 1625.0: return self.karte_verrat(ta)[0]
         if ta < 1625.6: return misch(lambda x: self.karte_verrat(x)[0], lambda x: self.karte_miles(x)[0], 1625.0, 1625.6)
         if ta < 1641.4: return self.karte_miles(ta)[0]

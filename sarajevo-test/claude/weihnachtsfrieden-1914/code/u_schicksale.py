@@ -14,7 +14,7 @@ ZEITEN (Filmsekunden der Sprecherdatei v2; Satzanfaenge aus quellen/wortzeiten-1
  1739,96 across the border · 1741,16 across the Rhine · 1742,58 all the way to Schwandorf · 1744,78 he himself later transfers to the Air Service as a gunner ·
  1748,89 on May 6th, 1917 he's killed in northern France · 1753,63 he isn't yet 21 · 1755,92 the letter remains (–1757,3; Grenze 1758,2 in der Pause).
 
-EINSTELLUNGEN (Filmsekunden; weiche Ueberblendungen SCHNITT, keine harten Schnitte; Anfang 0,6 s Aufblende aus Schwarz – t_befehle blendet ab):
+EINSTELLUNGEN bis Runde 12 (die Zeiten der Uebergaenge gelten jetzt wie unter RUNDE 13; Anfang 0,6 s Aufblende aus Schwarz – t_befehle blendet ab):
  1 1656,2–1681,75  Bairnsfathers Zimmer am Abend (aufgeschnitten, Lampenlicht): er sitzt am Tisch und zeichnet (die Strichzeichnung waechst), an der Wand gepinnte
                    Blaetter; die Kamera kommt langsam naeher. Tafel Name/Jahre; Schild „DRAWINGS FROM THE TRENCHES“; Lupe auf das Buch: Einband „BULLETS & BILLETS“
                    1916 -> aufgeschlagene Seite, Kapitelkopf „A LULL IN HATE“ aufs Wort; dann das Zitat Wort fuer Wort.
@@ -32,6 +32,31 @@ EINSTELLUNGEN (Filmsekunden; weiche Ueberblendungen SCHNITT, keine harten Schnit
                    „NOT YET 21“.
  8 1755,4–1758,2   nur der Brief: der Tisch im Unterstand (front.py), niemand sitzt dort, Kerze klein, Bernstein, dunkel; Kamera sinkt sehr langsam (Uebergabe an
                    v_augenblicke, das mit genau diesem Bild beginnt: Szene.brief_cam).
+
+RUNDE 13 (Rueckmeldung teil4, Punkte 8–10) – geaenderter Ablauf:
+ 0 1656,2–1658,5  Uebersichtskarte der Front Dezember 1914 (Front schematisch wie s_ruhe, Lys): die vier Maenner als Marken, wo sie Weihnachten 1914 standen –
+                  BAIRNSFATHER (1st Royal Warwickshire, St. Yvon, britische Seite), WILLIAMSON (London Rifle Brigade, Ploegsteert Wood), ZEHMISCH (Saechs. I.R. 134,
+                  gegenueber St. Yvon), WENZL (Bayer. R.I.R. 16, Messines). Tafel „WHAT BECAME OF THESE MEN“. Die Marken sind Abschnitte, keine Grabenpunkte.
+    Bei JEDEM Personenwechsel: seine Welt schliesst sich in seine Marke, die Karte zoomt zurueck in die Uebersicht (hinaus), der naechste pulsiert, die Karte zoomt
+    auf ihn und seine Welt waechst aus dem Punkt (hinein): Bairnsfather 1658,5–1660,0 / 1680,6–1681,75 · Williamson 1681,75–1683,1 / 1711,0–1712,15 ·
+    Zehmisch 1712,15–1713,5 / 1732,7–1733,8 · Wenzl: ab 1734,7 schrumpft die Uebersicht massstabsgerecht in den Punkt Messines der Karte des Briefwegs.
+ 1 Erinnerung 1673,9–1680,5 (zu Bairnsfathers Zitat): zwei Bilder aus frueheren Szenen OHNE deren Schrift (rueck.py): Fussball im Niemandsland
+    (p_weihnachtstag 1191,5) und der Kreis um den Christbaum (r_hand 1374,0), gerahmt, warm getoent, langsam naeher; das Zimmer dunkelt dabei ab.
+ 7 Wenzl: Karte nur bis 1746,3 (Brief heim, „AIR SERVICE · GUNNER“, Nordfrankreich), dann waechst aus Nordfrankreich der Flug (1746,3–1748,2):
+    ein deutscher Zweisitzer im Fruehling ueber Ackerland, Doerfern und Pappelstrassen, ~165 km/h in ~1 250 m Hoehe; hinten der Schuetze am Drehring
+    (Marke „WENZL“). Ab 1749,0 bleibt die Kamera zurueck, das Flugzeug zieht in eine Wolkenbank voraus und ist ab 1754,0 im Weiss verschwunden.
+    KEIN Absturz, kein Treffer, kein Blut. Tafeln „JOSEF WENZL · AIR SERVICE · GUNNER“, „6 MAY 1917 · NORTHERN FRANCE“, „NOT YET 21“. Blende 1754,7–1756,1 auf den Brief.
+
+RECHERCHE WENZLS TOD (Runde 13; Ergebnis):
+ · Belegt (Sprecher und Quellen): Josef Wenzl (auch Wenzel), Kgl. Bayer. R.I.R. 16, Brief an die Eltern in Schwandorf vom 28. 12. 1914 (u. a. bei Europeana 1914–1918
+   und in Presseberichten zitiert). Die Kriegerdenkmal-Liste Schwandorf (St. Jakob, denkmalprojekt.org) fuehrt „WENZL Joseph“ – das dort danebenstehende Datum
+   06.05.1917 deckt sich mit dem Sprecher (die Seite selbst war von hier nicht abrufbar, nur der Suchauszug; Zuordnung des Datums daher nicht voll gesichert).
+ · NICHT gefunden: Feldflieger-/Flieger-Abteilung, Flugzeugmuster, Ort und Umstaende des Todes (Bayer. Hauptstaatsarchiv, „Verlustliste Flieger“, nicht online
+   eingesehen). Richard Wenzl (Jagdflieger, ueberlebte den Krieg) ist eine andere Person.
+ · Daraus fuer das Bild: Datum und „Nordfrankreich“ nur nach dem Sprecher; das Flugzeug ist ein GENERISCHER deutscher Zweisitzer 1917 (Zugmotor, gestaffelte
+   Doppeldeckerfluegel, Beobachter/Schuetze hinten mit Drehring-MG, Tarnanstrich, Tatzenkreuze – keine bestimmte Bauart), die Landschaft generisch
+   (Mai: junges Getreide, Raps, Pappeln; die braune Frontzone am Horizont ist Hintergrund, Gegend Arras/Lens ANGENOMMEN). Wie er starb, bleibt offen:
+   das Flugzeug verschwindet in einer Wolke.
 
 ANNAHMEN (historisch korrekt geht vor Bildwunsch):
  · Bairnsfather (1887–1959, 1st Royal Warwickshire, Zeichner, „Bullets & Billets“ 1916 – belegt): Zimmer, Abendlicht, Tisch, Ofen, Blaetter an der Wand sind gestellt
@@ -55,13 +80,23 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, front, innen as I, u_welt as UW, w03_fahrt as W3
+import drei, gemein as KG, front, innen as I, u_welt as UW, w03_fahrt as W3, rueck as RK
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT, TEXT_DIM, RED
 from r_hand import worte, zbox, marke, schild, auf, quad, MESS, WESTFRONT
+from s_ruhe import LYS, FRONT_LOKAL, loch_misch, loch_r, STY
 
 ROT, GRAU, HELL, KHAKI_T = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
 K = KG.Karte1914
-SCHNITT = ((1681.75, 0.45), (1692.35, 0.5), (1707.35, 0.5), (1712.15, 0.5), (1726.95, 0.5), (1733.95, 0.5), (1755.4, 0.7))
+SCHNITT = ((1692.35, 0.5), (1707.35, 0.5), (1726.95, 0.5), (1755.4, 0.7))                                                # Runde 13: nur noch innerhalb einer Person weich ueberblendet
+KH_T = (196, 184, 140)
+# Runde 13: Uebersichtskarte der Front (Dezember 1914) mit den vier Maennern; bei jedem Personenwechsel hinaus in die Uebersicht und wieder hinein
+PERS = {"bf": ((2.899, 50.741), "BAIRNSFATHER", "1ST ROYAL WARWICKSHIRE", KH_T, 1656.9, -70, -64),
+        "will": ((2.885, 50.733), "WILLIAMSON", "LONDON RIFLE BRIGADE", KH_T, 1657.3, -70, 66),
+        "zeh": ((2.913, 50.747), "ZEHMISCH", "SAXON I.R. 134", GRAU, 1657.7, 70, 60),
+        "wenzl": ((2.897, 50.765), "WENZL", "BAVARIAN R.I.R. 16", AMBER, 1658.1, 70, -56)}
+UEBER = (2.900, 50.752, 0.20)                                                                                            # Kartenmitte und -breite (Grad)
+ERINNERUNG = {"p_weihnachtstag": (1191.5,), "r_hand": (1374.0,)}                                                         # Fussball (25. 12.) · um den Baum (26. 12.)
+FLUG0 = 1746.3                                                                                                           # die Karte oeffnet sich in den Flug
 SCHW = (12.109, 49.327); NUERN = (11.078, 49.452); ENGLAND = (-1.2, 52.2); FLANDERN = (2.88, 50.73); NFR = (3.05, 50.25)
 # Weg des Briefs (rueckwaerts wie das Regiment kam; ab dem Rhein direkt nach Schwandorf – ANNAHME) mit Ankunftszeiten
 BRIEFWEG = [(MESS, 1736.25), (W3.ST["lille"], 1736.95), ((3.39, 50.61), 1737.3), ((4.35, 50.85), 1737.95), (W3.ST["loew"], 1738.25), ((4.94, 50.81), 1738.5), (W3.ST["luett"], 1739.15),
@@ -127,6 +162,7 @@ class Szene:
         from scipy.interpolate import PchipInterpolator
         P = np.array([p for p, _ in BRIEFWEG], float); T = np.array([t for _, t in BRIEFWEG], float); s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(P[:, 0]) * 0.64, np.diff(P[:, 1])))])
         self.bw_ll = P; self.bw_s = s; self._bw_u = PchipInterpolator(T, s / s[-1]); self.bw_t = (T[0], T[-1])
+        self.RK = RK.Rueck(R, ERINNERUNG); self._flug = None
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def _mesh(self, name, geo):
@@ -292,12 +328,21 @@ class Szene:
         R = self.R; cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.lights = []; R.shadow(None); R.begin(cam); o = Overlay(cam)
         im, px0 = self.karte("wenzl"); KG.karte_legen(o, im, 1.0); sc = 1.0 + 0.03 * ramp(ta, 1733.9, 1755.9); m = px0(7.45, 50.15); KG.zoom(o, m, sc)
         px = lambda lo, la: (m[0] + (px0(lo, la)[0] - m[0]) * sc, m[1] + (px0(lo, la)[1] - m[1]) * sc)
+        uu = ease(ramp(ta, 1734.7, 1736.1))                                                                       # Runde 13: die Uebersicht der Front schrumpft massstabsgerecht in Messines
+        if uu < 0.999:
+            o2 = Overlay(cam); pu = self.ueber_o(o2, ta); q0 = pu(*PERS["wenzl"][0]); q1 = px(*PERS["wenzl"][0]); kz = UEBER[2] / 12.6
+            KG.zoom(o2, q0, math.exp(math.log(kz) * uu), (q0[0] + (q1[0] - q0[0]) * uu, q0[1] + (q1[1] - q0[1]) * uu))
+            al = 1.0 - ramp(uu, 0.35, 0.95); A2 = np.asarray(o2.im).copy(); h_, w_ = A2.shape[:2]; k_ = w_ / 1920.0; qn = ((q0[0] + (q1[0] - q0[0]) * uu) * k_, (q0[1] + (q1[1] - q0[1]) * uu) * k_)
+            yy, xx = np.mgrid[0:h_, 0:w_]; rr = (1150.0 * math.exp(math.log(kz) * uu) + 40.0 + 4200.0 * (1.0 - ramp(uu, 0.0, 0.4)) ** 2) * k_; d_ = np.hypot(xx - qn[0], yy - qn[1]) / rr   # weich runder Rand (kein Rechteck)
+            m_ = np.clip((1.0 - d_) / 0.45, 0, 1); m_ = m_ * m_ * (3 - 2 * m_)
+            A2[..., 3] = (A2[..., 3] * m_ * al).astype(np.uint8); o2.im = Image.fromarray(A2)
+            o.im.alpha_composite(o2.im)
         P = KG.glatt([px(*p) for p in WESTFRONT[:12]], 2); KG.strich(o, P, 1.0, ROT, 3.5, 0.55)
         for (ll_, s_, dx, dy) in ((W3.ST["lille"], "LILLE", 16, 4), (W3.ST["loew"], "LOUVAIN", 12, -34), (W3.ST["luett"], "LIÈGE", 12, 6), (W3.ST["aachen"], "AACHEN", 10, -34), (W3.ST["koeln"], "COLOGNE", 12, -34)):
             q = px(*ll_); e = 0.75 * (1 - 0.6 * ramp(ta, 1744.6, 1745.4)); o.dot(q, 4.5, HELL, e); o.text((q[0] + dx, q[1] + dy), s_, "Inter-Bold.otf", 17, HELL, e, "l", 2.0)
         o.text(px(7.38, 50.62), "RHINE", "Inter-Medium.otf", 18, (110, 140, 180), 0.8, "l", 4.0)
         qm = px(*MESS); qs = px(*SCHW)
-        marke(o, qm, "JOSEF WENZL", ramp(ta, 1734.2, 1734.7) * (1 - ramp(ta, 1736.2, 1736.7)), 30, -115, 28, AMBER, sub="MESSINES · 28 DEC 1914", subcol=TEXT_DIM, r=7.0)
+        marke(o, qm, "JOSEF WENZL", ramp(ta, 1735.6, 1736.0) * (1 - ramp(ta, 1737.2, 1737.7)), 30, -115, 28, AMBER, sub="MESSINES · 28 DEC 1914", subcol=TEXT_DIM, r=7.0)
         Pb = KG.glatt(np.array([px(*p) for p in self.bw_ll]), 2); u = self.brief_u(ta); dim = 1.0 - 0.55 * ramp(ta, 1744.6, 1745.6)
         if ta > 1736.1: KG.weg(o, Pb, u, AMBER, dim, 3.5, kopf=False)
         if ta < 1744.9: self.umschlag(o, KG.auf_weg(Pb, u) if ta > 1736.1 else qm, ramp(ta, 1734.5, 1735.0) * (1 - ramp(ta, 1744.4, 1744.9)))
@@ -306,21 +351,124 @@ class Szene:
         if 1741.0 < ta < 1743.0: q = px(7.9, 49.98); e = auf(ta, 1741.1, 1742.9, 0.3); o.text((q[0] - 20, q[1] + 26), "ACROSS THE RHINE", "Inter-Bold.otf", 19, (150, 180, 220), e, "r", 2.0)
         if ta > 1743.9: KG.ankunft(o, qs, ta, 1743.9, AMBER, dim)
         o.dot(qs, 7, AMBER, ramp(ta, 1743.6, 1744.0) * dim, outline=(255, 255, 255)); marke(o, qs, "SCHWANDORF", ramp(ta, 1742.7, 1743.2) * dim, -60, 80, 28, AMBER, sub="HOME", r=7.0)
-        # er selbst: Fliegertruppe, Nordfrankreich
-        qf = px(*NFR); e = auf(ta, 1744.9, 1755.5, 0.5)
+        # er selbst: Fliegertruppe -> Nordfrankreich (Runde 13: die Karte nur kurz, dann hinein in den Flug)
+        qf = px(*NFR); self._qf = qf; e = ramp(ta, 1744.9, 1745.4)
         if e > 0:
-            self.flugzeug(o, (qf[0] + 150, qf[1] - 190), e * ramp(ta, 1745.0, 1745.6) * (1 - 0.6 * ramp(ta, 1748.6, 1749.2)), 1.2)
-            b = ramp(ta, 1745.6, 1746.1) * e * (1 - ramp(ta, 1748.6, 1749.2)); o.plate((qf[0] + 240, qf[1] - 236, qf[0] + 560, qf[1] - 140), 0.85 * b); o.text((qf[0] + 262, qf[1] - 224), "AIR SERVICE", "Inter-Bold.otf", 30, TEXT, b, "l", 2.0)
-            o.text((qf[0] + 262, qf[1] - 180), "GUNNER", "Inter-Medium.otf", 22, TEXT_DIM, b * ramp(ta, 1746.9, 1747.3), "l", 2.0)
-            r_ = ramp(ta, 1748.9, 1749.8) * e
-            if r_ > 0:
-                lay = o._layer(); d = ImageDraw.Draw(lay); Q = drei.QS
-                for k in range(10): rr = (150 - 12 * k) * Q; d.ellipse((qf[0] * Q - rr * 1.3, qf[1] * Q - rr, qf[0] * Q + rr * 1.3, qf[1] * Q + rr), fill=(200, 206, 220, int(9 * r_)))
-                o.im.alpha_composite(lay); o.text((qf[0], qf[1] + 104), "NORTHERN FRANCE", "Inter-Bold.otf", 20, HELL, r_, "m", 4.0)
-                w = 1.0 - ramp(ta, 1750.6, 1753.0); o.dot(qf, 18, AMBER, 0.25 * r_ * w); o.dot(qf, 7, AMBER, r_ * (0.15 + 0.85 * w), outline=(30, 26, 20))
-                o.plate((qf[0] - 170, qf[1] - 128, qf[0] + 170, qf[1] - 40), 0.85 * r_); o.text((qf[0], qf[1] - 116), "6 MAY 1917", "Inter-Bold.otf", 34, TEXT, r_, "m", 2.0)
-                o.text((qf[0], qf[1] - 72), "NOT YET 21", "Inter-Medium.otf", 22, AMBER, r_ * ramp(ta, 1753.7, 1754.2), "m", 2.0)
+            self.flugzeug(o, (qf[0] + 150, qf[1] - 190), e * ramp(ta, 1745.0, 1745.6), 1.2)
+            o.plate((qf[0] + 240, qf[1] - 236, qf[0] + 560, qf[1] - 140), 0.85 * e); o.text((qf[0] + 262, qf[1] - 224), "AIR SERVICE", "Inter-Bold.otf", 30, TEXT, e, "l", 2.0)
+            o.text((qf[0] + 262, qf[1] - 180), "GUNNER", "Inter-Medium.otf", 22, TEXT_DIM, e * ramp(ta, 1745.3, 1745.7), "l", 2.0)
+            r_ = ramp(ta, 1745.3, 1745.9)
+            lay = o._layer(); d = ImageDraw.Draw(lay); Q = drei.QS
+            for k in range(10): rr = (150 - 12 * k) * Q; d.ellipse((qf[0] * Q - rr * 1.3, qf[1] * Q - rr, qf[0] * Q + rr * 1.3, qf[1] * Q + rr), fill=(200, 206, 220, int(9 * r_)))
+            o.im.alpha_composite(lay); o.text((qf[0], qf[1] + 104), "NORTHERN FRANCE", "Inter-Bold.otf", 20, HELL, r_, "m", 4.0); o.dot(qf, 7, AMBER, r_, outline=(30, 26, 20))
         return self.ende(o, bloom=0.42)
+
+
+    # ------------------------------------------------------------------------------------------------ Runde 13 · Uebersicht der Front mit den vier Maennern
+    def wer(self, ta):
+        return "bf" if ta < 1681.75 else ("will" if ta < 1712.15 else ("zeh" if ta < 1733.85 else "wenzl"))
+    def ueber_o(self, o, ta, a=1.0):
+        """Uebersichtskarte (Dezember 1914, Front schematisch wie s_ruhe) mit den vier Maennern; der gerade erzaehlte pulsiert, die erzaehlten treten zurueck."""
+        if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
+        im, px = self._k["ueber"]; im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
+        KG.strich(o, KG.glatt(np.array([px(*q) for q in LYS]), 3), 1.0, (62, 92, 132), 6.0, 0.9 * a)
+        KG.strich(o, KG.glatt(np.array([px(*q) for q in FRONT_LOKAL]), 3), 1.0, ROT, 6.0, 0.85 * a)
+        o.text(px(2.866, 50.752), "BRITISH", "Inter-Bold.otf", 24, KH_T, 0.75 * a, "m", 6.0); o.text(px(2.945, 50.755), "GERMAN", "Inter-Bold.otf", 24, GRAU, 0.8 * a, "m", 6.0)
+        for (ll_, s_) in (((2.883, 50.687), "ARMENTIÈRES"), ((2.880, 50.727), "PLOEGSTEERT"), (STY, "ST. YVON"), ((2.896, 50.769), "MESSINES")):
+            q = px(*ll_); o.dot(q, 4.5, HELL, 0.55 * a); o.text((q[0] + 12, q[1] + 4), s_, "Inter-Medium.otf", 17, HELL, 0.6 * a, "l", 2.5)
+        jetzt = self.wer(ta); fertig = {"bf": 0, "will": 1, "zeh": 2, "wenzl": 3}
+        for k, (ll_, name, unter, col, t_ein, dx, dy) in PERS.items():
+            q = px(*ll_); e = ramp(ta, t_ein, t_ein + 0.4) * a
+            if e <= 0.004: continue
+            zur = fertig[k] < fertig[jetzt]
+            if k == jetzt: pu = 0.85 + 0.15 * math.sin(ta * 2.4); o.dot(q, 26 * pu, col, 0.20 * e)
+            marke(o, q, name, e * (0.45 if zur else 1.0), dx, dy, 26 if k == jetzt else 23, col if not zur else TEXT_DIM, sub=unter, r=7.0)
+        return px
+    def ueber_q(self, fok):
+        if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
+        return self._k["ueber"][1](*PERS[fok][0])
+    def ueber_bild(self, ta, fok=None, sc=1.0, nach=None, fade=1.0):
+        """Uebersicht als fertiges Bild; mit fok um diesen Mann mit sc vergroessert (er wandert nach `nach`). -> (Bild, Bildpunkt des Mannes vor dem Zoom)"""
+        R = self.R; R.lights = []; R.shadow(None); R.sonne(()); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.begin(cam); o = Overlay(cam); px = self.ueber_o(o, ta)
+        q = px(*PERS[fok][0]) if fok else (960.0, 540.0)
+        if fok and (sc != 1.0 or nach is not None): KG.zoom(o, q, sc, nach)
+        a = auf(ta, 1656.5, 1659.2, 0.4) if ta < 1660.0 else 0.0
+        if a > 0: KG.tafel(o, "WHAT BECAME OF THESE MEN", "CHRISTMAS 1914 · WHERE THEY WERE", a)                          # nach dem Zoom: die Tafel bleibt ruhig stehen
+        return R.end(o.im, bloom=0.42, thr=0.95, vig=0.38, fade=fade), q
+    def s_ueber(self, ta): return self.ueber_bild(ta, fade=ramp(ta, 1656.2, 1656.8))[0]
+    def hinein(self, ta, B, fok, t0, t1, z=3.2):
+        """Die Karte zoomt auf den Mann, um ihn oeffnet sich seine Welt (rundes Loch, wie s_ruhe.wechsel)."""
+        u = ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c); return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, t1 - 0.45, t1))
+    def hinaus(self, ta, A, fok, t0, t1, z=3.2):
+        """Umkehrung: seine Welt schliesst sich in den Punkt, die Karte zoomt zurueck in die Uebersicht."""
+        u = 1.0 - ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c); return loch_misch(imK, A(ta), c, loch_r(u), ramp(ta, t0, t0 + 0.45))
+
+    # ------------------------------------------------------------------------------------------------ Runde 13 · Erinnerung (Bairnsfathers Zitat): Bilder aus p/r ohne deren Schrift
+    def erinnerung(self, im, ta):
+        a1 = auf(ta, 1673.9, 1677.9, 0.6); a2 = auf(ta, 1677.4, 1680.5, 0.6)
+        if a1 + a2 <= 0.004: return im
+        b = np.asarray(im, np.float32) * (1.0 - 0.45 * max(a1, a2))
+        for (mod, ts, a, t0, t1, cx, cy) in (("p_weihnachtstag", 1191.5, a1, 1673.6, 1678.2, 0.55, 0.62), ("r_hand", 1374.0, a2, 1677.0, 1681.0, 0.50, 0.50)):
+            if a <= 0.004: continue
+            st = self.RK.still(mod, ts); kb = RK.kb(st, 1.04 + 0.10 * ease(ramp(ta, t0, t1)), cx, cy); kb = kb * 0.92 + np.array((236.0, 214.0, 170.0)) * 0.08    # leicht warm, wie erinnert
+            b = RK.karte(b, kb, (430, 92, 1490, 688), a, rahmen=(150, 140, 120), glut=0.35, grau=0.18)
+        return np.clip(b + 0.5, 0, 255).astype(np.uint8)
+
+    # ------------------------------------------------------------------------------------------------ Runde 13 · Wenzl 1917: Zweisitzer ueber Nordfrankreich (stilisiert, kein Absturz)
+    def flug_bau(self):
+        if self._flug is not None: return
+        R = self.R; F = {}
+        F["land"] = R.mesh(UW.landschaft()); g, F["kopf"] = UW.zweisitzer(0.25); F["flz"] = R.mesh(g); F["prop"] = R.mesh(UW.propeller())
+        r = np.random.default_rng(1917); B = []
+        for k in range(46):                                                                                      # EINE Haufenwolke voraus (~150 x 120 x 70 m) in Flughoehe, Vorderkante bei x ~ 330 m
+            u = r.normal(0, 1, 3); rr = r.uniform(22, 46); B.append((405 + 45 * u[0], 6 + 48 * u[1], 6 + 16 * u[2], rr))
+        W2 = []
+        for k in range(14):                                                                                      # vereinzelte flache Wolken, weit seitlich und tiefer (Tiefe)
+            cx, cy, cz = r.uniform(900, 5000), r.choice((-1, 1)) * r.uniform(900, 2600), -r.uniform(150, 380)
+            for j in range(int(r.integers(4, 8))): u = r.normal(0, 1, 3); W2.append((cx + 45 * u[0], cy + 38 * u[1], cz + 8 * abs(u[2]), r.uniform(22, 44)))
+        F["wolke"] = R.mesh(UW.wolken(B)); F["wolken2"] = R.mesh(UW.wolken(W2, 0.95))                           # um den Ursprung gebaut, mit Matrix gesetzt: im Shader-Rauschen
+        if drei.LOOK: R._weich.add(id(F["wolke"][0])); R._weich.add(id(F["wolken2"][0]))                       # (Netzraum) waeren 20 km Koordinaten als Dreiecksmuster sichtbar
+        self._flug = F
+    def flug_x(self, ta): return 46.0 * (ta - FLUG0)                                                             # ~165 km/h
+    def flug_cam(self, ta):
+        """Mitfahrt schraeg hinter dem Flugzeug; ab 1749,0 bleibt die Kamera zurueck (sanft gebremst), das Flugzeug zieht davon in die Wolkenbank."""
+        tb0, tb1 = 1749.0, 1751.0; v = 46.0
+        if ta < tb0: xa = v * (ta - FLUG0)
+        else:
+            d = min(ta, tb1) - tb0; L = tb1 - tb0; xa = v * (tb0 - FLUG0) + v * (d - d * d / (2 * L))                   # Geschwindigkeit linear auf 0
+        u = ease(ramp(ta, 1749.2, 1753.4)); o = UW.OFF_L
+        tg = np.array((o[0] + xa + 2.0 + 60.0 * u, o[1], o[2] + UW.FLUGHOEHE + 1.0 + 4.0 * u))
+        c = Cam(tg, 24.0 + 22.0 * u, 60.0 + 16.0 * u, 10.0 - 5.0 * u, 34.0 - 4.0 * u)
+        c.near, c.far = 2.0, 40000.0; c.P = drei.perspective(c.fov, drei.W / drei.H, c.near, c.far); c.VP = c.P @ c.V; return c
+    def s_flug(self, ta):
+        self.flug_bau(); R, F = self.R, self._flug; o_ = UW.OFF_L; cam = self.flug_cam(ta)
+        R.env = dict(sunDir=(-0.52, -0.46, 0.72), sunCol=(1.30, 1.18, 1.00), skyCol=(0.52, 0.60, 0.76), gndCol=(0.34, 0.36, 0.30), fogCol=(0.80, 0.84, 0.90), zenith=(0.36, 0.52, 0.82), stars=0.0, wolken=0.35)
+        R.lights = []; R.shadow(None); R.sonne(()); R.ao_k = 0.0
+        x = self.flug_x(ta); px_, py_, pz = o_[0] + x, o_[1] + 1.5 * math.sin(ta * 0.45), o_[2] + UW.FLUGHOEHE + 0.8 * math.sin(ta * 0.6)
+        M = I.tr(px_, py_, pz) @ I.rx(math.radians(2.0 * math.sin(ta * 0.5))) @ I.ry(math.radians(-1.5))
+        fa = 1.0 - ramp(ta, 1752.9, 1754.0)                                                                       # im Dunst der Wolke verschwunden
+        R.begin(cam, fog=2.0e-4)
+        R.draw(F["land"])
+        if fa > 0.004:
+            R.draw(F["flz"], M, alpha=fa); R.draw(F["prop"], M @ I.tr(2.92, 0, 0.75) @ I.ry(math.pi / 2), alpha=0.28 * fa, depth_write=False)
+        kn = R.korn; R.korn = 0.0
+        Mw = I.tr(o_[0], o_[1], o_[2] + UW.FLUGHOEHE)
+        R.draw(F["wolken2"], Mw, alpha=0.65, lit=0.55, emis=1.0, depth_write=False); R.draw(F["wolke"], Mw, alpha=0.85, lit=0.55, emis=1.0, depth_write=False)
+        R.korn = kn
+        o = Overlay(cam)
+        KG.tafel(o, "JOSEF WENZL", "AIR SERVICE · GUNNER", auf(ta, 1746.9, 1748.8, 0.4))
+        KG.tafel(o, "6 MAY 1917", "NORTHERN FRANCE", auf(ta, 1749.0, 1753.5, 0.4), farbe=HELL)
+        KG.tafel(o, "NOT YET 21", None, auf(ta, 1753.7, 1756.4, 0.4))
+        if 1746.9 < ta < 1748.9:
+            q = cam.px(np.array((px_ - 1.25, py_, pz + 1.6))); a = auf(ta, 1747.1, 1748.8, 0.35)
+            if q is not None and a > 0: o.line([(q[0], q[1] - 14), (q[0] + 60, q[1] - 110)], AMBER, 1.8, 0.8 * a); o.dot((q[0], q[1] - 6), 4, AMBER, a); o.text((q[0] + 66, q[1] - 140), "WENZL", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
+        return R.end(o.im if o.used else None, bloom=0.35, thr=0.95, vig=0.30, fade=1.0)
+    def in_flug(self, ta, t0, t1):
+        """Von der Karte (Nordfrankreich) hinein in den Flug."""
+        imK = self.s_wenzl(ta); q = self._qf; u = ease(ramp(ta, t0, t1)); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+        return loch_misch(imK, self.s_flug(ta), c, loch_r(u), 1.0 - ramp(ta, t1 - 0.45, t1))
 
     # ------------------------------------------------------------------------------------------------ 8 · der Brief
     def brief_cam(self, ta): return brief_cam(self.F, ta)
@@ -331,11 +479,25 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        ta = t + self.A0; S = (self.s_bairns, self.s_will, self.s_karte_w, self.s_will, self.s_boden, self.s_boden2, self.s_wenzl, self.s_brief)
-        for k, (m, d) in enumerate(SCHNITT):
-            if abs(ta - m) < d:
-                w = ease((ta - (m - d)) / (2 * d)); A = S[k](ta).astype(np.float32); B = S[k + 1](ta).astype(np.float32); return (A * (1 - w) + B * w + 0.5).astype(np.uint8)
-        return S[sum(1 for (m, _) in SCHNITT if ta >= m)](ta)
+        ta = t + self.A0
+        def blend(A, B, m, d):
+            if abs(ta - m) >= d: return (A if ta < m else B)(ta)
+            w = ease((ta - (m - d)) / (2 * d)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
+        if ta < 1658.5: return self.s_ueber(ta)                                                                   # Uebersicht: die vier Maenner an der Front
+        if ta < 1660.0: return self.hinein(ta, self.s_bairns_e, "bf", 1658.5, 1660.0)
+        if ta < 1680.6: return self.s_bairns_e(ta)
+        if ta < 1681.75: return self.hinaus(ta, self.s_bairns_e, "bf", 1680.6, 1681.75)
+        if ta < 1683.1: return self.hinein(ta, self.s_will, "will", 1681.75, 1683.1)
+        if ta < 1700.0: return blend(self.s_will, self.s_karte_w, *SCHNITT[0])
+        if ta < 1711.0: return blend(self.s_karte_w, self.s_will, *SCHNITT[1])
+        if ta < 1712.15: return self.hinaus(ta, self.s_will, "will", 1711.0, 1712.15)
+        if ta < 1713.5: return self.hinein(ta, self.s_boden, "zeh", 1712.15, 1713.5)
+        if ta < 1732.7: return blend(self.s_boden, self.s_boden2, *SCHNITT[2])
+        if ta < 1733.8: return self.hinaus(ta, self.s_boden2, "zeh", 1732.7, 1733.8)
+        if ta < FLUG0: return self.s_wenzl(ta)                                                                    # ab 1734,7 schrumpft die Uebersicht in die Karte des Briefwegs
+        if ta < FLUG0 + 1.9: return self.in_flug(ta, FLUG0, FLUG0 + 1.9)
+        return blend(self.s_flug, self.s_brief, *SCHNITT[3])
+    def s_bairns_e(self, ta): return self.erinnerung(self.s_bairns(ta), ta)
 
 if __name__ == "__main__":
     drei.run(Szene())

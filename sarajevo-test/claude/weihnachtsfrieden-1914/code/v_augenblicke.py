@@ -20,18 +20,20 @@ BLOECKE (weiche Ueberblendungen; Rueckblicke ueber rueck.py OHNE deren Schrift, 
  0 1758,2–1768,3  der Brief im leeren Unterstand (Fortsetzung von u_schicksale, dieselbe Kamera brief_cam); Zitat „FOR ONE DAY …“ im Takt, tritt grau zurueck;
                   „THEIR LETTERS“ mit den vier Schreibern.
  1 1768,3–1773,0  Standbild m_heiligabend 896,0 (Zehmisch schreibt den Befehl), langsam naeher; kleine Zeitleiste 19 DEC (rot) -> 24 DEC (Bernstein), „5 DAYS“.
- 2 1773,0–1777,5  p_weihnachtstag lebend 1111,6 -> 1115,6: sie tragen die Toten; Tafel 25 DECEMBER 1914 · CHRISTMAS MORNING.
- 3 1777,5–1782,3  Standbild q_messines 1280,0 (Nacht zum 26. 12.: Wenzl hoert davon), langsam naeher; Wort „MADNESS“ rot, „A FEW HOURS EARLIER“.
+ 2 1773,0–1777,5  p_weihnachtstag lebend 1119,6 -> 1123,5 (Tempo 0,85): Graeberreihen, beide Seiten begraben ihre Toten; Tafel 25 DECEMBER 1914 · CHRISTMAS MORNING.
+ 3 1777,5–1782,3  Standbild q_messines 1268,0 (26. 12., 3 Uhr nachts: die Abloesung geht in die Stellung, Wenzl hoert davon), langsam naeher; Wort „MADNESS“ rot, „A FEW HOURS EARLIER“.
  4 1782,3–1792,4  r_hand lebend 1368,4 -> 1376,5 (Tempo 0,8): der Kreis um den Christbaum; Zitat „THE MOST HATED ENEMIES“ im Takt; ab 1789,2 roter Rand
                   und das Feindbild-Zeichen „STILL THERE“.
  5 1792,4–1800,5  dunkler Grund: das Feindbild-Zeichen waechst Stufe um Stufe („HOW HAD IT GOTTEN SO BIG?“); drei gerahmte Standbilder auf ihr Wort:
-                  Zeitung (a_brief 75,5), Stricke (e_lechfeld 193,5), Befehl um 1 Uhr nachts (g_befehl 309,0).
+                  der Zeitungsausschnitt „Der Feind“ (zeitung.blatt, derselbe wie in a_brief – ohne a_brief zu laden), Stricke (e_lechfeld 188,5 – als festes Bild data/rueck_stricke.jpg,
+                  weil e_lechfeld zum Laden ~200 s und ~11 GB braucht),
+                  Befehl um 1 Uhr nachts (g_befehl 309,0).
  6 1800,5–1810,2  die Haende am Tisch (w_welt.Haende): der rote Faden kommt an (CAN DEMAND …), der Weg weiter zu den rechten Haenden bleibt leer (IT CAN'T DO
-                  IT FOR YOU); „A CHOICE“.
+                  IT FOR YOU); „A CHOICE“. Schrift als Tafel oben (die Haende reichen bis an den Bildrand).
  7 1810,2–1813,8  Standbild q_messines 1300,0 (Wenzl an der Brustwehr, 26. 12. frueh): GIVE IN (rot) · DECIDE AGAINST IT (Bernstein).
- 8 1813,8–1825,2  j_rache lebend 503,0 -> 514,4: Schuss von drueben, hier waechst ein Kreuz, Schuss von hier, drueben eins; der rote Kreis schliesst sich.
+ 8 1813,8–1825,2  j_rache lebend 508,0 -> 515,3 (Tempo 0,64): Schuss von drueben, hier waechst ein Kreuz, Schuss von hier, drueben eins; der rote Kreis schliesst sich.
                   Worte im Takt: YOU GIVE IT ROOM · SHOT AFTER SHOT · DAY AFTER DAY · IN THE TRENCH · AND INSIDE YOU.
- 9 1825,2–1837,7  Westfront-Karte kuehl (w_welt.karte_rgb): drei Befehle als Papiere (Wortlaut wie t_befehle); „WHAT TO FEEL“ grau; „START SHOOTING AGAIN“;
+ 9 1825,2–1837,7  Westfront-Karte kuehl (w_welt.karte_rgb): drei Befehle als Papiere (Wortlaut wie t_befehle), die bis 1836,6 ganz ausblenden; „WHAT TO FEEL“ grau; „START SHOOTING AGAIN“;
                   ab 1834,4 das Schema THE DEED -> zieht -> THE FEELING (schema(); w_kain beginnt mit demselben Bild).
 
 ANNAHMEN: Alle Rueckblicke sind unveraenderte Bilder der frueheren Szenen (ohne deren Schrift). Daten: Angriff 19. 12., Befehl Zehmischs 24. 12. (m_heiligabend),
@@ -43,7 +45,7 @@ der Film zitiert (Wenzl, Zehmisch, Miles, Bairnsfather)."""
 import math
 import numpy as np
 from PIL import Image
-import drei, gemein as KG, front, w_welt as WW, rueck as RK
+import drei, gemein as KG, front, w_welt as WW, rueck as RK, zeitung as ZT, blase
 from drei import Cam, Overlay, ramp, ease, AMBER, TEXT, TEXT_DIM
 from r_hand import worte, zbox, schild
 from g_befehl import zitat
@@ -54,9 +56,10 @@ ROT, HELL, KHAKI_T = KG.ROT_T, (206, 212, 224), KG.KHAKI_T
 HASS = (255, 120, 104)
 W, H = drei.W, drei.H
 auf = RK.auf
-STILL = {"m_heiligabend": (896.0,), "q_messines": (1280.0, 1300.0), "a_brief": (75.5,), "e_lechfeld": (193.5,), "g_befehl": (309.0,)}
+STILL = {"m_heiligabend": (896.0,), "q_messines": (1268.0, 1300.0), "g_befehl": (309.0,)}
 LEBEND = ("p_weihnachtstag", "r_hand", "j_rache")
-KARTEN3 = ((("a_brief", 75.5), "THE NEWSPAPERS", 1796.55), (("e_lechfeld", 193.5), "THE ROPES", 1797.35), (("g_befehl", 309.0), "AN ORDER · ONE IN THE MORNING", 1798.2))
+J0, JT = 508.0, 0.64                                                                                    # j_rache: Schuesse und Kreuze (ohne den Briten am Kreuz)
+KARTEN3 = ((None, "THE NEWSPAPERS", 1796.55), ("rueck_stricke.jpg", "THE ROPES", 1797.35), (("g_befehl", 309.0), "AN ORDER · ONE IN THE MORNING", 1798.2))
 
 
 def schema(o, ta, um=0.0, a=1.0):
@@ -110,8 +113,8 @@ class Szene:
         x0, x1, y = 1180.0, 1760.0, 930.0; X = lambda d: x0 + (x1 - x0) * (d - 19.0) / 5.5
         o.plate((x0 - 70, y - 120, x1 + 60, y + 70), 0.84 * a); o.line([(x0, y), (x1, y)], (120, 132, 150), 3.0, a)
         for d in range(19, 25): o.line([(X(d), y - 7), (X(d), y + 7)], (150, 160, 176), 2.0, a); o.text((X(d), y + 14), str(d), "Inter-Medium.otf", 17, TEXT_DIM, a, "m", 1.0)
-        o.text((x0 - 50, y + 14), "DEC", "Inter-Bold.otf", 17, TEXT_DIM, a, "l", 1.0)
-        e1 = ramp(ta, 1770.4, 1770.9) * a; o.dot((X(19.0), y), 9, ROT, e1, outline=(16, 18, 24)); o.text((X(19.0), y - 52), "HIS MEN ATTACKED", "Inter-Bold.otf", 20, ROT, e1, "l", 1.5)
+        o.text((x0 - 24, y - 10), "DEC", "Inter-Bold.otf", 17, TEXT_DIM, a, "r", 1.0)
+        e1 = ramp(ta, 1770.4, 1770.9) * a; o.dot((X(19.0), y), 9, ROT, e1, outline=(16, 18, 24)); o.text((X(19.0) - 10, y - 100), "HIS MEN ATTACKED", "Inter-Bold.otf", 20, ROT, e1, "l", 1.5)
         e2 = ramp(ta, 1768.9, 1769.4) * a; o.dot((X(24.0), y), 9, AMBER, e2, outline=(16, 18, 24)); o.text((X(24.0), y - 100), "HIS ORDER", "Inter-Bold.otf", 22, AMBER, e2, "r", 1.5)
         u = ease(ramp(ta, 1769.9, 1770.9)); xm = X(19.0) + (X(24.0) - X(19.0)) * u; yb = y - 26
         if u > 0: o.line([(X(19.0), yb + 8), (X(19.0), yb), (xm, yb)], TEXT, 2.0, a); o.text(((X(19.0) + X(24.0)) / 2, yb - 30), "5 DAYS", "Inter-Bold.otf", 22, TEXT, a * ramp(u, 0.6, 1.0), "m", 2.0)
@@ -120,12 +123,12 @@ class Szene:
         b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.04 + 0.08 * ease(ramp(ta, 1767.8, 1773.5)), 0.5, 0.5); o = Overlay(None); self.leiste5(o, ta)
         KG.tafel(o, "KURT ZEHMISCH", "24 DECEMBER 1914 · HIS ORDER", auf(ta, 1768.6, 1773.2, 0.4)); return RK.deck(b, o)
     def s_tote(self, ta):
-        b = self.RK.live("p_weihnachtstag", 1111.6 + 0.9 * (ta - 1772.6)); o = Overlay(None)
+        b = self.RK.live("p_weihnachtstag", 1119.6 + 0.85 * (ta - 1772.6)); o = Overlay(None)
         e = auf(ta, 1773.2, 1777.8, 0.4)
         if e > 0: o.plate((560, 60, 1360, 210), 0.84 * e); o.text((960, 78), "25 DECEMBER 1914", "Inter-Bold.otf", 52, AMBER, e, "m", 3.0); o.text((960, 156), "CHRISTMAS MORNING", "Inter-Medium.otf", 24, TEXT, e, "m", 3.0)
         RK.leiste(o, (960, 880), "THEY BURY THEIR DEAD", auf(ta, 1774.9, 1777.8, 0.4), 30, HELL); return RK.deck(b, o)
     def s_wahnsinn(self, ta):
-        b = RK.kb(self.RK.still("q_messines", 1280.0), 1.03 + 0.07 * ease(ramp(ta, 1777.0, 1782.8)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("q_messines", 1268.0), 1.03 + 0.07 * ease(ramp(ta, 1777.0, 1782.8)), 0.5, 0.5); o = Overlay(None)
         KG.tafel(o, "26 DECEMBER 1914 · NIGHT", "A FEW HOURS EARLIER", auf(ta, 1777.8, 1782.6, 0.4))
         e = auf(ta, 1780.6, 1782.7, 0.35)
         if e > 0: o.plate((700, 150, 1220, 270), 0.84 * e, border=(150, 60, 52)); o.text((960, 168), "“MADNESS”", "Inter-Bold.otf", 64, HASS, e, "m", 4.0)
@@ -135,7 +138,7 @@ class Szene:
         o = Overlay(None); KG.tafel(o, "26 DECEMBER 1914", "AROUND THE CHRISTMAS TREE", auf(ta, 1782.6, 1786.3, 0.4))
         zbox(o, ta, self.z1, 880.0, 54, auf(ta, 1786.0, 1792.7, 0.4), col=HASS, kopf="JOSEF WENZL · HIS LETTER, 28 DEC. 1914")
         e = auf(ta, 1789.3, 1792.9, 0.45)
-        if e > 0: feind(o, 4, 0.5 + 0.5 * math.sin(ta * 2.2), e, ort=(960.0, 330.0), gr=1.6); o.text((960, 470), "STILL THERE", "Inter-Bold.otf", 30, HASS, e * ramp(ta, 1789.6, 1790.2), "m", 4.0)
+        if e > 0: feind(o, 4, 0.5 + 0.5 * math.sin(ta * 2.2), e, ort=(170.0, 160.0), gr=1.3); o.text((170, 290), "STILL THERE", "Inter-Bold.otf", 30, HASS, e * ramp(ta, 1789.6, 1790.2), "m", 4.0)
         return RK.deck(b, o)
 
     # ------------------------------------------------------------------------------------------------ 5 · woher der Hass kam
@@ -149,7 +152,11 @@ class Szene:
             for k, (key, s_, t0) in enumerate(KARTEN3):
                 a = ramp(ta, t0, t0 + 0.4)
                 if a <= 0: continue
-                x0 = 150 + 560 * k; y0 = 400 + 14 * (1 - a); b = RK.karte(b, self.RK.still(*key), (x0, y0, x0 + 500, y0 + 281), a, rahmen=(150, 70, 60))
+                x0 = 150 + 560 * k; y0 = 400 + 14 * (1 - a)
+                if key is None:                                                                           # die Zeitung: derselbe Ausschnitt „Der Feind“ wie in a_brief (zeitung.py)
+                    im, pad = ZT.blatt(); sk = 500.0 / (im.size[0] / drei.QS - 2 * pad); im2 = im.resize((int(im.size[0] * sk), int(im.size[1] * sk)), Image.LANCZOS)
+                    blase.einsetzen(o, im2, x0 - pad * sk, y0 - pad * sk, a)
+                else: b = RK.karte(b, RK.datei(key) if isinstance(key, str) else self.RK.still(*key), (x0, y0, x0 + 500, y0 + 281), a, rahmen=(150, 70, 60))
                 o.text((x0 + 250, y0 + 304), s_, "Inter-Bold.otf", 24, ROT, a, "m", 2.0)
         return RK.deck(b, o)
 
@@ -159,10 +166,9 @@ class Szene:
     def s_haende(self, ta):
         R, H = self.R, self.H; cam = self.haende_cam(ta, 1800.0); self.ao(cam)
         f = ramp(ta, 1801.0, 1803.9); H.bild(cam, ta, [(f, 0.0)], geist=auf(ta, 1804.5, 1806.4, 0.5) * 0.8, glut=0.30 * ramp(ta, 1806.7, 1808.0)); o = Overlay(cam)
-        hm = H.mitte; hl = (H.hand[0][0] + H.hand[0][1]) / 2; hr = (H.hand[2][0] + H.hand[2][1]) / 2
-        schild(o, cam, hl + (0.0, 0.0, 0.08), "HATRED · EVIL", auf(ta, 1800.9, 1806.2, 0.35), -60, -150, 26, HASS, sub="CAN DEMAND SOMETHING FROM YOU" if ta > 1802.3 else None)
-        schild(o, cam, hr + (0.0, 0.0, 0.06), "BUT IT CAN'T DO IT FOR YOU", auf(ta, 1804.5, 1810.4, 0.35), 40, -150, 24, TEXT)
-        schild(o, cam, hm, "A CHOICE", auf(ta, 1806.7, 1810.4, 0.4), 60, 170, 30, AMBER, sub="EVERY SINGLE PERSON")
+        RK.leiste(o, (960, 70), "HATRED · EVIL", auf(ta, 1800.9, 1804.4, 0.35), 34, HASS, sub="CAN DEMAND SOMETHING FROM YOU" if ta > 1802.3 else None)
+        RK.leiste(o, (960, 70), "BUT IT CAN'T DO IT FOR YOU", auf(ta, 1804.5, 1806.7, 0.3), 34, TEXT)
+        RK.leiste(o, (960, 70), "A CHOICE", auf(ta, 1806.7, 1810.6, 0.35), 40, AMBER, sub="EVERY SINGLE PERSON · ALWAYS")
         return R.end(o.im if o.used else None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0)
 
     # ------------------------------------------------------------------------------------------------ 7/8 · die Wahl, Schuss um Schuss
@@ -174,7 +180,7 @@ class Szene:
         if e1 > 0: o.text((960, 150), "OR", "Inter-Medium.otf", 30, TEXT_DIM, e2, "m", 2.0)
         return RK.deck(b, o)
     def s_schuss(self, ta):
-        b = self.RK.live("j_rache", 503.0 + (ta - 1813.8)).astype(np.float32); o = Overlay(None)
+        b = self.RK.live("j_rache", J0 + JT * (ta - 1813.8)).astype(np.float32); o = Overlay(None)
         b = RK.rand_rot(b, ramp(ta, 1822.4, 1823.6), staerke=0.30)
         RK.leiste(o, (960, 90), "YOU GIVE IT ROOM", auf(ta, 1815.9, 1818.3, 0.35), 34, HASS)
         RK.leiste(o, (960, 90), "SHOT AFTER SHOT · DAY AFTER DAY", auf(ta, 1818.3, 1822.5, 0.35), 34, HASS, sub="UNTIL IT TAKES HOLD" if ta > 1820.6 else None)

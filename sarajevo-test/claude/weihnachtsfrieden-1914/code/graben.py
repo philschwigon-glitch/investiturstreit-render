@@ -53,7 +53,7 @@ def ruine(g, ax, ay, z, r):
 
 
 HECKE_ALT = False                                                    # True = Runde-12-Hecken (Kugel + Schneekugel, schneiden sich -> Flimmern)
-def hecke(g, st, sn, laub=(0.27, 0.23, 0.19), richtung=None):
+def hecke(g, st, sn, laub=(0.31, 0.26, 0.23), richtung=None):
     """Runde 13 (Nutzer, s_ruhe 1505/1518/1536/1554: Schneekuppen auf den dunklen Buschen flimmern; „ich weiss gar nicht, was das sein soll“):
     EIN durchgehender Heckenkoerper je Strang statt Kugel + Schneekugel. Vorher schnitten sich zwei Kugeln (Schneehaube steckte in der Buschkugel) –
     an der Schnittlinie und an den vielen kleinen weissen Tupfen auf fast schwarzem Grund flimmerte es in der Ferne. Jetzt: ein Schlauch mit gewoelbtem
@@ -67,7 +67,9 @@ def hecke(g, st, sn, laub=(0.27, 0.23, 0.19), richtung=None):
     # Enden: je eine verjuengte Station 0,7 m und eine fast geschlossene 1,0 m ueber das Ende hinaus
     P = np.concatenate([[P[0] - 1.0 * d, P[0] - 0.65 * d], P, [P[-1] + 0.65 * d, P[-1] + 1.0 * d]]); Z = np.concatenate([[Z[0], Z[0]], Z, [Z[-1], Z[-1]]])
     k = np.convolve(np.pad(RR, 1, mode="edge"), (0.25, 0.5, 0.25), "valid")                  # Hoehe/Breite gleiten (keine Spruenge von Busch zu Busch)
-    w0, h0 = 0.95 + 0.30 * k, 1.05 + 0.75 * k
+    ph = P[0, 0] * 0.37 + P[0, 1] * 0.11; ii = np.arange(len(k))                                 # Buckel (Strauch an Strauch, ~4 m), damit es als Hecke lesbar ist
+    bu = 1.0 + 0.16 * np.sin(ii * 1.55 + ph) + 0.07 * np.sin(ii * 0.61 + 2.0 * ph)
+    w0, h0 = (0.95 + 0.30 * k) * (0.94 + 0.06 * bu), (1.05 + 0.75 * k) * bu
     W = np.concatenate([[0.05, 0.62 * w0[0]], w0, [0.62 * w0[-1], 0.05]]); H = np.concatenate([[0.12, 0.68 * h0[0]], h0, [0.68 * h0[-1], 0.12]])
     th = np.linspace(-math.pi / 2, math.pi / 2, 11)                                          # Querschnitt von links unten ueber die Krone nach rechts unten
     n_ = len(P); T = np.zeros((n_, 2))
@@ -84,7 +86,7 @@ def hecke(g, st, sn, laub=(0.27, 0.23, 0.19), richtung=None):
     for i in range(n_ - 1):
         f_ = 0.92 + 0.08 * math.sin(i * 2.3 + P[0, 0] * 0.1)
         for j in range(len(th) - 1):
-            m = abs(0.5 * (th[j] + th[j + 1])); col = sn if m < 0.50 else (sn2 if m < 0.78 else lb * f_ * (0.86 if m > 1.2 else 1.0))
+            m = abs(0.5 * (th[j] + th[j + 1])); col = sn if m < 0.42 else (sn2 if m < 0.66 else lb * f_ * (0.86 if m > 1.2 else 1.0))
             q = (V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]); nq = (NN[i, j], NN[i + 1, j], NN[i + 1, j + 1], NN[i, j + 1])
             for ix in ((0, 1, 2), (0, 2, 3)): Tr.append([q[a] for a in ix]); Nr.append([nq[a] for a in ix]); Cr.append(col)
     g.tris(np.array(Tr), np.array(Cr), 0.0, np.array(Nr))
@@ -324,8 +326,7 @@ class Graben:
                 I.limb(g, (x, y, z1), m_, 0.075 * s, 0.055 * s, rinde, 6); I.limb(g, m_, e, 0.055 * s, 0.032 * s, rinde, 6)
                 for j_ in range(3):
                     p_ = m_ if j_ == 0 else e; a2 = a + q.uniform(-1.0, 1.0); l2 = l_ * q.uniform(0.35, 0.6); e2 = (p_[0] + math.cos(a2) * l2 * 0.7, p_[1] + math.sin(a2) * l2 * 0.7, p_[2] + l2 * 0.75)
-                    I.limb(g, p_, e2, 0.032 * s, 0.020 * s, rinde, 5)
-                    if q.random() < 0.6: a3 = a2 + q.uniform(-0.8, 0.8); l3 = l2 * 0.5; I.limb(g, e2, (e2[0] + math.cos(a3) * l3 * 0.6, e2[1] + math.sin(a3) * l3 * 0.6, e2[2] + l3 * 0.8), 0.020 * s, 0.016 * s, rinde, 4)
+                    I.limb(g, p_, e2, 0.034 * s, 0.024 * s, rinde, 5)                                   # Runde 12: keine feineren Reiser (Flimmern in der Ferne)
         n = 0
         while n < 150:
             u, v = (r.uniform(-self.ab - 70, 70), r.uniform(-200, 200)) if n < 30 else ((r.uniform(25, 520), r.uniform(-520, 420)) if n < 80 else (r.uniform(-self.ab - 520, -self.ab - 25), r.uniform(-520, 420)))

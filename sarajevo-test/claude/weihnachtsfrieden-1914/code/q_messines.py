@@ -420,7 +420,7 @@ class Szene:
             if 0.0 <= t - t0 < 0.09: self.R.schein((p[0] + 0.5, p[1], p[2]), 2.2, (1.0, 0.85, 0.55), 0.8)
             self.rauch(self.P(uc - 2.4, v + 3.0, 0.2), (t - t0 - 0.2) / 1.6, 2.6, 0.7)                   # Einschlag im Aufwurf: Schnee stiebt
         o = Overlay(cam); KG.tafel(o, "CHRISTMAS MORNING", "25 DECEMBER 1914", ramp(t, 1210.0, 1210.5) * (1 - ramp(t, 1218.0, 1218.4)))
-        KG.schild(o, self.G.p_brit, "BRITISH LINE", pulse(t, 1210.6, 1218.6, 0.4, 0.4), -230, -60, 28, KHAKI, sub="FIRING INTO THE AFTERNOON")
+        KG.schild(o, self.G.p_brit, "BRITISH LINE", pulse(t, 1210.6, 1218.6, 0.4, 0.4), 90, -70, 28, KHAKI, sub="FIRING INTO THE AFTERNOON")
         KG.schild(o, self.G.p_deutsch, "THE BAVARIANS", pulse(t, 1215.5, 1218.6, 0.4, 0.4), 90, 70, 28, GRAU, sub="NO SHOT IN RETURN")
         return self.ende(o)
 
@@ -486,10 +486,12 @@ class Szene:
         f3 = self.fig("blupe3", lambda: self.brite(1, nod=0.02, turn=-0.15)); M3 = I.place(self.x0 + u0 + 0.05, self.y0 + v - 1.7, float(self.G.z(u0 + 0.05, v - 1.7)) + 0.80, 0.25)
         return g, (f3, M3), (x1, y1, z1)
     def k_zig(self, t):
-        v = self.vZ; z = self.G.z(self.uc(v) - 0.56, v); ab = self.ab
+        v = self.vZ; z = self.G.z(self.uc(v) - 0.56, v); ab = self.ab; zm = self.zig(1231.0); zs = self.zig(1238.5)
         return KG.fahrt([(1217.6, (self.x0 - 26.0, self.y0 + v + 6.0, self.F.z0 + 1.0, 78.0, 296.0, 15.0, 38.0)), (1221.6, (self.x0 + self.uc(v) - 3.5, self.y0 + v + 1.5, z + 1.0, 26.0, 304.0, 11.0, 37.0)),
-                         (1225.6, (self.x0 + self.uc(v) - 6.0, self.y0 + v + 0.8, z + 1.0, 16.5, 316.0, 8.0, 36.0)), (1237.4, (self.x0 + self.uc(v) - 18.8, self.y0 + v + 1.2, z + 1.0, 17.0, 326.0, 8.0, 36.0)),
-                         (1243.0, (self.x0 - ab * 0.40, self.y0 + v * 0.55, self.F.z0, 62.0, 340.0, 17.0, 37.0)), (1249.0, (self.x0 - ab * 0.5, self.y0 + 8.0, self.F.z0, 124.0, 352.0, 22.0, 38.0)),
+                         (1225.6, (self.x0 + self.uc(v) - 6.0, self.y0 + v + 0.8, z + 1.0, 16.5, 316.0, 8.0, 36.0)),
+                         (1231.0, (self.x0 + zm["u"] - 1.0, self.y0 + v + 1.0, zm["z"] + 1.0, 16.8, 321.0, 8.0, 36.0)), (1237.4, (self.x0 + zs["u"] - 1.5, self.y0 + v + 1.2, zs["z"] + 1.0, 17.0, 326.0, 8.5, 36.0)),   # Runde 12: Ziel folgt ihm, er bleibt im Bild
+                         (1239.6, (self.x0 + zs["u"] - 4.0, self.y0 + v + 0.6, zs["z"] + 1.0, 22.0, 329.0, 11.0, 36.0)),          # er steht, die Menschen werden eingeblendet, die Kamera hebt sich langsam
+                         (1244.0, (self.x0 - ab * 0.40, self.y0 + v * 0.55, self.F.z0, 62.0, 340.0, 17.0, 37.0)), (1249.0, (self.x0 - ab * 0.5, self.y0 + 8.0, self.F.z0, 124.0, 352.0, 22.0, 38.0)),
                          (1256.0, (self.x0 - ab * 0.5, self.y0 + 12.0, self.F.z0, 118.0, 355.0, 21.0, 38.0))], t)
     def s_zigmenge(self, t, cam=None):
         cam = cam or self.k_zig(t); R = self.R; ab = self.ab; Z = self.zig(t); dyn = []; stat = []
@@ -505,7 +507,7 @@ class Szene:
         lup = None; e_l = ease(ramp(t, 1225.7, 1226.5)) * (1 - ease(ramp(t, 1229.0, 1229.7)))
         if e_l > 0.004: lup = ("A BOX OF CIGARS", None, self.lupenbild(KG.lupencam((x, y, z), 62.0, 9.0, 3.3, 1.22, 24.0), TAG, t - 1190.0, dyn), (x - 0.3, y, z + 1.08), e_l, AMBER)
         e_b = ease(ramp(t, 1231.2, 1232.0)) * (1 - ease(ramp(t, 1237.0, 1237.7)))
-        if e_b > 0.004: lup = ("THE BRITISH LINE", "WATCHING HIM", self.lupenbild(Cam((pb1[0] + 0.6, pb1[1] + 0.2, pb1[2] + 1.30), 3.6, 62.0, 9.0, 30.0), TAG, t - 1190.0, dyn), (pb1[0], pb1[1], pb1[2] + 1.6), e_b, KHAKI)
+        if e_b > 0.004: lup = ("THE BRITISH LINE", "WATCHING HIM", self.lupenbild(Cam((pb1[0] + 0.25, pb1[1] + 0.2, pb1[2] + 1.35), 3.7, 335.0, 12.0, 32.0), TAG, t - 1190.0, dyn), (pb1[0], pb1[1], pb1[2] + 1.6), e_b, KHAKI)
         def welt_(mit):
             self.welt(cam, TAG, t - 1190.0, dyn=dyn, stat=[self.m_menge] if mit else [])
             for k in range(2):                                                                      # Atem des Mannes
@@ -629,14 +631,14 @@ class Szene:
         elif 1308.6 <= t < 1312.8: KG.tafel(o, "THE ONE RULE", "NEVER LIFT YOUR HEAD IN DAYLIGHT", pulse(t, 1308.9, 1312.5, 0.35, 0.35))
         if lup is not None and lup[0] == "g":
             an = cam.px(self.pK)
-            KG.lupe(o, lup[1], (1430.0, 360.0), 250.0, anker=(an[0], an[1]) if an is not None else None, col=ROT, titel="FURTHER DOWN THE LINE", unter="SHOTS AS UNARMED MEN CLIMB OUT · WHAT THE MEN SAY", seite="u", ein=e_g)
+            KG.lupe(o, lup[1], (1225.0, 425.0), 240.0, anker=(an[0], an[1]) if an is not None else None, col=ROT, titel="FURTHER DOWN THE LINE", unter="SHOTS AS UNARMED MEN CLIMB OUT · WHAT THE MEN SAY", seite="u", ein=e_g)
         KG.tafel(o, "26 DECEMBER 1914", "WHAT HAPPENED FURTHER DOWN", pulse(t, 1313.2, 1320.2, 0.4, 0.4))
         return self.ende(o, bloom=0.5, vig=0.36, thr=0.92 + 0.08 * ramp(t, 1288.0, 1298.0))
 
     # ------------------------------------------------------------------------------------------- L · weiter unten: Schuesse (nur noch in der Sprechblase des Kameraden)
     def k_schuesse(self, t):
         vs = -128.0; ucs = self.uc(vs)
-        return KG.fahrt([(1312.0, (self.x0 + ucs - 46.0, self.y0 + vs + 4.0, self.F.z0, 70.0, 232.0, 15.0, 34.0)), (1321.0, (self.x0 + ucs - 48.0, self.y0 + vs + 2.0, self.F.z0, 64.0, 228.0, 14.0, 34.0))], t)
+        return KG.fahrt([(1312.0, (self.x0 + ucs - 22.0, self.y0 + vs - 1.0, self.F.z0, 62.0, 284.0, 16.0, 34.0)), (1321.0, (self.x0 + ucs - 24.0, self.y0 + vs - 1.0, self.F.z0, 58.0, 280.0, 15.0, 34.0))], t)   # Runde 12: von hinter dem deutschen Graben nach Westen – die Maenner vorn, drueben der Rauch
     def schuesse_bild(self, t):
         """Lupenbild 'weiter unten an der Linie': Unbewaffnete steigen heraus, drueben Muendungsrauch, Schnee spritzt, sie laufen zurueck (niemand faellt)."""
         vs = -128.0; dyn = []; L = self.licht_morgen(t); lc = self.k_schuesse(t)
@@ -708,8 +710,8 @@ class Szene:
         return e
     def k_heraus(self, t):
         u, v, z = self.pB
-        return KG.fahrt([(1320.4, (self.x0 - 34.0, self.y0 + 7.0, self.F.z0, 58.0, 276.0, 10.5, 38.0)), (1326.8, (self.x0 - 40.0, self.y0 + 9.0, self.F.z0, 60.0, 271.0, 10.0, 38.0)),
-                         (1330.4, (self.x0 + u - 0.4, self.y0 + v - 0.2, z + 0.95, 9.4, 249.0, 7.0, 34.0)), (1335.6, (self.x0 + u - 0.8, self.y0 + v - 0.4, z + 1.0, 8.2, 272.0, 7.0, 34.0))], t)
+        return KG.fahrt([(1320.4, (self.x0 - 34.0, self.y0 + 7.0, self.F.z0, 58.0, 276.0, 10.5, 38.0)), (1325.8, (self.x0 - 40.0, self.y0 + 9.0, self.F.z0, 60.0, 271.0, 10.0, 38.0)),
+                         (1330.4, (self.x0 + u - 0.4, self.y0 + v - 0.2, z + 0.95, 9.4, 249.0, 7.0, 34.0)), (1335.6, (self.x0 + u - 0.8, self.y0 + v - 0.4, z + 1.0, 8.4, 282.0, 8.0, 34.0))], t)
     def s_heraus(self, t, cam=None):
         dyn = []; self.offiziere(t, dyn); self.heraus(t, dyn); e = self.baum_dyn(t, dyn); L = self.licht_morgen(t); R = self.R; cam = cam or self.k_heraus(t)
         lup = None; e_l = ease(ramp(t, 1320.8, 1321.6)) * (1 - ease(ramp(t, 1323.0, 1323.6))); pl = self.P(self.ub(1.0) + 2.5, 2.4)
@@ -735,7 +737,7 @@ class Szene:
         RH = self.rwelt(); PW = RH.PW; f = self.f_end
         E = (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, 340.0, 8.0, 34.0)                                          # = r_hand.k1[0]
         zur = lambda s_, dz, d, el, fov, az=340.0: (E[0] - f[0] * s_, E[1] - f[1] * s_, E[2] + dz, d, az, el, fov)                   # die Fahrt laeuft auf der Sichtlinie der Schlusskamera nach vorn
-        return KG.fahrt([(1335.8, zur(7.0, 1.2, 18.0, 27.0, 36.0, 318.0)), (1340.8, zur(5.0, 0.4, 13.5, 18.0, 35.0, 332.0)), (1343.6, zur(2.2, 0.1, 11.0, 10.5, 34.0, 339.0)), (1345.4, E), (1347.0, E)], t)   # Runde 12: Azimut 318 -> 340 (Anschluss an den Christbaum ohne Reissschwenk)
+        return KG.fahrt([(1335.8, zur(7.0, 1.2, 18.0, 27.0, 36.0, 306.0)), (1340.8, zur(5.0, 0.4, 14.5, 24.0, 35.0, 332.0)), (1343.6, zur(2.2, 0.1, 11.2, 13.0, 34.0, 339.0)), (1345.4, E), (1347.0, E)], t)   # Runde 12: Azimut 318 -> 340 (Anschluss an den Christbaum ohne Reissschwenk)
     def s_mitte(self, t, cam=None):
         RH = self.rwelt(); R = self.R; PW = RH.PW; cam = cam or self.k_mitte(t)
         RH.ao(cam); RH.feld(cam, t); self._skey = None; self._sdir = None                                                      # r_hand setzt eigene Sonnenschatten
@@ -780,14 +782,14 @@ class Szene:
     # Einstellungen, Kameras, Weltversatz (nur die St.-Yvon-Welt liegt im Modell anderswo) und Uebergaenge (Index, Fahrt von–bis, Ueberblendung von–bis)
     START = (1196.7, 1198.9, 1203.9, 1209.8, 1218.3, 1255.1, 1262.0, 1276.1, 1320.4, 1336.9)
     UEBER = ((0, 1197.9, 1199.8, 1198.6, 1199.3), (1, 1202.2, 1205.0, 1203.5, 1204.3), (2, 1208.4, 1211.4, 1209.3, 1210.3), (3, 1216.8, 1219.6, 1217.8, 1218.8),
-             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1278.0, 1275.6, 1276.6), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1335.4, 1338.6, 1336.4, 1337.4))
+             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1278.0, 1275.6, 1276.6), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1334.8, 1339.6, 1336.2, 1337.8))
     def _szenen(self):
         return ((self.s_pwelt, self.k_pwelt), (self.s_modell, self.k_modell), (self.s_rufer, self.k_rufer), (self.s_feuer, self.k_feuer), (self.s_zigmenge, self.k_zig), (self.s_dorf, self.k_dorf),
                 (self.s_nacht, self.k_nacht), (self.s_morgen, self.k_morgen), (self.s_heraus, self.k_heraus), (self.s_mitte, self.k_mitte))
     def versatz(self, k):
         if k == 0: self.pw(); return self.off_p
         return None
-    HUB = {8: (16.0, 0.35)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
+    HUB = {6: (14.0, 0.30), 8: (16.0, 0.35)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
     def kamera(self, ta):
         """Die Kamera im gemeinsamen System (Modell/Graben) zur Zeit ta – fuer Pruefungen."""
         S = self._szenen()
