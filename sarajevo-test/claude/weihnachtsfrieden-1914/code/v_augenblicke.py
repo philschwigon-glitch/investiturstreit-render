@@ -100,6 +100,7 @@ class Szene:
         alt = (lageplan.nah, lageplan.abschnitt, lageplan.drauf, helmbild.drauf)                                   # Eckkarten und Tafeln, die die Szenen NACH R.end aufs Bild legen
         R.end = roh; lageplan.nah = lageplan.abschnitt = lageplan.drauf = helmbild.drauf = gleich
         if modul == "p_weihnachtstag": z.schrift = lambda *a, **kw: None                          # p legt seine Schrift selbst auf (nicht ueber R.end)
+        z.R.ctx.__enter__()                                                                                # GL-Kontext der fremden Szene aktuell machen (ihre Netze entstehen auch je Bild neu)
         try:
             for (m, ts) in (STILL_M, STILL_R, STILL_I):
                 if m == modul and (m, ts) not in self.still: self.still[(m, ts)] = np.asarray(z.frame(ts - z.A0)).copy()
