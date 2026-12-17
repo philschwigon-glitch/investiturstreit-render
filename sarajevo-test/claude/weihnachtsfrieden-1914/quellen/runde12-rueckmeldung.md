@@ -6,9 +6,9 @@ Status: [ ] offen · [x] erledigt · [~] teilweise / Annahme.
 Screenshots des Nutzers liegen NICHT im Repository (beschrieben in Klammern).
 
 ## Allgemein
-- [ ] A1 HAARE flimmern fast überall (Teil 3 durchgehend), dazu Uniform-Schultern (Schulterklappen), Stiefel, Weihnachtsbaum(spitze),
+- [~] A1 HAARE flimmern fast überall (Teil 3 durchgehend), dazu Uniform-Schultern (Schulterklappen), Stiefel, Weihnachtsbaum(spitze),
       das rote Ruinengebäude, die Schneehauben auf den dunklen runden Dingern (Sandsäcke/Kopfweiden) in der Ferne.
-- [ ] A2 Wenzl hat eine KUGEL am Hinterkopf (Teil 3 ab ~9:21, zieht sich durch die folgenden Szenen) – weg.
+- [x] A2 Wenzl hat eine KUGEL am Hinterkopf (Teil 3 ab ~9:21, zieht sich durch die folgenden Szenen) – weg.
 - [ ] A3 SCHNITTE: in Teil 3 bis ~9:12 praktisch KEIN Schnitt mehr – nur Kameraschwenk, Zoom, Zeitraffer, Lupen. Ausnahme Kartenansicht.
       Schwenks dürfen nicht wild werden (dem Nutzer wird schlecht) – Szenen räumlich so planen, dass die Wege kurz sind.
 - [ ] A4 KARTE oben rechts (kleine Lagekarte) meist zu weit heraus: herangezoomt, zeigt den gerade gemeinten Weg (von wo nach wo),
@@ -25,8 +25,8 @@ Screenshots des Nutzers liegen NICHT im Repository (beschrieben in Klammern).
 - [ ] „the man who wrote it … son“: Wenzl auf der Karte mit kleinem Steckbrief (Alter usw., alles historisch Belegte).
 - [ ] 0:33–0:34 (33–34) „28 December 1914“ zentraler; nur EIN Zeitstrahl 28.12.1914 → 1.8.1914 statt gelbem Strich nach Schwandorf;
       Zeitstrahl bewegt sich ab 0:33, Zoom nach Schwandorf beginnt auch schon ab 0:33 (mehr Zeit, langsamer, v. a. ab 0:40). Karte bleibt.
-- [ ] 0:44 (44) Zeitungen flimmern (Screenshot 1: Anschlag „Mobilmachung befohlen“ + „Amtliches“).
-- [ ] 0:50 (50) Karte in der Zeitung flimmert stark (Screenshot 2).
+- [x] 0:44 (44) Zeitungen flimmern (Screenshot 1: Anschlag „Mobilmachung befohlen“ + „Amtliches“).
+- [x] 0:50 (50) Karte in der Zeitung flimmert stark (Screenshot 2).
 - [ ] 1:15 (75) „the enemy“: Zeitungsartikel statt nur Text; Kartenansicht bleibt.
 - [ ] 2:46 (166) Soldaten im Vordergrund flimmern.
 - [ ] 2:52 (172) Lupe weiter nach oben links / etwas mittiger und höher.
@@ -80,7 +80,7 @@ Screenshots des Nutzers liegen NICHT im Repository (beschrieben in Klammern).
 - [ ] 5:29 (1106) „25 December, Christmas Morning“ zentral und groß (wie der große Zeitstempel sonst).
 - [ ] 5:32–5:33 (1109) Herausklettern besser. Bis 5:47 kein Schnitt.
 - [ ] 5:47 (1124) Haare (Screenshot 7: zwei Männer an den Kreuzen); ganzes Bild flimmert (Screenshot 8: rote Ruine, Schneehauben auf Sandsäcken).
-- [ ] 6:12–6:13 (1149) Ton: „B…“ von Bairnsfather bricht ab, beginnt neu – Bruchstück entfernen (wie bei Lille).
+- [x] 6:12–6:13 (1149) Ton: „B…“ von Bairnsfather bricht ab, beginnt neu – Bruchstück entfernen (wie bei Lille).
 - [ ] bis 6:13 kein Schnitt; 6:31 (1168) Haare aller; 6:33 rote Ruine flimmert durchgehend. 6:38/6:40 (1175/1177) kein Schnitt, ruhig.
 - [ ] 6:44 (1181) Baum schlecht (Screenshot 9: kahler Baum aus vier Stäben).
 - [ ] Frisier-Szene besser, mehr Details.
@@ -105,3 +105,12 @@ Screenshots des Nutzers liegen NICHT im Repository (beschrieben in Klammern).
       Gleiches bei 10:24 (1401).
 - [ ] 11:05–11:13 (1442–1450) Hintergrund unsauber, v. a. Kutsche; Soldaten links/rechts detaillierter.
 - [ ] Teil 3 überall: mehr historische Details, Vorhandenes besser (A6).
+
+## Erledigt vom Leiter (17.12.)
+- Haare: Haut unter der Haarkappe 5 % tiefer (`kopf.UNTER_HAAR`) – vorher schien die Haut aus der Ferne fleckig durch. Gemessen: Flimmerkarte r_hand 1372 ohne Rot auf den Haaren.
+- Kugel am Hinterkopf = hautfarbene „Nacken“-Kugel in `r_hand.trio` (auch in q_messines über r_hand) – entfernt.
+- Uniform-Flecken: AO-Rauschen klebte am Bildschirm (drei.AO_FS): festes Abtastmuster, 20 Proben, Schwelle 0,25, eine Glättungsstufe mehr (`AO_WEICH`=1).
+- Rote Ruine (graben.ruine): Mauerstücke überlappten mit deckungsgleichen Flächen in anderer Farbe – nur noch quer verbreitert, Wände 1,7 cm versetzt.
+- Hecken-Kuppen feiner (14×9), Christbaum r_hand ohne Reif-Kegel (3 cm über Grün), Stiefel 7 mm dicker als das Bein, Schulterklappen-Lagen 7 mm.
+- Druckbilder (Anschlag, Zeitung, Kartenbild) als echte Textur mit Mipmaps (`Geo.decal`, `drei.druckbild`, `ort.druck`), vorher Rechtecke je Bildzeile.
+- Ton: 45-ms-„B“ vor „Bairnsfather“ bei 1149,75 s stumm -> `<scratch>/wf/audio/v2_r12.mp3` (nicht im Repository; Länge unverändert 1988,57 s).
