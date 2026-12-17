@@ -378,3 +378,16 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - Pruefung: Bildzahlen, `leer.py` sauber, Spruenge nur an gewollten Blenden. Nicht in Bewegung gesehen, Ton nicht gehoert.
 - Offen (eigene Kritik): s/t viele Kartenbilder mit Papieren, Welt weitgehend leer; Frelinghien im Graben-Modell (Lys und Brauerei fehlen); Haende-Bild in w_kain dunkel;
   Schneefeld x_schluss blass; Schwandorf im Januar 1915 nicht von nah (Stadtmodell ist Sommer).
+
+## Runde 12/13 (17.12.) – Rückmeldung Teil 1–3 (`quellen/runde12-rueckmeldung.md`) und Teil 4 + neuer Schluss (`quellen/runde13-rueckmeldung-teil4.md`)
+- **Global:** `kopf.UNTER_HAAR` (Haut unter der Haarkappe tiefer -> Haarflimmern weg); AO fest (`AO_ROT 0`, Bias 0,25, 20 Proben); Decal-Texturen
+  (`Geo.decal`, `drei.druckbild` -> Texturarray Einheit 8; `ort.DRUCK_TEXTUR`, Zeitung/Anschlag/Karte als Bild); Ruinenmauern ohne Überlappung;
+  `graben.hecke()`/`kopfweide()` (ein Körper je Hecke, Schneeband) gegen Kuppenflimmern; Stiefel dicker als Bein; Schulterklappen-Schichten ≥ 3 mm.
+- **Neue Module:** `zeitung.py`, `strecke.py` (Landschaft der Zugfahrt), `tote.py` (schlaffe Tote, Sturz), `lagekarte.py` (gezoomte Kleinkarten),
+  `st_yvon.py` (m/n), `klettern.py`, `rueck.py` (Schluss), `data/rueck_stricke.jpg` (neu erzeugen, wenn e_lechfeld sich ändert).
+- **Sprecher v3** (vom Nutzer, NICHT im Repository): bis 1758,9 wie v2, neuer Schluss (Text `quellen/schluss-v3.txt`, Satzzeiten `quellen/wortzeiten-v3-schluss.txt`).
+  Arbeitsdatei `wf/audio/v3_r13.mp3` = v3 + Stummschaltungen (290,12–290,32 Lille; 1149,740–1149,805 „B…“) + **2,0 s Stille eingefügt bei 1553,85** (Verbeugung).
+  Deshalb: `s_ruhe` DUR 74,2 (Zeitabbildung `LUFT_T0/LUFT`), alle späteren Szenen behalten A0; beim Zusammensetzen einfach aneinanderhängen.
+- **Szenen ab 1758,2 neu:** `v_augenblicke` 1758,2/79,5 · `w_kain` 1837,7/77,1 · `x_schluss` 1914,8/72,2 -> Bildende 1987,0 (+2 s = 1989,0 Film; Ton 1987,40).
+- n endet mit Zeitraffer in die Dämmerung, p übernimmt das letzte n-Bild (`p_weihnachtstag.n_bild`, baut n einmal je Vast-Teil -> Speicher).
+- Nächster freier ZIEL-Branch: `vast-weihnacht-91`.
