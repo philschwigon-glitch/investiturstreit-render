@@ -105,7 +105,7 @@ class Szene:
         if a > 0:
             o.plate((L0 - 80, LY - 92, L1 + 80, LY + 62), 0.82 * a)
             o.line([(L0, LY), (L1, LY)], (70, 76, 88), 6.0, a)
-            cur = ease(ramp(ta, 1917.6, 1921.0)); xc = L0 + (L1 - L0) * cur
+            cur = ramp(ta, 1917.6, 1921.0); xc = L0 + (L1 - L0) * cur
             if cur > 0: o.line([(L0, LY), (xc, LY)], ROT, 6.0, a)
             for j in (1915, 1916, 1917, 1918):
                 x = lx(mon(j, 1, 1)); o.line([(x, LY - 10), (x, LY + 10)], TEXT_DIM, 2.0, a); o.text((lx(mon(j, 7, 1) if j < 1918 else mon(1918, 6, 6)), LY + 18), str(j), "Inter-Medium.otf", 19, TEXT_DIM, a, "m", 2.0)
@@ -152,15 +152,15 @@ class Szene:
                 o.dot(q, 5.0, AMBER, ek, outline=(60, 40, 20))
     def s_feld1(self, ta):
         cam = KG.fahrt(self.k1, ta); self.feld(cam, ta, 0.0); o = Overlay(cam)
-        self.spur(o, cam, 14.0 * ease(ramp(ta, 1923.0, 1925.6)), 1.0, glanz=ramp(ta, 1926.4, 1927.0))
+        self.spur(o, cam, 14.0 * ramp(ta, 1923.0, 1925.6), 1.0, glanz=ramp(ta, 1926.4, 1927.0))
         RK.leiste(o, (960, 80), "THEIR STEP OVER THE EDGE", auf(ta, 1922.9, 1926.2, 0.4), 32, TEXT, sub="DIDN'T MATTER IN THE END?" if ta > 1923.9 else None)
         e = auf(ta, 1926.4, 1928.2, 0.3)
         if e > 0: o.plate((760, 140, 1160, 250), 0.84 * e, border=(150, 120, 70)); o.text((960, 156), "IT DID.", "Inter-Bold.otf", 64, AMBER, e, "m", 5.0)
         return self.R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.34, fade=1.0)
     def s_feld2(self, ta):
-        warm = ease(ramp(ta, 1959.0, 1979.0)); nebel = 1.0 - 0.45 * ease(ramp(ta, 1977.3, 1979.6)); cam = KG.fahrt(self.k5, ta); self.feld(cam, ta, warm, nebel)
+        warm = ramp(ta, 1959.0, 1979.0); nebel = 1.0 - 0.45 * ramp(ta, 1977.3, 1979.6); cam = KG.fahrt(self.k5, ta); self.feld(cam, ta, warm, nebel)
         o = Overlay(cam)
-        n = 14.0 + 10.0 * ease(ramp(ta, 1970.1, 1972.3)) + 14.0 * ease(ramp(ta, 1977.4, 1979.6)); self.spur(o, cam, n, 1.0, glanz=0.5 + 0.5 * ramp(ta, 1977.4, 1978.6))
+        n = 14.0 + 10.0 * ramp(ta, 1970.1, 1972.3) + 14.0 * ramp(ta, 1977.4, 1979.6); self.spur(o, cam, n, 1.0, glanz=0.5 + 0.5 * ramp(ta, 1977.4, 1978.6))
         b = self.R.end(o.im if o.used else None, bloom=0.42 + 0.12 * warm, thr=1.0, vig=0.34, fade=1.0).astype(np.float32)
         kalt = auf(ta, 1974.0, 1978.6, 0.8); b = RK.rand_rot(b, kalt, farbe=(70.0, 30.0, 40.0), staerke=0.35)
         o2 = Overlay(None)
@@ -174,7 +174,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 2 · Tage des Friedens
     def s_frieden(self, ta):
-        b = RK.kb(self.RK.still("p_weihnachtstag", 1190.0), 1.03 + 0.08 * ease(ramp(ta, 1927.3, 1939.3)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("p_weihnachtstag", 1190.0), 1.03 + 0.08 * ramp(ta, 1927.3, 1939.3), 0.5, 0.5); o = Overlay(None)
         e = auf(ta, 1928.2, 1939.2, 0.45)
         if e > 0: o.plate((560, 50, 1360, 190), 0.84 * e); o.text((960, 66), "24–26 DECEMBER 1914", "Inter-Bold.otf", 50, AMBER, e, "m", 3.0); o.text((960, 140), "IN THE MIDDLE OF THE MUD AND THE DYING", "Inter-Medium.otf", 21, TEXT, e, "m", 2.0)
         RK.leiste(o, (960, 880), "A FEW UNFORGETTABLE DAYS", auf(ta, 1930.3, 1933.6, 0.35), 34, AMBER)
@@ -190,8 +190,8 @@ class Szene:
     def s_brief_reise(self, ta):
         cam = KG.fahrt(self.k3, ta); self.unterstand(cam, ta, 0.30 + 0.006 * (ta - 1938.0)); img = self.R.end(None, bloom=0.8, thr=0.8, vig=0.5, fade=1.0)
         o = Overlay(None)
-        # Reise: das Bild wird klein (1945,9–1947,2), wandert 1914 -> TODAY (1946,8–1949,3), kommt gross zurueck (1949,4–1951,3)
-        k = ease(ramp(ta, 1945.9, 1947.2)) * (1 - ease(ramp(ta, 1949.4, 1951.3))); wz = ease(ramp(ta, 1946.8, 1949.3))
+        # Reise: das Bild wird klein (1945,5–1947,3), wandert 1914 -> TODAY (1946,8–1949,3), kommt gross zurueck (1949,3–1951,4)
+        k = ramp(ta, 1945.5, 1947.3) * (1 - ramp(ta, 1949.3, 1951.4)); wz = ramp(ta, 1946.8, 1949.3)
         if k <= 0.001: b = img.astype(np.float32)
         else:
             s = 1.0 - 0.70 * k; xa, xb, yl = 330.0, 1590.0, 800.0
@@ -218,11 +218,11 @@ class Szene:
         D = ((("m_heiligabend", 899.5), "A WHISTLE", 1954.3, 1955.2), (("r_hand", 1349.5), "AN OUTSTRETCHED HAND", 1955.2, 1956.65), (("q_messines", 1223.0), "A STEP NOBODY ASKED YOU TO TAKE", 1956.65, 1959.6))
         b = None
         for i, (key, s_, t0, t1) in enumerate(D):
-            if ta < t0 - 0.3 or (i < 2 and ta > t1 + 0.3): continue
-            w = 1.0 if i == 0 else ease(ramp(ta, t0 - 0.3, t0 + 0.3))
+            if ta < t0 - 0.45 or (i < 2 and ta > t1 + 0.45): continue
+            w = 1.0 if i == 0 else ramp(ta, t0 - 0.45, t0 + 0.45)
             if w <= 0: continue
             z0, cx, cy = (1.45, 0.50, 0.42) if i == 2 else (1.05, 0.5, 0.5)                                          # der Schritt: naeher an den Mann auf der Brustwehr
-            img = RK.kb(self.RK.still(*key), z0 + 0.05 * ease(ramp(ta, t0 - 0.3, t1 + 0.3)), cx, cy)
+            img = RK.kb(self.RK.still(*key), z0 + 0.05 * ramp(ta, t0 - 0.3, t1 + 0.3), cx, cy)
             b = img if b is None else b * (1 - w) + img * w
         o = Overlay(None)
         for (key, s_, t0, t1) in D: RK.leiste(o, (960, 880), s_, auf(ta, t0 + 0.05, t1 + 0.25, 0.3), 36, AMBER)
@@ -232,7 +232,7 @@ class Szene:
     def s_brief(self, ta):
         cam = KG.fahrt(self.k6, ta); p = max(0.02, 0.125 + 0.019 * (ta - 1987.0)); self.unterstand(cam, ta, p)                # bei 1987,0 genau der Stand von a_brief t = 0
         o = Overlay(cam); zbox(o, ta, self.z2, 905.0, 44, auf(ta, 1980.3, 1987.2, 0.4), col=AMBER)
-        return self.R.end(o.im if o.used else None, bloom=0.8, thr=0.8, vig=0.5, fade=1.0 - ease(ramp(ta, 1985.4, 1987.0)))
+        return self.R.end(o.im if o.used else None, bloom=0.8, thr=0.8, vig=0.5, fade=1.0 - ramp(ta, 1985.4, 1987.0))
 
     def frame(self, t):
         return self.folge(t + self.A0)

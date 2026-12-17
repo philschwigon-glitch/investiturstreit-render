@@ -65,7 +65,7 @@ KARTEN3 = ((None, "THE NEWSPAPERS", 1796.55), ("rueck_stricke.jpg", "THE ROPES",
 def schema(o, ta, um=0.0, a=1.0):
     """THE DEED zieht THE FEELING hinter sich her (ab 1834,4); um 0..1 = Farbe rot -> Bernstein („it works the other way, too“)."""
     if a <= 0.004: return
-    u = ease(ramp(ta, 1834.4, 1841.0)); xd = 760.0 + 330.0 * u; lag = ease(ramp(ta, 1835.3, 1841.8)); xf = 440.0 + 330.0 * lag; y = 640.0
+    u = ramp(ta, 1834.4, 1841.0); xd = 760.0 + 330.0 * u; lag = ramp(ta, 1835.3, 1841.8); xf = 440.0 + 330.0 * lag; y = 640.0
     col = tuple(int(ROT[k] * (1 - um) + AMBER[k] * um) for k in range(3)); col2 = tuple(int(HASS[k] * (1 - um) + (255, 214, 150)[k] * um) for k in range(3))
     zug = 1.0; sag = 22.0 * (1.0 - ramp(xd - xf, 300.0, 340.0))
     P = [(xf + 120 + (xd - 120 - xf - 120) * s, y + 30 + sag * math.sin(math.pi * s)) for s in np.linspace(0, 1, 14)]
@@ -116,11 +116,11 @@ class Szene:
         o.text((x0 - 24, y - 10), "DEC", "Inter-Bold.otf", 17, TEXT_DIM, a, "r", 1.0)
         e1 = ramp(ta, 1770.4, 1770.9) * a; o.dot((X(19.0), y), 9, ROT, e1, outline=(16, 18, 24)); o.text((X(19.0) - 10, y - 100), "HIS MEN ATTACKED", "Inter-Bold.otf", 20, ROT, e1, "l", 1.5)
         e2 = ramp(ta, 1768.9, 1769.4) * a; o.dot((X(24.0), y), 9, AMBER, e2, outline=(16, 18, 24)); o.text((X(24.0), y - 100), "HIS ORDER", "Inter-Bold.otf", 22, AMBER, e2, "r", 1.5)
-        u = ease(ramp(ta, 1769.9, 1770.9)); xm = X(19.0) + (X(24.0) - X(19.0)) * u; yb = y - 26
+        u = ramp(ta, 1769.9, 1770.9); xm = X(19.0) + (X(24.0) - X(19.0)) * u; yb = y - 26
         if u > 0: o.line([(X(19.0), yb + 8), (X(19.0), yb), (xm, yb)], TEXT, 2.0, a); o.text(((X(19.0) + X(24.0)) / 2, yb - 30), "5 DAYS", "Inter-Bold.otf", 22, TEXT, a * ramp(u, 0.6, 1.0), "m", 2.0)
         if u >= 1: o.line([(X(24.0), yb + 8), (X(24.0), yb)], TEXT, 2.0, a)
     def s_befehl(self, ta):
-        b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.04 + 0.08 * ease(ramp(ta, 1767.8, 1773.5)), 0.5, 0.5); o = Overlay(None); self.leiste5(o, ta)
+        b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.04 + 0.08 * ramp(ta, 1767.8, 1773.5), 0.5, 0.5); o = Overlay(None); self.leiste5(o, ta)
         KG.tafel(o, "KURT ZEHMISCH", "24 DECEMBER 1914 · HIS ORDER", auf(ta, 1768.6, 1773.2, 0.4)); return RK.deck(b, o)
     def s_tote(self, ta):
         b = self.RK.live("p_weihnachtstag", 1119.6 + 0.85 * (ta - 1772.6)); o = Overlay(None)
@@ -128,7 +128,7 @@ class Szene:
         if e > 0: o.plate((560, 60, 1360, 210), 0.84 * e); o.text((960, 78), "25 DECEMBER 1914", "Inter-Bold.otf", 52, AMBER, e, "m", 3.0); o.text((960, 156), "CHRISTMAS MORNING", "Inter-Medium.otf", 24, TEXT, e, "m", 3.0)
         RK.leiste(o, (960, 880), "THEY BURY THEIR DEAD", auf(ta, 1774.9, 1777.8, 0.4), 30, HELL); return RK.deck(b, o)
     def s_wahnsinn(self, ta):
-        b = RK.kb(self.RK.still("q_messines", 1268.0), 1.03 + 0.07 * ease(ramp(ta, 1777.0, 1782.8)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("q_messines", 1268.0), 1.03 + 0.07 * ramp(ta, 1777.0, 1782.8), 0.5, 0.5); o = Overlay(None)
         KG.tafel(o, "26 DECEMBER 1914 · NIGHT", "A FEW HOURS EARLIER", auf(ta, 1777.8, 1782.6, 0.4))
         e = auf(ta, 1780.6, 1782.7, 0.35)
         if e > 0: o.plate((700, 150, 1220, 270), 0.84 * e, border=(150, 60, 52)); o.text((960, 168), "“MADNESS”", "Inter-Bold.otf", 64, HASS, e, "m", 4.0)
@@ -144,8 +144,8 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ 5 · woher der Hass kam
     def s_woher(self, ta):
         b = RK.grund().copy(); o = Overlay(None)
-        st = 1 + int(min(3, max(0, (ta - 1792.6) / 0.7))); g = 1.4 + 0.5 * ease(ramp(ta, 1792.6, 1795.3)); y = 330.0 - 120.0 * ease(ramp(ta, 1795.0, 1796.3))
-        feind(o, st, 0.5 + 0.5 * math.sin(ta * 2.0), ramp(ta, 1792.2, 1792.9), ort=(960.0, y), gr=g * (1 - 0.35 * ease(ramp(ta, 1795.0, 1796.3))))
+        st = 1 + int(min(3, max(0, (ta - 1792.6) / 0.7))); g = 1.4 + 0.5 * ramp(ta, 1792.6, 1795.3); y = 330.0 - 120.0 * ramp(ta, 1795.0, 1796.3)
+        feind(o, st, 0.5 + 0.5 * math.sin(ta * 2.0), ramp(ta, 1792.2, 1792.9), ort=(960.0, y), gr=g * (1 - 0.35 * ramp(ta, 1795.0, 1796.3)))
         e = auf(ta, 1792.6, 1796.0, 0.35)
         if e > 0: o.text((960, 560), "HOW HAD IT GOTTEN SO BIG?", "Inter-Bold.otf", 40, TEXT, e, "m", 3.0)
         if ta >= 1796.2:                                                                                 # erst ab hier fremde Standbilder (keine fremde Szene waehrend der Blende 1792,4)
@@ -162,7 +162,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 6 · die Haende: Hass verlangt, tut aber nichts
     def haende_cam(self, ta, t0):
-        m = self.H.mitte; u = ease(ramp(ta, t0, t0 + 12.0)); return Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 2.25 - 0.35 * u, -5.0 + 6.0 * u, 30.0 + 3.0 * u, 38.0)
+        m = self.H.mitte; u = ramp(ta, t0, t0 + 12.0); return Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 2.25 - 0.35 * u, -5.0 + 6.0 * u, 30.0 + 3.0 * u, 38.0)
     def s_haende(self, ta):
         R, H = self.R, self.H; cam = self.haende_cam(ta, 1800.0); self.ao(cam)
         f = ramp(ta, 1801.0, 1803.9); H.bild(cam, ta, [(f, 0.0)], geist=auf(ta, 1804.5, 1806.4, 0.5) * 0.8, glut=0.30 * ramp(ta, 1806.7, 1808.0)); o = Overlay(cam)
@@ -173,7 +173,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 7/8 · die Wahl, Schuss um Schuss
     def s_wahl(self, ta):
-        b = RK.kb(self.RK.still("q_messines", 1300.0), 1.04 + 0.06 * ease(ramp(ta, 1809.8, 1814.2)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("q_messines", 1300.0), 1.04 + 0.06 * ramp(ta, 1809.8, 1814.2), 0.5, 0.5); o = Overlay(None)
         e1 = auf(ta, 1810.6, 1814.3, 0.35); e2 = auf(ta, 1812.2, 1814.3, 0.35)
         if e1 > 0: o.plate((330, 120, 890, 220), 0.85 * e1, border=(150, 60, 52)); o.text((610, 140), "GIVE IN", "Inter-Bold.otf", 46, HASS, e1, "m", 4.0)
         if e2 > 0: o.plate((1030, 120, 1590, 220), 0.85 * e2, border=(150, 120, 70)); o.text((1310, 140), "DECIDE AGAINST IT", "Inter-Bold.otf", 40, AMBER, e2, "m", 3.0)
@@ -199,7 +199,7 @@ class Szene:
         for (x, y), kopf, zeilen, t0 in P:
             e = ramp(ta, t0, t0 + 0.5) * a * zur
             if e <= 0: continue
-            y = y + 18 * (1 - ease(ramp(ta, t0, t0 + 0.6)))
+            y = y + 18 * (1 - ramp(ta, t0, t0 + 0.6))
             o.plate((x, y, x + 470, y + 210), e, fill=(226, 218, 192), border=(150, 140, 110), radius=2)
             o.text((x + 235, y + 18), kopf, "Inter-Medium.otf", 16, (70, 64, 56), e, "m", 1.5, shadow=False)
             o.line([(x + 40, y + 50), (x + 430, y + 50)], (150, 140, 120), 1.2, e)

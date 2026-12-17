@@ -77,7 +77,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 1 · die Haende: waehlen, gegen das Gefuehl
     def s_haende(self, ta):
-        R, H = self.R, self.H; m = H.mitte; u = ease(ramp(ta, 1839.6, 1853.0)); cam = Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 1.95 - 0.30 * u, 2.0 - 5.0 * u, 32.0 + 2.0 * u, 38.0)
+        R, H = self.R, self.H; m = H.mitte; u = ramp(ta, 1839.6, 1853.0); cam = Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 1.95 - 0.30 * u, 2.0 - 5.0 * u, 32.0 + 2.0 * u, 38.0)
         self.ao(cam); kf = ramp(ta, 1845.6, 1849.4); glut = ramp(ta, 1846.0, 1850.0)
         H.bild(cam, ta, [(1.0, kf)], glut=0.9 * glut); o = Overlay(cam)
         hm = H.mitte
@@ -90,7 +90,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 2–4 · drei, die nicht warteten
     def s_zehmisch(self, ta):
-        b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.08 + 0.07 * ease(ramp(ta, 1852.2, 1856.1)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.08 + 0.07 * ramp(ta, 1852.2, 1856.1), 0.5, 0.5); o = Overlay(None)
         KG.tafel(o, "KURT ZEHMISCH", "24 DECEMBER 1914", auf(ta, 1853.0, 1855.9, 0.35))
         RK.leiste(o, (960, 80), "DIDN'T WAIT UNTIL HE LIKED THE ENEMY", auf(ta, 1853.4, 1855.9, 0.35), 28, AMBER); return RK.deck(b, o)
     def s_zigarren(self, ta):
@@ -121,7 +121,7 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 6 · der Wendepunkt
     def s_wende(self, ta):
-        b = RK.grund().copy(); o = Overlay(None); w = ease(ramp(ta, 1880.6, 1884.6)); g = ramp(ta, 1880.4, 1883.8)
+        b = RK.grund().copy(); o = Overlay(None); w = ramp(ta, 1880.6, 1884.6); g = ramp(ta, 1880.4, 1883.8)
         for k in range(10): o.dot((960, 470), 40 + 30 * k * g, AMBER, 0.05 * g)
         feind(o, 4, 0.35 + 0.35 * math.sin(ta * 2.0) * (1 - w), ramp(ta, 1876.9, 1877.6) * (1 - 0.85 * w), ort=(960.0, 450.0), gr=2.4 * (1 - 0.25 * w))
         e = auf(ta, 1877.6, 1880.6, 0.35)
@@ -134,12 +134,12 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 7/8 · was danach in den Briefen steht
     def s_miles(self, ta):
-        b = RK.kb(self.RK.still("s_ruhe", 1521.5), 1.04 + 0.06 * ease(ramp(ta, 1884.6, 1891.6)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("s_ruhe", 1521.5), 1.04 + 0.06 * ramp(ta, 1884.6, 1891.6), 0.5, 0.5); o = Overlay(None)
         RK.leiste(o, (960, 70), "WHAT HAPPENED NEXT", auf(ta, 1885.3, 1888.4, 0.35), 32, AMBER, sub="IS IN THE LETTERS THEY WROTE AFTERWARD")
         zbox(o, ta, self.z_m, 900.0, 40, auf(ta, 1888.3, 1891.6, 0.35), col=AMBER, kopf="CAPT. ROBERT MILES · HIS LETTER", fnt="Inter-SemiBold.otf")
         return RK.deck(b, o)
     def s_bairns(self, ta):
-        b = RK.kb(self.RK.still("u_schicksale", 1662.0), 1.03 + 0.05 * ease(ramp(ta, 1890.8, 1896.4)), 0.5, 0.5); o = Overlay(None)
+        b = RK.kb(self.RK.still("u_schicksale", 1662.0), 1.03 + 0.05 * ramp(ta, 1890.8, 1896.4), 0.5, 0.5); o = Overlay(None)
         zbox(o, ta, self.z_b, 900.0, 46, auf(ta, 1891.4, 1896.4, 0.35), col=AMBER, kopf="BRUCE BAIRNSFATHER · THAT DAY")
         return RK.deck(b, o)
 
@@ -147,7 +147,7 @@ class Szene:
     def s_kette(self, ta):
         b = RK.grund().copy(); o = Overlay(None)
         # das Schema: gute Tat -> besseres Gefuehl -> naechste gute Tat (tritt ab 1901,9 nach oben zurueck)
-        hoch = ease(ramp(ta, 1901.6, 1902.6)); y = 520.0 - 360.0 * hoch; k = 1.0 - 0.45 * hoch
+        hoch = ramp(ta, 1901.6, 1902.6); y = 520.0 - 360.0 * hoch; k = 1.0 - 0.45 * hoch
         for i, (s_, t0, col) in enumerate((("THE GOOD DEED", 1896.0, AMBER), ("A BETTER FEELING", 1897.2, WARM), ("THE NEXT GOOD DEED", 1899.1, AMBER))):
             e = ramp(ta, t0, t0 + 0.45) * k * (1 - ramp(ta, 1912.8, 1913.8))
             if e <= 0: continue
@@ -157,19 +157,19 @@ class Szene:
         if ta >= 1902.2:
             x = 120.0; yb = 820.0; xs = []
             for i, (key, s_, t0, bw) in enumerate(KETTE):
-                a = ramp(ta, t0, t0 + 0.5); s = 1.0 + 0.04 * ease(ramp(ta, t0, 1914.8)); w_ = bw * s; h_ = w_ * 9 / 16
+                a = ramp(ta, t0, t0 + 0.5); s = 1.0 + 0.04 * ramp(ta, t0, 1914.8); w_ = bw * s; h_ = w_ * 9 / 16
                 if a > 0:
                     b = RK.karte(b, self.RK.still(*key), (x, yb - h_, x + w_, yb), a, glut=0.6 + 0.4 * ramp(ta, 1909.1, 1910.0))
                     o.text((x + w_ / 2, yb + 18), s_, "Inter-Bold.otf", 24 if i < 2 else 28, AMBER, a, "m", 2.0)
                     if i > 0:
-                        xa = xs[-1] + 14; xb = x - 14; ym = yb - 0.5 * h_ + 20; u = ease(ramp(ta, t0 - 0.4, t0 + 0.2))
+                        xa = xs[-1] + 14; xb = x - 14; ym = yb - 0.5 * h_ + 20; u = ramp(ta, t0 - 0.4, t0 + 0.2)
                         o.line([(xa, ym), (xa + (xb - xa) * u, ym)], AMBER, 4.0, a); o.line([(xb - 14, ym - 11), (xb, ym), (xb - 14, ym + 11)], AMBER, 4.0, a * ramp(u, 0.9, 1.0))
                 xs.append(x + w_); x = x + w_ + 110
         e = auf(ta, 1909.2, 1914.9, 0.4)
         if e > 0: o.text((960, 900), "THAT'S HOW GOOD TAKES ROOT", "Inter-Bold.otf", 34, AMBER, e, "m", 3.0)
         e = auf(ta, 1911.3, 1914.9, 0.4)
         if e > 0: o.text((960, 960), "ONE DECISION AT A TIME", "Inter-Medium.otf", 28, WARM, e, "m", 4.0)
-        r = RK.deck(b, o); w = ease(ramp(ta, 1913.9, 1914.8))
+        r = RK.deck(b, o); w = ramp(ta, 1913.9, 1914.8)
         return RK.mische(r, WW.karte_rgb(self.R), w) if w > 0 else r
 
     def frame(self, t):
