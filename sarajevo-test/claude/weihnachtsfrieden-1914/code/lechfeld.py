@@ -59,7 +59,7 @@ def mann(phase=None, col=FG, muetze=True, gepaeck=True, gewehr=True, sitz=False,
         if not (fein and I.HAND): g.sphere(tuple(ha), 0.044, HAUT, 0.0, 5 * F, 3 * F); return
         d_ = np.asarray(ha, float) - np.asarray(el, float); d_ /= np.linalg.norm(d_); I._hand(g, np.asarray(ha, float) - d_ * 0.035, d_, np.array([0.0, -sd, 0.0]), 1.0, HAUT, 1.15 if griff else 0.45)
     def stiefel(kn, fu, vor=(1.0, 0.0)):
-        limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.074, 0.066, led, 6); limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
+        limb(g, (kn[0] + (fu[0] - kn[0]) * 0.25, fu[1], kn[2] + (fu[2] - kn[2]) * 0.25), fu, 0.081, 0.073, led, 6); limb(g, (fu[0] - 0.03 * vor[0], fu[1], fu[2] - 0.03 * vor[1]), (fu[0] + 0.15 * vor[0], fu[1], fu[2] + 0.15 * vor[1]), 0.062, 0.05, led, 5)
     if liegt:
         b = Geo(); b.sphere((0, 0, 0), 1.0, col, 0.0, 9, 6); I.add(g, b, I.tr(0.16, 0, 0.15) @ I.sc(0.36, 0.21, 0.14))
         for sd in (1, -1): limb(g, (-0.12, sd * 0.09, 0.12), (-0.62, sd * 0.15, 0.09), 0.085, 0.07, hose, 6); stiefel((-0.62, sd * 0.15, 0.09), (-1.0, sd * 0.17, 0.07), (-1.0, 0.0)); limb(g, (0.40, sd * 0.20, 0.20), (0.72, sd * 0.10, 0.10), 0.05, 0.045, col, 5)

@@ -174,7 +174,7 @@ class Szene:
         for k in range(5):
             zb = 0.42 + 0.30 * k; rb = 0.62 - 0.115 * k; c = gruen * (1.0 + 0.10 * k)
             g.revolve([(rb, zb), (rb * 0.55, zb + 0.24), (0.04 if k == 4 else rb * 0.30, zb + 0.50)], 14, tuple(c), 0.0, (PT[0], PT[1], PT[2]))
-            g.revolve([(rb * 0.50, zb + 0.275), (rb * 0.26, zb + 0.515)], 14, tuple(c * 0.4 + np.array(SCHNEE) * 0.6), 0.0, (PT[0], PT[1], PT[2]))          # Reif auf den Zweigen (3 cm ueber dem Gruen)
+            # Runde 12: der Reif-Kegel 3 cm ueber dem Gruen flimmerte (Baumspitze, Nutzer 9:57) – weg
             if k < 4:
                 for j in range(5 - k):
                     w = 2 * math.pi * (j + 0.37 * k) / (5 - k); p = (PT[0] + rb * 0.96 * math.cos(w), PT[1] + rb * 0.96 * math.sin(w), PT[2] + zb + 0.03)
@@ -224,7 +224,7 @@ class Szene:
         wl = np.array(RL)
         nod = 0.04 + 0.16 * auf(ta, 1350.5, 1351.9, 0.4) + 0.12 * auf(ta, 1352.6, 1357.2, 0.5) + 0.14 * sm(ta, 1358.4, 1359.6) + 0.015 * math.sin(0.9 * ta)
         fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta) - 0.55 * auf(ta, 1351.6, 1359.6, 0.9), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
-        hr = fw.hr; nk = Geo(); nk.sphere((0, 0, 0), 1.0, I.SKIN, 0.0, 12, 8); I.add(fw, nk, fw.Hd @ I.tr(-0.40 * hr, 0.0, -0.46 * hr) @ I.sc(0.62 * hr, 0.84 * hr, 0.52 * hr))   # Nacken hautfarben: das Haar endet am Haaransatz
+        # Runde 12: die hautfarbene "Nacken"-Kugel ist weg – sie sah aus wie eine Kugel am Hinterkopf (Nutzer, Screenshot 14)
         Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]
         # --- der erste Englaender: kommt heran (echter Gang), bleibt stehen (Netze ueberblendet), Handschlag, Zigaretten
         def kommt(tan, pe, ang, art, h, ph1, arme):

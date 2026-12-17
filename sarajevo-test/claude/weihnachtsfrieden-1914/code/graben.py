@@ -21,16 +21,21 @@ ZIEGEL = np.array((0.31, 0.24, 0.22))
 # Runde 9b (aus r_hand_feld, damit p/q/r dieselbe Ruine zeigen): zerschossenes flaemisches Gehoeft – Mauerreste mit Fensterhoehlen, Giebelrest, Kaminstumpf,
 # verkohlte Sparren, Schutt, Schnee auf den Kanten, gedeckter Ziegel. ANNAHME: Aussehen frei gestaltet.
 def ruine(g, ax, ay, z, r):
+    nw = [0]
     def wand(p0, p1, prof, fenster=(), dick=0.42):
         (x0, y0), (x1, y1) = p0, p1; L = math.hypot(x1 - x0, y1 - y0); n = max(2, int(L / 0.55)); ps, ph = zip(*prof)
         for i in range(n):
             a, b = i / n, (i + 1) / n; sm = (a + b) / 2 * L; h = float(np.interp(sm, ps, ph)) + r.uniform(-0.16, 0.16); c = tuple(ZIEGEL * r.uniform(0.94, 1.06))
-            xa, xb = sorted((ax + x0 + (x1 - x0) * a, ax + x0 + (x1 - x0) * b)); ya, yb = sorted((ay + y0 + (y1 - y0) * a, ay + y0 + (y1 - y0) * b)); d = dick / 2
+            xa, xb = sorted((ax + x0 + (x1 - x0) * a, ax + x0 + (x1 - x0) * b)); ya, yb = sorted((ay + y0 + (y1 - y0) * a, ay + y0 + (y1 - y0) * b)); d = dick / 2 + 0.017 * nw[0]
+            ex, ey = (0.0, d) if abs(y1 - y0) < 1e-6 else (d, 0.0)                                    # Runde 12 (Nutzer: rote Ruine flimmert): Stuecke nur QUER zur Wand verbreitern – vorher ueberlappten Nachbarn mit
+            ex2 = (d if i == 0 else 0.0, d if i == n - 1 else 0.0) if ex == 0.0 else (0.0, 0.0); ey2 = (d if i == 0 else 0.0, d if i == n - 1 else 0.0) if ey == 0.0 else (0.0, 0.0)   # deckungsgleichen Flaechen in anderer Farbe
             f = next((F for F in fenster if F[0] < sm < F[1]), None)
             teile = [(-0.4, h)] if f is None else ([(-0.4, f[2])] if f[2] > 0 else []) + ([(f[3], h)] if h > f[3] + 0.35 else [])
             for (u_, o_) in teile:
                 if o_ <= u_: continue
-                g.box((xa - d, ya - d, z + u_), (xb + d, yb + d, z + o_), c); g.box((xa - d - 0.03, ya - d - 0.03, z + o_), (xb + d + 0.03, yb + d + 0.03, z + o_ + 0.08), tuple(SCHNEE))
+                g.box((xa - ex - ex2[0], ya - ey - ey2[0], z + u_), (xb + ex + ex2[1], yb + ey + ey2[1], z + o_), c)
+                g.box((xa - ex - ex2[0] - (0.03 if ex else 0.0), ya - ey - ey2[0] - (0.03 if ey else 0.0), z + o_), (xb + ex + ex2[1] + (0.03 if ex else 0.0), yb + ey + ey2[1] + (0.03 if ey else 0.0), z + o_ + 0.08), tuple(SCHNEE))
+        nw[0] += 1
     wand((-6, -4.5), (6, -4.5), ((0, 3.3), (2, 3.4), (4, 2.6), (5.6, 1.5), (7.5, 2.9), (10, 3.2), (11, 2.0), (12, 1.1)), ((1.4, 2.5, 0.95, 2.2), (5.0, 6.1, 0.0, 2.3), (8.3, 9.4, 0.95, 2.2)))
     wand((-6, -4.5), (-6, 4.5), ((0, 3.3), (2.2, 4.9), (4.5, 6.3), (6.2, 4.6), (7.6, 2.8), (9, 1.5)), ((1.3, 2.3, 0.95, 2.2), (4.0, 4.9, 3.6, 4.7)))
     wand((6, -4.5), (6, 1.5), ((0, 1.1), (2, 2.3), (4, 1.3), (6, 0.5)))
@@ -303,7 +308,7 @@ class Graben:
             for i in range(n_):
                 if r.random() < 0.22: continue                                                                                                      # Luecken: zerschossen
                 a = i / n_; x, y = self.x0 + u0 + (u1 - u0) * a + r.uniform(-0.3, 0.3), self.y0 + v0 + (v1 - v0) * a + r.uniform(-0.3, 0.3); z = float(self.F.h(x, y)); rr = r.uniform(0.6, 1.0)
-                g.sphere((x, y, z + rr * 0.6), rr, tuple(np.array((0.20, 0.18, 0.15)) * r.uniform(0.85, 1.15)), 0.0, 7, 5); g.sphere((x, y, z + rr * 1.15), rr * 0.72, sn, 0.0, 7, 4)
+                g.sphere((x, y, z + rr * 0.6), rr, tuple(np.array((0.20, 0.18, 0.15)) * r.uniform(0.85, 1.15)), 0.0, 14, 9); g.sphere((x, y, z + rr * 1.15), rr * 0.72, sn, 0.0, 14, 8)   # Runde 12: feiner (Kuppen flimmerten in der Ferne)
         dx, dy = self.x0 - self.ab - 420.0, self.y0 - 60.0; dz = float(self.F.h(dx, dy))
         for i in range(26):
             hx, hy = dx + r.uniform(-90, 90), dy + r.uniform(-140, 140); hz = float(self.F.h(hx, hy)); w_, d_, h_ = r.uniform(5, 9), r.uniform(6, 11), r.uniform(2.5, 6.0); c_ = tuple(np.array(zie) * r.uniform(0.85, 1.1))

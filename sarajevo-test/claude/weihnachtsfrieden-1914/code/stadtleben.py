@@ -262,18 +262,30 @@ class Stadtleben:
         # ---- Josef Wenzl, 18: Jacke, Schiebermuetze, strohblond; die Zeitung in beiden Haenden, den Kopf gesenkt
         zu = zur(wx, wy) - 0.25; fw = nah("arbeiter", 2, hutart="schieber", hutfarbe=(0.27, 0.25, 0.21), h=1.70, coat=(0.36, 0.31, 0.24), legs=(0.20, 0.19, 0.18), hair=(0.70, 0.54, 0.28), reach=((0.40, 0.25, 1.18), (0.40, -0.25, 1.18)), nod=0.46)
         hl, hr_ = np.asarray(fw.hands[0], float), np.asarray(fw.hands[1], float); mm = (hl + hr_) / 2; O = mm + (0.215, 0.29, 0.058); U = np.array((0.0, -0.58, 0.0)); Vv = np.array((-0.398, 0.0, -0.107)); N = np.cross(Vv, U); N /= np.linalg.norm(N); N = N if N[2] > 0 else -N
-        zl_ = [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)]; im = ort.blatt(900, 640, zl_, spalten=0, rahmen=False); ort.druck(fw, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
-        im2 = Image.fromarray(np.where(np.asarray(im) < 128, 255, np.asarray(ort.blatt(900, 640, zl_, spalten=4, seed=9, rahmen=False))).astype(np.uint8)); ort.druck(fw, im2, O + N * 0.0002, U, Vv, N, papier=(0.78, 0.75, 0.66), tinte=(0.52, 0.49, 0.43) if drei.LOOK else (0.40, 0.37, 0.32), emi=0.0, hub=0.003)   # Fliesstext-Balken grau statt schwarz: flimmern bei der Zufahrt weniger
-        # Bild in der Zeitung: kleine Europakarte, derselbe Ausschnitt wie die Buendniskarte der Szene (11,5 O / 50,2 N, 54 Grad breit) – die Kamera faehrt hinein, die Karte wird zur grossen Karte
-        import gemein; from PIL import ImageFilter; NW, NH = (640, 360) if drei.LOOK else (384, 216); kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L"); kim = kim.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(2.2)) if drei.LOOK else kim   # Runde 9: das Kartenrelief des neuen Looks zerfiel im Zeitungsbild in flimmernde Streifen – geglaettet, feineres Raster
+        zl_ = [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)]; im = ort.blatt(900, 640, zl_, spalten=0, rahmen=False)
+        import gemein; from PIL import ImageFilter; NW, NH = (640, 360) if drei.LOOK else (384, 216); kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L"); kim = kim.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(2.2)) if drei.LOOK else kim   # Runde 9: das Kartenrelief des neuen Looks zerfiel
         kim = kim.resize((NW, NH), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)
         u0, u1, v0 = 0.20, 0.80, 0.40; v1 = v0 + (u1 - u0) * 0.58 * 9 / 16 / float(np.linalg.norm(Vv)); Ob = O + U * u0 + Vv * v0; Ub = U * (u1 - u0); Vb = Vv * (v1 - v0)
-        fw.quads([[Ob - Ub * 0.03 - Vb * 0.05 + N * 0.0034, Ob - Ub * 0.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 - Vb * 0.05 + N * 0.0034]], (0.15, 0.13, 0.11)); NS = 7; Q = [[] for _ in range(NS)]; St = np.minimum((A_ * NS).astype(int), NS - 1)
-        for j in range(NH):
-            d_ = np.concatenate([[True], St[j, 1:] != St[j, :-1], [True]]); ix = np.where(d_)[0]
-            for a0, a1 in zip(ix[:-1], ix[1:]): p = Ob + N * 0.0042 + Ub * (a0 / NW) + Vb * (j / NH); Q[St[j, a0]].append([p, p + Vb / NH, p + Ub * ((a1 - a0) / NW) + Vb / NH, p + Ub * ((a1 - a0) / NW)])
-        for k_, qq in enumerate(Q):
-            if qq: fw.quads(qq, tuple(np.array((0.24, 0.21, 0.18)) + (np.array((0.80, 0.77, 0.68)) - np.array((0.24, 0.21, 0.18))) * (k_ / (NS - 1.0))))
+        if ort.DRUCK_TEXTUR:                                                    # Runde 12 (Nutzer 0:44/0:50: Zeitung und Karte flimmern): Blatt, Fliesstext und Kartenbild als EINE Textur
+            pa = np.array((0.78, 0.75, 0.66), np.float32); t1 = 1.0 - np.asarray(im, np.float32) / 255.0; t2 = 1.0 - np.asarray(ort.blatt(900, 640, zl_, spalten=4, seed=9, rahmen=False), np.float32) / 255.0
+            ti2 = np.array((0.52, 0.49, 0.43) if drei.LOOK else (0.40, 0.37, 0.32), np.float32); B = pa * (1 - t2[..., None]) + ti2 * t2[..., None]; B = B * (1 - t1[..., None]) + np.array((0.09, 0.08, 0.08), np.float32) * t1[..., None]
+            H_, W_ = B.shape[:2]; xa, xb = int(round((u0 - 0.03) * W_)), int(round((u1 + 0.03) * W_)); ya, yb = int(round((v0 - (v1 - v0) * 0.05) * H_)), int(round((v1 + (v1 - v0) * 0.05) * H_)); B[ya:yb, xa:xb] = (0.15, 0.13, 0.11)
+            xa, xb = int(round(u0 * W_)), int(round(u1 * W_)); ya, yb = int(round(v0 * H_)), int(round(v1 * H_)); km = np.asarray(Image.fromarray((A_ * 255).astype(np.uint8)).resize((xb - xa, yb - ya), Image.LANCZOS), np.float32)[..., None] / 255.0
+            B[ya:yb, xa:xb] = np.array((0.24, 0.21, 0.18)) + (np.array((0.80, 0.77, 0.68)) - np.array((0.24, 0.21, 0.18))) * km
+            fw.decal(O + N * 0.003, U, Vv, drei.druckbild(B), 0.0, N, True, tuple(pa))
+        else:
+            zl_ = [("Schwandorfer Tagblatt", 0.070, True, 0.012), ("-", 0, 0, 0.02), ("Wie es zum Kriege kam.", 0.060, True, 0.03)]; im = ort.blatt(900, 640, zl_, spalten=0, rahmen=False); ort.druck(fw, im, O, U, Vv, N, papier=(0.78, 0.75, 0.66), emi=0.0, hub=0.003)
+            im2 = Image.fromarray(np.where(np.asarray(im) < 128, 255, np.asarray(ort.blatt(900, 640, zl_, spalten=4, seed=9, rahmen=False))).astype(np.uint8)); ort.druck(fw, im2, O + N * 0.0002, U, Vv, N, papier=(0.78, 0.75, 0.66), tinte=(0.52, 0.49, 0.43) if drei.LOOK else (0.40, 0.37, 0.32), emi=0.0, hub=0.003)   # Fliesstext-Balken grau statt schwarz: flimmern bei der Zufahrt weniger
+            # Bild in der Zeitung: kleine Europakarte, derselbe Ausschnitt wie die Buendniskarte der Szene (11,5 O / 50,2 N, 54 Grad breit) – die Kamera faehrt hinein, die Karte wird zur grossen Karte
+            import gemein; from PIL import ImageFilter; NW, NH = (640, 360) if drei.LOOK else (384, 216); kim = gemein.Karte1914().bild(11.5, 50.2, 54.0, {})[0].convert("L"); kim = kim.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(2.2)) if drei.LOOK else kim   # Runde 9: das Kartenrelief des neuen Looks zerfiel im Zeitungsbild in flimmernde Streifen – geglaettet, feineres Raster
+            kim = kim.resize((NW, NH), Image.LANCZOS); A_ = np.asarray(kim, float); lo, hi = np.percentile(A_, 2), np.percentile(A_, 98); A_ = np.clip((A_ - lo) / max(1.0, hi - lo), 0, 1)
+            u0, u1, v0 = 0.20, 0.80, 0.40; v1 = v0 + (u1 - u0) * 0.58 * 9 / 16 / float(np.linalg.norm(Vv)); Ob = O + U * u0 + Vv * v0; Ub = U * (u1 - u0); Vb = Vv * (v1 - v0)
+            fw.quads([[Ob - Ub * 0.03 - Vb * 0.05 + N * 0.0034, Ob - Ub * 0.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 + Vb * 1.05 + N * 0.0034, Ob + Ub * 1.03 - Vb * 0.05 + N * 0.0034]], (0.15, 0.13, 0.11)); NS = 7; Q = [[] for _ in range(NS)]; St = np.minimum((A_ * NS).astype(int), NS - 1)
+            for j in range(NH):
+                d_ = np.concatenate([[True], St[j, 1:] != St[j, :-1], [True]]); ix = np.where(d_)[0]
+                for a0, a1 in zip(ix[:-1], ix[1:]): p = Ob + N * 0.0042 + Ub * (a0 / NW) + Vb * (j / NH); Q[St[j, a0]].append([p, p + Vb / NH, p + Ub * ((a1 - a0) / NW) + Vb / NH, p + Ub * ((a1 - a0) / NW)])
+            for k_, qq in enumerate(Q):
+                if qq: fw.quads(qq, tuple(np.array((0.24, 0.21, 0.18)) + (np.array((0.80, 0.77, 0.68)) - np.array((0.24, 0.21, 0.18))) * (k_ / (NS - 1.0))))
         Mw = I.place(wx, wy, wz + 0.04, zu); W3 = lambda p: tuple(float(v) for v in (Mw @ np.append(np.asarray(p, float), 1.0))[:3]); D3 = lambda p: Mw[:3, :3] @ np.asarray(p, float)
         self.wenzl_kopf = W3((np.asarray(fw.Hd, float) @ np.array((0.0, 0.0, fw.hr * 0.7, 1.0)))[:3]); self.wenzl_hr = float(fw.hr); self.wenzl = (wx, wy, wz); self.wenzl_blick = zu; self.wenzl_az = 90.0 - math.degrees(zu); self.zeitung = W3(O + U / 2 + Vv / 2); self.zbild = (W3(Ob + Ub / 2 + Vb / 2), D3(N), float(np.linalg.norm(Vb)))
         I.add(g, fw, Mw); self.volk_orte.append((wx, wy)); self.m_volk = R.mesh(g)

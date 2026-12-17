@@ -97,9 +97,33 @@ def campath(keys, t):
 # ---------------------------------------------------------------------------------------------------------
 # Netze: Felder (n,3) Ort, (n,3) Normale, (n,3) Farbe 0..1, (n,) Eigenleuchten
 BOX_PRUEF = None                                                                                             # Liste, wenn die Kaestenpruefung laeuft
+DRUCK, _DRUCK_KEY, DLAGE = [], {}, int(os.environ.get("DLAGE", "1024"))
+def druckbild(rgb):
+    """Runde 12: Bild (H x W x 3, 0..1 wie Eckfarben, oder uint8) als Lage der Drucktextur anmelden -> Lagennummer. Gleiche Bilder teilen eine Lage."""
+    import hashlib
+    from PIL import Image as _Im
+    a = np.asarray(rgb); a = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8) if a.dtype != np.uint8 else a
+    k = hashlib.md5(a.tobytes()).hexdigest() + str(a.shape)
+    if k not in _DRUCK_KEY:
+        im = _Im.fromarray(a[..., :3]).convert("RGBA").resize((DLAGE, DLAGE), _Im.LANCZOS); _DRUCK_KEY[k] = len(DRUCK); DRUCK.append(im.tobytes())
+    return _DRUCK_KEY[k]
+
 class Geo:
     def __init__(self):
         self.p, self.n, self.c, self.e = [], [], [], []
+
+    def decal(self, O, U, V, lage, emi=0.0, N=None, beide=True, rueck=None):
+        """Rechteck mit Drucktextur: Ecke O = Bild oben links, U = ganze Breite, V = ganze Hoehe nach unten. beide: auch von hinten sichtbar
+        (rueck = Farbe der Rueckseite; None = gespiegeltes Bild)."""
+        O, U, V = (np.asarray(x, np.float32) for x in (O, U, V)); n = np.cross(V, U) if N is None else np.asarray(N, np.float32); n = n / max(1e-9, float(np.linalg.norm(n)))
+        if float(np.dot(np.cross(V, U), n)) < 0: n = -n
+        P = [O, O + V, O + U + V, O + U]; C = [(0, 0, lage), (0, 1, lage), (1, 1, lage), (1, 0, lage)]; e = -1.0 - float(emi)
+        tri = lambda ix, nn, cc, ee: (self.p.append(np.array([P[i] for i in ix], np.float32)), self.n.append(np.array([nn] * 3, np.float32)), self.c.append(np.array([cc[i] for i in ix], np.float32)), self.e.append(np.full(3, ee, np.float32)))
+        for ix in ((0, 1, 2), (0, 2, 3)): tri(ix, n, C, e)
+        if beide:
+            CR = C if rueck is None else [tuple(rueck)] * 4; er = e if rueck is None else float(emi)
+            for ix in ((0, 2, 1), (0, 3, 2)): tri(ix, -n, CR, er)
+        return self
 
     def tris(self, P, col, emi=0.0, N=None):
         """P: (k,3,3) Dreiecke. col: (3,) oder (k,3) oder (k,3,3)."""
@@ -210,6 +234,7 @@ uniform vec3 fogCol; uniform float fogD; uniform float alpha; uniform float emis
 uniform vec4 pl[4]; uniform vec3 plc[4];       // Punktlichter: Ort + Reichweite, Farbe
 uniform vec3 addc;                             // Aufleuchten (wird addiert, mit Randbetonung)
 uniform vec4 flat_tint;                        // rgb + Anteil: Flaeche auf eine Farbe ziehen (Hervorhebung)
+uniform sampler2DArray dtex;
 uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
@@ -282,7 +307,9 @@ void main(){
     }
     L += plc[i] * k;
   }
-  vec3 base = mix(vc, flat_tint.rgb, flat_tint.a);
+  vec3 base = mix(vc, flat_tint.rgb, flat_tint.a); float vem = ve;
+  vec2 dgx = dFdx(vc.xy), dgy = dFdy(vc.xy);                // Runde 12: Druckbilder als Textur (Farbe = u, v, Lage; Emission < -0,5 markiert). Vorher Schrift als Rechtecke je Bildzeile -> Flimmern
+  if (ve < -0.5) { base = mix(textureGrad(dtex, vec3(vc.xy, vc.z), dgx, dgy).rgb, flat_tint.rgb, flat_tint.a); vem = -ve - 1.0; }
   float stn = stein * (1.0 - clamp((max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)) - 0.22) * 5.0, 0.0, 1.0));   // Gold, Tore, Wasser: keine Fugen
   if (stn > 0.0) {
     if (abs(N.z) < 0.5) {                                  // Wand: Quaderlagen 1,1 m hoch, Steine um 2,6 m lang, versetzt
@@ -316,7 +343,7 @@ void main(){
       base = mix(base, base * vec3(0.72, 0.86, 0.80), kz * pfl * smoothstep(0.08, 0.30, -(b3 + 0.5 * g3)) * 0.55);          // satte, dunklere Stellen
     }
   }
-  if (look > 0.0 && lit > 0.5 && ve < 0.5) {                 // Runde 7b: Oberflaechen sind nie glatt einfarbig
+  if (look > 0.0 && lit > 0.5 && ve < 0.5 && ve > -0.5) {                 // Runde 7b: Oberflaechen sind nie glatt einfarbig
     if (korn > 0.0 && N.z <= 0.55) {                         // Waende grosser, fester Netze: Putz wolkig (ortsfest)
       vec3 w3 = vp + vec3(urs, 0.0); float f3 = max(length(fwidth(vp)), 1e-4);
       float p1 = kn(w3.xy / 0.5 + w3.z * vec2(0.9, 1.7)) * clamp(1.0 - 3.0 * f3 / 0.5, 0.0, 1.0), p2 = kn(vec2(dot(w3.xy, vec2(0.7, 0.7)), w3.z) / 2.6 + 5.0) * clamp(1.0 - 3.0 * f3 / 2.6, 0.0, 1.0), p3 = kn(vec2(dot(w3.xy, vec2(0.7, -0.7)), w3.z) / 9.0 + 2.0);
@@ -333,7 +360,7 @@ void main(){
       base *= 1.0 + 0.07 * q1 + 0.07 * q2;
     }
   }
-  vec3 col = base * mix(vec3(1.0), L, lit) + base * ve * emis;
+  vec3 col = base * mix(vec3(1.0), L, lit) + base * vem * emis;
   float dist = length(vp - eye);
   if (wass > 0.0) {                                         // Runde 7c: Wasser – bewegte Wellen (zwei Lagen), Himmel spiegelt sich (flach gesehen staerker), Sonnenglanz als weiche Bahn. Die Eckenfarbe traegt die Uferspiegelung.
     vec2 w = vp.xy + urs; vec3 V = normalize(eye - vp); float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4);
@@ -456,6 +483,8 @@ void main(){
   f = vec4(c, 1.0);
 }"""
 AO_FS = """#version 330
+#define AO_ROT 0.0
+#define AO_BIAS 0.25
 // Umgebungsverdeckung aus der Tiefe (Runde 5: Ecken, Fugen und der Boden unter Koerpern werden dunkler -> Figuren und Haeuser wirken nicht mehr flach)
 uniform sampler2D dep; uniform vec2 nf; uniform vec2 pk; uniform vec2 px; uniform float rad;
 in vec2 uv; out vec4 f;
@@ -472,18 +501,19 @@ void main(){
   float gw = smoothstep(4.0 * px.y, 14.0 * px.y, rp);                  // in der Ferne weich auslaufen (harte Grenze wanderte als dunkler Kasten durchs Bild)
   if (gw <= 0.0) { f = vec4(1.0); return; }
   rp = min(rp, 0.06);
-  float w = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-  float occ = 0.0; const int N = 14;
+  float w = AO_ROT > 0.5 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853 : 0.0;   // Runde 12: festes Muster (das am Bildschirm klebende Rauschen flimmerte auf bewegten Figuren)
+  float occ = 0.0; const int N = 20;
   for (int i = 0; i < N; i++) {
     float a = w + float(i) * 2.399963; float q = sqrt((float(i) + 0.5) / float(N));
     vec2 o = vec2(cos(a), sin(a)) * q * rp; o.x *= px.x / px.y;
     vec3 v = vp(uv + o) - P; float l = length(v);
-    occ += max(0.0, dot(n, v) / (l + 1e-4) - 0.12) * (1.0 - smoothstep(r * 0.7, r * 1.6, l));
+    occ += max(0.0, dot(n, v) / (l + 1e-4) - AO_BIAS) * (1.0 - smoothstep(r * 0.7, r * 1.6, l));
   }
   f = vec4(vec3(mix(1.0, clamp(1.0 - 3.4 * occ / float(N), 0.12, 1.0), gw)), 1.0);
 }"""
 LOOK = os.environ.get("LOOK_ALT") is None                                     # Runde 7: Bodenkorn, Sonne/Wolken im Himmel, Farbstimmung (LOOK_ALT=1 = wie vorher)
-AO = float(os.environ.get("AO", "1.0"))                                      # Staerke 0..1 (0 = aus)
+AO = float(os.environ.get("AO", "1.0"))
+AO_WEICH = int(os.environ.get("AO_WEICH", "1"))                                # Runde 12 (Nutzer: Uniformen flimmern): AO-Abtastrauschen ueberall einmal staerker glaetten (vorher 0)                                      # Staerke 0..1 (0 = aus)
 FINAL_FS = """#version 330
 uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over; uniform sampler2D aot; uniform float aos;
 uniform float bloom; uniform float vig; uniform float fade; uniform bool flip; uniform float grade;
@@ -653,6 +683,15 @@ class Renderer:
         """innen: False/0 = Licht wie bisher. True oder 0..1 = Innenlicht (weicher Abfall, Randlicht, Schatten des Lichts
         R.lights[0], wenn vorher shadow() aufgerufen wurde); Zwischenwerte blenden ueber."""
         ctx = self.ctx; self.cam, self.zs, self.z0 = cam, zs, z0
+        n_ = max(1, len(DRUCK))                                                # Runde 12: Drucktextur (alle angemeldeten Druckbilder als Lagen, mit Mipmaps)
+        if getattr(self, "_dn", -1) != n_:
+            if getattr(self, "_dtex", None) is not None: self._dtex.release()
+            data = b"".join(DRUCK) if DRUCK else bytes(DLAGE * DLAGE * 4)
+            t = ctx.texture_array((DLAGE, DLAGE, n_), 4, data); t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.repeat_x = t.repeat_y = False
+            try: t.anisotropy = 8.0
+            except Exception: pass
+            self._dtex, self._dn = t, n_
+        self._dtex.use(8); self.prog["dtex"].value = 8
         # Gleitender Ursprung (automatisch): Nahsichten weit weg vom Kartenursprung (z. B. Poessneck, 24 km) zittern sonst, weil sich in
         # float32 grosse Zahlen aufheben (Fenster/Wand, Haarkappe/Kopf kaempfen von Bild zu Bild). Kamera und Netze werden in float64
         # um das gerundete Kameraziel verschoben; Linien und der Schnitt um die Sichtlinie (hide) rechnen weiter mit Weltorten.
@@ -827,7 +866,7 @@ class Renderer:
             self.v_ao.render(); self.p_blur["tex"].value = 0
             self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 / self.w, 0); self.v_blur.render()
             self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 / self.h); self.v_blur.render()
-            for k_ in range(int(getattr(self, "ao_weich", 0))):                                   # Runde 9: Szenen mit Grossaufnahmen glatter Flaechen (Kopf im Kerzenlicht) glaetten das Abtastrauschen staerker – sonst Sprenkel, die mit der Kamera wandern (Flackern); Vorgabe 0 = unveraendert
+            for k_ in range(int(getattr(self, "ao_weich", AO_WEICH))):                                   # Runde 9: Szenen mit Grossaufnahmen glatter Flaechen (Kopf im Kerzenlicht) glaetten das Abtastrauschen staerker – sonst Sprenkel, die mit der Kamera wandern (Flackern); Vorgabe 0 = unveraendert
                 self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (2.6 * (k_ + 1) / self.w, 0); self.v_blur.render()
                 self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 2.6 * (k_ + 1) / self.h); self.v_blur.render()
         f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()

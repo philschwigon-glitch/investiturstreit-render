@@ -32,10 +32,15 @@ def blatt(w, h, zeilen, spalten=0, seed=1, rahmen=True):
                 while x < e - 6: l = min(r.uniform(0.06, 0.22) * sw, e - x); d.rectangle((x, yy, x + l, yy + lh * 0.42), fill=0); x += l + sw * 0.035
             yy += lh
     return im
+DRUCK_TEXTUR = __import__("os").environ.get("DRUCK_ALT") is None
 def druck(g, im, O, U, V, N, papier=(0.92, 0.89, 0.78), tinte=(0.09, 0.08, 0.08), emi=0.25, hub=0.006):
     """Druckbild als Geometrie: Papier-Rechteck (Ecke O oben links, U = ganze Breite, V = ganze Hoehe nach unten, N = Normale) und die Schrift
     als flache Rechtecke je Bildzeile (Laufstrecken dunkler Punkte) knapp davor."""
-    O, U, V, N = (np.asarray(x, float) for x in (O, U, V, N)); A = np.asarray(im) < 128; H, W = A.shape
+    O, U, V, N = (np.asarray(x, float) for x in (O, U, V, N))
+    if DRUCK_TEXTUR:                                                                             # Runde 12 (Nutzer: Zeitungen/Anschlag flimmern): EIN Rechteck mit Textur (Mipmaps) statt Rechtecke je Bildzeile
+        t = 1.0 - np.asarray(im.convert("L") if hasattr(im, "convert") else im, np.float32) / 255.0; pa, ti = np.asarray(papier, np.float32), np.asarray(tinte, np.float32)
+        g.decal(O, U, V, drei.druckbild(pa * (1 - t[..., None]) + ti * t[..., None]), emi, N, True, papier); return 1
+    A = np.asarray(im) < 128; H, W = A.shape
     g.quads([[O, O + V, O + U + V, O + U], [O, O + U, O + U + V, O + V]], papier, emi); Q = []; P0 = O + N * hub
     j = 0
     while j < H:

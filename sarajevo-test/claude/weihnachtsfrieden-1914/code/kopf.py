@@ -55,6 +55,7 @@ def relief(PH, Z, art=1):
         d = hh * _g(Y, 0.085 + 0.035 * np.clip(u, 0, 1.3)) + 0.034 * _g(Z - 0.240, 0.060) * _g(np.clip(A - 0.30, 0, None), 0.24) + 0.030 * _g(Y, 0.50) * _g(Z + 0.70, 0.16) + 0.075 * _g(A - 0.34, 0.22) * _g(Z + 0.66, 0.17) + 0.030 * _g(Y, 0.42) * np.exp(-0.5 * ((Z + 0.52) / 0.26) ** 2)   # breites Kinn + Kieferwinkel (von vorn kein Keil)
     return d * F
 _KOPF = {}
+UNTER_HAAR = float(__import__("os").environ.get("UNTER_HAAR", "0.05"))
 HAUT_EMI = float(__import__("os").environ.get("HAUT_EMI", "0.20"))        # etwas Eigenleuchten: die Schattenseite der Haut wird nicht mehr flach dunkelbraun
 def kopf(hr, skin, art=None):
     """Kopf als EIN glattes Netz mit Gesichtsrelief und gemalter Haut (Wangenroete, Lippen). art=None: glatte Grundform ohne Gesicht (ferne Figuren, Zivilisten)."""
@@ -66,6 +67,9 @@ def kopf(hr, skin, art=None):
     z = np.sin(np.linspace(-math.pi / 2, math.pi / 2, nz)) * 0.999; u = np.linspace(-1, 1, nphi + 1); ph = 180.0 * np.sign(u) * np.abs(u) ** (2.0 if art is not None else 1.0); PH, Z = np.meshgrid(ph, z); a = np.radians(PH); R_ = _rv(Z)
     dr = (_rv(Z + 1e-3) - _rv(Z - 1e-3)) / 2e-3; Nn = np.stack([np.cos(a) / SX, np.sin(a) / SY, -dr / SZ], -1); Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
     D = relief(PH, Z, art) if art is not None else np.zeros_like(Z); P = (np.stack([SX * R_ * np.cos(a) + _vor(Z), SY * R_ * np.sin(a), SZ * Z], -1) + Nn * D[..., None]) * hr
+    if UNTER_HAAR > 0:                                                                     # Runde 12 (Nutzer: Haare flimmern fast ueberall): unter der Haarkappe liegt die Haut um UNTER_HAAR tiefer.
+        hrd = np.vectorize(haarrand)(Z); w = np.clip((np.abs(PH) - hrd - 3.0) / 10.0, 0, 1) * np.clip((Z + 0.40) / 0.10, 0, 1)    # vorher lag das Haar nur ~2 % ueber der Haut -> aus der Ferne schien die Haut fleckig durch
+        w = w * w * (3 - 2 * w); P = P * (1.0 - UNTER_HAAR * w)[..., None]
     C = np.broadcast_to(np.asarray(skin, np.float32), P.shape).copy()
     if art is not None:
         Y_ = R_ * np.sin(a); A = np.abs(Y_); Zo = Z; Z = Z - DZ; Fr = (np.clip(np.cos(a), 0, 1) ** 0.6); rot = np.array((0.90, 0.52, 0.46), np.float32); lip = np.array((0.70, 0.38, 0.35), np.float32); L_ = np.clip(1 - (Y_ / 0.23) ** 2, 0, 1)
