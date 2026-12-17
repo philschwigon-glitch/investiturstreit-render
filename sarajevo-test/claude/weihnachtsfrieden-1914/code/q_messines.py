@@ -737,7 +737,7 @@ class Szene:
         RH = self.rwelt(); PW = RH.PW; f = self.f_end
         E = (PW[0] - 0.9, PW[1] + 1.6, PW[2] + 1.0, 10.5, 340.0, 8.0, 34.0)                                          # = r_hand.k1[0]
         zur = lambda s_, dz, d, el, fov, az=340.0: (E[0] - f[0] * s_, E[1] - f[1] * s_, E[2] + dz, d, az, el, fov)                   # die Fahrt laeuft auf der Sichtlinie der Schlusskamera nach vorn
-        return KG.fahrt([(1335.8, zur(7.0, 1.2, 18.0, 27.0, 36.0, 306.0)), (1340.8, zur(5.0, 0.4, 14.5, 24.0, 35.0, 332.0)), (1343.6, zur(2.2, 0.1, 11.2, 13.0, 34.0, 339.0)), (1345.4, E), (1347.0, E)], t)   # Runde 12: Azimut 318 -> 340 (Anschluss an den Christbaum ohne Reissschwenk)
+        return KG.fahrt([(1335.8, zur(3.5, 1.2, 22.0, 32.0, 36.0, 306.0)), (1340.8, zur(2.8, 0.4, 15.0, 24.0, 35.0, 332.0)), (1343.6, zur(2.2, 0.1, 11.2, 13.0, 34.0, 339.0)), (1345.4, E), (1347.0, E)], t)   # Runde 12: Azimut 318 -> 340 (Anschluss an den Christbaum ohne Reissschwenk)
     def s_mitte(self, t, cam=None):
         RH = self.rwelt(); R = self.R; PW = RH.PW; cam = cam or self.k_mitte(t)
         RH.ao(cam); RH.feld(cam, t); self._skey = None; self._sdir = None                                                      # r_hand setzt eigene Sonnenschatten
@@ -789,7 +789,7 @@ class Szene:
     def versatz(self, k):
         if k == 0: self.pw(); return self.off_p
         return None
-    HUB = {6: (14.0, 0.30), 8: (16.0, 0.35)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
+    HUB = {6: (14.0, 0.30), 8: (26.0, 0.70)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
     def kamera(self, ta):
         """Die Kamera im gemeinsamen System (Modell/Graben) zur Zeit ta – fuer Pruefungen."""
         S = self._szenen()
