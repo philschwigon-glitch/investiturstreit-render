@@ -53,6 +53,7 @@ from PIL import Image
 import drei, gemein as KG, front, innen as I, messines as MS, rache, blase, lageplan, befehl as BF
 import r_hand as RH
 import p_weihnachtstag as PWT
+import st_yvon as SY, klettern as KL
 import ruhe_welt as RW
 from ruhe_welt import worte, tuch_text, ecke_karte, GRAU, KHAKI, ROT, HELL, NACHT, MORGEN, VORMITTAG, TAG, mix, SCHRITT
 from drei import Cam, Overlay, Geo, ramp, ease, pulse, AMBER, TEXT, TEXT_DIM, RED
@@ -60,6 +61,9 @@ from drei import Cam, Overlay, Geo, ramp, ease, pulse, AMBER, TEXT, TEXT_DIM, RE
 K = KG.Karte1914
 MESS, YPERN, MILES = RH.MESS, RH.YPERN, RH.MILES
 FREL = (2.9370, 50.7095); STY = (2.9045, 50.7436)
+LYS = ((2.80, 50.66), (2.883, 50.69), (2.92, 50.705), (2.95, 50.722), (2.98, 50.74), (3.02, 50.775))                          # Lys bei Armentieres/Frelinghien (schematisch)
+FRONT_LOKAL = ((2.878, 50.800), (2.884, 50.772), (2.893, 50.757), (2.911, 50.748), (2.921, 50.736), (2.929, 50.723), (2.927, 50.711),
+               (2.918, 50.698), (2.905, 50.686), (2.893, 50.672))                                                          # Frontverlauf Dez. 1914, SCHEMATISCH: westlich Messines und Frelinghien (deutsch), oestlich St. Yvon (britisch)
 marke, zbox, schild = RH.marke, RH.zbox, RH.schild
 def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
 def pfad(Kk, t): return RH.pfad(Kk, t)
@@ -73,13 +77,18 @@ def loch_misch(imK, im3, c, rr, a):
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
+ZR0, ZR1 = 1512.0, 1515.4                        # Zeitraffer Heiligabend-Nacht -> Morgen (gleiche Einstellung)
+LUFT_T0, LUFT = 1553.85, 2.0                     # Runde 13: 2,0 s Stille in der Tondatei nach dem Gruss (Leiter); Bildzeit ab LUFT_T0 + LUFT = alte Zeit + LUFT
+def alt(tn):
+    """Filmzeit (neu) -> Zeit der alten Satzzeiten: bis LUFT_T0 gleich, dann LUFT s stehend (die gehaltene Verbeugung/der Gruss), danach tn - LUFT."""
+    return tn if tn < LUFT_T0 else (LUFT_T0 if tn < LUFT_T0 + LUFT else tn - LUFT)
 SONNE_F = (0.70, -0.70, 0.13)                   # 26.12., 8.30 GMT: Azimut 135 Grad, gut 7 Grad hoch
 FRUEH = RW._l(SONNE_F, (1.36, 1.02, 0.74), (0.50, 0.57, 0.74), (0.41, 0.41, 0.46), (0.90, 0.85, 0.83), (0.42, 0.55, 0.79), scheibe=1.0)
 DUNST = RW._l(RW.QM._dir(150.0, 11.0), (1.0, 0.96, 0.90), (0.62, 0.66, 0.74), (0.46, 0.47, 0.51), (0.80, 0.82, 0.86), (0.56, 0.62, 0.74), wolke=(0.92, 0.92, 0.95, 0.6), wa=0.7)
 
 
 class Szene:
-    name = "s_ruhe"; A0 = 1502.2; DUR = 72.2; out = "s_ruhe.mp4"
+    name = "s_ruhe"; A0 = 1502.2; DUR = 74.2; out = "s_ruhe.mp4"
 
     def __init__(self):
         self.W = W = RW.Welt(); self.R = W.R; self.F = W.F; self.G = W.G; self.K = K(); self._k = {}; self._sonne = None; self._lup = {}
@@ -91,6 +100,7 @@ class Szene:
     def karte(self, key):
         if key not in self._k:
             if key == "nah": self._k[key] = self.K.bild(2.90, 50.675, 0.80, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
+            if key == "ort": self._k[key] = self.K.bild(2.905, 50.731, 0.30, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         return self._k[key]
     def lege(self, o, im, a):
         if a <= 0.004: return
@@ -198,16 +208,28 @@ class Szene:
             dyn.append((m, I.place(*W.P(u, v), ang))); out.append(W.P(u, v, 1.75))
         return out
 
-    def cam_miles(self, ta, nacht=False):
-        """Nacht: vom britischen Graben (erhoeht, langes Objektiv) auf die Mitte, wo sich die vier treffen; ganz langsames Heranfahren.
-        Tag (ab 1511,4, nach der Blende): gleiche Gegend, Blick auf die deutsche Brustwehr; 1515,5-1523,6 ein langsamer Kran hinab bis hinter Miles' Schulter
-        (Auge ueber der Brustwehrkrone); ab 1523,8 langsames Heranzoomen (nur Bildwinkel) auf die graue Linie drueben."""
+    def nacht_w(self, ta):
+        """Zeitraffer (Runde 13, Nutzer 1512: „then he describes his problem the next day“ als Zeitsprung in DERSELBEN Einstellung): 1 = Heiligabend-Nacht,
+        0 = Morgen danach; dazwischen laeuft die Nacht in 3,4 s ab (Licht, Lichter, Gruppen gehen, die Reihe auf der Brustwehr erscheint)."""
+        return 1.0 - ease(ramp(ta, ZR0, ZR1))
+    def licht_miles(self, ta):
+        w = 1.0 - self.nacht_w(ta)
+        if w <= 0.0: return RW.NACHT_R
+        if w >= 1.0: return DUNST
+        if w < 0.45: return mix(RW.NACHT_R, RW.DAEMMER, w / 0.45)
+        if w < 0.75: return mix(RW.DAEMMER, MORGEN, (w - 0.45) / 0.30)
+        return mix(MORGEN, DUNST, (w - 0.75) / 0.25)
+
+    def cam_miles(self, ta, nacht=None):
+        """EINE durchgehende Kamera 1503–1530 (Runde 13: vorher Schnitt Nacht -> Tag bei 1512). Nacht: hinter dem britischen Graben, erhoeht, langes Objektiv
+        auf die Mitte, wo sich die vier treffen (ganz langsam naeher). Zeitraffer ZR0–ZR1: dieselbe Stelle, der Blick hebt sich zur deutschen Brustwehr, das Bild
+        wird weiter. Danach 1515,5–1523,6 ein langsamer Kran hinab bis hinter Miles' Schulter (Auge ueber der Brustwehrkrone); ab 1523,8 Heranzoomen (nur Bildwinkel)."""
         W = self.W; ub = W.ub(VM); kf = RW.kf; zM = self.zM; tu, tv = self.TM
         tm = np.array(W.P(tu, tv, 0.9)); gU, gZ = W.brust_d(VM + 1.0); tg = np.array((W.x0 + gU, W.y0 + VM + 1.0, gZ + 1.2))
-        eN0 = np.array((W.x0 + ub + 22.0, W.y0 + VM - 16.0, zM + 6.6)); eN1 = np.array((W.x0 + ub + 28.0, W.y0 + VM - 14.5, zM + 5.9))
-        if nacht:
-            return KG.fahrt([(1503.0, kf(eN0, tm, 21.0)), (1512.6, kf(eN1, tm, 19.0))], ta)
         eD0 = np.array((W.x0 + ub - 6.0, W.y0 + VM - 9.0, zM + 6.5)); eS = np.array((W.x0 + self.uM - 1.7, W.y0 + self.vM - 0.45, zM + 2.0))
+        if ta < ZR1 + 0.1:
+            eA = np.array((W.x0 + ub - 3.0, W.y0 + VM - 11.5, zM + 6.6)); eB = eA + (1.6, 0.6, -0.15)
+            return KG.fahrt([(1503.0, kf(eA, tm, 22.0)), (ZR0, kf(eB, tm, 19.5)), (ZR1 + 0.1, kf(eD0, tg, 30.0))], ta)
         u = ease(ramp(ta, 1515.5, 1523.6)); e = eD0 + (eS - eD0) * u
         fov = 30.0 + 4.0 * u - 25.0 * ease(ramp(ta, 1523.8, 1529.6))
         return self._cam(kf(e, tg, fov))
@@ -215,35 +237,39 @@ class Szene:
     def _cam(self, k):
         return Cam(np.array(k[:3]), k[3], k[4], k[5], k[6])
 
-    def s_miles(self, ta, nacht):
-        W = self.W; cam = self.cam_miles(ta, nacht); dyn = [self.miles_fig(ta, nacht)]; koepfe = []
-        if nacht: koepfe = self.vier(ta, dyn)
-        L = RW.NACHT_R if nacht else DUNST; lp = None; e_l = 0.0 if nacht else auf(ta, 1515.2, 1523.7, 0.55)
+    def s_miles(self, ta, nacht=None):
+        W = self.W; R = self.R; cam = self.cam_miles(ta); dyn = [self.miles_fig(ta, False)]; nw = self.nacht_w(ta); koepfe = []
+        if nw > 0.0: koepfe = self.vier(ta, dyn)
+        L = self.licht_miles(ta); lp = None; e_l = auf(ta, 1515.6, 1523.7, 0.55)
         ru, rv = self.reihe[len(self.reihe) // 2]; sc_ = dict(c=W.P(-W.ab * 0.5, VM), rad=140.0, soft=0.25)
         if e_l > 0.004:                                                                                      # Lupe: die Reihe auf der deutschen Brustwehr, von nah
             lc = Cam(np.array(W.P(ru, rv - 1.5, 1.05)), 15.0 - 1.2 * ramp(ta, 1515.2, 1523.7), 78.0, 7.0, 40.0)
             lp = W.lupe_bild(lc, DUNST, ta, [], (self.m_tag,), sc=sc_)
-        dunst = 0.0 if nacht else 2.6 * auf(ta, 1523.4, 1527.6, 1.2)
-        W.ao(cam); W.welt(cam, L, ta, dyn, (self.m_nacht if nacht else self.m_tag,), fog=1.0 + dunst, sc=sc_)
-        if nacht:
+        dunst = 2.6 * auf(ta, 1523.4, 1527.6, 1.2)
+        an = 1.0 if nw >= 0.999 else ramp(nw, 0.35, 0.85); at = 1.0 if nw <= 0.001 else 1.0 - ramp(nw, 0.15, 0.65)     # Nachtgruppen gehen, die Reihe erscheint (Zeitraffer)
+        stat = [m for m, a_ in ((self.m_nacht, an), (self.m_tag, at)) if a_ > 0.01]; alpha = {id(self.m_nacht[0]): an, id(self.m_tag[0]): at}
+        for m, M in dyn[1:]: alpha[id(m[0])] = an
+        W.ao(cam); W.welt(cam, L, ta, dyn, tuple(stat), fog=1.0 + dunst, sc=sc_, alpha=alpha)
+        if nw > 0.0:
             for i, p in enumerate(self.lichter):
-                fl = 1.0 + 0.05 * math.sin(ta * 2.1 + i * 1.7); self.R.schein(p, 1.3, (1.0, 0.78, 0.45), 0.34 * fl); self.R.draw(W.m_flamme, I.place(p[0], p[1], p[2], 0.0, 0.05), emis=1.8 * fl, lit=0.0)
-        else:
-            for i, (u, v) in enumerate(self.reihe[::2]): W.hauch(W.P(u, v, 1.62), math.pi, ta, i, 0.16)
+                fl = 1.0 + 0.05 * math.sin(ta * 2.1 + i * 1.7); k_ = nw * (1.0 if i % 3 else ramp(nw, 0.5, 0.9))          # die Lichter erloeschen nach und nach
+                if k_ > 0.01: R.schein(p, 1.3, (1.0, 0.78, 0.45), 0.34 * fl * k_); R.draw(W.m_flamme, I.place(p[0], p[1], p[2], 0.0, 0.05), emis=1.8 * fl * k_, lit=0.0, alpha=min(1.0, 2 * k_))
+        if nw < 0.5:
+            for i, (u, v) in enumerate(self.reihe[::2]): W.hauch(W.P(u, v, 1.62), math.pi, ta, i, 0.16 * (1 - 2 * nw))
         o = Overlay(cam)
-        if nacht:
+        if nw > 0.0:
             for i, (v, t0) in enumerate(((VM - 8.0, 1503.9), (VM + 18.0, 1504.6))):
                 u, z = W.stufe_d(v); blase.zeichne(o, cam, (W.x0 + u, W.y0 + v, z + 1.95), "r_frohe" if i else "ruf", auf(ta, t0, t0 + 2.4, 0.3), "l", 1.0)
             if koepfe: blase.zeichne(o, cam, koepfe[0], "keinschuss", auf(ta, 1505.6, 1508.6, 0.3), "r", 1.0)
             KG.tafel(o, "CHRISTMAS EVE", "CAPT. MILES' SECTOR · 24 DECEMBER", auf(ta, 1504.2, 1509.0, 0.4))
             mu, mv = self.mitte[0]; schild(o, cam, W.P(mu, mv, 1.9), "UNARMED", auf(ta, 1506.2, 1509.0, 0.35), 90, -100, 26, AMBER)
-            a = auf(ta, 1509.0, 1511.9, 0.45)
+            a = auf(ta, 1509.0, 1512.2, 0.45)
             if a > 0: o.plate((560, 880, 1360, 990), 0.85 * a); o.text((960, 902), "NOT A SHOT ALL NIGHT", "Inter-Bold.otf", 46, AMBER, a, "m", 4.0, shadow=False)
-            return self.R.end(o.im if o.used else None, bloom=0.67, thr=0.85, vig=0.44, fade=1.0)
-        KG.tafel(o, "THE NEXT DAY", "CAPT. MILES' LETTER", auf(ta, 1511.9, 1515.2, 0.4))
+        SY.uhr(o, auf(ta, ZR0 - 0.3, ZR1 + 0.4, 0.3), ta, text="THE NEXT MORNING")
+        KG.tafel(o, "THE NEXT DAY", "CAPT. MILES' LETTER", auf(ta, 1512.6, 1516.0, 0.4))
         if lp is not None:
-            an = cam.px(W.P(ru, rv, 1.2)); unter = "IN BROAD DAYLIGHT" if ta < 1519.8 else "THEY STAY"
-            KG.lupe(o, lp, (1480.0, 330.0), 220.0, anker=an[:2] if an else None, ein=e_l, col=GRAU, titel="ON THEIR PARAPET", unter=unter, seite="l")
+            an_ = cam.px(W.P(ru, rv, 1.2)); unter = "IN BROAD DAYLIGHT" if ta < 1519.8 else "THEY STAY"
+            KG.lupe(o, lp, (1480.0, 330.0), 220.0, anker=an_[:2] if an_ else None, ein=e_l, col=GRAU, titel="ON THEIR PARAPET", unter=unter, seite="l")
         blase.zeichne(o, cam, W.P(self.uM, self.vM, 0.75 + 1.95), "r_warn", auf(ta, 1518.6, 1520.9, 0.3), "r", 1.05)
         zbox(o, ta, [worte("“WE CAN'T SHOOT THEM IN COLD BLOOD.”", 1521.4, 1523.2)], 925.0, 44, auf(ta, 1521.2, 1524.0, 0.4), col=AMBER, kopf="CAPT. ROBERT MILES · HIS LETTER")
         gu, gz = W.brust_d(VM + 1.0); pg = (W.x0 + gu, W.y0 + VM + 1.0, W.z(gu, VM + 1.0) + 0.9)
@@ -251,7 +277,8 @@ class Szene:
         schild(o, cam, pg, "MEN HE HAS TALKED TO", auf(ta, 1527.0, 1530.2, 0.4), -60, -170, 30, AMBER)
         a = auf(ta, 1529.7, 1530.4, 0.25)
         if a > 0: o.plate((760, 880, 1160, 980), 0.85 * a); o.text((960, 898), "HE CAN'T", "Inter-Bold.otf", 50, AMBER, a, "m", 5.0, shadow=False)
-        return self.R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32 + 0.06 * auf(ta, 1523.4, 1527.6, 1.0), fade=1.0)
+        bl, th, vg = 0.67 + (0.42 - 0.67) * (1 - nw), 0.85 + 0.15 * (1 - nw), 0.44 - 0.12 * (1 - nw)
+        return self.R.end(o.im if o.used else None, bloom=bl, thr=th, vig=vg + 0.06 * auf(ta, 1523.4, 1527.6, 1.0), fade=1.0)
 
     # ------------------------------------------------------------------------------------------------ A · Anfang: die Karte aus r_hand, daraus waechst die Nacht
     def kbild(self, ta, **kw):
@@ -270,8 +297,11 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ D · jeder Abschnitt seine Antwort (Karte), dann Frelinghien
     def s_karte1(self, ta):
         w3 = ramp(ta, 1535.0, 1536.7); im3 = self.s_frel(ta) if w3 > 0 else None
-        kw = dict(punkte=ramp(ta, 1530.3, 1530.7), frage=ramp(ta, 1533.6, 1534.1), weg_f=ease(ramp(ta, 1533.4, 1534.8)), frel=ramp(ta, 1533.9, 1534.4), miles=1.0 - 0.5 * ramp(ta, 1533.4, 1534.2))
+        kw = dict(punkte=ramp(ta, 1530.5, 1530.9), frage=ramp(ta, 1533.6, 1534.1), weg_f=ease(ramp(ta, 1533.4, 1534.8)), frel=ramp(ta, 1533.9, 1534.4), miles=1.0 - 0.5 * ramp(ta, 1533.4, 1534.2))
         imK, px = self.kbild(ta, **kw)
+        if ta < 1530.7:                                                                                  # Runde 13: hinaus – Miles' Stellung schliesst sich in seinen Punkt (vorher Blende)
+            ql = px(*MILES); u = ease(1.0 - ramp(ta, 1529.5, 1530.7)); c = (ql[0] + (960 - ql[0]) * u, ql[1] + (540 - ql[1]) * u)
+            return loch_misch(imK, self.s_miles(ta), c, 2300.0 * u ** 1.5, ramp(ta, 1529.5, 1529.95))
         if im3 is None: return imK
         qf = px(*FREL); u = ease(w3); c = (qf[0] + (960 - qf[0]) * u, qf[1] + (540 - qf[1]) * u)
         return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1536.2, 1536.7))
@@ -290,41 +320,58 @@ class Szene:
         for j, vv in enumerate(self.lak):
             u, z = W.stufe_d(vv); I.add(g, W.deutscher(2 + j, reach=((0.22, 0.12, 1.62), (0.22, -0.12, 1.62)), nod=-0.1), I.place(W.x0 + u + 0.1, W.y0 + vv, z, math.pi))
         self.m_frel = self.R.mesh(g)
-        u, z = W.stufe_b(VF); self.pB0 = np.array((u, VF, z)); ub_, zb_ = W.brust_b(VF + 0.3); self.pB1 = np.array((ub_ - 0.25, VF + 0.3, W.z(ub_ - 0.25, VF + 0.3) + 0.05))
-        u, z = W.stufe_d(VF2); self.pD0 = np.array((u, VF2, z)); ud_, zd_ = W.brust_d(VF2 - 0.2); self.pD1 = np.array((ud_ + 0.15, VF2 - 0.2, W.z(ud_ + 0.15, VF2 - 0.2) + 0.05))
+        u, z = W.stufe_b(VF); self.pB0 = np.array((u, VF, z)); self.HB = self.kletter_h(u, VF, z, 1.0); self.pB1 = np.array((u + 1.15, VF, z + self.HB))
+        u, z = W.stufe_d(VF2); self.pD0 = np.array((u, VF2, z)); self.HD = self.kletter_h(u, VF2, z, -1.0); self.pD1 = np.array((u - 1.15, VF2, z + self.HD))
         self.fahne_p = (W.ub(VF + 1.5) + 1.85, VF + 1.5)
 
-    def kletter(self, ta, p0, p1, t0, t1):
-        """Hinauf (t0 -> t1) bzw. hinab: Ort auf dem Weg vom Auftritt auf die Brustwehrkrone; Bogen nach oben, kleiner Vorlehn."""
-        u = ease(ramp(ta, t0, t1)) if t1 > t0 else 1.0 - ease(ramp(ta, t1, t0))
-        p = p0 + (p1 - p0) * u; p = p.copy(); p[2] = p0[2] + (p1[2] - p0[2]) * min(1.0, u * 1.35) + 0.25 * math.sin(math.pi * u); return p, math.sin(math.pi * u)
+    def _dfig(self, name, key, fn):
+        """Je Bild neu gebaute Figur, aber nur, wenn sich die Haltung geaendert hat (sonst das alte Netz)."""
+        if not hasattr(self, "_dkey"): self._dkey = {}
+        if self._dkey.get(name) != key or name not in self.W._dyn: self._dkey[name] = key; return self.W.mesh_dyn(name, fn())
+        return self.W._dyn[name]
+
+    def kletter_h(self, u0, v, z0, rich):
+        """Hoehe der Deckungskrone ueber dem Auftritt (Fuesse z0), Blick in rich * u: hoechster Punkt 0,8–1,4 m voraus + Sandsack."""
+        return max(self.W.z(u0 + rich * d, v) for d in (0.8, 0.95, 1.1, 1.25, 1.4)) + 0.18 - z0
 
     def offiziere(self, ta):
-        """Der britische Captain und der saechsische Hauptmann je Bild: Ort, Haltung (Verbeugung, Gruss, Schuesse). -> (dyn, Kopf B, Kopf D, Hand B, Hand D)"""
-        W = self.W; dyn = []
-        # --- der Brite
-        if ta < 1548.0: pB, kl = self.kletter(ta, self.pB0, self.pB1, 1542.7, 1544.1)
-        else: pB, kl = self.kletter(ta, self.pB0, self.pB1, 1555.9, 1554.5)
-        bow = auf(ta, 1551.0, 1552.5, 0.45); gr = auf(ta, 1552.4, 1554.1, 0.35); sch = auf(ta, 1537.05, 1539.0, 0.3); fa = auf(ta, 1539.9, 1541.4, 0.3)
-        q = lambda x: round(x * 8) / 8
-        kw = dict(lean=0.42 * q(bow) + 0.30 * kl, nod=0.30 * q(bow) - 0.12 * q(sch), turn=0.0)
-        if sch > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sch), -0.18, 1.05 + 1.05 * q(sch)))
-        elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.52 * q(gr)))
-        elif fa > 0.01: kw["reach"] = ((0.30 + 0.25 * q(fa), 0.30, 1.05 + 0.35 * q(fa)), (0.30 + 0.25 * q(fa), 0.18, 1.00 + 0.40 * q(fa)))
-        key = ("kapB",) + tuple((k_, v_ if not isinstance(v_, tuple) else str(v_)) for k_, v_ in sorted(kw.items()))
-        fB = W.fig(key, lambda kw_=dict(kw): RW.kapitaen(**kw_)); MB = I.place(W.x0 + pB[0], W.y0 + pB[1], pB[2], 0.0); dyn.append((fB, MB))
-        hB = (MB @ np.array((0.20 + 0.05, -0.18, 1.05 + 1.05 * q(sch) + 0.10, 1.0)))[:3]
+        """Der britische Captain und der saechsische Hauptmann je Bild: Ort, Haltung. -> (dyn, Kopf B, Kopf D, Hand B, Hand D)
+        Runde 13: Klettern mit klettern.pose (Haende auf die Sandsaecke, Fuss in die Wand, hochstemmen, hocken, aufrichten; hinab genau umgekehrt, das Gesicht
+        zur Deckung) statt Hinaufschweben. Verbeugung und Gruss langsam und gehalten; Zeiten in NEUER Filmzeit (self._tn, mit der Stille LUFT nach dem Gruss)."""
+        W = self.W; dyn = []; tn = getattr(self, "_tn", ta); q = lambda x: round(x * 30) / 30
+        bow = auf(tn, 1551.25, 1553.45, 0.85); gr = auf(tn, 1553.30, 1556.35, 0.55)
+        sch = auf(ta, 1537.05, 1539.0, 0.3); fa = auf(ta, 1539.9, 1541.2, 0.3)
+        # --- der Brite: hinauf 1541,7–1544,7, hinab (Gesicht zur Deckung) 1556,9–1559,7
+        cB = ramp(tn, 1541.7, 1544.7) if tn < 1550.0 else 1.0 - ramp(tn, 1556.9, 1559.7); u0, v0, z0 = self.pB0; HB = self.HB
+        if 0.0 < cB < 1.0:
+            P, le, re = KL.pose(cB, HB, 1.0); key = ("k", q(cB))
+            fB = self._dfig("kapB", key, lambda: RW.kapitaen(pose=P, lean=le, reach=re, nod=KL.kopfnicken(cB), turn=0.0)); MB = I.place(W.x0 + u0, W.y0 + v0, z0, 0.0); hB = (MB @ np.array((0.3, -0.2, 1.0, 1.0)))[:3]
+        else:
+            kw = dict(lean=0.55 * q(bow), nod=0.36 * q(bow) - 0.12 * q(sch), turn=0.0)
+            if sch > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sch), -0.18, 1.05 + 1.05 * q(sch)))
+            elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.52 * q(gr)))
+            elif fa > 0.01: kw["reach"] = ((0.30 + 0.25 * q(fa), 0.30, 1.05 + 0.35 * q(fa)), (0.30 + 0.25 * q(fa), 0.18, 1.00 + 0.40 * q(fa)))
+            key = ("s",) + tuple((k_, str(v_)) for k_, v_ in sorted(kw.items()))
+            fB = self._dfig("kapB", key, lambda kw_=dict(kw): RW.kapitaen(**kw_))
+            top = cB >= 1.0; MB = I.place(W.x0 + u0 + (1.15 if top else 0.0), W.y0 + v0, z0 + (HB if top else 0.0), 0.0)
+            hB = (MB @ np.array((0.20 + 0.05, -0.18, 1.05 + 1.05 * q(sch) + 0.10, 1.0)))[:3]
+        dyn.append((fB, MB))
         if sch > 0.01:                                                                                         # Pistole
             pg = Geo(); pg.box((-0.02, -0.015, -0.02), (0.07, 0.015, 0.02), (0.10, 0.10, 0.11)); dyn.append((W.fig("pistole", lambda: pg), I.place(*hB[:2], hB[2] - 0.08, 0.0) @ I.ry(-1.2)))
-        # --- der Sachse (Hauptmann, Schirmmuetze)
-        if ta < 1552.0: pD, kd = self.kletter(ta, self.pD0, self.pD1, 1548.1, 1549.7)
-        else: pD, kd = self.kletter(ta, self.pD0, self.pD1, 1555.6, 1554.2)
-        sd = auf(ta, 1557.2, 1558.9, 0.3)
-        kw = dict(lean=0.42 * q(bow) + 0.30 * kd, nod=0.30 * q(bow), turn=0.0)
-        if sd > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sd), -0.18, 1.05 + 1.05 * q(sd)))
-        elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.56 * q(gr)))
-        key = ("hptD",) + tuple((k_, v_ if not isinstance(v_, tuple) else str(v_)) for k_, v_ in sorted(kw.items()))
-        fD = W.fig(key, lambda kw_=dict(kw): BF.offizier(**kw_)); MD = I.place(W.x0 + pD[0], W.y0 + pD[1], pD[2], math.pi); dyn.append((fD, MD))
+        # --- der Sachse (Hauptmann, Schirmmuetze): hinauf 1548,1–1550,9, hinab 1556,4–1559,0
+        cD = ramp(tn, 1548.1, 1550.9) if tn < 1553.0 else 1.0 - ramp(tn, 1556.4, 1559.0); u1, v1, z1 = self.pD0; HD = self.HD
+        sd = auf(ta, 1557.2, 1558.9, 0.3) if tn > 1559.05 else 0.0
+        if 0.0 < cD < 1.0:
+            P, le, re = KL.pose(cD, HD, 1.0); key = ("k", q(cD))
+            fD = self._dfig("hptD", key, lambda: BF.offizier(pose=P, lean=le, reach=re, nod=KL.kopfnicken(cD), turn=0.0)); MD = I.place(W.x0 + u1, W.y0 + v1, z1, math.pi)
+        else:
+            kw = dict(lean=0.55 * q(bow), nod=0.36 * q(bow), turn=0.0)
+            if sd > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sd), -0.18, 1.05 + 1.05 * q(sd)))
+            elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.14 + 0.56 * q(gr)))
+            key = ("s",) + tuple((k_, str(v_)) for k_, v_ in sorted(kw.items()))
+            fD = self._dfig("hptD", key, lambda kw_=dict(kw): BF.offizier(**kw_))
+            top = cD >= 1.0; MD = I.place(W.x0 + u1 - (1.15 if top else 0.0), W.y0 + v1, z1 + (HD if top else 0.0), math.pi)
+        dyn.append((fD, MD))
         hD = (MD @ np.array((0.25, -0.18, 2.20, 1.0)))[:3]
         # --- Fahne und Laken
         fu, fv = self.fahne_p; zf = W.z(fu, fv); hoch = ease(ramp(ta, 1540.0, 1541.3)) * (1 - ease(ramp(ta, 1559.4, 1560.6))) - 1.0; HF = 2.95
@@ -332,11 +379,11 @@ class Szene:
             fg = W.fig("fahne", self._fahne); dyn.append((fg, I.place(W.x0 + fu, W.y0 + fv, zf + HF * hoch, 0.0)))
         lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
         if lh > -0.999:
-            v0, v1 = self.lak; u0 = W.uc(v0) - 0.75; zl = max(W.z(u0, v0), W.z(u0, v1)); dyn.append((W.fig("laken", lambda: self._laken(v1 - v0)), I.place(W.x0 + u0, W.y0 + v0, zl + 2.4 * lh, 0.0)))
+            v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)); dyn.append((W.fig("laken", lambda: self._laken(v1_ - v0_)), I.place(W.x0 + u0_, W.y0 + v0_, zl + 2.4 * lh, 0.0)))
         zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 1.85), (W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 1.85)]
         if lh > -0.999:
-            v0, v1 = self.lak; u0 = W.uc(v0) - 0.75; zl = max(W.z(u0, v0), W.z(u0, v1)) + 2.4 * lh
-            self.laken_ecken = [(W.x0 + u0 - 0.03, W.y0 + v1 - 0.05, zl + 2.05), (W.x0 + u0 - 0.03, W.y0 + v0 + 0.05, zl + 2.05), (W.x0 + u0 - 0.03, W.y0 + v0 + 0.05, zl + 1.05), (W.x0 + u0 - 0.03, W.y0 + v1 - 0.05, zl + 1.05)]
+            v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)) + 2.4 * lh
+            self.laken_ecken = [(W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 1.05), (W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 1.05)]
         else: self.laken_ecken = None
         kB = (MB @ np.array((0.0, 0.0, 1.62, 1.0)))[:3]; kD = (MD @ np.array((0.0, 0.0, 1.66, 1.0)))[:3]
         return dyn, kB, kD, hB, hD
@@ -348,26 +395,28 @@ class Szene:
         for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
         g.box((-0.012, 0.02, 1.03), (0.004, b - 0.02, 2.07), (0.95, 0.95, 0.93)); return g
 
-    def cam_frel(self, ta):
-        """Ueber die Schulter des Captains nach Osten; steigt mit ihm langsam hoeher, wenn er auf die Brustwehr klettert, und bleibt dann ruhig."""
-        W = self.W; kf = RW.kf; b = self.pB0; tg = np.array((W.x0 + self.pD1[0], W.y0 + VF2, self.pD1[2] + 1.0))
-        e0 = np.array((W.x0 + b[0] - 2.6, W.y0 + VF + 0.45, b[2] + 2.05)); e1 = np.array((W.x0 + b[0] - 6.0, W.y0 + VF + 0.2, b[2] + 3.6))
-        e2 = np.array((W.x0 + b[0] - 6.8, W.y0 + VF + 0.3, b[2] + 3.85))
-        return KG.fahrt([(1535.0, kf(e0, tg, 34.0)), (1539.4, kf(e0 + (-0.3, 0.0, 0.1), tg, 34.0)), (1543.8, kf(e1, tg, 34.0)), (1562.2, kf(e2, tg, 33.0))], ta)
+    def cam_frel(self, tn):
+        """Ueber die Schulter des Captains nach Osten (Zeit = NEUE Filmzeit). Steigt mit ihm, wenn er hinaufklettert; waehrend Verbeugung und Gruss
+        (1550,5–1556,0, mit der Stille) gleitet sie sehr langsam naeher an ihn heran, bleibt dann ruhig und weicht zuletzt etwas zurueck."""
+        W = self.W; kf = RW.kf; b = self.pB0; tg = np.array((W.x0 + self.pD1[0], W.y0 + VF2, self.pD1[2] + 1.0)); X = lambda du, dv, dz: np.array((W.x0 + b[0] + du, W.y0 + VF + dv, b[2] + dz))
+        H = self.HB
+        return KG.fahrt([(1535.0, kf(X(-2.6, 0.45, 2.05), tg, 34.0)), (1540.6, kf(X(-2.9, 0.45, 2.15), tg, 34.0)), (1545.4, kf(X(-5.2, 1.4, 3.4), tg, 33.0)),
+                         (1550.4, kf(X(-4.6, 1.7, 3.3), tg, 32.0)), (1556.0, kf(X(-1.7, 1.35, H + 1.78), tg, 26.0)), (1557.6, kf(X(-1.9, 1.3, H + 1.74), tg, 26.0)),
+                         (1564.4, kf(X(-4.2, 0.7, 3.2), tg, 30.0))], tn)
 
     def s_frel(self, ta):
-        W = self.W; R = self.R; dyn, kB, kD, hB, hD = self.offiziere(ta); cam = self.cam_frel(ta); lp = None
+        W = self.W; R = self.R; dyn, kB, kD, hB, hD = self.offiziere(ta); tn = getattr(self, "_tn", ta); cam = self.cam_frel(tn); lp = None; still = auf(tn, 1550.8, 1556.6, 0.9)
         e_l = auf(ta, 1544.9, 1556.9, 0.55); e2 = auf(ta, 1557.2, 1559.3, 0.4)
         if max(e_l, e2) > 0.004:
             pd = (W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.15); lc = Cam(pd, 10.5, 72.0, 7.0, 30.0)
-            if ta > 1556.9: lc = Cam(np.array((W.x0 + self.pD0[0], W.y0 + VF2 + 0.6, self.pD0[2] + 1.45)), 8.0, 76.0, 17.0, 30.0)   # zweite Lupe: der Hauptmann wieder im Graben, schiesst zweimal
+            if tn > 1558.9: lc = Cam(np.array((W.x0 + self.pD0[0], W.y0 + VF2 + 0.6, self.pD0[2] + 1.45)), 8.0, 76.0, 17.0, 30.0)   # zweite Lupe: der Hauptmann wieder im Graben, schiesst zweimal
             def schrift(o_, c_):
                 if self.laken_ecken: tuch_text(o_, c_, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
             lp = W.lupe_bild(lc, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2), schrift=schrift, extra=lambda: [W.blitz(hD, ta, t0, 0.8) for t0 in (1557.45, 1558.15)])
         W.ao(cam); W.welt(cam, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2))
         for t0 in (1537.35, 1537.95, 1538.55): W.blitz(hB, ta, t0, 0.5)
         for t0 in (1557.45, 1558.15): W.blitz(hD, ta, t0, 0.8)
-        W.hauch(kB, 0.0, ta, 0, 0.22); o = Overlay(cam)
+        W.hauch(kB, 0.0, tn, 0, 0.22); W.hauch(kD, math.pi, tn, 2, 0.22); o = Overlay(cam)
         if self.fahne_ecken: tuch_text(o, cam, self.fahne_ecken, ["MERRY", "CHRISTMAS"], (150, 36, 30))
         if self.laken_ecken: tuch_text(o, cam, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
         KG.tafel(o, "FRELINGHIEN · 26 DEC · 8:30 A.M.", "2ND ROYAL WELCH FUSILIERS · SAXONS OPPOSITE", auf(ta, 1535.6, 1540.4, 0.4))
@@ -381,14 +430,13 @@ class Szene:
             if q is not None and 1541.3 < ta < 1544.8: schild(o, cam, self.fahne_ecken[1], "A FLAG ON THE PARAPET", auf(ta, 1541.4, 1544.6, 0.35), 70, -60, 24, TEXT)
         if lp is not None:
             an = cam.px((W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.5))
-            titel = "ACROSS THE WAY" if ta < 1548.0 else ("THE GERMAN CAPTAIN" if ta < 1557.0 else "TWO SHOTS IN THE AIR")
-            unter = "A SHEET APPEARS" if ta < 1548.0 else ("SAXON INFANTRY" if ta < 1550.9 else ("BOW · SALUTE" if ta < 1554.1 else ("BACK DOWN" if ta < 1557.0 else None)))
-            KG.lupe(o, lp, (1500.0, 330.0), 215.0, anker=an[:2] if an else None, ein=max(e_l, e2), col=AMBER, titel=titel, unter=unter, seite="l")
-        schild(o, cam, kB + (0.0, 0.0, 0.3), "BOW · SALUTE", auf(ta, 1551.0, 1554.0, 0.35), -60, -150, 26, AMBER)
+            titel = "ACROSS THE WAY" if ta < 1548.0 else ("THE GERMAN CAPTAIN" if tn < 1559.0 else "TWO SHOTS IN THE AIR")
+            unter = "A SHEET APPEARS" if ta < 1548.0 else ("SAXON INFANTRY" if tn < 1550.9 else ("BOW · SALUTE" if tn < 1556.2 else ("BACK DOWN" if tn < 1559.0 else None)))
+            KG.lupe(o, lp, (1500.0 - 90.0 * still, 330.0 + 30.0 * still), 215.0 + 50.0 * still, anker=an[:2] if an else None, ein=max(e_l, e2), col=AMBER, titel=titel, unter=unter if still < 0.5 else None, seite="l")
         a = auf(ta, 1559.6, 1562.3, 0.4)
         if a > 0: KG.tafel(o, "THE WAR IS BACK ON", "AT THIS SPOT", a, farbe=ROT)
         im = R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)
-        return ecke_karte(im, auf(ta, 1537.2, 1544.4, 0.5), ta, [(FREL[0], FREL[1], (232, 176, 72), True), (MILES[0], MILES[1], (206, 206, 196), False)], unter="26 DEC 1914", name="FRELINGHIEN")
+        return im                                                                                   # Runde 13: keine Eckkarte (die grosse Karte war gerade zu sehen)
 
     # ------------------------------------------------------------------------------------------------ F/G · St. Yvon
     def _bau_yvon(self):
@@ -446,31 +494,57 @@ class Szene:
             if q is not None: o.dot(q[:2], 26, AMBER, 0.18 * a); o.dot(q[:2], 7, AMBER, a, outline=(20, 22, 26))
             KG.schild(o, W.P(-W.ab * 0.5, VS + 4.0, 0.1), "WHERE THEY STOOD TWO DAYS AGO", a, 0, 110, 28, AMBER)
         im = R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)
-        return ecke_karte(im, auf(ta, 1564.3, 1570.4, 0.5), ta, [(STY[0], STY[1], (232, 176, 72), True), (FREL[0], FREL[1], (206, 206, 196), False)], unter="26 DEC 1914", name="ST. YVON")
+        return im
 
-    def s_karte2(self, ta):
-        w3 = ramp(ta, 1563.4, 1564.8); im3 = self.s_yvon(ta) if w3 > 0 else None
-        imK, px = self.kbild(ta, punkte=0.0, weg_f=1.0, frel=1.0, miles=0.5, weg_y=ease(ramp(ta, 1561.9, 1563.1)), yvon=ramp(ta, 1562.6, 1563.0))
-        if im3 is None: return imK
-        qy = px(*STY); u = ease(w3); c = (qy[0] + (960 - qy[0]) * u, qy[1] + (540 - qy[1]) * u)
-        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1564.3, 1564.8))
+    # ------------------------------------------------------------------------------------------------ Ortswechsel ueber die herangezoomte Ortskarte (Runde 13, Nutzer 1563/1575)
+    def ortskarte(self, o, ta, von, nach, u_weg, t_an, w=1.0, titel=None, unter=None):
+        """Herangezoomte Karte (0,30 Grad breit) um Messines – St. Yvon – Frelinghien: Front (schematisch), Lys, Orte. von = (lonlat, Name, Unterzeile):
+        wo wir waren (Bernstein, Ring „HERE“), nach = (lonlat, Name, Unterzeile): wohin es geht; Weg waechst mit u_weg, Ringe ab t_an. -> px"""
+        im, px = self.karte("ort"); self.lege(o, im, w)
+        KG.strich(o, KG.glatt(np.array([px(*p) for p in LYS]), 3), 1.0, (62, 92, 132), 5.0, 0.9 * w); q = px(2.955, 50.698); o.text((q[0] + 10, q[1] + 8), "LYS", "Inter-Medium.otf", 20, (110, 140, 180), 0.9 * w, "l", 3.0)
+        P = KG.glatt(np.array([px(*p) for p in FRONT_LOKAL]), 3); KG.strich(o, P, 1.0, ROT, 5.0, 0.85 * w); q = px(*FRONT_LOKAL[1]); o.text((q[0] - 16, q[1] - 6), "FRONT", "Inter-Bold.otf", 18, ROT, 0.9 * w, "r", 3.0)
+        o.text(px(2.84, 50.70), "BRITISH", "Inter-Bold.otf", 22, KHAKI, 0.8 * w, "m", 6.0); o.text(px(2.975, 50.745), "GERMAN", "Inter-Bold.otf", 22, GRAU, 0.8 * w, "m", 6.0)
+        for (ll_, s_) in ((MESS, "MESSINES"), ((2.883, 50.687), "ARMENTIÈRES"), ((2.880, 50.727), "PLOEGSTEERT"), (STY, "ST. YVON"), (FREL, "FRELINGHIEN")):
+            if ll_ in (von[0], nach[0]): continue
+            q = px(*ll_); o.dot(q, 6, HELL, 0.75 * w); o.text((q[0] + 14, q[1] - 4), s_, "Inter-Bold.otf", 20, HELL, 0.75 * w, "l", 2.5)
+        qv, qn = px(*von[0]), px(*nach[0]); d = np.array(qn) - np.array(qv); L = float(np.linalg.norm(d)); nn = np.array((-d[1], d[0])) / max(L, 1.0)
+        Pw = KG.glatt(np.array([qv, (np.array(qv) + np.array(qn)) / 2 + nn * 0.18 * L, qn]), 3); KG.weg(o, Pw, u_weg, AMBER, w, 4.0)
+        pu = 0.85 + 0.15 * math.sin(ta * 2.2); o.dot(qv, 22 * pu, AMBER, 0.16 * w * (1 - 0.6 * ramp(ta, t_an - 0.6, t_an)))
+        marke(o, qv, von[1], w * (1.0 - 0.45 * ramp(ta, t_an - 0.5, t_an)), -70 if qv[0] > qn[0] else 70, 70 if qv[1] > qn[1] else -60, 26, AMBER, sub=von[2], r=7.0)
+        if ta > t_an: KG.ankunft(o, qn, ta, t_an, AMBER, w)
+        marke(o, qn, nach[1], w * ramp(ta, t_an - 0.6, t_an - 0.2), 70 if qn[0] > qv[0] else -70, -60 if qn[1] < qv[1] else 70, 28, AMBER, sub=nach[2], r=7.0)
+        mq = (Pw[len(Pw) // 2][0] + nn[0] * 40, Pw[len(Pw) // 2][1] + nn[1] * 40); km = self.km(von[0], nach[0])
+        o.text(mq, "%.0f KM" % km if km >= 1.5 else "%.1f KM" % km, "Inter-Bold.otf", 22, AMBER, w * ramp(ta, t_an - 1.0, t_an - 0.6), "m", 2.0)
+        if titel: KG.tafel(o, titel, unter, w)
+        return px
+    @staticmethod
+    def km(a, b): return math.hypot((a[0] - b[0]) * 111.32 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 110.9)
+    def obild(self, ta, **kw):
+        R = self.R; self.sonne_aus(); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.shadow(None); R.begin(cam); o = Overlay(cam); px = self.ortskarte(o, ta, **kw)
+        return R.end(o.im, bloom=0.42, thr=1.0, vig=0.32, fade=1.0), px
+    def wechsel(self, ta, A, B, kbild, von_ll, nach_ll, t0, t1, t2, t3):
+        """Ortswechsel ohne Schnitt: t0–t1 die Welt A schliesst sich in den Punkt von_ll der Karte (hinaus), t1–t2 nur die Karte (Weg), t2–t3 die Welt B
+        waechst aus dem Punkt nach_ll (hinein). kbild(ta) -> (Kartenbild, px)."""
+        imK, px = kbild(ta)
+        if ta < t1:
+            q = px(*von_ll); u = ease(1.0 - ramp(ta, t0, t1)); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+            return loch_misch(imK, A(ta), c, 2300.0 * u ** 1.5, ramp(ta, t0, t0 + 0.45))
+        if ta < t2: return imK
+        q = px(*nach_ll); u = ease(ramp(ta, t2, t3)); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+        return loch_misch(imK, B(ta), c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, t3 - 0.45, t3))
+    def k_frel_yvon(self, ta):
+        return self.obild(ta, von=(FREL, "FRELINGHIEN", "26 DEC · 8:30 A.M."), nach=(STY, "ST. YVON", "26 DEC · THAT SAME DAY"), u_weg=ease(ramp(ta, 1561.9, 1563.0)), t_an=1563.0,
+                          titel="THE SAME DAY", unter="4 KM FURTHER NORTH")
 
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
-        ta = t + self.A0
-        def misch(A, B, a, b):
-            w = ease(ramp(ta, a, b)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
+        tn = t + self.A0; ta = alt(tn); self._tn = tn
         if ta < 1505.6: return self.s_anfang(ta)
-        if ta < 1511.2: return self.s_miles(ta, True)
-        if ta < 1512.4: return misch(lambda x: self.s_miles(x, True), lambda x: self.s_miles(x, False), 1511.2, 1512.4)
-        if ta < 1529.7: return self.s_miles(ta, False)
-        if ta < 1530.3: return misch(lambda x: self.s_miles(x, False), self.s_karte1, 1529.7, 1530.3)
+        if ta < 1529.5: return self.s_miles(ta)
         if ta < 1536.7: return self.s_karte1(ta)
-        if ta < 1561.3: return self.s_frel(ta)
-        if ta < 1562.3: return misch(self.s_frel, self.s_karte2, 1561.3, 1562.3)
-        if ta < 1564.8: return self.s_karte2(ta)
-        if ta < 1573.9: return self.s_yvon(ta)
-        return misch(self.s_yvon, lambda x: self.W.auftakt(x)[0], 1573.9, 1574.4)
+        if ta < 1561.0: return self.s_frel(ta)
+        if ta < 1564.8: return self.wechsel(ta, self.s_frel, self.s_yvon, self.k_frel_yvon, FREL, STY, 1561.0, 1562.0, 1563.3, 1564.8)
+        return self.s_yvon(ta)                                                       # Ende: t_befehle beginnt mit demselben Bild und geht ueber die Karte nach Messines
 
 
 if __name__ == "__main__":

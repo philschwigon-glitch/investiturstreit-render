@@ -167,7 +167,8 @@ class Welt(QM.Szene):
                 sp["M"].write(np.asarray(M, float).T.astype("f4").tobytes()); R._svao[k].render()
             sp["M"].write(np.eye(4).T.astype("f4").tobytes())
 
-    def welt(self, cam, L, tl=0.0, dyn=(), stat=(), leben=False, fog=1.0, sc=None):
+    def welt(self, cam, L, tl=0.0, dyn=(), stat=(), leben=False, fog=1.0, sc=None, alpha=None):
+        """alpha = {id(netz[0]): Deckkraft} fuer Netze, die ein-/ausgeblendet werden (Zeitraffer s_ruhe 1512–1515); fehlt ein Netz, gilt 1."""
         R, G = self.R, self.G; R.env = {k: L[k] for k in ("sunDir", "sunCol", "skyCol", "gndCol", "fogCol", "zenith", "stars")}; R.lights = []
         sc = sc or {}; self.schatten(stat, dyn, sc.get("c"), sc.get("rad", 300.0), sc.get("soft", 0.5)); R.shadow(None); R.begin(cam, fog=fog * 0.9 / max(cam.dist * 9.0, 260.0))
         e = np.array(cam.eye, float); D = 0.8 * cam.far
@@ -177,8 +178,13 @@ class Welt(QM.Szene):
                 R.draw(G.m_sonne, I.place(p[0], p[1], p[2], 0.0, rad * D / 6000.0), alpha=al * s, emis=em, lit=0.0, depth_write=False)
         R.draw(G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=L["wa"], lit=0.0, tint=L["wolke"], depth_write=False)
         R.draw(G.m_um); R.draw(self.F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(self.F.m_baum); R.draw(G.m_feld); R.draw(G.m_band); R.draw(G.m_ausbau); R.draw(G.m_feld2)
-        for m in stat: R.draw(m)
-        for m, M in dyn: R.draw(m, M)
+        da = (lambda m: alpha.get(id(m[0]), 1.0)) if alpha else (lambda m: 1.0)
+        for m in stat:
+            a_ = da(m)
+            if a_ > 0.01: R.draw(m, alpha=min(1.0, a_))
+        for m, M in dyn:
+            a_ = da(m)
+            if a_ > 0.01: R.draw(m, M, alpha=min(1.0, a_))
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
 
@@ -248,8 +254,8 @@ class Welt(QM.Szene):
         dyn = []; neu = self.kolonne(ta, dyn); self.ao(cam); self.welt(cam, L, ta, dyn, (self.m_auftakt,), fog=1.0 + 1.6 * w_r); o = Overlay(cam)
         regen(o, ta, 0.85 * ramp(ta, 1582.6, 1584.2))
         if not schrift: return self.R.end(o.im if o.used else None, bloom=0.40, thr=1.0, vig=0.34, fade=1.0), cam
-        KG.tafel(o, "IN FRONT OF MESSINES", "27 DECEMBER 1914", pulse(ta, 1574.7, 1582.3, 0.4, 0.4))
-        g0 = self.gruppen[1]; KG.schild(o, self.P(g0[0], g0[1], 1.9), "STILL BETWEEN THE LINES", pulse(ta, 1575.2, 1577.6, 0.35, 0.4), 110, -110, 26, AMBER)
+        KG.tafel(o, "IN FRONT OF MESSINES", "27 DECEMBER 1914", pulse(ta, 1576.9, 1582.3, 0.4, 0.4))
+        g0 = self.gruppen[1]; KG.schild(o, self.P(g0[0], g0[1], 1.9), "STILL BETWEEN THE LINES", pulse(ta, 1577.3, 1579.6, 0.35, 0.4), 110, -110, 26, AMBER)
         if neu:
             uv = neu[min(2, len(neu) - 1)]; KG.schild(o, self.P(uv[0], uv[1], 1.9), "THE NEW BATTALION", pulse(ta, 1578.0, 1582.3, 0.35, 0.4), -120, -120, 26, KHAKI, sub="RELIEF · 27 DEC")
         ua, va = self.ub(40.0) - 9.0, 40.0
@@ -258,6 +264,5 @@ class Welt(QM.Szene):
         g1 = self.gruppen[0]; KG.schild(o, self.P(g1[0], g1[1], 1.9), "THE NEW ONES CARRY ON", pulse(ta, 1580.3, 1582.4, 0.35, 0.4), 100, -100, 26, AMBER)
         KG.tafel(o, "THE RAIN RETURNS", "THAW AFTER THE FROST", pulse(ta, 1582.7, 1586.4, 0.4, 0.4), farbe=HELL)
         im = self.R.end(o.im if o.used else None, bloom=0.40, thr=1.0, vig=0.34, fade=1.0)
-        b = pulse(ta, 1574.6, 1582.0, 0.5, 0.5)
-        if b > 0: im = lageplan.abschnitt(im, b, ta, "mitte", unter="27 DECEMBER 1914")
+        # Runde 13: keine Eckkarte mehr – t_befehle kommt jetzt ueber die grosse Ortskarte (St. Yvon -> Messines) hier herein
         return im, cam

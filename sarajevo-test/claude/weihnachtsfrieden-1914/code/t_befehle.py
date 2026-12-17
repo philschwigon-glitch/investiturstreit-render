@@ -83,12 +83,18 @@ class Szene(SR.Szene):
         if key not in self._k:
             if key == "nah": self._k[key] = self.K.bild(2.90, 50.675, 0.80, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
             if key == "wf": self._k[key] = self.K.bild(5.3, 49.3, 11.6, {K.D: (GRAU, 0.75)}, fluesse=("Rhein", "Rhine"))
+            if key not in self._k: return super().karte(key)
         return self._k[key]
 
     def kartenbild(self, ta, zeichne, fade=1.0):
         """Fertiges Kartenbild (leere Welt, gleiche Nachbearbeitung wie r_hand/s_ruhe). zeichne(o) -> px."""
         R = self.R; self.sonne_aus(); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.shadow(None); R.begin(cam); o = Overlay(cam); px = zeichne(o)
         return R.end(o.im, bloom=0.42, thr=1.0, vig=0.32, fade=fade), px
+
+    def k_yvon_mess(self, ta):
+        """Runde 13 (Nutzer 1575: „wo sind wir auf der Karte?“): aus St. Yvon hinaus, Weg nach Messines (Wenzls Abschnitt), hinein."""
+        return self.obild(ta, von=(SR.STY, "ST. YVON", "26 DEC"), nach=(MESS, "MESSINES", "27 DEC · WENZL'S SECTOR"), u_weg=ease(ramp(ta, 1575.2, 1576.1)), t_an=1576.1,
+                          titel="IN FRONT OF MESSINES", unter="27 DECEMBER 1914")
 
     # ------------------------------------------------------------------------------------------------ Karten 2 und 4: die Stäbe (kuehl)
     def grund_nah(self, o, w=1.0, kuehl=1.0):
@@ -211,23 +217,68 @@ class Szene(SR.Szene):
         a = ramp(ta, 1626.9, 1627.4) * e
         if a > 0: o.text((1230 + 92 * 3, 778), "LAST LINE", "Inter-Bold.otf", 13, AMBER, a, "m", 1.5)
 
+    ZB, ZH, ZROT = 720, 540, -1.6                                                                                       # Zeitungsblatt (logische Pixel), Drehung in Grad
+    def _zeitung_bild(self):
+        """Runde 13 (Nutzer: „Zeitungsartikel echter“): Druckbild eines Zeitungsblatts als Bild (Overlay, flach -> kein Flimmern): Zeitungspapier mit Korn und
+        vergilbtem Rand, Datumszeile „LONDON, JANUARY 1915“ zwischen Doppellinien, vier Spalten Satz mit Spaltenlinien, kleine Zwischenzeilen. KEIN Zeitungskopf,
+        KEIN Blattname, KEINE Schlagzeile: der Satz ist unleserlich (Fantasiewoerter in einer Zeitungsschrift), nur das Druckbild wirkt echt.
+        -> (RGBA in QS-Aufloesung, Spalten-Rechtecke in Blattkoordinaten)"""
+        if getattr(self, "_zb", None) is not None: return self._zb
+        from PIL import ImageFont, ImageFilter
+        QS = drei.QS; s = 2 * QS; Wp, Hp = self.ZB * s, self.ZH * s; r = np.random.default_rng(1915)
+        F = lambda n, px: ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSerif-" + n + ".ttf", int(px * s))
+        A = np.full((Hp, Wp, 3), (224, 217, 196), np.float32); A += r.normal(0, 4.0, (Hp, Wp, 1)); yy, xx = np.mgrid[0:Hp, 0:Wp]
+        rd = np.minimum(np.minimum(xx, Wp - 1 - xx), np.minimum(yy, Hp - 1 - yy)) / (26.0 * s); A *= (0.90 + 0.10 * np.clip(rd, 0, 1))[..., None]     # Rand vergilbt
+        A[..., 2] *= 0.97; im = Image.fromarray(np.clip(A, 0, 255).astype(np.uint8)).convert("RGBA"); d = ImageDraw.Draw(im); tinte = (38, 34, 30, 255)
+        m = 22 * s; y = 14 * s
+        d.line((m, y, Wp - m, y), fill=tinte, width=int(1.0 * s)); d.line((m, y + 3 * s, Wp - m, y + 3 * s), fill=tinte, width=int(0.5 * s)); y += 7 * s
+        f = F("Regular", 12.5); txt = "LONDON,  JANUARY,  1915."; bb = d.textbbox((0, 0), txt, font=f); d.text(((Wp - (bb[2] - bb[0])) / 2, y), txt, font=f, fill=tinte)
+        y += 19 * s; d.line((m, y, Wp - m, y), fill=tinte, width=int(0.5 * s)); d.line((m, y + 3 * s, Wp - m, y + 3 * s), fill=tinte, width=int(1.0 * s)); y += 10 * s
+        silben = ["the", "an", "of", "re", "con", "tra", "ment", "ing", "ed", "ter", "ly", "sion", "ver", "ble", "pro", "der", "ous", "ish", "al", "com", "per", "mis", "ure", "ance", "ward", "ton"]
+        wort = lambda: "".join(silben[int(r.integers(len(silben)))] for _ in range(int(r.integers(1, 4))))
+        fz = F("Regular", 9.2); fh = F("Bold", 10.5); n = 4; gap = 12 * s; cw = (Wp - 2 * m - (n - 1) * gap) / n; spalten = []; lz = 11.6 * s
+        for c in range(n):
+            x0 = m + c * (cw + gap); yy_ = y
+            if c: d.line((x0 - gap / 2, y, x0 - gap / 2, Hp - 16 * s), fill=(70, 64, 56, 255), width=max(1, int(0.4 * s)))
+            k = 0
+            while yy_ < Hp - 26 * s:
+                if k % 17 == 0:                                                                                           # Zwischenzeile (fett, kurz, mittig)
+                    w_ = " ".join(wort().upper() for _ in range(int(r.integers(2, 4)))); bb = d.textbbox((0, 0), w_, font=fh)
+                    if bb[2] - bb[0] < cw: d.text((x0 + (cw - (bb[2] - bb[0])) / 2, yy_ + 2 * s), w_, font=fh, fill=tinte)
+                    yy_ += lz * 1.5; k += 1; continue
+                zeile = []; L = 0.0; ende = (k % 17 == 16) or r.random() < 0.06
+                while True:
+                    w_ = wort(); lw = d.textlength(w_ + " ", font=fz)
+                    if L + lw > cw and zeile: break
+                    zeile.append(w_); L += lw
+                if ende: zeile = zeile[:max(1, int(len(zeile) * r.uniform(0.3, 0.7)))]
+                if not ende and len(zeile) > 1:                                                                            # Blocksatz
+                    tw = sum(d.textlength(w_, font=fz) for w_ in zeile); sp = (cw - tw) / (len(zeile) - 1); x = x0
+                    for w_ in zeile: d.text((x, yy_), w_, font=fz, fill=(46, 42, 38, 255)); x += d.textlength(w_, font=fz) + sp
+                else: d.text((x0 + (10 * s if k % 17 == 1 else 0), yy_), " ".join(zeile), font=fz, fill=(46, 42, 38, 255))
+                yy_ += lz; k += 1
+            spalten.append((x0 / s, y / s, (x0 + cw) / s, (Hp - 20 * s) / s))
+        im = im.filter(ImageFilter.GaussianBlur(0.35 * s))                                                                    # Druck etwas weich (Zeitungspapier)
+        im = im.resize((self.ZB * QS, self.ZH * QS), Image.LANCZOS); self._zb = (im, spalten); return self._zb
+
     def zeitung(self, o, ta, a):
-        """Zeitungsblatt, Januar 1915: Spalten (Grauzeilen), eine Spalte markiert – ohne Kopf, ohne Schlagzeile."""
+        """Zeitungsblatt, Januar 1915 (Druckbild, siehe _zeitung_bild); die zweite Spalte wird markiert („HIS LETTER“)."""
         if a <= 0.004: return
-        x0, y0, b, h = 1060 + 300 * (1 - ease(min(1.0, a * 1.15))), 130, 720, 520
-        o.plate((x0 + 6, y0 + 8, x0 + b + 6, y0 + h + 8), 0.35 * a, fill=(0, 0, 0), border=(0, 0, 0), radius=3); o.plate((x0, y0, x0 + b, y0 + h), 0.96 * a, fill=(222, 218, 206), border=(160, 154, 140), radius=3)
-        o.text((x0 + b / 2, y0 + 22), "LONDON · JANUARY 1915", "Inter-Bold.otf", 22, KOPF, a, "m", 3.0, shadow=False); o.line([(x0 + 24, y0 + 62), (x0 + b - 24, y0 + 62)], (120, 114, 100), 2.0, a)
-        r = np.random.default_rng(15)
-        for c in range(3):
-            cx = x0 + 28 + c * (b - 56) / 3; cw = (b - 56) / 3 - 22
-            for k in range(17):
-                yy = y0 + 86 + 24 * k; L = cw * (r.uniform(0.55, 1.0) if k % 6 != 5 else r.uniform(0.25, 0.5))
-                o.line([(cx, yy), (cx + L, yy)], (150, 146, 136), 5.0, a * 0.8)
-        e = ramp(ta, 1636.0, 1636.6) * a; cx = x0 + 28 + (b - 56) / 3
+        QS = drei.QS; im, sp = self._zeitung_bild(); x0, y0 = 1060 + 300 * (1 - ease(min(1.0, a * 1.15))), 120
+        rot = im.rotate(self.ZROT, resample=Image.BICUBIC, expand=True); sh = Image.new("RGBA", rot.size, (0, 0, 0, 0)); sh.putalpha(rot.getchannel("A").point(lambda v: int(v * 0.45)))
+        from PIL import ImageFilter; sh = sh.filter(ImageFilter.GaussianBlur(8 * QS))
+        cx, cy = x0 + self.ZB / 2, y0 + self.ZH / 2; ox, oy = int(cx * QS - rot.size[0] / 2), int(cy * QS - rot.size[1] / 2)
+        for lay, dx in ((sh, 9), (rot, 0)):
+            if a < 1.0: lay = lay.copy(); lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+            o.im.alpha_composite(lay, (ox + int(dx * QS), oy + int(dx * QS)))
+        o.used = True
+        e = ramp(ta, 1636.0, 1636.6) * a
         if e > 0:
-            o.plate((cx - 10, y0 + 74, cx + (b - 56) / 3 - 2, y0 + 86 + 24 * 16 + 14), 0.0, fill=(0, 0, 0), border=AMBER, radius=4)
-            KG.strich(o, np.array([(cx - 10, y0 + 74), (cx + (b - 56) / 3 - 2, y0 + 74), (cx + (b - 56) / 3 - 2, y0 + 86 + 24 * 16 + 14), (cx - 10, y0 + 86 + 24 * 16 + 14), (cx - 10, y0 + 74)]), 1.0, AMBER, 3.0, e)
-            o.plate((cx + 10, y0 + h - 2, cx + 230, y0 + h + 44), 0.85 * e); o.text((cx + 120, y0 + h + 8), "HIS LETTER", "Inter-Bold.otf", 20, AMBER, e, "m", 2.0)
+            w_ = math.radians(-self.ZROT); c, s_ = math.cos(w_), math.sin(w_)
+            P = lambda x, y: (cx + (x - self.ZB / 2) * c - (y - self.ZH / 2) * s_, cy + (x - self.ZB / 2) * s_ + (y - self.ZH / 2) * c)
+            xa, ya, xb, yb = sp[1]; Q = np.array([P(xa - 6, ya - 4), P(xb + 6, ya - 4), P(xb + 6, yb + 4), P(xa - 6, yb + 4), P(xa - 6, ya - 4)])
+            KG.strich(o, Q, 1.0, AMBER, 3.0, e); q = P((xa + xb) / 2, yb + 4)
+            o.plate((q[0] - 110, q[1] + 10, q[0] + 110, q[1] + 56), 0.85 * e); o.text((q[0], q[1] + 20), "HIS LETTER", "Inter-Bold.otf", 20, AMBER, e, "m", 2.0)
 
     def karte_miles(self, ta):
         lp = self.miles_lupe_t(ta) if 1625.2 < ta < 1631.6 else None
@@ -312,6 +363,7 @@ class Szene(SR.Szene):
         ta = t + self.A0
         def misch(A, B, a, b):
             w = ease(ramp(ta, a, b)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
+        if ta < 1577.4: return self.wechsel(ta, self.s_yvon, lambda x: self.W.auftakt(x)[0], self.k_yvon_mess, SR.STY, MESS, 1574.4, 1575.3, 1576.2, 1577.4)   # Runde 13: St. Yvon -> Karte -> Messines
         if ta < 1586.0: return self.W.auftakt(ta)[0]
         if ta < 1587.3:                                                                                            # die Welt schliesst sich in den Punkt Messines
             im3 = self.W.auftakt(ta)[0]; imK, px = self.karte_staebe(ta); qm = px(*MESS); u = ease(1.0 - ramp(ta, 1586.0, 1587.2))

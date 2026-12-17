@@ -1,210 +1,179 @@
-"""w · Kain und Abel (30:33,3–32:08,8 der Aufnahme v2; A0 = 1833,3, DUR = 95,5): die Geschichte vom Anfang der Bibel – das Opfer, der Zorn, die
-Suende vor der Tuer –, dann Jesu Worte (lieben, Gutes tun, segnen, beten: alles Dinge, die man TUN kann), Vergebung (die Toten lagen noch im Gras),
-die eine Stelle, an der man entscheidet (der Schmerz, der einem gereicht wurde, und die eigenen Haende) und der Satz des Paulus.
+"""w · Es geht auch umgekehrt (Sprecherdatei v3, 30:37,7–31:54,8; A0 = 1837,7, DUR = 77,1): Das Gute geschieht nicht, weil man sich ploetzlich gut fuehlt,
+sondern wenn man waehlt – auch gegen das Gefuehl. Zehmisch, der Fremde mit der Zigarrenkiste, der 18-Jaehrige aus Schwandorf: keiner wartete. Mut, Kraft,
+der Wendepunkt. Was danach kam, steht in den Briefen (Miles, Bairnsfather); die Kette: ein Pfiff -> zwei Maenner im Draht -> Hunderte auf einem Feld.
+(Dateiname/Klasse „w_kain“ bleiben wegen des Renderaufrufs; Kain und Abel gehoeren nicht mehr zum Text. Plan: quellen/plan-schluss-v3.md.)
 
-ZEITEN (Filmsekunden der Sprecherdatei v2; Satzanfaenge aus quellen/wortzeiten-1500-1989s.txt):
- 1833,88 the Bible tells a story right at the beginning · 1836,48 about two brothers Cain and Abel · 1839,70 God looks with favor on Abel's offering ·
- 1842,18 but not on Cain's and Cain grows angry · 1845,71 and the person that anger turns against is his brother · 1849,13 who has done nothing to him ·
- 1851,21 before anything happens · 1853,18 God speaks to Cain at that moment · 1856,22 the anger is already there · 1858,49 the deed is not, and God says to him ·
- 1862,15 sin is crouching at the door · 1864,62 but you must rule over it · 1867,32 later Jesus puts it even more precisely · 1870,49 and it's easy to miss
- which words he chooses · 1873,48 love your enemies, do good to those who hate you · 1877,75 bless, pray · 1880,31 these are all things you can do ·
- 1882,02 while everything inside you still looks very different · 1885,92 and what if the person in front of you · 1887,72 really is the one who did something
- to you · 1890,90 Jesus is talking about him too · 1893,02 when he talks about forgiveness · 1895,05 forgiving doesn't mean nothing happened; at Christmas ·
- 1898,68 the dead were still lying in the grass · 1900,97 and nobody pretended they weren't · 1903,30 whoever has done wrong is still responsible for it ·
- 1907,07 but there's one place where you get to decide · 1909,62 how the story goes on · 1911,55 the place where the pain you were handed · 1913,62 could reach
- the next person · 1915,12 through your hands; maybe the pain comes back tomorrow · 1919,22 then tomorrow you decide again · 1922,02 Paul found one sentence for it ·
- 1924,37 do not be overcome by evil · 1926,62 but overcome evil with good (–1928,5).
+ZEITEN (Filmsekunden, quellen/wortzeiten-v3-schluss.txt; Satzenden aus silencedetect −32 dB / 0,18 s):
+ 1838,15 but it works the other way, too (–1839,87) · 1840,33 good doesn't happen because you suddenly feel good (–1843,61) · 1844,13 it happens the moment you
+ use your choice, and decide to do the good thing, even while everything inside you is still against it (–1852,19) · 1852,91 Zehmisch didn't wait until he liked
+ the enemy (–1855,40) · 1855,96 the stranger with the box of cigars didn't wait until he wasn't afraid anymore (–1860,23) · 1860,59 and an eighteen year old from
+ Schwandorf didn't wait until the hatred was gone (–1864,86) · 1865,49 every one of them could have done otherwise (–1867,81) · 1868,38 they chose the good anyway ·
+ 1870,45 against their own feelings (–1872,12) · 1872,65 that's not recklessness · 1874,33 it takes courage · 1875,77 and real strength (–1876,92) · 1877,56 and
+ that's where the real turning point lies (–1879,83) · 1880,45 only through the good deed can the evil inside you begin to give way (–1884,60) · 1885,22 what
+ happened next is in the letters they wrote afterward (–1887,88) · 1888,47 Miles can't bring himself to shoot them anymore (–1890,89) · 1891,43 Bairnsfather finds
+ not an atom of hate that day, on either side (–1895,40) · 1896,00 the good deed makes room for a better feeling (–1898,67) · 1899,08 and that feeling makes the
+ next good deed possible (–1901,72) · 1902,30 one whistle on two fingers leads to two men in the wire (–1905,82) · 1906,28 two men lead to hundreds in a field
+ (–1908,58) · 1909,10 that's how good takes root (–1910,80) · 1911,22 not through big words, but one decision at a time (–1914,59; Grenze 1914,8).
 
-EINSTELLUNGEN (sechs, weiche Ueberblendungen; Kamera ruhig, Azimut-Wege kurz):
- 1  1833,3–1867,7  die zeitlose Welt (w_welt.Welt), EINE Fahrt: Aufblende aus Dunkel ueber Huegelland, Acker und Herde; zwei Brueder an zwei Opferfeuern.
-                   1839,7 Abels Rauch steigt gerade, warmes Licht von oben; 1842,2 Kains Rauch bleibt am Boden, weicher roter Hof um ihn (Zorn; seine Kleiderfarben bleiben);
-                   1845,7 er wendet den Kopf zum Bruder (Abel weidet ruhig weiter: „HIS BROTHER“); 1849–1854 Kain geht zur Huette; 1853,2 Licht von oben auf
-                   Kain (Gott spricht – nur Licht); Tafel ANGER/DEED; 1862,2 dunkler, kuehler, geduckter Schatten auf der Schwelle, Zitat Gen 4,7 im Takt; Fahrt in die
-                   dunkle Tueroeffnung.
- 2  1867,7–1872,6  die Tueroeffnung wird zum Eingang von Wenzls Unterstand (front.Front: Blick aus dem Graben durch die Zeltbahn auf den Schreibenden).
- 3  1872,6–1894,8  Heiligabend bei St. Yvon: Kerzen und Baeumchen auf der saechsischen Brustwehr (Standbild aus n_begegnung 1060,0 ueber fremd.py, langsam
-                   naeher); Jesu Worte (Lk 6,27–28 in den Worten des Sprechers) Wort fuer Wort, die vier Verben in Bernstein; „THINGS YOU CAN DO“; innen bleibt es
-                   anders (der Bildrand wird leicht rot). Dann ein Schema: der Mensch gegenueber, ein roter Pfeil (er hat dir etwas getan), „FORGIVENESS“.
- 4  1894,8–1902,8  Weihnachtstag: Traeger bringen die zugedeckten Toten vom 19. 12. (Standbild p_weihnachtstag 1112,0).
- 5  1902,8–1907,0  die Graeberreihen beider Seiten (Standbild p_weihnachtstag 1121,0, ohne dessen Tafel).
- 6  1907,0–1928,8  drei Paar Haende am Tisch bei Kerzenlicht (w_welt.Haende): ein roter Faden kommt von links an, wird nicht weitergereicht und wird
-                   Bernstein; morgen noch einmal. Ab 1921,8 die Paulus-Tafel (Roem 12,21) im Takt; ab 1927,9 blendet darunter die Westfront-Karte ein
-                   (x_schluss beginnt mit genau diesem Bild).
-Uebergaben: Anfang = Aufblende aus Dunkel (Pause 1832,7–1833,9). Ende = Westfront-Karte mit Paulus-Tafel (w_welt.karte_grund/paulus, bildgleich in x_schluss).
+BLOECKE (weiche Ueberblendungen; Rueckblicke ueber rueck.py ohne deren Schrift; lebend nur q_messines und r_hand, je EIN Block; alle Standbilder einer fremden
+Szene werden beim einmaligen Laden gemerkt):
+ 0 1837,7–1840,0  Fortsetzung des Schlussbilds von v_augenblicke (Karte, Schema THE DEED -> THE FEELING); 1838,2 wird das Schema Bernstein, „THE OTHER WAY, TOO“.
+ 1 1840,0–1852,6  die Haende am Tisch (w_welt.Haende, dieselben wie in v): der rote Faden liegt in den mittleren Haenden; „YOUR CHOICE“ – er wird Bernstein
+                  und warm, waehrend der Bildrand rot bleibt („EVERYTHING INSIDE YOU · STILL AGAINST IT“).
+ 2 1852,6–1855,7  Standbild m_heiligabend 896,0 (Zehmisch schreibt seinen Befehl), langsam naeher.
+ 3 1855,7–1860,4  q_messines lebend 1224,8 -> 1229,5: der Mann mit der Zigarrenkiste geht, waehrend drueben noch geschossen wird.
+ 4 1860,4–1865,2  r_hand lebend 1346,6 -> 1350,4 (Tempo 0,8): ein Englaender gibt Wenzl die Hand.
+ 5 1865,2–1877,2  die drei Augenblicke als gerahmte Bilder; Worte im Takt; die Rahmen werden Bernstein (THEY CHOSE THE GOOD ANYWAY).
+ 6 1877,2–1885,0  dunkler Grund: das Feindbild-Zeichen (rot) – Bernstein-Licht waechst von unten, das Zeichen verblasst („BEGINS TO GIVE WAY“).
+ 7 1885,0–1891,2  Standbild s_ruhe 1521,5 (Miles' Stellung, der Blick zur deutschen Brustwehr), Satz in den Worten des Sprechers.
+ 8 1891,2–1896,0  Standbild u_schicksale 1675,0 (Bairnsfather zeichnet), „NOT AN ATOM OF HATE · ON EITHER SIDE“ im Takt.
+ 9 1896,0–1914,8  Schema GOOD DEED -> BETTER FEELING -> NEXT GOOD DEED; dann die Kette aus drei Bildern, die waechst: Pfiff (m 899,5) -> zwei im Draht
+                  (n_begegnung 947,0) -> Hunderte auf einem Feld (p_weihnachtstag 1190,0); Bernstein-Glieder; 1913,9–1914,8 Blende auf die Westfront-Karte
+                  (x_schluss beginnt damit).
 
-ANNAHMEN (historisch/biblisch korrekt geht vor Bildwunsch; alles nicht Belegte steht hier):
- · Genesis 4 ist im Bild ein SINNBILD in der Bildsprache des Films: Landschaft, Huette, Pferch, Altaere, Kleidung, Farben sind frei gestaltet (siehe w_welt.py).
-   Der Text sagt nur: Kain bebaut das Feld, Abel huetet Schafe; beide bringen ein Opfer; Gott sieht auf Abels Opfer, auf Kains nicht; Kain wird zornig;
-   Gott spricht zu ihm. Wie man das „Ansehen“ erkannte, sagt der Text nicht – der gerade steigende Rauch mit warmem Licht ist Bildsprache.
- · Gott und Jesus erscheinen nicht als Figur: nur Licht von oben bzw. Schrift.
- · Die Tat (Gen 4,8) wird nicht gezeigt – der Sprecher hoert vorher auf. Kain geht nur zur Huette zurueck (Bildentscheid); die „Suende an der Tuer“ ist ein
-   dunkler, kuehler, geduckter Schatten quer ueber der Schwelle (kein Fleck, keine Fluessigkeit, kein Wesen).
- · Bibeltexte im Bild sind die Worte des Sprechers (Gen 4,7; Lk 6,27–28; Roem 12,21); Stellenangaben als Kopfzeile. Der Sprecher sagt „Jesus“ ohne Stelle:
-   „love your enemies, do good to those who hate you, bless, pray“ entspricht Lk 6,27–28 (Mt 5,44 hat nur lieben und beten).
- · Die Rueckblicke sind unveraenderte Standbilder der frueheren Szenen (Kerzen: n_begegnung 1060,0; Traeger: p_weihnachtstag 1112,0; Graeber 1121,0), nur
-   langsam vergroessert und abgedunkelt; ihre eigenen Tafeln liegen ausserhalb des Ausschnitts.
- · Der Unterstand in Einstellung 2 ist front.Front wie in a_brief/r_hand (28. 12., Nacht, Kerze); Wenzl = front.schreiber (dieselbe Figur wie dort).
- · Die Haende in Einstellung 6 gehoeren niemand Bestimmtem (nur die Kugelhaende auf dem Tisch, keine Aermel, keine Uniform); der rote Faden ist ein Bildzeichen fuer „the pain you were handed“."""
+ANNAHMEN: Rueckblicke sind unveraenderte Bilder der frueheren Szenen (ohne deren Schrift). „Hunderte auf einem Feld“ zeigt das Fussballbild aus p_weihnachtstag
+(25./26. 12.; wie viele Maenner dort genau standen, sagt der Sprecher nicht – „hundreds“ steht nur als sein Wort). Miles: der Satz steht in den Worten des Sprechers
+(OHNE Anfuehrungszeichen – Zusammenfassung, kein Briefzitat); Bairnsfather: „not an atom of hate … on either side“ wie in u_schicksale. Haende/Faden und das
+Schema sind Bildsprache fuer den Sprechertext; die Haende gehoeren niemand Bestimmtem."""
 import math
 import numpy as np
-from PIL import Image
-import drei, gemein as KG, front, fremd, w_welt as WW
-from drei import Cam, Overlay, ramp, ease, AMBER, TEXT, TEXT_DIM, RED
-from r_hand import worte, zbox, schild, auf
+import drei, gemein as KG, w_welt as WW, rueck as RK
+from drei import Cam, Overlay, ramp, ease, AMBER, TEXT, TEXT_DIM
+from r_hand import worte, zbox, schild
+from e_lechfeld import feind
+from v_augenblicke import schema, HASS
 
 ROT, HELL = KG.ROT_T, (206, 212, 224)
-SCHNITT = ((1867.7, 0.55), (1872.6, 0.5), (1894.8, 0.55), (1902.8, 0.5), (1907.0, 0.6))
-FRZ = {"n_begegnung": (1060.0,), "p_weihnachtstag": (1112.0, 1121.0)}             # Standbilder aus frueheren Szenen (Filmsekunden)
+WARM = (255, 214, 150)
+auf = RK.auf
+STILL = {"m_heiligabend": (896.0, 899.5), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1675.0,),
+         "n_begegnung": (947.0,), "p_weihnachtstag": (1190.0,)}
+LEBEND = ("q_messines", "r_hand")
+DREI = ((("m_heiligabend", 896.0), "KURT ZEHMISCH", "24 DEC 1914"), (("q_messines", 1226.0), "A BOX OF CIGARS", "25 DEC 1914"), (("r_hand", 1349.5), "18 · FROM SCHWANDORF", "26 DEC 1914"))
+KETTE = ((("m_heiligabend", 899.5), "ONE WHISTLE", 1902.4, 360), (("n_begegnung", 947.0), "TWO MEN IN THE WIRE", 1904.1, 470), (("p_weihnachtstag", 1190.0), "HUNDREDS IN A FIELD", 1906.4, 600))
 
-def zeile_farbig(o, t, Z, cx, y, size, alpha, fnt="Inter-SemiBoldItalic.otf", d=0.16):
-    """Eine Zeile im Takt, jedes Wort mit eigener Farbe/Deckkraft: Z = [(wort, zeit, farbe, k)]."""
-    if alpha <= 0.004: return
-    QS = drei.QS; f = drei.font(fnt, size); lw = f.getlength(" ") / QS; ws = [f.getlength(w) / QS for w, *_ in Z]; x = cx - (sum(ws) + lw * (len(Z) - 1)) / 2
-    for (w, tw, col, k), b in zip(Z, ws): o.text((x, y), w, fnt, size, col, alpha * k * ramp(t, tw - d, tw + d), "l", 0.0); x += b + lw
 
 class Szene:
-    name = "w_kain"; A0 = 1833.3; DUR = 95.5; out = "w_kain.mp4"
+    name = "w_kain"; A0 = 1837.7; DUR = 77.1; out = "w_kain.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.W = WW.Welt(R); self.H = WW.Haende(R); self.F = F = front.Front(R); F.neu = True; self.fr = fremd.Fremd(max_n=1); self._frz = {}; self._sonne = None
-        T, Wd = WW.TUER, WW
-        # 1 · die Welt: eine ruhige Fahrt (Ziel x, y, z, Abstand, Azimut, Hoehe, Bildwinkel)
-        self.k1 = [(1833.3, (0.0, 2.5, 1.4, 36.0, 0.0, 13.0, 38.0)), (1838.8, (-0.6, 2.2, 1.7, 27.0, -4.0, 11.0, 38.0)), (1841.8, (-2.4, 2.2, 3.2, 22.0, -7.0, 9.0, 38.0)),
-                   (1845.0, (1.6, 1.0, 1.4, 16.5, 5.0, 8.5, 38.0)), (1848.6, (-0.2, 1.4, 1.3, 20.0, 4.0, 9.0, 38.0)), (1853.0, (2.9, 3.8, 1.2, 12.0, 16.0, 9.0, 38.0)),
-                   (1858.4, (2.6, 5.8, 1.05, 8.6, 22.0, 10.0, 38.0)), (1865.0, (2.3, 6.5, 1.0, 6.6, 20.0, 8.0, 38.0)), (1868.4, (2.0, 7.4, 0.95, 1.4, 8.0, 2.0, 38.0))]
-        # 2 · Unterstand: aus dem Graben durch die Oeffnung auf den Schreibenden (Blick nach Osten)
-        W_ = F.W; self.k2 = [(1867.2, (*W_(1.55, 1.00, -0.92), 2.1, 88.0, 2.0, 38.0)), (1873.2, (*W_(1.80, 1.02, -0.98), 1.45, 82.0, 9.0, 38.0))]
-        self.z1 = [worte("“SIN IS CROUCHING AT THE DOOR,", 1862.15, 1864.4), worte("BUT YOU MUST RULE OVER IT.”", 1864.62, 1866.8)]
+        self.R = R = drei.Renderer(); self.H = WW.Haende(R); self.RK = RK.Rueck(R, STILL, LEBEND)
+        self.folge = RK.Folge([(1837.7, self.s_schema, None), (1840.0, self.s_haende, None), (1852.6, self.s_zehmisch, "m_heiligabend"), (1855.7, self.s_zigarren, "q_messines"),
+                               (1860.4, self.s_hand, "r_hand"), (1865.2, self.s_drei, None), (1877.2, self.s_wende, None), (1885.0, self.s_miles, "s_ruhe"),
+                               (1891.2, self.s_bairns, "u_schicksale"), (1896.0, self.s_kette, None)],
+                              (0.45, 0.45, 0.4, 0.4, 0.45, 0.5, 0.5, 0.45, 0.5))
+        self.z_b = [worte("“NOT AN ATOM OF HATE", 1892.6, 1893.9), worte("ON EITHER SIDE”", 1894.2, 1895.3)]
+        self.z_m = [worte("MILES CAN'T BRING HIMSELF", 1888.5, 1889.6), worte("TO SHOOT THEM ANYMORE", 1889.7, 1890.8)]
 
-    # ------------------------------------------------------------------------------------------------ Helfer
     def ao(self, cam):
         if drei.LOOK: R = self.R; R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9)); nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_
-    def ende(self, o, bloom=0.42, vig=0.32, fade=1.0): return self.R.end(o.im if o.used else None, bloom=bloom, thr=1.0, vig=vig, fade=fade)
-    def frz(self, modul, t):
-        """Standbild einer frueheren Szene (einmal gerechnet; alle Bilder eines Moduls auf einmal, dann wird die fremde Szene freigegeben)."""
-        if (modul, t) not in self._frz:
-            for tt in FRZ[modul]: self._frz[(modul, tt)] = np.array(self.fr.bild(modul, tt))
-            self.fr.frei(modul); self.R.ctx.__enter__()                                    # der eigene GL-Kontext muss nach der fremden Szene wieder aktuell sein (sonst zeichnen alte Netze nicht)
-        return self._frz[(modul, t)]
-    def kenburns(self, a, z, cx=0.5, cy=0.5, dunkel=1.0):
-        """Ausschnitt um (cx, cy) (Anteile), Vergroesserung z >= 1, weich skaliert; dunkel = Helligkeitsfaktor. -> RGB-Feld in voller Groesse."""
-        h, w = a.shape[:2]; cw, ch = w / z, h / z; x0 = float(np.clip(cx * w - cw / 2, 0, w - cw)); y0 = float(np.clip(cy * h - ch / 2, 0, h - ch))
-        im = Image.fromarray(a).resize((w, h), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)); b = np.asarray(im).astype(np.float32)
-        if dunkel != 1.0: b = b * dunkel
-        return b
-    def mit_overlay(self, b, o):
-        """RGB-Feld (float) + Overlay (RGBA) -> uint8."""
-        if not o.used: return np.clip(b + 0.5, 0, 255).astype(np.uint8)
-        ov = np.asarray(o.im).astype(np.float32); al = ov[..., 3:4] / 255.0
-        return np.clip(b * (1 - al) + ov[..., :3] * al + 0.5, 0, 255).astype(np.uint8)
 
-    # ------------------------------------------------------------------------------------------------ 1 · die Welt
-    def s_welt(self, ta):
-        R = self.R; cam = KG.fahrt(self.k1, ta); self.ao(cam); W = self.W
-        gunst = ramp(ta, 1839.7, 1841.8); tief = ramp(ta, 1842.2, 1844.2); zorn = ramp(ta, 1842.6, 1844.6); gott = ramp(ta, 1853.2, 1854.8) * (1 - 0.6 * ramp(ta, 1866.6, 1868.0)); su = ramp(ta, 1860.9, 1862.5)
-        W.bild(cam, ta, gunst=gunst * (1 - 0.5 * ramp(ta, 1856.0, 1859.0)), tief=tief, zorn=zorn, gott_k=gott, suende=su); self._sonne = "w"
-        o = Overlay(cam)
-        KG.tafel(o, "CAIN AND ABEL", "GENESIS 4", auf(ta, 1834.2, 1839.4, 0.45))
-        schild(o, cam, W.brust_k, "CAIN", auf(ta, 1836.9, 1842.0, 0.35), 110, -120, 26, TEXT, sub="WORKS THE SOIL")
-        schild(o, cam, W.brust_a, "ABEL", auf(ta, 1837.6, 1842.0, 0.35), -170, -120, 26, TEXT, sub="KEEPS THE FLOCK")
-        schild(o, cam, W.brust_k, "ANGER", auf(ta, 1843.8, 1848.2, 0.35), 120, -130, 28, ROT)
-        schild(o, cam, W.brust_a, "HIS BROTHER", auf(ta, 1845.9, 1851.4, 0.35), 90, -150, 26, AMBER, sub="HAS DONE NOTHING TO HIM" if ta > 1849.1 else None)
-        a = auf(ta, 1856.0, 1861.6, 0.4)                                                                                   # die Wut ist da, die Tat nicht
-        if a > 0:
-            o.plate((1240, 120, 1820, 290), 0.82 * a)
-            e1 = ramp(ta, 1856.2, 1856.6) * a; o.dot((1286, 172), 9, ROT, e1); o.text((1310, 156), "THE ANGER IS ALREADY THERE", "Inter-Bold.otf", 27, ROT, e1, "l", 1.5)
-            e2 = ramp(ta, 1858.5, 1858.9) * a; o.dot((1286, 240), 9, (90, 98, 116), e2, outline=TEXT_DIM); o.text((1310, 224), "THE DEED IS NOT", "Inter-Bold.otf", 27, TEXT_DIM, e2, "l", 1.5)
-        zbox(o, ta, self.z1, 925.0, 40, auf(ta, 1861.9, 1867.5, 0.4), kopf="GENESIS 4:7")
-        return self.ende(o, fade=ramp(ta, 1833.3, 1834.6))
+    # ------------------------------------------------------------------------------------------------ 0 · das Schema kehrt sich um
+    def s_schema(self, ta):
+        b = WW.karte_rgb(self.R).astype(np.float32) * (0.50 - 0.10 * ramp(ta, 1838.2, 1840.2)); o = Overlay(None); um = ramp(ta, 1838.2, 1839.3)
+        schema(o, ta, um, 1.0)
+        e = auf(ta, 1838.3, 1840.6, 0.35)
+        if e > 0: o.text((960, 540), "THE OTHER WAY, TOO", "Inter-Bold.otf", 40, AMBER, e, "m", 4.0)
+        return RK.deck(b, o)
 
-    # ------------------------------------------------------------------------------------------------ 2 · der Unterstand
-    def s_bude(self, ta):
-        R, F = self.R, self.F
-        if self._sonne: R.sonne(()); self._sonne = None
-        cam = KG.fahrt(self.k2, ta); self.ao(cam); p = 0.30 + 0.004 * (ta - 1867.0)
-        F.nachtlicht(1.2); F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=p, fig=F.schreiber(0.40, p), kerze=1.0)
-        o = Overlay(cam); return R.end(None, bloom=0.6, thr=0.85, vig=0.45, fade=1.0)
-
-    # ------------------------------------------------------------------------------------------------ 3 · Kerzen auf der Brustwehr, Jesu Worte
-    def s_kerzen(self, ta):
-        a = self.frz("n_begegnung", 1060.0); u = (ta - 1872.0) / 23.0; dk = 0.88 - 0.30 * ramp(ta, 1885.4, 1886.4)
-        b = self.kenburns(a, 1.05 + 0.10 * ease(u), 0.47, 0.52, dk)
-        rot = ramp(ta, 1882.0, 1884.6) * (1 - ramp(ta, 1885.2, 1886.2))                                                    # innen sieht es noch ganz anders aus: der Rand wird rot
-        if rot > 0:
-            h, w = b.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)); m = (np.clip((d - 0.72) / 0.60, 0, 1) ** 1.6 * 0.38 * rot)[..., None]
-            b = b * (1 - m) + np.array((120.0, 18.0, 14.0)) * m
-        o = Overlay(None); al = auf(ta, 1873.1, 1885.6, 0.45)
-        if al > 0:
-            nach = ramp(ta, 1880.3, 1881.0); V = AMBER; d_ = 1.0 - 0.62 * nach
-            Z1 = [("“LOVE", 1873.48, V, 1.0), ("YOUR", 1873.85, TEXT, d_), ("ENEMIES,", 1874.15, TEXT, d_)]
-            Z2 = [("DO", 1875.15, V, 1.0), ("GOOD", 1875.35, V, 1.0), ("TO", 1875.75, TEXT, d_), ("THOSE", 1875.9, TEXT, d_), ("WHO", 1876.25, TEXT, d_), ("HATE", 1876.45, TEXT, d_), ("YOU,", 1876.8, TEXT, d_)]
-            Z3 = [("BLESS,", 1877.75, V, 1.0), ("PRAY.”", 1878.55, V, 1.0)]
-            o.plate((420, 170, 1500, 470), 0.80 * al); o.text((960, 192), "JESUS · LUKE 6:27–28", "Inter-Medium.otf", 19, TEXT_DIM, al, "m", 2.0)
-            for Z, y in ((Z1, 236), (Z2, 306), (Z3, 376)): zeile_farbig(o, ta, Z, 960, y, 46, al)
-            e = ramp(ta, 1880.3, 1880.9) * al
-            if e > 0: o.plate((700, 500, 1220, 562), 0.82 * e); o.text((960, 512), "THINGS YOU CAN DO", "Inter-Bold.otf", 30, AMBER, e, "m", 3.0)
-            e = ramp(ta, 1882.1, 1882.7) * al
-            if e > 0: o.plate((700, 574, 1220, 622), 0.80 * e); o.text((960, 586), "INSIDE: STILL VERY DIFFERENT", "Inter-Bold.otf", 21, (255, 130, 110), e, "m", 2.0)
-        # der Mensch gegenueber
-        a2 = auf(ta, 1885.8, 1894.7, 0.45)
-        if a2 > 0:
-            o.plate((520, 250, 1400, 800), 0.84 * a2); y1, y2 = 380, 640
-            for y, col in ((y1, (110, 118, 132)), (y2, (110, 118, 132))): o.line([(600, y + 6 * math.sin(0)), (760, y - 4), (960, y + 5), (1160, y - 3), (1320, y + 4)], col, 7.0, a2)
-            e = ramp(ta, 1885.9, 1886.4) * a2; o.dot((960, y2), 14, AMBER, e, outline=(20, 22, 26)); o.text((960, y2 + 30), "YOU", "Inter-Bold.otf", 26, AMBER, e, "m", 3.0)
-            e = ramp(ta, 1886.6, 1887.1) * a2; o.dot((960, y1), 14, TEXT, e, outline=(20, 22, 26)); o.text((960, y1 - 62), "THE PERSON IN FRONT OF YOU", "Inter-Bold.otf", 24, TEXT, e, "m", 2.5)
-            e = ramp(ta, 1887.8, 1888.9) * a2
-            if e > 0:
-                yy = y1 + 26 + (y2 - y1 - 52) * e; o.line([(960, y1 + 26), (960, yy)], ROT, 5.0, a2)
-                if e > 0.95: o.line([(944, y2 - 44), (960, y2 - 26), (976, y2 - 44)], ROT, 5.0, a2)
-                o.text((985, (y1 + y2) / 2 - 14), "DID SOMETHING TO YOU", "Inter-Bold.otf", 20, ROT, a2 * ramp(ta, 1888.4, 1888.9), "l", 2.0)
-            e = ramp(ta, 1890.9, 1891.6) * a2
-            if e > 0: o.dot((960, y1), 24 + 6 * e, AMBER, 0.18 * e); o.dot((960, y1), 21, AMBER, 0.0 * e, outline=AMBER); o.text((945, y1 + 30), "HIM TOO", "Inter-Bold.otf", 20, AMBER, e, "r", 2.0)
-            e = ramp(ta, 1893.0, 1893.5) * a2
-            if e > 0: o.text((960, 708), "FORGIVENESS", "Inter-Bold.otf", 44, AMBER, e, "m", 6.0)
-        return self.mit_overlay(b, o)
-
-    # ------------------------------------------------------------------------------------------------ 4/5 · die Toten vom 19. Dezember
-    def s_tote(self, ta):
-        a = self.frz("p_weihnachtstag", 1112.0); u = (ta - 1894.3) / 9.0; b = self.kenburns(a, 1.04 + 0.07 * ease(u), 0.55, 0.55, 0.94)
-        o = Overlay(None); KG.tafel(o, "CHRISTMAS DAY 1914", "ST. YVON", auf(ta, 1895.3, 1899.6, 0.4)); return self.mit_overlay(b, o)
-    def s_graeber(self, ta):
-        a = self.frz("p_weihnachtstag", 1121.0); u = (ta - 1902.3) / 5.2; b = self.kenburns(a, 1.20 + 0.05 * ease(u), 0.55, 0.43, 0.92)
-        return np.clip(b + 0.5, 0, 255).astype(np.uint8)
-
-    # ------------------------------------------------------------------------------------------------ 6 · die Haende, Paulus
+    # ------------------------------------------------------------------------------------------------ 1 · die Haende: waehlen, gegen das Gefuehl
     def s_haende(self, ta):
-        R, H = self.R, self.H
-        if self._sonne: R.sonne(()); self._sonne = None
-        m = H.mitte; u = (ta - 1906.4) / 16.0; cam = Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 2.25 - 0.40 * ease(u), -5.0 + 7.0 * ease(u), 30.0 + 3.0 * ease(u), 38.0)
-        self.ao(cam)
-        f1 = (ramp(ta, 1911.55, 1913.7), ramp(ta, 1915.7, 1917.3)); f2 = (ramp(ta, 1917.1, 1919.0), ramp(ta, 1919.6, 1921.2))
-        faeden = [f1] + ([f2] if ta > 1917.1 else [])
-        glut = ramp(ta, 1915.9, 1917.4) * (1 - 0.35 * ramp(ta, 1917.4, 1918.6)) + 0.35 * ramp(ta, 1919.7, 1921.2)
-        H.bild(cam, ta, faeden, geist=auf(ta, 1913.6, 1916.0, 0.5), glut=glut); o = Overlay(cam)
-        hm = H.mitte; hl = (H.hand[0][0] + H.hand[0][1]) / 2; hr = (H.hand[2][0] + H.hand[2][1]) / 2
-        schild(o, cam, hm, "WHERE YOU DECIDE", auf(ta, 1907.3, 1911.3, 0.4), 60, 170, 26, AMBER)
-        schild(o, cam, hl + (0.0, 0.0, 0.08), "THE PAIN YOU WERE HANDED", auf(ta, 1911.7, 1915.4, 0.35), -60, -150, 24, (255, 120, 104))
-        schild(o, cam, hr, "THE NEXT PERSON", auf(ta, 1913.7, 1916.4, 0.35), 50, -150, 24, TEXT)
-        schild(o, cam, hm, "YOUR HANDS", auf(ta, 1915.2, 1918.8, 0.35), 60, 170, 26, AMBER)
-        schild(o, cam, hl + (0.0, 0.0, 0.08), "TOMORROW", auf(ta, 1917.3, 1919.9, 0.35), -60, -150, 24, (255, 120, 104))
-        schild(o, cam, hm, "YOU DECIDE AGAIN", auf(ta, 1919.3, 1921.9, 0.35), 60, 170, 26, AMBER)
-        pa = ramp(ta, 1921.9, 1922.6); dk = 1.0 - 0.55 * ramp(ta, 1921.7, 1922.7)
-        if pa > 0:                                                                                                      # Paulus: Tafel ueber den abgedunkelten Haenden, darunter blendet die Karte ein
-            o2 = Overlay(cam); WW.paulus(o2, ta, pa)
-            b = self.R.end(None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0).astype(np.float32) * dk
-            w = ramp(ta, 1927.9, 1928.8)
-            if w > 0:
-                if self._sonne: R.sonne(()); self._sonne = None
-                b = b * (1 - w) + WW.karte_rgb(R).astype(np.float32) * w
-            return self.mit_overlay(b, o2)
-        return self.R.end(o.im if o.used else None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0)
+        R, H = self.R, self.H; m = H.mitte; u = ease(ramp(ta, 1839.6, 1853.0)); cam = Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 1.95 - 0.30 * u, 2.0 - 5.0 * u, 32.0 + 2.0 * u, 38.0)
+        self.ao(cam); kf = ramp(ta, 1845.6, 1849.4); glut = ramp(ta, 1846.0, 1850.0)
+        H.bild(cam, ta, [(1.0, kf)], glut=0.9 * glut); o = Overlay(cam)
+        hm = H.mitte
+        schild(o, cam, hm + (0.0, 0.0, 0.05), "SUDDENLY FEEL GOOD?", auf(ta, 1840.5, 1843.9, 0.35), -60, -160, 26, (130, 136, 148))
+        schild(o, cam, hm, "YOUR CHOICE", auf(ta, 1844.3, 1852.8, 0.4), 60, 170, 30, AMBER, sub="THE GOOD THING" if ta > 1846.6 else None)
+        b = R.end(o.im if o.used else None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0).astype(np.float32)
+        rot = ramp(ta, 1848.6, 1849.8); b = RK.rand_rot(b, rot, staerke=0.42); o2 = Overlay(None)
+        RK.leiste(o2, (960, 70), "EVERYTHING INSIDE YOU", auf(ta, 1848.9, 1852.8, 0.4), 30, HASS, sub="STILL AGAINST IT")
+        return RK.deck(b, o2)
 
-    # ------------------------------------------------------------------------------------------------ Bild
+    # ------------------------------------------------------------------------------------------------ 2–4 · drei, die nicht warteten
+    def s_zehmisch(self, ta):
+        b = RK.kb(self.RK.still("m_heiligabend", 896.0), 1.08 + 0.07 * ease(ramp(ta, 1852.2, 1856.1)), 0.5, 0.5); o = Overlay(None)
+        KG.tafel(o, "KURT ZEHMISCH", "24 DECEMBER 1914", auf(ta, 1853.0, 1855.9, 0.35))
+        RK.leiste(o, (960, 80), "DIDN'T WAIT UNTIL HE LIKED THE ENEMY", auf(ta, 1853.4, 1855.9, 0.35), 28, AMBER); return RK.deck(b, o)
+    def s_zigarren(self, ta):
+        b = self.RK.live("q_messines", 1224.8 + (ta - 1855.7)); o = Overlay(None)
+        KG.tafel(o, "A BOX OF CIGARS", "25 DECEMBER 1914 · MESSINES", auf(ta, 1856.1, 1860.6, 0.35))
+        RK.leiste(o, (960, 80), "DIDN'T WAIT UNTIL HE WASN'T AFRAID", auf(ta, 1857.4, 1860.6, 0.35), 28, AMBER); return RK.deck(b, o)
+    def s_hand(self, ta):
+        b = self.RK.live("r_hand", 1346.6 + 0.8 * (ta - 1860.4)); o = Overlay(None)
+        KG.tafel(o, "JOSEF WENZL · 18", "FROM SCHWANDORF · 26 DECEMBER 1914", auf(ta, 1860.7, 1865.4, 0.35))
+        RK.leiste(o, (960, 80), "DIDN'T WAIT UNTIL THE HATRED WAS GONE", auf(ta, 1862.4, 1865.4, 0.35), 28, AMBER); return RK.deck(b, o)
+    def s_drei(self, ta):
+        b = RK.grund().copy(); o = Overlay(None); warm = ramp(ta, 1868.4, 1869.6)
+        for k, (key, s_, d_) in enumerate(DREI):
+            a = ramp(ta, 1865.0 + 0.25 * k, 1865.6 + 0.25 * k); x0 = 150 + 560 * k; y0 = 330.0
+            b = RK.karte(b, self.RK.still(*key), (x0, y0, x0 + 500, y0 + 281), a, glut=warm)
+            o.text((x0 + 250, y0 + 300), s_, "Inter-Bold.otf", 24, AMBER if warm > 0.5 else TEXT, a, "m", 2.0); o.text((x0 + 250, y0 + 336), d_, "Inter-Medium.otf", 18, TEXT_DIM, a, "m", 2.0)
+        e = auf(ta, 1865.5, 1868.3, 0.35)
+        if e > 0: o.text((960, 190), "EVERY ONE OF THEM COULD HAVE DONE OTHERWISE", "Inter-Bold.otf", 32, (150, 156, 168), e, "m", 2.0)
+        e = auf(ta, 1868.4, 1872.5, 0.35)
+        if e > 0:
+            o.text((960, 170), "THEY CHOSE THE GOOD ANYWAY", "Inter-Bold.otf", 44, AMBER, e, "m", 3.0)
+            o.text((960, 236), "AGAINST THEIR OWN FEELINGS", "Inter-Medium.otf", 24, HASS, e * ramp(ta, 1870.45, 1870.9), "m", 3.0)
+        e1 = auf(ta, 1872.7, 1877.5, 0.35); e2 = auf(ta, 1874.35, 1877.5, 0.35); e3 = auf(ta, 1875.8, 1877.5, 0.35)
+        if e1 > 0: o.text((960, 760), "NOT RECKLESSNESS", "Inter-Bold.otf", 30, (150, 156, 168), e1 * (1 - 0.5 * ramp(ta, 1874.3, 1874.8)), "m", 3.0)
+        if e2 > 0: o.text((760, 830), "COURAGE", "Inter-Bold.otf", 48, AMBER, e2, "m", 5.0)
+        if e3 > 0: o.text((1180, 830), "REAL STRENGTH", "Inter-Bold.otf", 48, AMBER, e3, "m", 4.0)
+        return RK.deck(b, o)
+
+    # ------------------------------------------------------------------------------------------------ 6 · der Wendepunkt
+    def s_wende(self, ta):
+        b = RK.grund().copy(); o = Overlay(None); w = ease(ramp(ta, 1880.6, 1884.6)); g = ramp(ta, 1880.4, 1883.8)
+        for k in range(10): o.dot((960, 470), 40 + 30 * k * g, AMBER, 0.05 * g)
+        feind(o, 4, 0.35 + 0.35 * math.sin(ta * 2.0) * (1 - w), ramp(ta, 1876.9, 1877.6) * (1 - 0.85 * w), ort=(960.0, 450.0), gr=2.4 * (1 - 0.25 * w))
+        e = auf(ta, 1877.6, 1880.6, 0.35)
+        if e > 0: RK.leiste(o, (960, 760), "THE REAL TURNING POINT", e, 36, TEXT)
+        e = auf(ta, 1880.5, 1885.4, 0.35)
+        if e > 0:
+            o.text((960, 760), "ONLY THROUGH THE GOOD DEED", "Inter-Bold.otf", 40, AMBER, e, "m", 3.0)
+            o.text((960, 830), "THE EVIL INSIDE YOU BEGINS TO GIVE WAY", "Inter-Medium.otf", 26, WARM, e * ramp(ta, 1882.0, 1882.6), "m", 2.5)
+        return RK.deck(b, o)
+
+    # ------------------------------------------------------------------------------------------------ 7/8 · was danach in den Briefen steht
+    def s_miles(self, ta):
+        b = RK.kb(self.RK.still("s_ruhe", 1521.5), 1.04 + 0.06 * ease(ramp(ta, 1884.6, 1891.6)), 0.5, 0.5); o = Overlay(None)
+        RK.leiste(o, (960, 70), "WHAT HAPPENED NEXT", auf(ta, 1885.3, 1888.4, 0.35), 32, AMBER, sub="IS IN THE LETTERS THEY WROTE AFTERWARD")
+        zbox(o, ta, self.z_m, 900.0, 40, auf(ta, 1888.3, 1891.6, 0.35), col=AMBER, kopf="CAPT. ROBERT MILES · HIS LETTER", fnt="Inter-SemiBold.otf")
+        return RK.deck(b, o)
+    def s_bairns(self, ta):
+        b = RK.kb(self.RK.still("u_schicksale", 1675.0), 1.03 + 0.05 * ease(ramp(ta, 1890.8, 1896.4)), 0.5, 0.5); o = Overlay(None)
+        zbox(o, ta, self.z_b, 900.0, 46, auf(ta, 1891.4, 1896.4, 0.35), col=AMBER, kopf="BRUCE BAIRNSFATHER · THAT DAY")
+        return RK.deck(b, o)
+
+    # ------------------------------------------------------------------------------------------------ 9 · die Kette
+    def s_kette(self, ta):
+        b = RK.grund().copy(); o = Overlay(None)
+        # das Schema: gute Tat -> besseres Gefuehl -> naechste gute Tat (tritt ab 1901,9 nach oben zurueck)
+        hoch = ease(ramp(ta, 1901.6, 1902.6)); y = 520.0 - 360.0 * hoch; k = 1.0 - 0.45 * hoch
+        for i, (s_, t0, col) in enumerate((("THE GOOD DEED", 1896.0, AMBER), ("A BETTER FEELING", 1897.2, WARM), ("THE NEXT GOOD DEED", 1899.1, AMBER))):
+            e = ramp(ta, t0, t0 + 0.45) * k * (1 - ramp(ta, 1912.8, 1913.8))
+            if e <= 0: continue
+            x = 420 + 540 * i; o.plate((x - 210, y, x + 210, y + 66), 0.88 * e, border=(150, 120, 70)); o.text((x, y + 17), s_, "Inter-Bold.otf", 28, col, e, "m", 2.5)
+            if i > 0: o.line([(x - 330, y + 33), (x - 222, y + 33)], AMBER, 3.0, e); o.line([(x - 236, y + 22), (x - 222, y + 33), (x - 236, y + 44)], AMBER, 3.0, e)
+        # die Kette aus drei Bildern: jedes groesser als das vorige
+        if ta >= 1902.2:
+            x = 120.0; yb = 820.0; xs = []
+            for i, (key, s_, t0, bw) in enumerate(KETTE):
+                a = ramp(ta, t0, t0 + 0.5); s = 1.0 + 0.04 * ease(ramp(ta, t0, 1914.8)); w_ = bw * s; h_ = w_ * 9 / 16
+                if a > 0:
+                    b = RK.karte(b, self.RK.still(*key), (x, yb - h_, x + w_, yb), a, glut=0.6 + 0.4 * ramp(ta, 1909.1, 1910.0))
+                    o.text((x + w_ / 2, yb + 18), s_, "Inter-Bold.otf", 24 if i < 2 else 28, AMBER, a, "m", 2.0)
+                    if i > 0:
+                        xa = xs[-1] + 14; xb = x - 14; ym = yb - 0.5 * h_ + 20; u = ease(ramp(ta, t0 - 0.4, t0 + 0.2))
+                        o.line([(xa, ym), (xa + (xb - xa) * u, ym)], AMBER, 4.0, a); o.line([(xb - 14, ym - 11), (xb, ym), (xb - 14, ym + 11)], AMBER, 4.0, a * ramp(u, 0.9, 1.0))
+                xs.append(x + w_); x = x + w_ + 110
+        e = auf(ta, 1909.2, 1914.9, 0.4)
+        if e > 0: o.text((960, 900), "THAT'S HOW GOOD TAKES ROOT", "Inter-Bold.otf", 34, AMBER, e, "m", 3.0)
+        e = auf(ta, 1911.3, 1914.9, 0.4)
+        if e > 0: o.text((960, 960), "ONE DECISION AT A TIME", "Inter-Medium.otf", 28, WARM, e, "m", 4.0)
+        r = RK.deck(b, o); w = ease(ramp(ta, 1913.9, 1914.8))
+        return RK.mische(r, WW.karte_rgb(self.R), w) if w > 0 else r
+
     def frame(self, t):
-        ta = t + self.A0; S = (self.s_welt, self.s_bude, self.s_kerzen, self.s_tote, self.s_graeber, self.s_haende)
-        for k, (m, d) in enumerate(SCHNITT):
-            if abs(ta - m) < d:
-                w = ease((ta - (m - d)) / (2 * d)); A = S[k](ta).astype(np.float32); B = S[k + 1](ta).astype(np.float32); return (A * (1 - w) + B * w + 0.5).astype(np.uint8)
-        return S[sum(1 for (m, _) in SCHNITT if ta >= m)](ta)
+        return self.folge(t + self.A0)
 
 if __name__ == "__main__":
     drei.run(Szene())

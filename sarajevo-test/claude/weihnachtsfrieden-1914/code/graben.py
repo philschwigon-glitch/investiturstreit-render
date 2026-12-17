@@ -52,6 +52,50 @@ def ruine(g, ax, ay, z, r):
 
 
 
+HECKE_ALT = False                                                    # True = Runde-12-Hecken (Kugel + Schneekugel, schneiden sich -> Flimmern)
+def hecke(g, st, sn, laub=(0.27, 0.23, 0.19), richtung=None):
+    """Runde 13 (Nutzer, s_ruhe 1505/1518/1536/1554: Schneekuppen auf den dunklen Buschen flimmern; „ich weiss gar nicht, was das sein soll“):
+    EIN durchgehender Heckenkoerper je Strang statt Kugel + Schneekugel. Vorher schnitten sich zwei Kugeln (Schneehaube steckte in der Buschkugel) –
+    an der Schnittlinie und an den vielen kleinen weissen Tupfen auf fast schwarzem Grund flimmerte es in der Ferne. Jetzt: ein Schlauch mit gewoelbtem
+    Querschnitt (ellipsenfoermig, oben voll), Schnee als Band oben (zwei Toene, weicher Uebergang), Seiten graubraun (Weissdorn/Hainbuche im Winter, ANNAHME),
+    Enden verjuengt. Keine sich durchdringenden Flaechen, lange ruhige Kanten statt Tupfen.
+    st = [(x, y, z, rr), …] Stationen entlang der Hecke (Abstand ~1,3 m)."""
+    if not st: return
+    P = np.array([(x, y) for x, y, z, rr in st], float); Z = np.array([z for x, y, z, rr in st], float); RR = np.array([rr for x, y, z, rr in st], float)
+    if len(st) == 1: d = np.array(richtung if richtung is not None else (1.0, 0.0), float); d /= max(1e-6, float(np.linalg.norm(d)))
+    else: d = P[-1] - P[0]; d /= max(1e-6, float(np.linalg.norm(d)))
+    # Enden: je eine verjuengte Station 0,7 m und eine fast geschlossene 1,0 m ueber das Ende hinaus
+    P = np.concatenate([[P[0] - 1.0 * d, P[0] - 0.65 * d], P, [P[-1] + 0.65 * d, P[-1] + 1.0 * d]]); Z = np.concatenate([[Z[0], Z[0]], Z, [Z[-1], Z[-1]]])
+    k = np.convolve(np.pad(RR, 1, mode="edge"), (0.25, 0.5, 0.25), "valid")                  # Hoehe/Breite gleiten (keine Spruenge von Busch zu Busch)
+    w0, h0 = 0.95 + 0.30 * k, 1.05 + 0.75 * k
+    W = np.concatenate([[0.05, 0.62 * w0[0]], w0, [0.62 * w0[-1], 0.05]]); H = np.concatenate([[0.12, 0.68 * h0[0]], h0, [0.68 * h0[-1], 0.12]])
+    th = np.linspace(-math.pi / 2, math.pi / 2, 11)                                          # Querschnitt von links unten ueber die Krone nach rechts unten
+    n_ = len(P); T = np.zeros((n_, 2))
+    for i in range(n_): a, b = P[max(0, i - 1)], P[min(n_ - 1, i + 1)]; t_ = b - a; T[i] = t_ / max(1e-6, float(np.linalg.norm(t_)))
+    Nq = np.stack([-T[:, 1], T[:, 0]], 1)                                                    # quer zur Hecke (waagerecht)
+    V = np.zeros((n_, len(th), 3)); NN = np.zeros((n_, len(th), 3))
+    for i in range(n_):
+        for j, a in enumerate(th):
+            s_, c_ = math.sin(a), max(0.0, math.cos(a)); up = H[i] * c_ ** 0.62
+            V[i, j] = (P[i, 0] + Nq[i, 0] * W[i] * s_, P[i, 1] + Nq[i, 1] * W[i] * s_, Z[i] - 0.15 + up)
+            nx, nz = s_ / max(W[i], 0.05), c_ / max(H[i], 0.05); L = math.hypot(nx, nz) or 1.0; NN[i, j] = (Nq[i, 0] * nx / L, Nq[i, 1] * nx / L, nz / L)
+    sn = np.asarray(sn, float); sn2 = sn * np.array((0.90, 0.93, 0.98)); lb = np.asarray(laub, float)
+    Tr, Nr, Cr = [], [], []
+    for i in range(n_ - 1):
+        f_ = 0.92 + 0.08 * math.sin(i * 2.3 + P[0, 0] * 0.1)
+        for j in range(len(th) - 1):
+            m = abs(0.5 * (th[j] + th[j + 1])); col = sn if m < 0.50 else (sn2 if m < 0.78 else lb * f_ * (0.86 if m > 1.2 else 1.0))
+            q = (V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]); nq = (NN[i, j], NN[i + 1, j], NN[i + 1, j + 1], NN[i, j + 1])
+            for ix in ((0, 1, 2), (0, 2, 3)): Tr.append([q[a] for a in ix]); Nr.append([nq[a] for a in ix]); Cr.append(col)
+    g.tris(np.array(Tr), np.array(Cr), 0.0, np.array(Nr))
+
+def kopfweide(g, c, weide, r_=0.42):
+    """Runde 13: Kopf der Kopfweide mit Schneehaube als EIN Koerper (vorher Kugel in Kugel -> flimmernde Schnittlinie): obere Ringe weiss."""
+    th = np.linspace(-math.pi / 2, math.pi / 2, 9); prof = [(max(1e-4, r_ * math.cos(x)), r_ * (0.85 if x > 0 else 1.0) * math.sin(x)) for x in th]
+    col = np.array([[SCHNEE if i >= 5 else (SCHNEE * np.array((0.88, 0.91, 0.97)) if i == 4 else np.asarray(weide, float))] * 10 for i in range(8)], np.float32)
+    g.revolve(prof, 10, col, 0.0, c)
+
+
 class Graben:
     def __init__(self, R, F, furchen=True):                                                       # furchen=False: Ackerfurchen im Niemandsland weglassen (Nahbilder p/q/r – bei tiefer Sonne harte Bahnen)
         self.furchen = furchen
@@ -310,11 +354,16 @@ class Graben:
                 a = r.uniform(0, 6.283); f_ = r.uniform(0.22, 0.97); z1 = z + h_ * f_; l_ = (1.2 + 2.6 * f_) * r.uniform(0.8, 1.15); w_ = 0.35 + 0.9 * (1 - abs(f_ - 0.55) * 1.4)
                 I.limb(g, (x, y, z1), (x + math.cos(a) * w_, y + math.sin(a) * w_, z1 + l_), 0.075, 0.022, rinde, 4)
         for (u0, v0, u1, v1) in ((-self.ab * 0.5 - 30, -160, -self.ab * 0.5 + 20, -40), (-self.ab - 60, -120, -self.ab - 20, 90), (-self.ab - 330, 30, -self.ab - 120, 150), (40, 60, 130, 200), (-self.ab * 0.35, 80, -self.ab * 0.7, 190)):
-            n_ = int(math.hypot(u1 - u0, v1 - v0) / 1.3)
+            n_ = int(math.hypot(u1 - u0, v1 - v0) / 1.3); strang = []
             for i in range(n_):
-                if r.random() < 0.22: continue                                                                                                      # Luecken: zerschossen
+                if r.random() < 0.22:                                                                                                               # Luecken: zerschossen
+                    if not HECKE_ALT and strang: hecke(g, strang, sn, richtung=(u1 - u0, v1 - v0))
+                    strang = []; continue
                 a = i / n_; x, y = self.x0 + u0 + (u1 - u0) * a + r.uniform(-0.3, 0.3), self.y0 + v0 + (v1 - v0) * a + r.uniform(-0.3, 0.3); z = float(self.F.h(x, y)); rr = r.uniform(0.6, 1.0)
-                g.sphere((x, y, z + rr * 0.6), rr, tuple(np.array((0.20, 0.18, 0.15)) * r.uniform(0.85, 1.15)), 0.0, 14, 9); g.sphere((x, y, z + rr * 1.15), rr * 0.72, sn, 0.0, 14, 8)   # Runde 12: feiner (Kuppen flimmerten in der Ferne)
+                fb = r.uniform(0.85, 1.15)                                                                                                          # (Zufallsfolge wie bisher)
+                if HECKE_ALT: g.sphere((x, y, z + rr * 0.6), rr, tuple(np.array((0.20, 0.18, 0.15)) * fb), 0.0, 14, 9); g.sphere((x, y, z + rr * 1.15), rr * 0.72, sn, 0.0, 14, 8)
+                else: strang.append((x, y, z, rr))
+            if not HECKE_ALT and strang: hecke(g, strang, sn, richtung=(u1 - u0, v1 - v0))
         dx, dy = self.x0 - self.ab - 420.0, self.y0 - 60.0; dz = float(self.F.h(dx, dy))
         for i in range(26):
             hx, hy = dx + r.uniform(-90, 90), dy + r.uniform(-140, 140); hz = float(self.F.h(hx, hy)); w_, d_, h_ = r.uniform(5, 9), r.uniform(6, 11), r.uniform(2.5, 6.0); c_ = tuple(np.array(zie) * r.uniform(0.85, 1.1))
@@ -342,7 +391,7 @@ class Graben:
                             for b_ in range(3): a_ = q.uniform(0, 6.283); I.limb(g, (xs, ys, z_ - 0.05), (xs + math.cos(a_) * 0.28, ys + math.sin(a_) * 0.28, z_ + hh * q.uniform(0.8, 1.0)), 0.07, 0.025, tuple(np.array(schilf) * q.uniform(0.85, 1.1)), 4)
                     kw += 1
                     if kw % 9 == 4:
-                        xs, ys = self.x0 + u - 2.6, self.y0 + v; hs = q.uniform(1.7, 2.2); I.limb(g, (xs, ys, z_ - 0.3), (xs + q.uniform(-0.15, 0.15), ys, z_ + hs), 0.26, 0.30, weide, 8); g.sphere((xs, ys, z_ + hs + 0.12), 0.40, weide, 0.0, 8, 5); g.sphere((xs, ys, z_ + hs + 0.33), 0.34, tuple(SCHNEE), 0.0, 8, 4)
+                        xs, ys = self.x0 + u - 2.6, self.y0 + v; hs = q.uniform(1.7, 2.2); I.limb(g, (xs, ys, z_ - 0.3), (xs + q.uniform(-0.15, 0.15), ys, z_ + hs), 0.26, 0.30, weide, 8); kopfweide(g, (xs, ys, z_ + hs + 0.14), weide)
                         for b_ in range(11): a_ = b_ * 0.571 + q.uniform(-0.2, 0.2); l_ = q.uniform(1.3, 2.1); I.limb(g, (xs, ys, z_ + hs + 0.1), (xs + math.cos(a_) * l_ * 0.55, ys + math.sin(a_) * l_ * 0.55, z_ + hs + l_), 0.045, 0.02, weide, 4)
                 pv = (u, v, z_) if ok_ else None
         self.m_feld2 = self.R.mesh(g)
