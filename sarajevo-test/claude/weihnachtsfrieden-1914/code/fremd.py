@@ -7,6 +7,8 @@ Die fremde Szene wird beim ersten Aufruf gebaut (dauert je nach Szene 10–120 s
 gleichzeitig im Speicher; die aelteste wird freigegeben (GL-Kontext und Netze). Lokal (15 GB) max_n = 1 lassen; Einstellungen so ordnen, dass
 jede fremde Szene in EINEM zusammenhaengenden Block gebraucht wird, sonst wird sie mehrfach neu gebaut. Mehrere Kontexte in einem Prozess
 ergeben dieselben Bilder wie allein (geprueft 17.12. mit h_lage/g_befehl: Abweichung 0).
+WICHTIG: Bau und Bild einer fremden Szene machen DEREN GL-Kontext aktuell. Danach in der eigenen Szene `self.R.ctx.__enter__()` aufrufen,
+sonst zeichnet die eigene Szene schwarz (Fehler in v_augenblicke 1772,3, Runde 11).
 Die fremde Szene zeichnet ihre eigenen Tafeln/Karten mit. Wer ein Bild ohne Beschriftung braucht, muss das in der Szene selbst vorsehen."""
 import gc, importlib
 import numpy as np

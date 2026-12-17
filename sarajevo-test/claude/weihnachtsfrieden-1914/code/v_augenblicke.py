@@ -107,6 +107,7 @@ class Szene:
         finally:
             del R.end; lageplan.nah, lageplan.abschnitt, lageplan.drauf, helmbild.drauf = alt
             if modul == "p_weihnachtstag": del z.schrift
+            self.R.ctx.__enter__()                                                                       # eigener GL-Kontext wieder aktuell (sonst zeichnet der Brief danach schwarz)
     def stand(self, key):
         if key not in self.still: self.fremd(key[0], key[1])
         return self.still[key]
