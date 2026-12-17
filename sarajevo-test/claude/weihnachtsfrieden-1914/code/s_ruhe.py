@@ -1,0 +1,477 @@
+"""s · Wie faengt man wieder an? (25:02,2–26:14,4 der Aufnahme v2; A0 = 1502,2, DUR = 72,2): Captain Robert Miles beschreibt in seinem Brief den
+Heiligabend (Rufe, unbewaffnet in der Mitte, kein Schuss die ganze Nacht) und sein Problem am Tag danach (die Deutschen bleiben auf ihrer Brustwehr stehen:
+„we can't shoot them in cold blood“ – frueher ein grauer Rand, jetzt Maenner, mit denen er gesprochen hat). Jeder Abschnitt findet seine eigene Antwort:
+Frelinghien, 26. 12., 8.30 Uhr (drei Schuesse in die Luft, Fahne „Merry Christmas“, Laken „Thank you“, beide Offiziere auf der Brustwehr, Verbeugung,
+Gruss, hinab, zwei Schuesse – der Krieg geht weiter); St. Yvon: die Briten eroeffnen das Feuer, ein deutsches Geschuetz antwortet, zwei Verwundete;
+Zehmisch und Bairnsfather stehen wieder, wo sie vor zwei Tagen standen.
+
+ZEITEN (Filmsekunden, quellen/wortzeiten-1500-1989s.txt; * = auf Pausenende eingerastet):
+ 1502,48* he describes how the Germans called across · 1504,85 on Christmas Eve how men from both sides met unarmed · 1508,92 and how not a shot was fired all night ·
+ 1511,85* then he describes his problem the next day · 1515,28 the Germans simply keep standing on their parapet · 1518,46* they're warned, they stay where they are ·
+ 1521,34* we can't shoot them in cold blood · 1523,99* men he only knew as a grey edge · 1526,70* he could shoot at, men he's talked to · 1529,76* he can't –
+ (~1530,5) every stretch of the line finds its own answer · 1534,06* on the 26th at half past eight in the morning · 1537,02 a British captain fires three shots into the air ·
+ 1539,92 and puts up a flag on the parapet that says · 1542,28 Merry Christmas · across the way · 1544,92 a sheet appears with the words thank you ·
+ 1548,01* the German captain climbs up onto his parapet · 1550,97* the two officers bow to each other and salute · 1554,17* then the German climbs back down into his trench ·
+ 1557,12 and fires two shots into the air · 1559,52* and with that, at this spot · 1561,77* the war is back on – (~1563,1) at Saint Yvon · 1564,88 the British side opens fire ·
+ 1566,42 that same day · 1567,74* a German gun answers and two men are wounded · 1570,78* Zehmisch and Bairnsfather are back · 1572,72 where they stood two days ago (–1574,4).
+
+EINSTELLUNGEN (eine ruhige Kamera je Ort; Ortswechsel ueber die nahe Karte, die Welt waechst aus dem Punkt):
+ A 1502,2–1505,6  Schlussbild von r_hand (nahe Karte, Miles' Punkt, Lupe: er schreibt; die Datumsreihe 25 DEC …) – Lupe zieht sich zurueck, aus Miles' Punkt
+                  waechst seine Stellung am Heiligabend.
+ B 1503,8–1511,9  Heiligabend, Frostnacht (dunkler als QM.NACHT: ruhe_welt.NACHT_R): vor dem britischen Graben, erhoeht, Blick nach Osten auf die Mitte –
+                  Lichter auf der deutschen Brustwehr, Rufe (Blasen), zwei und zwei treffen sich unbewaffnet, weitere Gruppen; „NOT A SHOT ALL NIGHT“. Langsames Heranfahren.
+ C 1511,4–1530,1  derselbe Ort am Tag danach (weiche Blende): auf der deutschen Brustwehr stehen graue Gestalten (Lupe von nah: „ON THEIR PARAPET“);
+                  der Captain warnt (Blase), sie bleiben; Zitat; die Kamera sinkt langsam bis hinter Miles' Schulter (im Graben, Augenhoehe ueber der Brustwehr,
+                  Dunst): ein grauer Rand – langsames Heranzoomen (nur Bildwinkel 34 -> 9 Grad): Maenner.
+ D 1529,6–1536,8  nahe Karte: Punkte entlang der Linie (jeder Abschnitt seine Antwort), Weg nach Frelinghien, Schild – die Stellung waechst aus dem Punkt.
+ E 1535,4–1562,0  Frelinghien, 8.30 Uhr, tiefe Sonne: hinter dem britischen Captain nach Osten; drei Schuesse, Fahne, er steigt auf die Brustwehr; Lupe drueben:
+                  Laken „THANK YOU“, der deutsche Hauptmann steigt hinauf; Verbeugung und Gruss (gross hier, in der Lupe dort); hinab; zwei Schuesse; Fahne und Laken
+                  sinken; „THE WAR IS BACK ON“.
+ F 1561,6–1564,8  nahe Karte: Frelinghien -> St. Yvon.
+ G 1563,6–1574,4  St. Yvon, Tag, von Sueden den Streifen hinauf (links Briten, rechts Sachsen): Muendungsfeuer und -rauch an der britischen Linie, fern ein Geschuetzblitz, ein Einschlag hinter der britischen Linie, „2 WOUNDED“;
+                  zwei Lupen: Bairnsfather und Zehmisch wieder in ihren Graeben. Die letzten 0,5 s blenden auf den Auftakt von t_befehle (ruhe_welt.auftakt).
+Uebergaben: Anfang = r_hand 1502,2 (Kartenbild und Lupe nachgebaut, gleiche Aufrufe). Ende = weiche Blende 1573,9–1574,4 auf t_befehle 1574,4 (bildgleich).
+
+ANNAHMEN (historisch korrekt geht vor Bildwunsch):
+ · GELAENDE: Fuer alle drei Orte dient das Wintergraben-Modell (graben.py, Abschnitt vor Messines; Linienabstand 190 m) – wie p_weihnachtstag fuer St. Yvon.
+   Miles' Abschnitt (Gegend Laventie/Bois-Grenier, wie in r_hand angenommen), Frelinghien (an der Lys, Brauerei; dort lagen die Linien naeher beieinander)
+   und St. Yvon sind NICHT nachgebaut; Fluss und Brauerei fehlen. Ohne die Posten/Gefallenen von Messines (graben.m_leute).
+ · MILES: Sein Brief (gedruckt Januar 1915) wird nur mit den Worten des Sprechers gezeigt; „WE CAN'T SHOOT THEM IN COLD BLOOD“ steht als Zitat, wie der Sprecher es
+   sagt. Ob „the next day“ der 25. oder 26. war, bleibt offen (Tafel „THE NEXT DAY“). Wie und von wem gewarnt wurde: Sinnbild (Offizier im Graben ruft, Blase mit
+   Gewehr und Ausrufezeichen). Zahl und Stellung der Figuren, Lichter am Heiligabend (kleine Laternen/Kerzen) und die Gruppen in der Mitte sind gestellt.
+ · FRELINGHIEN (belegt: 26. 12., 8.30 Uhr, 2nd Royal Welch Fusiliers gegenueber Sachsen; drei Schuesse in die Luft, Fahne „Merry Christmas“, Laken „Thank you“, beide
+   Hauptleute auf der Brustwehr, verbeugen sich, gruessen, steigen hinab, der Deutsche schiesst zweimal in die Luft): Name des Captains wird NICHT genannt (wie der
+   Sprecher). Waffe fuer die drei Schuesse: Pistole (nicht belegt). Aussehen von Fahne/Laken, Stangen, Zeitpunkt des Hinab-/Hinaufsteigens im Satz, die Helfer,
+   die das Laken halten, und das Einholen danach sind angenommen. Uhrzeit: 8.30 britischer Zeit (GMT) = Sonne knapp ueber dem Horizont im Suedosten; Frost.
+ · ST. YVON (26. 12.): „the British side opens fire“ = Muendungsrauch entlang der britischen Linie; das deutsche Geschuetz als ferner Blitz hinter der deutschen Linie,
+   der Einschlag als Rauch hinter der britischen Linie; die zwei Verwundeten werden NICHT gezeigt (nur „2 WOUNDED“). Wo genau Bairnsfather und Zehmisch standen:
+   Bairnsfather im britischen Graben (Fellweste, Wollmuetze wie in n/p), Zehmisch (Leutnant, I.R. 134) in einer Bucht des saechsischen Grabens – Sinnbild.
+ · Koepfe ohne Gesicht, Haende als Kugeln; Kleidung vereinfacht (keine Maentel). Keine Gewalt im Bild."""
+import math
+import numpy as np
+from PIL import Image
+import drei, gemein as KG, front, innen as I, messines as MS, rache, blase, lageplan, befehl as BF
+import r_hand as RH
+import p_weihnachtstag as PWT
+import ruhe_welt as RW
+from ruhe_welt import worte, tuch_text, ecke_karte, GRAU, KHAKI, ROT, HELL, NACHT, MORGEN, VORMITTAG, TAG, mix, SCHRITT
+from drei import Cam, Overlay, Geo, ramp, ease, pulse, AMBER, TEXT, TEXT_DIM, RED
+
+K = KG.Karte1914
+MESS, YPERN, MILES = RH.MESS, RH.YPERN, RH.MILES
+FREL = (2.9370, 50.7095); STY = (2.9045, 50.7436)
+marke, zbox, schild = RH.marke, RH.zbox, RH.schild
+def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
+def pfad(Kk, t): return RH.pfad(Kk, t)
+def loch_misch(imK, im3, c, rr, a):
+    """Karte (fertiges Bild) ueber der Welt mit Deckkraft a; um c (logische Pixel) ein weiches, rundes Loch mit Radius rr – die Welt waechst aus dem Punkt."""
+    H, W_ = imK.shape[:2]; k = W_ / 1920.0; yy, xx = np.mgrid[0:H // 8, 0:W_ // 8]; d = np.hypot(xx * 8 / k - c[0], yy * 8 / k - c[1]) / max(1.0, rr)
+    u = np.clip((d - 0.35) / 0.65, 0, 1); u = u * u * (3 - 2 * u); m = (u if rr > 1.0 else np.ones_like(u)) * a
+    m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((W_, H), Image.BILINEAR), np.float32)[..., None] / 255.0
+    return (im3.astype(np.float32) * (1 - m) + imK.astype(np.float32) * m + 0.5).astype(np.uint8)
+
+VM = 96.0                                       # Miles' Abschnitt (v im Modell)
+VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
+VS = -40.0                                      # St. Yvon
+SONNE_F = (0.70, -0.70, 0.13)                   # 26.12., 8.30 GMT: Azimut 135 Grad, gut 7 Grad hoch
+FRUEH = RW._l(SONNE_F, (1.36, 1.02, 0.74), (0.50, 0.57, 0.74), (0.41, 0.41, 0.46), (0.90, 0.85, 0.83), (0.42, 0.55, 0.79), scheibe=1.0)
+DUNST = RW._l(RW.QM._dir(150.0, 11.0), (1.0, 0.96, 0.90), (0.62, 0.66, 0.74), (0.46, 0.47, 0.51), (0.80, 0.82, 0.86), (0.56, 0.62, 0.74), wolke=(0.92, 0.92, 0.95, 0.6), wa=0.7)
+
+
+class Szene:
+    name = "s_ruhe"; A0 = 1502.2; DUR = 72.2; out = "s_ruhe.mp4"
+
+    def __init__(self):
+        self.W = W = RW.Welt(); self.R = W.R; self.F = W.F; self.G = W.G; self.K = K(); self._k = {}; self._sonne = None; self._lup = {}
+        x0, y0 = W.x0, W.y0; self.x0, self.y0 = x0, y0
+        self._bau_miles(); self._bau_frel(); self._bau_yvon()
+
+    # ------------------------------------------------------------------------------------------------ Hilfen
+    def _mesh(self, name, geo): return self.W.mesh_dyn(name, geo)
+    def karte(self, key):
+        if key not in self._k:
+            if key == "nah": self._k[key] = self.K.bild(2.90, 50.675, 0.80, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
+        return self._k[key]
+    def lege(self, o, im, a):
+        if a <= 0.004: return
+        im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
+    def sonne_aus(self):
+        self.R.sonne(()); self.W._skey = None; self.W._sdir = None
+
+    # ------------------------------------------------------------------------------------------------ Miles schreibt (Lupe; wie r_hand.s_karte)
+    def bude(self, cam, ta, p, fig, schrift):
+        R, F = self.R, self.F; self.sonne_aus(); F.nachtlicht(1.2)
+        alt = F.kerzenlicht; F.kerzenlicht = lambda t_, st=1.0: (alt(t_, st), setattr(R, "lights", [(p_, r_, tuple(c * k for c, k in zip(col, (0.86, 1.12, 1.75)))) for (p_, r_, col) in R.lights]))
+        try: F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=schrift, fig=fig, kerze=0.85)
+        finally: del F.kerzenlicht
+    def miles_lupe(self, ta):
+        b = self.F.blatt_o; cam = Cam((b[0] - 0.30, b[1] + 0.02, b[2] + 0.22), 2.3, -58.0, 11.0, 24.0); self.W.ao(cam)
+        fig, p = RH.Szene.brite_schreibt(self, ta); self.bude(cam, ta, p, fig, p); return RH.quad(self.R.end(None, bloom=0.4, thr=1.0, vig=0.0, fade=1.0))
+
+    def karte_nah(self, o, ta, w, miles=1.0, lupe=None, lupe_ein=0.0, datum=0.0, punkte=0.0, frel=0.0, weg_f=0.0, yvon=0.0, weg_y=0.0, frage=0.0):
+        """Die nahe Karte aus r_hand (gleiche Zeichnung), dazu Frelinghien/St. Yvon. w = Deckkraft (r_hand: w)."""
+        im, px = self.karte("nah"); self.lege(o, im, w); P = KG.glatt([px(*p) for p in RH.WESTFRONT[:8]], 3); KG.strich(o, P, 1.0, ROT, 4.5, w)
+        for (ort, s, dx, dy, col, sz) in ((YPERN, "YPRES", 18, -34, HELL, 24), ((2.883, 50.687), "ARMENTIÈRES", 20, -12, HELL, 22)):
+            q = px(*ort); o.dot(q, 7, col, 0.8 * w); o.text((q[0] + dx, q[1] + dy), s, "Inter-Bold.otf", sz, col, 0.9 * w, "l", 3.0)
+        KG.strich(o, KG.glatt(np.array([px(*p) for p in ((2.60, 50.625), (2.70, 50.635), (2.80, 50.66), (2.883, 50.69), (2.95, 50.745), (3.02, 50.775), (3.12, 50.795), (3.25, 50.82))]), 3), 1.0, (62, 92, 132), 3.5, 0.9 * w); q = px(2.66, 50.622); o.text((q[0], q[1] + 6), "LYS", "Inter-Medium.otf", 17, (110, 140, 180), 0.9 * w, "l", 3.0)
+        o.text(px(2.68, 50.795), "BELGIUM", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0); o.text(px(2.63, 50.68), "FRANCE", "Inter-Medium.otf", 26, TEXT_DIM, 0.8 * w, "m", 8.0)
+        qm = px(*MESS); ql = px(*MILES); qf = px(*FREL); qy = px(*STY); marke(o, qm, "MESSINES", w * 0.5, -60, -46, 26, AMBER)
+        Pm = KG.glatt(np.array([qm, px(2.875, 50.70), px(2.825, 50.64), ql]), 3); KG.weg(o, Pm, 1.0, AMBER, w * (1.0 - punkte * 0.65), 3.5)
+        mq = px(2.86, 50.685); o.text((mq[0] - 84, mq[1] - 6), "20 KM", "Inter-Bold.otf", 26, AMBER, w * (1 - punkte), "m", 2.5)
+        marke(o, ql, "CAPT. ROBERT MILES", w * miles, -70, 70, 28, TEXT, sub="35 · BRITISH ARMY", subcol=KHAKI, r=8.0)
+        if punkte > 0:                                                                                         # jeder Abschnitt: ein Punkt mit Fragezeichen
+            for i, (q, t0) in enumerate(((ql, 1530.5), (qf, 1530.9), (qy, 1531.3), (qm, 1531.7))):
+                e = w * punkte * ramp(ta, t0, t0 + 0.4) * (1 - frage)
+                if e <= 0: continue
+                pu = 0.85 + 0.15 * math.sin(ta * 2.0 + i); o.dot(q, 16 * pu, AMBER, 0.22 * e); o.dot(q, 7, AMBER, e, outline=(20, 22, 26)); o.plate((q[0] + 14, q[1] - 52, q[0] + 50, q[1] - 12), 0.85 * e)
+                o.text((q[0] + 32, q[1] - 50), "?", "Inter-Bold.otf", 30, AMBER, e, "m")
+        if weg_f > 0:
+            Pf = KG.glatt(np.array([ql, px(2.86, 50.64), px(2.91, 50.685), qf]), 3); KG.weg(o, Pf, weg_f, AMBER, w * (1 - 0.6 * weg_y), 3.5)
+            if ta > 1534.7 and weg_y <= 0: KG.ankunft(o, qf, ta, 1534.7, AMBER, w)
+        marke(o, qf, "FRELINGHIEN", w * frel, 60, 60, 26, AMBER if weg_y <= 0 else TEXT, sub="26 DEC · 8:30 A.M.", r=7.0)
+        if weg_y > 0:
+            Py = KG.glatt(np.array([qf, px(2.925, 50.727), qy]), 3); KG.weg(o, Py, weg_y, AMBER, w, 3.5)
+            if ta > 1563.0: KG.ankunft(o, qy, ta, 1563.0, AMBER, w)
+        marke(o, qy, "ST. YVON", w * yvon, 60, -56, 26, AMBER, sub="26 DEC", r=7.0)
+        if punkte > 0: KG.tafel(o, "EVERY STRETCH OF THE LINE", "FINDS ITS OWN ANSWER", w * auf(ta, 1530.6, 1533.9, 0.4))
+        if lupe is not None:
+            KG.lupe(o, lupe, (1480.0, 410.0), 240.0, anker=ql, ein=lupe_ein, col=AMBER, titel="A LETTER HOME", unter="BEGUN ON CHRISTMAS DAY", seite="l")
+            e = datum * min(1.0, lupe_ein * 1.6)
+            if e > 0:
+                o.plate((1310, 690, 1650, 760), 0.82 * e)
+                for k in range(4):
+                    x = 1360 + 80 * k; o.dot((x, 725), 9, AMBER if k == 0 else TEXT, e)
+                    if k: o.line([(x - 62, 725), (x - 18, 725)], TEXT_DIM, 2.5, e)
+                o.text((1360, 736), "25 DEC", "Inter-Bold.otf", 14, AMBER, e, "m", 1.0)
+        return px
+
+    # ------------------------------------------------------------------------------------------------ B/C · Miles' Abschnitt: Bau
+    def _bau_miles(self):
+        W = self.W; r = np.random.default_rng(2412); g = Geo(); gt = Geo(); self.lichter = []
+        # britische Schuetzen auf dem Auftritt (Nacht und Tag), Gewehre an der Brustwehr
+        gew = Geo(); I.limb(gew, (0.0, 0.0, 0.0), (1.02, 0.0, 0.0), 0.030, 0.022, (0.26, 0.17, 0.10), 8); I.limb(gew, (0.95, 0.0, 0.0), (1.25, 0.0, 0.0), 0.012, 0.012, (0.16, 0.16, 0.18), 6)
+        for k, v in enumerate((VM - 13.5, VM - 9.0, VM - 5.6, VM + 3.4, VM + 7.5, VM + 12.0, VM + 17.0, VM - 19.0)):
+            u, z = W.stufe_b(v); f = W.brite(k % 3, turn=r.uniform(-0.3, 0.3), nod=r.uniform(-0.05, 0.06), arms=((0.15, 0.3), (0.1, 0.2)))
+            M = I.place(W.x0 + u, W.y0 + v, z, r.uniform(-0.15, 0.15)); I.add(g, f, M); I.add(gt, f, M)
+            if k % 2 == 0: Mg = I.place(W.x0 + u + 0.55, W.y0 + v + 0.5, z + 1.30, 0.05) @ I.ry(-0.08); I.add(g, gew, Mg); I.add(gt, gew, Mg)
+        # deutsche Posten auf dem Auftritt (Nacht: hinter Lichtern), Lichter auf der Brustwehr
+        for k, v in enumerate(np.arange(VM - 30.0, VM + 34.0, 8.0)):
+            vv = v + r.uniform(-1.5, 1.5); u, z = W.stufe_d(vv); I.add(g, W.deutscher(k % 5, reach=((0.50, 0.17, 1.26), (0.50, -0.17, 1.26)), turn=r.uniform(-0.2, 0.2)), I.place(W.x0 + u, W.y0 + vv, z, math.pi))
+        for k, v in enumerate(np.arange(VM - 34.0, VM + 38.0, 5.5)):
+            vv = v + r.uniform(-1.0, 1.0); u = W.uc(vv) - 1.75; self.lichter.append(W.P(u, vv, 0.42 + 0.05 * (k % 2)))
+            gt_ = Geo(); gt_.box((-0.06, -0.06, 0.0), (0.06, 0.06, 0.20), (0.18, 0.16, 0.14)); gt_.box((-0.045, -0.045, 0.20), (0.045, 0.045, 0.33), (0.70, 0.62, 0.40)); I.add(g, gt_, I.tr(W.x0 + u, W.y0 + vv, W.z(u, vv) + 0.05))   # kleine Laterne
+        # Gruppen in der Mitte (Nacht): die Paare, die schon draussen sind
+        self.mitte = []
+        for (cu, cv, n) in ((-0.48, VM + 14.0, 4), (-0.56, VM - 16.0, 3), (-0.44, VM + 30.0, 3)):
+            u0 = cu * W.ab; self.mitte.append((u0, cv))
+            for k in range(n):
+                w = 2 * math.pi * (k + r.uniform(-0.2, 0.2)) / n; u = u0 + 0.75 * math.cos(w); v = cv + 0.75 * math.sin(w)
+                f = W.deutscher(k % 5, turn=r.uniform(-0.3, 0.3)) if k % 2 == 0 else W.brite(k % 3, turn=r.uniform(-0.3, 0.3))
+                I.add(g, f, I.place(*W.P(u, v), w + math.pi + r.uniform(-0.3, 0.3)))
+        self.m_nacht = self.R.mesh(g)
+        # Tag: die Deutschen stehen auf ihrer Brustwehr (eine lockere Reihe), Haende in den Taschen/haengend
+        self.reihe = []
+        for k, v in enumerate(np.arange(VM - 22.0, VM + 26.0, 3.1)):
+            if r.random() < 0.18: continue
+            vv = v + r.uniform(-0.8, 0.8); u, z = W.brust_d(vv); u += r.uniform(-0.4, 0.5); f = W.deutscher(k % 5, turn=r.uniform(-0.35, 0.35), arms=((0.10, 0.2), (0.10, 0.2)) if k % 3 else ((0.35, 1.2), (0.35, 1.2)))
+            I.add(gt, f, I.place(W.x0 + u, W.y0 + vv, W.z(u, vv), math.pi + r.uniform(-0.25, 0.25))); self.reihe.append((u, vv))
+        self.m_tag = self.R.mesh(gt)
+        # die vier, die sich in der Mitte treffen (Nacht): zwei von Osten, zwei von Westen; Treffpunkt
+        self.TM = (-0.50 * W.ab, VM + 1.0)
+        # Miles (Offizier) im Graben
+        self.vM = VM + 0.6; self.uM, self.zM = W.stufe_b(self.vM)
+
+    def miles_fig(self, ta, nacht):
+        W = self.W; ruf = auf(ta, 1518.5, 1520.8, 0.35) if not nacht else 0.0
+        key = ("miles", int(round(ruf * 6)))
+        m = W.fig(key, lambda r_=round(ruf * 6) / 6: RW.kapitaen(reach=(None, (0.30 + 0.12 * r_, -0.20 - 0.05 * r_, 1.05 + 0.75 * r_)), nod=-0.05 * r_, turn=0.05))
+        return m, I.place(W.x0 + self.uM, W.y0 + self.vM, self.zM, 0.0)
+
+    def vier(self, ta, dyn):
+        """Zwei Deutsche und zwei Briten gehen aufeinander zu (Heiligabend) und bleiben stehen."""
+        W = self.W; tu, tv = self.TM; out = []
+        for k, (seite, dv) in enumerate(((1, -0.6), (1, 0.7), (-1, -0.8), (-1, 0.55))):
+            d = max(0.0, 1.05 * (1507.2 + 0.25 * k - ta)); d = d if d < 1.2 else d; u = tu + seite * (0.9 + d); v = tv + dv
+            ang = math.pi if seite > 0 else 0.0
+            if d > 0.02: m = W.g_d(k, d / SCHRITT) if seite > 0 else W.g_b(k, d / SCHRITT)
+            else: m = W.g_steh(seite > 0, k)
+            dyn.append((m, I.place(*W.P(u, v), ang))); out.append(W.P(u, v, 1.75))
+        return out
+
+    def cam_miles(self, ta, nacht=False):
+        """Nacht: vom britischen Graben (erhoeht, langes Objektiv) auf die Mitte, wo sich die vier treffen; ganz langsames Heranfahren.
+        Tag (ab 1511,4, nach der Blende): gleiche Gegend, Blick auf die deutsche Brustwehr; 1515,5-1523,6 ein langsamer Kran hinab bis hinter Miles' Schulter
+        (Auge ueber der Brustwehrkrone); ab 1523,8 langsames Heranzoomen (nur Bildwinkel) auf die graue Linie drueben."""
+        W = self.W; ub = W.ub(VM); kf = RW.kf; zM = self.zM; tu, tv = self.TM
+        tm = np.array(W.P(tu, tv, 0.9)); gU, gZ = W.brust_d(VM + 1.0); tg = np.array((W.x0 + gU, W.y0 + VM + 1.0, gZ + 1.2))
+        eN0 = np.array((W.x0 + ub + 22.0, W.y0 + VM - 16.0, zM + 6.6)); eN1 = np.array((W.x0 + ub + 28.0, W.y0 + VM - 14.5, zM + 5.9))
+        if nacht:
+            return KG.fahrt([(1503.0, kf(eN0, tm, 21.0)), (1512.6, kf(eN1, tm, 19.0))], ta)
+        eD0 = np.array((W.x0 + ub - 6.0, W.y0 + VM - 9.0, zM + 6.5)); eS = np.array((W.x0 + self.uM - 1.7, W.y0 + self.vM - 0.45, zM + 2.0))
+        u = ease(ramp(ta, 1515.5, 1523.6)); e = eD0 + (eS - eD0) * u
+        fov = 30.0 + 4.0 * u - 25.0 * ease(ramp(ta, 1523.8, 1529.6))
+        return self._cam(kf(e, tg, fov))
+
+    def _cam(self, k):
+        return Cam(np.array(k[:3]), k[3], k[4], k[5], k[6])
+
+    def s_miles(self, ta, nacht):
+        W = self.W; cam = self.cam_miles(ta, nacht); dyn = [self.miles_fig(ta, nacht)]; koepfe = []
+        if nacht: koepfe = self.vier(ta, dyn)
+        L = RW.NACHT_R if nacht else DUNST; lp = None; e_l = 0.0 if nacht else auf(ta, 1515.2, 1523.7, 0.55)
+        ru, rv = self.reihe[len(self.reihe) // 2]; sc_ = dict(c=W.P(-W.ab * 0.5, VM), rad=140.0, soft=0.25)
+        if e_l > 0.004:                                                                                      # Lupe: die Reihe auf der deutschen Brustwehr, von nah
+            lc = Cam(np.array(W.P(ru, rv - 1.5, 1.05)), 15.0 - 1.2 * ramp(ta, 1515.2, 1523.7), 78.0, 7.0, 40.0)
+            lp = W.lupe_bild(lc, DUNST, ta, [], (self.m_tag,), sc=sc_)
+        dunst = 0.0 if nacht else 2.6 * auf(ta, 1523.4, 1527.6, 1.2)
+        W.ao(cam); W.welt(cam, L, ta, dyn, (self.m_nacht if nacht else self.m_tag,), fog=1.0 + dunst, sc=sc_)
+        if nacht:
+            for i, p in enumerate(self.lichter):
+                fl = 1.0 + 0.05 * math.sin(ta * 2.1 + i * 1.7); self.R.schein(p, 1.3, (1.0, 0.78, 0.45), 0.34 * fl); self.R.draw(W.m_flamme, I.place(p[0], p[1], p[2], 0.0, 0.05), emis=1.8 * fl, lit=0.0)
+        else:
+            for i, (u, v) in enumerate(self.reihe[::2]): W.hauch(W.P(u, v, 1.62), math.pi, ta, i, 0.16)
+        o = Overlay(cam)
+        if nacht:
+            for i, (v, t0) in enumerate(((VM - 8.0, 1503.9), (VM + 18.0, 1504.6))):
+                u, z = W.stufe_d(v); blase.zeichne(o, cam, (W.x0 + u, W.y0 + v, z + 1.95), "r_frohe" if i else "ruf", auf(ta, t0, t0 + 2.4, 0.3), "l", 1.0)
+            if koepfe: blase.zeichne(o, cam, koepfe[0], "keinschuss", auf(ta, 1505.6, 1508.6, 0.3), "r", 1.0)
+            KG.tafel(o, "CHRISTMAS EVE", "CAPT. MILES' SECTOR · 24 DECEMBER", auf(ta, 1504.2, 1509.0, 0.4))
+            mu, mv = self.mitte[0]; schild(o, cam, W.P(mu, mv, 1.9), "UNARMED", auf(ta, 1506.2, 1509.0, 0.35), 90, -100, 26, AMBER)
+            a = auf(ta, 1509.0, 1511.9, 0.45)
+            if a > 0: o.plate((560, 880, 1360, 990), 0.85 * a); o.text((960, 902), "NOT A SHOT ALL NIGHT", "Inter-Bold.otf", 46, AMBER, a, "m", 4.0, shadow=False)
+            return self.R.end(o.im if o.used else None, bloom=0.67, thr=0.85, vig=0.44, fade=1.0)
+        KG.tafel(o, "THE NEXT DAY", "CAPT. MILES' LETTER", auf(ta, 1511.9, 1515.2, 0.4))
+        if lp is not None:
+            an = cam.px(W.P(ru, rv, 1.2)); unter = "IN BROAD DAYLIGHT" if ta < 1519.8 else "THEY STAY"
+            KG.lupe(o, lp, (1480.0, 330.0), 220.0, anker=an[:2] if an else None, ein=e_l, col=GRAU, titel="ON THEIR PARAPET", unter=unter, seite="l")
+        blase.zeichne(o, cam, W.P(self.uM, self.vM, 0.75 + 1.95), "r_warn", auf(ta, 1518.6, 1520.9, 0.3), "r", 1.05)
+        zbox(o, ta, [worte("“WE CAN'T SHOOT THEM IN COLD BLOOD.”", 1521.4, 1523.2)], 925.0, 44, auf(ta, 1521.2, 1524.0, 0.4), col=AMBER, kopf="CAPT. ROBERT MILES · HIS LETTER")
+        gu, gz = W.brust_d(VM + 1.0); pg = (W.x0 + gu, W.y0 + VM + 1.0, W.z(gu, VM + 1.0) + 0.9)
+        schild(o, cam, pg, "A GREY EDGE", auf(ta, 1524.2, 1526.8, 0.4), -60, -150, 30, GRAU)
+        schild(o, cam, pg, "MEN HE HAS TALKED TO", auf(ta, 1527.0, 1530.2, 0.4), -60, -170, 30, AMBER)
+        a = auf(ta, 1529.7, 1530.4, 0.25)
+        if a > 0: o.plate((760, 880, 1160, 980), 0.85 * a); o.text((960, 898), "HE CAN'T", "Inter-Bold.otf", 50, AMBER, a, "m", 5.0, shadow=False)
+        return self.R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32 + 0.06 * auf(ta, 1523.4, 1527.6, 1.0), fade=1.0)
+
+    # ------------------------------------------------------------------------------------------------ A · Anfang: die Karte aus r_hand, daraus waechst die Nacht
+    def kbild(self, ta, **kw):
+        """Fertiges Kartenbild (wie r_hand.s_karte: leere Welt, Karte als Ebene, gleiche Nachbearbeitung). -> (Bild, px)"""
+        R = self.R; self.sonne_aus(); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.shadow(None); R.begin(cam); o = Overlay(cam); px = self.karte_nah(o, ta, 1.0, **kw)
+        return R.end(o.im, bloom=0.42, thr=1.0, vig=0.32, fade=1.0), px
+
+    def s_anfang(self, ta):
+        w3 = ramp(ta, 1503.7, 1505.5); lp = self.miles_lupe(ta) if ta < 1503.5 else None                       # Anteil der Welt
+        im3 = self.s_miles(ta, True) if w3 > 0.0 else None
+        imK, px = self.kbild(ta, lupe=lp, lupe_ein=1.0 - ramp(ta, 1502.7, 1503.5), datum=1.0, miles=1.0 - ramp(ta, 1504.0, 1504.6))
+        if im3 is None: return imK
+        ql = px(*MILES); u = ease(w3); c = (ql[0] + (960 - ql[0]) * u, ql[1] + (540 - ql[1]) * u)                    # die Welt waechst aus Miles' Punkt
+        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1505.0, 1505.5))
+
+    # ------------------------------------------------------------------------------------------------ D · jeder Abschnitt seine Antwort (Karte), dann Frelinghien
+    def s_karte1(self, ta):
+        w3 = ramp(ta, 1535.0, 1536.7); im3 = self.s_frel(ta) if w3 > 0 else None
+        kw = dict(punkte=ramp(ta, 1530.3, 1530.7), frage=ramp(ta, 1533.6, 1534.1), weg_f=ease(ramp(ta, 1533.4, 1534.8)), frel=ramp(ta, 1533.9, 1534.4), miles=1.0 - 0.5 * ramp(ta, 1533.4, 1534.2))
+        imK, px = self.kbild(ta, **kw)
+        if im3 is None: return imK
+        qf = px(*FREL); u = ease(w3); c = (qf[0] + (960 - qf[0]) * u, qf[1] + (540 - qf[1]) * u)
+        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1536.2, 1536.7))
+
+    # ------------------------------------------------------------------------------------------------ E · Frelinghien: Bau
+    def _bau_frel(self):
+        W = self.W; r = np.random.default_rng(2612); g = Geo()
+        for k, v in enumerate((VF - 12.0, VF - 7.5, VF - 3.2, VF + 3.8, VF + 8.0, VF + 13.0, VF + 18.5, VF - 17.0)):          # Fusiliers auf dem Auftritt
+            u, z = W.stufe_b(v); I.add(g, W.brite(k % 3, turn=r.uniform(-0.3, 0.3), arms=((0.15, 0.3), (0.1, 0.2)), nod=r.uniform(-0.06, 0.04)), I.place(W.x0 + u, W.y0 + v, z, r.uniform(-0.2, 0.2)))
+        for k, v in enumerate(np.arange(VF2 - 26.0, VF2 + 28.0, 6.0)):                                                     # Sachsen auf dem Auftritt
+            vv = v + r.uniform(-1.2, 1.2)
+            if abs(vv - VF2) < 2.6 or abs(vv - (VF2 + 3.0)) < 1.4: continue
+            u, z = W.stufe_d(vv); I.add(g, W.deutscher(k % 5, reach=((0.50, 0.17, 1.26), (0.50, -0.17, 1.26)), turn=r.uniform(-0.2, 0.2)), I.place(W.x0 + u, W.y0 + vv, z, math.pi))
+        # zwei Sachsen halten das Laken (stehen auf dem Auftritt, Arme hoch)
+        self.lak = (VF2 + 2.2, VF2 + 4.6)
+        for j, vv in enumerate(self.lak):
+            u, z = W.stufe_d(vv); I.add(g, W.deutscher(2 + j, reach=((0.22, 0.12, 1.62), (0.22, -0.12, 1.62)), nod=-0.1), I.place(W.x0 + u + 0.1, W.y0 + vv, z, math.pi))
+        self.m_frel = self.R.mesh(g)
+        u, z = W.stufe_b(VF); self.pB0 = np.array((u, VF, z)); ub_, zb_ = W.brust_b(VF + 0.3); self.pB1 = np.array((ub_ - 0.25, VF + 0.3, W.z(ub_ - 0.25, VF + 0.3) + 0.05))
+        u, z = W.stufe_d(VF2); self.pD0 = np.array((u, VF2, z)); ud_, zd_ = W.brust_d(VF2 - 0.2); self.pD1 = np.array((ud_ + 0.15, VF2 - 0.2, W.z(ud_ + 0.15, VF2 - 0.2) + 0.05))
+        self.fahne_p = (W.ub(VF + 1.5) + 1.85, VF + 1.5)
+
+    def kletter(self, ta, p0, p1, t0, t1):
+        """Hinauf (t0 -> t1) bzw. hinab: Ort auf dem Weg vom Auftritt auf die Brustwehrkrone; Bogen nach oben, kleiner Vorlehn."""
+        u = ease(ramp(ta, t0, t1)) if t1 > t0 else 1.0 - ease(ramp(ta, t1, t0))
+        p = p0 + (p1 - p0) * u; p = p.copy(); p[2] = p0[2] + (p1[2] - p0[2]) * min(1.0, u * 1.35) + 0.25 * math.sin(math.pi * u); return p, math.sin(math.pi * u)
+
+    def offiziere(self, ta):
+        """Der britische Captain und der saechsische Hauptmann je Bild: Ort, Haltung (Verbeugung, Gruss, Schuesse). -> (dyn, Kopf B, Kopf D, Hand B, Hand D)"""
+        W = self.W; dyn = []
+        # --- der Brite
+        if ta < 1548.0: pB, kl = self.kletter(ta, self.pB0, self.pB1, 1542.7, 1544.1)
+        else: pB, kl = self.kletter(ta, self.pB0, self.pB1, 1555.9, 1554.5)
+        bow = auf(ta, 1551.0, 1552.5, 0.45); gr = auf(ta, 1552.4, 1554.1, 0.35); sch = auf(ta, 1537.05, 1539.0, 0.3); fa = auf(ta, 1539.9, 1541.4, 0.3)
+        q = lambda x: round(x * 8) / 8
+        kw = dict(lean=0.42 * q(bow) + 0.30 * kl, nod=0.30 * q(bow) - 0.12 * q(sch), turn=0.0)
+        if sch > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sch), -0.18, 1.05 + 1.05 * q(sch)))
+        elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.52 * q(gr)))
+        elif fa > 0.01: kw["reach"] = ((0.30 + 0.25 * q(fa), 0.30, 1.05 + 0.35 * q(fa)), (0.30 + 0.25 * q(fa), 0.18, 1.00 + 0.40 * q(fa)))
+        key = ("kapB",) + tuple((k_, v_ if not isinstance(v_, tuple) else str(v_)) for k_, v_ in sorted(kw.items()))
+        fB = W.fig(key, lambda kw_=dict(kw): RW.kapitaen(**kw_)); MB = I.place(W.x0 + pB[0], W.y0 + pB[1], pB[2], 0.0); dyn.append((fB, MB))
+        hB = (MB @ np.array((0.20 + 0.05, -0.18, 1.05 + 1.05 * q(sch) + 0.10, 1.0)))[:3]
+        if sch > 0.01:                                                                                         # Pistole
+            pg = Geo(); pg.box((-0.02, -0.015, -0.02), (0.07, 0.015, 0.02), (0.10, 0.10, 0.11)); dyn.append((W.fig("pistole", lambda: pg), I.place(*hB[:2], hB[2] - 0.08, 0.0) @ I.ry(-1.2)))
+        # --- der Sachse (Hauptmann, Schirmmuetze)
+        if ta < 1552.0: pD, kd = self.kletter(ta, self.pD0, self.pD1, 1548.1, 1549.7)
+        else: pD, kd = self.kletter(ta, self.pD0, self.pD1, 1555.6, 1554.2)
+        sd = auf(ta, 1557.2, 1558.9, 0.3)
+        kw = dict(lean=0.42 * q(bow) + 0.30 * kd, nod=0.30 * q(bow), turn=0.0)
+        if sd > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sd), -0.18, 1.05 + 1.05 * q(sd)))
+        elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.56 * q(gr)))
+        key = ("hptD",) + tuple((k_, v_ if not isinstance(v_, tuple) else str(v_)) for k_, v_ in sorted(kw.items()))
+        fD = W.fig(key, lambda kw_=dict(kw): BF.offizier(**kw_)); MD = I.place(W.x0 + pD[0], W.y0 + pD[1], pD[2], math.pi); dyn.append((fD, MD))
+        hD = (MD @ np.array((0.25, -0.18, 2.20, 1.0)))[:3]
+        # --- Fahne und Laken
+        fu, fv = self.fahne_p; zf = W.z(fu, fv); hoch = ease(ramp(ta, 1540.0, 1541.3)) * (1 - ease(ramp(ta, 1559.4, 1560.6))) - 1.0; HF = 2.95
+        if hoch > -0.999:
+            fg = W.fig("fahne", self._fahne); dyn.append((fg, I.place(W.x0 + fu, W.y0 + fv, zf + HF * hoch, 0.0)))
+        lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
+        if lh > -0.999:
+            v0, v1 = self.lak; u0 = W.uc(v0) - 0.75; zl = max(W.z(u0, v0), W.z(u0, v1)); dyn.append((W.fig("laken", lambda: self._laken(v1 - v0)), I.place(W.x0 + u0, W.y0 + v0, zl + 2.4 * lh, 0.0)))
+        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 1.85), (W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 1.85)]
+        if lh > -0.999:
+            v0, v1 = self.lak; u0 = W.uc(v0) - 0.75; zl = max(W.z(u0, v0), W.z(u0, v1)) + 2.4 * lh
+            self.laken_ecken = [(W.x0 + u0 - 0.03, W.y0 + v1 - 0.05, zl + 2.05), (W.x0 + u0 - 0.03, W.y0 + v0 + 0.05, zl + 2.05), (W.x0 + u0 - 0.03, W.y0 + v0 + 0.05, zl + 1.05), (W.x0 + u0 - 0.03, W.y0 + v1 - 0.05, zl + 1.05)]
+        else: self.laken_ecken = None
+        kB = (MB @ np.array((0.0, 0.0, 1.62, 1.0)))[:3]; kD = (MD @ np.array((0.0, 0.0, 1.66, 1.0)))[:3]
+        return dyn, kB, kD, hB, hD
+
+    def _fahne(self):
+        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, 0.03, 1.83), (0.008, 1.77, 2.57), (0.93, 0.92, 0.88)); return g
+    def _laken(self, b):
+        g = Geo()
+        for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
+        g.box((-0.012, 0.02, 1.03), (0.004, b - 0.02, 2.07), (0.95, 0.95, 0.93)); return g
+
+    def cam_frel(self, ta):
+        """Ueber die Schulter des Captains nach Osten; steigt mit ihm langsam hoeher, wenn er auf die Brustwehr klettert, und bleibt dann ruhig."""
+        W = self.W; kf = RW.kf; b = self.pB0; tg = np.array((W.x0 + self.pD1[0], W.y0 + VF2, self.pD1[2] + 1.0))
+        e0 = np.array((W.x0 + b[0] - 2.6, W.y0 + VF + 0.45, b[2] + 2.05)); e1 = np.array((W.x0 + b[0] - 6.0, W.y0 + VF + 0.2, b[2] + 3.6))
+        e2 = np.array((W.x0 + b[0] - 6.8, W.y0 + VF + 0.3, b[2] + 3.85))
+        return KG.fahrt([(1535.0, kf(e0, tg, 34.0)), (1539.4, kf(e0 + (-0.3, 0.0, 0.1), tg, 34.0)), (1543.8, kf(e1, tg, 34.0)), (1562.2, kf(e2, tg, 33.0))], ta)
+
+    def s_frel(self, ta):
+        W = self.W; R = self.R; dyn, kB, kD, hB, hD = self.offiziere(ta); cam = self.cam_frel(ta); lp = None
+        e_l = auf(ta, 1544.9, 1556.9, 0.55); e2 = auf(ta, 1557.2, 1559.3, 0.4)
+        if max(e_l, e2) > 0.004:
+            pd = (W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.15); lc = Cam(pd, 10.5, 72.0, 7.0, 30.0)
+            if ta > 1556.9: lc = Cam(np.array((W.x0 + self.pD0[0], W.y0 + VF2 + 0.6, self.pD0[2] + 1.45)), 8.0, 76.0, 17.0, 30.0)   # zweite Lupe: der Hauptmann wieder im Graben, schiesst zweimal
+            def schrift(o_, c_):
+                if self.laken_ecken: tuch_text(o_, c_, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
+            lp = W.lupe_bild(lc, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2), schrift=schrift, extra=lambda: [W.blitz(hD, ta, t0, 0.8) for t0 in (1557.45, 1558.15)])
+        W.ao(cam); W.welt(cam, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2))
+        for t0 in (1537.35, 1537.95, 1538.55): W.blitz(hB, ta, t0, 0.5)
+        for t0 in (1557.45, 1558.15): W.blitz(hD, ta, t0, 0.8)
+        W.hauch(kB, 0.0, ta, 0, 0.22); o = Overlay(cam)
+        if self.fahne_ecken: tuch_text(o, cam, self.fahne_ecken, ["MERRY", "CHRISTMAS"], (150, 36, 30))
+        if self.laken_ecken: tuch_text(o, cam, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
+        KG.tafel(o, "FRELINGHIEN · 26 DEC · 8:30 A.M.", "2ND ROYAL WELCH FUSILIERS · SAXONS OPPOSITE", auf(ta, 1535.6, 1540.4, 0.4))
+        schild(o, cam, kB + (0.0, 0.0, 0.3), "A BRITISH CAPTAIN", auf(ta, 1537.0, 1540.0, 0.35), -60, -140, 26, KHAKI)
+        a3 = auf(ta, 1537.3, 1539.6, 0.3)
+        if a3 > 0:
+            o.plate((800, 70, 1120, 136), 0.82 * a3); o.text((960, 84), "THREE SHOTS IN THE AIR", "Inter-Bold.otf", 22, TEXT, a3, "m", 2.0, shadow=False)
+            for k, t0 in enumerate((1537.35, 1537.95, 1538.55)): o.dot((910 + 50 * k, 124), 6, AMBER, a3 * ramp(ta, t0, t0 + 0.1))
+        if self.fahne_ecken:
+            q = cam.px(self.fahne_ecken[1])
+            if q is not None and 1541.3 < ta < 1544.8: schild(o, cam, self.fahne_ecken[1], "A FLAG ON THE PARAPET", auf(ta, 1541.4, 1544.6, 0.35), 70, -60, 24, TEXT)
+        if lp is not None:
+            an = cam.px((W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.5))
+            titel = "ACROSS THE WAY" if ta < 1548.0 else ("THE GERMAN CAPTAIN" if ta < 1557.0 else "TWO SHOTS IN THE AIR")
+            unter = "A SHEET APPEARS" if ta < 1548.0 else ("SAXON INFANTRY" if ta < 1550.9 else ("BOW · SALUTE" if ta < 1554.1 else ("BACK DOWN" if ta < 1557.0 else None)))
+            KG.lupe(o, lp, (1500.0, 330.0), 215.0, anker=an[:2] if an else None, ein=max(e_l, e2), col=AMBER, titel=titel, unter=unter, seite="l")
+        schild(o, cam, kB + (0.0, 0.0, 0.3), "BOW · SALUTE", auf(ta, 1551.0, 1554.0, 0.35), -60, -150, 26, AMBER)
+        a = auf(ta, 1559.6, 1562.3, 0.4)
+        if a > 0: KG.tafel(o, "THE WAR IS BACK ON", "AT THIS SPOT", a, farbe=ROT)
+        im = R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)
+        return ecke_karte(im, auf(ta, 1537.2, 1544.4, 0.5), ta, [(FREL[0], FREL[1], (232, 176, 72), True), (MILES[0], MILES[1], (206, 206, 196), False)], unter="26 DEC 1914", name="FRELINGHIEN")
+
+    # ------------------------------------------------------------------------------------------------ F/G · St. Yvon
+    def _bau_yvon(self):
+        W = self.W; r = np.random.default_rng(2613); g = Geo(); self.schuetzen = []
+        for k, v in enumerate(np.arange(VS - 46.0, VS + 50.0, 4.2)):
+            vv = v + r.uniform(-1.0, 1.0); u, z = W.stufe_b(vv)
+            if abs(vv - (VS + 6.0)) < 2.5: continue
+            f = W.brite(k % 3, reach=((0.55, 0.16, 1.22), (0.40, -0.12, 1.18)), lean=0.08, nod=0.08); I.add(g, f, I.place(W.x0 + u, W.y0 + vv, z, 0.0))
+            gw = Geo(); I.limb(gw, (0.15, 0.0, 1.17), (1.25, 0.05, 1.25), 0.028, 0.02, (0.26, 0.17, 0.10), 8); I.add(g, gw, I.place(W.x0 + u, W.y0 + vv, z, 0.0)); self.schuetzen.append((u + 1.3, vv, z + 1.25))
+        for k, v in enumerate(np.arange(VS - 44.0, VS + 46.0, 7.0)):
+            vv = v + r.uniform(-1.2, 1.2)
+            if abs(vv - (VS + 2.0)) < 2.4: continue
+            u, z = W.stufe_d(vv); I.add(g, W.deutscher(k % 5, nod=0.12, turn=r.uniform(-0.2, 0.2), arms=((0.15, 0.3), (0.1, 0.2))), I.place(W.x0 + u + 0.35, W.y0 + vv, z - 0.25, math.pi))   # geduckt
+        # Bairnsfather (Fellweste, Wollmuetze) und Zehmisch (Leutnant) wieder in ihren Graeben
+        u, z = W.stufe_b(VS + 6.0); self.pBF = (u - 0.25, VS + 6.0, z); fb = PWT.bairnsfather(arms=((0.2, 0.3), (0.2, 0.3)), turn=0.2); I.add(g, fb, I.place(W.x0 + u - 0.25, W.y0 + VS + 6.0, z, 0.1))
+        u, z = W.stufe_d(VS + 2.0); self.pZ = (u + 0.2, VS + 2.0, z); fz = PWT.leutnant(arms=((0.2, 0.3), (0.2, 0.3)), turn=-0.15, nod=0.06); I.add(g, fz, I.place(W.x0 + u + 0.2, W.y0 + VS + 2.0, z - 0.1, math.pi))
+        self.m_yvon = self.R.mesh(g)
+    SCHUSS = (1565.0, 1565.5, 1566.0, 1566.3, 1566.9, 1567.4, 1568.1, 1568.6, 1569.3, 1570.2, 1571.1, 1572.3, 1573.4)
+    def cam_yvon(self, ta):
+        W = self.W; ab = W.ab
+        return KG.fahrt([(1563.0, (W.x0 - ab * 0.66, W.y0 + VS + 4.0, W.F.z0 + 1.0, 178.0, 12.0, 23.0, 36.0)), (1574.6, (W.x0 - ab * 0.64, W.y0 + VS + 8.0, W.F.z0 + 1.0, 162.0, 15.0, 22.0, 36.0))], ta)   # von Sueden den Streifen hinauf: links die Briten, rechts die Sachsen
+    def s_yvon(self, ta):
+        W = self.W; R = self.R; cam = self.cam_yvon(ta); lpB = lpZ = None; L = VORMITTAG
+        eL = auf(ta, 1570.8, 1574.6, 0.5)
+        if eL > 0.004:
+            pb = W.P(self.pBF[0], self.pBF[1], 0.0); pb = (pb[0], pb[1], self.pBF[2]); lpB = W.lupe_bild(KG.lupencam(pb, 108.0, 14.0, 4.8, 1.25, 26.0), L, ta, (), (self.m_yvon,), sc=dict(c=W.P(-W.ab * 0.5, VS), rad=140.0, soft=0.25))
+            pz = W.P(self.pZ[0], self.pZ[1], 0.0); pz = (pz[0], pz[1], self.pZ[2]); lpZ = W.lupe_bild(KG.lupencam(pz, 252.0, 14.0, 4.8, 1.25, 26.0), L, ta, (), (self.m_yvon,), sc=dict(c=W.P(-W.ab * 0.5, VS), rad=140.0, soft=0.25))
+        W.ao(cam); W.welt(cam, L, ta, (), (self.m_yvon,), sc=dict(c=W.P(-W.ab * 0.5, VS), rad=140.0, soft=0.25))
+        for i, t0 in enumerate(self.SCHUSS):                                                                   # Gewehrfeuer der Briten: Muendungsrauch an der Brustwehr
+            s = self.schuetzen[(i * 7) % len(self.schuetzen)]; W.blitz((W.x0 + s[0], W.y0 + s[1], s[2]), ta, t0, 2.8)
+        # das deutsche Geschuetz: fern hinter der deutschen Linie ein weicher Blitz, dann der Einschlag hinter der britischen Linie
+        fb = (W.x0 + 1400.0, W.y0 + VS + 300.0, W.F.z0 + 40.0); d = ta - 1567.9
+        if 0.0 <= d < 0.35: R.schein(fb, 60.0, (1.0, 0.80, 0.55), 0.35 * (1 - d / 0.35))
+        ei = W.P(W.ub(VS + 30.0) - 18.0, VS + 30.0, 0.5); d = ta - 1568.7
+        if 0.0 <= d < 0.18: R.schein(ei, 6.0, (1.0, 0.80, 0.55), 0.7 * (1 - d / 0.18))
+        for j in range(7):
+            u = (d - 0.05 * j) / (5.5 + 0.5 * j)
+            if 0.0 < u < 1.0: R.draw(W.m_hauch, I.place(ei[0] + 2.5 * u * math.sin(j * 1.7), ei[1] + 2.5 * u * math.cos(j * 2.3), ei[2] + 2.0 + 9.0 * u * (0.6 + 0.08 * j), 0.0, 1.6 + 5.0 * u), alpha=0.42 * min(1.0, u * 10) * (1 - u) ** 1.3, lit=0.5, tint=(0.35, 0.33, 0.31, 0.6), depth_write=False)
+        o = Overlay(cam)
+        KG.tafel(o, "ST. YVON · 26 DECEMBER 1914", "THAT SAME DAY", auf(ta, 1564.2, 1570.4, 0.4))
+        KG.schild(o, W.P(W.ub(VS - 6.0) + 1.0, VS - 6.0, 1.6), "THE BRITISH SIDE OPENS FIRE", auf(ta, 1565.0, 1568.3, 0.35), 70, -90, 26, KHAKI)
+        for i, t0 in enumerate(self.SCHUSS):                                                                   # Muendungsblitz auch als Bildpunkt (auf 180 m sonst kaum zu sehen)
+            d = ta - t0; s = self.schuetzen[(i * 7) % len(self.schuetzen)]
+            if 0.0 <= d < 0.16:
+                q = cam.px((W.x0 + s[0], W.y0 + s[1], s[2]))
+                if q is not None: o.dot(q[:2], 9, (255, 214, 140), 0.35 * (1 - d / 0.16)); o.dot(q[:2], 3.5, (255, 236, 190), 1 - d / 0.16)
+        KG.schild(o, (ei[0], ei[1], ei[2] + 4.0), "A GERMAN GUN ANSWERS", auf(ta, 1568.4, 1570.6, 0.35), 80, -100, 26, GRAU, sub="2 WOUNDED")
+        if lpB is not None:
+            aB = cam.px((W.x0 + self.pBF[0], W.y0 + self.pBF[1], self.pBF[2] + 1.6)); aZ = cam.px((W.x0 + self.pZ[0], W.y0 + self.pZ[1], self.pZ[2] + 1.4))
+            KG.lupe(o, lpB, (420.0, 320.0), 175.0, anker=aB[:2] if aB else None, ein=eL, col=KHAKI, titel="BAIRNSFATHER", unter="BACK IN HIS TRENCH", seite="u")
+            KG.lupe(o, lpZ, (1500.0, 320.0), 175.0, anker=aZ[:2] if aZ else None, ein=eL, col=GRAU, titel="ZEHMISCH", unter="BACK IN HIS TRENCH", seite="u")
+        a = auf(ta, 1572.6, 1574.6, 0.4)
+        if a > 0:                                                                                              # die Stelle in der Mitte, wo sie am 24./25. standen
+            q = cam.px(W.P(-W.ab * 0.5, VS + 4.0, 0.1))
+            if q is not None: o.dot(q[:2], 26, AMBER, 0.18 * a); o.dot(q[:2], 7, AMBER, a, outline=(20, 22, 26))
+            KG.schild(o, W.P(-W.ab * 0.5, VS + 4.0, 0.1), "WHERE THEY STOOD TWO DAYS AGO", a, 0, 110, 28, AMBER)
+        im = R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)
+        return ecke_karte(im, auf(ta, 1564.3, 1570.4, 0.5), ta, [(STY[0], STY[1], (232, 176, 72), True), (FREL[0], FREL[1], (206, 206, 196), False)], unter="26 DEC 1914", name="ST. YVON")
+
+    def s_karte2(self, ta):
+        w3 = ramp(ta, 1563.4, 1564.8); im3 = self.s_yvon(ta) if w3 > 0 else None
+        imK, px = self.kbild(ta, punkte=0.0, weg_f=1.0, frel=1.0, miles=0.5, weg_y=ease(ramp(ta, 1561.9, 1563.1)), yvon=ramp(ta, 1562.6, 1563.0))
+        if im3 is None: return imK
+        qy = px(*STY); u = ease(w3); c = (qy[0] + (960 - qy[0]) * u, qy[1] + (540 - qy[1]) * u)
+        return loch_misch(imK, im3, c, 2300.0 * u ** 1.5, 1.0 - ramp(ta, 1564.3, 1564.8))
+
+    # ------------------------------------------------------------------------------------------------ Bild
+    def frame(self, t):
+        ta = t + self.A0
+        def misch(A, B, a, b):
+            w = ease(ramp(ta, a, b)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
+        if ta < 1505.6: return self.s_anfang(ta)
+        if ta < 1511.2: return self.s_miles(ta, True)
+        if ta < 1512.4: return misch(lambda x: self.s_miles(x, True), lambda x: self.s_miles(x, False), 1511.2, 1512.4)
+        if ta < 1529.7: return self.s_miles(ta, False)
+        if ta < 1530.3: return misch(lambda x: self.s_miles(x, False), self.s_karte1, 1529.7, 1530.3)
+        if ta < 1536.7: return self.s_karte1(ta)
+        if ta < 1561.3: return self.s_frel(ta)
+        if ta < 1562.3: return misch(self.s_frel, self.s_karte2, 1561.3, 1562.3)
+        if ta < 1564.8: return self.s_karte2(ta)
+        if ta < 1573.9: return self.s_yvon(ta)
+        return misch(self.s_yvon, lambda x: self.W.auftakt(x)[0], 1573.9, 1574.4)
+
+
+if __name__ == "__main__":
+    drei.run(Szene())
