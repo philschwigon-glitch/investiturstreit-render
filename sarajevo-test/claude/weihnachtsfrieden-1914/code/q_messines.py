@@ -789,12 +789,23 @@ class Szene:
     def versatz(self, k):
         if k == 0: self.pw(); return self.off_p
         return None
-    HUB = {6: (14.0, 0.30), 8: (26.0, 0.70)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
+    def flug8(self, ta, S, a, b):
+        """Runde 12 (Leiter: Flug 1336,5–1338 fiel fast in einen Trichter, dann leeres Bild): eigener Bogen statt cmix – vom Baum auf der Brustwehr
+        hinauf in eine Uebersicht, die auf den Christbaum-Kreis im Niemandsland (r_hand.PT) gerichtet ist (Auge > 15 m ueber Grund), dann hinunter
+        in k_mitte. Schluesselbilder in Zielpunkt/Abstand/Azimut/Hoehe, Hermite (KG.fahrt)."""
+        A = S[8][1](a); B = S[9][1](b); RH = self.rwelt(); PT = np.asarray(RH.PT, float)
+        ta_, tb_ = np.asarray(A.target, float), np.asarray(B.target, float); m = (PT + (0.0, 0.0, 1.0)) * 0.75 + ta_ * 0.25
+        az_a = A.az; az_b = az_a + (((B.az - az_a + 180.0) % 360.0) - 180.0); az_m = 0.5 * (az_a + az_b)
+        K = [(a - 1.0, (*ta_, A.dist, az_a, A.el, A.fov)), (a, (*ta_, A.dist, az_a, A.el, A.fov)), (0.5 * (a + b), (*m, 46.0, az_m, 31.0, 0.5 * (A.fov + B.fov))),
+             (b, (*tb_, B.dist, az_b, B.el, B.fov)), (b + 1.0, tuple(np.r_[np.asarray(S[9][1](b + 1.0).target, float), [S[9][1](b + 1.0).dist, az_b + (((S[9][1](b + 1.0).az - az_b + 180.0) % 360.0) - 180.0), S[9][1](b + 1.0).el, S[9][1](b + 1.0).fov]]))]
+        return KG.fahrt(K, ta)
+    HUB = {6: (14.0, 0.30)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
     def kamera(self, ta):
         """Die Kamera im gemeinsamen System (Modell/Graben) zur Zeit ta – fuer Pruefungen."""
         S = self._szenen()
         for k, a, b, f0, f1 in self.UEBER:
             if a <= ta < b:
+                if k == 8: return self.flug8(ta, S, a, b)
                 c = self.cmix(self.schieb(S[k][1](ta), self.versatz(k)), self.schieb(S[k + 1][1](ta), self.versatz(k + 1)), ease(ramp(ta, a, b)))
                 hb = self.HUB.get(k)                                                                                    # Runde 12: ueber Hindernisse (Kopfweiden am zugefrorenen Graben) hinweg
                 if hb: s_ = math.sin(math.pi * ease(ramp(ta, a, b))); c = Cam(c.target, c.dist * (1.0 + hb[1] * s_), c.az, c.el + hb[0] * s_, c.fov)

@@ -87,18 +87,27 @@ def loch_misch(imK, im3, c, rr, a):
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((W_, H), Image.BILINEAR), np.float32)[..., None] / 255.0
     return (im3.astype(np.float32) * (1 - m) + imK.astype(np.float32) * m + 0.5).astype(np.uint8)
 
+_LOCH_F = None
 def loch_r(u):
     """Radius der runden Oeffnung (logische Pixel) fuer u = 1 (offen) .. 0 (zu); u ist wie an allen Aufrufstellen ease(Zeitanteil).
-    Runde 13: vorher 2300·u^1,5 – fast alles Sichtbare geschah in 0,2 s (Bildsprung, gemessen 1561,4–1561,6: Differenz 114). Jetzt wird ease zurueckgerechnet
-    und die FLAECHE des Lochs nimmt gleichmaessig mit der Zeit ab (r ~ Wurzel der Zeit): die Karte deckt das Bild stetig zu bzw. gibt es stetig frei."""
+    Runde 13: vorher 2300·u^1,5 – fast alles Sichtbare geschah in 0,2 s (Bildsprung, gemessen 1561,4–1561,6: Differenz 114). Jetzt wird ease
+    zurueckgerechnet (Zeitanteil tau) und der Radius so gewaehlt, dass der SICHTBARE Anteil der Welt (mit dem weichen Rand von loch_misch,
+    Loch in Bildmitte) genau tau ist: die Karte deckt das Bild gleichmaessig mit der Zeit zu bzw. gibt es gleichmaessig frei."""
+    global _LOCH_F
+    if _LOCH_F is None:                                                                                              # Tabelle: Radius -> sichtbarer Weltanteil
+        yy, xx = np.mgrid[0:135, 0:240]; d0 = np.hypot(xx * 8 + 4 - 960.0, yy * 8 + 4 - 540.0); rs = np.linspace(1.0, 3400.0, 700); F = []
+        for r_ in rs:
+            v = np.clip((d0 / r_ - 0.35) / 0.65, 0, 1); F.append(1.0 - float((v * v * (3 - 2 * v)).mean()))
+        _LOCH_F = (rs, np.maximum.accumulate(np.array(F)))
     u = min(1.0, max(0.0, u)); a, b = 0.0, 1.0
     for _ in range(22):
         m = 0.5 * (a + b)
         if ease(m) < u: a = m
         else: b = m
-    return 1900.0 * math.sqrt(0.5 * (a + b))
+    rs, F = _LOCH_F; tau = 0.5 * (a + b) * F[-1]
+    return float(np.interp(tau, F, rs)) if tau > F[0] else 1.0
 
-FAHNE_DV = -6.0
+FAHNE_DV = 4.6        # Fahnenstange 4,6 m links vom Captain (Blick +u: groesseres v = links im Bild), Tuch haengt zur Bildmitte hin
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
@@ -405,7 +414,7 @@ class Szene:
         lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)); dyn.append((W.fig("laken", lambda: self._laken(v1_ - v0_)), I.place(W.x0 + u0_, W.y0 + v0_, zl + 2.4 * lh, 0.0)))
-        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv + 2.01, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 1.64), (W.x0 + fu - 0.02, W.y0 + fv + 2.01, zh + 1.64)]
+        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv - 2.01, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv - 2.01, zh + 1.64), (W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 1.64)]
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)) + 2.4 * lh
             self.laken_ecken = [(W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 1.05), (W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 1.05)]
@@ -414,7 +423,7 @@ class Szene:
         return dyn, kB, kD, hB, hD
 
     def _fahne(self):
-        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, 0.03, 1.62), (0.008, 2.03, 2.60), (0.93, 0.92, 0.88)); return g   # Tuch 2,0 x 1,0 m (Bettlaken/Brett)
+        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, -2.03, 1.62), (0.008, -0.03, 2.60), (0.93, 0.92, 0.88)); return g   # Tuch 2,0 x 1,0 m (Bettlaken/Brett)
     def _laken(self, b):
         g = Geo()
         for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
