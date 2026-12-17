@@ -436,7 +436,7 @@ class Szene:
         for k in range(14):                                                                                      # vereinzelte flache Wolken, weit seitlich und tiefer (Tiefe)
             cx, cy, cz = r.uniform(900, 5000), r.choice((-1, 1)) * r.uniform(900, 2600), -r.uniform(150, 380)
             for j in range(int(r.integers(4, 8))): u = r.normal(0, 1, 3); W2.append((cx + 45 * u[0], cy + 38 * u[1], cz + 8 * abs(u[2]), r.uniform(22, 44)))
-        F["wolke"] = R.mesh(UW.wolken(B)); F["wolken2"] = R.mesh(UW.wolken(W2, 0.95))                           # um den Ursprung gebaut, mit Matrix gesetzt: im Shader-Rauschen
+        au = self.flug_cam(1752.0).eye - np.array((UW.OFF_L[0], UW.OFF_L[1], UW.OFF_L[2] + UW.FLUGHOEHE)); F["wolke"] = R.mesh(UW.wolken(B, auge=au)); F["wolken2"] = R.mesh(UW.wolken(W2, 0.95, auge=au))                           # um den Ursprung gebaut, mit Matrix gesetzt: im Shader-Rauschen
         if drei.LOOK: R._weich.add(id(F["wolke"][0])); R._weich.add(id(F["wolken2"][0]))                       # (Netzraum) waeren 20 km Koordinaten als Dreiecksmuster sichtbar
         self._flug = F
     def flug_x(self, ta): return 46.0 * (ta - FLUG0)                                                             # ~165 km/h
@@ -463,7 +463,7 @@ class Szene:
             R.draw(F["flz"], M, alpha=fa); R.draw(F["prop"], M @ I.tr(2.92, 0, 0.75) @ I.ry(math.pi / 2), alpha=0.28 * fa, depth_write=False)
         kn = R.korn; R.korn = 0.0
         Mw = I.tr(o_[0], o_[1], o_[2] + UW.FLUGHOEHE)
-        R.draw(F["wolken2"], Mw, alpha=0.65, lit=0.55, emis=1.0, depth_write=False); R.draw(F["wolke"], Mw, alpha=0.85, lit=0.55, emis=1.0, depth_write=False)
+        R.draw(F["wolken2"], Mw, alpha=0.65, lit=0.0, emis=0.0, depth_write=False); R.draw(F["wolke"], Mw, alpha=0.85, lit=0.0, emis=0.0, depth_write=False)   # lit 0: kein Dreiecksmuster (s. u_welt.wolken)
         R.korn = kn
         o = Overlay(cam)
         KG.tafel(o, "JOSEF WENZL", "AIR SERVICE · GUNNER", auf(ta, 1746.9, 1748.8, 0.4))

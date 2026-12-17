@@ -278,10 +278,19 @@ def landschaft(seed=517):
         x, y = r.uniform(9800, X1), r.uniform(Y0, Y1); rr = r.uniform(30, 90); zf = 10.0 + 2.5 * (k % 3); g.quads([[(o[0] + x - rr, o[1] + y - rr * 0.7, zf), (o[0] + x + rr, o[1] + y - rr * 0.7, zf), (o[0] + x + rr, o[1] + y + rr * 0.7, zf), (o[0] + x - rr, o[1] + y + rr * 0.7, zf)]], tuple(np.array((0.30, 0.25, 0.20)) * r.uniform(0.85, 1.1)))
     return g
 
-def wolken(ballen, hell=0.97):
+def wolken(ballen, hell=0.97, auge=None):
     """Haufenwolke(n) als EIN Netz in Weltgroesse: ballen = [(x, y, z, r), …] (abgeflachte Kugeln). Im Renderer als 'weich' eintragen (Rand laeuft aus) und
-    mit R.korn = 0 zeichnen – sonst zeigt die Stoffmaserung des Shaders (im Netzraum) auf den vergroesserten Kugeln Dreiecke."""
+    mit lit = 0 zeichnen (Farbe steckt in den Ecken). Runde 13, Ursache des Dreiecksmusters: die Ballen werden durchscheinend ohne Tiefenschreiben
+    gezeichnet; mit Licht (lit > 0) und der Shader-Maserung (nur bei lit > 0,5) hatten Vorder- und Rueckseiten verschiedene Farben, und welches
+    Dreieck zuletzt gemischt wurde, hing von der Reihenfolge im Netz ab -> graue Dreiecke. Bei gleicher Farbe ist das Mischen reihenfolgeunabhaengig."""
     g = Geo()
     for (x, y, z, rr) in ballen:
-        s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (hell, hell, hell * 1.02), 0.0, 22, 14); I.add(g, s_, I.tr(x, y, z) @ I.sc(rr, rr, rr * 0.62))
+        s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (hell, hell, hell * 1.02), 0.0, 22, 14)
+        for k_ in range(len(s_.c)):                                                                                  # Schattierung in die Eckfarben: unten grau-blau, oben hell (nur nach der Hoehe,
+            t_ = np.clip(0.5 + 0.5 * s_.p[k_][:, 2], 0.0, 1.0)[:, None]                                              # damit Vorder- und Rueckseite am selben Bildpunkt gleich hell sind)
+            s_.c[k_] = (hell * ((1.0 - t_) * np.array((0.74, 0.77, 0.83)) + t_ * np.array((1.0, 0.995, 0.975)))).astype(np.float32)
+        I.add(g, s_, I.tr(x, y, z) @ I.sc(rr, rr, rr * 0.62))
+    if auge is not None:                                                                                             # Dreiecke von hinten nach vorn ordnen (Maler): das Mischen ohne Tiefe ist dann
+        d = g.data().reshape(-1, 3, 10); m = d[:, :, :3].mean(1); o_ = np.argsort(-np.linalg.norm(m - np.asarray(auge, np.float32), axis=1))   # fuer den Blick von dort richtig
+        d = d[o_].reshape(-1, 10); g = Geo(); g.p, g.n, g.c, g.e = [d[:, :3]], [d[:, 3:6]], [d[:, 6:9]], [d[:, 9]]
     return g
