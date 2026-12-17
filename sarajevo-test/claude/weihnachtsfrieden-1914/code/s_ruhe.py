@@ -98,6 +98,7 @@ def loch_r(u):
         else: b = m
     return 1900.0 * math.sqrt(0.5 * (a + b))
 
+FAHNE_DV = -6.0
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
@@ -346,7 +347,7 @@ class Szene:
         self.m_frel = self.R.mesh(g)
         u, z = W.stufe_b(VF); self.pB0 = np.array((u, VF, z)); self.HB = self.kletter_h(u, VF, z, 1.0); self.pB1 = np.array((u + 1.15, VF, z + self.HB))
         u, z = W.stufe_d(VF2); self.pD0 = np.array((u, VF2, z)); self.HD = self.kletter_h(u, VF2, z, -1.0); self.pD1 = np.array((u - 1.15, VF2, z + self.HD))
-        self.fahne_p = (W.ub(VF + 1.5) + 1.85, VF + 1.5)
+        self.fahne_p = (W.ub(VF + FAHNE_DV) + 1.85, VF + FAHNE_DV)   # Fahne einige Meter seitlich: verdeckt Captain und Lupe nicht
 
     def _dfig(self, name, key, fn):
         """Je Bild neu gebaute Figur, aber nur, wenn sich die Haltung geaendert hat (sonst das alte Netz)."""
@@ -404,7 +405,7 @@ class Szene:
         lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)); dyn.append((W.fig("laken", lambda: self._laken(v1_ - v0_)), I.place(W.x0 + u0_, W.y0 + v0_, zl + 2.4 * lh, 0.0)))
-        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 2.55), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 1.85), (W.x0 + fu - 0.02, W.y0 + fv + 1.75, zh + 1.85)]
+        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.5 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv + 2.01, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 2.58), (W.x0 + fu - 0.02, W.y0 + fv + 0.05, zh + 1.64), (W.x0 + fu - 0.02, W.y0 + fv + 2.01, zh + 1.64)]
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)) + 2.4 * lh
             self.laken_ecken = [(W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 1.05), (W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 1.05)]
@@ -413,7 +414,7 @@ class Szene:
         return dyn, kB, kD, hB, hD
 
     def _fahne(self):
-        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, 0.03, 1.83), (0.008, 1.77, 2.57), (0.93, 0.92, 0.88)); return g
+        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.65), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, 0.03, 1.62), (0.008, 2.03, 2.60), (0.93, 0.92, 0.88)); return g   # Tuch 2,0 x 1,0 m (Bettlaken/Brett)
     def _laken(self, b):
         g = Geo()
         for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
