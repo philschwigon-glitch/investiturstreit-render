@@ -391,3 +391,7 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - **Szenen ab 1758,2 neu:** `v_augenblicke` 1758,2/79,5 · `w_kain` 1837,7/77,1 · `x_schluss` 1914,8/72,2 -> Bildende 1987,0 (+2 s = 1989,0 Film; Ton 1987,40).
 - n endet mit Zeitraffer in die Dämmerung, p übernimmt das letzte n-Bild (`p_weihnachtstag.n_bild`, baut n einmal je Vast-Teil -> Speicher).
 - Nächster freier ZIEL-Branch: `vast-weihnacht-91`.
+- **Gerendert (17./18.12., 1080p):** a,c,e `vast-weihnacht-91`; f,g,h `-92`; i,j,k `-93`; l `-94`; m `-95`; n `-96`; p `-97`; q `-98`; r `-99`; s,t `-100`; v,w,x `-101`; u `-102`; `-103` angefangen, ungenutzt gelöscht. Nächster freier ZIEL: `-104`.
+  Alle Bildzahlen = soll, keine Ausreißer. Ganzer Film 59 670 Bilder = 1989,0 s (Skript `wf/ganz13.sh`, Teile an 372,4 / 777,2 / 1502,2). Nicht im Repository (lokal in `.git/info/exclude`).
+  Bekannte Kamerasprünge am Video: p 1177,2–1177,6 (Kamera durch die Fotogruppe, bis 20,5) und q 1275,5–1276,4 (bis 18,9) -> werden repariert und nachgerendert.
+  Grenzwertig: a 24,6 (Abblende/Sonne), a 40–50 (~12,5), l 682–686 (≤15), m 879 (~13,7), q 1203,9 (14,9), r 1424,6 (12,8).

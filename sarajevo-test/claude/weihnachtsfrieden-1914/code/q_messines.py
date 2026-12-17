@@ -782,7 +782,7 @@ class Szene:
     # Einstellungen, Kameras, Weltversatz (nur die St.-Yvon-Welt liegt im Modell anderswo) und Uebergaenge (Index, Fahrt von–bis, Ueberblendung von–bis)
     START = (1196.7, 1198.9, 1203.9, 1209.8, 1218.3, 1255.1, 1262.0, 1276.1, 1320.4, 1336.9)
     UEBER = ((0, 1197.9, 1199.8, 1198.6, 1199.3), (1, 1202.2, 1205.0, 1203.5, 1204.3), (2, 1208.4, 1211.4, 1209.3, 1210.3), (3, 1216.8, 1219.6, 1217.8, 1218.8),
-             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1278.0, 1275.6, 1276.6), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1334.8, 1339.6, 1335.8, 1336.8))
+             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1277.6, 1274.8, 1277.0), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1334.8, 1339.6, 1335.8, 1336.8))
     def _szenen(self):
         return ((self.s_pwelt, self.k_pwelt), (self.s_modell, self.k_modell), (self.s_rufer, self.k_rufer), (self.s_feuer, self.k_feuer), (self.s_zigmenge, self.k_zig), (self.s_dorf, self.k_dorf),
                 (self.s_nacht, self.k_nacht), (self.s_morgen, self.k_morgen), (self.s_heraus, self.k_heraus), (self.s_mitte, self.k_mitte))
@@ -801,13 +801,15 @@ class Szene:
         e = np.asarray(A.eye, float) * (1 - u) + np.asarray(B.eye, float) * u + (0.0, 0.0, 11.0 * math.sin(math.pi * u))
         d = tg - e; L = float(np.linalg.norm(d)); d /= L
         return Cam(tg, L, math.degrees(math.atan2(d[0], d[1])) % 360.0, math.degrees(math.asin(-d[2])), A.fov * (1 - u) + B.fov * u)
-    HUB = {6: (14.0, 0.30)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
+    HUB = {}                                                                                                            # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
+    BLENDE = {6}                    # Leiter (Vast-Render, Hast bis 18,9): Nacht -> vor der Daemmerung kein Flug ueber leeren Schnee, sondern weiche Blende (2,2 s); jede Welt mit ihrer eigenen ruhigen Kamera
     def kamera(self, ta):
         """Die Kamera im gemeinsamen System (Modell/Graben) zur Zeit ta – fuer Pruefungen."""
         S = self._szenen()
         for k, a, b, f0, f1 in self.UEBER:
             if a <= ta < b:
                 if k == 8: return self.flug8(ta, S, a, b)
+                if k in self.BLENDE: return S[k + (1 if ta >= 0.5 * (f0 + f1) else 0)][1](ta)
                 c = self.cmix(self.schieb(S[k][1](ta), self.versatz(k)), self.schieb(S[k + 1][1](ta), self.versatz(k + 1)), ease(ramp(ta, a, b)))
                 hb = self.HUB.get(k)                                                                                    # Runde 12: ueber Hindernisse (Kopfweiden am zugefrorenen Graben) hinweg
                 if hb: s_ = math.sin(math.pi * ease(ramp(ta, a, b))); c = Cam(c.target, c.dist * (1.0 + hb[1] * s_), c.az, c.el + hb[0] * s_, c.fov)
@@ -832,9 +834,9 @@ class Szene:
         S = self._szenen()
         for k, a, b, f0, f1 in self.UEBER:
             if a <= ta < b:
-                c = self.kamera(ta); wf = ease(ramp(ta, f0, f1)); A = B = None
-                if wf < 0.999: A = S[k][0](ta, self.schieb(c, None if self.versatz(k) is None else -self.versatz(k)))
-                if wf > 0.001: B = S[k + 1][0](ta, self.schieb(c, None if self.versatz(k + 1) is None else -self.versatz(k + 1)))
+                c = self.kamera(ta); wf = ease(ramp(ta, f0, f1)); A = B = None; bl = k in self.BLENDE
+                if wf < 0.999: A = S[k][0](ta) if bl else S[k][0](ta, self.schieb(c, None if self.versatz(k) is None else -self.versatz(k)))
+                if wf > 0.001: B = S[k + 1][0](ta) if bl else S[k + 1][0](ta, self.schieb(c, None if self.versatz(k + 1) is None else -self.versatz(k + 1)))
                 if A is None: return B
                 if B is None: return A
                 return (A.astype(np.float32) * (1 - wf) + B.astype(np.float32) * wf + 0.5).astype(np.uint8)
