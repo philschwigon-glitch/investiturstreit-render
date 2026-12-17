@@ -782,7 +782,7 @@ class Szene:
     # Einstellungen, Kameras, Weltversatz (nur die St.-Yvon-Welt liegt im Modell anderswo) und Uebergaenge (Index, Fahrt von–bis, Ueberblendung von–bis)
     START = (1196.7, 1198.9, 1203.9, 1209.8, 1218.3, 1255.1, 1262.0, 1276.1, 1320.4, 1336.9)
     UEBER = ((0, 1197.9, 1199.8, 1198.6, 1199.3), (1, 1202.2, 1205.0, 1203.5, 1204.3), (2, 1208.4, 1211.4, 1209.3, 1210.3), (3, 1216.8, 1219.6, 1217.8, 1218.8),
-             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1278.0, 1275.6, 1276.6), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1334.8, 1339.6, 1336.0, 1337.4))
+             (4, 1253.4, 1257.0, 1254.6, 1255.6), (5, 1259.8, 1263.6, 1261.6, 1262.4), (6, 1274.4, 1278.0, 1275.6, 1276.6), (7, 1319.6, 1323.4, 1320.0, 1320.8), (8, 1334.8, 1339.6, 1335.8, 1336.8))
     def _szenen(self):
         return ((self.s_pwelt, self.k_pwelt), (self.s_modell, self.k_modell), (self.s_rufer, self.k_rufer), (self.s_feuer, self.k_feuer), (self.s_zigmenge, self.k_zig), (self.s_dorf, self.k_dorf),
                 (self.s_nacht, self.k_nacht), (self.s_morgen, self.k_morgen), (self.s_heraus, self.k_heraus), (self.s_mitte, self.k_mitte))
@@ -790,15 +790,17 @@ class Szene:
         if k == 0: self.pw(); return self.off_p
         return None
     def flug8(self, ta, S, a, b):
-        """Runde 12 (Leiter: Flug 1336,5–1338 fiel fast in einen Trichter, dann leeres Bild): eigener Bogen statt cmix – vom Baum auf der Brustwehr
-        zuerst steigend mit Blick auf den Baum an der Brustwehr, dann in eine Uebersicht, die auf den Christbaum-Kreis im Niemandsland (r_hand.PT) gerichtet ist (Auge > 15 m ueber Grund), dann hinunter
-        in k_mitte. Schluesselbilder in Zielpunkt/Abstand/Azimut/Hoehe, Hermite (KG.fahrt)."""
-        A = S[8][1](a); B = S[9][1](b); RH = self.rwelt(); PT = np.asarray(RH.PT, float)
-        ta_, tb_ = np.asarray(A.target, float), np.asarray(B.target, float); m = (PT + (0.0, 0.0, 1.0)) * 0.75 + ta_ * 0.25
-        az_a = A.az; az_b = az_a + (((B.az - az_a + 180.0) % 360.0) - 180.0); az_m = 0.5 * (az_a + az_b)
-        K = [(a - 1.0, (*ta_, A.dist, az_a, A.el, A.fov)), (a, (*ta_, A.dist, az_a, A.el, A.fov)), (a + 1.4, (*ta_, 12.0, az_a + 4.0, 15.0, A.fov)), (0.5 * (a + b) + 0.2, (*m, 46.0, az_m, 31.0, 0.5 * (A.fov + B.fov))),
-             (b, (*tb_, B.dist, az_b, B.el, B.fov)), (b + 1.0, tuple(np.r_[np.asarray(S[9][1](b + 1.0).target, float), [S[9][1](b + 1.0).dist, az_b + (((S[9][1](b + 1.0).az - az_b + 180.0) % 360.0) - 180.0), S[9][1](b + 1.0).el, S[9][1](b + 1.0).fov]]))]
-        return KG.fahrt(K, ta)
+        """Runde 12 (Leiter: Flug 1336,5–1338 fiel fast in einen Trichter, dann leeres Bild): eigener Flug statt cmix. Der Blick von A (hinter dem
+        Baum auf der Brustwehr) zeigt schon nach Westen, wo der Christbaum-Kreis im Niemandsland liegt (r_hand.PT, ~80 m). Darum wandert zuerst nur der
+        Zielpunkt vom Baum zu den Menschen bei PT (Baum vorn, Menschen hinten im Bild), das Auge fliegt auf gerader Linie zu B und steigt dabei in
+        einem Bogen (bis ~14 m ueber Grund); zuletzt gleitet der Zielpunkt in den von k_mitte. Keine Hermite-Ueberschwinger, kein Blick auf leeren Schnee."""
+        A = S[8][1](a); B = S[9][1](b); PT = np.asarray(self.rwelt().PT, float) + (0.0, 0.0, 1.0)
+        sw = lambda r: 0.5 - 0.5 * math.cos(math.pi * r)                                                                # sanfter als ease: Spitzentempo nur 1,57 x Mittel
+        u = sw(ramp(ta, a, b)); u1 = sw(ramp(ta, a, a + 2.8)); u2 = sw(ramp(ta, a + 2.4, b))
+        tg = np.asarray(A.target, float) * (1 - u1) + PT * u1; tg = tg * (1 - u2) + np.asarray(B.target, float) * u2
+        e = np.asarray(A.eye, float) * (1 - u) + np.asarray(B.eye, float) * u + (0.0, 0.0, 11.0 * math.sin(math.pi * u))
+        d = tg - e; L = float(np.linalg.norm(d)); d /= L
+        return Cam(tg, L, math.degrees(math.atan2(d[0], d[1])) % 360.0, math.degrees(math.asin(-d[2])), A.fov * (1 - u) + B.fov * u)
     HUB = {6: (14.0, 0.30)}                                                                                             # Uebergang -> (Grad Hoehe, Anteil Abstand) in der Mitte
     def kamera(self, ta):
         """Die Kamera im gemeinsamen System (Modell/Graben) zur Zeit ta – fuer Pruefungen."""
