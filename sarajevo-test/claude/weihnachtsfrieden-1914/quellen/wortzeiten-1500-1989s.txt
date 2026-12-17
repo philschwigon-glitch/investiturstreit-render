@@ -1,0 +1,181 @@
+# Satzanfaenge Filmsekunden (Sprecherdatei v2) = Skriptzeit + 1,65, * = auf Pausenende (silencedetect -32 dB/0,18 s) eingerastet
+ 1502.48 * he describes how the Germans called across
+ 1504.85   on Christmas Eve how men from both sides met unarmed
+ 1508.92   and how not a shot was fired all night
+ 1511.85 * then he describes his problem the next day
+ 1515.28   the Germans simply keep standing on their parapet
+ 1518.46 * they're warned they stay where they are
+ 1521.34 * we can't shoot them in cold blood
+ 1523.99 * men he only knew as a grey edge
+ 1526.70 * he could shoot at men he's talked to
+ 1529.76 * he can't every stretch of the line finds its own answer
+ 1534.06 * on the 26th at half past eight in the morning
+ 1537.02   a British captain fires three shots into the air
+ 1539.92   and puts up a flag on the parapet that says
+ 1542.28   Merry Christmas across the way
+ 1544.92   a sheet appears with the words thank you
+ 1548.01 * the German captain climbs up onto his parapet
+ 1550.97 * the two officers bow to each other and salute
+ 1554.17 * then the German climbs back down into his trench
+ 1557.12   and fires two shots into the air
+ 1559.52 * and with that at this spot
+ 1561.77 * the war is back on at Saint Ivan
+ 1564.88   the British side opens fire
+ 1566.42   that same day
+ 1567.74 * a German gun answers and two men are wounded
+ 1570.78 * Zemisch and Baron's father are back
+ 1572.72   where they stood two days ago
+ 1574.70 * in front of Messine it lasts longer
+ 1577.26 * on the 27th the British opposite are relieved
+ 1580.22   and the new ones simply carry on
+ 1582.53 * then the rain comes back and with it the high command
+ 1587.00 * on December 28th General Smith Dorian's staff
+ 1590.45   demands
+ 1591.05   an investigation of the sector in front of Mesine
+ 1594.19 * the division replies
+ 1595.35   that the Germans left their trenches first
+ 1597.72   and there nobody is punished
+ 1600.21 * that same day Wenzel's regiment gets the order to shoot
+ 1603.62   any Englishman who leaves his trench
+ 1606.20 * and on that very day
+ 1607.89 * Joseph Wenzel sits down and writes home
+ 1611.40 * what I'm about to tell you sounds hard to believe
+ 1614.69 * one day later the German army command declares
+ 1617.68   any fraternizing with the enemy to be high treason
+ 1621.15 * by New Year
+ 1622.08   the shooting has started again in front of Messine too
+ 1625.37 * and captain miles
+ 1626.73 * the last line of his letter is dated December 28th
+ 1630.22 * on the 30th he's standing in the trench
+ 1632.45   giving orders when a bullet hits him
+ 1634.86 * in January a London newspaper prints what he wrote
+ 1637.88   about that Christmas by then
+ 1640.27 * he's been dead for days a year later
+ 1643.33 * the high command is ready for Christmas 1915
+ 1647.68   the staffs order artillery fire over the holidays
+ 1651.10 * and two British officers who allow a truce anyway
+ 1654.22   are brought before a court martial
+ 1656.53 * so what became of these men
+ 1659.00 * Bruce Barnes father
+ 1660.15   becomes famous for his drawings from the trenches
+ 1663.11 * in 1916 in the middle of the war
+ 1665.85   he publishes a book
+ 1667.26 * and he gives the chapter about Christmas a title
+ 1670.37 * a lull in hate on that day
+ 1673.35   he writes there was not an atom of hate on either side
+ 1677.51 * and yet the will to beat the others never weakened
+ 1680.45   for a moment
+ 1681.94 * Henry Williamson the 19 year old at the grave
+ 1684.92   becomes a well known writer
+ 1686.67 * and that day never lets go of him
+ 1689.38 * in the 1930s he joins the British fascists
+ 1692.55   and travels to the party rally in Nuremberg
+ 1695.25 * convinced that a man who lay in a trench in Flanders
+ 1698.35   in 1914 can't possibly want another war
+ 1702.32 * he even believes Hitler was there that Christmas
+ 1705.33 * he's wrong on both counts
+ 1707.59 * one great day
+ 1708.75   doesn't turn a person into someone who sees clearly
+ 1711.55   forever Kurt Zamesh survives the war
+ 1715.03 * in the next one past 50 he's called up again
+ 1718.56 * and in 1946 he's reported missing in Soviet captivity
+ 1723.42 * his notebooks lie in an attic for more than 80 years
+ 1727.07 * until his son finds them
+ 1729.13 * that's how the order came to light
+ 1731.02   that a lieutenant gave on a Christmas Eve
+ 1734.15 * and Joseph Venceil
+ 1736.10 * his letter travels back the way the regiment came east
+ 1739.96 * across the border across the Rhine
+ 1742.58 * all the way to Schwandorf
+ 1744.78 * he himself
+ 1745.68   later transfers to the Air Service as a gunner
+ 1748.89 * on May 6th, 1917 he's killed in northern France
+ 1753.63 * he isn't yet 21 the letter remains
+ 1759.18 * this story usually gets told like this
+ 1762.24 * for one day people forgot their hatred
+ 1765.59 * and maybe for some of them that's how it was
+ 1768.97 * but when you read their letters and diaries
+ 1771.37 * you notice something
+ 1773.11 * we can say pretty precisely when the first man whistled
+ 1777.07 * when two men stood up in the wire
+ 1779.43 * when one of them set off with a box of cigars
+ 1781.95   while the British were still shooting
+ 1784.14 * when an Englishman shook the hand of an 18 year old
+ 1787.15   from Schwandorf
+ 1789.26 * Zamesh gave his order
+ 1790.68   five days after an attack on his own men
+ 1793.99 * Vencel writes hated two days after that handshake
+ 1798.18 * and when the men climbed out of the trenches
+ 1800.05   on Christmas morning
+ 1801.37 * the first thing they did was bury their dead
+ 1804.75 * so the pain was still there
+ 1807.16 * what we don't know
+ 1808.36 * is when the first of them stopped hating
+ 1811.26 * and maybe he didn't have to wait for that at all
+ 1815.53 * there's one more thing you notice
+ 1817.69 * the Englishmen in front of Messine
+ 1819.48   belonged to different regiments
+ 1821.08   from the ones who'd been lying in that tobacco field
+ 1823.35   at geluvelt
+ 1824.78 * whether any of the men who shook Vincel's hand
+ 1827.22   had ever fired on a Bavarian
+ 1829.23 * nobody knows they wore the same uniform
+ 1833.88 * the Bible tells a story right at the beginning
+ 1836.48 * about two brothers Cain and Abel
+ 1839.70 * God looks with favor on Abel's offering
+ 1842.18 * but not on Cain's and Cain grows angry
+ 1845.71 * and the person that anger turns against is his brother
+ 1849.13 * who has done nothing to him
+ 1851.21 * before anything happens
+ 1853.18 * god speaks to Cain at that moment
+ 1856.22   the anger is already there
+ 1858.49 * the deed is not and god says to him
+ 1862.15 * sin is crouching at the door
+ 1864.62 * but you must rule over it
+ 1867.32 * later Jesus puts it even more precisely
+ 1870.49 * and it's easy to miss which words he chooses
+ 1873.48 * love your enemies do good to those who hate you
+ 1877.75 * bless pray
+ 1880.31 * these are all things you can do
+ 1882.02   while everything inside you still looks very different
+ 1885.92 * and what if the person in front of you
+ 1887.72   really is the one who did something to you
+ 1890.90 * Jesus is talking about him too
+ 1893.02   when he talks about forgiveness
+ 1895.05 * forgiving doesn't mean nothing happened at Christmas
+ 1898.68   the dead were still lying in the grass
+ 1900.97 * and nobody pretended they weren't
+ 1903.30 * whoever has done wrong is still responsible for it
+ 1907.07 * but there's one place where you get to decide
+ 1909.62   how the story goes on
+ 1911.55 * the place where the pain you were handed
+ 1913.62   could reach the next person
+ 1915.12   through your hands maybe the pain comes back tomorrow
+ 1919.22 * then tomorrow you decide again
+ 1922.02 * Paul found one sentence for it
+ 1924.37 * do not be overcome by evil
+ 1926.62 * but overcome evil with good
+ 1929.09 * did it change anything
+ 1930.97 * the war went on for almost four more years
+ 1934.48 * miles was dead five days later
+ 1937.13 * Wenzel two and a half years later
+ 1940.06 * Baron's father was right it was a lull
+ 1943.41 * but Wencel didn't write to his parents
+ 1945.48   that the war was over
+ 1947.24 * he wrote that you can see man lives on
+ 1950.02   even when he knows nothing anymore
+ 1951.95   but killing and murder that was true on that morning
+ 1956.15 * and it didn't become any less true
+ 1958.15   because the shooting started again afterward
+ 1961.06 * you're not lying in a trench
+ 1963.17 * but there's probably someone on the other side
+ 1965.32   in your life too
+ 1967.02 * maybe you've got good reasons
+ 1969.09 * maybe you've been waiting for years
+ 1970.92   for something in you to change first
+ 1973.22   before you take a step in December 1914
+ 1977.07 * one man whistled on two fingers
+ 1979.66 * two stood up in the wire
+ 1981.52 * one picked up a box of cigars and started walking
+  1985.07 * it sounds hard to believe
+  1986.98 * but it's the plain truth   (Ende der Sprache 1988.21; nicht im Skript, aus dem Ton erkannt)
