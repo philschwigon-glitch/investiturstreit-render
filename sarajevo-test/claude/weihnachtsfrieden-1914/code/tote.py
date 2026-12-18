@@ -60,12 +60,25 @@ def _mix(A, B, w):
     C = {}
     for k in ("P", "u", "s"): C[k] = tuple(np.asarray(A[k], float) * (1 - w) + np.asarray(B[k], float) * w)
     for k in ("H", "HP", "F", "FP", "Z"): C[k] = [tuple(np.asarray(a, float) * (1 - w) + np.asarray(b, float) * w) for a, b in zip(A[k], B[k])]
-    for k in ("K", "KF", "KS"):
-        C[k] = None if A[k] is None and B[k] is None else (B[k] if A[k] is None else (A[k] if B[k] is None else tuple(np.asarray(A[k], float) * (1 - w) + np.asarray(B[k], float) * w)))
+    if all(X.get(k) is None for X in (A, B) for k in ("K", "KF", "KS")): C["K"] = C["KF"] = C["KS"] = None
+    else:                                                                                 # Kopf im Rumpf-Rahmen mischen (vorher absolut: wechselte er von „am Hals" zur Endlage am Boden,
+        la, lb = _kopf_lokal(A), _kopf_lokal(B); P, f, s, u = _rahmen(C)                  #  sprang der Kopf sofort dorthin und der Hals wurde zur rumpflangen Stange, Pruefung 523,8 s)
+        k_, kf, ks = [np.asarray(a, float) * (1 - w) + np.asarray(b, float) * w for a, b in zip(la, lb)]
+        C["K"] = tuple(P + f * k_[0] + s * k_[1] + u * k_[2]); C["KF"] = tuple(f * kf[0] + s * kf[1] + u * kf[2]); C["KS"] = tuple(f * ks[0] + s * ks[1] + u * ks[2])
     C["G"] = B["G"]; C["ab"] = B["ab"]; return C
 
-def _figur(J, col=None, kopf="muetze", gepaeck=True, gewehr=None, ab=False, muetze_ab=None):
-    """Gelenke J -> Geo. gewehr = (a, b) Endpunkte (oder None); muetze_ab = Lage der abgefallenen Muetze (x, y, z) oder None."""
+def _rahmen(J):
+    """Rumpf-Rahmen wie in _figur: Becken P, vorn f, links s, Rumpfachse u."""
+    P = np.array(J["P"], float); u = _n(J["u"]); s = np.array(J["s"], float); s = _n(s - u * float(s @ u)); f = _n(np.cross(s, u)); return P, f, s, u
+def _kopf_lokal(J):
+    """Kopfmitte, Gesicht und Scheitel im Rumpf-Rahmen (fehlt K: Kopf aufrecht auf dem Hals wie in _figur)."""
+    P, f, s, u = _rahmen(J); R = np.stack([f, s, u])
+    if J.get("K") is None: return np.array((0.02, 0.0, 0.68)), np.array((1.0, 0.0, 0.0)), np.array((0.0, 0.0, 1.0))
+    return R @ (np.array(J["K"], float) - P), R @ np.array(J["KF"], float), R @ np.array(J["KS"], float)
+
+def _figur(J, col=None, kopf="muetze", gepaeck=True, gewehr=None, ab=False, muetze_ab=None, muetze_w=1.0):
+    """Gelenke J -> Geo. gewehr = (a, b) Endpunkte (oder None); muetze_ab = Lage der abgefallenen Muetze (x, y, z) oder None; muetze_w = 0..1: die Muetze faellt
+    vom Kopf (0) zu dieser Lage (1)."""
     import gheluvelt as GH
     g = Geo(); col = FG if col is None else np.asarray(col, float); hose = col * 0.84; brit = kopf == "brit"
     P = np.array(J["P"], float); u = _n(J["u"]); s = np.array(J["s"], float); s = _n(s - u * float(s @ u)); f = _n(np.cross(s, u))
@@ -86,7 +99,11 @@ def _figur(J, col=None, kopf="muetze", gepaeck=True, gewehr=None, ab=False, muet
     h_ = Geo(); h_.sphere((0, 0, 0), 0.108, HAUT, 0.0, 8, 6); I.add(g, h_, Hd); I.limb(g, tuple(nk), tuple(kc - zs * 0.06), 0.055, 0.05, HAUT, 5)
     if muetze_ab is not None and kopf in ("muetze", "brit", "pickel"):
         hm = Geo(); GH.kopfzeug(hm, np.eye(4), kopf); c = np.array(muetze_ab, float)
-        I.add(g, hm, I.tr(c[0], c[1], c[2] - 0.035) @ I.rz(0.7) @ I.rx(0.35))                                # die Muetze liegt daneben, etwas gekippt
+        Mg = I.tr(c[0], c[1], c[2] - 0.035) @ I.rz(0.7) @ I.rx(0.35)                                          # die Muetze liegt daneben, etwas gekippt
+        if muetze_w < 1.0:                                                                                 # faellt vom Kopf: Ort waagrecht gleichmaessig, senkrecht beschleunigt, Drehung gemischt
+            w = max(0.0, muetze_w); Mm = np.eye(4); Mm[:2, 3] = Hd[:2, 3] * (1 - w) + Mg[:2, 3] * w; Mm[2, 3] = Hd[2, 3] * (1 - w * w) + Mg[2, 3] * w * w
+            U_, _, V_ = np.linalg.svd(Hd[:3, :3] * (1 - w) + Mg[:3, :3] * w); Mm[:3, :3] = U_ @ V_; Mg = Mm
+        I.add(g, hm, Mg)
         d = Geo(); d.sphere((0, 0, 0), 1.0, (0.25, 0.20, 0.14), 0.0, 8, 5); I.add(g, d, Hd @ I.tr(-0.012, 0, 0.028) @ I.sc(0.108, 0.110, 0.095))   # Haar
     else: GH.kopfzeug(g, Hd, kopf)
     if gepaeck:                                                                                            # Tornister / Pack auf dem Ruecken (-f)
@@ -128,6 +145,6 @@ def fall(u, var=0, kopf="muetze", col=None, gepaeck=True, gewehr=True, seed=0):
     if gewehr:                                                                                            # Gewehr: in den Haenden, ab dem Ruck los, faellt bis 0,6 auf den Boden neben ihn
         h0, h1 = np.array(L["H"][1], float), np.array(L["H"][0], float); d = _n(h1 - h0); A0, B0 = h0 - d * 0.32, h0 + d * 0.92; A1, B1 = np.array(E2["G"][0]), np.array(E2["G"][1])
         w = _sm((u - 0.12) / 0.50); fz = 1 - (1 - w) ** 2; A = A0 * (1 - w) + A1 * w; B = B0 * (1 - w) + B1 * w; A[2] = A0[2] * (1 - fz) + A1[2] * fz; B[2] = B0[2] * (1 - fz) + B1[2] * fz; gw = (A, B)
-    mab = None
-    if E2["ab"] and kopf != "bar" and u > 0.5: k = np.array(E2["K"], float); mab = (k[0] + 0.30 * c, k[1] + 0.30 * s_ + (0.28 if var != 2 else -0.30), 0.0)
-    return _figur(J, col, kopf, gepaeck, gw, muetze_ab=mab)
+    mab = None; mw = _sm((u - 0.30) / 0.36)                                                               # Muetze faellt 0,30–0,66 vom Kopf (vorher sprang sie bei 0,5 auf den Boden)
+    if E2["ab"] and kopf != "bar" and mw > 0.0: k = np.array(E2["K"], float); mab = (k[0] + 0.30 * c, k[1] + 0.30 * s_ + (0.28 if var != 2 else -0.30), 0.0)
+    return _figur(J, col, kopf, gepaeck, gw, muetze_ab=mab, muetze_w=mw)

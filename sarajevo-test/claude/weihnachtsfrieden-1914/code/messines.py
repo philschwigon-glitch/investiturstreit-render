@@ -804,12 +804,27 @@ class Messines:
                       pol=[(1.0, 0.0, 0.25), (1.0, 0.0, 0.25)], pitch=[0.0, 0.0], T=I.tr(0.0, 0.0, hz_), kopf=np.eye(4))
             f = landser(None, rucksack=False, nah=True, art=art, lean=float(mx(0.42 + 0.22 * st1, 0.26 + 0.30 * st2)), nod=0.2 + 0.05 * w, pose=po, reach=(tuple(hl), tuple(hr)))
             spaten(f, f.hands[1], f.hands[0], 0.42 + 0.53 * w, 0.18 + 0.06 * w, 0.14 + 0.03 * w); return f
+        def hinknien(u_k, w, art):                                                              # vom liegenden Schanzer (m_lgrab) zum knienden (m_knie = aufrichten(.., 0)), w = 0..1
+            sk = 1.74 / 1.75; st = 0.5 - 0.5 * math.cos(2 * math.pi * u_k); wb = s1(0.0, 0.65, w); wr = s1(0.25, 1.0, w)     # erst die Beine heranziehen, dann den Leib aufrichten
+            mx = lambda a_, b_, q: np.asarray(a_, float) * (1 - q) + np.asarray(b_, float) * q
+            hx = float(mx(-0.37, 0.0, wb)); hz_ = float(mx(0.17, 0.50 * sk, wr))
+            fl = mx((-1.20, 0.13, 0.08), (-0.12 * sk, 0.10 * sk, 0.06 * sk), wb); fr = mx((-1.18, -0.13, 0.08), (0.20 * sk, -0.10 * sk, 0.07 * sk), wb)
+            po = dict(wur=(hx, 0.0, hz_), huefte=[np.array((hx, 0.1 * sk, hz_)), np.array((hx, -0.1 * sk, hz_))], fuss=[fl, fr],
+                      pol=[tuple(mx((0.0, 0.0, -1.0), (1.0, 0.0, 0.25), wb)), tuple(mx((0.0, 0.0, -1.0), (1.0, 0.0, 0.25), wb))], pitch=[1.3 * (1 - wb), 1.3 * (1 - wb)], T=I.tr(hx, 0.0, hz_), kopf=np.eye(4))
+            hl = mx((0.52 + 0.05 * st, 0.05, 0.10), (0.52 + 0.10 * st, 0.05, 0.36 - 0.20 * st), wr); hr = mx((0.36 + 0.04 * st, -0.10, 0.17 + 0.03 * st), (0.34 + 0.08 * st, -0.10, 0.52 - 0.16 * st), wr)
+            f = landser(None, rucksack=False, nah=True, art=art, lean=float(mx(1.42, 0.42 + 0.22 * st, wr)), nod=float(mx(-1.0, 0.2, wr)), pose=po, reach=(tuple(hl), tuple(hr)))
+            spaten(f, f.hands[1], f.hands[0], float(mx(0.34, 0.42, wr)), float(mx(0.16, 0.18, wr)), float(mx(0.13, 0.14, wr))); return f
+        if not hasattr(self, "m_lgew"): g_ = Geo(); I.limb(g_, (-0.30, -0.36, 0.05), (0.88, -0.31, 0.05), 0.022, 0.015, (0.26, 0.17, 0.10), 5); self.m_lgew = R.mesh(g_)   # sein Gewehr (wie in m_lgrab)
         for brit, L_ in ((False, self.loch), (True, self.loch_b)):
             g = np.zeros(len(L_)) if s is None else self.grab(s * (0.9 if brit else 1.0), L_[:, 1], brit); fx = self.bx if brit else self.gx; w = 0.0 if brit else math.pi
             for k, (xl, y) in enumerate(L_):
                 x = float(fx(y)); gk = float(g[k]); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = tt * 1.25 + 0.37 * k; fertig = s is not None and gk > 0.985
                 if abs(y - YW) > 230: continue
-                if s is None or gk <= 0.0: R.draw(self.m_blieg if brit else self.m_lieg, I.place(x - 0.5 * math.cos(w), y, z, w))
+                wk = s1(0.08, 0.24, gk) if s is not None and 0.0 < gk < 0.24 and not brit and abs(y - YW) > 0.1 and nah is not None and ueb is None and math.hypot(x - nah[0], y - nah[1]) < nah[2] else -1.0
+                if 0.0 <= wk < 1.0:                                                             # Pruefrunde: nah an der Kamera kniet der liegende Schanzer auf (vorher sprang er bei gk 0,16 vom Liegen ins Knien);
+                                                                                                #  ab dem ersten Spatenstich liegt er schon als dieselbe Figur da (Wechsel der Netzart, solange er klein/fern ist)
+                    self._mesh("knien%d" % k, hinknien(ph % 1.0, wk, 3), I.place(x + 0.25, y, z, w)); R.draw(self.m_lgew, I.place(x + 0.5, y, z, w), alpha=1 - s1(0.5, 1.0, wk))
+                elif s is None or gk <= 0.0: R.draw(self.m_blieg if brit else self.m_lieg, I.place(x - 0.5 * math.cos(w), y, z, w))
                 elif fertig: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(k * 2.3)))
                 elif brit: R.draw(self.m_lgrab[1][int(ph * 8) % 8], I.place(x - 0.5, y, z, w)) if gk < 0.25 else R.draw(self.m_bgrab[int(ph * 6) % 6], I.place(x, y, z, w + 0.4 * math.sin(k)))
                 elif gk < 0.16 and abs(y - YW) > 0.1: R.draw(self.m_lgrab[0][int(ph * 8) % 8], I.place(x + 0.5, y, z, w))
