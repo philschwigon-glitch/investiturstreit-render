@@ -41,12 +41,21 @@ ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
    (Muetzen, Helme). Runde 14: deshalb keine Farblinien mehr, sondern nur weiche, unregelmaessige festgetretene Spuren in leicht grauerem Schnee (ANNAHME).
  - Bairnsfathers Fellmantel: Farbe (cremig-grau, unregelmaessig) angenommen; Friseurtuch Leinen, Kiste aus Brettern – Aussehen angenommen.
  - Einsatzbild Gheluvelt: gezeichnete Erinnerung (graue runde Muetze im Nebel), keine neue Aussage.
+
+RUNDE 15 (Rueckmeldung Teil 3, 5:23–5:50)
+ - Anfang = dieselbe Perspektive wie das Ende von n_begegnung (Blick laengs des Niemandslands nach Norden, Auge in der Mitte zwischen den Linien), nur am
+   Morgen. Die Welt ist eine andere (graben.py statt messines.py, Linien 180 statt 92 m auseinander): Augpunkt-Hoehe, Versatz und Abstand sind mit dem
+   Verhaeltnis gestreckt, damit Linien, Fluchtpunkt und Horizont im Bild an derselben Stelle liegen (siehe kam/_start_keys).
+ - Kamera 1103–1116,8: eigene monotone Fahrt mit festen Zielhoehen (kein Zittern, kein Ueberschwingen), Auge nie im Drahtguertel.
+ - Herausklettern: kein Sprung mehr in die Luft beim Uebergang Klettern -> Gehen (_ueber); Briten steigen weich von der Deckung herab.
+ - Flimmern der Figuren: alle bewegten Figuren werden im eigenen Raum gezeichnet, ohne Bodenkorn (akt_lokal).
 """
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import drei, front, graben, innen as I, messines as MS, heimat, gemein as KG, blase, lageplan, klettern as KL
 from drei import Geo, Overlay, ramp, ease
+_ADD = I.add                                                        # das echte innen.add (akt_lokal biegt I.add waehrend akt() um)
 
 A0, DUR = 1101.5, 95.2
 KH = np.array(front.KHAKI); FG = np.array(front.FELDGRAU)
@@ -214,6 +223,15 @@ def trage2(ph, deutsch, steh=0.0, senk=0.0, los=0.0):
     a = 0.5 * (H[0][0] + H[0][1]); b = 0.5 * (H[1][0] + H[1][1]); m = 0.5 * (a + b); L = 0.5 * float(np.linalg.norm(a - b)) - 0.16
     g.box((m[0] - L, -0.25, m[2] - 0.02), (m[0] + L, 0.25, m[2] + 0.015), (0.52, 0.47, 0.36)); d = Geo(); d.sphere((0, 0, 0), 1.0, DECKE, 0.0, 14, 8); I.add(g, d, I.tr(m[0], 0, m[2] + 0.13) @ I.sc(L * 0.92, 0.25, 0.17)); return g
 
+def _ueber(fa, Ma, fb, Mb, w):
+    """Runde 15 (Nutzer 5:35: beim Herausklettern flogen sie viel zu hoch): Figur fa (aufgestellt mit Ma) weich in fb (aufgestellt mit Mb) ueberblenden – fa wird
+    vorher in den Raum von Mb umgerechnet. Vorher wurde die Kletterhaltung (Fuesse 1,15 m voraus und H ueber dem Auftritt) unverschoben an den Gehort
+    (schon oben auf der Deckung) gesetzt: die Figur sprang 1,3 m in die Luft und sank erst im Gehen herab."""
+    a = (fa.data() if isinstance(fa, Geo) else np.asarray(fa)).copy(); b = fb.data() if isinstance(fb, Geo) else np.asarray(fb)
+    T = np.linalg.inv(Mb) @ Ma; A = T[:3, :3]; a[:, :3] = a[:, :3] @ A.T + T[:3, 3]; a[:, 3:6] = a[:, 3:6] @ A.T
+    if a.shape != b.shape: return b if w > 0.5 else a
+    return a * (1 - w) + b * w
+
 def kletterer(deutsch, art, c, H, **kw):
     """Figur beim Herausklettern (klettern.pose), Blick +x."""
     P, le, re = KL.pose(c, H, 1.0); kw.setdefault("nod", KL.kopfnicken(c))
@@ -316,7 +334,7 @@ class Szene:
             if r.random() < 0.45:                                                                                         # ein Dritter hoert zu
                 b = a + math.pi / 2; q = np.array((du, dv)) + 0.95 * np.array((math.cos(b), math.sin(b))); deutsch = bool(r.integers(0, 2)); kw = dict(nod=0.05, turn=r.uniform(-0.3, 0.3))
                 self.put(g, deut(int(r.integers(1, 9)), **kw) if deutsch else brit(**kw), q[0], q[1], b + math.pi)
-        self.m_volk = self.R.mesh(g)
+        self.m_volk = self.R.mesh(g); self.R._korn.discard(id(self.m_volk[0]))                       # Runde 15: Figurennetze ohne Bodenkorn (Ziegelbaender auf Muetzen)
 
     def _extra(self):
         """Runde 12 (Nutzer: viel mehr historische Details vom Weihnachtstag 1914): Kohlebecken mit Maennern, die sich die Haende waermen; eine Runde auf Kisten mit
@@ -349,7 +367,7 @@ class Szene:
         for k in range(4):
             w = 2 * math.pi * k / 4 + 0.3; q = (a + 0.7 * math.cos(w), b + 0.7 * math.sin(w)); deutsch = k % 2 == 0
             self.put(g, deut(3 + k, nod=-0.18, arms=((0.08, 0.3), (0.08, 0.3))) if deutsch else brit(nod=-0.18, arms=((0.08, 0.3), (0.08, 0.3))), q[0], q[1], w + math.pi); self.saenger.append(self.W(q[0], q[1], 1.85))
-        self.m_extra = self.R.mesh(g)
+        self.m_extra = self.R.mesh(g); self.R._korn.discard(id(self.m_extra[0]))
 
     def _foto(self):
         """Gruppe vor der Kamera: hinten vier stehend, vorn vier kniend, Briten und Deutsche gemischt; zwei Plaetze bleiben fuer die, die noch dazutreten."""
@@ -363,7 +381,7 @@ class Szene:
         self.fp = np.array(self.fg) + self.fd * 6.0; k = Geo(); k.box((-0.16, -0.13, 1.18), (0.16, 0.13, 1.42), (0.20, 0.14, 0.09)); k.box((0.16, -0.085, 1.22), (0.27, 0.085, 1.38), (0.09, 0.08, 0.08)); k.sphere((0.28, 0, 1.30), 0.045, (0.55, 0.60, 0.68), 0.2, 10, 6)
         for a in (0.0, 2.1, 4.2): I.limb(k, (0.0, 0.0, 1.18), (0.50 * math.cos(a), 0.50 * math.sin(a), 0.0), 0.026, 0.024, HOLZ, 6)
         q = self.fp - self.fd * 0.0; self.put(g, k, q[0], q[1], ang + math.pi)
-        self.m_foto = self.R.mesh(g); gp, gs = self._platz(); self.m_platz = self.R.mesh(gp); self.m_spur = self.R.mesh(gs)
+        self.m_foto = self.R.mesh(g); self.R._korn.discard(id(self.m_foto[0])); gp, gs = self._platz(); self.m_platz = self.R.mesh(gp); self.m_spur = self.R.mesh(gs)
 
     def _platz(self):
         """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien, Mittellinie und Mittelkreis, Tore aus je zwei Muetzen.
@@ -418,11 +436,53 @@ class Szene:
             (1191.2, (-3.5, -23.6, 0.9, 13.8, -20.0, 9.5, 34.0)), (1193.6, (-0.4, -23.7, 0.9, 12.6, -18.0, 10.0, 34.0)),
             (1195.0, (-0.2, -23.8, 0.95, 15.5, -19.0, 14.0, 34.0)), (1196.7, (-0.5, -23.6, 1.0, 42.0, -24.0, 30.0, 34.0)),
             (1197.9, (-0.5, -23.6, 1.0, 95.0, -28.0, 40.0, 34.0)), (1199.8, (-0.5, -23.6, 1.0, 430.0, -30.0, 52.0, 34.0))]   # die letzten zwei nur fuer q_messines (fliegt aus dieser Welt weiter hinauf)
-    def kam(self, ta):
+    # Runde 15 (Nutzer 5:23/5:25: am Anfang EXAKT die Perspektive vom Ende von n_begegnung, nur am Morgen; 5:30–5:32: Kamera ruckelt wild).
+    # n endet mit MS.blick(Auge (Mitte - 1,2 m, YS - 55, Boden + 12,6 m), Azimut 1,0, Hoehenwinkel 5,5, Abstand 60, Bildwinkel 40) zwischen zwei Linien im
+    # Abstand 92 m (messines XG - XB). Hier liegen die Linien ~180 m auseinander: Augpunkt-Hoehe, seitlicher Versatz und Abstand werden mit dem
+    # Verhaeltnis der Drahtgassen gestreckt – dann liegen beide Drahtguertel, Fluchtpunkt und Horizont an derselben Stelle im Bild.
+    # Bis 1103,0 (Ende der Ueberblendung aus n) steht die Kamera fast still, dann EINE ruhige, monotone Fahrt (PCHIP, kein Ueberschwingen) hoch ueber
+    # dem Draht zur deutschen Brustwehr; der Augpunkt bleibt dort zwischen Draht und Graben (vorher flog er 2,5 m hoch durch den Drahtguertel –
+    # die nahen Pfaehle rasten durchs Bild, und die alte Hermite-Fahrt schwang an 1107,8 ueber). Ab 1113,4 weich in die bisherige Fahrt.
+    N_AUGE = (-1.2, 12.6); N_BLICK = (1.0, 5.5, 60.0, 40.0)
+    def _richt(self, az, el):
+        a, e = math.radians(az), math.radians(el); return np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))
+    def _start_keys(self):
+        """-> [(t, (Auge u, Auge v, Auge z, Abstand, Azimut, Hoehenwinkel, Bildwinkel))] im Grabenraster (u, v absolut). Interpoliert wird der AUGPUNKT (dann
+        laesst sich seine Bahn ueber Draht und Graben genau fuehren), Blickrichtung und Abstand daneben."""
+        G = self.G; az, el, d, fov = self.N_BLICK; ve = CV - 75.0
+        # Massstab aus dem Vergleich der Bilder (n bei 1101,46 gegen p bei 1101,5): sichtbar sind die Drahtguertel, nicht die Graeben. In n trifft der linke Draht den
+        # Bildrand bei 15 Grad unter dem Horizont, d. h. er liegt ~30 m seitlich vom Auge; hier liegt der Draht ~16 m vor jedem Graben -> Massstab = halbe Drahtgasse / 30 m (~2,4).
+        s = (0.5 * (float(G.uc(ve + 100.0)) - float(G.ub(ve + 100.0))) - 16.0) / 30.0; vm = ve + 55.0 * s; self.n_skala = s
+        mid = 0.5 * (float(G.uc(vm)) + float(G.ub(vm))); zg = self.z(mid, vm)
+        e0 = (mid + self.N_AUGE[0] * s, ve, zg + self.N_AUGE[1] * s); e1 = (e0[0] + 0.5, e0[1] + 2.0, e0[2] - 0.4)
+        def blick(eye, tgt, fov_):
+            dx, dy, dz = tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]; h = math.hypot(dx, dy)
+            return (*eye, math.sqrt(h * h + dz * dz), math.degrees(math.atan2(dx, dy)), math.degrees(math.atan2(-dz, h)), fov_)
+        def aus(k):                                                                                                 # Schluessel (du, dv, dz, Abstand, az, el, fov) wie in KEYS -> Augpunktform
+            t = np.array((CU + k[0], CV + k[1], self._zboden(k[0], k[1]) + k[2])); e = t - self._richt(k[4], k[5]) * k[3]; return (*e, *k[3:])
+        e2 = (-50.0, CV - 50.0, self.z(-50.0, CV - 50.0) + 13.0); z2 = self.z(CU + 49.0, CV + 15.0)
+        return [(1101.5, (*e0, d * s, az, el, fov)), (1102.8, (*e1, d * s, az + 0.6, el + 0.3, fov)),
+                (1105.8, blick(e2, (CU + 49.0, CV + 15.0, z2 + 1.0), 36.0)),
+                (1108.8, aus((50.0, -0.5, 0.9, 16.0, 35.0, 9.0, 34.0))), (1110.9, aus((49.4, -0.5, 0.9, 13.8, 31.0, 9.5, 34.0))),
+                (self.KEYS[5][0], aus(self.KEYS[5][1])), (self.KEYS[6][0], aus(self.KEYS[6][1]))]                       # 1113,4 und 1116,8 wie bisher
+    def _kam_kg(self, ta):
         k = KG.fahrt(self.KEYS, ta); du, dv = float(k.target[0]), float(k.target[1])
         # Runde 14: Zielhoehe aus dem GEGLAETTETEN Boden (Mittel ueber 4 m) – der Punktboden springt an Graben/Brustwehr und liess die Kamera bei 1108–1110 s zittern
         zs = [self.G.z(CU + du + a, CV + dv + b) * w for a, b, w in self._zk()]; t = (self.x0 + CU + du, self.y0 + CV + dv, float(sum(zs)) + float(k.target[2]))
         return drei.Cam(t, k.dist, k.az, k.el, k.fov)
+    def _zboden(self, du, dv):
+        return float(sum(self.G.z(CU + du + a, CV + dv + b) * w for a, b, w in self._zk()))
+    def kam(self, ta):
+        """Runde 15: bis 1116,8 eine eigene Fahrt mit ABSOLUTER Zielhoehe (je Schluesselbild einmal aus dem geglaetteten Boden). Gemessen an Runde 14: auch der
+        geglaettete Boden zitterte noch – der Kern (9 x 9 Punkte im 1-m-Raster) tastet den 1,6 m breiten Graben zu grob ab, die Zielhoehe sprang beim Gleiten
+        um Zentimeter (Beschleunigung bis 125 m/s^2 bei 1107,9 s, Augpunkt 1,9 m ueber dem Boden mitten im Draht)."""
+        if ta >= 1116.8: return self._kam_kg(ta)
+        if not hasattr(self, "KEYS0"): self.KEYS0 = self._start_keys()
+        c = MS.fahrt(self.KEYS0, ta); E = np.asarray(c.target, float) + self._richt(c.az, c.el) * c.dist; T = (self.x0 + E[0], self.y0 + E[1], E[2]); v = [*T, math.log(c.dist), c.az, c.el, c.fov]
+        if ta > 1113.4:
+            c2 = self._kam_kg(ta); w = sm(1113.4, 1116.8, ta)
+            v = [a + (b - a) * w for a, b in zip(v, (*c2.target, math.log(c2.dist), c2.az, c2.el, c2.fov))]
+        return drei.Cam(v[:3], math.exp(v[3]), v[4], v[5], v[6])
     def _zk(self):
         if not hasattr(self, "_zkern"):
             pts = [(a, b, math.exp(-(a * a + b * b) / (2 * 1.6 ** 2))) for a in np.linspace(-4.0, 4.0, 9) for b in np.linspace(-4.0, 4.0, 9)]
@@ -431,7 +491,7 @@ class Szene:
 
     # ---- alle Figuren zur Zeit ta -> (Geo, Merkpunkte)
     def akt(self, ta, lupe_brit=False):
-        g = Geo(); P = {}; G = self.G
+        g = Geo(); P = {}; G = self.G; self._top = g
         # 1 · Koepfe ueber der Brustwehr, Herausklettern, dann gehen sie nach Westen und bleiben in Gruppen stehen
         for i, dv in enumerate((-8.2, -5.6, -3.1, -0.4, 2.3, 4.9, 7.6)):
             v = CV + dv; u0 = float(G.uc(v)) - 0.54; t1 = 1106.6 + 0.33 * ((i * 3) % 7); t2 = 1109.7 + 0.30 * ((i * 5) % 7); zs = self.z(u0, v); a = sm(t1, t1 + 1.1, ta); c = (ta - t2) / 1.9
@@ -445,7 +505,7 @@ class Szene:
             if w >= L: d = fs
             else:
                 d = deut(1 + i, walk=round(w / 1.45, 3), tempo="schleichen")
-                if w < 0.35: d = KL.blend(kletterer(True, 1 + i, 1.0, H), d, sm(0.0, 0.35, w))
+                if w < 0.35: d = _ueber(self.fig(("kl1", i), lambda: kletterer(True, 1 + i, 1.0, H)), I.place(self.x0 + u0, self.y0 + v, zs, math.pi), d, I.place(self.x0 + q[0], self.y0 + q[1], z, math.atan2(e[1], e[0])), sm(0.0, 0.35, w))
                 elif w > L - 0.5: d = KL.blend(d, fs, sm(L - 0.5, L, w))
             I.add(g, d, I.place(self.x0 + q[0], self.y0 + q[1], z, math.atan2(e[1], e[0])))
         if lupe_brit or ta < 1114.0:                                                           # britische Linie (Lupe): heraus nach Osten
@@ -455,7 +515,10 @@ class Szene:
                 if H is None: H = self._zc[("HB", i)] = KL.krone(G, ub + 0.5, v, 1.0) + G.z(ub + 0.5, v) - zs
                 if c <= 0: I.put(g, brit(lean=0.10 * (1 - a), nod=0.2 * (1 - a)), self.x0 + u0, self.y0 + v, zs - 0.95 * (1 - a), 0.0)
                 elif c < 1.0: I.put(g, kletterer(False, 0, c, H), self.x0 + u0, self.y0 + v, zs, 0.0)
-                else: w = 0.9 * (ta - t2 - 1.9); I.put(g, brit(walk=w / 1.45, tempo="schleichen"), self.x0 + u0 + 1.15 + w, self.y0 + v, float(G.z(u0 + 1.15 + w, v)) if w > 1.0 else zs + H, 0.0)
+                else:                                                                          # Runde 15: weich vom Deckungsrand auf den Boden (vorher Sprung bei 1 m) und aus der Kletterhaltung heraus
+                    w = 0.9 * (ta - t2 - 1.9); zw = zs + H + (float(G.z(u0 + 1.15 + w, v)) - zs - H) * sm(0.0, 1.2, w); d = brit(walk=w / 1.45, tempo="schleichen"); Mw = I.place(self.x0 + u0 + 1.15 + w, self.y0 + v, zw, 0.0)
+                    if w < 0.35: d = _ueber(self.fig(("kl1b", i), lambda: kletterer(False, 0, 1.0, H)), I.place(self.x0 + u0, self.y0 + v, zs, 0.0), d, Mw, sm(0.0, 0.35, w))
+                    I.add(g, d, Mw)
         if ta < T_VOLK: return g, P
         # 2 · Traeger mit den Toten: kommen von beiden Linien, stellen die Trage an den offenen Graebern ab, bleiben mit gesenktem Kopf
         for j, (PFAD, deutsch, t0) in enumerate(TRAGEN):
@@ -680,18 +743,54 @@ class Szene:
             self.put(g, f, su + OFF[0], sv + OFF[1], math.pi / 2 if sv < -10.0 else (0.0 if su < -33.0 else -math.pi / 2))
         P["ball"] = self.W(-26.0 + OFF[0], -4.0 + OFF[1], 2.0); P["tor"] = self.W(-17.5 + OFF[0], -3.7 + OFF[1], 1.0)
 
+    # ---- Runde 15 (Nutzer: Figuren flimmern, Muetze/Schultern): alle Figuren steckten in EINEM je Bild neu gebauten Weltnetz. Das war groesser als 60 m und
+    # bekam deshalb das ortsfeste Bodenkorn (Ziegelbaender auf Muetzen und Schultern, Putzflecken auf Ruecken) – und das feine Gewebemuster lag in
+    # Weltkoordinaten, also glitt es ueber jede bewegte Figur. Jetzt: jede Figur wird mit ihrer eigenen Matrix gezeichnet (Muster haftet an der Figur);
+    # nur fuer die Schattenkarte wird alles wie bisher zu einem Netz zusammengebacken.
+    def akt_lokal(self, ta, lupe_brit=False):
+        rec = []; I.add = lambda g, sub, M=None: (rec.append((sub, M)) or g) if (g is getattr(self, "_top", None) and M is not None) else _ADD(g, sub, M)
+        try: g, P = self.akt(ta, lupe_brit)
+        finally: I.add = _ADD; self._top = None
+        return g, P, rec
+    def _figmeshes(self, fig, slot):
+        R = self.R; fest = getattr(self, "_fmf", None)
+        if fest is None: fest = self._fmf = {}
+        alt = getattr(self, "_fmt", {}).pop(slot, [])
+        for m in alt: self._frei(m)
+        neu = []; out = []; bleib = {id(v) for v in self.fc.values()}
+        for sub, M in fig:
+            k = id(sub)
+            if k in bleib:
+                e = fest.get(k)
+                if e is None or e[0] is not sub: e = fest[k] = (sub, R.mesh(sub)); R._korn.discard(id(e[1][0]))
+                m = e[1]
+            else: m = R.mesh(sub); R._korn.discard(id(m[0])); neu.append(m)
+            out.append((m, M))
+        if not hasattr(self, "_fmt"): self._fmt = {}
+        self._fmt[slot] = neu; return out
+    def _frei(self, m):
+        R = self.R; sv = R._svao.pop(id(m[0]), None)
+        if sv is not None: sv.release()
+        vbo = R._vbo.pop(id(m[0]), None); R._korn.discard(id(m[0])); m[0].release()
+        if vbo is not None: vbo.release()
+
     # ---- ein Durchgang: Welt zeichnen -> Bild (ohne Schrift)
     def licht(self):
         self.R.env = dict(sunDir=SONNE, sunCol=(1.50, 1.14, 0.82), skyCol=(0.54, 0.64, 0.86), gndCol=(0.47, 0.48, 0.53), fogCol=(0.88, 0.89, 0.93), zenith=(0.26, 0.46, 0.86), stars=0.0, wolken=0.0); self.R.lights = []
     def welt(self, ta, cam, schrift=False, lupe_brit=False, slot="a"):
-        R = self.R; G = self.G; self.licht(); g, P = self.akt(ta, lupe_brit); fest = [G.m_band, G.m_feld, G.m_ausbau, G.m_feld2] + ([self.m_grab, self.m_volk, self.m_extra, self.m_foto, self.m_platz] if ta >= T_VOLK else []); dyn = self._mesh("akt" + slot, g) if len(g.p) else None
-        rad = float(np.clip(2.6 * cam.dist, 22.0, 300.0)); R.sonne(fest + ([dyn] if dyn is not None else []), center=cam.target, radius=rad, soft=0.5 if rad > 100 else 0.16 + 0.34 * ramp(rad, 30.0, 100.0))
+        R = self.R; G = self.G; self.licht(); g, P, fig = self.akt_lokal(ta, lupe_brit); fest = [G.m_band, G.m_feld, G.m_ausbau, G.m_feld2] + ([self.m_grab, self.m_volk, self.m_extra, self.m_foto, self.m_platz] if ta >= T_VOLK else [])
+        dyn = self._mesh("akt" + slot, g) if len(g.p) else None; R._korn.discard(id(dyn[0])) if dyn is not None else None
+        sg = Geo(); sg.p, sg.n, sg.c, sg.e = list(g.p), list(g.n), list(g.c), list(g.e)
+        for sub, M in fig: _ADD(sg, sub, M)
+        sch = self._mesh("schatten" + slot, sg) if len(sg.p) else None; fm = self._figmeshes(fig, slot)
+        rad = float(np.clip(2.6 * cam.dist, 22.0, 300.0)); R.sonne(fest + ([sch] if sch is not None else []), center=cam.target, radius=rad, soft=0.5 if rad > 100 else 0.16 + 0.34 * ramp(rad, 30.0, 100.0))
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 300.0)); e = np.array(cam.eye, float); D = 0.8 * cam.far; p = e + np.array(SONNE) * D
         for rad_, al, em in [(900.0 * 0.945 ** q, 0.011 + 0.0011 * q, 1.0 + 0.02 * q) for q in range(44)] + [(70.0, 1.0, 3.4)]:
             R.draw(G.m_sonne, I.place(p[0], p[1], p[2], 0.0, rad_ * D / 6000.0), alpha=al, emis=em, lit=0.0, depth_write=False)
         R.draw(G.m_um); R.draw(self.F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(self.F.m_baum)
         for m in fest: R.draw(m)
         if dyn is not None: R.draw(dyn)
+        for m, M in fm: R.draw(m, M)                                                              # Runde 15: jede bewegte Figur im EIGENEN Raum (Gewebemuster wandert mit)
         if ta >= T_VOLK: R.draw(self.m_spur, alpha=SPUR_A, depth_write=False)                     # Runde 14: festgetretene Spuren des Bolzplatzes, halbdurchsichtig (Rand weich)
         if schrift: R.draw(self.m_schrift)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
