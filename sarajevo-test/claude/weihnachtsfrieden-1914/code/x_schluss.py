@@ -20,7 +20,7 @@ EINSTELLUNGEN (weiche Ueberblendungen, Kamera ruhig):
                   Striche („MANY OF THEM DIDN'T SURVIVE IT“).
  1 1922,6–1927,8  das leere Niemandsland vor Messines am Morgen (graben.Graben/r_hand_feld wie r_hand, ohne Menschen), sehr langsame Fahrt; eine Bernstein-Spur
                   geht vom deutschen Graben hinaus („THEIR STEP OVER THE EDGE“); 1926,4 „IT DID.“
- 2 1927,8–1938,8  Standbild p_weihnachtstag 1190,0 (Fussball, beide Seiten), langsam naeher: „A FEW UNFORGETTABLE DAYS“, „DAYS OF PEACE“, „MEN LIKE JOSEF WENZL“.
+ 2 1927,8–1938,8  Standbild p_weihnachtstag 1190,36 (Fussball, Ball am Fuss, beide Seiten), langsam naeher: „A FEW UNFORGETTABLE DAYS“, „DAYS OF PEACE“, „MEN LIKE JOSEF WENZL“.
  3 1938,8–1954,3  der Unterstand, Wenzl schreibt (front.Front, dieselbe Figur wie a_brief): „THESE LETTERS“; ab 1945,9 wird das Bild zur Karte, die auf einem
                   Zeitstrahl 1914 -> TODAY reist („MORE THAN A HUNDRED YEARS LATER“), und kommt ab 1949,4 gross zurueck („TO YOU, RIGHT NOW“);
                   1951,8 „NO SINGLE ACT IS MEANINGLESS“.
@@ -50,7 +50,7 @@ from r_hand import worte, zbox, schild, marke, MILES, U0, V0
 ROT, GRAU = KG.ROT_T, (120, 126, 138)
 WARM = (255, 214, 150)
 auf = RK.auf
-STILL = {"p_weihnachtstag": (1190.0,), "m_heiligabend": (899.5,), "r_hand": (1349.5,), "q_messines": (1223.0,)}
+STILL = {"p_weihnachtstag": (1190.36,), "m_heiligabend": (899.5,), "r_hand": (1349.5,), "q_messines": (1223.0,)}
 
 # Zeitleiste: 1. 12. 1914 … 11. 11. 1918, in Monaten ab 1. 12. 1914
 L0, L1, LY = 380.0, 1540.0, 980.0
@@ -174,7 +174,9 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ 2 · Tage des Friedens
     def s_frieden(self, ta):
-        b = RK.kb(self.RK.still("p_weihnachtstag", 1190.0), 1.03 + 0.08 * ramp(ta, 1927.3, 1939.3), 0.5, 0.5); o = Overlay(None)
+        # Runde 14: Standbild 1190,36 statt 1190,0 – der Ball liegt am Fuss des linken Spielers am Boden (bei 1190,0 hing er in Kniehoehe in der Luft und der
+        # Laeufer davor wirkte im langsamen Heranfahren wie „auf der Stelle gehend“). Das Bild selbst ist und war fest: einmal gerechnet (RK.still), fuer alle t gleich.
+        b = RK.kb(self.RK.still("p_weihnachtstag", 1190.36), 1.03 + 0.08 * ramp(ta, 1927.3, 1939.3), 0.5, 0.5); o = Overlay(None)
         e = auf(ta, 1928.2, 1939.2, 0.45)
         if e > 0: o.plate((560, 50, 1360, 190), 0.84 * e); o.text((960, 66), "24–26 DECEMBER 1914", "Inter-Bold.otf", 50, AMBER, e, "m", 3.0); o.text((960, 140), "IN THE MIDDLE OF THE MUD AND THE DYING", "Inter-Medium.otf", 21, TEXT, e, "m", 2.0)
         RK.leiste(o, (960, 880), "A FEW UNFORGETTABLE DAYS", auf(ta, 1930.3, 1933.6, 0.35), 34, AMBER)

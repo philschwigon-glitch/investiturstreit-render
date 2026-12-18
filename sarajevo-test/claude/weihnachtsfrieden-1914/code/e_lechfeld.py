@@ -36,6 +36,8 @@ def ll(x, y): return (TLL[0] + x * 1000.0 / 74229.9, TLL[1] + y * 1000.0 / 11119
 REG = (*ll(2.2, -4.4), 0.62)                                                                          # Umgebungskarte der Nacht: Mitte, Breite in Grad Laenge
 ZOOM, KIPP = (153.2, 158.4), (158.8, 164.4)                                                           # Kartenflug: erst senkrecht hinein, dann (nach kurzem Halt) langsam kippen
 POV = (167.7, 168.3)                                                                                 # bis hier Blick ueber Wenzls Schulter (Gewehrausgabe), dann Blende in die Seitenansicht
+AUSGABE0 = 163.2                                                                                     # Ablaufbeginn der Gewehrausgabe (u = t - AUSGABE0; Pruefer-Runde: 0,8 s frueher, damit Wenzl im RUHIGEN Schulterblick zufasst
+                                                                                                     # (166,2–167,0, zu „the rifles they're supposed to fight with“) und der Feldwebel vor der Blende POV loslaesst; Kolben bleibt >= 8 cm ueber der Platte)
 BLENDEN = [(165.0, 165.5), (175.9, 176.4), (202.55, 203.05)]                                          # weiche Ueberblendungen zwischen den vier Einstellungen (nur zwischen stehenden Bildern)
 def lin(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
 def teile(t):
@@ -165,7 +167,7 @@ class Szene:
         if teil == 2: R.lights = [(self.auf_licht, 17.0, (1.15, 0.98, 0.80))] + R.lights[:3]                        # Aufhellung von der Kameraseite: die Strickausgabe steht sonst im Gegenlicht der Abendsonne
         an = teil < 3; dyn = []; sk = None
         if an:
-            dyn = [N.netz("a", N.ausgabe(min(t - 164.0, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 176.6)), N.netz("s", N.strickgabe(t - 185.2)), N.netz("o", N.offizier(t - 188.1))] + ([N.netz("w", N.schreiber(t - 150.0))] if drei.LOOK else [])
+            dyn = [N.netz("a", N.ausgabe(min(t - AUSGABE0, 11.9))), N.netz("l", N.lehrer(t - 170.0)), N.netz("p", N.pfarrer(t - 176.6)), N.netz("s", N.strickgabe(t - 185.2)), N.netz("o", N.offizier(t - 188.1))] + ([N.netz("w", N.schreiber(t - 150.0))] if drei.LOOK else [])
             sk = N.netz("m", heimat.schattenkoerper(W.leben.menschen(tw), 1.7))
         c, r = self.sonne[teil]
         R.sonne([W.m_welt, W.m_skm if an else W.m_sk, W.m_unt] + ([N.m_lehr_fest, N.m_lehr, N.m_altar, N.m_komp] if an else []) + dyn + ([sk] if sk is not None else []), center=c, radius=r, soft=0.5, staerke=1.0)

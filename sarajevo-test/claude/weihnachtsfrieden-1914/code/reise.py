@@ -964,10 +964,16 @@ class Reise:
                 if s > 0.02:
                     for m in L_: R.draw(m, lit=0.0, alpha=0.05 * s * schein, depth_write=False)
                     for m in L_[6::2]: R.draw(m, I.sc(1.0, 1.0, 3.2), lit=0.0, alpha=0.012 * s * schein, depth_write=False)        # matter Widerschein an der Unterseite der Wolkendecke
-        R.draw(self.m_ikul, lit=0.0); R.draw(self.m_lille)
+        R.draw(self.m_ikul, lit=0.0); R.stein = -1.0; R.draw(self.m_lille); R.stein = 0.0      # Qualitaet: Hofboden als Kopfsteinpflaster (nur QUAL=1 sichtbar)
         for k, M in getattr(self, "i_schlaf", ()): R.draw(self.m_schlaf[k], M)
         if cam.dist < 60.0 and hasattr(self, "i_schlaf"):                             # Atemwolken in der Kaelte: kleine Ballen ueber den Gesichtern, steigen und vergehen (stetig in t)
-            if not hasattr(self, "m_atem"): d = Geo(); d.sphere((0, 0, 0), 1.0, (0.80, 0.84, 0.92), 0.0, 8, 6); self.m_atem = R.mesh(d)
+            if not hasattr(self, "m_atem"):                                           # weicher Hauch statt Kugel: der Kamera zugewandte Scheibe, zum Rand auslaufend (Stapel duenner Scheiben)
+                d = Geo(); a_ = np.linspace(0, 2 * math.pi, 21)
+                for j, rr in enumerate(np.linspace(1.0, 0.08, 14) ** 1.3): d.tris([[(0, 0, j * 0.001), (rr * math.cos(a_[i]), rr * math.sin(a_[i]), j * 0.001), (rr * math.cos(a_[i + 1]), rr * math.sin(a_[i + 1]), j * 0.001)] for i in range(20)], (0.80, 0.84, 0.92), 0.0)
+                self.m_atem = R.mesh(d)
+            B = np.eye(4); B[:3, 0] = cam.V[0, :3]; B[:3, 1] = cam.V[1, :3]; B[:3, 2] = cam.V[2, :3]
             for i, (k, M) in enumerate(self.i_schlaf):
                 u = (t / (3.6 + 1.2 * _los(i, 9)) + _los(i, 8)) % 1.0
-                if u < 0.45: v = u / 0.45; p = M @ np.array((-1.62, 0.0, 0.40, 1.0)); R.draw(self.m_atem, I.place(p[0] + 0.10 * v, p[1], p[2] + 0.06 + 0.30 * v, 0.0, 0.05 + 0.13 * v), alpha=0.30 * math.sin(math.pi * v) * (1 - ramp_(cam.dist, 30.0, 60.0)), lit=0.6, depth_write=False)
+                if u < 0.55:
+                    v = u / 0.55; p = M @ np.array((-1.66, 0.0, 0.30, 1.0)); r_ = 0.05 + 0.16 * v ** 0.6
+                    R.draw(self.m_atem, I.tr(p[0] + 0.08 * v, p[1], p[2] + 0.05 + 0.22 * v) @ B @ I.sc(r_, r_ * 0.8, r_), alpha=0.075 * math.sin(math.pi * v ** 0.7) * (1 - ramp_(cam.dist, 30.0, 60.0)), lit=0.6, depth_write=False)

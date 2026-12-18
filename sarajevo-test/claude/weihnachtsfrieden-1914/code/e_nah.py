@@ -23,7 +23,7 @@ GLIED = 14                                                               # Maenn
 UO = (119.80, 20.0)                                                      # der Unteroffizier ihm gegenueber
 OFF = (118.2, 15.6)                                                      # der Offizier, der die Geschichte aus Belgien erzaehlt
 STRICK_W = math.radians(173.0)                                            # die ganze Strickausgabe ist um RP gedreht: von der Kamera im Suedosten (Azimut -38) gesehen steht der Unteroffizier rechts vorn, das Glied laeuft schraeg in die Tiefe
-SEIL = (0.76, 0.66, 0.42)
+SEIL = (0.60, 0.51, 0.33)                                  # Qualitaet: Hanf matter (im Abendgegenlicht leuchteten die Stricke wie Goldringe)
 
 def wenzl_kopf(g):
     """Wenzl, die Hauptfigur, in jeder Einstellung gleich und sofort erkennbar (Vorgabe Runde 3): heller Augapfel mit dunkler Pupille, strohblondes Haar,

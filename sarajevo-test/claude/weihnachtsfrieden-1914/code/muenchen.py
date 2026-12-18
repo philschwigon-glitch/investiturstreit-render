@@ -37,7 +37,8 @@ def koenig(ph=None):
     hinauf –, die Linke begleitet tiefer, der Kopf wandert ueber die Front. Geste ANGENOMMEN (dass er sprach, ist belegt; wie, nicht)."""
     if ph is None: kw = dict(arms=((0.1, 0.2), (0.15, 0.3)))
     else:
-        a = 2 * math.pi * ph; kw = dict(reach=((0.34 + 0.04 * math.sin(a + 2.0), 0.20 + 0.09 * math.sin(a + 2.0), 1.02 + 0.13 * math.sin(a + 2.3)), (0.40 + 0.07 * math.cos(2 * a), -0.30 - 0.22 * math.sin(a), 1.30 + 0.24 * math.sin(a + 0.6) + 0.05 * math.sin(2 * a))),
+        a = 2 * math.pi * ph; e = 0.5 - 0.5 * math.cos(a); e2 = 0.5 - 0.5 * math.cos(2 * a + 0.7)                  # Qualitaet: ruhige Redegeste – eine Hand ruht tief am Koerper, die andere oeffnet sich nach vorn zur Truppe und kehrt zurueck
+        kw = dict(reach=((0.16 + 0.03 * e2, 0.24, 0.90 + 0.03 * e2), (0.36 + 0.14 * e + 0.03 * e2, -0.28 - 0.12 * e, 1.06 + 0.16 * e + 0.04 * e2)),
                                         turn=0.30 * math.sin(a + 0.4), nod=-0.03 + 0.05 * math.sin(2 * a + 1.0), lean=0.03 + 0.025 * math.sin(a + 0.6))
     kg = front._gesicht_nah(front.soldat(muetze=False, nah=None, coat=(0.36, 0.50, 0.72), legs=(0.14, 0.15, 0.20), h=1.66, hair=tuple(np.array(I.SKIN) * 1.0), style="kurz", **kw), False, 3); hr = kg.hr; ex = Geo(); w = (0.93, 0.93, 0.91); go = (0.70, 0.58, 0.25)   # festes Gesicht (sonst wechselte es je Phase)
     for (bx, by, bz, br) in ((0.55, 0.0, -0.62, 0.52), (0.50, 0.34, -0.50, 0.40), (0.50, -0.34, -0.50, 0.40), (0.62, 0.0, -0.95, 0.40), (0.30, 0.62, -0.25, 0.30), (0.30, -0.62, -0.25, 0.30), (0.80, 0.22, -0.33, 0.17), (0.80, -0.22, -0.33, 0.17),

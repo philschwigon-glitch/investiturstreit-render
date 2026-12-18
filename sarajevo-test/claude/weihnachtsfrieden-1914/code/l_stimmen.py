@@ -298,7 +298,8 @@ class Szene:
         W, R = self.W, self.R; fx, fy = self.hof = (640.0, 760.0); zh = self.zh = float(W.H(fx, fy)); g = Geo(); ziegel = (0.56, 0.34, 0.27); dach = (0.43, 0.24, 0.18)
         def setz(teil, dx, dy, ang): x, y = fx + dx, fy + dy; I.add(g, teil, I.place(x, y, float(W.H(x, y)) - 0.15, ang))
         setz(MS.haus(r, 8.6, 19.0, 4.4, ziegel, dach, licht=True), 0.0, 0.0, 0.0); setz(MS.haus(r, 7.4, 15.0, 3.8, (0.60, 0.40, 0.30), (0.27, 0.24, 0.22)), -17.0, 16.0, math.pi / 2); setz(MS.ruine(r, 7.0, 11.0, 3.6, (0.62, 0.42, 0.32)), -19.0, -15.0, 0.0)
-        for k in range(9): a = 0.7 * k; x, y = fx + 23.0 * math.cos(a) + r.uniform(-3, 3), fy + 25.0 * math.sin(a) + r.uniform(-3, 3); I.add(g, MS.kahl(r, 1.2, stumpf=True) if k % 4 == 3 else dichtbaum(r, r.uniform(1.0, 1.4)), I.place(x, y, float(W.H(x, y)), 0.0)) if abs(x - fx + 9) > 7 or abs(y - fy) > 12 else None
+        for k in range(9): a = 0.7 * k; x, y = fx + 23.0 * math.cos(a) + r.uniform(-3, 3) + 10.0 * (k == 7), fy + 25.0 * math.sin(a) + r.uniform(-3, 3) + 6.0 * (k == 7); I.add(g, MS.kahl(r, 1.2, stumpf=True) if k % 4 == 3 else dichtbaum(r, r.uniform(1.0, 1.4)), I.place(x, y, float(W.H(x, y)), 0.0)) if abs(x - fx + 9) > 7 or abs(y - fy) > 12 else None
+        # Pruefrunde (691 s: zersplitterter Stumpf stand genau hinter dem Pferdekopf -> „Horn“): Stumpf k = 7 um (10, 6) m versetzt, steht jetzt hinter dem Haus (Zufallsfolge unveraendert)
         tx, ty = fx - 4.3 - 0.9, fy - 2.0; self.tuer = (fx - 4.3, fy - 2.0, zh); g.box((fx - 4.42, fy - 2.6, zh - 0.1), (fx - 4.28, fy - 1.4, zh + 2.05), (0.24, 0.17, 0.11)); g.box((fx - 5.6, fy - 3.0, zh - 0.12), (fx - 4.3, fy - 1.0, zh + 0.06), (0.47, 0.44, 0.40))
         for k, (dx, dy, a) in enumerate(((-7.2, 3.4, -0.6), (-8.0, 4.6, -2.2), (-6.4, 5.0, 2.6))): x, y = fx + dx, fy + dy; I.add(g, LF.mann(None, gepaeck=False, gewehr=False), I.place(x, y, float(W.H(x, y)), a))
         import leben as LB
@@ -414,7 +415,18 @@ class Szene:
         dt = ta - T_SCHUSS; p = self.kappe0 + np.array((3.4 * dt, 0.5 * dt, 2.0 * dt - 4.9 * dt * dt)); zmin = float(W.H(p[0], p[1])) + 0.05
         if p[2] < zmin: tl = (2.0 + math.sqrt(4.0 + 19.6 * (self.kappe0[2] - zmin))) / 9.8; p = self.kappe0 + np.array((3.4 * tl, 0.5 * tl, 0.0)); p[2] = float(W.H(p[0], p[1])) + 0.05; dt = tl
         R.draw(self.m_kappe, I.tr(*p) @ I.ry(7.0 * dt) @ I.rz(3.0 * dt))
-        if dt < 0.16: R.line(self.l_schuss, (1.0, 0.92, 0.75), 2.6, 0.9 * (1 - dt / 0.16), emis=2.5, depth=False); R.draw(W.m_blitz, I.place(*self.kappe0, 0.0, 0.16), alpha=0.8 * (1 - dt / 0.16), lit=0.0, depth_write=False)
+        dt = ta - T_SCHUSS
+        if dt < 0.12: R.line(self.l_schuss, (1.0, 0.92, 0.75), 2.0, 0.6 * (1 - dt / 0.12), emis=2.0, depth=False)
+        # Pruefrunde (Treffer war ein grosser weisser Leuchtball): ein Hauch Staub/Stofffasern am Einschuss und drei kleine Stofffetzen, die wegfliegen und fallen
+        if dt < 0.7:
+            for j in range(6):
+                a_ = 1.1 * j + 0.4; d_ = np.array((0.75 + 0.25 * math.cos(a_), 0.45 * math.sin(a_), 0.35 + 0.30 * math.cos(2.3 * a_))); q = self.kappe0 + d_ * 0.85 * math.sqrt(dt) + (0.0, 0.0, -0.15 * dt * dt)
+                R.draw(W.m_rauch, I.place(*q, 0.0, 0.03 + 0.17 * dt), alpha=0.20 * (1 - dt / 0.7) ** 2.0, depth_write=False, tint=(0.46, 0.44, 0.40, 0.85))
+        if dt < 1.4:
+            if not hasattr(self, "m_fetzen"): fz_ = Geo(); fz_.box((-0.018, -0.012, -0.003), (0.018, 0.012, 0.003), tuple(np.array(MS.FG) * 0.9)); self.m_fetzen = R.mesh(fz_)
+            for j in range(3):
+                v = np.array((2.0 + 0.6 * j, 0.5 - 0.5 * j, 1.4 + 0.4 * j)); q = self.kappe0 + v * dt + (0.0, 0.0, -2.0 * dt * dt); zq = float(W.H(q[0], q[1])) + 0.02
+                if q[2] > zq: R.draw(self.m_fetzen, I.tr(*q) @ I.rx(9.0 * dt + j) @ I.ry(7.0 * dt + 2 * j))
     def s_regel(self, ta):
         R, W = self.R, self.W; gx, zb = self.gx, self.zb; zf = zb + 0.04 - MS.TIEF_F; A_ = 1.7; yc = MS.YW + A_; el = 8.0; d = 7.6 - 0.5 * sm(ta, 607.8, 616.4)
         cam = schnittcam((gx - 0.75, MS.YW, zf + 1.42), d, 180.0, el, 24.0, d * math.cos(math.radians(el)) - A_)
@@ -710,8 +722,32 @@ class Szene:
         R, W = self.R, self.W; ka = ramp(ta, 707.6, 708.3)
         if ka > 0.999: o = self.leer(); self.k_brief(o, ta, 1.0); return self.ende(o)
         tx, ty, tz = self.tuer; x, y, z, w = self.auf_pfad(1e9); w = math.atan2(ty - y, tx - 0.9 - x) if False else 0.0; mx_, my_ = tx - 2.3, ty
-        cam = Cam((tx - 1.7, ty + 0.1, tz + 1.25), 6.2 - 0.4 * sm(ta, 704.0, 708.5), 62.0, 8.0, 36.0); self.hofbild(cam, ta); R.draw(self.m_melder0, I.place(mx_, my_, float(W.H(mx_, my_)) + 0.03, 0.0)); R.draw(self.m_offz, I.place(tx - 1.15, ty, tz + 0.05, math.pi))
-        o = Overlay(cam); self.regnen(o, ta, 0.3 * self.regen_a(cam)); e = sm(ta, 704.7, 705.6) * (1 - ka); c = (1480.0, 400.0); an = px2(cam, (tx - 1.66, ty - 0.10, tz + 1.30))
+        cam = Cam((tx - 1.7, ty + 0.1, tz + 1.25), 6.2 - 0.4 * sm(ta, 704.0, 708.5), 62.0, 8.0, 36.0); self.hofbild(cam, ta)
+        # Pruefrunde (beide Figuren standen starr, keine Uebergabe): je Bild gebaut – der Offizier hebt die rechte Hand mit dem Kreuz an die linke Brust des Melders (Hand aus den
+        # tatsaechlichen Haenden, Kugel 6,5 cm vor der Brust: keine Durchdringung), heftet es an (kleine Bewegung), zieht die Hand zurueck und nickt; der Melder schaut hinab und nickt.
+        # Beide atmen leicht. Melder 0,75 m vor dem Offizier (vorher 1,15 m – der Arm reichte nicht). ANNAHME Ablauf (wie im Dateikopf: Sinnbild).
+        # Zweite Pruefrunde: beide standen hintereinander in Blickrichtung (der Melder verdeckte die Uebergabe) -> quer zur Kamera (Azimut 62°) gestellt, Abstand 0,75 m,
+        # Melder links (Blick zum Offizier), seine linke Brust und der rechte Arm des Offiziers zeigen zur Kamera. Beide auf dem Hofboden (nicht auf der Stufe).
+        pq = np.array((-math.cos(math.radians(62.0)), math.sin(math.radians(62.0)))); m_ = np.array((tx - 1.70, ty + 0.05)); mxy = m_ - 0.375 * pq; oxy = m_ + 0.375 * pq
+        wm = math.atan2(pq[1], pq[0]); wo = wm + math.pi; mx_, my_ = float(mxy[0]), float(mxy[1]); ox, oy = float(oxy[0]), float(oxy[1])
+        mz = float(W.H(mx_, my_)) + 0.03; oz = float(W.H(ox, oy)) + 0.03; Mm = I.place(mx_, my_, mz, wm); fw = np.array((pq[0], pq[1], 0.0)); bump = lambda a_, b_: math.sin(math.pi * min(1.0, max(0.0, (ta - a_) / (b_ - a_)))) ** 2
+        g1 = sm(ta, 704.9, 705.7); g2 = sm(ta, 706.3, 706.9); hin = g1 * (1 - g2); hf = sm(ta, 705.75, 706.05); at = 0.012 * math.sin(2 * math.pi * ta / 3.7); at2 = 0.010 * math.sin(2 * math.pi * ta / 4.1 + 1.3)
+        Cw = (Mm @ np.array((0.168, 0.08, 1.30, 1.0)))[:3]; co_, so_ = math.cos(wo), math.sin(wo); lok = lambda q: np.array((co_ * (q[0] - ox) + so_ * (q[1] - oy), -so_ * (q[0] - ox) + co_ * (q[1] - oy), q[2] - oz))
+        wa = sm(ta, 705.75, 705.85) * (1 - sm(ta, 706.05, 706.2)); pin = lok(Cw + 0.068 * fw) + (0.0, 0.007 * math.sin(ta * 13.0) * wa, 0.006 * math.sin(ta * 10.0) * wa); ruh = np.array((0.10, -0.24, 0.86))
+        hr = ruh + (pin - ruh) * hin + np.array((0.10, 0.0, 0.0)) * math.sin(math.pi * hin) * (1 - g2)
+        f = MS.landser(None, rucksack=False, nah=True, art=3, h=1.78, reach=((0.08, 0.24, 0.86), tuple(hr)), lean=0.04 + 0.13 * hin + at, nod=0.06 + 0.16 * hin + 0.16 * bump(706.8, 707.5)); Mo = I.place(ox, oy, oz, wo); W._mesh("kr_offz", f, Mo)
+        kreuz_h = (Mo @ np.append(hr, 1.0))[:3] - 0.068 * fw
+        kp = kreuz_h * (1 - hf) + Cw * hf if hf < 1.0 else Cw
+        W._mesh("kr_melder", self.melder(nod=0.05 + 0.14 * hin + 0.18 * bump(706.95, 707.55), lean=0.01 + at2), Mm)
+        if True:
+            if not hasattr(self, "m_ek3"):
+                k_ = Geo(); sil, schw = (0.70, 0.71, 0.72), (0.05, 0.05, 0.06)
+                for (a_, b_) in (((-0.003, -0.023, -0.007), (0.003, 0.023, 0.007)), ((-0.003, -0.007, -0.023), (0.003, 0.007, 0.023))): k_.box(a_, b_, sil)
+                for (a_, b_) in (((0.003, -0.018, -0.005), (0.007, 0.018, 0.005)), ((0.003, -0.005, -0.018), (0.007, 0.005, 0.018))): k_.box(a_, b_, schw)
+                for j, col in enumerate((schw, (0.85, 0.85, 0.84), schw)): k_.box((-0.002, -0.006 + 0.004 * j, 0.023), (0.002, -0.002 + 0.004 * j, 0.052), col)   # Band schwarz-weiss-schwarz
+                self.m_ek3 = R.mesh(k_)
+            R.draw(self.m_ek3, I.tr(*kp) @ I.rz(wm))
+        o = Overlay(cam); self.regnen(o, ta, 0.3 * self.regen_a(cam)); e = sm(ta, 704.7, 705.6) * (1 - ka); c = (1480.0, 400.0); an = px2(cam, tuple(kp))
         if e > 0.004 and an: o.line([an, (c[0] - 190 * e, c[1] + 40)], AMBER, 2.0, e * 0.9); o.dot(an, 6, AMBER, e)
         self.ek(o, c, 60 + 130 * e, min(1.0, e * 1.5)); o.text((c[0], c[1] + 214), "IRON CROSS · 2ND CLASS", "Inter-Bold.otf", 26, AMBER, e, "m", 2.0); o.text((c[0], c[1] + 252), "2 DECEMBER 1914", "Inter-Medium.otf", 20, TEXT, e, "m", 2.0)
         self.k_brief(o, ta, ka); return self.ende(o)
@@ -741,15 +777,19 @@ class Szene:
             I.add(g, I.table(1.3, 0.75, 0.76, (0.30, 0.20, 0.12)), I.tr(1.6, 2.2, 0)); I.add(g, I.chair(seat=0.47), I.tr(1.6, 2.95, 0) @ I.rz(-math.pi / 2))
             for (x, y, w_, d_) in ((1.62, 2.40, 0.30, 0.22), (1.25, 2.15, 0.26, 0.36)): g.box((x - w_ / 2, y - d_ / 2, 0.762), (x + w_ / 2, y + d_ / 2, 0.768), (0.90, 0.88, 0.80))     # Blaetter
             g.box((0.9, 3.36, 1.10), (2.3, 3.39, 2.0), (0.74, 0.72, 0.62)); I.limb(g, (1.1, 3.35, 1.4), (2.1, 3.35, 1.7), 0.012, 0.012, (0.70, 0.20, 0.16), 4); I.limb(g, (1.0, 3.35, 1.25), (2.2, 3.35, 1.85), 0.008, 0.008, (0.55, 0.50, 0.36), 4)   # Lagekarte an der Wand
-            I.limb(g, (2.05, 2.05, 0.765), (2.05, 2.05, 1.05), 0.012, 0.012, (0.42, 0.34, 0.16), 6); g.revolve([(0.0, 1.08), (0.12, 1.02), (0.10, 1.10), (0.0, 1.13)], 12, (0.22, 0.40, 0.28), 0.0, center=(2.05, 2.05, 0.0))   # Lampe (gruener Schirm)
-            self._stube = (R.mesh(g), [], ); sp = Geo(); sp.sphere((2.05, 2.05, 1.04), 0.05, (1.0, 0.85, 0.55), 6.0, 8, 6); self._stube_l = R.mesh(sp)
-            for k in range(6):
-                u = 0.5 - 0.5 * math.cos(2 * math.pi * k / 6); f = GH.nah("brit", 61, bart="schnauz", rucksack=False, sit=True, seat=0.47, lean=0.32, nod=0.42, h=1.78,
-                                                                                    reach=((0.42, 0.20, 0.80), (0.46 + 0.05 * u, -0.10 + 0.14 * u, 0.80 + 0.015 * math.sin(math.pi * u))))
-                b = np.asarray(f.hands[1], float); I.limb(f, b + (-0.02, 0.02, 0.0), b + (-0.08, 0.06, 0.12), 0.006, 0.004, (0.10, 0.10, 0.12), 4); self._stube[1].append(R.mesh(f))
+            I.limb(g, (1.05, 1.95, 0.765), (1.05, 1.95, 1.05), 0.012, 0.012, (0.42, 0.34, 0.16), 6); g.revolve([(0.0, 1.08), (0.12, 1.02), (0.10, 1.10), (0.0, 1.13)], 12, (0.22, 0.40, 0.28), 0.0, center=(1.05, 1.95, 0.0))   # Lampe (gruener Schirm); Pruefrunde: an die linke Tischecke – vorher verdeckte der Schirm die schreibende Hand
+            self._stube = (R.mesh(g), [], ); sp = Geo(); sp.sphere((1.05, 1.95, 1.04), 0.05, (1.0, 0.85, 0.55), 6.0, 8, 6); self._stube_l = R.mesh(sp)
         m, fig = self._stube; M0 = I.tr(*O); cam = Cam((O[0] + 1.6, O[1] + 2.45, 1.0), 2.9, 318.0 + 6.0 * sm(ta, 726.0, 731.0), 14.0, 40.0)
-        W.licht(0.85); R.lights = [((O[0] + 2.05, O[1] + 2.05, 1.0), 4.5, (1.15, 0.92, 0.62)), ((O[0] + 2.9, O[1] + 3.2, 2.0), 6.0, (0.30, 0.34, 0.45))]; W._schatten = None
-        R.begin(cam); R.draw(m, M0); R.draw(self._stube_l, M0, lit=0.0); R.draw(fig[int(ta * 3.0) % 6], M0 @ I.tr(1.6, 2.92, 0.0) @ I.rz(-math.pi / 2)); return self.lbild()
+        W.licht(0.85); R.lights = [((O[0] + 1.05, O[1] + 1.95, 1.0), 4.5, (1.15, 0.92, 0.62)), ((O[0] + 2.9, O[1] + 3.2, 2.0), 6.0, (0.30, 0.34, 0.45))]; W._schatten = None
+        R.begin(cam); R.draw(m, M0); R.draw(self._stube_l, M0, lit=0.0)
+        # Pruefrunde (Hand stand neben dem Papier, 6 Bilder im 3-Hz-Takt): je Bild gebaut – die Federspitze liegt auf dem Blatt (Figurkoordinaten: Blatt x 0,41–0,63, y -0,13..0,17,
+        # Oberseite z 0,768) und schreibt Zeile um Zeile nach rechts (kleine Buchstabenschleifen), am Zeilenende kurz abheben und zurueck; die Linke haelt das Blatt; leichtes Nicken.
+        ph = (ta - 726.0) / 1.65; n = int(math.floor(ph)) % 6; u = ph - math.floor(ph); xl = lambda k: 0.585 - 0.024 * k
+        if u < 0.85: w = u / 0.85; tip = np.array((xl(n) + 0.004 * math.sin(2 * math.pi * 9.0 * w), 0.10 - 0.18 * w + 0.004 * math.cos(2 * math.pi * 9.0 * w), 0.772 + 0.003 * max(0.0, math.sin(2 * math.pi * 4.5 * w))))
+        else: v = ease((u - 0.85) / 0.15); tip = np.array((xl(n) + (xl((n + 1) % 6) - xl(n)) * v, -0.08 + 0.18 * v, 0.772 + 0.025 * math.sin(math.pi * v)))
+        f = GH.nah("brit", 61, bart="schnauz", rucksack=False, sit=True, seat=0.47, lean=0.32 + 0.01 * math.sin(2 * math.pi * ta / 3.9), nod=0.42 + 0.05 * math.sin(2 * math.pi * ta / 2.6) + 0.04 * (u > 0.85) * math.sin(math.pi * (u - 0.85) / 0.15), h=1.78,
+                   reach=((0.47, 0.17, 0.822), tuple(tip + (-0.03, 0.02, 0.058))))
+        I.limb(f, tuple(tip), tuple(tip + (-0.06, 0.05, 0.13)), 0.004, 0.007, (0.10, 0.10, 0.12), 5); W._mesh("sd_fig", f, M0 @ I.tr(1.6, 2.92, 0.0) @ I.rz(-math.pi / 2)); return self.lbild()
     def blatt(self, o, ta, a):
         """Befehlsblatt (Zeichnung, keine erfundenen Zeilen): Kopf, Datum, graue Zeilen, hervorgehoben das belegte Wort."""
         if a <= 0.004: return

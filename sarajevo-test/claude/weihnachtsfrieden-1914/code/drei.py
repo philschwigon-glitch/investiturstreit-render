@@ -277,7 +277,7 @@ void main(){
     }
     if (nahOn > 0.0) {                                     // Runde 10: in der Naehe des Blickpunkts die feine Karte (Rand weich in die grobe ueberblenden)
       vec4 s2 = nahVP * vec4(vp + N * nahNb, 1.0); vec3 u2 = s2.xyz * 0.5 + 0.5;
-      float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y)));
+      float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y))) * (qual > 0.5 ? smoothstep(0.04, 0.22, dot(N, sunDir)) : 1.0);   // Qualitaet: bei streifendem Licht (N.L klein) Eigenschatten-Akne der feinen Karte (Streifen auf Roecken) -> dort die grobe Karte
       if (wr > 0.0 && u2.z < 1.0) {
         float sb2 = 0.0004 + 0.0022 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0)); float a2 = 0.0;
         for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a2 += texture(nahTex, vec3(u2.xy + (vec2(float(i), float(j)) - 1.5 + vs4) * (nahSoft * 0.56), u2.z - sb2));
@@ -320,6 +320,15 @@ void main(){
       hb += q_cl * (0.008 * fa_ + 0.012 * fb_); q_ton += q_cl * (0.16 * fa_ + 0.12 * fb_);
     }
   }
+  if (qual > 0.5 && stein < 0.0 && N.z > 0.5 && lit > 0.5 && vp.z < 0.25) {   // stein < 0: Kopfsteinpflaster (Steine 0,24 x 0,16 m, Reihen versetzt), gewoelbte Steine, dunkle Fugen, Ton je Stein; blendet vor Bildpunktgroesse aus
+    vec2 q = (vp.xy + urs) / vec2(0.24, 0.16); float row = floor(q.y); q.x += mod(row, 2.0) * 0.5 + 0.17 * tonH(row, 7.0);
+    vec2 fq = max(fwidth(q), vec2(1e-4)); float fd = clamp(1.0 - max(fq.x, fq.y) * 2.5, 0.0, 1.0);
+    vec2 f = fract(q) - 0.5; float d = max(abs(f.x) * 1.0, abs(f.y) * 1.0);
+    float dom = clamp(1.0 - dot(f * vec2(1.6, 1.9), f * vec2(1.6, 1.9)), 0.0, 1.0);
+    float ju = smoothstep(0.40, 0.49, d);
+    hb += -stein * fd * (0.014 * dom - 0.006 * ju);
+    q_ton += -stein * fd * ((tonH(floor(q.x), row) - 0.5) * 0.30 - 0.38 * ju);
+  }
   hb *= qamp; q_ton *= qamp;
   vec3 Nb = N;
   { vec3 dpx = dFdx(vp), dpy = dFdy(vp); float hx = dFdx(hb), hy = dFdy(hb);             // Relief nach Mikkelsen (Bildschirmableitungen), ausserhalb jeder Verzweigung
@@ -360,7 +369,7 @@ void main(){
   vec3 base = mix(vc, flat_tint.rgb, flat_tint.a); float vem = ve;
   vec2 dgx = dFdx(vc.xy), dgy = dFdy(vc.xy);                // Runde 12: Druckbilder als Textur (Farbe = u, v, Lage; Emission < -0,5 markiert). Vorher Schrift als Rechtecke je Bildzeile -> Flimmern
   if (ve < -0.5) { base = mix(textureGrad(dtex, vec3(vc.xy, vc.z), dgx, dgy).rgb, flat_tint.rgb, flat_tint.a); vem = -ve - 1.0; }
-  float stn = stein * (1.0 - clamp((max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)) - 0.22) * 5.0, 0.0, 1.0));   // Gold, Tore, Wasser: keine Fugen
+  float stn = max(stein, 0.0) * (1.0 - clamp((max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)) - 0.22) * 5.0, 0.0, 1.0));   // Gold, Tore, Wasser: keine Fugen
   if (stn > 0.0) {
     if (abs(N.z) < 0.5) {                                  // Wand: Quaderlagen 1,1 m hoch, Steine um 2,6 m lang, versetzt
       float h = vp.z / 1.1; float row = floor(h); float al0 = dot(vp.xy, vec2(-N.y, N.x)) / 2.6; float al = al0 + mod(row, 2.0) * 0.5;

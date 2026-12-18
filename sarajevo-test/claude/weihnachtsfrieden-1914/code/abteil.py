@@ -35,12 +35,13 @@ def innen_geo(huelle=True):
     for y in (-0.9, -0.3, 0.6): I.limb(g, (1.12, y, 1.72), (1.12, y + 0.05, 0.75), 0.022, 0.03, (0.30, 0.21, 0.13), 6)   # Gewehre an der Wand
     return g
 
-def leute_geo():
-    """Mitreisende (fest): einer schlaeft, einer schaut aus dem Fenster, einer sieht dem Schreiber zu."""
-    f = Geo()
-    a = VK.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12, nod=0.42, turn=-0.5, arms=((0.12, 0.5), (0.12, 0.5))); I.put(f, a, 0.86, 0.72, 0.0, math.pi)
-    a = VK.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10, turn=0.9, arms=((0.5, 1.2), (0.35, 0.9))); I.put(f, a, -0.86, 0.75, 0.0, 0.0)
-    a = VK.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05, turn=0.5, nod=0.15, arms=((0.15, 0.6), (0.15, 0.6))); I.put(f, a, 0.86, -0.35, 0.0, math.pi)
+def leute_geo(t=None):
+    """Mitreisende: einer schlaeft, einer schaut aus dem Fenster, einer sieht dem Schreiber zu. t = None: Ruhehaltung (fest); sonst schaukeln sie leicht mit dem Wagen
+    (Pruefer-Runde: vorher starr; der Mann neben dem Schreiber hielt den Unterarm waagerecht in die Luft – jetzt liegen seine Haende auf den Knien)."""
+    f = Geo(); w = (lambda k, a=1.0: 0.0) if t is None else (lambda k, a=1.0: a * (0.7 * math.sin(2 * math.pi * 0.83 * t + k) + 0.3 * math.sin(2 * math.pi * 2.2 * t + 2.1 * k)))
+    a = VK.landser(None, False, False, True, art=5, sit=True, seat=0.46, lean=-0.12 + 0.015 * w(0.4), nod=0.42 + 0.05 * w(0.9), turn=-0.5 + 0.04 * w(1.7), arms=((0.12, 0.5), (0.12, 0.5))); I.put(f, a, 0.86, 0.72, 0.0, math.pi)   # der Schlaefer: der Kopf nickt mit dem Schaukeln
+    a = VK.landser(None, False, False, True, art=2, bart=1, sit=True, seat=0.46, lean=0.10 + 0.02 * w(2.2), turn=0.9 + 0.04 * w(2.9), reach=((0.42, 0.11, 0.60), (0.38, -0.11, 0.60))); I.put(f, a, -0.86, 0.75, 0.0, 0.0)   # Haende auf den Knien
+    a = VK.landser(None, False, False, True, art=7, sit=True, seat=0.46, lean=0.05 + 0.02 * w(3.1), turn=0.5 + 0.03 * w(3.6), nod=0.15 + 0.03 * w(4.0), arms=((0.15, 0.6), (0.15, 0.6))); I.put(f, a, 0.86, -0.35, 0.0, math.pi)
     return f
 
 def schreiber(t, pruef=None):
@@ -48,22 +49,29 @@ def schreiber(t, pruef=None):
     Das Heft liegt fest auf den Oberschenkeln, die linke Hand haelt es; die Stiftspitze wird AUF dem Blatt gefuehrt (kleine schnelle Zuege, die Zeile waechst mit),
     der Stift laeuft von der Spitze durch die tatsaechliche rechte Hand. Aussehen nach den Aufnahmen von 1914: hager, schmales blasses Gesicht, dunkles Haar mit
     Seitenscheitel, voller dunkler Schnurrbart mit ausgezogenen Enden. Blick +x aufs Heft, sitzt (Sitz 0,46). pruef: Liste -> (Abstand Spitze–Blatt, Abstand Hand–Stift)."""
-    dunkel = (0.09, 0.075, 0.065); hoch = max(0.0, math.sin(t * 0.33 - 1.0)) ** 6 * 0.5
-    zl = (t * 0.22) % 1.0; nz = int(t * 0.22) % 3; ty = 0.075 - 0.15 * zl + 0.004 * math.sin(t * 13.0); tx = 0.345 - 0.026 * nz + 0.005 * math.sin(t * 9.0 + 1.0); zp = 0.606          # Stiftspitze auf dem Blatt
+    dunkel = (0.09, 0.075, 0.065); sm_ = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(min(1.0, max(0.0, (x - a) / (b - a))))
+    # Pruefer-Runde: deutlicher schreiben – eine Zeile in 3,3 s mit sichtbarem Zeilenvorschub (Stift gehoben zurueck an den Anfang der naechsten Zeile); waehrend der Kamera-
+    # Haltung am Rhein (Szenenzeit 229,3–231,4) haelt er inne und hebt den Blick zum Fenster. Die Schreibzeit ws steht waehrenddessen (reine Funktion von t).
+    hoch = max(0.5 * max(0.0, math.sin(t * 0.33 - 1.0)) ** 6, 0.85 * sm_(229.3, 229.8, t) * (1 - sm_(230.8, 231.4, t)))
+    ws = t - 1.6 * min(1.0, max(0.0, (t - 229.5) / 1.6)); RT = 0.30; q = (ws - 224.0) * RT; zl = q % 1.0; nz = int(math.floor(q)) % 4
+    sch = min(1.0, zl / 0.86); vor = sm_(0.86, 1.0, zl); ruh = 1.0 - min(1.0, 2.0 * hoch)                               # sch: Lauf ueber die Zeile, vor: Zeilenvorschub, ruh: Stift steht beim Aufsehen
+    ty = 0.075 - 0.15 * sch * (1 - vor) + (0.007 * math.sin(ws * 15.0) + 0.003 * math.sin(ws * 37.0)) * (1 - vor) * ruh; tx = 0.345 - 0.026 * nz - 0.026 * vor + (0.006 * math.sin(ws * 11.0 + 1.0)) * (1 - vor) * ruh
+    if nz == 3: tx = 0.345 - 0.026 * 3 * (1 - vor) + (tx - (0.345 - 0.026 * 3 - 0.026 * vor))                            # nach der letzten Zeile der Seite zurueck an den Kopf (dort beginnt die naechste Seite)
+    zp = 0.606; zs = zp + 0.014 * math.sin(math.pi * vor) + 0.010 * (1.0 - ruh) + 0.0025 * max(0.0, math.sin(ws * 15.0 + 0.6)) * (1 - vor) * ruh   # Stiftspitze auf dem Blatt (beim Vorschub und Aufsehen gehoben)
     f = VK.landser(None, False, False, True, art=3, bart=None, sit=True, seat=0.46, lean=0.20 - 0.06 * hoch, nod=0.33 - 0.20 * hoch, turn=0.5 * hoch, hair=dunkel, style="scheitel", skin=(0.90, 0.77, 0.66),
-                   reach=((0.33, 0.125, 0.635), (tx - 0.035, ty - 0.045, zp + 0.075)))
+                   reach=((0.33, 0.125, 0.635), (tx - 0.035, ty - 0.045, zs + 0.075)))
     hr = f.hr; b = Geo()                                                                              # Schnurrbart: voll, dunkel, die Enden seitlich ausgezogen; eine Straehne unter dem Muetzenrand
     for sd in (1, -1):
         I.limb(b, (hr * 0.965, sd * hr * 0.02, hr * -0.30), (hr * 0.90, sd * hr * 0.30, hr * -0.36), hr * 0.085, hr * 0.060, dunkel, 6); I.limb(b, (hr * 0.90, sd * hr * 0.30, hr * -0.36), (hr * 0.80, sd * hr * 0.52, hr * -0.33), hr * 0.060, hr * 0.022, dunkel, 6)
     I.limb(b, (hr * 0.90, -hr * 0.30, hr * 0.40), (hr * 0.94, hr * 0.22, hr * 0.31), hr * 0.07, hr * 0.045, dunkel, 5); I.add(f, b, f.Hd)
     g = Geo(); I.add(g, f, np.eye(4)); L, Rr = f.hands; c = (0.33, 0.0)
     g.box((c[0] - 0.085, c[1] - 0.115, zp - 0.018), (c[0] + 0.085, c[1] + 0.115, zp - 0.006), (0.20, 0.14, 0.10)); g.box((c[0] - 0.078, c[1] - 0.105, zp - 0.006), (c[0] + 0.078, c[1] + 0.105, zp), (0.90, 0.86, 0.74))
-    for k in range(5):                                                                                # geschriebene Zeilen (4 mm, grau); die laufende waechst mit der Spitze
+    for k in range(6):                                                                                # geschriebene Zeilen (4 mm, grau); die laufende waechst mit der Spitze
         xk = 0.345 + 0.052 - 0.026 * k
         if k >= 2 + nz + 1: break
-        y1 = ty if k == 2 + nz else -0.075
+        y1 = max(-0.075, 0.075 - 0.15 * sch) if k == 2 + nz else -0.075
         if xk < c[0] + 0.074 and y1 < 0.074: g.box((xk - 0.002, y1, zp), (xk + 0.002, 0.075, zp + 0.0012), (0.42, 0.40, 0.38))
-    sp = np.array((tx, ty, zp)); hd = np.asarray(Rr, float); ri = hd + (0.0, 0.0, 0.012) - sp; ri = ri / max(1e-6, float(np.linalg.norm(ri))); I.limb(g, tuple(sp), tuple(sp + ri * 0.16), 0.0045, 0.0055, (0.75, 0.60, 0.20), 6)   # Bleistift
+    sp = np.array((tx, ty, zs)); hd = np.asarray(Rr, float); ri = hd + (0.0, 0.0, 0.012) - sp; ri = ri / max(1e-6, float(np.linalg.norm(ri))); I.limb(g, tuple(sp), tuple(sp + ri * 0.16), 0.0045, 0.0055, (0.75, 0.60, 0.20), 6)   # Bleistift
     if pruef is not None: pruef.append((0.0, float(np.linalg.norm(hd - (sp + ri * float(np.dot(hd - sp, ri))))), float(np.linalg.norm(hd - sp)), float(np.linalg.norm(np.asarray(L, float) - (0.33, 0.125, 0.635)))))
     h = Geo(); I.add(h, g, I.sc(0.93, 0.87, 1.0)); return h                                             # hager: die ganze Figur schmaler
 

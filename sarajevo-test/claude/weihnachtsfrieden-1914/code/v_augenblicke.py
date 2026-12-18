@@ -97,12 +97,13 @@ class Szene:
         F.bild(cam, ta, innen=1.0, fern=0.0, linie=0.0, schrift=1.0, fig=self.leer, kerze=0.62); b = R.end(None, bloom=0.8, thr=0.8, vig=0.55, fade=1.0)
         o = Overlay(None); a = auf(ta, 1759.0, 1768.6, 0.5); grau = ramp(ta, 1765.9, 1766.8)
         if a > 0:
-            o.plate((480, 300, 1440, 500), 0.80 * a); o.text((960, 322), "THIS STORY USUALLY GETS TOLD LIKE THIS", "Inter-Medium.otf", 20, TEXT_DIM, a, "m", 2.5)
-            col = tuple(int(HELL[k] * (1 - grau) + (120, 126, 138)[k] * grau) for k in range(3)); zitat(o, ta, self.z0, 960.0, 430.0, 46, col, a * (1 - 0.35 * grau), "Inter-SemiBold.otf")
+            # Runde 14: Kasten oben ueber dem Brief (frueher y 300–500 genau ueber den deutschen Briefzeilen; der Brief liegt hier etwa bei y 245–810)
+            o.plate((480, 28, 1440, 228), 0.80 * a); o.text((960, 50), "THIS STORY USUALLY GETS TOLD LIKE THIS", "Inter-Medium.otf", 20, TEXT_DIM, a, "m", 2.5)
+            col = tuple(int(HELL[k] * (1 - grau) + (120, 126, 138)[k] * grau) for k in range(3)); zitat(o, ta, self.z0, 960.0, 158.0, 46, col, a * (1 - 0.35 * grau), "Inter-SemiBold.otf")
         e = auf(ta, 1766.0, 1768.6, 0.45)
         if e > 0:
-            o.plate((610, 560, 1310, 700), 0.84 * e, border=(150, 120, 70)); o.text((960, 576), "THAT'S NOT WHAT THEIR LETTERS SAY", "Inter-Bold.otf", 28, AMBER, e, "m", 2.0)
-            o.text((960, 640), "WENZL · ZEHMISCH · MILES · BAIRNSFATHER", "Inter-Medium.otf", 19, TEXT_DIM, e * ramp(ta, 1766.6, 1767.2), "m", 2.5)
+            o.plate((610, 852, 1310, 992), 0.84 * e, border=(150, 120, 70)); o.text((960, 868), "THAT'S NOT WHAT THEIR LETTERS SAY", "Inter-Bold.otf", 28, AMBER, e, "m", 2.0)   # Runde 14: unter den Brief
+            o.text((960, 932), "WENZL · ZEHMISCH · MILES · BAIRNSFATHER", "Inter-Medium.otf", 19, TEXT_DIM, e * ramp(ta, 1766.6, 1767.2), "m", 2.5)
         return RK.deck(b, o)
 
     # ------------------------------------------------------------------------------------------------ 1–4 · was in den Briefen steht

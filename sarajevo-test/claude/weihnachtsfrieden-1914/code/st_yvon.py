@@ -182,13 +182,51 @@ class NahMixin:
 # ------------------------------------------------------------------------------------------------ Zehmischs Bucht (m und n gleich: Anschluss bei 941,2)
 NFG = dict(coat=(0.355, 0.383, 0.322), legs=(0.305, 0.33, 0.277))                                      # Feldgrau der Nahfiguren in m_heiligabend
 def christbaum(h, kerzen=10, seed=0):
-    """= m_heiligabend.tanne: Stamm, vier Kegel, Kerzen als kleine Lichter. -> (Geo, Kerzenorte)"""
-    g = Geo(); r = np.random.default_rng(seed); gruen = np.array((0.09, 0.20, 0.12)); I.limb(g, (0, 0, 0), (0, 0, h * 0.25), h * 0.03, h * 0.025, (0.26, 0.18, 0.11), 6); L = []
-    for i in range(4):
-        z0 = h * (0.16 + 0.19 * i); z1 = z0 + h * 0.36; rr = h * (0.30 - 0.055 * i); g.revolve([(rr, z0), (rr * 0.55, z0 + (z1 - z0) * 0.45), (0.01, z1)], 10, tuple(gruen * (0.85 + 0.1 * i)), 0.0, cap=True)
-        for j in range(max(2, kerzen // 4 + (1 if i < kerzen % 4 else 0))): a = 6.28 * (j / max(2, kerzen // 4 + 1) + 0.13 * i) + r.uniform(-0.2, 0.2); L.append((rr * 0.93 * math.cos(a), rr * 0.93 * math.sin(a), z0 + h * 0.035))
-    for p in L: I.limb(g, (p[0], p[1], p[2] - h * 0.02), (p[0], p[1], p[2] + h * 0.035), h * 0.012, h * 0.012, (0.92, 0.90, 0.82), 5); g.sphere((p[0], p[1], p[2] + h * 0.055), max(0.022, h * 0.017), (1.0, 0.78, 0.36), 3.2, 6, 4)
-    g.sphere((0, 0, h * 1.0), h * 0.03, (1.0, 0.82, 0.40), 2.6, 6, 4); return g, L
+    """Christbaum (auch m_heiligabend.tanne). Runde 14: statt vier glatter, einfarbiger Kegel gestufte Zweigebenen (6 bei grossen, 4 bei kleinen Baeumen)
+    mit unregelmaessig gezacktem Rand (7–15 Zweigspitzen je Ebene, Abstand >= ~10 cm, Spitzen leicht haengend), Farbe je Zweig verschieden, innen dunkler,
+    aussen heller; Unterseite dunkel. Kerzen auf dem Zweig bei 0,8 des Spitzenradius (vorher 0,93 = schwebend am Rand), Flammen runder (10×7).
+    -> (Geo, Kerzenorte); Kerzenort = Fuss der Kerze + 0,02 h (Flamme bei z + 0,055 h, wie bisher)."""
+    g = Geo(); r = np.random.default_rng(seed); I.limb(g, (0, 0, 0), (0, 0, h * 0.25), h * 0.03, h * 0.025, (0.26, 0.18, 0.11), 6); L = []
+    nt = 6 if h > 1.0 else 4; gruen = np.array((0.085, 0.195, 0.115)); wk = np.array([1.0 - 0.74 * i / (nt - 1.0) for i in range(nt)]); kz = np.floor(kerzen * wk / wk.sum()).astype(int); kz[np.argsort(-(kerzen * wk / wk.sum() - kz))[:kerzen - kz.sum()]] += 1   # Kerzen nach Ebenengroesse verteilt
+    P = lambda rad, w, z: np.array((rad * math.cos(w), rad * math.sin(w), z)); top = h
+    for i in range(nt):
+        s = i / (nt - 1.0); z0 = h * (0.15 + 0.64 * s); th = h * (0.30 - 0.07 * s); rr = h * 0.31 * (1.0 - 0.74 * s); z1 = z0 + th; top = z1
+        nz = int(round(6.0 + 9.0 * rr / (0.31 * h))) if h > 1.0 else int(round(5.0 + 4.0 * rr / (0.31 * h)))
+        W = np.sort(r.uniform(0, 6.283) + 6.283 * (np.arange(nz) + r.uniform(-0.22, 0.22, nz)) / nz)
+        rt = rr * r.uniform(0.88, 1.10, nz); dr = h * r.uniform(0.012, 0.035, nz)                                     # Spitzenradius, Haengen der Spitze
+        ap = np.array((r.uniform(-0.01, 0.01) * h, r.uniform(-0.01, 0.01) * h, z1)); mz = np.array((0.0, 0.0, z0 + th * 0.12))
+        cz = [gruen * r.uniform(0.74, 1.24) * np.array((r.uniform(0.88, 1.14), 1.0, r.uniform(0.86, 1.12))) for _ in range(nz)]
+        T, C, U = [], [], []
+        for k in range(nz):
+            k2 = (k + 1) % nz; w, wn = W[k], W[k2] + (6.283 if k2 == 0 else 0.0)
+            tip = P(rt[k], w, z0 - dr[k]); tipn = P(rt[k2], wn, z0 - dr[k2]); tal = P(0.62 * min(rt[k], rt[k2]), 0.5 * (w + wn), z0 + th * 0.10)   # Einschnitt zwischen zwei Zweigen
+            mid = P(0.50 * rt[k], w, z0 + th * 0.47); midn = P(0.50 * rt[k2], wn, z0 + th * 0.47)                        # Grat des Zweigs
+            ci, c0, c1 = cz[k] * 0.82, cz[k], cz[k2]
+            for tri, col in (((tip, tal, mid), (c0 * 1.22, ci, c0)), ((tal, tipn, midn), (ci, c1 * 1.22, c1)), ((mid, tal, midn), (c0, ci, c1)), ((mid, midn, ap), (c0 * 0.95, c1 * 0.95, c0 * 0.85))):
+                T.append(tri); C.append(col); U.append(False)
+            for tri in ((tip, mz, tal), (tal, mz, tipn)): T.append(tri); C.append((c0 * 0.45,) * 3); U.append(True)          # Unterseite dunkel (von unten nicht hohl)
+        T = np.array(T, float); C = np.array(C, float); U = np.array(U)
+        nf = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); nf /= np.maximum(np.linalg.norm(nf, axis=1, keepdims=True), 1e-9)
+        ce = T.mean(1)[:, :2]; ce /= np.maximum(np.linalg.norm(ce, axis=1, keepdims=True), 1e-9); kon = np.concatenate([ce * 0.80, np.full((len(T), 1), 0.60)], 1)
+        nf *= np.where((nf * kon).sum(1) < 0, -1.0, 1.0)[:, None]; nn = 0.55 * nf + 0.45 * kon; nn[U] = (0.0, 0.0, -1.0); nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+        g.tris(T, C, 0.0, np.repeat(nn[:, None], 3, 1))
+        if kz[i]:                                                                                                       # Kerzen dieser Ebene auf Zweigspitzen, Fuss auf dem Grat bei 0,8 rt
+            for k in np.sort(r.choice(nz, size=min(nz, kz[i]), replace=False)):
+                rk = 0.80 * rt[k]; zt = z0 - dr[k]; zk = zt + (z0 + th * 0.47 - zt) * 0.4; L.append((rk * math.cos(W[k]), rk * math.sin(W[k]), zk + h * 0.02))
+    for p in L: I.limb(g, (p[0], p[1], p[2] - h * 0.02), (p[0], p[1], p[2] + h * 0.035), h * 0.0105, h * 0.0105, (0.92, 0.90, 0.82), 7); g.sphere((p[0], p[1], p[2] + h * 0.055), max(0.022, h * 0.017), (1.0, 0.78, 0.36), 3.2, 10, 7)
+    g.sphere((0, 0, top + h * 0.004), h * 0.014, (1.0, 0.82, 0.40), 2.2, 10, 7); return g, L
+def decke(g, xt, ya, yb, z):
+    """Tischdecke (Runde 14): leicht warmes Weissleinen ~0,58 statt 0,86; bei 0,62 lief die Mitte im Laternenlicht noch voll aus (strahlte im Laternenlicht rein weiss), 4 cm ueber die Brettkanten, an den Laengsseiten
+    ein 7 cm hoher Behang mit weichen Falten (Wellen 18 cm, Abstand zur Brettkante >= 2,5 cm)."""
+    lein = np.array((0.585, 0.565, 0.52)); g.box((xt - 0.27, ya + 0.05, z), (xt + 0.27, yb - 0.05, z + 0.015), tuple(lein))
+    ys = np.linspace(ya + 0.05, yb - 0.05, 49)
+    for sd in (-1, 1):
+        Q, Cq = [], []
+        for y0, y1 in zip(ys[:-1], ys[1:]):
+            f = lambda y: 0.27 + 0.005 * math.sin((y - ya) * 2 * math.pi / 0.18); u = lambda y: 0.072 + 0.010 * math.sin((y - ya) * 2 * math.pi / 0.18 + 1.1)
+            Q.append([(xt + sd * 0.27, y0, z + 0.015), (xt + sd * 0.27, y1, z + 0.015), (xt + sd * f(y1), y1, z - u(y1)), (xt + sd * f(y0), y0, z - u(y0))])
+            Cq.append(lein * (0.88 + 0.07 * math.sin((0.5 * (y0 + y1) - ya) * 2 * math.pi / 0.18)))
+        g.quads(Q, np.array(Cq))
 def gabentisch(R, W, YZ=764.0):
     """Gabentisch auf dem Auftritt der Bucht (Nuesse, Aepfel, Lebkuchen, Stollen, Baeumchen) und der Sitzende – aus m_heiligabend hierher verlegt (Runde 12).
     -> dict(m_tisch, tk, p_tisch, licht_t, m_sitz, M_sitz)"""
@@ -196,7 +234,7 @@ def gabentisch(R, W, YZ=764.0):
     gz = float(W.gx(YZ)); zf = float(W.H(gz, YZ)) + 0.04 - MS.TIEF_F; d = {}
     g = Geo(); xt = float(W.gx(764.45)) - 0.74; zt = zf + 0.50; ya, yb = 763.75, 765.15; holz = (0.42, 0.31, 0.19)
     for yy in (ya + 0.15, yb - 0.45): I.rbox(g, (xt - 0.19, yy, zt), (xt + 0.19, yy + 0.30, zt + 0.30), (0.34, 0.25, 0.15), 0.01)
-    g.box((xt - 0.23, ya, zt + 0.30), (xt + 0.23, yb, zt + 0.335), holz); g.box((xt - 0.235, ya + 0.05, zt + 0.335), (xt + 0.235, yb - 0.05, zt + 0.35), (0.86, 0.85, 0.80)); zo = zt + 0.35
+    g.box((xt - 0.23, ya, zt + 0.30), (xt + 0.23, yb, zt + 0.335), holz); decke(g, xt, ya, yb, zt + 0.335); zo = zt + 0.35
     def schale(yy, col, n, rk, seed):
         rr = np.random.default_rng(seed); g.revolve([(0.05, zo), (0.115, zo + 0.012), (0.125, zo + 0.05)], 10, (0.50, 0.36, 0.24), 0.0, center=(xt + 0.02, yy, 0), cap=True)
         for i in range(n): a = 6.28 * i / n; q = 0.062 * (i % 2 + 0.6); g.sphere((xt + 0.02 + q * math.cos(a), yy + q * math.sin(a), zo + 0.055 + 0.03 * (i % 3 == 0)), rk, tuple(np.array(col) * rr.uniform(0.85, 1.1)), 0.0, 7, 5)

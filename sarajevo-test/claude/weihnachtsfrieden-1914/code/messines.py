@@ -322,7 +322,7 @@ class Messines:
     def wasser(self, P, g_, prof, tief):
         """Wasserspiegel auf der Sohle (nur wo der Graben fertig ist)."""
         j = np.where(prof[:, 3] == 4)[0]; T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); z = self.H(P[:, 0], P[:, 1]) + 0.04 - tief + WT; k = (g_[:-1] > 0.98) & (g_[1:] > 0.98)
-        A = np.c_[P + N * (prof[j[0], 0] - 0.02), z]; B_ = np.c_[P + N * (prof[j[-1], 0] + 0.02), z]; Q = np.stack([A[:-1], A[1:], B_[1:], B_[:-1]], 1)[k]; g = Geo(); wc = (np.array(WASSER) * 0.62 + np.array(LEHM) * 0.26) if drei.LOOK else np.array(WASSER); g.quads(Q, wc[None] * (0.90 + 0.20 * rausch(P[:-1, 0][k], P[:-1, 1][k], 2.0, 9))[:, None]); return g   # Runde 7f: lehmtruebes Wasser statt hellgrauer Flaeche
+        A = np.c_[P + N * (prof[j[0], 0] - 0.02), z]; B_ = np.c_[P + N * (prof[j[-1], 0] + 0.02), z]; Q = np.stack([A[:-1], A[1:], B_[1:], B_[:-1]], 1)[k]; g = Geo(); wc = (np.array(NASS) * 0.62 + np.array(WASSER) * 0.18) if drei.LOOK else np.array(WASSER); g.quads(Q, wc[None] * (0.90 + 0.20 * rausch(P[:-1, 0][k], P[:-1, 1][k], 2.0, 9))[:, None]); return g   # Runde 7f: lehmtruebes Wasser statt hellgrauer Flaeche
 
     def _graeben(self):
         R = self.R; yg = self.pg[:, 1]; muend = (np.abs(yg - YAB) < 0.76) | (np.abs(yg - YAUF) < 0.76); self.muend = muend; jE = int(np.where(PROF_F[:, 3] == 4)[0][-1])
@@ -539,9 +539,12 @@ class Messines:
             while y < YW + 46.0:
                 L = r.uniform(1.6, 3.2)
                 if r.random() < 0.8 and frei(xr_, y + L / 2) and not (abs(y + L / 2 - (YW - 38.0)) < 3.0):
-                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.13, y, z0), (xr_ + 0.13, y, z0), (xr_ + 0.13, y + L, z1), (xr_ - 0.13, y + L, z1)]); C.append(np.array((0.34, 0.325, 0.19)) * r.uniform(0.9, 1.1))
+                    z0, z1 = Hh(xr_, y) + 0.06, Hh(xr_, y + L) + 0.06; Q.append([(xr_ - 0.17, y, z0), (xr_ + 0.17, y, z0), (xr_ + 0.17, y + L, z1), (xr_ - 0.17, y + L, z1)]); C.append(r.uniform(0.9, 1.1))
                 y += L + r.uniform(0.1, 0.9)
-        g.quads(np.array(Q), np.array(C))
+        # Pruefrunde (560,6–561,1: waagerechte helle Strichreihen flimmerten beim Kameraflug): die Reihen hatten eine feste helle Farbe auf dunklerer Flur und waren nur 26 cm breit
+        # -> jetzt Flurfarbe am Ort, nur wenig heller/gelber (weicher Kontrast, flimmert nicht mehr), 34 cm breit
+        Qa = np.array(Q); cx_ = Qa[:, :, 0].mean(1); cy_ = Qa[:, :, 1].mean(1); C = self.farbe(cx_, cy_) * np.array((1.07, 1.06, 0.96)) * (0.97 + 0.3 * (np.array(C) - 1.0))[:, None]
+        g.quads(Qa, C)
         def hecke(a, b, luecke=0.2):
             P, _ = _dichtweg(np.array([a, b], float), 1.15)
             for i in range(len(P) - 1):
@@ -608,7 +611,10 @@ class Messines:
         lg = []                                                                                                              # liegend schanzen: der kurze Spaten sticht vor dem Kopf in die Erde
         for khaki in (False, True):
             ms = []
-            for k in range(8): f = brite(liegt=True) if khaki else LF.mann(liegt=True); c = math.cos(2 * math.pi * k / 8); spaten(f, (0.66, -0.10, 0.16 + 0.05 * c), (0.80 + 0.05 * c, -0.07, 0.12 + 0.03 * c), 0.34, 0.16, 0.13); ms.append(R.mesh(f))
+            for k in range(8):
+                f = brite(liegt=True) if khaki else LF.mann(liegt=True); c = math.cos(2 * math.pi * k / 8)
+                for L_ in (f.p, f.n, f.c, f.e): L_.pop()                                                                 # Pruefrunde: das vorgestreckte Gewehr (letztes Teilnetz von LF.mann liegt) ging durch den Kopf -> neben den Leib gelegt
+                I.limb(f, (-0.30, -0.36, 0.05), (0.88, -0.31, 0.05), 0.022, 0.015, (0.26, 0.17, 0.10), 5); spaten(f, (0.66, -0.10, 0.16 + 0.05 * c), (0.80 + 0.05 * c, -0.07, 0.12 + 0.03 * c), 0.34, 0.16, 0.13); ms.append(R.mesh(f))
             lg.append(ms)
         self.m_lgrab = lg; self.m_knie = [R.mesh(graeber(k / 10, art=3 + k * 0, stand=False)) for k in range(10)]; self.m_grab = [[R.mesh(graeber(k / 12, art=a)) for k in range(12)] for a in (3, 6)]
         kn = []                                                                                                              # Briten schanzen (Mengenfigur mit Spaten, zwei Haltungen)
@@ -708,7 +714,7 @@ class Messines:
         if grab is None:
             R.draw(self.m_gd); R.draw(self.m_gb); R.draw(self.m_komm); R.draw(self.m_klein); R.draw(self.m_moebel)
             if self.m_ausbau is not None: R.draw(self.m_ausbau)
-            if wasser > 0: R.draw(self.m_wasser)
+            if wasser > 0: R.draw(self.m_wasser, wasser=t if drei.LOOK else None)                   # Pruefrunde: Wasser mit leichtem Glanz/Spiegel (vorher matt wie Beton)
             if sack > 0: R.draw(self.m_sack)
             da = 0.85 * draht * (1.0 - float(np.clip((cam.dist - 80.0) / 170.0, 0.0, 1.0)))
             if da > 0.01: R.line(self.l_draht, (0.24, 0.23, 0.24), 1.4, da, depth=True)
@@ -784,14 +790,24 @@ class Messines:
         if leer > 0.01: R.draw(self.m_leer, alpha=0.11 * leer, lit=0.0, tint=(0.62, 0.68, 0.80, 0.95), depth_write=False)
 
     # --------------------------------------------------------------------------------------------- Handlungen
-    def schanzen(self, s, t, lauf=None, tempo=1.0, ueb=None):
+    def schanzen(self, s, t, lauf=None, tempo=1.0, ueb=None, nah=None, tempo_ab=None):
         """Einstellung „sie graben sich ein“: s = Graben-Uhr (None vor dem ersten Spatenstich), t = Filmzeit. Jeder Mann liegt an seinem Loch, schanzt liegend, dann
-        kniend, dann stehend und sinkt mit der Sohle ein. lauf = Liste (Nr, Startzeit, Fallzeit): die vier, die ueber das Feld laufen und fallen."""
-        R = self.R; NP = self.NP
+        kniend, dann stehend und sinkt mit der Sohle ein. lauf = Liste (Nr, Startzeit, Fallzeit): die vier, die ueber das Feld laufen und fallen.
+        nah = (x, y, r): wer dort kniend -> stehend wechselt, richtet sich in einer je Bild gebauten Zwischenhaltung auf (Pruefrunde: statt Bildblende/Doppelfigur)."""
+        R = self.R; NP = self.NP; tt = t * tempo if tempo_ab is None else tempo_ab + (t - tempo_ab) * tempo   # tempo_ab: Takt ab dieser Zeit schneller, Phase stetig (sonst sprangen alle Schanzer)
+        def aufrichten(u_k, u_s, w, art):                                                       # Haltung zwischen graeber(stand=False) und graeber(stand=True), w = 0..1
+            sk = 1.74 / 1.75; mx = lambda a_, b_: np.asarray(a_, float) * (1 - w) + np.asarray(b_, float) * w
+            st1 = 0.5 - 0.5 * math.cos(2 * math.pi * u_k); st2 = 0.5 - 0.5 * math.cos(2 * math.pi * u_s); s2 = math.sin(2 * math.pi * u_s)
+            hl = mx((0.52 + 0.10 * st1, 0.05, 0.36 - 0.20 * st1), (0.50 + 0.10 * st2, 0.06, 0.66 - 0.34 * st2)); hr = mx((0.34 + 0.08 * st1, -0.10, 0.52 - 0.16 * st1), (0.26 + 0.06 * st2, -0.12, 0.98 - 0.26 * st2 + 0.10 * max(0.0, s2)))
+            hz_ = (0.50 + 0.38 * w) * sk; fl = mx((-0.12, 0.06), (0.119, 0.07)) * sk; fr = mx((0.20, 0.07), (-0.171, 0.10)) * sk
+            po = dict(wur=(0.0, 0.0, hz_), huefte=[np.array((0.0, 0.1 * sk, hz_)), np.array((0.0, -0.1 * sk, hz_))], fuss=[np.array((fl[0], 0.1 * sk, fl[1])), np.array((fr[0], -0.1 * sk, fr[1]))],
+                      pol=[(1.0, 0.0, 0.25), (1.0, 0.0, 0.25)], pitch=[0.0, 0.0], T=I.tr(0.0, 0.0, hz_), kopf=np.eye(4))
+            f = landser(None, rucksack=False, nah=True, art=art, lean=float(mx(0.42 + 0.22 * st1, 0.26 + 0.30 * st2)), nod=0.2 + 0.05 * w, pose=po, reach=(tuple(hl), tuple(hr)))
+            spaten(f, f.hands[1], f.hands[0], 0.42 + 0.53 * w, 0.18 + 0.06 * w, 0.14 + 0.03 * w); return f
         for brit, L_ in ((False, self.loch), (True, self.loch_b)):
             g = np.zeros(len(L_)) if s is None else self.grab(s * (0.9 if brit else 1.0), L_[:, 1], brit); fx = self.bx if brit else self.gx; w = 0.0 if brit else math.pi
             for k, (xl, y) in enumerate(L_):
-                x = float(fx(y)); gk = float(g[k]); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = t * 1.25 * tempo + 0.37 * k; fertig = s is not None and gk > 0.985
+                x = float(fx(y)); gk = float(g[k]); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = tt * 1.25 + 0.37 * k; fertig = s is not None and gk > 0.985
                 if abs(y - YW) > 230: continue
                 if s is None or gk <= 0.0: R.draw(self.m_blieg if brit else self.m_lieg, I.place(x - 0.5 * math.cos(w), y, z, w))
                 elif fertig: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(k * 2.3)))
@@ -799,23 +815,50 @@ class Messines:
                 elif gk < 0.16 and abs(y - YW) > 0.1: R.draw(self.m_lgrab[0][int(ph * 8) % 8], I.place(x + 0.5, y, z, w))
                 else:                                                                           # kniend -> stehend (gk 0,43..0,57), der Stehende taucht aus der Hocke auf
                     ue = s1(0.43, 0.57, gk); steh = (ue >= 0.5) if ueb is None or ue <= 0.0 or ue >= 1.0 else bool(ueb)       # ueb = 0/1: Haltung erzwingen (die Lupe blendet beide Bilder)
-                    if not steh: R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
+                    un = s1(0.30, 0.64, gk)                                                     # nah: laengeres Fenster (der Graben waechst im Zeitraffer, 0,43–0,57 waeren nur ~0,1 s)
+                    if 0.0 < un < 1.0 and ueb is None and nah is not None and math.hypot(x - nah[0], y - nah[1]) < nah[2]:
+                        ue = un; self._mesh("aufr%d" % k, aufrichten(ph % 1.0, (ph * 0.8) % 1.0, ue, (3, 6)[k % 2]), I.place(x + 0.25 - 0.05 * ue, y, z - 0.36 * ue * (1 - s1(0.5, 0.70, gk)), w + 0.5 * math.sin(k * 1.7) * s1(0.5, 0.75, gk)))
+                    elif not steh: R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))
                     else: R.draw(self.m_grab[k % 2][int(ph * 0.8 * 12) % 12], I.place(x + 0.2 + 0.05 * (1 - ue), y, z - 0.36 * (1 - s1(0.5, 0.70, gk)), w + 0.5 * math.sin(k * 1.7) * s1(0.5, 0.75, gk)))
                 if s is not None and 0.02 < gk < 0.985: self._wurf(x, y, z, ph * (1.0 if gk < 0.5 else 0.8), brit, gk)
             ys = np.concatenate([L_[:-1, 1] + (L_[1:, 1] - L_[:-1, 1]) * f for f in ((0.35, 0.68) if brit else (0.27, 0.52, 0.76))]); ge = np.zeros(len(ys)) if s is None else self.grab(s * (0.9 if brit else 1.0), ys, brit)
             for j, (y, gk) in enumerate(zip(ys, ge)):                                              # die Maenner zwischen den Loechern: scharren liegend, bis der Graben sie erreicht
                 if abs(y - YW) > 230 or (not brit and abs(y - YW) < 1.7): continue
-                x = float(fx(y)); gk = float(gk); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = t * 1.25 * tempo + 0.53 * j; xo = x - 0.5 * math.cos(w)
+                x = float(fx(y)); gk = float(gk); z = float(self.H(x, y)) + 0.04 - TIEF_F * gk; ph = tt * 1.25 + 0.53 * j; xo = x - 0.5 * math.cos(w)
                 if s is None: R.draw(self.m_blieg if brit else self.m_lieg, I.place(xo, y, z, w))
                 elif gk <= 0.03: R.draw(self.m_lgrab[1 if brit else 0][int(ph * 8) % 8], I.place(xo, y, z, w))
                 elif gk < 0.985: (R.draw(self.m_bgrab[int(ph * 6) % 6], I.place(x, y, z, w + 0.4 * math.sin(j))) if brit else R.draw(self.m_knie[int(ph * 10) % 10], I.place(x + 0.25, y, z, w))); self._wurf(x, y, z, ph, brit, gk)
                 else: R.draw(self.m_bsteh if brit else self.m_steh, I.place(x + (0.2 if brit else -0.2), y, z, w + 0.3 * math.sin(j * 2.3)))
-        for (nr, ts, tf) in (lauf or ()):                                                       # aufspringen – laufen (Gang haengt am Weg) – fallen – still liegen
-            xe, y, a = self.tote[nr]; v = 4.6; xs_ = xe + v * (tf - ts); x = xs_ if t < ts else max(xe, xs_ - v * (t - ts)); z = float(self.H(x, y)); kipp = 1 - s1(ts - 0.35, ts, t) + s1(tf, tf + 0.4, t)
-            if t > tf + 0.02:                                                                    # Runde 12: getroffen – Sturz aus dem Lauf (tote.fall, 1,1 s), dann schlaff liegen wie die Toten im Gras
-                TN, FN = self.tote_netz(); v = (1, 3, 0, 2)[nr % 4]; j = int((t - tf - 0.02) / 1.1 * (tote.NF - 1))
-                R.draw(FN[v][j] if j < tote.NF - 1 else TN[v], I.place(x, y, z + 0.02, math.pi))
-            else: m = self.m_steh if t < ts - 0.05 else self.m_lauf[int((xs_ - x) / self.LS * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
+        def aufsteh(w):                                                                          # Pruefrunde: Aufstehen aus der Bauchlage (Gelenkfigur wie tote.py, Blick +x), w = 0..1 in ~0,65 s
+            A = dict(P=(0.0, 0.0, 0.15), u=(1.0, 0.0, 0.06), s=(0.0, 1.0, 0.0), H=[(0.80, 0.18, 0.06), (0.78, -0.18, 0.06)], HP=[(-0.2, 1.0, -0.3), (-0.2, -1.0, -0.3)],
+                     F=[(-0.86, 0.15, 0.08), (-0.86, -0.15, 0.08)], FP=[(0.0, 0.0, -1.0), (0.0, 0.0, -1.0)], Z=[(-0.9, 0.0, -0.4), (-0.9, 0.0, -0.4)], G=None, K=None, KF=None, KS=None, ab=False)
+            B_ = dict(A, P=(0.0, 0.0, 0.18), u=(1.0, 0.0, 0.30), H=[(0.45, 0.24, 0.05), (0.45, -0.24, 0.05)], HP=[(-0.5, 0.6, 0.6), (-0.5, -0.6, 0.6)], F=[(-0.84, 0.15, 0.13), (-0.84, -0.15, 0.13)], Z=[(-0.4, 0.0, -0.9), (-0.4, 0.0, -0.9)])     # Haende unter die Brust
+            C = dict(B_, P=(0.0, 0.0, 0.42), u=(1.0, 0.0, 0.45), H=[(0.55, 0.22, 0.05), (0.55, -0.22, 0.05)], HP=[(-0.6, 0.5, 0.3), (-0.6, -0.5, 0.3)],                                              # hochgestemmt, linkes Knie unter den Leib
+                     F=[(-0.13, 0.10, 0.07), (-0.78, -0.14, 0.13)], FP=[(1.0, 0.0, 0.0), (0.0, 0.0, -1.0)], Z=[(-0.9, 0.0, -0.3), (-0.4, 0.0, -0.9)])
+            D = dict(C, P=(0.02, 0.0, 0.58), u=(1.0, 0.0, 1.1), H=[(0.45, 0.25, 0.72), (0.36, -0.28, 0.60)], HP=[(-0.3, 0.8, -1.0), (-0.3, -0.8, -1.0)],                                            # Hocke, die Haende kommen hoch
+                     F=[(0.30, 0.11, 0.07), (-0.42, -0.11, 0.10)], FP=[(1.0, 0.0, 0.3), (1.0, 0.0, -0.5)], Z=[(1.0, 0.0, -0.1), (0.5, 0.0, -0.85)])
+            B2 = dict(B_, P=(0.0, 0.0, 0.28), u=(1.0, 0.0, 0.38), F=[(-0.42, 0.24, 0.20), (-0.84, -0.15, 0.13)], FP=[(0.5, 1.0, 0.0), (0.0, 0.0, -1.0)], Z=[(-0.9, 0.0, -0.3), (-0.4, 0.0, -0.9)])   # Knie seitlich heranziehen
+            E = dict(tote._lauf(), G=None)
+            for (a_, b_, P_, Q_) in ((0.0, 0.20, A, B_), (0.20, 0.40, B_, B2), (0.40, 0.56, B2, C), (0.56, 0.78, C, D), (0.78, 1.0, D, E)):
+                if w <= b_: return tote._figur(tote._mix(P_, Q_, s1(a_, b_, w)), gewehr=None)
+            return tote._figur(E, gewehr=None)
+        for (nr, ts, tf) in (lauf or ()):                                                       # liegen – aufstehen (0,65 s) – anlaufen (Gang haengt am Weg) – fallen – still liegen
+            xe, y, a = self.tote[nr]; v = 4.6; wa = 0.45; xs_ = xe + v * (tf - ts - wa / 2); dt = t - ts
+            x = max(xe, xs_ - (0.0 if dt <= 0 else v * dt * dt / (2 * wa) if dt < wa else v * (dt - wa / 2))); z = float(self.H(x, y))
+            if t > tf + 0.02:                                                                    # getroffen: Sturz aus dem Lauf (tote.fall), je Bild gebaut (stetig statt 19 Stufen), 1,3 s; Endlage = Ende des Sturzes (kein Sprung)
+                vv = (1, 3, 0, 2)[nr % 4]; uf = (t - tf - 0.02) / 1.3
+                if uf < 1.0: self._mesh("fall%d" % nr, tote.fall(uf, vv), I.place(x, y, z + 0.02, math.pi))
+                else:
+                    if not hasattr(self, "_fall1"): self._fall1 = {}
+                    if vv not in self._fall1: self._fall1[vv] = R.mesh(tote.fall(1.0, vv))
+                    R.draw(self._fall1[vv], I.place(x, y, z + 0.02, math.pi))
+            elif t < ts:
+                wu = (t - (ts - 0.65)) / 0.65
+                if wu <= 0.0:
+                    if not hasattr(self, "_auf0"): self._auf0 = R.mesh(aufsteh(0.0))
+                    R.draw(self._auf0, I.place(x, y, z, math.pi))
+                else: self._mesh("auf%d" % nr, aufsteh(wu), I.place(x, y, z, math.pi))
+            else: R.draw(self.m_lauf[int((xs_ - x) / self.LS * NP) % NP], I.place(x, y, z, math.pi))
             if tf - 0.30 < t < tf + 1.3:                                                        # der Schuss von drueben: Muendungsblitz und Rauch am britischen Loch
                 j = int(np.argmin(np.abs(self.loch_b[:, 1] - y))); bx_, by_ = float(self.bx(self.loch_b[j, 1])) + 1.0, float(self.loch_b[j, 1]); bz = float(self.H(bx_, by_)) + 0.35; d_ = t - (tf - 0.30)
                 if d_ < 0.09: R.draw(self.m_blitz, I.place(bx_, by_, bz, 0.0, 0.35), lit=0.0)
@@ -843,11 +886,16 @@ class Messines:
         M = I.place(x - 0.02, YW, z, 2.3); self.wenzl_kopf = (x - 0.02, YW, z + 1.72)
         if zeichne:
             self._mesh("wz", f, M); g = Geo(); zs = z + TIEF_F - STUFE; I.limb(g, (x - 0.66, YW - 0.62, zs), (x - 1.0, YW - 0.66, zs + 1.22), 0.024, 0.014, (0.30, 0.19, 0.11), 6)       # Gewehr: Kolben auf dem Auftritt, Lauf an der Brustwehr
-            zw = z + WT + 0.03                                                                    # Ringe im Wasser um die Beine (3 cm ueber dem Spiegel), laufen mit der Gewichtsverlagerung aus
+            self._mesh("wzg", g); zw = z + WT + 0.035                                             # Ringe im Wasser um die Beine (3,5 cm ueber dem Spiegel), laufen mit der Gewichtsverlagerung aus
+            wc = (np.array(NASS) * 0.62 + np.array(WASSER) * 0.18) * 1.45                            # Pruefrunde: Ringe unregelmaessig, schmal, schwach und ausblendend (vorher perfekt runde weisse Scheibenringe)
             for j in range(2):
-                ph = (u / 3.5 + j * 0.5) % 1.0; ra = 0.22 + 0.42 * ph; rb = ra - 0.045 - 0.03 * (1 - ph); a = np.linspace(0, 2 * math.pi, 19); c = np.array(WASSER) * (1.0 + 0.30 * (1 - ph))
-                g.quads([[(x - 0.02 + rb * math.cos(a[i]), YW + rb * math.sin(a[i]), zw), (x - 0.02 + ra * math.cos(a[i]), YW + ra * math.sin(a[i]), zw), (x - 0.02 + ra * math.cos(a[i + 1]), YW + ra * math.sin(a[i + 1]), zw), (x - 0.02 + rb * math.cos(a[i + 1]), YW + rb * math.sin(a[i + 1]), zw)] for i in range(18) if abs(ra * math.cos(a[i])) < 0.46], tuple(c))
-            self._mesh("wzg", g)
+                ph = (u / 3.5 + j * 0.5) % 1.0; ra0 = 0.20 + 0.44 * ph; rw = 0.022 + 0.022 * (1 - ph); a = np.linspace(0, 2 * math.pi, 37); gr_ = Geo()
+                rr = lambda aa, r0: r0 * (1.0 + 0.11 * math.sin(3 * aa + 1.7 * j + 2.0 * ph) + 0.05 * math.sin(5 * aa + 2.3 * j) + 0.03 * math.sin(8 * aa + 4.1 * j))
+                gr_.quads([[(x - 0.02 + rr(a[i], ra0 - rw) * math.cos(a[i]), YW + rr(a[i], ra0 - rw) * math.sin(a[i]), zw), (x - 0.02 + rr(a[i], ra0) * math.cos(a[i]), YW + rr(a[i], ra0) * math.sin(a[i]), zw),
+                            (x - 0.02 + rr(a[i + 1], ra0) * math.cos(a[i + 1]), YW + rr(a[i + 1], ra0) * math.sin(a[i + 1]), zw), (x - 0.02 + rr(a[i + 1], ra0 - rw) * math.cos(a[i + 1]), YW + rr(a[i + 1], ra0 - rw) * math.sin(a[i + 1]), zw)]
+                           for i in range(36) if abs(rr(a[i], ra0) * math.cos(a[i])) < 0.44 and abs(rr(a[i + 1], ra0) * math.cos(a[i + 1])) < 0.44], tuple(wc))
+                al = 0.55 * (1 - ph) ** 1.3 * s1(0.0, 0.08, ph)
+                if gr_.p and al > 0.01: self.R.draw(self._mesh("wzr%d" % j, gr_, False), alpha=al, depth_write=False)
         return f, M
     def ratte(self, t, y0, lang=9.0, T=5.0):
         """Eine Ratte laeuft ueber die Sandsaecke der Brustwehr (Beinchen wechseln mit der Strecke), verschwindet in einer Luecke."""
@@ -857,10 +905,20 @@ class Messines:
         einer AN der Abbruchstelle eine Faschine gegen die Wand (aus den Haenden berechnet). Der Schoepfer daneben gehoert zu stellung(). Runde 12: y = andere Stelle (k_linie: neben Wenzl, damit kein Schnitt noetig ist)."""
         R = self.R; YR = globals()["YR"] if y is None else y; x = float(self.gx(YR)); zg = float(self.H(x, YR)) + 0.04; zf = zg - TIEF_F; k = s1(0.4, 1.9, u); g = Geo(); c = LEHM * 0.80
         sch = Geo(); I.rbox(sch, (-0.42, -0.95, -0.55), (0.42, 0.95, 0.55), tuple(c), 0.16); I.rbox(sch, (-0.30, -0.60, 0.45), (0.36, 0.70, 0.72), tuple(c * 0.92), 0.12); I.rbox(sch, (-0.46, 0.2, -0.5), (-0.2, 0.9, 0.1), tuple(NASS * 1.1), 0.10)
-        p0 = np.array((x + 1.02, YR - 0.6, zf + 0.72)); p1 = np.array((x + 0.20, YR - 0.6, zf + 0.34)); p = p0 + (p1 - p0) * k; I.add(g, sch, I.tr(*p) @ I.ry(-0.95 * k) @ I.rz(0.12 * k))
-        for j in range(5):                                                                       # Brocken, die nachfallen
-            kk = s1(0.25 + 0.12 * j, 0.8 + 0.05 * j, k); q0 = np.array((x + 0.95, YR - 1.3 + 0.36 * j, zg - 0.1)); q1 = np.array((x + 0.30 - 0.1 * (j % 2), YR - 1.5 + 0.42 * j, zf + WT + 0.05)); q = q0 + (q1 - q0) * kk; I.rbox(g, tuple(q - (0.13, 0.15, 0.10)), tuple(q + (0.13, 0.15, 0.10)), tuple(c * (0.85 + 0.06 * j)), 0.07)
-        if k > 0.03: g.box((x + 0.56, YR - 1.55, zf + 0.25), (x + 1.4, YR + 1.2, zg + 0.24 - 0.30 * k), tuple(NASS * 0.75))       # frische Abbruchnische (dunkel, nass)
+        # Pruefrunde (Lehm sprang in einem Bild als dunkler Quader herein): die Scholle kippt erst um ihre Fusskante aus der Wand (0,4–1,15 s), dann rutscht der Fuss
+        # ab und sie sackt auf die Sohle (0,85–1,9 s, beschleunigt); Endlage wie vorher. Die Abbruchnische zieht mit auf: weiche, flache Linsen aus frischem Lehm,
+        # der Wandneigung folgend (Vorderseite 3 cm vor den Brettern), innen dunkler und nass – kein Quader mehr.
+        kp = s1(0.4, 1.15, u); f = s1(0.85, 1.9, u); pv = np.array((-0.42, 0.0, -0.55)); th = -(0.55 * kp + 0.45 * f)
+        P0 = np.array((x + 0.60, YR - 0.6, zf + 0.17)); P1 = np.array((x + 0.436, YR - 0.6, zf - 0.31)); P = P0.copy(); P[0] += (P1[0] - P0[0]) * f ** 0.8; P[1] += 0.0; P[2] += (P1[2] - P0[2]) * f ** 1.6
+        I.add(g, sch, I.tr(*P) @ I.ry(th) @ I.rz(0.12 * f) @ I.tr(*(-pv)))
+        for j in range(5):                                                                       # Brocken, die nachfallen (Wurfbahn, taumeln)
+            kk = s1(0.25 + 0.12 * j, 0.8 + 0.05 * j, k); q0 = np.array((x + 0.95, YR - 1.3 + 0.36 * j, zg - 0.1)); q1 = np.array((x + 0.30 - 0.1 * (j % 2), YR - 1.5 + 0.42 * j, zf + WT + 0.05)); q = q0.copy(); q[:2] += (q1[:2] - q0[:2]) * kk ** 0.7; q[2] += (q1[2] - q0[2]) * kk * kk
+            b = Geo(); I.rbox(b, (-0.13, -0.15, -0.10), (0.13, 0.15, 0.10), tuple(c * (0.85 + 0.06 * j)), 0.07); I.add(g, b, I.tr(*q) @ I.ry(-2.2 * kk * (1.0 + 0.25 * j)) @ I.rx(0.9 * kk * (j - 2)))
+        nk = s1(0.55, 1.5, u)
+        if nk > 0.01:
+            sl = 0.127; xw = x + 0.465 + sl * 0.70 - 0.03                        # Bretterflaeche der Rueckwand in Hoehe der Nische, 3 cm davor (Linsen nur 9 cm dick: von der Seite sonst als stehendes Blatt sichtbar)
+            for (sy, sz, dx_, col) in ((0.95, 0.62, 0.0, LEHM * 0.92), (0.70, 0.44, -0.035, NASS * 1.05), (0.42, 0.28, -0.07, NASS * 0.80)):
+                s_ = (0.30 + 0.70 * nk); n = Geo(); n.sphere((0, 0, 0), 1.0, tuple(col), 0.0, 16, 8); I.add(g, n, I.tr(xw + dx_ * 0.9 + 0.035, YR - 0.6, zf + 1.30 - 0.62 * s_ - (0.62 - sz) * 0.5) @ I.ry(sl) @ I.sc(0.045, 0.8 * sy * s_, sz * s_))   # waechst von der Abbruchkante oben nach unten
         self._mesh("rutsch", g)
         heb = s1(1.0, 2.2, u); f = landser(None, rucksack=False, nah=True, art=7, bart="schnauz", h=1.76, lean=0.08 + 0.14 * heb, nod=0.1, step=0.3, reach=((0.26 + 0.22 * heb, 0.22, 0.70 + 0.42 * heb), (0.26 + 0.22 * heb, -0.22, 0.70 + 0.42 * heb)))
         hl, hr = np.asarray(f.hands[0], float), np.asarray(f.hands[1], float); m = (hl + hr) / 2 + (0.10, 0, 0.0); e = (hl - hr) / np.linalg.norm(hl - hr)

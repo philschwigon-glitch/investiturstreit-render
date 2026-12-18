@@ -17,6 +17,10 @@ Annahmen Runde 12 (nicht belegt, frei gesetzt): Moeckel und Huss steigen aus Zeh
 Zehmisch geht danach in die Nachbarbucht und sieht mit dem Fernglas zu; die Pause in der Mitte des Streifens und die Englaender auf ihrem Auftritt;
 Bairnsfather steigt auf den Auftritt statt an die Hecke hinauszugehen (sein Bericht: „went out … to the hedge“ – hier an der Wurzel der Hecke);
 Kerzen in der Laterne, Pakete, Kochgeschirr, Feuerkoerbe: allgemein belegt, Lage frei. Die Gefallenen liegen schlaff, nicht mehr „wie zielend“.
+Annahmen Runde 13 (frei gesetzt, nur Bewegung/Lage): Aus- und Einstieg ueber die Brustwehr mit Haenden auf den Saecken und Fuss an der Wand
+(klettern.pose, Knie gespreizt), an Stellen mit einlagigen Saecken bzw. in einer Sackluecke; die Laterne der Bucht wird im Tisch-Zeitraffer
+(851–853,5) einen Meter weiter gehaengt (764,3), weil Moeckel bei 763,5 aussteigt; der Sergeant geht ~0,8 m neben der Hecke (Weg frei, Hecke
+belegt); Moeckel pfeift auf zwei Fingern und ruft mit den Haenden am Mund (Geste frei); Huss steht 0,3 m weiter vom Sitzenden.
 
 GEMESSENE SATZANFAENGE (Sprecherdatei v2; Pausen aus pausen.json / silencedetect −32 dB; srt + ca. 1,25 s):
  941,6 Muckel and Huss crawl through their own barbed wire · 945,2 then they stand up · 947,3 two men standing upright between the trenches ·
@@ -79,7 +83,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, lageplan, gemein as KG, front, innen as I, messines as MS, gheluvelt as GH, lechfeld as LF, natur, blase, st_yvon as SY
+import drei, lageplan, gemein as KG, front, innen as I, messines as MS, gheluvelt as GH, lechfeld as LF, natur, blase, st_yvon as SY, klettern as KL, mocap
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
@@ -176,6 +180,72 @@ def fig(**kw):
     """gheluvelt.nah; Deutsche (Sachsen, I.R. 134) in Feldgrau, das im kalten Mondlicht nicht ins Blaue kippt."""
     if kw.get("kopf", "muetze") == "muetze": kw.setdefault("coat", FG_ROCK); kw.setdefault("legs", FG_HOSE)
     return GH.nah(**kw)
+# ---- Runde 13 (Pruefer p3): Bewegungen aus Haltungen (pose=) statt Posenspruengen – Gehen mit echtem Gang (mocap), weiches Anhalten in den Stand,
+#      Herausklettern mit klettern.pose (Haende auf die Sandsaecke, Fuss in die Wand, hochstemmen, hocken, aufrichten)
+def _stand(s):
+    """Stand als Haltung (wie fig() ohne Gang: Huefte 0,88, Fuesse unter der Huefte, Arme wie innen._ARMS0)."""
+    P = KL.pose(0.0, 1.0, s)[0]; d1 = np.array((math.sin(0.08), 0.0, -math.cos(0.08))); d2 = np.array((math.sin(0.23), 0.0, -math.cos(0.23)))
+    P["ob"] = [d1, d1.copy()]; P["un"] = [d2, d2.copy()]; return _hoch(P, 0.035 * s)
+def _hoch(P, d):
+    """Huefte (samt Rumpf) um d anheben: bei 0,88 stehen die Knie 12 cm vor, mit +0,035 sind die Beine gestreckt wie bei fig()."""
+    if d == 0.0: return P
+    P = dict(P); P["wur"] = np.asarray(P["wur"], float) + (0, 0, d); P["huefte"] = [np.asarray(h, float) + (0, 0, d) for h in P["huefte"]]; T = np.array(P["T"], float); T[2, 3] += d; P["T"] = T; return P
+def pmisch(A, B, w):
+    """Zwei Haltungen (Dicts fuer innen.figur(pose=)) mischen; Drehungen linear + wieder rechtwinklig."""
+    if w <= 0.0: return A
+    if w >= 1.0: return B
+    L = lambda a, b: np.asarray(a, float) * (1 - w) + np.asarray(b, float) * w; P = dict(wur=L(A["wur"], B["wur"]))
+    for k in ("huefte", "fuss", "pol"): P[k] = [L(a, b) for a, b in zip(A[k], B[k])]
+    P["pitch"] = [float(a) * (1 - w) + float(b) * w for a, b in zip(A["pitch"], B["pitch"])]
+    for k in ("ob", "un"): P[k] = [v / max(float(np.linalg.norm(v)), 1e-9) for v in (L(a, b) for a, b in zip(A[k], B[k]))]
+    for k in ("T", "kopf"):
+        M = L(A[k], B[k]); U, _, Vt = np.linalg.svd(M[:3, :3]); M[:3, :3] = U @ Vt; P[k] = M
+    return P
+U0 = 0.84                                                                                                               # Gangphase, in der die Fuesse beieinander sind (Start/Ende eines Gangs, je + k * 0,5)
+def figp(u=None, zyk=None, steh=0.0, kl=None, **kw):
+    """fig() mit Haltung: u = Gangphase (mocap „gehen“, Doppelschritt = zyk Meter), steh = Anteil Stand (weiches Anfahren/Anhalten);
+    kl = (c, H, xw, saecke): Herausklettern (klettern.pose) ueber eine Deckung der Hoehe H (Boden hinter den Saecken, ueber dem Auftritt);
+    xw = Wand (Fuesse unterhalb der Krone nicht weiter vor), saecke = ((x0, x1, y0, y1, z_oben), ...) im Figursystem: Haende liegen AUF den
+    Saecken, Fuesse stehen dahinter. Ohne u und kl: Stand."""
+    s = kw.get("h", 1.75) / 1.75
+    if kl is not None:
+        c, Hk, xw, sk = kl; P, le, re = KL.pose(c, Hk / s, s); P = _hoch(P, 0.035 * s * (1 - sm(c, 0.0, 0.12)))     # stetig aus dem Stand (_stand)
+        for k_, f in enumerate(P["fuss"]):
+            if f[0] > xw:                                                                                         # Fuss gegen die Wand, erst ueber der Krone nach vorn; Knie dann seitlich (gespreizt, nicht in die Wand)
+                w_ = sm(f[2] - 0.07 * s, Hk - 0.14, Hk + 0.02); q_ = (1 - w_) * min(1.0, (f[0] - xw) / 0.15); f[0] = xw + (f[0] - xw) * w_
+                P["pol"][k_] = np.asarray(P["pol"][k_], float) * (1 - q_) + np.array((0.0, 0.9 * (1.0 if f[1] >= 0 else -1.0), 0.45)) * q_
+        for f in P["fuss"]:
+            for (x0, x1, y0, y1, zt) in sk:                                                                       # hoehere Saecke seitlich: Fuss darueber anheben (stetig)
+                if y0 < f[1] < y1 and x0 - 0.16 < f[0] < x1 + 0.16 and f[2] < zt + 0.07 * s: f[2] += (zt + 0.07 * s - f[2]) * sm(f[0], x0 - 0.16, x0 + 0.04) * (1 - sm(f[0], x1, x1 + 0.16))
+        rr = []
+        xv = min([q[0] for q in sk], default=None)
+        for p in re:
+            p = np.array(p, float)
+            if xv is not None: p[0] = min(p[0], xv + 0.10 + 2.0 * max(0.0, c - 0.40))                                  # erst vorn auf die Saecke greifen (Arm reicht), dann mit nach vorn
+            for (x0, x1, y0, y1, zt) in sk:
+                if y0 - 0.05 < p[1] < y1 + 0.05 and p[0] < x1 + 0.06: p[2] = max(p[2], p[2] + (zt + 0.045 - p[2]) * sm(p[0], x0 - 0.30, x0 - 0.02))   # Hand AUF dem Sack, stetig
+            rr.append(tuple(round(float(v), 3) for v in p))
+        kw.setdefault("lean", round(le, 3)); kw.setdefault("nod", round(KL.kopfnicken(c), 3)); kw.setdefault("reach", tuple(rr))
+    elif u is not None:
+        P = mocap.pose("gehen", u, s, weg=zyk)
+        if steh > 0: P = pmisch(P, _stand(s), steh)
+    else: P = _stand(s)
+    return fig(pose=P, **kw)
+_NLEG = []
+def NLEG():
+    """Zahl der Eckpunkte beider Beine am Anfang eines innen.figur-Netzes (aendern sich mit step=, sonst nichts)."""
+    if not _NLEG:
+        a = fig(kopf="muetze", art=11, h=1.76, rucksack=False).data(); b = fig(kopf="muetze", art=11, h=1.76, rucksack=False, step=0.6).data(); _NLEG.append(int(np.where(np.abs(a - b).max(1) > 1e-6)[0].max()) + 1)
+    return _NLEG[0]
+def hang(sd=-1):
+    """Haengende Hand (Figursystem, 1,75 m) – Ausgangspunkt, wenn ein reach= eingeblendet wird."""
+    return (0.09, sd * 0.245, 0.80)
+def kl_c(u, c1, c0=0.0):
+    """Zeit (u 0..1) -> Kletterfortschritt c0..c1: das Hochstemmen (c 0,36–0,56, Huefte +0,9 m) laeuft doppelt so lange (sonst ein Ruck nach oben)."""
+    cs = [c0] + [k for k in (0.36, 0.56) if c0 < k < c1] + [c1]; ts = [0.0]
+    for a, b in zip(cs[:-1], cs[1:]): ts.append(ts[-1] + (b - a) * (2.0 if a >= 0.36 - 1e-6 and b <= 0.56 + 1e-6 else 1.0))
+    return float(np.interp(u * ts[-1], ts, cs))
+def lerp3(a, b, w): return tuple(round(float(x + (y - x) * w), 3) for x, y in zip(a, b))
 def hock(hz, kopf="muetze", art=11, **kw):
     """Hocke mit Huefthoehe hz (0,30 = auf allen Vieren, wenn nach vorn gekippt; 0,84 = fast aufrecht): stetiges Aufrichten ohne Posensprung."""
     L = 0.44; kx = math.sqrt(max(L * L - (hz / 2) ** 2, 0.0)); return fig(kopf=kopf, art=art, rucksack=False, sit=True, seat=hz, beine=((kx, -hz / 2), (0.02, -hz + 0.05)), **kw)
@@ -208,7 +278,7 @@ def tanne(r, h=0.6):
     g = Geo(); c = np.array((0.10, 0.22, 0.12)); I.limb(g, (0, 0, 0), (0, 0, h * 0.30), 0.022, 0.018, (0.20, 0.14, 0.09), 5); sp = []
     for k, (z0, z1, rr) in enumerate(((0.16, 0.52, 0.40), (0.38, 0.76, 0.31), (0.60, 1.0, 0.21))):
         g.revolve([(rr * h, z0 * h), (rr * h * 0.55, (z0 + z1) / 2 * h), (0.0005, z1 * h)], 9, c * (0.9 + 0.15 * k)); a = 1.3 * k + r.uniform(0, 6.28)
-        for j in range(2): sp.append((rr * h * 0.86 * math.cos(a + 3.1 * j), rr * h * 0.86 * math.sin(a + 3.1 * j), z0 * h + 0.05))
+        for j in range(2): sp.append((rr * h * 1.03 * math.cos(a + 3.1 * j), rr * h * 1.03 * math.sin(a + 3.1 * j), z0 * h + 0.012))   # Runde 13: Lichter auf den Zweigspitzen, nicht im Baeumchen
     return g, sp
 def kerze():
     g = Geo(); I.limb(g, (0, 0, 0), (0, 0, 0.13), 0.024, 0.024, (0.90, 0.86, 0.74), 7); return g
@@ -217,6 +287,7 @@ def flamme():
 
 # ================================================================================================ Runde 12: gemeinsame Buehne m/n (lange Einstellung ohne Schnitt)
 XF_, TF_ = 0.74, MS.TIEF_F                                                                                            # Auftritt (Abstand von der Grabenmitte), Grabentiefe
+KX_ = 0.66                                                                                                              # Runde 13: Kletterstand auf dem Auftritt (Abstand von der Grabenmitte; vorn genug, dass die Haende die Saecke erreichen)
 OHNE_D = ((YZ, 3.8), (YM, 4.2), (YK, 2.0))                                                                              # deutsche Menge: Platz fuer ausgearbeitete Figuren (Zehmischs Bucht, Nachbarbucht, Kerzen)
 OHNE_B = ((YM, 4.2), (YB + 5.0, 6.5), (757.0, 2.6))                                                                                # britische Menge: die zwei Englaender, Bairnsfathers Leute
 
@@ -270,8 +341,12 @@ def KL_near(h, dist, el, oben=-0.6):
 def bucht_lichter(W, t, k=1.0):
     """Laterne und Tischlicht in Zehmischs Bucht (wie m_heiligabend.s_bucht), k = Staerke."""
     gz = float(W.gx(YZ)); zf = float(W.H(gz, YZ)) + 0.04 - TF_; fl = (1.0 + 0.09 * math.sin(t * 6.3) + 0.05 * math.sin(t * 10.1)) * k
-    lat = (float(W.gx(763.3)) - 0.43, 763.3, zf + 1.62); xt = float(W.gx(764.45)) - 0.74; lt = (xt + 0.25, 765.15 - 0.3, zf + 0.5 + 0.35 + 0.35)
+    ly = lat_y(t); lat = (float(W.gx(ly)) - 0.43, ly, zf + 1.62); xt = float(W.gx(764.45)) - 0.74; lt = (xt + 0.25, 765.15 - 0.3, zf + 0.5 + 0.35 + 0.35)
     return [((lat[0] + 0.3, lat[1], lat[2] - 0.1), 6.5, (1.0 * fl, 0.66 * fl, 0.30 * fl)), (lt, 5.5, (0.95 * fl, 0.62 * fl, 0.28 * fl))]
+def lat_y(t):
+    """y der Laterne in Zehmischs Bucht. Runde 13 (Pruefer: Moeckel ging bei 940,1 durch die Laterne): sie haengt seit dem Zeitraffer (851–853,5,
+    der Tisch entsteht) 1 m weiter ueber dem Gabentisch, wo niemand hinaufsteigt (vorher 763,3 – genau ueber Moeckels Kletterstelle)."""
+    return 763.3 + 1.0 * sm(t, 851.0, 853.5)
 def folgelicht(keys, t, k):
     """Weiches Licht, das der Kamera ueber die Brustwehr und hinaus folgt (gleich in m und n)."""
     p = MS.fahrt(keys, t).target; return ((p[0] + 1.5, p[1] - 2.5, p[2] + 3.0), 10.0, (0.36 * k, 0.33 * k, 0.26 * k))
@@ -313,7 +388,9 @@ class Buehne:
             c = ((mi, 785.0, self.H(mi, YM)), 95.0) if ort == 0 else ((miS, YS + 45.0, self.H(miS, YS)), 150.0)
             R.sonne([W.m_dorf, W.m_klein, W.m_mitte, W.m_gd, W.m_gb, W.m_komm], center=c[0], radius=c[1], soft=1.6, staerke=0.50); W._schatten = key
     def zeichne(self, t, cam, ort=0, volk=0.0, klatsch=None, posten=True, reif=REIF):
-        R, W = self.R, self.W; fr = (0.80, 0.85, 0.95, reif); R.draw(self.m_fest, tint=fr); R.draw(self.m_alt, tint=fr); R.draw(self.m_det); R.draw(self.m_mg, self.M_mg)
+        R, W = self.R, self.W; fr = (0.80, 0.85, 0.95, reif)
+        ao = sm(t, 846.8, 858.5) * (1 - sm(t, 941.5, 946.0)); R.ao_rad = 0.9 - 0.6 * ao; R.ao_k = 1.0 - 0.30 * ao      # Runde 13: in Zehmischs Bucht (Nahaufnahmen) kein russiger AO-Hof an der Wand; ausserhalb wie bisher
+        R.draw(self.m_fest, tint=fr); R.draw(self.m_alt, tint=fr); R.draw(self.m_det); R.draw(self.m_mg, self.M_mg)
         R.draw(W.m_laterne, I.place(*self.lat, 0.0, 1.0), emis=1.4)
         if ort == 0: self.T.zeichne()
         if posten: R.draw(self.m_posten, I.rz(math.pi)); R.draw(self.m_bposten)
@@ -339,7 +416,8 @@ class Buehne:
         SY.glut_zeichnen(self.R, self.glut, cam, t, k); self.R.schein((self.lat[0], self.lat[1], self.lat[2] - 0.05), 0.30, (1.0, 0.72, 0.36), 0.30 * k)
 
 # Moeckel (k = 0) und Huss (k = 1): art, h, Ziel-y um YM, Verzug, y auf dem Auftritt, y stehend in der Bucht vor/nach 914,8, x-Versatz von der Grabenmitte
-SX = ((11, 1.76, 0.62, 0.0, 763.35, 763.10, 763.95, -0.10, -0.04), (14, 1.71, -0.45, 0.30, 762.73, 762.55, 762.95, 0.0, 0.0))
+SX = ((11, 1.76, 0.62, 0.0, 763.50, 763.36, 763.95, -0.10, -0.04),                                                   # Runde 13: Moeckel klettert bei 763,50 (Laterne versetzt, Saecke einlagig)
+       (14, 1.71, -0.45, 0.30, 762.73, 762.82, 763.12, 0.0, 0.0))                       # Huss 0,27 m vom Sitzenden weg (Knie)
 EX = ((21, 1.74, 0.62, 0.0), (23, 1.79, -0.45, 0.25))                                                                   # die zwei Englaender (gegenueber Moeckel bzw. Huss)
 
 class Leute(SY.NahMixin):
@@ -357,78 +435,159 @@ class Leute(SY.NahMixin):
     def brust(self, x, y):
         """Oberflaeche ueber der deutschen Brustwehr (Profil), x Weltkoordinate."""
         d = x - float(self.W.gx(y)); return self.Hf(x, y) + float(np.interp(d, MS.PROF_F[:, 0], MS.PROF_F[:, 1]))
+    def boden(self, x, y, deutsch=True):
+        """Wahre Oberflaeche (Grabenband wie messines.band: Gelaende + 0,04 + Aufwurf) an beiden Linien; weit weg = Gelaende. Runde 13: die Englaender
+        und der Sergeant liefen vorher auf dem Gelaende UNTER dem Aufwurf (Beine in der Brustwehr)."""
+        d = (x - float(self.W.gx(y))) if deutsch else -(x - float(self.W.bx(y))); a = abs(d)
+        return self.Hf(x, y) + 0.04 * (1 - sm(a, 4.8, 5.6)) + float(np.interp(d, MS.PROF_F[:, 0], MS.PROF_F[:, 1]))
+    def saecke(self, y, deutsch=True, r=0.9):
+        """Sandsaecke der Brustwehrkrone nahe y genau wie messines (Raster 0,58 m, Luecken, zweite Lage): [(xc, yc, z_oben)] (Sack 0,30 x 0,54 m)."""
+        sg = -1.0 if deutsch else 1.0; fx = self.W.gx if deutsch else self.W.bx; out = []
+        if not hasattr(self, "_sack_y"): self._sack_y = np.arange(MS.Y0 + 1, MS.Y1 - 1, 0.58)
+        for yy in self._sack_y[np.abs(self._sack_y - y) < r + 0.6]:
+            yy = float(yy)
+            if MS._hash(yy, sg, 5.0) < 0.22: continue
+            for lage in (0, 1):
+                if lage and MS._hash(yy, sg, 9.0) < 0.55: continue
+                x = float(fx(yy)) + sg * (1.42 + 0.03 * lage); out.append((x, yy + 0.29 * lage, float(self.W.H(x, yy)) + 0.04 + 0.70 + 0.19 * lage + 0.20))
+        return out
+    def kletter(self, x0, y, deutsch, s):
+        """Kletterdaten fuer figp(kl=...): Figur steht bei x0 auf dem Auftritt (Blick zum Feind). -> (z Auftritt, H, xw, saecke, H_boden)"""
+        fwd = -1.0 if deutsch else 1.0; fx = self.W.gx if deutsch else self.W.bx; zA = self.Hf(x0, y) + 0.04 - MS.STUFE
+        Hb = self.boden(x0 + fwd * 1.15, y, deutsch) - zA; xw = round((float(fx(y)) + fwd * 0.98 - x0) * fwd - 0.17, 3); sk = []; Hk = Hb
+        for (xc, yc, zt) in self.saecke(y, deutsch):
+            a, b = sorted(((xc - 0.15 - x0) * fwd, (xc + 0.15 - x0) * fwd)); c_, d_ = sorted(((yc - 0.27 - y) * fwd, (yc + 0.27 - y) * fwd))
+            sk.append((round(a, 3), round(b, 3), round(c_, 3), round(d_, 3), round(zt - zA, 3)))
+            if c_ < 0.12 and d_ > -0.12: Hk = max(Hk, zt - zA)                                                 # Hocke AUF den Saecken, nicht in ihnen
+        return zA, round(Hk, 3), xw, tuple(sk), Hb
+    def morph(self, key, A, MA, B, MB, w, alpha=1.0, tausch=False):
+        """Zwei Figuren gleicher Bauart weich ineinander ueberfuehren (Eckpunkte in B's Lage gemischt, je Bild ein Netz) – fuer Wechsel zwischen
+        Haltungsarten (Klettern -> Kriechen, Klettern -> Gehen), die sonst springen wuerden. -> (g, MB)"""
+        a = A.data(); b = B.data()
+        if tausch and a.shape == b.shape:                                                                       # Beine: Haltungsfiguren (pose=) bauen erst das linke, sonst erst das rechte Bein
+            n = NLEG(); a = np.concatenate([a[n // 2:n], a[:n // 2], a[n:]])
+        if a.shape != b.shape: g, M = (B, MB) if w > 0.5 else (A, MA); m = self.W._mesh(key, g, False); self.R.draw(m, M, alpha=min(1.0, alpha)) if alpha > 0.01 else None; return g, M
+        T = np.linalg.inv(MB) @ MA; Rm = T[:3, :3]; p = (a[:, :3] @ Rm.T + T[:3, 3]) * (1 - w) + b[:, :3] * w; n = (a[:, 3:6] @ Rm.T) * (1 - w) + b[:, 3:6] * w
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); g = Geo(); g.p = [p.astype(np.float32)]; g.n = [n.astype(np.float32)]; g.c = [(a[:, 6:9] * (1 - w) + b[:, 6:9] * w).astype(np.float32)]; g.e = [b[:, 9].astype(np.float32)]
+        tf = lambda q: (T @ np.append(np.asarray(q, float), 1.0))[:3]
+        g.hands = [tf(ha) * (1 - w) + np.asarray(hb, float) * w for ha, hb in zip(A.hands, B.hands)]; Hd = np.eye(4); Hd[:3, 3] = (T @ A.Hd)[:3, 3] * (1 - w) + B.Hd[:3, 3] * w; g.Hd = Hd
+        m = self.W._mesh(key, g, False)
+        if alpha > 0.01: self.R.draw(m, MB, alpha=min(1.0, alpha))
+        return g, MB
+    @staticmethod
+    def _wd(a, b): return (a - b + math.pi) % (2 * math.pi) - math.pi
+    def gehweg(self, P, t, t0, t1, a0, a1, n, z0=0.0, z1=None, zv=(0.4, 0.8), d0=0.6, d1=0.5):
+        """Gang auf dem Streckenzug P von t0 bis t1 mit n Schritten (endet wieder mit Fuessen beieinander), Blick a0 -> Wegrichtung -> a1,
+        z von z0 nach z1 (Stufe) bei Wegfortschritt zv. Weich anfahren/anhalten (steh). -> (x, y, z, ang, figp-kw)"""
+        P = np.asarray(P, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; v = ramp(t, t0, t1); s = v * L[-1]; x, y = self.auf_weg(P, L, s)
+        xa, ya = self.auf_weg(P, L, s - 0.22); xb, yb = self.auf_weg(P, L, s + 0.22); phi = math.atan2(yb - ya, xb - xa)
+        ang = a0 + self._wd(phi, a0) * ramp(t, t0, t0 + d0); ang = ang + self._wd(a1, ang) * ramp(t, t1 - d1, t1)
+        z = z0 if z1 is None else z0 + (z1 - z0) * ramp(v, *zv); st = max(1 - sm(t, t0, t0 + 0.32), sm(t, t1 - 0.32, t1))
+        return x, y, z, ang, dict(u=round(U0 + 0.5 * n * v, 3), zyk=round(2 * L[-1] / n, 3), steh=round(st, 3))
+    def zyk_fit(self, D, h, n_min=1):
+        """Doppelschrittlaenge nahe der natuerlichen, so dass die Strecke D in ganzen Schritten endet. -> (zyk, n)"""
+        nat = mocap.weg("gehen", h / 1.75); n = max(n_min, int(round(2 * D / nat))); return 2 * D / n, n
     def kriechweg(self, k):
-        yF = SX[k][4]; dy = SX[k][2]; gx = self.gxM; P = np.array([(float(self.W.gx(yF)) - 2.6, yF), (gx - 10.5, YM + dy), (gx - 19.5, YM + dy)]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; return P, L
+        yF = SX[k][4]; dy = SX[k][2]; gx = self.gxM; P = np.array([(float(self.W.gx(yF)) - 1.95, yF), (gx - 10.5, YM + dy), (gx - 19.5, YM + dy)]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; return P, L
     def auf_weg(self, P, L, s):
         s = min(max(s, 0.0), L[-1]); return float(np.interp(s, L, P[:, 0])), float(np.interp(s, L, P[:, 1]))
+    def kriech_fig(self, k, tt, alpha=0.0):
+        """Moeckel/Huss kriechend (Zeitraffer 941,9–945,2) – Haltung wie bisher (f = 1). -> (g, M, Blickwinkel)"""
+        art, h = SX[k][0], SX[k][1]; P, L = self.kriechweg(k); s = trap(tt, 941.9, 945.2, L[-1], 0.6); x, y = self.auf_weg(P, L, s); x2, y2 = self.auf_weg(P, L, s + 0.8)
+        a = math.atan2(y2 - y, x2 - x) if s < L[-1] - 0.05 else math.pi; a = math.pi + self._wd(a, math.pi) * sm(tt, 941.9, 942.7); zb = self.brust(x, y); s += 1.9; hz = 0.30
+        ph = 2 * math.pi * s / 0.62 + 2.0 * k; sw = 0.32 * math.sin(ph); ar = lambda q: round(1.75 + 0.1 + q - 0.38, 2)
+        g, M = self.nah("s%d" % k, hock, x, y, 0, hz=hz, art=art, h=h, lean=0.25, nod=-0.6, arms=((ar(sw), 0.2), (ar(-sw), 0.2)), alpha=alpha,
+                        M=I.tr(x, y, zb + 0.02) @ I.rz(a + 0.05 * math.sin(ph)) @ I.tr(0, 0, 0.30) @ I.ry(1.25) @ I.tr(0, 0, -hz))
+        return g, M, a
     def sachse(self, k, t, alpha=1.0):
-        """Moeckel (k = 0) und Huss (k = 1) von 850 s an: stehen in Zehmischs Bucht (Moeckel ruft 905–914 vom Auftritt hinueber), gehen 914,8 zum Leutnant,
-        steigen 939,6 auf den Auftritt und ueber die Brustwehr, kriechen (Zeitraffer 941,9–945,2) durch die Gasse im Draht bei YM, stehen auf, gehen,
-        bleiben stehen (Pause 950,6–956,4), im Zeitraffer zur Mitte, stehen, ein Schritt -> None ab 961,6 (dann vier()). -> Kopfpunkt"""
-        art, h, dy, dt, yF, y0, y1, d0, d1 = SX[k]; tt = t - dt; W = self.W; zf = self.zfZ; xf = self.xfZ; kw = dict(kopf="muetze", art=art, h=h, rucksack=False)
-        if tt < 939.6:
-            v = sm(t, 914.8, 917.6); y = y0 + (y1 - y0) * v; x = xf + d0 + (d1 - d0) * v; z = zf; ang = 1.35
-            if 914.8 < t < 917.6: kw["walk"] = round((y1 - y0) * v / 0.62, 3)
+        """Moeckel (k = 0) und Huss (k = 1) von 850 s an: stehen in Zehmischs Bucht (Moeckel steigt 897,2 auf den Auftritt, pfeift, ruft 905–913 hinueber,
+        steigt 913,6 herab und geht ohne Halt zum Leutnant), steigen 939,3 auf den Auftritt und klettern ueber die Brustwehr (klettern.pose), kriechen
+        (Zeitraffer 941,9–945,2) durch die Gasse im Draht bei YM, stehen auf, gehen, bleiben stehen (Pause 950,6–956,4), im Zeitraffer zur Mitte, stehen,
+        ein Schritt -> None ab 961,6 (dann vier()). Runde 13: alle Gaenge mit echtem Gang (mocap) und weichem Anhalten in ganzen Schritten. -> Kopfpunkt"""
+        art, h, dy, dt, yF, y0, y1, d0, d1 = SX[k]; tt = t - dt; W = self.W; zf = self.zfZ; xf = self.xfZ; kw = dict(kopf="muetze", art=art, h=h, rucksack=False); s_ = h / 1.75
+        A = (xf + d0, y0); B = (xf + d1, y1); XK = float(W.gx(yF)) - KX_; key = "s%d" % k
+        if tt < 939.3:
+            ruhe = sm(t, 921.8, 923.2) * (1 - sm(t, 937.0, 938.6))                                              # 923–937: Gewicht, Koepfe zueinander (statt 14 s starr)
+            tu = round(ruhe * ((0.16 if k == 0 else -0.14) + 0.20 * math.sin(0.47 * t + 2.1 * k)), 2); le = round(ruhe * 0.03 * math.sin(0.29 * t + 1.3 * k), 3); nd = round(ruhe * 0.06 * (0.5 + 0.5 * math.sin(0.37 * t + k)), 3)
             if k == 0:
-                if 917.4 < t < 921.5: kw["reach"] = (None, (0.36, -0.12, round(1.30 + 0.04 * math.sin(t * 2.2), 3)))
-                up = sm(t, 898.0, 898.8) * (1 - sm(t, 913.6, 914.4))
-                if up > 0:                                                                                 # Moeckel steigt auf den Auftritt, pfeift auf zwei Fingern, ruft hinueber
-                    xs = float(W.gx(762.75)) - XF_; x = x + (xs - x) * up; y = y + (762.75 - y) * up; z = zf + 0.5 * sm(up, 0.25, 0.85); ang = 1.35 + (math.pi - 1.35) * up
-                    if 0 < up < 1: kw["walk"] = round(0.9 * up, 3)
-                    pf = sm(t, 898.9, 899.4) * (1 - sm(t, 903.0, 903.5)); ruf = sm(t, 905.9, 906.5) * (1 - sm(t, 913.0, 913.5))
-                    if pf > 0.01: q = (round(0.15 + 0.25 * (1 - pf), 3), round(1.0 + 0.555 * pf, 3)); kw["reach"] = ((q[0], 0.035, q[1]), (q[0], -0.035, q[1])); kw["nod"] = round(-0.08 * pf, 3)
-                    elif ruf > 0.01: q = (round(0.15 + 0.25 * (1 - ruf), 3), round(1.0 + 0.53 * ruf, 3)); kw["reach"] = ((q[0], 0.05, q[1]), (q[0], -0.05, q[1]))
-            g, M = self.nah("s%d" % k, fig, x, y, ang, z=z, alpha=alpha, **kw); p = self.kopf(g, M); self.atem(p, ang, t, 0.4 * k, alpha); return p
-        XF = float(W.gx(yF)) - XF_; XA = float(W.gx(yF)) - 2.6; P, L = self.kriechweg(k)
-        if tt < 940.4:                                                                                     # hinauf auf den Auftritt
-            u = sm(tt, 939.6, 940.4); x = xf + d1 + (XF - xf - d1) * u; y = y1 + (yF - y1) * u; z = zf + 0.5 * sm(u, 0.2, 0.8); ang = 1.35 + (math.pi - 1.35) * u
-            g, M = self.nah("s%d" % k, fig, x, y, ang, z=z, walk=round(1.2 * u, 3), **kw)
-        elif tt < 945.2:                                                                                   # kauern, ueber die Brustwehr, kriechen (ab 941,9 Zeitraffer)
-            f = sm(tt, 940.4, 941.1); ti = 1.25 * f; hz = 0.30 + 0.54 * (1 - sm(tt, 940.4, 941.0)); a = math.pi; y = yF
-            if tt < 941.1: x = XF; zb = zf + 0.5; s = 0.0
-            elif tt < 941.9: u = sm(tt, 941.1, 941.9); x = XF + (XA - XF) * u; zb = (zf + 0.5) * (1 - sm(u, 0.0, 0.45)) + self.brust(max(x, XF - 0.56), y) * sm(u, 0.0, 0.45); s = 1.9 * u
+                S = (float(W.gx(763.28)) - XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55)   # S nicht hinter Huss
+                if t < 897.2: g, M = self.nah(key, figp, A[0], A[1], 1.35, z=zf, alpha=alpha, **kw); ang = 1.35
+                elif t < 898.9:                                                                                 # hinauf auf den Auftritt: Drehung mit Schritten, Stufe im zweiten Schritt
+                    x, y, z, ang, gk = self.gehweg((A, S), t, 897.2, 898.9, 1.35, math.pi, 2, zf, zf + 0.5, (0.42, 0.80), 1.0, 0.6)
+                    g, M = self.nah(key, figp, x, y, ang, z=z, alpha=alpha, **gk, **kw)
+                elif t < 913.6:                                                                                 # pfeift auf zwei Fingern, ruft hinueber: Haende am Mund, Ellbogen seitlich hoch
+                    pf = sm(t, 898.95, 899.5) * (1 - sm(t, 903.0, 903.6)); ruf = sm(t, 905.8, 906.5) * (1 - sm(t, 912.9, 913.5)); ang = math.pi
+                    if pf > 0.004: tg = ((0.17, 0.035, 1.58), (0.17, -0.035, 1.58)); w_ = pf; pol = ((0.1, 1.0, 0.25), (0.1, -1.0, 0.25))
+                    elif ruf > 0.004: tg = ((0.13, 0.10, 1.60), (0.13, -0.10, 1.60)); w_ = ruf; pol = ((0.35, 1.0, 0.0), (0.35, -1.0, 0.0))
+                    else: w_ = 0.0
+                    if w_ > 0.004: kw.update(reach=(lerp3(hang(1), tg[0], w_), lerp3(hang(-1), tg[1], w_)), pole=pol, nod=round(-0.06 * w_, 3))
+                    g, M = self.nah(key, figp, S[0], S[1], ang, z=zf + 0.5, alpha=alpha, **kw)
+                elif t < 917.6:                                                                                 # herab und ohne Halt zum Leutnant (4 Schritte)
+                    x, y, z, ang, gk = self.gehweg((S, C, B), t, 913.6, 917.6, math.pi, 1.35, 4, zf + 0.5, zf, (0.13, 0.33), 0.8, 0.6)
+                    g, M = self.nah(key, figp, x, y, ang, z=z, alpha=alpha, **gk, **kw)
+                else:                                                                                           # bei Zehmisch: zeigt hinueber (weich eingeblendet), dann Ruhe
+                    r_ = sm(t, 917.55, 918.25) * (1 - sm(t, 920.9, 921.7))
+                    if r_ > 0.004: kw["reach"] = (None, lerp3(hang(-1), (0.36, -0.12, 1.30 + 0.04 * math.sin(t * 2.2)), r_))
+                    g, M = self.nah(key, figp, B[0], B[1], 1.35, z=zf, alpha=alpha, turn=tu, lean=le, nod=nd, **kw); ang = 1.35
             else:
-                s = trap(tt, 941.9, 945.2, L[-1], 0.6); x, y = self.auf_weg(P, L, s); x2, y2 = self.auf_weg(P, L, s + 0.8); a = math.atan2(y2 - y, x2 - x) if s < L[-1] - 0.05 else math.pi; zb = self.brust(x, y); s += 1.9
-            ph = 2 * math.pi * s / 0.62 + 2.0 * k; sw = 0.32 * math.sin(ph) * f; ar = lambda q: round(1.75 * f + 0.1 + q - 0.38 * f * f, 2)
-            g, M = self.nah("s%d" % k, hock, x, y, 0, hz=round(hz, 3), art=art, h=h, lean=round(0.25 * f, 3), nod=round(-0.6 * f, 3), arms=((ar(sw), 0.2), (ar(-sw), 0.2)),
-                            M=I.tr(x, y, zb + 0.02 * f) @ I.rz(a + 0.05 * math.sin(ph) * f) @ I.tr(0, 0, 0.30 * f + hz * (1 - f)) @ I.ry(ti) @ I.tr(0, 0, -hz)); ang = a
-        elif tt < 947.0:                                                                                   # aufstehen
+                if t < 915.4: g, M = self.nah(key, figp, A[0], A[1], 1.35, z=zf, alpha=alpha, **kw); ang = 1.35
+                elif t < 917.4: x, y, z, ang, gk = self.gehweg((A, B), t, 915.4, 917.4, 1.35, 1.35, 2, zf); g, M = self.nah(key, figp, x, y, ang, z=z, alpha=alpha, **gk, **kw)
+                else: g, M = self.nah(key, figp, B[0], B[1], 1.35, z=zf, alpha=alpha, turn=tu, lean=le, nod=nd, **kw); ang = 1.35
+            p = self.kopf(g, M); self.atem(p, ang, t, 0.4 * k, alpha); return p
+        zA, Hk, xw, sk, Hb = self.kletter(XK, yF, True, s_); P, L = self.kriechweg(k)
+        if tt < 940.5:                                                                                          # hinauf auf den Auftritt (zwei Schritte, Drehung zur Brustwehr)
+            x, y, z, ang, gk = self.gehweg((B, (XK, yF)), tt, 939.3, 940.5, 1.35, math.pi, 2, zf, zA, (0.45, 0.85), 0.6, 0.45)
+            e_ = sm(tt, 940.15, 940.5); g, M = self.nah(key, figp, x, y, ang, z=z, lean=round(0.04 * e_, 3), nod=round(0.10 * e_, 3), **gk, **kw)
+        elif tt < 941.8:                                                                                        # klettern: Haende auf die Saecke, Fuss in die Wand, hochstemmen, hocken
+            c = round(kl_c(ramp(tt, 940.5, 941.8), 0.76), 3); g, M = self.nah(key, figp, XK, yF, math.pi, z=zA, kl=(c, Hk, xw, sk), **kw); ang = math.pi
+        elif tt < 942.55:                                                                                       # aus der Hocke auf der Deckung nach vorn auf alle Viere
+            A_ = figp(kl=(0.76, Hk, xw, sk), **kw); MA = I.place(XK, yF, zA, math.pi); gB, MB, ang = self.kriech_fig(k, tt)
+            g, M = self.morph("mo" + key, A_, MA, gB, MB, ramp(tt, 941.8, 942.55), tausch=True)
+        elif tt < 945.2: g, M, ang = self.kriech_fig(k, tt, 1.0)
+        elif tt < 947.0:                                                                                        # aufstehen
             x, y = P[-1]; ti = 1.25 * (1 - sm(tt, 945.2, 946.35)); hz = 0.30 + 0.54 * sm(tt, 945.75, 947.0); f = ti / 1.25; z = self.Hf(x, y); ar = round(1.75 * f + 0.1 - 0.38 * f * f, 2); ang = math.pi
-            g, M = self.nah("s%d" % k, hock, x, y, 0, hz=round(hz, 3), art=art, h=h, lean=round(0.25 * f, 3), nod=round(-0.6 * f, 3), arms=((ar, 0.2), (ar, 0.2)),
+            g, M = self.nah(key, hock, x, y, 0, hz=round(hz, 3), art=art, h=h, lean=round(0.25 * f, 3), nod=round(-0.6 * f, 3), arms=((ar, 0.2), (ar, 0.2)),
                             M=I.tr(x, y, z + 0.02 * f) @ I.rz(math.pi) @ I.tr(0, 0, 0.30 * f + hz * (1 - f)) @ I.ry(ti) @ I.tr(0, 0, -hz))
         elif tt < 961.6:
-            sl = 1.44 * h / 1.75; XS = float(P[-1][0]); XP = self.gxM - 22.4; XE = self.xM + 0.42 + 0.01 * k + 1.0; y = YM + dy; ang = math.pi
-            if tt < 947.3: x = XS; w = None
-            elif tt < 950.6: s = trap(tt, 947.3, 950.6, XS - XP, 1.0); x = XS - s; w = s / sl
-            elif tt < 956.4: x = XP; w = None
-            elif tt < 960.2: s = trap(tt, 956.4, 960.2, XP - XE, 0.6); x = XP - s; w = (XS - XP + s) / sl
-            elif tt < 960.9: x = XE; w = None
-            else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE - s; w = (XS - XE + s) / sl
-            if w is None:
+            XS = float(P[-1][0]); XP = self.gxM - 22.4; XE = self.xM + 0.42 + 0.01 * k + 1.0; y = YM + dy; ang = math.pi; gk = None
+            if tt < 947.3: x = XS
+            elif tt < 950.6: z1, n1 = self.zyk_fit(XS - XP, h); s = trap(tt, 947.3, 950.6, XS - XP, 1.0); x = XS - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 947.3, 947.65), sm(tt, 950.25, 950.6)), 3))
+            elif tt < 956.4: x = XP
+            elif tt < 960.2: z1, n1 = self.zyk_fit(XP - XE, h); s = trap(tt, 956.4, 960.2, XP - XE, 0.6); x = XP - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 956.4, 956.7), sm(tt, 959.9, 960.2)), 3))
+            elif tt < 960.9: x = XE
+            else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE - s; gk = dict(u=round(U0 + s, 3), zyk=1.0, steh=round(max(1 - sm(tt, 960.9, 961.1), sm(tt, 961.4, 961.6)), 3))
+            if gk is None:
                 pa = 950.6 < tt < 956.4; tu = round((-0.30 if k else 0.22) * sm(tt, 951.4, 952.6) * (1 - sm(tt, 953.6, 954.8)), 3) if pa else 0.0
-                g, M = self.nah("s%d" % k, fig, x, y, math.pi, turn=tu, nod=-0.05 if pa else 0.0, **kw)
-            else: g, M = self.gang("sg%d" % k, fig, x, y, math.pi, w, **kw)
+                g, M = self.nah(key, figp, x, y, math.pi, turn=tu, nod=-0.05 if pa else 0.0, **kw)
+            else: g, M = self.nah(key, figp, x, y, math.pi, **gk, **kw)
         else: return None
         p = self.kopf(g, M); self.atem(p, ang, t, 0.4 * k); return p
     def englaender(self, k, t):
-        """Die zwei Englaender: stehen auf ihrem Auftritt bei YM, steigen 955,0 heraus, im Zeitraffer zur Mitte, stehen, ein Schritt -> Kopfpunkt; None ab 961,6."""
-        art, h, dy, dt = EX[k]; tt = t - dt; y = YM + dy; bx = float(self.W.bx(y)); zf = self.Hf(bx, y) + 0.04 - TF_; sl = 1.44 * h / 1.75
-        XF = bx + XF_; XA = bx + 2.4; XE = self.xM - 0.42 - 0.01 * k - 1.0; kw = dict(kopf="brit", art=art, h=h, rucksack=False)
+        """Die zwei Englaender: stehen auf ihrem Auftritt bei YM, klettern 955,0 heraus (klettern.pose, ohne Sprung), im Zeitraffer zur Mitte, stehen,
+        ein Schritt -> Kopfpunkt; None ab 961,6. Runde 13: Gang auf der wahren Oberflaeche (vorher Beine im Aufwurf), weiches Anhalten."""
+        art, h, dy, dt = EX[k]; tt = t - dt; y = YM + dy; bx = float(self.W.bx(y)); zf = self.Hf(bx, y) + 0.04 - TF_; s_ = h / 1.75; key = "e%d" % k
+        XF = bx + XF_; XK = bx + KX_; XT = XK + 1.15; XE = self.xM - 0.42 - 0.01 * k - 1.0; kw = dict(kopf="brit", art=art, h=h, rucksack=False)
         if tt >= 961.6: return None
-        if tt < 955.0: g, M = self.nah("e%d" % k, fig, XF, y, 0.0, z=zf + 0.5, reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=round(0.15 * math.sin(0.5 * t + k), 2), **kw)
+        st = dict(reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=round(0.15 * math.sin(0.5 * t + k), 2))
+        if tt < 955.0: g, M = self.nah(key, figp, XF, y, 0.0, z=zf + 0.5, **st, **kw)
         else:
-            if tt < 956.4: u = sm(tt, 955.0, 956.4); x = XF + (XA - XF) * u; z = (zf + 0.5) + (self.Hf(x, y) - zf - 0.5) * sm(u, 0.0, 0.55) + 0.70 * math.sin(math.pi * min(1.0, u * 1.25)) ** 2 * (u < 0.8); s = 1.7 * u
-            elif tt < 960.2: s = trap(tt, 956.4, 960.2, XE - XA, 0.6); x = XA + s; z = None; s += 1.7
-            elif tt < 960.9: x = XE; z = None; s = None
-            else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE + s; z = None; s += 1.7 + XE - XA
-            if s is None: g, M = self.nah("e%d" % k, fig, x, y, 0.0, **kw)
-            else: g, M = self.gang("eg%d" % k, fig, x, y, 0.0, s / sl, z=z, **kw)
+            zA, Hk, xw, sk, Hb = self.kletter(XK, y, False, s_); dz = lambda c: -(Hk - Hb) * sm(c, 0.80, 1.0)
+            if tt < 955.35:                                                                             # Haende von der Deckung auf die Saecke, Gewicht nach vorn
+                A_ = figp(**st, **kw); B_ = figp(kl=(0.16, Hk, xw, sk), **kw); g, M = self.morph("mo" + key, A_, I.place(XF, y, zf + 0.5, 0.0), B_, I.place(XK, y, zA, 0.0), ramp(tt, 955.0, 955.35))
+            elif tt < 956.35: c = round(kl_c(ramp(tt, 955.35, 956.35), 1.0, 0.16), 3); g, M = self.nah(key, figp, XK, y, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), **kw)
+            elif tt < 956.6:
+                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), ramp(tt, 956.35, 956.6))
+            else:
+                if tt < 960.2: z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tt, 956.6, 960.2, XE - XT, 0.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 956.6, 956.9), sm(tt, 959.9, 960.2)), 3))
+                elif tt < 960.9: x = XE; gk = dict(steh=1.0)
+                else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE + s; gk = dict(u=round(U0 + s, 3), zyk=1.0, steh=round(max(1 - sm(tt, 960.9, 961.1), sm(tt, 961.4, 961.6)), 3))
+                g, M = self.nah(key, figp, x, y, 0.0, z=self.boden(x, y, False), **gk, **kw)
         p = self.kopf(g, M); self.atem(p, 0.0, t, 0.3 + 0.4 * k); return p
-    def zehm_fig(self, art="steh", u=0.0, turn=0.0):
+    def zehm_fig(self, art="steh", u=0.0, turn=0.0, w=1.0):
         """Leutnant Zehmisch (ohne Gesicht) = m_heiligabend.zehm: Feldrock ohne Gepaeck, Fernglas vor der Brust. art: steh | schreib | rede | fern (Fernglas an den Augen)."""
         kw = dict(h=1.76, nod=0.05, turn=turn)
         if art == "schreib": kw.update(reach=((0.30, 0.07, 1.20), (0.31 + 0.012 * math.sin(u * 9.0), -0.02 + 0.03 * math.sin(u * 2.3), 1.235)), nod=0.38)
-        elif art == "rede": kw.update(reach=(None, (0.34, -0.20, 1.28 + 0.05 * math.sin(u * 2.6))), nod=0.0)
+        elif art == "rede": kw.update(reach=(None, lerp3(hang(-1), (0.34, -0.20, 1.28 + 0.05 * math.sin(u * 2.6)), w)), nod=round(0.05 * (1 - w), 3))   # Runde 13: Redegeste weich ein-/ausgeblendet (w)
         elif art == "fern": kw.update(reach=((0.15, 0.05, 1.53), (0.15, -0.05, 1.53)), nod=-0.04)
         f = MS.landser(None, rucksack=False, nah=True, art=5, **SY.NFG, **kw)
         if art == "fern":
@@ -442,13 +601,15 @@ class Leute(SY.NahMixin):
     def bucht_zeichnen(self, t, zehm=True):
         """Zehmischs Bucht (764): Laterne, Gabentisch und der Sitzende (erscheinen 851–853,5 im Zeitraffer), Zehmisch. -> (x, y, Winkel) Zehmisch"""
         R, W = self.R, self.W; G = self.GT; zf = self.zfZ; xf = self.xfZ; tk = sm(t, 851.0, 853.5)
-        R.draw(W.m_laterne, I.place(float(W.gx(763.3)) - 0.43, 763.3, zf + 1.62, 0.0, 1.0), emis=1.4)
+        ly = lat_y(t); R.draw(W.m_laterne, I.place(float(W.gx(ly)) - 0.43, ly, zf + 1.62, 0.0, 1.0), emis=1.4)
         if tk > 0.01: R.draw(G["m_tisch"], alpha=min(1.0, tk)); R.draw(G["m_sitz"], G["M_sitz"], alpha=min(1.0, tk))
         if not zehm: return None
         a1 = sm(t, 850.5, 852.5); a2 = sm(t, 899.6, 900.6); y = 764.35 + 1.37 * a1 - 0.47 * a2; ang = -0.75 - 0.50 * a1 - 0.15 * a2
         schr = (836.6 < t < 846.8) or (867.4 < t < 879.8) or (890.0 < t < 899.5); u_s = sm(t, 836.6, 837.5) if t < 850 else (sm(t, 867.4, 868.3) if t < 885 else 1.0)
-        art = "schreib" if (schr and u_s > 0.5) else ("rede" if 865.3 < t < 867.3 else "steh")
-        self.nah("z", self.zehm_fig, xf, y, ang, z=zf, art=art, u=round(t, 2) if art != "steh" else 0.0, turn=0.25 if art == "steh" else 0.0); return (xf, y, ang)
+        rw = sm(t, 865.3, 865.7) * (1 - sm(t, 866.9, 867.3)) + sm(t, 923.4, 924.1) * (1 - sm(t, 928.0, 928.7)) + sm(t, 930.2, 930.9) * (1 - sm(t, 935.6, 936.4))   # Runde 13: redet 923–936 mit Moeckel und Huss
+        art = "schreib" if (schr and u_s > 0.5) else ("rede" if rw > 0.004 else "steh"); ru = sm(t, 922.0, 923.4) * (1 - sm(t, 936.6, 938.0))
+        tu = 0.25 if art == "steh" else 0.0; tu = tu * (1 - ru) + ru * (0.14 * math.sin(0.52 * t + 0.4) - 0.04)        # Blick wechselt zwischen den beiden
+        self.nah("z", self.zehm_fig, xf, y, ang, z=zf, art=art, u=round(t, 2) if art != "steh" else 0.0, turn=round(tu, 2), w=round(rw, 3) if art == "rede" else 1.0); return (xf, y, ang)
     def bucht_schein(self, t):
         tk = sm(t, 851.0, 853.5)
         if tk > 0.01:
@@ -598,10 +759,10 @@ class Szene(Leute):
         """-> Kopfpunkte (Moeckel, Huss, Englaender 1, Englaender 2). Runde 12: Moeckel/Englaender 1 stehen noerdlich (+0,62), Huss/Englaender 2 suedlich (-0,45) –
         so kreuzen sich die Kriechwege aus Zehmischs Bucht nicht."""
         R = self.R; mi = self.mi; K_ = []; t = 990.0 if ruhig else t
-        leer = auf(t, 961.7, 962.6, 0.4); h1 = auf(t, 962.5, 965.3, 0.45); h2 = auf(t, 963.0, 965.6, 0.45); gib = auf(t, 966.1, 969.6, 0.6); nimm = auf(t, 967.3, 969.6, 0.5); zig = auf(t, 970.6, 990.0, 0.7); nz = auf(t, 971.6, 990.0, 0.6)
+        leer = auf(t, 961.7, 962.6, 0.4); h1 = auf(t, 962.5, 965.3, 0.45); h2 = auf(t, 963.0, 965.6, 0.45); gib = auf(t, 966.1, 969.6, 0.6); nimm = auf(t, 967.3, 969.6, 0.5); zig = auf(t, 970.6, 972.9, 0.7); nz = auf(t, 970.85, 990.0, 0.7)   # Runde 13: der Englaender greift gleich mit zu (vorher erst 971,6), Huss laesst nach der Uebergabe los
         def arme(leer_): a = 0.06 + 0.50 * leer_; return dict(arms=((round(a, 3), round(0.25 + 0.5 * leer_, 3)), (round(a, 3), round(0.25 + 0.5 * leer_, 3))), spread=round(0.55 * leer_, 3))
         def greif(k): return (None, (0.16 + 0.26 * k, -0.20 + 0.20 * k, 0.86 + 0.16 * k))
-        sch = 0.035 * math.sin(11.0 * t)
+        sch = 0.035 * math.sin(11.0 * t); HD = []
         for i, (art, h, x1, y, deutsch) in enumerate(((11, 1.76, 0.42, 0.62, True), (14, 1.71, 0.43, -0.45, True), (21, 1.74, -0.42, 0.62, False), (23, 1.79, -0.43, -0.45, False))):
             sg = 1.0 if deutsch else -1.0; x = mi + x1; ang = math.pi if deutsch else 0.0; kw = dict(kopf="muetze" if deutsch else "brit", art=art, h=h, rucksack=False)
             k = (h1 if i in (0, 2) else h2); g_ = gib if i == 2 else (nimm if i == 0 else 0.0); z_ = zig if i == 1 else (nz if i == 3 else 0.0); kk = max(k, g_, z_)
@@ -610,11 +771,14 @@ class Szene(Leute):
             else: kw.update(arme(leer))
             kw["nod"] = round(0.12 * max(g_, z_), 3); kw["turn"] = round((0.25 if i in (1, 3) else -0.1) * (1 - max(h1, h2)) * sg * (1 if t > 965.5 else 0), 3)
             g, M = self.nah("v%d" % i, fig, x, YM + y, ang, z=self.Hf(x, YM + y), **kw); K_.append(self.kopf(g, M)); self.atem(K_[-1], ang, t, 0.23 * i)
-            hd = self.hand(g, M, 1)
-            if i == 2 and gib > 0.05 and t < 968.2: R.draw(self.m_schachtel, I.place(hd[0] + 0.05, hd[1], hd[2] + 0.03, 0.0))
-            if i == 0 and 968.2 <= t < 990.0 and nimm > 0.02: R.draw(self.m_schachtel, I.place(hd[0] - 0.05, hd[1], hd[2] + 0.03, 0.0))
-            if i == 1 and zig > 0.05 and t < 972.4: R.draw(self.m_zigarren, I.place(hd[0] - 0.05, hd[1], hd[2] + 0.03, 0.0))
-            if i == 3 and t >= 972.4: R.draw(self.m_zigarren, I.place(hd[0] + 0.05, hd[1], hd[2] + 0.03, 0.0))
+            HD.append(np.asarray(self.hand(g, M, 1), float))
+        # Runde 13: Uebergaben an den ECHTEN Haenden (fig.hands): Paeckchen vor der Hand des Gebenden, waehrend beide Haende es halten weich hinueber,
+        # danach vor der Hand des Nehmenden (vorher sprang es beim Wechsel 8 cm)
+        def ueber(m, ig, inn, t0, t1, an, ab, sg_g):
+            if t < an or t >= ab: return
+            pg = HD[ig] + (0.05 * sg_g, 0.0, 0.03); pn = HD[inn] + (-0.05 * sg_g, 0.0, 0.03); w = sm(t, t0, t1); p = pg * (1 - w) + pn * w; R.draw(m, I.place(p[0], p[1], p[2], 0.0))
+        if gib > 0.05 or (968.2 <= t and nimm > 0.02): ueber(self.m_schachtel, 2, 0, 967.9, 968.5, 966.1, 990.0, 1.0)
+        if zig > 0.05 or t >= 971.5: ueber(self.m_zigarren, 1, 3, 971.75, 972.25, 970.6, 1e9, -1.0)
         return K_
 
     # ------------------------------------------------------------------------------------------------ Bairnsfather und seine Maenner (D und E in EINER Gruppe)
@@ -643,17 +807,31 @@ class Szene(Leute):
             else: kw["lean"] = 0.12
             if orgel > 0.01 and t > 1005: a = round(1.20 * orgel, 3); b = round(0.2 + 2.15 * orgel, 3); kw.update(arms=((a, b), (a, b)), nod=round(0.1 * orgel + 0.05 * orgel * math.sin(6.0 * t + i), 3)); kw.pop("reach", None)
             g2, M2 = self.nah("bm%d" % i, fig, xx, yy, a2, z=zz, **kw); Kb.append(self.kopf(g2, M2)); self.atem(Kb[-1], a2, t, 0.3 + 0.2 * i)
-        # der Sergeant
-        yy = YB + 8.4; bxx = float(W.bx(yy)); zfl = H(bxx, yy) + 0.04 - TF; h = 1.80; kw = dict(kopf="brit", art=26, h=h, rucksack=False); al = 1.0; zig = False; sl = 1.44 * h / 1.75; z = None
-        if t < 1019.6: x = bxx + 0.05; z = zfl; ang = -math.pi / 2 + 0.4 + (math.pi / 2 - 0.4) * sm(t, 1004.2, 1005.2); kw["turn"] = round(0.3 * math.sin(0.5 * t), 3) if t > 1006 else 0.0
-        elif t < 1020.6: u = sm(t, 1019.6, 1020.6); x = bxx + 0.05 + 2.15 * u; z = zfl + (H(x, yy) - zfl) * sm(u, 0.0, 0.55) + 0.70 * math.sin(math.pi * min(1.0, u * 1.25)) ** 2 * (u < 0.8); ang = 0.0; kw["walk"] = round(2.2 * u / sl, 3)
-        elif t < 1024.4: s = anlauf(t - 1020.6, 1.4, 0.4); x = bxx + 2.2 + s; ang = 0.0; kw["walk"] = round((2.2 + s) / sl, 3); al = 1 - sm(t, 1022.2, 1023.8)
+        # der Sergeant (Runde 13, Pruefer: sprang in einem Bild 2 m hoch, Beine durch die Saecke, lief durch die Hecke): steigt 1019,6 auf den Auftritt,
+        # geht 1019,0 an der Wand zur Kletterstelle 805,6, klettert 1020,7–1022,0 hinaus (klettern.pose), geht 0,9 m neben der Hecke (Kameraseite)
+        # auf der wahren Oberflaeche ins Dunkel; zurueck 1024,4–1027,2 mit den Zigarren, haelt in ganzen Schritten an, hebt die Zigarren.
+        yy = YB + 8.4; bxx = float(W.bx(yy)); zfl = H(bxx, yy) + 0.04 - TF; h = 1.80; kw = dict(kopf="brit", art=26, h=h, rucksack=False); al = 1.0; zig = False; s_ = h / 1.75
+        hy = lambda x_: YH + 0.6 - 1.1 * (x_ - self.hx0) / (self.hx1 - self.hx0)                         # Mittellinie der Hecke (Ruten bis 0,62 seitlich)
+        yK = 805.6; bK = float(W.bx(yK)); XK = bK + KX_; XT = XK + 1.15; DW = hy(XT) - yK                # Runde 13: Weg auf der Kameraseite der Hecke, 0,9 m neben den Ruten
+        yP = lambda x_: hy(x_) - DW                                                                         # (auf der anderen Seite verdeckten ihn die Ruten -> „durch die Hecke“)
+        if t < 1019.0: x = bxx + 0.05; ang = -math.pi / 2 + 0.4 + (math.pi / 2 - 0.4) * sm(t, 1004.2, 1005.2); kw["turn"] = round(0.3 * math.sin(0.5 * t) * sm(t, 1006.0, 1007.0) * (1 - sm(t, 1018.2, 1019.0)), 3); g, M = self.nah("sg", figp, x, yy, ang, z=zfl, **kw)
         else:
-            rest = max(0.0, 1027.2 - t); s = max(0.0, 1.4 * rest - 0.42 * min(rest, 0.6)); x = bxx + 3.0 + s; ang = math.pi; al = sm(t, 1024.4, 1025.6); zig = True; hoch = sm(t, 1027.3, 1028.1)
-            if rest > 0: kw["walk"] = round(-s / sl, 3)
-            else: kw["reach"] = (None, (round(0.20 + 0.25 * hoch, 3), round(-0.20 + 0.08 * hoch, 3), round(0.90 + 0.42 * hoch, 3))); kw["turn"] = -0.2
-        if "walk" in kw and t > 1020.6: g, M = self.gang("sgw", fig, x, yy, ang, kw.pop("walk"), z=z, alpha=al, **kw)
-        else: g, M = self.nah("sg", fig, x, yy, ang, z=z, alpha=al, **kw)
+            zA, Hk, xw, sk, Hb = self.kletter(XK, yK, False, s_); dz = lambda c: -(Hk - Hb) * sm(c, 0.80, 1.0); a0 = -math.pi / 2 + 0.4 + (math.pi / 2 - 0.4)
+            if t < 1020.7:                                                                                  # im Graben an der Wand entlang zur Kletterstelle (4 Schritte), auf den Auftritt
+                x, y_, z, ang, gk = self.gehweg(((bxx + 0.05, yy), (bxx + 0.05, yK + 0.5), (XK, yK)), t, 1019.0, 1020.7, a0, 0.0, 4, zfl, zA, (0.70, 0.92), 0.5, 0.5); g, M = self.nah("sg", figp, x, y_, ang, z=z, **gk, **kw)
+            elif t < 1022.0: c = round(kl_c(ramp(t, 1020.7, 1022.0), 1.0), 3); g, M = self.nah("sg", figp, XK, yK, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), **kw)
+            elif t < 1022.25:
+                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mosg", A_, I.place(XK, yK, zA + dz(1.0), 0.0), B_, I.place(XT, yK, self.boden(XT, yK, False), 0.0), ramp(t, 1022.0, 1022.25))
+            elif t < 1024.4:
+                sl = mocap.weg("gehen", s_); s = anlauf(t - 1022.25, 1.4, 0.5); x = XT + s; y_ = yP(x); al = 1 - sm(t, 1023.2, 1024.4); ang = math.atan2(yP(x + 0.05) - y_, 0.05)
+                g, M = self.nah("sg", figp, x, y_, ang, z=self.boden(x, y_, False), alpha=al, u=round(U0 + s / sl, 3), zyk=round(sl, 3), steh=round(1 - sm(t, 1022.25, 1022.55), 3), **kw)
+            else:
+                rest = max(0.0, 1027.2 - t); s = max(0.0, 1.4 * rest - 0.42 * min(rest, 0.6)); x = XT + 1.1 + s; al = sm(t, 1024.4, 1025.6); zig = True; hoch = sm(t, 1027.3, 1028.1)
+                zy, n_ = self.zyk_fit(4.2, h); st = round(sm(t, 1026.85, 1027.2), 3)
+                kw["reach"] = (None, lerp3(hang(-1), (round(0.20 + 0.25 * hoch, 3), round(-0.20 + 0.08 * hoch, 3), round(0.90 + 0.42 * hoch, 3)), max(st, 0.35))); kw["turn"] = round(-0.2 * st, 3)
+                gk = dict(u=round(U0 - s / zy, 3), zyk=round(zy, 3), steh=st) if rest > 0 else {}
+                yR = yP(x); ang = math.pi + math.atan2(yR - yP(x + 0.05), 0.05)
+                g, M = self.nah("sg", figp, x, yR, ang, z=self.boden(x, yR, False), alpha=al, **gk, **kw)
         ks = self.kopf(g, M)
         if zig and al > 0.01: hd = self.hand(g, M, 1); R.draw(self.m_zigarren, I.place(hd[0] - 0.03, hd[1], hd[2] + 0.04, 0.3, 1.6), alpha=al)
         return kp, Kb, ks, al
@@ -699,7 +877,7 @@ class Szene(Leute):
         if t < 946.0: self.bucht_zeichnen(t)                                                                    # Anschluss an m_heiligabend: Zehmischs Bucht mit Tisch (danach geht Zehmisch in die Nachbarbucht)
         BG = self.brit_gruppe(t) if 976.0 <= t < 1042.0 else None
         fl = None
-        if t > 1050.0: fl = self.lichter(cam, t); pz, fz = self.zehmisch(t); y1 = YK - 1.1; x1 = float(W.gx(y1)) - 1.05; u = sm(t, 1056.2, 1058.4); self.nah("k1", hock, x1, y1, math.pi, z=H(x1, y1) + 0.70, hz=0.36, art=12, h=1.74, lean=round(0.45 - 0.15 * u, 3), nod=0.3, reach=((0.52, 0.10, round(0.42 - 0.2 * (1 - u), 3)), (0.52, -0.10, round(0.42 - 0.2 * (1 - u), 3))))
+        if t > 1050.0: fl = self.lichter(cam, t); pz, fz = self.zehmisch(t); y1 = YK - 1.26; x1 = float(W.gx(y1)) - 1.05; u = sm(t, 1056.2, 1058.4); self.nah("k1", hock, x1, y1, math.pi, z=H(x1, y1) + 0.70, hz=0.36, art=12, h=1.74, lean=round(0.45 - 0.15 * u, 3), nod=0.3, reach=((0.52, 0.10, round(0.42 - 0.2 * (1 - u), 3)), (0.52, -0.10, round(0.42 - 0.2 * (1 - u), 3))))
         self.B.schein(cam, t)
         if t < 946.0: self.bucht_schein(t)
         if fl is not None: self.lichter_schein(cam, fl, t)

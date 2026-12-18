@@ -66,6 +66,9 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
  · Runde 12: „Further down the line“: dass Wenzl davon durch einen Kameraden hoerte, ist eine Annahme (Bildmittel Geruecht, wie vom Nutzer
    vorgeschlagen); Ort der Schuesse auf der Abschnittskarte nur als „weiter suedlich“ angedeutet (genauer Ort nicht belegt).
  · Karte Gheluvelt: nur Lage (nordoestlich von Messines, an der Strasse nach Ypern) – keine Entfernungszahl.
+ · Runde 14: Laufgraben (1261–1276) innen mit Flechtwerk-Verkleidung zwischen Pfaehlen. ANNAHME: Faschinen/Hurden, Bretter und Sandsaecke als
+   Verkleidung der Brustwehren sind fuer Flandern im Dezember 1914 vielfach belegt; die Bauart dieses Laufgrabens (Flechtwerk, Pfahl alle 1,2 m) ist angenommen.
+ · Runde 14: Christbaum als kleine Fichte mit gestuften, unregelmaessigen Astlagen und Wachskerzen (r_hand.fichte); Baumart, Groesse, Zahl der Kerzen angenommen.
 """
 import math, os
 import numpy as np
@@ -80,6 +83,7 @@ GRENZEN = (1203.4, 1209.6, 1218.3, 1238.8, 1255.0, 1261.7, 1275.9, 1288.7, 1298.
 HALB = 0.45                                                                # halbe Dauer der weichen Ueberblendungen
 
 
+def _hash01(x): return float((math.sin(x * 127.1 + 3.7) * 43758.5453) % 1.0)
 def gasse(v, d, d0=4.0, d1=11.5):
     """Runde 10: wer zwischen die Linien geht, nimmt die naechste Gasse im Draht (graben.GASSEN; Draht 13–19 m vor dem Graben). -> (v, dv/dd)"""
     vg = min(graben.GASSEN, key=lambda c: abs(c - v)); q = min(1.0, max(0.0, (d - d0) / (d1 - d0))); w = q * q * (3 - 2 * q); dw = 6 * q * (1 - q) / (d1 - d0) if 0 < q < 1 else 0.0
@@ -150,25 +154,64 @@ class Szene:
     def ub(self, v): return float(self.G.ub(v))
     def frei(self, v0, v1):
         c = np.arange(v0, v1, 0.25); d = [np.min(np.abs(self.kv - v)) for v in c]; return float(c[int(np.argmax(d))])
+    def frei2(self, v0, v1, rg=0.35):
+        """Runde 14 (Pruefer 1276–1320: zwei Maenner links neben Wenzl steckten ineinander, ein Gewehr lief durch einen Nacken): Platz auf dem Auftritt
+        mit >= 0,6 m bis zur Rumpfmitte jedes festen Postens (graben._leute) und >= 0,35 m bis zu jedem Gewehr, das dort auf der Brustwehr liegt
+        (bei jedem dritten Posten, 0,62 m noerdlich von ihm). Bewertet wird das Kleinere der beiden Verhaeltnisse. Fuer den Kameraden rg = 1,5: das Gewehr
+        liegt quer ueber der Brustwehr und ist aus der Kamera 1302–1320 lang zu sehen; so bleibt er sichtbar frei davon (v = vW - 2,4 = 1,85).
+        Rest: dasselbe Gewehr (graben._leute, v + 0,62) endet im Bild hinter dem Hals SEINES Postens (v = 2,75) – raeumlich 0,6 m daneben, nur
+        Ueberdeckung; aendern liesse es sich nur in graben.py (z. B. v + 0,85 oder Kolben 0,2 m weiter zur Brustwehr)."""
+        gw = np.array([v + 0.62 for n, v in enumerate(self.kv) if n % 3 == 1]); c = np.arange(v0, v1 + 1e-6, 0.05)
+        sc = [min(np.min(np.abs(self.kv - v)) / 0.6, (np.min(np.abs(gw - v)) if len(gw) else 9.0) / rg) for v in c]; return float(c[int(np.argmax(sc))])
     def _laufgraben(self, B):
         """Runde 10 (Nutzer 8:10: nach vorn ging es durch Laufgraeben, nicht ueber das freie Feld): Laufgraben als Brustwehr-Graben – zwei Erdwaelle von
-        1,3 m beiderseits des Weges (im nassen Flandern wurde nach oben gebaut statt tief gegraben), Kronen mit Schnee, Innenseite Erde/Saecke."""
-        S, U, V, Z = B; g = Geo(); r = np.random.default_rng(26); ss = np.arange(0.0, S[-1] - 3.0, 1.2)
-        prof = ((0.72, -0.15, 0), (0.80, 1.18, 0), (1.02, 1.32, 1), (1.40, 1.30, 1), (2.15, -0.15, 1))         # (Abstand von der Wegmitte, Hoehe, 1 = Schnee)
-        H = 1.0 + 0.06 * np.sin(ss * 0.9) + 0.04 * r.standard_normal(len(ss))
-        for sd in (1, -1):
-            Q, C = [], []
-            for i in range(len(ss) - 1):
-                if sd < 0 and S[-1] - 31.6 < ss[i] < S[-1] - 26.4: continue                                      # Ausweiche: hier stehen die zwei vom abgeloesten Regiment
-                A_ = []
-                for s_, h_ in ((ss[i], H[i]), (ss[i + 1], H[i + 1])):
-                    u, v, z, w = self.auf(B, s_); nx, ny = -math.sin(w) * sd, math.cos(w) * sd
-                    A_.append([(self.x0 + u + nx * d, self.y0 + v + ny * d, float(self.G.z(u + nx * d / 1.0, v + ny * d)) + hh * h_) for d, hh, _ in prof])
-                for j in range(len(prof) - 1):
-                    q = [A_[0][j], A_[1][j], A_[1][j + 1], A_[0][j + 1]]
-                    if sd < 0: q = q[::-1]
-                    Q.append(q); C.append(graben.SCHNEE * 0.96 if prof[j][2] and prof[j + 1][2] else (graben.SACK * 0.62 if j == 0 else graben.ERDE_T * 1.1))
-            g.quads(np.array(Q, np.float32), np.array(C, np.float32))
+        1,3 m beiderseits des Weges (im nassen Flandern wurde nach oben gebaut statt tief gegraben), Kronen mit Schnee.
+        Runde 14 (Pruefer 1261–1276: grosse flache Vierecke mit Facettenstreifen, glatte braune Innenwand, offener blaeulicher Keil am Wallende):
+        feineres Raster (0,5 m), weich gerundetes Profil mit Normalen je Eckpunkt (keine Facetten), Hoehe nur langsam wechselnd; jedes Wallende laeuft
+        ueber 1,8 m flach in den Boden aus (geschlossen, auch an der Ausweiche); Innenseite mit Flechtwerk-Verkleidung (Faschinen/Hurden zwischen
+        Pfaehlen, Pfahl alle 1,2 m, 4 cm vor der Wand). ANNAHME: Verkleidung der Brustwehr mit Flechtwerk und Pfaehlen ist fuer die Stellungen im
+        Winter 1914/15 vielfach belegt (Hurden, Faschinen, auch Sandsaecke); Art und Masse hier angenommen."""
+        S, U, V, Z = B; g = Geo(); r = np.random.default_rng(26); st = 0.5; ss = np.arange(0.0, S[-1] - 3.0, st); n = len(ss); send = ss[-1]
+        rn = np.convolve(r.standard_normal(n + 12), np.ones(13) / 13.0, "valid")[:n]; H = 1.0 + 0.05 * np.sin(ss * 0.31) + 0.12 * rn
+        VK_ = [(0.70, -0.15), (0.712, 0.02), (0.724, 0.19), (0.736, 0.35), (0.748, 0.52), (0.760, 0.68), (0.772, 0.85), (0.784, 1.01), (0.796, 1.18)]     # Verkleidung (8 Lagen)
+        SN_ = [(0.796, 1.18), (0.84, 1.29), (0.96, 1.36), (1.18, 1.385), (1.42, 1.33), (1.68, 1.10), (1.92, 0.72), (2.12, 0.30), (2.32, -0.15)]           # Schnee: Krone, Aussenboeschung
+        smooth = lambda x: x * x * (3 - 2 * x)
+        def wand(sd, s0, s1):
+            idx = np.where((ss >= s0) & (ss <= s1))[0]
+            if len(idx) < 3: return
+            tp = np.array([smooth(min(1.0, max(0.0, (ss[i] - s0) / 1.8))) * smooth(min(1.0, max(0.0, (s1 - ss[i]) / 1.8))) for i in idx])   # Wallende laeuft in den Boden aus
+            def gitter(prof):
+                P = np.zeros((len(idx), len(prof), 3))
+                for a_, i in enumerate(idx):
+                    u, v, z, w = self.auf(B, ss[i]); nx, ny = -math.sin(w) * sd, math.cos(w) * sd
+                    for j, (d, hh) in enumerate(prof):
+                        uu_, vv_ = u + nx * d, v + ny * d; P[a_, j] = (self.x0 + uu_, self.y0 + vv_, float(self.G.z(uu_, vv_)) + hh * H[i] * tp[a_])
+                return P
+            def normalen(P, auf_):
+                du = np.gradient(P, axis=0); dv = np.gradient(P, axis=1); N = np.cross(du, dv); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+                if (N[..., 2].mean() < 0) == auf_: N = -N
+                return N
+            def tris(P, N, C):                                                                    # C: Farbe je Zelle (k-1, m-1, 3)
+                T, NN, CC = [], [], []
+                for a_ in range(P.shape[0] - 1):
+                    for j in range(P.shape[1] - 1):
+                        q = [(a_, j), (a_ + 1, j), (a_ + 1, j + 1), (a_, j + 1)]
+                        if sd < 0: q = q[::-1]
+                        for t3 in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): T.append([P[x] for x in t3]); NN.append([N[x] for x in t3]); CC.append([C[a_, j]] * 3)
+                from r_hand import tris_n; tris_n(g, T, CC, NN)
+            Ps = gitter(SN_); Ns = normalen(Ps, True); Cs = np.zeros((Ps.shape[0] - 1, Ps.shape[1] - 1, 3))
+            for j in range(Cs.shape[1]): Cs[:, j] = graben.SCHNEE * (0.95 + 0.02 * math.sin(j * 1.7))
+            tris(Ps, Ns, Cs)
+            Pv = gitter(VK_); Nv = normalen(Pv, True); Cv = np.zeros((Pv.shape[0] - 1, Pv.shape[1] - 1, 3)); holz = np.array(graben.HOLZ)
+            for a_ in range(Cv.shape[0]):
+                fa = 0.92 + 0.16 * _hash01(ss[idx[a_]] // 1.2 + 7 * sd)                                     # je Hurde (1,2 m) ein anderer Ton
+                for j in range(Cv.shape[1]): Cv[a_, j] = holz * fa * (0.78 if j % 2 else 1.08) * (0.62 if j == 0 else 1.0)     # Flechtlagen hell/dunkel, unten Erde
+            tris(Pv, Nv, Cv)
+            for a_, i in enumerate(idx):                                                          # Pfaehle 4 cm vor der Verkleidung
+                if (ss[i] % 1.2) >= st or tp[a_] < 0.7: continue
+                u, v, z, w = self.auf(B, ss[i]); nx, ny = -math.sin(w) * sd, math.cos(w) * sd; d = 0.64
+                p0 = (self.x0 + u + nx * d, self.y0 + v + ny * d, float(self.G.z(u + nx * d, v + ny * d)) - 0.10); I.limb(g, p0, (p0[0] + nx * 0.07, p0[1] + ny * 0.07, p0[2] + 0.10 + 1.24 * H[i] * tp[a_]), 0.045, 0.04, tuple(holz * 0.85), 6)
+        wand(1, 0.0, send); wand(-1, 0.0, S[-1] - 31.6); wand(-1, S[-1] - 26.4, send)                 # Ausweiche: hier stehen die zwei vom abgeloesten Regiment
         return g
     def _bahn(self, uu, vv):
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(uu), np.diff(vv)))]); zz = np.array([self.G.z(float(u), float(v)) for u, v in zip(uu, vv)]); return (s, uu, vv, zz)
@@ -261,11 +304,11 @@ class Szene:
     def _baum(self):
         """N: kleine Fichte mit Kerzen auf der Brustwehr."""
         v = self.vB; u = self.uc(v) - 2.3; z = self.G.z(u, v); g = Geo(); self.kerzen = []; gr = (0.13, 0.27, 0.16)
-        I.limb(g, (0, 0, 0), (0, 0, 0.30), 0.035, 0.03, (0.26, 0.18, 0.11), 8); g.box((-0.16, -0.16, 0.0), (0.16, 0.16, 0.06), (0.30, 0.22, 0.15))
-        for k, (z0, z1, r0) in enumerate(((0.22, 0.72, 0.46), (0.52, 0.98, 0.36), (0.80, 1.22, 0.26), (1.06, 1.46, 0.16))):
-            c = Geo(); c.revolve([(r0, z0), (r0 * 0.55, z0 + (z1 - z0) * 0.5), (0.02, z1), (0.0, z1)], 12, tuple(x * (0.9 + 0.08 * k) for x in gr)); I.add(g, c)
-            for j in range(4 if k < 3 else 2):
-                w = j * 2 * math.pi / (4 if k < 3 else 2) + 0.6 * k; p = (r0 * 0.86 * math.cos(w), r0 * 0.86 * math.sin(w), z0 + 0.05); I.limb(g, p, (p[0], p[1], p[2] + 0.09), 0.014, 0.014, (0.93, 0.90, 0.80), 6); self.kerzen.append((self.x0 + u + p[0], self.y0 + v + p[1], z + p[2] + 0.125))
+        g.box((-0.16, -0.16, 0.0), (0.16, 0.16, 0.06), (0.33, 0.28, 0.20))                                      # Stamm: in fichte()
+        # Runde 14 (Pruefer 1329–1334: glatte Kegel, Kerzen als grosse Kugeln): gestufte, unregelmaessige Zweiglagen (r_hand.fichte), kleine Kerzen
+        from r_hand import fichte
+        for p in fichte(g, (0.0, 0.0, 0.06), 1.42, 0.47, np.random.default_rng(1326), lagen=4, z0=0.20, gruen=np.array(gr) * 0.92, kerzen=(4, 4, 3, 0)):
+            self.kerzen.append((self.x0 + u + p[0], self.y0 + v + p[1], z + p[2]))
         self.pB = (u, v, z); b = Geo(); I.add(b, g, I.place(self.x0 + u, self.y0 + v, z, 0.0)); self.m_baum = self.R.mesh(b)
         f = Geo(); f.sphere((0, 0, 0), 1.0, (1.0, 0.80, 0.42), 1.0, 8, 6); self.m_flamme = self.R.mesh(f)
         self.vGl = v + 1.5; self.vOf = v - 2.6
@@ -591,7 +634,7 @@ class Szene:
     def kamerad(self, t, dyn):
         """Runde 12 (Nutzer 8:54–9:05): ein Kamerad neben Wenzl erzaehlt, was weiter unten an der Linie geschehen sein soll – die Szene erscheint in seiner Sprechblase."""
         v = getattr(self, "_vK", None)
-        if v is None: v = self._vK = self.frei(self.vW - 1.9, self.vW - 1.0)
+        if v is None: v = self._vK = self.frei2(self.vW - 2.4, self.vW - 0.75, rg=1.5)
         u = self.uc(v) - 0.56; dr = ease(ramp(t, 1311.6, 1312.6)); g = 0.5 + 0.5 * math.sin(t * 2.3); k = int(round(g * 6))
         sp = 1.0 if 1312.8 < t < 1320.0 else 0.0
         m = self.fig(("kam", int(round(dr * 6)), k if sp else -1), lambda: self.deutscher(12, reach=(None, (0.30 + 0.06 * k / 6, -0.22, 1.18 + 0.10 * k / 6)) if sp else None, turn=0.5 * dr, nod=0.05))
@@ -663,13 +706,13 @@ class Szene:
         KL = 1.9; self._vfrei = getattr(self, "_vfrei", {}); self._HK = getattr(self, "_HK", {}); gk = Geo(); n_k = 0; self.pE = []
         for k, v in enumerate((-13.0, -7.5, 1.8, 7.2, 10.0, 21.0, 25.5, 36.0, -18.0, 30.0, -4.0)):
             if abs(v - self.vB) < 3.5 or abs(v - self.vW) < 3.0: continue                       # nicht am Christbaum und nicht neben Wenzl (dort stehen der Kamerad und die Offiziere)
-            tg = t0 + 0.9 * k + 1.5; vi = self._vfrei.setdefault(k, self.frei(v - 1.2, v + 1.2)); ui = self.uc(vi) - 0.56; zi = self.G.z(ui, vi)   # im Graben neben den festen Posten
+            tg = t0 + 0.9 * k + 1.5; vi = self._vfrei.setdefault(k, self.frei2(v - 1.2, v + 1.2)); ui = self.uc(vi) - 0.56; zi = self.G.z(ui, vi)   # im Graben neben den festen Posten
             H = self._HK.get(("d", k))
             if H is None: H = self._HK[("d", k)] = KL_.krone(self.G, ui, vi)
             hoch = ease(ramp(t, 1320.8 + 0.25 * k, 1322.0 + 0.25 * k)); dz = -0.40 * (1 - hoch)          # bei Tag (die eine Regel) unten im Graben, erst zum Winken auf dem Auftritt
             if t < tg: dyn.append((self.g_wink(True, k, t) if t > 1322.6 + 0.3 * k else self.g_steh(True, k), I.place(self.x0 + ui, self.y0 + vi, zi + dz, math.pi + 0.1 * math.sin(k))))
             elif t < tg + KL:
-                c = (t - tg) / KL; P, le, re = KL_.pose(c, H, 1.0); I.put(gk, self.deutscher(k % 3, pose=P, lean=le, reach=re, nod=KL_.kopfnicken(c)), self.x0 + ui, self.y0 + vi, zi, math.pi); n_k += 1
+                c = (t - tg) / KL; P, le, re = KL_.pose(c, H, 1.0); dyn.append((self._tmp("kl_d%d" % k, self.deutscher(k % 3, pose=P, lean=le, reach=re, nod=KL_.kopfnicken(c))), I.place(self.x0 + ui, self.y0 + vi, zi, math.pi)))   # Runde 14: im eigenen Raum (Stoffmuster wandert sonst)
             else:
                 d = 1.15 * max(0.0, t - tg - KL); lim = self.ab * 0.5 - 12 - 2.0 * (k % 4); dd = min(d, lim); vr = gasse(v, dd)[0]; vv = vi + (vr - vi) * ease(min(1.0, dd / 3.0)); uu = ui - 1.15 - dd
                 zg = self.G.z(uu, vv); zz = zg + max(0.0, zi + H - zg) * (1.0 - ease(min(1.0, dd / 1.3)))
@@ -685,7 +728,7 @@ class Szene:
                 z = zi - 0.9 * (1 - ea); self.pE.append((self.x0 + u0, self.y0 + v, z))
                 dyn.append((self.g_wink(False, k % 3, t) if ea > 0.95 and k % 4 != 3 else self.g_steh(False, k % 3), I.place(self.x0 + u0, self.y0 + v, z, 0.15 * math.sin(k * 3.0))))
             elif t < tg + KL:
-                c = (t - tg) / KL; P, le, re = KL_.pose(c, H, 1.0); I.put(gk, self.brite(k % 3, pose=P, lean=le, reach=re, nod=KL_.kopfnicken(c)), self.x0 + u0, self.y0 + v, zi, 0.0); n_k += 1
+                c = (t - tg) / KL; P, le, re = KL_.pose(c, H, 1.0); dyn.append((self._tmp("kl_b%d" % k, self.brite(k % 3, pose=P, lean=le, reach=re, nod=KL_.kopfnicken(c))), I.place(self.x0 + u0, self.y0 + v, zi, 0.0)))
             else:
                 dd = min(d, lim); vr = gasse(v, dd)[0]; uu = u0 + 1.15 + dd; zg = self.G.z(uu, vr); zz = zg + max(0.0, zi + H - zg) * (1.0 - ease(min(1.0, dd / 1.3)))
                 if d < lim: self.geher_z(dyn, False, k % 2, uu, vr, math.atan2(gasse(v, dd)[1], 1.0), d, zz)
@@ -720,7 +763,7 @@ class Szene:
         if e > 0.999:
             for k, p in enumerate(self.kerzen):
                 an = ease(ramp(t, 1330.0 + 0.16 * k, 1330.4 + 0.16 * k))
-                if an > 0: f = 1.0 + 0.06 * math.sin(t * 2.6 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.016, 0.016, 0.034 * f), emis=1.0, lit=0.0, alpha=an); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.03, 0.0, 0.085), emis=1.0, lit=0.0, alpha=0.16 * an * f, depth_write=False)
+                if an > 0: f = 1.0 + 0.06 * math.sin(t * 2.6 + k * 2.4); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.018, 0.0, 1.0) @ I.sc(0.011, 0.011, 0.024 * f), emis=1.0, lit=0.0, alpha=an); R.draw(self.m_flamme, I.place(p[0], p[1], p[2] + 0.02, 0.0, 1.0) @ I.sc(0.034, 0.034, 0.044), emis=1.0, lit=0.0, alpha=0.09 * an * f, depth_write=False)
         o = Overlay(cam)
         if lup is not None:
             an = cam.px((pl[0], pl[1], pl[2] + 1.2))

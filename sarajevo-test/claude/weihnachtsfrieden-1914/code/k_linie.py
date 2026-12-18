@@ -154,7 +154,7 @@ class Szene:
         ue = None if s is None else float(MS.s1(0.43, 0.57, float(W.grab(s, MS.YW))))
         def voll(ueb=None):
             W.licht(0.0); R.sonne([W.m_mitte, W.m_dorf], center=(self.gx - 20.0, 1012.0, self.zb), radius=170.0, soft=2.5, staerke=0.42); W._schatten = None
-            W.welt(cam, t, 0.0, grab=gr); W.schanzen(s, t, LAUF, tempo=1.0 if t < 525.9 else 1.5, ueb=ueb)
+            W.welt(cam, t, 0.0, grab=gr); W.schanzen(s, t, LAUF, tempo=1.0 if t < 525.9 else 1.5, tempo_ab=525.9, ueb=ueb, nah=(cam.target[0], cam.target[1], 45.0) if cam.dist < 60.0 else None)
             a = sm(t, 528.9, 530.1); a0 = 0.8 * ramp(t, 517.5, 517.9) * (1 - sm(t, 518.8, 519.9))
             if a0 > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a0, emis=1.5, depth=False)
             if a > 0: R.line(W.l_rot, (1.0, 0.16, 0.12), 3.6, a * (0.35 + 0.65 * sm(cam.dist, 150.0, 400.0)), emis=1.5, depth=False); R.line(W.l_rot_nah, (1.0, 0.16, 0.12), 3.6, a * (1 - sm(cam.dist, 150.0, 400.0)) * 0.9, emis=1.5, depth=False)
@@ -162,9 +162,7 @@ class Szene:
             KG.tafel(o, "THE FRONT STANDS STILL", "FLANDERS · NOVEMBER 1914", auf(t, 517.8, 522.3) * (1 - ka))
             KG.tafel(o, "HOLES · TRENCHES · ONE LINE", "WEEKS IN SECONDS", auf(t, 526.2, 530.4) * (1 - ka))
             self.karte_yp(o, t, ka); return self.ende(o)
-        if ue is not None and 0.0 < ue < 1.0 and cam.dist < 60.0:                               # der Wechsel kniend -> stehend als Bildblende (kein Sprung)
-            A = voll(0).astype(np.float32); B_ = voll(1).astype(np.float32); return (A * (1 - ue) + B_ * ue + 0.5).astype(np.uint8)
-        return voll()
+        return voll()                                                                            # Pruefrunde: kniend -> stehend jetzt als Zwischenhaltung in MS.schanzen(nah=...) statt Bildblende (Doppelfigur 526,2 s)
 
     def karte_yp(self, o, t, ka1):
         """530,3–537,9 Karte: der Platz des Regiments in der Linie – 10 km suedlich von Ypern, vor Messines; am Ende leicht hinein nach Messines."""
@@ -295,15 +293,25 @@ class Szene:
         for j in range(9): a_ = j * 2 * math.pi / 9; I.limb(g, (0.42 * math.cos(a_), 0.42 * math.sin(a_), 0.06), (0.42 * math.cos(a_ + 0.6), 0.42 * math.sin(a_ + 0.6), 0.06), 0.08, 0.08, (0.40, 0.38, 0.35), 6)   # Steinkranz
         for j in range(4): a_ = j * 1.6; I.limb(g, (0.30 * math.cos(a_), 0.30 * math.sin(a_), 0.05), (-0.22 * math.cos(a_), -0.22 * math.sin(a_), 0.16), 0.035, 0.03, (0.20, 0.14, 0.09), 5)     # Holzscheite
         g.box((-0.7, -0.25, 0.0), (-0.4, 0.25, 0.32), (0.42, 0.34, 0.22))                         # Munitionskiste als Sitz/Tisch
-        fe = Geo(); fe.revolve([(0.0, 0.0), (0.22, 0.04), (0.16, 0.22), (0.04, 0.52), (0.0, 0.60)], 8, (1.0, 0.55, 0.16), 3.0)
-        self._rast = (ph, R.mesh(k1), R.mesh(k2), R.mesh(g), R.mesh(fe)); return self._rast
+        # Pruefrunde (Flamme war ein glatter gelber 8-Kant-Kegel): Flammenzunge = weissgelber Kern (deckend) in einer orangen Huelle (halbdurchsichtig), 14 Seiten, Tropfenform
+        prof = [(0.0, 0.0), (0.075, 0.025), (0.095, 0.09), (0.085, 0.17), (0.060, 0.26), (0.030, 0.35), (0.0, 0.42)]
+        kern = Geo(); kern.revolve([(r_ * 0.55, h_ * 0.72) for (r_, h_) in prof], 14, (1.0, 0.88, 0.55), 2.6); huelle = Geo(); huelle.revolve(prof, 14, (1.0, 0.42, 0.08), 2.2)
+        fu = Geo(); fu.sphere((0, 0, 0), 0.018, (1.0, 0.62, 0.22), 3.0, 6, 4)
+        self._rast = (ph, R.mesh(k1), R.mesh(k2), R.mesh(g), (R.mesh(kern), R.mesh(huelle), R.mesh(fu))); return self._rast
     def s_rast(self, t):
         R, W = self.R, self.W; ph, k1, k2, ring, fl = self._rast_netze(); nacht = 0.88
         x, y, z, w = W.auf_weg(W.w_ab, 7.0); fx, fy = x + 1.6 * math.sin(w), y - 1.6 * math.cos(w); fz = float(W.H(fx, fy)) + 0.02
         cam = Cam((fx, fy, fz + 0.55), 4.6 - 0.3 * sm(t, 577.8, 581.0), 90.0 - math.degrees(w) + 150.0 + 6.0 * sm(t, 577.8, 581.0), 14.0, 40.0)
         W.licht(nacht); fk = 0.85 + 0.10 * math.sin(t * 9.1) + 0.06 * math.sin(t * 13.7); R.lights = [((fx, fy, fz + 0.5), 7.0, (1.1 * fk, 0.62 * fk, 0.28 * fk))]
         W.schatten((fx, fy, fz), 40.0); W.welt(cam, t, nacht); self.fernfeuer(t)
-        R.draw(ring, I.place(fx, fy, fz, 0.0)); R.draw(fl, I.place(fx, fy, fz + 0.08, t * 0.7) @ I.sc(1.0, 1.0, fk), lit=0.0)
+        R.draw(ring, I.place(fx, fy, fz, 0.0)); m_kern, m_huelle, m_funke = fl
+        for j, (dx, dy, gr, f1, f2, p0) in enumerate(((0.0, 0.0, 1.30, 2.1, 5.3, 0.0), (0.09, 0.05, 0.95, 2.7, 6.1, 1.7), (-0.07, 0.08, 0.85, 2.4, 4.7, 3.1), (-0.04, -0.09, 0.90, 3.0, 5.9, 4.4), (0.08, -0.06, 0.70, 2.2, 6.6, 5.6))):   # fuenf Zungen, eigene Phasen, ruhig
+            hj = gr * (0.82 + 0.12 * math.sin(t * f1 + p0) + 0.06 * math.sin(t * f2 + 2.0 * p0)); bj = 1.0 + 0.10 * math.sin(t * f2 * 0.7 + p0)
+            M = I.place(fx + dx, fy + dy, fz + 0.06, p0 + 0.3 * math.sin(t * 0.9 + p0)) @ I.rx(0.10 * math.sin(t * f1 * 0.8 + p0)) @ I.ry(0.12 * math.sin(t * f1 * 0.6 + 1.3 * p0) - 0.05) @ I.sc(gr * bj, gr * bj, hj)
+            R.draw(m_kern, M, lit=0.0); R.draw(m_huelle, M, lit=0.0, alpha=0.62, depth_write=False)
+        for j in range(4):                                                                       # wenige Funken: steigen, treiben, verloeschen
+            u = (t * 0.55 + j * 0.27 + 0.13 * math.sin(j * 3.7)) % 1.0
+            if u < 0.9: R.draw(m_funke, I.place(fx + 0.06 * math.sin(j * 2.1) + 0.12 * u * math.sin(t * 1.3 + j), fy + 0.06 * math.cos(j * 2.1) + 0.10 * u, fz + 0.45 + 1.3 * u, 0.0, 1.0 - 0.6 * u), lit=0.0, alpha=1.0 - u / 0.9, depth_write=False)
         for (m, ang, r_) in ((ph[int(t * 6.5) % 12], 0.3, 1.15), (k1, 2.4, 1.1), (k2, 4.3, 1.2)):                 # Wenzl und zwei Kameraden im Kreis, Blick zum Feuer
             px_, py_ = fx + r_ * math.cos(ang), fy + r_ * math.sin(ang); R.draw(m, I.place(px_, py_, float(W.H(px_, py_)) + 0.02, ang + math.pi))
         for j in range(3): u = (t * 0.5 + j / 3.0) % 1.0; R.draw(W.m_rauch, I.place(fx + 0.3 * u, fy + 0.1 * u, fz + 0.7 + 1.6 * u, 0.0, 0.10 + 0.32 * u), alpha=0.12 * (1 - u) * min(1.0, 4.0 * u), depth_write=False)

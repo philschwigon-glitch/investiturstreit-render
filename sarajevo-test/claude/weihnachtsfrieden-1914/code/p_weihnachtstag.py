@@ -37,6 +37,9 @@ ANNAHMEN (historisch belegt ist nur, was der Sprecher sagt)
  - Fussball: belegt ist nur, was Zehmisch/der Sprecher sagt – zwei Briten bringen einen Ball, einige Maenner kicken. Runde 12 (Wunsch des Nutzers): einfache Paesse
    zwischen Briten und Deutschen, ein Tor (ohne Tafel, kein Ergebnis), ein Brite umarmt den deutschen Torschuetzen – alles ANGENOMMEN, sinnbildlich fuer das gemeinsame Spiel.
    Ort und Groesse des Platzes angenommen (jetzt 20 m suedoestlich der alten Stelle, frei von Hecke und Wassergraben).
+   Platzmarkierung (Runde 10, Wunsch des Nutzers: "Fussballfeld in den Schnee gezeichnet"): fuer 1914 NICHT belegt – belegt sind nur improvisierte Tore
+   (Muetzen, Helme). Runde 14: deshalb keine Farblinien mehr, sondern nur weiche, unregelmaessige festgetretene Spuren in leicht grauerem Schnee (ANNAHME).
+ - Bairnsfathers Fellmantel: Farbe (cremig-grau, unregelmaessig) angenommen; Friseurtuch Leinen, Kiste aus Brettern – Aussehen angenommen.
  - Einsatzbild Gheluvelt: gezeichnete Erinnerung (graue runde Muetze im Nebel), keine neue Aussage.
 """
 import math
@@ -63,11 +66,54 @@ ZIELE_K = [(33.0, -9.5), (32.2, -8.6), (31.0, -3.0), (30.2, -2.0), (31.5, 3.5), 
 TRAGEN = [([(2.0, 3.0), (-3.0, 6.2), (-8.0, 8.4), (-11.5, 9.6)], True, 1111.0), ([(-13.0, 2.0), (-13.8, 7.0), (-14.2, 12.4)], False, 1110.8)]   # (Weg, deutsch, Start)
 GEHER = [((30.0, -8.0), (14.0, -14.0), True, 1111.5), ((32.0, 6.0), (18.0, 12.0), True, 1111.0), ((-44.0, -2.0), (-30.0, 8.0), False, 1110.5), ((-46.0, 6.0), (-28.0, 14.0), False, 1111.8), ((28.0, 16.0), (16.0, 22.0), True, 1112.0)]
 EXTRA_ORTE = [(-15.5, 7.5, "feuer"), (12.5, 15.0, "kisten"), (1.0, 4.0, "helm"), (0.0, 24.0, "lied")]
+SPUR_A = 0.62                                                       # Deckkraft je Band der festgetretenen Platzspuren (drei Baender: Rand 0,30, Mitte ~0,66)
 UEB = 0.32                                                          # halbe Dauer der weichen Ueberblendung zwischen zwei Einstellungen
 
 def sm(a, b, x):
     x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 def auf(t, a, b, d=0.4): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
+
+def bahn(t, K):
+    """Weg einer Hand: K = [(Zeit, Punkt, Stuetzpunkt zum naechsten oder None), ...]; zwischen zwei Punkten weich (smoothstep), mit Stuetzpunkt als Bezierbogen."""
+    if t <= K[0][0]: return np.asarray(K[0][1], float)
+    for (t0, a, c), (t1, b, _) in zip(K[:-1], K[1:]):
+        if t <= t1:
+            u = sm(t0, t1, t); a, b = np.asarray(a, float), np.asarray(b, float)
+            if c is None: return a + (b - a) * u
+            c = np.asarray(c, float); return (1 - u) ** 2 * a + 2 * u * (1 - u) * c + u * u * b
+    return np.asarray(K[-1][1], float)
+
+def faltentuch(col=(0.80, 0.78, 0.72)):
+    """Runde 14 (Pruefer: Friseurtuch als glatte weisse Glocke, Plastiklook): Umhang als Glocke mit weichen Laengsfalten, die nach unten tiefer werden,
+    leicht welligem Saum und Farbverlauf (Leinen, nach unten und in den Faltentaelern etwas dunkler). Gleiche Grundform wie vorher (Profil unten)."""
+    pr = np.array([(0.0, 0.0), (0.16, -0.01), (0.27, -0.10), (0.31, -0.24), (0.30, -0.27)]); L = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pr, axis=0).T))])
+    S = np.linspace(0.0, L[-1], 12); R0 = np.interp(S, L, pr[:, 0]); Z0 = np.interp(S, L, pr[:, 1]); h = S / L[-1]; th = np.linspace(0.0, 2 * math.pi, 49)
+    fa = 0.6 * np.sin(9 * th + 1.3) + 0.4 * np.sin(5 * th + 0.4); amp = 0.085 * np.array([sm(0.15, 1.0, x) for x in h])
+    R = R0[:, None] * (1 + amp[:, None] * (fa[None, :] + 1.0) / 2); Z = Z0[:, None] - 0.018 * h[:, None] ** 2 * np.sin(7 * th + 2.0)[None, :]   # Falten nur nach aussen: nirgends enger als vorher
+    P = np.stack([R * np.cos(th)[None, :], R * np.sin(th)[None, :], Z], -1)
+    dT = np.roll(P, -1, 1) - np.roll(P, 1, 1); dT[:, 0] = dT[:, -1] = P[:, 1] - P[:, -2]; dH = np.gradient(P, axis=0); N = np.cross(dT, dH)
+    rad = np.stack([P[..., 0], P[..., 1], np.full(R.shape, 0.05)], -1)
+    if float(np.sum(N * rad)) < 0: N = -N
+    N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
+    ton = (1.0 - 0.09 * h[:, None] - 0.07 * amp[:, None] / 0.085 * (1 - fa[None, :]) / 2)[..., None] * np.array(col)[None, None, :]
+    T, NN, C = [], [], []
+    for i in range(len(S) - 1):
+        for j in range(len(th) - 1):
+            for ix in (((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1))):
+                T.append([P[a] for a in ix]); NN.append([N[a] for a in ix]); C.append([ton[a] for a in ix])
+    T = np.array(T); NN = np.array(NN); fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); fl = np.sum(fn * NN.mean(1), -1) < 0; T[fl] = T[fl][:, ::-1]; NN[fl] = NN[fl][:, ::-1]; C = np.array(C); C[fl] = C[fl][:, ::-1]
+    g = Geo(); g.tris(T, C, 0.0, NN); return g
+def kiste(g, x, y, z, hx, hy, h):
+    """Runde 14 (Pruefer: einfarbig oranger Wuerfel): Holzkiste aus Brettern in gedecktem Braun, je Brett ein eigener Ton, 1,5 cm Fugen, durch die der
+    3 cm zurueckliegende dunkle Kern zu sehen ist (nie zwei Flaechen naeher als 3 cm). Holzton mit r/g < 1,26 – sonst zeichnet QUAL Ziegelfugen darauf."""
+    r = np.random.default_rng(int(abs(x * 7.3 + y * 3.1) * 10) % 9973); fu = 0.015; n = 3
+    g.box((x - hx + 0.03, y - hy + 0.03, z), (x + hx - 0.03, y + hy - 0.03, z + h - 0.03), (0.17, 0.13, 0.09))
+    for k in range(n):
+        z0 = z + k * (h - 0.03) / n; z1 = z + (k + 1) * (h - 0.03) / n - fu; c = r.uniform(0.88, 1.06); col = (0.34 * c, 0.29 * c, 0.22 * c * r.uniform(0.95, 1.05))
+        g.box((x - hx, y - hy, z0), (x + hx, y + hy, z1), col)
+    for k in range(n):                                                                         # Deckel: drei Bretter quer
+        x0 = x - hx + k * 2 * hx / n + (fu / 2 if k else 0.0); x1 = x - hx + (k + 1) * 2 * hx / n - (fu / 2 if k < n - 1 else 0.0); c = r.uniform(0.92, 1.08)
+        g.box((x0, y - hy, z + h - 0.03), (x1, y + hy, z + h), (0.36 * c, 0.31 * c, 0.24 * c))
 
 # ------------------------------------------------------------------------------------------------------------------ Figuren
 def kappe(f, deutsch, schirm=None, hoch=1.06):
@@ -88,14 +134,15 @@ def deut(art=3, muetze=True, **kw):
     return f
 def leutnant(**kw):
     f = MS.landser(None, rucksack=False, art=6, nah=False, muetze=False, h=1.78, **kw); I.add(f, kappe(f, True, schirm=True, hoch=1.14), f.Hd); return f
+_rf = np.random.default_rng(55); FELL = [(c * r_, c * 0.93, c * 0.80 * b_) for c, r_, b_ in zip(_rf.uniform(0.46, 0.66, 80), _rf.uniform(0.97, 1.03, 80), _rf.uniform(0.94, 1.08, 80))]   # Runde 14: Fell cremig-grau, unregelmaessig (vorher fast weiss, 0,70–0,86)
 def bairnsfather(**kw):
     """Fellmantel (hell, zottig) und Wollmuetze, wie der Sprecher ihn beschreibt."""
-    f = front.soldat(deutsch=False, muetze=False, nah=False, h=1.76, coat=(0.80, 0.76, 0.66), legs=tuple(c * 0.86 for c in KHK), **kw); hr = f.hr; s = f.s; m = Geo(); wolle = (0.40, 0.35, 0.24)
+    f = front.soldat(deutsch=False, muetze=False, nah=False, h=1.76, coat=(0.60, 0.56, 0.46), legs=tuple(c * 0.86 for c in KHK), **kw); hr = f.hr; s = f.s; m = Geo(); wolle = (0.40, 0.35, 0.24)
     m.revolve([(hr * 1.07, hr * 0.30), (hr * 1.09, hr * 0.52), (hr * 1.03, hr * 0.56), (hr * 1.02, hr * 0.80), (hr * 0.86, hr * 1.08), (hr * 0.5, hr * 1.24), (1e-4, hr * 1.29)], 18, wolle); m.sphere((0, 0, hr * 1.30), hr * 0.20, tuple(c * 1.1 for c in wolle), 0.0, 8, 6); I.add(f, m, f.Hd)
     z = Geo(); r = np.random.default_rng(5)
     for k in range(80):
         a = r.uniform(0, 2 * math.pi); h = r.uniform(0.04, 0.55); rr = float(np.interp(h, [0.04, 0.28, 0.44, 0.55], [0.200, 0.205, 0.225, 0.200])) * s; c = r.uniform(0.70, 0.86)
-        z.sphere((0.80 * rr * math.cos(a), 0.94 * rr * math.sin(a), h * s), r.uniform(0.045, 0.055) * s, (c, c * 0.96, c * 0.84), 0.0, 7, 5)
+        z.sphere((0.80 * rr * math.cos(a), 0.94 * rr * math.sin(a), h * s), r.uniform(0.045, 0.055) * s, FELL[k % len(FELL)], 0.0, 7, 5)
     I.add(f, z, f.T); return f
 def graeber(u, deutsch, art=3):
     """Schanzender mit dem Spaten (Umlauf u = 0..1), nach messines.graeber – fuer beide Seiten."""
@@ -316,25 +363,30 @@ class Szene:
         self.fp = np.array(self.fg) + self.fd * 6.0; k = Geo(); k.box((-0.16, -0.13, 1.18), (0.16, 0.13, 1.42), (0.20, 0.14, 0.09)); k.box((0.16, -0.085, 1.22), (0.27, 0.085, 1.38), (0.09, 0.08, 0.08)); k.sphere((0.28, 0, 1.30), 0.045, (0.55, 0.60, 0.68), 0.2, 10, 6)
         for a in (0.0, 2.1, 4.2): I.limb(k, (0.0, 0.0, 1.18), (0.50 * math.cos(a), 0.50 * math.sin(a), 0.0), 0.026, 0.024, HOLZ, 6)
         q = self.fp - self.fd * 0.0; self.put(g, k, q[0], q[1], ang + math.pi)
-        self.m_foto = self.R.mesh(g); self.m_platz = self.R.mesh(self._platz())
+        self.m_foto = self.R.mesh(g); gp, gs = self._platz(); self.m_platz = self.R.mesh(gp); self.m_spur = self.R.mesh(gs)
 
     def _platz(self):
-        """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien und Mittellinie als festgetretene Spur im Schnee
-        (5 cm ueber dem Boden, 18 cm breit), Mittelkreis, Tore aus je zwei Muetzen. ANGENOMMEN: Form und Groesse (16 x 12 m, ein Bolzplatz)."""
-        g = Geo(); C = (0.50, 0.52, 0.58); u0, u1, v0, v1 = PLATZ; um = (u0 + u1) / 2; vm = (v0 + v1) / 2
-        def spur(P, b=0.26):
-            for (a1, c1), (a2, c2) in zip(P[:-1], P[1:]):
-                L = math.hypot(a2 - a1, c2 - c1); n = max(1, int(L / 0.8)); e = ((c1 - c2) / L * b / 2, (a2 - a1) / L * b / 2)
-                for i in range(n):
-                    p1 = (a1 + (a2 - a1) * i / n, c1 + (c2 - c1) * i / n); p2 = (a1 + (a2 - a1) * (i + 1) / n, c1 + (c2 - c1) * (i + 1) / n)
-                    Q = [self.W(p1[0] - e[0], p1[1] - e[1], 0.05), self.W(p2[0] - e[0], p2[1] - e[1], 0.05), self.W(p2[0] + e[0], p2[1] + e[1], 0.05), self.W(p1[0] + e[0], p1[1] + e[1], 0.05)]
-                    g.quads(np.array([Q], np.float32), C)
+        """Runde 10 (Nutzer 6:59: ein echtes Fussballfeld in den Schnee gezeichnet): Seitenlinien, Mittellinie und Mittelkreis, Tore aus je zwei Muetzen.
+        Runde 14 (Pruefer: harte blauviolette Baender wirkten wie Farbe auf einer Eisbahn): die Linien sind jetzt weiche, unregelmaessige, festgetretene Spuren
+        in nur leicht grauerem Schnee – drei halbdurchsichtige Baender uebereinander (Mitte dichter, Rand weich), Verlauf und Breite schwanken, kleine Luecken;
+        5 cm ueber dem Boden, ohne Tiefenschreiben gezeichnet (siehe welt). ANGENOMMEN: Form und Groesse (16 x 12 m) und dass das Feld ueberhaupt markiert war –
+        belegt sind fuer den Weihnachtsfussball 1914 nur improvisierte Tore (Muetzen, Helme). -> (Geo Tore, Geo Spuren)"""
+        g = Geo(); sp = Geo(); C = (0.52, 0.53, 0.58); u0, u1, v0, v1 = PLATZ; um = (u0 + u1) / 2; vm = (v0 + v1) / 2; r = np.random.default_rng(14)
+        def spur(P, b=0.40):
+            P = np.array(P, float); L = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0.0], np.cumsum(L)]); n = max(3, int(cum[-1] / 0.35) + 1); S = np.linspace(0.0, cum[-1], n)
+            X = np.interp(S, cum, P[:, 0]); Y = np.interp(S, cum, P[:, 1]); dx, dy = np.gradient(X), np.gradient(Y); nl = np.hypot(dx, dy); nx, ny = -dy / nl, dx / nl
+            ph = r.uniform(0.0, 6.3, 4); quer = 0.05 * np.sin(S * 0.9 + ph[0]) + 0.025 * np.sin(S * 2.3 + ph[1]); X = X + nx * quer; Y = Y + ny * quer
+            w = b * (0.85 + 0.22 * np.sin(S * 1.3 + ph[2]) + 0.10 * np.sin(S * 3.7 + ph[3]) + r.uniform(-0.06, 0.06, n)); luecke = r.random(n) < 0.07
+            for f in (1.0, 0.62, 0.30):
+                Q = [[self.W(X[i] - nx[i] * w[i] * f / 2, Y[i] - ny[i] * w[i] * f / 2, 0.05), self.W(X[i + 1] - nx[i + 1] * w[i + 1] * f / 2, Y[i + 1] - ny[i + 1] * w[i + 1] * f / 2, 0.05),
+                      self.W(X[i + 1] + nx[i + 1] * w[i + 1] * f / 2, Y[i + 1] + ny[i + 1] * w[i + 1] * f / 2, 0.05), self.W(X[i] + nx[i] * w[i] * f / 2, Y[i] + ny[i] * w[i] * f / 2, 0.05)] for i in range(n - 1) if not luecke[i]]
+                if Q: sp.quads(np.array(Q, np.float32), C)
         spur([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)]); spur([(um, v0), (um, v1)])
-        spur([(um + 1.8 * math.cos(a), vm + 1.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)])
+        spur([(um + 1.8 * math.cos(a), vm + 1.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)])
         for uu in (u0, u1):                                                                     # Tore: je zwei Muetzen im Schnee
             for dv in (-1.6, 1.6):
                 p = self.W(uu, vm + dv, 0.0); m = Geo(); m.revolve([(0.11, 0.0), (0.11, 0.07), (0.0, 0.08)], 12, (0.36, 0.38, 0.33) if uu < um else (0.44, 0.38, 0.24)); I.add(g, m, I.tr(*p))
-        return g
+        return g, sp
 
     def _mesh(self, name, geo):
         R = self.R; alt = self.tmp.pop(name, None)
@@ -407,7 +459,7 @@ class Szene:
             st = sm(t0 + Lg / v_ - 0.2, t0 + Lg / v_ + 0.6, ta); sk = sm(t0 + Lg / v_ + 0.8, t0 + Lg / v_ + 2.6, ta); lo = sm(t0 + Lg / v_ + 2.8, t0 + Lg / v_ + 4.0, ta)
             key = None if st < 1.0 else ("tr", j, round(sk, 2), round(lo, 2))
             tg = self.fig(key, lambda: trage2(0.0, deutsch, 1.0, sk, lo)) if key else trage2(s / 1.30 + 0.3 * j, deutsch, st, sk, lo)
-            self.put(g, tg, q[0], q[1], math.atan2(e[1], e[0])); P["trage%d" % j] = self.W(q[0], q[1], 2.0)
+            self.put(g, tg, q[0], q[1], math.atan2(e[1], e[0])); vt = q + e / max(1e-6, float(np.linalg.norm(e))) * 1.12; P["trage%d" % j] = self.W(vt[0], vt[1], 1.86)   # Runde 14: Schildanker auf dem Kopf des vorderen Traegers (vorher 2 m ueber der Trage – wanderte auf leeren Schnee)
         # Gehende ins Feld (Deutsche aus dem Osten, Briten aus dem Westen), bleiben bei den Gruppen stehen
         for j, (a, b, deutsch, t0) in enumerate(GEHER):
             a, b = np.array(a, float), np.array(b, float); L = float(np.linalg.norm(b - a)); e = (b - a) / L; w = min(L, max(0.0, 1.05 * (ta - t0))); q = a + e * w
@@ -422,14 +474,13 @@ class Szene:
         # 4 · Williamson und ein Deutscher am Grab
         du, dv = self.wgrab; d1 = sm(1131.4, 1133.2, ta); red_w = sm(1133.3, 1134.0, ta) * (1 - sm(1139.2, 1139.9, ta)); red_d = sm(1140.2, 1140.8, ta) * (1 - sm(1148.8, 1149.4, ta)); hand = sm(1146.3, 1147.3, ta) * (1 - sm(1150.2, 1151.4, ta))
         pw0, pd0 = np.array((du - 0.35, dv - 1.75)), np.array((du + 1.05, dv - 1.55)); e = (pd0 - pw0) / np.linalg.norm(pd0 - pw0); a0 = math.atan2(e[1], e[0]); st = sm(1145.4, 1146.6, ta)
-        pw = pw0 + e * 0.32 * st; pd = pd0 - e * 0.30 * st; sep = float(np.linalg.norm(pd - pw)); vf = sep / 2 - 0.02
+        pw = pw0 + e * 0.32 * self._schritt(st, False); pd = pd0 - e * 0.30 * self._schritt(st, True); sep = float(np.linalg.norm(pd - pw)); vf = sep / 2 - 0.02
         aw = (math.pi / 2 - 1.15 * d1) * (1 - st) + a0 * st; ad = (math.pi / 2 + 1.35 * d1) * (1 - st) + (a0 + math.pi) * st; sch = 0.03 * math.sin(ta * 9.0) * sm(1147.2, 1147.6, ta) * (1 - sm(1149.0, 1149.6, ta))
-        kww = dict(walk=round(0.32 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}; kwd = dict(walk=round(0.30 * st / 1.44, 4)) if 0.01 < st < 0.99 else {}
         rw = (None, (0.34 + 0.05 * red_w * math.sin(ta * 2.6), -0.14, 1.12)) if hand < 0.02 else (None, (0.34 + (vf - 0.34) * hand, -0.14 + 0.13 * hand, 1.12 - 0.12 * hand + sch))
-        f = brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1 * (1 - st), reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 and ta < 1149.0 else rw, h=1.76, **kww)
+        f = self._kleinschritt(st, lambda **kx: brit(nod=0.38 * (1 - d1) + 0.03 * red_w * math.sin(ta * 2.1), lean=0.05, turn=-0.25 * d1 * (1 - st), reach=((0.18, 0.05, 0.92), (0.18, -0.05, 0.92)) if red_w < 0.02 and hand < 0.02 and ta < 1149.0 else rw, h=1.76, **kx))
         self.put(g, f, pw[0], pw[1], aw); P["wil"] = self.W(pw[0], pw[1], 1.92)
         rd = (None, (0.30 + 0.05 * red_d * math.sin(ta * 2.4) + (vf - 0.30) * hand, -0.12 + 0.11 * hand, 1.10 - 0.10 * hand + sch)) if red_d > 0.02 or hand > 0.02 else None
-        f = deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1 * (1 - st), reach=rd, h=1.73, **kwd)
+        f = self._kleinschritt(st, lambda **kx: deut(2, nod=0.30 * (1 - d1) + 0.03 * red_d * math.sin(ta * 2.3), turn=0.2 * d1 * (1 - st), reach=rd, h=1.73, **kx))
         self.put(g, f, pd[0], pd[1], ad); P["dt"] = self.W(pd[0], pd[1], 1.89)
         # 5 · Bairnsfather und der Leutnant
         g1 = sm(1156.2, 1157.2, ta) * (1 - sm(1159.9, 1160.5, ta)); sn = max(math.exp(-((ta - 1158.0) / 0.16) ** 2), math.exp(-((ta - 1159.5) / 0.16) ** 2)); g2 = sm(1160.3, 1161.3, ta) * (1 - sm(1164.5, 1165.5, ta)); ab1 = ta > 1158.0; ab2 = ta > 1159.5
@@ -447,21 +498,7 @@ class Szene:
             if on: f.sphere((0.158, 0.0, z_), 0.017, (0.16, 0.17, 0.16), 0.0, 8, 6)
         self.put(g, f, BX + 0.80, BY, math.pi); P["lt"] = self.W(BX + 0.80, BY, 1.98)
         # 6 · zwei tauschen die Muetzen
-        t = ta - 1169.3; D = 0.95; r1 = sm(0.0, 0.5, t) * (1 - sm(0.5, 1.2, t)); ex = sm(0.5, 1.2, t) * (1 - sm(1.8, 2.5, t)); nimm = sm(1.0, 1.7, t) * (1 - sm(1.8, 2.6, t)); kopf = sm(1.8, 2.6, t) * (1 - sm(2.8, 3.4, t)); F_ = []
-        lach = 0.08 * math.sin(ta * 1.3) * sm(3.4, 4.4, t)
-        for j, deutsch in enumerate((False, True)):
-            rr = (0.10 + 0.32 * ex, -0.13 - 0.05 * ex, 0.95 + 0.72 * r1 + 0.20 * ex) if (r1 > 0.02 or ex > 0.02) else None; ll = None
-            if kopf > 0.02: ll = (0.10, 0.13, 1.10 + 0.57 * kopf)
-            elif nimm > 0.02: ll = (0.10 + 0.43 * nimm, 0.13 + 0.05 * nimm, 0.95 + 0.20 * nimm)
-            kw = dict(reach=(ll, rr), nod=0.08 - lach, h=1.74); f = deut(3, muetze=False, **kw) if deutsch else brit(muetze=False, **kw); F_.append(f)
-        for j, f in enumerate(F_):
-            eigen = kappe(f, j == 1); fremd = kappe(f, j == 0); hr_ = f.hr
-            if t < 0.5: I.add(f, eigen, f.Hd)
-            elif t < 1.8: I.add(f, eigen, I.tr(*(np.asarray(f.hands[1], float) + (0.02, 0, -hr_ * 0.55))))
-            elif t < 2.6: I.add(f, fremd, I.tr(*(np.asarray(f.hands[0], float) + (0.02, 0, -hr_ * 0.55))))
-            else: I.add(f, fremd, f.Hd)
-            self.put(g, f, TX - D / 2 + (D if j else 0.0), TY, math.pi if j else 0.0)
-        P["tausch"] = self.W(TX, TY, 1.95)
+        self.muetzentausch(g, ta, P)
         # 7 · der Fotograf; zwei treten noch in die Reihe
         f = self.fig("fotograf", lambda: deut(8, lean=0.22, nod=0.2, reach=((0.36, 0.12, 1.26), (0.36, -0.12, 1.26)))); q = self.fp + self.fd * 0.52; self.put(g, f, q[0], q[1], self.fang + math.pi)
         for j, i in enumerate((0, 5)):
@@ -474,6 +511,58 @@ class Szene:
         # 9 · Fussball
         self.fussball(g, ta, P)
         return g, P
+
+    # Runde 14 (Pruefer: Riesenschritt-Grätsche fuer 30 cm, dann schnappten die Beine zusammen): EIN kleiner Schritt aus dem Stand in den Stand –
+    # Gangaufnahme vom Durchschwung zum naechsten Durchschwung (Phase 0,33 -> 0,83), mit dem Stand auf halbe Schrittweite ueberblendet, an den Enden ganz Stand;
+    # der Koerper rueckt so vor, dass der tragende Fuss am Boden stehen bleibt (aus den Fusspunkten berechnet, auf die Strecke normiert).
+    KS_W = 0.5
+    def _ks_env(self, u): return self.KS_W * sm(0.0, 0.15, u) * (1 - sm(0.85, 1.0, u))
+    def _kleinschritt(self, u, mk):
+        if u <= 0.0 or u >= 1.0: return mk()
+        return KL.blend(mk(), mk(walk=0.33 + 0.5 * u), self._ks_env(u))
+    def _schritt(self, u, deutsch):
+        """Vorruecken 0..1 des Koerpers ueber den kleinen Schritt (u = 0..1)."""
+        T = self._zc.get(("schritt", deutsch))
+        if T is None:
+            mk = (lambda **k: deut(2, h=1.73, **k)) if deutsch else (lambda **k: brit(h=1.76, **k))
+            U = np.linspace(0.0, 1.0, 61); FS = np.array(mk().feet, float); X = [0.0]; Fv = None
+            for uu in U:
+                w = self._ks_env(uu); F = (1 - w) * FS + w * np.array(mk(walk=0.33 + 0.5 * uu).feet, float)
+                if Fv is not None: k = int(np.argmin(F[:, 2] + Fv[:, 2])); X.append(X[-1] - (F[k, 0] - Fv[k, 0]))
+                Fv = F
+            X = np.maximum.accumulate(np.array(X)); T = self._zc[("schritt", deutsch)] = (U, X / X[-1])
+        return float(np.interp(u, T[0], T[1]))
+
+    def muetzentausch(self, g, ta, P):
+        """Runde 14 (Pruefer: Pose sprang in einem Bild, Muetzen steckten ineinander): jeder nimmt mit der Rechten die eigene Muetze ab und haelt sie dem
+        anderen hin; der fasst sie mit der Linken am Rand. Erst wenn beide Haende an derselben Muetze sind, wechselt sie den Besitzer; dann setzt jeder die
+        fremde auf und dreht sie dabei um (Schirm nach vorn). Die zwei Muetzen bleiben 40 cm auseinander; alle Handwege weich (Bezier, smoothstep)."""
+        t = ta - 1169.3; D = 0.95; lach = 0.08 * math.sin(ta * 1.3) * sm(3.4, 4.4, t); akt = sm(-0.05, 0.30, t) * (1 - sm(3.05, 3.40, t))
+        mk = lambda j, **kw: deut(3, muetze=False, nod=0.08 - lach, h=1.74, **kw) if j == 1 else brit(muetze=False, nod=0.08 - lach, h=1.74, **kw)
+        r0 = self.fig(("mt_ruhe", 0), lambda: mk(0)) if lach == 0.0 else mk(0); hr = r0.hr; Hc = np.asarray(r0.Hd[:3, 3], float)
+        Rl, Rr = (np.asarray(h, float) for h in r0.hands); c_, zc = 0.20, 1.05; af, ah, b = 1.05 * hr, 1.25 * hr, 0.55 * hr
+        off = lambda phi, r: np.array((r * math.cos(phi), r * math.sin(phi), -b))                      # Muetzenmitte minus Hand
+        sg, sr = sm(0.70, 1.35, t), sm(1.85, 2.45, t); oG = off(math.pi / 2 * (1 - sg), ah + (af - ah) * sg); oR = off(-math.pi / 2 * sr, af + (ah - af) * sr)
+        gR = Hc + (0.0, -ah, b); gL = Hc + (0.0, ah, b); eR = np.array((D / 2 - af, -c_, zc + b)); eL = np.array((D / 2 - af, c_, zc + b))
+        KR = [(0.0, Rr, (0.26, -0.34, 1.30)), (0.55, gR, None), (0.70, gR, (0.30, -0.30, 1.45)), (1.35, eR, None), (1.85, eR, (0.26, -0.30, 0.95)), (2.45, Rr, None)]
+        KLi = [(0.95, Rl, (0.22, 0.30, 0.98)), (1.55, eL, None), (1.85, eL, (0.36, 0.34, 1.62)), (2.45, gL, None), (2.65, gL, (0.22, 0.34, 1.35)), (3.15, Rl, None)]
+        hl, hr_ = bahn(t, KLi), bahn(t, KR); M = []; Hd = []; HN = []
+        for j in (0, 1):
+            Mj = I.place(*self.W(TX - D / 2 + D * j, TY), math.pi if j else 0.0); M.append(Mj)
+            if akt < 0.001: f = mk(j); d = f; HN.append((Rl, Rr))
+            else:
+                f = mk(j, reach=(tuple(hl), tuple(hr_))); HN.append(tuple(np.asarray(h, float) for h in f.hands))
+                d = f if akt > 0.999 else KL.blend(self.fig(("mt_ruhe", j), lambda: mk(j)) if lach == 0.0 else mk(j), f, akt)
+            I.add(g, d, Mj); Hd.append(np.asarray(f.Hd, float))
+        for k in (0, 1):                                                                              # Muetze k gehoert zuerst Figur k, dann Figur 1-k
+            o_ = 1 - k; kap = self.fig(("mt_kappe", k), lambda: kappe(r0, k == 1))
+            kopf_k = M[k] @ Hd[k]; kopf_o = M[o_] @ Hd[o_]
+            hand_k = M[k] @ I.tr(*(HN[k][1] + oG)); hand_o = M[o_] @ I.tr(*(HN[o_][0] + oR)) @ I.rz(math.pi * (1 - sm(1.95, 2.40, t)))
+            if t < 1.55: W_ = kopf_k + (hand_k - kopf_k) * sm(0.55, 0.70, t)
+            elif t < 1.85: W_ = hand_k + (hand_o - hand_k) * sm(1.60, 1.80, t)
+            else: W_ = hand_o + (kopf_o - hand_o) * sm(2.45, 2.65, t)
+            I.add(g, kap, W_)
+        P["tausch"] = self.W(TX, TY, 1.95)
 
     def _trauernd(self, k, deutsch):
         kw = dict(nod=0.45, lean=0.06, reach=((0.16, 0.05, 0.92), (0.16, -0.05, 0.92)))
@@ -494,11 +583,11 @@ class Szene:
         ak = -2.2; e = np.array((math.cos(ak), math.sin(ak))); n_ = np.array((-e[1], e[0])); kp = self.W(FX, FY)
         z_ = 1.30 * ta; ny = 0.12 * math.sin(z_ * 0.5); nd = 0.22 + 0.10 * math.sin(z_ * 0.31)
         f = deut(5, muetze=False, kneel=True, nod=round(nd, 3), turn=round(-0.6 * ny, 3), lean=0.04, reach=((0.26, 0.11, 0.56), (0.26, -0.11, 0.56)))
-        tuch = Geo(); tuch.revolve([(0.0, 0.0), (0.16, -0.01), (0.27, -0.10), (0.31, -0.24), (0.30, -0.27)], 16, (0.93, 0.93, 0.90)); I.add(f, tuch, f.T @ I.tr(0, 0, 0.60 * f.s) @ I.sc(0.80, 1.0, 1.0))
+        tuch = self.fig("tuch", faltentuch); I.add(f, tuch, f.T @ I.tr(0, 0, 0.60 * f.s) @ I.sc(0.80, 1.0, 1.0))
         self.put(g, f, FX, FY, ak)
         g.box((kp[0] - 0.30, kp[1] - 0.20, kp[2] - 0.02), (kp[0] + 0.30, kp[1] + 0.20, kp[2] + 0.10), (0.50, 0.45, 0.36))
         m = Geo(); m.revolve([(0.11, 0.0), (0.11, 0.07), (0.0, 0.08)], 12, (0.36, 0.38, 0.33)); I.add(g, m, I.tr(*self.W(FX + 0.75 * n_[0], FY + 0.75 * n_[1], 0.0)))          # seine Muetze im Schnee
-        ki = np.array((FX, FY)) + n_ * -0.95 + e * 0.2; pk = self.W(ki[0], ki[1]); g.box((pk[0] - 0.24, pk[1] - 0.18, pk[2]), (pk[0] + 0.24, pk[1] + 0.18, pk[2] + 0.42), (0.44, 0.34, 0.22))
+        ki = np.array((FX, FY)) + n_ * -0.95 + e * 0.2; pk = self.W(ki[0], ki[1]); kiste(g, pk[0], pk[1], pk[2], 0.24, 0.18, 0.42)
         s = Geo(); s.revolve([(0.0, 0.0), (0.12, 0.0), (0.14, 0.07), (0.0, 0.06)], 14, (0.66, 0.68, 0.70)); I.add(g, s, I.tr(pk[0] + 0.06, pk[1], pk[2] + 0.42)); g.box((pk[0] - 0.18, pk[1] - 0.02, pk[2] + 0.42), (pk[0] - 0.05, pk[1] + 0.02, pk[2] + 0.44), (0.80, 0.80, 0.82))
         # der Friseur geht in kleinen Schritten um den Kopf: von hinten-links nach hinten-rechts und zurueck (Umlauf 9 s)
         w = 0.5 - 0.5 * math.cos(2 * math.pi * ((ta - 1150.0) / 9.0)); wa = -2.2 + math.pi + (-0.75 + 1.5 * w); r_ = 0.56; pos = np.array((FX, FY)) + r_ * np.array((math.cos(wa), math.sin(wa))); blick = wa + math.pi
@@ -532,7 +621,7 @@ class Szene:
     def _spur(self, j):
         heim = self.HEIM[j]; S = []
         if j == 0: S += [(1183.3, (-38.4, -3.0)), (1189.6, (-29.2, -3.6)), (1190.3, (-29.1, -3.6)), (1191.6, (-28.0, -2.6))]
-        elif j == 1: S += [(1183.3, (-38.0, -4.3)), (1189.6, (-28.9, -5.0)), (1190.6, (-24.6, -6.2)), (1192.18, (-22.95, -5.55)), (1192.6, (-22.4, -5.2)), (1193.9, (-21.0, -3.25)), (1196.0, (-21.0, -3.25)), (1199.0, (-21.0, -3.25))]
+        elif j == 1: S += [(1183.3, (-38.0, -4.3)), (1189.6, (-28.9, -5.0)), (1190.6, (-24.6, -6.2)), (1192.18, (-22.95, -5.55)), (1192.6, (-22.4, -5.2)), (1193.9, (-20.95, -3.22)), (1194.4, (-20.61, -3.056)), (1196.0, (-20.61, -3.056)), (1199.0, (-20.61, -3.056))]   # Runde 14: bis auf 0,46 m an den Torschuetzen heran (vorher 0,9 m)
         elif j == 2: S += [(1183.3, heim), (1190.3, heim), (1191.28, (-25.55, -1.3)), (1192.2, (-25.0, -1.6))]
         elif j == 3: S += [(1183.3, heim), (1191.5, heim), (1193.0, (-20.75, -2.8)), (1193.6, (-20.2, -2.85)), (1199.0, (-20.2, -2.85))]
         else: S += [(1183.3, heim), (1193.2, heim), (1193.55, (-17.7, -3.9)), (1194.5, (-17.6, -3.9))]
@@ -560,14 +649,17 @@ class Szene:
             f = deut(2 + j, **kw) if deutsch else brit(**kw); d_ = f
             for tk, _, wer in self.KICK:                                                        # der Stoss: das Bein schwingt durch, die Arme weiten sich
                 if wer != j: continue
-                kk = sm(tk - 0.35, tk - 0.12, ta) * (1 - sm(tk + 0.22, tk + 0.50, ta))
+                kk = sm(tk - 0.35, tk - 0.12, ta) * (1 - sm(tk + 0.22, tk + 0.50, ta)); stp = -0.85 + 1.9 * sm(tk - 0.14, tk + 0.10, ta)
+                if j == 3: kk = sm(tk - 0.50, tk - 0.26, ta) * (1 - sm(tk + 0.26, tk + 0.56, ta)); stp = -1.05 * sm(tk - 0.50, tk - 0.22, ta) + 2.15 * sm(tk - 0.12, tk + 0.12, ta)   # Runde 14: der Torschuss holt deutlich aus (Bein ~0,2 s ganz hinten), Fusskontakt beim Abflug des Balls
                 if kk > 0.004:
-                    kw2 = dict(step=round(-0.85 + 1.9 * sm(tk - 0.14, tk + 0.10, ta), 3), lean=round(-0.10 * sm(tk - 0.1, tk + 0.1, ta), 3), arms=((0.35, 0.3), (0.45, 0.3)))
+                    kw2 = dict(step=round(stp, 3), lean=round(-0.10 * sm(tk - 0.1, tk + 0.1, ta) + (0.08 * sm(tk - 0.45, tk - 0.25, ta) * (1 - sm(tk - 0.1, tk + 0.1, ta)) if j == 3 else 0.0), 3), arms=((0.35, 0.3), (0.45, 0.3)))
                     d_ = KL.blend(f, deut(2 + j, **kw2) if deutsch else brit(**kw2), kk)
             if j == 4 and 1193.1 < ta < 1195.0:                                                 # der Torwart streckt sich zu spaet
                 le = sm(1193.3, 1193.6, ta) * (1 - sm(1194.2, 1194.8, ta)); d_ = f = brit(lean=round(0.35 * le, 3), reach=((0.25, 0.40 + 0.3 * le, 0.9 + 0.3 * le), (0.25, -0.20, 0.9)))
             if j in (1, 3) and hug > 0:                                                         # sie fallen sich in die Arme, wiegen sich
-                sw = 0.04 * math.sin(ta * 3.0) * hug; kw3 = dict(lean=round(0.12 * hug, 3), nod=0.1, reach=((0.30, 0.22, 1.30 + sw), (0.30, -0.22, 1.30 - sw)))
+                # Runde 14 (Pruefer: standen 0,5 m auseinander, Haende vor der eigenen Brust): Abstand 0,46 m; linker Arm ueber die rechte Schulter des anderen,
+                # rechter Arm unter dessen linkem Arm hindurch auf den Ruecken (beim anderen spiegelbildlich, die Arme kreuzen sich nicht); Brust an Brust ~10 cm Luft
+                sw = 0.02 * math.sin(ta * 3.0) * hug; kw3 = dict(lean=0.06, nod=0.05, turn=0.35, reach=((0.50, 0.19, 1.55 + sw), (0.55, -0.27, 1.12 - sw)))
                 fh = deut(2 + j, **kw3) if deutsch else brit(**kw3); d_ = KL.blend(f, fh, hug) if hug < 0.999 else fh
             M = I.place(*self.W(q[0], q[1]), ang); I.add(g, d_, M)
             if j == 0 and ta < 1189.9: hd = np.asarray(f.hands[1], float); c_ = (M @ np.append(hd + (0.0, 0.03, 0.06), 1.0))[:3]; g.sphere(tuple(c_), 0.11, (0.42, 0.26, 0.14), 0.0, 14, 9)
@@ -592,6 +684,7 @@ class Szene:
         R.draw(G.m_um); R.draw(self.F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(self.F.m_baum)
         for m in fest: R.draw(m)
         if dyn is not None: R.draw(dyn)
+        if ta >= T_VOLK: R.draw(self.m_spur, alpha=SPUR_A, depth_write=False)                     # Runde 14: festgetretene Spuren des Bolzplatzes, halbdurchsichtig (Rand weich)
         if schrift: R.draw(self.m_schrift)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)

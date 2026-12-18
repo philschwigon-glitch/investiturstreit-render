@@ -581,11 +581,13 @@ class Gheluvelt:
         self.h_kuehe = LB.Herde(R, lambda v, kopf, gang, amp: LB.kuh(kopf, gang, amp, farbe=KF[v]), len(self.kO), r, farben=3, tempo=0.6, schritt=0.95, T=(16.0, 34.0), streu=4.0, gr=(0.94, 1.06), kopf_geh=0.3, schau=0.2)
         self.h_ross = LB.Herde(R, lambda v, kopf, gang, amp: LB.pferd(((0.30, 0.20, 0.13), (0.44, 0.32, 0.20))[v], kopf, gang, amp=amp), 4, r, farben=2, tempo=0.8, schritt=1.2, T=(18.0, 36.0), streu=5.0, gr=(0.95, 1.03), kopf_geh=0.25, schau=0.3)
         NT = self.NT = 24 if drei.LOOK else 8; self.m_trage = [R.mesh(trage(k / NT)) for k in range(NT)]; self.m_sani = [R.mesh(kerl("geh", k / NT, gewehr=False, gepaeck=False, binde=True)) for k in range(NT)]; self.m_sani_k = R.mesh(kerl("knie", gewehr=False, gepaeck=False, binde=True, k=0.0))   # Runde 9: 24 statt 8 Schrittbilder (bei 0,8 m/s ruckte der Gang)
-        def weich(col, emis, n=26, p=1.25):                                                                               # der Kamera zugewandte Scheibe, zum Rand weich auslaufend (Stapel duenner Scheiben)
-            sc = Geo(); a = np.linspace(0, 2 * math.pi, 25)
-            for j, rr in enumerate(np.linspace(1.0, 0.06, n) ** p): sc.tris([[(0, 0, j * 0.002), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.002), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.002)] for i in range(24)], col, emis)
+        def weich(col, emis, n=26, p=1.25, glatt=False):                                                                  # der Kamera zugewandte Scheibe, zum Rand weich auslaufend (Stapel duenner Scheiben)
+            sc = Geo(); a = np.linspace(0, 2 * math.pi, 25); RR = (1.0 - np.sqrt(np.linspace(0.0, 0.94, n))) if glatt else np.linspace(1.0, 0.06, n) ** p   # glatt: Deckung ~ (1 − r)², ohne sichtbaren Rand
+            for j, rr in enumerate(RR): sc.tris([[(0, 0, j * 0.002), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.002), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.002)] for i in range(24)], col, emis)
             return R.mesh(sc)
-        self.m_glow = weich((1.0, 0.50, 0.26), 1.6); self.m_glow_w = weich((1.0, 0.80, 0.46), 1.6); self.m_dunst = weich((0.8, 0.8, 0.8), 0.0, 22, 1.0)
+        self.m_glow = weich((1.0, 0.50, 0.26), 1.6, 40, glatt=True)   # Befund 12: Muendungsschein ohne Kugelrand (vorher Deckung fast linear bis zum Rand -> orange Kugel)
+        self.m_glow_w = weich((1.0, 0.80, 0.46), 1.6); self.m_glow_l = weich((1.0, 0.80, 0.46), 1.6, 40, glatt=True);   # 40 Scheiben, Deckung je Scheibe x 0,65 beim Zeichnen (feinere Stufen)
+        self.m_dunst = weich((0.8, 0.8, 0.8), 0.0, 22, 1.0)
         self.dW = np.stack([r.uniform(0, 120, 46), r.uniform(0, 120, 46), r.uniform(9.0, 17.0, 46), r.uniform(0.6, 2.6, 46)], 1)   # Schwaden: Ort im 120-m-Raster, Radius, Hoehe ueber Grund
         self.fern = [(-2600.0 + 300.0 * math.sin(i * 2.1), -2300.0 + 420.0 * i, 420.0 + 120.0 * (i % 3)) for i in range(12)]     # ferne Front im Westen
         K = self.kol; K.nahm = np.zeros(680, bool)
@@ -817,8 +819,8 @@ class Gheluvelt:
         for (x, y, z, s, rot) in self.blitze:
             d = float(np.linalg.norm(e_ - (x, y, z))); tr_ = math.exp(-d * self._fd)
             if tr_ > 0.12: R.draw(self.m_blitz_w if rot == 1 else self.m_blitz, I.place(x, y, z, 0.0, s * 0.45), lit=0.0, alpha=min(0.999, tr_ * 1.5), depth_write=False)
-            if rot == 0 and d > 2.5: rr = s * (2.2 + 0.085 * d); R.draw(self.m_glow, I.tr(x, y, z) @ B @ I.sc(rr, rr, rr), alpha=0.035 * (0.3 + 0.7 * tr_ ** 0.5) * min(1.0, (d - 2.5) / 6.0), lit=0.0, depth_write=False)
-        for (x, y, z, r, a) in self.schein: R.draw(self.m_glow_w, I.tr(x, y, z) @ B @ I.sc(r, r, r), alpha=0.022 * a, lit=0.0, depth_write=False)
+            if rot == 0 and d > 2.5: rr = s * (2.2 + 0.085 * d); R.draw(self.m_glow, I.tr(x, y, z) @ B @ I.sc(rr, rr, rr), alpha=0.65 * 0.035 * (0.3 + 0.7 * tr_ ** 0.5) * min(1.0, (d - 2.5) / 6.0), lit=0.0, depth_write=False)
+        for (x, y, z, r, a) in self.schein: R.draw(self.m_glow_l, I.tr(x, y, z) @ B @ I.sc(r, r, r), alpha=0.65 * 0.022 * a, lit=0.0, depth_write=False)
         fo = (*np.clip(np.array(R.env["fogCol"]) * 0.5 + 0.42, 0, 1), 1.0)
         for (x, y, z, ag) in getattr(self, "wolken", []):
             d = float(np.linalg.norm(e_ - (x, y, z)))
@@ -926,7 +928,7 @@ class Gheluvelt:
         A = self.hinten; rs = np.random.default_rng(9)                                                                    # abgelegte Tornister hinter jeder sechsten Rotte
         for i in range(0, A.n, 6):
             x, y = float(A.x0[i]) + rs.uniform(2.3, 2.8), float(A.y[i]) + rs.uniform(-0.3, 0.3)
-            if A.weg[i] or abs(y) > 48.0 or (384.0 < x < 398.0 and -14.0 < y < 9.0): continue
+            if A.weg[i] or abs(y) > 48.0 or (384.0 < x < 398.0 and -14.0 < y < 9.0) or (370.0 < x < 402.0 and abs(y + 6.5) < 4.2): continue   # Pruefrunde: nicht auf den Wegen/Haltepunkten der Pickelhauben vor der Kamera (i_nah.PK, y -8,6..-4,8; Bein stand im Tornister)
             b = Geo(); b.box((-0.15, -0.17, 0.0), (0.15, 0.17, 0.14), (0.42, 0.33, 0.22)); b.box((-0.18, -0.20, 0.14), (0.18, 0.20, 0.20), (0.36, 0.38, 0.40)); I.add(g, b, self._boden(x, y, rs.uniform(0, 6.28), 0.05))
         for k, y in enumerate((-64.0, -47.0, -31.0, -17.0, 9.0, 24.0, 41.0, 58.0)):                                       # Kopfweiden auf der Kuppe (Schemen im Dunst)
             x = 304.0 + 6.0 * math.sin(k * 1.9); z = hz(x, y); hh = 2.2 + 0.5 * math.sin(k * 2.7); I.limb(g, (x, y, z - 0.1), (x + 0.15, y, z + hh), 0.30, 0.25, (0.30, 0.25, 0.18), 7)

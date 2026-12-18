@@ -173,7 +173,7 @@ class Nah:
         f = nah("bar", 2, wenzl=True, rucksack=False, sit=True, seat=0.03, beine=B_SITZ, lean=0.22, nod=0.30 - 0.30 * auf_, turn=0.25 * auf_, angst=0.55, reach=((0.43, 0.095 + 0.01 * dre, 0.47 + 0.015 * dre), (0.43, -0.095 + 0.01 * dre, 0.47 - 0.015 * dre))); I.add(g, f, M)
         c = (welt(M, f.hands[0]) + welt(M, f.hands[1])) / 2 + (0.0, 0.0, -0.01); self.muetze = c; kopfzeug(g, I.tr(*c) @ I.rz(wk + dre) @ I.ry(-0.55) @ I.tr(0, 0, -0.11), "muetze", r=0.112, seg=18); self.wz = welt(M, (0.0, 0.0, 0.75))
         G._mesh("n_danach", g); G.R.draw(G.fest("n_dan_s", self._danach_fest)); lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3); self.laterne = (lx, ly, hz(lx, ly) + 0.30)
-        G.R.draw(G.m_laterne, I.place(*self.laterne, 0.0, 0.11), lit=0.0); G.schein.append((*self.laterne, 0.7, 0.5))
+        G.R.draw(G.m_laterne, I.place(*self.laterne, 0.0, 0.11), lit=0.0); G.schein.append((*self.laterne, 0.30, 1.0))   # Befund 6: Schein 0,7 m schnitt den Boden (gerade Kante) und zeigte die 26 Stufen als Ringe -> klein, bleibt ueber dem Boden; das Licht macht das Punktlicht
     def _danach_fest(self):
         G = self.G; g = Geo(); x, y, wk = self.WENZL_AB; gewehr98(g, (0.75, 0, 0.06), (0.25, 0, 0.06), G._boden(x - 0.3, y - 0.9, wk + 0.3)); lx, ly = x + 0.75 * math.cos(wk + 1.3), y + 0.75 * math.sin(wk + 1.3); lz = hz(lx, ly)
         g.box((lx - 0.07, ly - 0.07, lz), (lx + 0.07, ly + 0.07, lz + 0.05), (0.16, 0.15, 0.14)); g.box((lx - 0.06, ly - 0.06, lz + 0.40), (lx + 0.06, ly + 0.06, lz + 0.46), (0.16, 0.15, 0.14))

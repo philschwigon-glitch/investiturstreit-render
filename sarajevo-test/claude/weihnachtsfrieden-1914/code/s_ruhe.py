@@ -121,6 +121,32 @@ FRUEH = RW._l(SONNE_F, (1.36, 1.02, 0.74), (0.50, 0.57, 0.74), (0.41, 0.41, 0.46
 DUNST = RW._l(RW.QM._dir(150.0, 11.0), (1.0, 0.96, 0.90), (0.62, 0.66, 0.74), (0.46, 0.47, 0.51), (0.80, 0.82, 0.86), (0.56, 0.62, 0.74), wolke=(0.92, 0.92, 0.95, 0.6), wa=0.7)
 
 
+# Drei Schuesse des britischen Captains (Befund Runde 14): Arm hebt sich in 0,75 s auf einem Bogen (erst nach vorn, dann hoch) zu einem ERREICHBAREN Punkt
+# ueber der Schulter, bleibt fuer die drei Schuesse oben (kleiner Rueckstoss je Schuss), sinkt ebenso weich; die Pistole sitzt in der echten Hand.
+SCH0, SCH1, SCH_D = 1536.55, 1539.45, 0.75
+SCHUESSE = (1537.35, 1537.95, 1538.55)
+def pistolen_hand(sch, ta):
+    """Ziel der rechten Hand (Figurkoordinaten) bei Anteil sch 0..1 (0 = haengt, 1 = oben); ta = Zeit fuer den Rueckstoss (None = ohne)."""
+    P0, P1, P2 = np.array((0.10, -0.25, 0.79)), np.array((0.46, -0.27, 1.18)), np.array((0.24, -0.24, 1.95)); u = float(sch)
+    p = (1 - u) ** 2 * P0 + 2 * u * (1 - u) * P1 + u * u * P2
+    if ta is not None:
+        for t0 in SCHUESSE:
+            d = ta - t0
+            if 0.0 <= d < 0.5: k = math.exp(-d / 0.09) * min(1.0, d / 0.03 + 0.4); p = p + np.array((-0.015, 0.0, 0.03)) * k * u
+    return p
+def atem(t, ph, k=1.0):
+    """Runde 14: sehr kleines Atmen und Gewichtsverlagern einer stehenden Figur nur ueber ihre Platzierung (kein Neubau des Netzes): Wiegen um die Fuesse
+    seitlich/vor-zurueck (am Kopf etwa +-1,2 cm, Perioden 4,7 und 5,9 s) und Heben des Brustkorbs (Hoehe +-0,4 %, Periode 4,3 s); ph versetzt je Figur.
+    k = 0..1 blendet es aus (beim Klettern)."""
+    if k <= 0.0: return np.eye(4)
+    sw = 0.0072 * k * math.sin(2 * math.pi * t / 4.7 + ph); vz = 0.0045 * k * math.sin(2 * math.pi * t / 5.9 + 1.7 * ph); br = 1.0 + 0.004 * k * math.sin(2 * math.pi * t / 4.3 + 0.6 * ph)
+    return I.rx(sw) @ I.ry(vz) @ I.sc(1.0, 1.0, br)
+def pistole_geo():
+    """Dienstrevolver, schematisch: Griff in der Faust, Lauf laengs +x (11 cm sichtbar ausserhalb der Kugelhand)."""
+    g = Geo(); c = (0.09, 0.09, 0.10)
+    g.box((-0.01, -0.013, -0.022), (0.17, 0.013, 0.024), c); g.box((-0.03, -0.015, -0.06), (0.03, 0.015, 0.0), c); return g
+
+
 class Szene:
     name = "s_ruhe"; A0 = 1502.2; DUR = 74.2; out = "s_ruhe.mp4"
 
@@ -361,12 +387,23 @@ class Szene:
     def _dfig(self, name, key, fn):
         """Je Bild neu gebaute Figur, aber nur, wenn sich die Haltung geaendert hat (sonst das alte Netz)."""
         if not hasattr(self, "_dkey"): self._dkey = {}
-        if self._dkey.get(name) != key or name not in self.W._dyn: self._dkey[name] = key; return self.W.mesh_dyn(name, fn())
+        if not hasattr(self, "_dhand"): self._dhand = {}
+        if self._dkey.get(name) != key or name not in self.W._dyn:
+            self._dkey[name] = key; g = fn(); self._dhand[name] = [np.array(h, float) for h in g.hands]; return self.W.mesh_dyn(name, g)   # echte Handorte (Figurkoordinaten)
         return self.W._dyn[name]
 
     def kletter_h(self, u0, v, z0, rich):
         """Hoehe der Deckungskrone ueber dem Auftritt (Fuesse z0), Blick in rich * u: hoechster Punkt 0,8–1,4 m voraus + Sandsack."""
         return max(self.W.z(u0 + rich * d, v) for d in (0.8, 0.95, 1.1, 1.25, 1.4)) + 0.18 - z0
+
+    def muendung_oben(self):
+        """Muendung der Pistole bei ganz erhobenem Arm (ohne Rueckstoss), Captain unten auf dem Auftritt – fest, damit Feuer und Pulverdampf in der Luft
+        stehen bleiben, waehrend der Arm sinkt (frueher hing der Dampf an der Hand und wanderte als blasse Scheibe vor die Schulter)."""
+        if getattr(self, "_mB_oben", None) is None:
+            g = RW.kapitaen(lean=0.0, nod=-0.12, turn=0.0, reach=(None, tuple(round(float(c), 3) for c in pistolen_hand(1.0, None))))
+            u0, v0, z0 = self.pB0; MB = I.place(self.W.x0 + u0, self.W.y0 + v0, z0, 0.0); h = (MB @ np.append(np.array(g.hands[1], float), 1.0))[:3]
+            self._mB_oben = (I.place(*h, 0.0) @ I.ry(-1.25) @ np.array((0.165, 0.0, 0.012, 1.0)))[:3]
+        return self._mB_oben
 
     def offiziere(self, ta):
         """Der britische Captain und der saechsische Hauptmann je Bild: Ort, Haltung. -> (dyn, Kopf B, Kopf D, Hand B, Hand D)
@@ -374,7 +411,7 @@ class Szene:
         zur Deckung) statt Hinaufschweben. Verbeugung und Gruss langsam und gehalten; Zeiten in NEUER Filmzeit (self._tn, mit der Stille LUFT nach dem Gruss)."""
         W = self.W; dyn = []; tn = getattr(self, "_tn", ta); q = lambda x: round(x * 30) / 30
         bow = auf(tn, 1551.25, 1553.45, 0.85); gr = auf(tn, 1553.30, 1556.35, 0.55)
-        sch = auf(ta, 1537.05, 1539.0, 0.3); fa = auf(ta, 1539.9, 1541.2, 0.3)
+        sch = auf(ta, SCH0, SCH1, SCH_D); fa = auf(ta, 1539.9, 1541.2, 0.3)
         # --- der Brite: hinauf 1541,7–1544,7, hinab (Gesicht zur Deckung) 1556,9–1559,7
         cB = ramp(tn, 1541.7, 1544.7) if tn < 1550.0 else 1.0 - ramp(tn, 1556.9, 1559.7); u0, v0, z0 = self.pB0; HB = self.HB
         if 0.0 < cB < 1.0:
@@ -382,16 +419,19 @@ class Szene:
             fB = self._dfig("kapB", key, lambda: RW.kapitaen(pose=P, lean=le, reach=re, nod=KL.kopfnicken(cB), turn=0.0)); MB = I.place(W.x0 + u0, W.y0 + v0, z0, 0.0); hB = (MB @ np.array((0.3, -0.2, 1.0, 1.0)))[:3]
         else:
             kw = dict(lean=0.75 * q(bow), nod=0.40 * q(bow) - 0.12 * q(sch), turn=0.0)
-            if sch > 0.01: kw["reach"] = (None, (0.20 + 0.05 * q(sch), -0.18, 1.05 + 1.05 * q(sch)))
+            if sch > 0.01: kw["reach"] = (None, tuple(round(float(c), 3) for c in pistolen_hand(sch, ta)))
             elif gr > 0.01: kw["reach"] = (None, (0.18 + 0.02 * q(gr), -0.10 - 0.02 * q(gr), 1.12 + 0.52 * q(gr)))
             elif fa > 0.01: kw["reach"] = ((0.30 + 0.25 * q(fa), 0.30, 1.05 + 0.35 * q(fa)), (0.30 + 0.25 * q(fa), 0.18, 1.00 + 0.40 * q(fa)))
             key = ("s",) + tuple((k_, str(v_)) for k_, v_ in sorted(kw.items()))
             fB = self._dfig("kapB", key, lambda kw_=dict(kw): RW.kapitaen(**kw_))
             top = cB >= 1.0; MB = I.place(W.x0 + u0 + (1.15 if top else 0.0), W.y0 + v0, z0 + (HB if top else 0.0), 0.0)
-            hB = (MB @ np.array((0.20 + 0.05, -0.18, 1.05 + 1.05 * q(sch) + 0.10, 1.0)))[:3]
+            MB = MB @ atem(tn, 0.0, 1.0 - max(auf(tn, 1541.1, 1545.3, 0.6), auf(tn, 1556.3, 1560.3, 0.6)))
+            hB = (MB @ np.append(self._dhand["kapB"][1], 1.0))[:3]                                                # die ECHTE rechte Hand
         dyn.append((fB, MB))
-        if sch > 0.01:                                                                                         # Pistole
-            pg = Geo(); pg.box((-0.02, -0.015, -0.02), (0.07, 0.015, 0.02), (0.10, 0.10, 0.11)); dyn.append((W.fig("pistole", lambda: pg), I.place(*hB[:2], hB[2] - 0.08, 0.0) @ I.ry(-1.2)))
+        self.muendung_B = None
+        if sch > 0.01:                                                                                         # Pistole IN der Hand, Lauf dreht mit dem Arm nach oben
+            MP = I.place(*hB, 0.0) @ I.ry(-1.25 * ease(sch)); dyn.append((W.fig("pistole2", pistole_geo), MP))
+            self.muendung_B = (MP @ np.array((0.165, 0.0, 0.012, 1.0)))[:3]
         # --- der Sachse (Hauptmann, Schirmmuetze): hinauf 1548,1–1550,9, hinab 1556,4–1559,0
         cD = ramp(tn, 1548.1, 1550.9) if tn < 1553.0 else 1.0 - ramp(tn, 1556.4, 1559.0); u1, v1, z1 = self.pD0; HD = self.HD
         sd = auf(ta, 1557.2, 1558.9, 0.3) if tn > 1559.05 else 0.0
@@ -405,6 +445,7 @@ class Szene:
             key = ("s",) + tuple((k_, str(v_)) for k_, v_ in sorted(kw.items()))
             fD = self._dfig("hptD", key, lambda kw_=dict(kw): BF.offizier(**kw_))
             top = cD >= 1.0; MD = I.place(W.x0 + u1 - (1.15 if top else 0.0), W.y0 + v1, z1 + (HD if top else 0.0), math.pi)
+            MD = MD @ atem(tn, 2.3, 1.0 - max(auf(tn, 1547.5, 1551.5, 0.6), auf(tn, 1555.8, 1559.6, 0.6)))
         dyn.append((fD, MD))
         hD = (MD @ np.array((0.25, -0.18, 2.20, 1.0)))[:3]
         # --- Fahne und Laken
@@ -448,7 +489,9 @@ class Szene:
                 if self.laken_ecken: tuch_text(o_, c_, self.laken_ecken, ["THANK YOU"], (40, 34, 30))
             lp = W.lupe_bild(lc, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2), schrift=schrift, extra=lambda: [W.blitz(hD, ta, t0, 0.8) for t0 in (1557.45, 1558.15)])
         W.ao(cam); W.welt(cam, FRUEH, ta, dyn, (self.m_frel,), sc=dict(c=W.P(-W.ab * 0.5, VF), rad=130.0, soft=0.2))
-        for t0 in (1537.35, 1537.95, 1538.55): W.blitz(hB, ta, t0, 0.5)
+        for t0 in SCHUESSE:                                                                                     # nur Muendungsfeuer: rauchschwaches Pulver (1914), kein Dampfwoelkchen
+            d = ta - t0                                                                                         # (das Woelkchen war die blasse Scheibe vor der Schulter)
+            if 0.0 <= d < 0.12: p_ = self.muendung_oben(); R.schein(p_, 0.45, (1.0, 0.82, 0.50), 0.9 * (1 - d / 0.12)); R.draw(W.m_flamme, I.place(p_[0], p_[1], p_[2], 0.0, 0.03), emis=2.2 * (1 - d / 0.12), lit=0.0)
         for t0 in (1557.45, 1558.15): W.blitz(hD, ta, t0, 0.8)
         W.hauch(kB, 0.0, tn, 0, 0.22); W.hauch(kD, math.pi, tn, 2, 0.22); o = Overlay(cam)
         if self.fahne_ecken: tuch_text(o, cam, self.fahne_ecken, ["MERRY", "CHRISTMAS"], (150, 36, 30))
@@ -462,11 +505,11 @@ class Szene:
         if self.fahne_ecken:
             q = cam.px(self.fahne_ecken[1])
             if q is not None and 1541.3 < ta < 1544.8: schild(o, cam, self.fahne_ecken[1], "A FLAG ON THE PARAPET", auf(ta, 1541.4, 1544.6, 0.35), 70, -60, 24, TEXT)
-        if lp is not None:
+        if lp is not None:                                                                          # Runde 14: Lupe hoeher (Mitte y 262 statt 330–360), waechst weniger – schneidet den Kopf des Captains nicht mehr an
             an = cam.px((W.x0 + self.pD1[0], W.y0 + VF2 + 1.6, W.z(self.pD1[0], VF2) + 1.5))
             titel = "ACROSS THE WAY" if ta < 1548.0 else ("THE GERMAN CAPTAIN" if tn < 1559.0 else "TWO SHOTS IN THE AIR")
             unter = "A SHEET APPEARS" if ta < 1548.0 else ("SAXON INFANTRY" if tn < 1550.9 else ("BOW · SALUTE" if tn < 1556.2 else ("BACK DOWN" if tn < 1559.0 else None)))
-            KG.lupe(o, lp, (1500.0 - 90.0 * still, 330.0 + 30.0 * still), 215.0 + 50.0 * still, anker=an[:2] if an else None, ein=max(e_l, e2), col=AMBER, titel=titel, unter=unter if still < 0.5 else None, seite="l")
+            KG.lupe(o, lp, (1500.0 - 90.0 * still, 262.0), 215.0 + 25.0 * still, anker=an[:2] if an else None, ein=max(e_l, e2), col=AMBER, titel=titel, unter=unter if still < 0.5 else None, seite="l")
         a = auf(ta, 1559.6, 1562.3, 0.4)
         if a > 0: KG.tafel(o, "THE WAR IS BACK ON", "AT THIS SPOT", a, farbe=ROT)
         im = R.end(o.im if o.used else None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0)

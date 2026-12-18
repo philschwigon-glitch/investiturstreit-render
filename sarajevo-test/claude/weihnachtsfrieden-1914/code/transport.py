@@ -29,17 +29,17 @@ def _kappe(f, hand):
 def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
     """Ein Mann in der Tuer (Blick +x, Fuesse bzw. Sitz bei z = 0): kind s = sitzt auf der Kante (Beine haengen hinaus), t = steht vorn, h = steht dahinter.
     mode guck | sing | gewehr; ph = Phase (Bogenmass) des Wiegens beim Singen. Wenzl: blond, 1,64 m, schmal, ohne Wangenscheiben (art 2 wie bei der Verladung)."""
-    sing = mode == "sing"; sw = math.sin(ph + art * 1.3) if sing else 0.0; ru = (0.20 * math.sin(ph + art * 2.1) + 0.10 * math.sin(2.3 * ph + art)) if mode in ("guck", "gewehr") else 0.0; h = 1.64 if wenzl else 1.68 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
+    sing = mode == "sing"; sw = math.sin(ph) if sing else 0.0; hb = -0.13 + 0.05 * math.sin(2 * ph) if sing else 0.0; ru = (0.20 * math.sin(ph + art * 2.1) + 0.10 * math.sin(2.3 * ph + art)) if mode in ("guck", "gewehr") else 0.0; h = 1.64 if wenzl else 1.68 + 0.012 * (art % 9); bart = "schnauz" if (art % 4 == 1 and not wenzl) else None
     kw = dict(art=art, bart=bart, h=h); dr = 0.45 * math.sin(art * 1.7) + ru
     if kind == "s":
         if mode == "gewehr":
             f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.10, turn=dr, reach=((0.33, 0.05, 1.04), (0.33, -0.05, 0.82)), **kw); reise.gewehr(f, I.tr(0.35, 0.0, 0.98) @ I.ry(-1.40) @ I.sc(1.5, 1.5, 1.5))
-        else: f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.06 + 0.05 * sw, turn=dr * (0.6 if sing else 1.0) + 0.12 * sw, nod=-0.06 if sing else 0.03, arms=((0.15, 0.6), (0.15, 0.6)), **kw)
+        else: f = VK.landser(None, False, wenzl, True, sit=True, seat=0.46, lean=0.06 + 0.05 * sw, turn=dr * (0.6 if sing else 1.0) + 0.12 * sw, nod=hb if sing else 0.03, arms=((0.15, 0.6), (0.15, 0.6)), **kw)
     elif mode == "gewehr":
         f = VK.landser(None, False, wenzl, True, lean=0.16, turn=dr * 0.5, arms=((1.35, 0.5), (1.1, 1.3)), **kw); reise.gewehr(f, I.tr(0.50, -0.10, 1.30 * h / 1.70) @ I.ry(-0.06) @ I.sc(1.55, 1.6, 1.6))
     elif sing and art % 2 == 1 and not wenzl:                                                # schwenkt die Muetze
-        f = VK.landser(None, False, wenzl, True, muetze=False, lean=0.10 + 0.04 * sw, turn=0.10 * sw, nod=-0.08, arms=((2.3 + 0.10 * math.sin(ph + art), 0.42 + 0.10 * math.sin(ph + art + 1.2)), (0.5, 1.0)), spread=0.12, **kw); _kappe(f, f.hands[0])
-    else: f = VK.landser(None, strick, wenzl, True, lean=(0.10 if kind == "t" else 0.04) + 0.04 * sw, turn=(0.0 if strick else dr * 0.7) + 0.10 * sw, nod=-0.06 if sing else 0.0, arms=((0.75, 1.5), (0.12, 0.25)) if kind == "t" else ((0.10, 0.2), (0.6, 1.3)), **kw)
+        f = VK.landser(None, False, wenzl, True, muetze=False, lean=0.10 + 0.04 * sw, turn=0.10 * sw, nod=hb - 0.02, arms=((2.3 + 0.10 * math.sin(ph + art), 0.42 + 0.10 * math.sin(ph + art + 1.2)), (0.5, 1.0)), spread=0.12, **kw); _kappe(f, f.hands[0])
+    else: f = VK.landser(None, strick, wenzl, True, lean=(0.10 if kind == "t" else 0.04) + 0.04 * sw, turn=(0.0 if strick else dr * 0.7) + 0.10 * sw, nod=hb if sing else 0.0, arms=((0.75, 1.5), (0.12, 0.25)) if kind == "t" else ((0.10, 0.2), (0.6, 1.3)), **kw)
     if wenzl: f = VK.schmal(VK.stolz(f))                                                     # Wenzl: kleiner und schmaler als die Nachbarn, kleines Laecheln (wie volk.wenzl_soldat)
     if sing: _mund(f, 0.5 + 0.5 * math.sin(ph * 2 + art * 2.1))
     if strick:                                                                               # fertiger Strick am Rucksack (Hanf, leicht leuchtend: im Dunkeln lesbar)
@@ -48,12 +48,13 @@ def mann(kind, art, mode, ph=0.0, wenzl=False, strick=False):
 
 def tuergruppe(lay, mode, ph=0.0, wenzl=False, strick=False):
     """Vier Mann in der offenen Schiebetuer eines Gueterwagens (Wagen lokal x = 0..LG, Tuer in der Mitte, Sueden = -y, Wagenboden z = 1,12)."""
-    g = Geo()
+    g = Geo(); sing = mode == "sing"
     for i, (x, kind, art) in enumerate(LAY[lay]):
-        w = wenzl and kind == "t"; st = strick and kind == "h"; f = mann(kind, 2 if w else art, mode, ph, w, st)
-        if kind == "s": I.put(g, f, x, -1.23, 0.66, -math.pi / 2)
+        w = wenzl and kind == "t"; st = strick and kind == "h"; pi_ = ph - 0.45 * x if sing else ph; f = mann(kind, 2 if w else art, mode, pi_, w, st)   # Singen: alle wiegen im selben Liedtakt, je Platz leicht versetzt
+        R_ = I.rx(0.075 * math.sin(pi_)) if sing else np.eye(4)                                 # Pruefer-Runde: seitliches Wiegen (+-4 Grad um Fuss bzw. Sitz) – vorher standen die Saenger still
+        if kind == "s": I.add(g, f, I.place(x, -1.23, 0.66, -math.pi / 2) @ R_)
         elif st: I.put(g, f, x + 0.10, -1.02, 1.12, 0.0)                                      # der Mann mit dem Strick steht seitlich in der Tuer: Rucksack und Strick im Profil
-        else: I.put(g, f, x, -0.98 if kind == "t" else -0.52, 1.12, -math.pi / 2 + 0.25 * math.sin(art))
+        else: I.add(g, f, I.place(x, -0.98 if kind == "t" else -0.52, 1.12, -math.pi / 2 + 0.25 * math.sin(art)) @ R_)
     return g
 
 def ferngruppe(lay):
@@ -106,17 +107,21 @@ class Transport:
             for i in range(NPW):
                 M = M0 @ I.tr(S0 + i * TP, 0, 0)
                 if schau and i == SCHAU[0]:
-                    if self._schau is None: self._schau = (R.mesh(reise._wagen(GRUEN, NAB, SCHAU[1], (0.56, 0.45, 0.30))), R.mesh(abteil.innen_geo(False)), R.mesh(abteil.leute_geo()))
-                    MA = M0 @ I.tr(self.abteil_s(), 0.0, 1.15) @ I.sc(AB / 2.5, 1.0, 1.0); R.draw(self._schau[0], M); R.draw(self._schau[1], MA); R.draw(self._schau[2], MA); self._frei("schreiber", abteil.schreiber(t), MA @ I.place(-0.86, -0.30, 0.0, 0.0))
+                    if self._schau is None: self._schau = (R.mesh(reise._wagen(GRUEN, NAB, SCHAU[1], (0.56, 0.45, 0.30))), R.mesh(abteil.innen_geo(False)), None)
+                    MA = M0 @ I.tr(self.abteil_s(), 0.0, 1.15) @ I.sc(AB / 2.5, 1.0, 1.0); R.draw(self._schau[0], M); R.draw(self._schau[1], MA); self._frei("leute", abteil.leute_geo(t if abs(v) > 0 else None), MA); self._frei("schreiber", abteil.schreiber(t), MA @ I.place(-0.86, -0.30, 0.0, 0.0))
                 else: R.draw(self.m_pw, M)
             if mode and ab(S0 + 15.0) < 160.0:
                 for (i, c) in self.fen:
                     art = 4 + i * 4 + c; md = "guck" if (mode == "strick") else mode; key = ("fen", art, md, k0 if md == "sing" else 0)
                     R.draw(self._c(key, lambda: fenstermann(md, 2 * math.pi * key[3] / self.NS, art)), M0 @ I.tr(S0 + i * TP + (c + 0.5) * AB, -1.12, 1.0))
         if "g" in teile:
+            a_ = min(1.0, abs(v) / 3.5)
             for j in range(NGW):
                 s = SG + j * TG; M = M0 @ I.tr(s, 0, 0); R.draw(self.m_gw, M)
                 if not mode: continue
+                if a_ > 0.0:                                                                    # Pruefer-Runde: die Leute in der Tuer schaukeln und ruetteln gemeinsam mit dem fahrenden Wagen (Rollen um die
+                    ro = a_ * (0.038 * math.sin(2 * math.pi * 0.83 * t + 1.7 * j) + 0.015 * math.sin(2 * math.pi * 2.2 * t + 2.9 * j))   # Bodenkante der Tuer, ~2,5 Grad; kleines Stossen nach oben)
+                    M = M @ I.tr(0.0, -1.0, 1.12 + a_ * 0.008 * max(0.0, math.sin(2 * math.pi * 1.6 * t + 0.8 * j)) ** 3) @ I.rx(ro) @ I.tr(0.0, 1.0, -1.12)
                 d = ab(s + LG / 2); lay = (j * 7) % 3 if j != self.WJ else 0; wz = j == self.WJ; st = strick and wz
                 if d > 160.0: R.draw(self._c(("fern", lay), lambda: ferngruppe(lay)), M)
                 elif mode == "sing" and d < nahbau: self._frei("g%d" % j, tuergruppe(lay, mode, ph0 + j * 1.3, wz), M)               # nah: je Bild neu, stetig

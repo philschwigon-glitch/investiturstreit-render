@@ -72,13 +72,8 @@ def _note_aus(d, P, linie, s): _note(d, P, linie, s); linie([(-0.95, 0.95), (0.9
 blase.EXTRA["m_note"] = _note; blase.EXTRA["m_note_aus"] = _note_aus
 
 def tanne(h, kerzen=10, seed=0):
-    """Christbaum: Stamm, vier Kegel, Kerzen als kleine Lichter. Rueckgabe (Geo, Kerzenorte)."""
-    g = Geo(); r = np.random.default_rng(seed); gruen = np.array((0.09, 0.20, 0.12)); I.limb(g, (0, 0, 0), (0, 0, h * 0.25), h * 0.03, h * 0.025, (0.26, 0.18, 0.11), 6); L = []
-    for i in range(4):
-        z0 = h * (0.16 + 0.19 * i); z1 = z0 + h * 0.36; rr = h * (0.30 - 0.055 * i); g.revolve([(rr, z0), (rr * 0.55, z0 + (z1 - z0) * 0.45), (0.01, z1)], 10, tuple(gruen * (0.85 + 0.1 * i)), 0.0, cap=True)
-        for j in range(max(2, kerzen // 4 + (1 if i < kerzen % 4 else 0))): a = 6.28 * (j / max(2, kerzen // 4 + 1) + 0.13 * i) + r.uniform(-0.2, 0.2); L.append((rr * 0.93 * math.cos(a), rr * 0.93 * math.sin(a), z0 + h * 0.035))
-    for p in L: I.limb(g, (p[0], p[1], p[2] - h * 0.02), (p[0], p[1], p[2] + h * 0.035), h * 0.012, h * 0.012, (0.92, 0.90, 0.82), 5); g.sphere((p[0], p[1], p[2] + h * 0.055), max(0.022, h * 0.017), (1.0, 0.78, 0.36), 3.2, 6, 4)
-    g.sphere((0, 0, h * 1.0), h * 0.03, (1.0, 0.82, 0.40), 2.6, 6, 4); return g, L
+    """Christbaum = st_yvon.christbaum (Runde 14: gestufte, gezackte Zweigebenen, Kerzen bei 0,8 rr). Rueckgabe (Geo, Kerzenorte)."""
+    return SY.christbaum(h, kerzen, seed)
 
 def fass(l=0.9, r=0.33):
     g = Geo(); holz = (0.40, 0.28, 0.16); g.revolve([(r * 0.82, 0), (r, l * 0.3), (r, l * 0.7), (r * 0.82, l)], 12, holz, 0.0, cap=True)
@@ -133,7 +128,7 @@ class Szene(NB.Leute):
         # ---- Gabentisch auf dem Auftritt
         g = Geo(); xt = float(W.gx(764.45)) - 0.74; zt = zf + 0.50; ya, yb = 763.75, 765.15; holz = (0.42, 0.31, 0.19)
         for yy in (ya + 0.15, yb - 0.45): I.rbox(g, (xt - 0.19, yy, zt), (xt + 0.19, yy + 0.30, zt + 0.30), (0.34, 0.25, 0.15), 0.01)
-        g.box((xt - 0.23, ya, zt + 0.30), (xt + 0.23, yb, zt + 0.335), holz); g.box((xt - 0.235, ya + 0.05, zt + 0.335), (xt + 0.235, yb - 0.05, zt + 0.35), (0.86, 0.85, 0.80)); zo = zt + 0.35
+        g.box((xt - 0.23, ya, zt + 0.30), (xt + 0.23, yb, zt + 0.335), holz); SY.decke(g, xt, ya, yb, zt + 0.335); zo = zt + 0.35
         def schale(yy, col, n, rk, seed):
             rr = np.random.default_rng(seed); g.revolve([(0.05, zo), (0.115, zo + 0.012), (0.125, zo + 0.05)], 10, (0.50, 0.36, 0.24), 0.0, center=(xt + 0.02, yy, 0), cap=True)
             for i in range(n): a = 6.28 * i / n; q = 0.062 * (i % 2 + 0.6); g.sphere((xt + 0.02 + q * math.cos(a), yy + q * math.sin(a), zo + 0.055 + 0.03 * (i % 3 == 0)), rk, tuple(np.array(col) * rr.uniform(0.85, 1.1)), 0.0, 7, 5)
@@ -164,13 +159,7 @@ class Szene(NB.Leute):
             I.add(kl, sp, I.tr(u if w3 == 0 else (-17.2 if w3 == 1 else 17.2) + r.uniform(-0.6, 0.6), (7.8 + r.uniform(0, 1.2)) if w3 == 0 else r.uniform(8, 33), 0.1) @ I.sc(r.uniform(0.5, 1.5), r.uniform(0.5, 1.3), r.uniform(0.25, 0.7)))
         for (x, y, w3, l) in ((-9.0, 7.6, 0.5, 5.5), (11.0, 7.5, -0.4, 6.5), (-17.3, 22.0, 1.4, 5.0), (3.0, 7.4, 0.2, 4.5)): I.limb(kl, (x, y, 0.1), (x + l * 0.5 * math.cos(w3), y + 0.4, l * 0.8), 0.13, 0.11, (0.10, 0.09, 0.09), 5)
         I.add(g, kl, I.tr(kx, ky, float(W.H(kx, ky))) @ I.rz(0.12))
-        k = 0
-        for wdeg in list(range(160, 391, 19)) + [62]:
-            a = math.radians(wdeg); rr = 3.3 + 0.9 * ((k % 3) == 1) + 0.25 * r.uniform(-1, 1); x, y = bx_ + rr * math.cos(a), by_ + rr * math.sin(a); k += 1
-            arme = ((0.0, 0.0), (0.0, 0.0)) if k % 3 else ((0.55, 1.5), (0.1, 0.2)); f_ = MS.landser(None, rucksack=False, nah=True, nod=0.04 * (k % 3), h=1.70 + 0.03 * (k % 4), arms=arme)
-            if not (k % 3): b_ = Geo(); b_.revolve([(0.035, -0.05), (0.04, 0.06)], 8, (0.72, 0.70, 0.64), 0.0, cap=True); I.add(f_, b_, I.tr(*f_.hands[0]))                                       # Krug in der Hand
-            I.add(g, f_, I.place(x, y, float(W.H(x, y)), a + math.pi))
-        f_ = MS.wenzl_fig(None, rucksack=False); I.add(g, f_, I.place(wx, wy, self.wenzl[2], math.radians(118) + math.pi)); self.m_hof = R.mesh(g)
+        self.m_hof = R.mesh(g); self.saenger_bau(r)
         # ---- Maenner in der Bucht (stehende Bilder; Zehmisch, Moeckel, Huss je Bild neu)
         g = MS.landser(None, rucksack=False, nah=True, **NFG, sit=True, seat=0.50, nod=0.1, arms=((0.5, 1.2), (0.5, 1.2))); self.m_sitz = R.mesh(g); self.M_sitz = I.place(float(W.gx(762.15)) - 0.66, 762.15, zf, 0.25)
         g = MS.landser(None, rucksack=False, nah=True, reach=((0.20, 0.06, 1.58), (0.20, -0.02, 1.58)), nod=-0.05, **NFG); self.m_posten = R.mesh(g)                                                       # Posten am Auftritt, sieht hinueber
@@ -189,6 +178,40 @@ class Szene(NB.Leute):
                      (858.5, (gz, YZ + 0.35 - 0.25 * sm_(858.5, 857.0, 868.0), zf + 1.25, 8.4 - 0.7 * sm_(858.5, 856.0, 866.0), 270.0, 8.0, 26.0))]         # hinab ins Schnittbild (= s_bucht)
 
     # ------------------------------------------------------------------------------------------------ Helfer
+    def saenger_bau(self, r):
+        """Runde 14: die Maenner im Klosterhof als eigene Figuren (vorher starr ins Netz m_hof gebacken). Aussehen und Aufstellung wie bisher (gleiche Zufallsfolge,
+        gleiche Gesichter: art wie vom Zaehler vergeben). Je Mann NL vorgebaute Nick-Phasen (Kopf senkt sich auf die Eins des 3/4-Takts), Kruegtraeger zusaetzlich
+        NH Hebe-Phasen (Krug zum Anstossen auf Gesichtshoehe). Das Wiegen (seitlich, um die Fuesse) kommt aus der Lage, kostet keine Phasen."""
+        import lechfeld as LF
+        R, W = self.R, self.W; bx_, by_, _ = self.baum; wx, wy, wz = self.wenzl; self.saenger = []; k = 0; NL, NH = 10, 9; rk = np.random.default_rng(1224)
+        HEBEN = {3: (789.0, 795.6), 6: (791.8,), 9: (793.6, 798.9), 12: (787.6, 796.9)}                                      # wann welcher Kruegtraeger anstoesst (frei)
+        for wdeg in list(range(160, 391, 19)) + [62]:
+            a = math.radians(wdeg); rr = 3.3 + 0.9 * ((k % 3) == 1) + 0.25 * r.uniform(-1, 1); x, y = bx_ + rr * math.cos(a), by_ + rr * math.sin(a); k += 1
+            krug = not (k % 3); art = LF._art[0] + 1; n0 = 0.04 * (k % 3); hh = 1.70 + 0.03 * (k % 4)
+            def fig(nod, u, erst=False):
+                arme = ((0.55 + 0.62 * u, 1.5 - 0.15 * u), (0.1, 0.2)) if krug else ((0.0, 0.0), (0.0, 0.0))
+                f_ = MS.landser(None, rucksack=False, nah=True, art=None if erst else art, nod=nod, h=hh, arms=arme)
+                if krug: b_ = Geo(); b_.revolve([(0.035, -0.05), (0.04, 0.06)], 8, (0.72, 0.70, 0.64), 0.0, cap=True); I.add(f_, b_, I.tr(*f_.hands[0]))       # Krug in der Hand
+                return R.mesh(f_)
+            nick = [fig(n0 + 0.075 * j / (NL - 1), 0.0, j == 0) for j in range(NL)]
+            heb = [fig(n0 - 0.03 * j / (NH - 1), j / (NH - 1)) for j in range(1, NH)] if krug else []
+            self.saenger.append(dict(M=I.place(x, y, float(W.H(x, y)), a + math.pi), nick=nick, heb=heb, hz=HEBEN.get(k, ()), ph=rk.uniform(0.0, 0.35), sw=rk.uniform(0.0, 1.0), am=rk.uniform(0.75, 1.2)))
+        nick = [R.mesh(MS.wenzl_fig(None, rucksack=False, nod=0.06 * j / (NL - 1))) for j in range(NL)]
+        self.saenger.append(dict(M=I.place(wx, wy, wz, math.radians(118) + math.pi), nick=nick, heb=[], hz=(), ph=rk.uniform(0.0, 0.35), sw=rk.uniform(0.0, 1.0), am=0.7))
+    def saenger_zeichnen(self, t):
+        """Zeichnet die Saenger zur Zeit t (reine Funktion der Zeit): Takt 2,6 s (3/4, langsam), Nicken auf der Eins, Wiegen ueber zwei Takte (±1,2°), Phasen versetzt."""
+        TB = 2.6
+        for s in self.saenger:
+            u = 0.0
+            for h0 in s["hz"]: u = max(u, ease(ramp(t, h0, h0 + 0.8)) * (1.0 - ease(ramp(t, h0 + 1.9, h0 + 2.7))))
+            j = int(round(u * len(s["heb"])))
+            if j >= 1: m = s["heb"][j - 1]                                                                                      # Krug heben (Kopf ruhig)
+            elif u > 0.0: m = s["nick"][0]
+            else:
+                q = (t / TB + s["ph"]) % 1.0; nk = math.exp(-((q - 0.12) / 0.16) ** 2) + math.exp(-((q - 1.12) / 0.16) ** 2)     # Kopf senkt sich kurz nach der Eins, hebt sich ueber den Takt
+                m = s["nick"][int(round(min(1.0, nk) * (len(s["nick"]) - 1)))]
+            sw = 0.021 * s["am"] * math.sin(2 * math.pi * (t / (2 * TB) + s["sw"]))
+            self.R.draw(m, s["M"] @ I.rx(sw))
     def karte(self, key):
         if key not in self._k: self._k[key] = self.K.bild(2.62, 50.76, 1.05, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)}) if key == "weit" else self.K.bild(2.905, 50.752, 0.105, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         return self._k[key]
@@ -216,8 +239,11 @@ class Szene(NB.Leute):
         try: W.welt(cam, t, nacht, **kw)
         finally: del R.draw
     def schein(self, p, k=1.0, gr=0.16):
-        R, W = self.R, self.W
-        for i in range(7, -1, -1): R.draw(W.m_blitz, I.place(p[0], p[1], p[2], 0.0, gr * 1.30 ** i), alpha=(0.008 + 0.045 * (1 - i / 8.0) ** 1.5) * k, lit=0.0, depth_write=False, tint=(1.0, 0.74, 0.40, 0.85))
+        """Kerzenschein. Runde 14: statt acht gestufter Kugeln (6×4 Segmente, sichtbare polygonale Ringe) zwei weiche Huellen (drei.Renderer.schein: glatte Kugel,
+        zum Rand durchsichtig). Mitte auf der Sichtlinie zur Kamera vorgezogen (gleiche Bildlage), damit der Schein nicht an den Zweigen abgeschnitten wird."""
+        R = self.R; p = np.asarray(p, float); e = np.asarray(R.cam.eye, float) - p; d = float(np.linalg.norm(e)); rad = gr * 5.0
+        q = p + e / max(d, 1e-6) * min(rad * 0.8, 0.5 * d)
+        R.schein(q, rad, (1.0, 0.74, 0.40), 0.20 * k); R.schein(q, rad * 0.45, (1.0, 0.80, 0.50), 0.16 * k)
     def gefallene(self):
         self.NB.T.zeichne(); return                                                                              # Runde 12: schlaffe, verschneite Gefallene (st_yvon) statt der „Zielenden“
         R, W = self.R, self.W
@@ -268,7 +294,7 @@ class Szene(NB.Leute):
     def s_kloster(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.k3, t); n = 0.62; b = self.baum; fl = 1.0 + 0.08 * math.sin(t * 7.0) + 0.05 * math.sin(t * 11.3)
         self.licht(n); R.lights = [((b[0], b[1], b[2] + 1.9), 17.0, (1.0 * fl, 0.64 * fl, 0.30 * fl)), ((b[0], b[1] + 2.5, b[2] + 0.8), 9.0, (0.55 * fl, 0.34 * fl, 0.16 * fl))]
-        W.schatten((b[0], b[1], b[2]), 150.0); self.welt(cam, t, n, reif=0.26); W.rauch(t, n); R.draw(self.m_hof)
+        W.schatten((b[0], b[1], b[2]), 150.0); self.welt(cam, t, n, reif=0.26); W.rauch(t, n); R.draw(self.m_hof); self.saenger_zeichnen(t)
         for i, p in enumerate(self.bk): self.schein(p, 0.8 + 0.2 * math.sin(t * 6.0 + i), 0.045)
         for i in range(8): a = math.radians(160 + 29 * i); u = (t * 0.4 + 0.31 * i) % 1.0; R.draw(W.m_rauch, I.place(b[0] + 3.0 * math.cos(a), b[1] + 3.0 * math.sin(a), b[2] + 1.6 + 0.15 * u, 0.0, 0.05 + 0.13 * u), alpha=0.28 * (1 - u), depth_write=False)
         o = Overlay(cam); self.flocken(o, t, 0.75); KG.tafel(o, "MESSINES", "THE RUINED MONASTERY · 23 DECEMBER 1914", auf(t, 787.4, 790.4))
