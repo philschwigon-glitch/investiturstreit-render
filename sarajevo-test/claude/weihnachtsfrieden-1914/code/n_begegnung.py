@@ -335,6 +335,12 @@ KX_ = 0.66                                                                      
 OHNE_D = ((YZ, 3.8), (YM, 4.2), (YK, 2.0))                                                                              # deutsche Menge: Platz fuer ausgearbeitete Figuren (Zehmischs Bucht, Nachbarbucht, Kerzen)
 OHNE_B = ((YM, 4.2), (YB + 5.0, 6.5), (757.0, 2.6))                                                                                # britische Menge: die zwei Englaender, Bairnsfathers Leute
 
+def trap2(t, t0, t1, D, ta, tb):
+    """Runde 16c: wie trap, aber eigenes Anfahren ta und (langes) Auslaufen tb."""
+    T = t1 - t0; v = D / (T - 0.5 * (ta + tb)); u = min(max(t - t0, 0.0), T)
+    if u < ta: return v * u * u / (2 * ta)
+    if u > T - tb: return D - v * (T - u) ** 2 / (2 * tb)
+    return v * (u - 0.5 * ta)
 def trap(t, t0, t1, D, ta=0.5):
     """Weg mit weichem Anfahren und Anhalten (Beschleunigung ta Sekunden, dazwischen gleichmaessig) – fuer Zeitraffer-Gaenge."""
     T = t1 - t0; ta = min(ta, T / 2); v = D / (T - ta); u = min(max(t - t0, 0.0), T)
@@ -661,9 +667,8 @@ class Leute(SY.NahMixin):
             XS = float(P[-1][0]); XP = self.gxM - 22.4; XE = self.xV + 0.42 + 0.01 * k + 1.0; y = YM + dy; ang = math.pi; gk = None
             tau = getattr(self, "_tn", None); w0, w1 = TW[0] + 0.4 * k, TW[1] + 0.4 * k
             if tau is not None and w0 <= tau:                                                          # Runde 16: Gang zur Mitte in Echtzeit (echte Schritte, kein Zeitraffer)
-                if tau < w1: z1, n1 = self.zyk_fit(XP - XE, h); s = trap(tau, w0, w1, XP - XE, 1.6); x = XP - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tau, w0, w0 + 0.45), sm(tau, w1 - 0.7, w1)), 3))
-                elif tau < LS16[0]: x = XE                                                             # Runde 16b: kurzer Halt, dann der letzte Schritt langsam und sauber (r16-Zeit)
-                elif tau < LS16[1]: x, gk = self.letzter(tau, h, XE, -1.0)
+                w1 = LS16[1] + 0.12 * k                                                               # Runde 16c (Nutzer: Beine bei den letzten Schritten komisch): EIN Gang bis ans Ziel,
+                if tau < w1: z1, n1 = self.zyk_fit(XP - XE + 1.0, h); s = trap2(tau, w0, w1, XP - XE + 1.0, 1.6, 3.2); x = XP - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tau, w0, w0 + 0.45), sm(tau, w1 - 0.4, w1)), 3))   # langes weiches Auslaufen, kein Halt, Phase stetig
                 else: x = XE - 1.0
             elif tt < 947.3: x = XS
             elif tt < 950.6: z1, n1 = self.zyk_fit(XS - XP, h); s = trap(tt, 947.3, 950.6, XS - XP, 1.0); x = XS - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 947.3, 947.65), sm(tt, 950.25, 950.6)), 3))
@@ -708,11 +713,9 @@ class Leute(SY.NahMixin):
             elif tn < T3:
                 A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), sm(tn, T2, T3))
             else:
-                w0, w1 = T3 + 0.05, TW[1] + 0.35 * k
-                if tn < w1:                                                                             # Runde 16: Gang zur Mitte in Echtzeit (r16-Zeit), echte Schritte
-                    z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tn, w0, w1, XE - XT, 1.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tn, w0, w0 + 0.45), sm(tn, w1 - 0.7, w1)), 3))
-                elif tn < LS16[0]: x = XE; gk = dict(steh=1.0)                                          # Runde 16b: Halt, dann der letzte Schritt (r16-Zeit)
-                elif tn < LS16[1]: x, gk = self.letzter(tn, h, XE, 1.0)
+                w0, w1 = T3 + 0.05, LS16[1] - 0.05 + 0.15 * k                                           # Runde 16c (Nutzer: Beine der Englaender komisch): EIN Gang bis ans Ziel,
+                if tn < w1:                                                                             # langes weiches Auslaufen statt Halt + Einzelschritt, Gangphase stetig
+                    z1, n1 = self.zyk_fit(XE + 1.0 - XT, h); s = trap2(tn, w0, w1, XE + 1.0 - XT, 1.6, 3.2); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tn, w0, w0 + 0.45), sm(tn, w1 - 0.4, w1)), 3))
                 else: x = XE + 1.0; gk = dict(steh=1.0)
                 g, M = self.nah(key, figp, x, y, 0.0, z=self.boden(x, y, False), **gk, **kw)
         p = self.kopf(g, M); self.atem(p, 0.0, t, 0.3 + 0.4 * k); return p
@@ -1140,7 +1143,7 @@ class Szene(Leute):
             else: q = cam.px((self.gx - 0.8, YM, self.zg + 0.6))
             # Runde 16b (Nutzer): Lupen kleiner – Spannung 185 (vorher bis 270), Zehmisch 160, „NOBODY FIRES“ viel kleiner 112, Beifall 170
             gr = sm(tau, 962.8, 964.2) * (1 - sm(tau, 969.6, 970.9)) if art == "bz" else 0.0
-            r_ = {"bz": 175 + 10 * gr, "dz": 160, "bn": 112, "dn": 112, "bb": 170, "db": 170}[art]
+            r_ = {"bz": 175 + 10 * gr, "dz": 160, "bn": 112, "dn": 112, "bb": 112, "db": 112}[art]   # Runde 16c (Nutzer): Beifall deutlich kleiner (vorher 170)
             mitte = (r_ + 80, r_ + 110) if art[0] == "b" else (1920 - r_ - 80, r_ + 110)
             KG.lupe(o, li, mitte, r_, anker=q, titel=ti, unter=un, seite="u", ein=e)
         # ---- B: die Vier
@@ -1306,7 +1309,7 @@ N_DUNST = (1100.6, 1101.5, 0.5)                                                 
 # Runde 16: Lupen (Art, von, bis [r16-Zeit], Titel, Unterzeile); Art b.. links (britische Bucht), d.. rechts (saechsische)
 LUP16 = (("bz", 958.4, 970.9, "THE BRITISH TRENCH", "WATCHING"), ("dz", 967.4, 970.9, "THE SAXON TRENCH", "LT. ZEHMISCH WATCHES"),
          ("bn", 971.2, 977.6, "BRITISH LINE", "NOBODY FIRES"), ("dn", 971.4, 977.6, "SAXON LINE", "NOBODY FIRES"),
-         ("bb", 1011.0, 1019.0, "THE BRITISH TRENCH", "APPLAUSE"), ("db", 1011.2, 1019.0, "THE SAXON TRENCH", "APPLAUSE"))
+         ("bb", 1011.0, 1014.6, "THE BRITISH TRENCH", "APPLAUSE"), ("db", 1011.1, 1014.6, "THE SAXON TRENCH", "APPLAUSE"))   # Runde 16c: kuerzer, weg bis 1014,6
 
 if __name__ == "__main__":
     drei.run(Szene())
