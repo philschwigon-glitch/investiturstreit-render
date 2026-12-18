@@ -21,6 +21,8 @@ Annahmen Runde 13 (frei gesetzt, nur Bewegung/Lage): Aus- und Einstieg ueber die
 (klettern.pose, Knie gespreizt), an Stellen mit einlagigen Saecken bzw. in einer Sackluecke; die Laterne der Bucht wird im Tisch-Zeitraffer
 (851–853,5) einen Meter weiter gehaengt (764,3), weil Moeckel bei 763,5 aussteigt; der Sergeant geht ~0,8 m neben der Hecke (Weg frei, Hecke
 belegt); Moeckel pfeift auf zwei Fingern und ruft mit den Haenden am Mund (Geste frei); Huss steht 0,3 m weiter vom Sitzenden.
+Annahmen Fix 18.12. (frei gesetzt, nur Bewegung/Lage): die Englaender klettern zeitversetzt (953,5 / 954,1, je 2,65 s) und schon vor dem Satz 956,0;
+der Sergeant steigt bei 805,25 aus, geht um die Wurzel der Hecke auf ihre Feindseite und im Zeitraffer (Uhr-Zeichen) an ihr entlang und zurueck.
 
 GEMESSENE SATZANFAENGE (Sprecherdatei v2; Pausen aus pausen.json / silencedetect −32 dB; srt + ca. 1,25 s):
  941,6 Muckel and Huss crawl through their own barbed wire · 945,2 then they stand up · 947,3 two men standing upright between the trenches ·
@@ -419,6 +421,8 @@ class Buehne:
 SX = ((11, 1.76, 0.62, 0.0, 763.50, 763.36, 763.95, -0.10, -0.04),                                                   # Runde 13: Moeckel klettert bei 763,50 (Laterne versetzt, Saecke einlagig)
        (14, 1.71, -0.45, 0.30, 762.73, 762.82, 763.12, 0.0, 0.0))                       # Huss 0,27 m vom Sitzenden weg (Knie)
 EX = ((21, 1.74, 0.62, 0.0), (23, 1.79, -0.45, 0.25))                                                                   # die zwei Englaender (gegenueber Moeckel bzw. Huss)
+EK0, EK_H, EK_K, EK_S = (953.5, 954.1), 0.5, 1.8, 0.35                                                                # Fix 18.12. (Pruefer: hektisch, ~0,3 s je Mann, verdreht bei 956,0): Kletterbeginn je Mann (Filmzeit),
+EK_LEAN = 0.50                                                                                                          # Haende auf die Saecke 0,5 s, Klettern 1,8 s, Aufrichten 0,35 s; Vorbeuge gedeckelt (sonst „kopfueber“ in der Lupe)
 
 class Leute(SY.NahMixin):
     """Bewegungen, die m und n teilen. Vorher leute_bau() aufrufen (braucht self.R, self.W, self._nah, self.m_atem)."""
@@ -569,14 +573,16 @@ class Leute(SY.NahMixin):
         XF = bx + XF_; XK = bx + KX_; XT = XK + 1.15; XE = self.xM - 0.42 - 0.01 * k - 1.0; kw = dict(kopf="brit", art=art, h=h, rucksack=False)
         if tt >= 961.6: return None
         st = dict(reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=round(0.15 * math.sin(0.5 * t + k), 2))
-        if tt < 955.0: g, M = self.nah(key, figp, XF, y, 0.0, z=zf + 0.5, **st, **kw)
+        T0 = EK0[k]; T1 = T0 + EK_H; T2 = T1 + EK_K; T3 = T2 + EK_S                                # Fix 18.12.: ruhiger, zeitversetzt (vorher 1,0 s je Mann, beide fast gleichzeitig)
+        if t < T0: g, M = self.nah(key, figp, XF, y, 0.0, z=zf + 0.5, **st, **kw)
         else:
             zA, Hk, xw, sk, Hb = self.kletter(XK, y, False, s_); dz = lambda c: -(Hk - Hb) * sm(c, 0.80, 1.0)
-            if tt < 955.35:                                                                             # Haende von der Deckung auf die Saecke, Gewicht nach vorn
-                A_ = figp(**st, **kw); B_ = figp(kl=(0.16, Hk, xw, sk), **kw); g, M = self.morph("mo" + key, A_, I.place(XF, y, zf + 0.5, 0.0), B_, I.place(XK, y, zA, 0.0), ramp(tt, 955.0, 955.35))
-            elif tt < 956.35: c = round(kl_c(ramp(tt, 955.35, 956.35), 1.0, 0.16), 3); g, M = self.nah(key, figp, XK, y, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), **kw)
-            elif tt < 956.6:
-                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), ramp(tt, 956.35, 956.6))
+            if t < T1:                                                                                  # Haende von der Deckung auf die Saecke, Gewicht nach vorn
+                A_ = figp(**st, **kw); B_ = figp(kl=(0.16, Hk, xw, sk), **kw); g, M = self.morph("mo" + key, A_, I.place(XF, y, zf + 0.5, 0.0), B_, I.place(XK, y, zA, 0.0), sm(t, T0, T1))
+            elif t < T2:
+                c = round(kl_c(ramp(t, T1, T2), 1.0, 0.16), 3); g, M = self.nah(key, figp, XK, y, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), lean=round(min(KL.pose(c, Hk / s_, s_)[1], EK_LEAN), 3), **kw)
+            elif t < T3:
+                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), sm(t, T2, T3))
             else:
                 if tt < 960.2: z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tt, 956.6, 960.2, XE - XT, 0.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 956.6, 956.9), sm(tt, 959.9, 960.2)), 3))
                 elif tt < 960.9: x = XE; gk = dict(steh=1.0)
@@ -811,27 +817,33 @@ class Szene(Leute):
         # geht 1019,0 an der Wand zur Kletterstelle 805,6, klettert 1020,7–1022,0 hinaus (klettern.pose), geht 0,9 m neben der Hecke (Kameraseite)
         # auf der wahren Oberflaeche ins Dunkel; zurueck 1024,4–1027,2 mit den Zigarren, haelt in ganzen Schritten an, hebt die Zigarren.
         yy = YB + 8.4; bxx = float(W.bx(yy)); zfl = H(bxx, yy) + 0.04 - TF; h = 1.80; kw = dict(kopf="brit", art=26, h=h, rucksack=False); al = 1.0; zig = False; s_ = h / 1.75
-        hy = lambda x_: YH + 0.6 - 1.1 * (x_ - self.hx0) / (self.hx1 - self.hx0)                         # Mittellinie der Hecke (Ruten bis 0,62 seitlich)
-        yK = 805.6; bK = float(W.bx(yK)); XK = bK + KX_; XT = XK + 1.15; DW = hy(XT) - yK                # Runde 13: Weg auf der Kameraseite der Hecke, 0,9 m neben den Ruten
-        yP = lambda x_: hy(x_) - DW                                                                         # (auf der anderen Seite verdeckten ihn die Ruten -> „durch die Hecke“)
+        # Fix 18.12. (Pruefer: 1020,2 eng durch Mann 21, 1023,8–1025,0 halbtransparent aus- und eingeblendet): Kletterstelle 805,25 (mitten in der Sackluecke,
+        # 0,85 m statt 0,5 m neben Mann 21), Weg im Graben 8 cm naeher an der Rueckwand (>= 0,65 m Abstand zu beiden Maennern). Danach KEINE Transparenz:
+        # er geht um die Wurzel der Hecke herum auf ihre Feindseite (1,35 m neben der Mittellinie, Ruten reichen 0,7 m) und an ihr entlang ins Dunkel,
+        # im ZEITRAFFER (Uhr-Zeichen 1022,45–1026,9 wie bei 941,9 / 956,4), dort verdeckt von den Ruten; kehrt um, kommt mit den Zigarren denselben Weg zurueck.
+        # ANNAHME: die Seite der Hecke, auf der er geht, und der Zeitraffer sind frei gesetzt.
+        hy = lambda x_: YH + 0.6 - 1.1 * (x_ - self.hx0) / (self.hx1 - self.hx0)                         # Mittellinie der Hecke (Ruten bis 0,7 m seitlich)
+        yK = 805.25; bK = float(W.bx(yK)); XK = bK + KX_; XT = XK + 1.15; FS = 1.35; XW = self.hx0 + 10.0      # XW: Umkehrpunkt 10 m hinter der Wurzel
+        PO = ((XT, yK), (XT + 0.25, yK + 0.8), (XT + 0.25, hy(XT) + FS - 0.5), (XT + 0.8, hy(XT + 0.8) + FS), (XW, hy(XW) + FS))
+        PB = PO[:0:-1] + ((XT + 0.25, yK + 1.0), (XT + 0.45, yK + 0.2))
+        nw = lambda P: max(2, int(round(2 * sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(P[:-1], P[1:])) / mocap.weg("gehen", s_))))
         if t < 1019.0: x = bxx + 0.05; ang = -math.pi / 2 + 0.4 + (math.pi / 2 - 0.4) * sm(t, 1004.2, 1005.2); kw["turn"] = round(0.3 * math.sin(0.5 * t) * sm(t, 1006.0, 1007.0) * (1 - sm(t, 1018.2, 1019.0)), 3); g, M = self.nah("sg", figp, x, yy, ang, z=zfl, **kw)
         else:
             zA, Hk, xw, sk, Hb = self.kletter(XK, yK, False, s_); dz = lambda c: -(Hk - Hb) * sm(c, 0.80, 1.0); a0 = -math.pi / 2 + 0.4 + (math.pi / 2 - 0.4)
             if t < 1020.7:                                                                                  # im Graben an der Wand entlang zur Kletterstelle (4 Schritte), auf den Auftritt
-                x, y_, z, ang, gk = self.gehweg(((bxx + 0.05, yy), (bxx + 0.05, yK + 0.5), (XK, yK)), t, 1019.0, 1020.7, a0, 0.0, 4, zfl, zA, (0.70, 0.92), 0.5, 0.5); g, M = self.nah("sg", figp, x, y_, ang, z=z, **gk, **kw)
+                PG = ((bxx + 0.05, yy), (float(W.bx(806.9)) - 0.03, 806.9), (float(W.bx(805.85)) - 0.03, 805.85), (XK, yK))
+                x, y_, z, ang, gk = self.gehweg(PG, t, 1019.0, 1020.7, a0, 0.0, 4, zfl, zA, (0.70, 0.92), 0.5, 0.5); g, M = self.nah("sg", figp, x, y_, ang, z=z, **gk, **kw)
             elif t < 1022.0: c = round(kl_c(ramp(t, 1020.7, 1022.0), 1.0), 3); g, M = self.nah("sg", figp, XK, yK, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), **kw)
             elif t < 1022.25:
                 A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mosg", A_, I.place(XK, yK, zA + dz(1.0), 0.0), B_, I.place(XT, yK, self.boden(XT, yK, False), 0.0), ramp(t, 1022.0, 1022.25))
-            elif t < 1024.4:
-                sl = mocap.weg("gehen", s_); s = anlauf(t - 1022.25, 1.4, 0.5); x = XT + s; y_ = yP(x); al = 1 - sm(t, 1023.2, 1024.4); ang = math.atan2(yP(x + 0.05) - y_, 0.05)
-                g, M = self.nah("sg", figp, x, y_, ang, z=self.boden(x, y_, False), alpha=al, u=round(U0 + s / sl, 3), zyk=round(sl, 3), steh=round(1 - sm(t, 1022.25, 1022.55), 3), **kw)
             else:
-                rest = max(0.0, 1027.2 - t); s = max(0.0, 1.4 * rest - 0.42 * min(rest, 0.6)); x = XT + 1.1 + s; al = sm(t, 1024.4, 1025.6); zig = True; hoch = sm(t, 1027.3, 1028.1)
-                zy, n_ = self.zyk_fit(4.2, h); st = round(sm(t, 1026.85, 1027.2), 3)
-                kw["reach"] = (None, lerp3(hang(-1), (round(0.20 + 0.25 * hoch, 3), round(-0.20 + 0.08 * hoch, 3), round(0.90 + 0.42 * hoch, 3)), max(st, 0.35))); kw["turn"] = round(-0.2 * st, 3)
-                gk = dict(u=round(U0 - s / zy, 3), zyk=round(zy, 3), steh=st) if rest > 0 else {}
-                yR = yP(x); ang = math.pi + math.atan2(yR - yP(x + 0.05), 0.05)
-                g, M = self.nah("sg", figp, x, yR, ang, z=self.boden(x, yR, False), alpha=al, **gk, **kw)
+                zig = t >= 1024.5; st = round(sm(t, 1026.95, 1027.2), 3); hoch = sm(t, 1027.3, 1028.1)
+                if zig: kw["reach"] = (None, lerp3(hang(-1), (round(0.20 + 0.25 * hoch, 3), round(-0.20 + 0.08 * hoch, 3), round(0.90 + 0.42 * hoch, 3)), max(st, 0.35))); kw["turn"] = round(-0.2 * st, 3)
+                if t < 1024.35: x, y_, _, ang, gk = self.gehweg(PO, t, 1022.25, 1024.35, 0.0, 0.0, nw(PO))          # hinaus: um die Wurzel, an der Feindseite entlang
+                elif t < 1024.75: x, y_ = PO[-1]; ang = math.pi * sm(t, 1024.4, 1024.75); gk = {}                  # Umkehr hinter der Hecke (dort die Zigarren)
+                elif t < 1027.2: x, y_, _, ang, gk = self.gehweg(PB, t, 1024.75, 1027.2, math.pi, math.pi + 1.1, nw(PB))   # zurueck, haelt vor der Wurzel an
+                else: x, y_ = PB[-1]; ang = math.pi + 1.1; gk = {}
+                g, M = self.nah("sg", figp, x, y_, ang, z=self.boden(x, y_, False), **gk, **kw)
         ks = self.kopf(g, M)
         if zig and al > 0.01: hd = self.hand(g, M, 1); R.draw(self.m_zigarren, I.place(hd[0] - 0.03, hd[1], hd[2] + 0.04, 0.3, 1.6), alpha=al)
         return kp, Kb, ks, al
@@ -882,6 +894,7 @@ class Szene(Leute):
         if t < 946.0: self.bucht_schein(t)
         if fl is not None: self.lichter_schein(cam, fl, t)
         o = Overlay(cam)
+        SY.uhr(o, auf(t, 1022.45, 1026.9, 0.3), t)                                                                 # Fix 18.12.: Zeitraffer des Sergeanten an der Hecke
         # ---- A: hinaus, durch den Draht, Pause, zur Mitte
         if P is not None:
             SY.uhr(o, auf(t, 941.7, 945.4, 0.3) + auf(t, 956.2, 960.4, 0.3), t)
