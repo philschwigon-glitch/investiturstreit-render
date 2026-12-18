@@ -840,10 +840,10 @@ class Szene:
         return im
     N_UEBER = (1101.5, 1103.0)
     def n_bild(self):
-        """Letztes Bild von n_begegnung (Filmzeit 1101,46), einmal ueber fremd.py geholt und gemerkt; danach n wieder freigeben und den eigenen GL-Kontext aktuell machen."""
+        """Letztes Bild von n_begegnung (Filmzeit 1105,46 = neue n-Zeit nach der 4-s-Pause), einmal ueber fremd.py geholt und gemerkt; danach n wieder freigeben und den eigenen GL-Kontext aktuell machen."""
         if getattr(self, "_nb", None) is None:
             import fremd; Fr = fremd.Fremd(max_n=1)
-            try: self._nb = Fr.bild("n_begegnung", 1101.46).copy()
+            try: self._nb = Fr.bild("n_begegnung", 1105.46).copy()
             finally: Fr.frei("n_begegnung"); self.R.ctx.__enter__()
         return self._nb
 
