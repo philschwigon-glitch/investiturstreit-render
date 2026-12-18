@@ -36,7 +36,12 @@ RUNDE 15 (Nutzer): Zoom in die Karte nach Schwandorf 2 s schneller (Stadtbild wi
   die Fahrt zwischen den Leuten auf den Anschlag zu dauert 42,3–46,7 statt 44,3–46,7; ab 46,7 alles unveraendert (Umrechnung zeit_alt()).
   ANNAHMEN Runde 12: Die Namen der Eltern sind in den Quellen des Projekts und in einer Websuche nicht zu finden -> „HIS PARENTS“ ohne Namen; ihr Bild ist ein
   Beispielbild (Kleidung um 1914, Atelieraufnahme), kein Portraet. Steckbrief nur mit Belegtem: Alter 18 (Sprecher), aus Schwandorf (Brief an die Eltern dort),
-  Gefreiter (Sprecher 9:07 „Lance Corporal“; Quellenzitat „Gefreiter Josef Wenzl“), 2. Kompanie, 16. Bayer. Reserve-Infanterie-Regiment (Sprecher 1:50, 2:00)."""
+  Gefreiter (Sprecher 9:07 „Lance Corporal“; Quellenzitat „Gefreiter Josef Wenzl“), 2. Kompanie, 16. Bayer. Reserve-Infanterie-Regiment (Sprecher 1:50, 2:00).
+RUNDE 16 (Leiter-Durchsicht: Anfang zu dunkel): nur Licht und Datumstafel, Kamerawege und Zeiten unveraendert. Im Hauptbild 0–13,4 s ist die Nacht nach Kameraabstand heller
+  (Umgebungslicht 1,22 -> bis ~2,4 zwischen ~3 m und ~40 m, Himmel/Dunst mit; ab ~700 m – vor dem Einblenden der Karte 13,5 s – wieder genau wie bisher; die Lupe 19,5–24,4 s unveraendert).
+  ANNAHME: Am 28.12.1914 stand ein zunehmender Mond (Alter ~11 Tage, nachgerechnet aus dem mittleren synodischen Monat) – hinter der angenommenen Bewoelkung
+  (Tauwetter/Regen, s. o.) ein diffus aufgehellter Nachthimmel; die Helligkeit ist ein Bildentscheid (Lesbarkeit), kein Beleg fuer klare Sicht.
+  Datumstafel (tafel_anfang): groesser (40/24 px), zweite Zeile „AT THE FRONT · BELGIUM“ waechst ab „written“ (10,8 s) weich aus der Tafel statt eines Sprungs bei 11,2 s; steht bis 13,4 s."""
 import math, datetime
 from scipy.interpolate import PchipInterpolator
 import numpy as np
@@ -184,12 +189,27 @@ class Szene:
         if not hasattr(self, "_med"): import os; d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bilder"); self._med = [Image.open(os.path.join(d, n)).convert("RGB") for n in ("medaillon-princip.png", "medaillon-franz-ferdinand.png")]
         return self._med[k]
     # ------------------------------------------------------------------------------------------------ Runde 12: Unterstand, Lupen, Steckbrief, Zeitstrahl
-    def unterstand(self, cam, t):
-        """Der Unterstand bei Nacht (Wenzl schreibt) mit Kamera cam – Hauptbild 0–15,7 s und Lupenbild auf der Karte."""
+    def unterstand(self, cam, t, haupt=False):
+        """Der Unterstand bei Nacht (Wenzl schreibt) mit Kamera cam – Hauptbild 0–15,7 s (haupt=True) und Lupenbild auf der Karte (haupt=False, unveraendert)."""
         F, R = self.F, self.R
         p = 0.125 + 0.019 * min(t, 9.0) + 0.006 * max(t - 9.0, 0.0)                                                            # bei 0 s steht „Liebe Eltern! Es klingt kaum g…“
         lin = float(np.clip((math.log(cam.dist) - math.log(14.0)) / (math.log(90.0) - math.log(14.0)), 0, 1)); lin = lin * lin * (3 - 2 * lin)
-        F.nachtlicht((1.22 if drei.LOOK else 1.0) + (0.50 * ramp(math.log(cam.dist), math.log(4.0), math.log(30.0)) * (1.0 - ramp(math.log(cam.dist), math.log(110.0), math.log(260.0))) if drei.LOOK else 0.0)); F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+        ld = math.log(cam.dist)
+        if haupt and drei.LOOK:                                                                    # Runde 16: Filmanfang heller (bewoelkte Mondnacht, siehe Kopf); nur nach Kameraabstand, ab ~700 m (13,4 s, vor der Karte) wieder wie bisher
+            ex = (0.25 * ramp(ld, math.log(1.6), math.log(3.5)) + 1.0 * ramp(ld, math.log(3.0), math.log(12.0))) * (1.0 - ramp(ld, math.log(40.0), math.log(700.0)))
+            F.nachtlicht(1.22 + ex); k_ = 1.0 + 0.9 * ex                                           # bedeckter Himmel und Dunst etwas heller (Mondlicht hinter Wolken)
+            e_ = R.env; e_["zenith"] = tuple(c * k_ for c in e_["zenith"]); e_["fogCol"] = tuple(c * k_ for c in e_["fogCol"])
+        else: F.nachtlicht((1.22 if drei.LOOK else 1.0) + (0.50 * ramp(ld, math.log(4.0), math.log(30.0)) * (1.0 - ramp(ld, math.log(110.0), math.log(260.0))) if drei.LOOK else 0.0))
+        F.bild(cam, t, innen=1.0, linie=lin, schrift=p, fig=F.schreiber(0.40, p), breit=max(0.3, cam.dist * 0.0024), kerze=float(np.clip(0.42 + 0.2 * cam.dist, 0.5, 1.0)))
+    def tafel_anfang(self, o, a, u):
+        """Runde 16: Datumstafel des Filmanfangs groesser (wie KG.tafel, Titel 40 statt 32 px, Zeile 2 24 statt 21 px) und ohne Sprung: die zweite Zeile
+        („written at the front in Belgium“, 10,8 s) waechst weich aus der Tafel (u = 0..1), statt die Tafel bei 11,2 s hart hoeher zu machen; bis 13,4 s (statt 12,6) stehen."""
+        QS = drei.QS; g1, g2, t1, t2 = 40, 24, "28 DECEMBER 1914", "AT THE FRONT · BELGIUM"
+        f1, f2 = drei.font("Inter-Bold.otf", g1), drei.font("Inter-Medium.otf", g2)
+        w1 = (sum(f1.getlength(c) for c in t1) + 1.5 * QS * (len(t1) - 1)) / QS; w2 = (sum(f2.getlength(c) for c in t2) + 0.8 * QS * (len(t2) - 1)) / QS
+        w = max(w1, w2) + 60; h = g1 * 1.5 + 8 + 16 + (46 - 8) * u; y1 = 1024; y0 = y1 - h
+        o.plate((70, y0, 70 + w, y1), 0.88 * a); o.text((98, y0 + 15), t1, "Inter-Bold.otf", g1, drei.AMBER, a, "l", 1.5, shadow=False)
+        if u > 0.004: o.text((100, y0 + 24 + g1 * 1.25), t2, "Inter-Medium.otf", g2, drei.TEXT, a * u, "l", 0.8, shadow=False)
     def _ao(self, cam):
         R = self.R
         if drei.LOOK: nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_
@@ -263,7 +283,7 @@ class Szene:
                     if t >= 16.0: self.eltern()                                               # einmal gerendert (eigener begin/end – daher VOR dem Hauptbild)
                     if t >= 19.2: lup = self.lupe_wenzl(t)
                     R.shadow(None); R.begin(cam, fog=0.0)
-                else: self.unterstand(cam, t)
+                else: self.unterstand(cam, t, haupt=True)
         else:
             S, Lb = self.S, self.L; S.licht(24.0, 225.0)
             if drei.LOOK:                                                                        # Runde 7e: die Abend-Aufhellung faerbte Daecher und Baeume grell (wie am Bahnhof in Runde 7d) – Himmels- und Bodenlicht zuruecknehmen
@@ -281,8 +301,8 @@ class Szene:
         o = Overlay(cam); px = None
 
         # ---- 0–12 Unterstand
-        a = pulse(t, 7.9, 12.6, 0.4, 0.4)
-        if a > 0: KG.tafel(o, "28 DECEMBER 1914", "AT THE FRONT · BELGIUM" if t >= 11.2 else None, a)
+        a = pulse(t, 7.9, 13.4, 0.4, 0.4)
+        if a > 0: self.tafel_anfang(o, a, ramp(t, 10.8, 11.3))
         # ---- 9,8–22,4 Kartenflug hinaus, der Brief geht nach Schwandorf, Kartenflug herein
         ka = flf[2] if flf else 0.0
         if ka > 0:
