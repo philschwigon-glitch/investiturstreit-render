@@ -60,11 +60,22 @@ def muetze_hand(f, col, schirm=None):
     if schirm is not None: mz.box((0.09, -0.08, -0.035), (0.19, 0.08, -0.02), tuple(schirm))
     I.add(f, mz, I.tr(hm[0] + 0.05, hm[1], hm[2] - 0.02) @ I.ry(1.25)); return f
 
+def _unter_brit(g, zmax=0.93):
+    """Alles am Kopf (Haar, Schaedel) im Kopfsystem unter den britischen Muetzendeckel (0,95–1,0 hr) und in die Muetzenwand druecken – VOR dem Anfuegen der Muetze."""
+    hr = g.hr; Hd = np.asarray(g.Hd, float); Hi = np.linalg.inv(Hd)
+    for k in range(len(g.p)):
+        P = np.array(g.p[k], np.float32); L = P.astype(float) @ Hi[:3, :3].T + Hi[:3, 3]; z = L[:, 2] / hr; r = np.hypot(L[:, 0], L[:, 1]) / hr
+        m = (z > 0.40) & (z < 1.45) & (r < 1.30)
+        if not m.any(): continue
+        wand = 0.97 * np.interp(z, [0.40, 0.60, 0.80, 0.95], [1.0, 1.0, 1.2, 1.13]); q = np.where(m & (r > wand), wand / np.maximum(r, 1e-6), 1.0)
+        L[:, 0] *= q; L[:, 1] *= q; L[:, 2] = np.where(m & (z > zmax), zmax * hr, L[:, 2]); g.p[k] = (L @ Hd[:3, :3].T + Hd[:3, 3]).astype(np.float32)
+
 def brite(art=3, muetze=True, **kw):
     """Britischer Infanterist 1914 (neue Figur aus innen.figur + lechfeld.gesicht): Khaki-Rock und -Hose, helles Webkoppel, steife Schirmmuetze."""
     kw.setdefault("h", 1.74); kw.setdefault("coat", tuple(KHAKI)); kw.setdefault("legs", tuple(KHAKI * 0.93)); kw.setdefault("shoes", (0.12, 0.09, 0.07)); kw.setdefault("style", "kurz"); kw.setdefault("skirt", 0)
     g = I.figur(**kw); LF.gesicht(g, art, None, haar=kw.get("hair", (0.25, 0.20, 0.14))); sc = g.s; hr = g.hr; d = Geo()
     d.revolve([(0.205 * sc, 0.235 * sc), (0.212 * sc, 0.24 * sc), (0.212 * sc, 0.285 * sc), (0.205 * sc, 0.29 * sc)], 20, (0.66, 0.62, 0.45)); I.add(g, d, g.T @ I.sc(0.70, 1, 1))
+    if muetze: _unter_brit(g)                                                                                       # Runde 15: Haar stach oben durch den flachen Deckel (dunkle Scheibe)
     if muetze: m = Geo(); m.revolve([(hr * 1.0, hr * 0.40), (hr * 1.0, hr * 0.60), (hr * 1.22, hr * 0.80), (hr * 1.15, hr * 0.95), (1e-4, hr * 1.0)], 20, tuple(KHAKI * 0.92)); m.box((hr * 0.7, -hr * 0.6, hr * 0.36), (hr * 1.45, hr * 0.6, hr * 0.41), (0.30, 0.22, 0.14)); I.add(g, m, g.Hd)
     return g
 
