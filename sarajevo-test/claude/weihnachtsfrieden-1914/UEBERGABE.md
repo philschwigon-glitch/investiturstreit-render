@@ -413,3 +413,14 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
 - Gerendert: ZIEL `-117`…`-130` (`-128` Schlüsselfehler, gelöscht; `-130` = p nach Kamerareparatur, `-131` = e Stück 3 als Reserve). Nächster freier ZIEL: **`-132`**. Ganzer Film: `wf/ganz14.sh`, 59 670 Bilder.
 - Bekannte Restschwächen: q 1201–1204 schneller Sturzflug aus der Karte (gewollt, aber zügig); Mütze landet 0,5 m neben dem Gefallenen; Laternenschein kleiner;
   Gewehr auf der Brustwehr überdeckt einen Hals (q 1302–1320); Hände beim Klettern teils in Sandsäcken; Atemwolken in g_befehl schwach.
+
+## Runde 15 (18.12.) – Rückmeldung zu Teil 1–4 (runde14) eingebaut, ganzer Film neu in 1080p
+- Rückmeldungen: `quellen/runde14-rueckmeldung-teil3.md`, `-teil4.md` (Teil 1/2 im Chat; alle Punkte umgesetzt, siehe Commits dieser Runde).
+- **Ton `v3_r15`** (nicht im Repository): v3_r14 + 4,0 s Stille bei Film 955,30 (Spannungspause in n: Engländer zielt, Hand aufs Gewehr, klettert heraus).
+  `n_begegnung` DUR 164,3, interne Zeit über `alt()` (Warp 951–960). Spätere Szenen behalten ihre A0 im Code; die Montage hängt nur aneinander (Film +4 s).
+  `p_weihnachtstag.n_bild` holt n bei 1105,46. Ganzer Film 1991,3 s, Soll 59 790 Bilder (`wf/ganz15.sh`, Teile 0/372,4/777,2/1506,2/1993,0).
+- **Flimmern, neue Ursachen:** (1) Netze je Bild in Weltkoordinaten lassen das Stoffmuster `q_cl` schwimmen -> Figur im eigenen Raum bauen, mit Matrix setzen.
+  (2) Haarfarbe (0,25/0,20) lag genau auf der Shader-Schwelle „Leder“ (r ≥ 1,25 g) -> `innen.figur` rückt solche Farben ab. (3) Grobe Schulterkugeln
+  (`SCHULTER_SEG = (28, 20)`). (4) Gleich liegende Flächen (Tür 20–24 cm vor die Wand, Schutt aus den Ruinenwänden).
+- Britische Mütze: `rache._unter_brit` drückt Haar/Schädel unter den Deckel (dunkle Scheibe weg).
+- Vast: ZIEL `-132`…`-154` (141 l und 143 n verworfen wegen Mütze; neu 153 n, 154 l). Nächster freier ZIEL: **`-155`**. Wache/Holen: `wf/wache15.sh`.
