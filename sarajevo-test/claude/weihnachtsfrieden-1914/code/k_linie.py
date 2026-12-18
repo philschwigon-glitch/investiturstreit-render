@@ -33,7 +33,10 @@ Karte Ypern: Kanaele, Lys und Strassen nur grob eingetragen, Kemmelberg (156 m) 
 RUNDE 12: grosse Karte 535 ohne Kanaele/Strassen/Nebendoerfer, dafuer Gheluvelt und der Weg Gheluvelt -> Messines („EARLY NOVEMBER“, Bogen nur sinngemaess).
 Kleine Karten: 520–531 lagekarte (Front, Ypern, Weg, Regiment bei Messines), 541–549 und 553–569 lageplan.abschnitt. 571: kein Schnitt mehr – der Lehm rutscht
 3 m vor Wenzl (RUTSCH_Y; Lage ANNAHME), die Kamera schwenkt ruhig hin und zurueck. 578–581: Lagerfeuer im Dorf (s_rast; ANNAHME Ort/Feuer/Kameraden, belegt ist nur
-„vier Tage oben im Dorf“), das Takt-Schaubild steht groesser in der Bildmitte oben. Gefallene im Feld aus tote.py."""
+„vier Tage oben im Dorf“), das Takt-Schaubild steht groesser in der Bildmitte oben. Gefallene im Feld aus tote.py.
+RUNDE 14: Sektorkarte oben rechts 553,4–602 durchgehend (Luecke nur unter der Lupe 575–578) mit Kamera-Marke (Punkt = Blickziel, schematisch auf Weg/Niemandsland
+abgebildet, Sichtkegel = Blickrichtung; kamera_lage/marke); bei „the village“ (= Messines, Wort 557,56) leuchtet das Dorf auf. Am Feuer haelt Wenzl das Kochgeschirr
+mit beiden Haenden und trinkt einmal langsam daraus (ANNAHME: heisser Kaffee), der Kamerad links waermt die Haende ueber den Knien."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -59,6 +62,7 @@ DT = 1.6                                                                        
 SCHNITT = ((550.9, 0.55), (560.25, 0.15), (564.6, 0.5), (581.3, 0.55))                                                # Mitte, halbe Dauer der vier weichen Ueberblendungen
 LAUF = ((0, 519.85, 521.45), (1, 520.15, 522.05), (2, 520.65, 521.95), (3, 520.40, 522.35))                        # die vier Laeufer: Nr, Start, Fall
 RUTSCH_Y = MS.YW - 3.0 if drei.LOOK else None                                                      # Runde 12: Lehm rutscht 3 m vor Wenzl (im selben Bild)
+N_RAST = 24                                                                                                        # Runde 14: Stufen der Trink-Bewegung am Feuer
 V_GANG = 0.95                                                                                                      # Abloesung: Schritt im Dunkeln (m/s)
 
 def quad(a):
@@ -282,12 +286,17 @@ class Szene:
         Feuer zwischen den Ruinen von Messines (belegt ist nur „vier Tage oben im Dorf“; Ruhequartiere waren meist Keller/Ruinen)."""
         if hasattr(self, "_rast"): return self._rast
         import i_nah; R, W = self.R, self.W; BS = i_nah.B_SITZ; ph = []
-        for k in range(12):                                                                      # Loeffel: Kochgeschirr in der linken Hand, rechte Hand fuehrt den Loeffel zum Mund und zurueck
-            u = 0.5 - 0.5 * math.cos(2 * math.pi * k / 12); hl = (0.40, 0.10, 0.50); hr = (0.36 - 0.18 * u, -0.06 + 0.04 * u, 0.52 + 0.38 * u)
-            f = MS.wenzl_fig(None, rucksack=False, muetze=True, sit=True, seat=0.03, beine=BS, lean=0.22, nod=0.28 - 0.2 * u, reach=(hl, hr)); g = Geo(); I.add(g, f, np.eye(4))
-            a = np.asarray(f.hands[0], float); I.limb(g, a + (0.02, 0, -0.02), a + (0.02, 0, 0.10), 0.075, 0.075, (0.30, 0.30, 0.31), 10)           # Kochgeschirr (ANNAHME Form)
-            b = np.asarray(f.hands[1], float); I.limb(g, b, b + (0.13, 0.02, -0.03), 0.008, 0.006, (0.55, 0.55, 0.56), 4); ph.append(R.mesh(g))
-        k1 = MS.landser(None, rucksack=False, nah=True, art=5, bart="schnauz", sit=True, seat=0.03, beine=BS, lean=0.26, nod=0.3, reach=((0.42, 0.08, 0.46), (0.42, -0.08, 0.46)))
+        # Runde 14 (Nutzer 3:28: „Handbewegungen, vor allem rechter Arm, sehr komisch“): statt Loeffeln in 12 ruckelnden Stufen (6,5 je s, Ellbogen fielen in die Knie)
+        # haelt Wenzl das Kochgeschirr mit BEIDEN Haenden vor der Brust (waermt sich daran) und fuehrt es EINMAL langsam zum Mund (ANNAHME: heisser Kaffee).
+        # u = 0 vor der Brust ... 1 am Mund; 24 Stufen, Auswahl ueber eine weiche Zeitkurve (s_rast); Ellbogen nach aussen/unten neben die Knie.
+        for k in range(N_RAST):
+            u = k / (N_RAST - 1); c = (0.42 - 0.05 * u, 0.0, 0.58 + 0.19 * u); tilt = 0.55 * u * u
+            hl = (c[0] - 0.01, 0.088, c[2] - 0.01); hr = (c[0] - 0.01, -0.088, c[2] - 0.01); po = ((-0.10, 0.65, -1.0), (-0.10, -0.65, -1.0))
+            f = MS.wenzl_fig(None, rucksack=False, muetze=True, sit=True, seat=0.03, beine=BS, lean=0.20 - 0.06 * u, nod=0.30 - 0.36 * u, reach=(hl, hr), pole=po); g = Geo(); I.add(g, f, np.eye(4))
+            m = (np.asarray(f.hands[0], float) + np.asarray(f.hands[1], float)) / 2; ax = np.array((-math.sin(tilt), 0.0, math.cos(tilt)))
+            I.limb(g, m - ax * 0.055, m + ax * 0.065, 0.064, 0.066, (0.30, 0.30, 0.31), 14); I.limb(g, m + ax * 0.063, m + ax * 0.068, 0.067, 0.067, (0.40, 0.40, 0.41), 14)   # Kochgeschirr (ANNAHME Form), Rand heller
+            ph.append(R.mesh(g))
+        k1 = MS.landser(None, rucksack=False, nah=True, art=5, bart="schnauz", sit=True, seat=0.03, beine=BS, lean=0.26, nod=0.3, reach=((0.50, 0.11, 0.62), (0.50, -0.11, 0.62)), pole=((-0.2, 0.8, -0.8), (-0.2, -0.8, -0.8)))   # Runde 14: Haende ueber den Knien zum Feuer (vorher Ellbogen in den Knien)
         k2 = MS.landser(None, rucksack=False, nah=True, art=9, sit=True, seat=0.03, beine=BS, lean=0.18, nod=0.12, reach=((0.30, 0.20, 0.62), (0.50, -0.10, 0.40)))
         g = Geo()
         for j in range(9): a_ = j * 2 * math.pi / 9; I.limb(g, (0.42 * math.cos(a_), 0.42 * math.sin(a_), 0.06), (0.42 * math.cos(a_ + 0.6), 0.42 * math.sin(a_ + 0.6), 0.06), 0.08, 0.08, (0.40, 0.38, 0.35), 6)   # Steinkranz
@@ -312,11 +321,12 @@ class Szene:
         for j in range(4):                                                                       # wenige Funken: steigen, treiben, verloeschen
             u = (t * 0.55 + j * 0.27 + 0.13 * math.sin(j * 3.7)) % 1.0
             if u < 0.9: R.draw(m_funke, I.place(fx + 0.06 * math.sin(j * 2.1) + 0.12 * u * math.sin(t * 1.3 + j), fy + 0.06 * math.cos(j * 2.1) + 0.10 * u, fz + 0.45 + 1.3 * u, 0.0, 1.0 - 0.6 * u), lit=0.0, alpha=1.0 - u / 0.9, depth_write=False)
-        for (m, ang, r_) in ((ph[int(t * 6.5) % 12], 0.3, 1.15), (k1, 2.4, 1.1), (k2, 4.3, 1.2)):                 # Wenzl und zwei Kameraden im Kreis, Blick zum Feuer
+        us = sm(t, 577.6, 579.0) - sm(t, 579.6, 580.9)                                            # ein langsamer Schluck mitten in der Einstellung
+        for (m, ang, r_) in ((ph[int(round(us * (N_RAST - 1)))], 0.3, 1.15), (k1, 2.4, 1.1), (k2, 4.3, 1.2)):                 # Wenzl und zwei Kameraden im Kreis, Blick zum Feuer
             px_, py_ = fx + r_ * math.cos(ang), fy + r_ * math.sin(ang); R.draw(m, I.place(px_, py_, float(W.H(px_, py_)) + 0.02, ang + math.pi))
         for j in range(3): u = (t * 0.5 + j / 3.0) % 1.0; R.draw(W.m_rauch, I.place(fx + 0.3 * u, fy + 0.1 * u, fz + 0.7 + 1.6 * u, 0.0, 0.10 + 0.32 * u), alpha=0.12 * (1 - u) * min(1.0, 4.0 * u), depth_write=False)
-        o = Overlay(cam); self.regnen(o, t, 0.5 * self.regen_a(cam, nacht)); wq = (fx + 1.15 * math.cos(0.3), fy + 1.15 * math.sin(0.3), fz + 1.2)
-        KG.schild(o, wq, "WENZL", auf(t, 578.6, 580.2, 0.3), -250, 60, 24, AMBER, sub="FOUR DAYS UP IN MESSINES")
+        o = Overlay(cam); self.regnen(o, t, 0.5 * self.regen_a(cam, nacht)); wq = (fx + 1.15 * math.cos(0.3), fy + 1.15 * math.sin(0.3), fz + 1.02)
+        KG.schild(o, wq, "WENZL", auf(t, 578.6, 580.2, 0.3), 300, 70, 24, AMBER, sub="FOUR DAYS UP IN MESSINES")   # Runde 14: Schild nach rechts oben (stand ueber dem Kameraden links – der wurde fuer Wenzl gehalten)
         self.takt(o, t, 1.0); return self.ende(o, nacht)
 
     def takt(self, o, t, a):
@@ -352,6 +362,54 @@ class Szene:
             o.text((q[0] + 185, q[1] - 40), "DECEMBER 1914", "Inter-Medium.otf", 15, HELL, a, "m", 1.5, shadow=False)
         return self.ende(o)
 
+    # ------------------------------------------------------------------------------------------------ Runde 14: Kamera-Marke auf der Sektorkarte
+    def kamera_lage(self, t):
+        """Wo die Kamera zur Stichwortzeit t (Aufnahme − DT) hinsieht, auf der schematischen Sektorkarte (lageplan.abschnitt): (ort, weg, u, az, kegel).
+        weg = "hin" (Dorf -> Graben) | "her" (Graben -> Dorf) | None; u = Anteil auf dem Weg; az = Blickrichtung (Grad, 0 = Nord); kegel = Deckkraft des Sichtkegels.
+        Kartenachsen: oben = Osten (Dorf), unten = Westen (britische Linie), rechts = Norden. Reine Funktion der Zeit, baut nichts."""
+        W = self.W; QW, SW = W.w_ab[0], W.w_ab[1]
+        if t < SCHNITT[1][0]:                                                                    # 3 · Nacht ueber dem Weg: Blickziel auf den Weg abgebildet
+            c = MS.fahrt(self.k3, t); i = int(np.argmin(np.sum((QW - c.target[:2]) ** 2, 1))); return ("graben_dt2", "hin", min(1.0, float(SW[i]) / self.sj), c.az, 1.0)
+        if t < SCHNITT[2][0]:                                                                    # 4 · hinter Wenzl bis zur Muendung
+            wo = self.wenzl_ort(t); c = self.cam_muend(t, wo); return ("graben_dt2", "hin", min(1.0, (V_GANG * tau(t) + self.wnr * 1.7) / self.sj), c.az, 1.0)
+        if t < SCHNITT[3][0]:                                                                    # 5 · im Graben – oben im Dorf am Feuer – wieder hinab
+            v = sm(t, 576.5, 577.3) - sm(t, 580.0, 580.6); ka = abs(2.0 * v - 1.0)               # Sichtkegel blendet ueber die Ueberblendung hinweg aus und wieder ein
+            if v >= 0.5:
+                x, y, z, w = W.auf_weg(W.w_ab, 7.0); az = 90.0 - math.degrees(w) + 150.0 + 6.0 * sm(t, 577.8, 581.0)
+            else: sw = (sm(t, 569.4, 572.4) - sm(t, 575.0, 578.0)) if drei.LOOK else 0.0; az = 180.0 - 8.0 * sw
+            hoch, runter = sm(t, 576.4, 577.4), sm(t, 579.9, 580.9)
+            if runter > 0.0: return ("graben_dt2", "hin", runter, az, ka)
+            if hoch > 0.0: return ("dorf", "her", hoch, az, ka)
+            return ("graben_dt2", "hin", 1.0, az, ka)
+        c = MS.fahrt(self.k6, t); g = float(np.clip((self.gx - c.target[0]) / (self.gx - self.bx), 0.0, 1.0))                # 6 · ueber die Brustwehr ins Niemandsland
+        return ((0.63, 0.43 + 0.26 * g), None, 1.0, c.az, 1.0)
+    def marke(self, im, a, t, ort, weg, u, az, ka):
+        """Sichtkegel (Bernstein, weich) am Kamerapunkt der Sektorkarte und, bei „the village“, ein Aufleuchten des Dorfes. Lage/Groesse wie lageplan.abschnitt (Ecke ro)."""
+        import lageplan as LP; H, Wd = im.shape[:2]; k = Wd / 1920.0; w_, h_ = int(LP.BW * k), int(LP.BH * k); m = int(36 * k); x0, y0 = Wd - w_ - m, m
+        pt = lambda p: (LP.ORTE_A[p] if isinstance(p, str) else p)
+        if weg:                                                                                  # derselbe Punkt wie in abschnitt (Bogenlaenge in Kartenpixeln)
+            Q = [(pt(p)[0] * w_, pt(p)[1] * h_) for p in weg]; s = np.concatenate([[0], np.cumsum([math.dist(Q[i], Q[i + 1]) for i in range(len(Q) - 1)])]); L = s[-1] * min(1.0, max(0.0, u)); px, py = Q[-1]
+            for i in range(len(Q) - 1):
+                if s[i + 1] >= L: f_ = (L - s[i]) / max(s[i + 1] - s[i], 1e-6); px, py = Q[i][0] + (Q[i + 1][0] - Q[i][0]) * f_, Q[i][1] + (Q[i + 1][1] - Q[i][1]) * f_; break
+        else: px, py = pt(ort)[0] * w_, pt(ort)[1] * h_
+        q = 3; lay = Image.new("RGBA", (w_ * q, h_ * q), (0, 0, 0, 0)); dr = ImageDraw.Draw(lay)
+        dl = (557.3 <= t <= 560.2)
+        if ka > 0.01:
+            d = (math.cos(math.radians(az)), -math.sin(math.radians(az))); n = (-d[1], d[0]); hb = math.radians(30.0); puls = 0.85 + 0.15 * math.sin(t * 2.4)
+            for j in range(6):                                                                   # weicher Kegel: sechs Faecher, innen kraeftiger
+                L_ = (40.0 - 5.0 * j) * k * q; al = int(44 * ka * puls); poly = [(px * q, py * q)]
+                for e in np.linspace(-hb, hb, 9): poly.append(((px + math.cos(e) * d[0] * L_ / q + math.sin(e) * n[0] * L_ / q) * q, (py + math.cos(e) * d[1] * L_ / q + math.sin(e) * n[1] * L_ / q) * q))
+                dr.polygon(poly, fill=(255, 214, 140, al))
+            r_ = (5.5 + 1.2 * math.sin(t * 2.4)) * k * q; dr.ellipse((px * q - r_, py * q - r_, px * q + r_, py * q + r_), fill=(232, 176, 72, 255), outline=(20, 22, 26, 255), width=max(1, int(k * q)))   # Punkt wie in abschnitt wieder obenauf
+        if dl:                                                                                   # „the village“: das Dorf leuchtet auf (Hof + zwei Ringe, die sich ausbreiten)
+            gx_, gy_ = LP.A_DORF[0] * w_ * q, LP.A_DORF[1] * h_ * q; e = ramp(t, 557.3, 557.7) * (1 - ramp(t, 559.4, 560.2))
+            for j in range(5): r_ = (22 - 3.5 * j) * k * q; dr.ellipse((gx_ - r_, gy_ - r_ * 0.8, gx_ + r_, gy_ + r_ * 0.8), fill=(255, 196, 96, int(30 * e)))
+            for j in range(2):
+                f_ = ((t - 557.3) / 1.1 + j * 0.5) % 1.0; r_ = (10 + 26 * f_) * k * q; dr.ellipse((gx_ - r_, gy_ - r_ * 0.8, gx_ + r_, gy_ + r_ * 0.8), outline=(255, 210, 120, int(230 * e * (1 - f_))), width=max(2, int(2.2 * k * q)))
+        lay = lay.resize((w_, h_), Image.LANCZOS)
+        if a < 1.0: lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+        b = Image.fromarray(im).convert("RGBA"); b.alpha_composite(lay, (x0, y0)); return np.asarray(b.convert("RGB"))
+
     # ------------------------------------------------------------------------------------------------ Bild
     def frame(self, t):
         import lageplan; im = self._frame(t); ta = t + self.A0                                                           # Lageplan in der Ecke; weg, solange die Karte Ypern–Messines das Bild fuellt
@@ -368,10 +426,17 @@ class Szene:
             im = LK.drauf(im, a, ta, plan, E, "ro", "THE LINE", "NOVEMBER 1914")
         b = ramp(ta, 541.0, 541.8) * (1 - ramp(ta, 548.0, 548.8))                                                       # Ersatz tritt im Dorf an: Sektorkarte mit dem Dorf
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "dorf", unter="DECEMBER 1914 · IN THE VILLAGE")
-        b = ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 568.6, 569.4))                                                       # Runde 10/12: der Weg vom Dorf durch den Laufgraben nach vorn (statt der Flandern-Karte schon ab 553,4)
-        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", weg=["dorf"] + lageplan.A_LAUF[1:], u=ramp(ta, 555.0, 562.4), unter="DECEMBER 1914")
-        b = ramp(ta, 580.8, 581.6) * (1 - ramp(ta, 590.0, 590.8))
-        if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_dt2", unter="LESS THAN 100 M")
+        # Runde 14 (Nutzer 3:02: „in der Karte oben rechts soll immer aufleuchten, wo sich die Kamera gerade befindet“; 3:05 „the village“): die Sektorkarte steht jetzt
+        # durchgehend von 553,4 bis 602 (nur waehrend der Lupe „FOOD CARRIERS“ 575–578 weg, die an derselben Stelle steht). Punkt = Blickziel der Kamera, auf den
+        # Weg Dorf -> Graben bzw. ueber das Niemandsland abgebildet; dazu ein weicher Sichtkegel in Blickrichtung. Bei „the village“ (Wort 557,56) leuchtet das Dorf auf.
+        b = ramp(ta, 553.4, 554.2) * (1 - ramp(ta, 574.5, 575.3)) + ramp(ta, 578.2, 578.9) * (1 - ramp(ta, 601.3, 602.0))
+        if b > 0.004:
+            ort, weg, u, az, ka = self.kamera_lage(ta - DT); WEG = ["dorf"] + lageplan.A_LAUF[1:]; wg = {"hin": WEG, "her": WEG[::-1]}.get(weg)
+            x = ramp(ta, 581.6, 582.2)
+            def karte(un): return self.marke(lageplan.abschnitt(im, b, ta, ort, weg=wg, u=u, unter=un), b, ta, ort, wg, u, az, ka)
+            if x <= 0.0: im = karte("DECEMBER 1914")
+            elif x >= 1.0: im = karte("LESS THAN 100 M")
+            else: im = (karte("DECEMBER 1914").astype(np.float32) * (1 - x) + karte("LESS THAN 100 M").astype(np.float32) * x + 0.5).astype(np.uint8)
         return im
     def _frame(self, t):
         t = t + self.A0 - DT; S = (lambda x: self.s_feld(x) if x < 533.6 else self.s_antreten(x), self.s_dorf, self.s_muend, self.s_graben, self.s_quer); a = None; n = len(SCHNITT)
