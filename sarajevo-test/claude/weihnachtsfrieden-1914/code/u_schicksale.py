@@ -47,6 +47,19 @@ RUNDE 13 (Rueckmeldung teil4, Punkte 8–10) – geaenderter Ablauf:
     (Marke „WENZL“). Ab 1749,0 bleibt die Kamera zurueck, das Flugzeug zieht in eine Wolkenbank voraus und ist ab 1754,0 im Weiss verschwunden.
     KEIN Absturz, kein Treffer, kein Blut. Tafeln „JOSEF WENZL · AIR SERVICE · GUNNER“, „6 MAY 1917 · NORTHERN FRANCE“, „NOT YET 21“. Blende 1754,7–1756,1 auf den Brief.
 
+RUNDE 14 (Rueckmeldung teil4 ab 2:37: „bei jeder Person erst zu ihr hinzoomen, damit man versteht, um wen es geht; vor Williamson kurz in die
+Kartenansicht und dann zu ihm hinzoomen; seine Szene darf dafuer kuerzer sein“). Gesamtdauer und Sprecherzeiten unveraendert. Je Person jetzt drei Schritte:
+    (a) Kartenansicht: die Welt des Vorgaengers schliesst sich in seinen Punkt (erste zwei Drittel), die Karte zoomt ruhig zurueck; in der zweiten Haelfte
+        kommen die Tafeln der vier Maenner wieder, der naechste pulsiert schon und traegt den VOLLEN Namen (BRUCE BAIRNSFATHER, HENRY WILLIAMSON, ...).
+    (b) ruhiger Zoom (ease, Massstab 1 -> 3,6 ueber den ganzen Hineinweg) auf ihn; seine Namenstafel wird nach dem Zoom scharf an seinem Punkt gezeichnet
+        und bleibt stehen, die anderen Tafeln gehen. Er ist in der Bildmitte, wenn (bzw. kurz nachdem) der Sprecher seinen Namen sagt.
+    (c) erst dann oeffnet sich um ihn seine Welt (rundes Loch), waehrend der Zoom langsam auslaeuft (kein Halt, kein Ruck).
+    Zeiten: Bairnsfather Zoom 1657,9–1659,6, Welt 1659,6–1660,6 (Name 1659,04) · Kartenansicht 1680,4–1681,55 · Williamson Zoom 1681,55–1683,2, Welt –1684,1
+    (Name 1681,94) · Kartenansicht 1710,0–1711,45 · Zehmisch Zoom 1711,45–1713,0, Welt –1713,9 (Name 1712,58) · Kartenansicht 1732,7–1733,7 · Wenzl Zoom
+    1733,7–1735,0 auf Messines (Name 1734,15), dann schrumpft die Uebersicht 1735,0–1736,5 in den Punkt Messines der Briefkarte; seine Tafel reist mit.
+    Die Namenstafeln in den Zimmern kommen entsprechend spaeter (1660,0 · 1683,6 · 1713,4), die Lupe „am Grab“ ab 1683,8. Der Ton der Runde 15 (v3_r15)
+    liegt hier 6,0 s spaeter als dieser Zeitstrahl (nachgemessen: „Henry“ 1688,02 · „Kurt“ 1718,6 · „And Josef“ 1740,1).
+
 RECHERCHE WENZLS TOD (Runde 13; Ergebnis):
  · Belegt (Sprecher und Quellen): Josef Wenzl (auch Wenzel), Kgl. Bayer. R.I.R. 16, Brief an die Eltern in Schwandorf vom 28. 12. 1914 (u. a. bei Europeana 1914–1918
    und in Presseberichten zitiert). Die Kriegerdenkmal-Liste Schwandorf (St. Jakob, denkmalprojekt.org) fuehrt „WENZL Joseph“ – das dort danebenstehende Datum
@@ -90,11 +103,21 @@ K = KG.Karte1914
 SCHNITT = ((1692.35, 0.5), (1707.35, 0.5), (1726.95, 0.5), (1755.4, 0.7))                                                # Runde 13: nur noch innerhalb einer Person weich ueberblendet
 KH_T = (196, 184, 140)
 # Runde 13: Uebersichtskarte der Front (Dezember 1914) mit den vier Maennern; bei jedem Personenwechsel hinaus in die Uebersicht und wieder hinein
-PERS = {"bf": ((2.899, 50.741), "BAIRNSFATHER", "1ST ROYAL WARWICKSHIRE", KH_T, 1656.9, -70, -64),
-        "will": ((2.885, 50.733), "WILLIAMSON", "LONDON RIFLE BRIGADE", KH_T, 1657.3, -70, 66),
-        "zeh": ((2.913, 50.747), "ZEHMISCH", "SAXON I.R. 134", GRAU, 1657.7, 70, 60),
-        "wenzl": ((2.897, 50.765), "WENZL", "BAVARIAN R.I.R. 16", AMBER, 1658.1, 70, -56)}
+PERS = {"bf": ((2.899, 50.741), "BAIRNSFATHER", "1ST ROYAL WARWICKSHIRE", KH_T, 1656.8, -70, -64),
+        "will": ((2.885, 50.733), "WILLIAMSON", "LONDON RIFLE BRIGADE", KH_T, 1657.05, -70, 66),
+        "zeh": ((2.913, 50.747), "ZEHMISCH", "SAXON I.R. 134", GRAU, 1657.3, 70, 60),
+        "wenzl": ((2.897, 50.765), "WENZL", "BAVARIAN R.I.R. 16", AMBER, 1657.55, 70, -56)}
 UEBER = (2.900, 50.752, 0.20)                                                                                            # Kartenmitte und -breite (Grad)
+# Runde 14 (Rueckmeldung teil4 2:37: „erst zu der Person hinzoomen, damit man versteht, um wen es geht“): je Person Kartenansicht -> ruhiger Zoom auf ihn
+# (voller Name an seinem Punkt) -> erst dann seine Welt. Zeiten (Filmsekunden): (Zoom von, Zoom bis = er in der Bildmitte, Welt offen); Namen gesprochen
+# 1659,04 · 1681,94 · 1712,58 · 1734,15 (nachgemessen mit faster_whisper an v3_r15, dort +6,0 s gegenueber diesem Zeitstrahl).
+VOLL = {"bf": "BRUCE BAIRNSFATHER", "will": "HENRY WILLIAMSON", "zeh": "KURT ZEHMISCH", "wenzl": "JOSEF WENZL"}
+ZOOM = 3.6
+Z_BF = (1657.9, 1659.6, 1660.6); AUS_BF = (1680.4, 1681.4)
+Z_WILL = (1681.55, 1683.2, 1684.1); AUS_WILL = (1710.0, 1711.2)
+Z_ZEH = (1711.45, 1713.0, 1713.9); AUS_ZEH = (1732.7, 1733.7)
+Z_WENZL = (1733.7, 1735.0); RAUS_WENZL = (1735.0, 1736.5); ZOOM_W = 2.6                                                 # Wenzl: hinein auf Messines, dann schrumpft die Uebersicht in die Karte des Briefwegs
+WECHSEL = tuple(0.5 * (a + b) for (a, b) in (AUS_BF, AUS_WILL, AUS_ZEH))
 ERINNERUNG = {"p_weihnachtstag": (1191.5,), "r_hand": (1374.0,)}                                                         # Fussball (25. 12.) · um den Baum (26. 12.)
 FLUG0 = 1746.3                                                                                                           # die Karte oeffnet sich in den Flug
 SCHW = (12.109, 49.327); NUERN = (11.078, 49.452); ENGLAND = (-1.2, 52.2); FLANDERN = (2.88, 50.73); NFR = (3.05, 50.25)
@@ -206,8 +229,8 @@ class Szene:
         R.line(self.l_skizze, (34, 32, 34), 0.0016, 0.95, meters=True, depth="vorn", to=p)
         R.schein(la + (0, 0, -0.03), 0.10, (1.0, 0.80, 0.50), 0.35)
         o = Overlay(cam)
-        KG.tafel(o, "BRUCE BAIRNSFATHER", "1887 – 1959" if ta < 1663.0 else "1916 · IN THE MIDDLE OF THE WAR", auf(ta, 1659.0, 1666.4, 0.4))
-        wp = A["wand"][2][0]; schild(o, cam, (wp[0] + 0.01, wp[1], wp[2] + 0.12), "DRAWINGS FROM THE TRENCHES", auf(ta, 1660.3, 1665.0, 0.4), 120, -120, 26, TEXT)
+        KG.tafel(o, "BRUCE BAIRNSFATHER", "1887 – 1959" if ta < 1663.0 else "1916 · IN THE MIDDLE OF THE WAR", auf(ta, 1660.0, 1666.4, 0.4))
+        wp = A["wand"][2][0]; schild(o, cam, (wp[0] + 0.01, wp[1], wp[2] + 0.12), "DRAWINGS FROM THE TRENCHES", auf(ta, 1660.5, 1665.0, 0.4), 120, -120, 26, TEXT)
         if lp is not None:
             b = A["buch"]; an = cam.px((b[0], b[1], b[2] + 0.03)); ein = auf(ta, 1665.9, 1672.6, 0.5)
             KG.lupe(o, lp, (1440.0, 400.0), 230.0, anker=(an[0], an[1]) if an else None, ein=ein, col=AMBER, titel="BULLETS & BILLETS" if ta < 1667.9 else "A LULL IN HATE",
@@ -236,9 +259,9 @@ class Szene:
         R.draw(self.m_st); R.draw(mf); R.line(self.l_schrift, (40, 42, 60), 0.0012, 0.85, meters=True, depth="vorn", to=p); R.schein(la + (0, 0, -0.03), 0.10, (1.0, 0.80, 0.50), 0.35)
         o = Overlay(cam)
         if ta < 1700.0:
-            KG.tafel(o, "HENRY WILLIAMSON", "1895 – 1977", auf(ta, 1682.0, 1689.1, 0.4))
+            KG.tafel(o, "HENRY WILLIAMSON", "1895 – 1977", auf(ta, 1683.6, 1689.1, 0.4))
             if lp is not None:
-                fk = self.ST["figur"]; an = cam.px((fk[0], fk[1], 1.35)); KG.lupe(o, lp, (1450.0, 380.0), 220.0, anker=(an[0], an[1]) if an else None, ein=auf(ta, 1682.6, 1689.3, 0.5), col=AMBER,
+                fk = self.ST["figur"]; an = cam.px((fk[0], fk[1], 1.35)); KG.lupe(o, lp, (1450.0, 380.0), 220.0, anker=(an[0], an[1]) if an else None, ein=auf(ta, 1683.8, 1689.3, 0.5), col=AMBER,
                                                                                   titel="25 DECEMBER 1914", unter="THE 19-YEAR-OLD AT THE GRAVE", seite="u")
             rg = S["regal"]; schild(o, cam, rg, "A WELL-KNOWN WRITER", auf(ta, 1685.0, 1689.2, 0.4), -60, -150, 26, TEXT)
             KG.tafel(o, "1930s", "JOINS THE BRITISH FASCISTS", auf(ta, 1689.4, 1692.9, 0.4), farbe=HELL)
@@ -291,11 +314,11 @@ class Szene:
             R.draw(self.m_staub, I.place(p[0], p[1], p[2], 0.0, 0.006), alpha=0.55 * math.sin(math.pi * u), lit=0.0, emis=1.3, depth_write=False)
     def s_boden(self, ta):
         cam = KG.fahrt(self.k5, ta); self.ao(cam); self.boden(cam, ta, False); o = Overlay(cam); D = self.DB; kx, ky, kh, kw, kd = D["kiste"]
-        KG.tafel(o, "KURT ZEHMISCH", "LIEUTENANT · SAXON INFANTRY REGIMENT 134", auf(ta, 1712.6, 1722.8, 0.4))
-        a = auf(ta, 1712.8, 1722.9, 0.4)                                                                               # Lebenslinie
+        KG.tafel(o, "KURT ZEHMISCH", "LIEUTENANT · SAXON INFANTRY REGIMENT 134", auf(ta, 1713.4, 1722.8, 0.4))
+        a = auf(ta, 1713.6, 1722.9, 0.4)                                                                               # Lebenslinie
         if a > 0:
             x0, x1, y = 1180.0, 1780.0, 170.0; o.plate((x0 - 50, y - 90, x1 + 60, y + 118), 0.85 * a); X = lambda j: x0 + (x1 - x0) * (j - 1914.0) / (1946.0 - 1914.0)
-            o.line([(X(1914), y), (X(1946), y)], TEXT_DIM, 2.5, a * ramp(ta, 1712.8, 1713.6))
+            o.line([(X(1914), y), (X(1946), y)], TEXT_DIM, 2.5, a * ramp(ta, 1713.6, 1714.4))
             o.line([(X(1914), y), (X(1918.9), y)], AMBER, 6.0, a); o.text(((X(1914) + X(1918.9)) / 2, y - 62), "SURVIVES THE WAR", "Inter-Bold.otf", 19, AMBER, a, "m", 1.5)
             for j in (1914, 1918): o.dot((X(j), y), 6, AMBER, a); o.text((X(j), y + 18), str(j), "Inter-Medium.otf", 18, TEXT_DIM, a, "m", 1.0)
             e = ramp(ta, 1715.1, 1715.6) * a; o.line([(X(1939.7), y), (X(1945.35), y)], (170, 176, 190), 6.0, e)
@@ -325,30 +348,35 @@ class Szene:
         o.dot((x, y + s * 2), 12 * s, col, a); L([(0, -2), (0, 30)], 6.0); L([(-18, 30), (18, 30)], 3.0); L([(0, 30), (0, 18)], 3.0)
         o.line([(x - 22 * s, y - 2 * s), (x + 22 * s, y + 6 * s)], col, 1.6 * s, a * 0.6)
     def s_wenzl(self, ta):
+        if ta < Z_WENZL[1]:                                                                                          # Runde 14: erst ruhig auf ihn (Messines) hineinzoomen, voller Name
+            sc0, c0 = self.zoom_auf(ta, "wenzl", Z_WENZL[0], Z_WENZL[1], Z_WENZL[1], ZOOM_W)
+            return self.ueber_bild(ta, "wenzl", sc0, c0, lab=1.0 - ramp(ta, Z_WENZL[0], Z_WENZL[0] + 0.5), name=1.0)[0]
         R = self.R; cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.lights = []; R.shadow(None); R.begin(cam); o = Overlay(cam)
         im, px0 = self.karte("wenzl"); KG.karte_legen(o, im, 1.0); sc = 1.0 + 0.03 * ramp(ta, 1733.9, 1755.9); m = px0(7.45, 50.15); KG.zoom(o, m, sc)
         px = lambda lo, la: (m[0] + (px0(lo, la)[0] - m[0]) * sc, m[1] + (px0(lo, la)[1] - m[1]) * sc)
-        uu = ease(ramp(ta, 1734.7, 1736.1))                                                                       # Runde 13: die Uebersicht der Front schrumpft massstabsgerecht in Messines
+        uu = ease(ramp(ta, *RAUS_WENZL))                                                                          # dann schrumpft die Uebersicht massstabsgerecht in Messines
         if uu < 0.999:
-            o2 = Overlay(cam); pu = self.ueber_o(o2, ta, 1.0, 0.0); q0 = pu(*PERS["wenzl"][0]); q1 = px(*PERS["wenzl"][0]); kz = UEBER[2] / 12.6
-            uw = uu ** 0.5                                                                                                      # der Punkt wandert schneller als der Massstab (keine falsche Front bei Aachen)
-            KG.zoom(o2, q0, math.exp(math.log(kz) * uu), (q0[0] + (q1[0] - q0[0]) * uw, q0[1] + (q1[1] - q0[1]) * uw))
-            al = 1.0 - ramp(uu, 0.15, 0.7); A2 = np.asarray(o2.im).copy(); h_, w_ = A2.shape[:2]; k_ = w_ / 1920.0; qn = ((q0[0] + (q1[0] - q0[0]) * uw) * k_, (q0[1] + (q1[1] - q0[1]) * uw) * k_)
-            yy, xx = np.mgrid[0:h_, 0:w_]; rr = (1150.0 * math.exp(math.log(kz) * uu) + 40.0 + 4200.0 * (1.0 - ramp(uu, 0.0, 0.4)) ** 2) * k_; d_ = np.hypot(xx - qn[0], yy - qn[1]) / rr   # weich runder Rand (kein Rechteck)
+            o2 = Overlay(cam); pu = self.ueber_o(o2, ta, 1.0, 0.0, ohne="wenzl"); q0 = pu(*PERS["wenzl"][0]); q1 = px(*PERS["wenzl"][0]); kz = UEBER[2] / 12.6
+            uw = 1.0 - (1.0 - uu) ** 2                                                                                          # der Punkt wandert schneller als der Massstab (keine falsche Front bei Aachen), weich aus dem Halt
+            s_ = math.exp(math.log(ZOOM_W) * (1.0 - uu) + math.log(kz) * uu); ql = (960.0 + (q1[0] - 960.0) * uw, 540.0 + (q1[1] - 540.0) * uw)   # Start: Ende des Hineinzooms
+            KG.zoom(o2, q0, s_, ql)
+            al = 1.0 - ramp(uu, 0.15, 0.7); A2 = np.asarray(o2.im).copy(); h_, w_ = A2.shape[:2]; k_ = w_ / 1920.0; qn = (ql[0] * k_, ql[1] * k_)
+            yy, xx = np.mgrid[0:h_, 0:w_]; rr = (1150.0 * s_ + 40.0 + 4200.0 * (1.0 - ramp(uu, 0.0, 0.4)) ** 2) * k_; d_ = np.hypot(xx - qn[0], yy - qn[1]) / rr   # weich runder Rand (kein Rechteck)
             m_ = np.clip((1.0 - d_) / 0.45, 0, 1); m_ = m_ * m_ * (3 - 2 * m_)
-            s_ = math.exp(math.log(kz) * uu); nx, ny = qn[0] - q0[0] * k_ * s_, qn[1] - q0[1] * k_ * s_; fe = 0.22 * 1080.0 * k_ * s_   # auch die Raender des geschrumpften Bildes weich (sonst Rechteck)
+            nx, ny = qn[0] - q0[0] * k_ * s_, qn[1] - q0[1] * k_ * s_; fe = 0.22 * 1080.0 * k_ * s_   # auch die Raender des geschrumpften Bildes weich (sonst Rechteck)
             mr = np.clip(np.minimum(np.minimum(xx - nx, nx + w_ * s_ - xx), np.minimum(yy - ny, ny + h_ * s_ - yy)) / fe, 0, 1); m_ = m_ * mr * mr * (3 - 2 * mr)
             A2[..., 3] = (A2[..., 3] * m_ * al).astype(np.uint8); o2.im = Image.fromarray(A2)
             o.im.alpha_composite(o2.im)
+            _, _, unter, col, _, dx, dy = PERS["wenzl"]; marke(o, ql, VOLL["wenzl"], 1.0 - ramp(ta, 1736.0, 1736.4), dx, dy, 28, col, sub=unter, r=7.0)   # seine Tafel reist mit
         P = KG.glatt([px(*p) for p in WESTFRONT[:12]], 2); KG.strich(o, P, 1.0, ROT, 3.5, 0.55)
         for (ll_, s_, dx, dy) in ((W3.ST["lille"], "LILLE", 16, 4), (W3.ST["loew"], "LOUVAIN", 12, -34), (W3.ST["luett"], "LIÈGE", 12, 6), (W3.ST["aachen"], "AACHEN", 10, -34), (W3.ST["koeln"], "COLOGNE", 12, -34)):
             q = px(*ll_); e = 0.75 * (1 - 0.6 * ramp(ta, 1744.6, 1745.4)); o.dot(q, 4.5, HELL, e); o.text((q[0] + dx, q[1] + dy), s_, "Inter-Bold.otf", 17, HELL, e, "l", 2.0)
         o.text(px(7.38, 50.62), "RHINE", "Inter-Medium.otf", 18, (110, 140, 180), 0.8, "l", 4.0)
         qm = px(*MESS); qs = px(*SCHW)
-        marke(o, qm, "JOSEF WENZL", ramp(ta, 1735.6, 1736.0) * (1 - ramp(ta, 1737.2, 1737.7)), 30, -115, 28, AMBER, sub="MESSINES · 28 DEC 1914", subcol=TEXT_DIM, r=7.0)
+        marke(o, qm, "JOSEF WENZL", ramp(ta, 1736.0, 1736.4) * (1 - ramp(ta, 1737.6, 1738.1)), 70, -56, 28, AMBER, sub="MESSINES · 28 DEC 1914", subcol=TEXT_DIM, r=7.0)
         Pb = KG.glatt(np.array([px(*p) for p in self.bw_ll]), 2); u = self.brief_u(ta); dim = 1.0 - 0.55 * ramp(ta, 1744.6, 1745.6)
         if ta > 1736.1: KG.weg(o, Pb, u, AMBER, dim, 3.5, kopf=False)
-        if ta < 1744.9: self.umschlag(o, KG.auf_weg(Pb, u) if ta > 1736.1 else qm, ramp(ta, 1734.5, 1735.0) * (1 - ramp(ta, 1744.4, 1744.9)))
+        if ta < 1744.9: self.umschlag(o, KG.auf_weg(Pb, u) if ta > 1736.1 else qm, ramp(ta, 1735.9, 1736.3) * (1 - ramp(ta, 1744.4, 1744.9)))
         if 1739.6 < ta < 1741.6:                                                                                      # Grenze
             q = px(6.02, 50.76); e = auf(ta, 1739.8, 1741.5, 0.3); o.line([(q[0] - 2, q[1] - 70), (q[0] + 4, q[1] + 70)], HELL, 2.0, 0.7 * e); o.text((q[0] - 12, q[1] + 78), "BORDER", "Inter-Bold.otf", 19, HELL, e, "m", 3.0)
         if 1741.0 < ta < 1743.0: q = px(7.9, 49.98); e = auf(ta, 1741.1, 1742.9, 0.3); o.text((q[0] - 20, q[1] + 26), "ACROSS THE RHINE", "Inter-Bold.otf", 19, (150, 180, 220), e, "r", 2.0)
@@ -369,9 +397,11 @@ class Szene:
 
     # ------------------------------------------------------------------------------------------------ Runde 13 · Uebersicht der Front mit den vier Maennern
     def wer(self, ta):
-        return "bf" if ta < 1681.75 else ("will" if ta < 1712.15 else ("zeh" if ta < 1733.85 else "wenzl"))
-    def ueber_o(self, o, ta, a=1.0, lab=1.0):
-        """Uebersichtskarte (Dezember 1914, Front schematisch wie s_ruhe) mit den vier Maennern; der gerade erzaehlte pulsiert, die erzaehlten treten zurueck."""
+        """Wer gerade „dran“ ist (pulsiert, voller Name): Wechsel jeweils in der Mitte des Hinauszooms (dann ist noch keine Schrift sichtbar)."""
+        return "bf" if ta < WECHSEL[0] else ("will" if ta < WECHSEL[1] else ("zeh" if ta < WECHSEL[2] else "wenzl"))
+    def ueber_o(self, o, ta, a=1.0, lab=1.0, ohne=None):
+        """Uebersichtskarte (Dezember 1914, Front schematisch wie s_ruhe) mit den vier Maennern; der gerade erzaehlte pulsiert und traegt den vollen Namen,
+        die erzaehlten treten zurueck. ohne = dieser Mann bekommt hier keine Tafel (sie wird nach dem Zoom scharf neu gezeichnet: ueber_bild)."""
         if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         im, px = self._k["ueber"]; im = im.convert("RGBA"); im.putalpha(int(round(255 * min(1.0, a)))); o.im.alpha_composite(im); o.used = True
         KG.strich(o, KG.glatt(np.array([px(*q) for q in LYS]), 3), 1.0, (62, 92, 132), 6.0, 0.9 * a)
@@ -387,31 +417,50 @@ class Szene:
             zur = fertig[k] < fertig[jetzt]
             if k == jetzt: pu = 0.85 + 0.15 * math.sin(ta * 2.4); o.dot(q, 26 * pu, col, 0.20 * e)
             ek = e * (0.45 if zur else 1.0); cm = col if not zur else TEXT_DIM
-            if lab < 1.0: o.dot(q, 7.0, cm, ek * (1.0 - lab), outline=(16, 18, 24))                                   # nur der Punkt bleibt
-            marke(o, q, name, ek * lab, dx, dy, 26 if k == jetzt else 23, cm, sub=unter, r=7.0)
+            if lab < 1.0 or k == ohne: o.dot(q, 7.0, cm, ek * (1.0 - lab if k != ohne else 1.0), outline=(16, 18, 24))     # nur der Punkt bleibt
+            if k == ohne: continue
+            marke(o, q, VOLL[k] if k == jetzt else name, ek * lab, dx, dy, 28 if k == jetzt else 23, cm, sub=unter, r=7.0)
         return px
     def ueber_q(self, fok):
         if "ueber" not in self._k: self._k["ueber"] = self.K.bild(UEBER[0], UEBER[1], UEBER[2], {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
         return self._k["ueber"][1](*PERS[fok][0])
-    def ueber_bild(self, ta, fok=None, sc=1.0, nach=None, fade=1.0, lab=1.0):
-        """Uebersicht als fertiges Bild; mit fok um diesen Mann mit sc vergroessert (er wandert nach `nach`). -> (Bild, Bildpunkt des Mannes vor dem Zoom)"""
-        R = self.R; R.lights = []; R.shadow(None); R.sonne(()); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.begin(cam); o = Overlay(cam); px = self.ueber_o(o, ta, 1.0, lab)
+    def ueber_bild(self, ta, fok=None, sc=1.0, nach=None, fade=1.0, lab=1.0, name=0.0):
+        """Uebersicht als fertiges Bild; mit fok um diesen Mann mit sc vergroessert (er wandert nach `nach`). name > 0: seine Tafel (voller Name, Einheit)
+        wird NACH dem Zoom scharf an seinem Punkt gezeichnet – so ist waehrend des ganzen Hineinzooms klar, um wen es geht. -> (Bild, Bildpunkt des Mannes vor dem Zoom)"""
+        R = self.R; R.lights = []; R.shadow(None); R.sonne(()); cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.begin(cam); o = Overlay(cam)
+        px = self.ueber_o(o, ta, 1.0, lab, ohne=fok if name > 0 else None)
         q = px(*PERS[fok][0]) if fok else (960.0, 540.0)
+        if fok and nach is not None:                                                                                      # Runde 14: nie ueber den Kartenrand hinaus (sonst schwarze Kante)
+            sc = max(sc, nach[0] / max(q[0], 1.0), (1920.0 - nach[0]) / max(1920.0 - q[0], 1.0), nach[1] / max(q[1], 1.0), (1080.0 - nach[1]) / max(1080.0 - q[1], 1.0))
         if fok and (sc != 1.0 or nach is not None): KG.zoom(o, q, sc, nach)
-        a = auf(ta, 1656.5, 1658.5, 0.4) if ta < 1660.0 else 0.0                                          # ganz weg, bevor der Zoom beginnt
+        if fok and name > 0.004:
+            _, _, unter, col, _, dx, dy = PERS[fok]; z_ = nach if nach is not None else q; pu = 0.85 + 0.15 * math.sin(ta * 2.4)
+            o.dot(z_, 26 * pu, col, 0.20 * name); marke(o, z_, VOLL[fok], name, dx, dy, 28, col, sub=unter, r=7.0)
+        a = auf(ta, 1656.5, 1658.4, 0.4) if ta < 1659.0 else 0.0                                          # ganz weg, bevor der Zoom weit ist
         if a > 0: KG.tafel(o, "WHAT BECAME OF THESE MEN", "CHRISTMAS 1914 · WHERE THEY WERE", a)                          # nach dem Zoom: die Tafel bleibt ruhig stehen
         return R.end(o.im, bloom=0.42, thr=0.95, vig=0.38, fade=fade), q
     def s_ueber(self, ta): return self.ueber_bild(ta, fade=ramp(ta, 1656.2, 1656.8))[0]
-    def hinein(self, ta, B, fok, t0, t1, z=3.2):
-        """Die Karte zoomt auf den Mann, um ihn oeffnet sich seine Welt (rundes Loch, wie s_ruhe.wechsel)."""
-        u = ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-        lab = 1.0 - ramp(ta, t0, t0 + 0.35 * (t1 - t0))
-        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c, lab=lab); return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, t1 - 0.45, t1))
-    def hinaus(self, ta, A, fok, t0, t1, z=3.2):
-        """Umkehrung: seine Welt schliesst sich in den Punkt, die Karte zoomt zurueck in die Uebersicht."""
-        u = 1.0 - ease(ramp(ta, t0, t1)); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
-        lab = 0.0                                                                                                          # Zwischenhalt ohne Schrift (sonst blitzen die Schilder kurz auf)
-        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c, lab=lab); return loch_misch(imK, A(ta), c, loch_r(u), ramp(ta, t0, t0 + 0.45))
+    def zoom_auf(self, ta, fok, tz0, tz1, th1, z=ZOOM):
+        """Runde 14: Massstab (1 -> z) laeuft weich ueber die ganze Zeit tz0..th1, der Mann wandert dabei bis tz1 weich in die Bildmitte. -> (Massstab, Mittelpunkt)"""
+        q = self.ueber_q(fok); v = ease(ramp(ta, tz0, tz1)); sc = math.exp(math.log(z) * ease(ramp(ta, tz0, th1)))
+        return sc, (q[0] + (960 - q[0]) * v, q[1] + (540 - q[1]) * v)
+    def hinein(self, ta, B, fok, tz0, tz1, th1, z=ZOOM):
+        """Runde 14 (Rueckmeldung teil4 2:37): erst die Karte – der Mann mit vollem Namen –, dann zoomt sie ruhig auf ihn (tz0..tz1, er kommt in die Bildmitte),
+        erst danach oeffnet sich um ihn seine Welt (rundes Loch, tz1..th1). Der Zoom laeuft waehrend des Oeffnens langsam aus (kein Halt, kein Ruck)."""
+        sc, c = self.zoom_auf(ta, fok, tz0, tz1, th1, z)
+        lab = 1.0 - ramp(ta, tz0, tz0 + 0.45 * (tz1 - tz0))                                                               # die anderen Tafeln gehen, seine bleibt
+        nm = 1.0 - ramp(ta, tz1, tz1 + 0.45 * (th1 - tz1))
+        imK, _ = self.ueber_bild(ta, fok, sc, c, lab=lab, name=nm)
+        if ta < tz1: return imK                                                                                            # nur Karte (seine Welt noch zu)
+        u = ease(ramp(ta, tz1, th1)); return loch_misch(imK, B(ta), c, loch_r(u), 1.0 - ramp(ta, th1 - 0.45, th1))
+    def hinaus(self, ta, A, fok, t0, t1, z=ZOOM):
+        """Umkehrung: seine Welt schliesst sich in den Punkt (erste zwei Drittel), die Karte zoomt ruhig zurueck in die Uebersicht; in der zweiten
+        Haelfte kommen die Tafeln der vier Maenner wieder (der naechste schon mit vollem Namen) – kurz die ganze Kartenansicht."""
+        w = ramp(ta, t0, t1); u = 1.0 - ease(w); q = self.ueber_q(fok); c = (q[0] + (960 - q[0]) * u, q[1] + (540 - q[1]) * u)
+        lab = ramp(w, 0.55, 1.0)
+        imK, _ = self.ueber_bild(ta, fok, math.exp(math.log(z) * u), c, lab=lab)
+        if w >= 1.0: return imK
+        return loch_misch(imK, A(ta), c, loch_r(1.0 - ease(ramp(w, 0.0, 0.65))), ramp(ta, t0, t0 + 0.45))
 
     # ------------------------------------------------------------------------------------------------ Runde 13 · Erinnerung (Bairnsfathers Zitat): Bilder aus p/r ohne deren Schrift
     def erinnerung(self, im, ta):
@@ -491,18 +540,18 @@ class Szene:
         def blend(A, B, m, d):
             if abs(ta - m) >= d: return (A if ta < m else B)(ta)
             w = ease((ta - (m - d)) / (2 * d)); return (A(ta).astype(np.float32) * (1 - w) + B(ta).astype(np.float32) * w + 0.5).astype(np.uint8)
-        if ta < 1658.5: return self.s_ueber(ta)                                                                   # Uebersicht: die vier Maenner an der Front
-        if ta < 1660.0: return self.hinein(ta, self.s_bairns_e, "bf", 1658.5, 1660.0)
-        if ta < 1680.6: return self.s_bairns_e(ta)
-        if ta < 1681.75: return self.hinaus(ta, self.s_bairns_e, "bf", 1680.6, 1681.75)
-        if ta < 1683.1: return self.hinein(ta, self.s_will, "will", 1681.75, 1683.1)
+        if ta < Z_BF[0]: return self.s_ueber(ta)                                                                  # Uebersicht: die vier Maenner an der Front
+        if ta < Z_BF[2]: return self.hinein(ta, self.s_bairns_e, "bf", *Z_BF)
+        if ta < AUS_BF[0]: return self.s_bairns_e(ta)
+        if ta < Z_WILL[0]: return self.hinaus(ta, self.s_bairns_e, "bf", *AUS_BF)                                    # kurz die ganze Kartenansicht
+        if ta < Z_WILL[2]: return self.hinein(ta, self.s_will, "will", *Z_WILL)
         if ta < 1700.0: return blend(self.s_will, self.s_karte_w, *SCHNITT[0])
-        if ta < 1711.0: return blend(self.s_karte_w, self.s_will, *SCHNITT[1])
-        if ta < 1712.15: return self.hinaus(ta, self.s_will, "will", 1711.0, 1712.15)
-        if ta < 1713.5: return self.hinein(ta, self.s_boden, "zeh", 1712.15, 1713.5)
-        if ta < 1732.7: return blend(self.s_boden, self.s_boden2, *SCHNITT[2])
-        if ta < 1733.8: return self.hinaus(ta, self.s_boden2, "zeh", 1732.7, 1733.8)
-        if ta < FLUG0: return self.s_wenzl(ta)                                                                    # ab 1734,7 schrumpft die Uebersicht in die Karte des Briefwegs
+        if ta < AUS_WILL[0]: return blend(self.s_karte_w, self.s_will, *SCHNITT[1])
+        if ta < Z_ZEH[0]: return self.hinaus(ta, self.s_will, "will", *AUS_WILL)
+        if ta < Z_ZEH[2]: return self.hinein(ta, self.s_boden, "zeh", *Z_ZEH)
+        if ta < AUS_ZEH[0]: return blend(self.s_boden, self.s_boden2, *SCHNITT[2])
+        if ta < Z_WENZL[0]: return self.hinaus(ta, self.s_boden2, "zeh", *AUS_ZEH)
+        if ta < FLUG0: return self.s_wenzl(ta)                                                                    # erst Zoom auf Wenzl, dann schrumpft die Uebersicht in die Karte des Briefwegs
         if ta < FLUG0 + 1.9: return self.in_flug(ta, FLUG0, FLUG0 + 1.9)
         return blend(self.s_flug, self.s_brief, *SCHNITT[3])
     def s_bairns_e(self, ta): return self.erinnerung(self.s_bairns(ta), ta)
