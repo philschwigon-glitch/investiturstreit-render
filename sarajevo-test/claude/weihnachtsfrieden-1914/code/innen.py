@@ -167,6 +167,9 @@ def _hair(Hd, hr, s, hair, style):
     return g
 
 KOERPER2 = os.environ.get("KOERPER_ALT") is None                                                           # Runde 5: Rumpf mit Taille und Schultern
+SCHULTER_SEG = (28, 20)                                                                                   # Runde 15 (Nutzer r 10:04: „Uniform an den Schultern flimmert“): die Schulterkugel (r 0,074) hatte 14 x 10 Facetten – deren Durchhang (~3,7 mm) war groesser als
+                                                                                                         # ihr Abstand zum Oberarm (r 0,071 = 3 mm): die Facetten stachen wechselweise durch, die Naht oben am Arm war gezackt und flimmerte bei jeder Armbewegung.
+                                                                                                         # Dazu Oberarm mit 32 statt 16 Facetten (Durchhang 0,35 statt 1,4 mm; die Naht schneidet flach, jeder mm Durchhang wanderte dort ~3,5 mm)
 KOPF2 = os.environ.get("KOPF_ALT") is None                                                                # Runde 6: Kopf mit Kiefer und Kinn
 HAND = os.environ.get("HAND_AN") is not None                                                              # Runde 9 (Nutzer): Haende wieder wie frueher (Kugel), die Fingerhaende wirkten wie von einer Leiche; HAND_AN=1 zeigt die Fingerhaende
 
@@ -217,6 +220,9 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
     ist dann hautfarben); style "nacken" = Haar bis in den Nacken. Die Rueckgabe traegt ausserdem .Hd (Kopfmatrix: alles, was am Kopf
     sitzt – Bart, Tuch, Helm – mit add(g, teil, g.Hd @ ...) ansetzen, dann dreht es mit turn/nod), .T (Rumpfmatrix), .hip_z,
     .knees und .feet (je links/rechts wie .hands; Knoechelmitte), .s (Massstab h/1,75)."""
+    if hair is not None and len(hair) >= 3 and abs(hair[0] - 1.25 * hair[1]) < 0.008:                                   # Runde 15: Shader-Schwelle „Leder“ (r >= 1,25 g) –
+        hair = (hair[0] - 0.012,) + tuple(hair[1:])                                                                   # Standardhaar (0,25/0,20) lag genau darauf: Glanz an/aus von Bild zu Bild = Haarflimmern
+
     s = h / 1.75; dark = tuple(c * 0.72 for c in coat); long_hair = skirt if long_hair is None else long_hair
     if style is None: style = "lang" if long_hair else ("flaum" if h < 0.95 else "topf" if h < 1.45 else "kurz")
     hip_z = (seat + 0.09 * s) if sit else (0.50 * s if kneel else 0.88 * s)
@@ -316,7 +322,7 @@ def figur(h=1.75, coat=(0.36, 0.38, 0.46), legs=(0.20, 0.20, 0.24), hair=(0.25, 
             d1 = np.array([math.sin(sp), out * 0.6, -math.cos(sp)]); d1 /= np.linalg.norm(d1); d2 = np.array([math.sin(sp + eb), out * 0.2, -math.cos(sp + eb)]); d2 /= np.linalg.norm(d2)
             el = sh_ + d1 * l1; ha = el + d2 * l2; sh_w = sh_; Ta = T
         if KOERPER2:                                                                                                          # Schulterkappe, kraeftigerer Oberarm, Unterarm verjuengt sich zum Handgelenk
-            arm.sphere(tuple(sh_w), 0.074 * s, coat, 0.0, 14, 10); capsule(arm, sh_w, el, 0.071 * s, 0.059 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.060 * s, 0.047 * s, coat, 16)
+            arm.sphere(tuple(sh_w), 0.074 * s, coat, 0.0, *SCHULTER_SEG); capsule(arm, sh_w, el, 0.071 * s, 0.059 * s, coat, 32); capsule(arm, el, ha - d2 * 0.02 * s, 0.060 * s, 0.047 * s, coat, 16)
         else: capsule(arm, sh_w, el, 0.068 * s, 0.058 * s, coat, 16); capsule(arm, el, ha - d2 * 0.02 * s, 0.058 * s, 0.050 * s, coat, 16)
         capsule(arm, ha - d2 * 0.055 * s, ha - d2 * 0.015 * s, 0.057 * s, 0.057 * s, tuple(c * 0.86 for c in coat), 16)                    # Buendchen am Handgelenk
         if HAND: _hand(arm, ha, d2, (np.array([0.0, -side, 0.0]) if Ta is not None else T[:3, :3] @ np.array([0.0, -side, 0.0])), s, skin, 1.15 if tgt is not None else 0.45)

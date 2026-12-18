@@ -21,7 +21,7 @@ ZIEGEL = np.array((0.31, 0.24, 0.22))
 # Runde 9b (aus r_hand_feld, damit p/q/r dieselbe Ruine zeigen): zerschossenes flaemisches Gehoeft – Mauerreste mit Fensterhoehlen, Giebelrest, Kaminstumpf,
 # verkohlte Sparren, Schutt, Schnee auf den Kanten, gedeckter Ziegel. ANNAHME: Aussehen frei gestaltet.
 def ruine(g, ax, ay, z, r):
-    nw = [0]
+    nw = [0]; WK = []                                                                                 # WK: Wandkaesten (fuer den Schutt unten)
     def wand(p0, p1, prof, fenster=(), dick=0.42):
         (x0, y0), (x1, y1) = p0, p1; L = math.hypot(x1 - x0, y1 - y0); n = max(2, int(L / 0.55)); ps, ph = zip(*prof)
         for i in range(n):
@@ -33,7 +33,7 @@ def ruine(g, ax, ay, z, r):
             teile = [(-0.4, h)] if f is None else ([(-0.4, f[2])] if f[2] > 0 else []) + ([(f[3], h)] if h > f[3] + 0.35 else [])
             for (u_, o_) in teile:
                 if o_ <= u_: continue
-                g.box((xa - ex - ex2[0], ya - ey - ey2[0], z + u_), (xb + ex + ex2[1], yb + ey + ey2[1], z + o_), c)
+                g.box((xa - ex - ex2[0], ya - ey - ey2[0], z + u_), (xb + ex + ex2[1], yb + ey + ey2[1], z + o_), c); WK.append((np.array((xa - ex - ex2[0], ya - ey - ey2[0], z + u_)), np.array((xb + ex + ex2[1], yb + ey + ey2[1], z + o_ + 0.08))))
                 g.box((xa - ex - ex2[0] - (0.03 if ex else 0.0), ya - ey - ey2[0] - (0.03 if ey else 0.0), z + o_), (xb + ex + ex2[1] + (0.03 if ex else 0.0), yb + ey + ey2[1] + (0.03 if ey else 0.0), z + o_ + 0.08), tuple(SCHNEE))
         nw[0] += 1
     wand((-6, -4.5), (6, -4.5), ((0, 3.3), (2, 3.4), (4, 2.6), (5.6, 1.5), (7.5, 2.9), (10, 3.2), (11, 2.0), (12, 1.1)), ((1.4, 2.5, 0.95, 2.2), (5.0, 6.1, 0.0, 2.3), (8.3, 9.4, 0.95, 2.2)))
@@ -41,14 +41,28 @@ def ruine(g, ax, ay, z, r):
     wand((6, -4.5), (6, 1.5), ((0, 1.1), (2, 2.3), (4, 1.3), (6, 0.5)))
     wand((-6, 4.5), (1.0, 4.5), ((0, 1.5), (3, 2.9), (5, 1.3), (7, 0.5)), ((2.0, 3.1, 0.95, 2.2),))
     g.box((ax + 1.4, ay - 0.5, z - 0.3), (ax + 2.4, ay + 0.5, z + 4.6), tuple(ZIEGEL * 0.92)); g.box((ax + 1.55, ay - 0.35, z + 4.6), (ax + 2.25, ay + 0.35, z + 5.4), tuple(ZIEGEL * 0.86)); g.box((ax + 1.5, ay - 0.4, z + 5.4), (ax + 2.3, ay + 0.4, z + 5.49), tuple(SCHNEE))   # Kaminstumpf
-    kohle = (0.14, 0.115, 0.10)
+    WK.append((np.array((ax + 1.4, ay - 0.5, z - 0.3)), np.array((ax + 2.4, ay + 0.5, z + 5.49)))); kohle = (0.14, 0.115, 0.10)
     for k in range(5):                                                                                # verkohlte Sparren, vom Giebel heruntergebrochen
         y = ay - 3.6 + 1.8 * k; e = (ax - 1.6 + r.uniform(-1.2, 1.2), y + r.uniform(-0.5, 0.5), z + 0.25); I.limb(g, (ax - 5.7, y, z + 3.0 + (1.6 if k in (1, 2, 3) else 0.0)), e, 0.09, 0.08, kohle, 6)
     I.limb(g, (ax - 5.8, ay - 4.2, z + 3.2), (ax + 0.5, ay - 4.3, z + 2.3), 0.10, 0.09, kohle, 6)
     for k in range(46):                                                                               # Schutt am Mauerfuss, halb unter Schnee
         w = r.uniform(0, 6.283); d = r.uniform(0.0, 1.0); x = ax + (6.4 + 1.6 * d) * math.cos(w) * 0.95; y = ay + (4.9 + 1.4 * d) * math.sin(w)
         if k % 3 == 0: x, y = ax + r.uniform(-5, 5), ay + r.uniform(-3.8, 3.8)
-        s = r.uniform(0.22, 0.5); b = Geo(); b.box((-s, -s * 0.7, -s * 0.5), (s, s * 0.7, s * 0.5), tuple((ZIEGEL * r.uniform(0.85, 1.05)) if k % 2 else SCHNEE * 0.99)); I.add(g, b, I.tr(x, y, z + s * 0.2) @ I.rz(r.uniform(0, 3.1)) @ I.rx(r.uniform(-0.4, 0.4)))
+        s = r.uniform(0.22, 0.5); b = Geo(); b.box((-s, -s * 0.7, -s * 0.5), (s, s * 0.7, s * 0.5), tuple((ZIEGEL * r.uniform(0.85, 1.05)) if k % 2 else SCHNEE * 0.99)); Mr = I.rz(r.uniform(0, 3.1)) @ I.rx(r.uniform(-0.4, 0.4))
+        # Runde 15 (Nutzer: „bei der Farm unten links flimmert ein weisser Punkt“, r_hand 1368–1380 und v_augenblicke ~1793): Schuttbrocken steckten halb in
+        # der Mauer – von einem Schneebrocken schaute nur eine Ecke von 1–2 Bildpunkten aus dem Ziegel und blinkte. Jetzt wird jeder Brocken quer zur Mauer
+        # aus ihr herausgeschoben (zur Seite, auf der seine Mitte liegt); die Zufallsfolge bleibt gleich, nur die Lage aendert sich um Zentimeter.
+        E = np.array([[sx * s, sy * s * 0.7, sz * s * 0.5, 1.0] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) @ Mr.T
+        for _ in range(4):
+            P = E[:, :3] + (x, y, z + s * 0.2); lo, hi = P.min(0) - 0.03, P.max(0) + 0.03; tr_ = None
+            for (wa, wb) in WK:
+                if (lo < wb).all() and (hi > wa).all():
+                    ax_ = 0 if (wb[0] - wa[0]) < (wb[1] - wa[1]) else 1; mi = (wa[ax_] + wb[ax_]) / 2; c_ = (lo[ax_] + hi[ax_]) / 2
+                    tr_ = (ax_, (wb[ax_] - lo[ax_]) if c_ >= mi else (wa[ax_] - hi[ax_])); break
+            if tr_ is None: break
+            if tr_[0] == 0: x += tr_[1]
+            else: y += tr_[1]
+        I.add(g, b, I.tr(x, y, z + s * 0.2) @ Mr)
 
 
 
