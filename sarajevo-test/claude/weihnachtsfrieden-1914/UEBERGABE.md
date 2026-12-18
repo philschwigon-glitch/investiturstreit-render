@@ -424,3 +424,17 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   (`SCHULTER_SEG = (28, 20)`). (4) Gleich liegende Flächen (Tür 20–24 cm vor die Wand, Schutt aus den Ruinenwänden).
 - Britische Mütze: `rache._unter_brit` drückt Haar/Schädel unter den Deckel (dunkle Scheibe weg).
 - Vast: ZIEL `-132`…`-154` (141 l und 143 n verworfen wegen Mütze; neu 153 n, 154 l). Nächster freier ZIEL: **`-155`**. Wache/Holen: `wf/wache15.sh`.
+
+## Runde 16 (18.12.) – Gesamtdurchsicht + Höhepunkt nach Hörproben 1–2, erstmals Geräusche und Musik
+- **Ton `v3_r16`** (nicht im Repository, 2029,345 s = v3_r15 + 38,0 s): sechs Stille-Einschübe in n (Film r15 945,05 +6 · 947,14 +3 · 955,33 +5 ·
+  963,68 +14 · 969,74 +4 · 979,96 +6). `n_begegnung` DUR **202,3**; spätere Szenen behalten A0 im Code, im Film gilt **Film = Code + 42** (nach n).
+  `p_weihnachtstag.n_bild` holt n bei 1143,46; `w_kain` „two men in the wire“ holt n bei 955,5.
+- Geändert: a (Ausstieg heller, Datumstafel), i (Kompaniekarte, Höfe brennen, Tiefe), l (Zeitungsausschnitt „Der Feind.“), m (Laternenschatten, Möckels Gang),
+  q (Abendlicht, britische Linie ROT), u (Wenzl-Übergang), w (Kette), n (echtes Kriechen, Spannungspause mit Lupen + gelben Linien, langer Gang,
+  Händedruck, Applaus-Lupen, Bairnsfather neue Weste/Über-Schulter), p (Dunst-Übergang aus n).
+- `drei.py`: Uniformen `shAus`/`shAmb` (Schattenkarte Licht 0 auch draußen, Standard aus).
+- **Geräusche/Musik** (nur Kratzer-Ordner, NIE ins Repository – Lizenz): Epidemic-Sound-Klänge über Higgsfield (`download_sound_effect`, je Video neu laden),
+  Musik B (ElevenLabs) nur im Höhepunkt, vom Sprecher geduckt. Bett: `wf/bett16.py` + Cue-Liste, Mischung `wf/audio/mix_r16.flac`, Montage `wf/ganz16.sh`
+  (Soll 60 930 Bilder, Teile 0/372,4/777,2/1544,2/2031,0).
+- Vast: ZIEL bis `-165` (164 n, 165 p). Nächster freier ZIEL: **`-166`**. Wache: `wf/wache16.sh`. ACHTUNG: Löschen kann still scheitern -> danach Liste
+  über `/api/v1/instances/` prüfen (v0-Liste ist abgeschaltet, v0-DELETE geht noch).
