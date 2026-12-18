@@ -395,3 +395,5 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   Alle Bildzahlen = soll, keine Ausreißer. Ganzer Film 59 670 Bilder = 1989,0 s (Skript `wf/ganz13.sh`, Teile an 372,4 / 777,2 / 1502,2). Nicht im Repository (lokal in `.git/info/exclude`).
   Bekannte Kamerasprünge am Video: p 1177,2–1177,6 (Kamera durch die Fotogruppe, bis 20,5) und q 1275,5–1276,4 (bis 18,9) -> werden repariert und nachgerendert.
   Grenzwertig: a 24,6 (Abblende/Sonne), a 40–50 (~12,5), l 682–686 (≤15), m 879 (~13,7), q 1203,9 (14,9), r 1424,6 (12,8).
+- Nachrender `vast-weihnacht-104`: p Stücke 5–7, q Stück 4 (Kamera p 1177 über die Fotogruppe, q 1275 Blende). Teil 3 neu zusammengesetzt und verschickt. Nächster freier ZIEL: `-105`.
+  Verbleibend grenzwertig: p 1108–1109,5 (≤16, tiefe Fahrt über den Schnee), q 1203,9 (14,9), q 1321 (14,1).
