@@ -585,11 +585,33 @@ class Szene:
         return KG.fahrt([(1254.3, (mi[0] - 180, mi[1] - 120, F.z0 + 10, 1750.0, -6.0, 38.0, 36.0)), (1259.4, (mi[0] - 230, mi[1] - 60, F.z0 + 10, 1620.0, -16.0, 36.0, 36.0)), (1263.0, (un[0] + 60, un[1] - 30, F.z0, 700.0, -34.0, 34.0, 36.0))], t)   # Runde 12: Blick nach Norden (vorher Osten) – kurze Wege zur Menge und zur Abloesung
     def s_dorf(self, t, cam=None):
         F = self.F; ms = front.MESSINES; un = (self.x0, self.y0); cam = cam or self.k_dorf(t)
-        self.modell(cam, _mix(MODELL, ABEND, 0.8 * ramp(t, 1255.0, 1261.5))); o = Overlay(cam)
+        # Runde 16 (Leiter, Video 21:02: fast weisse Schneekarte, verstreute Punkte, man versteht nicht, was man sieht): Abend kommt frueher (weniger
+        # Blendung, mehr Kontrast), die Front als graue deutsche / ROTE gestrichelte britische Linie (Regel des Nutzers: britische Linie rot), das Dorf als
+        # Gruppe (Bernstein-Ring), Schild MESSINES links vom Dorf (rechts lief es aus dem Bild), kurze Legende. Kamera unveraendert.
+        self.modell(cam, _mix(MODELL, ABEND, 0.5 * ramp(t, 1254.6, 1257.2) + 0.4 * ramp(t, 1257.2, 1261.5)))
+        R = self.R; la = ramp(t, 1255.2, 1256.2) * (1 - ramp(t, 1260.9, 1261.7)); br = max(2.5, 0.0046 * cam.dist)
+        if la > 0:                                                                                     # Breite ~9 px bei jedem Abstand (fov 36)
+            R.line(F.l_deutsch, (0.34, 0.36, 0.42), br, 0.9 * la, emis=0.6, meters=True, depth="vorn", vor=0.3)
+            R.line(F.l_brit, (1.0, 0.30, 0.24), br * 0.85, 0.95 * la, emis=1.7, meters=True, depth="vorn", vor=0.3, dash=3.5 * br)
+        o = Overlay(cam)
+        ra = ramp(t, 1255.4, 1256.2) * (1 - ramp(t, 1261.0, 1261.5))
+        if ra > 0:
+            RG = [cam.px((ms[0] + 430.0 * math.cos(w_), ms[1] + 380.0 * math.sin(w_), float(F.h(ms[0] + 430.0 * math.cos(w_), ms[1] + 380.0 * math.sin(w_))) + 3.0)) for w_ in np.linspace(0, 2 * math.pi, 73)]
+            if all(q is not None for q in RG): KG.strich(o, [(q[0], q[1]) for q in RG], 1.0, AMBER, 2.5, 0.7 * ra)
+        le = ramp(t, 1255.6, 1256.3) * (1 - ramp(t, 1261.2, 1261.7))
+        if le > 0:
+            o.plate((60, 60, 430, 196), 0.82 * le)
+            for k, (s_, col, dash) in enumerate((("GERMAN LINE", (150, 150, 160), False), ("BRITISH LINE", ROT, True), ("VILLAGE OF MESSINES", AMBER, False))):
+                y_ = 92 + 38 * k
+                if k == 2: o.line([(112 + 26 * math.cos(w_), y_ + 9 * math.sin(w_)) for w_ in np.linspace(0, 2 * math.pi, 33)], col, 2.5, le)
+                elif dash: [o.line([(84 + 14 * j, y_), (93 + 14 * j, y_)], col, 4.0, le) for j in range(4)]
+                else: o.line([(84, y_), (140, y_)], col, 5.0, le)
+                o.text((158, y_ - 12), s_, "Inter-Bold.otf", 20, TEXT, le, "l", 1.2, shadow=False)
         W = [(ms[0] + (un[0] - ms[0]) * k + 40 * math.sin(k * math.pi) * math.sin(k * 7.0), ms[1] + (un[1] - ms[1]) * k + 60 * math.sin(k * math.pi)) for k in np.linspace(0, 1, 16)]
         Q = [(lambda q: None if q is None else (q[0], q[1]))(cam.px((x, y, float(F.h(x, y)) + 3.0))) for x, y in W]
         if all(q is not None for q in Q): KG.weg(o, KG.glatt(Q, 2), ease(ramp(t, 1258.8, 1260.8)), AMBER, 1.0)
-        KG.schild(o, (ms[0], ms[1], float(F.h(*ms)) + 12), "MESSINES", ramp(t, 1255.3, 1255.9) * (1 - ramp(t, 1261.0, 1261.5)), 60, -90, 30, TEXT, sub="WENZL · UP IN THE VILLAGE", subfill=AMBER)
+        qm = cam.px((ms[0], ms[1], float(F.h(*ms)) + 12)); rand = 1.0 if qm is None else 1.0 - ramp(qm[0], 1660.0, 1840.0)     # Runde 16: Schild nie halb aus dem Bild
+        KG.schild(o, (ms[0], ms[1], float(F.h(*ms)) + 12), "MESSINES", ramp(t, 1255.3, 1255.9) * (1 - ramp(t, 1261.0, 1261.5)) * rand, -60, -90, 30, TEXT, sub="WENZL · UP IN THE VILLAGE", subfill=AMBER)
         KG.schild(o, (un[0], un[1], F.z0 + 3), "THE FRONT LINE", ramp(t, 1258.8, 1259.4) * (1 - ramp(t, 1261.4, 1261.8)), -90, 110, 28, GRAU)
         KG.tafel(o, "25 DECEMBER 1914", "EVENING", ramp(t, 1255.3, 1255.8) * (1 - ramp(t, 1261.6, 1262.0)))
         return self.ende(o, vig=0.3)

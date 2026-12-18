@@ -266,9 +266,13 @@ class Szene:
             if i > 0: o.line([(x - 330, y + 33), (x - 222, y + 33)], AMBER, 3.0, e); o.line([(x - 236, y + 22), (x - 222, y + 33), (x - 236, y + 44)], AMBER, 3.0, e)
         # die Kette aus drei Bildern: jedes groesser als das vorige
         if ta >= 1902.2:
-            x = 120.0; yb = 820.0; xs = []
+            # Runde 16 (Leiter: rechts blieb 2 s lang eine leere Stelle, „wirkt unfertig“): die Kette steht immer MITTIG ueber ihrer jetzigen Breite;
+            # der Platz fuer das naechste Bild oeffnet sich langsam (Sinus ueber 1,9 s um den Bildeinsatz, hoechstens ~300 px/s), das Bild selbst kommt unveraendert im Takt.
+            ws = [bw * (1.0 + 0.04 * ramp(ta, t0, 1914.8)) for (_k, _s, t0, bw) in KETTE]
+            auf_ = [1.0] + [0.5 - 0.5 * math.cos(math.pi * ramp(ta, t0 - 1.0, t0 + 0.9)) for (_k, _s, t0, _b) in KETTE[1:]]
+            x = 0.5 * (1920.0 - ws[0] - sum(auf_[i] * (110.0 + ws[i]) for i in range(1, len(KETTE)))); yb = 820.0; xs = []
             for i, (key, s_, t0, bw) in enumerate(KETTE):
-                a = ramp(ta, t0, t0 + 0.5); s = 1.0 + 0.04 * ramp(ta, t0, 1914.8); w_ = bw * s; h_ = w_ * 9 / 16
+                a = ramp(ta, t0, t0 + 0.5); w_ = ws[i]; h_ = w_ * 9 / 16
                 if a > 0:
                     b = RK.karte(b, self.RK.still(*key), (x, yb - h_, x + w_, yb), a, glut=0.6 + 0.4 * ramp(ta, 1909.1, 1910.0))
                     o.text((x + w_ / 2, yb + 18), s_, "Inter-Bold.otf", 24 if i < 2 else 28, AMBER, a, "m", 2.0)
