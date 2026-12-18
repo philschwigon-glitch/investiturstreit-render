@@ -243,7 +243,7 @@ uniform float inn;                             // 0 = wie bisher (Aussenszenen);
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
 uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
-uniform float qual;                            // Qualitaet Stufe 1 (QUAL=1): Schneeverwehungen, Stofffalten, kuehle Schneeschatten
+uniform float qual; uniform float qamp;                            // Qualitaet Stufe 1 (QUAL=1): Schneeverwehungen, Stofffalten, kuehle Schneeschatten
 uniform float ssd;                             // 1 = Schattenproben je 2x2-Block versetzt (nur bei SSAA > 1)
 uniform mat4 nahVP; uniform sampler2DShadow nahTex; uniform float nahOn; uniform float nahSoft; uniform float nahNb;   // Runde 10: feine Sonnenschattenkarte um den Blickpunkt, je Bild neu (alle Figuren, auch Mengen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
@@ -285,7 +285,48 @@ void main(){
       }
     }
   }
-  vec3 L = mix(gndCol, skyCol, N.z * 0.5 + 0.5) + sunCol * max(dot(N, sunDir), 0.0) * ss;
+  // Qualitaet (QUAL=1): feines Relief als Hoehe hb (Meter) -> Lichtnormale Nb (Schnee-Verwehungen, Stofffalten, Mauerfugen, Nadeln/Laub).
+  // Alles band-begrenzt (blendet aus, bevor es kleiner als ein Bildpunkt wird) und ortsfest bzw. im eigenen Raum des Netzes: flimmert nicht.
+  float hb = 0.0, q_sn = 0.0, q_br = 0.0, q_lf = 0.0, q_cl = 0.0, q_ton = 0.0;
+  if (qual > 0.5 && lit > 0.5 && ve < 0.5 && ve > -0.5) {
+    float mx = max(vc.r, max(vc.g, vc.b)), mn = min(vc.r, min(vc.g, vc.b)), sat = (mx - mn) / max(mx, 1e-3);
+    vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4); float f3 = max(length(fwidth(vl)), 1e-4);
+    float curv = length(fwidth(N)) / max(length(fwidth(vp)), 1e-4);                     // Kruemmung: ebene Flaechen (Mauern) ~0
+    q_sn = smoothstep(0.66, 0.82, mn) * (1.0 - smoothstep(0.05, 0.13, mx - mn)) * smoothstep(0.30, 0.65, N.z);
+    if (q_sn > 0.0) {
+      vec2 dr = vec2(w.x * 0.8 + w.y * 0.6, w.y * 0.8 - w.x * 0.6);
+      hb += q_sn * (0.030 * kn(dr / vec2(2.6, 0.8) + 11.0) * clamp(1.0 - 3.0 * fw / 0.8, 0.0, 1.0) + 0.070 * kn(w / 3.5 + 31.0) * clamp(1.0 - 3.0 * fw / 3.5, 0.0, 1.0)
+                  + 0.004 * kn(w / 0.22 + 5.0) * clamp(1.0 - 3.0 * fw / 0.22, 0.0, 1.0));
+    }
+    q_br = step(vc.g * 1.28, vc.r) * step(vc.b * 1.40, vc.r) * smoothstep(0.25, 0.35, sat) * (1.0 - smoothstep(0.75, 0.85, sat)) * smoothstep(0.18, 0.26, mx)
+         * (1.0 - smoothstep(0.55, 0.70, abs(N.z))) * (1.0 - smoothstep(0.3, 1.0, curv)) * (1.0 - q_sn);
+    if (q_br > 0.0) {                                       // Ziegel 25 x 7,5 cm im Verband, Fugen vertieft, Ton je Stein
+      float h = vp.z / 0.075; float row = floor(h); float al0 = dot(vp.xy, vec2(-N.y, N.x)) / 0.25; float al = al0 + mod(row, 2.0) * 0.5;
+      float fh = max(fwidth(h), 1e-4), fa = max(fwidth(al0), 1e-4); float fd = clamp(1.0 - max(fh, fa) * 2.5, 0.0, 1.0);
+      float fu = fuge(h, 0.14, fh) + fuge(al, 0.05, fa) - fuge(h, 0.14, fh) * fuge(al, 0.05, fa);
+      hb -= q_br * fd * 0.008 * fu; q_ton = q_br * fd * ((tonX(al, fa, row) - 0.5) * 0.22 - 0.10 * fu);
+    }
+    q_lf = max(smoothstep(0.30, 0.45, sat) * step(vc.r * 1.18, vc.g) * step(vc.b * 1.18, vc.g),                       // gruen: Nadeln, Laub
+               smoothstep(0.60, 0.68, sat) * smoothstep(0.48, 0.56, mx) * step(vc.r, vc.g * 1.9) * step(vc.b * 1.5, vc.g)) * (korn == 0.0 ? 1.0 : 0.0);   // Herbstlaub gelb bis orange
+    if (q_lf > 0.0) {                                       // Nadeln/Laub: Buendel und feine Struktur (eigener Raum des Netzes)
+      float a1 = kn(vec2(atan(vl.y, vl.x) * 9.0, vl.z / 0.05)) * clamp(1.0 - 3.0 * f3 / 0.05, 0.0, 1.0), a2 = kn(vl.xy / 0.16 + vl.z * vec2(3.1, 5.7)) * clamp(1.0 - 3.0 * f3 / 0.16, 0.0, 1.0);
+      float a3 = kn(vl.xy / 0.07 + vl.z * vec2(7.3, 2.9) + 17.0) * clamp(1.0 - 3.0 * f3 / 0.07, 0.0, 1.0);          // einzelne Blattbuendel
+      hb += q_lf * (0.010 * a1 + 0.030 * a2 + 0.012 * a3); q_ton += q_lf * (0.16 * a1 + 0.22 * a2 + 0.20 * a3);
+    }
+    q_cl = (korn == 0.0 ? 1.0 : 0.0) * (1.0 - smoothstep(0.62, 0.70, mx)) * (1.0 - q_sn) * (1.0 - q_lf) * (1.0 - q_br);
+    if (q_cl > 0.0) {                                       // Stofffalten laengs (gestreckt in der Hoehe)
+      float fa_ = kn(vec2(dot(vl.xy, vec2(0.8, 0.6)) / 0.05, vl.z / 0.30) + 3.0) * clamp(1.0 - 3.0 * f3 / 0.05, 0.0, 1.0);
+      float fb_ = kn(vec2(dot(vl.xy, vec2(-0.6, 0.8)) / 0.10, vl.z / 0.50) + 9.0) * clamp(1.0 - 3.0 * f3 / 0.10, 0.0, 1.0);
+      hb += q_cl * (0.008 * fa_ + 0.012 * fb_); q_ton += q_cl * (0.16 * fa_ + 0.12 * fb_);
+    }
+  }
+  hb *= qamp; q_ton *= qamp;
+  vec3 Nb = N;
+  { vec3 dpx = dFdx(vp), dpy = dFdy(vp); float hx = dFdx(hb), hy = dFdy(hb);             // Relief nach Mikkelsen (Bildschirmableitungen), ausserhalb jeder Verzweigung
+    vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
+    if (qual > 0.5 && abs(det) > 1e-12) Nb = normalize(abs(det) * N - sign(det) * (hx * r1 + hy * r2)); }
+  if (dot(Nb, N) < 0.2) Nb = N;
+  vec3 L = mix(gndCol, skyCol, Nb.z * 0.5 + 0.5) + sunCol * max(dot(Nb, sunDir), 0.0) * ss;
   if (glut >= 0.0 && inn == 0.0 && look > 0.0) { float rr = 1.0 - max(dot(N, normalize(eye - vp)), 0.0); L += skyCol * 0.38 * rr * rr * rr * (0.35 + 0.65 * (N.z * 0.5 + 0.5)); }   // Runde 7: Himmelslicht am Rand – Koerper wirken runder
   float sh0 = 1.0; float rimI = 0.0;
   if (inn > 0.0) {
@@ -369,24 +410,21 @@ void main(){
       base *= 1.0 + 0.07 * q1 + 0.07 * q2;
     }
   }
-  if (qual > 0.5 && lit > 0.5 && ve < 0.5 && ve > -0.5) {
-    float mx = max(base.r, max(base.g, base.b)), mn = min(base.r, min(base.g, base.b));
-    float sn = smoothstep(0.66, 0.82, mn) * (1.0 - smoothstep(0.05, 0.13, mx - mn)) * smoothstep(0.30, 0.65, N.z);     // Schnee: hell, fast farblos, nach oben
-    if (sn > 0.0) {                                          // Verwehungen: weiche, laengliche Wellen in zwei Groessen (ortsfest, blenden vor Bildpunktgroesse aus)
-      vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4);
-      float d1 = kn(vec2(w.x * 0.8 + w.y * 0.6, w.y * 0.8 - w.x * 0.6) / vec2(2.2, 0.7) + 11.0) * clamp(1.0 - 3.0 * fw / 0.7, 0.0, 1.0);
-      float d2 = kn(w / 7.0 + 31.0) * clamp(1.0 - 3.0 * fw / 7.0, 0.0, 1.0), d3 = kn(w / 0.25 + 5.0) * clamp(1.0 - 3.0 * fw / 0.25, 0.0, 1.0);
-      base *= 1.0 + sn * (0.07 * d1 + 0.06 * d2 + 0.03 * d3);
-      L = mix(L, L * vec3(0.86, 0.95, 1.16), sn * (1.0 - ss) * 0.8);     // Schnee im Schatten blaeulich (Himmelslicht), in der Sonne unveraendert
-    }
-    if (korn == 0.0 && mx < 0.66 && sn < 0.5) {              // Figuren, Geraet: Stofffalten laengs (gestreckt in der Hoehe), im eigenen Raum des Netzes
-      float f3 = max(length(fwidth(vl)), 1e-4);
-      float fa = kn(vec2(dot(vl.xy, vec2(0.8, 0.6)) / 0.045, vl.z / 0.32) + 3.0) * clamp(1.0 - 3.0 * f3 / 0.045, 0.0, 1.0);
-      float fb = kn(vec2(dot(vl.xy, vec2(-0.6, 0.8)) / 0.09, vl.z / 0.55) + 9.0) * clamp(1.0 - 3.0 * f3 / 0.09, 0.0, 1.0);
-      base *= 1.0 + 0.13 * fa + 0.09 * fb;
-    }
+  vec3 spec = vec3(0.0);
+  if (qual > 0.5 && lit > 0.5 && ve < 0.5 && ve > -0.5 && inn == 0.0) {
+    vec3 V = normalize(eye - vp), Hh = normalize(V + sunDir);
+    float mx2 = max(vc.r, max(vc.g, vc.b)), mn2 = min(vc.r, min(vc.g, vc.b)), sat2 = (mx2 - mn2) / max(mx2, 1e-3);
+    float leder = step(vc.g * 1.25, vc.r) * smoothstep(0.30, 0.45, sat2) * (1.0 - smoothstep(0.45, 0.60, mx2)) * (1.0 - q_br);     // dunkles Braun: Leder, Holz, Stiefel
+    float metall = smoothstep(0.70, 0.85, mx2) * smoothstep(0.45, 0.6, sat2) * step(vc.b * 1.6, vc.g);                                    // Messing (Knoepfe, Koppelschloss)
+    float sp = (0.20 * leder * pow(max(dot(Nb, Hh), 0.0), 24.0) + 0.55 * metall * pow(max(dot(Nb, Hh), 0.0), 60.0) + 0.05 * q_cl * pow(max(dot(Nb, Hh), 0.0), 6.0)) * ss * max(dot(Nb, sunDir), 0.0);
+    spec = sunCol * sp * qamp;
+    L += sunCol * 0.18 * max(sunDir.z, 0.0) * clamp(-Nb.z * 0.8 + 0.2, 0.0, 1.0) * mix(gndCol, vec3(0.55, 0.48, 0.38), 0.7);       // Licht vom besonnten Boden zurueck (Hutkrempe, Kinn, Aermel unten)
   }
-  vec3 col = base * mix(vec3(1.0), L, lit) + base * vem * emis;
+  if (qual > 0.5) {
+    base *= 1.0 + q_ton;
+    L = mix(L, L * vec3(0.86, 0.95, 1.16), q_sn * (1.0 - ss) * 0.8);       // Schnee im Schatten blaeulich (Himmelslicht)
+  }
+  vec3 col = base * mix(vec3(1.0), L, lit) + base * vem * emis + spec;
   float dist = length(vp - eye);
   if (wass > 0.0) {                                         // Runde 7c: Wasser – bewegte Wellen (zwei Lagen), Himmel spiegelt sich (flach gesehen staerker), Sonnenglanz als weiche Bahn. Die Eckenfarbe traegt die Uferspiegelung.
     vec2 w = vp.xy + urs; vec3 V = normalize(eye - vp); float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4);
@@ -408,7 +446,9 @@ void main(){
   float fg = 1.0 - exp(-dist * fogD);
   vec3 fc = fogCol + glut * sunCol * 0.22 * pow(max(dot(normalize(vp - eye), sunDir), 0.0), 6.0);      // Dunst leuchtet zur Sonne hin
   col = mix(col, fc, fg * lit);
+  if (qual > 0.5) col = mix(col, fc * vec3(0.94, 0.98, 1.05), (1.0 - exp(-dist * fogD * 0.7)) * 0.35 * lit);   // Luftperspektive: Ferne leicht kuehler und heller (mehr Tiefe)
   float al = alpha; if (weich > 0.0) al *= pow(clamp(abs(dot(N, normalize(eye - vp))), 0.0, 1.0), 1.7);      // Rauch/Dampf: Ballen laufen zum Rand weich aus (keine Kugelkante)
+  if (qual > 1.5) col = vec3(q_sn + q_br, q_cl, q_lf + q_br) * 0.8 + 0.2 * vec3(lit > 0.5 ? 1.0 : 0.0, korn > 0.0 ? 1.0 : 0.0, (ve < 0.5 && ve > -0.5) ? 1.0 : 0.0);   // QUAL=2: Pruefansicht der Erkennung
   f = vec4(col, al);
 }"""
 # Linien als Bildschirm-Rechtecke: je Abschnitt ein Exemplar (a, b), Breite in Pixeln oder Metern
@@ -540,6 +580,24 @@ void main(){
 LOOK = os.environ.get("LOOK_ALT") is None                                     # Runde 7: Bodenkorn, Sonne/Wolken im Himmel, Farbstimmung (LOOK_ALT=1 = wie vorher)
 AO = float(os.environ.get("AO", "1.0"))
 AO_WEICH = int(os.environ.get("AO_WEICH", "1"))                                # Runde 12 (Nutzer: Uniformen flimmern): AO-Abtastrauschen ueberall einmal staerker glaetten (vorher 0)                                      # Staerke 0..1 (0 = aus)
+DOF_FS = """#version 330
+// Qualitaet: Tiefenunschaerfe wie bei einer Kamera. Schaerfe auf dem Blickziel (Abstand f), Unschaerfekreis c = A * |z - f| / z (Bildpunkte).
+uniform sampler2D tex; uniform sampler2D dep; uniform vec2 nf; uniform vec2 px; uniform float fok; uniform float ap; uniform float cmax;
+in vec2 uv; out vec4 f;
+float lz(vec2 u){ float d = texture(dep, u).r * 2.0 - 1.0; return 2.0 * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)); }
+float coc(vec2 u){ float z = lz(u); return min(cmax, ap * abs(z - fok) / max(z, 1e-3)); }
+void main(){
+  float c0 = coc(uv); vec3 acc = texture(tex, uv).rgb; float wsum = 1.0;
+  if (c0 < 0.5) { f = vec4(acc, 1.0); return; }
+  for (int i = 0; i < 48; i++) {
+    float a = float(i) * 2.399963; float r = sqrt((float(i) + 0.5) / 48.0) * c0;
+    vec2 o = vec2(cos(a), sin(a)) * r * px; float cs = coc(uv + o);
+    float w = smoothstep(r - 1.0, r + 0.5, max(cs, 0.0));             // nur Proben, deren eigener Kreis bis hierher reicht (scharfes bleibt scharf)
+    acc += texture(tex, uv + o).rgb * w; wsum += w;
+  }
+  f = vec4(acc / wsum, 1.0);
+}"""
+DOF = float(os.environ.get("DOF", "1"))           # Staerke der Tiefenunschaerfe (nur mit QUAL=1)
 FINAL_FS = """#version 330
 uniform sampler2D tex; uniform sampler2D b1; uniform sampler2D b2; uniform sampler2D over; uniform sampler2D aot; uniform float aos;
 uniform float bloom; uniform float vig; uniform float fade; uniform bool flip; uniform float grade;
@@ -596,7 +654,7 @@ class Renderer:
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self._korn = set(); self.korn = 1.0; self._weich = set()
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self._ivbo = {}; self._isvao = {}; self._rec = None; self._nahfbo = None; self.nah = NAH        # Runde 10: feine Sonnenschattenkarte (siehe _nah_karte)
-        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0; self.prog["ssd"].value = 1.0 if SSAA > 1 else 0.0; self.prog["qual"].value = QUAL
+        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0; self.prog["ssd"].value = 1.0 if SSAA > 1 else 0.0; self.prog["qual"].value = QUAL; self.prog["qamp"].value = float(os.environ.get("QAMP", "1"))
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
 
@@ -884,6 +942,16 @@ class Renderer:
             self.prog["nahOn"].value = 0.0; self.env, self.lights = env0, lights0
         ctx.copy_framebuffer(self.hdr, self.ms)
         ctx.disable(moderngl.DEPTH_TEST); ctx.disable(moderngl.BLEND)
+        if QUAL > 0.5 and DOF > 0.0 and getattr(self, "cam", None) is not None and getattr(self, "dof", 1.0) > 0.0:
+            c = self.cam; fok = float(np.linalg.norm(np.asarray(c.eye, float) - np.asarray(c.target, float)))
+            ap = DOF * float(getattr(self, "dof", 1.0)) * 4.0 * QS * float(np.clip(8.0 / max(fok, 1e-3), 0.0, 1.0))     # nah stark, Totalen (Ziel > 60 m) kaum
+            if ap > 0.3:
+                if not hasattr(self, "p_dof"):
+                    self.p_dof = self.ctx.program(vertex_shader=POST_VS, fragment_shader=DOF_FS); self.v_dof = ctx.vertex_array(self.p_dof, [(self._quad, "2f", "q")])
+                    self.dof_t = ctx.texture((self.w, self.h), 4, dtype="f2"); self.dof_t.filter = (moderngl.LINEAR, moderngl.LINEAR); self.dof_t.repeat_x = self.dof_t.repeat_y = False; self.dof_f = ctx.framebuffer(self.dof_t)
+                pd = self.p_dof; self.dof_f.use(); self.hdr_t.use(0); self.dep_t.use(1); pd["tex"].value = 0; pd["dep"].value = 1
+                pd["nf"].value = (c.near, c.far); pd["px"].value = (1.0 / self.w, 1.0 / self.h); pd["fok"].value = fok; pd["ap"].value = ap; pd["cmax"].value = 7.0 * QS
+                self.v_dof.render(); ctx.copy_framebuffer(self.hdr_t, self.dof_f)                  # Ergebnis zurueck in den Bildpuffer (Tiefe bleibt fuer die Umgebungsverdeckung)
         (t0, f0), (t1, f1), (t2, f2), (t3, f3) = self.b
         aos = AO * float(getattr(self, "ao_k", 1.0)) if getattr(self, "cam", None) is not None else 0.0
         if aos > 0.0:
