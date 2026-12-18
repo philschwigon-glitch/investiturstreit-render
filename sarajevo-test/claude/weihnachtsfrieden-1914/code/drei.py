@@ -10,7 +10,9 @@ import moderngl
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1920, 1080, 30
-QS = int(os.environ.get("SCALE", "1"))            # 2 = 3840x2160
+SSAA = int(os.environ.get("SSAA", "1"))           # Qualitaet: intern SSAA-fach groesser rechnen, bei der Ausgabe weich verkleinern (Kantenglaettung gegen Flimmern)
+QS = int(os.environ.get("SCALE", "1")) * SSAA     # interne Groesse: 2 = 3840x2160
+OS = QS // SSAA                                   # Ausgabegroesse (1 = 1920x1080, 2 = 3840x2160)
 INTER = "/usr/share/fonts/opentype/inter/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -240,6 +242,7 @@ uniform float inn;                             // 0 = wie bisher (Aussenszenen);
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
 uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
+uniform float ssd;                             // 1 = Schattenproben je 2x2-Block versetzt (nur bei SSAA > 1)
 uniform mat4 nahVP; uniform sampler2DShadow nahTex; uniform float nahOn; uniform float nahSoft; uniform float nahNb;   // Runde 10: feine Sonnenschattenkarte um den Blickpunkt, je Bild neu (alle Figuren, auch Mengen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
                              vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
@@ -257,6 +260,9 @@ float kn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 void main(){
   vec3 N = normalize(vn); if (!gl_FrontFacing) N = -N;
   float ss = 1.0;
+  // Qualitaet (SSAA): je 2x2-Block der internen Bildpunkte liegt das 4x4-Probenraster um eine halbe Stufe versetzt -> nach dem Verkleinern
+  // wirkt es wie 8x8 Proben. Vorher zeigten weiche Schattenkanten auf Uniformen 4 harte Stufen (Treppenbloecke), die bei Bewegung krochen.
+  vec2 vs4 = ssd > 0.5 ? (mod(floor(gl_FragCoord.xy), 2.0) - 0.5) * 0.5 : vec2(0.0);
   if (sunSh > 0.0) {                                       // gerichteter Schatten der Sonne: 12 weiche Proben
     vec4 s = sunVP * vec4(vp + N * sunNb, 1.0); vec3 u = s.xyz * 0.5 + 0.5;
     if (u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
@@ -264,7 +270,7 @@ void main(){
       float sb = 0.00025 + 0.0014 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0));      // flach beschienene Flaechen: mehr Abstand, sonst Fleckenmuster
       // 4x4 Proben im gleichmaessigen Raster (jede Probe ist schon eine weiche 2x2-Abfrage): glatter Halbschatten. Die frueheren 12 verstreuten
       // Proben liessen bei schmalen Schattenwerfern (Pfosten, Saeulen, Mauerkanten) ein fleckiges Muster stehen, das bei Fahrt wanderte.
-      for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(sunTex, vec3(u.xy + (vec2(float(i), float(j)) - 1.5) * (sunSoft * 0.56), u.z - sb));
+      for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) acc += texture(sunTex, vec3(u.xy + (vec2(float(i), float(j)) - 1.5 + vs4) * (sunSoft * 0.56), u.z - sb));
       ss = mix(1.0, acc / 16.0, sunSh);
     }
     if (nahOn > 0.0) {                                     // Runde 10: in der Naehe des Blickpunkts die feine Karte (Rand weich in die grobe ueberblenden)
@@ -272,7 +278,7 @@ void main(){
       float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y)));
       if (wr > 0.0 && u2.z < 1.0) {
         float sb2 = 0.0004 + 0.0022 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0)); float a2 = 0.0;
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a2 += texture(nahTex, vec3(u2.xy + (vec2(float(i), float(j)) - 1.5) * (nahSoft * 0.56), u2.z - sb2));
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a2 += texture(nahTex, vec3(u2.xy + (vec2(float(i), float(j)) - 1.5 + vs4) * (nahSoft * 0.56), u2.z - sb2));
         ss = mix(ss, mix(1.0, a2 / 16.0, sunSh), wr * nahOn);
       }
     }
@@ -570,7 +576,7 @@ class Renderer:
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self._korn = set(); self.korn = 1.0; self._weich = set()
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self._ivbo = {}; self._isvao = {}; self._rec = None; self._nahfbo = None; self.nah = NAH        # Runde 10: feine Sonnenschattenkarte (siehe _nah_karte)
-        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0
+        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0; self.prog["ssd"].value = 1.0 if SSAA > 1 else 0.0
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
 
@@ -977,28 +983,64 @@ class Overlay:
         self.text((40, H - 48), s, "Inter-Medium.otf", 20, TEXT, alpha * 0.55, "l", 0.3, shadow=True)
 
 # ---------------------------------------------------------------------------------------------------------
+def ausgabe(a):
+    """Bild fuer die Ausgabe: bei SSAA > 1 mit Dreiecksfilter (ueber 2x2 hinaus) verkleinern – weniger Treppen und kein Kantenflimmern."""
+    a = np.ascontiguousarray(a)
+    if SSAA == 1: return a
+    return np.asarray(Image.fromarray(a).resize((W * OS, H * OS), Image.BILINEAR))
+
+TSUB = os.environ.get("TSUB", "1")               # Qualitaet: Zwischenbilder je Bild (Bewegungsunschaerfe); 1 = aus, "auto" = nur bei Bewegung
+TSHUT = float(os.environ.get("TSHUT", "0.5"))     # Verschluss als Anteil der Bilddauer (0,5 = 180 Grad wie bei Filmkameras)
+_vor = {}                                          # "auto": Kleinbild des vorigen Ausgabebilds (Zeit, Grauwerte 160x90)
+
+def _klein(a):
+    return np.asarray(Image.fromarray(a).convert("L").resize((160, 90), Image.BOX), np.float32)
+
+def bild(scene, t):
+    """Ein Ausgabebild zur Zeit t (Szenenzeit). TSUB = n > 1: Mittel aus n Zwischenbildern im Verschluss um t. TSUB = auto: Mitte immer,
+    dazu zwei Zwischenbilder (-1/6, +1/6 Bild) nur, wenn sich das Bild gegenueber dem vorigen deutlich bewegt (mittlere Differenz
+    160x90 > 2,5); ihr Anteil waechst stetig mit der Bewegung (kein Sprung). Schnelle Fahrten verwischen leicht statt zu ruckeln,
+    duenne Dinge (Baeume, Pfaehle, Reihen) springen nicht mehr von Bild zu Bild. Ruhige Bilder kosten nichts extra."""
+    clip = lambda x: max(0.0, min(x, scene.DUR - 1e-4))
+    if TSUB == "auto":
+        c = ausgabe(scene.frame(clip(t))); kc = _klein(c); v = _vor.get(id(scene)); _vor[id(scene)] = (t, kc)
+        if v is None or abs(v[0] + 1.0 / FPS - t) > 1e-6: return c
+        w = float(np.clip((np.abs(kc - v[1]).mean() - 2.5) / 4.0, 0.0, 1.0))
+        if w <= 0.0: return c
+        o = TSHUT / 3.0 / FPS
+        s_ = ausgabe(scene.frame(clip(t - o))).astype(np.float32) + ausgabe(scene.frame(clip(t + o))).astype(np.float32)
+        return np.ascontiguousarray((c.astype(np.float32) * (1.0 - 2.0 * w / 3.0) + s_ * (w / 3.0) + 0.5).clip(0, 255).astype(np.uint8))
+    n = int(TSUB)
+    if n <= 1: return ausgabe(scene.frame(t))
+    acc = None
+    for k in range(n):
+        a = ausgabe(scene.frame(clip(t + ((k + 0.5) / n - 0.5) * TSHUT / FPS))).astype(np.float32)
+        acc = a if acc is None else acc + a
+    return np.ascontiguousarray((acc / n + 0.5).clip(0, 255).astype(np.uint8))
+
 def run(scene):
     """scene: Objekt mit name, DUR, out und frame(t) -> RGB-Feld. Aufruf: still OUT t | sheet OUT t1 t2 ... | video [t0 t1]"""
     mode = sys.argv[1] if len(sys.argv) > 1 else "video"
     if mode == "still":
-        Image.fromarray(scene.frame(float(sys.argv[3]))).save(sys.argv[2], quality=93); return
+        Image.fromarray(bild(scene, float(sys.argv[3]))).save(sys.argv[2], quality=93); return
     if mode == "sheet":
         ts = [float(x) for x in sys.argv[3:]]; cols = min(4, len(ts)); rows = -(-len(ts) // cols); tw = 1920 // cols if cols > 2 else 960; th = tw * 9 // 16
         sheet = Image.new("RGB", (tw * cols, th * rows))
         for i, t in enumerate(ts):
-            im = Image.fromarray(scene.frame(t)).resize((tw, th), Image.LANCZOS)
+            im = Image.fromarray(bild(scene, t)).resize((tw, th), Image.LANCZOS)
             ImageDraw.Draw(im).text((8, 6), f"{t:.2f}", fill=(255, 255, 0))
             sheet.paste(im, (i % cols * tw, i // cols * th))
         sheet.save(sys.argv[2], quality=90); return
     t0 = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0; t1 = float(sys.argv[3]) if len(sys.argv) > 3 else scene.DUR
     out = os.path.join(os.environ.get("OUTDIR", os.path.join(ROOT, "ausgabe")), scene.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W * QS}x{H * QS}", "-r", str(FPS), "-i", "-",
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W * OS}x{H * OS}", "-r", str(FPS), "-i", "-",
            "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "medium"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE); st = time.time()
     i0, i1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    if TSUB == "auto" and i0 > 0: bild(scene, (i0 - 1) / FPS)          # Vergleichsbild fuer die Bewegung am Stueckanfang (sonst Naht zwischen Stuecken)
     for i in range(i0, i1):
-        p.stdin.write(np.ascontiguousarray(scene.frame(i / FPS)).tobytes())
+        p.stdin.write(bild(scene, i / FPS).tobytes())
         if (i - i0) % 150 == 0: print(f"  Bild {i - i0}/{i1 - i0}  {time.time() - st:.0f} s", flush=True)
     p.stdin.close()
     if p.wait() != 0: sys.exit("ffmpeg fehlgeschlagen")
