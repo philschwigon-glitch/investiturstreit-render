@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 1920, 1080, 30
 SSAA = int(os.environ.get("SSAA", "1"))           # Qualitaet: intern SSAA-fach groesser rechnen, bei der Ausgabe weich verkleinern (Kantenglaettung gegen Flimmern)
 QS = int(os.environ.get("SCALE", "1")) * SSAA     # interne Groesse: 2 = 3840x2160
+QUAL = float(os.environ.get("QUAL", "0"))         # Qualitaet Stufe 1: Oberflaechen (siehe FS, qual)
 OS = QS // SSAA                                   # Ausgabegroesse (1 = 1920x1080, 2 = 3840x2160)
 INTER = "/usr/share/fonts/opentype/inter/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -242,6 +243,7 @@ uniform float inn;                             // 0 = wie bisher (Aussenszenen);
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
 uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
+uniform float qual;                            // Qualitaet Stufe 1 (QUAL=1): Schneeverwehungen, Stofffalten, kuehle Schneeschatten
 uniform float ssd;                             // 1 = Schattenproben je 2x2-Block versetzt (nur bei SSAA > 1)
 uniform mat4 nahVP; uniform sampler2DShadow nahTex; uniform float nahOn; uniform float nahSoft; uniform float nahNb;   // Runde 10: feine Sonnenschattenkarte um den Blickpunkt, je Bild neu (alle Figuren, auch Mengen)
 const vec2 PD[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
@@ -291,7 +293,8 @@ void main(){
     rimI = 1.0 - abs(dot(N, normalize(eye - vp))); rimI = rimI * rimI * rimI;
     if (shOn > 0.0) {                                      // Schattenkarte des Lichts 0: 12 weiche Proben, Tiefe folgt der Empfaengerflaeche
       vec3 ld0 = normalize(pl[0].xyz - vp);
-      vec4 s = shVP * vec4(vp + N * 0.022 + ld0 * 0.012, 1.0);
+      float gz = qual > 0.5 ? 1.0 - clamp(dot(N, ld0), 0.0, 1.0) : 0.0;          // Qualitaet: streifend beschienene Flaechen mehr Abstand (sonst Punktmuster, das bei Bewegung flimmert)
+      vec4 s = shVP * vec4(vp + N * (0.022 + 0.035 * gz) + ld0 * (0.012 + 0.010 * gz), 1.0);
       vec3 u = s.xyz / max(s.w, 1e-4) * 0.5 + 0.5; vec3 ux = dFdx(u), uy = dFdy(u);
       if (s.w > 0.05 && u.x > 0.002 && u.x < 0.998 && u.y > 0.002 && u.y < 0.998 && u.z < 1.0) {
         float det = ux.x * uy.y - ux.y * uy.x; vec2 dz = vec2(0.0);
@@ -364,6 +367,23 @@ void main(){
       float f3 = max(length(fwidth(vl)), 1e-4);
       float q1 = kn(vl.xy / 0.035 + vl.z * vec2(19.0, 31.0)) * clamp(1.0 - 3.0 * f3 / 0.035, 0.0, 1.0), q2 = kn(vec2(vl.x + vl.y * 0.6, vl.z) / 0.22 + 7.0) * clamp(1.0 - 3.0 * f3 / 0.22, 0.0, 1.0);
       base *= 1.0 + 0.07 * q1 + 0.07 * q2;
+    }
+  }
+  if (qual > 0.5 && lit > 0.5 && ve < 0.5 && ve > -0.5) {
+    float mx = max(base.r, max(base.g, base.b)), mn = min(base.r, min(base.g, base.b));
+    float sn = smoothstep(0.66, 0.82, mn) * (1.0 - smoothstep(0.05, 0.13, mx - mn)) * smoothstep(0.30, 0.65, N.z);     // Schnee: hell, fast farblos, nach oben
+    if (sn > 0.0) {                                          // Verwehungen: weiche, laengliche Wellen in zwei Groessen (ortsfest, blenden vor Bildpunktgroesse aus)
+      vec2 w = vp.xy + urs; float fw = max(max(fwidth(vp.x), fwidth(vp.y)), 1e-4);
+      float d1 = kn(vec2(w.x * 0.8 + w.y * 0.6, w.y * 0.8 - w.x * 0.6) / vec2(2.2, 0.7) + 11.0) * clamp(1.0 - 3.0 * fw / 0.7, 0.0, 1.0);
+      float d2 = kn(w / 7.0 + 31.0) * clamp(1.0 - 3.0 * fw / 7.0, 0.0, 1.0), d3 = kn(w / 0.25 + 5.0) * clamp(1.0 - 3.0 * fw / 0.25, 0.0, 1.0);
+      base *= 1.0 + sn * (0.07 * d1 + 0.06 * d2 + 0.03 * d3);
+      L = mix(L, L * vec3(0.86, 0.95, 1.16), sn * (1.0 - ss) * 0.8);     // Schnee im Schatten blaeulich (Himmelslicht), in der Sonne unveraendert
+    }
+    if (korn == 0.0 && mx < 0.66 && sn < 0.5) {              // Figuren, Geraet: Stofffalten laengs (gestreckt in der Hoehe), im eigenen Raum des Netzes
+      float f3 = max(length(fwidth(vl)), 1e-4);
+      float fa = kn(vec2(dot(vl.xy, vec2(0.8, 0.6)) / 0.045, vl.z / 0.32) + 3.0) * clamp(1.0 - 3.0 * f3 / 0.045, 0.0, 1.0);
+      float fb = kn(vec2(dot(vl.xy, vec2(-0.6, 0.8)) / 0.09, vl.z / 0.55) + 9.0) * clamp(1.0 - 3.0 * f3 / 0.09, 0.0, 1.0);
+      base *= 1.0 + 0.13 * fa + 0.09 * fb;
     }
   }
   vec3 col = base * mix(vec3(1.0), L, lit) + base * vem * emis;
@@ -576,7 +596,7 @@ class Renderer:
         self.lights = []; self.hide = 0.0; self._ib = {}; self.auto_ursprung = True; self._korn = set(); self.korn = 1.0; self._weich = set()
         self._vbo = {}; self._svao = {}; self._sh = None; self._shfbo = None        # Schattenkarte (nur Innenlicht, siehe shadow())
         self._ivbo = {}; self._isvao = {}; self._rec = None; self._nahfbo = None; self.nah = NAH        # Runde 10: feine Sonnenschattenkarte (siehe _nah_karte)
-        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0; self.prog["ssd"].value = 1.0 if SSAA > 1 else 0.0
+        self.prog["nahTex"].value = 7; self.prog["nahOn"].value = 0.0; self.prog["ssd"].value = 1.0 if SSAA > 1 else 0.0; self.prog["qual"].value = QUAL
         self.prog["shTex"].value = 5; self.prog["inn"].value = 0.0; self.prog["shOn"].value = 0.0
         self.prog["sunTex"].value = 6; self.prog["sunSh"].value = 0.0; self._sun = None; self._sunfbo = None
 
