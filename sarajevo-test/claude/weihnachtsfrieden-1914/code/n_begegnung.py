@@ -24,6 +24,15 @@ belegt); Moeckel pfeift auf zwei Fingern und ruft mit den Haenden am Mund (Geste
 Annahmen Fix 18.12. (frei gesetzt, nur Bewegung/Lage): die Englaender klettern zeitversetzt (953,5 / 954,1, je 2,65 s) und schon vor dem Satz 956,0;
 der Sergeant steigt bei 805,25 aus, geht um die Wurzel der Hecke auf ihre Feindseite und im Zeitraffer (Uhr-Zeichen) an ihr entlang und zurueck.
 
+RUNDE 15 (Rueckmeldung Teil 3): Im Ton liegt bei Filmzeit 955,30 (nach „…every raised head has been a target.“) eine NEUE Stille von 4,0 s; die Szene ist
+jetzt 164,3 s lang (DUR). Alle Zeiten unten und im Code sind ALTE Filmzeiten: frame() rechnet die neue Filmzeit mit Szene.alt() um (bis 951,0 gleich, ab 960,0
+genau −4,0 s, dazwischen weich – Kamera ohne Knick); nur das Neue laeuft in neuer Zeit (self._tn, Tabelle GZ, EK0): 955,45 nimmt ein britischer Posten (EB0,
+auf einer Munitionskiste) das Gewehr in den Anschlag und zielt auf die zwei Sachsen; 956,9 sieht Englaender 1 zu ihm, legt 957,3 die Hand auf das Gewehr und
+drueckt 958,0–958,75 den Lauf auf die Saecke hinunter; er laesst los und klettert 959,2 hinaus, der zweite 959,55 (Gang zur Mitte im Zeitraffer bis 964,2).
+Kein Schuss. Linke Lupe dabei groesser. Annahmen Runde 15 (frei gesetzt): der zielende Posten, die Kiste, die Geste der Hand auf dem Gewehr (nicht belegt;
+Bildidee fuer die Spannung des Augenblicks). Beifall 977,3–981,6 (neu) zusaetzlich als kleine Zeichen „klatschende Haende“ ueber den Graeben.
+Fix: der deutsche Posten rechts von Zehmisch (Lupe, 953 s) stand 2 m in der Brustwehr (Graben knickt dort) – jetzt am eigenen Grabenstueck.
+
 GEMESSENE SATZANFAENGE (Sprecherdatei v2; Pausen aus pausen.json / silencedetect −32 dB; srt + ca. 1,25 s):
  941,6 Muckel and Huss crawl through their own barbed wire · 945,2 then they stand up · 947,3 two men standing upright between the trenches ·
  950,8 in a place where for weeks every raised head has been a target · 956,0 from a trench on the other side two Englishmen come out ·
@@ -421,7 +430,31 @@ class Buehne:
 SX = ((11, 1.76, 0.62, 0.0, 763.50, 763.36, 763.95, -0.10, -0.04),                                                   # Runde 13: Moeckel klettert bei 763,50 (Laterne versetzt, Saecke einlagig)
        (14, 1.71, -0.45, 0.30, 762.73, 762.82, 763.12, 0.0, 0.0))                       # Huss 0,27 m vom Sitzenden weg (Knie)
 EX = ((21, 1.74, 0.62, 0.0), (23, 1.79, -0.45, 0.25))                                                                   # die zwei Englaender (gegenueber Moeckel bzw. Huss)
-EK0, EK_H, EK_K, EK_S = (953.5, 954.1), 0.5, 1.8, 0.35                                                                # Fix 18.12. (Pruefer: hektisch, ~0,3 s je Mann, verdreht bei 956,0): Kletterbeginn je Mann (Filmzeit),
+EK0, EK_H, EK_K, EK_S = (959.2, 959.55), 0.5, 1.8, 0.35                                                                # Fix 18.12. (Pruefer: hektisch, ~0,3 s je Mann, verdreht bei 956,0): Kletterbeginn je Mann (Filmzeit),
+EKW = 958.0                                                                                                            # Runde 15: Gang der Englaender zur Mitte beginnt (alte Zeit tt) erst nach dem Klettern (Zeitraffer, Ende wie bisher 960,2)
+# ---- Runde 15 (Tonpause 4,0 s ab Filmzeit 955,30): Spannungsmoment in der britischen Bucht (NEUE Filmzeit, alles in Figurkoordinaten des Postens EB0 auf der Kiste)
+EB0_DY, EB0_KISTE = 1.24, 0.35                                                                                          # der zielende Posten: 0,62 m neben Englaender 1, steht auf einer Munitionskiste (Schulter ueber den Saecken)
+GW_RUHE = ((0.18, -0.12, 1.255), 0.0, 0.03)                                                                             # Gewehr liegt auf den Saecken (Kolben, Neigung, Seitenwinkel)
+GW_ZIEL = ((0.03, -0.155, 1.40), -0.012, 0.03)                                                                          # im Anschlag, Lauf ueber die Saecke auf die zwei Sachsen
+GW_UNTEN = ((0.03, -0.155, 1.40), -0.17, 0.03)                                                                          # Lauf nach unten gedrueckt, liegt vorn auf den Saecken
+GW_K0 = 0.48                                                                                                            # dort liegt die Hand von Englaender 1 (Vorderschaft; der Posten nimmt seine linke Hand weg)
+GZ = dict(anschlag=(955.45, 956.30), kopf=(956.90, 957.40), hand=(957.30, 957.90), druck=(957.95, 958.75), los=(958.85, 959.20), ab=(959.40, 960.40))
+def gw_lage(tn):
+    """Gewehr des Postens EB0 (Figurkoordinaten, Fuesse auf der Kiste) zur neuen Filmzeit tn -> (Kolbenpunkt, Richtung)."""
+    a = sm(tn, *GZ["anschlag"]); b = sm(tn, *GZ["druck"]); c = sm(tn, *GZ["ab"]); L = lambda A, B, w: tuple(float(x + (y - x) * w) for x, y in zip(A, B))
+    def misch(A, B, w): return (L(A[0], B[0], w), A[1] + (B[1] - A[1]) * w, A[2] + (B[2] - A[2]) * w)
+    S = misch(misch(misch(GW_RUHE, GW_ZIEL, a), GW_UNTEN, b), GW_RUHE, c); p, w = S[1], S[2]
+    return np.array(S[0]), np.array((math.cos(p) * math.cos(w), math.cos(p) * math.sin(w), math.sin(p)))
+def gw_punkt(tn, u, dz=0.0):
+    B, d = gw_lage(tn); return B + d * u + np.array((0.0, 0.0, dz))
+def gw_matrix(B, d):
+    x = d / np.linalg.norm(d); y = np.cross((0.0, 0.0, 1.0), x); y /= np.linalg.norm(y); z = np.cross(x, y); M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, B; return M
+def smle():
+    """Lee-Enfield (SMLE), Laenge 1,13 m, entlang +x ab dem Kolbenende: Kolben, Schaft mit Handschutz, Lauf, Magazin, Kammerstengel."""
+    g = Geo(); holz = (0.30, 0.19, 0.10); st = (0.10, 0.10, 0.11)
+    I.limb(g, (0, 0, -0.015), (0.30, 0, 0.0), 0.034, 0.022, holz, 8); I.limb(g, (0.28, 0, 0.0), (1.02, 0, 0.012), 0.022, 0.018, holz, 8)
+    I.limb(g, (0.98, 0, 0.014), (1.13, 0, 0.016), 0.011, 0.010, st, 6); g.box((0.34, -0.016, -0.075), (0.43, 0.016, -0.012), st); I.limb(g, (0.40, 0, 0.022), (0.41, -0.07, 0.018), 0.008, 0.008, st, 5)
+    return g
 EK_LEAN = 0.50                                                                                                          # Haende auf die Saecke 0,5 s, Klettern 1,8 s, Aufrichten 0,35 s; Vorbeuge gedeckelt (sonst „kopfueber“ in der Lupe)
 
 class Leute(SY.NahMixin):
@@ -574,21 +607,55 @@ class Leute(SY.NahMixin):
         if tt >= 961.6: return None
         st = dict(reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=round(0.15 * math.sin(0.5 * t + k), 2))
         T0 = EK0[k]; T1 = T0 + EK_H; T2 = T1 + EK_K; T3 = T2 + EK_S                                # Fix 18.12.: ruhiger, zeitversetzt (vorher 1,0 s je Mann, beide fast gleichzeitig)
-        if t < T0: g, M = self.nah(key, figp, XF, y, 0.0, z=zf + 0.5, **st, **kw)
+        tn = self._tn if getattr(self, "_tn", None) is not None else t                              # Runde 15: Klettern nach NEUER Filmzeit (nach dem Spannungsmoment), Gang nach alter (tt)
+        if tn < T0:
+            if k == 0 and tn > GZ["kopf"][0]:                                                       # Runde 15: dreht den Kopf zum zielenden Posten, legt die linke Hand auf dessen Gewehr, drueckt es mit nach unten
+                wk = sm(tn, *GZ["kopf"]) * (1 - sm(tn, 958.80, 959.15)); wh = sm(tn, *GZ["hand"]) * (1 - sm(tn, *GZ["los"]))
+                st = dict(st); st["turn"] = round(st["turn"] * (1 - wk) + 0.55 * wk, 3); st["lean"] = round(0.10 + 0.22 * wh, 3)
+                if wh > 0.003:
+                    pw = self.eb0_welt(self.eb0_M(), gw_punkt(tn, GW_K0, 0.035)); ziel = I.lokal(pw, XF, y, zf + 0.5, 0.0)
+                    st["reach"] = (lerp3(st["reach"][0], ziel, wh), st["reach"][1]); st["pole"] = ((0.2, 0.9, -0.6), None)
+            g, M = self.nah(key, figp, XF, y, 0.0, z=zf + 0.5, **st, **kw)
+            if k == 0 and tn > GZ["hand"][0]: self._k0_hand = (np.asarray(self.hand(g, M, 0), float), tn)          # fuer die Pruefung (Abstand Hand–Gewehr)
         else:
             zA, Hk, xw, sk, Hb = self.kletter(XK, y, False, s_); dz = lambda c: -(Hk - Hb) * sm(c, 0.80, 1.0)
-            if t < T1:                                                                                  # Haende von der Deckung auf die Saecke, Gewicht nach vorn
-                A_ = figp(**st, **kw); B_ = figp(kl=(0.16, Hk, xw, sk), **kw); g, M = self.morph("mo" + key, A_, I.place(XF, y, zf + 0.5, 0.0), B_, I.place(XK, y, zA, 0.0), sm(t, T0, T1))
-            elif t < T2:
-                c = round(kl_c(ramp(t, T1, T2), 1.0, 0.16), 3); g, M = self.nah(key, figp, XK, y, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), lean=round(min(KL.pose(c, Hk / s_, s_)[1], EK_LEAN), 3), **kw)
-            elif t < T3:
-                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), sm(t, T2, T3))
+            if tn < T1:                                                                                 # Haende von der Deckung auf die Saecke, Gewicht nach vorn
+                A_ = figp(**st, **kw); B_ = figp(kl=(0.16, Hk, xw, sk), **kw); g, M = self.morph("mo" + key, A_, I.place(XF, y, zf + 0.5, 0.0), B_, I.place(XK, y, zA, 0.0), sm(tn, T0, T1))
+            elif tn < T2:
+                c = round(kl_c(ramp(tn, T1, T2), 1.0, 0.16), 3); g, M = self.nah(key, figp, XK, y, 0.0, z=zA + dz(c), kl=(c, Hk, xw, sk), lean=round(min(KL.pose(c, Hk / s_, s_)[1], EK_LEAN), 3), **kw)
+            elif tn < T3:
+                A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), sm(tn, T2, T3))
             else:
-                if tt < 960.2: z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tt, 956.6, 960.2, XE - XT, 0.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 956.6, 956.9), sm(tt, 959.9, 960.2)), 3))
+                if tt < 960.2: z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tt, EKW, 960.2, XE - XT, 0.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, EKW, EKW + 0.3), sm(tt, 959.9, 960.2)), 3))
                 elif tt < 960.9: x = XE; gk = dict(steh=1.0)
                 else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE + s; gk = dict(u=round(U0 + s, 3), zyk=1.0, steh=round(max(1 - sm(tt, 960.9, 961.1), sm(tt, 961.4, 961.6)), 3))
                 g, M = self.nah(key, figp, x, y, 0.0, z=self.boden(x, y, False), **gk, **kw)
         p = self.kopf(g, M); self.atem(p, 0.0, t, 0.3 + 0.4 * k); return p
+    def eb0_M(self):
+        """Platz des zielenden Postens (auf der Kiste) -> Matrix."""
+        y = YM + EB0_DY; xb = float(self.W.bx(y)); return I.place(xb + XF_, y, self.Hf(xb, y) + 0.04 - TF_ + 0.5 + EB0_KISTE, 0.0)
+    @staticmethod
+    def eb0_welt(M, p): return (M @ np.append(np.asarray(p, float), 1.0))[:3]
+    def brit_posten(self, t, gewehr=True):
+        """Runde 15: die zwei Englaender, die zurueckbleiben (vorher nur in der Lupe und erst ab 955,0 eingeblendet – jetzt immer da).
+        EB0 steht auf einer Munitionskiste, das Gewehr liegt auf den Saecken; im Spannungsmoment (neue Filmzeit 955,45–960,4) nimmt er es in den
+        Anschlag und zielt auf die zwei Sachsen, Englaender 1 legt die Hand darauf und drueckt den Lauf nach unten; dann legt er es wieder ab."""
+        R = self.R; tn = self._tn if getattr(self, "_tn", None) is not None else t
+        if not hasattr(self, "m_smle"):
+            self.m_smle = R.mesh(smle()); kg = Geo(); kg.box((-0.30, -0.24, 0.0), (0.08, 0.24, EB0_KISTE), (0.33, 0.25, 0.15)); kg.box((-0.31, -0.25, EB0_KISTE - 0.05), (0.09, 0.25, EB0_KISTE - 0.03), (0.24, 0.18, 0.11)); self.m_kiste = R.mesh(kg)
+        M0 = self.eb0_M(); R.draw(self.m_kiste, M0 @ I.tr(0, 0, -EB0_KISTE))
+        B, d = gw_lage(tn); a = sm(tn, *GZ["anschlag"]); b = sm(tn, *GZ["druck"]); c = sm(tn, *GZ["ab"]); zi = a * (1 - b) * (1 - c); un = b * (1 - c)
+        rh = tuple(round(float(v), 3) for v in B + d * 0.20 + (0, 0, -0.045)); lh_g = tuple(round(float(v), 3) for v in B + d * 0.50 + (0, 0, -0.035))
+        wk0 = sm(tn, GZ["hand"][0] - 0.2, GZ["hand"][1] - 0.1) * (1 - sm(tn, *GZ["los"]))                       # dort greift Englaender 1 hin: die linke Hand weicht zur Seite
+        lh = lerp3((0.36, 0.17, 1.25), lh_g, a * (1 - c) * (1 - wk0))                                           # linke Hand: auf dem Sack, im Anschlag am Vorderschaft
+        kw = dict(kopf="brit", art=22, h=1.72, rucksack=False, reach=(lh, rh), pole=((0.0, 0.8, -1.0), (-0.3, -1.0, -0.6)),
+                  lean=round(0.10 + 0.06 * zi - 0.04 * un, 3), nod=round(0.24 * zi - 0.06 * un, 3), turn=round(-0.12 * zi - 0.40 * un * (1 - sm(tn, 959.8, 960.6)), 3))
+        y = YM + EB0_DY; g, M = self.nah("eb0", figp, M0[0, 3], y, 0.0, z=M0[2, 3], **kw)
+        if gewehr: R.draw(self.m_smle, M0 @ gw_matrix(B, d))
+        self._eb0_hand = (np.asarray(self.hand(g, M, 1), float), np.asarray(self.hand(g, M, 0), float), self.eb0_welt(M0, B + d * 0.20), self.eb0_welt(M0, B + d * 0.50), wk0)
+        y = YM - 1.35; xb = float(self.W.bx(y)); zf = self.Hf(xb, y) + 0.04 - TF_
+        g1, M1 = self.nah("eb1", figp, xb + XF_, y, 0.0, z=zf + 0.5, kopf="brit", art=24, h=1.77, rucksack=False, reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=-0.25)
+        return self.kopf(g, M), self.kopf(g1, M1)
     def zehm_fig(self, art="steh", u=0.0, turn=0.0, w=1.0):
         """Leutnant Zehmisch (ohne Gesicht) = m_heiligabend.zehm: Feldrock ohne Gepaeck, Fernglas vor der Brust. art: steh | schreib | rede | fern (Fernglas an den Augen)."""
         kw = dict(h=1.76, nod=0.05, turn=turn)
@@ -625,12 +692,19 @@ class Leute(SY.NahMixin):
         gx = self.gxM; zf = self.Hf(gx, YM) + 0.04 - TF_; x = gx - XF_; kz = None
         if zehm and t > 947.0:
             a = "fern" if 950.0 < t < 963.0 else "steh"; g, M = self.nah("dz", self.zehm_fig, x, YM + 0.2, math.pi, z=zf + 0.5, art=a); kz = self.kopf(g, M)
-        self.nah("dp", MS.landser, x, YM - 1.55, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=3, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.10, nod=-0.05)
-        self.nah("dq", MS.landser, x, YM + 1.45, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=6, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.12, nod=0.02)
+        xp = float(self.W.gx(YM - 1.55)) - XF_; xq = float(self.W.gx(YM + 1.45)) - XF_                              # Runde 15: x je am eigenen Grabenstueck (der Graben knickt hier; dq stand 2 m in der Brustwehr)
+        self.nah("dp", MS.landser, xp, YM - 1.55, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=3, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.10, nod=-0.05)
+        self.nah("dq", MS.landser, xq, YM + 1.45, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=6, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.12, nod=0.02)
         return kz
 
 class Szene(Leute):
-    name = "n_begegnung"; A0 = 941.2; DUR = 160.3; out = "n_begegnung.mp4"
+    name = "n_begegnung"; A0 = 941.2; DUR = 164.3; out = "n_begegnung.mp4"                                       # Runde 15: +4,0 s Tonpause (Filmzeit 955,30) -> 164,3 s
+    LUPE_B = (150.0, 14.0, 4.6)                                                                                    # Runde 15: Blick der ersten britischen Lupe (Azimut, Hoehenwinkel, Abstand)
+    PAUSE, PL, WARP = 955.30, 4.0, (951.0, 960.0)                                                                  # neue Stille 955,30–959,30; die alte Zeit laeuft in WARP weich um 4 s langsamer
+    def alt(self, ta):
+        """Neue Filmzeit -> alte Filmzeit (Stand vor der Tonpause): bis 951,0 gleich, ab 960,0 genau 4,0 s frueher, dazwischen weich (5. Grades,
+        kleinste Geschwindigkeit 0,33) – Kamera, Figuren, Tafeln und Lupen laufen ohne Knick durch die Pause; Neues (Spannungsmoment) laeuft in neuer Zeit."""
+        return ta - self.PL * sm(ta, *self.WARP)
     def __init__(self):
         self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._kb = None; self._nah = {}; r = np.random.default_rng(31); H = lambda x, y: float(W.H(x, y))
         gx = self.gx = float(W.gx(YM)); bx = self.bx = float(W.bx(YM)); mi = self.mi = (gx + bx) / 2; zg = self.zg = H(gx, YM); zm = self.zm = H(mi, YM); zb = self.zb = H(bx, YB); B = MS.blick
@@ -794,7 +868,8 @@ class Szene(Leute):
         R, W = self.R, self.W; TF = MS.TIEF_F; H = self.Hf
         s = min(anlauf(t - 996.3, 1.05, 0.6), 2.6); y = YB + s; xb = float(W.bx(y)); zfl = H(xb, y) + 0.04 - TF; geht = 0 < s < 2.6
         if t < 1003.6:
-            frier = 0.012 * math.sin(5.2 * t) * (not geht); blick = sm(t, 987.6, 988.8) * (1 - sm(t, 990.6, 991.8)); x = xb + 0.10; z = zfl
+            frier = 0.0;   # Runde 15: das schnelle Zittern (0,012 rad, 5,2/s) schob die Weste durch das ortsfeste Stoffmuster des Netzes -> Flimmern; jetzt ruhig
+            blick = sm(t, 987.6, 988.8) * (1 - sm(t, 990.6, 991.8)); x = xb + 0.10; z = zfl
             if geht: kw = dict(walk=round(s / (1.44 * 1.78 / 1.75), 4), tempo="walk", lean=0.08)
             else: kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))
             ang = -math.pi / 2 + 0.25 + (math.pi - 0.25) * sm(t, 995.9, 996.7)
@@ -859,22 +934,22 @@ class Szene(Leute):
     def lupe_bild(self, t, seite):
         R, W = self.R, self.W
         if seite == "b":
-            x = float(W.bx(YM)) + XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE; lc = KG.lupencam((x, YM + 0.1, z), 20.0, 7.0, 3.6, 1.40, 30.0)
+            tn = self._tn if getattr(self, "_tn", None) is not None else t; wv = sm(tn, 955.0, 956.2) * (1 - sm(tn, 959.0, 960.0))   # Runde 15: im Spannungsmoment Blick auf Englaender 1 und den Posten
+            x = float(W.bx(YM)) + XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE
+            if tn < 962.6: az_, el_, d_ = self.LUPE_B; lc = drei.Cam((x + 0.55, YM + 0.55 + 0.30 * wv, z + 1.45), d_ - 0.3 * wv, az_, el_, 32.0)   # Runde 15: erste Lupe schraeg von hinten: Gewehr im Profil, Hand darauf
+            else: lc = KG.lupencam((x, YM + 0.1, z), 20.0, 7.0, 3.6, 1.40, 30.0)
             L = [((x + 2.6, YM + 0.4, z + 2.2), 6.0, (0.30, 0.31, 0.38))]
         else:
             x = self.gx - XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE; lc = KG.lupencam((x, YM + 0.1, z), 340.0, 7.0, 3.8, 1.40, 30.0)
             L = [((self.B.lat[0] - 0.3, self.B.lat[1], self.B.lat[2] - 0.1), 6.5, (0.90, 0.60, 0.28)), ((x - 2.6, YM, z + 2.2), 6.0, (0.30, 0.31, 0.38))]
         self.welt(lc, t, lights=L); [self.englaender(k, t) for k in (0, 1)] if seite == "b" else self.gruppe_dt(t); self.B.schein(lc, t)
-        if seite == "b" and t > 955.0:                                                                              # die zurueckbleibenden Englaender schauen den beiden nach
-            for k, (art, h, dy) in enumerate(((22, 1.72, 1.55), (24, 1.77, -1.35))):
-                y = YM + dy; xb = float(W.bx(y)); zf = self.Hf(xb, y) + 0.04 - TF_
-                self.nah("eb%d" % k, fig, xb + XF_, y, 0.0, z=zf + 0.5, kopf="brit", art=art, h=h, rucksack=False, reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=(0.25, -0.25)[k])
+        if seite == "b": self.brit_posten(t)                                                                       # Runde 15: die zurueckbleibenden Englaender (immer da; EB0 zielt im Spannungsmoment)
         return quad(R.end(None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0)), lc
 
     # ------------------------------------------------------------------------------------------------ die lange Einstellung 941,2–1074 (ab 877 in m_heiligabend)
     def s_lang(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.KEYS, t); H = self.Hf; LU = []
-        for (a, b, ti_l, un_l, ti_r, un_r) in ((950.8, 957.0, "THE BRITISH TRENCH", "WATCHING · RIFLES DOWN", "THE SAXON TRENCH", "LT. ZEHMISCH WATCHES"), (958.8, 961.8, "BRITISH LINE", "NOBODY FIRES", "SAXON LINE", "NOBODY FIRES")):
+        for (a, b, ti_l, un_l, ti_r, un_r) in ((950.8, 958.3, "THE BRITISH TRENCH", "WATCHING", "THE SAXON TRENCH", "LT. ZEHMISCH WATCHES"), (958.8, 961.8, "BRITISH LINE", "NOBODY FIRES", "SAXON LINE", "NOBODY FIRES")):
             e = KL_le(t, a, b)
             if e > 0: lb, _ = self.lupe_bild(t, "b"); ld, _ = self.lupe_bild(t, "d"); LU.append((lb, ld, e, ti_l, un_l, ti_r, un_r))
         lz = None; eL = auf(t, 1069.9, 1074.4, 0.6)
@@ -886,6 +961,7 @@ class Szene(Leute):
         P = [self.sachse(k, t) for k in (0, 1)] if t < 961.6 else None; E_ = [self.englaender(k, t) for k in (0, 1)] if t < 961.6 else None
         Kp = self.vier(t, ruhig=t > 975.0) if 961.6 <= t < 992.0 else None
         kz = self.gruppe_dt(t) if t < 992.0 else None
+        if t < 992.0: self.brit_posten(t, gewehr=float(np.linalg.norm(np.asarray(cam.eye) - self.eb0_M()[:3, 3])) < 30.0)   # Runde 15: die zurueckbleibenden Englaender auch im Hauptbild
         if t < 946.0: self.bucht_zeichnen(t)                                                                    # Anschluss an m_heiligabend: Zehmischs Bucht mit Tisch (danach geht Zehmisch in die Nachbarbucht)
         BG = self.brit_gruppe(t) if 976.0 <= t < 1042.0 else None
         fl = None
@@ -905,13 +981,17 @@ class Szene(Leute):
             if q is not None: KG.ankunft(o, q, t, 955.4, KHAKI, 0.9, 40.0); KG.ankunft(o, q, t, 956.4, KHAKI, 0.7, 40.0)
         for (lb, ld, e, ti_l, un_l, ti_r, un_r) in LU:
             qb = cam.px((float(W.bx(YM)) + 0.8, YM, self.Hf(self.bx, YM) + 0.6)); qd = cam.px((self.gx - 0.8, YM, self.zg + 0.6))
-            KG.lupe(o, lb, (300, 330), 205, anker=qb, titel=ti_l, unter=un_l, seite="u", ein=e); KG.lupe(o, ld, (1620, 330), 205, anker=qd, titel=ti_r, unter=un_r, seite="u", ein=e)
+            gr = sm(self._tn, 955.2, 956.2) * (1 - sm(self._tn, 960.6, 961.8))                                  # Runde 15: im Spannungsmoment linke Lupe groesser, rechte kleiner
+            KG.lupe(o, lb, (300 + 40 * gr, 330 + 40 * gr), 205 + 50 * gr, anker=qb, titel=ti_l, unter=un_l, seite="u", ein=e); KG.lupe(o, ld, (1620 + 20 * gr, 330 - 10 * gr), 205 - 35 * gr, anker=qd, titel=ti_r, unter=un_r, seite="u", ein=e)
         # ---- B: die Vier
         if Kp is not None:
             pm = (self.mi, YM, max(p[2] for p in Kp) + 0.05)
             blase.zeichne(o, cam, pm, "waffenlos", auf(t, 961.5, 963.6, 0.35), "l", 1.0)
             blase.zeichne(o, cam, Kp[2], "zigarette", auf(t, 966.2, 970.2, 0.35), "r", 1.0); blase.zeichne(o, cam, Kp[3], "christbaum", auf(t, 967.9, 970.4, 0.35), "r", 0.9)
             blase.zeichne(o, cam, Kp[1], "zigarre", auf(t, 970.7, 973.6, 0.35), "l", 1.0)
+        # ---- C: Beifall aus beiden Graeben (Runde 15: kleine Klatsch-Zeichen ueber den Klatschenden)
+        aK_ = auf(t, 973.3, 977.6, 0.45)
+        if aK_ > 0.004: self.beifall(o, cam, t, aK_)
         # ---- D/E: Bairnsfather, die Hecke
         if BG is not None:
             kp, Kb, ks, al = BG
@@ -936,6 +1016,29 @@ class Szene(Leute):
             yr = YK + 3.4; pr = (float(W.gx(yr)) - 0.74, yr, self.Hf(self.gxK, yr) + 1.15); blase.zeichne(o, cam, pr, "morgen", auf(t, 1066.4, 1069.6, 0.35), "l", 1.15)
             if lz is not None: KG.lupe(o, lz, (1500, 380), 215, anker=cam.px((pz[0], pz[1], pz[2] + 1.4)), titel="KURT ZEHMISCH", unter="LIEUTENANT · AWAKE ALL NIGHT", seite="u", ein=eL)
         return self.ende(o)
+
+    # ------------------------------------------------------------------------------------------------ C · Beifall als Bildzeichen
+    def beifall(self, o, cam, t, a):
+        """Runde 15: kleine Zeichen „klatschende Haende“ (zwei Handflaechen, die zusammenschlagen, drei kurze Schallstriche) ueber den Maennern, die
+        in beiden Graeben aufgetaucht sind; deutsch hell-feldgrau, britisch hell-khaki (Farben der Noten). Takt je Zeichen leicht versetzt."""
+        QS = drei.QS; lay = o._layer(); d = ImageDraw.Draw(lay); da = False; W = self.W
+        for col, sd in ((N_D, 1), (N_B, -1)):
+            for i, y in enumerate(np.arange(YM - 28.0, YM + 150.0, 8.5) + (0.0 if sd > 0 else 4.2)):          # ueber der Grabenlinie (dort stehen die Klatschenden), Abstand 8,5 m
+                y = float(y); x = float(W.gx(y)) - XF_ if sd > 0 else float(W.bx(y)) + XF_
+                q = cam.px((x, y, self.Hf(x, y) + 2.2))
+                if q is None or not (30 < q[0] < 1890 and 30 < q[1] < 1050): continue
+                ph = (t * 3.5 + 0.37 * i) % 1.0; zu = max(0.0, math.cos(2 * math.pi * ph)) ** 2; al = int(235 * a * (0.75 + 0.25 * (i % 3 == 0)))
+                x, y = q[0] * QS, q[1] * QS; s_ = 13.0 * QS; c = (*col, al)
+                for k in (-1, 1):                                                                       # zwei Handflaechen, oben offen / beim Schlag zusammen
+                    w = (0.55 - 0.30 * zu) * k; cx = x + k * (0.30 + 0.38 * (1 - zu)) * s_; cy = y
+                    pts = [(cx + s_ * (0.36 * math.cos(u) * math.cos(w) - 0.62 * math.sin(u) * math.sin(w)), cy + s_ * (0.36 * math.cos(u) * math.sin(w) + 0.62 * math.sin(u) * math.cos(w))) for u in np.linspace(0, 2 * math.pi, 16)]
+                    d.polygon(pts, fill=c)
+                if zu > 0.35:                                                                           # Schallstriche beim Schlag
+                    for k in (-1, 0, 1):
+                        ang = -math.pi / 2 + 0.62 * k; r0, r1 = 0.95 * s_, (0.95 + 0.55 * zu) * s_
+                        d.line([(x + r0 * math.cos(ang), y - 0.1 * s_ + r0 * math.sin(ang)), (x + r1 * math.cos(ang), y - 0.1 * s_ + r1 * math.sin(ang))], fill=(*col, int(al * zu)), width=max(2, int(0.16 * s_)))
+                da = True
+        if da: o.im.alpha_composite(lay); o.used = True
 
     # ------------------------------------------------------------------------------------------------ F · zwei Berichte
     def _mann(self, d, x, y, s, col):
@@ -1016,7 +1119,7 @@ class Szene(Leute):
 
     # ------------------------------------------------------------------------------------------------
     def frame(self, t):
-        ta = t + self.A0; im = self._frame(ta)
+        self._tn = t + self.A0; ta = self.alt(self._tn); im = self._frame(ta)                                         # Runde 15: ta = alte Filmzeit (vor der Tonpause), self._tn = neue
         im = lageplan.nah(im, "st_yvon", auf(ta, 942.0, 946.8, 0.6), ta, "ro", "24 DEC 1914"); im = lageplan.nah(im, "ploegsteert", auf(ta, 1081.2, 1088.6, 0.7), ta, "ro", "24 DEC 1914")
         b = auf(ta, 946.6, 950.7, 0.5)                                                                                # von wo nach wo – zwei Sachsen aus der Bucht in die Mitte (vor den Lupen der Pause)
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "mitte", weg=["graben_dt", "mitte"], u=ramp(ta, 946.9, 950.3), name="NEAR ST. YVON", unter="24 DEC 1914", dorf=None)
