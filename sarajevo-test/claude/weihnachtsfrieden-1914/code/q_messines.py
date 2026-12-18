@@ -66,6 +66,8 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
  · Runde 12: „Further down the line“: dass Wenzl davon durch einen Kameraden hoerte, ist eine Annahme (Bildmittel Geruecht, wie vom Nutzer
    vorgeschlagen); Ort der Schuesse auf der Abschnittskarte nur als „weiter suedlich“ angedeutet (genauer Ort nicht belegt).
  · Karte Gheluvelt: nur Lage (nordoestlich von Messines, an der Strasse nach Ypern) – keine Entfernungszahl.
+ · Runde 15 (Nutzer 7:56): Zusatzzeile „LAST LINE · HIS ORDER“ unter dem Berichtsblatt entfernt (unverstaendlich, halb verdeckt).
+ · Runde 15 (Nutzer 8:47): Karte Gheluvelt neu in q_karte.py (lagekarte-Machart, Front Dez. 1914 grob, Weg als Sinnbild; Annahmen dort).
  · Runde 14: Laufgraben (1261–1276) innen mit Flechtwerk-Verkleidung zwischen Pfaehlen. ANNAHME: Faschinen/Hurden, Bretter und Sandsaecke als
    Verkleidung der Brustwehren sind fuer Flandern im Dezember 1914 vielfach belegt; die Bauart dieses Laufgrabens (Flechtwerk, Pfahl alle 1,2 m) ist angenommen.
  · Runde 14: Christbaum als kleine Fichte mit gestuften, unregelmaessigen Astlagen und Wachskerzen (r_hand.fichte); Baumart, Groesse, Zahl der Kerzen angenommen.
@@ -575,7 +577,6 @@ class Szene:
         tp = self.P(-ab * 0.62 + 0.85 * (t - 1240.0), -18.0 + 0.02 * 0.85 * (t - 1240.0)); KG.schild(o, (tp[0], tp[1], tp[2] + 1.0), "BRINGING IN THE DEAD", pulse(t, 1245.7, 1247.8, 0.35, 0.4), 60, 110, 24, TEXT)
         if dim > 0: o.plate((-4, -4, 1924, 1084), 0.34 * dim * (1 - ramp(t, 1254.5, 1255.1)), fill=(8, 10, 16), border=(8, 10, 16), radius=0)
         a = dim * (1 - ramp(t, 1254.4, 1254.9)); self.blatt(o, a, 660, 380, "REPORT OF A BRITISH GENERAL", [("He was not fired on.", (40, 34, 28), 0.55), ("Hostilities to proceed as usual.", (168, 40, 30), ramp(t, 1251.8, 1252.3))], b=600)
-        if a > 0: o.text((690, 380 + 96 + 58 * 2 - 2), "LAST LINE · HIS ORDER", size=17, fill=(96, 84, 66), alpha=a * ramp(t, 1251.8, 1252.3), spacing=2.0, shadow=False)
         return self._post(im, o)
 
     # ------------------------------------------------------------------------------------------- F · Modell: Wenzl oben im Dorf
@@ -748,9 +749,31 @@ class Szene:
             f = self.deutscher(8, reach=(tuple(qq + (0, 0.08, 0)), tuple(qq + (0, -0.08, 0))), lean=0.15 * hd, nod=-0.1 * hd); g = Geo(); I.put(g, f, self.x0 + us, self.y0 + v - 0.7, zs, math.pi + 0.5); dyn.append((self._tmp("heber", g), np.eye(4)))
         else: dyn.append((self.fig("heber0", lambda: self.deutscher(8, turn=0.3)), I.place(self.x0 + us, self.y0 + v - 0.7, zs, math.pi + 0.5)))
         kl = 1 if t > 1331.8 else 0
-        dyn.append((self.fig(("gl", int(t * 2.2 * 8) % 8 if kl else 0), lambda: self._glocke(int(t * 2.2 * 8) % 8 if kl else 0)), I.place(*self.P(self.uc(self.vGl) - 2.5, self.vGl), math.pi + 0.9)))
-        pof = self.P(self.uc(self.vOf) - 2.9, self.vOf); dyn.append((self.g_offizier(None, ease(ramp(t, 1329.8, 1330.6)) * (1.0 - ease(ramp(t, 1334.9, 1336.2)))), I.place(*pof, math.pi / 2 + 0.5))); self.pof = pof
+        # Runde 15 (Nutzer 9:07–9:12: „da steigen schon zwei raus – zu frueh“): Glockenmann und Offizier stehen bis 1327 IM Graben (Auftritt), klettern
+        # 1327,2–1329,4 heraus (klettern.pose wie die anderen) und gehen die paar Schritte an ihren bisherigen Platz vor der Brustwehr; ab ~1329,2 stehen sie oben.
+        gl_steh = lambda ta_: self.fig(("gl", int(t * 2.2 * 8) % 8 if kl else 0), lambda: self._glocke(int(t * 2.2 * 8) % 8 if kl else 0))
+        self.raus("gl", t, self.T_RAUS[1], self.vGl, 2.5, math.pi + 0.9, gl_steh, lambda **kw: self.deutscher(9, **kw), lambda ph: self.g_d(9, ph), lambda: self.fig("gl_innen", lambda: self.deutscher(9, turn=0.2)), dyn)
+        pof = self.P(self.uc(self.vOf) - 2.9, self.vOf); self.pof = pof
+        self.raus("of", t, self.T_RAUS[0], self.vOf, 2.9, math.pi / 2 + 0.5, lambda ta_: self.g_offizier(None, ease(ramp(t, ta_ + 0.4, ta_ + 1.2)) * (1.0 - ease(ramp(t, 1334.9, 1336.2)))),
+                  lambda **kw: __import__("befehl").offizier(**kw), lambda ph: self.g_offizier(ph), lambda: self.g_offizier(None, 0.0), dyn)
         return e
+    T_RAUS = (1327.2, 1327.5)                                                                                          # Kletterbeginn Offizier, Glockenmann (Runde 15)
+    def raus(self, key, t, tc, v, du, ang, f_oben, f_kl, f_geh, f_innen, dyn):
+        """Ein Mann steht im Graben (Auftritt neben v, frei von den festen Posten), klettert ab tc heraus (1,9 s), geht dann zum Platz (uc(v) - du, v) und dreht
+        sich in 0,6 s auf den Winkel ang; dort f_oben(Ankunftszeit) wie bisher. Gehgeschwindigkeit 1,2 m/s, Gangphase aus der Wegstrecke (kein Rutschen)."""
+        import klettern as KL_
+        KL = 1.9; self._vfrei = getattr(self, "_vfrei", {}); self._HK = getattr(self, "_HK", {})
+        vi = self._vfrei.setdefault(("raus", key), self.frei2(v - 0.9, v + 0.9)); ui = self.uc(vi) - 0.56; zi = self.G.z(ui, vi)
+        H = self._HK.get(("raus", key))
+        if H is None: H = self._HK[("raus", key)] = KL_.krone(self.G, ui, vi)
+        if t < tc: dyn.append((f_innen(), I.place(self.x0 + ui, self.y0 + vi, zi, math.pi))); return
+        if t < tc + KL:
+            c = (t - tc) / KL; P, le, re = KL_.pose(c, H, 1.0); dyn.append((self._tmp("raus_" + key, f_kl(pose=P, lean=le, reach=re, nod=KL_.kopfnicken(c))), I.place(self.x0 + ui, self.y0 + vi, zi, math.pi))); return
+        ua, ue = ui - 1.15, self.uc(v) - du; L = math.hypot(ua - ue, vi - v); VG = 1.2; d = min(L, VG * (t - tc - KL)); f = d / max(L, 1e-6); uu = ua + (ue - ua) * f; vv = vi + (v - vi) * f
+        zg = self.G.z(uu, vv); zz = zg + max(0.0, zi + H - zg) * (1.0 - ease(min(1.0, d / max(0.3, min(1.3, L)))))
+        if d < L: dyn.append((f_geh(d / SCHRITT), I.place(self.x0 + uu, self.y0 + vv, zz, math.atan2(v - vi, ue - ua) if L > 1e-3 else math.pi))); return
+        a0 = math.atan2(v - vi, ue - ua); tk = tc + KL + L / VG; w = ease(ramp(t, tk, tk + 0.6)); da = (ang - a0 + math.pi) % (2 * math.pi) - math.pi
+        dyn.append((f_oben(tk), I.place(self.x0 + ue, self.y0 + v, zg, a0 + da * w)))
     def k_heraus(self, t):
         u, v, z = self.pB
         return KG.fahrt([(1320.4, (self.x0 - 34.0, self.y0 + 7.0, self.F.z0, 58.0, 276.0, 10.5, 38.0)), (1325.8, (self.x0 - 40.0, self.y0 + 9.0, self.F.z0, 60.0, 271.0, 10.0, 38.0)),
@@ -863,7 +886,7 @@ class Szene:
         a = pulse(ta, 1255.6, 1261.3, 0.4, 0.4)
         if a > 0: im = lageplan.nah(im, "messines", a, ta, "ro", unter="25 DECEMBER 1914")
         a = pulse(ta, 1303.6, 1308.4, 0.4, 0.4)
-        if a > 0: im = self.karte_gheluvelt(im, a, ta)
+        if a > 0: import q_karte; im = q_karte.gheluvelt(im, a, ta)                                                     # Runde 15: neue Karte (q_karte.py) statt karte_gheluvelt
         b = pulse(ta, 1213.2, 1225.0, 0.5, 0.5)                                                                        # Runde 10: von wo nach wo – der Mann mit den Zigarren, die Abloesung durch den Laufgraben, das Winken
         if b > 0: im = lageplan.abschnitt(im, b, ta, "graben_br", weg=["graben_dt", "graben_br"], u=ramp(ta, 1214.0, 1224.0), unter="25 DECEMBER 1914")
         b = pulse(ta, 1261.4, 1273.0, 0.5, 0.5)
