@@ -34,7 +34,7 @@ Szene werden beim einmaligen Laden gemerkt):
  7 1885,0–1891,2  Standbild s_ruhe 1521,5 (Miles' Stellung, der Blick zur deutschen Brustwehr), Satz in den Worten des Sprechers.
  8 1891,2–1896,0  Standbild u_schicksale 1662,0 (Bairnsfather zeichnet), „NOT AN ATOM OF HATE · ON EITHER SIDE“ im Takt.
  9 1896,0–1914,8  Schema GOOD DEED -> BETTER FEELING -> NEXT GOOD DEED; dann die Kette aus drei Bildern, die waechst: Pfiff (m 899,5) -> zwei im Draht
-                  (n_begegnung 947,0) -> Hunderte auf einem Feld (p_weihnachtstag 1190,0); Bernstein-Glieder; 1913,9–1914,8 Blende auf die Westfront-Karte
+                  (n_begegnung 955,5 – Runde 16: n gedehnt) -> Hunderte auf einem Feld (p_weihnachtstag 1190,0); Bernstein-Glieder; 1913,9–1914,8 Blende auf die Westfront-Karte
                   (x_schluss beginnt damit).
 
 ANNAHMEN: Rueckblicke sind unveraenderte Bilder der frueheren Szenen (ohne deren Schrift). „Hunderte auf einem Feld“ zeigt das Fussballbild aus p_weihnachtstag
@@ -94,10 +94,10 @@ def glanz(R, eye, p, r, alpha, col, emis=1.6, k=3.0, vor=0.0):
     R.draw(_glanz_netz(R, tuple(float(c) for c in col), float(emis), q, float(k)), M, alpha=min(0.99, alpha), lit=0.0, depth_write=False)
 auf = RK.auf
 STILL = {"m_heiligabend": (896.0, 899.5), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1662.0,),
-         "n_begegnung": (947.0,), "p_weihnachtstag": (1190.0,)}
+         "n_begegnung": (955.5,), "p_weihnachtstag": (1190.0,)}
 LEBEND = ("q_messines", "r_hand")
 DREI = ((("m_heiligabend", 896.0), "KURT ZEHMISCH", "24 DEC 1914"), (("q_messines", 1226.0), "A BOX OF CIGARS", "25 DEC 1914"), (("r_hand", 1349.5), "18 · FROM SCHWANDORF", "26 DEC 1914"))
-KETTE = ((("m_heiligabend", 899.5), "ONE WHISTLE", 1902.4, 360), (("n_begegnung", 947.0), "TWO MEN IN THE WIRE", 1904.1, 470), (("p_weihnachtstag", 1190.0), "HUNDREDS IN A FIELD", 1906.4, 600))
+KETTE = ((("m_heiligabend", 899.5), "ONE WHISTLE", 1902.4, 360), (("n_begegnung", 955.5), "TWO MEN IN THE WIRE", 1904.1, 470), (("p_weihnachtstag", 1190.0), "HUNDREDS IN A FIELD", 1906.4, 600))
 
 
 class Szene:

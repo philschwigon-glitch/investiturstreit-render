@@ -33,6 +33,30 @@ Kein Schuss. Linke Lupe dabei groesser. Annahmen Runde 15 (frei gesetzt): der zi
 Bildidee fuer die Spannung des Augenblicks). Beifall 977,3–981,6 (neu) zusaetzlich als kleine Zeichen „klatschende Haende“ ueber den Graeben.
 Fix: der deutsche Posten rechts von Zehmisch (Lupe, 953 s) stand 2 m in der Brustwehr (Graben knickt dort) – jetzt am eigenen Grabenstueck.
 
+RUNDE 16 (Rueckmeldung Hoerprobe 15:30–17:10, „der Hoehepunkt des Films“: langsamer, spannender, epischer). Ton: v3_r16.flac aus v3_r15.flac
+(wf/audio/mach_r16.py, nicht im Repository), sechs Einschuebe in gemessene Sprechpausen (silencedetect −38 dB, Wortgrenzen faster_whisper), Fuellung Stille
+(Pause unter −70 dB) bzw. Raumton aus derselben Pause mit 20-ms-Blenden. Stelle in r15-Zeit / r16-Zeit, Laenge:
+   E1 nach „crawl through their own barbed wire“  945,054 / 945,054  +6,0 (Stille)   · E2 nach „then they stand up“          947,143 / 953,143  +3,0 (Stille)
+   E3 Spannungspause (bestehende Stille)          955,329 / 964,329  +5,0 (Stille)   · E4 nach „two Englishmen come out …“   963,675 / 977,675 +10,0 (Stille)
+   E5 nach „… and shake hands“                    969,739 / 993,739  +4,0 (Raumton)  · E6 nach „there's applause“             979,955 / 1007,955 +6,0 (Stille)
+   Summe +34,0 s -> DUR 198,3; alles ab r16 1017,5 = alte Zeit + 38,0 (Runde 15: +4,0). p_weihnachtstag.n_bild holt jetzt 1139,46.
+ ZEIT: frame() setzt self._tn = r16-Zeit (tau) und rechnet die alte Zeit mit Szene.alt() (PCHIP durch T16, ohne Knick). Was neu ist, laeuft in tau:
+   Kriechen 941,9–951,0 in Echtzeit (alte Zeit 0,36-fach, Kriechzyklus 1,15 m statt 0,62 – kein Zeitraffer, Uhr-Zeichen weg); Aufstehen 951,0–954,6 (halb so
+   schnell, beim Aufrichten kurzer Blick zur Seite); Pause 958,2–970,5: Kamera ueber den Schultern dreht ruhig zum Gegner (Tele), hebt sich ab 963 und schwenkt
+   hinaus, bis beide Graeben im Bild sind (969,5); Sachsen still, Haende leicht offen, kurzer Blick zueinander (966,7–969,3). Spannungsmoment (GZ in tau):
+   Anschlag 961,8–962,8, Englaender 1 sieht hin 964,0, Hand auf den Lauf 965,0–966,2, drueckt ihn 966,6–968,0 hinunter, laesst los 968,2–968,8, Posten legt ab
+   969,0–970,0; Englaender klettern 969,6 / 970,1. Linke Lupe (Seitenansicht, Gewehr im Profil auf die Sachsen, langsam naeher) waechst dabei.
+   Gang zur Mitte 970,5–988,3 in ECHTZEIT (echte Schritte; Sachsen ~31 m, Englaender ~34 m): dafuer liegt der Treffpunkt 9 m naeher an der britischen Linie
+   (DXV; ANNAHME – „in der Mitte“ ungefaehr). Kamera sinkt und kreist um das Geschehen (Azimut 341 -> 408, ~4 Grad/s), bis die Sachsen von vorn kommen
+   (Koepfe ohne Gesicht). Haendedruck 990–997,6 doppelt so lang (alte Zeit 0,5-fach), Kamera leicht kreisend. Beifall 1005–1015 (alte Zeit 0,48-fach), Kamera
+   oben ueber beiden Graeben, zwei Lupen (britische und saechsische Bucht: die Posten klatschen, ein Sachse schwenkt seine Muetze – ANNAHME, Bildidee).
+   LUPEN-REGEL: jede Lupe hat ihren Strich zum Ort; die Kamera zeigt beide Graeben, solange eine Lupe steht (Tabelle LUP16).
+   An der Hecke (alte Zeit 1007,6–1014,5) Blick ueber Bairnsfathers rechte Schulter auf das Feld und die Hecke (er steht etwas mehr zur Hecke gedreht).
+   Kameratempo (analytisch gemessen, Drehrate der Blickrichtung): Schulterblick <= 4,4 Grad/s; Aufstieg zum hohen Blick 963–970 bis ~10 Grad/s
+   (weiter Abstand, Augpunkt fliegt); Gang 3–4; Haendedruck 1,5–2,5; Aufstieg zum Beifall 1004–1008 bis 7,5; Beifall 0,3–0,7; Anflug auf den
+   Schulterblick (alte Zeit 995,6 -> 1007,6, jetzt EIN Bogen ueber 1001,8 statt der Schluessel 1000/1003,2) bis ~9 (vorher 16); Ruecklauf 1013,8 -> 1018 bis ~8.
+   Uebergang nach p: n endet im hellen Morgendunst (dunst(), letzte 0,9 s bis 0,5), p blendet darunter weiter (nie zwei Orte zugleich sichtbar).
+
 GEMESSENE SATZANFAENGE (Sprecherdatei v2; Pausen aus pausen.json / silencedetect −32 dB; srt + ca. 1,25 s):
  941,6 Muckel and Huss crawl through their own barbed wire · 945,2 then they stand up · 947,3 two men standing upright between the trenches ·
  950,8 in a place where for weeks every raised head has been a target · 956,0 from a trench on the other side two Englishmen come out ·
@@ -263,9 +287,11 @@ def hock(hz, kopf="muetze", art=11, **kw):
 def bairns(**kw):
     """Bairnsfather: khaki, Wollmuetze (Balaclava, aufgerollt), Schaffellweste."""
     kw.setdefault("h", 1.78); kw.setdefault("shoes", (0.20, 0.14, 0.09)); g = front.soldat(deutsch=False, muetze=False, nah=None, **kw); LF.gesicht(g, 24, None, haar=(0.22, 0.16, 0.10)); hr = g.hr; sc = g.s
-    m = Geo(); m.revolve([(hr * 1.05, hr * 0.12), (hr * 1.08, hr * 0.45), (hr * 0.99, hr * 0.80), (hr * 0.72, hr * 1.05), (hr * 0.32, hr * 1.17), (0.0005, hr * 1.21)], 18, (0.36, 0.33, 0.25))
-    m.revolve([(hr * 1.07, hr * 0.06), (hr * 1.13, hr * 0.10), (hr * 1.13, hr * 0.30), (hr * 1.07, hr * 0.34)], 18, (0.42, 0.39, 0.30)); I.add(g, m, g.Hd)
-    f = Geo(); f.revolve([(0.190 * sc, 0.20 * sc), (0.226 * sc, 0.23 * sc), (0.232 * sc, 0.40 * sc), (0.220 * sc, 0.51 * sc), (0.185 * sc, 0.545 * sc)], 20, (0.47, 0.43, 0.33)); I.add(g, f, g.T @ I.sc(0.74, 1, 1)); return g
+    # Runde 16 (Nutzer: seine Uniform flimmert seit Langem): Muetze und Weste lagen nur 3–12 mm ueber Haar (1,022 hr) bzw. Rock (Rumpfradius 0,187–0,225)
+    # und schnitten ihn stellenweise -> Tiefenflimmern. Jetzt Muetze >= 1,10 hr, Weste ueberall >= 3 cm ueber dem Rock (auch vorn/hinten), feiner (28 Teile).
+    m = Geo(); m.revolve([(hr * 1.11, hr * 0.10), (hr * 1.13, hr * 0.45), (hr * 1.05, hr * 0.80), (hr * 0.78, hr * 1.08), (hr * 0.34, hr * 1.21), (0.0005, hr * 1.25)], 28, (0.36, 0.33, 0.25))
+    m.revolve([(hr * 1.10, hr * 0.03), (hr * 1.19, hr * 0.07), (hr * 1.20, hr * 0.27), (hr * 1.12, hr * 0.32)], 28, (0.42, 0.39, 0.30)); I.add(g, m, g.Hd)
+    f = Geo(); f.revolve([(0.222 * sc, 0.19 * sc), (0.234 * sc, 0.215 * sc), (0.252 * sc, 0.40 * sc), (0.250 * sc, 0.50 * sc), (0.200 * sc, 0.565 * sc)], 28, (0.50, 0.455, 0.35)); I.add(g, f, g.T @ I.sc(0.80, 1, 1)); return g
 def hecke_winter(g, a, b, r, H):
     """Kahle Dezemberhecke: ein niedriger, durchgehender Strauchsockel (laenglich, der Hecke entlang – keine Kugeln) und daraus ein Faecher dunkler
     Ruten mit Knick (nichts duenner als 3 cm, die Hecke ist nur aus der Naehe zu sehen), hier und da eine Luecke."""
@@ -430,7 +456,8 @@ class Buehne:
 SX = ((11, 1.76, 0.62, 0.0, 763.50, 763.36, 763.95, -0.10, -0.04),                                                   # Runde 13: Moeckel klettert bei 763,50 (Laterne versetzt, Saecke einlagig)
        (14, 1.71, -0.45, 0.30, 762.73, 762.82, 763.12, 0.0, 0.0))                       # Huss 0,27 m vom Sitzenden weg (Knie)
 EX = ((21, 1.74, 0.62, 0.0), (23, 1.79, -0.45, 0.25))                                                                   # die zwei Englaender (gegenueber Moeckel bzw. Huss)
-EK0, EK_H, EK_K, EK_S = (959.2, 959.55), 0.5, 1.8, 0.35                                                                # Fix 18.12. (Pruefer: hektisch, ~0,3 s je Mann, verdreht bei 956,0): Kletterbeginn je Mann (Filmzeit),
+EK0, EK_H, EK_K, EK_S = (969.6, 970.1), 0.5, 1.8, 0.35                                                                # Fix 18.12. (Pruefer: hektisch, ~0,3 s je Mann, verdreht bei 956,0): Kletterbeginn je Mann (Filmzeit),
+KR_ZYK = 1.15                                                                                                          # Runde 16: Kriechzyklus (m je Doppelzug; vorher 0,62 im Zeitraffer) – in Echtzeit ruhiger
 EKW = 958.0                                                                                                            # Runde 15: Gang der Englaender zur Mitte beginnt (alte Zeit tt) erst nach dem Klettern (Zeitraffer, Ende wie bisher 960,2)
 # ---- Runde 15 (Tonpause 4,0 s ab Filmzeit 955,30): Spannungsmoment in der britischen Bucht (NEUE Filmzeit, alles in Figurkoordinaten des Postens EB0 auf der Kiste)
 EB0_DY, EB0_KISTE = 1.24, 0.35                                                                                          # der zielende Posten: 0,62 m neben Englaender 1, steht auf einer Munitionskiste (Schulter ueber den Saecken)
@@ -438,7 +465,12 @@ GW_RUHE = ((0.18, -0.12, 1.255), 0.0, 0.03)                                     
 GW_ZIEL = ((0.03, -0.155, 1.40), -0.012, 0.03)                                                                          # im Anschlag, Lauf ueber die Saecke auf die zwei Sachsen
 GW_UNTEN = ((0.03, -0.155, 1.40), -0.17, 0.03)                                                                          # Lauf nach unten gedrueckt, liegt vorn auf den Saecken
 GW_K0 = 0.48                                                                                                            # dort liegt die Hand von Englaender 1 (Vorderschaft; der Posten nimmt seine linke Hand weg)
-GZ = dict(anschlag=(955.45, 956.30), kopf=(956.90, 957.40), hand=(957.30, 957.90), druck=(957.95, 958.75), los=(958.85, 959.20), ab=(959.40, 960.40))
+GZ = dict(anschlag=(961.8, 962.8), kopf=(964.0, 964.8), hand=(965.0, 966.2), druck=(966.6, 968.0), los=(968.2, 968.8), ab=(969.0, 970.0))   # Runde 16: in r16-Filmzeit (Spannungspause 963,8–973,5), langsamer
+# ---- Runde 16 (Ton auseinandergezogen, +34 s): r16-Filmzeit tau -> alte Filmzeit (Stand vor Runde 15), monoton und glatt (PCHIP); siehe Dateikopf
+T16 = ((941.2, 941.2), (941.9, 941.9), (951.0, 945.2), (954.6, 947.0), (958.2, 950.6), (971.5, 956.4), (988.3, 960.2), (990.0, 961.6), (991.5, 962.55),
+       (997.6, 965.6), (1004.0, 972.0), (1005.0, 973.0), (1016.5, 978.5), (1017.5, 979.5), (1139.5, 1101.5))
+DXV = -9.0                                                                                                              # Runde 16: Treffpunkt 9 m naeher an der britischen Linie (Gang in Echtzeit: die Englaender haben 92 m Graben-Abstand)
+TW = (970.5, 988.3)                                                                                                     # Runde 16: Gang der Sachsen zur Mitte (tau), echte Schritte, kein Zeitraffer
 def gw_lage(tn):
     """Gewehr des Postens EB0 (Figurkoordinaten, Fuesse auf der Kiste) zur neuen Filmzeit tn -> (Kolbenpunkt, Richtung)."""
     a = sm(tn, *GZ["anschlag"]); b = sm(tn, *GZ["druck"]); c = sm(tn, *GZ["ab"]); L = lambda A, B, w: tuple(float(x + (y - x) * w) for x, y in zip(A, B))
@@ -460,7 +492,7 @@ EK_LEAN = 0.50                                                                  
 class Leute(SY.NahMixin):
     """Bewegungen, die m und n teilen. Vorher leute_bau() aufrufen (braucht self.R, self.W, self._nah, self.m_atem)."""
     def leute_bau(self):
-        W = self.W; self._gang = {}; self.gxM = float(W.gx(YM)); self.xM = (self.gxM + float(W.bx(YM))) / 2
+        W = self.W; self._gang = {}; self.gxM = float(W.gx(YM)); self.xM = (self.gxM + float(W.bx(YM))) / 2; self.xV = self.xM + DXV
         self.gZ = float(W.gx(YZ)); self.zfZ = float(W.H(self.gZ, YZ)) + 0.04 - TF_; self.xfZ = float(W.gx(766.2)) + 0.49 - 0.42
     def gang(self, key, bau, x, y, ang, walk, z=None, n=24, alpha=1.0, **kw):
         """Gehende Figur mit gespeicherten Gangphasen (n je Umlauf, einmal gebaut) – billig, auch im Zeitraffer."""
@@ -532,7 +564,7 @@ class Leute(SY.NahMixin):
         """Moeckel/Huss kriechend (Zeitraffer 941,9–945,2) – Haltung wie bisher (f = 1). -> (g, M, Blickwinkel)"""
         art, h = SX[k][0], SX[k][1]; P, L = self.kriechweg(k); s = trap(tt, 941.9, 945.2, L[-1], 0.6); x, y = self.auf_weg(P, L, s); x2, y2 = self.auf_weg(P, L, s + 0.8)
         a = math.atan2(y2 - y, x2 - x) if s < L[-1] - 0.05 else math.pi; a = math.pi + self._wd(a, math.pi) * sm(tt, 941.9, 942.7); zb = self.brust(x, y); s += 1.9; hz = 0.30
-        ph = 2 * math.pi * s / 0.62 + 2.0 * k; sw = 0.32 * math.sin(ph); ar = lambda q: round(1.75 + 0.1 + q - 0.38, 2)
+        ph = 2 * math.pi * s / KR_ZYK + 2.0 * k; sw = 0.32 * math.sin(ph); ar = lambda q: round(1.75 + 0.1 + q - 0.38, 2)
         g, M = self.nah("s%d" % k, hock, x, y, 0, hz=hz, art=art, h=h, lean=0.25, nod=-0.6, arms=((ar(sw), 0.2), (ar(-sw), 0.2)), alpha=alpha,
                         M=I.tr(x, y, zb + 0.02) @ I.rz(a + 0.05 * math.sin(ph)) @ I.tr(0, 0, 0.30) @ I.ry(1.25) @ I.tr(0, 0, -hz))
         return g, M, a
@@ -583,18 +615,26 @@ class Leute(SY.NahMixin):
         elif tt < 945.2: g, M, ang = self.kriech_fig(k, tt, 1.0)
         elif tt < 947.0:                                                                                        # aufstehen
             x, y = P[-1]; ti = 1.25 * (1 - sm(tt, 945.2, 946.35)); hz = 0.30 + 0.54 * sm(tt, 945.75, 947.0); f = ti / 1.25; z = self.Hf(x, y); ar = round(1.75 * f + 0.1 - 0.38 * f * f, 2); ang = math.pi
-            g, M = self.nah(key, hock, x, y, 0, hz=round(hz, 3), art=art, h=h, lean=round(0.25 * f, 3), nod=round(-0.6 * f, 3), arms=((ar, 0.2), (ar, 0.2)),
+            tau = getattr(self, "_tn", None) or t; lk = sm(tau, 952.6, 953.3) * (1 - sm(tau, 953.9, 954.5)); lk = round((0.32 if k == 0 else -0.30) * lk, 3)   # Runde 16: beim Aufrichten kurz umsehen
+            g, M = self.nah(key, hock, x, y, 0, hz=round(hz, 3), art=art, h=h, lean=round(0.25 * f, 3), nod=round(-0.6 * f, 3), arms=((ar, 0.2), (ar, 0.2)), turn=lk,
                             M=I.tr(x, y, z + 0.02 * f) @ I.rz(math.pi) @ I.tr(0, 0, 0.30 * f + hz * (1 - f)) @ I.ry(ti) @ I.tr(0, 0, -hz))
         elif tt < 961.6:
-            XS = float(P[-1][0]); XP = self.gxM - 22.4; XE = self.xM + 0.42 + 0.01 * k + 1.0; y = YM + dy; ang = math.pi; gk = None
-            if tt < 947.3: x = XS
+            XS = float(P[-1][0]); XP = self.gxM - 22.4; XE = self.xV + 0.42 + 0.01 * k + 1.0; y = YM + dy; ang = math.pi; gk = None
+            tau = getattr(self, "_tn", None); w0, w1 = TW[0] + 0.4 * k, TW[1] + 0.4 * k
+            if tau is not None and w0 <= tau < w1:                                                     # Runde 16: Gang zur Mitte in Echtzeit (echte Schritte, kein Zeitraffer)
+                z1, n1 = self.zyk_fit(XP - XE, h); s = trap(tau, w0, w1, XP - XE, 1.6); x = XP - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tau, w0, w0 + 0.45), sm(tau, w1 - 0.45, w1)), 3))
+            elif tt < 947.3: x = XS
             elif tt < 950.6: z1, n1 = self.zyk_fit(XS - XP, h); s = trap(tt, 947.3, 950.6, XS - XP, 1.0); x = XS - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 947.3, 947.65), sm(tt, 950.25, 950.6)), 3))
             elif tt < 956.4: x = XP
             elif tt < 960.2: z1, n1 = self.zyk_fit(XP - XE, h); s = trap(tt, 956.4, 960.2, XP - XE, 0.6); x = XP - s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, 956.4, 956.7), sm(tt, 959.9, 960.2)), 3))
             elif tt < 960.9: x = XE
             else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE - s; gk = dict(u=round(U0 + s, 3), zyk=1.0, steh=round(max(1 - sm(tt, 960.9, 961.1), sm(tt, 961.4, 961.6)), 3))
             if gk is None:
-                pa = 950.6 < tt < 956.4; tu = round((-0.30 if k else 0.22) * sm(tt, 951.4, 952.6) * (1 - sm(tt, 953.6, 954.8)), 3) if pa else 0.0
+                pa = 950.6 < tt < 956.4
+                if pa and tau is not None:                                                              # Runde 16: still stehen, Haende leicht offen, kurzer Blick zueinander (waehrend drueben gezielt wird)
+                    tu = round((-0.30 if k else 0.22) * sm(tau, 966.7, 967.4) * (1 - sm(tau, 968.5, 969.3)), 3); wo = sm(tau, 961.6, 963.2) * (1 - sm(tau, 969.6, 970.5))
+                    a_, b_ = round(0.08 + 0.13 * wo, 3), round(0.15 + 0.27 * wo, 3); kw.update(arms=((a_, b_), (a_, b_)), spread=round(0.16 * wo, 3))
+                else: tu = round((-0.30 if k else 0.22) * sm(tt, 951.4, 952.6) * (1 - sm(tt, 953.6, 954.8)), 3) if pa else 0.0
                 g, M = self.nah(key, figp, x, y, math.pi, turn=tu, nod=-0.05 if pa else 0.0, **kw)
             else: g, M = self.nah(key, figp, x, y, math.pi, **gk, **kw)
         else: return None
@@ -603,14 +643,14 @@ class Leute(SY.NahMixin):
         """Die zwei Englaender: stehen auf ihrem Auftritt bei YM, klettern 955,0 heraus (klettern.pose, ohne Sprung), im Zeitraffer zur Mitte, stehen,
         ein Schritt -> Kopfpunkt; None ab 961,6. Runde 13: Gang auf der wahren Oberflaeche (vorher Beine im Aufwurf), weiches Anhalten."""
         art, h, dy, dt = EX[k]; tt = t - dt; y = YM + dy; bx = float(self.W.bx(y)); zf = self.Hf(bx, y) + 0.04 - TF_; s_ = h / 1.75; key = "e%d" % k
-        XF = bx + XF_; XK = bx + KX_; XT = XK + 1.15; XE = self.xM - 0.42 - 0.01 * k - 1.0; kw = dict(kopf="brit", art=art, h=h, rucksack=False)
+        XF = bx + XF_; XK = bx + KX_; XT = XK + 1.15; XE = self.xV - 0.42 - 0.01 * k - 1.0; kw = dict(kopf="brit", art=art, h=h, rucksack=False)
         if tt >= 961.6: return None
         st = dict(reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=round(0.15 * math.sin(0.5 * t + k), 2))
         T0 = EK0[k]; T1 = T0 + EK_H; T2 = T1 + EK_K; T3 = T2 + EK_S                                # Fix 18.12.: ruhiger, zeitversetzt (vorher 1,0 s je Mann, beide fast gleichzeitig)
         tn = self._tn if getattr(self, "_tn", None) is not None else t                              # Runde 15: Klettern nach NEUER Filmzeit (nach dem Spannungsmoment), Gang nach alter (tt)
         if tn < T0:
             if k == 0 and tn > GZ["kopf"][0]:                                                       # Runde 15: dreht den Kopf zum zielenden Posten, legt die linke Hand auf dessen Gewehr, drueckt es mit nach unten
-                wk = sm(tn, *GZ["kopf"]) * (1 - sm(tn, 958.80, 959.15)); wh = sm(tn, *GZ["hand"]) * (1 - sm(tn, *GZ["los"]))
+                wk = sm(tn, *GZ["kopf"]) * (1 - sm(tn, 968.4, 968.9)); wh = sm(tn, *GZ["hand"]) * (1 - sm(tn, *GZ["los"]))
                 st = dict(st); st["turn"] = round(st["turn"] * (1 - wk) + 0.55 * wk, 3); st["lean"] = round(0.10 + 0.22 * wh, 3)
                 if wh > 0.003:
                     pw = self.eb0_welt(self.eb0_M(), gw_punkt(tn, GW_K0, 0.035)); ziel = I.lokal(pw, XF, y, zf + 0.5, 0.0)
@@ -626,7 +666,10 @@ class Leute(SY.NahMixin):
             elif tn < T3:
                 A_ = figp(kl=(1.0, Hk, xw, sk), **kw); B_ = figp(u=U0, steh=1.0, **kw); g, M = self.morph("mo" + key, A_, I.place(XK, y, zA + dz(1.0), 0.0), B_, I.place(XT, y, self.boden(XT, y, False), 0.0), sm(tn, T2, T3))
             else:
-                if tt < 960.2: z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tt, EKW, 960.2, XE - XT, 0.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tt, EKW, EKW + 0.3), sm(tt, 959.9, 960.2)), 3))
+                w0, w1 = T3 + 0.05, TW[1] + 0.35 * k
+                if tn < w1:                                                                             # Runde 16: Gang zur Mitte in Echtzeit (r16-Zeit), echte Schritte
+                    z1, n1 = self.zyk_fit(XE - XT, h); s = trap(tn, w0, w1, XE - XT, 1.6); x = XT + s; gk = dict(u=round(U0 + s / z1, 3), zyk=round(z1, 3), steh=round(max(1 - sm(tn, w0, w0 + 0.45), sm(tn, w1 - 0.45, w1)), 3))
+                elif tt < 960.2: x = XE; gk = dict(steh=1.0)
                 elif tt < 960.9: x = XE; gk = dict(steh=1.0)
                 else: s = trap(tt, 960.9, 961.6, 1.0, 0.3); x = XE + s; gk = dict(u=round(U0 + s, 3), zyk=1.0, steh=round(max(1 - sm(tt, 960.9, 961.1), sm(tt, 961.4, 961.6)), 3))
                 g, M = self.nah(key, figp, x, y, 0.0, z=self.boden(x, y, False), **gk, **kw)
@@ -649,13 +692,25 @@ class Leute(SY.NahMixin):
         wk0 = sm(tn, GZ["hand"][0] - 0.2, GZ["hand"][1] - 0.1) * (1 - sm(tn, *GZ["los"]))                       # dort greift Englaender 1 hin: die linke Hand weicht zur Seite
         lh = lerp3((0.36, 0.17, 1.25), lh_g, a * (1 - c) * (1 - wk0))                                           # linke Hand: auf dem Sack, im Anschlag am Vorderschaft
         kw = dict(kopf="brit", art=22, h=1.72, rucksack=False, reach=(lh, rh), pole=((0.0, 0.8, -1.0), (-0.3, -1.0, -0.6)),
-                  lean=round(0.10 + 0.06 * zi - 0.04 * un, 3), nod=round(0.24 * zi - 0.06 * un, 3), turn=round(-0.12 * zi - 0.40 * un * (1 - sm(tn, 959.8, 960.6)), 3))
+                  lean=round(0.10 + 0.06 * zi - 0.04 * un, 3), nod=round(0.24 * zi - 0.06 * un, 3), turn=round(-0.12 * zi - 0.40 * un * (1 - sm(tn, 969.4, 970.4)), 3))
+        kb = self.klatsch16(tn)
+        if kb > 0.003: kw["reach"] = (lerp3(lh, self.klatsch_hand(tn, 1, 0.0), kb), lerp3(rh, self.klatsch_hand(tn, -1, 0.0), kb)); kw["pole"] = ((0.0, 0.8, -0.6), (0.0, -0.8, -0.6))   # Runde 16: Beifall
         y = YM + EB0_DY; g, M = self.nah("eb0", figp, M0[0, 3], y, 0.0, z=M0[2, 3], **kw)
         if gewehr: R.draw(self.m_smle, M0 @ gw_matrix(B, d))
         self._eb0_hand = (np.asarray(self.hand(g, M, 1), float), np.asarray(self.hand(g, M, 0), float), self.eb0_welt(M0, B + d * 0.20), self.eb0_welt(M0, B + d * 0.50), wk0)
         y = YM - 1.35; xb = float(self.W.bx(y)); zf = self.Hf(xb, y) + 0.04 - TF_
-        g1, M1 = self.nah("eb1", figp, xb + XF_, y, 0.0, z=zf + 0.5, kopf="brit", art=24, h=1.77, rucksack=False, reach=((0.32, 0.16, 1.34), (0.32, -0.16, 1.34)), lean=0.10, turn=-0.25)
+        r1 = ((0.32, 0.16, 1.34), (0.32, -0.16, 1.34))
+        if kb > 0.003: r1 = (lerp3(r1[0], self.klatsch_hand(tn, 1, 0.4), kb), lerp3(r1[1], self.klatsch_hand(tn, -1, 0.4), kb))
+        g1, M1 = self.nah("eb1", figp, xb + XF_, y, 0.0, z=zf + 0.5, kopf="brit", art=24, h=1.77, rucksack=False, reach=r1, lean=0.10, turn=round(-0.25 * (1 - kb), 3))
         return self.kopf(g, M), self.kopf(g1, M1)
+    @staticmethod
+    def klatsch16(tn):
+        """Runde 16: Beifall der zurueckgebliebenen Posten in beiden Graeben (r16-Zeit 1005,6–1015,0), 0..1."""
+        return sm(tn, 1005.5, 1006.2) * (1 - sm(tn, 1014.4, 1015.2)) if tn > 1000.0 else 0.0
+    @staticmethod
+    def klatsch_hand(tn, sd, ph):
+        """Hand beim Klatschen (Figursystem, Blick +x): vor der Brust, die Haende gehen 1,6-mal je Sekunde auseinander und zusammen."""
+        u = 0.5 + 0.5 * math.cos(2 * math.pi * (1.6 * tn + ph)); return (0.22, round(sd * (0.025 + 0.11 * u), 3), 1.86)   # ueber dem Kopf (sonst hinter den Saecken)
     def zehm_fig(self, art="steh", u=0.0, turn=0.0, w=1.0):
         """Leutnant Zehmisch (ohne Gesicht) = m_heiligabend.zehm: Feldrock ohne Gepaeck, Fernglas vor der Brust. art: steh | schreib | rede | fern (Fernglas an den Augen)."""
         kw = dict(h=1.76, nod=0.05, turn=turn)
@@ -693,18 +748,34 @@ class Leute(SY.NahMixin):
         if zehm and t > 947.0:
             a = "fern" if 950.0 < t < 963.0 else "steh"; g, M = self.nah("dz", self.zehm_fig, x, YM + 0.2, math.pi, z=zf + 0.5, art=a); kz = self.kopf(g, M)
         xp = float(self.W.gx(YM - 1.55)) - XF_; xq = float(self.W.gx(YM + 1.45)) - XF_                              # Runde 15: x je am eigenen Grabenstueck (der Graben knickt hier; dq stand 2 m in der Brustwehr)
-        self.nah("dp", MS.landser, xp, YM - 1.55, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=3, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.10, nod=-0.05)
-        self.nah("dq", MS.landser, xq, YM + 1.45, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=6, coat=FG_ROCK, legs=FG_HOSE, reach=((0.30, 0.16, 1.34), (0.30, -0.16, 1.34)), lean=0.12, nod=0.02)
+        tn = self._tn if getattr(self, "_tn", None) is not None else t; kb = self.klatsch16(tn); r0 = ((0.30, 0.16, 1.34), (0.30, -0.16, 1.34))   # Runde 16: Beifall
+        rp = r0 if kb < 0.003 else (lerp3(r0[0], self.klatsch_hand(tn, 1, 0.25), kb), lerp3(r0[1], self.klatsch_hand(tn, -1, 0.25), kb))
+        self.nah("dp", MS.landser, xp, YM - 1.55, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=3, coat=FG_ROCK, legs=FG_HOSE, reach=rp, lean=0.10, nod=-0.05)
+        # dq nimmt die Muetze ab und schwenkt sie ueber dem Kopf (ANNAHME, Bildidee fuer den Beifall): Hand zum Kopf 1005,9–1006,4, Muetze wechselt bei 1006,4 vom Kopf
+        # in die Hand, schwenkt bis 1014,2, zurueck zum Kopf 1014,2–1014,7, Muetze wieder auf, Hand herab bis 1015,2
+        zk = (0.03, -0.09, 1.70); hoch = sm(tn, 1006.4, 1007.0) * (1 - sm(tn, 1013.7, 1014.2)); hin = sm(tn, 1005.9, 1006.4) * (1 - sm(tn, 1014.7, 1015.2)) if tn > 1000.0 else 0.0
+        schw = 0.16 * math.sin(2 * math.pi * 1.3 * tn) * hoch; zh = (round(0.10 - 0.04 * hoch, 3), round(-0.22 * hoch - 0.09 * (1 - hoch) + schw, 3), round(1.70 + 0.42 * hoch, 3))
+        ab = 1006.4 <= tn < 1014.7; rq = r0 if hin < 0.003 else (r0[0], lerp3(r0[1], lerp3(zk, zh, hoch), hin))
+        g, M = self.nah("dq", MS.landser, xq, YM + 1.45, math.pi, z=zf + 0.5, rucksack=False, nah=True, art=6, coat=FG_ROCK, legs=FG_HOSE, reach=rq, lean=0.12, nod=0.02, muetze=not ab)
+        if ab:
+            if not hasattr(self, "m_fmuetze"):
+                mz = Geo(); mz.revolve([(0.0005, 0.0), (0.098, 0.0), (0.104, 0.030), (0.104, 0.052), (0.112, 0.070), (0.0005, 0.074)], 16, (0.36, 0.38, 0.33)); mz.revolve([(0.106, 0.030), (0.108, 0.031), (0.108, 0.051), (0.106, 0.052)], 16, (0.62, 0.16, 0.13)); self.m_fmuetze = self.R.mesh(mz)
+            hd = self.hand(g, M, 1); self.R.draw(self.m_fmuetze, I.tr(hd[0], hd[1], hd[2] + 0.03) @ I.rz(math.pi) @ I.ry(0.5 + 0.6 * schw))
         return kz
 
 class Szene(Leute):
-    name = "n_begegnung"; A0 = 941.2; DUR = 164.3; out = "n_begegnung.mp4"                                       # Runde 15: +4,0 s Tonpause (Filmzeit 955,30) -> 164,3 s
+    name = "n_begegnung"; A0 = 941.2; DUR = 198.3; out = "n_begegnung.mp4"                                       # Runde 15: +4,0 s Tonpause -> 164,3 s; Runde 16: +34,0 s (sechs Einschuebe) -> 198,3 s
     LUPE_B = (150.0, 14.0, 4.6)                                                                                    # Runde 15: Blick der ersten britischen Lupe (Azimut, Hoehenwinkel, Abstand)
     PAUSE, PL, WARP = 955.30, 4.0, (951.0, 960.0)                                                                  # neue Stille 955,30–959,30; die alte Zeit laeuft in WARP weich um 4 s langsamer
     def alt(self, ta):
-        """Neue Filmzeit -> alte Filmzeit (Stand vor der Tonpause): bis 951,0 gleich, ab 960,0 genau 4,0 s frueher, dazwischen weich (5. Grades,
-        kleinste Geschwindigkeit 0,33) – Kamera, Figuren, Tafeln und Lupen laufen ohne Knick durch die Pause; Neues (Spannungsmoment) laeuft in neuer Zeit."""
-        return ta - self.PL * sm(ta, *self.WARP)
+        """Runde 16: r16-Filmzeit -> alte Filmzeit (Stand vor Runde 15) ueber die Stuetzstellen T16 (monotone PCHIP, ohne Knick): bis 941,9 gleich, ab 1017,5
+        genau 38,0 s frueher; dazwischen laeuft die alte Zeit langsamer (Kriechen 0,36, Aufstehen 0,5, Pause 0,44, Haendedruck 0,5, Beifall 0,48).
+        Neues (Spannungsmoment, Gang zur Mitte in Echtzeit, Kamera 958–1018, Lupen) laeuft in r16-Zeit (self._tn)."""
+        if not hasattr(self, "_t16"):
+            from scipy.interpolate import PchipInterpolator; a = np.array(T16); self._t16 = PchipInterpolator(a[:, 0], a[:, 1], extrapolate=False)
+        if ta <= T16[0][0]: return ta
+        if ta >= T16[-1][0]: return ta - 38.0
+        return float(self._t16(ta))
     def __init__(self):
         self.R = R = drei.Renderer(); self.W = W = MS.Messines(R); self.K = K(); self._kb = None; self._nah = {}; r = np.random.default_rng(31); H = lambda x, y: float(W.H(x, y))
         gx = self.gx = float(W.gx(YM)); bx = self.bx = float(W.bx(YM)); mi = self.mi = (gx + bx) / 2; zg = self.zg = H(gx, YM); zm = self.zm = H(mi, YM); zb = self.zb = H(bx, YB); B = MS.blick
@@ -728,9 +799,43 @@ class Szene(Leute):
         g = Geo(); g.box((-0.085, -0.06, -0.012), (0.085, 0.06, 0.012), (0.82, 0.78, 0.66)); g.box((-0.004, -0.062, -0.014), (0.004, 0.062, 0.014), (0.30, 0.20, 0.12)); self.m_buch = R.mesh(g)
         # ---- Kamerawege: die lange Einstellung (gemeinsam mit m_heiligabend), danach die Karte und der Waldrand
         self.KEYS = lang_keys(W); ms = self.miS; zs = self.zS
+        # Runde 16 (Nutzer, r15 ~16:52): an der Hecke Blick aus Bairnsfathers Sicht – Kamera dicht hinter seinem Kopf (ueber der rechten Schulter), man sieht,
+        # was er sieht: das dunkle Feld, die Hecke zur deutschen Linie, die Noten von drueben (alte Zeit 1007,6–1014,5; vorher/nachher wie bisher)
+        yb = YB + 2.6; xb_ = float(W.bx(yb)); zb_ = H(xb_, yb) + 0.04 - MS.TIEF_F + 0.5; fa = math.radians(76.0); fw = (math.sin(fa), math.cos(fa)); rt = (fw[1], -fw[0])
+        eye = (xb_ + 0.74 - 1.15 * fw[0] + 0.48 * rt[0], yb - 1.15 * fw[1] + 0.48 * rt[1], zb_ + 1.86)
+        ko = B(eye, 436.0, 3.0, 6.0, 42.0); kv = [k for k in self.KEYS if abs(k[0] - 995.6) < 0.05][0][1]
+        km = tuple(0.5 * (kv[i] + ko[i]) for i in range(3)) + (7.0, 397.0, 13.0, 39.0)   # Runde 16: ruhiger Bogen 995,6 -> 1007,6 (~6,5 Grad/s statt 16)
+        self.KEYS = sorted([k for k in self.KEYS if not (995.7 < k[0] < 1017.9)] + [(1001.8, km), (1007.6, ko), (1013.8, B((eye[0] - 0.10, eye[1] - 0.05, eye[2] + 0.04), 433.0, 3.5, 6.0, 41.0))], key=lambda k: k[0])
         self.kH = [(1078.0, B((ms - 3.0, YS - 62.0, zs + 13.5), 3.0, 14.0, 60.0, 40.0)), (1088.0, B((ms - 2.0, YS - 58.0, zs + 13.0), 2.0, 12.5, 60.0, 40.0)), (1095.0, B((ms - 1.5, YS - 56.0, zs + 12.8), 1.5, 9.5, 60.0, 40.0)), (1101.6, B((ms - 1.2, YS - 55.0, zs + 12.6), 1.0, 5.5, 60.0, 40.0))]
         self.stern = (ms + 60.0, YS + 5200.0, zs + 760.0)
+        self.K16 = self.keys16()
         self.p_mitte = np.array((mi, YM, zm)); self.p_halb = np.array(((self.hx0 + self.hx1) / 2 + 6.0, YH + 1.7, H((self.hx0 + self.hx1) / 2 + 6.0, YH + 1.7)))
+
+    def keys16(self):
+        """Runde 16: Kamera 956,8–1018,5 (r16-Zeit) – Pause, Spannungsmoment, Gang zur Mitte, Haendedruck, Beifall. Anfang und Ende sind Stichproben der
+        bisherigen Fahrt (ohne Knick). Ablauf: ueber den Schultern dreht die Kamera ruhig zum Gegner (Tele: britische Brustwehr, die Englaender, der
+        Posten zielt) -> hebt sich und schwenkt ruhig hinaus, bis beide Graeben im Bild sind (Lupen mit Strich: Gewehr/Hand, Zehmisch) -> beim Gang zur
+        Mitte (Echtzeit) sinkt sie und kreist um das Geschehen, bis die Sachsen von vorn kommen (Azimut 341 -> 408, ~4 Grad/s) -> Haendedruck nah ->
+        Beifall von oben (Lupen auf beide Graeben) -> weiter wie bisher hinab zu Bairnsfather."""
+        gx, mi, zg, zm, xv = self.gx, self.mi, self.zg, self.zm, self.xV; B = MS.blick
+        def alt_k(tau):
+            c = MS.fahrt(self.KEYS, self.alt(tau)); return (tau, (float(c.target[0]), float(c.target[1]), float(c.target[2]), float(c.dist), float(c.az), float(c.el), float(c.fov)))
+        K = [alt_k(956.8), alt_k(957.5), alt_k(958.2),
+             (961.6, B((gx - 18.6, YM - 1.4, zg + 1.95), 290.0, 2.5, 8.0, 26.0)), (963.0, B((gx - 18.2, YM - 1.9, zg + 2.1), 296.0, 3.0, 8.0, 27.0)),   # ueber den Schultern, Tele zum Gegner
+             (966.6, (mi + 10.0, YM + 4.0, zm + 0.5, 32.0, 322.0, 15.0, 36.0)),                                                                      # hinauf und hinaus (~7,5 Grad/s)
+             (970.4, (mi + 3.0, YM + 5.0, zm, 74.0, 352.0, 29.0, 42.0)), (973.0, (mi + 2.0, YM + 6.0, zm, 72.0, 358.0, 29.0, 42.0)),               # beide Graeben (Lupen mit Strich)
+             (977.0, (mi - 9.0, YM + 2.0, zm + 0.5, 50.0, 368.0, 22.0, 40.0)), (982.0, (mi - 10.5, YM + 0.5, zm + 0.8, 28.0, 385.0, 15.0, 38.0)),   # Gang zur Mitte: hinab, um das Geschehen (Mitte zwischen beiden Paaren)
+             (986.0, (xv + 1.0, YM + 0.2, zm + 1.0, 14.0, 400.0, 11.0, 37.0)), (989.5, (xv, YM + 0.1, zm + 1.05, 9.5, 408.0, 10.5, 37.0)),         # die Sachsen von vorn
+             (993.0, (xv, YM + 0.1, zm + 1.08, 8.6, 402.0, 13.0, 37.0)), (997.6, (xv, YM + 0.1, zm + 1.08, 7.8, 394.0, 14.0, 37.0)),               # Haendedruck
+             (1002.5, (xv, YM + 0.1, zm + 1.08, 7.2, 386.0, 14.5, 38.0)), (1004.0, (xv, YM + 0.5, zm + 1.0, 8.6, 383.0, 15.5, 38.0)),            # Zigaretten, Zigarren
+             (1008.6, (mi, YM + 4.0, zm, 70.0, 362.0, 32.0, 44.0)), (1013.5, (mi - 6.0, YM + 8.0, zm, 66.0, 359.5, 32.0, 43.0)),                   # Beifall von oben
+             alt_k(1015.0), alt_k(1016.0), alt_k(1017.0), alt_k(1018.0), alt_k(1019.0), alt_k(1020.0)]
+        return K
+    def kam_lang(self, t):
+        """Kamera der langen Einstellung: in r16-Zeit 956,8–1018,5 die neue Fahrt (keys16), sonst die bisherige (alte Zeit)."""
+        tau = getattr(self, "_tn", None)
+        if tau is not None and self.K16[0][0] <= tau <= self.K16[-1][0]: return MS.fahrt(self.K16, tau)
+        return MS.fahrt(self.KEYS, t)
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def ende(self, o): return self.R.end(o.im if o.used else None, bloom=0.42 + 0.25 * NACHT, thr=1.0 - 0.15 * NACHT, vig=0.32 + 0.12 * NACHT, fade=1.0)   # wie m_heiligabend.ende
@@ -806,7 +911,7 @@ class Szene(Leute):
         k = sm(t, 937.0, 940.0) * (1 - sm(t, 958.0, 961.0))
         if k > 0.003: L.append(folgelicht(self.KEYS, t, k))
         k = sm(t, 956.0, 960.0) * (1 - sm(t, 978.0, 982.0))
-        if k > 0.003: L.append(((self.mi, YM - 4.0, self.zm + 3.2), 10.0, (0.40 * k, 0.37 * k, 0.29 * k)))
+        if k > 0.003: L.append(((self.xV, YM - 4.0, self.zm + 3.2), 10.0, (0.40 * k, 0.37 * k, 0.29 * k)))
         k = sm(t, 978.0, 982.0) * (1 - sm(t, 1036.0, 1040.0))
         if k > 0.003: L.append(((self.bxB + 0.2, YB - 2.5, self.zfB + 2.6), 7.0, (0.22 * k, 0.20 * k, 0.16 * k)))
         k = sm(t, 1001.0, 1005.0) * (1 - sm(t, 1036.0, 1040.0))
@@ -838,7 +943,7 @@ class Szene(Leute):
     def vier(self, t, ruhig=False):
         """-> Kopfpunkte (Moeckel, Huss, Englaender 1, Englaender 2). Runde 12: Moeckel/Englaender 1 stehen noerdlich (+0,62), Huss/Englaender 2 suedlich (-0,45) –
         so kreuzen sich die Kriechwege aus Zehmischs Bucht nicht."""
-        R = self.R; mi = self.mi; K_ = []; t = 990.0 if ruhig else t
+        R = self.R; mi = self.xV; K_ = []; t = 990.0 if ruhig else t                                       # Runde 16: Treffpunkt xV (9 m naeher an der britischen Linie)
         leer = auf(t, 961.7, 962.6, 0.4); h1 = auf(t, 962.5, 965.3, 0.45); h2 = auf(t, 963.0, 965.6, 0.45); gib = auf(t, 966.1, 969.6, 0.6); nimm = auf(t, 967.3, 969.6, 0.5); zig = auf(t, 970.6, 972.9, 0.7); nz = auf(t, 970.85, 990.0, 0.7)   # Runde 13: der Englaender greift gleich mit zu (vorher erst 971,6), Huss laesst nach der Uebergabe los
         def arme(leer_): a = 0.06 + 0.50 * leer_; return dict(arms=((round(a, 3), round(0.25 + 0.5 * leer_, 3)), (round(a, 3), round(0.25 + 0.5 * leer_, 3))), spread=round(0.55 * leer_, 3))
         def greif(k): return (None, (0.16 + 0.26 * k, -0.20 + 0.20 * k, 0.86 + 0.16 * k))
@@ -874,7 +979,7 @@ class Szene(Leute):
             else: kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))
             ang = -math.pi / 2 + 0.25 + (math.pi - 0.25) * sm(t, 995.9, 996.7)
         else:                                                                                                       # auf den Auftritt, Blick ueber die Brustwehr zur Hecke
-            u = sm(t, 1003.6, 1004.5); x = xb + 0.10 + 0.64 * u; z = zfl + 0.5 * sm(t, 1003.8, 1004.4); ang = (math.pi / 2 + 0.0) * (1 - u) + (-0.12) * u
+            u = sm(t, 1003.6, 1004.5); x = xb + 0.10 + 0.64 * u; z = zfl + 0.5 * sm(t, 1003.8, 1004.4); ang = (math.pi / 2 + 0.0) * (1 - u) + 0.18 * u                       # Runde 16: Blick etwas mehr zur Hecke (vorher -0,12)
             kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), lean=0.10, turn=round(0.2 * math.sin(0.6 * t) * sm(t, 1005.0, 1006.0), 3))
             if 0 < u < 1: kw["walk"] = round(0.9 * u, 3)
         g, M = self.nah("bf", bairns, x, y, ang, z=z, **kw); kp = self.kopf(g, M); self.atem(kp, ang, t, 0.1)
@@ -931,32 +1036,39 @@ class Szene(Leute):
         self.R.draw(self.m_flamme, I.place(*fl[:3], 0.0, 1.0 + 0.05 * math.sin(2.3 * t)), emis=2.4, lit=0.0); return (x, YZ, z), fl
 
     # ------------------------------------------------------------------------------------------------ Lupen der Pause (gespannte Blicke beider Seiten)
-    def lupe_bild(self, t, seite):
-        R, W = self.R, self.W
-        if seite == "b":
-            tn = self._tn if getattr(self, "_tn", None) is not None else t; wv = sm(tn, 955.0, 956.2) * (1 - sm(tn, 959.0, 960.0))   # Runde 15: im Spannungsmoment Blick auf Englaender 1 und den Posten
+    def lupe_bild(self, t, art, volk=0.0, klatsch=None):
+        """Runde 16: Lupenbild nach Art (b = britische Bucht bei YM, d = saechsische): bz = Spannungsmoment (Posten zielt, Englaender 1 legt die Hand auf das
+        Gewehr) von der Seite und nah, Gewehr im Profil auf die Sachsen gerichtet; dz = Zehmisch mit dem Fernglas; bn/dn = niemand schiesst; bb/db = Beifall."""
+        R, W = self.R, self.W; tau = self._tn if getattr(self, "_tn", None) is not None else t
+        if art[0] == "b":
             x = float(W.bx(YM)) + XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE
-            if tn < 962.6: az_, el_, d_ = self.LUPE_B; lc = drei.Cam((x + 0.55, YM + 0.55 + 0.30 * wv, z + 1.45), d_ - 0.3 * wv, az_, el_, 32.0)   # Runde 15: erste Lupe schraeg von hinten: Gewehr im Profil, Hand darauf
-            else: lc = KG.lupencam((x, YM + 0.1, z), 20.0, 7.0, 3.6, 1.40, 30.0)
+            if art == "bz":                                                                                      # langsam naeher (958,4–964,2), nah waehrend Hand und Druck, danach wieder etwas weiter
+                d_ = 4.2 - 1.6 * sm(tau, 958.4, 964.2) + 0.8 * sm(tau, 968.8, 970.9); el_ = 12.0 - 2.0 * sm(tau, 958.4, 964.2)   # tief, von der Seite: Lauf im Profil ueber den Saecken
+                lc = drei.Cam((x + 0.55, YM + 1.0, z + 1.55 - 0.06 * sm(tau, 966.4, 968.0)), d_, 340.0 + 3.0 * sm(tau, 958.4, 970.9), el_, 32.0)
+            elif art == "bn": lc = KG.lupencam((x, YM + 0.1, z), 20.0, 7.0, 3.6, 1.40, 30.0)
+            else: lc = KG.lupencam((x, YM + 0.2, z), 24.0 + 5.0 * sm(tau, 1006.0, 1015.0), 8.0, 4.8, 1.55, 32.0)          # Beifall: in der Bucht, ganze Figuren, Haende ueber der Brustwehr
             L = [((x + 2.6, YM + 0.4, z + 2.2), 6.0, (0.30, 0.31, 0.38))]
         else:
-            x = self.gx - XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE; lc = KG.lupencam((x, YM + 0.1, z), 340.0, 7.0, 3.8, 1.40, 30.0)
+            x = self.gx - XF_; z = self.Hf(x, YM) + 0.04 - MS.STUFE
+            if art == "db": lc = KG.lupencam((x, YM + 0.1, z), 336.0 - 5.0 * sm(tau, 1006.0, 1015.0), 11.0, 6.6, 1.45, 34.0)
+            else: lc = KG.lupencam((x, YM + 0.1, z), 340.0, 7.0, 3.8, 1.40, 30.0)
             L = [((self.B.lat[0] - 0.3, self.B.lat[1], self.B.lat[2] - 0.1), 6.5, (0.90, 0.60, 0.28)), ((x - 2.6, YM, z + 2.2), 6.0, (0.30, 0.31, 0.38))]
-        self.welt(lc, t, lights=L); [self.englaender(k, t) for k in (0, 1)] if seite == "b" else self.gruppe_dt(t); self.B.schein(lc, t)
-        if seite == "b": self.brit_posten(t)                                                                       # Runde 15: die zurueckbleibenden Englaender (immer da; EB0 zielt im Spannungsmoment)
+        self.welt(lc, t, volk=volk, klatsch=klatsch, lights=L); [self.englaender(k, t) for k in (0, 1)] if art[0] == "b" else self.gruppe_dt(t); self.B.schein(lc, t)
+        if art[0] == "b": self.brit_posten(t)                                                                      # die zurueckbleibenden Englaender (immer da; EB0 zielt im Spannungsmoment)
         return quad(R.end(None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0)), lc
 
     # ------------------------------------------------------------------------------------------------ die lange Einstellung 941,2–1074 (ab 877 in m_heiligabend)
     def s_lang(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.KEYS, t); H = self.Hf; LU = []
-        for (a, b, ti_l, un_l, ti_r, un_r) in ((950.8, 958.3, "THE BRITISH TRENCH", "WATCHING", "THE SAXON TRENCH", "LT. ZEHMISCH WATCHES"), (958.8, 961.8, "BRITISH LINE", "NOBODY FIRES", "SAXON LINE", "NOBODY FIRES")):
-            e = KL_le(t, a, b)
-            if e > 0: lb, _ = self.lupe_bild(t, "b"); ld, _ = self.lupe_bild(t, "d"); LU.append((lb, ld, e, ti_l, un_l, ti_r, un_r))
+        R, W = self.R, self.W; cam = self.kam_lang(t); H = self.Hf; LU = []
+        tau = self._tn if getattr(self, "_tn", None) is not None else t
+        volk = sm(t, 972.7, 973.7) * (1 - sm(t, 979.0, 982.0)) + sm(t, 1054.0, 1056.5); kl = tau * 7.0 if 1005.0 < tau < 1014.8 else None    # Runde 16: Klatschtakt in Echtzeit (r16)
+        for (art, a, b, ti, un) in LUP16:                                                                         # Runde 16: Lupen nach r16-Zeit, jede mit Strich zu ihrem Ort
+            e = KL_le(tau, a, b)
+            if e > 0: li, _ = self.lupe_bild(t, art, volk if art[1] == "b" else 0.0, kl if art[1] == "b" else None); LU.append((art, li, e, ti, un))
         lz = None; eL = auf(t, 1069.9, 1074.4, 0.6)
         if eL > 0:                                                                                                  # Lupe: Zehmisch wach ueber dem Tagebuch
             x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
             pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); lz = quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
-        volk = sm(t, 972.7, 973.7) * (1 - sm(t, 979.0, 982.0)) + sm(t, 1054.0, 1056.5); kl = t * 7.0 if 973.0 < t < 977.4 else None
         self.welt(cam, t, volk=volk, klatsch=kl, lights=self.licht_lang(t))
         P = [self.sachse(k, t) for k in (0, 1)] if t < 961.6 else None; E_ = [self.englaender(k, t) for k in (0, 1)] if t < 961.6 else None
         Kp = self.vier(t, ruhig=t > 975.0) if 961.6 <= t < 992.0 else None
@@ -973,25 +1085,27 @@ class Szene(Leute):
         SY.uhr(o, auf(t, 1022.45, 1026.9, 0.3), t)                                                                 # Fix 18.12.: Zeitraffer des Sergeanten an der Hecke
         # ---- A: hinaus, durch den Draht, Pause, zur Mitte
         if P is not None:
-            SY.uhr(o, auf(t, 941.7, 945.4, 0.3) + auf(t, 956.2, 960.4, 0.3), t)
+            # Runde 16: kein Zeitraffer mehr beim Kriechen und beim Gang zur Mitte (Uhr-Zeichen entfernt)
             pm = ((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, max(P[0][2], P[1][2]) + 0.1)
             schild(o, cam, pm, "MÖCKEL · HUSS", auf(t, 947.4, 953.0, 0.5), 80, -84, 30, GRAU, sub="134TH SAXON INFANTRY")
             KG.tafel(o, "NO MAN'S LAND", "BETWEEN THE TRENCHES · NOBODY MOVES", auf(t, 950.9, 955.6, 0.5))
             q = cam.px((self.bx + 2.0, YM, self.Hf(self.bx, YM) + 1.2))
             if q is not None: KG.ankunft(o, q, t, 955.4, KHAKI, 0.9, 40.0); KG.ankunft(o, q, t, 956.4, KHAKI, 0.7, 40.0)
-        for (lb, ld, e, ti_l, un_l, ti_r, un_r) in LU:
-            qb = cam.px((float(W.bx(YM)) + 0.8, YM, self.Hf(self.bx, YM) + 0.6)); qd = cam.px((self.gx - 0.8, YM, self.zg + 0.6))
-            gr = sm(self._tn, 955.2, 956.2) * (1 - sm(self._tn, 960.6, 961.8))                                  # Runde 15: im Spannungsmoment linke Lupe groesser, rechte kleiner
-            KG.lupe(o, lb, (300 + 40 * gr, 330 + 40 * gr), 205 + 50 * gr, anker=qb, titel=ti_l, unter=un_l, seite="u", ein=e); KG.lupe(o, ld, (1620 + 20 * gr, 330 - 10 * gr), 205 - 35 * gr, anker=qd, titel=ti_r, unter=un_r, seite="u", ein=e)
+        aK_ = auf(t, 973.3, 977.6, 0.45)
+        if aK_ > 0.004: self.beifall(o, cam, t, aK_)                                                                # Runde 16: Klatsch-Zeichen unter den Lupen (vorher darueber)
+        for (art, li, e, ti, un) in LU:                                                                         # Runde 16: Strich zum Ort (die Kamera zeigt beide Graeben, solange eine Lupe steht)
+            if art[0] == "b": q = cam.px((float(W.bx(YM)) + 0.8, YM + (0.8 if art == "bz" else 0.0), self.Hf(self.bx, YM) + (1.0 if art == "bz" else 0.6)))
+            else: q = cam.px((self.gx - 0.8, YM, self.zg + 0.6))
+            gr = sm(tau, 962.8, 964.2) * (1 - sm(tau, 969.6, 970.9)) if art == "bz" else 0.0                     # im Spannungsmoment linke Lupe groesser
+            mitte = (300 + 50 * gr, 330 + 50 * gr) if art[0] == "b" else (1620, 330)
+            KG.lupe(o, li, mitte, 205 + 65 * gr, anker=q, titel=ti, unter=un, seite="u", ein=e)
         # ---- B: die Vier
         if Kp is not None:
-            pm = (self.mi, YM, max(p[2] for p in Kp) + 0.05)
+            pm = (self.xV, YM, max(p[2] for p in Kp) + 0.05)
             blase.zeichne(o, cam, pm, "waffenlos", auf(t, 961.5, 963.6, 0.35), "l", 1.0)
             blase.zeichne(o, cam, Kp[2], "zigarette", auf(t, 966.2, 970.2, 0.35), "r", 1.0); blase.zeichne(o, cam, Kp[3], "christbaum", auf(t, 967.9, 970.4, 0.35), "r", 0.9)
             blase.zeichne(o, cam, Kp[1], "zigarre", auf(t, 970.7, 973.6, 0.35), "l", 1.0)
         # ---- C: Beifall aus beiden Graeben (Runde 15: kleine Klatsch-Zeichen ueber den Klatschenden)
-        aK_ = auf(t, 973.3, 977.6, 0.45)
-        if aK_ > 0.004: self.beifall(o, cam, t, aK_)
         # ---- D/E: Bairnsfather, die Hecke
         if BG is not None:
             kp, Kb, ks, al = BG
@@ -1125,6 +1239,8 @@ class Szene(Leute):
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "mitte", weg=["graben_dt", "mitte"], u=ramp(ta, 946.9, 950.3), name="NEAR ST. YVON", unter="24 DEC 1914", dorf=None)
         b = auf(ta, 1000.4, 1029.6, 0.7)
         if b > 0.004: im = lageplan.abschnitt(im, b, ta, "graben_br", weg=(["graben_br", "mitte"] if ta > 1020.0 else None), u=ramp(ta, 1021.0, 1028.0), name="NEAR ST. YVON", unter="BRITISH SIDE", farbe=KHAKI, dorf=None)
+        k = N_DUNST[2] * ease(ramp(ta, N_DUNST[0], N_DUNST[1]))
+        if k > 0.002: im = dunst(im, k)                                                                                # Runde 16: in den Morgendunst (Uebergang nach p unter einer deckenden Flaeche)
         return im                                                                                                     # Runde 12: keine Auf-/Abblende mehr (lange Einstellung aus m_heiligabend; Zeitraffer in den Morgen)
     def _frame(self, t):
         m, d = SCHNITT[0]
@@ -1133,6 +1249,19 @@ class Szene(Leute):
         return self.s_lang(t) if t < m else self.s_wald(t)
 
 def KL_le(t, a, b, d=0.6): return auf(t, a, b, d)
+def dunst(im, k):
+    """Runde 16 (Uebergang n -> p wie EIN Ort): Bild weich in einen hellen Morgendunst (Zeitraffer-Weiss) tauchen, k = 0..1. Dunst = kuehler heller Verlauf
+    (oben etwas dunkler) mit einem stark verwischten, aufgehellten Abbild des Bildes darin, damit es nicht wie eine flache Blende wirkt."""
+    if k <= 0.002: return im
+    h, w = im.shape[:2]; a = im.astype(np.float32); v = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None, None]
+    grad = np.array((196.0, 205.0, 224.0), np.float32) * (1 - v) + np.array((228.0, 231.0, 238.0), np.float32) * v
+    kl = np.asarray(Image.fromarray(im).resize((max(1, w // 24), max(1, h // 24)), Image.BILINEAR).resize((w, h), Image.BILINEAR), np.float32)
+    H_ = 0.72 * grad + 0.28 * (150.0 + 0.45 * kl); return (a * (1 - k) + H_ * k + 0.5).clip(0, 255).astype(np.uint8)
+N_DUNST = (1100.6, 1101.5, 0.5)                                                                                         # Runde 16: letzte 0,9 s (alte Zeit) in den Dunst, bis 0,5 – p_weihnachtstag macht weiter
+# Runde 16: Lupen (Art, von, bis [r16-Zeit], Titel, Unterzeile); Art b.. links (britische Bucht), d.. rechts (saechsische)
+LUP16 = (("bz", 958.4, 970.9, "THE BRITISH TRENCH", "WATCHING"), ("dz", 967.4, 970.9, "THE SAXON TRENCH", "LT. ZEHMISCH WATCHES"),
+         ("bn", 971.2, 977.6, "BRITISH LINE", "NOBODY FIRES"), ("dn", 971.4, 977.6, "SAXON LINE", "NOBODY FIRES"),
+         ("bb", 1007.0, 1015.0, "THE BRITISH TRENCH", "APPLAUSE"), ("db", 1007.2, 1015.0, "THE SAXON TRENCH", "APPLAUSE"))
 
 if __name__ == "__main__":
     drei.run(Szene())

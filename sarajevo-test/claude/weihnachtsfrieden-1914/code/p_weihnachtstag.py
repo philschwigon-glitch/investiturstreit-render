@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """p_weihnachtstag – 25. Dezember 1914, Niemandsland bei St. Yvon (Filmzeit 1101,5–1196,7 s, Dauer 95,2 s).
 
+RUNDE 16 (Uebergang n->p, Punkt 7): Das Anfangsbild holt n jetzt bei 1139,46 (n ist um 34 s laenger; Code-A0 hier unveraendert, Filmzeit +34 s).
+ Die Nacht von n geht bei 1100,6–1101,5 (alte n-Zeit) in hellen, kuehlen Dunst ueber (n_begegnung.dunst), p beginnt im selben Dunst
+ (dunst_k: 0,74 bei 1101,5–1102,35, klart bis 1103,6 auf) – so liest sich der Wechsel Nacht -> Frostmorgen als EIN Ort, der durch Dunst hindurch hell wird,
+ statt zwei Orte uebereinander. Keine Kamerabewegung kommt hinzu. ANNAHME: Morgendunst ueber dem Niemandsland ist ein Bildmittel, kein Quellenbefund.
+
 ZEITLEISTE (Sprecher v2, an pausen.json gemessen; v2 = srt + 1,28 s in diesem Abschnitt)
  1101,85 "in the morning – the sky is cloudless and the ground is frozen white"   -> E0 weiter Frostmorgen, tiefe Sonne, leeres Feld
  1106,5  "first heads appear above the edge on both sides"                        -> E1 deutsche Brustwehr, Koepfe tauchen auf; Lupe: britische Linie
@@ -837,13 +842,20 @@ class Szene:
         if not self.EINBLENDEN and w < 0.999:                                                     # hier wird sein letztes Bild weich in den Morgen uebergeblendet (statt Aufblende aus Schwarz)
             nb = self.n_bild()
             if nb is not None and nb.shape == im.shape: im = (nb.astype(np.float32) * (1 - w) + im.astype(np.float32) * w + 0.5).astype(np.uint8)
+        k = self.dunst_k(ta)                                                                                       # Runde 16: Ueberblendung unter hellem Morgendunst – nie zwei Orte zugleich
+        if k > 0.002:
+            from n_begegnung import dunst; im = dunst(im, k)
         return im
+    def dunst_k(self, ta):
+        """Runde 16 (Nutzer: beim Uebergang n -> p sah man kurz zwei Orte uebereinander): n endet im Dunst (0,5); hier dichter (bis 0,74 um 1102,25), waehrend
+        n in p uebergeblendet wird, dann klart es bis 1103,6 auf. Am ersten Bild 0 (das n-Bild bringt seinen Dunst schon mit) -> kein Sprung."""
+        return 0.74 * ease(ramp(ta, 1101.5, 1102.2)) * (1.0 - ease(ramp(ta, 1102.35, 1103.6)))
     N_UEBER = (1101.5, 1103.0)
     def n_bild(self):
-        """Letztes Bild von n_begegnung (Filmzeit 1105,46 = neue n-Zeit nach der 4-s-Pause), einmal ueber fremd.py geholt und gemerkt; danach n wieder freigeben und den eigenen GL-Kontext aktuell machen."""
+        """Letztes Bild von n_begegnung (Filmzeit 1139,46 = r16-Zeit von n nach den Einschueben 4 s + 34 s), einmal ueber fremd.py geholt und gemerkt; danach n wieder freigeben und den eigenen GL-Kontext aktuell machen."""
         if getattr(self, "_nb", None) is None:
             import fremd; Fr = fremd.Fremd(max_n=1)
-            try: self._nb = Fr.bild("n_begegnung", 1105.46).copy()
+            try: self._nb = Fr.bild("n_begegnung", 1139.46).copy()                                            # Runde 16: n ist 34 s laenger (Ton auseinandergezogen), A0 941,2, DUR 198,3
             finally: Fr.frei("n_begegnung"); self.R.ctx.__enter__()
         return self._nb
 
