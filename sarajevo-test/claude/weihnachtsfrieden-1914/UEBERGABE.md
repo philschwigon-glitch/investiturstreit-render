@@ -410,6 +410,6 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   Engländer (n 955), Sergeant ohne Transparenz (n 1024), `gheluvelt.glanz()` (runder weicher Schein statt Ringen/Rechteck), Spielfeldlinien (p, `SPUR_A 0,85`),
   **Kamera p 1108–1110 zitterte** (Zielhöhe aus Punktboden am Graben) -> `Szene.kam` nimmt den geglätteten Boden (Gauß 1,6 m). REGEL: Kameraziel nie direkt
   auf `G.z` an Gräben/Brustwehren setzen.
-- Gerendert: ZIEL `-117`…`-130` (`-128` Schlüsselfehler, gelöscht; `-130` = p nach Kamerareparatur). Nächster freier ZIEL: **`-131`**.
+- Gerendert: ZIEL `-117`…`-130` (`-128` Schlüsselfehler, gelöscht; `-130` = p nach Kamerareparatur, `-131` = e Stück 3 als Reserve). Nächster freier ZIEL: **`-132`**. Ganzer Film: `wf/ganz14.sh`, 59 670 Bilder.
 - Bekannte Restschwächen: q 1201–1204 schneller Sturzflug aus der Karte (gewollt, aber zügig); Mütze landet 0,5 m neben dem Gefallenen; Laternenschein kleiner;
   Gewehr auf der Brustwehr überdeckt einen Hals (q 1302–1320); Hände beim Klettern teils in Sandsäcken; Atemwolken in g_befehl schwach.
