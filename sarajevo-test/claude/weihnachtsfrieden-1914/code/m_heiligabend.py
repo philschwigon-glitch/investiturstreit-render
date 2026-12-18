@@ -26,6 +26,16 @@ RUNDE 15 (Rueckmeldung Teil 3, Runde 14):
   * 913,6–917,6 (2:18): Moeckel steigt herab / Huss rueckt auf – kurze Schritte jetzt als natuerlicher Gang anteilig mit dem Stand gemischt, jeder
     Fuss auf seinem Boden (Auftritt oder Sohle); vorher gestauchter Gang mit tiefen Knien, kreuzenden Beinen und Schweben ueber der Stufe.
 
+RUNDE 16 (Gesamtdurchsicht Runde 15, Video 15:12 = Film 912):
+  * Lampenschatten statt AO-Hof (s_lang 879,5–939,5, Funktion lampenschatten): seit Runde 15 fehlten mit dem AO-Hof alle Schatten an der Wand,
+    die Figuren wirkten aufgeklebt. Jetzt wirft die Laterne (Licht 0, ihr wahrer Ort) weiche Schatten der Figuren und des Gabentischs auf Wand,
+    Auftritt und Sohle (drei: Renderer.shadow + neue Schalter sh_aus/sh_amb, ohne Innenlicht; auf Boden/Wand nimmt der Schatten auch 45 % des
+    Himmelslichts = Verdeckung nahe der Figur). AO bleibt wie in Runde 15 (Radius 0,3) – keine Wandschmierer. Ein-/Ausblenden, waehrend die Kamera
+    oben ist bzw. bevor sie der Kletterei folgt; n_begegnung bleibt ohne Lampenschatten (an 941,2 springt nichts). ANNAHME: eine Laterne an der
+    Brustwehr ist die einzige schattenwerfende Lichtquelle (Tischkerzen ohne Schatten).
+  * Moeckel 913,6–917,6 (moe_weg): statt vier Trippelschritten ueber 4 s dreht er sich auf dem Auftritt mit zwei kleinen Tritten um (913,6–914,5),
+    geht in zwei echten Schritten hinab zu seinem Platz (914,5–916,1, Doppelschritt 0,92 m) und steht dann; die Arme pendeln (schritt_arme).
+
 ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s). Alle Zeiten = Filmsekunden.
   777,2–780,1  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Anschluss an l_stimmen – dessen Schlusskamera, Licht und Regen
                (19.12., Feld vor dem deutschen Draht, y = 772), die Gefallenen liegen still; weiche Blende 779,65–780,55
@@ -82,9 +92,14 @@ def kleiner_schritt(u, zyk, steh, s):
     """mocap-Gang fuer kurze Schritte: statt die Fussorte zu stauchen (tiefe Knie, kreuzende Beine) den natuerlichen Gang anteilig mit dem Stand mischen."""
     nat = mocap.weg("gehen", s); w = 1.0 - min(1.0, zyk / nat); P = mocap.pose("gehen", u, s, weg=nat if zyk < nat else zyk)
     return NB.pmisch(P, NB._stand(s), 1.0 - (1.0 - w) * (1.0 - steh))
-def figp_boden(u, zyk, steh, off=(0.0, 0.0), **kw):
-    """kleiner_schritt mit Fuss-Hoehen je Fuss (off = Bodenhoehe unter dem Fuss ueber der Figurhoehe, z. B. Auftritt 0,5 m)."""
-    P = kleiner_schritt(u, zyk, steh, kw.get("h", 1.75) / 1.75); P = dict(P); P["fuss"] = [np.asarray(f, float) + (0.0, 0.0, o_) for f, o_ in zip(P["fuss"], off)]
+def schritt_arme(u, zyk, steh, s, arm=0.8):
+    """Runde 16 (Moeckel „geht steif“): Beine wie kleiner_schritt, die Arme pendeln aber fast wie beim natuerlichen Gang (Anteil arm), nicht
+    mit dem Stand heruntergemischt; nur das weiche Anfahren/Anhalten (steh) nimmt das Pendeln zurueck."""
+    P = dict(kleiner_schritt(u, zyk, steh, s)); nat = mocap.weg("gehen", s); A = NB.pmisch(mocap.pose("gehen", u, s, weg=nat), NB._stand(s), 1.0 - arm * (1.0 - steh))
+    P["ob"], P["un"] = A["ob"], A["un"]; return P
+def figp_boden(u, zyk, steh, off=(0.0, 0.0), arme=False, **kw):
+    """kleiner_schritt mit Fuss-Hoehen je Fuss (off = Bodenhoehe unter dem Fuss ueber der Figurhoehe, z. B. Auftritt 0,5 m). arme: Arme pendeln (schritt_arme)."""
+    s = kw.get("h", 1.75) / 1.75; P = schritt_arme(u, zyk, steh, s) if arme else kleiner_schritt(u, zyk, steh, s); P = dict(P); P["fuss"] = [np.asarray(f, float) + (0.0, 0.0, o_) for f, o_ in zip(P["fuss"], off)]
     return NB.fig(pose=P, **kw)
 def _l_angriff():
     """Die 46 Briten des Angriffs vom 19. 12. aus l_stimmen (xe, y, te, v, dy, reicht) – einmal aus l_stimmen.Szene().angriff ausgelesen (Runde 15),
@@ -330,17 +345,26 @@ class Szene(NB.Leute):
         if not ((k == 0 and 913.6 <= t < 917.6) or (k == 1 and 915.4 <= t < 917.4)): return NB.Leute.sachse(self, k, t, alpha)
         art, h, dy, dt, yF, y0, y1, d0, d1 = NB.SX[k]; W = self.W; zf = self.zfZ; xf = self.xfZ; kw = dict(kopf="muetze", art=art, h=h, rucksack=False)
         A = (xf + d0, y0); B = (xf + d1, y1)
-        if k == 0:
-            S = (float(W.gx(763.28)) - NB.XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55)
-            x, y, _, ang, gk = self.gehweg((S, C, B), t, 913.6, 917.6, math.pi, 1.35, 4, zf + 0.5, zf, (0.13, 0.33), 0.8, 0.6)
+        if k == 0: x, y, ang, gk = self.moe_weg(t)
         else: x, y, _, ang, gk = self.gehweg((A, B), t, 915.4, 917.4, 1.35, 1.35, 2, zf)
         gr = self._fussboden(k, t, x, y, ang, gk, h); zb = min(gr)
         if k == 0:                                                                                                  # der Leib sinkt gleichmaessig (~0,6 s), waehrend der vordere Fuss hinabreicht
             ta, tb = self._abstieg()
             zb = zf + 0.5 * (1.0 - sm(t, ta - 0.10, tb + 0.20))
         off = tuple(round(g_ - zb, 3) for g_ in gr)
-        g, M = self.nah("s%d" % k, figp_boden, x, y, ang, z=zb, alpha=alpha, u=gk["u"], zyk=gk["zyk"], steh=gk["steh"], off=off, **kw)
+        g, M = self.nah("s%d" % k, figp_boden, x, y, ang, z=zb, alpha=alpha, u=gk["u"], zyk=gk["zyk"], steh=gk["steh"], off=off, arme=(k == 0), **kw)
         p = self.kopf(g, M); self.atem(p, ang, t, 0.4 * k, alpha); return p
+    def moe_weg(self, t):
+        """Runde 16 (Nutzer: Moeckel geht steif): 913,6–917,6 neu eingeteilt. Vorher vier Trippelschritte (Doppelschritt 0,46 m, zu 70 % Stand)
+        ueber die ganzen 4 s, Arme fast still. Jetzt: 913,6–914,5 dreht er sich auf dem Auftritt mit zwei kleinen Tritten zur Grabensohle um,
+        914,5–916,1 zwei echte Schritte (Doppelschritt 0,92 m) hinab und zum Platz neben Huss, Arme pendeln; 916,1–917,6 steht er (wie danach).
+        -> (x, y, Winkel, Gang-kw)"""
+        W = self.W; B = (self.xfZ + NB.SX[0][8], NB.SX[0][6])                                                   # Platz neben Huss (wie NB.Leute.sachse)
+        S = (float(W.gx(763.28)) - NB.XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55); a_d = 0.72
+        if t < 914.5:                                                                                              # Umdrehen mit zwei kleinen Tritten an Ort und Stelle
+            v = ramp(t, 913.6, 914.5); ang = math.pi + (a_d - math.pi) * ease(v)
+            return S[0], S[1], ang, dict(u=round(NB.U0 + 1.0 * v, 3), zyk=0.30, steh=round(max(1 - sm(t, 913.6, 913.85), sm(t, 914.25, 914.5)), 3))
+        x, y, _, ang, gk = self.gehweg((S, C, B), min(t, 916.1), 914.5, 916.1, a_d, 1.35, 2, 0.0, None, (0.0, 1.0), 0.35, 0.55); return x, y, ang, gk
     def _fussboden(self, k, t, x, y, ang, gk, h):
         """Bodenhoehe unter beiden Fuessen (Auftritt, MS.PROF_F: Kante bei -0,485 m von der Grabenlinie, oder Sohle)."""
         W = self.W; zf = self.zfZ; P = kleiner_schritt(gk["u"], gk["zyk"], gk["steh"], h / 1.75); ca, sa = math.cos(ang), math.sin(ang); gr = []
@@ -350,10 +374,9 @@ class Szene(NB.Leute):
     def _abstieg(self):
         """Moeckel 913,6–917,6: wann der erste Fuss die Kante verlaesst und wann beide unten sind (einmal abgetastet)."""
         if hasattr(self, "_abst"): return self._abst
-        art, h, dy, dt, yF, y0, y1, d0, d1 = NB.SX[0]; W = self.W; zf = self.zfZ; B = (self.xfZ + d1, y1)
-        S = (float(W.gx(763.28)) - NB.XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55); ta = tb = None
+        h = NB.SX[0][1]; zf = self.zfZ; ta = tb = None
         for t in np.arange(913.6, 917.6, 0.01):
-            x, y, _, ang, gk = self.gehweg((S, C, B), t, 913.6, 917.6, math.pi, 1.35, 4, zf + 0.5, zf, (0.13, 0.33), 0.8, 0.6); gr = self._fussboden(0, t, x, y, ang, gk, h)
+            x, y, ang, gk = self.moe_weg(t); gr = self._fussboden(0, t, x, y, ang, gk, h)
             if ta is None and min(gr) < zf + 0.49: ta = float(t)
             if tb is None and max(gr) < zf + 0.01: tb = float(t)
         self._abst = (ta or 914.4, tb or 915.2); return self._abst
@@ -659,11 +682,11 @@ class Szene(NB.Leute):
         else: R.sonne([]); W._schatten = None                                                                        # Zeitraffer bei Tag: ohne Schattenkarte (Mondschatten wird danach neu gerechnet)
         n = n * (1.0 - tag); self.welt(c, t, n, reif=reif, klar=True, wasser=0.0); self.NB.zeichne(t, c, 0, reif=reif)
         if schnitt: R.draw(self.m_schnitt)
-        zp = self.bucht_zeichnen(t); al = sm(t, 851.0, 853.0)
+        self._i_bucht = len(R._rec) if R._rec is not None else None; zp = self.bucht_zeichnen(t); al = sm(t, 851.0, 853.0)
         if al < 0.999: R.draw(self.m_posten, I.place(float(W.gx(762.6)) - 0.74, 762.6, self.zf + 0.5, math.pi), alpha=1 - al)
         km = self.sachse(0, t, al); self.sachse(1, t, al); self.k_moe = km
         if km is not None: self.p_moe = (km[0], km[1], km[2] - 0.45)
-        self.gruppe_dt(t, zehm=False); [self.englaender(k, t) for k in (0, 1)]
+        self.gruppe_dt(t, zehm=False); [self.englaender(k, t) for k in (0, 1)]; self._i_bucht_e = len(R._rec) if R._rec is not None else None
         if 848.0 < t < 857.0: self.schanzer(t)
         self.NB.schein(c, t); self.bucht_schein(t); self.zp = zp; return zp
     def schanzer(self, t):
@@ -720,7 +743,7 @@ class Szene(NB.Leute):
         lb = None; e = 0.0; tl = None
         for (a, b, ti, un) in ((883.9, 887.0, "THE BRITISH TRENCH", "NOBODY HERE KNOWS"), (902.4, 905.7, "A WHISTLE BACK", "FROM THE BRITISH TRENCH"), (913.0, 915.1, "AN ANSWER", "FROM THE BRITISH TRENCH")):
             if a < t < b: e = auf(t, a, b, 0.35); lb = self.bnah_lupe(t); tl = (ti, un)
-        self.lang_welt(cam, t, schnitt=an); o = Overlay(cam)
+        self.lang_welt(cam, t, schnitt=an); self.lampenschatten(t); o = Overlay(cam)
         a = auf(t, 879.6, 883.2, 0.4)
         if a > 0:
             pg = (gz - 1.5, YZ + 6.0, zz + 0.9); pb = (self.bz + 1.5, YZ + 6.0, zz + 0.9)
@@ -741,7 +764,24 @@ class Szene(NB.Leute):
         if lb is not None:
             y0 = 757.0; xb = float(W.bx(y0)); KG.lupe(o, lb, ((300, 330) if t < 890 else (990, 300)), 205, anker=cam.px((xb + 0.8, y0, float(W.H(xb, y0)) + 0.6)), titel=tl[0], unter=tl[1], seite="u", ein=e)   # ueber dem Tisch: Moeckel links, Zehmisch rechts bleiben frei
         self.bucht_ov(o, cam, t, None)
-        return self.ende(o, 0.72)
+        try: return self.ende(o, 0.72)
+        finally: R.sh_aus = R.sh_amb = 0.0; R.shadow(None)
+    def lampenschatten(self, t):
+        """Runde 16 (Nutzer 15:12: an der Wand fehlen die Schatten der Figuren, sie wirken aufgeklebt – seit Runde 15 der russige AO-Hof weg ist):
+        die Laterne (Licht 0) wirft weiche Schatten der Figuren und des Gabentischs auf Wand, Auftritt und Sohle (drei.Renderer.shadow + sh_aus,
+        Innenlicht bleibt aus, Mondlicht/Reif unveraendert). Schattenwerfer = alles, was in dieser Einstellung nach der Welt in der Bucht gezeichnet
+        wird (Figuren im eigenen Raum, Tisch), ohne die Laterne selbst. Ein- und ausgeblendet, waehrend die Kamera weit oben ist (879,5–884) bzw.
+        bevor sie der Kletterei folgt (935,5–939,5) – n_begegnung hat keine Lampenschatten, an der Grenze 941,2 springt so nichts."""
+        R, W = self.R, self.W; k = sm(t, 879.5, 884.0) * (1.0 - sm(t, 935.5, 939.5)); i0, i1 = getattr(self, "_i_bucht", None), getattr(self, "_i_bucht_e", None)
+        if k <= 0.0 or R._rec is None or i0 is None or i1 is None: R.sh_aus = R.sh_amb = 0.0; R.shadow(None); return
+        lp = np.asarray(NB.bucht_lichter(W, t)[0][0], float); wf = []
+        for op in R._rec[i0:i1]:
+            if op[0] != "d": continue
+            _, mesh, M, kw, st = op
+            if mesh[1] != 0 or mesh[0] is W.m_laterne[0] or kw["alpha"] < 0.999 or kw["emis"] > 1.05 or kw["lit"] < 0.5 or not kw["depth_write"] or kw["depth_only"] or kw["count"] is not None: continue
+            if M is not None and float(np.linalg.norm(np.asarray(M, float)[:3, 3] - lp)) > 6.0: continue
+            wf.append((mesh, np.eye(4) if M is None else np.asarray(M, float)))
+        d = np.array((-0.25, -0.35, -1.0)); R.shadow(tuple(lp), wf, dir=tuple(d / np.linalg.norm(d)), fov=170.0, soft=0.07, far=12.0, size=2048); R.sh_aus = 1.0 * k; R.sh_amb = 0.45 * k
     def s_rest(self, t):
         if t < 856.3: return self.s_lang1(t)
         if t < 857.3:                                                                                                 # Blende Himmel -> Schnittbild (Kamerawechsel waere ein 90-Grad-Schwenk)

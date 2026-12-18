@@ -241,6 +241,7 @@ uniform sampler2DArray dtex;
 uniform float stein;                           // > 0: Quaderfugen auf Waenden, Plattenfugen auf Boeden (nur Bauten)
 uniform float inn;                             // 0 = wie bisher (Aussenszenen); > 0 = Innenlicht: Schatten von Licht 0, weicher Abfall, Randlicht
 uniform mat4 shVP; uniform sampler2DShadow shTex; uniform float shOn; uniform float shSoft;
+uniform float shAus; uniform float shAmb;      // Runde 16: > 0 = Schattenkarte des Lichts 0 auch draussen (inn = 0), Staerke; shAmb = Anteil, um den der Schatten auch Himmels-/Mondlicht nimmt (Verdeckung nahe der Figur); 0 = wie bisher
 uniform float korn; uniform vec2 urs; uniform float glut; uniform float weich; uniform float look; uniform float wass; uniform float wzeit; uniform vec3 wzen;   // Runde 7: Bodenkorn (nur grosse Netze), Weltursprung fuer das Korn, Sonnenschein im Dunst
 uniform mat4 sunVP; uniform sampler2DShadow sunTex; uniform float sunSh; uniform float sunSoft; uniform float sunNb;   // Sonnenschatten (Aussenszenen)
 uniform float qual; uniform float qamp;                            // Qualitaet Stufe 1 (QUAL=1): Schneeverwehungen, Stofffalten, kuehle Schneeschatten
@@ -341,7 +342,9 @@ void main(){
   if (inn > 0.0) {
     L *= mix(1.0, 0.80 + 0.20 * N.z, inn);
     rimI = 1.0 - abs(dot(N, normalize(eye - vp))); rimI = rimI * rimI * rimI;
-    if (shOn > 0.0) {                                      // Schattenkarte des Lichts 0: 12 weiche Proben, Tiefe folgt der Empfaengerflaeche
+  }
+  if ((inn > 0.0 || shAus > 0.0) && shOn > 0.0) {
+    {                                      // Schattenkarte des Lichts 0: 12 weiche Proben, Tiefe folgt der Empfaengerflaeche
       vec3 ld0 = normalize(pl[0].xyz - vp);
       float gz = qual > 0.5 ? 1.0 - clamp(dot(N, ld0), 0.0, 1.0) : 0.0;          // Qualitaet: streifend beschienene Flaechen mehr Abstand (sonst Punktmuster, das bei Bewegung flimmert)
       vec4 s = shVP * vec4(vp + N * (0.022 + 0.035 * gz) + ld0 * (0.012 + 0.010 * gz), 1.0);
@@ -352,9 +355,11 @@ void main(){
         float rad = shSoft / s.w; float acc = 0.0;
         for (int k = 0; k < 12; k++) { vec2 o = PD[k] * rad; acc += texture(shTex, vec3(u.xy + o, u.z + clamp(dot(o, dz), -0.02, 0.02))); }
         sh0 = mix(1.0, acc / 12.0, shOn);
+        if (inn == 0.0) sh0 = mix(1.0, sh0, smoothstep(0.0, 0.06, min(min(u.x, 1.0 - u.x), min(u.y, 1.0 - u.y))));   // Runde 16 (draussen): zum Rand der Karte weich auslaufen
       }
     }
   }
+  if (inn == 0.0 && shAus > 0.0 && shAmb > 0.0 && korn > 0.0) L *= mix(1.0, sh0, shAmb);   // nur grosse feste Netze (Boden, Grabenwand), nicht die Figuren selbst
   for (int i = 0; i < 4; i++) {
     vec3 d = pl[i].xyz - vp; float r = length(d);
     float a = clamp(1.0 - r / pl[i].w, 0.0, 1.0); float nl = dot(N, d / max(r, 1e-4));
@@ -363,7 +368,7 @@ void main(){
       float sh = (i == 0) ? sh0 : 1.0; float wrap = clamp((nl + 0.25) / 1.25, 0.0, 1.0);
       float kn = a * (0.28 + 0.72 * a) * (0.10 + (0.20 + 0.10 * rimI) * (0.4 + 0.6 * sh) + 0.74 * wrap * sh);
       k = mix(k, kn, inn);
-    }
+    } else if (i == 0 && shAus > 0.0) k *= mix(1.0, sh0, shAus);   // Runde 16: Lampenschatten draussen (z. B. Laterne in der Grabenbucht)
     L += plc[i] * k;
   }
   vec3 base = mix(vc, flat_tint.rgb, flat_tint.a); float vem = ve;
@@ -800,8 +805,8 @@ class Renderer:
         if self.auto_ursprung and cam.dist < 3000.0 and (math.hypot(tg[0], tg[1]) > 1500.0 or (zs == 1.0 and abs(tg[2]) > 500.0)):
             off = np.round(np.array([tg[0], tg[1], tg[2] if zs == 1.0 else 0.0])); Tp[:3, 3] = off
             self._auto = np.eye(4); self._auto[:3, 3] = -off; VPm = cam.VP @ Tp; eye = eye - off
-        inn = float(innen); self.prog["inn"].value = inn
-        if inn > 0 and self._sh is not None:
+        inn = float(innen); self.prog["inn"].value = inn; sa = float(getattr(self, "sh_aus", 0.0)) if inn == 0 else 0.0; self.prog["shAus"].value = sa; self.prog["shAmb"].value = float(getattr(self, "sh_amb", 0.0)) if sa > 0 else 0.0   # Runde 16: sh_aus > 0 = Schatten des Lichts 0 ohne Innenlicht
+        if (inn > 0 or sa > 0) and self._sh is not None:
             self.prog["shVP"].write((self._sh[0] @ Tp).T.astype("f4").tobytes()); self.prog["shSoft"].value = self._sh[1]; self.prog["shOn"].value = 1.0; self._shfbo[0].use(5)
         else: self.prog["shOn"].value = 0.0
         if self._sun is not None and inn == 0:
