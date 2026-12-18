@@ -68,7 +68,11 @@ Williamson zum Melder. 687–691 Tagebuch-Skizze (Zug am Rhein; KEIN erfundener 
 nach tote.fall, wenige bis an den Draht; Muendungsfeuer und Erdspritzer stilisiert, kein Blut.
 RUNDE 15 (Rueckmeldung Teil 2, Punkte 6–8): 681,5–684,1 Ortswechsel ueber die Karte (Williamson -> Regimentsstab als Weg, k_wechsel), echte Sicht erst ab
 683,3 hinter dem Melder, ruhige Fahrt bis 687,6 (FLUG_B). 687,4–690,8 Lupe „HIS DIARY“: die Zugszene (Abteil, Schreiber wie f_fahrt) statt der Skizze;
-Landschaft am Fenster sinnbildlich (ANNAHME wie abteil.py). 710,9–714,0 EIN Kartenflug Muenchen -> Flandern (flugkarte) statt Zoom-hinein/Zoom-heraus."""
+Landschaft am Fenster sinnbildlich (ANNAHME wie abteil.py). 710,9–714,0 EIN Kartenflug Muenchen -> Flandern (flugkarte) statt Zoom-hinein/Zoom-heraus.
+RUNDE 16 (Leiter, Video 10:37: „THE ENEMY“ war fast leer): 634,5–637,35 „a word in the newspaper“ als grosser Zeitungsausschnitt „Der Feind.“ in der Mitte
+(DERSELBE Ausschnitt wie 1:15 aus zeitung.py – Blattname, Datum, Schlagzeile dort als ANNAHME vermerkt, kein Originalzitat, Fliesstext unleserlich); ein roter
+Stiftkringel um die Schlagzeile (Sinnbild: das eine Wort); 636,0–637,35 schrumpft er in den ersten Ring der Kette und bleibt dort statt der Bueste. Rest der Kette,
+Kamera, Licht und Anschluesse unveraendert."""
 import math, tote
 import numpy as np
 from PIL import Image, ImageDraw
@@ -87,6 +91,7 @@ T_SCHUSS = 614.78                                                               
 # Mitte und halbe Dauer der weichen Ueberblendungen; halbe Dauer 0 = Wechsel unter einer deckenden Karte
 FLUG_A, FLUG_B = 683.3, 687.6                                                                                    # Runde 15: echte Sicht ab 683,3 am Hof, ruhige Fahrt hinter den Melder bis 687,6
 KW_EIN, KW_AUS = (681.5, 682.1), (683.3, 684.1)                                                                   # Runde 15: Ortswechsel Williamson -> Stab ueber die Karte (ein-/ausblenden)
+KZ_A, KZ_B = 636.0, 637.35                                                                                       # Runde 16: der grosse Zeitungsausschnitt schrumpft in den ersten Ring der Feind-Kette
 KF_A, KF_B = 710.9, 714.0                                                                                        # Runde 15: EIN durchgehender Kartenflug Muenchen -> Flandern (vorher zwei Karten, Zoom kehrte um)
 SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.3, 0.0) if drei.LOOK else (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
 EIN = ((621.9, 92.0, 30.0, 1.2), (622.5, 150.0, -22.0, 1.0), (623.3, -70.0, 44.0, 1.1), (623.9, 118.0, 62.0, 1.3), (624.8, -112.0, 8.0, 1.0), (625.3, 80.0, 86.0, 1.1), (625.8, -84.0, 70.0, 1.2), (626.3, 140.0, 18.0, 1.0))   # Zeit, x ab Grabenmitte, y ab YW, Groesse
@@ -486,10 +491,11 @@ class Szene:
         o.text((960, 216), "THE ENEMY", "Inter-Bold.otf", 40, ROT, v, "m", 6.0)
         N = (("A WORD", "IN THE NEWSPAPER"), ("A FACE", "ON THE NEXT TRACK"), ("AN ORDER", None), ("THE REASON", "FOR THE DEAD"), ("A VOICE", "IN THE DARK"))
         for k in range(5):
-            a = v * ramp(ta, T[k], T[k] + 0.45); x = 960.0 + (k - 2) * DX
+            a = v * (ramp(ta, KZ_B - 0.45, KZ_B + 0.1) if k == 0 else ramp(ta, T[k], T[k] + 0.45)); x = 960.0 + (k - 2) * DX
             if a <= 0.004: continue
             jetzt = 1.0 if k == 4 or ta < T[k + 1] else 1.0 - 0.5 * ramp(ta, T[k + 1], T[k + 1] + 0.5); p = 1.0 + 0.10 * max(0.0, 1 - (ta - T[k]) / 0.6)
             if k > 0: xa = x - DX + r + 14; KG.strich(o, [(xa, y), (x - r - 14, y)], 1.0, ROT if k < 4 else DIM, 2.5, a * 0.7)
+            if k == 0: p = 1.0; self.bueste(o, (x, y), r, ROT, a * jetzt, 0.0, 2.5); self.zeitung_klein(o, (x, y), v * jetzt * (ta >= KZ_B)); o.text((x, y + r + 40), N[0][0], "Inter-Bold.otf", 30, ROT, a * (0.55 + 0.45 * jetzt), "m", 2.5); o.text((x, y + r + 82), N[0][1], "Inter-Medium.otf", 20, HELL, a * (0.5 + 0.4 * jetzt), "m", 1.5); continue   # Runde 16: im ersten Ring der Ausschnitt statt Bueste
             if k < 4: self.bueste(o, (x, y), r * p, ROT, a * jetzt, 0.35 + 0.12 * k, 2.5 + 1.2 * k)
             else:
                 self.bueste(o, (x, y), r * p, DIM, a, 0.10, 2.5)
@@ -509,6 +515,38 @@ class Szene:
             elif k == 3: o.line([(bx_, by_ - 17), (bx_, by_ + 17)], col, 3.2, aj); o.line([(bx_ - 11, by_ - 6), (bx_ + 11, by_ - 6)], col, 3.2, aj); o.line([(bx_ - 16, by_ + 18), (bx_ + 16, by_ + 18)], col, 2.2, aj * 0.8)   # Grabkreuz
             o.text((x, y + r + 40), N[k][0], "Inter-Bold.otf", 30, (ROT if k < 4 else AMBER), a * (0.55 + 0.45 * jetzt), "m", 2.5)
             if N[k][1]: o.text((x, y + r + 82), N[k][1], "Inter-Medium.otf", 20, HELL, a * (0.5 + 0.4 * jetzt), "m", 1.5)
+        if ta < KZ_B: self.zeitung_gross(o, ta, v, y, DX)                                                          # Runde 16: „a word in the newspaper“ gross, schrumpft in den ersten Ring (Uebergabe bei KZ_B bildgleich)
+    def _zbild(self, sk):
+        """Zeitungsausschnitt „Der Feind.“ (zeitung.py, derselbe wie 1:15) auf Massstab sk, je Massstab zwischengespeichert (auf 1/100 gerundet)."""
+        import zeitung as ZT
+        im, pad = ZT.blatt(); sk = round(sk, 2); c = self.__dict__.setdefault("_zb_cache", {})
+        if sk not in c:
+            if len(c) > 40: c.clear()
+            c[sk] = im if sk == 1.0 else im.resize((max(2, int(im.size[0] * sk + 0.5)), max(2, int(im.size[1] * sk + 0.5))), Image.LANCZOS)
+        return c[sk], im.size[0] / drei.QS, im.size[1] / drei.QS
+    def _kringel(self, o, c, sk, a, u):
+        """roter Stiftkringel um die Schlagzeile (Mitte c, Massstab sk), u = gezeichneter Anteil 0..1 – etwas mehr als ein Umlauf, leicht schief."""
+        if a <= 0.004 or u <= 0.004: return
+        n = 60; P = []
+        for k in range(int(n * u) + 1):
+            w = -2.6 + 2 * math.pi * 1.12 * k / n; rr = 1.0 + 0.035 * math.sin(3 * w + 0.7) + 0.03 * k / n
+            P.append((c[0] + (162.0 * math.cos(w) - 4.0 * math.sin(w)) * rr * sk, c[1] + (31.0 * math.sin(w) - 4.5 * math.cos(w)) * rr * sk))
+        if len(P) > 1: o.line(P, (196, 40, 34), max(1.2, 5.0 * sk), a)
+    def zeitung_gross(self, o, ta, v, y, DX):
+        """Runde 16 (Leiter, Video 10:37: „THE ENEMY“ war eine fast leere dunkle Flaeche): 634,55–KZ_A liegt der Ausschnitt „Der Feind.“ gross in
+        der Mitte, ein roter Kringel um die Schlagzeile (das eine Wort); KZ_A–KZ_B schrumpft er in den ersten Ring der Kette (Endmassstab S1 = der von
+        zeitung_klein; ab KZ_B zeichnet zeitung_klein ihn bildgleich weiter)."""
+        S0, S1 = 1.28, 0.255; x1 = 960.0 - 2 * DX; e = sm(ta, KZ_A, KZ_B); sk = S0 + (S1 - S0) * e
+        a = v * ramp(ta, 634.45, 635.0)
+        if a > 0.004:
+            im, w, h = self._zbild(sk); cx = 960.0 + (x1 - 960.0) * e; cy = (y + 22.0) + (y - (y + 22.0)) * e - 14.0 * (1 - ramp(ta, 634.45, 635.1)) * (1 - e)   # gleitet sacht von unten herein
+            blase.einsetzen(o, im, cx - w * sk / 2, cy - h * sk / 2, a)
+            self._kringel(o, (cx + (304.0 - w / 2) * sk, cy + (120.0 - h / 2) * sk), sk, a, ramp(ta, 635.0, 635.7))
+            al = a * (1 - ramp(ta, KZ_A - 0.1, KZ_A + 0.3)); o.text((960, y + 22.0 + h * S0 / 2 + 16), "A WORD", "Inter-Bold.otf", 30, ROT, al, "m", 2.5); o.text((960, y + 22.0 + h * S0 / 2 + 58), "IN THE NEWSPAPER", "Inter-Medium.otf", 20, HELL, al * 0.9, "m", 1.5)
+    def zeitung_klein(self, o, c, a, sk=0.255):
+        """der geschrumpfte Ausschnitt im ersten Ring (mit Kringel) – bleibt, wenn die Kette weiterlaeuft, wie die anderen Zeichen gedimmt."""
+        if a <= 0.004: return
+        im, w, h = self._zbild(sk); blase.einsetzen(o, im, c[0] - w * sk / 2, c[1] - h * sk / 2, a); self._kringel(o, (c[0] + (304.0 - w / 2) * sk, c[1] + (120.0 - h / 2) * sk), sk, a, 1.0)
     def s_nacht(self, ta):
         R, W = self.R, self.W; cam = MS.fahrt(self.k_nacht, ta); nacht = 0.45 + 0.37 * sm(ta, 626.0, 631.5); W.licht(nacht); self.nacht_neutral(0.35 + 0.45 * sm(ta, 640.0, 646.8)); W.schatten((self.mi, MS.YW + 20.0, self.zb), 170.0); W.welt(cam, ta, nacht); self.leben(cam, ta, nacht)
         if ta < 628.0: self.einschlaege(ta)
