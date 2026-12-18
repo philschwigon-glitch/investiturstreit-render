@@ -251,6 +251,17 @@ class Szene(NB.Leute):
             z = float(W.H(x, y))
             if i % 3: R.draw(W.m_blieg, I.place(x, y, z + 0.02, a))
             else: R.draw(W.m_bsteh, I.place(x, y, z + 0.16, a) @ I.ry(math.pi / 2))
+    def zehm_fig(self, art="steh", u=0.0, turn=0.0, w=1.0):
+        """Runde 15 (Pruefer: 925,0/932,5 „Handkugel steckt im Baeumchen“): in der langen Einstellung 923–936,4 (u = Filmzeit) richtet Zehmisch die Kerzen am
+        Baeumchen auf dem Gabentisch. Die Redegeste aus n_begegnung lag 0,6 m VOR dem Baum und deckte ihn im Bild – die Hand geht jetzt seitlich bis an die
+        Zweigspitzen (Ziel im Koerperraum; gemessen: Hand/Aermel bleiben 922–938 s >= 3 cm vor den Zweigspitzen). Sonst wie NB.Leute.zehm_fig."""
+        if art != "rede" or not (900.0 < u < 941.2): return NB.Leute.zehm_fig(self, art, u, turn, w)
+        ziel = (0.235, -0.615 + 0.006 * math.sin(u * 1.7), 1.0 + 0.010 * math.sin(u * 2.6))                                 # an den Spitzen der untersten Zweiglage, kleine Bewegung (Kerze geraderuecken)
+        kw = dict(h=1.76, nod=round(0.05 + 0.10 * w, 3), turn=turn, reach=(None, NB.lerp3(NB.hang(-1), ziel, w)))
+        f = MS.landser(None, rucksack=False, nah=True, art=5, **SY.NFG, **kw)
+        for sd in (1, -1): I.limb(f, (0.135, sd * 0.034, 1.26), (0.135, sd * 0.034, 1.345), 0.027, 0.022, (0.10, 0.10, 0.11), 7)
+        I.limb(f, (0.10, 0.10, 1.46), (0.135, 0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4); I.limb(f, (0.10, -0.10, 1.46), (0.135, -0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4)
+        return f
     def zehm(self, art="steh", u=0.0, turn=0.0):
         """Leutnant Zehmisch (ohne Gesicht): Feldrock ohne Gepaeck, Fernglas vor der Brust. art: steh | schreib | rede."""
         kw = dict(h=1.76, nod=0.05, turn=turn)

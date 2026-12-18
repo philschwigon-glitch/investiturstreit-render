@@ -36,6 +36,38 @@ import innen as I, front, heimat, gemein as KG
 import lechfeld as LF, leben as LB, bauten as B, schwandorf as SW, volk
 import tote
 
+def _glanz_netz(R, col, emis, q, k):
+    """Runde 15: Schein als EINE Scheibe ohne Stufen. Die Deckung laeuft im Shader glatt aus: das Netz kommt in R._weich (dort Deckung = |cos(Normale, Blick)|^1,7),
+    die Normalen der Ringe sind so geneigt, dass |cos| = f(rho)^(1/1,7) – mit dem Blickwinkel innerhalb der Scheibe (q = Radius/Abstand) verrechnet, sonst bliebe
+    am Rand ein Saum. f(rho) = (1 − rho²)·(e^(−k rho²) − e^(−k))/(1 − e^(−k)): heller Kern, radial auslaufend, Rand mit Steigung 0 (keine Aussenkante)."""
+    key = (tuple(col), emis, q, k); C = R.__dict__.setdefault("_glanz", {})
+    if key in C: return C[key]
+    NR, NS = 40, 48; rho = np.linspace(0.0, 1.0, NR + 1); f = (1.0 - rho ** 2) * (np.exp(-k * rho ** 2) - math.exp(-k)) / (1.0 - math.exp(-k))
+    th = np.arccos(np.clip(f, 0.0, 1.0) ** (1.0 / 1.7)) - np.arctan(rho * q); a = np.linspace(0.0, 2 * math.pi, NS + 1)
+    P = np.zeros((NR + 1, NS + 1, 3)); N = np.zeros_like(P); ca, sa = np.cos(a), np.sin(a)
+    P[..., 0] = rho[:, None] * ca[None]; P[..., 1] = rho[:, None] * sa[None]
+    N[..., 0] = np.sin(th)[:, None] * ca[None]; N[..., 1] = np.sin(th)[:, None] * sa[None]; N[..., 2] = np.cos(th)[:, None]
+    T = []; TN = []
+    for i in range(NR):
+        for j in range(NS):
+            for tri in (((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1))):
+                if i == 0 and tri[2] == (0, j + 1): continue                                                               # Mitte: nur ein Dreieck je Sektor
+                T.append([P[u, v] for u, v in tri]); TN.append([N[u, v] for u, v in tri])
+    g = Geo(); g.tris(np.array(T), col, emis, N=np.array(TN)); m = R.mesh(g); R._weich.add(id(m[0])); C[key] = m; return m
+
+def glanz(R, eye, p, r, alpha, col=(1.0, 0.80, 0.46), emis=1.6, k=3.0, vor=0.0):
+    """Weicher Licht-/Muendungsschein um p (Radius r, Deckung alpha in der Mitte): Scheibe genau zum Auge gedreht, ohne Stufen und ohne Aussenkante (_glanz_netz).
+    vor = Anteil von r, um den die Scheibe zum Auge rueckt (damit Naheliegendes wie ein Muehlenkasten sie nicht mit harter Kante abschneidet)."""
+    p = np.asarray(p, float); e = np.asarray(eye, float); n0 = e - p; d = float(np.linalg.norm(n0))
+    if d < 1e-3 or alpha <= 0.002: return
+    n0 /= d; sh = min(vor * r, 0.5 * d); p = p + n0 * sh; d -= sh
+    if d <= 1.05 * r: alpha *= max(0.0, (d / r - 0.6) / 0.45)                                                          # Auge fast im Schein: ausblenden statt Scheibe vor der Linse
+    if alpha <= 0.002: return
+    q = round(min(0.6, r / d) / 0.02) * 0.02; up = np.array((0.0, 0.0, 1.0)) if abs(n0[2]) < 0.95 else np.array((0.0, 1.0, 0.0))
+    u1 = np.cross(up, n0); u1 /= np.linalg.norm(u1); u2 = np.cross(n0, u1)
+    M = np.eye(4); M[:3, 0] = u1 * r; M[:3, 1] = u2 * r; M[:3, 2] = n0 * r; M[:3, 3] = p
+    R.draw(_glanz_netz(R, tuple(float(c) for c in col), float(emis), q, float(k)), M, alpha=min(0.99, alpha), lit=0.0, depth_write=False)
+
 FG = np.array(front.FELDGRAU); KH = np.array(front.KHAKI); HAUT = np.array(I.SKIN); HOLZ = (0.33, 0.24, 0.15)
 MZ = (0.50, 0.50, 0.45); UEBERZUG = (0.46, 0.46, 0.37)                 # Muetzenueberzug R.I.R. 16 · schilfgruener Helmueberzug der anderen
 def sst(a, b, x): x = np.clip((np.asarray(x, float) - a) / (b - a), 0.0, 1.0); return x * x * (3 - 2 * x)
@@ -585,8 +617,7 @@ class Gheluvelt:
             sc = Geo(); a = np.linspace(0, 2 * math.pi, 25); RR = (1.0 - np.sqrt(np.linspace(0.0, 0.94, n))) if glatt else np.linspace(1.0, 0.06, n) ** p   # glatt: Deckung ~ (1 − r)², ohne sichtbaren Rand
             for j, rr in enumerate(RR): sc.tris([[(0, 0, j * 0.002), (rr * math.cos(a[i]), rr * math.sin(a[i]), j * 0.002), (rr * math.cos(a[i + 1]), rr * math.sin(a[i + 1]), j * 0.002)] for i in range(24)], col, emis)
             return R.mesh(sc)
-        self.m_glow = weich((1.0, 0.50, 0.26), 1.6, 40, glatt=True)   # Befund 12: Muendungsschein ohne Kugelrand (vorher Deckung fast linear bis zum Rand -> orange Kugel)
-        self.m_glow_w = weich((1.0, 0.80, 0.46), 1.6); self.m_glow_l = weich((1.0, 0.80, 0.46), 1.6, 40, glatt=True);   # 40 Scheiben, Deckung je Scheibe x 0,65 beim Zeichnen (feinere Stufen)
+        self.m_glow_w = weich((1.0, 0.80, 0.46), 1.6)                  # Muendungs- und Laternenschein: Runde 15 glanz() (eine glatte Scheibe statt 40 gestufter)
         self.m_dunst = weich((0.8, 0.8, 0.8), 0.0, 22, 1.0)
         self.dW = np.stack([r.uniform(0, 120, 46), r.uniform(0, 120, 46), r.uniform(9.0, 17.0, 46), r.uniform(0.6, 2.6, 46)], 1)   # Schwaden: Ort im 120-m-Raster, Radius, Hoehe ueber Grund
         self.fern = [(-2600.0 + 300.0 * math.sin(i * 2.1), -2300.0 + 420.0 * i, 420.0 + 120.0 * (i % 3)) for i in range(12)]     # ferne Front im Westen
@@ -819,8 +850,8 @@ class Gheluvelt:
         for (x, y, z, s, rot) in self.blitze:
             d = float(np.linalg.norm(e_ - (x, y, z))); tr_ = math.exp(-d * self._fd)
             if tr_ > 0.12: R.draw(self.m_blitz_w if rot == 1 else self.m_blitz, I.place(x, y, z, 0.0, s * 0.45), lit=0.0, alpha=min(0.999, tr_ * 1.5), depth_write=False)
-            if rot == 0 and d > 2.5: rr = s * (2.2 + 0.085 * d); R.draw(self.m_glow, I.tr(x, y, z) @ B @ I.sc(rr, rr, rr), alpha=0.65 * 0.035 * (0.3 + 0.7 * tr_ ** 0.5) * min(1.0, (d - 2.5) / 6.0), lit=0.0, depth_write=False)
-        for (x, y, z, r, a) in self.schein: R.draw(self.m_glow_l, I.tr(x, y, z) @ B @ I.sc(r, r, r), alpha=0.65 * 0.022 * a, lit=0.0, depth_write=False)
+            if rot == 0 and d > 2.5: rr = s * (2.2 + 0.085 * d); glanz(R, e_, (x, y, z), rr, 0.75 * (0.3 + 0.7 * tr_ ** 0.5) * min(1.0, (d - 2.5) / 6.0), (1.0, 0.50, 0.26), 1.6, 4.0, vor=1.0)   # Runde 15: glatte Scheibe (vorher 40 Stufen), zum Auge vorgerueckt – der Muehlenkasten schnitt den Schein mit senkrechter Kante ab
+        for (x, y, z, r, a) in self.schein: glanz(R, e_, (x, y, z), r, 0.5 * a, (1.0, 0.80, 0.46), 1.6, 4.0)                    # Runde 15: Laternenschein ohne Ringe und ohne Aussenkante
         fo = (*np.clip(np.array(R.env["fogCol"]) * 0.5 + 0.42, 0, 1), 1.0)
         for (x, y, z, ag) in getattr(self, "wolken", []):
             d = float(np.linalg.norm(e_ - (x, y, z)))
