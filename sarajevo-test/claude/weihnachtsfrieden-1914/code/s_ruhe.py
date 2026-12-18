@@ -54,7 +54,10 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
    Gewehr und Ausrufezeichen). Zahl und Stellung der Figuren, Lichter am Heiligabend (kleine Laternen/Kerzen) und die Gruppen in der Mitte sind gestellt.
  · FRELINGHIEN (belegt: 26. 12., 8.30 Uhr, 2nd Royal Welch Fusiliers gegenueber Sachsen; drei Schuesse in die Luft, Fahne „Merry Christmas“, Laken „Thank you“, beide
    Hauptleute auf der Brustwehr, verbeugen sich, gruessen, steigen hinab, der Deutsche schiesst zweimal in die Luft): Name des Captains wird NICHT genannt (wie der
-   Sprecher). Waffe fuer die drei Schuesse: Pistole (nicht belegt). Aussehen von Fahne/Laken (Fahne als Tuch 1,8 x 0,9 m an einer Stange 4 m neben dem Captain – Groesse und Ort angenommen), Stangen, Zeitpunkt des Hinab-/Hinaufsteigens im Satz, die Helfer,
+   Sprecher). Waffe fuer die drei Schuesse: Pistole (nicht belegt).
+   Runde 15: Die Fahne wird nicht mehr aus dem Nichts gehisst: ein Fusilier schiebt sie an ihrer ~4 m langen Stange aus dem Graben ueber die Brustwehr
+   (Stange im Graben an der Vorderwand, Tuch 1,4 x 0,7 m ueber der Krone – Groesse, Halter und Art des Aufstellens angenommen); die Kamera weicht danach
+   weiter zurueck, damit die Fahne ganz im Bild bleibt. Aussehen von Fahne/Laken (Fahne als Tuch 1,8 x 0,9 m an einer Stange 4 m neben dem Captain – Groesse und Ort angenommen), Stangen, Zeitpunkt des Hinab-/Hinaufsteigens im Satz, die Helfer,
    die das Laken halten, und das Einholen danach sind angenommen. Uhrzeit: 8.30 britischer Zeit (GMT) = Sonne knapp ueber dem Horizont im Suedosten; Frost.
  · ST. YVON (26. 12.): „the British side opens fire“ = Muendungsrauch entlang der britischen Linie; das deutsche Geschuetz als ferner Blitz hinter der deutschen Linie,
    der Einschlag als Rauch hinter der britischen Linie; die zwei Verwundeten werden NICHT gezeigt (nur „2 WOUNDED“). Wo genau Bairnsfather und Zehmisch standen:
@@ -107,7 +110,9 @@ def loch_r(u):
     rs, F = _LOCH_F; tau = 0.5 * (a + b) * F[-1]
     return float(np.interp(tau, F, rs)) if tau > F[0] else 1.0
 
-FAHNE_DV = 4.0        # Fahnenstange 4,0 m links vom Captain (Blick +u: groesseres v = links im Bild), Tuch haengt zur Bildmitte hin
+FAHNE_DV = 3.6        # Runde 15: Fahnenstange 3,6 m links vom Captain (Blick +u: groesseres v = links im Bild), Tuch haengt zur Bildmitte hin
+FAHNE_BR, FAHNE_LO, FAHNE_HI, FAHNE_TOP = 1.4, 1.05, 1.75, 1.85   # Tuch 1,4 x 0,7 m; Unter-/Oberkante und Stangenende ueber der Brustwehrkrone
+FAHNE_HUB, FAHNE_T0, FAHNE_T1 = 2.2, 1540.0, 1542.0               # wird 2,2 m aus dem Graben hochgeschoben
 VM = 96.0                                       # Miles' Abschnitt (v im Modell)
 VF, VF2 = -96.0, -93.0                          # Frelinghien: britischer / deutscher Hauptmann
 VS = -40.0                                      # St. Yvon
@@ -370,7 +375,10 @@ class Szene:
     def _bau_frel(self):
         W = self.W; r = np.random.default_rng(2612); g = Geo()
         for k, v in enumerate((VF - 12.0, VF - 7.5, VF - 3.2, VF + 3.8, VF + 8.0, VF + 13.0, VF + 18.5, VF - 17.0)):          # Fusiliers auf dem Auftritt
-            u, z = W.stufe_b(v); I.add(g, W.brite(k % 3, turn=r.uniform(-0.3, 0.3), arms=((0.15, 0.3), (0.1, 0.2)), nod=r.uniform(-0.06, 0.04)), I.place(W.x0 + u, W.y0 + v, z, r.uniform(-0.2, 0.2)))
+            u, z = W.stufe_b(v); tu, nd, rz = r.uniform(-0.3, 0.3), r.uniform(-0.06, 0.04), r.uniform(-0.2, 0.2)
+            if k == 3:   # Runde 15: dieser Fusilier haelt die Fahnenstange (0,45 m vor ihm, 0,2 m rechts) und schiebt sie hoch
+                I.add(g, W.brite(k % 3, turn=0.0, reach=((0.40, -0.12, 1.22), (0.40, -0.12, 1.55)), nod=-0.08), I.place(W.x0 + u, W.y0 + v, z, 0.0)); continue
+            I.add(g, W.brite(k % 3, turn=tu, arms=((0.15, 0.3), (0.1, 0.2)), nod=nd), I.place(W.x0 + u, W.y0 + v, z, rz))
         for k, v in enumerate(np.arange(VF2 - 26.0, VF2 + 28.0, 6.0)):                                                     # Sachsen auf dem Auftritt
             vv = v + r.uniform(-1.2, 1.2)
             if abs(vv - VF2) < 2.6 or abs(vv - (VF2 + 3.0)) < 1.4: continue
@@ -382,7 +390,9 @@ class Szene:
         self.m_frel = self.R.mesh(g)
         u, z = W.stufe_b(VF); self.pB0 = np.array((u, VF, z)); self.HB = self.kletter_h(u, VF, z, 1.0); self.pB1 = np.array((u + 1.15, VF, z + self.HB))
         u, z = W.stufe_d(VF2); self.pD0 = np.array((u, VF2, z)); self.HD = self.kletter_h(u, VF2, z, -1.0); self.pD1 = np.array((u - 1.15, VF2, z + self.HD))
-        self.fahne_p = (W.ub(VF + FAHNE_DV) + 1.85, VF + FAHNE_DV)   # Fahne einige Meter seitlich: verdeckt Captain und Lupe nicht
+        # Runde 15: die Stange steht IM Graben dicht an der vorderen Grabenwand (Fuss auf der Grabensohle, vom Fusilier gehalten), das Tuch ueber der Krone
+        fv = VF + FAHNE_DV; fu = float(W.ub(fv)) + 0.9; self.fahne_p = (fu, fv)
+        self.fahne_krone = max(W.z(float(W.ub(fv)) + e, fv) for e in (1.6, 1.8, 2.0, 2.2, 2.4)); self.fahne_fuss = W.z(float(W.ub(fv)), fv)
 
     def _dfig(self, name, key, fn):
         """Je Bild neu gebaute Figur, aber nur, wenn sich die Haltung geaendert hat (sonst das alte Netz)."""
@@ -411,7 +421,7 @@ class Szene:
         zur Deckung) statt Hinaufschweben. Verbeugung und Gruss langsam und gehalten; Zeiten in NEUER Filmzeit (self._tn, mit der Stille LUFT nach dem Gruss)."""
         W = self.W; dyn = []; tn = getattr(self, "_tn", ta); q = lambda x: round(x * 30) / 30
         bow = auf(tn, 1551.25, 1553.45, 0.85); gr = auf(tn, 1553.30, 1556.35, 0.55)
-        sch = auf(ta, SCH0, SCH1, SCH_D); fa = auf(ta, 1539.9, 1541.2, 0.3)
+        sch = auf(ta, SCH0, SCH1, SCH_D); fa = 0.0   # Runde 15: die Fahne schiebt ein Fusilier hoch, der Captain greift nicht mehr ins Leere
         # --- der Brite: hinauf 1541,7–1544,7, hinab (Gesicht zur Deckung) 1556,9–1559,7
         cB = ramp(tn, 1541.7, 1544.7) if tn < 1550.0 else 1.0 - ramp(tn, 1556.9, 1559.7); u0, v0, z0 = self.pB0; HB = self.HB
         if 0.0 < cB < 1.0:
@@ -449,13 +459,14 @@ class Szene:
         dyn.append((fD, MD))
         hD = (MD @ np.array((0.25, -0.18, 2.20, 1.0)))[:3]
         # --- Fahne und Laken
-        fu, fv = self.fahne_p; zf = W.z(fu, fv); hoch = ease(ramp(ta, 1540.0, 1541.3)) * (1 - ease(ramp(ta, 1559.4, 1560.6))) - 1.0; HF = 2.95
+        fu, fv = self.fahne_p; zf = self.fahne_krone; hoch = ease(ramp(ta, FAHNE_T0, FAHNE_T1)) * (1 - ease(ramp(ta, 1559.4, 1560.6))) - 1.0; HF = FAHNE_HUB
         if hoch > -0.999:
-            fg = W.fig("fahne", self._fahne); dyn.append((fg, I.place(W.x0 + fu, W.y0 + fv, zf + HF * hoch, 0.0)))
+            fg = W.fig("fahne2", self._fahne); dyn.append((fg, I.place(W.x0 + fu, W.y0 + fv, zf + HF * hoch, 0.0)))
         lh = ease(ramp(ta, 1545.0, 1545.9)) * (1 - ease(ramp(ta, 1559.6, 1560.7))) - 1.0
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)); dyn.append((W.fig("laken", lambda: self._laken(v1_ - v0_)), I.place(W.x0 + u0_, W.y0 + v0_, zl + 2.4 * lh, 0.0)))
-        zh = zf + HF * hoch; self.fahne_ecken = None if hoch <= -0.999 or zh + 2.0 < zf + 0.3 else [(W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 2.03), (W.x0 + fu - 0.02, W.y0 + fv - 1.81, zh + 2.03), (W.x0 + fu - 0.02, W.y0 + fv - 1.81, zh + 1.17), (W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + 1.17)]
+        zh = zf + HF * hoch; lo, hi, br = FAHNE_LO + 0.02, FAHNE_HI - 0.02, FAHNE_BR - 0.02
+        self.fahne_ecken = None if hoch <= -0.999 or zh + hi < zf + 0.15 else [(W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + hi), (W.x0 + fu - 0.02, W.y0 + fv - br, zh + hi), (W.x0 + fu - 0.02, W.y0 + fv - br, zh + lo), (W.x0 + fu - 0.02, W.y0 + fv - 0.05, zh + lo)]
         if lh > -0.999:
             v0_, v1_ = self.lak; u0_ = W.uc(v0_) - 0.75; zl = max(W.z(u0_, v0_), W.z(u0_, v1_)) + 2.4 * lh
             self.laken_ecken = [(W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 2.05), (W.x0 + u0_ - 0.03, W.y0 + v0_ + 0.05, zl + 1.05), (W.x0 + u0_ - 0.03, W.y0 + v1_ - 0.05, zl + 1.05)]
@@ -464,7 +475,9 @@ class Szene:
         return dyn, kB, kD, hB, hD
 
     def _fahne(self):
-        g = Geo(); I.limb(g, (0.0, 0.0, -0.4), (0.0, 0.0, 2.15), 0.022, 0.018, (0.36, 0.27, 0.18), 6); g.box((-0.008, -1.83, 1.15), (0.008, -0.03, 2.05), (0.93, 0.92, 0.88)); return g   # Tuch 1,8 x 0,9 m (Bettlaken/Brett), niedrig gehisst
+        # Runde 15: Nullpunkt = Brustwehrkrone; die Stange reicht bis auf die Grabensohle hinab (beim Hochschieben verschwindet ihr Fuss im Boden)
+        g = Geo(); I.limb(g, (0.0, 0.0, self.fahne_fuss - self.fahne_krone - 0.05), (0.0, 0.0, FAHNE_TOP), 0.024, 0.019, (0.36, 0.27, 0.18), 6)
+        g.box((-0.008, -FAHNE_BR, FAHNE_LO), (0.008, -0.03, FAHNE_HI), (0.93, 0.92, 0.88)); return g
     def _laken(self, b):
         g = Geo()
         for y in (0.0, b): I.limb(g, (0.0, y, -0.3), (0.0, y, 2.12), 0.02, 0.018, (0.36, 0.27, 0.18), 6)
@@ -475,9 +488,11 @@ class Szene:
         (1550,5–1556,0, mit der Stille) gleitet sie sehr langsam naeher an ihn heran, bleibt dann ruhig und weicht zuletzt etwas zurueck."""
         W = self.W; kf = RW.kf; b = self.pB0; tg = np.array((W.x0 + self.pD1[0], W.y0 + VF2, self.pD1[2] + 1.0)); X = lambda du, dv, dz: np.array((W.x0 + b[0] + du, W.y0 + VF + dv, b[2] + dz))
         H = self.HB
-        return KG.fahrt([(1535.0, kf(X(-2.6, 0.45, 2.05), tg, 34.0)), (1540.6, kf(X(-2.9, 0.45, 2.15), tg, 34.0)), (1545.4, kf(X(-5.2, 1.4, 3.4), tg, 33.0)),
-                         (1550.4, kf(X(-4.6, 1.7, 3.3), tg, 32.0)), (1556.0, kf(X(-4.0, 1.05, H + 2.35), tg, 24.0)), (1557.6, kf(X(-4.1, 1.0, H + 2.30), tg, 24.0)),
-                         (1564.4, kf(X(-4.2, 0.7, 3.2), tg, 30.0))], tn)
+        # Runde 15: weicht nach den Schuessen frueher und etwas weiter zurueck/links, gleitet dann nur sacht naeher (Bildwinkel 33 -> 28 statt 24 Grad),
+        # damit die Fahne links ganz im Bild bleibt (vorher am linken Rand abgeschnitten)
+        return KG.fahrt([(1535.0, kf(X(-2.6, 0.45, 2.05), tg, 34.0)), (1538.5, kf(X(-2.7, 0.5, 2.1), tg, 34.0)), (1545.0, kf(X(-6.3, 2.4, 3.4), tg, 33.0)),
+                         (1550.4, kf(X(-5.9, 2.5, 3.35), tg, 32.0)), (1556.0, kf(X(-5.0, 2.0, H + 2.1), tg, 28.0)), (1557.6, kf(X(-5.05, 1.95, H + 2.05), tg, 28.0)),
+                         (1564.4, kf(X(-5.0, 1.6, 3.2), tg, 31.0))], tn)
 
     def s_frel(self, ta):
         W = self.W; R = self.R; dyn, kB, kD, hB, hD = self.offiziere(ta); tn = getattr(self, "_tn", ta); cam = self.cam_frel(tn); lp = None; still = auf(tn, 1550.8, 1556.6, 0.9)
