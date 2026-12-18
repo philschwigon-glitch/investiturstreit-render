@@ -96,6 +96,21 @@ def wiege(t, ph, a=1.0):
     if a <= 0.0: return np.eye(4)
     return I.rx(a * (0.011 * math.sin(2 * math.pi * t / 7.3 + ph) + 0.004 * math.sin(2 * math.pi * t / 3.1 + 2.1 * ph))) @ I.ry(a * 0.006 * math.sin(2 * math.pi * t / 5.7 + 1.3 * ph))
 def wp(M, p): return (np.asarray(M, float) @ np.array([p[0], p[1], p[2], 1.0]))[:3]
+BRIT_HAAR = (0.24, 0.20, 0.14)
+def brite_r(**kw):
+    """Runde 15 (Nutzer: Haare der anderen flimmern stark): rache.brite hat Haar (0,25; 0,20; 0,14) – Rot/Gruen genau 1,25, die Schwelle, ab der
+    drei.py (QUAL=1) eine Farbe als Leder/Holz erkennt und ihr Glanz gibt. Je Bildpunkt kippte die Erkennung (Rundung der Farbe) -> Glanzkoernchen auf
+    dem Hinterkopf, die jedes Bild woanders sassen. Hier dasselbe Braun minimal kuehler (0,24 statt 0,25 Rot): deutlich unter der Schwelle, mattes Haar."""
+    kw.setdefault("hair", BRIT_HAAR); return rache.brite(**kw)
+def kopfteil(f, M):
+    """Runde 15 (Nutzer: „die Haare bei den anderen flimmern alle sehr stark“): das feine Gewebe-Rauschen des Shaders (drei.py, korn == 0) liegt im Raum
+    des Netzes. Nickt oder dreht eine Figur den Kopf, glitt das Rauschen ueber Haar und Muetze (Koerperraum bzw. Welt) – das war das Flimmern am Hinterkopf.
+    Hier wird die Figur in zwei Netze geteilt: Kopf (alles im Umkreis des Kopfes, im Kopfraum f.Hd) und Rest (Koerperraum). Gleiche Lage, gleiche Farben;
+    nur das Rauschen haftet jetzt am Kopf. Rueckgabe: [(Daten, Matrix), (Daten, Matrix)]."""
+    D = np.asarray(f.data(), np.float32).reshape(-1, 3, 10); Hd = np.asarray(f.Hd, float); hr = f.hr; Hi = np.linalg.inv(Hd); L = D[..., :3].astype(float) @ Hi[:3, :3].T + Hi[:3, 3]
+    m = ((np.abs(L[..., 0]) < 1.8 * hr) & (np.abs(L[..., 1]) < 1.8 * hr) & (L[..., 2] > -1.25 * hr) & (L[..., 2] < 1.9 * hr)).all(1)
+    K = D[m].copy(); K[..., :3] = L[m]; K[..., 3:6] = D[m][..., 3:6].astype(float) @ Hi[:3, :3].T
+    return [(D[~m].reshape(-1, 10), np.asarray(M, float)), (K.reshape(-1, 10), np.asarray(M, float) @ Hd)]
 def worte(s, t0, t1):
     """Worte eines Satzes gleichmaessig (nach Buchstaben) ueber seine gemessene Dauer verteilen."""
     W_ = s.split(); n = sum(len(w) + 1 for w in W_); c = 0; out = []
@@ -244,6 +259,16 @@ class Szene:
             vbo = R._vbo.pop(id(alt[0]), None); alt[0].release()
             if vbo is not None: vbo.release()
         m = R.mesh(geo); self._dyn[name] = m; return m
+    def figuren(self, name, figs):
+        """Figuren (f, M) je im eigenen Raum zeichnen, Kopf im Kopfraum (kopfteil)."""
+        for i, (f, M) in enumerate(figs):
+            for j, (d, Mx) in enumerate(kopfteil(f, M)):
+                if len(d): self.R.draw(self._mesh("%s%d_%d" % (name, i, j), d), Mx)
+    def figuren(self, name, figs):
+        """Runde 15: Figuren (f, M) je im eigenen Raum zeichnen, den Kopf im Kopfraum (kopfteil)."""
+        for i, (f, M) in enumerate(figs):
+            for j, (d, Mx) in enumerate(kopfteil(f, M)):
+                if len(d): self.R.draw(self._mesh("%s%d_%d" % (name, i, j), d), Mx)
     def karte(self, key):
         if key not in self._k:
             if key == "wf": self._k[key] = self.K.bild(5.3, 49.3, 11.6, {K.D: (GRAU, 0.75)}, fluesse=("Rhein", "Rhine"))
@@ -293,15 +318,15 @@ class Szene:
 
     def kreis_geo(self, t):
         """Die Saenger um den Baum, je Bild neu (leichtes Wiegen, Koepfe heben und senken sich im Lied)."""
-        g = Geo(); PT = self.PT; G = self.G; F = self.F; self.kk = []
+        g = Geo(); PT = self.PT; G = self.G; F = self.F; self.kk = []; self.kreis_figs = []; self.kreis_rest = Geo()
         for (w, rad, deutsch, h, art, ph, blatt) in self.kreis:
             x, y = PT[0] + rad * math.sin(w), PT[1] + rad * math.cos(w); ang = math.atan2(PT[1] - y, PT[0] - x); z = G.z(x - F.x0, y - F.y0)
             kw = dict(h=h, lean=0.025 * math.sin(0.8 * t + ph), nod=0.02 + 0.07 * math.sin(1.3 * t + ph) + (0.16 if blatt else 0.0), turn=0.16 * math.sin(0.31 * t + 2 * ph))
             if blatt: kw["reach"] = ((0.30, 0.10, 1.16 * h / 1.75), (0.30, -0.10, 1.16 * h / 1.75))
             else: kw["arms"] = ((0.12, 0.25), (0.12, 0.25))
-            f = MS.landser(None, False, nah=False, art=art, **kw) if deutsch else rache.brite(art=art % 6, **kw)
-            M = I.place(x, y, z, ang + 0.02 * math.sin(0.5 * t + ph)); I.add(g, f, M)
-            if blatt: c = (np.asarray(f.hands[0]) + np.asarray(f.hands[1])) / 2; b = Geo(); b.box((c[0] - 0.02, -0.14, c[2] - 0.02), (c[0] + 0.10, 0.14, c[2] + 0.0), (0.88, 0.85, 0.74)); I.add(g, b, M)
+            f = MS.landser(None, False, nah=False, art=art, **kw) if deutsch else brite_r(art=art % 6, **kw)
+            M = I.place(x, y, z, ang + 0.02 * math.sin(0.5 * t + ph)); I.add(g, f, M); self.kreis_figs.append((f, M))
+            if blatt: c = (np.asarray(f.hands[0]) + np.asarray(f.hands[1])) / 2; b = Geo(); b.box((c[0] - 0.02, -0.14, c[2] - 0.02), (c[0] + 0.10, 0.14, c[2] + 0.0), (0.88, 0.85, 0.74)); I.add(g, b, M); I.add(self.kreis_rest, b, M)
             self.kk.append((wp(M, f.Hd[:3, 3]), ang, ph))
         return g
 
@@ -311,11 +336,11 @@ class Szene:
         Weihnachtsfrieden vielfach berichtet, diese einzelnen Paare sind erfunden und unbenannt): (1) ein Deutscher gibt einem Englaender Feuer
         (Streichholz glimmt), (2) ein Englaender schenkt einen Knopf, der Deutsche besieht ihn, (3) ein Deutscher zeigt zwei Englaendern ein Foto,
         (4) ein Englaender schenkt Rum in den Becher eines Deutschen, beide heben ihn. Rueckgabe: (Geo der Figuren/Dinge, Geo des Lichts), self.tk = Koepfe."""
-        G, F, PT = self.G, self.F, self.PT; g = Geo(); gl = Geo(); self.tk = []
+        G, F, PT = self.G, self.F, self.PT; g = Geo(); gl = Geo(); self.tk = []; self.treff_figs = []; gr = Geo()          # g: alles (Schattenkarte), gr: nur Dinge
         def ort(dx, dy):
             x, y = PT[0] + dx, PT[1] + dy; return x, y, G.z(x - F.x0, y - F.y0)
         def setz(f, x, y, z, a):
-            M = I.place(x, y, z, a); I.add(g, f, M); self.tk.append((wp(M, f.Hd[:3, 3]), a)); return M, [wp(M, h) for h in f.hands]
+            M = I.place(x, y, z, a); I.add(g, f, M); self.treff_figs.append((f, M)); self.tk.append((wp(M, f.Hd[:3, 3]), a)); return M, [wp(M, h) for h in f.hands]
         def paar(dx, dy, a, D):                                                                                  # A bei P - D/2, Blick a; B gegenueber
             x, y, _ = ort(dx, dy); ca, sa = math.cos(a), math.sin(a); xa, ya = x - D / 2 * ca, y - D / 2 * sa; xb, yb = x + D / 2 * ca, y + D / 2 * sa
             return (xa, ya, G.z(xa - F.x0, ya - F.y0)), (xb, yb, G.z(xb - F.x0, yb - F.y0))
@@ -327,10 +352,10 @@ class Szene:
         fa = MS.landser(None, False, nah=False, art=31, h=1.76, lean=0.05 * w, nod=0.06 + 0.06 * w, reach=(mix(L0, (0.30, 0.05, 1.32), w), mix(R0, (D - 0.24, -0.02, 1.50), w)))
         _, ha = setz(fa, A[0], A[1], A[2], a)
         rauch = sm(c, 6.0, 6.6) * (1 - sm(c, 7.6, 8.2))
-        fb = rache.brite(art=2, h=1.73, nod=0.12 * w - 0.02, lean=0.05 * w, reach=(mix(L0, (0.16, 0.08, 1.46), w), mix(R0, (0.16, -0.03, 1.52), rauch)))
+        fb = brite_r(art=2, h=1.73, nod=0.12 * w - 0.02, lean=0.05 * w, reach=(mix(L0, (0.16, 0.08, 1.46), w), mix(R0, (0.16, -0.03, 1.52), rauch)))
         setz(fb, B[0], B[1], B[2], a + math.pi)
         if lit > 0.01: p = ha[1]; gl.sphere((p[0], p[1], p[2] + 0.05), 0.030 + 0.012 * lit, (1.0, 0.72, 0.34), 1.0, 8, 6)
-        if w > 0.02: p = ha[1]; I.limb(g, (p[0], p[1], p[2] + 0.0), (p[0], p[1], p[2] + 0.06), 0.012, 0.012, (0.85, 0.80, 0.66), 5)
+        if w > 0.02: p = ha[1]; I.limb(gr, (p[0], p[1], p[2] + 0.0), (p[0], p[1], p[2] + 0.06), 0.012, 0.012, (0.85, 0.80, 0.66), 5)
         # (2) ein Knopf als Andenken – Takt 8 s
         D = 0.86; a = 0.5; A, B = paar(-4.4, 2.0, a, D); c = (t + 5.0) % 8.0
         wb = sm(c, 0.2, 1.2) * (1 - sm(c, 2.6, 3.4)); wa = sm(c, 1.0, 1.9); sieh = sm(c, 2.4, 3.2) * (1 - sm(c, 6.6, 7.6)); wa = wa * (1 - sm(c, 6.6, 7.6))
@@ -338,21 +363,21 @@ class Szene:
         fa = MS.landser(None, False, nah=False, art=32, h=1.79, nod=0.05 + 0.22 * sieh, lean=0.03 * wa,
                         reach=(L0, mix(mix(R0, P, wa), (0.26, -0.02, 1.30), sieh)))
         _, ha = setz(fa, A[0], A[1], A[2], a)
-        fb = rache.brite(art=4, h=1.70, nod=0.08 + 0.10 * sieh, reach=(L0, mix(R0, (D - P[0], -P[1], P[2]), wb)))
+        fb = brite_r(art=4, h=1.70, nod=0.08 + 0.10 * sieh, reach=(L0, mix(R0, (D - P[0], -P[1], P[2]), wb)))
         _, hb = setz(fb, B[0], B[1], B[2], a + math.pi)
         p = hb[1] if c < 1.95 else (ha[1] if c < 7.2 else None)
-        if p is not None and (c > 0.6): gl_ = Geo(); gl_.revolve([(0.034, -0.008), (0.034, 0.008), (0.001, 0.014)], 12, front.MESSING); I.add(g, gl_, I.tr(p[0], p[1], p[2] + 0.04))
+        if p is not None and (c > 0.6): gl_ = Geo(); gl_.revolve([(0.034, -0.008), (0.034, 0.008), (0.001, 0.014)], 12, front.MESSING); I.add(gr, gl_, I.tr(p[0], p[1], p[2] + 0.04))
         # (3) das Foto – ein Deutscher, zwei Englaender beugen sich darueber
         x, y, z = ort(2.0, 4.6); a = 5.1; ca, sa = math.cos(a), math.sin(a); hb_ = 0.015 * math.sin(0.7 * t)
         fa = MS.landser(None, False, nah=False, art=33, h=1.74, nod=0.22, reach=((0.36, 0.08, 1.16 + hb_), (0.36, -0.08, 1.16 + hb_)))
         M, ha = setz(fa, x, y, z, a); m = (np.asarray(ha[0]) + np.asarray(ha[1])) / 2
         ph = Geo(); ph.box((-0.045, -0.065, 0.0), (0.045, 0.065, 0.010), (0.92, 0.90, 0.84)); ph.box((-0.035, -0.052, 0.010), (0.035, 0.052, 0.014), (0.36, 0.33, 0.30))
-        I.add(g, ph, I.tr(m[0], m[1], m[2] + 0.03) @ I.rz(a) @ I.ry(-0.5))
+        I.add(gr, ph, I.tr(m[0], m[1], m[2] + 0.03) @ I.rz(a) @ I.ry(-0.5))
         zeig = auf((t + 1.0) % 7.0, 2.0, 4.6, 0.5)
         for k, (fx_, fy_) in enumerate(((0.74, 0.40), (0.72, -0.46))):
             bx, by = x + fx_ * ca - fy_ * sa, y + fx_ * sa + fy_ * ca; bz = G.z(bx - F.x0, by - F.y0); ab = math.atan2(m[1] - by, m[0] - bx)
             loc = I.lokal(m, bx, by, bz, ab)
-            fb = rache.brite(art=5 + k, h=(1.77, 1.69)[k], nod=0.24, lean=0.06, turn=0.04 * math.sin(0.4 * t + k),
+            fb = brite_r(art=5 + k, h=(1.77, 1.69)[k], nod=0.24, lean=0.06, turn=0.04 * math.sin(0.4 * t + k),
                              reach=(L0, mix(R0, (loc[0] - 0.05, loc[1], loc[2] + 0.06), zeig)) if k == 0 else ((0.10, 0.20, 0.95), (0.10, -0.20, 0.95)))
             setz(fb, bx, by, bz, ab)
         # (4) Rum in den Becher, dann heben beide an – Takt 10 s
@@ -361,13 +386,14 @@ class Szene:
         P = (0.38, -0.06, 1.02)
         fa = MS.landser(None, False, nah=False, art=34, h=1.75, nod=0.10 + 0.10 * wb, reach=(L0, mix(mix(R0, P, sm(c, 0.0, 0.8)), (0.30, -0.10, 1.40), hoch)))
         _, ha = setz(fa, A[0], A[1], A[2], a)
-        fb = rache.brite(art=1, h=1.78, nod=0.06 + 0.08 * wb, lean=0.03 * wb, reach=(L0, mix(mix(R0, (D - P[0] + 0.02, -P[1] + 0.04, P[2] + 0.17), wb), (0.30, -0.10, 1.40), hoch)))
+        fb = brite_r(art=1, h=1.78, nod=0.06 + 0.08 * wb, lean=0.03 * wb, reach=(L0, mix(mix(R0, (D - P[0] + 0.02, -P[1] + 0.04, P[2] + 0.17), wb), (0.30, -0.10, 1.40), hoch)))
         _, hb = setz(fb, B[0], B[1], B[2], a + math.pi)
-        p = ha[1]; I.limb(g, (p[0], p[1], p[2] + 0.02), (p[0], p[1], p[2] + 0.12), 0.042, 0.042, (0.30, 0.32, 0.30), 10)            # Becher
+        p = ha[1]; I.limb(gr, (p[0], p[1], p[2] + 0.02), (p[0], p[1], p[2] + 0.12), 0.042, 0.042, (0.30, 0.32, 0.30), 10)            # Becher
         q = hb[1]; ab = a + math.pi; d = np.array((math.cos(ab), math.sin(ab), 0.0)); tilt = 1.9 * kipp
         top = np.asarray(q) + np.array((0, 0, 0.04)) + 0.22 * (math.cos(tilt) * np.array((0, 0, 1.0)) + math.sin(tilt) * d)
-        I.limb(g, (q[0], q[1], q[2] - 0.04), tuple(top), 0.038, 0.020, (0.12, 0.20, 0.13), 8)                                   # Flasche
+        I.limb(gr, (q[0], q[1], q[2] - 0.04), tuple(top), 0.038, 0.020, (0.12, 0.20, 0.13), 8)                                   # Flasche
         # Kisten, Dosen, Stroh: was beim Tauschen liegen blieb (fest)
+        I.add(g, gr); self.treff_rest = gr
         return g, gl
 
     def trio(self, ta):
@@ -392,9 +418,9 @@ class Szene:
             # Schritt, und von dort wurde 0,65 s lang zur Standfigur ueberblendet. Die Ueberblendung beginnt erst kurz vor dem Halt (Schwungfuss setzt auf).
             tau = tan - ta; v = 1.2; T = 0.6; d = 0.0 if tau <= 0 else (v * tau * tau / (2 * T) if tau < T else v * (tau - T / 2))
             x, y = pe[0] - d * math.cos(ang), pe[1] - d * math.sin(ang); z = G.z(x - F.x0, y - F.y0); M = I.place(x, y, z, ang) @ wiege(ta, art, sm(ta, ws, ws + 1.2)); w = sm(ta, tan - 0.10, tan + 0.40)          # wiege: Gewicht verlagern erst, wenn die Haende nichts mehr uebergeben
-            fg = rache.brite(art=art, h=h, walk=ph1 - d / zy) if w < 1.0 else None
+            fg = brite_r(art=art, h=h, walk=ph1 - d / zy) if w < 1.0 else None
             if w <= 0.0: return fg, fg.data(), M, fg
-            l_, r_, kw = arme(fg, M); fs = rache.brite(art=art, h=h, reach=(tuple(l_), tuple(r_)), **kw)
+            l_, r_, kw = arme(fg, M); fs = brite_r(art=art, h=h, reach=(tuple(l_), tuple(r_)), **kw)
             if fg is None: return fs, fs.data(), M, fs
             A, B = fg.data(), fs.data()
             return fs, (A * (1 - w) + B * w if A.shape == B.shape else (B if w > 0.5 else A)), M, fg
@@ -453,7 +479,9 @@ class Szene:
         R.draw(G.m_um, lit=BODEN_LIT); R.draw(F.m_ort, tint=(0.80, 0.84, 0.90, 0.35)); R.draw(F.m_baum); R.draw(G.m_feld, lit=BODEN_LIT); R.draw(G.m_band, lit=BODEN_LIT); R.draw(G.m_ausbau); R.draw(G.m_leute); R.draw(G.m_feld2_r); R.draw(G.m_spuren, lit=BODEN_LIT)
         a = 0.75 * (1.0 - float(np.clip((cam.dist - 45.0) / 90.0, 0.0, 1.0)))
         if a > 0.01: R.line(G.l_draht, (0.24, 0.23, 0.25), 0.03, a, emis=1.0, meters=True, depth=True)
-        R.draw(self.m_stat); R.draw(mk); R.draw(mtr)
+        R.draw(self.m_stat); self.figuren("kreisf" + slot, self.kreis_figs); self.figuren("trefff" + slot, self.treff_figs)          # Runde 15: Kreis und Paare je Figur, Kopf im Kopfraum
+        for nm_, gg_ in (("kreisr", self.kreis_rest), ("treffr", self.treff_rest)):
+            if len(gg_.data()): R.draw(self._mesh(nm_ + slot, gg_))
         if md is not None: R.draw(md)
         for m_, M_ in mp: R.draw(m_, M_)
         fl = 1.0 + 0.04 * math.sin(ta * 1.7); R.draw(self.m_flammen, emis=1.6 * fl, lit=0.0); R.draw(self.m_schein, emis=1.0, lit=0.0, alpha=0.09 * fl, depth_write=False)
@@ -586,7 +614,8 @@ class Szene:
         (Koepfe ohne Gesicht wie die Menge), mit kleinen Handlungen. ANNAHMEN (Alltag eines Stabsquartiers, nicht belegt): drei Maenner im Gespraech,
         einer zeigt; einer sitzt auf der Bank mit einem Becher; ein Pferdeputzer striegelt das angebundene Pferd."""
         import r_hand_hof as RH; fx, fy = self.SH.hof
-        def stell(dx, dy, a, f): I.add(g, f, I.place(fx + dx, fy + dy, 0.0, a)); return I.place(fx + dx, fy + dy, 0.0, a)
+        self.hl_figs = []; self.hl_rest = Geo()
+        def stell(dx, dy, a, f): I.add(g, f, I.place(fx + dx, fy + dy, 0.0, a)); self.hl_figs.append((f, I.place(fx + dx, fy + dy, 0.0, a))); return I.place(fx + dx, fy + dy, 0.0, a)
         (x1, y1, a1, _), (x2, y2, a2, _), (x3, y3, a3, _) = RH.MAENNER[:3]
         zeigt = auf(ta, 1440.0, 1446.5, 0.8) + auf(ta, 1452.0, 1457.0, 0.8)                                                  # der Mittlere hebt den Arm und zeigt (erzaehlt)
         stell(x1, y1, a1, MS.landser(None, False, nah=False, art=21, h=1.77, nod=0.04 + 0.03 * math.sin(0.6 * ta), turn=0.10 * math.sin(0.23 * ta), arms=((0.14, 0.30), (0.14, 0.30))))
@@ -595,7 +624,7 @@ class Szene:
         stell(x3, y3, a3, MS.landser(None, False, nah=False, art=23, h=1.80, nod=0.05 + 0.04 * math.sin(0.5 * ta + 2.0), lean=0.02, arms=((0.10, 0.20), (0.18, 0.45))))
         hb = 0.03 * math.sin(0.9 * ta)                                                                                       # sitzt auf der Bank (Blick nach Westen, vom Haus weg), Becher in beiden Haenden
         fs = MS.landser(None, False, nah=False, art=24, h=1.75, sit=True, seat=0.46, nod=0.10, reach=((0.36, 0.07, 0.86 + hb), (0.36, -0.07, 0.86 + hb)))
-        M = stell(-6.0, 3.6, math.pi, fs); c = (np.asarray(fs.hands[0]) + np.asarray(fs.hands[1])) / 2; b = Geo(); I.limb(b, (c[0] + 0.02, c[1], c[2] - 0.02), (c[0] + 0.02, c[1], c[2] + 0.09), 0.042, 0.042, (0.30, 0.32, 0.30), 10); I.add(g, b, M)
+        M = stell(-6.0, 3.6, math.pi, fs); c = (np.asarray(fs.hands[0]) + np.asarray(fs.hands[1])) / 2; b = Geo(); I.limb(b, (c[0] + 0.02, c[1], c[2] - 0.02), (c[0] + 0.02, c[1], c[2] + 0.09), 0.042, 0.042, (0.30, 0.32, 0.30), 10); I.add(g, b, M); I.add(self.hl_rest, b, M)
         st = math.sin(2 * math.pi * ta / 1.6)                                                                                # Pferdeputzer am Pferd (Pferd l_stimmen: (-10,5; -8,5), Blick 0,3)
         fp = MS.landser(None, False, nah=False, art=25, h=1.74, lean=0.05, reach=((0.30, 0.18, 1.02), (0.36 + 0.05 * st, -0.08 + 0.13 * st, 1.20 + 0.05 * st)))
         stell(-10.78, -7.62, -1.27, fp)
@@ -607,13 +636,18 @@ class Szene:
         # (die Linke haelt wie in l_stimmen den Kolben). Klein und ruhig, Zeitpunkte fest.
         blick = 0.30 * math.sin(0.23 * ta + 0.8) - 0.38 * auf(ta, 1436.2, 1439.6, 0.9) + 0.42 * auf(ta, 1446.8, 1450.2, 0.9) + 0.25 * sm(ta, 1459.0, 1461.0)
         atem = math.sin(2 * math.pi * ta / 4.6)
-        fass = auf(ta, 1430.6, 1432.9, 0.55) + auf(ta, 1453.0, 1455.4, 0.55)
+        fass = auf(ta, 1430.4, 1433.1, 0.75) + auf(ta, 1452.8, 1455.6, 0.75)
         kw = dict(lean=0.035 * math.sin(0.5 * ta) + 0.010 * atem, turn=blick, nod=0.05 + 0.05 * math.sin(0.33 * ta) + 0.06 * fass)
         if fass > 0.002:                                                                                  # rechte Hand an den Riemen (Rumpfkoordinaten, wandert mit dem Rumpf)
             if getattr(self, "_mh0", None) is None:
                 f0 = self.SH.melder(); T0 = np.asarray(f0.T, float); self._mh0 = (np.linalg.inv(T0) @ np.append(np.asarray(f0.hands[1], float), 1.0))[:3]
-            sc_ = 1.73 / 1.75; ko = np.array((0.22, 0.17, 0.14)) * sc_; mu = np.array((-0.333, 0.245, 1.26)) * sc_; riem = ko + (mu - ko) * 0.62 + np.array((0.05, -0.03, 0.0))
-            hr_ = self._mh0 + (riem - self._mh0) * ease(min(1.0, fass)); kw["halt"] = ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), tuple(hr_))
+            # Runde 15 (Nutzer 10:54/11:17: „die Armbewegung ist gar nicht gut“): vorher griff die Rechte quer ueber den Ruecken hinauf zur linken Schulter
+            # (Ellbogen hoch hinter dem Kopf) und fuhr auf gerader Linie durch den Rumpf. Jetzt: die Rechte fasst VORN den Schaft knapp ueber der linken Hand (Kolbenhals, Bauchhoehe)
+            # und rueckt das Gewehr zurecht – Hand bleibt unter Brusthoehe, der Weg fuehrt im Bogen vor dem Bauch vorbei (Bezier), langsam ein und aus.
+            sc_ = 1.73 / 1.75; ko = np.array((0.22, 0.17, 0.14)) * sc_; mu = np.array((-0.333, 0.245, 1.26)) * sc_; riem = ko + (mu - ko) * 0.14 + np.array((0.07, -0.07, 0.0))
+            u_ = ease(min(1.0, fass)); vor = (self._mh0 + riem) / 2 + np.array((0.20, 0.0, 0.04)) * sc_
+            hr_ = (1 - u_) ** 2 * self._mh0 + 2 * u_ * (1 - u_) * vor + u_ ** 2 * riem
+            kw["halt"] = ((0.215 * sc_, 0.17 * sc_, 0.105 * sc_), tuple(hr_))
         f = self.SH.melder(**kw)          # wie in l_stimmen (Meldetasche, Gewehr umgehaengt)
         M = I.place(self.PL[0], self.PL[1], 0.0, self.AL) @ wiege(ta, 0.7, 1.6); I.add(g, f, M); self.l_kopf = wp(M, f.Hd[:3, 3]); self.l_brust = wp(M, (0.0, 0.0, 1.22)); self.hof_fig = [(f, M)]
         gl = Geo(); self.hofleute(gl, ta); I.add(g, gl); self.hof_leute = gl          # Runde 14: Gehende/Wiegende im eigenen Raum zeichnen (Stoffmuster wandert sonst)
@@ -628,8 +662,8 @@ class Szene:
         ml = self._mesh("laeufer", self.laeufer(ta)); R.sonne([self.m_hof, self.m_haus, ml], center=(self.HP[0] - 10.0, self.HP[1], 0.0), radius=48.0, soft=0.08); self._sonne = "h"
         R.shadow(None); R.begin(cam, fog=0.9 / 420.0); e = np.array(cam.eye, float)
         R.draw(self.G.m_wolken, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=0.50, lit=0.0, tint=(1.0, 0.93, 0.86, 0.5), depth_write=False)
-        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.m_fassade); R.draw(self.SH.m_pfad_s, lit=BODEN_LIT); R.draw(self._mesh("hofleute", self.hof_leute))
-        for i, (f_, M_) in enumerate(self.hof_fig): R.draw(self._mesh("hoffig%d" % i, f_), M_)
+        R.draw(self.m_hof, lit=BODEN_LIT); R.draw(self.m_haus); R.draw(self.m_fassade); R.draw(self.SH.m_pfad_s, lit=BODEN_LIT); R.draw(self._mesh("hofleute_r", self.hl_rest))
+        self.figuren("hofleute", self.hl_figs); self.figuren("hoffig", self.hof_fig)                                     # Runde 15: Koepfe im Kopfraum (kopfteil)
         k = self.kamin
         for j in range(14):                                                                                            # duenne Rauchfahne aus dem Kamin (wie n_begegnung.fahne: kleine, schwache Ballen, langsam)
             u = (ta * 0.09 + j / 14.0) % 1.0; R.draw(self.m_rauch, I.place(k[0] - 3.0 * u * u, k[1] + 1.2 * u * u + 0.15 * math.sin(j + 5 * u), k[2] + 0.2 + 4.0 * u, 0.0, 0.10 + 0.42 * u), alpha=0.15 * (1 - u) * min(1.0, u / 0.06), lit=0.7, depth_write=False)
@@ -692,7 +726,7 @@ class Szene:
     def brite_schreibt(self, ta):
         """Britischer Offizier am Tisch des Unterstands (nur in der Lupe), schreibt; Figur je Bild neu."""
         F = self.F; p = 0.10 + 0.012 * (ta - 1496.0); sp, mitte, hb = F.hand_weg(p); sitz = np.array(F.sitz); tip = sp - sitz + (0.0, 0.0, 0.012 * hb); hand = mitte - sitz + (-0.062, -0.052, 0.055 + 0.012 * hb)
-        f = rache.brite(art=2, h=1.76, sit=True, seat=0.42, lean=0.30, nod=0.38, reach=((0.50, 0.19, F.TH + 0.035), tuple(hand)), legs_fwd=0.36)
+        f = brite_r(art=2, h=1.76, sit=True, seat=0.42, lean=0.30, nod=0.38, reach=((0.50, 0.19, F.TH + 0.035), tuple(hand)), legs_fwd=0.36)
         hr = np.asarray(f.hands[1], float); I.limb(f, hr + (-0.03, -0.035, 0.11), tip, 0.0055, 0.0025, (0.16, 0.12, 0.08))
         return (self._mesh("miles", f), I.place(F.sitz[0], F.sitz[1], F.sitz[2], 0.0)), p
 
