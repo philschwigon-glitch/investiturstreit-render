@@ -128,7 +128,10 @@ class Szene(W3.Szene):
         return (dx + 0.9, -0.75, dz + 2.95, 198.0, 9.0, 10.0, 58.0)
     def kartenblick(self, hop, t):
         """Karte fuer die Ortswechsel ohne Flug: ruhender Ausschnitt, der sehr langsam ein Stueck auf den Zielort zugeht (Ortsname, Strecke und Zugsymbol bleiben gross im Bild)."""
-        von, nach, aus, ein, rs, kt = hop; z = self.ll_st[nach]; u = ease(ramp(t, aus[1] if von == "rued" and not drei.LOOK else aus[0], ein[1])); return (kt[0] + (z[0] - kt[0]) * 0.55 * u, kt[1] + (z[1] - kt[1]) * 0.55 * u, kt[2] * (1.0 - 0.42 * u))
+        von, nach, aus, ein, rs, kt = hop; z = self.ll_st[nach]; e = self.karten_ende(hop)
+        if e is not None: k = (e - aus[0]) / (e + 1.0 - aus[0]); u = ease(k * ramp(t, aus[0], e)) / ease(k)      # Runde 15: der Ausschnitt geht bis in die Blende hinein weiter (am Ende nicht auf null abgebremst)
+        else: u = ease(ramp(t, aus[1] if von == "rued" and not drei.LOOK else aus[0], ein[1]))
+        return (kt[0] + (z[0] - kt[0]) * 0.55 * u, kt[1] + (z[1] - kt[1]) * 0.55 * u, kt[2] * (1.0 - 0.42 * u))
     def anker(self, w, t):
         """(x-Versatz der Kameraschluessel, z-Versatz, Ort des Zugs fuer den Kartenpunkt)."""
         T = self.T
@@ -202,11 +205,19 @@ class Szene(W3.Szene):
     # ------------------------------------------------------------------------------------------------ Karte: Strecke, Stationen, Zugsymbol
     def auf_strecke(self, u):
         return (float(np.interp(u, self.s_ll, self.P_ll[:, 0])), float(np.interp(u, self.s_ll, self.P_ll[:, 1])))
+    @staticmethod
+    def karten_ende(hop):
+        """Runde 15 (Nutzer 3:37: „auf der Karte sieht es so aus, als wuerde er anhalten“): Lechfeld -> Ruedesheim faehrt der Zug auf der Karte bis zum ENDE der Blende
+        in den Rhein (SH rued „weg“ 214,4 + 1,2 s) und kommt erst dann an; vorher hielt er bei 214,1 (alt) an und stand 1,5 s, bevor der Ort einblendete. None = wie bisher."""
+        if drei.LOOK and hop[0] == "lech": e = SH["rued"][1]; return e[1] + e[2]
+        return None
     def zug_u(self, t):
         u = self.u_st["lech"]
         for (von, nach, aus, ein, rs, kt) in HOPS:
             if drei.LOOK:                                                                                                                 # Runde 9 (Rueckmeldung „Zug steht auf der Karte“): der Zug faehrt die GANZE Kartenzeit durch (halb gleichmaessig, halb weich) und kommt erst beim Umschalten an
-                if t >= aus[0]: v = ramp(t, aus[0], ein[1] - 0.5); u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * (0.6 * v + 0.4 * ease(v))
+                e = self.karten_ende((von, nach, aus, ein, rs, kt))
+                if t >= aus[0] and e is not None: v = ramp(t, aus[0], e); u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * (0.6 * v + 0.4 * ease(0.8 * v) / ease(0.8))   # bis zur Ankunft in Fahrt (Endtempo ~0,8 des Mittels)
+                elif t >= aus[0]: v = ramp(t, aus[0], ein[1] - 0.5); u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * (0.6 * v + 0.4 * ease(v))
             elif t >= rs[0]: u = self.u_st[von] + (self.u_st[nach] - self.u_st[von]) * ease(ramp(t, rs[0], rs[1]))
         return u
     def symbol(self, o, q, d, t, a, col=AMBER, gr=1.0):

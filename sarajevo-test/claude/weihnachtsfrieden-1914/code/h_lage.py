@@ -14,7 +14,7 @@ Front lief am 28./29.10. knapp oestlich des Dorfs ueber die Strasse nach Menin; 
 ANNAHMEN / grob: der genaue Verlauf der Front (aus den Ortsangaben von Hand gezeichnet, Stand Ende Oktober 1914; im Sueden der Verlauf aus a_brief), der Pfeil des
 Plans (Sinnbild fuer den rechten Fluegel), Umriss der Ueberschwemmung (zwischen Yser und Bahndamm Nieuwpoort–Diksmuide), Strassen als gerade Verbindungen der Orte,
 Hoehenruecken und Waelder um Ypern (Runde 7f: Lage und Groesse grob, ohne Namen im Bild), Ortsflecken als Sinnbild (kein Ortsplan),
-Wenzls Marschweg Lille–Tourcoing–Menin–Dadizele (nur Anfang und Ende sind belegt), „ABOUT 700 KM“ (uebliche Angabe fuer die Laenge der Westfront)."""
+Wenzls Marschweg Lille–Tourcoing–Menin–Dadizele (nur Anfang und Ende sind belegt), der gestrichelte Bahnweg Lechfeld–Lille (Runde 15; dieselbe vereinfachte Strecke wie f_fahrt/w03_fahrt.WEG), „ABOUT 700 KM“ (uebliche Angabe fuer die Laenge der Westfront)."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -68,6 +68,16 @@ def striche(d, Q, col, breite, lang, luecke):
     while u < s[-1]:
         e = min(s[-1], u + lang); d.line([(float(np.interp(u, s, Q[:, 0])), float(np.interp(u, s, Q[:, 1]))), (float(np.interp(e, s, Q[:, 0])), float(np.interp(e, s, Q[:, 1])))], fill=col, width=breite); u += lang + luecke
 
+def gestrichelt_ab_ende(d, Q, col, breite, lang, luecke, rand=40.0):
+    """Runde 15: gestrichelte Linie entlang Q (Pixel), die Striche von ENDE her an festen Bogenlaengen gezaehlt (am Zielpunkt ruhig, wenn die Karte zoomt),
+    nur die Striche im Bild (die Strecke ist im Zoom viele tausend Bildpunkte lang – sonst Renderzeit-Falle wie gemein.strich, vgl. f_fahrt.Szene.gestrichelt)."""
+    Q = np.asarray(Q, float)[::-1]
+    if len(Q) < 2: return
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); u0 = np.arange(0.0, s[-1], lang + luecke); u1 = np.minimum(s[-1], u0 + lang)
+    x0, y0, x1, y1 = (np.interp(u, s, Q[:, k]) for u in (u0, u1) for k in (0, 1)); Wb, Hb = drei.W * drei.QS, drei.H * drei.QS
+    k = (np.maximum(x0, x1) > -rand) & (np.minimum(x0, x1) < Wb + rand) & (np.maximum(y0, y1) > -rand) & (np.minimum(y0, y1) < Hb + rand)
+    for a0, b0, a1, b1 in zip(x0[k], y0[k], x1[k], y1[k]): d.line([(float(a0), float(b0)), (float(a1), float(b1))], fill=col, width=breite)
+
 class Kurve:
     """Monotone kubische Kurve (PCHIP) durch Schluesselwerte: an Haltepunkten steht die Fahrt wirklich, dazwischen laeuft sie ohne Ruck durch."""
     def __init__(self, T, V):
@@ -83,6 +93,7 @@ class Szene:
     name = "h_lage"; A0 = 346.4; DUR = 26.0; out = "h_lage.mp4"
     def __init__(self, R=None):
         self.R = R or drei.Renderer(); self.K = K(); self.front = KG.glatt(FRONT, 2); self.plan = KG.glatt(PLAN, 3); self.weg = KG.glatt(WEG, 3); self.meer = KG.glatt(MEER, 3)
+        import w03_fahrt; self.bahn = KG.glatt(np.array(w03_fahrt.WEG), 5)                                                  # Runde 15: der Bahnweg der Fahrt (dieselbe Strecke wie die Wegkarte in f_fahrt), endet in Lille
         self.ruecken = KG.glatt(RUECKEN, 3); self.yser = KG.glatt(YSER, 2); self.lys = KG.glatt(LYS, 2); self.kurve = Kurve([k[0] for k in KEYS], [(k[1], k[2], math.log(k[3])) for k in KEYS]); self._schluss = None
         s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(self.front[:, 0]) * 0.65, np.diff(self.front[:, 1])))]); self.front_s = s / s[-1]
         bw = KG.glatt(BAHN, 2); yo = KG.glatt(YSERO, 2); n = 24; f = lambda L: np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(L)), L[:, k]) for k in (0, 1)], 1); self.flut_w, self.flut_o = f(bw), f(yo)
@@ -131,6 +142,10 @@ class Szene:
         if u_flut > 0:
             m = max(2, int(round(u_flut * (len(self.flut_w) - 1))) + 1); Q = [tuple(q) for q in P(self.flut_w[:m])] + [tuple(q) for q in P(self.flut_o[:m])][::-1]
             if len(Q) >= 3: d.polygon(Q, fill=c4(BLAU, 0.66 * min(1.0, u_flut * 3))); d.line(Q + [Q[0]], fill=c4((150, 196, 255), min(1.0, u_flut * 3)), width=W(1.6))
+        # ---- Runde 15 (Nutzer 5:55): woher sie kommen – der Bahnweg Lechfeld – Ulm – Rhein – Koeln – Aachen – Luettich – Loewen – Lille, gestrichelt in Bernstein bis zum Punkt
+        a_bahn = ease(ramp(t, 349.6, 351.0)) * (1 - ramp(t, 365.6, 366.4))
+        if a_bahn > 0:
+            Q = P(self.bahn); gestrichelt_ab_ende(d, Q, c4(DUNKEL, 0.45 * a_bahn), W(5.0), 14 * S, 8 * S); gestrichelt_ab_ende(d, Q, c4(AMBER, 0.95 * a_bahn), W(3.0), 14 * S, 8 * S)
         # ---- der Plan: durch Belgien auf Paris
         if u_plan > 0 and a_plan > 0:
             Q, p, v = teil(P(self.plan), u_plan); d.line(Q, fill=c4(GRAU, 0.22 * a_plan), width=W(17), joint="curve"); d.line(Q, fill=c4(GRAU, 0.9 * a_plan), width=W(7), joint="curve"); spitze(d, p, v, 16 * S, c4(GRAU, a_plan))
