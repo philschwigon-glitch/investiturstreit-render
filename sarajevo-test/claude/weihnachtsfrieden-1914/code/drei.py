@@ -705,6 +705,14 @@ class Renderer:
         M = np.eye(4); M[0, 0] = M[1, 1] = M[2, 2] = r; M[:3, 3] = p
         self.draw(m, M, alpha=a, lit=0.0, tint=(col[0], col[1], col[2], 1.0), depth_write=False); self.draw(m, M @ np.diag((0.42, 0.42, 0.42, 1.0)), alpha=min(1.0, a * 1.6), lit=0.0, tint=(min(1.0, col[0] * 1.1), min(1.0, col[1] * 1.15), min(1.0, col[2] * 1.4), 1.0), depth_write=False)
 
+    def _vergiss(self, k):
+        """Runde 14: Python vergibt die Objektnummer eines freigegebenen Netzes neu. Alte Merkmale unter derselben Nummer (Bodenkorn, weich, Schattennetz)
+        landeten sonst zufaellig auf je Bild neu gebauten Figuren -> Muster und Schatten auf Figuren flimmerten (e_lechfeld 166/186 s)."""
+        self._korn.discard(k); self._weich.discard(k)
+        sv = self._svao.pop(k, None)
+        if sv is not None:
+            try: sv.release()
+            except Exception: pass
     def mesh(self, geo, instances=None):
         d = geo.data() if isinstance(geo, Geo) else np.asarray(geo, np.float32)
         vbo = self.ctx.buffer(d.tobytes())
@@ -713,9 +721,9 @@ class Renderer:
         if instances is not None:
             inst = np.asarray(instances, np.float32); n = len(inst)
             ib = self.ctx.buffer(inst.tobytes()); spec.append((ib, "4f 3f/i", "inst", "tint"))
-            vao = self.ctx.vertex_array(self.prog, spec); self._ib[id(vao)] = (ib, n); self._ivbo[id(vao)] = vbo
+            vao = self.ctx.vertex_array(self.prog, spec); self._vergiss(id(vao)); self._ib[id(vao)] = (ib, n); self._ivbo[id(vao)] = vbo
             return (vao, n)
-        vao = self.ctx.vertex_array(self.prog, spec); self._vbo[id(vao)] = vbo
+        vao = self.ctx.vertex_array(self.prog, spec); self._vergiss(id(vao)); self._vbo[id(vao)] = vbo
         if LOOK and len(d):                                                  # Runde 7: grosse Netze (Gelaende, Plaetze, Daecher ganzer Orte) bekommen Bodenkorn; Figuren und Geraet nicht (das Korn ist ortsfest und wuerde ueber Bewegtes wandern)
             q = np.asarray(d, np.float32).reshape(-1, 10)[:, :2]; a = q.max(0) - q.min(0)
             if max(a) > 60.0: self._korn.add(id(vao))
