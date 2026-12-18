@@ -308,7 +308,7 @@ def trage(ph, last=True):
 KERN = (-768.0, -480.0, 1248.0, 480.0)                                 # fein gerasterter Boden (4 m); aussen 32 m
 FREI = [(LAGER[0] - 12, LAGER[1] - 10, LAGER[2] + 12, LAGER[3] + 12), (-262.0, -118.0, 500.0, 118.0), (TABAK[0] - 6, TABAK[1] - 6, TABAK[2] + 8, TABAK[3] + 6), (MUEHLE[0] - 16, MUEHLE[1] - 14, MUEHLE[0] + 16, MUEHLE[1] + 14)]
 FALL = (0.36, 0.78) if drei.LOOK else (0.2, 0.42)
-NFALL, DFALL = 8, 1.1                                                                     # Runde 12: Sturz aus tote.py in 7 Zwischenbildern ueber 1,1 s
+NFALL, DFALL = tote.NF + 1, 1.1                                                                     # Runde 12: Sturz aus tote.py in 7 Zwischenbildern ueber 1,1 s
 def tote_geo(pose, kopf, ang):
     """Netz fuer netz(): "T<v>" = Gefallener in Haltung v, "F<v>_<j>" = Sturz, Zwischenbild j von NFALL-1; gedreht um ang (Blick wie kerl)."""
     v = int(pose[1]); col = KH if kopf == "brit" else None
@@ -725,6 +725,7 @@ class Gheluvelt:
             halt = lebt & (ta >= t2 + tm); m = halt & A.kn; self.stell(self.netz("knie"), x[m], y[m], z[m], A.gr[m], A.tint[m]); m = halt & ~A.kn; self.stell(self.netz("lieg"), x[m], y[m], z[m], A.gr[m], A.tint[m])
             f = halt & (((ta + 2.3 * A.h) / 2.3) % 1.0 < 0.05) & (ta < T_FEUER + 0.4)                                        # sie schiessen nach vorn in den Nebel
             self.blitze += [(xx - 1.30, yy + 0.19, zz + 1.0, 0.20, 0) for xx, yy, zz in zip(x[f & A.kn], y[f & A.kn], z[f & A.kn])]
+            ag = (((ta + 2.3 * A.h) / 2.3) % 1.0) * 2.3; f2 = halt & A.kn & (ag < 0.9) & (ta < T_FEUER + 1.3); self.wolke(x[f2] - 1.30, y[f2] + 0.19, z[f2] + 1.0, ag[f2])
         F = self.vorn; te = np.minimum(F.tf, F.tl); x = F.x0 - F.v * np.maximum(0.0, np.minimum(ta, te) - T_AUF - 0.8 * F.h); y = F.y; z = H(x, y); tot = ta >= F.tf
         if ta >= T_AUF:                                                                                                    # vorher liegt das ganze Regiment hinter dem Huegel
             fallen(F, x, y, tot, hell=1.2 if nur_tote else 1.0)
@@ -740,6 +741,7 @@ class Gheluvelt:
             if ta >= T_FEUER:
                 f = halt & (((ta - T_FEUER + 1.5 * P.h) / 1.5) % 1.0 < 0.07) & ((ta - T_FEUER + 1.5 * P.h) > 1.5 * P.h)
                 self.blitze += [(xx - 1.30, yy + 0.19, zz + (1.0 if l == 0 else 1.42), 0.22, 0) for xx, yy, zz, l in zip(x[f], y[f], z[f], P.ln[f])]
+                ag = (((ta - T_FEUER + 1.5 * P.h) / 1.5) % 1.0) * 1.5; f2 = halt & (ag < 0.9) & ((ta - T_FEUER + 1.5 * P.h) > 1.5 * P.h); self.wolke(x[f2] - 1.30, y[f2] + 0.19, z[f2] + np.where(P.ln[f2] == 0, 1.0, 1.42), ag[f2])
     def _aus_nebel(self, ta):
         """Vor dem Tabakfeld: Bayern tauchen aus dem Nebel auf, laufen auf die britische Linie zu und fallen (Zeitraffer; stilisiert)."""
         E = self.raus_nebel; NS = self.NS; W = math.pi; x = E.x0 - E.v * np.clip(np.minimum(ta, E.tf) - E.t0, 0.0, None); y = E.y; z = H(x, y); da = ta >= E.t0; dt = ta - E.tf; dk = E.tint * 0.80
@@ -752,6 +754,7 @@ class Gheluvelt:
         self.stell(self.netz("lieg", "brit", ang=0.0), Bp[ok, 0], Bp[ok, 1], z[ok], np.ones(ok.sum()), np.ones((ok.sum(), 3)))
         if feuer:
             h = hsh(np.arange(n), 3.0); f = (((ta + 9.0 * h) / 1.7) % 1.0 < 0.05) & ok; self.blitze += [(xx + 1.80, yy - 0.07, zz + 0.16, 0.22, 0) for xx, yy, zz in zip(Bp[f, 0], Bp[f, 1], z[f])]
+            ag = (((ta + 9.0 * h) / 1.7) % 1.0) * 1.7; f2 = ok & (ag < 0.9); self.wolke(Bp[f2, 0] + 1.80, Bp[f2, 1] - 0.07, z[f2] + 0.16, ag[f2])
             for i, p in enumerate(self.luken):
                 if self.mg_an(ta, i): self.blitze.append((p[0] + 0.5, p[1], p[2], 0.42, 0))
 
@@ -762,7 +765,7 @@ class Gheluvelt:
         fog = Dunstdichte (1/m; Sicht 40 m ~ 0,06); nah = Funktion(ta, cam), die die ausgearbeiteten Figuren zeichnet; aus = [(x, y, Radius)]: dort keine Mengenfiguren;
         weg = 0..1 Fortschritt der gezeichneten Angriffslinie; lichter = zusaetzliche Punktlichter (vorn in der Liste, der Renderer nutzt vier);
         meer 0..1 = Nebeldecke von oben; dunst 0..1 = ziehende Schwaden in Augenhoehe; front 0..1 = fernes Geschuetzfeuer als weiches Flackern am Westhorizont; glut = Feuer am Rastplatz."""
-        R = self.R; self._cam = cam; self._aus = list(aus or []); self.blitze = []; self.schein = []; e = cam.eye; fo = np.array(R.env["fogCol"]); fd = self.fogd if fog is None else fog; self._fd = fd
+        R = self.R; self._cam = cam; self._aus = list(aus or []); self.blitze = []; self.schein = []; self.wolken = []; e = cam.eye; fo = np.array(R.env["fogCol"]); fd = self.fogd if fog is None else fog; self._fd = fd
         R.lights = []; R.begin(cam, fog=fd)
         if self.decke > 0.004: R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=self.decke, lit=0.0, depth_write=False)
         if self.kul > 0.004: R.draw(self.m_kul, lit=0.0, alpha=self.kul)
@@ -804,6 +807,10 @@ class Gheluvelt:
         if art == "brit": self._leuchtspur(ta)
         if dunst > 0.004: self._dunst(ta, cam, dunst, fo)
         self._glimmen(cam); self._aus = []
+    def wolke(self, x, y, z, ag):
+        """Nacht-Runde: nach jedem Schuss ein schwaches, helles Woelkchen (rauchschwaches Pulver 1914: kaum Rauch – nur ein Hauch), das sich in 0,9 s weitet,
+        etwas steigt und vergeht; dazu glimmt die Muendung 0,1 s nach (der Blitz hoert nicht abrupt auf)."""
+        if len(x): self.wolken += list(zip(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float), np.asarray(ag, float)))
     def _glimmen(self, cam):
         """Muendungsfeuer und Laternen als kleiner heller Kern mit weichem Schein (der Kamera zugewandte, zum Rand auslaufende Scheibe) – im Dunst bleibt nur der Schein."""
         R = self.R; e_ = np.asarray(cam.eye, float); B = self.plakat(cam)
@@ -812,6 +819,13 @@ class Gheluvelt:
             if tr_ > 0.12: R.draw(self.m_blitz_w if rot == 1 else self.m_blitz, I.place(x, y, z, 0.0, s * 0.45), lit=0.0, alpha=min(0.999, tr_ * 1.5), depth_write=False)
             if rot == 0 and d > 2.5: rr = s * (2.2 + 0.085 * d); R.draw(self.m_glow, I.tr(x, y, z) @ B @ I.sc(rr, rr, rr), alpha=0.035 * (0.3 + 0.7 * tr_ ** 0.5) * min(1.0, (d - 2.5) / 6.0), lit=0.0, depth_write=False)
         for (x, y, z, r, a) in self.schein: R.draw(self.m_glow_w, I.tr(x, y, z) @ B @ I.sc(r, r, r), alpha=0.022 * a, lit=0.0, depth_write=False)
+        fo = (*np.clip(np.array(R.env["fogCol"]) * 0.5 + 0.42, 0, 1), 1.0)
+        for (x, y, z, ag) in getattr(self, "wolken", []):
+            d = float(np.linalg.norm(e_ - (x, y, z)))
+            if d < 2.0 or d > 260.0: continue
+            if 0.085 < ag < 0.20: R.draw(self.m_blitz, I.place(x, y, z, 0.0, 0.09 * (1.0 - (ag - 0.085) / 0.115)), lit=0.0, alpha=0.6 * (1.0 - (ag - 0.085) / 0.115), depth_write=False)   # Nachglimmen
+            u = ag / 0.9; rr = 0.12 + 0.55 * u ** 0.6; a = 0.16 * (1.0 - u) ** 1.5 * min(1.0, (260.0 - d) / 60.0)
+            if a > 0.004: R.draw(self.m_dunst, I.tr(x + 0.25 * u, y, z + 0.30 * u) @ B @ I.sc(rr, rr, rr), alpha=a, lit=0.0, depth_write=False, tint=fo)
     def _dunst(self, ta, cam, k, fo):
         """Ziehende Nebelschwaden um die Kamera: grosse, flache, zum Rand auslaufende Scheiben in Dunstfarbe an festen Orten der Welt, die langsam nach Sueden treiben."""
         R = self.R; e = np.asarray(cam.eye, float); B = self.plakat(cam); n = len(self.dW); col = (*np.clip(fo * 1.05, 0, 1), 1.0)

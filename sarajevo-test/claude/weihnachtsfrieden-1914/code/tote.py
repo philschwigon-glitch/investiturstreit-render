@@ -14,6 +14,7 @@ import innen as I, front
 
 FG = np.array(front.FELDGRAU); KH = np.array(front.KHAKI); HAUT = np.array(I.SKIN); LED = (0.30, 0.20, 0.12); HOLZ = (0.26, 0.17, 0.10)
 VAR = 5
+NF = 19                                                                                   # Nacht-Runde: Zwischenbilder eines Sturzes (vorher 7 – der Fall wirkte ruckhaft)
 def _n(v): v = np.asarray(v, float); return v / max(float(np.linalg.norm(v)), 1e-9)
 def _sm(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
 
@@ -120,7 +121,8 @@ def fall(u, var=0, kopf="muetze", col=None, gepaeck=True, gewehr=True, seed=0):
     E2["G"] = (dreh(E["G"][0]), dreh(E["G"][1]))
     if u < 0.18: J = _mix(L, Rk, _sm(u / 0.18))
     elif u < 0.55: J = _mix(Rk, Kn, _sm((u - 0.18) / 0.37))
-    else: w = (u - 0.55) / 0.45; J = _mix(Kn, E2, w * w * (3 - 2 * w) * 0.35 + w * w * 0.65)
+    elif u < 0.84: w = (u - 0.55) / 0.29; J = _mix(Kn, E2, (w * w * (3 - 2 * w) * 0.35 + w * w * 0.65) * 1.05)     # sackt mit Schwung zu Boden, etwas ueber die Endhaltung hinaus
+    else: w = (u - 0.84) / 0.16; J = _mix(Kn, E2, 1.05 - 0.05 * w * w * (3 - 2 * w))                                   # Aufprall: setzt sich in die Endhaltung (Nachfedern)
     if u >= 0.999: J = E2
     gw = None
     if gewehr:                                                                                            # Gewehr: in den Haenden, ab dem Ruck los, faellt bis 0,6 auf den Boden neben ihn

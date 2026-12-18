@@ -299,7 +299,7 @@ void main(){
                   + 0.004 * kn(w / 0.22 + 5.0) * clamp(1.0 - 3.0 * fw / 0.22, 0.0, 1.0));
     }
     q_br = step(vc.g * 1.28, vc.r) * step(vc.b * 1.40, vc.r) * smoothstep(0.25, 0.35, sat) * (1.0 - smoothstep(0.75, 0.85, sat)) * smoothstep(0.18, 0.26, mx)
-         * (1.0 - smoothstep(0.55, 0.70, abs(N.z))) * (1.0 - smoothstep(0.3, 1.0, curv)) * (1.0 - q_sn);
+         * (1.0 - smoothstep(0.55, 0.70, abs(N.z))) * (1.0 - smoothstep(0.3, 1.0, curv)) * (1.0 - q_sn) * (korn > 0.0 ? 1.0 : 0.0);   // nur grosse feste Netze (Bauten), nie Bewegtes
     if (q_br > 0.0) {                                       // Ziegel 25 x 7,5 cm im Verband, Fugen vertieft, Ton je Stein
       float h = vp.z / 0.075; float row = floor(h); float al0 = dot(vp.xy, vec2(-N.y, N.x)) / 0.25; float al = al0 + mod(row, 2.0) * 0.5;
       float fh = max(fwidth(h), 1e-4), fa = max(fwidth(al0), 1e-4); float fd = clamp(1.0 - max(fh, fa) * 2.5, 0.0, 1.0);
@@ -1090,13 +1090,15 @@ def bild(scene, t):
     160x90 > 2,5); ihr Anteil waechst stetig mit der Bewegung (kein Sprung). Schnelle Fahrten verwischen leicht statt zu ruckeln,
     duenne Dinge (Baeume, Pfaehle, Reihen) springen nicht mehr von Bild zu Bild. Ruhige Bilder kosten nichts extra."""
     clip = lambda x: max(0.0, min(x, scene.DUR - 1e-4))
-    if TSUB == "auto":
-        c = ausgabe(scene.frame(clip(t))); kc = _klein(c); v = _vor.get(id(scene)); _vor[id(scene)] = (t, kc)
-        if v is None or abs(v[0] + 1.0 / FPS - t) > 1e-6: return c
-        w = float(np.clip((np.abs(kc - v[1]).mean() - 2.5) / 4.0, 0.0, 1.0))
+    if TSUB == "auto":                                     # Gewicht aus der Bewegung der beiden vorigen Bilder (ein Bild Verzug, dafuer Aufrufe immer in Zeitfolge t-o, t, t+o)
+        v = _vor.get(id(scene)); w = 0.0
+        if v is not None and abs(v[0] + 1.0 / FPS - t) < 1e-6: w = v[2]
+        o = TSHUT / 3.0 / FPS; sa = ausgabe(scene.frame(clip(t - o))).astype(np.float32) if w > 0.0 else None
+        c = ausgabe(scene.frame(clip(t))); kc = _klein(c)
+        wn = 0.0 if v is None or abs(v[0] + 1.0 / FPS - t) > 1e-6 else float(np.clip((np.abs(kc - v[1]).mean() - 2.5) / 4.0, 0.0, 1.0))
+        _vor[id(scene)] = (t, kc, wn)
         if w <= 0.0: return c
-        o = TSHUT / 3.0 / FPS
-        s_ = ausgabe(scene.frame(clip(t - o))).astype(np.float32) + ausgabe(scene.frame(clip(t + o))).astype(np.float32)
+        s_ = sa + ausgabe(scene.frame(clip(t + o))).astype(np.float32)
         return np.ascontiguousarray((c.astype(np.float32) * (1.0 - 2.0 * w / 3.0) + s_ * (w / 3.0) + 0.5).clip(0, 255).astype(np.uint8))
     n = int(TSUB)
     if n <= 1: return ausgabe(scene.frame(t))
@@ -1126,7 +1128,7 @@ def run(scene):
            "-an", "-c:v", "libx264", "-crf", os.environ.get("CRF", "16"), "-preset", os.environ.get("PRESET", "medium"), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE); st = time.time()
     i0, i1 = int(round(t0 * FPS)), int(round(t1 * FPS))
-    if TSUB == "auto" and i0 > 0: bild(scene, (i0 - 1) / FPS)          # Vergleichsbild fuer die Bewegung am Stueckanfang (sonst Naht zwischen Stuecken)
+    if TSUB == "auto" and i0 > 1: bild(scene, (i0 - 2) / FPS); bild(scene, (i0 - 1) / FPS)          # Vorlauf: Bewegungsgewicht am Stueckanfang wie im durchgehenden Lauf (keine Naht zwischen Stuecken)
     for i in range(i0, i1):
         p.stdin.write(bild(scene, i / FPS).tobytes())
         if (i - i0) % 150 == 0: print(f"  Bild {i - i0}/{i1 - i0}  {time.time() - st:.0f} s", flush=True)

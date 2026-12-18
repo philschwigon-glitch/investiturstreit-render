@@ -66,7 +66,7 @@ RUNDE 12: kleine Karten 609–615 Sektor, 681–694 Lagekarte (Williamson, Wenzl
 Williamson zum Melder. 687–691 Tagebuch-Skizze (Zug am Rhein; KEIN erfundener Wortlaut, Zeilen unleserlich). 710–714 Kartenflug Muenchen -> Messines -> Bailleul.
 726–733 Lupe: Smith-Dorrien schreibt (Raum/Moebel ANNAHME). 773–777 Angriff neu: deutsche Besatzung im Anschlag ueber der Brustwehr (ANNAHME Dichte), Briten fallen
 nach tote.fall, wenige bis an den Draht; Muendungsfeuer und Erdspritzer stilisiert, kein Blut."""
-import math
+import math, tote
 import numpy as np
 from PIL import Image, ImageDraw
 import drei, gemein as KG, front, innen as I, messines as MS, blase, lechfeld as LF, natur, volk as VK
@@ -826,7 +826,7 @@ class Szene:
         """Runde 12: Netze fuer den Angriff (einmal gebaut): Sturz/Gefallene in Khaki (tote.py), die deutsche Besatzung im Anschlag ueber der Brustwehr."""
         if hasattr(self, "_an_n"): return self._an_n
         import tote, gheluvelt as GH; R, W = self.R, self.W; KHc = MS.KH
-        fall = [[R.mesh(tote.fall(j / 6.0, v, "brit", KHc)) for j in range(7)] for v in range(tote.VAR)]; tot = [R.mesh(tote.tot(v, "brit", KHc, seed=v + 11)) for v in range(tote.VAR)]
+        fall = [[R.mesh(tote.fall(j / (tote.NF - 1.0), v, "brit", KHc)) for j in range(tote.NF)] for v in range(tote.VAR)]; tot = [R.mesh(tote.tot(v, "brit", KHc, seed=v + 11)) for v in range(tote.VAR)]
         g = Geo(); self.verteidiger = []                                                                               # ANNAHME: Besatzung dicht auf dem Auftritt, Kopf und Schultern ueber der Brustwehr
         for k, dy in enumerate(np.arange(-19.0, 22.0, 2.6)):
             y = self.YI + dy + 0.4 * math.sin(k * 2.3); x = float(W.gx(y)) - 0.62; z = float(W.H(x + 0.62, y)) + 0.04 - MS.STUFE
@@ -846,7 +846,7 @@ class Szene:
             x = xe - v * max(0.0, te - ta); yy = y + dy * (x - xe) * 0.15; z = float(W.H(x, yy)); var = (i * 7 + 3) % 4; an = 0.25 * dy
             if ta < te: R.draw(self.m_blauf[int((x + 400.0) / 2.3 * NP + i * 5) % NP], I.place(x, yy, z, an) @ I.ry(0.24))
             else:
-                j = int((ta - te) / 1.1 * 6.0); R.draw(FN[var][j] if j < 6 else TN[var], I.place(x, yy, z + 0.02, an))
+                j = int((ta - te) / 1.1 * (tote.NF - 1)); R.draw(FN[var][j] if j < tote.NF - 1 else TN[var], I.place(x, yy, z + 0.02, an))
             for k_ in range(2):                                                                                       # Einschlaege: kleine Erdspritzer neben den Laufenden (stilisiert)
                 tk = te - 0.9 + 0.45 * k_ + 0.3 * math.sin(i * 1.3)
                 if 0.0 < ta - tk < 0.35 and ta < te + 0.1: staub.append(((x + 1.2 * math.sin(i + k_), yy + 1.5 * math.cos(i * 2.1 + k_), z + 0.15), (ta - tk) / 0.35))

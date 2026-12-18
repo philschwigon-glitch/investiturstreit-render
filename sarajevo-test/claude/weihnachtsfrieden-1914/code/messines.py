@@ -17,7 +17,7 @@ Ausbau der Graeben (Sandsaecke, Laufroste teils unter Wasser, Unterstandseingaen
 das Feld (Stoppelacker, Hecken, Kopfweiden, zerschossener Hof, hohes Gras, toter Baum, stehen gebliebener Wagen und Pflug im Niemandsland) sind
 typische Bilder fuer Flandern im Winter 1914, nicht fuer diese Stelle belegt. Die Leuchtkugel (24 m, Rauchspur, sinkt, pendelt, treibt) ist angenommen. Die Haeuser an den Strassen sind durchweg beschaedigt dargestellt
 (Ruinen oder halbe Daecher mit kahlen Sparren, Schutt auf der Strasse, Licht nur aus Kellerfenstern) – Grad der Zerstoerung Ende 1914 geschaetzt."""
-import math, os
+import math, tote, os
 import numpy as np
 import drei
 from drei import Geo
@@ -753,7 +753,7 @@ class Messines:
     def tote_netz(self):
         """Runde 12: Netze aus tote.py (einmal gebaut): ([Gefallene je Haltung], [[Sturz-Zwischenbilder 0..6] je Haltung])."""
         if not hasattr(self, "_tote_n"):
-            import tote; R = self.R; self._tote_n = ([R.mesh(tote.tot(v, seed=v + 3)) for v in range(tote.VAR)], [[R.mesh(tote.fall(j / 6.0, v)) for j in range(7)] for v in range(tote.VAR)])
+            import tote; R = self.R; self._tote_n = ([R.mesh(tote.tot(v, seed=v + 3)) for v in range(tote.VAR)], [[R.mesh(tote.fall(j / (tote.NF - 1.0), v)) for j in range(tote.NF)] for v in range(tote.VAR)])
         return self._tote_n
     def stellung(self, t, cam, nacht=0.0, eimer=True, ohne_laeufer=False):
         """Leben in den Graeben: Besatzung (Tag) oder Posten (Nacht), Schoepfer mit Eimer, Briten ebenso, die stillen Gefallenen im Gras."""
@@ -813,8 +813,8 @@ class Messines:
         for (nr, ts, tf) in (lauf or ()):                                                       # aufspringen – laufen (Gang haengt am Weg) – fallen – still liegen
             xe, y, a = self.tote[nr]; v = 4.6; xs_ = xe + v * (tf - ts); x = xs_ if t < ts else max(xe, xs_ - v * (t - ts)); z = float(self.H(x, y)); kipp = 1 - s1(ts - 0.35, ts, t) + s1(tf, tf + 0.4, t)
             if t > tf + 0.02:                                                                    # Runde 12: getroffen – Sturz aus dem Lauf (tote.fall, 1,1 s), dann schlaff liegen wie die Toten im Gras
-                TN, FN = self.tote_netz(); v = (1, 3, 0, 2)[nr % 4]; j = int((t - tf - 0.02) / 1.1 * 6.0)
-                R.draw(FN[v][j] if j < 6 else TN[v], I.place(x, y, z + 0.02, math.pi))
+                TN, FN = self.tote_netz(); v = (1, 3, 0, 2)[nr % 4]; j = int((t - tf - 0.02) / 1.1 * (tote.NF - 1))
+                R.draw(FN[v][j] if j < tote.NF - 1 else TN[v], I.place(x, y, z + 0.02, math.pi))
             else: m = self.m_steh if t < ts - 0.05 else self.m_lauf[int((xs_ - x) / self.LS * NP) % NP]; R.draw(m, I.place(x, y, z + 0.15 * kipp, math.pi) @ I.ry(math.pi / 2 * kipp))
             if tf - 0.30 < t < tf + 1.3:                                                        # der Schuss von drueben: Muendungsblitz und Rauch am britischen Loch
                 j = int(np.argmin(np.abs(self.loch_b[:, 1] - y))); bx_, by_ = float(self.bx(self.loch_b[j, 1])) + 1.0, float(self.loch_b[j, 1]); bz = float(self.H(bx_, by_)) + 0.35; d_ = t - (tf - 0.30)
