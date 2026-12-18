@@ -15,6 +15,15 @@ SX = (-315.0, -205.0, -95.0, 95.0, 205.0, 315.0); SY = (-291.0, -181.0, -71.0, 9
 BREIT = 7.0; HAUPT = 9.5
 def sm(a, b, x): x = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 
+def haustuer(h, xw, y, w=1.3, hh=2.5):
+    """Runde 15: Haustuer der Mietshaeuser OHNE dicht gestapelte Flaechen (B.tuer legte Rahmen 4 cm, Blatt 6 cm vor die Wand und in den Sockel bei 5 cm –
+    aus 100+ m Entfernung kaempften die Tiefenwerte, die Tuer flimmerte, Film 150 s). Jetzt: Gewaende als Kloetze 24 cm vor der Wand, Tuerblatt 20 cm vor der Wand
+    (15 cm vor dem Sockel), Klinke als kleiner Klotz. Wand bei x = xw, Front zeigt nach -x."""
+    g = 0.14; f0 = xw - 0.24; d = xw - 0.20
+    h.box((f0, y - w / 2 - g, 0.0), (xw, y - w / 2, hh + g), B.STEIN); h.box((f0, y + w / 2, 0.0), (xw, y + w / 2 + g, hh + g), B.STEIN)
+    h.box((f0, y - w / 2, hh), (xw, y + w / 2, hh + g), B.STEIN)
+    h.quads([[(d, y + w / 2, 0.0), (d, y - w / 2, 0.0), (d, y - w / 2, hh), (d, y + w / 2, hh)]], B.HOLZ)
+    h.box((d - 0.07, y - w / 2 + 0.12, 1.0), (d + 0.01, y - w / 2 + 0.22, 1.09), (0.75, 0.62, 0.25))
 def mietshaus(r, L, d, hh, putz, rot, laden=False, licht=0.0):
     """Blockrandhaus, lokal: Strassenfront bei -x (Laenge L laengs y), First laengs y, Traufe zur Strasse; 4–5 Geschosse, Fensterachsen, Haustuer, Kamine."""
     h = Geo(); a, b = d / 2, L / 2; putz = np.asarray(putz, float); f = hh + 0.42 * d; h.box((-a, -b, 0.0), (a, b, hh), putz); h.box((-a - 0.05, -b - 0.02, 0.0), (a + 0.05, b + 0.02, 0.9), putz * 0.74); h.box((-a - 0.06, -b, hh - 0.5), (a + 0.06, b, hh - 0.25), putz * 1.08)
@@ -25,7 +34,7 @@ def mietshaus(r, L, d, hh, putz, rot, laden=False, licht=0.0):
             for i in range(n):
                 y = -b + (i + 0.5) * L / n
                 if fl == 0 and sd < 0:
-                    if i == tk: B.tuer(h, -a, y, -1, 0, w=1.3, hh=2.5, stufe=False); continue
+                    if i == tk: haustuer(h, -a, y); continue
                     if laden: h.quads([[(-a - 0.05, y + 0.95, 0.6), (-a - 0.05, y - 0.95, 0.6), (-a - 0.05, y - 0.95, 2.6), (-a - 0.05, y + 0.95, 2.6)]], B.GLAS); h.box((-a - 0.10, y - 1.1, 2.6), (-a - 0.03, y + 1.1, 2.9), (0.22, 0.18, 0.14)); continue
                 B.fenster(h, sd * a, y, 1.5 + fl * 3.3, sd, 0, w=1.0, hh=1.75, licht=licht > 0 and r.random() < licht)
     for k in range(2 + int(L > 16)): B.kamin(h, r.uniform(-a * 0.5, a * 0.5), -b + L * (k + 0.5) / (2 + int(L > 16)), hh + 0.3 * (f - hh), f + 1.0)

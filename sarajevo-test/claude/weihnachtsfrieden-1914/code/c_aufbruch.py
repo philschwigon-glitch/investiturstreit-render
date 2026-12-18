@@ -8,7 +8,7 @@ Einstellungen (Filmzeit):
   102,6–106,2 Zeitstrahl 145 Tage (deckt 103,5–105,4 voll; darunter wechselt der Schauplatz auf die freie Strecke – einziger verdeckter Wechsel)
   105,4–108,4 DER ZUG IN DER LANDSCHAFT (statt des Dorfs von oben): Sommerfelder, Rauchfahne, Kamera schraeg von vorn, zieht langsam mit; die Bayernkarte legt sich
               107,6–108,4 als Ganzes darueber und zoomt 108,3–109,9 von Schwandorf auf Bayern hinaus
-  108,5–113,2 Karte: das ZUGSYMBOL faehrt die Bahnstrecke Schwandorf–Regensburg–Landshut–Muenchen sichtbar ab (Schild WENZL am Zug); Regiment, 12 Kompanien bis 120,6
+  107,6–112,8 Karte: das ZUGSYMBOL (beim Erscheinen schon unterwegs) faehrt die Bahnstrecke Schwandorf–Regensburg–Landshut–Muenchen sichtbar ab (Schild WENZL am Zug); Regiment, 12 Kompanien bis 120,6
   120,6–123,9 Kartenzoom auf Muenchen; die Karte gibt 122,9–123,9 den Hof als Ganzes frei: Blick von Sueden, hoch hinter dem Podest, frontal auf das Regiment, die Schule dahinter
   123,9–140,8 EIN stetiger Abstieg ueber die Bloecke (300 -> 3,2 m; Hervorhebungen), der Blick dreht dabei sacht von der Frontale ins Dreiviertelprofil; nah vor Wenzl
   140,8–141,8 Halt auf Wenzl (juengster Mann)
@@ -45,6 +45,15 @@ def name(o, xy, s, col=HELL, alpha=1.0, size=22):
     o.text(xy, s, "Inter-Bold.otf", size, col, alpha, "m", 2.5)
 def auf(t, a, b, d=0.35): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
 def glatt(u): return u * u * (3.0 - 2.0 * u)
+ZW = (107.6, 0.035, 0.025, 112.8)                                 # Runde 15: Zug auf der Bayernkarte ist beim Erscheinen (107,6) schon unterwegs (kurz hinter Schwandorf, rollt sichtbar), Ankunft 112,8
+def zug_weg(t):
+    """Anteil der Strecke Schwandorf -> Muenchen auf der Bayernkarte: ab 107,6 s (Karte legt sich ueber den fahrenden Zug) mit Lage 0,035 und Tempo 0,025/s (auf der nahen Karte ~50 Bildpunkte/s; beim Hinauszoomen bleibt er im Bild),
+    stetig (kubisch) bis zur Ankunft 112,8 s mit Tempo 0; davor (unsichtbar) linear zurueck."""
+    t0, u0, v0, t1 = ZW
+    if t <= t0: return max(0.0, u0 + v0 * (t - t0))
+    if t >= t1: return 1.0
+    D = t1 - t0; s = (t - t0) / D
+    return (2 * s ** 3 - 3 * s ** 2 + 1) * u0 + (s ** 3 - 2 * s ** 2 + s) * D * v0 + (-2 * s ** 3 + 3 * s ** 2) * 1.0
 T_EIN = 84.5                                                   # Beginn des Kartenflugs nach Schwandorf
 def _d0(breite_grad, lat): return KG.dist_m(breite_grad * 111320.0 * math.cos(math.radians(lat)), FOV)
 def bahn(T, D, ruhe=(False, True)):
@@ -252,9 +261,9 @@ class Szene:
                 mu = kb * (ramp(t, 108.9, 109.4) if t < 130 else 1.0); o.dot(mp, 7, AMBER, mu, outline=(255, 255, 255)); o.text((mp[0] + 16, mp[1] - 40), "MUNICH", "Inter-Bold.otf", 26, AMBER, mu, "l", 2.5)
                 if t < 130:
                     a = fern * (1 - ramp(t, 120.4, 121.2)); o.dot(sp, 7, AMBER, a, outline=(255, 255, 255)); o.text((sp[0] + 16, sp[1] - 14), "SCHWANDORF", "Inter-Bold.otf", 24, AMBER, a, "l", 2.0)
-                    Bm = weg_glatt([px(*q_)[:2] for q_ in ROUTE_SM]); um = ease(ramp(t, 108.5, 113.2)); karten.gleis(o, Bm, a); KG.ankunft(o, mp, t, 113.1, AMBER, a)      # Bahnstrecke; das Zugsymbol faehrt sie sichtbar ab
+                    Bm = weg_glatt([px(*q_)[:2] for q_ in ROUTE_SM]); um = zug_weg(t); karten.gleis(o, Bm, a); KG.ankunft(o, mp, t, 113.1, AMBER, a)      # Bahnstrecke; das Zugsymbol faehrt sie sichtbar ab
                     q = KG.auf_weg(Bm, um); q0 = KG.auf_weg(Bm, max(0.0, um - 0.02)); q1 = KG.auf_weg(Bm, min(1.0, um + 0.02)); aq = a * (1 - ramp(t, 113.5, 114.1))
-                    karten.zugsymbol(o, q, (q1[0] - q0[0], q1[1] - q0[1]), t, aq, 1.35, faehrt=min(1.0, 12.0 * um * (1.0 - um)))
+                    karten.zugsymbol(o, q, (q1[0] - q0[0], q1[1] - q0[1]), t, aq, 1.35, faehrt=min(1.0, 8.0 * (1.0 - um)))
                     o.plate((q[0] - 160, q[1] - 22, q[0] - 54, q[1] + 22), aq * 0.92); o.text((q[0] - 148, q[1] - 13), "WENZL", "Inter-Bold.otf", 24, AMBER, aq, "l", 2.5, shadow=False)
                     a = auf(t, 108.6, 113.4, 0.4); o.plate((740, 60, 1180, 126), a); o.text((960, 76), "SEPTEMBER 1914", "Inter-Bold.otf", 30, TEXT, a, "m", 3.0, shadow=False)
                     KG.tafel(o, "16TH BAVARIAN RESERVE INFANTRY REGIMENT", None, auf(t, 110.0, 113.4))
