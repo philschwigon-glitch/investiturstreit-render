@@ -66,7 +66,7 @@ ZIELE_K = [(33.0, -9.5), (32.2, -8.6), (31.0, -3.0), (30.2, -2.0), (31.5, 3.5), 
 TRAGEN = [([(2.0, 3.0), (-3.0, 6.2), (-8.0, 8.4), (-11.5, 9.6)], True, 1111.0), ([(-13.0, 2.0), (-13.8, 7.0), (-14.2, 12.4)], False, 1110.8)]   # (Weg, deutsch, Start)
 GEHER = [((30.0, -8.0), (14.0, -14.0), True, 1111.5), ((32.0, 6.0), (18.0, 12.0), True, 1111.0), ((-44.0, -2.0), (-30.0, 8.0), False, 1110.5), ((-46.0, 6.0), (-28.0, 14.0), False, 1111.8), ((28.0, 16.0), (16.0, 22.0), True, 1112.0)]
 EXTRA_ORTE = [(-15.5, 7.5, "feuer"), (12.5, 15.0, "kisten"), (1.0, 4.0, "helm"), (0.0, 24.0, "lied")]
-SPUR_A = 0.62                                                       # Deckkraft je Band der festgetretenen Platzspuren (drei Baender: Rand 0,30, Mitte ~0,66)
+SPUR_A = 0.85                                                       # Deckkraft je Band der festgetretenen Platzspuren (drei Baender: Rand 0,30, Mitte ~0,66)
 UEB = 0.32                                                          # halbe Dauer der weichen Ueberblendung zwischen zwei Einstellungen
 
 def sm(a, b, x):
@@ -376,7 +376,7 @@ class Szene:
             P = np.array(P, float); L = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0.0], np.cumsum(L)]); n = max(3, int(cum[-1] / 0.35) + 1); S = np.linspace(0.0, cum[-1], n)
             X = np.interp(S, cum, P[:, 0]); Y = np.interp(S, cum, P[:, 1]); dx, dy = np.gradient(X), np.gradient(Y); nl = np.hypot(dx, dy); nx, ny = -dy / nl, dx / nl
             ph = r.uniform(0.0, 6.3, 4); quer = 0.05 * np.sin(S * 0.9 + ph[0]) + 0.025 * np.sin(S * 2.3 + ph[1]); X = X + nx * quer; Y = Y + ny * quer
-            w = b * (0.85 + 0.22 * np.sin(S * 1.3 + ph[2]) + 0.10 * np.sin(S * 3.7 + ph[3]) + r.uniform(-0.06, 0.06, n)); luecke = r.random(n) < 0.07
+            w = b * (0.85 + 0.22 * np.sin(S * 1.3 + ph[2]) + 0.10 * np.sin(S * 3.7 + ph[3]) + r.uniform(-0.06, 0.06, n)); luecke = r.random(n) < 0.025
             for f in (1.0, 0.62, 0.30):
                 Q = [[self.W(X[i] - nx[i] * w[i] * f / 2, Y[i] - ny[i] * w[i] * f / 2, 0.05), self.W(X[i + 1] - nx[i + 1] * w[i + 1] * f / 2, Y[i + 1] - ny[i + 1] * w[i + 1] * f / 2, 0.05),
                       self.W(X[i + 1] + nx[i + 1] * w[i + 1] * f / 2, Y[i + 1] + ny[i + 1] * w[i + 1] * f / 2, 0.05), self.W(X[i] + nx[i] * w[i] * f / 2, Y[i] + ny[i] * w[i] * f / 2, 0.05)] for i in range(n - 1) if not luecke[i]]

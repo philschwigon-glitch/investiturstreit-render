@@ -276,8 +276,8 @@ void main(){
       ss = mix(1.0, acc / 16.0, sunSh);
     }
     if (nahOn > 0.0) {                                     // Runde 10: in der Naehe des Blickpunkts die feine Karte (Rand weich in die grobe ueberblenden)
-      vec4 s2 = nahVP * vec4(vp + N * nahNb, 1.0); vec3 u2 = s2.xyz * 0.5 + 0.5;
-      float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y))) * (qual > 0.5 ? smoothstep(0.04, 0.22, dot(N, sunDir)) : 1.0);   // Qualitaet: bei streifendem Licht (N.L klein) Eigenschatten-Akne der feinen Karte (Streifen auf Roecken) -> dort die grobe Karte
+      vec4 s2 = nahVP * vec4(vp + N * nahNb * (qual > 0.5 ? 1.0 + 2.5 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0)) : 1.0), 1.0); vec3 u2 = s2.xyz * 0.5 + 0.5;   // Qualitaet: groesserer Normalenversatz bei flachem Licht (Akne-Streifen)
+      float wr = smoothstep(0.0, 0.12, min(min(u2.x, 1.0 - u2.x), min(u2.y, 1.0 - u2.y))) * (qual > 0.5 ? smoothstep(0.05, 0.30, dot(N, sunDir)) : 1.0);   // Qualitaet: bei streifendem Licht (N.L klein) Eigenschatten-Akne der feinen Karte (Streifen auf Roecken) -> dort die grobe Karte
       if (wr > 0.0 && u2.z < 1.0) {
         float sb2 = 0.0004 + 0.0022 * (1.0 - clamp(dot(N, sunDir), 0.0, 1.0)); float a2 = 0.0;
         for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a2 += texture(nahTex, vec3(u2.xy + (vec2(float(i), float(j)) - 1.5 + vs4) * (nahSoft * 0.56), u2.z - sb2));
