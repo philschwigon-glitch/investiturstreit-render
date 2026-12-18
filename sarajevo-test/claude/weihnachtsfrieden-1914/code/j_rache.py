@@ -119,7 +119,7 @@ class Szene:
             if a <= 0.004: return im
             import lagekarte as LK, i_gheluvelt as IG; plan = LK.Plan((2.965, 50.836), 13.0); vor = [(p[0] - 0.012, p[1]) for p in IG.BRIT_L]   # ANNAHME: Linie nach dem 31.10. nur sinngemaess westlich des Dorfs
             E = [("strasse", IG.MENIN_ROAD, "MENIN ROAD"), ("ort", IG.YP, "YPRES", True, "o"), ("ort", IG.MN, "MENIN", False, "u"),
-                 ("linie", vor, (196, 176, 128), 1.5, "BRITISH LINE", (-4, 12)), ("pfeil", [(3.03, 50.828), (2.998, 50.834)], RED, ramp(ta, 469.8, 471.8), 2.6, None),
+                 ("linie", vor, (196, 176, 128), 1.5, "BRITISH LINE", (-4, 12)), ("pfeil", [(3.03, 50.828), (2.998, 50.834)], AMBER, ramp(ta, 469.8, 471.8), 2.6, None),
                  ("ort", IG.GV, "GHELUVELT", True, "u"), ("punkt", IG.GV, AMBER, "TAKEN", "r")]
             return LK.drauf(im, a, ta, plan, E, "ru", "GHELUVELT", "31 OCTOBER 1914")
         return lageplan.drauf(im, "gheluvelt", ramp(ta, 469.4, 470.2) * (1 - ramp(ta, 477.0, 477.8)), ta, "ru", unter="NOVEMBER 1914")   # rechts unten: rechts oben steht die Lupe
