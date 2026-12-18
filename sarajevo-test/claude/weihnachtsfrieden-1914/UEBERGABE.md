@@ -397,3 +397,19 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   Grenzwertig: a 24,6 (Abblende/Sonne), a 40–50 (~12,5), l 682–686 (≤15), m 879 (~13,7), q 1203,9 (14,9), r 1424,6 (12,8).
 - Nachrender `vast-weihnacht-104`: p Stücke 5–7, q Stück 4 (Kamera p 1177 über die Fotogruppe, q 1275 Blende). Teil 3 neu zusammengesetzt und verschickt. Nächster freier ZIEL: `-105`.
   Verbleibend grenzwertig: p 1108–1109,5 (≤16, tiefe Fahrt über den Schnee), q 1203,9 (14,9), q 1321 (14,1).
+
+## Runde 14 (18.12.) – Nacht: Bewegungen und Texturen, zwei Prüfschleifen, ganzer Film 1080p in höchster Qualität
+- **Neue Renderschalter (`drei.py`):** `SSAA=2` (Glättung, intern doppelte Größe), `QUAL=1` (Shader: Relief/Bump, Klassen Schnee/Ziegel/Laub/Stoff, Glanz,
+  Umgebungslicht, Luftperspektive; `QUAL=2` = Klassenansicht zur Fehlersuche), `TSUB=auto` (Bewegungsunschärfe nur bei Bewegung; Gewicht aus den zwei
+  vorigen Bildern, `run()` rendert dafür vor jedem Stück zwei Bilder vor -> keine Nähte), `DOF=0` (Tiefenunschärfe AUS: Höfe und weiches Bild).
+  Vast-Aufruf: `"SCALE":"1","SSAA":"2","QUAL":"1","DOF":"0","TSUB":"auto","FRIST":"14400"`. Laufzeit: 1 Szene ≈ 15–35 min auf einer 3090/4090/A40.
+- **Shader:** Pflaster, wenn `R.stein < 0` (nur Boden, `N.z>0.5`, `vp.z<0.25`; Lille). Nahschatten-Akne behoben (größerer Normalenversatz bei flachem Licht,
+  Nahkarte bei N·L < 0,3 ausgeblendet; vorher Streifen auf Mänteln, r 1350).
+- **Prüfschleifen:** 5 Prüfer über das R13-Video (~70 Befunde) -> 7 Reparatur-Helfer -> zweite Prüfung vorher/nachher (keine Rückschritte) -> 3 Helfer für den Rest.
+  Wichtigste Reparaturen: `tote._mix` (Kopf blieb beim Sturz am Boden, Hals wurde 1,4 m lang – alle Stürze), Schanzer kniet auf (k 525,5), Klettern der
+  Engländer (n 955), Sergeant ohne Transparenz (n 1024), `gheluvelt.glanz()` (runder weicher Schein statt Ringen/Rechteck), Spielfeldlinien (p, `SPUR_A 0,85`),
+  **Kamera p 1108–1110 zitterte** (Zielhöhe aus Punktboden am Graben) -> `Szene.kam` nimmt den geglätteten Boden (Gauß 1,6 m). REGEL: Kameraziel nie direkt
+  auf `G.z` an Gräben/Brustwehren setzen.
+- Gerendert: ZIEL `-117`…`-130` (`-128` Schlüsselfehler, gelöscht; `-130` = p nach Kamerareparatur). Nächster freier ZIEL: **`-131`**.
+- Bekannte Restschwächen: q 1201–1204 schneller Sturzflug aus der Karte (gewollt, aber zügig); Mütze landet 0,5 m neben dem Gefallenen; Laternenschein kleiner;
+  Gewehr auf der Brustwehr überdeckt einen Hals (q 1302–1320); Hände beim Klettern teils in Sandsäcken; Atemwolken in g_befehl schwach.
