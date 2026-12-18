@@ -27,6 +27,9 @@ ANNAHMEN (ortsueblich bzw. zur Verdeutlichung, NICHT vermessen):
   Tabakfeld aus dem Nebel auftauchen (Zeitraffer). Im Modell fallen 260 vorn und 89 durch das Feuer von hinten – die Aufteilung ist NICHT belegt.
 - Die Linien mit Pickelhaube halten 18 m hinter den letzten Bayern (naeher als wahrscheinlich, damit beide im Dunst im selben Bild stehen).
 - Der Kompaniefuehrer traegt dieselbe Muetze wie die Mannschaft; der Wortlaut seines Satzes ist ueberliefert, die Szene (er kniet vor den Liegenden) gestellt.
+- Runde 16: Strohmieten, Ruebenmieten (Zuckerrueben-Ernte Ende Oktober), ein stehen gelassener Bauernkarren und alte Granattrichter zwischen Huegel und Mulde; drei Hoefe in
+  der Mulde brennen am 29.10. (Rauch, Schein) – ortsueblich bzw. nach den Kaempfen seit dem 21.10. plausibel, Orte und Zahl gesetzt, NICHT belegt.
+  Im Nebel: dunklere/hellere Baenke und Muendungsfeuer als weicher Schein (Sinnbild fuer „schiessen auf alles, was aus dem Nebel kommt“).
 Gewalt ist stilisiert: Getroffene fallen und liegen ruhig, kein Blut."""
 import math
 import numpy as np
@@ -353,7 +356,7 @@ class Gheluvelt:
     NP = 16; NS = 12; CAP = 1300
     def __init__(self, R, seed=29):
         self.R = R; self.r = np.random.default_rng(seed); self._m = {}; self._fest = {}; self.tmp = {}; self.batch = {}; self.blitze = []; self.schein = []; self.orte = []; self.fogd = 0.0004; self._fd = 0.0004
-        self._welt(); self._baeume(); self._leute(); self._bewegtes(); self._orte(); self.art = "tag"; self._aus = []
+        self._welt(); self._baeume(); self._leute(); self._bewegtes(); self._orte(); self.art = "tag"; self._aus = []; self._r16()
 
     # -------------------------------------------------------------------------------------------- Aufbau
     def frei(self, x, y, rad=0.0, strasse=7.0):
@@ -792,12 +795,13 @@ class Gheluvelt:
                 if self.mg_an(ta, i): self.blitze.append((p[0] + 0.5, p[1], p[2], 0.42, 0))
 
     # -------------------------------------------------------------------------------------------- Bild
-    def bild(self, cam, ta, art, fog=None, nah=None, aus=None, weg=None, lichter=(), meer=0.0, dunst=0.0, front=0.0, glut=1.0, feuer=True, wega=1.0):
+    def bild(self, cam, ta, art, fog=None, nah=None, aus=None, weg=None, lichter=(), meer=0.0, dunst=0.0, front=0.0, glut=1.0, feuer=True, wega=1.0, tiefe=0.0):
         """Ein Bild der Welt; das Licht setzt vorher licht(). art = wer zu sehen ist: tag (Rastplatz am 28.10.) | abend (derselbe Platz, Feuer, Feldkueche) | nacht (Marschkolonne) |
         nebel (das Regiment hinter dem Huegel und sein Angriff) | hinten (dazu die Linien mit Pickelhauben) | brit (britische Linie am Tabakfeld, Muehle) | danach (Abend des 29.10.).
         fog = Dunstdichte (1/m; Sicht 40 m ~ 0,06); nah = Funktion(ta, cam), die die ausgearbeiteten Figuren zeichnet; aus = [(x, y, Radius)]: dort keine Mengenfiguren;
         weg = 0..1 Fortschritt der gezeichneten Angriffslinie; lichter = zusaetzliche Punktlichter (vorn in der Liste, der Renderer nutzt vier);
-        meer 0..1 = Nebeldecke von oben; dunst 0..1 = ziehende Schwaden in Augenhoehe; front 0..1 = fernes Geschuetzfeuer als weiches Flackern am Westhorizont; glut = Feuer am Rastplatz."""
+        meer 0..1 = Nebeldecke von oben; dunst 0..1 = ziehende Schwaden in Augenhoehe; front 0..1 = fernes Geschuetzfeuer als weiches Flackern am Westhorizont; glut = Feuer am Rastplatz.
+        tiefe 0..1 (Runde 16) = Staffelung im Nebel: dunklere Baenke in mittlerer Ferne, warmer Schein der brennenden Hoefe, Muendungsfeuer vorn als weicher Schein."""
         R = self.R; self._cam = cam; self._aus = list(aus or []); self.blitze = []; self.schein = []; self.wolken = []; e = cam.eye; fo = np.array(R.env["fogCol"]); fd = self.fogd if fog is None else fog; self._fd = fd
         R.lights = []; R.begin(cam, fog=fd)
         if self.decke > 0.004: R.draw(self.m_decke, I.place(e[0], e[1], e[2] - 0.02 * cam.far, 0.0, 0.55 * cam.far), alpha=self.decke, lit=0.0, depth_write=False)
@@ -810,6 +814,7 @@ class Gheluvelt:
         if art == "nacht": self._brandherde(ta, 1.0)
         for m in self.m_laub: R.draw(m)
         R.draw(self.m_pappel); R.draw(self.m_weide)
+        if self.m_r16 is not None: R.draw(self.m_r16)                                                                    # Runde 16: Mieten, Karren, Trichter zwischen Huegel und Mulde
         R.draw(self.m_fluegel, I.tr(*self.nabe) @ I.rx(0.5 + (0.22 * ta if art in ("tag", "abend") else 0.0)))
         tg = cam.target; nahb = cam.dist < 900
         if art == "tag":
@@ -828,6 +833,7 @@ class Gheluvelt:
         if art == "brit": self._briten(ta, True); self._aus_nebel(ta)
         if art == "danach": self._gefecht(T_ENDE + 5.0, nur_tote=True); self._sanitaeter(ta)
         self.raus()
+        if art in ("nebel", "brit"): self._r16_brand(ta, cam, meer)                                             # Runde 16: brennende Hoefe in der Mulde (29.10.)
         if nah is not None: nah(ta, cam)
         if art in ("tag", "danach"): self._voegel(ta, art)
         if art in ("tag", "abend") and nahb: self._kaminrauch(ta, tg, 1.0 if art == "tag" else 0.6)
@@ -839,6 +845,7 @@ class Gheluvelt:
             R.line(self.wegl, (1.0, 0.33, 0.27), 9.0, alpha=0.20 * wega, emis=1.6, meters=True, to=weg, depth="vorn", vor=0.25); R.line(self.wegl, (1.0, 0.36, 0.28), 2.6, alpha=0.95 * wega, emis=2.2, meters=True, to=weg, depth="vorn", vor=0.25)
         if art == "brit": self._leuchtspur(ta)
         if dunst > 0.004: self._dunst(ta, cam, dunst, fo)
+        if tiefe > 0.004: self._r16_tiefe(ta, cam, tiefe, fo)                                                           # Runde 16: Staffelung im Nebel, Muendungsfeuer als Schein
         self._glimmen(cam); self._aus = []
     def wolke(self, x, y, z, ag):
         """Nacht-Runde: nach jedem Schuss ein schwaches, helles Woelkchen (rauchschwaches Pulver 1914: kaum Rauch – nur ein Hauch), das sich in 0,9 s weitet,
@@ -944,6 +951,78 @@ class Gheluvelt:
             d = 0.85 * (ta - 449.6 + off); L_ = math.hypot(b[0] - a[0], b[1] - a[1]); u = min(1.0, d / L_); x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u; R.draw(self.m_sani[int(min(d, L_) / 1.55 * self.NT) % self.NT], I.place(x, y, hz(x, y), math.atan2(b[1] - a[1], b[0] - a[0])))
         k = self.kniender; R.draw(self.m_sani_k, I.place(k[0], k[1], hz(*k), 2.2))
         for p in self._laternen(ta): R.draw(self.m_laterne, I.place(p[0], p[1], p[2], 0.0, 0.34 if self._cam.dist > 40 else 0.16), lit=0.0)
+
+    # -------------------------------------------------------------------------------------------- Runde 16: Leben zwischen Huegel und Mulde, Tiefe im Nebel
+    BRAND16 = ((112.0, -158.0), (42.0, 150.0), (196.0, -300.0))                                                       # brennende Hoefe in der Mulde am 29.10. (Hofstellen aus _welt)
+    def _r16(self):
+        """Runde 16 (Leiter, Durchsicht R15, Video 6:52 = 412 s: „Pappelalleen ueber leeren Feldern“): stille Spuren des Landes zwischen Huegel und Mulde, nur im Streifen
+        x 258..322 m, in dem nie Mengenfiguren gehen oder liegen (hintere Gruppe x >= 327, Wellen vorn x <= 252, Pickelhauben x >= 377): Strohmieten, zwei Ruebenmieten
+        (Ende Oktober Zuckerrueben-Ernte in Flandern), ein stehen gelassener zweiraedriger Bauernkarren mit aufliegender Deichsel, einige alte Granattrichter der Kaempfe
+        seit dem 21.10. ANNAHMEN: Art und Orte gesetzt (ortsueblich), nicht belegt. Eigener Zufallsstrom und eigenes Netz – die Welt von Runde 15 bleibt unveraendert."""
+        R = self.R; rs = np.random.default_rng(1610); g = Geo(); self.m_r16 = None
+        for (x, y, s_) in ((284.0, 47.0, 1.0), (271.0, -66.0, 0.9), (318.0, -96.0, 1.05), (347.0, -121.0, 0.95), (298.0, -142.0, 0.85), (306.0, 104.0, 0.9)):        # Strohmieten mit Stange
+            z = hz(x, y); c = np.array((0.55, 0.47, 0.27)) * rs.uniform(0.86, 1.0)
+            g.revolve([(0.0, 0.0), (2.4 * s_, 0.0), (2.55 * s_, 1.9 * s_), (2.15 * s_, 2.7 * s_), (1.2 * s_, 3.6 * s_), (0.3 * s_, 4.15 * s_), (0.0, 4.25 * s_)], 12, c, 0.0, (x, y, z - 0.15))
+            I.limb(g, (x, y, z + 4.0 * s_), (x + 0.05, y, z + 4.9 * s_), 0.06, 0.045, (0.30, 0.24, 0.17), 5)
+        for (x, y, w) in ((264.0, 22.0, 1.62), (334.0, -84.0, 0.10)):                                                    # Ruebenmieten: lange, flache, mit Stroh und Erde gedeckte Haufen
+            z = hz(x, y); b = Geo(); b.sphere((0, 0, 0), 1.0, np.array((0.33, 0.28, 0.20)) * rs.uniform(0.92, 1.05), 0.0, 14, 7); I.add(g, b, I.tr(x, y, z - 0.35) @ I.rz(w) @ I.sc(6.5, 1.3, 1.45))
+            c = Geo(); c.sphere((0, 0, 0), 1.0, (0.50, 0.43, 0.25), 0.0, 12, 5); I.add(g, c, I.tr(x, y, z + 0.92) @ I.rz(w) @ I.sc(5.6, 0.32, 0.22))   # Strohfirst
+        x, y = 306.0, sy(306.0) - 21.0; z = hz(x, y); M = I.tr(x, y, z) @ I.rz(2.2)                                     # Bauernkarren: Achse 0,75 m, Kasten vornueber, Deichsel am Boden
+        k = Geo(); k.box((-1.15, -0.62, 0.0), (0.95, 0.62, 0.08), (0.34, 0.25, 0.16)); k.box((-1.15, -0.66, 0.0), (0.95, -0.60, 0.52), (0.36, 0.27, 0.17)); k.box((-1.15, 0.60, 0.0), (0.95, 0.66, 0.52), (0.36, 0.27, 0.17))
+        k.box((-1.21, -0.66, 0.0), (-1.15, 0.66, 0.45), (0.33, 0.24, 0.16)); k.box((0.95, -0.66, 0.0), (1.01, 0.66, 0.52), (0.33, 0.24, 0.16))
+        for sd in (-1, 1): I.limb(k, (0.9, sd * 0.42, 0.05), (3.1, sd * 0.38, 0.05), 0.05, 0.04, (0.32, 0.24, 0.15), 5)
+        I.add(g, k, M @ I.tr(0.0, 0.0, 0.80) @ I.ry(0.33))
+        w = Geo(); w.revolve([(0.08, -0.05), (0.72, -0.05), (0.76, 0.0), (0.72, 0.05), (0.08, 0.05)], 16, (0.27, 0.20, 0.13)); w.revolve([(0.0, -0.09), (0.12, -0.09), (0.12, 0.09), (0.0, 0.09)], 8, (0.22, 0.17, 0.12))
+        for sd in (-1, 1): I.add(g, w, M @ I.tr(0.0, sd * 0.80, 0.76) @ I.rx(math.pi / 2))
+        I.limb(g, tuple((M @ np.array((0.0, -0.80, 0.76, 1.0)))[:3]), tuple((M @ np.array((0.0, 0.80, 0.76, 1.0)))[:3]), 0.04, 0.04, (0.22, 0.17, 0.12), 5)
+        for (cx, cy, rr) in ((262.0, 18.0, 1.5), (289.0, 62.0, 1.9), (316.0, -88.0, 1.3), (300.0, 4.0, 1.2), (268.0, -96.0, 1.7), (311.0, 122.0, 1.4)):   # alte Granattrichter: Erdwall als Ring
+            zc = hz(cx, cy)
+            for j in range(10): a_ = j * 2 * math.pi / 10; b_ = a_ + 2 * math.pi / 10 + 0.15; I.limb(g, (cx + rr * math.cos(a_), cy + rr * math.sin(a_), zc - 0.04), (cx + rr * math.cos(b_), cy + rr * math.sin(b_), zc - 0.04), 0.17, 0.17, (0.33, 0.27, 0.19), 6)
+        self.m_r16 = R.mesh(g)
+        self.r16_bank = np.stack([rs.uniform(0, 90, 18), rs.uniform(0, 90, 18), rs.uniform(12.0, 20.0, 18), rs.uniform(0.3, 1.2, 18)], 1)   # dunkle Nebelbaenke: Ort im 90-m-Raster, Radius, Hoehe
+        self.r16_mf = np.stack([rs.uniform(190.0, 300.0, 40), rs.uniform(-95.0, 95.0, 40), rs.uniform(1.1, 2.4, 40), rs.uniform(0.0, 9.0, 40), rs.uniform(427.9, 431.0, 40)], 1)   # Feuerschein hinter der Kuppe: x, y, Periode, Phase, Beginn
+    def _r16_brand(self, ta, cam, meer):
+        """Brennende Hoefe in der Mulde (ANNAHME: Gehoefte um Geluveld brannten nach den Kaempfen seit dem 21.10.; diese drei gesetzt): duenne, langsam steigende Rauchsaeule
+        (weiche Scheiben, Farbe und Deckung mit dem Dunst verrechnet) und ein warmer Schein am Boden, den die Nebeldecke daempft. Ruhig: ein Zyklus ~33 s, nichts springt."""
+        R = self.R; e = np.asarray(cam.eye, float); B = self.plakat(cam); fd = self._fd; fo = np.array(R.env["fogCol"])
+        for i, (x, y) in enumerate(self.BRAND16):
+            z = hz(x, y); d0 = float(np.linalg.norm(e - (x, y, z)))
+            if d0 > 1400.0: continue
+            for j in range(12):
+                u = (ta * 0.030 + j / 12.0 + 0.37 * i) % 1.0; px, py, pz = x - 20.0 * u - 34.0 * u * u, y - 12.0 * u - 10.0 * u * u, z + 5.0 + 66.0 * u; rr = 4.0 + 30.0 * u
+                d = float(np.linalg.norm(e - (px, py, pz))); v = math.exp(-d * fd); a = 0.08 * math.sin(math.pi * u) ** 0.8 * v * (1.0 - 0.4 * u)   # Pruefung 420 s: Saeule wirkte von oben dunkel wie eine Windhose -> heller, breiter, oben auslaufend
+                if a > 0.003: c = np.array((0.54, 0.53, 0.52)) * v + fo * (1.0 - v); R.draw(self.m_dunst, I.tr(px, py, pz) @ B @ I.sc(rr, rr, rr), alpha=a, lit=0.0, depth_write=False, tint=(*np.clip(c, 0, 1), 1.0))
+            fl = 0.92 + 0.05 * math.sin(ta * 1.7 + 2.0 * i) + 0.03 * math.sin(ta * 3.1 + i); v = math.exp(-d0 * fd * 0.22)
+            glanz(self.R, e, (x, y, z + 3.0), 12.0 + 0.03 * d0, 0.22 * v * fl, (1.0, 0.58, 0.28), 1.5, 2.6)
+    def _bank(self, e, p, r, fl, alpha, col):
+        """Flache, weiche Nebelbank (Runde 16): glatte Scheibe ohne Stufen wie glanz(), aber unbeleuchtet in Dunstfarbe (kein Leuchten), senkrecht auf fl gestaucht."""
+        p = np.asarray(p, float); n0 = e - p; d = float(np.linalg.norm(n0)); n0 /= d; q = round(min(0.6, r / d) / 0.02) * 0.02
+        up = np.array((0.0, 0.0, 1.0)); u1 = np.cross(up, n0); u1 /= np.linalg.norm(u1); u2 = np.cross(n0, u1)
+        M = np.eye(4); M[:3, 0] = u1 * r; M[:3, 1] = u2 * r * fl; M[:3, 2] = n0 * r; M[:3, 3] = p
+        self.R.draw(_glanz_netz(self.R, col, 0.0, q, 1.5), M, alpha=min(0.99, alpha), lit=0.0, depth_write=False)
+    def _r16_tiefe(self, ta, cam, k, fo):
+        """Staffelung im Nebel (Runde 16, Leiter: 396–440 s „sehr grau und eintoenig“): (1) dunklere Nebelbaenke in mittlerer Ferne (14–70 m, ortsfest, weich) – Nahes bleibt
+        davor, Fernes liegt dahinter: hell–dunkel–hell; (2) der warme Schein der brennenden Hoefe, im dichten Nebel nur als breiter, schwacher Hof (Sinnbild); (3) ab T_AUF
+        Muendungsfeuer vorn: das Feuer selbst liegt hinter der Kuppe, zu sehen ist nur sein kurzer, weicher Schein im Nebel darueber (wer schiesst, bleibt unsichtbar). Kein Blut."""
+        R = self.R; e = np.asarray(cam.eye, float); B = self.plakat(cam); fd = self._fd; Bk = self.r16_bank; dk = (*np.clip(np.asarray(fo) * 0.62 + np.array((0.0, 0.01, 0.03)), 0, 1), 1.0)
+        dn = float(np.clip(0.022 / max(fd, 1e-4), 0.0, 1.0))                                                               # dichter Nebel (Sicht < 40 m): kaum dunkle Baenke, nur hellere Ferne
+        gx = np.floor((e[0] - Bk[:, 0]) / 90.0 + 0.5) * 90.0 + Bk[:, 0]; yy = Bk[:, 1] - 0.45 * ta; gy = np.floor((e[1] - yy) / 90.0 + 0.5) * 90.0 + yy
+        for i in range(len(Bk)):
+            px, py = float(gx[i]), float(gy[i]); d = math.hypot(px - e[0], py - e[1])
+            if d < 20.0 or d > 85.0: continue
+            w_ = sst(32.0, 52.0, d); a = k * (0.065 + 0.02 * w_) * min(1.0, (d - 20.0) / 10.0) * min(1.0, (85.0 - d) / 15.0); r = Bk[i, 2]                     # nah: dunkler, fern: heller als der Dunst
+            c = (np.asarray(dk[:3]) * dn + np.asarray(fo) * (1.0 - dn)) * (1.0 - w_) + np.clip(np.asarray(fo) * 1.14 + 0.02, 0, 1) * w_; c = tuple(float(round(v_ * 32.0) / 32.0) for v_ in c)   # Farbe gerastert: Netz-Cache klein
+            if a > 0.002: self._bank(e, (px, py, hz(px, py) + Bk[i, 3]), r, 0.20, a, c)
+        for i, (x, y) in enumerate(self.BRAND16):
+            z = hz(x, y); d = float(np.linalg.norm(e - (x, y, z)))
+            fl = 0.90 + 0.06 * math.sin(ta * 1.3 + 2.0 * i) + 0.04 * math.sin(ta * 2.9 + i); glanz(R, e, (x, y, z + 2.0), 10.0 + 0.08 * d, k * 0.24 * math.exp(-d * fd * 0.045) * fl, (1.0, 0.60, 0.30), 1.4, 2.4)
+        if ta > T_AUF:
+            for (x, y, P, ph, t0) in self.r16_mf:
+                if ta < t0: continue
+                u = (ta + ph) % P
+                if u > 0.30: continue
+                b = math.exp(-u / 0.12); z = hz(x, y) + 6.0 + 2.0 * hsh(x, y); d = float(np.linalg.norm(e - (x, y, z))); a = k * 0.32 * b * math.exp(-d * fd * 0.08) * min(1.0, (ta - t0) / 0.8)
+                if a > 0.004: glanz(R, e, (x, y, z), 8.0 + 0.05 * d, a, (1.0, 0.68, 0.40), 1.5, 2.6)   # das Feuer selbst bleibt hinter der Kuppe; man sieht nur den Schein im Nebel darueber
 
     # -------------------------------------------------------------------------------------------- Orte der Nahaufnahmen: feiner Boden
     def _orte(self):

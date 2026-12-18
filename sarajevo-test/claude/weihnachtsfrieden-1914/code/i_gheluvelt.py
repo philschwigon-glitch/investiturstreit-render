@@ -19,7 +19,13 @@ Tafel „ABOUT 3,000 MEN“ (anteil): die Gesamtstaerke am 29.10. ist NICHT bele
 Gefallene/Stuerze ueberall aus tote.py (schlaff, nie im Anschlag); 40 Bayern laufen naeher an das Tabakfeld heran und fallen dort (1:06 „Briten treffen“).
 Strasse bei den Graebern (391–394): Wegkapellchen, Granattrichter, Telegrafenmasten, Karren im Graben, liegen gelassene Tornister – Sinnbild, Orte gesetzt.
 RUNDE 15: Gefechtsplan (432–463) mit je einem Punkt pro Mann des Modells (Bernstein Bayern, Rot Briten, Feldgrau-Blau Wuerttemberger/Sachsen, grau Gefallene), Legende oben in der
-Karte statt Beschriftungen; britische Linie in den Karten rot und bis in den Kartenrand verlaengert (ANNAHME zum Verlauf bei BRIT_L)."""
+Karte statt Beschriftungen; britische Linie in den Karten rot und bis in den Kartenrand verlaengert (ANNAHME zum Verlauf bei BRIT_L).
+RUNDE 16 (Leiter, Durchsicht R15): (a) Gefechtsplan 432–463: Truppen als Kompanieblöcke aus Punkten mit Luecken statt Baendern (_gv_bloecke); Briten rot, Deutsche feldgrau
+(Bayern hell, Wuerttemberger/Sachsen blaugrau), Wenzl Bernsteinring, Legende wie bisher. DARSTELLUNG/ANNAHME: ein Punkt = Stellvertreter fuer 3–8 Maenner des Modells,
+Blockteilung sinnbildlich (keine belegte Kompaniegliederung), Staerken/Verluste unveraendert die des Modells. (b) 409–420 (Blick ueber die Nebeldecke): Strohmieten, Ruebenmieten,
+ein stehen gelassener Bauernkarren, alte Trichter zwischen Huegel und Mulde; drei brennende Hoefe in der Mulde (Rauch durch die Nebeldecke, warmer Schein darunter)
+(gheluvelt._r16, ANNAHMEN dort; Kraehen ausprobiert und verworfen: wirkten als Puenktchen-Unruhe). Marschkolonne/Fuhrwerk auf der Strasse NICHT: westlich des Huegels lag vor dem Angriff Niemandsland. (c) Nebel 397–440
+(tiefe=): weiche dunklere Baenke nah, hellere fern, warmer Schein der brennenden Hoefe als breiter Hof, ab 427,7 Muendungsfeuer vorn nur als weicher Schein."""
 import math
 import numpy as np
 from PIL import Image
@@ -115,7 +121,7 @@ class Szene:
         G, N = self.G, self.N; v = self.P["D"](t); cam = kam(v); h = v[6]; k = sm(3.0, 17.0, h); fd = math.exp(math.log(0.058) + (math.log(0.0011) - math.log(0.058)) * sm(2.5, 13.0, h))
         if k > 0.0: G.licht("frueh", zu="nebel", w=0.8 * k, hell=1.0 - 0.12 * k)
         else: G.licht("frueh", zu="weiss", w=0.62 * sm(425.2, 431.5, t))
-        G.schatten(None); auf_ = t > T_AUF; G.bild(cam, t, "nebel", nah=N.nebel, fog=fd, dunst=1.0 - k, meer=k, weg=float(np.interp(t, [413.3, 414.3, 416.6, 418.8], [0.0, 0.16, 0.58, 1.0])) if 413.3 < t < 420.6 else None, wega=1.0 - sm(419.4, 420.5, t), front=0.0)
+        G.schatten(None); auf_ = t > T_AUF; G.bild(cam, t, "nebel", nah=N.nebel, fog=fd, dunst=1.0 - k, meer=k, weg=float(np.interp(t, [413.3, 414.3, 416.6, 418.8], [0.0, 0.16, 0.58, 1.0])) if 413.3 < t < 420.6 else None, wega=1.0 - sm(419.4, 420.5, t), front=0.0, tiefe=1.0 - k)   # Runde 16: tiefe (Staffelung, warmer Schein, Muendungsfeuer)
         o = Overlay(cam); KG.tafel(o, "29 OCTOBER 1914", "AROUND 6 A.M. · FOG · YOU CAN'T SEE 40 METRES", auf(t, 397.9, 403.0))
         KG.schild(o, tuple(N.wz), "WENZL", auf(t, 404.0, 406.4, 0.3), dx=120, dy=-120, size=22, fill=AMBER)
         for (p, s, a, b, col) in (((332.0, -8.0), "THE HILL", 413.5, 420.0, TEXT), ((150.0, 2.0), "THE HOLLOW", 414.4, 420.0, TEXT), ((-130.0, -4.0), "THE NEXT SLOPE", 416.7, 420.0, TEXT)):
@@ -124,7 +130,7 @@ class Szene:
         karte(o, auf(t, 423.4, 431.3), sm(428.5, 429.6, t)); return self.fertig(o, 0.5)
     def s_F(self, t):
         G, N = self.G, self.N; cam = kam(self.P["F"](t)); G.licht("frueh", zu="weiss", w=0.80); G.schatten(None); bx, by, _ = G.MO["tabak"]
-        G.bild(cam, t, "brit", nah=N.brit, aus=[(bx, by, 7.4)], fog=0.0105, dunst=0.7); o = Overlay(cam)
+        G.bild(cam, t, "brit", nah=N.brit, aus=[(bx, by, 7.4)], fog=0.0105, dunst=0.7, tiefe=0.6); o = Overlay(cam)
         KG.schild(o, G.nabe, "GELUVELD WINDMILL", auf(t, 432.2, 435.4, 0.3), dx=-170, dy=-70, size=24, fill=RED, sub="MACHINE GUNS"); p = G.briten[30]
         KG.schild(o, (p[0], p[1], hz(*p) + 0.5), "BRITISH REGULARS", auf(t, 434.8, 438.2, 0.3), dx=110, dy=-150, size=24, fill=KH_T, sub="IN A TOBACCO FIELD"); return self.fertig(o, 0.55)
     def s_G1(self, t):
@@ -197,7 +203,7 @@ def _gv_geo(ta):
 # Runde 15 (Nutzer, Teil 2 1:11 = 443,4: „zu viel los“): jeder Mann ein kleiner Punkt, je Gruppe eine Farbe (Bernstein = Wenzls Regiment, Rot = Briten, helles
 # Feldgrau-Blau = Wuerttemberger und Sachsen), Gefallene als kleine graue Punkte; kein HILL/WINDMILL/HOLLOW/TOBACCO FIELD/Truppennamen mehr in der Karte, sondern eine
 # Legende unter der Karte. Die Punkte sind die Maenner des Modells (gheluvelt.py, dieselben Formeln wie Gheluvelt._gefecht) – reine Funktion der Zeit.
-P_BAY = AMBER; P_BRIT = (226, 74, 60); P_WS = (150, 190, 226); P_TOT = (132, 132, 124)
+P_BRIT = (226, 74, 60)                                                                                              # Runde 16: P_BAY/P_WS/P_TOT neu (feldgrau) bei _gv_bloecke
 def _gv_maenner(G, ta):
     """-> (Bayern lebend, gefallen, Briten, Wuerttemberger/Sachsen) als (n, 2)-Felder in Modellmetern."""
     lb, tb = [], []
@@ -208,6 +214,41 @@ def _gv_maenner(G, ta):
     if ta > T_HINTEN - 3.0: Q = G.pickel; tm = (Q.x0 - Q.xh) / Q.v; ws = np.stack([Q.x0 - np.clip(ta - T_HINTEN, -3.0, tm) * Q.v, Q.y], 1)
     br = np.concatenate([G.briten, np.array([(p[0] + 2.0 * j, p[1] + 2.0 * (j % 2)) for p in G.luken[:1] for j in range(-2, 3)]).reshape(-1, 2)])   # die MG-Bedienung an der Muehle
     return np.concatenate(lb), np.concatenate(tb), br, ws
+# Runde 16 (Leiter, Durchsicht R15 ~443 s: „die Formationen sehen aus wie Baender/Streifen, nicht wie Truppen“): die Karte zeigt jede Gruppe als KOMPANIEBLOECKE aus
+# einzelnen Punkten mit Luecken dazwischen. Briten rot (Regel: britische Linie rot), Deutsche feldgrau (Bayern helles Feldgrau, Wuerttemberger/Sachsen blaugrau),
+# Wenzl bleibt der Bernsteinring, Gefallene kleine dunkle Punkte. ANNAHMEN/DARSTELLUNG (keine neuen Zahlen): (1) ein Punkt steht fuer mehrere Maenner des Modells
+# (jeder k-te Mann einer Reihe, k = 3..8 je nach Gruppe, damit die Punkte bei 0,42 px/m getrennt bleiben); lebt/faellt der Stellvertreter, so der Punkt – der Anteil der
+# Gefallenen bleibt der des Modells. (2) Die Blockteilung (4–5 Bloecke je Linie, Luecken = 30 % der Blockbreite, nur quer zur Angriffsrichtung) ist Kartendarstellung
+# („Kompanien“ sinnbildlich), keine belegte Gliederung; Staerken und Verluste bleiben die des Modells (Kopf von gheluvelt.py: dort als Sinnbild vermerkt).
+# (3) Einreihige Linien (Wellen vorn, Briten) werden als Doppelreihe versetzt gezeichnet (+-2,5 m), damit ein Block entsteht.
+P_BAY = (206, 212, 180); P_WS = (138, 172, 206); P_TOT = (112, 114, 106); P_RAND = (22, 24, 26)
+def _bl(y, y0, y1, nb, f=0.70):
+    """Quer zur Angriffsrichtung in nb Bloecke teilen: jeder Block wird um seine Mitte auf f gestaucht (Luecke dazwischen). Reine Darstellung."""
+    b = (y1 - y0) / nb; k = np.clip(np.floor((np.asarray(y, float) - y0) / b), 0, nb - 1); c = y0 + (k + 0.5) * b; return c + (np.asarray(y, float) - c) * f
+def _gv_bloecke(G, ta):
+    """-> dict Gruppe -> (lebend (n, 2), gefallen (m, 2)) als Kartenpunkte in Modellmetern (nach Blockdarstellung). Gleiche Bewegungsformeln wie _gv_maenner/Gheluvelt._gefecht."""
+    R = {}
+    A = G.hinten; n = len(A.x0); i = np.arange(n); row, c = i // 110, i % 110; rep = (c % 8) == np.where(row % 2 == 0, 1, 5)                # 6 Glieder: jeder 8. Mann, Glieder versetzt
+    t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(np.minimum(ta, A.tf) - t2, 0, tm) * A.v; y = _bl(A.y, -67.0, 67.0, 4); d = ta >= A.tf
+    R["bay"] = [[np.stack([x, y], 1)[rep & ~d]], [np.stack([x, y], 1)[rep & d]]]
+    F = G.vorn; n = len(F.x0); i = np.arange(n); c = i % 125; rep = (c % 4) == 1; te = np.minimum(F.tf, F.tl)
+    x = F.x0 - F.v * np.maximum(0.0, np.minimum(ta, te) - T_AUF - 0.8 * F.h) + np.where((c // 4) % 2 == 0, -2.5, 2.5); y = _bl(F.y, -94.0, 95.0, 5); d = ta >= F.tf
+    R["bay"][0].append(np.stack([x, y], 1)[rep & ~d]); R["bay"][1].append(np.stack([x, y], 1)[rep & d])
+    E = G.raus_nebel; n = len(E.x0); rep = (np.arange(n) % 4) == 0; da = ta >= E.t0; x = E.x0 - E.v * np.clip(np.minimum(ta, E.tf) - E.t0, 0.0, None); d = ta >= E.tf
+    R["bay"][0].append(np.stack([x, E.y], 1)[rep & da & ~d]); R["bay"][1].append(np.stack([x, E.y], 1)[rep & da & d])
+    R["bay"] = [np.concatenate(L) for L in R["bay"]]
+    R["ws"] = [np.zeros((0, 2)), np.zeros((0, 2))]
+    if ta > T_HINTEN - 3.0:
+        Q = G.pickel; n = len(Q.x0); c = np.arange(n) % 95; ln = np.arange(n) // 95; rep = (c % 5) == np.where(ln == 0, 1, 3); tm = (Q.x0 - Q.xh) / Q.v
+        x = Q.x0 - np.clip(ta - T_HINTEN, -3.0, tm) * Q.v; R["ws"] = [np.stack([x, _bl(Q.y, -71.0, 73.0, 4)], 1)[rep], np.zeros((0, 2))]
+    Bp = np.asarray(G.briten); n = len(Bp); i = np.arange(n); vorn_ = Bp[:, 0] > -186.0; rep = np.where(vorn_, i % 3 == 0, i % 3 == 1)        # Briten: vordere Linie am Feldrand, zweite Linie dahinter
+    x = Bp[:, 0] + np.where((i // 3) % 2 == 0, -2.5, 2.5); y = _bl(Bp[:, 1], 22.0, 138.0, 4, 0.74); br = np.stack([x, y], 1)[rep]
+    mg = np.array([(p[0] + 2.0 * j, p[1] + 2.0 * (j % 2)) for p in G.luken[:1] for j in (-2, 0, 2)]).reshape(-1, 2)                                # MG-Bedienung an der Muehle
+    R["brit"] = [np.concatenate([br, mg]), np.zeros((0, 2))]
+    return R
+def _punkte(E, P, col, r):
+    """Punkte mit dunklem Rand (bleiben auch dicht nebeneinander einzeln lesbar)."""
+    if len(P): L = [tuple(p) for p in P]; E += [("punkte", L, P_RAND, r + 0.5, 0.92), ("punkte", L, col, r, 1.0)]
 def _gv_plan(ta, G=None):
     """Gefechtsplan im Modell (x Ost, y Nord, m)."""
     import lagekarte as LK
@@ -217,14 +258,16 @@ def _gv_plan(ta, G=None):
     wx = float(np.interp(ta, [427.7, 433.5], [392.0, 352.0]))
     if ta < 456.8:
         if G is not None:
-            lb, tb, br, ws = _gv_maenner(G, ta); E += [("punkte", [tuple(p) for p in tb], P_TOT, 0.6, 0.75), ("punkte", [tuple(p) for p in br], P_BRIT, 0.9), ("punkte", [tuple(p) for p in lb], P_BAY, 0.85)]
-            if len(ws): E.append(("punkte", [tuple(p) for p in ws], P_WS, 0.85))
+            K = _gv_bloecke(G, ta)                                                                                       # Runde 16: Kompanieblöcke aus Punkten (siehe _gv_bloecke)
+            for gr_ in ("bay", "ws"):
+                if len(K[gr_][1]): E.append(("punkte", [tuple(p) for p in K[gr_][1]], P_TOT, 0.85, 0.95))
+            _punkte(E, K["brit"][0], P_BRIT, 1.3); _punkte(E, K["bay"][0], P_BAY, 1.35); _punkte(E, K["ws"][0], P_WS, 1.35)
         if 431.5 < ta < 441.5: E += [("schuss", (-174.0, 95.0), (180.0, 0.0), P_BRIT), ("schuss", tuple(GH.MUEHLE), (200.0, -15.0), P_BRIT)]
         if ta > 453.2: E.append(("schuss", (384.0, -20.0), (wx + 4.0, -14.0), P_WS))
         E += [("punkte", [(wx, -9.0)], (26, 30, 30), 9.0, 0.85), ("punkt", (wx, -9.0), AMBER, None)]                     # Wenzl: dunkler Hof, damit der Punkt im Bernstein seines Regiments zu sehen ist
         leg = [(P_BAY, "16TH BAVARIANS", "punkt"), (P_BRIT, "BRITISH", "punkt")] + ([(P_WS, "WÜRTTEMBERGERS + SAXONS", "punkt")] if ta > 440.0 else []) + [(AMBER, "WENZL", "ring")]
     else:
-        if G is not None: E.append(("punkte", [tuple(p) for p in G.briten], P_BRIT, 1.05))
+        if G is not None: _punkte(E, _gv_bloecke(G, ta)["brit"][0], P_BRIT, 1.2)
         E += [("kreuze", (150.0, 0.0), 26, 70.0), ("kreuze", (330.0, 0.0), 14, 45.0), ("kreuze", (-80.0, 40.0), 10, 40.0), ("text", (150.0, -150.0), "349 DEAD", (236, 236, 228), 12.0), ("punkt", (352.0, 14.0), AMBER, None)]
         leg = [(P_BRIT, "BRITISH", "punkt"), (AMBER, "WENZL", "ring")]
     E.append(("mass", 200.0, "200 M")); return plan, E, leg
