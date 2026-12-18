@@ -32,6 +32,8 @@ RUNDE 12 (Rueckmeldung quellen/runde12-rueckmeldung.md, Teil 1):
   32,9–42,8 EIN Zeitstrahl oben mittig: grosses Datum 28 DECEMBER 1914 laeuft 34,0–40,2 zurueck bis 1 AUGUST 1914 („August first“ 40,19); kein gelber Strich mehr.
             Der Kartenflug nach Schwandorf beginnt schon bei 33,6 (vorher 35,9) und ist dadurch langsamer; die runde Oeffnung zeigt frueher Gelaende (2,2 km statt 0,9 km).
   74,7–76,2 „the enemy“ als Zeitungsausschnitt ueber der Buendniskarte (zeitung.py), die Karte bleibt.
+RUNDE 15 (Nutzer): Zoom in die Karte nach Schwandorf 2 s schneller (Stadtbild wie bisher bei 39,0 jetzt bei 37,0), danach 37,6–42,3 wie bisher 39,6–44,3 (nur 2 s frueher),
+  die Fahrt zwischen den Leuten auf den Anschlag zu dauert 42,3–46,7 statt 44,3–46,7; ab 46,7 alles unveraendert (Umrechnung zeit_alt()).
   ANNAHMEN Runde 12: Die Namen der Eltern sind in den Quellen des Projekts und in einer Websuche nicht zu finden -> „HIS PARENTS“ ohne Namen; ihr Bild ist ein
   Beispielbild (Kleidung um 1914, Atelieraufnahme), kein Portraet. Steckbrief nur mit Belegtem: Alter 18 (Sprecher), aus Schwandorf (Brief an die Eltern dort),
   Gefreiter (Sprecher 9:07 „Lance Corporal“; Quellenzitat „Gefreiter Josef Wenzl“), 2. Kompanie, 16. Bayer. Reserve-Infanterie-Regiment (Sprecher 1:50, 2:00)."""
@@ -46,6 +48,16 @@ ROT, GRAU, HELL = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224)
 import os as _os
 RUNDE12 = _os.environ.get("A_BRIEF_R11") is None                                            # Runde 12 (Karte bleibt 15,7–24,4, Zeitstrahl, frueherer Flug); A_BRIEF_R11=1 = Fassung Runde 11
 FLUG0 = 33.6 if RUNDE12 else 35.9                                                           # Beginn des Kartenflugs nach Schwandorf (= Wechsel der Welt unter der voll deckenden Karte)
+# Runde 15 (Nutzer): der Zoom in die Karte nach Schwandorf (bisher 33,6–39,6, jetzt 33,6–37,6) ist 2 s schneller fertig (der Stand von bisher 39,0 s ist jetzt bei 37,0 s), die gewonnenen 2 s bekommt die Fahrt zwischen den Leuten auf den Anschlag zu
+# (vorher 44,3–46,7, jetzt 42,3–46,7). Zeitumrechnung Filmzeit -> Zeit des bisherigen Kamerawegs: Tempofaktor weich 1 -> 1,63 -> 1 (33,6–37,6) und 1 -> 0,44 -> 1 (42,3–46,68);
+# ab 46,68 s und vor 33,6 s unveraendert (Sprecher, Tafeln und Zeitstrahl behalten ihre Zeiten). Reine Funktion der Zeit (feste Tabelle).
+def _platte(t, a, b, r):
+    return (0.5 - 0.5 * np.cos(np.pi * np.clip((t - a) / r, 0, 1))) * (0.5 - 0.5 * np.cos(np.pi * np.clip((b - t) / r, 0, 1)))
+_ZT = np.linspace(33.6, 46.68, 13081); _ZR = 1.0 + (2.0 / (37.6 - 33.6 - 0.8)) * _platte(_ZT, 33.6, 37.6, 0.8) - (2.0 / (46.68 - 42.3 - 0.8)) * _platte(_ZT, 42.3, 46.68, 0.8)
+_ZU = 33.6 + np.concatenate(([0.0], np.cumsum(0.5 * (_ZR[1:] + _ZR[:-1]) * np.diff(_ZT)))); _ZU = 33.6 + (_ZU - 33.6) * (46.68 - 33.6) / (_ZU[-1] - 33.6)
+def zeit_alt(t):
+    """Filmzeit -> Zeitpunkt des bisherigen Kamerawegs (Runde 15); ausserhalb 33,6–46,68 identisch."""
+    return t if t <= 33.6 or t >= 46.68 else float(np.interp(t, _ZT, _ZU))
 K = KG.Karte1914
 FRONT_LL = (front.LON0 + front.UNTERSTAND[0] / front.MX, front.LAT0 + front.UNTERSTAND[1] / front.MY); SCHW = (12.109, 49.327)
 # Westfront Ende 1914, grob (Kueste – Ypern – Arras – Noyon – Reims – Verdun – Vogesen – Schweizer Grenze); Naeherung, siehe annahmen-modell.md
@@ -124,12 +136,13 @@ class Szene:
 
     def s_o(self, t):
         """Lage im Kartenflug nach Schwandorf (0 = Karte, 1 = vor dem Anschlag)."""
+        if RUNDE12: t = zeit_alt(t)                                                         # Runde 15: schnellerer Zoom, laengere Fahrt auf den Anschlag
         if t <= FLUG0: return 0.0
         t = min(t, 46.68)
         return float(np.clip((self._ld0 - float(self._ld(t))) / (self._ld0 - math.log(4.0)), 0.0, 1.0))
     def k_zeitung(self, t):
         """Kamera 46,4–52,0: vom Anschlag ueber Wenzls Schulter in das Zeitungsbild (eine stetige Kurve, schliesst mit Ort und Tempo an den Anflug an)."""
-        w, l, az, el, fov = (float(v) for v in self._kz(min(t, 52.3))); a, b = self._zp; return Cam(a + (b - a) * w, math.exp(l), az, el, fov)
+        w, l, az, el, fov = (float(v) for v in self._kz(min(zeit_alt(t) if RUNDE12 else t, 52.3))); a, b = self._zp; return Cam(a + (b - a) * w, math.exp(l), az, el, fov)
     def s_f(self, t):
         """Lage im Kartenflug an der Front: 1 = im Unterstand, 0 = Europakarte (hinaus 9,3–15,7; herein 17,2–23,1). Monotone Kurve des Abstands: nahe am Boden langsam, waehrend des Kippens massvoll."""
         if t <= 9.3 or t >= 23.1 and not RUNDE12: return 1.0
@@ -258,7 +271,7 @@ class Szene:
                 e_["skyCol"] = tuple(c * ks for c in e_["skyCol"]); e_["gndCol"] = tuple(c * k for c, k in zip(e_["gndCol"], (kg, kg * 1.04, kg * 1.10)))
             S.baum_tint = (0.20, 0.27, 0.10, 0.42) if drei.LOOK else None
             tw = t - 30.0; zu = t - 31.0; pl = Lb.plakat
-            cam = self.fl_o.stand(self.s_o(t))[0] if t < 44.8 else self.k_zeitung(t)
+            cam = self.fl_o.stand(self.s_o(t))[0] if (zeit_alt(t) if RUNDE12 else t) < 44.8 else self.k_zeitung(t)
             if t < 52.3:
                 rad = float(np.clip(cam.dist * 3.0, 40.0, 520.0)); w = (520.0 - rad) / 480.0; li = Lb.bewegte(tw, zu); Lb.akteure(tw)
                 Lb.schatten(li, (SW.KERN[0] + (pl[0] - SW.KERN[0]) * w, SW.KERN[1] + (pl[1] - SW.KERN[1]) * w, 365.0), rad); self._sonne = "o"; S.bild(cam, tw); Lb.bild(tw, zu, cam=cam, liste=li)
@@ -342,7 +355,7 @@ class Szene:
         if not an_front:
             a = pulse(t, 38.5, 43.0, 0.4, 0.4)
             if a > 0: KG.tafel(o, "SCHWANDORF", "SATURDAY, 1 AUGUST 1914", a)
-            a = ramp(t, 39.1, 39.5) * (1 - ramp(t, 40.3, 40.7))
+            tk = zeit_alt(t) if RUNDE12 else t; a = ramp(tk, 39.1, 39.5) * (1 - ramp(tk, 40.3, 40.7))          # Ortsnamen haengen am Kamerabild (Runde 15: mit dem Zoom frueher)
             if a > 0: S = self.S; KG.schild(o, S.p3(*SW.BLASTURM, 26.0), "BLASTURM", a * 0.9, 60, -50, 22, TEXT); KG.schild(o, S.turmuhr, "ST. JAKOB", a * 0.9, 70, -60, 22, TEXT); KG.schild(o, S.p3(-330.0, 480.0, 1.0), "NAAB", a * 0.9, -60, 50, 22, TEXT)
             a = pulse(t, 44.6, 47.5, 0.35, 0.4)
             if a > 0: KG.tafel(o, "MOBILIZATION", "GERMAN EMPIRE · 1 AUGUST 1914", a, farbe=ROT)
