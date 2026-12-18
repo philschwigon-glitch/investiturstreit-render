@@ -65,7 +65,10 @@ mit Himmelsspiegel; 1-m-Marke an der Wasserkante; Nachtlicht in der Kopf-Nahaufn
 RUNDE 12: kleine Karten 609–615 Sektor, 681–694 Lagekarte (Williamson, Wenzl, Regimentsstab, Weg des Melders; unten rechts). 682–685,4 Flug statt Schnitt von
 Williamson zum Melder. 687–691 Tagebuch-Skizze (Zug am Rhein; KEIN erfundener Wortlaut, Zeilen unleserlich). 710–714 Kartenflug Muenchen -> Messines -> Bailleul.
 726–733 Lupe: Smith-Dorrien schreibt (Raum/Moebel ANNAHME). 773–777 Angriff neu: deutsche Besatzung im Anschlag ueber der Brustwehr (ANNAHME Dichte), Briten fallen
-nach tote.fall, wenige bis an den Draht; Muendungsfeuer und Erdspritzer stilisiert, kein Blut."""
+nach tote.fall, wenige bis an den Draht; Muendungsfeuer und Erdspritzer stilisiert, kein Blut.
+RUNDE 15 (Rueckmeldung Teil 2, Punkte 6–8): 681,5–684,1 Ortswechsel ueber die Karte (Williamson -> Regimentsstab als Weg, k_wechsel), echte Sicht erst ab
+683,3 hinter dem Melder, ruhige Fahrt bis 687,6 (FLUG_B). 687,4–690,8 Lupe „HIS DIARY“: die Zugszene (Abteil, Schreiber wie f_fahrt) statt der Skizze;
+Landschaft am Fenster sinnbildlich (ANNAHME wie abteil.py). 710,9–714,0 EIN Kartenflug Muenchen -> Flandern (flugkarte) statt Zoom-hinein/Zoom-heraus."""
 import math, tote
 import numpy as np
 from PIL import Image, ImageDraw
@@ -82,8 +85,10 @@ WESTFRONT = [(2.75, 51.14), (2.93, 50.90), (3.00, 50.84), (2.90, 50.76), (2.89, 
 BESETZT_F = WESTFRONT[4:17] + [(5.90, 49.20), (5.82, 49.52), (5.47, 49.50), (4.85, 49.80), (4.88, 50.15), (4.15, 49.98), (4.22, 50.27), (3.65, 50.33), (3.28, 50.52), (3.15, 50.78), (2.92, 50.72)]   # Nordfrankreich hinter der Front (grob)
 T_SCHUSS = 614.78                                                                                                   # „and you're dead“
 # Mitte und halbe Dauer der weichen Ueberblendungen; halbe Dauer 0 = Wechsel unter einer deckenden Karte
-FLUG_A, FLUG_B = 682.0, 686.4                                                                                    # Runde 12: Flug Williamson -> Melder
-SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.3, 0.3) if drei.LOOK else (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
+FLUG_A, FLUG_B = 683.3, 687.6                                                                                    # Runde 15: echte Sicht ab 683,3 am Hof, ruhige Fahrt hinter den Melder bis 687,6
+KW_EIN, KW_AUS = (681.5, 682.1), (683.3, 684.1)                                                                   # Runde 15: Ortswechsel Williamson -> Stab ueber die Karte (ein-/ausblenden)
+KF_A, KF_B = 710.9, 714.0                                                                                        # Runde 15: EIN durchgehender Kartenflug Muenchen -> Flandern (vorher zwei Karten, Zoom kehrte um)
+SCHNITT = ((615.95, 0.45), (626.4, 0.5), (647.05, 0.45), (651.75, 0.4), (657.5, 0.0), (682.3, 0.0) if drei.LOOK else (682.9, 0.5), (694.75, 0.45), (704.45, 0.4), (708.6, 0.0), (754.0, 0.0), (761.0, 0.0))
 EIN = ((621.9, 92.0, 30.0, 1.2), (622.5, 150.0, -22.0, 1.0), (623.3, -70.0, 44.0, 1.1), (623.9, 118.0, 62.0, 1.3), (624.8, -112.0, 8.0, 1.0), (625.3, 80.0, 86.0, 1.1), (625.8, -84.0, 70.0, 1.2), (626.3, 140.0, 18.0, 1.0))   # Zeit, x ab Grabenmitte, y ab YW, Groesse
 HAUPT = (("BERLIN", 13.40, 52.52), ("VIENNA", 16.37, 48.21), ("PARIS", 2.35, 48.86), ("LONDON", -0.12, 51.51))
 
@@ -352,11 +357,18 @@ class Szene:
         im, px0 = self.karte(key); mp0 = np.array(px0(*mitte)); C = np.array((960.0, 540.0)); c = mp0 - (np.array(ziel, float) - C) / z; QS = drei.QS; w, h = 1920 * QS / z, 1080 * QS / z
         im = im.transform(im.size, Image.AFFINE, (1.0 / z, 0.0, c[0] * QS - w / 2, 0.0, 1.0 / z, c[1] * QS - h / 2), Image.BILINEAR, fillcolor=im.getpixel((2, 2))); return im, (lambda lo, la: tuple((np.array(px0(lo, la)) - c) * z + C))   # affin: Rand ausserhalb der Karte in Kartenfarbe
     def flugkarte(self, key, ta):
-        """Runde 12 (Nutzer 5:38–5:39: Schwenk statt Wechsel): Muenchen-Karte zoomt auf Messines, die Flandernkarte uebernimmt bei Messines und zieht sich auf Bailleul auf."""
+        """Runde 15 (Nutzer 5:39 -> 5:41 „nicht aus einem Guss“; vorher zoomte die Muenchen-Karte 6-fach hinein und die Flandernkarte gleichzeitig 2,2-fach HERAUS,
+        die Massstaebe passten beim Ueberblenden um den Faktor ~8 nicht): EIN Kartenflug KF_A..KF_B, Breite logarithmisch 11,6° -> 0,46°, Messines gleitet von
+        seiner Stelle in der Muenchen-Karte an seine Stelle in der Flandernkarte. Beide Kartenstile werden je Bild fuer DENSELBEN Ausschnitt neu gezeichnet
+        (K.bild ~0,1 s) – die Ueberblendung der Stile (s_general, km) wechselt nur Farben, nie den Massstab."""
         if not drei.LOOK: return self.karte(key)
-        mm, mb = np.array(self.karte("mu")[1](*MESS)), np.array(self.karte("ba")[1](*MESS))
-        if key == "mu": u = sm(ta, 710.4, 712.4); return self.kzoom2("mu", math.exp(math.log(6.0) * u), MESS, mm + (mb - mm) * u)
-        u = sm(ta, 711.6, 713.8); return self.kzoom2("ba", math.exp(math.log(2.2) * (1 - u)), MESS, mb)
+        if ta <= KF_A or ta >= KF_B: return self.karte("mu" if ta <= KF_A else "ba") if key == ("mu" if ta <= KF_A else "ba") else self._flugbild(key, 0.0 if ta <= KF_A else 1.0)
+        return self._flugbild(key, sm(ta, KF_A, KF_B))
+    def _flugbild(self, key, s):
+        mm, mb = np.array(self.karte("mu")[1](*MESS)), np.array(self.karte("ba")[1](*MESS)); w = math.exp(math.log(11.6) + (math.log(0.46) - math.log(11.6)) * s); p = mm + (mb - mm) * s
+        lon0 = MESS[0] - (p[0] - 960.0) * w / 1920.0; c = math.cos(math.radians(MESS[1])); lat0 = MESS[1] + (p[1] - 540.0) * w * c / 1920.0; c = math.cos(math.radians(lat0)); lat0 = MESS[1] + (p[1] - 540.0) * w * c / 1920.0; lon0, lat0 = float(lon0), float(lat0)   # Python-Zahlen: mit numpy-Skalaren rechnet K.bild die Schummerung falsch (Rauschen)
+        if key == "mu": return self.K.bild(lon0, lat0, w, {K.D: (GRAU, 0.75)}, fluesse=("Rhein", "Rhine"))
+        return self.K.bild(lon0, lat0, w, {K.B: (HELL, 0.10), K.F: (HELL, 0.10)})
     def regnen(self, o, t, a):
         if a <= 0.004: return
         lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; P = self.regen
@@ -592,8 +604,9 @@ class Szene:
         for j in range(3): ph = (ta / 3.2 + j / 3.0) % 1.0; R.draw(self.m_ring, I.place(0.3, 0.0, -0.09, 0.0, 0.30 + 0.9 * ph), alpha=0.55 * (1 - ph))
         return self.lbild(ta)
     def s_will(self, ta):
-        R, W = self.R, self.W; ka = 1 - ramp(ta, 660.2, 660.95)
+        R, W = self.R, self.W; ka = 1 - ramp(ta, 660.2, 660.95); kw = sm(ta, *KW_EIN) if drei.LOOK else 0.0
         if ka > 0.999: o = self.leer(); self.k_plug(o, ta, 1.0); return self.ende(o)
+        if kw > 0.999: o = self.leer(); self.k_wechsel(o, ta, 1.0); return self.ende(o)
         YS, xs, zf = self.YS, self.xs, self.zfs; A_ = 1.7; yc = YS + A_; el = 8.0; d = 7.3 - 0.6 * sm(ta, 660.0, 676.0); lb = None; le_ = sm(ta, 676.5, 677.5) * (1 - sm(ta, 682.2, 682.9))
         nacht = 0.80 * (0.5 - 0.5 * math.cos(2 * math.pi * (ta - 669.75) / 3.33)) if 669.75 < ta < 676.41 else 0.0; nick = sm(ta, 674.6, 675.6) * (1 - sm(ta, 676.6, 677.4))
         if le_ > 0: lb = self.bachbild(ta)
@@ -621,7 +634,7 @@ class Szene:
                 v = float(np.clip(ph - k + 0.5, 0.0, 1.0)); xx = x0 + 24 + 138 * k; col = AMBER if k % 2 == 0 else (120, 150, 220); o.plate((xx, y0 + 22, xx + 124, y0 + 78), az * (0.25 + 0.75 * v), fill=tuple(int(c * (0.25 + 0.55 * v)) for c in col), border=col); o.text((xx + 62, y0 + 36), s_, "Inter-Bold.otf", 22, TEXT, az * (0.4 + 0.6 * v), "m", 1.5, shadow=False)
             o.text((x0 + 24, y0 + 100), "2 DAYS · 2 NIGHTS · STANDING", "Inter-Medium.otf", 22, HELL, az, "l", 1.5, shadow=False)
         if lb is not None: KG.lupe(o, lb, (1500, 400), 255, anker=px2(cam, kp), titel="50 HOURS", unter="THE LITTLE RIVER BACK HOME", seite="u", ein=le_)
-        self.k_plug(o, ta, ka); return self.ende(o, nacht)
+        self.k_plug(o, ta, ka); self.k_wechsel(o, ta, kw); return self.ende(o, nacht)
 
     # ------------------------------------------------------------------------------------------------ F · der Meldegaenger
     def hofbild(self, cam, ta, nacht=0.0, fog=None):
@@ -635,6 +648,31 @@ class Szene:
                 x, y, z, w = self.auf_pfad(s); x, y = x - 1.0 * math.sin(w), y + 1.0 * math.cos(w); R.draw(self.m_melder[int(-s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w + math.pi))
     def auf_pfad(self, s):
         Q, S, Z = self.pfad; s = float(np.clip(s, 0.0, S[-1] - 0.05)); x = float(np.interp(s, S, Q[:, 0])); y = float(np.interp(s, S, Q[:, 1])); x2 = float(np.interp(s + 0.6, S, Q[:, 0])); y2 = float(np.interp(s + 0.6, S, Q[:, 1])); return x, y, float(np.interp(s, S, Z)), math.atan2(y2 - y, x2 - x)
+    def zugbild(self, ta):
+        """Runde 15 (Nutzer 5:18: oben rechts statt der Skizze „die Zugszene von damals“): Lupenbild – der Mann aus der 1. Kompanie schreibt im Abteil
+        3. Klasse in sein Notizbuch, wie in f_fahrt (229–233 s): dieselbe Einrichtung (abteil.innen_geo), dieselben Mitreisenden (leute_geo) und derselbe
+        Schreiber (abteil.schreiber); draussen zieht die Landschaft vorbei. Eigene kleine Welt im Ursprung (wie bachbild), eigenes Licht (Oktobermorgen).
+        ANNAHME wie in abteil.py (Bauart, Sitzordnung); kein Gesicht, kein lesbarer Wortlaut."""
+        import abteil as AB
+        R, W = self.R, self.W
+        if not hasattr(self, "m_abteil"): self.m_abteil = R.mesh(AB.innen_geo(True)); self._ab_land = self._abteil_land()
+        t_ = 220.0 + (ta - 687.4)                                                                                    # Schreibzeit wie in f_fahrt (Zeile je 3,3 s), ohne das Aufsehen 229–231
+        R.env = dict(sunDir=(-0.25, 0.75, 0.6), sunCol=(1.10, 0.96, 0.80), skyCol=(0.62, 0.62, 0.66), gndCol=(0.36, 0.30, 0.24), fogCol=(0.86, 0.82, 0.74), zenith=(0.78, 0.80, 0.84), stars=0.0)
+        R.lights = [((0.0, 1.0, 1.6), 3.2, (1.0, 0.88, 0.66))]
+        W._mesh("ab_schr", AB.schreiber(t_), False); W._mesh("ab_leute", AB.leute_geo(t_), False); ms, ml = W.tmp["ab_schr"], W.tmp["ab_leute"]; Ms = I.place(-0.86, -0.30, 0.0, 0.0)
+        R.sonne([self.m_abteil], center=(0.0, 0.0, 1.0), radius=4.0, soft=2.0, staerke=0.30); W._schatten = None
+        cam = Cam((-0.62, -0.28, 0.90), 3.0, 340.0, 12.0, 30.0); R.begin(cam, fog=0.0)
+        m_land, m_himmel = self._ab_land; x = -((t_ * 3.5) % 60.0); R.draw(m_himmel, I.tr(0, 0, 0), lit=0.0, tint=(0.80, 0.84, 0.90, 1.0)); R.draw(m_land, I.tr(x, 0, 0), lit=0.0); R.draw(m_land, I.tr(x + 60.0, 0, 0), lit=0.0)
+        R.draw(self.m_abteil); R.draw(ml); R.draw(ms, Ms)
+        return self.lbild()
+    def _abteil_land(self):
+        """Landschaft vor dem Abteilfenster (wie abteil.Abteil: Haeuser, Baeume, Hang; wiederholt sich alle 60 m) und heller Himmel."""
+        k = Geo(); r = np.random.default_rng(5); k.box((-40, 9.0, -6.0), (100, 9.2, 1.2), (0.46, 0.56, 0.62)); k.box((-40, 8.0, -6.0), (100, 8.1, 0.9), (0.46, 0.50, 0.30))
+        for i in range(34):
+            x = -38 + 4.0 * i + r.uniform(-1, 1); h = r.uniform(0.9, 1.6); c = ((0.80, 0.74, 0.62), (0.74, 0.66, 0.54), (0.84, 0.80, 0.70))[i % 3]
+            if i % 4 == 3: I.limb(k, (x, 6.5, 0.4), (x, 6.5, 1.3), 0.05, 0.04, (0.25, 0.18, 0.12), 5); k.sphere((x, 6.5, 1.75), 0.5, (0.36, 0.44, 0.20), 0.0, 8, 6)
+            else: k.box((x - 0.5, 6.3, 0.3), (x + 0.5, 7.0, 0.3 + h), c); k.box((x - 0.56, 6.25, 0.3 + h), (x + 0.56, 7.05, 0.42 + h), (0.52, 0.24, 0.18))
+        h = Geo(); h.box((-60, 30, -8), (120, 30.2, 12), (1, 1, 1)); return self.R.mesh(k), self.R.mesh(h)
     def tagebuch(self, o, ta, a):
         """Runde 12 (Nutzer 5:17: kurzer Tagebucheintrag oben rechts, Zug): aufgeschlagenes Tagebuch des Mannes aus der 1. Kompanie – unleserliche Zeilen (KEIN erfundener
         Wortlaut), daneben eine kleine Bleistiftskizze: der Zug am Rhein. Der Inhalt („die Brust zu eng am Rhein“) steht nur im Sprechertext."""
@@ -653,28 +691,39 @@ class Szene:
         for j in range(3): o.dot((cx - 92 + 9 * j, cy - 28 - 11 * j), 4 + 2 * j, (120, 120, 126), a * 0.45)
         o.line([(cx - 40, cy - 70), (cx - 22, cy - 92), (cx - 6, cy - 80), (cx + 10, cy - 104), (cx + 30, cy - 76), (cx + 60, cy - 66)], bl, 1.8, a * 0.6)   # Burg/Hang als Strich
         o.text((x0 + w / 2, y0 + h + 22), "HIS DIARY · ON THE RHINE, OCTOBER 1914", "Inter-Bold.otf", 18, TEXT, a, "m", 1.5)
+    def k_wechsel(self, o, ta, a):
+        """Runde 15 (Nutzer 5:07–5:11: „auf der Karte zeigen, von wo nach wo wir uns bewegen“, vorher schneller Flug ueber das Feld): Karte Messines,
+        Williamsons Graben -> Regimentsstab als Weg; die Karte zoomt zuegig auf den Hof, dann setzt die echte Sicht dort ein (s_melder ab KW_AUS)."""
+        if a <= 0.004: return
+        wl, hf, wz = ll((self.xs, self.YS)), ll(self.hof), ll((self.gx, MS.YW)); m0 = ((wl[0] + hf[0]) / 2, (wl[1] + hf[1]) / 2 - 0.0015)
+        b0 = max(0.045, 3.2 * abs(hf[0] - wl[0])); b1 = b0 / 2.6; u = sm(ta, 682.5, 684.1); b = math.exp(math.log(b0) + (math.log(b1) - math.log(b0)) * u)
+        lon0, lat0 = m0[0] + (hf[0] - m0[0]) * u, m0[1] + (hf[1] - m0[1]) * u
+        im, px = self.K.bild(float(lon0), float(lat0), float(b), {K.B: (HELL, 0.10), K.F: (HELL, 0.10)}); self.lege(o, im, a); grund(o, px, a, haeuser=False)
+        KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, (150, 150, 160), 3.0, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, ROT, 4.0, a)  # Runde 15: britische Linie rot wie in allen Karten
+        mp = px(*MESS); o.dot(mp, 5, DIM, a * 0.9); o.text((mp[0] + 12, mp[1] - 26), "MESSINES", "Inter-Bold.otf", 20, DIM, a * 0.9, "l", 2.5)
+        q = px(*wl); o.dot(q, 8, KHAKI, a, outline=(255, 255, 255)); o.text((q[0] - 16, q[1] - 34), "WILLIAMSON", "Inter-Bold.otf", 22, KHAKI, a, "r", 2.0)
+        z = px(*wz); o.dot(z, 6, AMBER, a * 0.9, outline=(255, 255, 255)); o.text((z[0] + 14, z[1] + 10), "WENZL'S TRENCH", "Inter-Medium.otf", 16, AMBER, a * 0.9, "l", 1.5)
+        h = px(*hf); P = bez(q, h, -0.10); w = sm(ta, 682.1, 683.2); KG.weg(o, P, w, AMBER, a, 4.0)
+        th = a * ramp(ta, 682.6, 683.1); o.dot(h, 8 + 16 * (1 - ramp(ta, 683.0, 684.0)), AMBER, th * 0.3); o.dot(h, 8, AMBER, th, outline=(255, 255, 255)); o.text((h[0] + 18, h[1] - 12), "REGIMENTAL STAFF", "Inter-Bold.otf", 24, TEXT, th, "l", 2.0)
+        x0, y0 = 96.0, 900.0; L = px(2.90 + 0.5 / 70.43, 50.75)[0] - px(2.90, 50.75)[0]; o.line([(x0, y0), (x0 + L, y0)], HELL, 2.5, a * 0.9); o.line([(x0, y0 - 7), (x0, y0 + 7)], HELL, 2.5, a * 0.9); o.line([(x0 + L, y0 - 7), (x0 + L, y0 + 7)], HELL, 2.5, a * 0.9); o.text((x0 + L / 2, y0 - 30), "500 M", "Inter-Medium.otf", 16, HELL, a * 0.9, "m", 1.5)
     def s_melder_cam(self, ta):
         L = float(self.pfad[1][-1]); s = L - 1.2 - 1.32 * (695.6 - ta); x, y, z, w = self.auf_pfad(s); x1, y1, z1, w1 = self.auf_pfad(s + 1.5); azc = 90.0 - math.degrees(self.auf_pfad(s - 1.0)[3]) * 0.5 - math.degrees(w1) * 0.5
         return Cam((x + 0.9 * math.cos(w), y + 0.9 * math.sin(w), z + 1.45), 6.4 - 0.6 * sm(ta, 683.0, 694.0), azc + 9.0, 7.0, 40.0)
     def s_melder(self, ta):
-        R, W = self.R, self.W; L = float(self.pfad[1][-1]); v = 1.32; s = L - 1.2 - v * (695.6 - ta); x, y, z, w = self.auf_pfad(s); az = 90.0 - math.degrees(w)
+        R, W = self.R, self.W; ez = auf(ta, 687.4, 690.8, 0.45) if drei.LOOK else 0.0; lz = self.zugbild(ta) if ez > 0.004 else None   # Runde 15: Lupe Zug (vor dem Hofbild rendern: eigenes Licht)
+        L = float(self.pfad[1][-1]); v = 1.32; s = L - 1.2 - v * (695.6 - ta); x, y, z, w = self.auf_pfad(s); az = 90.0 - math.degrees(w)
         x1, y1, z1, w1 = self.auf_pfad(s + 1.5); azc = 90.0 - math.degrees(self.auf_pfad(s - 1.0)[3]) * 0.5 - math.degrees(w1) * 0.5
         cam = Cam((x + 0.9 * math.cos(w), y + 0.9 * math.sin(w), z + 1.45), 6.4 - 0.6 * sm(ta, 683.0, 694.0), azc + 9.0, 7.0, 40.0)
-        if drei.LOOK and ta < FLUG_B:                                                                                   # Runde 12 (Nutzer 5:08–5:10: Kameraschwenk statt Schnitt): ueber Williamsons Graben hinauf, ostwaerts, hinab hinter den Melder
-            c1 = self.s_melder_cam(FLUG_B); mx_, my_ = (self.xs + c1.target[0]) / 2, (self.YS + c1.target[1]) / 2; a1 = c1.az
-            while a1 - 180.0 > 180.0: a1 -= 360.0
-            while a1 - 180.0 < -180.0: a1 += 360.0
-            keys = [(FLUG_A, (self.xs - 0.2, self.YS - 0.5, self.zfs + 1.2, 10.0, 180.0, 40.0, 40.0)), (683.5, (mx_ - 250.0, my_, self.zs, 700.0, (180.0 + a1) / 2, 55.0, 40.0)),
-                    (685.1, (c1.target[0], c1.target[1], c1.target[2], 70.0, a1 - 4.0, 28.0, 40.0)), (FLUG_B, (c1.target[0], c1.target[1], c1.target[2], c1.dist, a1, c1.el, 40.0))]
-            cam = MS.fahrt(keys, ta)
-            if ta < 683.4:                                                                                              # Williamsons Abschnitt (sonst nur im Schnittbild gezeichnet)
-                for m in self.m_forst: self.R.draw(m)
-                self.R.draw(self.m_tief); self.R.draw(self.m_nachbarn); self.williamson(ta, 0.0)
+        if drei.LOOK and ta < KW_AUS[0]: o = self.leer(); self.k_wechsel(o, ta, 1.0); return self.ende(o)   # Runde 15: bis hier nur die Karte (Ortswechsel)
+        if drei.LOOK and ta < FLUG_B:                                                                                   # Runde 15 (Nutzer 5:11: „ab da deutlich langsamer“): die echte Sicht setzt hinter dem Melder ein (16 m, 20°)
+            u = sm(ta, FLUG_A, FLUG_B); a1 = cam.az                                                                     # und senkt sich in EINER weichen Bewegung hinter den Melder (Ziel folgt ihm; Abstand log.)
+            cam = Cam(cam.target, math.exp(math.log(16.0) + (math.log(cam.dist) - math.log(16.0)) * u), a1, 20.0 + (cam.el - 20.0) * u, 40.0)
         self.hofbild(cam, ta)
         R.draw(self.m_melder[int(s / 1.42 * self.NM) % self.NM], I.place(x, y, z, w))
         for j in range(2): u = (ta * 0.45 + j * 0.5) % 1.0; R.draw(W.m_rauch, I.place(x + (0.28 + 0.3 * u) * math.cos(w), y + (0.28 + 0.3 * u) * math.sin(w), z + 1.58 + 0.12 * u, 0.0, 0.05 + 0.13 * u), alpha=0.28 * (1 - u) * (u < 0.6), depth_write=False)
-        o = Overlay(cam); self.regnen(o, ta, 0.35 * self.regen_a(cam))
-        KG.schild(o, (x, y, z + 1.15), "THE MAN FROM THE 1ST COMPANY", auf(ta, 686.4, 690.6), 170, -150, 26, TEXT); KG.tafel(o, "A DIFFERENT DECEMBER", None, auf(ta, 683.4, 686.2)); KG.tafel(o, "DISPATCH RUNNER", "REGIMENTAL STAFF · SINCE NOVEMBER 1914", auf(ta, 690.9, 694.4)); self.tagebuch(o, ta, auf(ta, 687.4, 690.8, 0.4))
+        o = Overlay(cam); self.k_wechsel(o, ta, 1.0 - sm(ta, *KW_AUS) if drei.LOOK and ta < KW_AUS[1] else 0.0); self.regnen(o, ta, 0.35 * self.regen_a(cam))
+        KG.schild(o, (x, y, z + 1.15), "THE MAN FROM THE 1ST COMPANY", auf(ta, 686.4, 690.6), 170, -150, 26, TEXT); KG.tafel(o, "A DIFFERENT DECEMBER", None, auf(ta, 683.4, 686.2)); KG.tafel(o, "DISPATCH RUNNER", "REGIMENTAL STAFF · SINCE NOVEMBER 1914", auf(ta, 690.9, 694.4)); self.tagebuch(o, ta, auf(ta, 687.4, 690.8, 0.4) if not drei.LOOK else 0.0)
+        if lz is not None: KG.lupe(o, lz, (1640.0, 250.0), 190, anker=px2(cam, (x, y, z + 1.78)), titel="HIS DIARY", unter="ON THE RHINE, OCTOBER 1914", seite="l", ein=ez)
         return self.ende(o)
     def s_hof(self, ta):
         R, W = self.R, self.W; fx, fy = self.hof; zh = self.zh
@@ -825,7 +874,7 @@ class Szene:
         if e1 > 0 and kb < 1: lb1 = self.lupenwelt(ta, 0.0)
         if e2 > 0 and kb < 1: lb2 = self.lupenwelt(ta, 0.82)
         es = auf(ta, 726.0, 733.2, 0.6) if drei.LOOK else 0.0; ls_ = self.stube(ta) if es > 0.004 else None                # Runde 12: der General schreibt
-        o = self.leer(); km = ramp(ta, 711.9, 712.5) if drei.LOOK else ramp(ta, 711.6, 712.4)
+        o = self.leer(); km = sm(ta, 711.95, 712.95) if drei.LOOK else ramp(ta, 711.6, 712.4)
         if km < 1: self.k_brief(o, ta, 1.0)
         if kb < 1:
             self.k_bailleul(o, ta, km); d = sm(ta, 725.2, 726.2) * raus; o.plate((-10, -10, 1930, 1090), 0.45 * d * km, fill=(6, 9, 16), border=(6, 9, 16), radius=0); self.blatt(o, ta, d)
@@ -915,7 +964,7 @@ class Szene:
         else:                                                                                                          # Runde 12 (Nutzer: kleine Karte enger, wer wo ist, von wo nach wo)
             a = auf(ta, 608.8, 615.3, 0.8)
             if a > 0.004: im = lageplan.abschnitt(im, a, ta, "graben_dt2", unter="WENZL'S TRENCH · DECEMBER 1914")
-            a = auf(ta, 680.6, 694.2, 0.8)
+            a = auf(ta, 680.6, 694.2, 0.8) * (1 - sm(ta, *KW_EIN) * (1 - sm(ta, *KW_AUS)))                         # Runde 15: waehrend der grossen Karte (Ortswechsel) ausgeblendet
             if a > 0.004:
                 import lagekarte as LK; wl, hf = ll((self.xs, self.YS)), ll(self.hof); wz = ll((self.gx, MS.YW)); plan = LK.Plan(((wl[0] + hf[0]) / 2 + 0.002, (wl[1] + hf[1]) / 2 + 0.002), 4.2)
                 E = [("linie", self.linie_d, (226, 64, 52), 2.4, "GERMAN", (6, -10)), ("linie", self.linie_b, (196, 176, 128), 1.6, "BRITISH", (6, 12)), ("ort", MESS, "MESSINES", True, "o"),
