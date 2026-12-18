@@ -419,7 +419,15 @@ class Szene:
             (1195.0, (-0.2, -23.8, 0.95, 15.5, -19.0, 14.0, 34.0)), (1196.7, (-0.5, -23.6, 1.0, 42.0, -24.0, 30.0, 34.0)),
             (1197.9, (-0.5, -23.6, 1.0, 95.0, -28.0, 40.0, 34.0)), (1199.8, (-0.5, -23.6, 1.0, 430.0, -30.0, 52.0, 34.0))]   # die letzten zwei nur fuer q_messines (fliegt aus dieser Welt weiter hinauf)
     def kam(self, ta):
-        k = KG.fahrt(self.KEYS, ta); t = self.W(k.target[0], k.target[1], k.target[2]); return drei.Cam(t, k.dist, k.az, k.el, k.fov)
+        k = KG.fahrt(self.KEYS, ta); du, dv = float(k.target[0]), float(k.target[1])
+        # Runde 14: Zielhoehe aus dem GEGLAETTETEN Boden (Mittel ueber 4 m) – der Punktboden springt an Graben/Brustwehr und liess die Kamera bei 1108–1110 s zittern
+        zs = [self.G.z(CU + du + a, CV + dv + b) * w for a, b, w in self._zk()]; t = (self.x0 + CU + du, self.y0 + CV + dv, float(sum(zs)) + float(k.target[2]))
+        return drei.Cam(t, k.dist, k.az, k.el, k.fov)
+    def _zk(self):
+        if not hasattr(self, "_zkern"):
+            pts = [(a, b, math.exp(-(a * a + b * b) / (2 * 1.6 ** 2))) for a in np.linspace(-4.0, 4.0, 9) for b in np.linspace(-4.0, 4.0, 9)]
+            sw = sum(p[2] for p in pts); self._zkern = [(a, b, w / sw) for a, b, w in pts]
+        return self._zkern
 
     # ---- alle Figuren zur Zeit ta -> (Geo, Merkpunkte)
     def akt(self, ta, lupe_brit=False):
