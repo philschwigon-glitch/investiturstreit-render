@@ -138,7 +138,7 @@ class Nah:
     def pk_ort(self, ta, i): dx, dy = self.PK[i][:2]; x = 377.0 + dx + rest(ta + 0.1 * i); y = -6.5 + dy; return x, y, hz(x, y)
     def pickel(self, ta, cam):
         """Wuerttemberger/Sachsen in der Gasse vor der Kamera: Pickelhaube mit Ueberzug; sie gehen vor, halten (446,3), legen an (ab 451,9) und schiessen (453,4)."""
-        G = self.G; g = Geo()
+        G = self.G
         for i, (dx, dy, art, bart) in enumerate(self.PK):
             x, y, z = self.pk_ort(ta, i); d = rest(ta + 0.1 * i); t1 = T_FEUER - 1.5 + 0.12 * i; an = sm(t1, t1 + 0.6, ta); rec = 0.0; fl = False; steht = sm(T_HALT - 0.6, T_HALT + 0.7, ta + 0.1 * i)
             for n in range(3):
@@ -146,9 +146,11 @@ class Nah:
                 if ta >= tj: rec = max(rec, math.exp(-(ta - tj) * 9.0)); fl = fl or ta - tj < 0.07
             if d > 0.005: f = nah("pickel", art, bart=bart, walk=(-d / I.zyklus(None, "walk", 1.75) + 0.3 * i) % 1.0, tempo="walk", lean=0.10, reach=TRAG, h=1.75)
             else: r1 = np.array((0.14 - 0.04 * rec, -0.18, 1.37)); l1 = np.array((0.46 - 0.04 * rec, -0.07, 1.40)); r0 = np.array(TRAG[1]); l0 = np.array(TRAG[0]); f = nah("pickel", art, bart=bart, step=0.30, lean=0.04 + 0.05 * an, nod=0.06 * an, turn=0.35 * math.sin(ta * 0.7 + i) * (1 - an), reach=(tuple(l0 + (l1 - l0) * an), tuple(r0 + (r1 - r0) * an)), h=1.75)
-            M = I.place(x, y, z, math.pi); I.add(g, f, M); a, b = gewehr98(g, f.hands[0], f.hands[1], M)
+            # Runde 15 (Nutzer 1:11: „bei allen Soldaten flimmert die Kleidung von hinten“): jede Figur als EIGENES Netz in ihren eigenen Koordinaten, gestellt mit M.
+            # Vorher lagen alle in Weltkoordinaten in einem Netz – das Stoffmuster des Shaders (drei.py, q_cl: 5-10 cm, im Raum des Netzes) stand dann still in der Welt,
+            # und die Maenner liefen mit ~2 m/s hindurch (je Bild ~7 cm = mehr als ein Musterstreifen) -> Flimmern auf Rock und Tornister.
+            gf = Geo(); I.add(gf, f, np.eye(4)); a, b = gewehr98(gf, f.hands[0], f.hands[1]); M = I.place(x, y, z, math.pi); b = welt(M, b); G._mesh("n_pickel%d" % i, gf, M)
             if fl: G.blitze.append((b[0], b[1], b[2], 0.16, 0))
-        G._mesh("n_pickel", g)
     RUNDE = (359.5, -9.0)
     def runde(self, ta, cam):
         """Die Bayern vorn, runde graue Muetzen: Wenzl liegt im Anschlag; ab 453,4 schlaegt es von hinten ein – zwei sinken zusammen, einer dreht sich um und winkt, Wenzl schaut zurueck."""

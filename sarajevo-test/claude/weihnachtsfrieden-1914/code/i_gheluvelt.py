@@ -17,7 +17,9 @@ Pfeil nach Gheluvelt), 432–463 Gefechtsplan im Modell (Briten im Tabakfeld, MG
 roter Beschuss von hinten, abends Kreuze und 349). ANNAHMEN: Lage der britischen Linie und Rastplatz nur sinngemaess; Truppenzeichen schematisch.
 Tafel „ABOUT 3,000 MEN“ (anteil): die Gesamtstaerke am 29.10. ist NICHT belegt (recherche-regiment-okt1914.md: UNKLAR) – es ist die Zahl des Sprechers (474,8).
 Gefallene/Stuerze ueberall aus tote.py (schlaff, nie im Anschlag); 40 Bayern laufen naeher an das Tabakfeld heran und fallen dort (1:06 „Briten treffen“).
-Strasse bei den Graebern (391–394): Wegkapellchen, Granattrichter, Telegrafenmasten, Karren im Graben, liegen gelassene Tornister – Sinnbild, Orte gesetzt."""
+Strasse bei den Graebern (391–394): Wegkapellchen, Granattrichter, Telegrafenmasten, Karren im Graben, liegen gelassene Tornister – Sinnbild, Orte gesetzt.
+RUNDE 15: Gefechtsplan (432–463) mit je einem Punkt pro Mann des Modells (Bernstein Bayern, Rot Briten, Feldgrau-Blau Wuerttemberger/Sachsen, grau Gefallene), Legende oben in der
+Karte statt Beschriftungen; britische Linie in den Karten rot und bis in den Kartenrand verlaengert (ANNAHME zum Verlauf bei BRIT_L)."""
 import math
 import numpy as np
 from PIL import Image
@@ -157,7 +159,7 @@ class Szene:
         # Runde 9 (Nutzer): NICHT die Deutschlandkarte, sondern die Nahkarte Ypern–Lille (lageplan.nah), 374–410 s durchgehend, danach nur zeitweise (nie ueber den Lupen 447.9–453.2)
         a = auf(ta, 374.2, 410.0, 0.8) + auf(ta, 432.6, 438.8, 0.7) + auf(ta, 442.0, 447.3, 0.7) + auf(ta, 457.2, 461.0, 0.7)
         import helmbild; im = helmbild.drauf(im, auf(ta, 447.0, 453.6, 0.6), ueber="EARLIER · MUNICH, 8 OCTOBER")              # Rueckblende (Nutzer, 7:32): die Tafel aus Muenchen (c_aufbruch, 141–147 s) noch einmal, waehrend der Sprecher Muetzen und Helme nennt
-        return lagekarten(im, ta)                                                                                     # Runde 12: herangezoomte Lagekarten statt lageplan.nah (siehe lagekarten)
+        return lagekarten(im, ta, self.G)                                                                                     # Runde 12: herangezoomte Lagekarten statt lageplan.nah (siehe lagekarten)
     def _frame(self, t):
         t = t + self.A0; T = teile(t)
         if t < 373.7:                                                                                                  # Anfang: die ruhende Schlusskarte von h_lage (Ypern–Gheluvelt–Menin) blendet weich in den Rastplatz
@@ -174,6 +176,11 @@ def N_wz(cx, cy): return (cx, cy, hz(cx, cy) + 1.25)
 YP, GV, MN = (2.885, 50.851), (2.994, 50.834), (3.121, 50.796); HOOGE = (2.944, 50.846)
 MENIN_ROAD = [YP, (2.915, 50.849), HOOGE, (2.968, 50.840), GV, (3.03, 50.826), (3.075, 50.812), MN]
 BRIT_L = [(2.992, 50.872), (3.004, 50.852), (3.003, 50.834), (2.996, 50.815), (2.985, 50.800)]
+# Runde 15 (Nutzer: die britische Linie nicht im Kartenfeld enden lassen, sondern bis in den Rand): Verlauf nach Norden und Sueden verlaengert. ANNAHME (grob, Stand Ende
+# Oktober 1914, nur der Richtung nach): nach Norden von Zonnebeke ueber Poelkapelle/oestlich Langemark (dort ab ~24.10. Franzosen – es ist die alliierte Linie, hier
+# unter einem Namen), nach Sueden von Zandvoorde ueber Hollebeke nach Westen auf Wytschaete und Messines zu (britische Kavallerie). Was dann noch fehlt, verlaengert
+# lagekarte.py geradlinig bis in den Rand.
+BRIT_L = [(2.890, 50.935), (2.925, 50.925), (2.955, 50.912), (2.975, 50.888)] + BRIT_L + [(2.974, 50.793), (2.952, 50.789), (2.928, 50.783), (2.910, 50.772), (2.899, 50.755), (2.900, 50.730)]
 RAST, HINTER = (3.062, 50.818), (3.012, 50.831)
 def _gv_geo(ta):
     import lagekarte as LK
@@ -184,35 +191,49 @@ def _gv_geo(ta):
     if ta < 397.5: E += [("weg", [RAST, (3.04, 50.824), HINTER], sm(387.0, 396.8, ta)), ("text", (RAST[0], RAST[1] - 0.006), "REST · 28 OCT" if ta < 387.0 else "NIGHT MARCH", AMBER, 10.0, "mt")]
     else:
         E.append(("punkt", HINTER, AMBER, "16TH BAVARIAN RES.", "r"))
-        E.append(("pfeil", [HINTER, (2.996, 50.8335)], RED, sm(406.0, 409.5, ta), 2.6, None))
+        E.append(("pfeil", [HINTER, (2.996, 50.8335)], AMBER, sm(406.0, 409.5, ta), 2.6, None))   # Runde 15: Bernstein (Wenzls Regiment) – Rot ist jetzt die britische Linie
         E.append(("text", ((YP[0] + GV[0]) / 2, 50.852), "8 KM TO YPRES", (210, 210, 200), 10.0, "mb"))
     return plan, E
-def _gv_plan(ta):
+# Runde 15 (Nutzer, Teil 2 1:11 = 443,4: „zu viel los“): jeder Mann ein kleiner Punkt, je Gruppe eine Farbe (Bernstein = Wenzls Regiment, Rot = Briten, helles
+# Feldgrau-Blau = Wuerttemberger und Sachsen), Gefallene als kleine graue Punkte; kein HILL/WINDMILL/HOLLOW/TOBACCO FIELD/Truppennamen mehr in der Karte, sondern eine
+# Legende unter der Karte. Die Punkte sind die Maenner des Modells (gheluvelt.py, dieselben Formeln wie Gheluvelt._gefecht) – reine Funktion der Zeit.
+P_BAY = AMBER; P_BRIT = (226, 74, 60); P_WS = (150, 190, 226); P_TOT = (132, 132, 124)
+def _gv_maenner(G, ta):
+    """-> (Bayern lebend, gefallen, Briten, Wuerttemberger/Sachsen) als (n, 2)-Felder in Modellmetern."""
+    lb, tb = [], []
+    A = G.hinten; t2 = A.tup + 0.7; tm = (A.x0 - A.xh) / A.v; x = A.x0 - np.clip(np.minimum(ta, A.tf) - t2, 0, tm) * A.v; d = ta >= A.tf; P = np.stack([x, A.y], 1); lb.append(P[~d]); tb.append(P[d])
+    F = G.vorn; te = np.minimum(F.tf, F.tl); x = F.x0 - F.v * np.maximum(0.0, np.minimum(ta, te) - T_AUF - 0.8 * F.h); d = ta >= F.tf; P = np.stack([x, F.y], 1); lb.append(P[~d]); tb.append(P[d])
+    E = G.raus_nebel; da = ta >= E.t0; x = E.x0 - E.v * np.clip(np.minimum(ta, E.tf) - E.t0, 0.0, None); d = ta >= E.tf; P = np.stack([x, E.y], 1); lb.append(P[da & ~d]); tb.append(P[da & d])
+    ws = np.zeros((0, 2))
+    if ta > T_HINTEN - 3.0: Q = G.pickel; tm = (Q.x0 - Q.xh) / Q.v; ws = np.stack([Q.x0 - np.clip(ta - T_HINTEN, -3.0, tm) * Q.v, Q.y], 1)
+    br = np.concatenate([G.briten, np.array([(p[0] + 2.0 * j, p[1] + 2.0 * (j % 2)) for p in G.luken[:1] for j in range(-2, 3)]).reshape(-1, 2)])   # die MG-Bedienung an der Muehle
+    return np.concatenate(lb), np.concatenate(tb), br, ws
+def _gv_plan(ta, G=None):
     """Gefechtsplan im Modell (x Ost, y Nord, m)."""
     import lagekarte as LK
     plan = LK.Plan.m((45.0, 20.0), 1050.0); S = [tuple(p) for p in GH.STRASSE if -900 < p[0] < 900]; B = [tuple(p) for p in GH.BACH if -400 < p[1] < 420]; t0, t1, t2, t3 = GH.TABAK
     E = [("feld", [(-470.0, -90.0), (-300.0, -70.0), (-280.0, 120.0), (-330.0, 270.0), (-470.0, 280.0)], (128, 116, 104, 170)), ("feld", [(t0, t1), (t2, t1), (t2, t3), (t0, t3)], (120, 130, 70, 200)),
-         ("strasse", S, "MENIN ROAD"), ("fluss", B, None), ("text", (330.0, 120.0), "HILL", (200, 200, 190), 10.0), ("text", (75.0, 160.0), "HOLLOW", (150, 175, 205), 9.5),
-         ("ort", tuple(GH.KIRCHE), "GHELUVELT", True, "u"), ("text", (-205.0, 165.0), "TOBACCO FIELD", (170, 190, 120), 9.0)]
-    xb = float(np.interp(ta, [428.0, 441.0], [200.0, -60.0])); wx = float(np.interp(ta, [427.7, 433.5], [392.0, 352.0]))
-    if ta < 456.0:
-        E += [("trupp", (-212.0, 95.0), "BRITISH REGULARS", KH_T, None, "o", 3), ("trupp", tuple(GH.MUEHLE), "MG", KH_T, "WINDMILL", "u", 1)]
-        E += [("trupp", (xb, -10.0), "16TH BAVARIANS", FG_T if False else (150, 170, 160), None, "u", 4), ("pfeil", [(xb + 40.0, 30.0), (xb - 60.0, 30.0)], AMBER, 1.0, 2.2, None)]
-        if 431.5 < ta < 441.5: E += [("schuss", (-190.0, 95.0), (xb, 0.0), KH_T), ("schuss", tuple(GH.MUEHLE), (xb + 15.0, -15.0), KH_T)]
-        E.append(("punkt", (wx, -9.0), AMBER, "WENZL", "l" if ta > 439.0 else "r"))
-        if ta > 440.0:
-            xp = float(np.interp(ta, [440.4, 446.3], [520.0, 400.0])); E += [("trupp", (xp, -125.0), "WÜRTTEMBERGERS + SAXONS", (190, 196, 200), "SPIKED HELMETS", "l", 3), ("pfeil", [(xp + 60.0, -160.0), (xp - 40.0, -160.0)], (190, 196, 200), sm(440.6, 443.5, ta), 2.2, None)]
-            if ta > 453.2: E.append(("schuss", (xp, -125.0), (wx + 4.0, -14.0), RED))
+         ("strasse", S, None), ("fluss", B, None), ("ort", tuple(GH.KIRCHE), "GHELUVELT", True, "u")]
+    wx = float(np.interp(ta, [427.7, 433.5], [392.0, 352.0]))
+    if ta < 456.8:
+        if G is not None:
+            lb, tb, br, ws = _gv_maenner(G, ta); E += [("punkte", [tuple(p) for p in tb], P_TOT, 0.6, 0.75), ("punkte", [tuple(p) for p in br], P_BRIT, 0.9), ("punkte", [tuple(p) for p in lb], P_BAY, 0.85)]
+            if len(ws): E.append(("punkte", [tuple(p) for p in ws], P_WS, 0.85))
+        if 431.5 < ta < 441.5: E += [("schuss", (-174.0, 95.0), (180.0, 0.0), P_BRIT), ("schuss", tuple(GH.MUEHLE), (200.0, -15.0), P_BRIT)]
+        if ta > 453.2: E.append(("schuss", (384.0, -20.0), (wx + 4.0, -14.0), P_WS))
+        E += [("punkte", [(wx, -9.0)], (26, 30, 30), 9.0, 0.85), ("punkt", (wx, -9.0), AMBER, None)]                     # Wenzl: dunkler Hof, damit der Punkt im Bernstein seines Regiments zu sehen ist
+        leg = [(P_BAY, "16TH BAVARIANS", "punkt"), (P_BRIT, "BRITISH", "punkt")] + ([(P_WS, "WÜRTTEMBERGERS + SAXONS", "punkt")] if ta > 440.0 else []) + [(AMBER, "WENZL", "ring")]
     else:
-        E += [("trupp", (-212.0, 95.0), "BRITISH", KH_T, None, "o", 3), ("kreuze", (150.0, 0.0), 26, 70.0), ("kreuze", (330.0, 0.0), 14, 45.0), ("kreuze", (-80.0, 40.0), 10, 40.0),
-              ("text", (150.0, -150.0), "349 DEAD", (236, 236, 228), 12.0), ("punkt", (352.0, 14.0), AMBER, "WENZL", "r")]
-    E.append(("mass", 200.0, "200 M")); return plan, E
-def lagekarten(im, ta):
+        if G is not None: E.append(("punkte", [tuple(p) for p in G.briten], P_BRIT, 1.05))
+        E += [("kreuze", (150.0, 0.0), 26, 70.0), ("kreuze", (330.0, 0.0), 14, 45.0), ("kreuze", (-80.0, 40.0), 10, 40.0), ("text", (150.0, -150.0), "349 DEAD", (236, 236, 228), 12.0), ("punkt", (352.0, 14.0), AMBER, None)]
+        leg = [(P_BRIT, "BRITISH", "punkt"), (AMBER, "WENZL", "ring")]
+    E.append(("mass", 200.0, "200 M")); return plan, E, leg
+def lagekarten(im, ta, G=None):
     import lagekarte as LK
     a = auf(ta, 374.2, 410.0, 0.8)
     if a > 0.004: plan, E = _gv_geo(ta); im = LK.drauf(im, min(1.0, a), ta, plan, E, "ro", "GHELUVELT", "28 OCTOBER 1914" if ta < 397.5 else "29 OCTOBER 1914 · BEFORE DAWN")
     a = auf(ta, 432.6, 438.8, 0.7) + auf(ta, 442.0, 447.3, 0.7) + auf(ta, 453.7, 456.4, 0.5) + auf(ta, 457.2, 462.6, 0.7)
-    if a > 0.004: plan, E = _gv_plan(ta); im = LK.drauf(im, min(1.0, a), ta, plan, E, "ro", "GHELUVELT", "29 OCTOBER 1914" + (" · EVENING" if ta > 456.0 else ""))
+    if a > 0.004: plan, E, leg = _gv_plan(ta, G); im = LK.drauf(im, min(1.0, a), ta, plan, E, "ro", "GHELUVELT", "29 OCTOBER 1914" + (" · EVENING" if ta > 456.8 else ""), legende=leg)
     return im
 
 if __name__ == "__main__":

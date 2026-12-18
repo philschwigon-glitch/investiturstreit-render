@@ -104,7 +104,8 @@ def nah(im, ort, a=1.0, t=0.0, ecke="ro", unter=None, u=None):
 
 # ---------------------------------------------------------------------------------------------- Frontabschnitt (Runde 10, Nutzer: „wir brauchen andauernd eine kleine
 # Symbolikkarte, dass er immer weiss, wo sich die Szenerie befindet“ – „von wo nach wo laufen sie gerade“): schematischer Ausschnitt vor Messines, wenige hundert Meter.
-# Oben das Dorf auf dem Hoehenruecken, Laufgraben nach vorn, die deutsche Linie (rot), Niemandsland, die britische Linie (khaki). Ein Punkt zeigt den Schauplatz,
+# Oben das Dorf auf dem Hoehenruecken, Laufgraben nach vorn, die deutsche Linie (rot), Niemandsland, die britische Linie (Runde 15, Nutzer: „die British Line immer rot“:
+# rot GESTRICHELT, weil die deutsche hier schon rot durchgezogen ist; beide laufen von Rand zu Rand). Ein Punkt zeigt den Schauplatz,
 # eine Spur den Weg, der gerade gegangen wird. ANNAHME: schematisch (Abstaende und Verlauf nicht massstaeblich, Grabenabstand dort um 100–200 m belegt).
 A_DORF = (0.74, 0.15); A_LAUF = [(0.74, 0.19), (0.70, 0.27), (0.66, 0.34), (0.63, 0.43)]
 A_DT = [(0.0, 0.47), (0.12, 0.45), (0.25, 0.46), (0.38, 0.43), (0.50, 0.44), (0.63, 0.43), (0.76, 0.45), (0.88, 0.44), (1.0, 0.46)]
@@ -117,12 +118,13 @@ def _agrund(k, dorf="MESSINES"):
         dr.rectangle((0, 0.47 * h, w, 0.71 * h), fill=(70, 72, 64, 255))                                                      # Niemandsland etwas heller
         dr.line(P([(0.0, 0.20), (0.35, 0.16), (0.74, 0.15), (1.0, 0.13)]), fill=(84, 92, 84, 255), width=int(14 * kq), joint="curve")   # Hoehenruecken
         if dorf: dr.line(P(A_LAUF), fill=(170, 74, 64, 255), width=max(1, int(1.6 * kq)), joint="curve")
-        for L, c in ((A_DT, (226, 74, 60, 255)), (A_BR, (196, 170, 112, 255))): dr.line(P(L), fill=c[:3] + (70,), width=int(6 * kq), joint="curve"); dr.line(P(L), fill=c, width=max(2, int(2.6 * kq)), joint="curve")
+        dr.line(P(A_DT), fill=(226, 74, 60, 70), width=int(6 * kq), joint="curve"); dr.line(P(A_DT), fill=(226, 74, 60, 255), width=max(2, int(2.6 * kq)), joint="curve")
+        import lagekarte; lagekarte._gestr(dr, P(A_BR), (226, 74, 60, 255), max(2, int(2.8 * kq)), 7.0 * kq, 5.0 * kq)   # Runde 15: britische Linie rot gestrichelt (die deutsche ist hier schon rot)
         x, y = A_DORF[0] * w, A_DORF[1] * h
         for j in range(9 if dorf else 0): a_ = j * 2.4; rr = (0.012 + 0.010 * (j % 3)) * w; dr.rectangle((x + rr * math.cos(a_) - 3 * kq, y + rr * math.sin(a_) * 0.6 - 2.5 * kq, x + rr * math.cos(a_) + 3 * kq, y + rr * math.sin(a_) * 0.6 + 2.5 * kq), fill=(176, 170, 160, 255))
         f = drei.font("Inter-Bold.otf", 10.5 * kq / drei.QS)
         if dorf: dr.text((x - 0.05 * w, y), dorf, font=f, fill=(222, 222, 212, 235), anchor="rm")
-        dr.text((0.03 * w, 0.40 * h), "GERMAN LINE", font=f, fill=(236, 110, 96, 240), anchor="lm"); dr.text((0.03 * w, 0.785 * h), "BRITISH LINE", font=f, fill=(214, 190, 130, 240), anchor="lm")
+        dr.text((0.03 * w, 0.40 * h), "GERMAN LINE", font=f, fill=(236, 110, 96, 240), anchor="lm"); dr.text((0.03 * w, 0.785 * h), "BRITISH LINE", font=f, fill=(236, 110, 96, 240), anchor="lm")
         dr.text((0.50 * w, 0.59 * h), "NO MAN'S LAND", font=drei.font("Inter-Bold.otf", 9 * kq / drei.QS), fill=(200, 200, 190, 150), anchor="mm")
         _abasis[(k, dorf)] = im.resize((int(BW * k), int(BH * k)), Image.LANCZOS)
     return _abasis[(k, dorf)]
