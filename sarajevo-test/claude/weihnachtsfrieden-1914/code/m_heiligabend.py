@@ -10,7 +10,21 @@ Bewegungen von Moeckel und Huss teilt m mit n (st_yvon.py, n_begegnung.Buehne/Le
 Karten: 781–787 Frontabschnitt mit dem Weg aus der Linie den Laufgraben hinauf nach Messines; 797,4–800 derselbe Abschnitt, Punkt im Dorf.
 Annahmen Runde 12: Pfiff und Ruf jetzt aus Zehmischs Bucht (vorher Nachbarbucht 752; der Ort ist nicht belegt); Moeckel pfeift UND ruft (Quelle nennt ihn
 als Rufer); Schanzer/Eimertraeger im Zeitraffer (Graben „in zwei Tagen gegraben“, Zahl der Maenner frei); die Gefallenen schlaff und verschneit
-(st_yvon.tot) – 777–780 (Anschluss an l_stimmen, tote1) noch die alten Figuren.
+(st_yvon.tot); 777–780 seit Runde 15 die Gefallenen aus l_stimmen (tote.tot, L_ANGRIFF).
+
+RUNDE 15 (Rueckmeldung Teil 3, Runde 14):
+  * 777,2–780,1 (0:00): m beginnt im SCHLUSSBILD von l_stimmen (dessen Kamera, Licht, Dunst, Regen, Besatzung im Anschlag) mit DENSELBEN Gefallenen
+    (tote.tot, Ort/Winkel aus l_stimmen.angriff, einmal ausgelesen -> L_ANGRIFF) und schwenkt ruhig ~30 Grad nach links aufs Feld (vorher: anderes
+    Bild, andere, steifere Figuren an anderen Orten).
+  * 1:02 Zehmisch im Laengsschnitt: der dunkle, schmierige Hof an der Grabenwand um die Figuren war die Umgebungsverdeckung (Radius 0,9 m) – in der
+    Bucht jetzt wie ab 846,8 (Radius 0,3, Staerke 0,7).
+  * 846,3–857,3 NEU (Nutzer 1:14–1:21 „lauter Fehler, komplett neu“; sein Vorschlag): die Toten von Norden den Streifen entlang -> ruhig hinauf zum
+    Suedhimmel -> ZEITRAFFER 851,4–856,2: zwei Tage, die Sonne geht zweimal im Suedosten auf und im Suedwesten unter (Stand fuer 50,75 Grad Nord,
+    23. 12.: hoechstens 16 Grad), Wolken ziehen, Uhr-Zeichen, Tafel „A NEW TRENCH“ -> Blende ins Schnittbild der Bucht. ANNAHMEN: die zwei Tage
+    teils bewoelkt (Quelle: am 23. leichter Schnee, am 24. Frost/klar) – die Sonne scheint stilisiert zwischen den Wolken; die Graeber sind im
+    Himmelsbild nicht zu sehen (die Tafel nennt den neuen Graben). Vorher: Fahrt ueber die Graeben mit Schanzern (Ueberschneidungen, Schnittflaechen im Bild).
+  * 913,6–917,6 (2:18): Moeckel steigt herab / Huss rueckt auf – kurze Schritte jetzt als natuerlicher Gang anteilig mit dem Stand gemischt, jeder
+    Fuss auf seinem Boden (Auftritt oder Sohle); vorher gestauchter Gang mit tiefen Knien, kreuzenden Beinen und Schweben ueber der Stufe.
 
 ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s). Alle Zeiten = Filmsekunden.
   777,2–780,1  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Anschluss an l_stimmen – dessen Schlusskamera, Licht und Regen
@@ -51,7 +65,7 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch):
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import drei, gemein as KG, front, innen as I, messines as MS, blase, k_linie as KL, n_begegnung as NB, st_yvon as SY
+import drei, gemein as KG, front, innen as I, messines as MS, blase, k_linie as KL, n_begegnung as NB, st_yvon as SY, mocap
 from drei import Cam, Overlay, Geo, ramp, ease, AMBER, TEXT
 
 ROT, GRAU, HELL, KHAKI = KG.ROT_T, KG.FELDGRAU_T, (206, 212, 224), KG.KHAKI_T
@@ -63,6 +77,47 @@ V = 0.95                                                     # Schritt der Abloe
 SCHNITT = ((780.1, 0.45), (787.1, 0.5), (800.2, 0.5), (819.4, 0.5), (846.3, 0.5))                                 # Runde 12: ab 846,3 keine Schnitte mehr (s_rest: s_lang1 -> s_bucht -> s_lang -> n_begegnung)
 PAPIER = (236, 228, 202); TINTE = (30, 27, 26)
 BEFEHL = (("Today,", "on", "Christmas", "Eve"), ("and", "over", "the", "holidays,"), ("not", "a", "shot", "will", "be", "fired"), ("from", "our", "side"), ("if", "it", "can", "be", "avoided."))
+
+def kleiner_schritt(u, zyk, steh, s):
+    """mocap-Gang fuer kurze Schritte: statt die Fussorte zu stauchen (tiefe Knie, kreuzende Beine) den natuerlichen Gang anteilig mit dem Stand mischen."""
+    nat = mocap.weg("gehen", s); w = 1.0 - min(1.0, zyk / nat); P = mocap.pose("gehen", u, s, weg=nat if zyk < nat else zyk)
+    return NB.pmisch(P, NB._stand(s), 1.0 - (1.0 - w) * (1.0 - steh))
+def figp_boden(u, zyk, steh, off=(0.0, 0.0), **kw):
+    """kleiner_schritt mit Fuss-Hoehen je Fuss (off = Bodenhoehe unter dem Fuss ueber der Figurhoehe, z. B. Auftritt 0,5 m)."""
+    P = kleiner_schritt(u, zyk, steh, kw.get("h", 1.75) / 1.75); P = dict(P); P["fuss"] = [np.asarray(f, float) + (0.0, 0.0, o_) for f, o_ in zip(P["fuss"], off)]
+    return NB.fig(pose=P, **kw)
+def _l_angriff():
+    """Die 46 Briten des Angriffs vom 19. 12. aus l_stimmen (xe, y, te, v, dy, reicht) – einmal aus l_stimmen.Szene().angriff ausgelesen (Runde 15),
+    damit die Gefallenen am Anfang von m genau dort liegen, wo sie in l gefallen sind (l_stimmen.py wird nicht geaendert; aendert sich dort die
+    Zufallsfolge, bitte neu auslesen)."""
+    return L_ANGRIFF
+L_ANGRIFF = [(-802.4782, 784.2641, 775.2000, 3.5111, -0.0341, True), (-802.2359, 762.2401, 775.4200, 3.7792, -0.0546, True), (-802.9462, 777.7354, 775.6400, 3.3921, -0.0969, True),
+             (-802.4871, 780.7000, 775.8600, 3.0930, 0.0014, True), (-802.7280, 785.8773, 776.0800, 3.4518, -0.1548, True), (-825.0163, 757.5126, 773.2056, 3.5729, -0.0042, False),
+             (-818.0013, 765.7310, 774.4320, 3.1941, -0.1370, False), (-814.2309, 786.3990, 773.4090, 3.5119, 0.0291, False), (-817.3901, 779.6881, 773.3875, 3.6876, 0.1375, False),
+             (-814.8230, 768.2795, 773.7744, 3.6059, 0.0770, False), (-807.2325, 757.8519, 773.4655, 3.0073, 0.1834, False), (-819.8363, 766.4522, 774.9484, 3.7415, -0.1792, False),
+             (-817.7999, 758.1333, 774.4038, 3.3653, 0.0022, False), (-829.5924, 768.0364, 774.3306, 3.0671, -0.1357, False), (-817.1760, 784.8705, 775.8062, 3.2556, -0.0207, False),
+             (-815.2914, 765.0494, 774.6423, 3.1055, -0.2028, False), (-814.2378, 788.6030, 773.2403, 3.3736, -0.2482, False), (-811.1793, 774.4409, 773.9419, 3.6101, 0.0170, False),
+             (-809.7596, 772.0310, 773.3817, 3.4016, 0.0022, False), (-814.4971, 772.9788, 776.0679, 3.2921, 0.0213, False), (-831.9923, 762.6337, 775.0484, 3.5597, -0.2042, False),
+             (-818.9448, 779.9215, 774.1864, 3.1013, 0.0217, False), (-827.7681, 775.2692, 773.3940, 3.4466, -0.1361, False), (-808.3596, 763.3056, 776.3091, 3.0201, -0.0568, False),
+             (-816.6369, 759.9217, 773.7431, 3.7818, -0.0480, False), (-818.0451, 781.5931, 774.4196, 3.3306, -0.0377, False), (-816.1766, 770.6083, 774.0253, 3.2579, -0.2314, False),
+             (-824.2167, 769.6526, 775.5311, 3.6256, 0.1538, False), (-812.3012, 771.2377, 774.0211, 3.1148, -0.1180, False), (-825.5346, 787.8827, 773.4837, 3.1415, -0.1300, False),
+             (-823.1146, 760.0990, 775.4839, 3.7683, -0.0827, False), (-807.2348, 769.4111, 774.9258, 3.6300, 0.0393, False), (-813.2669, 758.0779, 773.3313, 3.1018, 0.1782, False),
+             (-805.0079, 776.1087, 775.8801, 3.5336, -0.1811, False), (-820.9320, 784.3482, 773.0375, 3.4183, 0.0540, False), (-830.4039, 760.1707, 775.0014, 3.4694, 0.1450, False),
+             (-815.7548, 782.0927, 776.2961, 3.5228, -0.2112, False), (-827.0758, 760.7374, 773.8390, 3.3902, 0.0741, False), (-821.8951, 764.5031, 774.1542, 3.4597, -0.2353, False),
+             (-809.3728, 767.4162, 774.6757, 3.1895, -0.0568, False), (-827.6451, 779.6352, 775.1380, 3.4156, -0.1881, False), (-831.8300, 771.9170, 773.5656, 3.3460, 0.2491, False),
+             (-816.7925, 766.9434, 774.1314, 3.2949, 0.1288, False), (-825.1304, 767.9081, 776.0427, 3.4718, -0.0770, False), (-817.3128, 776.5725, 773.5342, 3.1042, -0.0679, False),
+             (-809.3438, 760.8050, 774.6957, 3.1694, -0.0511, False)]
+ZR_H = (20.0, 66.0)                                          # Zeitraffer: Ortszeit 20 Uhr des ersten Abends bis 18 Uhr des dritten Tages (zwei Tage dazwischen)
+def sonne(h, lat=50.75, dek=-23.4):
+    """Sonnenstand zur Ortszeit h (Stunden, wahre Ortszeit) -> (Hoehe in Grad, Richtungsvektor x Ost, y Nord, z oben)."""
+    H = math.radians((h % 24.0 - 12.0) * 15.0); f, d = math.radians(lat), math.radians(dek)
+    sa = math.sin(f) * math.sin(d) + math.cos(f) * math.cos(d) * math.cos(H); alt = math.asin(sa)
+    az = math.atan2(math.sin(H), math.cos(H) * math.sin(f) - math.tan(d) * math.cos(f)) + math.pi            # von Norden ueber Osten
+    return math.degrees(alt), np.array((math.sin(az) * math.cos(alt), math.cos(az) * math.cos(alt), math.sin(alt)))
+def zr_tabelle(rd=1.0, rn=4.5):
+    """Bildzeit-Anteil -> Ortszeit: nachts laeuft die Uhr 4,5-mal schneller als am Tag (der Tag nimmt so gut zwei Drittel des Zeitraffers ein)."""
+    Hh = np.linspace(ZR_H[0], ZR_H[1], 2400); r = np.array([rd + (rn - rd) * (1.0 - sm(sonne(h)[0], -12.0, -1.0)) for h in Hh])
+    S = np.concatenate([[0.0], np.cumsum(0.5 * (1 / r[1:] + 1 / r[:-1]) * np.diff(Hh))]); return S / S[-1], Hh
 
 def _note(d, P, linie, s):
     r = 0.30 * s
@@ -89,7 +144,9 @@ class Szene(NB.Leute):
         self.frost = (W.m_fern, W.m_mitte, W.m_feld, W.m_gd, W.m_gb, W.m_komm, W.m_str, W.m_keller, W.m_dorf, W.m_sack)
         # ---- Kamerawege
         YI = 772.0; gi = float(W.gx(YI)); zi = self.zi = float(W.H(gi - 20.0, YI)); self.gi = gi                        # Anschluss an l_stimmen: dessen Schlusskamera (k_feld bei 777,2), Licht und Dunst; die Fahrt laeuft ruhig weiter
-        self.k1 = [(772.5, (gi - 29.0, YI + 1.0, zi + 1.0, 19.0, 268.0, 8.0, 40.0)), (777.4, (gi - 28.5, YI + 1.0, zi + 1.0, 17.5, 267.0, 8.0, 40.0)), (781.0, (gi - 28.1, YI + 1.0, zi + 1.0, 16.6, 266.4, 8.0, 40.0))]
+        kl_ = [(772.5, (gi - 13.0, YI + 2.0, zi + 0.4, 26.0, -44.0, 12.0, 50.0)), (777.4, (gi - 13.5, YI + 2.5, zi + 0.4, 24.0, -40.0, 11.0, 50.0))]     # Schlusskamera von l_stimmen.s_angriff (nur gelesen)
+        self.k1 = [(777.2, tuple(float(v) for v in (*MS.fahrt(kl_, 777.2).target, MS.fahrt(kl_, 777.2).dist, MS.fahrt(kl_, 777.2).az, MS.fahrt(kl_, 777.2).el, MS.fahrt(kl_, 777.2).fov))),
+                   (780.6, (gi - 23.0, YI + 1.5, zi + 0.6, 21.0, -70.0, 10.0, 44.0))]                                   # Runde 15: ruhiger Schwenk nach links auf das Feld der Toten
         r1 = np.random.default_rng(19); self.tote1 = [(gi - (19.6 + r1.uniform(0.0, 1.2) if i < 5 else r1.uniform(22.5, 50.0)), YI + r1.uniform(-15.0, 17.0), r1.uniform(-0.25, 0.25), i < 5) for i in range(46)]
         self.regen = np.stack([r.uniform(-200, 2100, 260), r.uniform(0, 1300, 260), r.uniform(0.6, 1.0, 260)], 1)
         wa = W.w_auf; self.wnr = 80
@@ -173,9 +230,11 @@ class Szene(NB.Leute):
             self.zitat.append(Z)
         # ---- Runde 12: gemeinsame Buehne mit n_begegnung (846,3–941,2 ohne Schnitt, die Fahrt laeuft in n weiter)
         self.NB = NB.Buehne(R, W); self._nah = {}; self.m_atem = R.dampf(0.80); self.leute_bau(); self.bucht_bau(); self.KEYS = NB.lang_keys(W); sm_ = KL.sm
-        self.k_l1 = [(845.5, B((gz - 3.0, YZ, zz + 4.0), 271.0, 12.0, 10.0, 40.0)), (848.4, B((gz - 5.0, YZ, zz + 4.2), 270.5, 12.5, 12.0, 40.0)),          # die Toten -> zurueck ueber den Graben
-                     (852.4, (gz + 1.5, 757.6, zz - 0.4, 11.5, 272.0, 33.0, 36.0)), (855.4, (gz + 1.2, 757.8, zz - 0.4, 10.5, 270.0, 33.0, 36.0)),                      # Zeitraffer: neuer Graben
-                     (858.5, (gz, YZ + 0.35 - 0.25 * sm_(858.5, 857.0, 868.0), zf + 1.25, 8.4 - 0.7 * sm_(858.5, 856.0, 866.0), 270.0, 8.0, 26.0))]         # hinab ins Schnittbild (= s_bucht)
+        Bz = lambda dx, dy, dz, az, el, d, fov: B((gz + dx, YZ + dy, zz + dz), az, el, d, fov)                       # Runde 15: Zeitraffer am Himmel (Nutzer 1:14–1:21 „lauter Fehler, komplett neu“)
+        self.k_l1 = [(845.5, Bz(-21.0, 31.0, 5.5, 193.0, 15.0, 22.0, 40.0)), (848.8, Bz(-21.3, 30.4, 5.5, 191.5, 14.0, 22.0, 40.0)),    # die Toten, von Norden den Streifen entlang
+                     (852.4, Bz(-21.8, 29.6, 5.2, 186.0, -11.0, 25.0, 54.0)), (856.4, Bz(-22.0, 29.2, 5.2, 183.5, -12.0, 25.0, 54.0)),     # ruhig hinauf zum Suedhimmel: Zeitraffer
+                     (857.4, Bz(-22.05, 29.1, 5.2, 183.0, -12.2, 25.0, 54.0))]
+        self.zr_tab = zr_tabelle(); self.l_angriff = _l_angriff()
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def saenger_bau(self, r):
@@ -262,6 +321,42 @@ class Szene(NB.Leute):
         for sd in (1, -1): I.limb(f, (0.135, sd * 0.034, 1.26), (0.135, sd * 0.034, 1.345), 0.027, 0.022, (0.10, 0.10, 0.11), 7)
         I.limb(f, (0.10, 0.10, 1.46), (0.135, 0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4); I.limb(f, (0.10, -0.10, 1.46), (0.135, -0.04, 1.34), 0.008, 0.008, (0.25, 0.17, 0.10), 4)
         return f
+    def sachse(self, k, t, alpha=1.0):
+        """Runde 15 (Nutzer 2:18–2:19, Film 915–916: „Beinbewegung der zwei in der Mitte ganz komisch“): Moeckel steigt 913,6–917,6 vom Auftritt herab
+        und geht zum Leutnant, Huss ruekt 915,4–917,4 auf. Vorher: mocap-Gang mit stark verkuerzter Schrittlaenge (0,3 m) bei unveraenderter Hueft-
+        hoehe – Knie tief gebeugt, Beine kreuzten sich; Moeckel schwebte beim Herabsteigen (Figur linear abgesenkt, Fuesse in der Luft).
+        Jetzt: kleiner Schritt = natuerlicher Gang anteilig mit dem Stand gemischt (Knie und Fusshub kleiner wie bei echten kurzen Schritten);
+        jeder Fuss steht auf seinem Boden (Auftritt oder Grabensohle, nach seinem Ort); der Leib sinkt mit dem vorderen Fuss ueber die Kante."""
+        if not ((k == 0 and 913.6 <= t < 917.6) or (k == 1 and 915.4 <= t < 917.4)): return NB.Leute.sachse(self, k, t, alpha)
+        art, h, dy, dt, yF, y0, y1, d0, d1 = NB.SX[k]; W = self.W; zf = self.zfZ; xf = self.xfZ; kw = dict(kopf="muetze", art=art, h=h, rucksack=False)
+        A = (xf + d0, y0); B = (xf + d1, y1)
+        if k == 0:
+            S = (float(W.gx(763.28)) - NB.XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55)
+            x, y, _, ang, gk = self.gehweg((S, C, B), t, 913.6, 917.6, math.pi, 1.35, 4, zf + 0.5, zf, (0.13, 0.33), 0.8, 0.6)
+        else: x, y, _, ang, gk = self.gehweg((A, B), t, 915.4, 917.4, 1.35, 1.35, 2, zf)
+        gr = self._fussboden(k, t, x, y, ang, gk, h); zb = min(gr)
+        if k == 0:                                                                                                  # der Leib sinkt gleichmaessig (~0,6 s), waehrend der vordere Fuss hinabreicht
+            ta, tb = self._abstieg()
+            zb = zf + 0.5 * (1.0 - sm(t, ta - 0.10, tb + 0.20))
+        off = tuple(round(g_ - zb, 3) for g_ in gr)
+        g, M = self.nah("s%d" % k, figp_boden, x, y, ang, z=zb, alpha=alpha, u=gk["u"], zyk=gk["zyk"], steh=gk["steh"], off=off, **kw)
+        p = self.kopf(g, M); self.atem(p, ang, t, 0.4 * k, alpha); return p
+    def _fussboden(self, k, t, x, y, ang, gk, h):
+        """Bodenhoehe unter beiden Fuessen (Auftritt, MS.PROF_F: Kante bei -0,485 m von der Grabenlinie, oder Sohle)."""
+        W = self.W; zf = self.zfZ; P = kleiner_schritt(gk["u"], gk["zyk"], gk["steh"], h / 1.75); ca, sa = math.cos(ang), math.sin(ang); gr = []
+        for f in P["fuss"]:
+            xw, yw = x + ca * f[0] - sa * f[1], y + sa * f[0] + ca * f[1]; dd = xw - float(W.gx(yw)); gr.append(zf + 0.5 * (1.0 - sm(dd, -0.60, -0.37)))
+        return gr
+    def _abstieg(self):
+        """Moeckel 913,6–917,6: wann der erste Fuss die Kante verlaesst und wann beide unten sind (einmal abgetastet)."""
+        if hasattr(self, "_abst"): return self._abst
+        art, h, dy, dt, yF, y0, y1, d0, d1 = NB.SX[0]; W = self.W; zf = self.zfZ; B = (self.xfZ + d1, y1)
+        S = (float(W.gx(763.28)) - NB.XF_, 763.28); C = (float(W.gx(763.55)) - 0.30, 763.55); ta = tb = None
+        for t in np.arange(913.6, 917.6, 0.01):
+            x, y, _, ang, gk = self.gehweg((S, C, B), t, 913.6, 917.6, math.pi, 1.35, 4, zf + 0.5, zf, (0.13, 0.33), 0.8, 0.6); gr = self._fussboden(0, t, x, y, ang, gk, h)
+            if ta is None and min(gr) < zf + 0.49: ta = float(t)
+            if tb is None and max(gr) < zf + 0.01: tb = float(t)
+        self._abst = (ta or 914.4, tb or 915.2); return self._abst
     def zehm(self, art="steh", u=0.0, turn=0.0):
         """Leutnant Zehmisch (ohne Gesicht): Feldrock ohne Gepaeck, Fernglas vor der Brust. art: steh | schreib | rede."""
         kw = dict(h=1.76, nod=0.05, turn=turn)
@@ -280,16 +375,36 @@ class Szene(NB.Leute):
 
     # ------------------------------------------------------------------------------------------------ 1 · die Gefallenen vor dem Draht (Daemmerung)
     def s_draht(self, t):
-        R, W = self.R, self.W; cam = MS.fahrt(self.k1, t); W.licht(0.12); W.schatten((self.gi - 30.0, 772.0, self.zi), 150.0); W.welt(cam, t, 0.12, fog=0.012); W.rauch(t, 0.0, dorf=False)
-        for (x, y, dy, reicht) in self.tote1:
-            z = float(W.H(x, y))
-            if reicht: R.draw(W.m_blieg, I.place(x, y, z + 0.02, 0.2 * dy))
-            else: R.draw(W.m_bsteh, I.place(x, y, z + 0.15, 0.3 * dy) @ I.ry(math.pi / 2))
+        """Runde 15 (Nutzer Teil 3, 0:00: „die Toten liegen am Ende von Teil 2 realistischer – einheitlich; Kamera vom Schlussbild ruhig herueberschwenken“):
+        m beginnt im Schlussbild von l_stimmen (dessen Kamera k_l bei 777,2, Licht, Dunst, Besatzung auf dem Auftritt, die Gefallenen genau dort und so,
+        wie l sie fallen liess: tote.tot, Ort/Winkel aus L_ANGRIFF) und schwenkt ruhig (ca. 30 Grad in 3,4 s, weich an- und auslaufend) nach links
+        auf das Feld mit den Toten; Blende in den Marsch wie bisher bei 780,1."""
+        R, W = self.R, self.W; cam = MS.fahrt(self.k1, t); gi, YI = self.gi, 772.0
+        W.licht(0.12); W.schatten((gi - 20.0, YI, self.zi), 150.0); W.welt(cam, t, 0.12, fog=0.010); self.l_fahnen(t)
+        TN, m_vert = self.l_netze(); R.draw(m_vert)
+        for i, (xe, y, te, v, dy, reicht) in enumerate(self.l_angriff): R.draw(TN[(i * 7 + 3) % 4], I.place(xe, y, float(W.H(xe, y)) + 0.02, 0.25 * dy))
         o = Overlay(cam); lay = o._layer(); d = ImageDraw.Draw(lay); QS = drei.QS; P = self.regen; yy = (P[:, 1] + t * 1900.0 * P[:, 2]) % 1300.0 - 110.0; xx = P[:, 0] + (yy - 500.0) * 0.16
-        for x, y, k in zip(xx, yy, P[:, 2]): L = 70.0 * k; d.line([(x * QS, y * QS), ((x + L * 0.16) * QS, (y + L) * QS)], fill=(205, 212, 224, int(26 * k)), width=max(1, int(1.6 * QS * k)))
+        ra = float(np.clip(1.25 - cam.dist / 500.0, 0.25, 1.0)) * 0.75 * 0.5                                    # Regenstaerke wie l_stimmen.regen_a (dort * 0,5)
+        for x, y, k in zip(xx, yy, P[:, 2]): L = 70.0 * k; d.line([(x * QS, y * QS), ((x + L * 0.16) * QS, (y + L) * QS)], fill=(205, 212, 224, int(52 * ra * k)), width=max(1, int(1.6 * QS * k)))
         o.im.alpha_composite(lay); o.used = True
         KG.tafel(o, "ST. YVON", "19 DECEMBER 1914", 1 - ramp(t, 779.2, 779.8))
         return self.ende(o, 0.1)
+    def l_netze(self):
+        """Die Gefallenen (tote.tot, khaki, wie l_stimmen._angriff_netze) und die deutsche Besatzung im Anschlag (gheluvelt.kerl „ziel“, gleiche Orte wie in l)."""
+        if hasattr(self, "_l_n"): return self._l_n
+        import tote, gheluvelt as GH; R, W = self.R, self.W
+        TN = [R.mesh(tote.tot(v, "brit", MS.KH, seed=v + 11)) for v in range(tote.VAR)]; g = Geo()
+        for k, dy in enumerate(np.arange(-19.0, 22.0, 2.6)):
+            y = 772.0 + dy + 0.4 * math.sin(k * 2.3); x = float(W.gx(y)) - 0.62; z = float(W.H(x + 0.62, y)) + 0.04 - MS.STUFE
+            I.put(g, GH.kerl("ziel", 0.0, "muetze"), x, y, z, math.pi + 0.12 * math.sin(k * 1.9), 1.0)
+        self._l_n = (TN, R.mesh(g)); return self._l_n
+    def l_fahnen(self, t):
+        """Rauchfahnen aus den Ofenrohren wie l_stimmen.fahnen(dorf=False)."""
+        R, W = self.R, self.W
+        for i, p in enumerate(W.rohre + W.rohre_h):
+            gr = 1.0 if i < len(W.rohre) else 1.8; ph = i * 0.137
+            for j in range(14):
+                u = (t * 0.11 + j / 14.0 + ph) % 1.0; R.draw(W.m_rauch, I.place(p[0] + 2.2 * u * u * gr, p[1] + 0.9 * u * u * gr + 0.12 * math.sin(j + 5 * u), p[2] + 3.2 * u * gr, 0.0, (0.07 + 0.30 * u) * gr), alpha=0.16 * (1 - u) * min(1.0, u / 0.06), depth_write=False)
 
     # ------------------------------------------------------------------------------------------------ 2 · 23. Dezember: im Schnee hinauf nach Messines
     def s_marsch(self, t):
@@ -422,6 +537,7 @@ class Szene(NB.Leute):
             if t >= 846.3: self.lang_welt(c, t, schnitt=True); return
             self.licht(n, True); R.lights = [((lat[0] + 0.3, lat[1], lat[2] - 0.1), 6.5, (1.0 * fl, 0.66 * fl, 0.30 * fl))] + ([(self.licht_t, 5.5, (0.95 * fl, 0.62 * fl, 0.28 * fl))] if tisch else [])
             if not lupe: W.schatten((gz, YZ, self.zz), 60.0)
+            R.ao_rad, R.ao_k = 0.30, 0.70                                                                             # Runde 15 (Nutzer 1:02 „Schatten auf der Wand sehr komisch“): kein russiger Umgebungsverdeckungs-Hof um die Figuren an der Grabenwand (wie ab 846,8 in NB.zeichne)
             self.welt(c, t, n, reif=0.26, klar=True, wasser=0.0); R.draw(self.m_schnitt); R.draw(W.m_laterne, I.place(lat[0], lat[1], lat[2], 0.0, 1.0), emis=1.4)
             if tisch:
                 R.draw(self.m_tisch); R.draw(self.m_sitz, self.M_sitz)
@@ -530,14 +646,18 @@ class Szene(NB.Leute):
         return self.ende(o, n)
 
     # ------------------------------------------------------------------------------------------------ Runde 12 · EINE Einstellung von 846,3 bis in n_begegnung
-    def lang_welt(self, c, t, schnitt=False):
+    def lang_welt(self, c, t, schnitt=False, zr=None):
         """Welt ab 846,3 s, gleich wie n_begegnung (st_yvon/Buehne): Licht stetig von m- zu n-Werten (880–935), Reif 0,26 -> 0,36, EIN Schattenausschnitt,
         Zehmischs Bucht (Tisch erscheint im Zeitraffer), Moeckel/Huss (NB.Leute.sachse), Nachbarbucht YM, die zwei Englaender. -> Zehmisch (x, y, Winkel)"""
         R, W = self.R, self.W; n = 0.72; kenv = sm(t, 880.0, 935.0); reif = 0.26 + 0.10 * kenv; tk = sm(t, 851.0, 853.5)
         L = NB.bucht_lichter(W, t); L[1] = (L[1][0], L[1][1], tuple(v * tk for v in L[1][2]))
         if t > 937.0: L.append(NB.folgelicht(self.KEYS, t, sm(t, 937.0, 940.0)))
-        W.licht(n); SY.env(R, kenv); R.lights = L[:4]; self.NB.schatten(0)
-        self.welt(c, t, n, reif=reif, klar=True, wasser=0.0); self.NB.zeichne(t, c, 0, reif=reif)
+        W.licht(n); SY.env(R, kenv); R.lights = L[:4]; tag = 0.0
+        if zr is not None: tag = self.zr_env(zr)
+        self._tag = tag
+        if tag <= 0.0: self.NB.schatten(0)
+        else: R.sonne([]); W._schatten = None                                                                        # Zeitraffer bei Tag: ohne Schattenkarte (Mondschatten wird danach neu gerechnet)
+        n = n * (1.0 - tag); self.welt(c, t, n, reif=reif, klar=True, wasser=0.0); self.NB.zeichne(t, c, 0, reif=reif)
         if schnitt: R.draw(self.m_schnitt)
         zp = self.bucht_zeichnen(t); al = sm(t, 851.0, 853.0)
         if al < 0.999: R.draw(self.m_posten, I.place(float(W.gx(762.6)) - 0.74, 762.6, self.zf + 0.5, math.pi), alpha=1 - al)
@@ -567,18 +687,31 @@ class Szene(NB.Leute):
         elif pf: self.wellen(o, q, KHAKI, auf(t, 902.8, 905.5, 0.3), t, 902.8, 1.0)
         else: blase.zeichne(o, cam, (x, y0 + 0.15, z + 2.0), "ruf", auf(t, 913.4, 914.9, 0.25), "l", 2.0); self.wellen(o, q, KHAKI, auf(t, 913.4, 914.9, 0.25), t, 913.4, 1.0)
         return KL.quad(R.end(o.im if o.used else None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0))
+    def zr_env(self, h):
+        """Licht zur Ortszeit h (Stunden ab Mitternacht des ersten Tages) im Zeitraffer: Sonne nach Stand (Breite 50,75 Grad, 23. 12.: Aufgang ~SO,
+        Untergang ~SW, mittags 16 Grad hoch), Tag/Daemmerung/Nacht stetig aus den Nachtwerten (SY.env) gemischt; Wolken ziehen schnell. -> Taganteil 0..1"""
+        E = self.R.env; alt, sv = sonne(h); w = sm(alt, -10.0, 6.0); tief = 1.0 - sm(alt, 2.0, 14.0); dm = math.exp(-(alt / 5.0) ** 2)
+        mix = lambda a, b, k: tuple(float(x + (y - x) * k) for x, y in zip(a, b))
+        sc = mix((0.98, 0.90, 0.78), (1.00, 0.62, 0.38), tief)
+        TAG = dict(sunCol=sc, skyCol=(0.56, 0.62, 0.74), gndCol=(0.30, 0.30, 0.31), fogCol=mix((0.66, 0.70, 0.76), (0.86, 0.62, 0.46), 0.7 * dm), zenith=(0.30, 0.44, 0.66))
+        for k_, v in TAG.items(): E[k_] = mix(E[k_], v, w)
+        E["fogCol"] = mix(E["fogCol"], (0.46, 0.30, 0.30), 0.35 * dm * (1 - w))                                     # Daemmerungsrot am Horizont
+        mo = np.asarray(SY.FEST["sunDir"], float); mo /= np.linalg.norm(mo); a = sm(alt, -7.0, 0.0); d = mo * (1 - a) + sv * a; E["sunDir"] = tuple(d / np.linalg.norm(d))
+        E["stars"] = 1.0 - sm(alt, -12.0, -4.0); E["glut"] = sm(alt, -1.5, 0.8) * 0.85
+        tau = (h - ZR_H[0]) / (ZR_H[1] - ZR_H[0]); E["wolken"] = 0.48 * w; E["wgrau"] = 0.25 + 0.30 * (h > 24.0 + 17.0); E["wind"] = (2.6 * tau, 0.9 * tau)
+        return float(a * w) if alt > -7.0 else 0.0
+    def zr_stunde(self, t):
+        """Filmzeit -> Ortszeit im Zeitraffer 851,4–856,2 (weich an- und auslaufend; tags langsamer als nachts)."""
+        u = NB.trap(t, 851.4, 856.2, 1.0, 0.6); S, Hh = self.zr_tab; return float(np.interp(u, S, Hh))
     def s_lang1(self, t):
-        """846,3–858,5: die Toten vor dem Draht -> zurueck und hinauf ueber den Graben -> Zeitraffer (neuer Graben, Schlamm, der Tisch entsteht) -> hinab ins Schnittbild."""
-        R, W = self.R, self.W; cam = MS.fahrt(self.k_l1, t); an = False
-        cam, an = NB.schnitt_cam(cam, self.xc, W)                                                        # immer pruefen: der Schnitt schaltet nur, wo es nichts aendert
-        self.lang_welt(cam, t, schnitt=an); o = Overlay(cam); x, y, z = self.NB.T.ort(1)
-        schild(o, cam, (x, y, z + 0.3), "THE ENGLISH DEAD", auf(t, 846.7, 850.8, 0.3), 150, -150, 28, KHAKI, sub="SINCE 19 DECEMBER")
-        schild(o, cam, (self.gz - 15.5, YZ + 4.0, self.zz + 1.0), "HIS WIRE", auf(t, 848.2, 850.8, 0.3), -150, -90, 24, TEXT)
-        y = 761.0; x = float(W.gx(y)) + 9.5; schild(o, cam, (x, y, float(W.H(x, y)) + 0.2), "THE OLD TRENCH", auf(t, 851.2, 856.4, 0.3), 150, -90, 26, HELL, sub="SUNK INTO THE MUD")
-        y = 758.0; x = float(W.gx(y)); schild(o, cam, (x, y, float(W.H(x, y)) + 0.6), "THE NEW TRENCH", auf(t, 853.4, 856.4, 0.3), -150, -150, 26, AMBER, sub="DUG IN TWO DAYS")
-        SY.uhr(o, auf(t, 849.8, 855.8, 0.3), t)
-        if t > 856.5: self.bucht_ov(o, cam, t, None)
-        return self.ende(o, 0.72)
+        """846,3–857,3: die Toten vor dem Draht (von Norden den Streifen entlang) -> ruhig hinauf zum Suedhimmel -> ZEITRAFFER 851,4–856,2: zwei Tage,
+        die Sonne geht zweimal auf und unter (Uhr-Zeichen), Wolken ziehen -> 856,3–857,3 Blende ins Schnittbild der Bucht (s_bucht)."""
+        R, W = self.R, self.W; cam = MS.fahrt(self.k_l1, t); h = self.zr_stunde(t)
+        self.lang_welt(cam, t, zr=h); o = Overlay(cam); x, y, z = self.NB.T.ort(1); tag = self._tag
+        schild(o, cam, (x, y, z + 0.3), "THE ENGLISH DEAD", auf(t, 846.7, 850.6, 0.3), 190, -130, 28, KHAKI, sub="SINCE 19 DECEMBER")
+        schild(o, cam, (self.gz - 15.5, YZ + 4.0, self.zz + 1.0), "HIS WIRE", auf(t, 848.2, 850.6, 0.3), 110, -50, 24, TEXT)
+        SY.uhr(o, auf(t, 851.2, 856.4, 0.3), 1.2 * h); KG.tafel(o, "A NEW TRENCH", "THE OLD ONE HAS SUNK INTO THE MUD · DUG IN TWO DAYS", auf(t, 851.3, 856.3, 0.4))
+        return self.ende(o, 0.72 * (1.0 - tag))
     def s_lang(self, t):
         """877,0–941,2 EINE Fahrt (Liste NB.lang_keys, laeuft in n_begegnung weiter): Schnittbild -> beide Graeben -> die Toten, Kalender -> zurueck in die Bucht
         (Befehl/Tagebuch, Pfiff, Ruf, Entscheidung) -> mit Moeckel und Huss ueber die Brustwehr. Der britische Graben antwortet in einer Lupe oben links."""
@@ -610,7 +743,9 @@ class Szene(NB.Leute):
         self.bucht_ov(o, cam, t, None)
         return self.ende(o, 0.72)
     def s_rest(self, t):
-        if t < 858.5: return self.s_lang1(t)
+        if t < 856.3: return self.s_lang1(t)
+        if t < 857.3:                                                                                                 # Blende Himmel -> Schnittbild (Kamerawechsel waere ein 90-Grad-Schwenk)
+            w = ease((t - 856.3) / 1.0); A = self.s_lang1(t).astype(np.float32); Bb = self.s_bucht(t).astype(np.float32); return (A * (1 - w) + Bb * w + 0.5).astype(np.uint8)
         if t < 877.0: return self.s_bucht(t)
         return self.s_lang(t)
 
@@ -623,6 +758,7 @@ class Szene(NB.Leute):
         if a > 0.004: im = lageplan.abschnitt(im, a, ta, "dorf", name="MESSINES", unter="23 DEC 1914 · RESERVE IN THE VILLAGE")
         return im
     def _frame(self, t):
+        self.R.ao_rad, self.R.ao_k = 0.9, 1.0                                                                       # Vorgabe je Bild (s_bucht/NB.zeichne setzen eigene Werte)
         t = t + self.A0; S = (self.s_draht, self.s_marsch, self.s_kloster, self.s_feld, self.s_bucht, self.s_rest); a = None
         for k, (m, d) in enumerate(SCHNITT):
             if abs(t - m) < d:
