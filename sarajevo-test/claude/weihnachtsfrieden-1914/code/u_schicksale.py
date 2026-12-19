@@ -68,6 +68,15 @@ RUNDE 16 (Durchsicht des Films runde15; dort Video = diese Zeit + 6,0 s, nachgem
  · Wenzl 1735,0–1736,5: das Schrumpfen der Uebersicht nur noch einfach geglaettet (vorher lief fast alles in 0,4 s um 1735,6); Front, Staedte und
    „RHINE“ der Briefkarte kommen erst, wenn die Uebersicht weitgehend gegangen ist (ramp(uu, 0,45, 0,9)) – vorher sprangen sie bei 1735,0 hart ins Bild
    und lagen gleichzeitig mit der grossen Front der Uebersicht darueber.
+RUNDE 17 (Rueckmeldung runde16, Punkte 20/21; Filmzeit = diese Zeit + 44,0):
+ · Stuhl (Bairnsfather UND Williamson, u_welt): stand falsch herum (Lehne zum Tisch, die Figur sass durch sie) -> um 180 Grad gedreht, Lehne hinter dem
+   Ruecken; gemessen: Ruecken–Lehne 3 cm (Huefte) bis 11 cm (Schulter), keine Durchdringung.
+ · Bei jedem Vorgestellten eine Lupe mit DER Szene, in der wir ihn an der Front gezeigt haben (echtes Bild der fremden Szene ohne deren Schrift, ueber
+   rueck.Rueck.still/fremd.py; jede fremde Szene wird je Prozess einmal gebaut, alle ihre Standbilder auf einmal gemerkt, dann freigegeben – FRONTBILD):
+   Bairnsfather 1660,5–1665,5 (n_begegnung: Heiligabend im britischen Graben, Strich zu ihm) · Williamson 1683,8–1689,3 (p_weihnachtstag: am deutschen
+   Grab – ersetzt die eigene kleine Grabwelt) · Zehmisch 1714,0–1718,6 (m_heiligabend: schreibt am Gabentisch sein Tagebuch; er ist nicht auf dem
+   Dachboden, der Strich geht zur Kiste mit seinen Heften) · Wenzl 1736,4–1740,6 (r_hand: der Handschlag am 26. 12.; Strich zum Punkt Messines).
+   Kosten: zusaetzlich n_begegnung (~57 s, 3,6 GB) und m_heiligabend (~74 s, 5,0 GB) einmal je Renderprozess; p und r wurden schon fuer die Erinnerung geladen.
 RECHERCHE WENZLS TOD (Runde 13; Ergebnis):
  · Belegt (Sprecher und Quellen): Josef Wenzl (auch Wenzel), Kgl. Bayer. R.I.R. 16, Brief an die Eltern in Schwandorf vom 28. 12. 1914 (u. a. bei Europeana 1914–1918
    und in Presseberichten zitiert). Die Kriegerdenkmal-Liste Schwandorf (St. Jakob, denkmalprojekt.org) fuehrt „WENZL Joseph“ – das dort danebenstehende Datum
@@ -126,7 +135,15 @@ Z_WILL = (1681.55, 1682.6, 1683.5); AUS_WILL = (1710.0, 1711.2)                 
 Z_ZEH = (1711.45, 1713.0, 1713.9); AUS_ZEH = (1732.7, 1733.7)
 Z_WENZL = (1733.7, 1735.0); RAUS_WENZL = (1735.0, 1736.5); ZOOM_W = 2.6                                                 # Wenzl: hinein auf Messines, dann schrumpft die Uebersicht in die Karte des Briefwegs
 WECHSEL = tuple(0.5 * (a + b) for (a, b) in (AUS_BF, AUS_WILL, AUS_ZEH))
-ERINNERUNG = {"p_weihnachtstag": (1191.5,), "r_hand": (1374.0,)}                                                         # Fussball (25. 12.) · um den Baum (26. 12.)
+# Runde 17 (Rueckmeldung 16, Punkt 21): wenn ein Mann vorgestellt wird, kurz eine Lupe mit DER Szene, in der wir ihn an der Front gezeigt haben (echtes Bild
+# der fremden Szene ohne deren Schrift, rueck.py/fremd.py), gelber Strich zu ihm (bzw. bei Zehmisch zur Kiste mit seinen Heften, bei Wenzl zu Messines).
+# (Modul, Szenen-Code-Zeit, Ausschnitt (Mitte x, Mitte y, Seite) in Bildpunkten des 1920er Bildes)
+FRONTBILD = {"bf": ("n_begegnung", 1027.0, (980, 600, 700)),                                                            # Heiligabend im britischen Graben am MG (n: Schaffell, Wollmuetze)
+             "will": ("p_weihnachtstag", 1128.5, (760, 560, 720)),                                                     # 25. 12.: am frischen deutschen Grab (p)
+             "zeh": ("m_heiligabend", 869.0, (1300, 640, 760)),                                                        # Heiligabend: schreibt den Befehl auf, neben dem Gabentisch (m)
+             "wenzl": ("r_hand", 1349.5, (900, 560, 760))}                                                             # 26. 12.: der Handschlag im Niemandsland (r)
+ERINNERUNG = {"p_weihnachtstag": (1191.5, FRONTBILD["will"][1]), "r_hand": (1374.0, FRONTBILD["wenzl"][1]),              # Fussball (25. 12.) · um den Baum (26. 12.)
+              "n_begegnung": (FRONTBILD["bf"][1],), "m_heiligabend": (FRONTBILD["zeh"][1],)}
 FLUG0 = 1746.3                                                                                                           # die Karte oeffnet sich in den Flug
 SCHW = (12.109, 49.327); NUERN = (11.078, 49.452); ENGLAND = (-1.2, 52.2); FLANDERN = (2.88, 50.73); NFR = (3.05, 50.25)
 # Weg des Briefs (rueckwaerts wie das Regiment kam; ab dem Rhein direkt nach Schwandorf – ANNAHME) mit Ankunftszeiten
@@ -173,7 +190,6 @@ class Szene:
         self.l_schrift = R.lines(zeilen); self.sw_pts = np.concatenate(zeilen); self.sw_s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(self.sw_pts, axis=0), axis=1))])
         self.DB = UW.boden(); self.m_db = R.mesh(self.DB["geo"]); self.m_deckel = R.mesh(self.DB["deckel"])
         g = Geo(); g.revolve([(0.30, 0.0), (0.95, -1.0)], 28, (1.0, 0.95, 0.82)); self.m_kegel = R.mesh(g); d_ = Geo(); d_.sphere((0, 0, 0), 1.0, (1.0, 0.96, 0.86), 0.0, 6, 4); self.m_staub = R.mesh(d_)
-        self.GR = UW.grab(); self.m_grab = R.mesh(self.GR["geo"])
         r = np.random.default_rng(12); self.staub = r.uniform(0, 1, (70, 4))
         self.F = F = front.Front(R); F.neu = True; e = Geo(); e.box((0, 0, -9.0), (0.01, 0.01, -8.99), (0, 0, 0)); self.leer = (R.mesh(e), np.eye(4))
         # Kameras (t, (Ziel, Abstand, Azimut, Hoehe, Bildwinkel))
@@ -227,6 +243,7 @@ class Szene:
     def s_bairns(self, ta):
         R, A = self.R, self.AT; lp = None
         if 1665.5 < ta < 1672.7: lp = buch_bild(0 if ta < 1667.9 else 1, ramp(ta, 1670.3, 1670.8))
+        lf = self.frontbild("bf", ta, 1660.5, 1665.5) if 1660.4 < ta < 1665.6 else None                                    # Runde 17: so kennt ihn der Zuschauer (n_begegnung)
         cam = KG.fahrt(self.k1, ta); self.ao(cam); self.abend(1.0)
         p = 0.08 + 0.85 * ramp(ta, 1656.2, 1681.8); tip = self.spitze(self.sk_pts, self.sk_s, p, 0.010) + (0, 0, 0.002 + 0.006 * max(0.0, math.sin(ta * 1.3)) ** 8)
         px, py, ang = A["figur"]; fig = UW.sitzend(UW.bairns_fig, px, py, ang, tip, lean=0.30, nod=0.42, links=(0.42, 0.22, 0.30)); mf = self._mesh("bairns", fig)
@@ -239,6 +256,9 @@ class Szene:
         o = Overlay(cam)
         KG.tafel(o, "BRUCE BAIRNSFATHER", "1887 – 1959" if ta < 1663.0 else "1916 · IN THE MIDDLE OF THE WAR", auf(ta, 1660.0, 1666.4, 0.4))
         wp = A["wand"][2][0]; schild(o, cam, (wp[0] + 0.01, wp[1], wp[2] + 0.12), "DRAWINGS FROM THE TRENCHES", auf(ta, 1660.5, 1665.0, 0.4), 120, -120, 26, TEXT)
+        if lf is not None:
+            an = cam.px((px, py, 1.22)); KG.lupe(o, lf, (1440.0, 400.0), 220.0, anker=(an[0], an[1]) if an else None, ein=auf(ta, 1660.5, 1665.5, 0.5), col=AMBER,
+                                                  titel="CHRISTMAS EVE 1914", unter="IN THE TRENCH AT ST. YVON", seite="u")
         if lp is not None:
             b = A["buch"]; an = cam.px((b[0], b[1], b[2] + 0.03)); ein = auf(ta, 1665.9, 1672.6, 0.5)
             KG.lupe(o, lp, (1440.0, 400.0), 230.0, anker=(an[0], an[1]) if an else None, ein=ein, col=AMBER, titel="BULLETS & BILLETS" if ta < 1667.9 else "A LULL IN HATE",
@@ -251,14 +271,13 @@ class Szene:
         return self.ende(o, ramp(ta, 1656.2, 1656.8))
 
     # ------------------------------------------------------------------------------------------------ 2/4 · Williamson
-    def lupe_grab(self):
-        if "grab" not in self._lup:
-            R = self.R; o = UW.OFF_G; R.env = dict(sunDir=(0.30, -0.86, 0.30), sunCol=(1.05, 0.98, 0.88), skyCol=(0.52, 0.58, 0.70), gndCol=(0.30, 0.31, 0.34), fogCol=(0.84, 0.86, 0.90), zenith=(0.50, 0.62, 0.80), stars=0.0); R.lights = []
-            R.sonne([self.m_grab], center=(o[0], o[1], 0.0), radius=12.0, soft=0.05)
-            cam = Cam((o[0] - 0.25, o[1] + 0.2, 0.80), 4.4, -14.0, 10.0, 30.0); R.begin(cam, fog=0.004); R.draw(self.m_grab); self._lup["grab"] = quad(R.end(None, bloom=0.3, thr=1.0, vig=0.0, fade=1.0)); R.sonne(())
-        return self._lup["grab"]
+    def frontbild(self, key, ta, t0, t1, n=560):
+        """Runde 17: Lupenbild aus der Szene, in der wir ihn an der Front gezeigt haben (rueck.Rueck.still: fremde Szene einmal je Prozess geladen, ohne ihre
+        Schrift); quadratischer Ausschnitt, der ueber t0..t1 ganz langsam naeher kommt (6 %). Vor R.begin aufrufen (die fremde Szene zeichnet in ihrem Kontext)."""
+        mod, ts, (cx, cy, sd) = FRONTBILD[key]; st = self.RK.still(mod, ts); k = st.shape[1] / 1920.0; sd = sd * (1.0 - 0.06 * ease(ramp(ta, t0, t1)))
+        return Image.fromarray(np.asarray(st, np.uint8)).resize((n, n), Image.BICUBIC, box=((cx - sd / 2) * k, (cy - sd / 2) * k, (cx + sd / 2) * k, (cy + sd / 2) * k))
     def s_will(self, ta):
-        R, S = self.R, self.ST; lp = self.lupe_grab() if 1682.0 < ta < 1689.5 else None
+        R, S = self.R, self.ST; lp = self.frontbild("will", ta, 1683.8, 1689.3) if 1683.7 < ta < 1689.4 else None                # Runde 17: das Bild aus p (vorher eigene Grabwelt)
         cam = KG.fahrt(self.k2 if ta < 1700.0 else self.k4, ta); self.ao(cam); self.abend(0.9)
         p = 0.05 + 0.90 * ((ta - 1681.0) / 31.0); tip = self.spitze(self.sw_pts, self.sw_s, p, 0.004) + (0, 0, 0.002)
         px, py, ang = S["figur"]; fig = UW.sitzend(UW.will_fig, px, py, ang, tip, lean=0.26, nod=0.40, links=(0.40, 0.24, 0.30)); mf = self._mesh("will", fig)
@@ -321,7 +340,11 @@ class Szene:
             p = lu + v * u + (x_ * math.cos(w) + y_ * math.sin(w)) * rr + np.array((0, 0, 0.05 * math.sin(ta * 0.3 + ph * 6)))
             R.draw(self.m_staub, I.place(p[0], p[1], p[2], 0.0, 0.006), alpha=0.55 * math.sin(math.pi * u), lit=0.0, emis=1.3, depth_write=False)
     def s_boden(self, ta):
+        lf = self.frontbild("zeh", ta, 1714.0, 1718.6) if 1713.9 < ta < 1718.7 else None                                   # Runde 17: Zehmisch, wie wir ihn kennen (m_heiligabend)
         cam = KG.fahrt(self.k5, ta); self.ao(cam); self.boden(cam, ta, False); o = Overlay(cam); D = self.DB; kx, ky, kh, kw, kd = D["kiste"]
+        if lf is not None:                                                                                             # Strich zur Kiste mit seinen Heften (er selbst ist nicht hier)
+            an = cam.px((kx - 0.15, ky, kh + 0.02)); KG.lupe(o, lf, (430.0, 360.0), 200.0, anker=(an[0], an[1]) if an else None, ein=auf(ta, 1714.0, 1718.6, 0.5), col=AMBER,
+                                                         titel="CHRISTMAS EVE 1914", unter="HIS DIARY · ST. YVON", seite="u")
         KG.tafel(o, "KURT ZEHMISCH", "LIEUTENANT · SAXON INFANTRY REGIMENT 134", auf(ta, 1713.4, 1722.8, 0.4))
         a = auf(ta, 1713.6, 1722.9, 0.4)                                                                               # Lebenslinie
         if a > 0:
@@ -359,6 +382,7 @@ class Szene:
         if ta < Z_WENZL[1]:                                                                                          # Runde 14: erst ruhig auf ihn (Messines) hineinzoomen, voller Name
             sc0, c0 = self.zoom_auf(ta, "wenzl", Z_WENZL[0], Z_WENZL[1], Z_WENZL[1], ZOOM_W)
             return self.ueber_bild(ta, "wenzl", sc0, c0, lab=1.0 - ramp(ta, Z_WENZL[0], Z_WENZL[0] + 0.5), name=1.0)[0]
+        lf = self.frontbild("wenzl", ta, 1736.4, 1740.6) if 1736.3 < ta < 1740.7 else None                                 # Runde 17: Wenzl, wie wir ihn kennen (r_hand)
         R = self.R; cam = Cam((0, 0, 0), 100.0, 0.0, 60.0, 38.0); R.lights = []; R.shadow(None); R.begin(cam); o = Overlay(cam)
         im, px0 = self.karte("wenzl"); KG.karte_legen(o, im, 1.0); sc = 1.0 + 0.03 * ramp(ta, 1733.9, 1755.9); m = px0(7.45, 50.15); KG.zoom(o, m, sc)
         px = lambda lo, la: (m[0] + (px0(lo, la)[0] - m[0]) * sc, m[1] + (px0(lo, la)[1] - m[1]) * sc)
@@ -393,6 +417,8 @@ class Szene:
         if 1741.0 < ta < 1743.0: q = px(7.9, 49.98); e = auf(ta, 1741.1, 1742.9, 0.3); o.text((q[0] - 20, q[1] + 26), "ACROSS THE RHINE", "Inter-Bold.otf", 19, (150, 180, 220), e, "r", 2.0)
         if ta > 1743.9: KG.ankunft(o, qs, ta, 1743.9, AMBER, dim)
         o.dot(qs, 7, AMBER, ramp(ta, 1743.6, 1744.0) * dim, outline=(255, 255, 255)); marke(o, qs, "SCHWANDORF", ramp(ta, 1742.7, 1743.2) * dim, -60, 80, 28, AMBER, sub="HOME", r=7.0)
+        if lf is not None:                                                                                             # Lupe unter Messines, Strich zum Punkt Messines
+            KG.lupe(o, lf, (qm[0] + 90.0, qm[1] + 330.0), 180.0, anker=qm, ein=auf(ta, 1736.4, 1740.6, 0.5), col=AMBER, titel="26 DECEMBER 1914", unter="AN ENGLISHMAN SHAKES HIS HAND", seite="u")
         # er selbst: Fliegertruppe -> Nordfrankreich (Runde 13: die Karte nur kurz, dann hinein in den Flug)
         qf = px(*NFR); self._qf = qf; e = ramp(ta, 1744.9, 1745.4)
         if e > 0:

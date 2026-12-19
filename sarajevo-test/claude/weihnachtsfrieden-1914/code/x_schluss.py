@@ -24,8 +24,9 @@ EINSTELLUNGEN (weiche Ueberblendungen, Kamera ruhig):
  3 1938,8–1954,3  der Unterstand, Wenzl schreibt (front.Front, dieselbe Figur wie a_brief): „THESE LETTERS“; ab 1945,9 wird das Bild zur Karte, die auf einem
                   Zeitstrahl 1914 -> TODAY reist („MORE THAN A HUNDRED YEARS LATER“), und kommt ab 1949,4 gross zurueck („TO YOU, RIGHT NOW“);
                   1951,8 „NO SINGLE ACT IS MEANINGLESS“.
- 4 1954,3–1959,1  drei kurze Standbilder: Pfiff (m_heiligabend 899,5) · Hand (r_hand 1349,5) · Schritt (q_messines 1223,0: einer steigt allein hinaus, die Zigarrenkiste).
- 5 1959,1–1979,8  wieder das Niemandsland; das Morgenlicht wird waermer, die Bernstein-Spur geht weiter hinaus; Worte des Sprechers.
+ 4 1954,3–1979,8  RUNDE 17 (Vorgabe quellen/runde16-finale.md, Abschnitt 5; statt drei Standbildern und gelber Punkte): weisses Niemandsland von erhoeht,
+                  Kamera steigt langsam (finale.Spuren): 1956,7 die erste dunkle Fussspur aus dem deutschen Graben, ab 1959,4 links/rechts weitere aus beiden
+                  Graeben (24 Spuren bis ~1977); das Morgenlicht wird waermer. Keine Schrift.
  6 1979,8–1987,0  der Unterstand, 28. 12. 1914 nachts: Wenzl schreibt; die Kamera faehrt den Weg des Filmanfangs (a_brief 0–5,3 s) rueckwaerts und steht ab
                   1985,4 GENAU auf dem ersten Bild (a_brief k_a[0]; Schriftstand bei 1987,0 = a_brief t = 0); Zitat im Takt; Abblende 1985,4–1987,0.
 
@@ -50,7 +51,7 @@ from r_hand import worte, zbox, schild, marke, MILES, U0, V0
 ROT, GRAU = KG.ROT_T, (120, 126, 138)
 WARM = (255, 214, 150)
 auf = RK.auf
-STILL = {"p_weihnachtstag": (1190.36,), "m_heiligabend": (899.5,), "r_hand": (1349.5,), "q_messines": (1223.0,)}
+STILL = {"p_weihnachtstag": (1190.36,)}                                     # Runde 17: die drei Standbilder (m, r, q) entfallen
 
 # Zeitleiste: 1. 12. 1914 … 11. 11. 1918, in Monaten ab 1. 12. 1914
 L0, L1, LY = 380.0, 1540.0, 980.0
@@ -79,9 +80,12 @@ class Szene:
         self.k6 = [(1979.3, (*W(1.80, 1.04, -0.90), 1.75, -12.0, 13.0, 38.0)), (1981.9, (*W(1.98, 1.03, -1.10), 0.95, 42.0, 36.0, 38.0)),
                    (1984.0, (bl[0] + 0.04, bl[1] - 0.03, bl[2], 0.56, 84.0, 66.0, 38.0)), (1985.6, (bl[0] + 0.05, bl[1] - 0.02, bl[2], 0.50, 90.0, 72.0, 38.0))]
         self.z2 = [worte("“IT SOUNDS HARD TO BELIEVE –", 1980.51, 1982.4), worte("BUT IT'S THE PLAIN TRUTH.”", 1983.80, 1984.95)]
+        # Runde 17 (Vorgabe quellen/runde16-finale.md, Abschnitt 5): 4 drei Standbilder + 5 Niemandsland mit gelben Punkten -> s_spuren (1954,3–1979,8):
+        # weisses Niemandsland, erhoeht, echte dunkle Fussspuren (finale.Spuren), Kamera steigt langsam, keine Schrift
+        self._W = None
         self.folge = RK.Folge([(1914.8, self.s_karte, None), (1922.6, self.s_feld1, None), (1927.8, self.s_frieden, "p_weihnachtstag"), (1938.8, self.s_brief_reise, None),
-                               (1954.3, self.s_drei, None), (1959.1, self.s_feld2, None), (1979.8, self.s_brief, None)],
-                              (0.5, 0.5, 0.55, 0.3, 0.55, 0.6))
+                               (1954.3, self.s_spuren, None), (1979.8, self.s_brief, None)],
+                              (0.5, 0.5, 0.55, 0.45, 0.6))
 
     # ------------------------------------------------------------------------------------------------ Helfer
     def ao(self, cam):
@@ -215,20 +219,19 @@ class Szene:
         if e > 0: o.plate((520, 470, 1400, 590), 0.84 * e, border=(150, 120, 70)); o.text((960, 494), "NO SINGLE ACT IS MEANINGLESS", "Inter-Bold.otf", 46, AMBER, e, "m", 3.0)
         return RK.deck(b, o)
 
-    # ------------------------------------------------------------------------------------------------ 4 · ein Pfiff, eine Hand, ein Schritt
-    def s_drei(self, ta):
-        D = ((("m_heiligabend", 899.5), "A WHISTLE", 1954.3, 1955.2), (("r_hand", 1349.5), "AN OUTSTRETCHED HAND", 1955.2, 1956.65), (("q_messines", 1223.0), "A STEP NOBODY ASKED YOU TO TAKE", 1956.65, 1959.6))
-        b = None
-        for i, (key, s_, t0, t1) in enumerate(D):
-            if ta < t0 - 0.45 or (i < 2 and ta > t1 + 0.45): continue
-            w = 1.0 if i == 0 else ramp(ta, t0 - 0.45, t0 + 0.45)
-            if w <= 0: continue
-            z0, cx, cy = (1.45, 0.50, 0.42) if i == 2 else (1.05, 0.5, 0.5)                                          # der Schritt: naeher an den Mann auf der Brustwehr
-            img = RK.kb(self.RK.still(*key), z0 + 0.05 * ramp(ta, t0 - 0.3, t1 + 0.3), cx, cy)
-            b = img if b is None else b * (1 - w) + img * w
-        o = Overlay(None)
-        for (key, s_, t0, t1) in D: RK.leiste(o, (960, 880), s_, auf(ta, t0 + 0.05, t1 + 0.25, 0.3), 36, AMBER)
-        return RK.deck(b, o)
+    # ------------------------------------------------------------------------------------------------ 4/5 · Runde 17: Spuren im Schnee
+    def s_spuren(self, ta):
+        """1954,3–1979,8: das weisse Niemandsland von erhoeht; 1956,7 die erste Spur aus dem deutschen Graben, ab 1959,4 links und rechts weitere aus
+        beiden Graeben, bis das Feld durchzogen ist. Kamera steigt langsam (Azimut fast fest). Licht wie s_feld1/2, wird waermer."""
+        import finale
+        if self._W is None: self._W = finale.Welt(self.R, self.F, self.G); self._W.spuren = finale.Spuren(self._W)
+        W = self._W; G = self.G
+        a, b = W.W(-10.0, 28.5), W.W(-72.0, 32.0)
+        K = [(1953.7, (*a, 20.0, -35.0, 20.0)), (1960.0, (*(a + (b - a) * 0.15), 28.0, -40.0, 21.0)), (1968.0, (*(a + (b - a) * 0.55), 62.0, -50.0, 24.0)), (1980.4, (*b, 120.0, -56.0, 27.0))]
+        cam = finale.fahrt(K, ta, 38.0); warm = ramp(ta, 1959.0, 1979.0); nebel = 1.0 - 0.45 * ramp(ta, 1977.3, 1979.6)
+        W.bild(cam, ta, (), None, center=W.W(-60.0, 30.0), radius=150.0, warm=warm, nebel=nebel, leute=False, spuren=False, leben=False, extra=lambda R: W.spuren.zeichne(ta))
+        self._sonne = "spuren"                                                                                     # s_brief schaltet die Sonnenkarte wieder ab
+        return np.asarray(self.R.end(None, bloom=0.42 + 0.12 * warm, thr=1.0, vig=0.34, fade=1.0))
 
     # ------------------------------------------------------------------------------------------------ 6 · der Brief = das erste Bild
     def s_brief(self, ta):

@@ -193,7 +193,7 @@ class Graben:
         """Sandsaecke (mit Schneehaube), Laufroste, Stuetzpfosten, Drahtpfaehle."""
         R = self.R; g = Geo(); sack = []
         for k in range(4):
-            b = Geo(); c = SACK * (0.88 + 0.08 * k); I.rbox(b, (-0.27, -0.155, 0.0), (0.27, 0.155, 0.17), c, 0.08); I.rbox(b, (-0.22, -0.115, 0.13), (0.22, 0.115, 0.20), SCHNEE * (0.97 + 0.01 * k), 0.033); sack.append(b)
+            b = Geo(); c = SACK * (0.88 + 0.08 * k); I.rbox(b, (-0.27, -0.155, 0.0), (0.27, 0.155, 0.17), c, 0.08); I.rbox(b, (-0.21, -0.09, 0.15), (0.21, 0.09, 0.22), SCHNEE * (0.97 + 0.01 * k), 0.033); sack.append(b)
         for fn, offs, v0, v1 in ((self.uc, (-1.42, -1.74), -150.0, 150.0), (self.ub, (1.45, 1.76), -120.0, 120.0)):
             for j, off in enumerate(offs):
                 u, v, w = self._pfad(fn, off, v0 + 0.26 * j, v1, 0.535)

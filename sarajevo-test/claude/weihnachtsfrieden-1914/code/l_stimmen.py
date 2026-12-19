@@ -72,7 +72,13 @@ Landschaft am Fenster sinnbildlich (ANNAHME wie abteil.py). 710,9–714,0 EIN Ka
 RUNDE 16 (Leiter, Video 10:37: „THE ENEMY“ war fast leer): 634,5–637,35 „a word in the newspaper“ als grosser Zeitungsausschnitt „Der Feind.“ in der Mitte
 (DERSELBE Ausschnitt wie 1:15 aus zeitung.py – Blattname, Datum, Schlagzeile dort als ANNAHME vermerkt, kein Originalzitat, Fliesstext unleserlich); ein roter
 Stiftkringel um die Schlagzeile (Sinnbild: das eine Wort); 636,0–637,35 schrumpft er in den ersten Ring der Kette und bleibt dort statt der Bueste. Rest der Kette,
-Kamera, Licht und Anschluesse unveraendert."""
+Kamera, Licht und Anschluesse unveraendert.
+RUNDE 17 (Rueckmeldung Teil 2, Punkte 5–7): (5) 681,5–684,1 Ortswechsel jetzt geografisch richtig: Williamson auf der Karte bei Plug Street/St. Yvon (wie
+655–660), der Weg fuehrt nach NORDEN zum Regimentsstab; die kleine Lagekarte erscheint erst nach dem Wechsel und ohne Williamson-Punkt (k_wechsel, frame).
+(6) Smith-Dorrien-Tafel dreizeilig, Breite aus der gemessenen Schrift; die Schreibstube (726–733) ist eine Lupe mit gelbem Strich auf Bailleul.
+BELEGT/ANNAHME: Hauptquartier II. Korps in Bailleul ab 19. 11. 1914 (The Long, Long Trail, „The British II Corps in France and Flanders“); das Gebaeude ist
+nicht bestimmt, der Strich zeigt auf den Ort. (7) 733–744: Lupen „BREAKFAST“ / „AT NIGHT“ kleiner (Radius 255 -> 200) und nacheinander an derselben Stelle
+(Fruehstueck 733,4–735,8, Nacht ab 735,5) – neben dem Befehlsblatt steht immer nur eine Lupe; das rote Verbot (738,3) trifft die Nacht-Lupe und die Zeilen."""
 import math, tote
 import numpy as np
 from PIL import Image, ImageDraw
@@ -731,18 +737,26 @@ class Szene:
         o.text((x0 + w / 2, y0 + h + 22), "HIS DIARY · ON THE RHINE, OCTOBER 1914", "Inter-Bold.otf", 18, TEXT, a, "m", 1.5)
     def k_wechsel(self, o, ta, a):
         """Runde 15 (Nutzer 5:07–5:11: „auf der Karte zeigen, von wo nach wo wir uns bewegen“, vorher schneller Flug ueber das Feld): Karte Messines,
-        Williamsons Graben -> Regimentsstab als Weg; die Karte zoomt zuegig auf den Hof, dann setzt die echte Sicht dort ein (s_melder ab KW_AUS)."""
+        Williamsons Graben -> Regimentsstab als Weg; die Karte zoomt zuegig auf den Hof, dann setzt die echte Sicht dort ein (s_melder ab KW_AUS).
+        Runde 17 (Nutzer T2 5:08: „wir waren bei 4:44 in St. Yvon, jetzt geht es zurueck in den NORDEN zu Wenzl – der Weg muss von St. Yvon nach oben zum
+        Regimental Staff fuehren“): Williamson steht hier jetzt dort, wo ihn die Plug-Street-Karte (k_plug, 655–660) gezeigt hat – London Rifle Brigade am
+        Waldrand bei St. Yvon (self.lrb, etwa 2,5 km suedlich) –, nicht mehr am Modellgraben gegenueber Wenzl (der Schnittbild-Graben von s_will ist nur ein
+        Abschnitt des Modells, ANNAHME wie im Kopf). Die Karte zeigt zuerst beide Orte (Sued unten, Nord oben), der Weg laeuft nach NORDEN zum Stab, dann
+        zoomt die Karte auf den Hof."""
         if a <= 0.004: return
-        wl, hf, wz = ll((self.xs, self.YS)), ll(self.hof), ll((self.gx, MS.YW)); m0 = ((wl[0] + hf[0]) / 2, (wl[1] + hf[1]) / 2 - 0.0015)
-        b0 = max(0.045, 3.2 * abs(hf[0] - wl[0])); b1 = b0 / 2.6; u = sm(ta, 682.5, 684.1); b = math.exp(math.log(b0) + (math.log(b1) - math.log(b0)) * u)
+        wl, hf, wz = self.lrb, ll(self.hof), ll((self.gx, MS.YW)); m0 = ((wl[0] + hf[0]) / 2 - 0.004, (wl[1] + hf[1]) / 2 + 0.001)
+        b0 = max(0.045, 1.5 * abs(hf[1] - wl[1]) / 0.356, 2.4 * abs(hf[0] - wl[0])); b1 = 0.030; u = sm(ta, 682.7, 684.1); b = math.exp(math.log(b0) + (math.log(b1) - math.log(b0)) * u)
         lon0, lat0 = m0[0] + (hf[0] - m0[0]) * u, m0[1] + (hf[1] - m0[1]) * u
         im, px = self.K.bild(float(lon0), float(lat0), float(b), {K.B: (HELL, 0.10), K.F: (HELL, 0.10)}); self.lege(o, im, a); grund(o, px, a, haeuser=False)
+        flaeche(o, [px(*p) for p in self.wald], (46, 78, 52), 0.45 * a); o.text(px(*ll(front.PLOEGSTEERT_WALD)), "PLOEGSTEERT WOOD", "Inter-Medium.otf", 16, (150, 196, 150), a * 0.9, "m", 2.0)
         KG.strich(o, KG.glatt([px(*p) for p in self.linie_d], 2), 1.0, (150, 150, 160), 3.0, a * 0.8); KG.strich(o, KG.glatt([px(*p) for p in self.linie_b], 2), 1.0, ROT, 4.0, a)  # Runde 15: britische Linie rot wie in allen Karten
         mp = px(*MESS); o.dot(mp, 5, DIM, a * 0.9); o.text((mp[0] + 12, mp[1] - 26), "MESSINES", "Inter-Bold.otf", 20, DIM, a * 0.9, "l", 2.5)
-        q = px(*wl); o.dot(q, 8, KHAKI, a, outline=(255, 255, 255)); o.text((q[0] - 16, q[1] - 34), "WILLIAMSON", "Inter-Bold.otf", 22, KHAKI, a, "r", 2.0)
+        yv = px(*YVON); o.dot(yv, 4, DIM, a * 0.8); o.text((yv[0] + 10, yv[1] - 9), "ST. YVON", "Inter-Medium.otf", 15, DIM, a * 0.8, "l", 1.5)
+        q = px(*wl); q = (q[0] - 16, q[1]); o.dot(q, 8, KHAKI, a, outline=(255, 255, 255)); o.text((q[0] - 16, q[1] - 34), "WILLIAMSON", "Inter-Bold.otf", 22, KHAKI, a, "r", 2.0); o.text((q[0] - 16, q[1] + 8), "PLUG STREET", "Inter-Medium.otf", 15, HELL, a * 0.9, "r", 1.5)
         z = px(*wz); o.dot(z, 6, AMBER, a * 0.9, outline=(255, 255, 255)); o.text((z[0] + 14, z[1] + 10), "WENZL'S TRENCH", "Inter-Medium.otf", 16, AMBER, a * 0.9, "l", 1.5)
-        h = px(*hf); P = bez(q, h, -0.10); w = sm(ta, 682.1, 683.2); KG.weg(o, P, w, AMBER, a, 4.0)
-        th = a * ramp(ta, 682.6, 683.1); o.dot(h, 8 + 16 * (1 - ramp(ta, 683.0, 684.0)), AMBER, th * 0.3); o.dot(h, 8, AMBER, th, outline=(255, 255, 255)); o.text((h[0] + 18, h[1] - 12), "REGIMENTAL STAFF", "Inter-Bold.otf", 24, TEXT, th, "l", 2.0)
+        h = px(*hf); P = bez(q, h, 0.12); w = sm(ta, 681.9, 683.3); KG.weg(o, P, w, AMBER, a, 4.0)                    # nach Norden, leicht nach Osten ausholend (hinter der deutschen Linie entlang ist nur Sinnbild: es ist der Ortswechsel der Erzaehlung)
+        nx, ny = 300.0, 905.0; o.line([(nx, ny), (nx, ny - 52)], HELL, 2.0, a * 0.85); flaeche(o, [(nx, ny - 62), (nx - 8, ny - 46), (nx + 8, ny - 46)], HELL, a * 0.85); o.text((nx + 14, ny - 40), "N", "Inter-Bold.otf", 16, HELL, a * 0.85, "l", 1.5)   # Nordpfeil am Massstab
+        th = a * ramp(ta, 682.8, 683.2); o.dot(h, 8 + 16 * (1 - ramp(ta, 683.0, 684.0)), AMBER, th * 0.3); o.dot(h, 8, AMBER, th, outline=(255, 255, 255)); o.text((h[0] + 18, h[1] - 12), "REGIMENTAL STAFF", "Inter-Bold.otf", 24, TEXT, th, "l", 2.0)
         x0, y0 = 96.0, 900.0; L = px(2.90 + 0.5 / 70.43, 50.75)[0] - px(2.90, 50.75)[0]; o.line([(x0, y0), (x0 + L, y0)], HELL, 2.5, a * 0.9); o.line([(x0, y0 - 7), (x0, y0 + 7)], HELL, 2.5, a * 0.9); o.line([(x0 + L, y0 - 7), (x0 + L, y0 + 7)], HELL, 2.5, a * 0.9); o.text((x0 + L / 2, y0 - 30), "500 M", "Inter-Medium.otf", 16, HELL, a * 0.9, "m", 1.5)
     def s_melder_cam(self, ta):
         L = float(self.pfad[1][-1]); s = L - 1.2 - 1.32 * (695.6 - ta); x, y, z, w = self.auf_pfad(s); x1, y1, z1, w1 = self.auf_pfad(s + 1.5); azc = 90.0 - math.degrees(self.auf_pfad(s - 1.0)[3]) * 0.5 - math.degrees(w1) * 0.5
@@ -853,7 +867,12 @@ class Szene:
         t2 = a * ramp(ta, 713.6, 714.1) * (1 - ramp(ta, 725.0, 725.6)); fp = px(2.889, BAILLEUL[1] + 0.012); P = [(bp[0] + 20, bp[1] - 8), (fp[0] - 12, fp[1])]; gestrichelt(o, P[0], P[1], HELL, 2.5, t2, 13); m = ((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2 - 44); o.plate((m[0] - 70, m[1] - 22, m[0] + 70, m[1] + 22), t2); o.text((m[0], m[1] - 14), "11 KM", "Inter-Bold.otf", 26, TEXT, t2, "m", 1.5, shadow=False)
         t3 = a * auf(ta, 716.4, 725.4, 0.4); q = (mp[0] - 62, mp[1] + 6); o.line(kreis(q, 26 + 4 * math.sin(3 * ta), 40), AMBER, 3.0, t3); o.line([(q[0] + 20, q[1] + 18), (q[0] + 70, q[1] + 78)], AMBER, 2.0, t3); o.plate((q[0] + 60, q[1] + 78, q[0] + 290, q[1] + 150), t3, border=AMBER); o.text((q[0] + 175, q[1] + 88), "< 100 M", "Inter-Bold.otf", 36, AMBER, t3, "m", 2.0, shadow=False); o.text((q[0] + 175, q[1] + 128), "TRENCH TO TRENCH", "Inter-Medium.otf", 14, HELL, t3, "m", 1.5, shadow=False)
         t4 = a * auf(ta, 720.4, 733.5, 0.4); x0, y0 = bp[0] - 190, bp[1] - 190
-        if t4 > 0: o.plate((x0 - 110, y0 - 62, x0 + 470, y0 + 62), t4, border=KHAKI); self.bueste(o, (x0 - 48, y0), 44, KHAKI, t4, 0.6, 3.0); o.line([(x0 - 72, y0 - 26), (x0 - 24, y0 - 26)], KHAKI, 6.0, t4); o.text((x0 + 16, y0 - 38), "GENERAL SIR HORACE SMITH-DORRIEN", "Inter-Bold.otf", 22, TEXT, t4, "l", 1.0, shadow=False); o.text((x0 + 17, y0 + 4), "COMMANDER · BRITISH II CORPS", "Inter-Medium.otf", 17, KHAKI, t4, "l", 1.5, shadow=False)
+        if t4 > 0:                                                                                                   # Runde 17 (Nutzer 5:53: Text lief aus der Box): drei Zeilen, Breite aus der gemessenen Schrift
+            Z = (("GENERAL SIR", "Inter-Medium.otf", 17, HELL, 1.5, -48), ("HORACE SMITH-DORRIEN", "Inter-Bold.otf", 26, TEXT, 1.0, -24), ("COMMANDER · BRITISH II CORPS", "Inter-Medium.otf", 17, KHAKI, 1.5, 18))
+            bw = max((sum(drei.font(f_, g_).getlength(c) for c in s_) + sp * drei.QS * (len(s_) - 1)) / drei.QS for (s_, f_, g_, _, sp, _) in Z)
+            o.plate((x0 - 110, y0 - 66, x0 + 16 + bw + 34, y0 + 66), t4, border=KHAKI); self.bueste(o, (x0 - 48, y0), 44, KHAKI, t4, 0.6, 3.0); o.line([(x0 - 72, y0 - 26), (x0 - 24, y0 - 26)], KHAKI, 6.0, t4)
+            for (s_, f_, g_, c_, sp, dy) in Z: o.text((x0 + 16, y0 + dy), s_, f_, g_, c_, t4, "l", sp, shadow=False)
+        return bp
     def stube(self, ta):
         """Runde 12 (Nutzer 5:56: „eine Szene, in der er schreibt“): Lupenbild – der General am Schreibtisch im Hauptquartier, Lampe, Karte an der Wand; er schreibt
         (Feder in der rechten Hand, die Hand gleitet ueber das Blatt). ANNAHME: Raum, Moebel, Lampe sind Sinnbild; belegt ist nur das Schreiben vom 5.12.1914 (II. Korps, Bailleul).
@@ -908,20 +927,24 @@ class Szene:
         q = px(*MESS); o.dot(q, 6, AMBER, a, outline=(255, 255, 255)); t1 = a * sm(ta, 748.4, 749.2); q = px(3.9, 49.72); o.text(q, "OCCUPIED", "Inter-Bold.otf", 24, ROT, t1, "m", 4.0)
         q = px(2.15, 50.05); o.text(q, "THE FRONT", "Inter-Bold.otf", 22, ROT, a * fest, "r", 3.0); o.text((q[0], q[1] + 32), "DECEMBER 1914", "Inter-Medium.otf", 16, HELL, a * fest, "r", 2.0)
     def s_general(self, ta):
-        R, W = self.R, self.W; lb1 = lb2 = None; e1 = sm(ta, 733.4, 734.3); e2 = sm(ta, 735.3, 736.2); kb = ramp(ta, 743.8, 744.6); raus = 1 - kb
+        R, W = self.R, self.W; lb1 = lb2 = None; e1 = sm(ta, 733.4, 734.3) * (1 - sm(ta, 735.25, 735.8)); e2 = sm(ta, 735.5, 736.2); kb = ramp(ta, 743.8, 744.6); raus = 1 - kb
         if e1 > 0 and kb < 1: lb1 = self.lupenwelt(ta, 0.0)
         if e2 > 0 and kb < 1: lb2 = self.lupenwelt(ta, 0.82)
         es = auf(ta, 726.0, 733.2, 0.6) if drei.LOOK else 0.0; ls_ = self.stube(ta) if es > 0.004 else None                # Runde 12: der General schreibt
         o = self.leer(); km = sm(ta, 711.95, 712.95) if drei.LOOK else ramp(ta, 711.6, 712.4)
         if km < 1: self.k_brief(o, ta, 1.0)
         if kb < 1:
-            self.k_bailleul(o, ta, km); d = sm(ta, 725.2, 726.2) * raus; o.plate((-10, -10, 1930, 1090), 0.45 * d * km, fill=(6, 9, 16), border=(6, 9, 16), radius=0); self.blatt(o, ta, d)
-            if ls_ is not None: KG.lupe(o, ls_, (520.0, 470.0), 270, titel="SMITH-DORRIEN WRITES", unter="5 DECEMBER 1914", seite="u", ein=es)
+            bp = self.k_bailleul(o, ta, km); d = sm(ta, 725.2, 726.2) * raus; o.plate((-10, -10, 1930, 1090), 0.45 * d * km, fill=(6, 9, 16), border=(6, 9, 16), radius=0); self.blatt(o, ta, d)
+            # Runde 17 (Nutzer 5:56): die Schreibstube ist eine LUPE auf sein Hauptquartier – der gelbe Strich endet am Punkt Bailleul (II. Korps; Long Long Trail: II Corps
+            # HQ Bailleul ab 19.11.1914; das Haus selbst ist nicht bestimmt, der Strich zeigt auf den Ort, nicht auf ein Gebaeude).
+            if ls_ is not None: KG.lupe(o, ls_, (290.0, 745.0), 195, anker=bp, titel="SMITH-DORRIEN WRITES", unter="HEADQUARTERS · BAILLEUL · 5 DECEMBER 1914", seite="u", ein=es)
             v = sm(ta, 738.3, 739.0)
-            for (lb, e, c, tt, un, sym) in ((lb1, e1, (305.0, 430.0), "BREAKFAST", "NO SHOOTING", None), (lb2, e2, (870.0, 430.0), "AT NIGHT", "CALLS ACROSS", "ruf")):   # Runde 9b: Lupen 185 -> 255 (lesbar)
-                if lb is None: continue
-                RL = 255.0; KG.lupe(o, lb, c, RL, titel=tt, unter=un, seite="u", ein=e * raus)
-                if sym: blase.zeichne_px(o, (c[0] - 70, c[1] + 10), sym, e * raus, "l", 1.35); blase.zeichne_px(o, (c[0] + 76, c[1] - 44), sym, e * raus * ramp(ta, 736.6, 737.0), "r", 1.35)
+            # Runde 17 (Gemini/Nutzer 6:00: zwei grosse Verbotsschilder + Blatt zugleich zu dominant; Vorbild das ruhige Vier-Stufen-Overlay bei 4:20): die Lupen kleiner
+            # (255 -> 200) und NACHEINANDER an derselben Stelle – Fruehstueck 733,4–735,9, dann die Nacht; neben dem Blatt steht immer nur EINE Lupe.
+            for (lb, e, c, tt, un, sym) in ((lb1, e1, (560.0, 450.0), "BREAKFAST", "NO SHOOTING", None), (lb2, e2, (560.0, 450.0), "AT NIGHT", "CALLS ACROSS", "ruf")):
+                if lb is None or e <= 0.004: continue
+                RL = 200.0; KG.lupe(o, lb, c, RL, titel=tt, unter=un, seite="u", ein=e * raus)
+                if sym: blase.zeichne_px(o, (c[0] - 55, c[1] + 8), sym, e * raus, "l", 1.1); blase.zeichne_px(o, (c[0] + 60, c[1] - 36), sym, e * raus * ramp(ta, 736.9, 737.3), "r", 1.1)
                 if v > 0: o.line(kreis(c, RL, 90), ROT, 10.0, v * raus); w = math.pi * 0.25; o.line([(c[0] - RL * math.cos(w), c[1] - RL * math.sin(w)), (c[0] - RL * math.cos(w) + 2 * RL * math.cos(w) * v, c[1] - RL * math.sin(w) + 2 * RL * math.sin(w) * v)], ROT, 10.0, v * raus)
             KG.tafel(o, "FORBIDDEN", "FRIENDLY CONTACT · UNOFFICIAL TRUCES", auf(ta, 738.4, 743.9), farbe=ROT); KG.tafel(o, "SEEN FROM ABOVE", "DECEMBER 1914", auf(ta, 712.6, 716.2) * km)
         self.k_besetzt(o, ta, kb); return self.ende(o)
@@ -1002,11 +1025,13 @@ class Szene:
         else:                                                                                                          # Runde 12 (Nutzer: kleine Karte enger, wer wo ist, von wo nach wo)
             a = auf(ta, 608.8, 615.3, 0.8)
             if a > 0.004: im = lageplan.abschnitt(im, a, ta, "graben_dt2", unter="WENZL'S TRENCH · DECEMBER 1914")
-            a = auf(ta, 680.6, 694.2, 0.8) * (1 - sm(ta, *KW_EIN) * (1 - sm(ta, *KW_AUS)))                         # Runde 15: waehrend der grossen Karte (Ortswechsel) ausgeblendet
+            a = auf(ta, 680.6, 694.2, 0.8) * (1 - sm(ta, *KW_EIN) * (1 - sm(ta, *KW_AUS))) * sm(ta, KW_EIN[0] - 0.01, KW_EIN[0])   # Runde 15: waehrend der grossen Karte (Ortswechsel) ausgeblendet
+            # Runde 17: erst NACH dem Ortswechsel (vorher stand hier noch ueber Williamsons Bild ein Williamson-Punkt gegenueber Wenzl – geografisch falsch, er ist bei
+            # Plug Street/St. Yvon); die Karte zeigt nur noch den Norden: Messines, Stab, Wenzls Graben, den Weg des Melders.
             if a > 0.004:
-                import lagekarte as LK; wl, hf = ll((self.xs, self.YS)), ll(self.hof); wz = ll((self.gx, MS.YW)); plan = LK.Plan(((wl[0] + hf[0]) / 2 + 0.002, (wl[1] + hf[1]) / 2 + 0.002), 4.2)
+                import lagekarte as LK; hf = ll(self.hof); wz = ll((self.gx, MS.YW)); plan = LK.Plan(((wz[0] + hf[0]) / 2 + 0.002, (wz[1] + hf[1]) / 2 + 0.001), 4.2)
                 E = [("linie", self.linie_d, (226, 64, 52), 2.4, "GERMAN", (6, -10)), ("linie", self.linie_b, (196, 176, 128), 1.6, "BRITISH", (6, 12)), ("ort", MESS, "MESSINES", True, "o"),
-                     ("punkt", wl, (196, 176, 128), "WILLIAMSON", "l"), ("punkt", wz, AMBER, "WENZL", "r"), ("ort", hf, "REGIMENTAL STAFF", False, "r"),
+                     ("punkt", wz, AMBER, "WENZL", "r"), ("ort", hf, "REGIMENTAL STAFF", False, "r"),
                      ] + ([("weg", [hf, wz], ramp(ta, 686.0, 693.5))] if ta > 685.6 else [])                            # der Melder: zwischen Stab und vorderem Graben
                 im = LK.drauf(im, a, ta, plan, E, "ru", "MESSINES", "DECEMBER 1914")   # unten rechts: oben rechts steht das Tagebuch
         b = auf(ta, 640.6, 651.4, 0.8)                                                                                 # Runde 10: wo die Stimmen sind – Wenzls Graben, gegenueber der britische

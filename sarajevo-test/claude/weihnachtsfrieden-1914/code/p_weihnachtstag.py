@@ -6,6 +6,10 @@ RUNDE 16 (Uebergang n->p, Punkt 7): Das Anfangsbild holt n jetzt bei 1143,46 (n 
  (dunst_k: 0,74 bei 1101,5–1102,35, klart bis 1103,6 auf) – so liest sich der Wechsel Nacht -> Frostmorgen als EIN Ort, der durch Dunst hindurch hell wird,
  statt zwei Orte uebereinander. Keine Kamerabewegung kommt hinzu. ANNAHME: Morgendunst ueber dem Niemandsland ist ein Bildmittel, kein Quellenbefund.
 
+RUNDE 17 (Rueckmeldung 12, Film ~1144 = Code ~1102): Karte oben rechts ist jetzt eine eigene Sektorkarte (p_karte): Linien bei St. Yvon, Ring „WE ARE HERE“,
+ Wenzls Stellung (R.I.R. 16 vor Messines) als Punkt, Abstand „≈ 3 KM“ (wie im Sprechertext von q: „less than 3 km north“).
+ ANNAHME: Linienverlauf Dez. 1914 schematisch (deutsche Linie durchgehend rot, britische rot gestrichelt), Positionen gerundet; keine Massstabstreue im Detail.
+
 ZEITLEISTE (Sprecher v2, an pausen.json gemessen; v2 = srt + 1,28 s in diesem Abschnitt)
  1101,85 "in the morning – the sky is cloudless and the ground is frozen white"   -> E0 weiter Frostmorgen, tiefe Sonne, leeres Feld
  1106,5  "first heads appear above the edge on both sides"                        -> E1 deutsche Brustwehr, Koepfe tauchen auf; Lupe: britische Linie
@@ -86,6 +90,60 @@ UEB = 0.32                                                          # halbe Daue
 def sm(a, b, x):
     x = min(1.0, max(0.0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 def auf(t, a, b, d=0.4): return ramp(t, a, a + d) * (1 - ramp(t, b - d, b))
+
+# Runde 17 (Rueckmeldung 12, Film 6:07: "Karte oben rechts unklar – ist das Wenzls Stelle oder eine andere?"): eigene kleine Abschnittskarte statt der
+# Flandern-Nahkarte (dort lagen Messines und St. Yvon nur ~20 Bildpunkte auseinander, und der pulsierende Bernsteinpunkt las sich als Wenzl).
+# Jetzt ein Ausschnitt von ~6 x 4 km: Wenzl (Bernstein, mit Namen) vor Messines, der Schauplatz St. Yvon als weisser Ring "WE ARE HERE", dazwischen eine
+# Mass-Klammer "≈ 3 KM" (Sprecher in q: "less than 3 km north, in front of Messines"). ANNAHME: Linienverlauf schematisch nach dem Frontverlauf Dez. 1914
+# (deutsche Linie westlich von Messines bis St. Yvon, britische 100–200 m westlich davon, beide ROT – britisch gestrichelt); Wenzls Punkt = deutsche Linie vor Messines; der Ring "WE ARE HERE" liegt im Niemandsland vor St. Yvon (Schauplatz der Szene).
+_PK = {}
+PK_L0, PK_L1, PK_B0, PK_B1 = 2.850, 2.935, 50.7335, 50.7700
+PK_DT = [(2.874, 50.7720), (2.876, 50.770), (2.880, 50.765), (2.884, 50.759), (2.891, 50.752), (2.899, 50.746), (2.905, 50.741), (2.910, 50.7365), (2.912, 50.7320)]
+PK_WENZL = (2.880, 50.765); PK_YVON = (2.9008, 50.7436); PK_MESS = (2.8955, 50.7660)
+def _pk_xy(lo, la, k): return ((lo - PK_L0) / (PK_L1 - PK_L0) * lageplan.BW * k, (PK_B1 - la) / (PK_B1 - PK_B0) * lageplan.BH * k)
+def _pk_grund(k):
+    if k not in _PK:
+        import lagekarte
+        q = 2; kq = k * q; w, h = int(lageplan.BW * kq), int(lageplan.BH * kq); g = Image.new("RGBA", (w, h), (66, 72, 66, 240)); dr = ImageDraw.Draw(g); P = lambda L: [_pk_xy(lo, la, kq) for lo, la in L]
+        dr.line(P([(2.850, 50.7705), (2.8955, 50.7665), (2.935, 50.7700)]), fill=(84, 92, 82, 255), width=int(22 * kq), joint="curve")            # Hoehenruecken von Messines
+        dr.line(P([(2.850, 50.758), (2.8955, 50.7660), (2.935, 50.7739)]), fill=(118, 120, 110, 255), width=max(1, int(1.2 * kq)))                # Strasse Wulverghem – Messines
+        dr.line(P([(2.8955, 50.7660), (2.902, 50.752), (2.9045, 50.7436), (2.912, 50.7330)]), fill=(118, 120, 110, 255), width=max(1, int(1.2 * kq)))   # Strasse Messines – St. Yvon
+        BR = [(lo - 0.0022, la - 0.0006) for lo, la in PK_DT]
+        dr.line(P(PK_DT), fill=(226, 74, 60, 70), width=int(6 * kq), joint="curve"); dr.line(P(PK_DT), fill=(226, 74, 60, 255), width=max(2, int(2.6 * kq)), joint="curve")
+        lagekarte._gestr(dr, P(BR), (226, 74, 60, 255), max(2, int(2.6 * kq)), 7.0 * kq, 5.0 * kq)
+        x, y = _pk_xy(*PK_MESS, kq)
+        for j in range(11): a_ = j * 2.4; rr = (0.010 + 0.008 * (j % 3)) * w; dr.rectangle((x + rr * math.cos(a_) - 3 * kq, y + rr * math.sin(a_) * 0.6 - 2.5 * kq, x + rr * math.cos(a_) + 3 * kq, y + rr * math.sin(a_) * 0.6 + 2.5 * kq), fill=(150, 140, 126, 255))
+        f = drei.font("Inter-Bold.otf", 10.5 * kq / drei.QS); f9 = drei.font("Inter-Bold.otf", 9 * kq / drei.QS)
+        dr.text((x + 0.045 * w, y + 0.01 * h), "MESSINES", font=f, fill=(222, 222, 212, 235), anchor="lm")
+        x, y = _pk_xy(2.853, 50.7525, kq); dr.text((x, y), "BRITISH", font=f9, fill=(236, 110, 96, 230), anchor="lm"); dr.text((x, y + 12 * kq), "LINE", font=f9, fill=(236, 110, 96, 230), anchor="lm")
+        x, y = _pk_xy(2.915, 50.7575, kq); dr.text((x, y), "GERMAN", font=f9, fill=(236, 110, 96, 230), anchor="lm"); dr.text((x, y + 12 * kq), "LINE", font=f9, fill=(236, 110, 96, 230), anchor="lm")
+        x, y = w - 16 * kq, 16 * kq; dr.polygon([(x, y - 9 * kq), (x - 5 * kq, y + 4 * kq), (x + 5 * kq, y + 4 * kq)], fill=(214, 214, 204, 220)); dr.text((x, y + 13 * kq), "N", font=f9, fill=(214, 214, 204, 220), anchor="mm")
+        _PK[k] = g.resize((int(lageplan.BW * k), int(lageplan.BH * k)), Image.LANCZOS)
+    return _PK[k]
+def p_karte(im, a, t, unter="25 DEC 1914"):
+    """Abschnittskarte oben rechts: wo wir sind (St. Yvon, weisser Ring) und wo Wenzl ist (Messines, Bernstein), Abstand ≈ 3 km."""
+    if a <= 0.004: return im
+    H, W = im.shape[:2]; k = W / 1920.0; g = _pk_grund(k).copy(); dr = ImageDraw.Draw(g); A = (232, 176, 72, 255); WS = (240, 240, 232, 255)
+    f2 = drei.font("Inter-Bold.otf", 13 * k / drei.QS); f9 = drei.font("Inter-Bold.otf", 10.5 * k / drei.QS)
+    xw, yw = _pk_xy(*PK_WENZL, k); xy, yy = _pk_xy(*PK_YVON, k)
+    dx, dy = xy - xw, yy - yw; L = math.hypot(dx, dy); nx, ny = -dy / L, dx / L; o = -26 * k                                              # Mass-Klammer neben der Verbindung (zur Ostseite)
+    a0, a1 = (xw + nx * o, yw + ny * o), (xy + nx * o, yy + ny * o)
+    dr.line([a0, a1], fill=(222, 222, 212, 210), width=max(1, int(1.3 * k)))
+    for (px, py) in (a0, a1): dr.line([(px - nx * 5 * k, py - ny * 5 * k), (px + nx * 5 * k, py + ny * 5 * k)], fill=(222, 222, 212, 210), width=max(1, int(1.3 * k)))
+    mx, my = (a0[0] + a1[0]) / 2 + nx * o * 0.9, (a0[1] + a1[1]) / 2 + ny * o * 0.9
+    dr.text((mx, my), "≈ 3 KM", font=f9, fill=(236, 236, 226, 240), anchor="mm")
+    r = (5.0 + 1.0 * math.sin(t * 2.4)) * k                                                                                                    # Wenzl: Bernsteinpunkt mit Namen (wie in allen Karten)
+    dr.ellipse((xw - r * 1.9, yw - r * 1.9, xw + r * 1.9, yw + r * 1.9), outline=(232, 176, 72, 150), width=max(1, int(1.4 * k))); dr.ellipse((xw - r, yw - r, xw + r, yw + r), fill=A, outline=(20, 22, 26, 255))
+    dr.text((xw - 22 * k, yw - 2 * k), "WENZL", font=f2, fill=A, anchor="rm"); dr.text((xw - 22 * k, yw + 12 * k), "R.I.R. 16", font=f9, fill=(232, 176, 72, 220), anchor="rm")
+    rr = 7.5 * k                                                                                                                               # Schauplatz: weisser Ring (nicht Wenzl)
+    dr.ellipse((xy - rr, yy - rr, xy + rr, yy + rr), outline=WS, width=max(2, int(2.6 * k))); dr.ellipse((xy - 2.2 * k, yy - 2.2 * k, xy + 2.2 * k, yy + 2.2 * k), fill=WS)
+    dr.text((xy + 14 * k, yy - 3 * k), "WE ARE HERE", font=f2, fill=WS, anchor="lm"); dr.text((xy + 14 * k, yy + 11 * k), "ST. YVON", font=f9, fill=(220, 220, 212, 230), anchor="lm")
+    dr.rectangle((0, g.size[1] - 34 * k, g.size[0], g.size[1]), fill=(20, 22, 26, 240)); nm = "ST. YVON"; dr.text((12 * k, g.size[1] - 17 * k), nm, font=f2, fill=WS, anchor="lm")
+    x2 = 12 * k + dr.textlength(nm + "   ", font=f2); dr.text((x2, g.size[1] - 17 * k), "·   " + unter + "   ·   WENZL ≈ 3 KM NORTH", font=f2, fill=(210, 210, 200, 255), anchor="lm")
+    dr.rectangle((0, 0, g.size[0] - 1, g.size[1] - 1), outline=(150, 152, 140, 255), width=max(1, int(1.2 * k)))
+    if a < 1.0: g.putalpha(g.getchannel("A").point(lambda v: int(v * a)))
+    m = int(36 * k); x0 = W - g.size[0] - m; y0 = m
+    b = Image.fromarray(im).convert("RGBA"); b.alpha_composite(g, (x0, y0)); return np.asarray(b.convert("RGB"))
 
 def bahn(t, K):
     """Weg einer Hand: K = [(Zeit, Punkt, Stuetzpunkt zum naechsten oder None), ...]; zwischen zwei Punkten weich (smoothstep), mit Stuetzpunkt als Bezierbogen."""
@@ -833,7 +891,7 @@ class Szene:
         cam = self.kam(ta); P = self.welt(ta, cam); im = self.R.end(None, bloom=0.42, thr=1.0, vig=0.30, fade=1.0)
         o = Overlay(cam); self.schrift(o, ta, cam, P, lup)
         a = auf(ta, 1163.7, 1168.7, 0.5); KG.lupe(o, self.gh, (1560, 320), 190, col=drei.RED, titel="GHELUVELT · LATE OCTOBER", unter="A GREY CAP IN THE FOG", seite="l", ein=a) if a > 0.004 else None
-        im = lageplan.nah(im, "st_yvon", auf(ta, 1102.0, 1106.0, 0.5), ta, "ro", "25 DEC 1914")      # die gemeinsame Nahkarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
+        im = p_karte(im, auf(ta, 1102.0, 1106.7, 0.5), ta)                                                  # Runde 17: Abschnittskarte – wir in St. Yvon, Wenzl vor Messines, ≈ 3 km (statt lageplan.nah)      # die gemeinsame Nahkarte oben rechts, solange die Totale steht (danach braucht die Lupe den Platz)
         if o.used:
             b = Image.fromarray(im).convert("RGBA"); ov = o.im if o.im.size == b.size else o.im.resize(b.size, Image.LANCZOS); b.alpha_composite(ov); im = np.asarray(b.convert("RGB"))
         f = ramp(ta, A0 + 0.05, A0 + 0.75) if self.EINBLENDEN else 1.0                       # Runde 12: keine Abblende am Ende mehr – q_messines fliegt aus diesem Bild weiter hinauf

@@ -36,6 +36,18 @@ RUNDE 16 (Gesamtdurchsicht Runde 15, Video 15:12 = Film 912):
   * Moeckel 913,6–917,6 (moe_weg): statt vier Trippelschritten ueber 4 s dreht er sich auf dem Auftritt mit zwei kleinen Tritten um (913,6–914,5),
     geht in zwei echten Schritten hinab zu seinem Platz (914,5–916,1, Doppelschritt 0,92 m) und steht dann; die Arme pendeln (schritt_arme).
 
+RUNDE 17 (Rueckmeldung Runde 16, Teil 3):
+  * 0:06 (Film ~783, Marsch nach Messines): Flimmern der kahlen Baeume (Zweige 5–10 cm, ab ~70 m kleiner als ein Bildpunkt) und der verkohlten
+    Sparren der Ruinen. Jetzt: Baeume weiter als 70 m vom (festen) Kamerastandort der Einstellung als Fernbaum (kraeftiger Stamm, vier dicke Aeste,
+    weiche durchscheinende Krone = die Masse der Zweige im Dunst; baum_lod, nur in m), dazu dichterer Schneedunst (fog 0,0026 statt ~0,0011).
+    messines.py unveraendert. Flimmerkarte 783: > 12 Graustufen 2,24 % -> 1,45 % (Rest: Schneeflocken, Figurenkanten).
+  * 1:08–1:09 (Film ~846): KEINE Ueberblendung mehr zwischen zwei Orten. Aus dem Schnittbild faehrt die Kamera (ab 846,4) ueber die Brustwehr
+    hinaus zur Mitte, ueber die Toten (849,6), hebt den Blick gleichmaessig zum Himmel im Westsuedwesten (850,2–854,2; Zeitraffer 851,4–856,2:
+    die Sonne geht zweimal im SUEDWESTEN unter; der Aufgang im Suedosten liegt jetzt hinter der Kamera, nur das Licht zeigt ihn – vorher Blick
+    nach Sueden mit beiden), und 1:18 (Film ~855–856) faehrt sie ohne Blende hinab ueber den Graben zu Zehmisch ins Schnittbild (854,8–859,8,
+    L1_ENDE). Bei 846,3 bleibt eine Ueberblendung zwischen zwei Bildquellen mit GLEICHER, stehender Kamera (s_bucht -> lang_welt), bei 859,8
+    ebenso (Zeitraffer-Licht -> Nacht, 0,5 s). Drehrate analytisch <= 6,5 Grad/s (Spitze 856,4), sonst 4–5.
+
 ZEITLEISTE (Sprecherdatei v2, Satzanfaenge an pausen.json gemessen; srt + 1,6 s). Alle Zeiten = Filmsekunden.
   777,2–780,1  „they're dead, stay where they fell“ (Rest des Vorsatzes, faellt in diese Szene): Anschluss an l_stimmen – dessen Schlusskamera, Licht und Regen
                (19.12., Feld vor dem deutschen Draht, y = 772), die Gefallenen liegen still; weiche Blende 779,65–780,55
@@ -122,6 +134,7 @@ L_ANGRIFF = [(-802.4782, 784.2641, 775.2000, 3.5111, -0.0341, True), (-802.2359,
              (-809.3728, 767.4162, 774.6757, 3.1895, -0.0568, False), (-827.6451, 779.6352, 775.1380, 3.4156, -0.1881, False), (-831.8300, 771.9170, 773.5656, 3.3460, 0.2491, False),
              (-816.7925, 766.9434, 774.1314, 3.2949, 0.1288, False), (-825.1304, 767.9081, 776.0427, 3.4718, -0.0770, False), (-817.3128, 776.5725, 773.5342, 3.1042, -0.0679, False),
              (-809.3438, 760.8050, 774.6957, 3.1694, -0.0511, False)]
+L1_ENDE = 859.8                                              # Runde 17: Ende der Fahrt s_lang1 im Schnittbild (danach s_bucht, gleiche Kamera)
 ZR_H = (20.0, 66.0)                                          # Zeitraffer: Ortszeit 20 Uhr des ersten Abends bis 18 Uhr des dritten Tages (zwei Tage dazwischen)
 def sonne(h, lat=50.75, dek=-23.4):
     """Sonnenstand zur Ortszeit h (Stunden, wahre Ortszeit) -> (Hoehe in Grad, Richtungsvektor x Ost, y Nord, z oben)."""
@@ -141,6 +154,7 @@ def _note(d, P, linie, s):
 def _note_aus(d, P, linie, s): _note(d, P, linie, s); linie([(-0.95, 0.95), (0.95, -0.95)], (196, 62, 52), max(3, int(s * 0.24)))
 blase.EXTRA["m_note"] = _note; blase.EXTRA["m_note_aus"] = _note_aus
 
+def kahl_baum(): return MS.kahl(np.random.default_rng(5), 1.0)                # dasselbe Baumnetz wie messines.m_baum (Saat 5)
 def tanne(h, kerzen=10, seed=0):
     """Christbaum = st_yvon.christbaum (Runde 14: gestufte, gezackte Zweigebenen, Kerzen bei 0,8 rr). Rueckgabe (Geo, Kerzenorte)."""
     return SY.christbaum(h, kerzen, seed)
@@ -167,6 +181,7 @@ class Szene(NB.Leute):
         wa = W.w_auf; self.wnr = 80
         def pk(t, hoch, dist, daz, el, fov=40.0): x, y, z, w = W.auf_weg(wa, V * (t - 783.0) + 620.0); return (x, y, z + hoch, dist, 90.0 - math.degrees(w) + daz, el, fov)
         self.k2 = [(779.5, pk(779.5, 1.5, 10.0, 0.0, 9.0)), (783.5, pk(783.5, 1.6, 12.0, 3.0, 11.0)), (788.0, pk(788.0, 1.8, 16.0, 5.0, 13.0))]
+        self.marsch_eye = tuple(MS.fahrt(self.k2, 783.5).eye[:2])                                  # Runde 17: Standort fuer die Fernbaum-Teilung im Marsch
         kx, ky = MS.MX + 50.0, MS.MY + 98.0; ca, sa = math.cos(0.12), math.sin(0.12); hof = self.hof = lambda x, y: (kx + x * ca - y * sa, ky + x * sa + y * ca)
         bx_, by_ = hof(0.0, 20.0); bzq = float(W.H(bx_, by_)); self.baum = (bx_, by_, bzq)
         wx, wy = bx_ + 3.3 * math.cos(math.radians(118)), by_ + 3.3 * math.sin(math.radians(118)); self.wenzl = (wx, wy, float(W.H(wx, wy)))
@@ -246,9 +261,15 @@ class Szene(NB.Leute):
         # ---- Runde 12: gemeinsame Buehne mit n_begegnung (846,3–941,2 ohne Schnitt, die Fahrt laeuft in n weiter)
         self.NB = NB.Buehne(R, W); self._nah = {}; self.m_atem = R.dampf(0.80); self.leute_bau(); self.bucht_bau(); self.KEYS = NB.lang_keys(W); sm_ = KL.sm
         Bz = lambda dx, dy, dz, az, el, d, fov: B((gz + dx, YZ + dy, zz + dz), az, el, d, fov)                       # Runde 15: Zeitraffer am Himmel (Nutzer 1:14–1:21 „lauter Fehler, komplett neu“)
-        self.k_l1 = [(845.5, Bz(-21.0, 31.0, 5.5, 193.0, 15.0, 22.0, 40.0)), (848.8, Bz(-21.3, 30.4, 5.5, 191.5, 14.0, 22.0, 40.0)),    # die Toten, von Norden den Streifen entlang
-                     (852.4, Bz(-21.8, 29.6, 5.2, 186.0, -11.0, 25.0, 54.0)), (856.4, Bz(-22.0, 29.2, 5.2, 183.5, -12.0, 25.0, 54.0)),     # ruhig hinauf zum Suedhimmel: Zeitraffer
-                     (857.4, Bz(-22.05, 29.1, 5.2, 183.0, -12.2, 25.0, 54.0))]
+        # Runde 17 (Nutzer T3 1:08 und 1:18: „kein Schnitt – die Kamera soll in die Mitte fahren“ / „die Kamera faehrt zu ihm“): EINE Fahrt ohne Blende.
+        # Aus dem Schnittbild (bucht_kam) hinauf ueber die Brustwehr hinaus zur Mitte, ueber die Toten (Blick nach Westsuedwest), ruhig hinauf zum Himmel
+        # im Westsuedwesten (Zeitraffer: die Sonne geht zweimal im Suedwesten unter; der Aufgang im Suedosten liegt hinter der Kamera – nur das Licht
+        # zeigt ihn), dann zurueck hinab ueber den Graben zu Zehmisch ins Schnittbild. Drehung hoechstens ~6 Grad/s (gemessen, siehe Dateikopf).
+        self.k_l1 = [(845.6, self.bucht_kam(845.6)), (846.4, self.bucht_kam(846.4)),
+                     (849.6, Bz(-7.5, 3.0, 5.0, 262.0, 13.0, 17.0, 40.0)), (850.2, Bz(-7.7, 3.0, 5.0, 261.2, 12.2, 17.5, 41.0)),   # die Toten vor dem Draht
+                     (852.2, Bz(-8.1, 2.85, 5.1, 256.5, 5.0, 21.0, 48.0)), (854.2, Bz(-8.4, 2.75, 5.2, 252.4, -1.8, 25.0, 54.0)),    # gleichmaessig hinauf zum Himmel
+                     (854.8, Bz(-8.45, 2.7, 5.2, 252.0, -2.1, 25.0, 54.0)),                                                          # Zeitraffer
+                     (857.4, Bz(1.5, 0.6, 3.2, 263.0, 4.0, 12.0, 36.0)), (L1_ENDE, self.bucht_kam(L1_ENDE))]                        # hinab zu Zehmisch
         self.zr_tab = zr_tabelle(); self.l_angriff = _l_angriff()
 
     # ------------------------------------------------------------------------------------------------ Helfer
@@ -302,11 +323,37 @@ class Szene(NB.Leute):
         W, R = self.W, self.R; W.licht(nacht)
         if klar:                                                                                 # sternklare Frostnacht: Mond staerker, Himmel tiefblau, lesbar
             E = R.env; E["stars"] = 1.0; E["zenith"] = (0.020, 0.036, 0.090); E["sunCol"] = (0.70, 0.74, 0.84); E["skyCol"] = (0.36, 0.40, 0.51); E["gndCol"] = (0.21, 0.23, 0.29); E["fogCol"] = (0.10, 0.135, 0.23); E["sunDir"] = (-0.50, -0.42, 0.76)
-    def welt(self, cam, t, nacht, reif=0.0, klar=False, **kw):
-        """W.welt mit Reif/Schnee (heller, kuehler Hauch auf Boden und Graeben) und – in der klaren Nacht – ohne Wolkendecke. Nur hier umgelenkt, messines.py bleibt unberuehrt."""
+    def baum_lod(self, eye, nah=70.0):
+        """Runde 17 (Nutzer T3 0:06, Film ~783: graue Tuerme im Dunst, davor flimmernde duenne Zweige): die kahlen Baeume (messines.kahl, Zweige 5–10 cm)
+        sind ab ~70 m feiner als ein Bildpunkt und springen beim Fahren hell-dunkel. Fuer EINE Einstellung (fester Kamerastandort eye -> keine Umschaltpopper)
+        werden die Baeume geteilt: naeher als `nah` wie bisher (m_baum mit eigenen Exemplaren), weiter weg ein Fernbaum: kraeftiger Stamm, vier dicke
+        Hauptaeste und eine durchscheinende, weiche Krone (die Masse feiner Zweige, wie man sie im Winterdunst sieht). messines.py bleibt unberuehrt."""
+        R, W = self.R, self.W; key = (round(float(eye[0]), 0), round(float(eye[1]), 0), nah)
+        if getattr(self, "_blod", (None,))[0] == key: return self._blod[1]
+        if not hasattr(self, "_binst"): vao, n = W.m_baum; ib = R._ib[id(vao)][0]; self._binst = np.frombuffer(ib.read(), np.float32).reshape(-1, 7)[:n].copy()
+        if not hasattr(self, "_bfern"):
+            c = np.array((0.17, 0.14, 0.11)); g = Geo(); I.limb(g, (0, 0, -0.4), (0, 0, 4.4), 0.34, 0.24, c, 6)
+            for k in range(4):
+                a = k * 1.57 + 0.4; e = np.array((math.cos(a) * 0.7, math.sin(a) * 0.7, 0.72)); I.limb(g, (0, 0, 3.6), np.array((0, 0, 3.6)) + e * 2.6, 0.2, 0.14, c, 5)
+            kr = Geo()
+            for (dx, dy, dz, rx, rz) in ((0.0, 0.0, 5.7, 2.7, 2.2), (0.8, -0.5, 5.0, 1.9, 1.6), (-0.7, 0.6, 6.3, 1.8, 1.5)):
+                s_ = Geo(); s_.sphere((0, 0, 0), 1.0, (0.29, 0.26, 0.23), 0.0, 10, 7); I.add(kr, s_, I.tr(dx, dy, dz) @ I.sc(rx, rx, rz))
+            self._bfern = (g, kr)
+        P = self._binst; d = np.hypot(P[:, 0] - float(eye[0]), P[:, 1] - float(eye[1])); N, F_ = P[d < nah], P[d >= nah]
+        ms = ([R.mesh(kahl_baum(), instances=N)] if len(N) else []) + ([R.mesh(self._bfern[0], instances=F_), R.mesh(self._bfern[1], instances=F_)] if len(F_) else [])
+        if len(F_): R._weich.add(id(ms[-1][0]))                                                 # Krone laeuft zum Rand weich aus (wie Rauchballen, keine Kugelkante)
+        self._blod = (key, ms); return ms
+    def welt(self, cam, t, nacht, reif=0.0, klar=False, lod=None, **kw):
+        """W.welt mit Reif/Schnee (heller, kuehler Hauch auf Boden und Graeben) und – in der klaren Nacht – ohne Wolkendecke. Nur hier umgelenkt, messines.py bleibt unberuehrt.
+        lod = Kamerastandort (x, y) einer Einstellung: ferne Baeume als Fernbaum (baum_lod, Runde 17 gegen Zweigflimmern)."""
         R, W = self.R, self.W; alt = R.draw; F = self.frost
         def zeichne(m, M=None, **k):
             if klar and (m is W.m_decke or m is W.m_kul): return
+            if lod is not None and m is W.m_baum:
+                ms = self.baum_lod(lod)
+                if len(ms) in (1, 3): alt(ms[0], M, **k)
+                if len(ms) >= 2: alt(ms[-2], M, **k); alt(ms[-1], M, alpha=0.55, depth_write=False, **k)
+                return
             if reif > 0 and any(m is f for f in F) and "tint" not in k: k["tint"] = (0.80, 0.85, 0.95, reif)
             return alt(m, M, **k)
         R.draw = zeichne
@@ -432,7 +479,7 @@ class Szene(NB.Leute):
     # ------------------------------------------------------------------------------------------------ 2 · 23. Dezember: im Schnee hinauf nach Messines
     def s_marsch(self, t):
         R, W = self.R, self.W; cam = MS.fahrt(self.k2, t); tk = t - 783.0 + (620.0 - self.wnr * 1.7) / V; self.licht(0.12); tg = cam.target; W.schatten((tg[0], tg[1], tg[2]), 260.0)
-        self.welt(cam, t, 0.12, reif=0.30); W.rauch(t, 0.0); W.voegel(t, cam, 0.0)
+        self.welt(cam, t, 0.12, reif=0.30, lod=self.marsch_eye, fog=0.0026); W.rauch(t, 0.0); W.voegel(t, cam, 0.0)          # Runde 17: dichterer Schneedunst (vorher ~0,0011) – die kahlen Sparren der Ruinen und die fernen Kronen flimmern nicht mehr
         wo = W.kolonne(W.w_auf, tk, cam, 420.0, v=V, wenzl=self.wnr, fein=(tg[0], tg[1], 16.0), atem=tk, seite=KL.SEITE)
         o = Overlay(cam); self.flocken(o, t, 0.9); KG.tafel(o, "23 DECEMBER 1914", "RELIEVED · BACK UP TO MESSINES", auf(t, 780.6, 786.6))
         if wo is not None: KG.schild(o, (wo[0], wo[1], wo[2] + 1.2), "WENZL", auf(t, 781.8, 786.4), 150, -70, 26, AMBER)
@@ -551,10 +598,14 @@ class Szene(NB.Leute):
         return self.ende(o, n)
 
     # ------------------------------------------------------------------------------------------------ 5 · Laengsschnitt durch Zehmischs Bucht
+    def bucht_kam(self, t):
+        """Kamera des Schnittbilds der Bucht (s_bucht) als Schluessel (x, y, z, Abstand, Azimut, Hoehenwinkel, Bildwinkel) – Runde 17 auch Ziel/Start der Fahrten in s_lang1."""
+        tisch = t > 850; ent = t > 900
+        yc = YZ + (0.25 - 0.25 * sm(t, 824.0, 842.0) if not tisch else ((0.35 - 0.25 * sm(t, 857.0, 868.0) if t < 885 else 0.55 + 0.2 * sm(t, 892.0, 899.0)) if not ent else -0.15)); dist = (8.3 - 0.5 * sm(t, 819.0, 846.0)) if not tisch else (((8.4 - 0.7 * sm(t, 856.0, 866.0)) if t < 885 else 6.6 - 0.3 * sm(t, 892.0, 899.0)) if not ent else 8.3 - 0.4 * sm(t, 914.0, 938.0))
+        return (self.gz, yc, self.zf + 1.25, dist, 270.0, 8.0, 26.0)
     def s_bucht(self, t):
         R, W = self.R, self.W; n = 0.72; gz, zf = self.gz, self.zf; tisch = t > 850; ent = t > 900
-        yc = YZ + (0.25 - 0.25 * sm(t, 824.0, 842.0) if not tisch else ((0.35 - 0.25 * sm(t, 857.0, 868.0) if t < 885 else 0.55 + 0.2 * sm(t, 892.0, 899.0)) if not ent else -0.15)); dist = (8.3 - 0.5 * sm(t, 819.0, 846.0)) if not tisch else (((8.4 - 0.7 * sm(t, 856.0, 866.0)) if t < 885 else 6.6 - 0.3 * sm(t, 892.0, 899.0)) if not ent else 8.3 - 0.4 * sm(t, 914.0, 938.0))
-        el = 8.0; cam = KL.schnittcam((gz, yc, zf + 1.25), dist, 270.0, el, 26.0, dist * math.cos(math.radians(el)) - (self.xc - gz), oben=-0.6); fl = 1.0 + 0.09 * math.sin(t * 6.3) + 0.05 * math.sin(t * 10.1)
+        k_ = self.bucht_kam(t); dist = k_[3]; el = k_[5]; cam = KL.schnittcam(k_[:3], dist, 270.0, el, 26.0, dist * math.cos(math.radians(el)) - (self.xc - gz), oben=-0.6); fl = 1.0 + 0.09 * math.sin(t * 6.3) + 0.05 * math.sin(t * 10.1)
         lat = (float(W.gx(763.3)) - 0.43, 763.3, zf + 1.62); lb = None; schr = (836.6 < t < 846.8) or (867.4 < t < 879.8) or (890.0 < t < 899.5); u_s = sm(t, 836.6, 837.5) if t < 850 else (sm(t, 867.4, 868.3) if t < 885 else 1.0)
         def bild(c, lupe=False):
             if t >= 846.3: self.lang_welt(c, t, schnitt=True); return
@@ -727,13 +778,16 @@ class Szene(NB.Leute):
         """Filmzeit -> Ortszeit im Zeitraffer 851,4–856,2 (weich an- und auslaufend; tags langsamer als nachts)."""
         u = NB.trap(t, 851.4, 856.2, 1.0, 0.6); S, Hh = self.zr_tab; return float(np.interp(u, S, Hh))
     def s_lang1(self, t):
-        """846,3–857,3: die Toten vor dem Draht (von Norden den Streifen entlang) -> ruhig hinauf zum Suedhimmel -> ZEITRAFFER 851,4–856,2: zwei Tage,
-        die Sonne geht zweimal auf und unter (Uhr-Zeichen), Wolken ziehen -> 856,3–857,3 Blende ins Schnittbild der Bucht (s_bucht)."""
-        R, W = self.R, self.W; cam = MS.fahrt(self.k_l1, t); h = self.zr_stunde(t)
-        self.lang_welt(cam, t, zr=h); o = Overlay(cam); x, y, z = self.NB.T.ort(1); tag = self._tag
+        """846,3–859,8 (Runde 17): aus dem Schnittbild hinaus ueber die Toten vor dem Draht -> ruhig hinauf zum Himmel im Westsuedwesten -> ZEITRAFFER
+        851,4–856,2: zwei Tage, die Sonne geht zweimal im Suedwesten unter (Uhr-Zeichen), Wolken ziehen -> ohne Blende hinab ins Schnittbild der Bucht."""
+        R, W = self.R, self.W; h = self.zr_stunde(t); k_ = self.bucht_kam(t)
+        cam = Cam(k_[:3], k_[3], k_[4], k_[5], k_[6]) if t >= L1_ENDE else MS.fahrt(self.k_l1, t)
+        cam, an = NB.schnitt_cam(cam, self.xc, W)                                                                     # Runde 17: Schnittbild am Anfang/Ende der Fahrt (Nahebene in der Schnittflaeche)
+        self.lang_welt(cam, t, schnitt=an, zr=h); o = Overlay(cam); x, y, z = self.NB.T.ort(1); tag = self._tag
         schild(o, cam, (x, y, z + 0.3), "THE ENGLISH DEAD", auf(t, 846.7, 850.6, 0.3), 190, -130, 28, KHAKI, sub="SINCE 19 DECEMBER")
         schild(o, cam, (self.gz - 15.5, YZ + 4.0, self.zz + 1.0), "HIS WIRE", auf(t, 848.2, 850.6, 0.3), 110, -50, 24, TEXT)
         SY.uhr(o, auf(t, 851.2, 856.4, 0.3), 1.2 * h); KG.tafel(o, "A NEW TRENCH", "THE OLD ONE HAS SUNK INTO THE MUD · DUG IN TWO DAYS", auf(t, 851.3, 856.3, 0.4))
+        if t > 856.4: self.bucht_ov(o, cam, t, None)                                                                  # Runde 17: Tafel/Schilder der Bucht schon waehrend der Fahrt hinab
         return self.ende(o, 0.72 * (1.0 - tag))
     def s_lang(self, t):
         """877,0–941,2 EINE Fahrt (Liste NB.lang_keys, laeuft in n_begegnung weiter): Schnittbild -> beide Graeben -> die Toten, Kalender -> zurueck in die Bucht
@@ -783,9 +837,9 @@ class Szene(NB.Leute):
             wf.append((mesh, np.eye(4) if M is None else np.asarray(M, float)))
         d = np.array((-0.25, -0.35, -1.0)); R.shadow(tuple(lp), wf, dir=tuple(d / np.linalg.norm(d)), fov=170.0, soft=0.07, far=12.0, size=2048); R.sh_aus = 1.0 * k; R.sh_amb = 0.45 * k
     def s_rest(self, t):
-        if t < 856.3: return self.s_lang1(t)
-        if t < 857.3:                                                                                                 # Blende Himmel -> Schnittbild (Kamerawechsel waere ein 90-Grad-Schwenk)
-            w = ease((t - 856.3) / 1.0); A = self.s_lang1(t).astype(np.float32); Bb = self.s_bucht(t).astype(np.float32); return (A * (1 - w) + Bb * w + 0.5).astype(np.uint8)
+        if t < L1_ENDE: return self.s_lang1(t)
+        if t < L1_ENDE + 0.5:                                                                                         # Runde 17: keine Blende zwischen zwei Orten mehr – nur der Wechsel der Bildquelle bei GLEICHER Kamera (Zeitraffer-Licht -> Nacht)
+            w = ease((t - L1_ENDE) / 0.5); A = self.s_lang1(t).astype(np.float32); Bb = self.s_bucht(t).astype(np.float32); return (A * (1 - w) + Bb * w + 0.5).astype(np.uint8)
         if t < 877.0: return self.s_bucht(t)
         return self.s_lang(t)
 

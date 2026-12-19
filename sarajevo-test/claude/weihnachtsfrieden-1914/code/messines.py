@@ -854,9 +854,22 @@ class Messines:
                      F=[(0.30, 0.11, 0.07), (-0.42, -0.11, 0.10)], FP=[(1.0, 0.0, 0.3), (1.0, 0.0, -0.5)], Z=[(1.0, 0.0, -0.1), (0.5, 0.0, -0.85)])
             B2 = dict(B_, P=(0.0, 0.0, 0.28), u=(1.0, 0.0, 0.38), F=[(-0.42, 0.24, 0.20), (-0.84, -0.15, 0.13)], FP=[(0.5, 1.0, 0.0), (0.0, 0.0, -1.0)], Z=[(-0.9, 0.0, -0.3), (-0.4, 0.0, -0.9)])   # Knie seitlich heranziehen
             E = dict(tote._lauf(), G=None)
+            # Runde 17 (Nutzer T2 2:29: „sie rennen ohne Gewehr los, beim Treffer haben sie ploetzlich eins“): das Gewehr ist in JEDER Phase da – liegend neben
+            # der rechten Hand, beim Aufstemmen unter ihr, in der Hocke quer vor der Brust (aus den Haenden), im Lauf vorgehalten wie in tote._lauf/tote.fall.
+            def _gh(J):                                                                          # Gewehr aus den Haenden (dieselbe Regel wie tote.fall: rechte Hand am Kolbenhals)
+                h0, h1 = np.array(J["H"][1], float), np.array(J["H"][0], float); d = (h1 - h0) / max(1e-6, float(np.linalg.norm(h1 - h0))); return (h0 - d * 0.32, h0 + d * 0.92)
+            GL = (np.array((0.00, -0.26, 0.06)), np.array((1.20, -0.20, 0.06)))                  # liegt neben/unter der rechten Hand, Muendung nach vorn
+            GW = {id(A): GL, id(B_): GL, id(B2): GL, id(C): GL, id(D): _gh(D), id(E): _gh(E)}
             for (a_, b_, P_, Q_) in ((0.0, 0.20, A, B_), (0.20, 0.40, B_, B2), (0.40, 0.56, B2, C), (0.56, 0.78, C, D), (0.78, 1.0, D, E)):
-                if w <= b_: return tote._figur(tote._mix(P_, Q_, s1(a_, b_, w)), gewehr=None)
-            return tote._figur(E, gewehr=None)
+                if w <= b_:
+                    q = s1(a_, b_, w); g0, g1 = GW[id(P_)], GW[id(Q_)]; return tote._figur(tote._mix(P_, Q_, q), gewehr=(g0[0] * (1 - q) + g1[0] * q, g0[1] * (1 - q) + g1[1] * q))
+            return tote._figur(E, gewehr=GW[id(E)])
+        if lauf and not hasattr(self, "m_lauf_g"):                                                        # Runde 17: Laufschritt MIT vorgehaltenem Gewehr (Haende wie tote._lauf, damit der Sturz nahtlos anschliesst)
+            L_ = tote._lauf(); self.m_lauf_g = []
+            for k_ in range(NP):
+                f_ = landser(None, rucksack=False, nah=False, art=4, walk=k_ / NP, tempo="fast", h=1.75, reach=(tuple(L_["H"][0]), tuple(L_["H"][1])))
+                h0, h1 = np.array(f_.hands[1], float), np.array(f_.hands[0], float); d = (h1 - h0) / max(1e-6, float(np.linalg.norm(h1 - h0))); I.limb(f_, tuple(h0 - d * 0.32), tuple(h0 + d * 0.92), 0.024, 0.014, tote.HOLZ, 5)
+                self.m_lauf_g.append(R.mesh(f_))
         for (nr, ts, tf) in (lauf or ()):                                                       # liegen – aufstehen (0,65 s) – anlaufen (Gang haengt am Weg) – fallen – still liegen
             xe, y, a = self.tote[nr]; v = 4.6; wa = 0.45; xs_ = xe + v * (tf - ts - wa / 2); dt = t - ts
             x = max(xe, xs_ - (0.0 if dt <= 0 else v * dt * dt / (2 * wa) if dt < wa else v * (dt - wa / 2))); z = float(self.H(x, y))
@@ -873,7 +886,7 @@ class Messines:
                     if not hasattr(self, "_auf0"): self._auf0 = R.mesh(aufsteh(0.0))
                     R.draw(self._auf0, I.place(x, y, z, math.pi))
                 else: self._mesh("auf%d" % nr, aufsteh(wu), I.place(x, y, z, math.pi))
-            else: R.draw(self.m_lauf[int((xs_ - x) / self.LS * NP) % NP], I.place(x, y, z, math.pi))
+            else: R.draw(self.m_lauf_g[int((xs_ - x) / self.LS * NP) % NP], I.place(x, y, z, math.pi))
             if tf - 0.30 < t < tf + 1.3:                                                        # der Schuss von drueben: Muendungsblitz und Rauch am britischen Loch
                 j = int(np.argmin(np.abs(self.loch_b[:, 1] - y))); bx_, by_ = float(self.bx(self.loch_b[j, 1])) + 1.0, float(self.loch_b[j, 1]); bz = float(self.H(bx_, by_)) + 0.35; d_ = t - (tf - 0.30)
                 if d_ < 0.09: R.draw(self.m_blitz, I.place(bx_, by_, bz, 0.0, 0.35), lit=0.0)

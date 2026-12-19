@@ -61,7 +61,7 @@ def atelier():
     o = OFF_B; g = Geo(); r = np.random.default_rng(16)
     I.add(g, I.room(4.4, 3.6, 2.7, wall=(0.60, 0.54, 0.42), floor=(0.34, 0.24, 0.16), open_=("s", "e"), pattern=(0.53, 0.46, 0.33), window=("n", 1.55, 1.0)), I.tr(*o))
     I.add(g, I.rug(2.0, 1.4, (0.36, 0.20, 0.14)), I.tr(o[0] + 1.6, o[1] + 2.2, 0.0))
-    tx, ty, th = o[0] + 1.55, o[1] + 3.05, 0.74; I.add(g, I.table(1.35, 0.78, th, I.WOOD_D), I.tr(tx, ty, 0.0)); I.add(g, I.chair(I.WOOD), I.tr(tx, ty - 0.82, 0.0) @ I.rz(-math.pi / 2))
+    tx, ty, th = o[0] + 1.55, o[1] + 3.05, 0.74; I.add(g, I.table(1.35, 0.78, th, I.WOOD_D), I.tr(tx, ty, 0.0)); I.add(g, I.chair(I.WOOD), I.tr(tx, ty - 0.82, 0.0) @ I.rz(math.pi / 2))   # Runde 17: Lehne hinter dem Ruecken (vorher -pi/2: Lehne zum Tisch, er sass durch sie)
     lampe = _lampe_tisch(g, tx - 0.50, ty + 0.22, th)
     bl = np.array((tx + 0.06, ty - 0.10, th + 0.004)); g.box((bl[0] - 0.165, bl[1] - 0.12, th), (bl[0] + 0.165, bl[1] + 0.12, th + 0.004), PAPIER)            # Zeichenblatt
     g.box((bl[0] - 0.20, bl[1] - 0.15, th - 0.001), (bl[0] + 0.20, bl[1] + 0.15, th + 0.0015), (0.30, 0.22, 0.14))                                          # Zeichenbrett darunter
@@ -100,7 +100,7 @@ def stube():
     I.add(g, I.room(4.6, 3.8, 2.7, wall=(0.44, 0.50, 0.42), floor=(0.30, 0.21, 0.14), open_=("s", "e"), pattern=(0.38, 0.44, 0.36), window=("n", 2.9, 1.0)), I.tr(*o))
     I.add(g, I.rug(2.4, 1.6, (0.30, 0.16, 0.12)), I.tr(o[0] + 1.9, o[1] + 1.9, 0.0))
     I.add(g, I.wall_unit(3.2, 2.3, tv=False, col=I.WOOD_D), I.tr(o[0] + 0.0, o[1] + 1.9, 0.0))
-    tx, ty, th = o[0] + 1.75, o[1] + 2.55, 0.76; I.add(g, I.table(1.5, 0.80, th, I.WOOD_D), I.tr(tx, ty, 0.0)); I.add(g, I.chair(I.WOOD), I.tr(tx, ty - 0.84, 0.0) @ I.rz(-math.pi / 2))
+    tx, ty, th = o[0] + 1.75, o[1] + 2.55, 0.76; I.add(g, I.table(1.5, 0.80, th, I.WOOD_D), I.tr(tx, ty, 0.0)); I.add(g, I.chair(I.WOOD), I.tr(tx, ty - 0.84, 0.0) @ I.rz(math.pi / 2))   # Runde 17: Lehne hinter dem Ruecken (Abstand Ruecken–Lehne 3–11 cm)
     lampe = _lampe_tisch(g, tx + 0.52, ty + 0.20, th)
     bl = np.array((tx - 0.04, ty - 0.12, th + 0.003)); g.box((bl[0] - 0.105, bl[1] - 0.15, th), (bl[0] + 0.105, bl[1] + 0.15, th + 0.003), PAPIER)
     for k in range(7): g.box((tx - 0.62 + 0.004 * k, ty + 0.02 - 0.003 * k, th + 0.005 * k), (tx - 0.40 + 0.004 * k, ty + 0.30 - 0.003 * k, th + 0.005 * k + 0.004), (0.88 - 0.015 * k, 0.85 - 0.015 * k, 0.76))   # Manuskriptstapel

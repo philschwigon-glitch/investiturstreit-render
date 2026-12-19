@@ -929,7 +929,10 @@ class Gheluvelt:
         if not hasattr(self, "spur"):
             r = np.random.default_rng(8); self.spur = []; self.spz = []
             for i in range(40):
-                a = self.luken[i % 2] if i % 3 else p3(TABAK[2] - 1.0, TABAK[1] + r.uniform(5, 85), 0.4); x, y = r.uniform(95, 260), r.uniform(-95, 95); e = (x, y, hz(x, y) + 0.3); self.spur.append(R.lines(np.array([a, e]))); self.spz.append(e)
+                # Runde 17 (Nutzer T2 1:00: „viele Schuesse gehen viel zu hoch ueber die Ziele“): Ziel ist jetzt der Streifen, in dem die Bayern aus dem Nebel kommen
+                # (raus_nebel: x −112..−45, y −20..118), auf Koerperhoehe oder knapp davor in den Boden – vorher endeten die Bahnen 250–400 m weiter hinter der Kuppe
+                # und standen darum hoch ueber den Angreifern. Zwei Drittel von den liegenden Schuetzen im Tabakfeld (0,3 m), ein Drittel MG aus der unteren Muehlenluke.
+                a = self.luken[1] if i % 3 == 1 else p3(TABAK[2] - 1.0, TABAK[1] + r.uniform(5, 85), 0.3); x, y = r.uniform(-108.0, -48.0), r.uniform(-15.0, 112.0); e = (x, y, hz(x, y) + r.uniform(0.15, 1.3)); self.spur.append(R.lines(np.array([a, e]))); self.spz.append((x, y, hz(x, y) + 0.05))
         for i in range(40):
             u = (ta * 1.6 + hsh(i, 2.0) * 7.0) % 2.4                                                                       # 0..1 Flug (0,62 s), danach Pause
             if u < 1.0: R.line(self.spur[i], (1.0, 0.62, 0.40), 1.1, alpha=0.75, emis=2.2, frm=max(0.0, u - 0.035), to=u)

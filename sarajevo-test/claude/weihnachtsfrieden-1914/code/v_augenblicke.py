@@ -28,19 +28,18 @@ BLOECKE (weiche Ueberblendungen; Rueckblicke ueber rueck.py OHNE deren Schrift, 
                   der Zeitungsausschnitt „Der Feind“ (zeitung.blatt, derselbe wie in a_brief – ohne a_brief zu laden), Stricke (e_lechfeld 188,5 – als festes Bild data/rueck_stricke.jpg,
                   weil e_lechfeld zum Laden ~200 s und ~11 GB braucht),
                   Befehl um 1 Uhr nachts (g_befehl 309,0).
- 6 1800,5–1810,2  die Haende am Tisch (w_welt.Haende): der rote Faden kommt an (CAN DEMAND …), der Weg weiter zu den rechten Haenden bleibt leer (IT CAN'T DO
-                  IT FOR YOU); „A CHOICE“. Schrift als Tafel oben (die Haende reichen bis an den Bildrand).
- 7 1810,2–1813,8  Standbild q_messines 1300,0 (Wenzl an der Brustwehr, 26. 12. frueh): GIVE IN (rot) · DECIDE AGAINST IT (Bernstein).
- 8 1813,8–1825,2  j_rache lebend 508,0 -> 515,3 (Tempo 0,64): Schuss von drueben, hier waechst ein Kreuz, Schuss von hier, drueben eins; der rote Kreis schliesst sich.
-                  Worte im Takt: YOU GIVE IT ROOM · SHOT AFTER SHOT · DAY AFTER DAY · IN THE TRENCH · AND INSIDE YOU.
- 9 1825,2–1837,7  Westfront-Karte kuehl (w_welt.karte_rgb): drei Befehle als Papiere (Wortlaut wie t_befehle), die bis 1836,6 ganz ausblenden; „WHAT TO FEEL“ grau; „START SHOOTING AGAIN“;
-                  ab 1834,4 das Schema THE DEED -> zieht -> THE FEELING (schema(); w_kain beginnt mit demselben Bild).
+ 6 1800,5–1814,4  RUNDE 17 (Vorgabe quellen/runde16-finale.md, Abschnitt 1; statt Haende am Tisch + GIVE IN/DECIDE-Tafeln): finale.Bucht – ein Soldat
+                  eng an der Brustwehr, kalter grauer Frostmorgen, ruhige nahe Kamera; „do you give in“: er duckt sich und legt an (1809,9–1811,8);
+                  „or do you decide against it“: er setzt ab und legt das Gewehr auf die Saecke (1812,1–1813,95), die Haende bleiben darauf. Keine Schrift.
+ 8 1814,4–1825,2  j_rache lebend (508,0 + 0,64 · (t − 1813,8)): das Feld voller Holzkreuze, unveraendert, aber OHNE Worte, roten Rand und Feindbild-Zeichen.
+ 9 1825,2–1837,7  RUNDE 17 (Abschnitt 2; statt Karte/Papiere/Schema): dieselbe Bucht, vier Mann an der Brustwehr, der Unteroffizier gibt den Befehl
+                  (Arm 1831,4–1833,6), sie legen an (1831,9–1833,5) und schiessen (1833,1 · 1833,8 · 1834,6 · 1835,3 · 1836,4); w_kain setzt bei 1837,7 bildgleich fort.
 
 ANNAHMEN: Alle Rueckblicke sind unveraenderte Bilder der frueheren Szenen (ohne deren Schrift). Daten: Angriff 19. 12., Befehl Zehmischs 24. 12. (m_heiligabend),
 Begraebnis am Morgen des 25. 12. (p_weihnachtstag), „ein paar Stunden vorher“ = Nacht zum 26. 12. (q_messines 1279: „a few hours earlier he'd still have called
 it madness“), Christbaum 26. 12. (r_hand). Die drei Papiere geben nur Worte des Sprechers aus t_befehle wieder (28. 12. Befehl an R.I.R. 16, 29. 12. Erlass der
 Heeresleitung, Weihnachten 1915 Artilleriefeuer) – keine Faksimiles. Die Haende gehoeren niemand Bestimmtem; der rote Faden ist ein Bildzeichen fuer den Hass.
-Das Schema „Tat zieht Gefuehl“ ist Bildsprache fuer den Satz des Sprechers. Die vier Schreiber unter „THEIR LETTERS“ sind die Briefe/Tagebuecher, aus denen
+Runde 17: Soldat, Unteroffizier, Befehlsgeste und Schussfolge in 6/9 sind gestellt (namenlose Maenner, Stellung vor Messines; siehe finale.py). Die vier Schreiber unter „THEIR LETTERS“ sind die Briefe/Tagebuecher, aus denen
 der Film zitiert (Wenzl, Zehmisch, Miles, Bairnsfather)."""
 import math
 import numpy as np
@@ -78,15 +77,23 @@ def schema(o, ta, um=0.0, a=1.0):
 class Szene:
     name = "v_augenblicke"; A0 = 1758.2; DUR = 79.5; out = "v_augenblicke.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self.H = WW.Haende(R)
+        self.R = R = drei.Renderer(); self.F = F = front.Front(R); F.neu = True; self._W = None
         self.RK = RK.Rueck(R, STILL, LEBEND)
         e = drei.Geo(); e.box((0, 0, -9.0), (0.01, 0.01, -8.99), (0, 0, 0)); self.leer = (R.mesh(e), np.eye(4))
         self.z0 = [worte("“FOR ONE DAY,", 1762.35, 1763.1), worte("PEOPLE FORGOT THEIR HATRED.”", 1763.45, 1764.9)]
         self.z1 = [worte("“THE MOST HATED", 1786.35, 1787.4), worte("ENEMIES”", 1787.6, 1788.4)]
+        # Runde 17 (Vorgabe quellen/runde16-finale.md): 6 Haende/7 GIVE IN–DECIDE -> s_mann (finale.Bucht, ein Soldat an der Brustwehr);
+        # 8 j_rache ohne Schrift/roten Rand/Feindbild-Zeichen ab 1814,4; 9 Karte/Papiere/Schema -> s_reihe (dieselbe Bucht, Schussbefehl; laeuft in w_kain weiter)
         self.folge = RK.Folge([(1758.2, self.s_brief, None), (1768.3, self.s_befehl, "m_heiligabend"), (1773.0, self.s_tote, "p_weihnachtstag"),
-                               (1777.5, self.s_wahnsinn, "q_messines"), (1782.3, self.s_baum, "r_hand"), (1792.4, self.s_woher, None), (1800.5, self.s_haende, None),
-                               (1810.2, self.s_wahl, "q_messines"), (1813.8, self.s_schuss, "j_rache"), (1825.2, self.s_befehle, None)],
-                              (0.5, 0.45, 0.45, 0.45, 0.5, 0.5, 0.45, 0.4, 0.5))
+                               (1777.5, self.s_wahnsinn, "q_messines"), (1782.3, self.s_baum, "r_hand"), (1792.4, self.s_woher, None), (1800.5, self.s_mann, None),
+                               (1814.4, self.s_schuss, "j_rache"), (1825.2, self.s_reihe, None)],
+                              (0.5, 0.45, 0.45, 0.45, 0.5, 0.5, 0.4, 0.5))
+
+    @property
+    def W(self):
+        """Die Schlusswelt (finale.Welt) – erst bauen, wenn sie gebraucht wird (~25 s, ~3,4 GB)."""
+        if self._W is None: import finale; self._W = finale.Welt(self.R, self.F)
+        self.R.ctx.__enter__(); return self._W
 
     def ao(self, cam):
         if drei.LOOK: R = self.R; R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9)); nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_
@@ -161,63 +168,22 @@ class Szene:
                 o.text((x0 + 250, y0 + 304), s_, "Inter-Bold.otf", 24, ROT, a, "m", 2.0)
         return RK.deck(b, o)
 
-    # ------------------------------------------------------------------------------------------------ 6 · die Haende: Hass verlangt, tut aber nichts
-    def haende_cam(self, ta, t0):
-        m = self.H.mitte; u = ramp(ta, t0, t0 + 12.0); return Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 2.25 - 0.35 * u, -5.0 + 6.0 * u, 30.0 + 3.0 * u, 38.0)
-    def s_haende(self, ta):
-        R, H = self.R, self.H; cam = self.haende_cam(ta, 1800.0); self.ao(cam)
-        f = ramp(ta, 1801.0, 1803.9); H.bild(cam, ta, [(f, 0.0)], geist=auf(ta, 1804.5, 1806.4, 0.5) * 0.8, glut=0.30 * ramp(ta, 1806.7, 1808.0)); o = Overlay(cam)
-        RK.leiste(o, (960, 70), "HATRED · EVIL", auf(ta, 1800.9, 1804.4, 0.35), 34, HASS, sub="CAN DEMAND SOMETHING FROM YOU" if ta > 1802.3 else None)
-        RK.leiste(o, (960, 70), "BUT IT CAN'T DO IT FOR YOU", auf(ta, 1804.5, 1806.7, 0.3), 34, TEXT)
-        RK.leiste(o, (960, 70), "A CHOICE", auf(ta, 1806.7, 1810.6, 0.35), 40, AMBER, sub="EVERY SINGLE PERSON · ALWAYS")
-        return R.end(o.im if o.used else None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0)
+    # ------------------------------------------------------------------------------------------------ 6/7 · Runde 17: ein Soldat an der Brustwehr, die Wahl ueber die Haltung
+    def s_mann(self, ta):
+        """1800,5–1814,4 (finale, Abschnitt 1): Hass kann verlangen, nicht tun; die Wahl: anlegen (1809,9–1811,8) oder absetzen und das Gewehr auf die Saecke legen (1812,1–1813,95)."""
+        W = self.W; W.bucht.bild1(ta); b = self.R.end(None, bloom=0.42, thr=1.0, vig=0.36, fade=1.0); return np.asarray(b)
 
-    # ------------------------------------------------------------------------------------------------ 7/8 · die Wahl, Schuss um Schuss
-    def s_wahl(self, ta):
-        b = RK.kb(self.RK.still("q_messines", 1300.0), 1.04 + 0.06 * ramp(ta, 1809.8, 1814.2), 0.5, 0.5); o = Overlay(None)
-        e1 = auf(ta, 1810.6, 1814.3, 0.35); e2 = auf(ta, 1812.2, 1814.3, 0.35)
-        if e1 > 0: o.plate((330, 120, 890, 220), 0.85 * e1, border=(150, 60, 52)); o.text((610, 140), "GIVE IN", "Inter-Bold.otf", 46, HASS, e1, "m", 4.0)
-        if e2 > 0: o.plate((1030, 120, 1590, 220), 0.85 * e2, border=(150, 120, 70)); o.text((1310, 140), "DECIDE AGAINST IT", "Inter-Bold.otf", 40, AMBER, e2, "m", 3.0)
-        if e1 > 0: o.text((960, 150), "OR", "Inter-Medium.otf", 30, TEXT_DIM, e2, "m", 2.0)
-        return RK.deck(b, o)
     def s_schuss(self, ta):
-        b = self.RK.live("j_rache", J0 + JT * (ta - 1813.8)).astype(np.float32); o = Overlay(None)
-        b = RK.rand_rot(b, ramp(ta, 1822.4, 1823.6), staerke=0.30)
-        RK.leiste(o, (960, 90), "YOU GIVE IT ROOM", auf(ta, 1815.9, 1818.3, 0.35), 34, HASS)
-        RK.leiste(o, (960, 90), "SHOT AFTER SHOT · DAY AFTER DAY", auf(ta, 1818.3, 1822.5, 0.35), 34, HASS, sub="UNTIL IT TAKES HOLD" if ta > 1820.6 else None)
-        RK.leiste(o, (960, 90), "IN THE TRENCH", auf(ta, 1822.6, 1825.6, 0.35), 36, HASS)
-        e = auf(ta, 1823.8, 1825.6, 0.35)
-        if e > 0: o.text((960, 190), "AND INSIDE YOU", "Inter-Bold.otf", 40, HASS, e, "m", 4.0)
-        return RK.deck(b, o)
+        """Das Feld voller Holzkreuze (j_rache, unveraendert) – Runde 17: ohne Worte, ohne roten Rand, ohne das Feindbild-Zeichen von j_rache (Vorgabe: keine Textboxen)."""
+        import importlib; jr = importlib.import_module("j_rache"); alt = jr.feind; jr.feind = lambda *a, **k: None
+        try: b = self.RK.live("j_rache", J0 + JT * (ta - 1813.8))
+        finally: jr.feind = alt
+        return np.asarray(b)
 
-    # ------------------------------------------------------------------------------------------------ 9 · die Befehle der Generaele
-    def papiere(self, o, ta, a):
-        """Drei Befehle als Papiere (Worte des Sprechers aus t_befehle), treten ab 1834,4 zurueck."""
-        P = (((210, 170), "28 DECEMBER 1914 · TO R.I.R. 16", ("SHOOT ANY ENGLISHMAN", "WHO LEAVES HIS TRENCH"), 1825.8),
-             ((720, 250), "29 DECEMBER 1914 · GERMAN ARMY COMMAND", ("ANY FRATERNIZING", "= HIGH TREASON"), 1826.7),
-             ((1230, 170), "CHRISTMAS 1915 · THE STAFFS", ("ARTILLERY FIRE", "OVER THE HOLIDAYS"), 1827.6))
-        zur = 1.0 - ramp(ta, 1834.2, 1836.6)                                    # bis zur Grenze ganz weg (w_kain beginnt ohne Papiere)
-        for (x, y), kopf, zeilen, t0 in P:
-            e = ramp(ta, t0, t0 + 0.5) * a * zur
-            if e <= 0: continue
-            y = y + 18 * (1 - ramp(ta, t0, t0 + 0.6))
-            o.plate((x, y, x + 470, y + 210), e, fill=(226, 218, 192), border=(150, 140, 110), radius=2)
-            o.text((x + 235, y + 18), kopf, "Inter-Medium.otf", 16, (70, 64, 56), e, "m", 1.5, shadow=False)
-            o.line([(x + 40, y + 50), (x + 430, y + 50)], (150, 140, 120), 1.2, e)
-            for k, z in enumerate(zeilen): o.text((x + 235, y + 72 + 46 * k), z, "Inter-Bold.otf", 30, (150, 30, 26), e, "m", 1.5, shadow=False)
-        e = auf(ta, 1828.9, 1834.6, 0.4) * a
-        if e > 0:
-            o.plate((690, 560, 1230, 660), 0.84 * e); o.text((960, 576), "WHAT TO FEEL", "Inter-Bold.otf", 40, (130, 136, 148), e, "m", 3.0)
-            w2 = ramp(ta, 1829.8, 1830.6)
-            if w2 > 0: o.line([(735, 604), (735 + 450 * ease(w2), 600)], (130, 136, 148), 4.0, e)
-            o.text((960, 676), "THEIR ORDERS NEVER TOLD THEM", "Inter-Medium.otf", 19, TEXT_DIM, e * ramp(ta, 1829.2, 1829.8), "m", 2.0)
-        e = auf(ta, 1831.7, 1834.8, 0.35) * a
-        if e > 0: o.plate((620, 760, 1300, 860), 0.88 * e, border=(150, 60, 52)); o.text((960, 778), "START SHOOTING AGAIN", "Inter-Bold.otf", 44, ROT, e, "m", 3.0)
-    def s_befehle(self, ta):
-        b = WW.karte_rgb(self.R).astype(np.float32) * (0.62 - 0.12 * ramp(ta, 1834.0, 1835.5)); o = Overlay(None)
-        KG.tafel(o, "THE GENERALS", None, auf(ta, 1825.6, 1829.0, 0.4), farbe=ROT)
-        self.papiere(o, ta, ramp(ta, 1825.2, 1825.8)); schema(o, ta, 0.0, ramp(ta, 1834.3, 1834.9))
-        return RK.deck(b, o)
+    # ------------------------------------------------------------------------------------------------ 9 · Runde 17: die Generaele – der Schussbefehl in der Bucht
+    def s_reihe(self, ta):
+        """1825,2–1837,7 (finale, Abschnitt 2, erster Teil): vier Mann an der Brustwehr, der Unteroffizier gibt den Befehl, sie schiessen. w_kain setzt bei 1837,7 bildgleich fort."""
+        W = self.W; W.bucht.bild2(ta); return np.asarray(self.R.end(None, bloom=0.42, thr=1.0, vig=0.36, fade=1.0))
 
     def frame(self, t):
         return self.folge(t + self.A0)

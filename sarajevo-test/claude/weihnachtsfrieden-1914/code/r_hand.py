@@ -33,7 +33,7 @@ Einstellungen (sechs, fuenf weiche Ueberblendungen):
  4  1379,9–1420,5  wieder der Unterstand, sehr langsam naeher ans Blatt: „THE MOST HATED ENEMIES“ + Feindbild-Zeichen (das Wort steht noch da), Lupe „26 DEC.“
                    (er war draussen), die zwei weiteren Briefstellen im Takt.
  5  1420,5–1462,4  Karte des Abschnitts (Christbaum -> Bauernhaus) – daraus waechst der Hof: verschneites Gehoeft, Rauch, Posten; der Meldegaenger steht mit
-                   dem Ruecken zu uns. Schild erst „DISPATCH RUNNER“, die Aussage (mit „1940“), der NAME genau bei 1450,1; drei Zeilen „THE SAME …“,
+                   dem Ruecken zu uns. Schild erst „DISPATCH RUNNER“, die Aussage (mit „1940“), der NAME nach dem Satz (1452,1; Runde 17: bei „his name is Adolf Hitler“ 1449,9–1452,0 steht die Kamera still, kein neues Element); drei Zeilen „THE SAME …“,
                    Lupe Handschlag gegen die Rueckenfigur, ein Kamerad kommt vom Haus und erzaehlt (Sprechblase mit Bildzeichen).
  6  1462,4–1502,2  Karte der Westfront: „≈ 100,000 MEN“, Bernstein-Lichter am ruhigen Abschnitt, anderswo bleibt es rot (verhaltenes Aufblitzen), Schema zweier
                    Graeben, „HOW DO YOU START AGAIN?“ – weiche Blende auf die nahe Karte: Weg 20 km nach Sueden, „CAPT. ROBERT MILES · 35“, Lupe: er schreibt.
@@ -57,7 +57,11 @@ Paare am Baum 0,84–0,86 m statt 0,70–0,74 m · zweiter Englaender endet sein
 werden im eigenen Raum gezeichnet (Stoffmuster des Shaders lief sonst ueber den gehenden Koerper) · Atmen, Gewichtsverlagerung (wiege), Haendereiben,
 Blicke; Wenzl schaut beim Schreiben ab und zu zur Kerze (WENZL_BLICK) · Melder greift den Gewehrriemen nach · Stabsquartier: Ziegelhaut 3 cm vor der Wand,
 Teersockel, Fensterrahmen mit Kreuzsprossen und Steinsims (fassade()). ANNAHME: Backstein mit geteertem Sockel und weissen Holzfenstern ist fuer flaemische
-Hoefe typisch; das konkrete Haus ist nicht belegt."""
+Hoefe typisch; das konkrete Haus ist nicht belegt.
+Runde 17: Wenzl und die zwei Englaender im Feld (1345–1364) werden mit dem Kopf im Kopfraum gezeichnet (kopfteil_d, wie Kreis und Hof) – Muetze/Haar
+tragen ihr Stoffrauschen mit, wenn er nickt. Die Naht Muetzenrand/Haar (VK.unter_muetze) und die Schulternaht (innen.py: Schulterkugel 0,074 gegen Oberarm
+0,071) bleiben Sache der Figurenmodule. Hof: Kamera haelt 1449,9–1452,0 („his name is Adolf Hitler“) still, Name erst 1452,1 (HALT5, kam5).
+"""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -78,7 +82,8 @@ import os; BODEN_LIT = float(os.environ.get('BL', 0.6))
 SCHNITT = ((1364.0, 0.5), (1368.2, 0.5), (1379.9, 0.5), (1420.5, 0.6), (1462.4, 0.5))
 U0, V0 = -78.0, 6.0                                                             # Wenzls Platz im Niemandsland (m oestlich/noerdlich des Unterstands)
 T_AN1, T_AN2 = 1348.5, 1351.2                                                   # Ankunft der beiden Englaender
-T_NAME = 1450.1                                                                 # „his name is …“ – erst hier erscheint der Name
+T_NAME = 1452.1                                                                 # „his name is …“ (1450,1–1452,1). Runde 17 (Gemini/Nutzer 11:55): waehrend des Satzes steht die Kamera still
+HALT5 = (1449.9, 1452.0)                                                        # und es erscheint KEIN neues Element – das Namensschild kommt erst danach (weich, 0,5 s)
 
 def quad(a):
     h, w = a.shape[:2]; return Image.fromarray(a[:, (w - h) // 2:(w - h) // 2 + h])
@@ -107,7 +112,10 @@ def kopfteil(f, M):
     des Netzes. Nickt oder dreht eine Figur den Kopf, glitt das Rauschen ueber Haar und Muetze (Koerperraum bzw. Welt) – das war das Flimmern am Hinterkopf.
     Hier wird die Figur in zwei Netze geteilt: Kopf (alles im Umkreis des Kopfes, im Kopfraum f.Hd) und Rest (Koerperraum). Gleiche Lage, gleiche Farben;
     nur das Rauschen haftet jetzt am Kopf. Rueckgabe: [(Daten, Matrix), (Daten, Matrix)]."""
-    D = np.asarray(f.data(), np.float32).reshape(-1, 3, 10); Hd = np.asarray(f.Hd, float); hr = f.hr; Hi = np.linalg.inv(Hd); L = D[..., :3].astype(float) @ Hi[:3, :3].T + Hi[:3, 3]
+    return kopfteil_d(f.data(), f.Hd, f.hr, M)
+def kopfteil_d(D, Hd, hr, M):
+    """Runde 17: wie kopfteil, aber aus Netzdaten D (auch ueberblendete Daten zweier Haltungen) und Kopfmatrix Hd / Kopfradius hr."""
+    D = np.asarray(D, np.float32).reshape(-1, 3, 10); Hd = np.asarray(Hd, float); Hi = np.linalg.inv(Hd); L = D[..., :3].astype(float) @ Hi[:3, :3].T + Hi[:3, 3]
     m = ((np.abs(L[..., 0]) < 1.8 * hr) & (np.abs(L[..., 1]) < 1.8 * hr) & (L[..., 2] > -1.25 * hr) & (L[..., 2] < 1.9 * hr)).all(1)
     K = D[m].copy(); K[..., :3] = L[m]; K[..., 3:6] = D[m][..., 3:6].astype(float) @ Hi[:3, :3].T
     return [(D[~m].reshape(-1, 10), np.asarray(M, float)), (K.reshape(-1, 10), np.asarray(M, float) @ Hd)]
@@ -410,7 +418,7 @@ class Szene:
         nod = 0.04 + 0.16 * auf(ta, 1350.5, 1351.9, 0.4) + 0.12 * auf(ta, 1352.6, 1357.2, 0.5) + 0.14 * sm(ta, 1358.4, 1359.6) + 0.015 * math.sin(0.9 * ta)
         fw = MS.wenzl_fig(None, False, True, reach=(tuple(wl), tuple(wr)), nod=nod, turn=0.05 * math.sin(0.37 * ta) - 0.55 * auf(ta, 1351.6, 1359.6, 0.9), lean=0.03 * auf(ta, 1348.5, 1350.3, 0.4))
         # Runde 12: die hautfarbene "Nacken"-Kugel ist weg – sie sah aus wie eine Kugel am Hinterkopf (Nutzer, Screenshot 14)
-        Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]; self.trio_fig = [(fw.data(), Mw)]
+        Mw = I.place(PW[0], PW[1], PW[2], aw); I.add(g, fw, Mw); hw = [wp(Mw, h) for h in fw.hands]; self.trio_fig = [(fw.data(), Mw, fw.Hd, fw.hr)]
         # --- der erste Englaender: kommt heran (echter Gang), bleibt stehen (Netze ueberblendet), Handschlag, Zigaretten
         def kommt(tan, pe, ang, art, h, ph1, arme, ws):
             # Runde 14 (Pruefer 1350,6–1351,2: Knie knickten nach innen, Beine breit, Fuesse rutschten): die Gangphase endet jetzt bei geschlossenen
@@ -436,7 +444,7 @@ class Szene:
             return l_, r_, dict(turn=0.45 * sm(ta, 1351.6, 1352.6) - 0.16 * auf(ta, 1355.2, 1357.6, 0.6) + 0.10 * math.sin(0.43 * ta + 0.7) * sm(ta, 1352.6, 1353.6) - 0.35 * auf(ta, 1360.2, 1362.6, 0.6),
                                 nod=0.03 + 0.10 * auf(ta, 1350.3, 1351.5, 0.3) + 0.14 * auf(ta, 1353.7, 1356.4, 0.5) + 0.10 * auf(ta, 1358.0, 1359.2, 0.4) + atem,
                                 lean=0.04 * auf(ta, 1348.6, 1350.3, 0.4) + 0.03 * auf(ta, 1355.4, 1358.0, 0.5) + 0.5 * atem)
-        f1, d1, M1, _ = kommt(T_AN1, P1, 0.0, 3, 1.76, GESCHLOSSEN, arme1, 1352.3); I.add(g, d1, M1); h1 = [wp(M1, h) for h in f1.hands]; self.trio_fig.append((d1, M1))
+        f1, d1, M1, _ = kommt(T_AN1, P1, 0.0, 3, 1.76, GESCHLOSSEN, arme1, 1352.3); I.add(g, d1, M1); h1 = [wp(M1, h) for h in f1.hands]; self.trio_fig.append((d1, M1, f1.Hd, f1.hr))
         # --- der zweite: tritt dazu, Taschentuch, schreibt auf die Karte, reicht sie
         A2 = self.A2; wr2 = 0.006 * math.sin(ta * 13.0) * auf(ta, 1354.1, 1356.1, 0.2)
         def arme2(fg, M):
@@ -445,7 +453,7 @@ class Szene:
                        (1357.0, (0.10, -0.23, 0.82))], ta)
             l_ = pfad([(T_AN2 - 0.3, l0), (1353.1, (0.10, 0.22, 0.88)), (1353.85, (0.31, 0.06, 1.22)), (1356.3, (0.31, 0.06, 1.22)), (1357.3, lo(PC)), (1358.35, lo(PC)), (1359.3, (0.08, 0.23, 0.80))], ta)
             return l_, r_, dict(nod=0.04 + 0.30 * auf(ta, 1353.6, 1356.4, 0.5), lean=0.05 * auf(ta, 1352.2, 1353.4, 0.4) + 0.04 * auf(ta, 1356.8, 1358.5, 0.4), turn=0.04 * math.sin(0.41 * ta + 1.0))
-        f2, d2, M2, _ = kommt(T_AN2, P2, A2, 5, 1.71, GESCHLOSSEN, arme2, 1359.3); I.add(g, d2, M2); h2 = [wp(M2, h) for h in f2.hands]; self.trio_fig.append((d2, M2))
+        f2, d2, M2, _ = kommt(T_AN2, P2, A2, 5, 1.71, GESCHLOSSEN, arme2, 1359.3); I.add(g, d2, M2); h2 = [wp(M2, h) for h in f2.hands]; self.trio_fig.append((d2, M2, f2.Hd, f2.hr))
         # --- die kleinen Dinge
         b = Geo()
         if 1350.62 <= ta < 1351.85: p = h1[1] if ta < 1351.2 else hw[1]; b.box((p[0] - 0.05, p[1] - 0.035, p[2] + 0.035), (p[0] + 0.05, p[1] + 0.035, p[2] + 0.075), (0.90, 0.80, 0.50))          # Zigarettenschachtel
@@ -471,7 +479,10 @@ class Szene:
         # Die Streifen auf dem Rock des ankommenden Briten (r 1350,4–1350,6) kommen NICHT daher: mit NAH=0 verschwinden sie ganz – es ist Eigenschatten-
         # Akne der feinen Nah-Schattenkarte (drei.py _nah_karte / sb2) auf der sonnenabgewandten Seite bei streifendem Licht; nur in drei.py behebbar.
         mt = self._mesh("trio" + slot, self.trio(ta if tz is None else tz)); mk = self._mesh("kreis" + slot, self.kreis_geo(ta))
-        md = self._mesh("trio_d" + slot, self.trio_dinge) if len(self.trio_dinge.data()) else None; mp = [(self._mesh("trio_p%d%s" % (i, slot), d_), M_) for i, (d_, M_) in enumerate(self.trio_fig)]
+        md = self._mesh("trio_d" + slot, self.trio_dinge) if len(self.trio_dinge.data()) else None; mp = []
+        for i, e_ in enumerate(self.trio_fig):                                                                          # Runde 17 (Nutzer 10:16–10:18: Wenzls Muetze flimmert): Kopf im Kopfraum
+            for j, (d_, M_) in enumerate(kopfteil_d(e_[0], e_[2], e_[3], e_[1]) if len(e_) >= 4 else [(e_[0], e_[1])]):   # (er nickt und dreht den Kopf – das Stoffrauschen glitt sonst ueber Muetze und Haar)
+                if len(d_): mp.append((self._mesh("trio_p%d_%d%s" % (i, j, slot), d_), M_))
         tg, tl = self.treff_geo(ta); mtr = self._mesh("treff" + slot, tg); mtl = self._mesh("treffl" + slot, tl) if len(tl.data()) else None
         R.sonne([self.m_stat, mt, mk, mtr], center=(PW[0], PW[1] + 14.0, PW[2]), radius=46.0, soft=0.07); self._sonne = "f"
         R.shadow(None); R.begin(cam, fog=0.9 / max(cam.dist * 9.0, 260.0)); e = np.array(cam.eye, float)
@@ -671,9 +682,18 @@ class Szene:
             u = ((ta + 1.7 * i) % 3.8) / 3.8
             if u < 0.5: q = u / 0.5; R.draw(self.m_hauch, I.place(p[0] + (0.14 + 0.30 * q) * math.cos(ang), p[1] + (0.14 + 0.30 * q) * math.sin(ang), p[2] - 0.05 + 0.10 * q, 0.0, 0.035 + 0.10 * q), alpha=0.20 * min(1.0, q * 5) * (1 - q) ** 1.3, lit=0.0, emis=0.9, depth_write=False)
 
+    def kam5(self, ta):
+        """Runde 17: Fahrt k5 mit Halt HALT5 – die Fahrt laeuft weich in den Halt (Tangente 0), steht bei „his name is Adolf Hitler“ ganz still
+        und setzt danach weich wieder an (zum Schlussbild 1463 wie bisher). Haltebild = Stand der alten Fahrt bei HALT5[0]."""
+        h0, h1 = HALT5
+        if not hasattr(self, "_k5h"):
+            c = KG.fahrt(self.k5, h0); ph = (float(c.target[0]), float(c.target[1]), float(c.target[2]), float(c.dist), float(c.az), float(c.el), float(c.fov))
+            self._k5h = ([k for k in self.k5 if k[0] < h0 - 0.5] + [(h0, ph)], [(h1, ph)] + [k for k in self.k5 if k[0] > h1 + 3.0])   # nach dem Halt weich zum Schlussbild 1463 (der Zwischenpunkt 1453 faellt weg, sonst Ruck)
+        A, B = self._k5h
+        return KG.fahrt(A, ta) if ta <= h0 else (KG.fahrt(A, h0) if ta < h1 else KG.fahrt(B, ta))
     def s_hof(self, ta):
         lpb = self.lupe_feld("baum") if 1430.8 < ta < 1434.4 else None; lph = self.lupe_feld("hand") if 1457.6 < ta < 1463.2 else None
-        cam = KG.fahrt(self.k5, ta); self.ao(cam); self.hof(cam, ta); o = Overlay(cam); br = self.l_brust
+        cam = self.kam5(ta); self.ao(cam); self.hof(cam, ta); o = Overlay(cam); br = self.l_brust
         # Karte des Abschnitts, aus dem Punkt waechst der Hof
         ka = 1 - ramp(ta, 1424.6, 1425.6)
         if ka > 0.004:
@@ -706,7 +726,7 @@ class Szene:
             if e > 0:
                 o.plate((1330, 590, 1700, 740), 0.82 * e); o.line([(1390, 685), (1390 + 250 * ramp(ta, 1444.5, 1445.6), 685)], TEXT_DIM, 3.0, e); o.dot((1390, 685), 7, TEXT_DIM, e); o.text((1390, 705), "1914", "Inter-Bold.otf", 20, TEXT_DIM, e, "m", 2.0)
                 e2 = ramp(ta, 1445.3, 1445.7) * a; o.dot((1640, 685), 9, AMBER, e2); o.text((1640, 705), "1940", "Inter-Bold.otf", 20, AMBER, e2, "m", 2.0); o.text((1515, 612), "TESTIMONY FROM 1940", "Inter-Bold.otf", 24, AMBER, e, "m", 2.5)
-        an = ramp(ta, T_NAME, T_NAME + 0.3) * (1 - ramp(ta, 1461.3, 1461.8))                             # alles Beschriftete ist weg, bevor die Karte einblendet (1461,9)
+        an = ramp(ta, T_NAME, T_NAME + 0.5) * (1 - ramp(ta, 1461.3, 1461.8))                             # alles Beschriftete ist weg, bevor die Karte einblendet (1461,9)
         schild(o, cam, br, "ADOLF HITLER", an, -420, -130, 34, TEXT, sub="DISPATCH RUNNER · R.I.R. 16")
         for k, (t0, s) in enumerate(((1452.7, "THE SAME REGIMENT"), (1454.3, "THE SAME TRAIN RIDE"), (1456.1, "THE SAME CHRISTMAS"))):
             e = ramp(ta, t0, t0 + 0.3) * (1 - ramp(ta, 1457.6, 1458.0))
@@ -717,7 +737,7 @@ class Szene:
         if self.k_kopf is not None:                                                                                    # „heard about it“: der Kamerad erzaehlt (Bildzeichen: zwei, die sich die Hand geben)
             e = ramp(ta, 1460.6, 1461.0) * (1 - ramp(ta, 1461.3, 1461.8)); q = cam.px(self.k_kopf + (0.0, 0.0, 0.22))
             if e > 0 and q is not None:
-                x, y = q[0] + 20, q[1] - 96; o.line([(q[0] + 4, q[1] - 8), (x + 30, y + 62)], (226, 228, 236), 3.0, e); o.plate((x, y, x + 150, y + 64), 0.95 * e, fill=(226, 228, 236), border=(90, 96, 110), radius=14)
+                x, y = q[0] - 170, q[1] - 96; o.line([(q[0] - 4, q[1] - 8), (x + 120, y + 62)], (226, 228, 236), 3.0, e); o.plate((x, y, x + 150, y + 64), 0.95 * e, fill=(226, 228, 236), border=(90, 96, 110), radius=14)   # Runde 17: links vom Kopf (rechts stiess sie an die Tafel der Lupe „JOSEF WENZL“)
                 for (cx, col) in ((x + 46, (92, 104, 92)), (x + 104, (150, 128, 78))): o.dot((cx, y + 22), 9, col, e); o.line([(cx, y + 33), (cx, y + 54)], col, 13.0, e)
                 o.line([(x + 54, y + 42), (x + 96, y + 42)], (60, 60, 66), 4.0, e)
         return self.ende(o)

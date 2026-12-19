@@ -25,7 +25,9 @@ RUNDE 16 (Leiter, Durchsicht R15): (a) Gefechtsplan 432–463: Truppen als Kompa
 Blockteilung sinnbildlich (keine belegte Kompaniegliederung), Staerken/Verluste unveraendert die des Modells. (b) 409–420 (Blick ueber die Nebeldecke): Strohmieten, Ruebenmieten,
 ein stehen gelassener Bauernkarren, alte Trichter zwischen Huegel und Mulde; drei brennende Hoefe in der Mulde (Rauch durch die Nebeldecke, warmer Schein darunter)
 (gheluvelt._r16, ANNAHMEN dort; Kraehen ausprobiert und verworfen: wirkten als Puenktchen-Unruhe). Marschkolonne/Fuhrwerk auf der Strasse NICHT: westlich des Huegels lag vor dem Angriff Niemandsland. (c) Nebel 397–440
-(tiefe=): weiche dunklere Baenke nah, hellere fern, warmer Schein der brennenden Hoefe als breiter Hof, ab 427,7 Muendungsfeuer vorn nur als weicher Schein."""
+(tiefe=): weiche dunklere Baenke nah, hellere fern, warmer Schein der brennenden Hoefe als breiter Hof, ab 427,7 Muendungsfeuer vorn nur als weicher Schein.
+RUNDE 17 (Nutzer T2 1:00): Leuchtspuren im Tabakfeld-Bild (431,8–440,4) enden jetzt bei den Angreifern auf Koerperhoehe oder knapp davor im Boden
+(gheluvelt._leuchtspur); MG nur noch aus der unteren Muehlenluke. Schusszeitpunkte unveraendert."""
 import math
 import numpy as np
 from PIL import Image

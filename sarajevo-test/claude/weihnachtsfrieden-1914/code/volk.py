@@ -48,7 +48,7 @@ def unter_muetze(g, zmax=1.05, rand=0.97):
     """Haar sauber UNTER die Wachstuchmuetze (lechfeld.ausruestung) legen: die Haarkappe von innen.figur reicht bis ~1,2 Kopfradien hoch und stiess durch den
     flachen Muetzendeckel (1,09) – von oben sah man eine Haarscheibe auf der Muetze. Alles am Kopf, was nicht Muetze ist (Muetzengrau, Schirm), wird im
     Kopfsystem unter den Deckel (zmax) und innerhalb der Muetzenwand (rand x Wandradius) gedrueckt; unter dem Muetzenrand (Schlaefen, Nacken) bleibt das Haar."""
-    hr = g.hr; Hd = np.asarray(g.Hd, float); Hi = np.linalg.inv(Hd); mf = [np.array(c, np.float32) for c in ((0.50, 0.50, 0.45), (0.45, 0.45, 0.405), (0.10, 0.10, 0.11))]
+    hr = g.hr; Hd = np.asarray(g.Hd, float); Hi = np.linalg.inv(Hd); mf = [np.array(c, np.float32) for c in ((0.50, 0.50, 0.45), (0.45, 0.45, 0.405), (0.10, 0.10, 0.11), (0.42, 0.42, 0.378))]   # Runde 17: + Band von kopf.muetze (wurde sonst als „Haar“ unter die Wand gedrueckt)
     for k in range(len(g.p)):
         P = np.array(g.p[k], np.float32); L = P.astype(float) @ Hi[:3, :3].T + Hi[:3, 3]; z = L[:, 2] / hr; r = np.hypot(L[:, 0], L[:, 1]) / hr; c = np.asarray(g.c[k], np.float32)
         m = (z > 0.40) & (z < 1.45) & (r < 1.30)

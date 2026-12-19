@@ -71,6 +71,9 @@ ANNAHMEN (historisch korrekt geht vor Bildwunsch; was nicht belegt ist, steht hi
  · Runde 14: Laufgraben (1261–1276) innen mit Flechtwerk-Verkleidung zwischen Pfaehlen. ANNAHME: Faschinen/Hurden, Bretter und Sandsaecke als
    Verkleidung der Brustwehren sind fuer Flandern im Dezember 1914 vielfach belegt; die Bauart dieses Laufgrabens (Flechtwerk, Pfahl alle 1,2 m) ist angenommen.
  · Runde 14: Christbaum als kleine Fichte mit gestuften, unregelmaessigen Astlagen und Wachskerzen (r_hand.fichte); Baumart, Groesse, Zahl der Kerzen angenommen.
+ · Runde 17 (Nutzer 9:41): „Further down the line“ steht jetzt in einer echten Sprechblase (blase.bildblase: eckig gerundet, Schwanz zum Mund des
+   Kameraden – Kopf ohne Gesicht, Spitze an Kopfmitte 0,35 r tiefer, zur Blickrichtung) statt in einer runden Lupe; Titel rechts daneben, nicht ueber der Karte.
+ · Runde 17 (Nutzer 9:35): Lupe „ACROSS THE WAY“ (1320,8–1323,6) links bei (400, 330) statt rechts unter der Abschnittskarte; Fuehrungslinie zum Ort wie bisher.
 """
 import math, os
 import numpy as np
@@ -82,6 +85,7 @@ GRAU, KHAKI, ROT = KG.FELDGRAU_T, KG.KHAKI_T, KG.ROT_T
 NP = 16
 SCHRITT = mocap.weg("gehen", 1.0)                                          # Weg je Gangzyklus (m) – daraus die Gangphase, damit kein Fuss rutscht
 GRENZEN = (1203.4, 1209.6, 1218.3, 1238.8, 1255.0, 1261.7, 1275.9, 1288.7, 1298.6, 1312.6, 1320.4, 1329.1, 1336.6)
+BB_MITTE, BB_GROESSE = (540.0, 232.0), (560.0, 400.0)                       # Runde 17: Sprechblase des Kameraden (1313–1320) ueber seinem Kopf
 HALB = 0.45                                                                # halbe Dauer der weichen Ueberblendungen
 
 
@@ -660,8 +664,14 @@ class Szene:
         if v is None: v = self._vK = self.frei2(self.vW - 2.4, self.vW - 0.75, rg=1.5)
         u = self.uc(v) - 0.56; dr = ease(ramp(t, 1311.6, 1312.6)); g = 0.5 + 0.5 * math.sin(t * 2.3); k = int(round(g * 6))
         sp = 1.0 if 1312.8 < t < 1320.0 else 0.0
-        m = self.fig(("kam", int(round(dr * 6)), k if sp else -1), lambda: self.deutscher(12, reach=(None, (0.30 + 0.06 * k / 6, -0.22, 1.18 + 0.10 * k / 6)) if sp else None, turn=0.5 * dr, nod=0.05))
-        dyn.append((m, I.place(*self.P(u, v), math.pi + 0.7 * dr))); self.pK = self.P(u, v, 1.95)
+        key = ("kam", int(round(dr * 6)), k if sp else -1); KH = self.__dict__.setdefault("_kh", {})
+        def bau():
+            f = self.deutscher(12, reach=(None, (0.30 + 0.06 * k / 6, -0.22, 1.18 + 0.10 * k / 6)) if sp else None, turn=0.5 * dr, nod=0.05); KH[key] = (np.asarray(f.Hd, float), float(f.hr)); return f
+        m = self.fig(key, bau); Mk = I.place(*self.P(u, v), math.pi + 0.7 * dr)
+        dyn.append((m, Mk)); self.pK = self.P(u, v, 1.95)
+        if key in KH:                                                                     # Runde 17: Mund des Kameraden (Kopf ohne Gesicht: Kopfmitte, 0,35 r tiefer, zur Blickrichtung hin) – Spitze der Sprechblase
+            Hd, hr = KH[key]; self.pMund = tuple((np.asarray(Mk, float) @ Hd @ np.array((0.80 * hr, 0.0, -0.35 * hr, 1.0)))[:3])
+        else: self.pMund = self.P(u, v, 1.55)
     def k_morgen(self, t):
         gx, gy, gz = self.G.wenzl; z0 = self.zW + 0.95
         return KG.fahrt([(1275.0, (gx + 1.0, gy + 0.2, gz - 0.6, 11.0, -24.0, 18.0, 34.0)), (1282.5, (gx + 1.0, gy + 0.5, gz - 0.5, 9.8, -42.0, 17.0, 34.0)),
@@ -695,9 +705,9 @@ class Szene:
         KG.schild(o, (self.pO[0], self.pO[1], self.pO[2] + 1.3), "OFFICERS", pulse(t, 1300.8, 1303.3, 0.3, 0.3), 120, -150, 24, GRAU)
         if 1303.3 <= t < 1308.6: KG.tafel(o, "GHELUVELT", "OCTOBER 1914 · THE MISSING", pulse(t, 1303.6, 1308.4, 0.35, 0.35), farbe=ROT)
         elif 1308.6 <= t < 1312.8: KG.tafel(o, "THE ONE RULE", "NEVER LIFT YOUR HEAD IN DAYLIGHT", pulse(t, 1308.9, 1312.5, 0.35, 0.35))
-        if lup is not None and lup[0] == "g":
-            an = cam.px(self.pK)
-            KG.lupe(o, lup[1], (1225.0, 425.0), 240.0, anker=(an[0], an[1]) if an is not None else None, col=ROT, titel="FURTHER DOWN THE LINE", unter="SHOTS AS UNARMED MEN CLIMB OUT · WHAT THE MEN SAY", seite="u", ein=e_g)
+        if lup is not None and lup[0] == "g":                                                  # Runde 17 (Nutzer 9:41: „sieht aus wie eine Lupe“): echte Sprechblase, Schwanz zum Mund des Kameraden
+            mu = cam.px(self.pMund)
+            blase.bildblase(o, lup[1], BB_MITTE, BB_GROESSE, mund=(mu[0], mu[1]) if mu is not None else None, ein=e_g, col=ROT, titel="FURTHER DOWN THE LINE", unter="SHOTS AS UNARMED MEN CLIMB OUT\nWHAT THE MEN SAY", seite="r", ausschnitt=(0.5, 0.42))
         KG.tafel(o, "26 DECEMBER 1914", "WHAT HAPPENED FURTHER DOWN", pulse(t, 1313.2, 1320.2, 0.4, 0.4))
         return self.ende(o, bloom=0.5, vig=0.36, thr=0.92 + 0.08 * ramp(t, 1288.0, 1298.0))
 
@@ -812,7 +822,7 @@ class Szene:
         o = Overlay(cam)
         if lup is not None:
             an = cam.px((pl[0], pl[1], pl[2] + 1.2))
-            if an is not None: KG.lupe(o, lup, (1440.0, 300.0), 170.0, anker=(an[0], an[1]), col=KHAKI, titel="ACROSS THE WAY", seite="u", ein=e_l)
+            if an is not None: KG.lupe(o, lup, (400.0, 330.0), 170.0, anker=(an[0], an[1]), col=KHAKI, titel="ACROSS THE WAY", seite="u", ein=e_l)   # Runde 17 (Nutzer 9:35): links wie bei 9:10 – vorher (1440, 300) unter der Abschnittskarte oben rechts
         KG.tafel(o, "26 DECEMBER 1914", "MORNING", ramp(t, 1320.9, 1321.4) * (1 - ramp(t, 1336.0, 1336.6)))
         KG.schild(o, self.P(self.uc(7.2) - 3.1, 7.2, 1.9), "“OUR MEN WAVED BACK”", pulse(t, 1323.7, 1326.1, 0.3, 0.4), -160, -150, 24, AMBER)
         u, v, z = self.pB; pg = self.P(self.uc(self.vGl) - 2.5, self.vGl, 1.9); pof = self.pof

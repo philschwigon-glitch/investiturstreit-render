@@ -64,6 +64,16 @@ RUNDE 16 (Rueckmeldung Hoerprobe 15:30–17:10, „der Hoehepunkt des Films“: 
    Schulterblick (alte Zeit 995,6 -> 1007,6, jetzt EIN Bogen ueber 1001,8 statt der Schluessel 1000/1003,2) bis ~9 (vorher 16); Ruecklauf 1013,8 -> 1018 bis ~8.
    Uebergang nach p: n endet im hellen Morgendunst (dunst(), letzte 0,9 s bis 0,5), p blendet darunter weiter (nie zwei Orte zugleich sichtbar).
 
+RUNDE 17 (Rueckmeldung Runde 16, Teil 3):
+ · T3 4:35 (Gemini; im Film sichtbar ~1052–1060): Bairnsfather auf dem Auftritt stak mit vorgeneigter Brust in Wand/Saecken -> 12 cm zurueck in den
+   Graben (XBF_), die Schulterkamera ruckt um dasselbe Stueck mit (Bildausschnitt bleibt). Sonst nichts zwischen 941 und 1030 geaendert.
+ · T3 5:38–5:41 (Film 1115–1118 = alte Zeit 1073–1076, Karte St. Yvon -> Ploegsteert): Orientierung „wer ist wo“ – drei kleine Lupen mit gelbem
+   Strich genau zum Ort (karten_lupen): JOSEF WENZL oben in Messines (Bild aus m_heiligabend 797,0, Klosterhof, data/rueck_wenzl.jpg), ST. YVON (die
+   Zehmisch-Lupe aus G gleitet aus ihrer Ecke an ihren Platz, ohne Sprung an der Blende 1073,4), HENRY WILLIAMSON am Ostrand des Ploegsteert-Waldes
+   (Bild aus l_stimmen 663,5, wie er dort im Wasser steht, data/rueck_williamson.jpg; London Rifle Brigade wie Graham Williams). Alle weg bis 1077,3,
+   bevor der Zoom in den Wald Fahrt aufnimmt (Striche folgen dem Zoom). ANNAHME: Wenzls Regiment am 24. 12. in Reserve in Messines (wie m erzaehlt).
+   Die beiden Bilder sind feste Dateien (rueck.datei): aendert sich l_stimmen 663,5 oder m_heiligabend 797,0, mit wf/a3/sk/roh.py neu erzeugen.
+
 GEMESSENE SATZANFAENGE (Sprecherdatei v2; Pausen aus pausen.json / silencedetect −32 dB; srt + ca. 1,25 s):
  941,6 Muckel and Huss crawl through their own barbed wire · 945,2 then they stand up · 947,3 two men standing upright between the trenches ·
  950,8 in a place where for weeks every raised head has been a target · 956,0 from a trench on the other side two Englishmen come out ·
@@ -482,6 +492,7 @@ GZ = dict(anschlag=(961.8, 962.8), kopf=(964.0, 964.8), hand=(965.0, 966.2), dru
 # ---- Runde 16 (Ton auseinandergezogen, +34 s): r16-Filmzeit tau -> alte Filmzeit (Stand vor Runde 15), monoton und glatt (PCHIP); siehe Dateikopf
 T16 = ((941.2, 941.2), (941.9, 941.9), (951.0, 945.2), (954.6, 947.0), (958.2, 950.6), (971.5, 956.4), (992.3, 960.2), (994.0, 961.6), (995.5, 962.55),   # Runde 16b: E4 +4 s
        (1001.6, 965.6), (1008.0, 972.0), (1009.0, 973.0), (1020.5, 978.5), (1021.5, 979.5), (1143.5, 1101.5))
+XBF_ = 0.52                                                                                                             # Runde 17 (Gemini T3 4:35, Film ~1052–1060): Bairnsfather auf dem Auftritt 0,62 statt 0,74 vor der Grabenmitte – mit Vorneigung und Haenden auf der Brustwehr stak die Brust in Wand/Saecken; Schulterkamera um dasselbe Stueck mitgerueckt
 DXV = -9.0                                                                                                              # Runde 16: Treffpunkt 9 m naeher an der britischen Linie (Gang in Echtzeit: die Englaender haben 92 m Graben-Abstand)
 TW = (970.5, 990.9)
 LS16 = (992.3, 994.0)                                                                                                   # Runde 16b: der letzte Schritt aufeinander zu (tau), danach steht die Gruppe (vier ab alter Zeit 961,6 = tau 994,0)                                                                                                     # Runde 16: Gang der Sachsen zur Mitte (tau), echte Schritte, kein Zeitraffer
@@ -847,7 +858,7 @@ class Szene(Leute):
         # Runde 16 (Nutzer, r15 ~16:52): an der Hecke Blick aus Bairnsfathers Sicht – Kamera dicht hinter seinem Kopf (ueber der rechten Schulter), man sieht,
         # was er sieht: das dunkle Feld, die Hecke zur deutschen Linie, die Noten von drueben (alte Zeit 1007,6–1014,5; vorher/nachher wie bisher)
         yb = YB + 2.6; xb_ = float(W.bx(yb)); zb_ = H(xb_, yb) + 0.04 - MS.TIEF_F + 0.5; fa = math.radians(76.0); fw = (math.sin(fa), math.cos(fa)); rt = (fw[1], -fw[0])
-        eye = (xb_ + 0.74 - 1.15 * fw[0] + 0.48 * rt[0], yb - 1.15 * fw[1] + 0.48 * rt[1], zb_ + 1.86)
+        eye = (xb_ + 0.10 + XBF_ - 1.15 * fw[0] + 0.48 * rt[0], yb - 1.15 * fw[1] + 0.48 * rt[1], zb_ + 1.86)
         ko = B(eye, 436.0, 3.0, 6.0, 42.0); kv = [k for k in self.KEYS if abs(k[0] - 995.6) < 0.05][0][1]
         km = tuple(0.5 * (kv[i] + ko[i]) for i in range(3)) + (7.0, 397.0, 13.0, 39.0)   # Runde 16: ruhiger Bogen 995,6 -> 1007,6 (~6,5 Grad/s statt 16)
         self.KEYS = sorted([k for k in self.KEYS if not (995.7 < k[0] < 1017.9)] + [(1001.8, km), (1007.6, ko), (1013.8, B((eye[0] - 0.10, eye[1] - 0.05, eye[2] + 0.04), 433.0, 3.5, 6.0, 41.0))], key=lambda k: k[0])
@@ -1025,7 +1036,7 @@ class Szene(Leute):
             else: kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), nod=round(0.28 - 0.62 * blick, 3), lean=round(0.10 + frier, 3), turn=round(0.25 * math.sin(0.7 * t) * (t < 996.0), 3))
             ang = -math.pi / 2 + 0.25 + (math.pi - 0.25) * sm(t, 995.9, 996.7)
         else:                                                                                                       # auf den Auftritt, Blick ueber die Brustwehr zur Hecke
-            u = sm(t, 1003.6, 1004.5); x = xb + 0.10 + 0.64 * u; z = zfl + 0.5 * sm(t, 1003.8, 1004.4); ang = (math.pi / 2 + 0.0) * (1 - u) + 0.18 * u                       # Runde 16: Blick etwas mehr zur Hecke (vorher -0,12)
+            u = sm(t, 1003.6, 1004.5); x = xb + 0.10 + XBF_ * u; z = zfl + 0.5 * sm(t, 1003.8, 1004.4); ang = (math.pi / 2 + 0.0) * (1 - u) + 0.18 * u                       # Runde 16: Blick etwas mehr zur Hecke (vorher -0,12)
             kw = dict(reach=((0.09, 0.18, 0.97), (0.09, -0.18, 0.97)), lean=0.10, turn=round(0.2 * math.sin(0.6 * t) * sm(t, 1005.0, 1006.0), 3))
             if 0 < u < 1: kw["walk"] = round(0.9 * u, 3)
         g, M = self.nah("bf", bairns, x, y, ang, z=z, **kw); kp = self.kopf(g, M); self.atem(kp, ang, t, 0.1)
@@ -1103,6 +1114,27 @@ class Szene(Leute):
         if art[0] == "b": self.brit_posten(t)                                                                      # die zurueckbleibenden Englaender (immer da; EB0 zielt im Spannungsmoment)
         return quad(R.end(None, bloom=0.5, thr=0.9, vig=0.0, fade=1.0)), lc
 
+    def zehm_lupe(self, t):
+        """Lupenbild: Zehmisch wach ueber dem Tagebuch (G, 1069,9–1074,4; Runde 17 auch die Lupe ST. YVON auf der Karte)."""
+        R, W = self.R, self.W; x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0)
+        self.welt(lc, t, volk=1.0, posten=False, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
+        pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); return quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
+    def karten_lupen(self, ko, t, px, zb, lz):
+        """Runde 17 (Nutzer T3 5:38–5:41, Film 1115–1118 = alte Zeit 1073–1076): Orientierung auf der Karte – wer ist wo? Drei kleine Lupen, jede mit
+        gelbem Strich genau zu ihrem Ort: oben JOSEF WENZL in Messines (Bild aus m_heiligabend 797,0: Klosterhof mit dem Christbaum, data/rueck_wenzl.jpg),
+        ST. YVON (wo wir sind: die Zehmisch-Lupe aus G gleitet aus ihrer Ecke an ihren Platz), HENRY WILLIAMSON am Ostrand des Ploegsteert-Waldes
+        (Bild aus l_stimmen 663,5, wie wir ihn dort gezeigt haben, data/rueck_williamson.jpg). Klein (Radius 88–100), weg, bevor der Zoom in den Wald beginnt.
+        zb: Bildpunkt -> Bildpunkt nach dem Kartenzoom; lz: Zehmisch-Lupenbild (vor dem Hauptbild gerechnet). ANNAHME: Wenzls Regiment am 24. 12. in Reserve in Messines (so erzaehlt in m_heiligabend)."""
+        import rueck
+        a_s = auf(t, 1072.9, 1077.3, 0.6) if t > 1073.4 else 1.0; u = sm(t, 1073.4, 1074.7)
+        if a_s > 0.004:                                                                                                      # ST. YVON: dieselbe Lupe wie in G (Ort/Groesse anfangs gleich, Ueberblendung ohne Sprung)
+            m = (1500.0 + (1460.0 - 1500.0) * u, 380.0 + (420.0 - 380.0) * u); r_ = 215.0 + (100.0 - 215.0) * u
+            KG.lupe(ko, lz, m, r_, anker=zb(px(*ST_YVON)), titel="ST. YVON" if u > 0.5 else "KURT ZEHMISCH", unter="WE ARE HERE · LT. ZEHMISCH" if u > 0.5 else "LIEUTENANT · AWAKE ALL NIGHT", seite="u", alpha=a_s)
+        for (bild, ort, m, r_, t0, ti, un, sd) in (("rueck_wenzl.jpg", MESS, (600.0, 140.0), 90.0, 1073.9, "JOSEF WENZL", "R.I.R. 16 · IN MESSINES", "u"),
+                                                   ("rueck_williamson.jpg", WALD, (640.0, 650.0), 95.0, 1074.7, "HENRY WILLIAMSON", "LONDON RIFLE BRIGADE", "l")):
+            e = auf(t, t0, 1077.3, 0.6)
+            if e > 0.004: KG.lupe(ko, Image.fromarray(rueck.datei(bild)), m, r_, anker=zb(px(*ort)), titel=ti, unter=un, seite=sd, ein=e)
+
     # ------------------------------------------------------------------------------------------------ die lange Einstellung 941,2–1074 (ab 877 in m_heiligabend)
     def s_lang(self, t):
         R, W = self.R, self.W; cam = self.kam_lang(t); H = self.Hf; LU = []
@@ -1112,9 +1144,7 @@ class Szene(Leute):
             e = KL_le(tau, a, b)
             if e > 0: li, _ = self.lupe_bild(t, art, volk if art[1] == "b" else 0.0, kl if art[1] == "b" else None); LU.append((art, li, e, ti, un))
         lz = None; eL = auf(t, 1069.9, 1074.4, 0.6)
-        if eL > 0:                                                                                                  # Lupe: Zehmisch wach ueber dem Tagebuch
-            x = float(W.gx(YZ)) - 0.80; lc = KG.lupencam((x + 0.1, YZ, self.Hf(x, YZ) - 1.16), 270.0, 38.0, 3.9, 0.78, 28.0); self.welt(lc, t, volk=1.0, posten=False, lights=[((x + 0.30, YZ + 0.45, self.Hf(x, YZ) - 0.30), 4.5, (1.25, 0.80, 0.38))])
-            pz, fz = self.zehmisch(t, "zl"); R.schein((fz[0], fz[1], fz[2] + 0.04), 0.24, (1.0, 0.72, 0.36), 0.32); lz = quad(R.end(None, bloom=0.6, thr=0.86, vig=0.0, fade=1.0))
+        if eL > 0: lz = self.zehm_lupe(t)                                                                             # Lupe: Zehmisch wach ueber dem Tagebuch
         self.welt(cam, t, volk=volk, klatsch=kl, lights=self.licht_lang(t))
         P = [self.sachse(k, t) for k in (0, 1)] if t < 961.6 else None; E_ = [self.englaender(k, t) for k in (0, 1)] if t < 961.6 else None
         Kp = self.vier(t, ruhig=t > 975.0) if 961.6 <= t < 992.0 else None
@@ -1241,6 +1271,7 @@ class Szene(Leute):
 
     # ------------------------------------------------------------------------------------------------ H · Karte, dann der Wechselgesang am Waldrand, zuletzt Zeitraffer in den Morgen
     def s_wald(self, t):
+        lzk = self.zehm_lupe(t) if 1072.9 <= t < 1077.4 else None                                                    # Runde 17: Lupenbild fuer die Karte VOR dem Hauptbild rechnen
         R, W = self.R, self.W; aK = 1 - sm(t, 1078.6, 1080.2); cam = MS.fahrt(self.kH, t); o = Overlay(cam); mo = sm(t, 1099.4, 1101.5)   # Runde 12: Zeitraffer in den Morgen statt Abblende
         if aK < 0.999:
             gs, bs, zs = self.gxS, self.bxS, self.zS; self.welt(cam, t, ort=1, volk=1.0, fog=0.0020, morgen=mo, lights=[((gs - 2.0, YS + dy, zs + 1.4), 9.0, (0.55 * (1 - 0.6 * mo), 0.34 * (1 - 0.6 * mo), 0.15 * (1 - 0.6 * mo))) for dy in (-30.0, 0.0, 35.0, 75.0)])
@@ -1271,7 +1302,9 @@ class Szene(Leute):
             KG.weg(ko, np.array([a_, mitte, b_]), sm(t, 1074.3, 1076.3), AMBER, 1.0, 4.0); KG.ankunft(ko, b_, t, 1076.3, AMBER, 1.0, 44.0)
             al = sm(t, 1076.3, 1076.9); ko.dot(b_, 8, AMBER, al, outline=(20, 22, 26)); ko.text((b_[0] + 24, b_[1] + 6), "LONDON RIFLE BRIGADE", "Inter-Bold.otf", 24, KHAKI, al, "l", 1.2); ko.text((b_[0] + 24, b_[1] + 38), "EAST EDGE OF THE WOOD", "Inter-Medium.otf", 19, HELL, al, "l", 0.8)
             KG.tafel(ko, "PLOEGSTEERT WOOD", "“PLUGSTREET” · 1.5 KM SOUTH OF ST. YVON", auf(t, 1074.0, 1080.4, 0.5))
-            KG.zoom(ko, b_, 1.0 + 1.1 * sm(t, 1076.8, 1080.2) ** 1.5, (b_[0] + (960 - b_[0]) * sm(t, 1076.8, 1080.2), b_[1] + (560 - b_[1]) * sm(t, 1076.8, 1080.2)))
+            sc_ = 1.0 + 1.1 * sm(t, 1076.8, 1080.2) ** 1.5; nach = (b_[0] + (960 - b_[0]) * sm(t, 1076.8, 1080.2), b_[1] + (560 - b_[1]) * sm(t, 1076.8, 1080.2))
+            KG.zoom(ko, b_, sc_, nach)
+            if lzk is not None: self.karten_lupen(ko, t, px, lambda q: (nach[0] + (q[0] - b_[0]) * sc_, nach[1] + (q[1] - b_[1]) * sc_), lzk)   # Runde 17: Lupen nach dem Zoom, Striche folgen ihm
             im = ko.im
             if aK < 0.999: im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v: int(v * aK)))
             unten = Image.new("RGBA", o.im.size, (0, 0, 0, 0)); unten.alpha_composite(im); unten.alpha_composite(o.im); o.im = unten; o.used = True

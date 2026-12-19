@@ -323,12 +323,15 @@ void main(){
   }
   if (qual > 0.5 && stein < 0.0 && N.z > 0.5 && lit > 0.5 && vp.z < 0.25) {   // stein < 0: Kopfsteinpflaster (Steine 0,24 x 0,16 m, Reihen versetzt), gewoelbte Steine, dunkle Fugen, Ton je Stein; blendet vor Bildpunktgroesse aus
     vec2 q = (vp.xy + urs) / vec2(0.24, 0.16); float row = floor(q.y); q.x += mod(row, 2.0) * 0.5 + 0.17 * tonH(row, 7.0);
-    vec2 fq = max(fwidth(q), vec2(1e-4)); float fd = clamp(1.0 - max(fq.x, fq.y) * 2.5, 0.0, 1.0);
+    vec2 fq = max(fwidth((vp.xy + urs) / vec2(0.24, 0.16)), vec2(1e-4)); float fqm = max(fq.x, fq.y) * (ssd > 0.5 ? 2.0 : 1.0);   // Runde 17 (Nutzer 4:57, Lille: Boden flimmert bei der Fahrt nach unten): in AUSGABE-Bildpunkten messen
+    float fd = 1.0 - smoothstep(0.05, 0.22, fqm);           // Woelbung und Ton je Stein erst aus, wenn ein Stein unter ~5 Bildpunkte faellt (vorher 2,5 -> Stufen krochen)
+    float fj = 1.0 - smoothstep(0.035, 0.10, fqm);          // Fugen (~11 % eines Steins) blenden aus, BEVOR sie duenner als ~1,5 Bildpunkte werden (vorher erst mit dem Stein -> Moiree)
     vec2 f = fract(q) - 0.5; float d = max(abs(f.x) * 1.0, abs(f.y) * 1.0);
     float dom = clamp(1.0 - dot(f * vec2(1.6, 1.9), f * vec2(1.6, 1.9)), 0.0, 1.0);
-    float ju = smoothstep(0.40, 0.49, d);
-    hb += -stein * fd * (0.014 * dom - 0.006 * ju);
-    q_ton += -stein * fd * ((tonH(floor(q.x), row) - 0.5) * 0.30 - 0.38 * ju);
+    float fwd = 0.5 * fqm / (ssd > 0.5 ? 2.0 : 1.0);
+    float ju = smoothstep(0.40 - fwd, 0.49 + fwd, d);         // Fugenkante ueber die Breite eines Bildpunkts geglaettet
+    hb += -stein * (fd * 0.014 * dom - fj * 0.006 * ju);
+    q_ton += -stein * (fd * (tonH(floor(q.x), row) - 0.5) * 0.30 - 0.38 * mix(0.20, ju, fj));   // ausgeblendete Fugen durch ihren mittleren Ton ersetzt (Helligkeit springt nicht)
   }
   hb *= qamp; q_ton *= qamp;
   vec3 Nb = N;
@@ -593,6 +596,7 @@ void main(){
 }"""
 LOOK = os.environ.get("LOOK_ALT") is None                                     # Runde 7: Bodenkorn, Sonne/Wolken im Himmel, Farbstimmung (LOOK_ALT=1 = wie vorher)
 AO = float(os.environ.get("AO", "1.0"))
+AO_SSAA_SKAL = float(os.environ.get("AO_SSAA_SKAL", str(SSAA)))                       # Runde 17: AO-Glaettung in Ausgabe-Bildpunkten (siehe end)
 AO_WEICH = int(os.environ.get("AO_WEICH", "1"))                                # Runde 12 (Nutzer: Uniformen flimmern): AO-Abtastrauschen ueberall einmal staerker glaetten (vorher 0)                                      # Staerke 0..1 (0 = aus)
 DOF_FS = """#version 330
 // Qualitaet: Tiefenunschaerfe wie bei einer Kamera. Schaerfe auf dem Blickziel (Abstand f), Unschaerfekreis c = A * |z - f| / z (Bildpunkte).
@@ -980,11 +984,12 @@ class Renderer:
             if not hasattr(self, "v_ao"): self.v_ao = ctx.vertex_array(self.p_ao, [(self._quad, "2f", "q")])
             c = self.cam; pa = self.p_ao; self.ao_f[0].use(); self.dep_t.use(0); pa["dep"].value = 0; pa["nf"].value = (c.near, c.far); pa["pk"].value = (float(c.P[0, 0]), float(c.P[1, 1])); pa["px"].value = (1.0 / self.w, 1.0 / self.h); pa["rad"].value = float(getattr(self, "ao_rad", 0.9))      # Runde 7e: Szenen mit Grossaufnahmen koennen den Radius verkleinern (sonst dunkler Hof um Haende)
             self.v_ao.render(); self.p_blur["tex"].value = 0
-            self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 / self.w, 0); self.v_blur.render()
-            self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 / self.h); self.v_blur.render()
+            sk = AO_SSAA_SKAL                                                                                # Runde 17 (Nutzer: Uniformen/Haare flimmern von hinten, p 6:31–6:46): bei SSAA=2 war die Glaettung nur halb so breit (Bildpunkte
+            self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (1.3 * sk / self.w, 0); self.v_blur.render()   # der INTERNEN Groesse) -> das feste Abtastmuster zeichnete Hoehenringe auf runde Ruecken/Aermel, die mit der Kamera wanderten.
+            self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 1.3 * sk / self.h); self.v_blur.render()   # Jetzt in AUSGABE-Bildpunkten (wie bei SSAA=1, wo es ruhig war); AO_SSAA_SKAL=1 = wie vorher.
             for k_ in range(int(getattr(self, "ao_weich", AO_WEICH))):                                   # Runde 9: Szenen mit Grossaufnahmen glatter Flaechen (Kopf im Kerzenlicht) glaetten das Abtastrauschen staerker – sonst Sprenkel, die mit der Kamera wandern (Flackern); Vorgabe 0 = unveraendert
-                self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (2.6 * (k_ + 1) / self.w, 0); self.v_blur.render()
-                self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 2.6 * (k_ + 1) / self.h); self.v_blur.render()
+                self.ao_f[1].use(); self.ao_t[0].use(0); self.p_blur["dir"].value = (2.6 * sk * (k_ + 1) / self.w, 0); self.v_blur.render()
+                self.ao_f[0].use(); self.ao_t[1].use(0); self.p_blur["dir"].value = (0, 2.6 * sk * (k_ + 1) / self.h); self.v_blur.render()
         f0.use(); self.hdr_t.use(0); self.p_bright["tex"].value = 0; self.p_bright["thr"].value = thr; self.v_bright.render()
         def blur(src, tmp_f, tmp_t, dst_f, size, k=1.0):
             self.p_blur["tex"].value = 0

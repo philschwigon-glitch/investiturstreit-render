@@ -17,9 +17,9 @@ ZEITEN (Filmsekunden, quellen/wortzeiten-v3-schluss.txt; Satzenden aus silencede
 
 BLOECKE (weiche Ueberblendungen; Rueckblicke ueber rueck.py ohne deren Schrift; lebend nur q_messines und r_hand, je EIN Block; alle Standbilder einer fremden
 Szene werden beim einmaligen Laden gemerkt):
- 0 1837,7–1840,0  Fortsetzung des Schlussbilds von v_augenblicke (Karte, Schema THE DEED -> THE FEELING); 1838,2 wird das Schema Bernstein, „THE OTHER WAY, TOO“.
- 1 1840,0–1852,6  die Haende am Tisch (w_welt.Haende, dieselben wie in v): der rote Faden liegt in den mittleren Haenden; „YOUR CHOICE“ – er wird Bernstein
-                  und warm, waehrend der Bildrand rot bleibt („EVERYTHING INSIDE YOU · STILL AGAINST IT“).
+ 0 1837,7–1852,6  RUNDE 17 (Vorgabe quellen/runde16-finale.md, Abschnitt 2; statt Schema und Haenden): finale.Bucht, Fortsetzung von v_augenblicke ohne Schnitt:
+                  der Mann vorn nimmt die Wange vom Schaft (1840,6), hebt das Gewehr von den Saecken und stellt es neben sich an die Wand (1844,2–1846,9),
+                  legt die Haende auf die Saecke und hebt den Blick ueber die Kante (1847,6–1851,2). Kamera endet hinter seiner rechten Schulter.
  2 1852,6–1855,7  Standbild m_heiligabend 896,0 (Zehmisch schreibt seinen Befehl), langsam naeher.
  3 1855,7–1860,4  q_messines lebend 1224,8 -> 1229,5: der Mann mit der Zigarrenkiste geht, waehrend drueben noch geschossen wird.
  4 1860,4–1865,2  r_hand lebend 1346,6 -> 1350,4 (Tempo 0,8): ein Englaender gibt Wenzl die Hand.
@@ -33,9 +33,11 @@ Szene werden beim einmaligen Laden gemerkt):
                      THE EVIL INSIDE YOU BEGINS TO GIVE WAY. Ruhige Kamera (langsame Fahrt, kein Schwenk).
  7 1885,0–1891,2  Standbild s_ruhe 1521,5 (Miles' Stellung, der Blick zur deutschen Brustwehr), Satz in den Worten des Sprechers.
  8 1891,2–1896,0  Standbild u_schicksale 1662,0 (Bairnsfather zeichnet), „NOT AN ATOM OF HATE · ON EITHER SIDE“ im Takt.
- 9 1896,0–1914,8  Schema GOOD DEED -> BETTER FEELING -> NEXT GOOD DEED; dann die Kette aus drei Bildern, die waechst: Pfiff (m 899,5) -> zwei im Draht
-                  (n_begegnung 955,5 – Runde 16: n gedehnt) -> Hunderte auf einem Feld (p_weihnachtstag 1190,0); Bernstein-Glieder; 1913,9–1914,8 Blende auf die Westfront-Karte
-                  (x_schluss beginnt damit).
+ 9 1896,0–1914,8  RUNDE 17 (Abschnitt 4; statt Flussdiagramm und Bildkette): finale.Kette, EINE Fahrt in der 3D-Welt: nah an der Grabenkante -> Pfiff auf
+                  zwei Fingern (Pfiff 1902,4–1903,3) -> die Kamera steigt und zieht zurueck, zwei Maenner im Draht richten sich auf (1903,6–1905,2) und
+                  gehen durch die Gasse -> Totale: ~300 Soldaten beider Seiten zwischen den Graeben. 1913,9–1914,8 Blende auf die Westfront-Karte.
+ RUNDE 17, Abschnitt 3 (6a/6b): kein rotes/goldenes Leuchten, keine Leisten/Tafel mehr; das Bild ist eiskalt entsaettigt (kalt_warm) und wird beim
+                  Handschlag (r_hand 1348,85 -> hier 1880,9) ueber ~3 s dezent waermer.
 
 ANNAHMEN: Rueckblicke sind unveraenderte Bilder der frueheren Szenen (ohne deren Schrift). „Hunderte auf einem Feld“ zeigt das Fussballbild aus p_weihnachtstag
 (25./26. 12.; wie viele Maenner dort genau standen, sagt der Sprecher nicht – „hundreds“ steht nur als sein Wort). Miles: der Satz steht in den Worten des Sprechers
@@ -93,8 +95,18 @@ def glanz(R, eye, p, r, alpha, col, emis=1.6, k=3.0, vor=0.0):
     M = np.eye(4); M[:3, 0] = u1 * r; M[:3, 1] = u2 * r; M[:3, 2] = n0 * r; M[:3, 3] = p
     R.draw(_glanz_netz(R, tuple(float(c) for c in col), float(emis), q, float(k)), M, alpha=min(0.99, alpha), lit=0.0, depth_write=False)
 auf = RK.auf
-STILL = {"m_heiligabend": (896.0, 899.5), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1662.0,),
-         "n_begegnung": (955.5,), "p_weihnachtstag": (1190.0,)}
+
+
+def kalt_warm(b, ta):
+    """Runde 17 (Vorgabe Abschnitt 3, statt Leuchten): Wenzls Ausstieg und Gang eiskalt und entsaettigt (blasses Grau-Blau); erst beim Handschlag
+    (r_hand 1348,85 -> hier 1880,9) loest sich die Entsaettigung ueber ~3 s ein wenig, das Tageslicht wird minimal waermer. Nur Farbe, kein Effekt."""
+    w = ramp(ta, 1880.5, 1883.8); de = 0.58 - 0.26 * w
+    t = np.array((0.92, 0.975, 1.07)) * (1 - w) + np.array((1.015, 1.0, 0.965)) * w
+    L = (b[..., 0] * 0.299 + b[..., 1] * 0.587 + b[..., 2] * 0.114)[..., None]
+    return np.clip((L + (b - L) * (1.0 - de)) * t.astype(np.float32) * (0.97 + 0.03 * w), 0, 255)
+
+
+STILL = {"m_heiligabend": (896.0,), "q_messines": (1226.0,), "r_hand": (1349.5,), "s_ruhe": (1521.5,), "u_schicksale": (1662.0,)}   # Runde 17: Kettenbilder (m 899,5, n, p) entfallen
 LEBEND = ("q_messines", "r_hand")
 DREI = ((("m_heiligabend", 896.0), "KURT ZEHMISCH", "24 DEC 1914"), (("q_messines", 1226.0), "A BOX OF CIGARS", "25 DEC 1914"), (("r_hand", 1349.5), "18 · FROM SCHWANDORF", "26 DEC 1914"))
 KETTE = ((("m_heiligabend", 899.5), "ONE WHISTLE", 1902.4, 360), (("n_begegnung", 955.5), "TWO MEN IN THE WIRE", 1904.1, 470), (("p_weihnachtstag", 1190.0), "HUNDREDS IN A FIELD", 1906.4, 600))
@@ -103,37 +115,30 @@ KETTE = ((("m_heiligabend", 899.5), "ONE WHISTLE", 1902.4, 360), (("n_begegnung"
 class Szene:
     name = "w_kain"; A0 = 1837.7; DUR = 77.1; out = "w_kain.mp4"
     def __init__(self):
-        self.R = R = drei.Renderer(); self.H = WW.Haende(R); self.RK = RK.Rueck(R, STILL, LEBEND)
-        self.folge = RK.Folge([(1837.7, self.s_schema, None), (1840.0, self.s_haende, None), (1852.6, self.s_zehmisch, "m_heiligabend"), (1855.7, self.s_zigarren, "q_messines"),
+        self.R = R = drei.Renderer(); self.RK = RK.Rueck(R, STILL, LEBEND); self._W = None
+        # Runde 17 (Vorgabe quellen/runde16-finale.md): 0 Schema + 1 Haende -> s_reihe (finale.Bucht, Fortsetzung von v_augenblicke, bildgleich bei 1837,7);
+        # 6a/6b ohne Leuchten und ohne Schrift, kalt entsaettigt, beim Handschlag (1880,9) dezent waermer; 9 Kette -> s_kette (finale.Kette, eine Fahrt in der 3D-Welt)
+        self.folge = RK.Folge([(1837.7, self.s_reihe, None), (1852.6, self.s_zehmisch, "m_heiligabend"), (1855.7, self.s_zigarren, "q_messines"),
                                (1860.4, self.s_hand, "r_hand"), (1865.2, self.s_drei, None), (1874.0, self.s_aus, "r_hand"), (1879.5, self.s_treff, "r_hand"), (1885.0, self.s_miles, "s_ruhe"),
                                (1891.2, self.s_bairns, "u_schicksale"), (1896.0, self.s_kette, None)],
-                              (0.45, 0.45, 0.4, 0.4, 0.45, 0.5, 0.5, 0.5, 0.45, 0.5))
+                              (0.45, 0.4, 0.4, 0.45, 0.5, 0.5, 0.5, 0.45, 0.5))
         self.z_b = [worte("“NOT AN ATOM OF HATE", 1892.6, 1893.9), worte("ON EITHER SIDE”", 1894.2, 1895.3)]
         self.z_m = [worte("MILES CAN'T BRING HIMSELF", 1888.5, 1889.6), worte("TO SHOOT THEM ANYMORE", 1889.7, 1890.8)]
 
     def ao(self, cam):
         if drei.LOOK: R = self.R; R.ao_rad = float(np.clip(0.22 * cam.dist, 0.05, 0.9)); nah_ = 1.0 - ramp(cam.dist, 6.0, 14.0); R.ao_weich = 2 if nah_ > 0.0 else 0; R.ao_k = 1.0 - 0.45 * nah_
 
-    # ------------------------------------------------------------------------------------------------ 0 · das Schema kehrt sich um
-    def s_schema(self, ta):
-        b = WW.karte_rgb(self.R).astype(np.float32) * (0.50 - 0.10 * ramp(ta, 1838.2, 1840.2)); o = Overlay(None); um = ramp(ta, 1838.2, 1839.3)
-        schema(o, ta, um, 1.0)
-        e = auf(ta, 1838.3, 1840.6, 0.35)
-        if e > 0: o.text((960, 540), "THE OTHER WAY, TOO", "Inter-Bold.otf", 40, AMBER, e, "m", 4.0)
-        return RK.deck(b, o)
+    @property
+    def W(self):
+        """Die Schlusswelt (finale.Welt, eigenes front.Front) – erst bauen, wenn sie gebraucht wird."""
+        if self._W is None:
+            import finale, front; self.R.ctx.__enter__(); F = front.Front(self.R); F.neu = True; self._W = finale.Welt(self.R, F)
+        self.R.ctx.__enter__(); return self._W
 
-    # ------------------------------------------------------------------------------------------------ 1 · die Haende: waehlen, gegen das Gefuehl
-    def s_haende(self, ta):
-        R, H = self.R, self.H; m = H.mitte; u = ramp(ta, 1839.6, 1853.0); cam = Cam((m[0] + 0.02, m[1] + 0.12, m[2] - 0.02), 1.95 - 0.30 * u, 2.0 - 5.0 * u, 32.0 + 2.0 * u, 38.0)
-        self.ao(cam); kf = ramp(ta, 1845.6, 1849.4); glut = ramp(ta, 1846.0, 1850.0)
-        H.bild(cam, ta, [(1.0, kf)], glut=0.9 * glut); o = Overlay(cam)
-        hm = H.mitte
-        schild(o, cam, hm + (0.0, 0.0, 0.05), "SUDDENLY FEEL GOOD?", auf(ta, 1840.5, 1843.9, 0.35), -60, -160, 26, (130, 136, 148))
-        schild(o, cam, hm, "YOUR CHOICE", auf(ta, 1844.3, 1852.8, 0.4), 60, 170, 30, AMBER, sub="THE GOOD THING" if ta > 1846.6 else None)
-        b = R.end(o.im if o.used else None, bloom=0.55, thr=0.9, vig=0.42, fade=1.0).astype(np.float32)
-        rot = ramp(ta, 1848.6, 1849.8); b = RK.rand_rot(b, rot, staerke=0.42); o2 = Overlay(None)
-        RK.leiste(o2, (960, 70), "EVERYTHING INSIDE YOU", auf(ta, 1848.9, 1852.8, 0.4), 30, HASS, sub="STILL AGAINST IT")
-        return RK.deck(b, o2)
+    # ------------------------------------------------------------------------------------------------ 0/1 · Runde 17: die andere Richtung – in der Bucht
+    def s_reihe(self, ta):
+        """1837,7–1852,6 (finale, Abschnitt 2, zweiter Teil): der Mann vorn setzt ab, stellt das Gewehr zur Seite und hebt den Blick ueber die Kante."""
+        W = self.W; W.bucht.bild2(ta); return np.asarray(self.R.end(None, bloom=0.42, thr=1.0, vig=0.36, fade=1.0))
 
     # ------------------------------------------------------------------------------------------------ 2–4 · drei, die nicht warteten
     def s_zehmisch(self, ta):
@@ -209,39 +214,25 @@ class Szene:
         z = self._rh(); R = z.R; G, F = z.G, z.F; v = V_KL; ui = float(G.uc(v)) - 0.56; zi = float(G.z(ui, v))
         p0 = np.array((F.x0 + ui - 0.6, F.y0 + v, zi + 1.25)); p1 = np.array((F.x0 + ui - 4.2, F.y0 + v + 0.2, zi + 1.25)); u = ease(ramp(ta, 1874.6, 1880.2))
         tg = p0 + (p1 - p0) * u; cam = Cam(tuple(tg), 6.6 - 0.2 * u, 52.0 - 14.0 * u, 9.0 - 1.0 * u, 34.0)
-        z.ao(cam); col, a = self._glut(ta, 1874.1, 9e9, 9e9)
+        z.ao(cam)
         z.trio = lambda tz: self._kletter_trio(z, ta)                                                    # nur fuer diesen Aufruf (Instanz-Attribut)
         orig = R.draw; leute = z.G.m_leute
-        def draw2(mesh, M=None, **kw):
+        def draw2(mesh, M=None, **kw):                                                                   # Runde 17: KEIN Leuchten mehr (Vorgabe Abschnitt 3)
             if mesh is leute: return
-            if mesh is z._dyn.get("trio_p0K") and a > 0.004: kw["glow"] = tuple(float(c_) * GLUT_K * a for c_ in col)
             return orig(mesh, M, **kw)
         R.draw = draw2
         try: z.feld(cam, 1344.0 + 0.5 * (ta - 1874.0), slot="K")
         finally: del R.draw; del z.trio
-        self._schein(z, cam, self._brust, col, a)
-        b = R.end(None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0).astype(np.float32); self.R.ctx.__enter__(); o = Overlay(None)
-        KG.tafel(o, "JOSEF WENZL · 18", "26 DECEMBER 1914 · MORNING", auf(ta, 1874.6, 1879.4, 0.35))
-        RK.leiste(o, (960, 70), "IT TAKES COURAGE", auf(ta, 1874.4, 1877.4, 0.35), 32, AMBER, sub="AND REAL STRENGTH" if ta > 1875.75 else None, w=420)
-        RK.leiste(o, (960, 70), "THE REAL TURNING POINT", auf(ta, 1877.6, 1880.0, 0.35), 32, TEXT)
-        return RK.deck(b, o)
+        b = R.end(None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0).astype(np.float32); self.R.ctx.__enter__()
+        return RK.deck(kalt_warm(b, ta), None)
 
     def s_treff(self, ta):
         """6b · 1879,5–1885,0: im Niemandsland kommt ihm der Englaender entgegen (r_hand, Zeit leicht gedehnt), Handschlag – das Rot wird Gold."""
         z = self._rh(); R = z.R; PW = z.PW; tz = 1347.6 + 0.92 * (ta - 1879.5); u = ease(ramp(ta, 1879.0, 1885.4))
         tg = PW + np.array((-0.40, 0.30, 1.10)); cam = Cam(tuple(tg), 4.4 - 0.3 * u, -22.0 + 3.0 * u, 7.5, 32.0)                       # wie r_hand.k1 (Azimut -20), naeher: Wenzl von vorn-rechts, der zweite Englaender ~0,8 m seitlich frei
-        z.ao(cam); col, a = self._glut(ta, 1870.0, 1880.8, 1884.3); orig = R.draw
-        def draw2(mesh, M=None, **kw):
-            if mesh is z._dyn.get("trio_p0J") and a > 0.004: kw["glow"] = tuple(float(c_) * GLUT_K * a for c_ in col)
-            return orig(mesh, M, **kw)
-        R.draw = draw2
-        try: z.feld(cam, tz, slot="J")
-        finally: del R.draw
-        hd = z.hd[0]; Mw = z.trio_fig[0][1]; hip = wp(Mw, (0.0, 0.0, 0.95)); self._schein(z, cam, hip + 0.45 * (hd - hip), col, a)
-        b = R.end(None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0).astype(np.float32); self.R.ctx.__enter__(); o = Overlay(None)
-        e = auf(ta, 1880.4, 1885.4, 0.35)
-        if e > 0: RK.leiste(o, (960, 70), "ONLY THROUGH THE GOOD DEED", e, 32, AMBER, sub="THE EVIL INSIDE YOU BEGINS TO GIVE WAY" if ta > 1882.0 else None)
-        return RK.deck(b, o)
+        z.ao(cam); z.feld(cam, tz, slot="J")                                                               # Runde 17: kein Leuchten, keine Schrift
+        b = R.end(None, bloom=0.42, thr=1.0, vig=0.32, fade=1.0).astype(np.float32); self.R.ctx.__enter__()
+        return RK.deck(kalt_warm(b, ta), None)
 
     # ------------------------------------------------------------------------------------------------ 7/8 · was danach in den Briefen steht
     def s_miles(self, ta):
@@ -254,37 +245,13 @@ class Szene:
         zbox(o, ta, self.z_b, 900.0, 46, auf(ta, 1891.4, 1896.4, 0.35), col=AMBER, kopf="BRUCE BAIRNSFATHER · THAT DAY")
         return RK.deck(b, o)
 
-    # ------------------------------------------------------------------------------------------------ 9 · die Kette
+    # ------------------------------------------------------------------------------------------------ 9 · Runde 17: die Kette als EINE Fahrt
     def s_kette(self, ta):
-        b = RK.grund().copy(); o = Overlay(None)
-        # das Schema: gute Tat -> besseres Gefuehl -> naechste gute Tat (tritt ab 1901,9 nach oben zurueck)
-        hoch = ramp(ta, 1901.6, 1902.6); y = 520.0 - 360.0 * hoch; k = 1.0 - 0.45 * hoch
-        for i, (s_, t0, col) in enumerate((("THE GOOD DEED", 1896.0, AMBER), ("A BETTER FEELING", 1897.2, WARM), ("THE NEXT GOOD DEED", 1899.1, AMBER))):
-            e = ramp(ta, t0, t0 + 0.45) * k * (1 - ramp(ta, 1912.8, 1913.8))
-            if e <= 0: continue
-            x = 420 + 540 * i; o.plate((x - 210, y, x + 210, y + 66), 0.88 * e, border=(150, 120, 70)); o.text((x, y + 17), s_, "Inter-Bold.otf", 28, col, e, "m", 2.5)
-            if i > 0: o.line([(x - 330, y + 33), (x - 222, y + 33)], AMBER, 3.0, e); o.line([(x - 236, y + 22), (x - 222, y + 33), (x - 236, y + 44)], AMBER, 3.0, e)
-        # die Kette aus drei Bildern: jedes groesser als das vorige
-        if ta >= 1902.2:
-            # Runde 16 (Leiter: rechts blieb 2 s lang eine leere Stelle, „wirkt unfertig“): die Kette steht immer MITTIG ueber ihrer jetzigen Breite;
-            # der Platz fuer das naechste Bild oeffnet sich langsam (Sinus ueber 1,9 s um den Bildeinsatz, hoechstens ~300 px/s), das Bild selbst kommt unveraendert im Takt.
-            ws = [bw * (1.0 + 0.04 * ramp(ta, t0, 1914.8)) for (_k, _s, t0, bw) in KETTE]
-            auf_ = [1.0] + [0.5 - 0.5 * math.cos(math.pi * ramp(ta, t0 - 1.0, t0 + 0.9)) for (_k, _s, t0, _b) in KETTE[1:]]
-            x = 0.5 * (1920.0 - ws[0] - sum(auf_[i] * (110.0 + ws[i]) for i in range(1, len(KETTE)))); yb = 820.0; xs = []
-            for i, (key, s_, t0, bw) in enumerate(KETTE):
-                a = ramp(ta, t0, t0 + 0.5); w_ = ws[i]; h_ = w_ * 9 / 16
-                if a > 0:
-                    b = RK.karte(b, self.RK.still(*key), (x, yb - h_, x + w_, yb), a, glut=0.6 + 0.4 * ramp(ta, 1909.1, 1910.0))
-                    o.text((x + w_ / 2, yb + 18), s_, "Inter-Bold.otf", 24 if i < 2 else 28, AMBER, a, "m", 2.0)
-                    if i > 0:
-                        xa = xs[-1] + 14; xb = x - 14; ym = yb - 0.5 * h_ + 20; u = ramp(ta, t0 - 0.4, t0 + 0.2)
-                        o.line([(xa, ym), (xa + (xb - xa) * u, ym)], AMBER, 4.0, a); o.line([(xb - 14, ym - 11), (xb, ym), (xb - 14, ym + 11)], AMBER, 4.0, a * ramp(u, 0.9, 1.0))
-                xs.append(x + w_); x = x + w_ + 110
-        e = auf(ta, 1909.2, 1914.9, 0.4)
-        if e > 0: o.text((960, 900), "THAT'S HOW GOOD TAKES ROOT", "Inter-Bold.otf", 34, AMBER, e, "m", 3.0)
-        e = auf(ta, 1911.3, 1914.9, 0.4)
-        if e > 0: o.text((960, 960), "ONE DECISION AT A TIME", "Inter-Medium.otf", 28, WARM, e, "m", 4.0)
-        r = RK.deck(b, o); w = ramp(ta, 1913.9, 1914.8)
+        """1896,0–1914,8 (finale, Abschnitt 4): nah an der Grabenkante -> der Pfiff -> zwei im Draht -> Hunderte auf dem Feld; ab 1913,9 Blende auf die
+        Westfront-Karte (x_schluss beginnt damit)."""
+        W = self.W
+        if W.kette is None: import finale; W.kette = finale.Kette(W); self.R.ctx.__enter__()
+        W.kette.bild(ta); r = np.asarray(self.R.end(None, bloom=0.42, thr=1.0, vig=0.34, fade=1.0)); w = ramp(ta, 1913.9, 1914.8)
         return RK.mische(r, WW.karte_rgb(self.R), w) if w > 0 else r
 
     def frame(self, t):

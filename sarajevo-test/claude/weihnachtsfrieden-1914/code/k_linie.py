@@ -36,7 +36,11 @@ Kleine Karten: 520–531 lagekarte (Front, Ypern, Weg, Regiment bei Messines), 5
 „vier Tage oben im Dorf“), das Takt-Schaubild steht groesser in der Bildmitte oben. Gefallene im Feld aus tote.py.
 RUNDE 14: Sektorkarte oben rechts 553,4–602 durchgehend (Luecke nur unter der Lupe 575–578) mit Kamera-Marke (Punkt = Blickziel, schematisch auf Weg/Niemandsland
 abgebildet, Sichtkegel = Blickrichtung; kamera_lage/marke); bei „the village“ (= Messines, Wort 557,56) leuchtet das Dorf auf. Am Feuer haelt Wenzl das Kochgeschirr
-mit beiden Haenden und trinkt einmal langsam daraus (ANNAHME: heisser Kaffee), der Kamerad links waermt die Haende ueber den Knien."""
+mit beiden Haenden und trinkt einmal langsam daraus (ANNAHME: heisser Kaffee), der Kamerad links waermt die Haende ueber den Knien.
+RUNDE 17: (3) die vier Laeufer (521,4–524 Film) haben in JEDER Phase ein Gewehr: liegend neben der rechten Hand, beim Aufstehen aufgenommen, im Lauf vorgehalten
+(Haende wie tote._lauf), beim Sturz faellt es wie bisher neben sie (messines.schanzen). (4) Kameraflug 552,6–560,25 (Code; Film 554,2–561,85) als ein gleichmaessiger
+Verlauf (_k3_glatt), Aufblick zur Leuchtkugel ueber 560,4–564,0 statt doppelt geglaettet ueber 2,2 s (cam_muend). Gemessen (Bildpunkt-Verschiebung je Bild, Median
+des Bodens): vorher bis 50 px, jetzt hoechstens ~23 px; Drehung vorher bis 20°/s, jetzt hoechstens ~7,5°/s."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -107,6 +111,7 @@ class Szene:
             wo = self.wenzl_ort(t); c = self.cam_muend(t, wo); return (c.target[0], c.target[1], c.target[2], c.dist if dist is None else dist, c.az, c.el if el is None else el, c.fov)
         self.k3 = [(550.0, pk(140.0, 1.5, 9.0, 0.0, 9.0)), (552.6, pk(150.0, 1.5, 12.0, 4.0, 12.0)), (554.6, pk(260.0, 1.0, 150.0, 3.0, 30.0)), (556.6, pk(560.0, 1.0, 330.0, 3.0, 36.0)),
                    (558.4, pk(880.0, 1.0, 170.0, 6.0, 28.0)), (559.6, mk(559.6, 22.0, 18.0)), (560.25, mk(560.25))]
+        self.k3 = self._k3_glatt()                                                                     # Runde 17: dieselbe Fahrt, gleichmaessig (siehe _k3_glatt)
         # 6 · aus Wenzls Augenhoehe: Erdwand – Kran ueber Brustwehr, Draht, Gras, englischen Draht bis vor ihren Graben – hinauf: < 100 m – Karte 700 km
         zg = zb; z0 = zb + 0.04 - MS.TIEF_F; B = MS.blick
         self.k6 = [(580.6, B((gx + 1.9, YW - 1.6, z0 + 2.35), 306.0, 28.0, 3.0, 40.0)), (583.7, B((gx + 2.0, YW - 1.5, z0 + 2.45), 300.0, 25.0, 3.0, 40.0)), (585.7, B((gx + 2.0, YW - 1.2, z0 + 3.5), 286.0, 12.0, 4.0, 40.0)), (587.6, B((gx - 2.0, YW - 0.6, zg + 4.4), 273.0, 12.0, 8.0, 40.0)),
@@ -226,8 +231,23 @@ class Szene:
     # ------------------------------------------------------------------------------------------------ 4 · hinter Wenzl in den vordersten Graben; Leuchtkugel
     def wenzl_ort(self, t):
         W = self.W; tt = tau(t); s = V_GANG * tt + self.wnr * 1.7; wo = W.auf_weg(W.w_ab, s); f_ = SEITE * min(1.0, max(0.0, (wo[0] - MS.KX - 2.0) / 10.0)); return (wo[0] + f_ * math.sin(wo[3]), wo[1] - f_ * math.cos(wo[3]), wo[2], wo[3])
+    def _k3_glatt(self, P=420.0, pe=0.4, sp=1.6):
+        """Runde 17 (Nutzer 3:04–3:12: Kameraflug „noch geschmeidiger“): statt sieben Schluesselbildern mit wechselndem Tempo (Ziel lief 55 -> 170 -> 100 m/s, der Abstieg
+        170 m -> 22 m in 1,2 s; gemessen bis 50 px Bildpunkt-Verschiebung je Bild) EIN Verlauf von 552,6 bis 560,25: ln(Abstand) = Start/Ende weich verbunden plus
+        ein sin²-Buckel (Gipfel 420 m bei 40 % der Zeit), das Ziel wandert den Abloesungsweg entlang mit Tempo ~ Abstand^1,6 (oben schnell, nah langsam), Neigung
+        und Azimut weich; die letzten 30 % gleitet das Ziel auf den Punkt ueber Wenzl, an dem cam_muend uebernimmt. Gemessen: hoechstens ~22 px je Bild, Drehung
+        <= 10°/s (vorher 50 px, 14,6°/s). Stichwortzeiten (Tafeln, Weg-Glimmen, Schild) unveraendert."""
+        W = self.W; wa = W.w_ab; T0, T1 = 552.6, 560.25; c1 = self.cam_muend(T1, self.wenzl_ort(T1)); l0, l1 = math.log(12.0), math.log(c1.dist); H = math.log(P) - 0.5 * (l0 + l1)
+        uu = np.linspace(0.0, 1.0, 801); wp = lambda u: u ** (math.log(0.5) / math.log(pe)); D = np.exp(l0 + (l1 - l0) * np.array([ease(x) for x in uu]) + H * np.sin(math.pi * wp(uu)) ** 2)
+        G = np.concatenate([[0.0], np.cumsum((D[1:] ** sp + D[:-1] ** sp) / 2)]); G /= G[-1]; K3 = [self.k3[0]]
+        for t in np.linspace(T0, T1, 32):
+            u = min(1.0, (t - T0) / (T1 - T0)); d = float(np.interp(u, uu, D)); g = float(np.interp(u, uu, G)); sw = V_GANG * tau(t) + self.wnr * 1.7; x, y, z, _ = W.auf_weg(wa, 150.0 + (sw - 150.0) * g)
+            wo = self.wenzl_ort(t); xw, yw, _, _ = W.auf_weg(wa, sw); k = ease((u - 0.7) / 0.3); x += k * (wo[0] - xw + 0.4); y += k * (wo[1] - yw - 0.1); z += 1.5 + 0.75 * k
+            K3.append((float(t), (x, y, z, d, 263.8 + (c1.az - 263.8) * ease(u), 12.0 + (c1.el - 12.0) * ease(u) + 15.0 * math.sin(math.pi * wp(u)) ** 2, 40.0 + 2.0 * ease(u))))
+        return K3
     def cam_muend(self, t, wo):
-        u = sm(t, 560.4, 562.6); return Cam((wo[0] + 0.4, wo[1] - 0.1, wo[2] + 2.25), 9.5 - 1.5 * sm(t, 557.8, 561.0), 277.0 + 5.0 * sm(t, 557.8, 564.0), 15.0 - 12.5 * u, 42.0)
+        u = ramp(t, 560.4, 564.0)                                                                    # Runde 17: drei.ramp ist schon weich (vorher ease(ramp) ueber 2,2 s = doppelt geglaettet -> bis 20°/s beim Aufblick zur Leuchtkugel; jetzt <= ~6,5°/s)
+        return Cam((wo[0] + 0.4, wo[1] - 0.1, wo[2] + 2.25), 9.5 - 1.5 * sm(t, 557.8, 561.0), 277.0 + 5.0 * sm(t, 557.8, 564.0), 15.0 - 12.5 * u, 42.0)
     def s_muend(self, t):
         R, W = self.R, self.W; nacht = 0.88; lk = W.leuchtkugel(t - 561.2, (self.gx - 80.0, MS.YAB + 9.0))
         tt = tau(t); wo = self.wenzl_ort(t); fein = (wo[0], wo[1], 12.0)

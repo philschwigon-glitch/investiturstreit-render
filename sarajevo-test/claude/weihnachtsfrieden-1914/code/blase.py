@@ -16,6 +16,8 @@ Rueckmeldung 4 (Kaiphas): Blasen an Weltpunkten ruckeln nicht mehr – die Kache
 (`einsetzen`), der Rand klemmt weich (die Blase gleitet an den Bildrand und blendet aus, wenn der Punkt das Bild verlaesst).
 form="gedanke" = Gedankenblase (Wolke, drei Blaeschen statt Zipfel). gross < 1 ist sauber lesbar (ab etwa 0.45).
 `einsetzen(o, kachel, x, y)` und `fein(o, x0, y0, x1, y1, fn)` sind auch fuer andere bewegte Tafeln da (KG.lupe, KG.schild).
+Runde 17: `bildblase(o, bild, mitte, (b, h), mund=(x, y), ein=...)` = Sprechblase mit Bild (eckig gerundet, Schwanz zum Mund) – fuer Erzaehltes
+im Bild; keine Lupe (Lupe = Kreis + Fuehrungslinie zu einem ORT, Bildblase = Rede einer FIGUR).
 """
 import math
 import numpy as np
@@ -191,6 +193,76 @@ def wechsel(o, cam, ta, folge, fi=0.22, fo=0.30, gross=1.0, form="sprech"):
     """Wortwechsel im Takt: folge = [(t0, t1, punkt3d, symbol, seite), ...] (Zeiten wie ta)."""
     for t0, t1, p, sym, seite in folge:
         zeichne(o, cam, p, sym, pulse(ta, t0, t1, fi, fo), seite, gross, form)
+
+
+def bildblase(o, bild, mitte, groesse, mund=None, ein=1.0, col=None, titel=None, unter=None, seite="r", ausschnitt=(0.5, 0.5), unterfarbe=None):
+    """Runde 17 (Nutzer 9:41: „die Sprechblase sieht aus wie eine Lupe“): Comic-Sprechblase MIT BILD – eckig gerundete Blase (kein Kreis, also keine
+    Lupe), heller Papierrand, und ein spitz zulaufender, leicht gebogener Schwanz, dessen Spitze am Mund der sprechenden Figur endet.
+    bild = PIL-Bild (wird mittig auf das Seitenverhaeltnis der Blase beschnitten; ausschnitt = (x, y) 0..1 Lage des Ausschnitts im Bild),
+    mitte = Mittelpunkt (logische Bildpunkte), groesse = (Breite, Hoehe), mund = Bildpunkt des Mundes (Bruchteile erlaubt, darf sich bewegen),
+    ein = 0..1: die Blase waechst weich aus dem Mund heraus bzw. zieht sich dorthin zurueck. col = Farbe der feinen Aussenlinie und des Titels.
+    titel/unter: kleine Tafel rechts ("r"), links ("l") oder ueber ("o") der Blase. Koepfe haben keine Gesichter: mund = Kopfmitte, etwas unterhalb
+    und zur Blickrichtung hin (siehe Aufrufer)."""
+    import gemein as KG
+    e = drei.ease(float(np.clip(ein, 0.0, 1.0))); alpha = min(1.0, e * 1.6)
+    if alpha <= 0.004: return
+    col = tuple(col or RAND); cx, cy = float(mitte[0]), float(mitte[1]); bw, bh = float(groesse[0]), float(groesse[1]); s_ = 0.35 + 0.65 * e
+    if mund is not None: cx = mund[0] + (cx - mund[0]) * (0.25 + 0.75 * e); cy = mund[1] + (cy - mund[1]) * (0.25 + 0.75 * e)
+    bw, bh = bw * s_, bh * s_; x0, y0, x1, y1 = cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2; rr = min(bw, bh) * 0.16; rand = 9.0 * s_
+    tail = None
+    if mund is not None:
+        mx, my = float(mund[0]), float(mund[1]); gap = 6.0
+        if not (x0 - 10 < mx < x1 + 10 and y0 - 10 < my < y1 + 10):
+            cl = lambda v, a, b: min(max(v, a), b); bwid = max(16.0, min(bw, bh) * 0.11)
+            if my > y1: bc, tg = (cl(mx, x0 + rr + bwid, x1 - rr - bwid), y1 - 2 * rand), (1.0, 0.0)
+            elif my < y0: bc, tg = (cl(mx, x0 + rr + bwid, x1 - rr - bwid), y0 + 2 * rand), (1.0, 0.0)
+            elif mx < x0: bc, tg = (x0 + 2 * rand, cl(my, y0 + rr + bwid, y1 - rr - bwid)), (0.0, 1.0)
+            else: bc, tg = (x1 - 2 * rand, cl(my, y0 + rr + bwid, y1 - rr - bwid)), (0.0, 1.0)
+            dx, dy = mx - bc[0], my - bc[1]; L = math.hypot(dx, dy)
+            if L > 1e-3:
+                ux, uy = dx / L, dy / L; tip = (mx - ux * gap, my - uy * gap); nx, ny = -uy, ux; bog = 0.10 * L          # leichte Biegung (Comic)
+                def seite_(sg):
+                    a = (bc[0] + sg * tg[0] * bwid, bc[1] + sg * tg[1] * bwid); c = ((a[0] + tip[0]) / 2 + nx * bog, (a[1] + tip[1]) / 2 + ny * bog)
+                    return [((1 - u) ** 2 * a[0] + 2 * (1 - u) * u * c[0] + u * u * tip[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * c[1] + u * u * tip[1]) for u in np.linspace(0, 1, 24)]
+                tail = seite_(1.0) + seite_(-1.0)[::-1]
+    pts = [(x0, y0), (x1, y1)] + (tail or []); X0 = min(p[0] for p in pts) - 24; Y0 = min(p[1] for p in pts) - 24; X1 = max(p[0] for p in pts) + 24; Y1 = max(p[1] for p in pts) + 30
+    ss = 2; k = QS * ss; Wk, Hk = int(math.ceil((X1 - X0) * k)), int(math.ceil((Y1 - Y0) * k))
+    if Wk <= 0 or Hk <= 0 or Wk > 3 * W * k or Hk > 3 * H * k: return
+    im = Image.new("RGBA", (Wk, Hk), (0, 0, 0, 0)); P = lambda x, y: ((x - X0) * k, (y - Y0) * k)
+    def form(d, grow, fill, dy=0.0):
+        a = P(x0 - grow, y0 - grow + dy); b = P(x1 + grow, y1 + grow + dy); d.rounded_rectangle((a[0], a[1], b[0], b[1]), (rr + grow) * k, fill=fill)
+        if tail:
+            if grow > 0:                                                                                                 # Schwanz um grow breiter (Normale je Punkt grob ueber den Schwerpunkt)
+                gx = sum(p[0] for p in tail) / len(tail); gy = sum(p[1] for p in tail) / len(tail); T = []
+                for x, y in tail: l_ = max(math.hypot(x - gx, y - gy), 1e-3); T.append(P(x + (x - gx) / l_ * grow, y + (y - gy) / l_ * grow + dy))
+            else: T = [P(x, y + dy) for x, y in tail]
+            d.polygon(T, fill=fill)
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); form(ImageDraw.Draw(sh), 2.0, (2, 4, 10, 110), 5.0); im.alpha_composite(sh)   # Schatten
+    d = ImageDraw.Draw(im); form(d, 2.2, (*col, 255)); form(d, 0.0, (*GRUND, 255))                                        # feine Farblinie, Papier
+    iw, ih = int(round((bw - 2 * rand) * k)), int(round((bh - 2 * rand) * k))
+    if iw > 4 and ih > 4:
+        w_, h_ = bild.size; ar = iw / ih
+        if w_ / h_ > ar: cw, ch = h_ * ar, h_
+        else: cw, ch = w_, w_ / ar
+        ax_, ay_ = (w_ - cw) * ausschnitt[0], (h_ - ch) * ausschnitt[1]
+        sm = bild.crop((int(ax_), int(ay_), int(ax_ + cw), int(ay_ + ch))).resize((iw, ih), Image.LANCZOS).convert("RGBA")
+        mk = Image.new("L", (iw, ih), 0); ImageDraw.Draw(mk).rounded_rectangle((0, 0, iw - 1, ih - 1), max(1, int((rr - rand * 0.6) * k)), fill=255); sm.putalpha(mk)
+        q = P(x0 + rand, y0 + rand); im.alpha_composite(sm, (int(round(q[0])), int(round(q[1]))))
+    einsetzen(o, im.resize((max(1, Wk // ss), max(1, Hk // ss)), Image.LANCZOS), X0, Y0, alpha)
+    if titel:
+        f1 = drei.font("Inter-Bold.otf", 30); w1 = (sum(f1.getlength(ch) for ch in titel) + 1.5 * QS * (len(titel) - 1)) / QS; w2 = 0; zl = unter.split("\n") if unter else []   # unter darf mehrzeilig sein
+        if zl: f2 = drei.font("Inter-Medium.otf", 21); w2 = max((sum(f2.getlength(ch) for ch in z_) + 0.8 * QS * (len(z_) - 1)) / QS for z_ in zl)
+        w = max(w1, w2) + 36; h = 52 + 30 * len(zl) + (2 if zl else 0)
+        if seite == "l": bx, by = x0 - 22 - w, y0 + 10
+        elif seite == "o": bx, by = cx - w / 2, y0 - 18 - h
+        elif seite == "u": bx, by = cx - w / 2, y1 + 18
+        else: bx, by = x1 + 22, y0 + 10
+        key = ("bildblase", titel, unter, col, None if unterfarbe is None else tuple(unterfarbe), QS)
+        if key not in KG._schilder:
+            kt = KG._Kachel(w, h); kt.plate((0, 0, w, h), 0.9); kt.text((18, 9), titel, "Inter-Bold.otf", 30, col, 1.0, "l", 1.5, shadow=False)
+            for i_, z_ in enumerate(zl): kt.text((18, 49 + 30 * i_), z_, "Inter-Medium.otf", 21, unterfarbe or drei.TEXT_DIM, 1.0, "l", 0.8, shadow=False)
+            KG._schilder[key] = kt.im
+        einsetzen(o, KG._schilder[key], bx, by, alpha)
 
 
 if __name__ == "__main__":      # Pruefbild: python3 blase.py /pfad/bild.png

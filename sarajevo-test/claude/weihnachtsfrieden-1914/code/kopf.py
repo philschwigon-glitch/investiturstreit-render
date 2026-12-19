@@ -56,12 +56,13 @@ def relief(PH, Z, art=1):
     return d * F
 _KOPF = {}
 UNTER_HAAR = float(__import__("os").environ.get("UNTER_HAAR", "0.05"))
+R17 = __import__("os").environ.get("KOPF_R16") is None                     # Runde 17: Haaransatz/Muetzenband ohne nahe Doppelflaechen (KOPF_R16=1 = wie vorher)
 HAUT_EMI = float(__import__("os").environ.get("HAUT_EMI", "0.20"))        # etwas Eigenleuchten: die Schattenseite der Haut wird nicht mehr flach dunkelbraun
 def kopf(hr, skin, art=None):
     """Kopf als EIN glattes Netz mit Gesichtsrelief und gemalter Haut (Wangenroete, Lippen). art=None: glatte Grundform ohne Gesicht (ferne Figuren, Zivilisten)."""
     leicht = OHNE and art is None                                               # ohne Gesicht bekommen ALLE Figuren (auch Zivilisten, Mengen aus der Naehe) die geformte Grundform mit Nasenruecken und Kinn – aber mit wenigen Flaechen
     if leicht: art = 1
-    key = (round(hr, 4), tuple(np.round(skin, 3)), art, leicht)
+    key = (round(hr, 4), tuple(np.round(skin, 3)), art, leicht, R17)
     if key in _KOPF: return _KOPF[key]
     nz, nphi = ((44, 60) if leicht else (150, 200)) if art is not None else (30, 40)
     z = np.sin(np.linspace(-math.pi / 2, math.pi / 2, nz)) * 0.999; u = np.linspace(-1, 1, nphi + 1); ph = 180.0 * np.sign(u) * np.abs(u) ** (2.0 if art is not None else 1.0); PH, Z = np.meshgrid(ph, z); a = np.radians(PH); R_ = _rv(Z)
@@ -69,6 +70,7 @@ def kopf(hr, skin, art=None):
     D = relief(PH, Z, art) if art is not None else np.zeros_like(Z); P = (np.stack([SX * R_ * np.cos(a) + _vor(Z), SY * R_ * np.sin(a), SZ * Z], -1) + Nn * D[..., None]) * hr
     if UNTER_HAAR > 0:                                                                     # Runde 12 (Nutzer: Haare flimmern fast ueberall): unter der Haarkappe liegt die Haut um UNTER_HAAR tiefer.
         hrd = np.vectorize(haarrand)(Z); w = np.clip((np.abs(PH) - hrd - 3.0) / 10.0, 0, 1) * np.clip((Z + 0.40) / 0.10, 0, 1)    # vorher lag das Haar nur ~2 % ueber der Haut -> aus der Ferne schien die Haut fleckig durch
+        if R17: w = np.clip((np.abs(PH) - hrd + 4.0) / 7.0, 0, 1) * np.clip((Z + 0.46) / 0.06, 0, 1)   # Runde 17 (Nutzer: Haare aller im Hintergrund flimmern, r 10:16; p 6:31): die Absenkung begann erst 3 Grad HINTER dem Haaransatz und war erst bei +13 Grad voll – auf diesem Streifen lag das Haar nur 0–1,5 mm ueber der Haut; aus 30–60 m reicht die Tiefengenauigkeit dafuer nicht (Z-Kampf, Sprenkel an Stirn/Schlaefen/Nacken). Jetzt voll ab 3 Grad hinter dem Ansatz, Beginn 4 Grad davor (unter der Ansatzkante).
         w = w * w * (3 - 2 * w); P = P * (1.0 - UNTER_HAAR * w)[..., None]
     C = np.broadcast_to(np.asarray(skin, np.float32), P.shape).copy()
     if art is not None:
@@ -92,9 +94,10 @@ def haarrand(z):
 _HAAR = {}
 def haar(hr, col, k=1.022):                                                                          # Runde 10 (Nutzer 9:41: grosser Knubbel hinten): duenner (vorher 1,04) und kuerzer im Nacken
     """Haarkappe mit etwas Volumen; am Rand zieht eine Kante zur Haut hinunter (kein Spalt)."""
-    key = (round(hr, 4), tuple(np.round(col, 3)), k)
+    key = (round(hr, 4), tuple(np.round(col, 3)), k, R17)
     if key in _HAAR: return _HAAR[key]
     zs = np.linspace(-0.46, 0.995, 60); ts = np.linspace(0.0, 1.0, 24); P, N, C = [], [], []; col = np.asarray(col, np.float32)
+    ki = 0.965 if R17 else 0.995                                                                       # Runde 17: Kante endet sicher IN der Haut (dort ist die Haut jetzt schon leicht abgesenkt) – kein Streifen, auf dem Kante und Haut zusammenfallen
     for sd in (1, -1):
         G = [[(sd * (haarrand(z) + t * (180.0 - haarrand(z))), z) for t in ts] for z in zs]
         def vier(q, kk, f):
@@ -104,8 +107,8 @@ def haar(hr, col, k=1.022):                                                     
             for j in range(len(ts) - 1):
                 f = 0.97 + 0.05 * math.sin(zs[i] * 23.0)                                          # leichte Straehnen (hell/dunkel), damit die Kappe nicht wie Lack wirkt
                 vier([G[i][j], G[i][j + 1], G[i + 1][j + 1], G[i + 1][j]], [k] * 4, f)
-            vier([G[i + 1][0], G[i + 1][0], G[i][0], G[i][0]], [k, 0.995, 0.995, k], 0.82)                                         # Kante am Haaransatz
-        for j in range(len(ts) - 1): vier([G[0][j], G[0][j], G[0][j + 1], G[0][j + 1]], [k, 0.995, 0.995, k], 0.82)               # Kante im Nacken
+            vier([G[i + 1][0], G[i + 1][0], G[i][0], G[i][0]], [k, ki, ki, k], 0.82)                                               # Kante am Haaransatz
+        for j in range(len(ts) - 1): vier([G[0][j], G[0][j], G[0][j + 1], G[0][j + 1]], [k, ki, ki, k], 0.82)                     # Kante im Nacken
     g = Geo(); g.tris(np.array(P), np.array(C, np.float32), N=np.array(N, np.float32)); _HAAR[key] = g; return g
 def _bogen(g, I, hr, pts, rad, col, aus=0.0, art=None):
     """Linie auf der Haut: pts = [(phi, z), …]; rad = Zahl oder Liste (ein Wert je Punkt)."""
@@ -146,7 +149,11 @@ def gesicht(I, hr, skin, art=1, bart=None, haarfarbe=(0.20, 0.15, 0.10), wenzl=F
     return e
 def muetze(I, hr, gr=(0.50, 0.50, 0.45)):
     """Wachstuchmuetze mit grauem Ueberzug: weicher und niedriger als der alte Zylinder, folgt dem schmaleren Kopf; kleiner, nach unten geneigter Schirm."""
-    m = Geo(); m.revolve([(1.005, 0.52), (1.015, 0.58), (1.03, 0.86), (1.045, 0.98), (0.99, 1.07), (0.70, 1.125), (0.30, 1.145), (0.004, 1.15)], 32, gr); m.revolve([(1.012, 0.515), (1.028, 0.545), (1.028, 0.66), (1.020, 0.68)], 32, tuple(c * 0.84 for c in gr))
+    m = Geo()
+    if R17:                                                                                                                         # Runde 17 (Nutzer: Wenzls Muetze flimmert, r 10:16): das Band war eine zweite Schale ~1 mm vor der Wand
+        m.revolve([(1.012, 0.515), (1.026, 0.545), (1.028, 0.60), (1.026, 0.665), (1.022, 0.68)], 32, tuple(c * 0.84 for c in gr))   # -> Z-Kampf aus der Ferne. Jetzt EINE Wand: unten das dunklere Band, darueber der Bezug (gleiche Form, keine Doppelflaeche)
+        m.revolve([(1.022, 0.68), (1.03, 0.86), (1.045, 0.98), (0.99, 1.07), (0.70, 1.125), (0.30, 1.145), (0.004, 1.15)], 32, gr)
+    else: m.revolve([(1.005, 0.52), (1.015, 0.58), (1.03, 0.86), (1.045, 0.98), (0.99, 1.07), (0.70, 1.125), (0.30, 1.145), (0.004, 1.15)], 32, gr); m.revolve([(1.012, 0.515), (1.028, 0.545), (1.028, 0.66), (1.020, 0.68)], 32, tuple(c * 0.84 for c in gr))
     o = Geo(); I.add(o, m, I.sc(hr * SX * 1.05, hr * SY * 1.075, hr)); P = []; dk = (0.09, 0.09, 0.10); ph = np.linspace(-62, 62, 17)
     def kante(a, t):                                                                                                               # t = 0 am Kopf, 1 Aussenkante; der Schirm faellt nach vorn ab
         c = math.radians(a); w = 0.30 * math.cos(math.radians(a * 90 / 62)) ** 0.8; rr = 1.03 + w * t; return np.array((SX * 1.05 * rr * math.cos(c), SY * 1.075 * rr * math.sin(c), 0.555 - 0.13 * w * t / 0.30)) * hr
