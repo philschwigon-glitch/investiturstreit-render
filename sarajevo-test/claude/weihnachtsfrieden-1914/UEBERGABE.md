@@ -438,3 +438,10 @@ Regel für alle neuen Module: Deutsche feldgrau, Briten khaki, Köpfe ohne Gesic
   (Soll 60 930 Bilder, Teile 0/372,4/777,2/1544,2/2031,0).
 - Vast: ZIEL bis `-165` (164 n, 165 p). Nächster freier ZIEL: **`-166`**. Wache: `wf/wache16.sh`. ACHTUNG: Löschen kann still scheitern -> danach Liste
   über `/api/v1/instances/` prüfen (v0-Liste ist abgeschaltet, v0-DELETE geht noch).
+
+## Runde 17 (19.12.)
+- Rueckmeldung zu Runde 16 (`quellen/runde16-rueckmeldung.md`) und neues Finale (`quellen/runde16-finale.md`) eingebaut, Commit `5c21bfe`.
+- Gerendert auf Vast, ZIEL bis `vast-weihnacht-214` verbraucht (naechster: `-215`). Teile: `ausgabe/muster/weihnachtsfrieden_runde17_teil{1..4}_1080p.mp4` (nicht im Repository).
+- Ton: neue Geraeusche (Rede, Gesang, Artillerie, Flugzeug, Gewehre, Stille Nacht, Pfiffe, Applaus, Schuesse, Menge, Schritte im Schnee); Liste `cues17.txt` im Arbeitsordner, Geraeusche je Fassung neu laden.
+- Lehren: Vast-Angebote nach Preis sortieren (GPU-Namen haben Leerzeichen!); Guthaben vor dem Mieten pruefen; Marker `.ok_*` aus fehlgeschlagenen Laeufen loeschen; kurze Szenen gemeinsam auf einer Maschine.
+- Offen: Zeitraffer-Helligkeitsspruenge bei Film 852-856 (wie Runde 16); Sprenkeln auf fernen Hinterkopf-Gesichtern r_hand Code 1351 (vermutlich float32, Gruppen lokal backen); Lille-Pflaster in der Ferne fast glatt.
